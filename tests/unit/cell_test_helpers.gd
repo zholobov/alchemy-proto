@@ -28,3 +28,21 @@ static func result(test_name: String, ok: bool, msg: String) -> Dictionary:
 
 static func near(a: float, b: float, tol: float) -> bool:
 	return absf(a - b) <= tol
+
+
+static func total_amount(world: CellWorld, sub: int) -> float:
+	var t := 0.0
+	for i in range(world.cell_count * CellWorld.SLOTS):
+		if world.substance[i] == sub:
+			t += world.amount[i]
+	return t
+
+
+static func total_energy(world: CellWorld, props: CellProps) -> float:
+	## Energy of every cell that holds matter; an empty open cell has none.
+	var e := 0.0
+	for cell in range(world.cell_count):
+		if world.count[cell] == 0 and world.mask[cell] != CellWorld.MASK_WALL:
+			continue
+		e += world.thermal_mass_raw(cell, props) * world.temperature[cell]
+	return e
