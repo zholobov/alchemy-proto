@@ -10,6 +10,7 @@ static func run_tests() -> Array:
 		_test_shape_at_full_size(),
 		_test_sky_edge_and_burner_cells(),
 		_test_small_world_builds(),
+		_test_burner_not_boundary(),
 	]
 
 
@@ -100,3 +101,26 @@ static func _test_small_world_builds() -> Dictionary:
 		+ "got walls %d, burner cells %d, rim_y %d") % [
 			w.cell_count, walls, v.burner_cells.size(), v.rim_y]
 	return H.result("vessel_small_world", ok, msg)
+
+
+static func _test_burner_not_boundary() -> Dictionary:
+	## A source is not a sink: no burner cell is an edge wall or a boundary cell.
+	var w := CellWorld.new()
+	var v := Vessel.build(w, H.IRON)
+	var ok := true
+	var first_leak := "none"
+	for cell in v.burner_cells:
+		if v.edge_wall_cells.has(cell) or v.boundary_cells.has(cell):
+			ok = false
+			if first_leak == "none":
+				first_leak = "(%d,%d)" % [w.cell_x(cell), w.cell_y(cell)]
+	ok = ok and v.boundary_cells.size() == v.edge_wall_cells.size() + v.sky_cells.size()
+	ok = ok and v.edge_wall_cells.has(w.idx(1, 71)) and v.edge_wall_cells.has(w.idx(0, 71))
+	ok = ok and not v.edge_wall_cells.has(w.idx(48, 71))
+	var msg := ("expected no burner cell in edge or boundary, boundary = edge + sky, edge has (1,71) "
+		+ "and (0,71) not (48,71); got burner in edge/boundary %s, boundary %d, edge %d, sky %d, "
+		+ "burner count %d, edge has (1,71) %s (0,71) %s (48,71) %s") % [
+			first_leak, v.boundary_cells.size(), v.edge_wall_cells.size(), v.sky_cells.size(),
+			v.burner_cells.size(), str(v.edge_wall_cells.has(w.idx(1, 71))),
+			str(v.edge_wall_cells.has(w.idx(0, 71))), str(v.edge_wall_cells.has(w.idx(48, 71)))]
+	return H.result("vessel_burner_not_boundary", ok, msg)

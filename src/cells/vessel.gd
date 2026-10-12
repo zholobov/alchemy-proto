@@ -28,7 +28,8 @@ var rim_y: int
 var burner_cells := PackedInt32Array()
 ## Open cells on the grid edge above the rim; they relax toward ambient air.
 var sky_cells := PackedInt32Array()
-## Wall cells on the grid edge; they relax toward ambient temperature.
+## Wall cells on the grid edge that are not burner cells; they relax toward
+## ambient temperature.
 var edge_wall_cells := PackedInt32Array()
 ## edge_wall_cells followed by sky_cells, for the heat pass.
 var boundary_cells := PackedInt32Array()
@@ -73,15 +74,6 @@ static func build(world: CellWorld, wall_id: int) -> Vessel:
 			var side := world.idx(x, y)
 			world.mask[side] = CellWorld.MASK_SKY
 			v.sky_cells.append(side)
-	for y in range(v.rim_y, h):
-		for x: int in [0, w - 1]:
-			var cell := world.idx(x, y)
-			if world.mask[cell] == CellWorld.MASK_WALL:
-				v.edge_wall_cells.append(cell)
-	for x in range(1, w - 1):
-		var bottom := world.idx(x, h - 1)
-		if world.mask[bottom] == CellWorld.MASK_WALL:
-			v.edge_wall_cells.append(bottom)
 	for x in range(WALL_MARGIN, w - WALL_MARGIN):
 		var y_low := -1
 		for y in range(h - 1, -1, -1):
@@ -90,6 +82,15 @@ static func build(world: CellWorld, wall_id: int) -> Vessel:
 				break
 		if y_low >= 0 and y_low + 1 < h and world.mask[world.idx(x, y_low + 1)] == CellWorld.MASK_WALL:
 			v.burner_cells.append(world.idx(x, y_low + 1))
+	for y in range(v.rim_y, h):
+		for x: int in [0, w - 1]:
+			var cell := world.idx(x, y)
+			if world.mask[cell] == CellWorld.MASK_WALL and not v.burner_cells.has(cell):
+				v.edge_wall_cells.append(cell)
+	for x in range(1, w - 1):
+		var bottom := world.idx(x, h - 1)
+		if world.mask[bottom] == CellWorld.MASK_WALL and not v.burner_cells.has(bottom):
+			v.edge_wall_cells.append(bottom)
 	v.boundary_cells.append_array(v.edge_wall_cells)
 	v.boundary_cells.append_array(v.sky_cells)
 	return v

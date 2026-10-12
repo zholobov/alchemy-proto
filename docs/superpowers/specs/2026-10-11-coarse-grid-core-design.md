@@ -222,7 +222,7 @@ The second term is a quarter of the energy that would equalise the pair, so four
 
 - Burner stub: `BURNER_POWER` = 50 energy per second into each burner cell (4.4), with a development dial and an on/off key. The real burner tool is piece 3.
 - Reactions: burning pays `burned_mass * energy_density` into the cell.
-- Boundary: wall cells on the grid edge and open-sky cells relax toward `T_AMBIENT` by `min(1, BOUNDARY_RATE * TICK_DT)`, `BOUNDARY_RATE` = 1.0.
+- Boundary: wall cells on the grid edge, except burner cells (a source is not a sink), and open-sky cells relax toward `T_AMBIENT` by `min(1, BOUNDARY_RATE * TICK_DT)`, `BOUNDARY_RATE` = 1.0.
 
 ### 7.4 Phase changes
 
