@@ -19,6 +19,8 @@ static func run_tests() -> Array:
 		_test_sky_relaxes(),
 		_test_dust_is_compacted(),
 		_test_sleeping_chunk_is_skipped(),
+		_test_trapped_mixture(),
+		_test_trace_diffuses(),
 	]
 
 
@@ -36,6 +38,17 @@ static func _gas_of(world: CellWorld, x: int, y: int, sub: int) -> float:
 	var c := world.idx(x, y)
 	var s := world.find_portion(c, sub, CellWorld.OWNER_GAS)
 	return 0.0 if s < 0 else world.amount[c * CellWorld.SLOTS + s]
+
+
+static func _smallest_portion(world: CellWorld, sub: int) -> float:
+	## Smallest surviving portion of sub over every cell's live slots; INF when none.
+	var smallest := INF
+	for cell in range(world.cell_count):
+		for k in range(world.count[cell]):
+			var i := cell * CellWorld.SLOTS + k
+			if world.substance[i] == sub:
+				smallest = minf(smallest, world.amount[i])
+	return smallest
 
 
 static func _test_pressure_definition() -> Dictionary:
@@ -210,3 +223,56 @@ static func _test_sleeping_chunk_is_skipped() -> Dictionary:
 	var msg := "expected gas 2 still at (0,0) with every chunk asleep; got %s, air total %s" % [
 		_f(w.gas_quantity(w.idx(0, 0))), _f(H.total_amount(w, H.AIR))]
 	return H.result("gas_sleeps", ok, msg)
+
+
+static func _test_trapped_mixture() -> Dictionary:
+	## a closed cell's gas mixture leaves as one request per substance, nothing relabelled
+	var w := CellWorld.new(1, 1)
+	var p := H.make_props()
+	w.add_portion(0, H.WATER, 1.0, CellWorld.OWNER_LIQUID)
+	_gas(w, 0, 0, H.AIR, 0.3)
+	_gas(w, 0, 0, H.STEAM, 0.5)
+	w.temperature[0] = 60.0
+	GasPass.new().run(w, p, NO_SKY, H.all_active(w), DT)
+	var air_requests := 0
+	var steam_requests := 0
+	var other_requests := 0
+	for req in w.spawn_requests:
+		var gas_at_60 := int(req["kind"]) == CellWorld.KIND_GAS and is_equal_approx(float(req["temperature"]), 60.0)
+		if gas_at_60 and int(req["substance"]) == H.AIR and is_equal_approx(float(req["amount"]), 0.3):
+			air_requests += 1
+		elif gas_at_60 and int(req["substance"]) == H.STEAM and is_equal_approx(float(req["amount"]), 0.5):
+			steam_requests += 1
+		else:
+			other_requests += 1
+	var ok := (w.spawn_requests.size() == 2 and air_requests == 1 and steam_requests == 1
+		and other_requests == 0 and is_equal_approx(w.gas_quantity(0), 0.0)
+		and is_equal_approx(H.total_amount(w, H.AIR), 0.0) and is_equal_approx(H.total_amount(w, H.STEAM), 0.0))
+	var msg := ("expected exactly two gas requests at 60 degrees, air 0.3 and steam 0.5, gas 0 left "
+		+ "and no air or steam in the world; got %d request(s) %s, gas %s, air total %s, steam total %s") % [
+			w.spawn_requests.size(), str(w.spawn_requests), _f(w.gas_quantity(0)),
+			_f(H.total_amount(w, H.AIR)), _f(H.total_amount(w, H.STEAM))]
+	return H.result("gas_trapped_mixture", ok, msg)
+
+
+static func _test_trace_diffuses() -> Dictionary:
+	## a 1e-4 steam trace beside pure air still spreads: the churn threshold is relative
+	var w := CellWorld.new(2, 1)
+	var p := H.make_props()
+	_gas(w, 0, 0, H.AIR, 1.0)
+	_gas(w, 0, 0, H.STEAM, 1e-4)
+	_gas(w, 1, 0, H.AIR, 1.0)
+	var s := H.all_active(w)
+	var gp := GasPass.new()
+	for _i in range(200):
+		gp.run(w, p, NO_SKY, s, DT)
+	var left := _gas_of(w, 0, 0, H.STEAM)
+	var right := _gas_of(w, 1, 0, H.STEAM)
+	var smallest := _smallest_portion(w, H.STEAM)
+	var ok := (H.near(left, 5e-5, 1e-5) and H.near(right, 5e-5, 1e-5)
+		and H.near(H.total_amount(w, H.STEAM), 1e-4, 1e-9) and smallest > CellWorld.AMOUNT_EPS)
+	var msg := ("expected steam within 20 percent of 5e-5 on each side after 200 ticks, total 1e-4 "
+		+ "within 1e-9 and no portion at or below AMOUNT_EPS; got %s / %s, total %s, smallest portion %s") % [
+			String.num_scientific(left), String.num_scientific(right),
+			String.num_scientific(H.total_amount(w, H.STEAM)), String.num_scientific(smallest)]
+	return H.result("gas_trace_diffuses", ok, msg)

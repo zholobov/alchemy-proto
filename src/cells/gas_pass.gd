@@ -23,7 +23,10 @@ const SKY_RATE := 5.0
 const T_ZERO := 273.0
 ## No exchange moves more than this fraction of a cell's quantity per tick.
 const CAP := 0.25
-## Moves at or below this quantity are skipped as float noise.
+## Churn threshold, one part in 1e5 of the portion a move comes from: smaller
+## moves are skipped, larger ones go through however small the portion, so a
+## trace keeps spreading until compact() drops it. Sky relaxation uses it as
+## the absolute change below which a cell is not marked.
 const MOVE_EPS := 1e-5
 
 ## Scan direction, toggled each run: x ascending when false, descending when true.
@@ -122,7 +125,7 @@ func _move_fraction(world: CellWorld, props: CellProps, sleep: ChunkSleep, src: 
 		if world.owner[i] != CellWorld.OWNER_GAS:
 			continue
 		var q := world.amount[i] * frac
-		if q <= MOVE_EPS:
+		if q <= MOVE_EPS * world.amount[i]:
 			continue
 		if world.move_amount(src, s, dst, q, props) >= 0:
 			moved += q
@@ -148,7 +151,7 @@ func _buoyancy(world: CellWorld, props: CellProps, sleep: ChunkSleep, u: int, l:
 				continue
 			var lift := clampf((d_u - props.density[world.substance[i]] * tau_l) / d_u, 0.0, 1.0)
 			var q := minf(BUOY_RATE * dt * lift, CAP) * world.amount[i]
-			if q > MOVE_EPS and world.move_amount(l, s, u, q, props) >= 0:
+			if q > MOVE_EPS * world.amount[i] and world.move_amount(l, s, u, q, props) >= 0:
 				moved += q
 	if d_l > CellWorld.AMOUNT_EPS:
 		var n_u := world.count[u]
@@ -158,7 +161,7 @@ func _buoyancy(world: CellWorld, props: CellProps, sleep: ChunkSleep, u: int, l:
 				continue
 			var sink := clampf((props.density[world.substance[i]] * tau_u - d_l) / d_l, 0.0, 1.0)
 			var q := minf(BUOY_RATE * dt * sink, CAP) * world.amount[i]
-			if q > MOVE_EPS and world.move_amount(u, s, l, q, props) >= 0:
+			if q > MOVE_EPS * world.amount[i] and world.move_amount(u, s, l, q, props) >= 0:
 				moved += q
 	if moved > 0.0:
 		sleep.mark_cell(u)
@@ -179,13 +182,15 @@ func _diffusion(world: CellWorld, props: CellProps, sleep: ChunkSleep, a: int, b
 	_collect_gas_substances(world, b, subs)
 	var moved := 0.0
 	for sub in subs:
-		var xa := _gas_of(world, a, sub) / qa
-		var xb := _gas_of(world, b, sub) / qb
+		var qa_s := _gas_of(world, a, sub)
+		var qb_s := _gas_of(world, b, sub)
+		var xa := qa_s / qa
+		var xb := qb_s / qb
 		var d := DIFF_RATE * (xa - xb) * dt * qmin
-		if d > MOVE_EPS:
-			moved += _move_substance(world, props, a, b, sub, minf(d, CAP * _gas_of(world, a, sub)))
-		elif d < -MOVE_EPS:
-			moved += _move_substance(world, props, b, a, sub, minf(-d, CAP * _gas_of(world, b, sub)))
+		if d > MOVE_EPS * qa_s:
+			moved += _move_substance(world, props, a, b, sub, minf(d, CAP * qa_s))
+		elif d < -MOVE_EPS * qb_s:
+			moved += _move_substance(world, props, b, a, sub, minf(-d, CAP * qb_s))
 	if moved > 0.0:
 		sleep.mark_cell(a)
 		sleep.mark_cell(b)
@@ -217,29 +222,25 @@ func _move_substance(world: CellWorld, props: CellProps, src: int, dst: int, sub
 
 
 func _trap(world: CellWorld, sleep: ChunkSleep, cell: int) -> void:
-	## Gas in a cell with no room and liquid becomes solver particles (spec 6.5).
+	## Gas in a cell with no room and liquid becomes solver particles (spec 6.5):
+	## one request per gas substance with that substance's quantity, so nothing
+	## is relabelled (spec 13.3). Dust at or below AMOUNT_EPS is left to compact().
 	if not _closed(world, cell):
 		return
-	var total := 0.0
-	var dominant := 0
-	var dominant_q := 0.0
+	var trapped := false
 	var base := cell * CellWorld.SLOTS
 	for s in range(world.count[cell]):
 		var i := base + s
-		if world.owner[i] != CellWorld.OWNER_GAS:
+		if world.owner[i] != CellWorld.OWNER_GAS or world.amount[i] <= CellWorld.AMOUNT_EPS:
 			continue
-		total += world.amount[i]
-		if world.amount[i] > dominant_q:
-			dominant_q = world.amount[i]
-			dominant = world.substance[i]
+		world.spawn_requests.append({
+			"cell": cell, "substance": world.substance[i], "kind": CellWorld.KIND_GAS,
+			"amount": world.amount[i], "temperature": world.temperature[cell],
+		})
 		world.amount[i] = 0.0
-	if total <= CellWorld.AMOUNT_EPS:
-		return
-	world.spawn_requests.append({
-		"cell": cell, "substance": dominant, "kind": CellWorld.KIND_GAS,
-		"amount": total, "temperature": world.temperature[cell],
-	})
-	sleep.mark_cell(cell)
+		trapped = true
+	if trapped:
+		sleep.mark_cell(cell)
 
 
 func _relax_sky(world: CellWorld, props: CellProps, sleep: ChunkSleep, cell: int, dt: float) -> void:
