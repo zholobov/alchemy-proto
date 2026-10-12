@@ -12,8 +12,6 @@ const POWDER_SOLID := 0.5
 ## Body coverage from which a cell blocks powder (spec 6.1). Plan 3's bodies
 ## and their eviction (spec 6.2) use the same threshold.
 const BODY_SOLID := 0.5
-## At most one cell of fall distance is carried into the next tick.
-const CARRY_MAX := 1.0
 ## Returned by _move when the portion left the cell world.
 const HANDED_OFF := -2
 
@@ -47,7 +45,12 @@ func run(world: CellWorld, props: CellProps, sleep: ChunkSleep, dt: float) -> vo
 
 func _process_cell(world: CellWorld, props: CellProps, sleep: ChunkSleep, cell: int, dt: float) -> void:
 	## Steps each powder portion of cell down its path while its distance budget
-	## lasts, then settles the cell when nothing moved in or out of it.
+	## lasts, then settles the cell when nothing moved in or out of it. The
+	## budget is FALL_SPEED * dt in full-speed cells and a step costs 1 / f. The
+	## cell's fall_carry is the fraction of the next step, at that step's own
+	## speed, already covered last tick (spec 6.1): it is spent on the first
+	## step and stored again when the budget runs out short of a step; a portion
+	## that stops for any other reason is at rest and carries nothing.
 	var s := 0
 	while s < world.count[cell]:
 		var i := cell * CellWorld.SLOTS + s
@@ -55,10 +58,12 @@ func _process_cell(world: CellWorld, props: CellProps, sleep: ChunkSleep, cell: 
 		if not is_powder or world.amount[i] <= CellWorld.AMOUNT_EPS:
 			s += 1
 			continue
-		var budget := FALL_SPEED * dt + world.fall_carry[cell]
+		var carry := world.fall_carry[cell]
 		world.fall_carry[cell] = 0.0
+		var budget := FALL_SPEED * dt
 		var cur := cell
 		var cur_slot := s
+		var left := 0.0
 		while budget > 0.0:
 			var dst := _pick_target(world, props, cur, cur_slot)
 			if dst < 0:
@@ -67,7 +72,10 @@ func _process_cell(world: CellWorld, props: CellProps, sleep: ChunkSleep, cell: 
 			if f <= 0.0:
 				break
 			var cost := 1.0 / f
+			budget += carry * cost
+			carry = 0.0
 			if budget < cost:
+				left = budget / cost
 				break
 			budget -= cost
 			var moved := _move(world, props, sleep, cur, cur_slot, dst)
@@ -77,7 +85,7 @@ func _process_cell(world: CellWorld, props: CellProps, sleep: ChunkSleep, cell: 
 				break
 			cur = int(float(moved) / float(CellWorld.SLOTS))
 			cur_slot = moved % CellWorld.SLOTS
-		world.fall_carry[cur] = minf(budget, CARRY_MAX)
+		world.fall_carry[cur] = left
 		s += 1
 	world.compact(cell)
 	if _moved[cell] == 0 and world.powder_amount(cell) > 0.0:
@@ -111,15 +119,16 @@ func _candidate(world: CellWorld, props: CellProps, cur: int, s: int, tx: int, t
 
 
 func _can_enter(world: CellWorld, props: CellProps, cur: int, s: int, dst: int) -> bool:
-	## Spec 6.1 target rules: room or liquid accept; a wall, a solid body or
-	## denser content block; otherwise the portion needs lighter powder to swap.
+	## Spec 6.1 target rules in order: a wall or a solid body blocks; liquid takes
+	## the portion as sediment, then room takes it as powder; denser content
+	## blocks; otherwise the portion needs lighter powder to swap with.
 	if world.mask[dst] == CellWorld.MASK_WALL:
 		return false
 	if world.body_coverage(dst) >= BODY_SOLID:
 		return false
-	if world.room(dst) > CellWorld.AMOUNT_EPS:
-		return true
 	if world.liquid_amount(dst) >= CellWorld.LIQ_MIN:
+		return true
+	if world.room(dst) > CellWorld.AMOUNT_EPS:
 		return true
 	var rho := props.density[world.substance[cur * CellWorld.SLOTS + s]]
 	if world.room_taking_density(dst, props) >= rho:
@@ -128,21 +137,30 @@ func _can_enter(world: CellWorld, props: CellProps, cur: int, s: int, dst: int) 
 
 
 func _speed_factor(world: CellWorld, props: CellProps, cur: int, s: int, dst: int) -> float:
-	## 1 into room or liquid; the density-difference fraction when sinking
+	## 1 into liquid or room; the density-difference fraction when sinking
 	## through lighter powder.
-	if world.room(dst) > CellWorld.AMOUNT_EPS or world.liquid_amount(dst) >= CellWorld.LIQ_MIN:
+	if world.liquid_amount(dst) >= CellWorld.LIQ_MIN or world.room(dst) > CellWorld.AMOUNT_EPS:
 		return 1.0
 	var rho := props.density[world.substance[cur * CellWorld.SLOTS + s]]
 	return clampf((rho - world.room_taking_density(dst, props)) / rho, 0.0, 1.0)
 
 
 func _move(world: CellWorld, props: CellProps, sleep: ChunkSleep, src: int, s: int, dst: int) -> int:
-	## One step of slot s from src into dst, which _can_enter accepted. Returns
+	## One step of slot s from src into dst, which _can_enter accepted, in the
+	## order of _can_enter: liquid hands off before room is considered. Returns
 	## dst * SLOTS + slot of the moved portion, HANDED_OFF when it became a spawn
 	## request, or -1 when nothing moved.
 	var i := src * CellWorld.SLOTS + s
 	var sub := world.substance[i]
 	var m := world.amount[i]
+	if world.liquid_amount(dst) >= CellWorld.LIQ_MIN:
+		world.spawn_requests.append({
+			"cell": dst, "substance": sub, "kind": CellWorld.KIND_SEDIMENT,
+			"amount": m, "temperature": world.temperature[src],
+		})
+		world.amount[i] = 0.0
+		_mark(world, sleep, src, dst)
+		return HANDED_OFF
 	var r := world.room(dst)
 	if r > CellWorld.AMOUNT_EPS:
 		var taken := minf(m, r)
@@ -153,14 +171,6 @@ func _move(world: CellWorld, props: CellProps, sleep: ChunkSleep, src: int, s: i
 			return -1
 		_mark(world, sleep, src, dst)
 		return dst * CellWorld.SLOTS + entered
-	if world.liquid_amount(dst) >= CellWorld.LIQ_MIN:
-		world.spawn_requests.append({
-			"cell": dst, "substance": sub, "kind": CellWorld.KIND_SEDIMENT,
-			"amount": m, "temperature": world.temperature[src],
-		})
-		world.amount[i] = 0.0
-		_mark(world, sleep, src, dst)
-		return HANDED_OFF
 	var lighter := _lightest_powder_slot(world, props, dst, props.density[sub])
 	if lighter < 0:
 		return -1

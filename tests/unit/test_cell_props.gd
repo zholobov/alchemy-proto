@@ -19,12 +19,12 @@ static func _phase_name(p_phase: int) -> String:
 static func _test_ids_and_lookup() -> Dictionary:
 	## Ids are sequential from 1; lookups by name.
 	var p := H.make_props()
-	var ok := (p.size() == 7 and p.id_of("Sand") == H.SAND and p.id_of("Nothing") == 0
+	var ok := (p.size() == 8 and p.id_of("Sand") == H.SAND and p.id_of("Nothing") == 0
 		and p.air_id == H.AIR and is_equal_approx(p.density[H.SAND], 2.5)
 		and is_equal_approx(p.heat_capacity[H.IRON], 0.11)
 		and p.phase[H.STEAM] == SubstanceDef.Phase.GAS
 		and is_equal_approx(p.support_strength[H.WATER], 1.0))
-	var msg := ("expected size 7, Sand %d, Nothing 0, air_id %d, sand density 2.5, iron c 0.11, "
+	var msg := ("expected size 8, Sand %d, Nothing 0, air_id %d, sand density 2.5, iron c 0.11, "
 		+ "steam phase GAS, water support 1; got size %d, Sand %d, Nothing %d, air_id %d") % [
 			H.SAND, H.AIR, p.size(), p.id_of("Sand"), p.id_of("Nothing"), p.air_id]
 	if p.size() > H.IRON:

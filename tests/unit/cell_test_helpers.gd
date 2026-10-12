@@ -8,10 +8,11 @@ const ASH := 3
 const WATER := 4
 const STEAM := 5
 const IRON := 6
+const GRAVEL := 7
 
 
 static func make_props() -> CellProps:
-	## Ids: 1 air, 2 sand, 3 ash, 4 water, 5 steam, 6 iron.
+	## Ids: 1 air, 2 sand, 3 ash, 4 water, 5 steam, 6 iron, 7 gravel.
 	var p := CellProps.new()
 	p.add("Air", SubstanceDef.Phase.GAS, 0.0012, 0.24, 0.02, 0.0, Color(0.8, 0.8, 0.9))
 	p.add("Sand", SubstanceDef.Phase.POWDER, 2.5, 0.2, 0.3, 10.0, Color(0.85, 0.75, 0.45))
@@ -19,6 +20,7 @@ static func make_props() -> CellProps:
 	p.add("Water", SubstanceDef.Phase.LIQUID, 1.0, 1.0, 0.6, 1.0, Color(0.2, 0.5, 0.9))
 	p.add("Steam", SubstanceDef.Phase.GAS, 0.0006, 0.5, 0.02, 0.0, Color(0.9, 0.9, 0.95))
 	p.add("Iron", SubstanceDef.Phase.SOLID, 7.87, 0.11, 80.0, 10.0, Color(0.5, 0.5, 0.55))
+	p.add("Gravel", SubstanceDef.Phase.POWDER, 2.2, 0.2, 0.3, 10.0, Color(0.55, 0.5, 0.45))
 	return p
 
 

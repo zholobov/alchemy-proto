@@ -143,8 +143,8 @@ Speed into a target cell: `v = FALL_SPEED * f` with `f = clamp((rho_p - rho_t) /
 Target order: straight down, else down-left or down-right in random order.
 
 What a target cell does with incoming amount `m`, first matching rule only:
-- **Has room `r > 0`**: takes `min(m, r)`. Gas quantity `q = Q_t * taken / r_before` moves back to the source cell, so the gas density in the target is unchanged.
 - **Holds liquid** (liquid-owned amount at least `LIQ_MIN` = 0.125): handoff. The whole portion moves: spawn sediment particles of the substance in the target cell by the remainder rule (9.4), with the source cell's temperature; the portion is removed.
+- **Has room `r > 0`**: takes `min(m, r)`. Gas quantity `q = Q_t * taken / r_before` moves back to the source cell, so the gas density in the target is unchanged.
 - **Full of lighter powder** (`rho' < rho_p`): swap `min(m, a')`; the lighter portion moves to the source cell.
 - **Wall, body coverage at least `BODY_SOLID` = 0.5, denser powder, or no room and no liquid**: blocked.
 
