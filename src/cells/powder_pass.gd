@@ -1,0 +1,222 @@
+class_name PowderPass
+extends RefCounted
+## Moves powder portions through air and settled piles (spec 6.1). Never through
+## liquid: powder entering a liquid cell is handed to the solver as sediment.
+## Sweeps bottom up over active chunks, alternating scan direction each tick.
+
+## Fall speed in cells per second (spec 6.1).
+const FALL_SPEED := 30.0
+## Settled powder amount from which a cell joins the liquid solver's obstacle
+## mask (spec 6.1, 6.6). Consumed by plan 2's obstacle mask; unused here.
+const POWDER_SOLID := 0.5
+## Body coverage from which a cell blocks powder (spec 6.1). Plan 3's bodies
+## and their eviction (spec 6.2) use the same threshold.
+const BODY_SOLID := 0.5
+## At most one cell of fall distance is carried into the next tick.
+const CARRY_MAX := 1.0
+## Returned by _move when the portion left the cell world.
+const HANDED_OFF := -2
+
+## Source of every random choice the pass makes; the tick seeds it.
+var rng := RandomNumberGenerator.new()
+## Scan direction, toggled each run: x ascending when false, descending when true.
+var flip := false
+
+## 1 where a portion moved in or out this tick; such cells are not settled.
+var _moved := PackedInt32Array()
+
+
+func run(world: CellWorld, props: CellProps, sleep: ChunkSleep, dt: float) -> void:
+	## One powder tick: every powder portion in an active, non-wall cell, rows
+	## bottom up so a portion is never visited twice in one tick.
+	var n := world.cell_count
+	if _moved.size() != n:
+		_moved.resize(n)
+	_moved.fill(0)
+	flip = not flip
+	for y in range(world.height - 1, -1, -1):
+		for xi in range(world.width):
+			var x := (world.width - 1 - xi) if flip else xi
+			var cell := world.idx(x, y)
+			if world.count[cell] == 0 or world.mask[cell] == CellWorld.MASK_WALL:
+				continue
+			if not sleep.is_active(cell):
+				continue
+			_process_cell(world, props, sleep, cell, dt)
+
+
+func _process_cell(world: CellWorld, props: CellProps, sleep: ChunkSleep, cell: int, dt: float) -> void:
+	## Steps each powder portion of cell down its path while its distance budget
+	## lasts, then settles the cell when nothing moved in or out of it.
+	var s := 0
+	while s < world.count[cell]:
+		var i := cell * CellWorld.SLOTS + s
+		var is_powder := world.owner[i] == CellWorld.OWNER_POWDER and world.solvent[i] == -1
+		if not is_powder or world.amount[i] <= CellWorld.AMOUNT_EPS:
+			s += 1
+			continue
+		var budget := FALL_SPEED * dt + world.fall_carry[cell]
+		world.fall_carry[cell] = 0.0
+		var cur := cell
+		var cur_slot := s
+		while budget > 0.0:
+			var dst := _pick_target(world, props, cur, cur_slot)
+			if dst < 0:
+				break
+			var f := _speed_factor(world, props, cur, cur_slot, dst)
+			if f <= 0.0:
+				break
+			var cost := 1.0 / f
+			if budget < cost:
+				break
+			budget -= cost
+			var moved := _move(world, props, sleep, cur, cur_slot, dst)
+			if cur != cell:
+				world.compact(cur)
+			if moved < 0:
+				break
+			cur = int(float(moved) / float(CellWorld.SLOTS))
+			cur_slot = moved % CellWorld.SLOTS
+		world.fall_carry[cur] = minf(budget, CARRY_MAX)
+		s += 1
+	world.compact(cell)
+	if _moved[cell] == 0 and world.powder_amount(cell) > 0.0:
+		world.settled[cell] = 1
+
+
+func _pick_target(world: CellWorld, props: CellProps, cur: int, s: int) -> int:
+	## Straight down when it can take the portion, else a random diagonal.
+	## Every candidate is bounds-checked before any array is indexed, so a grain
+	## in a sky cell on the grid edge never produces an out-of-range index.
+	var x := world.cell_x(cur)
+	var y := world.cell_y(cur) + 1
+	if y >= world.height:
+		return -1
+	var below := _candidate(world, props, cur, s, x, y)
+	if below >= 0:
+		return below
+	var dx := -1 if rng.randf() < 0.5 else 1
+	var first := _candidate(world, props, cur, s, x + dx, y)
+	if first >= 0:
+		return first
+	return _candidate(world, props, cur, s, x - dx, y)
+
+
+func _candidate(world: CellWorld, props: CellProps, cur: int, s: int, tx: int, ty: int) -> int:
+	## Index of (tx, ty) when it is on the grid and can take slot s of cur, else -1.
+	if not world.in_bounds(tx, ty):
+		return -1
+	var dst := world.idx(tx, ty)
+	return dst if _can_enter(world, props, cur, s, dst) else -1
+
+
+func _can_enter(world: CellWorld, props: CellProps, cur: int, s: int, dst: int) -> bool:
+	## Spec 6.1 target rules: room or liquid accept; a wall, a solid body or
+	## denser content block; otherwise the portion needs lighter powder to swap.
+	if world.mask[dst] == CellWorld.MASK_WALL:
+		return false
+	if world.body_coverage(dst) >= BODY_SOLID:
+		return false
+	if world.room(dst) > CellWorld.AMOUNT_EPS:
+		return true
+	if world.liquid_amount(dst) >= CellWorld.LIQ_MIN:
+		return true
+	var rho := props.density[world.substance[cur * CellWorld.SLOTS + s]]
+	if world.room_taking_density(dst, props) >= rho:
+		return false
+	return _lightest_powder_slot(world, props, dst, rho) >= 0
+
+
+func _speed_factor(world: CellWorld, props: CellProps, cur: int, s: int, dst: int) -> float:
+	## 1 into room or liquid; the density-difference fraction when sinking
+	## through lighter powder.
+	if world.room(dst) > CellWorld.AMOUNT_EPS or world.liquid_amount(dst) >= CellWorld.LIQ_MIN:
+		return 1.0
+	var rho := props.density[world.substance[cur * CellWorld.SLOTS + s]]
+	return clampf((rho - world.room_taking_density(dst, props)) / rho, 0.0, 1.0)
+
+
+func _move(world: CellWorld, props: CellProps, sleep: ChunkSleep, src: int, s: int, dst: int) -> int:
+	## One step of slot s from src into dst, which _can_enter accepted. Returns
+	## dst * SLOTS + slot of the moved portion, HANDED_OFF when it became a spawn
+	## request, or -1 when nothing moved.
+	var i := src * CellWorld.SLOTS + s
+	var sub := world.substance[i]
+	var m := world.amount[i]
+	var r := world.room(dst)
+	if r > CellWorld.AMOUNT_EPS:
+		var taken := minf(m, r)
+		if world.gas_quantity(dst) > CellWorld.AMOUNT_EPS:
+			_push_gas_back(world, props, dst, src, taken / r)
+		var entered := world.move_amount(src, s, dst, taken, props)
+		if entered < 0:
+			return -1
+		_mark(world, sleep, src, dst)
+		return dst * CellWorld.SLOTS + entered
+	if world.liquid_amount(dst) >= CellWorld.LIQ_MIN:
+		world.spawn_requests.append({
+			"cell": dst, "substance": sub, "kind": CellWorld.KIND_SEDIMENT,
+			"amount": m, "temperature": world.temperature[src],
+		})
+		world.amount[i] = 0.0
+		_mark(world, sleep, src, dst)
+		return HANDED_OFF
+	var lighter := _lightest_powder_slot(world, props, dst, props.density[sub])
+	if lighter < 0:
+		return -1
+	var j := dst * CellWorld.SLOTS + lighter
+	var sw := minf(m, world.amount[j])
+	var t_src := world.temperature[src]
+	world.amount[i] -= sw
+	var up := world.move_amount(dst, lighter, src, sw, props)
+	if up < 0:
+		world.amount[i] += sw
+		return -1
+	var dst_slot := world.add_with_energy(dst, sub, sw, CellWorld.OWNER_POWDER, t_src, props)
+	if dst_slot < 0:
+		world.move_amount(src, up, dst, sw, props)
+		world.amount[i] += sw
+		return -1
+	world.compact(dst)
+	_mark(world, sleep, src, dst)
+	var landed := world.find_portion(dst, sub, CellWorld.OWNER_POWDER)
+	if landed < 0:
+		return -1
+	return dst * CellWorld.SLOTS + landed
+
+
+func _push_gas_back(world: CellWorld, props: CellProps, dst: int, src: int, frac: float) -> void:
+	## Gas in the entered cell moves to the vacated cell in proportion to the
+	## room taken, so the gas density of the entered cell is unchanged.
+	var n := world.count[dst]
+	for t in range(n):
+		var j := dst * CellWorld.SLOTS + t
+		if world.owner[j] == CellWorld.OWNER_GAS:
+			world.move_amount(dst, t, src, world.amount[j] * frac, props)
+	world.compact(dst)
+
+
+func _lightest_powder_slot(world: CellWorld, props: CellProps, cell: int, rho: float) -> int:
+	## Slot of the lightest powder portion lighter than rho, or -1.
+	var best := -1
+	var best_rho := rho
+	var base := cell * CellWorld.SLOTS
+	for t in range(world.count[cell]):
+		var j := base + t
+		if world.owner[j] != CellWorld.OWNER_POWDER or world.solvent[j] != -1 or world.amount[j] <= CellWorld.AMOUNT_EPS:
+			continue
+		var d := props.density[world.substance[j]]
+		if d < best_rho:
+			best_rho = d
+			best = t
+	return best
+
+
+func _mark(world: CellWorld, sleep: ChunkSleep, src: int, dst: int) -> void:
+	## Both cells of a step changed: wake their chunks and clear settled.
+	sleep.mark_cell(src)
+	sleep.mark_cell(dst)
+	_moved[src] = 1
+	_moved[dst] = 1
+	world.settled[src] = 0
+	world.settled[dst] = 0
