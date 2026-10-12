@@ -29,6 +29,9 @@ const SUBSTANCE_PATHS: Array[String] = [
 	"res://data/substances/flammable_gas.tres",
 	"res://data/substances/steam.tres",
 	"res://data/substances/wood.tres",
+	"res://data/substances/air.tres",
+	"res://data/substances/sand.tres",
+	"res://data/substances/lead.tres",
 ]
 
 var substances: Array[SubstanceDef] = []

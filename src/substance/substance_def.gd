@@ -36,6 +36,18 @@ enum Phase { SOLID, POWDER, LIQUID, GAS }
 @export var boiling_point: float = 2000.0  ## Temperature at which liquid -> gas.
 @export var flash_point: float = -1.0  ## Temperature at which it ignites. -1 = non-flammable.
 @export var conductivity_thermal: float = 0.1  ## How fast heat spreads through this. 0-1.
+## Energy per unit mass per degree (spec section 5). The thermal mass of a
+## portion is amount × density × heat_capacity.
+@export var heat_capacity: float = 1.0
+## Energy per unit mass to melt, released again when freezing. 0 = instant.
+@export var latent_heat_fusion: float = 0.0
+## Energy per unit mass to boil, released again when condensing. 0 = instant.
+@export var latent_heat_vaporisation: float = 0.0
+
+@export_group("Powder")
+## Support factor of this powder as a medium for rigid bodies (spec 8.4).
+## Liquids use 1; a body sinks into powder until support equals its weight.
+@export var support_strength: float = 10.0
 
 @export_group("Flammability")
 @export var flammability: float = 0.0  ## 0 = inert, 1 = extremely flammable.

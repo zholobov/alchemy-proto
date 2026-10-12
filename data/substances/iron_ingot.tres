@@ -12,6 +12,7 @@ melting_point = 1538.0
 boiling_point = 2862.0
 flash_point = -1.0
 conductivity_thermal = 0.8
+heat_capacity = 0.11
 flammability = 0.0
 burn_rate = 0.0
 energy_density = 0.0
