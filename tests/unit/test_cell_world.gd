@@ -16,6 +16,8 @@ static func run_tests() -> Array:
 		_test_move_carries_energy(),
 		_test_move_mixes_temperatures(),
 		_test_move_never_overdraws(),
+		_test_subfloor_first_mass(),
+		_test_subfloor_same_temperature(),
 	]
 
 
@@ -217,3 +219,33 @@ static func _test_move_never_overdraws() -> Dictionary:
 	var msg := ("expected amount[a,0] 0, powder(b) 0.25, second move -1; "
 		+ "got amount[a,0] %s, powder(b) %s, second move %d") % [_f(left), _f(moved), again]
 	return H.result("world_move_never_overdraws", ok, msg)
+
+
+static func _test_subfloor_first_mass() -> Dictionary:
+	## Mass below the M_MIN floor still sets an empty cell's temperature and keeps energy.
+	var w := CellWorld.new(4, 4)
+	var p := H.make_props()
+	var a := w.idx(0, 0)
+	var b := w.idx(1, 0)
+	w.add_portion(a, H.SAND, 1e-4, CellWorld.OWNER_POWDER)
+	w.temperature[a] = 100.0
+	var e0 := H.total_energy(w, p)
+	w.move_amount(a, 0, b, w.amount[a * CellWorld.SLOTS], p)
+	var ok := is_equal_approx(w.temperature[b], 100.0) and is_equal_approx(H.total_energy(w, p), e0)
+	var msg := "expected T_b 100, energy %s; got T_b %s, energy %s" % [
+		_f(e0), _f(w.temperature[b]), _f(H.total_energy(w, p))]
+	return H.result("world_subfloor_first_mass", ok, msg)
+
+
+static func _test_subfloor_same_temperature() -> Dictionary:
+	## Air arriving at the cell's own temperature below the M_MIN floor leaves it unchanged.
+	var w := CellWorld.new(4, 4)
+	var p := H.make_props()
+	var c := w.idx(0, 0)
+	w.add_portion(c, H.AIR, 0.2, CellWorld.OWNER_GAS)
+	w.temperature[c] = 20.0
+	w.add_with_energy(c, H.AIR, 0.05, CellWorld.OWNER_GAS, 20.0, p)
+	var ok := is_equal_approx(w.temperature[c], 20.0) and H.near(w.gas_quantity(c), 0.25, 1e-6)
+	var msg := "expected T 20, air 0.25; got T %s, air %s" % [
+		_f(w.temperature[c]), _f(w.gas_quantity(c))]
+	return H.result("world_subfloor_same_temperature", ok, msg)

@@ -149,15 +149,19 @@ func add_portion(cell: int, sub: int, amt: float, own: int, solv: int = -1) -> i
 
 func add_with_energy(cell: int, sub: int, amt: float, own: int, t: float, props: CellProps) -> int:
 	## add_portion plus energy (spec 7.1): the cell's temperature becomes the
-	## thermal-mass weighted mean of what it held and the mass arriving at t.
+	## raw-thermal-mass weighted mean of what it held and the mass arriving at t.
 	## An empty cell holds no energy, so the first mass sets its temperature.
+	## The M_MIN floor applies only to thermal_mass(); dividing by the raw mass
+	## keeps energy exact however small the amounts are.
 	var m0 := thermal_mass_raw(cell, props)
 	var e := m0 * temperature[cell]
 	var s := add_portion(cell, sub, amt, own, -1)
 	if s < 0:
 		return -1
 	var cp := props.density[sub] * props.heat_capacity[sub]
-	temperature[cell] = (e + amt * cp * t) / maxf(m0 + amt * cp, M_MIN)
+	var m1 := m0 + amt * cp
+	if m1 > 0.0:
+		temperature[cell] = (e + amt * cp * t) / m1
 	return s
 
 
