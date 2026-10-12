@@ -46,3 +46,10 @@ static func total_energy(world: CellWorld, props: CellProps) -> float:
 			continue
 		e += world.thermal_mass_raw(cell, props) * world.temperature[cell]
 	return e
+
+
+static func all_active(world: CellWorld) -> ChunkSleep:
+	## A sleep tracker with every chunk active and heat-active.
+	var s := ChunkSleep.new(world)
+	s.mark_all()
+	return s
