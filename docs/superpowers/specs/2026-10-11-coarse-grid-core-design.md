@@ -403,6 +403,8 @@ Passes on tiny grids with hand-built arrays:
 - heat: conduction conserves energy and never overshoots for extreme masses, latent heat holds the plateau and converts at the expected rate;
 - portions: merge rules, overflow handling, remainders accumulate to whole particles, stamp coverage sums to one within 2 percent;
 - determinism: same seed and inputs give identical arrays after 100 ticks.
+- every feature: each rule, formula, threshold and interaction the spec states has at least one unit test that pins it; `tests/COVERAGE.md` maps spec rules to test names, every plan extends it with a closing audit task, and a plan is not done while it has an open gap;
+- chemistry (plan 2): one test per reaction rule (holds below its threshold, fires above it, products and ratios from the `.tres` data, reactant mass equals product mass, energy paid in per `energy_density`, rate scales with `TICK_DT`), one per phase change (plateau, conversion rate, reversal on cooling, energy conserved), a substance-pair interaction matrix that puts every ordered pair of substances in contact for a fixed number of ticks (amount and energy conserved, no NaN, no negative amount, no overflow, outcome matches an expected table of reacts / dissolves / inert), and dissolution accounting (concentration, precipitation when the solvent leaves).
 
 ### 13.2 Solver, with a GPU (`tests/integration`, windowed)
 

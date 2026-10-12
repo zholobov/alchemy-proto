@@ -10,6 +10,8 @@
 
 **Spec:** `docs/superpowers/specs/2026-10-11-coarse-grid-core-design.md`, sections 4, 5, 6.1, 6.5, 6.7, 7, 10.2 (synchronous), 11, 13.1, 14. Plan 2 covers the liquid bridge, erosion, sediment and chemistry (sections 6.3, 6.6, 7.4, 7.5, 9, 13.2), plan 3 the cell bodies (6.2, 8), plan 4 integration, the worker thread, dispensing, removals and the perf gate (10, 12, 13.3, 15).
 
+**Coverage rule (user requirement, 2026-10-12):** every feature of the simulation is unit tested — reactions, heat transfer, every pass and every interaction. Task 13 closes this plan with a rule-by-rule audit against the spec (`tests/COVERAGE.md`); plans 2 to 4 each end with the same audit, and plan 2 carries one test per reaction rule and phase change plus the substance-pair interaction matrix (spec 13.1).
+
 ## Global Constraints
 
 - GDScript only. No C++, no C#.
@@ -61,6 +63,7 @@ Claude-Session: https://claude.ai/code/session_01Mphjp6WuMjWByxDGmy43dV
 | `src/debug/perf_monitor.gd` (modify) | `report()` for timings measured elsewhere |
 | `tests/unit/cell_test_helpers.gd` | shared fixtures: props, worlds, totals |
 | `tests/unit/test_substance_data.gd`, `test_cell_props.gd`, `test_cell_world.gd`, `test_vessel.gd`, `test_chunk_sleep.gd`, `test_heat_pass.gd`, `test_powder_pass.gd`, `test_gas_pass.gd`, `test_cell_tick.gd`, `test_cell_renderer.gd`, `test_cell_inspector.gd` | unit suites |
+| `tests/COVERAGE.md` | the spec-rule-to-test matrix (Task 13), extended by every later plan |
 
 Test conventions (from `tests/unit/test_polygon_rasterizer.gd`): a suite is a `RefCounted` script with `static func run_tests() -> Array` returning `{"name": String, "pass": bool, "msg": String}` dictionaries, one per test. The runner discovers `tests/unit/test_*.gd`.
 
@@ -3379,9 +3382,82 @@ Replace both `<ms>` with the numbers read from the perf monitor.
 
 ---
 
+### Task 13: Coverage audit — every plan-1 simulation rule has a unit test
+
+**Files:**
+- Create: `tests/COVERAGE.md` (the feature-to-test matrix; plans 2 to 4 extend it)
+- Modify: whichever `tests/unit/test_*.gd` suites own the gaps found (append tests; never rename or weaken an existing test)
+- Modify, only if a new test exposes a defect: the `src/cells/` file at fault, in its own commit, reported as a concern
+
+**Interfaces:**
+- Consumes: every class and test helper of Tasks 1 to 12.
+- Produces: `tests/COVERAGE.md` with no `GAP` rows; the unit suite as the executable definition of plan 1's behaviour.
+
+**Why this task exists.** The user's standing requirement (2026-10-12): every feature of the simulation is unit tested — reactions, heat transfer, every pass and every interaction. The per-task suites pin the examples their briefs chose; this task walks the spec rule by rule and pins the rest. Plans 2 to 4 each end with the same audit, and plan 2 also carries one test per reaction rule and phase change plus the substance-pair interaction matrix (spec 13.1).
+
+- [ ] **Step 1: Build the matrix**
+
+Create `tests/COVERAGE.md` with one row per rule, formula, threshold or behaviour the spec states in plan 1's sections (4.1 to 4.4, 5, 6.1, 6.5, 6.7, 7.1 to 7.3, 10.2 synchronous, 11.1, 11.2). Columns: `| spec | behaviour | test(s) | status |`, status `pinned` (name the test functions that assert it) or `GAP`. Start from the seed list below, then re-read each spec section and add every rule the seed list misses; a rule in the spec with no row is a failed audit.
+
+Seed rows (one line each; split a line into several rows when its parts are pinned by different tests):
+
+- 4.2 a cell holds up to `SLOTS` portions (substance, amount, owner, solvent) and one temperature; arrays sized by `cell_count`; `idx`/`cell_x`/`cell_y` round-trip; `in_bounds` at all four edges.
+- 4.3 room is one minus the room-taking amounts; gas and dissolved portions take no room; wall cells have room 0.
+- 4.3 `add_portion` merges on (substance, owner, solvent) and takes a new slot for a new key; a seventh distinct portion returns -1, counts an overflow, changes no amount (Review Focus 1: assert the six kept amounts and that the refused substance is absent).
+- 4.3 `compact` drops portions at or below `AMOUNT_EPS` and orphaned solutes, re-points surviving solutes, clears vacated slots.
+- 4.3 `move_amount` clamps to the stored amount, carries energy at the source temperature, returns -1 for an empty source and for a full destination (destination untouched, overflow counted).
+- 4.3 `begin_tick` resets `spawn_requests`, `overflow_count` and whatever else the code resets; spawn request entries carry cell, substance, kind, amount, temperature.
+- 4.4 vessel: rows above the rim open, side walls, bowl ellipse, the lowest open cell of every interior column has its burner wall below it (exactly one per column, 92 at 96x72), 118 sky cells, 214 edge walls, boundary = edge walls then sky with no duplicates, an 8x8 world builds without error, `build` writes only `mask` and `wall_substance` and is idempotent.
+- 5 defaults `heat_capacity` 1, latent heats 0, `support_strength` 10; air, sand, lead values; water, steam, ice, iron thermal values; ids 17 to 19 appended; `CellProps.from_substances` mirrors registry ids, tolerates `null` past index 0, `air_id` is 0 without an Air entry.
+- 5 / 7.1 mass is amount times density; thermal mass is mass times heat capacity, walls at amount 1; `thermal_mass` floors at `M_MIN`, `thermal_mass_raw` does not; an empty open cell has no energy and its first arrival sets its temperature (also below `M_MIN`); a same-temperature arrival leaves the temperature unchanged.
+- 6.1 powder falls `FALL_SPEED * dt` cells per tick; `fall_carry` keeps fractions (1.5 per tick gives one cell then two); walls stop it; straight down is preferred and a blocked grain takes a diagonal; piles form at the diagonal.
+- 6.1 sinking through lighter powder costs `1 / f`; equal or heavier powder is not entered; a swap conserves amount and energy and compacts both cells.
+- 6.1 entering a cell whose liquid is at or above `CellWorld.LIQ_MIN` emits a sediment spawn request with the grain's amount, substance and temperature and removes the grain from the cell world; below `LIQ_MIN` it does not.
+- 6.1 gas displaced by an arriving grain returns to the grain's source cell at unchanged density; when the source cannot take it the overflow is counted.
+- 6.1 `settled` is set for a grain that did not move and cleared when it moves; a settled pile in a sleeping chunk is not visited.
+- 6.1 bottom row and edge columns: no out-of-range index, inward moves only, amount conserved (Review Focus 2); the sky cells on the grid edge are bounds-checked.
+- 6.1 a grain carries its energy: temperature preserved, total energy conserved across a fall; changed cells are marked; the same seed gives the same result.
+- 6.5 `tau` and `pressure` definitions (ambient air in an empty cell has pressure 1; two units 2; half the room 2); `density_index` of a mix.
+- 6.5 pressure flux is capped at `CAP` of the source quantity per exchange, flattens a step to uniform, conserves quantity; `R_MIN` prevents division blow-up in a nearly full cell.
+- 6.5 buoyancy per substance: steam ends above air; hot air under cold air mixes with energy conserved; a dense gas sinks.
+- 6.5 diffusion goes uniform at `DIFF_RATE`; walls block every flux; a closed cell (room 0, liquid at or above `LIQ_MIN`) traps its gas into a `KIND_GAS` spawn request; quantities below one millionth are compacted away (Review Focus 4); sky cells relax toward one unit of ambient air at `SKY_RATE` and toward `T_AMBIENT`; a quiet gas field marks nothing.
+- 6.7 `chunk_of` is valid for every cell including partial chunks (Review Focus 5); `begin_tick` wakes a chunk when it or any of its 8 neighbours changed and clears `changed`; it leaves `heat_active` alone; a new tracker starts awake; `mark_all` sets all three flags.
+- 6.7 heat activity: a pair above `HEAT_EPS` keeps its chunk awake, a pair below lets it sleep, a pair that cannot conduct does not keep it awake, a transport-active chunk is visited; the burner keeps its chunk awake.
+- 6.7 determinism: the same seed and inputs give identical arrays after 100 ticks.
+- 7.2 conduction numbers (95.2/24.8), energy conserved, the quarter-equalising clamp (87.5/12.5), no overshoot against near-massless air (264.8), a void neighbour conducts nothing (Review Focus 3), substeps spread faster, pairs across a sleeping chunk border are exchanged exactly once, temperature changes above `TEMP_MARK_EPS` mark the cell changed and smaller ones do not.
+- 7.3 the burner adds `burner_power * dt` per tick to each burner cell when on and nothing when off; boundary cells relax toward `T_AMBIENT` by `min(1, BOUNDARY_RATE * dt)`.
+- 10.2 tick order is `begin_tick`, heat, powder, gas; `timings_ms` has the five keys; messages report overflows and spawn requests; the RNG is seeded from `run_seed` and `tick_index`; `tick_index` increments.
+- 11.1 encoding: R is the largest powder id at or above `RENDER_SOLID` or the wall material, G carries `FLAG_PARTIAL` below `PARTIAL_BELOW` and `FLAG_WALL`, B the dominant non-air gas, A its quantity 0..2 mapped to 0..255; the palette is 256x2 with a darker second row and a transparent id 0; `heat_overlay` sets the shader uniform.
+- 11.2 `describe` prints coordinates, mask name, chunk state, temperature, room, pressure, the wall material line for walls, and one portion line per slot with the owner name; pinning keeps the pinned cell.
+
+Known gaps recorded by the task reviews (close them in this task if the owning task did not): `from_substances` with a `null` past index 0 and `air_id` without Air (Task 2); `move_amount` into a full destination and a direct `add_with_energy` call; the overflow test asserting the kept amounts (Task 3); exactly one burner per interior column and the 214 edge walls (Task 4); the "starts awake" claim of the wake test (Task 5).
+
+- [ ] **Step 2: Write the failing tests for every GAP row**
+
+Append each test to the suite that owns the behaviour (`test_cell_world.gd` for section 4, `test_vessel.gd` for 4.4, `test_substance_data.gd`/`test_cell_props.gd` for 5, `test_powder_pass.gd` for 6.1, `test_gas_pass.gd` for 6.5, `test_chunk_sleep.gd`/`test_heat_pass.gd` for 6.7 and 7, `test_cell_tick.gd` for 10.2, `test_cell_renderer.gd`/`test_cell_inspector.gd` for 11), registered in `run_tests()`. Conventions: `static func _test_<behaviour>() -> Dictionary`, a hand-derived expected value with the derivation in a comment, `H.result` messages carrying the measured values via `String.num(v, 6)`, totals checked with `H.total_amount` and `H.total_energy`, no unseeded randomness. A test that fails against the current code because the code is wrong is a finding: fix the code in a separate commit and report it as a concern with the spec sentence it violates.
+
+Run: `godot --headless --import --path . && godot --path . --headless -d --script tests/unit/run_unit_tests.gd`
+Expected: each new test `[PASS]` once its behaviour holds; `Total` equals the previous total plus the number of new tests; 0 `WARNING:`/`ERROR:` lines.
+
+- [ ] **Step 3: Close the matrix**
+
+Set every row to `pinned` with its test names. `grep -c GAP tests/COVERAGE.md` prints 0.
+
+- [ ] **Step 4: Commit**
+
+```bash
+git add tests/COVERAGE.md tests/unit
+git commit -m "test(cells): coverage matrix and tests for every plan-1 simulation rule
+
+Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Mphjp6WuMjWByxDGmy43dV"
+```
+
+---
+
 ## Self-review notes
 
-- **Spec coverage.** Sections 4.1 to 4.4 are Tasks 3 and 4; section 5 is Task 1 (new properties, air, sand, lead, thermal values); 6.1 is Task 7 (the liquid handoff emits the request plan 2 consumes); 6.5 is Task 8; 6.7 is Task 5 plus the activity logic inside Tasks 6 to 8; 7.1 to 7.3 are Tasks 3 and 6; 10.2 order and timings are Task 9 without eviction, chemistry and handoffs, which plans 2 and 3 insert; 11.1 and 11.2 are Tasks 10 and 11, with the liquid and body layers left empty for plans 2 and 3; 13.1 is spread over every task's suite. Not in this plan, on purpose: 6.2, 6.3, 6.6, 7.4, 7.5, 8, 9, 10.1 threading, 12, 13.2, 13.3, 15.
+- **Spec coverage.** Sections 4.1 to 4.4 are Tasks 3 and 4; section 5 is Task 1 (new properties, air, sand, lead, thermal values); 6.1 is Task 7 (the liquid handoff emits the request plan 2 consumes); 6.5 is Task 8; 6.7 is Task 5 plus the activity logic inside Tasks 6 to 8; 7.1 to 7.3 are Tasks 3 and 6; 10.2 order and timings are Task 9 without eviction, chemistry and handoffs, which plans 2 and 3 insert; 11.1 and 11.2 are Tasks 10 and 11, with the liquid and body layers left empty for plans 2 and 3; 13.1 is spread over every task's suite and closed by Task 13's rule-by-rule audit. Not in this plan, on purpose: 6.2, 6.3, 6.6, 7.4, 7.5, 8, 9, 10.1 threading, 12, 13.2, 13.3, 15.
 - **Types.** `CellWorld.add_portion` returns the slot or -1 everywhere it is used; `move_amount` returns the destination slot and never removes slots, so every caller that iterates slots compacts afterwards; `PowderPass._move` returns `dst * SLOTS + slot`, `HANDED_OFF` (-2) or -1 and `_process_cell` tests `moved < 0` for both failure codes; `GasPass.pressure` is static and the inspector calls it as such; `Vessel.boundary_cells` is what `HeatPass.run` takes as `boundary_cells`.
 - **Review Focus.** Item 1 is `world_overflow_counted` (Task 3), item 2 `powder_edges` (Task 7), item 3 `heat_void_neighbour` (Task 6), item 4 `gas_dust_compacted` (Task 8), item 5 `sleep_partial_chunks` (Task 5).
 - **Deviations from the spec text, all folded back into the spec:** gas pressure is normalised so ambient air has pressure 1 and uses absolute temperature; buoyancy is per substance against the other cell's mean reference density per unit quantity (not per unit room, which would make a thin cell of air sink into a thick one); `DIFF_RATE` is 0.2 rather than 1.0, because at 1.0 diffusion out-mixes buoyancy and steam never stratifies above air; an empty cell carries no energy, so the first mass to arrive sets its temperature exactly.
