@@ -195,7 +195,7 @@ Obstacle mask per cell: 1 for walls (as today), body cells with coverage at leas
 
 ### 6.7 Chunk sleeping
 
-A tick marks `chunk_changed` for any chunk where a portion, a temperature, or the mask changed. At the next tick start a chunk is active if it or any of its 8 neighbours changed. Chunks containing stamped bodies or solver-owned portions count as changed. Powder, gas, chemistry, handoffs and eviction visit active chunks only. The heat pass visits chunks whose largest temperature difference between any cell and a neighbour exceeds `HEAT_EPS` = 0.5 or that hold a source.
+A tick marks `chunk_changed` for any chunk where a portion, a temperature, or the mask changed. At the next tick start a chunk is active if it or any of its 8 neighbours changed. Chunks containing stamped bodies or solver-owned portions count as changed. Powder, gas, chemistry, handoffs and eviction visit active chunks only. The heat pass visits chunks whose largest temperature difference between any cell and a neighbour exceeds `HEAT_EPS` = 0.5 or that hold a source. It also visits chunks that are active from transport, since moved matter can create a difference the previous heat pass never saw. A pair that cannot conduct (conductivity 0 on either side) does not keep a chunk heat-active.
 
 Randomness comes from one `RandomNumberGenerator` seeded per tick from a run seed and the tick index, so the cell world is deterministic given its inputs.
 
