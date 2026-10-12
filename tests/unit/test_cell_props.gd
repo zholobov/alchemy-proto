@@ -1,0 +1,52 @@
+class_name TestCellProps
+extends RefCounted
+## Unit tests for CellProps.
+
+const H := preload("res://tests/unit/cell_test_helpers.gd")
+
+
+static func run_tests() -> Array:
+	return [
+		_test_ids_and_lookup(),
+		_test_from_substances_keeps_registry_ids(),
+	]
+
+
+static func _phase_name(p_phase: int) -> String:
+	return str(SubstanceDef.Phase.keys()[p_phase])
+
+
+static func _test_ids_and_lookup() -> Dictionary:
+	## Ids are sequential from 1; lookups by name.
+	var p := H.make_props()
+	var ok := (p.size() == 7 and p.id_of("Sand") == H.SAND and p.id_of("Nothing") == 0
+		and p.air_id == H.AIR and is_equal_approx(p.density[H.SAND], 2.5)
+		and is_equal_approx(p.heat_capacity[H.IRON], 0.11)
+		and p.phase[H.STEAM] == SubstanceDef.Phase.GAS
+		and is_equal_approx(p.support_strength[H.WATER], 1.0))
+	var msg := ("expected size 7, Sand %d, Nothing 0, air_id %d, sand density 2.5, iron c 0.11, "
+		+ "steam phase GAS, water support 1; got size %d, Sand %d, Nothing %d, air_id %d") % [
+			H.SAND, H.AIR, p.size(), p.id_of("Sand"), p.id_of("Nothing"), p.air_id]
+	if p.size() > H.IRON:
+		msg += ", sand density %s, iron c %s, steam phase %s, water support %s" % [
+			p.density[H.SAND], p.heat_capacity[H.IRON], _phase_name(p.phase[H.STEAM]),
+			p.support_strength[H.WATER]]
+	return H.result("props_ids_and_lookup", ok, msg)
+
+
+static func _test_from_substances_keeps_registry_ids() -> Dictionary:
+	## Registry index i becomes props id i.
+	var water := load("res://data/substances/water.tres") as SubstanceDef
+	var air := load("res://data/substances/air.tres") as SubstanceDef
+	var p := CellProps.from_substances([null, water, air])
+	var ok := (p.size() == 3 and p.names[1] == "Water" and p.names[2] == "Air" and p.air_id == 2
+		and is_equal_approx(p.density[2], 0.0012) and is_equal_approx(p.conductivity[1], 0.6)
+		and p.colors[1].is_equal_approx(water.base_color))
+	var expected_color := str(water.base_color) if water != null else "null"
+	var msg := ("expected size 3, names [1] Water [2] Air, air_id 2, air density 0.0012, "
+		+ "water conductivity 0.6, water color %s; got size %d, air_id %d") % [
+			expected_color, p.size(), p.air_id]
+	if p.size() >= 3:
+		msg += ", names [1] %s [2] %s, air density %s, water conductivity %s, water color %s" % [
+			p.names[1], p.names[2], p.density[2], p.conductivity[1], p.colors[1]]
+	return H.result("props_from_substances", ok, msg)
