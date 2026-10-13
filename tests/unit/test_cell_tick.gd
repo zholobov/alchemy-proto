@@ -12,6 +12,9 @@ static func run_tests() -> Array:
 		_test_reports_spawn_requests(),
 		_test_seed_sensitive(),
 		_test_seeding_contract(),
+		_test_order(),
+		_test_timings_keys(),
+		_test_reports_overflow(),
 	]
 
 
@@ -194,3 +197,102 @@ static func _test_seeding_contract() -> Dictionary:
 		+ "hash([5, 1]) = %d after a second; got seed %d, tick_index %d, then seed %d") % [
 			hash([5, 0]), hash([5, 1]), seed_first, index_first, seed_second]
 	return H.result("tick_seeding_contract", ok, msg)
+
+
+static func _order_scene() -> CellTick:
+	## A 16x16 iron vessel full of air with one hot sand grain at (8,3) and the
+	## burner on: heat, powder and gas each leave a different mark in it.
+	var w := CellWorld.new(16, 16)
+	var p := H.make_props()
+	var v := Vessel.build(w, H.IRON)
+	for cell in range(w.cell_count):
+		if w.mask[cell] != CellWorld.MASK_WALL:
+			w.add_portion(cell, H.AIR, 1.0, CellWorld.OWNER_GAS)
+	w.add_portion(w.idx(8, 3), H.SAND, 1.0, CellWorld.OWNER_POWDER)
+	w.temperature[w.idx(8, 3)] = 100.0
+	var t := CellTick.new(w, p, v)
+	t.run_seed = 5
+	t.heat.burner_on = true
+	return t
+
+
+static func _manual_tick(t: CellTick, order: PackedStringArray) -> void:
+	## The plan-1 tick by hand with the tick's own passes: begin, seed, sleep
+	## flags, then the named passes in the given order.
+	var dt := CellWorld.TICK_DT
+	t.world.begin_tick()
+	t.powder.rng.seed = hash([t.run_seed, t.tick_index])
+	t.sleep.begin_tick()
+	for pass_name in order:
+		match pass_name:
+			"heat":
+				t.heat.run(t.world, t.props, t.vessel.burner_cells, t.vessel.boundary_cells, t.sleep, dt)
+			"powder":
+				t.powder.run(t.world, t.props, t.sleep, dt)
+			"gas":
+				t.gas.run(t.world, t.props, t.vessel.sky_cells, t.sleep, dt)
+
+
+static func _test_order() -> Dictionary:
+	## run_tick is begin_tick, RNG seed, sleep flags, heat, powder, gas: the same
+	## sequence by hand reproduces its seven arrays exactly, while gas before
+	## powder changes the amounts (the gas pass sees the air before the grain
+	## displaces it) and powder before heat changes the temperatures (the grain
+	## conducts from its new cell). Break: swap two passes in run_tick.
+	var a := _order_scene()
+	a.run_tick()
+	var b := _order_scene()
+	_manual_tick(b, PackedStringArray(["heat", "powder", "gas"]))
+	var c := _order_scene()
+	_manual_tick(c, PackedStringArray(["heat", "gas", "powder"]))
+	var d := _order_scene()
+	_manual_tick(d, PackedStringArray(["powder", "heat", "gas"]))
+	var same := _world_diff(a.world, b.world)
+	var gas_first := _count_diff_float(a.world.amount, c.world.amount)
+	var powder_first := _count_diff_float(a.world.temperature, d.world.temperature)
+	var ok := same == "equal" and gas_first > 0 and powder_first > 0
+	var msg := ("expected the manual heat-powder-gas tick equal to run_tick in all seven arrays, gas-before-powder "
+		+ "to differ in amount and powder-before-heat to differ in temperature; got %s, %d amount elements differ, "
+		+ "%d temperature elements differ") % [same, gas_first, powder_first]
+	return H.result("tick_order", ok, msg)
+
+
+static func _test_timings_keys() -> Dictionary:
+	## timings_ms carries sleep, heat, powder, gas and total in milliseconds, none
+	## negative, the total at least the sum of the three passes.
+	## Break: drop a key, or report microseconds for one pass.
+	var t := _scene(3)
+	t.run_tick()
+	var keys := PackedStringArray(["sleep", "heat", "powder", "gas", "total"])
+	var ok := t.timings_ms.size() == 5
+	var sum := 0.0
+	for key in keys:
+		ok = ok and t.timings_ms.has(key) and float(t.timings_ms[key]) >= 0.0
+		if key != "total" and key != "sleep" and t.timings_ms.has(key):
+			sum += float(t.timings_ms[key])
+	ok = ok and t.timings_ms.has("total") and float(t.timings_ms["total"]) + 1e-6 >= sum
+	var msg := "expected the five keys sleep, heat, powder, gas, total, all at least 0, total at least heat + powder + gas (%s); got %s" % [
+		_f(sum), str(t.timings_ms)]
+	return H.result("tick_timings_keys", ok, msg)
+
+
+static func _test_reports_overflow() -> Dictionary:
+	## A tick in which add_portion overflows reports it: (8,8) holds six body
+	## portions and no gas, so each of its four air neighbours tries to push air
+	## in through the gas pass and is refused: overflow 4 and the message
+	## "tick 0: 4 portion overflows". Break: drop the overflow message.
+	var w := CellWorld.new(16, 16)
+	var p := H.make_props()
+	var v := Vessel.build(w, H.IRON)
+	var full := w.idx(8, 8)
+	for cell in range(w.cell_count):
+		if w.mask[cell] != CellWorld.MASK_WALL and cell != full:
+			w.add_portion(cell, H.AIR, 1.0, CellWorld.OWNER_GAS)
+	for k in range(CellWorld.SLOTS):
+		w.add_portion(full, H.IRON, 0.01, CellWorld.OWNER_BODY_BASE + k)
+	var t := CellTick.new(w, p, v)
+	t.run_tick()
+	var ok := w.overflow_count == 4 and t.messages.has("tick 0: 4 portion overflows") and w.count[full] == CellWorld.SLOTS
+	var msg := "expected overflow 4, the message \"tick 0: 4 portion overflows\" and (8,8) still at six slots; got overflow %d, messages %s, count %d" % [
+		w.overflow_count, str(t.messages), w.count[full]]
+	return H.result("tick_reports_overflow", ok, msg)

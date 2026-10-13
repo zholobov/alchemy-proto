@@ -21,6 +21,17 @@ static func run_tests() -> Array:
 		_test_sleeping_chunk_is_skipped(),
 		_test_trapped_mixture(),
 		_test_trace_diffuses(),
+		_test_density_index(),
+		_test_r_min(),
+		_test_pressure_flux_and_cap(),
+		_test_pressure_carries_composition_and_energy(),
+		_test_buoyancy_rate(),
+		_test_diffusion_rate(),
+		_test_closed_cell_takes_nothing(),
+		_test_sky_rate_clamps(),
+		_test_marking(),
+		_test_cross_sleeping_pair(),
+		_test_trace_loss_bounded(),
 	]
 
 
@@ -276,3 +287,291 @@ static func _test_trace_diffuses() -> Dictionary:
 			String.num_scientific(left), String.num_scientific(right),
 			String.num_scientific(H.total_amount(w, H.STEAM)), String.num_scientific(smallest)]
 	return H.result("gas_trace_diffuses", ok, msg)
+
+
+static func _test_density_index() -> Dictionary:
+	## d = sum(Q_s rho_s) / Q * tau: air 1 + steam 1 at ambient gives (0.0012 +
+	## 0.0006) / 2 = 0.0009, at 313 degrees (tau 293 / 586 = 0.5) 0.00045, and a
+	## cell without gas 0. Break: drop the division by Q, or the tau factor.
+	var w := CellWorld.new(3, 1)
+	var p := H.make_props()
+	_gas(w, 0, 0, H.AIR, 1.0)
+	_gas(w, 0, 0, H.STEAM, 1.0)
+	_gas(w, 1, 0, H.AIR, 1.0)
+	_gas(w, 1, 0, H.STEAM, 1.0)
+	w.temperature[w.idx(1, 0)] = 313.0
+	var d_ambient := GasPass.density_index(w, p, w.idx(0, 0))
+	var d_hot := GasPass.density_index(w, p, w.idx(1, 0))
+	var d_empty := GasPass.density_index(w, p, w.idx(2, 0))
+	var ok := H.near(d_ambient, 0.0009, 1e-9) and H.near(d_hot, 0.00045, 1e-9) and d_empty == 0.0
+	var msg := "expected density index 0.0009 at ambient, 0.00045 at 313 degrees, 0 for an empty cell; got %s, %s, %s" % [
+		String.num_scientific(d_ambient), String.num_scientific(d_hot), String.num_scientific(d_empty)]
+	return H.result("gas_density_index", ok, msg)
+
+
+static func _test_r_min() -> Dictionary:
+	## r = max(room, R_MIN) with R_MIN 0.05: air 0.1 in a cell with room 0.01 (sand
+	## 0.99) has pressure 0.1 / 0.05 = 2, the same with room 0 (sand 1.0), while
+	## room 0.1 (sand 0.9) gives 1. Break: drop the maxf, or set R_MIN to 0.
+	var w := CellWorld.new(3, 1)
+	for x: int in [0, 1, 2]:
+		_gas(w, x, 0, H.AIR, 0.1)
+	w.add_portion(w.idx(0, 0), H.SAND, 0.99, CellWorld.OWNER_POWDER)
+	w.add_portion(w.idx(1, 0), H.SAND, 1.0, CellWorld.OWNER_POWDER)
+	w.add_portion(w.idx(2, 0), H.SAND, 0.9, CellWorld.OWNER_POWDER)
+	var p_near_full := GasPass.pressure(w, w.idx(0, 0))
+	var p_full := GasPass.pressure(w, w.idx(1, 0))
+	var p_open := GasPass.pressure(w, w.idx(2, 0))
+	var ok := (H.near(p_near_full, 2.0, 1e-5) and H.near(p_full, 2.0, 1e-5) and H.near(p_open, 1.0, 1e-5)
+		and is_equal_approx(GasPass.R_MIN, 0.05))
+	var msg := "expected pressure 2 with room 0.01, 2 with room 0, 1 with room 0.1, R_MIN 0.05; got %s, %s, %s, %s" % [
+		_f(p_near_full), _f(p_full), _f(p_open), _f(GasPass.R_MIN)]
+	return H.result("gas_r_min", ok, msg)
+
+
+static func _test_pressure_flux_and_cap() -> Dictionary:
+	## F = PRESSURE_RATE (P_c - P_n) dt: air 2.0 (pressure 2) beside an empty cell
+	## moves 2 * 2 * 0.1 = 0.4 in one tick, 1.6 / 0.4. Squeezed into room 0.1 by
+	## sand 0.9 the pressure is 20 and the flux 4.0, but no exchange gives more
+	## than CAP (a quarter) of the source: 0.5 moves, 1.5 / 0.5. Break: change
+	## PRESSURE_RATE, or drop the minf against CAP * qa.
+	var w := CellWorld.new(2, 1)
+	var p := H.make_props()
+	_gas(w, 0, 0, H.AIR, 2.0)
+	GasPass.new().run(w, p, NO_SKY, H.all_active(w), DT)
+	var free_ok := H.near(w.gas_quantity(w.idx(0, 0)), 1.6, 1e-5) and H.near(w.gas_quantity(w.idx(1, 0)), 0.4, 1e-5)
+	var w2 := CellWorld.new(2, 1)
+	_gas(w2, 0, 0, H.AIR, 2.0)
+	w2.add_portion(w2.idx(0, 0), H.SAND, 0.9, CellWorld.OWNER_POWDER)
+	GasPass.new().run(w2, p, NO_SKY, H.all_active(w2), DT)
+	var capped_ok := H.near(w2.gas_quantity(w2.idx(0, 0)), 1.5, 1e-5) and H.near(w2.gas_quantity(w2.idx(1, 0)), 0.5, 1e-5)
+	var ok := free_ok and capped_ok and is_equal_approx(GasPass.CAP, 0.25) and is_equal_approx(GasPass.PRESSURE_RATE, 2.0)
+	var msg := ("expected 1.6 / 0.4 after one tick from an open cell and 1.5 / 0.5 from a cell with room 0.1 "
+		+ "(flux 4 capped at 0.5), CAP 0.25, PRESSURE_RATE 2; got %s / %s and %s / %s, CAP %s, rate %s") % [
+			_f(w.gas_quantity(w.idx(0, 0))), _f(w.gas_quantity(w.idx(1, 0))), _f(w2.gas_quantity(w2.idx(0, 0))),
+			_f(w2.gas_quantity(w2.idx(1, 0))), _f(GasPass.CAP), _f(GasPass.PRESSURE_RATE)]
+	return H.result("gas_pressure_flux_and_cap", ok, msg)
+
+
+static func _test_pressure_carries_composition_and_energy() -> Dictionary:
+	## The flux carries the source composition and energy, and the pressure
+	## carries the temperature factor: air 1 + steam 1 at 60 degrees has P = 2 *
+	## (60 + 273) / (20 + 273) = 2.273038, so beside an empty cell F = 2 * 2.273038
+	## * 0.1 = 0.454608 (under the cap 0.5), a fraction 0.227304 of each portion;
+	## the empty cell takes the 60 degrees, and diffusion then finds equal mole
+	## fractions and moves nothing. Break: move the flux from the first gas slot
+	## only, or drop tau from pressure().
+	var w := CellWorld.new(2, 1)
+	var p := H.make_props()
+	_gas(w, 0, 0, H.AIR, 1.0)
+	_gas(w, 0, 0, H.STEAM, 1.0)
+	w.temperature[w.idx(0, 0)] = 60.0
+	var e0 := H.total_energy(w, p)
+	GasPass.new().run(w, p, NO_SKY, H.all_active(w), DT)
+	var moved := 0.227304
+	var ok := (H.near(_gas_of(w, 0, 0, H.AIR), 1.0 - moved, 1e-5) and H.near(_gas_of(w, 0, 0, H.STEAM), 1.0 - moved, 1e-5)
+		and H.near(_gas_of(w, 1, 0, H.AIR), moved, 1e-5) and H.near(_gas_of(w, 1, 0, H.STEAM), moved, 1e-5)
+		and H.near(w.temperature[w.idx(1, 0)], 60.0, 0.01) and H.near(w.temperature[w.idx(0, 0)], 60.0, 0.01)
+		and H.near(H.total_energy(w, p), e0, 1e-6 * e0))
+	var msg := ("expected air 0.772696 steam 0.772696 left and air 0.227304 steam 0.227304 right (within 1e-5), "
+		+ "both at 60, energy %s; got air %s steam %s at %s, air %s steam %s at %s, energy %s") % [
+			_f(e0), _f(_gas_of(w, 0, 0, H.AIR)), _f(_gas_of(w, 0, 0, H.STEAM)), _f(w.temperature[w.idx(0, 0)]),
+			_f(_gas_of(w, 1, 0, H.AIR)), _f(_gas_of(w, 1, 0, H.STEAM)), _f(w.temperature[w.idx(1, 0)]),
+			_f(H.total_energy(w, p))]
+	return H.result("gas_pressure_carries_composition_and_energy", ok, msg)
+
+
+static func _test_buoyancy_rate() -> Dictionary:
+	## One tick of the buoyancy formula at equal pressure, so no pressure flux and
+	## (one substance) no diffusion. Upper air 1.0 at 20 over lower air Q_l =
+	## tau_l = 293 / 373 = 0.785523 at 100: d_u = 0.0012, d_l = 0.0012 tau_l =
+	## 0.000942627. Up out of the lower cell: lift = (d_u - 0.0012 tau_l) / d_u
+	## = 0.214477, q = 2 * 0.1 * 0.214477 * 0.785523 = 0.033695. Down out of the
+	## upper cell, now 1.033695 at (20 + 0.033695 * 100) / 1.033695 = 22.6078:
+	## sink = (0.0012 - d_l) / d_l = 0.273038, q = 0.2 * 0.273038 * 1.033695 =
+	## 0.056448. Final: upper 0.977248, lower 0.808275 at (0.751828 * 100 +
+	## 0.056448 * 22.6078) / 0.808275 = 94.595; energy conserved. Hot above cold
+	## at equal pressure is stable: both clamps are 0 and nothing moves.
+	## Break: change BUOY_RATE, or drop tau from either clamp.
+	var p := H.make_props()
+	var tau_l := (CellWorld.T_AMBIENT + GasPass.T_ZERO) / (100.0 + GasPass.T_ZERO)
+	var w := CellWorld.new(1, 2)
+	_gas(w, 0, 0, H.AIR, 1.0)
+	_gas(w, 0, 1, H.AIR, tau_l)
+	w.temperature[w.idx(0, 1)] = 100.0
+	var e0 := H.total_energy(w, p)
+	GasPass.new().run(w, p, NO_SKY, H.all_active(w), DT)
+	var q_u := w.gas_quantity(w.idx(0, 0))
+	var q_l := w.gas_quantity(w.idx(0, 1))
+	var unstable_ok := (H.near(q_u, 0.977248, 1e-4) and H.near(q_l, 0.808275, 1e-4)
+		and H.near(w.temperature[w.idx(0, 0)], 22.608, 0.02) and H.near(w.temperature[w.idx(0, 1)], 94.595, 0.02)
+		and H.near(H.total_energy(w, p), e0, 1e-6 * e0))
+	var w2 := CellWorld.new(1, 2)
+	_gas(w2, 0, 0, H.AIR, tau_l)
+	w2.temperature[w2.idx(0, 0)] = 100.0
+	_gas(w2, 0, 1, H.AIR, 1.0)
+	GasPass.new().run(w2, p, NO_SKY, H.all_active(w2), DT)
+	var stable_ok := (H.near(w2.gas_quantity(w2.idx(0, 0)), tau_l, 1e-6) and H.near(w2.gas_quantity(w2.idx(0, 1)), 1.0, 1e-6)
+		and is_equal_approx(w2.temperature[w2.idx(0, 0)], 100.0) and is_equal_approx(w2.temperature[w2.idx(1 - 1, 1)], 20.0))
+	var ok := unstable_ok and stable_ok and is_equal_approx(GasPass.BUOY_RATE, 2.0)
+	var msg := ("expected hot air below: upper 0.977248 at 22.608, lower 0.808275 at 94.595 (within 1e-4 / 0.02), "
+		+ "energy %s; hot air above: %s / 1 unchanged at 100 / 20; BUOY_RATE 2; got upper %s at %s, lower %s "
+		+ "at %s, energy %s; stable %s at %s / %s at %s; BUOY_RATE %s") % [
+			_f(e0), _f(tau_l), _f(q_u), _f(w.temperature[w.idx(0, 0)]), _f(q_l), _f(w.temperature[w.idx(0, 1)]),
+			_f(H.total_energy(w, p)), _f(w2.gas_quantity(w2.idx(0, 0))), _f(w2.temperature[w2.idx(0, 0)]),
+			_f(w2.gas_quantity(w2.idx(0, 1))), _f(w2.temperature[w2.idx(0, 1)]), _f(GasPass.BUOY_RATE)]
+	return H.result("gas_buoyancy_rate", ok, msg)
+
+
+static func _test_diffusion_rate() -> Dictionary:
+	## D = DIFF_RATE (x_c - x_n) dt min(Q_c, Q_n): pure air beside pure steam at
+	## equal pressure exchanges 0.2 * 1 * 0.1 * 1 = 0.02 of each, composition only
+	## (each cell keeps quantity 1). Break: change DIFF_RATE, or use max(Q).
+	var w := CellWorld.new(2, 1)
+	var p := H.make_props()
+	_gas(w, 0, 0, H.AIR, 1.0)
+	_gas(w, 1, 0, H.STEAM, 1.0)
+	GasPass.new().run(w, p, NO_SKY, H.all_active(w), DT)
+	var ok := (H.near(_gas_of(w, 0, 0, H.AIR), 0.98, 1e-5) and H.near(_gas_of(w, 0, 0, H.STEAM), 0.02, 1e-5)
+		and H.near(_gas_of(w, 1, 0, H.STEAM), 0.98, 1e-5) and H.near(_gas_of(w, 1, 0, H.AIR), 0.02, 1e-5)
+		and H.near(w.gas_quantity(w.idx(0, 0)), 1.0, 1e-5) and H.near(w.gas_quantity(w.idx(1, 0)), 1.0, 1e-5)
+		and is_equal_approx(GasPass.DIFF_RATE, 0.2))
+	var msg := ("expected air 0.98 + steam 0.02 left and steam 0.98 + air 0.02 right, quantity 1 each, "
+		+ "DIFF_RATE 0.2; got air %s steam %s (Q %s), steam %s air %s (Q %s), DIFF_RATE %s") % [
+			_f(_gas_of(w, 0, 0, H.AIR)), _f(_gas_of(w, 0, 0, H.STEAM)), _f(w.gas_quantity(w.idx(0, 0))),
+			_f(_gas_of(w, 1, 0, H.STEAM)), _f(_gas_of(w, 1, 0, H.AIR)), _f(w.gas_quantity(w.idx(1, 0))),
+			_f(GasPass.DIFF_RATE)]
+	return H.result("gas_diffusion_rate", ok, msg)
+
+
+static func _test_closed_cell_takes_nothing() -> Dictionary:
+	## No flux enters a cell with room 0 and liquid at or above LIQ_MIN (sand
+	## 0.875 + water 0.125): air 2.0 beside it keeps all of it over five ticks and
+	## no request appears. Room 0 with liquid below LIQ_MIN (sand 0.9 + water
+	## 0.1) is not closed: 0.4 enters in one tick. Break: compare liquid with >
+	## LIQ_MIN in _closed, or drop the b_closed check.
+	var p := H.make_props()
+	var w := CellWorld.new(2, 1)
+	_gas(w, 0, 0, H.AIR, 2.0)
+	w.add_portion(w.idx(1, 0), H.SAND, 0.875, CellWorld.OWNER_POWDER)
+	w.add_portion(w.idx(1, 0), H.WATER, CellWorld.LIQ_MIN, CellWorld.OWNER_LIQUID)
+	var gp := GasPass.new()
+	for _i in range(5):
+		gp.run(w, p, NO_SKY, H.all_active(w), DT)
+	var closed_ok := (is_equal_approx(w.gas_quantity(w.idx(0, 0)), 2.0) and is_equal_approx(w.gas_quantity(w.idx(1, 0)), 0.0)
+		and w.spawn_requests.is_empty())
+	var w2 := CellWorld.new(2, 1)
+	_gas(w2, 0, 0, H.AIR, 2.0)
+	w2.add_portion(w2.idx(1, 0), H.SAND, 0.9, CellWorld.OWNER_POWDER)
+	w2.add_portion(w2.idx(1, 0), H.WATER, 0.1, CellWorld.OWNER_LIQUID)
+	GasPass.new().run(w2, p, NO_SKY, H.all_active(w2), DT)
+	var open_ok := H.near(w2.gas_quantity(w2.idx(0, 0)), 1.6, 1e-5) and H.near(w2.gas_quantity(w2.idx(1, 0)), 0.4, 1e-5)
+	var msg := ("expected air 2 / 0 and no request beside sand 0.875 + water 0.125 after five ticks, and "
+		+ "1.6 / 0.4 beside sand 0.9 + water 0.1 after one; got %s / %s with %d request(s), and %s / %s") % [
+			_f(w.gas_quantity(w.idx(0, 0))), _f(w.gas_quantity(w.idx(1, 0))), w.spawn_requests.size(),
+			_f(w2.gas_quantity(w2.idx(0, 0))), _f(w2.gas_quantity(w2.idx(1, 0)))]
+	return H.result("gas_closed_cell_takes_nothing", closed_ok and open_ok, msg)
+
+
+static func _test_sky_rate_clamps() -> Dictionary:
+	## The sky rate is min(1, SKY_RATE dt): a 0.5 s tick (rate 2.5 clamped to 1)
+	## relaxes a steam cell at 100 fully to air 1 at 20 with the steam gone, never
+	## past it. Break: drop the minf.
+	var w := CellWorld.new(1, 1)
+	var p := H.make_props()
+	_gas(w, 0, 0, H.STEAM, 1.0)
+	w.temperature[0] = 100.0
+	GasPass.new().run(w, p, PackedInt32Array([0]), H.all_active(w), 0.5)
+	var ok := (w.count[0] == 1 and H.near(_gas_of(w, 0, 0, H.AIR), 1.0, 1e-6)
+		and is_equal_approx(_gas_of(w, 0, 0, H.STEAM), 0.0) and H.near(w.temperature[0], 20.0, 1e-4)
+		and is_equal_approx(GasPass.SKY_RATE, 5.0))
+	var msg := "expected air 1, no steam (count 1) and 20 degrees after a 0.5 s sky tick, SKY_RATE 5; got air %s, steam %s, count %d, %s degrees, SKY_RATE %s" % [
+		_f(_gas_of(w, 0, 0, H.AIR)), _f(_gas_of(w, 0, 0, H.STEAM)), w.count[0], _f(w.temperature[0]), _f(GasPass.SKY_RATE)]
+	return H.result("gas_sky_rate_clamps", ok, msg)
+
+
+static func _test_marking() -> Dictionary:
+	## A quiet field (uniform air at ambient, sky cells at ambient air) marks no
+	## chunk; a puff at (0,0) of a 16x16 world marks chunk 0 and not chunk 3.
+	## Break: mark every visited cell, or never mark.
+	var p := H.make_props()
+	var w := CellWorld.new(16, 16)
+	for cell in range(w.cell_count):
+		w.add_portion(cell, H.AIR, 1.0, CellWorld.OWNER_GAS)
+	var s := ChunkSleep.new(w)
+	s.begin_tick()
+	var gp := GasPass.new()
+	gp.run(w, p, PackedInt32Array([w.idx(0, 0), w.idx(15, 0)]), s, DT)
+	var quiet := s.changed[0] == 0 and s.changed[1] == 0 and s.changed[2] == 0 and s.changed[3] == 0
+	w.add_portion(w.idx(0, 0), H.AIR, 1.0, CellWorld.OWNER_GAS)
+	gp.run(w, p, NO_SKY, s, DT)
+	var puffed := s.changed[0] == 1 and s.changed[3] == 0
+	var msg := "expected changed [0, 0, 0, 0] for a quiet field, then chunk 0 marked and chunk 3 not after a puff; got quiet %s, after the puff [%d, %d, %d, %d]" % [
+		str(quiet), s.changed[0], s.changed[1], s.changed[2], s.changed[3]]
+	return H.result("gas_marking", quiet and puffed, msg)
+
+
+static func _cross_case(active_left: int, active_right: int) -> PackedFloat32Array:
+	## 16x1 world (two chunks); air 2.0 at (7,0) beside the empty (8,0) across
+	## the chunk border, a wall at (6,0) so only the border pair can exchange,
+	## with active set per chunk; one tick.
+	var p := H.make_props()
+	var w := CellWorld.new(16, 1)
+	w.mask[w.idx(6, 0)] = CellWorld.MASK_WALL
+	_gas(w, 7, 0, H.AIR, 2.0)
+	var s := ChunkSleep.new(w)
+	s.begin_tick()
+	s.begin_tick()
+	s.active[0] = active_left
+	s.active[1] = active_right
+	GasPass.new().run(w, p, NO_SKY, s, DT)
+	return PackedFloat32Array([w.gas_quantity(w.idx(7, 0)), w.gas_quantity(w.idx(8, 0))])
+
+
+static func _test_cross_sleeping_pair() -> Dictionary:
+	## A pair across a chunk border is visited once from whichever side is active:
+	## 1.6 / 0.4 with the left chunk active, with the right one, and with both
+	## (never 1.28 / 0.72, a second exchange); nothing with neither.
+	## Break: drop the "left neighbour asleep" pair, or visit it from both sides.
+	var left := _cross_case(1, 0)
+	var right := _cross_case(0, 1)
+	var both := _cross_case(1, 1)
+	var neither := _cross_case(0, 0)
+	var ok := true
+	for r: PackedFloat32Array in [left, right, both]:
+		ok = ok and H.near(r[0], 1.6, 1e-5) and H.near(r[1], 0.4, 1e-5)
+	ok = ok and is_equal_approx(neither[0], 2.0) and is_equal_approx(neither[1], 0.0)
+	var msg := "expected 1.6 / 0.4 with the left chunk active, the right, and both, 2 / 0 with neither; got %s / %s, %s / %s, %s / %s, %s / %s" % [
+		_f(left[0]), _f(left[1]), _f(right[0]), _f(right[1]), _f(both[0]), _f(both[1]), _f(neither[0]), _f(neither[1])]
+	return H.result("gas_cross_sleeping_pair", ok, msg)
+
+
+static func _test_trace_loss_bounded() -> Dictionary:
+	## The dust rule (13.3 tolerance): a 1e-4 steam trace spreading through an
+	## 8x8 cell of air for 300 ticks sheds parcels under AMOUNT_EPS at its front,
+	## so some steam is lost, never created, and the loss stays within the
+	## eighth-cell tolerance; the air is conserved and no amount goes negative
+	## or NaN. Break: create matter in a diffusion move (_move_substance), which
+	## lifts the steam total above its start.
+	var w := CellWorld.new(8, 8)
+	var p := H.make_props()
+	for cell in range(w.cell_count):
+		w.add_portion(cell, H.AIR, 1.0, CellWorld.OWNER_GAS)
+	_gas(w, 3, 3, H.STEAM, 1e-4)
+	var s := H.all_active(w)
+	var gp := GasPass.new()
+	for _i in range(300):
+		gp.run(w, p, NO_SKY, s, DT)
+	var steam := H.total_amount(w, H.STEAM)
+	var air := H.total_amount(w, H.AIR)
+	var lowest := 0.0
+	var finite := true
+	for i in range(w.cell_count * CellWorld.SLOTS):
+		lowest = minf(lowest, w.amount[i])
+		finite = finite and is_finite(w.amount[i])
+	var ok := (steam <= 1e-4 + 1e-9 and 1e-4 - steam <= 0.125 and H.near(air, 64.0, 1e-3)
+		and lowest >= 0.0 and finite)
+	var msg := ("expected steam at most 1e-4 and within 0.125 of it, air 64 within 1e-3, no negative or "
+		+ "non-finite amount after 300 ticks; got steam %s (lost %s), air %s, lowest amount %s, finite %s") % [
+			String.num_scientific(steam), String.num_scientific(1e-4 - steam), _f(air), _f(lowest), str(finite)]
+	return H.result("gas_trace_loss_bounded", ok, msg)

@@ -10,6 +10,7 @@ static func run_tests() -> Array:
 		_test_chunk_grid_and_mapping(),
 		_test_changed_wakes_neighbours_for_one_tick(),
 		_test_partial_chunks_on_odd_sizes(),
+		_test_starts_awake_and_mark_all(),
 	]
 
 
@@ -86,3 +87,50 @@ static func _test_partial_chunks_on_odd_sizes() -> Dictionary:
 			s.chunks_x, s.chunks_y, s.chunk_of(w.idx(9, 9)), s.chunk_of(w.idx(9, 0)),
 			s.chunk_of(w.idx(0, 9)), count_quiet, count_woken, _active_chunks(s)]
 	return H.result("sleep_partial_chunks", ok, msg)
+
+
+static func _sum(flags: PackedInt32Array) -> int:
+	## Number of set flags.
+	var n := 0
+	for f in flags:
+		n += f
+	return n
+
+
+static func _test_starts_awake_and_mark_all() -> Dictionary:
+	## A new tracker has all three flags set over chunk_count entries (20x12 is
+	## 3x2 chunks); begin_tick computes active from changed and clears changed but
+	## leaves heat_active alone; mark_all sets all three again. Break: skip
+	## mark_all in _init, or clear heat_active in begin_tick.
+	var w := CellWorld.new(20, 12)
+	var s := ChunkSleep.new(w)
+	var sized := s.chunk_count == 6 and s.changed.size() == 6 and s.active.size() == 6 and s.heat_active.size() == 6
+	var fresh := _sum(s.changed) == 6 and s.active_count() == 6 and _sum(s.heat_active) == 6
+	s.begin_tick()
+	var first := s.active_count() == 6 and _sum(s.changed) == 0 and _sum(s.heat_active) == 6
+	s.begin_tick()
+	var second := s.active_count() == 0 and _sum(s.heat_active) == 6
+	s.heat_active[2] = 0
+	s.heat_active[4] = 0
+	s.mark_cell(w.idx(0, 0))
+	s.begin_tick()
+	var heat_kept := s.heat_active == PackedInt32Array([1, 1, 0, 1, 0, 1])
+	var woken := s.active_count() == 4 and s.active[0] == 1 and s.active[1] == 1 and s.active[3] == 1 and s.active[4] == 1
+	var heat_after := _flags(s.heat_active)
+	var active_after := _active_chunks(s)
+	s.mark_all()
+	var all_set := _sum(s.changed) == 6 and s.active_count() == 6 and _sum(s.heat_active) == 6
+	var msg := ("expected 6 chunks with all flags set when new, active 6 / changed 0 / heat 6 after one tick, "
+		+ "active 0 / heat 6 after two, heat_active [1, 1, 0, 1, 0, 1] kept through a tick that wakes "
+		+ "chunks 0, 1, 3, 4, then all set by mark_all; got sized %s, fresh %s, first %s, second %s, "
+		+ "heat after %s, active after %s, all set %s") % [
+			str(sized), str(fresh), str(first), str(second), heat_after, active_after, str(all_set)]
+	return H.result("sleep_starts_awake_and_mark_all", sized and fresh and first and second and heat_kept and woken and all_set, msg)
+
+
+static func _flags(flags: PackedInt32Array) -> String:
+	## The flags as "[0, 1, ...]", for a result message.
+	var parts := PackedStringArray()
+	for f in flags:
+		parts.append(str(f))
+	return "[" + ", ".join(parts) + "]"

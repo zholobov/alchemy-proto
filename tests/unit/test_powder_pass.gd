@@ -24,6 +24,17 @@ static func run_tests() -> Array:
 		_test_slow_sink(),
 		_test_blocked_carry_zero(),
 		_test_edges_deterministic(),
+		_test_scan_alternates(),
+		_test_handoff_at_liq_min(),
+		_test_gas_back_partial(),
+		_test_gas_back_overflow(),
+		_test_partial_swap(),
+		_test_swap_compacts(),
+		_test_body_threshold(),
+		_test_settled_clears_on_move(),
+		_test_marks_changed_chunks(),
+		_test_portions_independent(),
+		_test_constants(),
 	]
 
 
@@ -453,3 +464,285 @@ static func _test_edges_deterministic() -> Dictionary:
 		+ "count unchanged; got 1x4 %s, corner %s, sky %s") % [
 			_powder_cells(w1), _powder_cells(w2), _powder_cells(w3)]
 	return H.result("powder_edges_deterministic", narrow_ok and corner_ok and sky_ok, msg)
+
+
+static func _scan_world() -> CellWorld:
+	## Row 3 walled except (1,3); ash at (0,2) and sand at (2,2) both want (1,3).
+	## Whichever is scanned first takes it: scanned second, ash is blocked by the
+	## denser sand, while sand swaps through ash.
+	var w := _world(4, 4)
+	for x: int in [0, 2, 3]:
+		w.mask[w.idx(x, 3)] = CellWorld.MASK_WALL
+	_ash(w, 0, 2)
+	_sand(w, 2, 2)
+	return w
+
+
+static func _test_scan_alternates() -> Dictionary:
+	## The x direction alternates each tick: the first run scans x descending
+	## (sand at (2,2) first; the ash stays at (0,2)), the second ascending (ash
+	## first into (1,3), then the sand swaps through it and the ash ends at
+	## (2,2)). Break: stop toggling flip, or scan ascending always.
+	var p := H.make_props()
+	var pp := _pass()
+	var w1 := _scan_world()
+	pp.run(w1, p, H.all_active(w1), DT)
+	var first_desc := pp.flip
+	var ash1 := w1.find_portion(w1.idx(0, 2), H.ASH, CellWorld.OWNER_POWDER) >= 0
+	var sand1 := w1.find_portion(w1.idx(1, 3), H.SAND, CellWorld.OWNER_POWDER) >= 0
+	var w2 := _scan_world()
+	pp.run(w2, p, H.all_active(w2), DT)
+	var second_asc := not pp.flip
+	var ash2 := w2.find_portion(w2.idx(2, 2), H.ASH, CellWorld.OWNER_POWDER) >= 0
+	var sand2 := w2.find_portion(w2.idx(1, 3), H.SAND, CellWorld.OWNER_POWDER) >= 0
+	var ok := first_desc and ash1 and sand1 and second_asc and ash2 and sand2
+	ok = ok and H.near(H.total_amount(w1, H.ASH) + H.total_amount(w2, H.ASH), 2.0, 1e-6)
+	var msg := ("expected run 1 descending with ash at (0,2) and sand at (1,3), run 2 ascending with ash "
+		+ "at (2,2) and sand at (1,3); got run 1 flip %s %s, run 2 flip %s %s") % [
+			str(first_desc), _powder_cells(w1), str(not second_asc), _powder_cells(w2)]
+	return H.result("powder_scan_alternates", ok, msg)
+
+
+static func _test_handoff_at_liq_min() -> Dictionary:
+	## Liquid at exactly LIQ_MIN (0.125) holds liquid: the whole grain becomes a
+	## sediment request at the source temperature although the cell has room
+	## 0.875, and a handoff stores carry 0 and leaves the source unsettled.
+	## Break: use > LIQ_MIN in _can_enter and _move.
+	var w := _world(4, 4)
+	var p := H.make_props()
+	var target := w.idx(1, 3)
+	var src := w.idx(1, 2)
+	w.add_portion(target, H.WATER, CellWorld.LIQ_MIN, CellWorld.OWNER_LIQUID)
+	_sand(w, 1, 2)
+	w.temperature[src] = 30.0
+	_pass().run(w, p, H.all_active(w), DT)
+	var ok := w.spawn_requests.size() == 1
+	if ok:
+		var req: Dictionary = w.spawn_requests[0]
+		ok = (int(req["cell"]) == target and int(req["substance"]) == H.SAND
+			and int(req["kind"]) == CellWorld.KIND_SEDIMENT and is_equal_approx(float(req["amount"]), 1.0)
+			and is_equal_approx(float(req["temperature"]), 30.0))
+	ok = (ok and H.near(H.total_amount(w, H.SAND), 0.0, 1e-6) and w.count[src] == 0
+		and is_equal_approx(w.fall_carry[src], 0.0) and w.settled[src] == 0
+		and is_equal_approx(w.powder_amount(target), 0.0))
+	var msg := ("expected one request {cell %d, sand, kind %d, amount 1, temperature 30} over water 0.125, "
+		+ "sand total 0, source empty with carry 0 and settled 0; got %d request(s) %s, sand total %s, "
+		+ "source count %d, carry %s, settled %d, powder at target %s") % [
+			target, CellWorld.KIND_SEDIMENT, w.spawn_requests.size(), str(w.spawn_requests),
+			_f(H.total_amount(w, H.SAND)), w.count[src], _f(w.fall_carry[src]), w.settled[src],
+			_f(w.powder_amount(target))]
+	return H.result("powder_handoff_at_liq_min", ok, msg)
+
+
+static func _test_gas_back_partial() -> Dictionary:
+	## A quarter grain entering a half-full cell (sand 0.5, air 1.0, room 0.5)
+	## takes 0.25 and sends back q = 1.0 * 0.25 / 0.5 = 0.5 of air, so the target
+	## keeps 0.5 air in 0.25 room: density 2 per unit room before and after.
+	## Break: send back the whole gas, or taken instead of taken / r.
+	var w := _world(4, 4)
+	var p := H.make_props()
+	var target := w.idx(1, 3)
+	var src := w.idx(1, 2)
+	_sand(w, 1, 3, 0.5)
+	w.add_portion(target, H.AIR, 1.0, CellWorld.OWNER_GAS)
+	_sand(w, 1, 2, 0.25)
+	var density_before := w.gas_quantity(target) / w.room(target)
+	_pass().run(w, p, H.all_active(w), DT)
+	var density_after := w.gas_quantity(target) / w.room(target)
+	var ok := (H.near(w.powder_amount(target), 0.75, 1e-6) and H.near(w.gas_quantity(target), 0.5, 1e-6)
+		and H.near(w.gas_quantity(src), 0.5, 1e-6) and is_equal_approx(w.powder_amount(src), 0.0)
+		and H.near(density_before, density_after, 1e-5) and H.near(H.total_amount(w, H.AIR), 1.0, 1e-6))
+	var msg := ("expected target sand 0.75 and air 0.5, source air 0.5 and no sand, gas density per room "
+		+ "unchanged at 2, air total 1; got target sand %s air %s, source air %s sand %s, density %s then %s, "
+		+ "air total %s") % [
+			_f(w.powder_amount(target)), _f(w.gas_quantity(target)), _f(w.gas_quantity(src)),
+			_f(w.powder_amount(src)), _f(density_before), _f(density_after), _f(H.total_amount(w, H.AIR))]
+	return H.result("powder_gas_back_partial", ok, msg)
+
+
+static func _test_gas_back_overflow() -> Dictionary:
+	## When the source cannot take the displaced gas (its six slots hold the grain
+	## and five other gases), the gas stays where it was, the overflow is counted
+	## and nothing is lost: the grain still enters. Break: drop the gas, or skip
+	## the move when the push-back fails.
+	var w := _world(4, 4)
+	var p := H.make_props()
+	var src := w.idx(1, 2)
+	var target := w.idx(1, 3)
+	_sand(w, 1, 2)
+	for sub: int in [H.ASH, H.WATER, H.STEAM, H.IRON, H.GRAVEL]:
+		w.add_portion(src, sub, 0.1, CellWorld.OWNER_GAS)
+	w.add_portion(target, H.AIR, 1.0, CellWorld.OWNER_GAS)
+	_pass().run(w, p, H.all_active(w), DT)
+	var ok := (w.overflow_count == 1 and H.near(w.powder_amount(target), 1.0, 1e-6)
+		and H.near(w.gas_quantity(target), 1.0, 1e-6) and w.count[src] == 5
+		and H.near(w.gas_quantity(src), 0.5, 1e-6) and H.near(H.total_amount(w, H.AIR), 1.0, 1e-6)
+		and H.near(H.total_amount(w, H.SAND), 1.0, 1e-6) and w.find_portion(src, H.AIR, CellWorld.OWNER_GAS) == -1)
+	var msg := ("expected overflow 1, target sand 1 with its air 1 kept, source five gases 0.5 and no air, "
+		+ "air total 1, sand total 1; got overflow %d, target sand %s air %s, source count %d gas %s "
+		+ "air slot %d, air total %s, sand total %s") % [
+			w.overflow_count, _f(w.powder_amount(target)), _f(w.gas_quantity(target)), w.count[src],
+			_f(w.gas_quantity(src)), w.find_portion(src, H.AIR, CellWorld.OWNER_GAS),
+			_f(H.total_amount(w, H.AIR)), _f(H.total_amount(w, H.SAND))]
+	return H.result("powder_gas_back_overflow", ok, msg)
+
+
+static func _test_partial_swap() -> Dictionary:
+	## Sand 1.0 over a full cell of ash 0.6 and gravel 0.4 (density 0.5 * 0.6 +
+	## 2.2 * 0.4 = 1.18 below 2.5, f = 0.528, one step costs 1.89): the swap is
+	## min(m, a') = 0.6 with the lightest portion, the ash moves up, and the
+	## remaining 0.4 of sand waits. Break: swap the whole grain, or pick the
+	## first powder slot instead of the lightest.
+	var w := _world(1, 2)
+	var p := H.make_props()
+	var top := w.idx(0, 0)
+	var bottom := w.idx(0, 1)
+	_sand(w, 0, 0)
+	w.add_portion(bottom, H.ASH, 0.6, CellWorld.OWNER_POWDER)
+	w.add_portion(bottom, H.GRAVEL, 0.4, CellWorld.OWNER_POWDER)
+	_pass().run(w, p, H.all_active(w), DT)
+	var sand_top := w.find_portion(top, H.SAND, CellWorld.OWNER_POWDER)
+	var ash_top := w.find_portion(top, H.ASH, CellWorld.OWNER_POWDER)
+	var sand_bottom := w.find_portion(bottom, H.SAND, CellWorld.OWNER_POWDER)
+	var gravel_bottom := w.find_portion(bottom, H.GRAVEL, CellWorld.OWNER_POWDER)
+	var ok := (sand_top >= 0 and ash_top >= 0 and sand_bottom >= 0 and gravel_bottom >= 0
+		and w.count[top] == 2 and w.count[bottom] == 2
+		and H.near(w.amount[top * CellWorld.SLOTS + sand_top], 0.4, 1e-6)
+		and H.near(w.amount[top * CellWorld.SLOTS + ash_top], 0.6, 1e-6)
+		and H.near(w.amount[bottom * CellWorld.SLOTS + sand_bottom], 0.6, 1e-6)
+		and H.near(w.amount[bottom * CellWorld.SLOTS + gravel_bottom], 0.4, 1e-6)
+		and w.find_portion(bottom, H.ASH, CellWorld.OWNER_POWDER) == -1
+		and H.near(H.total_amount(w, H.SAND), 1.0, 1e-6) and H.near(H.total_amount(w, H.ASH), 0.6, 1e-6)
+		and H.near(H.total_amount(w, H.GRAVEL), 0.4, 1e-6))
+	var msg := ("expected top sand 0.4 and ash 0.6 (count 2), bottom sand 0.6 and gravel 0.4 (count 2), "
+		+ "no ash below, totals sand 1, ash 0.6, gravel 0.4; got top count %d [sand slot %d, ash slot %d], "
+		+ "bottom count %d [sand slot %d, gravel slot %d, ash slot %d], top %s, bottom %s, totals %s / %s / %s") % [
+			w.count[top], sand_top, ash_top, w.count[bottom], sand_bottom, gravel_bottom,
+			w.find_portion(bottom, H.ASH, CellWorld.OWNER_POWDER), _f(w.powder_amount(top)),
+			_f(w.powder_amount(bottom)), _f(H.total_amount(w, H.SAND)), _f(H.total_amount(w, H.ASH)),
+			_f(H.total_amount(w, H.GRAVEL))]
+	return H.result("powder_partial_swap", ok, msg)
+
+
+static func _test_swap_compacts() -> Dictionary:
+	## A full swap leaves both cells compacted (one portion each, no empty slot),
+	## with the sand's 100 degrees travelling down and the ash's 20 up, energy
+	## conserved. Break: skip compact(dst) in the swap branch.
+	var w := _world(1, 2)
+	var p := H.make_props()
+	var top := w.idx(0, 0)
+	var bottom := w.idx(0, 1)
+	_sand(w, 0, 0)
+	w.temperature[top] = 100.0
+	_ash(w, 0, 1)
+	var e0 := H.total_energy(w, p)
+	_pass().run(w, p, H.all_active(w), DT)
+	var ok := (w.count[top] == 1 and w.count[bottom] == 1
+		and w.find_portion(top, H.ASH, CellWorld.OWNER_POWDER) == 0
+		and w.find_portion(bottom, H.SAND, CellWorld.OWNER_POWDER) == 0
+		and H.near(w.temperature[bottom], 100.0, 0.01) and H.near(w.temperature[top], 20.0, 0.01)
+		and H.near(H.total_energy(w, p), e0, 1e-6))
+	var msg := ("expected count 1 / 1 with ash on top at 20 and sand below at 100, energy %s; "
+		+ "got count %d / %d, ash top slot %d, sand bottom slot %d, %s / %s, energy %s") % [
+			_f(e0), w.count[top], w.count[bottom], w.find_portion(top, H.ASH, CellWorld.OWNER_POWDER),
+			w.find_portion(bottom, H.SAND, CellWorld.OWNER_POWDER), _f(w.temperature[top]),
+			_f(w.temperature[bottom]), _f(H.total_energy(w, p))]
+	return H.result("powder_swap_compacts", ok, msg)
+
+
+static func _test_body_threshold() -> Dictionary:
+	## Body coverage at exactly BODY_SOLID (0.5) blocks although half the cell is
+	## free; coverage 0.4 leaves room 0.6 and the grain takes it. Break: use >
+	## BODY_SOLID in _can_enter.
+	var p := H.make_props()
+	var w := _world(1, 4)
+	w.add_portion(w.idx(0, 3), H.IRON, 0.5, CellWorld.OWNER_BODY_BASE)
+	_sand(w, 0, 2)
+	_pass().run(w, p, H.all_active(w), DT)
+	var blocked := (is_equal_approx(w.powder_amount(w.idx(0, 2)), 1.0) and w.settled[w.idx(0, 2)] == 1
+		and is_equal_approx(w.powder_amount(w.idx(0, 3)), 0.0))
+	var w2 := _world(1, 4)
+	w2.add_portion(w2.idx(0, 3), H.IRON, 0.4, CellWorld.OWNER_BODY_BASE)
+	_sand(w2, 0, 2)
+	_pass().run(w2, p, H.all_active(w2), DT)
+	var entered := (H.near(w2.powder_amount(w2.idx(0, 3)), 0.6, 1e-6)
+		and H.near(w2.powder_amount(w2.idx(0, 2)), 0.4, 1e-6))
+	var ok := blocked and entered and is_equal_approx(PowderPass.BODY_SOLID, 0.5)
+	var msg := ("expected the grain blocked and settled over body 0.5, and 0.6 entering over body 0.4 with "
+		+ "0.4 left; got over 0.5 column %s settled %d, over 0.4 column %s, BODY_SOLID %s") % [
+			_column(w, 0), w.settled[w.idx(0, 2)], _column(w2, 0), _f(PowderPass.BODY_SOLID)]
+	return H.result("powder_body_threshold", ok, msg)
+
+
+static func _test_settled_clears_on_move() -> Dictionary:
+	## settled is set on a grain that did not move, cleared for both cells when
+	## it moves, and set again once it rests. Break: never clear settled in _mark.
+	var p := H.make_props()
+	var w := _world(1, 4)
+	w.mask[w.idx(0, 3)] = CellWorld.MASK_WALL
+	_sand(w, 0, 2)
+	var pp := _pass()
+	pp.run(w, p, H.all_active(w), DT)
+	var rested := w.settled[w.idx(0, 2)]
+	w.mask[w.idx(0, 3)] = CellWorld.MASK_OPEN
+	pp.run(w, p, H.all_active(w), DT)
+	var moved_src := w.settled[w.idx(0, 2)]
+	var moved_dst := w.settled[w.idx(0, 3)]
+	var fell := is_equal_approx(w.powder_amount(w.idx(0, 3)), 1.0)
+	pp.run(w, p, H.all_active(w), DT)
+	var rested_again := w.settled[w.idx(0, 3)]
+	var ok := rested == 1 and moved_src == 0 and moved_dst == 0 and fell and rested_again == 1
+	var msg := ("expected settled 1 over the wall, 0 at both cells the tick it falls (sand 1 at (0,3)), "
+		+ "1 again a tick later; got %d, then %d / %d with sand %s at (0,3), then %d") % [
+			rested, moved_src, moved_dst, _f(w.powder_amount(w.idx(0, 3))), rested_again]
+	return H.result("powder_settled_clears_on_move", ok, msg)
+
+
+static func _test_marks_changed_chunks() -> Dictionary:
+	## Both cells of a step mark their chunks changed: a grain falling from (1,6)
+	## to (1,9) in a 16x16 world marks chunks 0 and 2, not 1 and 3.
+	## Break: drop the mark_cell calls in _mark.
+	var p := H.make_props()
+	var w := _world(16, 16)
+	_sand(w, 1, 6)
+	var s := ChunkSleep.new(w)
+	s.begin_tick()
+	_pass().run(w, p, s, DT)
+	var ok := (s.changed[0] == 1 and s.changed[2] == 1 and s.changed[1] == 0 and s.changed[3] == 0
+		and is_equal_approx(w.powder_amount(w.idx(1, 9)), 1.0))
+	var msg := "expected changed [1, 0, 1, 0] and sand 1 at (1,9); got [%d, %d, %d, %d], column 1 %s" % [
+		s.changed[0], s.changed[1], s.changed[2], s.changed[3], _column(w, 1)]
+	return H.result("powder_marks_changed_chunks", ok, msg)
+
+
+static func _test_portions_independent() -> Dictionary:
+	## Each powder portion moves on its own: sand 0.5 and ash 0.5 sharing a cell
+	## both fall three cells and land together. Break: process only slot 0.
+	var p := H.make_props()
+	var w := _world(1, 4)
+	_sand(w, 0, 0, 0.5)
+	w.add_portion(w.idx(0, 0), H.ASH, 0.5, CellWorld.OWNER_POWDER)
+	_pass().run(w, p, H.all_active(w), DT)
+	var bottom := w.idx(0, 3)
+	var ok := (w.count[w.idx(0, 0)] == 0 and w.count[bottom] == 2
+		and w.find_portion(bottom, H.SAND, CellWorld.OWNER_POWDER) >= 0
+		and w.find_portion(bottom, H.ASH, CellWorld.OWNER_POWDER) >= 0
+		and is_equal_approx(w.powder_amount(bottom), 1.0)
+		and H.near(H.total_amount(w, H.SAND), 0.5, 1e-6) and H.near(H.total_amount(w, H.ASH), 0.5, 1e-6))
+	var msg := ("expected (0,0) empty and (0,3) holding sand 0.5 and ash 0.5 (count 2); got (0,0) count %d, "
+		+ "(0,3) count %d powder %s, sand slot %d, ash slot %d, totals sand %s ash %s") % [
+			w.count[w.idx(0, 0)], w.count[bottom], _f(w.powder_amount(bottom)),
+			w.find_portion(bottom, H.SAND, CellWorld.OWNER_POWDER),
+			w.find_portion(bottom, H.ASH, CellWorld.OWNER_POWDER), _f(H.total_amount(w, H.SAND)),
+			_f(H.total_amount(w, H.ASH))]
+	return H.result("powder_portions_independent", ok, msg)
+
+
+static func _test_constants() -> Dictionary:
+	## The 6.1 constants: FALL_SPEED 30 cells/s, POWDER_SOLID and BODY_SOLID 0.5,
+	## LIQ_MIN 0.125 on the world. Break: change any value.
+	var ok := (is_equal_approx(PowderPass.FALL_SPEED, 30.0) and is_equal_approx(PowderPass.POWDER_SOLID, 0.5)
+		and is_equal_approx(PowderPass.BODY_SOLID, 0.5) and is_equal_approx(CellWorld.LIQ_MIN, 0.125))
+	var msg := "expected FALL_SPEED 30, POWDER_SOLID 0.5, BODY_SOLID 0.5, LIQ_MIN 0.125; got %s, %s, %s, %s" % [
+		_f(PowderPass.FALL_SPEED), _f(PowderPass.POWDER_SOLID), _f(PowderPass.BODY_SOLID), _f(CellWorld.LIQ_MIN)]
+	return H.result("powder_constants", ok, msg)
