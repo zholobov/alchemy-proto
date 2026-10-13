@@ -44,8 +44,11 @@ func end_timing(system_name: String) -> void:
 	if system_name not in _timings:
 		return
 	var elapsed_us: int = Time.get_ticks_usec() - int(_timings[system_name])
-	var elapsed_ms: float = elapsed_us / 1000.0
+	report(system_name, elapsed_us / 1000.0)
 
+
+func report(system_name: String, elapsed_ms: float) -> void:
+	## Shows a timing measured elsewhere, such as one pass inside the cell tick.
 	if system_name not in _labels:
 		var label := Label.new()
 		label.add_theme_font_size_override("font_size", 13)
