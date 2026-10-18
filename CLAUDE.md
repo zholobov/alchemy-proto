@@ -36,4 +36,12 @@ See `docs/superpowers/specs/2026-04-05-alchemy-prototype-design.md` for full des
 ```bash
 # Run the project (from Godot editor or CLI)
 godot --path . src/main.tscn
+
+# Cells sandbox (cell world: painting, burner, heat overlay, inspector)
+godot --path . src/cells/cells_sandbox.tscn
+
+# Import after adding scripts, then the unit tests under -d: GDScript
+# analyzer warnings print only when the debugger (-d) is on
+godot --headless --import --path .
+godot --path . --headless -d --script tests/unit/run_unit_tests.gd
 ```

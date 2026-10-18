@@ -138,7 +138,7 @@ Owns powder in air and settled piles. Nothing in the cell world moves powder thr
 
 Sweep: active chunks only, rows bottom up, x direction alternating each tick, each powder portion on its own.
 
-Speed into a target cell: `v = FALL_SPEED * f` with `f = clamp((rho_p - rho_t) / rho_p, 0, 1)`, where `rho_t` is the amount-weighted density of the target's room-taking content; into gas `f` is 1. `FALL_SPEED` = 30 cells/s. Cells per tick `n = floor(v * TICK_DT + fall_carry)`, the remainder stays in `fall_carry`. The portion moves up to `n` steps along its path, re-checking at each step.
+Speed into a target cell: `v = FALL_SPEED * f` with `f = clamp((rho_p - rho_t) / rho_p, 0, 1)`, where `rho_t` is the room-taking mass per cell volume of the target, `sum(amount · density)` over its room-taking portions; into gas `f` is 1. `FALL_SPEED` = 30 cells/s. Cells per tick `n = floor(v * TICK_DT + fall_carry)`, the remainder stays in `fall_carry`. The portion moves up to `n` steps along its path, re-checking at each step.
 
 Target order: straight down, else down-left or down-right in random order.
 
@@ -178,7 +178,7 @@ Atmosphere cells hold one gas portion per substance, amount = quantity `Q_s`. Pe
 
 Three exchanges with the 4-neighbours, each limited so no cell gives more than a quarter of its quantity per exchange per tick:
 - **Pressure.** Flux `F = PRESSURE_RATE * (P_c - P_n) * TICK_DT`, `PRESSURE_RATE` = 2.0, carrying the source cell's composition and energy. Each exchange moves at most a quarter of the transfer that would equalise the pair, `q_eq = (P_a − P_b) / (1/(r_a τ_a) + 1/(r_b τ_b))`, so four neighbours cannot push a cell past any of them (the same clamp as 7.2); this keeps the explicit scheme stable for nearly full cells.
-- **Buoyancy.** For the vertical pair (upper `u`, lower `l`) and each gas substance `s` with reference density `rho_s`: quantity of `s` moves up out of `l` by `BUOY_RATE * TICK_DT * Q_l,s * clamp((d_u - rho_s * tau_l) / d_u, 0, 1)` and down out of `u` by `BUOY_RATE * TICK_DT * Q_u,s * clamp((rho_s * tau_u - d_l) / d_l, 0, 1)`, `BUOY_RATE` = 2.0. A light gas climbs through a heavy one, a hot cell rises through a cold one of the same gas, and a stratified column stops moving.
+- **Buoyancy.** For the vertical pair (upper `u`, lower `l`) and each gas substance `s` with reference density `rho_s`: quantity of `s` moves up out of `l` by `BUOY_RATE * TICK_DT * Q_l,s * clamp((d_u - rho_s * tau_l) / d_u, 0, 1)` and down out of `u` by `BUOY_RATE * TICK_DT * Q_u,s * clamp((rho_s * tau_u - d_l) / d_l, 0, 1)`, `BUOY_RATE` = 2.0. In a vertical pair the per-substance fluxes are evaluated in order: lift from the lower cell first, then sink from the upper cell's updated state. A light gas climbs through a heavy one, a hot cell rises through a cold one of the same gas, and a stratified column stops moving.
 - **Diffusion.** Per substance, `D = DIFF_RATE * (x_c - x_n) * TICK_DT * min(Q_c, Q_n)` where `x` is the mole fraction, `DIFF_RATE` = 0.2, kept well below `BUOY_RATE` so a light gas still stratifies above a heavy one. Moves composition, not net quantity.
 
 No flux crosses a wall or enters a cell with room 0 and a liquid portion. A cell with room 0, a liquid portion and gas quantity converts it: spawn gas particles of each gas substance it holds, kind gas, in that cell by the remainder rule (9.4), one request per substance with that substance's quantity, and remove the quantity. A trapped pocket keeps its volume because the solver is incompressible.
@@ -216,7 +216,7 @@ Q = min(k * TICK_DT, M_c * M_n / (4 * (M_c + M_n))) * (T_c - T_n)
 E_c -= Q;  E_n += Q
 ```
 
-The second term is a quarter of the energy that would equalise the pair, so four neighbours cannot push a cell past any of them. This keeps the explicit scheme stable for any property values, including near-massless air. `HEAT_SUBSTEPS` (default 1) repeats the pass within a tick for materials that need faster spread.
+The second term is a quarter of the energy that would equalise the pair, so four neighbours cannot push a cell past any of them. This keeps the explicit scheme stable for any property values, including near-massless air. `HEAT_SUBSTEPS` is the `substeps` dial on the heat pass (default 1); it repeats the pass within a tick for materials that need faster spread.
 
 ### 7.3 Sources and boundary
 
@@ -373,7 +373,7 @@ Chunk sleeping carries this: most of the grid is still air or settled matter. If
 ### 11.1 Composition
 
 One canvas shader over the 768x576 grid area, nearest filtering, samples:
-- cell-world layer (per tick): R substance id of the largest solid portion above `RENDER_SOLID` = 0.25, G flags (bit 0 partial, below 0.75), B dominant non-air gas id, A gas quantity above ambient, 0..255 for 0..2;
+- cell-world layer (per tick): R substance id of the largest solid portion above `RENDER_SOLID` = 0.25, G flags (bit 0 partial, below 0.75), B dominant non-air gas id, A the dominant non-air gas quantity, 0..2 mapped to 0..255;
 - liquid layer (per frame, 9.5);
 - body layer (per frame): R substance id where coverage is at least `BODY_SOLID`;
 - palette: 256x2 RGBA8, full and partial tone per substance, built once from the registry colours;
