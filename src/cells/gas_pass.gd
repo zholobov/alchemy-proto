@@ -23,6 +23,11 @@ const SKY_RATE := 5.0
 const T_ZERO := 273.0
 ## No exchange moves more than this fraction of a cell's quantity per tick.
 const CAP := 0.25
+## A pressure exchange moves at most this fraction of the transfer that would
+## equalise the pair's pressures (spec 6.5): a quarter, the clamp of spec 7.2,
+## so four neighbours cannot push a cell past any of them and the explicit
+## step stays stable for nearly full cells, whose room is near R_MIN.
+const EQUALISE_FRACTION := 0.25
 ## Churn threshold, one part in 1e5 of the portion a move comes from: smaller
 ## moves are skipped, larger ones go through however small the portion, so a
 ## trace keeps spreading until compact() drops it. Sky relaxation uses it as
@@ -38,11 +43,17 @@ static func tau(world: CellWorld, cell: int) -> float:
 	return (CellWorld.T_AMBIENT + T_ZERO) / (world.temperature[cell] + T_ZERO)
 
 
+static func capacity(world: CellWorld, cell: int) -> float:
+	## Quantity at which the cell's gas has pressure 1: the room, at least
+	## R_MIN, at absolute temperature relative to ambient. pressure() and the
+	## equalising transfer of _pair are both derived from it.
+	return maxf(world.room(cell), R_MIN) * tau(world, cell)
+
+
 static func pressure(world: CellWorld, cell: int) -> float:
-	## Quantity over room at absolute temperature relative to ambient, so one
-	## unit of ambient air in an empty cell has pressure 1.
-	var r := maxf(world.room(cell), R_MIN)
-	return world.gas_quantity(cell) / r / tau(world, cell)
+	## Quantity over capacity, so one unit of ambient air in an empty cell has
+	## pressure 1.
+	return world.gas_quantity(cell) / capacity(world, cell)
 
 
 static func density_index(world: CellWorld, props: CellProps, cell: int) -> float:
@@ -102,16 +113,29 @@ func _pair(world: CellWorld, props: CellProps, sleep: ChunkSleep, a: int, b: int
 		return
 	var a_closed := _closed(world, a)
 	var b_closed := _closed(world, b)
-	var flux := PRESSURE_RATE * (pressure(world, a) - pressure(world, b)) * dt
+	var ca := capacity(world, a)
+	var cb := capacity(world, b)
+	var dp := qa / ca - qb / cb
+	var flux := PRESSURE_RATE * dp * dt
+	# The transfer that would equalise the pair's pressures, signed like dp.
+	var q_eq := dp / (1.0 / ca + 1.0 / cb)
 	if flux > 0.0 and qa > CellWorld.AMOUNT_EPS and not b_closed:
-		_move_fraction(world, props, sleep, a, b, minf(flux, CAP * qa) / qa)
+		_move_fraction(world, props, sleep, a, b, _pressure_move(flux, qa, q_eq) / qa)
 	elif flux < 0.0 and qb > CellWorld.AMOUNT_EPS and not a_closed:
-		_move_fraction(world, props, sleep, b, a, minf(-flux, CAP * qb) / qb)
+		_move_fraction(world, props, sleep, b, a, _pressure_move(-flux, qb, -q_eq) / qb)
 	if a_closed or b_closed:
 		return
 	if vertical:
 		_buoyancy(world, props, sleep, a, b, dt)
 	_diffusion(world, props, sleep, a, b, dt)
+
+
+static func _pressure_move(flux: float, q_src: float, q_eq: float) -> float:
+	## Quantity one pressure exchange moves (spec 6.5): the flux, at most CAP of
+	## the source and at most EQUALISE_FRACTION of the equalising transfer. The
+	## last bound keeps the explicit step stable; it never exceeds the CAP
+	## bound, since q_eq is below the source quantity.
+	return minf(minf(flux, CAP * q_src), EQUALISE_FRACTION * q_eq)
 
 
 func _move_fraction(world: CellWorld, props: CellProps, sleep: ChunkSleep, src: int, dst: int, frac: float) -> void:

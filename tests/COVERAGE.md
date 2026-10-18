@@ -2,11 +2,12 @@
 
 One row per rule, formula, threshold or behaviour that
 `docs/superpowers/specs/2026-10-11-coarse-grid-core-design.md` states in the
-plan-1 sections (4.1 to 4.4, 5, 6.1, 6.5, 6.7, 7.1 to 7.3, 10.2 synchronous,
-11.1, 11.2), as amended during execution (6.1 holds-liquid before has-room,
-6.5 one trap request per substance, 6.7 transport-active chunks visited and a
-non-conducting pair not keeping a chunk heat-active, 7.3 burner cells excluded
-from the boundary).
+plan-1 sections (4.1 to 4.4, 5, 6.1, 6.4 item 1, 6.5, 6.7, 7.1 to 7.3, 10.2
+synchronous, 11.1, 11.2), as amended during execution (6.1 holds-liquid before
+has-room, 6.5 one trap request per substance and the pressure exchange clamped
+at a quarter of the equalising transfer, 6.7 transport-active chunks visited
+and a non-conducting pair not keeping a chunk heat-active, 7.3 burner cells
+excluded from the boundary).
 
 Columns: `spec` section, `behaviour`, `test(s)` naming the result names the
 runner prints (`tests/unit/test_*.gd`, each `name` is produced by the
@@ -119,6 +120,13 @@ Run: `godot --headless --import --path . && godot --path . --headless -d --scrip
 | 6.1 | the pass draws only from its seeded `rng`; the same seed gives the same result | `tick_deterministic`, `tick_seed_sensitive`, `tick_seeding_contract` | pinned |
 | 6.1 / 6.6 | settled powder at or above `POWDER_SOLID` joins the solver's obstacle mask | obstacle mask is the plan-2 bridge | deferred (plan 2) |
 
+## 6.4 Overfill and yielding (`test_gas_pass.gd`)
+
+| spec | behaviour | test(s) | status |
+|---|---|---|---|
+| 6.4 | item 1, gas yields: the gas pass pushes quantity to neighbours (a squeezed cell pushes out; a full cell holding gas pushes it into the air beside it until the pressures match); in a cell with no room and a liquid portion the gas becomes solver particles | `gas_full_cell_beside_air_settles`, `gas_pressure_flux_and_cap`, `gas_trapped` | pinned |
+| 6.4 | items 2 to 4: liquid yields (the solver pushes particles out of obstacle cells), powder yields (eviction, 6.2), bodies never yield | solver bridge and eviction are plan 2, bodies plan 3 | deferred (plan 2) |
+
 ## 6.5 Gas pass (`test_gas_pass.gd`)
 
 | spec | behaviour | test(s) | status |
@@ -127,8 +135,9 @@ Run: `godot --headless --import --path . && godot --path . --headless -d --scrip
 | 6.5 | `tau = (T_AMBIENT + T_ZERO) / (T + T_ZERO)`; `P = Q / r / tau`: one unit of ambient air in an empty cell has pressure 1, two at 313 degrees, two in half the room | `gas_pressure_definition` | pinned |
 | 6.5 | `r = max(room, R_MIN)` with `R_MIN` 0.05 keeps pressure finite in a nearly full or full cell | `gas_r_min` | pinned |
 | 6.5 | density index `d = sum(Q_s rho_s) / Q * tau`, 0 for a cell without gas | `gas_density_index` | pinned |
-| 6.5 | pressure flux `F = PRESSURE_RATE * (P_c - P_n) * TICK_DT` with `PRESSURE_RATE` 2.0 | `gas_pressure_flux_and_cap` | pinned |
-| 6.5 | no exchange (pressure, buoyancy, diffusion) gives more than a quarter (`CAP`) of the source quantity per tick | `gas_pressure_flux_and_cap`, `gas_buoyancy_cap` (dt 1), `gas_diffusion_cap_and_min_q` (dt 10) | pinned |
+| 6.5 | pressure flux `F = PRESSURE_RATE * (P_c - P_n) * TICK_DT` with `PRESSURE_RATE` 2.0 (the dt 0.05 case, where the flux is the binding term: 1.8 / 0.2) | `gas_pressure_flux_and_cap` | pinned |
+| 6.5 | a pressure exchange moves at most `EQUALISE_FRACTION` (0.25) of the equalising transfer `q_eq = (P_a - P_b) / (1 / (r_a tau_a) + 1 / (r_b tau_b))`: 1.75 / 0.25 from an open cell, 1.545455 / 0.454545 from room 0.1, 1.97619 / 0.02381 into room 0, 0.132987 of each portion from a hot mixture; a full cell beside air converges (pressure difference falling by 0.75 per tick, never overshooting) and its chunk sleeps | `gas_pressure_flux_and_cap`, `gas_closed_cell_takes_nothing`, `gas_pressure_carries_composition_and_energy`, `gas_cross_sleeping_pair`, `gas_full_cell_beside_air_settles` | pinned |
+| 6.5 | no exchange gives more than a quarter (`CAP`) of the source quantity per tick: buoyancy and diffusion by `CAP` directly; the pressure exchange by the equalising quarter, which is below `CAP` of the source for every pair (`q_eq` is below the source quantity), so the `CAP` term never binds there | `gas_buoyancy_cap` (dt 1), `gas_diffusion_cap_and_min_q` (dt 10), `gas_pressure_flux_and_cap` (0.454545 where `CAP` would allow 0.5) | pinned |
 | 6.5 | the flux carries the source composition (same fraction of every gas portion) and energy | `gas_pressure_carries_composition_and_energy` | pinned |
 | 6.5 | pressure exchange settles flat and conserves quantity | `gas_pressure_flattens` | pinned |
 | 6.5 | buoyancy per substance: up out of the lower cell by `BUOY_RATE * dt * Q * clamp((d_u - rho_s tau_l) / d_u, 0, 1)`, down out of the upper by `BUOY_RATE * dt * Q * clamp((rho_s tau_u - d_l) / d_l, 0, 1)`, `BUOY_RATE` 2.0 (one-tick numbers) | `gas_buoyancy_rate` | pinned |
@@ -148,7 +157,7 @@ Run: `godot --headless --import --path . && godot --path . --headless -d --scrip
 | 6.5 | the sky rate is clamped at 1: a 0.5 s tick relaxes fully without overshoot | `gas_sky_rate_clamps` | pinned |
 | 6.5 | quantities at or below `AMOUNT_EPS` are compacted away | `gas_dust_compacted` | pinned |
 | 6.5 | the churn threshold is relative to the moving portion: a 1e-4 trace still spreads | `gas_trace_diffuses` | pinned |
-| 6.5 / 13.3 | a full cell of steam spreading through a 16x16 air field for 300 ticks: steam is never created, the dust-rule loss (measured 1.7e-3) stays within the eighth-cell tolerance, air is conserved, no amount negative | `gas_trace_loss_bounded` | pinned |
+| 6.5 / 13.3 | a full cell of steam spreading through a 16x16 air field for 300 ticks: steam is never created, the dust-rule loss (measured 1.8e-3) stays within the eighth-cell tolerance, air is conserved, no amount negative | `gas_trace_loss_bounded` | pinned |
 | 6.5 / 6.7 | a cell whose quantity or temperature changes is marked changed; a quiet gas field marks nothing | `gas_marking` | pinned |
 | 6.5 / 6.7 | the gas pass has no RNG: the same inputs give the same arrays | `tick_deterministic` | pinned |
 
