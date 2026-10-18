@@ -3,7 +3,7 @@
 One row per rule, formula, threshold or behaviour that
 `docs/superpowers/specs/2026-10-11-coarse-grid-core-design.md` states in the
 plan-1 sections (4.1 to 4.4, 5, 6.1, 6.4 item 1, 6.5, 6.7, 7.1 to 7.3, 10.2
-synchronous, 11.1, 11.2), as amended during execution (6.1 holds-liquid before
+synchronous, 11.1, 11.2, 13.3 at unit scale), as amended during execution (6.1 holds-liquid before
 has-room, 6.5 one trap request per substance and the pressure exchange clamped
 at a quarter of the equalising transfer, 6.7 transport-active chunks visited
 and a non-conducting pair not keeping a chunk heat-active, 7.3 burner cells
@@ -16,7 +16,9 @@ runner prints (`tests/unit/test_*.gd`, each `name` is produced by the
 Status values:
 - `pinned`: the named tests assert the behaviour and fail when it is broken.
 - an open row (no test asserts it yet) carries the brief's gap marker in this
-  column; none remain, and plans 2 to 4 extend this file with their own rows.
+  column; one remains (6.7 / 10.3, the settled-scene sleep window, pending the
+  ruling recorded in the final fix report), and plans 2 to 4 extend this file
+  with their own rows.
 - `deferred (plan N)`: the spec sentence sits in a plan-1 section but its
   implementing code belongs to a later plan (solver bridge, bodies, chemistry,
   worker thread), so plan 1 has nothing to pin; the plan named owns the row.
@@ -174,12 +176,20 @@ Run: `godot --headless --import --path . && godot --path . --headless -d --scrip
 | 6.7 | a new tracker starts awake (all three flags set); `mark_all` sets all three | `sleep_starts_awake_and_mark_all` | pinned |
 | 6.7 | chunks holding stamped bodies or solver-owned portions count as changed; chemistry, handoffs and eviction visit active chunks only | plans 2 and 3 | deferred (plan 2) |
 | 6.7 | powder and gas visit active chunks only | `powder_sleeps`, `gas_sleeps` | pinned |
+| 6.7 / 10.3 | a settled scene sleeps: a 4x4 sand block dropped in a sealed 32x32 air world comes to rest and every chunk is asleep within 60 ticks of rest | none yet; the pending `tick_settled_pile_sleeps` (final fix report) measures rest at tick 7 and every chunk asleep at tick 604 with the equalising clamp (never with the pre-fix pressure step; 1 tick after rest with no gas): the 0.8 units of air drawn into the pile's pores leave a deficit the open field flattens at D = 1/8 per tick until every pair difference is under 8e-5 (`MOVE_EPS` of the moving portion) | GAP (ruling pending: an absolute churn floor on the pressure step, or the window) |
 | 6.7 | the heat pass visits chunks whose pair difference exceeds `HEAT_EPS` 0.5 (0.6 keeps awake, 0.4 lets sleep) | `heat_activity`, `heat_eps_threshold` | pinned |
 | 6.7 | the heat pass visits chunks that hold a source: the burner keeps its chunk heat-active | `heat_burner_keeps_chunk_awake` | pinned |
 | 6.7 | the heat pass also visits transport-active chunks (`active` set, `heat_active` clear) | `heat_visits_transport_active` | pinned |
 | 6.7 | a pair that cannot conduct (conductivity 0 on either side) does not keep a chunk heat-active | `heat_nonconducting_pair_sleeps` | pinned |
 | 6.7 | one RNG seeded per tick from the run seed and the tick index (`hash([run_seed, tick_index])`), held by the powder pass | `tick_seeding_contract`, `tick_seed_sensitive` | pinned |
 | 6.7 / 13.1 | the same seed and inputs give identical arrays after 100 ticks | `tick_deterministic`, `tick_seed_sensitive` | pinned |
+
+## 13.3 Scenario invariants at unit scale (`test_cell_tick.gd`)
+
+| spec | behaviour | test(s) | status |
+|---|---|---|---|
+| 13.3 | amount per substance and total energy change only by sources and handoffs: over 300 ticks of a sealed 16x16 mixed scene (hot sand over ash, a gravel column, a half-water cell, a closed water cell holding steam, a hot steam puff) every substance's amount drifts at most 1e-3 once the spawn requests are credited back (measured 4.4e-4 of steam, the dust rule) and the energy at most 1e-5 of e0 (measured 1.6e-3 of 2836: float32 rounding of moved energies and the heat pass's `M_MIN` floor on nearly massless cells); with the burner on for 100 ticks the energy drift stays within 1e-5 of e0 plus the burner input (measured 1.7e-3 of 8836) | `tick_conserves_matter_and_energy` | pinned |
+| 13.3 | the 96x72 scenarios (boiling pot, lead ball, plank, jet, poured sand, the perf gate) | `tests/gameplay`, plans 2 to 4 | deferred (plan 2) |
 
 ## 7.1 Energy accounting (`test_cell_world.gd`)
 

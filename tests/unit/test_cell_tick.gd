@@ -15,6 +15,7 @@ static func run_tests() -> Array:
 		_test_order(),
 		_test_timings_keys(),
 		_test_reports_overflow(),
+		_test_conserves_matter_and_energy(),
 	]
 
 
@@ -296,3 +297,112 @@ static func _test_reports_overflow() -> Dictionary:
 	var msg := "expected overflow 4, the message \"tick 0: 4 portion overflows\" and (8,8) still at six slots; got overflow %d, messages %s, count %d" % [
 		w.overflow_count, str(t.messages), w.count[full]]
 	return H.result("tick_reports_overflow", ok, msg)
+
+
+static func _subs() -> PackedInt32Array:
+	## Every substance of the fixture props, for the conservation sums.
+	return PackedInt32Array([H.AIR, H.SAND, H.ASH, H.WATER, H.STEAM, H.IRON, H.GRAVEL])
+
+
+static func _sealed_mixed_scene(burner: bool) -> CellTick:
+	## A 16x16 iron vessel with its sky and boundary lists emptied, so nothing
+	## leaves but through spawn requests and nothing enters but through the
+	## burner: full of air, a hot sand slab over ash, a gravel column, a
+	## half-water cell (handoff with room), a closed water cell holding steam
+	## (trap) and a hot steam puff.
+	var w := CellWorld.new(16, 16)
+	var p := H.make_props()
+	var v := Vessel.build(w, H.IRON)
+	v.sky_cells = PackedInt32Array()
+	v.boundary_cells = PackedInt32Array()
+	for cell in range(w.cell_count):
+		if w.mask[cell] != CellWorld.MASK_WALL:
+			w.add_portion(cell, H.AIR, 1.0, CellWorld.OWNER_GAS)
+	for x in range(4, 12):
+		w.add_portion(w.idx(x, 2), H.SAND, 1.0, CellWorld.OWNER_POWDER)
+		w.temperature[w.idx(x, 2)] = 300.0
+		w.add_portion(w.idx(x, 3), H.ASH, 0.7, CellWorld.OWNER_POWDER)
+	for y in range(4, 8):
+		w.add_portion(w.idx(8, y), H.GRAVEL, 1.0, CellWorld.OWNER_POWDER)
+	w.add_portion(w.idx(6, 12), H.WATER, 0.5, CellWorld.OWNER_LIQUID)
+	w.add_portion(w.idx(9, 12), H.WATER, 1.0, CellWorld.OWNER_LIQUID)
+	w.add_portion(w.idx(9, 12), H.STEAM, 0.3, CellWorld.OWNER_GAS)
+	w.add_portion(w.idx(5, 9), H.STEAM, 1.0, CellWorld.OWNER_GAS)
+	w.temperature[w.idx(5, 9)] = 150.0
+	var t := CellTick.new(w, p, v)
+	t.heat.burner_on = burner
+	return t
+
+
+static func _conservation(t: CellTick, ticks: int) -> Dictionary:
+	## Runs ticks and returns the worst drift over them of any substance's
+	## amount and of the total energy, each credited with what the spawn
+	## requests carried out (a request's energy is amount x density x heat
+	## capacity x temperature) and, for energy, what the burner put in
+	## (burner_power x dt per burner cell per tick); with the request and
+	## overflow counts.
+	var w := t.world
+	var p := t.props
+	var subs := _subs()
+	var a0 := {}
+	var out := {}
+	for s in subs:
+		a0[s] = H.total_amount(w, s)
+		out[s] = 0.0
+	var e0 := H.total_energy(w, p)
+	var out_e := 0.0
+	var burner_e := 0.0
+	var worst_amount := 0.0
+	var worst_sub := -1
+	var worst_energy := 0.0
+	var requests := 0
+	var overflows := 0
+	for _i in range(ticks):
+		t.run_tick()
+		overflows += w.overflow_count
+		for r in w.spawn_requests:
+			var s: int = r["substance"]
+			out[s] += float(r["amount"])
+			out_e += float(r["amount"]) * p.density[s] * p.heat_capacity[s] * float(r["temperature"])
+			requests += 1
+		if t.heat.burner_on:
+			burner_e += t.heat.burner_power * CellWorld.TICK_DT * t.vessel.burner_cells.size()
+		for s in subs:
+			var d: float = absf(H.total_amount(w, s) + out[s] - a0[s])
+			if d > worst_amount:
+				worst_amount = d
+				worst_sub = s
+		worst_energy = maxf(worst_energy, absf(H.total_energy(w, p) + out_e - e0 - burner_e))
+	return {"amount": worst_amount, "sub": worst_sub, "energy": worst_energy, "e0": e0, "burner": burner_e,
+		"requests": requests, "overflows": overflows}
+
+
+static func _test_conserves_matter_and_energy() -> Dictionary:
+	## Spec 13.3 at unit scale: over 300 ticks of the sealed mixed scene every
+	## substance's amount and the total energy change only through the spawn
+	## requests, credited back, and in a second 100-tick run also through the
+	## burner. Bounds from the measured drifts: amount within 1e-3 (the dust rule
+	## drops gas parcels at or below AMOUNT_EPS; measured 4.4e-4 of steam),
+	## energy within 1e-5 of e0 plus the burner input (measured 1.6e-3 of e0
+	## 2836 over 300 ticks without the burner and 1.7e-3 over 100 with it:
+	## float32 rounding of the moved energies and the M_MIN floor of the heat
+	## pass on nearly massless cells).
+	## Break: drop the energy from a swap, move a spawn request's amount twice,
+	## or add the burner energy to a cell the pass never writes back.
+	var cold := _conservation(_sealed_mixed_scene(false), 300)
+	var hot := _conservation(_sealed_mixed_scene(true), 100)
+	var cold_bound := 1e-5 * float(cold["e0"])
+	var hot_bound := 1e-5 * (float(hot["e0"]) + float(hot["burner"]))
+	var cold_ok := float(cold["amount"]) <= 1e-3 and float(cold["energy"]) <= cold_bound
+	var hot_ok := float(hot["amount"]) <= 1e-3 and float(hot["energy"]) <= hot_bound
+	var ok := cold_ok and hot_ok and int(cold["requests"]) > 0
+	var msg := ("expected over 300 ticks (burner off) a worst amount drift at most 1e-3 and a worst energy drift at "
+		+ "most %s (1e-5 of e0 %s), over 100 ticks (burner on) at most 1e-3 and %s (1e-5 of e0 plus burner input %s), "
+		+ "and at least one spawn request credited back; got burner off: amount %s (substance %d), energy %s, %d "
+		+ "requests, %d overflows; burner on: amount %s (substance %d), energy %s, %d requests, %d overflows") % [
+			String.num_scientific(cold_bound), _f(float(cold["e0"])), String.num_scientific(hot_bound),
+			_f(float(hot["burner"])), String.num_scientific(float(cold["amount"])), int(cold["sub"]),
+			String.num_scientific(float(cold["energy"])), int(cold["requests"]), int(cold["overflows"]),
+			String.num_scientific(float(hot["amount"])), int(hot["sub"]), String.num_scientific(float(hot["energy"])),
+			int(hot["requests"]), int(hot["overflows"])]
+	return H.result("tick_conserves_matter_and_energy", ok, msg)
