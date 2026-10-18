@@ -115,10 +115,29 @@ func _cell_under_mouse() -> int:
 
 
 func _paint(sub: int, as_powder: bool) -> void:
-	## Writes a 3x3 blob at the pointer: powder fills the room, gas adds quantity.
+	## Paints a blob of PAINT_RADIUS cells around the pointer: powder fills the
+	## room after the blob's gas is pushed out into the surrounding cells, gas
+	## adds quantity.
 	var centre := _cell_under_mouse()
 	if centre < 0 or sub <= 0:
 		return
+	var blob := _blob_cells(centre)
+	if as_powder:
+		_displace_blob_gas(blob)
+		for cell in blob:
+			var r := world.room(cell)
+			if r > 0.0:
+				world.add_portion(cell, sub, r, CellWorld.OWNER_POWDER)
+			tick.sleep.mark_cell(cell)
+	else:
+		for cell in blob:
+			world.add_portion(cell, sub, STEAM_PER_FRAME, CellWorld.OWNER_GAS)
+			tick.sleep.mark_cell(cell)
+
+
+func _blob_cells(centre: int) -> PackedInt32Array:
+	## Open (non-wall) cells within PAINT_RADIUS of the centre, in bounds.
+	var cells := PackedInt32Array()
 	var cx := world.cell_x(centre)
 	var cy := world.cell_y(centre)
 	for dy in range(-PAINT_RADIUS, PAINT_RADIUS + 1):
@@ -128,12 +147,68 @@ func _paint(sub: int, as_powder: bool) -> void:
 			if not world.in_bounds(x, y):
 				continue
 			var cell := world.idx(x, y)
-			if world.mask[cell] == CellWorld.MASK_WALL:
+			if world.mask[cell] != CellWorld.MASK_WALL:
+				cells.append(cell)
+	return cells
+
+
+func _displace_blob_gas(blob: PackedInt32Array) -> void:
+	## Pushes the blob's gas out into the open cells around it before the blob
+	## is filled, so a pour displaces atmosphere instead of injecting it (spec
+	## 6.1, 6.4). Each blob cell gets its exit distance (0 when it touches an
+	## open cell outside the blob, else one more than its nearest blob
+	## neighbour); gas then flows strictly downhill in that distance, farthest
+	## cells first, and leaves through the distance-0 cells. Gas in a blob with
+	## no way out stays where it is.
+	var distance := {}
+	var frontier := PackedInt32Array()
+	for cell in blob:
+		for nb in _open_neighbours(cell):
+			if not blob.has(nb):
+				distance[cell] = 0
+				frontier.append(cell)
+				break
+	var head := 0
+	while head < frontier.size():
+		var cell: int = frontier[head]
+		head += 1
+		for nb in _open_neighbours(cell):
+			if blob.has(nb) and not distance.has(nb):
+				distance[nb] = int(distance[cell]) + 1
+				frontier.append(nb)
+	var farthest := 0
+	for cell in distance:
+		farthest = maxi(farthest, int(distance[cell]))
+	for d in range(farthest, -1, -1):
+		for cell in blob:
+			if not distance.has(cell) or int(distance[cell]) != d:
 				continue
-			if as_powder:
-				var r := world.room(cell)
-				if r > 0.0:
-					world.add_portion(cell, sub, r, CellWorld.OWNER_POWDER)
-			else:
-				world.add_portion(cell, sub, STEAM_PER_FRAME, CellWorld.OWNER_GAS)
-			tick.sleep.mark_cell(cell)
+			var targets := PackedInt32Array()
+			for nb in _open_neighbours(cell):
+				var downhill := (not blob.has(nb)) if d == 0 else (distance.has(nb) and int(distance[nb]) == d - 1)
+				if downhill:
+					targets.append(nb)
+			if targets.is_empty():
+				continue
+			for s in range(world.count[cell]):
+				var i := cell * CellWorld.SLOTS + s
+				if world.owner[i] != CellWorld.OWNER_GAS or world.amount[i] <= CellWorld.AMOUNT_EPS:
+					continue
+				var share := world.amount[i] / float(targets.size())
+				for nb in targets:
+					world.move_amount(cell, s, nb, share, props)
+					tick.sleep.mark_cell(nb)
+			world.compact(cell)
+
+
+func _open_neighbours(cell: int) -> PackedInt32Array:
+	## In-bounds, non-wall 4-neighbours of a cell.
+	var result := PackedInt32Array()
+	var x := world.cell_x(cell)
+	var y := world.cell_y(cell)
+	for offset: Vector2i in [Vector2i(0, -1), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(1, 0)]:
+		var nx := x + offset.x
+		var ny := y + offset.y
+		if world.in_bounds(nx, ny) and world.mask[world.idx(nx, ny)] != CellWorld.MASK_WALL:
+			result.append(world.idx(nx, ny))
+	return result
