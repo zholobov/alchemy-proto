@@ -3,6 +3,9 @@ extends RefCounted
 ## Unit tests for the tick order, timings and determinism (spec 6.7, 10.2).
 
 const H := preload("res://tests/unit/cell_test_helpers.gd")
+## Ticks after a pile's rest within which every chunk must be asleep (the final
+## fix wave's ruling: at most 200; measured 69 for the dropped 4x4 block).
+const SLEEP_WINDOW := 200
 
 
 static func run_tests() -> Array:
@@ -16,6 +19,7 @@ static func run_tests() -> Array:
 		_test_timings_keys(),
 		_test_reports_overflow(),
 		_test_conserves_matter_and_energy(),
+		_test_settled_pile_sleeps(),
 	]
 
 
@@ -406,3 +410,80 @@ static func _test_conserves_matter_and_energy() -> Dictionary:
 			String.num_scientific(float(hot["amount"])), int(hot["sub"]), String.num_scientific(float(hot["energy"])),
 			int(hot["requests"]), int(hot["overflows"])]
 	return H.result("tick_conserves_matter_and_energy", ok, msg)
+
+
+static func _sealed_air_world(size: int) -> CellWorld:
+	## A size x size world walled on the left, right and bottom (iron), the top
+	## row the grid edge, air 1.0 in every open cell; used with an empty Vessel,
+	## so no sky and no boundary relaxation.
+	var w := CellWorld.new(size, size)
+	for y in range(size):
+		for x: int in [0, size - 1]:
+			w.mask[w.idx(x, y)] = CellWorld.MASK_WALL
+			w.wall_substance[w.idx(x, y)] = H.IRON
+	for x in range(size):
+		w.mask[w.idx(x, size - 1)] = CellWorld.MASK_WALL
+		w.wall_substance[w.idx(x, size - 1)] = H.IRON
+	for cell in range(w.cell_count):
+		if w.mask[cell] != CellWorld.MASK_WALL:
+			w.add_portion(cell, H.AIR, 1.0, CellWorld.OWNER_GAS)
+	return w
+
+
+static func _powder_vector(w: CellWorld) -> PackedFloat32Array:
+	## Powder amount per cell, for the rest check.
+	var v := PackedFloat32Array()
+	for c in range(w.cell_count):
+		v.append(w.powder_amount(c))
+	return v
+
+
+static func _test_settled_pile_sleeps() -> Dictionary:
+	## Spec 6.7 / 10.3: a settled scene sleeps. A 4x4 sand block (its cells
+	## without air) dropped from (14..17, 10..13) in a sealed 32x32 air world
+	## lands on the floor and slides into a pile; it is at rest from the first
+	## tick in which no powder amount changed. Within SLEEP_WINDOW ticks of that
+	## rest every chunk is asleep (active_count 0 after the tick's begin_tick)
+	## and it stays asleep to rest + SLEEP_WINDOW + 50. Measured: rest at tick
+	## 7, asleep at tick 76 (69 after rest): the air drawn into the pile's pores
+	## leaves a deficit the field flattens until every pair is under
+	## PRESSURE_EPS. Break: drop the PRESSURE_EPS check (asleep at tick 604, the
+	## field creeps on until every pair is under MOVE_EPS of its portion), or
+	## the equalising clamp (the pre-fix limit cycle never sleeps).
+	var w := _sealed_air_world(32)
+	for x in range(14, 18):
+		for y in range(10, 14):
+			var c := w.idx(x, y)
+			var a := w.find_portion(c, H.AIR, CellWorld.OWNER_GAS)
+			w.amount[c * CellWorld.SLOTS + a] = 0.0
+			w.compact(c)
+			w.add_portion(c, H.SAND, 1.0, CellWorld.OWNER_POWDER)
+	var t := CellTick.new(w, H.make_props(), Vessel.new())
+	var prev := _powder_vector(w)
+	var rest_tick := -1
+	var asleep_tick := -1
+	var woke_after := -1
+	var tick := 0
+	while rest_tick < 0 or tick <= rest_tick + SLEEP_WINDOW + 50:
+		t.run_tick()
+		var cur := _powder_vector(w)
+		if rest_tick < 0 and cur == prev:
+			rest_tick = tick
+		prev = cur
+		if rest_tick >= 0:
+			if t.sleep.active_count() == 0:
+				if asleep_tick < 0:
+					asleep_tick = tick
+			elif asleep_tick >= 0 and woke_after < 0:
+				woke_after = tick
+		tick += 1
+		if tick > 2000:
+			break
+	var ok := (rest_tick >= 0 and asleep_tick >= 0 and asleep_tick - rest_tick <= SLEEP_WINDOW and woke_after < 0
+		and H.near(H.total_amount(w, H.SAND), 16.0, 1e-6))
+	var msg := ("expected the block at rest and every chunk asleep within %d ticks of rest, staying asleep to rest + %d, "
+		+ "sand 16; got rest at tick %d, asleep at tick %d (%d after rest), woke again at %d, active %d/%d at tick %d, "
+		+ "sand %s") % [
+			SLEEP_WINDOW, SLEEP_WINDOW + 50, rest_tick, asleep_tick, asleep_tick - rest_tick, woke_after,
+			t.sleep.active_count(), t.sleep.chunk_count, tick, _f(H.total_amount(w, H.SAND))]
+	return H.result("tick_settled_pile_sleeps", ok, msg)

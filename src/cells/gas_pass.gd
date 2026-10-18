@@ -28,6 +28,10 @@ const CAP := 0.25
 ## so four neighbours cannot push a cell past any of them and the explicit
 ## step stays stable for nearly full cells, whose room is near R_MIN.
 const EQUALISE_FRACTION := 0.25
+## Pressure differences below this, half a percent of ambient, drive no
+## exchange, so a settled field stops marking chunks; the analogue of
+## HeatPass.HEAT_EPS.
+const PRESSURE_EPS := 0.005
 ## Churn threshold, one part in 1e5 of the portion a move comes from: smaller
 ## moves are skipped, larger ones go through however small the portion, so a
 ## trace keeps spreading until compact() drops it. Sky relaxation uses it as
@@ -116,13 +120,14 @@ func _pair(world: CellWorld, props: CellProps, sleep: ChunkSleep, a: int, b: int
 	var ca := capacity(world, a)
 	var cb := capacity(world, b)
 	var dp := qa / ca - qb / cb
-	var flux := PRESSURE_RATE * dp * dt
-	# The transfer that would equalise the pair's pressures, signed like dp.
-	var q_eq := dp / (1.0 / ca + 1.0 / cb)
-	if flux > 0.0 and qa > CellWorld.AMOUNT_EPS and not b_closed:
-		_move_fraction(world, props, sleep, a, b, _pressure_move(flux, qa, q_eq) / qa)
-	elif flux < 0.0 and qb > CellWorld.AMOUNT_EPS and not a_closed:
-		_move_fraction(world, props, sleep, b, a, _pressure_move(-flux, qb, -q_eq) / qb)
+	if absf(dp) >= PRESSURE_EPS:
+		var flux := PRESSURE_RATE * dp * dt
+		# The transfer that would equalise the pair's pressures, signed like dp.
+		var q_eq := dp / (1.0 / ca + 1.0 / cb)
+		if flux > 0.0 and qa > CellWorld.AMOUNT_EPS and not b_closed:
+			_move_fraction(world, props, sleep, a, b, _pressure_move(flux, qa, q_eq) / qa)
+		elif flux < 0.0 and qb > CellWorld.AMOUNT_EPS and not a_closed:
+			_move_fraction(world, props, sleep, b, a, _pressure_move(-flux, qb, -q_eq) / qb)
 	if a_closed or b_closed:
 		return
 	if vertical:

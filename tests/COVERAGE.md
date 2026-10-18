@@ -5,7 +5,8 @@ One row per rule, formula, threshold or behaviour that
 plan-1 sections (4.1 to 4.4, 5, 6.1, 6.4 item 1, 6.5, 6.7, 7.1 to 7.3, 10.2
 synchronous, 11.1, 11.2, 13.3 at unit scale), as amended during execution (6.1 holds-liquid before
 has-room, 6.5 one trap request per substance and the pressure exchange clamped
-at a quarter of the equalising transfer, 6.7 transport-active chunks visited
+at a quarter of the equalising transfer and skipped under `PRESSURE_EPS`, 6.7
+transport-active chunks visited
 and a non-conducting pair not keeping a chunk heat-active, 7.3 burner cells
 excluded from the boundary).
 
@@ -16,9 +17,7 @@ runner prints (`tests/unit/test_*.gd`, each `name` is produced by the
 Status values:
 - `pinned`: the named tests assert the behaviour and fail when it is broken.
 - an open row (no test asserts it yet) carries the brief's gap marker in this
-  column; one remains (6.7 / 10.3, the settled-scene sleep window, pending the
-  ruling recorded in the final fix report), and plans 2 to 4 extend this file
-  with their own rows.
+  column; none remain, and plans 2 to 4 extend this file with their own rows.
 - `deferred (plan N)`: the spec sentence sits in a plan-1 section but its
   implementing code belongs to a later plan (solver bridge, bodies, chemistry,
   worker thread), so plan 1 has nothing to pin; the plan named owns the row.
@@ -142,7 +141,8 @@ Run: `godot --headless --import --path . && godot --path . --headless -d --scrip
 | 6.5 | a pressure exchange moves at most `EQUALISE_FRACTION` (0.25) of the equalising transfer `q_eq = (P_a - P_b) / (1 / (r_a tau_a) + 1 / (r_b tau_b))`: 1.75 / 0.25 from an open cell, 1.545455 / 0.454545 from room 0.1, 1.97619 / 0.02381 into room 0, 0.132987 of each portion from a hot mixture; a full cell beside air converges (pressure difference falling by 0.75 per tick, never overshooting) and its chunk sleeps | `gas_pressure_flux_and_cap`, `gas_closed_cell_takes_nothing`, `gas_pressure_carries_composition_and_energy`, `gas_cross_sleeping_pair`, `gas_full_cell_beside_air_settles` | pinned |
 | 6.5 | no exchange gives more than a quarter (`CAP`) of the source quantity per tick: buoyancy and diffusion by `CAP` directly; the pressure exchange by the equalising quarter, which is below `CAP` of the source for every pair (`q_eq` is below the source quantity), so the `CAP` term never binds there | `gas_buoyancy_cap` (dt 1), `gas_diffusion_cap_and_min_q` (dt 10), `gas_pressure_flux_and_cap` (0.454545 where `CAP` would allow 0.5) | pinned |
 | 6.5 | the flux carries the source composition (same fraction of every gas portion) and energy | `gas_pressure_carries_composition_and_energy` | pinned |
-| 6.5 | pressure exchange settles flat and conserves quantity | `gas_pressure_flattens` | pinned |
+| 6.5 | an exchange is skipped when the pressure difference is below `PRESSURE_EPS` 0.005 (no move, no mark): 0.004 apart moves nothing and marks nothing, 0.006 apart moves `q_eq / 4` = 7.5e-4 and marks; the full-cell pair freezes at 0.75^19 = 4.228e-3 (Q 1.047418 / 0.052582) and its chunk sleeps at tick 20 | `gas_pressure_floor`, `gas_full_cell_beside_air_settles` | pinned |
+| 6.5 | pressure exchange settles to within `PRESSURE_EPS` per pair and conserves quantity: a 4x4 puff of 2.0 ends with every pair under 0.005 apart, a spread at most six steps x 0.005 (measured 0.026 around 0.125) and no chunk marked by a further tick | `gas_pressure_flattens` | pinned |
 | 6.5 | buoyancy per substance: up out of the lower cell by `BUOY_RATE * dt * Q * clamp((d_u - rho_s tau_l) / d_u, 0, 1)`, down out of the upper by `BUOY_RATE * dt * Q * clamp((rho_s tau_u - d_l) / d_l, 0, 1)`, `BUOY_RATE` 2.0 (one-tick numbers) | `gas_buoyancy_rate` | pinned |
 | 6.5 | a light gas climbs through a heavy one against diffusion | `gas_light_rises` | pinned |
 | 6.5 | a hot cell rises through a cold one of the same gas, carrying energy; energy conserved | `gas_convection`, `gas_buoyancy_rate` | pinned |
@@ -176,7 +176,7 @@ Run: `godot --headless --import --path . && godot --path . --headless -d --scrip
 | 6.7 | a new tracker starts awake (all three flags set); `mark_all` sets all three | `sleep_starts_awake_and_mark_all` | pinned |
 | 6.7 | chunks holding stamped bodies or solver-owned portions count as changed; chemistry, handoffs and eviction visit active chunks only | plans 2 and 3 | deferred (plan 2) |
 | 6.7 | powder and gas visit active chunks only | `powder_sleeps`, `gas_sleeps` | pinned |
-| 6.7 / 10.3 | a settled scene sleeps: a 4x4 sand block dropped in a sealed 32x32 air world comes to rest and every chunk is asleep within 60 ticks of rest | none yet; the pending `tick_settled_pile_sleeps` (final fix report) measures rest at tick 7 and every chunk asleep at tick 604 with the equalising clamp (never with the pre-fix pressure step; 1 tick after rest with no gas): the 0.8 units of air drawn into the pile's pores leave a deficit the open field flattens at D = 1/8 per tick until every pair difference is under 8e-5 (`MOVE_EPS` of the moving portion) | GAP (ruling pending: an absolute churn floor on the pressure step, or the window) |
+| 6.7 / 10.3 | a settled scene sleeps: a 4x4 sand block dropped in a sealed 32x32 air world comes to rest (tick 7) and every chunk is asleep within `SLEEP_WINDOW` 200 ticks of rest, staying asleep after (measured asleep at tick 76, 69 after rest: the air drawn into the pile's pores leaves a deficit the field flattens until every pair is under `PRESSURE_EPS`; without the floor it slept at tick 604, with the pre-fix pressure step never) | `tick_settled_pile_sleeps` | pinned |
 | 6.7 | the heat pass visits chunks whose pair difference exceeds `HEAT_EPS` 0.5 (0.6 keeps awake, 0.4 lets sleep) | `heat_activity`, `heat_eps_threshold` | pinned |
 | 6.7 | the heat pass visits chunks that hold a source: the burner keeps its chunk heat-active | `heat_burner_keeps_chunk_awake` | pinned |
 | 6.7 | the heat pass also visits transport-active chunks (`active` set, `heat_active` clear) | `heat_visits_transport_active` | pinned |

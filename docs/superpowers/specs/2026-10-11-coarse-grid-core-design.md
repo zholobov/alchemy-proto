@@ -177,7 +177,7 @@ When portions exceed a cell, movers resolve it in this order, and nothing is del
 Atmosphere cells hold one gas portion per substance, amount = quantity `Q_s`. Per active cell: room `r = max(room, R_MIN)` with `R_MIN` = 0.05, total `Q`, pressure `P = (Q / r) * (T + T_ZERO) / (T_AMBIENT + T_ZERO)` with `T_ZERO` = 273, so ambient air at quantity 1 in an empty cell has pressure 1, and density index `d = (sum Q_s * rho_s) / Q * tau`, the mean reference density of the mix per unit quantity, with `tau = (T_AMBIENT + T_ZERO) / (T + T_ZERO)`.
 
 Three exchanges with the 4-neighbours, each limited so no cell gives more than a quarter of its quantity per exchange per tick:
-- **Pressure.** Flux `F = PRESSURE_RATE * (P_c - P_n) * TICK_DT`, `PRESSURE_RATE` = 2.0, carrying the source cell's composition and energy. Each exchange moves at most a quarter of the transfer that would equalise the pair, `q_eq = (P_a − P_b) / (1/(r_a τ_a) + 1/(r_b τ_b))`, so four neighbours cannot push a cell past any of them (the same clamp as 7.2); this keeps the explicit scheme stable for nearly full cells.
+- **Pressure.** Flux `F = PRESSURE_RATE * (P_c - P_n) * TICK_DT`, `PRESSURE_RATE` = 2.0, carrying the source cell's composition and energy. Each exchange moves at most a quarter of the transfer that would equalise the pair, `q_eq = (P_a − P_b) / (1/(r_a τ_a) + 1/(r_b τ_b))`, so four neighbours cannot push a cell past any of them (the same clamp as 7.2); this keeps the explicit scheme stable for nearly full cells. An exchange is skipped when the pressure difference is below `PRESSURE_EPS` = 0.005, so a settled field stops exchanging and marking (the analogue of `HEAT_EPS`).
 - **Buoyancy.** For the vertical pair (upper `u`, lower `l`) and each gas substance `s` with reference density `rho_s`: quantity of `s` moves up out of `l` by `BUOY_RATE * TICK_DT * Q_l,s * clamp((d_u - rho_s * tau_l) / d_u, 0, 1)` and down out of `u` by `BUOY_RATE * TICK_DT * Q_u,s * clamp((rho_s * tau_u - d_l) / d_l, 0, 1)`, `BUOY_RATE` = 2.0. In a vertical pair the per-substance fluxes are evaluated in order: lift from the lower cell first, then sink from the upper cell's updated state. A light gas climbs through a heavy one, a hot cell rises through a cold one of the same gas, and a stratified column stops moving.
 - **Diffusion.** Per substance, `D = DIFF_RATE * (x_c - x_n) * TICK_DT * min(Q_c, Q_n)` where `x` is the mole fraction, `DIFF_RATE` = 0.2, kept well below `BUOY_RATE` so a light gas still stratifies above a heavy one. Moves composition, not net quantity.
 
@@ -476,6 +476,8 @@ Kept and changed: the liquid solver and its shaders, `liquid_readback.gd`, `rigi
 | `REST_SPEED` | 1 cell/s | 6.3 |
 | `R_MIN` | 0.05 | 6.5 |
 | `PRESSURE_RATE`, `BUOY_RATE`, `DIFF_RATE` | 2.0, 2.0, 0.2 | 6.5 |
+| `EQUALISE_FRACTION` | 0.25 | 6.5 |
+| `PRESSURE_EPS` | 0.005 | 6.5 |
 | `SKY_RATE`, `T_AMBIENT`, `T_ZERO` | 5.0, 20, 273 | 6.5 |
 | `HEAT_EPS` | 0.5 | 6.7 |
 | `M_MIN` | 0.0001 | 7.1 |

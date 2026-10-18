@@ -35,6 +35,7 @@ static func run_tests() -> Array:
 		_test_buoyancy_cap(),
 		_test_diffusion_cap_and_min_q(),
 		_test_full_cell_beside_air_settles(),
+		_test_pressure_floor(),
 	]
 
 
@@ -84,7 +85,13 @@ static func _test_pressure_definition() -> Dictionary:
 
 
 static func _test_pressure_flattens_and_conserves() -> Dictionary:
-	## a puff spreads to a uniform 0.125 per cell
+	## A puff of air 2.0 at (0,0) of an empty 4x4 spreads by the pressure step
+	## until every 4-neighbour pair differs by less than PRESSURE_EPS, the
+	## settled state of 6.5: after 100 ticks the total is still 2, every pair is
+	## under 0.005 apart, the spread is at most the six pair steps across the
+	## grid times PRESSURE_EPS, 0.03 (measured 0.026 around the mean 0.125), and
+	## one more tick marks no chunk. Break: drop the floor (the spread goes on
+	## shrinking but the chunk is marked every tick), or create quantity in a move.
 	var w := CellWorld.new(4, 4)
 	var p := H.make_props()
 	_gas(w, 0, 0, H.AIR, 2.0)
@@ -94,13 +101,25 @@ static func _test_pressure_flattens_and_conserves() -> Dictionary:
 		gp.run(w, p, NO_SKY, s, DT)
 	var lo := 10.0
 	var hi := 0.0
+	var worst_pair := 0.0
 	for cell in range(w.cell_count):
 		lo = minf(lo, w.gas_quantity(cell))
 		hi = maxf(hi, w.gas_quantity(cell))
-	var ok := H.near(H.total_amount(w, H.AIR), 2.0, 1e-5) and hi - lo < 0.02
-	var msg := ("expected air total 2 within 1e-5 and a spread below 0.02 after 100 ticks; "
-		+ "got total %s, min %s, max %s, spread %s") % [
-			_f(H.total_amount(w, H.AIR)), _f(lo), _f(hi), _f(hi - lo)]
+		if w.cell_x(cell) + 1 < w.width:
+			worst_pair = maxf(worst_pair, absf(GasPass.pressure(w, cell) - GasPass.pressure(w, cell + 1)))
+		if w.cell_y(cell) + 1 < w.height:
+			worst_pair = maxf(worst_pair, absf(GasPass.pressure(w, cell) - GasPass.pressure(w, cell + w.width)))
+	s.begin_tick()
+	gp.run(w, p, NO_SKY, s, DT)
+	var marked := 0
+	for c in s.changed:
+		marked += c
+	var ok := (H.near(H.total_amount(w, H.AIR), 2.0, 1e-5) and worst_pair < GasPass.PRESSURE_EPS
+		and hi - lo <= 6.0 * GasPass.PRESSURE_EPS and marked == 0)
+	var msg := ("expected air total 2 within 1e-5, every pair under PRESSURE_EPS apart, a spread at most 0.03 and no "
+		+ "chunk marked by a further tick after 100 ticks; got total %s, min %s, max %s, spread %s, worst pair %s, "
+		+ "%d chunk(s) marked") % [
+			_f(H.total_amount(w, H.AIR)), _f(lo), _f(hi), _f(hi - lo), String.num_scientific(worst_pair), marked]
 	return H.result("gas_pressure_flattens", ok, msg)
 
 
@@ -669,12 +688,15 @@ static func _test_full_cell_beside_air_settles() -> Dictionary:
 	## air 1.0 (pressure 1), no sky. Each tick moves a quarter of the equalising
 	## transfer out of the full cell, so the pressure difference falls by 0.75
 	## per tick (1, 0.75, 0.5625, ...) toward Q 1.047619 / 0.052381 without ever
-	## overshooting; from tick 36 the move (the difference over 84) is under
-	## MOVE_EPS of the full cell's portion and the pair is at rest, so the chunk,
-	## driven as CellTick drives it (begin_tick before each run), is asleep long
-	## before tick 60. Before the clamp this pair was a limit cycle (Q 0.039 to
-	## 0.076, every tick marking its chunk). Break: drop the q_eq term of
-	## _pressure_move.
+	## overshooting, until it is under PRESSURE_EPS: 0.75^18 = 0.005632 still
+	## moves, 0.75^19 = 0.004228 does not, so after the move of tick 18 (0-based)
+	## the pair is at rest with Q (1.1 + 0.004228) / 21 = 0.052582 in the full
+	## cell and 1.047418 in the air cell, and the chunk, driven as CellTick
+	## drives it (begin_tick before each run), is asleep from tick 20. Before
+	## the clamp this pair was a limit cycle (Q 0.039 to 0.076, every tick
+	## marking its chunk); without the floor it crept on to tick 36, where the
+	## move fell under MOVE_EPS. Break: drop the q_eq term of _pressure_move, or
+	## the PRESSURE_EPS check of _pair (asleep at tick 36, difference 4.2e-5).
 	var w := CellWorld.new(2, 1)
 	var p := H.make_props()
 	var air := w.idx(0, 0)
@@ -708,12 +730,46 @@ static func _test_full_cell_beside_air_settles() -> Dictionary:
 		q_prev = q
 	s.begin_tick()
 	var asleep := s.active_count() == 0
-	var ok := (grew == 0 and flips == 0 and diffs[59] < 1e-4 and asleep
-		and H.near(w.gas_quantity(air), 1.047619, 1e-4) and H.near(w.gas_quantity(full), 0.052381, 1e-4))
-	var msg := ("expected the pressure difference never to grow after tick 5 and to end below 1e-4, the full cell's "
-		+ "per-tick change never to flip sign after tick 5, air 1.047619 / 0.052381 within 1e-4 and the chunk asleep "
-		+ "after a quiet tick; got %d growing ticks, final difference %s (tick 10 %s, tick 30 %s), %d sign flips, "
-		+ "air %s / %s, asleep %s (first asleep at tick %d)") % [
-			grew, String.num_scientific(diffs[59]), String.num_scientific(diffs[9]), String.num_scientific(diffs[29]),
-			flips, _f(w.gas_quantity(air)), _f(w.gas_quantity(full)), str(asleep), first_asleep]
+	var rest_diff := pow(0.75, 19)
+	var ok := (grew == 0 and flips == 0 and H.near(diffs[59], rest_diff, 1e-5) and diffs[59] < GasPass.PRESSURE_EPS
+		and first_asleep == 20 and asleep
+		and H.near(w.gas_quantity(air), 1.047418, 1e-5) and H.near(w.gas_quantity(full), 0.052582, 1e-5))
+	var msg := ("expected the pressure difference never to grow after tick 5 and to end at 0.75^19 = %s (within 1e-5, "
+		+ "below PRESSURE_EPS), the full cell's per-tick change never to flip sign after tick 5, air 1.047418 / 0.052582 "
+		+ "within 1e-5, the chunk first asleep at tick 20 and asleep after a quiet tick; got %d growing ticks, final "
+		+ "difference %s (tick 10 %s, tick 30 %s), %d sign flips, air %s / %s, first asleep at tick %d, asleep %s") % [
+			_f(rest_diff), grew, String.num_scientific(diffs[59]), String.num_scientific(diffs[9]),
+			String.num_scientific(diffs[29]), flips, _f(w.gas_quantity(air)), _f(w.gas_quantity(full)), first_asleep,
+			str(asleep)]
 	return H.result("gas_full_cell_beside_air_settles", ok, msg)
+
+
+static func _test_pressure_floor() -> Dictionary:
+	## Pressure differences below PRESSURE_EPS (0.005) drive no exchange and mark
+	## nothing: air 1.0 beside air 1.004 keeps both quantities and leaves the
+	## chunk unmarked, while air 1.0 beside air 1.006 moves a quarter of the
+	## equalising transfer, 0.006 / 2 / 4 = 0.00075, to 1.00075 / 1.00525 and
+	## marks the chunk. Break: change PRESSURE_EPS, or drop the check in _pair.
+	var p := H.make_props()
+	var w := CellWorld.new(2, 1)
+	_gas(w, 0, 0, H.AIR, 1.0)
+	_gas(w, 1, 0, H.AIR, 1.004)
+	var s := ChunkSleep.new(w)
+	s.begin_tick()
+	GasPass.new().run(w, p, NO_SKY, s, DT)
+	var still := (is_equal_approx(w.gas_quantity(w.idx(0, 0)), 1.0) and is_equal_approx(w.gas_quantity(w.idx(1, 0)), 1.004)
+		and s.changed[0] == 0)
+	var w2 := CellWorld.new(2, 1)
+	_gas(w2, 0, 0, H.AIR, 1.0)
+	_gas(w2, 1, 0, H.AIR, 1.006)
+	var s2 := ChunkSleep.new(w2)
+	s2.begin_tick()
+	GasPass.new().run(w2, p, NO_SKY, s2, DT)
+	var moved := (H.near(w2.gas_quantity(w2.idx(0, 0)), 1.00075, 1e-6) and H.near(w2.gas_quantity(w2.idx(1, 0)), 1.00525, 1e-6)
+		and s2.changed[0] == 1)
+	var ok := still and moved and is_equal_approx(GasPass.PRESSURE_EPS, 0.005)
+	var msg := ("expected 1 / 1.004 kept with the chunk unmarked, 1.00075 / 1.00525 with it marked, PRESSURE_EPS 0.005; "
+		+ "got %s / %s marked %d, %s / %s marked %d, PRESSURE_EPS %s") % [
+			_f(w.gas_quantity(w.idx(0, 0))), _f(w.gas_quantity(w.idx(1, 0))), s.changed[0],
+			_f(w2.gas_quantity(w2.idx(0, 0))), _f(w2.gas_quantity(w2.idx(1, 0))), s2.changed[0], _f(GasPass.PRESSURE_EPS)]
+	return H.result("gas_pressure_floor", ok, msg)
