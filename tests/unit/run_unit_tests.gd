@@ -23,9 +23,12 @@ func _init() -> void:
 			var path := "res://tests/unit/" + file_name
 			var script := load(path)
 			if script and script.has_method("run_tests"):
-				var suite_results: Array = script.run_tests()
-				for r in suite_results:
-					results.append(r)
+				var suite_results: Variant = script.run_tests()
+				if not suite_results is Array:
+					results.append(_null_result(file_name, "run_tests() returned no Array"))
+				else:
+					for r in suite_results:
+						results.append(r if r is Dictionary else _null_result(file_name, "a test returned no Dictionary"))
 		file_name = dir.get_next()
 	dir.list_dir_end()
 
@@ -49,3 +52,9 @@ func _init() -> void:
 	print("")
 
 	quit(0 if failed == 0 else 1)
+
+
+func _null_result(suite: String, why: String) -> Dictionary:
+	## A failure standing in for a result the suite did not produce: a suite
+	## whose dependency failed to parse returns null from each of its tests.
+	return {"name": suite, "pass": false, "msg": why + " (half-compiled suite? read the console for the parse error)"}
