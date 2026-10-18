@@ -9,8 +9,10 @@ extends Node2D
 ## Physics frames per cell tick: 60 Hz over 10 Hz.
 const TICK_FRAMES := 6
 ## Steam quantity added to each painted cell per physics frame (60 Hz), so the
-## amount painted per second does not depend on the render frame rate.
-const STEAM_PER_FRAME := 0.1
+## amount painted per second does not depend on the render frame rate: 0.6 units
+## per second per cell, a puff, not a flood (0.1 added 54 units in one second
+## over the 3x3 blob and kept half the world active for twenty seconds).
+const STEAM_PER_FRAME := 0.01
 ## Cells on each side of the pointer that a paint stroke covers: 1 is a 3x3 blob.
 const PAINT_RADIUS := 1
 
