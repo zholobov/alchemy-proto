@@ -29,6 +29,7 @@ static func run_tests() -> Array:
 		_test_begin_tick_resets(),
 		_test_add_with_energy_mixes(),
 		_test_thermal_mass_raw(),
+		_test_conductivity_amount_weighted(),
 	]
 
 
@@ -566,3 +567,19 @@ static func _test_thermal_mass_raw() -> Dictionary:
 			_f(w.thermal_mass(empty, p)), String.num_scientific(w.thermal_mass_raw(tiny, p)), _f(w.thermal_mass(tiny, p)),
 			_f(w.thermal_mass_raw(wall, p)), _f(w.thermal_mass(wall, p))]
 	return H.result("world_thermal_mass_raw", ok, msg)
+
+
+static func _test_conductivity_amount_weighted() -> Dictionary:
+	## conductivity_of weights by amount: sand 0.5 (k 0.3) with air 1.0 (k 0.02)
+	## gives (0.5 * 0.3 + 1.0 * 0.02) / 1.5 = 0.11333, not the plain mean 0.16
+	## (the equal amounts of world_thermal_mass cannot tell the two apart).
+	## Break: divide by count[cell] instead of the amount total.
+	var w := CellWorld.new(4, 4)
+	var p := H.make_props()
+	var c := w.idx(1, 1)
+	w.add_portion(c, H.SAND, 0.5, CellWorld.OWNER_POWDER)
+	w.add_portion(c, H.AIR, 1.0, CellWorld.OWNER_GAS)
+	var k := w.conductivity_of(c, p)
+	var ok := H.near(k, 0.17 / 1.5, 1e-4) and not H.near(k, 0.16, 1e-4)
+	var msg := "expected conductivity %s within 1e-4 (not the plain mean 0.16); got %s" % [_f(0.17 / 1.5), _f(k)]
+	return H.result("world_conductivity_amount_weighted", ok, msg)

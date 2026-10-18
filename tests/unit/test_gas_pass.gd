@@ -32,6 +32,8 @@ static func run_tests() -> Array:
 		_test_marking(),
 		_test_cross_sleeping_pair(),
 		_test_trace_loss_bounded(),
+		_test_buoyancy_cap(),
+		_test_diffusion_cap_and_min_q(),
 	]
 
 
@@ -547,31 +549,96 @@ static func _test_cross_sleeping_pair() -> Dictionary:
 
 
 static func _test_trace_loss_bounded() -> Dictionary:
-	## The dust rule (13.3 tolerance): a 1e-4 steam trace spreading through an
-	## 8x8 cell of air for 300 ticks sheds parcels under AMOUNT_EPS at its front,
-	## so some steam is lost, never created, and the loss stays within the
-	## eighth-cell tolerance; the air is conserved and no amount goes negative
-	## or NaN. Break: create matter in a diffusion move (_move_substance), which
-	## lifts the steam total above its start.
-	var w := CellWorld.new(8, 8)
+	## The dust rule against the 13.3 tolerance: a full cell of steam (1.0) at
+	## (7,7) of a 16x16 field of air 1.0 spreads for 300 ticks; parcels under
+	## AMOUNT_EPS at its front are compacted away, so some steam is lost
+	## (measured 1.7e-3) and never created; the loss stays within an eighth of a
+	## cell, the air (256) is conserved to float32 rounding (measured 3e-6,
+	## asserted to one part in 1e6), and no amount goes negative or non-finite.
+	## Break: create matter in a diffusion move (_move_substance), which lifts
+	## the steam total above 1.
+	var w := CellWorld.new(16, 16)
 	var p := H.make_props()
 	for cell in range(w.cell_count):
 		w.add_portion(cell, H.AIR, 1.0, CellWorld.OWNER_GAS)
-	_gas(w, 3, 3, H.STEAM, 1e-4)
+	_gas(w, 7, 7, H.STEAM, 1.0)
 	var s := H.all_active(w)
 	var gp := GasPass.new()
+	var peak := 0.0
 	for _i in range(300):
 		gp.run(w, p, NO_SKY, s, DT)
+		peak = maxf(peak, H.total_amount(w, H.STEAM))
 	var steam := H.total_amount(w, H.STEAM)
 	var air := H.total_amount(w, H.AIR)
+	var loss := 1.0 - steam
 	var lowest := 0.0
 	var finite := true
 	for i in range(w.cell_count * CellWorld.SLOTS):
 		lowest = minf(lowest, w.amount[i])
 		finite = finite and is_finite(w.amount[i])
-	var ok := (steam <= 1e-4 + 1e-9 and 1e-4 - steam <= 0.125 and H.near(air, 64.0, 1e-3)
+	var ok := (peak <= 1.0 + 1e-6 and loss <= 0.125 and H.near(air, 256.0, 256.0 * 1e-6)
 		and lowest >= 0.0 and finite)
-	var msg := ("expected steam at most 1e-4 and within 0.125 of it, air 64 within 1e-3, no negative or "
-		+ "non-finite amount after 300 ticks; got steam %s (lost %s), air %s, lowest amount %s, finite %s") % [
-			String.num_scientific(steam), String.num_scientific(1e-4 - steam), _f(air), _f(lowest), str(finite)]
+	var msg := ("expected steam never above 1 (within 1e-6), loss at most 0.125, air 256 within %s, no "
+		+ "negative or non-finite amount after 300 ticks; got steam %s (loss %s, peak %s), air %s, "
+		+ "lowest amount %s, finite %s") % [
+			String.num_scientific(256.0 * 1e-6), String.num(steam, 6), String.num_scientific(loss),
+			String.num(peak, 7), String.num(air, 7), _f(lowest), str(finite)]
 	return H.result("gas_trace_loss_bounded", ok, msg)
+
+
+static func _test_buoyancy_cap() -> Dictionary:
+	## The buoyancy exchange is capped at a quarter of the portion: steam 1.0
+	## under air 1.0 at equal pressure, dt 1.0. Lift for the steam is (0.0012 -
+	## 0.0006) / 0.0012 = 0.5, so BUOY_RATE * dt * lift = 1.0 would move it all;
+	## the cap moves exactly 0.25 up. The air's sink is (0.0012 - 0.0006) /
+	## 0.0006 = 1.0, capped to 0.25 down. Diffusion then acts on that state in
+	## the same tick: mole fractions 0.75 / 0.25, D = 0.2 * 0.5 * 1.0 * 1 = 0.1
+	## each way. Final: upper air 0.65, steam 0.35; lower air 0.35, steam 0.65
+	## (uncapped buoyancy would swap the cells and end with upper steam 0.9,
+	## air 0.1). Break: drop the minf against CAP in _buoyancy.
+	var w := CellWorld.new(1, 2)
+	var p := H.make_props()
+	_gas(w, 0, 0, H.AIR, 1.0)
+	_gas(w, 0, 1, H.STEAM, 1.0)
+	GasPass.new().run(w, p, NO_SKY, H.all_active(w), 1.0)
+	var ok := (H.near(_gas_of(w, 0, 0, H.STEAM), 0.35, 1e-5) and H.near(_gas_of(w, 0, 0, H.AIR), 0.65, 1e-5)
+		and H.near(_gas_of(w, 0, 1, H.STEAM), 0.65, 1e-5) and H.near(_gas_of(w, 0, 1, H.AIR), 0.35, 1e-5)
+		and H.near(H.total_amount(w, H.AIR) + H.total_amount(w, H.STEAM), 2.0, 1e-5))
+	var msg := ("expected upper air 0.65 + steam 0.35 and lower air 0.35 + steam 0.65 (within 1e-5) after a "
+		+ "1 s tick: a quarter of the steam up and of the air down, then 0.1 each by diffusion; got upper "
+		+ "air %s steam %s, lower air %s steam %s, total %s") % [
+			_f(_gas_of(w, 0, 0, H.AIR)), _f(_gas_of(w, 0, 0, H.STEAM)), _f(_gas_of(w, 0, 1, H.AIR)),
+			_f(_gas_of(w, 0, 1, H.STEAM)), _f(H.total_amount(w, H.AIR) + H.total_amount(w, H.STEAM))]
+	return H.result("gas_buoyancy_cap", ok, msg)
+
+
+static func _test_diffusion_cap_and_min_q() -> Dictionary:
+	## Diffusion is capped at a quarter of the substance's quantity and scales
+	## with min(Q_c, Q_n). Cap: air 1.0 beside steam 1.0 at dt 10: D = 0.2 * 1 *
+	## 10 * 1 = 2.0, capped to 0.25 of each: air 0.75 + steam 0.25 left, steam
+	## 0.75 + air 0.25 right. min(Q): air 1.0 at 20 beside steam 0.5 at 313
+	## degrees (tau 0.5, so both at pressure 1 and no pressure flux) at dt 0.1:
+	## D_air = 0.2 * 1 * 0.1 * min(1, 0.5) = 0.01 (0.02 with max(Q)): air 0.99 +
+	## steam 0.01 left, steam 0.49 + air 0.01 right. Break: drop the minf against
+	## CAP * qa_s in _diffusion, or use maxf(qa, qb) for qmin.
+	var p := H.make_props()
+	var w := CellWorld.new(2, 1)
+	_gas(w, 0, 0, H.AIR, 1.0)
+	_gas(w, 1, 0, H.STEAM, 1.0)
+	GasPass.new().run(w, p, NO_SKY, H.all_active(w), 10.0)
+	var cap_ok := (H.near(_gas_of(w, 0, 0, H.AIR), 0.75, 1e-5) and H.near(_gas_of(w, 0, 0, H.STEAM), 0.25, 1e-5)
+		and H.near(_gas_of(w, 1, 0, H.STEAM), 0.75, 1e-5) and H.near(_gas_of(w, 1, 0, H.AIR), 0.25, 1e-5))
+	var w2 := CellWorld.new(2, 1)
+	_gas(w2, 0, 0, H.AIR, 1.0)
+	_gas(w2, 1, 0, H.STEAM, 0.5)
+	w2.temperature[w2.idx(1, 0)] = 313.0
+	GasPass.new().run(w2, p, NO_SKY, H.all_active(w2), DT)
+	var min_ok := (H.near(_gas_of(w2, 0, 0, H.AIR), 0.99, 1e-5) and H.near(_gas_of(w2, 0, 0, H.STEAM), 0.01, 1e-5)
+		and H.near(_gas_of(w2, 1, 0, H.STEAM), 0.49, 1e-5) and H.near(_gas_of(w2, 1, 0, H.AIR), 0.01, 1e-5))
+	var msg := ("expected at dt 10: air 0.75 + steam 0.25 left, steam 0.75 + air 0.25 right (a quarter each); "
+		+ "with Q 1 beside Q 0.5 at dt 0.1: air 0.99 + steam 0.01 left, steam 0.49 + air 0.01 right (within "
+		+ "1e-5); got dt 10: air %s steam %s | steam %s air %s; min(Q): air %s steam %s | steam %s air %s") % [
+			_f(_gas_of(w, 0, 0, H.AIR)), _f(_gas_of(w, 0, 0, H.STEAM)), _f(_gas_of(w, 1, 0, H.STEAM)),
+			_f(_gas_of(w, 1, 0, H.AIR)), _f(_gas_of(w2, 0, 0, H.AIR)), _f(_gas_of(w2, 0, 0, H.STEAM)),
+			_f(_gas_of(w2, 1, 0, H.STEAM)), _f(_gas_of(w2, 1, 0, H.AIR))]
+	return H.result("gas_diffusion_cap_and_min_q", cap_ok and min_ok, msg)

@@ -128,14 +128,14 @@ Run: `godot --headless --import --path . && godot --path . --headless -d --scrip
 | 6.5 | `r = max(room, R_MIN)` with `R_MIN` 0.05 keeps pressure finite in a nearly full or full cell | `gas_r_min` | pinned |
 | 6.5 | density index `d = sum(Q_s rho_s) / Q * tau`, 0 for a cell without gas | `gas_density_index` | pinned |
 | 6.5 | pressure flux `F = PRESSURE_RATE * (P_c - P_n) * TICK_DT` with `PRESSURE_RATE` 2.0 | `gas_pressure_flux_and_cap` | pinned |
-| 6.5 | no exchange gives more than a quarter (`CAP`) of the source quantity per tick | `gas_pressure_flux_and_cap` | pinned |
+| 6.5 | no exchange (pressure, buoyancy, diffusion) gives more than a quarter (`CAP`) of the source quantity per tick | `gas_pressure_flux_and_cap`, `gas_buoyancy_cap` (dt 1), `gas_diffusion_cap_and_min_q` (dt 10) | pinned |
 | 6.5 | the flux carries the source composition (same fraction of every gas portion) and energy | `gas_pressure_carries_composition_and_energy` | pinned |
 | 6.5 | pressure exchange settles flat and conserves quantity | `gas_pressure_flattens` | pinned |
 | 6.5 | buoyancy per substance: up out of the lower cell by `BUOY_RATE * dt * Q * clamp((d_u - rho_s tau_l) / d_u, 0, 1)`, down out of the upper by `BUOY_RATE * dt * Q * clamp((rho_s tau_u - d_l) / d_l, 0, 1)`, `BUOY_RATE` 2.0 (one-tick numbers) | `gas_buoyancy_rate` | pinned |
 | 6.5 | a light gas climbs through a heavy one against diffusion | `gas_light_rises` | pinned |
 | 6.5 | a hot cell rises through a cold one of the same gas, carrying energy; energy conserved | `gas_convection`, `gas_buoyancy_rate` | pinned |
 | 6.5 | a stratified column stops moving: a hot (lighter) cell above a cold one of the same gas at equal pressure moves nothing | `gas_buoyancy_rate` | pinned |
-| 6.5 | diffusion `D = DIFF_RATE * (x_c - x_n) * dt * min(Q_c, Q_n)` per substance with `DIFF_RATE` 0.2, composition only, no net quantity | `gas_diffusion_rate`, `gas_diffusion` | pinned |
+| 6.5 | diffusion `D = DIFF_RATE * (x_c - x_n) * dt * min(Q_c, Q_n)` per substance with `DIFF_RATE` 0.2, composition only, no net quantity; the `min(Q)` term (Q 1 beside Q 0.5 gives 0.01, not 0.02) | `gas_diffusion_rate`, `gas_diffusion_cap_and_min_q`, `gas_diffusion` | pinned |
 | 6.5 | pairs are visited once; a pair whose other chunk sleeps is visited from the active cell, once | `gas_pressure_flux_and_cap` (1.6 / 0.4, not twice), `gas_cross_sleeping_pair` | pinned |
 | 6.5 | active chunks only | `gas_sleeps` | pinned |
 | 6.5 | no flux crosses a wall | `gas_walls_block` | pinned |
@@ -148,7 +148,7 @@ Run: `godot --headless --import --path . && godot --path . --headless -d --scrip
 | 6.5 | the sky rate is clamped at 1: a 0.5 s tick relaxes fully without overshoot | `gas_sky_rate_clamps` | pinned |
 | 6.5 | quantities at or below `AMOUNT_EPS` are compacted away | `gas_dust_compacted` | pinned |
 | 6.5 | the churn threshold is relative to the moving portion: a 1e-4 trace still spreads | `gas_trace_diffuses` | pinned |
-| 6.5 / 13.3 | over a long trace-spreading run the dust rule loses at most the eighth-cell tolerance of total gas; air is conserved | `gas_trace_loss_bounded` | pinned |
+| 6.5 / 13.3 | a full cell of steam spreading through a 16x16 air field for 300 ticks: steam is never created, the dust-rule loss (measured 1.7e-3) stays within the eighth-cell tolerance, air is conserved, no amount negative | `gas_trace_loss_bounded` | pinned |
 | 6.5 / 6.7 | a cell whose quantity or temperature changes is marked changed; a quiet gas field marks nothing | `gas_marking` | pinned |
 | 6.5 / 6.7 | the gas pass has no RNG: the same inputs give the same arrays | `tick_deterministic` | pinned |
 
@@ -187,7 +187,7 @@ Run: `godot --headless --import --path . && godot --path . --headless -d --scrip
 | spec | behaviour | test(s) | status |
 |---|---|---|---|
 | 7.2 | each 4-neighbour pair is visited once (right and down): sand 100/20 gives 95.2/24.8 with energy conserved | `heat_conserves_energy` | pinned |
-| 7.2 | `k = min(k_c, k_n)` over amount-weighted conductivities, walls using their material | `world_thermal_mass`, `heat_wall_conducts` | pinned |
+| 7.2 | `k = min(k_c, k_n)` over amount-weighted conductivities (sand 0.5 + air 1.0 gives 0.1133, not the plain mean 0.16), walls using their material | `world_thermal_mass`, `world_conductivity_amount_weighted`, `heat_wall_conducts` | pinned |
 | 7.2 | `Q = min(k dt, M_c M_n / (4 (M_c + M_n))) (T_c - T_n)`: the clamp is a quarter of the equalising energy (iron 100/0 gives 87.5/12.5) | `heat_clamp` | pinned |
 | 7.2 | no overshoot against near-massless air from one neighbour (264.8) and from four (689.7, still below every neighbour) | `heat_no_overshoot`, `heat_four_neighbours_no_overshoot` | pinned |
 | 7.2 | a void neighbour (conductivity 0) conducts nothing and stays finite | `heat_void_neighbour` | pinned |
@@ -230,7 +230,7 @@ Run: `godot --headless --import --path . && godot --path . --headless -d --scrip
 | 11.1 | the temperature overlay is drawn when toggled: `heat_overlay` sets the shader uniform | `renderer_setup_and_overlay` | pinned |
 | 11.1 | liquid layer (per frame) and body layer (coverage at least `BODY_SOLID`) | plans 2 and 3 | deferred (plan 2) |
 | 11.1 | the shader draws per cell in order body, powder, liquid (partial below density 0.75), gas tint by quantity, else background, one flat colour per cell | GPU only, no rendering device in the headless runner | manual (13.4) |
-| 11.1 / 15 | CPU image building in `src/rendering/` is removed | removals are section 15, plan 5 | deferred (plan 5) |
+| 11.1 / 15 | CPU image building in `src/rendering/` is removed | removals are section 15, plan 4 | deferred (plan 4) |
 
 ## 11.2 Inspector (`test_cell_inspector.gd`)
 
