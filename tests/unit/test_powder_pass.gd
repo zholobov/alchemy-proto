@@ -34,6 +34,8 @@ static func run_tests() -> Array:
 		_test_settled_clears_on_move(),
 		_test_marks_changed_chunks(),
 		_test_portions_independent(),
+		_test_swap_full_target_no_leak(),
+		_test_swapped_up_waits_a_tick(),
 		_test_constants(),
 	]
 
@@ -746,3 +748,68 @@ static func _test_constants() -> Dictionary:
 	var msg := "expected FALL_SPEED 30, POWDER_SOLID 0.5, BODY_SOLID 0.5, LIQ_MIN 0.125; got %s, %s, %s, %s" % [
 		_f(PowderPass.FALL_SPEED), _f(PowderPass.POWDER_SOLID), _f(PowderPass.BODY_SOLID), _f(CellWorld.LIQ_MIN)]
 	return H.result("powder_constants", ok, msg)
+
+
+static func _test_swap_full_target_no_leak() -> Dictionary:
+	## A swap into a cell whose six slots hold no portion of the sinking
+	## substance is refused before anything moves: sand 1.0 at 100 degrees over
+	## ash 0.5 + gravel 0.5 (room 0, density 1.35, lighter than sand) with air,
+	## water, steam and iron 0.1 as gas filling the other four slots. Nothing is
+	## mutated: amounts, slot counts and temperatures unchanged, overflow 0,
+	## total energy unchanged within 1e-6 relative. With the old rollback the
+	## ash went up at 20, mixed with the sand left at 100 and came back at the
+	## mixed temperature, as did the sand's in-flight energy: 55.40 to 52.07 in
+	## one tick, with the overflow counted. Break: move first and check after.
+	var w := _world(1, 2)
+	var p := H.make_props()
+	var top := w.idx(0, 0)
+	var bottom := w.idx(0, 1)
+	_sand(w, 0, 0)
+	w.temperature[top] = 100.0
+	w.add_portion(bottom, H.ASH, 0.5, CellWorld.OWNER_POWDER)
+	w.add_portion(bottom, H.GRAVEL, 0.5, CellWorld.OWNER_POWDER)
+	for sub: int in [H.AIR, H.WATER, H.STEAM, H.IRON]:
+		w.add_portion(bottom, sub, 0.1, CellWorld.OWNER_GAS)
+	var e0 := H.total_energy(w, p)
+	_pass().run(w, p, H.all_active(w), DT)
+	var ok := (w.count[bottom] == CellWorld.SLOTS and w.count[top] == 1 and w.overflow_count == 0
+		and w.find_portion(top, H.SAND, CellWorld.OWNER_POWDER) == 0
+		and H.near(w.powder_amount(top), 1.0, 1e-6) and H.near(w.powder_amount(bottom), 1.0, 1e-6)
+		and w.find_portion(bottom, H.SAND, CellWorld.OWNER_POWDER) == -1
+		and w.find_portion(top, H.ASH, CellWorld.OWNER_POWDER) == -1
+		and H.near(w.temperature[top], 100.0, 1e-4) and H.near(w.temperature[bottom], 20.0, 1e-4)
+		and H.near(H.total_energy(w, p), e0, 1e-6 * e0))
+	var msg := ("expected sand 1 kept at (0,0) at 100 (count 1), the bottom's six slots and powder 1 kept at 20, "
+		+ "no sand below and no ash above, overflow 0, energy %s within %s; got top count %d powder %s at %s "
+		+ "(ash slot %d), bottom count %d powder %s at %s (sand slot %d), overflow %d, energy %s") % [
+			_f(e0), String.num_scientific(1e-6 * e0), w.count[top], _f(w.powder_amount(top)), _f(w.temperature[top]),
+			w.find_portion(top, H.ASH, CellWorld.OWNER_POWDER), w.count[bottom], _f(w.powder_amount(bottom)),
+			_f(w.temperature[bottom]), w.find_portion(bottom, H.SAND, CellWorld.OWNER_POWDER), w.overflow_count,
+			_f(H.total_energy(w, p))]
+	return H.result("powder_swap_full_target_no_leak", ok, msg)
+
+
+static func _test_swapped_up_waits_a_tick() -> Dictionary:
+	## Only the slots a cell held when its processing began are stepped: the ash
+	## swapped up into (1,1) by the sand sinking out of it gets no budget of its
+	## own in the same tick although (2,2) is open below it; it falls there on
+	## the next tick. Break: read world.count[cell] in the loop condition.
+	var w := _world(3, 3)
+	var p := H.make_props()
+	_sand(w, 1, 1)
+	_ash(w, 1, 2)
+	_ash(w, 0, 2)
+	var pp := _pass()
+	pp.run(w, p, H.all_active(w), DT)
+	var waited := (w.find_portion(w.idx(1, 1), H.ASH, CellWorld.OWNER_POWDER) >= 0
+		and is_equal_approx(w.powder_amount(w.idx(1, 1)), 1.0)
+		and w.find_portion(w.idx(1, 2), H.SAND, CellWorld.OWNER_POWDER) >= 0
+		and w.count[w.idx(2, 2)] == 0)
+	var after_first := _powder_cells(w)
+	pp.run(w, p, H.all_active(w), DT)
+	var fell := (w.count[w.idx(1, 1)] == 0 and is_equal_approx(w.powder_amount(w.idx(2, 2)), 1.0)
+		and w.find_portion(w.idx(2, 2), H.ASH, CellWorld.OWNER_POWDER) >= 0)
+	var ok := waited and fell and H.near(H.total_amount(w, H.ASH), 2.0, 1e-6) and H.near(H.total_amount(w, H.SAND), 1.0, 1e-6)
+	var msg := ("expected the ash swapped up to (1,1) to stay there this tick (sand at (1,2), (2,2) empty) and to "
+		+ "fall to (2,2) on the next; got %s then %s") % [after_first, _powder_cells(w)]
+	return H.result("powder_swapped_up_waits_a_tick", ok, msg)

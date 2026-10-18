@@ -98,7 +98,7 @@ Run: `godot --headless --import --path . && godot --path . --headless -d --scrip
 | spec | behaviour | test(s) | status |
 |---|---|---|---|
 | 6.1 | `FALL_SPEED` 30 cells/s: a free grain falls three cells per 0.1 s tick; `POWDER_SOLID` and `BODY_SOLID` are 0.5, `LIQ_MIN` 0.125 | `powder_falls_three`, `powder_constants` | pinned |
-| 6.1 | sweep rows bottom up so a portion is never visited twice in a tick | `powder_falls_three` (exactly three cells, not six) | pinned |
+| 6.1 | sweep rows bottom up so a portion is never visited twice in a tick; only the slots a cell held when its processing began are stepped, a portion swapped up into it waits for the next tick | `powder_falls_three` (exactly three cells, not six), `powder_swapped_up_waits_a_tick` | pinned |
 | 6.1 | the x direction alternates each tick | `powder_scan_alternates` | pinned |
 | 6.1 | each powder portion moves on its own (two portions of one cell both fall) | `powder_portions_independent` | pinned |
 | 6.1 | active chunks only: a settled pile in a sleeping chunk is not visited | `powder_sleeps` | pinned |
@@ -111,6 +111,7 @@ Run: `godot --headless --import --path . && godot --path . --headless -d --scrip
 | 6.1 | has room: gas quantity `Q_t * taken / r_before` moves back to the source so the target's gas density is unchanged (full and partial) | `powder_gas_back`, `powder_gas_back_partial` | pinned |
 | 6.1 | gas that cannot return (source slots full) stays, the overflow is counted, nothing is lost | `powder_gas_back_overflow` | pinned |
 | 6.1 | full of lighter powder: swap `min(m, a')`, the lighter portion moves to the source; both cells compacted | `powder_sinks_through_lighter`, `powder_partial_swap`, `powder_swap_compacts` | pinned |
+| 6.1 / 7.1 | a swap is refused before anything moves when the target has no slot for the sinking substance or the source none for the lighter one: amounts, counts and temperatures unchanged, no overflow counted, energy unchanged | `powder_swap_full_target_no_leak` | pinned |
 | 6.1 | blocked by a wall, by body coverage at or above `BODY_SOLID` (0.5 blocks, 0.4 leaves room), by denser or equal-density powder, or by no room and no liquid | `powder_blocked`, `powder_body_threshold`, `powder_edges_deterministic`, `powder_piles` | pinned |
 | 6.1 | every move carries energy: temperature preserved, total energy conserved across falls and swaps | `powder_energy`, `powder_slow_sink`, `powder_swap_compacts` | pinned |
 | 6.1 | `settled` is set for a grain that did not move and cleared for the source and destination of a move | `powder_blocked`, `powder_falls_three`, `powder_settled_clears_on_move` | pinned |

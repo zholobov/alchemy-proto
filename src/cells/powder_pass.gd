@@ -45,14 +45,17 @@ func run(world: CellWorld, props: CellProps, sleep: ChunkSleep, dt: float) -> vo
 
 func _process_cell(world: CellWorld, props: CellProps, sleep: ChunkSleep, cell: int, dt: float) -> void:
 	## Steps each powder portion of cell down its path while its distance budget
-	## lasts, then settles the cell when nothing moved in or out of it. The
+	## lasts, then settles the cell when nothing moved in or out of it. Only the
+	## slots the cell held when its processing began are stepped: a lighter
+	## portion swapped up into it, or gas pushed back, waits for the next tick. The
 	## budget is FALL_SPEED * dt in full-speed cells and a step costs 1 / f. The
 	## cell's fall_carry is the fraction of the next step, at that step's own
 	## speed, already covered last tick (spec 6.1): it is spent on the first
 	## step and stored again when the budget runs out short of a step; a portion
 	## that stops for any other reason is at rest and carries nothing.
 	var s := 0
-	while s < world.count[cell]:
+	var n := world.count[cell]
+	while s < n:
 		var i := cell * CellWorld.SLOTS + s
 		var is_powder := world.owner[i] == CellWorld.OWNER_POWDER and world.solvent[i] == -1
 		if not is_powder or world.amount[i] <= CellWorld.AMOUNT_EPS:
@@ -147,9 +150,11 @@ func _speed_factor(world: CellWorld, props: CellProps, cur: int, s: int, dst: in
 
 func _move(world: CellWorld, props: CellProps, sleep: ChunkSleep, src: int, s: int, dst: int) -> int:
 	## One step of slot s from src into dst, which _can_enter accepted, in the
-	## order of _can_enter: liquid hands off before room is considered. Returns
-	## dst * SLOTS + slot of the moved portion, HANDED_OFF when it became a spawn
-	## request, or -1 when nothing moved.
+	## order of _can_enter: liquid hands off before room is considered. A swap
+	## that either cell cannot take (six slots and no portion of the arriving
+	## substance) is refused before anything moves. Returns dst * SLOTS + slot
+	## of the moved portion, HANDED_OFF when it became a spawn request, or -1
+	## when nothing moved.
 	var i := src * CellWorld.SLOTS + s
 	var sub := world.substance[i]
 	var m := world.amount[i]
@@ -175,24 +180,27 @@ func _move(world: CellWorld, props: CellProps, sleep: ChunkSleep, src: int, s: i
 	if lighter < 0:
 		return -1
 	var j := dst * CellWorld.SLOTS + lighter
+	if not _can_take(world, dst, sub) or not _can_take(world, src, world.substance[j]):
+		return -1
 	var sw := minf(m, world.amount[j])
 	var t_src := world.temperature[src]
 	world.amount[i] -= sw
-	var up := world.move_amount(dst, lighter, src, sw, props)
-	if up < 0:
-		world.amount[i] += sw
-		return -1
-	var dst_slot := world.add_with_energy(dst, sub, sw, CellWorld.OWNER_POWDER, t_src, props)
-	if dst_slot < 0:
-		world.move_amount(src, up, dst, sw, props)
-		world.amount[i] += sw
-		return -1
+	world.move_amount(dst, lighter, src, sw, props)
+	world.add_with_energy(dst, sub, sw, CellWorld.OWNER_POWDER, t_src, props)
 	world.compact(dst)
 	_mark(world, sleep, src, dst)
 	var landed := world.find_portion(dst, sub, CellWorld.OWNER_POWDER)
 	if landed < 0:
 		return -1
 	return dst * CellWorld.SLOTS + landed
+
+
+static func _can_take(world: CellWorld, cell: int, sub: int) -> bool:
+	## Whether cell can take a powder portion of sub: it holds one already, or it
+	## has a free slot. A swap checks both cells before touching either, so a
+	## refused swap has nothing to roll back and no energy comes back at the
+	## wrong temperature.
+	return world.find_portion(cell, sub, CellWorld.OWNER_POWDER) >= 0 or world.count[cell] < CellWorld.SLOTS
 
 
 func _push_gas_back(world: CellWorld, props: CellProps, dst: int, src: int, frac: float) -> void:
