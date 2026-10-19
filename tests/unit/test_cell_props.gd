@@ -10,6 +10,7 @@ static func run_tests() -> Array:
 		_test_ids_and_lookup(),
 		_test_from_substances_keeps_registry_ids(),
 		_test_null_entry_and_no_air(),
+		_test_permeability(),
 	]
 
 
@@ -77,3 +78,30 @@ static func _test_null_entry_and_no_air() -> Dictionary:
 		+ "air_id %d, id_of(Air) %d, glass id %d, size %d, support[glass] %s, colour[glass] %s") % [
 			size_before, aligned, p.air_id, p.id_of("Air"), glass, p.size(), p.support_strength[glass], p.colors[glass]]
 	return H.result("props_null_entry_and_no_air", ok, msg)
+
+
+static func _test_permeability() -> Dictionary:
+	## The permeability column (how freely gas passes through a packed cell:
+	## 1 fully, 0 sealed): the empty id 0 is sealed, add() defaults to 1.0 and
+	## takes an explicit value last, and from_substances copies the def's value
+	## and seals a null entry.
+	## Break: drop the parameter's default, or skip the copy in from_substances.
+	var p := H.make_props()
+	var clay := p.add("Clay", SubstanceDef.Phase.POWDER, 2.0, 0.2, 0.3, 10.0, Color.WHITE, 0.0)
+	var ok := clay == 8 and p.permeability.size() == 9
+	var column := "column size %d" % p.permeability.size()
+	if ok:
+		ok = (is_equal_approx(p.permeability[0], 0.0) and is_equal_approx(p.permeability[H.SAND], 1.0)
+			and is_equal_approx(p.permeability[clay], 0.0))
+		column = "[0] %s, sand %s, Clay %s" % [
+			p.permeability[0], p.permeability[H.SAND], p.permeability[clay]]
+	var water := load("res://data/substances/water.tres") as SubstanceDef
+	var quarter := SubstanceDef.new()
+	quarter.permeability = 0.25
+	var built := CellProps.from_substances([null, water, null, quarter]).permeability
+	var expected := PackedFloat32Array([0.0, 1.0, 0.0, 0.25])
+	ok = ok and built == expected
+	var msg := ("expected Clay id 8, column [0] 0, sand 1, Clay 0, "
+		+ "from_substances [null, water, null, def 0.25] column %s; "
+		+ "got Clay id %d, %s, from_substances column %s") % [expected, clay, column, built]
+	return H.result("props_permeability", ok, msg)

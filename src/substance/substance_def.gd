@@ -48,6 +48,8 @@ enum Phase { SOLID, POWDER, LIQUID, GAS }
 ## Support factor of this powder as a medium for rigid bodies (spec 8.4).
 ## Liquids use 1; a body sinks into powder until support equals its weight.
 @export var support_strength: float = 10.0
+## How freely gas passes through a packed cell of this powder: 1 fully, 0 sealed.
+@export var permeability: float = 1.0
 
 @export_group("Flammability")
 @export var flammability: float = 0.0  ## 0 = inert, 1 = extremely flammable.

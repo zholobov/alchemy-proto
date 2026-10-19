@@ -10,6 +10,7 @@ static func run_tests() -> Array:
 		_test_defaults_on_old_resource(),
 		_test_thermal_values(),
 		_test_registry_ids(),
+		_test_permeability_default(),
 	]
 
 
@@ -120,3 +121,24 @@ static func _test_registry_ids() -> Dictionary:
 		+ "got %d paths, names %s, props size %d, air_id %d") % [
 			paths.size(), str(names), props.size(), props.air_id]
 	return {"name": "substance_registry_ids", "pass": ok, "msg": msg}
+
+
+static func _test_permeability_default() -> Dictionary:
+	## Permeability (how freely gas passes through a packed cell: 1 fully, 0
+	## sealed) is an export defaulting to 1.0, so sand.tres and air.tres, which
+	## never set it, read 1.0; a value set on a fresh def reads back.
+	## Break: change the export's default, or set permeability in sand.tres.
+	var sand := load("res://data/substances/sand.tres") as SubstanceDef
+	var air := load("res://data/substances/air.tres") as SubstanceDef
+	var fresh := SubstanceDef.new()
+	fresh.permeability = 0.25
+	var ok := sand != null and air != null
+	var msg: String
+	if ok:
+		ok = (is_equal_approx(sand.permeability, 1.0) and is_equal_approx(air.permeability, 1.0)
+			and is_equal_approx(fresh.permeability, 0.25))
+		msg = ("expected sand 1, air 1, fresh def set to 0.25 reads 0.25; "
+			+ "got sand %s, air %s, fresh def %s") % [sand.permeability, air.permeability, fresh.permeability]
+	else:
+		msg = "expected sand and air to load; got sand=%s air=%s" % [_loaded(sand), _loaded(air)]
+	return {"name": "substance_permeability_default", "pass": ok, "msg": msg}
