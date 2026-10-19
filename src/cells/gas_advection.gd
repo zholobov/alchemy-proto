@@ -2,23 +2,28 @@ class_name GasAdvection
 extends RefCounted
 ## Buoyant advection in whole-cell steps (gas design 4.4, plan decision 1):
 ## one top-down sweep in which every gas parcel of an active free or pile
-## cell climbs while its lift lasts, a cell at a time. Each step is an
-## exchange with the cell above that keeps the pair's quantities: the parcel
-## goes up and the same quantity of the upper cell's mix comes down with its
-## energy. A parcel the upper cell cannot take whole is split at that cell's
-## gas quantity and the pair permeability, the rest staying put. The fraction
-## of a step the budget could not cover is carried to the next tick per
-## parcel. Every exchange refreshes both cells of the field and marks both
-## chunks, so the field is exact when the sweep ends. Heavy gas sinks
+## cell climbs while its lift lasts, a cell at a time, moving its own amount
+## and nothing it meets on the way. Each step is an exchange with the cell
+## above that keeps the pair's quantities: the parcel goes up and the same
+## quantity of the upper cell's mix comes down with its energy. A parcel the
+## upper cell cannot take whole is split at that cell's gas quantity and the
+## pair permeability, the rest staying put. The fraction of a step the
+## budget could not cover is carried to the next tick, one carry per cell in
+## packed arrays. Every exchange refreshes both cells of the field and marks
+## both chunks, so the field is exact when the sweep ends. Heavy gas sinks
 ## because the lighter gas beneath it rises through it: there is no downward
-## sweep. No Dictionary is iterated here.
+## sweep.
 
-## Fraction of the next step already covered, per parcel, keyed
-## cell * 1024 + substance like CellWorld.remainders. Read and written by key
-## only: an entry is stored when a parcel stops for budget with a positive
-## remainder, at the cell it stopped in, and taken (erased) when the parcel
-## is next walked.
-var carry: Dictionary = {}
+## Substance of the carry each cell holds, -1 for none: one carry per cell,
+## the fraction of its parcel's next step already covered. Stored when a
+## parcel stops for budget with a positive remainder, at the cell it stopped
+## in, overwriting what that cell held; taken (set to -1) when a parcel of
+## that substance is next walked from the cell; erased when the cell is
+## visited without holding the substance, so no orphan survives a visit.
+var carry_sub := PackedInt32Array()
+## Fraction of the next step already covered, per cell, meaningful where
+## carry_sub is not -1.
+var carry_left := PackedFloat32Array()
 
 ## Gas substance ids of the cell being processed, listed before its walks.
 var _subs := PackedInt32Array()
@@ -31,7 +36,13 @@ func run(world: CellWorld, props: CellProps, field: GasField, sleep: ChunkSleep,
 	## One sweep, rows top-down and x ascending, over the cells of active
 	## chunks whose kind is free or pile; wall, closed and sky cells are never
 	## origins (a sky cell is a target, and entering it ends a walk). A parcel
-	## may climb RISE_SPEED * dt cells at full lift.
+	## may climb RISE_SPEED * dt cells at full lift. The carry arrays are
+	## sized to the world on the first run and again when the world changes.
+	if carry_sub.size() != world.cell_count:
+		carry_sub.resize(world.cell_count)
+		carry_sub.fill(-1)
+		carry_left.resize(world.cell_count)
+		carry_left.fill(0.0)
 	var budget_full := GasPass.RISE_SPEED * dt
 	var w := world.width
 	for y in range(world.height):
@@ -45,6 +56,15 @@ func run(world: CellWorld, props: CellProps, field: GasField, sleep: ChunkSleep,
 				_process_cell(world, props, field, sleep, cell, budget_full)
 
 
+func carry_count() -> int:
+	## Number of cells holding a carry.
+	var n := 0
+	for sub in carry_sub:
+		if sub >= 0:
+			n += 1
+	return n
+
+
 func _process_cell(world: CellWorld, props: CellProps, field: GasField, sleep: ChunkSleep, cell: int,
 		budget_full: float) -> void:
 	## Walks each gas slot the cell holds when its processing begins, in slot
@@ -53,12 +73,17 @@ func _process_cell(world: CellWorld, props: CellProps, field: GasField, sleep: C
 	## parcel's slot being looked up as its walk begins: refresh_cell compacts
 	## a cell whose parcel left it whole, which shifts the slots after it. A
 	## share that arrives during an earlier walk waits for the next tick; a
-	## portion listed here walks with its live amount.
+	## portion listed here walks with its live amount. A carry the cell holds
+	## for a substance it no longer has is erased here.
 	_subs.clear()
 	var base := cell * CellWorld.SLOTS
 	for s in range(world.count[cell]):
 		if world.owner[base + s] == CellWorld.OWNER_GAS:
 			_subs.append(world.substance[base + s])
+	var held := carry_sub[cell]
+	if held >= 0 and not _subs.has(held):
+		carry_sub[cell] = -1
+		carry_left[cell] = 0.0
 	if _subs.is_empty():
 		return
 	_exchanged.clear()
@@ -74,15 +99,19 @@ func _process_cell(world: CellWorld, props: CellProps, field: GasField, sleep: C
 func _rise(world: CellWorld, props: CellProps, field: GasField, sleep: ChunkSleep, cell: int, slot: int,
 		budget_full: float) -> void:
 	## The walk of one parcel, the portion at slot of cell, mirroring
-	## PowderPass._process_cell: the carry at the origin key is taken and
-	## erased, the budget is budget_full in full-lift cells and a step costs
-	## 1 / f. Each step: the target u is the cell above (none on row 0); a
-	## wall or closed target stops the walk; the lift is f = clamp((d_u - rho
-	## * tau_cur) / d_u, 0, 1) against the target's density index d_u, 0 when
-	## the target holds no gas, and a lift of 0 stops; the carry is spent on
-	## the first step; a budget short of the step stores the fraction covered
-	## at the parcel's current cell and stops; else the step moves q_step =
-	## min(q, Q_u) * min(perm_cur, perm_u) of the parcel's live amount q,
+	## PowderPass._process_cell: the cell's carry is taken and erased when it
+	## is this substance's, the budget is budget_full in full-lift cells and
+	## a step costs 1 / f. The parcel's amount q_parcel is the slot's live
+	## amount at the origin and, after a step, what that step moved: gas
+	## already in a cell the parcel enters is not dragged on with it, it
+	## moves on that cell's own visit. Each step: the target u is the cell
+	## above (none on row 0); a wall or closed target stops the walk; the
+	## lift is f = clamp((d_u - rho * tau_cur) / d_u, 0, 1) against the
+	## target's density index d_u, 0 when the target holds no gas, and a lift
+	## of 0 stops; the carry is spent on the first step; a budget short of
+	## the step stores the fraction covered at the parcel's current cell and
+	## stops; else the step moves q_step = min(q, Q_u) * min(perm_cur,
+	## perm_u) with q = min(q_parcel, the live amount of the parcel's slot),
 	## stopping when that is at most MOVE_EPS of q or when the exchange is
 	## refused; both cells are refreshed and marked; a sky target ends the
 	## walk (the parcel left the world); else the walk goes on from the
@@ -92,9 +121,12 @@ func _rise(world: CellWorld, props: CellProps, field: GasField, sleep: ChunkSlee
 	## 1 (f is at most 1) from a finite budget.
 	var s := world.substance[cell * CellWorld.SLOTS + slot]
 	var rho := props.density[s]
-	var key := cell * 1024 + s
-	var carried := float(carry.get(key, 0.0))
-	carry.erase(key)
+	var carried := 0.0
+	if carry_sub[cell] == s:
+		carried = carry_left[cell]
+		carry_sub[cell] = -1
+		carry_left[cell] = 0.0
+	var q_parcel := world.amount[cell * CellWorld.SLOTS + slot]
 	var budget := budget_full
 	var cur := cell
 	var cur_slot := slot
@@ -116,15 +148,17 @@ func _rise(world: CellWorld, props: CellProps, field: GasField, sleep: ChunkSlee
 		if budget < cost:
 			var left := budget / cost
 			if left > 0.0:
-				carry[cur * 1024 + s] = left
+				carry_sub[cur] = s
+				carry_left[cur] = left
 			break
 		budget -= cost
-		var q := world.amount[cur * CellWorld.SLOTS + cur_slot]
+		var q := minf(q_parcel, world.amount[cur * CellWorld.SLOTS + cur_slot])
 		var q_step := minf(q, field.quantity[u]) * minf(field.perm[cur], field.perm[u])
 		if q_step <= GasPass.MOVE_EPS * q:
 			break
 		if not _exchange(world, props, cur, u, cur_slot, q_step):
 			break
+		q_parcel = q_step
 		field.refresh_cell(world, props, cur)
 		field.refresh_cell(world, props, u)
 		sleep.mark_cell(cur)

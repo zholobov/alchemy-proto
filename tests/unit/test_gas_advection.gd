@@ -3,8 +3,9 @@ extends RefCounted
 ## Unit tests for GasAdvection: whole-cell buoyant steps with a per-parcel
 ## carry, the pressure-keeping exchange, the split at a cell with less gas,
 ## pile pores, the stops (wall, closed, sealed pile, sky, no target, a full
-## cell), the one top-down sweep and the marks (gas design 4.4, plan
-## decision 1).
+## cell), the one top-down sweep, the parcel rule (a parcel moves its own
+## amount), the per-cell carry and the marks (gas design 4.4, plan decision
+## 1, rulings R13 and R14).
 
 const H := preload("res://tests/unit/cell_test_helpers.gd")
 const DT := CellWorld.TICK_DT
@@ -24,6 +25,8 @@ static func run_tests() -> Array:
 		_test_enters_sky_and_stops(),
 		_test_crosses_into_sleeping_chunk(),
 		_test_refused_by_full_cell(),
+		_test_parcel_keeps_its_own_amount(),
+		_test_carry_erased_when_substance_gone(),
 	]
 
 
@@ -86,17 +89,17 @@ static func _test_steam_crosses_fifty_cells() -> Dictionary:
 	var level := true
 	for cell in range(w.cell_count):
 		level = level and H.near(w.gas_quantity(cell), 1.0, 1e-6)
-	var carry_10 := adv.carry.size()
+	var carry_10 := adv.carry_count()
 	for _i in range(5):
 		adv.run(w, p, field, sleep, DT)
 	var rows_15 := _rows_with(w, H.STEAM)
 	var steam_15 := H.gas_of(w, 0, 0, H.STEAM)
 	var ok := (rows_10 == PackedInt32Array([21]) and H.near(steam_10, 1.0, 1e-6) and level and carry_10 == 0
-		and rows_15 == PackedInt32Array([0]) and H.near(steam_15, 1.0, 1e-6) and adv.carry.is_empty())
+		and rows_15 == PackedInt32Array([0]) and H.near(steam_15, 1.0, 1e-6) and adv.carry_count() == 0)
 	var msg := ("expected steam 1 at row 21 only, every cell at quantity 1 and no carry after 10 runs, then steam 1 "
-		+ "at row 0 and no carry after 15; got rows %s with steam %s, level %s, carry size %d, then rows %s with "
-		+ "steam %s, carry size %d") % [
-			str(rows_10), _f(steam_10), str(level), carry_10, str(rows_15), _f(steam_15), adv.carry.size()]
+		+ "at row 0 and no carry after 15; got rows %s with steam %s, level %s, carry count %d, then rows %s with "
+		+ "steam %s, carry count %d") % [
+			str(rows_10), _f(steam_10), str(level), carry_10, str(rows_15), _f(steam_15), adv.carry_count()]
 	return H.result("advection_steam_crosses_fifty_cells", ok, msg)
 
 
@@ -192,12 +195,12 @@ static func _test_hot_air_convects() -> Dictionary:
 	var still := (H.gas_of(w2, 0, 0, H.AIR) == 1.0 and H.gas_of(w2, 0, 1, H.AIR) == 1.0
 		and w2.temperature[0] == 20.0 and w2.temperature[1] == 20.0)
 	var ok := (H.near(t_upper, 100.0, 1e-4) and H.near(t_lower, 20.0, 1e-4) and H.near(q_upper, 1.0, 1e-6)
-		and H.near(q_lower, 1.0, 1e-6) and adv.carry.is_empty() and sleep.changed[0] == 1
+		and H.near(q_lower, 1.0, 1e-6) and adv.carry_count() == 0 and sleep.changed[0] == 1
 		and still and sleep2.changed[0] == 0)
 	var msg := ("expected upper 100 and lower 20 degrees at quantities 1 / 1, carry empty, changed[0] 1; equal "
-		+ "temperatures unchanged with changed[0] 0; got %s / %s degrees, %s / %s, carry size %d, changed[0] %d; "
+		+ "temperatures unchanged with changed[0] 0; got %s / %s degrees, %s / %s, carry count %d, changed[0] %d; "
 		+ "equal case unchanged %s, changed[0] %d") % [
-			_f(t_upper), _f(t_lower), _f(q_upper), _f(q_lower), adv.carry.size(), sleep.changed[0], str(still),
+			_f(t_upper), _f(t_lower), _f(q_upper), _f(q_lower), adv.carry_count(), sleep.changed[0], str(still),
 			sleep2.changed[0]]
 	return H.result("advection_hot_air_convects", ok, msg)
 
@@ -238,11 +241,11 @@ static func _test_stops_at_wall_closed_and_sealed_pile() -> Dictionary:
 		var low := H.gas_of(w, 0, 2, H.AIR)
 		var top_steam := H.gas_of(w, 0, 0, H.STEAM)
 		var top_air := H.gas_of(w, 0, 0, H.AIR)
-		ok = ok and H.near(mid, 1.0, 1e-6) and H.near(low, 1.0, 1e-6) and top_steam == 0.0 and adv.carry.is_empty()
+		ok = ok and H.near(mid, 1.0, 1e-6) and H.near(low, 1.0, 1e-6) and top_steam == 0.0 and adv.carry_count() == 0
 		if k == 2:
 			ok = ok and H.near(top_air, 0.05, 1e-6)
-		outcomes.append("(0,1) steam %s, (0,2) air %s, (0,0) steam %s air %s, carry size %d" % [
-			_f(mid), _f(low), _f(top_steam), _f(top_air), adv.carry.size()])
+		outcomes.append("(0,1) steam %s, (0,2) air %s, (0,0) steam %s air %s, carry count %d" % [
+			_f(mid), _f(low), _f(top_steam), _f(top_air), adv.carry_count()])
 	var msg := ("expected in each column steam 1 at (0,1), air 1 at (0,2), no steam at (0,0) and no carry (the sealed "
 		+ "pile keeping air 0.05); got wall: %s; closed: %s; sealed pile: %s") % [outcomes[0], outcomes[1], outcomes[2]]
 	return H.result("advection_stops_at_wall_closed_and_sealed_pile", ok, msg)
@@ -279,12 +282,12 @@ static func _test_splits_at_a_cell_with_less_gas() -> Dictionary:
 	var e1 := H.total_energy(w, p)
 	var ok := (H.near(top_steam, 0.785523, 1e-5) and top_air == 0.0 and H.near(w.temperature[0], 20.0, 0.01)
 		and H.near(low_steam, 0.214477, 1e-5) and H.near(low_air, 0.785523, 1e-5)
-		and H.near(w.temperature[1], 82.2852, 0.01) and H.near(e1, e0, 1e-9) and adv.carry.is_empty())
+		and H.near(w.temperature[1], 82.2852, 0.01) and H.near(e1, e0, 1e-9) and adv.carry_count() == 0)
 	var msg := ("expected (0,0) steam 0.785523 and no air at 20, (0,1) steam 0.214477 + air 0.785523 at 82.2852, "
 		+ "energy %s conserved, carry empty; got (0,0) steam %s air %s at %s, (0,1) steam %s + air %s at %s, "
-		+ "energy %s, carry size %d") % [
+		+ "energy %s, carry count %d") % [
 			_f(e0), _f(top_steam), _f(top_air), _f(w.temperature[0]), _f(low_steam), _f(low_air),
-			_f(w.temperature[1]), _f(e1), adv.carry.size()]
+			_f(w.temperature[1]), _f(e1), adv.carry_count()]
 	return H.result("advection_splits_at_a_cell_with_less_gas", ok, msg)
 
 
@@ -310,15 +313,19 @@ static func _test_pile_pore_per_step() -> Dictionary:
 	## each next pore's air down with it, and at (0,0) the fraction is 0.05 of
 	## air 1.0. One run: (0,0) air 0.95 + steam 0.05, the pores air 0.05 each
 	## and no steam, (0,4) steam 0.95 + air 0.05 (within 1e-6), steam total
-	## 1.0. Every later run takes another 0.05 out of (0,4): after 10 runs it
-	## holds steam 0.5 + air 0.5 (within 1e-5). A parcel entering (0,0)
-	## pushes 0.05 of its mix, steam included, down into the first pore, and
-	## that steam climbs back as a small parcel of its own next run, so the
-	## steam above the pile is shared between (0,0) and the pores: after 10
-	## runs (0,0) holds steam 0.475631 (within 1e-5), not the 0.5 the plan
-	## states, which ignores the displaced share; the pores stay at quantity
-	## 0.05 each (within 1e-6: every exchange keeps the pair's quantities)
-	## and the steam total is 1.0 (within 1e-6). With permeability[SAND] 0.5
+	## 1.0. Every later run takes another 0.05 out of (0,4). A parcel
+	## entering (0,0) pushes 0.05 of its mix, steam included, down into the
+	## first pore, and that steam climbs back in later runs as small parcels
+	## of their own, each moving only its own amount (a parcel entering a
+	## pore that holds steam leaves that steam to the pore's own visit), so
+	## the steam above the pile is shared between (0,0) and the pores, and a
+	## little of it, pushed down pore by pore, is what (0,4) gets back in
+	## place of pure air. A float32 replay of the walk gives, after 10 runs,
+	## (0,0) steam 0.465987 and (0,4) steam 0.500031 + air 0.499968 (within
+	## 1e-5 each; the plan's 0.5 / 0.5 ignores the displaced share), the
+	## pores at quantity 0.05 each (within 1e-6: every exchange keeps the
+	## pair's quantities) and the steam total 1.0 (within 1e-6). With
+	## permeability[SAND] 0.5
 	## the first run moves q_step = 0.05 * 0.5 = 0.025 out of (0,4) (steam
 	## 0.975 + air 0.025) and the parcel halves at every later pile face,
 	## 0.0125 and 0.00625 at the pores and 0.003125 into (0,0) (within 1e-6).
@@ -352,8 +359,8 @@ static func _test_pile_pore_per_step() -> Dictionary:
 	for y in range(1, 4):
 		pores_level = pores_level and H.near(w.gas_quantity(w.idx(0, y)), 0.05, 1e-6)
 	var total_10 := H.total_amount(w, H.STEAM)
-	var tenth_ok := (H.near(top_10, 0.475631, 1e-5) and H.near(low_steam_10, 0.5, 1e-5)
-		and H.near(low_air_10, 0.5, 1e-5) and pores_level and H.near(total_10, 1.0, 1e-6))
+	var tenth_ok := (H.near(top_10, 0.465987, 1e-5) and H.near(low_steam_10, 0.500031, 1e-5)
+		and H.near(low_air_10, 0.499968, 1e-5) and pores_level and H.near(total_10, 1.0, 1e-6))
 	var tenth := "(0,0) steam %s, (0,4) steam %s + air %s, pores at 0.05 %s, total %s" % [
 		_f(top_10), _f(low_steam_10), _f(low_air_10), str(pores_level), _f(total_10)]
 	var half := H.make_props()
@@ -370,7 +377,8 @@ static func _test_pile_pore_per_step() -> Dictionary:
 		_f(moved), _f(came), _f(H.gas_of(w2, 0, 3, H.STEAM)), _f(H.gas_of(w2, 0, 2, H.STEAM)),
 		_f(H.gas_of(w2, 0, 1, H.STEAM)), _f(top_half)]
 	var msg := ("expected after one run (0,0) air 0.95 + steam 0.05, clean pores at air 0.05, (0,4) steam 0.95 + air "
-		+ "0.05, total 1; after 10 runs (0,0) steam 0.475631, (0,4) steam 0.5 + air 0.5, pores at 0.05, total 1; at "
+		+ "0.05, total 1; after 10 runs (0,0) steam 0.465987, (0,4) steam 0.500031 + air 0.499968, pores at 0.05, "
+		+ "total 1; at "
 		+ "permeability 0.5 (0,4) steam 0.975 + air 0.025 and the parcel halved to 0.0125 / 0.00625 / 0.003125 with "
 		+ "0.003125 in (0,0); got %s; %s; %s") % [first, tenth, halved]
 	return H.result("advection_pile_pore_per_step", first_ok and tenth_ok and half_ok, msg)
@@ -387,10 +395,11 @@ static func _test_carry_accumulates() -> Dictionary:
 	## to carry. The design's 1.5 cells per tick is not exact in float32
 	## density arithmetic; 1.25 is, and shows the same accumulation. The
 	## light gas's row after runs 1 to 4: 4, 3, 2, 0; the carry after runs 1
-	## to 3: one entry, at (cell of the parcel) * 1024 + 2 (keys 4098, 3074,
-	## 2050), of 0.25, 0.5, 0.75 (within 1e-9), none at the origin key; after
-	## run 4 the dictionary is empty. Break: keep the carry at the origin
-	## cell, or drop it (one step every run, row 1 after run 4).
+	## to 3: one cell holds one (carry_count 1), the parcel's (rows 4, 3, 2),
+	## with carry_sub 2 and carry_left 0.25, 0.5, 0.75 (within 1e-9), and the
+	## origin's carry_sub is -1; after run 4 no cell holds a carry. Break:
+	## keep the carry at the origin cell, or drop it (one step every run, row
+	## 1 after run 4).
 	var p := CellProps.new()
 	var heavy := p.add("Heavy", SubstanceDef.Phase.GAS, 1.0, 0.5, 0.02)
 	var light := p.add("Light", SubstanceDef.Phase.GAS, 0.875, 0.5, 0.02)
@@ -411,17 +420,18 @@ static func _test_carry_accumulates() -> Dictionary:
 		var rows := _rows_with(w, light)
 		var row := expected_rows[run]
 		ok = ok and rows == PackedInt32Array([row])
-		var key := row * 1024 + light
-		var stored := float(adv.carry.get(key, -1.0))
 		if run < 3:
-			ok = (ok and adv.carry.size() == 1 and H.near(stored, expected_carry[run], 1e-9)
-				and not adv.carry.has(origin * 1024 + light))
+			ok = (ok and adv.carry_count() == 1 and adv.carry_sub[row] == light
+				and H.near(adv.carry_left[row], expected_carry[run], 1e-9) and adv.carry_sub[origin] == -1)
 		else:
-			ok = ok and adv.carry.is_empty()
-		seen.append("rows %s carry %s" % [str(rows), str(adv.carry)])
+			ok = ok and adv.carry_count() == 0
+		seen.append("rows %s, carry_sub[%d] %d with carry_left %s, carry_sub[%d] %d, carry count %d" % [
+			str(rows), row, adv.carry_sub[row], _f(adv.carry_left[row]), origin, adv.carry_sub[origin],
+			adv.carry_count()])
 		origin = row
-	var msg := ("expected the light gas at rows 4, 3, 2, 0 after runs 1 to 4 with one carry entry of 0.25, 0.5, 0.75 "
-		+ "at keys 4098, 3074, 2050 (none at the origin key) and no entry after run 4; got %s") % [", ".join(seen)]
+	var msg := ("expected the light gas at rows 4, 3, 2, 0 after runs 1 to 4, after runs 1 to 3 one carry, at the "
+		+ "parcel's cell for substance 2 of 0.25, 0.5, 0.75 with -1 at the origin, and none after run 4; got %s") % [
+			", ".join(seen)]
 	return H.result("advection_carry_accumulates", ok, msg)
 
 
@@ -476,10 +486,10 @@ static func _test_enters_sky_and_stops() -> Dictionary:
 	var mid_air := H.gas_of(w, 0, 1, H.AIR)
 	var low_air := H.gas_of(w, 0, 2, H.AIR)
 	var ok := (H.near(sky_steam, 1.0, 1e-6) and w.count[0] == 1 and H.near(mid_air, 1.0, 1e-6) and w.count[1] == 1
-		and H.near(low_air, 1.0, 1e-6) and w.count[2] == 1 and adv.carry.is_empty())
+		and H.near(low_air, 1.0, 1e-6) and w.count[2] == 1 and adv.carry_count() == 0)
 	var msg := ("expected steam 1 alone in the sky cell, air 1 alone in rows 1 and 2, carry empty; got sky steam %s "
-		+ "count %d, (0,1) air %s count %d, (0,2) air %s count %d, carry size %d") % [
-			_f(sky_steam), w.count[0], _f(mid_air), w.count[1], _f(low_air), w.count[2], adv.carry.size()]
+		+ "count %d, (0,1) air %s count %d, (0,2) air %s count %d, carry count %d") % [
+			_f(sky_steam), w.count[0], _f(mid_air), w.count[1], _f(low_air), w.count[2], adv.carry_count()]
 	return H.result("advection_enters_sky_and_stops", ok, msg)
 
 
@@ -526,9 +536,9 @@ static func _test_refused_by_full_cell() -> Dictionary:
 	var adv := GasAdvection.new()
 	adv.run(w, p, _field(w, p), sleep, DT)
 	var a_ok := (H.gas_of(w, 0, 0, H.AIR) == 1.0 and w.count[0] == 6 and H.gas_of(w, 0, 1, H.STEAM) == 1.0
-		and w.count[1] == 1 and adv.carry.is_empty() and sleep.changed[0] == 0)
-	var a := "(0,0) air %s count %d, (0,1) steam %s count %d, carry size %d, changed[0] %d" % [
-		_f(H.gas_of(w, 0, 0, H.AIR)), w.count[0], _f(H.gas_of(w, 0, 1, H.STEAM)), w.count[1], adv.carry.size(),
+		and w.count[1] == 1 and adv.carry_count() == 0 and sleep.changed[0] == 0)
+	var a := "(0,0) air %s count %d, (0,1) steam %s count %d, carry count %d, changed[0] %d" % [
+		_f(H.gas_of(w, 0, 0, H.AIR)), w.count[0], _f(H.gas_of(w, 0, 1, H.STEAM)), w.count[1], adv.carry_count(),
 		sleep.changed[0]]
 	var w2 := CellWorld.new(1, 2)
 	_gas(w2, 0, 0, H.AIR, 1.0)
@@ -540,10 +550,113 @@ static func _test_refused_by_full_cell() -> Dictionary:
 	adv2.run(w2, p, _field(w2, p), sleep2, DT)
 	var air_total := H.total_amount(w2, H.AIR)
 	var b_ok := (H.gas_of(w2, 0, 0, H.AIR) == 1.0 and w2.count[0] == 1 and H.gas_of(w2, 0, 1, H.STEAM) == 1.0
-		and w2.count[1] == 6 and H.near(air_total, 1.0, 1e-9) and adv2.carry.is_empty() and sleep2.changed[0] == 0)
-	var b := "(0,0) air %s count %d, (0,1) steam %s count %d, air total %s, carry size %d, changed[0] %d" % [
+		and w2.count[1] == 6 and H.near(air_total, 1.0, 1e-9) and adv2.carry_count() == 0 and sleep2.changed[0] == 0)
+	var b := "(0,0) air %s count %d, (0,1) steam %s count %d, air total %s, carry count %d, changed[0] %d" % [
 		_f(H.gas_of(w2, 0, 0, H.AIR)), w2.count[0], _f(H.gas_of(w2, 0, 1, H.STEAM)), w2.count[1], _f(air_total),
-		adv2.carry.size(), sleep2.changed[0]]
+		adv2.carry_count(), sleep2.changed[0]]
 	var msg := ("expected both cases unchanged with no carry and no mark (a: a full cell above, b: a full cell below, "
 		+ "air total 1); got a: %s; b: %s") % [a, b]
 	return H.result("advection_refused_by_full_cell", a_ok and b_ok, msg)
+
+
+static func _holds(world: CellWorld, y: int, air: float, steam: float) -> bool:
+	## Whether (0, y) holds these quantities of air and steam, within 1e-6.
+	return H.near(H.gas_of(world, 0, y, H.AIR), air, 1e-6) and H.near(H.gas_of(world, 0, y, H.STEAM), steam, 1e-6)
+
+
+static func _column_text(world: CellWorld, y0: int, y1: int) -> String:
+	## The air and steam of rows y0 to y1 of a one-cell-wide world, for a message.
+	var parts := PackedStringArray()
+	for y in range(y0, y1 + 1):
+		parts.append("%d: air %s + steam %s" % [y, _f(H.gas_of(world, 0, y, H.AIR)), _f(H.gas_of(world, 0, y, H.STEAM))])
+	return ", ".join(parts)
+
+
+static func _test_parcel_keeps_its_own_amount() -> Dictionary:
+	## A parcel moves its own amount and nothing it meets on the way (ruling
+	## R13). 1x16: rows 0 to 6 air 1.0; (0,7) air 0.9 + steam 0.1; (0,8)
+	## steam 0.2 + air 0.8; rows 9 to 15 air 1.0; chunk 0 (rows 0 to 7)
+	## asleep, so (0,7) is never an origin. The (0,8) steam parcel sees (0,7)
+	## at density index 0.9 * 0.0012 + 0.1 * 0.0006 = 0.00114: f = (0.00114
+	## - 0.0006) / 0.00114 = 0.473684, cost 2.11111, q_step = min(0.2, 1.0) =
+	## 0.2; the exchange brings 0.2 of (0,7)'s mix down (air 0.18 + steam
+	## 0.02) and puts steam 0.2 up: (0,7) air 0.72 + steam 0.28, (0,8) air
+	## 0.98 + steam 0.02. The parcel goes on with 0.2, not the merged slot's
+	## 0.28: the steps 7 to 6, 6 to 5 and 5 to 4 (air above, cost 2 each)
+	## each move 0.2 up and 0.2 of air down; at the next target the budget
+	## 10 - 8.11111 = 1.88889 is short of 2, so (0,4) stores a steam carry of
+	## 0.944444. After the run (within 1e-6): (0,4) steam 0.2 + air 0.8,
+	## (0,5) and (0,6) air 1.0, (0,7) air 0.92 + steam 0.08, (0,8) air 0.98 +
+	## steam 0.02, steam total 0.3; the (0,8) air parcel, walked after the
+	## steam, sees (0,7) at 0.92 * 0.0012 + 0.08 * 0.0006 = 0.001152, below
+	## its own 0.0012, and stays; carry_sub[(0,4)] is STEAM with carry_left
+	## 0.944444 (within 1e-6) and carry_count 1; changed[0] == 1 and
+	## changed[1] == 1. Break: continue with the merged slot's amount ((0,7)
+	## ends with no steam and (0,4) holds 0.28).
+	var w := CellWorld.new(1, 16)
+	var p := H.make_props()
+	_air_column(w, 7)
+	_gas(w, 0, 7, H.AIR, 0.9)
+	_gas(w, 0, 7, H.STEAM, 0.1)
+	_gas(w, 0, 8, H.STEAM, 0.2)
+	_gas(w, 0, 8, H.AIR, 0.8)
+	for y in range(9, 16):
+		_gas(w, 0, y, H.AIR, 1.0)
+	var sleep := H.half_awake(w, 0, 1)
+	var adv := GasAdvection.new()
+	adv.run(w, p, _field(w, p), sleep, DT)
+	var landed := w.idx(0, 4)
+	var rows_ok := (_holds(w, 4, 0.8, 0.2) and _holds(w, 5, 1.0, 0.0) and _holds(w, 6, 1.0, 0.0)
+		and _holds(w, 7, 0.92, 0.08) and _holds(w, 8, 0.98, 0.02))
+	var total := H.total_amount(w, H.STEAM)
+	var ok := (rows_ok and H.near(total, 0.3, 1e-6) and adv.carry_sub[landed] == H.STEAM
+		and H.near(adv.carry_left[landed], 0.944444, 1e-6) and adv.carry_count() == 1
+		and sleep.changed[0] == 1 and sleep.changed[1] == 1)
+	var msg := ("expected 4: air 0.8 + steam 0.2, 5 and 6: air 1, 7: air 0.92 + steam 0.08, 8: air 0.98 + steam 0.02, "
+		+ "steam total 0.3, a steam carry of 0.944444 at (0,4) as the only one, changed [1, 1]; got %s, total %s, "
+		+ "carry_sub[(0,4)] %d with carry_left %s, carry count %d, changed [%d, %d]") % [
+			_column_text(w, 4, 8), _f(total), adv.carry_sub[landed], _f(adv.carry_left[landed]), adv.carry_count(),
+			sleep.changed[0], sleep.changed[1]]
+	return H.result("advection_parcel_keeps_its_own_amount", ok, msg)
+
+
+static func _test_carry_erased_when_substance_gone() -> Dictionary:
+	## A carry whose substance has left its cell is erased when the cell is
+	## next visited (ruling R14), so it never gives a later parcel a head
+	## start. The heavy/light 1x6 column of advection_carry_accumulates, run
+	## once: the light parcel is at (0,4) with a carry of 0.25. Then the
+	## light portion is removed from (0,4) directly (amount 0 and compact, as
+	## pooling might) and the cell refreshed; a second run visits the empty
+	## (0,4), finds no light there and erases the carry: carry_count 0, and
+	## nothing moves (heavy under an empty cell has no lift, heavy under
+	## heavy none): heavy 1.0 alone in rows 0 to 3 and 5, (0,4) empty, no
+	## light anywhere. Break: skip the erase on visit (carry_count 1).
+	var p := CellProps.new()
+	var heavy := p.add("Heavy", SubstanceDef.Phase.GAS, 1.0, 0.5, 0.02)
+	var light := p.add("Light", SubstanceDef.Phase.GAS, 0.875, 0.5, 0.02)
+	var w := CellWorld.new(1, 6)
+	for y in range(5):
+		_gas(w, 0, y, heavy, 1.0)
+	_gas(w, 0, 5, light, 1.0)
+	var field := _field(w, p)
+	var sleep := H.all_active(w)
+	var adv := GasAdvection.new()
+	adv.run(w, p, field, sleep, DT)
+	var landed := w.idx(0, 4)
+	var stored := adv.carry_sub[landed] == light and H.near(adv.carry_left[landed], 0.25, 1e-9)
+	var slot := w.find_portion(landed, light, CellWorld.OWNER_GAS)
+	w.amount[landed * CellWorld.SLOTS + slot] = 0.0
+	w.compact(landed)
+	field.refresh_cell(w, p, landed)
+	adv.run(w, p, field, sleep, DT)
+	var heavy_ok := true
+	for y in range(6):
+		if y != 4:
+			heavy_ok = heavy_ok and H.gas_of(w, 0, y, heavy) == 1.0 and w.count[w.idx(0, y)] == 1
+	var light_total := H.total_amount(w, light)
+	var ok := stored and adv.carry_count() == 0 and heavy_ok and w.count[landed] == 0 and light_total == 0.0
+	var msg := ("expected a light carry of 0.25 at (0,4) after the first run, then no carry and nothing moved once "
+		+ "the light is gone; got stored %s, carry count %d, carry_sub[(0,4)] %d, heavy unchanged %s, (0,4) count "
+		+ "%d, light total %s") % [
+			str(stored), adv.carry_count(), adv.carry_sub[landed], str(heavy_ok), w.count[landed], _f(light_total)]
+	return H.result("advection_carry_erased_when_substance_gone", ok, msg)
