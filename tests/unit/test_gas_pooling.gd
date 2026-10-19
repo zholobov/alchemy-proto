@@ -1,0 +1,483 @@
+class_name TestGasPooling
+extends RefCounted
+## Unit tests for GasPooling and GasLedger: levelling a body of free cells to
+## one pressure with pooled composition and energy, the sky as source and
+## sink, the body-level chunk gate, the surplus and deficit floors and the
+## mark threshold (gas design 4.2, plan decisions 2 and 3).
+
+const H := preload("res://tests/unit/cell_test_helpers.gd")
+
+
+static func run_tests() -> Array:
+	return [
+		_test_levels_two_cells(),
+		_test_hot_cell_holds_less(),
+		_test_composition_and_pool_temperature(),
+		_test_sealed_conserves(),
+		_test_sky_surplus_exits_through_top(),
+		_test_sky_deficit_draws_ambient(),
+		_test_sky_pinned_through_sleeping_cells(),
+		_test_inactive_body_untouched(),
+		_test_floor_and_marks(),
+		_test_full_cell_overflow(),
+	]
+
+
+static func _f(v: float) -> String:
+	## Float for a result message: six decimals, trailing zeros trimmed
+	## (GDScript's % operator has no %g).
+	return String.num(v, 6)
+
+
+static func _gas(world: CellWorld, x: int, y: int, sub: int, amt: float) -> void:
+	## Adds amt of sub as gas at (x, y).
+	world.add_portion(world.idx(x, y), sub, amt, CellWorld.OWNER_GAS)
+
+
+static func _gas_of(world: CellWorld, cell: int, sub: int) -> float:
+	## Quantity of one gas substance in cell, 0 when absent.
+	var s := world.find_portion(cell, sub, CellWorld.OWNER_GAS)
+	return 0.0 if s < 0 else world.amount[cell * CellWorld.SLOTS + s]
+
+
+static func _awake(world: CellWorld) -> ChunkSleep:
+	## A sleep tracker with every chunk active and no chunk changed yet, so a
+	## test can read which chunks a run marks.
+	var s := ChunkSleep.new(world)
+	s.begin_tick()
+	return s
+
+
+static func _half_awake(world: CellWorld, active_first: int, active_second: int) -> ChunkSleep:
+	## A sleep tracker for a two-chunk world with nothing changed and the two
+	## chunks' active flags set directly, as test_gas_pass does.
+	var s := ChunkSleep.new(world)
+	s.begin_tick()
+	s.begin_tick()
+	s.active[0] = active_first
+	s.active[1] = active_second
+	return s
+
+
+static func _no_negative(world: CellWorld) -> bool:
+	## Whether no slot holds a negative amount.
+	for i in range(world.cell_count * CellWorld.SLOTS):
+		if world.amount[i] < 0.0:
+			return false
+	return true
+
+
+static func _test_levels_two_cells() -> Dictionary:
+	## 2x1 sealed, air 2.0 beside nothing, both at ambient (C 1 each): P = 2 /
+	## 2 = 1, (0,0) is 1.0 above target and (1,0) 1.0 below; the whole surplus
+	## pools and lands in (1,0): 1.0 / 1.0 (within 1e-6), air total 2, chunk 0
+	## marked. A second tick (sleep and field begin_tick, refresh_all) finds
+	## both cells at target: nothing moves and nothing is marked. Break: skip
+	## the deficit side (2 / 0), or mark unchanged cells (changed[0] 1 after
+	## the second run).
+	var w := CellWorld.new(2, 1)
+	var p := H.make_props()
+	_gas(w, 0, 0, H.AIR, 2.0)
+	var field := GasField.new(w)
+	field.refresh_all(w, p)
+	var sleep := _awake(w)
+	var ledger := GasLedger.new()
+	GasPooling.new().run(w, p, field, sleep, ledger)
+	var a := w.gas_quantity(0)
+	var b := w.gas_quantity(1)
+	var total := H.total_amount(w, H.AIR)
+	var marked := sleep.changed[0]
+	sleep.begin_tick()
+	field.begin_tick()
+	field.refresh_all(w, p)
+	GasPooling.new().run(w, p, field, sleep, ledger)
+	var a2 := w.gas_quantity(0)
+	var b2 := w.gas_quantity(1)
+	var marked_again := sleep.changed[0]
+	var ok := (H.near(a, 1.0, 1e-6) and H.near(b, 1.0, 1e-6) and H.near(total, 2.0, 1e-6) and marked == 1
+		and H.near(a2, 1.0, 1e-6) and H.near(b2, 1.0, 1e-6) and marked_again == 0)
+	var msg := ("expected 1 / 1 with air total 2 and changed[0] 1 after one run, then 1 / 1 and changed[0] 0 after "
+		+ "a second tick; got %s / %s, total %s, changed[0] %d, then %s / %s, changed[0] %d") % [
+			_f(a), _f(b), _f(total), marked, _f(a2), _f(b2), marked_again]
+	return H.result("pooling_levels_two_cells", ok, msg)
+
+
+static func _test_hot_cell_holds_less() -> Dictionary:
+	## The target is P * C, not P * room. 2x1 sealed: (0,0) air 1.4 at ambient
+	## (C 1); (1,0) sand 0.2 at 313 degrees: room 0.8, tau = 293 / 586 = 0.5, C
+	## 0.4, thermal mass 0.2 * 2.5 * 0.2 = 0.1. P = 1.4 / 1.4 = 1, so (0,0)
+	## keeps 1.0 and (1,0) takes 0.4 (within 1e-5). The air arrives at 20 with
+	## thermal mass 0.4 * 0.0012 * 0.24 = 0.0001152: T = (0.1 * 313 + 0.0001152
+	## * 20) / 0.1001152 = 312.6629 (within 0.01). Refreshed, the slightly
+	## cooler cell has tau 0.500288 and C 0.400230, so its pressure is 0.999425
+	## (within 1e-5), within PRESSURE_EPS of 1. Break: use room instead of
+	## capacity for the target ((1,0) takes 0.667 and ends at pressure 1.67).
+	var w := CellWorld.new(2, 1)
+	var p := H.make_props()
+	_gas(w, 0, 0, H.AIR, 1.4)
+	var hot := w.idx(1, 0)
+	w.add_portion(hot, H.SAND, 0.2, CellWorld.OWNER_POWDER)
+	w.temperature[hot] = 313.0
+	var field := GasField.new(w)
+	field.refresh_all(w, p)
+	GasPooling.new().run(w, p, field, _awake(w), GasLedger.new())
+	var a := w.gas_quantity(0)
+	var b := w.gas_quantity(hot)
+	var t := w.temperature[hot]
+	field.refresh_all(w, p)
+	var pressure := field.pressure(hot)
+	var ok := (H.near(a, 1.0, 1e-5) and H.near(b, 0.4, 1e-5) and H.near(t, 312.6629, 0.01)
+		and H.near(pressure, 0.999425, 1e-5) and H.near(pressure, 1.0, GasPass.PRESSURE_EPS))
+	var msg := ("expected 1 / 0.4, the hot cell at 312.6629 and its refreshed pressure 0.999425 (within "
+		+ "PRESSURE_EPS of 1); got %s / %s, %s degrees, pressure %s") % [_f(a), _f(b), _f(t), _f(pressure)]
+	return H.result("pooling_hot_cell_holds_less", ok, msg)
+
+
+static func _test_composition_and_pool_temperature() -> Dictionary:
+	## The pool carries the surplus cells' composition and energy. 2x1 sealed:
+	## (0,0) air 1.0 + steam 1.0 at 60 degrees (tau = 293 / 333 = 0.879880, C
+	## 0.879880); (1,0) empty at 20 (C 1). P = 2 / 1.879880 = 1.063898; (0,0)'s
+	## target is P * C = 2 - P = 0.936102, so it gives 1.063898 / 2 = 0.531949 of
+	## each portion: (0,0) air 0.468051 + steam 0.468051, (1,0) air 0.531949 +
+	## steam 0.531949 (within 1e-5). The pool's temperature is 60 (all its
+	## energy came from (0,0)), so the empty cell ends at 60 (within 0.01) and
+	## (0,0) stays at 60; energy is conserved within 1e-6. A second run after
+	## refresh_all (both at 60, C 0.879880 each, P = 2 / 1.759760 = 1.136519,
+	## targets 1.0 each) moves 0.063898 back: both cells at quantity 1.0 (within
+	## 1e-5). Break: take the surplus from the first gas slot only ((1,0) all
+	## air), or deliver at the receiving cell's own temperature ((1,0) at 20).
+	var w := CellWorld.new(2, 1)
+	var p := H.make_props()
+	_gas(w, 0, 0, H.AIR, 1.0)
+	_gas(w, 0, 0, H.STEAM, 1.0)
+	w.temperature[0] = 60.0
+	var e0 := H.total_energy(w, p)
+	var field := GasField.new(w)
+	field.refresh_all(w, p)
+	GasPooling.new().run(w, p, field, _awake(w), GasLedger.new())
+	var a_air := _gas_of(w, 0, H.AIR)
+	var a_steam := _gas_of(w, 0, H.STEAM)
+	var b_air := _gas_of(w, 1, H.AIR)
+	var b_steam := _gas_of(w, 1, H.STEAM)
+	var t_a := w.temperature[0]
+	var t_b := w.temperature[1]
+	var e1 := H.total_energy(w, p)
+	field.refresh_all(w, p)
+	GasPooling.new().run(w, p, field, _awake(w), GasLedger.new())
+	var a2 := w.gas_quantity(0)
+	var b2 := w.gas_quantity(1)
+	var ok := (H.near(a_air, 0.468051, 1e-5) and H.near(a_steam, 0.468051, 1e-5) and H.near(b_air, 0.531949, 1e-5)
+		and H.near(b_steam, 0.531949, 1e-5) and H.near(t_b, 60.0, 0.01) and H.near(t_a, 60.0, 0.01)
+		and H.near(e1, e0, 1e-6) and H.near(a2, 1.0, 1e-5) and H.near(b2, 1.0, 1e-5))
+	var msg := ("expected (0,0) air 0.468051 + steam 0.468051 at 60, (1,0) air 0.531949 + steam 0.531949 at 60, "
+		+ "energy %s conserved, then quantities 1 / 1 after a second run; got air %s + steam %s at %s, air %s + "
+		+ "steam %s at %s, energy %s, then %s / %s") % [
+			_f(e0), _f(a_air), _f(a_steam), _f(t_a), _f(b_air), _f(b_steam), _f(t_b), _f(e1), _f(a2), _f(b2)]
+	return H.result("pooling_composition_and_pool_temperature", ok, msg)
+
+
+static func _test_sealed_conserves() -> Dictionary:
+	## Repeated pooling of a sealed 4x4 body creates and loses nothing: air 2.0
+	## at (0,0), steam 0.5 at 80 degrees at (3,3) and air 1.0 in the other 14
+	## cells; five runs, refresh_all before each. Air stays 16.0 and steam 0.5
+	## (within 1e-6), energy stays within 1e-6 of its start 16 * 0.00576 +
+	## 0.00015 * 80 = 0.10416, no amount goes negative. The first run reads tau
+	## 293 / 353 = 0.830028 at (3,3): P = 16.5 / 15.830028 = 1.042322, so
+	## (0,0) gives 0.957678, every air cell takes 0.042322 and (3,3), the last
+	## deficit cell, takes the pool's remainder 0.365157 of air at 20. Pooling
+	## levels in the frame of the capacities it read: after the run every
+	## cell's quantity over the capacity the run used is within PRESSURE_EPS
+	## of P (the air cells exactly, (3,3) at 0.865157 / 0.830028). That corner
+	## cools to (0.00015 * 80 + 0.000105165 * 20) / 0.000255165 = 55.2713
+	## degrees (within 0.01), so once refreshed its capacity has grown to
+	## 0.892556 and its pressure reads 0.969303 under a body mean of 1.038222;
+	## the heat pass, not pooling, closes that gap, since no cell is then above
+	## the mean by more than PRESSURE_EPS. Break: create quantity in the
+	## last-cell remainder rule (air total above 16), or skip the pool's energy
+	## (energy drifts).
+	var w := CellWorld.new(4, 4)
+	var p := H.make_props()
+	for cell in range(w.cell_count):
+		w.add_portion(cell, H.AIR, 1.0, CellWorld.OWNER_GAS)
+	_gas(w, 0, 0, H.AIR, 1.0)
+	var corner := w.idx(3, 3)
+	w.amount[corner * CellWorld.SLOTS] = 0.0
+	w.compact(corner)
+	_gas(w, 3, 3, H.STEAM, 0.5)
+	w.temperature[corner] = 80.0
+	var e0 := H.total_energy(w, p)
+	var field := GasField.new(w)
+	field.refresh_all(w, p)
+	var sum_q := 0.0
+	var sum_c := 0.0
+	for cell in range(w.cell_count):
+		sum_q += field.quantity[cell]
+		sum_c += field.capacity[cell]
+	var p_body := sum_q / sum_c
+	var conserved := true
+	var level := true
+	var worst := 0.0
+	var air := 0.0
+	var steam := 0.0
+	var energy := 0.0
+	for run in range(5):
+		if run > 0:
+			field.refresh_all(w, p)
+		GasPooling.new().run(w, p, field, _awake(w), GasLedger.new())
+		if run == 0:
+			for cell in range(w.cell_count):
+				var off := absf(w.gas_quantity(cell) / field.capacity[cell] - p_body)
+				worst = maxf(worst, off)
+				level = level and off <= GasPass.PRESSURE_EPS
+		air = H.total_amount(w, H.AIR)
+		steam = H.total_amount(w, H.STEAM)
+		energy = H.total_energy(w, p)
+		conserved = (conserved and H.near(air, 16.0, 1e-6) and H.near(steam, 0.5, 1e-6) and H.near(energy, e0, 1e-6)
+			and _no_negative(w))
+	var t_corner := w.temperature[corner]
+	var ok := conserved and level and H.near(p_body, 1.042322, 1e-5) and H.near(t_corner, 55.2713, 0.01)
+	var msg := ("expected air 16 and steam 0.5 with energy %s conserved over five runs and no negative amount, every "
+		+ "cell within PRESSURE_EPS of P 1.042322 in the first run's frame, the corner at 55.2713 degrees; got air %s, "
+		+ "steam %s, energy %s, conserved %s, P %s with worst offset %s, corner %s degrees") % [
+			_f(e0), _f(air), _f(steam), _f(energy), str(conserved), _f(p_body), _f(worst), _f(t_corner)]
+	return H.result("pooling_sealed_conserves", ok, msg)
+
+
+static func _test_sky_surplus_exits_through_top() -> Dictionary:
+	## A sky body's surplus displaces the top layer (plan decision 3). 1x4
+	## column: (0,0) sky holding air 1.0 (the boundary, not a member); (0,1),
+	## (0,2), (0,3) air 1.0 and steam 1.0 added at (0,3), pressure 2. P = 1:
+	## only (0,3) is above target, by 1.0, so it gives half of each portion
+	## (air 0.5 + steam 0.5 left) into the pool at 20; nothing is below target,
+	## so the pool's 1.0 goes out through the body's one sky-adjacent cell,
+	## (0,1): it gives min(1.0, its quantity 1.0) of its own mix, air 1.0, to
+	## the sky (ledger.left[AIR] 1.0 with energy 1 * 0.0012 * 0.24 * 20 =
+	## 0.00576, within 1e-9) and receives the pool mix, air 0.5 + steam 0.5 at
+	## 20. (0,2) is untouched at air 1.0 (count 1), nothing entered, the steam
+	## total stays 1.0 and no steam is in the ledger. Break: discard the pool
+	## (steam total 0.5), or skip the removal from the exit cell ((0,1) at
+	## quantity 2).
+	var w := CellWorld.new(1, 4)
+	var p := H.make_props()
+	w.mask[w.idx(0, 0)] = CellWorld.MASK_SKY
+	for y in range(4):
+		_gas(w, 0, y, H.AIR, 1.0)
+	_gas(w, 0, 3, H.STEAM, 1.0)
+	var field := GasField.new(w)
+	field.refresh_all(w, p)
+	var ledger := GasLedger.new()
+	GasPooling.new().run(w, p, field, _awake(w), ledger)
+	var top := w.idx(0, 1)
+	var mid := w.idx(0, 2)
+	var bottom := w.idx(0, 3)
+	var left_air: float = ledger.left.get(H.AIR, 0.0)
+	var steam_total := H.total_amount(w, H.STEAM)
+	var ok := (H.near(_gas_of(w, bottom, H.AIR), 0.5, 1e-6) and H.near(_gas_of(w, bottom, H.STEAM), 0.5, 1e-6)
+		and H.near(_gas_of(w, mid, H.AIR), 1.0, 1e-6) and w.count[mid] == 1
+		and H.near(_gas_of(w, top, H.AIR), 0.5, 1e-6) and H.near(_gas_of(w, top, H.STEAM), 0.5, 1e-6)
+		and H.near(left_air, 1.0, 1e-9) and not ledger.left.has(H.STEAM) and H.near(ledger.energy_left, 0.00576, 1e-9)
+		and ledger.entered.is_empty() and H.near(ledger.energy_entered, 0.0, 1e-12) and H.near(steam_total, 1.0, 1e-6))
+	var msg := ("expected (0,3) air 0.5 + steam 0.5, (0,2) air 1 with count 1, (0,1) air 0.5 + steam 0.5, left[AIR] 1 "
+		+ "with energy 0.00576 and no steam, nothing entered, steam total 1; got (0,3) air %s + steam %s, (0,2) air %s "
+		+ "count %d, (0,1) air %s + steam %s, left[AIR] %s energy %s steam listed %s, entered %s energy %s, steam "
+		+ "total %s") % [
+			_f(_gas_of(w, bottom, H.AIR)), _f(_gas_of(w, bottom, H.STEAM)), _f(_gas_of(w, mid, H.AIR)), w.count[mid],
+			_f(_gas_of(w, top, H.AIR)), _f(_gas_of(w, top, H.STEAM)), _f(left_air), String.num_scientific(ledger.energy_left),
+			str(ledger.left.has(H.STEAM)), str(ledger.entered), String.num_scientific(ledger.energy_entered),
+			_f(steam_total)]
+	return H.result("pooling_sky_surplus_exits_through_top", ok, msg)
+
+
+static func _test_sky_deficit_draws_ambient() -> Dictionary:
+	## A sky body fills what its pool cannot with ambient air from outside.
+	## 1x3 column: (0,0) sky with air 1.0; (0,1) air 1.0; (0,2) air 0.4. P = 1:
+	## no cell is above target and (0,2) is 0.6 below, so it takes 0.6 of air
+	## at 20 through add_with_energy: air 1.0 at 20, ledger.entered[AIR] 0.6
+	## (within 1e-6, the float32 0.4) with energy 0.6 * 0.0012 * 0.24 * 20 =
+	## 0.003456 (within 1e-9), nothing left. With (0,2) empty instead it gains
+	## one air portion of 1.0 at 20 (count 1). Break: fill deficits from the
+	## pool only ((0,2) stays at 0.4).
+	var w := CellWorld.new(1, 3)
+	var p := H.make_props()
+	w.mask[w.idx(0, 0)] = CellWorld.MASK_SKY
+	_gas(w, 0, 0, H.AIR, 1.0)
+	_gas(w, 0, 1, H.AIR, 1.0)
+	_gas(w, 0, 2, H.AIR, 0.4)
+	var field := GasField.new(w)
+	field.refresh_all(w, p)
+	var ledger := GasLedger.new()
+	GasPooling.new().run(w, p, field, _awake(w), ledger)
+	var low := w.idx(0, 2)
+	var filled := _gas_of(w, low, H.AIR)
+	var t := w.temperature[low]
+	var entered_air: float = ledger.entered.get(H.AIR, 0.0)
+	var w2 := CellWorld.new(1, 3)
+	w2.mask[w2.idx(0, 0)] = CellWorld.MASK_SKY
+	_gas(w2, 0, 0, H.AIR, 1.0)
+	_gas(w2, 0, 1, H.AIR, 1.0)
+	var field2 := GasField.new(w2)
+	field2.refresh_all(w2, p)
+	GasPooling.new().run(w2, p, field2, _awake(w2), GasLedger.new())
+	var empty_filled := _gas_of(w2, low, H.AIR)
+	var ok := (H.near(filled, 1.0, 1e-6) and H.near(t, 20.0, 1e-4) and H.near(entered_air, 0.6, 1e-6)
+		and H.near(ledger.energy_entered, 0.003456, 1e-9) and ledger.left.is_empty()
+		and H.near(ledger.energy_left, 0.0, 1e-12) and H.near(empty_filled, 1.0, 1e-6) and w2.count[low] == 1
+		and H.near(w2.temperature[low], 20.0, 1e-4))
+	var msg := ("expected (0,2) air 1 at 20, entered[AIR] 0.6 with energy 0.003456, nothing left; an empty (0,2) "
+		+ "gaining air 1 at 20 with count 1; got air %s at %s, entered[AIR] %s energy %s, left %s energy %s; empty "
+		+ "case air %s count %d at %s") % [
+			_f(filled), _f(t), _f(entered_air), String.num_scientific(ledger.energy_entered), str(ledger.left),
+			String.num_scientific(ledger.energy_left), _f(empty_filled), w2.count[low], _f(w2.temperature[low])]
+	return H.result("pooling_sky_deficit_draws_ambient", ok, msg)
+
+
+static func _test_sky_pinned_through_sleeping_cells() -> Dictionary:
+	## A body is pooled whole as soon as one of its cells sits in an active
+	## chunk, so a surplus at a sleeping body's active end still sees the sky
+	## through the sleeping cells. 1x16 column: (0,0) sky; air 1.0 in rows 1 to
+	## 14 and air 2.0 at (0,15); chunk 0 (rows 0 to 7) asleep, chunk 1 (rows 8
+	## to 15) active. P = 1: (0,15) gives 1.0 into the pool; nothing is below
+	## target; the exit cell (0,1) gives its own air 1.0 to the sky
+	## (ledger.left[AIR] 1.0) and takes the pool's air 1.0. (0,15) ends at 1.0,
+	## rows 2 to 14 stay 1.0, (0,1) is 1.0 again; chunk 1 is marked by the
+	## surplus cell and chunk 0 by the exit cell, which swapped a full unit.
+	## Break: pool only the cells of active chunks (P read from the active half
+	## is 9 / 8 and (0,15) ends at 1.125, the ledger empty).
+	var w := CellWorld.new(1, 16)
+	var p := H.make_props()
+	w.mask[w.idx(0, 0)] = CellWorld.MASK_SKY
+	for y in range(1, 16):
+		_gas(w, 0, y, H.AIR, 1.0)
+	_gas(w, 0, 15, H.AIR, 1.0)
+	var field := GasField.new(w)
+	field.refresh_all(w, p)
+	var sleep := _half_awake(w, 0, 1)
+	var ledger := GasLedger.new()
+	GasPooling.new().run(w, p, field, sleep, ledger)
+	var bottom := w.gas_quantity(w.idx(0, 15))
+	var left_air: float = ledger.left.get(H.AIR, 0.0)
+	var middle_ok := true
+	for y in range(2, 15):
+		middle_ok = middle_ok and w.gas_quantity(w.idx(0, y)) == 1.0
+	var top := w.gas_quantity(w.idx(0, 1))
+	var ok := (H.near(bottom, 1.0, 1e-6) and H.near(left_air, 1.0, 1e-9) and middle_ok and H.near(top, 1.0, 1e-6)
+		and sleep.changed[1] == 1 and sleep.changed[0] == 1)
+	var msg := ("expected (0,15) 1, left[AIR] 1, rows 2..14 unchanged at 1, (0,1) 1, changed [1, 1]; got (0,15) %s, "
+		+ "left[AIR] %s, rows 2..14 unchanged %s, (0,1) %s, changed [%d, %d]") % [
+			_f(bottom), _f(left_air), str(middle_ok), _f(top), sleep.changed[0], sleep.changed[1]]
+	return H.result("pooling_sky_pinned_through_sleeping_cells", ok, msg)
+
+
+static func _test_inactive_body_untouched() -> Dictionary:
+	## A body with no cell in an active chunk is left alone. 16x1 row, two
+	## chunks, a wall at (8,0) splitting two sealed bodies: air 2.0 at (0,0)
+	## and nothing in (1..7,0); air 2.0 at (9,0) and nothing in (10..15,0);
+	## chunk 0 active, chunk 1 asleep. The left body levels to P = 2 / 8 =
+	## 0.25 in every cell; the right body keeps 2.0 at (9,0) and its six empty
+	## cells. Break: flag every body ((9,0) at 2 / 7 = 0.285714).
+	var w := CellWorld.new(16, 1)
+	var p := H.make_props()
+	w.mask[w.idx(8, 0)] = CellWorld.MASK_WALL
+	_gas(w, 0, 0, H.AIR, 2.0)
+	_gas(w, 9, 0, H.AIR, 2.0)
+	var field := GasField.new(w)
+	field.refresh_all(w, p)
+	GasPooling.new().run(w, p, field, _half_awake(w, 1, 0), GasLedger.new())
+	var left_ok := true
+	for x in range(8):
+		left_ok = left_ok and H.near(w.gas_quantity(w.idx(x, 0)), 0.25, 1e-6)
+	var right_ok := w.gas_quantity(w.idx(9, 0)) == 2.0
+	for x in range(10, 16):
+		right_ok = right_ok and w.count[w.idx(x, 0)] == 0
+	var msg := ("expected cells 0..7 at 0.25 and (9,0) still 2.0 beside six empty cells; got (0,0) %s, (7,0) %s, "
+		+ "left level %s, (9,0) %s, right untouched %s") % [
+			_f(w.gas_quantity(0)), _f(w.gas_quantity(7)), str(left_ok), _f(w.gas_quantity(w.idx(9, 0))), str(right_ok)]
+	return H.result("pooling_inactive_body_untouched", left_ok and right_ok, msg)
+
+
+static func _test_floor_and_marks() -> Dictionary:
+	## The surplus floor and the mark threshold are PRESSURE_EPS * C, the
+	## deficit floor MOVE_EPS * C (plan decision 2). 2x1 sealed air 1.0 |
+	## 1.004: P = 1.002, (1,0) is 0.002 above target, under the floor 0.005, so
+	## nothing moves and chunk 0 is not marked. Air 1.0 | 1.012: P = 1.006,
+	## (1,0) is 0.006 above, so it gives 0.006 and both end at 1.006 (within
+	## 1e-6), chunk 0 marked. 16x1 sealed (two chunks): (0,0) air 1.02, the
+	## other 15 cells 1.0: P = 16.02 / 16 = 1.00125; the surplus 0.01875 is
+	## above the floor and each deficit 0.00125 is above MOVE_EPS but under the
+	## mark threshold, so every cell ends at 1.00125 (within 1e-6) with the air
+	## total 16.02 (within 1e-6, sixteen float32 roundings), chunk 0 marked by
+	## the surplus cell and chunk 1 (cells 8 to 15, deficit cells only) not.
+	## Break: use MOVE_EPS as the surplus floor (the 1.004 case moves), use
+	## PRESSURE_EPS as the deficit floor (the 16x1 surplus stays put), or mark
+	## every changed cell (changed[1] 1).
+	var p := H.make_props()
+	var w := CellWorld.new(2, 1)
+	_gas(w, 0, 0, H.AIR, 1.0)
+	_gas(w, 1, 0, H.AIR, 1.004)
+	var before_a := w.gas_quantity(0)
+	var before_b := w.gas_quantity(1)
+	var field := GasField.new(w)
+	field.refresh_all(w, p)
+	var sleep := _awake(w)
+	GasPooling.new().run(w, p, field, sleep, GasLedger.new())
+	var still_ok := w.gas_quantity(0) == before_a and w.gas_quantity(1) == before_b and sleep.changed[0] == 0
+	var still := "%s / %s, changed[0] %d" % [_f(w.gas_quantity(0)), _f(w.gas_quantity(1)), sleep.changed[0]]
+	var w2 := CellWorld.new(2, 1)
+	_gas(w2, 0, 0, H.AIR, 1.0)
+	_gas(w2, 1, 0, H.AIR, 1.012)
+	var field2 := GasField.new(w2)
+	field2.refresh_all(w2, p)
+	var sleep2 := _awake(w2)
+	GasPooling.new().run(w2, p, field2, sleep2, GasLedger.new())
+	var moved_ok := (H.near(w2.gas_quantity(0), 1.006, 1e-6) and H.near(w2.gas_quantity(1), 1.006, 1e-6)
+		and sleep2.changed[0] == 1)
+	var moved := "%s / %s, changed[0] %d" % [_f(w2.gas_quantity(0)), _f(w2.gas_quantity(1)), sleep2.changed[0]]
+	var w3 := CellWorld.new(16, 1)
+	_gas(w3, 0, 0, H.AIR, 1.02)
+	for x in range(1, 16):
+		_gas(w3, x, 0, H.AIR, 1.0)
+	var field3 := GasField.new(w3)
+	field3.refresh_all(w3, p)
+	var sleep3 := _awake(w3)
+	GasPooling.new().run(w3, p, field3, sleep3, GasLedger.new())
+	var level_ok := true
+	for cell in range(16):
+		level_ok = level_ok and H.near(w3.gas_quantity(cell), 1.00125, 1e-6)
+	var total := H.total_amount(w3, H.AIR)
+	var row_ok := level_ok and H.near(total, 16.02, 1e-6) and sleep3.changed[0] == 1 and sleep3.changed[1] == 0
+	var row := "(0,0) %s, (15,0) %s, level %s, total %s, changed [%d, %d]" % [
+		_f(w3.gas_quantity(0)), _f(w3.gas_quantity(15)), str(level_ok), _f(total), sleep3.changed[0], sleep3.changed[1]]
+	var msg := ("expected 1 / 1.004 unchanged with changed[0] 0; 1.006 / 1.006 with changed[0] 1; the 16x1 row level "
+		+ "at 1.00125 with total 16.02 and changed [1, 0]; got %s; %s; %s") % [still, moved, row]
+	return H.result("pooling_floor_and_marks", still_ok and moved_ok and row_ok, msg)
+
+
+static func _test_full_cell_overflow() -> Dictionary:
+	## A deficit cell with no slot for the pool's substances counts an overflow
+	## and is skipped; the pool goes on to the next deficit cell. 3x1 sealed:
+	## (0,0) air 3.0; (1,0) six body portions of iron 0.01 (owners
+	## OWNER_BODY_BASE + k), room 0.94, no gas; (2,0) empty. P = 3 / 2.94 =
+	## 1.020408; (1,0)'s deficit 0.959184 is ineligible (overflow 1), so D is
+	## (2,0)'s 1.020408 alone and (2,0), the last deficit cell, takes all of
+	## (0,0)'s surplus 1.979592: (0,0) 1.020408, (2,0) 1.979592 (within 1e-5),
+	## (1,0) still six portions and no gas, air total 3 (within 1e-6). Break:
+	## add to (1,0) anyway (the amount vanishes, total 2.04), or stop at the
+	## first ineligible cell ((2,0) empty).
+	var w := CellWorld.new(3, 1)
+	var p := H.make_props()
+	_gas(w, 0, 0, H.AIR, 3.0)
+	var full := w.idx(1, 0)
+	for k in range(CellWorld.SLOTS):
+		w.add_portion(full, H.IRON, 0.01, CellWorld.OWNER_BODY_BASE + k)
+	var field := GasField.new(w)
+	field.refresh_all(w, p)
+	GasPooling.new().run(w, p, field, _awake(w), GasLedger.new())
+	var a := w.gas_quantity(0)
+	var c := w.gas_quantity(w.idx(2, 0))
+	var total := H.total_amount(w, H.AIR)
+	var ok := (w.overflow_count == 1 and w.count[full] == 6 and w.gas_quantity(full) == 0.0
+		and H.near(a, 1.020408, 1e-5) and H.near(c, 1.979592, 1e-5) and H.near(total, 3.0, 1e-6))
+	var msg := ("expected overflow_count 1, the full cell with count 6 and gas 0, (0,0) 1.020408, (2,0) 1.979592, "
+		+ "air total 3; got overflow_count %d, count %d gas %s, %s, %s, total %s") % [
+			w.overflow_count, w.count[full], _f(w.gas_quantity(full)), _f(a), _f(c), _f(total)]
+	return H.result("pooling_full_cell_overflow", ok, msg)
