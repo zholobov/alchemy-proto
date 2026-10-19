@@ -9,9 +9,10 @@ extends RefCounted
 ## draw from the pool in ascending cell order. A body touching the sky levels
 ## to pressure 1: what the pool cannot cover enters as ambient air, and a
 ## surplus beyond the deficits is pushed into the sky-adjacent cells, whose
-## own mix leaves through the sky; both flows go to a GasLedger. The scratch
-## arrays are members reused across runs, and no Dictionary is read or
-## iterated here.
+## own mix leaves through the sky; both flows go to a GasLedger. No share at
+## or below the dust threshold is delivered: a trace rides in the pool to the
+## cell that takes the remainder (ruling R15). The scratch arrays are members
+## reused across runs, and no Dictionary is read or iterated here.
 
 ## Quantity above the target P * C per cell, written for the body being pooled.
 var _delta := PackedFloat32Array()
@@ -212,9 +213,10 @@ func _distribute(world: CellWorld, props: CellProps, field: GasField, sleep: Chu
 		sky: bool, moved: float, deficit_sum: float, t_pool: float) -> void:
 	## Step 5 over the eligible deficit cells in ascending order. A sealed body
 	## gives cell i deficit_i * S_moved / D of the pool mix and the last cell
-	## whatever the pool still holds, so rounding never creates matter. A sky
-	## body gives min(deficit_i, pool left), then the rest of the deficit as
-	## ambient air at T_AMBIENT, recorded as entered.
+	## whatever the pool still holds, every trace too small to deliver in
+	## proportion included, so rounding never creates matter. A sky body gives
+	## min(deficit_i, pool left), then the rest of the deficit as ambient air
+	## at T_AMBIENT, recorded as entered.
 	var pool_left := moved
 	var last := _deficit.size() - 1
 	var air := props.air_id
@@ -241,8 +243,13 @@ func _distribute(world: CellWorld, props: CellProps, field: GasField, sleep: Chu
 func _deliver(world: CellWorld, props: CellProps, cell: int, give: float, pool_left: float, t_pool: float) -> float:
 	## Adds give of the pool mix to the cell at the pool's temperature, per
 	## substance in proportion to what the pool holds and capped by it; a give
-	## at or above the pool's total takes everything, exactly. Returns what
-	## the cell received.
+	## at or above the pool's total takes everything, exactly. A proportional
+	## share at or below AMOUNT_EPS is not delivered but kept in the pool
+	## (ruling R15): the next refresh would drop it as dust, so a trace is
+	## carried whole to the cell that takes the pool's remainder, the last
+	## deficit cell or the last exit cell, instead of being smeared to
+	## nothing; a trace at or below AMOUNT_EPS in total is dropped once there.
+	## Returns what the cell received.
 	if give <= 0.0 or pool_left <= 0.0:
 		return 0.0
 	var takes_all := give >= pool_left
@@ -252,6 +259,8 @@ func _deliver(world: CellWorld, props: CellProps, cell: int, give: float, pool_l
 		if held <= 0.0:
 			continue
 		var q := held if takes_all else minf(give * held / pool_left, held)
+		if not takes_all and q <= CellWorld.AMOUNT_EPS:
+			continue
 		if world.add_with_energy(cell, _pool_subs[k], q, CellWorld.OWNER_GAS, t_pool, props) < 0:
 			continue
 		_pool_amount[k] = held - q

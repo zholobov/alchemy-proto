@@ -27,6 +27,9 @@ static func run_tests() -> Array:
 		_test_refused_by_full_cell(),
 		_test_parcel_keeps_its_own_amount(),
 		_test_carry_erased_when_substance_gone(),
+		_test_whole_mix_leaves_no_residue(),
+		_test_split_leaves_no_dust_remainder(),
+		_test_trace_in_mix_is_not_smeared(),
 	]
 
 
@@ -660,3 +663,135 @@ static func _test_carry_erased_when_substance_gone() -> Dictionary:
 		+ "%d, light total %s") % [
 			str(stored), adv.carry_count(), adv.carry_sub[landed], str(heavy_ok), w.count[landed], _f(light_total)]
 	return H.result("advection_carry_erased_when_substance_gone", ok, msg)
+
+
+static func _test_whole_mix_leaves_no_residue() -> Dictionary:
+	## A parcel at least as large as the upper cell's gas takes its mix whole,
+	## with no float32 residue (ruling R15). 1x2: (0,0) air 0.7 + steam 0.6 at
+	## 20, whose float32 portions sum to 21810381 * 2^-24 = 1.30000001192 in
+	## float64, a float32 tie that the field cache rounds (to even) down to
+	## 1.29999995232; (0,1) steam 1.5. d_u = (0.7 * 0.0012 + 0.6 * 0.0006) /
+	## 1.3 = 0.000923077, f = (0.000923077 - 0.0006) / 0.000923077 = 0.35,
+	## cost 2.857 within the budget 10, one target. The exchange caps the step
+	## at the exact sum, q_step = min(1.5, Q_u) = Q_u, so the mix fraction is
+	## exactly 1 and both upper portions go to exactly 0; the parcel keeps 1.5
+	## - Q_u = 0.199999988 (exact in float32) and takes the mix back whole,
+	## air 0.7f and steam 0.6f exactly. After one run: (0,0) holds steam alone
+	## (count 1) at 1.3 within 1e-7 (the float32 store of 1.30000001192 is
+	## 1.29999995232); (0,1) holds air 0.7 + steam 0.8 within 1e-7, both
+	## exact; the air total is unchanged within 1e-9 and the steam total
+	## within 1e-7 (that one store, 5.96e-8); no carry. Break: take the cap
+	## and the fraction from the float32 field quantity (the fraction is
+	## 0.99999995, the air residue 3.2e-8 is dropped as dust and the air that
+	## came down rounds to 0.69999993: the air total loses 5.96e-8).
+	var w := CellWorld.new(1, 2)
+	var p := H.make_props()
+	_gas(w, 0, 0, H.AIR, 0.7)
+	_gas(w, 0, 0, H.STEAM, 0.6)
+	_gas(w, 0, 1, H.STEAM, 1.5)
+	var air_0 := H.total_amount(w, H.AIR)
+	var steam_0 := H.total_amount(w, H.STEAM)
+	var adv := GasAdvection.new()
+	adv.run(w, p, _field(w, p), H.all_active(w), DT)
+	var top_steam := H.gas_of(w, 0, 0, H.STEAM)
+	var top_air := H.gas_of(w, 0, 0, H.AIR)
+	var low_air := H.gas_of(w, 0, 1, H.AIR)
+	var low_steam := H.gas_of(w, 0, 1, H.STEAM)
+	var air_1 := H.total_amount(w, H.AIR)
+	var steam_1 := H.total_amount(w, H.STEAM)
+	var ok := (w.count[0] == 1 and H.near(top_steam, 1.3, 1e-7) and top_air == 0.0
+		and H.near(low_air, 0.7, 1e-7) and H.near(low_steam, 0.8, 1e-7)
+		and H.near(air_1, air_0, 1e-9) and H.near(steam_1, steam_0, 1e-7) and adv.carry_count() == 0)
+	var msg := ("expected (0,0) steam 1.3 alone (count 1), (0,1) air 0.7 + steam 0.8, air total %s unchanged within "
+		+ "1e-9, steam total %s within 1e-7, no carry; got (0,0) steam %s air %s count %d, (0,1) air %s + steam %s, "
+		+ "air total %s (drift %s), steam total %s (drift %s), carry count %d") % [
+			String.num(air_0, 10), String.num(steam_0, 10), String.num(top_steam, 10), String.num_scientific(top_air),
+			w.count[0], String.num(low_air, 10), String.num(low_steam, 10), String.num(air_1, 10),
+			String.num_scientific(air_1 - air_0), String.num(steam_1, 10), String.num_scientific(steam_1 - steam_0),
+			adv.carry_count()]
+	return H.result("advection_whole_mix_leaves_no_residue", ok, msg)
+
+
+
+static func _test_split_leaves_no_dust_remainder() -> Dictionary:
+	## A split never leaves a dust-sized rest in the parcel's slot (ruling
+	## R15). 1x2: (0,0) sand 1.0 + air 0.05, a pore whose gas is the float32
+	## 0.05 (0.0500000007); (0,1) steam 0.0500005, larger than the pore's gas
+	## by 5.03e-7, under AMOUNT_EPS. The lift under air is 0.5 (cost 2 of the
+	## budget 10). The step is capped at the pore's gas, which would leave
+	## 5.03e-7 of steam behind for the refresh to drop as dust; instead the
+	## whole slot goes up, the pore's whole air (its gas, 0.05) comes down,
+	## and the pair's quantities now differ by the 5.03e-7, far under the
+	## PRESSURE_EPS band. After one run: (0,0) sand plus steam 0.0500005 (count
+	## 2, no air), (0,1) air 0.05 alone (count 1), steam and air totals
+	## unchanged within 1e-9, no carry. Break: cap the parcel at the pore's
+	## gas even when the rest would be dust (the rest is dropped at the
+	## refresh: steam total 0.05, a loss of 5e-7).
+	var w := CellWorld.new(1, 2)
+	var p := H.make_props()
+	w.add_portion(w.idx(0, 0), H.SAND, 1.0, CellWorld.OWNER_POWDER)
+	_gas(w, 0, 0, H.AIR, 0.05)
+	_gas(w, 0, 1, H.STEAM, 0.0500005)
+	var steam_0 := H.total_amount(w, H.STEAM)
+	var air_0 := H.total_amount(w, H.AIR)
+	var adv := GasAdvection.new()
+	adv.run(w, p, _field(w, p), H.all_active(w), DT)
+	var top_steam := H.gas_of(w, 0, 0, H.STEAM)
+	var top_air := H.gas_of(w, 0, 0, H.AIR)
+	var low_air := H.gas_of(w, 0, 1, H.AIR)
+	var low_steam := H.gas_of(w, 0, 1, H.STEAM)
+	var steam_1 := H.total_amount(w, H.STEAM)
+	var air_1 := H.total_amount(w, H.AIR)
+	var ok := (H.near(top_steam, steam_0, 1e-9) and top_air == 0.0 and w.count[0] == 2
+		and H.near(low_air, air_0, 1e-9) and low_steam == 0.0 and w.count[1] == 1
+		and H.near(steam_1, steam_0, 1e-9) and H.near(air_1, air_0, 1e-9) and adv.carry_count() == 0)
+	var msg := ("expected (0,0) sand plus steam %s and no air (count 2), (0,1) air %s alone (count 1), steam and air "
+		+ "totals unchanged within 1e-9, no carry; got (0,0) steam %s air %s count %d, (0,1) air %s steam %s count %d, "
+		+ "steam total %s (drift %s), air total %s (drift %s), carry count %d") % [
+			String.num(steam_0, 10), String.num(air_0, 10), String.num(top_steam, 10), String.num_scientific(top_air),
+			w.count[0], String.num(low_air, 10), String.num_scientific(low_steam), w.count[1], String.num(steam_1, 10),
+			String.num_scientific(steam_1 - steam_0), String.num(air_1, 10), String.num_scientific(air_1 - air_0),
+			adv.carry_count()]
+	return H.result("advection_split_leaves_no_dust_remainder", ok, msg)
+
+
+
+static func _test_trace_in_mix_is_not_smeared() -> Dictionary:
+	## A mix share at or below AMOUNT_EPS stays in the upper cell instead of
+	## coming down as dust (ruling R15). 1x2: (0,0) air 1.0 + a steam trace of
+	## 2^-16 = 1.5259e-5 (exact in float32); (0,1) steam 0.0625. The lift
+	## under the near-pure air is 0.5 (cost 2 of the budget 10). The parcel
+	## leaves its slot whole, up = 0.0625, and the mix fraction is 0.0625 /
+	## 1.0000153 = 0.0624990: the air share 0.0624990 comes down, but the
+	## steam share 2^-16 * 0.0624990 = 9.5e-7 would land in the parcel's
+	## emptied slot as dust for the refresh to drop, so it stays in (0,0),
+	## which ends with steam 2^-16 + 0.0625 = 0.0625152587890625, exact in
+	## float32, and air 0.9375010; (0,1) holds air 0.0624990 alone (count 1).
+	## After one run: steam total unchanged within 1e-9 (exact), (0,1) without
+	## steam, the air total 1.0 within 1e-7 (two float32 stores of the air
+	## share), no carry. Break: bring every mix share down (the 9.5e-7 lands
+	## as dust and the steam total loses it).
+	var w := CellWorld.new(1, 2)
+	var p := H.make_props()
+	_gas(w, 0, 0, H.AIR, 1.0)
+	_gas(w, 0, 0, H.STEAM, pow(2.0, -16))
+	_gas(w, 0, 1, H.STEAM, 0.0625)
+	var steam_0 := H.total_amount(w, H.STEAM)
+	var air_0 := H.total_amount(w, H.AIR)
+	var adv := GasAdvection.new()
+	adv.run(w, p, _field(w, p), H.all_active(w), DT)
+	var top_steam := H.gas_of(w, 0, 0, H.STEAM)
+	var low_steam := H.gas_of(w, 0, 1, H.STEAM)
+	var low_air := H.gas_of(w, 0, 1, H.AIR)
+	var steam_1 := H.total_amount(w, H.STEAM)
+	var air_1 := H.total_amount(w, H.AIR)
+	var ok := (H.near(top_steam, 0.0625152587890625, 1e-9) and low_steam == 0.0 and w.count[1] == 1
+		and H.near(low_air, 0.0624990, 1e-6) and H.near(steam_1, steam_0, 1e-9) and H.near(air_1, air_0, 1e-7)
+		and adv.carry_count() == 0)
+	var msg := ("expected (0,0) steam 0.0625152587890625, (0,1) air 0.0624990 alone (count 1), steam total %s unchanged "
+		+ "within 1e-9, air total 1 within 1e-7, no carry; got (0,0) steam %s, (0,1) air %s steam %s count %d, steam "
+		+ "total %s (drift %s), air total %s (drift %s), carry count %d") % [
+			String.num(steam_0, 10), String.num(top_steam, 10), String.num(low_air, 10), String.num_scientific(low_steam),
+			w.count[1], String.num(steam_1, 10), String.num_scientific(steam_1 - steam_0), String.num(air_1, 10),
+			String.num_scientific(air_1 - air_0), adv.carry_count()]
+	return H.result("advection_trace_in_mix_is_not_smeared", ok, msg)

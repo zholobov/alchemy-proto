@@ -20,6 +20,7 @@ static func run_tests() -> Array:
 		_test_inactive_body_untouched(),
 		_test_floor_and_marks(),
 		_test_full_cell_overflow(),
+		_test_trace_is_not_smeared_to_dust(),
 	]
 
 
@@ -489,3 +490,58 @@ static func _test_full_cell_overflow() -> Dictionary:
 		+ "air total 3; got overflow_count %d, count %d gas %s, %s, %s, total %s") % [
 			w.overflow_count, w.count[full], _f(w.gas_quantity(full)), _f(a), _f(c), _f(total)]
 	return H.result("pooling_full_cell_overflow", ok, msg)
+
+
+static func _test_trace_is_not_smeared_to_dust() -> Dictionary:
+	## A trace in a surplus cell is not smeared into dust-sized shares (ruling
+	## R15). 16x1 sealed: (0,0) air 2.0 + steam 1e-5, the other 15 cells air
+	## 1.0: P = 17.00001 / 16 = 1.0625006, so (0,0) gives 0.9375094 / 2.00001 =
+	## 46.875 percent of each portion into the pool, air 0.9375047 and steam
+	## 4.6875e-6, and each of the 15 deficit cells is 0.0625006 below target.
+	## A cell's share of a pool substance is its give times the substance's
+	## part of what the pool still holds, so the k-th deficit cell's steam
+	## share is 4.6875e-6 / (16 - k): 3.125e-7 for the first, under
+	## AMOUNT_EPS and kept in the pool, growing as the air drains to 9.375e-7
+	## for the eleventh (still kept) and 1.171875e-6 for the twelfth, which
+	## takes it; the thirteenth and fourteenth take 1.171875e-6 each and the
+	## last deficit cell the remainder, 1.171875e-6, every portion above dust.
+	## After one run and a refresh_all (which compacts dust): steam total 1e-5
+	## within 1e-9, no steam in cells 1 to 11, steam 1.171875e-6 within 1e-9 in
+	## each of cells 12 to 15, every cell within 1e-5 of P (the last carries
+	## the 5.8e-6 the kept shares displaced) and the air total 17 within 1e-5.
+	## Break: deliver dust-sized shares (every deficit cell gets 3.125e-7,
+	## all dropped: steam total 5.3e-6, no steam below (0,0)).
+	var w := CellWorld.new(16, 1)
+	var p := H.make_props()
+	_gas(w, 0, 0, H.AIR, 2.0)
+	_gas(w, 0, 0, H.STEAM, 1e-5)
+	for x in range(1, 16):
+		_gas(w, x, 0, H.AIR, 1.0)
+	var field := GasField.new(w)
+	field.refresh_all(w, p)
+	GasPooling.new().run(w, p, field, H.awake(w), GasLedger.new())
+	field.refresh_all(w, p)
+	var steam_total := H.total_amount(w, H.STEAM)
+	var smeared := 0
+	for cell in range(1, 12):
+		if _gas_of(w, cell, H.STEAM) > 0.0:
+			smeared += 1
+	var carried := true
+	var carried_text := PackedStringArray()
+	for cell in range(12, 16):
+		var q := _gas_of(w, cell, H.STEAM)
+		carried = carried and H.near(q, 1.171875e-6, 1e-9)
+		carried_text.append(String.num_scientific(q))
+	var p_body := 17.00001 / 16.0
+	var worst := 0.0
+	for cell in range(16):
+		worst = maxf(worst, absf(w.gas_quantity(cell) - p_body))
+	var air_total := H.total_amount(w, H.AIR)
+	var ok := (H.near(steam_total, 1e-5, 1e-9) and smeared == 0 and carried and worst <= 1e-5
+		and H.near(air_total, 17.0, 1e-5))
+	var msg := ("expected steam total 1e-5 within 1e-9, no steam in cells 1 to 11, steam 1.171875e-6 in each of cells "
+		+ "12 to 15, every cell within 1e-5 of P %s and air 17 within 1e-5; got steam total %s, %d cell(s) of 1 to 11 "
+		+ "with steam, cells 12 to 15 [%s], worst offset %s, air %s") % [
+			_f(p_body), String.num_scientific(steam_total), smeared, ", ".join(carried_text),
+			String.num_scientific(worst), _f(air_total)]
+	return H.result("pooling_trace_is_not_smeared_to_dust", ok, msg)

@@ -7,7 +7,9 @@ extends RefCounted
 ## above that keeps the pair's quantities: the parcel goes up and the same
 ## quantity of the upper cell's mix comes down with its energy. A parcel the
 ## upper cell cannot take whole is split at that cell's gas quantity and the
-## pair permeability, the rest staying put. The fraction of a step the
+## pair permeability, the rest staying put unless it would be dust, which
+## goes up with the parcel; a share of the mix that would come down as dust
+## stays in the upper cell (ruling R15). The fraction of a step the
 ## budget could not cover is carried to the next tick, one carry per cell in
 ## packed arrays. Every exchange refreshes both cells of the field and marks
 ## both chunks, so the field is exact when the sweep ends. Heavy gas sinks
@@ -112,8 +114,12 @@ func _rise(world: CellWorld, props: CellProps, field: GasField, sleep: ChunkSlee
 	## the step stores the fraction covered at the parcel's current cell and
 	## stops; else the step moves q_step = min(q, Q_u) * min(perm_cur,
 	## perm_u) with q = min(q_parcel, the live amount of the parcel's slot),
-	## stopping when that is at most MOVE_EPS of q or when the exchange is
-	## refused; both cells are refreshed and marked; a sky target ends the
+	## stopping when the cached estimate of that is at most MOVE_EPS of q or
+	## when the exchange is refused; the exchange itself takes Q_u from the
+	## live float64 sum of u's gas and lets a rest at or below AMOUNT_EPS go up
+	## with the parcel (ruling R15), so neither side is left with a float32
+	## residue for the refresh to drop; both cells are refreshed and marked; a
+	## sky target ends the
 	## walk (the parcel left the world); else the walk goes on from the
 	## target with the parcel's slot there. A stop for any reason but budget
 	## carries nothing; the remainder of a split parcel stays with no carry.
@@ -153,10 +159,11 @@ func _rise(world: CellWorld, props: CellProps, field: GasField, sleep: ChunkSlee
 			break
 		budget -= cost
 		var q := minf(q_parcel, world.amount[cur * CellWorld.SLOTS + cur_slot])
-		var q_step := minf(q, field.quantity[u]) * minf(field.perm[cur], field.perm[u])
-		if q_step <= GasPass.MOVE_EPS * q:
+		var perm_pair := minf(field.perm[cur], field.perm[u])
+		if minf(q, field.quantity[u]) * perm_pair <= GasPass.MOVE_EPS * q:
 			break
-		if not _exchange(world, props, cur, u, cur_slot, q_step):
+		var q_step := _exchange(world, props, cur, u, cur_slot, q, perm_pair)
+		if q_step <= 0.0:
 			break
 		q_parcel = q_step
 		field.refresh_cell(world, props, cur)
@@ -172,42 +179,69 @@ func _rise(world: CellWorld, props: CellProps, field: GasField, sleep: ChunkSlee
 			break
 
 
-func _exchange(world: CellWorld, props: CellProps, cur: int, u: int, slot: int, q_step: float) -> bool:
-	## One step's exchange: q_step of the parcel at slot of cur goes up into u
-	## at cur's temperature, and the same quantity of u's gas mix, the
-	## fraction q_step / Q_u of every gas portion, comes down into cur at u's
-	## temperature. Refused, touching nothing, unless u can take the parcel's
-	## substance and cur every substance of the mix: both slot checks run
-	## before anything moves, so a refusal has nothing to roll back, and the
-	## adds below cannot fail. The mix is read into two local packed arrays
-	## first. Removing mass at a cell's own temperature leaves its temperature
-	## unchanged, so the two add_with_energy calls carry exactly the parcel's
-	## and the mix's energies. Returns whether the exchange happened.
+func _exchange(world: CellWorld, props: CellProps, cur: int, u: int, slot: int, q: float, perm_pair: float) -> float:
+	## One step's exchange: up = min(q, Q_u) * perm_pair of the parcel at slot
+	## of cur goes up into u at cur's temperature, and the same quantity of
+	## u's gas mix, the fraction up / Q_u of every gas portion, comes down into
+	## cur at u's temperature, with Q_u the float64 sum of u's gas portions
+	## read here rather than the float32 cache (ruling R15): a parcel at least
+	## as large as Q_u at permeability 1 takes the mix whole with the fraction
+	## exactly 1, leaving no residue in u. When the slot would be left with a
+	## rest at or below AMOUNT_EPS (a split a hair short of the slot, or a
+	## dust-sized share waiting in it), the whole slot goes up instead and at
+	## most Q_u * perm_pair comes down, so no rest is created for the refresh
+	## to drop as dust. Likewise a share of the mix at or below AMOUNT_EPS
+	## (a trace of u times the fraction) stays in u rather than landing in
+	## cur as dust, the parcel's own emptied slot included. Either way the
+	## pair's quantities differ afterwards by at most AMOUNT_EPS per portion,
+	## far under the PRESSURE_EPS band. Refused, touching nothing, unless u
+	## can take the parcel's substance and cur every substance of the mix:
+	## both slot checks run before anything moves, so a refusal has nothing
+	## to roll back, and the adds below cannot fail. The mix is read into
+	## three local packed arrays first (slots, substances, amounts), the
+	## amounts then overwritten with the shares that come down. Removing
+	## mass at a cell's own temperature leaves its temperature unchanged, so
+	## the add_with_energy calls carry exactly the parcel's and the shares'
+	## energies. Returns what went up, or 0 when refused.
 	var i := cur * CellWorld.SLOTS + slot
 	var s := world.substance[i]
 	if not world.can_take(u, PackedInt32Array([s]), CellWorld.OWNER_GAS):
-		return false
+		return 0.0
+	var mix_slots := PackedInt32Array()
 	var mix_subs := PackedInt32Array()
-	var mix_amounts := PackedFloat32Array()
+	var mix_amounts := PackedFloat64Array()
 	var base_u := u * CellWorld.SLOTS
 	var q_u := 0.0
 	for t in range(world.count[u]):
 		var j := base_u + t
 		if world.owner[j] == CellWorld.OWNER_GAS:
+			mix_slots.append(j)
 			mix_subs.append(world.substance[j])
 			mix_amounts.append(world.amount[j])
 			q_u += world.amount[j]
 	if q_u <= 0.0 or not world.can_take(cur, mix_subs, CellWorld.OWNER_GAS):
-		return false
+		return 0.0
+	var up := minf(q, q_u) * perm_pair
+	if up <= 0.0:
+		return 0.0
+	var down := up
+	var live := world.amount[i]
+	if live - up <= CellWorld.AMOUNT_EPS:
+		up = live
+		down = minf(live, q_u) * perm_pair
 	var t_cur := world.temperature[cur]
 	var t_u := world.temperature[u]
-	var frac := q_step / q_u
-	for t in range(world.count[u]):
-		var j := base_u + t
-		if world.owner[j] == CellWorld.OWNER_GAS:
-			world.amount[j] -= world.amount[j] * frac
-	world.amount[i] -= q_step
+	var frac := down / q_u
 	for m in range(mix_subs.size()):
-		world.add_with_energy(cur, mix_subs[m], mix_amounts[m] * frac, CellWorld.OWNER_GAS, t_u, props)
-	world.add_with_energy(u, s, q_step, CellWorld.OWNER_GAS, t_cur, props)
-	return true
+		var share := mix_amounts[m] * frac
+		if share <= CellWorld.AMOUNT_EPS:
+			mix_amounts[m] = 0.0
+			continue
+		mix_amounts[m] = share
+		world.amount[mix_slots[m]] -= share
+	world.amount[i] -= up
+	for m in range(mix_subs.size()):
+		if mix_amounts[m] > 0.0:
+			world.add_with_energy(cur, mix_subs[m], mix_amounts[m], CellWorld.OWNER_GAS, t_u, props)
+	world.add_with_energy(u, s, up, CellWorld.OWNER_GAS, t_cur, props)
+	return up
