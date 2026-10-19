@@ -6,6 +6,12 @@ const H := preload("res://tests/unit/cell_test_helpers.gd")
 ## Ticks after a pile's rest within which every chunk must be asleep (the final
 ## fix wave's ruling: at most 200; measured 69 for the dropped 4x4 block).
 const SLEEP_WINDOW := 200
+## Ticks after the thin pour's rest, or after the steam puff has left, within
+## which every chunk must be asleep (gas design section 6: both probes asleep
+## within 30 ticks). Measured on this code: the puff leaves at tick 12 and is
+## asleep at tick 15, 3 after leaving; the pour rests at tick 1 and is asleep
+## at tick 1076, 1075 after rest, so tick_thin_pour_sleeps fails its gate.
+const GAS_SLEEP_WINDOW := 30
 
 
 static func run_tests() -> Array:
@@ -20,6 +26,9 @@ static func run_tests() -> Array:
 		_test_reports_overflow(),
 		_test_conserves_matter_and_energy(),
 		_test_settled_pile_sleeps(),
+		_test_conserves_through_sky(),
+		_test_thin_pour_sleeps(),
+		_test_steam_puff_sleeps(),
 	]
 
 
@@ -500,3 +509,198 @@ static func _test_settled_pile_sleeps() -> Dictionary:
 			SLEEP_WINDOW, SLEEP_WINDOW + 50, rest_tick, asleep_tick, asleep_tick - rest_tick, woke_after,
 			t.sleep.active_count(), t.sleep.chunk_count, tick, _f(H.total_amount(w, H.SAND))]
 	return H.result("tick_settled_pile_sleeps", ok, msg)
+
+
+static func _vessel_air_scene() -> CellTick:
+	## The sandbox's starting world: the 96x72 iron vessel (CellWorld's default
+	## size) with air 1.0 in every non-wall cell, the sky cells included, the
+	## burner off and both cell lists of the vessel in place.
+	var w := CellWorld.new()
+	var p := H.make_props()
+	var v := Vessel.build(w, H.IRON)
+	for cell in range(w.cell_count):
+		if w.mask[cell] != CellWorld.MASK_WALL:
+			w.add_portion(cell, H.AIR, 1.0, CellWorld.OWNER_GAS)
+	return CellTick.new(w, p, v)
+
+
+static func _paint_sand_blob(t: CellTick, cx: int, cy: int) -> void:
+	## The thin pour's paint, the sandbox's 3x3 blob without the displacement:
+	## every in-bounds non-wall cell within one of (cx, cy) loses its gas
+	## portions, takes sand equal to its room and is marked.
+	var w := t.world
+	for dy in range(-1, 2):
+		for dx in range(-1, 2):
+			var x := cx + dx
+			var y := cy + dy
+			if not w.in_bounds(x, y):
+				continue
+			var cell := w.idx(x, y)
+			if w.mask[cell] == CellWorld.MASK_WALL:
+				continue
+			var base := cell * CellWorld.SLOTS
+			for s in range(w.count[cell]):
+				if w.owner[base + s] == CellWorld.OWNER_GAS:
+					w.amount[base + s] = 0.0
+			w.compact(cell)
+			var r := w.room(cell)
+			if r > 0.0:
+				w.add_portion(cell, H.SAND, r, CellWorld.OWNER_POWDER)
+			t.sleep.mark_cell(cell)
+
+
+static func _test_conserves_through_sky() -> Dictionary:
+	## Gas design 4.2 at tick level: with the sky open, what the world loses
+	## is exactly what the ledger books. The vessel full of air with a steam
+	## puff of 1.0 at 150 degrees at (48, 50), the vessel's boundary list
+	## emptied (the heat pass relaxes nothing toward ambient) and its sky list
+	## kept, the burner off. Over 100 ticks the per-tick nets of the ledger
+	## are summed: for air and steam the total left in the world plus the net
+	## that left equals the start within 1e-3 (float32 rounding of the moved
+	## amounts and dust dropped at compaction; measured 1.1e-6 of air and
+	## 1.8e-4 of steam), the energy likewise within 1e-5 of e0 (measured
+	## 1.8e-3 of e0 17192), and at least 0.9 of the steam is booked as left
+	## through the sky (the puff rises the 50 rows in about ten ticks and the
+	## sky reset and the sky body's exits remove it; measured 0.99982 left and
+	## none in the world after 100 ticks). Break: skip the ledger on the exit
+	## path of pooling, or on the sky reset.
+	var t := _vessel_air_scene()
+	var w := t.world
+	var p := t.props
+	var puff := w.idx(48, 50)
+	w.add_portion(puff, H.STEAM, 1.0, CellWorld.OWNER_GAS)
+	w.temperature[puff] = 150.0
+	t.vessel.boundary_cells = PackedInt32Array()
+	var air0 := H.total_amount(w, H.AIR)
+	var steam0 := H.total_amount(w, H.STEAM)
+	var e0 := H.total_energy(w, p)
+	var net_air := 0.0
+	var net_steam := 0.0
+	var net_energy := 0.0
+	var steam_left := 0.0
+	for _i in range(100):
+		t.run_tick()
+		net_air += t.gas.ledger.net(H.AIR)
+		net_steam += t.gas.ledger.net(H.STEAM)
+		net_energy += t.gas.ledger.energy_net()
+		steam_left += float(t.gas.ledger.left.get(H.STEAM, 0.0))
+	var air_drift := absf(H.total_amount(w, H.AIR) + net_air - air0)
+	var steam_drift := absf(H.total_amount(w, H.STEAM) + net_steam - steam0)
+	var energy_drift := absf(H.total_energy(w, p) + net_energy - e0)
+	var energy_bound := 1e-5 * e0
+	var ok := (air_drift <= 1e-3 and steam_drift <= 1e-3 and energy_drift <= energy_bound
+		and steam_left >= 0.9 * steam0)
+	var msg := ("expected after 100 ticks air and steam drifts (total now + net left - total at start) at most 1e-3, "
+		+ "an energy drift at most %s (1e-5 of e0 %s) and at least %s of the steam %s booked as left through the "
+		+ "sky; got air drift %s (net left %s of %s), steam drift %s (net left %s), energy drift %s (net left %s), "
+		+ "steam left %s, steam still in the world %s") % [
+			String.num_scientific(energy_bound), _f(e0), _f(0.9 * steam0), _f(steam0),
+			String.num_scientific(air_drift), _f(net_air), _f(air0), String.num_scientific(steam_drift),
+			_f(net_steam), String.num_scientific(energy_drift), _f(net_energy), _f(steam_left),
+			String.num_scientific(H.total_amount(w, H.STEAM))]
+	return H.result("tick_conserves_through_sky", ok, msg)
+
+
+static func _test_thin_pour_sleeps() -> Dictionary:
+	## Gas design section 6's thin-pour gate: the vessel full of air with 3x3
+	## sand blobs painted at the centres x in 20, 23, ..., 74 and y in 60, 63,
+	## 66 (a slab 57 wide and 9 tall over the oval's floor, cut by its walls:
+	## 475 cells), each blob cell without gas and full of sand. The slab's
+	## middle falls into the three rows of room beneath it; it is at rest from
+	## the first tick in which no powder amount changed (the rule of
+	## tick_settled_pile_sleeps; measured tick 1). Within GAS_SLEEP_WINDOW
+	## ticks of rest every chunk is asleep (active_count 0 after the tick's
+	## begin_tick), it stays asleep to rest + GAS_SLEEP_WINDOW + 50, the sand
+	## total is unchanged and the gas pass of every tick, the first with its
+	## field build included, takes under 8 ms (the maximum and its tick are in
+	## the message). Break: skip the PRESSURE_EPS check in the links (the
+	## pores creep for hundreds of ticks).
+	var t := _vessel_air_scene()
+	for cx in range(20, 76, 3):
+		for cy in range(60, 67, 3):
+			_paint_sand_blob(t, cx, cy)
+	var w := t.world
+	var sand0 := H.total_amount(w, H.SAND)
+	var prev := _powder_vector(w)
+	var rest_tick := -1
+	var asleep_tick := -1
+	var woke_after := -1
+	var max_gas_ms := 0.0
+	var max_gas_tick := -1
+	var tick := 0
+	while rest_tick < 0 or tick <= rest_tick + GAS_SLEEP_WINDOW + 50:
+		t.run_tick()
+		var gas_ms := float(t.timings_ms["gas"])
+		if gas_ms > max_gas_ms:
+			max_gas_ms = gas_ms
+			max_gas_tick = tick
+		var cur := _powder_vector(w)
+		if rest_tick < 0 and cur == prev:
+			rest_tick = tick
+		prev = cur
+		if rest_tick >= 0:
+			if t.sleep.active_count() == 0:
+				if asleep_tick < 0:
+					asleep_tick = tick
+			elif asleep_tick >= 0 and woke_after < 0:
+				woke_after = tick
+		tick += 1
+		if tick > 2000:
+			break
+	var sand1 := H.total_amount(w, H.SAND)
+	var ok := (rest_tick >= 0 and asleep_tick >= 0 and asleep_tick - rest_tick <= GAS_SLEEP_WINDOW
+		and woke_after < 0 and H.near(sand1, sand0, 1e-6) and max_gas_ms < 8.0)
+	var msg := ("expected the slab at rest and every chunk asleep within %d ticks of rest, staying asleep to rest + %d, "
+		+ "sand %s unchanged and every tick's gas pass under 8 ms; got rest at tick %d, asleep at tick %d (%d after "
+		+ "rest), woke again at %d, active %d/%d at tick %d, sand %s, max gas %s ms at tick %d") % [
+			GAS_SLEEP_WINDOW, GAS_SLEEP_WINDOW + 50, _f(sand0), rest_tick, asleep_tick, asleep_tick - rest_tick,
+			woke_after, t.sleep.active_count(), t.sleep.chunk_count, tick, _f(sand1), _f(max_gas_ms), max_gas_tick]
+	return H.result("tick_thin_pour_sleeps", ok, msg)
+
+
+static func _test_steam_puff_sleeps() -> Dictionary:
+	## Gas design section 6's steam-puff gate: the vessel full of air with
+	## steam 1.0 added at (48, 50) at ambient temperature. The puff rises in
+	## whole-cell steps and leaves through the sky; the world's steam total is
+	## below 1e-3 from the leave tick, under 60. Within GAS_SLEEP_WINDOW ticks
+	## of leaving every chunk is asleep, it stays asleep to leave +
+	## GAS_SLEEP_WINDOW + 50, and the gas pass of every tick, the first with
+	## its field build included, takes under 8 ms (the maximum and its tick
+	## are in the message). Break: drop the sky reset's mark threshold (the
+	## top chunks never sleep), or revisit risen parcels in the sweep.
+	var t := _vessel_air_scene()
+	var w := t.world
+	w.add_portion(w.idx(48, 50), H.STEAM, 1.0, CellWorld.OWNER_GAS)
+	var leave_tick := -1
+	var asleep_tick := -1
+	var woke_after := -1
+	var max_gas_ms := 0.0
+	var max_gas_tick := -1
+	var tick := 0
+	while leave_tick < 0 or tick <= leave_tick + GAS_SLEEP_WINDOW + 50:
+		t.run_tick()
+		var gas_ms := float(t.timings_ms["gas"])
+		if gas_ms > max_gas_ms:
+			max_gas_ms = gas_ms
+			max_gas_tick = tick
+		if leave_tick < 0 and H.total_amount(w, H.STEAM) < 1e-3:
+			leave_tick = tick
+		if leave_tick >= 0:
+			if t.sleep.active_count() == 0:
+				if asleep_tick < 0:
+					asleep_tick = tick
+			elif asleep_tick >= 0 and woke_after < 0:
+				woke_after = tick
+		tick += 1
+		if tick > 2000:
+			break
+	var ok := (leave_tick >= 0 and leave_tick < 60 and asleep_tick >= 0 and asleep_tick - leave_tick <= GAS_SLEEP_WINDOW
+		and woke_after < 0 and max_gas_ms < 8.0)
+	var msg := ("expected the steam gone (total under 1e-3) before tick 60, every chunk asleep within %d ticks of that, "
+		+ "staying asleep to leave + %d, and every tick's gas pass under 8 ms; got steam gone at tick %d, asleep at "
+		+ "tick %d (%d after leaving), woke again at %d, active %d/%d at tick %d, steam left in the world %s, max gas "
+		+ "%s ms at tick %d") % [
+			GAS_SLEEP_WINDOW, GAS_SLEEP_WINDOW + 50, leave_tick, asleep_tick, asleep_tick - leave_tick, woke_after,
+			t.sleep.active_count(), t.sleep.chunk_count, tick, String.num_scientific(H.total_amount(w, H.STEAM)),
+			_f(max_gas_ms), max_gas_tick]
+	return H.result("tick_steam_puff_sleeps", ok, msg)
