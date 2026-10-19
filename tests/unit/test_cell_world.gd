@@ -30,6 +30,7 @@ static func run_tests() -> Array:
 		_test_add_with_energy_mixes(),
 		_test_thermal_mass_raw(),
 		_test_conductivity_amount_weighted(),
+		_test_can_take(),
 	]
 
 
@@ -583,3 +584,43 @@ static func _test_conductivity_amount_weighted() -> Dictionary:
 	var ok := H.near(k, 0.17 / 1.5, 1e-4) and not H.near(k, 0.16, 1e-4)
 	var msg := "expected conductivity %s within 1e-4 (not the plain mean 0.16); got %s" % [_f(0.17 / 1.5), _f(k)]
 	return H.result("world_conductivity_amount_weighted", ok, msg)
+
+
+static func _test_can_take() -> Dictionary:
+	## can_take(cell, subs, own) is true when every listed substance is already
+	## held under that owner (key sub, own, solvent -1) or fits in one of the
+	## SLOTS - count free slots. A cell with air (gas) and sand (powder): [AIR]
+	## as gas true (held), [STEAM] as gas true (four free slots). A cell full of
+	## six body portions (OWNER_BODY_BASE + k, 0.01 each; iron but for k = 0,
+	## which is sand): [AIR] as gas false (missing, no slot); [SAND] as powder
+	## false (the sand is a body portion, another key); [SAND] as
+	## OWNER_BODY_BASE true. A cell with five iron body portions: [AIR, STEAM]
+	## as gas false (two missing, one slot), [AIR] as gas true. Break: ignore the
+	## owner in the lookup ([SAND] as powder true), or count missing substances
+	## against SLOTS instead of free slots ([AIR] in the full cell true).
+	var w := CellWorld.new(4, 4)
+	var mixed := w.idx(0, 0)
+	w.add_portion(mixed, H.AIR, 1.0, CellWorld.OWNER_GAS)
+	w.add_portion(mixed, H.SAND, 0.5, CellWorld.OWNER_POWDER)
+	var held := w.can_take(mixed, PackedInt32Array([H.AIR]), CellWorld.OWNER_GAS)
+	var fits := w.can_take(mixed, PackedInt32Array([H.STEAM]), CellWorld.OWNER_GAS)
+	var full := w.idx(1, 0)
+	for k in range(CellWorld.SLOTS):
+		w.add_portion(full, H.SAND if k == 0 else H.IRON, 0.01, CellWorld.OWNER_BODY_BASE + k)
+	var full_air := w.can_take(full, PackedInt32Array([H.AIR]), CellWorld.OWNER_GAS)
+	var full_sand_powder := w.can_take(full, PackedInt32Array([H.SAND]), CellWorld.OWNER_POWDER)
+	var full_sand_body := w.can_take(full, PackedInt32Array([H.SAND]), CellWorld.OWNER_BODY_BASE)
+	var five := w.idx(2, 0)
+	for k in range(CellWorld.SLOTS - 1):
+		w.add_portion(five, H.IRON, 0.01, CellWorld.OWNER_BODY_BASE + k)
+	var two_missing := w.can_take(five, PackedInt32Array([H.AIR, H.STEAM]), CellWorld.OWNER_GAS)
+	var one_missing := w.can_take(five, PackedInt32Array([H.AIR]), CellWorld.OWNER_GAS)
+	var ok := (held and fits and not full_air and not full_sand_powder and full_sand_body
+		and not two_missing and one_missing and w.count[full] == CellWorld.SLOTS
+		and w.count[five] == CellWorld.SLOTS - 1)
+	var msg := ("expected true / true for air and steam as gas in a cell with air and sand, false / false / true "
+		+ "for air as gas, sand as powder and sand as body in a cell of six body portions, false / true for "
+		+ "[air, steam] and [air] as gas in a cell of five; got %s / %s, %s / %s / %s, %s / %s (counts %d, %d)") % [
+			str(held), str(fits), str(full_air), str(full_sand_powder), str(full_sand_body), str(two_missing),
+			str(one_missing), w.count[full], w.count[five]]
+	return H.result("world_can_take", ok, msg)

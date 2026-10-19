@@ -37,6 +37,15 @@ const PRESSURE_EPS := 0.005
 ## trace keeps spreading until compact() drops it. Sky relaxation uses it as
 ## the absolute change below which a cell is not marked.
 const MOVE_EPS := 1e-5
+## Speed of a rising gas parcel at full lift, in cells per second (gas design
+## 4.4): a parcel climbs RISE_SPEED * lift * dt cells a tick, whole cells at a
+## time, with the fraction left over carried to the next tick.
+const RISE_SPEED := 100.0
+## Fraction per second of the equalising transfer a pile link moves at
+## permeability 1 (gas design 4.3): at TICK_DT it reaches the EQUALISE_FRACTION
+## clamp, so a fully permeable pile passes the quarter per tick plan 1 allowed;
+## a lower permeability throttles the link and 0 seals it.
+const PORE_RATE := 2.5
 
 ## Scan direction, toggled each run: x ascending when false, descending when true.
 var flip := false
