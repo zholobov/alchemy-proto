@@ -100,9 +100,12 @@ static func _scene(seed_value: int) -> CellTick:
 
 
 static func _piling_scene(seed_value: int) -> CellTick:
-	## The brief's slab plus a piling column of sand at (8, 5..8) below it, on the same
-	## vessel and atmosphere as _scene: grains blocked straight down pick a
-	## diagonal from the powder RNG, so the pile's shape follows the seed.
+	## The brief's slab plus a piling column of eight sand grains at (8, 5..12)
+	## below it, on the same vessel and atmosphere as _scene: grains landing on
+	## the stack are blocked straight down and pick a diagonal from the powder
+	## RNG, so the pile's shape follows the seed from the first tick. (A column
+	## of four stacked without a diagonal; its seeds differed only in plan 1's
+	## path-dependent air, which pooling now levels to the same state.)
 	var w := CellWorld.new(16, 16)
 	var p := H.make_props()
 	var v := Vessel.build(w, H.IRON)
@@ -112,7 +115,7 @@ static func _piling_scene(seed_value: int) -> CellTick:
 	for x in range(5, 11):
 		w.add_portion(w.idx(x, 3), H.SAND, 1.0, CellWorld.OWNER_POWDER)
 		w.add_portion(w.idx(x, 4), H.ASH, 1.0, CellWorld.OWNER_POWDER)
-	for y in range(5, 9):
+	for y in range(5, 13):
 		w.add_portion(w.idx(8, y), H.SAND, 1.0, CellWorld.OWNER_POWDER)
 	var t := CellTick.new(w, p, v)
 	t.run_seed = seed_value
@@ -282,10 +285,12 @@ static func _test_timings_keys() -> Dictionary:
 
 
 static func _test_reports_overflow() -> Dictionary:
-	## A tick in which add_portion overflows reports it: (8,8) holds six body
-	## portions and no gas, so each of its four air neighbours tries to push air
-	## in through the gas pass and is refused: overflow 4 and the message
-	## "tick 0: 4 portion overflows". Break: drop the overflow message.
+	## A tick in which a cell cannot take what the gas pass offers reports it:
+	## (8,8) holds six body portions and no gas, a free cell of the sky body
+	## 0.94 below its target, and pooling finds it has no slot for the pool's
+	## air: one overflow (gas design 4.2, one count per ineligible deficit
+	## cell) and the message "tick 0: 1 portion overflows"; nothing is added to
+	## the cell, which keeps its six slots. Break: drop the overflow message.
 	var w := CellWorld.new(16, 16)
 	var p := H.make_props()
 	var v := Vessel.build(w, H.IRON)
@@ -297,8 +302,8 @@ static func _test_reports_overflow() -> Dictionary:
 		w.add_portion(full, H.IRON, 0.01, CellWorld.OWNER_BODY_BASE + k)
 	var t := CellTick.new(w, p, v)
 	t.run_tick()
-	var ok := w.overflow_count == 4 and t.messages.has("tick 0: 4 portion overflows") and w.count[full] == CellWorld.SLOTS
-	var msg := "expected overflow 4, the message \"tick 0: 4 portion overflows\" and (8,8) still at six slots; got overflow %d, messages %s, count %d" % [
+	var ok := w.overflow_count == 1 and t.messages.has("tick 0: 1 portion overflows") and w.count[full] == CellWorld.SLOTS
+	var msg := "expected overflow 1, the message \"tick 0: 1 portion overflows\" and (8,8) still at six slots; got overflow %d, messages %s, count %d" % [
 		w.overflow_count, str(t.messages), w.count[full]]
 	return H.result("tick_reports_overflow", ok, msg)
 
@@ -309,7 +314,9 @@ static func _subs() -> PackedInt32Array:
 
 
 static func _sealed_mixed_scene(burner: bool) -> CellTick:
-	## A 16x16 iron vessel with its sky and boundary lists emptied, so nothing
+	## A 16x16 iron vessel with its former sky cells opened (the gas field
+	## reads kinds from the mask, so the air is one sealed body with no sky,
+	## pooled to its mean) and its sky and boundary lists emptied, so nothing
 	## leaves but through spawn requests and nothing enters but through the
 	## burner: full of air, a hot sand slab over ash, a gravel column, a
 	## half-water cell (handoff with room), a closed water cell holding steam
@@ -317,6 +324,8 @@ static func _sealed_mixed_scene(burner: bool) -> CellTick:
 	var w := CellWorld.new(16, 16)
 	var p := H.make_props()
 	var v := Vessel.build(w, H.IRON)
+	for cell in v.sky_cells:
+		w.mask[cell] = CellWorld.MASK_OPEN
 	v.sky_cells = PackedInt32Array()
 	v.boundary_cells = PackedInt32Array()
 	for cell in range(w.cell_count):
@@ -382,15 +391,16 @@ static func _conservation(t: CellTick, ticks: int) -> Dictionary:
 
 
 static func _test_conserves_matter_and_energy() -> Dictionary:
-	## Spec 13.3 at unit scale: over 300 ticks of the sealed mixed scene every
-	## substance's amount and the total energy change only through the spawn
-	## requests, credited back, and in a second 100-tick run also through the
-	## burner. Bounds from the measured drifts: amount within 1e-3 (the dust rule
-	## drops gas parcels at or below AMOUNT_EPS; measured 4.4e-4 of steam),
-	## energy within 1e-5 of e0 plus the burner input (measured 1.6e-3 of e0
-	## 2836 over 300 ticks without the burner and 1.7e-3 over 100 with it:
-	## float32 rounding of the moved energies and the M_MIN floor of the heat
-	## pass on nearly massless cells).
+	## Spec 13.3 at unit scale: over 300 ticks of the sealed mixed scene (one
+	## body of air with no sky, pooled to its mean every tick it is out of
+	## band) every substance's amount and the total energy change only through
+	## the spawn requests, credited back, and in a second 100-tick run also
+	## through the burner. Bounds from the measured drifts: amount within 1e-3
+	## (the dust rule drops gas parcels at or below AMOUNT_EPS; measured 4.4e-4
+	## of steam on plan 1), energy within 1e-5 of e0 plus the burner input
+	## (measured 1.6e-3 of e0 2836 over 300 ticks without the burner and 1.7e-3
+	## over 100 with it on plan 1: float32 rounding of the moved energies and
+	## the M_MIN floor of the heat pass on nearly massless cells).
 	## Break: drop the energy from a swap, move a spawn request's amount twice,
 	## or add the burner energy to a cell the pass never writes back.
 	var cold := _conservation(_sealed_mixed_scene(false), 300)
@@ -445,11 +455,14 @@ static func _test_settled_pile_sleeps() -> Dictionary:
 	## tick in which no powder amount changed. Within SLEEP_WINDOW ticks of that
 	## rest every chunk is asleep (active_count 0 after the tick's begin_tick)
 	## and it stays asleep to rest + SLEEP_WINDOW + 50. Measured: rest at tick
-	## 7, asleep at tick 76 (69 after rest): the air drawn into the pile's pores
-	## leaves a deficit the field flattens until every pair is under
-	## PRESSURE_EPS. Break: drop the PRESSURE_EPS check (asleep at tick 604, the
-	## field creeps on until every pair is under MOVE_EPS of its portion), or
-	## the equalising clamp (the pre-fix limit cycle never sleeps).
+	## 7, asleep at tick 76 (69 after rest): the sealed world is one body with
+	## no sky; the links draw air into the pile's pores until each pore is
+	## within PRESSURE_EPS of its free neighbours, and pooling levels the
+	## deficit they leave across the body in the same tick under its mark
+	## threshold, so the last marks are the links'. Break: drop the
+	## PRESSURE_EPS check of the links (the pores creep on until every move is
+	## under MOVE_EPS of its portion), or the EQUALISE_FRACTION clamp (the
+	## pre-fix limit cycle never sleeps).
 	var w := _sealed_air_world(32)
 	for x in range(14, 18):
 		for y in range(10, 14):
