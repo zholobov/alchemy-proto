@@ -176,25 +176,52 @@ static func _test_composition_and_pool_temperature() -> Dictionary:
 	return H.result("pooling_composition_and_pool_temperature", ok, msg)
 
 
+static func _body_mean(field: GasField) -> float:
+	## The field's quantity over its capacity, summed over every cell: the
+	## body pressure of a world that is one sealed body.
+	var sum_q := 0.0
+	var sum_c := 0.0
+	for cell in range(field.cell_count):
+		sum_q += field.quantity[cell]
+		sum_c += field.capacity[cell]
+	return sum_q / sum_c
+
+
+static func _worst_offset(field: GasField, mean: float) -> float:
+	## The largest distance of a cell's cached pressure from mean.
+	var worst := 0.0
+	for cell in range(field.cell_count):
+		worst = maxf(worst, absf(field.pressure(cell) - mean))
+	return worst
+
+
 static func _test_sealed_conserves() -> Dictionary:
-	## Repeated pooling of a sealed 4x4 body creates and loses nothing: air 2.0
-	## at (0,0), steam 0.5 at 80 degrees at (3,3) and air 1.0 in the other 14
-	## cells; five runs, refresh_all before each. Air stays 16.0 and steam 0.5
-	## (within 1e-6), energy stays within 1e-6 of its start 16 * 0.00576 +
-	## 0.00015 * 80 = 0.10416, no amount goes negative. The first run reads tau
-	## 293 / 353 = 0.830028 at (3,3): P = 16.5 / 15.830028 = 1.042322, so
-	## (0,0) gives 0.957678, every air cell takes 0.042322 and (3,3), the last
-	## deficit cell, takes the pool's remainder 0.365157 of air at 20. Pooling
-	## levels in the frame of the capacities it read: after the run every
-	## cell's quantity over the capacity the run used is within PRESSURE_EPS
-	## of P (the air cells exactly, (3,3) at 0.865157 / 0.830028). That corner
-	## cools to (0.00015 * 80 + 0.000105165 * 20) / 0.000255165 = 55.2713
-	## degrees (within 0.01), so once refreshed its capacity has grown to
-	## 0.892556 and its pressure reads 0.969303 under a body mean of 1.038222;
-	## the heat pass, not pooling, closes that gap, since no cell is then above
-	## the mean by more than PRESSURE_EPS. Break: create quantity in the
-	## last-cell remainder rule (air total above 16), or skip the pool's energy
-	## (energy drifts).
+	## Repeated pooling of a sealed 4x4 body creates and loses nothing and,
+	## with the trigger rule, levels the body in the refreshed frame too: air
+	## 2.0 at (0,0), steam 0.5 at 80 degrees at (3,3), air 1.0 in the other 14
+	## cells; five runs, refresh_all after each. Air stays 16.0 to one part in
+	## 1e6 (three runs rewrite its fifteen float32 amounts near 1.04, each
+	## store rounding by at most 2^-24: a bound of 2.7e-6, measured 2e-6, the
+	## float32 rounding gas_trace_loss_bounded also allows), steam 0.5 within
+	## 1e-6, energy within 1e-6 of its start 16 * 0.00576 + 0.00015 * 80 =
+	## 0.10416, no amount goes negative, and after every run each cell's
+	## quantity over the capacity the run read is within PRESSURE_EPS of the P
+	## it used (a body levelled in its own frame). Run 1 reads tau 293 / 353 =
+	## 0.830028 at (3,3): P = 16.5 / 15.830028 = 1.042323; (0,0) gives
+	## 0.957677, each air cell takes 0.042323 and the corner, the last deficit
+	## cell, the pool's remainder 0.365157 of air at 20, cooling to (0.00015 *
+	## 80 + 0.000105165 * 20) / 0.000255165 = 55.2713 degrees (within 0.01).
+	## Refreshed, its capacity is 0.892555 and its pressure 0.969305 under the
+	## body mean 1.038222: 0.068917 out (within 1e-4) while the fifteen air
+	## cells sit 0.004101 over. That deficit is out of band, so run 2 triggers:
+	## every air cell gives its 0.004101 (touched, under the mark threshold)
+	## and the corner takes 0.061512 more air, cooling to 52.98; refreshed it
+	## is 0.006833 under the mean 1.037813, still out of band, so run 3 moves
+	## 0.006141 the same way (52.77 degrees), after which the corner is
+	## 0.000638 under the mean 1.037774 and nothing triggers in runs 4 and 5.
+	## After the fifth run and a refresh every cell's field.pressure is within
+	## PRESSURE_EPS of the refreshed body mean. Break: use a surplus-only
+	## trigger (the corner stays 7 percent under after five runs).
 	var w := CellWorld.new(4, 4)
 	var p := H.make_props()
 	for cell in range(w.cell_count):
@@ -208,38 +235,38 @@ static func _test_sealed_conserves() -> Dictionary:
 	var e0 := H.total_energy(w, p)
 	var field := GasField.new(w)
 	field.refresh_all(w, p)
-	var sum_q := 0.0
-	var sum_c := 0.0
-	for cell in range(w.cell_count):
-		sum_q += field.quantity[cell]
-		sum_c += field.capacity[cell]
-	var p_body := sum_q / sum_c
 	var conserved := true
-	var level := true
-	var worst := 0.0
-	var air := 0.0
-	var steam := 0.0
-	var energy := 0.0
+	var snapshot_worst := 0.0
+	var refreshed := PackedFloat32Array()
+	var p_first := 0.0
+	var t_first := 0.0
 	for run in range(5):
-		if run > 0:
-			field.refresh_all(w, p)
+		var p_body := _body_mean(field)
 		GasPooling.new().run(w, p, field, _awake(w), GasLedger.new())
+		for cell in range(w.cell_count):
+			snapshot_worst = maxf(snapshot_worst, absf(w.gas_quantity(cell) / field.capacity[cell] - p_body))
 		if run == 0:
-			for cell in range(w.cell_count):
-				var off := absf(w.gas_quantity(cell) / field.capacity[cell] - p_body)
-				worst = maxf(worst, off)
-				level = level and off <= GasPass.PRESSURE_EPS
-		air = H.total_amount(w, H.AIR)
-		steam = H.total_amount(w, H.STEAM)
-		energy = H.total_energy(w, p)
-		conserved = (conserved and H.near(air, 16.0, 1e-6) and H.near(steam, 0.5, 1e-6) and H.near(energy, e0, 1e-6)
+			p_first = p_body
+			t_first = w.temperature[corner]
+		field.refresh_all(w, p)
+		refreshed.append(_worst_offset(field, _body_mean(field)))
+		conserved = (conserved and H.near(H.total_amount(w, H.AIR), 16.0, 16.0 * 1e-6)
+			and H.near(H.total_amount(w, H.STEAM), 0.5, 1e-6) and H.near(H.total_energy(w, p), e0, 1e-6)
 			and _no_negative(w))
-	var t_corner := w.temperature[corner]
-	var ok := conserved and level and H.near(p_body, 1.042322, 1e-5) and H.near(t_corner, 55.2713, 0.01)
-	var msg := ("expected air 16 and steam 0.5 with energy %s conserved over five runs and no negative amount, every "
-		+ "cell within PRESSURE_EPS of P 1.042322 in the first run's frame, the corner at 55.2713 degrees; got air %s, "
-		+ "steam %s, energy %s, conserved %s, P %s with worst offset %s, corner %s degrees") % [
-			_f(e0), _f(air), _f(steam), _f(energy), str(conserved), _f(p_body), _f(worst), _f(t_corner)]
+	var ok := (conserved and snapshot_worst <= GasPass.PRESSURE_EPS and H.near(p_first, 1.042323, 1e-5)
+		and H.near(t_first, 55.2713, 0.01) and H.near(refreshed[0], 0.068917, 1e-4)
+		and refreshed[4] <= GasPass.PRESSURE_EPS)
+	var offsets := PackedStringArray()
+	for off in refreshed:
+		offsets.append(_f(off))
+	var air := H.total_amount(w, H.AIR)
+	var msg := ("expected air 16 (to one part in 1e6), steam 0.5 and energy %s conserved over five runs with no "
+		+ "negative amount, every cell within PRESSURE_EPS of the P each run used (first P 1.042323, corner 55.2713 "
+		+ "degrees after it), the refreshed worst offset 0.068917 after run 1 and within PRESSURE_EPS after run 5; got "
+		+ "air %s (drift %s), steam %s, energy %s, conserved %s, snapshot worst offset %s, first P %s, corner %s "
+		+ "degrees, refreshed worst offsets [%s]") % [
+			_f(e0), _f(air), String.num_scientific(air - 16.0), _f(H.total_amount(w, H.STEAM)),
+			_f(H.total_energy(w, p)), str(conserved), _f(snapshot_worst), _f(p_first), _f(t_first), ", ".join(offsets)]
 	return H.result("pooling_sealed_conserves", ok, msg)
 
 

@@ -1,14 +1,17 @@
 class_name GasPooling
 extends RefCounted
 ## Levels every body of free cells to one pressure in a single step (gas
-## design 4.2, plan decisions 2 and 3). Cells above the body pressure pour
-## their surplus into a pool that keeps their composition and energy; cells
-## below it draw from the pool in ascending cell order. A body touching the
-## sky levels to pressure 1: what the pool cannot cover enters as ambient air,
-## and a surplus beyond the deficits is pushed into the sky-adjacent cells,
-## whose own mix leaves through the sky; both flows go to a GasLedger. The
-## scratch arrays are members reused across runs, and no Dictionary is read
-## or iterated here.
+## design 4.2, plan decision 3, and decision 2's mark threshold with a
+## trigger in place of its surplus floor). A body is levelled only when some
+## cell is out of band, more than PRESSURE_EPS times its capacity from its
+## target either way; then cells above the body pressure pour their surplus
+## into a pool that keeps their composition and energy, and cells below it
+## draw from the pool in ascending cell order. A body touching the sky levels
+## to pressure 1: what the pool cannot cover enters as ambient air, and a
+## surplus beyond the deficits is pushed into the sky-adjacent cells, whose
+## own mix leaves through the sky; both flows go to a GasLedger. The scratch
+## arrays are members reused across runs, and no Dictionary is read or
+## iterated here.
 
 ## Quantity above the target P * C per cell, written for the body being pooled.
 var _delta := PackedFloat32Array()
@@ -54,16 +57,19 @@ func _holds_active(field: GasField, sleep: ChunkSleep, start: int, stop: int) ->
 func _pool_body(world: CellWorld, props: CellProps, field: GasField, sleep: ChunkSleep, ledger: GasLedger,
 		start: int, stop: int, sky: bool) -> void:
 	## The body algorithm over the segment [start, stop) of field.body_cells.
-	## A sealed body without a surplus cell, or without an eligible deficit
-	## cell, is left as it is: no removal, no mark, and in the first case no
-	## slot check either, so a settled body full of matter does not report an
-	## overflow every tick. A sky body goes on whenever either side is there.
+	## Nothing happens unless a cell is out of band; then every cell more than
+	## MOVE_EPS times its capacity from its target takes part. A sealed body
+	## without a surplus cell, or without an eligible deficit cell, is left as
+	## it is: no removal, no mark, and in the first case no slot check either,
+	## so a settled body full of matter does not report an overflow every
+	## tick. A sky body goes on whenever either side is there.
 	var p := 1.0 if sky else _body_pressure(field, start, stop)
-	_classify(world, field, start, stop, p)
-	if sky and props.air_id > 0 and not _pool_subs.has(props.air_id):
-		_pool_subs.append(props.air_id)
+	if not _classify(field, start, stop, p):
+		return
+	_collect_sides(field, start, stop)
 	if not sky and _surplus.is_empty():
 		return
+	_collect_pool_subs(world, props.air_id if sky else 0)
 	var deficit_sum := _drop_ineligible(world)
 	if not sky and _deficit.is_empty():
 		return
@@ -85,33 +91,50 @@ func _body_pressure(field: GasField, start: int, stop: int) -> float:
 	return sum_q / sum_c
 
 
-func _classify(world: CellWorld, field: GasField, start: int, stop: int, p: float) -> void:
-	## Steps 1 and 2: delta_i = Q_i - P * C_i per cell; the surplus cells (above
-	## PRESSURE_EPS * C_i) with their gases as the pool's substance set, and
-	## the deficit cells (below by more than MOVE_EPS * C_i) before the slot
-	## check.
-	_surplus.clear()
-	_deficit.clear()
-	_pool_subs.clear()
+func _classify(field: GasField, start: int, stop: int, p: float) -> bool:
+	## Step 1 and the trigger: delta_i = Q_i - P * C_i per cell. Returns
+	## whether a cell is out of band, more than PRESSURE_EPS * C_i from its
+	## target either way; a body with every cell inside the band is left
+	## alone, so this one arithmetic pass is all a settled body costs.
+	var triggered := false
 	for k in range(start, stop):
 		var cell := field.body_cells[k]
 		var c := field.capacity[cell]
 		var d := field.quantity[cell] - p * c
 		_delta[cell] = d
-		if d > GasPass.PRESSURE_EPS * c:
+		if absf(d) > GasPass.PRESSURE_EPS * c:
+			triggered = true
+	return triggered
+
+
+func _collect_sides(field: GasField, start: int, stop: int) -> void:
+	## Step 2's cell lists for a triggered body, ascending: the surplus cells,
+	## above their target by more than MOVE_EPS * C_i, and the deficit cells,
+	## below it by more than that, before the slot check.
+	_surplus.clear()
+	_deficit.clear()
+	for k in range(start, stop):
+		var cell := field.body_cells[k]
+		var floor_q := GasPass.MOVE_EPS * field.capacity[cell]
+		var d := _delta[cell]
+		if d > floor_q:
 			_surplus.append(cell)
-			_collect_gas(world, cell)
-		elif -d > GasPass.MOVE_EPS * c:
+		elif -d > floor_q:
 			_deficit.append(cell)
 
 
-func _collect_gas(world: CellWorld, cell: int) -> void:
-	## Appends the cell's gas substance ids to the pool's set, once each.
-	var base := cell * CellWorld.SLOTS
-	for s in range(world.count[cell]):
-		var i := base + s
-		if world.owner[i] == CellWorld.OWNER_GAS and not _pool_subs.has(world.substance[i]):
-			_pool_subs.append(world.substance[i])
+func _collect_pool_subs(world: CellWorld, air: int) -> void:
+	## The pool's substance set: every gas of the surplus cells, once each,
+	## plus air when its id is given (a body touching the sky).
+	_pool_subs.clear()
+	for cell in _surplus:
+		var base := cell * CellWorld.SLOTS
+		for s in range(world.count[cell]):
+			var i := base + s
+			if world.owner[i] == CellWorld.OWNER_GAS and not _pool_subs.has(world.substance[i]):
+				_pool_subs.append(world.substance[i])
+	if air > 0 and not _pool_subs.has(air):
+		_pool_subs.append(air)
 
 
 func _drop_ineligible(world: CellWorld) -> float:
@@ -136,8 +159,9 @@ func _remove_surplus(world: CellWorld, props: CellProps, field: GasField, sleep:
 	## Step 4: every surplus cell gives delta_i / Q_i of each gas portion into
 	## the pool with its energy at the cell's temperature, which leaves the
 	## cell's composition and temperature as they were; a share at or below
-	## MOVE_EPS of its portion stays. A cell that gave is compacted, touched
-	## and marked. Returns S_moved, what left the cells.
+	## MOVE_EPS of its portion stays. A cell that gave is compacted and
+	## touched, and marked when it gave more than PRESSURE_EPS * C_i. Returns
+	## S_moved, what left the cells.
 	_pool_amount.resize(_pool_subs.size())
 	_pool_amount.fill(0.0)
 	_pool_energy = 0.0
@@ -161,8 +185,7 @@ func _remove_surplus(world: CellWorld, props: CellProps, field: GasField, sleep:
 			given += share
 		if given > 0.0:
 			world.compact(cell)
-			field.touch(cell)
-			sleep.mark_cell(cell)
+			_note_change(field, sleep, cell, given, field.capacity[cell])
 			moved += given
 	return moved
 
