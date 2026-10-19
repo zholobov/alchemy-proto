@@ -153,13 +153,19 @@ func _blob_cells(centre: int) -> PackedInt32Array:
 
 
 func _displace_blob_gas(blob: PackedInt32Array) -> void:
-	## Pushes the blob's gas out into the open cells around it before the blob
-	## is filled, so a pour displaces atmosphere instead of injecting it (spec
-	## 6.1, 6.4). Each blob cell gets its exit distance (0 when it touches an
-	## open cell outside the blob, else one more than its nearest blob
-	## neighbour); gas then flows strictly downhill in that distance, farthest
-	## cells first, and leaves through the distance-0 cells. Gas in a blob with
-	## no way out stays where it is.
+	## Pushes the blob's gas above its post-fill capacity out into the open
+	## cells around it before the blob is filled, so a pour displaces
+	## atmosphere instead of injecting it (spec 6.1, 6.4) and the filled cells
+	## keep their pore gas (ruling R23): each cell keeps R_MIN * tau / C_before
+	## of every gas portion, with C_before its capacity before the fill, the
+	## quantity its pore holds at the same pressure once full, and the rest
+	## leaves. Each blob cell gets its exit distance (0 when it touches an open
+	## cell outside the blob, else one more than its nearest blob neighbour);
+	## the leaving gas then flows strictly downhill in that distance, farthest
+	## cells first, and leaves through the distance-0 cells (a cell the gas
+	## flows through keeps the same share of what passes, a pore a little over
+	## pressure that the links vent). Gas in a blob with no way out stays
+	## where it is.
 	var distance := {}
 	var frontier := PackedInt32Array()
 	for cell in blob:
@@ -190,11 +196,14 @@ func _displace_blob_gas(blob: PackedInt32Array) -> void:
 					targets.append(nb)
 			if targets.is_empty():
 				continue
+			var leaves := 1.0 - GasPass.R_MIN * GasPass.tau(world, cell) / GasPass.capacity(world, cell)
+			if leaves <= 0.0:
+				continue
 			for s in range(world.count[cell]):
 				var i := cell * CellWorld.SLOTS + s
 				if world.owner[i] != CellWorld.OWNER_GAS or world.amount[i] <= CellWorld.AMOUNT_EPS:
 					continue
-				var share := world.amount[i] / float(targets.size())
+				var share := world.amount[i] * leaves / float(targets.size())
 				for nb in targets:
 					world.move_amount(cell, s, nb, share, props)
 					tick.sleep.mark_cell(nb)

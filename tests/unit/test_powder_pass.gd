@@ -28,6 +28,7 @@ static func run_tests() -> Array:
 		_test_handoff_at_liq_min(),
 		_test_gas_back_partial(),
 		_test_gas_back_overflow(),
+		_test_fill_keeps_pore_gas(),
 		_test_partial_swap(),
 		_test_swap_compacts(),
 		_test_body_threshold(),
@@ -180,16 +181,18 @@ static func _test_denser_sinks_through_lighter() -> Dictionary:
 
 
 static func _test_gas_moves_back() -> Dictionary:
-	## air in the entered cell moves to the vacated one
+	## air in the entered cell moves to the vacated one, but for the pore gas
+	## the filled cell keeps (ruling R23: 0.05 of the 1.0, so 0.95 goes back;
+	## plan 1 sent back all of it)
 	var w := _world(4, 4)
 	var p := H.make_props()
 	w.add_portion(w.idx(1, 3), H.AIR, 1.0, CellWorld.OWNER_GAS)
 	_sand(w, 1, 2)
 	_pass().run(w, p, H.all_active(w), DT)
 	var ok := (is_equal_approx(w.powder_amount(w.idx(1, 3)), 1.0)
-		and is_equal_approx(w.gas_quantity(w.idx(1, 3)), 0.0)
-		and is_equal_approx(w.gas_quantity(w.idx(1, 2)), 1.0))
-	var msg := ("expected sand 1 and gas 0 at (1,3), gas 1 at (1,2); "
+		and H.near(w.gas_quantity(w.idx(1, 3)), 0.05, 1e-6)
+		and H.near(w.gas_quantity(w.idx(1, 2)), 0.95, 1e-6))
+	var msg := ("expected sand 1 and gas 0.05 at (1,3), gas 0.95 at (1,2); "
 		+ "got sand %s, gas %s at (1,3), gas %s at (1,2)") % [
 			_f(w.powder_amount(w.idx(1, 3))), _f(w.gas_quantity(w.idx(1, 3))),
 			_f(w.gas_quantity(w.idx(1, 2)))]
@@ -587,6 +590,46 @@ static func _test_gas_back_overflow() -> Dictionary:
 			_f(w.gas_quantity(src)), w.find_portion(src, H.AIR, CellWorld.OWNER_GAS),
 			_f(H.total_amount(w, H.AIR)), _f(H.total_amount(w, H.SAND))]
 	return H.result("powder_gas_back_overflow", ok, msg)
+
+
+static func _drop_into_air(amt: float) -> CellWorld:
+	## A 4x4 world with air 1.0 at (1,3) and a sand grain of amt at (1,2),
+	## after one pass with every chunk active: the grain lands in the air cell.
+	var w := _world(4, 4)
+	w.add_portion(w.idx(1, 3), H.AIR, 1.0, CellWorld.OWNER_GAS)
+	_sand(w, 1, 2, amt)
+	_pass().run(w, H.make_props(), H.all_active(w), DT)
+	return w
+
+
+static func _test_fill_keeps_pore_gas() -> Dictionary:
+	## Ruling R23: a cell gives up gas in proportion to the capacity it loses,
+	## 1 - C_after / C_before with C = max(room, R_MIN), so its pressure
+	## (GasPass.pressure: quantity over max(room, R_MIN), tau 1 at ambient) is
+	## unchanged. A full grain landing in air 1.0 at pressure 1 sends back
+	## 1 - 0.05 / 1 = 0.95 and keeps 0.05, pressure 0.05 / 0.05 = 1; a half
+	## grain takes room 0.5 and sends back 1 - 0.5 / 1 = 0.5, plan 1's taken /
+	## room, keeping 0.5 at pressure 0.5 / 0.5 = 1. Air total 1 in both.
+	## Break: push back taken / room (the full cell ends with no gas).
+	var full := _drop_into_air(1.0)
+	var half := _drop_into_air(0.5)
+	var target := full.idx(1, 3)
+	var src := full.idx(1, 2)
+	var full_ok := (H.near(full.powder_amount(target), 1.0, 1e-6) and H.near(full.gas_quantity(target), 0.05, 1e-6)
+		and H.near(GasPass.pressure(full, target), 1.0, 1e-5) and H.near(full.gas_quantity(src), 0.95, 1e-6)
+		and is_equal_approx(full.powder_amount(src), 0.0) and H.near(H.total_amount(full, H.AIR), 1.0, 1e-6))
+	var half_ok := (H.near(half.powder_amount(target), 0.5, 1e-6) and H.near(half.gas_quantity(target), 0.5, 1e-6)
+		and H.near(GasPass.pressure(half, target), 1.0, 1e-5) and H.near(half.gas_quantity(src), 0.5, 1e-6)
+		and is_equal_approx(half.powder_amount(src), 0.0) and H.near(H.total_amount(half, H.AIR), 1.0, 1e-6))
+	var msg := ("expected the full grain's cell with sand 1, air 0.05 at pressure 1 and 0.95 air back in the vacated "
+		+ "cell, the half grain's with sand 0.5, air 0.5 at pressure 1 and 0.5 back, air total 1 in both; got full: "
+		+ "sand %s, air %s, pressure %s, back %s, source sand %s, air total %s; half: sand %s, air %s, pressure %s, "
+		+ "back %s, source sand %s, air total %s") % [
+			_f(full.powder_amount(target)), _f(full.gas_quantity(target)), _f(GasPass.pressure(full, target)),
+			_f(full.gas_quantity(src)), _f(full.powder_amount(src)), _f(H.total_amount(full, H.AIR)),
+			_f(half.powder_amount(target)), _f(half.gas_quantity(target)), _f(GasPass.pressure(half, target)),
+			_f(half.gas_quantity(src)), _f(half.powder_amount(src)), _f(H.total_amount(half, H.AIR))]
+	return H.result("powder_fill_keeps_pore_gas", full_ok and half_ok, msg)
 
 
 static func _test_partial_swap() -> Dictionary:

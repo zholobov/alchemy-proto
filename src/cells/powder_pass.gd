@@ -26,21 +26,32 @@ var _moved := PackedInt32Array()
 
 func run(world: CellWorld, props: CellProps, sleep: ChunkSleep, dt: float) -> void:
 	## One powder tick: every powder portion in an active, non-wall cell, rows
-	## bottom up so a portion is never visited twice in one tick.
+	## bottom up so a portion is never visited twice in one tick. Within a row
+	## the cells of a sleeping chunk are skipped eight at a time (ruling R25)
+	## and the cells visited keep plan 1's order: x ascending, or descending
+	## on a flipped tick, chunk by chunk.
 	var n := world.cell_count
 	if _moved.size() != n:
 		_moved.resize(n)
 	_moved.fill(0)
 	flip = not flip
+	var w := world.width
+	var chunks_x := sleep.chunks_x
 	for y in range(world.height - 1, -1, -1):
-		for xi in range(world.width):
-			var x := (world.width - 1 - xi) if flip else xi
-			var cell := world.idx(x, y)
-			if world.count[cell] == 0 or world.mask[cell] == CellWorld.MASK_WALL:
+		var row := y * w
+		var chunk_row := int(float(y) / float(CellWorld.CHUNK)) * chunks_x
+		for ci in range(chunks_x):
+			var cx := (chunks_x - 1 - ci) if flip else ci
+			if sleep.active[chunk_row + cx] == 0:
 				continue
-			if not sleep.is_active(cell):
-				continue
-			_process_cell(world, props, sleep, cell, dt)
+			var x0 := cx * CellWorld.CHUNK
+			var x1 := mini(x0 + CellWorld.CHUNK, w)
+			for xi in range(x0, x1):
+				var x := (x0 + x1 - 1 - xi) if flip else xi
+				var cell := row + x
+				if world.count[cell] == 0 or world.mask[cell] == CellWorld.MASK_WALL:
+					continue
+				_process_cell(world, props, sleep, cell, dt)
 
 
 func _process_cell(world: CellWorld, props: CellProps, sleep: ChunkSleep, cell: int, dt: float) -> void:
@@ -170,7 +181,7 @@ func _move(world: CellWorld, props: CellProps, sleep: ChunkSleep, src: int, s: i
 	if r > CellWorld.AMOUNT_EPS:
 		var taken := minf(m, r)
 		if world.gas_quantity(dst) > CellWorld.AMOUNT_EPS:
-			_push_gas_back(world, props, dst, src, taken / r)
+			_push_gas_back(world, props, dst, src, _lost_capacity_fraction(r, taken))
 		var entered := world.move_amount(src, s, dst, taken, props)
 		if entered < 0:
 			return -1
@@ -203,9 +214,24 @@ static func _can_take(world: CellWorld, cell: int, sub: int) -> bool:
 	return world.find_portion(cell, sub, CellWorld.OWNER_POWDER) >= 0 or world.count[cell] < CellWorld.SLOTS
 
 
+static func _lost_capacity_fraction(room_before: float, taken: float) -> float:
+	## The fraction of its gas a cell gives up when a grain takes room of it
+	## (ruling R23): 1 - C_after / C_before with C = max(room, GasPass.R_MIN),
+	## tau cancelling, so the cell's pressure is unchanged. It is taken / room
+	## while the room left is at least R_MIN, plan 1's push-back; a grain that
+	## fills the cell below R_MIN leaves R_MIN / C_before of the gas in the
+	## pore instead of none, and a cell already under R_MIN gives nothing.
+	var c_before := maxf(room_before, GasPass.R_MIN)
+	var c_after := maxf(room_before - taken, GasPass.R_MIN)
+	return 1.0 - c_after / c_before
+
+
 func _push_gas_back(world: CellWorld, props: CellProps, dst: int, src: int, frac: float) -> void:
-	## Gas in the entered cell moves to the vacated cell in proportion to the
-	## room taken, so the gas density of the entered cell is unchanged.
+	## Gas in the entered cell moves to the vacated cell: the fraction frac of
+	## every gas portion, the share of the capacity the cell loses (see
+	## _lost_capacity_fraction), so the entered cell's pressure is unchanged.
+	if frac <= 0.0:
+		return
 	var n := world.count[dst]
 	for t in range(n):
 		var j := dst * CellWorld.SLOTS + t

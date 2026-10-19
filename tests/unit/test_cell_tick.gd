@@ -108,24 +108,28 @@ static func _scene(seed_value: int) -> CellTick:
 	return t
 
 
-static func _piling_scene(seed_value: int) -> CellTick:
-	## The brief's slab plus a piling column of eight sand grains at (8, 5..12)
-	## below it, on the same vessel and atmosphere as _scene: grains landing on
-	## the stack are blocked straight down and pick a diagonal from the powder
-	## RNG, so the pile's shape follows the seed from the first tick. (A column
-	## of four stacked without a diagonal; its seeds differed only in plan 1's
-	## path-dependent air, which pooling now levels to the same state.)
-	var w := CellWorld.new(16, 16)
+static func _pairs_scene(seed_value: int) -> CellTick:
+	## Four columns of two sand grains, at x = 10, 13, 19 and 22 in rows 10
+	## and 11 of a 32x16 iron vessel full of air, over its flat floor row 13
+	## (open from x = 9 to 23) and clear of the floor notch at (16, 14). Each
+	## column's second grain lands on its first, is blocked straight down with
+	## both diagonals free and takes the side the powder RNG picks, so the
+	## resting pairs follow four independent draws: two seeds coincide only
+	## when all four agree, one chance in sixteen (seeds 5 and 6 differ at
+	## the x = 13 pair: its two sand cells and the air they displaced, 4
+	## amount elements; 5 and 7 at three pairs). The former slab-and-column
+	## scene's seeds differed only in plan 1's path-dependent pore air, which
+	## ruling R23 makes deterministic; its heaps were identical for every
+	## seed.
+	var w := CellWorld.new(32, 16)
 	var p := H.make_props()
 	var v := Vessel.build(w, H.IRON)
 	for cell in range(w.cell_count):
 		if w.mask[cell] != CellWorld.MASK_WALL:
 			w.add_portion(cell, H.AIR, 1.0, CellWorld.OWNER_GAS)
-	for x in range(5, 11):
-		w.add_portion(w.idx(x, 3), H.SAND, 1.0, CellWorld.OWNER_POWDER)
-		w.add_portion(w.idx(x, 4), H.ASH, 1.0, CellWorld.OWNER_POWDER)
-	for y in range(5, 13):
-		w.add_portion(w.idx(8, y), H.SAND, 1.0, CellWorld.OWNER_POWDER)
+	for x: int in [10, 13, 19, 22]:
+		for y in range(10, 12):
+			w.add_portion(w.idx(x, y), H.SAND, 1.0, CellWorld.OWNER_POWDER)
 	var t := CellTick.new(w, p, v)
 	t.run_seed = seed_value
 	return t
@@ -180,10 +184,11 @@ static func _test_reports_spawn_requests() -> Dictionary:
 
 
 static func _test_seed_sensitive() -> Dictionary:
-	## same seed: seven identical arrays after 100 ticks; another seed: amount differs
-	var a := _piling_scene(5)
-	var b := _piling_scene(5)
-	var c := _piling_scene(6)
+	## same seed: seven identical arrays after 100 ticks; another seed: amount
+	## differs (the resting pairs of _pairs_scene)
+	var a := _pairs_scene(5)
+	var b := _pairs_scene(5)
+	var c := _pairs_scene(6)
 	for _i in range(100):
 		a.run_tick()
 		b.run_tick()
@@ -464,14 +469,18 @@ static func _test_settled_pile_sleeps() -> Dictionary:
 	## tick in which no powder amount changed. Within SLEEP_WINDOW ticks of that
 	## rest every chunk is asleep (active_count 0 after the tick's begin_tick)
 	## and it stays asleep to rest + SLEEP_WINDOW + 50. Measured: rest at tick
-	## 7, asleep at tick 76 (69 after rest): the sealed world is one body with
-	## no sky; the links draw air into the pile's pores until each pore is
-	## within PRESSURE_EPS of its free neighbours, and pooling levels the
-	## deficit they leave across the body in the same tick under its mark
-	## threshold, so the last marks are the links'. Break: drop the
-	## PRESSURE_EPS check of the links (the pores creep on until every move is
-	## under MOVE_EPS of its portion), or the EQUALISE_FRACTION clamp (the
-	## pre-fix limit cycle never sleeps).
+	## 7, asleep at tick 8 (1 after rest): each grain leaves R_MIN worth of
+	## the air of the cell it enters in that cell's pore at pressure 1 and
+	## sends the rest to the cell it left (ruling R23), so no pore is out of
+	## band once the block has landed; the cells the block vacated hold 0.95
+	## of air where the fixture removed 1, a deficit pooling levels across the
+	## sealed body (one body, no sky) in the tick after rest, marking only the
+	## cells that received more than PRESSURE_EPS of their capacity, and the
+	## tick after that marks nothing. Before R23 the pores started empty and
+	## the links filled them for 69 ticks after rest. Break: send back all of
+	## the entered cell's gas (plan 1's taken / room) and drop the links'
+	## PRESSURE_EPS check: the empty pores then creep until every move is
+	## under MOVE_EPS of its portion.
 	var w := _sealed_air_world(32)
 	for x in range(14, 18):
 		for y in range(10, 14):
@@ -525,9 +534,13 @@ static func _vessel_air_scene() -> CellTick:
 
 
 static func _paint_sand_blob(t: CellTick, cx: int, cy: int) -> void:
-	## The thin pour's paint, the sandbox's 3x3 blob without the displacement:
-	## every in-bounds non-wall cell within one of (cx, cy) loses its gas
-	## portions, takes sand equal to its room and is marked.
+	## The thin pour's paint, the sandbox's 3x3 blob without the flow out:
+	## every in-bounds non-wall cell within one of (cx, cy) keeps R_MIN * tau
+	## / C_before of each gas portion, the pore gas a filled cell holds at its
+	## pressure (ruling R23; 0.05 of air 1.0 at ambient), the rest is
+	## discarded (the fixture need not conserve during painting: the sandbox
+	## would push that share into the cells around), then takes sand equal to
+	## its room and is marked.
 	var w := t.world
 	for dy in range(-1, 2):
 		for dx in range(-1, 2):
@@ -538,10 +551,11 @@ static func _paint_sand_blob(t: CellTick, cx: int, cy: int) -> void:
 			var cell := w.idx(x, y)
 			if w.mask[cell] == CellWorld.MASK_WALL:
 				continue
+			var keep := GasPass.R_MIN * GasPass.tau(w, cell) / GasPass.capacity(w, cell)
 			var base := cell * CellWorld.SLOTS
 			for s in range(w.count[cell]):
 				if w.owner[base + s] == CellWorld.OWNER_GAS:
-					w.amount[base + s] = 0.0
+					w.amount[base + s] *= keep
 			w.compact(cell)
 			var r := w.room(cell)
 			if r > 0.0:
@@ -605,7 +619,7 @@ static func _test_thin_pour_sleeps() -> Dictionary:
 	## Gas design section 6's thin-pour gate: the vessel full of air with 3x3
 	## sand blobs painted at the centres x in 20, 23, ..., 74 and y in 60, 63,
 	## 66 (a slab 57 wide and 9 tall over the oval's floor, cut by its walls:
-	## 475 cells), each blob cell without gas and full of sand. The slab's
+	## 475 cells), each blob cell full of sand with its pore gas. The slab's
 	## middle falls into the three rows of room beneath it; it is at rest from
 	## the first tick in which no powder amount changed (the rule of
 	## tick_settled_pile_sleeps; measured tick 1). Within GAS_SLEEP_WINDOW
@@ -613,8 +627,9 @@ static func _test_thin_pour_sleeps() -> Dictionary:
 	## begin_tick), it stays asleep to rest + GAS_SLEEP_WINDOW + 50, the sand
 	## total is unchanged and the gas pass of every tick, the first with its
 	## field build included, takes under 8 ms (the maximum and its tick are in
-	## the message). Break: skip the PRESSURE_EPS check in the links (the
-	## pores creep for hundreds of ticks).
+	## the message, with the maximum over the ticks after the first for the
+	## record). Break: skip the PRESSURE_EPS check in the links (the pores
+	## creep for hundreds of ticks).
 	var t := _vessel_air_scene()
 	for cx in range(20, 76, 3):
 		for cy in range(60, 67, 3):
@@ -627,6 +642,8 @@ static func _test_thin_pour_sleeps() -> Dictionary:
 	var woke_after := -1
 	var max_gas_ms := 0.0
 	var max_gas_tick := -1
+	var later_gas_ms := 0.0
+	var later_gas_tick := -1
 	var tick := 0
 	while rest_tick < 0 or tick <= rest_tick + GAS_SLEEP_WINDOW + 50:
 		t.run_tick()
@@ -634,6 +651,9 @@ static func _test_thin_pour_sleeps() -> Dictionary:
 		if gas_ms > max_gas_ms:
 			max_gas_ms = gas_ms
 			max_gas_tick = tick
+		if tick > 0 and gas_ms > later_gas_ms:
+			later_gas_ms = gas_ms
+			later_gas_tick = tick
 		var cur := _powder_vector(w)
 		if rest_tick < 0 and cur == prev:
 			rest_tick = tick
@@ -652,9 +672,11 @@ static func _test_thin_pour_sleeps() -> Dictionary:
 		and woke_after < 0 and H.near(sand1, sand0, 1e-6) and max_gas_ms < 8.0)
 	var msg := ("expected the slab at rest and every chunk asleep within %d ticks of rest, staying asleep to rest + %d, "
 		+ "sand %s unchanged and every tick's gas pass under 8 ms; got rest at tick %d, asleep at tick %d (%d after "
-		+ "rest), woke again at %d, active %d/%d at tick %d, sand %s, max gas %s ms at tick %d") % [
+		+ "rest), woke again at %d, active %d/%d at tick %d, sand %s, max gas %s ms at tick %d (after the first tick "
+		+ "%s ms at tick %d)") % [
 			GAS_SLEEP_WINDOW, GAS_SLEEP_WINDOW + 50, _f(sand0), rest_tick, asleep_tick, asleep_tick - rest_tick,
-			woke_after, t.sleep.active_count(), t.sleep.chunk_count, tick, _f(sand1), _f(max_gas_ms), max_gas_tick]
+			woke_after, t.sleep.active_count(), t.sleep.chunk_count, tick, _f(sand1), _f(max_gas_ms), max_gas_tick,
+			_f(later_gas_ms), later_gas_tick]
 	return H.result("tick_thin_pour_sleeps", ok, msg)
 
 
@@ -666,8 +688,9 @@ static func _test_steam_puff_sleeps() -> Dictionary:
 	## of leaving every chunk is asleep, it stays asleep to leave +
 	## GAS_SLEEP_WINDOW + 50, and the gas pass of every tick, the first with
 	## its field build included, takes under 8 ms (the maximum and its tick
-	## are in the message). Break: drop the sky reset's mark threshold (the
-	## top chunks never sleep), or revisit risen parcels in the sweep.
+	## are in the message, with the maximum over the ticks after the first for
+	## the record). Break: drop the sky reset's mark threshold (the top chunks
+	## never sleep), or revisit risen parcels in the sweep.
 	var t := _vessel_air_scene()
 	var w := t.world
 	w.add_portion(w.idx(48, 50), H.STEAM, 1.0, CellWorld.OWNER_GAS)
@@ -676,6 +699,8 @@ static func _test_steam_puff_sleeps() -> Dictionary:
 	var woke_after := -1
 	var max_gas_ms := 0.0
 	var max_gas_tick := -1
+	var later_gas_ms := 0.0
+	var later_gas_tick := -1
 	var tick := 0
 	while leave_tick < 0 or tick <= leave_tick + GAS_SLEEP_WINDOW + 50:
 		t.run_tick()
@@ -683,6 +708,9 @@ static func _test_steam_puff_sleeps() -> Dictionary:
 		if gas_ms > max_gas_ms:
 			max_gas_ms = gas_ms
 			max_gas_tick = tick
+		if tick > 0 and gas_ms > later_gas_ms:
+			later_gas_ms = gas_ms
+			later_gas_tick = tick
 		if leave_tick < 0 and H.total_amount(w, H.STEAM) < 1e-3:
 			leave_tick = tick
 		if leave_tick >= 0:
@@ -699,8 +727,8 @@ static func _test_steam_puff_sleeps() -> Dictionary:
 	var msg := ("expected the steam gone (total under 1e-3) before tick 60, every chunk asleep within %d ticks of that, "
 		+ "staying asleep to leave + %d, and every tick's gas pass under 8 ms; got steam gone at tick %d, asleep at "
 		+ "tick %d (%d after leaving), woke again at %d, active %d/%d at tick %d, steam left in the world %s, max gas "
-		+ "%s ms at tick %d") % [
+		+ "%s ms at tick %d (after the first tick %s ms at tick %d)") % [
 			GAS_SLEEP_WINDOW, GAS_SLEEP_WINDOW + 50, leave_tick, asleep_tick, asleep_tick - leave_tick, woke_after,
 			t.sleep.active_count(), t.sleep.chunk_count, tick, String.num_scientific(H.total_amount(w, H.STEAM)),
-			_f(max_gas_ms), max_gas_tick]
+			_f(max_gas_ms), max_gas_tick, _f(later_gas_ms), later_gas_tick]
 	return H.result("tick_steam_puff_sleeps", ok, msg)
