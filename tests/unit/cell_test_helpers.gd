@@ -55,3 +55,29 @@ static func all_active(world: CellWorld) -> ChunkSleep:
 	var s := ChunkSleep.new(world)
 	s.mark_all()
 	return s
+
+
+static func gas_of(world: CellWorld, x: int, y: int, sub: int) -> float:
+	## Quantity of one gas substance at (x, y), 0 when absent.
+	var c := world.idx(x, y)
+	var s := world.find_portion(c, sub, CellWorld.OWNER_GAS)
+	return 0.0 if s < 0 else world.amount[c * CellWorld.SLOTS + s]
+
+
+static func awake(world: CellWorld) -> ChunkSleep:
+	## A sleep tracker with every chunk active and no chunk changed yet, so a
+	## test can read which chunks a run marks.
+	var s := ChunkSleep.new(world)
+	s.begin_tick()
+	return s
+
+
+static func half_awake(world: CellWorld, active_first: int, active_second: int) -> ChunkSleep:
+	## A sleep tracker for a two-chunk world with nothing changed and the two
+	## chunks' active flags set directly, as test_gas_pass does.
+	var s := ChunkSleep.new(world)
+	s.begin_tick()
+	s.begin_tick()
+	s.active[0] = active_first
+	s.active[1] = active_second
+	return s

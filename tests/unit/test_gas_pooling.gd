@@ -40,25 +40,6 @@ static func _gas_of(world: CellWorld, cell: int, sub: int) -> float:
 	return 0.0 if s < 0 else world.amount[cell * CellWorld.SLOTS + s]
 
 
-static func _awake(world: CellWorld) -> ChunkSleep:
-	## A sleep tracker with every chunk active and no chunk changed yet, so a
-	## test can read which chunks a run marks.
-	var s := ChunkSleep.new(world)
-	s.begin_tick()
-	return s
-
-
-static func _half_awake(world: CellWorld, active_first: int, active_second: int) -> ChunkSleep:
-	## A sleep tracker for a two-chunk world with nothing changed and the two
-	## chunks' active flags set directly, as test_gas_pass does.
-	var s := ChunkSleep.new(world)
-	s.begin_tick()
-	s.begin_tick()
-	s.active[0] = active_first
-	s.active[1] = active_second
-	return s
-
-
 static func _no_negative(world: CellWorld) -> bool:
 	## Whether no slot holds a negative amount.
 	for i in range(world.cell_count * CellWorld.SLOTS):
@@ -80,7 +61,7 @@ static func _test_levels_two_cells() -> Dictionary:
 	_gas(w, 0, 0, H.AIR, 2.0)
 	var field := GasField.new(w)
 	field.refresh_all(w, p)
-	var sleep := _awake(w)
+	var sleep := H.awake(w)
 	var ledger := GasLedger.new()
 	GasPooling.new().run(w, p, field, sleep, ledger)
 	var a := w.gas_quantity(0)
@@ -120,7 +101,7 @@ static func _test_hot_cell_holds_less() -> Dictionary:
 	w.temperature[hot] = 313.0
 	var field := GasField.new(w)
 	field.refresh_all(w, p)
-	GasPooling.new().run(w, p, field, _awake(w), GasLedger.new())
+	GasPooling.new().run(w, p, field, H.awake(w), GasLedger.new())
 	var a := w.gas_quantity(0)
 	var b := w.gas_quantity(hot)
 	var t := w.temperature[hot]
@@ -154,7 +135,7 @@ static func _test_composition_and_pool_temperature() -> Dictionary:
 	var e0 := H.total_energy(w, p)
 	var field := GasField.new(w)
 	field.refresh_all(w, p)
-	GasPooling.new().run(w, p, field, _awake(w), GasLedger.new())
+	GasPooling.new().run(w, p, field, H.awake(w), GasLedger.new())
 	var a_air := _gas_of(w, 0, H.AIR)
 	var a_steam := _gas_of(w, 0, H.STEAM)
 	var b_air := _gas_of(w, 1, H.AIR)
@@ -163,7 +144,7 @@ static func _test_composition_and_pool_temperature() -> Dictionary:
 	var t_b := w.temperature[1]
 	var e1 := H.total_energy(w, p)
 	field.refresh_all(w, p)
-	GasPooling.new().run(w, p, field, _awake(w), GasLedger.new())
+	GasPooling.new().run(w, p, field, H.awake(w), GasLedger.new())
 	var a2 := w.gas_quantity(0)
 	var b2 := w.gas_quantity(1)
 	var ok := (H.near(a_air, 0.468051, 1e-5) and H.near(a_steam, 0.468051, 1e-5) and H.near(b_air, 0.531949, 1e-5)
@@ -242,7 +223,7 @@ static func _test_sealed_conserves() -> Dictionary:
 	var t_first := 0.0
 	for run in range(5):
 		var p_body := _body_mean(field)
-		GasPooling.new().run(w, p, field, _awake(w), GasLedger.new())
+		GasPooling.new().run(w, p, field, H.awake(w), GasLedger.new())
 		for cell in range(w.cell_count):
 			snapshot_worst = maxf(snapshot_worst, absf(w.gas_quantity(cell) / field.capacity[cell] - p_body))
 		if run == 0:
@@ -293,7 +274,7 @@ static func _test_sky_surplus_exits_through_top() -> Dictionary:
 	var field := GasField.new(w)
 	field.refresh_all(w, p)
 	var ledger := GasLedger.new()
-	GasPooling.new().run(w, p, field, _awake(w), ledger)
+	GasPooling.new().run(w, p, field, H.awake(w), ledger)
 	var top := w.idx(0, 1)
 	var mid := w.idx(0, 2)
 	var bottom := w.idx(0, 3)
@@ -333,7 +314,7 @@ static func _test_sky_deficit_draws_ambient() -> Dictionary:
 	var field := GasField.new(w)
 	field.refresh_all(w, p)
 	var ledger := GasLedger.new()
-	GasPooling.new().run(w, p, field, _awake(w), ledger)
+	GasPooling.new().run(w, p, field, H.awake(w), ledger)
 	var low := w.idx(0, 2)
 	var filled := _gas_of(w, low, H.AIR)
 	var t := w.temperature[low]
@@ -344,7 +325,7 @@ static func _test_sky_deficit_draws_ambient() -> Dictionary:
 	_gas(w2, 0, 1, H.AIR, 1.0)
 	var field2 := GasField.new(w2)
 	field2.refresh_all(w2, p)
-	GasPooling.new().run(w2, p, field2, _awake(w2), GasLedger.new())
+	GasPooling.new().run(w2, p, field2, H.awake(w2), GasLedger.new())
 	var empty_filled := _gas_of(w2, low, H.AIR)
 	var ok := (H.near(filled, 1.0, 1e-6) and H.near(t, 20.0, 1e-4) and H.near(entered_air, 0.6, 1e-6)
 		and H.near(ledger.energy_entered, 0.003456, 1e-9) and ledger.left.is_empty()
@@ -378,7 +359,7 @@ static func _test_sky_pinned_through_sleeping_cells() -> Dictionary:
 	_gas(w, 0, 15, H.AIR, 1.0)
 	var field := GasField.new(w)
 	field.refresh_all(w, p)
-	var sleep := _half_awake(w, 0, 1)
+	var sleep := H.half_awake(w, 0, 1)
 	var ledger := GasLedger.new()
 	GasPooling.new().run(w, p, field, sleep, ledger)
 	var bottom := w.gas_quantity(w.idx(0, 15))
@@ -409,7 +390,7 @@ static func _test_inactive_body_untouched() -> Dictionary:
 	_gas(w, 9, 0, H.AIR, 2.0)
 	var field := GasField.new(w)
 	field.refresh_all(w, p)
-	GasPooling.new().run(w, p, field, _half_awake(w, 1, 0), GasLedger.new())
+	GasPooling.new().run(w, p, field, H.half_awake(w, 1, 0), GasLedger.new())
 	var left_ok := true
 	for x in range(8):
 		left_ok = left_ok and H.near(w.gas_quantity(w.idx(x, 0)), 0.25, 1e-6)
@@ -445,7 +426,7 @@ static func _test_floor_and_marks() -> Dictionary:
 	var before_b := w.gas_quantity(1)
 	var field := GasField.new(w)
 	field.refresh_all(w, p)
-	var sleep := _awake(w)
+	var sleep := H.awake(w)
 	GasPooling.new().run(w, p, field, sleep, GasLedger.new())
 	var still_ok := w.gas_quantity(0) == before_a and w.gas_quantity(1) == before_b and sleep.changed[0] == 0
 	var still := "%s / %s, changed[0] %d" % [_f(w.gas_quantity(0)), _f(w.gas_quantity(1)), sleep.changed[0]]
@@ -454,7 +435,7 @@ static func _test_floor_and_marks() -> Dictionary:
 	_gas(w2, 1, 0, H.AIR, 1.012)
 	var field2 := GasField.new(w2)
 	field2.refresh_all(w2, p)
-	var sleep2 := _awake(w2)
+	var sleep2 := H.awake(w2)
 	GasPooling.new().run(w2, p, field2, sleep2, GasLedger.new())
 	var moved_ok := (H.near(w2.gas_quantity(0), 1.006, 1e-6) and H.near(w2.gas_quantity(1), 1.006, 1e-6)
 		and sleep2.changed[0] == 1)
@@ -465,7 +446,7 @@ static func _test_floor_and_marks() -> Dictionary:
 		_gas(w3, x, 0, H.AIR, 1.0)
 	var field3 := GasField.new(w3)
 	field3.refresh_all(w3, p)
-	var sleep3 := _awake(w3)
+	var sleep3 := H.awake(w3)
 	GasPooling.new().run(w3, p, field3, sleep3, GasLedger.new())
 	var level_ok := true
 	for cell in range(16):
@@ -498,7 +479,7 @@ static func _test_full_cell_overflow() -> Dictionary:
 		w.add_portion(full, H.IRON, 0.01, CellWorld.OWNER_BODY_BASE + k)
 	var field := GasField.new(w)
 	field.refresh_all(w, p)
-	GasPooling.new().run(w, p, field, _awake(w), GasLedger.new())
+	GasPooling.new().run(w, p, field, H.awake(w), GasLedger.new())
 	var a := w.gas_quantity(0)
 	var c := w.gas_quantity(w.idx(2, 0))
 	var total := H.total_amount(w, H.AIR)
