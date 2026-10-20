@@ -1,0 +1,265 @@
+# Exact arithmetic probes: measured facts
+
+Date: 2026-10-20. Scope: integer and float arithmetic in Godot 4.6.2 GDScript and
+in Godot compute shaders on this machine, measured by the three probe scripts in
+this directory. Numbers only; the "Facts established" list at the end states each
+measured fact once. Nothing outside this directory was modified.
+
+## Environment
+
+| Item | Value |
+| --- | --- |
+| Godot | 4.6.2.stable.official (71f334935), `Engine.get_version_info().string` = `4.6.2-stable (official)` |
+| Build | `OS.is_debug_build()` = true (the editor binary; export templates were not measured) |
+| CPU / OS | Apple M5 Max, arm64, macOS 27.0.1 (Darwin 27.0.0), 18 cores, 128 GB |
+| Rendering method | `forward_plus` |
+| Rendering driver (default run) | `metal`; engine banner "Metal 4.0 - Forward+ - Using Device #0: Apple - Apple M5 Max (Apple9)" |
+| Rendering driver (second run) | `vulkan` via `--rendering-driver vulkan`; banner "Vulkan 1.2.283 - Forward+ - Using Device #0: Apple - Apple M5 Max" (MoltenVK) |
+| Project settings | `rendering/rendering_device/driver` = `vulkan`, `rendering/rendering_device/driver.macos` = `metal` (neither is set in project.godot; these are the engine defaults) |
+| Video adapter | name `Apple M5 Max (Apple9)` (Metal) / `Apple M5 Max` (Vulkan), vendor `Apple`, type 1 (integrated), API version `4.0` (Metal) |
+| Driver info | `RenderingServer.get_video_adapter_driver_info()` does not exist in 4.6.2 (parse error "Static function not found"); `OS.get_video_adapter_driver_info()` returns `[]` on macOS |
+| Local RenderingDevice | created on the first try under both drivers; `--rendering-driver metal` fallback was not needed |
+
+Files: `cpu_throughput.gd`, `cpu_overflow.gd`, `gpu_integer.gd`, `int32_ops.glsl`,
+`int64_ops_ext.glsl`, `int64_ops_arb.glsl`, `diffuse_int32.glsl`. The import step
+created `.uid` files next to the scripts and `.import` files next to the GLSL
+(the latter are git-ignored). All three scripts run under `-d` with no WARNING
+and no SCRIPT ERROR line; no script uses `@warning_ignore`.
+
+One structural note that affects every probe: typed `int / int` in GDScript emits
+the INTEGER_DIVISION analyzer warning, so every integer division in these scripts
+has a Variant-typed divisor (`var divisor: Variant = 5`). The result is identical
+(see probe 2 (c)). The engine compiles typed int division and modulo through the
+general operator opcode rather than the validated evaluator (so the zero check
+runs), which is the same opcode the Variant-typed form uses; this equivalence is
+from the engine source (gdscript_byte_codegen.cpp), not independently measured.
+
+## Probe 1: CPU throughput (`cpu_throughput.gd`, headless)
+
+96x72 = 6912 cells, 4-neighbour links, 200 ticks per run, 3 runs per variant,
+snapshot (`duplicate()`) -> flux into a delta array -> apply. Initial state: 1.0
+(float) / 2^20 (int) everywhere, +8.0 / +8 * 2^20 in the central 17x17 cells.
+Total "mass" 9224.0 = 9672065024 units of 2^-20.
+
+| Variant | State | Flux | ms/tick median, plain run | ms/tick median, `-d` run | Sum before | Sum after 200 ticks | Drift |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| A | PackedFloat32Array | `0.2 * diff` (float multiply) | **1.153** (runs 1.149 / 1.153 / 1.159) | 1.193 | 9224.000000000 | 9223.999652147 | -0.000347853 (-3.8e-8 relative), identical in all 3 runs |
+| B | PackedInt64Array | `diff / 5` (integer division, truncation toward zero) | **1.339** (1.331 / 1.339 / 1.352) | 1.388 | 9672065024 | 9672065024 | 0 (exact) |
+| C | PackedInt64Array | `(diff * 52429) >> 18` (multiply, arithmetic shift) | **1.207** (1.218 / 1.200 / 1.207) | 1.262 | 9672065024 | 9670074215 | -1990809 units = -1.899 (-2.1e-4 relative), identical in all 3 runs |
+
+Totals per run (plain): A 229.7 / 230.6 / 231.8 ms; B 266.2 / 267.8 / 270.3 ms;
+C 243.7 / 239.9 / 241.4 ms. Ratios of the plain medians: B / A = 1.16, C / A = 1.05.
+An earlier plain run of the same script (before a print-format fix) gave
+A 1.155, B 1.317, C 1.200 ms/tick. The `-d` runs are 3-4 % slower.
+
+Final states after 200 ticks (units of 2^-20):
+
+| Comparison | Cells differing (of 6912) | Max abs difference |
+| --- | --- | --- |
+| A (float32) vs B (int division) | 6385 | 28 units (2.7e-5) |
+| B (int division) vs C (shift) | 6912 | 428 units (4.1e-4) |
+
+Centre cell: A 4.463489056 (= 4680308 units), B 4680336, C 4679908.
+
+Micro-benchmark, 1,000,000 iterations of one operation each, `v = i - 500000`
+(half the operands negative), plain run:
+
+| Loop body | ms total | ns per iteration | Cost over baseline |
+| --- | --- | --- | --- |
+| `acc += v` (baseline) | 8.2 | 8.2 | - |
+| `acc += (v * 52429) >> 18` (typed int) | 11.9 | 11.9 | +3.7 ns |
+| `q: int = v / divisor` (Variant divisor), `acc += q` | 18.2 | 18.2 | +10.0 ns |
+| `facc += v * 0.2` (typed float) | 10.3 | 10.3 | +2.1 ns |
+| `facc += float(v) / 5.0` (typed float) | 13.2 | 13.2 | +5.0 ns |
+
+## Probe 2: CPU semantics (`cpu_overflow.gd`, headless)
+
+All operands are runtime variables (no compile-time folding). "Typed" means both
+operands are declared `int`; "untyped" means `Expression.execute`, which goes
+through `Variant::evaluate` with error printing off.
+
+| Item | Expression | Result |
+| --- | --- | --- |
+| (a) int64 wrap | `9223372036854775807 + 1` | `-9223372036854775808` |
+| | `2**62 * 4` | `0` |
+| | `-9223372036854775807 - 2` | `9223372036854775807` |
+| | `absi(INT64_MIN)`, `-INT64_MIN` | `-9223372036854775808` both |
+| | `INT64_MAX * INT64_MAX`, `INT64_MAX * 2` | `1`, `-2` |
+| (b) PackedInt32Array store | append `2**40 + 5` | reads back `5` |
+| | append `-2**31 - 1` | reads back `2147483647` |
+| | append `2**31` | reads back `-2147483648` |
+| | append `2**32 + 7`, `2**63 - 1` | `7`, `-2` |
+| | append `2**31 - 1`, `-2**31`, `-1` | unchanged |
+| | index assignment `q[0] = 2**40 + 5` | reads back `5` |
+| | PackedByteArray append `300` | reads back `44` |
+| (c) division, modulo | `-7 / 2`, `-7 % 2` | `-3`, `-1` |
+| | `7 / -2`, `7 % -2` | `-3`, `1` |
+| | `-7 / -2`, `-7 % -2` | `3`, `-1` |
+| | `posmod(-7, 2)`, `posmod(7, -2)`, `posmod(-7, -2)` | `1`, `-1`, `-1` |
+| | typed `-7 % 2` | `-1` (typed modulo emits no warning) |
+| | `-7.0 / 2.0`, `fmod(-7.0, 2.0)`, `fposmod(-7.0, 2.0)` | `-3.5`, `-1.0`, `1.0` |
+| | `int(-3.5)`, `floori(-3.5)`, `roundi(-3.5)`, `roundi(-2.5)` | `-3`, `-4`, `-4`, `-3` |
+| (extra) shifts, typed | `-7 >> 1` | `-4` |
+| | `-1 >> 63`, `-1 >> 64` | `-1`, `-1` |
+| | `1 << 63` | `-9223372036854775808` |
+| | `1 << 64`, `1 << 65`, `1 << -1` | `1`, `2`, `-9223372036854775808` |
+| | `(7 * 52429) >> 18`, `(-7 * 52429) >> 18` | `1`, `-2` |
+| | `7 / 5`, `-7 / 5` (Variant operands) | `1`, `-1` |
+| (e) float32 storage | store `0.1` in PackedFloat32Array | reads back `0.1000000015` (`0.10000000149011612`); float64 `0.1` is `0.10000000000000001` |
+| | float64 `0.1 + 0.2 == 0.3` | `false` (`0.30000000000000004`) |
+| | float32 `0.1f + 0.2f` stored == `0.3f` stored | `true` (`0.3000000119` both) |
+| | store `16777217.0` (2^24 + 1) | reads back `16777216.0` |
+| | store `0.2 * 3.0` | reads back `0.60000002384185791` (float64 `0.60000000000000009`) |
+| (f) int64 -> float | `float(2**53 + 1)` | `9007199254740992.0`; `int(float(2**53 + 1))` = `9007199254740992`; round trip equal `false` |
+| | `float(a) / float(1)` for a = 2^53 + 1 | `9007199254740992.0`, equal to `float(2**53)` |
+| | `(2**53 + 3) / 3` | int `3002399751580331`; `float(2**53 + 3) / 3.0` = `3002399751580332.0` |
+| | `float(2**60 + 1) == float(2**60)` | `true` |
+| | `float(INT64_MAX)`, `int(float(INT64_MAX))` | `9223372036854775808.0`, `9223372036854775807` |
+| (extra) untyped path | `7 >> 1` | `3` |
+| | `-7 >> 1` | execute failed: `Invalid operands to operator >>, int and int.` |
+| | `1 << 64` | `1` |
+| | `7 / 0`, `7 % 0` | execute failed: `Invalid operands to operator /, int and int.` / `... %, int and int.` (no crash, no engine error line) |
+| | `-7 / 2`, `-7 % 2` | `-3`, `-1` |
+| | `9223372036854775807 + 1` | `-9223372036854775808` |
+| | `(INT64_MIN) / -1`, `(INT64_MIN) % -1` | `-9223372036854775808`, `0` (no trap) |
+
+Warning behaviour measured with a scratch script (not kept): a typed `int / int`
+produced `WARNING: Integer division. Decimal part will be discarded.` under `-d`;
+the same division with Variant-typed operands produced no warning and the same
+result.
+
+## Probe 3: GPU integer arithmetic (`gpu_integer.gd`, windowed)
+
+Shaders are compiled from source at run time (`shader_compile_spirv_from_source`
+after stripping the `#[compute]` line). SPIR-V sizes differ slightly by driver:
+int32_ops 4584 (Metal) / 4588 (Vulkan) bytes, int64_ops_ext 2344 / 2348,
+diffuse_int32 2652 / 2660.
+
+### (a) 32-bit integer ops, 4096 pairs x 16 ops = 65536 comparisons
+
+Pairs: all 256 pairs of 16 edge patterns (0, 1, 2, 3, 5, 7, 0x7FFFFFFF, 0x80000000,
+0x80000001, 0xFFFFFFFF, 0xFFFFFFFE, 0xFFFFFFF9, 0x40000000, 0x12345678, 0xDEADBEEF,
+0x00010000), then 3840 pairs of `RandomNumberGenerator.randi()` with seed 12345.
+CPU reference: GDScript int64; unsigned view `v & 0xFFFFFFFF`, signed view
+sign-extends bit 31; every result reduced to its low 32 bits before comparison;
+a zero divisor is replaced by 1 on both sides; the 64-bit unsigned product is
+built from 16-bit limbs; the signed high word is `(prod - (prod & 0xFFFFFFFF)) / 2^32`;
+`s >> 3` reference is the floor division `(ia - posmod(ia, 8)) / 8`.
+
+| Op | Mismatches, Metal | Mismatches, Vulkan (MoltenVK) |
+| --- | --- | --- |
+| u add, u sub, u mul low, u div, u mod | 0, 0, 0, 0, 0 | 0, 0, 0, 0, 0 |
+| umulExtended msb, lsb | 0, 0 | 0, 0 |
+| s add, s sub, s mul low, s div | 0, 0, 0, 0 | 0, 0, 0, 0 |
+| s mod | **1995** (first: a = 1, b = 0x80000000: gpu 0x80000001 = -2147483647, cpu 1) | 0 |
+| imulExtended msb, lsb | 0, 0 | 0, 0 |
+| u >> 3, s >> 3 | 0, 0 | 0, 0 |
+| Total | 1995 of 65536 | 0 of 65536 |
+
+Signed modulo characterisation (same 4096 pairs): under Metal the GPU result
+equals the floored modulo (`posmod`, sign of the divisor) in 4096 of 4096 pairs and
+the truncated remainder (`%`, sign of the dividend) in 2101 of 4096; under Vulkan
+it equals the truncated remainder in 4096 of 4096 and the floored modulo in 2101
+of 4096; "neither" is 0 in both. (The 2101 are the pairs where both conventions
+agree: same signs or zero remainder.) `INT_MIN / -1` (pair of 0x80000000 and
+0xFFFFFFFF) matched the CPU value 0x80000000 under both drivers.
+
+### (b) 64-bit integers in the shader, 1024 pairs x 4 ops = 4096 comparisons
+
+`GL_EXT_shader_explicit_arithmetic_types_int64` compiled and ran under both drivers
+(2344 / 2348 bytes of SPIR-V); the `GL_ARB_gpu_shader_int64` variant was therefore
+not exercised. Pairs: all 324 pairs of 18 edge values (0, 1, -1, 2, 3, -3,
+0x7FFFFFFF, -0x80000000, 0xFFFFFFFF, 2^32 + 1, 2^53 + 1, -(2^53 + 1), 2^62, -2^62,
+INT64_MAX, 3 * 2^40, -2^35, 0x123456789ABCDEF; INT64_MIN excluded), then 700
+seeded random values of magnitude up to 2^63 - 1 with random sign.
+
+| Op | Mismatches, Metal | Mismatches, Vulkan |
+| --- | --- | --- |
+| mul (wrapping) | 0 | 0 |
+| div | 0 | 0 |
+| mod | **449** (first: a = 1, b = -3: gpu -2, cpu 1) | 0 |
+| add | 0 | 0 |
+
+Modulo characterisation: Metal equals floored modulo in 1024 of 1024, truncated in
+575 of 1024; Vulkan equals truncated in 1024 of 1024, floored in 575 of 1024;
+neither 0.
+
+### (c) Dispatch cost, int32 diffusion kernel, 96x72, 108 workgroups of 64
+
+100 dispatches each, 27648-byte buffers, 4 warm-up dispatches first, ping-pong
+between two buffers.
+
+| Variant | Metal, run 1 | Metal, run 2 (`-d`) | Vulkan |
+| --- | --- | --- | --- |
+| dispatch + submit + sync + `buffer_get_data` each | 0.356 ms | 0.328 ms | 0.375 ms |
+| dispatch + submit + sync each, no readback | 0.136 ms | 0.145 ms | 0.142 ms |
+| one compute list of 100 dispatches (barrier between), one submit + sync, one readback | 0.005 ms | 0.006 ms | 0.005 ms |
+| `buffer_get_data` alone (27648 bytes) | 0.171 ms | 0.154 ms | 0.165 ms |
+
+All values are per dispatch (total / 100). Bad reads: 0.
+
+### (d) Determinism, 50 ticks of the int32 kernel
+
+| | Metal | Vulkan | CPU (GDScript int64 wrapped to int32) |
+| --- | --- | --- | --- |
+| sum before | 9672065024 | 9672065024 | 9672065024 |
+| sum after 50 ticks | 9672065024 | 9672065024 | 9672065024 |
+| centre cell | 8509272 | 8509272 | 8509272 |
+| `hash()` of bytes | 2823973229 | 2823973229 | 2823973229 |
+| FNV-1a 64 of bytes | 330eed4f14fdf9c1 | 330eed4f14fdf9c1 | 330eed4f14fdf9c1 |
+| cells differing from CPU | 0 of 6912 | 0 of 6912 | - |
+
+`PackedByteArray == PackedByteArray` was true for GPU vs CPU under both drivers.
+
+## Commands run
+
+```
+godot --headless --import --path .
+godot --path . --headless -d --script tests/perf/exact_arith/cpu_overflow.gd
+godot --path . --headless -d --script tests/perf/exact_arith/cpu_throughput.gd
+godot --path . --headless --script tests/perf/exact_arith/cpu_throughput.gd
+godot --path . -d --script tests/perf/exact_arith/gpu_integer.gd
+godot --path . --rendering-driver vulkan --script tests/perf/exact_arith/gpu_integer.gd
+```
+
+Run from `/Users/zholobov/src/gd-alchemy-proto`. The `-d` runs are the
+warning-cleanliness runs; the plain `cpu_throughput.gd` run is the timing of
+record. The GPU probe opens a window and quits itself (exit 0).
+
+## Facts established
+
+Each line is one measurement on this machine (Apple M5 Max, macOS 27.0.1) with
+this build (Godot 4.6.2.stable.official editor binary, a debug build).
+
+1. GDScript `int` is 64-bit and typed add, subtract and multiply wrap modulo 2^64: INT64_MAX + 1 = INT64_MIN, 2^62 * 4 = 0, INT64_MAX * INT64_MAX = 1.
+2. `absi(INT64_MIN)` and `-INT64_MIN` both return INT64_MIN.
+3. PackedInt32Array keeps the low 32 bits of a stored int64 (2^40 + 5 -> 5, -2^31 - 1 -> 2^31 - 1, 2^31 -> -2^31, 2^63 - 1 -> -2), on append and on index assignment; PackedByteArray keeps the low 8 bits (300 -> 44).
+4. Integer division truncates toward zero and `%` takes the sign of the dividend (-7 / 2 = -3, -7 % 2 = -1, 7 / -2 = -3, 7 % -2 = 1); `posmod` takes the sign of the divisor (posmod(-7, 2) = 1, posmod(7, -2) = -1).
+5. Typed `int / int` emits the INTEGER_DIVISION warning; the same division with Variant-typed operands gives the same result and no warning; typed `%` gives no warning.
+6. Typed `>>` on a negative operand is an arithmetic shift (-7 >> 1 = -4, -1 >> 63 = -1), so `(diff * 52429) >> 18` is not antisymmetric: 7 -> 1 but -7 -> -2; truncating `/ 5` is antisymmetric: 7 -> 1, -7 -> -1.
+7. The untyped operator path (`Expression`, `Variant::evaluate`) in this debug build refuses `-7 >> 1` ("Invalid operands to operator >>") while the typed path returns -4; the two paths agree on `/`, `%`, `+` and non-negative shifts.
+8. Shift counts outside 0..63 are taken modulo 64 on both paths: 1 << 64 = 1, 1 << 65 = 2, 1 << -1 = INT64_MIN, -1 >> 64 = -1.
+9. Untyped division or modulo by zero reports a failed evaluation and no crash; INT64_MIN / -1 returns INT64_MIN and INT64_MIN % -1 returns 0 with no trap.
+10. float32 storage rounds: 0.1 -> 0.10000000149011612, 2^24 + 1 -> 16777216, 0.2 * 3.0 -> 0.60000002384185791; float64 0.1 + 0.2 == 0.3 is false.
+11. int64 -> float loses integers above 2^53: float(2^53 + 1) = 2^53 (round trip fails), (2^53 + 3) / 3 is 3002399751580331 in int and 3002399751580332.0 in float, float(2^60 + 1) == float(2^60); int(float(INT64_MAX)) = INT64_MAX.
+12. Probe 1 plain medians: A float32 multiply 1.153 ms/tick, B int64 division 1.339 ms/tick (1.16x A), C int64 multiply-shift 1.207 ms/tick (1.05x A); the `-d` runs are 3-4 % slower (1.193 / 1.388 / 1.262).
+13. Over 200 ticks the int64 division variant conserved the sum exactly (drift 0); float32 drifted by -3.48e-4 of 9224 (-3.8e-8 relative); the multiply-shift variant lost 1990809 units of 2^-20 (-2.1e-4 relative); each variant's drift was identical in all 3 runs.
+14. After 200 ticks float32 differs from the int64 division state by at most 28 units of 2^-20 (6385 of 6912 cells differ); the shift state differs from it by at most 428 units (all cells).
+15. One operation per loop iteration over an 8.2 ns baseline costs: typed int multiply + shift +3.7 ns, int division with a Variant divisor +10.0 ns, typed float multiply +2.1 ns, typed float division +5.0 ns.
+16. `RenderingServer.create_local_rendering_device()` returned a device under the default driver (Metal 4.0) and under `--rendering-driver vulkan` (Vulkan 1.2.283 / MoltenVK) on the same GPU.
+17. 32-bit GPU add, subtract, multiply (low word), unsigned divide and modulo, signed divide (including INT_MIN / -1 = 0x80000000), umulExtended, imulExtended, logical and arithmetic shifts matched the GDScript int64 reference in all 4096 pairs under both drivers.
+18. Signed GPU modulo with operands of different sign is floored (sign of the divisor, equal to `posmod`) under Metal in 4096 of 4096 pairs and truncated (sign of the dividend, equal to `%`) under Vulkan in 4096 of 4096 pairs, from the same GLSL on the same GPU; this is the case GLSL leaves undefined.
+19. A compute shader with `GL_EXT_shader_explicit_arithmetic_types_int64` compiled and ran under both drivers; int64 multiply (wrapping), divide and add matched GDScript int64 in 1024 of 1024 pairs including magnitudes above 2^32 and 2^53; int64 modulo shows the same driver-dependent sign convention as fact 18.
+20. Dispatching the 96x72 int32 kernel with a submit, sync and readback every tick costs 0.33-0.38 ms per tick; without the readback 0.14 ms; 100 dispatches in one compute list with one sync and one readback cost 0.005-0.006 ms per dispatch; a 27648-byte `buffer_get_data` alone costs 0.15-0.17 ms.
+21. 50 ticks of the int32 diffusion kernel produced byte-identical buffers on Metal, on Vulkan/MoltenVK and in GDScript (FNV-1a 64 330eed4f14fdf9c1, `hash()` 2823973229), with the sum exactly conserved.
+22. `RenderingServer.get_video_adapter_driver_info()` is not a method in 4.6.2; `OS.get_video_adapter_driver_info()` returns an empty array on macOS.
+
+## Not measured (stated for scope only)
+
+- Release export templates (non-debug builds) were not run; the untyped-path
+  checks in facts 7 and 9 are compiled under `DEBUG_ENABLED` in the engine source
+  and may be absent there.
+- x86-64 behaviour for `1 << 64`, INT64_MIN / -1 and `int(float(INT64_MAX))`
+  was not measured; facts 8, 9 and 11 are arm64 results.
+- The `GL_ARB_gpu_shader_int64` shader file exists but was not exercised because
+  the EXT form compiled.
