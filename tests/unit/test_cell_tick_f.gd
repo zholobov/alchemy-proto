@@ -2,7 +2,7 @@ class_name TestCellTick
 extends RefCounted
 ## Unit tests for the tick order, timings and determinism (spec 6.7, 10.2).
 
-const H := preload("res://tests/unit/cell_test_helpers.gd")
+const H := preload("res://tests/unit/cell_test_helpers_f.gd")
 ## Ticks after the settled pile's rest, after the thin pour's rest or after
 ## the steam puff has left within which every chunk must be asleep (gas
 ## design section 6: both probes asleep within 30 ticks; the kept
@@ -71,7 +71,7 @@ static func _count_diff_float(a: PackedFloat32Array, b: PackedFloat32Array) -> i
 	return n
 
 
-static func _world_diff(a: CellWorld, b: CellWorld) -> String:
+static func _world_diff(a: CellWorldF, b: CellWorldF) -> String:
 	## "equal", or the first of the seven state arrays (substance, amount,
 	## temperature, count, owner, settled, fall_carry) that differs, and where.
 	var names := PackedStringArray(["substance", "amount", "temperature", "count", "owner", "settled", "fall_carry"])
@@ -90,27 +90,27 @@ static func _world_diff(a: CellWorld, b: CellWorld) -> String:
 	return "equal"
 
 
-static func _scene(seed_value: int) -> CellTick:
+static func _scene(seed_value: int) -> CellTickF:
 	## A 16x16 iron vessel full of air, a row of sand over a row of ash, one hot
 	## steam portion, the burner on and the given run seed.
-	var w := CellWorld.new(16, 16)
+	var w := CellWorldF.new(16, 16)
 	var p := H.make_props()
 	var v := Vessel.build(w, H.IRON)
 	for cell in range(w.cell_count):
-		if w.mask[cell] != CellWorld.MASK_WALL:
-			w.add_portion(cell, H.AIR, 1.0, CellWorld.OWNER_GAS)
+		if w.mask[cell] != CellWorldF.MASK_WALL:
+			w.add_portion(cell, H.AIR, 1.0, CellWorldF.OWNER_GAS)
 	for x in range(5, 11):
-		w.add_portion(w.idx(x, 3), H.SAND, 1.0, CellWorld.OWNER_POWDER)
-		w.add_portion(w.idx(x, 4), H.ASH, 1.0, CellWorld.OWNER_POWDER)
-	w.add_portion(w.idx(8, 9), H.STEAM, 1.0, CellWorld.OWNER_GAS)
+		w.add_portion(w.idx(x, 3), H.SAND, 1.0, CellWorldF.OWNER_POWDER)
+		w.add_portion(w.idx(x, 4), H.ASH, 1.0, CellWorldF.OWNER_POWDER)
+	w.add_portion(w.idx(8, 9), H.STEAM, 1.0, CellWorldF.OWNER_GAS)
 	w.temperature[w.idx(8, 9)] = 100.0
-	var t := CellTick.new(w, p, v)
+	var t := CellTickF.new(w, p, v)
 	t.run_seed = seed_value
 	t.heat.burner_on = true
 	return t
 
 
-static func _pairs_scene(seed_value: int) -> CellTick:
+static func _pairs_scene(seed_value: int) -> CellTickF:
 	## Four columns of two sand grains, at x = 10, 13, 19 and 22 in rows 10
 	## and 11 of a 32x16 iron vessel full of air, over its flat floor row 13
 	## (open from x = 9 to 23) and clear of the floor notch at (16, 14). Each
@@ -123,16 +123,16 @@ static func _pairs_scene(seed_value: int) -> CellTick:
 	## scene's seeds differed only in plan 1's path-dependent pore air, which
 	## ruling R23 makes deterministic; its heaps were identical for every
 	## seed.
-	var w := CellWorld.new(32, 16)
+	var w := CellWorldF.new(32, 16)
 	var p := H.make_props()
 	var v := Vessel.build(w, H.IRON)
 	for cell in range(w.cell_count):
-		if w.mask[cell] != CellWorld.MASK_WALL:
-			w.add_portion(cell, H.AIR, 1.0, CellWorld.OWNER_GAS)
+		if w.mask[cell] != CellWorldF.MASK_WALL:
+			w.add_portion(cell, H.AIR, 1.0, CellWorldF.OWNER_GAS)
 	for x: int in [10, 13, 19, 22]:
 		for y in range(10, 12):
-			w.add_portion(w.idx(x, y), H.SAND, 1.0, CellWorld.OWNER_POWDER)
-	var t := CellTick.new(w, p, v)
+			w.add_portion(w.idx(x, y), H.SAND, 1.0, CellWorldF.OWNER_POWDER)
+	var t := CellTickF.new(w, p, v)
 	t.run_seed = seed_value
 	return t
 
@@ -143,11 +143,11 @@ static func _test_runs_and_reports() -> Dictionary:
 	t.run_tick()
 	var ok := t.tick_index == 1 and t.timings_ms.has("total") and t.timings_ms.has("powder")
 	ok = ok and float(t.timings_ms["total"]) >= 0.0
-	ok = ok and t.world.find_portion(t.world.idx(8, 3), H.SAND, CellWorld.OWNER_POWDER) == -1
+	ok = ok and t.world.find_portion(t.world.idx(8, 3), H.SAND, CellWorldF.OWNER_POWDER) == -1
 	var msg := ("expected tick_index 1, timing keys total and powder, total at least 0 ms and no sand "
 		+ "portion left at (8,3) after one tick; got tick_index %d, timings %s, sand slot at (8,3) %d") % [
 			t.tick_index, str(t.timings_ms),
-			t.world.find_portion(t.world.idx(8, 3), H.SAND, CellWorld.OWNER_POWDER)]
+			t.world.find_portion(t.world.idx(8, 3), H.SAND, CellWorldF.OWNER_POWDER)]
 	return H.result("tick_runs", ok, msg)
 
 
@@ -173,7 +173,7 @@ static func _test_deterministic_for_a_seed() -> Dictionary:
 static func _test_reports_spawn_requests() -> Dictionary:
 	## sand reaching water produces a spawn request message
 	var t := _scene(2)
-	t.world.add_portion(t.world.idx(8, 6), H.WATER, 1.0, CellWorld.OWNER_LIQUID)
+	t.world.add_portion(t.world.idx(8, 6), H.WATER, 1.0, CellWorldF.OWNER_LIQUID)
 	t.run_tick()
 	var ok := false
 	for m in t.messages:
@@ -223,27 +223,27 @@ static func _test_seeding_contract() -> Dictionary:
 	return H.result("tick_seeding_contract", ok, msg)
 
 
-static func _order_scene() -> CellTick:
+static func _order_scene() -> CellTickF:
 	## A 16x16 iron vessel full of air with one hot sand grain at (8,3) and the
 	## burner on: heat, powder and gas each leave a different mark in it.
-	var w := CellWorld.new(16, 16)
+	var w := CellWorldF.new(16, 16)
 	var p := H.make_props()
 	var v := Vessel.build(w, H.IRON)
 	for cell in range(w.cell_count):
-		if w.mask[cell] != CellWorld.MASK_WALL:
-			w.add_portion(cell, H.AIR, 1.0, CellWorld.OWNER_GAS)
-	w.add_portion(w.idx(8, 3), H.SAND, 1.0, CellWorld.OWNER_POWDER)
+		if w.mask[cell] != CellWorldF.MASK_WALL:
+			w.add_portion(cell, H.AIR, 1.0, CellWorldF.OWNER_GAS)
+	w.add_portion(w.idx(8, 3), H.SAND, 1.0, CellWorldF.OWNER_POWDER)
 	w.temperature[w.idx(8, 3)] = 100.0
-	var t := CellTick.new(w, p, v)
+	var t := CellTickF.new(w, p, v)
 	t.run_seed = 5
 	t.heat.burner_on = true
 	return t
 
 
-static func _manual_tick(t: CellTick, order: PackedStringArray) -> void:
+static func _manual_tick(t: CellTickF, order: PackedStringArray) -> void:
 	## The plan-1 tick by hand with the tick's own passes: begin, seed, sleep
 	## flags, then the named passes in the given order.
-	var dt := CellWorld.TICK_DT
+	var dt := CellWorldF.TICK_DT
 	t.world.begin_tick()
 	t.powder.rng.seed = hash([t.run_seed, t.tick_index])
 	t.sleep.begin_tick()
@@ -307,18 +307,18 @@ static func _test_reports_overflow() -> Dictionary:
 	## air: one overflow (gas design 4.2, one count per ineligible deficit
 	## cell) and the message "tick 0: 1 portion overflows"; nothing is added to
 	## the cell, which keeps its six slots. Break: drop the overflow message.
-	var w := CellWorld.new(16, 16)
+	var w := CellWorldF.new(16, 16)
 	var p := H.make_props()
 	var v := Vessel.build(w, H.IRON)
 	var full := w.idx(8, 8)
 	for cell in range(w.cell_count):
-		if w.mask[cell] != CellWorld.MASK_WALL and cell != full:
-			w.add_portion(cell, H.AIR, 1.0, CellWorld.OWNER_GAS)
-	for k in range(CellWorld.SLOTS):
-		w.add_portion(full, H.IRON, 0.01, CellWorld.OWNER_BODY_BASE + k)
-	var t := CellTick.new(w, p, v)
+		if w.mask[cell] != CellWorldF.MASK_WALL and cell != full:
+			w.add_portion(cell, H.AIR, 1.0, CellWorldF.OWNER_GAS)
+	for k in range(CellWorldF.SLOTS):
+		w.add_portion(full, H.IRON, 0.01, CellWorldF.OWNER_BODY_BASE + k)
+	var t := CellTickF.new(w, p, v)
 	t.run_tick()
-	var ok := w.overflow_count == 1 and t.messages.has("tick 0: 1 portion overflows") and w.count[full] == CellWorld.SLOTS
+	var ok := w.overflow_count == 1 and t.messages.has("tick 0: 1 portion overflows") and w.count[full] == CellWorldF.SLOTS
 	var msg := "expected overflow 1, the message \"tick 0: 1 portion overflows\" and (8,8) still at six slots; got overflow %d, messages %s, count %d" % [
 		w.overflow_count, str(t.messages), w.count[full]]
 	return H.result("tick_reports_overflow", ok, msg)
@@ -329,7 +329,7 @@ static func _subs() -> PackedInt32Array:
 	return PackedInt32Array([H.AIR, H.SAND, H.ASH, H.WATER, H.STEAM, H.IRON, H.GRAVEL])
 
 
-static func _sealed_mixed_scene(burner: bool) -> CellTick:
+static func _sealed_mixed_scene(burner: bool) -> CellTickF:
 	## A 16x16 iron vessel with its former sky cells opened (the gas field
 	## reads kinds from the mask, so the air is one sealed body with no sky,
 	## pooled to its mean) and its sky and boundary lists emptied, so nothing
@@ -337,33 +337,33 @@ static func _sealed_mixed_scene(burner: bool) -> CellTick:
 	## burner: full of air, a hot sand slab over ash, a gravel column, a
 	## half-water cell (handoff with room), a closed water cell holding steam
 	## (trap) and a hot steam puff.
-	var w := CellWorld.new(16, 16)
+	var w := CellWorldF.new(16, 16)
 	var p := H.make_props()
 	var v := Vessel.build(w, H.IRON)
 	for cell in v.sky_cells:
-		w.mask[cell] = CellWorld.MASK_OPEN
+		w.mask[cell] = CellWorldF.MASK_OPEN
 	v.sky_cells = PackedInt32Array()
 	v.boundary_cells = PackedInt32Array()
 	for cell in range(w.cell_count):
-		if w.mask[cell] != CellWorld.MASK_WALL:
-			w.add_portion(cell, H.AIR, 1.0, CellWorld.OWNER_GAS)
+		if w.mask[cell] != CellWorldF.MASK_WALL:
+			w.add_portion(cell, H.AIR, 1.0, CellWorldF.OWNER_GAS)
 	for x in range(4, 12):
-		w.add_portion(w.idx(x, 2), H.SAND, 1.0, CellWorld.OWNER_POWDER)
+		w.add_portion(w.idx(x, 2), H.SAND, 1.0, CellWorldF.OWNER_POWDER)
 		w.temperature[w.idx(x, 2)] = 300.0
-		w.add_portion(w.idx(x, 3), H.ASH, 0.7, CellWorld.OWNER_POWDER)
+		w.add_portion(w.idx(x, 3), H.ASH, 0.7, CellWorldF.OWNER_POWDER)
 	for y in range(4, 8):
-		w.add_portion(w.idx(8, y), H.GRAVEL, 1.0, CellWorld.OWNER_POWDER)
-	w.add_portion(w.idx(6, 12), H.WATER, 0.5, CellWorld.OWNER_LIQUID)
-	w.add_portion(w.idx(9, 12), H.WATER, 1.0, CellWorld.OWNER_LIQUID)
-	w.add_portion(w.idx(9, 12), H.STEAM, 0.3, CellWorld.OWNER_GAS)
-	w.add_portion(w.idx(5, 9), H.STEAM, 1.0, CellWorld.OWNER_GAS)
+		w.add_portion(w.idx(8, y), H.GRAVEL, 1.0, CellWorldF.OWNER_POWDER)
+	w.add_portion(w.idx(6, 12), H.WATER, 0.5, CellWorldF.OWNER_LIQUID)
+	w.add_portion(w.idx(9, 12), H.WATER, 1.0, CellWorldF.OWNER_LIQUID)
+	w.add_portion(w.idx(9, 12), H.STEAM, 0.3, CellWorldF.OWNER_GAS)
+	w.add_portion(w.idx(5, 9), H.STEAM, 1.0, CellWorldF.OWNER_GAS)
 	w.temperature[w.idx(5, 9)] = 150.0
-	var t := CellTick.new(w, p, v)
+	var t := CellTickF.new(w, p, v)
 	t.heat.burner_on = burner
 	return t
 
 
-static func _conservation(t: CellTick, ticks: int) -> Dictionary:
+static func _conservation(t: CellTickF, ticks: int) -> Dictionary:
 	## Runs ticks and returns the worst drift over them of any substance's
 	## amount and of the total energy, each credited with what the spawn
 	## requests carried out (a request's energy is amount x density x heat
@@ -395,7 +395,7 @@ static func _conservation(t: CellTick, ticks: int) -> Dictionary:
 			out_e += float(r["amount"]) * p.density[s] * p.heat_capacity[s] * float(r["temperature"])
 			requests += 1
 		if t.heat.burner_on:
-			burner_e += t.heat.burner_power * CellWorld.TICK_DT * t.vessel.burner_cells.size()
+			burner_e += t.heat.burner_power * CellWorldF.TICK_DT * t.vessel.burner_cells.size()
 		for s in subs:
 			var d: float = absf(H.total_amount(w, s) + out[s] - a0[s])
 			if d > worst_amount:
@@ -438,25 +438,25 @@ static func _test_conserves_matter_and_energy() -> Dictionary:
 	return H.result("tick_conserves_matter_and_energy", ok, msg)
 
 
-static func _sealed_air_world(size: int) -> CellWorld:
+static func _sealed_air_world(size: int) -> CellWorldF:
 	## A size x size world walled on the left, right and bottom (iron), the top
 	## row the grid edge, air 1.0 in every open cell; used with an empty Vessel,
 	## so no sky and no boundary relaxation.
-	var w := CellWorld.new(size, size)
+	var w := CellWorldF.new(size, size)
 	for y in range(size):
 		for x: int in [0, size - 1]:
-			w.mask[w.idx(x, y)] = CellWorld.MASK_WALL
+			w.mask[w.idx(x, y)] = CellWorldF.MASK_WALL
 			w.wall_substance[w.idx(x, y)] = H.IRON
 	for x in range(size):
-		w.mask[w.idx(x, size - 1)] = CellWorld.MASK_WALL
+		w.mask[w.idx(x, size - 1)] = CellWorldF.MASK_WALL
 		w.wall_substance[w.idx(x, size - 1)] = H.IRON
 	for cell in range(w.cell_count):
-		if w.mask[cell] != CellWorld.MASK_WALL:
-			w.add_portion(cell, H.AIR, 1.0, CellWorld.OWNER_GAS)
+		if w.mask[cell] != CellWorldF.MASK_WALL:
+			w.add_portion(cell, H.AIR, 1.0, CellWorldF.OWNER_GAS)
 	return w
 
 
-static func _powder_vector(w: CellWorld) -> PackedFloat32Array:
+static func _powder_vector(w: CellWorldF) -> PackedFloat32Array:
 	## Powder amount per cell, for the rest check.
 	var v := PackedFloat32Array()
 	for c in range(w.cell_count):
@@ -487,11 +487,11 @@ static func _test_settled_pile_sleeps() -> Dictionary:
 	for x in range(14, 18):
 		for y in range(10, 14):
 			var c := w.idx(x, y)
-			var a := w.find_portion(c, H.AIR, CellWorld.OWNER_GAS)
-			w.amount[c * CellWorld.SLOTS + a] = 0.0
+			var a := w.find_portion(c, H.AIR, CellWorldF.OWNER_GAS)
+			w.amount[c * CellWorldF.SLOTS + a] = 0.0
 			w.compact(c)
-			w.add_portion(c, H.SAND, 1.0, CellWorld.OWNER_POWDER)
-	var t := CellTick.new(w, H.make_props(), Vessel.new())
+			w.add_portion(c, H.SAND, 1.0, CellWorldF.OWNER_POWDER)
+	var t := CellTickF.new(w, H.make_props(), Vessel.new())
 	var prev := _powder_vector(w)
 	var rest_tick := -1
 	var asleep_tick := -1
@@ -522,20 +522,20 @@ static func _test_settled_pile_sleeps() -> Dictionary:
 	return H.result("tick_settled_pile_sleeps", ok, msg)
 
 
-static func _vessel_air_scene() -> CellTick:
-	## The sandbox's starting world: the 96x72 iron vessel (CellWorld's default
+static func _vessel_air_scene() -> CellTickF:
+	## The sandbox's starting world: the 96x72 iron vessel (CellWorldF's default
 	## size) with air 1.0 in every non-wall cell, the sky cells included, the
 	## burner off and both cell lists of the vessel in place.
-	var w := CellWorld.new()
+	var w := CellWorldF.new()
 	var p := H.make_props()
 	var v := Vessel.build(w, H.IRON)
 	for cell in range(w.cell_count):
-		if w.mask[cell] != CellWorld.MASK_WALL:
-			w.add_portion(cell, H.AIR, 1.0, CellWorld.OWNER_GAS)
-	return CellTick.new(w, p, v)
+		if w.mask[cell] != CellWorldF.MASK_WALL:
+			w.add_portion(cell, H.AIR, 1.0, CellWorldF.OWNER_GAS)
+	return CellTickF.new(w, p, v)
 
 
-static func _paint_sand_blob(t: CellTick, cx: int, cy: int) -> void:
+static func _paint_sand_blob(t: CellTickF, cx: int, cy: int) -> void:
 	## The thin pour's paint, the sandbox's 3x3 blob without the flow out:
 	## every in-bounds non-wall cell within one of (cx, cy) keeps R_MIN * tau
 	## / C_before of each gas portion, the pore gas a filled cell holds at its
@@ -551,17 +551,17 @@ static func _paint_sand_blob(t: CellTick, cx: int, cy: int) -> void:
 			if not w.in_bounds(x, y):
 				continue
 			var cell := w.idx(x, y)
-			if w.mask[cell] == CellWorld.MASK_WALL:
+			if w.mask[cell] == CellWorldF.MASK_WALL:
 				continue
-			var keep := GasPass.R_MIN * GasPass.tau(w, cell) / GasPass.capacity(w, cell)
-			var base := cell * CellWorld.SLOTS
+			var keep := GasPassF.R_MIN * GasPassF.tau(w, cell) / GasPassF.capacity(w, cell)
+			var base := cell * CellWorldF.SLOTS
 			for s in range(w.count[cell]):
-				if w.owner[base + s] == CellWorld.OWNER_GAS:
+				if w.owner[base + s] == CellWorldF.OWNER_GAS:
 					w.amount[base + s] *= keep
 			w.compact(cell)
 			var r := w.room(cell)
 			if r > 0.0:
-				w.add_portion(cell, H.SAND, r, CellWorld.OWNER_POWDER)
+				w.add_portion(cell, H.SAND, r, CellWorldF.OWNER_POWDER)
 			t.sleep.mark_cell(cell)
 
 
@@ -584,7 +584,7 @@ static func _test_conserves_through_sky() -> Dictionary:
 	var w := t.world
 	var p := t.props
 	var puff := w.idx(48, 50)
-	w.add_portion(puff, H.STEAM, 1.0, CellWorld.OWNER_GAS)
+	w.add_portion(puff, H.STEAM, 1.0, CellWorldF.OWNER_GAS)
 	w.temperature[puff] = 150.0
 	t.vessel.boundary_cells = PackedInt32Array()
 	var air0 := H.total_amount(w, H.AIR)
@@ -700,7 +700,7 @@ static func _test_steam_puff_sleeps() -> Dictionary:
 	## never sleep), or revisit risen parcels in the sweep.
 	var t := _vessel_air_scene()
 	var w := t.world
-	w.add_portion(w.idx(48, 50), H.STEAM, 1.0, CellWorld.OWNER_GAS)
+	w.add_portion(w.idx(48, 50), H.STEAM, 1.0, CellWorldF.OWNER_GAS)
 	var leave_tick := -1
 	var asleep_tick := -1
 	var woke_after := -1

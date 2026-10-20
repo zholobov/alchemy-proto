@@ -1,4 +1,4 @@
-class_name GasAdvection
+class_name GasAdvectionF
 extends RefCounted
 ## Buoyant advection in whole-cell steps (gas design 4.4, plan decision 1):
 ## one top-down sweep in which every gas parcel of an active free or pile
@@ -36,7 +36,7 @@ var _subs_n := 0
 ## with it after its slot loop; _exchanged_n filled.
 var _exchanged := PackedInt32Array()
 var _exchanged_n := 0
-## The parcel's substance as a one-entry list for CellWorld.can_take.
+## The parcel's substance as a one-entry list for CellWorldF.can_take.
 var _one := PackedInt32Array([0])
 ## The upper cell's gas mix read by _exchange: slot index, substance and
 ## amount per gas portion in slot order, _mix_n filled; the amounts are
@@ -47,7 +47,7 @@ var _mix_amounts := PackedFloat64Array()
 var _mix_n := 0
 
 
-func run(world: CellWorld, props: CellProps, field: GasField, sleep: ChunkSleep, dt: float) -> void:
+func run(world: CellWorldF, props: CellProps, field: GasFieldF, sleep: ChunkSleep, dt: float) -> void:
 	## One sweep, rows top-down and x ascending, over the cells of active
 	## chunks whose kind is free or pile; wall, closed and sky cells are never
 	## origins (a sky cell is a target, and entering it ends a walk). Within a
@@ -61,24 +61,24 @@ func run(world: CellWorld, props: CellProps, field: GasField, sleep: ChunkSleep,
 		carry_sub.fill(-1)
 		carry_left.resize(world.cell_count)
 		carry_left.fill(0.0)
-	if _subs.size() < CellWorld.SLOTS:
-		_subs.resize(CellWorld.SLOTS)
-		_mix_slots.resize(CellWorld.SLOTS)
-		_mix_subs.resize(CellWorld.SLOTS)
-		_mix_amounts.resize(CellWorld.SLOTS)
-	var budget_full := GasPass.RISE_SPEED * dt
+	if _subs.size() < CellWorldF.SLOTS:
+		_subs.resize(CellWorldF.SLOTS)
+		_mix_slots.resize(CellWorldF.SLOTS)
+		_mix_subs.resize(CellWorldF.SLOTS)
+		_mix_amounts.resize(CellWorldF.SLOTS)
+	var budget_full := GasPassF.RISE_SPEED * dt
 	var w := world.width
 	for y in range(world.height):
 		var row := y * w
-		var chunk_row := int(float(y) / float(CellWorld.CHUNK)) * sleep.chunks_x
+		var chunk_row := int(float(y) / float(CellWorldF.CHUNK)) * sleep.chunks_x
 		for cx in range(sleep.chunks_x):
 			if sleep.active[chunk_row + cx] == 0:
 				continue
-			var x_end := mini((cx + 1) * CellWorld.CHUNK, w)
-			for x in range(cx * CellWorld.CHUNK, x_end):
+			var x_end := mini((cx + 1) * CellWorldF.CHUNK, w)
+			for x in range(cx * CellWorldF.CHUNK, x_end):
 				var cell := row + x
 				var k := field.kind[cell]
-				if k == GasField.KIND_FREE or k == GasField.KIND_PILE:
+				if k == GasFieldF.KIND_FREE or k == GasFieldF.KIND_PILE:
 					_process_cell(world, props, field, sleep, cell, budget_full)
 
 
@@ -91,7 +91,7 @@ func carry_count() -> int:
 	return n
 
 
-func _process_cell(world: CellWorld, props: CellProps, field: GasField, sleep: ChunkSleep, cell: int,
+func _process_cell(world: CellWorldF, props: CellProps, field: GasFieldF, sleep: ChunkSleep, cell: int,
 		budget_full: float) -> void:
 	## Walks each gas slot the cell holds when its processing begins, in slot
 	## order, then compacts the cell and every cell its walks exchanged with.
@@ -102,9 +102,9 @@ func _process_cell(world: CellWorld, props: CellProps, field: GasField, sleep: C
 	## portion listed here walks with its live amount. A carry the cell holds
 	## for a substance it no longer has is erased here.
 	_subs_n = 0
-	var base := cell * CellWorld.SLOTS
+	var base := cell * CellWorldF.SLOTS
 	for s in range(world.count[cell]):
-		if world.owner[base + s] == CellWorld.OWNER_GAS:
+		if world.owner[base + s] == CellWorldF.OWNER_GAS:
 			_subs[_subs_n] = world.substance[base + s]
 			_subs_n += 1
 	var held := carry_sub[cell]
@@ -115,7 +115,7 @@ func _process_cell(world: CellWorld, props: CellProps, field: GasField, sleep: C
 		return
 	_exchanged_n = 0
 	for k in range(_subs_n):
-		var slot := world.find_portion(cell, _subs[k], CellWorld.OWNER_GAS)
+		var slot := world.find_portion(cell, _subs[k], CellWorldF.OWNER_GAS)
 		if slot >= 0:
 			_rise(world, props, field, sleep, cell, slot, budget_full)
 	world.compact(cell)
@@ -131,10 +131,10 @@ func _lists_sub(sub: int) -> bool:
 	return false
 
 
-func _rise(world: CellWorld, props: CellProps, field: GasField, sleep: ChunkSleep, cell: int, slot: int,
+func _rise(world: CellWorldF, props: CellProps, field: GasFieldF, sleep: ChunkSleep, cell: int, slot: int,
 		budget_full: float) -> void:
 	## The walk of one parcel, the portion at slot of cell, mirroring
-	## PowderPass._process_cell: the cell's carry is taken and erased when it
+	## PowderPassF._process_cell: the cell's carry is taken and erased when it
 	## is this substance's, the budget is budget_full in full-lift cells and
 	## a step costs 1 / f. The parcel's amount q_parcel is the slot's live
 	## amount at the origin and, after a step, what that step moved: gas
@@ -158,14 +158,14 @@ func _rise(world: CellWorld, props: CellProps, field: GasField, sleep: ChunkSlee
 	## carries nothing; the remainder of a split parcel stays with no carry.
 	## The loop ends: an iteration either stops or spends a cost of at least
 	## 1 (f is at most 1) from a finite budget.
-	var s := world.substance[cell * CellWorld.SLOTS + slot]
+	var s := world.substance[cell * CellWorldF.SLOTS + slot]
 	var rho := props.density[s]
 	var carried := 0.0
 	if carry_sub[cell] == s:
 		carried = carry_left[cell]
 		carry_sub[cell] = -1
 		carry_left[cell] = 0.0
-	var q_parcel := world.amount[cell * CellWorld.SLOTS + slot]
+	var q_parcel := world.amount[cell * CellWorldF.SLOTS + slot]
 	var budget := budget_full
 	var cur := cell
 	var cur_slot := slot
@@ -175,10 +175,10 @@ func _rise(world: CellWorld, props: CellProps, field: GasField, sleep: ChunkSlee
 			break
 		var u := cur - w
 		var k := field.kind[u]
-		if k == GasField.KIND_WALL or k == GasField.KIND_CLOSED:
+		if k == GasFieldF.KIND_WALL or k == GasFieldF.KIND_CLOSED:
 			break
 		var d_u := field.density[u]
-		var f := 0.0 if d_u <= CellWorld.AMOUNT_EPS else clampf((d_u - rho * field.tau[cur]) / d_u, 0.0, 1.0)
+		var f := 0.0 if d_u <= CellWorldF.AMOUNT_EPS else clampf((d_u - rho * field.tau[cur]) / d_u, 0.0, 1.0)
 		if f <= 0.0:
 			break
 		var cost := 1.0 / f
@@ -191,9 +191,9 @@ func _rise(world: CellWorld, props: CellProps, field: GasField, sleep: ChunkSlee
 				carry_left[cur] = left
 			break
 		budget -= cost
-		var q := minf(q_parcel, world.amount[cur * CellWorld.SLOTS + cur_slot])
+		var q := minf(q_parcel, world.amount[cur * CellWorldF.SLOTS + cur_slot])
 		var perm_pair := minf(field.perm[cur], field.perm[u])
-		if minf(q, field.quantity[u]) * perm_pair <= GasPass.MOVE_EPS * q:
+		if minf(q, field.quantity[u]) * perm_pair <= GasPassF.MOVE_EPS * q:
 			break
 		var q_step := _exchange(world, props, cur, u, cur_slot, q, perm_pair)
 		if q_step <= 0.0:
@@ -207,15 +207,15 @@ func _rise(world: CellWorld, props: CellProps, field: GasField, sleep: ChunkSlee
 			_exchanged.resize(_exchanged_n + 16)
 		_exchanged[_exchanged_n] = u
 		_exchanged_n += 1
-		if field.kind[u] == GasField.KIND_SKY:
+		if field.kind[u] == GasFieldF.KIND_SKY:
 			break
 		cur = u
-		cur_slot = world.find_portion(u, s, CellWorld.OWNER_GAS)
+		cur_slot = world.find_portion(u, s, CellWorldF.OWNER_GAS)
 		if cur_slot < 0:
 			break
 
 
-func _exchange(world: CellWorld, props: CellProps, cur: int, u: int, slot: int, q: float, perm_pair: float) -> float:
+func _exchange(world: CellWorldF, props: CellProps, cur: int, u: int, slot: int, q: float, perm_pair: float) -> float:
 	## One step's exchange: up = min(q, Q_u) * perm_pair of the parcel at slot
 	## of cur goes up into u at cur's temperature, and the same quantity of
 	## u's gas mix, the fraction up / Q_u of every gas portion, comes down into
@@ -239,30 +239,30 @@ func _exchange(world: CellWorld, props: CellProps, cur: int, u: int, slot: int, 
 	## Removing mass at a cell's own temperature leaves its temperature
 	## unchanged, so the add_with_energy calls carry exactly the parcel's and
 	## the shares' energies. Returns what went up, or 0 when refused.
-	var i := cur * CellWorld.SLOTS + slot
+	var i := cur * CellWorldF.SLOTS + slot
 	var s := world.substance[i]
 	_one[0] = s
-	if not world.can_take(u, _one, CellWorld.OWNER_GAS):
+	if not world.can_take(u, _one, CellWorldF.OWNER_GAS):
 		return 0.0
 	_mix_n = 0
-	var base_u := u * CellWorld.SLOTS
+	var base_u := u * CellWorldF.SLOTS
 	var q_u := 0.0
 	for t in range(world.count[u]):
 		var j := base_u + t
-		if world.owner[j] == CellWorld.OWNER_GAS:
+		if world.owner[j] == CellWorldF.OWNER_GAS:
 			_mix_slots[_mix_n] = j
 			_mix_subs[_mix_n] = world.substance[j]
 			_mix_amounts[_mix_n] = world.amount[j]
 			q_u += world.amount[j]
 			_mix_n += 1
-	if q_u <= 0.0 or not world.can_take(cur, _mix_subs, CellWorld.OWNER_GAS, _mix_n):
+	if q_u <= 0.0 or not world.can_take(cur, _mix_subs, CellWorldF.OWNER_GAS, _mix_n):
 		return 0.0
 	var up := minf(q, q_u) * perm_pair
 	if up <= 0.0:
 		return 0.0
 	var down := up
 	var live := world.amount[i]
-	if live - up <= CellWorld.AMOUNT_EPS:
+	if live - up <= CellWorldF.AMOUNT_EPS:
 		up = live
 		down = minf(live, q_u) * perm_pair
 	var t_cur := world.temperature[cur]
@@ -270,7 +270,7 @@ func _exchange(world: CellWorld, props: CellProps, cur: int, u: int, slot: int, 
 	var frac := down / q_u
 	for m in range(_mix_n):
 		var share := _mix_amounts[m] * frac
-		if share <= CellWorld.AMOUNT_EPS:
+		if share <= CellWorldF.AMOUNT_EPS:
 			_mix_amounts[m] = 0.0
 			continue
 		_mix_amounts[m] = share
@@ -278,6 +278,6 @@ func _exchange(world: CellWorld, props: CellProps, cur: int, u: int, slot: int, 
 	world.amount[i] -= up
 	for m in range(_mix_n):
 		if _mix_amounts[m] > 0.0:
-			world.add_with_energy(cur, _mix_subs[m], _mix_amounts[m], CellWorld.OWNER_GAS, t_u, props)
-	world.add_with_energy(u, s, up, CellWorld.OWNER_GAS, t_cur, props)
+			world.add_with_energy(cur, _mix_subs[m], _mix_amounts[m], CellWorldF.OWNER_GAS, t_u, props)
+	world.add_with_energy(u, s, up, CellWorldF.OWNER_GAS, t_cur, props)
 	return up

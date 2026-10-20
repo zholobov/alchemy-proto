@@ -7,7 +7,7 @@ extends SceneTree
 ## test_*.gd under tests/unit/ only.
 ## Usage: godot --path . --headless --script tests/perf/gas_probe.gd
 
-const H := preload("res://tests/unit/cell_test_helpers.gd")
+const H := preload("res://tests/unit/cell_test_helpers_f.gd")
 ## Ticks after the pour's rest, or after the puff has left, within which every
 ## chunk must be asleep (design section 6).
 const WINDOW := 30
@@ -30,20 +30,20 @@ func _init() -> void:
 	quit(0)
 
 
-func _scene() -> CellTick:
-	## The sandbox's starting world: the 96x72 iron vessel (CellWorld's default
+func _scene() -> CellTickF:
+	## The sandbox's starting world: the 96x72 iron vessel (CellWorldF's default
 	## size) with air 1.0 in every non-wall cell, the sky cells included, the
 	## burner off and both cell lists of the vessel in place.
-	var w := CellWorld.new()
+	var w := CellWorldF.new()
 	var p: CellProps = H.make_props()
 	var v := Vessel.build(w, H.IRON)
 	for cell in range(w.cell_count):
-		if w.mask[cell] != CellWorld.MASK_WALL:
-			w.add_portion(cell, H.AIR, 1.0, CellWorld.OWNER_GAS)
-	return CellTick.new(w, p, v)
+		if w.mask[cell] != CellWorldF.MASK_WALL:
+			w.add_portion(cell, H.AIR, 1.0, CellWorldF.OWNER_GAS)
+	return CellTickF.new(w, p, v)
 
 
-func _paint_sand_blob(t: CellTick, cx: int, cy: int) -> void:
+func _paint_sand_blob(t: CellTickF, cx: int, cy: int) -> void:
 	## The thin pour's paint of test_cell_tick (the sandbox's 3x3 blob without
 	## the flow out): every in-bounds non-wall cell within one of (cx, cy)
 	## keeps R_MIN * tau / C_before of each gas portion, the pore gas a filled
@@ -57,21 +57,21 @@ func _paint_sand_blob(t: CellTick, cx: int, cy: int) -> void:
 			if not w.in_bounds(x, y):
 				continue
 			var cell := w.idx(x, y)
-			if w.mask[cell] == CellWorld.MASK_WALL:
+			if w.mask[cell] == CellWorldF.MASK_WALL:
 				continue
-			var keep := GasPass.R_MIN * GasPass.tau(w, cell) / GasPass.capacity(w, cell)
-			var base := cell * CellWorld.SLOTS
+			var keep := GasPassF.R_MIN * GasPassF.tau(w, cell) / GasPassF.capacity(w, cell)
+			var base := cell * CellWorldF.SLOTS
 			for s in range(w.count[cell]):
-				if w.owner[base + s] == CellWorld.OWNER_GAS:
+				if w.owner[base + s] == CellWorldF.OWNER_GAS:
 					w.amount[base + s] *= keep
 			w.compact(cell)
 			var r := w.room(cell)
 			if r > 0.0:
-				w.add_portion(cell, H.SAND, r, CellWorld.OWNER_POWDER)
+				w.add_portion(cell, H.SAND, r, CellWorldF.OWNER_POWDER)
 			t.sleep.mark_cell(cell)
 
 
-func _powder_vector(w: CellWorld) -> PackedFloat32Array:
+func _powder_vector(w: CellWorldF) -> PackedFloat32Array:
 	## Powder amount per cell, for the rest check.
 	var v := PackedFloat32Array()
 	for c in range(w.cell_count):
@@ -179,7 +179,7 @@ func _puff() -> void:
 	print("--- puff: steam 1.0 at (48, 50), per tick until asleep ---")
 	var t := _scene()
 	var w := t.world
-	w.add_portion(w.idx(48, 50), H.STEAM, 1.0, CellWorld.OWNER_GAS)
+	w.add_portion(w.idx(48, 50), H.STEAM, 1.0, CellWorldF.OWNER_GAS)
 	var leave_tick := -1
 	var asleep_tick := -1
 	var gas_max := 0.0

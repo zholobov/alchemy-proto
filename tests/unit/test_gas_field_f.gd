@@ -1,9 +1,9 @@
 class_name TestGasField
 extends RefCounted
-## Unit tests for GasField: per-cell gas caches, cell kinds, link permeability,
+## Unit tests for GasFieldF: per-cell gas caches, cell kinds, link permeability,
 ## touch bookkeeping and the bodies of free cells (gas design 4.1, 4.2).
 
-const H := preload("res://tests/unit/cell_test_helpers.gd")
+const H := preload("res://tests/unit/cell_test_helpers_f.gd")
 
 
 static func run_tests() -> Array:
@@ -25,15 +25,15 @@ static func _f(v: float) -> String:
 	return String.num(v, 6)
 
 
-static func _add(world: CellWorld, x: int, y: int, sub: int, amt: float, own: int) -> void:
+static func _add(world: CellWorldF, x: int, y: int, sub: int, amt: float, own: int) -> void:
 	world.add_portion(world.idx(x, y), sub, amt, own)
 
 
-static func _air_world(width: int, height: int) -> CellWorld:
+static func _air_world(width: int, height: int) -> CellWorldF:
 	## A world holding air 1.0 as gas in every cell.
-	var w := CellWorld.new(width, height)
+	var w := CellWorldF.new(width, height)
 	for cell in range(w.cell_count):
-		w.add_portion(cell, H.AIR, 1.0, CellWorld.OWNER_GAS)
+		w.add_portion(cell, H.AIR, 1.0, CellWorldF.OWNER_GAS)
 	return w
 
 
@@ -48,53 +48,53 @@ static func _test_kinds() -> Dictionary:
 	## 4 in the order free, pile, closed, wall, sky. Break: compare powder with
 	## > POWDER_SOLID ((3,0) free), or class a half-liquid cell as closed ((5,0)
 	## closed).
-	var w := CellWorld.new(7, 1)
+	var w := CellWorldF.new(7, 1)
 	var p := H.make_props()
-	w.mask[w.idx(0, 0)] = CellWorld.MASK_WALL
-	w.mask[w.idx(1, 0)] = CellWorld.MASK_SKY
-	_add(w, 2, 0, H.SAND, 0.875, CellWorld.OWNER_POWDER)
-	_add(w, 2, 0, H.WATER, CellWorld.LIQ_MIN, CellWorld.OWNER_LIQUID)
-	_add(w, 3, 0, H.SAND, 0.5, CellWorld.OWNER_POWDER)
-	_add(w, 4, 0, H.SAND, 0.49, CellWorld.OWNER_POWDER)
-	_add(w, 5, 0, H.WATER, 0.5, CellWorld.OWNER_LIQUID)
-	var field := GasField.new(w)
+	w.mask[w.idx(0, 0)] = CellWorldF.MASK_WALL
+	w.mask[w.idx(1, 0)] = CellWorldF.MASK_SKY
+	_add(w, 2, 0, H.SAND, 0.875, CellWorldF.OWNER_POWDER)
+	_add(w, 2, 0, H.WATER, CellWorldF.LIQ_MIN, CellWorldF.OWNER_LIQUID)
+	_add(w, 3, 0, H.SAND, 0.5, CellWorldF.OWNER_POWDER)
+	_add(w, 4, 0, H.SAND, 0.49, CellWorldF.OWNER_POWDER)
+	_add(w, 5, 0, H.WATER, 0.5, CellWorldF.OWNER_LIQUID)
+	var field := GasFieldF.new(w)
 	field.refresh_all(w, p)
-	var expected_kind := PackedInt32Array([GasField.KIND_WALL, GasField.KIND_SKY, GasField.KIND_CLOSED,
-		GasField.KIND_PILE, GasField.KIND_FREE, GasField.KIND_FREE, GasField.KIND_FREE])
+	var expected_kind := PackedInt32Array([GasFieldF.KIND_WALL, GasFieldF.KIND_SKY, GasFieldF.KIND_CLOSED,
+		GasFieldF.KIND_PILE, GasFieldF.KIND_FREE, GasFieldF.KIND_FREE, GasFieldF.KIND_FREE])
 	var expected_body := PackedInt32Array([-1, -1, -1, -1, 0, 0, 0])
 	var statics_agree := true
 	for cell in range(w.cell_count):
-		statics_agree = statics_agree and GasField.kind_of(w, cell) == field.kind[cell]
-	var codes_ok := (GasField.KIND_FREE == 0 and GasField.KIND_PILE == 1 and GasField.KIND_CLOSED == 2
-		and GasField.KIND_WALL == 3 and GasField.KIND_SKY == 4)
+		statics_agree = statics_agree and GasFieldF.kind_of(w, cell) == field.kind[cell]
+	var codes_ok := (GasFieldF.KIND_FREE == 0 and GasFieldF.KIND_PILE == 1 and GasFieldF.KIND_CLOSED == 2
+		and GasFieldF.KIND_WALL == 3 and GasFieldF.KIND_SKY == 4)
 	var ok := field.kind == expected_kind and field.body_of == expected_body and statics_agree and codes_ok
 	var msg := ("expected kinds %s (wall, sky, closed, pile, free, free, free), body_of %s, kind_of agreeing "
 		+ "with the cache, codes free 0 pile 1 closed 2 wall 3 sky 4; got kinds %s, body_of %s, kind_of agrees "
 		+ "%s, codes %d/%d/%d/%d/%d") % [
 			str(expected_kind), str(expected_body), str(field.kind), str(field.body_of), str(statics_agree),
-			GasField.KIND_FREE, GasField.KIND_PILE, GasField.KIND_CLOSED, GasField.KIND_WALL, GasField.KIND_SKY]
+			GasFieldF.KIND_FREE, GasFieldF.KIND_PILE, GasFieldF.KIND_CLOSED, GasFieldF.KIND_WALL, GasFieldF.KIND_SKY]
 	return H.result("gas_field_kinds", ok, msg)
 
 
 static func _test_numbers() -> Dictionary:
-	## The caches hold GasPass's definitions. (0,0) air 1 + steam 1 at 60
+	## The caches hold GasPassF's definitions. (0,0) air 1 + steam 1 at 60
 	## degrees: tau = 293 / 333 = 0.879880; capacity = room 1 * tau = 0.879880;
 	## quantity 2; density = mean reference density (0.0012 + 0.0006) / 2 =
 	## 0.0009 times tau = 0.000791892; pressure = 2 / 0.879880 = 2.273038
 	## (within 1e-5, the density within 1e-9). (1,0) sand 1.0 + air 0.1 at
 	## ambient: room 0, so capacity = R_MIN * tau = 0.05; quantity 0.1 (the sand
-	## is not gas); pressure 2. The caches agree with GasPass.tau, capacity,
+	## is not gas); pressure 2. The caches agree with GasPassF.tau, capacity,
 	## density_index and gas_quantity to float32 rounding. Break: drop tau from
 	## capacity (capacity[0] 1, pressure 2), or sum non-gas portions into
 	## quantity (quantity[1] 1.1, pressure 22).
-	var w := CellWorld.new(2, 1)
+	var w := CellWorldF.new(2, 1)
 	var p := H.make_props()
-	_add(w, 0, 0, H.AIR, 1.0, CellWorld.OWNER_GAS)
-	_add(w, 0, 0, H.STEAM, 1.0, CellWorld.OWNER_GAS)
+	_add(w, 0, 0, H.AIR, 1.0, CellWorldF.OWNER_GAS)
+	_add(w, 0, 0, H.STEAM, 1.0, CellWorldF.OWNER_GAS)
 	w.temperature[w.idx(0, 0)] = 60.0
-	_add(w, 1, 0, H.SAND, 1.0, CellWorld.OWNER_POWDER)
-	_add(w, 1, 0, H.AIR, 0.1, CellWorld.OWNER_GAS)
-	var field := GasField.new(w)
+	_add(w, 1, 0, H.SAND, 1.0, CellWorldF.OWNER_POWDER)
+	_add(w, 1, 0, H.AIR, 0.1, CellWorldF.OWNER_GAS)
+	var field := GasFieldF.new(w)
 	field.refresh_all(w, p)
 	var hot_ok := (H.near(field.tau[0], 0.879880, 1e-5) and H.near(field.capacity[0], 0.879880, 1e-5)
 		and H.near(field.quantity[0], 2.0, 1e-5) and H.near(field.density[0], 0.000791892, 1e-9)
@@ -103,12 +103,12 @@ static func _test_numbers() -> Dictionary:
 		and H.near(field.pressure(1), 2.0, 1e-5))
 	var agree_ok := true
 	for cell in range(w.cell_count):
-		agree_ok = (agree_ok and H.near(field.tau[cell], GasPass.tau(w, cell), 1e-7)
-			and H.near(field.capacity[cell], GasPass.capacity(w, cell), 1e-7)
-			and H.near(field.density[cell], GasPass.density_index(w, p, cell), 1e-9)
+		agree_ok = (agree_ok and H.near(field.tau[cell], GasPassF.tau(w, cell), 1e-7)
+			and H.near(field.capacity[cell], GasPassF.capacity(w, cell), 1e-7)
+			and H.near(field.density[cell], GasPassF.density_index(w, p, cell), 1e-9)
 			and H.near(field.quantity[cell], w.gas_quantity(cell), 1e-7))
 	var msg := ("expected (0,0) tau 0.879880, capacity 0.879880, quantity 2, density 0.000791892, pressure "
-		+ "2.273038; (1,0) capacity 0.05, quantity 0.1, pressure 2; caches agreeing with GasPass; got tau %s, "
+		+ "2.273038; (1,0) capacity 0.05, quantity 0.1, pressure 2; caches agreeing with GasPassF; got tau %s, "
 		+ "capacity %s, quantity %s, density %s, pressure %s; capacity %s, quantity %s, pressure %s; agree %s") % [
 			_f(field.tau[0]), _f(field.capacity[0]), _f(field.quantity[0]), String.num_scientific(field.density[0]),
 			_f(field.pressure(0)), _f(field.capacity[1]), _f(field.quantity[1]), _f(field.pressure(1)), str(agree_ok)]
@@ -126,23 +126,23 @@ static func _test_perm() -> Dictionary:
 	## 1e-6). The static perm_of agrees with every cached value. Break: weight
 	## by count instead of amount (0.75 for sand 0.6 + ash 0.2), or leave the
 	## body amount out of the denominator (0.5 for sand 0.3 + body 0.3).
-	var w := CellWorld.new(8, 1)
+	var w := CellWorldF.new(8, 1)
 	var p := H.make_props()
 	p.permeability[H.SAND] = 0.5
 	p.permeability[H.ASH] = 1.0
-	_add(w, 0, 0, H.AIR, 1.0, CellWorld.OWNER_GAS)
-	w.mask[w.idx(1, 0)] = CellWorld.MASK_SKY
-	w.mask[w.idx(2, 0)] = CellWorld.MASK_WALL
-	_add(w, 3, 0, H.SAND, 0.875, CellWorld.OWNER_POWDER)
-	_add(w, 3, 0, H.WATER, CellWorld.LIQ_MIN, CellWorld.OWNER_LIQUID)
-	_add(w, 4, 0, H.SAND, 0.25, CellWorld.OWNER_POWDER)
-	_add(w, 4, 0, H.ASH, 0.25, CellWorld.OWNER_POWDER)
-	_add(w, 5, 0, H.SAND, 0.3, CellWorld.OWNER_POWDER)
-	_add(w, 5, 0, H.IRON, 0.3, CellWorld.OWNER_BODY_BASE)
-	_add(w, 6, 0, H.SAND, 0.6, CellWorld.OWNER_POWDER)
-	_add(w, 6, 0, H.ASH, 0.2, CellWorld.OWNER_POWDER)
-	_add(w, 7, 0, H.SAND, 0.5, CellWorld.OWNER_POWDER)
-	var field := GasField.new(w)
+	_add(w, 0, 0, H.AIR, 1.0, CellWorldF.OWNER_GAS)
+	w.mask[w.idx(1, 0)] = CellWorldF.MASK_SKY
+	w.mask[w.idx(2, 0)] = CellWorldF.MASK_WALL
+	_add(w, 3, 0, H.SAND, 0.875, CellWorldF.OWNER_POWDER)
+	_add(w, 3, 0, H.WATER, CellWorldF.LIQ_MIN, CellWorldF.OWNER_LIQUID)
+	_add(w, 4, 0, H.SAND, 0.25, CellWorldF.OWNER_POWDER)
+	_add(w, 4, 0, H.ASH, 0.25, CellWorldF.OWNER_POWDER)
+	_add(w, 5, 0, H.SAND, 0.3, CellWorldF.OWNER_POWDER)
+	_add(w, 5, 0, H.IRON, 0.3, CellWorldF.OWNER_BODY_BASE)
+	_add(w, 6, 0, H.SAND, 0.6, CellWorldF.OWNER_POWDER)
+	_add(w, 6, 0, H.ASH, 0.2, CellWorldF.OWNER_POWDER)
+	_add(w, 7, 0, H.SAND, 0.5, CellWorldF.OWNER_POWDER)
+	var field := GasFieldF.new(w)
 	field.refresh_all(w, p)
 	var expected := PackedFloat32Array([1.0, 1.0, 0.0, 0.0, 0.75, 0.25, 0.625, 0.5])
 	var values_ok := true
@@ -150,7 +150,7 @@ static func _test_perm() -> Dictionary:
 	var got := PackedStringArray()
 	for cell in range(w.cell_count):
 		values_ok = values_ok and H.near(field.perm[cell], expected[cell], 1e-6)
-		statics_agree = statics_agree and H.near(GasField.perm_of(w, p, cell, field.kind[cell]), field.perm[cell], 1e-6)
+		statics_agree = statics_agree and H.near(GasFieldF.perm_of(w, p, cell, field.kind[cell]), field.perm[cell], 1e-6)
 		got.append(_f(field.perm[cell]))
 	p.permeability[H.SAND] = 0.0
 	field.refresh_cell(w, p, w.idx(7, 0))
@@ -173,19 +173,19 @@ static func _test_kinds_changed() -> Dictionary:
 	## (true after the air change), or never (false after the sand).
 	var w := _air_world(3, 1)
 	var p := H.make_props()
-	var fresh := GasField.new(w)
+	var fresh := GasFieldF.new(w)
 	var fresh_before := fresh.kinds_changed
 	fresh.refresh_cell(w, p, 0)
 	var fresh_after := fresh.kinds_changed
-	var field := GasField.new(w)
+	var field := GasFieldF.new(w)
 	field.refresh_all(w, p)
 	var after_all := field.kinds_changed
 	var count_all := field.body_count
 	var mid := w.idx(1, 0)
-	w.amount[mid * CellWorld.SLOTS] = 2.0
+	w.amount[mid * CellWorldF.SLOTS] = 2.0
 	field.refresh_cell(w, p, mid)
 	var after_air := field.kinds_changed
-	w.add_portion(mid, H.SAND, 1.0, CellWorld.OWNER_POWDER)
+	w.add_portion(mid, H.SAND, 1.0, CellWorldF.OWNER_POWDER)
 	field.refresh_cell(w, p, mid)
 	var after_sand := field.kinds_changed
 	field.rebuild_bodies(w)
@@ -219,8 +219,8 @@ static func _test_bodies() -> Dictionary:
 	var w := _air_world(5, 3)
 	var p := H.make_props()
 	for y in range(3):
-		w.mask[w.idx(2, y)] = CellWorld.MASK_WALL
-	var field := GasField.new(w)
+		w.mask[w.idx(2, y)] = CellWorldF.MASK_WALL
+	var field := GasFieldF.new(w)
 	field.refresh_all(w, p)
 	var split_body := PackedInt32Array([0, 0, -1, 1, 1, 0, 0, -1, 1, 1, 0, 0, -1, 1, 1])
 	var split_ok := (field.body_count == 2 and field.body_start == PackedInt32Array([0, 6])
@@ -230,7 +230,7 @@ static func _test_bodies() -> Dictionary:
 	var split := "%d bodies, start %s, size %s, cells %s, body_of %s" % [
 		field.body_count, str(field.body_start), str(field.body_size), str(field.body_cells), str(field.body_of)]
 	var gap := w.idx(2, 1)
-	w.mask[gap] = CellWorld.MASK_OPEN
+	w.mask[gap] = CellWorldF.MASK_OPEN
 	field.refresh_cell(w, p, gap)
 	var open_changed := field.kinds_changed
 	field.rebuild_bodies(w)
@@ -238,27 +238,27 @@ static func _test_bodies() -> Dictionary:
 		and field.body_cells == PackedInt32Array([0, 1, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 14]))
 	var joined := "changed %s, %d bodies, size %s, cells %s" % [
 		str(open_changed), field.body_count, str(field.body_size), str(field.body_cells)]
-	w.add_portion(gap, H.SAND, 1.0, CellWorld.OWNER_POWDER)
+	w.add_portion(gap, H.SAND, 1.0, CellWorldF.OWNER_POWDER)
 	field.refresh_cell(w, p, gap)
 	var pile_changed := field.kinds_changed
 	field.rebuild_bodies(w)
-	var pile_ok := (pile_changed and field.kind[gap] == GasField.KIND_PILE and field.body_count == 2
+	var pile_ok := (pile_changed and field.kind[gap] == GasFieldF.KIND_PILE and field.body_count == 2
 		and field.body_of == split_body and field.body_cells.size() == 12)
 	var pile := "changed %s, kind %d, %d bodies, body_of[7] %d, %d members" % [
 		str(pile_changed), field.kind[gap], field.body_count, field.body_of[gap], field.body_cells.size()]
-	w.amount[gap * CellWorld.SLOTS + w.find_portion(gap, H.SAND, CellWorld.OWNER_POWDER)] = 0.875
-	w.add_portion(gap, H.WATER, CellWorld.LIQ_MIN, CellWorld.OWNER_LIQUID)
+	w.amount[gap * CellWorldF.SLOTS + w.find_portion(gap, H.SAND, CellWorldF.OWNER_POWDER)] = 0.875
+	w.add_portion(gap, H.WATER, CellWorldF.LIQ_MIN, CellWorldF.OWNER_LIQUID)
 	field.refresh_cell(w, p, gap)
 	var closed_changed := field.kinds_changed
 	field.rebuild_bodies(w)
-	var closed_ok := (closed_changed and field.kind[gap] == GasField.KIND_CLOSED and field.body_count == 2
+	var closed_ok := (closed_changed and field.kind[gap] == GasFieldF.KIND_CLOSED and field.body_count == 2
 		and field.body_of == split_body)
 	var closed := "changed %s, kind %d, %d bodies, body_of[7] %d" % [
 		str(closed_changed), field.kind[gap], field.body_count, field.body_of[gap]]
 	var corner_world := _air_world(2, 2)
-	corner_world.mask[corner_world.idx(0, 0)] = CellWorld.MASK_WALL
-	corner_world.mask[corner_world.idx(1, 1)] = CellWorld.MASK_WALL
-	var corner_field := GasField.new(corner_world)
+	corner_world.mask[corner_world.idx(0, 0)] = CellWorldF.MASK_WALL
+	corner_world.mask[corner_world.idx(1, 1)] = CellWorldF.MASK_WALL
+	var corner_field := GasFieldF.new(corner_world)
 	corner_field.refresh_all(corner_world, p)
 	var corner_ok := (corner_field.body_count == 2 and corner_field.body_size == PackedInt32Array([1, 1])
 		and corner_field.body_cells == PackedInt32Array([1, 2]) and corner_field.body_of == PackedInt32Array([-1, 0, 1, -1]))
@@ -269,7 +269,7 @@ static func _test_bodies() -> Dictionary:
 		+ "opened: kinds_changed, 1 body of 13 ascending; pile: kinds_changed, kind %d, 2 bodies, body_of[7] -1, 12 "
 		+ "members; closed: kinds_changed, kind %d, 2 bodies, body_of[7] -1; corner: 2 bodies of one, cells [1, 2]; "
 		+ "got split: %s; opened: %s; pile: %s; closed: %s; corner: %s") % [
-			GasField.KIND_PILE, GasField.KIND_CLOSED, split, joined, pile, closed, corner]
+			GasFieldF.KIND_PILE, GasFieldF.KIND_CLOSED, split, joined, pile, closed, corner]
 	return H.result("gas_field_bodies", ok, msg)
 
 
@@ -283,11 +283,11 @@ static func _test_touches_sky() -> Dictionary:
 	## Break: make the sky cell a member (size 16 in the first case), or test
 	## adjacency against the cell's own mask (sky_adjacent[1] 0).
 	var p := H.make_props()
-	var w := CellWorld.new(1, 16)
-	w.mask[w.idx(0, 0)] = CellWorld.MASK_SKY
+	var w := CellWorldF.new(1, 16)
+	w.mask[w.idx(0, 0)] = CellWorldF.MASK_SKY
 	for y in range(1, 16):
-		_add(w, 0, y, H.AIR, 1.0, CellWorld.OWNER_GAS)
-	var field := GasField.new(w)
+		_add(w, 0, y, H.AIR, 1.0, CellWorldF.OWNER_GAS)
+	var field := GasFieldF.new(w)
 	field.refresh_all(w, p)
 	var sky_ok := (field.body_count == 1 and field.body_touches_sky[0] == 1 and field.sky_adjacent[1] == 1
 		and field.sky_adjacent[2] == 0 and field.body_of[0] == -1 and field.sky_adjacent[0] == 0
@@ -295,10 +295,10 @@ static func _test_touches_sky() -> Dictionary:
 	var sky := "%d bodies, touches_sky %s, sky_adjacent[0..2] %d %d %d, body_of[0] %d, size %s" % [
 		field.body_count, str(field.body_touches_sky), field.sky_adjacent[0], field.sky_adjacent[1],
 		field.sky_adjacent[2], field.body_of[0], str(field.body_size)]
-	var w2 := CellWorld.new(1, 16)
+	var w2 := CellWorldF.new(1, 16)
 	for y in range(1, 16):
-		_add(w2, 0, y, H.AIR, 1.0, CellWorld.OWNER_GAS)
-	var field2 := GasField.new(w2)
+		_add(w2, 0, y, H.AIR, 1.0, CellWorldF.OWNER_GAS)
+	var field2 := GasFieldF.new(w2)
 	field2.refresh_all(w2, p)
 	var open_ok := (field2.body_count == 1 and field2.body_touches_sky[0] == 0 and field2.body_of[0] == 0
 		and field2.sky_adjacent[1] == 0 and field2.body_size == PackedInt32Array([16]))
@@ -322,11 +322,11 @@ static func _test_touch_refresh() -> Dictionary:
 	## refresh).
 	var w := _air_world(2, 1)
 	var p := H.make_props()
-	var field := GasField.new(w)
+	var field := GasFieldF.new(w)
 	field.refresh_all(w, p)
 	field.begin_tick()
 	var right := w.idx(1, 0)
-	var slot := right * CellWorld.SLOTS + w.find_portion(right, H.AIR, CellWorld.OWNER_GAS)
+	var slot := right * CellWorldF.SLOTS + w.find_portion(right, H.AIR, CellWorldF.OWNER_GAS)
 	w.amount[slot] = 3.0
 	field.touch(right)
 	field.touch(right)
@@ -358,13 +358,13 @@ static func _test_compacts_dust() -> Dictionary:
 	## refresh_cell compacts dust first (plan decision 5): a cell holding steam
 	## 1e-8 (at or below AMOUNT_EPS) and air 1.0 ends with count 1, the steam
 	## gone and quantity 1.0. Break: skip the compact (count 2, steam slot 0).
-	var w := CellWorld.new(1, 1)
+	var w := CellWorldF.new(1, 1)
 	var p := H.make_props()
-	w.add_portion(0, H.STEAM, 1e-8, CellWorld.OWNER_GAS)
-	w.add_portion(0, H.AIR, 1.0, CellWorld.OWNER_GAS)
-	var field := GasField.new(w)
+	w.add_portion(0, H.STEAM, 1e-8, CellWorldF.OWNER_GAS)
+	w.add_portion(0, H.AIR, 1.0, CellWorldF.OWNER_GAS)
+	var field := GasFieldF.new(w)
 	field.refresh_cell(w, p, 0)
-	var steam_slot := w.find_portion(0, H.STEAM, CellWorld.OWNER_GAS)
+	var steam_slot := w.find_portion(0, H.STEAM, CellWorldF.OWNER_GAS)
 	var ok := w.count[0] == 1 and steam_slot == -1 and is_equal_approx(field.quantity[0], 1.0)
 	var msg := "expected count 1, no steam slot and quantity 1 after one refresh; got count %d, steam slot %d, quantity %s" % [
 		w.count[0], steam_slot, _f(field.quantity[0])]

@@ -1,4 +1,4 @@
-class_name HeatPass
+class_name HeatPassF
 extends RefCounted
 ## Conduction between cells, sources and boundary relaxation (spec section 7).
 ## Energy moves; temperature follows from energy over thermal mass. Visits
@@ -31,7 +31,7 @@ var _touched := PackedInt32Array()
 var _tick := 0
 
 
-func run(world: CellWorld, props: CellProps, burner_cells: PackedInt32Array,
+func run(world: CellWorldF, props: CellProps, burner_cells: PackedInt32Array,
 		boundary_cells: PackedInt32Array, sleep: ChunkSleep, dt: float) -> void:
 	## One heat tick: conduction over the visited chunks (substeps times), the
 	## burner, then the boundary. Writes world.temperature, marks the cells
@@ -59,7 +59,7 @@ func run(world: CellWorld, props: CellProps, burner_cells: PackedInt32Array,
 	for cell in boundary_cells:
 		_prep(world, props, cell)
 		var t := _energy[cell] / _mass[cell]
-		t += (CellWorld.T_AMBIENT - t) * minf(1.0, BOUNDARY_RATE * dt)
+		t += (CellWorldF.T_AMBIENT - t) * minf(1.0, BOUNDARY_RATE * dt)
 		_energy[cell] = t * _mass[cell]
 	for cell in _touched:
 		var t := _energy[cell] / _mass[cell]
@@ -74,7 +74,7 @@ static func _visits(sleep: ChunkSleep, chunk: int) -> bool:
 	return sleep.heat_active[chunk] == 1 or sleep.active[chunk] == 1
 
 
-func _prep(world: CellWorld, props: CellProps, cell: int) -> void:
+func _prep(world: CellWorldF, props: CellProps, cell: int) -> void:
 	## Caches mass, energy and conductivity of a cell once per tick.
 	if _stamp[cell] == _tick:
 		return
@@ -85,16 +85,16 @@ func _prep(world: CellWorld, props: CellProps, cell: int) -> void:
 	_touched.append(cell)
 
 
-func _conduct_chunk(world: CellWorld, props: CellProps, sleep: ChunkSleep, chunk: int,
+func _conduct_chunk(world: CellWorldF, props: CellProps, sleep: ChunkSleep, chunk: int,
 		dt: float, next_active: PackedInt32Array) -> void:
 	## Exchanges the right and down pair of every cell in chunk (including the
 	## pairs that cross into the chunks to the right and below), plus the left
 	## and up pairs that cross in from chunks the pass does not visit, so every
 	## cross pair is exchanged exactly once.
-	var cx0 := (chunk % sleep.chunks_x) * CellWorld.CHUNK
-	var cy0 := int(float(chunk) / float(sleep.chunks_x)) * CellWorld.CHUNK
-	var x1 := mini(cx0 + CellWorld.CHUNK, world.width)
-	var y1 := mini(cy0 + CellWorld.CHUNK, world.height)
+	var cx0 := (chunk % sleep.chunks_x) * CellWorldF.CHUNK
+	var cy0 := int(float(chunk) / float(sleep.chunks_x)) * CellWorldF.CHUNK
+	var x1 := mini(cx0 + CellWorldF.CHUNK, world.width)
+	var y1 := mini(cy0 + CellWorldF.CHUNK, world.height)
 	var left_sleeps := cx0 > 0 and not _visits(sleep, chunk - 1)
 	var up_sleeps := cy0 > 0 and not _visits(sleep, chunk - sleep.chunks_x)
 	for y in range(cy0, y1):
@@ -110,7 +110,7 @@ func _conduct_chunk(world: CellWorld, props: CellProps, sleep: ChunkSleep, chunk
 				_exchange(world, props, sleep, cell - world.width, cell, dt, next_active)
 
 
-func _exchange(world: CellWorld, props: CellProps, sleep: ChunkSleep, a: int, b: int,
+func _exchange(world: CellWorldF, props: CellProps, sleep: ChunkSleep, a: int, b: int,
 		dt: float, next_active: PackedInt32Array) -> void:
 	## Moves energy between two neighbours (spec 7.2). The clamp is a quarter of
 	## the energy that would equalise the pair, so four neighbours can never push

@@ -21,13 +21,13 @@ func _ready() -> void:
 	add_child(_label)
 
 
-func show_cell(world: CellWorld, props: CellProps, sleep: ChunkSleep, cell: int) -> void:
+func show_cell(world: CellWorldF, props: CellProps, sleep: ChunkSleep, cell: int) -> void:
 	## Replaces the panel text with describe() for cell; the sandbox calls it
 	## every frame with the hovered or pinned cell.
 	_label.text = describe(world, props, sleep, cell)
 
 
-static func describe(world: CellWorld, props: CellProps, sleep: ChunkSleep, cell: int) -> String:
+static func describe(world: CellWorldF, props: CellProps, sleep: ChunkSleep, cell: int) -> String:
 	## One line of coordinates, mask and chunk state; one of temperature, room
 	## and pressure; the wall material for a wall; then one line per portion
 	## with substance, amount, owner and, for a dissolved one, its solvent slot.
@@ -35,10 +35,10 @@ static func describe(world: CellWorld, props: CellProps, sleep: ChunkSleep, cell
 	var lines := PackedStringArray()
 	var state := "active" if sleep.is_active(cell) else "asleep"
 	lines.append("cell (%d, %d)  %s  chunk %s" % [world.cell_x(cell), world.cell_y(cell), mask_names[world.mask[cell]], state])
-	lines.append("T %.1f  room %.2f  P %.2f" % [world.temperature[cell], world.room(cell), GasPass.pressure(world, cell)])
-	if world.mask[cell] == CellWorld.MASK_WALL:
+	lines.append("T %.1f  room %.2f  P %.2f" % [world.temperature[cell], world.room(cell), GasPassF.pressure(world, cell)])
+	if world.mask[cell] == CellWorldF.MASK_WALL:
 		lines.append("wall material %s" % props.names[world.wall_substance[cell]])
-	var base := cell * CellWorld.SLOTS
+	var base := cell * CellWorldF.SLOTS
 	for s in range(world.count[cell]):
 		var i := base + s
 		var suffix := ""
@@ -51,12 +51,12 @@ static func describe(world: CellWorld, props: CellProps, sleep: ChunkSleep, cell
 static func owner_name(own: int) -> String:
 	## An owner code as a word: powder, gas, liquid, "body N", or none.
 	match own:
-		CellWorld.OWNER_POWDER:
+		CellWorldF.OWNER_POWDER:
 			return "powder"
-		CellWorld.OWNER_GAS:
+		CellWorldF.OWNER_GAS:
 			return "gas"
-		CellWorld.OWNER_LIQUID:
+		CellWorldF.OWNER_LIQUID:
 			return "liquid"
-	if own >= CellWorld.OWNER_BODY_BASE:
-		return "body %d" % (own - CellWorld.OWNER_BODY_BASE)
+	if own >= CellWorldF.OWNER_BODY_BASE:
+		return "body %d" % (own - CellWorldF.OWNER_BODY_BASE)
 	return "none"

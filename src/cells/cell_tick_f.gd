@@ -1,20 +1,20 @@
-class_name CellTick
+class_name CellTickF
 extends RefCounted
 ## Runs one cell-world tick in spec 10.2 order. Synchronous in plan 1. Plan 4
 ## calls run_tick from a worker thread unchanged, which is why nothing in here
 ## touches the scene tree: messages and timings are collected, not logged.
 
 ## The arrays every pass reads and writes.
-var world: CellWorld
+var world: CellWorldF
 ## Per-substance properties, indexed by substance id.
 var props: CellProps
 ## Static mask and the cell lists the heat and gas passes take.
 var vessel: Vessel
 ## Chunk activity flags; begin_tick() runs before the passes each tick.
 var sleep: ChunkSleep
-var heat := HeatPass.new()
-var powder := PowderPass.new()
-var gas := GasPass.new()
+var heat := HeatPassF.new()
+var powder := PowderPassF.new()
+var gas := GasPassF.new()
 ## Ticks run so far, and the index of the next one.
 var tick_index := 0
 ## With tick_index, the seed of the powder RNG each tick (spec 6.7).
@@ -25,12 +25,12 @@ var timings_ms: Dictionary = {}
 var messages := PackedStringArray()
 
 
-func _init(p_world: CellWorld, p_props: CellProps, p_vessel: Vessel) -> void:
+func _init(p_world: CellWorldF, p_props: CellProps, p_vessel: Vessel) -> void:
 	## Binds the world, props and vessel; the sleep tracker starts awake.
 	world = p_world
 	props = p_props
 	vessel = p_vessel
-	sleep = ChunkSleep.new(world)
+	sleep = ChunkSleep.new(world.width, world.height)
 
 
 func run_tick() -> void:
@@ -38,7 +38,7 @@ func run_tick() -> void:
 	## the tick index, sleep flags, heat, powder, gas; then the timings and the
 	## messages of the tick. The powder pass holds the only RNG, so the same
 	## seed and inputs give the same arrays.
-	var dt := CellWorld.TICK_DT
+	var dt := CellWorldF.TICK_DT
 	messages.clear()
 	world.begin_tick()
 	powder.rng.seed = hash([run_seed, tick_index])

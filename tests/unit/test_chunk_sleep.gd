@@ -2,7 +2,7 @@ class_name TestChunkSleep
 extends RefCounted
 ## Unit tests for chunk activity (spec 6.7).
 
-const H := preload("res://tests/unit/cell_test_helpers.gd")
+const H := preload("res://tests/unit/cell_test_helpers_f.gd")
 
 
 static func run_tests() -> Array:
@@ -25,8 +25,8 @@ static func _active_chunks(s: ChunkSleep) -> String:
 
 static func _test_chunk_grid_and_mapping() -> Dictionary:
 	## 12x9 chunks of 8 cells.
-	var w := CellWorld.new()
-	var s := ChunkSleep.new(w)
+	var w := CellWorldF.new()
+	var s := ChunkSleep.new(w.width, w.height)
 	var ok := s.chunks_x == 12 and s.chunks_y == 9 and s.chunk_count == 108
 	ok = ok and s.chunk_of(w.idx(0, 0)) == 0 and s.chunk_of(w.idx(95, 71)) == 107
 	ok = ok and s.chunk_of(w.idx(8, 7)) == 1 and s.chunk_of(w.idx(7, 8)) == 12
@@ -40,8 +40,8 @@ static func _test_chunk_grid_and_mapping() -> Dictionary:
 static func _test_changed_wakes_neighbours_for_one_tick() -> Dictionary:
 	## A new tracker starts awake; a changed chunk wakes itself and its 8
 	## neighbours for one tick.
-	var w := CellWorld.new()
-	var s := ChunkSleep.new(w)
+	var w := CellWorldF.new()
+	var s := ChunkSleep.new(w.width, w.height)
 	var count_new := s.active_count()
 	s.begin_tick()
 	s.begin_tick()
@@ -69,8 +69,8 @@ static func _test_changed_wakes_neighbours_for_one_tick() -> Dictionary:
 
 static func _test_partial_chunks_on_odd_sizes() -> Dictionary:
 	## 10x10 world has 2x2 chunks and every cell maps inside.
-	var w := CellWorld.new(10, 10)
-	var s := ChunkSleep.new(w)
+	var w := CellWorldF.new(10, 10)
+	var s := ChunkSleep.new(w.width, w.height)
 	var ok := s.chunks_x == 2 and s.chunks_y == 2 and s.chunk_of(w.idx(9, 9)) == 3
 	ok = ok and s.chunk_of(w.idx(9, 0)) == 1 and s.chunk_of(w.idx(0, 9)) == 2
 	s.begin_tick()
@@ -102,8 +102,8 @@ static func _test_starts_awake_and_mark_all() -> Dictionary:
 	## 3x2 chunks); begin_tick computes active from changed and clears changed but
 	## leaves heat_active alone; mark_all sets all three again. Break: skip
 	## mark_all in _init, or clear heat_active in begin_tick.
-	var w := CellWorld.new(20, 12)
-	var s := ChunkSleep.new(w)
+	var w := CellWorldF.new(20, 12)
+	var s := ChunkSleep.new(w.width, w.height)
 	var sized := s.chunk_count == 6 and s.changed.size() == 6 and s.active.size() == 6 and s.heat_active.size() == 6
 	var fresh := _sum(s.changed) == 6 and s.active_count() == 6 and _sum(s.heat_active) == 6
 	s.begin_tick()

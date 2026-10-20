@@ -2,7 +2,7 @@ class_name TestVessel
 extends RefCounted
 ## Unit tests for the vessel mask (spec 4.4).
 
-const H := preload("res://tests/unit/cell_test_helpers.gd")
+const H := preload("res://tests/unit/cell_test_helpers_f.gd")
 
 
 static func run_tests() -> Array:
@@ -19,16 +19,16 @@ static func run_tests() -> Array:
 static func _mask_name(m: int) -> String:
 	## OPEN, WALL or SKY for a result message; the raw value when out of range.
 	match m:
-		CellWorld.MASK_OPEN:
+		CellWorldF.MASK_OPEN:
 			return "OPEN"
-		CellWorld.MASK_WALL:
+		CellWorldF.MASK_WALL:
 			return "WALL"
-		CellWorld.MASK_SKY:
+		CellWorldF.MASK_SKY:
 			return "SKY"
 	return str(m)
 
 
-static func _probes(w: CellWorld, points: Array[Vector2i]) -> String:
+static func _probes(w: CellWorldF, points: Array[Vector2i]) -> String:
 	## "(x,y)=NAME" for each point, for a result message.
 	var parts := PackedStringArray()
 	for p in points:
@@ -38,18 +38,18 @@ static func _probes(w: CellWorld, points: Array[Vector2i]) -> String:
 
 static func _test_shape_at_full_size() -> Dictionary:
 	## Straight walls above cy, ellipse below, open above the rim.
-	var w := CellWorld.new()
+	var w := CellWorldF.new()
 	var v := Vessel.build(w, H.IRON)
 	var ok := v.rim_y == 12
-	ok = ok and w.mask[w.idx(48, 40)] == CellWorld.MASK_OPEN
-	ok = ok and w.mask[w.idx(2, 39)] == CellWorld.MASK_OPEN
-	ok = ok and w.mask[w.idx(1, 39)] == CellWorld.MASK_WALL
-	ok = ok and w.mask[w.idx(48, 70)] == CellWorld.MASK_OPEN
-	ok = ok and w.mask[w.idx(48, 71)] == CellWorld.MASK_WALL
-	ok = ok and w.mask[w.idx(5, 65)] == CellWorld.MASK_WALL
-	ok = ok and w.mask[w.idx(0, 5)] == CellWorld.MASK_SKY
-	ok = ok and w.mask[w.idx(0, 12)] == CellWorld.MASK_WALL
-	ok = ok and w.mask[w.idx(40, 3)] == CellWorld.MASK_OPEN
+	ok = ok and w.mask[w.idx(48, 40)] == CellWorldF.MASK_OPEN
+	ok = ok and w.mask[w.idx(2, 39)] == CellWorldF.MASK_OPEN
+	ok = ok and w.mask[w.idx(1, 39)] == CellWorldF.MASK_WALL
+	ok = ok and w.mask[w.idx(48, 70)] == CellWorldF.MASK_OPEN
+	ok = ok and w.mask[w.idx(48, 71)] == CellWorldF.MASK_WALL
+	ok = ok and w.mask[w.idx(5, 65)] == CellWorldF.MASK_WALL
+	ok = ok and w.mask[w.idx(0, 5)] == CellWorldF.MASK_SKY
+	ok = ok and w.mask[w.idx(0, 12)] == CellWorldF.MASK_WALL
+	ok = ok and w.mask[w.idx(40, 3)] == CellWorldF.MASK_OPEN
 	ok = ok and w.wall_substance[w.idx(1, 39)] == H.IRON
 	var points: Array[Vector2i] = [Vector2i(48, 40), Vector2i(2, 39), Vector2i(1, 39), Vector2i(48, 70),
 		Vector2i(48, 71), Vector2i(5, 65), Vector2i(0, 5), Vector2i(0, 12), Vector2i(40, 3)]
@@ -62,20 +62,20 @@ static func _test_shape_at_full_size() -> Dictionary:
 
 static func _test_sky_edge_and_burner_cells() -> Dictionary:
 	## Sky on top and above the rim, burner under the lowest open row.
-	var w := CellWorld.new()
+	var w := CellWorldF.new()
 	var v := Vessel.build(w, H.IRON)
 	var ok := v.sky_cells.size() == 96 + 2 * 11
 	ok = ok and v.burner_cells.has(w.idx(48, 71))
 	for cell in v.burner_cells:
-		ok = ok and w.mask[cell] == CellWorld.MASK_WALL
-		ok = ok and w.mask[cell - w.width] == CellWorld.MASK_OPEN
+		ok = ok and w.mask[cell] == CellWorldF.MASK_WALL
+		ok = ok and w.mask[cell - w.width] == CellWorldF.MASK_OPEN
 	ok = ok and v.edge_wall_cells.has(w.idx(0, 71)) and v.edge_wall_cells.has(w.idx(95, 12))
 	ok = ok and not v.edge_wall_cells.has(w.idx(0, 5))
 	ok = ok and v.boundary_cells.size() == v.edge_wall_cells.size() + v.sky_cells.size()
 	# First burner cell that is not a wall with an open cell above it, for the message.
 	var bad_burner := "none"
 	for cell in v.burner_cells:
-		if w.mask[cell] != CellWorld.MASK_WALL or w.mask[cell - w.width] != CellWorld.MASK_OPEN:
+		if w.mask[cell] != CellWorldF.MASK_WALL or w.mask[cell - w.width] != CellWorldF.MASK_OPEN:
 			bad_burner = "(%d,%d)=%s above=%s" % [w.cell_x(cell), w.cell_y(cell),
 				_mask_name(w.mask[cell]), _mask_name(w.mask[cell - w.width])]
 			break
@@ -92,11 +92,11 @@ static func _test_sky_edge_and_burner_cells() -> Dictionary:
 
 static func _test_small_world_builds() -> Dictionary:
 	## 8x8 world has walls, open cells and burner cells.
-	var w := CellWorld.new(8, 8)
+	var w := CellWorldF.new(8, 8)
 	var v := Vessel.build(w, H.IRON)
 	var walls := 0
 	for cell in range(w.cell_count):
-		if w.mask[cell] == CellWorld.MASK_WALL:
+		if w.mask[cell] == CellWorldF.MASK_WALL:
 			walls += 1
 	var ok := walls > 0 and walls < w.cell_count and v.burner_cells.size() > 0 and v.rim_y == 1
 	var msg := ("expected 0 < walls < %d, burner cells > 0, rim_y 1; "
@@ -107,7 +107,7 @@ static func _test_small_world_builds() -> Dictionary:
 
 static func _test_burner_not_boundary() -> Dictionary:
 	## A source is not a sink: no burner cell is an edge wall or a boundary cell.
-	var w := CellWorld.new()
+	var w := CellWorldF.new()
 	var v := Vessel.build(w, H.IRON)
 	var ok := true
 	var first_leak := "none"
@@ -134,7 +134,7 @@ static func _test_one_burner_per_column() -> Dictionary:
 	## 213 edge walls, 118 sky, 331 boundary cells = edge walls then sky, no
 	## duplicate, no burner cell. Break: let a burner cell into edge_wall_cells, or
 	## append a burner for every wall below an open cell instead of the lowest.
-	var w := CellWorld.new()
+	var w := CellWorldF.new()
 	var v := Vessel.build(w, H.IRON)
 	var per_column := PackedInt32Array()
 	per_column.resize(w.width)
@@ -144,7 +144,7 @@ static func _test_one_burner_per_column() -> Dictionary:
 		per_column[x] += 1
 		var y_low := -1
 		for y in range(w.height - 1, -1, -1):
-			if w.mask[w.idx(x, y)] != CellWorld.MASK_WALL:
+			if w.mask[w.idx(x, y)] != CellWorldF.MASK_WALL:
 				y_low = y
 				break
 		if w.cell_y(cell) != y_low + 1 and misplaced == "none":
@@ -184,13 +184,13 @@ static func _test_build_writes_mask_only() -> Dictionary:
 	## elsewhere) and nothing else: portions, temperature, carry and settled
 	## survive; a second build gives the same mask and lists. Break: clear count
 	## or temperature in build, or leave wall_substance stale on open cells.
-	var w := CellWorld.new(16, 16)
+	var w := CellWorldF.new(16, 16)
 	var c := w.idx(8, 8)
-	w.add_portion(c, H.SAND, 0.4, CellWorld.OWNER_POWDER)
+	w.add_portion(c, H.SAND, 0.4, CellWorldF.OWNER_POWDER)
 	w.temperature[c] = 50.0
 	w.fall_carry[c] = 0.3
 	w.settled[c] = 1
-	w.mask.fill(CellWorld.MASK_WALL)
+	w.mask.fill(CellWorldF.MASK_WALL)
 	w.wall_substance.fill(H.ASH)
 	var sub0: PackedInt32Array = w.substance.duplicate()
 	var amt0: PackedFloat32Array = w.amount.duplicate()
@@ -205,8 +205,8 @@ static func _test_build_writes_mask_only() -> Dictionary:
 	var walls := 0
 	var bad_material := "none"
 	for cell in range(w.cell_count):
-		var want := H.IRON if w.mask[cell] == CellWorld.MASK_WALL else 0
-		if w.mask[cell] == CellWorld.MASK_WALL:
+		var want := H.IRON if w.mask[cell] == CellWorldF.MASK_WALL else 0
+		if w.mask[cell] == CellWorldF.MASK_WALL:
 			walls += 1
 		if w.wall_substance[cell] != want and bad_material == "none":
 			bad_material = "(%d,%d) mask %s material %d" % [w.cell_x(cell), w.cell_y(cell),
@@ -218,7 +218,7 @@ static func _test_build_writes_mask_only() -> Dictionary:
 		and v2.burner_cells == v.burner_cells and v2.sky_cells == v.sky_cells
 		and v2.edge_wall_cells == v.edge_wall_cells and v2.boundary_cells == v.boundary_cells)
 	var ok := untouched and bad_material == "none" and walls > 0 and walls < w.cell_count and idempotent
-	ok = ok and w.mask[c] == CellWorld.MASK_OPEN and w.count[c] == 1
+	ok = ok and w.mask[c] == CellWorldF.MASK_OPEN and w.count[c] == 1
 	var msg := ("expected portions, temperature, carry and settled untouched, iron on every wall and 0 "
 		+ "elsewhere, 0 < walls < 256, (8,8) open with its portion, a second build identical; got "
 		+ "untouched %s, bad material %s, walls %d, (8,8) mask %s count %d, idempotent %s") % [

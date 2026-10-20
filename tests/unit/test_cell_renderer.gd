@@ -3,7 +3,7 @@ extends RefCounted
 ## Unit tests for the cell-layer encoding and palette (spec 11.1). Textures are
 ## not created here because the headless runner has no rendering device.
 
-const H := preload("res://tests/unit/cell_test_helpers.gd")
+const H := preload("res://tests/unit/cell_test_helpers_f.gd")
 
 
 static func run_tests() -> Array:
@@ -34,17 +34,17 @@ static func _color(c: Color) -> String:
 
 static func _test_encode_cells() -> Dictionary:
 	## solid id with partial flag, wall flag, gas id and quantity byte
-	var w := CellWorld.new(3, 2)
+	var w := CellWorldF.new(3, 2)
 	var p := H.make_props()
-	w.add_portion(w.idx(0, 0), H.SAND, 1.0, CellWorld.OWNER_POWDER)
-	w.add_portion(w.idx(1, 0), H.SAND, 0.5, CellWorld.OWNER_POWDER)
-	w.add_portion(w.idx(2, 0), H.SAND, 0.2, CellWorld.OWNER_POWDER)
-	w.mask[w.idx(0, 1)] = CellWorld.MASK_WALL
+	w.add_portion(w.idx(0, 0), H.SAND, 1.0, CellWorldF.OWNER_POWDER)
+	w.add_portion(w.idx(1, 0), H.SAND, 0.5, CellWorldF.OWNER_POWDER)
+	w.add_portion(w.idx(2, 0), H.SAND, 0.2, CellWorldF.OWNER_POWDER)
+	w.mask[w.idx(0, 1)] = CellWorldF.MASK_WALL
 	w.wall_substance[w.idx(0, 1)] = H.IRON
-	w.add_portion(w.idx(1, 1), H.AIR, 1.0, CellWorld.OWNER_GAS)
-	w.add_portion(w.idx(1, 1), H.STEAM, 1.0, CellWorld.OWNER_GAS)
-	w.add_portion(w.idx(2, 1), H.ASH, 0.3, CellWorld.OWNER_POWDER)
-	w.add_portion(w.idx(2, 1), H.SAND, 0.6, CellWorld.OWNER_POWDER)
+	w.add_portion(w.idx(1, 1), H.AIR, 1.0, CellWorldF.OWNER_GAS)
+	w.add_portion(w.idx(1, 1), H.STEAM, 1.0, CellWorldF.OWNER_GAS)
+	w.add_portion(w.idx(2, 1), H.ASH, 0.3, CellWorldF.OWNER_POWDER)
+	w.add_portion(w.idx(2, 1), H.SAND, 0.6, CellWorldF.OWNER_POWDER)
 	var bytes := PackedByteArray()
 	bytes.resize(w.cell_count * 4)
 	CellRenderer.encode_cells(w, p, bytes)
@@ -87,15 +87,15 @@ static func _test_encode_thresholds() -> Dictionary:
 	## draws empty; B is the larger of two non-air gases and A its quantity over
 	## 2 scaled to 255 (0.8 gives 102), clamped (3.0 gives 255, none gives 0);
 	## air alone gives B 0 and A 0. Break: use <= RENDER_SOLID, or skip the clamp.
-	var w := CellWorld.new(4, 2)
+	var w := CellWorldF.new(4, 2)
 	var p := H.make_props()
-	w.add_portion(w.idx(0, 0), H.SAND, 0.25, CellWorld.OWNER_POWDER)
-	w.add_portion(w.idx(1, 0), H.SAND, 0.75, CellWorld.OWNER_POWDER)
-	w.add_portion(w.idx(2, 0), H.STEAM, 0.3, CellWorld.OWNER_GAS)
-	w.add_portion(w.idx(2, 0), H.ASH, 0.8, CellWorld.OWNER_GAS)
-	w.add_portion(w.idx(3, 0), H.STEAM, 3.0, CellWorld.OWNER_GAS)
-	w.add_portion(w.idx(1, 1), H.AIR, 1.0, CellWorld.OWNER_GAS)
-	w.add_portion(w.idx(2, 1), H.SAND, 0.24, CellWorld.OWNER_POWDER)
+	w.add_portion(w.idx(0, 0), H.SAND, 0.25, CellWorldF.OWNER_POWDER)
+	w.add_portion(w.idx(1, 0), H.SAND, 0.75, CellWorldF.OWNER_POWDER)
+	w.add_portion(w.idx(2, 0), H.STEAM, 0.3, CellWorldF.OWNER_GAS)
+	w.add_portion(w.idx(2, 0), H.ASH, 0.8, CellWorldF.OWNER_GAS)
+	w.add_portion(w.idx(3, 0), H.STEAM, 3.0, CellWorldF.OWNER_GAS)
+	w.add_portion(w.idx(1, 1), H.AIR, 1.0, CellWorldF.OWNER_GAS)
+	w.add_portion(w.idx(2, 1), H.SAND, 0.24, CellWorldF.OWNER_POWDER)
 	var bytes := PackedByteArray()
 	bytes.resize(w.cell_count * 4)
 	CellRenderer.encode_cells(w, p, bytes)
@@ -146,7 +146,7 @@ static func _test_setup_and_overlay() -> Dictionary:
 	## layer; the shader's gas scale equals the renderer's. The staging bytes are
 	## read directly because the headless runner has no rendering device.
 	## Break: drop the set_shader_parameter in the heat_overlay setter.
-	var w := CellWorld.new(4, 4)
+	var w := CellWorldF.new(4, 4)
 	var p := H.make_props()
 	var r := CellRenderer.new()
 	r.setup(w, p)
@@ -161,7 +161,7 @@ static func _test_setup_and_overlay() -> Dictionary:
 	var overlay_on: bool = mat.get_shader_parameter("heat_overlay") if mat != null else false
 	var c := w.idx(1, 1)
 	var before: int = r._cell_bytes[c * 4]
-	w.add_portion(c, H.SAND, 1.0, CellWorld.OWNER_POWDER)
+	w.add_portion(c, H.SAND, 1.0, CellWorldF.OWNER_POWDER)
 	r.update_cells(w)
 	var after: int = r._cell_bytes[c * 4]
 	var scale_ok := (is_equal_approx(CellRenderer.GAS_QUANTITY_SCALE, 2.0)

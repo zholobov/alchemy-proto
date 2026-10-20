@@ -1,9 +1,9 @@
-class_name GasLedger
+class_name GasLedgerF
 extends RefCounted
 ## Per-tick totals of gas that left the world through the sky and of ambient
 ## air that entered to fill a sky body's deficits (gas design 4.2), per
 ## substance and as energy, so the tick's conservation test can close its
-## books. GasPooling writes it by key, the pass clears it every tick, and
+## books. GasPoolingF writes it by key, the pass clears it every tick, and
 ## nothing iterates its dictionaries.
 
 ## Quantity that left through the sky this tick, by substance id.

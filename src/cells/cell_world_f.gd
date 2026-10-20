@@ -1,4 +1,4 @@
-class_name CellWorld
+class_name CellWorldF
 extends RefCounted
 ## Packed-array state of the cell world (spec section 4). A cell holds up to
 ## SLOTS portions (substance, amount, owner, solvent) and one temperature.

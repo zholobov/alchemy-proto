@@ -1,14 +1,14 @@
 class_name TestGasAdvection
 extends RefCounted
-## Unit tests for GasAdvection: whole-cell buoyant steps with a per-parcel
+## Unit tests for GasAdvectionF: whole-cell buoyant steps with a per-parcel
 ## carry, the pressure-keeping exchange, the split at a cell with less gas,
 ## pile pores, the stops (wall, closed, sealed pile, sky, no target, a full
 ## cell), the one top-down sweep, the parcel rule (a parcel moves its own
 ## amount), the per-cell carry and the marks (gas design 4.4, plan decision
 ## 1, rulings R13 and R14).
 
-const H := preload("res://tests/unit/cell_test_helpers.gd")
-const DT := CellWorld.TICK_DT
+const H := preload("res://tests/unit/cell_test_helpers_f.gd")
+const DT := CellWorldF.TICK_DT
 
 
 static func run_tests() -> Array:
@@ -39,18 +39,18 @@ static func _f(v: float) -> String:
 	return String.num(v, 6)
 
 
-static func _gas(world: CellWorld, x: int, y: int, sub: int, amt: float) -> void:
+static func _gas(world: CellWorldF, x: int, y: int, sub: int, amt: float) -> void:
 	## Adds amt of sub as gas at (x, y).
-	world.add_portion(world.idx(x, y), sub, amt, CellWorld.OWNER_GAS)
+	world.add_portion(world.idx(x, y), sub, amt, CellWorldF.OWNER_GAS)
 
 
-static func _air_column(world: CellWorld, rows: int) -> void:
+static func _air_column(world: CellWorldF, rows: int) -> void:
 	## Air 1.0 in rows 0 to rows - 1 of a one-cell-wide world.
 	for y in range(rows):
 		_gas(world, 0, y, H.AIR, 1.0)
 
 
-static func _rows_with(world: CellWorld, sub: int) -> PackedInt32Array:
+static func _rows_with(world: CellWorldF, sub: int) -> PackedInt32Array:
 	## Rows of a one-cell-wide world holding sub as gas, ascending.
 	var rows := PackedInt32Array()
 	for y in range(world.height):
@@ -59,9 +59,9 @@ static func _rows_with(world: CellWorld, sub: int) -> PackedInt32Array:
 	return rows
 
 
-static func _field(world: CellWorld, props: CellProps) -> GasField:
+static func _field(world: CellWorldF, props: CellProps) -> GasFieldF:
 	## A field refreshed for the whole world.
-	var field := GasField.new(world)
+	var field := GasFieldF.new(world)
 	field.refresh_all(world, props)
 	return field
 
@@ -78,13 +78,13 @@ static func _test_steam_crosses_fifty_cells() -> Dictionary:
 	## want of a target with no carry. Break: a second (mirror) sweep, or a
 	## revisit of a risen parcel (the steam lands higher than row 21 after 10
 	## runs).
-	var w := CellWorld.new(1, 72)
+	var w := CellWorldF.new(1, 72)
 	var p := H.make_props()
 	_air_column(w, 71)
 	_gas(w, 0, 71, H.STEAM, 1.0)
 	var field := _field(w, p)
 	var sleep := H.all_active(w)
-	var adv := GasAdvection.new()
+	var adv := GasAdvectionF.new()
 	for _i in range(10):
 		adv.run(w, p, field, sleep, DT)
 	var rows_10 := _rows_with(w, H.STEAM)
@@ -114,12 +114,12 @@ static func _test_sweeps_top_down() -> Dictionary:
 	## to row 6. One run: steam 1.0 at (0,5) and (0,6), none at 10 or 11.
 	## Break: sweep bottom-up (the lower parcel sees steam above it, lift 0,
 	## and stays at row 11).
-	var w := CellWorld.new(1, 12)
+	var w := CellWorldF.new(1, 12)
 	var p := H.make_props()
 	_air_column(w, 10)
 	_gas(w, 0, 10, H.STEAM, 1.0)
 	_gas(w, 0, 11, H.STEAM, 1.0)
-	GasAdvection.new().run(w, p, _field(w, p), H.all_active(w), DT)
+	GasAdvectionF.new().run(w, p, _field(w, p), H.all_active(w), DT)
 	var rows := _rows_with(w, H.STEAM)
 	var upper := H.gas_of(w, 0, 5, H.STEAM)
 	var lower := H.gas_of(w, 0, 6, H.STEAM)
@@ -143,14 +143,14 @@ static func _test_exchange_keeps_pressure_and_energy() -> Dictionary:
 	## 80 = 0.03552 is conserved within 1e-9 (every amount and temperature
 	## stays exact). Break: move the parcel without the mix (row 2 ends empty,
 	## row 0 at quantity 2).
-	var w := CellWorld.new(1, 3)
+	var w := CellWorldF.new(1, 3)
 	var p := H.make_props()
 	_air_column(w, 2)
 	_gas(w, 0, 2, H.STEAM, 1.0)
 	w.temperature[w.idx(0, 2)] = 80.0
 	var e0 := H.total_energy(w, p)
 	var field := _field(w, p)
-	GasAdvection.new().run(w, p, field, H.all_active(w), DT)
+	GasAdvectionF.new().run(w, p, field, H.all_active(w), DT)
 	var top_steam := H.gas_of(w, 0, 0, H.STEAM)
 	var mid_air := H.gas_of(w, 0, 1, H.AIR)
 	var low_air := H.gas_of(w, 0, 2, H.AIR)
@@ -180,21 +180,21 @@ static func _test_hot_air_convects() -> Dictionary:
 	## the chunk marked. A 1x2 of air at equal temperature has f = 0: it marks
 	## nothing and moves nothing. Break: compare rho against d_u without tau
 	## (f = 0, no convection).
-	var w := CellWorld.new(1, 2)
+	var w := CellWorldF.new(1, 2)
 	var p := H.make_props()
 	_air_column(w, 2)
 	w.temperature[w.idx(0, 1)] = 100.0
 	var sleep := H.awake(w)
-	var adv := GasAdvection.new()
+	var adv := GasAdvectionF.new()
 	adv.run(w, p, _field(w, p), sleep, DT)
 	var t_upper := w.temperature[0]
 	var t_lower := w.temperature[1]
 	var q_upper := w.gas_quantity(0)
 	var q_lower := w.gas_quantity(1)
-	var w2 := CellWorld.new(1, 2)
+	var w2 := CellWorldF.new(1, 2)
 	_air_column(w2, 2)
 	var sleep2 := H.awake(w2)
-	GasAdvection.new().run(w2, p, _field(w2, p), sleep2, DT)
+	GasAdvectionF.new().run(w2, p, _field(w2, p), sleep2, DT)
 	var still := (H.gas_of(w2, 0, 0, H.AIR) == 1.0 and H.gas_of(w2, 0, 1, H.AIR) == 1.0
 		and w2.temperature[0] == 20.0 and w2.temperature[1] == 20.0)
 	var ok := (H.near(t_upper, 100.0, 1e-4) and H.near(t_lower, 20.0, 1e-4) and H.near(q_upper, 1.0, 1e-6)
@@ -225,20 +225,20 @@ static func _test_stops_at_wall_closed_and_sealed_pile() -> Dictionary:
 	var ok := true
 	var outcomes := PackedStringArray()
 	for k in range(3):
-		var w := CellWorld.new(1, 3)
+		var w := CellWorldF.new(1, 3)
 		var top := w.idx(0, 0)
 		if k == 0:
-			w.mask[top] = CellWorld.MASK_WALL
+			w.mask[top] = CellWorldF.MASK_WALL
 		elif k == 1:
-			w.add_portion(top, H.SAND, 0.875, CellWorld.OWNER_POWDER)
-			w.add_portion(top, H.WATER, CellWorld.LIQ_MIN, CellWorld.OWNER_LIQUID)
+			w.add_portion(top, H.SAND, 0.875, CellWorldF.OWNER_POWDER)
+			w.add_portion(top, H.WATER, CellWorldF.LIQ_MIN, CellWorldF.OWNER_LIQUID)
 		else:
-			w.add_portion(top, H.SAND, 1.0, CellWorld.OWNER_POWDER)
+			w.add_portion(top, H.SAND, 1.0, CellWorldF.OWNER_POWDER)
 			_gas(w, 0, 0, H.AIR, 0.05)
 		_gas(w, 0, 1, H.AIR, 1.0)
 		_gas(w, 0, 2, H.STEAM, 1.0)
 		var props := sealed if k == 2 else p
-		var adv := GasAdvection.new()
+		var adv := GasAdvectionF.new()
 		adv.run(w, props, _field(w, props), H.all_active(w), DT)
 		var mid := H.gas_of(w, 0, 1, H.STEAM)
 		var low := H.gas_of(w, 0, 2, H.AIR)
@@ -270,13 +270,13 @@ static func _test_splits_at_a_cell_with_less_gas() -> Dictionary:
 	## and the remainder carries nothing. Break: cap the step at spare room
 	## (nothing moves at pressure 1), or deposit the mix at the parcel's
 	## temperature ((0,1) at 20).
-	var w := CellWorld.new(1, 2)
+	var w := CellWorldF.new(1, 2)
 	var p := H.make_props()
 	_gas(w, 0, 0, H.AIR, 0.785523)
 	w.temperature[0] = 100.0
 	_gas(w, 0, 1, H.STEAM, 1.0)
 	var e0 := H.total_energy(w, p)
-	var adv := GasAdvection.new()
+	var adv := GasAdvectionF.new()
 	adv.run(w, p, _field(w, p), H.all_active(w), DT)
 	var top_steam := H.gas_of(w, 0, 0, H.STEAM)
 	var top_air := H.gas_of(w, 0, 0, H.AIR)
@@ -294,13 +294,13 @@ static func _test_splits_at_a_cell_with_less_gas() -> Dictionary:
 	return H.result("advection_splits_at_a_cell_with_less_gas", ok, msg)
 
 
-static func _pile_column() -> CellWorld:
+static func _pile_column() -> CellWorldF:
 	## 1x5: (0,0) air 1.0; (0,1), (0,2), (0,3) sand 1.0 + air 0.05 each; (0,4)
 	## steam 1.0.
-	var w := CellWorld.new(1, 5)
+	var w := CellWorldF.new(1, 5)
 	_gas(w, 0, 0, H.AIR, 1.0)
 	for y in range(1, 4):
-		w.add_portion(w.idx(0, y), H.SAND, 1.0, CellWorld.OWNER_POWDER)
+		w.add_portion(w.idx(0, y), H.SAND, 1.0, CellWorldF.OWNER_POWDER)
 		_gas(w, 0, y, H.AIR, 0.05)
 	_gas(w, 0, 4, H.STEAM, 1.0)
 	return w
@@ -338,7 +338,7 @@ static func _test_pile_pore_per_step() -> Dictionary:
 	var w := _pile_column()
 	var field := _field(w, p)
 	var sleep := H.all_active(w)
-	var adv := GasAdvection.new()
+	var adv := GasAdvectionF.new()
 	adv.run(w, p, field, sleep, DT)
 	var top_air := H.gas_of(w, 0, 0, H.AIR)
 	var top_steam := H.gas_of(w, 0, 0, H.STEAM)
@@ -369,7 +369,7 @@ static func _test_pile_pore_per_step() -> Dictionary:
 	var half := H.make_props()
 	half.permeability[H.SAND] = 0.5
 	var w2 := _pile_column()
-	GasAdvection.new().run(w2, half, _field(w2, half), H.all_active(w2), DT)
+	GasAdvectionF.new().run(w2, half, _field(w2, half), H.all_active(w2), DT)
 	var moved := H.gas_of(w2, 0, 4, H.STEAM)
 	var came := H.gas_of(w2, 0, 4, H.AIR)
 	var top_half := H.gas_of(w2, 0, 0, H.STEAM)
@@ -406,13 +406,13 @@ static func _test_carry_accumulates() -> Dictionary:
 	var p := CellProps.new()
 	var heavy := p.add("Heavy", SubstanceDef.Phase.GAS, 1.0, 0.5, 0.02)
 	var light := p.add("Light", SubstanceDef.Phase.GAS, 0.875, 0.5, 0.02)
-	var w := CellWorld.new(1, 6)
+	var w := CellWorldF.new(1, 6)
 	for y in range(5):
 		_gas(w, 0, y, heavy, 1.0)
 	_gas(w, 0, 5, light, 1.0)
 	var field := _field(w, p)
 	var sleep := H.all_active(w)
-	var adv := GasAdvection.new()
+	var adv := GasAdvectionF.new()
 	var expected_rows := PackedInt32Array([4, 3, 2, 0])
 	var expected_carry := PackedFloat64Array([0.25, 0.5, 0.75])
 	var ok := heavy == 1 and light == 2
@@ -449,17 +449,17 @@ static func _test_heavy_gas_sinks() -> Dictionary:
 	## (the fume stays on top).
 	var p := H.make_props()
 	var fume := p.add("Fume", SubstanceDef.Phase.GAS, 0.0024, 0.5, 0.02)
-	var w := CellWorld.new(1, 2)
+	var w := CellWorldF.new(1, 2)
 	_gas(w, 0, 0, fume, 1.0)
 	_gas(w, 0, 1, H.AIR, 1.0)
-	GasAdvection.new().run(w, p, _field(w, p), H.all_active(w), DT)
+	GasAdvectionF.new().run(w, p, _field(w, p), H.all_active(w), DT)
 	var top_air := H.gas_of(w, 0, 0, H.AIR)
 	var top_fume := H.gas_of(w, 0, 0, fume)
 	var low_fume := H.gas_of(w, 0, 1, fume)
 	var low_air := H.gas_of(w, 0, 1, H.AIR)
-	var w2 := CellWorld.new(1, 2)
+	var w2 := CellWorldF.new(1, 2)
 	_gas(w2, 0, 0, fume, 1.0)
-	GasAdvection.new().run(w2, p, _field(w2, p), H.all_active(w2), DT)
+	GasAdvectionF.new().run(w2, p, _field(w2, p), H.all_active(w2), DT)
 	var alone := H.gas_of(w2, 0, 0, fume)
 	var ok := (fume == 8 and H.near(top_air, 1.0, 1e-6) and top_fume == 0.0 and H.near(low_fume, 1.0, 1e-6)
 		and low_air == 0.0 and alone == 1.0 and w2.count[1] == 0)
@@ -478,12 +478,12 @@ static func _test_enters_sky_and_stops() -> Dictionary:
 	## walk with budget 6 left and no carry. One run: steam 1.0 in (0,0), air
 	## 1.0 in rows 1 and 2, carry empty. Break: treat sky as a wall (steam
 	## stops at (0,1)).
-	var w := CellWorld.new(1, 3)
+	var w := CellWorldF.new(1, 3)
 	var p := H.make_props()
-	w.mask[w.idx(0, 0)] = CellWorld.MASK_SKY
+	w.mask[w.idx(0, 0)] = CellWorldF.MASK_SKY
 	_air_column(w, 2)
 	_gas(w, 0, 2, H.STEAM, 1.0)
-	var adv := GasAdvection.new()
+	var adv := GasAdvectionF.new()
 	adv.run(w, p, _field(w, p), H.all_active(w), DT)
 	var sky_steam := H.gas_of(w, 0, 0, H.STEAM)
 	var mid_air := H.gas_of(w, 0, 1, H.AIR)
@@ -504,14 +504,14 @@ static func _test_crosses_into_sleeping_chunk() -> Dictionary:
 	## row 4, the last four exchanges inside the sleeping chunk, which the
 	## marks wake. One run: steam at (0,4), changed[0] == 1 and changed[1] ==
 	## 1. Break: refuse targets whose chunk sleeps (steam stops at row 8).
-	var w := CellWorld.new(1, 16)
+	var w := CellWorldF.new(1, 16)
 	var p := H.make_props()
 	_air_column(w, 9)
 	_gas(w, 0, 9, H.STEAM, 1.0)
 	for y in range(10, 16):
 		_gas(w, 0, y, H.AIR, 1.0)
 	var sleep := H.half_awake(w, 0, 1)
-	GasAdvection.new().run(w, p, _field(w, p), sleep, DT)
+	GasAdvectionF.new().run(w, p, _field(w, p), sleep, DT)
 	var rows := _rows_with(w, H.STEAM)
 	var ok := rows == PackedInt32Array([4]) and sleep.changed[0] == 1 and sleep.changed[1] == 1
 	var msg := "expected steam at row 4 only with changed [1, 1]; got rows %s, changed [%d, %d]" % [
@@ -530,26 +530,26 @@ static func _test_refused_by_full_cell() -> Dictionary:
 	## way, the air total still 1.0. Break: skip the second check (case b
 	## removes the air from (0,0) and fails to add it below: air total 0).
 	var p := H.make_props()
-	var w := CellWorld.new(1, 2)
+	var w := CellWorldF.new(1, 2)
 	_gas(w, 0, 0, H.AIR, 1.0)
 	for k in range(5):
-		w.add_portion(0, H.IRON, 0.01, CellWorld.OWNER_BODY_BASE + k)
+		w.add_portion(0, H.IRON, 0.01, CellWorldF.OWNER_BODY_BASE + k)
 	_gas(w, 0, 1, H.STEAM, 1.0)
 	var sleep := H.awake(w)
-	var adv := GasAdvection.new()
+	var adv := GasAdvectionF.new()
 	adv.run(w, p, _field(w, p), sleep, DT)
 	var a_ok := (H.gas_of(w, 0, 0, H.AIR) == 1.0 and w.count[0] == 6 and H.gas_of(w, 0, 1, H.STEAM) == 1.0
 		and w.count[1] == 1 and adv.carry_count() == 0 and sleep.changed[0] == 0)
 	var a := "(0,0) air %s count %d, (0,1) steam %s count %d, carry count %d, changed[0] %d" % [
 		_f(H.gas_of(w, 0, 0, H.AIR)), w.count[0], _f(H.gas_of(w, 0, 1, H.STEAM)), w.count[1], adv.carry_count(),
 		sleep.changed[0]]
-	var w2 := CellWorld.new(1, 2)
+	var w2 := CellWorldF.new(1, 2)
 	_gas(w2, 0, 0, H.AIR, 1.0)
 	_gas(w2, 0, 1, H.STEAM, 1.0)
 	for k in range(5):
-		w2.add_portion(1, H.IRON, 0.01, CellWorld.OWNER_BODY_BASE + k)
+		w2.add_portion(1, H.IRON, 0.01, CellWorldF.OWNER_BODY_BASE + k)
 	var sleep2 := H.awake(w2)
-	var adv2 := GasAdvection.new()
+	var adv2 := GasAdvectionF.new()
 	adv2.run(w2, p, _field(w2, p), sleep2, DT)
 	var air_total := H.total_amount(w2, H.AIR)
 	var b_ok := (H.gas_of(w2, 0, 0, H.AIR) == 1.0 and w2.count[0] == 1 and H.gas_of(w2, 0, 1, H.STEAM) == 1.0
@@ -562,12 +562,12 @@ static func _test_refused_by_full_cell() -> Dictionary:
 	return H.result("advection_refused_by_full_cell", a_ok and b_ok, msg)
 
 
-static func _holds(world: CellWorld, y: int, air: float, steam: float) -> bool:
+static func _holds(world: CellWorldF, y: int, air: float, steam: float) -> bool:
 	## Whether (0, y) holds these quantities of air and steam, within 1e-6.
 	return H.near(H.gas_of(world, 0, y, H.AIR), air, 1e-6) and H.near(H.gas_of(world, 0, y, H.STEAM), steam, 1e-6)
 
 
-static func _column_text(world: CellWorld, y0: int, y1: int) -> String:
+static func _column_text(world: CellWorldF, y0: int, y1: int) -> String:
 	## The air and steam of rows y0 to y1 of a one-cell-wide world, for a message.
 	var parts := PackedStringArray()
 	for y in range(y0, y1 + 1):
@@ -596,7 +596,7 @@ static func _test_parcel_keeps_its_own_amount() -> Dictionary:
 	## 0.944444 (within 1e-6) and carry_count 1; changed[0] == 1 and
 	## changed[1] == 1. Break: continue with the merged slot's amount ((0,7)
 	## ends with no steam and (0,4) holds 0.28).
-	var w := CellWorld.new(1, 16)
+	var w := CellWorldF.new(1, 16)
 	var p := H.make_props()
 	_air_column(w, 7)
 	_gas(w, 0, 7, H.AIR, 0.9)
@@ -606,7 +606,7 @@ static func _test_parcel_keeps_its_own_amount() -> Dictionary:
 	for y in range(9, 16):
 		_gas(w, 0, y, H.AIR, 1.0)
 	var sleep := H.half_awake(w, 0, 1)
-	var adv := GasAdvection.new()
+	var adv := GasAdvectionF.new()
 	adv.run(w, p, _field(w, p), sleep, DT)
 	var landed := w.idx(0, 4)
 	var rows_ok := (_holds(w, 4, 0.8, 0.2) and _holds(w, 5, 1.0, 0.0) and _holds(w, 6, 1.0, 0.0)
@@ -637,18 +637,18 @@ static func _test_carry_erased_when_substance_gone() -> Dictionary:
 	var p := CellProps.new()
 	var heavy := p.add("Heavy", SubstanceDef.Phase.GAS, 1.0, 0.5, 0.02)
 	var light := p.add("Light", SubstanceDef.Phase.GAS, 0.875, 0.5, 0.02)
-	var w := CellWorld.new(1, 6)
+	var w := CellWorldF.new(1, 6)
 	for y in range(5):
 		_gas(w, 0, y, heavy, 1.0)
 	_gas(w, 0, 5, light, 1.0)
 	var field := _field(w, p)
 	var sleep := H.all_active(w)
-	var adv := GasAdvection.new()
+	var adv := GasAdvectionF.new()
 	adv.run(w, p, field, sleep, DT)
 	var landed := w.idx(0, 4)
 	var stored := adv.carry_sub[landed] == light and H.near(adv.carry_left[landed], 0.25, 1e-9)
-	var slot := w.find_portion(landed, light, CellWorld.OWNER_GAS)
-	w.amount[landed * CellWorld.SLOTS + slot] = 0.0
+	var slot := w.find_portion(landed, light, CellWorldF.OWNER_GAS)
+	w.amount[landed * CellWorldF.SLOTS + slot] = 0.0
 	w.compact(landed)
 	field.refresh_cell(w, p, landed)
 	adv.run(w, p, field, sleep, DT)
@@ -684,14 +684,14 @@ static func _test_whole_mix_leaves_no_residue() -> Dictionary:
 	## and the fraction from the float32 field quantity (the fraction is
 	## 0.99999995, the air residue 3.2e-8 is dropped as dust and the air that
 	## came down rounds to 0.69999993: the air total loses 5.96e-8).
-	var w := CellWorld.new(1, 2)
+	var w := CellWorldF.new(1, 2)
 	var p := H.make_props()
 	_gas(w, 0, 0, H.AIR, 0.7)
 	_gas(w, 0, 0, H.STEAM, 0.6)
 	_gas(w, 0, 1, H.STEAM, 1.5)
 	var air_0 := H.total_amount(w, H.AIR)
 	var steam_0 := H.total_amount(w, H.STEAM)
-	var adv := GasAdvection.new()
+	var adv := GasAdvectionF.new()
 	adv.run(w, p, _field(w, p), H.all_active(w), DT)
 	var top_steam := H.gas_of(w, 0, 0, H.STEAM)
 	var top_air := H.gas_of(w, 0, 0, H.AIR)
@@ -727,14 +727,14 @@ static func _test_split_leaves_no_dust_remainder() -> Dictionary:
 	## unchanged within 1e-9, no carry. Break: cap the parcel at the pore's
 	## gas even when the rest would be dust (the rest is dropped at the
 	## refresh: steam total 0.05, a loss of 5e-7).
-	var w := CellWorld.new(1, 2)
+	var w := CellWorldF.new(1, 2)
 	var p := H.make_props()
-	w.add_portion(w.idx(0, 0), H.SAND, 1.0, CellWorld.OWNER_POWDER)
+	w.add_portion(w.idx(0, 0), H.SAND, 1.0, CellWorldF.OWNER_POWDER)
 	_gas(w, 0, 0, H.AIR, 0.05)
 	_gas(w, 0, 1, H.STEAM, 0.0500005)
 	var steam_0 := H.total_amount(w, H.STEAM)
 	var air_0 := H.total_amount(w, H.AIR)
-	var adv := GasAdvection.new()
+	var adv := GasAdvectionF.new()
 	adv.run(w, p, _field(w, p), H.all_active(w), DT)
 	var top_steam := H.gas_of(w, 0, 0, H.STEAM)
 	var top_air := H.gas_of(w, 0, 0, H.AIR)
@@ -771,14 +771,14 @@ static func _test_trace_in_mix_is_not_smeared() -> Dictionary:
 	## steam, the air total 1.0 within 1e-7 (two float32 stores of the air
 	## share), no carry. Break: bring every mix share down (the 9.5e-7 lands
 	## as dust and the steam total loses it).
-	var w := CellWorld.new(1, 2)
+	var w := CellWorldF.new(1, 2)
 	var p := H.make_props()
 	_gas(w, 0, 0, H.AIR, 1.0)
 	_gas(w, 0, 0, H.STEAM, pow(2.0, -16))
 	_gas(w, 0, 1, H.STEAM, 0.0625)
 	var steam_0 := H.total_amount(w, H.STEAM)
 	var air_0 := H.total_amount(w, H.AIR)
-	var adv := GasAdvection.new()
+	var adv := GasAdvectionF.new()
 	adv.run(w, p, _field(w, p), H.all_active(w), DT)
 	var top_steam := H.gas_of(w, 0, 0, H.STEAM)
 	var low_steam := H.gas_of(w, 0, 1, H.STEAM)

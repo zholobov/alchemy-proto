@@ -1,13 +1,13 @@
-class_name GasPass
+class_name GasPassF
 extends RefCounted
 ## One gas tick over the cell world (gas design 4.5): the field snapshot,
 ## pile links, buoyant advection, diffusion, trapping, pooling and the sky
-## reset, in that order, each step reading one consistent state. GasField
-## holds the per-cell caches and the bodies, GasPooling levels the bodies and
-## GasAdvection walks the parcels; this class keeps the definitions (tau,
+## reset, in that order, each step reading one consistent state. GasFieldF
+## holds the per-cell caches and the bodies, GasPoolingF levels the bodies and
+## GasAdvectionF walks the parcels; this class keeps the definitions (tau,
 ## capacity, pressure, density index) and the constants, the run order, the
 ## two flux-list transports (links and diffusion), the trap and the sky reset
-## with its GasLedger entries. Every cell a step changes is marked for chunk
+## with its GasLedgerF entries. Every cell a step changes is marked for chunk
 ## sleeping and touched for the field, and each tick ends with the touched
 ## cells refreshed, so no stale cache survives into the next tick. The
 ## scratch lists are members with fill counts, grown only upward (ruling
@@ -37,7 +37,7 @@ const EQUALISE_FRACTION := 0.25
 ## Pressure differences below this, half a percent of ambient, drive no link,
 ## and pooling leaves a body whose every cell is within this fraction of its
 ## target, so a settled field stops marking chunks; the analogue of
-## HeatPass.HEAT_EPS.
+## HeatPassF.HEAT_EPS.
 const PRESSURE_EPS := 0.005
 ## Churn threshold, one part in 1e5 of the portion a move comes from: smaller
 ## moves are skipped, larger ones go through however small the portion, so a
@@ -48,17 +48,17 @@ const MOVE_EPS := 1e-5
 ## Per-cell caches and bodies of the world the pass last ran on: null until
 ## the first run, built afresh with the two steps below when another world
 ## arrives.
-var field: GasField = null
+var field: GasFieldF = null
 ## The buoyant advection step, with its per-cell carries; null until the
 ## first run.
-var advection: GasAdvection = null
+var advection: GasAdvectionF = null
 ## The body levelling step; null until the first run.
-var pooling: GasPooling = null
+var pooling: GasPoolingF = null
 ## What left and entered through the sky this tick; cleared by every run.
-var ledger := GasLedger.new()
+var ledger := GasLedgerF.new()
 ## The world the field, advection and pooling were built for, told apart by
 ## identity, not size: a run on another world builds all three again.
-var _world: CellWorld = null
+var _world: CellWorldF = null
 
 ## Cells of the active chunks, rows top-down and x ascending, listed by the
 ## snapshot for the tick's sweeps; _active_n filled.
@@ -84,42 +84,42 @@ var _union := PackedInt32Array()
 var _union_n := 0
 
 
-static func tau(world: CellWorld, cell: int) -> float:
+static func tau(world: CellWorldF, cell: int) -> float:
 	## Ambient absolute temperature over the cell's: below 1 when hot.
-	return (CellWorld.T_AMBIENT + T_ZERO) / (world.temperature[cell] + T_ZERO)
+	return (CellWorldF.T_AMBIENT + T_ZERO) / (world.temperature[cell] + T_ZERO)
 
 
-static func capacity(world: CellWorld, cell: int) -> float:
+static func capacity(world: CellWorldF, cell: int) -> float:
 	## Quantity at which the cell's gas has pressure 1: the room, at least
 	## R_MIN, at absolute temperature relative to ambient. pressure() and the
 	## equalising transfer of the links are both derived from it.
 	return maxf(world.room(cell), R_MIN) * tau(world, cell)
 
 
-static func pressure(world: CellWorld, cell: int) -> float:
+static func pressure(world: CellWorldF, cell: int) -> float:
 	## Quantity over capacity, so one unit of ambient air in an empty cell has
 	## pressure 1.
 	return world.gas_quantity(cell) / capacity(world, cell)
 
 
-static func density_index(world: CellWorld, props: CellProps, cell: int) -> float:
+static func density_index(world: CellWorldF, props: CellProps, cell: int) -> float:
 	## Mean reference density of the cell's gas mix per unit quantity, corrected
 	## to ambient temperature; 0 when the cell holds no gas. Differences in
 	## quantity are pressure's business and do not enter here.
 	var q := 0.0
 	var m := 0.0
-	var base := cell * CellWorld.SLOTS
+	var base := cell * CellWorldF.SLOTS
 	for s in range(world.count[cell]):
 		var i := base + s
-		if world.owner[i] == CellWorld.OWNER_GAS:
+		if world.owner[i] == CellWorldF.OWNER_GAS:
 			q += world.amount[i]
 			m += world.amount[i] * props.density[world.substance[i]]
-	if q <= CellWorld.AMOUNT_EPS:
+	if q <= CellWorldF.AMOUNT_EPS:
 		return 0.0
 	return m / q * tau(world, cell)
 
 
-func run(world: CellWorld, props: CellProps, sky_cells: PackedInt32Array, sleep: ChunkSleep, dt: float) -> void:
+func run(world: CellWorldF, props: CellProps, sky_cells: PackedInt32Array, sleep: ChunkSleep, dt: float) -> void:
 	## One gas tick (design 4.5): the ledger is cleared; a new world (another
 	## object than the last run's, whatever its size) gets a field refreshed
 	## whole, with a fresh advection and pooling; nothing happens while no
@@ -129,18 +129,18 @@ func run(world: CellWorld, props: CellProps, sky_cells: PackedInt32Array, sleep:
 	## spawn requests for closed cells.
 	ledger.clear()
 	if world != _world:
-		field = GasField.new(world)
-		advection = GasAdvection.new()
-		pooling = GasPooling.new()
+		field = GasFieldF.new(world)
+		advection = GasAdvectionF.new()
+		pooling = GasPoolingF.new()
 		field.refresh_all(world, props)
 		_world = world
 	if _active_cells.size() < world.cell_count:
 		_active_cells.resize(world.cell_count)
-	if _tab_sub.size() < 2 * CellWorld.SLOTS:
-		_tab_sub.resize(2 * CellWorld.SLOTS)
-		_tab_amt.resize(2 * CellWorld.SLOTS)
-		_tab_solv.resize(2 * CellWorld.SLOTS)
-		_union.resize(2 * CellWorld.SLOTS)
+	if _tab_sub.size() < 2 * CellWorldF.SLOTS:
+		_tab_sub.resize(2 * CellWorldF.SLOTS)
+		_tab_amt.resize(2 * CellWorldF.SLOTS)
+		_tab_solv.resize(2 * CellWorldF.SLOTS)
+		_union.resize(2 * CellWorldF.SLOTS)
 	if sleep.active_count() == 0:
 		return
 	_snapshot(world, props, sleep)
@@ -154,7 +154,7 @@ func run(world: CellWorld, props: CellProps, sky_cells: PackedInt32Array, sleep:
 	field.refresh_touched(world, props)
 
 
-func _snapshot(world: CellWorld, props: CellProps, sleep: ChunkSleep) -> void:
+func _snapshot(world: CellWorldF, props: CellProps, sleep: ChunkSleep) -> void:
 	## Step 1 of the tick (design 4.1): refreshes every cell of every chunk
 	## that is active (marked last tick, the sandbox's paint included) or
 	## changed (this tick's heat and powder marks), lists the active chunks'
@@ -165,14 +165,14 @@ func _snapshot(world: CellWorld, props: CellProps, sleep: ChunkSleep) -> void:
 	var w := world.width
 	for y in range(world.height):
 		var row := y * w
-		var chunk_row := int(float(y) / float(CellWorld.CHUNK)) * sleep.chunks_x
+		var chunk_row := int(float(y) / float(CellWorldF.CHUNK)) * sleep.chunks_x
 		for cx in range(sleep.chunks_x):
 			var c := chunk_row + cx
 			var active := sleep.active[c] == 1
 			if not active and sleep.changed[c] == 0:
 				continue
-			var x_end := mini((cx + 1) * CellWorld.CHUNK, w)
-			for x in range(cx * CellWorld.CHUNK, x_end):
+			var x_end := mini((cx + 1) * CellWorldF.CHUNK, w)
+			for x in range(cx * CellWorldF.CHUNK, x_end):
 				var cell := row + x
 				field.refresh_cell(world, props, cell)
 				if active:
@@ -203,7 +203,7 @@ func _push(src: int, dst: int, sub: int, q: float) -> void:
 	_flux_n += 1
 
 
-func _links(world: CellWorld, props: CellProps, sleep: ChunkSleep, dt: float) -> void:
+func _links(world: CellWorldF, props: CellProps, sleep: ChunkSleep, dt: float) -> void:
 	## Step 2 (design 4.3): lists every pile link once from the snapshot, then
 	## applies the list and refreshes the touched cells. From each active free
 	## or pile cell c and each in-bounds 4-neighbour n (right, down, left, up)
@@ -218,7 +218,7 @@ func _links(world: CellWorld, props: CellProps, sleep: ChunkSleep, dt: float) ->
 	for a in range(_active_n):
 		var cell := _active_cells[a]
 		var kc := field.kind[cell]
-		if kc != GasField.KIND_FREE and kc != GasField.KIND_PILE:
+		if kc != GasFieldF.KIND_FREE and kc != GasFieldF.KIND_PILE:
 			continue
 		var x := cell % w
 		if x + 1 < w:
@@ -233,7 +233,7 @@ func _links(world: CellWorld, props: CellProps, sleep: ChunkSleep, dt: float) ->
 		var src := _src[k]
 		var dst := _dst[k]
 		var q_src := world.gas_quantity(src)
-		if q_src <= CellWorld.AMOUNT_EPS:
+		if q_src <= CellWorldF.AMOUNT_EPS:
 			continue
 		if _move_fraction(world, props, sleep, src, dst, _qty[k] / q_src):
 			field.touch(src)
@@ -250,13 +250,13 @@ func _list_link(sleep: ChunkSleep, c: int, n: int, kc: int, forward: bool, dt: f
 	## transfer q_eq = dp / (1 / C_c + 1 / C_n), listed from the higher
 	## pressure to the lower.
 	var kn := field.kind[n]
-	if kn != GasField.KIND_FREE and kn != GasField.KIND_PILE:
+	if kn != GasFieldF.KIND_FREE and kn != GasFieldF.KIND_PILE:
 		return
 	var listed: bool
-	if kc == GasField.KIND_PILE:
-		listed = kn == GasField.KIND_FREE or forward or not sleep.is_active(n)
+	if kc == GasFieldF.KIND_PILE:
+		listed = kn == GasFieldF.KIND_FREE or forward or not sleep.is_active(n)
 	else:
-		listed = kn == GasField.KIND_PILE and not sleep.is_active(n)
+		listed = kn == GasFieldF.KIND_PILE and not sleep.is_active(n)
 	if not listed:
 		return
 	var perm_pair := minf(field.perm[c], field.perm[n])
@@ -273,17 +273,17 @@ func _list_link(sleep: ChunkSleep, c: int, n: int, kc: int, forward: bool, dt: f
 		_push(n, c, -1, -q)
 
 
-func _move_fraction(world: CellWorld, props: CellProps, sleep: ChunkSleep, src: int, dst: int, frac: float) -> bool:
+func _move_fraction(world: CellWorldF, props: CellProps, sleep: ChunkSleep, src: int, dst: int, frac: float) -> bool:
 	## Moves this fraction of every gas portion of src into dst with its
 	## energy, skipping shares at or below MOVE_EPS of their portion; marks
 	## and compacts both cells when something moved. Returns whether it did.
 	if frac <= 0.0:
 		return false
-	var base := src * CellWorld.SLOTS
+	var base := src * CellWorldF.SLOTS
 	var moved := 0.0
 	for s in range(world.count[src]):
 		var i := base + s
-		if world.owner[i] != CellWorld.OWNER_GAS:
+		if world.owner[i] != CellWorldF.OWNER_GAS:
 			continue
 		var q := world.amount[i] * frac
 		if q <= MOVE_EPS * world.amount[i]:
@@ -301,10 +301,10 @@ func _move_fraction(world: CellWorld, props: CellProps, sleep: ChunkSleep, src: 
 
 static func _diffuses(k: int) -> bool:
 	## Whether a cell of kind k takes part in diffusion: free, pile or sky.
-	return k == GasField.KIND_FREE or k == GasField.KIND_PILE or k == GasField.KIND_SKY
+	return k == GasFieldF.KIND_FREE or k == GasFieldF.KIND_PILE or k == GasFieldF.KIND_SKY
 
 
-func _diffusion(world: CellWorld, props: CellProps, sleep: ChunkSleep, dt: float) -> void:
+func _diffusion(world: CellWorldF, props: CellProps, sleep: ChunkSleep, dt: float) -> void:
 	## Step 4 (design 4.4): lists the diffusion fluxes of every pair with an
 	## active cell from the live world, then applies them. Pairs are generated
 	## as plan 1 did: right and down from each active cell, left and up when
@@ -337,7 +337,7 @@ func _diffusion(world: CellWorld, props: CellProps, sleep: ChunkSleep, dt: float
 			field.touch(dst)
 
 
-func _list_diffusion(world: CellWorld, a: int, b: int, dt: float) -> void:
+func _list_diffusion(world: CellWorldF, a: int, b: int, dt: float) -> void:
 	## Lists the diffusion fluxes of the pair a-b (a the left or upper cell).
 	## The pair permeability scales the flux and 0 blocks it; a pair whose two
 	## cells each hold a single gas portion of the same substance has nothing
@@ -359,7 +359,7 @@ func _list_diffusion(world: CellWorld, a: int, b: int, dt: float) -> void:
 		return
 	var qa := _scan_gas(world, a, 0)
 	var qb := _scan_gas(world, b, 1)
-	if qa <= CellWorld.AMOUNT_EPS or qb <= CellWorld.AMOUNT_EPS:
+	if qa <= CellWorldF.AMOUNT_EPS or qb <= CellWorldF.AMOUNT_EPS:
 		return
 	var scale := DIFF_RATE * dt * minf(qa, qb) * perm_pair
 	_union_n = 0
@@ -376,31 +376,31 @@ func _list_diffusion(world: CellWorld, a: int, b: int, dt: float) -> void:
 			_push(b, a, sub, -d)
 
 
-static func _sole_gas(world: CellWorld, cell: int) -> int:
+static func _sole_gas(world: CellWorldF, cell: int) -> int:
 	## The substance of the cell's one gas portion, or -1 when it holds none
 	## or several; reads no amount.
 	var found := -1
-	var base := cell * CellWorld.SLOTS
+	var base := cell * CellWorldF.SLOTS
 	for s in range(world.count[cell]):
 		var i := base + s
-		if world.owner[i] == CellWorld.OWNER_GAS:
+		if world.owner[i] == CellWorldF.OWNER_GAS:
 			if found >= 0:
 				return -1
 			found = world.substance[i]
 	return found
 
 
-func _scan_gas(world: CellWorld, cell: int, side: int) -> float:
+func _scan_gas(world: CellWorldF, cell: int, side: int) -> float:
 	## Fills side's pair table with the cell's gas-owned slots in slot order
-	## and returns their quantity, the float64 sum CellWorld.gas_quantity
+	## and returns their quantity, the float64 sum CellWorldF.gas_quantity
 	## gives.
-	var off := side * CellWorld.SLOTS
+	var off := side * CellWorldF.SLOTS
 	var n := 0
 	var q := 0.0
-	var base := cell * CellWorld.SLOTS
+	var base := cell * CellWorldF.SLOTS
 	for s in range(world.count[cell]):
 		var i := base + s
-		if world.owner[i] != CellWorld.OWNER_GAS:
+		if world.owner[i] != CellWorldF.OWNER_GAS:
 			continue
 		var a := world.amount[i]
 		q += a
@@ -414,7 +414,7 @@ func _scan_gas(world: CellWorld, cell: int, side: int) -> float:
 
 func _collect_union(side: int) -> void:
 	## Appends side's substances to the union, once each, in slot order.
-	var off := side * CellWorld.SLOTS
+	var off := side * CellWorldF.SLOTS
 	for k in range(_tab_n[side]):
 		var sub := _tab_sub[off + k]
 		var listed := false
@@ -429,46 +429,46 @@ func _collect_union(side: int) -> void:
 
 func _tab_amount(side: int, sub: int) -> float:
 	## Amount of sub on side: its first solvent-free gas slot, as
-	## CellWorld.find_portion with the default solvent finds it; 0 when there
+	## CellWorldF.find_portion with the default solvent finds it; 0 when there
 	## is none.
-	var off := side * CellWorld.SLOTS
+	var off := side * CellWorldF.SLOTS
 	for k in range(_tab_n[side]):
 		if _tab_sub[off + k] == sub and _tab_solv[off + k] == -1:
 			return _tab_amt[off + k]
 	return 0.0
 
 
-func _move_substance(world: CellWorld, props: CellProps, src: int, dst: int, sub: int, q: float) -> float:
+func _move_substance(world: CellWorldF, props: CellProps, src: int, dst: int, sub: int, q: float) -> float:
 	## Moves q of one gas substance with its energy; returns what moved.
-	var s := world.find_portion(src, sub, CellWorld.OWNER_GAS)
+	var s := world.find_portion(src, sub, CellWorldF.OWNER_GAS)
 	if s < 0 or q <= 0.0:
 		return 0.0
 	return q if world.move_amount(src, s, dst, q, props) >= 0 else 0.0
 
 
-func _trap_closed(world: CellWorld, sleep: ChunkSleep) -> void:
+func _trap_closed(world: CellWorldF, sleep: ChunkSleep) -> void:
 	## Step 5: every active cell of kind closed hands its gas to the liquid
 	## solver as spawn requests; a cell that gave something is touched, so the
 	## refresh drops its emptied portions.
 	for a in range(_active_n):
 		var cell := _active_cells[a]
-		if field.kind[cell] == GasField.KIND_CLOSED and _trap(world, sleep, cell):
+		if field.kind[cell] == GasFieldF.KIND_CLOSED and _trap(world, sleep, cell):
 			field.touch(cell)
 
 
-func _trap(world: CellWorld, sleep: ChunkSleep, cell: int) -> bool:
+func _trap(world: CellWorldF, sleep: ChunkSleep, cell: int) -> bool:
 	## Gas in a closed cell becomes solver particles (spec 6.5): one request per
 	## gas substance with that substance's quantity, so nothing is relabelled
 	## (spec 13.3); the cell is marked when it gave something. Dust at or below
 	## AMOUNT_EPS is left to the refresh. Returns whether anything was trapped.
 	var trapped := false
-	var base := cell * CellWorld.SLOTS
+	var base := cell * CellWorldF.SLOTS
 	for s in range(world.count[cell]):
 		var i := base + s
-		if world.owner[i] != CellWorld.OWNER_GAS or world.amount[i] <= CellWorld.AMOUNT_EPS:
+		if world.owner[i] != CellWorldF.OWNER_GAS or world.amount[i] <= CellWorldF.AMOUNT_EPS:
 			continue
 		world.spawn_requests.append({
-			"cell": cell, "substance": world.substance[i], "kind": CellWorld.KIND_GAS,
+			"cell": cell, "substance": world.substance[i], "kind": CellWorldF.KIND_GAS,
 			"amount": world.amount[i], "temperature": world.temperature[cell],
 		})
 		world.amount[i] = 0.0
@@ -478,7 +478,7 @@ func _trap(world: CellWorld, sleep: ChunkSleep, cell: int) -> bool:
 	return trapped
 
 
-func _reset_sky(world: CellWorld, props: CellProps, sky_cells: PackedInt32Array, sleep: ChunkSleep) -> void:
+func _reset_sky(world: CellWorldF, props: CellProps, sky_cells: PackedInt32Array, sleep: ChunkSleep) -> void:
 	## Step 7 (design 4.2): every listed cell is rewritten to exactly one unit
 	## of air at T_AMBIENT (to no gas at all when props has no air), and the
 	## ledger books the difference, not the content: per gas portion the
@@ -499,10 +499,10 @@ func _reset_sky(world: CellWorld, props: CellProps, sky_cells: PackedInt32Array,
 		var e_entered := 0.0
 		var net_abs := 0.0
 		var has_air := false
-		var base := cell * CellWorld.SLOTS
+		var base := cell * CellWorldF.SLOTS
 		for s in range(world.count[cell]):
 			var i := base + s
-			if world.owner[i] != CellWorld.OWNER_GAS:
+			if world.owner[i] != CellWorldF.OWNER_GAS:
 				continue
 			var sub := world.substance[i]
 			var target := 1.0 if sub == air else 0.0
@@ -514,25 +514,25 @@ func _reset_sky(world: CellWorld, props: CellProps, sky_cells: PackedInt32Array,
 				ledger.add_left(sub, net, e_out)
 				e_left += e_out
 			elif net < 0.0:
-				var e_in := -net * cp_air * CellWorld.T_AMBIENT
+				var e_in := -net * cp_air * CellWorldF.T_AMBIENT
 				ledger.add_entered(sub, -net, e_in)
 				e_entered += e_in
 			net_abs += absf(net)
 			world.amount[i] = target
 		world.compact(cell)
-		if not has_air and air > 0 and world.add_portion(cell, air, 1.0, CellWorld.OWNER_GAS) >= 0:
-			var e_in := cp_air * CellWorld.T_AMBIENT
+		if not has_air and air > 0 and world.add_portion(cell, air, 1.0, CellWorldF.OWNER_GAS) >= 0:
+			var e_in := cp_air * CellWorldF.T_AMBIENT
 			ledger.add_entered(air, 1.0, e_in)
 			e_entered += e_in
 			net_abs += 1.0
-		world.temperature[cell] = CellWorld.T_AMBIENT
-		var e_after := world.thermal_mass_raw(cell, props) * CellWorld.T_AMBIENT
+		world.temperature[cell] = CellWorldF.T_AMBIENT
+		var e_after := world.thermal_mass_raw(cell, props) * CellWorldF.T_AMBIENT
 		var residual := e_before - e_after - e_left + e_entered
 		if residual > 0.0:
 			ledger.energy_left += residual
 		elif residual < 0.0:
 			ledger.energy_entered -= residual
-		var t_change := absf(t - CellWorld.T_AMBIENT)
+		var t_change := absf(t - CellWorldF.T_AMBIENT)
 		if net_abs > MOVE_EPS or t_change > MOVE_EPS:
 			sleep.mark_cell(cell)
 		if net_abs > 0.0 or t_change > 0.0:

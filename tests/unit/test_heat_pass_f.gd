@@ -2,7 +2,7 @@ class_name TestHeatPass
 extends RefCounted
 ## Unit tests for conduction, sources and boundary (spec 7.2, 7.3).
 
-const H := preload("res://tests/unit/cell_test_helpers.gd")
+const H := preload("res://tests/unit/cell_test_helpers_f.gd")
 const NONE: PackedInt32Array = []
 
 
@@ -45,11 +45,11 @@ static func _flags(s: ChunkSleep) -> String:
 
 
 static func _two_cells(sub: int, ta: float, tb: float) -> Array:
-	var w := CellWorld.new(4, 4)
+	var w := CellWorldF.new(4, 4)
 	var a := w.idx(1, 1)
 	var b := w.idx(2, 1)
-	w.add_portion(a, sub, 1.0, CellWorld.OWNER_POWDER)
-	w.add_portion(b, sub, 1.0, CellWorld.OWNER_POWDER)
+	w.add_portion(a, sub, 1.0, CellWorldF.OWNER_POWDER)
+	w.add_portion(b, sub, 1.0, CellWorldF.OWNER_POWDER)
 	w.temperature[a] = ta
 	w.temperature[b] = tb
 	return [w, a, b]
@@ -59,11 +59,11 @@ static func _test_conduction_conserves_energy() -> Dictionary:
 	## sand 100/20 -> 95.2/24.8, energy unchanged
 	var p := H.make_props()
 	var setup := _two_cells(H.SAND, 100.0, 20.0)
-	var w: CellWorld = setup[0]
+	var w: CellWorldF = setup[0]
 	var a: int = setup[1]
 	var b: int = setup[2]
 	var e0 := H.total_energy(w, p)
-	HeatPass.new().run(w, p, NONE, NONE, H.all_active(w), CellWorld.TICK_DT)
+	HeatPassF.new().run(w, p, NONE, NONE, H.all_active(w), CellWorldF.TICK_DT)
 	var ok := (H.near(w.temperature[a], 95.2, 0.01) and H.near(w.temperature[b], 24.8, 0.01)
 		and H.near(H.total_energy(w, p), e0, 1e-5 * e0))
 	var msg := ("expected sand 95.2 / 24.8 within 0.01, total energy %s within %s; "
@@ -76,14 +76,14 @@ static func _test_conduction_conserves_energy() -> Dictionary:
 static func _test_never_overshoots_light_cell() -> Dictionary:
 	## near-massless air warms a lot but never past the sand
 	var p := H.make_props()
-	var w := CellWorld.new(4, 4)
+	var w := CellWorldF.new(4, 4)
 	var a := w.idx(1, 1)
 	var b := w.idx(2, 1)
-	w.add_portion(a, H.SAND, 1.0, CellWorld.OWNER_POWDER)
-	w.add_portion(b, H.AIR, 1.0, CellWorld.OWNER_GAS)
+	w.add_portion(a, H.SAND, 1.0, CellWorldF.OWNER_POWDER)
+	w.add_portion(b, H.AIR, 1.0, CellWorldF.OWNER_GAS)
 	w.temperature[a] = 1000.0
 	var e0 := H.total_energy(w, p)
-	HeatPass.new().run(w, p, NONE, NONE, H.all_active(w), CellWorld.TICK_DT)
+	HeatPassF.new().run(w, p, NONE, NONE, H.all_active(w), CellWorldF.TICK_DT)
 	var ok := (w.temperature[b] < w.temperature[a] and w.temperature[b] > 20.0
 		and H.near(w.temperature[b], 264.8, 0.5) and H.near(H.total_energy(w, p), e0, 1e-5 * e0))
 	var msg := ("expected air 264.8 within 0.5, above 20 and below the sand, total energy %s "
@@ -97,10 +97,10 @@ static func _test_clamp_quarter_of_equalising_energy() -> Dictionary:
 	## iron pair closes a quarter of the gap per tick
 	var p := H.make_props()
 	var setup := _two_cells(H.IRON, 100.0, 0.0)
-	var w: CellWorld = setup[0]
+	var w: CellWorldF = setup[0]
 	var a: int = setup[1]
 	var b: int = setup[2]
-	HeatPass.new().run(w, p, NONE, NONE, H.all_active(w), CellWorld.TICK_DT)
+	HeatPassF.new().run(w, p, NONE, NONE, H.all_active(w), CellWorldF.TICK_DT)
 	var ok := H.near(w.temperature[a], 87.5, 0.01) and H.near(w.temperature[b], 12.5, 0.01)
 	var msg := "expected iron 87.5 / 12.5 within 0.01; got %s / %s" % [
 		_f(w.temperature[a]), _f(w.temperature[b])]
@@ -110,16 +110,16 @@ static func _test_clamp_quarter_of_equalising_energy() -> Dictionary:
 static func _test_burner_adds_power() -> Dictionary:
 	## burner adds power × dt of energy only while on
 	var p := H.make_props()
-	var w := CellWorld.new(4, 4)
+	var w := CellWorldF.new(4, 4)
 	var c := w.idx(1, 1)
-	w.add_portion(c, H.IRON, 1.0, CellWorld.OWNER_POWDER)
-	var hp := HeatPass.new()
+	w.add_portion(c, H.IRON, 1.0, CellWorldF.OWNER_POWDER)
+	var hp := HeatPassF.new()
 	hp.burner_on = true
-	hp.run(w, p, PackedInt32Array([c]), NONE, H.all_active(w), CellWorld.TICK_DT)
+	hp.run(w, p, PackedInt32Array([c]), NONE, H.all_active(w), CellWorldF.TICK_DT)
 	var on_ok := H.near(w.temperature[c], 20.0 + 5.776, 0.01)
 	var t_on := w.temperature[c]
 	hp.burner_on = false
-	hp.run(w, p, PackedInt32Array([c]), NONE, H.all_active(w), CellWorld.TICK_DT)
+	hp.run(w, p, PackedInt32Array([c]), NONE, H.all_active(w), CellWorldF.TICK_DT)
 	var off_ok := H.near(w.temperature[c], 20.0 + 5.776, 0.01)
 	var msg := ("expected iron 25.776 within 0.01 after one tick with the burner on and the same "
 		+ "after one tick off; got %s on, %s off") % [_f(t_on), _f(w.temperature[c])]
@@ -129,11 +129,11 @@ static func _test_burner_adds_power() -> Dictionary:
 static func _test_boundary_relaxes_to_ambient() -> Dictionary:
 	## boundary cell moves a tenth of the way to ambient per tick
 	var p := H.make_props()
-	var w := CellWorld.new(4, 4)
+	var w := CellWorldF.new(4, 4)
 	var c := w.idx(1, 1)
-	w.add_portion(c, H.IRON, 1.0, CellWorld.OWNER_POWDER)
+	w.add_portion(c, H.IRON, 1.0, CellWorldF.OWNER_POWDER)
 	w.temperature[c] = 100.0
-	HeatPass.new().run(w, p, NONE, PackedInt32Array([c]), H.all_active(w), CellWorld.TICK_DT)
+	HeatPassF.new().run(w, p, NONE, PackedInt32Array([c]), H.all_active(w), CellWorldF.TICK_DT)
 	var ok := H.near(w.temperature[c], 92.0, 0.01)
 	var msg := "expected boundary iron 92 within 0.01; got %s" % [_f(w.temperature[c])]
 	return H.result("heat_boundary", ok, msg)
@@ -142,11 +142,11 @@ static func _test_boundary_relaxes_to_ambient() -> Dictionary:
 static func _test_void_neighbour_stays_finite() -> Dictionary:
 	## a cell with nothing in it conducts nothing
 	var p := H.make_props()
-	var w := CellWorld.new(4, 4)
+	var w := CellWorldF.new(4, 4)
 	var a := w.idx(1, 1)
-	w.add_portion(a, H.SAND, 1.0, CellWorld.OWNER_POWDER)
+	w.add_portion(a, H.SAND, 1.0, CellWorldF.OWNER_POWDER)
 	w.temperature[a] = 1000.0
-	HeatPass.new().run(w, p, NONE, NONE, H.all_active(w), CellWorld.TICK_DT)
+	HeatPassF.new().run(w, p, NONE, NONE, H.all_active(w), CellWorldF.TICK_DT)
 	var b := w.idx(2, 1)
 	var ok := is_finite(w.temperature[b]) and is_equal_approx(w.temperature[b], 20.0)
 	ok = ok and is_equal_approx(w.temperature[a], 1000.0)
@@ -159,16 +159,16 @@ static func _test_heat_activity_flags() -> Dictionary:
 	## chunks sleep below HEAT_EPS and stay awake above it
 	var p := H.make_props()
 	var setup := _two_cells(H.SAND, 50.2, 50.0)
-	var w: CellWorld = setup[0]
+	var w: CellWorldF = setup[0]
 	var s := H.all_active(w)
-	HeatPass.new().run(w, p, NONE, NONE, s, CellWorld.TICK_DT)
+	HeatPassF.new().run(w, p, NONE, NONE, s, CellWorldF.TICK_DT)
 	var asleep := true
 	for c in range(s.chunk_count):
 		asleep = asleep and s.heat_active[c] == 0
 	var setup2 := _two_cells(H.SAND, 100.0, 20.0)
-	var w2: CellWorld = setup2[0]
+	var w2: CellWorldF = setup2[0]
 	var s2 := H.all_active(w2)
-	HeatPass.new().run(w2, p, NONE, NONE, s2, CellWorld.TICK_DT)
+	HeatPassF.new().run(w2, p, NONE, NONE, s2, CellWorldF.TICK_DT)
 	var awake := s2.heat_active[0] == 1
 	var msg := ("expected heat_active all 0 after sand 50.2/50.0 and [1] after sand 100/20; "
 		+ "got %s and %s") % [_flags(s), _flags(s2)]
@@ -179,21 +179,21 @@ static func _test_substeps_spread_faster() -> Dictionary:
 	## four substeps close more of the gap than one
 	var p := H.make_props()
 	var setup := _two_cells(H.IRON, 100.0, 0.0)
-	var w: CellWorld = setup[0]
+	var w: CellWorldF = setup[0]
 	var b: int = setup[2]
-	var hp := HeatPass.new()
+	var hp := HeatPassF.new()
 	hp.substeps = 4
-	hp.run(w, p, NONE, NONE, H.all_active(w), CellWorld.TICK_DT)
+	hp.run(w, p, NONE, NONE, H.all_active(w), CellWorldF.TICK_DT)
 	var ok := w.temperature[b] > 12.5 and w.temperature[b] < 50.0
 	var msg := "expected cold iron above 12.5 and below 50 after four substeps (34.18); got %s" % [
 		_f(w.temperature[b])]
 	return H.result("heat_substeps", ok, msg)
 
 
-static func _asleep(w: CellWorld) -> ChunkSleep:
+static func _asleep(w: CellWorldF) -> ChunkSleep:
 	## A tracker with active and changed clear (two quiet ticks) and heat_active
 	## still set, for tests that set the flags by hand.
-	var s := ChunkSleep.new(w)
+	var s := ChunkSleep.new(w.width, w.height)
 	s.begin_tick()
 	s.begin_tick()
 	return s
@@ -203,17 +203,17 @@ static func _cross_case(left: int, right: int) -> PackedFloat32Array:
 	## 16x8 world, two chunks side by side, an iron pair at (7,3)/(8,3) at 100/0
 	## across the border; heat_active set per chunk, active clear; one tick.
 	var p := H.make_props()
-	var w := CellWorld.new(16, 8)
+	var w := CellWorldF.new(16, 8)
 	var a := w.idx(7, 3)
 	var b := w.idx(8, 3)
-	w.add_portion(a, H.IRON, 1.0, CellWorld.OWNER_POWDER)
-	w.add_portion(b, H.IRON, 1.0, CellWorld.OWNER_POWDER)
+	w.add_portion(a, H.IRON, 1.0, CellWorldF.OWNER_POWDER)
+	w.add_portion(b, H.IRON, 1.0, CellWorldF.OWNER_POWDER)
 	w.temperature[a] = 100.0
 	w.temperature[b] = 0.0
 	var s := _asleep(w)
 	s.heat_active[0] = left
 	s.heat_active[1] = right
-	HeatPass.new().run(w, p, NONE, NONE, s, CellWorld.TICK_DT)
+	HeatPassF.new().run(w, p, NONE, NONE, s, CellWorldF.TICK_DT)
 	return PackedFloat32Array([w.temperature[a], w.temperature[b]])
 
 
@@ -243,26 +243,26 @@ static func _test_visits_transport_active() -> Dictionary:
 	## is visited: sand 100/20 inside it conducts to 95.2/24.8; with both flags
 	## clear it is left at 100/20. Break: make _visits read heat_active only.
 	var p := H.make_props()
-	var w := CellWorld.new(16, 8)
+	var w := CellWorldF.new(16, 8)
 	var a := w.idx(2, 3)
 	var b := w.idx(3, 3)
-	w.add_portion(a, H.SAND, 1.0, CellWorld.OWNER_POWDER)
-	w.add_portion(b, H.SAND, 1.0, CellWorld.OWNER_POWDER)
+	w.add_portion(a, H.SAND, 1.0, CellWorldF.OWNER_POWDER)
+	w.add_portion(b, H.SAND, 1.0, CellWorldF.OWNER_POWDER)
 	w.temperature[a] = 100.0
 	w.temperature[b] = 20.0
 	var s := _asleep(w)
 	s.heat_active.fill(0)
 	s.active[0] = 1
-	HeatPass.new().run(w, p, NONE, NONE, s, CellWorld.TICK_DT)
+	HeatPassF.new().run(w, p, NONE, NONE, s, CellWorldF.TICK_DT)
 	var visited := H.near(w.temperature[a], 95.2, 0.01) and H.near(w.temperature[b], 24.8, 0.01)
-	var w2 := CellWorld.new(16, 8)
-	w2.add_portion(a, H.SAND, 1.0, CellWorld.OWNER_POWDER)
-	w2.add_portion(b, H.SAND, 1.0, CellWorld.OWNER_POWDER)
+	var w2 := CellWorldF.new(16, 8)
+	w2.add_portion(a, H.SAND, 1.0, CellWorldF.OWNER_POWDER)
+	w2.add_portion(b, H.SAND, 1.0, CellWorldF.OWNER_POWDER)
 	w2.temperature[a] = 100.0
 	w2.temperature[b] = 20.0
 	var s2 := _asleep(w2)
 	s2.heat_active.fill(0)
-	HeatPass.new().run(w2, p, NONE, NONE, s2, CellWorld.TICK_DT)
+	HeatPassF.new().run(w2, p, NONE, NONE, s2, CellWorldF.TICK_DT)
 	var skipped := is_equal_approx(w2.temperature[a], 100.0) and is_equal_approx(w2.temperature[b], 20.0)
 	var msg := ("expected 95.2 / 24.8 in a transport-active chunk and 100 / 20 in a chunk with both "
 		+ "flags clear; got %s / %s and %s / %s") % [
@@ -275,12 +275,12 @@ static func _test_nonconducting_pair_sleeps() -> Dictionary:
 	## HEAT_EPS, yet the pair cannot conduct, so it does not keep the chunk
 	## heat-active. Break: set next_active before the k <= 0 return.
 	var p := H.make_props()
-	var w := CellWorld.new(4, 4)
+	var w := CellWorldF.new(4, 4)
 	var a := w.idx(1, 1)
-	w.add_portion(a, H.SAND, 1.0, CellWorld.OWNER_POWDER)
+	w.add_portion(a, H.SAND, 1.0, CellWorldF.OWNER_POWDER)
 	w.temperature[a] = 100.0
 	var s := H.all_active(w)
-	HeatPass.new().run(w, p, NONE, NONE, s, CellWorld.TICK_DT)
+	HeatPassF.new().run(w, p, NONE, NONE, s, CellWorldF.TICK_DT)
 	var ok := s.heat_active[0] == 0 and is_equal_approx(w.temperature[a], 100.0)
 	var msg := "expected heat_active [0] and sand still 100 beside a void; got %s and %s" % [
 		_flags(s), _f(w.temperature[a])]
@@ -292,17 +292,17 @@ static func _test_burner_keeps_chunk_awake() -> Dictionary:
 	## on, and sleeps once it is off (nothing conducts around a lone iron cell).
 	## Break: drop the next_active write in the burner loop.
 	var p := H.make_props()
-	var w := CellWorld.new(4, 4)
+	var w := CellWorldF.new(4, 4)
 	var c := w.idx(1, 1)
-	w.add_portion(c, H.IRON, 1.0, CellWorld.OWNER_POWDER)
+	w.add_portion(c, H.IRON, 1.0, CellWorldF.OWNER_POWDER)
 	var s := H.all_active(w)
-	var hp := HeatPass.new()
+	var hp := HeatPassF.new()
 	hp.burner_on = true
-	hp.run(w, p, PackedInt32Array([c]), NONE, s, CellWorld.TICK_DT)
+	hp.run(w, p, PackedInt32Array([c]), NONE, s, CellWorldF.TICK_DT)
 	var on_flags := _flags(s)
 	var on_ok := s.heat_active[0] == 1
 	hp.burner_on = false
-	hp.run(w, p, PackedInt32Array([c]), NONE, s, CellWorld.TICK_DT)
+	hp.run(w, p, PackedInt32Array([c]), NONE, s, CellWorldF.TICK_DT)
 	var off_ok := s.heat_active[0] == 0
 	var msg := "expected heat_active [1] with the burner on and [0] after a tick with it off; got %s and %s" % [
 		on_flags, _flags(s)]
@@ -314,18 +314,18 @@ static func _burner_run(extra_boundary: bool) -> float:
 	## vessel's lists; optionally the bottom burner cell (48,71) is forced into
 	## the boundary list. Returns that cell's temperature.
 	var p := H.make_props()
-	var w := CellWorld.new()
+	var w := CellWorldF.new()
 	var v := Vessel.build(w, H.IRON)
 	var c := w.idx(48, 71)
 	var boundary := v.boundary_cells.duplicate()
 	if extra_boundary:
 		boundary.append(c)
-	var s := ChunkSleep.new(w)
-	var hp := HeatPass.new()
+	var s := ChunkSleep.new(w.width, w.height)
+	var hp := HeatPassF.new()
 	hp.burner_on = true
 	for _i in range(40):
 		s.begin_tick()
-		hp.run(w, p, v.burner_cells, boundary, s, CellWorld.TICK_DT)
+		hp.run(w, p, v.burner_cells, boundary, s, CellWorldF.TICK_DT)
 	return w.temperature[c]
 
 
@@ -335,7 +335,7 @@ static func _test_burner_not_relaxed() -> Dictionary:
 	## leaks into its two relaxed edge-wall neighbours, so after 40 ticks it is
 	## past 72 degrees and hotter than the same run with the cell forced into the
 	## boundary list. Break: append burner cells to edge_wall_cells in Vessel.build.
-	var w := CellWorld.new()
+	var w := CellWorldF.new()
 	var v := Vessel.build(w, H.IRON)
 	var is_burner := v.burner_cells.has(w.idx(48, 71))
 	var t_source := _burner_run(false)
@@ -352,23 +352,23 @@ static func _test_marks_changed() -> Dictionary:
 	## (Q = 0.03 * 5e-5, over M 0.5) and does not. Break: mark every touched cell.
 	var p := H.make_props()
 	var setup := _two_cells(H.SAND, 100.0, 20.0)
-	var w: CellWorld = setup[0]
-	var s := ChunkSleep.new(w)
+	var w: CellWorldF = setup[0]
+	var s := ChunkSleep.new(w.width, w.height)
 	s.begin_tick()
-	HeatPass.new().run(w, p, NONE, NONE, s, CellWorld.TICK_DT)
+	HeatPassF.new().run(w, p, NONE, NONE, s, CellWorldF.TICK_DT)
 	var marked := s.changed[0] == 1
 	var setup2 := _two_cells(H.SAND, 20.00005, 20.0)
-	var w2: CellWorld = setup2[0]
+	var w2: CellWorldF = setup2[0]
 	var a2: int = setup2[1]
-	var s2 := ChunkSleep.new(w2)
+	var s2 := ChunkSleep.new(w2.width, w2.height)
 	s2.begin_tick()
-	HeatPass.new().run(w2, p, NONE, NONE, s2, CellWorld.TICK_DT)
+	HeatPassF.new().run(w2, p, NONE, NONE, s2, CellWorldF.TICK_DT)
 	var unmarked := s2.changed[0] == 0
-	var eps_ok := is_equal_approx(HeatPass.TEMP_MARK_EPS, 1e-4)
+	var eps_ok := is_equal_approx(HeatPassF.TEMP_MARK_EPS, 1e-4)
 	var msg := ("expected changed [1] after sand 100/20 and [0] after sand 20.00005/20 (hot cell %s), "
 		+ "TEMP_MARK_EPS 1e-4; got changed %d and %d, hot cell %s, TEMP_MARK_EPS %s") % [
 			_f(20.00005 - 3e-6), s.changed[0], s2.changed[0], String.num(w2.temperature[a2], 7),
-			String.num_scientific(HeatPass.TEMP_MARK_EPS)]
+			String.num_scientific(HeatPassF.TEMP_MARK_EPS)]
 	return H.result("heat_marks_changed", marked and unmarked and eps_ok, msg)
 
 
@@ -380,15 +380,15 @@ static func _test_wall_conducts() -> Dictionary:
 	## 0.8657 = 97.228, sand 20 + 2.4 / 0.5 = 24.8 (max(k) would give sand 32.68).
 	## Break: use maxf in _exchange, or skip walls in thermal_mass_raw.
 	var p := H.make_props()
-	var w := CellWorld.new(4, 4)
+	var w := CellWorldF.new(4, 4)
 	var wall := w.idx(1, 1)
 	var sand := w.idx(2, 1)
-	w.mask[wall] = CellWorld.MASK_WALL
+	w.mask[wall] = CellWorldF.MASK_WALL
 	w.wall_substance[wall] = H.IRON
 	w.temperature[wall] = 100.0
-	w.add_portion(sand, H.SAND, 1.0, CellWorld.OWNER_POWDER)
+	w.add_portion(sand, H.SAND, 1.0, CellWorldF.OWNER_POWDER)
 	var e0 := H.total_energy(w, p)
-	HeatPass.new().run(w, p, NONE, NONE, H.all_active(w), CellWorld.TICK_DT)
+	HeatPassF.new().run(w, p, NONE, NONE, H.all_active(w), CellWorldF.TICK_DT)
 	var ok := (H.near(w.temperature[wall], 97.228, 0.01) and H.near(w.temperature[sand], 24.8, 0.01)
 		and H.near(H.total_energy(w, p), e0, 1e-5 * e0))
 	var msg := "expected wall 97.228 / sand 24.8 within 0.01, energy %s within %s; got %s / %s, energy %s" % [
@@ -404,15 +404,15 @@ static func _test_four_neighbours_no_overshoot() -> Dictionary:
 	## neighbour (each sand cell loses under 0.15). Break: use M_c M_n / (M_c +
 	## M_n) without the 4.
 	var p := H.make_props()
-	var w := CellWorld.new(3, 3)
+	var w := CellWorldF.new(3, 3)
 	var c := w.idx(1, 1)
-	w.add_portion(c, H.AIR, 1.0, CellWorld.OWNER_GAS)
+	w.add_portion(c, H.AIR, 1.0, CellWorldF.OWNER_GAS)
 	var sides: Array[int] = [w.idx(1, 0), w.idx(0, 1), w.idx(2, 1), w.idx(1, 2)]
 	for cell in sides:
-		w.add_portion(cell, H.SAND, 1.0, CellWorld.OWNER_POWDER)
+		w.add_portion(cell, H.SAND, 1.0, CellWorldF.OWNER_POWDER)
 		w.temperature[cell] = 1000.0
 	var e0 := H.total_energy(w, p)
-	HeatPass.new().run(w, p, NONE, NONE, H.all_active(w), CellWorld.TICK_DT)
+	HeatPassF.new().run(w, p, NONE, NONE, H.all_active(w), CellWorldF.TICK_DT)
 	var coldest := 1000.0
 	var temps := PackedStringArray()
 	for cell in sides:
@@ -431,16 +431,16 @@ static func _test_burner_dial() -> Dictionary:
 	## / 0.8657 = 2.888 on an iron cell, and 100 then adds 11.551 more.
 	## Break: read the constant 50 instead of burner_power.
 	var p := H.make_props()
-	var w := CellWorld.new(4, 4)
+	var w := CellWorldF.new(4, 4)
 	var c := w.idx(1, 1)
-	w.add_portion(c, H.IRON, 1.0, CellWorld.OWNER_POWDER)
-	var hp := HeatPass.new()
+	w.add_portion(c, H.IRON, 1.0, CellWorldF.OWNER_POWDER)
+	var hp := HeatPassF.new()
 	hp.burner_on = true
 	hp.burner_power = 25.0
-	hp.run(w, p, PackedInt32Array([c]), NONE, H.all_active(w), CellWorld.TICK_DT)
+	hp.run(w, p, PackedInt32Array([c]), NONE, H.all_active(w), CellWorldF.TICK_DT)
 	var t_half := w.temperature[c]
 	hp.burner_power = 100.0
-	hp.run(w, p, PackedInt32Array([c]), NONE, H.all_active(w), CellWorld.TICK_DT)
+	hp.run(w, p, PackedInt32Array([c]), NONE, H.all_active(w), CellWorldF.TICK_DT)
 	var ok := H.near(t_half, 22.888, 0.01) and H.near(w.temperature[c], 22.888 + 11.551, 0.01)
 	var msg := "expected 22.888 after a tick at power 25 and 34.439 after a tick at 100 (within 0.01); got %s then %s" % [
 		_f(t_half), _f(w.temperature[c])]
@@ -452,14 +452,14 @@ static func _test_boundary_rate_clamps() -> Dictionary:
 	## the gap (100 to 60) and a 2 s tick lands exactly on ambient, never past it.
 	## Break: drop the minf.
 	var p := H.make_props()
-	var w := CellWorld.new(4, 4)
+	var w := CellWorldF.new(4, 4)
 	var c := w.idx(1, 1)
-	w.add_portion(c, H.IRON, 1.0, CellWorld.OWNER_POWDER)
+	w.add_portion(c, H.IRON, 1.0, CellWorldF.OWNER_POWDER)
 	w.temperature[c] = 100.0
-	HeatPass.new().run(w, p, NONE, PackedInt32Array([c]), H.all_active(w), 0.5)
+	HeatPassF.new().run(w, p, NONE, PackedInt32Array([c]), H.all_active(w), 0.5)
 	var t_half := w.temperature[c]
 	w.temperature[c] = 100.0
-	HeatPass.new().run(w, p, NONE, PackedInt32Array([c]), H.all_active(w), 2.0)
+	HeatPassF.new().run(w, p, NONE, PackedInt32Array([c]), H.all_active(w), 2.0)
 	var ok := H.near(t_half, 60.0, 0.01) and H.near(w.temperature[c], 20.0, 1e-3)
 	var msg := "expected 60 after a 0.5 s boundary tick and 20 after a 2 s one; got %s and %s" % [
 		_f(t_half), _f(w.temperature[c])]
@@ -471,16 +471,16 @@ static func _test_eps_threshold() -> Dictionary:
 	## 0.4 apart lets it sleep. Break: change HEAT_EPS or use >=.
 	var p := H.make_props()
 	var setup := _two_cells(H.SAND, 20.6, 20.0)
-	var w: CellWorld = setup[0]
+	var w: CellWorldF = setup[0]
 	var s := H.all_active(w)
-	HeatPass.new().run(w, p, NONE, NONE, s, CellWorld.TICK_DT)
+	HeatPassF.new().run(w, p, NONE, NONE, s, CellWorldF.TICK_DT)
 	var awake := s.heat_active[0] == 1
 	var setup2 := _two_cells(H.SAND, 20.4, 20.0)
-	var w2: CellWorld = setup2[0]
+	var w2: CellWorldF = setup2[0]
 	var s2 := H.all_active(w2)
-	HeatPass.new().run(w2, p, NONE, NONE, s2, CellWorld.TICK_DT)
+	HeatPassF.new().run(w2, p, NONE, NONE, s2, CellWorldF.TICK_DT)
 	var asleep := s2.heat_active[0] == 0
-	var ok := awake and asleep and is_equal_approx(HeatPass.HEAT_EPS, 0.5)
+	var ok := awake and asleep and is_equal_approx(HeatPassF.HEAT_EPS, 0.5)
 	var msg := "expected heat_active [1] for a 0.6 gap, [0] for 0.4, HEAT_EPS 0.5; got %s, %s, %s" % [
-		_flags(s), _flags(s2), _f(HeatPass.HEAT_EPS)]
+		_flags(s), _flags(s2), _f(HeatPassF.HEAT_EPS)]
 	return H.result("heat_eps_threshold", ok, msg)

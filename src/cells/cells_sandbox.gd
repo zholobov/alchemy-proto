@@ -17,9 +17,9 @@ const STEAM_PER_FRAME := 0.01
 const PAINT_RADIUS := 1
 
 var props: CellProps
-var world: CellWorld
+var world: CellWorldF
 var vessel: Vessel
-var tick: CellTick
+var tick: CellTickF
 var renderer: CellRenderer
 var inspector: CellInspector
 var game_log: GameLog
@@ -55,12 +55,12 @@ func _ready() -> void:
 
 
 func _reset() -> void:
-	world = CellWorld.new()
+	world = CellWorldF.new()
 	vessel = Vessel.build(world, _iron_id)
 	for cell in range(world.cell_count):
-		if world.mask[cell] != CellWorld.MASK_WALL:
-			world.add_portion(cell, props.air_id, 1.0, CellWorld.OWNER_GAS)
-	tick = CellTick.new(world, props, vessel)
+		if world.mask[cell] != CellWorldF.MASK_WALL:
+			world.add_portion(cell, props.air_id, 1.0, CellWorldF.OWNER_GAS)
+	tick = CellTickF.new(world, props, vessel)
 	renderer.setup(world, props)
 
 
@@ -107,8 +107,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _cell_under_mouse() -> int:
 	var local := renderer.get_local_mouse_position()
-	var x := int(floor(local.x / float(CellWorld.CELL_PX)))
-	var y := int(floor(local.y / float(CellWorld.CELL_PX)))
+	var x := int(floor(local.x / float(CellWorldF.CELL_PX)))
+	var y := int(floor(local.y / float(CellWorldF.CELL_PX)))
 	if not world.in_bounds(x, y):
 		return -1
 	return world.idx(x, y)
@@ -127,11 +127,11 @@ func _paint(sub: int, as_powder: bool) -> void:
 		for cell in blob:
 			var r := world.room(cell)
 			if r > 0.0:
-				world.add_portion(cell, sub, r, CellWorld.OWNER_POWDER)
+				world.add_portion(cell, sub, r, CellWorldF.OWNER_POWDER)
 			tick.sleep.mark_cell(cell)
 	else:
 		for cell in blob:
-			world.add_portion(cell, sub, STEAM_PER_FRAME, CellWorld.OWNER_GAS)
+			world.add_portion(cell, sub, STEAM_PER_FRAME, CellWorldF.OWNER_GAS)
 			tick.sleep.mark_cell(cell)
 
 
@@ -147,7 +147,7 @@ func _blob_cells(centre: int) -> PackedInt32Array:
 			if not world.in_bounds(x, y):
 				continue
 			var cell := world.idx(x, y)
-			if world.mask[cell] != CellWorld.MASK_WALL:
+			if world.mask[cell] != CellWorldF.MASK_WALL:
 				cells.append(cell)
 	return cells
 
@@ -196,12 +196,12 @@ func _displace_blob_gas(blob: PackedInt32Array) -> void:
 					targets.append(nb)
 			if targets.is_empty():
 				continue
-			var leaves := 1.0 - GasPass.R_MIN * GasPass.tau(world, cell) / GasPass.capacity(world, cell)
+			var leaves := 1.0 - GasPassF.R_MIN * GasPassF.tau(world, cell) / GasPassF.capacity(world, cell)
 			if leaves <= 0.0:
 				continue
 			for s in range(world.count[cell]):
-				var i := cell * CellWorld.SLOTS + s
-				if world.owner[i] != CellWorld.OWNER_GAS or world.amount[i] <= CellWorld.AMOUNT_EPS:
+				var i := cell * CellWorldF.SLOTS + s
+				if world.owner[i] != CellWorldF.OWNER_GAS or world.amount[i] <= CellWorldF.AMOUNT_EPS:
 					continue
 				var share := world.amount[i] * leaves / float(targets.size())
 				for nb in targets:
@@ -218,6 +218,6 @@ func _open_neighbours(cell: int) -> PackedInt32Array:
 	for offset: Vector2i in [Vector2i(0, -1), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(1, 0)]:
 		var nx := x + offset.x
 		var ny := y + offset.y
-		if world.in_bounds(nx, ny) and world.mask[world.idx(nx, ny)] != CellWorld.MASK_WALL:
+		if world.in_bounds(nx, ny) and world.mask[world.idx(nx, ny)] != CellWorldF.MASK_WALL:
 			result.append(world.idx(nx, ny))
 	return result

@@ -42,13 +42,13 @@ var _body_tex: ImageTexture
 var _palette_tex: ImageTexture
 
 
-func setup(world: CellWorld, props: CellProps) -> void:
+func setup(world: CellWorldF, props: CellProps) -> void:
 	## Sizes the control to the world, builds the textures and the material,
 	## and uploads the first cell layer.
 	_props = props
 	_w = world.width
 	_h = world.height
-	custom_minimum_size = Vector2(_w * CellWorld.CELL_PX, _h * CellWorld.CELL_PX)
+	custom_minimum_size = Vector2(_w * CellWorldF.CELL_PX, _h * CellWorldF.CELL_PX)
 	size = custom_minimum_size
 	expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	stretch_mode = TextureRect.STRETCH_SCALE
@@ -80,7 +80,7 @@ func setup(world: CellWorld, props: CellProps) -> void:
 	update_cells(world)
 
 
-func update_cells(world: CellWorld) -> void:
+func update_cells(world: CellWorldF) -> void:
 	## Rewrites the cell layer and temperature textures from the world. Called
 	## once per tick.
 	encode_cells(world, _props, _cell_bytes)
@@ -105,7 +105,7 @@ static func build_palette(props: CellProps) -> Image:
 	return img
 
 
-static func encode_cells(world: CellWorld, props: CellProps, out: PackedByteArray) -> void:
+static func encode_cells(world: CellWorldF, props: CellProps, out: PackedByteArray) -> void:
 	## RGBA8 per cell: R largest powder substance at or above RENDER_SOLID (walls:
 	## the wall material), G flags, B dominant non-air gas, A gas quantity 0..2.
 	for cell in range(world.cell_count):
@@ -113,21 +113,21 @@ static func encode_cells(world: CellWorld, props: CellProps, out: PackedByteArra
 		var g := 0
 		var b := 0
 		var a := 0
-		if world.mask[cell] == CellWorld.MASK_WALL:
+		if world.mask[cell] == CellWorldF.MASK_WALL:
 			r = world.wall_substance[cell]
 			g = FLAG_WALL
 		else:
 			var best_amt := 0.0
 			var gas_amt := 0.0
-			var base := cell * CellWorld.SLOTS
+			var base := cell * CellWorldF.SLOTS
 			for s in range(world.count[cell]):
 				var i := base + s
 				var own := world.owner[i]
-				if own == CellWorld.OWNER_POWDER and world.solvent[i] == -1:
+				if own == CellWorldF.OWNER_POWDER and world.solvent[i] == -1:
 					if world.amount[i] > best_amt:
 						best_amt = world.amount[i]
 						r = world.substance[i]
-				elif own == CellWorld.OWNER_GAS and world.substance[i] != props.air_id:
+				elif own == CellWorldF.OWNER_GAS and world.substance[i] != props.air_id:
 					if world.amount[i] > gas_amt:
 						gas_amt = world.amount[i]
 						b = world.substance[i]

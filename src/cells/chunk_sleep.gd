@@ -22,11 +22,12 @@ var heat_active := PackedInt32Array()
 var _width: int
 
 
-func _init(world: CellWorld) -> void:
-	## Sizes the flags for world and starts awake, see mark_all().
-	_width = world.width
-	chunks_x = int(ceil(float(world.width) / float(CellWorld.CHUNK)))
-	chunks_y = int(ceil(float(world.height) / float(CellWorld.CHUNK)))
+func _init(p_width: int, p_height: int) -> void:
+	## Sizes the flags for a p_width by p_height world and starts awake, see
+	## mark_all().
+	_width = p_width
+	chunks_x = int(ceil(float(p_width) / float(CellWorldF.CHUNK)))
+	chunks_y = int(ceil(float(p_height) / float(CellWorldF.CHUNK)))
 	chunk_count = chunks_x * chunks_y
 	changed.resize(chunk_count)
 	active.resize(chunk_count)
@@ -38,7 +39,7 @@ func chunk_of(cell: int) -> int:
 	## Index of the chunk holding cell, row-major over chunks_x.
 	var x := cell % _width
 	var y := int(float(cell) / float(_width))
-	return int(float(y) / float(CellWorld.CHUNK)) * chunks_x + int(float(x) / float(CellWorld.CHUNK))
+	return int(float(y) / float(CellWorldF.CHUNK)) * chunks_x + int(float(x) / float(CellWorldF.CHUNK))
 
 
 func mark_cell(cell: int) -> void:

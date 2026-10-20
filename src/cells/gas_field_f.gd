@@ -1,4 +1,4 @@
-class_name GasField
+class_name GasFieldF
 extends RefCounted
 ## Persistent per-cell gas caches and the bodies of free cells (gas design 4.1,
 ## 4.2). Per cell: kind, tau, capacity (C), quantity (Q), density (d) and link
@@ -18,13 +18,13 @@ var cell_count: int
 
 ## Cell class, a KIND_ code; -1 until the cell's first refresh.
 var kind := PackedInt32Array()
-## GasPass.tau per cell: ambient absolute temperature over the cell's.
+## GasPassF.tau per cell: ambient absolute temperature over the cell's.
 var tau := PackedFloat32Array()
-## GasPass.capacity per cell, C: the quantity at which its gas has pressure 1.
+## GasPassF.capacity per cell, C: the quantity at which its gas has pressure 1.
 var capacity := PackedFloat32Array()
 ## Gas quantity per cell, Q: the sum of its gas-owned portions.
 var quantity := PackedFloat32Array()
-## GasPass.density_index per cell, d: the mean reference density of its gas
+## GasPassF.density_index per cell, d: the mean reference density of its gas
 ## mix times tau; 0 without gas.
 var density := PackedFloat32Array()
 ## Link permeability per cell (design 4.1): 1 free or sky, 0 wall or closed,
@@ -58,7 +58,7 @@ var _stamp := PackedInt32Array()
 var _tick := 1
 
 
-func _init(world: CellWorld) -> void:
+func _init(world: CellWorldF) -> void:
 	## Sizes every per-cell array for world. Kinds start at -1 so the first
 	## refresh of every cell counts as a kind change; labels start at -1.
 	cell_count = world.cell_count
@@ -75,7 +75,7 @@ func _init(world: CellWorld) -> void:
 	_stamp.resize(cell_count)
 
 
-static func kind_of(world: CellWorld, cell: int) -> int:
+static func kind_of(world: CellWorldF, cell: int) -> int:
 	## Cell class (design 4.1), in precedence: wall and sky by mask; closed when
 	## the room is gone and liquid reaches LIQ_MIN; pile when powder plus body
 	## coverage reach POWDER_SOLID; free otherwise, a half-liquid cell included.
@@ -83,30 +83,30 @@ static func kind_of(world: CellWorld, cell: int) -> int:
 		world.powder_amount(cell) + world.body_coverage(cell))
 
 
-static func perm_of(world: CellWorld, props: CellProps, cell: int, k: int) -> float:
+static func perm_of(world: CellWorldF, props: CellProps, cell: int, k: int) -> float:
 	## Link permeability of a cell of kind k (design 4.1): 1 for free and sky, 0
 	## for wall and closed, and for a pile the amount-weighted mean of its powder
 	## portions' permeability over powder plus body amount, bodies counting 0.
 	if k != KIND_PILE:
 		return _perm_from(k, 0.0, 0.0)
 	var weighted := 0.0
-	var base := cell * CellWorld.SLOTS
+	var base := cell * CellWorldF.SLOTS
 	for s in range(world.count[cell]):
 		var i := base + s
-		if world.owner[i] == CellWorld.OWNER_POWDER and world.solvent[i] == -1:
+		if world.owner[i] == CellWorldF.OWNER_POWDER and world.solvent[i] == -1:
 			weighted += world.amount[i] * props.permeability[world.substance[i]]
 	return _perm_from(k, weighted, world.powder_amount(cell) + world.body_coverage(cell))
 
 
 static func _kind_from(cell_mask: int, room: float, liquid: float, solid: float) -> int:
 	## kind_of from a cell's mask, room, liquid amount and powder plus body amount.
-	if cell_mask == CellWorld.MASK_WALL:
+	if cell_mask == CellWorldF.MASK_WALL:
 		return KIND_WALL
-	if cell_mask == CellWorld.MASK_SKY:
+	if cell_mask == CellWorldF.MASK_SKY:
 		return KIND_SKY
-	if room <= CellWorld.AMOUNT_EPS and liquid >= CellWorld.LIQ_MIN:
+	if room <= CellWorldF.AMOUNT_EPS and liquid >= CellWorldF.LIQ_MIN:
 		return KIND_CLOSED
-	if solid >= PowderPass.POWDER_SOLID:
+	if solid >= PowderPassF.POWDER_SOLID:
 		return KIND_PILE
 	return KIND_FREE
 
@@ -123,16 +123,16 @@ static func _perm_from(k: int, weighted: float, solid: float) -> float:
 	return weighted / solid
 
 
-func refresh_cell(world: CellWorld, props: CellProps, cell: int) -> void:
+func refresh_cell(world: CellWorldF, props: CellProps, cell: int) -> void:
 	## Recomputes the cell's caches from the world in one pass over the slots
 	## that collects what kind, capacity, quantity, density and perm need, with
-	## the sums of CellWorld.room and the formulas of GasPass.capacity and
+	## the sums of CellWorldF.room and the formulas of GasPassF.capacity and
 	## density_index, and notes dust, a portion at or below AMOUNT_EPS. A cell
 	## with dust is compacted (plan decision 5) and summed once more by the
 	## same loop, the rare path written out so the common one pays no outer
 	## loop (ruling R28). Raises kinds_changed when the kind differs from the
 	## cached one.
-	var base := cell * CellWorld.SLOTS
+	var base := cell * CellWorldF.SLOTS
 	var taken := 0.0
 	var powder := 0.0
 	var body := 0.0
@@ -144,22 +144,22 @@ func refresh_cell(world: CellWorld, props: CellProps, cell: int) -> void:
 	for s in range(world.count[cell]):
 		var i := base + s
 		var a := world.amount[i]
-		if a <= CellWorld.AMOUNT_EPS:
+		if a <= CellWorldF.AMOUNT_EPS:
 			dusty = true
 		var own := world.owner[i]
-		if own == CellWorld.OWNER_GAS:
+		if own == CellWorldF.OWNER_GAS:
 			q += a
 			mass += a * props.density[world.substance[i]]
 			continue
-		if own >= CellWorld.OWNER_BODY_BASE:
+		if own >= CellWorldF.OWNER_BODY_BASE:
 			body += a
 		if world.solvent[i] != -1:
 			continue
 		taken += a
-		if own == CellWorld.OWNER_POWDER:
+		if own == CellWorldF.OWNER_POWDER:
 			powder += a
 			weighted += a * props.permeability[world.substance[i]]
-		elif own == CellWorld.OWNER_LIQUID:
+		elif own == CellWorldF.OWNER_LIQUID:
 			liquid += a
 	if dusty:
 		world.compact(cell)
@@ -174,35 +174,35 @@ func refresh_cell(world: CellWorld, props: CellProps, cell: int) -> void:
 			var i := base + s
 			var a := world.amount[i]
 			var own := world.owner[i]
-			if own == CellWorld.OWNER_GAS:
+			if own == CellWorldF.OWNER_GAS:
 				q += a
 				mass += a * props.density[world.substance[i]]
 				continue
-			if own >= CellWorld.OWNER_BODY_BASE:
+			if own >= CellWorldF.OWNER_BODY_BASE:
 				body += a
 			if world.solvent[i] != -1:
 				continue
 			taken += a
-			if own == CellWorld.OWNER_POWDER:
+			if own == CellWorldF.OWNER_POWDER:
 				powder += a
 				weighted += a * props.permeability[world.substance[i]]
-			elif own == CellWorld.OWNER_LIQUID:
+			elif own == CellWorldF.OWNER_LIQUID:
 				liquid += a
 	var cell_mask := world.mask[cell]
-	var room := 0.0 if cell_mask == CellWorld.MASK_WALL else maxf(0.0, 1.0 - taken)
+	var room := 0.0 if cell_mask == CellWorldF.MASK_WALL else maxf(0.0, 1.0 - taken)
 	var k := _kind_from(cell_mask, room, liquid, powder + body)
 	if k != kind[cell]:
 		kind[cell] = k
 		kinds_changed = true
-	var t := GasPass.tau(world, cell)
+	var t := GasPassF.tau(world, cell)
 	tau[cell] = t
-	capacity[cell] = maxf(room, GasPass.R_MIN) * t
+	capacity[cell] = maxf(room, GasPassF.R_MIN) * t
 	quantity[cell] = q
-	density[cell] = 0.0 if q <= CellWorld.AMOUNT_EPS else mass / q * t
+	density[cell] = 0.0 if q <= CellWorldF.AMOUNT_EPS else mass / q * t
 	perm[cell] = _perm_from(k, weighted, powder + body)
 
 
-func refresh_all(world: CellWorld, props: CellProps) -> void:
+func refresh_all(world: CellWorldF, props: CellProps) -> void:
 	## Refreshes every cell, then rebuilds the bodies, which clears kinds_changed.
 	for cell in range(cell_count):
 		refresh_cell(world, props, cell)
@@ -223,7 +223,7 @@ func touch(cell: int) -> void:
 	touched.append(cell)
 
 
-func refresh_touched(world: CellWorld, props: CellProps) -> void:
+func refresh_touched(world: CellWorldF, props: CellProps) -> void:
 	## Refreshes every listed cell in touch order and empties the list. A
 	## refreshed cell may be touched again within the tick, so a pass that
 	## refreshes between its steps sees every change.
@@ -233,7 +233,7 @@ func refresh_touched(world: CellWorld, props: CellProps) -> void:
 	touched.clear()
 
 
-func rebuild_bodies(world: CellWorld) -> void:
+func rebuild_bodies(world: CellWorldF) -> void:
 	## Relabels the bodies from the cached kinds (design 4.2): an iterative
 	## flood fill (explicit stack, 4-neighbours right, down, left, up) from
 	## every unlabelled free cell in ascending order, which also flags the
