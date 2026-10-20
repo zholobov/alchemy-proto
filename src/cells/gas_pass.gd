@@ -46,15 +46,19 @@ const PRESSURE_EPS := 0.005
 const MOVE_EPS := 1e-5
 
 ## Per-cell caches and bodies of the world the pass last ran on: null until
-## the first run, rebuilt with the two steps below when a world of another
-## size arrives.
+## the first run, built afresh with the two steps below when another world
+## arrives.
 var field: GasField = null
-## The buoyant advection step, with its per-cell carries.
-var advection := GasAdvection.new()
-## The body levelling step.
-var pooling := GasPooling.new()
+## The buoyant advection step, with its per-cell carries; null until the
+## first run.
+var advection: GasAdvection = null
+## The body levelling step; null until the first run.
+var pooling: GasPooling = null
 ## What left and entered through the sky this tick; cleared by every run.
 var ledger := GasLedger.new()
+## The world the field, advection and pooling were built for, told apart by
+## identity, not size: a run on another world builds all three again.
+var _world: CellWorld = null
 
 ## Cells of the active chunks, rows top-down and x ascending, listed by the
 ## snapshot for the tick's sweeps; _active_n filled.
@@ -116,18 +120,20 @@ static func density_index(world: CellWorld, props: CellProps, cell: int) -> floa
 
 
 func run(world: CellWorld, props: CellProps, sky_cells: PackedInt32Array, sleep: ChunkSleep, dt: float) -> void:
-	## One gas tick (design 4.5): the ledger is cleared; a new world gets a
-	## field refreshed whole, with a fresh advection and pooling; nothing
-	## happens while no chunk is active. Then the snapshot of the active and
-	## changed chunks, the pile links, advection, diffusion, trapping, a
-	## refresh of the touched cells, pooling, the sky reset and a last
-	## refresh. Appends gas spawn requests for closed cells.
+	## One gas tick (design 4.5): the ledger is cleared; a new world (another
+	## object than the last run's, whatever its size) gets a field refreshed
+	## whole, with a fresh advection and pooling; nothing happens while no
+	## chunk is active. Then the snapshot of the active and changed chunks,
+	## the pile links, advection, diffusion, trapping, a refresh of the
+	## touched cells, pooling, the sky reset and a last refresh. Appends gas
+	## spawn requests for closed cells.
 	ledger.clear()
-	if field == null or field.cell_count != world.cell_count:
+	if world != _world:
 		field = GasField.new(world)
 		advection = GasAdvection.new()
 		pooling = GasPooling.new()
 		field.refresh_all(world, props)
+		_world = world
 	if _active_cells.size() < world.cell_count:
 		_active_cells.resize(world.cell_count)
 	if _tab_sub.size() < 2 * CellWorld.SLOTS:

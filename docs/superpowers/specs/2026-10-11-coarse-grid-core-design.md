@@ -145,7 +145,7 @@ Target order: straight down, else down-left or down-right in random order.
 
 What a target cell does with incoming amount `m`, first matching rule only:
 - **Holds liquid** (liquid-owned amount at least `LIQ_MIN` = 0.125): handoff. The whole portion moves: spawn sediment particles of the substance in the target cell by the remainder rule (9.4), with the source cell's temperature; the portion is removed.
-- **Has room `r > 0`**: takes `min(m, r)`. The target's gas moves back to the source cell in proportion to the capacity the target loses, the fraction `1 - C_after / C_before` of every gas portion with `C = max(room, R_MIN)` (6.5), so the target's pressure is unchanged: `taken / r_before` while the room left is at least `R_MIN`, and a grain that fills the cell leaves `R_MIN * tau` worth of its mix in the pore. Gas the source cannot take stays where it is and counts an overflow.
+- **Has room `r > 0`**: takes `min(m, r)`. The target's gas moves back to the source cell in proportion to the capacity the target loses, the fraction `1 - C_after / C_before` of every gas portion with `C = max(room, R_MIN)` (6.5), so the target's pressure is unchanged: `taken / r_before` while the room left is at least `R_MIN`, and a grain that fills the cell leaves the fraction `R_MIN / C_before` of each gas portion in the pore, `R_MIN * tau * P` of quantity at the cell's pressure `P` (`R_MIN * tau` worth of its mix at pressure 1). Gas the source cannot take stays where it is and counts an overflow.
 - **Full of lighter powder** (`rho' < rho_p`): swap `min(m, a')`; the lighter portion moves to the source cell.
 - **Wall, body coverage at least `BODY_SOLID` = 0.5, denser powder, or no room and no liquid**: blocked.
 
@@ -194,7 +194,7 @@ For a body, `P = sum Q_i / sum C_i` over its cells, or 1 for a body touching the
 - a deficit or exit cell whose six slots have no room for a pool substance is skipped and counted in `overflow_count`; its share goes on to the next cell, and what no exit cell takes is booked as left at the pool's temperature. The tick reports the overflows;
 - no per-substance share at or below `AMOUNT_EPS` is delivered: a trace rides in the pool to the last deficit cell (sealed) or the last exit cell (sky) instead of being smeared into dust.
 
-A cell that gave or received is refreshed; it marks its chunk only when the quantity it gave or received exceeds `PRESSURE_EPS * C_i`. After pooling no cell of the body is out of band, so a body with nothing else happening marks nothing next tick: pooling has no tail. The pool's composition means surplus from one place lands spread across the body in the same tick; that is the one approximation, and it is the one a real pot makes in a millisecond.
+A cell that gave or received is refreshed; it marks its chunk only when the quantity it gave or received exceeds `PRESSURE_EPS * C_i`. After pooling no cell of the body is out of band, with two exceptions: a sky body's exit cells each give at most what they hold and receive their full share, so a surplus larger than the top layer's content leaves the sky-adjacent cells above pressure 1 and the excess leaves over the following ticks; and a deficit cell that cannot take the pool's substances (no free slot) is skipped and counted as an overflow while the eligible cells take the whole pool, so it stays below its target (in a sealed body the eligible cells end above theirs by its share). Outside those two cases a body with nothing else happening marks nothing next tick: pooling has no tail. The pool's composition means surplus from one place lands spread across the body in the same tick; that is the one approximation, and it is the one a real pot makes in a millisecond.
 
 The pass keeps a per-tick ledger of what left and entered through the sky, per substance and as energy, from the exit cells, the ambient fills and the sky reset (6.5.7), so a whole-tick conservation test can close its books.
 
@@ -408,7 +408,7 @@ Edits address cells, not particles, and apply one tick after they were decided. 
 
 Chunk sleeping carries this: most of the grid is still air or settled matter. If the busy scene (13.3) misses the budget after sleeping, the hot pass moves to a C++ GDExtension with the same arrays; that is the agreed fallback, not a redesign.
 
-The gas pass's fixed cost while anything moves is the pooling reduction over the atmosphere body, one flat loop over the cached arrays; its variable cost is about 0.25 ms of GDScript call overhead per active chunk across the snapshot, links, advection and diffusion, so the gas design's 8 ms gate holds to about 25 active chunks. Measured headless on the M5 Max: 0.003 ms per tick idle (the whole tick 0.4 ms), and at the first tick after the disturbance 9.2 ms for the thin pour with 30 active chunks and 13.4 ms for the steam puff with 43, both over the gate, whose verdicts `tests/perf/gas_probe.gd` prints.
+The gas pass's fixed cost while anything moves is the pooling reduction over the atmosphere body, one flat loop over the cached arrays; its variable cost is about 0.25 ms of GDScript call overhead per active chunk across the snapshot, links, advection and diffusion, so the gas design's 8 ms gate holds to about 20 active chunks. Measured headless on the M5 Max: 0.003 ms per tick idle (the whole tick 0.4 ms), and at the first tick after the disturbance 9.2 ms for the thin pour with 30 active chunks and 13.4 ms for the steam puff with 43, both over the gate, whose verdicts `tests/perf/gas_probe.gd` prints.
 
 ## 11. Rendering and inspection
 
@@ -441,7 +441,7 @@ Shelf, drag and drop and dispenser stay, retargeted: powder writes portions (amo
 
 Passes on tiny grids with hand-built arrays:
 - powder: falls at the cap, piles at the diagonal, denser sinks through lighter, eviction and every swap conserve amount and energy;
-- gas: pressure exchange conserves quantity and settles flat, warm gas ends above cold, diffusion goes uniform;
+- gas: a body of free air pools to its pressure in one tick and a body touching the sky to pressure 1, what crosses the sky booked in the ledger; warm gas ends above cold, diffusion goes uniform;
 - heat: conduction conserves energy and never overshoots for extreme masses, latent heat holds the plateau and converts at the expected rate;
 - portions: merge rules, overflow handling, remainders accumulate to whole particles, stamp coverage sums to one within 2 percent;
 - determinism: same seed and inputs give identical arrays after 100 ticks.

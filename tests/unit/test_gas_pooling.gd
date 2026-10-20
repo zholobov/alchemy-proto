@@ -2,8 +2,9 @@ class_name TestGasPooling
 extends RefCounted
 ## Unit tests for GasPooling and GasLedger: levelling a body of free cells to
 ## one pressure with pooled composition and energy, the sky as source and
-## sink, the body-level chunk gate, the surplus and deficit floors and the
-## mark threshold (gas design 4.2, plan decisions 2 and 3).
+## sink, the body-level chunk gate, the out-of-band trigger, the MOVE_EPS
+## floor on the cells that take part and the mark threshold (gas design
+## 4.2 and 9.1).
 
 const H := preload("res://tests/unit/cell_test_helpers.gd")
 
@@ -410,20 +411,23 @@ static func _test_inactive_body_untouched() -> Dictionary:
 
 
 static func _test_floor_and_marks() -> Dictionary:
-	## The surplus floor and the mark threshold are PRESSURE_EPS * C, the
-	## deficit floor MOVE_EPS * C (plan decision 2). 2x1 sealed air 1.0 |
-	## 1.004: P = 1.002, (1,0) is 0.002 above target, under the floor 0.005, so
-	## nothing moves and chunk 0 is not marked. Air 1.0 | 1.012: P = 1.006,
-	## (1,0) is 0.006 above, so it gives 0.006 and both end at 1.006 (within
-	## 1e-6), chunk 0 marked. 16x1 sealed (two chunks): (0,0) air 1.02, the
-	## other 15 cells 1.0: P = 16.02 / 16 = 1.00125; the surplus 0.01875 is
-	## above the floor and each deficit 0.00125 is above MOVE_EPS but under the
-	## mark threshold, so every cell ends at 1.00125 (within 1e-6) with the air
-	## total 16.02 (within 1e-6, sixteen float32 roundings), chunk 0 marked by
-	## the surplus cell and chunk 1 (cells 8 to 15, deficit cells only) not.
-	## Break: use MOVE_EPS as the surplus floor (the 1.004 case moves), use
-	## PRESSURE_EPS as the deficit floor (the 16x1 surplus stays put), or mark
-	## every changed cell (changed[1] 1).
+	## A body is levelled only when some cell has |Q - P * C| > PRESSURE_EPS *
+	## C; when levelled, every cell beyond MOVE_EPS * C gives or takes; a cell
+	## is marked only when its change exceeds PRESSURE_EPS * C (gas design 9.1
+	## rule 2). 2x1 sealed air 1.0 | 1.004: P = 1.002, (1,0) is 0.002 above
+	## target and (0,0) 0.002 below, both inside the band of 0.005, so the
+	## body is not levelled: nothing moves and chunk 0 is not marked. Air 1.0
+	## | 1.012: P = 1.006, (1,0) is 0.006 above, out of band, so it gives 0.006
+	## and both end at 1.006 (within 1e-6), chunk 0 marked. 16x1 sealed (two
+	## chunks): (0,0) air 1.02, the other 15 cells 1.0: P = 16.02 / 16 =
+	## 1.00125; (0,0)'s 0.01875 is out of band and each deficit 0.00125 is
+	## above MOVE_EPS but under the mark threshold, so every cell ends at
+	## 1.00125 (within 1e-6) with the air total 16.02 (within 1e-6, sixteen
+	## float32 roundings), chunk 0 marked by the surplus cell and chunk 1
+	## (cells 8 to 15, deficit cells only) not. Break: level a body whose
+	## cells are all inside the band, at MOVE_EPS say (the 1.004 case moves),
+	## let only the cells out of band take part (the 16x1 surplus stays put:
+	## no eligible deficit cell), or mark every changed cell (changed[1] 1).
 	var p := H.make_props()
 	var w := CellWorld.new(2, 1)
 	_gas(w, 0, 0, H.AIR, 1.0)

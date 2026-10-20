@@ -7,7 +7,10 @@ extends RefCounted
 ## Fall speed in cells per second (spec 6.1).
 const FALL_SPEED := 30.0
 ## Settled powder amount from which a cell joins the liquid solver's obstacle
-## mask (spec 6.1, 6.6). Consumed by plan 2's obstacle mask; unused here.
+## mask (spec 6.1, 6.6) and the gas field's pile threshold (spec 6.5.1):
+## GasField.kind_of makes a pile of a cell whose powder plus body coverage
+## reaches it. Plan 2's obstacle mask consumes it too; this pass does not
+## read it.
 const POWDER_SOLID := 0.5
 ## Body coverage from which a cell blocks powder (spec 6.1). Plan 3's bodies
 ## and their eviction (spec 6.2) use the same threshold.

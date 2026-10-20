@@ -233,13 +233,12 @@ func _exchange(world: CellWorld, props: CellProps, cur: int, u: int, slot: int, 
 	## far under the PRESSURE_EPS band. Refused, touching nothing, unless u
 	## can take the parcel's substance and cur every substance of the mix:
 	## both slot checks run before anything moves, so a refusal has nothing
-	## to roll back, and the adds below cannot fail. The mix is read into
-	## three local packed arrays first (slots, substances, amounts), the
-	## amounts then overwritten with the shares that come down. Removing
-	## mass at a cell's own temperature leaves its temperature unchanged, so
-	## the add_with_energy calls carry exactly the parcel's and the shares'
-	## energies. The mix is read into the member tables, not fresh arrays
-	## (ruling R28). Returns what went up, or 0 when refused.
+	## to roll back, and the adds below cannot fail. The mix is read into the
+	## member tables (slots, substances, amounts), not fresh arrays (ruling
+	## R28), the amounts then overwritten with the shares that come down.
+	## Removing mass at a cell's own temperature leaves its temperature
+	## unchanged, so the add_with_energy calls carry exactly the parcel's and
+	## the shares' energies. Returns what went up, or 0 when refused.
 	var i := cur * CellWorld.SLOTS + slot
 	var s := world.substance[i]
 	_one[0] = s

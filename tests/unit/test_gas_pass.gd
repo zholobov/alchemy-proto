@@ -47,6 +47,7 @@ static func run_tests() -> Array:
 		_test_diffusion_cross_sleeping_pair(),
 		_test_link_pile_pair_cross_sleeping(),
 		_test_sky_reset_books_cooling(),
+		_test_new_world_rebuilds_state(),
 	]
 
 
@@ -1320,3 +1321,49 @@ static func _test_sky_reset_books_cooling() -> Dictionary:
 			String.num_scientific(mixed_ledger.energy_left), String.num_scientific(mixed_ledger.energy_entered),
 			int(mixed["marked"]), _f(float(mixed["air"])), _f(float(mixed["t"]))]
 	return H.result("gas_sky_reset_books_cooling", cool_ok and warm_ok and mixed_ok, msg)
+
+
+static func _test_new_world_rebuilds_state() -> Dictionary:
+	## A run on another world, told apart by identity and not by size, builds
+	## the field, the advection and the pooling afresh (main spec 6.5.1: the
+	## whole grid is refreshed once, at the first tick on a world). 2x1 of air
+	## 1.0 | 1.0, every chunk active: one body of two cells. Then a second 2x1
+	## world with a wall at (1,0) and air 1.0 at (0,0): after its run the field
+	## is the new world's, one body of one cell with kind[1] wall (3), the
+	## advection's carries are sized to it (carry_sub 2 entries) and all three
+	## objects differ from the first run's. Running the first world again
+	## builds back: body_size[0] 2 and a fresh field once more. Break: compare
+	## cell_count instead of identity: the second run keeps the first world's
+	## field, advection and pooling (the snapshot then refreshes the kept
+	## field's kinds in place, so the fresh-object checks are what catch it).
+	var p := H.make_props()
+	var w1 := CellWorld.new(2, 1)
+	_gas(w1, 0, 0, H.AIR, 1.0)
+	_gas(w1, 1, 0, H.AIR, 1.0)
+	var gp := GasPass.new()
+	gp.run(w1, p, NO_SKY, H.all_active(w1), DT)
+	var field_1 := gp.field
+	var advection_1 := gp.advection
+	var pooling_1 := gp.pooling
+	var size_1 := gp.field.body_size[0]
+	var w2 := CellWorld.new(2, 1)
+	w2.mask[w2.idx(1, 0)] = CellWorld.MASK_WALL
+	_gas(w2, 0, 0, H.AIR, 1.0)
+	gp.run(w2, p, NO_SKY, H.all_active(w2), DT)
+	var count_2 := gp.field.body_count
+	var size_2 := gp.field.body_size[0]
+	var kind_2 := gp.field.kind[1]
+	var carries_2 := gp.advection.carry_sub.size()
+	var fresh_2 := gp.field != field_1 and gp.advection != advection_1 and gp.pooling != pooling_1
+	var field_2 := gp.field
+	gp.run(w1, p, NO_SKY, H.all_active(w1), DT)
+	var size_3 := gp.field.body_size[0]
+	var fresh_3 := gp.field != field_2
+	var ok := (size_1 == 2 and count_2 == 1 and size_2 == 1 and kind_2 == GasField.KIND_WALL and carries_2 == 2
+		and fresh_2 and size_3 == 2 and fresh_3)
+	var msg := ("expected a body of 2 on the first world; then on the walled world 1 body of 1, kind[1] %d, 2 "
+		+ "carries and a fresh field, advection and pooling; then a body of 2 and a fresh field on the first world "
+		+ "again; got a body of %d; then %d body(ies) of %d, kind[1] %d, %d carries, fresh %s; then a body of %d, "
+		+ "fresh %s") % [
+			GasField.KIND_WALL, size_1, count_2, size_2, kind_2, carries_2, str(fresh_2), size_3, str(fresh_3)]
+	return H.result("gas_new_world_rebuilds_state", ok, msg)

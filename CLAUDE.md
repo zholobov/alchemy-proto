@@ -44,4 +44,8 @@ godot --path . src/cells/cells_sandbox.tscn
 # analyzer warnings print only when the debugger (-d) is on
 godot --headless --import --path .
 godot --path . --headless -d --script tests/unit/run_unit_tests.gd
+
+# Gas perf probe: prints a PASS/FAIL gate per scenario (idle, pour, puff);
+# not part of the unit suite
+godot --path . --headless --script tests/perf/gas_probe.gd
 ```
