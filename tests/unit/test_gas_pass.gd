@@ -41,6 +41,12 @@ static func run_tests() -> Array:
 		_test_bodies_rebuilt_on_kind_change(),
 		_test_diffusion_min_q(),
 		_test_no_cap_at_tick_dt(),
+		_test_snapshot_refreshes_changed_chunk(),
+		_test_field_exact_at_tick_end(),
+		_test_diffusion_scales_with_permeability(),
+		_test_diffusion_cross_sleeping_pair(),
+		_test_link_pile_pair_cross_sleeping(),
+		_test_sky_reset_books_cooling(),
 	]
 
 
@@ -1049,3 +1055,268 @@ static func _test_no_cap_at_tick_dt() -> Dictionary:
 			str(removed), str(kept), _f(H.gas_of(w, 0, 0, H.STEAM)), _f(H.gas_of(w, 1, 0, H.AIR)), str(leftover),
 			str(missing)]
 	return H.result("gas_no_cap_at_tick_dt", ok, msg)
+
+
+static func _test_snapshot_refreshes_changed_chunk() -> Dictionary:
+	## The snapshot refreshes the cells of every chunk that is active or that
+	## an earlier pass of the tick changed, so a temperature the heat pass set
+	## in a sleeping chunk reaches pooling the same tick (design 4.1). 24x1
+	## sealed air 1.0 (three chunks), one body; a first tick with every chunk
+	## active builds the field and moves nothing. Then (0,0) is marked and the
+	## tick begun: chunks 0 and 1 active, chunk 2 asleep; as the heat pass
+	## would, (23,0) is set to 313 degrees (tau 0.5, capacity 0.5) and marked
+	## changed without being active. The second tick's pooling reads the
+	## refreshed capacity: P = 24 / 23.5 = 1.021277, the hot cell's target is
+	## 0.510638, so it gives 0.489362 and each of the other 23 cells takes
+	## 0.021277 (within 1e-5), the air total staying 24. Break: refresh only
+	## the active chunks' cells in the snapshot (the hot cell's cached
+	## capacity stays 1, nothing is out of band and every cell keeps 1.0).
+	var w := CellWorld.new(24, 1)
+	var p := H.make_props()
+	for x in range(24):
+		_gas(w, x, 0, H.AIR, 1.0)
+	var s := H.awake(w)
+	var gp := GasPass.new()
+	gp.run(w, p, NO_SKY, s, DT)
+	s.mark_cell(w.idx(0, 0))
+	s.begin_tick()
+	var hot := w.idx(23, 0)
+	w.temperature[hot] = 313.0
+	s.mark_cell(hot)
+	var staged := s.active[0] == 1 and s.active[1] == 1 and s.active[2] == 0 and s.changed[2] == 1
+	gp.run(w, p, NO_SKY, s, DT)
+	var hot_q := w.gas_quantity(hot)
+	var level := true
+	for x in range(23):
+		level = level and H.near(w.gas_quantity(w.idx(x, 0)), 1.021277, 1e-5)
+	var total := H.total_amount(w, H.AIR)
+	var ok := staged and H.near(hot_q, 0.510638, 1e-5) and level and H.near(total, 24.0, 1e-5)
+	var msg := ("expected chunks [1, 1, 0] active with chunk 2 changed, then the hot cell at 0.510638 and the other "
+		+ "23 cells at 1.021277 (within 1e-5), air total 24; got staged %s, hot cell %s, (0,0) %s, (22,0) %s, level "
+		+ "%s, total %s") % [
+			str(staged), _f(hot_q), _f(w.gas_quantity(0)), _f(w.gas_quantity(w.idx(22, 0))), str(level), _f(total)]
+	return H.result("gas_snapshot_refreshes_changed_chunk", ok, msg)
+
+
+static func _test_field_exact_at_tick_end() -> Dictionary:
+	## Every cell a step changes is touched and the run ends with the touched
+	## cells refreshed, so the field is exact when the tick ends, in sleeping
+	## chunks too (design 4.1). 24x1 sealed air 1.0 (three chunks), one body,
+	## built by a first tick with every chunk active. Then (0,0) is marked, the
+	## tick begun (chunks 0 and 1 active, chunk 2 asleep) and air 0.1 added at
+	## (0,0): pooling levels the body to P = 24.1 / 24 = 1.004167, the puff
+	## cell giving 0.095833 (marked) and each other cell taking 0.004167,
+	## under the mark threshold PRESSURE_EPS * C = 0.005, so chunk 2 is not
+	## marked. After the tick the touched list is empty and every cell's cached
+	## quantity and capacity equal the world's (within 1e-6): (23,0), asleep
+	## and unmarked, is cached at 1.004167. Break: drop the run's final
+	## refresh_touched ((23,0) stays cached at 1.0 and 23 cells stay listed).
+	var w := CellWorld.new(24, 1)
+	var p := H.make_props()
+	for x in range(24):
+		_gas(w, x, 0, H.AIR, 1.0)
+	var s := H.awake(w)
+	var gp := GasPass.new()
+	gp.run(w, p, NO_SKY, s, DT)
+	s.mark_cell(w.idx(0, 0))
+	s.begin_tick()
+	_gas(w, 0, 0, H.AIR, 0.1)
+	gp.run(w, p, NO_SKY, s, DT)
+	var last := w.idx(23, 0)
+	var exact := true
+	for cell in range(w.cell_count):
+		exact = (exact and H.near(gp.field.quantity[cell], w.gas_quantity(cell), 1e-6)
+			and H.near(gp.field.capacity[cell], GasPass.capacity(w, cell), 1e-6))
+	var ok := (gp.field.touched.is_empty() and exact and H.near(gp.field.quantity[last], 1.004167, 1e-6)
+		and H.near(w.gas_quantity(last), 1.004167, 1e-6) and s.changed[0] == 1 and s.changed[2] == 0)
+	var msg := ("expected an empty touched list, every cached quantity and capacity equal to the world's, (23,0) at "
+		+ "1.004167 in the cache and the world, changed[0] 1 and changed[2] 0; got %d touched, exact %s, (23,0) "
+		+ "cached %s / world %s, changed [%d, %d, %d]") % [
+			gp.field.touched.size(), str(exact), _f(gp.field.quantity[last]), _f(w.gas_quantity(last)), s.changed[0],
+			s.changed[1], s.changed[2]]
+	return H.result("gas_field_exact_at_tick_end", ok, msg)
+
+
+static func _test_diffusion_scales_with_permeability() -> Dictionary:
+	## The pair permeability scales the diffusion flux (design 4.1, 4.4). 2x1:
+	## (0,0) air 1.0; (1,0) sand 0.5 + steam 0.5 with permeability[SAND] 0.5,
+	## a pile with room 0.5 at pressure 1 like its neighbour, so no link moves
+	## and pooling leaves the free body of one. D_air = 0.2 * (1 - 0) * 0.1 *
+	## min(1, 0.5) * 0.5 = 0.005 (0.01 at permeability 1, as
+	## gas_diffusion_min_q has it): air 0.995 + steam 0.005 left, steam 0.495 +
+	## air 0.005 right (within 1e-6), quantities 1.0 and 0.5 unchanged. Break:
+	## drop perm_pair from the diffusion scale (0.01 each way).
+	var w := CellWorld.new(2, 1)
+	var p := H.make_props()
+	p.permeability[H.SAND] = 0.5
+	_gas(w, 0, 0, H.AIR, 1.0)
+	w.add_portion(w.idx(1, 0), H.SAND, 0.5, CellWorld.OWNER_POWDER)
+	_gas(w, 1, 0, H.STEAM, 0.5)
+	GasPass.new().run(w, p, NO_SKY, H.all_active(w), DT)
+	var ok := (H.near(H.gas_of(w, 0, 0, H.AIR), 0.995, 1e-6) and H.near(H.gas_of(w, 0, 0, H.STEAM), 0.005, 1e-6)
+		and H.near(H.gas_of(w, 1, 0, H.STEAM), 0.495, 1e-6) and H.near(H.gas_of(w, 1, 0, H.AIR), 0.005, 1e-6)
+		and H.near(w.gas_quantity(w.idx(0, 0)), 1.0, 1e-6) and H.near(w.gas_quantity(w.idx(1, 0)), 0.5, 1e-6))
+	var msg := ("expected air 0.995 + steam 0.005 left and steam 0.495 + air 0.005 right (within 1e-6), quantities 1 "
+		+ "and 0.5; got air %s steam %s (Q %s), steam %s air %s (Q %s)") % [
+			_f(H.gas_of(w, 0, 0, H.AIR)), _f(H.gas_of(w, 0, 0, H.STEAM)), _f(w.gas_quantity(w.idx(0, 0))),
+			_f(H.gas_of(w, 1, 0, H.STEAM)), _f(H.gas_of(w, 1, 0, H.AIR)), _f(w.gas_quantity(w.idx(1, 0)))]
+	return H.result("gas_diffusion_scales_with_permeability", ok, msg)
+
+
+static func _diffusion_cross_case(active_left: int, active_right: int) -> PackedFloat32Array:
+	## 16x1 world (two chunks); (7,0) air 1.0 beside (8,0) steam 1.0 across the
+	## chunk border, walls at (6,0) and (9,0), so the pair is a sealed body of
+	## two at pressure 1 that pooling leaves alone; active set per chunk; one
+	## tick. Returns the air and steam at (7,0), then at (8,0).
+	var p := H.make_props()
+	var w := CellWorld.new(16, 1)
+	w.mask[w.idx(6, 0)] = CellWorld.MASK_WALL
+	w.mask[w.idx(9, 0)] = CellWorld.MASK_WALL
+	_gas(w, 7, 0, H.AIR, 1.0)
+	_gas(w, 8, 0, H.STEAM, 1.0)
+	GasPass.new().run(w, p, NO_SKY, H.half_awake(w, active_left, active_right), DT)
+	return PackedFloat32Array([H.gas_of(w, 7, 0, H.AIR), H.gas_of(w, 7, 0, H.STEAM),
+		H.gas_of(w, 8, 0, H.AIR), H.gas_of(w, 8, 0, H.STEAM)])
+
+
+static func _test_diffusion_cross_sleeping_pair() -> Dictionary:
+	## A diffusion pair across a chunk border is listed once: right and down
+	## from an active cell, left and up only when that neighbour's chunk
+	## sleeps (design 4.4, as plan 1 listed it). Pure air beside pure steam
+	## exchanges 0.2 * 1 * 0.1 * min(1, 1) = 0.02 each way when the left chunk
+	## is active, the right one, or both: air 0.98 + steam 0.02 / steam 0.98 +
+	## air 0.02 (within 1e-6), never twice; with neither active the pass
+	## returns at once: 1 / 1. Break: list the pair from both sides when both
+	## chunks are active (0.04 each way), or never from the side whose
+	## neighbour sleeps (the right-only case moves nothing).
+	var left := _diffusion_cross_case(1, 0)
+	var right := _diffusion_cross_case(0, 1)
+	var both := _diffusion_cross_case(1, 1)
+	var neither := _diffusion_cross_case(0, 0)
+	var ok := true
+	for r: PackedFloat32Array in [left, right, both]:
+		ok = (ok and H.near(r[0], 0.98, 1e-6) and H.near(r[1], 0.02, 1e-6) and H.near(r[2], 0.02, 1e-6)
+			and H.near(r[3], 0.98, 1e-6))
+	ok = ok and neither[0] == 1.0 and neither[1] == 0.0 and neither[2] == 0.0 and neither[3] == 1.0
+	var msg := ("expected air 0.98 + steam 0.02 at (7,0) and air 0.02 + steam 0.98 at (8,0) with the left chunk "
+		+ "active, the right, and both, and air 1 + steam 0 / air 0 + steam 1 with neither; got %s + %s / %s + %s, "
+		+ "%s + %s / %s + %s, %s + %s / %s + %s, %s + %s / %s + %s") % [
+			_f(left[0]), _f(left[1]), _f(left[2]), _f(left[3]), _f(right[0]), _f(right[1]), _f(right[2]), _f(right[3]),
+			_f(both[0]), _f(both[1]), _f(both[2]), _f(both[3]), _f(neither[0]), _f(neither[1]), _f(neither[2]),
+			_f(neither[3])]
+	return H.result("gas_diffusion_cross_sleeping_pair", ok, msg)
+
+
+static func _pile_cross_case(active_left: int, active_right: int) -> PackedFloat32Array:
+	## 16x1 world (two chunks); (7,0) sand 1.0 + air 0.2 (a pile at pressure 4)
+	## beside (8,0) sand 1.0 + air 0.05 (a pile at pressure 1) across the chunk
+	## border, walls at (6,0) and (9,0); active set per chunk; one tick.
+	## Returns the two gas quantities.
+	var p := H.make_props()
+	var w := CellWorld.new(16, 1)
+	w.mask[w.idx(6, 0)] = CellWorld.MASK_WALL
+	w.mask[w.idx(9, 0)] = CellWorld.MASK_WALL
+	w.add_portion(w.idx(7, 0), H.SAND, 1.0, CellWorld.OWNER_POWDER)
+	_gas(w, 7, 0, H.AIR, 0.2)
+	w.add_portion(w.idx(8, 0), H.SAND, 1.0, CellWorld.OWNER_POWDER)
+	_gas(w, 8, 0, H.AIR, 0.05)
+	GasPass.new().run(w, p, NO_SKY, H.half_awake(w, active_left, active_right), DT)
+	return PackedFloat32Array([w.gas_quantity(w.idx(7, 0)), w.gas_quantity(w.idx(8, 0))])
+
+
+static func _test_link_pile_pair_cross_sleeping() -> Dictionary:
+	## A pile-pile pair is listed from the left or upper pile when both chunks
+	## are active, and from the pile whose neighbour's chunk sleeps otherwise,
+	## so a pair across a chunk border moves once whichever side sleeps
+	## (design 4.3, the heat pass's cross-sleep rule). Pressures 4 and 1 at
+	## capacity R_MIN each: q_eq = 3 / (20 + 20) = 0.075 and its quarter,
+	## 0.01875, moves once: 0.18125 / 0.06875 (within 1e-6) with the left
+	## chunk active, the right, or both; with neither the pass returns at
+	## once: 0.2 / 0.05. Break: list a pile-pile pair from both sides when
+	## both chunks are active (two moves: 0.1625 / 0.0875), or right and down
+	## only (the right-only case moves nothing).
+	var left := _pile_cross_case(1, 0)
+	var right := _pile_cross_case(0, 1)
+	var both := _pile_cross_case(1, 1)
+	var neither := _pile_cross_case(0, 0)
+	var ok := true
+	for r: PackedFloat32Array in [left, right, both]:
+		ok = ok and H.near(r[0], 0.18125, 1e-6) and H.near(r[1], 0.06875, 1e-6)
+	ok = ok and H.near(neither[0], 0.2, 1e-6) and H.near(neither[1], 0.05, 1e-6)
+	var msg := ("expected 0.18125 / 0.06875 with the left chunk active, the right, and both, 0.2 / 0.05 with neither; "
+		+ "got %s / %s, %s / %s, %s / %s, %s / %s") % [
+			_f(left[0]), _f(left[1]), _f(right[0]), _f(right[1]), _f(both[0]), _f(both[1]), _f(neither[0]),
+			_f(neither[1])]
+	return H.result("gas_link_pile_pair_cross_sleeping", ok, msg)
+
+
+static func _sky_cell_case(air: float, t: float) -> Dictionary:
+	## A 1x1 sky cell holding the given air at temperature t, reset by one
+	## tick: the energy before and after, the ledger, the mark, and the air and
+	## temperature left in the cell.
+	var p := H.make_props()
+	var w := CellWorld.new(1, 1)
+	w.mask[0] = CellWorld.MASK_SKY
+	_gas(w, 0, 0, H.AIR, air)
+	w.temperature[0] = t
+	var e_before := H.total_energy(w, p)
+	var s := H.awake(w)
+	var gp := GasPass.new()
+	gp.run(w, p, PackedInt32Array([0]), s, DT)
+	return {"e_before": e_before, "e_after": H.total_energy(w, p), "ledger": gp.ledger, "marked": s.changed[0],
+		"air": H.gas_of(w, 0, 0, H.AIR), "t": w.temperature[0]}
+
+
+static func _test_sky_reset_books_cooling() -> Dictionary:
+	## The sky reset books the retained matter's change to ambient as energy
+	## alone, so energy_net() is the cell's energy before minus after (design
+	## 4.2). Air 1.0 at 50 degrees: no amount net, so nothing is listed as
+	## left or entered, while the air's cooling, 1 * 0.0012 * 0.24 * 30 =
+	## 0.00864, is energy left; the cell is marked for its temperature change
+	## alone. Air 1.0 at 10 degrees warms to ambient: 0.00288 is energy
+	## entered. Air 1.2 at 50 degrees: 0.2 is left with its energy at 50 and
+	## the retained unit's cooling joins it as energy, so left[AIR] is 0.2
+	## (within 1e-6) and the energy left is again the energy before minus
+	## after. The products are taken from the fixture's float32 props and
+	## every energy is asserted within 1e-12; the cell ends with air 1.0 at
+	## 20 in each case. Break: book only the amount nets (energy_net 0 at 50
+	## degrees), or forget the mark on a temperature-only change (changed[0]
+	## 0 at 50 degrees).
+	var p := H.make_props()
+	var cp := p.density[H.AIR] * p.heat_capacity[H.AIR]
+	var cool := _sky_cell_case(1.0, 50.0)
+	var warm := _sky_cell_case(1.0, 10.0)
+	var mixed := _sky_cell_case(1.2, 50.0)
+	var cool_ledger: GasLedger = cool["ledger"]
+	var warm_ledger: GasLedger = warm["ledger"]
+	var mixed_ledger: GasLedger = mixed["ledger"]
+	var cool_net := float(cool["e_before"]) - float(cool["e_after"])
+	var warm_net := float(warm["e_before"]) - float(warm["e_after"])
+	var mixed_net := float(mixed["e_before"]) - float(mixed["e_after"])
+	var cool_ok := (cool_ledger.left.is_empty() and cool_ledger.entered.is_empty()
+		and H.near(cool_ledger.energy_left, cp * 30.0, 1e-12) and cool_ledger.energy_entered == 0.0
+		and H.near(cool_ledger.energy_net(), cool_net, 1e-12) and int(cool["marked"]) == 1
+		and float(cool["air"]) == 1.0 and float(cool["t"]) == 20.0)
+	var warm_ok := (warm_ledger.left.is_empty() and warm_ledger.entered.is_empty() and warm_ledger.energy_left == 0.0
+		and H.near(warm_ledger.energy_entered, cp * 10.0, 1e-12) and H.near(warm_ledger.energy_net(), warm_net, 1e-12)
+		and int(warm["marked"]) == 1 and float(warm["air"]) == 1.0 and float(warm["t"]) == 20.0)
+	var mixed_left: float = mixed_ledger.left.get(H.AIR, 0.0)
+	var mixed_ok := (H.near(mixed_left, 0.2, 1e-6) and mixed_ledger.entered.is_empty()
+		and mixed_ledger.energy_entered == 0.0 and H.near(mixed_ledger.energy_left, mixed_net, 1e-12)
+		and int(mixed["marked"]) == 1 and float(mixed["air"]) == 1.0 and float(mixed["t"]) == 20.0)
+	var msg := ("expected at 50 degrees nothing listed, energy left %s (cp * 30) equal to the net %s, marked; at 10 "
+		+ "degrees nothing listed, energy entered %s (cp * 10) equal to minus the net %s, marked; at air 1.2 and 50 "
+		+ "degrees left[AIR] 0.2 and energy left equal to the net %s, marked; air 1 at 20 in each; got 50: left %s "
+		+ "entered %s, energy left %s entered %s, marked %d, air %s at %s; 10: left %s entered %s, energy left %s "
+		+ "entered %s, marked %d, air %s at %s; 1.2: left[AIR] %s, entered %s, energy left %s entered %s, marked %d, "
+		+ "air %s at %s") % [
+			String.num_scientific(cp * 30.0), String.num_scientific(cool_net), String.num_scientific(cp * 10.0),
+			String.num_scientific(warm_net), String.num_scientific(mixed_net), str(cool_ledger.left),
+			str(cool_ledger.entered), String.num_scientific(cool_ledger.energy_left),
+			String.num_scientific(cool_ledger.energy_entered), int(cool["marked"]), _f(float(cool["air"])),
+			_f(float(cool["t"])), str(warm_ledger.left), str(warm_ledger.entered),
+			String.num_scientific(warm_ledger.energy_left), String.num_scientific(warm_ledger.energy_entered),
+			int(warm["marked"]), _f(float(warm["air"])), _f(float(warm["t"])), _f(mixed_left), str(mixed_ledger.entered),
+			String.num_scientific(mixed_ledger.energy_left), String.num_scientific(mixed_ledger.energy_entered),
+			int(mixed["marked"]), _f(float(mixed["air"])), _f(float(mixed["t"]))]
+	return H.result("gas_sky_reset_books_cooling", cool_ok and warm_ok and mixed_ok, msg)

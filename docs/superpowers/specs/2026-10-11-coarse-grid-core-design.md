@@ -123,6 +123,7 @@ New `SubstanceDef` properties, with defaults so existing resources load unchange
 | `latent_heat_fusion` | 0.0 | melting and freezing, per unit mass |
 | `latent_heat_vaporisation` | 0.0 | boiling and condensing, per unit mass |
 | `support_strength` | 10.0 | powder support factor for bodies; liquids use 1 |
+| `permeability` | 1.0 | gas transport through a packed powder cell: 1 fully, 0 sealed (6.5) |
 
 Existing properties used by piece 1: `phase`, `density`, `viscosity`, `conductivity_thermal`, `melting_point`, `boiling_point`, `flammability`, `burn_rate`, `energy_density`, `burn_products`, colours.
 
@@ -144,7 +145,7 @@ Target order: straight down, else down-left or down-right in random order.
 
 What a target cell does with incoming amount `m`, first matching rule only:
 - **Holds liquid** (liquid-owned amount at least `LIQ_MIN` = 0.125): handoff. The whole portion moves: spawn sediment particles of the substance in the target cell by the remainder rule (9.4), with the source cell's temperature; the portion is removed.
-- **Has room `r > 0`**: takes `min(m, r)`. Gas quantity `q = Q_t * taken / r_before` moves back to the source cell, so the gas density in the target is unchanged.
+- **Has room `r > 0`**: takes `min(m, r)`. The target's gas moves back to the source cell in proportion to the capacity the target loses, the fraction `1 - C_after / C_before` of every gas portion with `C = max(room, R_MIN)` (6.5), so the target's pressure is unchanged: `taken / r_before` while the room left is at least `R_MIN`, and a grain that fills the cell leaves `R_MIN * tau` worth of its mix in the pore. Gas the source cannot take stays where it is and counts an overflow.
 - **Full of lighter powder** (`rho' < rho_p`): swap `min(m, a')`; the lighter portion moves to the source cell.
 - **Wall, body coverage at least `BODY_SOLID` = 0.5, denser powder, or no room and no liquid**: blocked.
 
@@ -174,18 +175,57 @@ When portions exceed a cell, movers resolve it in this order, and nothing is del
 
 ### 6.5 Gas pass
 
-Atmosphere cells hold one gas portion per substance, amount = quantity `Q_s`. Per active cell: room `r = max(room, R_MIN)` with `R_MIN` = 0.05, total `Q`, pressure `P = (Q / r) * (T + T_ZERO) / (T_AMBIENT + T_ZERO)` with `T_ZERO` = 273, so ambient air at quantity 1 in an empty cell has pressure 1, and density index `d = (sum Q_s * rho_s) / Q * tau`, the mean reference density of the mix per unit quantity, with `tau = (T_AMBIENT + T_ZERO) / (T + T_ZERO)`.
+Atmosphere gas is one portion per substance per cell, amount = quantity `Q_s`; only gas-owned portions move here, never powder, liquid, bodies or solutes. Pressure is uniform within a connected body of free air at the end of every tick, buoyant gas crosses the pot in whole-cell steps at a speed set by the density contrast, and packed powder throttles gas by its `permeability`. The pass runs over the cells of active chunks and the bodies they belong to, in the order of 6.5.8, each step reading one consistent state.
 
-Three exchanges with the 4-neighbours, each limited so no cell gives more than a quarter of its quantity per exchange per tick:
-- **Pressure.** Flux `F = PRESSURE_RATE * (P_c - P_n) * TICK_DT`, `PRESSURE_RATE` = 2.0, carrying the source cell's composition and energy. Each exchange moves at most a quarter of the transfer that would equalise the pair, `q_eq = (P_a − P_b) / (1/(r_a τ_a) + 1/(r_b τ_b))`, so four neighbours cannot push a cell past any of them (the same clamp as 7.2); this keeps the explicit scheme stable for nearly full cells. An exchange is skipped when the pressure difference is below `PRESSURE_EPS` = 0.005, so a settled field stops exchanging and marking (the analogue of `HEAT_EPS`).
-- **Buoyancy.** For the vertical pair (upper `u`, lower `l`) and each gas substance `s` with reference density `rho_s`: quantity of `s` moves up out of `l` by `BUOY_RATE * TICK_DT * Q_l,s * clamp((d_u - rho_s * tau_l) / d_u, 0, 1)` and down out of `u` by `BUOY_RATE * TICK_DT * Q_u,s * clamp((rho_s * tau_u - d_l) / d_l, 0, 1)`, `BUOY_RATE` = 2.0. In a vertical pair the per-substance fluxes are evaluated in order: lift from the lower cell first, then sink from the upper cell's updated state. A light gas climbs through a heavy one, a hot cell rises through a cold one of the same gas, and a stratified column stops moving.
-- **Diffusion.** Per substance, `D = DIFF_RATE * (x_c - x_n) * TICK_DT * min(Q_c, Q_n)` where `x` is the mole fraction, `DIFF_RATE` = 0.2, kept well below `BUOY_RATE` so a light gas still stratifies above a heavy one. Moves composition, not net quantity.
+**6.5.1 Cell classes and quantities.** Per cell, cached in persistent packed arrays:
+- `kind`, in precedence: **wall** (mask wall); **sky** (mask sky); **closed** (room 0 and liquid at or above `LIQ_MIN`); **pile** (powder plus body coverage at or above `POWDER_SOLID`); **free** otherwise, a cell partly filled with liquid included (its gas sits above the surface).
+- `tau = (T_AMBIENT + T_ZERO) / (T + T_ZERO)` with `T_ZERO` = 273; capacity `C = max(room, R_MIN) * tau`, `R_MIN` = 0.05; quantity `Q`, the sum of the gas portions; pressure `P = Q / C`, so one unit of ambient air in an empty cell has pressure 1, two units at 313 degrees, and a hot cell holds less gas at the same pressure.
+- density index `d = (sum Q_s * rho_s) / Q * tau`, the mean reference density of the mix per unit quantity; 0 without gas.
+- link permeability `perm`: 1 for a free or sky cell, 0 for a wall or closed cell, and for a pile the amount-weighted mean of its powder portions' `permeability` over powder plus body coverage, bodies counting 0. A pair's permeability is the smaller of its two cells'. It scales every transport across a pile face, the link (6.5.3), the advection exchange (6.5.4) and the diffusion flux (6.5.5), and 0 blocks all three: a sealed powder or a plate stops pressure, parcels and composition alike.
 
-No flux crosses a wall or enters a cell with room 0 and a liquid portion. A cell with room 0, a liquid portion and gas quantity converts it: spawn gas particles of each gas substance it holds, kind gas, in that cell by the remainder rule (9.4), one request per substance with that substance's quantity, and remove the quantity. A trapped pocket keeps its volume because the solver is incompressible.
+The caches are refreshed, not rebuilt: the snapshot refreshes every cell of a chunk that is active or that an earlier pass of the tick changed (so a temperature the heat pass set reaches pooling the same tick), each step refreshes the cells it changed before the next step reads them, and the tick ends with every changed cell refreshed, so the field is exact when the tick ends, in sleeping chunks too. The refresh compacts dust: a portion at or below `AMOUNT_EPS` never survives a snapshot. A refresh that changes a cell's kind raises `kinds_changed`, and the body labels (6.5.2) are rebuilt only then. The whole grid is refreshed once, at the first tick on a world.
 
-**Free-surface handoff** (the other direction): a cell whose merged readback shows gas particles and holds no liquid portion loses those particles through an edit and gains `count / 8` of atmosphere gas quantity with the particles' mean temperature.
+**6.5.2 Bodies and pooling.** A body is a 4-connected set of free cells: walls, closed cells and piles split bodies, sky cells are the boundary, not members, and a body with a sky-adjacent member touches the sky. The labels persist across ticks and are rebuilt by a flood fill in cell order when `kinds_changed` is set. Nothing happens while no chunk is active. Every body that holds a cell of an active chunk is levelled whole, its sleeping cells included, so a pour on the floor sees the sky through the sleeping air above it.
 
-**Open sky.** After exchanges, open-sky cells relax: `Q_air` toward 1, other gases toward 0, temperature toward `T_AMBIENT` = 20, each by `min(1, SKY_RATE * TICK_DT)` of the difference, `SKY_RATE` = 5.
+For a body, `P = sum Q_i / sum C_i` over its cells, or 1 for a body touching the sky; each cell's target is `P * C_i`. A body is levelled only when some cell is out of band, more than `PRESSURE_EPS * C_i` from its target either way; then every cell more than `MOVE_EPS * C_i` from its target takes part:
+- a cell above target gives its surplus into the body's pool: the same fraction of each of its gas portions, so its composition and temperature are unchanged, with the energy at its temperature;
+- a cell below target receives from the pool in the pool's composition at the pool's temperature (pool energy over pool thermal mass), the deficit cells served in ascending cell order. In a sealed body each takes its share of the pool in proportion to its deficit and the last takes whatever the pool still holds, so rounding never creates matter; nothing moves in a sealed body without a surplus cell or without an eligible deficit cell. In a body touching the sky a deficit cell takes the pool first and the rest of its deficit as ambient air at `T_AMBIENT`, booked as entered;
+- a sky body's leftover pool is pushed into its sky-adjacent cells by capacity, `C_e / C_exit`, the last taking the remainder; each exit cell first gives at most that much of its own mix to the sky (booked as left, at its temperature), then takes its full share. A surplus larger than the top layer's content therefore stays there at raised pressure and leaves over the following ticks, and what leaves has the top layer's composition;
+- a deficit or exit cell whose six slots have no room for a pool substance is skipped and counted in `overflow_count`; its share goes on to the next cell, and what no exit cell takes is booked as left at the pool's temperature. The tick reports the overflows;
+- no per-substance share at or below `AMOUNT_EPS` is delivered: a trace rides in the pool to the last deficit cell (sealed) or the last exit cell (sky) instead of being smeared into dust.
+
+A cell that gave or received is refreshed; it marks its chunk only when the quantity it gave or received exceeds `PRESSURE_EPS * C_i`. After pooling no cell of the body is out of band, so a body with nothing else happening marks nothing next tick: pooling has no tail. The pool's composition means surplus from one place lands spread across the body in the same tick; that is the one approximation, and it is the one a real pot makes in a millisecond.
+
+The pass keeps a per-tick ledger of what left and entered through the sky, per substance and as energy, from the exit cells, the ambient fills and the sky reset (6.5.7), so a whole-tick conservation test can close its books.
+
+**6.5.3 Pile links.** Pile cells belong to no body; gas crosses a pile face by a throttled exchange. Pairs are listed once per tick from the cells of active chunks and their in-bounds 4-neighbours of kind free or pile: a pile pairs with a free neighbour always, and with a pile neighbour to its right or below or in a sleeping chunk; a free cell pairs with a pile neighbour only when that pile's chunk sleeps. Free-free pairs are pooling's. A pair is skipped when `|P_a - P_b| < PRESSURE_EPS` (0.005) or its permeability is 0; otherwise
+
+`q = min(perm_pair * PORE_RATE * TICK_DT, EQUALISE_FRACTION) * q_eq`, with `q_eq = (P_a - P_b) / (1 / C_a + 1 / C_b)` the transfer that would equalise the pair,
+
+moves from the higher pressure to the lower, carrying the source's whole mix and its energy. `PORE_RATE` = 2.5 per second makes a fully permeable pile pass the quarter per tick that the clamp `EQUALISE_FRACTION` = 0.25 allows at `TICK_DT`, so four neighbours cannot push a cell past any of them and the explicit step stays stable in full cells, whose capacity is near `R_MIN`; a lower permeability throttles the link and 0 seals it. The fluxes are listed from the snapshot and applied as fractions of the live source quantity, each moving its own quantity. A full cell beside air settles without overshoot and its chunk sleeps once the pair is within the floor; a free cell beside a pile takes or gives what the link moves, and pooling levels it across its body in the same tick.
+
+**6.5.4 Buoyant advection.** Gas rises in whole-cell steps. One sweep per tick, rows top-down and x ascending, over the free and pile cells of active chunks; wall, closed and sky cells are never origins, and a cell above is a target whatever its chunk's state. Each gas portion a cell holds when its visit begins is a parcel that climbs while its lift lasts:
+- lift `f = clamp((d_u - rho_s * tau) / d_u, 0, 1)` against the cell above `u`, 0 when `u` holds no gas; a parcel climbs at `RISE_SPEED * f` cells per second, `RISE_SPEED` = 100, each step costing `1 / f` of the tick's budget `RISE_SPEED * TICK_DT`. The fraction of a step the budget could not cover is carried, one carry per cell: taken when a parcel of that substance is next walked from the cell, erased when the cell is visited without that substance; a stop for any other reason carries nothing;
+- a step is an exchange: `q_step = min(q, Q_u) * perm_pair` of the parcel goes up at the parcel's temperature and the same quantity of the upper cell's mix, the same fraction of each of its gas portions, comes down with its energy, so the pair's quantities and pressures are kept and no imbalance is created. A parcel larger than the gas above it splits: the part that fits goes on, the rest stays with no carry. Steam under air goes up and the air comes down; a hot cell under a cold one of the same gas exchanges upward, which is convection; steam under loose sand enters the pile one pore's worth per step; a heavy gas sinks because the lighter gas beneath it rises through it, so there is no downward sweep;
+- the parcel follows its own amount: after a step it is what the step moved, and gas already in a cell it enters moves on that cell's own visit, never dragged along;
+- the walk stops at a wall, a closed cell, a lift of 0, a step that would move nothing (a sealed pile, no gas above), a step either cell cannot take for want of a slot (refused before anything moves), or on entering a sky cell, where the parcel has left the world (6.5.7);
+- dust rules: a parcel remainder at or below `AMOUNT_EPS` goes up with the parcel, a share of the upper mix at or below `AMOUNT_EPS` stays above, and the step's cap and fraction come from the exact sum of the upper cell's portions, so no exchange leaves a residue for the refresh to drop.
+
+Both cells of an exchange are refreshed and marked.
+
+**6.5.5 Diffusion.** Composition blurs between neighbours after advection. Pairs are listed once per tick: right and down from each cell of an active chunk, left and up when that neighbour's chunk sleeps; both cells free, pile or sky (a sky cell diffuses like any other). Per substance, with `x` the mole fraction,
+
+`D = DIFF_RATE * (x_a - x_b) * TICK_DT * min(Q_a, Q_b) * perm_pair`, `DIFF_RATE` = 0.2,
+
+moves composition, not net quantity, with no further cap; a move at or below `MOVE_EPS` of its portion is skipped, so a trace keeps spreading until the dust rule drops it. A rising puff therefore spreads into wisps rather than a plug, and a sealed pile passes nothing.
+
+**6.5.6 Trapping.** No flux enters a closed cell. A closed cell of an active chunk converts its gas: one gas spawn request per substance with that substance's quantity and the cell's temperature, by the remainder rule (9.4), and the quantity is removed; dust is left to the refresh. A trapped pocket keeps its volume because the solver is incompressible.
+
+**Free-surface handoff** (the other direction): a cell whose merged readback shows gas particles and holds no liquid portion loses those particles through an edit and gains `count / 8` of atmosphere gas quantity with the particles' mean temperature; pooling then levels it across its body.
+
+**6.5.7 Open sky.** The sky is the world's boundary: gas that advects into a sky cell has left the world. After pooling, every sky cell is rewritten to one unit of air at `T_AMBIENT` = 20, and the difference is booked, not the content: per gas portion the net, amount minus its target (1 for air, 0 otherwise), is left with its energy at the cell's temperature when positive and entered as ambient air when negative, a missing air portion counting 1.0 entered; the retained matter's change to ambient temperature is booked as energy alone, so the ledger's energy net is exactly the cell's energy before minus after. A sky cell is marked when its summed absolute net or its temperature change exceeds `MOVE_EPS`.
+
+**6.5.8 Order and marking.** Snapshot (6.5.1), pile links (6.5.3), buoyant advection (6.5.4), diffusion (6.5.5), trapping (6.5.6), refresh, pooling (6.5.2), sky reset (6.5.7), refresh. Pooling after the transports means every tick ends levelled, and a tick with no transport leaves no pending imbalance behind. Links, advection and diffusion mark both cells of every move; pooling and the sky reset mark by their thresholds; a quiet field marks nothing. No flux crosses a wall. The pass has no randomness: the same inputs give the same arrays.
 
 ### 6.6 Liquid solver
 
@@ -368,6 +408,8 @@ Edits address cells, not particles, and apply one tick after they were decided. 
 
 Chunk sleeping carries this: most of the grid is still air or settled matter. If the busy scene (13.3) misses the budget after sleeping, the hot pass moves to a C++ GDExtension with the same arrays; that is the agreed fallback, not a redesign.
 
+The gas pass's fixed cost while anything moves is the pooling reduction over the atmosphere body, one flat loop over the cached arrays; its variable cost is about 0.25 ms of GDScript call overhead per active chunk across the snapshot, links, advection and diffusion, so the gas design's 8 ms gate holds to about 25 active chunks. Measured headless on the M5 Max: 0.003 ms per tick idle (the whole tick 0.4 ms), and at the first tick after the disturbance 9.2 ms for the thin pour with 30 active chunks and 13.4 ms for the steam puff with 43, both over the gate, whose verdicts `tests/perf/gas_probe.gd` prints.
+
 ## 11. Rendering and inspection
 
 ### 11.1 Composition
@@ -439,7 +481,10 @@ New, under `src/cells/`, one class per file:
 | `heat_pass.gd` | 7 |
 | `chemistry_pass.gd` | 10.2 step 4 |
 | `powder_pass.gd` | 6.1 |
-| `gas_pass.gd` | 6.5 |
+| `gas_pass.gd` | 6.5: definitions, constants, order, pile links, diffusion, trapping, sky reset |
+| `gas_field.gd` | 6.5.1, 6.5.2: per-cell gas caches, kinds, permeability, body labels |
+| `gas_pooling.gd`, `gas_ledger.gd` | 6.5.2: body levelling, the sky ledger |
+| `gas_advection.gd` | 6.5.4 |
 | `handoff_pass.gd` | 6.3, 6.5 |
 | `chunk_sleep.gd` | 6.7 |
 | `liquid_bridge.gd` | readback parsing, edit buffer, spawn list, obstacle mask |
@@ -475,10 +520,13 @@ Kept and changed: the liquid solver and its shaders, `liquid_readback.gd`, `rigi
 | `EROSION_K`, `EROSION_RATE` | 8, 0.5 | 6.3 |
 | `REST_SPEED` | 1 cell/s | 6.3 |
 | `R_MIN` | 0.05 | 6.5 |
-| `PRESSURE_RATE`, `BUOY_RATE`, `DIFF_RATE` | 2.0, 2.0, 0.2 | 6.5 |
-| `EQUALISE_FRACTION` | 0.25 | 6.5 |
-| `PRESSURE_EPS` | 0.005 | 6.5 |
-| `SKY_RATE`, `T_AMBIENT`, `T_ZERO` | 5.0, 20, 273 | 6.5 |
+| `RISE_SPEED` | 100 cells/s | 6.5 |
+| `PORE_RATE` | 2.5 per second | 6.5 |
+| `EQUALISE_FRACTION` | 0.25 | 6.5, the link clamp |
+| `PRESSURE_EPS` | 0.005 | 6.5, the link and pooling floor |
+| `DIFF_RATE` | 0.2 | 6.5 |
+| `MOVE_EPS` | 1e-5 of the portion | 6.5 |
+| `T_AMBIENT`, `T_ZERO` | 20, 273 | 6.5 |
 | `HEAT_EPS` | 0.5 | 6.7 |
 | `M_MIN` | 0.0001 | 7.1 |
 | `HEAT_SUBSTEPS` | 1 | 7.2 |

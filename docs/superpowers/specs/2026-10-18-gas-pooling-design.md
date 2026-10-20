@@ -1,6 +1,6 @@
 # Gas pass redesign: pooled pressure, throttled piles, buoyant advection
 
-**Date:** 2026-10-18. **Status:** design for review. **Amends:** `2026-10-11-coarse-grid-core-design.md` sections 5 (one substance property), 6.5 (replaced in full by section 4 of this document), 10.3 (gas budget wording) and 16 (constants). Once the plan for this design executes, those sections of the main spec are rewritten from this document and this document stays as the record of why.
+**Date:** 2026-10-18. **Status:** implemented by `docs/superpowers/plans/2026-10-18-gas-pooling.md`; the rules as built, the measured numbers and the test numbers that moved are in section 9. **Amends:** `2026-10-11-coarse-grid-core-design.md` sections 5 (one substance property), 6.1 (the push-back sentence), 6.5 (replaced in full), 10.3 (gas budget wording), 14 (the gas files) and 16 (constants), rewritten from this document as built; this document stays as the record of why.
 
 ## 1. Intent and why
 
@@ -150,3 +150,43 @@ A fresh builder read this document and asked three questions; none needed the us
 3. **Permeability gates all three transports across a pile face** (4.1, 4.3, 4.4): links, advection and diffusion, with 0 blocking each. Otherwise a "sealed" powder would hold pressure but leak composition.
 
 Also accepted from the builder: a pile is powder plus body coverage at or above `POWDER_SOLID`, so a cell half full of liquid is free; the sealed scenes in the tick tests set their former sky cells to open mask; the pass exposes per-tick sky in/out totals; a six-slot deficit cell counts as overflow rather than losing matter.
+
+## 9. As built
+
+The plan implemented sections 4 to 8 and amended its own decisions during execution. The rules below are what runs, where they differ from or sharpen sections 4 to 8; main spec 6.5 states them as the rules of record. Sections 1 to 8 above stay as written.
+
+### 9.1 Rules as built
+
+1. **One top-down advection sweep**, no mirror sweep: a heavy gas sinks because the lighter gas beneath it rises through it. A parcel follows its own amount: after an exchange the parcel is what moved (`q_step`), and gas already in a cell the parcel enters moves only on that cell's own visit, never dragged along by a merging parcel. The carry is stored per cell (`carry_sub`, `carry_left`): one carry per cell, taken when its parcel is next walked from that cell, erased when the cell is visited without that substance, stored only when the fraction left is above zero, zeroed on any stop but budget. A dust-sized parcel remainder (at or below `AMOUNT_EPS`) goes up with the parcel; a dust-sized share of the upper cell's mix stays in the upper cell; `q_step`'s cap and the exchange fraction come from the exact (float64) sum of the upper cell's gas portions.
+2. **Pooling trigger** in place of a surplus floor: a body is levelled only when some cell has `|Q_i - P * C_i| > PRESSURE_EPS * C_i`; when levelled, every cell beyond `MOVE_EPS * C_i` gives or takes. A sealed body moves nothing when it has no surplus cell, or when S == 0 or D == 0 after the eligibility check; a sky body continues whenever S > 0 or D > 0. A cell is marked only when the quantity it gave or received exceeds `PRESSURE_EPS * C_i`; every changed cell is touched. No per-substance share at or below `AMOUNT_EPS` is delivered: the trace stays in the pool and lands with the last deficit cell (sealed) or the last exit cell (sky).
+3. **Sky surplus exits through the top layer**: the surplus pool is deposited into the body's sky-adjacent cells by `C_e / C_exit`; each exit cell gives at most what it holds (`min(share, Q_e)`) of its own mix to the sky and receives its full share, so a surplus larger than the top layer's content stays there at raised pressure and leaves over the following ticks. An exit cell without a slot for a pool substance counts an overflow and hands its share on; what no exit cell takes is booked as left at the pool's temperature. Deficits draw ambient air at `T_AMBIENT` after the pool.
+4. **Diffusion** keeps plan 1's formula times `perm_pair`, with no cap; pairs with a sky cell diffuse like any other. Links and diffusion are flux lists of quantities computed from the snapshot and applied as fractions of the live source quantity (capped at 1), so the moved quantity equals the listed flux.
+5. **The snapshot compacts dust**; `refresh_touched` resets the touch stamps of the cells it refreshes, so a cell changed by two steps of one tick is refreshed before each consumer; the run ends every tick with `refresh_touched`, so the field is exact at the end of the tick, in sleeping chunks too. The snapshot refreshes the cells of every chunk that is active or that an earlier pass of the tick changed.
+6. **Sky reset ledger**: per portion the net is amount minus (1 for air, 0 otherwise); positive nets are booked as left with their energy at the cell's temperature, negative as entered at ambient (a missing air portion counts 1.0 entered); the retained mass's cooling to ambient is booked as energy left (warming as energy entered); `energy_net()` equals the before-minus-after energy of the cell.
+7. **Displacement law** (new, generic, outside the gas pass): gas is pushed out of a cell in proportion to the capacity it loses, `C = max(room, R_MIN)`, so its pressure is unchanged and a filled cell keeps `R_MIN * tau` of its mix (pore air at ambient). It applies to a grain entering a cell (`PowderPass._push_gas_back`, identical to plan 1 whenever `room_after >= R_MIN`) and to the sandbox paint (`_displace_blob_gas`). Without it a poured cell is a vacuum pore that the atmosphere refills through the pile for about 1000 ticks.
+8. **The powder pass visits only the cells of active chunks** (the same order, a sleeping chunk's cells skipped eight at a time), so a quiet tick costs well under 1 ms.
+9. **Timing gates live in the perf probe** `tests/perf/gas_probe.gd` (PASS or FAIL per gate, exit 0); the unit tests pin the sleep windows and conservation and print the max gas ms as information. The probe judges the 8 ms gates on ticks beyond the build tick (every chunk awake after a reset) and prints the build tick separately.
+
+### 9.2 Measured (this machine, M5 Max, headless, commit 0060673)
+
+- idle: gas 0.002 / 0.003 ms; whole tick mean 0.364 / max 0.399 ms. PASS (1 ms gate).
+- thin pour (nineteen 3x3 blobs across the vessel): rest tick 1, asleep tick 2 (1 after rest). PASS (30-tick window). Build tick 37.4 ms; max gas ms beyond it 9.246 at tick 1 with 30 active chunks. **FAIL (8 ms gate).**
+- steam puff (steam 1.0 at (48,50)): leave tick 12, asleep tick 15 (3 after leaving). PASS (30-tick window). Build tick 37.9 ms; max gas ms beyond it 13.374 at tick 1 with 43 active chunks (the one-unit puff's surplus marks every exit cell once: each share 0.0077 exceeds `PRESSURE_EPS`). **FAIL (8 ms gate).**
+- per step at tick 1, pour / puff: snapshot 1.5 / 2.2, links 1.5 / 2.0, advection 1.7 / 3.2, diffusion 3.0 / 5.5, trap 0.07 / 0.11, pooling 1.3 / 0.5, sky reset 0.12 / 0.13 ms. About 0.25 ms of GDScript call overhead per active chunk; the 8 ms gate holds up to about 25 active chunks.
+- sky conservation (96x72 vessel, steam at 150 degrees, 100 ticks): air drift 1.1e-6, steam 1.8e-4, energy 1.8e-3 against 0.172; 0.99982 of the steam left through the sky.
+- sealed conservation (16x16, 300 ticks): steam drift 7.38e-4 burner off, 4.72e-4 burner on, inside the 1e-3 bound; diffusion's front dust (6.8e-4) is the remainder.
+- kept settled pile: rest tick 7, asleep 1 tick after rest (was 69 with vacuum pores).
+
+Two of section 6's three performance gates fail as measured: the thin pour and the steam puff both exceed 8 ms of gas pass at the first tick after the disturbance, with 30 and 43 chunks active, and section 6 calls numbers above the gates a failed plan, not a tuning note. The idle gate, the sleep windows and the conservation bounds hold. The cost that exceeds the gates is per active chunk and spread over the snapshot, links, advection and diffusion, not the pooling reduction (1.3 / 0.5 ms of it); the gates stay unmet at this commit and hold only while fewer than about 25 chunks are active.
+
+### 9.3 Test numbers that moved from the plan's text
+
+- `advection_pile_pore_per_step` after ten runs: (0,0) steam 0.465987 (plan: 0.5); (0,4) steam 0.500031 + air 0.499968. Each parcel entering (0,0) sends a proportional slice of (0,0)'s mix, steam included, back into the first pore, and kept trace shares sit in the pores.
+- `gas_sky_takes_parcel`: ledger left air 0.98 and entered air 0.98 (plan: 1.0). Diffusion between the sky cell and (0,1) moves 0.02 each way before pooling and the reset; left steam 1.0 unchanged.
+- `pooling_sealed_conserves`: the corner cell cools to 55.27 degrees from the cold air it takes and sits 7 percent under the body pressure after run 1; the trigger rule levels it by run 3 (refreshed offsets 0.068917, 0.006833, 0.000638); the air total is held to one part in 1e6 relative.
+- `tick_reports_overflow` expects 1 (one count per ineligible deficit cell per run; plan 1's 4 were pair pushes). `tick_seed_sensitive` uses four two-grain columns on a 32x16 vessel. `powder_gas_back`: a grain filling a cell leaves 0.05 and pushes back 0.95 (plan 1: 0 and 1.0).
+- Kept test `gas_marking` keeps its original assertion; `tick_settled_pile_sleeps` keeps `SLEEP_WINDOW` 200 (the new gates use `GAS_SLEEP_WINDOW` 30).
+
+### 9.4 Coverage
+
+`tests/COVERAGE.md` section 6.5 carries one row per rule above and per rule of section 4, each naming its tests. The closing audit found eleven rules without a test and added one each: `gas_snapshot_refreshes_changed_chunk`, `gas_field_exact_at_tick_end`, `gas_diffusion_scales_with_permeability`, `gas_diffusion_cross_sleeping_pair`, `gas_link_pile_pair_cross_sleeping`, `gas_sky_reset_books_cooling`, `pooling_sky_exits_split_by_capacity`, `pooling_sealed_no_eligible_deficit_keeps_surplus`, `pooling_sky_trace_lands_in_last_exit_cell`, `pooling_sky_deficit_takes_pool_first` and `pooling_full_exit_cell_overflows`. The unit suite is 200 tests, all passing under `-d`.
