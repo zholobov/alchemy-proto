@@ -344,7 +344,7 @@ static func _test_subfloor_same_temperature() -> Dictionary:
 	var e_before := w.energy[c]
 	var s_in := w.thermal_mass_of(ONE / 16, H.AIR, p)
 	var e_in := w.e_ambient(s_in)
-	w.add_with_energy(c, H.AIR, ONE / 16, CellWorld.OWNER_GAS, e_in, p)
+	w.add_with_energy(c, H.AIR, ONE / 16, CellWorld.OWNER_GAS, e_in)
 	var ok := (e_before == 256 and s_in == 18 and e_in == 82 and w.energy[c] == 338
 		and w.thermal_mass(c, p) == 75 and w.temperature_q(c, p) == 18_902_330
 		and w.gas_quantity(c) == ONE / 4)
@@ -641,7 +641,7 @@ static func _test_add_with_energy_mixes() -> Dictionary:
 	w.set_ambient(c, p)
 	var e_water := w.energy[c]
 	var e_sand := w.energy_at(w.thermal_mass_of(ONE, H.SAND, p), 373 << FixedMath.TEMP_SHIFT)
-	var slot := w.add_with_energy(c, H.SAND, ONE, CellWorld.OWNER_POWDER, e_sand, p)
+	var slot := w.add_with_energy(c, H.SAND, ONE, CellWorld.OWNER_POWDER, e_sand)
 	var mixed_ok := (slot == 1 and e_water == 2_400_256 and e_sand == 3_055_610
 		and w.energy[c] == 5_455_866 and w.thermal_mass(c, p) == 1_048_575
 		and w.temperature_q(c, p) == 21_823_484 and w.powder_amount(c) == ONE)
@@ -649,7 +649,7 @@ static func _test_add_with_energy_mixes() -> Dictionary:
 	for k in range(CellWorld.SLOTS):
 		w.add_portion(d, H.IRON, 100_000, CellWorld.OWNER_BODY_BASE + k)
 	w.energy[d] = 777
-	var refused := w.add_with_energy(d, H.SAND, ONE, CellWorld.OWNER_POWDER, e_sand, p)
+	var refused := w.add_with_energy(d, H.SAND, ONE, CellWorld.OWNER_POWDER, e_sand)
 	var refused_ok := refused == -1 and w.energy[d] == 777 and w.count[d] == CellWorld.SLOTS and w.overflow_count == 1
 	var msg := ("expected slot 1, energies 2400256 + 3055610 = 5455866 over thermal mass 1048575, T 21823484, "
 		+ "sand %d; refused add -1 leaving energy 777, count 6, overflow 1; got slot %d, energies %d + %d = %d "
@@ -907,16 +907,15 @@ static func _test_add_with_energy_sums() -> Dictionary:
 	## refused add (a full cell) returns -1 and leaves energy and amounts.
 	## Break: add the energy before the slot check.
 	var w := CellWorld.new(4, 4)
-	var p := H.make_props()
 	var c := w.idx(0, 0)
 	w.add_portion(c, H.WATER, ONE / 2, CellWorld.OWNER_LIQUID)
 	w.energy[c] = 1000
-	var slot := w.add_with_energy(c, H.WATER, ONE / 4, CellWorld.OWNER_LIQUID, 345, p)
+	var slot := w.add_with_energy(c, H.WATER, ONE / 4, CellWorld.OWNER_LIQUID, 345)
 	var d := w.idx(1, 0)
 	for k in range(CellWorld.SLOTS):
 		w.add_portion(d, H.IRON, 100_000, CellWorld.OWNER_BODY_BASE + k)
 	w.energy[d] = 777
-	var refused := w.add_with_energy(d, H.WATER, ONE / 4, CellWorld.OWNER_LIQUID, 345, p)
+	var refused := w.add_with_energy(d, H.WATER, ONE / 4, CellWorld.OWNER_LIQUID, 345)
 	var ok := (slot == 0 and w.energy[c] == 1345 and w.liquid_amount(c) == 786_432
 		and refused == -1 and w.energy[d] == 777 and w.body_coverage(d) == 600_000
 		and w.count[d] == CellWorld.SLOTS and w.overflow_count == 1)
@@ -956,7 +955,7 @@ static func _build_hash_world(p: CellProps) -> CellWorld:
 	w.wall_substance[w.idx(0, 3)] = H.IRON
 	H.fill_air(w, p)
 	var c := w.idx(1, 1)
-	w.add_with_energy(c, H.SAND, ONE / 2, CellWorld.OWNER_POWDER, 3_055_610, p)
+	w.add_with_energy(c, H.SAND, ONE / 2, CellWorld.OWNER_POWDER, 3_055_610)
 	w.fall_carry[c] = 30_000
 	w.rise_carry_sub[c] = H.AIR
 	w.rise_carry[c] = 40_000

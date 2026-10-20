@@ -179,11 +179,10 @@ func can_take(cell: int, subs: PackedInt32Array, own: int, n: int = -1) -> bool:
 	return true
 
 
-func add_with_energy(cell: int, sub: int, amt: int, own: int, e: int, _props: CellProps) -> int:
+func add_with_energy(cell: int, sub: int, amt: int, own: int, e: int) -> int:
 	## add_portion plus e, the energy the arriving matter carries, added to
 	## energy[cell] (R2: energy follows matter as a quantity, so no property
-	## is read here; the props parameter is the interface the passes call
-	## with, the same as move_amount's). A refused add (no free slot) returns
+	## is read and no props are taken). A refused add (no free slot) returns
 	## -1 and changes nothing.
 	var s := add_portion(cell, sub, amt, own, -1)
 	if s < 0:
@@ -205,7 +204,7 @@ func move_amount(src: int, s: int, dst: int, m: int, props: CellProps) -> int:
 	if m <= 0:
 		return -1
 	var carried := energy_share(src, thermal_mass_of(m, substance[i], props), props)
-	var dst_slot := add_with_energy(dst, substance[i], m, owner[i], carried, props)
+	var dst_slot := add_with_energy(dst, substance[i], m, owner[i], carried)
 	if dst_slot < 0:
 		return -1
 	amount[i] -= m
