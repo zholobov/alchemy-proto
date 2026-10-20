@@ -30,6 +30,7 @@ See `docs/superpowers/specs/2026-04-05-alchemy-prototype-design.md` for full des
 - Keep scripts small and focused
 - FPS overlay always visible, game log togglable, perf logging available
 - **Never use `@warning_ignore`** — fix the root cause of every warning. Use explicit `float()` casts for integer division, rename parameters to avoid shadowing, remove truly unused parameters.
+- The `INTEGER_DIVISION` warning is disabled project-wide (`project.godot`): the cell world is integer fixed-point and integer division is the intended operation everywhere (design 2026-10-20, D5). `@warning_ignore` stays forbidden.
 
 ## Key Commands
 
