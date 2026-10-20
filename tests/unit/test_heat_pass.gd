@@ -311,13 +311,16 @@ static func _test_heat_activity_flags() -> Dictionary:
 
 
 static func _test_substeps_repeat_the_cycle() -> Dictionary:
-	## Four substeps are four snapshot-apply cycles at the law's rate: iron
+	## Four substeps are four snapshot-apply cycles, each over a quarter of the
+	## tick (core design 7.2): iron's per-substep rate 83_886_080 / 40 =
+	## 2_097_152 still sits above the clamp 113_468, so every cycle is
+	## clamp-limited and the dial lets the fast material spread further. Iron
 	## 373/273 exchanges 177_293 (5_113_181 / 4_049_409), then from
 	## temperature_q 23_625_733 / 18_710_516 (diff 4_915_217) 132_970
 	## (4_980_211 / 4_182_379), then from 23_011_337 / 19_324_911 (3_686_426)
 	## 99_728 (4_880_483 / 4_282_107), then from 22_550_539 / 19_785_710
 	## (2_764_829) 74_796: 4_805_687 / 4_356_903, more of the gap than one
-	## cycle closes. Break: divide k by the substep count, or snapshot once
+	## cycle closes. Break: apply the clamp once per tick, or snapshot once
 	## for all substeps.
 	var p := H.make_props()
 	var setup := _pair(H.IRON, CellWorld.OWNER_POWDER, E_IRON_373, E_IRON_273)
@@ -1020,13 +1023,42 @@ static func _test_range_iron_ceiling() -> Dictionary:
 	return H.result("heat_range_iron_ceiling", ok, msg)
 
 
-static func _test_substeps_two() -> Dictionary:
-	## Substeps 2 equals two single-substep ticks on the same pair, quantum for
-	## quantum: water 303/293 moves 9830 (4_954_522 / 4_810_342), then from
-	## temperature_q 19_818_088 / 19_241_368 (diff 576_720) q = (62_914 *
-	## 576_720) >> 22 = 36_283_762_080 >> 22 = 8650: 4_945_872 / 4_818_992 by
-	## either route, with equal state hashes. Break: snapshot once per tick.
+static func _moved_by_air_pair(substeps: int) -> int:
+	## Air 1387 / 1378 in a 4x4 world for one tick at the given substep count:
+	## the energy the hot cell lost.
 	var p := H.make_props()
+	var setup := _pair(H.AIR, CellWorld.OWNER_GAS, 1387, E_AIR_293)
+	var w: CellWorld = setup[0]
+	var a: int = setup[1]
+	var hp := HeatPass.new()
+	hp.substeps = substeps
+	hp.run(w, p, NONE, NONE, H.all_active(w))
+	return 1387 - w.energy[a]
+
+
+static func _test_substeps_two() -> Dictionary:
+	## A substep is a fraction of the tick (core design 7.2): with substeps n
+	## the per-substep rate is min(cond) / (TICK_HZ * n) under the quarter
+	## clamp applied per substep. Water 303/293 (4_964_352 / 4_800_512,
+	## temperature_q 4 * energy) with substeps 2: k = 629_145 / 20 = 31_457
+	## under clamp 131_072; the first cycle sees 19_857_408 / 19_202_048 (diff
+	## 655_360) and moves q1 = (31_457 * 655_360) >> 22 = 20_615_659_520 >> 22 =
+	## 4915 to 4_959_437 / 4_805_427; the second re-derives 19_837_748 /
+	## 19_221_708 (diff 616_040) and moves q2 = (31_457 * 616_040) >> 22 =
+	## 19_378_770_280 >> 22 = 4620 to 4_954_817 / 4_810_047: 9535 in all, below
+	## the single-substep 9830 (geometric decay within the tick). A
+	## clamp-limited pair moves at least as much with more substeps: air 1387 /
+	## 1378 (k = 20_971 / 20 = 1048 over clamp 37) moves 1 in the first cycle
+	## (diff 125_411) and 0 in the second (19_313_306 - 19_215_764 = 97_542,
+	## (37 * 97_542) >> 22 = 3_609_054 >> 22 = 0), the 1 of a single substep.
+	## Break: divide k by TICK_HZ only, or clamp once per tick.
+	var p := H.make_props()
+	var k := 629_145 / (FixedMath.TICK_HZ * 2)
+	var rate := mini(k, 131_072)
+	var q1 := (rate * (4 * E_WATER_303 - 4 * E_WATER_293)) >> 22
+	var hot_1 := E_WATER_303 - q1
+	var cold_1 := E_WATER_293 + q1
+	var q2 := (rate * (4 * hot_1 - 4 * cold_1)) >> 22
 	var setup := _pair(H.WATER, CellWorld.OWNER_LIQUID, E_WATER_303, E_WATER_293)
 	var w: CellWorld = setup[0]
 	var a: int = setup[1]
@@ -1036,12 +1068,16 @@ static func _test_substeps_two() -> Dictionary:
 	hp.run(w, p, NONE, NONE, H.all_active(w))
 	var setup2 := _pair(H.WATER, CellWorld.OWNER_LIQUID, E_WATER_303, E_WATER_293)
 	var w2: CellWorld = setup2[0]
-	var single := HeatPass.new()
-	single.run(w2, p, NONE, NONE, H.all_active(w2))
-	single.run(w2, p, NONE, NONE, H.all_active(w2))
-	var ok := (w.energy[a] == 4_945_872 and w.energy[b] == 4_818_992
-		and w2.energy[a] == w.energy[a] and w2.energy[b] == w.energy[b]
-		and w.state_hash() == w2.state_hash())
-	var msg := "expected 4945872 / 4818992 from two substeps and from two ticks, equal hashes; got %d / %d and %d / %d" % [
-		w.energy[a], w.energy[b], w2.energy[a], w2.energy[b]]
+	HeatPass.new().run(w2, p, NONE, NONE, H.all_active(w2))
+	var single := E_WATER_303 - w2.energy[a]
+	var air_two := _moved_by_air_pair(2)
+	var air_one := _moved_by_air_pair(1)
+	var ok := (k == 31_457 and q1 == 4915 and q2 == 4620 and q1 + q2 == 9535
+		and w.energy[a] == hot_1 - q2 and w.energy[b] == cold_1 + q2
+		and w.energy[a] == 4_954_817 and w.energy[b] == 4_810_047
+		and single == 9830 and q1 + q2 < single
+		and air_two == 1 and air_one == 1 and air_two >= air_one)
+	var msg := ("expected k 31457, q1 4915, q2 4620 (9535 below the single-substep 9830), water 4954817 / 4810047, "
+		+ "air pair 1 with two substeps and 1 with one; got k %d, q1 %d, q2 %d, single %d, water %d / %d, "
+		+ "air %d and %d") % [k, q1, q2, single, w.energy[a], w.energy[b], air_two, air_one]
 	return H.result("heat_substeps_two", ok, msg)

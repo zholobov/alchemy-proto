@@ -15,8 +15,11 @@ extends RefCounted
 ## (1.0 per second over TICK_HZ 10) as a floored quantum count (R4).
 const BOUNDARY_DIVISOR := 10
 
-## Conduction cycles per tick. Each repeats the whole snapshot-apply cycle at
-## the law's per-tick rate, so substeps 2 equals two ticks of conduction.
+## Conduction cycles per tick (core design 7.2). Each is a snapshot-apply
+## cycle over a 1 / substeps fraction of the tick: the rate divides by
+## TICK_HZ * substeps and the quarter clamp applies per cycle, so a
+## rate-limited pair conducts about the same per tick whatever the count and
+## the dial changes only how far the clamp lets fast materials spread.
 var substeps := 1
 ## TEMP scale: the absolute temperature a burner cell is held at while the
 ## burner is on, 800 degrees (527 Celsius) by default. The development dial.
@@ -57,8 +60,8 @@ var _next_active := PackedInt32Array()
 func run(world: CellWorld, props: CellProps, burner_cells: PackedInt32Array,
 		boundary_cells: PackedInt32Array, sleep: ChunkSleep) -> void:
 	## One heat tick: substeps cycles of conduction over the visited chunks,
-	## each a snapshot, the fluxes of every pair, one apply (S1); then the
-	## burner, then the boundary. Marks every cell whose energy changed and
+	## each a snapshot, the fluxes of every pair over its fraction of the
+	## tick, one apply (S1); then the burner, then the boundary. Marks every cell whose energy changed and
 	## replaces sleep.heat_active with the chunks where a pair moved at least
 	## one quantum or a burner cell changed (R5, P5).
 	burner_energy_in = 0
@@ -151,9 +154,9 @@ func _exchange(world: CellWorld, props: CellProps, sleep: ChunkSleep, a: int, b:
 	## The flux of one pair from the snapshot (5.3), with h the cell of higher
 	## temperature and c the other so every operand is non-negative (D1):
 	##   diff  = temp[h] - temp[c]                                 TEMP, > 0
-	##   k     = min(cond[h], cond[c]) / TICK_HZ                   FRAC per tick, floor
-	##   clamp = mul_div(cap[h], cap[c], 4 * (cap[h] + cap[c]))    FRAC, floor: a quarter
-	##                                                             of the equalising rate
+	##   k     = min(cond[h], cond[c]) / (TICK_HZ * substeps)      FRAC per substep, floor
+	##   clamp = mul_div(cap[h], cap[c], 4 * (cap[h] + cap[c]))    FRAC, floor: a quarter of
+	##                                                             the equalising rate, per substep
 	##   rate  = min(k, clamp)                                     FRAC
 	##   q     = (rate * diff) >> 22                               2^20 * 2^16 -> 2^14 ENERGY, floor
 	##   delta[h] -= q;  delta[c] += q
@@ -170,7 +173,7 @@ func _exchange(world: CellWorld, props: CellProps, sleep: ChunkSleep, a: int, b:
 		h = b
 		c = a
 	var diff := _temp[h] - _temp[c]
-	var k := mini(_cond[h], _cond[c]) / FixedMath.TICK_HZ
+	var k := mini(_cond[h], _cond[c]) / (FixedMath.TICK_HZ * substeps)
 	var clamp_q := FixedMath.mul_div(_cap[h], _cap[c], 4 * (_cap[h] + _cap[c]))
 	var q := (mini(k, clamp_q) * diff) >> 22
 	if q == 0:
