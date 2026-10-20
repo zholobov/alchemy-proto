@@ -62,36 +62,36 @@ static func build(world, wall_id: int) -> Vessel:
 					var dy := float(y - cy) / float(ry)
 					open = dx * dx + dy * dy <= 1.0
 			if open:
-				world.mask[cell] = CellWorldF.MASK_OPEN
+				world.mask[cell] = CellWorld.MASK_OPEN
 				world.wall_substance[cell] = 0
 			else:
-				world.mask[cell] = CellWorldF.MASK_WALL
+				world.mask[cell] = CellWorld.MASK_WALL
 				world.wall_substance[cell] = wall_id
 	for x in range(w):
 		var top: int = world.idx(x, 0)
-		world.mask[top] = CellWorldF.MASK_SKY
+		world.mask[top] = CellWorld.MASK_SKY
 		v.sky_cells.append(top)
 	for y in range(1, v.rim_y):
 		for x: int in [0, w - 1]:
 			var side: int = world.idx(x, y)
-			world.mask[side] = CellWorldF.MASK_SKY
+			world.mask[side] = CellWorld.MASK_SKY
 			v.sky_cells.append(side)
 	for x in range(WALL_MARGIN, w - WALL_MARGIN):
 		var y_low := -1
 		for y in range(h - 1, -1, -1):
-			if world.mask[world.idx(x, y)] != CellWorldF.MASK_WALL:
+			if world.mask[world.idx(x, y)] != CellWorld.MASK_WALL:
 				y_low = y
 				break
-		if y_low >= 0 and y_low + 1 < h and world.mask[world.idx(x, y_low + 1)] == CellWorldF.MASK_WALL:
+		if y_low >= 0 and y_low + 1 < h and world.mask[world.idx(x, y_low + 1)] == CellWorld.MASK_WALL:
 			v.burner_cells.append(world.idx(x, y_low + 1))
 	for y in range(v.rim_y, h):
 		for x: int in [0, w - 1]:
 			var cell: int = world.idx(x, y)
-			if world.mask[cell] == CellWorldF.MASK_WALL and not v.burner_cells.has(cell):
+			if world.mask[cell] == CellWorld.MASK_WALL and not v.burner_cells.has(cell):
 				v.edge_wall_cells.append(cell)
 	for x in range(1, w - 1):
 		var bottom: int = world.idx(x, h - 1)
-		if world.mask[bottom] == CellWorldF.MASK_WALL and not v.burner_cells.has(bottom):
+		if world.mask[bottom] == CellWorld.MASK_WALL and not v.burner_cells.has(bottom):
 			v.edge_wall_cells.append(bottom)
 	v.boundary_cells.append_array(v.edge_wall_cells)
 	v.boundary_cells.append_array(v.sky_cells)

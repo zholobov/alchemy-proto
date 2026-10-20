@@ -1,0 +1,496 @@
+class_name CellWorld
+extends RefCounted
+## Packed-array state of the integer cell world (exact arithmetic design
+## 2026-10-20, sections 4 and 5). A cell holds up to SLOTS portions
+## (substance, amount, owner, solvent) and one energy; its temperature is
+## derived from the energy and the thermal mass each time it is asked and is
+## never state (4.1, 4.2). Every quantity is an integer count of quanta at its
+## design scale and every body here is integer-only: products stay in 64
+## bits, divisions have non-negative operands and floor (D1, D4), and each
+## derived chain is written above its function with its scales. Passes are
+## pure functions over these arrays; nothing here touches the scene.
+
+const W := 96
+const H := 72
+const CELL_PX := 8
+const SLOTS := 6
+const STAMP_SLOTS := 8
+const CHUNK := 8
+const PARTICLES_PER_CELL := 8
+
+const OWNER_NONE := 0
+const OWNER_POWDER := 1
+const OWNER_GAS := 2
+const OWNER_LIQUID := 3
+## Body N owns portions with owner OWNER_BODY_BASE + N.
+const OWNER_BODY_BASE := 4
+
+const MASK_OPEN := 0
+const MASK_WALL := 1
+const MASK_SKY := 2
+
+## Particle kinds for spawn requests (spec 9.1).
+const KIND_LIQUID := 0
+const KIND_GAS := 1
+const KIND_SEDIMENT := 2
+
+## Ambient temperature on the absolute scale (4.2): 293 degrees at TEMP_ONE.
+const T_AMBIENT_Q := 293 * FixedMath.TEMP_ONE
+## A cell counts as holding liquid when its liquid amount reaches an eighth
+## of a cell (spec 6.1, 6.5); the powder and gas passes share it.
+const LIQ_MIN_Q := FixedMath.FRAC_ONE / 8
+## One twentieth of a cell as a floored quantum count (R4), the floor on the
+## capacity the gas pass and the powder push-back divide by.
+const R_MIN_Q := FixedMath.FRAC_ONE / 20
+
+var width: int
+var height: int
+var cell_count: int
+
+# Per slot, indexed cell * SLOTS + slot.
+var substance := PackedInt32Array()
+## FRAC_ONE scale: one full cell is 2^20 quanta.
+var amount := PackedInt64Array()
+var owner := PackedInt32Array()
+## Slot index of the solvent for a dissolved portion, -1 for a room-taking one.
+var solvent := PackedInt32Array()
+
+# Per cell.
+var count := PackedInt32Array()
+## ENERGY_ONE scale: one cell of water warmed by one degree is 2^14 quanta.
+## temperature_q() derives the temperature from it; an empty open cell holds 0.
+var energy := PackedInt64Array()
+var mask := PackedInt32Array()
+var wall_substance := PackedInt32Array()
+## POS_ONE scale: cells of fall distance carried to the next tick (spec 6.1).
+var fall_carry := PackedInt64Array()
+## Substance whose parcel owns the cell's advection carry, -1 for none (P6:
+## the carry is state, so it lives here and not in the pass).
+var rise_carry_sub := PackedInt32Array()
+## POS_ONE scale: cells of rise that parcel carries to the next tick (P6).
+var rise_carry := PackedInt64Array()
+## 1 when the cell's powder did not move last tick.
+var settled := PackedInt32Array()
+var stamp_body := PackedInt32Array()
+var stamp_cell := PackedInt32Array()
+## FRAC_ONE scale.
+var stamp_cov := PackedInt64Array()
+var stamp_count := PackedInt32Array()
+
+## Matter handed to the liquid solver this tick:
+## {"cell": int, "substance": int, "kind": int, "amount": int, "energy": int}.
+var spawn_requests: Array[Dictionary] = []
+## Times add_portion found no free slot since begin_tick(); the tick logs it.
+var overflow_count: int = 0
+
+
+func _init(p_width: int = W, p_height: int = H) -> void:
+	width = p_width
+	height = p_height
+	cell_count = width * height
+	substance.resize(cell_count * SLOTS)
+	amount.resize(cell_count * SLOTS)
+	owner.resize(cell_count * SLOTS)
+	solvent.resize(cell_count * SLOTS)
+	solvent.fill(-1)
+	count.resize(cell_count)
+	energy.resize(cell_count)
+	mask.resize(cell_count)
+	wall_substance.resize(cell_count)
+	fall_carry.resize(cell_count)
+	rise_carry_sub.resize(cell_count)
+	rise_carry_sub.fill(-1)
+	rise_carry.resize(cell_count)
+	settled.resize(cell_count)
+	stamp_body.resize(cell_count * STAMP_SLOTS)
+	stamp_cell.resize(cell_count * STAMP_SLOTS)
+	stamp_cov.resize(cell_count * STAMP_SLOTS)
+	stamp_count.resize(cell_count)
+
+
+func begin_tick() -> void:
+	spawn_requests.clear()
+	overflow_count = 0
+
+
+func idx(x: int, y: int) -> int:
+	return y * width + x
+
+
+func cell_x(cell: int) -> int:
+	return cell % width
+
+
+func cell_y(cell: int) -> int:
+	return cell / width
+
+
+func in_bounds(x: int, y: int) -> bool:
+	return x >= 0 and x < width and y >= 0 and y < height
+
+
+func find_portion(cell: int, sub: int, own: int, solv: int = -1) -> int:
+	## Slot index of the portion with this key, or -1.
+	var base := cell * SLOTS
+	for s in range(count[cell]):
+		var i := base + s
+		if substance[i] == sub and owner[i] == own and solvent[i] == solv:
+			return s
+	return -1
+
+
+func add_portion(cell: int, sub: int, amt: int, own: int, solv: int = -1) -> int:
+	## Adds amt of sub owned by own, merging into a portion with the same key.
+	## Returns the slot, or -1 when the cell has no free slot: then nothing
+	## changes and overflow_count grows. Energy is untouched; see
+	## add_with_energy for matter that arrives with its energy.
+	var s := find_portion(cell, sub, own, solv)
+	if s >= 0:
+		amount[cell * SLOTS + s] += amt
+		return s
+	if count[cell] >= SLOTS:
+		overflow_count += 1
+		return -1
+	s = count[cell]
+	var i := cell * SLOTS + s
+	substance[i] = sub
+	amount[i] = amt
+	owner[i] = own
+	solvent[i] = solv
+	count[cell] = s + 1
+	return s
+
+
+func can_take(cell: int, subs: PackedInt32Array, own: int, n: int = -1) -> bool:
+	## Whether the cell can hold a portion of every substance in subs (its
+	## first n entries, or all of them when n is negative) under owner own:
+	## each is already there (key sub, own, solvent -1) or takes one of the
+	## SLOTS - count free slots. Checked before a move of several substances,
+	## so a refused move has nothing to roll back.
+	var free_slots := SLOTS - count[cell]
+	var limit := subs.size() if n < 0 else n
+	for k in range(limit):
+		var sub := subs[k]
+		if find_portion(cell, sub, own) >= 0:
+			continue
+		free_slots -= 1
+		if free_slots < 0:
+			return false
+	return true
+
+
+func add_with_energy(cell: int, sub: int, amt: int, own: int, e: int, _props: CellProps) -> int:
+	## add_portion plus e, the energy the arriving matter carries, added to
+	## energy[cell] (R2: energy follows matter as a quantity, so no property
+	## is read here; the props parameter is the interface the passes call
+	## with, the same as move_amount's). A refused add (no free slot) returns
+	## -1 and changes nothing.
+	var s := add_portion(cell, sub, amt, own, -1)
+	if s < 0:
+		return -1
+	energy[cell] += e
+	return s
+
+
+func move_amount(src: int, s: int, dst: int, m: int, props: CellProps) -> int:
+	## Moves up to m of slot s from src to dst, merging at dst and carrying the
+	## energy of the moved matter (R2): s_moved = thermal_mass_of(m, substance,
+	## props), the carried energy is energy_share(src, s_moved, props), added
+	## at dst and subtracted from src. Returns the destination slot, or -1 when
+	## the slot has nothing to move or dst has no free slot (nothing moves).
+	## The source slot may be left at amount 0: call compact(src) when done
+	## iterating its slots.
+	var i := src * SLOTS + s
+	m = mini(m, amount[i])
+	if m <= 0:
+		return -1
+	var carried := energy_share(src, thermal_mass_of(m, substance[i], props), props)
+	var dst_slot := add_with_energy(dst, substance[i], m, owner[i], carried, props)
+	if dst_slot < 0:
+		return -1
+	amount[i] -= m
+	energy[src] -= carried
+	return dst_slot
+
+
+func compact(cell: int) -> void:
+	## Drops slots whose amount is 0 (R3: there is no dust threshold, a zero
+	## amount is an empty slot) and dissolved portions whose solvent is
+	## dropped, then rewrites the slots densely with solvent links re-pointed.
+	var base := cell * SLOTS
+	var n := count[cell]
+	var keep := PackedInt32Array()
+	for s in range(n):
+		if amount[base + s] != 0:
+			keep.append(s)
+	var survivors := PackedInt32Array()
+	for s in keep:
+		var solv := solvent[base + s]
+		if solv == -1 or keep.has(solv):
+			survivors.append(s)
+	if survivors.size() == n:
+		return
+	var new_index := PackedInt32Array()
+	new_index.resize(SLOTS)
+	new_index.fill(-1)
+	for k in range(survivors.size()):
+		new_index[survivors[k]] = k
+	var subs := PackedInt32Array()
+	var amts := PackedInt64Array()
+	var owns := PackedInt32Array()
+	var solvs := PackedInt32Array()
+	for s in survivors:
+		subs.append(substance[base + s])
+		amts.append(amount[base + s])
+		owns.append(owner[base + s])
+		var solv := solvent[base + s]
+		solvs.append(-1 if solv == -1 else new_index[solv])
+	for k in range(SLOTS):
+		var i := base + k
+		if k < survivors.size():
+			substance[i] = subs[k]
+			amount[i] = amts[k]
+			owner[i] = owns[k]
+			solvent[i] = solvs[k]
+		else:
+			substance[i] = 0
+			amount[i] = 0
+			owner[i] = OWNER_NONE
+			solvent[i] = -1
+	count[cell] = survivors.size()
+
+
+func is_room_taking(i: int) -> bool:
+	## Slot array index i. Gas and dissolved portions take no room (spec 4.3).
+	return owner[i] != OWNER_GAS and solvent[i] == -1
+
+
+func room(cell: int) -> int:
+	## FRAC_ONE scale: one cell less the room-taking amounts, never below 0;
+	## a wall has none.
+	if mask[cell] == MASK_WALL:
+		return 0
+	var taken := 0
+	var base := cell * SLOTS
+	for s in range(count[cell]):
+		if is_room_taking(base + s):
+			taken += amount[base + s]
+	return maxi(0, FixedMath.FRAC_ONE - taken)
+
+
+func gas_quantity(cell: int) -> int:
+	## FRAC_ONE scale: the sum of the gas-owned amounts.
+	var q := 0
+	var base := cell * SLOTS
+	for s in range(count[cell]):
+		if owner[base + s] == OWNER_GAS:
+			q += amount[base + s]
+	return q
+
+
+func owner_amount(cell: int, own: int) -> int:
+	## FRAC_ONE scale: the room-taking amount held by one owner.
+	var a := 0
+	var base := cell * SLOTS
+	for s in range(count[cell]):
+		if owner[base + s] == own and solvent[base + s] == -1:
+			a += amount[base + s]
+	return a
+
+
+func powder_amount(cell: int) -> int:
+	return owner_amount(cell, OWNER_POWDER)
+
+
+func liquid_amount(cell: int) -> int:
+	return owner_amount(cell, OWNER_LIQUID)
+
+
+func body_coverage(cell: int) -> int:
+	## FRAC_ONE scale: the sum of the body-owned amounts.
+	var a := 0
+	var base := cell * SLOTS
+	for s in range(count[cell]):
+		if owner[base + s] >= OWNER_BODY_BASE:
+			a += amount[base + s]
+	return a
+
+
+func room_taking_density(cell: int, props: CellProps) -> int:
+	## Mass of the room-taking content per cell volume, FRAC scale:
+	## Σ (amount * density_q) >> FRAC_SHIFT, each portion's product shifted
+	## (its mass_of) and the masses summed; 0 for an empty cell.
+	var d := 0
+	var base := cell * SLOTS
+	for s in range(count[cell]):
+		var i := base + s
+		if is_room_taking(i):
+			d += mass_of(amount[i], substance[i], props)
+	return d
+
+
+func mass_of(amt: int, sub: int, props: CellProps) -> int:
+	## (amt * density_q[sub]) >> FRAC_SHIFT: a FRAC amount times a FRAC density
+	## is a 2^40 product, shifted back to the FRAC scale, floor (4.3's mass_q).
+	return (amt * props.density_q[sub]) >> FixedMath.FRAC_SHIFT
+
+
+func thermal_mass(cell: int, props: CellProps) -> int:
+	## FRAC scale (4.3's cap_q): Σ (mass_of * heat_capacity_q) >> FRAC_SHIFT
+	## over the portions, each portion's product shifted and the results
+	## summed, so a cell's thermal mass is the sum of its portions'
+	## thermal_mass_of; plus (density_q[w] * heat_capacity_q[w]) >> FRAC_SHIFT
+	## for a wall cell of material w (the material at one full cell); 0 for an
+	## empty open cell. Never floored to a minimum: a trace may read 0.
+	var m := 0
+	var base := cell * SLOTS
+	for s in range(count[cell]):
+		var i := base + s
+		m += thermal_mass_of(amount[i], substance[i], props)
+	if mask[cell] == MASK_WALL:
+		var w := wall_substance[cell]
+		m += (props.density_q[w] * props.heat_capacity_q[w]) >> FixedMath.FRAC_SHIFT
+	return m
+
+
+func thermal_mass_of(amt: int, sub: int, props: CellProps) -> int:
+	## The same chain for one portion: (mass_of(amt, sub) * heat_capacity_q[sub])
+	## >> FRAC_SHIFT, the FRAC mass times the FRAC heat capacity shifted back
+	## to the FRAC scale, floor.
+	return (mass_of(amt, sub, props) * props.heat_capacity_q[sub]) >> FixedMath.FRAC_SHIFT
+
+
+func energy_share(cell: int, s_moved: int, props: CellProps) -> int:
+	## R2, ENERGY scale: the energy that thermal mass s_moved leaving the cell
+	## carries: energy[cell] when s_moved >= thermal_mass(cell) (moving
+	## everything carries everything), else mul_div(energy[cell], s_moved,
+	## thermal_mass(cell)), floor, the remainder staying with the cell; 0 when
+	## the thermal mass is 0.
+	var c := thermal_mass(cell, props)
+	if c == 0:
+		return 0
+	if s_moved >= c:
+		return energy[cell]
+	return FixedMath.mul_div(energy[cell], s_moved, c)
+
+
+func conductivity_of(cell: int, props: CellProps) -> int:
+	## FRAC scale: walls read their material's conductivity_q; else the
+	## amount-weighted mean mul_div(Σ amount * conductivity_q >> FRAC_SHIFT,
+	## FRAC_ONE, Σ amount), each portion's product shifted before the sum;
+	## 0 when the cell is empty.
+	if mask[cell] == MASK_WALL:
+		return props.conductivity_q[wall_substance[cell]]
+	var k := 0
+	var total := 0
+	var base := cell * SLOTS
+	for s in range(count[cell]):
+		var i := base + s
+		k += (amount[i] * props.conductivity_q[substance[i]]) >> FixedMath.FRAC_SHIFT
+		total += amount[i]
+	if total == 0:
+		return 0
+	return FixedMath.mul_div(k, FixedMath.FRAC_ONE, total)
+
+
+func temperature_q(cell: int, props: CellProps) -> int:
+	## TEMP scale (4.3's temp_q): (energy << 22) / thermal_mass, 2^14 energy
+	## over 2^20 capacity to 2^16 temperature, floor; 0 when the thermal mass
+	## is 0 (the cell has no temperature).
+	var c := thermal_mass(cell, props)
+	if c == 0:
+		return 0
+	return (energy[cell] << 22) / c
+
+
+func e_ambient(cap: int) -> int:
+	## ENERGY scale: (cap * T_AMBIENT_Q) >> 22, the energy thermal mass cap
+	## holds at ambient, 2^20 capacity times 2^16 temperature shifted to 2^14
+	## energy, floor (4.3's e_amb_q, the floor the creation rule applies).
+	return (cap * T_AMBIENT_Q) >> 22
+
+
+func energy_at(s: int, t_q: int) -> int:
+	## ENERGY scale: (s * t_q) >> 22, the energy of thermal mass s at
+	## temperature t_q, the same scales and floor as e_ambient.
+	return (s * t_q) >> 22
+
+
+func set_ambient(cell: int, props: CellProps) -> void:
+	## energy[cell] = e_ambient(thermal_mass(cell, props)): the cell holds at
+	## ambient whatever its matter and wall amount to; 0 for an empty open cell.
+	energy[cell] = e_ambient(thermal_mass(cell, props))
+
+
+func reset_energy_ambient(props: CellProps) -> void:
+	## set_ambient on every cell.
+	for cell in range(cell_count):
+		set_ambient(cell, props)
+
+
+func state_hash() -> int:
+	## P7, the replay signature: FNV-1a 64 over the state arrays in this
+	## order: substance, amount, owner, solvent, count, energy, mask,
+	## wall_substance, fall_carry, rise_carry_sub, rise_carry, settled,
+	## stamp_body, stamp_cell, stamp_cov, stamp_count, element by element,
+	## then width and height, each value folded by FixedMath.fnv1a64 starting
+	## from FixedMath.FNV_OFFSET.
+	var h := FixedMath.FNV_OFFSET
+	h = _fold_i32(h, substance)
+	h = _fold_i64(h, amount)
+	h = _fold_i32(h, owner)
+	h = _fold_i32(h, solvent)
+	h = _fold_i32(h, count)
+	h = _fold_i64(h, energy)
+	h = _fold_i32(h, mask)
+	h = _fold_i32(h, wall_substance)
+	h = _fold_i64(h, fall_carry)
+	h = _fold_i32(h, rise_carry_sub)
+	h = _fold_i64(h, rise_carry)
+	h = _fold_i32(h, settled)
+	h = _fold_i32(h, stamp_body)
+	h = _fold_i32(h, stamp_cell)
+	h = _fold_i64(h, stamp_cov)
+	h = _fold_i32(h, stamp_count)
+	h = FixedMath.fnv1a64(h, width)
+	h = FixedMath.fnv1a64(h, height)
+	return h
+
+
+func copy_from(other: CellWorld) -> void:
+	## Takes the other world's dimensions and a duplicate of every state array
+	## (what P6 saves and loads, so the copy hashes equal). The per-tick spawn
+	## requests and overflow count are not state and are left as they are.
+	width = other.width
+	height = other.height
+	cell_count = other.cell_count
+	substance = other.substance.duplicate()
+	amount = other.amount.duplicate()
+	owner = other.owner.duplicate()
+	solvent = other.solvent.duplicate()
+	count = other.count.duplicate()
+	energy = other.energy.duplicate()
+	mask = other.mask.duplicate()
+	wall_substance = other.wall_substance.duplicate()
+	fall_carry = other.fall_carry.duplicate()
+	rise_carry_sub = other.rise_carry_sub.duplicate()
+	rise_carry = other.rise_carry.duplicate()
+	settled = other.settled.duplicate()
+	stamp_body = other.stamp_body.duplicate()
+	stamp_cell = other.stamp_cell.duplicate()
+	stamp_cov = other.stamp_cov.duplicate()
+	stamp_count = other.stamp_count.duplicate()
+
+
+static func _fold_i32(h: int, values: PackedInt32Array) -> int:
+	## Folds every element of a 32-bit array into the hash in order.
+	for v in values:
+		h = FixedMath.fnv1a64(h, v)
+	return h
+
+
+static func _fold_i64(h: int, values: PackedInt64Array) -> int:
+	## Folds every element of a 64-bit array into the hash in order.
+	for v in values:
+		h = FixedMath.fnv1a64(h, v)
+	return h
