@@ -11,6 +11,8 @@ static func run_tests() -> Array:
 		_test_from_substances_keeps_registry_ids(),
 		_test_null_entry_and_no_air(),
 		_test_permeability(),
+		_test_quanta_arrays(),
+		_test_from_substances_quanta(),
 	]
 
 
@@ -97,7 +99,7 @@ static func _test_permeability() -> Dictionary:
 			p.permeability[0], p.permeability[H.SAND], p.permeability[clay]]
 	var water := load("res://data/substances/water.tres") as SubstanceDef
 	var quarter := SubstanceDef.new()
-	quarter.permeability = 0.25
+	quarter.permeability_ppm = 250_000
 	var built := CellProps.from_substances([null, water, null, quarter]).permeability
 	var expected := PackedFloat32Array([0.0, 1.0, 0.0, 0.25])
 	ok = ok and built == expected
@@ -105,3 +107,75 @@ static func _test_permeability() -> Dictionary:
 		+ "from_substances [null, water, null, def 0.25] column %s; "
 		+ "got Clay id %d, %s, from_substances column %s") % [expected, clay, column, built]
 	return H.result("props_permeability", ok, msg)
+
+
+static func _test_quanta_arrays() -> Dictionary:
+	## add_ppm fills the integer columns at the FRAC scale by FixedMath.from_ppm
+	## (floor of ppm * 2^20 / 10^6) and the float columns as ppm / 1e6: air's
+	## 1200 ppm density is 1258 quanta, 240_000 ppm heat capacity 251_658,
+	## 20_000 ppm conductivity 20_971, support 0, 1_000_000 ppm permeability
+	## 1_048_576, the empty id 0 is 0 in every column, and density[1] reads
+	## 0.0012 (the legacy float, so is_equal_approx).
+	## Break: append the ppm value unconverted, or skip a column.
+	var p := CellProps.new()
+	var id := p.add_ppm("Air", SubstanceDef.Phase.GAS, 1200, 240_000, 20_000, 0, Color.WHITE, 1_000_000)
+	var sizes: Array[int] = [p.density_q.size(), p.heat_capacity_q.size(), p.conductivity_q.size(),
+		p.support_strength_q.size(), p.permeability_q.size()]
+	var all_two: Array[int] = [2, 2, 2, 2, 2]
+	var ok := id == 1 and p.air_id == 1 and p.size() == 2 and sizes == all_two
+	var expected: Array[int] = [1258, 251_658, 20_971, 0, 1_048_576]
+	var got: Array[int] = []
+	var empty: Array[int] = []
+	if ok:
+		got = [p.density_q[1], p.heat_capacity_q[1], p.conductivity_q[1], p.support_strength_q[1],
+			p.permeability_q[1]]
+		empty = [p.density_q[0], p.heat_capacity_q[0], p.conductivity_q[0], p.support_strength_q[0],
+			p.permeability_q[0]]
+		var zeros: Array[int] = [0, 0, 0, 0, 0]
+		ok = (got == expected and empty == zeros and is_equal_approx(p.density[1], 0.0012)
+			and is_equal_approx(p.heat_capacity[1], 0.24) and is_equal_approx(p.conductivity[1], 0.02)
+			and is_equal_approx(p.support_strength[1], 0.0) and is_equal_approx(p.permeability[1], 1.0))
+	var msg := ("expected id 1, air_id 1, size 2, quanta columns of size 2 with [1] %s and [0] all 0, "
+		+ "legacy floats [1] density 0.0012 c 0.24 k 0.02 support 0 permeability 1; "
+		+ "got id %d, air_id %d, size %d, column sizes %s, [1] %s, [0] %s") % [
+			expected, id, p.air_id, p.size(), sizes, got, empty]
+	if p.size() == 2:
+		msg += ", legacy floats density %s c %s k %s support %s permeability %s" % [
+			p.density[1], p.heat_capacity[1], p.conductivity[1], p.support_strength[1], p.permeability[1]]
+	return H.result("props_quanta_arrays", ok, msg)
+
+
+static func _test_from_substances_quanta() -> Dictionary:
+	## from_substances reads the integer fields through add_ppm, so the registry
+	## list gives density_q 1258 and heat_capacity_q 251_658 at air's id (17),
+	## support_strength_q 10_485_760 and permeability_q 1_048_576 at sand's, and
+	## a null entry stays 0 in every quanta column while water's density is a
+	## full 1_048_576. Break: route from_substances through the float add.
+	var registry := load("res://src/substance/substance_registry.gd")
+	var paths: Array = registry.SUBSTANCE_PATHS
+	var defs: Array = [null]
+	for path in paths:
+		defs.append(load(path) as SubstanceDef)
+	var p := CellProps.from_substances(defs)
+	var sand := p.id_of("Sand")
+	var ok := p.size() == 20 and p.density_q.size() == 20 and p.air_id == 17 and sand == 18
+	var expected: Array[int] = [1258, 251_658, 10_485_760, 1_048_576]
+	var got: Array[int] = []
+	if ok:
+		got = [p.density_q[p.air_id], p.heat_capacity_q[p.air_id], p.support_strength_q[sand],
+			p.permeability_q[sand]]
+		ok = got == expected
+	var water := load("res://data/substances/water.tres") as SubstanceDef
+	var sparse := CellProps.from_substances([null, water, null])
+	var sparse_expected: Array[int] = [1_048_576, 0, 0, 0, 0, 0]
+	var sparse_got: Array[int] = []
+	if sparse.size() == 3 and sparse.density_q.size() == 3:
+		sparse_got = [sparse.density_q[1], sparse.density_q[2], sparse.heat_capacity_q[2],
+			sparse.conductivity_q[2], sparse.support_strength_q[2], sparse.permeability_q[2]]
+	ok = ok and sparse_got == sparse_expected
+	var msg := ("expected size 20, density_q size 20, air_id 17, Sand 18, [air density_q, air "
+		+ "heat_capacity_q, sand support_strength_q, sand permeability_q] %s, [null, water, null] "
+		+ "quanta [water density, then the null entry's five columns] %s; got size %d, density_q size %d, "
+		+ "air_id %d, Sand %d, %s, sparse %s") % [
+			expected, sparse_expected, p.size(), p.density_q.size(), p.air_id, sand, got, sparse_got]
+	return H.result("props_from_substances_quanta", ok, msg)
