@@ -1,4 +1,4 @@
-class_name TestCellWorld
+class_name TestCellWorldF
 extends RefCounted
 ## Unit tests for CellWorldF portions, room, thermal mass and moves (spec 4, 7.1).
 

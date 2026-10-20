@@ -1,4 +1,4 @@
-class_name TestCellTick
+class_name TestCellTickF
 extends RefCounted
 ## Unit tests for the tick order, timings and determinism (spec 6.7, 10.2).
 

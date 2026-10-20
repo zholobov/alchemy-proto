@@ -1,4 +1,4 @@
-class_name TestHeatPass
+class_name TestHeatPassF
 extends RefCounted
 ## Unit tests for conduction, sources and boundary (spec 7.2, 7.3).
 

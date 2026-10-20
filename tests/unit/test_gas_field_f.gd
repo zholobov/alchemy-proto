@@ -1,4 +1,4 @@
-class_name TestGasField
+class_name TestGasFieldF
 extends RefCounted
 ## Unit tests for GasFieldF: per-cell gas caches, cell kinds, link permeability,
 ## touch bookkeeping and the bodies of free cells (gas design 4.1, 4.2).

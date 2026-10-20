@@ -1,4 +1,4 @@
-class_name TestGasPass
+class_name TestGasPassF
 extends RefCounted
 ## Unit tests for the gas pass (gas design 4): the run order, pile links,
 ## diffusion, trapping, the sky reset with its ledger, and the definitions

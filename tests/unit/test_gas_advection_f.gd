@@ -1,4 +1,4 @@
-class_name TestGasAdvection
+class_name TestGasAdvectionF
 extends RefCounted
 ## Unit tests for GasAdvectionF: whole-cell buoyant steps with a per-parcel
 ## carry, the pressure-keeping exchange, the split at a cell with less gas,

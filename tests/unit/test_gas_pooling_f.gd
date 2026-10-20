@@ -1,4 +1,4 @@
-class_name TestGasPooling
+class_name TestGasPoolingF
 extends RefCounted
 ## Unit tests for GasPoolingF and GasLedgerF: levelling a body of free cells to
 ## one pressure with pooled composition and energy, the sky as source and

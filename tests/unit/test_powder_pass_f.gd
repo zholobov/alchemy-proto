@@ -1,4 +1,4 @@
-class_name TestPowderPass
+class_name TestPowderPassF
 extends RefCounted
 ## Unit tests for powder movement (spec 6.1).
 
