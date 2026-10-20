@@ -1,0 +1,244 @@
+class_name HeatPass
+extends RefCounted
+## Conduction between cells, the burner source and boundary relaxation over
+## the integer CellWorld (core design section 7 as amended by the exact
+## arithmetic design 2026-10-20: the law of 5.3 in the snapshot form of S1,
+## the bounded source of 4.5, the floored rate of R4 and the exact sleeping
+## of R5 and P5). Energy moves; temperature follows from energy over thermal
+## mass. Every body here is integer-only: products stay in 64 bits, divisions
+## have non-negative operands and floor (D1, D4), and each chain is written
+## in its function's comment. Visits the chunks that are heat-active or that
+## transport changed last tick, plus the pairs that cross into chunks it does
+## not visit.
+
+## The boundary moves one tenth of a cell's distance from ambient per tick
+## (1.0 per second over TICK_HZ 10) as a floored quantum count (R4).
+const BOUNDARY_DIVISOR := 10
+
+## Conduction cycles per tick. Each repeats the whole snapshot-apply cycle at
+## the law's per-tick rate, so substeps 2 equals two ticks of conduction.
+var substeps := 1
+## TEMP scale: the absolute temperature a burner cell is held at while the
+## burner is on, 800 degrees (527 Celsius) by default. The development dial.
+## A temperature source, not a power: design 4.5 bounds every source and a
+## fixed power is unbounded.
+var burner_temperature_q := 800 * FixedMath.TEMP_ONE
+var burner_on := false
+
+## ENERGY scale ledgers (T2), reset at the start of every run: what the burner
+## added and removed and what the boundary added and removed this tick, so
+## that total energy after == before + burner_energy_in - burner_energy_out
+## + boundary_energy_in - boundary_energy_out, to the quantum.
+var burner_energy_in := 0
+var burner_energy_out := 0
+var boundary_energy_in := 0
+var boundary_energy_out := 0
+
+## Per-cell scratch sized once (S5), filled by _prep for the cells a substep
+## touches: thermal mass (FRAC), the energy snapshot (ENERGY), the temperature
+## derived from the two (TEMP; a pure function of the snapshot, 4.1),
+## conductivity (FRAC) and the summed flux to apply (ENERGY). _stamp holds
+## the id of the substep that filled a cell.
+var _cap := PackedInt64Array()
+var _energy := PackedInt64Array()
+var _temp := PackedInt64Array()
+var _cond := PackedInt64Array()
+var _delta := PackedInt64Array()
+var _stamp := PackedInt64Array()
+## The first _touched_n entries are the cells prepped this substep.
+var _touched := PackedInt32Array()
+var _touched_n := 0
+var _substep_id := 0
+## heat_active for the next tick, assembled during the run and copied out at
+## the end so _visits keeps reading this tick's flags.
+var _next_active := PackedInt32Array()
+
+
+func run(world: CellWorld, props: CellProps, burner_cells: PackedInt32Array,
+		boundary_cells: PackedInt32Array, sleep: ChunkSleep) -> void:
+	## One heat tick: substeps cycles of conduction over the visited chunks,
+	## each a snapshot, the fluxes of every pair, one apply (S1); then the
+	## burner, then the boundary. Marks every cell whose energy changed and
+	## replaces sleep.heat_active with the chunks where a pair moved at least
+	## one quantum or a burner cell changed (R5, P5).
+	burner_energy_in = 0
+	burner_energy_out = 0
+	boundary_energy_in = 0
+	boundary_energy_out = 0
+	_size_scratch(world.cell_count, sleep.chunk_count)
+	_next_active.fill(0)
+	for _step in range(substeps):
+		_substep_id += 1
+		_touched_n = 0
+		for c in range(sleep.chunk_count):
+			if _visits(sleep, c):
+				_conduct_chunk(world, props, sleep, c)
+		_apply(world, sleep)
+	if burner_on:
+		_burn(world, props, burner_cells, sleep)
+	_relax(world, props, boundary_cells, sleep)
+	for c in range(sleep.chunk_count):
+		sleep.heat_active[c] = _next_active[c]
+
+
+func _size_scratch(cell_count: int, chunk_count: int) -> void:
+	## Sizes the scratch for the world and tracker once; a resize clears the
+	## stamps, so no cell is taken for prepped.
+	if _cap.size() != cell_count:
+		_cap.resize(cell_count)
+		_energy.resize(cell_count)
+		_temp.resize(cell_count)
+		_cond.resize(cell_count)
+		_delta.resize(cell_count)
+		_stamp.resize(cell_count)
+		_stamp.fill(0)
+		_touched.resize(cell_count)
+		_substep_id = 0
+	if _next_active.size() != chunk_count:
+		_next_active.resize(chunk_count)
+
+
+static func _visits(sleep: ChunkSleep, chunk: int) -> bool:
+	## Whether the pass visits chunk: heat-active, or active from transport.
+	return sleep.heat_active[chunk] == 1 or sleep.active[chunk] == 1
+
+
+func _prep(world: CellWorld, props: CellProps, cell: int) -> void:
+	## Caches a cell once per substep from the state at the substep's start
+	## (the snapshot): cap = thermal_mass (FRAC), energy (ENERGY), temp =
+	## (energy << 22) / cap (TEMP: 2^14 energy over 2^20 capacity to 2^16
+	## temperature, floor; 0 when cap is 0, the cell has no temperature, 4.3),
+	## cond = conductivity_of (FRAC), delta 0.
+	if _stamp[cell] == _substep_id:
+		return
+	_stamp[cell] = _substep_id
+	var cap := world.thermal_mass(cell, props)
+	var e := world.energy[cell]
+	_cap[cell] = cap
+	_energy[cell] = e
+	_temp[cell] = 0 if cap == 0 else (e << 22) / cap
+	_cond[cell] = world.conductivity_of(cell, props)
+	_delta[cell] = 0
+	_touched[_touched_n] = cell
+	_touched_n += 1
+
+
+func _conduct_chunk(world: CellWorld, props: CellProps, sleep: ChunkSleep, chunk: int) -> void:
+	## Lists the flux of the right and down pair of every cell in chunk
+	## (including the pairs that cross into the chunks to the right and
+	## below), plus the left and up pairs that cross in from chunks the pass
+	## does not visit, so every cross pair is exchanged exactly once.
+	var cx0 := (chunk % sleep.chunks_x) * CellWorld.CHUNK
+	var cy0 := (chunk / sleep.chunks_x) * CellWorld.CHUNK
+	var x1 := mini(cx0 + CellWorld.CHUNK, world.width)
+	var y1 := mini(cy0 + CellWorld.CHUNK, world.height)
+	var left_sleeps := cx0 > 0 and not _visits(sleep, chunk - 1)
+	var up_sleeps := cy0 > 0 and not _visits(sleep, chunk - sleep.chunks_x)
+	for y in range(cy0, y1):
+		for x in range(cx0, x1):
+			var cell := world.idx(x, y)
+			if x + 1 < world.width:
+				_exchange(world, props, sleep, cell, cell + 1)
+			if y + 1 < world.height:
+				_exchange(world, props, sleep, cell, cell + world.width)
+			if x == cx0 and left_sleeps:
+				_exchange(world, props, sleep, cell - 1, cell)
+			if y == cy0 and up_sleeps:
+				_exchange(world, props, sleep, cell - world.width, cell)
+
+
+func _exchange(world: CellWorld, props: CellProps, sleep: ChunkSleep, a: int, b: int) -> void:
+	## The flux of one pair from the snapshot (5.3), with h the cell of higher
+	## temperature and c the other so every operand is non-negative (D1):
+	##   diff  = temp[h] - temp[c]                                 TEMP, > 0
+	##   k     = min(cond[h], cond[c]) / TICK_HZ                   FRAC per tick, floor
+	##   clamp = mul_div(cap[h], cap[c], 4 * (cap[h] + cap[c]))    FRAC, floor: a quarter
+	##                                                             of the equalising rate
+	##   rate  = min(k, clamp)                                     FRAC
+	##   q     = (rate * diff) >> 22                               2^20 * 2^16 -> 2^14 ENERGY, floor
+	##   delta[h] -= q;  delta[c] += q
+	## A tie, a thermal mass of 0 on either side (the cell holds no energy,
+	## 4.3) or a rate of 0 moves nothing. A pair that moves a quantum keeps
+	## both its chunks heat-active for the next tick (R5).
+	_prep(world, props, a)
+	_prep(world, props, b)
+	if _cap[a] == 0 or _cap[b] == 0 or _temp[a] == _temp[b]:
+		return
+	var h := a
+	var c := b
+	if _temp[a] < _temp[b]:
+		h = b
+		c = a
+	var diff := _temp[h] - _temp[c]
+	var k := mini(_cond[h], _cond[c]) / FixedMath.TICK_HZ
+	var clamp_q := FixedMath.mul_div(_cap[h], _cap[c], 4 * (_cap[h] + _cap[c]))
+	var q := (mini(k, clamp_q) * diff) >> 22
+	if q == 0:
+		return
+	_delta[h] -= q
+	_delta[c] += q
+	_next_active[sleep.chunk_of(h)] = 1
+	_next_active[sleep.chunk_of(c)] = 1
+
+
+func _apply(world: CellWorld, sleep: ChunkSleep) -> void:
+	## energy = snapshot + delta for every cell the substep touched (the apply
+	## of S1); a cell whose energy changed is marked for chunk sleeping.
+	for i in range(_touched_n):
+		var cell := _touched[i]
+		var d := _delta[cell]
+		if d != 0:
+			world.energy[cell] = _energy[cell] + d
+			sleep.mark_cell(cell)
+
+
+func _burn(world: CellWorld, props: CellProps, burner_cells: PackedInt32Array, sleep: ChunkSleep) -> void:
+	## While the burner is on, each burner cell with a thermal mass is set to
+	## energy_at(cap, burner_temperature_q) = (cap * burner_temperature_q) >> 22
+	## (ENERGY, floor); a rise is booked as burner_energy_in, a fall as
+	## burner_energy_out, and a changed cell is marked and keeps its chunk
+	## heat-active. A cell with no thermal mass holds no energy (4.3) and is
+	## left alone. Heat reaches the vessel from here by conduction at the
+	## law's rate, so no cell can pass the burner's temperature (4.5).
+	for cell in burner_cells:
+		var cap := world.thermal_mass(cell, props)
+		if cap == 0:
+			continue
+		var target := world.energy_at(cap, burner_temperature_q)
+		var e := world.energy[cell]
+		if target == e:
+			continue
+		if target > e:
+			burner_energy_in += target - e
+		else:
+			burner_energy_out += e - target
+		world.energy[cell] = target
+		sleep.mark_cell(cell)
+		_next_active[sleep.chunk_of(cell)] = 1
+
+
+func _relax(world: CellWorld, props: CellProps, boundary_cells: PackedInt32Array, sleep: ChunkSleep) -> void:
+	## Each boundary cell with a thermal mass moves a floored tenth of its
+	## distance from target = e_ambient(cap) toward it, the difference formed
+	## from the larger side so the division sees a non-negative operand (D1):
+	## above the target d = (energy - target) / BOUNDARY_DIVISOR leaves as
+	## boundary_energy_out; otherwise d = (target - energy) / BOUNDARY_DIVISOR
+	## arrives as boundary_energy_in. Runs over the whole list every tick
+	## whatever the chunk flags; a changed cell is marked.
+	for cell in boundary_cells:
+		var cap := world.thermal_mass(cell, props)
+		if cap == 0:
+			continue
+		var target := world.e_ambient(cap)
+		var e := world.energy[cell]
+		var d := 0
+		if e > target:
+			d = (e - target) / BOUNDARY_DIVISOR
+			world.energy[cell] = e - d
+			boundary_energy_out += d
+		else:
+			d = (target - e) / BOUNDARY_DIVISOR
+			world.energy[cell] = e + d
+			boundary_energy_in += d
+		if d != 0:
+			sleep.mark_cell(cell)
