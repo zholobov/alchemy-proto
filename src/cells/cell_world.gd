@@ -147,13 +147,16 @@ func add_portion(cell: int, sub: int, amt: float, own: int, solv: int = -1) -> i
 	return s
 
 
-func can_take(cell: int, subs: PackedInt32Array, own: int) -> bool:
-	## Whether the cell can hold a portion of every substance in subs under
-	## owner own: each is already there (key sub, own, solvent -1) or takes one
-	## of the SLOTS - count free slots. Checked before a move of several
-	## substances, so a refused move has nothing to roll back.
+func can_take(cell: int, subs: PackedInt32Array, own: int, n: int = -1) -> bool:
+	## Whether the cell can hold a portion of every substance in subs (its
+	## first n entries, or all of them when n is negative) under owner own:
+	## each is already there (key sub, own, solvent -1) or takes one of the
+	## SLOTS - count free slots. Checked before a move of several substances,
+	## so a refused move has nothing to roll back.
 	var free_slots := SLOTS - count[cell]
-	for sub in subs:
+	var limit := subs.size() if n < 0 else n
+	for k in range(limit):
+		var sub := subs[k]
 		if find_portion(cell, sub, own) >= 0:
 			continue
 		free_slots -= 1

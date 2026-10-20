@@ -13,7 +13,9 @@ const H := preload("res://tests/unit/cell_test_helpers.gd")
 const WINDOW := 30
 ## Idle gate: every measured tick of a quiet world under this, in milliseconds.
 const IDLE_MS := 1.0
-## Pour and puff gates: the gas pass of every tick under this, in milliseconds.
+## Pour and puff gates: the gas pass of every tick beyond the build tick under
+## this, in milliseconds (ruling R27: the build tick wakes every chunk by
+## construction, which no disturbed field produces).
 const BUSY_MS := 8.0
 ## Ticks of the idle measurement.
 const IDLE_TICKS := 100
@@ -118,9 +120,10 @@ func _pour() -> void:
 	## centres x in 20, 23, ..., 74 and y in 60, 63, 66, painted before the
 	## first tick. One line per tick until every chunk is asleep after the
 	## slab's rest (the first tick after which no powder amount changed), or
-	## MAX_TICKS. Gate: the gas pass of every tick under BUSY_MS and asleep
-	## within WINDOW ticks of rest; the maximum over the ticks after the build
-	## tick is printed beside the gated one for the record.
+	## MAX_TICKS; the build tick is printed on its own line first. Gate: the
+	## gas pass of every tick beyond the build tick under BUSY_MS and asleep
+	## within WINDOW ticks of rest; both maxima are printed, every tick's and
+	## the gated one beyond the build tick.
 	print("--- pour: 57 sand blobs, per tick until asleep ---")
 	var t := _scene()
 	for cx in range(20, 76, 3):
@@ -151,23 +154,28 @@ func _pour() -> void:
 		prev = cur
 		if rest_tick >= 0 and t.sleep.active_count() == 0:
 			asleep_tick = tick
-		print("tick %4d: active %3d, gas %7.3f ms, total %7.3f ms" % [
-			tick, t.sleep.active_count(), gas_ms, float(t.timings_ms["total"])])
+		if tick == 0:
+			print("build tick: active %d, gas %.3f ms, total %.3f ms" % [
+				t.sleep.active_count(), gas_ms, float(t.timings_ms["total"])])
+		else:
+			print("tick %4d: active %3d, gas %7.3f ms, total %7.3f ms" % [
+				tick, t.sleep.active_count(), gas_ms, float(t.timings_ms["total"])])
 		tick += 1
-	print("rest tick %d, asleep tick %d (%d after rest), max gas %.3f ms at tick %d (after the build tick %.3f ms at tick %d), sand %s -> %s" % [
+	print("rest tick %d, asleep tick %d (%d after rest), max gas ms every tick %.3f at tick %d, max gas ms beyond the build tick %.3f at tick %d, sand %s -> %s" % [
 		rest_tick, asleep_tick, asleep_tick - rest_tick, gas_max, gas_max_tick, later_max, later_max_tick,
 		String.num(sand0, 6), String.num(H.total_amount(w, H.SAND), 6)])
-	_gate("pour", rest_tick >= 0 and asleep_tick >= 0 and asleep_tick - rest_tick <= WINDOW and gas_max < BUSY_MS)
+	_gate("pour", rest_tick >= 0 and asleep_tick >= 0 and asleep_tick - rest_tick <= WINDOW and later_max < BUSY_MS)
 
 
 func _puff() -> void:
 	## Scenario 3: the steam puff of test_cell_tick, steam 1.0 added at
 	## (48, 50) at ambient temperature. One line per tick, with the world's
 	## steam total, until every chunk is asleep after the puff has left (the
-	## first tick with the steam total under 1e-3), or MAX_TICKS. Gate: the
-	## gas pass of every tick under BUSY_MS and asleep within WINDOW ticks of
-	## leaving; the maximum over the ticks after the build tick is printed
-	## beside the gated one for the record.
+	## first tick with the steam total under 1e-3), or MAX_TICKS; the build
+	## tick is printed on its own line first. Gate: the gas pass of every tick
+	## beyond the build tick under BUSY_MS and asleep within WINDOW ticks of
+	## leaving; both maxima are printed, every tick's and the gated one beyond
+	## the build tick.
 	print("--- puff: steam 1.0 at (48, 50), per tick until asleep ---")
 	var t := _scene()
 	var w := t.world
@@ -193,9 +201,13 @@ func _puff() -> void:
 			leave_tick = tick
 		if leave_tick >= 0 and t.sleep.active_count() == 0:
 			asleep_tick = tick
-		print("tick %4d: active %3d, gas %7.3f ms, total %7.3f ms, steam %s" % [
-			tick, t.sleep.active_count(), gas_ms, float(t.timings_ms["total"]), String.num_scientific(steam)])
+		if tick == 0:
+			print("build tick: active %d, gas %.3f ms, total %.3f ms, steam %s" % [
+				t.sleep.active_count(), gas_ms, float(t.timings_ms["total"]), String.num_scientific(steam)])
+		else:
+			print("tick %4d: active %3d, gas %7.3f ms, total %7.3f ms, steam %s" % [
+				tick, t.sleep.active_count(), gas_ms, float(t.timings_ms["total"]), String.num_scientific(steam)])
 		tick += 1
-	print("leave tick %d, asleep tick %d (%d after leaving), max gas %.3f ms at tick %d (after the build tick %.3f ms at tick %d)" % [
+	print("leave tick %d, asleep tick %d (%d after leaving), max gas ms every tick %.3f at tick %d, max gas ms beyond the build tick %.3f at tick %d" % [
 		leave_tick, asleep_tick, asleep_tick - leave_tick, gas_max, gas_max_tick, later_max, later_max_tick])
-	_gate("puff", leave_tick >= 0 and asleep_tick >= 0 and asleep_tick - leave_tick <= WINDOW and gas_max < BUSY_MS)
+	_gate("puff", leave_tick >= 0 and asleep_tick >= 0 and asleep_tick - leave_tick <= WINDOW and later_max < BUSY_MS)

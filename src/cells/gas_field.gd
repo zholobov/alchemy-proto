@@ -124,19 +124,15 @@ static func _perm_from(k: int, weighted: float, solid: float) -> float:
 
 
 func refresh_cell(world: CellWorld, props: CellProps, cell: int) -> void:
-	## Recomputes the cell's caches from the world. Dust (a portion at or below
-	## AMOUNT_EPS) is compacted away first (plan decision 5); then one pass over
-	## the slots collects what kind, capacity, quantity, density and perm need,
-	## with the sums of CellWorld.room and the formulas of GasPass.capacity and
-	## density_index. Raises kinds_changed when the kind differs from the cached
-	## one.
+	## Recomputes the cell's caches from the world in one pass over the slots
+	## that collects what kind, capacity, quantity, density and perm need, with
+	## the sums of CellWorld.room and the formulas of GasPass.capacity and
+	## density_index, and notes dust, a portion at or below AMOUNT_EPS. A cell
+	## with dust is compacted (plan decision 5) and summed once more by the
+	## same loop, the rare path written out so the common one pays no outer
+	## loop (ruling R28). Raises kinds_changed when the kind differs from the
+	## cached one.
 	var base := cell * CellWorld.SLOTS
-	var n := world.count[cell]
-	for s in range(n):
-		if world.amount[base + s] <= CellWorld.AMOUNT_EPS:
-			world.compact(cell)
-			n = world.count[cell]
-			break
 	var taken := 0.0
 	var powder := 0.0
 	var body := 0.0
@@ -144,9 +140,12 @@ func refresh_cell(world: CellWorld, props: CellProps, cell: int) -> void:
 	var q := 0.0
 	var mass := 0.0
 	var weighted := 0.0
-	for s in range(n):
+	var dusty := false
+	for s in range(world.count[cell]):
 		var i := base + s
 		var a := world.amount[i]
+		if a <= CellWorld.AMOUNT_EPS:
+			dusty = true
 		var own := world.owner[i]
 		if own == CellWorld.OWNER_GAS:
 			q += a
@@ -162,6 +161,33 @@ func refresh_cell(world: CellWorld, props: CellProps, cell: int) -> void:
 			weighted += a * props.permeability[world.substance[i]]
 		elif own == CellWorld.OWNER_LIQUID:
 			liquid += a
+	if dusty:
+		world.compact(cell)
+		taken = 0.0
+		powder = 0.0
+		body = 0.0
+		liquid = 0.0
+		q = 0.0
+		mass = 0.0
+		weighted = 0.0
+		for s in range(world.count[cell]):
+			var i := base + s
+			var a := world.amount[i]
+			var own := world.owner[i]
+			if own == CellWorld.OWNER_GAS:
+				q += a
+				mass += a * props.density[world.substance[i]]
+				continue
+			if own >= CellWorld.OWNER_BODY_BASE:
+				body += a
+			if world.solvent[i] != -1:
+				continue
+			taken += a
+			if own == CellWorld.OWNER_POWDER:
+				powder += a
+				weighted += a * props.permeability[world.substance[i]]
+			elif own == CellWorld.OWNER_LIQUID:
+				liquid += a
 	var cell_mask := world.mask[cell]
 	var room := 0.0 if cell_mask == CellWorld.MASK_WALL else maxf(0.0, 1.0 - taken)
 	var k := _kind_from(cell_mask, room, liquid, powder + body)

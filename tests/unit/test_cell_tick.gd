@@ -10,7 +10,8 @@ const SLEEP_WINDOW := 200
 ## which every chunk must be asleep (gas design section 6: both probes asleep
 ## within 30 ticks). Measured on this code: the puff leaves at tick 12 and is
 ## asleep at tick 15, 3 after leaving; the pour rests at tick 1 and is asleep
-## at tick 1076, 1075 after rest, so tick_thin_pour_sleeps fails its gate.
+## at tick 2, 1 after rest (1075 after rest before ruling R23 gave the filled
+## cells their pore gas).
 const GAS_SLEEP_WINDOW := 30
 
 
@@ -624,12 +625,14 @@ static func _test_thin_pour_sleeps() -> Dictionary:
 	## the first tick in which no powder amount changed (the rule of
 	## tick_settled_pile_sleeps; measured tick 1). Within GAS_SLEEP_WINDOW
 	## ticks of rest every chunk is asleep (active_count 0 after the tick's
-	## begin_tick), it stays asleep to rest + GAS_SLEEP_WINDOW + 50, the sand
-	## total is unchanged and the gas pass of every tick, the first with its
-	## field build included, takes under 8 ms (the maximum and its tick are in
-	## the message, with the maximum over the ticks after the first for the
-	## record). Break: skip the PRESSURE_EPS check in the links (the pores
-	## creep for hundreds of ticks).
+	## begin_tick), it stays asleep to rest + GAS_SLEEP_WINDOW + 50 and the
+	## sand total is unchanged. The gas pass's milliseconds are recorded in
+	## the message (the maximum of every tick, the first with its field build
+	## included, and the maximum over the ticks after it) and not asserted:
+	## the perf probe tests/perf/gas_probe.gd is the gate of record for them
+	## (ruling R26, a unit test is deterministic across machines). Break: skip
+	## the PRESSURE_EPS check in the links (the pores creep for hundreds of
+	## ticks).
 	var t := _vessel_air_scene()
 	for cx in range(20, 76, 3):
 		for cy in range(60, 67, 3):
@@ -669,11 +672,11 @@ static func _test_thin_pour_sleeps() -> Dictionary:
 			break
 	var sand1 := H.total_amount(w, H.SAND)
 	var ok := (rest_tick >= 0 and asleep_tick >= 0 and asleep_tick - rest_tick <= GAS_SLEEP_WINDOW
-		and woke_after < 0 and H.near(sand1, sand0, 1e-6) and max_gas_ms < 8.0)
-	var msg := ("expected the slab at rest and every chunk asleep within %d ticks of rest, staying asleep to rest + %d, "
-		+ "sand %s unchanged and every tick's gas pass under 8 ms; got rest at tick %d, asleep at tick %d (%d after "
-		+ "rest), woke again at %d, active %d/%d at tick %d, sand %s, max gas %s ms at tick %d (after the first tick "
-		+ "%s ms at tick %d)") % [
+		and woke_after < 0 and H.near(sand1, sand0, 1e-6))
+	var msg := ("expected the slab at rest and every chunk asleep within %d ticks of rest, staying asleep to rest + %d "
+		+ "and sand %s unchanged (gas milliseconds recorded, not asserted: the perf probe is their gate); got rest at "
+		+ "tick %d, asleep at tick %d (%d after rest), woke again at %d, active %d/%d at tick %d, sand %s, max gas %s ms "
+		+ "at tick %d (after the first tick %s ms at tick %d)") % [
 			GAS_SLEEP_WINDOW, GAS_SLEEP_WINDOW + 50, _f(sand0), rest_tick, asleep_tick, asleep_tick - rest_tick,
 			woke_after, t.sleep.active_count(), t.sleep.chunk_count, tick, _f(sand1), _f(max_gas_ms), max_gas_tick,
 			_f(later_gas_ms), later_gas_tick]
@@ -686,10 +689,11 @@ static func _test_steam_puff_sleeps() -> Dictionary:
 	## whole-cell steps and leaves through the sky; the world's steam total is
 	## below 1e-3 from the leave tick, under 60. Within GAS_SLEEP_WINDOW ticks
 	## of leaving every chunk is asleep, it stays asleep to leave +
-	## GAS_SLEEP_WINDOW + 50, and the gas pass of every tick, the first with
-	## its field build included, takes under 8 ms (the maximum and its tick
-	## are in the message, with the maximum over the ticks after the first for
-	## the record). Break: drop the sky reset's mark threshold (the top chunks
+	## GAS_SLEEP_WINDOW + 50. The gas pass's milliseconds are recorded in the
+	## message (the maximum of every tick, the first with its field build
+	## included, and the maximum over the ticks after it) and not asserted:
+	## the perf probe tests/perf/gas_probe.gd is the gate of record for them
+	## (ruling R26). Break: drop the sky reset's mark threshold (the top chunks
 	## never sleep), or revisit risen parcels in the sweep.
 	var t := _vessel_air_scene()
 	var w := t.world
@@ -723,11 +727,11 @@ static func _test_steam_puff_sleeps() -> Dictionary:
 		if tick > 2000:
 			break
 	var ok := (leave_tick >= 0 and leave_tick < 60 and asleep_tick >= 0 and asleep_tick - leave_tick <= GAS_SLEEP_WINDOW
-		and woke_after < 0 and max_gas_ms < 8.0)
+		and woke_after < 0)
 	var msg := ("expected the steam gone (total under 1e-3) before tick 60, every chunk asleep within %d ticks of that, "
-		+ "staying asleep to leave + %d, and every tick's gas pass under 8 ms; got steam gone at tick %d, asleep at "
-		+ "tick %d (%d after leaving), woke again at %d, active %d/%d at tick %d, steam left in the world %s, max gas "
-		+ "%s ms at tick %d (after the first tick %s ms at tick %d)") % [
+		+ "staying asleep to leave + %d (gas milliseconds recorded, not asserted: the perf probe is their gate); got "
+		+ "steam gone at tick %d, asleep at tick %d (%d after leaving), woke again at %d, active %d/%d at tick %d, steam "
+		+ "left in the world %s, max gas %s ms at tick %d (after the first tick %s ms at tick %d)") % [
 			GAS_SLEEP_WINDOW, GAS_SLEEP_WINDOW + 50, leave_tick, asleep_tick, asleep_tick - leave_tick, woke_after,
 			t.sleep.active_count(), t.sleep.chunk_count, tick, String.num_scientific(H.total_amount(w, H.STEAM)),
 			_f(max_gas_ms), max_gas_tick, _f(later_gas_ms), later_gas_tick]

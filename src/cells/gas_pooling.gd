@@ -12,21 +12,26 @@ extends RefCounted
 ## own mix leaves through the sky; both flows go to a GasLedger. No share at
 ## or below the dust threshold is delivered: a trace rides in the pool to the
 ## cell that takes the remainder (ruling R15). The scratch arrays are members
-## reused across runs, and no Dictionary is read or iterated here.
+## reused across runs, each with a fill count and grown only upward (ruling
+## R28), and no Dictionary is read or iterated here.
 
 ## Quantity above the target P * C per cell, written for the body being pooled.
 var _delta := PackedFloat32Array()
-## Cells of the body above the surplus floor, ascending.
+## Cells of the body above the surplus floor, ascending; _surplus_n filled.
 var _surplus := PackedInt32Array()
+var _surplus_n := 0
 ## Cells of the body below the deficit floor, ascending; the eligible ones
-## once the slot check has run.
+## once the slot check has run; _deficit_n filled.
 var _deficit := PackedInt32Array()
-## Sky-adjacent cells of the body, ascending.
+var _deficit_n := 0
+## Sky-adjacent cells of the body, ascending; _exits_n filled.
 var _exits := PackedInt32Array()
+var _exits_n := 0
 ## Substance ids the pool may carry: the surplus cells' gases, plus air for a
-## body touching the sky.
+## body touching the sky; _pool_n filled.
 var _pool_subs := PackedInt32Array()
-## Pool quantity per entry of _pool_subs.
+var _pool_n := 0
+## Pool quantity per entry of _pool_subs, the first _pool_n meaningful.
 var _pool_amount := PackedFloat64Array()
 ## Energy the surplus cells put into the pool.
 var _pool_energy := 0.0
@@ -35,16 +40,24 @@ var _pool_energy := 0.0
 func run(world: CellWorld, props: CellProps, field: GasField, sleep: ChunkSleep, ledger: GasLedger) -> void:
 	## Pools every body that holds a cell of an active chunk, each on its own,
 	## in body order, from the field's cached quantities and capacities (the
-	## caller refreshes them first). Every changed cell is touched, and marked
-	## when the quantity it gave or received exceeds PRESSURE_EPS times its
-	## capacity; every cell given from is compacted.
+	## caller refreshes them first). A sky body is pinned at pressure 1 and
+	## needs only the active check, which stops at the first active cell; a
+	## sealed body's pressure and active flag come from one pass over its
+	## segment. Every changed cell is touched, and marked when the quantity it
+	## gave or received exceeds PRESSURE_EPS times its capacity; every cell
+	## given from is compacted.
 	if _delta.size() != world.cell_count:
 		_delta.resize(world.cell_count)
 	for b in range(field.body_count):
 		var start := field.body_start[b]
 		var stop := start + field.body_size[b]
-		if _holds_active(field, sleep, start, stop):
-			_pool_body(world, props, field, sleep, ledger, start, stop, field.body_touches_sky[b] == 1)
+		if field.body_touches_sky[b] == 1:
+			if _holds_active(field, sleep, start, stop):
+				_pool_body(world, props, field, sleep, ledger, start, stop, 1.0, true)
+		else:
+			var p := _sealed_pressure_if_active(field, sleep, start, stop)
+			if p >= 0.0:
+				_pool_body(world, props, field, sleep, ledger, start, stop, p, false)
 
 
 func _holds_active(field: GasField, sleep: ChunkSleep, start: int, stop: int) -> bool:
@@ -55,41 +68,45 @@ func _holds_active(field: GasField, sleep: ChunkSleep, start: int, stop: int) ->
 	return false
 
 
+func _sealed_pressure_if_active(field: GasField, sleep: ChunkSleep, start: int, stop: int) -> float:
+	## Step 1 for a sealed body in one pass: the segment's quantity over its
+	## capacity when a cell of it lies in an active chunk, else -1.
+	var sum_q := 0.0
+	var sum_c := 0.0
+	var active := false
+	for k in range(start, stop):
+		var cell := field.body_cells[k]
+		sum_q += field.quantity[cell]
+		sum_c += field.capacity[cell]
+		if not active and sleep.is_active(cell):
+			active = true
+	return sum_q / sum_c if active else -1.0
+
+
 func _pool_body(world: CellWorld, props: CellProps, field: GasField, sleep: ChunkSleep, ledger: GasLedger,
-		start: int, stop: int, sky: bool) -> void:
-	## The body algorithm over the segment [start, stop) of field.body_cells.
-	## Nothing happens unless a cell is out of band; then every cell more than
-	## MOVE_EPS times its capacity from its target takes part. A sealed body
-	## without a surplus cell, or without an eligible deficit cell, is left as
-	## it is: no removal, no mark, and in the first case no slot check either,
-	## so a settled body full of matter does not report an overflow every
-	## tick. A sky body goes on whenever either side is there.
-	var p := 1.0 if sky else _body_pressure(field, start, stop)
+		start: int, stop: int, p: float, sky: bool) -> void:
+	## The body algorithm over the segment [start, stop) of field.body_cells
+	## at the body pressure p (1 for a sky body). Nothing happens unless a
+	## cell is out of band; then every cell more than MOVE_EPS times its
+	## capacity from its target takes part. A sealed body without a surplus
+	## cell, or without an eligible deficit cell, is left as it is: no
+	## removal, no mark, and in the first case no slot check either, so a
+	## settled body full of matter does not report an overflow every tick. A
+	## sky body goes on whenever either side is there.
 	if not _classify(field, start, stop, p):
 		return
 	_collect_sides(field, start, stop)
-	if not sky and _surplus.is_empty():
+	if not sky and _surplus_n == 0:
 		return
 	_collect_pool_subs(world, props.air_id if sky else 0)
 	var deficit_sum := _drop_ineligible(world)
-	if not sky and _deficit.is_empty():
+	if not sky and _deficit_n == 0:
 		return
 	var moved := _remove_surplus(world, props, field, sleep)
 	var t_pool := _pool_temperature(props) if moved > 0.0 else CellWorld.T_AMBIENT
 	_distribute(world, props, field, sleep, ledger, sky, moved, deficit_sum, t_pool)
 	if sky:
 		_exit_leftover(world, props, field, sleep, ledger, start, stop, t_pool)
-
-
-func _body_pressure(field: GasField, start: int, stop: int) -> float:
-	## Step 1 for a sealed body: the segment's quantity over its capacity.
-	var sum_q := 0.0
-	var sum_c := 0.0
-	for k in range(start, stop):
-		var cell := field.body_cells[k]
-		sum_q += field.quantity[cell]
-		sum_c += field.capacity[cell]
-	return sum_q / sum_c
 
 
 func _classify(field: GasField, start: int, stop: int, p: float) -> bool:
@@ -111,31 +128,56 @@ func _classify(field: GasField, start: int, stop: int, p: float) -> bool:
 func _collect_sides(field: GasField, start: int, stop: int) -> void:
 	## Step 2's cell lists for a triggered body, ascending: the surplus cells,
 	## above their target by more than MOVE_EPS * C_i, and the deficit cells,
-	## below it by more than that, before the slot check.
-	_surplus.clear()
-	_deficit.clear()
+	## below it by more than that, before the slot check. The lists are grown
+	## to the segment's size once and filled by count.
+	var size := stop - start
+	if _surplus.size() < size:
+		_surplus.resize(size)
+	if _deficit.size() < size:
+		_deficit.resize(size)
+	_surplus_n = 0
+	_deficit_n = 0
 	for k in range(start, stop):
 		var cell := field.body_cells[k]
 		var floor_q := GasPass.MOVE_EPS * field.capacity[cell]
 		var d := _delta[cell]
 		if d > floor_q:
-			_surplus.append(cell)
+			_surplus[_surplus_n] = cell
+			_surplus_n += 1
 		elif -d > floor_q:
-			_deficit.append(cell)
+			_deficit[_deficit_n] = cell
+			_deficit_n += 1
+
+
+func _pool_index(sub: int) -> int:
+	## Entry of sub among the first _pool_n pool substances, or -1.
+	for k in range(_pool_n):
+		if _pool_subs[k] == sub:
+			return k
+	return -1
+
+
+func _pool_add_sub(sub: int) -> void:
+	## Appends sub to the pool substances, growing the list when it is full.
+	if _pool_n == _pool_subs.size():
+		_pool_subs.resize(_pool_n + CellWorld.SLOTS)
+	_pool_subs[_pool_n] = sub
+	_pool_n += 1
 
 
 func _collect_pool_subs(world: CellWorld, air: int) -> void:
 	## The pool's substance set: every gas of the surplus cells, once each,
 	## plus air when its id is given (a body touching the sky).
-	_pool_subs.clear()
-	for cell in _surplus:
+	_pool_n = 0
+	for k in range(_surplus_n):
+		var cell := _surplus[k]
 		var base := cell * CellWorld.SLOTS
 		for s in range(world.count[cell]):
 			var i := base + s
-			if world.owner[i] == CellWorld.OWNER_GAS and not _pool_subs.has(world.substance[i]):
-				_pool_subs.append(world.substance[i])
-	if air > 0 and not _pool_subs.has(air):
-		_pool_subs.append(air)
+			if world.owner[i] == CellWorld.OWNER_GAS and _pool_index(world.substance[i]) < 0:
+				_pool_add_sub(world.substance[i])
+	if air > 0 and _pool_index(air) < 0:
+		_pool_add_sub(air)
 
 
 func _drop_ineligible(world: CellWorld) -> float:
@@ -144,15 +186,15 @@ func _drop_ineligible(world: CellWorld) -> float:
 	## of the eligible deficits.
 	var kept := 0
 	var deficit_sum := 0.0
-	for k in range(_deficit.size()):
+	for k in range(_deficit_n):
 		var cell := _deficit[k]
-		if world.can_take(cell, _pool_subs, CellWorld.OWNER_GAS):
+		if world.can_take(cell, _pool_subs, CellWorld.OWNER_GAS, _pool_n):
 			_deficit[kept] = cell
 			kept += 1
 			deficit_sum -= _delta[cell]
 		else:
 			world.overflow_count += 1
-	_deficit.resize(kept)
+	_deficit_n = kept
 	return deficit_sum
 
 
@@ -163,11 +205,14 @@ func _remove_surplus(world: CellWorld, props: CellProps, field: GasField, sleep:
 	## MOVE_EPS of its portion stays. A cell that gave is compacted and
 	## touched, and marked when it gave more than PRESSURE_EPS * C_i. Returns
 	## S_moved, what left the cells.
-	_pool_amount.resize(_pool_subs.size())
-	_pool_amount.fill(0.0)
+	if _pool_amount.size() < _pool_n:
+		_pool_amount.resize(_pool_n)
+	for k in range(_pool_n):
+		_pool_amount[k] = 0.0
 	_pool_energy = 0.0
 	var moved := 0.0
-	for cell in _surplus:
+	for k in range(_surplus_n):
+		var cell := _surplus[k]
 		var frac := _delta[cell] / field.quantity[cell]
 		var t := world.temperature[cell]
 		var base := cell * CellWorld.SLOTS
@@ -181,7 +226,7 @@ func _remove_surplus(world: CellWorld, props: CellProps, field: GasField, sleep:
 				continue
 			world.amount[i] -= share
 			var sub := world.substance[i]
-			_pool_amount[_pool_subs.find(sub)] += share
+			_pool_amount[_pool_index(sub)] += share
 			_pool_energy += share * props.density[sub] * props.heat_capacity[sub] * t
 			given += share
 		if given > 0.0:
@@ -195,7 +240,7 @@ func _pool_temperature(props: CellProps) -> float:
 	## The pool's energy over its thermal mass; ambient when its substances
 	## carry no thermal mass, which also means no energy.
 	var mass := 0.0
-	for k in range(_pool_subs.size()):
+	for k in range(_pool_n):
 		var sub := _pool_subs[k]
 		mass += _pool_amount[k] * props.density[sub] * props.heat_capacity[sub]
 	return _pool_energy / mass if mass > 0.0 else CellWorld.T_AMBIENT
@@ -204,8 +249,8 @@ func _pool_temperature(props: CellProps) -> float:
 func _pool_total() -> float:
 	## Quantity the pool still holds.
 	var total := 0.0
-	for amount in _pool_amount:
-		total += amount
+	for k in range(_pool_n):
+		total += _pool_amount[k]
 	return total
 
 
@@ -218,9 +263,9 @@ func _distribute(world: CellWorld, props: CellProps, field: GasField, sleep: Chu
 	## min(deficit_i, pool left), then the rest of the deficit as ambient air
 	## at T_AMBIENT, recorded as entered.
 	var pool_left := moved
-	var last := _deficit.size() - 1
+	var last := _deficit_n - 1
 	var air := props.air_id
-	for k in range(_deficit.size()):
+	for k in range(_deficit_n):
 		var cell := _deficit[k]
 		var deficit := -_delta[cell]
 		var give: float
@@ -254,7 +299,7 @@ func _deliver(world: CellWorld, props: CellProps, cell: int, give: float, pool_l
 		return 0.0
 	var takes_all := give >= pool_left
 	var received := 0.0
-	for k in range(_pool_subs.size()):
+	for k in range(_pool_n):
 		var held := _pool_amount[k]
 		if held <= 0.0:
 			continue
@@ -281,22 +326,26 @@ func _exit_leftover(world: CellWorld, props: CellProps, field: GasField, sleep: 
 	var pool_left := _pool_total()
 	if pool_left <= 0.0:
 		return
-	_exits.clear()
+	var size := stop - start
+	if _exits.size() < size:
+		_exits.resize(size)
+	_exits_n = 0
 	var c_exit := 0.0
 	for k in range(start, stop):
 		var cell := field.body_cells[k]
 		if field.sky_adjacent[cell] == 1:
-			_exits.append(cell)
+			_exits[_exits_n] = cell
+			_exits_n += 1
 			c_exit += field.capacity[cell]
 	var leftover := pool_left
 	var carry := 0.0
-	var last := _exits.size() - 1
-	for k in range(_exits.size()):
+	var last := _exits_n - 1
+	for k in range(_exits_n):
 		var cell := _exits[k]
 		var share := pool_left if k == last else minf(leftover * field.capacity[cell] / c_exit + carry, pool_left)
 		if share <= 0.0:
 			continue
-		if not world.can_take(cell, _pool_subs, CellWorld.OWNER_GAS):
+		if not world.can_take(cell, _pool_subs, CellWorld.OWNER_GAS, _pool_n):
 			world.overflow_count += 1
 			carry = share
 			continue
@@ -332,7 +381,7 @@ func _give_to_sky(world: CellWorld, props: CellProps, ledger: GasLedger, cell: i
 func _discard_pool(props: CellProps, ledger: GasLedger, t_pool: float) -> void:
 	## Records what the pool still holds as left through the sky, with its
 	## energy at the pool's temperature, and empties the pool.
-	for k in range(_pool_subs.size()):
+	for k in range(_pool_n):
 		var held := _pool_amount[k]
 		if held <= 0.0:
 			continue
