@@ -52,6 +52,9 @@ static func run_tests() -> Array:
 		_test_sediment_handoff_energy(),
 		_test_one_cell_per_substep(),
 		_test_slow_diagonal_accumulates(),
+		_test_mixed_cell_one_increment(),
+		_test_swapped_up_waits_a_tick(),
+		_test_right_edge_unpaired(),
 		_test_sleeping_exact(),
 		_test_slow_sink_stays_awake(),
 		_test_piles(),
@@ -492,10 +495,12 @@ static func _canonical_world() -> CellWorld:
 static func _test_spawn_requests_canonical() -> Dictionary:
 	## Hand-offs from two columns into the pool: cell 13 (1,3) takes the ash
 	## (slot 0) and the sand (slot 1) of (1,2), cell 14 takes the sand of
-	## (2,2). The list is sorted by (cell, substance): [(13, sand 2), (13,
-	## ash 3), (14, sand 2)] whether the columns ran forward (appending 13 ash,
-	## 13 sand, 14 sand) or in reverse (14 sand first), with the same energies.
-	## Break: skip the sort, or sort by cell only.
+	## (2,2); the ash, first in slot order, hands off at g 0 and the sand of
+	## the same cell at g 1. The list is sorted by (cell, substance, kind,
+	## amount, energy), here [(13, sand 2), (13, ash 3), (14, sand 2)] whether
+	## the columns ran forward (appending 13 ash, 14 sand, 13 sand) or in
+	## reverse, with the same energies. Break: skip the sort, or sort by cell
+	## only.
 	var p := H.make_props()
 	var a := _canonical_world()
 	_run(a, p, H.all_active(a))
@@ -647,6 +652,110 @@ static func _test_slow_diagonal_accumulates() -> Dictionary:
 	var msg := "expected the sand waiting at (1,1) with carry 52428 after tick 0, then at (2,4) with carry 13104 and ash at (1,1), (2,2), (2,3), (2,5); got %s then %s carry %d" % [
 		after_first, _powder_cells(w), w.fall_carry[w.idx(2, 4)]]
 	return H.result("powder_slow_diagonal_accumulates", waited and moved, msg)
+
+
+static func _test_mixed_cell_one_increment() -> Dictionary:
+	## A cell's carry grows once per substep, fed by its first powder portion
+	## in slot order with a positive factor; cell-mates wait. Sand ONE (slot
+	## 0) and gravel ONE (slot 1) share (0,0) of a 1x8 shaft over ash ONE in
+	## rows 1 to 7. Sand over ash: f 838_860, increment 52_428; gravel over
+	## ash: f = mul_div(2_306_867 - 524_288, ONE, 2_306_867) = floor(810_263.9)
+	## = 810_263, increment 810_263 >> 4 = 50_641. g 0: the sand feeds
+	## 52_428 and the gravel waits (a second increment would give 103_069 and
+	## move the gravel first); g 1: 104_856, the sand swaps to row 1 (39_320)
+	## and the ash comes up behind the gravel; g 2: the sand to row 2
+	## (26_212); the gravel, now the cell's first portion and over ash, feeds
+	## 50_641. Tick 0: row 0 gravel + ash with carry 50_641, row 2 sand with
+	## 26_212. g 3: the sand to row 3 (13_104); the gravel at 101_282 swaps to
+	## row 1 (35_746), the ash up, merging into ash 2 ONE at row 0; g 4: the
+	## sand short at 65_532; the gravel at 86_387 swaps to row 2 (20_851)
+	## under which the sand sits, no exit, so the rest rule drops it to 0;
+	## g 5: the sand at 117_960 to row 4 (52_424); the gravel over the ash it
+	## left feeds 50_641. Tick 1: ash 2 ONE at row 0, ash at 1, gravel at 2
+	## with 50_641, ash at 3, sand at 4 with 52_424, ash at 5 to 7. Break:
+	## feed every portion of a cell, or feed the last instead of the first.
+	var p := H.make_props()
+	var w := CellWorld.new(1, 8)
+	_sand(w, 0, 0)
+	w.add_portion(w.idx(0, 0), H.GRAVEL, ONE, POWDER)
+	for y in range(1, 8):
+		_ash(w, 0, y)
+	var s := H.all_active(w)
+	var f := FixedMath.mul_div(2_306_867 - 524_288, ONE, 2_306_867)
+	var pp := _run(w, p, s, 0)
+	var top := w.idx(0, 0)
+	var first := (w.count[top] == 2 and w.find_portion(top, H.GRAVEL, POWDER) == 0
+		and w.find_portion(top, H.ASH, POWDER) == 1 and w.powder_amount(top) == 2 * ONE
+		and w.fall_carry[top] == 50_641 and _grain_at(w, 0, 1, H.ASH) and _grain_at(w, 0, 2)
+		and w.fall_carry[w.idx(0, 2)] == 26_212)
+	var after_first := "%s carries %s" % [_powder_cells(w), _carries(w)]
+	pp.run(w, p, s, 1)
+	var second := (w.count[top] == 1 and w.find_portion(top, H.ASH, POWDER) == 0
+		and w.powder_amount(top) == 2 * ONE and w.fall_carry[top] == 0 and _grain_at(w, 0, 1, H.ASH)
+		and _grain_at(w, 0, 2, H.GRAVEL) and w.fall_carry[w.idx(0, 2)] == 50_641 and _grain_at(w, 0, 3, H.ASH)
+		and _grain_at(w, 0, 4) and w.fall_carry[w.idx(0, 4)] == 52_424 and _grain_at(w, 0, 5, H.ASH)
+		and H.total_amount(w, H.ASH) == 7 * ONE and H.total_amount(w, H.GRAVEL) == ONE
+		and H.total_amount(w, H.SAND) == ONE)
+	var ok := f == 810_263 and ((f * POS) >> FixedMath.FRAC_SHIFT) == 50_641 and first and second
+	var msg := ("expected gravel f 810263 (increment 50641); after tick 0 gravel + ash at row 0 with carry 50641 "
+		+ "and sand at row 2 with 26212; after tick 1 ash 2 ONE at row 0, gravel at row 2 with 50641, sand at row 4 "
+		+ "with 52424; got f %d, %s, then %s carries %s") % [f, after_first, _powder_cells(w), _carries(w)]
+	return H.result("powder_mixed_cell_one_increment", ok, msg)
+
+
+static func _test_swapped_up_waits_a_tick() -> Dictionary:
+	## Slots added during a phase wait for the next phase, and a fed cell is
+	## skipped by the diagonal phase: 3x3, sand at (1,1) over ash at (1,2),
+	## ash at (0,2), (2,2) open. g 0: the sand feeds 52_428; g 1: 104_856, the
+	## swap puts the ash into (1,1) behind the sand's slot, so it is not
+	## stepped in that vertical phase, and (1,1) is fed, so the diagonal phase
+	## (pairs (1,2), (2,2) free) skips it; the sand's remainder 39_320 drops
+	## on the bottom row; g 2 (pairs (0,1)): its partner (0,2) is full ash.
+	## Tick 0 ends with the ash still at (1,1), the sand at (1,2) and (2,2)
+	## empty, every carry 0. g 3 (pairs (1,2)): the ash rolls to (2,2). Break:
+	## step a slot added during the phase, or let the diagonal phase feed a
+	## fed cell.
+	var p := H.make_props()
+	var w := CellWorld.new(3, 3)
+	_sand(w, 1, 1)
+	_ash(w, 1, 2)
+	_ash(w, 0, 2)
+	var s := H.all_active(w)
+	var pp := _run(w, p, s, 0)
+	var waited := (_grain_at(w, 1, 1, H.ASH) and _grain_at(w, 1, 2) and w.count[w.idx(2, 2)] == 0
+		and _all_carries_zero(w))
+	var after_first := _powder_cells(w)
+	pp.run(w, p, s, 1)
+	var fell := (w.count[w.idx(1, 1)] == 0 and _grain_at(w, 2, 2, H.ASH) and _grain_at(w, 1, 2)
+		and _grain_at(w, 0, 2, H.ASH) and H.total_amount(w, H.ASH) == 2 * ONE
+		and H.total_amount(w, H.SAND) == ONE)
+	var msg := "expected the ash swapped up to (1,1) to stay there through tick 0 (sand at (1,2), (2,2) empty) and to roll to (2,2) in tick 1; got %s then %s" % [
+		after_first, _powder_cells(w)]
+	return H.result("powder_swapped_up_waits_a_tick", waited and fell, msg)
+
+
+static func _test_right_edge_unpaired() -> Dictionary:
+	## The last column is unpaired at the parity whose pairs stop short of
+	## it: in a 3x6 world the pairs are (0,1) at parity 0 and (1,2) at parity
+	## 1. Sand at (2,0) over a wall at (2,1) with column 1 open: from tick 0
+	## (g 0 even) it stays that substep with carry 0 (kept, (1,1) being an
+	## exit), rolls left to (1,1) at g 1 and falls to (1,2) at g 2; from tick
+	## 1 (g 3 odd) it rolls at once, then falls twice to (1,3). Break: pair
+	## the last column with the off-grid column, or roll on the wrong parity.
+	var p := H.make_props()
+	var waited := CellWorld.new(3, 6)
+	_wall(waited, 2, 1)
+	_sand(waited, 2, 0)
+	_run(waited, p, H.all_active(waited), 0)
+	var rolled := CellWorld.new(3, 6)
+	_wall(rolled, 2, 1)
+	_sand(rolled, 2, 0)
+	_run(rolled, p, H.all_active(rolled), 1)
+	var ok := (_grain_at(waited, 1, 2) and _powder_portions(waited) == 1 and _all_carries_zero(waited)
+		and _grain_at(rolled, 1, 3) and _powder_portions(rolled) == 1)
+	var msg := "expected (1,2) from tick 0 (one substep unpaired) and (1,3) from tick 1; got %s carries %s, and %s" % [
+		_powder_cells(waited), _carries(waited), _powder_cells(rolled)]
+	return H.result("powder_right_edge_unpaired", ok, msg)
 
 
 static func _test_sleeping_exact() -> Dictionary:
@@ -1157,8 +1266,9 @@ static func _test_partial_swap() -> Dictionary:
 	## 922_748) = 1_237_320, f = mul_div(1_384_120, ONE, 2_621_440) = 553_648,
 	## the increment 34_603; the carry reaches 69_206 at substep 1 and the
 	## swap is min(ONE, 629_145) = 629_145 with the lightest portion, the
-	## ash, which moves up; the bottom inherits 3670, zeroed at substep 2 on
-	## the bottom row. The sand left on top, 419_431, faces sand 629_145 +
+	## ash, which moves up; the bottom inherits 3670, which the rest rule
+	## zeroes at the end of substep 1 (the bottom row has no exit). The sand
+	## left on top, 419_431, faces sand 629_145 +
 	## gravel 419_431 (d 1_572_862 + 922_748 = 2_495_610, f = mul_div(125_830,
 	## ONE, 2_621_440) = 50_332, increment 3145) and waits with carry 3145.
 	## Break: swap the whole grain, or pick the first powder slot.
@@ -1283,24 +1393,34 @@ static func _test_marks_changed_chunks() -> Dictionary:
 
 
 static func _test_portions_independent() -> Dictionary:
-	## Each powder portion moves on its own: sand ONE / 2 and ash ONE / 2
-	## sharing (0,0) of a 1x4 world both fall three cells (the ash into the
-	## room the sand leaves beside it) and land together. Break: process
-	## only slot 0.
+	## Each powder portion moves on its own f, one portion per cell per
+	## substep: sand ONE / 2 (slot 0) and ash ONE / 2 (slot 1) sharing (0,0)
+	## of a 1x4 world. g 0: the sand, first in slot order with f ONE, feeds
+	## the cell and falls to (0,1); the ash waits. g 1: the sand falls to
+	## (0,2); the ash, now the cell's first portion over an empty cell, feeds
+	## and falls to (0,1). g 2: the sand reaches the bottom row, the ash
+	## (0,2). Tick 1, g 3: the ash enters the room the sand leaves beside it
+	## in (0,3). Break: feed every portion of a cell (both land in tick 0), or
+	## process only slot 0 (the ash never moves).
 	var p := H.make_props()
 	var w := CellWorld.new(1, 4)
 	_sand(w, 0, 0, ONE / 2)
 	_ash(w, 0, 0, ONE / 2)
-	_run(w, p, H.all_active(w))
+	var s := H.all_active(w)
+	var pp := _run(w, p, s, 0)
 	var bottom := w.idx(0, 3)
-	var ok := (w.count[w.idx(0, 0)] == 0 and w.count[bottom] == 2
+	var first := (w.count[w.idx(0, 0)] == 0 and w.count[w.idx(0, 1)] == 0
+		and w.find_portion(w.idx(0, 2), H.ASH, POWDER) >= 0 and w.powder_amount(w.idx(0, 2)) == ONE / 2
+		and w.find_portion(bottom, H.SAND, POWDER) >= 0 and w.powder_amount(bottom) == ONE / 2)
+	var after_first := _powder_cells(w)
+	pp.run(w, p, s, 1)
+	var second := (w.count[w.idx(0, 2)] == 0 and w.count[bottom] == 2
 		and w.find_portion(bottom, H.SAND, POWDER) >= 0 and w.find_portion(bottom, H.ASH, POWDER) >= 0
 		and w.powder_amount(bottom) == ONE and H.total_amount(w, H.SAND) == ONE / 2
 		and H.total_amount(w, H.ASH) == ONE / 2)
-	var msg := "expected (0,0) empty and (0,3) holding sand and ash ONE / 2 each (count 2); got (0,0) count %d, (0,3) count %d powder %d, sand slot %d, ash slot %d" % [
-		w.count[w.idx(0, 0)], w.count[bottom], w.powder_amount(bottom), w.find_portion(bottom, H.SAND, POWDER),
-		w.find_portion(bottom, H.ASH, POWDER)]
-	return H.result("powder_portions_independent", ok, msg)
+	var msg := "expected sand ONE / 2 at (0,3) and ash ONE / 2 at (0,2) after tick 0, both at (0,3) (count 2) after tick 1; got %s then %s, (0,3) count %d" % [
+		after_first, _powder_cells(w), w.count[bottom]]
+	return H.result("powder_portions_independent", first and second, msg)
 
 
 static func _test_swap_full_target_no_leak() -> Dictionary:
