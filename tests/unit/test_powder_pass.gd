@@ -1,0 +1,1266 @@
+class_name TestPowderPass
+extends RefCounted
+## Unit tests for the integer powder pass (core design 6.1 as amended by the
+## exact arithmetic design 2026-10-20: FALL_SUBSTEPS column-parallel substeps
+## of a vertical and a diagonal phase, S1; the carry in POS_ONE accumulating
+## the FRAC_ONE speed factor; the displacement law in quanta, R1; energy by
+## thermal mass, R2; no randomness, the diagonal side being the pair parity).
+## Every expected value is an integer derived in the test's comment from the
+## chains of the pass and the world; every assertion is an exact equality.
+## Energies are energy_at(cap, t << 16) = floor(cap * t / 64) with the
+## full-cell thermal masses of make_props: sand 524_287, ash 104_857, gravel
+## 461_372, air 301 (the chains are in test_heat_pass.gd).
+
+const H := preload("res://tests/unit/cell_test_helpers.gd")
+const ONE := FixedMath.FRAC_ONE
+const POS := FixedMath.POS_ONE
+const POWDER := CellWorld.OWNER_POWDER
+const GAS := CellWorld.OWNER_GAS
+const LIQUID := CellWorld.OWNER_LIQUID
+const BODY := CellWorld.OWNER_BODY_BASE
+const WALL := CellWorld.MASK_WALL
+
+## floor(524_287 * 293 / 64) = floor(153_616_091 / 64).
+const E_SAND_293 := 2_400_251
+## floor(524_287 * 373 / 64) = floor(195_559_051 / 64).
+const E_SAND_373 := 3_055_610
+## floor(104_857 * 293 / 64) = floor(30_723_101 / 64).
+const E_ASH_293 := 480_048
+## floor(301 * 293 / 64) = floor(88_193 / 64).
+const E_AIR_293 := 1378
+## floor(461_372 * 293 / 64) = floor(135_181_996 / 64).
+const E_GRAVEL_293 := 2_112_218
+## Sand over a full cell of ash: mul_div(2_621_440 - 524_288, ONE, 2_621_440)
+## = 2_097_152 * 2^20 / 2_621_440 = floor(838_860.8).
+const F_SAND_ASH := 838_860
+## (838_860 * POS_ONE) >> FRAC_SHIFT = 838_860 >> 4 = floor(52_428.75).
+const INC_SAND_ASH := 52_428
+
+
+static func run_tests() -> Array:
+	return [
+		_test_column_falls_together(),
+		_test_single_grain_three_cells(),
+		_test_sinking_pacing(),
+		_test_diagonal_parity(),
+		_test_edge_column_unpaired(),
+		_test_gas_back_quanta(),
+		_test_conserves_quanta(),
+		_test_unit_order_independent(),
+		_test_spawn_requests_canonical(),
+		_test_rest_carry_zero(),
+		_test_sediment_handoff_energy(),
+		_test_sleeping_exact(),
+		_test_slow_sink_stays_awake(),
+		_test_piles(),
+		_test_sinks_through_lighter(),
+		_test_liquid_handoff(),
+		_test_blocked(),
+		_test_edges(),
+		_test_energy(),
+		_test_sleeps(),
+		_test_conserves(),
+		_test_handoff_half_liquid(),
+		_test_thin_liquid_takes_powder(),
+		_test_slow_sink(),
+		_test_blocked_carry_zero(),
+		_test_edges_deterministic(),
+		_test_handoff_at_liq_min(),
+		_test_gas_back_partial(),
+		_test_gas_back_overflow(),
+		_test_fill_keeps_pore_gas(),
+		_test_partial_swap(),
+		_test_swap_compacts(),
+		_test_body_threshold(),
+		_test_settled_clears_on_move(),
+		_test_marks_changed_chunks(),
+		_test_portions_independent(),
+		_test_swap_full_target_no_leak(),
+		_test_constants(),
+	]
+
+
+static func _column(world: CellWorld, x: int) -> String:
+	## Powder quanta down column x as "[a, b, ...]", top row first.
+	var parts := PackedStringArray()
+	for y in range(world.height):
+		parts.append(str(world.powder_amount(world.idx(x, y))))
+	return "[" + ", ".join(parts) + "]"
+
+
+static func _row(world: CellWorld, y: int) -> String:
+	## Powder quanta along row y as "[a, b, ...]", x = 0 first.
+	var parts := PackedStringArray()
+	for x in range(world.width):
+		parts.append(str(world.powder_amount(world.idx(x, y))))
+	return "[" + ", ".join(parts) + "]"
+
+
+static func _powder_cells(world: CellWorld) -> String:
+	## "(x,y) quanta" for every cell holding powder, for a result message.
+	var parts := PackedStringArray()
+	for cell in range(world.cell_count):
+		var a := world.powder_amount(cell)
+		if a > 0:
+			parts.append("(%d,%d) %d" % [world.cell_x(cell), world.cell_y(cell), a])
+	return "[" + ", ".join(parts) + "]"
+
+
+static func _powder_portions(world: CellWorld) -> int:
+	## Number of powder portions found by scanning every cell's slots.
+	var n := 0
+	for cell in range(world.cell_count):
+		for k in range(world.count[cell]):
+			var i := cell * CellWorld.SLOTS + k
+			if world.owner[i] == POWDER and world.amount[i] > 0:
+				n += 1
+	return n
+
+
+static func _sand(world: CellWorld, x: int, y: int, amt: int = ONE) -> void:
+	world.add_portion(world.idx(x, y), H.SAND, amt, POWDER)
+
+
+static func _ash(world: CellWorld, x: int, y: int, amt: int = ONE) -> void:
+	world.add_portion(world.idx(x, y), H.ASH, amt, POWDER)
+
+
+static func _wall(world: CellWorld, x: int, y: int) -> void:
+	var c := world.idx(x, y)
+	world.mask[c] = WALL
+	world.wall_substance[c] = H.IRON
+
+
+static func _grain_at(world: CellWorld, x: int, y: int, sub: int = H.SAND) -> bool:
+	## Whether (x, y) holds exactly one full cell of powder, and it is sub.
+	var c := world.idx(x, y)
+	return world.find_portion(c, sub, POWDER) >= 0 and world.powder_amount(c) == ONE
+
+
+static func _run(world: CellWorld, props: CellProps, sleep: ChunkSleep, tick_index: int = 0) -> PowderPass:
+	## One tick of a fresh pass; returns the pass for a test that reads it.
+	var pp := PowderPass.new()
+	pp.run(world, props, sleep, tick_index)
+	return pp
+
+
+static func _all_carries_zero(world: CellWorld) -> bool:
+	for cell in range(world.cell_count):
+		if world.fall_carry[cell] != 0:
+			return false
+	return true
+
+
+static func _carries(world: CellWorld) -> String:
+	## "(x,y) carry" for every cell with a non-zero fall_carry.
+	var parts := PackedStringArray()
+	for cell in range(world.cell_count):
+		if world.fall_carry[cell] != 0:
+			parts.append("(%d,%d) %d" % [world.cell_x(cell), world.cell_y(cell), world.fall_carry[cell]])
+	return "[" + ", ".join(parts) + "]"
+
+
+static func _requests(world: CellWorld) -> String:
+	## "(cell sub amount energy)" of every spawn request in list order.
+	var parts := PackedStringArray()
+	for r in world.spawn_requests:
+		parts.append("(%d %d %d %d)" % [r["cell"], r["substance"], r["amount"], r["energy"]])
+	return "[" + ", ".join(parts) + "]"
+
+
+static func _pour_scenario(wd: int, ht: int, ticks: int, grains: int, mixed: bool,
+		pp: PowderPass, sleeping: bool) -> Dictionary:
+	## A wd x ht scene: air at ambient in every open cell; the bottom row an
+	## iron wall floor with a water pool (ONE, liquid) over its middle third;
+	## a one-cell wall peak three rows up at a quarter of the width and a
+	## three-cell wall ledge four rows up at three quarters. Each tick t below
+	## grains paints one full grain at ambient into row 0 at x = 1 + (t * 7) %
+	## (wd - 2): sand, or ash for every third grain when mixed. With sleeping
+	## the tracker runs begin_tick each tick and the painted cell is marked, as
+	## the sandbox does; otherwise every chunk is marked all each tick.
+	## Returns the world, the tracker, the energy before the first tick, the
+	## amount and energy painted, the amount per substance and the energy of
+	## every hand-off request over the run, and the last tick's request list.
+	var p := H.make_props()
+	var w := CellWorld.new(wd, ht)
+	var bottom := ht - 1
+	for x in range(wd):
+		if x >= wd / 3 and x < 2 * wd / 3:
+			w.add_portion(w.idx(x, bottom), H.WATER, ONE, LIQUID)
+		else:
+			_wall(w, x, bottom)
+	_wall(w, wd / 4, bottom - 3)
+	for x in range(3 * wd / 4 - 1, 3 * wd / 4 + 2):
+		_wall(w, x, bottom - 4)
+	H.fill_air(w, p)
+	var s := ChunkSleep.new(wd, ht)
+	var e_sand := w.e_ambient(w.thermal_mass_of(ONE, H.SAND, p))
+	var e_ash := w.e_ambient(w.thermal_mass_of(ONE, H.ASH, p))
+	var painted_amount := {H.SAND: 0, H.ASH: 0}
+	var handed_amount := {H.SAND: 0, H.ASH: 0}
+	var painted_energy := 0
+	var handed_energy := 0
+	var initial_energy := H.total_energy(w)
+	for t in range(ticks):
+		w.begin_tick()
+		if sleeping:
+			s.begin_tick()
+		else:
+			s.mark_all()
+		if t < grains:
+			var sub := H.ASH if mixed and t % 3 == 2 else H.SAND
+			var e := e_ash if sub == H.ASH else e_sand
+			var c := w.idx(1 + (t * 7) % (wd - 2), 0)
+			w.add_with_energy(c, sub, ONE, POWDER, e)
+			painted_amount[sub] += ONE
+			painted_energy += e
+			s.mark_cell(c)
+		pp.run(w, p, s, t)
+		for r in w.spawn_requests:
+			handed_amount[r["substance"]] += r["amount"]
+			handed_energy += r["energy"]
+	return {
+		"world": w, "sleep": s, "initial_energy": initial_energy,
+		"painted_amount": painted_amount, "painted_energy": painted_energy,
+		"handed_amount": handed_amount, "handed_energy": handed_energy,
+		"last_requests": w.spawn_requests.duplicate(true),
+	}
+
+
+static func _test_column_falls_together() -> Dictionary:
+	## A column of five full grains in a one-wide shaft (3x12, columns 0 and 2
+	## walls, the floor at row 11) at rows 2 to 6 over the four-cell hole of
+	## rows 7 to 10. The vertical phase walks the column bottom up, so in each
+	## substep the lowest grain moves into the free cell below and every grain
+	## above follows into the cell just vacated: f = ONE into room, the carry
+	## POS_ONE each substep, the remainder 0. Three substeps move every grain
+	## three rows: rows 5 to 9, no gap, rows 2 to 4 and row 10 empty, every
+	## fall_carry 0, and the walls keep the diagonal phase from rolling anything.
+	## Break: walk the column top down (the grains collide and only the lowest
+	## moves), or give the pair phase an increment without a free partner.
+	var p := H.make_props()
+	var w := CellWorld.new(3, 12)
+	for y in range(12):
+		_wall(w, 0, y)
+		_wall(w, 2, y)
+	_wall(w, 1, 11)
+	for y in range(2, 7):
+		_sand(w, 1, y)
+	_run(w, p, H.all_active(w))
+	var ok := true
+	for y in range(12):
+		var want := ONE if y >= 5 and y <= 9 else 0
+		ok = ok and w.powder_amount(w.idx(1, y)) == want
+	ok = ok and _all_carries_zero(w) and H.total_amount(w, H.SAND) == 5 * ONE
+	var msg := "expected column 1 [0, 0, 0, 0, 0, ONE, ONE, ONE, ONE, ONE, 0, 0] and every carry 0; got %s, carries %s" % [
+		_column(w, 1), _carries(w)]
+	return H.result("powder_column_falls_together", ok, msg)
+
+
+static func _test_single_grain_three_cells() -> Dictionary:
+	## One grain at (1,0) of a 3x8 world full of air: into room f = ONE, the
+	## carry reaches POS_ONE each substep, so tick 1 ends with the grain at
+	## (1,3) and tick 2 at (1,6), carry 0 both times (30 cells per second over
+	## TICK_HZ 10). Its straight-down f is never 0, so the diagonal phase never
+	## takes it. The air pushed back on each landing stays in the column: air
+	## total 8 * 3 cells. Break: use two substeps, or let the carry keep the
+	## remainder of the increment.
+	var p := H.make_props()
+	var w := CellWorld.new(3, 8)
+	H.fill_air(w, p)
+	w.add_with_energy(w.idx(1, 0), H.SAND, ONE, POWDER, E_SAND_293)
+	var s := H.all_active(w)
+	var pp := _run(w, p, s, 0)
+	var first := _grain_at(w, 1, 3) and _powder_portions(w) == 1 and _all_carries_zero(w)
+	var after_first := _column(w, 1)
+	pp.run(w, p, s, 1)
+	var second := _grain_at(w, 1, 6) and _powder_portions(w) == 1 and _all_carries_zero(w)
+	var ok := first and second and H.total_amount(w, H.AIR) == 24 * ONE
+	var msg := "expected the grain at (1,3) after tick 1 and (1,6) after tick 2, one portion, carries 0, air 24 ONE; got %s then %s, carries %s, air %d" % [
+		after_first, _column(w, 1), _carries(w), H.total_amount(w, H.AIR)]
+	return H.result("powder_single_grain_three_cells", ok, msg)
+
+
+static func _sinking_world() -> CellWorld:
+	## A 1x11 shaft: sand at (0,0) over ten full cells of ash, rows 1 to 10.
+	var w := CellWorld.new(1, 11)
+	_sand(w, 0, 0)
+	for y in range(1, 11):
+		_ash(w, 0, y)
+	return w
+
+
+static func _test_sinking_pacing() -> Dictionary:
+	## Sand over a ten-tall column of ash: d_dst = (ONE * 524_288) >> 20 =
+	## 524_288 below rho 2_621_440, so f = mul_div(2_097_152, ONE, 2_621_440) =
+	## 838_860 and the increment is (838_860 << 16) >> 20 = 52_428 per substep.
+	## The carry: tick 1: 52_428; 104_856 >= 65_536 moves, 39_320; 91_748
+	## moves, 26_212: two cells, carry 26_212. Tick 2: 78_640 moves, 13_104;
+	## 65_532 is short by 4; 117_960 moves, 52_424: two cells. Tick 3: 104_852,
+	## 91_744, 78_636 all move: three cells, carry 13_100. Seven cells in three
+	## ticks; the ash swapped up each time keeps its total. The brief's figures
+	## for this test were at the FRAC scale (838_860 per substep); the carry is
+	## POS_ONE scale per the world and the brief's own rule. Break: skip the
+	## >> FRAC_SHIFT, or reset a short carry at the substep's end.
+	var p := H.make_props()
+	var w := _sinking_world()
+	var s := H.all_active(w)
+	var f := FixedMath.mul_div(2_621_440 - 524_288, ONE, 2_621_440)
+	var pp := _run(w, p, s, 0)
+	var t1 := _grain_at(w, 0, 2) and w.fall_carry[w.idx(0, 2)] == 26_212
+	var after1 := "%s carry %d" % [_column(w, 0), w.fall_carry[w.idx(0, 2)]]
+	pp.run(w, p, s, 1)
+	var t2 := _grain_at(w, 0, 4) and w.fall_carry[w.idx(0, 4)] == 52_424
+	var after2 := "%s carry %d" % [_column(w, 0), w.fall_carry[w.idx(0, 4)]]
+	pp.run(w, p, s, 2)
+	var t3 := _grain_at(w, 0, 7) and w.fall_carry[w.idx(0, 7)] == 13_100
+	var ok := (f == F_SAND_ASH and ((F_SAND_ASH * POS) >> FixedMath.FRAC_SHIFT) == INC_SAND_ASH
+		and t1 and t2 and t3 and H.total_amount(w, H.ASH) == 10 * ONE and H.total_amount(w, H.SAND) == ONE)
+	var msg := ("expected f 838860, increment 52428, the sand at row 2 (carry 26212), row 4 (52424), row 7 (13100) "
+		+ "after ticks 1 to 3, ash 10 ONE; got f %d, %s, then %s, then %s carry %d, ash %d") % [
+			f, after1, after2, _powder_cells(w), w.fall_carry[w.idx(0, 7)], H.total_amount(w, H.ASH)]
+	return H.result("powder_sinking_pacing", ok, msg)
+
+
+static func _peak_world(grain_x: int) -> CellWorld:
+	## A 9x4 world: a wall floor on row 3, a one-cell wall peak at (grain_x, 2)
+	## and the grain on it at (grain_x, 1); both diagonals (grain_x +- 1, 2) free.
+	var w := CellWorld.new(9, 4)
+	for x in range(9):
+		_wall(w, x, 3)
+	_wall(w, grain_x, 2)
+	_sand(w, grain_x, 1)
+	return w
+
+
+static func _test_diagonal_parity() -> Dictionary:
+	## The diagonal side is the pair parity, not a draw. Global substep g =
+	## tick_index * 3 + k; at parity 0 the pairs are (0,1), (2,3), (4,5), (6,7),
+	## at parity 1 (1,2), (3,4), (5,6), (7,8). A grain on a one-cell peak is
+	## blocked straight down (f 0), so in the pair phase f = ONE into the
+	## partner column's free cell one row down: at tick 0 (g 0, parity 0) column
+	## 4 rolls right to (5,2) and column 5 rolls left to (4,2); at tick 1 (g 3,
+	## parity 1) column 4 rolls left to (3,2) and column 5 right to (6,2). The
+	## later substeps of each tick find the floor and the walls and move
+	## nothing. Break: pair by the wrong parity, or roll both sides.
+	var p := H.make_props()
+	var a := _peak_world(4)
+	_run(a, p, H.all_active(a), 0)
+	var b := _peak_world(5)
+	_run(b, p, H.all_active(b), 0)
+	var c := _peak_world(4)
+	_run(c, p, H.all_active(c), 1)
+	var d := _peak_world(5)
+	_run(d, p, H.all_active(d), 1)
+	var ok := (_grain_at(a, 5, 2) and _powder_portions(a) == 1 and _grain_at(b, 4, 2) and _powder_portions(b) == 1
+		and _grain_at(c, 3, 2) and _powder_portions(c) == 1 and _grain_at(d, 6, 2) and _powder_portions(d) == 1)
+	var msg := "expected (5,2), (4,2) at parity 0 and (3,2), (6,2) at parity 1; got %s, %s, %s, %s" % [
+		_powder_cells(a), _powder_cells(b), _powder_cells(c), _powder_cells(d)]
+	return H.result("powder_diagonal_parity", ok, msg)
+
+
+static func _edge_world() -> CellWorld:
+	## A 2x6 world: a wall at (0,1), the grain on it at (0,0), column 1 open.
+	var w := CellWorld.new(2, 6)
+	_wall(w, 0, 1)
+	_sand(w, 0, 0)
+	return w
+
+
+static func _test_edge_column_unpaired() -> Dictionary:
+	## At parity 1 the pairs start at column 1, so in a two-wide world no pair
+	## exists and column 0 is unpaired: the grain stays put for that substep
+	## and, blocked in both phases, ends it with carry 0. From tick 1 (g 3, 4,
+	## 5: parities 1, 0, 1) it waits, rolls to (1,1) at g 4 and falls to (1,2)
+	## at g 5. From tick 0 (g 0, 1, 2) it rolls at once and falls twice to
+	## (1,3). Break: pair an edge column with itself or with the off-grid
+	## column.
+	var p := H.make_props()
+	var waited := _edge_world()
+	_run(waited, p, H.all_active(waited), 1)
+	var rolled := _edge_world()
+	_run(rolled, p, H.all_active(rolled), 0)
+	var ok := (_grain_at(waited, 1, 2) and _powder_portions(waited) == 1 and _all_carries_zero(waited)
+		and _grain_at(rolled, 1, 3) and _powder_portions(rolled) == 1)
+	var msg := "expected (1,2) from tick 1 (one substep unpaired) and (1,3) from tick 0; got %s carries %s, and %s" % [
+		_powder_cells(waited), _carries(waited), _powder_cells(rolled)]
+	return H.result("powder_edge_column_unpaired", ok, msg)
+
+
+static func _test_gas_back_quanta() -> Dictionary:
+	## A full grain at ambient (sand, 2_400_251) entering a cell of air ONE at
+	## ambient (1378, thermal mass 301) with room ONE: c_before = max(ONE,
+	## R_MIN_Q) = ONE, c_after = max(0, 52_428) = 52_428, frac = ONE -
+	## mul_div(52_428, ONE, ONE) = 996_148; the air moved back is (ONE *
+	## 996_148) >> 20 = 996_148 and 52_428 stays in the pore (R1). Energy
+	## follows by thermal mass (R2): the moved air's thermal mass is
+	## ((996_148 * 1258) >> 20 = 1195, then (1195 * 251_658) >> 20) = 286, its
+	## share mul_div(1378, 286, 301) = 1309, leaving 69 in the air cell; the
+	## sand then leaves a cell of thermal mass 524_287 + 286 = 524_573 holding
+	## 2_401_560 with mul_div(2_401_560, 524_287, 524_573) = 2_400_250, so the
+	## entered cell holds 69 + 2_400_250 = 2_400_319 and the vacated cell 1310,
+	## the total 2_401_629 kept. Break: push back taken / room (all the air),
+	## or carry energy by amount instead of thermal mass.
+	var p := H.make_props()
+	var w := CellWorld.new(4, 4)
+	var target := w.idx(1, 3)
+	var src := w.idx(1, 2)
+	w.add_portion(target, H.AIR, ONE, GAS)
+	w.energy[target] = E_AIR_293
+	_sand(w, 1, 2)
+	w.energy[src] = E_SAND_293
+	var frac := ONE - FixedMath.mul_div(52_428, ONE, 1_048_576)
+	_run(w, p, H.all_active(w))
+	var ok := (frac == 996_148 and ((ONE * frac) >> FixedMath.FRAC_SHIFT) == 996_148
+		and w.powder_amount(target) == ONE and H.gas_of(w, 1, 3, H.AIR) == 52_428
+		and H.gas_of(w, 1, 2, H.AIR) == 996_148 and w.powder_amount(src) == 0
+		and w.energy[target] == 2_400_319 and w.energy[src] == 1310
+		and H.total_energy(w) == 2_401_629 and H.total_amount(w, H.AIR) == ONE)
+	var msg := ("expected frac 996148, target sand ONE air 52428 energy 2400319, source air 996148 energy 1310, "
+		+ "total 2401629; got frac %d, target sand %d air %d energy %d, source air %d sand %d energy %d, total %d") % [
+			frac, w.powder_amount(target), H.gas_of(w, 1, 3, H.AIR), w.energy[target],
+			H.gas_of(w, 1, 2, H.AIR), w.powder_amount(src), w.energy[src], H.total_energy(w)]
+	return H.result("powder_gas_back_quanta", ok, msg)
+
+
+static func _test_conserves_quanta() -> Dictionary:
+	## T2 ledger: a 12x12 pour of 40 full sand grains over 60 ticks, with
+	## piles on the floor, the peak and the ledge, swaps, push-backs and
+	## hand-offs into the pool. Sand in the world plus the amount of every
+	## hand-off request equals the 40 ONE painted; the energy in the world plus
+	## the energy of every request equals the energy before the first tick
+	## plus the energy painted. Both branches are exercised: some sand handed
+	## off and some still in the world. Break: drop a remainder anywhere, or
+	## hand off a portion without its energy share.
+	var pp := PowderPass.new()
+	var r := _pour_scenario(12, 12, 60, 40, false, pp, false)
+	var w: CellWorld = r["world"]
+	var sand_world := H.total_amount(w, H.SAND)
+	var sand_handed: int = r["handed_amount"][H.SAND]
+	var e_after := H.total_energy(w) + int(r["handed_energy"])
+	var e_before: int = r["initial_energy"] + r["painted_energy"]
+	var painted: int = r["painted_amount"][H.SAND]
+	var ok := (sand_world + sand_handed == 40 * ONE and sand_handed > 0 and sand_world > 0
+		and e_after == e_before and painted == 40 * ONE)
+	var msg := "expected sand %d in the world + handed off == %d and energy %d == %d; got %d + %d, %d" % [
+		sand_world, 40 * ONE, e_after, e_before, sand_world, sand_handed, e_after]
+	return H.result("powder_conserves_quanta", ok, msg)
+
+
+static func _test_unit_order_independent() -> Dictionary:
+	## S1: columns and pairs share no writes, so the units may run in any
+	## order. A 24x16 mixed pour over 20 ticks with the tracker sleeping, run
+	## twice from equal worlds, with reverse_units false and true, gives equal
+	## state hashes, equal (canonically ordered) request lists on the last
+	## tick, and a hash that differs from the empty world. Break: let a unit
+	## read or write a neighbouring column, or leave the requests in append
+	## order.
+	var forward := PowderPass.new()
+	var a := _pour_scenario(24, 16, 20, 20, true, forward, true)
+	var backward := PowderPass.new()
+	backward.reverse_units = true
+	var b := _pour_scenario(24, 16, 20, 20, true, backward, true)
+	var wa: CellWorld = a["world"]
+	var wb: CellWorld = b["world"]
+	var ha := wa.state_hash()
+	var hb := wb.state_hash()
+	var moved := H.total_amount(wa, H.SAND) + H.total_amount(wa, H.ASH) < 20 * ONE or _powder_portions(wa) > 1
+	var same_requests: bool = a["last_requests"] == b["last_requests"]
+	var same_energy: bool = a["handed_energy"] == b["handed_energy"]
+	var ok := (ha == hb and ha != CellWorld.new(24, 16).state_hash() and backward.reverse_units
+		and same_requests and same_energy and moved)
+	var msg := "expected equal hashes with reverse_units false and true and equal request lists; got %d and %d, requests %s and %s" % [
+		ha, hb, str(a["last_requests"]), str(b["last_requests"])]
+	return H.result("powder_unit_order_independent", ok, msg)
+
+
+static func _canonical_world() -> CellWorld:
+	## A 4x4 world: water ONE at (1,3) and (2,3); ash then sand in (1,2), sand
+	## in (2,2); energies at ambient.
+	var w := CellWorld.new(4, 4)
+	w.add_portion(w.idx(1, 3), H.WATER, ONE, LIQUID)
+	w.add_portion(w.idx(2, 3), H.WATER, ONE, LIQUID)
+	_ash(w, 1, 2)
+	_sand(w, 1, 2)
+	_sand(w, 2, 2)
+	w.reset_energy_ambient(H.make_props())
+	return w
+
+
+static func _test_spawn_requests_canonical() -> Dictionary:
+	## Hand-offs from two columns into the pool: cell 13 (1,3) takes the ash
+	## (slot 0) and the sand (slot 1) of (1,2), cell 14 takes the sand of
+	## (2,2). The list is sorted by (cell, substance): [(13, sand 2), (13,
+	## ash 3), (14, sand 2)] whether the columns ran forward (appending 13 ash,
+	## 13 sand, 14 sand) or in reverse (14 sand first), with the same energies.
+	## Break: skip the sort, or sort by cell only.
+	var p := H.make_props()
+	var a := _canonical_world()
+	_run(a, p, H.all_active(a))
+	var b := _canonical_world()
+	var pp := PowderPass.new()
+	pp.reverse_units = true
+	pp.run(b, p, H.all_active(b), 0)
+	var ok := a.spawn_requests.size() == 3 and b.spawn_requests.size() == 3
+	if ok:
+		var keys: Array = []
+		for r in a.spawn_requests:
+			keys.append([r["cell"], r["substance"], r["kind"], r["amount"]])
+		ok = (keys == [[13, H.SAND, CellWorld.KIND_SEDIMENT, ONE], [13, H.ASH, CellWorld.KIND_SEDIMENT, ONE],
+			[14, H.SAND, CellWorld.KIND_SEDIMENT, ONE]] and a.spawn_requests == b.spawn_requests)
+	var msg := "expected [(13 2 ONE), (13 3 ONE), (14 2 ONE)] in both orders; got %s forward and %s reversed" % [
+		_requests(a), _requests(b)]
+	return H.result("powder_spawn_requests_canonical", ok, msg)
+
+
+static func _test_rest_carry_zero() -> Dictionary:
+	## A grain at rest carries nothing: sand at (1,1) of a 3x3 world over a
+	## wall row has f 0 straight down and f 0 to both diagonals, so a carry of
+	## 1234 planted before the tick is 0 at the end of its first substep (and
+	## the tick), the grain unmoved and settled. A grain with a positive f and
+	## a short carry keeps it: the sand over ash of powder_sinking_pacing ends
+	## tick 1 with 26_212 after accumulating 52_428 per substep (0, 52_428,
+	## 104_856 moves). Break: zero the carry whenever no move happened.
+	var p := H.make_props()
+	var w := CellWorld.new(3, 3)
+	for x in range(3):
+		_wall(w, x, 2)
+	_sand(w, 1, 1)
+	var c := w.idx(1, 1)
+	w.fall_carry[c] = 1234
+	_run(w, p, H.all_active(w))
+	var rested := w.fall_carry[c] == 0 and _grain_at(w, 1, 1) and w.settled[c] == 1
+	var w2 := _sinking_world()
+	_run(w2, p, H.all_active(w2))
+	var kept := _grain_at(w2, 0, 2) and w2.fall_carry[w2.idx(0, 2)] == 26_212
+	var msg := "expected carry 0 for the blocked grain (settled) and 26212 for the sinking one at row 2; got %d settled %d, and %s carry %d" % [
+		w.fall_carry[c], w.settled[c], _powder_cells(w2), w2.fall_carry[w2.idx(0, 2)]]
+	return H.result("powder_rest_carry_zero", rested and kept, msg)
+
+
+static func _test_sediment_handoff_energy() -> Dictionary:
+	## A source cell of sand ONE and air ONE (gas) at ambient: thermal mass
+	## 524_287 + 301 = 524_588, energy e_ambient = (524_588 * 293) >> 6 =
+	## 2_401_629. The sand hands off over water with the R2 share
+	## mul_div(2_401_629, 524_287, 524_588) = 2_400_250 in the request, and
+	## the source keeps 1379 for its air; the amounts leave the air where it
+	## is. Break: put the whole cell energy in the request, or forget to
+	## subtract it.
+	var p := H.make_props()
+	var w := CellWorld.new(4, 4)
+	var src := w.idx(1, 2)
+	var target := w.idx(1, 3)
+	w.add_portion(target, H.WATER, ONE, LIQUID)
+	_sand(w, 1, 2)
+	w.add_portion(src, H.AIR, ONE, GAS)
+	w.reset_energy_ambient(p)
+	var e0 := w.energy[src]
+	_run(w, p, H.all_active(w))
+	var ok := e0 == 2_401_629 and w.spawn_requests.size() == 1
+	if ok:
+		var r: Dictionary = w.spawn_requests[0]
+		ok = (int(r["energy"]) == 2_400_250 and int(r["amount"]) == ONE and int(r["cell"]) == target
+			and int(r["substance"]) == H.SAND and w.energy[src] == 1379
+			and w.energy[src] + int(r["energy"]) == e0 and H.gas_of(w, 1, 2, H.AIR) == ONE and w.count[src] == 1)
+	var msg := "expected source 2401629 before, request energy 2400250, source 1379 after with its air; got %d before, %s, source %d after, air %d" % [
+		e0, _requests(w), w.energy[src], H.gas_of(w, 1, 2, H.AIR)]
+	return H.result("powder_sediment_handoff_energy", ok, msg)
+
+
+static func _test_sleeping_exact() -> Dictionary:
+	## P5: a chunk asleep gives the same state as a chunk visited. The 24x16
+	## mixed pour over 30 ticks with the tracker sleeping (begin_tick each
+	## tick, the pass marking every move and every carry change) hashes equal
+	## to the same pour with every chunk marked all each tick, and some chunk
+	## is asleep at the end of the sleeping run. Break: stop marking a cell
+	## whose carry changed without a move (a slow sink stalls when its chunk
+	## sleeps).
+	var a := _pour_scenario(24, 16, 30, 20, true, PowderPass.new(), true)
+	var b := _pour_scenario(24, 16, 30, 20, true, PowderPass.new(), false)
+	var wa: CellWorld = a["world"]
+	var wb: CellWorld = b["world"]
+	var sa: ChunkSleep = a["sleep"]
+	var asleep := sa.active_count() < sa.chunk_count
+	var same_energy: bool = a["handed_energy"] == b["handed_energy"]
+	var ok := wa.state_hash() == wb.state_hash() and asleep and same_energy
+	var msg := "expected equal hashes sleeping and awake with some chunk asleep; got %d and %d, active %d of %d" % [
+		wa.state_hash(), wb.state_hash(), sa.active_count(), sa.chunk_count]
+	return H.result("powder_sleeping_exact", ok, msg)
+
+
+static func _test_slow_sink_stays_awake() -> Dictionary:
+	## P5 for a sink slower than one move per tick: the carry is state, so a
+	## cell whose carry changed without a move is marked and its chunk stays
+	## active. Sand at (1,6) over a gravel row in a 24x8 world (chunks 0, 1,
+	## 2 side by side) with the tracker running begin_tick each tick: the
+	## carry grows 23_592 per tick (see powder_slow_sink), chunk 0 is active
+	## at ticks 1 and 2 although nothing moved while chunk 2, no neighbour of
+	## it, sleeps from tick 1, and the swap happens at tick 2's last substep
+	## with carry 5240 at the sand's new cell. Break: mark only moves (chunk 0
+	## sleeps after tick 0 and the sand never sinks).
+	var p := H.make_props()
+	var w := CellWorld.new(24, 8)
+	for x in range(8):
+		w.add_portion(w.idx(x, 7), H.GRAVEL, ONE, POWDER)
+	_sand(w, 1, 6)
+	var s := ChunkSleep.new(24, 8)
+	var pp := PowderPass.new()
+	s.begin_tick()
+	pp.run(w, p, s, 0)
+	s.begin_tick()
+	var awake1 := s.active[0] == 1 and s.active[2] == 0 and _grain_at(w, 1, 6)
+	pp.run(w, p, s, 1)
+	s.begin_tick()
+	var awake2 := s.active[0] == 1 and s.active[2] == 0 and _grain_at(w, 1, 6)
+	pp.run(w, p, s, 2)
+	var swapped := _grain_at(w, 1, 7) and _grain_at(w, 1, 6, H.GRAVEL) and w.fall_carry[w.idx(1, 7)] == 5240
+	var msg := "expected chunk 0 awake and chunk 2 asleep at ticks 1 and 2 with the sand waiting, then the swap with carry 5240; got %s / %s, cells %s, carry %d" % [
+		awake1, awake2, _powder_cells(w), w.fall_carry[w.idx(1, 7)]]
+	return H.result("powder_slow_sink_stays_awake", awake1 and awake2 and swapped, msg)
+
+
+static func _test_piles() -> Dictionary:
+	## A column of three (sand at (1,1), (1,2), (1,3) of a 4x4 world) becomes
+	## a row of three in one tick, by the parity rule: at g 0 (pairs (0,1),
+	## (2,3)) the grain at (1,2), blocked by the sand below, rolls left to
+	## (0,3); the grain at (1,1) now has room below, so the pair phase leaves
+	## it; at g 1 it falls to (1,2) and, blocked there, rolls right to (2,3)
+	## with pair (1,2) in the same substep (its remainder 0 plus the
+	## increment POS_ONE); at g 2 everything rests on the bottom row. Row 3 is
+	## [ONE, ONE, ONE, 0], (1,1) and (1,2) empty, sand total 3 ONE. Break: skip
+	## the pair phase for a portion that moved in the vertical phase, or roll
+	## to a fixed side.
+	var p := H.make_props()
+	var w := CellWorld.new(4, 4)
+	_sand(w, 1, 3)
+	_sand(w, 1, 2)
+	_sand(w, 1, 1)
+	_run(w, p, H.all_active(w))
+	var ok := (_grain_at(w, 0, 3) and _grain_at(w, 1, 3) and _grain_at(w, 2, 3) and w.powder_amount(w.idx(3, 3)) == 0
+		and w.count[w.idx(1, 1)] == 0 and w.count[w.idx(1, 2)] == 0 and H.total_amount(w, H.SAND) == 3 * ONE)
+	var msg := "expected row 3 [ONE, ONE, ONE, 0] with (1,1) and (1,2) empty; got row 3 %s, cells %s" % [
+		_row(w, 3), _powder_cells(w)]
+	return H.result("powder_piles", ok, msg)
+
+
+static func _test_sinks_through_lighter() -> Dictionary:
+	## Sand at (1,1) over ash at (1,2) and (1,3), ash also filling the rest of
+	## rows 2 and 3 but (3,2): f = 838_860, increment 52_428, so the sand
+	## swaps down at substeps 1 and 2 (carries 104_856 and 91_748) and ends
+	## the tick at (1,3) with carry 26_212, the ash it passed at (1,2) and
+	## (1,1). The ash swapped up is blocked below by the sand and diagonally
+	## by full ash, so it stays. Ash total 7 ONE, sand ONE. Break: compare
+	## rho to d_dst the other way, or move the ash without the sand.
+	var p := H.make_props()
+	var w := CellWorld.new(4, 4)
+	for x in range(4):
+		_ash(w, x, 3)
+	for x in range(3):
+		_ash(w, x, 2)
+	_sand(w, 1, 1)
+	_run(w, p, H.all_active(w))
+	var ok := (_grain_at(w, 1, 3) and _grain_at(w, 1, 2, H.ASH) and _grain_at(w, 1, 1, H.ASH)
+		and w.fall_carry[w.idx(1, 3)] == 26_212
+		and H.total_amount(w, H.ASH) == 7 * ONE and H.total_amount(w, H.SAND) == ONE)
+	var msg := "expected sand at (1,3) with carry 26212 and ash at (1,2), (1,1), ash 7 ONE; got %s, carry %d, ash %d" % [
+		_powder_cells(w), w.fall_carry[w.idx(1, 3)], H.total_amount(w, H.ASH)]
+	return H.result("powder_sinks_through_lighter", ok, msg)
+
+
+static func _test_liquid_handoff() -> Dictionary:
+	## Powder entering liquid becomes a sediment spawn request with the whole
+	## amount and the source's energy share, the portion removed: sand ONE at
+	## 373 degrees (3_055_610, alone in its cell, so the share is everything)
+	## over water ONE. The liquid stays, the sand total is 0, the source holds
+	## no energy. Break: move the sand into the water cell instead.
+	var p := H.make_props()
+	var w := CellWorld.new(4, 4)
+	var target := w.idx(1, 3)
+	var src := w.idx(1, 2)
+	w.add_portion(target, H.WATER, ONE, LIQUID)
+	_sand(w, 1, 2)
+	w.energy[src] = E_SAND_373
+	_run(w, p, H.all_active(w))
+	var ok := w.spawn_requests.size() == 1
+	if ok:
+		var req: Dictionary = w.spawn_requests[0]
+		ok = (int(req["cell"]) == target and int(req["substance"]) == H.SAND
+			and int(req["kind"]) == CellWorld.KIND_SEDIMENT and int(req["amount"]) == ONE
+			and int(req["energy"]) == E_SAND_373)
+	ok = (ok and H.total_amount(w, H.SAND) == 0 and w.liquid_amount(target) == ONE and w.energy[src] == 0
+		and w.count[src] == 0)
+	var msg := "expected one request {cell %d, sand, kind %d, amount ONE, energy %d}, sand total 0, liquid ONE, source energy 0; got %s, sand %d, liquid %d, source energy %d" % [
+		target, CellWorld.KIND_SEDIMENT, E_SAND_373, _requests(w), H.total_amount(w, H.SAND),
+		w.liquid_amount(target), w.energy[src]]
+	return H.result("powder_liquid_handoff", ok, msg)
+
+
+static func _test_blocked() -> Dictionary:
+	## Body cells (iron ONE owned by a body, coverage ONE >= BODY_SOLID_Q) and
+	## walls below and on both diagonals keep the grain put and settled.
+	## Break: compare coverage to a different threshold, or let a wall take
+	## powder.
+	var p := H.make_props()
+	var w := CellWorld.new(4, 4)
+	for x in range(3):
+		w.add_portion(w.idx(x, 3), H.IRON, ONE, BODY)
+	_sand(w, 1, 2)
+	_run(w, p, H.all_active(w))
+	var body_ok := _grain_at(w, 1, 2) and w.settled[w.idx(1, 2)] == 1 and _powder_portions(w) == 1
+	var w2 := CellWorld.new(4, 4)
+	for x in range(3):
+		_wall(w2, x, 3)
+	_sand(w2, 1, 2)
+	_run(w2, p, H.all_active(w2))
+	var wall_ok := _grain_at(w2, 1, 2) and w2.settled[w2.idx(1, 2)] == 1 and _powder_portions(w2) == 1
+	var msg := "expected the grain kept and settled at (1,2) over a body row and over a wall row; got body %s settled %d, wall %s settled %d" % [
+		_powder_cells(w), w.settled[w.idx(1, 2)], _powder_cells(w2), w2.settled[w2.idx(1, 2)]]
+	return H.result("powder_blocked", body_ok and wall_ok, msg)
+
+
+static func _test_edges() -> Dictionary:
+	## Edge grains slide inward only and the bottom row stays: sand at (0,3),
+	## (3,3), (0,2), (3,2) of a 4x4 world. At g 0 the pairs (0,1) and (2,3)
+	## roll (0,2) to (1,3) and (3,2) to (2,3); the off-grid diagonals are
+	## never indexed. Row 3 is [ONE, ONE, ONE, ONE], the total 4 ONE. Break:
+	## index the column at -1 or at width.
+	var p := H.make_props()
+	var w := CellWorld.new(4, 4)
+	_sand(w, 0, 3)
+	_sand(w, 3, 3)
+	_sand(w, 0, 2)
+	_sand(w, 3, 2)
+	_run(w, p, H.all_active(w))
+	var ok := H.total_amount(w, H.SAND) == 4 * ONE
+	for x in range(4):
+		ok = ok and _grain_at(w, x, 3)
+	ok = ok and _powder_portions(w) == 4
+	var msg := "expected row 3 [ONE, ONE, ONE, ONE] and total 4 ONE; got row 3 %s, row 2 %s, total %d" % [
+		_row(w, 3), _row(w, 2), H.total_amount(w, H.SAND)]
+	return H.result("powder_edges", ok, msg)
+
+
+static func _test_energy() -> Dictionary:
+	## Every move carries energy: a grain alone in its cell carries all of it
+	## (s_moved >= the cell's thermal mass, R2). Sand at (1,0) holding
+	## 3_055_610 lands at (1,3) after one tick with 3_055_610, the cells it
+	## left at 0, the total unchanged. Break: leave the energy in the source.
+	var p := H.make_props()
+	var w := CellWorld.new(4, 4)
+	_sand(w, 1, 0)
+	w.energy[w.idx(1, 0)] = E_SAND_373
+	_run(w, p, H.all_active(w))
+	var ok := (_grain_at(w, 1, 3) and w.energy[w.idx(1, 3)] == E_SAND_373 and H.total_energy(w) == E_SAND_373
+		and w.energy[w.idx(1, 0)] == 0 and w.energy[w.idx(1, 1)] == 0 and w.energy[w.idx(1, 2)] == 0)
+	var msg := "expected (1,3) holding the sand with energy %d and the rest of the column 0; got %s, energies %d / %d / %d / %d" % [
+		E_SAND_373, _column(w, 1), w.energy[w.idx(1, 0)], w.energy[w.idx(1, 1)], w.energy[w.idx(1, 2)],
+		w.energy[w.idx(1, 3)]]
+	return H.result("powder_energy", ok, msg)
+
+
+static func _test_sleeps() -> Dictionary:
+	## A cell of a sleeping chunk is never an origin: sand at (1,0) with every
+	## chunk asleep stays. Break: ignore sleep.active.
+	var p := H.make_props()
+	var w := CellWorld.new(4, 4)
+	_sand(w, 1, 0)
+	var s := ChunkSleep.new(w.width, w.height)
+	s.begin_tick()
+	s.begin_tick()
+	_run(w, p, s)
+	var ok := _grain_at(w, 1, 0) and _powder_portions(w) == 1
+	var msg := "expected the sand still at (1,0) with every chunk asleep; got column 1 %s" % [_column(w, 1)]
+	return H.result("powder_sleeps", ok, msg)
+
+
+static func _test_conserves() -> Dictionary:
+	## Ten ticks of mixed powders keep every quantum: sand ONE and ONE / 2 and
+	## ash ONE in columns 1 to 6 of an 8x8 world (sand 9 ONE, ash 6 ONE), no
+	## negative amount anywhere. Break: lose a swap's remainder.
+	var p := H.make_props()
+	var w := CellWorld.new(8, 8)
+	for x in range(1, 7):
+		_sand(w, x, 0)
+		_sand(w, x, 1, ONE / 2)
+		_ash(w, x, 2)
+	var s := H.all_active(w)
+	var pp := PowderPass.new()
+	for t in range(10):
+		pp.run(w, p, s, t)
+	var ok := H.total_amount(w, H.SAND) == 9 * ONE and H.total_amount(w, H.ASH) == 6 * ONE
+	var smallest := 0
+	for i in range(w.cell_count * CellWorld.SLOTS):
+		smallest = mini(smallest, w.amount[i])
+	ok = ok and smallest == 0
+	var msg := "expected sand %d and ash %d after ten ticks and no negative amount; got sand %d, ash %d, smallest %d" % [
+		9 * ONE, 6 * ONE, H.total_amount(w, H.SAND), H.total_amount(w, H.ASH), smallest]
+	return H.result("powder_conserves", ok, msg)
+
+
+static func _test_handoff_half_liquid() -> Dictionary:
+	## Liquid at or above LIQ_MIN_Q takes the whole grain as sediment even
+	## when the cell has room: water ONE / 2 at (1,3) takes the full grain of
+	## (1,2) as one request of ONE, leaving the powder at 0, the liquid at
+	## ONE / 2 and the source empty. Break: test room before liquid.
+	var p := H.make_props()
+	var w := CellWorld.new(4, 4)
+	var target := w.idx(1, 3)
+	w.add_portion(target, H.WATER, ONE / 2, LIQUID)
+	_sand(w, 1, 2)
+	_run(w, p, H.all_active(w))
+	var ok := w.spawn_requests.size() == 1
+	if ok:
+		var req: Dictionary = w.spawn_requests[0]
+		ok = (int(req["cell"]) == target and int(req["substance"]) == H.SAND
+			and int(req["kind"]) == CellWorld.KIND_SEDIMENT and int(req["amount"]) == ONE)
+	ok = (ok and w.powder_amount(target) == 0 and w.liquid_amount(target) == ONE / 2 and w.count[w.idx(1, 2)] == 0
+		and H.total_amount(w, H.SAND) == 0)
+	var msg := "expected one request of ONE over water ONE / 2, powder 0 and liquid %d at (1,3), (1,2) empty; got %s, powder %d, liquid %d, (1,2) count %d" % [
+		ONE / 2, _requests(w), w.powder_amount(target), w.liquid_amount(target), w.count[w.idx(1, 2)]]
+	return H.result("powder_handoff_half_liquid", ok, msg)
+
+
+static func _test_thin_liquid_takes_powder() -> Dictionary:
+	## Liquid below LIQ_MIN_Q does not hand off: water ONE / 10 = 104_857 at
+	## (0,3) of a 1x4 world leaves room ONE - 104_857 = 943_719, and the room
+	## rule takes min(ONE, 943_719) of the grain at (0,2). The 104_857 left
+	## behind then faces a full cell whose room-taking density (943_719 *
+	## 2_621_440 >> 20 = 2_359_297, plus 104_857 of water) 2_464_154 is below
+	## rho but holds no powder lighter than sand, so it stays. No request;
+	## sand total ONE. Break: hand off below LIQ_MIN_Q, or take the whole grain.
+	var p := H.make_props()
+	var w := CellWorld.new(1, 4)
+	var target := w.idx(0, 3)
+	w.add_portion(target, H.WATER, ONE / 10, LIQUID)
+	_sand(w, 0, 2)
+	_run(w, p, H.all_active(w))
+	var ok := (w.spawn_requests.size() == 0 and w.powder_amount(target) == 943_719
+		and w.powder_amount(w.idx(0, 2)) == 104_857 and w.liquid_amount(target) == 104_857
+		and H.total_amount(w, H.SAND) == ONE)
+	var msg := "expected no request, powder 943719 and liquid 104857 at (0,3), 104857 left at (0,2); got %d request(s), powder %d, liquid %d, (0,2) %d" % [
+		w.spawn_requests.size(), w.powder_amount(target), w.liquid_amount(target), w.powder_amount(w.idx(0, 2))]
+	return H.result("powder_thin_liquid_takes_powder", ok, msg)
+
+
+static func _slow_sink_waiting(w: CellWorld) -> bool:
+	## Sand still at (1,2), the gravel row untouched.
+	return _grain_at(w, 1, 2) and _grain_at(w, 1, 3, H.GRAVEL)
+
+
+static func _test_slow_sink() -> Dictionary:
+	## Sand over gravel: d_dst = 2_306_867, f = mul_div(314_573, ONE,
+	## 2_621_440) = 125_829, the increment (125_829 << 16) >> 20 = 7864 per
+	## substep, 23_592 per tick: carries 23_592 and 47_184 after ticks 1 and
+	## 2 (the sand waiting, the carry kept across ticks), then 55_048, 62_912,
+	## 70_776 in tick 3 and the swap at its last substep with remainder 5240
+	## at the sand's new cell. The full swap carries each grain's whole energy
+	## (R2 from the state before the swap): the sand's 3_055_610 goes down,
+	## the gravel's 2_112_218 comes up; totals sand ONE, gravel 4 ONE, energy
+	## 3_055_610 + 4 * 2_112_218. Break: zero a short carry, or compute the
+	## second direction's share after the first has moved.
+	var p := H.make_props()
+	var w := CellWorld.new(4, 4)
+	for x in range(4):
+		w.add_portion(w.idx(x, 3), H.GRAVEL, ONE, POWDER)
+		w.energy[w.idx(x, 3)] = E_GRAVEL_293
+	_sand(w, 1, 2)
+	w.energy[w.idx(1, 2)] = E_SAND_373
+	var e0 := H.total_energy(w)
+	var s := H.all_active(w)
+	var pp := _run(w, p, s, 0)
+	var still1 := _slow_sink_waiting(w)
+	var carry1 := w.fall_carry[w.idx(1, 2)]
+	pp.run(w, p, s, 1)
+	var still2 := _slow_sink_waiting(w)
+	var carry2 := w.fall_carry[w.idx(1, 2)]
+	pp.run(w, p, s, 2)
+	var swapped := (_grain_at(w, 1, 3) and _grain_at(w, 1, 2, H.GRAVEL)
+		and w.fall_carry[w.idx(1, 3)] == 5240 and w.energy[w.idx(1, 3)] == E_SAND_373
+		and w.energy[w.idx(1, 2)] == E_GRAVEL_293)
+	var conserved := (H.total_amount(w, H.SAND) == ONE and H.total_amount(w, H.GRAVEL) == 4 * ONE
+		and H.total_energy(w) == e0 and e0 == E_SAND_373 + 4 * E_GRAVEL_293)
+	var ok := still1 and still2 and carry1 == 23_592 and carry2 == 47_184 and swapped and conserved
+	var msg := ("expected the sand waiting after ticks 1 and 2 with carry 23592 then 47184, swapped below the gravel "
+		+ "after tick 3 with carry 5240, energies %d down / %d up, total %d; got waiting %s/%s, carry %d/%d, "
+		+ "swapped %s, carry %d, energies %d / %d, total %d, cells %s") % [
+			E_SAND_373, E_GRAVEL_293, e0, still1, still2, carry1, carry2, swapped, w.fall_carry[w.idx(1, 3)],
+			w.energy[w.idx(1, 3)], w.energy[w.idx(1, 2)], H.total_energy(w), _powder_cells(w)]
+	return H.result("powder_slow_sink", ok, msg)
+
+
+static func _test_blocked_carry_zero() -> Dictionary:
+	## A grain on a wall row carries nothing into the next tick: a planted
+	## carry of 1234 is 0 after each of two ticks, the sand kept and settled.
+	## Break: keep the carry of a blocked grain.
+	var p := H.make_props()
+	var w := CellWorld.new(4, 4)
+	for x in range(4):
+		_wall(w, x, 3)
+	_sand(w, 1, 2)
+	w.fall_carry[w.idx(1, 2)] = 1234
+	var pp := _run(w, p, H.all_active(w), 0)
+	var carry1 := w.fall_carry[w.idx(1, 2)]
+	pp.run(w, p, H.all_active(w), 1)
+	var carry2 := w.fall_carry[w.idx(1, 2)]
+	var ok := carry1 == 0 and carry2 == 0 and _grain_at(w, 1, 2) and w.settled[w.idx(1, 2)] == 1
+	var msg := "expected fall_carry 0 after each of two ticks on a wall row, the sand at (1,2) settled; got carry %d then %d, cells %s, settled %d" % [
+		carry1, carry2, _powder_cells(w), w.settled[w.idx(1, 2)]]
+	return H.result("powder_blocked_carry_zero", ok, msg)
+
+
+static func _test_edges_deterministic() -> Dictionary:
+	## Off-grid diagonals are rejected and no in-grid candidate accepts: in a
+	## 1x4 shaft with a wall at (0,3) the grain from (0,0) falls two cells and
+	## stops at (0,2) (the third substep finds the wall); a corner grain at
+	## (0,2) over a wall with denser iron powder at (1,3) stays; sky grains at
+	## (0,0) and (3,0) over walls with iron powder on their inner diagonals
+	## stay. Totals and portion counts unchanged. Break: index a column at -1
+	## or width, or let denser powder take a grain.
+	var p := H.make_props()
+	var w1 := CellWorld.new(1, 4)
+	_wall(w1, 0, 3)
+	_sand(w1, 0, 0)
+	_run(w1, p, H.all_active(w1))
+	var narrow_ok := _grain_at(w1, 0, 2) and H.total_amount(w1, H.SAND) == ONE and _powder_portions(w1) == 1
+	var w2 := CellWorld.new(4, 4)
+	_wall(w2, 0, 3)
+	w2.add_portion(w2.idx(1, 3), H.IRON, ONE, POWDER)
+	_sand(w2, 0, 2)
+	_run(w2, p, H.all_active(w2))
+	var corner_ok := (_grain_at(w2, 0, 2) and H.total_amount(w2, H.SAND) == ONE
+		and H.total_amount(w2, H.IRON) == ONE and _powder_portions(w2) == 2)
+	var w3 := CellWorld.new(4, 4)
+	for x in range(4):
+		_wall(w3, x, 2)
+	_wall(w3, 0, 1)
+	_wall(w3, 3, 1)
+	w3.add_portion(w3.idx(1, 1), H.IRON, ONE, POWDER)
+	w3.add_portion(w3.idx(2, 1), H.IRON, ONE, POWDER)
+	_sand(w3, 0, 0)
+	_sand(w3, 3, 0)
+	_run(w3, p, H.all_active(w3))
+	var sky_ok := (_grain_at(w3, 0, 0) and _grain_at(w3, 3, 0) and H.total_amount(w3, H.SAND) == 2 * ONE
+		and H.total_amount(w3, H.IRON) == 2 * ONE and _powder_portions(w3) == 4)
+	var msg := "expected the shaft grain at (0,2), the corner grain at (0,2), the sky grains at (0,0) and (3,0); got %s, %s, %s" % [
+		_powder_cells(w1), _powder_cells(w2), _powder_cells(w3)]
+	return H.result("powder_edges_deterministic", narrow_ok and corner_ok and sky_ok, msg)
+
+
+static func _test_handoff_at_liq_min() -> Dictionary:
+	## Liquid at exactly LIQ_MIN_Q (131_072) holds liquid: the whole grain
+	## becomes a sediment request with the source's energy (3_055_610, the
+	## sand alone) although the cell has room 917_504; the source is left
+	## empty with carry 0 and unsettled. Break: use > LIQ_MIN_Q.
+	var p := H.make_props()
+	var w := CellWorld.new(4, 4)
+	var target := w.idx(1, 3)
+	var src := w.idx(1, 2)
+	w.add_portion(target, H.WATER, CellWorld.LIQ_MIN_Q, LIQUID)
+	_sand(w, 1, 2)
+	w.energy[src] = E_SAND_373
+	_run(w, p, H.all_active(w))
+	var ok := w.spawn_requests.size() == 1
+	if ok:
+		var req: Dictionary = w.spawn_requests[0]
+		ok = (int(req["cell"]) == target and int(req["substance"]) == H.SAND
+			and int(req["kind"]) == CellWorld.KIND_SEDIMENT and int(req["amount"]) == ONE
+			and int(req["energy"]) == E_SAND_373)
+	ok = (ok and H.total_amount(w, H.SAND) == 0 and w.count[src] == 0 and w.fall_carry[src] == 0
+		and w.settled[src] == 0 and w.powder_amount(target) == 0 and w.energy[src] == 0)
+	var msg := "expected one request {cell %d, sand, ONE, energy %d} over water 131072, the source empty with carry 0 and settled 0; got %s, source count %d, carry %d, settled %d, energy %d" % [
+		target, E_SAND_373, _requests(w), w.count[src], w.fall_carry[src], w.settled[src], w.energy[src]]
+	return H.result("powder_handoff_at_liq_min", ok, msg)
+
+
+static func _test_gas_back_partial() -> Dictionary:
+	## A quarter grain (262_144) entering a half-full cell (sand 524_288, air
+	## ONE, room 524_288) takes 262_144 and sends back frac = ONE -
+	## mul_div(max(262_144, R_MIN_Q), ONE, 524_288) = 524_288, half of the
+	## air: 524_288 back, 524_288 kept in room 262_144, so gas over room is 2
+	## before and after (ONE * 262_144 == 524_288 * 524_288 by cross-
+	## multiplication). Break: send back taken alone, or the whole gas.
+	var p := H.make_props()
+	var w := CellWorld.new(4, 4)
+	var target := w.idx(1, 3)
+	var src := w.idx(1, 2)
+	_sand(w, 1, 3, ONE / 2)
+	w.add_portion(target, H.AIR, ONE, GAS)
+	_sand(w, 1, 2, ONE / 4)
+	var gas_before := w.gas_quantity(target)
+	var room_before := w.room(target)
+	_run(w, p, H.all_active(w))
+	var ok := (w.powder_amount(target) == 786_432 and w.gas_quantity(target) == 524_288
+		and w.gas_quantity(src) == 524_288 and w.powder_amount(src) == 0
+		and gas_before * w.room(target) == w.gas_quantity(target) * room_before
+		and H.total_amount(w, H.AIR) == ONE)
+	var msg := "expected target sand 786432 and air 524288, source air 524288 and no sand, gas over room unchanged, air ONE; got target sand %d air %d, source air %d sand %d, room %d then %d, air total %d" % [
+		w.powder_amount(target), w.gas_quantity(target), w.gas_quantity(src), w.powder_amount(src),
+		room_before, w.room(target), H.total_amount(w, H.AIR)]
+	return H.result("powder_gas_back_partial", ok, msg)
+
+
+static func _test_gas_back_overflow() -> Dictionary:
+	## When the source cannot take the displaced gas (its six slots hold the
+	## grain and five other gases), the gas stays where it was, the overflow
+	## is counted and nothing is lost: the grain still enters. Source gases
+	## 5 * 104_857 = 524_285. Break: drop the gas, or skip the move when the
+	## push-back fails.
+	var p := H.make_props()
+	var w := CellWorld.new(4, 4)
+	var src := w.idx(1, 2)
+	var target := w.idx(1, 3)
+	_sand(w, 1, 2)
+	for sub: int in [H.ASH, H.WATER, H.STEAM, H.IRON, H.GRAVEL]:
+		w.add_portion(src, sub, ONE / 10, GAS)
+	w.add_portion(target, H.AIR, ONE, GAS)
+	_run(w, p, H.all_active(w))
+	var ok := (w.overflow_count == 1 and w.powder_amount(target) == ONE and w.gas_quantity(target) == ONE
+		and w.count[src] == 5 and w.gas_quantity(src) == 524_285 and H.total_amount(w, H.AIR) == ONE
+		and H.total_amount(w, H.SAND) == ONE and w.find_portion(src, H.AIR, GAS) == -1)
+	var msg := "expected overflow 1, target sand ONE with its air ONE kept, source five gases 524285 and no air; got overflow %d, target sand %d air %d, source count %d gas %d air slot %d" % [
+		w.overflow_count, w.powder_amount(target), w.gas_quantity(target), w.count[src], w.gas_quantity(src),
+		w.find_portion(src, H.AIR, GAS)]
+	return H.result("powder_gas_back_overflow", ok, msg)
+
+
+static func _drop_into_air(amt: int) -> CellWorld:
+	## A 4x4 world with air ONE at (1,3) and a sand grain of amt at (1,2),
+	## after one tick with every chunk active: the grain lands in the air cell.
+	var w := CellWorld.new(4, 4)
+	w.add_portion(w.idx(1, 3), H.AIR, ONE, GAS)
+	_sand(w, 1, 2, amt)
+	_run(w, H.make_props(), H.all_active(w))
+	return w
+
+
+static func _test_fill_keeps_pore_gas() -> Dictionary:
+	## Ruling R23 in quanta: a cell gives up gas in proportion to the capacity
+	## it loses, C = max(room, R_MIN_Q), so at tau ONE its quantity stays equal
+	## to its capacity (pressure 1). A full grain into air ONE: frac 996_148,
+	## 996_148 back and 52_428 = R_MIN_Q kept in the pore, the capacity of
+	## room 0; a half grain: frac ONE - mul_div(524_288, ONE, ONE) = 524_288,
+	## 524_288 back and 524_288 kept, the capacity of room 524_288. Air total
+	## ONE in both. Break: push back taken / room (the full cell keeps none).
+	var full := _drop_into_air(ONE)
+	var half := _drop_into_air(ONE / 2)
+	var target := full.idx(1, 3)
+	var src := full.idx(1, 2)
+	var full_ok := (full.powder_amount(target) == ONE and full.gas_quantity(target) == 52_428
+		and full.gas_quantity(target) == maxi(full.room(target), CellWorld.R_MIN_Q)
+		and full.gas_quantity(src) == 996_148 and full.powder_amount(src) == 0
+		and H.total_amount(full, H.AIR) == ONE)
+	var half_ok := (half.powder_amount(target) == ONE / 2 and half.gas_quantity(target) == 524_288
+		and half.gas_quantity(target) == maxi(half.room(target), CellWorld.R_MIN_Q)
+		and half.gas_quantity(src) == 524_288 and half.powder_amount(src) == 0
+		and H.total_amount(half, H.AIR) == ONE)
+	var msg := "expected full: sand ONE, air 52428 kept, 996148 back; half: sand 524288, air 524288 kept, 524288 back; got full sand %d air %d back %d, half sand %d air %d back %d" % [
+		full.powder_amount(target), full.gas_quantity(target), full.gas_quantity(src),
+		half.powder_amount(target), half.gas_quantity(target), half.gas_quantity(src)]
+	return H.result("powder_fill_keeps_pore_gas", full_ok and half_ok, msg)
+
+
+static func _test_partial_swap() -> Dictionary:
+	## Sand ONE over a full cell of ash 629_145 and gravel 419_431: d_dst =
+	## (629_145 * 524_288 >> 20 = 314_572) + (419_431 * 2_306_867 >> 20 =
+	## 922_748) = 1_237_320, f = mul_div(1_384_120, ONE, 2_621_440) = 553_648,
+	## the increment 34_603; the carry reaches 69_206 at substep 1 and the
+	## swap is min(ONE, 629_145) = 629_145 with the lightest portion, the
+	## ash, which moves up; the bottom inherits 3670, zeroed at substep 2 on
+	## the bottom row. The sand left on top, 419_431, faces sand 629_145 +
+	## gravel 419_431 (d 1_572_862 + 922_748 = 2_495_610, f = mul_div(125_830,
+	## ONE, 2_621_440) = 50_332, increment 3145) and waits with carry 3145.
+	## Break: swap the whole grain, or pick the first powder slot.
+	var p := H.make_props()
+	var w := CellWorld.new(1, 2)
+	var top := w.idx(0, 0)
+	var bottom := w.idx(0, 1)
+	_sand(w, 0, 0)
+	w.add_portion(bottom, H.ASH, 629_145, POWDER)
+	w.add_portion(bottom, H.GRAVEL, 419_431, POWDER)
+	_run(w, p, H.all_active(w))
+	var sand_top := w.find_portion(top, H.SAND, POWDER)
+	var ash_top := w.find_portion(top, H.ASH, POWDER)
+	var sand_bottom := w.find_portion(bottom, H.SAND, POWDER)
+	var gravel_bottom := w.find_portion(bottom, H.GRAVEL, POWDER)
+	var ok := (sand_top >= 0 and ash_top >= 0 and sand_bottom >= 0 and gravel_bottom >= 0
+		and w.count[top] == 2 and w.count[bottom] == 2
+		and w.amount[top * CellWorld.SLOTS + sand_top] == 419_431
+		and w.amount[top * CellWorld.SLOTS + ash_top] == 629_145
+		and w.amount[bottom * CellWorld.SLOTS + sand_bottom] == 629_145
+		and w.amount[bottom * CellWorld.SLOTS + gravel_bottom] == 419_431
+		and w.find_portion(bottom, H.ASH, POWDER) == -1
+		and w.fall_carry[top] == 3145 and w.fall_carry[bottom] == 0
+		and H.total_amount(w, H.SAND) == ONE and H.total_amount(w, H.ASH) == 629_145
+		and H.total_amount(w, H.GRAVEL) == 419_431)
+	var msg := ("expected top sand 419431 and ash 629145 (count 2, carry 3145), bottom sand 629145 and gravel 419431 "
+		+ "(count 2, carry 0), no ash below; got top count %d [sand slot %d, ash slot %d] powder %d carry %d, "
+		+ "bottom count %d [sand slot %d, gravel slot %d, ash slot %d] powder %d carry %d") % [
+			w.count[top], sand_top, ash_top, w.powder_amount(top), w.fall_carry[top], w.count[bottom],
+			sand_bottom, gravel_bottom, w.find_portion(bottom, H.ASH, POWDER), w.powder_amount(bottom),
+			w.fall_carry[bottom]]
+	return H.result("powder_partial_swap", ok, msg)
+
+
+static func _test_swap_compacts() -> Dictionary:
+	## A full swap leaves both cells compacted (one portion each at slot 0),
+	## the sand's energy travelling down and the ash's up, each the whole of
+	## its cell (R2, shares taken before either side moves): sand at 373
+	## (3_055_610) over ash at ambient (480_048) swaps at substep 1 (carry
+	## 104_856); the bottom row and the sand below then rest both carries to
+	## 0. Energy total 3_535_658. Break: skip compact(dst), or let the ash take
+	## its share after the sand has arrived (both cells end mixed).
+	var p := H.make_props()
+	var w := CellWorld.new(1, 2)
+	var top := w.idx(0, 0)
+	var bottom := w.idx(0, 1)
+	_sand(w, 0, 0)
+	w.energy[top] = E_SAND_373
+	_ash(w, 0, 1)
+	w.energy[bottom] = E_ASH_293
+	var e0 := H.total_energy(w)
+	_run(w, p, H.all_active(w))
+	var ok := (w.count[top] == 1 and w.count[bottom] == 1
+		and w.find_portion(top, H.ASH, POWDER) == 0 and w.find_portion(bottom, H.SAND, POWDER) == 0
+		and w.energy[bottom] == E_SAND_373 and w.energy[top] == E_ASH_293
+		and H.total_energy(w) == e0 and e0 == 3_535_658 and _all_carries_zero(w))
+	var msg := "expected count 1 / 1 with ash on top at %d and sand below at %d, total %d, carries 0; got count %d / %d, ash top slot %d, sand bottom slot %d, energies %d / %d, total %d, carries %s" % [
+		E_ASH_293, E_SAND_373, e0, w.count[top], w.count[bottom], w.find_portion(top, H.ASH, POWDER),
+		w.find_portion(bottom, H.SAND, POWDER), w.energy[top], w.energy[bottom], H.total_energy(w), _carries(w)]
+	return H.result("powder_swap_compacts", ok, msg)
+
+
+static func _test_body_threshold() -> Dictionary:
+	## Body coverage at exactly BODY_SOLID_Q (524_288) blocks although half
+	## the cell is free; coverage 419_430 leaves room 629_146 and the grain
+	## takes it, 419_430 staying above over a cell that is then full and
+	## denser than sand. Break: use > BODY_SOLID_Q.
+	var p := H.make_props()
+	var w := CellWorld.new(1, 4)
+	w.add_portion(w.idx(0, 3), H.IRON, ONE / 2, BODY)
+	_sand(w, 0, 2)
+	_run(w, p, H.all_active(w))
+	var blocked := _grain_at(w, 0, 2) and w.settled[w.idx(0, 2)] == 1 and w.powder_amount(w.idx(0, 3)) == 0
+	var w2 := CellWorld.new(1, 4)
+	w2.add_portion(w2.idx(0, 3), H.IRON, 419_430, BODY)
+	_sand(w2, 0, 2)
+	_run(w2, p, H.all_active(w2))
+	var entered := w2.powder_amount(w2.idx(0, 3)) == 629_146 and w2.powder_amount(w2.idx(0, 2)) == 419_430
+	var ok := blocked and entered and PowderPass.BODY_SOLID_Q == ONE / 2
+	var msg := "expected the grain blocked and settled over body 524288, and 629146 entering over body 419430 with 419430 left; got over 524288 column %s settled %d, over 419430 column %s, BODY_SOLID_Q %d" % [
+		_column(w, 0), w.settled[w.idx(0, 2)], _column(w2, 0), PowderPass.BODY_SOLID_Q]
+	return H.result("powder_body_threshold", ok, msg)
+
+
+static func _test_settled_clears_on_move() -> Dictionary:
+	## settled is set on a grain that did not move, cleared for both cells
+	## when it moves, and set again once it rests. Break: never clear settled
+	## in _mark.
+	var p := H.make_props()
+	var w := CellWorld.new(1, 4)
+	_wall(w, 0, 3)
+	_sand(w, 0, 2)
+	var pp := _run(w, p, H.all_active(w), 0)
+	var rested := w.settled[w.idx(0, 2)]
+	w.mask[w.idx(0, 3)] = CellWorld.MASK_OPEN
+	pp.run(w, p, H.all_active(w), 1)
+	var moved_src := w.settled[w.idx(0, 2)]
+	var moved_dst := w.settled[w.idx(0, 3)]
+	var fell := _grain_at(w, 0, 3)
+	pp.run(w, p, H.all_active(w), 2)
+	var rested_again := w.settled[w.idx(0, 3)]
+	var ok := rested == 1 and moved_src == 0 and moved_dst == 0 and fell and rested_again == 1
+	var msg := "expected settled 1 over the wall, 0 at both cells the tick it falls (sand at (0,3)), 1 again a tick later; got %d, then %d / %d with %s, then %d" % [
+		rested, moved_src, moved_dst, _powder_cells(w), rested_again]
+	return H.result("powder_settled_clears_on_move", ok, msg)
+
+
+static func _test_marks_changed_chunks() -> Dictionary:
+	## Both cells of a step mark their chunks changed: a grain falling from
+	## (1,6) to (1,9) in a 16x16 world marks chunks 0 and 2, not 1 and 3.
+	## Break: drop the mark_cell calls in _mark.
+	var p := H.make_props()
+	var w := CellWorld.new(16, 16)
+	_sand(w, 1, 6)
+	var s := H.awake(w)
+	_run(w, p, s)
+	var ok := (s.changed[0] == 1 and s.changed[2] == 1 and s.changed[1] == 0 and s.changed[3] == 0
+		and _grain_at(w, 1, 9))
+	var msg := "expected changed [1, 0, 1, 0] and the sand at (1,9); got [%d, %d, %d, %d], column 1 %s" % [
+		s.changed[0], s.changed[1], s.changed[2], s.changed[3], _column(w, 1)]
+	return H.result("powder_marks_changed_chunks", ok, msg)
+
+
+static func _test_portions_independent() -> Dictionary:
+	## Each powder portion moves on its own: sand ONE / 2 and ash ONE / 2
+	## sharing (0,0) of a 1x4 world both fall three cells (the ash into the
+	## room the sand leaves beside it) and land together. Break: process
+	## only slot 0.
+	var p := H.make_props()
+	var w := CellWorld.new(1, 4)
+	_sand(w, 0, 0, ONE / 2)
+	_ash(w, 0, 0, ONE / 2)
+	_run(w, p, H.all_active(w))
+	var bottom := w.idx(0, 3)
+	var ok := (w.count[w.idx(0, 0)] == 0 and w.count[bottom] == 2
+		and w.find_portion(bottom, H.SAND, POWDER) >= 0 and w.find_portion(bottom, H.ASH, POWDER) >= 0
+		and w.powder_amount(bottom) == ONE and H.total_amount(w, H.SAND) == ONE / 2
+		and H.total_amount(w, H.ASH) == ONE / 2)
+	var msg := "expected (0,0) empty and (0,3) holding sand and ash ONE / 2 each (count 2); got (0,0) count %d, (0,3) count %d powder %d, sand slot %d, ash slot %d" % [
+		w.count[w.idx(0, 0)], w.count[bottom], w.powder_amount(bottom), w.find_portion(bottom, H.SAND, POWDER),
+		w.find_portion(bottom, H.ASH, POWDER)]
+	return H.result("powder_portions_independent", ok, msg)
+
+
+static func _test_swap_full_target_no_leak() -> Dictionary:
+	## A swap into a cell whose six slots hold no portion of the sinking
+	## substance is refused before anything moves: sand ONE at 373 over ash
+	## 524_288 + gravel 524_288 (room 0, density 262_144 + 1_153_433 =
+	## 1_415_577 below sand's, f = mul_div(1_205_863, ONE, 2_621_440) =
+	## 482_345, increment 30_146) with air, water, steam and iron 104_857 as
+	## gas in the other four slots. The carry reaches 90_438 at substep 2, the
+	## move is refused and the carry rests to 0; amounts, slot counts and
+	## energies are unchanged and no overflow is counted. Break: move one
+	## direction before checking the other.
+	var p := H.make_props()
+	var w := CellWorld.new(1, 2)
+	var top := w.idx(0, 0)
+	var bottom := w.idx(0, 1)
+	_sand(w, 0, 0)
+	w.energy[top] = E_SAND_373
+	w.add_portion(bottom, H.ASH, ONE / 2, POWDER)
+	w.add_portion(bottom, H.GRAVEL, ONE / 2, POWDER)
+	for sub: int in [H.AIR, H.WATER, H.STEAM, H.IRON]:
+		w.add_portion(bottom, sub, ONE / 10, GAS)
+	w.set_ambient(bottom, p)
+	var e_bottom := w.energy[bottom]
+	var h0 := w.state_hash()
+	_run(w, p, H.all_active(w))
+	var ok := (w.count[bottom] == CellWorld.SLOTS and w.count[top] == 1 and w.overflow_count == 0
+		and w.find_portion(top, H.SAND, POWDER) == 0 and w.powder_amount(top) == ONE
+		and w.powder_amount(bottom) == ONE and w.find_portion(bottom, H.SAND, POWDER) == -1
+		and w.find_portion(top, H.ASH, POWDER) == -1 and w.energy[top] == E_SAND_373
+		and w.energy[bottom] == e_bottom and w.fall_carry[top] == 0)
+	var settled_only := ok and w.settled[top] == 1 and w.settled[bottom] == 1
+	w.settled[top] = 0
+	w.settled[bottom] = 0
+	var unchanged := w.state_hash() == h0
+	var msg := "expected the sand kept on top at %d (count 1), the bottom's six slots and %d kept, overflow 0, carry 0, the state unchanged but for settled; got top count %d energy %d carry %d, bottom count %d energy %d, overflow %d, settled %s, unchanged %s" % [
+		E_SAND_373, e_bottom, w.count[top], w.energy[top], w.fall_carry[top], w.count[bottom], w.energy[bottom],
+		w.overflow_count, settled_only, unchanged]
+	return H.result("powder_swap_full_target_no_leak", ok and settled_only and unchanged, msg)
+
+
+static func _test_constants() -> Dictionary:
+	## The 6.1 constants in quanta: FALL_SUBSTEPS 3 (30 cells per second over
+	## TICK_HZ 10), POWDER_SOLID_Q and BODY_SOLID_Q ONE / 2, HANDED_OFF -2,
+	## LIQ_MIN_Q ONE / 8 = 131_072 and R_MIN_Q 52_428 on the world; a fresh
+	## pass runs its units forward. Break: change any value.
+	var pp := PowderPass.new()
+	var ok := (PowderPass.FALL_SUBSTEPS == 3 and PowderPass.FALL_SUBSTEPS * FixedMath.TICK_HZ == 30
+		and PowderPass.POWDER_SOLID_Q == 524_288 and PowderPass.BODY_SOLID_Q == 524_288
+		and PowderPass.HANDED_OFF == -2 and CellWorld.LIQ_MIN_Q == 131_072 and CellWorld.R_MIN_Q == 52_428
+		and not pp.reverse_units)
+	var msg := "expected FALL_SUBSTEPS 3, POWDER_SOLID_Q 524288, BODY_SOLID_Q 524288, HANDED_OFF -2, LIQ_MIN_Q 131072, R_MIN_Q 52428, reverse_units false; got %d, %d, %d, %d, %d, %d, %s" % [
+		PowderPass.FALL_SUBSTEPS, PowderPass.POWDER_SOLID_Q, PowderPass.BODY_SOLID_Q, PowderPass.HANDED_OFF,
+		CellWorld.LIQ_MIN_Q, CellWorld.R_MIN_Q, pp.reverse_units]
+	return H.result("powder_constants", ok, msg)

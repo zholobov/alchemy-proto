@@ -1,0 +1,426 @@
+class_name PowderPass
+extends RefCounted
+## Moves powder portions through air and settled piles over the integer
+## CellWorld (core design 6.1 as amended by the exact arithmetic design
+## 2026-10-20: the column-parallel substeps of S1, the carry in POS_ONE
+## accumulating the FRAC_ONE speed factor, the displacement law in quanta by
+## R1, energy by thermal mass by R2, and no randomness: the diagonal side is
+## the pair parity). Never through liquid: powder entering a liquid cell is
+## handed to the solver as sediment. Every body here is integer-only:
+## products stay in 64 bits, divisions have non-negative operands and floor
+## (D1, D4), and each chain is written in its function's comment.
+##
+## A tick is FALL_SUBSTEPS substeps. Substep k of tick_index has the global
+## index g = tick_index * FALL_SUBSTEPS + k and two phases of work units that
+## share no writes. The vertical phase treats every column as a unit and
+## walks it bottom up, each powder portion of an origin cell advancing at
+## most one cell down. The diagonal phase treats column pairs as units: the
+## pairs (x, x + 1) for even x at parity g % 2 == 0 and for odd x at parity 1,
+## an edge column left unpaired doing nothing; a pair walks its rows bottom
+## up, the left column first within a row, each portion that the cell below
+## blocks advancing at most one cell into the partner column. A unit reads
+## and writes only its own cells, so the order of units is free and
+## reverse_units proves it. Origins are the non-wall, non-empty cells of
+## active chunks; a cell of a sleeping chunk may be a target.
+
+## Substeps per tick: 30 cells per second over TICK_HZ 10, one cell per
+## substep at full speed (core design 6.1's FALL_SPEED).
+const FALL_SUBSTEPS := 3
+## Settled powder amount (FRAC) from which a cell joins the liquid solver's
+## obstacle mask (6.1, 6.6) and the gas field's pile threshold (6.5.1); read
+## by the gas field and plan 2's obstacle mask, not by this pass.
+const POWDER_SOLID_Q := FixedMath.FRAC_ONE / 2
+## Body coverage (FRAC) from which a cell blocks powder (6.1). Plan 3's bodies
+## and their eviction (6.2) use the same threshold.
+const BODY_SOLID_Q := FixedMath.FRAC_ONE / 2
+## Returned by _move when the portion left the cell world.
+const HANDED_OFF := -2
+
+## Tests only: columns and pairs processed in descending order. The units
+## share no writes, so the result must not change.
+var reverse_units := false
+
+## Per-cell scratch sized once (S5): 1 where a portion moved in or out this
+## tick (such a cell is not settled).
+var _moved := PackedInt32Array()
+## 1 where a portion had a positive f or arrived this substep (such a cell
+## keeps its carry at the substep's end; see _rest).
+var _alive := PackedInt32Array()
+
+
+func run(world: CellWorld, props: CellProps, sleep: ChunkSleep, tick_index: int) -> void:
+	## One powder tick: FALL_SUBSTEPS substeps, each the vertical phase over
+	## every column, the diagonal phase over the pairs of parity g % 2 and
+	## the rest rule; then settled is set for every origin cell whose powder
+	## neither left nor arrived, and spawn_requests is put in its canonical
+	## order so it does not depend on the order of units.
+	_size_scratch(world.cell_count)
+	_moved.fill(0)
+	for k in range(FALL_SUBSTEPS):
+		var g := tick_index * FALL_SUBSTEPS + k
+		_alive.fill(0)
+		for u in range(world.width):
+			_fall_column(world, props, sleep, (world.width - 1 - u) if reverse_units else u)
+		var parity := g & 1
+		var pairs := (world.width - parity) / 2
+		for u in range(pairs):
+			var pair := (pairs - 1 - u) if reverse_units else u
+			_roll_pair(world, props, sleep, parity + 2 * pair)
+		_rest(world, sleep)
+	_settle(world, sleep)
+	world.spawn_requests.sort_custom(PowderPass._request_before)
+
+
+func _size_scratch(cell_count: int) -> void:
+	## Sizes the scratch for the world once.
+	if _moved.size() != cell_count:
+		_moved.resize(cell_count)
+		_alive.resize(cell_count)
+
+
+func _fall_column(world: CellWorld, props: CellProps, sleep: ChunkSleep, x: int) -> void:
+	## The vertical phase of one column unit: its cells bottom up, a chunk
+	## row skipped whole while asleep, each origin cell's powder portions
+	## stepped toward the cell below (none on the bottom row).
+	var cx := x / CellWorld.CHUNK
+	for cy in range(sleep.chunks_y - 1, -1, -1):
+		if sleep.active[cy * sleep.chunks_x + cx] == 0:
+			continue
+		var y1 := mini((cy + 1) * CellWorld.CHUNK, world.height)
+		for y in range(y1 - 1, cy * CellWorld.CHUNK - 1, -1):
+			var cell := y * world.width + x
+			if world.count[cell] == 0 or world.mask[cell] == CellWorld.MASK_WALL:
+				continue
+			_fall_cell(world, props, sleep, cell, cell + world.width if y + 1 < world.height else -1)
+
+
+func _fall_cell(world: CellWorld, props: CellProps, sleep: ChunkSleep, cell: int,
+		below: int) -> void:
+	## Steps each powder portion the cell held when its processing began
+	## toward below (-1 on the bottom row): its f for that cell, then the
+	## carry rule of _advance. Slots added meanwhile (gas pushed back, powder
+	## swapped up) wait for the next phase. Compacts the cell when a portion
+	## left it entirely.
+	var n := world.count[cell]
+	var emptied := false
+	for s in range(n):
+		var i := cell * CellWorld.SLOTS + s
+		if not _is_powder(world, i):
+			continue
+		var f := _speed_factor(world, props, cell, s, below)
+		if f > 0:
+			_advance(world, props, sleep, cell, s, below, f)
+			emptied = emptied or world.amount[i] == 0
+	if emptied:
+		world.compact(cell)
+
+
+func _roll_pair(world: CellWorld, props: CellProps, sleep: ChunkSleep, x0: int) -> void:
+	## The diagonal phase of one pair unit, columns x0 and x0 + 1: rows bottom
+	## up, the left column first within a row, a chunk row skipped whole
+	## while both its chunks sleep; each origin cell's blocked powder
+	## portions are stepped toward the partner column's cell one row down.
+	var left_cx := x0 / CellWorld.CHUNK
+	var right_cx := (x0 + 1) / CellWorld.CHUNK
+	for cy in range(sleep.chunks_y - 1, -1, -1):
+		var chunk_row := cy * sleep.chunks_x
+		var left_awake := sleep.active[chunk_row + left_cx] == 1
+		var right_awake := sleep.active[chunk_row + right_cx] == 1
+		if not left_awake and not right_awake:
+			continue
+		var y1 := mini((cy + 1) * CellWorld.CHUNK, world.height)
+		for y in range(y1 - 1, cy * CellWorld.CHUNK - 1, -1):
+			if left_awake:
+				_roll_cell(world, props, sleep, x0, y, x0 + 1)
+			if right_awake:
+				_roll_cell(world, props, sleep, x0 + 1, y, x0)
+
+
+func _roll_cell(world: CellWorld, props: CellProps, sleep: ChunkSleep, x: int, y: int,
+		partner_x: int) -> void:
+	## Steps each powder portion of (x, y) that the cell below blocks (f 0
+	## straight down, the bottom row included) toward (partner_x, y + 1)
+	## with that diagonal's own f and the carry rule of _advance. A portion
+	## with room, liquid or lighter powder below is the vertical phase's and
+	## keeps its carry. Compacts the cell when a portion left it entirely.
+	var cell := world.idx(x, y)
+	if world.count[cell] == 0 or world.mask[cell] == CellWorld.MASK_WALL:
+		return
+	var below := -1
+	var target := -1
+	if y + 1 < world.height:
+		below = cell + world.width
+		target = world.idx(partner_x, y + 1)
+	var n := world.count[cell]
+	var emptied := false
+	for s in range(n):
+		var i := cell * CellWorld.SLOTS + s
+		if not _is_powder(world, i):
+			continue
+		if _speed_factor(world, props, cell, s, below) > 0:
+			_alive[cell] = 1
+			continue
+		var f := _speed_factor(world, props, cell, s, target)
+		if f > 0:
+			_advance(world, props, sleep, cell, s, target, f)
+			emptied = emptied or world.amount[i] == 0
+	if emptied:
+		world.compact(cell)
+
+
+func _advance(world: CellWorld, props: CellProps, sleep: ChunkSleep, cell: int, s: int,
+		dst: int, f: int) -> void:
+	## The carry rule for one portion with a positive f (FRAC) toward dst:
+	##   inc   = (f * POS_ONE) >> FRAC_SHIFT       2^20 * 2^16 -> 2^16, floor
+	##   carry = fall_carry[cell] + inc            POS_ONE: cells of fall distance
+	## The cell is alive (it keeps its carry at the substep's end) and, when
+	## the carry changed, marked for chunk sleeping (the carry is state, P5);
+	## an f below 16 floors to inc 0 and changes nothing.
+	## At carry >= POS_ONE the portion moves one cell by _move: the
+	## destination inherits carry - POS_ONE and is alive (a hand-off leaves
+	## the world and inherits nothing), and the origin's carry becomes 0 for
+	## its remaining portions. A refused move (no slot, nothing to swap) also
+	## leaves the origin's carry 0: the portion is at rest this substep, as in
+	## the float pass.
+	_alive[cell] = 1
+	var inc := (f * FixedMath.POS_ONE) >> FixedMath.FRAC_SHIFT
+	if inc == 0:
+		return
+	var carry := world.fall_carry[cell] + inc
+	world.fall_carry[cell] = carry
+	sleep.mark_cell(cell)
+	if carry < FixedMath.POS_ONE:
+		return
+	var moved := _move(world, props, sleep, cell, s, dst)
+	world.fall_carry[cell] = 0
+	if moved >= 0:
+		world.fall_carry[dst] = carry - FixedMath.POS_ONE
+		_alive[dst] = 1
+
+
+static func _speed_factor(world: CellWorld, props: CellProps, cur: int, s: int, dst: int) -> int:
+	## FRAC: the fraction of full speed at which slot s of cur enters dst, 0
+	## when dst blocks it, by 6.1's target rules in order: off the grid (dst
+	## -1), a wall or body coverage at or above BODY_SOLID_Q blocks; liquid
+	## at or above LIQ_MIN_Q (a hand-off) or room above 0 takes it at ONE;
+	## else the cell is full and the portion sinks only through lighter
+	## powder:
+	##   rho   = density_q[sub]                                   FRAC
+	##   d_dst = room_taking_density(dst)                         FRAC, Σ (amount * density_q) >> 20
+	##   f     = clamp(mul_div(rho - d_dst, ONE, rho), 0, ONE)    floor; formed only when d_dst < rho,
+	##           so the operands are non-negative (D1)
+	## 0 when d_dst >= rho (denser or as dense) or dst holds no powder
+	## lighter than rho to swap with.
+	if dst < 0 or world.mask[dst] == CellWorld.MASK_WALL:
+		return 0
+	if world.body_coverage(dst) >= BODY_SOLID_Q:
+		return 0
+	if world.liquid_amount(dst) >= CellWorld.LIQ_MIN_Q or world.room(dst) > 0:
+		return FixedMath.FRAC_ONE
+	var rho := props.density_q[world.substance[cur * CellWorld.SLOTS + s]]
+	var d := world.room_taking_density(dst, props)
+	if d >= rho or _lightest_powder_slot(world, props, dst, rho) < 0:
+		return 0
+	return clampi(FixedMath.mul_div(rho - d, FixedMath.FRAC_ONE, rho), 0, FixedMath.FRAC_ONE)
+
+
+func _move(world: CellWorld, props: CellProps, sleep: ChunkSleep, src: int, s: int,
+		dst: int) -> int:
+	## One step of slot s from src into dst, which _speed_factor accepted, in
+	## the order of its rules: liquid hands off before room is considered,
+	## room before a swap. A move that a cell cannot take (six slots and no
+	## portion of the arriving substance) is refused before anything moves.
+	## Returns dst * SLOTS + slot of the moved portion, HANDED_OFF when it
+	## became a spawn request, or -1 when nothing moved.
+	var i := src * CellWorld.SLOTS + s
+	var sub := world.substance[i]
+	var m := world.amount[i]
+	if world.liquid_amount(dst) >= CellWorld.LIQ_MIN_Q:
+		_hand_off(world, props, src, i, dst)
+		_mark(world, sleep, src, dst)
+		return HANDED_OFF
+	var r := world.room(dst)
+	if r > 0:
+		if not _can_take(world, dst, sub):
+			return -1
+		var taken := mini(m, r)
+		if world.gas_quantity(dst) > 0:
+			_push_gas_back(world, props, dst, src, _lost_capacity_fraction(r, taken))
+		var entered := world.move_amount(src, s, dst, taken, props)
+		_mark(world, sleep, src, dst)
+		return dst * CellWorld.SLOTS + entered
+	var lighter := _lightest_powder_slot(world, props, dst, props.density_q[sub])
+	if lighter < 0:
+		return -1
+	var j := dst * CellWorld.SLOTS + lighter
+	if not _can_take(world, dst, sub) or not _can_take(world, src, world.substance[j]):
+		return -1
+	_swap(world, props, src, i, dst, j, mini(m, world.amount[j]))
+	_mark(world, sleep, src, dst)
+	return dst * CellWorld.SLOTS + world.find_portion(dst, sub, CellWorld.OWNER_POWDER)
+
+
+static func _hand_off(world: CellWorld, props: CellProps, src: int, i: int, dst: int) -> void:
+	## The whole portion at slot index i of src becomes a sediment spawn
+	## request in dst, carrying its R2 share of the source's energy:
+	##   e = energy_share(src, thermal_mass_of(m, sub))     ENERGY, floor
+	## subtracted from src; the portion's amount becomes 0.
+	var sub := world.substance[i]
+	var m := world.amount[i]
+	var e := world.energy_share(src, world.thermal_mass_of(m, sub, props), props)
+	world.spawn_requests.append({
+		"cell": dst, "substance": sub, "kind": CellWorld.KIND_SEDIMENT, "amount": m, "energy": e,
+	})
+	world.amount[i] = 0
+	world.energy[src] -= e
+
+
+static func _swap(world: CellWorld, props: CellProps, src: int, i: int, dst: int, j: int,
+		sw: int) -> void:
+	## sw of the portion at slot index i of src and sw of the lighter portion
+	## at slot index j of dst change cells, each with its R2 share of its
+	## cell's energy from the state before the swap:
+	##   e_down = energy_share(src, thermal_mass_of(sw, sub_i))     ENERGY, floor
+	##   e_up   = energy_share(dst, thermal_mass_of(sw, sub_j))     ENERGY, floor
+	## Both shares are formed before either side moves (R2: the cell's
+	## thermal mass before the move); two move_amount calls in sequence would
+	## take the second share from a cell already holding the first's energy
+	## and thermalise the pair. dst is compacted when its lighter portion
+	## left entirely; src is compacted by its caller.
+	var sub := world.substance[i]
+	var lighter_sub := world.substance[j]
+	var e_down := world.energy_share(src, world.thermal_mass_of(sw, sub, props), props)
+	var e_up := world.energy_share(dst, world.thermal_mass_of(sw, lighter_sub, props), props)
+	world.amount[i] -= sw
+	world.energy[src] -= e_down
+	world.amount[j] -= sw
+	world.energy[dst] -= e_up
+	world.add_with_energy(dst, sub, sw, CellWorld.OWNER_POWDER, e_down)
+	world.add_with_energy(src, lighter_sub, sw, CellWorld.OWNER_POWDER, e_up)
+	if world.amount[j] == 0:
+		world.compact(dst)
+
+
+static func _can_take(world: CellWorld, cell: int, sub: int) -> bool:
+	## Whether cell can take a powder portion of sub: it holds one already, or
+	## it has a free slot. Checked before anything moves, so a refused move
+	## has nothing to roll back.
+	return (world.find_portion(cell, sub, CellWorld.OWNER_POWDER) >= 0
+		or world.count[cell] < CellWorld.SLOTS)
+
+
+static func _lost_capacity_fraction(room_before: int, taken: int) -> int:
+	## FRAC: the fraction of its gas a cell gives up when a grain takes room
+	## of it (ruling R23), 1 - C_after / C_before with C = max(room, R_MIN_Q),
+	## so that the cell's pressure is unchanged:
+	##   c_before = max(room_before, R_MIN_Q)
+	##   c_after  = max(room_before - taken, R_MIN_Q)
+	##   frac     = ONE - mul_div(c_after, ONE, c_before)     floor
+	## That is taken / room while the room left is at least R_MIN_Q; a grain
+	## that fills the cell leaves R_MIN_Q / C_before of the gas in the pore
+	## instead of none, and a cell already under R_MIN_Q gives nothing.
+	var c_before := maxi(room_before, CellWorld.R_MIN_Q)
+	var c_after := maxi(room_before - taken, CellWorld.R_MIN_Q)
+	return FixedMath.FRAC_ONE - FixedMath.mul_div(c_after, FixedMath.FRAC_ONE, c_before)
+
+
+static func _push_gas_back(world: CellWorld, props: CellProps, dst: int, src: int,
+		frac: int) -> void:
+	## Gas in the entered cell moves to the vacated cell: of every gas portion
+	##   q = (amount * frac) >> FRAC_SHIFT      2^20 * 2^20 -> 2^20, floor (R1: the remainder stays)
+	## through move_amount, so its energy follows by thermal mass (R2); gas
+	## the vacated cell cannot take stays and counts an overflow. frac is
+	## below ONE, so no gas slot empties.
+	if frac <= 0:
+		return
+	var n := world.count[dst]
+	for t in range(n):
+		var j := dst * CellWorld.SLOTS + t
+		if world.owner[j] == CellWorld.OWNER_GAS:
+			world.move_amount(dst, t, src, (world.amount[j] * frac) >> FixedMath.FRAC_SHIFT, props)
+
+
+static func _lightest_powder_slot(world: CellWorld, props: CellProps, cell: int, rho: int) -> int:
+	## Slot of the lightest powder portion of cell with density_q below rho,
+	## the lowest slot among equals (P3); -1 when there is none.
+	var best := -1
+	var best_rho := rho
+	var base := cell * CellWorld.SLOTS
+	for t in range(world.count[cell]):
+		var j := base + t
+		if not _is_powder(world, j):
+			continue
+		var d := props.density_q[world.substance[j]]
+		if d < best_rho:
+			best_rho = d
+			best = t
+	return best
+
+
+static func _is_powder(world: CellWorld, i: int) -> bool:
+	## Whether slot array index i holds a room-taking powder portion with any
+	## amount (R3: a zero amount is an empty slot awaiting compaction).
+	return world.owner[i] == CellWorld.OWNER_POWDER and world.solvent[i] == -1 and world.amount[i] > 0
+
+
+func _mark(world: CellWorld, sleep: ChunkSleep, src: int, dst: int) -> void:
+	## Both cells of a step changed: wake their chunks, flag them moved and
+	## clear settled.
+	sleep.mark_cell(src)
+	sleep.mark_cell(dst)
+	_moved[src] = 1
+	_moved[dst] = 1
+	world.settled[src] = 0
+	world.settled[dst] = 0
+
+
+func _rest(world: CellWorld, sleep: ChunkSleep) -> void:
+	## The rest rule at a substep's end: a cell of an active chunk that no
+	## portion kept alive (f 0 in both phases, nothing arrived) holds powder
+	## at rest, which carries nothing: its fall_carry becomes 0, and the cell
+	## is marked when that changed it. A cell of a sleeping chunk is left
+	## alone: a non-zero carry was marked when it was written, so its chunk
+	## is active.
+	for c in range(sleep.chunk_count):
+		if sleep.active[c] == 0:
+			continue
+		var x0 := (c % sleep.chunks_x) * CellWorld.CHUNK
+		var y0 := (c / sleep.chunks_x) * CellWorld.CHUNK
+		var x1 := mini(x0 + CellWorld.CHUNK, world.width)
+		var y1 := mini(y0 + CellWorld.CHUNK, world.height)
+		for y in range(y0, y1):
+			for x in range(x0, x1):
+				var cell := y * world.width + x
+				if _alive[cell] == 0 and world.fall_carry[cell] != 0:
+					world.fall_carry[cell] = 0
+					sleep.mark_cell(cell)
+
+
+func _settle(world: CellWorld, sleep: ChunkSleep) -> void:
+	## At the tick's end every origin cell that holds powder which neither
+	## left nor arrived in any substep is settled; _mark cleared the others.
+	for c in range(sleep.chunk_count):
+		if sleep.active[c] == 0:
+			continue
+		var x0 := (c % sleep.chunks_x) * CellWorld.CHUNK
+		var y0 := (c / sleep.chunks_x) * CellWorld.CHUNK
+		var x1 := mini(x0 + CellWorld.CHUNK, world.width)
+		var y1 := mini(y0 + CellWorld.CHUNK, world.height)
+		for y in range(y0, y1):
+			for x in range(x0, x1):
+				var cell := y * world.width + x
+				if _moved[cell] == 0 and world.powder_amount(cell) > 0:
+					world.settled[cell] = 1
+
+
+static func _request_before(a: Dictionary, b: Dictionary) -> bool:
+	## P3's total order on spawn requests: by cell, then substance, then
+	## amount, then energy. Equal requests are interchangeable, so the sorted
+	## list is the same whatever order the units appended them in.
+	if a["cell"] != b["cell"]:
+		return a["cell"] < b["cell"]
+	if a["substance"] != b["substance"]:
+		return a["substance"] < b["substance"]
+	if a["amount"] != b["amount"]:
+		return a["amount"] < b["amount"]
+	return a["energy"] < b["energy"]
