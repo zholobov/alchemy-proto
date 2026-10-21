@@ -18,9 +18,15 @@ extends RefCounted
 ## pairs (x, x + 1) for even x at parity g % 2 == 0 and for odd x at parity 1,
 ## an edge column left unpaired doing nothing; a pair walks its rows bottom
 ## up, the left column first within a row, each portion that the cell below
-## blocks advancing at most one cell into the partner column. A unit reads
+## blocks advancing at most one cell into the partner column. A portion's
+## carry grows at most once per substep (by its straight-down factor when
+## that is positive, else by its factor toward this substep's partner), so a
+## portion moves at most one cell per substep and three per tick at full
+## speed; at a substep's end a carry survives only where its powder has some
+## exit: below, down-left or down-right, whatever the parity. A unit reads
 ## and writes only its own cells, so the order of units is free and
-## reverse_units proves it. Origins are the non-wall, non-empty cells of
+## reverse_units proves it; the rest rule reads a cell's three targets after
+## every unit has finished. Origins are the non-wall, non-empty cells of
 ## active chunks; a cell of a sleeping chunk may be a target.
 
 ## Substeps per tick: 30 cells per second over TICK_HZ 10, one cell per
@@ -43,9 +49,9 @@ var reverse_units := false
 ## Per-cell scratch sized once (S5): 1 where a portion moved in or out this
 ## tick (such a cell is not settled).
 var _moved := PackedInt32Array()
-## 1 where a portion had a positive f or arrived this substep (such a cell
-## keeps its carry at the substep's end; see _rest).
-var _alive := PackedInt32Array()
+## 1 where a portion took this substep's increment or arrived by a move (the
+## diagonal phase adds nothing to such a cell; see _advance).
+var _fed := PackedInt32Array()
 
 
 func run(world: CellWorld, props: CellProps, sleep: ChunkSleep, tick_index: int) -> void:
@@ -58,7 +64,7 @@ func run(world: CellWorld, props: CellProps, sleep: ChunkSleep, tick_index: int)
 	_moved.fill(0)
 	for k in range(FALL_SUBSTEPS):
 		var g := tick_index * FALL_SUBSTEPS + k
-		_alive.fill(0)
+		_fed.fill(0)
 		for u in range(world.width):
 			_fall_column(world, props, sleep, (world.width - 1 - u) if reverse_units else u)
 		var parity := g & 1
@@ -66,7 +72,7 @@ func run(world: CellWorld, props: CellProps, sleep: ChunkSleep, tick_index: int)
 		for u in range(pairs):
 			var pair := (pairs - 1 - u) if reverse_units else u
 			_roll_pair(world, props, sleep, parity + 2 * pair)
-		_rest(world, sleep)
+		_rest(world, props, sleep)
 	_settle(world, sleep)
 	world.spawn_requests.sort_custom(PowderPass._request_before)
 
@@ -75,7 +81,7 @@ func _size_scratch(cell_count: int) -> void:
 	## Sizes the scratch for the world once.
 	if _moved.size() != cell_count:
 		_moved.resize(cell_count)
-		_alive.resize(cell_count)
+		_fed.resize(cell_count)
 
 
 func _fall_column(world: CellWorld, props: CellProps, sleep: ChunkSleep, x: int) -> void:
@@ -140,11 +146,15 @@ func _roll_cell(world: CellWorld, props: CellProps, sleep: ChunkSleep, x: int, y
 		partner_x: int) -> void:
 	## Steps each powder portion of (x, y) that the cell below blocks (f 0
 	## straight down, the bottom row included) toward (partner_x, y + 1)
-	## with that diagonal's own f and the carry rule of _advance. A portion
+	## with that diagonal's own f and the carry rule of _advance. A cell fed
+	## this substep (a portion of it took the vertical phase's increment or
+	## arrived by a move) is skipped whole: the diagonal phase adds to a
+	## carry at most once per substep and never to one the vertical phase
+	## fed, so a grain that fell rolls only in a later substep. A portion
 	## with room, liquid or lighter powder below is the vertical phase's and
-	## keeps its carry. Compacts the cell when a portion left it entirely.
+	## is left alone. Compacts the cell when a portion left it entirely.
 	var cell := world.idx(x, y)
-	if world.count[cell] == 0 or world.mask[cell] == CellWorld.MASK_WALL:
+	if world.count[cell] == 0 or world.mask[cell] == CellWorld.MASK_WALL or _fed[cell] == 1:
 		return
 	var below := -1
 	var target := -1
@@ -158,7 +168,6 @@ func _roll_cell(world: CellWorld, props: CellProps, sleep: ChunkSleep, x: int, y
 		if not _is_powder(world, i):
 			continue
 		if _speed_factor(world, props, cell, s, below) > 0:
-			_alive[cell] = 1
 			continue
 		var f := _speed_factor(world, props, cell, s, target)
 		if f > 0:
@@ -170,19 +179,22 @@ func _roll_cell(world: CellWorld, props: CellProps, sleep: ChunkSleep, x: int, y
 
 func _advance(world: CellWorld, props: CellProps, sleep: ChunkSleep, cell: int, s: int,
 		dst: int, f: int) -> void:
-	## The carry rule for one portion with a positive f (FRAC) toward dst:
+	## The carry rule for one portion with a positive f (FRAC) toward dst,
+	## applied once per substep per portion (by the vertical phase with its
+	## straight-down f when that is positive, else by the diagonal phase with
+	## its f toward this substep's partner):
 	##   inc   = (f * POS_ONE) >> FRAC_SHIFT       2^20 * 2^16 -> 2^16, floor
 	##   carry = fall_carry[cell] + inc            POS_ONE: cells of fall distance
-	## The cell is alive (it keeps its carry at the substep's end) and, when
-	## the carry changed, marked for chunk sleeping (the carry is state, P5);
-	## an f below 16 floors to inc 0 and changes nothing.
+	## The cell is fed (the diagonal phase adds nothing more to it this
+	## substep) and, when the carry changed, marked for chunk sleeping (the
+	## carry is state, P5); an f below 16 floors to inc 0 and changes nothing.
 	## At carry >= POS_ONE the portion moves one cell by _move: the
-	## destination inherits carry - POS_ONE and is alive (a hand-off leaves
-	## the world and inherits nothing), and the origin's carry becomes 0 for
-	## its remaining portions. A refused move (no slot, nothing to swap) also
+	## destination inherits carry - POS_ONE and is fed (a hand-off leaves the
+	## world and inherits nothing), and the origin's carry becomes 0 for its
+	## remaining portions. A refused move (no slot, nothing to swap) also
 	## leaves the origin's carry 0: the portion is at rest this substep, as in
 	## the float pass.
-	_alive[cell] = 1
+	_fed[cell] = 1
 	var inc := (f * FixedMath.POS_ONE) >> FixedMath.FRAC_SHIFT
 	if inc == 0:
 		return
@@ -195,7 +207,7 @@ func _advance(world: CellWorld, props: CellProps, sleep: ChunkSleep, cell: int, 
 	world.fall_carry[cell] = 0
 	if moved >= 0:
 		world.fall_carry[dst] = carry - FixedMath.POS_ONE
-		_alive[dst] = 1
+		_fed[dst] = 1
 
 
 static func _speed_factor(world: CellWorld, props: CellProps, cur: int, s: int, dst: int) -> int:
@@ -374,13 +386,16 @@ func _mark(world: CellWorld, sleep: ChunkSleep, src: int, dst: int) -> void:
 	world.settled[dst] = 0
 
 
-func _rest(world: CellWorld, sleep: ChunkSleep) -> void:
-	## The rest rule at a substep's end: a cell of an active chunk that no
-	## portion kept alive (f 0 in both phases, nothing arrived) holds powder
-	## at rest, which carries nothing: its fall_carry becomes 0, and the cell
-	## is marked when that changed it. A cell of a sleeping chunk is left
-	## alone: a non-zero carry was marked when it was written, so its chunk
-	## is active.
+func _rest(world: CellWorld, props: CellProps, sleep: ChunkSleep) -> void:
+	## The rest rule at a substep's end, after every unit has finished: a
+	## cell of an active chunk whose carry is not 0 and whose powder has no
+	## exit at all (_has_exit: f 0 straight down and toward both diagonal
+	## neighbours, whatever this substep's parity) holds powder at rest,
+	## which carries nothing: its fall_carry becomes 0 and the cell is
+	## marked. A grain whose only exit is the diagonal that is not this
+	## substep's partner keeps its carry for the parity that pairs it. A
+	## cell of a sleeping chunk is left alone: a non-zero carry was marked
+	## when it was written, so its chunk is active.
 	for c in range(sleep.chunk_count):
 		if sleep.active[c] == 0:
 			continue
@@ -391,9 +406,32 @@ func _rest(world: CellWorld, sleep: ChunkSleep) -> void:
 		for y in range(y0, y1):
 			for x in range(x0, x1):
 				var cell := y * world.width + x
-				if _alive[cell] == 0 and world.fall_carry[cell] != 0:
+				if world.fall_carry[cell] != 0 and not _has_exit(world, props, cell):
 					world.fall_carry[cell] = 0
 					sleep.mark_cell(cell)
+
+
+static func _has_exit(world: CellWorld, props: CellProps, cell: int) -> bool:
+	## Whether some powder portion of cell has a positive f toward one of its
+	## three targets: the cell below, down-left or down-right (an off-grid
+	## target counts as blocked). False on the bottom row and for a cell that
+	## holds no powder.
+	var y := world.cell_y(cell) + 1
+	if y >= world.height:
+		return false
+	var x := world.cell_x(cell)
+	var below := cell + world.width
+	var left := below - 1 if x > 0 else -1
+	var right := below + 1 if x + 1 < world.width else -1
+	var base := cell * CellWorld.SLOTS
+	for s in range(world.count[cell]):
+		if not _is_powder(world, base + s):
+			continue
+		if (_speed_factor(world, props, cell, s, below) > 0
+				or _speed_factor(world, props, cell, s, left) > 0
+				or _speed_factor(world, props, cell, s, right) > 0):
+			return true
+	return false
 
 
 func _settle(world: CellWorld, sleep: ChunkSleep) -> void:
