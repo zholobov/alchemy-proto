@@ -277,12 +277,13 @@ func _move(world: CellWorld, props: CellProps, sleep: ChunkSleep, src: int, s: i
 
 static func _hand_off(world: CellWorld, props: CellProps, src: int, i: int, dst: int) -> void:
 	## The whole portion at slot index i of src becomes a sediment spawn
-	## request in dst, carrying its R2 share of the source's energy:
-	##   e = energy_share(src, thermal_mass_of(m, sub))     ENERGY, floor
+	## request in dst, carrying its R2 share of the source's energy by the
+	## fine thermal mass:
+	##   e = energy_share(src, thermal_mass_fine_of(m, sub))     ENERGY, floor
 	## subtracted from src; the portion's amount becomes 0.
 	var sub := world.substance[i]
 	var m := world.amount[i]
-	var e := world.energy_share(src, world.thermal_mass_of(m, sub, props), props)
+	var e := world.energy_share(src, world.thermal_mass_fine_of(m, sub, props), props)
 	world.spawn_requests.append({
 		"cell": dst, "substance": sub, "kind": CellWorld.KIND_SEDIMENT, "amount": m, "energy": e,
 	})
@@ -294,9 +295,9 @@ static func _swap(world: CellWorld, props: CellProps, src: int, i: int, dst: int
 		sw: int) -> void:
 	## sw of the portion at slot index i of src and sw of the lighter portion
 	## at slot index j of dst change cells, each with its R2 share of its
-	## cell's energy from the state before the swap:
-	##   e_down = energy_share(src, thermal_mass_of(sw, sub_i))     ENERGY, floor
-	##   e_up   = energy_share(dst, thermal_mass_of(sw, sub_j))     ENERGY, floor
+	## cell's energy from the state before the swap, by the fine thermal mass:
+	##   e_down = energy_share(src, thermal_mass_fine_of(sw, sub_i))     ENERGY, floor
+	##   e_up   = energy_share(dst, thermal_mass_fine_of(sw, sub_j))     ENERGY, floor
 	## Both shares are formed before either side moves (R2: the cell's
 	## thermal mass before the move); two move_amount calls in sequence would
 	## take the second share from a cell already holding the first's energy
@@ -304,8 +305,8 @@ static func _swap(world: CellWorld, props: CellProps, src: int, i: int, dst: int
 	## left entirely; src is compacted by its caller.
 	var sub := world.substance[i]
 	var lighter_sub := world.substance[j]
-	var e_down := world.energy_share(src, world.thermal_mass_of(sw, sub, props), props)
-	var e_up := world.energy_share(dst, world.thermal_mass_of(sw, lighter_sub, props), props)
+	var e_down := world.energy_share(src, world.thermal_mass_fine_of(sw, sub, props), props)
+	var e_up := world.energy_share(dst, world.thermal_mass_fine_of(sw, lighter_sub, props), props)
 	world.amount[i] -= sw
 	world.energy[src] -= e_down
 	world.amount[j] -= sw

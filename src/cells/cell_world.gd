@@ -42,6 +42,13 @@ const LIQ_MIN_Q := FixedMath.FRAC_ONE / 8
 ## One twentieth of a cell as a floored quantum count (R4), the floor on the
 ## capacity the gas pass and the powder push-back divide by.
 const R_MIN_Q := FixedMath.FRAC_ONE / 20
+## Scale of the fine thermal mass that energy transport uses (ruling of
+## 2026-10-20 on Task 8): a full cell of water is 2^30, of air 309_165, so a
+## share of air above three quanta has a thermal mass and carries its energy
+## (the FRAC-scale thermal mass floors anything under 4168 quanta of air to
+## nothing). The coarse thermal_mass stays for capacity, tau, temperature and
+## the burner and boundary targets.
+const FINE_SHIFT := 30
 
 var width: int
 var height: int
@@ -193,9 +200,9 @@ func add_with_energy(cell: int, sub: int, amt: int, own: int, e: int) -> int:
 
 func move_amount(src: int, s: int, dst: int, m: int, props: CellProps) -> int:
 	## Moves up to m of slot s from src to dst, merging at dst and carrying the
-	## energy of the moved matter (R2): s_moved = thermal_mass_of(m, substance,
-	## props), the carried energy is energy_share(src, s_moved, props), added
-	## at dst and subtracted from src. Returns the destination slot, or -1 when
+	## energy of the moved matter (R2): s_moved = thermal_mass_fine_of(m,
+	## substance, props), the carried energy is energy_share(src, s_moved,
+	## props), added at dst and subtracted from src. Returns the destination slot, or -1 when
 	## the slot has nothing to move or dst has no free slot (nothing moves).
 	## The source slot may be left at amount 0: call compact(src) when done
 	## iterating its slots.
@@ -203,7 +210,7 @@ func move_amount(src: int, s: int, dst: int, m: int, props: CellProps) -> int:
 	m = mini(m, amount[i])
 	if m <= 0:
 		return -1
-	var carried := energy_share(src, thermal_mass_of(m, substance[i], props), props)
+	var carried := energy_share(src, thermal_mass_fine_of(m, substance[i], props), props)
 	var dst_slot := add_with_energy(dst, substance[i], m, owner[i], carried)
 	if dst_slot < 0:
 		return -1
@@ -359,13 +366,38 @@ func thermal_mass_of(amt: int, sub: int, props: CellProps) -> int:
 	return (mass_of(amt, sub, props) * props.heat_capacity_q[sub]) >> FixedMath.FRAC_SHIFT
 
 
+func thermal_mass_fine_of(amt: int, sub: int, props: CellProps) -> int:
+	## FINE scale (2^30): (amt * density_q[sub] * heat_capacity_q[sub]) >>
+	## FINE_SHIFT, the triple product of three 2^20 values shifted to 2^30,
+	## floor: one full cell of water is 2^30, of air 309_165. The product
+	## stays in 64 bits for a portion below eight cells of water-dense matter
+	## (room-taking matter never exceeds one cell plus a tick of overfill) and
+	## for any gas within the range table (2048 cells of air is under 2^60).
+	return (amt * props.density_q[sub] * props.heat_capacity_q[sub]) >> FINE_SHIFT
+
+
+func thermal_mass_fine(cell: int, props: CellProps) -> int:
+	## FINE scale: Σ thermal_mass_fine_of over the portions, each portion's
+	## product shifted and the results summed, plus thermal_mass_fine_of(
+	## FRAC_ONE, w) for a wall cell of material w; 0 for an empty open cell.
+	var m := 0
+	var base := cell * SLOTS
+	for s in range(count[cell]):
+		var i := base + s
+		m += thermal_mass_fine_of(amount[i], substance[i], props)
+	if mask[cell] == MASK_WALL:
+		m += thermal_mass_fine_of(FixedMath.FRAC_ONE, wall_substance[cell], props)
+	return m
+
+
 func energy_share(cell: int, s_moved: int, props: CellProps) -> int:
-	## R2, ENERGY scale: the energy that thermal mass s_moved leaving the cell
-	## carries: energy[cell] when s_moved >= thermal_mass(cell) (moving
-	## everything carries everything), else mul_div(energy[cell], s_moved,
-	## thermal_mass(cell)), floor, the remainder staying with the cell; 0 when
-	## the thermal mass is 0.
-	var c := thermal_mass(cell, props)
+	## R2, ENERGY scale: the energy that fine thermal mass s_moved (a
+	## thermal_mass_fine_of value) leaving the cell carries: energy[cell] when
+	## s_moved >= thermal_mass_fine(cell) (moving everything carries
+	## everything), else mul_div(energy[cell], s_moved, thermal_mass_fine(cell)),
+	## floor, the remainder staying with the cell; 0 when the fine thermal
+	## mass is 0. energy below 2^31 times a fine mass below 2^30 fits.
+	var c := thermal_mass_fine(cell, props)
 	if c == 0:
 		return 0
 	if s_moved >= c:
@@ -413,6 +445,15 @@ func energy_at(s: int, t_q: int) -> int:
 	## ENERGY scale: (s * t_q) >> 22, the energy of thermal mass s at
 	## temperature t_q, the same scales and floor as e_ambient.
 	return (s * t_q) >> 22
+
+
+func energy_at_fine(s_fine: int, t_q: int) -> int:
+	## ENERGY scale: (s_fine * t_q) >> 32, the energy of fine thermal mass
+	## s_fine (2^30) at temperature t_q (2^16) shifted to 2^14, floor: what
+	## matter entering at a temperature carries (ambient air entering a sky
+	## body). A full cell of air at ambient holds 1382 this way against the
+	## 1378 of e_ambient(301), the coarse chain's floor of 301.86.
+	return (s_fine * t_q) >> 32
 
 
 func set_ambient(cell: int, props: CellProps) -> void:

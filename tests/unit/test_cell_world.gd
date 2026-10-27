@@ -48,6 +48,7 @@ static func run_tests() -> Array:
 		_test_state_hash(),
 		_test_range_amount(),
 		_test_energy_share_zero_mass(),
+		_test_thermal_mass_fine(),
 	]
 
 
@@ -210,9 +211,10 @@ static func _test_move_carries_energy() -> Dictionary:
 	## (524_287 * 24_444_928) >> 22 = 12_816_157_966_336 >> 22 = 3_055_610
 	## (floor of 3_055_610.17). Its temperature_q = (3_055_610 << 22) /
 	## 524_287 = 12_816_157_245_440 / 524_287 = 24_444_926, two quanta under
-	## 373 degrees by that floor. Moving the whole portion: s_moved 524_287 >=
-	## the cell's 524_287, so all 3_055_610 move and the source keeps 0; the
-	## destination reads 24_444_926 and the energy sum is unchanged. Break:
+	## 373 degrees by that floor. Moving the whole portion: its fine thermal
+	## mass (ONE * 2_621_440 * 209_715) >> 30 = 536_870_400 is the cell's, so
+	## all 3_055_610 move and the source keeps 0; the destination reads
+	## 24_444_926 and the energy sum is unchanged. Break:
 	## take mul_div for the whole portion only when s_moved > C, or leave the
 	## carried energy in the source.
 	var w := CellWorld.new(4, 4)
@@ -243,8 +245,9 @@ static func _test_move_mixes_temperatures() -> Dictionary:
 	## energy_at(1_048_576, 373 << 16 = 24_444_928) = 24_444_928 >> 2 =
 	## 6_111_232; water ONE/2 at b at ambient, e_ambient(524_288) =
 	## (524_288 * 19_202_048) >> 22 = 19_202_048 >> 3 = 2_400_256. Moving
-	## ONE/2 (s_moved 524_288 of C 1_048_576) carries mul_div(6_111_232,
-	## 524_288, 1_048_576) = 3_055_616: b holds 5_455_872 over 1_048_576, so
+	## ONE/2 (fine thermal mass 2^29 = 536_870_912 of the cell's 2^30) carries
+	## mul_div(6_111_232, 536_870_912, 1_073_741_824) = 3_055_616: b holds
+	## 5_455_872 over the coarse 1_048_576, so
 	## temperature_q = 5_455_872 << 2 = 21_823_488 = 333 << 16; a keeps
 	## 3_055_616 over 524_288, temperature_q = 3_055_616 << 3 = 24_444_928 =
 	## 373 << 16. Break: carry energy by amount instead of thermal mass (the
@@ -301,7 +304,8 @@ static func _test_subfloor_first_mass() -> Dictionary:
 	## empty cell. Sand 100 quanta: mass (100 * 2_621_440) >> 20 = 250;
 	## thermal mass (250 * 209_715) >> 20 = 52_428_750 >> 20 = 49. With energy
 	## 1000 the source reads (1000 << 22) / 49 = 4_194_304_000 / 49 =
-	## 85_598_040 (a trace reads hot, R6). Moving all 100: s_moved 49 >= C 49
+	## 85_598_040 (a trace reads hot, R6). Moving all 100: the fine thermal
+	## mass (100 * 2_621_440 * 209_715) >> 30 = 51_199 is the cell's and
 	## carries all 1000; the destination reads 85_598_040 and the sum is 1000.
 	## Break: floor thermal_mass at a minimum (the source reads a cold trace),
 	## or carry mul_div(1000, 49, 49) through a float.
@@ -829,14 +833,17 @@ static func _test_wall_thermal_mass() -> Dictionary:
 
 
 static func _test_move_carries_energy_share() -> Dictionary:
-	## R2: a move carries floor(E * s / C). Water ONE at 303 degrees:
-	## energy_at(1_048_576, 303 << 16 = 19_857_408) = 19_857_408 >> 2 =
-	## 4_964_352. Moving half (524_288): s_moved = thermal_mass_of(524_288,
-	## water) = 524_288; carried = mul_div(4_964_352, 524_288, 1_048_576) =
-	## 2_482_176 and the source keeps 2_482_176; both cells read (2_482_176 <<
-	## 22) / 524_288 = 2_482_176 << 3 = 19_857_408, 303 degrees, and the sum of
-	## energies is unchanged. Break: carry by amount over ONE (the same here),
-	## or compute the share after subtracting the amount (C halves: all moves).
+	## R2: a move carries floor(E * s / C) with s and C fine thermal masses
+	## (2^30). Water ONE at 303 degrees: energy_at(1_048_576, 303 << 16 =
+	## 19_857_408) = 19_857_408 >> 2 = 4_964_352. Moving half (524_288): s_moved
+	## = thermal_mass_fine_of(524_288, water) = (524_288 * ONE * ONE) >> 30 =
+	## 536_870_912 of the cell's 1_073_741_824; carried = mul_div(4_964_352,
+	## 536_870_912, 1_073_741_824) = 2_482_176 and the source keeps 2_482_176;
+	## both cells read (2_482_176 << 22) / 524_288 = 2_482_176 << 3 =
+	## 19_857_408, 303 degrees, and the sum of energies is unchanged. Break:
+	## carry by amount over ONE (the same here), pass the coarse thermal mass
+	## 524_288 (the share floors to 2424), or compute the share after
+	## subtracting the amount (C halves: all moves).
 	var w := CellWorld.new(4, 4)
 	var p := H.make_props()
 	var a := w.idx(0, 0)
@@ -844,14 +851,14 @@ static func _test_move_carries_energy_share() -> Dictionary:
 	w.add_portion(a, H.WATER, ONE, CellWorld.OWNER_LIQUID)
 	w.energy[a] = w.energy_at(ONE, 303 << FixedMath.TEMP_SHIFT)
 	var e0 := w.energy[a]
-	var s_moved := w.thermal_mass_of(524_288, H.WATER, p)
+	var s_moved := w.thermal_mass_fine_of(524_288, H.WATER, p)
 	var share := w.energy_share(a, s_moved, p)
 	w.move_amount(a, 0, b, 524_288, p)
-	var ok := (e0 == 4_964_352 and s_moved == 524_288 and share == 2_482_176
+	var ok := (e0 == 4_964_352 and s_moved == 536_870_912 and share == 2_482_176
 		and w.energy[b] == 2_482_176 and w.energy[a] == 2_482_176
 		and w.temperature_q(a, p) == 19_857_408 and w.temperature_q(b, p) == 19_857_408
 		and H.total_energy(w) == 4_964_352)
-	var msg := ("expected energy 4964352, s_moved 524288, share 2482176, energies 2482176 / 2482176, both at "
+	var msg := ("expected energy 4964352, s_moved 536870912, share 2482176, energies 2482176 / 2482176, both at "
 		+ "19857408, total 4964352; got energy %d, s_moved %d, share %d, energies %d / %d, at %d / %d, "
 		+ "total %d") % [
 			e0, s_moved, share, w.energy[a], w.energy[b], w.temperature_q(a, p), w.temperature_q(b, p),
@@ -862,7 +869,8 @@ static func _test_move_carries_energy_share() -> Dictionary:
 static func _test_move_all_carries_all() -> Dictionary:
 	## Moving the whole amount of the only portion carries all the energy and
 	## 0 stays (R2's whole-cell rule): sand ONE/2 has thermal mass ((524_288 *
-	## 2_621_440) >> 20 = 1_310_720; (1_310_720 * 209_715) >> 20 = 262_143),
+	## 2_621_440) >> 20 = 1_310_720; (1_310_720 * 209_715) >> 20 = 262_143; fine
+	## (524_288 * 2_621_440 * 209_715) >> 30 = 268_435_200, the cell's whole),
 	## energy 12_345; asking for 3 * ONE moves the 524_288 with 12_345, the
 	## source reads 0 and the destination 12_345. Break: carry by the amount
 	## ratio against ONE (half of 12_345 moves).
@@ -883,9 +891,10 @@ static func _test_move_all_carries_all() -> Dictionary:
 
 static func _test_move_remainder_stays() -> Dictionary:
 	## R1 and R2: the giver keeps the remainder. A water portion of 3 quanta
-	## (mass (3 * ONE) >> 20 = 3, thermal mass 3) with energy set to 7; moving
-	## 1 quantum (thermal mass 1) carries mul_div(7, 1, 3) = 2 and the source
-	## keeps 5; nothing is lost. Break: round the share to nearest (3 moves).
+	## (mass (3 * ONE) >> 20 = 3, thermal mass 3; fine (3 * ONE * ONE) >> 30 =
+	## 3072) with energy set to 7; moving 1 quantum (fine thermal mass 1024)
+	## carries mul_div(7, 1024, 3072) = 2 and the source keeps 5; nothing is
+	## lost. Break: round the share to nearest (3 moves).
 	var w := CellWorld.new(4, 4)
 	var p := H.make_props()
 	var a := w.idx(0, 0)
@@ -1017,11 +1026,15 @@ static func _test_range_amount() -> Dictionary:
 
 
 static func _test_energy_share_zero_mass() -> Dictionary:
-	## energy_share on a cell with thermal mass 0 returns 0, for an empty cell
-	## and for a trace whose chain floors to 0 (sand 1 quantum), whatever the
-	## energy reads and whatever s_moved asks; such a cell also reads
-	## temperature_q 0. Break: take the s_moved >= C branch before the zero
-	## guard (it returns the energy).
+	## energy_share on a cell with fine thermal mass 0 returns 0 (an empty
+	## cell), whatever the energy reads and whatever s_moved asks. A trace
+	## whose coarse chain floors to 0 (sand 1 quantum, coarse thermal mass 0,
+	## temperature_q 0) still has the fine thermal mass (1 * 2_621_440 *
+	## 209_715) >> 30 = 511, so a share is a floor over it: s_moved 1 carries
+	## mul_div(9, 1, 511) = 0, 57 carries mul_div(9, 57, 511) = 1 and 511 all
+	## 9. Break: take the s_moved >= C branch before the zero guard (the empty
+	## cell returns 9), or form the share over the coarse thermal mass (a
+	## division by zero).
 	var w := CellWorld.new(4, 4)
 	var p := H.make_props()
 	var empty := w.idx(0, 0)
@@ -1030,9 +1043,56 @@ static func _test_energy_share_zero_mass() -> Dictionary:
 	w.add_portion(trace, H.SAND, 1, CellWorld.OWNER_POWDER)
 	w.energy[trace] = 9
 	var ok := (w.energy_share(empty, 0, p) == 0 and w.energy_share(empty, 5, p) == 0
-		and w.thermal_mass(trace, p) == 0 and w.energy_share(trace, 1, p) == 0
-		and w.temperature_q(trace, p) == 0)
-	var msg := "expected shares 0 / 0 for the empty cell, trace thermal mass 0 with share 0 and temperature_q 0; got %d / %d, %d with %d and %d" % [
-		w.energy_share(empty, 0, p), w.energy_share(empty, 5, p), w.thermal_mass(trace, p),
-		w.energy_share(trace, 1, p), w.temperature_q(trace, p)]
+		and w.thermal_mass(trace, p) == 0 and w.thermal_mass_fine(trace, p) == 511
+		and w.energy_share(trace, 1, p) == 0 and w.energy_share(trace, 57, p) == 1
+		and w.energy_share(trace, 511, p) == 9 and w.temperature_q(trace, p) == 0)
+	var msg := ("expected shares 0 / 0 for the empty cell, trace coarse thermal mass 0 and fine 511 with shares 0 / 1 "
+		+ "/ 9 for 1 / 57 / 511 and temperature_q 0; got %d / %d, %d and %d with %d / %d / %d and %d") % [
+			w.energy_share(empty, 0, p), w.energy_share(empty, 5, p), w.thermal_mass(trace, p),
+			w.thermal_mass_fine(trace, p), w.energy_share(trace, 1, p), w.energy_share(trace, 57, p),
+			w.energy_share(trace, 511, p), w.temperature_q(trace, p)]
 	return H.result("world_energy_share_zero_mass", ok, msg)
+
+
+static func _test_thermal_mass_fine() -> Dictionary:
+	## The fine chain of energy transport (2^30): thermal_mass_fine_of(amt,
+	## sub) = (amt * density_q * heat_capacity_q) >> 30. Water ONE: 2^60 >> 30
+	## = 1_073_741_824; air ONE: (ONE * 1258 * 251_658) >> 30 = 316_585_764 >>
+	## 10 = 309_165 (the coarse chain reads 301); sand ONE: (ONE * 2_621_440 *
+	## 209_715) >> 30 = 536_870_400; an iron wall: thermal_mass_fine_of(ONE,
+	## iron) = (ONE * 8_252_293 * 115_343) >> 30 = 929_535_382; a cell of air
+	## ONE and sand ONE / 2 sums its portions, 309_165 + 268_435_200 =
+	## 268_744_365. energy_at_fine(309_165, T_AMBIENT_Q) = (309_165 *
+	## 19_202_048) >> 32 = 5_936_601_169_920 >> 32 = 1382, four quanta above
+	## e_ambient(301) = 1378 (the coarse floor of 301.86); for 100_000 quanta
+	## of air the fine mass is 29_484 and the energy 131. A cell of air ONE at
+	## 1378 moving half (fine 154_582) carries mul_div(1378, 154_582, 309_165)
+	## = 688. Break: shift the triple product by 20 or 40, sum the wall term
+	## at the coarse scale, or shift energy_at_fine by 22.
+	var w := CellWorld.new(4, 4)
+	var p := H.make_props()
+	var mixed := w.idx(1, 0)
+	w.add_portion(mixed, H.AIR, ONE, CellWorld.OWNER_GAS)
+	w.add_portion(mixed, H.SAND, ONE / 2, CellWorld.OWNER_POWDER)
+	var wall := w.idx(2, 0)
+	w.mask[wall] = CellWorld.MASK_WALL
+	w.wall_substance[wall] = H.IRON
+	var air := w.idx(3, 0)
+	w.add_portion(air, H.AIR, ONE, CellWorld.OWNER_GAS)
+	w.set_ambient(air, p)
+	var ok := (w.thermal_mass_fine_of(ONE, H.WATER, p) == 1_073_741_824 and w.thermal_mass_fine_of(ONE, H.AIR, p) == 309_165
+		and w.thermal_mass_fine_of(ONE, H.SAND, p) == 536_870_400 and w.thermal_mass_fine(wall, p) == 929_535_382
+		and w.thermal_mass_fine(mixed, p) == 268_744_365 and w.thermal_mass_fine(w.idx(0, 0), p) == 0
+		and w.energy_at_fine(309_165, CellWorld.T_AMBIENT_Q) == 1382 and w.e_ambient(301) == 1378
+		and w.thermal_mass_fine_of(100_000, H.AIR, p) == 29_484
+		and w.energy_at_fine(29_484, CellWorld.T_AMBIENT_Q) == 131 and w.energy[air] == 1378
+		and w.energy_share(air, w.thermal_mass_fine_of(ONE / 2, H.AIR, p), p) == 688)
+	var msg := ("expected fine water ONE 1073741824, air ONE 309165, sand ONE 536870400, iron wall 929535382, mixed "
+		+ "268744365, empty 0, energy_at_fine 1382 against e_ambient 1378, air 100000 fine 29484 at 131, half of "
+		+ "a cell of air at 1378 carrying 688; got %d, %d, %d, %d, %d, %d, %d against %d, %d at %d, %d") % [
+			w.thermal_mass_fine_of(ONE, H.WATER, p), w.thermal_mass_fine_of(ONE, H.AIR, p),
+			w.thermal_mass_fine_of(ONE, H.SAND, p), w.thermal_mass_fine(wall, p), w.thermal_mass_fine(mixed, p),
+			w.thermal_mass_fine(w.idx(0, 0), p), w.energy_at_fine(309_165, CellWorld.T_AMBIENT_Q), w.e_ambient(301),
+			w.thermal_mass_fine_of(100_000, H.AIR, p), w.energy_at_fine(29_484, CellWorld.T_AMBIENT_Q),
+			w.energy_share(air, w.thermal_mass_fine_of(ONE / 2, H.AIR, p), p)]
+	return H.result("world_thermal_mass_fine", ok, msg)

@@ -9,7 +9,9 @@ extends RefCounted
 ## chains of the pass and the world; every assertion is an exact equality.
 ## Energies are energy_at(cap, t << 16) = floor(cap * t / 64) with the
 ## full-cell thermal masses of make_props: sand 524_287, ash 104_857, gravel
-## 461_372, air 301 (the chains are in test_heat_pass.gd).
+## 461_372, air 301 (the chains are in test_heat_pass.gd); energy moves with
+## matter by the fine thermal mass (2^30: sand ONE 536_870_400, air ONE
+## 309_165), the chain of CellWorld.thermal_mass_fine_of.
 
 const H := preload("res://tests/unit/cell_test_helpers.gd")
 const ONE := FixedMath.FRAC_ONE
@@ -398,14 +400,15 @@ static func _test_gas_back_quanta() -> Dictionary:
 	## R_MIN_Q) = ONE, c_after = max(0, 52_428) = 52_428, frac = ONE -
 	## mul_div(52_428, ONE, ONE) = 996_148; the air moved back is (ONE *
 	## 996_148) >> 20 = 996_148 and 52_428 stays in the pore (R1). Energy
-	## follows by thermal mass (R2): the moved air's thermal mass is
-	## ((996_148 * 1258) >> 20 = 1195, then (1195 * 251_658) >> 20) = 286, its
-	## share mul_div(1378, 286, 301) = 1309, leaving 69 in the air cell; the
-	## sand then leaves a cell of thermal mass 524_287 + 286 = 524_573 holding
-	## 2_401_560 with mul_div(2_401_560, 524_287, 524_573) = 2_400_250, so the
-	## entered cell holds 69 + 2_400_250 = 2_400_319 and the vacated cell 1310,
-	## the total 2_401_629 kept. Break: push back taken / room (all the air),
-	## or carry energy by amount instead of thermal mass.
+	## follows by the fine thermal mass (R2, 2^30): the moved air's is
+	## (996_148 * 1258 * 251_658) >> 30 = 293_707 of the cell's 309_165, its
+	## share mul_div(1378, 293_707, 309_165) = 1309, leaving 69 in the air
+	## cell; the sand (fine 536_870_400) then leaves a cell of fine thermal
+	## mass 536_870_400 + 293_707 = 537_164_107 holding 2_401_560 with
+	## mul_div(2_401_560, 536_870_400, 537_164_107) = 2_400_246, so the entered
+	## cell holds 69 + 2_400_246 = 2_400_315 and the vacated cell 1314, the
+	## total 2_401_629 kept. Break: push back taken / room (all the air), or
+	## carry energy by amount instead of thermal mass.
 	var p := H.make_props()
 	var w := CellWorld.new(4, 4)
 	var target := w.idx(1, 3)
@@ -419,9 +422,9 @@ static func _test_gas_back_quanta() -> Dictionary:
 	var ok := (frac == 996_148 and ((ONE * frac) >> FixedMath.FRAC_SHIFT) == 996_148
 		and w.powder_amount(target) == ONE and H.gas_of(w, 1, 3, H.AIR) == 52_428
 		and H.gas_of(w, 1, 2, H.AIR) == 996_148 and w.powder_amount(src) == 0
-		and w.energy[target] == 2_400_319 and w.energy[src] == 1310
+		and w.energy[target] == 2_400_315 and w.energy[src] == 1314
 		and H.total_energy(w) == 2_401_629 and H.total_amount(w, H.AIR) == ONE)
-	var msg := ("expected frac 996148, target sand ONE air 52428 energy 2400319, source air 996148 energy 1310, "
+	var msg := ("expected frac 996148, target sand ONE air 52428 energy 2400315, source air 996148 energy 1314, "
 		+ "total 2401629; got frac %d, target sand %d air %d energy %d, source air %d sand %d energy %d, total %d") % [
 			frac, w.powder_amount(target), H.gas_of(w, 1, 3, H.AIR), w.energy[target],
 			H.gas_of(w, 1, 2, H.AIR), w.powder_amount(src), w.energy[src], H.total_energy(w)]
@@ -560,13 +563,14 @@ static func _test_rest_carry_zero() -> Dictionary:
 
 
 static func _test_sediment_handoff_energy() -> Dictionary:
-	## A source cell of sand ONE and air ONE (gas) at ambient: thermal mass
-	## 524_287 + 301 = 524_588, energy e_ambient = (524_588 * 293) >> 6 =
-	## 2_401_629. The sand hands off over water with the R2 share
-	## mul_div(2_401_629, 524_287, 524_588) = 2_400_250 in the request, and
-	## the source keeps 1379 for its air; the amounts leave the air where it
-	## is. Break: put the whole cell energy in the request, or forget to
-	## subtract it.
+	## A source cell of sand ONE and air ONE (gas) at ambient: coarse thermal
+	## mass 524_287 + 301 = 524_588, energy e_ambient = (524_588 * 293) >> 6 =
+	## 2_401_629. The sand hands off over water with the R2 share by the fine
+	## thermal mass (2^30): the sand's 536_870_400 of the cell's 536_870_400 +
+	## 309_165 = 537_179_565, mul_div(2_401_629, 536_870_400, 537_179_565) =
+	## 2_400_246 in the request, and the source keeps 1383 for its air; the
+	## amounts leave the air where it is. Break: put the whole cell energy in
+	## the request, or forget to subtract it.
 	var p := H.make_props()
 	var w := CellWorld.new(4, 4)
 	var src := w.idx(1, 2)
@@ -580,10 +584,10 @@ static func _test_sediment_handoff_energy() -> Dictionary:
 	var ok := e0 == 2_401_629 and w.spawn_requests.size() == 1
 	if ok:
 		var r: Dictionary = w.spawn_requests[0]
-		ok = (int(r["energy"]) == 2_400_250 and int(r["amount"]) == ONE and int(r["cell"]) == target
-			and int(r["substance"]) == H.SAND and w.energy[src] == 1379
+		ok = (int(r["energy"]) == 2_400_246 and int(r["amount"]) == ONE and int(r["cell"]) == target
+			and int(r["substance"]) == H.SAND and w.energy[src] == 1383
 			and w.energy[src] + int(r["energy"]) == e0 and H.gas_of(w, 1, 2, H.AIR) == ONE and w.count[src] == 1)
-	var msg := "expected source 2401629 before, request energy 2400250, source 1379 after with its air; got %d before, %s, source %d after, air %d" % [
+	var msg := "expected source 2401629 before, request energy 2400246, source 1383 after with its air; got %d before, %s, source %d after, air %d" % [
 		e0, _requests(w), w.energy[src], H.gas_of(w, 1, 2, H.AIR)]
 	return H.result("powder_sediment_handoff_energy", ok, msg)
 

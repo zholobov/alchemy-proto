@@ -14,9 +14,11 @@ extends RefCounted
 ## ambient air, a surplus beyond the deficits is pushed into the sky-adjacent
 ## cells, whose own mix leaves through the sky, and the pool's remainder is
 ## booked as left; both flows go to a GasLedger. The pool is a transient cell
-## for R2: its thermal mass is the sum of thermal_mass_of over what it holds,
-## recomputed before each give, and a delivery carries mul_div(pool energy,
-## thermal mass delivered, pool thermal mass). Every body here is integer-only:
+## for R2: its thermal mass is the sum of thermal_mass_fine_of over what it
+## holds (the fine 2^30 chain that energy transport uses, so a share of air
+## above three quanta carries its energy), recomputed before each give, and
+## a delivery carries mul_div(pool energy, fine thermal mass delivered, pool
+## fine thermal mass). Every body here is integer-only:
 ## products stay in 64 bits, divisions have non-negative operands and floor
 ## (D1, D4). The scratch arrays are members reused across runs, each with a
 ## fill count and grown only upward, and no Dictionary is read or iterated.
@@ -221,7 +223,7 @@ func _remove_surplus(world: CellWorld, props: CellProps, field: GasField, sleep:
 	## Q, taken from each gas portion in slot order (R1: the floor's
 	## remainder stays, so the cell keeps up to a quantum per portion):
 	##   share = mul_div(amount_i, delta, Q)                      FRAC, floor
-	##   s     = thermal_mass_of(share, sub)                      FRAC
+	##   s     = thermal_mass_fine_of(share, sub)                 FINE (2^30)
 	##   e     = energy_share(cell, s)                            ENERGY, R2, from the cell as it then is
 	## and the share with e goes into the pool, the cell's amount and energy
 	## reduced before its next portion is read (the same sequence as
@@ -248,7 +250,7 @@ func _remove_surplus(world: CellWorld, props: CellProps, field: GasField, sleep:
 			if share <= 0:
 				continue
 			var sub := world.substance[i]
-			var e := world.energy_share(cell, world.thermal_mass_of(share, sub, props), props)
+			var e := world.energy_share(cell, world.thermal_mass_fine_of(share, sub, props), props)
 			world.amount[i] -= share
 			world.energy[cell] -= e
 			_pool_amount[_pool_index(sub)] += share
@@ -262,12 +264,12 @@ func _remove_surplus(world: CellWorld, props: CellProps, field: GasField, sleep:
 
 
 func _pool_thermal_mass(world: CellWorld, props: CellProps) -> int:
-	## FRAC: the pool's thermal mass as a cell's is formed, the sum of
-	## thermal_mass_of over what it holds (each substance's product floored,
-	## then summed).
+	## FINE (2^30): the pool's thermal mass as a cell's is formed for energy
+	## transport, the sum of thermal_mass_fine_of over what it holds (each
+	## substance's product floored, then summed).
 	var mass := 0
 	for k in range(_pool_n):
-		mass += world.thermal_mass_of(_pool_amount[k], _pool_subs[k], props)
+		mass += world.thermal_mass_fine_of(_pool_amount[k], _pool_subs[k], props)
 	return mass
 
 
@@ -316,7 +318,7 @@ func _distribute(world: CellWorld, props: CellProps, field: GasField, sleep: Chu
 	## over its target. A sky body gives min(deficit_i, pool left), then the
 	## rest of the deficit after what the pool delivered as ambient air
 	## through add_with_energy with
-	##   e = energy_at(thermal_mass_of(rest, air), T_AMBIENT_Q)   ENERGY
+	##   e = energy_at_fine(thermal_mass_fine_of(rest, air), T_AMBIENT_Q)   ENERGY
 	## recorded as entered, so the cell lands on its target exactly.
 	## deficit_i * moved stays in 64 bits while the body moves fewer than 2^32
 	## quanta (4096 cells of gas) against a deficit below 2^31.
@@ -330,7 +332,7 @@ func _distribute(world: CellWorld, props: CellProps, field: GasField, sleep: Chu
 		pool_left = _pool_total()
 		if sky and air > 0 and deficit > received:
 			var rest := deficit - received
-			var e := world.energy_at(world.thermal_mass_of(rest, air, props), CellWorld.T_AMBIENT_Q)
+			var e := world.energy_at_fine(world.thermal_mass_fine_of(rest, air, props), CellWorld.T_AMBIENT_Q)
 			if world.add_with_energy(cell, air, rest, CellWorld.OWNER_GAS, e) >= 0:
 				ledger.add_entered(air, rest, e)
 				received += rest
@@ -342,8 +344,9 @@ func _deliver(world: CellWorld, props: CellProps, cell: int, give: int, pool_lef
 	## what the pool holds (R3: no dust skip; a share that floors to 0 stays
 	## in the pool and lands where it reaches one):
 	##   q_k     = mul_div(give, held_k, pool_left)                 FRAC, floor; held_k exactly when give == pool_left
-	##   s_given = Σ thermal_mass_of(q_k, sub_k) over the delivered substances
-	##   e       = _pool_energy_share(s_given, C_pool)              ENERGY, C_pool the pool's thermal mass before the give
+	##   s_given = Σ thermal_mass_fine_of(q_k, sub_k) over the delivered substances   FINE
+	##   e       = _pool_energy_share(s_given, C_pool)              ENERGY, C_pool the pool's fine
+	##                                                               thermal mass before the give
 	## the matter through add_portion and the energy once for the delivery,
 	## so energy follows thermal mass (R2) and the pool keeps the energy
 	## remainder; a substance the cell has no slot for stays in the pool. A
@@ -369,7 +372,7 @@ func _deliver(world: CellWorld, props: CellProps, cell: int, give: int, pool_lef
 			continue
 		_pool_amount[k] = held - q
 		received += q
-		s_given += world.thermal_mass_of(q, sub, props)
+		s_given += world.thermal_mass_fine_of(q, sub, props)
 	if received == 0:
 		return 0
 	var e := _pool_energy_share(s_given, c_pool)
@@ -427,7 +430,7 @@ func _give_to_sky(world: CellWorld, props: CellProps, ledger: GasLedger, cell: i
 	## the sky, per gas portion in slot order (R1: the floor's remainder
 	## stays):
 	##   g = mul_div(amount_i, out, q)                    FRAC, floor; amount_i exactly when out == q
-	##   e = energy_share(cell, thermal_mass_of(g, sub))  ENERGY, R2, from the cell as it then is
+	##   e = energy_share(cell, thermal_mass_fine_of(g, sub))  ENERGY, R2, from the cell as it then is
 	## each recorded as left; then it is compacted. Returns what it gave.
 	var q := world.gas_quantity(cell)
 	if q <= 0:
@@ -443,7 +446,7 @@ func _give_to_sky(world: CellWorld, props: CellProps, ledger: GasLedger, cell: i
 		if g <= 0:
 			continue
 		var sub := world.substance[i]
-		var e := world.energy_share(cell, world.thermal_mass_of(g, sub, props), props)
+		var e := world.energy_share(cell, world.thermal_mass_fine_of(g, sub, props), props)
 		world.amount[i] -= g
 		world.energy[cell] -= e
 		ledger.add_left(sub, g, e)
@@ -462,7 +465,7 @@ func _discard_pool(world: CellWorld, props: CellProps, ledger: GasLedger) -> voi
 		if held <= 0:
 			continue
 		var sub := _pool_subs[k]
-		var e := _flush_share(world, props, world.thermal_mass_of(held, sub, props))
+		var e := _flush_share(world, props, world.thermal_mass_fine_of(held, sub, props))
 		ledger.add_left(sub, held, e)
 		_pool_amount[k] = 0
 		_pool_energy -= e
@@ -483,7 +486,7 @@ func _flush_to(world: CellWorld, props: CellProps, cell: int) -> int:
 		if held <= 0:
 			continue
 		var sub := _pool_subs[k]
-		var e := _flush_share(world, props, world.thermal_mass_of(held, sub, props))
+		var e := _flush_share(world, props, world.thermal_mass_fine_of(held, sub, props))
 		if world.add_with_energy(cell, sub, held, CellWorld.OWNER_GAS, e) < 0:
 			continue
 		_pool_amount[k] = 0
