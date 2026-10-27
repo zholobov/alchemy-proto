@@ -457,9 +457,12 @@ func ambient_energy_of(amt: int, sub: int, props: CellProps) -> int:
 	## A full cell of air gives exactly e_ambient(301) = 1378, where the fine
 	## chain's own (309_165 * T_AMBIENT_Q) >> 32 would read 1382; 100_000
 	## quanta give mul_div(1378, 29_484, 309_165) = 131; a full cell of water
-	## 4_800_512. e_full below 2^31 times a fine mass below 2^32 fits.
-	var e_full := e_ambient(thermal_mass_of(FixedMath.FRAC_ONE, sub, props))
+	## 4_800_512; 0 for the empty id or a massless substance (a full cell's
+	## fine mass 0). e_full below 2^31 times a fine mass below 2^32 fits.
 	var s_full := thermal_mass_fine_of(FixedMath.FRAC_ONE, sub, props)
+	if s_full == 0:
+		return 0
+	var e_full := e_ambient(thermal_mass_of(FixedMath.FRAC_ONE, sub, props))
 	return FixedMath.mul_div(e_full, thermal_mass_fine_of(amt, sub, props), s_full)
 
 

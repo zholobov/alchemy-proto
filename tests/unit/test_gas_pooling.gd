@@ -44,6 +44,7 @@ static func run_tests() -> Array:
 		_test_full_exit_cell_overflows(),
 		_test_sealed_conserves_exactly(),
 		_test_remainder_to_lowest_giver(),
+		_test_return_fallback_chain(),
 		_test_energy_follows_mass(),
 		_test_sky_entered_energy(),
 		_test_sky_rest_after_floors(),
@@ -1220,6 +1221,92 @@ static func _test_remainder_to_lowest_giver() -> Dictionary:
 			str(expected_q), str(expected_e), e0, p_body, str(q), str(w.energy), H.total_amount(w, H.AIR),
 			H.total_energy(w), sleep.changed[0], sleep.changed[1]]
 	return H.result("pooling_remainder_to_lowest_giver", ok, msg)
+
+
+static func _test_return_fallback_chain() -> Dictionary:
+	## R1's pool rule when the lowest-index giver has no slot for a pool
+	## substance: that substance goes on to the next giver, nothing is
+	## dropped and the pool ends empty of matter and energy. 16x1 sealed, air
+	## ONE in every cell at ambient, then cell 0 holding five body portions of
+	## iron ONE / 100 = 10_485 (owners OWNER_BODY_BASE + k, room 996_151) and
+	## air 996_151 + 30_000, its six slots full (energy 209_105, fine thermal
+	## mass 46_775_953); cell 9 air ONE + 20_000 + steam 40_000 (energy 1455,
+	## fine 327_347); cells 4 and 12 air ONE - 45_000 (energy 1318, fine
+	## 295_897). ΣQ = ΣC, so p = ONE; deltas 30_000 at cell 0 (beyond its band
+	## (5242 * 996_151) >> 20 = 4979), 60_000 at cell 9, -45_000 at cells 4
+	## and 12, 0 elsewhere; the pool's substances are air then steam. Cell 0
+	## gives 30_000 (fine 8845) with mul_div(209_105, 8845, 46_775_953) = 39;
+	## cell 9 gives air mul_div(1_068_576, 60_000, 1_108_576) = 57_835 (fine
+	## 17_052) with mul_div(1455, 17_052, 327_347) = 75 and steam
+	## mul_div(40_000, 60_000, 1_108_576) = 2164 (fine 664) with mul_div(1380,
+	## 664, 310_295) = 2, keeping air 1_010_741 + steam 37_836 at 1378 (R1: a
+	## quantum of its 60_000 stays); the pool holds air 87_835 + steam 2164,
+	## 89_999 against D 90_000, with 116 over fine thermal mass 26_561. Cell
+	## 4 takes mul_div(45_000, 89_999, 90_000) = 44_999: air mul_div(44_999,
+	## 87_835, 89_999) = 43_917 and steam mul_div(44_999, 2164, 89_999) =
+	## 1081, 44_998 in all (fine 13_280) with mul_div(116, 13_280, 26_561) =
+	## 57; cell 12 takes 44_999 of the pool's 45_001 (air 43_918 + steam
+	## 1083): air mul_div(44_999, 43_918, 45_001) = 43_916 and steam
+	## mul_div(44_999, 1083, 45_001) = 1082, 44_998 (fine 13_280, the pool's)
+	## with the remaining 59. The pool's remainder is air 2 + steam 1 with no
+	## energy: cell 0, the lowest-index giver, takes the air (it holds air)
+	## but has no slot for the steam (overflow 1), which goes on to cell 9,
+	## the next giver, which holds steam. After: cell 0 air 996_153, count 6,
+	## no steam, energy 209_066; cell 9 air 1_010_741 + steam 37_837 at 1378;
+	## cell 4 air 1_047_493 + steam 1081 at 1375; cell 12 air 1_047_492 +
+	## steam 1082 at 1377; air 16_684_791, steam 40_000 and energy 229_732
+	## before and after; the pool's matter and energy 0; both chunks marked;
+	## touched [0, 9, 4, 12]. Break: drop a refused substance (steam total
+	## 39_999), stop the return at the lowest-index giver (the same), or add
+	## the refused steam to cell 0 regardless (a seventh portion).
+	var w := CellWorld.new(16, 1)
+	var p := H.make_props()
+	for x in range(16):
+		_gas(w, x, 0, H.AIR, ONE)
+	w.amount[0] = 0
+	w.compact(0)
+	for k in range(CellWorld.SLOTS - 1):
+		w.add_portion(0, H.IRON, ONE / 100, BODY + k)
+	var room0 := w.room(0)
+	_gas(w, 0, 0, H.AIR, room0 + 30_000)
+	_gas(w, 9, 0, H.AIR, 20_000)
+	_gas(w, 9, 0, H.STEAM, 40_000)
+	w.amount[4 * CellWorld.SLOTS] -= 45_000
+	w.amount[12 * CellWorld.SLOTS] -= 45_000
+	var field := _field(w, p)
+	var e0 := H.total_energy(w)
+	var air0 := H.total_amount(w, H.AIR)
+	var e_zero_0 := w.energy[0]
+	var e_nine_0 := w.energy[9]
+	var p_body := _body_pressure(field)
+	var sleep := H.awake(w)
+	var pooling := GasPooling.new()
+	pooling.run(w, p, field, sleep, GasLedger.new())
+	var ok := (room0 == 996_151 and field.capacity[0] == 996_151 and e0 == 229_732 and air0 == 16_684_791
+		and e_zero_0 == 209_105 and e_nine_0 == 1455 and p_body == ONE
+		and H.gas_of(w, 0, 0, H.AIR) == 996_153 and w.count[0] == CellWorld.SLOTS and H.gas_of(w, 0, 0, H.STEAM) == 0
+		and w.energy[0] == 209_066 and H.gas_of(w, 9, 0, H.AIR) == 1_010_741 and H.gas_of(w, 9, 0, H.STEAM) == 37_837
+		and w.energy[9] == 1378 and H.gas_of(w, 4, 0, H.AIR) == 1_047_493 and H.gas_of(w, 4, 0, H.STEAM) == 1081
+		and w.energy[4] == 1375 and H.gas_of(w, 12, 0, H.AIR) == 1_047_492 and H.gas_of(w, 12, 0, H.STEAM) == 1082
+		and w.energy[12] == 1377 and H.total_amount(w, H.AIR) == air0 and H.total_amount(w, H.STEAM) == 40_000
+		and H.total_energy(w) == e0 and w.overflow_count == 1 and pooling._pool_energy == 0
+		and pooling._pool_total() == 0 and sleep.changed[0] == 1 and sleep.changed[1] == 1
+		and field.touched == PackedInt32Array([0, 9, 4, 12]))
+	var msg := ("expected room 996_151 and capacity 996_151 for cell 0 at 209_105, cell 9 at 1455, energy 229_732, air "
+		+ "16_684_791, p ONE; after: cell 0 air 996_153 (count 6, no steam) at 209_066, cell 9 air 1_010_741 + steam "
+		+ "37_837 at 1378, cell 4 air 1_047_493 + steam 1081 at 1375, cell 12 air 1_047_492 + steam 1082 at 1377, air "
+		+ "and energy conserved, steam 40_000, overflow 1, the pool empty with energy 0, changed [1, 1], touched "
+		+ "[0, 9, 4, 12]; got room %d capacity %d, %d, %d, energy %d, air %d, p %d; after: cell 0 air %d (count %d, "
+		+ "steam %d) at %d, cell 9 air %d + steam %d at %d, cell 4 air %d + steam %d at %d, cell 12 air %d + steam "
+		+ "%d at %d, air %d, steam %d, energy %d, overflow %d, pool %d with energy %d, changed [%d, %d], touched "
+		+ "%s") % [
+			room0, field.capacity[0], e_zero_0, e_nine_0, e0, air0, p_body, H.gas_of(w, 0, 0, H.AIR), w.count[0],
+			H.gas_of(w, 0, 0, H.STEAM), w.energy[0], H.gas_of(w, 9, 0, H.AIR), H.gas_of(w, 9, 0, H.STEAM), w.energy[9],
+			H.gas_of(w, 4, 0, H.AIR), H.gas_of(w, 4, 0, H.STEAM), w.energy[4], H.gas_of(w, 12, 0, H.AIR),
+			H.gas_of(w, 12, 0, H.STEAM), w.energy[12], H.total_amount(w, H.AIR), H.total_amount(w, H.STEAM),
+			H.total_energy(w), w.overflow_count, pooling._pool_total(), pooling._pool_energy, sleep.changed[0],
+			sleep.changed[1], str(field.touched)]
+	return H.result("pooling_return_fallback_chain", ok, msg)
 
 
 static func _test_energy_follows_mass() -> Dictionary:

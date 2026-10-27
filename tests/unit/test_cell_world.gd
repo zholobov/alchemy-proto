@@ -1104,9 +1104,11 @@ static func _test_ambient_energy_of() -> Dictionary:
 	## 29_484, 309_165) = 131; 629_146 (fine 185_499) give 826; one quantum
 	## (fine 0) gives 0. Water: a full cell gives e_ambient(1_048_576) =
 	## 19_202_048 >> 2 = 4_800_512 and half a cell 2_400_256, its set_ambient
-	## figure. Break: form the energy from the fine mass and the temperature
-	## directly (1382 for a full cell of air), or from the parcel's coarse
-	## thermal mass (100_000 quanta would give 128).
+	## figure. The empty id 0 (density_q 0, a full cell's fine mass 0) gives 0
+	## rather than dividing by zero. Break: form the energy from the fine mass
+	## and the temperature directly (1382 for a full cell of air), from the
+	## parcel's coarse thermal mass (100_000 quanta would give 128), or
+	## without the zero guard (the empty id divides by zero).
 	var w := CellWorld.new(4, 4)
 	var p := H.make_props()
 	var half := w.idx(0, 0)
@@ -1115,11 +1117,13 @@ static func _test_ambient_energy_of() -> Dictionary:
 	var ok := (w.ambient_energy_of(ONE, H.AIR, p) == 1378 and w.e_ambient(301) == 1378
 		and w.ambient_energy_of(100_000, H.AIR, p) == 131 and w.ambient_energy_of(629_146, H.AIR, p) == 826
 		and w.ambient_energy_of(1, H.AIR, p) == 0 and w.ambient_energy_of(ONE, H.WATER, p) == 4_800_512
-		and w.ambient_energy_of(ONE / 2, H.WATER, p) == 2_400_256 and w.energy[half] == 2_400_256)
+		and w.ambient_energy_of(ONE / 2, H.WATER, p) == 2_400_256 and w.energy[half] == 2_400_256
+		and w.thermal_mass_fine_of(ONE, 0, p) == 0 and w.ambient_energy_of(ONE, 0, p) == 0)
 	var msg := ("expected air ONE 1378 (e_ambient(301) 1378), air 100000 131, air 629146 826, air 1 quantum 0, water "
-		+ "ONE 4800512, water ONE/2 2400256 equal to its set_ambient energy; got %d (%d), %d, %d, %d, %d, %d "
-		+ "against %d") % [
+		+ "ONE 4800512, water ONE/2 2400256 equal to its set_ambient energy, the empty id 0; got %d (%d), %d, %d, "
+		+ "%d, %d, %d against %d, empty id %d") % [
 			w.ambient_energy_of(ONE, H.AIR, p), w.e_ambient(301), w.ambient_energy_of(100_000, H.AIR, p),
 			w.ambient_energy_of(629_146, H.AIR, p), w.ambient_energy_of(1, H.AIR, p),
-			w.ambient_energy_of(ONE, H.WATER, p), w.ambient_energy_of(ONE / 2, H.WATER, p), w.energy[half]]
+			w.ambient_energy_of(ONE, H.WATER, p), w.ambient_energy_of(ONE / 2, H.WATER, p), w.energy[half],
+			w.ambient_energy_of(ONE, 0, p)]
 	return H.result("world_ambient_energy_of", ok, msg)

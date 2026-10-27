@@ -469,6 +469,7 @@ func _discard_pool(world: CellWorld, props: CellProps, ledger: GasLedger) -> voi
 		ledger.add_left(sub, held, e)
 		_pool_amount[k] = 0
 		_pool_energy -= e
+	# A guard no path reaches: a take-all delivery and the last flush carry all the pool's energy.
 	if _pool_energy > 0:
 		ledger.energy_left += _pool_energy
 		_pool_energy = 0
@@ -510,6 +511,7 @@ func _return_remainder(world: CellWorld, props: CellProps, field: GasField, slee
 			break
 		var cell := _surplus[k] if k < _surplus_n else _deficit[k - _surplus_n]
 		_note_change(field, sleep, cell, _flush_to(world, props, cell), field.capacity[cell])
+	# A guard no path reaches: a take-all delivery and the last flush carry all the pool's energy.
 	if _pool_energy > 0:
 		var lowest := _surplus[0]
 		world.energy[lowest] += _pool_energy
