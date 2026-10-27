@@ -1,0 +1,297 @@
+class_name GasAdvection
+extends RefCounted
+## Buoyant advection in whole-cell exchanges over the integer CellWorld (gas
+## design 4.4 and 9.1 as amended by the exact arithmetic design 2026-10-20:
+## the column-parallel substeps of S1, the carry in POS_ONE accumulating the
+## FRAC_ONE lift, the exchange in quanta with the remainder staying by R1,
+## energy by the fine thermal mass by R2, no dust by R3, and the carries in
+## the world state by P6). Every body here is integer-only: products stay in
+## 64 bits, divisions have non-negative operands and floor (D1, D4), and
+## each chain is written in its function's comment.
+##
+## A tick is RISE_SUBSTEPS substeps over a list of columns made once at the
+## start of the run: from the refreshed field, every column holding a gas
+## portion with a positive lift in an origin cell of an active chunk. A
+## parcel never leaves its column and an exchange changes only the two cells
+## of one column, so a column off the list stays as it is through the tick
+## and the list is exact; a uniform atmosphere lists nothing. Each substep
+## treats every listed column as a work unit and walks it top-down, so a
+## parcel that rose into the cell above is not processed again in the
+## substep and a parcel below sees what came down. The carry is the cell's
+## and grows once per substep, fed by the first gas portion in slot order
+## with a positive lift; that portion exchanges one cell up when the carry
+## reaches POS_ONE and its cell-mates wait for a later substep, so a cell
+## moves at most one portion one cell per substep, ten per tick at full
+## lift. A unit reads and writes only its own cells, so the order of units
+## is free and reverse_units proves it. Origins are the free and pile cells
+## of active chunks; wall, closed and sky cells are never origins (a sky
+## cell is a target, and entering it ends a parcel's motion), and a cell of
+## a sleeping chunk may be a target. Heavy gas sinks because the lighter gas
+## beneath it rises through it: there is no downward walk.
+
+## Substeps per tick: 100 cells per second over TICK_HZ 10, one cell per
+## substep at full lift (gas design 4.4's RISE_SPEED).
+const RISE_SUBSTEPS := 10
+
+## Tests only: the listed columns processed in descending order. The units
+## share no writes, so the result must not change.
+var reverse_units := false
+## The number of columns the last run listed and walked, for tests and the
+## probe.
+var visited_columns := 0
+
+## The listed columns, sized once to the world's width (S5); _columns_n
+## filled.
+var _columns := PackedInt32Array()
+var _columns_n := 0
+## The parcel's substance as a one-entry list for CellWorld.can_take.
+var _one := PackedInt32Array([0])
+## The upper cell's gas mix read by _exchange: slot array index, substance
+## and amount per gas portion in slot order, _mix_n filled; the amounts are
+## overwritten with the shares that come down and _mix_energy holds their
+## energy shares.
+var _mix_slots := PackedInt32Array()
+var _mix_subs := PackedInt32Array()
+var _mix_amounts := PackedInt64Array()
+var _mix_energy := PackedInt64Array()
+var _mix_n := 0
+
+
+func run(world: CellWorld, props: CellProps, field: GasField, sleep: ChunkSleep) -> void:
+	## One advection tick: the column list from the refreshed field, then
+	## RISE_SUBSTEPS substeps, each walking every listed column top-down as a
+	## work unit. The scratch is sized to the world once.
+	_size_scratch(world.width)
+	_list_columns(world, props, field, sleep)
+	visited_columns = _columns_n
+	for _k in range(RISE_SUBSTEPS):
+		for u in range(_columns_n):
+			_rise_column(world, props, field, sleep, _columns[(_columns_n - 1 - u) if reverse_units else u])
+
+
+func _size_scratch(width: int) -> void:
+	## Sizes the column list for the world's width and the mix tables for
+	## the slots, once.
+	if _columns.size() != width:
+		_columns.resize(width)
+	if _mix_slots.size() < CellWorld.SLOTS:
+		_mix_slots.resize(CellWorld.SLOTS)
+		_mix_subs.resize(CellWorld.SLOTS)
+		_mix_amounts.resize(CellWorld.SLOTS)
+		_mix_energy.resize(CellWorld.SLOTS)
+
+
+func _list_columns(world: CellWorld, props: CellProps, field: GasField, sleep: ChunkSleep) -> void:
+	## Lists, in ascending order, every column with an origin cell of an
+	## active chunk holding a rising portion (_rising_slot from the field's
+	## caches). An origin without one is at rest and its carry is cleared
+	## here, so a column off the list holds no carry a substep would have
+	## cleared: the list is exact for the tick.
+	_columns_n = 0
+	for x in range(world.width):
+		var listed := false
+		var cx := x / CellWorld.CHUNK
+		for cy in range(sleep.chunks_y):
+			if sleep.active[cy * sleep.chunks_x + cx] == 0:
+				continue
+			var y1 := mini((cy + 1) * CellWorld.CHUNK, world.height)
+			for y in range(cy * CellWorld.CHUNK, y1):
+				var cell := y * world.width + x
+				if not _is_origin(field, cell):
+					continue
+				if _rising_slot(world, props, field, cell, cell - world.width if y > 0 else -1) >= 0:
+					listed = true
+				else:
+					_set_carry(world, sleep, cell, -1, 0)
+		if listed:
+			_columns[_columns_n] = x
+			_columns_n += 1
+
+
+func _rise_column(world: CellWorld, props: CellProps, field: GasField, sleep: ChunkSleep, x: int) -> void:
+	## One column unit of a substep: its origin cells top-down, a chunk row
+	## skipped whole while asleep, each stepped toward the cell above (none
+	## on row 0).
+	var cx := x / CellWorld.CHUNK
+	for cy in range(sleep.chunks_y):
+		if sleep.active[cy * sleep.chunks_x + cx] == 0:
+			continue
+		var y1 := mini((cy + 1) * CellWorld.CHUNK, world.height)
+		for y in range(cy * CellWorld.CHUNK, y1):
+			var cell := y * world.width + x
+			if _is_origin(field, cell):
+				_process_cell(world, props, field, sleep, cell, cell - world.width if y > 0 else -1)
+
+
+func _process_cell(world: CellWorld, props: CellProps, field: GasField, sleep: ChunkSleep, cell: int,
+		u: int) -> void:
+	## One origin cell of a substep: the first gas portion in slot order
+	## with a positive lift toward u (-1 on row 0) feeds the cell's carry by
+	## the rule of _advance and exchanges when the carry reaches POS_ONE; its
+	## cell-mates wait for a later substep. A cell without a rising portion
+	## holds parcels at rest, which carry nothing: its carry is cleared.
+	var s := _rising_slot(world, props, field, cell, u)
+	if s < 0:
+		_set_carry(world, sleep, cell, -1, 0)
+		return
+	var f := _lift(props, field, cell, world.substance[cell * CellWorld.SLOTS + s], u)
+	_advance(world, props, field, sleep, cell, s, u, f)
+
+
+func _advance(world: CellWorld, props: CellProps, field: GasField, sleep: ChunkSleep, cell: int, s: int,
+		u: int, f: int) -> void:
+	## The carry rule for the cell's first rising portion, slot s of
+	## substance sub with lift f (FRAC) toward u, applied once per substep
+	## per cell. The carry belongs to one substance: the portion continues
+	## the cell's carry when rise_carry_sub is sub and starts from 0 when
+	## the carry is another parcel's.
+	##   inc   = (f * POS_ONE) >> FRAC_SHIFT       2^20 * 2^16 -> 2^16, floor
+	##   carry = (rise_carry[cell] if rise_carry_sub[cell] == sub else 0) + inc   POS_ONE: cells of rise
+	## Below POS_ONE the carry is stored for sub (a positive lift with a
+	## short carry keeps it); an f below 16 floors to inc 0 and changes
+	## nothing. At POS_ONE the portion exchanges one cell up by _exchange
+	## with the pair permeability min(perm[cell], perm[u]): the origin's
+	## carry is cleared, carry - POS_ONE travels with the parcel to u,
+	## overwriting any carry there, unless u is a sky cell, where the
+	## parcel's motion ends and nothing is carried; a refused exchange or an
+	## up of 0 also leaves the origin's carry 0 (the parcel is at rest this
+	## substep). Both cells of an exchange are compacted (R3: the pass that
+	## empties a slot drops it), refreshed in the field and marked. A carry
+	## write that changes the stored value marks the cell, because the carry
+	## is state (P5): a chunk holding a growing carry stays awake.
+	var i := cell * CellWorld.SLOTS + s
+	var sub := world.substance[i]
+	var carry := world.rise_carry[cell] if world.rise_carry_sub[cell] == sub else 0
+	carry += (f * FixedMath.POS_ONE) >> FixedMath.FRAC_SHIFT
+	if carry < FixedMath.POS_ONE:
+		_set_carry(world, sleep, cell, sub, carry)
+		return
+	var up := _exchange(world, props, cell, u, s, mini(field.perm[cell], field.perm[u]))
+	_set_carry(world, sleep, cell, -1, 0)
+	if up <= 0:
+		return
+	world.compact(cell)
+	world.compact(u)
+	field.refresh_cell(world, props, cell)
+	field.refresh_cell(world, props, u)
+	sleep.mark_cell(cell)
+	sleep.mark_cell(u)
+	if field.kind[u] != GasField.KIND_SKY:
+		_set_carry(world, sleep, u, sub, carry - FixedMath.POS_ONE)
+
+
+func _exchange(world: CellWorld, props: CellProps, cur: int, u: int, slot: int, perm_pair: int) -> int:
+	## One exchange: up of the parcel at slot of cur goes up into u and the
+	## same up of u's gas mix comes down into cur, so the pair's quantities
+	## are unchanged up to the floors of R1. With q the parcel's live amount
+	## and Q_u the live sum of u's gas portions (zero-amount slots, empty by
+	## R3, are not part of the mix):
+	##   up      = (min(q, Q_u) * perm_pair) >> FRAC_SHIFT     2^20 * 2^20 -> 2^20, floor
+	##   share_m = (amount_m * up) / Q_u                        per portion of the mix, floor; the remainder stays in u (R1)
+	##   e_up    = energy_share(cur, thermal_mass_fine_of(up, s))          ENERGY, floor (R2, the fine chain)
+	##   e_m     = energy_share(u, thermal_mass_fine_of(share_m, sub_m))   ENERGY, floor, from u's state before the move
+	## Refused, touching nothing, unless u can take the parcel's substance
+	## and cur every substance of the mix: both slot checks run before
+	## anything moves, so a refusal has nothing to roll back and the adds
+	## below cannot fail; an up of 0 (a sealed pair, or a parcel or mix too
+	## small for the permeability) is refused the same way. Every energy
+	## share is formed from the state before either side moves (R2 takes the
+	## cell's thermal mass before the move), then the parcel and the shares
+	## are removed and added with those energies; a share of 0 moves nothing.
+	## The mix is read into the member tables, not fresh arrays (S5).
+	## Returns what went up, or 0 when refused.
+	var i := cur * CellWorld.SLOTS + slot
+	var s := world.substance[i]
+	_one[0] = s
+	if not world.can_take(u, _one, CellWorld.OWNER_GAS):
+		return 0
+	_mix_n = 0
+	var base_u := u * CellWorld.SLOTS
+	var q_u := 0
+	for t in range(world.count[u]):
+		var j := base_u + t
+		if world.owner[j] == CellWorld.OWNER_GAS and world.amount[j] > 0:
+			_mix_slots[_mix_n] = j
+			_mix_subs[_mix_n] = world.substance[j]
+			_mix_amounts[_mix_n] = world.amount[j]
+			q_u += world.amount[j]
+			_mix_n += 1
+	if q_u <= 0 or not world.can_take(cur, _mix_subs, CellWorld.OWNER_GAS, _mix_n):
+		return 0
+	var up := (mini(world.amount[i], q_u) * perm_pair) >> FixedMath.FRAC_SHIFT
+	if up <= 0:
+		return 0
+	var e_up := world.energy_share(cur, world.thermal_mass_fine_of(up, s, props), props)
+	var e_down := 0
+	for m in range(_mix_n):
+		var share := (_mix_amounts[m] * up) / q_u
+		_mix_amounts[m] = share
+		_mix_energy[m] = world.energy_share(u, world.thermal_mass_fine_of(share, _mix_subs[m], props), props)
+		e_down += _mix_energy[m]
+	world.amount[i] -= up
+	world.energy[cur] -= e_up
+	for m in range(_mix_n):
+		world.amount[_mix_slots[m]] -= _mix_amounts[m]
+	world.energy[u] -= e_down
+	for m in range(_mix_n):
+		if _mix_amounts[m] > 0:
+			world.add_with_energy(cur, _mix_subs[m], _mix_amounts[m], CellWorld.OWNER_GAS, _mix_energy[m])
+	world.add_with_energy(u, s, up, CellWorld.OWNER_GAS, e_up)
+	return up
+
+
+static func _rising_slot(world: CellWorld, props: CellProps, field: GasField, cell: int, u: int) -> int:
+	## Slot of the first gas portion of cell, in slot order, with a positive
+	## lift toward u; -1 when none rises (a zero-amount slot is empty, R3).
+	var base := cell * CellWorld.SLOTS
+	for s in range(world.count[cell]):
+		var i := base + s
+		if world.owner[i] != CellWorld.OWNER_GAS or world.amount[i] <= 0:
+			continue
+		if _lift(props, field, cell, world.substance[i], u) > 0:
+			return s
+	return -1
+
+
+static func _lift(props: CellProps, field: GasField, cell: int, sub: int, u: int) -> int:
+	## FRAC: the lift of a parcel of sub in cell toward u, from the field's
+	## caches (gas design 4.4's f). 0 off the grid (u -1), toward a wall or
+	## closed cell, or when u holds no gas (index 0); else the parcel's
+	## weight at its cell's temperature against u's density index:
+	##   w = (density_q[sub] * tau[cell]) >> FRAC_SHIFT          2^20 * 2^20 -> 2^20, floor
+	##   f = clamp(mul_div(d_u - w, FRAC_ONE, d_u), 0, FRAC_ONE)  floor; formed only when w < d_u,
+	##       so the operands are non-negative (D1); 0 when w >= d_u
+	## Full lift is the limit of a weightless parcel and no gas with mass
+	## reaches it.
+	if u < 0:
+		return 0
+	var k := field.kind[u]
+	if k == GasField.KIND_WALL or k == GasField.KIND_CLOSED:
+		return 0
+	var d_u := field.density[u]
+	if d_u <= 0:
+		return 0
+	var w := (props.density_q[sub] * field.tau[cell]) >> FixedMath.FRAC_SHIFT
+	if w >= d_u:
+		return 0
+	return clampi(FixedMath.mul_div(d_u - w, FixedMath.FRAC_ONE, d_u), 0, FixedMath.FRAC_ONE)
+
+
+static func _is_origin(field: GasField, cell: int) -> bool:
+	## Whether the cell is an origin: free or pile by the field's cached
+	## kind. Wall, closed and sky cells are never walked.
+	var k := field.kind[cell]
+	return k == GasField.KIND_FREE or k == GasField.KIND_PILE
+
+
+static func _set_carry(world: CellWorld, sleep: ChunkSleep, cell: int, sub: int, carry: int) -> void:
+	## Stores carry for sub at the cell (no substance when the carry is 0,
+	## so a cell at rest reads -1 and 0) and marks the cell when the stored
+	## value changed: the carry is state (P5).
+	if carry == 0:
+		sub = -1
+	if world.rise_carry[cell] == carry and world.rise_carry_sub[cell] == sub:
+		return
+	world.rise_carry[cell] = carry
+	world.rise_carry_sub[cell] = sub
+	sleep.mark_cell(cell)

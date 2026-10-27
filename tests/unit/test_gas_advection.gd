@@ -1,0 +1,1048 @@
+class_name TestGasAdvection
+extends RefCounted
+## Unit tests for the integer GasAdvection (gas design 4.4 and 9.1 as amended
+## by the exact arithmetic design 2026-10-20: RISE_SUBSTEPS column-parallel
+## substeps of S1, the carry in POS_ONE accumulating the FRAC_ONE lift, the
+## exchange in quanta with the remainder staying, R1, energy by the fine
+## thermal mass, R2, no dust, R3, and the carries in the world state, P6).
+## Every expected value is an integer derived in the test's comment from the
+## chains of the pass, the field and the world; every assertion is an exact
+## equality. Facts of make_props used throughout: air ONE has mass 1258,
+## thermal mass 301, e_ambient 1378 and fine thermal mass 309_165; steam ONE
+## has mass 629, thermal mass (629 * 524_288) >> 20 = 314, e_ambient
+## floor(314 * 293 / 64) = 1437 and fine thermal mass 322_048; a cell of
+## ambient air reads tau ONE and density index 1258, a cell of ambient steam
+## 629. The lift of steam under ambient air is mul_div(1258 - ((629 * ONE)
+## >> 20), ONE, 1258) = 629 * 2^20 / 1258 = 524_288, half, and the carry
+## grows by (524_288 * POS_ONE) >> 20 = 32_768 per substep, so such a parcel
+## moves at every even substep: five cells a tick.
+
+const H := preload("res://tests/unit/cell_test_helpers.gd")
+const ONE := FixedMath.FRAC_ONE
+const POS := FixedMath.POS_ONE
+const GAS := CellWorld.OWNER_GAS
+const POWDER := CellWorld.OWNER_POWDER
+const LIQUID := CellWorld.OWNER_LIQUID
+const BODY := CellWorld.OWNER_BODY_BASE
+const TEMP := FixedMath.TEMP_SHIFT
+
+## e_ambient(301) = floor(301 * 293 / 64).
+const E_AIR_293 := 1378
+## e_ambient(314) = floor(314 * 293 / 64) = floor(1437.53).
+const E_STEAM_293 := 1437
+## energy_at(314, 353 << 16) = floor(314 * 353 / 64) = floor(1731.9).
+const E_STEAM_353 := 1731
+## energy_at(301, 373 << 16) = floor(301 * 373 / 64) = floor(1754.27).
+const E_AIR_373 := 1754
+## The increment of a half lift: (524_288 * POS_ONE) >> 20.
+const INC_HALF := 32_768
+
+
+static func run_tests() -> Array:
+	return [
+		_test_half_lift_five_cells(),
+		_test_near_full_lift_nine_cells(),
+		_test_exchange_quanta(),
+		_test_remainder_stays(),
+		_test_carry_in_world(),
+		_test_skips_columns_without_lift(),
+		_test_unit_order_independent(),
+		_test_sleeping_exact(),
+		_test_conserves_quanta(),
+		_test_sweeps_top_down(),
+		_test_exchange_keeps_pressure_and_energy(),
+		_test_hot_air_convects(),
+		_test_stops_at_wall_closed_and_sealed_pile(),
+		_test_splits_at_a_cell_with_less_gas(),
+		_test_pile_pore_per_step(),
+		_test_carry_accumulates(),
+		_test_heavy_gas_sinks(),
+		_test_enters_sky_and_stops(),
+		_test_crosses_into_sleeping_chunk(),
+		_test_refused_by_full_cell(),
+		_test_carry_erased_when_substance_gone(),
+		_test_constants(),
+	]
+
+
+static func _gas(w: CellWorld, x: int, y: int, sub: int, amt: int) -> void:
+	## Adds amt of sub as gas at (x, y).
+	w.add_portion(w.idx(x, y), sub, amt, GAS)
+
+
+static func _air_column(w: CellWorld, rows: int) -> void:
+	## Air ONE in rows 0 to rows - 1 of a one-cell-wide world.
+	for y in range(rows):
+		_gas(w, 0, y, H.AIR, ONE)
+
+
+static func _rows_with(w: CellWorld, sub: int) -> PackedInt32Array:
+	## Rows of a one-cell-wide world holding sub as gas, ascending.
+	var rows := PackedInt32Array()
+	for y in range(w.height):
+		if H.gas_of(w, 0, y, sub) > 0:
+			rows.append(y)
+	return rows
+
+
+static func _ambient_field(w: CellWorld, p: CellProps) -> GasField:
+	## Every cell's energy at ambient for what it holds, then a refreshed field.
+	w.reset_energy_ambient(p)
+	return _refreshed(w, p)
+
+
+static func _refreshed(w: CellWorld, p: CellProps) -> GasField:
+	## A refreshed field over the world as it is.
+	var f := GasField.new(w)
+	f.refresh_all(w, p)
+	return f
+
+
+static func _run(w: CellWorld, p: CellProps, field: GasField, sleep: ChunkSleep) -> GasAdvection:
+	## One tick of a fresh pass; returns the pass for a test that reads it.
+	var adv := GasAdvection.new()
+	adv.run(w, p, field, sleep)
+	return adv
+
+
+static func _no_carry(w: CellWorld) -> bool:
+	## Whether every cell's rise carry is 0 with no substance.
+	for cell in range(w.cell_count):
+		if w.rise_carry[cell] != 0 or w.rise_carry_sub[cell] != -1:
+			return false
+	return true
+
+
+static func _carries(w: CellWorld) -> String:
+	## "(x,y) sub carry" for every cell whose carry or carry substance is set.
+	var parts := PackedStringArray()
+	for cell in range(w.cell_count):
+		if w.rise_carry[cell] != 0 or w.rise_carry_sub[cell] != -1:
+			parts.append("(%d,%d) %d %d" % [w.cell_x(cell), w.cell_y(cell), w.rise_carry_sub[cell], w.rise_carry[cell]])
+	return "[" + ", ".join(parts) + "]"
+
+
+static func _carry_is(w: CellWorld, cell: int, sub: int, carry: int) -> bool:
+	## Whether the cell holds exactly this carry for this substance.
+	return w.rise_carry_sub[cell] == sub and w.rise_carry[cell] == carry
+
+
+static func _cells_text(w: CellWorld) -> String:
+	## "(x,y) [sub amount owner ...] e energy" for every non-empty cell.
+	var parts := PackedStringArray()
+	for cell in range(w.cell_count):
+		if w.count[cell] == 0:
+			continue
+		var slots := PackedStringArray()
+		for s in range(w.count[cell]):
+			var i := cell * CellWorld.SLOTS + s
+			slots.append("%d:%d/%d" % [w.substance[i], w.amount[i], w.owner[i]])
+		parts.append("(%d,%d) [%s] e %d" % [w.cell_x(cell), w.cell_y(cell), " ".join(slots), w.energy[cell]])
+	return "[" + ", ".join(parts) + "]"
+
+
+static func _level(w: CellWorld, q: int) -> bool:
+	## Whether every cell's gas quantity is q.
+	for cell in range(w.cell_count):
+		if w.gas_quantity(cell) != q:
+			return false
+	return true
+
+
+static func _test_half_lift_five_cells() -> Dictionary:
+	## A 1x20 column of ambient air with steam ONE alone at (0,19). The lift
+	## is 524_288 (see the file comment), the increment 32_768, so the carry
+	## is 32_768 after substep 1 and POS_ONE after substep 2: the parcel
+	## exchanges one cell up, the remainder 0 travelling with it, and the
+	## cell above, walked earlier in the substep, is not processed again. The
+	## same at substeps 4, 6, 8 and 10: exactly five cells a tick (100 cells
+	## per second at full lift, half of it here), the carry 0 at the end.
+	## Every exchange is up = (min(ONE, ONE) * ONE) >> 20 = ONE of steam for
+	## the whole air ((ONE * ONE) / ONE), each with its whole energy, so every
+	## cell keeps quantity ONE and the energies stay 1437 and 1378. After one
+	## tick the steam is at row 14 alone; three more ticks put it at row 4,
+	## and a fourth at row 0 by substep 8, where it has no target and rests:
+	## row 0, carry 0. One column is visited. Break: process a risen parcel
+	## again in the substep (walk bottom-up: it is fed again in the cell it
+	## entered and climbs nine cells a tick), or keep the carry at the FRAC
+	## scale (524_288 reaches POS_ONE at substep 1).
+	var p := H.make_props()
+	var w := CellWorld.new(1, 20)
+	_air_column(w, 19)
+	_gas(w, 0, 19, H.STEAM, ONE)
+	var field := _ambient_field(w, p)
+	var sleep := H.all_active(w)
+	var adv := _run(w, p, field, sleep)
+	var rows_1 := _rows_with(w, H.STEAM)
+	var steam_1 := H.gas_of(w, 0, 14, H.STEAM)
+	var energy_ok := w.energy[w.idx(0, 14)] == E_STEAM_293 and w.energy[w.idx(0, 19)] == E_AIR_293
+	var level_1 := _level(w, ONE)
+	var carry_1 := _no_carry(w)
+	var visited := adv.visited_columns
+	for _i in range(3):
+		adv.run(w, p, field, sleep)
+	var rows_4 := _rows_with(w, H.STEAM)
+	var carry_4 := _no_carry(w)
+	var ok := (rows_1 == PackedInt32Array([14]) and steam_1 == ONE and energy_ok and level_1 and carry_1
+		and visited == 1 and rows_4 == PackedInt32Array([0]) and carry_4)
+	var msg := ("expected steam ONE at row 14 only after one tick with every cell at ONE, energies 1437 / 1378, no "
+		+ "carry and 1 column visited, then row 0 with no carry after four; got rows %s with steam %d, energies %s, "
+		+ "level %s, carries %s, visited %d, then rows %s, carries %s") % [
+			str(rows_1), steam_1, str(energy_ok), str(level_1), _carries(w) if not carry_1 else "none", visited,
+			str(rows_4), _carries(w)]
+	return H.result("advection_half_lift_five_cells", ok, msg)
+
+
+static func _test_near_full_lift_nine_cells() -> Dictionary:
+	## Full lift is the limit of a weightless parcel and is never reached by
+	## one with mass. A test-local heavy gas, add_ppm density 1_200_000 and
+	## heat capacity 240_000 (density_q floor(1_200_000 * 2^20 / 10^6) =
+	## 1_258_291, heat_capacity_q 251_658, thermal mass (1_258_291 * 251_658)
+	## >> 20 = 301_989, e_ambient floor(301_989 * 293 / 64) = 1_382_543), fills
+	## rows 0 to 10 of a 1x12 column at ambient, steam ONE at (0,11). The
+	## heavy cell's density index is its mass 1_258_291 at tau ONE; the
+	## steam's weight (629 * ONE) >> 20 = 629: f = mul_div(1_258_291 - 629,
+	## ONE, 1_258_291) = floor(1_318_754_189_312 / 1_258_291) = 1_048_051
+	## (1_048_052 * 1_258_291 = 1_318_754_399_132 exceeds the product), the
+	## increment (1_048_051 * POS_ONE) >> 20 = floor(65_503.19) = 65_503. The
+	## carry is 65_503 after substep 1, short of POS_ONE by 33; at substep 2
+	## it is 131_006, the parcel moves and 65_470 travels with it; every later
+	## substep adds 65_503 to a carry above 65_470 - 33 * k, so the parcel
+	## moves at substeps 2 to 10: nine cells, from row 11 to row 2, and the
+	## carry it holds at the end is 65_503 * 10 - 9 * POS_ONE = 65_206 for
+	## steam. Every exchange swaps ONE for ONE with the whole energies: the
+	## steam cell holds 1437 and every heavy cell 1_382_543. Break: let the
+	## carry start at POS_ONE (ten cells), or round the lift up to ONE.
+	var p := H.make_props()
+	var heavy := p.add_ppm("Heavy", SubstanceDef.Phase.GAS, 1_200_000, 240_000, 20_000, 0, Color.WHITE, 1_000_000)
+	var w := CellWorld.new(1, 12)
+	for y in range(11):
+		_gas(w, 0, y, heavy, ONE)
+	_gas(w, 0, 11, H.STEAM, ONE)
+	var field := _ambient_field(w, p)
+	var e_heavy := w.energy[w.idx(0, 0)]
+	_run(w, p, field, H.all_active(w))
+	var rows := _rows_with(w, H.STEAM)
+	var landed := w.idx(0, 2)
+	var carry_ok := _carry_is(w, landed, H.STEAM, 65_206) and _carry_is(w, w.idx(0, 11), -1, 0)
+	var energies_ok := w.energy[landed] == E_STEAM_293 and w.energy[w.idx(0, 11)] == 1_382_543 and e_heavy == 1_382_543
+	var ok := (p.density_q[heavy] == 1_258_291 and p.heat_capacity_q[heavy] == 251_658
+		and rows == PackedInt32Array([2]) and H.gas_of(w, 0, 2, H.STEAM) == ONE and carry_ok and energies_ok)
+	var msg := ("expected density_q 1_258_291, heat_capacity_q 251_658, steam ONE at row 2 only with carry 65_206 for "
+		+ "steam, none at the origin, energies 1437 and 1_382_543; got %d, %d, rows %s with steam %d, carries %s, "
+		+ "energies %d at row 2, %d at row 11, heavy at ambient %d") % [
+			p.density_q[heavy], p.heat_capacity_q[heavy], str(rows), H.gas_of(w, 0, 2, H.STEAM), _carries(w),
+			w.energy[landed], w.energy[w.idx(0, 11)], e_heavy]
+	return H.result("advection_near_full_lift_nine_cells", ok, msg)
+
+
+static func _test_exchange_quanta() -> Dictionary:
+	## The exchange in quanta. 1x2 at ambient: air ONE at (0,0); steam 300_000
+	## alone at (0,1), whose mass is (300_000 * 629) >> 20 = 179, thermal mass
+	## (179 * 524_288) >> 20 = 89, energy floor(89 * 293 / 64) = 407 and fine
+	## thermal mass (300_000 * 629 * 524_288) >> 30 = 92_138. The lift is half
+	## (the air's index 1258 against 629) and the parcel moves at substep 2:
+	## up = (min(300_000, ONE) * ONE) >> 20 = 300_000 of steam goes up with
+	## energy_share(fine 92_138 of 92_138) = all 407 (R2: moving everything
+	## carries everything), and down = (ONE * 300_000) / ONE = 300_000 of air
+	## comes down with mul_div(1378, (300_000 * 1258 * 251_658) >> 30 =
+	## 88_453, 309_165) = floor(394.25) = 394. After the tick: (0,0) air
+	## 748_576 + steam 300_000 at 1378 - 394 + 407 = 1391, (0,1) air 300_000
+	## alone at 394, the quantities ONE and 300_000 unchanged, the energy
+	## total 1785 unchanged, no carry (the parcel rests at row 0 and the air
+	## below it, whose weight 1254 at its tau exceeds the mix's index 1077,
+	## has no lift). Break: move the parcel without the mix (quantities
+	## 748_576 and 600_000), or pass the coarse thermal mass 89 to
+	## energy_share (mul_div(407, 89, 92_138) = 0: the steam arrives cold and
+	## (0,0) reads 984).
+	var p := H.make_props()
+	var w := CellWorld.new(1, 2)
+	_gas(w, 0, 0, H.AIR, ONE)
+	_gas(w, 0, 1, H.STEAM, 300_000)
+	var field := _ambient_field(w, p)
+	var e_steam := w.energy[1]
+	_run(w, p, field, H.all_active(w))
+	var up_ok := H.gas_of(w, 0, 0, H.STEAM) == 300_000 and H.gas_of(w, 0, 0, H.AIR) == ONE - 300_000 and w.count[0] == 2
+	var down_ok := H.gas_of(w, 0, 1, H.AIR) == 300_000 and w.count[1] == 1
+	var ok := (e_steam == 407 and up_ok and down_ok and w.energy[0] == 1391 and w.energy[1] == 394
+		and w.gas_quantity(0) == ONE and w.gas_quantity(1) == 300_000 and _no_carry(w))
+	var msg := ("expected steam 407 at ambient, (0,0) air 748_576 + steam 300_000 at 1391, (0,1) air 300_000 alone at "
+		+ "394, quantities ONE / 300_000, no carry; got steam %d, %s, carries %s") % [e_steam, _cells_text(w), _carries(w)]
+	return H.result("advection_exchange_quanta", ok, msg)
+
+
+static func _test_remainder_stays() -> Dictionary:
+	## R1: the giver keeps the remainder of a floored share. 1x2 at ambient:
+	## (0,0) air 1_000_001 + steam 1 (mass (1_000_001 * 1258) >> 20 = 1199
+	## plus (629) >> 20 = 0, mean mul_div(1199, ONE, 1_000_002) = 1257,
+	## thermal mass (1199 * 251_658) >> 20 = 287, energy floor(287 * 293 / 64)
+	## = 1313, fine thermal mass 294_843 + 0); (0,1) steam 500_000 alone (mass
+	## 299, thermal mass 149, energy 682). Lift f = mul_div(1257 - 629, ONE,
+	## 1257) = floor(658_505_728 / 1257) = 523_870, increment floor(523_870 /
+	## 16) = 32_741: the carry is 65_482 after substep 2, one short, and the
+	## parcel moves at substep 3 (32_687 travels with it). up = 500_000; the
+	## shares of the mix are (1_000_001 * 500_000) / 1_000_002 = 499_999 of
+	## air (499_999.5 floored) and (1 * 500_000) / 1_000_002 = 0 of steam:
+	## the quantum of steam stays, and so does one quantum of air. Energies:
+	## the steam's whole 682 goes up; the air's share is mul_div(1313,
+	## (499_999 * 1258 * 251_658) >> 30 = 147_421, 294_843) = floor(656.49) =
+	## 656. After the tick: (0,0) air 500_002 + steam 500_001 at 1313 - 656 +
+	## 682 = 1339, (0,1) air 499_999 alone at 656; the quantities 1_000_003
+	## and 499_999 differ from 1_000_002 and 500_000 by exactly one quantum;
+	## no carry (the parcel rests at row 0 and the cold air below has no
+	## lift). Break: round the shares to nearest (500_000 and 1 come down),
+	## or redistribute the remainder.
+	var p := H.make_props()
+	var w := CellWorld.new(1, 2)
+	_gas(w, 0, 0, H.AIR, 1_000_001)
+	_gas(w, 0, 0, H.STEAM, 1)
+	_gas(w, 0, 1, H.STEAM, 500_000)
+	var field := _ambient_field(w, p)
+	var e_before := H.total_energy(w)
+	_run(w, p, field, H.all_active(w))
+	var top_ok := (H.gas_of(w, 0, 0, H.AIR) == 500_002 and H.gas_of(w, 0, 0, H.STEAM) == 500_001
+		and w.count[0] == 2 and w.energy[0] == 1339)
+	var low_ok := H.gas_of(w, 0, 1, H.AIR) == 499_999 and w.count[1] == 1 and w.energy[1] == 656
+	var ok := (e_before == 1313 + 682 and top_ok and low_ok and w.gas_quantity(0) == 1_000_003
+		and w.gas_quantity(1) == 499_999 and H.total_energy(w) == e_before and _no_carry(w))
+	var msg := ("expected energy 1995 before, (0,0) air 500_002 + steam 500_001 at 1339, (0,1) air 499_999 alone at "
+		+ "656, quantities 1_000_003 / 499_999, energy conserved, no carry; got %d, %s, quantities %d / %d, energy %d, "
+		+ "carries %s") % [
+			e_before, _cells_text(w), w.gas_quantity(0), w.gas_quantity(1), H.total_energy(w), _carries(w)]
+	return H.result("advection_remainder_stays", ok, msg)
+
+
+static func _test_carry_in_world() -> Dictionary:
+	## The carry is world state (P6) and enters the hash (P7). A 1x12 column
+	## of ambient air with steam ONE at 353 degrees at (0,11): energy
+	## floor(314 * 353 / 64) = 1731, tau mul_div(1437, ONE, 1731) = 870_481,
+	## weight (629 * 870_481) >> 20 = 522 against the air's 1258: f =
+	## mul_div(736, ONE, 1258) = 613_475, increment floor(613_475 / 16) =
+	## 38_342. The carry after each substep, moving (and keeping carry -
+	## POS_ONE) whenever it reaches POS_ONE: 38_342; 76_684 moves, 11_148;
+	## 49_490; 87_832 moves, 22_296; 60_638; 98_980 moves, 33_444; 71_786
+	## moves, 6_250; 44_592; 82_934 moves, 17_398; 55_740. Five moves: the
+	## parcel is at row 6 with rise_carry 55_740 for the steam id, the origin
+	## holds none, and the state hash differs from a copy of the world with
+	## that carry cleared. (The brief's one-substep anchor at lift 0.5 is
+	## 32_768 at the POS scale, (524_288 * POS_ONE) >> 20; run() has no
+	## single-substep entry, so a lift whose carry survives the tick is
+	## pinned instead.) Break: keep the carry in the pass (the hash is
+	## unchanged by it), or drop the remainder at a move (row 6 with carry
+	## 38_342).
+	var p := H.make_props()
+	var w := CellWorld.new(1, 12)
+	_air_column(w, 11)
+	_gas(w, 0, 11, H.STEAM, ONE)
+	w.reset_energy_ambient(p)
+	w.energy[w.idx(0, 11)] = w.energy_at(w.thermal_mass_of(ONE, H.STEAM, p), 353 << TEMP)
+	var field := _refreshed(w, p)
+	_run(w, p, field, H.all_active(w))
+	var rows := _rows_with(w, H.STEAM)
+	var landed := w.idx(0, 6)
+	var cleared := CellWorld.new(1, 12)
+	cleared.copy_from(w)
+	cleared.rise_carry[landed] = 0
+	cleared.rise_carry_sub[landed] = -1
+	var ok := (w.energy[landed] == E_STEAM_353 and rows == PackedInt32Array([6])
+		and _carry_is(w, landed, H.STEAM, 55_740) and _carry_is(w, w.idx(0, 11), -1, 0)
+		and w.state_hash() != cleared.state_hash())
+	var msg := ("expected steam at row 6 only at energy 1731 with rise_carry 55_740 for substance %d, none at the "
+		+ "origin, and a hash that differs from the carry-cleared copy; got rows %s, energy %d, carries %s, hashes "
+		+ "%d and %d") % [H.STEAM, str(rows), w.energy[landed], _carries(w), w.state_hash(), cleared.state_hash()]
+	return H.result("advection_carry_in_world", ok, msg)
+
+
+static func _test_skips_columns_without_lift() -> Dictionary:
+	## The column list is exact: a uniform atmosphere holds no portion with
+	## a positive lift (air under air at equal tau: weight 1258 against index
+	## 1258), so no column is listed, visited_columns is 0, nothing is marked
+	## and the state hash is unchanged. An 8x8 of ambient air. Break: list
+	## every column of an active chunk (visited 8).
+	var p := H.make_props()
+	var w := CellWorld.new(8, 8)
+	H.fill_air(w, p)
+	var field := _refreshed(w, p)
+	var sleep := H.awake(w)
+	var before := w.state_hash()
+	var adv := _run(w, p, field, sleep)
+	var ok := adv.visited_columns == 0 and w.state_hash() == before and sleep.changed[0] == 0
+	var msg := "expected 0 columns visited, the hash %d unchanged and nothing marked; got %d, %d, changed[0] %d" % [
+		before, adv.visited_columns, w.state_hash(), sleep.changed[0]]
+	return H.result("advection_skips_columns_without_lift", ok, msg)
+
+
+static func _puffs(sleeping: bool, reverse: bool, ticks: int) -> Dictionary:
+	## A 24x24 field of ambient air with three puffs: steam ONE at 353
+	## degrees (energy 1731) at (3,20); steam ONE at ambient at (12,22); and a
+	## blob of steam ONE / 2 + air ONE / 2 at ambient at (18,19) and (19,19)
+	## with steam ONE / 4 + air 3 ONE / 4 at energy 1500 at (19,20). Runs
+	## ticks ticks of a fresh pass with reverse_units set to reverse: with
+	## sleeping the tracker runs begin_tick each tick and the pass marks what
+	## it changes, else every chunk is marked all each tick. Returns the
+	## world, the tracker, the pass, the hash before the first tick and the
+	## hash after each tick.
+	var p := H.make_props()
+	var w := CellWorld.new(24, 24)
+	H.fill_air(w, p)
+	var puffs := [[3, 20, ONE, 0], [12, 22, ONE, 0], [18, 19, ONE / 2, ONE / 2], [19, 19, ONE / 2, ONE / 2],
+		[19, 20, ONE / 4, 3 * ONE / 4]]
+	for puff in puffs:
+		var c := w.idx(puff[0], puff[1])
+		w.amount[c * CellWorld.SLOTS] = 0
+		w.compact(c)
+		_gas(w, puff[0], puff[1], H.STEAM, puff[2])
+		if puff[3] > 0:
+			_gas(w, puff[0], puff[1], H.AIR, puff[3])
+		w.set_ambient(c, p)
+	w.energy[w.idx(3, 20)] = E_STEAM_353
+	w.energy[w.idx(19, 20)] = 1500
+	var field := _refreshed(w, p)
+	var sleep := ChunkSleep.new(24, 24)
+	var adv := GasAdvection.new()
+	adv.reverse_units = reverse
+	var hashes := PackedInt64Array()
+	var initial := w.state_hash()
+	for _t in range(ticks):
+		if sleeping:
+			sleep.begin_tick()
+		else:
+			sleep.mark_all()
+		adv.run(w, p, field, sleep)
+		hashes.append(w.state_hash())
+	return {"world": w, "sleep": sleep, "adv": adv, "initial": initial, "hashes": hashes}
+
+
+static func _test_unit_order_independent() -> Dictionary:
+	## S1: columns share no writes, so the units may run in any order. The
+	## 24x24 puffs over 20 ticks with the tracker sleeping, run from equal
+	## worlds with reverse_units false and true, give equal state hashes
+	## after every tick, and a hash that differs from the initial world. The
+	## three columns of the blob are listed together and walked in opposite
+	## orders. Break: let a unit read or write a neighbouring column.
+	var a := _puffs(true, false, 20)
+	var b := _puffs(true, true, 20)
+	var ha: PackedInt64Array = a["hashes"]
+	var hb: PackedInt64Array = b["hashes"]
+	var wa: CellWorld = a["world"]
+	var back: GasAdvection = b["adv"]
+	var initial: int = a["initial"]
+	var ok := ha == hb and ha[19] != initial and back.reverse_units and ha.size() == 20
+	var msg := "expected equal hashes with reverse_units false and true after each of 20 ticks, differing from the initial %d; got %d and %d at the end, equal per tick %s, steam at (3,0) %d" % [
+		initial, ha[19], hb[19], str(ha == hb), H.gas_of(wa, 3, 0, H.STEAM)]
+	return H.result("advection_unit_order_independent", ok, msg)
+
+
+static func _test_sleeping_exact() -> Dictionary:
+	## P5: a chunk asleep gives the same state as a chunk visited. The 24x24
+	## puffs over 20 ticks with the tracker sleeping (the pass marking every
+	## exchange and every carry change, so a cell whose carry is short stays
+	## awake) hash equal, after every tick, to the same puffs with every
+	## chunk marked all each tick, and some chunk is asleep at the end of the
+	## sleeping run (the puffs have reached row 0 and rest). Break: stop
+	## marking a cell whose carry changed without a move (the hot puff's
+	## short carry freezes when its chunk sleeps).
+	var a := _puffs(true, false, 20)
+	var b := _puffs(false, false, 20)
+	var ha: PackedInt64Array = a["hashes"]
+	var hb: PackedInt64Array = b["hashes"]
+	var sa: ChunkSleep = a["sleep"]
+	var asleep := sa.active_count() < sa.chunk_count
+	var ok := ha == hb and asleep
+	var msg := "expected equal hashes sleeping and awake after each tick with some chunk asleep; got %d and %d at the end, equal per tick %s, active %d of %d" % [
+		ha[19], hb[19], str(ha == hb), sa.active_count(), sa.chunk_count]
+	return H.result("advection_sleeping_exact", ok, msg)
+
+
+static func _test_conserves_quanta() -> Dictionary:
+	## T2 ledger: a 10x20 world, rows 0 to 14 ambient air ONE, rows 15 to 19
+	## steam ONE at 353 degrees (energy 1731 each), every chunk active, 30
+	## ticks: the air total 150 ONE, the steam total 50 ONE and the energy
+	## total 150 * 1378 + 50 * 1731 = 293_250 are unchanged, every exchange
+	## moving the same quanta and energy out of one cell into the other, and
+	## the steam has risen to the top (steam ONE at (0,0), none at (0,19)).
+	## Break: drop a floored share or an energy remainder anywhere.
+	var p := H.make_props()
+	var w := CellWorld.new(10, 20)
+	for y in range(20):
+		for x in range(10):
+			_gas(w, x, y, H.STEAM if y >= 15 else H.AIR, ONE)
+	w.reset_energy_ambient(p)
+	for y in range(15, 20):
+		for x in range(10):
+			w.energy[w.idx(x, y)] = E_STEAM_353
+	var field := _refreshed(w, p)
+	var sleep := H.all_active(w)
+	var air_0 := H.total_amount(w, H.AIR)
+	var steam_0 := H.total_amount(w, H.STEAM)
+	var e_0 := H.total_energy(w)
+	var adv := GasAdvection.new()
+	for _t in range(30):
+		adv.run(w, p, field, sleep)
+	var air_1 := H.total_amount(w, H.AIR)
+	var steam_1 := H.total_amount(w, H.STEAM)
+	var e_1 := H.total_energy(w)
+	var ok := (air_0 == 150 * ONE and steam_0 == 50 * ONE and e_0 == 293_250 and air_1 == air_0 and steam_1 == steam_0
+		and e_1 == e_0 and H.gas_of(w, 0, 0, H.STEAM) == ONE and H.gas_of(w, 0, 19, H.STEAM) == 0)
+	var msg := "expected air %d, steam %d and energy 293_250 unchanged over 30 ticks with the steam at the top; got air %d -> %d, steam %d -> %d, energy %d -> %d, steam at (0,0) %d and (0,19) %d" % [
+		150 * ONE, 50 * ONE, air_0, air_1, steam_0, steam_1, e_0, e_1, H.gas_of(w, 0, 0, H.STEAM),
+		H.gas_of(w, 0, 19, H.STEAM)]
+	return H.result("advection_conserves_quanta", ok, msg)
+
+
+static func _test_sweeps_top_down() -> Dictionary:
+	## Each substep walks its column top-down, so a parcel that rose is not
+	## processed again and a parcel below sees what came down. 1x12, air ONE
+	## in rows 0 to 9, steam ONE at (0,10) and (0,11), all at ambient. Substep
+	## 1: (0,10) takes 32_768 (half lift under air); (0,11) under steam
+	## (weight 629 against index 629) has no lift and rests. Substep 2:
+	## (0,10) reaches POS_ONE and exchanges with (0,9), the air coming down
+	## to (0,10); (0,11), walked after it, now sees air and takes 32_768.
+	## From there the upper parcel moves at the even substeps (4, 6, 8, 10:
+	## rows 8, 7, 6, 5) and the lower one at the odd (3, 5, 7, 9: rows 10, 9,
+	## 8, 7), each with carry 0 after its move and 32_768 after the other's
+	## substep. After one tick: steam ONE at rows 5 and 7, the carry 32_768
+	## for steam at (0,7) and none elsewhere, every cell at ONE. Break: walk
+	## bottom-up (the lower parcel is processed again in the cell it entered
+	## and ends higher).
+	var p := H.make_props()
+	var w := CellWorld.new(1, 12)
+	_air_column(w, 10)
+	_gas(w, 0, 10, H.STEAM, ONE)
+	_gas(w, 0, 11, H.STEAM, ONE)
+	_run(w, p, _ambient_field(w, p), H.all_active(w))
+	var rows := _rows_with(w, H.STEAM)
+	var lower := w.idx(0, 7)
+	var others := true
+	for cell in range(w.cell_count):
+		if cell != lower:
+			others = others and _carry_is(w, cell, -1, 0)
+	var ok := (rows == PackedInt32Array([5, 7]) and H.gas_of(w, 0, 5, H.STEAM) == ONE
+		and H.gas_of(w, 0, 7, H.STEAM) == ONE and _carry_is(w, lower, H.STEAM, INC_HALF) and others and _level(w, ONE))
+	var msg := "expected steam ONE at rows 5 and 7 only, carry 32_768 for steam at (0,7) alone, every cell at ONE; got rows %s, (0,5) %d, (0,7) %d, carries %s, level %s" % [
+		str(rows), H.gas_of(w, 0, 5, H.STEAM), H.gas_of(w, 0, 7, H.STEAM), _carries(w), str(_level(w, ONE))]
+	return H.result("advection_sweeps_top_down", ok, msg)
+
+
+static func _test_exchange_keeps_pressure_and_energy() -> Dictionary:
+	## 1x3: air ONE at ambient in rows 0 and 1, steam ONE at 353 degrees at
+	## (0,2): energy 1731, tau mul_div(1437, ONE, 1731) = 870_481, weight
+	## (629 * 870_481) >> 20 = 522, f = mul_div(1258 - 522, ONE, 1258) =
+	## 613_475, increment 38_342. The carry is 76_684 at substep 2: the parcel
+	## swaps with the air above whole, both at their whole energies, and
+	## 11_148 travels with it; 49_490 at substep 3, 87_832 at substep 4: it
+	## swaps into (0,0) with 22_296, where it has no target and rests at
+	## substep 5 with carry 0. After the tick: steam ONE alone at (0,0) with
+	## 1731, air ONE alone at 1378 in rows 1 and 2, the energy total 4487
+	## unchanged, no carry. Refreshed by the exchanges, the field reads (0,0)
+	## at tau 870_481, capacity (ONE * 870_481) >> 20 = 870_481 and pressure
+	## mul_div(ONE, ONE, 870_481) = floor(2^40 / 870_481) = 1_263_108, rows 1
+	## and 2 at ONE: the parcel carries its pressure and the quantities of
+	## every pair are unchanged. Break: move the parcel without the mix (row
+	## 2 ends empty and row 0 at 2 ONE), or leave the field stale (pressure
+	## read from the old steam cell).
+	var p := H.make_props()
+	var w := CellWorld.new(1, 3)
+	_air_column(w, 2)
+	_gas(w, 0, 2, H.STEAM, ONE)
+	w.reset_energy_ambient(p)
+	w.energy[2] = E_STEAM_353
+	var e0 := H.total_energy(w)
+	var field := _refreshed(w, p)
+	_run(w, p, field, H.all_active(w))
+	var top := H.gas_of(w, 0, 0, H.STEAM) == ONE and w.count[0] == 1 and w.energy[0] == E_STEAM_353
+	var mid := H.gas_of(w, 0, 1, H.AIR) == ONE and w.count[1] == 1 and w.energy[1] == E_AIR_293
+	var low := H.gas_of(w, 0, 2, H.AIR) == ONE and w.count[2] == 1 and w.energy[2] == E_AIR_293
+	var field_ok := (field.tau[0] == 870_481 and field.capacity[0] == 870_481 and field.pressure(0) == 1_263_108
+		and field.pressure(1) == ONE and field.pressure(2) == ONE)
+	var ok := e0 == 4487 and top and mid and low and field_ok and H.total_energy(w) == e0 and _no_carry(w)
+	var msg := ("expected steam ONE alone at (0,0) at 1731, air ONE alone at 1378 in rows 1 and 2, energy 4487 "
+		+ "conserved, field tau and capacity 870_481 with pressures 1_263_108 / ONE / ONE, no carry; got %s, energy "
+		+ "%d -> %d, tau %d, capacity %d, pressures %d / %d / %d, carries %s") % [
+			_cells_text(w), e0, H.total_energy(w), field.tau[0], field.capacity[0], field.pressure(0),
+			field.pressure(1), field.pressure(2), _carries(w)]
+	return H.result("advection_exchange_keeps_pressure_and_energy", ok, msg)
+
+
+static func _test_hot_air_convects() -> Dictionary:
+	## 1x2 of air ONE, the lower cell at 373 degrees: energy floor(301 * 373 /
+	## 64) = 1754, tau mul_div(1378, ONE, 1754) = 823_795, weight (1258 *
+	## 823_795) >> 20 = 988 against the cold air's 1258: f = mul_div(270, ONE,
+	## 1258) = 225_052, increment floor(225_052 / 16) = 14_065. The carry
+	## reaches 70_325 at substep 5: the hot air swaps with the cold whole,
+	## each with its whole energy, 4_789 travelling to (0,0), where the parcel
+	## has no target and rests at substep 6 with carry 0; the cold air now
+	## below, weight 1258 against the hot cell's index 988, has none. After
+	## the tick: (0,0) at 1754 and (0,1) at 1378, both ONE, no carry, the
+	## chunk marked. A 1x2 of air at equal energy has no lift: no column is
+	## visited, nothing moves and nothing is marked. Break: compare the
+	## density against the index without tau (no convection).
+	var p := H.make_props()
+	var w := CellWorld.new(1, 2)
+	_air_column(w, 2)
+	w.reset_energy_ambient(p)
+	w.energy[1] = E_AIR_373
+	var sleep := H.awake(w)
+	_run(w, p, _refreshed(w, p), sleep)
+	var hot_ok := (w.energy[0] == E_AIR_373 and w.energy[1] == E_AIR_293 and w.gas_quantity(0) == ONE
+		and w.gas_quantity(1) == ONE and _no_carry(w) and sleep.changed[0] == 1)
+	var w2 := CellWorld.new(1, 2)
+	_air_column(w2, 2)
+	var sleep2 := H.awake(w2)
+	var field2 := _ambient_field(w2, p)
+	var before := w2.state_hash()
+	var adv2 := _run(w2, p, field2, sleep2)
+	var still := w2.state_hash() == before and adv2.visited_columns == 0 and sleep2.changed[0] == 0
+	var msg := ("expected energies 1754 over 1378 at ONE / ONE, no carry, changed[0] 1; the equal case unchanged with "
+		+ "0 columns visited and changed[0] 0; got energies %d / %d, quantities %d / %d, carries %s, changed[0] %d; "
+		+ "equal case unchanged %s, visited %d, changed[0] %d") % [
+			w.energy[0], w.energy[1], w.gas_quantity(0), w.gas_quantity(1), _carries(w), sleep.changed[0],
+			str(w2.state_hash() == before), adv2.visited_columns, sleep2.changed[0]]
+	return H.result("advection_hot_air_convects", hot_ok and still, msg)
+
+
+static func _test_stops_at_wall_closed_and_sealed_pile() -> Dictionary:
+	## Three 1x3 columns with air ONE at (0,1) and steam ONE at (0,2) at
+	## ambient, whose steam swaps up at substep 2 and then meets (0,0): (a)
+	## an iron wall; (b) sand 917_504 + water LIQ_MIN_Q, room 0 with liquid, a
+	## closed cell; (c) sand ONE + air R_MIN_Q 52_428 with permeability_q[SAND]
+	## 0, a pile whose perm is 0. A wall or closed target gives lift 0, so in
+	## (a) and (b) the parcel rests from substep 3 with carry 0. In (c) the
+	## pore's air reads mass (52_428 * 1258) >> 20 = 62, mean mul_div(62,
+	## ONE, 52_428) = 1240, index 1240 at tau ONE: f = mul_div(1240 - 629,
+	## ONE, 1240) = 516_677, increment 32_292, so the carry is 32_292, 64_584
+	## and 96_876 at substeps 3 to 5; the exchange at substep 5 forms up =
+	## (min(ONE, 52_428) * min(ONE, 0)) >> 20 = 0 and is refused: the carry
+	## becomes 0 and grows again, refused again at substep 8, and ends the
+	## tick at 64_584 for steam (a positive lift with a short carry keeps
+	## it). After one tick each: steam ONE at (0,1), air ONE at (0,2), no
+	## steam at (0,0) (the pile keeps its air 52_428), carries 0 in (a) and
+	## (b) and 64_584 at (0,1) in (c). Break: let the parcel enter a closed
+	## cell, or drop perm from up (c: steam 52_428 in the pile).
+	var p := H.make_props()
+	var sealed := H.make_props()
+	sealed.permeability_q[H.SAND] = 0
+	var ok := true
+	var outcomes := PackedStringArray()
+	for k in range(3):
+		var w := CellWorld.new(1, 3)
+		var top := w.idx(0, 0)
+		if k == 0:
+			w.mask[top] = CellWorld.MASK_WALL
+			w.wall_substance[top] = H.IRON
+		elif k == 1:
+			w.add_portion(top, H.SAND, 7 * ONE / 8, POWDER)
+			w.add_portion(top, H.WATER, CellWorld.LIQ_MIN_Q, LIQUID)
+		else:
+			w.add_portion(top, H.SAND, ONE, POWDER)
+			_gas(w, 0, 0, H.AIR, CellWorld.R_MIN_Q)
+		_gas(w, 0, 1, H.AIR, ONE)
+		_gas(w, 0, 2, H.STEAM, ONE)
+		var props := sealed if k == 2 else p
+		_run(w, props, _ambient_field(w, props), H.all_active(w))
+		var mid := H.gas_of(w, 0, 1, H.STEAM)
+		var low := H.gas_of(w, 0, 2, H.AIR)
+		var top_steam := H.gas_of(w, 0, 0, H.STEAM)
+		var top_air := H.gas_of(w, 0, 0, H.AIR)
+		var carry_ok := _carry_is(w, w.idx(0, 1), H.STEAM, 64_584) if k == 2 else _no_carry(w)
+		ok = ok and mid == ONE and low == ONE and top_steam == 0 and carry_ok
+		if k == 2:
+			ok = ok and top_air == CellWorld.R_MIN_Q
+		outcomes.append("(0,1) steam %d, (0,2) air %d, (0,0) steam %d air %d, carries %s" % [
+			mid, low, top_steam, top_air, _carries(w)])
+	var msg := ("expected in each column steam ONE at (0,1), air ONE at (0,2), no steam at (0,0), carries none for the "
+		+ "wall and the closed cell and 64_584 for steam at (0,1) under the sealed pile (which keeps air 52_428); got "
+		+ "wall: %s; closed: %s; sealed pile: %s") % [outcomes[0], outcomes[1], outcomes[2]]
+	return H.result("advection_stops_at_wall_closed_and_sealed_pile", ok, msg)
+
+
+static func _test_splits_at_a_cell_with_less_gas() -> Dictionary:
+	## A parcel larger than the upper cell's gas splits at that quantity. 1x2
+	## at ambient: air 786_432 (3 ONE / 4) at (0,0), mass (786_432 * 1258) >>
+	## 20 = 943, mean mul_div(943, ONE, 786_432) = 1257, thermal mass (943 *
+	## 251_658) >> 20 = 226, energy floor(226 * 293 / 64) = 1034; steam ONE
+	## at (0,1) at 1437. f = mul_div(1257 - 629, ONE, 1257) = 523_870,
+	## increment 32_741: the carry is 65_482 at substep 2, one short, and the
+	## parcel moves at substep 3. up = (min(ONE, 786_432) * ONE) >> 20 =
+	## 786_432 of steam goes up with mul_div(1437, (786_432 * 629 * 524_288)
+	## >> 30 = 241_536, 322_048) = floor(1077.75) = 1077, and the whole air
+	## ((786_432 * 786_432) / 786_432) comes down with all of 1034. After the
+	## tick: (0,0) steam 786_432 alone at 1077; (0,1) steam 262_144 + air
+	## 786_432 at 1437 - 1077 + 1034 = 1394; the energy total 2471 conserved;
+	## no carry: the moved part rests at row 0 with its remainder 32_687
+	## cleared, and the rest of the parcel, a hair warm (tau 1_046_319 over
+	## thermal mass 78 + 226 = 304 and e_ambient 1391), weighs (629 *
+	## 1_046_319) >> 20 = 627 against the upper cell's index (628 * 1_046_628)
+	## >> 20 = 626 (mean 628 of mass 471 at tau mul_div(1075, ONE, 1077)):
+	## no lift, so it carries nothing. Break: cap the step at spare room
+	## (nothing moves), or carry the air's energy by amount.
+	var p := H.make_props()
+	var w := CellWorld.new(1, 2)
+	_gas(w, 0, 0, H.AIR, 3 * ONE / 4)
+	_gas(w, 0, 1, H.STEAM, ONE)
+	var field := _ambient_field(w, p)
+	var e0 := H.total_energy(w)
+	_run(w, p, field, H.all_active(w))
+	var top_ok := H.gas_of(w, 0, 0, H.STEAM) == 3 * ONE / 4 and w.count[0] == 1 and w.energy[0] == 1077
+	var low_ok := (H.gas_of(w, 0, 1, H.STEAM) == ONE / 4 and H.gas_of(w, 0, 1, H.AIR) == 3 * ONE / 4
+		and w.count[1] == 2 and w.energy[1] == 1394)
+	var ok := e0 == 2471 and top_ok and low_ok and H.total_energy(w) == e0 and _no_carry(w)
+	var msg := ("expected energy 2471, (0,0) steam 786_432 alone at 1077, (0,1) steam 262_144 + air 786_432 at 1394, "
+		+ "energy conserved, no carry; got energy %d -> %d, %s, carries %s") % [
+			e0, H.total_energy(w), _cells_text(w), _carries(w)]
+	return H.result("advection_splits_at_a_cell_with_less_gas", ok, msg)
+
+
+static func _pile_column() -> CellWorld:
+	## 1x5: (0,0) air ONE; (0,1), (0,2), (0,3) sand ONE + air R_MIN_Q each;
+	## (0,4) steam ONE.
+	var w := CellWorld.new(1, 5)
+	_gas(w, 0, 0, H.AIR, ONE)
+	for y in range(1, 4):
+		w.add_portion(w.idx(0, y), H.SAND, ONE, POWDER)
+		_gas(w, 0, y, H.AIR, CellWorld.R_MIN_Q)
+	_gas(w, 0, 4, H.STEAM, ONE)
+	return w
+
+
+static func _test_pile_pore_per_step() -> Dictionary:
+	## A parcel enters a pile one pore's worth per exchange, throttled by the
+	## pair permeability. The pile column at ambient (pores at index 1240,
+	## see the sealed case: f = 516_677, increment 32_292; a free air cell at
+	## 1258: f = 524_288). Permeability ONE: the carry at (0,4) reaches
+	## 96_876 at substep 3 and up = (min(ONE, 52_428) * ONE) >> 20 = 52_428 of
+	## steam goes up with mul_div(1437, (52_428 * 629 * 524_288) >> 30 =
+	## 16_102, 322_048) = 71, the pore's whole air coming down with
+	## mul_div(2_400_315, (52_428 * 1258 * 251_658) >> 30 = 15_457,
+	## 536_870_400 + 15_457) = 69 (the pore holds sand ONE at fine thermal
+	## mass 536_870_400 and e_ambient(524_287 + 14) = 2_400_315); 31_340
+	## travels with the parcel. The parcel climbs pore by pore at substeps 5
+	## and 7, and into (0,0) at substep 9 (up 52_428 against the air ONE,
+	## whose share (ONE * 52_428) / ONE = 52_428 comes down with mul_div(1378,
+	## 15_457, 309_165) = 68), while (0,4), seeing air again at substep 5,
+	## sends a second parcel of 52_428 at substep 7 which reaches (0,2) at
+	## substep 9 and holds 63_313 at the end; (0,4) holds 64_900. After one
+	## tick: (0,0) air 996_148 + steam 52_428 at 1378 - 68 + 71 = 1381; the
+	## pores (0,1) and (0,3) air 52_428 and no steam, (0,2) steam 52_428 and
+	## no air; (0,4) steam 943_720 + air 104_856 at 1437 - 71 + 69 - 71 + 69
+	## = 1433; the steam total ONE, the air total ONE + 3 * 52_428 =
+	## 1_205_860, the energy total conserved. Over ten ticks the totals hold
+	## and more steam reaches (0,0). With permeability_q[SAND] 524_288 the
+	## pair perm is 524_288 at every pile face: the first exchange moves
+	## (52_428 * 524_288) >> 20 = 26_214 of steam, and the parcel halves at
+	## each face, 13_107, 6_553 (floor of 6_553.5) and 3_276 into (0,0),
+	## whose air gives the same 3_276 back: (0,0) air 1_045_300 + steam 3_276
+	## after one tick, the totals unchanged. Break: use spare room (a pore at
+	## pressure ONE has none), or drop perm from up (3_276 becomes 52_428).
+	var p := H.make_props()
+	var w := _pile_column()
+	var field := _ambient_field(w, p)
+	var e0 := H.total_energy(w)
+	var sleep := H.all_active(w)
+	var adv := _run(w, p, field, sleep)
+	var top_ok := H.gas_of(w, 0, 0, H.AIR) == ONE - 52_428 and H.gas_of(w, 0, 0, H.STEAM) == 52_428 and w.energy[0] == 1381
+	var pores_ok := (H.gas_of(w, 0, 1, H.AIR) == 52_428 and H.gas_of(w, 0, 1, H.STEAM) == 0
+		and H.gas_of(w, 0, 2, H.STEAM) == 52_428 and H.gas_of(w, 0, 2, H.AIR) == 0
+		and H.gas_of(w, 0, 3, H.AIR) == 52_428 and H.gas_of(w, 0, 3, H.STEAM) == 0)
+	var low_ok := (H.gas_of(w, 0, 4, H.STEAM) == ONE - 2 * 52_428 and H.gas_of(w, 0, 4, H.AIR) == 2 * 52_428
+		and w.energy[4] == 1433)
+	var carries_ok := (_carry_is(w, w.idx(0, 2), H.STEAM, 63_313) and _carry_is(w, w.idx(0, 4), H.STEAM, 64_900)
+		and _carry_is(w, 0, -1, 0) and _carry_is(w, 1, -1, 0) and _carry_is(w, 3, -1, 0))
+	var totals_1 := H.total_amount(w, H.STEAM) == ONE and H.total_amount(w, H.AIR) == 1_205_860 and H.total_energy(w) == e0
+	var first_ok := top_ok and pores_ok and low_ok and carries_ok and totals_1
+	var first := "%s, carries %s, totals steam %d air %d energy %d -> %d" % [
+		_cells_text(w), _carries(w), H.total_amount(w, H.STEAM), H.total_amount(w, H.AIR), e0, H.total_energy(w)]
+	for _i in range(9):
+		adv.run(w, p, field, sleep)
+	var tenth_ok := (H.total_amount(w, H.STEAM) == ONE and H.total_amount(w, H.AIR) == 1_205_860
+		and H.total_energy(w) == e0 and H.gas_of(w, 0, 0, H.STEAM) > 52_428)
+	var tenth := "(0,0) steam %d, totals steam %d air %d energy %d" % [
+		H.gas_of(w, 0, 0, H.STEAM), H.total_amount(w, H.STEAM), H.total_amount(w, H.AIR), H.total_energy(w)]
+	var half := H.make_props()
+	half.permeability_q[H.SAND] = ONE / 2
+	var w2 := _pile_column()
+	var field2 := _ambient_field(w2, half)
+	var e2 := H.total_energy(w2)
+	_run(w2, half, field2, H.all_active(w2))
+	var half_ok := (H.gas_of(w2, 0, 0, H.STEAM) == 3_276 and H.gas_of(w2, 0, 0, H.AIR) == ONE - 3_276
+		and H.total_amount(w2, H.STEAM) == ONE and H.total_amount(w2, H.AIR) == 1_205_860 and H.total_energy(w2) == e2)
+	var halved := "(0,0) air %d + steam %d, totals steam %d air %d energy %d -> %d" % [
+		H.gas_of(w2, 0, 0, H.AIR), H.gas_of(w2, 0, 0, H.STEAM), H.total_amount(w2, H.STEAM),
+		H.total_amount(w2, H.AIR), e2, H.total_energy(w2)]
+	var msg := ("expected after one tick (0,0) air 996_148 + steam 52_428 at 1381, pores air 52_428 / steam 52_428 / "
+		+ "air 52_428, (0,4) steam 943_720 + air 104_856 at 1433, carries 63_313 at (0,2) and 64_900 at (0,4), totals "
+		+ "ONE / 1_205_860 and energy conserved; after ten the totals held and more steam at (0,0); at permeability "
+		+ "ONE / 2 (0,0) air 1_045_300 + steam 3_276 with the totals held; got %s; %s; %s") % [first, tenth, halved]
+	return H.result("advection_pile_pore_per_step", first_ok and tenth_ok and half_ok, msg)
+
+
+static func _heavy_light() -> CellProps:
+	## Heavy (gas, density 1_000_000 ppm = ONE, heat capacity 500_000 ppm =
+	## 524_288) id 1 and Light (gas, density 875_000 ppm = 917_504) id 2.
+	var p := CellProps.new()
+	p.add_ppm("Heavy", SubstanceDef.Phase.GAS, 1_000_000, 500_000, 20_000, 0, Color.WHITE, 1_000_000)
+	p.add_ppm("Light", SubstanceDef.Phase.GAS, 875_000, 500_000, 20_000, 0, Color.WHITE, 1_000_000)
+	return p
+
+
+static func _heavy_light_column(p: CellProps) -> CellWorld:
+	## 1x6: heavy ONE in rows 0 to 4, light ONE at (0,5).
+	var w := CellWorld.new(1, 6)
+	for y in range(5):
+		_gas(w, 0, y, 1, ONE)
+	_gas(w, 0, 5, 2, ONE)
+	w.reset_energy_ambient(p)
+	return w
+
+
+static func _test_carry_accumulates() -> Dictionary:
+	## The carry accumulates across ticks. Heavy / Light props: heavy ONE
+	## reads index ONE at tau ONE and light weighs 917_504: f = mul_div(ONE -
+	## 917_504, ONE, ONE) = 131_072, an eighth, increment 8_192 (exact: 131_072
+	## * 2^16 / 2^20). Tick 1: the carry reaches 65_536 at substep 8, the
+	## light swaps up whole (both at their whole energies, heavy 2_400_256 =
+	## e_ambient(524_288), light 2_100_224 = e_ambient(458_752)), and the
+	## remainder 0 plus two increments, 16_384, is held at row 4. Tick 2:
+	## 16_384 + 6 * 8_192 = POS_ONE at substep 6, then 32_768 at row 3. Tick
+	## 3: POS_ONE at substep 4, then 49_152 at row 2. Tick 4: POS_ONE at
+	## substep 2, row 1 with 0, and again at substep 10: row 0 with 0, where
+	## nothing is held. Rows after ticks 1 to 4: 4, 3, 2, 0; the carry after
+	## ticks 1 to 3 at the parcel's row for substance 2: 16_384, 32_768,
+	## 49_152, with none at the origin; after tick 4 no cell holds one. Break:
+	## clear the carry at the end of a tick (one cell every tick: row 1 after
+	## tick 4), or keep it at the origin.
+	var p := _heavy_light()
+	var w := _heavy_light_column(p)
+	var field := _refreshed(w, p)
+	var sleep := H.all_active(w)
+	var adv := GasAdvection.new()
+	var expected_rows := PackedInt32Array([4, 3, 2, 0])
+	var expected_carry := PackedInt64Array([16_384, 32_768, 49_152])
+	var ok := p.density_q[1] == ONE and p.density_q[2] == 917_504
+	var origin := 5
+	var seen := PackedStringArray()
+	for run in range(4):
+		adv.run(w, p, field, sleep)
+		var rows := _rows_with(w, 2)
+		var row := expected_rows[run]
+		ok = ok and rows == PackedInt32Array([row]) and H.gas_of(w, 0, row, 2) == ONE
+		if run < 3:
+			ok = ok and _carry_is(w, row, 2, expected_carry[run]) and _carry_is(w, origin, -1, 0)
+		else:
+			ok = ok and _no_carry(w)
+		seen.append("rows %s, carries %s" % [str(rows), _carries(w)])
+		origin = row
+	var msg := ("expected the light gas at rows 4, 3, 2, 0 after ticks 1 to 4, carries 16_384, 32_768, 49_152 for "
+		+ "substance 2 at its row after ticks 1 to 3 with none at the origin, and none after tick 4; got %s") % [
+			"; ".join(seen)]
+	return H.result("advection_carry_accumulates", ok, msg)
+
+
+static func _test_heavy_gas_sinks() -> Dictionary:
+	## A heavy gas sinks because the lighter gas beneath it rises through it:
+	## there is no downward sweep. make_props plus Fume (gas, 2400 ppm:
+	## density_q floor(2516.58) = 2516, twice air's, heat capacity 524_288,
+	## thermal mass (2516 * 524_288) >> 20 = 1258, e_ambient floor(1258 * 293
+	## / 64) = 5759) id 8. 1x2 at ambient: fume ONE over air ONE. The air
+	## weighs 1258 against the fume's index 2516: f = mul_div(1258, ONE, 2516)
+	## = 524_288, half, and at substep 2 the air swaps up whole and the fume
+	## comes down whole, each with its whole energy: air ONE at 1378 at (0,0),
+	## fume ONE at 5759 at (0,1), no carry. Fume ONE over an empty cell: no
+	## parcel below it rises, so no column is visited and nothing moves.
+	## Break: drop the lift of a lighter gas under a heavier one.
+	var p := H.make_props()
+	var fume := p.add_ppm("Fume", SubstanceDef.Phase.GAS, 2400, 500_000, 20_000, 0, Color.WHITE, 1_000_000)
+	var w := CellWorld.new(1, 2)
+	_gas(w, 0, 0, fume, ONE)
+	_gas(w, 0, 1, H.AIR, ONE)
+	_run(w, p, _ambient_field(w, p), H.all_active(w))
+	var swapped := (H.gas_of(w, 0, 0, H.AIR) == ONE and w.count[0] == 1 and w.energy[0] == E_AIR_293
+		and H.gas_of(w, 0, 1, fume) == ONE and w.count[1] == 1 and w.energy[1] == 5759 and _no_carry(w))
+	var w2 := CellWorld.new(1, 2)
+	_gas(w2, 0, 0, fume, ONE)
+	var field2 := _ambient_field(w2, p)
+	var before := w2.state_hash()
+	var adv2 := _run(w2, p, field2, H.all_active(w2))
+	var alone := w2.state_hash() == before and adv2.visited_columns == 0
+	var ok := fume == 8 and p.density_q[fume] == 2516 and swapped and alone
+	var msg := ("expected fume id 8 at density_q 2516, air ONE at 1378 over fume ONE at 5759 after one tick with no "
+		+ "carry, and fume over an empty cell unchanged with 0 columns visited; got id %d, density_q %d, %s, carries "
+		+ "%s; alone unchanged %s, visited %d") % [
+			fume, p.density_q[fume], _cells_text(w), _carries(w), str(w2.state_hash() == before), adv2.visited_columns]
+	return H.result("advection_heavy_gas_sinks", ok, msg)
+
+
+static func _test_enters_sky_and_stops() -> Dictionary:
+	## Entering a sky cell ends the parcel's motion; the sky reset takes it.
+	## 1x3: (0,0) mask SKY holding air ONE; air ONE at (0,1); steam ONE at 353
+	## degrees at (0,2) (f = 613_475 under air, increment 38_342, as in
+	## advection_exchange_keeps_pressure_and_energy). The sky cell is no
+	## origin (its air is not walked) but a target like any other: the steam
+	## swaps into (0,1) at substep 2 with 11_148 and at substep 4, carry
+	## 87_832, into the sky cell, whose air comes down; the remainder 22_296
+	## is not written to the sky cell and the origin's carry is cleared, so
+	## no carry exists after the tick. The sky cell's steam is never walked
+	## again, and the air below it, weight 1258 against the hot steam's index
+	## 522, has no lift. After one tick: steam ONE alone at 1731 in the sky
+	## cell with carry none, air ONE alone at 1378 in rows 1 and 2. Break:
+	## treat sky as a wall (steam stops at (0,1)), or store the remainder in
+	## the sky cell (carry 22_296 at (0,0)).
+	var p := H.make_props()
+	var w := CellWorld.new(1, 3)
+	w.mask[w.idx(0, 0)] = CellWorld.MASK_SKY
+	_air_column(w, 2)
+	_gas(w, 0, 2, H.STEAM, ONE)
+	w.reset_energy_ambient(p)
+	w.energy[2] = E_STEAM_353
+	_run(w, p, _refreshed(w, p), H.all_active(w))
+	var ok := (H.gas_of(w, 0, 0, H.STEAM) == ONE and w.count[0] == 1 and w.energy[0] == E_STEAM_353
+		and H.gas_of(w, 0, 1, H.AIR) == ONE and w.count[1] == 1 and w.energy[1] == E_AIR_293
+		and H.gas_of(w, 0, 2, H.AIR) == ONE and w.count[2] == 1 and w.energy[2] == E_AIR_293 and _no_carry(w))
+	var msg := "expected steam ONE alone at 1731 in the sky cell, air ONE alone at 1378 in rows 1 and 2, no carry; got %s, carries %s" % [
+		_cells_text(w), _carries(w)]
+	return H.result("advection_enters_sky_and_stops", ok, msg)
+
+
+static func _test_crosses_into_sleeping_chunk() -> Dictionary:
+	## A target's chunk is never checked; the marks wake it. 1x16 of ambient
+	## air with steam ONE alone at (0,9); two chunks of eight rows, chunk 0
+	## (rows 0 to 7) asleep and chunk 1 active, nothing changed yet. The
+	## steam swaps up at substep 2 (row 8) and at substep 4 into row 7, a
+	## cell of the sleeping chunk, which the exchange marks; a cell of a
+	## sleeping chunk is no origin, so the parcel waits there for the rest
+	## of the tick with carry 0. After one tick: steam at row 7 only,
+	## changed[0] == 1 and changed[1] == 1, no carry. After begin_tick both
+	## chunks are active and a second tick moves it five cells to row 2.
+	## Break: refuse targets whose chunk sleeps (row 8 after one tick), or
+	## walk sleeping cells (row 4).
+	var p := H.make_props()
+	var w := CellWorld.new(1, 16)
+	_air_column(w, 9)
+	_gas(w, 0, 9, H.STEAM, ONE)
+	for y in range(10, 16):
+		_gas(w, 0, y, H.AIR, ONE)
+	var field := _ambient_field(w, p)
+	var sleep := H.half_awake(w, 0, 1)
+	var adv := _run(w, p, field, sleep)
+	var rows_1 := _rows_with(w, H.STEAM)
+	var first := (rows_1 == PackedInt32Array([7]) and sleep.changed[0] == 1 and sleep.changed[1] == 1
+		and _no_carry(w))
+	var changed := "[%d, %d]" % [sleep.changed[0], sleep.changed[1]]
+	sleep.begin_tick()
+	adv.run(w, p, field, sleep)
+	var rows_2 := _rows_with(w, H.STEAM)
+	var ok := first and sleep.active[0] == 1 and rows_2 == PackedInt32Array([2])
+	var msg := "expected steam at row 7 only with changed [1, 1] and no carry, then row 2 after a second tick with both chunks active; got rows %s, changed %s, carries %s, then rows %s with active[0] %d" % [
+		str(rows_1), changed, _carries(w), str(rows_2), sleep.active[0]]
+	return H.result("advection_crosses_into_sleeping_chunk", ok, msg)
+
+
+static func _test_refused_by_full_cell() -> Dictionary:
+	## Both slot checks run before anything moves, so a refusal has nothing
+	## to roll back. (a) 1x2 at ambient: (0,0) air ONE plus five body
+	## portions of iron ONE / 100 = 10_485 (owners OWNER_BODY_BASE + k;
+	## coverage 52_425, a free cell with its six slots full); (0,1) steam
+	## ONE. The lift is half and the carry reaches POS_ONE at substep 2, but
+	## the parcel's substance has no slot above: the exchange is refused,
+	## the carry becomes 0 and grows again, refused at every even substep.
+	## (b) (0,0) air ONE; (0,1) steam ONE plus the five body portions: the
+	## upper cell can take the steam, but its mix, air, has no slot below:
+	## refused the same way, the air total still ONE. After one tick each:
+	## amounts and counts unchanged, carry 0, and changed[0] 1, because the
+	## carry is state (P5) and its change in the odd substeps marks the chunk
+	## (the float pass kept the carry outside the world and marked nothing).
+	## Break: skip the second check (case b removes the air from (0,0) and
+	## fails to add it below: air total 0).
+	var p := H.make_props()
+	var w := CellWorld.new(1, 2)
+	_gas(w, 0, 0, H.AIR, ONE)
+	for k in range(5):
+		w.add_portion(0, H.IRON, ONE / 100, BODY + k)
+	_gas(w, 0, 1, H.STEAM, ONE)
+	var sleep := H.awake(w)
+	_run(w, p, _ambient_field(w, p), sleep)
+	var a_ok := (H.gas_of(w, 0, 0, H.AIR) == ONE and w.count[0] == 6 and H.gas_of(w, 0, 1, H.STEAM) == ONE
+		and w.count[1] == 1 and _no_carry(w) and sleep.changed[0] == 1)
+	var a := "(0,0) air %d count %d, (0,1) steam %d count %d, carries %s, changed[0] %d" % [
+		H.gas_of(w, 0, 0, H.AIR), w.count[0], H.gas_of(w, 0, 1, H.STEAM), w.count[1], _carries(w), sleep.changed[0]]
+	var w2 := CellWorld.new(1, 2)
+	_gas(w2, 0, 0, H.AIR, ONE)
+	_gas(w2, 0, 1, H.STEAM, ONE)
+	for k in range(5):
+		w2.add_portion(1, H.IRON, ONE / 100, BODY + k)
+	var sleep2 := H.awake(w2)
+	_run(w2, p, _ambient_field(w2, p), sleep2)
+	var air_total := H.total_amount(w2, H.AIR)
+	var b_ok := (H.gas_of(w2, 0, 0, H.AIR) == ONE and w2.count[0] == 1 and H.gas_of(w2, 0, 1, H.STEAM) == ONE
+		and w2.count[1] == 6 and air_total == ONE and _no_carry(w2) and sleep2.changed[0] == 1)
+	var b := "(0,0) air %d count %d, (0,1) steam %d count %d, air total %d, carries %s, changed[0] %d" % [
+		H.gas_of(w2, 0, 0, H.AIR), w2.count[0], H.gas_of(w2, 0, 1, H.STEAM), w2.count[1], air_total, _carries(w2),
+		sleep2.changed[0]]
+	var msg := ("expected both cases unchanged with no carry and changed[0] 1 (a: a full cell above, b: a full cell "
+		+ "below, air total ONE); got a: %s; b: %s") % [a, b]
+	return H.result("advection_refused_by_full_cell", a_ok and b_ok, msg)
+
+
+static func _test_carry_erased_when_substance_gone() -> Dictionary:
+	## The carry belongs to one substance and is cleared where no portion
+	## rises. The Heavy / Light column run once: the light parcel is at (0,4)
+	## with a carry of 16_384 (advection_carry_accumulates). Then the light
+	## portion is removed from (0,4) directly (amount 0, compact, energy 0, as
+	## pooling might) and the cell refreshed; a second tick lists no column
+	## (heavy under an empty cell has index 0 for a lift of 0, heavy under
+	## heavy none), finds (0,4) without a rising portion while listing and
+	## clears its carry, marking the chunk: visited_columns 0, no carry,
+	## nothing moved: heavy ONE alone in rows 0 to 3 and 5, (0,4) empty, no
+	## light anywhere. And a carry of another substance is not inherited: a
+	## fresh column with rise_carry_sub[(0,5)] set to heavy (1) and rise_carry
+	## 16_384 planted before the first tick moves the light at substep 8, not
+	## 6: row 4 with 16_384 for substance 2, the origin cleared. Break: skip
+	## the clearing when listing (carry 16_384 survives in an unlisted
+	## column), or take any carry the cell holds (32_768 after the planted
+	## run).
+	var p := _heavy_light()
+	var w := _heavy_light_column(p)
+	var field := _refreshed(w, p)
+	var sleep := H.awake(w)
+	var adv := _run(w, p, field, sleep)
+	var landed := w.idx(0, 4)
+	var stored := _carry_is(w, landed, 2, 16_384)
+	var slot := w.find_portion(landed, 2, GAS)
+	w.amount[landed * CellWorld.SLOTS + slot] = 0
+	w.compact(landed)
+	w.energy[landed] = 0
+	field.refresh_cell(w, p, landed)
+	sleep.begin_tick()
+	adv.run(w, p, field, sleep)
+	var heavy_ok := true
+	for y in range(6):
+		if y != 4:
+			heavy_ok = heavy_ok and H.gas_of(w, 0, y, 1) == ONE and w.count[w.idx(0, y)] == 1
+	var light_total := H.total_amount(w, 2)
+	var erased := (stored and adv.visited_columns == 0 and _no_carry(w) and heavy_ok and w.count[landed] == 0
+		and light_total == 0 and sleep.changed[0] == 1)
+	var w2 := _heavy_light_column(p)
+	w2.rise_carry_sub[w2.idx(0, 5)] = 1
+	w2.rise_carry[w2.idx(0, 5)] = 16_384
+	_run(w2, p, _refreshed(w2, p), H.all_active(w2))
+	var not_inherited := (_rows_with(w2, 2) == PackedInt32Array([4]) and _carry_is(w2, w2.idx(0, 4), 2, 16_384)
+		and _carry_is(w2, w2.idx(0, 5), -1, 0))
+	var msg := ("expected a light carry of 16_384 at (0,4) after the first tick, then 0 columns visited, no carry, "
+		+ "nothing moved and the chunk marked once the light is gone; and the planted heavy carry not inherited (row "
+		+ "4 with 16_384); got stored %s, visited %d, carries %s, heavy unchanged %s, (0,4) count %d, light total %d, "
+		+ "changed[0] %d; planted: rows %s, carries %s") % [
+			str(stored), adv.visited_columns, _carries(w), str(heavy_ok), w.count[landed], light_total,
+			sleep.changed[0], str(_rows_with(w2, 2)), _carries(w2)]
+	return H.result("advection_carry_erased_when_substance_gone", erased and not_inherited, msg)
+
+
+static func _test_constants() -> Dictionary:
+	## RISE_SUBSTEPS is 10, one cell per substep at full lift (100 cells per
+	## second over TICK_HZ 10); a fresh pass walks the units forward and has
+	## visited no column.
+	var adv := GasAdvection.new()
+	var ok := (GasAdvection.RISE_SUBSTEPS == 10 and GasAdvection.RISE_SUBSTEPS * FixedMath.TICK_HZ == 100
+		and not adv.reverse_units and adv.visited_columns == 0)
+	var msg := "expected RISE_SUBSTEPS 10 (100 cells per second), reverse_units false and visited_columns 0; got %d, %s, %d" % [
+		GasAdvection.RISE_SUBSTEPS, str(adv.reverse_units), adv.visited_columns]
+	return H.result("advection_constants", ok, msg)
