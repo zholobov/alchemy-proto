@@ -460,17 +460,17 @@ static func _test_sky_deficit_draws_ambient() -> Dictionary:
 	## (two fifths: coarse thermal mass 120, energy e_ambient(120) = 549). p =
 	## ONE: no cell is above target and (0,2) is 629_146 below; the pool has
 	## nothing, so it takes the whole rest as ambient air through
-	## add_with_energy with energy_at_fine(thermal_mass_fine_of(629_146, air),
-	## T_AMBIENT_Q): fine thermal mass (629_146 * 1258 * 251_658) >> 30 =
-	## 185_499, energy (185_499 * 19_202_048) >> 32 = 829. (0,2) ends at air
-	## ONE with energy 549 + 829 = 1378, e_ambient(301) to the quantum,
-	## entered[AIR] 629_146 with energy_entered 829, nothing left, chunk 0
-	## marked. With (0,2) empty instead it gains one air portion of ONE (count
-	## 1) at energy_at_fine(309_165, T_AMBIENT_Q) = 1382, four quanta above a
-	## cell created at ambient (the coarse chain's floor of 301.86),
-	## entered[AIR] ONE with 1382. Break: fill deficits from the pool only
-	## ((0,2) stays at 419_430), or book the entering energy by the coarse
-	## chain (824 and 1378).
+	## add_with_energy with ambient_energy_of(629_146, air), the fine
+	## proportion of a full cell's creation energy: fine thermal mass (629_146
+	## * 1258 * 251_658) >> 30 = 185_499, energy mul_div(1378, 185_499,
+	## 309_165) = 826. (0,2) ends at air ONE with energy 549 + 826 = 1375
+	## (three quanta under e_ambient(301): the two floors), entered[AIR]
+	## 629_146 with energy_entered 826, nothing left, chunk 0 marked. With
+	## (0,2) empty instead it gains one air portion of ONE (count 1) at
+	## ambient_energy_of(ONE, air) = 1378, exactly a cell created at ambient,
+	## entered[AIR] ONE with 1378. Break: fill deficits from the pool only
+	## ((0,2) stays at 419_430), or book the entering energy from the fine
+	## mass and the temperature directly (829 and 1382).
 	var w := CellWorld.new(1, 3)
 	var p := H.make_props()
 	w.mask[w.idx(0, 0)] = CellWorld.MASK_SKY
@@ -495,13 +495,13 @@ static func _test_sky_deficit_draws_ambient() -> Dictionary:
 	GasPooling.new().run(w2, p, field2, H.awake(w2), ledger2)
 	var empty_filled := H.gas_of(w2, 0, 2, H.AIR)
 	var entered_air2: int = ledger2.entered.get(H.AIR, 0)
-	var ok := (e_low_0 == 549 and filled == ONE and e_low == 1378 and entered_air == 629_146
-		and ledger.energy_entered == 829 and ledger.left.is_empty() and ledger.energy_left == 0 and sleep.changed[0] == 1
-		and empty_filled == ONE and w2.count[low] == 1 and w2.energy[low] == 1382 and entered_air2 == ONE
-		and ledger2.energy_entered == 1382)
-	var msg := ("expected (0,2) from energy 549 to air ONE at 1378, entered[AIR] 629_146 with energy 829, nothing "
-		+ "left, chunk 0 marked; an empty (0,2) gaining air ONE (count 1) at 1382 with entered[AIR] ONE and energy "
-		+ "1382; got energy %d then air %d at %d, entered[AIR] %d energy %d, left %s energy %d, changed[0] %d; empty "
+	var ok := (e_low_0 == 549 and filled == ONE and e_low == 1375 and entered_air == 629_146
+		and ledger.energy_entered == 826 and ledger.left.is_empty() and ledger.energy_left == 0 and sleep.changed[0] == 1
+		and empty_filled == ONE and w2.count[low] == 1 and w2.energy[low] == 1378 and entered_air2 == ONE
+		and ledger2.energy_entered == 1378)
+	var msg := ("expected (0,2) from energy 549 to air ONE at 1375, entered[AIR] 629_146 with energy 826, nothing "
+		+ "left, chunk 0 marked; an empty (0,2) gaining air ONE (count 1) at 1378 with entered[AIR] ONE and energy "
+		+ "1378; got energy %d then air %d at %d, entered[AIR] %d energy %d, left %s energy %d, changed[0] %d; empty "
 		+ "case air %d count %d at %d, entered[AIR] %d energy %d") % [
 			e_low_0, filled, e_low, entered_air, ledger.energy_entered, str(ledger.left), ledger.energy_left,
 			sleep.changed[0], empty_filled, w2.count[low], w2.energy[low], entered_air2, ledger2.energy_entered]
@@ -971,9 +971,10 @@ static func _test_sky_deficit_takes_pool_first() -> Dictionary:
 	## 47, keeping 1385; the pool holds 209_714 with 276 over 62_261. (0,2) is
 	## 629_146 below and takes min(629_146, 209_714), the whole pool, with
 	## 276, then the rest 629_146 - 209_714 = 419_432 as ambient air (fine
-	## thermal mass 123_666, energy_at_fine 552): air 419_430 + 174_762 +
-	## 419_432 = 1_013_624 + steam 34_952, exactly ONE of gas, at 549 + 276 +
-	## 552 = 1377; entered[AIR] 419_432 with energy_entered 552, nothing left,
+	## thermal mass 123_666, ambient_energy_of mul_div(1378, 123_666, 309_165)
+	## = 551): air 419_430 + 174_762 + 419_432 = 1_013_624 + steam 34_952,
+	## exactly ONE of gas, at 549 + 276 + 551 = 1376; entered[AIR] 419_432
+	## with energy_entered 551, nothing left,
 	## (0,1) untouched at air ONE (count 1), (0,3) air 873_814 + steam 174_763
 	## (one quantum over its target: the floors' remainder stays, R1) at
 	## 1385, steam total 209_715, energy before, 4966, equal to after minus
@@ -996,13 +997,13 @@ static func _test_sky_deficit_takes_pool_first() -> Dictionary:
 	var bottom := w.idx(0, 3)
 	var entered_air: int = ledger.entered.get(H.AIR, 0)
 	var ok := (e0 == 4966 and H.gas_of(w, 0, 2, H.AIR) == 1_013_624 and H.gas_of(w, 0, 2, H.STEAM) == 34_952
-		and w.gas_quantity(low) == ONE and w.energy[low] == 1377 and entered_air == 419_432
-		and ledger.energy_entered == 552 and ledger.left.is_empty() and ledger.energy_left == 0
+		and w.gas_quantity(low) == ONE and w.energy[low] == 1376 and entered_air == 419_432
+		and ledger.energy_entered == 551 and ledger.left.is_empty() and ledger.energy_left == 0
 		and H.gas_of(w, 0, 1, H.AIR) == ONE and w.count[top] == 1 and H.gas_of(w, 0, 3, H.AIR) == 873_814
 		and H.gas_of(w, 0, 3, H.STEAM) == 174_763 and w.energy[bottom] == 1385 and H.total_amount(w, H.STEAM) == ONE / 5
 		and H.total_energy(w) - ledger.energy_entered == e0)
-	var msg := ("expected energy 4966 before, (0,2) air 1_013_624 + steam 34_952 (ONE of gas) at 1377, entered[AIR] "
-		+ "419_432 with energy 552, nothing left, (0,1) air ONE with count 1, (0,3) air 873_814 + steam 174_763 at "
+	var msg := ("expected energy 4966 before, (0,2) air 1_013_624 + steam 34_952 (ONE of gas) at 1376, entered[AIR] "
+		+ "419_432 with energy 551, nothing left, (0,1) air ONE with count 1, (0,3) air 873_814 + steam 174_763 at "
 		+ "1385, steam total ONE / 5, energy after minus entered equal to before; got %d, (0,2) air %d + steam %d "
 		+ "(%d) at %d, entered[AIR] %d energy %d, left %s energy %d, (0,1) air %d count %d, (0,3) air %d + steam %d "
 		+ "at %d, steam total %d, energy books %d") % [
@@ -1273,18 +1274,18 @@ static func _test_energy_follows_mass() -> Dictionary:
 
 
 static func _test_sky_entered_energy() -> Dictionary:
-	## Ambient air entering a sky body's deficit cell is booked with the
-	## energy of its fine thermal mass at ambient. 1x3: (0,0) sky with air
+	## Ambient air entering a sky body's deficit cell is booked with the fine
+	## proportion of a full cell's creation energy. 1x3: (0,0) sky with air
 	## ONE; (0,1) air ONE; (0,2) air ONE - 100_000 = 948_576 (coarse thermal
 	## mass 273, energy 1249). p = ONE: no surplus, (0,2) 100_000 below; the
 	## pool is empty, so the whole deficit enters as ambient air with
-	## energy_at_fine(thermal_mass_fine_of(100_000, air), T_AMBIENT_Q): fine
-	## thermal mass (100_000 * 1258 * 251_658) >> 30 = 29_484, energy (29_484
-	## * 19_202_048) >> 32 = 131 (the coarse chain read mass 119, thermal
-	## mass 28 and 128). After: (0,2) air ONE at 1249 + 131 = 1380,
-	## entered[AIR] 100_000 with energy_entered 131, nothing left, energy
-	## after minus entered equal to the 4005 before, chunk 0 marked (100_000
-	## > 5242). Break: book the energy by the coarse chain (128).
+	## ambient_energy_of(100_000, air): fine thermal mass (100_000 * 1258 *
+	## 251_658) >> 30 = 29_484 of a full cell's 309_165, energy mul_div(1378,
+	## 29_484, 309_165) = 131 (the coarse chain read mass 119, thermal mass
+	## 28 and 128). After: (0,2) air ONE at 1249 + 131 = 1380, entered[AIR]
+	## 100_000 with energy_entered 131, nothing left, energy after minus
+	## entered equal to the 4005 before, chunk 0 marked (100_000 > 5242).
+	## Break: book the energy by the coarse chain (128).
 	var w := CellWorld.new(1, 3)
 	var p := H.make_props()
 	w.mask[w.idx(0, 0)] = CellWorld.MASK_SKY
@@ -1300,7 +1301,7 @@ static func _test_sky_entered_energy() -> Dictionary:
 	GasPooling.new().run(w, p, field, sleep, ledger)
 	var entered_air: int = ledger.entered.get(H.AIR, 0)
 	var ok := (e_low_0 == 1249 and e0 == 4005 and w.thermal_mass_fine_of(100_000, H.AIR, p) == 29_484
-		and w.energy_at_fine(29_484, CellWorld.T_AMBIENT_Q) == 131 and H.gas_of(w, 0, 2, H.AIR) == ONE
+		and w.ambient_energy_of(100_000, H.AIR, p) == 131 and H.gas_of(w, 0, 2, H.AIR) == ONE
 		and w.energy[low] == 1380 and entered_air == 100_000 and ledger.energy_entered == 131
 		and ledger.left.is_empty() and ledger.energy_left == 0
 		and H.total_energy(w) - ledger.energy_entered == e0 and sleep.changed[0] == 1)
@@ -1308,7 +1309,7 @@ static func _test_sky_entered_energy() -> Dictionary:
 		+ "air, then (0,2) air ONE at 1380, entered[AIR] 100_000 with energy 131, nothing left, energy after minus "
 		+ "entered equal to before, changed[0] 1; got %d (%d), fine %d energy %d, then air %d at %d, entered[AIR] "
 		+ "%d energy %d, left %s energy %d, energy books %d, changed[0] %d") % [
-			e_low_0, e0, w.thermal_mass_fine_of(100_000, H.AIR, p), w.energy_at_fine(29_484, CellWorld.T_AMBIENT_Q),
+			e_low_0, e0, w.thermal_mass_fine_of(100_000, H.AIR, p), w.ambient_energy_of(100_000, H.AIR, p),
 			H.gas_of(w, 0, 2, H.AIR), w.energy[low], entered_air, ledger.energy_entered, str(ledger.left),
 			ledger.energy_left, H.total_energy(w) - ledger.energy_entered, sleep.changed[0]]
 	return H.result("pooling_sky_entered_energy", ok, msg)
@@ -1330,8 +1331,9 @@ static func _test_sky_rest_after_floors() -> Dictionary:
 	## air mul_div(100_001, 233_262, 299_999) = 77_755 and steam
 	## mul_div(100_001, 66_737, 299_999) = 22_245, 100_000 in all (fine
 	## 29_757) with mul_div(396, 29_757, 89_271) = 132, and the rest 100_001 -
-	## 100_000 = 1 enters as ambient air with energy_at_fine(0, T_AMBIENT_Q) =
-	## 0: air 1_026_331 + steam 22_245, exactly ONE of gas, at 1381;
+	## 100_000 = 1 enters as ambient air with ambient_energy_of(1, air) = 0
+	## (fine thermal mass 0): air 1_026_331 + steam 22_245, exactly ONE of gas,
+	## at 1381;
 	## entered[AIR] 1 with energy_entered 0. The exit (0,1) takes the pool's
 	## 199_999: it gives 199_999 of its air (fine 58_968) to the sky with
 	## mul_div(1378, 58_968, 309_165) = 262 and takes air 155_507 + steam

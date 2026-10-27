@@ -447,13 +447,20 @@ func energy_at(s: int, t_q: int) -> int:
 	return (s * t_q) >> 22
 
 
-func energy_at_fine(s_fine: int, t_q: int) -> int:
-	## ENERGY scale: (s_fine * t_q) >> 32, the energy of fine thermal mass
-	## s_fine (2^30) at temperature t_q (2^16) shifted to 2^14, floor: what
-	## matter entering at a temperature carries (ambient air entering a sky
-	## body). A full cell of air at ambient holds 1382 this way against the
-	## 1378 of e_ambient(301), the coarse chain's floor of 301.86.
-	return (s_fine * t_q) >> 32
+func ambient_energy_of(amt: int, sub: int, props: CellProps) -> int:
+	## ENERGY scale: the energy amt of sub carries when it enters at ambient
+	## (ambient air filling a sky body's deficit), the fine proportion of the
+	## creation figure, so that an injection agrees with set_ambient:
+	##   e_full = e_ambient(thermal_mass_of(FRAC_ONE, sub))          ENERGY, a full cell created at ambient
+	##   e      = mul_div(e_full, thermal_mass_fine_of(amt, sub),
+	##                    thermal_mass_fine_of(FRAC_ONE, sub))        ENERGY, floor
+	## A full cell of air gives exactly e_ambient(301) = 1378, where the fine
+	## chain's own (309_165 * T_AMBIENT_Q) >> 32 would read 1382; 100_000
+	## quanta give mul_div(1378, 29_484, 309_165) = 131; a full cell of water
+	## 4_800_512. e_full below 2^31 times a fine mass below 2^32 fits.
+	var e_full := e_ambient(thermal_mass_of(FixedMath.FRAC_ONE, sub, props))
+	var s_full := thermal_mass_fine_of(FixedMath.FRAC_ONE, sub, props)
+	return FixedMath.mul_div(e_full, thermal_mass_fine_of(amt, sub, props), s_full)
 
 
 func set_ambient(cell: int, props: CellProps) -> void:

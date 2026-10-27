@@ -49,6 +49,7 @@ static func run_tests() -> Array:
 		_test_range_amount(),
 		_test_energy_share_zero_mass(),
 		_test_thermal_mass_fine(),
+		_test_ambient_energy_of(),
 	]
 
 
@@ -1062,13 +1063,10 @@ static func _test_thermal_mass_fine() -> Dictionary:
 	## 209_715) >> 30 = 536_870_400; an iron wall: thermal_mass_fine_of(ONE,
 	## iron) = (ONE * 8_252_293 * 115_343) >> 30 = 929_535_382; a cell of air
 	## ONE and sand ONE / 2 sums its portions, 309_165 + 268_435_200 =
-	## 268_744_365. energy_at_fine(309_165, T_AMBIENT_Q) = (309_165 *
-	## 19_202_048) >> 32 = 5_936_601_169_920 >> 32 = 1382, four quanta above
-	## e_ambient(301) = 1378 (the coarse floor of 301.86); for 100_000 quanta
-	## of air the fine mass is 29_484 and the energy 131. A cell of air ONE at
-	## 1378 moving half (fine 154_582) carries mul_div(1378, 154_582, 309_165)
-	## = 688. Break: shift the triple product by 20 or 40, sum the wall term
-	## at the coarse scale, or shift energy_at_fine by 22.
+	## 268_744_365; 100_000 quanta of air have fine mass 29_484. A cell of air
+	## ONE at 1378 moving half (fine 154_582) carries mul_div(1378, 154_582,
+	## 309_165) = 688. Break: shift the triple product by 20 or 40, or sum the
+	## wall term at the coarse scale.
 	var w := CellWorld.new(4, 4)
 	var p := H.make_props()
 	var mixed := w.idx(1, 0)
@@ -1083,16 +1081,45 @@ static func _test_thermal_mass_fine() -> Dictionary:
 	var ok := (w.thermal_mass_fine_of(ONE, H.WATER, p) == 1_073_741_824 and w.thermal_mass_fine_of(ONE, H.AIR, p) == 309_165
 		and w.thermal_mass_fine_of(ONE, H.SAND, p) == 536_870_400 and w.thermal_mass_fine(wall, p) == 929_535_382
 		and w.thermal_mass_fine(mixed, p) == 268_744_365 and w.thermal_mass_fine(w.idx(0, 0), p) == 0
-		and w.energy_at_fine(309_165, CellWorld.T_AMBIENT_Q) == 1382 and w.e_ambient(301) == 1378
-		and w.thermal_mass_fine_of(100_000, H.AIR, p) == 29_484
-		and w.energy_at_fine(29_484, CellWorld.T_AMBIENT_Q) == 131 and w.energy[air] == 1378
+		and w.thermal_mass_fine_of(100_000, H.AIR, p) == 29_484 and w.energy[air] == 1378
 		and w.energy_share(air, w.thermal_mass_fine_of(ONE / 2, H.AIR, p), p) == 688)
 	var msg := ("expected fine water ONE 1073741824, air ONE 309165, sand ONE 536870400, iron wall 929535382, mixed "
-		+ "268744365, empty 0, energy_at_fine 1382 against e_ambient 1378, air 100000 fine 29484 at 131, half of "
-		+ "a cell of air at 1378 carrying 688; got %d, %d, %d, %d, %d, %d, %d against %d, %d at %d, %d") % [
+		+ "268744365, empty 0, air 100000 fine 29484, half of a cell of air at 1378 carrying 688; got %d, %d, %d, "
+		+ "%d, %d, %d, %d, a cell at %d carrying %d") % [
 			w.thermal_mass_fine_of(ONE, H.WATER, p), w.thermal_mass_fine_of(ONE, H.AIR, p),
 			w.thermal_mass_fine_of(ONE, H.SAND, p), w.thermal_mass_fine(wall, p), w.thermal_mass_fine(mixed, p),
-			w.thermal_mass_fine(w.idx(0, 0), p), w.energy_at_fine(309_165, CellWorld.T_AMBIENT_Q), w.e_ambient(301),
-			w.thermal_mass_fine_of(100_000, H.AIR, p), w.energy_at_fine(29_484, CellWorld.T_AMBIENT_Q),
+			w.thermal_mass_fine(w.idx(0, 0), p), w.thermal_mass_fine_of(100_000, H.AIR, p), w.energy[air],
 			w.energy_share(air, w.thermal_mass_fine_of(ONE / 2, H.AIR, p), p)]
 	return H.result("world_thermal_mass_fine", ok, msg)
+
+
+static func _test_ambient_energy_of() -> Dictionary:
+	## Matter entering at ambient carries the fine proportion of the creation
+	## figure, so an injection agrees with set_ambient: ambient_energy_of(amt,
+	## sub) = mul_div(e_ambient(thermal_mass_of(FRAC_ONE, sub)),
+	## thermal_mass_fine_of(amt, sub), thermal_mass_fine_of(FRAC_ONE, sub)).
+	## Air: a full cell gives mul_div(1378, 309_165, 309_165) = 1378 =
+	## e_ambient(301) exactly (the fine chain's own (309_165 * 19_202_048) >>
+	## 32 would read 1382); 100_000 quanta (fine 29_484) give mul_div(1378,
+	## 29_484, 309_165) = 131; 629_146 (fine 185_499) give 826; one quantum
+	## (fine 0) gives 0. Water: a full cell gives e_ambient(1_048_576) =
+	## 19_202_048 >> 2 = 4_800_512 and half a cell 2_400_256, its set_ambient
+	## figure. Break: form the energy from the fine mass and the temperature
+	## directly (1382 for a full cell of air), or from the parcel's coarse
+	## thermal mass (100_000 quanta would give 128).
+	var w := CellWorld.new(4, 4)
+	var p := H.make_props()
+	var half := w.idx(0, 0)
+	w.add_portion(half, H.WATER, ONE / 2, CellWorld.OWNER_LIQUID)
+	w.set_ambient(half, p)
+	var ok := (w.ambient_energy_of(ONE, H.AIR, p) == 1378 and w.e_ambient(301) == 1378
+		and w.ambient_energy_of(100_000, H.AIR, p) == 131 and w.ambient_energy_of(629_146, H.AIR, p) == 826
+		and w.ambient_energy_of(1, H.AIR, p) == 0 and w.ambient_energy_of(ONE, H.WATER, p) == 4_800_512
+		and w.ambient_energy_of(ONE / 2, H.WATER, p) == 2_400_256 and w.energy[half] == 2_400_256)
+	var msg := ("expected air ONE 1378 (e_ambient(301) 1378), air 100000 131, air 629146 826, air 1 quantum 0, water "
+		+ "ONE 4800512, water ONE/2 2400256 equal to its set_ambient energy; got %d (%d), %d, %d, %d, %d, %d "
+		+ "against %d") % [
+			w.ambient_energy_of(ONE, H.AIR, p), w.e_ambient(301), w.ambient_energy_of(100_000, H.AIR, p),
+			w.ambient_energy_of(629_146, H.AIR, p), w.ambient_energy_of(1, H.AIR, p),
+			w.ambient_energy_of(ONE, H.WATER, p), w.ambient_energy_of(ONE / 2, H.WATER, p), w.energy[half]]
+	return H.result("world_ambient_energy_of", ok, msg)

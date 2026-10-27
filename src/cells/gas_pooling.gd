@@ -318,7 +318,7 @@ func _distribute(world: CellWorld, props: CellProps, field: GasField, sleep: Chu
 	## over its target. A sky body gives min(deficit_i, pool left), then the
 	## rest of the deficit after what the pool delivered as ambient air
 	## through add_with_energy with
-	##   e = energy_at_fine(thermal_mass_fine_of(rest, air), T_AMBIENT_Q)   ENERGY
+	##   e = ambient_energy_of(rest, air)   ENERGY, the fine proportion of a full cell's creation energy
 	## recorded as entered, so the cell lands on its target exactly.
 	## deficit_i * moved stays in 64 bits while the body moves fewer than 2^32
 	## quanta (4096 cells of gas) against a deficit below 2^31.
@@ -332,7 +332,7 @@ func _distribute(world: CellWorld, props: CellProps, field: GasField, sleep: Chu
 		pool_left = _pool_total()
 		if sky and air > 0 and deficit > received:
 			var rest := deficit - received
-			var e := world.energy_at_fine(world.thermal_mass_fine_of(rest, air, props), CellWorld.T_AMBIENT_Q)
+			var e := world.ambient_energy_of(rest, air, props)
 			if world.add_with_energy(cell, air, rest, CellWorld.OWNER_GAS, e) >= 0:
 				ledger.add_entered(air, rest, e)
 				received += rest
