@@ -548,9 +548,9 @@ Port the 37 tests of `test_gas_pass_f.gd` under the same names with derived quan
 #   steam: xa == FRAC_ONE, xb == 0, d == 20_971 from a to b; air the same the other way
 # gas_sky_reset_exact: a sky cell with 2 * FRAC_ONE of air at its ambient energy 2760 (coarse thermal mass 603:
 #   mass 2516, (2516 * 251_658) >> 20; e_ambient (603 * 19_202_048) >> 22): left air 1_048_576 with energy share
-#   by the fine chain mul_div(2760, 309_165, 618_330) == 1380; after: FRAC_ONE at ambient_energy_of == 1378; the
-#   residual 2760 - 1378 - 1380 == 2 is booked as energy left; ledger.energy_net() == 1382 == 2760 - 1378
-#   (re-derive from the fine chain: the chain wins)
+#   by the fine chain mul_div(2760, 309_165, 618_331) == 1379 (the fine mass of 2 * FRAC_ONE of air is
+#   (2_097_152 * 1258 * 251_658) >> 30 == 618_331); after: FRAC_ONE at ambient_energy_of == 1378; the
+#   residual 2760 - 1378 - 1379 == 3 is booked as energy left; ledger.energy_net() == 1382 == 2760 - 1378
 # gas_tick_conserves_quanta: the 96x72 vessel full of air with a steam puff, 100 ticks: for air and steam,
 #   total(after) == total(before) - Σ ledger.net(sub), and energy likewise with energy_net, to the quantum
 # gas_orientation_link: swapping the pressures of the link pair gives the mirrored flux
