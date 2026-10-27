@@ -26,8 +26,11 @@ extends RefCounted
 ## is free and reverse_units proves it. Origins are the free and pile cells
 ## of active chunks; wall, closed and sky cells are never origins (a sky
 ## cell is a target, and entering it ends a parcel's motion), and a cell of
-## a sleeping chunk may be a target. Heavy gas sinks because the lighter gas
-## beneath it rises through it: there is no downward walk.
+## a sleeping chunk may be a target. A pair whose permeability is 0 (a
+## sealed pile on either side) gives no lift, so a parcel under or inside a
+## sealed pile is at rest like one under a wall, and its chunk may sleep
+## (the Task 9 ruling of 2026-10-27). Heavy gas sinks because the lighter
+## gas beneath it rises through it: there is no downward walk.
 
 ## Substeps per tick: 100 cells per second over TICK_HZ 10, one cell per
 ## substep at full lift (gas design 4.4's RISE_SPEED).
@@ -193,8 +196,9 @@ func _exchange(world: CellWorld, props: CellProps, cur: int, u: int, slot: int, 
 	## Refused, touching nothing, unless u can take the parcel's substance
 	## and cur every substance of the mix: both slot checks run before
 	## anything moves, so a refusal has nothing to roll back and the adds
-	## below cannot fail; an up of 0 (a sealed pair, or a parcel or mix too
-	## small for the permeability) is refused the same way. Every energy
+	## below cannot fail; an up of 0 (a parcel or mix too small for a
+	## positive permeability; a sealed pair never reaches the exchange, its
+	## lift being 0) is refused the same way. Every energy
 	## share is formed from the state before either side moves (R2 takes the
 	## cell's thermal mass before the move), then the parcel and the shares
 	## are removed and added with those energies; a share of 0 moves nothing.
@@ -256,8 +260,10 @@ static func _rising_slot(world: CellWorld, props: CellProps, field: GasField, ce
 static func _lift(props: CellProps, field: GasField, cell: int, sub: int, u: int) -> int:
 	## FRAC: the lift of a parcel of sub in cell toward u, from the field's
 	## caches (gas design 4.4's f). 0 off the grid (u -1), toward a wall or
-	## closed cell, or when u holds no gas (index 0); else the parcel's
-	## weight at its cell's temperature against u's density index:
+	## closed cell, when the pair permeability min(perm[cell], perm[u]) is 0
+	## (a sealed pile on either side: the parcel is at rest before any carry
+	## grows, the Task 9 ruling), or when u holds no gas (index 0); else the
+	## parcel's weight at its cell's temperature against u's density index:
 	##   w = (density_q[sub] * tau[cell]) >> FRAC_SHIFT          2^20 * 2^20 -> 2^20, floor
 	##   f = clamp(mul_div(d_u - w, FRAC_ONE, d_u), 0, FRAC_ONE)  floor; formed only when w < d_u,
 	##       so the operands are non-negative (D1); 0 when w >= d_u
@@ -267,6 +273,8 @@ static func _lift(props: CellProps, field: GasField, cell: int, sub: int, u: int
 		return 0
 	var k := field.kind[u]
 	if k == GasField.KIND_WALL or k == GasField.KIND_CLOSED:
+		return 0
+	if mini(field.perm[cell], field.perm[u]) == 0:
 		return 0
 	var d_u := field.density[u]
 	if d_u <= 0:

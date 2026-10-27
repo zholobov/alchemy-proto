@@ -53,6 +53,7 @@ static func run_tests() -> Array:
 		_test_exchange_keeps_pressure_and_energy(),
 		_test_hot_air_convects(),
 		_test_stops_at_wall_closed_and_sealed_pile(),
+		_test_sealed_pair_rests(),
 		_test_splits_at_a_cell_with_less_gas(),
 		_test_pile_pore_per_step(),
 		_test_carry_accumulates(),
@@ -606,19 +607,20 @@ static func _test_stops_at_wall_closed_and_sealed_pile() -> Dictionary:
 	## ambient, whose steam swaps up at substep 2 and then meets (0,0): (a)
 	## an iron wall; (b) sand 917_504 + water LIQ_MIN_Q, room 0 with liquid, a
 	## closed cell; (c) sand ONE + air R_MIN_Q 52_428 with permeability_q[SAND]
-	## 0, a pile whose perm is 0. A wall or closed target gives lift 0, so in
-	## (a) and (b) the parcel rests from substep 3 with carry 0. In (c) the
-	## pore's air reads mass (52_428 * 1258) >> 20 = 62, mean mul_div(62,
-	## ONE, 52_428) = 1240, index 1240 at tau ONE: f = mul_div(1240 - 629,
-	## ONE, 1240) = 516_677, increment 32_292, so the carry is 32_292, 64_584
-	## and 96_876 at substeps 3 to 5; the exchange at substep 5 forms up =
-	## (min(ONE, 52_428) * min(ONE, 0)) >> 20 = 0 and is refused: the carry
-	## becomes 0 and grows again, refused again at substep 8, and ends the
-	## tick at 64_584 for steam (a positive lift with a short carry keeps
-	## it). After one tick each: steam ONE at (0,1), air ONE at (0,2), no
-	## steam at (0,0) (the pile keeps its air 52_428), carries 0 in (a) and
-	## (b) and 64_584 at (0,1) in (c). Break: let the parcel enter a closed
-	## cell, or drop perm from up (c: steam 52_428 in the pile).
+	## 0, a pile whose perm is 0. A wall or closed target gives lift 0, and
+	## so does a pair whose permeability min(perm[(0,1)], perm[(0,0)]) =
+	## min(ONE, 0) is 0 (the Task 9 ruling: a sealed parcel is at rest),
+	## although the pore's air reads an index of 1240 (mass (52_428 * 1258)
+	## >> 20 = 62, mean mul_div(62, ONE, 52_428) = 1240 at tau ONE) that
+	## would lift the steam at f = mul_div(1240 - 629, ONE, 1240) = 516_677:
+	## in every column the parcel rests from substep 3 with carry 0. After
+	## one tick each: steam ONE at (0,1), air ONE at (0,2), no steam at (0,0)
+	## (the pile keeps its air 52_428), no carry. Break: let the parcel enter
+	## a closed cell; leave the pair permeability out of the lift (c: the
+	## carry grows by 32_292 a substep, the exchange's up (min(ONE, 52_428) *
+	## 0) >> 20 = 0 is refused at substeps 5 and 8 and the tick ends with
+	## 64_584 for steam at (0,1)); or drop perm from up (c: steam 52_428 in
+	## the pile).
 	var p := H.make_props()
 	var sealed := H.make_props()
 	sealed.permeability_q[H.SAND] = 0
@@ -644,16 +646,70 @@ static func _test_stops_at_wall_closed_and_sealed_pile() -> Dictionary:
 		var low := H.gas_of(w, 0, 2, H.AIR)
 		var top_steam := H.gas_of(w, 0, 0, H.STEAM)
 		var top_air := H.gas_of(w, 0, 0, H.AIR)
-		var carry_ok := _carry_is(w, w.idx(0, 1), H.STEAM, 64_584) if k == 2 else _no_carry(w)
-		ok = ok and mid == ONE and low == ONE and top_steam == 0 and carry_ok
+		ok = ok and mid == ONE and low == ONE and top_steam == 0 and _no_carry(w)
 		if k == 2:
 			ok = ok and top_air == CellWorld.R_MIN_Q
 		outcomes.append("(0,1) steam %d, (0,2) air %d, (0,0) steam %d air %d, carries %s" % [
 			mid, low, top_steam, top_air, _carries(w)])
-	var msg := ("expected in each column steam ONE at (0,1), air ONE at (0,2), no steam at (0,0), carries none for the "
-		+ "wall and the closed cell and 64_584 for steam at (0,1) under the sealed pile (which keeps air 52_428); got "
-		+ "wall: %s; closed: %s; sealed pile: %s") % [outcomes[0], outcomes[1], outcomes[2]]
+	var msg := ("expected in each column steam ONE at (0,1), air ONE at (0,2), no steam at (0,0) and no carry (the "
+		+ "sealed pile keeping air 52_428); got wall: %s; closed: %s; sealed pile: %s") % [
+			outcomes[0], outcomes[1], outcomes[2]]
 	return H.result("advection_stops_at_wall_closed_and_sealed_pile", ok, msg)
+
+
+static func _test_sealed_pair_rests() -> Dictionary:
+	## A pair whose permeability is 0 gives lift 0 (the Task 9 ruling), so a
+	## parcel under or inside a sealed pile is at rest with carry 0 and its
+	## chunk can sleep, as under a wall. make_props plus Seal (powder with
+	## sand's density and heat capacity, permeability 0 ppm: permeability_q
+	## 0) id 8. (a) 1x2 at ambient: (0,0) seal ONE + air R_MIN_Q, a pile whose
+	## perm is mul_div((ONE * 0) >> 20, ONE, ONE) = 0 and whose pore air
+	## reads index 1240; (0,1) steam ONE. The pair permeability min(ONE, 0)
+	## is 0, so the lift is 0 before any carry grows: no column is listed,
+	## and after a tick started from awake nothing moved (steam ONE at (0,1),
+	## the pore's air 52_428, no steam in the pile), rise_carry 0 with
+	## rise_carry_sub -1, changed[0] 0, the state hash unchanged. (b) the
+	## parcel inside the sealed pile: (0,0) air ONE; (0,1) seal ONE + steam
+	## R_MIN_Q, whose own perm is 0: the same rest. Break: leave the pair
+	## permeability out of the lift (a: the carry grows to 64_584 by the
+	## tick's end and the chunk is marked), or test only the target's perm
+	## (b moves 52_428 of steam into (0,0)).
+	var p := H.make_props()
+	var seal := p.add_ppm("Seal", SubstanceDef.Phase.POWDER, 2_500_000, 200_000, 300_000, 10_000_000, Color.WHITE, 0)
+	var w := CellWorld.new(1, 2)
+	w.add_portion(0, seal, ONE, POWDER)
+	_gas(w, 0, 0, H.AIR, CellWorld.R_MIN_Q)
+	_gas(w, 0, 1, H.STEAM, ONE)
+	var field := _ambient_field(w, p)
+	var sleep := H.awake(w)
+	var before := w.state_hash()
+	var adv := _run(w, p, field, sleep)
+	var under_ok := (seal == 8 and p.permeability_q[seal] == 0 and field.kind[0] == GasField.KIND_PILE
+		and field.perm[0] == 0 and field.density[0] == 1240 and H.gas_of(w, 0, 1, H.STEAM) == ONE
+		and H.gas_of(w, 0, 0, H.AIR) == CellWorld.R_MIN_Q and H.gas_of(w, 0, 0, H.STEAM) == 0
+		and _carry_is(w, 1, -1, 0) and sleep.changed[0] == 0 and adv.visited_columns == 0
+		and w.state_hash() == before)
+	var under := "perm %d, index %d, (0,1) steam %d, (0,0) air %d steam %d, carries %s, changed[0] %d, visited %d, unchanged %s" % [
+		field.perm[0], field.density[0], H.gas_of(w, 0, 1, H.STEAM), H.gas_of(w, 0, 0, H.AIR),
+		H.gas_of(w, 0, 0, H.STEAM), _carries(w), sleep.changed[0], adv.visited_columns, str(w.state_hash() == before)]
+	var w2 := CellWorld.new(1, 2)
+	_gas(w2, 0, 0, H.AIR, ONE)
+	w2.add_portion(1, seal, ONE, POWDER)
+	_gas(w2, 0, 1, H.STEAM, CellWorld.R_MIN_Q)
+	var field2 := _ambient_field(w2, p)
+	var sleep2 := H.awake(w2)
+	var before2 := w2.state_hash()
+	var adv2 := _run(w2, p, field2, sleep2)
+	var inside_ok := (field2.perm[1] == 0 and H.gas_of(w2, 0, 1, H.STEAM) == CellWorld.R_MIN_Q
+		and H.gas_of(w2, 0, 0, H.STEAM) == 0 and _carry_is(w2, 1, -1, 0) and sleep2.changed[0] == 0
+		and adv2.visited_columns == 0 and w2.state_hash() == before2)
+	var inside := "perm %d, (0,1) steam %d, (0,0) steam %d, carries %s, changed[0] %d, visited %d, unchanged %s" % [
+		field2.perm[1], H.gas_of(w2, 0, 1, H.STEAM), H.gas_of(w2, 0, 0, H.STEAM), _carries(w2), sleep2.changed[0],
+		adv2.visited_columns, str(w2.state_hash() == before2)]
+	var msg := ("expected seal id 8 at permeability_q 0, the pile at perm 0 and index 1240, and in both cases nothing "
+		+ "moved, no carry, changed[0] 0, 0 columns visited and the hash unchanged; got id %d, permeability_q %d; "
+		+ "under: %s; inside: %s") % [seal, p.permeability_q[seal], under, inside]
+	return H.result("advection_sealed_pair_rests", under_ok and inside_ok, msg)
 
 
 static func _test_splits_at_a_cell_with_less_gas() -> Dictionary:
