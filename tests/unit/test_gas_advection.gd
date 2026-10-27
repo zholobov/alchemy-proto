@@ -62,6 +62,8 @@ static func run_tests() -> Array:
 		_test_crosses_into_sleeping_chunk(),
 		_test_refused_by_full_cell(),
 		_test_carry_erased_when_substance_gone(),
+		_test_greatest_lift_feeds(),
+		_test_lift_floor(),
 		_test_constants(),
 	]
 
@@ -1040,8 +1042,8 @@ static func _test_refused_by_full_cell() -> Dictionary:
 
 
 static func _test_carry_erased_when_substance_gone() -> Dictionary:
-	## The carry belongs to one substance and is cleared where no portion
-	## rises. The Heavy / Light column run once: the light parcel is at (0,4)
+	## The carry is cleared where no portion rises, and continued by whichever
+	## portion feeds it. The Heavy / Light column run once: the light parcel is at (0,4)
 	## with a carry of 16_384 (advection_carry_accumulates). Then the light
 	## portion is removed from (0,4) directly (amount 0, compact, energy 0, as
 	## pooling might) and the cell refreshed; a second tick lists no column
@@ -1049,13 +1051,15 @@ static func _test_carry_erased_when_substance_gone() -> Dictionary:
 	## heavy none), finds (0,4) without a rising portion while listing and
 	## clears its carry, marking the chunk: visited_columns 0, no carry,
 	## nothing moved: heavy ONE alone in rows 0 to 3 and 5, (0,4) empty, no
-	## light anywhere. And a carry of another substance is not inherited: a
-	## fresh column with rise_carry_sub[(0,5)] set to heavy (1) and rise_carry
-	## 16_384 planted before the first tick moves the light at substep 8, not
-	## 6: row 4 with 16_384 for substance 2, the origin cleared. Break: skip
-	## the clearing when listing (carry 16_384 survives in an unlisted
-	## column), or take any carry the cell holds (32_768 after the planted
-	## run).
+	## light anywhere. And a carry of another substance is continued by the
+	## new feeder (the Task 10 ruling: the carry is the cell's, whatever
+	## portion fed it last): a fresh column with rise_carry_sub[(0,5)] set to
+	## heavy (1) and rise_carry 16_384 planted before the first tick moves
+	## the light at substep 6 (16_384 + 6 * 8_192 = POS_ONE), not 8, and four
+	## more increments put 32_768 at row 4 for substance 2, the origin
+	## cleared. Break: skip the clearing when listing (carry 16_384 survives
+	## in an unlisted column), or start the carry from 0 when the feeder
+	## differs (row 4 with 16_384 after the planted run).
 	var p := _heavy_light()
 	var w := _heavy_light_column(p)
 	var field := _refreshed(w, p)
@@ -1081,15 +1085,150 @@ static func _test_carry_erased_when_substance_gone() -> Dictionary:
 	w2.rise_carry_sub[w2.idx(0, 5)] = 1
 	w2.rise_carry[w2.idx(0, 5)] = 16_384
 	_run(w2, p, _refreshed(w2, p), H.all_active(w2))
-	var not_inherited := (_rows_with(w2, 2) == PackedInt32Array([4]) and _carry_is(w2, w2.idx(0, 4), 2, 16_384)
+	var continued := (_rows_with(w2, 2) == PackedInt32Array([4]) and _carry_is(w2, w2.idx(0, 4), 2, 32_768)
 		and _carry_is(w2, w2.idx(0, 5), -1, 0))
 	var msg := ("expected a light carry of 16_384 at (0,4) after the first tick, then 0 columns visited, no carry, "
-		+ "nothing moved and the chunk marked once the light is gone; and the planted heavy carry not inherited (row "
-		+ "4 with 16_384); got stored %s, visited %d, carries %s, heavy unchanged %s, (0,4) count %d, light total %d, "
-		+ "changed[0] %d; planted: rows %s, carries %s") % [
+		+ "nothing moved and the chunk marked once the light is gone; and the planted heavy carry continued by the "
+		+ "light (row 4 with 32_768); got stored %s, visited %d, carries %s, heavy unchanged %s, (0,4) count %d, "
+		+ "light total %d, changed[0] %d; planted: rows %s, carries %s") % [
 			str(stored), adv.visited_columns, _carries(w), str(heavy_ok), w.count[landed], light_total,
 			sleep.changed[0], str(_rows_with(w2, 2)), _carries(w2)]
-	return H.result("advection_carry_erased_when_substance_gone", erased and not_inherited, msg)
+	return H.result("advection_carry_erased_when_substance_gone", erased and continued, msg)
+
+
+static func _test_greatest_lift_feeds() -> Dictionary:
+	## The portion with the greatest lift feeds the cell's carry and moves,
+	## ties to the lowest slot (the Task 10 ruling: the most buoyant gas
+	## rises first, so steam does not wait behind warm air). 1x8 of ambient
+	## air (1378 each) with (0,7) air 524_288 (slot 0) + steam 524_288 (slot
+	## 1) at 323 degrees: coarse thermal mass 150 + 157 = 307, energy
+	## floor(307 * 323 / 64) = 1549, e_ambient 1405, tau mul_div(1405, ONE,
+	## 1549) = 951_097, fine thermal mass 154_582 + 161_024 = 315_606. Under
+	## the ambient air's index 1258 the air weighs (1258 * 951_097) >> 20 =
+	## 1141 and lifts at mul_div(117, ONE, 1258) = 97_522 (increment 6095),
+	## the steam weighs (629 * 951_097) >> 20 = 570 and lifts at mul_div(688,
+	## ONE, 1258) = 573_466 (increment 35_841): the steam feeds, the carry is
+	## 35_841 after substep 1 and 71_682 at substep 2, when the whole steam
+	## swaps up (up = min(524_288, ONE)) with mul_div(1549, 161_024, 315_606)
+	## = 790 of energy and the ambient air comes down with mul_div(1378,
+	## 154_582, 309_165) = 688, 6146 travelling with the parcel. The parcel
+	## climbs again at substeps 4, 6, 8 and 10 (its cell a hair warm each
+	## time: 755, 737, 728 and 723 go up, 688 comes down) and lands at (0,2)
+	## with carry 13_018 for steam: (0,2) air 524_288 + steam 524_288 at
+	## 1413, (0,3) 1383 and (0,4) 1387 at ONE of air, no carry. The warm air
+	## left behind lifts above the band and holds carries for air: (0,5)
+	## 1396 with 1257, (0,6) 1413 with 3960, (0,7) 1447 with 10_472 (the
+	## origin's air: lift mul_div(1226 - 1198, ONE, 1226) = 23_947 under
+	## (0,6) at substep 4, growing from there). The energy 7 * 1378 + 1549 =
+	## 11_195 is conserved, one column visited, the chunk marked. A tie goes
+	## to the lowest slot: Heavy (gas, density ONE, heat capacity 524_288)
+	## ONE over LightA (950_000 ppm: density_q 996_147) 524_288 in slot 0 and
+	## LightB (the same) 524_288 in slot 1 at ambient: both lift at
+	## mul_div(ONE - 996_147, ONE, ONE) = 52_429, increment 3276, so after a
+	## tick the carry is 32_760 for LightA (id 2), nothing moved, the chunk
+	## marked; with the slots the other way round it is LightB's (id 3).
+	## Break: feed by the first rising slot in slot order (the air at (0,7),
+	## 6095 a substep, never reaches POS_ONE in the tick: the steam stays at
+	## row 7 and the carry is 60_950 for air), or break ties upward.
+	var p := H.make_props()
+	var w := CellWorld.new(1, 8)
+	_air_column(w, 7)
+	_gas(w, 0, 7, H.AIR, ONE / 2)
+	_gas(w, 0, 7, H.STEAM, ONE / 2)
+	w.reset_energy_ambient(p)
+	var origin := w.idx(0, 7)
+	w.energy[origin] = w.energy_at(w.thermal_mass(origin, p), 323 << TEMP)
+	var e0 := H.total_energy(w)
+	var field := _refreshed(w, p)
+	var lift_air := GasAdvection._lift(p, field, origin, H.AIR, origin - 1)
+	var lift_steam := GasAdvection._lift(p, field, origin, H.STEAM, origin - 1)
+	var sleep := H.awake(w)
+	var adv := _run(w, p, field, sleep)
+	var landed := w.idx(0, 2)
+	var steam_ok := (e0 == 11_195 and w.energy[origin] == 1447 and field.tau[origin] != ONE
+		and lift_air == 97_522 and lift_steam == 573_466 and _rows_with(w, H.STEAM) == PackedInt32Array([2])
+		and H.gas_of(w, 0, 2, H.STEAM) == ONE / 2 and H.gas_of(w, 0, 2, H.AIR) == ONE / 2 and w.energy[landed] == 1413
+		and _carry_is(w, landed, H.STEAM, 13_018) and w.energy[w.idx(0, 3)] == 1383 and w.energy[w.idx(0, 4)] == 1387
+		and _carry_is(w, w.idx(0, 3), -1, 0) and _carry_is(w, w.idx(0, 4), -1, 0)
+		and _carry_is(w, w.idx(0, 5), H.AIR, 1257) and _carry_is(w, w.idx(0, 6), H.AIR, 3960)
+		and _carry_is(w, origin, H.AIR, 10_472) and w.energy[w.idx(0, 5)] == 1396 and w.energy[w.idx(0, 6)] == 1413
+		and H.total_energy(w) == e0 and adv.visited_columns == 1 and sleep.changed[0] == 1)
+	var steam := "energy %d (%d), lifts %d / %d, rows %s, %s, carries %s, visited %d, changed[0] %d" % [
+		e0, w.energy[origin], lift_air, lift_steam, str(_rows_with(w, H.STEAM)), _cells_text(w), _carries(w),
+		adv.visited_columns, sleep.changed[0]]
+	var tie := CellProps.new()
+	var heavy := tie.add_ppm("Heavy", SubstanceDef.Phase.GAS, 1_000_000, 500_000, 20_000, 0, Color.WHITE, 1_000_000)
+	var light_a := tie.add_ppm("LightA", SubstanceDef.Phase.GAS, 950_000, 500_000, 20_000, 0, Color.WHITE, 1_000_000)
+	var light_b := tie.add_ppm("LightB", SubstanceDef.Phase.GAS, 950_000, 500_000, 20_000, 0, Color.WHITE, 1_000_000)
+	var outcomes := PackedStringArray()
+	var tie_ok := tie.density_q[light_a] == 996_147 and tie.density_q[light_b] == 996_147
+	for k in range(2):
+		var w2 := CellWorld.new(1, 2)
+		_gas(w2, 0, 0, heavy, ONE)
+		_gas(w2, 0, 1, light_a if k == 0 else light_b, ONE / 2)
+		_gas(w2, 0, 1, light_b if k == 0 else light_a, ONE / 2)
+		var field2 := _ambient_field(w2, tie)
+		var lift := GasAdvection._lift(tie, field2, 1, light_a, 0)
+		var sleep2 := H.awake(w2)
+		var before := w2.gas_quantity(0)
+		_run(w2, tie, field2, sleep2)
+		var feeder := light_a if k == 0 else light_b
+		tie_ok = (tie_ok and lift == 52_429 and _carry_is(w2, 1, feeder, 32_760) and H.gas_of(w2, 0, 0, heavy) == ONE
+			and w2.gas_quantity(0) == before and w2.count[1] == 2 and sleep2.changed[0] == 1)
+		outcomes.append("lift %d, carries %s, heavy %d, count %d, changed[0] %d" % [
+			lift, _carries(w2), H.gas_of(w2, 0, 0, heavy), w2.count[1], sleep2.changed[0]])
+	var msg := ("expected energy 11_195, lifts 97_522 / 573_466, steam at row 2 with carry 13_018 for steam at 1413, "
+		+ "rows 3 and 4 at 1383 / 1387 with no carry, air carries 1257 / 3960 / 10_472 at rows 5 to 7 (1396 / 1413 / "
+		+ "1447), energy conserved, 1 column, marked; and the tie at lift 52_429 held by LightA (2) then LightB (3) at "
+		+ "32_760 with nothing moved; got %s; tie: %s; %s") % [steam, outcomes[0], outcomes[1]]
+	return H.result("advection_greatest_lift_feeds", steam_ok and tie_ok, msg)
+
+
+static func _test_lift_floor() -> Dictionary:
+	## A lift under LIFT_EPS_Q, the pressure band 5242, is 0 (the Task 10
+	## ruling: a sleeping rule kept as integer quanta, design R5). Air ONE at
+	## 1378 over air ONE one energy quantum warmer, 1379: tau mul_div(1378,
+	## ONE, 1379) = 1_047_815, weight (1258 * 1_047_815) >> 20 = 1257 against
+	## the index 1258, a raw lift of mul_div(1, ONE, 1258) = 833: under the
+	## band, so the lift is 0, no column is listed, the carry stays 0 with
+	## rise_carry_sub -1, nothing is marked and the state hash is unchanged.
+	## Six quanta warmer, 1384 (1.3 degrees): tau 1_044_030, weight 1252, raw
+	## lift mul_div(6, ONE, 1258) = 5001, still under the band and at rest.
+	## Seven quanta warmer, 1385: tau 1_043_276, weight 1251, lift mul_div(7,
+	## ONE, 1258) = 5834 at or above the band: the carry grows by (5834 *
+	## POS_ONE) >> 20 = 364 a substep to 3640 for air after the tick, the
+	## column visited, the chunk marked, nothing moved. Break: drop the floor
+	## (1379 carries 520 and marks), or set it above 5834.
+	var p := H.make_props()
+	var outcomes := PackedStringArray()
+	var ok := GasAdvection.LIFT_EPS_Q == GasField.PRESSURE_EPS_Q and GasAdvection.LIFT_EPS_Q == 5242
+	var expected_carry := PackedInt64Array([0, 0, 3640])
+	var expected_tau := PackedInt64Array([1_047_815, 1_044_030, 1_043_276])
+	var expected_lift := PackedInt64Array([0, 0, 5834])
+	var energies := PackedInt64Array([1379, 1384, 1385])
+	for k in range(3):
+		var w := CellWorld.new(1, 2)
+		_air_column(w, 2)
+		w.reset_energy_ambient(p)
+		w.energy[1] = energies[k]
+		var field := _refreshed(w, p)
+		var lift := GasAdvection._lift(p, field, 1, H.AIR, 0)
+		var sleep := H.awake(w)
+		var before := w.state_hash()
+		var adv := _run(w, p, field, sleep)
+		var rests := expected_carry[k] == 0
+		ok = (ok and field.tau[1] == expected_tau[k] and lift == expected_lift[k]
+			and w.rise_carry[1] == expected_carry[k] and w.rise_carry_sub[1] == (-1 if rests else H.AIR)
+			and sleep.changed[0] == (0 if rests else 1) and adv.visited_columns == (0 if rests else 1)
+			and (w.state_hash() == before) == rests and w.gas_quantity(0) == ONE and w.gas_quantity(1) == ONE)
+		outcomes.append("%d: tau %d, lift %d, carry %d/%d, changed[0] %d, visited %d, unchanged %s" % [
+			energies[k], field.tau[1], lift, w.rise_carry_sub[1], w.rise_carry[1], sleep.changed[0],
+			adv.visited_columns, str(w.state_hash() == before)])
+	var msg := ("expected LIFT_EPS_Q 5242 (PRESSURE_EPS_Q), then at 1379 tau 1_047_815 and lift 0 (raw 833), at 1384 "
+		+ "tau 1_044_030 and lift 0 (raw 5001), both at rest with no carry, unmarked, 0 columns and the hash "
+		+ "unchanged; at 1385 tau 1_043_276, lift 5834, carry 3640 for air, marked, 1 column, nothing moved; got "
+		+ "LIFT_EPS_Q %d; %s; %s; %s") % [GasAdvection.LIFT_EPS_Q, outcomes[0], outcomes[1], outcomes[2]]
+	return H.result("advection_lift_floor", ok, msg)
 
 
 static func _test_constants() -> Dictionary:

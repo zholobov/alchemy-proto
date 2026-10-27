@@ -18,23 +18,37 @@ extends RefCounted
 ## treats every listed column as a work unit and walks it top-down, so a
 ## parcel that rose into the cell above is not processed again in the
 ## substep and a parcel below sees what came down. The carry is the cell's
-## and grows once per substep, fed by the first gas portion in slot order
-## with a positive lift; that portion exchanges one cell up when the carry
-## reaches POS_ONE and its cell-mates wait for a later substep, so a cell
-## moves at most one portion one cell per substep, ten per tick at full
-## lift. A unit reads and writes only its own cells, so the order of units
-## is free and reverse_units proves it. Origins are the free and pile cells
-## of active chunks; wall, closed and sky cells are never origins (a sky
-## cell is a target, and entering it ends a parcel's motion), and a cell of
-## a sleeping chunk may be a target. A pair whose permeability is 0 (a
+## and grows once per substep, fed by the gas portion with the greatest
+## lift (the lowest slot on a tie): the most buoyant gas rises first, so
+## steam does not wait behind warm air (the Task 10 ruling of 2026-10-27);
+## that portion exchanges one cell up when the carry reaches POS_ONE and its
+## cell-mates wait for a later substep, so a cell moves at most one portion
+## one cell per substep, ten per tick at full lift. The carry persists when
+## another portion takes over the feeding, rise_carry_sub recording the
+## feeder. A unit reads and writes only its own cells, so the order of
+## units is free and reverse_units proves it. Origins are the free and pile
+## cells of active chunks; wall, closed and sky cells are never origins (a
+## sky cell is a target, and entering it ends a parcel's motion), and a cell
+## of a sleeping chunk may be a target. A pair whose permeability is 0 (a
 ## sealed pile on either side) gives no lift, so a parcel under or inside a
 ## sealed pile is at rest like one under a wall, and its chunk may sleep
-## (the Task 9 ruling of 2026-10-27). Heavy gas sinks because the lighter
-## gas beneath it rises through it: there is no downward walk.
+## (the Task 9 ruling of 2026-10-27); so does a lift under LIFT_EPS_Q.
+## Heavy gas sinks because the lighter gas beneath it rises through it:
+## there is no downward walk.
 
 ## Substeps per tick: 100 cells per second over TICK_HZ 10, one cell per
 ## substep at full lift (gas design 4.4's RISE_SPEED).
 const RISE_SUBSTEPS := 10
+## FRAC: the lift below which a parcel is at rest, the same half-percent
+## band the pressure law uses (GasField.PRESSURE_EPS_Q), a sleeping rule
+## kept as integer quanta (design R5; the Task 10 ruling of 2026-10-27). A
+## one-quantum temperature difference between neighbouring cells of air
+## lifts by a few thousandths (833 for 1378 against 1379, 5098 in a levelled
+## eighth-cell body); without the floor such a carry grew every substep,
+## marking the chunk, and a levelled body never slept. Lifts at or above
+## the band are unchanged: steam under ambient air lifts at 524_288, air
+## warmer by seven energy quanta at 5834.
+const LIFT_EPS_Q := GasField.PRESSURE_EPS_Q
 
 ## Tests only: the listed columns processed in descending order. The units
 ## share no writes, so the result must not change.
@@ -86,7 +100,7 @@ func _size_scratch(width: int) -> void:
 
 func _list_columns(world: CellWorld, props: CellProps, field: GasField, sleep: ChunkSleep) -> void:
 	## Lists, in ascending order, every column with an origin cell of an
-	## active chunk holding a rising portion (_rising_slot from the field's
+	## active chunk holding a rising portion (_feeding_slot from the field's
 	## caches). An origin without one is at rest and its carry is cleared
 	## here, so a column off the list holds no carry a substep would have
 	## cleared: the list is exact for the tick.
@@ -102,7 +116,7 @@ func _list_columns(world: CellWorld, props: CellProps, field: GasField, sleep: C
 				var cell := y * world.width + x
 				if not _is_origin(field, cell):
 					continue
-				if _rising_slot(world, props, field, cell, cell - world.width if y > 0 else -1) >= 0:
+				if _feeding_slot(world, props, field, cell, cell - world.width if y > 0 else -1) >= 0:
 					listed = true
 				else:
 					_set_carry(world, sleep, cell, -1, 0)
@@ -128,12 +142,12 @@ func _rise_column(world: CellWorld, props: CellProps, field: GasField, sleep: Ch
 
 func _process_cell(world: CellWorld, props: CellProps, field: GasField, sleep: ChunkSleep, cell: int,
 		u: int) -> void:
-	## One origin cell of a substep: the first gas portion in slot order
-	## with a positive lift toward u (-1 on row 0) feeds the cell's carry by
-	## the rule of _advance and exchanges when the carry reaches POS_ONE; its
+	## One origin cell of a substep: the gas portion with the greatest lift
+	## toward u (-1 on row 0; _feeding_slot) feeds the cell's carry by the
+	## rule of _advance and exchanges when the carry reaches POS_ONE; its
 	## cell-mates wait for a later substep. A cell without a rising portion
 	## holds parcels at rest, which carry nothing: its carry is cleared.
-	var s := _rising_slot(world, props, field, cell, u)
+	var s := _feeding_slot(world, props, field, cell, u)
 	if s < 0:
 		_set_carry(world, sleep, cell, -1, 0)
 		return
@@ -143,16 +157,16 @@ func _process_cell(world: CellWorld, props: CellProps, field: GasField, sleep: C
 
 func _advance(world: CellWorld, props: CellProps, field: GasField, sleep: ChunkSleep, cell: int, s: int,
 		u: int, f: int) -> void:
-	## The carry rule for the cell's first rising portion, slot s of
-	## substance sub with lift f (FRAC) toward u, applied once per substep
-	## per cell. The carry belongs to one substance: the portion continues
-	## the cell's carry when rise_carry_sub is sub and starts from 0 when
-	## the carry is another parcel's.
+	## The carry rule for the cell's feeding portion, slot s of substance
+	## sub with lift f (FRAC) toward u, applied once per substep per cell.
+	## The carry is the cell's whatever portion fed it last: a portion that
+	## takes over the feeding continues it (the Task 10 ruling), and
+	## rise_carry_sub records the feeder.
 	##   inc   = (f * POS_ONE) >> FRAC_SHIFT       2^20 * 2^16 -> 2^16, floor
-	##   carry = (rise_carry[cell] if rise_carry_sub[cell] == sub else 0) + inc   POS_ONE: cells of rise
+	##   carry = rise_carry[cell] + inc            POS_ONE: cells of rise
 	## Below POS_ONE the carry is stored for sub (a positive lift with a
-	## short carry keeps it); an f below 16 floors to inc 0 and changes
-	## nothing. At POS_ONE the portion exchanges one cell up by _exchange
+	## short carry keeps it); a lift is at least LIFT_EPS_Q, so inc is at
+	## least 327. At POS_ONE the portion exchanges one cell up by _exchange
 	## with the pair permeability min(perm[cell], perm[u]): the origin's
 	## carry is cleared, carry - POS_ONE travels with the parcel to u,
 	## overwriting any carry there, unless u is a sky cell, where the
@@ -164,8 +178,7 @@ func _advance(world: CellWorld, props: CellProps, field: GasField, sleep: ChunkS
 	## is state (P5): a chunk holding a growing carry stays awake.
 	var i := cell * CellWorld.SLOTS + s
 	var sub := world.substance[i]
-	var carry := world.rise_carry[cell] if world.rise_carry_sub[cell] == sub else 0
-	carry += (f * FixedMath.POS_ONE) >> FixedMath.FRAC_SHIFT
+	var carry := world.rise_carry[cell] + ((f * FixedMath.POS_ONE) >> FixedMath.FRAC_SHIFT)
 	if carry < FixedMath.POS_ONE:
 		_set_carry(world, sleep, cell, sub, carry)
 		return
@@ -244,17 +257,23 @@ func _exchange(world: CellWorld, props: CellProps, cur: int, u: int, slot: int, 
 	return up
 
 
-static func _rising_slot(world: CellWorld, props: CellProps, field: GasField, cell: int, u: int) -> int:
-	## Slot of the first gas portion of cell, in slot order, with a positive
-	## lift toward u; -1 when none rises (a zero-amount slot is empty, R3).
+static func _feeding_slot(world: CellWorld, props: CellProps, field: GasField, cell: int, u: int) -> int:
+	## Slot of the gas portion of cell with the greatest lift toward u, the
+	## lowest slot on a tie; -1 when no portion lifts (a lift under
+	## LIFT_EPS_Q is 0; a zero-amount slot is empty, R3). The most buoyant
+	## gas feeds the carry and rises first (the Task 10 ruling).
+	var best := -1
+	var best_f := 0
 	var base := cell * CellWorld.SLOTS
 	for s in range(world.count[cell]):
 		var i := base + s
 		if world.owner[i] != CellWorld.OWNER_GAS or world.amount[i] <= 0:
 			continue
-		if _lift(props, field, cell, world.substance[i], u) > 0:
-			return s
-	return -1
+		var f := _lift(props, field, cell, world.substance[i], u)
+		if f > best_f:
+			best = s
+			best_f = f
+	return best
 
 
 static func _lift(props: CellProps, field: GasField, cell: int, sub: int, u: int) -> int:
@@ -264,9 +283,10 @@ static func _lift(props: CellProps, field: GasField, cell: int, sub: int, u: int
 	## (a sealed pile on either side: the parcel is at rest before any carry
 	## grows, the Task 9 ruling), or when u holds no gas (index 0); else the
 	## parcel's weight at its cell's temperature against u's density index:
-	##   w = (density_q[sub] * tau[cell]) >> FRAC_SHIFT          2^20 * 2^20 -> 2^20, floor
-	##   f = clamp(mul_div(d_u - w, FRAC_ONE, d_u), 0, FRAC_ONE)  floor; formed only when w < d_u,
-	##       so the operands are non-negative (D1); 0 when w >= d_u
+	##   w    = (density_q[sub] * tau[cell]) >> FRAC_SHIFT          2^20 * 2^20 -> 2^20, floor
+	##   f    = clamp(mul_div(d_u - w, FRAC_ONE, d_u), 0, FRAC_ONE)  floor; formed only when w < d_u,
+	##          so the operands are non-negative (D1); 0 when w >= d_u
+	##   lift = f when f >= LIFT_EPS_Q, else 0                       the rest floor (the Task 10 ruling)
 	## Full lift is the limit of a weightless parcel and no gas with mass
 	## reaches it.
 	if u < 0:
@@ -282,7 +302,8 @@ static func _lift(props: CellProps, field: GasField, cell: int, sub: int, u: int
 	var w := (props.density_q[sub] * field.tau[cell]) >> FixedMath.FRAC_SHIFT
 	if w >= d_u:
 		return 0
-	return clampi(FixedMath.mul_div(d_u - w, FixedMath.FRAC_ONE, d_u), 0, FixedMath.FRAC_ONE)
+	var f := clampi(FixedMath.mul_div(d_u - w, FixedMath.FRAC_ONE, d_u), 0, FixedMath.FRAC_ONE)
+	return f if f >= LIFT_EPS_Q else 0
 
 
 static func _is_origin(field: GasField, cell: int) -> bool:

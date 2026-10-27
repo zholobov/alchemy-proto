@@ -620,9 +620,10 @@ static func _test_trace_loss_bounded() -> Dictionary:
 	## transfer of quanta from one slot to another, so the steam total stays
 	## exactly ONE, the air exactly 256 ONE, the energy exactly its initial
 	## 354_205 (256 * 1378 + 1437), and no amount goes negative; the steam
-	## never exceeds ONE at any tick. Pinned by replay: the steam reaches 160
-	## cells and (7,7) keeps 47 quanta. Break: create or drop matter in a
-	## diffusion move or an exchange.
+	## never exceeds ONE at any tick. Pinned by replay: the steam reaches 41
+	## cells and none is left at (7,7) (with lifts under the band at rest,
+	## the traces diffusion spreads sideways stay where they are). Break:
+	## create or drop matter in a diffusion move or an exchange.
 	var w := CellWorld.new(16, 16)
 	var p := H.make_props()
 	for cell in range(w.cell_count):
@@ -645,9 +646,9 @@ static func _test_trace_loss_bounded() -> Dictionary:
 			cells_with_steam += 1
 	var ok := (e0 == 354_205 and peak == ONE and H.total_amount(w, H.STEAM) == ONE
 		and H.total_amount(w, H.AIR) == 256 * ONE and H.total_energy(w) == e0 and lowest == 0
-		and cells_with_steam == 160 and H.gas_of(w, 7, 7, H.STEAM) == 47)
+		and cells_with_steam == 41 and H.gas_of(w, 7, 7, H.STEAM) == 0)
 	var msg := ("expected energy 354_205, steam exactly ONE after 300 ticks and never above it, air 256 ONE, "
-		+ "energy unchanged, no negative amount, 160 cells with steam and 47 at (7,7); got %d, steam %d (peak %d), "
+		+ "energy unchanged, no negative amount, 41 cells with steam and none at (7,7); got %d, steam %d (peak %d), "
 		+ "air %d, energy %d, lowest %d, %d cells, %d at (7,7)") % [
 			e0, H.total_amount(w, H.STEAM), peak, H.total_amount(w, H.AIR), H.total_energy(w), lowest,
 			cells_with_steam, H.gas_of(w, 7, 7, H.STEAM)]
@@ -724,13 +725,14 @@ static func _test_pooling_levels_in_one_tick() -> Dictionary:
 	## mul_div(2760, 579_685, 618_331) = 2587 and keeps 173, the deliveries
 	## land 172 or 173 and the last takes the remaining 174, so the cells
 	## read 172 to 174 at coarse thermal mass 37, one energy quantum being
-	## 1.7 degrees there). A second
-	## tick after begin_tick moves no gas and no energy; it still marks the
-	## chunk, because those one-quantum temperature differences give the air
-	## of four cells a lift of a few thousandths whose carries grow (four
-	## columns visited): the pooling has no tail, the advection one (a
-	## concern of the Task 10 report). Break: skip pooling (2 ONE / 0 after
-	## one tick), or let the second tick move gas.
+	## 1.7 degrees there). A second tick after begin_tick moves nothing and
+	## marks nothing: the one-quantum temperature differences give the air
+	## of five cells raw lifts of 5098 (173 under 172: weight 1228 against
+	## the index 1234) and 4276 (174 under 173), under LIFT_EPS_Q 5242, so no
+	## column is listed; the chunk is quiet at tick 2 and asleep from tick 3.
+	## Break: skip pooling (2 ONE / 0 after one tick), let the second tick
+	## move gas, or drop the lift floor (four columns listed and the chunk
+	## marked every tick).
 	var w := CellWorld.new(4, 4)
 	var p := H.make_props()
 	_gas(w, 0, 0, H.AIR, 2 * ONE)
@@ -755,15 +757,17 @@ static func _test_pooling_levels_in_one_tick() -> Dictionary:
 		and s.changed[0] == 1)
 	s.begin_tick()
 	gp.run(w, p, NO_SKY, s)
-	var second_ok := (_quantities(w) == level and w.energy == energies and s.changed[0] == 1
-		and gp.advection.visited_columns == 4)
+	var second_ok := (_quantities(w) == level and w.energy == energies and s.changed[0] == 0
+		and gp.advection.visited_columns == 0)
+	s.begin_tick()
+	var asleep := s.active_count() == 0
 	var msg := ("expected every cell at 131_072 with energies %s after one tick, air total 2 ONE, worst pair 776, "
-		+ "chunk marked; then the same quantities and energies after a second tick, marked again by the carries of "
-		+ "4 visited columns; got %s with %s, total %d, worst pair %d, marked %d; then %s with %s, marked %d, %d "
-		+ "column(s)") % [
+		+ "chunk marked; then the same quantities and energies after a second tick, unmarked with no column "
+		+ "visited, and the chunk asleep at tick 3; got %s with %s, total %d, worst pair %d, marked %d; then %s "
+		+ "with %s, marked %d, %d column(s), asleep %s") % [
 			str(energies), str(q), str(e), H.total_amount(w, H.AIR), worst_pair, 1 if first_ok else 0,
-			str(_quantities(w)), str(w.energy), s.changed[0], gp.advection.visited_columns]
-	return H.result("gas_pooling_levels_in_one_tick", first_ok and second_ok, msg)
+			str(_quantities(w)), str(w.energy), s.changed[0], gp.advection.visited_columns, str(asleep)]
+	return H.result("gas_pooling_levels_in_one_tick", first_ok and second_ok and asleep, msg)
 
 
 static func _link_rate_case(permeability_q: int) -> PackedInt64Array:
@@ -1066,24 +1070,27 @@ static func _test_steam_emerges_through_pile() -> Dictionary:
 	## (q_eq 49_931, quarter 12_482) moves (ONE * 12_482) / 2 ONE = 6241 of
 	## each gas of (0,7) into the pore; advection then walks that steam up a
 	## pore per two substeps at half lift (6241 up, 6241 of the pore's air
-	## down, each step keeping the pair's quantity) and splits the (0,7)
-	## parcel at the pore, up = min(1_042_335, Q_u) of the pore's gas, so the
-	## steam front stands at (0,3) after the tick: steam per row [0, 0, 1167,
-	## 57_138, 1405, 50_541, 13_654, 924_671] (diffusion's 1167 at (0,2)),
-	## nothing yet through the sky, (0,7) at pressure 2_086_164 (below 2 ONE
-	## by the link's loss) and no pore above 104_857. Over 30 ticks 463_679
-	## of the steam leaves through the sky (the sum of left[STEAM]), the
-	## pores never hold more than 84_443, (0,7) ends at pressure 1_997_850
-	## and the books close exactly: steam in the world plus left is ONE, air
-	## in the world plus net left is 5 ONE + 3 * 52_428 and the energy
-	## likewise its initial 7_209_272 (pinned by replay; the steam drains
-	## slowly because a warmed air portion owns the carry of (0,1) under the
-	## sky, a concern of the Task 10 report). With sand at permeability 0
-	## the same 30 ticks move nothing above (0,7): the state hash is
-	## unchanged, (0,7) at pressure 2 ONE, nothing left. Break: cap the
-	## advection step at spare room (a pore at pressure ONE has none, so no
-	## steam emerges), or gate advection by perm but not the link (the
-	## sealed column's (0,7) loses pressure).
+	## down, each step keeping the pair's quantity) into (0,2) by substep 8,
+	## and splits the (0,7) parcel at the pore, up = min(1_042_335, Q_u) of
+	## the pore's gas, two pore's worths of 52_428 following it with the
+	## steam always the feeding portion of a mixed cell (the greatest lift);
+	## after the tick the steam per row is [0, 124, 7040, 51_453, 1100,
+	## 50_534, 13_654, 924_671] (diffusion's 124 at (0,1) and 923 of the
+	## 7040 at (0,2)), nothing yet through the sky, (0,7) at pressure
+	## 2_086_164 (below 2 ONE by the link's loss) and no pore above 104_857.
+	## Over 30 ticks every quantum of the steam leaves through the sky (the
+	## sum of left[STEAM] is ONE, the last 179 at tick 10, none left in the
+	## world from tick 20), the pores never hold more than 82_650, (0,7)
+	## ends at pressure 1_998_583 and the books close exactly: air in the
+	## world plus net left is 5 ONE + 3 * 52_428 and the energy likewise its
+	## initial 7_209_272 (pinned by replay). With sand at permeability 0 the
+	## same 30 ticks move nothing above (0,7): the state hash is unchanged,
+	## (0,7) at pressure 2 ONE, nothing left. Break: cap the advection step
+	## at spare room (a pore at pressure ONE has none, so no steam emerges),
+	## gate advection by perm but not the link (the sealed column's (0,7)
+	## loses pressure), or feed the carry by slot order (a warmed air
+	## portion under the sky starves the steam: 584_897 is still inside
+	## after 30 ticks).
 	var open: Array = _pile_column(ONE)
 	var p: CellProps = open[0]
 	var w: CellWorld = open[1]
@@ -1107,9 +1114,9 @@ static func _test_steam_emerges_through_pile() -> Dictionary:
 		net_e += gp.ledger.energy_net()
 		pores_most = maxi(pores_most, _pore_steam(w))
 	var p7_30 := gp.field.pressure(7)
-	var open_ok := (rows_1 == PackedInt64Array([0, 0, 1167, 57_138, 1405, 50_541, 13_654, 924_671])
-		and p7_1 == 2_086_164 and left_1 == 0 and left_sum == 463_679 and pores_most == 84_443
-		and pores_most < AIR_P2 and p7_30 == 1_997_850 and H.total_amount(w, H.STEAM) + left_sum == ONE
+	var open_ok := (rows_1 == PackedInt64Array([0, 124, 7040, 51_453, 1100, 50_534, 13_654, 924_671])
+		and p7_1 == 2_086_164 and left_1 == 0 and left_sum == ONE and H.total_amount(w, H.STEAM) == 0
+		and pores_most == 82_650 and pores_most < AIR_P2 and p7_30 == 1_998_583
 		and H.total_amount(w, H.AIR) + net_air == air_0 and air_0 == 5 * ONE + 3 * AIR_P1
 		and H.total_energy(w) + net_e == e_0 and e_0 == 7_209_272)
 	var sealed: Array = _pile_column(0)
@@ -1123,14 +1130,14 @@ static func _test_steam_emerges_through_pile() -> Dictionary:
 		gp2.run(w2, ps, sky, s2)
 		left_sealed += _left(gp2, H.STEAM)
 	var sealed_ok := w2.state_hash() == hash_0 and gp2.field.pressure(7) == 2 * ONE and left_sealed == 0
-	var msg := ("expected after tick 1 steam per row [0, 0, 1167, 57_138, 1405, 50_541, 13_654, 924_671], (0,7) at "
-		+ "2_086_164, nothing left; over 30 ticks 463_679 left, pores at most 84_443, (0,7) at 1_997_850, the books "
-		+ "closed on ONE of steam, %d of air and energy 7_209_272; sealed: unchanged, (0,7) at 2 ONE, nothing left; "
-		+ "got %s, %d, %d; %d left, pores %d, (0,7) %d, books steam %d, air %d, energy %d (of %d); sealed: unchanged "
-		+ "%s, (0,7) %d, left %d") % [
-			5 * ONE + 3 * AIR_P1, str(rows_1), p7_1, left_1, left_sum, pores_most, p7_30,
-			H.total_amount(w, H.STEAM) + left_sum, H.total_amount(w, H.AIR) + net_air, H.total_energy(w) + net_e,
-			e_0, str(w2.state_hash() == hash_0), gp2.field.pressure(7), left_sealed]
+	var msg := ("expected after tick 1 steam per row [0, 124, 7040, 51_453, 1100, 50_534, 13_654, 924_671], (0,7) at "
+		+ "2_086_164, nothing left; over 30 ticks all ONE left and none inside, pores at most 82_650, (0,7) at "
+		+ "1_998_583, the books closed on %d of air and energy 7_209_272; sealed: unchanged, (0,7) at 2 ONE, nothing "
+		+ "left; got %s, %d, %d; %d left, %d inside, pores %d, (0,7) %d, books air %d, energy %d (of %d); sealed: "
+		+ "unchanged %s, (0,7) %d, left %d") % [
+			5 * ONE + 3 * AIR_P1, str(rows_1), p7_1, left_1, left_sum, H.total_amount(w, H.STEAM), pores_most,
+			p7_30, H.total_amount(w, H.AIR) + net_air, H.total_energy(w) + net_e, e_0,
+			str(w2.state_hash() == hash_0), gp2.field.pressure(7), left_sealed]
 	return H.result("gas_steam_emerges_through_pile", open_ok and sealed_ok, msg)
 
 
@@ -1818,9 +1825,12 @@ static func _test_tick_conserves_quanta() -> Dictionary:
 	## residual energy, so for air and steam total(after) == total(before) -
 	## Σ ledger.net(sub) and energy likewise with energy_net(), exactly (the
 	## float test allowed one part in a thousand of steam drift). The puff
-	## leaves through the sky over the run, so the steam's net is positive.
-	## Break: drop the residual booking of the sky reset, or deliver a share
-	## without taking it from the pool.
+	## leaves through the sky over the run: pinned by replay, 1_048_566 of
+	## the steam is booked as left and ten quanta remain, single-quantum
+	## traces that pooling delivered below its mark band into cells of
+	## sleeping chunks, where no column walks them (a note of the Task 10
+	## report). Break: drop the residual booking of the sky reset, or
+	## deliver a share without taking it from the pool.
 	var p := H.make_props()
 	var w := CellWorld.new()
 	var vessel := Vessel.build(w, H.IRON)
@@ -1847,10 +1857,11 @@ static func _test_tick_conserves_quanta() -> Dictionary:
 	var steam := H.total_amount(w, H.STEAM)
 	var e := H.total_energy(w)
 	var ok := (w.mask[puff] == CellWorld.MASK_OPEN and steam_0 == ONE and air == air_0 - net_air
-		and steam == steam_0 - net_steam and e == e_0 - net_e and net_steam > 0 and w.overflow_count == 0)
+		and steam == steam_0 - net_steam and e == e_0 - net_e and net_steam == ONE - 10 and steam == 10
+		and w.overflow_count == 0)
 	var msg := ("expected an open puff cell, steam ONE before, and after 100 ticks air %d - net %d, steam %d - net "
-		+ "%d and energy %d - net %d exactly, some steam left through the sky, no overflow; got air %d (off by %d), "
-		+ "steam %d (off by %d), energy %d (off by %d), overflow %d") % [
+		+ "%d and energy %d - net %d exactly, 1_048_566 of steam left through the sky and 10 inside, no overflow; "
+		+ "got air %d (off by %d), steam %d (off by %d), energy %d (off by %d), overflow %d") % [
 			air_0, net_air, steam_0, net_steam, e_0, net_e, air, air - (air_0 - net_air), steam,
 			steam - (steam_0 - net_steam), e, e - (e_0 - net_e), w.overflow_count]
 	return H.result("gas_tick_conserves_quanta", ok, msg)
