@@ -582,14 +582,18 @@ static func _test_marking() -> Dictionary:
 	## A quiet field (uniform air at ambient, two listed sky cells at ambient
 	## air) marks no chunk; a puff of ambient air ONE at (0,0) of a 16x16
 	## (set_ambient after the add, so the cell reads tau ONE and pressure 2
-	## ONE) marks chunk 0 and not chunk 3: pooling at p = mul_div(257 ONE,
-	## ONE, 256 ONE) = ONE + 4096 takes the puff cell's surplus ONE - 4096 =
-	## 1_044_480 (marked, above its band 5242) and gives each other cell
-	## exactly 4096, under the band; every cell ends at 1_052_672, and the
-	## puff cell's energy share mul_div(2760, 307_958, 618_331) = 1374 is
+	## ONE) marks every chunk: pooling at p = mul_div(257 ONE, ONE, 256 ONE)
+	## = ONE + 4096 takes the puff cell's surplus ONE - 4096 = 1_044_480 and
+	## gives each other cell exactly 4096, and every cell it changes is
+	## marked whatever its band (the Task 10 ruling: a delivery into a
+	## sleeping chunk must wake it, P5); every cell ends at 1_052_672, and
+	## the puff cell's energy share mul_div(2760, 307_958, 618_331) = 1374 is
 	## delivered 5 or 6 per cell (1383 or 1384), the last cell taking what
-	## remains (1385), and the giver keeps 2760 - 1374 = 1386. Break: mark
-	## every visited cell, or never mark.
+	## remains (1385), and the giver keeps 2760 - 1374 = 1386. The band stays
+	## the trigger: a third tick, every chunk active, finds the body in band
+	## and marks nothing, and the next begin_tick puts every chunk to sleep.
+	## Break: mark only above the band (chunk 3 unmarked), mark every
+	## visited cell (the third tick marks), or never mark.
 	var p := H.make_props()
 	var w := CellWorld.new(16, 16)
 	for cell in range(w.cell_count):
@@ -603,15 +607,22 @@ static func _test_marking() -> Dictionary:
 	w.set_ambient(0, p)
 	var e_puff := w.energy[0]
 	gp.run(w, p, NO_SKY, s)
-	var puffed := (s.changed == PackedInt32Array([1, 0, 0, 0]) and w.gas_quantity(0) == ONE + 4096
+	var puffed := (s.changed == PackedInt32Array([1, 1, 1, 1]) and w.gas_quantity(0) == ONE + 4096
 		and w.gas_quantity(255) == ONE + 4096 and H.total_amount(w, H.AIR) == 257 * ONE and w.energy[0] == 1386
 		and w.energy[1] == 1383 and e_puff == 2760)
-	var msg := ("expected changed [0, 0, 0, 0] for a quiet field, then [1, 0, 0, 0] after a puff of 2760, every cell "
-		+ "at 1_052_672 and the puff cell at 1386 beside 1383; got quiet %s, puff %d, then %s, (0,0) %d at %d, "
-		+ "(15,15) %d, (1,0) at %d, total %d") % [
-			str(quiet), e_puff, str(s.changed), w.gas_quantity(0), w.energy[0], w.gas_quantity(255), w.energy[1],
-			H.total_amount(w, H.AIR)]
-	return H.result("gas_marking", quiet and puffed, msg)
+	var after_puff := str(s.changed)
+	s.begin_tick()
+	gp.run(w, p, NO_SKY, s)
+	var quiet_again := s.active_count() == 4 and s.changed == PackedInt32Array([0, 0, 0, 0])
+	s.begin_tick()
+	var asleep := s.active_count() == 0
+	var msg := ("expected changed [0, 0, 0, 0] for a quiet field, then [1, 1, 1, 1] after a puff of 2760, every cell "
+		+ "at 1_052_672 and the puff cell at 1386 beside 1383, then a third tick with every chunk active marking "
+		+ "nothing and every chunk asleep after it; got quiet %s, puff %d, then %s, (0,0) %d at %d, (15,15) %d, "
+		+ "(1,0) at %d, total %d, third tick quiet %s, asleep %s") % [
+			str(quiet), e_puff, after_puff, w.gas_quantity(0), w.energy[0], w.gas_quantity(255), w.energy[1],
+			H.total_amount(w, H.AIR), str(quiet_again), str(asleep)]
+	return H.result("gas_marking", quiet and puffed and quiet_again and asleep, msg)
 
 
 static func _test_trace_loss_bounded() -> Dictionary:
@@ -1426,14 +1437,16 @@ static func _test_field_exact_at_tick_end() -> Dictionary:
 	## 0 and 1 active, chunk 2 asleep) and air 104_857 added at (0,0) at
 	## ambient (set_ambient: 1515, tau ONE): pooling levels the body to p =
 	## mul_div(24 ONE + 104_857, ONE, 24 ONE) = ONE + 4369, the puff cell
-	## giving 100_488 (marked) and each other cell taking 4369, under the
-	## mark threshold 5242, so chunk 2 is not marked; the pool's last quantum
+	## giving 100_488 and each other cell taking 4369, every one of them
+	## marked (the Task 10 ruling: pooling marks every cell it changed, so
+	## chunk 2, asleep this tick, wakes for the next); the pool's last quantum
 	## returns to the giver (1_052_946 beside 1_052_945 each). After the tick
 	## the touched list is empty and every cell's cached quantity and
-	## capacity equal the world's: (23,0), asleep and unmarked, is cached at
-	## 1_052_945 with capacity 1_050_090 (its 7 quanta of energy warmed it a
-	## hair). Break: drop the run's final refresh_touched ((23,0) stays cached
-	## at ONE and 23 cells stay listed).
+	## capacity equal the world's: (23,0), asleep during the tick, is cached
+	## at 1_052_945 with capacity 1_050_090 (its 7 quanta of energy warmed it
+	## a hair). Break: drop the run's final refresh_touched ((23,0) stays
+	## cached at ONE and 23 cells stay listed), or mark only above the band
+	## (changed [1, 0, 0]).
 	var w := _sealed_row_24()
 	var p := H.make_props()
 	w.reset_energy_ambient(p)
@@ -1453,10 +1466,10 @@ static func _test_field_exact_at_tick_end() -> Dictionary:
 			and f.capacity[cell] == GasField.capacity_of(w, cell, p))
 	var ok := (e_puff == 1515 and f.touched.is_empty() and exact and f.quantity[23] == ONE + 4369
 		and f.capacity[23] == 1_050_090 and w.gas_quantity(23) == ONE + 4369 and w.gas_quantity(0) == ONE + 4370
-		and H.total_amount(w, H.AIR) == 24 * ONE + 104_857 and s.changed == PackedInt32Array([1, 0, 0]))
+		and H.total_amount(w, H.AIR) == 24 * ONE + 104_857 and s.changed == PackedInt32Array([1, 1, 1]))
 	var msg := ("expected the puff at 1515, an empty touched list, every cached quantity and capacity equal to the "
 		+ "world's, (23,0) at 1_052_945 with capacity 1_050_090 in the cache and the world, (0,0) at 1_052_946, "
-		+ "changed [1, 0, 0]; got %d, %d touched, exact %s, (23,0) cached %d / %d, world %d, (0,0) %d, total %d, "
+		+ "changed [1, 1, 1]; got %d, %d touched, exact %s, (23,0) cached %d / %d, world %d, (0,0) %d, total %d, "
 		+ "changed %s") % [
 			e_puff, f.touched.size(), str(exact), f.quantity[23], f.capacity[23], w.gas_quantity(23),
 			w.gas_quantity(0), H.total_amount(w, H.AIR), str(s.changed)]
@@ -1825,12 +1838,13 @@ static func _test_tick_conserves_quanta() -> Dictionary:
 	## residual energy, so for air and steam total(after) == total(before) -
 	## Σ ledger.net(sub) and energy likewise with energy_net(), exactly (the
 	## float test allowed one part in a thousand of steam drift). The puff
-	## leaves through the sky over the run: pinned by replay, 1_048_566 of
-	## the steam is booked as left and ten quanta remain, single-quantum
-	## traces that pooling delivered below its mark band into cells of
-	## sleeping chunks, where no column walks them (a note of the Task 10
-	## report). Break: drop the residual booking of the sky reset, or
-	## deliver a share without taking it from the pool.
+	## leaves through the sky over the run, every quantum of it: pinned by
+	## replay, the whole ONE is booked as left and none remains (the
+	## single-quantum traces pooling delivers into cells of sleeping chunks
+	## wake those chunks, the Task 10 ruling, and advection lifts them out;
+	## under the band rule ten stayed parked). Break: drop the residual
+	## booking of the sky reset, deliver a share without taking it from the
+	## pool, or mark pooling's deliveries only above the band (ten inside).
 	var p := H.make_props()
 	var w := CellWorld.new()
 	var vessel := Vessel.build(w, H.IRON)
@@ -1857,10 +1871,10 @@ static func _test_tick_conserves_quanta() -> Dictionary:
 	var steam := H.total_amount(w, H.STEAM)
 	var e := H.total_energy(w)
 	var ok := (w.mask[puff] == CellWorld.MASK_OPEN and steam_0 == ONE and air == air_0 - net_air
-		and steam == steam_0 - net_steam and e == e_0 - net_e and net_steam == ONE - 10 and steam == 10
+		and steam == steam_0 - net_steam and e == e_0 - net_e and net_steam == ONE and steam == 0
 		and w.overflow_count == 0)
 	var msg := ("expected an open puff cell, steam ONE before, and after 100 ticks air %d - net %d, steam %d - net "
-		+ "%d and energy %d - net %d exactly, 1_048_566 of steam left through the sky and 10 inside, no overflow; "
+		+ "%d and energy %d - net %d exactly, all ONE of steam left through the sky and none inside, no overflow; "
 		+ "got air %d (off by %d), steam %d (off by %d), energy %d (off by %d), overflow %d") % [
 			air_0, net_air, steam_0, net_steam, e_0, net_e, air, air - (air_0 - net_air), steam,
 			steam - (steam_0 - net_steam), e, e - (e_0 - net_e), w.overflow_count]

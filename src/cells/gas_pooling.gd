@@ -53,9 +53,11 @@ func run(world: CellWorld, props: CellProps, field: GasField, sleep: ChunkSleep,
 	## caller refreshes them first). A sky body is pinned at FRAC_ONE and
 	## needs only the active check, which stops at the first active cell; a
 	## sealed body's pressure and active flag come from one pass over its
-	## segment. Every changed cell is touched, and marked when the quantity it
-	## gave or received exceeds (PRESSURE_EPS_Q * C) >> 20; every cell given
-	## from is compacted.
+	## segment. Every cell whose quantity or energy changed is touched and
+	## marked (the Task 10 ruling of 2026-10-27: a trace delivered into a
+	## sleeping chunk wakes it, so advection walks it and sleeping stays
+	## exact, P5; the band of _classify remains the trigger, so a levelled
+	## body is quiet the tick after); every cell given from is compacted.
 	if _delta.size() != world.cell_count:
 		_delta.resize(world.cell_count)
 	for b in range(field.body_count):
@@ -227,9 +229,9 @@ func _remove_surplus(world: CellWorld, props: CellProps, field: GasField, sleep:
 	##   e     = energy_share(cell, s)                            ENERGY, R2, from the cell as it then is
 	## and the share with e goes into the pool, the cell's amount and energy
 	## reduced before its next portion is read (the same sequence as
-	## CellWorld.move_amount per portion). A cell that gave is compacted and
-	## touched, and marked when it gave more than its band. Returns what left
-	## the cells, FRAC. amount_i * delta stays in 64 bits for both below 2^31.
+	## CellWorld.move_amount per portion). A cell that gave is compacted,
+	## touched and marked. Returns what left the cells, FRAC. amount_i *
+	## delta stays in 64 bits for both below 2^31.
 	if _pool_amount.size() < _pool_n:
 		_pool_amount.resize(_pool_n)
 	for k in range(_pool_n):
@@ -258,7 +260,7 @@ func _remove_surplus(world: CellWorld, props: CellProps, field: GasField, sleep:
 			given += share
 		if given > 0:
 			world.compact(cell)
-			_note_change(field, sleep, cell, given, field.capacity[cell])
+			_note_change(field, sleep, cell, given)
 			moved += given
 	return moved
 
@@ -336,7 +338,7 @@ func _distribute(world: CellWorld, props: CellProps, field: GasField, sleep: Chu
 			if world.add_with_energy(cell, air, rest, CellWorld.OWNER_GAS, e) >= 0:
 				ledger.add_entered(air, rest, e)
 				received += rest
-		_note_change(field, sleep, cell, received, field.capacity[cell])
+		_note_change(field, sleep, cell, received)
 
 
 func _deliver(world: CellWorld, props: CellProps, cell: int, give: int, pool_left: int) -> int:
@@ -421,7 +423,7 @@ func _exit_leftover(world: CellWorld, props: CellProps, field: GasField, sleep: 
 			var given := _give_to_sky(world, props, ledger, cell, share)
 			var received := _deliver(world, props, cell, share, pool_left)
 			pool_left = _pool_total()
-			_note_change(field, sleep, cell, maxi(given, received), field.capacity[cell])
+			_note_change(field, sleep, cell, maxi(given, received))
 	_discard_pool(world, props, ledger)
 
 
@@ -503,27 +505,28 @@ func _return_remainder(world: CellWorld, props: CellProps, field: GasField, slee
 	## to the next surplus cell in index order, and failing those to the
 	## eligible deficit cells, which the slot check proved can take every
 	## pool substance, so nothing is dropped (R3); a cell that took anything
-	## is touched, and marked when it took more than its band. Energy the
-	## matter could not carry (shares whose thermal mass floored to 0) goes
-	## to the lowest-index surplus cell as well.
+	## is touched and marked. Energy the matter could not carry (shares whose
+	## thermal mass floored to 0) goes to the lowest-index surplus cell as
+	## well, which is touched and marked for it.
 	for k in range(_surplus_n + _deficit_n):
 		if _pool_total() <= 0:
 			break
 		var cell := _surplus[k] if k < _surplus_n else _deficit[k - _surplus_n]
-		_note_change(field, sleep, cell, _flush_to(world, props, cell), field.capacity[cell])
+		_note_change(field, sleep, cell, _flush_to(world, props, cell))
 	# A guard no path reaches: a take-all delivery and the last flush carry all the pool's energy.
 	if _pool_energy > 0:
 		var lowest := _surplus[0]
 		world.energy[lowest] += _pool_energy
 		_pool_energy = 0
 		field.touch(lowest)
+		sleep.mark_cell(lowest)
 
 
-func _note_change(field: GasField, sleep: ChunkSleep, cell: int, q: int, c: int) -> void:
-	## A cell that gave or received q is touched, and marked when q exceeds
-	## (PRESSURE_EPS_Q * c) >> 20, its band at capacity c.
+func _note_change(field: GasField, sleep: ChunkSleep, cell: int, q: int) -> void:
+	## A cell that gave or received q is touched and marked, whatever q
+	## against its band (the Task 10 ruling: pooling marks every cell it
+	## changed, so a trace delivered into a sleeping chunk wakes it, P5).
 	if q <= 0:
 		return
 	field.touch(cell)
-	if q > (GasField.PRESSURE_EPS_Q * c) >> FixedMath.FRAC_SHIFT:
-		sleep.mark_cell(cell)
+	sleep.mark_cell(cell)

@@ -5,7 +5,7 @@ extends RefCounted
 ## rule (exact arithmetic design R1's pool rule), energy following thermal
 ## mass (R2) through the fine chain, no dust (R3), the sky as source and sink
 ## booked in the integer ledger, the body-level chunk gate, the out-of-band
-## trigger in quanta and the mark threshold (gas design 4.2 and 9.1 as
+## trigger in quanta and the marks (gas design 4.2 and 9.1 as
 ## amended). Every expected value is an integer derived in the test's comment
 ## from the chains; every assertion is exact. Facts of make_props used
 ## throughout: air ONE has mass 1258, coarse thermal mass 301 with
@@ -593,8 +593,10 @@ static func _test_inactive_body_untouched() -> Dictionary:
 static func _test_floor_and_marks() -> Dictionary:
 	## A body is levelled only when some cell has |Q - (p * C) >> 20| > (EPS *
 	## C) >> 20; when levelled, every cell with a non-zero delta gives or
-	## takes (no MOVE_EPS, R3); a cell is marked only when its change exceeds
-	## its band (gas design 9.1 rule 2 in quanta). 2x1 sealed air ONE | ONE +
+	## takes (no MOVE_EPS, R3); every cell whose quantity or energy changed
+	## is marked, whatever its band (the Task 10 ruling of 2026-10-27, so a
+	## trace delivered into a sleeping chunk wakes it, P5; the band stays the
+	## trigger, gas design 9.1 rule 2 in quanta). 2x1 sealed air ONE | ONE +
 	## 8000: p = (2 ONE + 8000) / 2 = ONE + 4000, deltas -4000 and 4000 inside
 	## the band of 5242, so nothing moves and chunk 0 is not marked. Air ONE
 	## | ONE + 12_000 (the second cell: coarse thermal mass 305, energy 1396,
@@ -612,12 +614,13 @@ static func _test_floor_and_marks() -> Dictionary:
 	## 3 for cell 15 (the coarse chain floored every share to no energy and
 	## returned the 25 to (0,0)): every cell at 1_049_887, energies 1380 at
 	## (0,0), 1379 in cells 1 to 6, 1380 in cells 7 to 14 and 1381 in cell 15,
-	## total 16 ONE + 20_976 and energy 22_075, chunk 0 marked by the surplus
-	## cell (19_665 > 5242) and chunk 1 (cells 8 to 15, each receiving 1311)
-	## not. Break: level a body inside the band (the first case moves), let
-	## only the cells out of band take part (the row: no deficit cell,
-	## nothing moves), mark every changed cell (changed[1] 1), or deliver
-	## energy by quantity (cell 1 gets 1 and cell 15 1 as well).
+	## total 16 ONE + 20_976 and energy 22_075, both chunks marked: chunk 0 by
+	## the surplus cell and chunk 1 (cells 8 to 15) by its deficits, each
+	## receiving 1311, under the band. Break: level a body inside the band
+	## (the first case moves), let only the cells out of band take part (the
+	## row: no deficit cell, nothing moves), mark only above the band
+	## (changed[1] 0), or deliver energy by quantity (cell 1 gets 1 and cell
+	## 15 1 as well).
 	var p := H.make_props()
 	var w := CellWorld.new(2, 1)
 	_gas(w, 0, 0, H.AIR, ONE)
@@ -652,13 +655,13 @@ static func _test_floor_and_marks() -> Dictionary:
 		level_ok = level_ok and w3.gas_quantity(cell) == 1_049_887
 	var total := H.total_amount(w3, H.AIR)
 	var row_ok := (level_ok and total == 16 * ONE + 20_976 and H.total_energy(w3) == e3 and e3 == 22_075
-		and sleep3.changed[0] == 1 and sleep3.changed[1] == 0)
+		and sleep3.changed[0] == 1 and sleep3.changed[1] == 1)
 	var row := "(0,0) %d, (15,0) %d, energies %s, level %s, total %d, energy %d of %d, changed [%d, %d]" % [
 		w3.gas_quantity(0), w3.gas_quantity(15), str(w3.energy), str(level_ok), total, H.total_energy(w3), e3,
 		sleep3.changed[0], sleep3.changed[1]]
 	var msg := ("expected ONE / ONE + 8000 unchanged with changed[0] 0; 1_054_576 / 1_054_576 with energies 1385 / "
 		+ "1389 and changed[0] 1; the 16x1 row level at 1_049_887 with energies %s, total 16 ONE + 20_976, energy "
-		+ "22_075 conserved and changed [1, 0]; got %s; %s; %s") % [str(expected_e), still, moved, row]
+		+ "22_075 conserved and changed [1, 1]; got %s; %s; %s") % [str(expected_e), still, moved, row]
 	return H.result("pooling_floor_and_marks", still_ok and moved_ok and row_ok, msg)
 
 
@@ -1484,8 +1487,8 @@ static func _test_trigger_band_quanta() -> Dictionary:
 	## 3277 and 652_083 the deltas are 3277 and -3277, one quantum past the
 	## sand cell's band: (0,0) gives 3277 (fine 966) with mul_div(1382, 966,
 	## 310_131) = 4 and (1,0) takes it: ONE / 655_360 with energies 1378 and
-	## 900_951, chunk 0 marked by the taker (3277 > its band 3276; the giver's
-	## 3277 is under its 5242). Break: trigger at the band (the first case
+	## 900_951, chunk 0 marked (both cells changed). Break: trigger at the
+	## band (the first case
 	## moves), or band every cell at 5242 (the second case does not trigger).
 	var p := H.make_props()
 	var w := CellWorld.new(2, 1)
