@@ -487,7 +487,7 @@ git commit -m "feat(cells): integer gas pooling; floored shares, remainder to th
 - Consumes: `GasField`, `CellWorld.rise_carry_sub` / `rise_carry` (the carries live in the world; the pass keeps no carry arrays), `energy_share`.
 - Produces: `run(world, props, field, sleep) -> void`; `const RISE_SUBSTEPS := 10` (100 cells per second over `TICK_HZ`: one cell per substep at full lift); `var reverse_units := false`; `var visited_columns := 0` (the columns the last run processed, for tests and the probe).
 - Structure (design S1): at the start of a run the pass lists, from the refreshed field, the columns holding a gas portion with positive lift in a cell of an active chunk; a parcel never leaves its column and exchanges change only cells of such columns, so the list is exact for the whole tick, and a uniform atmosphere visits nothing. Then `RISE_SUBSTEPS` substeps, each treating every listed column as a work unit walked top-down, so a parcel that rose into a cell above is not processed again in the substep.
-- Per gas portion of a cell in an active chunk, in slot order: the target `u` is the cell above (none on row 0; a wall or closed target gives lift 0); lift `f = clamp(mul_div(d_u - ((rho * tau_cur) >> FRAC_SHIFT), FRAC_ONE, d_u), 0, FRAC_ONE)` when `d_u > 0`, else 0, from the field's caches; the cell's carry belongs to one substance (`rise_carry_sub`), taken by the first rising portion; `carry += (f * POS_ONE) >> FRAC_SHIFT`; when `carry >= POS_ONE` the parcel exchanges one cell up as the float pass's `_exchange` does in integers: `up = (min(q, Q_u) * perm_pair) >> FRAC_SHIFT` of the parcel goes up with its energy share (R2, by the fine chain: `energy_share(cur, thermal_mass_fine_of(up, s, props), props)`) and the same `up` of the upper cell's mix comes down as `(amount_m * up) / Q_u` per portion (floor; the remainder stays, R1) with their fine-chain energy shares, both slot checks before anything moves; `carry - POS_ONE` travels with the parcel to `u` and the origin's carry is cleared; a lift of 0, an `up` of 0 or a refused exchange leaves the carry 0 (a parcel at rest carries nothing); entering a sky cell ends the parcel's motion (the sky reset takes it). Both cells of an exchange are refreshed in the field and marked. No `AMOUNT_EPS` special cases.
+- Per gas portion of a cell in an active chunk, in slot order: the target `u` is the cell above (none on row 0; a wall or closed target, or a pair whose permeability `min(perm[cell], perm[u])` is 0, gives lift 0: controller ruling during execution, so a sealed parcel rests and its chunk sleeps); lift `f = clamp(mul_div(d_u - ((rho * tau_cur) >> FRAC_SHIFT), FRAC_ONE, d_u), 0, FRAC_ONE)` when `d_u > 0`, else 0, from the field's caches; the cell's carry belongs to one substance (`rise_carry_sub`), taken by the first rising portion; `carry += (f * POS_ONE) >> FRAC_SHIFT`; when `carry >= POS_ONE` the parcel exchanges one cell up as the float pass's `_exchange` does in integers: `up = (min(q, Q_u) * perm_pair) >> FRAC_SHIFT` of the parcel goes up with its energy share (R2, by the fine chain: `energy_share(cur, thermal_mass_fine_of(up, s, props), props)`) and the same `up` of the upper cell's mix comes down as `(amount_m * up) / Q_u` per portion (floor; the remainder stays, R1) with their fine-chain energy shares, both slot checks before anything moves; `carry - POS_ONE` travels with the parcel to `u` and the origin's carry is cleared; a lift of 0, an `up` of 0 or a refused exchange leaves the carry 0 (a parcel at rest carries nothing); entering a sky cell ends the parcel's motion (the sky reset takes it). Both cells of an exchange are refreshed in the field and marked. No `AMOUNT_EPS` special cases.
 
 - [ ] **Step 1: Write the failing tests**
 
@@ -495,17 +495,20 @@ Port the rule-level tests of `test_gas_advection_f.gd` under their names where t
 
 ```gdscript
 # advection_half_lift_five_cells: a FRAC_ONE steam parcel at the bottom of a 20-tall column of ambient air rises
-#   exactly 5 cells in one tick (carry 524_288 per substep: moves at substeps 2, 4, 6, 8, 10) and ends with carry 0
+#   exactly 5 cells in one tick (f 524_288; the carry grows (524_288 * 65_536) >> 20 == 32_768 per substep, POS
+#   scale: moves at substeps 2, 4, 6, 8, 10) and ends with carry 0
 # advection_near_full_lift_nine_cells: a steam parcel under a 12-tall column of a test-local heavy gas
 #   (add_ppm density 1_200_000, hc 240_000; density_q 1_258_291): f == mul_div(1_258_291 - 629, FRAC_ONE,
-#   1_258_291) == 1_048_052, the carry is short at substep 1 and the parcel moves at substeps 2 to 10:
-#   9 cells in one tick, carry 1_043_336 at its end (full lift is the limit of a weightless parcel, never reached)
+#   1_258_291) == 1_048_051, increment 65_503 per substep; the carry is short at substep 1 and the parcel moves
+#   at substeps 2 to 10: 9 cells in one tick, carry 65_206 at its end (full lift is the limit of a weightless
+#   parcel, never reached). (Corrected during execution: the earlier figures here were FRAC-scale.)
 # advection_exchange_quanta: parcel 300_000 steam under FRAC_ONE air at perm FRAC_ONE: up == 300_000,
 #   down == 300_000 of air ((1_048_576 * 300_000) / 1_048_576), energies by R2, quantities of both cells unchanged
 # advection_remainder_stays: a mix of two gases 1_000_001 and 1 under a parcel of 500_000: the share of the
 #   1-quantum portion floors to 0 and stays; the pair's quantities differ by exactly that quantum
-# advection_carry_in_world: a parcel at lift 0.5 after one substep: world.rise_carry[cell] == 524_288 with
-#   rise_carry_sub the steam id, and the state_hash differs from a world without the carry
+# advection_carry_in_world: a parcel whose carry is non-zero at the end of a tick (the implementer's fixture:
+#   hot steam at f 613_475 ending the tick at row 6 with rise_carry 55_740 for the steam id, derived from the
+#   chain) leaves world.rise_carry and rise_carry_sub set, and the state_hash differs from a world without the carry
 # advection_skips_columns_without_lift: a uniform atmosphere: visited_columns == 0 and the state_hash is unchanged
 # advection_unit_order_independent: a 24x24 field with three puffs run from equal worlds with reverse_units
 #   false and true gives equal state_hash after 20 ticks
