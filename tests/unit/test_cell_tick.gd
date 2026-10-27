@@ -26,12 +26,13 @@ const STEAM_GONE_Q := 1048
 ## and 11 of the 32x16 iron vessel, over its flat floor row 13 (open from
 ## x = 9 to 23) and clear of the floor notch at (16, 14).
 const POUR_COLUMNS: PackedInt32Array = [10, 13, 19, 22]
-## Pinned by replay on 2026-10-27 at commit 367f2db: state_hash() of the
-## 32x16 vessel full of air after the four-column pour queued for tick 0 and
-## 100 ticks (tick_golden_pour), and after one FRAC_ONE steam puff at the
-## centre (16, 8) queued for tick 0 and 60 ticks (tick_golden_puff). A
-## change means a law changed; the commit that changes a pin says which
-## rule and why (T4).
+## Pinned by replay: the state_hash() values the 32x16 vessel full of air
+## gives as of 367f2db under the tick and input law of this commit, first
+## run on 2026-10-27, after the four-column pour queued for tick 0 and 100
+## ticks (tick_golden_pour) and after one FRAC_ONE steam puff at the centre
+## (16, 8) queued for tick 0 and 60 ticks (tick_golden_puff). A change
+## means a law changed; the commit that changes a pin says which rule and
+## why (T4).
 const GOLDEN_POUR := -9110240023428160890
 const GOLDEN_PUFF := -4113369301457242981
 
@@ -57,8 +58,10 @@ static func run_tests() -> Array:
 		_test_golden_pour(),
 		_test_golden_puff(),
 		_test_inputs_at_boundary(),
+		_test_burner_input_law(),
 		_test_powder_input_law(),
 		_test_gas_input_law(),
+		_test_input_log_complete(),
 		_test_conserves_exactly(),
 	]
 
@@ -121,8 +124,51 @@ static func _heat_to(w: CellWorld, p: CellProps, cell: int, t_k: int) -> void:
 
 
 static func _event(tick: int, cell: int, sub: int, amount: int, own: int) -> Dictionary:
-	## One input event as apply_inputs takes it.
-	return {"tick": tick, "cell": cell, "substance": sub, "amount": amount, "owner": own}
+	## One paint event as apply_inputs takes it.
+	return {"tick": tick, "type": "paint", "cell": cell, "substance": sub, "amount": amount, "owner": own}
+
+
+static func _burner_event(tick: int, on: bool) -> Dictionary:
+	## One burner event as apply_inputs takes it.
+	return {"tick": tick, "type": "burner", "on": on}
+
+
+static func _run_partly_asleep(t: CellTick, ticks: int) -> bool:
+	## Runs ticks and reports whether on some tick the state hash changed
+	## while fewer than all chunks were active: the run slept somewhere with
+	## work still going on, so a comparison against it is not vacuous. The
+	## hash is taken each tick only until that is seen.
+	var seen := false
+	var prev := t.world.state_hash()
+	for _i in range(ticks):
+		t.run_tick()
+		if seen:
+			continue
+		var h := t.world.state_hash()
+		if h != prev and t.sleep.active_count() < t.sleep.chunk_count:
+			seen = true
+		prev = h
+	return seen
+
+
+static func _wide_scene() -> CellTick:
+	## The 64x48 vessel (8x6 chunks) full of air with the four-column pour
+	## queued for tick 0: the grains fall some 25 rows to the oval's floor
+	## while the chunks away from them sleep, so a comparison of a sleeping
+	## run against an all-awake one covers ticks where sleeping and change
+	## overlap (on the 32x16 vessel's eight chunks every chunk is awake
+	## whenever anything changes, measured).
+	var t := _vessel_scene(64, 48)
+	t.apply_inputs(_pour_events(t.world, 0))
+	return t
+
+
+static func _wide_puff_scene() -> CellTick:
+	## The 64x48 vessel full of air with one FRAC_ONE steam puff at the
+	## centre (32, 24) queued for tick 0; it rises and has left by tick 8.
+	var t := _vessel_scene(64, 48)
+	t.apply_inputs([_event(0, t.world.idx(32, 24), H.STEAM, ONE, CellWorld.OWNER_GAS)])
+	return t
 
 
 static func _vessel_scene(width: int, height: int) -> CellTick:
@@ -426,6 +472,8 @@ static func _run_booked(t: CellTick, ticks: int) -> Dictionary:
 		e_heat += t.heat.burner_energy_in - t.heat.burner_energy_out + t.heat.boundary_energy_in - t.heat.boundary_energy_out
 	for k in range(logged, t.inputs.size()):
 		var e: Dictionary = t.inputs[k]
+		if String(e.get("type", "paint")) != "paint":
+			continue
 		var s: int = e["substance"]
 		inputs[s] = int(inputs[s]) + int(e["amount"])
 		e_inputs += int(e["energy"])
@@ -596,15 +644,9 @@ static func _test_settled_pile_sleeps() -> Dictionary:
 
 static func _paint_sand_blob(t: CellTick, cx: int, cy: int) -> void:
 	## The thin pour's paint, the sandbox's 3x3 blob without the flow out:
-	## every in-bounds non-wall cell within one of (cx, cy) keeps
-	##   keep = mul_div(R_MIN_Q, tau, C)   FRAC (52_428 for air ONE at ambient)
-	## of each gas portion, (amount * keep) >> 20, the pore gas a filled cell
-	## holds at its pressure (ruling R23), and the rest is discarded (the
-	## fixture need not conserve during painting: the sandbox pushes that
-	## share into the cells around); then it takes sand equal to its room, is
-	## set to ambient for what it then holds and is marked.
+	## every in-bounds non-wall cell within one of (cx, cy) is filled by
+	## _fill_sand and marked.
 	var w := t.world
-	var p := t.props
 	for dy in range(-1, 2):
 		for dx in range(-1, 2):
 			var x := cx + dx
@@ -614,17 +656,29 @@ static func _paint_sand_blob(t: CellTick, cx: int, cy: int) -> void:
 			var cell := w.idx(x, y)
 			if w.mask[cell] == CellWorld.MASK_WALL:
 				continue
-			var keep := FixedMath.mul_div(CellWorld.R_MIN_Q, GasField.tau_of(w, cell, p), GasField.capacity_of(w, cell, p))
-			var base := cell * CellWorld.SLOTS
-			for s in range(w.count[cell]):
-				if w.owner[base + s] == CellWorld.OWNER_GAS:
-					w.amount[base + s] = (w.amount[base + s] * keep) >> FixedMath.FRAC_SHIFT
-			w.compact(cell)
-			var r := w.room(cell)
-			if r > 0:
-				w.add_portion(cell, H.SAND, r, CellWorld.OWNER_POWDER)
-			w.set_ambient(cell, p)
+			_fill_sand(w, t.props, cell)
 			t.sleep.mark_cell(cell)
+
+
+static func _fill_sand(w: CellWorld, p: CellProps, cell: int) -> void:
+	## Fills one open cell with sand as the paint fixture does: every gas
+	## portion keeps
+	##   keep = mul_div(R_MIN_Q, tau, C)   FRAC (52_428 for air ONE at ambient)
+	## of itself, (amount * keep) >> 20, the pore gas a filled cell holds at
+	## its pressure (ruling R23), and the rest is discarded (the fixture need
+	## not conserve during painting: the sandbox pushes that share into the
+	## cells around); then the cell is compacted, takes sand equal to its
+	## room and is set to ambient for what it then holds.
+	var keep := FixedMath.mul_div(CellWorld.R_MIN_Q, GasField.tau_of(w, cell, p), GasField.capacity_of(w, cell, p))
+	var base := cell * CellWorld.SLOTS
+	for s in range(w.count[cell]):
+		if w.owner[base + s] == CellWorld.OWNER_GAS:
+			w.amount[base + s] = (w.amount[base + s] * keep) >> FixedMath.FRAC_SHIFT
+	w.compact(cell)
+	var r := w.room(cell)
+	if r > 0:
+		w.add_portion(cell, H.SAND, r, CellWorld.OWNER_POWDER)
+	w.set_ambient(cell, p)
 
 
 static func _test_conserves_through_sky() -> Dictionary:
@@ -791,50 +845,107 @@ static func _test_hash_repeats() -> Dictionary:
 	return H.result("tick_hash_repeats", ok, msg)
 
 
-static func _test_sleep_exact() -> Dictionary:
-	## P5: the four-column pour run with sleep.mark_all() before every tick
-	## (every chunk visited by every pass) gives the same state_hash after
-	## 50 ticks as the run that lets chunks sleep: a chunk asleep is a
-	## chunk whose visit would have changed nothing. Break: let a pass move
-	## a quantum in a visited chunk without marking it.
-	var a := _pairs_scene()
-	var b := _pairs_scene()
-	for _i in range(50):
+static func _sleep_exact_case(burner: bool, ticks: int) -> Dictionary:
+	## The wide pour, with a burner event at tick 0 when burner is set, run
+	## ticks ticks as a (sleeping) and as b (sleep.mark_all() before every
+	## tick); returns both hashes and whether a had a tick where the hash
+	## changed while fewer than all chunks were active (hashed only until
+	## seen).
+	var a := _wide_scene()
+	var b := _wide_scene()
+	if burner:
+		a.apply_inputs([_burner_event(0, true)])
+		b.apply_inputs([_burner_event(0, true)])
+	var guard := false
+	var prev := a.world.state_hash()
+	for _i in range(ticks):
 		a.run_tick()
 		b.sleep.mark_all()
 		b.run_tick()
-	var ha := a.world.state_hash()
-	var hb := b.world.state_hash()
-	var ok := ha == hb
-	var msg := "expected the sleeping run's hash to equal the all-awake run's after 50 ticks; got %d and %d (%s), sleeping run active %d/%d at the end" % [
-		ha, hb, _world_diff(a.world, b.world), a.sleep.active_count(), a.sleep.chunk_count]
+		if guard:
+			continue
+		var h := a.world.state_hash()
+		if h != prev and a.sleep.active_count() < a.sleep.chunk_count:
+			guard = true
+		prev = h
+	return {"a": a.world.state_hash(), "b": b.world.state_hash(), "guard": guard, "diff": _world_diff(a.world, b.world)}
+
+
+static func _test_sleep_exact() -> Dictionary:
+	## P5: the wide pour run with sleep.mark_all() before every tick (every
+	## chunk visited by every pass) gives the same state_hash as the run
+	## that lets chunks sleep, with the burner off over 50 ticks and with a
+	## burner event at tick 0 over 20 ticks (the burner's heat reaches
+	## every chunk within about ten ticks, measured, so the overlap of
+	## sleeping and change is in the first ticks and 20 cover it): a chunk
+	## asleep is a chunk whose visit would have changed nothing. Vacuity
+	## guard: each sleeping run had a tick where the hash changed while
+	## fewer than all chunks were active. Break: let a pass move a quantum
+	## in a visited chunk without marking it.
+	var off := _sleep_exact_case(false, 50)
+	var on := _sleep_exact_case(true, 20)
+	var ok := (int(off["a"]) == int(off["b"]) and bool(off["guard"])
+		and int(on["a"]) == int(on["b"]) and bool(on["guard"]))
+	var msg := ("expected equal hashes sleeping and all-awake after 50 ticks with the burner off and 20 with it on, each "
+		+ "sleeping run partly asleep while still changing; got burner off %d and %d (%s, guard %s), burner on %d and "
+		+ "%d (%s, guard %s)") % [
+			int(off["a"]), int(off["b"]), str(off["diff"]), str(off["guard"]), int(on["a"]), int(on["b"]),
+			str(on["diff"]), str(on["guard"])]
 	return H.result("tick_sleep_exact", ok, msg)
 
 
-static func _test_save_load_mid_run() -> Dictionary:
-	## P6: the four-column pour run for 25 ticks, its world copied by
-	## copy_from into a new world under a new CellTick at tick_index 25 (a
-	## fresh sleep tracker and fresh passes, the vessel rebuilt from the
-	## copied mask), run for 25 more, hashes equal to the uninterrupted
-	## 50-tick run. Break: keep a carry in a pass instead of the world.
-	var a := _pairs_scene()
-	for _i in range(50):
-		a.run_tick()
-	var b := _pairs_scene()
-	for _i in range(25):
-		b.run_tick()
-	var saved := b.world.state_hash()
-	var loaded := CellWorld.new(32, 16)
-	loaded.copy_from(b.world)
+static func _save_load_case(whole: CellTick, part: CellTick, save_tick: int, end_tick: int) -> Dictionary:
+	## Runs whole to end_tick; runs part to save_tick, copies its world by
+	## copy_from into a new world under a new CellTick at that tick_index
+	## (a fresh sleep tracker and fresh passes, the vessel rebuilt from the
+	## copied mask) and runs that to end_tick. Returns the hashes of the
+	## save, the load and both ends, whether each run had a tick where the
+	## hash changed while fewer than all chunks were active, and where the
+	## ends differ.
+	var whole_guard := _run_partly_asleep(whole, end_tick)
+	for _i in range(save_tick):
+		part.run_tick()
+	var saved := part.world.state_hash()
+	var loaded := CellWorld.new(part.world.width, part.world.height)
+	loaded.copy_from(part.world)
 	var v := Vessel.build(loaded, H.IRON)
-	var c := CellTick.new(loaded, b.props, v)
-	c.tick_index = 25
+	var c := CellTick.new(loaded, part.props, v)
+	c.tick_index = save_tick
 	var load_hash := loaded.state_hash()
-	for _i in range(25):
-		c.run_tick()
-	var ok := load_hash == saved and loaded.state_hash() == a.world.state_hash() and c.tick_index == 50
-	var msg := "expected the loaded world to hash as saved (%d) and after 25 more ticks as the 50-tick run (%d) at tick_index 50; got %d, %d (%s), tick_index %d" % [
-		saved, a.world.state_hash(), load_hash, loaded.state_hash(), _world_diff(a.world, loaded), c.tick_index]
+	var loaded_guard := _run_partly_asleep(c, end_tick - save_tick)
+	return {"whole": whole.world.state_hash(), "saved": saved, "load": load_hash, "end": loaded.state_hash(),
+		"whole_guard": whole_guard, "loaded_guard": loaded_guard, "tick_index": c.tick_index,
+		"diff": _world_diff(whole.world, loaded)}
+
+
+static func _case_holds(r: Dictionary, end_tick: int) -> bool:
+	## Whether a _save_load_case loaded as saved, ended as the whole run,
+	## ran to end_tick and both runs were partly asleep while changing.
+	return (int(r["load"]) == int(r["saved"]) and int(r["end"]) == int(r["whole"])
+		and int(r["tick_index"]) == end_tick and bool(r["whole_guard"]) and bool(r["loaded_guard"]))
+
+
+static func _case_text(r: Dictionary) -> String:
+	## A _save_load_case for a result message.
+	return "saved %d loaded %d, end %d against whole %d (%s), tick_index %d, guards whole %s loaded %s" % [
+		int(r["saved"]), int(r["load"]), int(r["end"]), int(r["whole"]), str(r["diff"]),
+		int(r["tick_index"]), str(r["whole_guard"]), str(r["loaded_guard"])]
+
+
+static func _test_save_load_mid_run() -> Dictionary:
+	## P6 mid-flight: the wide pour saved at tick 2 (grains falling, carries
+	## set) and the wide puff saved at tick 3 (gas in flight), each copied
+	## into a new world under a new CellTick at that tick_index and run to
+	## the scene's end (100 and 60 ticks, the golden scenes' lengths), hash
+	## equal to the uninterrupted run; the load hashes as the save. Vacuity
+	## guard: the uninterrupted run and the loaded continuation each had a
+	## tick where the hash changed while fewer than all chunks were active.
+	## Break: keep a carry in a pass instead of the world.
+	var pour := _save_load_case(_wide_scene(), _wide_scene(), 2, 100)
+	var puff := _save_load_case(_wide_puff_scene(), _wide_puff_scene(), 3, 60)
+	var ok := _case_holds(pour, 100) and _case_holds(puff, 60)
+	var msg := "expected both scenes loaded as saved, ending as their whole runs, partly asleep while changing; got pour: %s; puff: %s" % [
+		_case_text(pour), _case_text(puff)]
 	return H.result("tick_save_load_mid_run", ok, msg)
 
 
@@ -972,6 +1083,93 @@ static func _test_gas_input_law() -> Dictionary:
 	var msg := "expected steam %d, air %d, energy 2815, the event logged with energy 1437, the chunk marked; got steam %d, air %d, energy %d, log %s, marked %s" % [
 		ONE, ONE, steam, air, w.energy[c], str(t.inputs), str(marked)]
 	return H.result("tick_gas_input_law", ok, msg)
+
+
+static func _test_burner_input_law() -> Dictionary:
+	## P1 for the burner: a burner event (type burner, on true) queued for
+	## tick 3 on the 16x16 vessel full of air changes nothing at ticks 0 to
+	## 2 (hash equal to the input-free run, burner_on false, nothing booked
+	## as burner_energy_in, an empty log); from tick 3 burner_on is true,
+	## the heat ledger books burner_energy_in > 0 (the iron burner cells
+	## rise toward 800 K), the hash differs and the log holds the one event
+	## stamped 3 with type burner and on true. Break: flip heat.burner_on
+	## from the sandbox key instead of queueing the event.
+	var a := _vessel_scene(16, 16)
+	var b := _vessel_scene(16, 16)
+	b.apply_inputs([_burner_event(3, true)])
+	var booked_early := 0
+	for _i in range(3):
+		a.run_tick()
+		b.run_tick()
+		booked_early += b.heat.burner_energy_in
+	var same_through_2 := a.world.state_hash() == b.world.state_hash()
+	var off_through_2 := not b.heat.burner_on and booked_early == 0 and b.inputs.is_empty()
+	a.run_tick()
+	b.run_tick()
+	var booked_at_3 := b.heat.burner_energy_in
+	var on_at_3 := b.heat.burner_on and booked_at_3 > 0 and a.world.state_hash() != b.world.state_hash()
+	var logged := (b.inputs.size() == 1 and String(b.inputs[0]["type"]) == "burner" and bool(b.inputs[0]["on"])
+		and int(b.inputs[0]["tick"]) == 3)
+	var ok := same_through_2 and off_through_2 and on_at_3 and logged
+	var msg := ("expected equal hashes, burner off, nothing booked and an empty log through tick 2, then burner on with "
+		+ "energy booked and a different hash at tick 3 with the event logged; got equal through 2 %s, off through 2 %s "
+		+ "(booked %d), on at 3 %s (booked %d), log %s") % [
+			str(same_through_2), str(off_through_2), booked_early, str(on_at_3), booked_at_3, str(b.inputs)]
+	return H.result("tick_burner_input_law", ok, msg)
+
+
+static func _full_blob_scene() -> CellTick:
+	## The 16x16 vessel full of air with six of the nine cells of the 3x3
+	## blob around (8, 8) already full of sand (x 7 to 9, rows 7 and 8),
+	## filled as the paint fixture fills them; the bottom row (7 to 9, 9)
+	## holds air alone.
+	var t := _vessel_scene(16, 16)
+	for y in range(7, 9):
+		for x in range(7, 10):
+			_fill_sand(t.world, t.props, t.world.idx(x, y))
+	return t
+
+
+static func _test_input_log_complete() -> Dictionary:
+	## The replay record is complete (P1): a drag of nine powder events for
+	## tick 0 over the 3x3 blob of _full_blob_scene logs all nine, six with
+	## amount 0 (no room: they add nothing and do not shape the blob) and
+	## three with amount ONE; a second world built the same way that
+	## replays that log as its events hashes equal to the first after 5
+	## ticks, both unlike the fresh world's hash. Break: skip the log for an
+	## event that added nothing, or let a full cell shape the blob.
+	var a := _full_blob_scene()
+	var fresh := a.world.state_hash()
+	var drag: Array = []
+	for y in range(7, 10):
+		for x in range(7, 10):
+			drag.append(_event(0, a.world.idx(x, y), H.SAND, ONE, CellWorld.OWNER_POWDER))
+	a.apply_inputs(drag)
+	for _i in range(5):
+		a.run_tick()
+	var zeros := 0
+	var ones := 0
+	var stamped := 0
+	for e in a.inputs:
+		if int(e["amount"]) == 0:
+			zeros += 1
+		elif int(e["amount"]) == ONE:
+			ones += 1
+		if int(e["tick"]) == 0:
+			stamped += 1
+	var b := _full_blob_scene()
+	b.apply_inputs(a.inputs.duplicate(true))
+	for _i in range(5):
+		b.run_tick()
+	var ha := a.world.state_hash()
+	var hb := b.world.state_hash()
+	var ok := (a.inputs.size() == 9 and zeros == 6 and ones == 3 and stamped == 9 and ha == hb and ha != fresh
+		and b.inputs.size() == 9)
+	var msg := ("expected nine logged events at tick 0, six with amount 0 and three with ONE, the replay's hash equal "
+		+ "to the run's and unlike the fresh %d; got %d logged (%d zeros, %d ones, %d at tick 0), hashes %d and %d "
+		+ "(%s), replay logged %d") % [
+			fresh, a.inputs.size(), zeros, ones, stamped, ha, hb, _world_diff(a.world, b.world), b.inputs.size()]
+	return H.result("tick_input_log_complete", ok, msg)
 
 
 static func _test_conserves_exactly() -> Dictionary:

@@ -23,11 +23,15 @@ const SOURCE_ALLOWLIST: PackedStringArray = ["cell_renderer.gd", "cell_inspector
 const TEST_SKIP: PackedStringArray = ["test_polygon_rasterizer.gd", "test_substance_data.gd", "test_cell_props.gd"]
 ## The float cast, the float annotations, the engine's random sources, the
 ## float packed arrays, the approximate comparison, the engine hash (a
-## word boundary keeps state_hash( and fnv1a64( clear) and a float literal.
+## word boundary keeps state_hash( and fnv1a64( clear), a float literal,
+## and Godot's float helpers (the boundary keeps isqrt( and div_floor(
+## clear).
 const FLOAT_PATTERNS: PackedStringArray = [
 	"\\bfloat\\(", ": float\\b", "-> float\\b", "\\brandf", "\\brandi", "\\bRandomNumberGenerator\\b",
 	"\\bPackedFloat32Array\\b", "\\bPackedFloat64Array\\b", "\\bis_equal_approx\\b", "\\bhash\\(",
 	"\\b\\d+\\.\\d+\\b",
+	"\\bsqrt\\(", "\\bfloor\\(", "\\bceil\\(", "\\bround\\(", "\\blerp\\(", "\\bpow\\(", "\\bclampf\\(",
+	"\\bmaxf\\(", "\\bminf\\(", "\\babsf\\(", "\\blerpf\\(", "\\bfloorf\\(", "\\bceilf\\(", "\\broundf\\(",
 ]
 ## The approximate comparison, the float helpers' tolerance test and the
 ## absolute difference that a tolerance test is built on.
@@ -119,18 +123,22 @@ static func _test_no_floats_in_update_path() -> Dictionary:
 	## T5, P8: no file under src/cells outside the allowlist contains, in
 	## its code, float(, a : float or -> float annotation, randf, randi,
 	## RandomNumberGenerator, PackedFloat32Array, PackedFloat64Array,
-	## is_equal_approx, hash( or a float literal. The scanner proves itself:
-	## `var x := a * 0.5` is rejected, as are a float cast and the engine
-	## hash, while a comment, a message string, state_hash( and fnv1a64(
-	## pass. Break: divide by 1000.0 in the tick.
+	## is_equal_approx, hash(, a float literal or one of Godot's float
+	## helpers (sqrt, floor, ceil, round, lerp, pow, clampf, maxf, minf,
+	## absf, lerpf, floorf, ceilf, roundf). The scanner proves itself:
+	## `var x := a * 0.5` is rejected, as are a float cast, the engine hash
+	## and `sqrt(a)`, while a comment, a message string, state_hash(,
+	## fnv1a64( and isqrt( pass. Break: divide by 1000.0 in the tick, or
+	## take ceil( of a chunk count.
 	var scan := scan_dir(SOURCE_DIR, "", SOURCE_ALLOWLIST, FLOAT_PATTERNS)
 	var found: PackedStringArray = scan["found"]
 	var scanned: PackedStringArray = scan["scanned"]
 	var rejects := (findings("var x := a * 0.5\n", FLOAT_PATTERNS, "fixture").size() == 1
 		and findings("var y := float(a)\n", FLOAT_PATTERNS, "fixture").size() == 1
-		and findings("var s := hash([a, b])\n", FLOAT_PATTERNS, "fixture").size() == 1)
+		and findings("var s := hash([a, b])\n", FLOAT_PATTERNS, "fixture").size() == 1
+		and findings("var r := sqrt(a)\n", FLOAT_PATTERNS, "fixture").size() == 1)
 	var passes := findings(
-		"var s := \"0.5 float(\"  ## float( 1.5\nh = w.state_hash()\nh = FixedMath.fnv1a64(h, 2)\n",
+		"var s := \"0.5 float(\"  ## float( 1.5\nh = w.state_hash()\nh = FixedMath.fnv1a64(h, 2)\nvar q := FixedMath.isqrt(n)\n",
 		FLOAT_PATTERNS, "fixture").is_empty()
 	var ok := found.is_empty() and rejects and passes and scanned.size() > 0
 	var msg := "expected no finding in %d scanned files, the fixtures rejected (%s) and the clean fixture passed (%s); got %d finding(s): %s" % [

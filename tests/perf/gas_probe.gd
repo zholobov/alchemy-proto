@@ -213,7 +213,7 @@ func _puff() -> void:
 	print("--- puff: steam ONE at (48, 50), per tick until asleep ---")
 	var t := _scene()
 	var w := t.world
-	t.apply_inputs([{"tick": 0, "cell": w.idx(48, 50), "substance": H.STEAM, "amount": ONE, "owner": CellWorld.OWNER_GAS}])
+	t.apply_inputs([{"tick": 0, "type": "paint", "cell": w.idx(48, 50), "substance": H.STEAM, "amount": ONE, "owner": CellWorld.OWNER_GAS}])
 	var leave_tick := -1
 	var asleep_tick := -1
 	var gas_max := 0.0

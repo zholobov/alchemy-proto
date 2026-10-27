@@ -6,9 +6,11 @@ extends Node2D
 ## Keys: B burner, H heat overlay, P pin cell, R reset; left mouse paints
 ## sand, right mouse adds steam; F2 game log, F3 perf monitor. The mouse is
 ## sampled every physics frame into pending paint and handed to the tick as
-## input events at the tick boundary (exact arithmetic design P1), so the
-## tick never reads the pointer. Display code: the mouse-to-cell mapping and
-## the timings are the floats here.
+## paint events at the tick boundary, and the B key queues a burner event
+## for the next tick (exact arithmetic design P1), so the tick never reads
+## the pointer or the keyboard and its input log replays the session.
+## Display code: the mouse-to-cell mapping and the timings are the floats
+## here.
 
 ## Physics frames per cell tick: 60 Hz over 10 Hz.
 const TICK_FRAMES := 6
@@ -38,6 +40,9 @@ var _iron_id := 0
 var _pending_powder: Dictionary = {}
 ## Steam painted since the last tick: cell -> quanta, summed over the frames.
 var _pending_gas: Dictionary = {}
+## The burner state the B key asked for; each press queues a burner event
+## for the next tick, so the state reaches the heat pass as an input.
+var _burner_wanted := false
 
 
 func _ready() -> void:
@@ -74,6 +79,7 @@ func _reset() -> void:
 	tick = CellTick.new(world, props, vessel)
 	_pending_powder.clear()
 	_pending_gas.clear()
+	_burner_wanted = false
 	renderer.setup(world, props)
 
 
@@ -108,8 +114,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	match key.keycode:
 		KEY_B:
-			tick.heat.burner_on = not tick.heat.burner_on
-			game_log.log_event("burner %s" % ("on" if tick.heat.burner_on else "off"), Color.YELLOW)
+			_burner_wanted = not _burner_wanted
+			tick.apply_inputs([{"tick": tick.tick_index, "type": "burner", "on": _burner_wanted}])
+			game_log.log_event("burner %s" % ("on" if _burner_wanted else "off"), Color.YELLOW)
 		KEY_H:
 			renderer.heat_overlay = not renderer.heat_overlay
 		KEY_P:
@@ -131,21 +138,21 @@ func _cell_under_mouse() -> int:
 
 
 func _take_pending_events() -> Array:
-	## The paint sampled since the last tick as events for the tick about to
-	## run, cells ascending, powder first: a powder event asks for a full
-	## cell (the tick fills the room after displacing the pore gas), a gas
-	## event carries the quanta summed over the frames. Clears the pending
-	## paint.
+	## The paint sampled since the last tick as paint events for the tick
+	## about to run, cells ascending, powder first: a powder event asks for
+	## a full cell (the tick fills the room after displacing the pore gas),
+	## a gas event carries the quanta summed over the frames. Clears the
+	## pending paint.
 	var events: Array = []
 	var cells := PackedInt32Array(_pending_powder.keys())
 	cells.sort()
 	for cell in cells:
-		events.append({"tick": tick.tick_index, "cell": cell, "substance": _pending_powder[cell],
+		events.append({"tick": tick.tick_index, "type": "paint", "cell": cell, "substance": _pending_powder[cell],
 			"amount": FixedMath.FRAC_ONE, "owner": CellWorld.OWNER_POWDER})
 	cells = PackedInt32Array(_pending_gas.keys())
 	cells.sort()
 	for cell in cells:
-		events.append({"tick": tick.tick_index, "cell": cell, "substance": _steam_id,
+		events.append({"tick": tick.tick_index, "type": "paint", "cell": cell, "substance": _steam_id,
 			"amount": _pending_gas[cell], "owner": CellWorld.OWNER_GAS})
 	_pending_powder.clear()
 	_pending_gas.clear()
