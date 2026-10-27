@@ -120,6 +120,16 @@ func begin_tick() -> void:
 	overflow_count = 0
 
 
+func sort_spawn_requests() -> void:
+	## Puts spawn_requests in P3's canonical order, by cell, then substance,
+	## then kind, then amount, then energy, so the list does not depend on
+	## the order in which a pass's units appended the requests; every pass
+	## that appends requests calls it at the end of its run. Equal requests
+	## are interchangeable, so the sorted list is the same whatever the order
+	## of the appends.
+	spawn_requests.sort_custom(CellWorld._request_before)
+
+
 func idx(x: int, y: int) -> int:
 	return y * width + x
 
@@ -530,6 +540,20 @@ func copy_from(other: CellWorld) -> void:
 	stamp_cell = other.stamp_cell.duplicate()
 	stamp_cov = other.stamp_cov.duplicate()
 	stamp_count = other.stamp_count.duplicate()
+
+
+static func _request_before(a: Dictionary, b: Dictionary) -> bool:
+	## The total order of sort_spawn_requests: cell, substance, kind, amount,
+	## energy.
+	if a["cell"] != b["cell"]:
+		return a["cell"] < b["cell"]
+	if a["substance"] != b["substance"]:
+		return a["substance"] < b["substance"]
+	if a["kind"] != b["kind"]:
+		return a["kind"] < b["kind"]
+	if a["amount"] != b["amount"]:
+		return a["amount"] < b["amount"]
+	return a["energy"] < b["energy"]
 
 
 static func _fold_i32(h: int, values: PackedInt32Array) -> int:

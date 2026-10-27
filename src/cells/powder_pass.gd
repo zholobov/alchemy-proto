@@ -77,7 +77,7 @@ func run(world: CellWorld, props: CellProps, sleep: ChunkSleep, tick_index: int)
 			_roll_pair(world, props, sleep, parity + 2 * pair)
 		_rest(world, props, sleep)
 	_settle(world, sleep)
-	world.spawn_requests.sort_custom(PowderPass._request_before)
+	world.sort_spawn_requests()
 
 
 func _size_scratch(cell_count: int) -> void:
@@ -457,18 +457,3 @@ func _settle(world: CellWorld, sleep: ChunkSleep) -> void:
 				var cell := y * world.width + x
 				if _moved[cell] == 0 and world.powder_amount(cell) > 0:
 					world.settled[cell] = 1
-
-
-static func _request_before(a: Dictionary, b: Dictionary) -> bool:
-	## P3's total order on spawn requests: by cell, then substance, then
-	## kind, then amount, then energy. Equal requests are interchangeable, so
-	## the sorted list is the same whatever order the units appended them in.
-	if a["cell"] != b["cell"]:
-		return a["cell"] < b["cell"]
-	if a["substance"] != b["substance"]:
-		return a["substance"] < b["substance"]
-	if a["kind"] != b["kind"]:
-		return a["kind"] < b["kind"]
-	if a["amount"] != b["amount"]:
-		return a["amount"] < b["amount"]
-	return a["energy"] < b["energy"]
