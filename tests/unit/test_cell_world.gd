@@ -46,6 +46,7 @@ static func run_tests() -> Array:
 		_test_add_with_energy_sums(),
 		_test_compact_drops_zero_only(),
 		_test_state_hash(),
+		_test_state_hash_all_arrays(),
 		_test_range_amount(),
 		_test_energy_share_zero_mass(),
 		_test_thermal_mass_fine(),
@@ -1000,6 +1001,63 @@ static func _test_state_hash() -> Dictionary:
 	var msg := "expected equal worlds equal, one quantum differs, copy equal and detached, 2x8 differs from 4x4; got %s, %s, %s, %s, %s" % [
 		str(equal), str(differs), str(copied), str(detached), str(shape)]
 	return H.result("world_state_hash", ok, msg)
+
+
+static func _test_state_hash_all_arrays() -> Dictionary:
+	## P7: every one of the sixteen hashed arrays enters the hash. From the
+	## hash world, perturbing element 0 of each array in turn (by one, or to
+	## another value where 0 holds a flag) changes state_hash(); the arrays
+	## whose perturbation left the hash unchanged are named. Break: drop a
+	## fold from state_hash.
+	var p := H.make_props()
+	var base := _build_hash_world(p)
+	var h0 := base.state_hash()
+	var names := PackedStringArray(["substance", "amount", "owner", "solvent", "count", "energy", "mask",
+		"wall_substance", "fall_carry", "rise_carry_sub", "rise_carry", "settled", "stamp_body", "stamp_cell",
+		"stamp_cov", "stamp_count"])
+	var unchanged := PackedStringArray()
+	for name in names:
+		var w := CellWorld.new(4, 4)
+		w.copy_from(base)
+		match name:
+			"substance":
+				w.substance[0] += 1
+			"amount":
+				w.amount[0] += 1
+			"owner":
+				w.owner[0] += 1
+			"solvent":
+				w.solvent[0] += 1
+			"count":
+				w.count[0] += 1
+			"energy":
+				w.energy[0] += 1
+			"mask":
+				w.mask[0] += 1
+			"wall_substance":
+				w.wall_substance[0] += 1
+			"fall_carry":
+				w.fall_carry[0] += 1
+			"rise_carry_sub":
+				w.rise_carry_sub[0] += 1
+			"rise_carry":
+				w.rise_carry[0] += 1
+			"settled":
+				w.settled[0] += 1
+			"stamp_body":
+				w.stamp_body[0] += 1
+			"stamp_cell":
+				w.stamp_cell[0] += 1
+			"stamp_cov":
+				w.stamp_cov[0] += 1
+			"stamp_count":
+				w.stamp_count[0] += 1
+		if w.state_hash() == h0:
+			unchanged.append(name)
+	var ok := unchanged.is_empty() and base.state_hash() == h0
+	var msg := "expected every one of the 16 arrays to change the hash when perturbed and the base world unchanged; got %d unchanged [%s], base %s" % [
+		unchanged.size(), ", ".join(unchanged), "kept" if base.state_hash() == h0 else "moved"]
+	return H.result("world_state_hash_all_arrays", ok, msg)
 
 
 static func _test_range_amount() -> Dictionary:

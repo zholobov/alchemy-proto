@@ -4,9 +4,11 @@ extends RefCounted
 ## tick start a chunk is active when it or any of its 8 neighbours changed.
 ## The heat pass keeps its own flag, heat_active, by temperature difference.
 
-## Chunk columns, ceil(width / CHUNK); the last column may be partial.
+## Chunk columns, (width + CHUNK - 1) / CHUNK, the ceiling of width over
+## CHUNK as an integer division; the last column may be partial.
 var chunks_x: int
-## Chunk rows, ceil(height / CHUNK); the last row may be partial.
+## Chunk rows, (height + CHUNK - 1) / CHUNK likewise; the last row may be
+## partial.
 var chunks_y: int
 ## chunks_x * chunks_y, the size of each per-chunk array.
 var chunk_count: int
@@ -24,10 +26,11 @@ var _width: int
 
 func _init(p_width: int, p_height: int) -> void:
 	## Sizes the flags for a p_width by p_height world and starts awake, see
-	## mark_all().
+	## mark_all(). Integer-only (P8): every division here is of non-negative
+	## ints and floors.
 	_width = p_width
-	chunks_x = int(ceil(float(p_width) / float(CellWorld.CHUNK)))
-	chunks_y = int(ceil(float(p_height) / float(CellWorld.CHUNK)))
+	chunks_x = (p_width + CellWorld.CHUNK - 1) / CellWorld.CHUNK
+	chunks_y = (p_height + CellWorld.CHUNK - 1) / CellWorld.CHUNK
 	chunk_count = chunks_x * chunks_y
 	changed.resize(chunk_count)
 	active.resize(chunk_count)
@@ -36,10 +39,12 @@ func _init(p_width: int, p_height: int) -> void:
 
 
 func chunk_of(cell: int) -> int:
-	## Index of the chunk holding cell, row-major over chunks_x.
+	## Index of the chunk holding cell, row-major over chunks_x:
+	## (y / CHUNK) * chunks_x + x / CHUNK with x, y the cell's coordinates,
+	## integer divisions.
 	var x := cell % _width
-	var y := int(float(cell) / float(_width))
-	return int(float(y) / float(CellWorld.CHUNK)) * chunks_x + int(float(x) / float(CellWorld.CHUNK))
+	var y := cell / _width
+	return (y / CellWorld.CHUNK) * chunks_x + x / CellWorld.CHUNK
 
 
 func mark_cell(cell: int) -> void:
@@ -58,7 +63,7 @@ func begin_tick() -> void:
 	## Computes active from changed and clears changed.
 	for c in range(chunk_count):
 		var cx := c % chunks_x
-		var cy := int(float(c) / float(chunks_x))
+		var cy := c / chunks_x
 		var a := 0
 		for dy in range(-1, 2):
 			for dx in range(-1, 2):

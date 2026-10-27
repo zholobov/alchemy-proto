@@ -1,22 +1,29 @@
 class_name CellRenderer
 extends TextureRect
-## Draws the cell world through one composition shader (spec 11.1). The cell
-## layer and temperature textures are rewritten per tick; the liquid and body
-## layers are empty until plans 2 and 3 fill them.
+## Draws the integer cell world through one composition shader (spec 11.1).
+## The cell layer and temperature textures are rewritten per tick; the
+## liquid and body layers are empty until plans 2 and 3 fill them. The
+## display boundary: amounts are compared as quanta and the temperature
+## texture is the one place the world's integers become float32 degrees.
 
 const SHADER := preload("res://src/cells/cell_compose.gdshader")
-## Powder amount from which a cell draws as solid; below it the cell draws empty.
-const RENDER_SOLID := 0.25
-## Powder amount below which a solid cell draws in the darker partial tone.
-const PARTIAL_BELOW := 0.75
+## Powder amount (FRAC) from which a cell draws as solid, a quarter of a
+## cell; below it the cell draws empty.
+const RENDER_SOLID_Q := FixedMath.FRAC_ONE / 4
+## Powder amount (FRAC) below which a solid cell draws in the darker partial
+## tone, three quarters of a cell.
+const PARTIAL_BELOW_Q := 3 * FixedMath.FRAC_ONE / 4
 ## G-channel flag bits of the cell layer.
 const FLAG_PARTIAL := 1
 const FLAG_WALL := 2
 ## How much darker the partial tone (palette row 1) is than the full tone.
 const PARTIAL_DARKEN := 0.3
-## Gas quantity that maps to a full alpha byte; the shader's GAS_QUANTITY_SCALE
-## must equal it.
-const GAS_QUANTITY_SCALE := 2.0
+## Cells of gas that map to a full alpha byte; the shader's
+## GAS_QUANTITY_SCALE must equal it.
+const GAS_QUANTITY_SCALE := 2
+## Degrees taken off the absolute temperature for the shader's heat ramp,
+## whose HEAT_T0 is ambient 20: 293 absolute reads 20.
+const CELSIUS_OFFSET := 273.0
 
 ## Blends the temperature ramp over the composed colour when true.
 var heat_overlay: bool = false:
@@ -30,6 +37,9 @@ var _w: int
 var _h: int
 ## Staging bytes of the cell layer, RGBA8 per cell (see encode_cells).
 var _cell_bytes := PackedByteArray()
+## Staging floats of the temperature texture, one per cell (see
+## _temperature_bytes).
+var _temp_floats := PackedFloat32Array()
 var _cell_img: Image
 var _cell_tex: ImageTexture
 var _temp_img: Image
@@ -42,21 +52,22 @@ var _body_tex: ImageTexture
 var _palette_tex: ImageTexture
 
 
-func setup(world: CellWorldF, props: CellProps) -> void:
+func setup(world: CellWorld, props: CellProps) -> void:
 	## Sizes the control to the world, builds the textures and the material,
 	## and uploads the first cell layer.
 	_props = props
 	_w = world.width
 	_h = world.height
-	custom_minimum_size = Vector2(_w * CellWorldF.CELL_PX, _h * CellWorldF.CELL_PX)
+	custom_minimum_size = Vector2(_w * CellWorld.CELL_PX, _h * CellWorld.CELL_PX)
 	size = custom_minimum_size
 	expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	stretch_mode = TextureRect.STRETCH_SCALE
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_cell_bytes.resize(_w * _h * 4)
+	_temp_floats.resize(_w * _h)
 	_cell_img = Image.create_from_data(_w, _h, false, Image.FORMAT_RGBA8, _cell_bytes)
 	_cell_tex = ImageTexture.create_from_image(_cell_img)
-	_temp_img = Image.create_from_data(_w, _h, false, Image.FORMAT_RF, world.temperature.to_byte_array())
+	_temp_img = Image.create_from_data(_w, _h, false, Image.FORMAT_RF, _temperature_bytes(world))
 	_temp_tex = ImageTexture.create_from_image(_temp_img)
 	var empty_rgba := PackedByteArray()
 	empty_rgba.resize(_w * _h * 4)
@@ -80,14 +91,24 @@ func setup(world: CellWorldF, props: CellProps) -> void:
 	update_cells(world)
 
 
-func update_cells(world: CellWorldF) -> void:
+func update_cells(world: CellWorld) -> void:
 	## Rewrites the cell layer and temperature textures from the world. Called
 	## once per tick.
 	encode_cells(world, _props, _cell_bytes)
 	_cell_img.set_data(_w, _h, false, Image.FORMAT_RGBA8, _cell_bytes)
 	_cell_tex.update(_cell_img)
-	_temp_img.set_data(_w, _h, false, Image.FORMAT_RF, world.temperature.to_byte_array())
+	_temp_img.set_data(_w, _h, false, Image.FORMAT_RF, _temperature_bytes(world))
 	_temp_tex.update(_temp_img)
+
+
+func _temperature_bytes(world: CellWorld) -> PackedByteArray:
+	## Every cell's derived temperature_q as float32 degrees on the shader's
+	## ramp, temperature_q / TEMP_ONE less CELSIUS_OFFSET: the display
+	## conversion of the integer state. A cell without a thermal mass has
+	## temperature_q 0 and draws cold.
+	for cell in range(world.cell_count):
+		_temp_floats[cell] = float(world.temperature_q(cell, _props)) / float(FixedMath.TEMP_ONE) - CELSIUS_OFFSET
+	return _temp_floats.to_byte_array()
 
 
 static func build_palette(props: CellProps) -> Image:
@@ -105,37 +126,39 @@ static func build_palette(props: CellProps) -> Image:
 	return img
 
 
-static func encode_cells(world: CellWorldF, props: CellProps, out: PackedByteArray) -> void:
-	## RGBA8 per cell: R largest powder substance at or above RENDER_SOLID (walls:
-	## the wall material), G flags, B dominant non-air gas, A gas quantity 0..2.
+static func encode_cells(world: CellWorld, props: CellProps, out: PackedByteArray) -> void:
+	## RGBA8 per cell: R largest powder substance at or above RENDER_SOLID_Q
+	## (walls: the wall material), G flags, B dominant non-air gas, A the
+	## gas quantity over GAS_QUANTITY_SCALE cells as a byte,
+	## min(255, quantity * 255 / (GAS_QUANTITY_SCALE * FRAC_ONE)), floor.
 	for cell in range(world.cell_count):
 		var r := 0
 		var g := 0
 		var b := 0
 		var a := 0
-		if world.mask[cell] == CellWorldF.MASK_WALL:
+		if world.mask[cell] == CellWorld.MASK_WALL:
 			r = world.wall_substance[cell]
 			g = FLAG_WALL
 		else:
-			var best_amt := 0.0
-			var gas_amt := 0.0
-			var base := cell * CellWorldF.SLOTS
+			var best_amt := 0
+			var gas_amt := 0
+			var base := cell * CellWorld.SLOTS
 			for s in range(world.count[cell]):
 				var i := base + s
 				var own := world.owner[i]
-				if own == CellWorldF.OWNER_POWDER and world.solvent[i] == -1:
+				if own == CellWorld.OWNER_POWDER and world.solvent[i] == -1:
 					if world.amount[i] > best_amt:
 						best_amt = world.amount[i]
 						r = world.substance[i]
-				elif own == CellWorldF.OWNER_GAS and world.substance[i] != props.air_id:
+				elif own == CellWorld.OWNER_GAS and world.substance[i] != props.air_id:
 					if world.amount[i] > gas_amt:
 						gas_amt = world.amount[i]
 						b = world.substance[i]
-			if best_amt < RENDER_SOLID:
+			if best_amt < RENDER_SOLID_Q:
 				r = 0
-			elif best_amt < PARTIAL_BELOW:
+			elif best_amt < PARTIAL_BELOW_Q:
 				g = FLAG_PARTIAL
-			a = int(clampf(gas_amt / GAS_QUANTITY_SCALE, 0.0, 1.0) * 255.0)
+			a = mini(gas_amt * 255 / (GAS_QUANTITY_SCALE * FixedMath.FRAC_ONE), 255)
 		var o := cell * 4
 		out[o] = r
 		out[o + 1] = g

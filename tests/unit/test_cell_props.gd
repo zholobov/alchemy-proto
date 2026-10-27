@@ -2,7 +2,7 @@ class_name TestCellProps
 extends RefCounted
 ## Unit tests for CellProps.
 
-const H := preload("res://tests/unit/cell_test_helpers_f.gd")
+const H := preload("res://tests/unit/cell_test_helpers.gd")
 
 
 static func run_tests() -> Array:

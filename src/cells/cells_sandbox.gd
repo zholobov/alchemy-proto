@@ -1,25 +1,29 @@
 class_name CellsSandbox
 extends Node2D
-## Standalone sandbox for the cell world: vessel, powder, gas, heat, renderer
-## and inspector, no liquid solver and no bodies (plan 1 of the coarse-grid core).
-## Run: godot --path . src/cells/cells_sandbox.tscn
-## Keys: B burner, H heat overlay, P pin cell, R reset; left mouse paints sand,
-## right mouse adds steam; F2 game log, F3 perf monitor.
+## Standalone sandbox for the integer cell world: vessel, powder, gas, heat,
+## renderer and inspector, no liquid solver and no bodies (plan 1 of the
+## coarse-grid core). Run: godot --path . src/cells/cells_sandbox.tscn
+## Keys: B burner, H heat overlay, P pin cell, R reset; left mouse paints
+## sand, right mouse adds steam; F2 game log, F3 perf monitor. The mouse is
+## sampled every physics frame into pending paint and handed to the tick as
+## input events at the tick boundary (exact arithmetic design P1), so the
+## tick never reads the pointer. Display code: the mouse-to-cell mapping and
+## the timings are the floats here.
 
 ## Physics frames per cell tick: 60 Hz over 10 Hz.
 const TICK_FRAMES := 6
-## Steam quantity added to each painted cell per physics frame (60 Hz), so the
-## amount painted per second does not depend on the render frame rate: 0.6 units
-## per second per cell, a puff, not a flood (0.1 added 54 units in one second
-## over the 3x3 blob and kept half the world active for twenty seconds).
-const STEAM_PER_FRAME := 0.01
+## Steam quantity added to each painted cell per physics frame (60 Hz), a
+## hundredth of a cell in quanta, summed over the frames of a tick so the
+## amount painted per second does not depend on the render frame rate: 0.6
+## cells per second per cell, a puff, not a flood.
+const STEAM_PER_FRAME_Q := 10_486
 ## Cells on each side of the pointer that a paint stroke covers: 1 is a 3x3 blob.
 const PAINT_RADIUS := 1
 
 var props: CellProps
-var world: CellWorldF
+var world: CellWorld
 var vessel: Vessel
-var tick: CellTickF
+var tick: CellTick
 var renderer: CellRenderer
 var inspector: CellInspector
 var game_log: GameLog
@@ -30,6 +34,10 @@ var _frame := 0
 var _sand_id := 0
 var _steam_id := 0
 var _iron_id := 0
+## Powder painted since the last tick: cell -> substance id.
+var _pending_powder: Dictionary = {}
+## Steam painted since the last tick: cell -> quanta, summed over the frames.
+var _pending_gas: Dictionary = {}
 
 
 func _ready() -> void:
@@ -55,12 +63,17 @@ func _ready() -> void:
 
 
 func _reset() -> void:
-	world = CellWorldF.new()
+	## A fresh vessel with FRAC_ONE of air at ambient in every open cell, a
+	## fresh tick and no pending paint.
+	world = CellWorld.new()
 	vessel = Vessel.build(world, _iron_id)
 	for cell in range(world.cell_count):
-		if world.mask[cell] != CellWorldF.MASK_WALL:
-			world.add_portion(cell, props.air_id, 1.0, CellWorldF.OWNER_GAS)
-	tick = CellTickF.new(world, props, vessel)
+		if world.mask[cell] != CellWorld.MASK_WALL:
+			world.add_portion(cell, props.air_id, FixedMath.FRAC_ONE, CellWorld.OWNER_GAS)
+	world.reset_energy_ambient(props)
+	tick = CellTick.new(world, props, vessel)
+	_pending_powder.clear()
+	_pending_gas.clear()
 	renderer.setup(world, props)
 
 
@@ -72,9 +85,10 @@ func _physics_process(_delta: float) -> void:
 	_frame += 1
 	if _frame % TICK_FRAMES != 0:
 		return
+	tick.apply_inputs(_take_pending_events())
 	tick.run_tick()
 	for key: String in ["heat", "powder", "gas", "total"]:
-		perf.report("tick %s" % key, float(tick.timings_ms[key]))
+		perf.report("tick %s" % key, float(tick.timings_us[key]) / 1000.0)
 	for message in tick.messages:
 		game_log.log_event(message, Color.ORANGE)
 	perf.begin_timing("render")
@@ -106,33 +120,50 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _cell_under_mouse() -> int:
+	## The cell under the pointer, -1 outside the grid: the float local
+	## position floored to a cell, the one place the pointer meets the grid.
 	var local := renderer.get_local_mouse_position()
-	var x := int(floor(local.x / float(CellWorldF.CELL_PX)))
-	var y := int(floor(local.y / float(CellWorldF.CELL_PX)))
+	var x := int(floor(local.x / float(CellWorld.CELL_PX)))
+	var y := int(floor(local.y / float(CellWorld.CELL_PX)))
 	if not world.in_bounds(x, y):
 		return -1
 	return world.idx(x, y)
 
 
+func _take_pending_events() -> Array:
+	## The paint sampled since the last tick as events for the tick about to
+	## run, cells ascending, powder first: a powder event asks for a full
+	## cell (the tick fills the room after displacing the pore gas), a gas
+	## event carries the quanta summed over the frames. Clears the pending
+	## paint.
+	var events: Array = []
+	var cells := PackedInt32Array(_pending_powder.keys())
+	cells.sort()
+	for cell in cells:
+		events.append({"tick": tick.tick_index, "cell": cell, "substance": _pending_powder[cell],
+			"amount": FixedMath.FRAC_ONE, "owner": CellWorld.OWNER_POWDER})
+	cells = PackedInt32Array(_pending_gas.keys())
+	cells.sort()
+	for cell in cells:
+		events.append({"tick": tick.tick_index, "cell": cell, "substance": _steam_id,
+			"amount": _pending_gas[cell], "owner": CellWorld.OWNER_GAS})
+	_pending_powder.clear()
+	_pending_gas.clear()
+	return events
+
+
 func _paint(sub: int, as_powder: bool) -> void:
-	## Paints a blob of PAINT_RADIUS cells around the pointer: powder fills the
-	## room after the blob's gas is pushed out into the surrounding cells, gas
-	## adds quantity.
+	## Samples one frame of paint: the blob of PAINT_RADIUS cells around the
+	## pointer goes into the pending paint, powder as cells to fill, steam
+	## as STEAM_PER_FRAME_Q more quanta per cell.
 	var centre := _cell_under_mouse()
 	if centre < 0 or sub <= 0:
 		return
-	var blob := _blob_cells(centre)
-	if as_powder:
-		_displace_blob_gas(blob)
-		for cell in blob:
-			var r := world.room(cell)
-			if r > 0.0:
-				world.add_portion(cell, sub, r, CellWorldF.OWNER_POWDER)
-			tick.sleep.mark_cell(cell)
-	else:
-		for cell in blob:
-			world.add_portion(cell, sub, STEAM_PER_FRAME, CellWorldF.OWNER_GAS)
-			tick.sleep.mark_cell(cell)
+	for cell in _blob_cells(centre):
+		if as_powder:
+			_pending_powder[cell] = sub
+		else:
+			_pending_gas[cell] = int(_pending_gas.get(cell, 0)) + STEAM_PER_FRAME_Q
 
 
 func _blob_cells(centre: int) -> PackedInt32Array:
@@ -147,77 +178,6 @@ func _blob_cells(centre: int) -> PackedInt32Array:
 			if not world.in_bounds(x, y):
 				continue
 			var cell := world.idx(x, y)
-			if world.mask[cell] != CellWorldF.MASK_WALL:
+			if world.mask[cell] != CellWorld.MASK_WALL:
 				cells.append(cell)
 	return cells
-
-
-func _displace_blob_gas(blob: PackedInt32Array) -> void:
-	## Pushes the blob's gas above its post-fill capacity out into the open
-	## cells around it before the blob is filled, so a pour displaces
-	## atmosphere instead of injecting it (spec 6.1, 6.4) and the filled cells
-	## keep their pore gas (ruling R23): each cell keeps R_MIN * tau / C_before
-	## of every gas portion, with C_before its capacity before the fill, the
-	## quantity its pore holds at the same pressure once full, and the rest
-	## leaves. Each blob cell gets its exit distance (0 when it touches an open
-	## cell outside the blob, else one more than its nearest blob neighbour);
-	## the leaving gas then flows strictly downhill in that distance, farthest
-	## cells first, and leaves through the distance-0 cells (a cell the gas
-	## flows through keeps the same share of what passes, a pore a little over
-	## pressure that the links vent). Gas in a blob with no way out stays
-	## where it is.
-	var distance := {}
-	var frontier := PackedInt32Array()
-	for cell in blob:
-		for nb in _open_neighbours(cell):
-			if not blob.has(nb):
-				distance[cell] = 0
-				frontier.append(cell)
-				break
-	var head := 0
-	while head < frontier.size():
-		var cell: int = frontier[head]
-		head += 1
-		for nb in _open_neighbours(cell):
-			if blob.has(nb) and not distance.has(nb):
-				distance[nb] = int(distance[cell]) + 1
-				frontier.append(nb)
-	var farthest := 0
-	for cell in distance:
-		farthest = maxi(farthest, int(distance[cell]))
-	for d in range(farthest, -1, -1):
-		for cell in blob:
-			if not distance.has(cell) or int(distance[cell]) != d:
-				continue
-			var targets := PackedInt32Array()
-			for nb in _open_neighbours(cell):
-				var downhill := (not blob.has(nb)) if d == 0 else (distance.has(nb) and int(distance[nb]) == d - 1)
-				if downhill:
-					targets.append(nb)
-			if targets.is_empty():
-				continue
-			var leaves := 1.0 - GasPassF.R_MIN * GasPassF.tau(world, cell) / GasPassF.capacity(world, cell)
-			if leaves <= 0.0:
-				continue
-			for s in range(world.count[cell]):
-				var i := cell * CellWorldF.SLOTS + s
-				if world.owner[i] != CellWorldF.OWNER_GAS or world.amount[i] <= CellWorldF.AMOUNT_EPS:
-					continue
-				var share := world.amount[i] * leaves / float(targets.size())
-				for nb in targets:
-					world.move_amount(cell, s, nb, share, props)
-					tick.sleep.mark_cell(nb)
-			world.compact(cell)
-
-
-func _open_neighbours(cell: int) -> PackedInt32Array:
-	## In-bounds, non-wall 4-neighbours of a cell.
-	var result := PackedInt32Array()
-	var x := world.cell_x(cell)
-	var y := world.cell_y(cell)
-	for offset: Vector2i in [Vector2i(0, -1), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(1, 0)]:
-		var nx := x + offset.x
-		var ny := y + offset.y
-		if world.in_bounds(nx, ny) and world.mask[world.idx(nx, ny)] != CellWorldF.MASK_WALL:
-			result.append(world.idx(nx, ny))
-	return result

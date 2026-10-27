@@ -7,16 +7,17 @@ extends RefCounted
 ## its oval's horizontal radius by the same 2 ("wall_margin used by
 ## set_boundary_oval").
 const WALL_MARGIN := 2
-## rim_y = height / RIM_DIVISOR: the rows above it are open air. The grid of
-## receptacle.gd is all interior and draws its rim along the top edge; the
-## cell grid keeps its top sixth above the rim as open air and sky (spec 4.4).
-const RIM_DIVISOR := 6.0
-## Oval centre row as a fraction of height: receptacle.gd
-## `_oval_cy_px = h_px * 0.55`.
-const OVAL_CY_FRACTION := 0.55
-## Oval vertical radius as a fraction of height: receptacle.gd
-## `_oval_ry_px = h_px * 0.45`.
-const OVAL_RY_FRACTION := 0.45
+## rim_y = height / RIM_DIVISOR (integer division, floor): the rows above
+## it are open air. The grid of receptacle.gd is all interior and draws its
+## rim along the top edge; the cell grid keeps its top sixth above the rim
+## as open air and sky (spec 4.4).
+const RIM_DIVISOR := 6
+## Oval centre row as a percentage of height, height * 55 / 100 floored:
+## receptacle.gd `_oval_cy_px = h_px * 0.55`.
+const OVAL_CY_PERCENT := 55
+## Oval vertical radius as a percentage of height, height * 45 / 100
+## floored: receptacle.gd `_oval_ry_px = h_px * 0.45`.
+const OVAL_RY_PERCENT := 45
 ## Cells taken off the vertical radius. The oval of receptacle.gd reaches the
 ## bottom edge of its grid (0.55 + 0.45 = 1); the inset keeps the bottom row
 ## wall under every interior column, so each column has a burner cell.
@@ -38,16 +39,19 @@ var boundary_cells := PackedInt32Array()
 ## Writes world.mask and world.wall_substance (wall_id on wall cells, 0
 ## elsewhere) and collects the cell lists; touches nothing else in the world.
 ## world is untyped: any world with width, height, idx(), mask and
-## wall_substance serves, so the float and integer worlds share it.
+## wall_substance serves, so the float and integer worlds share it. Integer
+## only (P8): the rows and radii are floored integer divisions and the
+## ellipse test is cross-multiplied, so it is exact where the float form
+## could land a hair off one on a cell exactly on the ellipse.
 static func build(world, wall_id: int) -> Vessel:
 	var v := Vessel.new()
 	var w: int = world.width
 	var h: int = world.height
-	v.rim_y = int(float(h) / RIM_DIVISOR)
-	var cy := int(float(h) * OVAL_CY_FRACTION)
-	var cx := int(float(w) / 2.0)
-	var rx := int(float(w) / 2.0) - WALL_MARGIN
-	var ry := int(float(h) * OVAL_RY_FRACTION) - OVAL_RY_INSET
+	v.rim_y = h / RIM_DIVISOR
+	var cy := h * OVAL_CY_PERCENT / 100
+	var cx := w / 2
+	var rx := w / 2 - WALL_MARGIN
+	var ry := h * OVAL_RY_PERCENT / 100 - OVAL_RY_INSET
 	for y in range(h):
 		for x in range(w):
 			var cell: int = world.idx(x, y)
@@ -57,10 +61,13 @@ static func build(world, wall_id: int) -> Vessel:
 			elif x >= WALL_MARGIN and x < w - WALL_MARGIN:
 				if y < cy:
 					open = true
-				else:
-					var dx := float(x - cx) / float(rx)
-					var dy := float(y - cy) / float(ry)
-					open = dx * dx + dy * dy <= 1.0
+				elif rx > 0 and ry > 0:
+					## On or inside the ellipse: dx^2 / rx^2 + dy^2 / ry^2 <= 1,
+					## as dx^2 ry^2 + dy^2 rx^2 <= rx^2 ry^2; a zero radius (a
+					## world under 6 wide or 5 tall) has no oval.
+					var dx := x - cx
+					var dy := y - cy
+					open = dx * dx * ry * ry + dy * dy * rx * rx <= rx * rx * ry * ry
 			if open:
 				world.mask[cell] = CellWorld.MASK_OPEN
 				world.wall_substance[cell] = 0

@@ -1,0 +1,995 @@
+class_name TestCellTick
+extends RefCounted
+## Unit tests for the integer tick (CellTick): the run order with its
+## timings and messages, the boundary inputs of the exact arithmetic design's
+## P1, the determinism promises of T4 (a repeated run, sleeping on and off
+## by P5, a save and load by P6, golden hashes by P7), the conservation
+## ledgers of T2, and the sleep gates of the gas design's section 6 ported
+## from the float suite. Every assertion is an exact integer equality or
+## inequality; the golden hashes are pinned by replay and detect change
+## rather than prove the number.
+
+const H := preload("res://tests/unit/cell_test_helpers.gd")
+const ONE := FixedMath.FRAC_ONE
+const DEG := FixedMath.TEMP_ONE
+## Ticks after the settled pile's rest, after the thin pour's rest or after
+## the steam puff has left within which every chunk must be asleep (gas
+## design section 6: both probes asleep within 30 ticks).
+const SLEEP_WINDOW := 30
+## Ticks after which a sleep scenario that never rests or sleeps is cut off,
+## enough to show a gate held or failed with its numbers.
+const MAX_TICKS := 300
+## floor(FRAC_ONE / 1000), a thousandth of a cell: the steam total at or
+## below which the puff counts as gone (the float suite's 1e-3).
+const STEAM_GONE_Q := 1048
+## The four-column pour: two sand grains at x = 10, 13, 19 and 22 in rows 10
+## and 11 of the 32x16 iron vessel, over its flat floor row 13 (open from
+## x = 9 to 23) and clear of the floor notch at (16, 14).
+const POUR_COLUMNS: PackedInt32Array = [10, 13, 19, 22]
+## Pinned by replay on 2026-10-27 at commit 367f2db: state_hash() of the
+## 32x16 vessel full of air after the four-column pour queued for tick 0 and
+## 100 ticks (tick_golden_pour), and after one FRAC_ONE steam puff at the
+## centre (16, 8) queued for tick 0 and 60 ticks (tick_golden_puff). A
+## change means a law changed; the commit that changes a pin says which
+## rule and why (T4).
+const GOLDEN_POUR := -9110240023428160890
+const GOLDEN_PUFF := -4113369301457242981
+
+
+static func run_tests() -> Array:
+	return [
+		_test_runs_and_reports(),
+		_test_deterministic(),
+		_test_reports_spawn_requests(),
+		_test_seed_inert(),
+		_test_run_seed_kept(),
+		_test_order(),
+		_test_timings_keys(),
+		_test_reports_overflow(),
+		_test_conserves_matter_and_energy(),
+		_test_settled_pile_sleeps(),
+		_test_conserves_through_sky(),
+		_test_thin_pour_sleeps(),
+		_test_steam_puff_sleeps(),
+		_test_hash_repeats(),
+		_test_sleep_exact(),
+		_test_save_load_mid_run(),
+		_test_golden_pour(),
+		_test_golden_puff(),
+		_test_inputs_at_boundary(),
+		_test_powder_input_law(),
+		_test_gas_input_law(),
+		_test_conserves_exactly(),
+	]
+
+
+static func _first_diff_i32(a: PackedInt32Array, b: PackedInt32Array) -> String:
+	## "equal", or the sizes or the first index where two int arrays differ.
+	if a.size() != b.size():
+		return "sizes %d vs %d" % [a.size(), b.size()]
+	for i in range(a.size()):
+		if a[i] != b[i]:
+			return "differs at %d (%d vs %d)" % [i, a[i], b[i]]
+	return "equal"
+
+
+static func _first_diff_i64(a: PackedInt64Array, b: PackedInt64Array) -> String:
+	## "equal", or the sizes or the first index where two int arrays differ.
+	if a.size() != b.size():
+		return "sizes %d vs %d" % [a.size(), b.size()]
+	for i in range(a.size()):
+		if a[i] != b[i]:
+			return "differs at %d (%d vs %d)" % [i, a[i], b[i]]
+	return "equal"
+
+
+static func _count_diff_i64(a: PackedInt64Array, b: PackedInt64Array) -> int:
+	## Number of indices where two int arrays differ, -1 when their sizes do.
+	if a.size() != b.size():
+		return -1
+	var n := 0
+	for i in range(a.size()):
+		if a[i] != b[i]:
+			n += 1
+	return n
+
+
+static func _world_diff(a: CellWorld, b: CellWorld) -> String:
+	## "equal", or the first of the state arrays substance, amount, owner,
+	## count, energy, settled, fall_carry, rise_carry that differs, and where.
+	var names := PackedStringArray(["substance", "amount", "owner", "count", "energy", "settled", "fall_carry", "rise_carry"])
+	var diffs := PackedStringArray([
+		_first_diff_i32(a.substance, b.substance),
+		_first_diff_i64(a.amount, b.amount),
+		_first_diff_i32(a.owner, b.owner),
+		_first_diff_i32(a.count, b.count),
+		_first_diff_i64(a.energy, b.energy),
+		_first_diff_i32(a.settled, b.settled),
+		_first_diff_i64(a.fall_carry, b.fall_carry),
+		_first_diff_i64(a.rise_carry, b.rise_carry),
+	])
+	for k in range(names.size()):
+		if diffs[k] != "equal":
+			return "%s %s" % [names[k], diffs[k]]
+	return "equal"
+
+
+static func _heat_to(w: CellWorld, p: CellProps, cell: int, t_k: int) -> void:
+	## Sets the cell's energy to what its thermal mass holds at t_k absolute
+	## degrees: energy_at(thermal_mass, t_k << 16).
+	w.energy[cell] = w.energy_at(w.thermal_mass(cell, p), t_k * DEG)
+
+
+static func _event(tick: int, cell: int, sub: int, amount: int, own: int) -> Dictionary:
+	## One input event as apply_inputs takes it.
+	return {"tick": tick, "cell": cell, "substance": sub, "amount": amount, "owner": own}
+
+
+static func _vessel_scene(width: int, height: int) -> CellTick:
+	## An iron vessel of the given size full of air at ambient (the sandbox's
+	## starting world at that size), the burner off.
+	var w := CellWorld.new(width, height)
+	var p := H.make_props()
+	var v := Vessel.build(w, H.IRON)
+	H.fill_air(w, p)
+	return CellTick.new(w, p, v)
+
+
+static func _pour_events(w: CellWorld, tick: int) -> Array:
+	## The four-column pour as powder events for one tick: sand up to ONE
+	## (the room, once the pore gas is displaced) in each of the eight cells.
+	var events: Array = []
+	for x in POUR_COLUMNS:
+		for y in range(10, 12):
+			events.append(_event(tick, w.idx(x, y), H.SAND, ONE, CellWorld.OWNER_POWDER))
+	return events
+
+
+static func _pairs_scene() -> CellTick:
+	## The 32x16 vessel full of air with the four-column pour queued for tick
+	## 0. Each column's second grain lands on its first and is blocked
+	## straight down with both diagonals free; the side it takes is the pair
+	## parity of the substep (S1), not a draw.
+	var t := _vessel_scene(32, 16)
+	t.apply_inputs(_pour_events(t.world, 0))
+	return t
+
+
+static func _puff_scene() -> CellTick:
+	## The 32x16 vessel full of air with one FRAC_ONE steam puff at the
+	## centre (16, 8) queued for tick 0.
+	var t := _vessel_scene(32, 16)
+	t.apply_inputs([_event(0, t.world.idx(16, 8), H.STEAM, ONE, CellWorld.OWNER_GAS)])
+	return t
+
+
+static func _scene() -> CellTick:
+	## A 16x16 iron vessel full of air, a row of sand over a row of ash (each
+	## cell keeping its air, as the float fixture did), one steam portion at
+	## 373 K and the burner on.
+	var w := CellWorld.new(16, 16)
+	var p := H.make_props()
+	var v := Vessel.build(w, H.IRON)
+	H.fill_air(w, p)
+	for x in range(5, 11):
+		w.add_portion(w.idx(x, 3), H.SAND, ONE, CellWorld.OWNER_POWDER)
+		w.add_portion(w.idx(x, 4), H.ASH, ONE, CellWorld.OWNER_POWDER)
+	w.add_portion(w.idx(8, 9), H.STEAM, ONE, CellWorld.OWNER_GAS)
+	w.reset_energy_ambient(p)
+	_heat_to(w, p, w.idx(8, 9), 373)
+	var t := CellTick.new(w, p, v)
+	t.heat.burner_on = true
+	return t
+
+
+static func _test_runs_and_reports() -> Dictionary:
+	## One tick moves sand and reports timings: tick_index 1, the keys total
+	## and powder present, and the sand at (8, 3) gone from its cell (the ash
+	## below it falls first within the substep's bottom-up walk, so the sand
+	## follows at full speed). Break: skip the powder pass in run_tick.
+	var t := _scene()
+	t.run_tick()
+	var sand_slot := t.world.find_portion(t.world.idx(8, 3), H.SAND, CellWorld.OWNER_POWDER)
+	var ok := t.tick_index == 1 and t.timings_us.has("total") and t.timings_us.has("powder")
+	ok = ok and int(t.timings_us["total"]) >= 0 and sand_slot == -1
+	var msg := ("expected tick_index 1, timing keys total and powder, total at least 0 us and no sand "
+		+ "portion left at (8,3) after one tick; got tick_index %d, timings %s, sand slot at (8,3) %d") % [
+			t.tick_index, str(t.timings_us), sand_slot]
+	return H.result("tick_runs", ok, msg)
+
+
+static func _test_deterministic() -> Dictionary:
+	## The same scene twice gives identical state arrays and hashes after 100
+	## ticks (T4): nothing in the tick reads anything but the state.
+	var a := _scene()
+	var b := _scene()
+	for _i in range(100):
+		a.run_tick()
+		b.run_tick()
+	var diff := _world_diff(a.world, b.world)
+	var ok := diff == "equal" and a.world.state_hash() == b.world.state_hash()
+	var msg := "expected identical arrays and equal hashes after 100 ticks; got %s, hashes %d and %d" % [
+		diff, a.world.state_hash(), b.world.state_hash()]
+	return H.result("tick_deterministic", ok, msg)
+
+
+static func _test_reports_spawn_requests() -> Dictionary:
+	## Powder reaching water is handed to the solver and the tick says so: a
+	## message containing "spawn request" from the tick in which the ash at
+	## (8, 4) reaches the water at (8, 6). Break: drop the message.
+	var t := _scene()
+	t.world.add_portion(t.world.idx(8, 6), H.WATER, ONE, CellWorld.OWNER_LIQUID)
+	t.world.set_ambient(t.world.idx(8, 6), t.props)
+	t.run_tick()
+	var ok := false
+	for m in t.messages:
+		if m.contains("spawn request"):
+			ok = true
+	var msg := ("expected a message containing \"spawn request\" from the tick in which the ash reaches "
+		+ "the water; got messages %s (%d spawn request(s) in the world after that tick)") % [
+			str(t.messages), t.world.spawn_requests.size()]
+	return H.result("tick_messages", ok, msg)
+
+
+static func _test_seed_inert() -> Dictionary:
+	## Nothing in this plan's passes draws from run_seed (S1 amended: the
+	## powder diagonal is the pair parity), so seeds 5 and 6 give equal
+	## hashes after 100 ticks of the four-column pour, where the float
+	## suite's seeds differed at the x = 13 pair. The hash differs from the
+	## fresh world's, so the run did move the grains. Break: draw a side
+	## from FixedMath.hash32(run_seed, tick, cell, draw) in the powder pass
+	## before the design that needs it lands.
+	var a := _pairs_scene()
+	var b := _pairs_scene()
+	var fresh := a.world.state_hash()
+	a.run_seed = 5
+	b.run_seed = 6
+	for _i in range(100):
+		a.run_tick()
+		b.run_tick()
+	var ha := a.world.state_hash()
+	var hb := b.world.state_hash()
+	var ok := ha == hb and ha != fresh
+	var msg := "expected equal hashes for seeds 5 and 6 after 100 ticks, both unlike the fresh world's %d; got %d and %d" % [
+		fresh, ha, hb]
+	return H.result("tick_seed_inert", ok, msg)
+
+
+static func _test_run_seed_kept() -> Dictionary:
+	## run_seed is a member kept for the designs that will draw from
+	## FixedMath.hash32: it defaults to 42, keeps a value set on it through
+	## ticks, and the powder pass holds no RandomNumberGenerator (the float
+	## tick's rng is gone). Break: reseed from the tick, or restore an rng.
+	var t := _vessel_scene(16, 16)
+	var default_seed := t.run_seed
+	t.run_seed = 7
+	t.run_tick()
+	t.run_tick()
+	var no_rng: bool = t.powder.get("rng") == null
+	var ok := default_seed == 42 and t.run_seed == 7 and no_rng
+	var msg := "expected run_seed 42 by default, 7 kept through two ticks, no rng on the powder pass; got %d, %d, no rng %s" % [
+		default_seed, t.run_seed, str(no_rng)]
+	return H.result("tick_run_seed_kept", ok, msg)
+
+
+static func _order_scene() -> CellTick:
+	## A 16x16 iron vessel full of air with one sand grain at (8, 3) at 373
+	## K and the burner on: heat, powder and gas each leave a different mark
+	## in it.
+	var w := CellWorld.new(16, 16)
+	var p := H.make_props()
+	var v := Vessel.build(w, H.IRON)
+	H.fill_air(w, p)
+	w.add_portion(w.idx(8, 3), H.SAND, ONE, CellWorld.OWNER_POWDER)
+	w.set_ambient(w.idx(8, 3), p)
+	_heat_to(w, p, w.idx(8, 3), 373)
+	var t := CellTick.new(w, p, v)
+	t.heat.burner_on = true
+	return t
+
+
+static func _manual_tick(t: CellTick, order: PackedStringArray) -> void:
+	## The tick by hand with the tick's own passes: the world's begin, the
+	## sleep flags, then the named passes in the given order.
+	t.world.begin_tick()
+	t.sleep.begin_tick()
+	for pass_name in order:
+		match pass_name:
+			"heat":
+				t.heat.run(t.world, t.props, t.vessel.burner_cells, t.vessel.boundary_cells, t.sleep)
+			"powder":
+				t.powder.run(t.world, t.props, t.sleep, t.tick_index)
+			"gas":
+				t.gas.run(t.world, t.props, t.vessel.sky_cells, t.sleep)
+
+
+static func _test_order() -> Dictionary:
+	## run_tick is begin_tick, inputs, sleep flags, heat, powder, gas: the
+	## same sequence by hand reproduces its arrays exactly, while gas before
+	## powder changes the amounts (the gas pass sees the grain's pore air
+	## before the grain displaces it) and powder before heat changes the
+	## energies (the grain conducts from its new cell). Break: swap two
+	## passes in run_tick.
+	var a := _order_scene()
+	a.run_tick()
+	var b := _order_scene()
+	_manual_tick(b, PackedStringArray(["heat", "powder", "gas"]))
+	var c := _order_scene()
+	_manual_tick(c, PackedStringArray(["heat", "gas", "powder"]))
+	var d := _order_scene()
+	_manual_tick(d, PackedStringArray(["powder", "heat", "gas"]))
+	var same := _world_diff(a.world, b.world)
+	var gas_first := _count_diff_i64(a.world.amount, c.world.amount)
+	var powder_first := _count_diff_i64(a.world.energy, d.world.energy)
+	var ok := same == "equal" and gas_first > 0 and powder_first > 0
+	var msg := ("expected the manual heat-powder-gas tick equal to run_tick in every array, gas-before-powder "
+		+ "to differ in amount and powder-before-heat to differ in energy; got %s, %d amount elements differ, "
+		+ "%d energy elements differ") % [same, gas_first, powder_first]
+	return H.result("tick_order", ok, msg)
+
+
+static func _test_timings_keys() -> Dictionary:
+	## timings_us carries sleep, heat, powder, gas and total as integer
+	## microseconds, none negative, the total at least the sum of the three
+	## passes. Break: drop a key, or report one pass in milliseconds.
+	var t := _scene()
+	t.run_tick()
+	var keys := PackedStringArray(["sleep", "heat", "powder", "gas", "total"])
+	var ok := t.timings_us.size() == 5
+	var sum := 0
+	for key in keys:
+		ok = ok and t.timings_us.has(key) and int(t.timings_us[key]) >= 0
+		if key != "total" and key != "sleep" and t.timings_us.has(key):
+			sum += int(t.timings_us[key])
+	ok = ok and t.timings_us.has("total") and int(t.timings_us["total"]) >= sum
+	var msg := "expected the five keys sleep, heat, powder, gas, total, all at least 0, total at least heat + powder + gas (%d); got %s" % [
+		sum, str(t.timings_us)]
+	return H.result("tick_timings_keys", ok, msg)
+
+
+static func _test_reports_overflow() -> Dictionary:
+	## A tick in which a cell cannot take what the gas pass offers reports
+	## it: (8, 8) holds six body portions and no gas, a free cell of the sky
+	## body with a deficit, and pooling finds it has no slot for the pool's
+	## air: one overflow (gas design 4.2, one count per ineligible deficit
+	## cell) and the message "tick 0: 1 portion overflows"; nothing is added
+	## to the cell, which keeps its six slots. Break: drop the message.
+	var w := CellWorld.new(16, 16)
+	var p := H.make_props()
+	var v := Vessel.build(w, H.IRON)
+	var full := w.idx(8, 8)
+	for cell in range(w.cell_count):
+		if w.mask[cell] != CellWorld.MASK_WALL and cell != full:
+			w.add_portion(cell, H.AIR, ONE, CellWorld.OWNER_GAS)
+	for k in range(CellWorld.SLOTS):
+		w.add_portion(full, H.IRON, ONE / 100, CellWorld.OWNER_BODY_BASE + k)
+	w.reset_energy_ambient(p)
+	var t := CellTick.new(w, p, v)
+	t.run_tick()
+	var ok := w.overflow_count == 1 and t.messages.has("tick 0: 1 portion overflows") and w.count[full] == CellWorld.SLOTS
+	var msg := "expected overflow 1, the message \"tick 0: 1 portion overflows\" and (8,8) still at six slots; got overflow %d, messages %s, count %d" % [
+		w.overflow_count, str(t.messages), w.count[full]]
+	return H.result("tick_reports_overflow", ok, msg)
+
+
+static func _subs() -> PackedInt32Array:
+	## Every substance of the fixture props, for the conservation sums.
+	return PackedInt32Array([H.AIR, H.SAND, H.ASH, H.WATER, H.STEAM, H.IRON, H.GRAVEL])
+
+
+static func _run_booked(t: CellTick, ticks: int) -> Dictionary:
+	## Runs ticks and books, per substance of the fixture, what the inputs
+	## added (from the tick's log), what the gas ledger says left through
+	## the sky (net, and the gross left on its own) and what the spawn
+	## requests carried out of the world (begin_tick clears them, so each
+	## tick's are counted as they appear);
+	## for the energy the same three plus the heat pass's four ledgers. The
+	## identities (T2), exact to the quantum:
+	##   amount(after) == amount(before) + inputs - net - spawned
+	##   energy(after) == energy(before) + inputs + burner_in - burner_out
+	##                    + boundary_in - boundary_out - energy_net - spawned
+	## Returns both sides per substance and for the energy, with the request
+	## and overflow counts and the booked totals.
+	var w := t.world
+	var subs := _subs()
+	var before := {}
+	var inputs := {}
+	var net := {}
+	var left := {}
+	var spawned := {}
+	for s in subs:
+		before[s] = H.total_amount(w, s)
+		inputs[s] = 0
+		net[s] = 0
+		left[s] = 0
+		spawned[s] = 0
+	var e_before := H.total_energy(w)
+	var e_inputs := 0
+	var e_net := 0
+	var e_spawned := 0
+	var e_heat := 0
+	var requests := 0
+	var overflows := 0
+	var logged := t.inputs.size()
+	for _i in range(ticks):
+		t.run_tick()
+		overflows += w.overflow_count
+		for r in w.spawn_requests:
+			var s: int = r["substance"]
+			spawned[s] = int(spawned[s]) + int(r["amount"])
+			e_spawned += int(r["energy"])
+			requests += 1
+		for s in subs:
+			net[s] = int(net[s]) + t.gas.ledger.net(s)
+			left[s] = int(left[s]) + int(t.gas.ledger.left.get(s, 0))
+		e_net += t.gas.ledger.energy_net()
+		e_heat += t.heat.burner_energy_in - t.heat.burner_energy_out + t.heat.boundary_energy_in - t.heat.boundary_energy_out
+	for k in range(logged, t.inputs.size()):
+		var e: Dictionary = t.inputs[k]
+		var s: int = e["substance"]
+		inputs[s] = int(inputs[s]) + int(e["amount"])
+		e_inputs += int(e["energy"])
+	var expected := {}
+	var got := {}
+	for s in subs:
+		expected[s] = int(before[s]) + int(inputs[s]) - int(net[s]) - int(spawned[s])
+		got[s] = H.total_amount(w, s)
+	return {
+		"expected": expected, "got": got,
+		"e_expected": e_before + e_inputs + e_heat - e_net - e_spawned, "e_got": H.total_energy(w),
+		"requests": requests, "overflows": overflows, "inputs": inputs, "net": net, "left": left, "spawned": spawned,
+		"e_inputs": e_inputs, "e_heat": e_heat, "e_net": e_net, "e_spawned": e_spawned,
+	}
+
+
+static func _books_hold(books: Dictionary) -> bool:
+	## Whether every identity of _run_booked holds.
+	for s in _subs():
+		if int(books["expected"][s]) != int(books["got"][s]):
+			return false
+	return int(books["e_expected"]) == int(books["e_got"])
+
+
+static func _books_text(books: Dictionary) -> String:
+	## The identities' two sides, for a result message: every substance that
+	## is off, or "amounts exact", then the energy.
+	var parts := PackedStringArray()
+	for s in _subs():
+		var e: int = books["expected"][s]
+		var g: int = books["got"][s]
+		if e != g:
+			parts.append("substance %d expected %d got %d" % [s, e, g])
+	if parts.is_empty():
+		parts.append("amounts exact")
+	parts.append("energy expected %d got %d (inputs %d, heat %d, sky net %d, spawned %d), %d requests, %d overflows" % [
+		int(books["e_expected"]), int(books["e_got"]), int(books["e_inputs"]), int(books["e_heat"]),
+		int(books["e_net"]), int(books["e_spawned"]), int(books["requests"]), int(books["overflows"])])
+	return "; ".join(parts)
+
+
+static func _sealed_mixed_scene(burner: bool) -> CellTick:
+	## A 16x16 iron vessel with its former sky cells opened (the gas field
+	## reads kinds from the mask, so the air is one sealed body with no sky,
+	## pooled to its mean) and its sky and boundary lists emptied, so nothing
+	## leaves but through spawn requests and nothing enters but through the
+	## burner: full of air, a sand slab at 573 K over ash, a gravel column, a
+	## half-water cell (handoff with room), a closed water cell holding steam
+	## (trap) and a steam puff at 423 K.
+	var w := CellWorld.new(16, 16)
+	var p := H.make_props()
+	var v := Vessel.build(w, H.IRON)
+	for cell in v.sky_cells:
+		w.mask[cell] = CellWorld.MASK_OPEN
+	v.sky_cells = PackedInt32Array()
+	v.boundary_cells = PackedInt32Array()
+	H.fill_air(w, p)
+	for x in range(4, 12):
+		w.add_portion(w.idx(x, 2), H.SAND, ONE, CellWorld.OWNER_POWDER)
+		w.add_portion(w.idx(x, 3), H.ASH, ONE * 7 / 10, CellWorld.OWNER_POWDER)
+	for y in range(4, 8):
+		w.add_portion(w.idx(8, y), H.GRAVEL, ONE, CellWorld.OWNER_POWDER)
+	w.add_portion(w.idx(6, 12), H.WATER, ONE / 2, CellWorld.OWNER_LIQUID)
+	w.add_portion(w.idx(9, 12), H.WATER, ONE, CellWorld.OWNER_LIQUID)
+	w.add_portion(w.idx(9, 12), H.STEAM, ONE * 3 / 10, CellWorld.OWNER_GAS)
+	w.add_portion(w.idx(5, 9), H.STEAM, ONE, CellWorld.OWNER_GAS)
+	w.reset_energy_ambient(p)
+	for x in range(4, 12):
+		_heat_to(w, p, w.idx(x, 2), 573)
+	_heat_to(w, p, w.idx(5, 9), 423)
+	var t := CellTick.new(w, p, v)
+	t.heat.burner_on = burner
+	return t
+
+
+static func _test_conserves_matter_and_energy() -> Dictionary:
+	## T2 at unit scale: over 300 ticks of the sealed mixed scene (one body
+	## of air with no sky, pooled to its mean every tick it is out of band)
+	## every substance's amount and the total energy change only through the
+	## spawn requests, and in a second 100-tick run also through the burner's
+	## ledger; both identities of _run_booked hold to the quantum, and at
+	## least one spawn request is credited back. Break: drop the energy from
+	## a hand-off, move a spawn request's amount twice, or book the burner
+	## without writing the cell.
+	var cold := _run_booked(_sealed_mixed_scene(false), 300)
+	var hot := _run_booked(_sealed_mixed_scene(true), 100)
+	var ok := _books_hold(cold) and _books_hold(hot) and int(cold["requests"]) > 0
+	var msg := ("expected the amount and energy identities exact over 300 ticks with the burner off and 100 "
+		+ "with it on, and at least one spawn request credited back; got burner off: %s; burner on: %s") % [
+			_books_text(cold), _books_text(hot)]
+	return H.result("tick_conserves_matter_and_energy", ok, msg)
+
+
+static func _sealed_air_world(size: int, p: CellProps) -> CellWorld:
+	## A size x size world walled on the left, right and bottom (iron), the
+	## top row the grid edge, air ONE at ambient in every open cell; used
+	## with an empty Vessel, so no sky and no boundary relaxation.
+	var w := CellWorld.new(size, size)
+	for y in range(size):
+		for x: int in [0, size - 1]:
+			w.mask[w.idx(x, y)] = CellWorld.MASK_WALL
+			w.wall_substance[w.idx(x, y)] = H.IRON
+	for x in range(size):
+		w.mask[w.idx(x, size - 1)] = CellWorld.MASK_WALL
+		w.wall_substance[w.idx(x, size - 1)] = H.IRON
+	H.fill_air(w, p)
+	return w
+
+
+static func _powder_vector(w: CellWorld) -> PackedInt64Array:
+	## Powder amount per cell, for the rest check.
+	var v := PackedInt64Array()
+	for c in range(w.cell_count):
+		v.append(w.powder_amount(c))
+	return v
+
+
+static func _test_settled_pile_sleeps() -> Dictionary:
+	## A settled scene sleeps (P5 at scenario scale). A 4x4 sand block (its
+	## cells without air) dropped from (14..17, 10..13) in a sealed 32x32 air
+	## world lands on the floor and slides into a pile; it is at rest from
+	## the first tick in which no powder amount changed. Within SLEEP_WINDOW
+	## ticks of that rest every chunk is asleep (active_count 0 after the
+	## tick's begin_tick), it stays asleep to rest + SLEEP_WINDOW + 50 and
+	## the sand total is 16 * ONE exactly. Break: mark a cell a pass did not
+	## change, or let a floored remainder move every tick.
+	var p := H.make_props()
+	var w := _sealed_air_world(32, p)
+	for x in range(14, 18):
+		for y in range(10, 14):
+			var c := w.idx(x, y)
+			var a := w.find_portion(c, H.AIR, CellWorld.OWNER_GAS)
+			w.amount[c * CellWorld.SLOTS + a] = 0
+			w.compact(c)
+			w.add_portion(c, H.SAND, ONE, CellWorld.OWNER_POWDER)
+			w.set_ambient(c, p)
+	var t := CellTick.new(w, p, Vessel.new())
+	var prev := _powder_vector(w)
+	var rest_tick := -1
+	var asleep_tick := -1
+	var woke_after := -1
+	var tick := 0
+	while rest_tick < 0 or tick <= rest_tick + SLEEP_WINDOW + 50:
+		t.run_tick()
+		var cur := _powder_vector(w)
+		if rest_tick < 0 and cur == prev:
+			rest_tick = tick
+		prev = cur
+		if rest_tick >= 0:
+			if t.sleep.active_count() == 0:
+				if asleep_tick < 0:
+					asleep_tick = tick
+			elif asleep_tick >= 0 and woke_after < 0:
+				woke_after = tick
+		tick += 1
+		if tick >= MAX_TICKS:
+			break
+	var sand := H.total_amount(w, H.SAND)
+	var ok := (rest_tick >= 0 and asleep_tick >= 0 and asleep_tick - rest_tick <= SLEEP_WINDOW and woke_after < 0
+		and sand == 16 * ONE)
+	var msg := ("expected the block at rest and every chunk asleep within %d ticks of rest, staying asleep to rest + %d, "
+		+ "sand %d; got rest at tick %d, asleep at tick %d (%d after rest), woke again at %d, active %d/%d at tick %d, "
+		+ "sand %d") % [
+			SLEEP_WINDOW, SLEEP_WINDOW + 50, 16 * ONE, rest_tick, asleep_tick, asleep_tick - rest_tick, woke_after,
+			t.sleep.active_count(), t.sleep.chunk_count, tick, sand]
+	return H.result("tick_settled_pile_sleeps", ok, msg)
+
+
+static func _paint_sand_blob(t: CellTick, cx: int, cy: int) -> void:
+	## The thin pour's paint, the sandbox's 3x3 blob without the flow out:
+	## every in-bounds non-wall cell within one of (cx, cy) keeps
+	##   keep = mul_div(R_MIN_Q, tau, C)   FRAC (52_428 for air ONE at ambient)
+	## of each gas portion, (amount * keep) >> 20, the pore gas a filled cell
+	## holds at its pressure (ruling R23), and the rest is discarded (the
+	## fixture need not conserve during painting: the sandbox pushes that
+	## share into the cells around); then it takes sand equal to its room, is
+	## set to ambient for what it then holds and is marked.
+	var w := t.world
+	var p := t.props
+	for dy in range(-1, 2):
+		for dx in range(-1, 2):
+			var x := cx + dx
+			var y := cy + dy
+			if not w.in_bounds(x, y):
+				continue
+			var cell := w.idx(x, y)
+			if w.mask[cell] == CellWorld.MASK_WALL:
+				continue
+			var keep := FixedMath.mul_div(CellWorld.R_MIN_Q, GasField.tau_of(w, cell, p), GasField.capacity_of(w, cell, p))
+			var base := cell * CellWorld.SLOTS
+			for s in range(w.count[cell]):
+				if w.owner[base + s] == CellWorld.OWNER_GAS:
+					w.amount[base + s] = (w.amount[base + s] * keep) >> FixedMath.FRAC_SHIFT
+			w.compact(cell)
+			var r := w.room(cell)
+			if r > 0:
+				w.add_portion(cell, H.SAND, r, CellWorld.OWNER_POWDER)
+			w.set_ambient(cell, p)
+			t.sleep.mark_cell(cell)
+
+
+static func _test_conserves_through_sky() -> Dictionary:
+	## Gas design 4.2 at tick level: with the sky open, what the world loses
+	## is exactly what the ledger books. The 96x72 vessel full of air with a
+	## steam puff of ONE at 423 K at (48, 50), the vessel's boundary list
+	## emptied (the heat pass relaxes nothing toward ambient) and its sky
+	## list kept, the burner off. Over 100 ticks the identities of
+	## _run_booked hold to the quantum for every substance and the energy,
+	## and at least nine tenths of the steam is booked as left through the
+	## sky (steam_left * 10 >= 9 * steam0). Break: skip the ledger on the
+	## exit path of pooling, or on the sky reset.
+	var t := _vessel_scene(96, 72)
+	var w := t.world
+	var puff := w.idx(48, 50)
+	w.add_portion(puff, H.STEAM, ONE, CellWorld.OWNER_GAS)
+	w.set_ambient(puff, t.props)
+	_heat_to(w, t.props, puff, 423)
+	t.vessel.boundary_cells = PackedInt32Array()
+	var steam0 := H.total_amount(w, H.STEAM)
+	var books := _run_booked(t, 100)
+	var steam_left: int = books["left"][H.STEAM]
+	var ok := _books_hold(books) and steam_left * 10 >= 9 * steam0
+	var msg := ("expected the amount and energy identities exact over 100 ticks and at least nine tenths of the "
+		+ "steam %d booked as left through the sky; got %s; steam left %d, steam still in the world %d") % [
+			steam0, _books_text(books), steam_left, H.total_amount(w, H.STEAM)]
+	return H.result("tick_conserves_through_sky", ok, msg)
+
+
+static func _test_thin_pour_sleeps() -> Dictionary:
+	## Gas design section 6's thin-pour gate: the vessel full of air with 3x3
+	## sand blobs painted at the centres x in 20, 23, ..., 74 and y in 60,
+	## 63, 66 (a slab 57 wide and 9 tall over the oval's floor, cut by its
+	## walls: 475 cells), each blob cell full of sand with its pore gas. The
+	## slab's middle falls into the three rows of room beneath it; it is at
+	## rest from the first tick in which no powder amount changed. Within
+	## SLEEP_WINDOW ticks of rest every chunk is asleep (active_count 0 after
+	## the tick's begin_tick), it stays asleep to rest + SLEEP_WINDOW + 50
+	## and the sand total is unchanged. The gas pass's microseconds are
+	## recorded in the message (the maximum of every tick, the first with
+	## its field build included, and the maximum over the ticks after it)
+	## and not asserted: the perf probe tests/perf/gas_probe.gd is the gate
+	## of record for them (ruling R26). Break: let a filled cell keep no
+	## pore gas and drop the links' PRESSURE_EPS_Q check.
+	var t := _vessel_scene(96, 72)
+	for cx in range(20, 76, 3):
+		for cy in range(60, 67, 3):
+			_paint_sand_blob(t, cx, cy)
+	var w := t.world
+	var sand0 := H.total_amount(w, H.SAND)
+	var prev := _powder_vector(w)
+	var rest_tick := -1
+	var asleep_tick := -1
+	var woke_after := -1
+	var max_gas_us := 0
+	var max_gas_tick := -1
+	var later_gas_us := 0
+	var later_gas_tick := -1
+	var tick := 0
+	while rest_tick < 0 or tick <= rest_tick + SLEEP_WINDOW + 50:
+		t.run_tick()
+		var gas_us: int = t.timings_us["gas"]
+		if gas_us > max_gas_us:
+			max_gas_us = gas_us
+			max_gas_tick = tick
+		if tick > 0 and gas_us > later_gas_us:
+			later_gas_us = gas_us
+			later_gas_tick = tick
+		var cur := _powder_vector(w)
+		if rest_tick < 0 and cur == prev:
+			rest_tick = tick
+		prev = cur
+		if rest_tick >= 0:
+			if t.sleep.active_count() == 0:
+				if asleep_tick < 0:
+					asleep_tick = tick
+			elif asleep_tick >= 0 and woke_after < 0:
+				woke_after = tick
+		tick += 1
+		if tick >= MAX_TICKS:
+			break
+	var sand1 := H.total_amount(w, H.SAND)
+	var ok := (rest_tick >= 0 and asleep_tick >= 0 and asleep_tick - rest_tick <= SLEEP_WINDOW
+		and woke_after < 0 and sand1 == sand0)
+	var msg := ("expected the slab at rest and every chunk asleep within %d ticks of rest, staying asleep to rest + %d "
+		+ "and sand %d unchanged (gas microseconds recorded, not asserted: the perf probe is their gate); got rest at "
+		+ "tick %d, asleep at tick %d (%d after rest), woke again at %d, active %d/%d at tick %d, sand %d, max gas %d us "
+		+ "at tick %d (after the first tick %d us at tick %d)") % [
+			SLEEP_WINDOW, SLEEP_WINDOW + 50, sand0, rest_tick, asleep_tick, asleep_tick - rest_tick,
+			woke_after, t.sleep.active_count(), t.sleep.chunk_count, tick, sand1, max_gas_us, max_gas_tick,
+			later_gas_us, later_gas_tick]
+	return H.result("tick_thin_pour_sleeps", ok, msg)
+
+
+static func _test_steam_puff_sleeps() -> Dictionary:
+	## Gas design section 6's steam-puff gate: the vessel full of air with
+	## steam ONE queued as a gas event for tick 0 at (48, 50), at ambient.
+	## The puff rises in whole-cell steps and leaves through the sky; the
+	## world's steam total is at or below STEAM_GONE_Q from the leave tick,
+	## under 60. Within SLEEP_WINDOW ticks of leaving every chunk is asleep,
+	## and it stays asleep to leave + SLEEP_WINDOW + 50. The gas pass's
+	## microseconds are recorded in the message and not asserted (ruling
+	## R26). Break: drop the sky reset's mark condition (the top chunks never
+	## sleep), or revisit risen parcels in the sweep.
+	var t := _vessel_scene(96, 72)
+	var w := t.world
+	t.apply_inputs([_event(0, w.idx(48, 50), H.STEAM, ONE, CellWorld.OWNER_GAS)])
+	var leave_tick := -1
+	var asleep_tick := -1
+	var woke_after := -1
+	var max_gas_us := 0
+	var max_gas_tick := -1
+	var later_gas_us := 0
+	var later_gas_tick := -1
+	var tick := 0
+	while leave_tick < 0 or tick <= leave_tick + SLEEP_WINDOW + 50:
+		t.run_tick()
+		var gas_us: int = t.timings_us["gas"]
+		if gas_us > max_gas_us:
+			max_gas_us = gas_us
+			max_gas_tick = tick
+		if tick > 0 and gas_us > later_gas_us:
+			later_gas_us = gas_us
+			later_gas_tick = tick
+		if leave_tick < 0 and H.total_amount(w, H.STEAM) <= STEAM_GONE_Q:
+			leave_tick = tick
+		if leave_tick >= 0:
+			if t.sleep.active_count() == 0:
+				if asleep_tick < 0:
+					asleep_tick = tick
+			elif asleep_tick >= 0 and woke_after < 0:
+				woke_after = tick
+		tick += 1
+		if tick >= MAX_TICKS:
+			break
+	var ok := (leave_tick >= 0 and leave_tick < 60 and asleep_tick >= 0 and asleep_tick - leave_tick <= SLEEP_WINDOW
+		and woke_after < 0)
+	var msg := ("expected the steam gone (total at most %d) before tick 60, every chunk asleep within %d ticks of that, "
+		+ "staying asleep to leave + %d (gas microseconds recorded, not asserted: the perf probe is their gate); got "
+		+ "steam gone at tick %d, asleep at tick %d (%d after leaving), woke again at %d, active %d/%d at tick %d, steam "
+		+ "left in the world %d, max gas %d us at tick %d (after the first tick %d us at tick %d)") % [
+			STEAM_GONE_Q, SLEEP_WINDOW, SLEEP_WINDOW + 50, leave_tick, asleep_tick, asleep_tick - leave_tick, woke_after,
+			t.sleep.active_count(), t.sleep.chunk_count, tick, H.total_amount(w, H.STEAM),
+			max_gas_us, max_gas_tick, later_gas_us, later_gas_tick]
+	return H.result("tick_steam_puff_sleeps", ok, msg)
+
+
+static func _test_hash_repeats() -> Dictionary:
+	## T4: two fresh vessels with fill_air and the same four-column pour
+	## inputs give equal state_hash after 50 ticks, and the hash is not the
+	## fresh world's (the run moved the grains). Break: read wall time or an
+	## engine RNG in a pass.
+	var a := _pairs_scene()
+	var b := _pairs_scene()
+	var fresh := a.world.state_hash()
+	for _i in range(50):
+		a.run_tick()
+		b.run_tick()
+	var ha := a.world.state_hash()
+	var hb := b.world.state_hash()
+	var ok := ha == hb and ha != fresh
+	var msg := "expected equal hashes after 50 ticks, unlike the fresh world's %d; got %d and %d (%s)" % [
+		fresh, ha, hb, _world_diff(a.world, b.world)]
+	return H.result("tick_hash_repeats", ok, msg)
+
+
+static func _test_sleep_exact() -> Dictionary:
+	## P5: the four-column pour run with sleep.mark_all() before every tick
+	## (every chunk visited by every pass) gives the same state_hash after
+	## 50 ticks as the run that lets chunks sleep: a chunk asleep is a
+	## chunk whose visit would have changed nothing. Break: let a pass move
+	## a quantum in a visited chunk without marking it.
+	var a := _pairs_scene()
+	var b := _pairs_scene()
+	for _i in range(50):
+		a.run_tick()
+		b.sleep.mark_all()
+		b.run_tick()
+	var ha := a.world.state_hash()
+	var hb := b.world.state_hash()
+	var ok := ha == hb
+	var msg := "expected the sleeping run's hash to equal the all-awake run's after 50 ticks; got %d and %d (%s), sleeping run active %d/%d at the end" % [
+		ha, hb, _world_diff(a.world, b.world), a.sleep.active_count(), a.sleep.chunk_count]
+	return H.result("tick_sleep_exact", ok, msg)
+
+
+static func _test_save_load_mid_run() -> Dictionary:
+	## P6: the four-column pour run for 25 ticks, its world copied by
+	## copy_from into a new world under a new CellTick at tick_index 25 (a
+	## fresh sleep tracker and fresh passes, the vessel rebuilt from the
+	## copied mask), run for 25 more, hashes equal to the uninterrupted
+	## 50-tick run. Break: keep a carry in a pass instead of the world.
+	var a := _pairs_scene()
+	for _i in range(50):
+		a.run_tick()
+	var b := _pairs_scene()
+	for _i in range(25):
+		b.run_tick()
+	var saved := b.world.state_hash()
+	var loaded := CellWorld.new(32, 16)
+	loaded.copy_from(b.world)
+	var v := Vessel.build(loaded, H.IRON)
+	var c := CellTick.new(loaded, b.props, v)
+	c.tick_index = 25
+	var load_hash := loaded.state_hash()
+	for _i in range(25):
+		c.run_tick()
+	var ok := load_hash == saved and loaded.state_hash() == a.world.state_hash() and c.tick_index == 50
+	var msg := "expected the loaded world to hash as saved (%d) and after 25 more ticks as the 50-tick run (%d) at tick_index 50; got %d, %d (%s), tick_index %d" % [
+		saved, a.world.state_hash(), load_hash, loaded.state_hash(), _world_diff(a.world, loaded), c.tick_index]
+	return H.result("tick_save_load_mid_run", ok, msg)
+
+
+static func _test_golden_pour() -> Dictionary:
+	## T4's golden scenario: the four-column pour on the 32x16 vessel, 100
+	## ticks, state_hash == GOLDEN_POUR (pinned by replay, see the
+	## constant). A failure here says a law changed; re-pin only with the
+	## rule and the reason in the commit.
+	var t := _pairs_scene()
+	for _i in range(100):
+		t.run_tick()
+	var h := t.world.state_hash()
+	var ok := h == GOLDEN_POUR
+	var msg := "expected the pinned hash %d after 100 ticks of the four-column pour; got %d" % [GOLDEN_POUR, h]
+	return H.result("tick_golden_pour", ok, msg)
+
+
+static func _test_golden_puff() -> Dictionary:
+	## T4's golden scenario: one FRAC_ONE steam puff at the 32x16 vessel's
+	## centre, 60 ticks, state_hash == GOLDEN_PUFF (pinned by replay, see the
+	## constant).
+	var t := _puff_scene()
+	for _i in range(60):
+		t.run_tick()
+	var h := t.world.state_hash()
+	var ok := h == GOLDEN_PUFF
+	var msg := "expected the pinned hash %d after 60 ticks of the centre puff; got %d" % [GOLDEN_PUFF, h]
+	return H.result("tick_golden_puff", ok, msg)
+
+
+static func _test_inputs_at_boundary() -> Dictionary:
+	## P1: an event queued for tick 3 changes nothing before it. Two 16x16
+	## vessels full of air; b gets a powder event (sand ONE at (8, 8)) for
+	## tick 3 before any tick runs. Through tick 2 the hashes agree and b's
+	## log is empty; at tick 3 the event applies: the hashes differ, the log
+	## holds the one event stamped 3 and the world holds ONE of sand (the
+	## powder pass of that tick has moved it below (8, 8)). An event for a
+	## tick already run (tick 1, queued after tick 3) is dropped with a
+	## message and never logged. Break: apply events as they arrive.
+	var a := _vessel_scene(16, 16)
+	var b := _vessel_scene(16, 16)
+	var cell := b.world.idx(8, 8)
+	b.apply_inputs([_event(3, cell, H.SAND, ONE, CellWorld.OWNER_POWDER)])
+	for _i in range(3):
+		a.run_tick()
+		b.run_tick()
+	var same_through_2 := a.world.state_hash() == b.world.state_hash()
+	var log_empty := b.inputs.is_empty()
+	a.run_tick()
+	b.run_tick()
+	var differs_at_3 := a.world.state_hash() != b.world.state_hash()
+	var logged := b.inputs.size() == 1 and int(b.inputs[0]["tick"]) == 3 and int(b.inputs[0]["cell"]) == cell
+	var sand_there := H.total_amount(b.world, H.SAND) == ONE and H.total_amount(a.world, H.SAND) == 0
+	b.apply_inputs([_event(1, cell, H.STEAM, ONE, CellWorld.OWNER_GAS)])
+	b.run_tick()
+	var dropped := false
+	for m in b.messages:
+		if m.contains("dropped"):
+			dropped = true
+	var not_logged := b.inputs.size() == 1
+	var ok := same_through_2 and log_empty and differs_at_3 and logged and sand_there and dropped and not_logged
+	var msg := ("expected equal hashes through tick 2 with an empty log, different hashes after tick 3 with the one "
+		+ "event logged at tick 3 and ONE of sand in b's world alone, then a late event dropped with a message and not logged; got "
+		+ "equal through 2 %s, log empty %s, differs at 3 %s, logged %s (log %s), sand %s, dropped %s (messages %s), "
+		+ "log still one %s") % [
+			str(same_through_2), str(log_empty), str(differs_at_3), str(logged), str(b.inputs), str(sand_there),
+			str(dropped), str(b.messages), str(not_logged)]
+	return H.result("tick_inputs_at_boundary", ok, msg)
+
+
+static func _test_powder_input_law() -> Dictionary:
+	## The sandbox's displacement law in quanta (ruling R23, R1): a powder
+	## event on an open cell of air ONE at ambient, applied through
+	## _apply_due so no pass runs after it, keeps
+	##   keep   = mul_div(R_MIN_Q, tau, C) = mul_div(52_428, ONE, ONE) = 52_428   FRAC (tau and C are ONE at ambient with room ONE)
+	##   leaves = ONE - keep = 996_148                                          FRAC
+	##   share  = ((ONE * leaves) >> 20) / 4 targets = 249_037, no remainder    FRAC
+	## so each 4-neighbour's air becomes ONE + 249_037 = 1_297_613 and the
+	## cell keeps 52_428, then takes sand min(amount, room) = ONE with
+	## ambient_energy_of(ONE, sand) = 2_400_251 (the full-cell creation
+	## figure). Energy follows the moved air by the fine chain, so the five
+	## cells' energy sums to 5 * 1378 + 2_400_251 = 2_407_141 exactly, each
+	## neighbour's energy above its 1378; the log holds the applied event
+	## with that energy; the cell and its neighbours are marked. Break: add
+	## the sand before displacing, or skip the keep.
+	var t := _vessel_scene(16, 16)
+	var w := t.world
+	var c := w.idx(8, 8)
+	var around: Array[int] = [w.idx(8, 7), w.idx(8, 9), w.idx(7, 8), w.idx(9, 8)]
+	t.apply_inputs([_event(0, c, H.SAND, ONE, CellWorld.OWNER_POWDER)])
+	t._apply_due()
+	var air_kept := H.gas_of(w, 8, 8, H.AIR)
+	var sand := w.find_portion(c, H.SAND, CellWorld.OWNER_POWDER)
+	var sand_amount := 0 if sand < 0 else w.amount[c * CellWorld.SLOTS + sand]
+	var neighbours_ok := true
+	var energy_sum := w.energy[c]
+	var marked := t.sleep.changed[t.sleep.chunk_of(c)] == 1
+	var got_air := PackedInt64Array()
+	for nb in around:
+		var q := H.gas_of(w, w.cell_x(nb), w.cell_y(nb), H.AIR)
+		got_air.append(q)
+		neighbours_ok = neighbours_ok and q == ONE + 249_037 and w.energy[nb] > 1378
+		energy_sum += w.energy[nb]
+		marked = marked and t.sleep.changed[t.sleep.chunk_of(nb)] == 1
+	var logged := (t.inputs.size() == 1 and int(t.inputs[0]["amount"]) == ONE
+		and int(t.inputs[0]["energy"]) == 2_400_251 and int(t.inputs[0]["tick"]) == 0)
+	var ok := (air_kept == 52_428 and sand_amount == ONE and neighbours_ok and energy_sum == 2_407_141
+		and logged and marked)
+	var msg := ("expected air 52_428 kept, sand %d, each neighbour air 1_297_613 above 1378 energy, the five cells' "
+		+ "energy 2_407_141, the event logged with energy 2_400_251 at tick 0, all marked; got air %d, sand %d, "
+		+ "neighbours air %s (ok %s), energy sum %d, log %s, marked %s") % [
+			ONE, air_kept, sand_amount, str(got_air), str(neighbours_ok), energy_sum, str(t.inputs), str(marked)]
+	return H.result("tick_powder_input_law", ok, msg)
+
+
+static func _test_gas_input_law() -> Dictionary:
+	## A gas event adds its quantity with add_with_energy at
+	## ambient_energy_of(amount, sub), applied through _apply_due: steam ONE
+	## on a cell of air ONE at ambient has thermal_mass_of(ONE, steam) =
+	## (mass 629 * 524_288) >> 20 = 314 and e_full = e_ambient(314) =
+	## floor(314 * 293 / 64) = 1437, so the cell's energy is 1378 + 1437 =
+	## 2815 with air ONE and steam ONE, the log holds the event with energy
+	## 1437 and the chunk is marked. Break: add the quantity without its
+	## energy.
+	var t := _vessel_scene(16, 16)
+	var w := t.world
+	var c := w.idx(8, 8)
+	t.apply_inputs([_event(0, c, H.STEAM, ONE, CellWorld.OWNER_GAS)])
+	t._apply_due()
+	var steam := H.gas_of(w, 8, 8, H.STEAM)
+	var air := H.gas_of(w, 8, 8, H.AIR)
+	var logged := t.inputs.size() == 1 and int(t.inputs[0]["energy"]) == 1437 and int(t.inputs[0]["amount"]) == ONE
+	var marked := t.sleep.changed[t.sleep.chunk_of(c)] == 1
+	var ok := steam == ONE and air == ONE and w.energy[c] == 2815 and logged and marked
+	var msg := "expected steam %d, air %d, energy 2815, the event logged with energy 1437, the chunk marked; got steam %d, air %d, energy %d, log %s, marked %s" % [
+		ONE, ONE, steam, air, w.energy[c], str(t.inputs), str(marked)]
+	return H.result("tick_gas_input_law", ok, msg)
+
+
+static func _test_conserves_exactly() -> Dictionary:
+	## T2 over the full tick with inputs: the 32x16 vessel with the burner
+	## on, the four-column pour queued for ticks 0 and 30 and the centre
+	## puff for ticks 0 and 50, 100 ticks. Per substance
+	##   total(after) == total(before) + Σ inputs - Σ gas.ledger.net(sub) - Σ spawned
+	## and the energy likewise with the inputs' energies, the heat pass's
+	## four ledgers and the gas ledger, to the quantum. Break: let the sky
+	## reset drop a residual, or apply an input without logging it.
+	var t := _vessel_scene(32, 16)
+	t.heat.burner_on = true
+	t.apply_inputs(_pour_events(t.world, 0))
+	t.apply_inputs(_pour_events(t.world, 30))
+	t.apply_inputs([_event(0, t.world.idx(16, 8), H.STEAM, ONE, CellWorld.OWNER_GAS)])
+	t.apply_inputs([_event(50, t.world.idx(16, 8), H.STEAM, ONE, CellWorld.OWNER_GAS)])
+	var books := _run_booked(t, 100)
+	var ok := _books_hold(books) and t.inputs.size() == 18
+	var msg := "expected every amount identity and the energy identity exact over 100 ticks with 18 inputs applied; got %s, %d inputs" % [
+		_books_text(books), t.inputs.size()]
+	return H.result("tick_conserves_exactly", ok, msg)
