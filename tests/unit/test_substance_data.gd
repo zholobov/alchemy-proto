@@ -161,19 +161,30 @@ static func _test_integer_fields() -> Dictionary:
 	## old -300 C melting point lies below absolute zero, so it is "no
 	## threshold" (-1), its -200 C boiling point is 73_000, and its flash point
 	## keeps the no-threshold sentinel; water's latent heats are 540_000 and
-	## 80_000 and it boils at 373_000. Break: edit a converted key in air.tres.
+	## 80_000 and it boils at 373_000. Mercury's heat capacity is 33_000 ppm
+	## (0.14 J/gK over water's 4.18; it had inherited water's default and
+	## overran the energy ceiling of 4.5 at 13.5 * 1.0 * 10_000) and iron
+	## filings' is 110_000 ppm, the iron ingot's (the data rulings of Task 2,
+	## 2026-10-20; the legacy flash point at or below 0 C maps to the
+	## no-threshold sentinel, which air's -1 shows). Break: edit a converted
+	## key in air.tres, or restore mercury's default heat capacity.
 	var air := load("res://data/substances/air.tres") as SubstanceDef
 	var water := load("res://data/substances/water.tres") as SubstanceDef
-	if air == null or water == null:
+	var mercury := load("res://data/substances/mercury.tres") as SubstanceDef
+	var filings := load("res://data/substances/iron_filings.tres") as SubstanceDef
+	if air == null or water == null or mercury == null or filings == null:
 		return {"name": "substance_integer_fields", "pass": false,
-			"msg": "expected air and water to load; got air=%s water=%s" % [_loaded(air), _loaded(water)]}
-	var expected: Array[int] = [1200, 240_000, 20_000, -1, 73_000, -1, 540_000, 80_000, 373_000]
+			"msg": "expected air, water, mercury and iron filings to load; got air=%s water=%s mercury=%s filings=%s" % [
+				_loaded(air), _loaded(water), _loaded(mercury), _loaded(filings)]}
+	var expected: Array[int] = [1200, 240_000, 20_000, -1, 73_000, -1, 540_000, 80_000, 373_000, 33_000, 110_000]
 	var got: Array[int] = [air.density_ppm, air.heat_capacity_ppm, air.conductivity_thermal_ppm,
 		air.melting_point_mk, air.boiling_point_mk, air.flash_point_mk,
-		water.latent_heat_vaporisation_milli, water.latent_heat_fusion_milli, water.boiling_point_mk]
+		water.latent_heat_vaporisation_milli, water.latent_heat_fusion_milli, water.boiling_point_mk,
+		mercury.heat_capacity_ppm, filings.heat_capacity_ppm]
 	var msg := ("expected air [density_ppm, heat_capacity_ppm, conductivity_thermal_ppm, melting_point_mk, "
 		+ "boiling_point_mk, flash_point_mk] then water [latent_heat_vaporisation_milli, "
-		+ "latent_heat_fusion_milli, boiling_point_mk] %s; got %s") % [expected, got]
+		+ "latent_heat_fusion_milli, boiling_point_mk] then mercury and iron filings heat_capacity_ppm %s; "
+		+ "got %s") % [expected, got]
 	return {"name": "substance_integer_fields", "pass": got == expected, "msg": msg}
 
 

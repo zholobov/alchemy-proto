@@ -83,6 +83,7 @@ static func run_tests() -> Array:
 		_test_marks_changed_chunks(),
 		_test_portions_independent(),
 		_test_swap_full_target_no_leak(),
+		_test_swap_lowest_slot_on_tie(),
 		_test_constants(),
 	]
 
@@ -1464,6 +1465,54 @@ static func _test_swap_full_target_no_leak() -> Dictionary:
 		E_SAND_373, e_bottom, w.count[top], w.energy[top], w.fall_carry[top], w.count[bottom], w.energy[bottom],
 		w.overflow_count, settled_only, unchanged]
 	return H.result("powder_swap_full_target_no_leak", ok and settled_only and unchanged, msg)
+
+
+static func _test_swap_lowest_slot_on_tie() -> Dictionary:
+	## P3: a tie between lighter powders of equal density is broken by the
+	## lowest slot. make_props plus Ash2 (ash's ppm values, id 8). Sand ONE
+	## over a full cell of ash 524_288 (slot 0) and Ash2 524_288 (slot 1),
+	## both at density_q 524_288: d_dst = 262_144 + 262_144 = 524_288, f =
+	## F_SAND_ASH 838_860, increment 52_428; the carry reaches 104_856 at
+	## substep 1 and the swap of min(ONE, 524_288) = 524_288 takes the ash,
+	## slot 0, which moves up; the bottom inherits 39_320, which the rest
+	## rule zeroes (the bottom row has no exit). The sand left on top,
+	## 524_288, faces sand 524_288 + Ash2 524_288 (d 1_310_720 + 262_144 =
+	## 1_572_864, f = mul_div(1_048_576, ONE, 2_621_440) = 419_430, increment
+	## 26_214) and waits at substep 2 with carry 26_214. With the two slots
+	## the other way round Ash2 moves up and the ash stays. Break: pick the
+	## last slot among equals, or the first powder slot whatever its density.
+	var p := H.make_props()
+	var ash2 := p.add_ppm("Ash2", SubstanceDef.Phase.POWDER, 500_000, 200_000, 100_000, 10_000_000, Color.WHITE, 1_000_000)
+	var results: Array[String] = []
+	var ok := ash2 == 8 and p.density_q[ash2] == p.density_q[H.ASH]
+	for first_is_ash: bool in [true, false]:
+		var w := CellWorld.new(1, 2)
+		var top := w.idx(0, 0)
+		var bottom := w.idx(0, 1)
+		_sand(w, 0, 0)
+		var first := H.ASH if first_is_ash else ash2
+		var second := ash2 if first_is_ash else H.ASH
+		w.add_portion(bottom, first, 524_288, POWDER)
+		w.add_portion(bottom, second, 524_288, POWDER)
+		_run(w, p, H.all_active(w))
+		var up_slot := w.find_portion(top, first, POWDER)
+		var stayed_slot := w.find_portion(bottom, second, POWDER)
+		var sand_top := w.find_portion(top, H.SAND, POWDER)
+		var sand_bottom := w.find_portion(bottom, H.SAND, POWDER)
+		var case_ok := (up_slot >= 0 and stayed_slot >= 0 and sand_top >= 0 and sand_bottom >= 0
+			and w.count[top] == 2 and w.count[bottom] == 2
+			and w.amount[top * CellWorld.SLOTS + up_slot] == 524_288
+			and w.amount[bottom * CellWorld.SLOTS + stayed_slot] == 524_288
+			and w.amount[top * CellWorld.SLOTS + sand_top] == 524_288
+			and w.amount[bottom * CellWorld.SLOTS + sand_bottom] == 524_288
+			and w.find_portion(top, second, POWDER) == -1 and w.find_portion(bottom, first, POWDER) == -1
+			and w.fall_carry[top] == 26_214 and w.fall_carry[bottom] == 0)
+		ok = ok and case_ok
+		results.append("first %d up: %s (top %s carry %d, bottom %s carry %d)" % [
+			first, str(case_ok), _powder_cells(w), w.fall_carry[top], _row(w, 1), w.fall_carry[bottom]])
+	var msg := "expected Ash2 id 8 at ash's density and, in both slot orders, the slot-0 powder swapped up (524_288 of it over the sand's 524_288 left, top carry 26_214, bottom carry 0); got id %d, density_q %d vs %d, %s" % [
+		ash2, p.density_q[ash2], p.density_q[H.ASH], "; ".join(results)]
+	return H.result("powder_swap_lowest_slot_on_tie", ok, msg)
 
 
 static func _test_constants() -> Dictionary:

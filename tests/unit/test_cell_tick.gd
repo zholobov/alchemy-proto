@@ -63,6 +63,7 @@ static func run_tests() -> Array:
 		_test_gas_input_law(),
 		_test_input_log_complete(),
 		_test_conserves_exactly(),
+		_test_scratch_sized_once(),
 	]
 
 
@@ -1170,6 +1171,41 @@ static func _test_input_log_complete() -> Dictionary:
 		+ "(%s), replay logged %d") % [
 			fresh, a.inputs.size(), zeros, ones, stamped, ha, hb, _world_diff(a.world, b.world), b.inputs.size()]
 	return H.result("tick_input_log_complete", ok, msg)
+
+
+static func _test_scratch_sized_once() -> Dictionary:
+	## S5: no per-cell allocation in a pass; the scratch is sized once to the
+	## world. After one tick of the 16x16 scene (256 cells, 4 chunks) the
+	## heat pass's per-cell scratch (cap, energy, temp, cond, delta, stamp,
+	## touched) and its next-active list, the powder pass's moved and fed
+	## flags, pooling's delta and advection's column list are sized to the
+	## cell count, the chunk count and the width; the gas pass's active list
+	## holds the cell count and its flux list, grown once by doubling, has a
+	## capacity; a second tick leaves every size the same and the flux
+	## capacity at least what it was. The private members are read directly:
+	## no accessor exists and the rule is about them. Break: resize a
+	## scratch array at the start of every run, or shrink the flux list.
+	var t := _scene()
+	var w := t.world
+	t.run_tick()
+	var cells := w.cell_count
+	var flux_capacity: int = t.gas._src.size()
+	var first: Array[int] = [t.heat._cap.size(), t.heat._energy.size(), t.heat._temp.size(), t.heat._cond.size(),
+		t.heat._delta.size(), t.heat._stamp.size(), t.heat._touched.size(), t.heat._next_active.size(),
+		t.powder._moved.size(), t.powder._fed.size(), t.gas.pooling._delta.size(), t.gas.advection._columns.size(),
+		t.gas._active_cells.size()]
+	var expected: Array[int] = [cells, cells, cells, cells, cells, cells, cells, t.sleep.chunk_count, cells, cells,
+		cells, w.width, cells]
+	t.run_tick()
+	var second: Array[int] = [t.heat._cap.size(), t.heat._energy.size(), t.heat._temp.size(), t.heat._cond.size(),
+		t.heat._delta.size(), t.heat._stamp.size(), t.heat._touched.size(), t.heat._next_active.size(),
+		t.powder._moved.size(), t.powder._fed.size(), t.gas.pooling._delta.size(), t.gas.advection._columns.size(),
+		t.gas._active_cells.size()]
+	var flux_after: int = t.gas._src.size()
+	var ok := first == expected and second == expected and flux_capacity > 0 and flux_after >= flux_capacity
+	var msg := ("expected the scratch sizes %s after the first and the second tick and a flux capacity above 0 kept; "
+		+ "got %s then %s, flux capacity %d then %d") % [str(expected), str(first), str(second), flux_capacity, flux_after]
+	return H.result("tick_scratch_sized_once", ok, msg)
 
 
 static func _test_conserves_exactly() -> Dictionary:

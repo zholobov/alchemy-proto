@@ -29,8 +29,8 @@ See `docs/superpowers/specs/2026-04-05-alchemy-prototype-design.md` for full des
 - One class per file, one responsibility per class
 - Keep scripts small and focused
 - FPS overlay always visible, game log togglable, perf logging available
-- **Never use `@warning_ignore`** — fix the root cause of every warning. Use explicit `float()` casts for integer division, rename parameters to avoid shadowing, remove truly unused parameters.
-- The `INTEGER_DIVISION` warning is disabled project-wide (`project.godot`): the cell world is integer fixed-point and integer division is the intended operation everywhere (design 2026-10-20, D5). `@warning_ignore` stays forbidden.
+- **Never use `@warning_ignore`** — fix the root cause of every warning. In float code outside the cell world (`src/simulation`, `src/fields`, the receptacle, the renderer's display boundary) use explicit `float()` casts where a float quotient is meant; rename parameters to avoid shadowing; remove truly unused parameters.
+- The `INTEGER_DIVISION` warning is disabled project-wide (`project.godot`): the cell world (`src/cells`) is integer fixed-point and integer division is the intended operation everywhere in it (design 2026-10-20, D5); no `float()` cast belongs in its update path, which the static guard `tests/unit/test_static_guards.gd` enforces. `@warning_ignore` stays forbidden.
 
 ## Key Commands
 
@@ -46,7 +46,12 @@ godot --path . src/cells/cells_sandbox.tscn
 godot --headless --import --path .
 godot --path . --headless -d --script tests/unit/run_unit_tests.gd
 
-# Gas perf probe: prints a PASS/FAIL gate per scenario (idle, pour, puff);
-# not part of the unit suite
+# Gas perf probe: prints a PASS/FAIL gate per scenario (idle, pour, puff)
+# and the G5 throughput gate; not part of the unit suite
 godot --path . --headless --script tests/perf/gas_probe.gd
+
+# GPU exactness probe (design 2026-10-20, T7): windowed, run by hand on a new
+# machine or Godot version; it answers "does this machine's GPU agree with the
+# CPU on integer arithmetic" (tests/perf/exact_arith/REPORT.md holds the record)
+godot --path . -d --script tests/perf/exact_arith/gpu_integer.gd
 ```

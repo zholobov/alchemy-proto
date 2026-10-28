@@ -12,6 +12,7 @@ static func run_tests() -> Array:
 		_test_from_ppm(),
 		_test_hash32(),
 		_test_fnv1a64(),
+		_test_hash32_golden(),
 		_test_scales(),
 	]
 
@@ -137,6 +138,35 @@ static func _test_fnv1a64() -> Dictionary:
 	var msg := "expected fnv1a64(FNV_OFFSET, 0) = %d and [1, 2] != [2, 1]; got %d, [1, 2] %d, [2, 1] %d" % [
 		expected_zero, got_zero, one_two, two_one]
 	return {"name": "fixed_math_fnv1a64", "pass": ok, "msg": msg}
+
+
+static func _test_hash32_golden() -> Dictionary:
+	## The published algorithms of P2 and P7 are pinned by golden values, so
+	## a replay hash computed elsewhere (another machine, another language,
+	## the GPU) can be checked against them: hash32(1, 2, 3, 4) ==
+	## 3946629883 and hash32(0, 0, 0, 0) == 2865234536 (the four folds of the
+	## code comment, each an add of the golden gamma and the SplitMix64
+	## finaliser over a wrapping 64-bit word, the low 32 bits returned);
+	## fnv1a64(FNV_OFFSET, 0) == -5808590958014384161 (the offset basis times
+	## the prime, wrapping), and the chains that fold FNV_OFFSET over the
+	## values in order give 589729691727335466 for [1, 2] and
+	## 592596118541513868 for [2, 1]. The five values were computed by an
+	## independent model of the two algorithms (the Task 1 review, 2026-10-20).
+	## Break: change a SplitMix64 constant, swap the two shifts of the
+	## finaliser, or multiply before the xor in fnv1a64.
+	var expected: Array[int] = [3946629883, 2865234536, -5808590958014384161, 589729691727335466, 592596118541513868]
+	var offset := FixedMath.FNV_OFFSET
+	var got: Array[int] = [
+		FixedMath.hash32(1, 2, 3, 4),
+		FixedMath.hash32(0, 0, 0, 0),
+		FixedMath.fnv1a64(offset, 0),
+		FixedMath.fnv1a64(FixedMath.fnv1a64(offset, 1), 2),
+		FixedMath.fnv1a64(FixedMath.fnv1a64(offset, 2), 1),
+	]
+	var ok := got == expected
+	var msg := "expected hash32(1, 2, 3, 4), hash32(0, 0, 0, 0), fnv1a64(FNV_OFFSET, 0), the chains over [1, 2] and [2, 1] = %s; got %s" % [
+		str(expected), str(got)]
+	return {"name": "fixed_math_hash32_golden", "pass": ok, "msg": msg}
 
 
 static func _test_scales() -> Dictionary:

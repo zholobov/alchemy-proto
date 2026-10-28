@@ -33,6 +33,7 @@ static func run_tests() -> Array:
 		_test_tau_hot(),
 		_test_capacity_floor(),
 		_test_density_index(),
+		_test_tau_range(),
 		_test_ledger_integers(),
 	]
 
@@ -556,6 +557,57 @@ static func _test_density_index() -> Dictionary:
 			field.density[0], field.tau[0], field.density[1], field.tau[1], field.quantity[1], field.density[2],
 			field.density[3], str(statics_agree)]
 	return H.result("field_density_index", ok, msg)
+
+
+static func _test_tau_range() -> Dictionary:
+	## The tau row of the range table (exact arithmetic design 4.4): tau =
+	## mul_div(e_ambient(cap), ONE, energy) grows as a cell cools, and the
+	## two products that take it, the capacity (max(room, R_MIN_Q) * tau, at
+	## most ONE * tau) and the density index (mean * tau, the mean at most
+	## ONE for a gas no denser than water), stay under 2^63 while tau is
+	## under 2^43, which holds down to an energy of e_ambient / 2^23: with
+	## energy e_ambient * T / 293 at T degrees absolute, that is T under
+	## 293 / 2^23 = 3.5e-5 degrees, which no law reaches (the boundary and the
+	## sky reset relax toward ambient, exchanges carry energy in proportion
+	## to thermal mass, and nothing cools a cell below ambient beyond
+	## rounding, so tau stays near ONE). Driven to that extreme anyway: cell
+	## 0, water ONE as liquid (coarse thermal mass ONE, e_ambient 4_800_512,
+	## room 0) at energy 1 quantum, has tau = mul_div(4_800_512, ONE, 1) =
+	## 4_800_512 << 20 = 5_033_701_670_912, positive and exact (4_800_512 is
+	## under 2^23, so the product is under 2^43); capacity = (R_MIN_Q * tau)
+	## >> 20 = (52_428 * 5_033_701_670_912) >> 20 = 263_906_911_202_574_336 >>
+	## 20 = 251_681_243_136, the product under 2^63; density index 0 (no gas).
+	## Cell 1, the same water with air ONE as gas, at energy 1: thermal mass
+	## ONE + 301 = 1_048_877, e_ambient (1_048_877 * 19_202_048) >> 22 =
+	## 4_801_890, tau 4_801_890 << 20 = 5_035_146_608_640, capacity (52_428 *
+	## tau) >> 20 = 251_753_488_920, mean mul_div(1258, ONE, ONE) = 1258,
+	## density index (1258 * 5_035_146_608_640) >> 20 = 6_334_214_433_669_120
+	## >> 20 = 6_040_777_620, the product under 2^63, and pressure
+	## mul_div(ONE, ONE, 251_753_488_920) = 4. The statics agree with the
+	## caches. Break: form tau from the temperature (a cell this cold reads
+	## temperature_q 0 and divides by zero), or shift the capacity product
+	## before multiplying (tau >> 20 * R_MIN_Q differs).
+	var w := CellWorld.new(2, 1)
+	var p := H.make_props()
+	w.add_portion(0, H.WATER, ONE, LIQUID)
+	w.energy[0] = 1
+	w.add_portion(1, H.WATER, ONE, LIQUID)
+	w.add_portion(1, H.AIR, ONE, GAS)
+	w.energy[1] = 1
+	var field := GasField.new(w)
+	field.refresh_all(w, p)
+	var expected: Array[int] = [5_033_701_670_912, 251_681_243_136, 0, 5_035_146_608_640, 251_753_488_920, 6_040_777_620, 4]
+	var got: Array[int] = [field.tau[0], field.capacity[0], field.density[0], field.tau[1], field.capacity[1],
+		field.density[1], field.pressure(1)]
+	var statics: Array[int] = [GasField.tau_of(w, 0, p), GasField.capacity_of(w, 0, p), GasField.density_index_of(w, p, 0),
+		GasField.tau_of(w, 1, p), GasField.capacity_of(w, 1, p), GasField.density_index_of(w, p, 1), field.pressure(1)]
+	var under := field.tau[0] > 0 and field.tau[0] < (1 << 43) and field.tau[1] > 0 and field.tau[1] < (1 << 43)
+	var ok := got == expected and statics == expected and under and w.thermal_mass(1, p) == 1_048_877
+	var msg := ("expected [tau, capacity, density] of the water cell then of the water-and-air cell and its pressure %s "
+		+ "(the statics the same, both taus positive and under 2^43, cell 1 thermal mass 1_048_877); got %s, "
+		+ "statics %s, under %s, thermal mass %d") % [
+			str(expected), str(got), str(statics), str(under), w.thermal_mass(1, p)]
+	return H.result("field_tau_range", ok, msg)
 
 
 static func _test_ledger_integers() -> Dictionary:

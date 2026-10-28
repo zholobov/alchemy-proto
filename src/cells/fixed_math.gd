@@ -99,8 +99,9 @@ static func from_ppm(ppm: int) -> int:
 ##       h = (h ^ (h >>> 27)) * 0x94D049BB133111EB
 ##       h = h ^ (h >>> 31)
 ##   return h & 0xFFFFFFFF
-## The three lines after the add are the SplitMix64 finaliser, so the first
-## fold of a value v is SplitMix64's first output for seed v.
+## The three lines after the add are the SplitMix64 finaliser, so the fold
+## of the first value a (h starts at 0, so h ^ a is a) is SplitMix64's first
+## output for seed a; each later fold mixes its value into the running word.
 static func hash32(a: int, b: int, c: int, d: int) -> int:
 	var h := 0
 	h = _mix64((h ^ a) + _GOLDEN_GAMMA)
