@@ -43,10 +43,12 @@ var pending: Array = []
 ## Every due event with its tick, in application order: paint events with
 ## the amount and the energy that entered (0 included: an event without
 ## room, or one a cell with no free slot refused) and applied_for, the
-## figure _paint_applies formed before the add, which decided the blob's
-## membership; a refused add logs 0 entered beside the figure that shaped
-## the blob, so a recorder replaying by applied_for reproduces the run
-## (the final review's ruling of 2026-11-01, closed 2026-11-02). Burner
+## _paint_applies figure at the event's turn: the first positive figure
+## on a cell decided the blob's membership, a later event on the same
+## cell logs the room left after the earlier add. A refused add logs 0
+## entered beside the figure that shaped the blob, so a recorder
+## replaying by applied_for reproduces the run (the final review's ruling
+## of 2026-11-01, closed 2026-11-02). Burner
 ## events carry their state. The replay record (P1): only events on wall
 ## cells or with an owner outside this plan are left out.
 var inputs: Array = []
@@ -174,7 +176,9 @@ func _paint_applies(e: Dictionary) -> int:
 	## blob on a replay as it did on the run. A cell without a free slot
 	## refuses the add afterwards: nothing enters, the world counts the
 	## overflow and the event is logged with 0 entered and this figure as
-	## applied_for, the figure having shaped the blob.
+	## applied_for, the figure having shaped the blob. Taken at the event's
+	## turn: a second powder event on the same cell in a tick sees the room
+	## the first left, and logs that.
 	var cell: int = e["cell"]
 	var amount: int = e["amount"]
 	if e["owner"] == CellWorld.OWNER_POWDER:

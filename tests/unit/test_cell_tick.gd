@@ -935,7 +935,7 @@ static func _loaded_continuation(part: CellTick, save_tick: int, end_tick: int, 
 
 static func _save_load_case(whole: CellTick, part: CellTick, save_tick: int, end_tick: int) -> Dictionary:
 	## Runs whole to end_tick and part as a _loaded_continuation from
-	## save_tick with the burner state restored. Returns the hashes of the
+	## save_tick with every dial restored. Returns the hashes of the
 	## save, the load and both ends, whether each run had a tick where the
 	## hash changed while fewer than all chunks were active, and where the
 	## ends differ.
@@ -1281,7 +1281,7 @@ static func _test_input_log_refused_add() -> Dictionary:
 	## which shaped the blob: the cell's gas was displaced for a fill that
 	## never came. A salt event of ONE for tick 0 on the full cell of
 	## _refused_scene logs amount 0, energy 0 and applied_for 786_432, and
-	## the tick reports one portion overflow. The replay reading: a second
+	## the tick reports "tick 0: 1 portion overflows". The replay reading: a second
 	## scene fed the log with applied_for as the event's amount hashes equal
 	## to the run after 3 ticks; a third fed the log as it is (amount 0
 	## shapes no blob) hashes elsewhere, which is why the log keeps both
@@ -1294,10 +1294,7 @@ static func _test_input_log_refused_add() -> Dictionary:
 	var fresh := a.world.state_hash()
 	a.apply_inputs([_event(0, cell, salt, ONE, CellWorld.OWNER_POWDER)])
 	a.run_tick()
-	var overflow_lines := 0
-	for m in a.messages:
-		if m.contains("portion overflows"):
-			overflow_lines += 1
+	var overflow_reported := a.messages.has("tick 0: 1 portion overflows")
 	var e: Dictionary = a.inputs[0] if a.inputs.size() == 1 else {}
 	var amount := int(e.get("amount", -1))
 	var energy := int(e.get("energy", -1))
@@ -1317,12 +1314,12 @@ static func _test_input_log_refused_add() -> Dictionary:
 	for _i in range(3):
 		c.run_tick()
 	var hc := c.world.state_hash()
-	var ok := (a.inputs.size() == 1 and amount == 0 and energy == 0 and applied_for == 786_432 and overflow_lines == 1
+	var ok := (a.inputs.size() == 1 and amount == 0 and energy == 0 and applied_for == 786_432 and overflow_reported
 		and hb == ha and hc != ha and ha != fresh)
-	var msg := ("expected one logged event with amount 0, energy 0 and applied_for 786_432, one overflow line, the "
-		+ "replay by applied_for hashing as the run and the replay as logged elsewhere, the run unlike the fresh %d; "
-		+ "got %d logged (amount %d, energy %d, applied_for %d), %d overflow lines, hashes run %d, by figure %d, "
-		+ "as logged %d") % [fresh, a.inputs.size(), amount, energy, applied_for, overflow_lines, ha, hb, hc]
+	var msg := ("expected one logged event with amount 0, energy 0 and applied_for 786_432, the message \"tick 0: 1 "
+		+ "portion overflows\", the replay by applied_for hashing as the run and the replay as logged elsewhere, the "
+		+ "run unlike the fresh %d; got %d logged (amount %d, energy %d, applied_for %d), messages %s, hashes run %d, "
+		+ "by figure %d, as logged %d") % [fresh, a.inputs.size(), amount, energy, applied_for, str(a.messages), ha, hb, hc]
 	return H.result("tick_input_log_refused_add", ok, msg)
 
 

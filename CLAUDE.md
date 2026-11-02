@@ -5,7 +5,7 @@
 ## Tech Stack
 
 - Godot 4.x, GDScript
-- Web export as secondary target
+- Native desktop (Windows, macOS, Linux); the web export was dropped on 2026-10-11 and its preset, scene override and workflow removed on 2026-11-02
 
 ## Project Layout
 

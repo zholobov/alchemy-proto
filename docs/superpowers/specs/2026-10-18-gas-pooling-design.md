@@ -194,4 +194,4 @@ The G5 miss is recorded, not loosened in code (ruling of 2026-10-27: P5 is bindi
 
 ### 9.4 Coverage
 
-`tests/COVERAGE.md` section 6.5 carries one row per rule above and per rule of section 4, each naming its tests, rewritten in quanta on 2026-10-27 by the migration's closing audit, which found no rule of this section without a test. The unit suite is 302 tests, all passing under `-d` (299 at the audit; the final review's fix wave of 2026-11-01 added `advection_lists_marked_chunk` and `pooling_take_all_without_mass_returns_energy`).
+`tests/COVERAGE.md` section 6.5 carries one row per rule above and per rule of section 4, each naming its tests, rewritten in quanta on 2026-10-27 by the migration's closing audit, which found no rule of this section without a test. The unit suite is 304 tests, all passing under `-d` (299 at the audit; the final review's fix wave of 2026-11-01 added `advection_lists_marked_chunk` and `pooling_take_all_without_mass_returns_energy`).
