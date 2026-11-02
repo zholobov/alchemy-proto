@@ -156,7 +156,7 @@ Expected: the new tests `FAIL`; existing pass.
 - [ ] **Step 5: Run the suite, the legacy scene and the sandbox headless**
 
 Run: the suite under `-d`; `godot --headless -d --quit-after 60 --path . src/main.tscn 2>&1 | grep -E "SCRIPT ERROR|WARNING|ERROR"`; the same for `src/cells/cells_sandbox.tscn`.
-Expected: `Total: 214  Passed: 214  Failed: 0`; both scenes print nothing.
+Expected: `Total: 214  Passed: 214  Failed: 0`; the sandbox prints nothing; the legacy `main.tscn` prints no line that the same command at the base commit does not print (controller ruling during execution: headless, it prints pre-existing RenderingDevice lines on this machine, and later in the branch hangs in the debugger on its own pre-existing error identically at the base).
 
 - [ ] **Step 6: Commit**
 
