@@ -5,8 +5,9 @@ extends RefCounted
 ## arithmetic design 2026-10-20, 3.2 and D4): the 64-by-32 division on its
 ## edge set and on hashed pairs against an independent reference, the
 ## multiply-then-divide against FixedMath.mul_div, the oriented divisions'
-## mirror law and the two-word add's carry. Every expected value is an
-## integer derived by hand in its test's comment (exact T1).
+## mirror law (the two-word form of ruling R8 of 2026-11-02 among its rows)
+## and the two-word add's carry. Every expected value is an integer derived
+## by hand in its test's comment (exact T1).
 
 const H := preload("res://tests/unit/cell_test_helpers.gd")
 
@@ -172,9 +173,30 @@ static func _test_oriented_mirror() -> Dictionary:
 	## (-7, 19, 20) = -6. The most negative word -2^31, whose magnitude 2^31
 	## is past a signed word, divides like any other: (-2^31, 2) = -2^30 =
 	## -1_073_741_824 and (-2^31, 1) = -2^31 = -2_147_483_648, its own value.
-	## Break: floor the negative value (FixedMath.div_floor gives -4 for
-	## (-7, 2)) or shift it.
-	var expected: Array[int] = [-3, 3, 0, 0, -950, 950, 6, 6, -6, -1_073_741_824, -2_147_483_648]
+	## The two-word form div_oriented64(hi, lo, den) (ruling R8 of
+	## 2026-11-02) orients a 64-bit sum the same way, the sign from the high
+	## word and the magnitude by negation across the words: the normalise
+	## stage's face at design B3's bound, (320, 0) = 32 * VEL_CAP_Q *
+	## WEIGHT_ONE = 1_374_389_534_720, over the weight sum 32 * 65_536 =
+	## 2_097_152 gives 655_360, the cap, and (-320, 0) gives -655_360; a
+	## quantum under the next, (320, 2_097_151) = 320 * 2^32 + 2_097_151 =
+	## 1_374_391_631_871, gives 655_360 with 2_097_151 over, and its
+	## negative, whose words are (-321, 4_292_870_145) since
+	## -1_374_391_631_871 = -321 * 2^32 + 4_292_870_145, gives -655_360 where
+	## a floor would give -655_361; div_oriented_i64, the CPU-only native law
+	## the twin's stages apply to a sum they hold in one int, gives the same
+	## two from the values themselves; (-1, 0) is -2^32, whose negation has no
+	## borrow (its low word is 0), and over 2 gives the most negative word
+	## -2_147_483_648, over 3 -1_431_655_765 (2^32 / 3 = 1_431_655_765.33);
+	## (0, 0xFFFFFFFF) is 2^32 - 1, over 2 the most positive word
+	## 2_147_483_647, and the same low word read back signed from a
+	## PackedInt32Array, -1, is accepted as the same pattern, so (0, -1, 2)
+	## gives it too. Break: floor the negative value (FixedMath.div_floor
+	## gives -4 for (-7, 2)) or shift it; negate the two words without the
+	## borrow (then (-321, 4_292_870_145) reads as the magnitude (321,
+	## 2_097_151) and gives -657_408).
+	var expected: Array[int] = [-3, 3, 0, 0, -950, 950, 6, 6, -6, -1_073_741_824, -2_147_483_648,
+		655_360, -655_360, 655_360, -655_360, 655_360, -655_360, -2_147_483_648, -1_431_655_765, 2_147_483_647, 2_147_483_647]
 	var got: Array[int] = [
 		LiquidMath.div_oriented(-7, 2),
 		LiquidMath.div_oriented(7, 2),
@@ -187,9 +209,19 @@ static func _test_oriented_mirror() -> Dictionary:
 		LiquidMath.mul_div_oriented(-7, 19, 20),
 		LiquidMath.div_oriented(-2_147_483_648, 2),
 		LiquidMath.div_oriented(-2_147_483_648, 1),
+		LiquidMath.div_oriented64(320, 0, 2_097_152),
+		LiquidMath.div_oriented64(-320, 0, 2_097_152),
+		LiquidMath.div_oriented64(320, 2_097_151, 2_097_152),
+		LiquidMath.div_oriented64(-321, 4_292_870_145, 2_097_152),
+		LiquidMath.div_oriented_i64(1_374_391_631_871, 2_097_152),
+		LiquidMath.div_oriented_i64(-1_374_391_631_871, 2_097_152),
+		LiquidMath.div_oriented64(-1, 0, 2),
+		LiquidMath.div_oriented64(-1, 0, 3),
+		LiquidMath.div_oriented64(0, 0xFFFFFFFF, 2),
+		LiquidMath.div_oriented64(0, -1, 2),
 	]
 	var ok := got == expected
-	var msg := "expected div_oriented of (-7, 2), (7, 2), (-1, 2), (1, 2), mul_div_oriented of (-1000, 19, 20), (1000, 19, 20), (-7, -19, 20), (7, 19, 20), (-7, 19, 20), div_oriented of (-2^31, 2), (-2^31, 1) = %s; got %s" % [
+	var msg := "expected div_oriented of (-7, 2), (7, 2), (-1, 2), (1, 2), mul_div_oriented of (-1000, 19, 20), (1000, 19, 20), (-7, -19, 20), (7, 19, 20), (-7, 19, 20), div_oriented of (-2^31, 2), (-2^31, 1), div_oriented64 of (320, 0, 2_097_152), (-320, 0, 2_097_152), (320, 2_097_151, 2_097_152), (-321, 4_292_870_145, 2_097_152), div_oriented_i64 of (1_374_391_631_871, 2_097_152) and of its negative, div_oriented64 of (-1, 0, 2), (-1, 0, 3), (0, 0xFFFFFFFF, 2), (0, -1, 2) = %s; got %s" % [
 		str(expected), str(got)]
 	return H.result("liquid_math_oriented_mirror", ok, msg)
 

@@ -1,0 +1,111 @@
+class_name LiqP2g
+extends RefCounted
+## Stage 2 of the substep (liquids design 2026-11-02, 6.1 and 6.2; bounds
+## B2 and B3): particle to grid. Every live particle, in index order (the
+## GPU in any order: the sums are integer atomic adds, so the order is
+## free, exact S4), adds vel * weight and weight to the four u faces and
+## the four v faces around it, and its amount, mass and energy to its
+## cell. A particle in an AIR or a WALL cell contributes like any other
+## (6.2: a droplet in flight has a velocity to sample; stage 4 zeroes the
+## wall faces), and so does a dead one (amount 0) until compaction, since
+## no stage here tests the amount.
+##
+## The staggered lattices: the u face u(x, y), left of cell (x, y), sits
+## at (x * POS_ONE, y * POS_ONE + POS_ONE / 2), x from 0 to width and y
+## from 0 to height - 1; the v face v(x, y), above cell (x, y), at (x *
+## POS_ONE + POS_ONE / 2, y * POS_ONE), x to width - 1 and y to height. A
+## particle's sample on a lattice is its position less the lattice's half
+## offset, clamped to the lattice's span [0, top * POS_ONE] on each axis
+## (top the last face index on that axis), as the float solver clamped its
+## position to half a cell inside the grid: the floors i0 = sample >>
+## POS_SHIFT and the fractions f = sample & (POS_ONE - 1) name the faces
+## (i0, j0), (i0 + 1, j0), (i0, j0 + 1), (i0 + 1, j0 + 1) with the weights
+## ((POS_ONE - fx) * (POS_ONE - fy)) >> WEIGHT_SHIFT, (fx * (POS_ONE - fy))
+## >> WEIGHT_SHIFT, ((POS_ONE - fx) * fy) >> WEIGHT_SHIFT and (fx * fy) >>
+## WEIGHT_SHIFT, each the exact product of two POS_ONE fractions floored
+## once to WEIGHT_ONE (B2; the four sum to WEIGHT_ONE less the floors). A
+## far index top + 1 lies outside the lattice only at the clamp's end,
+## where its fraction and so its two weights are 0, and those faces are
+## skipped: a particle in the outermost half-cell band gives everything to
+## the nearest face row and nothing to a face outside the grid. The weight
+## product reaches 2^32 when both fractions are 0, so the GLSL forms it
+## through umulExtended; the twin forms it natively.
+##
+## The face accumulators: vel * w, at most VEL_CAP_Q * WEIGHT_ONE = 10 *
+## 2^32, is one signed product (LiquidMath.mul64, the GLSL's imulExtended)
+## added to the face's two words through LiquidMath.add64 (B3; the GPU's
+## atomic adds with the carry taken from the low word's old value), and
+## the weight goes to the weight sum. The cell sums: the amount to
+## cell_amount_all, and to cell_amount_liquid unless the particle is a
+## bubble (KIND_GAS; design 4: fill_liquid counts liquid and sediment); the
+## mass as (amount * density_q) >> 20, CellWorld.mass_of's chain (a FRAC
+## amount times a FRAC density is at most a 2^45 product, shifted back to
+## FRAC and floored; the GLSL shifts umulExtended's two words); the
+## energy, non-negative, as the two-word sum add64(hi, lo, 0, energy),
+## since a cell's energy may pass 2^32 for a tick of overfill (B3). Every
+## derived store asserts the int32 fit (B1) through LiquidState.store; the
+## low words, which add64 returns as words, are stored as their patterns.
+
+const HALF := FixedMath.POS_ONE / 2
+const FRAC_MASK := FixedMath.POS_ONE - 1
+
+
+static func run(s: LiquidState) -> void:
+	var w := s.width
+	var h := s.height
+	for i in range(s.live):
+		var base := i * LiquidConstants.PARTICLE_WORDS
+		var px := s.particles[base + LiquidConstants.W_POS_X]
+		var py := s.particles[base + LiquidConstants.W_POS_Y]
+		var vx := s.particles[base + LiquidConstants.W_VEL_X]
+		var vy := s.particles[base + LiquidConstants.W_VEL_Y]
+		var sub := s.particles[base + LiquidConstants.W_SUBSTANCE]
+		var kind := s.particles[base + LiquidConstants.W_KIND]
+		var amount := s.particles[base + LiquidConstants.W_AMOUNT]
+		var energy := s.particles[base + LiquidConstants.W_ENERGY]
+		_scatter(s.acc_u_lo, s.acc_u_hi, s.acc_u_w, vx, px, py - HALF, w, h - 1, w + 1)
+		_scatter(s.acc_v_lo, s.acc_v_hi, s.acc_v_w, vy, px - HALF, py, w - 1, h, w)
+		var c := s.cell_of_particle(i)
+		LiquidState.store(s.cell_amount_all, c, s.cell_amount_all[c] + amount)
+		if kind != LiquidConstants.KIND_GAS:
+			LiquidState.store(s.cell_amount_liquid, c, s.cell_amount_liquid[c] + amount)
+		var mass := (amount * s.substance_density[sub]) >> FixedMath.FRAC_SHIFT
+		LiquidState.store(s.cell_mass, c, s.cell_mass[c] + mass)
+		assert(energy >= 0, "LiqP2g: a particle's energy is negative")
+		var e := LiquidMath.add64(s.cell_energy_hi[c], s.cell_energy_lo[c], 0, energy)
+		s.cell_energy_hi[c] = e[0]
+		s.cell_energy_lo[c] = e[1]
+
+
+static func _scatter(lo: PackedInt32Array, hi: PackedInt32Array, wsum: PackedInt32Array,
+		vel: int, sx: int, sy: int, top_x: int, top_y: int, stride: int) -> void:
+	## The bilinear scatter of vel onto one lattice from the sample (sx,
+	## sy), the lattice's faces indexed 0 to top_x by 0 to top_y with
+	## stride faces per row: the sample clamped to the span, the floors and
+	## fractions, the four weights, and the faces that exist updated.
+	var gx := clampi(sx, 0, top_x * FixedMath.POS_ONE)
+	var gy := clampi(sy, 0, top_y * FixedMath.POS_ONE)
+	var x0 := gx >> FixedMath.POS_SHIFT
+	var y0 := gy >> FixedMath.POS_SHIFT
+	var fx := gx & FRAC_MASK
+	var fy := gy & FRAC_MASK
+	var cx := FixedMath.POS_ONE - fx
+	var cy := FixedMath.POS_ONE - fy
+	var right := x0 + 1 <= top_x
+	var below := y0 + 1 <= top_y
+	_add(lo, hi, wsum, y0 * stride + x0, vel, (cx * cy) >> LiquidConstants.WEIGHT_SHIFT)
+	if right:
+		_add(lo, hi, wsum, y0 * stride + x0 + 1, vel, (fx * cy) >> LiquidConstants.WEIGHT_SHIFT)
+	if below:
+		_add(lo, hi, wsum, (y0 + 1) * stride + x0, vel, (cx * fy) >> LiquidConstants.WEIGHT_SHIFT)
+	if right and below:
+		_add(lo, hi, wsum, (y0 + 1) * stride + x0 + 1, vel, (fx * fy) >> LiquidConstants.WEIGHT_SHIFT)
+
+
+static func _add(lo: PackedInt32Array, hi: PackedInt32Array, wsum: PackedInt32Array, f: int, vel: int, weight: int) -> void:
+	## Adds vel * weight to face f's two words and weight to its weight sum.
+	var prod := LiquidMath.mul64(vel, weight)
+	var sum := LiquidMath.add64(hi[f], lo[f], prod[0], prod[1])
+	hi[f] = sum[0]
+	lo[f] = sum[1]
+	LiquidState.store(wsum, f, wsum[f] + weight)

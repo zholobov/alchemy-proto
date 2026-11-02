@@ -232,10 +232,34 @@ GDScript twin `LiquidMath` (`src/liquids/liquid_math.gd`). SPIR-V 11040 bytes
 | (d) `div_oriented` and `mul_div_oriented`: the mirror rows, the extremes of the signed word (-2^31 among them) and 1024 hashed signed rows each | 2065 | 2065 | 2065 equal | 2065 equal |
 | (e) `mul64`: the pinned products, the extremes and 1024 hashed signed pairs | 1032 | 2064 | 2064 equal | 2064 equal |
 | (f) `add64`: the pinned carry rows and 1024 hashed terms with signed high words, 396 of them a negative term with a low-word carry (plan Review Focus 5) | 1030 | 2060 | 2060 equal | 2060 equal |
+| (h) `div_oriented64` (added 2026-11-02, Task 3, ruling R8): 13 pinned two-word rows and 1024 hashed numerators of both signs, 508 negative, 4 of them with a zero low word (the negation without a borrow) | 1037 | 1037 | 1037 equal | 1037 equal |
 
 ```
 RESULT liquid_math: 15432 of 15432 equal | driver metal
 RESULT liquid_math: 15432 of 15432 equal | driver vulkan
+```
+
+Both runs under `-d` printed no WARNING and no SCRIPT ERROR line and exited 0.
+
+Section (h) (liquids plan Task 3, 2026-11-02, ruling R8): `div_oriented64`, the
+two-word oriented division the normalise stage divides a face accumulator by its
+weight sum with (the sign from the high word, the magnitude by negation across
+the words with the borrow a non-zero low word costs, `udiv64_32` on it, the sign
+restored), against the twin's native law on the joined value
+(`LiquidMath.div_oriented_i64` after `to_i64`). The pinned rows: the normalise
+face at B3's bound (320, 0) over 2_097_152 = 655_360 and its mirror; the
+floor-by-orientation pair (320, 2_097_151) and (-321, 0xFFE00001) = ±655_360;
+the borrow-free negations (-1, 0) over 2 and 3 and (-5, 0) over 11; the
+quotient's extremes (0, 0xFFFFFFFF) / 2, (1, 0xFFFFFFFF) / 4, (0x3FFFFFFF, 1) /
+0x7FFFFFFF = 2^31 - 1 and its negative; 0 / 1 and -1 / 1. The hashed rows (seed
+23): |hi| under 2^29, the divisor at least 2 (|hi| + 1), so the quotient fits a
+signed word. The dispatch is now 10298 rows in 7 sections (161 workgroups of
+64), SPIR-V 12488 bytes (Metal) / 12480 (Vulkan); the whole probe, the six
+sections of Task 2 re-run unchanged and (h):
+
+```
+RESULT liquid_math: 16469 of 16469 equal | driver metal
+RESULT liquid_math: 16469 of 16469 equal | driver vulkan
 ```
 
 Both runs under `-d` printed no WARNING and no SCRIPT ERROR line and exited 0.
@@ -286,6 +310,7 @@ this build (Godot 4.6.2.stable.official editor binary, a debug build).
 21. 50 ticks of the int32 diffusion kernel produced byte-identical buffers on Metal, on Vulkan/MoltenVK and in GDScript (FNV-1a 64 330eed4f14fdf9c1, `hash()` 2823973229), with the sum exactly conserved.
 22. `RenderingServer.get_video_adapter_driver_info()` is not a method in 4.6.2; `OS.get_video_adapter_driver_info()` returns an empty array on macOS.
 23. (Probe 4, 2026-11-02.) The liquids' shared integer routines of `liquid_math.glsl` (the 32-round restoring 64-by-32 division, the two-word multiply-then-divide, the oriented divisions, the two-word add with its carry test, and `imulExtended` as `mul64`) matched their GDScript twin `LiquidMath` word for word in 15432 of 15432 comparisons under both Metal and Vulkan/MoltenVK, the carry across words with a negative term included (396 rows).
+24. (Probe 4, section (h), 2026-11-02, liquids plan Task 3.) `div_oriented64`, the two-word oriented division (the negation across the words with its borrow, then `udiv64_32`, the sign restored), matched the twin's native 64-bit law (`div_oriented_i64` on the joined value) in 1037 of 1037 words under both drivers, 508 negative numerators among the rows and the borrow-free negation (a zero low word) among them; the whole probe 16469 of 16469.
 
 ## Not measured (stated for scope only)
 

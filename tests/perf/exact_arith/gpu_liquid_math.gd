@@ -21,6 +21,10 @@ extends SceneTree
 ##   (f) add64 on 1024 carry cases: the pinned rows and hashed terms with
 ##       signed high words, the negative-term carry among them (plan Review
 ##       Focus 5)
+##   (h) div_oriented64 (ruling R8 of 2026-11-02; (g) is plan Task 20's
+##       hash32 port) on the pinned two-word rows of test_liquid_math.gd and
+##       1024 hashed numerators of both signs, the GLSL's negation across the
+##       words and udiv64_32 against the twin's native law on the joined value
 ## Prints `RESULT liquid_math: <n> of <n> equal | driver <name>`, counting
 ## the words each routine produces; every word is expected equal under both
 ## drivers.
@@ -42,9 +46,14 @@ const OP_DIV_ORIENTED := 2
 const OP_MUL_DIV_ORIENTED := 3
 const OP_ADD64 := 4
 const OP_MUL64 := 5
+const OP_DIV_ORIENTED64 := 6
 ## The output words each op produces: a quotient and a remainder, a sum or
 ## a product as two words, or one quotient.
-const WORDS_OF_OP: Array[int] = [2, 1, 1, 1, 2, 2]
+const WORDS_OF_OP: Array[int] = [2, 1, 1, 1, 2, 2, 1]
+## The sections whose line carries a count: (f)'s negative-term carries and
+## (h)'s negative numerators.
+const SECTION_ADD64 := 5
+const SECTION_DIV64 := 6
 const SECTION_NAMES: Array[String] = [
 	"(a) edge set, udiv64_32 and umod64_32",
 	"(b) 4096 hashed pairs, udiv64_32 and umod64_32",
@@ -52,6 +61,7 @@ const SECTION_NAMES: Array[String] = [
 	"(d) div_oriented and mul_div_oriented, mirror rows and 1024 hashed each",
 	"(e) mul64, pinned products and 1024 hashed signed pairs",
 	"(f) add64, 1024 carry cases with signed high words",
+	"(h) div_oriented64, pinned two-word rows and 1024 hashed signed numerators",
 ]
 
 ## The driver kernel: one row per invocation, op picking the routine, a, b,
@@ -76,6 +86,7 @@ const uint OP_DIV_ORIENTED = 2u;
 const uint OP_MUL_DIV_ORIENTED = 3u;
 const uint OP_ADD64 = 4u;
 const uint OP_MUL64 = 5u;
+const uint OP_DIV_ORIENTED64 = 6u;
 
 #include "liquid_math.glsl"
 
@@ -124,6 +135,10 @@ void main() {
             lo = prod_lo;
             break;
         }
+        case OP_DIV_ORIENTED64: {
+            hi = uint(div_oriented64(int(x), y, int(z)));
+            break;
+        }
     }
     o[i * 2u] = hi;
     o[i * 2u + 1u] = lo;
@@ -142,6 +157,10 @@ var section_starts: Array[int] = []
 ## Rows of section (f) whose terms include a negative one and whose low
 ## words carried: the case of Review Focus 5.
 var negative_term_carries := 0
+## Rows of section (h) with a negative numerator, and those among them
+## whose low word is 0, the negation without a borrow.
+var negative_numerators := 0
+var borrow_free_negatives := 0
 
 
 func _init() -> void:
@@ -335,6 +354,28 @@ func _build_rows() -> void:
 	for i in range(HASHED):
 		_add_row(_s32(FixedMath.hash32(19, i, 0, 0)) / 4, FixedMath.hash32(19, i, 1, 0),
 			_s32(FixedMath.hash32(19, i, 2, 0)) / 4, FixedMath.hash32(19, i, 3, 0))
+	# (h) div_oriented64: the pinned two-word rows of the unit test's mirror
+	# test (the normalise face at B3's bound and its mirror, the
+	# floor-by-orientation pair, the borrow-free negations (-1, 0) and (-5,
+	# 0), the quotient's extremes (0, 0xFFFFFFFF) / 2, (1, 0xFFFFFFFF) / 4,
+	# (2^31 - 1)^2 = (0x3FFFFFFF, 1) over 2^31 - 1 and its negative, 0 / 1
+	# and -1 / 1), then 1024 hashed numerators of both signs with |hi| under
+	# 2^29 and the divisor at least 2 * (|hi| + 1), so that |v| < (|hi| + 1)
+	# * 2^32 <= den * 2^31 and the quotient fits a signed word.
+	_begin_section()
+	var d64_hi: Array[int] = [320, -320, 320, -321, -1, -1, 0, 1, 0, -1, 0x3FFFFFFF, -0x40000000, -5]
+	var d64_lo: Array[int] = [0, 0, 2_097_151, 4_292_870_145, 0, 0, MASK32, MASK32, 0, MASK32, 1, MASK32, 0]
+	var d64_den: Array[int] = [2_097_152, 2_097_152, 2_097_152, 2_097_152, 2, 3, 2, 4, 1, 1, I32_MAX, I32_MAX, 11]
+	for i in range(d64_hi.size()):
+		_div64_row(d64_hi[i], d64_lo[i], d64_den[i])
+	for i in range(HASHED):
+		var mag_hi := FixedMath.hash32(23, i, 0, 0) >> 3
+		var mag_lo := FixedMath.hash32(23, i, 1, 0)
+		var negative := (FixedMath.hash32(23, i, 2, 0) & 1) == 1
+		var den := maxi((FixedMath.hash32(23, i, 3, 0) >> 1) | 1, 2 * (mag_hi + 1))
+		var value := mag_hi * TWO32 + mag_lo
+		var words := LiquidMath.from_i64(-value if negative else value)
+		_div64_row(words[0], words[1], den)
 	section_starts.append(ops.size())
 
 
@@ -344,6 +385,16 @@ func _add_row(hi_a: int, lo_a: int, hi_b: int, lo_b: int) -> void:
 	if (hi_a < 0 or hi_b < 0) and _u32(lo_a) + _u32(lo_b) > MASK32:
 		negative_term_carries += 1
 	_row(OP_ADD64, hi_a, lo_a, hi_b, lo_b)
+
+
+func _div64_row(hi: int, lo: int, den: int) -> void:
+	## One div_oriented64 row, counted when the numerator is negative and
+	## again when its negation needs no borrow.
+	if hi < 0:
+		negative_numerators += 1
+		if _u32(lo) == 0:
+			borrow_free_negatives += 1
+	_row(OP_DIV_ORIENTED64, hi, lo, den)
 
 
 func _cpu_words(op: int, x: int, y: int, z: int, w: int) -> PackedInt64Array:
@@ -365,6 +416,8 @@ func _cpu_words(op: int, x: int, y: int, z: int, w: int) -> PackedInt64Array:
 		OP_MUL64:
 			var p := LiquidMath.mul64(_s32(x), _s32(y))
 			return PackedInt64Array([_u32(p[0]), _u32(p[1])])
+		OP_DIV_ORIENTED64:
+			return PackedInt64Array([_u32(LiquidMath.div_oriented64(_s32(x), _u32(y), _s32(z)))])
 	return PackedInt64Array()
 
 
@@ -416,8 +469,10 @@ func _probe() -> bool:
 					first = " | first at row %d (op %d, inputs 0x%08x 0x%08x 0x%08x 0x%08x) word %d: gpu 0x%08x cpu 0x%08x" % [
 						i, ops[i], _u32(in_a[i]), _u32(in_b[i]), _u32(in_c[i]), _u32(in_e[i]), k, g, expected[k]]
 		var extra := ""
-		if s == SECTION_NAMES.size() - 1:
+		if s == SECTION_ADD64:
 			extra = " | negative-term carries %d" % negative_term_carries
+		elif s == SECTION_DIV64:
+			extra = " | negative numerators %d, %d of them with a zero low word" % [negative_numerators, borrow_free_negatives]
 		print("  %s: %d of %d words equal%s%s" % [SECTION_NAMES[s], section_equal, section_total, extra, first])
 		equal += section_equal
 		total += section_total

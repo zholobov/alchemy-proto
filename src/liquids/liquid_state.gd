@@ -1,0 +1,230 @@
+class_name LiquidState
+extends RefCounted
+## The integer liquid solver's state (liquids design 2026-11-02, section 4;
+## exact arithmetic design 2026-10-20): the particle buffer, the staggered
+## faces with their accumulators, the per-cell sums and fields, the
+## per-cell particle lists, the two changed flags, the substance table and
+## the escaped sums, each a PackedInt32Array in the layout the GPU buffers
+## use, so the twin (src/liquids/twin, one class per stage) and the GLSL
+## stages read the same words at the same offsets. State and accessors
+## only: every stage is a static run(s) over this. Every stored value fits
+## a signed 32-bit word (design B1): set_particle and store assert
+## fits_word, since a PackedInt32Array keeps the low 32 bits of a wider int
+## and reads them back as another number (2^31 reads -2^31), the wrap the
+## GPU would suffer in silence. An unsigned word (an accumulator's or an
+## energy sum's low word) is stored as its 32-bit pattern and read back
+## signed, which LiquidMath's unsigned-word parameters accept.
+
+const PARTICLE_WORDS := LiquidConstants.PARTICLE_WORDS
+
+var width: int
+var height: int
+var cell_count: int
+## The number of substance ids, CellProps.size() (id 0 the empty one): the
+## length of each substance column and the escaped sums' inner dimension.
+var sub_cap: int
+
+## The particle buffer: live * PARTICLE_WORDS words at LiquidConstants'
+## W_* offsets, the GPU buffer's layout; particle i is words i *
+## PARTICLE_WORDS to i * PARTICLE_WORDS + 15.
+var particles := PackedInt32Array()
+var live := 0
+
+## Faces, POS_ONE per tick, signed. u has (width + 1) * height entries,
+## u_index(x, y) = y * (width + 1) + x the face LEFT of cell (x, y), so a
+## cell's left face is u_index(x, y) and its right face u_index(x + 1, y).
+## v has width * (height + 1), v_index(x, y) = y * width + x the face
+## ABOVE cell (x, y), so a cell's top face is v_index(x, y) and its bottom
+## v_index(x, y + 1); y grows downward and v is positive downward. u_old
+## and v_old are stage 5's copies for the FLIP delta.
+var u := PackedInt32Array()
+var v := PackedInt32Array()
+var u_old := PackedInt32Array()
+var v_old := PackedInt32Array()
+
+## Per face, stage 2's accumulators (design B3): Σ vel * weight as two
+## words, lo the unsigned low word (its pattern) and hi the signed carry
+## word, and w the weight sum at WEIGHT_ONE.
+var acc_u_lo := PackedInt32Array()
+var acc_u_hi := PackedInt32Array()
+var acc_u_w := PackedInt32Array()
+var acc_v_lo := PackedInt32Array()
+var acc_v_hi := PackedInt32Array()
+var acc_v_w := PackedInt32Array()
+
+## Per cell, stage 2's sums: the amount of the liquid and sediment
+## particles and of every particle (FRAC_ONE), the mass (FRAC_ONE, Σ
+## (amount * density_q) >> 20) and the energy (ENERGY_ONE) as two words.
+var cell_amount_liquid := PackedInt32Array()
+var cell_amount_all := PackedInt32Array()
+var cell_mass := PackedInt32Array()
+var cell_energy_lo := PackedInt32Array()
+var cell_energy_hi := PackedInt32Array()
+
+## Per cell, the fields stage 3 derives and the later stages read:
+## fill_liquid and fill_all (FRAC_ONE, design 4's two fills), mass
+## (FRAC_ONE), rho (FRAC_ONE, mass over fill_all), inv_rho (2^36 / rho,
+## design B4), type (TYPE_AIR, TYPE_FLUID or TYPE_WALL); the obstacle mask
+## (1 for a wall cell, uploaded by the boundary); the divergence of stage
+## 7; the pressure p, state between substeps and ticks (in the save and
+## the hash), and its Jacobi partner p_next.
+var fill_liquid := PackedInt32Array()
+var fill_all := PackedInt32Array()
+var mass := PackedInt32Array()
+var rho := PackedInt32Array()
+var inv_rho := PackedInt32Array()
+var type := PackedInt32Array()
+var obstacle := PackedInt32Array()
+var div := PackedInt32Array()
+var p := PackedInt32Array()
+var p_next := PackedInt32Array()
+
+## The per-cell particle lists of LiqCellLists: cell c's particles are
+## cell_particles[cell_start[c] .. cell_start[c + 1]) in ascending index
+## order; cell_start has cell_count + 1 entries, cell_particles live.
+var cell_start := PackedInt32Array()
+var cell_particles := PackedInt32Array()
+
+## The changed flags (design 6.4): two, used in turn; flag is the index of
+## the one the current substep writes (a stage sets changed[flag] to 1
+## when it stores a motion value different from the one it read, plan
+## Task 8), the other holds the previous substep's verdict for the
+## driver's skip test, which reads it before the stages run.
+var changed := PackedInt32Array([0, 0])
+var flag := 0
+
+## The substance table the GPU uploads, sub_cap entries indexed by id:
+## density_q, viscosity_q and heat_capacity_q (FRAC_ONE), CellProps'
+## columns.
+var substance_density := PackedInt32Array()
+var substance_viscosity := PackedInt32Array()
+var substance_capacity := PackedInt32Array()
+
+## The escaped sums (design 7.2, 7.5): per cell per substance, at cell *
+## sub_cap + substance, the amount (FRAC_ONE) and energy (ENERGY_ONE, two
+## words) of the gas particles stage 15 converted at the free surface.
+## They accumulate over the tick's substeps, so LiqClear leaves them; the
+## boundary's readback (plan Task 10) copies them and calls clear_escaped
+## (ruling R9 of 2026-11-02).
+var escaped_amount := PackedInt32Array()
+var escaped_energy_lo := PackedInt32Array()
+var escaped_energy_hi := PackedInt32Array()
+
+
+func _init(p_width: int, p_height: int, p_sub_cap: int) -> void:
+	width = p_width
+	height = p_height
+	cell_count = width * height
+	sub_cap = p_sub_cap
+	var u_count := (width + 1) * height
+	var v_count := width * (height + 1)
+	u = _zeros(u_count)
+	v = _zeros(v_count)
+	u_old = _zeros(u_count)
+	v_old = _zeros(v_count)
+	acc_u_lo = _zeros(u_count)
+	acc_u_hi = _zeros(u_count)
+	acc_u_w = _zeros(u_count)
+	acc_v_lo = _zeros(v_count)
+	acc_v_hi = _zeros(v_count)
+	acc_v_w = _zeros(v_count)
+	cell_amount_liquid = _zeros(cell_count)
+	cell_amount_all = _zeros(cell_count)
+	cell_mass = _zeros(cell_count)
+	cell_energy_lo = _zeros(cell_count)
+	cell_energy_hi = _zeros(cell_count)
+	fill_liquid = _zeros(cell_count)
+	fill_all = _zeros(cell_count)
+	mass = _zeros(cell_count)
+	rho = _zeros(cell_count)
+	inv_rho = _zeros(cell_count)
+	type = _zeros(cell_count)
+	obstacle = _zeros(cell_count)
+	div = _zeros(cell_count)
+	p = _zeros(cell_count)
+	p_next = _zeros(cell_count)
+	cell_start = _zeros(cell_count + 1)
+	substance_density = _zeros(sub_cap)
+	substance_viscosity = _zeros(sub_cap)
+	substance_capacity = _zeros(sub_cap)
+	escaped_amount = _zeros(cell_count * sub_cap)
+	escaped_energy_lo = _zeros(cell_count * sub_cap)
+	escaped_energy_hi = _zeros(cell_count * sub_cap)
+
+
+static func fits_word(value: int) -> bool:
+	## The guard of every store (design B1): whether value fits a signed
+	## word, [-2^31, 2^31). A store of anything else into a PackedInt32Array
+	## would keep its low 32 bits and read back a different number, the
+	## wrap the GPU suffers, so set_particle and store assert this instead.
+	return LiquidMath.fits_i32(value)
+
+
+static func store(arr: PackedInt32Array, i: int, value: int) -> void:
+	## A grid store with the guard of B1: arr[i] = value after the assert
+	## that value fits a signed word. The stages store every derived value
+	## through this; an unsigned low word, which LiquidMath returns as a
+	## word by construction, is stored directly as its pattern.
+	assert(fits_word(value), "LiquidState.store: the value does not fit int32")
+	arr[i] = value
+
+
+func particle(i: int, word: int) -> int:
+	## The word at offset word (a W_* constant) of particle i.
+	return particles[i * PARTICLE_WORDS + word]
+
+
+func set_particle(i: int, word: int, value: int) -> void:
+	## Stores value at offset word of particle i after the assert that it
+	## fits a signed word (B1).
+	assert(fits_word(value), "LiquidState.set_particle: the value does not fit int32")
+	particles[i * PARTICLE_WORDS + word] = value
+
+
+func append_particle(words: PackedInt32Array) -> int:
+	## Appends a particle given as its PARTICLE_WORDS words (asserted) and
+	## returns its index, the old live count; the caller has already packed
+	## the words, so their fit is the caller's (LiquidTestHelpers.add
+	## asserts it before packing).
+	assert(words.size() == PARTICLE_WORDS, "LiquidState.append_particle: not PARTICLE_WORDS words")
+	particles.append_array(words)
+	live += 1
+	return live - 1
+
+
+func u_index(x: int, y: int) -> int:
+	## The u face at column x (0 to width) of row y: the face left of cell
+	## (x, y) and right of cell (x - 1, y).
+	return y * (width + 1) + x
+
+
+func v_index(x: int, y: int) -> int:
+	## The v face at row y (0 to height) of column x: the face above cell
+	## (x, y) and below cell (x, y - 1).
+	return y * width + x
+
+
+func cell_of_particle(i: int) -> int:
+	## The cell holding particle i, (pos_y >> POS_SHIFT) * width + (pos_x >>
+	## POS_SHIFT): the positions are non-negative, so the shifts are floors
+	## (B5 forbids only the shift of a negative value).
+	var base := i * PARTICLE_WORDS
+	var cx := particles[base + LiquidConstants.W_POS_X] >> FixedMath.POS_SHIFT
+	var cy := particles[base + LiquidConstants.W_POS_Y] >> FixedMath.POS_SHIFT
+	return cy * width + cx
+
+
+func clear_escaped() -> void:
+	## Zeroes the escaped sums, once per tick after the boundary's readback
+	## has copied them (design 7.2; ruling R9): they accumulate over the
+	## tick's substeps, which is why LiqClear leaves them alone.
+	escaped_amount.fill(0)
+	escaped_energy_lo.fill(0)
+	escaped_energy_hi.fill(0)
+
+
+static func _zeros(n: int) -> PackedInt32Array:
+	## A new array of n zeros.
+	var a := PackedInt32Array()
+	a.resize(n)
+	return a

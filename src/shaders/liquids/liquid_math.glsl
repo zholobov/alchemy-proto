@@ -3,7 +3,10 @@
 // 2026-10-20, sections 3.2 and 5). Every function here is the twin of the
 // LiquidMath function of the same name in src/liquids/liquid_math.gd, written
 // round for round and carry test for carry test, so a divergence between the
-// GPU and the twin is a transcription error and nothing else.
+// GPU and the twin is a transcription error and nothing else; the one
+// exception is div_oriented64, whose twin takes another road, the native law
+// on the joined 64-bit value (ruling R8 of 2026-11-02), to the same quotient,
+// which section (h) of the probe holds equal.
 //
 // This file has no #[compute] header and no #version line: a stage's source
 // names it as `#include "liquid_math.glsl"` and the loader (LiquidShaders,
@@ -91,6 +94,28 @@ int mul_div_oriented(int a, int b, int c) {
     uint mag_b = (b < 0) ? (0u - uint(b)) : uint(b);
     uint q = mul_div_u(mag_a, mag_b, uint(c));
     bool negative = (a < 0) != (b < 0);
+    return negative ? int(0u - q) : int(q);
+}
+
+// sign(v) * (|v| / den) for the two-word signed value v = hi * 2^32 + lo and
+// a positive den (design B5; ruling R8 of 2026-11-02), the form for a face
+// accumulator or any two-word sum: the sign is the high word's; the magnitude
+// is the two's complement negation across the words, the low word negated
+// (0u - lo) and the high word negated less the borrow a non-zero low word
+// costs, since -(hi * 2^32 + lo) = (-hi - 1) * 2^32 + (2^32 - lo) when lo is
+// not 0 and (-hi) * 2^32 when it is; the magnitude divides through udiv64_32,
+// whose caller keeps the quotient under 2^32 (here under 2^31, a signed word,
+// as the twin asserts), and the sign is restored. The twin joins the words and
+// applies the same law natively (div_oriented_i64): the same quotient.
+int div_oriented64(int hi, uint lo, int den) {
+    bool negative = hi < 0;
+    uint mag_hi = uint(hi);
+    uint mag_lo = lo;
+    if (negative) {
+        mag_lo = 0u - lo;
+        mag_hi = (0u - uint(hi)) - ((lo != 0u) ? 1u : 0u);
+    }
+    uint q = udiv64_32(mag_hi, mag_lo, uint(den));
     return negative ? int(0u - q) : int(q);
 }
 

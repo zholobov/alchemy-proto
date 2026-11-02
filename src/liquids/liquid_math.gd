@@ -8,7 +8,11 @@ extends RefCounted
 ## is a transcription error and nothing else. The exceptions, to_i64 and
 ## from_i64, join and split a 64-bit value for the twin's asserts and tests
 ## and have no GLSL form, since no 64-bit type is used on the GPU; fits_i32
-## is the asserts' predicate for a signed word.
+## is the asserts' predicate for a signed word; div_oriented_i64 is the
+## native law of div_oriented on a 64-bit value, which the twin's stages
+## apply to the sums they hold in one int where the GLSL goes through
+## div_oriented64 (ruling R8 of 2026-11-02), the one pair whose two sides
+## take different roads to the same quotient.
 ##
 ## Words: a GDScript int is 64 bits, so a 32-bit word is a convention this
 ## file holds and asserts (B1): an unsigned word is in [0, 2^32) and a
@@ -118,6 +122,40 @@ static func mul_div_oriented(a: int, b: int, c: int) -> int:
 	var result := -q if negative else q
 	assert(fits_i32(result), "LiquidMath.mul_div_oriented: the quotient does not fit a signed word")
 	return result
+
+
+static func div_oriented_i64(num: int, den: int) -> int:
+	## sign(num) * (|num| / den) for a 64-bit signed num and a positive word
+	## den (design B5; ruling R8 of 2026-11-02): the native law of
+	## div_oriented on a value a twin stage holds in one int (a two-word
+	## accumulator joined by to_i64, or a product chain under 2^63 by the
+	## design's bounds), CPU-only like to_i64 and from_i64, with no GLSL
+	## form: the GLSL divides a two-word value through div_oriented64, which
+	## is this law on the words. |num| stays under 2^63 (every sum of
+	## design 4 and 6 does) and the quotient must fit a signed word
+	## (asserted).
+	assert(den > 0 and den <= I32_MAX, "LiquidMath.div_oriented_i64: den is not a positive signed word")
+	var mag := -num if num < 0 else num
+	var q := mag / den
+	var result := -q if num < 0 else q
+	assert(fits_i32(result), "LiquidMath.div_oriented_i64: the quotient does not fit a signed word")
+	return result
+
+
+static func div_oriented64(hi: int, lo: int, den: int) -> int:
+	## sign(v) * (|v| / den) for the two-word signed value v = hi * 2^32 + lo
+	## (hi a signed word, lo an unsigned word in either reading) and a
+	## positive word den (design B5; ruling R8): the GLSL takes the sign
+	## from the high word, forms the magnitude by negation across the words
+	## (the low word negated, the high word negated less the borrow a
+	## non-zero low word costs), divides it through udiv64_32 and restores
+	## the sign; the twin joins the words with to_i64 and applies the same
+	## law natively through div_oriented_i64, reaching the same quotient,
+	## floor(|v| / den) with the sign of v, which must fit a signed word
+	## (asserted there; the GLSL caller keeps it so, as it keeps udiv64_32's
+	## hi under d). The normalise stage divides a face accumulator by its
+	## weight sum through this.
+	return div_oriented_i64(to_i64(hi, lo), den)
 
 
 static func add64(hi_a: int, lo_a: int, hi_b: int, lo_b: int) -> PackedInt32Array:
