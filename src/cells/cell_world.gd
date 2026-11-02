@@ -415,6 +415,12 @@ func energy_share(cell: int, s_moved: int, props: CellProps) -> int:
 	## everything), else mul_div(energy[cell], s_moved, thermal_mass_fine(cell)),
 	## floor, the remainder staying with the cell; 0 when the fine thermal
 	## mass is 0. energy below 2^31 times a fine mass below 2^30 fits.
+	## The floor biases a cell that only gives toward warming (the remainder
+	## stays with it each move, R1): measured 292.997 to 294.613 K over
+	## about fifty ticks for a cell painted with 62_916 quanta of steam every
+	## tick, then steady; accepted at the final review of 2026-11-01. The
+	## unbiased share, rounded to nearest, (2 * E * s + C) / (2 * C), stays
+	## exact and conserving if it ever matters (R2).
 	var c := thermal_mass_fine(cell, props)
 	if c == 0:
 		return 0

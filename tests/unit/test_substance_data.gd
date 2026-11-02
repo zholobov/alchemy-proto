@@ -280,9 +280,9 @@ static func _test_energy_ceiling() -> Dictionary:
 	## 157_950 exceeds 131_072. The fine chain's bound of design 4.3 (the
 	## constants above): density_ppm * heat_capacity_ppm below
 	## 3_906_250_000 for a gas and below 4_000_000_000_000 for every other
-	## phase; the registry's highest are the flammable gas at 1_000 *
-	## 1_000_000 = 1_000_000_000 and crystal at 2_650_000 * 1_000_000 =
-	## 2_650_000_000_000, both inside. The synthetic pairs sit on the
+	## phase; the registry's highest products are printed as information,
+	## not pinned, so a new in-bound substance cannot fail this test (the
+	## final review's minor of 2026-11-01, closed 2026-11-02). The synthetic pairs sit on the
 	## bounds: a gas of 62_499 by 62_500 ppm (3_906_187_500) fits and one
 	## of 62_500 by 62_500 (3_906_250_000, quanta 2^16 by 2^16: 2048 cells
 	## would wrap) is rejected; a solid of 1_999_999 by 2_000_000
@@ -332,11 +332,11 @@ static func _test_energy_ceiling() -> Dictionary:
 	var solid_rejected := not _fine_fits(_fine_def(SubstanceDef.Phase.SOLID, 2_000_000, 2_000_000))
 	var ok := (loaded == paths.size() and loaded > 0 and over.is_empty() and fits == 66_690_000
 		and fits <= ENERGY_CEILING_MILLI and exceeds == 157_950_000 and exceeds > ENERGY_CEILING_MILLI
-		and fine_over.is_empty() and fine_highest_gas == 1_000_000_000 and fine_highest_other == 2_650_000_000_000
+		and fine_over.is_empty()
 		and gas_fits and gas_rejected and solid_fits and solid_rejected)
 	var msg := ("expected every one of the %d listed substances loaded, all at or under %d, diamond 66_690_000 fits, "
-		+ "diamond with latent heat 40_000_000 at 157_950_000 rejected; every product under the fine bounds with the "
-		+ "highest gas 1_000_000_000 and other 2_650_000_000_000, the gas pair 62_499 by 62_500 fits and 62_500 by "
+		+ "diamond with latent heat 40_000_000 at 157_950_000 rejected; every product under the fine bounds (the "
+		+ "highest printed, not pinned), the gas pair 62_499 by 62_500 fits and 62_500 by "
 		+ "62_500 rejected, the solid pair 1_999_999 by 2_000_000 fits and 2_000_000 by 2_000_000 rejected; got %d "
 		+ "loaded, over the ceiling %s, highest %s %d, diamond %d, raised %d; over the fine bounds %s, highest gas %d, "
 		+ "other %d, gas pair %s %s, solid pair %s %s") % [
