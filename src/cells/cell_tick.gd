@@ -45,7 +45,7 @@ var pending: Array = []
 ## room, or one a cell with no free slot refused) and applied_for, the
 ## _paint_applies figure at the event's turn: the first positive figure
 ## on a cell decided the blob's membership, a later event on the same
-## cell logs the room left after the earlier add. A refused add logs 0
+## cell logs its figure against the room the earlier add left. A refused add logs 0
 ## entered beside the figure that shaped the blob, so a recorder
 ## replaying by applied_for reproduces the run (the final review's ruling
 ## of 2026-11-01, closed 2026-11-02). Burner
@@ -177,8 +177,8 @@ func _paint_applies(e: Dictionary) -> int:
 	## refuses the add afterwards: nothing enters, the world counts the
 	## overflow and the event is logged with 0 entered and this figure as
 	## applied_for, the figure having shaped the blob. Taken at the event's
-	## turn: a second powder event on the same cell in a tick sees the room
-	## the first left, and logs that.
+	## turn: a second powder event on the same cell in a tick forms its
+	## figure against the room the first left, and logs that.
 	var cell: int = e["cell"]
 	var amount: int = e["amount"]
 	if e["owner"] == CellWorld.OWNER_POWDER:
