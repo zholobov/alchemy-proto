@@ -455,8 +455,8 @@ Port the 16 tests of `test_gas_pooling_f.gd` under the same names with derived q
 # pooling_energy_follows_mass: the surplus cell at 303 degrees, deficits at 293: energies move by energy_share and
 #   the body's energy total is unchanged to the quantum
 # pooling_sky_entered_energy: a sky body deficit of 100_000 filled with ambient air books entered energy
-#   energy_at(thermal_mass_of(100_000, air), T_AMBIENT_Q): mass (100_000 * 1258) >> 20 == 119,
-#   thermal mass (119 * 251_658) >> 20 == 28, energy (28 * 19_202_048) >> 22 == 128
+#   ambient_energy_of(100_000, air) == mul_div(1378, 29_484, 309_165) == 131 (the fine proportion of the
+#   creation figure; corrected during execution from the coarse chain's 128, see the Task 8 rulings)
 # pooling_trigger_band_quanta: a body whose largest |delta| is exactly (5242 * C) >> 20 is not triggered;
 #   one quantum more is
 # pooling_orientation: a body with one deficit and one surplus swapped in index order gives the mirrored result
