@@ -19,7 +19,9 @@ const BOUNDARY_DIVISOR := 10
 ## cycle over a 1 / substeps fraction of the tick: the rate divides by
 ## TICK_HZ * substeps and the quarter clamp applies per cycle, so a
 ## rate-limited pair conducts about the same per tick whatever the count and
-## the dial changes only how far the clamp lets fast materials spread.
+## the dial changes only how far the clamp lets fast materials spread. A
+## dial of the tick's scalar state: a save carries it with the burner's
+## (exact design P6).
 var substeps := 1
 ## TEMP scale: the absolute temperature a burner cell is held at while the
 ## burner is on, 800 degrees (527 Celsius) by default. The development dial.

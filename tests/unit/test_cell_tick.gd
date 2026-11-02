@@ -55,6 +55,7 @@ static func run_tests() -> Array:
 		_test_hash_repeats(),
 		_test_sleep_exact(),
 		_test_save_load_mid_run(),
+		_test_save_load_substeps(),
 		_test_golden_pour(),
 		_test_golden_puff(),
 		_test_inputs_at_boundary(),
@@ -62,6 +63,7 @@ static func run_tests() -> Array:
 		_test_powder_input_law(),
 		_test_gas_input_law(),
 		_test_input_log_complete(),
+		_test_input_log_refused_add(),
 		_test_conserves_exactly(),
 		_test_scratch_sized_once(),
 	]
@@ -898,18 +900,19 @@ static func _test_sleep_exact() -> Dictionary:
 	return H.result("tick_sleep_exact", ok, msg)
 
 
-static func _loaded_continuation(part: CellTick, save_tick: int, end_tick: int, restore_burner: bool) -> Dictionary:
+static func _loaded_continuation(part: CellTick, save_tick: int, end_tick: int, leave_out: String = "") -> Dictionary:
 	## Runs part to save_tick, copies its world by copy_from into a new
 	## world under a new CellTick (a fresh sleep tracker and fresh passes,
 	## the vessel rebuilt from the copied mask) given the save's scalars,
-	## tick_index and run_seed, and, when restore_burner is set, the heat
-	## pass's burner_on and burner_temperature_q (the save as P6 has it as
-	## built: the arrays plus the tick's scalar state; the final review's
-	## ruling of 2026-11-01), and runs that to end_tick. restore_burner
-	## false is the burner case's Break: the loaded tick keeps a fresh heat
-	## pass's burner, off. Returns the hashes of the save, the load and the
-	## end, whether the continuation had a tick where the hash changed while
-	## fewer than all chunks were active, its tick_index and the loaded world.
+	## tick_index and run_seed and the heat pass's dials, burner_on,
+	## burner_temperature_q and substeps (the save as P6 has it as built:
+	## the arrays plus the tick's scalar state; the final review's ruling of
+	## 2026-11-01 and its minor closed 2026-11-02), and runs that to
+	## end_tick. leave_out names a dial left at the fresh tick's default
+	## instead, a case's Break: "burner" leaves the burner off, "substeps"
+	## leaves substeps at 1. Returns the hashes of the save, the load and the end, whether
+	## the continuation had a tick where the hash changed while fewer than
+	## all chunks were active, its tick_index and the loaded world.
 	for _i in range(save_tick):
 		part.run_tick()
 	var saved := part.world.state_hash()
@@ -919,9 +922,11 @@ static func _loaded_continuation(part: CellTick, save_tick: int, end_tick: int, 
 	var c := CellTick.new(loaded, part.props, v)
 	c.tick_index = save_tick
 	c.run_seed = part.run_seed
-	if restore_burner:
+	if leave_out != "burner":
 		c.heat.burner_on = part.heat.burner_on
 		c.heat.burner_temperature_q = part.heat.burner_temperature_q
+	if leave_out != "substeps":
+		c.heat.substeps = part.heat.substeps
 	var load_hash := loaded.state_hash()
 	var loaded_guard := _run_partly_asleep(c, end_tick - save_tick)
 	return {"saved": saved, "load": load_hash, "end": loaded.state_hash(), "loaded_guard": loaded_guard,
@@ -935,7 +940,7 @@ static func _save_load_case(whole: CellTick, part: CellTick, save_tick: int, end
 	## hash changed while fewer than all chunks were active, and where the
 	## ends differ.
 	var whole_guard := _run_partly_asleep(whole, end_tick)
-	var r := _loaded_continuation(part, save_tick, end_tick, true)
+	var r := _loaded_continuation(part, save_tick, end_tick)
 	return {"whole": whole.world.state_hash(), "saved": r["saved"], "load": r["load"], "end": r["end"],
 		"whole_guard": whole_guard, "loaded_guard": r["loaded_guard"], "tick_index": r["tick_index"],
 		"diff": _world_diff(whole.world, r["world"])}
@@ -961,10 +966,12 @@ static func _test_save_load_mid_run() -> Dictionary:
 	## (the burner on, the floor warming) and the wide puff saved at tick 3
 	## (gas in flight), each copied into a new world under a new CellTick
 	## with the save's scalars (tick_index, run_seed, the heat pass's
-	## burner_on and burner_temperature_q: the tick's state outside the
-	## arrays, P6 as built, the final review's ruling of 2026-11-01) and run
-	## to the scene's end (100, 100 and 60 ticks, the golden scenes'
-	## lengths), hash equal to the uninterrupted run; the load hashes as the
+	## burner_on, burner_temperature_q and substeps: the tick's state outside
+	## the arrays, P6 as built, the final review's ruling of 2026-11-01) and
+	## run to tick 60 (shortened from 100 for the pours on 2026-11-02, the
+	## suite's wall time: the grains have landed and the puff has left well
+	## before, so 60 covers the settling with the vacuity guard met), hash
+	## equal to the uninterrupted run; the load hashes as the
 	## save. Vacuity guard: the uninterrupted run and the loaded
 	## continuation each had a tick where the hash changed while fewer than
 	## all chunks were active. The burner case's Break is pinned as well:
@@ -972,16 +979,51 @@ static func _test_save_load_mid_run() -> Dictionary:
 	## fresh heat pass) cools from tick 2 and ends at another hash. Break:
 	## keep a carry in a pass instead of the world, or drop the burner from
 	## the save (the cold end becomes the pinned end).
-	var pour := _save_load_case(_wide_scene(), _wide_scene(), 2, 100)
-	var hot := _save_load_case(_wide_burner_scene(), _wide_burner_scene(), 2, 100)
-	var cold := _loaded_continuation(_wide_burner_scene(), 2, 100, false)
+	var pour := _save_load_case(_wide_scene(), _wide_scene(), 2, 60)
+	var hot := _save_load_case(_wide_burner_scene(), _wide_burner_scene(), 2, 60)
+	var cold := _loaded_continuation(_wide_burner_scene(), 2, 60, "burner")
 	var puff := _save_load_case(_wide_puff_scene(), _wide_puff_scene(), 3, 60)
 	var cold_differs := int(cold["saved"]) == int(hot["saved"]) and int(cold["end"]) != int(hot["whole"])
-	var ok := _case_holds(pour, 100) and _case_holds(hot, 100) and cold_differs and _case_holds(puff, 60)
+	var ok := _case_holds(pour, 60) and _case_holds(hot, 60) and cold_differs and _case_holds(puff, 60)
 	var msg := ("expected the three scenes loaded as saved, ending as their whole runs, partly asleep while changing, "
 		+ "and the burner scene continued cold ending elsewhere; got pour: %s; burner: %s; cold saved %d end %d; "
 		+ "puff: %s") % [_case_text(pour), _case_text(hot), int(cold["saved"]), int(cold["end"]), _case_text(puff)]
 	return H.result("tick_save_load_mid_run", ok, msg)
+
+
+static func _burner_substeps_scene() -> CellTick:
+	## The 32x16 vessel with the four-column pour and a burner event at
+	## tick 0, the heat pass's substeps dial at 2.
+	var t := _vessel_scene(32, 16)
+	t.apply_inputs(_pour_events(t.world, 0))
+	t.apply_inputs([_burner_event(0, true)])
+	t.heat.substeps = 2
+	return t
+
+
+static func _test_save_load_substeps() -> Dictionary:
+	## P6: the heat pass's substeps is a dial of the tick's scalar state and
+	## the save carries it with burner_on and burner_temperature_q (the
+	## final review's minor of 2026-11-01, closed 2026-11-02). The 32x16
+	## pour with the burner on and substeps 2, saved at tick 2 and continued
+	## to tick 20 with the save's scalars, loads as it saved and hashes as
+	## the uninterrupted run; the same save continued by a tick whose heat
+	## pass kept the default substeps 1 ends elsewhere, which is the Break:
+	## drop substeps from the save (the fresh end becomes the pinned end).
+	var whole := _burner_substeps_scene()
+	for _i in range(20):
+		whole.run_tick()
+	var kept := _loaded_continuation(_burner_substeps_scene(), 2, 20)
+	var fresh := _loaded_continuation(_burner_substeps_scene(), 2, 20, "substeps")
+	var whole_hash := whole.world.state_hash()
+	var ok := (int(kept["load"]) == int(kept["saved"]) and int(kept["end"]) == whole_hash
+		and int(kept["tick_index"]) == 20 and int(fresh["saved"]) == int(kept["saved"])
+		and int(fresh["end"]) != whole_hash)
+	var msg := ("expected the save at tick 2 loaded as saved and ending at the whole run's %d with substeps restored, "
+		+ "tick_index 20, and ending elsewhere with substeps left at 1; got saved %d loaded %d end %d tick_index %d, "
+		+ "fresh saved %d end %d") % [whole_hash, int(kept["saved"]), int(kept["load"]), int(kept["end"]),
+			int(kept["tick_index"]), int(fresh["saved"]), int(fresh["end"])]
+	return H.result("tick_save_load_substeps", ok, msg)
 
 
 static func _test_golden_pour() -> Dictionary:
@@ -1205,6 +1247,83 @@ static func _test_input_log_complete() -> Dictionary:
 		+ "(%s), replay logged %d") % [
 			fresh, a.inputs.size(), zeros, ones, stamped, ha, hb, _world_diff(a.world, b.world), b.inputs.size()]
 	return H.result("tick_input_log_complete", ok, msg)
+
+
+static func _refused_scene() -> Dictionary:
+	## The 16x16 vessel full of air with two more powders authored after the
+	## fixture's seven (chalk and salt, sand's figures) and the cell (8, 8)
+	## holding six portions, every slot taken: air ONE and steam ONE / 16
+	## (gas, no room taken) and sand, ash, gravel and chalk at ONE / 16 each
+	## (room 3 * ONE / 4 = 786_432), each entered at ambient_energy_of.
+	## Returns the tick, the cell and salt's id.
+	var w := CellWorld.new(16, 16)
+	var p := H.make_props()
+	var chalk := p.add_ppm("Chalk", SubstanceDef.Phase.POWDER, 2_500_000, 200_000, 300_000, 10_000_000,
+		Color(0.9, 0.9, 0.85), 1_000_000)
+	var salt := p.add_ppm("Salt", SubstanceDef.Phase.POWDER, 2_500_000, 200_000, 300_000, 10_000_000,
+		Color(0.95, 0.95, 0.95), 1_000_000)
+	var v := Vessel.build(w, H.IRON)
+	H.fill_air(w, p)
+	var cell := w.idx(8, 8)
+	var sixteenth := ONE / 16
+	w.add_with_energy(cell, H.STEAM, sixteenth, CellWorld.OWNER_GAS, w.ambient_energy_of(sixteenth, H.STEAM, p))
+	var powders: Array[int] = [H.SAND, H.ASH, H.GRAVEL, chalk]
+	for sub in powders:
+		w.add_with_energy(cell, sub, sixteenth, CellWorld.OWNER_POWDER, w.ambient_energy_of(sixteenth, sub, p))
+	return {"tick": CellTick.new(w, p, v), "cell": cell, "salt": salt}
+
+
+static func _test_input_log_refused_add() -> Dictionary:
+	## The P1 edge (the final review of 2026-11-01): a paint event refused
+	## by a cell with no free slot enters nothing, and its log entry carries
+	## both figures: amount 0 and energy 0, what entered, and applied_for,
+	## the figure _paint_applies formed before the add (min(amount, room)),
+	## which shaped the blob: the cell's gas was displaced for a fill that
+	## never came. A salt event of ONE for tick 0 on the full cell of
+	## _refused_scene logs amount 0, energy 0 and applied_for 786_432, and
+	## the tick reports one portion overflow. The replay reading: a second
+	## scene fed the log with applied_for as the event's amount hashes equal
+	## to the run after 3 ticks; a third fed the log as it is (amount 0
+	## shapes no blob) hashes elsewhere, which is why the log keeps both
+	## figures for the recorder. Break: log the amount for applied_for, or
+	## decide the blob's membership after the add.
+	var run := _refused_scene()
+	var a: CellTick = run["tick"]
+	var cell: int = run["cell"]
+	var salt: int = run["salt"]
+	var fresh := a.world.state_hash()
+	a.apply_inputs([_event(0, cell, salt, ONE, CellWorld.OWNER_POWDER)])
+	a.run_tick()
+	var overflow_lines := 0
+	for m in a.messages:
+		if m.contains("portion overflows"):
+			overflow_lines += 1
+	var e: Dictionary = a.inputs[0] if a.inputs.size() == 1 else {}
+	var amount := int(e.get("amount", -1))
+	var energy := int(e.get("energy", -1))
+	var applied_for := int(e.get("applied_for", -1))
+	for _i in range(2):
+		a.run_tick()
+	var ha := a.world.state_hash()
+	var by_figure := _refused_scene()
+	var b: CellTick = by_figure["tick"]
+	b.apply_inputs([_event(0, cell, salt, applied_for, CellWorld.OWNER_POWDER)])
+	for _i in range(3):
+		b.run_tick()
+	var hb := b.world.state_hash()
+	var as_logged := _refused_scene()
+	var c: CellTick = as_logged["tick"]
+	c.apply_inputs(a.inputs.duplicate(true))
+	for _i in range(3):
+		c.run_tick()
+	var hc := c.world.state_hash()
+	var ok := (a.inputs.size() == 1 and amount == 0 and energy == 0 and applied_for == 786_432 and overflow_lines == 1
+		and hb == ha and hc != ha and ha != fresh)
+	var msg := ("expected one logged event with amount 0, energy 0 and applied_for 786_432, one overflow line, the "
+		+ "replay by applied_for hashing as the run and the replay as logged elsewhere, the run unlike the fresh %d; "
+		+ "got %d logged (amount %d, energy %d, applied_for %d), %d overflow lines, hashes run %d, by figure %d, "
+		+ "as logged %d") % [fresh, a.inputs.size(), amount, energy, applied_for, overflow_lines, ha, hb, hc]
+	return H.result("tick_input_log_refused_add", ok, msg)
 
 
 static func _test_scratch_sized_once() -> Dictionary:

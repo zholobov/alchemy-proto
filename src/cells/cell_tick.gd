@@ -42,12 +42,13 @@ var messages := PackedStringArray()
 var pending: Array = []
 ## Every due event with its tick, in application order: paint events with
 ## the amount and the energy that entered (0 included: an event without
-## room, or one a cell with no free slot refused, which logs 0 though its
-## applied-for figure shaped the blob, membership being decided before the
-## add; the final review's ruling of 2026-11-01, unreachable with this
-## plan's substances), burner events with their state. The replay record
-## (P1): only events on wall cells or with an owner outside this plan are
-## left out.
+## room, or one a cell with no free slot refused) and applied_for, the
+## figure _paint_applies formed before the add, which decided the blob's
+## membership; a refused add logs 0 entered beside the figure that shaped
+## the blob, so a recorder replaying by applied_for reproduces the run
+## (the final review's ruling of 2026-11-01, closed 2026-11-02). Burner
+## events carry their state. The replay record (P1): only events on wall
+## cells or with an owner outside this plan are left out.
 var inputs: Array = []
 
 
@@ -105,8 +106,9 @@ func _apply_due() -> void:
 	## in a message. A burner event sets heat.burner_on and is logged. The
 	## paint events on non-wall cells with a powder or gas owner are the
 	## inputs of this plan; each is logged with the amount that entered, 0
-	## included (a refused add logs 0, see inputs), so the log is the record
-	## of what entered the tick (P1): the powder events that apply something
+	## included, and the figure it applied for (a refused add logs 0 beside
+	## its figure, see inputs), so the log is the record of what entered the
+	## tick (P1): the powder events that apply something
 	## (_paint_applies > 0)
 	## form one blob, ascending, whose gas the sandbox law displaces first
 	## (_displace_blob_gas); then each event enters _paint_applies of its
@@ -171,8 +173,8 @@ func _paint_applies(e: Dictionary) -> int:
 	## after the blob's gas is displaced, and the figure logged decides the
 	## blob on a replay as it did on the run. A cell without a free slot
 	## refuses the add afterwards: nothing enters, the world counts the
-	## overflow and the event is logged with 0, while its figure, formed here
-	## before the add, has shaped the blob.
+	## overflow and the event is logged with 0 entered and this figure as
+	## applied_for, the figure having shaped the blob.
 	var cell: int = e["cell"]
 	var amount: int = e["amount"]
 	if e["owner"] == CellWorld.OWNER_POWDER:
@@ -184,11 +186,13 @@ func _apply_paint(e: Dictionary) -> void:
 	## Enters _paint_applies of the event's substance at ambient_energy_of,
 	## marks the cell when something entered, and logs the event with the
 	## amount and the energy that entered (both 0 when nothing did: no room,
-	## or the add refused by a cell with no free slot).
+	## or the add refused by a cell with no free slot) and applied_for, the
+	## _paint_applies figure.
 	var cell: int = e["cell"]
 	var sub: int = e["substance"]
 	var own: int = e["owner"]
-	var amount := _paint_applies(e)
+	var applied_for := _paint_applies(e)
+	var amount := applied_for
 	var energy := 0
 	if amount > 0:
 		energy = world.ambient_energy_of(amount, sub, props)
@@ -197,7 +201,8 @@ func _apply_paint(e: Dictionary) -> void:
 			energy = 0
 		else:
 			sleep.mark_cell(cell)
-	inputs.append({"tick": tick_index, "type": "paint", "cell": cell, "substance": sub, "amount": amount, "owner": own, "energy": energy})
+	inputs.append({"tick": tick_index, "type": "paint", "cell": cell, "substance": sub, "amount": amount, "owner": own,
+		"energy": energy, "applied_for": applied_for})
 
 
 func _displace_blob_gas(blob: PackedInt32Array) -> void:
