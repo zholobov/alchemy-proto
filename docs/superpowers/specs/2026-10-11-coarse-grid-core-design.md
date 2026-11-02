@@ -515,7 +515,7 @@ Solver: new `pflip_merge_cells.glsl`, `pflip_apply_edits.glsl`, `pflip_cell_text
 - Gas solver: `src/simulation/vapor_sim.gd`, `src/shaders/fluid_advect.glsl`, `fluid_body_forces.glsl`, `fluid_classify.glsl`, `fluid_damping.glsl`, `fluid_divergence.glsl`, `fluid_gradient.glsl`, `fluid_jacobi.glsl`. `fluid_wall_zero.glsl` stays; the liquid solver dispatches it.
 - `src/simulation/mediator.gd`, `polygon_rasterizer.gd`.
 - All of `src/fields/` and `src/rendering/`.
-- Web: the Web preset in `export_presets.cfg`, `run/main_scene.web` in `project.godot`, `.github/workflows/web-probe.yml` (removed 2026-11-02, ahead of the plan). Taking the public Pages site down is confirmed with the user at that step; it is still up.
+- Web: the Web preset in `export_presets.cfg`, `run/main_scene.web` in `project.godot`, `.github/workflows/web-probe.yml` (removed 2026-11-02, ahead of the plan). The public Pages site and the remote `gh-pages` branch were taken down on 2026-11-02 at the user's request: the branch was deleted and GitHub unpublished the site with it, its API refusing a direct deactivation.
 - `spike/` entirely (removed 2026-11-02, ahead of the plan). `doc/spikes/` and `doc/perf/` stay.
 - Tests tied to removed code: `tests/fluid_test.*`, `tests/unit/test_polygon_rasterizer.gd`, `tests/integration/test_rb_obstacle_mask.gd`; gameplay tests are rewritten per 13.3.
 - The six `@warning_ignore` lines in `src/main.gd` are in code that is rewritten; none may return.
