@@ -25,6 +25,7 @@ const BUSY_MS := 8.0
 ## first tick after the disturbance, within THROUGHPUT_FACTOR of the float
 ## baselines the core design's 10.3 recorded on this machine, 9.2 ms for the
 ## thin pour with 30 active chunks and 13.4 ms for the steam puff with 43.
+## Accepted as unmet by the user on 2026-11-02; the lines stay as they were.
 const FLOAT_POUR_MS := 9.2
 const FLOAT_PUFF_MS := 13.4
 const THROUGHPUT_FACTOR := 1.2

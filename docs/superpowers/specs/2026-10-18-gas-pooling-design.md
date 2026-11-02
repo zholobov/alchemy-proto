@@ -181,7 +181,7 @@ Integer world (commit e5245dc, 2026-10-27; re-run at the documents commit in par
 - settled pile (32x32 sealed, the unit suite): rest tick 8, asleep tick 26 (18 after rest; the float slept 1 after): exact heat sleeping has a longer tail than the half-degree cut, inside the 30-tick window.
 - conservation: exact (rule 12); the sky ledger closes the books to the quantum, every quantum of the puff booked as left.
 
-The G5 miss is recorded, not loosened in code (ruling of 2026-10-27: P5 is binding and the cost is the true cost of the spread steam's rise); it is surfaced to the user at the finish, with a bounded perf pass (per-column parcel lists so the walk visits parcels, not every cell) as the first remedy if one is wanted.
+The G5 miss is recorded, not loosened in code (ruling of 2026-10-27: P5 is binding and the cost is the true cost of the spread steam's rise); it was surfaced to the user at the finish and accepted as unmet for now on 2026-11-02 ("accept throughput for now"), as the 8 ms gate before it; a bounded perf pass (per-column parcel lists so the walk visits parcels, not every cell) is the first remedy if the user reopens it.
 
 ### 9.3 Anchors that moved from the migration plan's text
 
