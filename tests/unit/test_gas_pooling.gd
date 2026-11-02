@@ -44,6 +44,7 @@ static func run_tests() -> Array:
 		_test_full_exit_cell_overflows(),
 		_test_sealed_conserves_exactly(),
 		_test_remainder_to_lowest_giver(),
+		_test_take_all_without_mass_returns_energy(),
 		_test_return_fallback_chain(),
 		_test_energy_follows_mass(),
 		_test_sky_entered_energy(),
@@ -1224,6 +1225,52 @@ static func _test_remainder_to_lowest_giver() -> Dictionary:
 			str(expected_q), str(expected_e), e0, p_body, str(q), str(w.energy), H.total_amount(w, H.AIR),
 			H.total_energy(w), sleep.changed[0], sleep.changed[1]]
 	return H.result("pooling_remainder_to_lowest_giver", ok, msg)
+
+
+static func _test_take_all_without_mass_returns_energy() -> Dictionary:
+	## The energy guard of _return_remainder is reached (the final review's
+	## fixture, 2026-11-01): a take-all delivery that finds the pool's fine
+	## thermal mass 0 carries no energy, and the quantum left goes to the
+	## lowest-index giver. 3x1 sealed, air at ambient: cell 0 ONE + 50_003
+	## (1_098_579: mass 1317, coarse 316, energy e_ambient(316) =
+	## floor(316 * 293 / 64) = 1446, fine (1_098_579 * 316_585_764) >> 30 =
+	## 323_908), cell 1 ONE - 50_000 (998_576: mass 1198, coarse 287,
+	## energy 1313), cell 2 ONE - 3 (1_048_573: mass 1257, coarse 301,
+	## energy 1378); every tau and capacity ONE, ΣQ 3 ONE, p = ONE, deltas
+	## 50_003, -50_000, -3, the first past the band 5242. Cell 0 gives
+	## mul_div(1_098_579, 50_003, 1_098_579) = 50_003 with fine 14_743 and
+	## energy mul_div(1446, 14_743, 323_908) = 65, keeping 1381; D = 50_003
+	## = moved. Cell 1 takes mul_div(50_000, 50_003, 50_003) = 50_000, fine
+	## 14_742, with mul_div(65, 14_742, 14_743) = 64: 1377. Cell 2 takes the
+	## 3 left (mul_div(3, 50_003, 50_003) = 3, the pool's whole holding):
+	## the pool's fine thermal mass is (3 * 316_585_764) >> 30 = 0, so the
+	## share carries nothing and cell 2 stays at 1378 while the pool keeps
+	## the quantum with no matter; the return loop finds the pool empty and
+	## the guard books the quantum to cell 0: 1382. Quantities ONE each,
+	## energies 1382, 1377, 1378, total 4137 before and after, air 3 ONE,
+	## the chunk marked. Break: drop the guard (total 4136), or give the
+	## leftover energy to the last deficit cell (cell 2 at 1379).
+	var w := CellWorld.new(3, 1)
+	var p := H.make_props()
+	_gas(w, 0, 0, H.AIR, ONE + 50_003)
+	_gas(w, 1, 0, H.AIR, ONE - 50_000)
+	_gas(w, 2, 0, H.AIR, ONE - 3)
+	var field := _field(w, p)
+	var e_before := w.energy.duplicate()
+	var e0 := H.total_energy(w)
+	var p_body := _body_pressure(field)
+	var sleep := H.awake(w)
+	GasPooling.new().run(w, p, field, sleep, GasLedger.new())
+	var q := _quantities(w)
+	var ok := (e_before == PackedInt64Array([1446, 1313, 1378]) and e0 == 4137 and p_body == ONE
+		and q == PackedInt64Array([ONE, ONE, ONE]) and w.energy == PackedInt64Array([1382, 1377, 1378])
+		and H.total_amount(w, H.AIR) == 3 * ONE and H.total_energy(w) == 4137 and sleep.changed[0] == 1)
+	var msg := ("expected energies 1446, 1313, 1378 before (4137), p ONE, quantities ONE each after with energies "
+		+ "1382, 1377, 1378, air 3 ONE, energy 4137, chunk marked; got %s before (%d), p %d, quantities %s, energies "
+		+ "%s, air %d, energy %d, changed[0] %d") % [
+			str(e_before), e0, p_body, str(q), str(w.energy), H.total_amount(w, H.AIR), H.total_energy(w),
+			sleep.changed[0]]
+	return H.result("pooling_take_all_without_mass_returns_energy", ok, msg)
 
 
 static func _test_return_fallback_chain() -> Dictionary:

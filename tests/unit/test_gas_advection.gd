@@ -60,6 +60,7 @@ static func run_tests() -> Array:
 		_test_heavy_gas_sinks(),
 		_test_enters_sky_and_stops(),
 		_test_crosses_into_sleeping_chunk(),
+		_test_lists_marked_chunk(),
 		_test_refused_by_full_cell(),
 		_test_carry_erased_when_substance_gone(),
 		_test_greatest_lift_feeds(),
@@ -383,8 +384,10 @@ static func _puffs(sleeping: bool, reverse: bool, ticks: int) -> Dictionary:
 	## ticks ticks of a fresh pass with reverse_units set to reverse: with
 	## sleeping the tracker runs begin_tick each tick and the pass marks what
 	## it changes, else every chunk is marked all each tick. Returns the
-	## world, the tracker, the pass, the hash before the first tick and the
-	## hash after each tick.
+	## world, the tracker, the pass, the hash before the first tick, the
+	## hash after each tick and the vacuity guard: whether some tick changed
+	## the hash while fewer than all chunks were active (never with every
+	## chunk marked all).
 	var p := H.make_props()
 	var w := CellWorld.new(24, 24)
 	H.fill_air(w, p)
@@ -406,14 +409,19 @@ static func _puffs(sleeping: bool, reverse: bool, ticks: int) -> Dictionary:
 	adv.reverse_units = reverse
 	var hashes := PackedInt64Array()
 	var initial := w.state_hash()
+	var guard := false
+	var prev := initial
 	for _t in range(ticks):
 		if sleeping:
 			sleep.begin_tick()
 		else:
 			sleep.mark_all()
 		adv.run(w, p, field, sleep)
-		hashes.append(w.state_hash())
-	return {"world": w, "sleep": sleep, "adv": adv, "initial": initial, "hashes": hashes}
+		var h := w.state_hash()
+		hashes.append(h)
+		guard = guard or H.slept_while_changing(sleep, prev, h)
+		prev = h
+	return {"world": w, "sleep": sleep, "adv": adv, "initial": initial, "hashes": hashes, "guard": guard}
 
 
 static func _test_unit_order_independent() -> Dictionary:
@@ -441,19 +449,24 @@ static func _test_sleeping_exact() -> Dictionary:
 	## puffs over 20 ticks with the tracker sleeping (the pass marking every
 	## exchange and every carry change, so a cell whose carry is short stays
 	## awake) hash equal, after every tick, to the same puffs with every
-	## chunk marked all each tick, and some chunk is asleep at the end of the
-	## sleeping run (the puffs have reached row 0 and rest). Break: stop
-	## marking a cell whose carry changed without a move (the hot puff's
-	## short carry freezes when its chunk sleeps).
+	## chunk marked all each tick. Vacuity guard in the tick suite's form
+	## (the final review of 2026-11-01): the sleeping run had a tick where
+	## the hash changed while fewer than all chunks were active, so the
+	## comparison covers ticks where sleeping and change overlap; and some
+	## chunk is asleep at the end (the puffs have reached row 0 and rest).
+	## Break: stop marking a cell whose carry changed without a move (the hot
+	## puff's short carry freezes when its chunk sleeps).
 	var a := _puffs(true, false, 20)
 	var b := _puffs(false, false, 20)
 	var ha: PackedInt64Array = a["hashes"]
 	var hb: PackedInt64Array = b["hashes"]
 	var sa: ChunkSleep = a["sleep"]
 	var asleep := sa.active_count() < sa.chunk_count
-	var ok := ha == hb and asleep
-	var msg := "expected equal hashes sleeping and awake after each tick with some chunk asleep; got %d and %d at the end, equal per tick %s, active %d of %d" % [
-		ha[19], hb[19], str(ha == hb), sa.active_count(), sa.chunk_count]
+	var guard: bool = a["guard"]
+	var ok := ha == hb and asleep and guard
+	var msg := ("expected equal hashes sleeping and awake after each tick, the sleeping run partly asleep while changing "
+		+ "and some chunk asleep at the end; got %d and %d at the end, equal per tick %s, guard %s, active %d of %d") % [
+		ha[19], hb[19], str(ha == hb), str(guard), sa.active_count(), sa.chunk_count]
 	return H.result("advection_sleeping_exact", ok, msg)
 
 
@@ -962,17 +975,22 @@ static func _test_enters_sky_and_stops() -> Dictionary:
 
 
 static func _test_crosses_into_sleeping_chunk() -> Dictionary:
-	## A target's chunk is never checked; the marks wake it. 1x16 of ambient
-	## air with steam ONE alone at (0,9); two chunks of eight rows, chunk 0
-	## (rows 0 to 7) asleep and chunk 1 active, nothing changed yet. The
-	## steam swaps up at substep 2 (row 8) and at substep 4 into row 7, a
-	## cell of the sleeping chunk, which the exchange marks; a cell of a
-	## sleeping chunk is no origin, so the parcel waits there for the rest
-	## of the tick with carry 0. After one tick: steam at row 7 only,
+	## A target's chunk is never checked; the marks wake it, and the walk
+	## reads the marks live (the final review's ruling of 2026-11-01). 1x16
+	## of ambient air with steam ONE alone at (0,9); two chunks of eight
+	## rows, chunk 0 (rows 0 to 7) asleep and chunk 1 active, nothing
+	## changed yet. The steam (half lift, INC_HALF per substep) swaps up at
+	## substep 2 (row 8) and at substep 4 into row 7, a cell of the sleeping
+	## chunk, which the exchange marks: from substep 5 the walk visits chunk
+	## 0 (changed[0] is 1) and the parcel rises on at substeps 6, 8 and 10
+	## to row 4, where an all-awake walk puts it, the carry after the last
+	## exchange 2 * INC_HALF - POS = 0. After one tick: steam at row 4 only,
 	## changed[0] == 1 and changed[1] == 1, no carry. After begin_tick both
-	## chunks are active and a second tick moves it five cells to row 2.
-	## Break: refuse targets whose chunk sleeps (row 8 after one tick), or
-	## walk sleeping cells (row 4).
+	## chunks are active and a second tick moves it four cells to row 0 at
+	## substeps 2, 4, 6 and 8, where it rests (no cell above). Break: skip
+	## the marked chunk's rows for the rest of the tick (the parcel stalls
+	## at row 7, the hole the final review found), or refuse targets whose
+	## chunk sleeps (row 8).
 	var p := H.make_props()
 	var w := CellWorld.new(1, 16)
 	_air_column(w, 9)
@@ -983,16 +1001,48 @@ static func _test_crosses_into_sleeping_chunk() -> Dictionary:
 	var sleep := H.half_awake(w, 0, 1)
 	var adv := _run(w, p, field, sleep)
 	var rows_1 := _rows_with(w, H.STEAM)
-	var first := (rows_1 == PackedInt32Array([7]) and sleep.changed[0] == 1 and sleep.changed[1] == 1
+	var first := (rows_1 == PackedInt32Array([4]) and sleep.changed[0] == 1 and sleep.changed[1] == 1
 		and _no_carry(w))
 	var changed := "[%d, %d]" % [sleep.changed[0], sleep.changed[1]]
+	var carries_1 := _carries(w)
 	sleep.begin_tick()
 	adv.run(w, p, field, sleep)
 	var rows_2 := _rows_with(w, H.STEAM)
-	var ok := first and sleep.active[0] == 1 and rows_2 == PackedInt32Array([2])
-	var msg := "expected steam at row 7 only with changed [1, 1] and no carry, then row 2 after a second tick with both chunks active; got rows %s, changed %s, carries %s, then rows %s with active[0] %d" % [
-		str(rows_1), changed, _carries(w), str(rows_2), sleep.active[0]]
+	var ok := first and sleep.active[0] == 1 and rows_2 == PackedInt32Array([0]) and _no_carry(w)
+	var msg := "expected steam at row 4 only with changed [1, 1] and no carry, then row 0 after a second tick with both chunks active and no carry; got rows %s, changed %s, carries %s, then rows %s with active[0] %d, carries %s" % [
+		str(rows_1), changed, carries_1, str(rows_2), sleep.active[0], _carries(w)]
 	return H.result("advection_crosses_into_sleeping_chunk", ok, msg)
+
+
+static func _test_lists_marked_chunk() -> Dictionary:
+	## The column list is taken from the chunks the walk visits: active, or
+	## marked this tick by an earlier pass (the heat pass warming a cell, a
+	## link's flux), as an all-awake run lists every column with a lifting
+	## origin (the final review's ruling of 2026-11-01, the same predicate
+	## as the substep walk's). 1x16 of ambient air with steam ONE alone at
+	## (0,11): chunk 1 (rows 8 to 15) inactive but marked (changed[1] set as
+	## a pass of this tick leaves it), chunk 0 active with nothing lifting
+	## (air under air at equal tau). The column is listed (visited_columns
+	## 1) and the steam rises five cells at the half lift, substeps 2, 4, 6,
+	## 8 and 10, to row 6, crossing into chunk 0; both chunks end marked, no
+	## carry. Break: list from the active chunks alone (visited 0, the steam
+	## at row 11 until the next tick).
+	var p := H.make_props()
+	var w := CellWorld.new(1, 16)
+	_air_column(w, 11)
+	_gas(w, 0, 11, H.STEAM, ONE)
+	for y in range(12, 16):
+		_gas(w, 0, y, H.AIR, ONE)
+	var field := _ambient_field(w, p)
+	var sleep := H.half_awake(w, 1, 0)
+	sleep.changed[1] = 1
+	var adv := _run(w, p, field, sleep)
+	var rows := _rows_with(w, H.STEAM)
+	var ok := (adv.visited_columns == 1 and rows == PackedInt32Array([6]) and sleep.changed[0] == 1
+		and sleep.changed[1] == 1 and _no_carry(w))
+	var msg := "expected 1 column visited, steam at row 6 only, changed [1, 1], no carry; got %d, rows %s, changed [%d, %d], carries %s" % [
+		adv.visited_columns, str(rows), sleep.changed[0], sleep.changed[1], _carries(w)]
+	return H.result("advection_lists_marked_chunk", ok, msg)
 
 
 static func _test_refused_by_full_cell() -> Dictionary:

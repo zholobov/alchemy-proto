@@ -38,8 +38,8 @@ var boundary_cells := PackedInt32Array()
 
 ## Writes world.mask and world.wall_substance (wall_id on wall cells, 0
 ## elsewhere) and collects the cell lists; touches nothing else in the world.
-## world is untyped: any world with width, height, idx(), mask and
-## wall_substance serves, so the float and integer worlds share it. Integer
+## world is untyped: build is duck-typed over the world's width, height,
+## idx(), mask and wall_substance, so any world with those serves. Integer
 ## only (P8): the rows and radii are floored integer divisions and the
 ## ellipse test is cross-multiplied, so it is exact where the float form
 ## could land a hair off one on a cell exactly on the ellipse.

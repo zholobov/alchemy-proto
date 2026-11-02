@@ -233,6 +233,10 @@ func compact(cell: int) -> void:
 	## Drops slots whose amount is 0 (R3: there is no dust threshold, a zero
 	## amount is an empty slot) and dissolved portions whose solvent is
 	## dropped, then rewrites the slots densely with solvent links re-pointed.
+	## An orphaned solute's amount goes with its slot: unreachable until
+	## dissolution exists, and the dissolution design (plan 2) must
+	## precipitate before compaction or keep the solute as a room-taking
+	## portion (design 5.2 R3, noted at the final review of 2026-11-01).
 	var base := cell * SLOTS
 	var n := count[cell]
 	var keep := PackedInt32Array()
@@ -380,9 +384,13 @@ func thermal_mass_fine_of(amt: int, sub: int, props: CellProps) -> int:
 	## FINE scale (2^30): (amt * density_q[sub] * heat_capacity_q[sub]) >>
 	## FINE_SHIFT, the triple product of three 2^20 values shifted to 2^30,
 	## floor: one full cell of water is 2^30, of air 309_165. The product
-	## stays in 64 bits for a portion below eight cells of water-dense matter
-	## (room-taking matter never exceeds one cell plus a tick of overfill) and
-	## for any gas within the range table (2048 cells of air is under 2^60).
+	## stays in 64 bits on two bounds the data meets (design 4.3, enforced
+	## over the registry by substance_energy_ceiling): a gas may reach 2048
+	## cells, 2^31 quanta, in one cell, so density_q * heat_capacity_q stays
+	## under 2^32 (density_ppm * heat_capacity_ppm below 3_906_250_000; air
+	## is 1258 * 251_658); room-taking matter stays under two cells, 2^21
+	## quanta (one cell plus a tick of overfill), so its product stays under
+	## 2^42 (the ppm product below 4_000_000_000_000; water is 2^40).
 	return (amt * props.density_q[sub] * props.heat_capacity_q[sub]) >> FINE_SHIFT
 
 

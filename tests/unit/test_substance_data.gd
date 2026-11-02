@@ -21,6 +21,20 @@ static func run_tests() -> Array:
 ## Per-cell energy maximum in thousandths of the energy unit: 2^17 units
 ## (design 4.4), the bound the ceiling rule of design 4.5 enforces on data.
 const ENERGY_CEILING_MILLI := 131_072_000
+## The fine thermal-mass chain's bounds (design 4.3, enforced on data since
+## the final review of 2026-11-01): thermal_mass_fine_of forms amt *
+## density_q * heat_capacity_q in 64 bits. A gas may reach 2048 cells, 2^31
+## quanta, in one cell (the range table), so density_q * heat_capacity_q
+## must stay under 2^32; a quantum is floor(ppm * 2^20 / 10^6), so that
+## holds whenever density_ppm * heat_capacity_ppm is below 2^32 * 10^12 /
+## 2^40 = 10^12 / 2^8 = 3_906_250_000, strictly: at exactly 62_500 by
+## 62_500 the quanta are exactly 2^16 each and 2^31 * 2^32 = 2^63 wraps.
+## Room-taking matter stays under two cells, 2^21 quanta (one cell plus a
+## tick of overfill), so its product must stay under 2^42: density_ppm *
+## heat_capacity_ppm below 4 * 10^12, strictly for the same reason
+## (2_000_000 by 2_000_000 gives 2^21 by 2^21).
+const FINE_GAS_PRODUCT_PPM := 3_906_250_000
+const FINE_MATTER_PRODUCT_PPM := 4_000_000_000_000
 
 
 static func _phase_name(p_phase: SubstanceDef.Phase) -> String:
@@ -233,21 +247,58 @@ static func _energy_at_ceiling_milli(d: SubstanceDef) -> int:
 		+ d.latent_heat_vaporisation_milli) / FixedMath.PPM
 
 
+static func _fine_product_limit(d: SubstanceDef) -> int:
+	## The bound density_ppm * heat_capacity_ppm must stay under for the def's
+	## phase: FINE_GAS_PRODUCT_PPM for a gas, FINE_MATTER_PRODUCT_PPM else.
+	return FINE_GAS_PRODUCT_PPM if d.phase == SubstanceDef.Phase.GAS else FINE_MATTER_PRODUCT_PPM
+
+
+static func _fine_fits(d: SubstanceDef) -> bool:
+	## Whether the def's density and heat capacity product stays under its
+	## phase's fine-chain bound.
+	return d.density_ppm * d.heat_capacity_ppm < _fine_product_limit(d)
+
+
+static func _fine_def(p_phase: SubstanceDef.Phase, p_density_ppm: int, p_heat_capacity_ppm: int) -> SubstanceDef:
+	## A synthetic def with the given phase, density and heat capacity.
+	var d := SubstanceDef.new()
+	d.phase = p_phase
+	d.density_ppm = p_density_ppm
+	d.heat_capacity_ppm = p_heat_capacity_ppm
+	return d
+
+
 static func _test_energy_ceiling() -> Dictionary:
-	## The ceiling rule of design 4.5: for every substance in the registry the
-	## energy of a full cell at the 10,000 degree ceiling, density *
-	## (heat_capacity * 10_000 + latent_heat_fusion + latent_heat_vaporisation),
-	## fits the per-cell maximum of 131_072_000 thousandths (design 4.4), and
-	## the same check rejects a def beyond it. The synthetic def is diamond's
-	## high estimate (density 3.51, heat capacity 0.5, vaporisation 14_000):
-	## 3.51 * (0.5 * 10_000 + 14_000) = 66_690 fits; with the latent heat
-	## raised to 40_000, 3.51 * 45_000 = 157_950 exceeds 131_072.
-	## Break: set a substance's latent_heat_vaporisation_milli to 40_000_000.
+	## Two data rules over the whole registry. The ceiling rule of design
+	## 4.5: for every substance the energy of a full cell at the 10,000
+	## degree ceiling, density * (heat_capacity * 10_000 + latent_heat_fusion
+	## + latent_heat_vaporisation), fits the per-cell maximum of 131_072_000
+	## thousandths (design 4.4), and the same check rejects a def beyond it.
+	## The synthetic def is diamond's high estimate (density 3.51, heat
+	## capacity 0.5, vaporisation 14_000): 3.51 * (0.5 * 10_000 + 14_000) =
+	## 66_690 fits; with the latent heat raised to 40_000, 3.51 * 45_000 =
+	## 157_950 exceeds 131_072. The fine chain's bound of design 4.3 (the
+	## constants above): density_ppm * heat_capacity_ppm below
+	## 3_906_250_000 for a gas and below 4_000_000_000_000 for every other
+	## phase; the registry's highest are the flammable gas at 1_000 *
+	## 1_000_000 = 1_000_000_000 and crystal at 2_650_000 * 1_000_000 =
+	## 2_650_000_000_000, both inside. The synthetic pairs sit on the
+	## bounds: a gas of 62_499 by 62_500 ppm (3_906_187_500) fits and one
+	## of 62_500 by 62_500 (3_906_250_000, quanta 2^16 by 2^16: 2048 cells
+	## would wrap) is rejected; a solid of 1_999_999 by 2_000_000
+	## (3_999_998_000_000) fits and one of 2_000_000 by 2_000_000 (4 *
+	## 10^12, quanta 2^21 by 2^21: two cells would wrap) is rejected. Every
+	## listed resource loads (loaded == paths.size(), above 0). Break: set a
+	## substance's latent_heat_vaporisation_milli to 40_000_000, or author a
+	## gas at density 100_000 ppm with heat capacity 100_000_000 ppm.
 	var registry := load("res://src/substance/substance_registry.gd")
 	var paths: Array = registry.SUBSTANCE_PATHS
 	var over := PackedStringArray()
 	var highest_name := ""
 	var highest := 0
+	var fine_over := PackedStringArray()
+	var fine_highest_gas := 0
+	var fine_highest_other := 0
 	var loaded := 0
 	for path in paths:
 		var d := load(path) as SubstanceDef
@@ -261,6 +312,13 @@ static func _test_energy_ceiling() -> Dictionary:
 			highest_name = d.substance_name
 		if energy > ENERGY_CEILING_MILLI:
 			over.append("%s %d" % [d.substance_name, energy])
+		var product := d.density_ppm * d.heat_capacity_ppm
+		if d.phase == SubstanceDef.Phase.GAS:
+			fine_highest_gas = maxi(fine_highest_gas, product)
+		else:
+			fine_highest_other = maxi(fine_highest_other, product)
+		if not _fine_fits(d):
+			fine_over.append("%s %d" % [d.substance_name, product])
 	var diamond := SubstanceDef.new()
 	diamond.density_ppm = 3_510_000
 	diamond.heat_capacity_ppm = 500_000
@@ -268,10 +326,20 @@ static func _test_energy_ceiling() -> Dictionary:
 	var fits := _energy_at_ceiling_milli(diamond)
 	diamond.latent_heat_vaporisation_milli = 40_000_000
 	var exceeds := _energy_at_ceiling_milli(diamond)
-	var ok := (loaded == 19 and over.is_empty() and fits == 66_690_000 and fits <= ENERGY_CEILING_MILLI
-		and exceeds == 157_950_000 and exceeds > ENERGY_CEILING_MILLI)
-	var msg := ("expected 19 substances all at or under %d, diamond 66_690_000 fits, diamond with "
-		+ "latent heat 40_000_000 at 157_950_000 rejected; got %d loaded, over the ceiling %s, "
-		+ "highest %s %d, diamond %d, raised %d") % [
-			ENERGY_CEILING_MILLI, loaded, over, highest_name, highest, fits, exceeds]
+	var gas_fits := _fine_fits(_fine_def(SubstanceDef.Phase.GAS, 62_499, 62_500))
+	var gas_rejected := not _fine_fits(_fine_def(SubstanceDef.Phase.GAS, 62_500, 62_500))
+	var solid_fits := _fine_fits(_fine_def(SubstanceDef.Phase.SOLID, 1_999_999, 2_000_000))
+	var solid_rejected := not _fine_fits(_fine_def(SubstanceDef.Phase.SOLID, 2_000_000, 2_000_000))
+	var ok := (loaded == paths.size() and loaded > 0 and over.is_empty() and fits == 66_690_000
+		and fits <= ENERGY_CEILING_MILLI and exceeds == 157_950_000 and exceeds > ENERGY_CEILING_MILLI
+		and fine_over.is_empty() and fine_highest_gas == 1_000_000_000 and fine_highest_other == 2_650_000_000_000
+		and gas_fits and gas_rejected and solid_fits and solid_rejected)
+	var msg := ("expected every one of the %d listed substances loaded, all at or under %d, diamond 66_690_000 fits, "
+		+ "diamond with latent heat 40_000_000 at 157_950_000 rejected; every product under the fine bounds with the "
+		+ "highest gas 1_000_000_000 and other 2_650_000_000_000, the gas pair 62_499 by 62_500 fits and 62_500 by "
+		+ "62_500 rejected, the solid pair 1_999_999 by 2_000_000 fits and 2_000_000 by 2_000_000 rejected; got %d "
+		+ "loaded, over the ceiling %s, highest %s %d, diamond %d, raised %d; over the fine bounds %s, highest gas %d, "
+		+ "other %d, gas pair %s %s, solid pair %s %s") % [
+			paths.size(), ENERGY_CEILING_MILLI, loaded, over, highest_name, highest, fits, exceeds, fine_over,
+			fine_highest_gas, fine_highest_other, str(gas_fits), str(gas_rejected), str(solid_fits), str(solid_rejected)]
 	return {"name": "substance_energy_ceiling", "pass": ok, "msg": msg}

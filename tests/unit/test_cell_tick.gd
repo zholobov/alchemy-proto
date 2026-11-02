@@ -136,9 +136,9 @@ static func _burner_event(tick: int, on: bool) -> Dictionary:
 
 static func _run_partly_asleep(t: CellTick, ticks: int) -> bool:
 	## Runs ticks and reports whether on some tick the state hash changed
-	## while fewer than all chunks were active: the run slept somewhere with
-	## work still going on, so a comparison against it is not vacuous. The
-	## hash is taken each tick only until that is seen.
+	## while fewer than all chunks were active (H.slept_while_changing): the
+	## run slept somewhere with work still going on, so a comparison against
+	## it is not vacuous. The hash is taken each tick only until that is seen.
 	var seen := false
 	var prev := t.world.state_hash()
 	for _i in range(ticks):
@@ -146,8 +146,7 @@ static func _run_partly_asleep(t: CellTick, ticks: int) -> bool:
 		if seen:
 			continue
 		var h := t.world.state_hash()
-		if h != prev and t.sleep.active_count() < t.sleep.chunk_count:
-			seen = true
+		seen = H.slept_while_changing(t.sleep, prev, h)
 		prev = h
 	return seen
 
@@ -161,6 +160,14 @@ static func _wide_scene() -> CellTick:
 	## whenever anything changes, measured).
 	var t := _vessel_scene(64, 48)
 	t.apply_inputs(_pour_events(t.world, 0))
+	return t
+
+
+static func _wide_burner_scene() -> CellTick:
+	## The wide pour with a burner event at tick 0: the burner switches on as
+	## the grains start to fall and the vessel warms from its floor.
+	var t := _wide_scene()
+	t.apply_inputs([_burner_event(0, true)])
 	return t
 
 
@@ -852,11 +859,8 @@ static func _sleep_exact_case(burner: bool, ticks: int) -> Dictionary:
 	## tick); returns both hashes and whether a had a tick where the hash
 	## changed while fewer than all chunks were active (hashed only until
 	## seen).
-	var a := _wide_scene()
-	var b := _wide_scene()
-	if burner:
-		a.apply_inputs([_burner_event(0, true)])
-		b.apply_inputs([_burner_event(0, true)])
+	var a := _wide_burner_scene() if burner else _wide_scene()
+	var b := _wide_burner_scene() if burner else _wide_scene()
 	var guard := false
 	var prev := a.world.state_hash()
 	for _i in range(ticks):
@@ -866,8 +870,7 @@ static func _sleep_exact_case(burner: bool, ticks: int) -> Dictionary:
 		if guard:
 			continue
 		var h := a.world.state_hash()
-		if h != prev and a.sleep.active_count() < a.sleep.chunk_count:
-			guard = true
+		guard = H.slept_while_changing(a.sleep, prev, h)
 		prev = h
 	return {"a": a.world.state_hash(), "b": b.world.state_hash(), "guard": guard, "diff": _world_diff(a.world, b.world)}
 
@@ -895,15 +898,18 @@ static func _test_sleep_exact() -> Dictionary:
 	return H.result("tick_sleep_exact", ok, msg)
 
 
-static func _save_load_case(whole: CellTick, part: CellTick, save_tick: int, end_tick: int) -> Dictionary:
-	## Runs whole to end_tick; runs part to save_tick, copies its world by
-	## copy_from into a new world under a new CellTick at that tick_index
-	## (a fresh sleep tracker and fresh passes, the vessel rebuilt from the
-	## copied mask) and runs that to end_tick. Returns the hashes of the
-	## save, the load and both ends, whether each run had a tick where the
-	## hash changed while fewer than all chunks were active, and where the
-	## ends differ.
-	var whole_guard := _run_partly_asleep(whole, end_tick)
+static func _loaded_continuation(part: CellTick, save_tick: int, end_tick: int, restore_burner: bool) -> Dictionary:
+	## Runs part to save_tick, copies its world by copy_from into a new
+	## world under a new CellTick (a fresh sleep tracker and fresh passes,
+	## the vessel rebuilt from the copied mask) given the save's scalars,
+	## tick_index and run_seed, and, when restore_burner is set, the heat
+	## pass's burner_on and burner_temperature_q (the save as P6 has it as
+	## built: the arrays plus the tick's scalar state; the final review's
+	## ruling of 2026-11-01), and runs that to end_tick. restore_burner
+	## false is the burner case's Break: the loaded tick keeps a fresh heat
+	## pass's burner, off. Returns the hashes of the save, the load and the
+	## end, whether the continuation had a tick where the hash changed while
+	## fewer than all chunks were active, its tick_index and the loaded world.
 	for _i in range(save_tick):
 		part.run_tick()
 	var saved := part.world.state_hash()
@@ -912,11 +918,27 @@ static func _save_load_case(whole: CellTick, part: CellTick, save_tick: int, end
 	var v := Vessel.build(loaded, H.IRON)
 	var c := CellTick.new(loaded, part.props, v)
 	c.tick_index = save_tick
+	c.run_seed = part.run_seed
+	if restore_burner:
+		c.heat.burner_on = part.heat.burner_on
+		c.heat.burner_temperature_q = part.heat.burner_temperature_q
 	var load_hash := loaded.state_hash()
 	var loaded_guard := _run_partly_asleep(c, end_tick - save_tick)
-	return {"whole": whole.world.state_hash(), "saved": saved, "load": load_hash, "end": loaded.state_hash(),
-		"whole_guard": whole_guard, "loaded_guard": loaded_guard, "tick_index": c.tick_index,
-		"diff": _world_diff(whole.world, loaded)}
+	return {"saved": saved, "load": load_hash, "end": loaded.state_hash(), "loaded_guard": loaded_guard,
+		"tick_index": c.tick_index, "world": loaded}
+
+
+static func _save_load_case(whole: CellTick, part: CellTick, save_tick: int, end_tick: int) -> Dictionary:
+	## Runs whole to end_tick and part as a _loaded_continuation from
+	## save_tick with the burner state restored. Returns the hashes of the
+	## save, the load and both ends, whether each run had a tick where the
+	## hash changed while fewer than all chunks were active, and where the
+	## ends differ.
+	var whole_guard := _run_partly_asleep(whole, end_tick)
+	var r := _loaded_continuation(part, save_tick, end_tick, true)
+	return {"whole": whole.world.state_hash(), "saved": r["saved"], "load": r["load"], "end": r["end"],
+		"whole_guard": whole_guard, "loaded_guard": r["loaded_guard"], "tick_index": r["tick_index"],
+		"diff": _world_diff(whole.world, r["world"])}
 
 
 static func _case_holds(r: Dictionary, end_tick: int) -> bool:
@@ -935,18 +957,30 @@ static func _case_text(r: Dictionary) -> String:
 
 static func _test_save_load_mid_run() -> Dictionary:
 	## P6 mid-flight: the wide pour saved at tick 2 (grains falling, carries
-	## set) and the wide puff saved at tick 3 (gas in flight), each copied
-	## into a new world under a new CellTick at that tick_index and run to
-	## the scene's end (100 and 60 ticks, the golden scenes' lengths), hash
-	## equal to the uninterrupted run; the load hashes as the save. Vacuity
-	## guard: the uninterrupted run and the loaded continuation each had a
-	## tick where the hash changed while fewer than all chunks were active.
-	## Break: keep a carry in a pass instead of the world.
+	## set), the same pour with a burner event at tick 0 saved at tick 2
+	## (the burner on, the floor warming) and the wide puff saved at tick 3
+	## (gas in flight), each copied into a new world under a new CellTick
+	## with the save's scalars (tick_index, run_seed, the heat pass's
+	## burner_on and burner_temperature_q: the tick's state outside the
+	## arrays, P6 as built, the final review's ruling of 2026-11-01) and run
+	## to the scene's end (100, 100 and 60 ticks, the golden scenes'
+	## lengths), hash equal to the uninterrupted run; the load hashes as the
+	## save. Vacuity guard: the uninterrupted run and the loaded
+	## continuation each had a tick where the hash changed while fewer than
+	## all chunks were active. The burner case's Break is pinned as well:
+	## the same save continued with the loaded tick's burner left off (a
+	## fresh heat pass) cools from tick 2 and ends at another hash. Break:
+	## keep a carry in a pass instead of the world, or drop the burner from
+	## the save (the cold end becomes the pinned end).
 	var pour := _save_load_case(_wide_scene(), _wide_scene(), 2, 100)
+	var hot := _save_load_case(_wide_burner_scene(), _wide_burner_scene(), 2, 100)
+	var cold := _loaded_continuation(_wide_burner_scene(), 2, 100, false)
 	var puff := _save_load_case(_wide_puff_scene(), _wide_puff_scene(), 3, 60)
-	var ok := _case_holds(pour, 100) and _case_holds(puff, 60)
-	var msg := "expected both scenes loaded as saved, ending as their whole runs, partly asleep while changing; got pour: %s; puff: %s" % [
-		_case_text(pour), _case_text(puff)]
+	var cold_differs := int(cold["saved"]) == int(hot["saved"]) and int(cold["end"]) != int(hot["whole"])
+	var ok := _case_holds(pour, 100) and _case_holds(hot, 100) and cold_differs and _case_holds(puff, 60)
+	var msg := ("expected the three scenes loaded as saved, ending as their whole runs, partly asleep while changing, "
+		+ "and the burner scene continued cold ending elsewhere; got pour: %s; burner: %s; cold saved %d end %d; "
+		+ "puff: %s") % [_case_text(pour), _case_text(hot), int(cold["saved"]), int(cold["end"]), _case_text(puff)]
 	return H.result("tick_save_load_mid_run", ok, msg)
 
 

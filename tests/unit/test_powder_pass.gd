@@ -188,7 +188,9 @@ static func _pour_scenario(wd: int, ht: int, ticks: int, grains: int, mixed: boo
 	## the sandbox does; otherwise every chunk is marked all each tick.
 	## Returns the world, the tracker, the energy before the first tick, the
 	## amount and energy painted, the amount per substance and the energy of
-	## every hand-off request over the run, and the last tick's request list.
+	## every hand-off request over the run, the last tick's request list and
+	## the vacuity guard: whether some tick changed the state hash while
+	## fewer than all chunks were active (never with every chunk marked all).
 	var p := H.make_props()
 	var w := CellWorld.new(wd, ht)
 	var bottom := ht - 1
@@ -209,6 +211,8 @@ static func _pour_scenario(wd: int, ht: int, ticks: int, grains: int, mixed: boo
 	var painted_energy := 0
 	var handed_energy := 0
 	var initial_energy := H.total_energy(w)
+	var guard := false
+	var prev := w.state_hash()
 	for t in range(ticks):
 		w.begin_tick()
 		if sleeping:
@@ -227,11 +231,14 @@ static func _pour_scenario(wd: int, ht: int, ticks: int, grains: int, mixed: boo
 		for r in w.spawn_requests:
 			handed_amount[r["substance"]] += r["amount"]
 			handed_energy += r["energy"]
+		var h := w.state_hash()
+		guard = guard or H.slept_while_changing(s, prev, h)
+		prev = h
 	return {
 		"world": w, "sleep": s, "initial_energy": initial_energy,
 		"painted_amount": painted_amount, "painted_energy": painted_energy,
 		"handed_amount": handed_amount, "handed_energy": handed_energy,
-		"last_requests": w.spawn_requests.duplicate(true),
+		"last_requests": w.spawn_requests.duplicate(true), "guard": guard,
 	}
 
 
@@ -767,20 +774,25 @@ static func _test_sleeping_exact() -> Dictionary:
 	## P5: a chunk asleep gives the same state as a chunk visited. The 24x16
 	## mixed pour over 30 ticks with the tracker sleeping (begin_tick each
 	## tick, the pass marking every move and every carry change) hashes equal
-	## to the same pour with every chunk marked all each tick, and some chunk
-	## is asleep at the end of the sleeping run. Break: stop marking a cell
-	## whose carry changed without a move (a slow sink stalls when its chunk
-	## sleeps).
+	## to the same pour with every chunk marked all each tick. Vacuity guard
+	## in the tick suite's form (the final review of 2026-11-01): the
+	## sleeping run had a tick where the hash changed while fewer than all
+	## chunks were active, so the comparison covers ticks where sleeping and
+	## change overlap; and some chunk is asleep at the end. Break: stop
+	## marking a cell whose carry changed without a move (a slow sink stalls
+	## when its chunk sleeps).
 	var a := _pour_scenario(24, 16, 30, 20, true, PowderPass.new(), true)
 	var b := _pour_scenario(24, 16, 30, 20, true, PowderPass.new(), false)
 	var wa: CellWorld = a["world"]
 	var wb: CellWorld = b["world"]
 	var sa: ChunkSleep = a["sleep"]
 	var asleep := sa.active_count() < sa.chunk_count
+	var guard: bool = a["guard"]
 	var same_energy: bool = a["handed_energy"] == b["handed_energy"]
-	var ok := wa.state_hash() == wb.state_hash() and asleep and same_energy
-	var msg := "expected equal hashes sleeping and awake with some chunk asleep; got %d and %d, active %d of %d" % [
-		wa.state_hash(), wb.state_hash(), sa.active_count(), sa.chunk_count]
+	var ok := wa.state_hash() == wb.state_hash() and asleep and guard and same_energy
+	var msg := ("expected equal hashes sleeping and awake, the sleeping run partly asleep while changing and some "
+		+ "chunk asleep at the end; got %d and %d, guard %s, active %d of %d") % [
+		wa.state_hash(), wb.state_hash(), str(guard), sa.active_count(), sa.chunk_count]
 	return H.result("powder_sleeping_exact", ok, msg)
 
 

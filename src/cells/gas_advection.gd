@@ -11,7 +11,8 @@ extends RefCounted
 ##
 ## A tick is RISE_SUBSTEPS substeps over a list of columns made once at the
 ## start of the run: from the refreshed field, every column holding a gas
-## portion with a positive lift in an origin cell of an active chunk. A
+## portion with a positive lift in an origin cell of a walked chunk (_walks:
+## active this tick, or marked this tick by an earlier pass). A
 ## parcel never leaves its column and an exchange changes only the two cells
 ## of one column, so a column off the list stays as it is through the tick
 ## and the list is exact; a uniform atmosphere lists nothing. Each substep
@@ -27,9 +28,17 @@ extends RefCounted
 ## another portion takes over the feeding, rise_carry_sub recording the
 ## feeder. A unit reads and writes only its own cells, so the order of
 ## units is free and reverse_units proves it. Origins are the free and pile
-## cells of active chunks; wall, closed and sky cells are never origins (a
-## sky cell is a target, and entering it ends a parcel's motion), and a cell
-## of a sleeping chunk may be a target. A pair whose permeability is 0 (a
+## cells of the chunks the pass walks: a chunk row is listed and walked when
+## its chunk is active this tick or marked (changed) this tick, the marks
+## read live during the substeps, so a parcel that crosses into a sleeping
+## chunk mid-tick (the exchange marks it) is walked on from the next substep
+## as an all-awake run walks it (the final review's ruling of 2026-11-01: a
+## chunk marked this tick is one a sleeping-off run would visit, so visiting
+## it can only agree; before it the parcel stalled there for the rest of the
+## tick, exact only while a parcel crossed at most one chunk boundary per
+## tick). Wall, closed and sky cells are never origins (a sky cell is a
+## target, and entering it ends a parcel's motion), and a cell of a sleeping
+## chunk may be a target. A pair whose permeability is 0 (a
 ## sealed pile on either side) gives no lift, so a parcel under or inside a
 ## sealed pile is at rest like one under a wall, and its chunk may sleep
 ## (the Task 9 ruling of 2026-10-27); so does a lift under LIFT_EPS_Q.
@@ -99,17 +108,19 @@ func _size_scratch(width: int) -> void:
 
 
 func _list_columns(world: CellWorld, props: CellProps, field: GasField, sleep: ChunkSleep) -> void:
-	## Lists, in ascending order, every column with an origin cell of an
-	## active chunk holding a rising portion (_feeding_slot from the field's
-	## caches). An origin without one is at rest and its carry is cleared
-	## here, so a column off the list holds no carry a substep would have
-	## cleared: the list is exact for the tick.
+	## Lists, in ascending order, every column with an origin cell of a
+	## walked chunk (_walks: active, or marked this tick by an earlier pass,
+	## whose cells the gas pass's snapshot refreshed as well) holding a
+	## rising portion (_feeding_slot from the field's caches). An origin
+	## without one is at rest and its carry is cleared here, so a column off
+	## the list holds no carry a substep would have cleared: the list is
+	## exact for the tick.
 	_columns_n = 0
 	for x in range(world.width):
 		var listed := false
 		var cx := x / CellWorld.CHUNK
 		for cy in range(sleep.chunks_y):
-			if sleep.active[cy * sleep.chunks_x + cx] == 0:
+			if not _walks(sleep, cy * sleep.chunks_x + cx):
 				continue
 			var y1 := mini((cy + 1) * CellWorld.CHUNK, world.height)
 			for y in range(cy * CellWorld.CHUNK, y1):
@@ -127,11 +138,13 @@ func _list_columns(world: CellWorld, props: CellProps, field: GasField, sleep: C
 
 func _rise_column(world: CellWorld, props: CellProps, field: GasField, sleep: ChunkSleep, x: int) -> void:
 	## One column unit of a substep: its origin cells top-down, a chunk row
-	## skipped whole while asleep, each stepped toward the cell above (none
-	## on row 0).
+	## skipped whole while its chunk is neither active nor marked this tick
+	## (_walks, read live: a parcel that entered a sleeping chunk in an
+	## earlier substep marked it, so this substep walks it on), each stepped
+	## toward the cell above (none on row 0).
 	var cx := x / CellWorld.CHUNK
 	for cy in range(sleep.chunks_y):
-		if sleep.active[cy * sleep.chunks_x + cx] == 0:
+		if not _walks(sleep, cy * sleep.chunks_x + cx):
 			continue
 		var y1 := mini((cy + 1) * CellWorld.CHUNK, world.height)
 		for y in range(cy * CellWorld.CHUNK, y1):
@@ -304,6 +317,17 @@ static func _lift(props: CellProps, field: GasField, cell: int, sub: int, u: int
 		return 0
 	var f := clampi(FixedMath.mul_div(d_u - w, FixedMath.FRAC_ONE, d_u), 0, FixedMath.FRAC_ONE)
 	return f if f >= LIFT_EPS_Q else 0
+
+
+static func _walks(sleep: ChunkSleep, chunk: int) -> bool:
+	## Whether the pass walks the chunk: active this tick, or marked this
+	## tick (sleep.changed, read live), a set an all-awake run visits as
+	## well; a chunk neither active nor marked holds no origin with a lift or
+	## a carry (every lift and carry change marks), so skipping it changes
+	## nothing (P5). Reading the marks live keeps the units independent: the
+	## cells a late mark adds to a substep are ones that would have done
+	## nothing, so the order of units still does not matter.
+	return sleep.active[chunk] == 1 or sleep.changed[chunk] == 1
 
 
 static func _is_origin(field: GasField, cell: int) -> bool:

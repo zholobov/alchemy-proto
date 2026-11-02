@@ -87,6 +87,16 @@ static func awake(world: CellWorld) -> ChunkSleep:
 	return s
 
 
+static func slept_while_changing(sleep: ChunkSleep, prev_hash: int, now_hash: int) -> bool:
+	## The vacuity guard of the sleeping-exact and save-load tests (the Task
+	## 11 ruling, the per-pass suites since the final review of 2026-11-01):
+	## whether a tick changed the state hash while fewer than all chunks were
+	## active, so the run slept somewhere with work still going on and a
+	## comparison against it is not vacuous. A run that marks every chunk
+	## never satisfies it.
+	return now_hash != prev_hash and sleep.active_count() < sleep.chunk_count
+
+
 static func half_awake(world: CellWorld, active_first: int, active_second: int) -> ChunkSleep:
 	## A sleep tracker for a two-chunk world with nothing changed and the two
 	## chunks' active flags set directly, as the gas pass tests do.
