@@ -21,7 +21,8 @@ measured fact once. Nothing outside this directory was modified.
 | Local RenderingDevice | created on the first try under both drivers; `--rendering-driver metal` fallback was not needed |
 
 Files: `cpu_throughput.gd`, `cpu_overflow.gd`, `gpu_integer.gd`, `int32_ops.glsl`,
-`int64_ops_ext.glsl`, `int64_ops_arb.glsl`, `diffuse_int32.glsl`. The import step
+`int64_ops_ext.glsl`, `int64_ops_arb.glsl`, `diffuse_int32.glsl`; probe 4 (2026-11-02):
+`gpu_liquid_math.gd`, whose routines are `src/shaders/liquids/liquid_math.glsl`. The import step
 created `.uid` files next to the scripts and `.import` files next to the GLSL
 (the latter are git-ignored). All three scripts run under `-d` with no WARNING
 and no SCRIPT ERROR line; no script uses `@warning_ignore`.
@@ -211,6 +212,34 @@ All values are per dispatch (total / 100). Bad reads: 0.
 
 `PackedByteArray == PackedByteArray` was true for GPU vs CPU under both drivers.
 
+## Probe 4: the liquids' 64-by-32 routine (gpu_liquid_math.gd, windowed)
+
+Date: 2026-11-02 (liquids plan Task 2), the same machine and build, macOS 27.2.0
+by then. The routines of `src/shaders/liquids/liquid_math.glsl` (liquids design
+B6: the restoring 64-by-32 division `udiv64_32` and `umod64_32`, `mul_div_u`,
+`div_oriented`, `mul_div_oriented`, `add64`, `mul64`), spliced into a driver
+kernel held in the script in place of its `#include "liquid_math.glsl"` line and
+compiled from source as probe 3 does; one dispatch of 9261 rows (145 workgroups
+of 64), the row's op choosing the routine, every produced word compared with the
+GDScript twin `LiquidMath` (`src/liquids/liquid_math.gd`). SPIR-V 11040 bytes
+(Metal) / 11032 (Vulkan). The hashed rows are drawn by `FixedMath.hash32`.
+
+| Section | Rows | Words | Metal | Vulkan |
+| --- | --- | --- | --- | --- |
+| (a) the edge set of `test_liquid_math.gd` (the plan's ten rows and the three `inv_rho` quotients of design B4) through `udiv64_32` and `umod64_32` | 13 | 26 | 26 equal | 26 equal |
+| (b) 4096 hashed pairs, `hi` reduced below `d` so the quotient fits, through both | 4096 | 8192 | 8192 equal | 8192 equal |
+| (c) `mul_div_u` on 1024 hashed triples with the quotient under 2^32 and the full-range row (2^32 - 1)^2 / (2^32 - 1) | 1025 | 1025 | 1025 equal | 1025 equal |
+| (d) `div_oriented` and `mul_div_oriented`: the mirror rows, the extremes of the signed word (-2^31 among them) and 1024 hashed signed rows each | 2065 | 2065 | 2065 equal | 2065 equal |
+| (e) `mul64`: the pinned products, the extremes and 1024 hashed signed pairs | 1032 | 2064 | 2064 equal | 2064 equal |
+| (f) `add64`: the pinned carry rows and 1024 hashed terms with signed high words, 396 of them a negative term with a low-word carry (plan Review Focus 5) | 1030 | 2060 | 2060 equal | 2060 equal |
+
+```
+RESULT liquid_math: 15432 of 15432 equal | driver metal
+RESULT liquid_math: 15432 of 15432 equal | driver vulkan
+```
+
+Both runs under `-d` printed no WARNING and no SCRIPT ERROR line and exited 0.
+
 ## Commands run
 
 ```
@@ -220,11 +249,14 @@ godot --path . --headless -d --script tests/perf/exact_arith/cpu_throughput.gd
 godot --path . --headless --script tests/perf/exact_arith/cpu_throughput.gd
 godot --path . -d --script tests/perf/exact_arith/gpu_integer.gd
 godot --path . --rendering-driver vulkan --script tests/perf/exact_arith/gpu_integer.gd
+godot --path . -d --script tests/perf/exact_arith/gpu_liquid_math.gd
+godot --path . -d --rendering-driver vulkan --script tests/perf/exact_arith/gpu_liquid_math.gd
 ```
 
 Run from `/Users/zholobov/src/gd-alchemy-proto`. The `-d` runs are the
 warning-cleanliness runs; the plain `cpu_throughput.gd` run is the timing of
-record. The GPU probe opens a window and quits itself (exit 0).
+record. The GPU probes open a window and quit themselves (exit 0); the two
+`gpu_liquid_math.gd` lines are probe 4's, run on 2026-11-02.
 
 ## Facts established
 
@@ -253,6 +285,7 @@ this build (Godot 4.6.2.stable.official editor binary, a debug build).
 20. Dispatching the 96x72 int32 kernel with a submit, sync and readback every tick costs 0.33-0.38 ms per tick; without the readback 0.14 ms; 100 dispatches in one compute list with one sync and one readback cost 0.005-0.006 ms per dispatch; a 27648-byte `buffer_get_data` alone costs 0.15-0.17 ms.
 21. 50 ticks of the int32 diffusion kernel produced byte-identical buffers on Metal, on Vulkan/MoltenVK and in GDScript (FNV-1a 64 330eed4f14fdf9c1, `hash()` 2823973229), with the sum exactly conserved.
 22. `RenderingServer.get_video_adapter_driver_info()` is not a method in 4.6.2; `OS.get_video_adapter_driver_info()` returns an empty array on macOS.
+23. (Probe 4, 2026-11-02.) The liquids' shared integer routines of `liquid_math.glsl` (the 32-round restoring 64-by-32 division, the two-word multiply-then-divide, the oriented divisions, the two-word add with its carry test, and `imulExtended` as `mul64`) matched their GDScript twin `LiquidMath` word for word in 15432 of 15432 comparisons under both Metal and Vulkan/MoltenVK, the carry across words with a negative term included (396 rows).
 
 ## Not measured (stated for scope only)
 
