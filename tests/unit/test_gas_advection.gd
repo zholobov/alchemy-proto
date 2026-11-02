@@ -744,7 +744,7 @@ static func _test_sealed_pair_rests() -> Dictionary:
 	## parcel under or inside a sealed pile is at rest with carry 0 and its
 	## chunk can sleep, as under a wall. make_props plus Seal (powder with
 	## sand's density and heat capacity, permeability 0 ppm: permeability_q
-	## 0) id 8. (a) 1x2 at ambient: (0,0) seal ONE + air R_MIN_Q, a pile whose
+	## 0) id 9. (a) 1x2 at ambient: (0,0) seal ONE + air R_MIN_Q, a pile whose
 	## perm is mul_div((ONE * 0) >> 20, ONE, ONE) = 0 and whose pore air
 	## reads index 1240; (0,1) steam ONE. The pair permeability min(ONE, 0)
 	## is 0, so the lift is 0 before any carry grows: no column is listed,
@@ -766,7 +766,7 @@ static func _test_sealed_pair_rests() -> Dictionary:
 	var sleep := H.awake(w)
 	var before := w.state_hash()
 	var adv := _run(w, p, field, sleep)
-	var under_ok := (seal == 8 and p.permeability_q[seal] == 0 and field.kind[0] == GasField.KIND_PILE
+	var under_ok := (seal == 9 and p.permeability_q[seal] == 0 and field.kind[0] == GasField.KIND_PILE
 		and field.perm[0] == 0 and field.density[0] == 1240 and H.gas_of(w, 0, 1, H.STEAM) == ONE
 		and H.gas_of(w, 0, 0, H.AIR) == CellWorld.R_MIN_Q and H.gas_of(w, 0, 0, H.STEAM) == 0
 		and _carry_is(w, 1, -1, 0) and sleep.changed[0] == 0 and adv.visited_columns == 0
@@ -788,7 +788,7 @@ static func _test_sealed_pair_rests() -> Dictionary:
 	var inside := "perm %d, (0,1) steam %d, (0,0) steam %d, carries %s, changed[0] %d, visited %d, unchanged %s" % [
 		field2.perm[1], H.gas_of(w2, 0, 1, H.STEAM), H.gas_of(w2, 0, 0, H.STEAM), _carries(w2), sleep2.changed[0],
 		adv2.visited_columns, str(w2.state_hash() == before2)]
-	var msg := ("expected seal id 8 at permeability_q 0, the pile at perm 0 and index 1240, and in both cases nothing "
+	var msg := ("expected seal id 9 at permeability_q 0, the pile at perm 0 and index 1240, and in both cases nothing "
 		+ "moved, no carry, changed[0] 0, 0 columns visited and the hash unchanged; got id %d, permeability_q %d; "
 		+ "under: %s; inside: %s") % [seal, p.permeability_q[seal], under, inside]
 	return H.result("advection_sealed_pair_rests", under_ok and inside_ok, msg)
@@ -981,7 +981,7 @@ static func _test_heavy_gas_sinks() -> Dictionary:
 	## there is no downward sweep. make_props plus Fume (gas, 2400 ppm:
 	## density_q floor(2516.58) = 2516, twice air's, heat capacity 524_288,
 	## thermal mass (2516 * 524_288) >> 20 = 1258, e_ambient floor(1258 * 293
-	## / 64) = 5759) id 8. 1x2 at ambient: fume ONE over air ONE. The air
+	## / 64) = 5759) id 9. 1x2 at ambient: fume ONE over air ONE. The air
 	## weighs 1258 against the fume's index 2516: f = mul_div(1258, ONE, 2516)
 	## = 524_288, half, and at substep 2 the air swaps up whole and the fume
 	## comes down whole, each with its whole energy: air ONE at 1378 at (0,0),
@@ -1002,8 +1002,8 @@ static func _test_heavy_gas_sinks() -> Dictionary:
 	var before := w2.state_hash()
 	var adv2 := _run(w2, p, field2, H.all_active(w2))
 	var alone := w2.state_hash() == before and adv2.visited_columns == 0
-	var ok := fume == 8 and p.density_q[fume] == 2516 and swapped and alone
-	var msg := ("expected fume id 8 at density_q 2516, air ONE at 1378 over fume ONE at 5759 after one tick with no "
+	var ok := fume == 9 and p.density_q[fume] == 2516 and swapped and alone
+	var msg := ("expected fume id 9 at density_q 2516, air ONE at 1378 over fume ONE at 5759 after one tick with no "
 		+ "carry, and fume over an empty cell unchanged with 0 columns visited; got id %d, density_q %d, %s, carries "
 		+ "%s; alone unchanged %s, visited %d") % [
 			fume, p.density_q[fume], _cells_text(w), _carries(w), str(w2.state_hash() == before), adv2.visited_columns]

@@ -12,26 +12,31 @@ const WATER := 4
 const STEAM := 5
 const IRON := 6
 const GRAVEL := 7
+const MERCURY := 8
 
 
 static func make_props() -> CellProps:
-	## Ids: 1 air, 2 sand, 3 ash, 4 water, 5 steam, 6 iron, 7 gravel, authored
-	## in parts per million (design 4.5) through add_ppm, so only the quanta
-	## columns are read by the integer world. Quanta (floor of ppm * 2^20 / 10^6):
-	## air density 1258, heat capacity 251_658, conductivity 20_971; sand
-	## 2_621_440 / 209_715 / 314_572; ash 524_288 / 209_715 / 104_857; water
-	## 1_048_576 / 1_048_576 / 629_145; steam 629 / 524_288 / 20_971; iron
-	## 8_252_293 / 115_343 / 83_886_080; gravel 2_306_867 / 209_715 / 314_572.
-	## Permeability is 1_000_000 ppm for every substance, as the float fixture's
-	## default was.
+	## Ids: 1 air, 2 sand, 3 ash, 4 water, 5 steam, 6 iron, 7 gravel, 8
+	## mercury, authored in parts per million (design 4.5) through add_ppm, so
+	## only the quanta columns are read by the integer world. Quanta (floor of
+	## ppm * 2^20 / 10^6): air density 1258, heat capacity 251_658,
+	## conductivity 20_971; sand 2_621_440 / 209_715 / 314_572; ash 524_288 /
+	## 209_715 / 104_857; water 1_048_576 / 1_048_576 / 629_145; steam 629 /
+	## 524_288 / 20_971; iron 8_252_293 / 115_343 / 83_886_080; gravel
+	## 2_306_867 / 209_715 / 314_572; mercury 14_155_776 / 34_603 / 314_572
+	## (its support 1_000_000 ppm, water's). Permeability is 1_000_000 ppm for
+	## every substance, as the float fixture's default was. Viscosity (liquids
+	## design 6.5) is water's 300_000 ppm, 314_572, and mercury's 150_000 ppm,
+	## 157_286; every other substance leaves the default 0.
 	var p := CellProps.new()
 	p.add_ppm("Air", SubstanceDef.Phase.GAS, 1200, 240_000, 20_000, 0, Color(0.8, 0.8, 0.9), 1_000_000)
 	p.add_ppm("Sand", SubstanceDef.Phase.POWDER, 2_500_000, 200_000, 300_000, 10_000_000, Color(0.85, 0.75, 0.45), 1_000_000)
 	p.add_ppm("Ash", SubstanceDef.Phase.POWDER, 500_000, 200_000, 100_000, 10_000_000, Color(0.4, 0.4, 0.4), 1_000_000)
-	p.add_ppm("Water", SubstanceDef.Phase.LIQUID, 1_000_000, 1_000_000, 600_000, 1_000_000, Color(0.2, 0.5, 0.9), 1_000_000)
+	p.add_ppm("Water", SubstanceDef.Phase.LIQUID, 1_000_000, 1_000_000, 600_000, 1_000_000, Color(0.2, 0.5, 0.9), 1_000_000, 300_000)
 	p.add_ppm("Steam", SubstanceDef.Phase.GAS, 600, 500_000, 20_000, 0, Color(0.9, 0.9, 0.95), 1_000_000)
 	p.add_ppm("Iron", SubstanceDef.Phase.SOLID, 7_870_000, 110_000, 80_000_000, 10_000_000, Color(0.5, 0.5, 0.55), 1_000_000)
 	p.add_ppm("Gravel", SubstanceDef.Phase.POWDER, 2_200_000, 200_000, 300_000, 10_000_000, Color(0.55, 0.5, 0.45), 1_000_000)
+	p.add_ppm("Mercury", SubstanceDef.Phase.LIQUID, 13_500_000, 33_000, 300_000, 1_000_000, Color(0.78, 0.8, 0.85), 1_000_000, 150_000)
 	return p
 
 

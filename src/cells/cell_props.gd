@@ -22,17 +22,23 @@ var support_strength_q := PackedInt64Array([0])
 ## FRAC: how freely gas passes through a packed cell of the substance,
 ## FRAC_ONE fully, 0 sealed.
 var permeability_q := PackedInt64Array([0])
+## FRAC: the liquid's viscosity, the rate the liquid solver's stage 11
+## diffuses face velocity by (liquids design 2026-11-02, 6.5); 0 where none
+## is authored, as for every solid, powder and gas.
+var viscosity_q := PackedInt64Array([0])
 ## Id of the substance named "Air", the atmosphere; 0 when absent.
 var air_id: int = 0
 
 
 func add_ppm(p_name: String, p_phase: int, p_density_ppm: int, p_heat_capacity_ppm: int,
 		p_conductivity_ppm: int, p_support_strength_ppm: int, p_color: Color,
-		p_permeability_ppm: int) -> int:
+		p_permeability_ppm: int, p_viscosity_ppm: int = 0) -> int:
 	## Appends a substance authored in parts per million (design 4.5) and
 	## returns its id. Each quanta column holds FixedMath.from_ppm of its
 	## value (FRAC scale, floor, integer arithmetic only); every column grows
-	## by one, so all stay the size of names.
+	## by one, so all stay the size of names. The viscosity comes last and
+	## defaults to 0, so a caller that authors none (a solid, a powder, a
+	## gas) passes nothing.
 	names.append(p_name)
 	phase.append(p_phase)
 	colors.append(p_color)
@@ -41,6 +47,7 @@ func add_ppm(p_name: String, p_phase: int, p_density_ppm: int, p_heat_capacity_p
 	conductivity_q.append(FixedMath.from_ppm(p_conductivity_ppm))
 	support_strength_q.append(FixedMath.from_ppm(p_support_strength_ppm))
 	permeability_q.append(FixedMath.from_ppm(p_permeability_ppm))
+	viscosity_q.append(FixedMath.from_ppm(p_viscosity_ppm))
 	var id := names.size() - 1
 	if p_name == "Air":
 		air_id = id
@@ -64,8 +71,9 @@ static func from_substances(defs: Array) -> CellProps:
 	for i in range(1, defs.size()):
 		var d := defs[i] as SubstanceDef
 		if d == null:
-			props.add_ppm("", 0, 0, 0, 0, 0, Color.TRANSPARENT, 0)
+			props.add_ppm("", 0, 0, 0, 0, 0, Color.TRANSPARENT, 0, 0)
 			continue
 		props.add_ppm(d.substance_name, d.phase, d.density_ppm, d.heat_capacity_ppm,
-			d.conductivity_thermal_ppm, d.support_strength_ppm, d.base_color, d.permeability_ppm)
+			d.conductivity_thermal_ppm, d.support_strength_ppm, d.base_color, d.permeability_ppm,
+			d.viscosity_ppm)
 	return props

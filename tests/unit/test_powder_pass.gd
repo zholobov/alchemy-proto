@@ -1481,7 +1481,7 @@ static func _test_swap_full_target_no_leak() -> Dictionary:
 
 static func _test_swap_lowest_slot_on_tie() -> Dictionary:
 	## P3: a tie between lighter powders of equal density is broken by the
-	## lowest slot. make_props plus Ash2 (ash's ppm values, id 8). Sand ONE
+	## lowest slot. make_props plus Ash2 (ash's ppm values, id 9). Sand ONE
 	## over a full cell of ash 524_288 (slot 0) and Ash2 524_288 (slot 1),
 	## both at density_q 524_288: d_dst = 262_144 + 262_144 = 524_288, f =
 	## F_SAND_ASH 838_860, increment 52_428; the carry reaches 104_856 at
@@ -1496,7 +1496,7 @@ static func _test_swap_lowest_slot_on_tie() -> Dictionary:
 	var p := H.make_props()
 	var ash2 := p.add_ppm("Ash2", SubstanceDef.Phase.POWDER, 500_000, 200_000, 100_000, 10_000_000, Color.WHITE, 1_000_000)
 	var results: Array[String] = []
-	var ok := ash2 == 8 and p.density_q[ash2] == p.density_q[H.ASH]
+	var ok := ash2 == 9 and p.density_q[ash2] == p.density_q[H.ASH]
 	for first_is_ash: bool in [true, false]:
 		var w := CellWorld.new(1, 2)
 		var top := w.idx(0, 0)
@@ -1522,7 +1522,7 @@ static func _test_swap_lowest_slot_on_tie() -> Dictionary:
 		ok = ok and case_ok
 		results.append("first %d up: %s (top %s carry %d, bottom %s carry %d)" % [
 			first, str(case_ok), _powder_cells(w), w.fall_carry[top], _row(w, 1), w.fall_carry[bottom]])
-	var msg := "expected Ash2 id 8 at ash's density and, in both slot orders, the slot-0 powder swapped up (524_288 of it over the sand's 524_288 left, top carry 26_214, bottom carry 0); got id %d, density_q %d vs %d, %s" % [
+	var msg := "expected Ash2 id 9 at ash's density and, in both slot orders, the slot-0 powder swapped up (524_288 of it over the sand's 524_288 left, top carry 26_214, bottom carry 0); got id %d, density_q %d vs %d, %s" % [
 		ash2, p.density_q[ash2], p.density_q[H.ASH], "; ".join(results)]
 	return H.result("powder_swap_lowest_slot_on_tie", ok, msg)
 

@@ -1,0 +1,169 @@
+class_name LiquidConstants
+extends RefCounted
+## The integer liquid solver's constants (liquids design 2026-11-02,
+## sections 3 to 7 and 13), one place for the twin, the bridge and the GLSL
+## transcription: every quantum is derived in its comment from the scales
+## of FixedMath (exact arithmetic design 4.1) and the design's rates, as an
+## integer rational (exact R4). The builder's values at the end (the Jacobi
+## count, the rest speed, the stiffness, the spigot spread and the erosion
+## pair) start where the design says and are re-pinned by the probes and
+## tests named beside them. test_liquid_constants.gd holds every value by
+## equality and the pressure bound of design B4 as a range test.
+
+## Substeps per cell tick (design 3): the physics frame runs at 60 Hz, the
+## tick every sixth frame (CellsSandbox.TICK_FRAMES), two substeps per
+## frame, so 6 * 2 = 12. A rate per second divides by TICK_HZ *
+## SUBSTEPS_PER_TICK = 120 as an integer rational.
+const SUBSTEPS_PER_TICK := 12
+
+## The particle struct (design 4): 16 int32 words, 64 bytes, at the offsets
+## below; the GPU buffer and the twin's PackedInt32Array share the layout,
+## so an offset is the same number in GLSL.
+const PARTICLE_WORDS := 16
+## Position, POS_ONE, inside the grid (0 to width * POS_ONE).
+const W_POS_X := 0
+const W_POS_Y := 1
+## Velocity, POS_ONE per tick, signed, at most VEL_CAP_Q in each axis.
+const W_VEL_X := 2
+const W_VEL_Y := 3
+## Substance id (1 to 255) and kind (KIND_LIQUID, KIND_GAS, KIND_SEDIMENT).
+const W_SUBSTANCE := 4
+const W_KIND := 5
+## Amount, FRAC_ONE, 1 to FRAC_ONE; 0 is dead and compacted away.
+const W_AMOUNT := 6
+## Energy, ENERGY_ONE, at most the per-cell ceiling (exact 4.4).
+const W_ENERGY := 7
+## Two dissolved slots, a substance id and an amount at FRAC_ONE each.
+const W_SOLUTE_A := 8
+const W_SOLUTE_AMT_A := 9
+const W_SOLUTE_B := 10
+const W_SOLUTE_AMT_B := 11
+## The advection remainders of stage 14 (design 6.1), POS_ONE, under
+## SUBSTEPS_PER_TICK in magnitude, kept as the powder and gas passes keep
+## their carries.
+const W_CARRY_X := 12
+const W_CARRY_Y := 13
+## Two reserved words, zero; the hash covers them.
+const W_RESERVED_0 := 14
+const W_RESERVED_1 := 15
+
+## The speed cap (design 4): 10 cells per tick in each axis, 10 * POS_ONE =
+## 10 * 65_536.
+const VEL_CAP_Q := 655_360
+
+## Gravity per substep (design 4, exact R4): 60 cells per second squared as
+## POS_ONE per tick, per substep: (60 * POS_ONE) / (TICK_HZ * TICK_HZ *
+## SUBSTEPS_PER_TICK) = (60 * 65_536) / (10 * 10 * 12) = 3_932_160 / 1200 =
+## 3276.8, floor 3276. Stage 6 adds it to every v face with a fluid side;
+## stage 14 applies the same quantum to a particle in an AIR cell (design
+## 6.2), so free flight and the pool share one gravity.
+const GRAVITY_SUBSTEP_Q := 3276
+
+## The bilinear weight quantum (design B2): a weight is the product of two
+## POS_ONE fractions (each 0 to 65_536) shifted down by WEIGHT_SHIFT, so a
+## full weight is (65_536 * 65_536) >> 16 = 65_536 = WEIGHT_ONE and a
+## particle's four weights sum to WEIGHT_ONE up to their floors. vel *
+## weight is at most VEL_CAP_Q * WEIGHT_ONE = 42_949_672_960, one 64-bit
+## product; 32 particles at the cap on one face sum to 1_374_389_534_720,
+## past 2^31, the two-word accumulator of B3 (hi word 320, lo word 0).
+const WEIGHT_SHIFT := 16
+const WEIGHT_ONE := 65_536
+
+## The inverse density of a cell (design 6.3, B4): inv_rho = (FRAC_ONE <<
+## INV_RHO_SHIFT) / rho = 2^36 / rho with rho at FRAC_ONE, so water (2^20)
+## gives 2^16 = 65_536, mercury (14_155_776) 4854 and steam (629)
+## 109_251_950; four steam weights in a Jacobi row sum to 437_007_800,
+## under 2^31. No 32-bit word holds 2^36, so the GPU forms the quotient as
+## udiv64_32(16, 0, rho) and the twin the same. Pressure is in
+## water-velocity quanta: the gradient stage subtracts (dp * inv_rho_face)
+## >> INV_RHO_SHIFT from a face, so a difference of one across a water face
+## (inv_rho 2^16) moves it by one velocity quantum, water's hydrostatic step
+## per row is GRAVITY_SUBSTEP_Q itself and mercury's is (3276 << 16) / 4854
+## = 44_230; liquid_range_pressure_bound (test_liquid_constants.gd) pins
+## the bound of B4 from these.
+const INV_RHO_SHIFT := 16
+
+## A cell is FLUID when its fill_all reaches half a cell (design 6.1 stage
+## 3): FRAC_ONE / 2 = 524_288.
+const FLUID_FILL_Q := 524_288
+
+## The PIC/FLIP blend (design 6.1 stage 13): 19 / 20, the float solver's
+## 0.95 as an integer rational, a numerical constant the same for every
+## liquid.
+const FLIP_NUM := 19
+const FLIP_DEN := 20
+
+## The pressure stopping rule (design 6.3): a Jacobi write is kept only when
+## it differs from the current value by more than one quantum, so a
+## converged solve reproduces itself exactly and is a fixed point.
+const P_SETTLE_Q := 1
+
+## The merge's slots per cell (design 7.2): up to 4 keyed by (substance,
+## kind); a fifth is an error the build logs with nothing dropped.
+const MERGE_SLOTS := 4
+
+## Merging and splitting at the tick boundary (design 5): a cell holding
+## more than MERGE_ABOVE particles merges its two lowest-index matching
+## particles; a cell under SPLIT_BELOW splits a particle above FRAC_ONE / 8
+## (SPAWN_AMOUNT_Q) in two at the same position offset by SPLIT_OFFSET_Q =
+## POS_ONE / 8 = 8192 on the axis the hash chooses.
+const MERGE_ABOVE := 16
+const SPLIT_BELOW := 4
+const SPLIT_OFFSET_Q := 8192
+
+## The amount of a spawned particle (design 5, 6.7): eight per cell is the
+## target density (CellWorld.PARTICLES_PER_CELL), so FRAC_ONE / 8 =
+## 131_072; chemistry may shrink any particle below it.
+const SPAWN_AMOUNT_Q := 131_072
+
+## Cell types (design 6.1 stage 3): WALL from the obstacle mask, FLUID
+## where fill_all >= FLUID_FILL_Q, else AIR.
+const TYPE_AIR := 0
+const TYPE_FLUID := 1
+const TYPE_WALL := 2
+
+## Particle kinds (design 5), the cell world's (core 4.3) re-exported so
+## the solver, the bridge and the GLSL name one set.
+const KIND_LIQUID := CellWorld.KIND_LIQUID
+const KIND_GAS := CellWorld.KIND_GAS
+const KIND_SEDIMENT := CellWorld.KIND_SEDIMENT
+
+## Jacobi iterations per substep (design 6.3, exact S2; the builder's,
+## design 13): the float solver's 40 as the starting value; probe 1 of
+## design 10, tests/perf/liquids/twin_probe.gd (plan Task 9), pins it and
+## writes its figures here.
+const JACOBI_ITERATIONS := 40
+
+## The rest rule's speed (design 6.4; the builder's, design 13): a hundredth
+## of a cell per tick as the starting value, POS_ONE / 100 = 655.36, floor
+## 655; probe 2 of design 10 (twin_probe.gd, plan Task 9) pins it among
+## 164, 328, 655, 1311 and 2621. The sediment rest handoff reads under 8 *
+## REST_SPEED_Q, a tenth of a cell per tick (design 7.5).
+const REST_SPEED_Q := 655
+
+## The density correction's stiffness (design 6.1 stage 7; the builder's):
+## a fluid cell with fill_all above FRAC_ONE adds (fill_all - FRAC_ONE) *
+## DENSITY_STIFFNESS_Q >> 20 to its divergence, so the constant is the
+## FRAC_ONE fraction of the excess fed back per substep: 2^15, a 1 / 32, as
+## the starting value (the float solver's 500 becomes this quantum
+## rational); the twin probe's part (c) (twin_probe.gd, plan Task 9) pins
+## it among 8192, 32_768 and 131_072.
+const DENSITY_STIFFNESS_Q := 32_768
+
+## The spigot's cone (design 6.7; the builder's, design 13): the
+## perpendicular perturbation as a FRAC_ONE fraction of the aim speed, a
+## tenth, 2^20 / 10 = 104_857.6 rounded to 104_858, as the starting value;
+## the sandbox tunes it by eye (plan Task 23) and spigot_spread_perpendicular
+## (plan Task 8) holds the value in force.
+const SPIGOT_SPREAD_Q := 104_858
+
+## Erosion (core 6.3 as integer rationals, design 7.5; the builder's):
+## EROSION_K = 8 cells per second as POS_ONE per tick, 8 * 65_536 / 10 =
+## 52_428.8, floor 52_428, the critical speed being isqrt(EROSION_K_Q *
+## EROSION_K_Q * (rho_p - rho_l) / rho_l); EROSION_RATE = half a cell per
+## second as a FRAC_ONE amount per tick, 2^20 / 2 / 10 = 52_428.8, floor
+## 52_428. Both are starting values pinned by handoff_erosion_quanta (plan
+## Task 14: v_crit 64_210 and 53_718 eroded for sand in water at a speed
+## of 130_000) and tuned by eye in the sandbox.
+const EROSION_K_Q := 52_428
+const EROSION_RATE_TICK_Q := 52_428

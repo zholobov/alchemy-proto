@@ -15,6 +15,7 @@ static func run_tests() -> Array:
 		_test_permeability(),
 		_test_quanta_arrays(),
 		_test_from_substances_quanta(),
+		_test_viscosity_column(),
 	]
 
 
@@ -23,10 +24,10 @@ static func _phase_name(p_phase: int) -> String:
 
 
 static func _column_sizes(p: CellProps) -> Array[int]:
-	## The size of every column: names, phase, colors, then the five quanta
+	## The size of every column: names, phase, colors, then the six quanta
 	## columns.
 	return [p.names.size(), p.phase.size(), p.colors.size(), p.density_q.size(), p.heat_capacity_q.size(),
-		p.conductivity_q.size(), p.support_strength_q.size(), p.permeability_q.size()]
+		p.conductivity_q.size(), p.support_strength_q.size(), p.permeability_q.size(), p.viscosity_q.size()]
 
 
 static func _test_ids_and_lookup() -> Dictionary:
@@ -35,12 +36,12 @@ static func _test_ids_and_lookup() -> Dictionary:
 	## 110_000 ppm is floor(115_343.36) = 115_343, water support 1_000_000
 	## ppm is FRAC_ONE. Break: start ids at 0, or append the ppm unconverted.
 	var p := H.make_props()
-	var ok := (p.size() == 8 and p.id_of("Sand") == H.SAND and p.id_of("Nothing") == 0
+	var ok := (p.size() == 9 and p.id_of("Sand") == H.SAND and p.id_of("Nothing") == 0
 		and p.air_id == H.AIR and p.density_q[H.SAND] == 2_621_440
 		and p.heat_capacity_q[H.IRON] == 115_343
 		and p.phase[H.STEAM] == SubstanceDef.Phase.GAS
 		and p.support_strength_q[H.WATER] == 1_048_576)
-	var msg := ("expected size 8, Sand %d, Nothing 0, air_id %d, sand density_q 2_621_440, iron heat_capacity_q "
+	var msg := ("expected size 9, Sand %d, Nothing 0, air_id %d, sand density_q 2_621_440, iron heat_capacity_q "
 		+ "115_343, steam phase GAS, water support_strength_q 1_048_576; got size %d, Sand %d, Nothing %d, air_id %d") % [
 			H.SAND, H.AIR, p.size(), p.id_of("Sand"), p.id_of("Nothing"), p.air_id]
 	if p.size() > H.IRON:
@@ -105,12 +106,12 @@ static func _test_null_entry_and_no_air() -> Dictionary:
 static func _test_permeability() -> Dictionary:
 	## The permeability column (how freely gas passes through a packed cell:
 	## FRAC_ONE fully, 0 sealed): the empty id 0 is sealed, add_ppm takes the
-	## value last (Clay at 0 ppm is sealed), and from_substances copies the
-	## def's value (250_000 ppm is 262_144) and seals a null entry. Break:
-	## drop the parameter, or skip the copy in from_substances.
+	## value after the colour (Clay at 0 ppm is sealed), and from_substances
+	## copies the def's value (250_000 ppm is 262_144) and seals a null entry.
+	## Break: drop the parameter, or skip the copy in from_substances.
 	var p := H.make_props()
 	var clay := p.add_ppm("Clay", SubstanceDef.Phase.POWDER, 2_000_000, 200_000, 300_000, 10_000_000, Color.WHITE, 0)
-	var ok := clay == 8 and p.permeability_q.size() == 9
+	var ok := clay == 9 and p.permeability_q.size() == 10
 	var column := "column size %d" % p.permeability_q.size()
 	if ok:
 		ok = p.permeability_q[0] == 0 and p.permeability_q[H.SAND] == 1_048_576 and p.permeability_q[clay] == 0
@@ -121,7 +122,7 @@ static func _test_permeability() -> Dictionary:
 	var built := CellProps.from_substances([null, water, null, quarter]).permeability_q
 	var expected := PackedInt64Array([0, 1_048_576, 0, 262_144])
 	ok = ok and built == expected
-	var msg := ("expected Clay id 8, column [0] 0, sand 1_048_576, Clay 0, "
+	var msg := ("expected Clay id 9, column [0] 0, sand 1_048_576, Clay 0, "
 		+ "from_substances [null, water, null, def 250_000 ppm] column %s; "
 		+ "got Clay id %d, %s, from_substances column %s") % [expected, clay, column, built]
 	return H.result("props_permeability", ok, msg)
@@ -132,13 +133,13 @@ static func _test_quanta_arrays() -> Dictionary:
 	## (floor of ppm * 2^20 / 10^6): air's 1200 ppm density is 1258 quanta,
 	## 240_000 ppm heat capacity 251_658, 20_000 ppm conductivity 20_971,
 	## support 0, 1_000_000 ppm permeability 1_048_576; the empty id 0 is 0 in
-	## every column and every column (names, phase, colors and the five
+	## every column and every column (names, phase, colors and the six
 	## quanta) has two entries. Break: append the ppm value unconverted, or
 	## skip a column.
 	var p := CellProps.new()
 	var id := p.add_ppm("Air", SubstanceDef.Phase.GAS, 1200, 240_000, 20_000, 0, Color.WHITE, 1_000_000)
 	var sizes := _column_sizes(p)
-	var all_two: Array[int] = [2, 2, 2, 2, 2, 2, 2, 2]
+	var all_two: Array[int] = [2, 2, 2, 2, 2, 2, 2, 2, 2]
 	var ok := id == 1 and p.air_id == 1 and p.size() == 2 and sizes == all_two
 	var expected: Array[int] = [1258, 251_658, 20_971, 0, 1_048_576]
 	var got: Array[int] = []
@@ -172,7 +173,7 @@ static func _test_from_substances_quanta() -> Dictionary:
 	var p := CellProps.from_substances(defs)
 	var sand := p.id_of("Sand")
 	var sizes := _column_sizes(p)
-	var all_twenty: Array[int] = [20, 20, 20, 20, 20, 20, 20, 20]
+	var all_twenty: Array[int] = [20, 20, 20, 20, 20, 20, 20, 20, 20]
 	var ok := p.size() == 20 and sizes == all_twenty and p.air_id == 17 and sand == 18
 	var expected: Array[int] = [1258, 251_658, 10_485_760, 1_048_576]
 	var got: Array[int] = []
@@ -183,16 +184,38 @@ static func _test_from_substances_quanta() -> Dictionary:
 	var water := load("res://data/substances/water.tres") as SubstanceDef
 	var sparse := CellProps.from_substances([null, water, null])
 	var sparse_sizes := _column_sizes(sparse)
-	var all_three: Array[int] = [3, 3, 3, 3, 3, 3, 3, 3]
-	var sparse_expected: Array[int] = [1_048_576, 0, 0, 0, 0, 0]
+	var all_three: Array[int] = [3, 3, 3, 3, 3, 3, 3, 3, 3]
+	var sparse_expected: Array[int] = [1_048_576, 0, 0, 0, 0, 0, 0]
 	var sparse_got: Array[int] = []
 	if sparse_sizes == all_three:
 		sparse_got = [sparse.density_q[1], sparse.density_q[2], sparse.heat_capacity_q[2],
-			sparse.conductivity_q[2], sparse.support_strength_q[2], sparse.permeability_q[2]]
+			sparse.conductivity_q[2], sparse.support_strength_q[2], sparse.permeability_q[2],
+			sparse.viscosity_q[2]]
 	ok = ok and sparse_sizes == all_three and sparse_got == sparse_expected
 	var msg := ("expected size 20 with every column of size 20, air_id 17, Sand 18, [air density_q, air "
 		+ "heat_capacity_q, sand support_strength_q, sand permeability_q] %s, [null, water, null] with every "
-		+ "column of size 3 and quanta [water density, then the null entry's five columns] %s; got size %d, "
+		+ "column of size 3 and quanta [water density, then the null entry's six columns] %s; got size %d, "
 		+ "column sizes %s, air_id %d, Sand %d, %s, sparse sizes %s, sparse %s") % [
 			expected, sparse_expected, p.size(), sizes, p.air_id, sand, got, sparse_sizes, sparse_got]
 	return H.result("props_from_substances_quanta", ok, msg)
+
+
+static func _test_viscosity_column() -> Dictionary:
+	## The viscosity column (liquids design 6.5: the liquid's one damping
+	## knob, the rate stage 11 of the solver diffuses face velocity by; FRAC
+	## scale through from_ppm): water's 300_000 ppm is floor(314_572.8) =
+	## 314_572, mercury's 150_000 ppm floor(157_286.4) = 157_286, sand's
+	## unauthored viscosity is 0 (the parameter is last and defaults to 0),
+	## and the column has size() entries like every other. Break: drop the
+	## default (every nine-argument call fails), route the column past the
+	## append, or append the ppm unconverted.
+	var p := H.make_props()
+	var sized := p.viscosity_q.size() == p.size()
+	var expected: Array[int] = [314_572, 157_286, 0]
+	var got: Array[int] = []
+	if sized:
+		got = [p.viscosity_q[H.WATER], p.viscosity_q[H.MERCURY], p.viscosity_q[H.SAND]]
+	var ok := sized and got == expected
+	var msg := "expected viscosity_q of size %d with [water, mercury, sand] %s; got size %d, %s" % [
+		p.size(), expected, p.viscosity_q.size(), got]
+	return H.result("props_viscosity_column", ok, msg)

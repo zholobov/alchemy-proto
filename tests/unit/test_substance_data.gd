@@ -15,6 +15,7 @@ static func run_tests() -> Array:
 		_test_legacy_getters(),
 		_test_defaults_integer(),
 		_test_energy_ceiling(),
+		_test_viscosity_loaded(),
 	]
 
 
@@ -343,3 +344,32 @@ static func _test_energy_ceiling() -> Dictionary:
 			paths.size(), ENERGY_CEILING_MILLI, loaded, over, highest_name, highest, fits, exceeds, fine_over,
 			fine_highest_gas, fine_highest_other, str(gas_fits), str(gas_rejected), str(solid_fits), str(solid_rejected)]
 	return {"name": "substance_energy_ceiling", "pass": ok, "msg": msg}
+
+
+static func _test_viscosity_loaded() -> Dictionary:
+	## The registry's resources carry viscosity_ppm (liquids design 6.5) and
+	## from_substances copies it through add_ppm at the FRAC scale:
+	## water.tres at 300_000 ppm is floor(314_572.8) = 314_572 and
+	## mercury.tres at 150_000 ppm floor(157_286.4) = 157_286, read at the
+	## ids the registry's order gives, with the column the size of names.
+	## The list is built from SUBSTANCE_PATHS as the autoload's
+	## _load_substances builds its substances, since the autoload itself is
+	## not registered while a --script run loads the suites. Break: pass a
+	## constant in from_substances, or edit the ppm in water.tres.
+	var registry := load("res://src/substance/substance_registry.gd")
+	var paths: Array = registry.SUBSTANCE_PATHS
+	var defs: Array = [null]
+	for path in paths:
+		defs.append(load(path) as SubstanceDef)
+	var p := CellProps.from_substances(defs)
+	var water := p.id_of("Water")
+	var mercury := p.id_of("Mercury")
+	var sized := water > 0 and mercury > 0 and p.viscosity_q.size() == p.size()
+	var expected: Array[int] = [314_572, 157_286]
+	var got: Array[int] = []
+	if sized:
+		got = [p.viscosity_q[water], p.viscosity_q[mercury]]
+	var ok := sized and got == expected
+	var msg := ("expected Water and Mercury listed, viscosity_q of size %d and [water, mercury] %s; "
+		+ "got Water %d, Mercury %d, size %d, %s") % [p.size(), expected, water, mercury, p.viscosity_q.size(), got]
+	return {"name": "substance_data_viscosity_loaded", "pass": ok, "msg": msg}
