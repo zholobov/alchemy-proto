@@ -348,14 +348,19 @@ static func _test_energy_ceiling() -> Dictionary:
 
 static func _test_viscosity_loaded() -> Dictionary:
 	## The registry's resources carry viscosity_ppm (liquids design 6.5) and
-	## from_substances copies it through add_ppm at the FRAC scale:
-	## water.tres at 300_000 ppm is floor(314_572.8) = 314_572 and
-	## mercury.tres at 150_000 ppm floor(157_286.4) = 157_286, read at the
-	## ids the registry's order gives, with the column the size of names.
-	## The list is built from SUBSTANCE_PATHS as the autoload's
-	## _load_substances builds its substances, since the autoload itself is
-	## not registered while a --script run loads the suites. Break: pass a
-	## constant in from_substances, or edit the ppm in water.tres.
+	## from_substances copies it through add_ppm at the FRAC scale, as
+	## authored: water.tres at 300_000 ppm is floor(314_572.8) = 314_572,
+	## mercury.tres at 150_000 ppm floor(157_286.4) = 157_286, and sand.tres,
+	## a powder, carries the SubstanceDef default of 1_000_000 ppm, FRAC_ONE
+	## 1_048_576 (ruling R6 of 2026-11-02: the column holds what the data
+	## says, and the solver's viscosity stage weighs liquid-kind particles
+	## only, so the value damps nothing), read at the ids the registry's
+	## order gives, with the column the size of names. The list is built
+	## from SUBSTANCE_PATHS as the autoload's _load_substances builds its
+	## substances, since the autoload itself is not registered while a
+	## --script run loads the suites. Break: pass a constant in
+	## from_substances, zero a non-liquid's value there, or edit the ppm in
+	## water.tres.
 	var registry := load("res://src/substance/substance_registry.gd")
 	var paths: Array = registry.SUBSTANCE_PATHS
 	var defs: Array = [null]
@@ -364,12 +369,14 @@ static func _test_viscosity_loaded() -> Dictionary:
 	var p := CellProps.from_substances(defs)
 	var water := p.id_of("Water")
 	var mercury := p.id_of("Mercury")
-	var sized := water > 0 and mercury > 0 and p.viscosity_q.size() == p.size()
-	var expected: Array[int] = [314_572, 157_286]
+	var sand := p.id_of("Sand")
+	var sized := water > 0 and mercury > 0 and sand > 0 and p.viscosity_q.size() == p.size()
+	var expected: Array[int] = [314_572, 157_286, 1_048_576]
 	var got: Array[int] = []
 	if sized:
-		got = [p.viscosity_q[water], p.viscosity_q[mercury]]
+		got = [p.viscosity_q[water], p.viscosity_q[mercury], p.viscosity_q[sand]]
 	var ok := sized and got == expected
-	var msg := ("expected Water and Mercury listed, viscosity_q of size %d and [water, mercury] %s; "
-		+ "got Water %d, Mercury %d, size %d, %s") % [p.size(), expected, water, mercury, p.viscosity_q.size(), got]
+	var msg := ("expected Water, Mercury and Sand listed, viscosity_q of size %d and [water, mercury, sand] %s; "
+		+ "got Water %d, Mercury %d, Sand %d, size %d, %s") % [
+			p.size(), expected, water, mercury, sand, p.viscosity_q.size(), got]
 	return {"name": "substance_data_viscosity_loaded", "pass": ok, "msg": msg}

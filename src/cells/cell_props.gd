@@ -22,9 +22,13 @@ var support_strength_q := PackedInt64Array([0])
 ## FRAC: how freely gas passes through a packed cell of the substance,
 ## FRAC_ONE fully, 0 sealed.
 var permeability_q := PackedInt64Array([0])
-## FRAC: the liquid's viscosity, the rate the liquid solver's stage 11
-## diffuses face velocity by (liquids design 2026-11-02, 6.5); 0 where none
-## is authored, as for every solid, powder and gas.
+## FRAC: the substance's viscosity as the resource authors it (liquids
+## design 2026-11-02, 6.5; ruling R6 of 2026-11-02): the rate the liquid
+## solver's stage 11 diffuses face velocity by, weighed over KIND_LIQUID
+## particles only, so a non-liquid's value never damps anything and the
+## data stays as authored. The registry's solids and powders carry the
+## SubstanceDef default of 1_000_000 ppm (FRAC_ONE), air 20_000, steam
+## 50_000; the unit fixture leaves every non-liquid at the parameter's 0.
 var viscosity_q := PackedInt64Array([0])
 ## Id of the substance named "Air", the atmosphere; 0 when absent.
 var air_id: int = 0
@@ -37,8 +41,8 @@ func add_ppm(p_name: String, p_phase: int, p_density_ppm: int, p_heat_capacity_p
 	## returns its id. Each quanta column holds FixedMath.from_ppm of its
 	## value (FRAC scale, floor, integer arithmetic only); every column grows
 	## by one, so all stay the size of names. The viscosity comes last and
-	## defaults to 0, so a caller that authors none (a solid, a powder, a
-	## gas) passes nothing.
+	## defaults to 0, so a caller that authors none passes nothing (the unit
+	## fixture's non-liquids); from_substances passes every resource's value.
 	names.append(p_name)
 	phase.append(p_phase)
 	colors.append(p_color)
