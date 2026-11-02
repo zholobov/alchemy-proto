@@ -48,6 +48,7 @@ static func run_tests() -> Array:
 		_test_skips_columns_without_lift(),
 		_test_unit_order_independent(),
 		_test_sleeping_exact(),
+		_test_sinking_front_sleeping_exact(),
 		_test_conserves_quanta(),
 		_test_sweeps_top_down(),
 		_test_exchange_keeps_pressure_and_energy(),
@@ -468,6 +469,70 @@ static func _test_sleeping_exact() -> Dictionary:
 		+ "and some chunk asleep at the end; got %d and %d at the end, equal per tick %s, guard %s, active %d of %d") % [
 		ha[19], hb[19], str(ha == hb), str(guard), sa.active_count(), sa.chunk_count]
 	return H.result("advection_sleeping_exact", ok, msg)
+
+
+static func _steam_column(sleeping: bool, ticks: int) -> Dictionary:
+	## A 1x40 column: air ONE at ambient in rows 0 to 3 over pure steam ONE at
+	## ambient in rows 4 to 39, a fresh tracker and a fresh pass, run ticks
+	## ticks sleeping (begin_tick each tick, the pass marking what it changes)
+	## or with every chunk marked all each tick. Steam under air lifts at
+	## exactly half (increment 32_768, two substeps a cell), so once the first
+	## exchange has happened the air front sinks one row per substep, ten rows
+	## a tick, faster than a chunk is tall. Returns the hash after each tick
+	## and the vacuity guard, as _puffs does.
+	var p := H.make_props()
+	var w := CellWorld.new(1, 40)
+	_air_column(w, 4)
+	for y in range(4, 40):
+		_gas(w, 0, y, H.STEAM, ONE)
+	w.reset_energy_ambient(p)
+	var field := _refreshed(w, p)
+	var sleep := ChunkSleep.new(1, 40)
+	var adv := GasAdvection.new()
+	var hashes := PackedInt64Array()
+	var guard := false
+	var prev := w.state_hash()
+	for _t in range(ticks):
+		if sleeping:
+			sleep.begin_tick()
+		else:
+			sleep.mark_all()
+		adv.run(w, p, field, sleep)
+		var h := w.state_hash()
+		hashes.append(h)
+		guard = guard or H.slept_while_changing(sleep, prev, h)
+		prev = h
+	return {"world": w, "sleep": sleep, "hashes": hashes, "guard": guard}
+
+
+static func _test_sinking_front_sleeping_exact() -> Dictionary:
+	## P5 in the sinking direction (the final review of 2026-11-01, parked
+	## then closed): an exchange refreshes the cell below the origin's view
+	## in the same top-down substep (the parcel below now sees air above it),
+	## and the air front of a pure steam column sinks one row per substep,
+	## ten a tick, so it can reach the bottom row of a walked chunk whose
+	## lower neighbour chunk is neither active nor marked. The all-awake run
+	## grows that lower cell's carry in the same substep; a run that does not
+	## mark the cell below an exchanged origin skips the chunk and diverges
+	## (at tick 3, substep 9, the front at row 31 and chunk 4 asleep). With
+	## the cell below marked the lower chunk is walked live in the same
+	## substep, so the 1x40 column hashes equal sleeping and awake after each
+	## of 6 ticks, with the vacuity guard met. Break: drop the mark of the
+	## cell below the origin after an exchange.
+	var a := _steam_column(true, 6)
+	var b := _steam_column(false, 6)
+	var ha: PackedInt64Array = a["hashes"]
+	var hb: PackedInt64Array = b["hashes"]
+	var guard: bool = a["guard"]
+	var first_diff := -1
+	for t in range(ha.size()):
+		if ha[t] != hb[t]:
+			first_diff = t
+			break
+	var ok := ha == hb and guard
+	var msg := "expected equal hashes sleeping and awake after each of 6 ticks with the sleeping run partly asleep while changing; got first differing tick %d, guard %s" % [
+		first_diff, str(guard)]
+	return H.result("advection_sinking_front_sleeping_exact", ok, msg)
 
 
 static func _test_conserves_quanta() -> Dictionary:

@@ -205,6 +205,12 @@ func _advance(world: CellWorld, props: CellProps, field: GasField, sleep: ChunkS
 	field.refresh_cell(world, props, u)
 	sleep.mark_cell(cell)
 	sleep.mark_cell(u)
+	# The cell below the origin now sees what came down as its target, so
+	# its lift may have appeared this substep; marking it keeps P5 in the
+	# sinking direction (a front sinking ten rows a tick can cross into a
+	# chunk neither active nor marked, which _walks then picks up live).
+	if cell + world.width < world.cell_count:
+		sleep.mark_cell(cell + world.width)
 	if field.kind[u] != GasField.KIND_SKY:
 		_set_carry(world, sleep, u, sub, carry - FixedMath.POS_ONE)
 
