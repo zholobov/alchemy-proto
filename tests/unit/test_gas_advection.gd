@@ -514,7 +514,9 @@ static func _test_sinking_front_sleeping_exact() -> Dictionary:
 	## lower neighbour chunk is neither active nor marked. The all-awake run
 	## grows that lower cell's carry in the same substep; a run that does not
 	## mark the cell below an exchanged origin skips the chunk and diverges
-	## (at tick 3, substep 9, the front at row 31 and chunk 4 asleep). With
+	## (at tick 3 the carry of row 32 is skipped at substep 8 after the
+	## exchange at row 31, chunk 4 asleep, so at substep 9 the front stays at
+	## row 31 while the all-awake run moves it to 32). With
 	## the cell below marked the lower chunk is walked live in the same
 	## substep, so the 1x40 column hashes equal sleeping and awake after each
 	## of 6 ticks, with the vacuity guard met. Break: drop the mark of the

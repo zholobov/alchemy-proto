@@ -186,7 +186,9 @@ func _advance(world: CellWorld, props: CellProps, field: GasField, sleep: ChunkS
 	## parcel's motion ends and nothing is carried; a refused exchange or an
 	## up of 0 also leaves the origin's carry 0 (the parcel is at rest this
 	## substep). Both cells of an exchange are compacted (R3: the pass that
-	## empties a slot drops it), refreshed in the field and marked. A carry
+	## empties a slot drops it), refreshed in the field and marked, and the
+	## cell below the origin is marked as well, its target having changed
+	## (P5 in the sinking direction). A carry
 	## write that changes the stored value marks the cell, because the carry
 	## is state (P5): a chunk holding a growing carry stays awake.
 	var i := cell * CellWorld.SLOTS + s

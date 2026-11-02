@@ -41,7 +41,7 @@ closing audit of 2026-10-27 added `fixed_math_hash32_golden`,
 `tick_scratch_sized_once` and `powder_swap_lowest_slot_on_tie`, and the
 mercury and iron filings pins inside `substance_integer_fields`.
 
-Run: `godot --headless --import --path . && godot --path . --headless -d --script tests/unit/run_unit_tests.gd` (301 tests, all passing).
+Run: `godot --headless --import --path . && godot --path . --headless -d --script tests/unit/run_unit_tests.gd` (302 tests, all passing).
 
 # Part A: the core design as amended
 
