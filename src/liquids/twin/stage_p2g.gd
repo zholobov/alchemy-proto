@@ -4,11 +4,11 @@ extends RefCounted
 ## B2 and B3): particle to grid. Every live particle, in index order (the
 ## GPU in any order: the sums are integer atomic adds, so the order is
 ## free, exact S4), adds vel * weight and weight to the four u faces and
-## the four v faces around it, and its amount, mass and energy to its
-## cell. A particle in an AIR or a WALL cell contributes like any other
-## (6.2: a droplet in flight has a velocity to sample; stage 4 zeroes the
-## wall faces), and so does a dead one (amount 0) until compaction, since
-## no stage here tests the amount.
+## the four v faces around it, and its amount, mass, energy and, for a
+## liquid, its viscosity to its cell. A particle in an AIR or a WALL cell
+## contributes like any other (6.2: a droplet in flight has a velocity to
+## sample; stage 4 zeroes the wall faces), and so does a dead one (amount
+## 0) until compaction, since no stage here tests the amount.
 ##
 ## The staggered lattices: the u face u(x, y), left of cell (x, y), sits
 ## at (x * POS_ONE, y * POS_ONE + POS_ONE / 2), x from 0 to width and y
@@ -50,7 +50,15 @@ extends RefCounted
 ## (normalise_mass_exact_sum_range in test_liquid_state.gd pins the exact
 ## sum's 32, 612 and 112_286_726); the energy, non-negative, as the
 ## two-word sum add64(hi, lo, 0, energy), since a cell's energy may pass
-## 2^32 for a tick of overfill (B3). Every derived store asserts the
+## 2^32 for a tick of overfill (B3); the viscosity sum (design 6.5;
+## ruling R6 of 2026-11-02): a KIND_LIQUID particle adds amount *
+## viscosity_q, a FRAC amount times a viscosity word (the column holds
+## what the resource authors, from_ppm of its ppm), one signed product
+## (mul64, imulExtended) added to the cell's two words cell_visc_lo/hi
+## through add64, and its amount to the one-word weight cell_visc_w; a
+## bubble or a sediment grain adds to neither, so it neither damps nor
+## dilutes in stage 11, and a non-liquid's viscosity_q, whatever its
+## resource authors, damps nothing. Every derived store asserts the
 ## int32 fit (B1) through LiquidState.store; the low words, which add64
 ## returns as words, are stored as their patterns.
 
@@ -85,6 +93,12 @@ static func run(s: LiquidState) -> void:
 		var e := LiquidMath.add64(s.cell_energy_hi[c], s.cell_energy_lo[c], 0, energy)
 		s.cell_energy_hi[c] = e[0]
 		s.cell_energy_lo[c] = e[1]
+		if kind == LiquidConstants.KIND_LIQUID:
+			var visc := LiquidMath.mul64(amount, s.substance_viscosity[sub])
+			var vs := LiquidMath.add64(s.cell_visc_hi[c], s.cell_visc_lo[c], visc[0], visc[1])
+			s.cell_visc_hi[c] = vs[0]
+			s.cell_visc_lo[c] = vs[1]
+			LiquidState.store(s.cell_visc_w, c, s.cell_visc_w[c] + amount)
 
 
 static func _scatter(lo: PackedInt32Array, hi: PackedInt32Array, wsum: PackedInt32Array,

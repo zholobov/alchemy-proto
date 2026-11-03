@@ -64,6 +64,17 @@ var cell_mass_hi := PackedInt32Array()
 var cell_energy_lo := PackedInt32Array()
 var cell_energy_hi := PackedInt32Array()
 
+## Per cell, stage 2's viscosity sums (design 6.5; ruling R6 of
+## 2026-11-02): the sum of amount * viscosity_q over the cell's
+## KIND_LIQUID particles as two words (FRAC_ONE squared) and their amount
+## sum cell_visc_w (FRAC_ONE), its weight; a bubble or a sediment grain
+## adds to neither. Stage 11 divides the sums of a face's two cells, (V_a
+## + V_b) / (W_a + W_b), into the face's viscosity, so no per-cell
+## quotient is stored.
+var cell_visc_lo := PackedInt32Array()
+var cell_visc_hi := PackedInt32Array()
+var cell_visc_w := PackedInt32Array()
+
 ## Per cell, the fields stage 3 derives and the later stages read:
 ## fill_liquid and fill_all (FRAC_ONE, design 4's two fills), mass
 ## (FRAC_ONE, the mass sum shifted once), rho (FRAC_ONE, mass over
@@ -138,6 +149,9 @@ func _init(p_width: int, p_height: int, p_sub_cap: int) -> void:
 	cell_mass_hi = _zeros(cell_count)
 	cell_energy_lo = _zeros(cell_count)
 	cell_energy_hi = _zeros(cell_count)
+	cell_visc_lo = _zeros(cell_count)
+	cell_visc_hi = _zeros(cell_count)
+	cell_visc_w = _zeros(cell_count)
 	fill_liquid = _zeros(cell_count)
 	fill_all = _zeros(cell_count)
 	mass = _zeros(cell_count)

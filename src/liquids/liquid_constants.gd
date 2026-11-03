@@ -87,6 +87,21 @@ const INV_RHO_SHIFT := 16
 ## 3): FRAC_ONE / 2 = 524_288.
 const FLUID_FILL_Q := 524_288
 
+## The viscosity rate's denominator (design 6.1 stage 11, 6.5; exact R4;
+## ruling R15 of 2026-11-02): stage 11 adds (visc_face * laplacian) /
+## (VISC_RATE_DEN * FRAC_ONE) to a face, visc_face the face's
+## amount-weighted viscosity_q (FRAC_ONE), so the diffusion coefficient
+## per substep is visc_face / FRAC_ONE / VISC_RATE_DEN. The float solver's
+## stage added visc * 10 * dt * laplacian (pflip_viscosity.glsl's
+## VISCOSITY_SCALE), 10 per second; over TICK_HZ * SUBSTEPS_PER_TICK =
+## 120 substeps per second that is 10 / 120 = 1 / 12 per substep, so 12.
+## The explicit-diffusion stability bound, a coefficient per substep
+## under 1 / 4, admits a visc_face up to 3 * FRAC_ONE (3 cells), far above
+## any authored value (water's 314_572 gives 314_572 / 12_582_912, a
+## 1 / 40 per substep); the raw fraction the plan first had, a shift by
+## 20, would have applied 0.3 per substep for water, past the bound.
+const VISC_RATE_DEN := 12
+
 ## The PIC/FLIP blend (design 6.1 stage 13): 19 / 20, the float solver's
 ## 0.95 as an integer rational, a numerical constant the same for every
 ## liquid.

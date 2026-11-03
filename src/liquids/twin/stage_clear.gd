@@ -1,16 +1,18 @@
 class_name LiqClear
 extends RefCounted
 ## Stage 1 of the substep (liquids design 2026-11-02, 6.1): zeroes the
-## per-substep scratch that stage 2 accumulates into and stage 3 reads,
-## the six face accumulators and the six per-cell sum words, and the changed
-## flag this substep writes, changed[flag] (design 6.4; the other flag is
-## the previous substep's verdict, which the driver's skip test reads
-## before the stages run, plan Task 8). The escaped sums are not scratch:
-## they accumulate over the tick's substeps for the boundary's readback,
-## and LiquidState.clear_escaped zeroes them there once the readback has
-## copied them (design 7.2; ruling R9 of 2026-11-02). A dispatch over
-## faces and cells that share no writes (exact S1); zero fits every word,
-## so no store here needs the guard of B1.
+## per-substep scratch that stage 2 accumulates into and stages 3 and 11
+## read, the six face accumulators and the nine per-cell sum words (the
+## two amounts, the mass and energy pairs, the viscosity pair and its
+## weight), and the changed flag this substep writes, changed[flag]
+## (design 6.4; the other flag is the previous substep's verdict, which
+## the driver's skip test reads before the stages run, plan Task 8). The
+## escaped sums are not scratch: they accumulate over the tick's substeps
+## for the boundary's readback, and LiquidState.clear_escaped zeroes them
+## there once the readback has copied them (design 7.2; ruling R9 of
+## 2026-11-02). A dispatch over faces and cells that share no writes
+## (exact S1); zero fits every word, so no store here needs the guard of
+## B1.
 
 
 static func run(s: LiquidState) -> void:
@@ -26,4 +28,7 @@ static func run(s: LiquidState) -> void:
 	s.cell_mass_hi.fill(0)
 	s.cell_energy_lo.fill(0)
 	s.cell_energy_hi.fill(0)
+	s.cell_visc_lo.fill(0)
+	s.cell_visc_hi.fill(0)
+	s.cell_visc_w.fill(0)
 	s.changed[s.flag] = 0
