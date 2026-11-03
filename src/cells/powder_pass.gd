@@ -18,11 +18,14 @@ extends RefCounted
 ## pairs (x, x + 1) for even x at parity g % 2 == 0 and for odd x at parity 1,
 ## an edge column left unpaired doing nothing; a pair walks its rows bottom
 ## up, the left column first within a row, each portion that the cell below
-## blocks advancing at most one cell into the partner column. The carry is
-## the cell's and grows once per substep, fed by the first powder portion in
-## slot order with a positive factor in the phase being evaluated (straight
-## down in the vertical phase, else toward this substep's partner in the
-## diagonal phase); that portion moves when the carry reaches POS_ONE and
+## blocks advancing at most one cell into the partner column, and a portion
+## whose cell below a roll earlier in that walk has vacated stepping straight
+## down instead (amended 2026-11-02). The carry is the cell's and grows once
+## per substep, fed by the first powder portion in slot order with a
+## positive factor in the phase being evaluated (straight down in the
+## vertical phase; in the diagonal phase straight down where a roll has
+## since made room, else toward this substep's partner); that portion moves
+## when the carry reaches POS_ONE and
 ## its cell-mates wait for a later substep, so a cell moves at most one
 ## portion one cell per substep, three per tick at full speed. At a
 ## substep's end a carry survives only where some portion of the cell has
@@ -148,15 +151,23 @@ func _roll_pair(world: CellWorld, props: CellProps, sleep: ChunkSleep, x0: int) 
 func _roll_cell(world: CellWorld, props: CellProps, sleep: ChunkSleep, x: int, y: int,
 		partner_x: int) -> void:
 	## The diagonal phase of one origin cell (x, y): the first powder portion
-	## in slot order that the cell below blocks (f 0 straight down, the
-	## bottom row included) and whose f toward (partner_x, y + 1) is positive
-	## feeds the cell's carry by the rule of _advance and moves when the
-	## carry reaches POS_ONE; its cell-mates wait for a later substep. A cell
-	## fed this substep (a portion of it took the vertical phase's increment
-	## or arrived by a move) is skipped whole: the carry grows once per
-	## substep, so a grain that fell rolls only in a later substep. A portion
-	## with room, liquid or lighter powder below is the vertical phase's and
-	## is passed over. Compacts the cell when the portion left it entirely.
+	## in slot order with a positive f straight down or, when the cell below
+	## blocks it (f 0 straight down, the bottom row included), a positive f
+	## toward (partner_x, y + 1) feeds the cell's carry by the rule of
+	## _advance toward that target and moves when the carry reaches POS_ONE;
+	## its cell-mates wait for a later substep. A cell fed this substep (a
+	## portion of it took the vertical phase's increment or arrived by a
+	## move) is skipped whole: the carry grows once per substep, so a grain
+	## that fell rolls only in a later substep. The vertical phase found
+	## every portion of a cell reaching this point blocked, so a positive f
+	## straight down here means a roll earlier in this pair's walk vacated
+	## the cell below (or put lighter powder or liquid there): the portion
+	## takes that straight-down step in this phase instead of waiting for
+	## the next vertical phase (amended 2026-11-02; passed over before, which
+	## dilated a landed packed column into a lattice of one-row holes). The
+	## cell below is in the pair's own column, so the unit still reads and
+	## writes only its two columns. Compacts the cell when the portion left
+	## it entirely.
 	var cell := world.idx(x, y)
 	if world.count[cell] == 0 or world.mask[cell] == CellWorld.MASK_WALL or _fed[cell] == 1:
 		return
@@ -169,11 +180,13 @@ func _roll_cell(world: CellWorld, props: CellProps, sleep: ChunkSleep, x: int, y
 		var i := cell * CellWorld.SLOTS + s
 		if not _is_powder(world, i):
 			continue
-		if _speed_factor(world, props, cell, s, below) > 0:
-			continue
-		var f := _speed_factor(world, props, cell, s, target)
+		var dst := below
+		var f := _speed_factor(world, props, cell, s, below)
+		if f == 0:
+			dst = target
+			f = _speed_factor(world, props, cell, s, target)
 		if f > 0:
-			_advance(world, props, sleep, cell, s, target, f)
+			_advance(world, props, sleep, cell, s, dst, f)
 			if world.amount[i] == 0:
 				world.compact(cell)
 			return

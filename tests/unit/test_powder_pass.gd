@@ -60,6 +60,7 @@ static func run_tests() -> Array:
 		_test_sleeping_exact(),
 		_test_slow_sink_stays_awake(),
 		_test_piles(),
+		_test_landed_column_stays_packed(),
 		_test_sinks_through_lighter(),
 		_test_liquid_handoff(),
 		_test_blocked(),
@@ -122,6 +123,37 @@ static func _powder_portions(world: CellWorld) -> int:
 			var i := cell * CellWorld.SLOTS + k
 			if world.owner[i] == POWDER and world.amount[i] > 0:
 				n += 1
+	return n
+
+
+static func _powder_vector(world: CellWorld) -> PackedInt64Array:
+	## Powder quanta per cell in cell order.
+	var v := PackedInt64Array()
+	v.resize(world.cell_count)
+	for cell in range(world.cell_count):
+		v[cell] = world.powder_amount(cell)
+	return v
+
+
+static func _spans_vector(world: CellWorld, spans: PackedInt32Array) -> PackedInt64Array:
+	## Powder ONE in every cell of the spans, triples (x, top, bottom) of rows
+	## inclusive, and 0 elsewhere, as a per-cell vector in cell order.
+	var v := PackedInt64Array()
+	v.resize(world.cell_count)
+	v.fill(0)
+	for k in range(0, spans.size(), 3):
+		for y in range(spans[k + 1], spans[k + 2] + 1):
+			v[world.idx(spans[k], y)] = ONE
+	return v
+
+
+static func _floating_grains(world: CellWorld) -> int:
+	## Number of powder cells whose cell below is open and holds no powder.
+	var n := 0
+	for cell in range(world.cell_count - world.width):
+		var below := cell + world.width
+		if world.mask[below] != WALL and world.powder_amount(cell) > 0 and world.powder_amount(below) == 0:
+			n += 1
 	return n
 
 
@@ -829,17 +861,21 @@ static func _test_slow_sink_stays_awake() -> Dictionary:
 
 static func _test_piles() -> Dictionary:
 	## A column of three (sand at (1,1), (1,2), (1,3) of a 4x4 world) becomes
-	## a row of three by the parity rule, one cell per portion per substep:
-	## at g 0 (pairs (0,1), (2,3)) the grain at (1,2), blocked by the sand
-	## below, rolls left to (0,3); the grain at (1,1), with room below once
-	## that happened, is the vertical phase's and waits; at g 1 it falls to
-	## (1,2) and, fed by that fall, does not roll in the same substep; at g 2
-	## its partner (0,3) is full. Tick 0 ends with row 3 [ONE, ONE, 0, 0] and
-	## the grain at (1,2); at g 3 (pairs (1,2)) it rolls right to (2,3): tick
-	## 1 ends with row 3 [ONE, ONE, ONE, 0], (1,1) and (1,2) empty, sand
-	## total 3 ONE. Break: let the diagonal phase add an increment to a cell
-	## the vertical phase fed (the row completes in tick 0), or roll to a
-	## fixed side.
+	## a row of three by the parity rule, one cell per portion per substep,
+	## within one tick (the float suite's pinned outcome; the diagonal phase
+	## as amended 2026-11-02): at g 0 (pairs (0,1), (2,3)) the grain at
+	## (1,2), blocked by the sand below, rolls left to (0,3); the grain at
+	## (1,1), found blocked by the vertical phase and now with room below,
+	## steps down to (1,2) in the same phase (passed over until the next
+	## vertical phase before the amendment, so the row completed only in
+	## tick 1); at g 1 (pairs (1,2)) it is blocked again and rolls right to
+	## (2,3); at g 2 every grain is on the bottom row. Tick 0 ends with row 3
+	## [ONE, ONE, ONE, 0], (1,1) and (1,2) empty and every carry 0 (whole
+	## portions at f ONE); tick 1 moves nothing and settles the three. Sand
+	## total 3 ONE. Break: pass over the grain whose support rolled away (it
+	## waits for the vertical phase of g 1 and the row completes only in
+	## tick 1), or roll to a fixed side (the second roll finds (0,3) full
+	## and (2,3) stays empty).
 	var p := H.make_props()
 	var w := CellWorld.new(4, 4)
 	_sand(w, 1, 3)
@@ -847,16 +883,75 @@ static func _test_piles() -> Dictionary:
 	_sand(w, 1, 1)
 	var s := H.all_active(w)
 	var pp := _run(w, p, s, 0)
-	var first := (_grain_at(w, 0, 3) and _grain_at(w, 1, 3) and _grain_at(w, 1, 2)
-		and w.count[w.idx(1, 1)] == 0 and w.powder_amount(w.idx(2, 3)) == 0)
+	var first := (_grain_at(w, 0, 3) and _grain_at(w, 1, 3) and _grain_at(w, 2, 3)
+		and w.powder_amount(w.idx(3, 3)) == 0 and w.count[w.idx(1, 1)] == 0 and w.count[w.idx(1, 2)] == 0
+		and _all_carries_zero(w))
 	var after_first := _powder_cells(w)
 	pp.run(w, p, s, 1)
 	var second := (_grain_at(w, 0, 3) and _grain_at(w, 1, 3) and _grain_at(w, 2, 3)
 		and w.powder_amount(w.idx(3, 3)) == 0 and w.count[w.idx(1, 1)] == 0 and w.count[w.idx(1, 2)] == 0
+		and w.settled[w.idx(0, 3)] == 1 and w.settled[w.idx(1, 3)] == 1 and w.settled[w.idx(2, 3)] == 1
 		and H.total_amount(w, H.SAND) == 3 * ONE)
-	var msg := "expected (0,3), (1,3), (1,2) after tick 0 and row 3 [ONE, ONE, ONE, 0] with (1,1), (1,2) empty after tick 1; got %s then %s" % [
-		after_first, _powder_cells(w)]
+	var msg := "expected row 3 [ONE, ONE, ONE, 0] with (1,1), (1,2) empty and carries 0 after tick 0, unchanged and settled after tick 1; got %s then %s, settled %d %d %d" % [
+		after_first, _powder_cells(w), w.settled[w.idx(0, 3)], w.settled[w.idx(1, 3)], w.settled[w.idx(2, 3)]]
 	return H.result("powder_piles", first and second, msg)
+
+
+static func _test_landed_column_stays_packed() -> Dictionary:
+	## The diagonal phase, amended 2026-11-02: a cell the vertical phase found
+	## blocked takes its straight-down step in the diagonal phase when a roll
+	## earlier in the pair's walk has vacated the cell below it, so a packed
+	## column that lands compacts instead of dilating into a lattice of
+	## one-row holes (the sandbox striping of 2026-11-02). A 9x12 world, a
+	## wall floor on row 11, a 3x8 block of full sand at x 3 to 5, rows 0 to
+	## 7, over the three open rows 8 to 10. Tick 0 (g 0, 1, 2) is free fall:
+	## every grain moves one cell per substep (f ONE, carry POS_ONE,
+	## remainder 0) and the vertical phase feeds every cell, so the diagonal
+	## phase skips them all; the block lands as rows 3 to 10, nothing rolled,
+	## every carry 0. Tick 1 (g 3, 4, 5; parities 1, 0, 1): the vertical
+	## phase finds every grain on full sand or the wall and feeds nothing;
+	## each pair then walks its rows bottom up, the left column first.
+	##   g 3, pairs (3,4) and (5,6): in (3,4) every target is full. In (5,6)
+	##   (5,10) has walls below and across; (5,9) is blocked below and rolls
+	##   to the empty (6,10); (5,8) now has room below and falls to (5,9), as
+	##   (5,7) to (5,8) and so on to (5,3) into (5,4): column 5 rows 4 to 10,
+	##   column 6 row 10, no hole.
+	##   g 4, pairs (2,3), (4,5), (6,7): (3,9) rolls to (2,10) and (3,8) down
+	##   to (3,3) each fall one: column 3 rows 4 to 10, column 2 row 10; in
+	##   (4,5) every target is full (column 4 rows 3 to 10 beside column 5
+	##   rows 4 to 10); (6,10) sits on the wall.
+	##   g 5, pairs (3,4) and (5,6): (3,4) is full against full; (5,9)'s
+	##   target (6,10) is full, (5,8) rolls to (6,9) and (5,7) down to (5,4)
+	##   each fall one: column 5 rows 5 to 10, column 6 rows 9 to 10.
+	## After tick 1: column 2 row 10, column 3 rows 4 to 10, column 4 rows 3
+	## to 10, column 5 rows 5 to 10, column 6 rows 9 to 10; 24 ONE in all,
+	## every carry 0 and no powder cell over an empty open cell (the floating
+	## count 0). The pass-over rule gave instead, after tick 1, columns 2 and
+	## 3 at rows 5, 7, 9, 10, columns 4 and 5 at rows 5, 7, 8, 9, 10 and
+	## column 6 at rows 5 to 10: six grains over holes. Break: pass over a
+	## portion whose cell below a roll has just vacated (the lattice), roll
+	## it into the partner column instead of stepping it down (column 6 gains
+	## a second grain at g 3), or feed such a cell twice (two cells in one
+	## substep).
+	var p := H.make_props()
+	var w := CellWorld.new(9, 12)
+	for x in range(9):
+		_wall(w, x, 11)
+	for x in range(3, 6):
+		for y in range(8):
+			_sand(w, x, y)
+	var s := H.all_active(w)
+	var pp := _run(w, p, s, 0)
+	var landed := _powder_vector(w) == _spans_vector(w, [3, 3, 10, 4, 3, 10, 5, 3, 10]) and _all_carries_zero(w)
+	var after_first := _powder_cells(w)
+	pp.run(w, p, s, 1)
+	var packed := (_powder_vector(w) == _spans_vector(w, [2, 10, 10, 3, 4, 10, 4, 3, 10, 5, 5, 10, 6, 9, 10])
+		and _floating_grains(w) == 0 and _all_carries_zero(w) and H.total_amount(w, H.SAND) == 24 * ONE)
+	var msg := ("expected the block at rows 3 to 10 of columns 3 to 5 after tick 0, then column 2 row 10, column 3 "
+		+ "rows 4 to 10, column 4 rows 3 to 10, column 5 rows 5 to 10, column 6 rows 9 to 10 after tick 1 with no "
+		+ "grain over an empty cell, carries 0, sand 24 ONE; got %s then %s, floating %d, carries %s, sand %d") % [
+			after_first, _powder_cells(w), _floating_grains(w), _carries(w), H.total_amount(w, H.SAND)]
+	return H.result("powder_landed_column_stays_packed", landed and packed, msg)
 
 
 static func _test_sinks_through_lighter() -> Dictionary:
