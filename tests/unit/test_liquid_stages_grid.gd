@@ -14,7 +14,6 @@ const H := preload("res://tests/unit/cell_test_helpers.gd")
 const L := preload("res://tests/unit/liquid_test_helpers.gd")
 
 const FLUID := LiquidConstants.TYPE_FLUID
-const WALL := LiquidConstants.TYPE_WALL
 const FRAC_ONE := FixedMath.FRAC_ONE
 
 
@@ -28,25 +27,6 @@ static func run_tests() -> Array:
 	]
 
 
-static func _sum(a: PackedInt32Array) -> int:
-	## The sum of an array's entries.
-	var t := 0
-	for x in a:
-		t += x
-	return t
-
-
-static func _typed(w: int, h: int) -> LiquidState:
-	## A w by h state (LiquidTestHelpers.state) typed by hand as stage 3
-	## types it from the obstacle mask: TYPE_WALL on the ring, TYPE_AIR (0)
-	## elsewhere; the tests set their FLUID cells on it.
-	var s := L.state(w, h)
-	for c in range(s.cell_count):
-		if s.obstacle[c] == 1:
-			s.type[c] = WALL
-	return s
-
-
 static func _fill_faces(s: LiquidState) -> void:
 	## Every u face set to 1 + its index and every v face likewise, so a
 	## kept face is told from a zeroed one and from every other face.
@@ -54,16 +34,6 @@ static func _fill_faces(s: LiquidState) -> void:
 		s.u[f] = 1 + f
 	for f in range(s.v.size()):
 		s.v[f] = 1 + f
-
-
-static func _sparse(n: int, at: Dictionary) -> PackedInt32Array:
-	## An array of n zeros with the given index -> value entries.
-	var a := PackedInt32Array()
-	a.resize(n)
-	for k: int in at:
-		var value: int = at[k]
-		a[k] = value
-	return a
 
 
 static func _test_wall_zero_faces() -> Dictionary:
@@ -104,21 +74,21 @@ static func _test_wall_zero_faces() -> Dictionary:
 	## 7, 8, 12 and 28 standing in (b)), count a border face's missing side
 	## as open (u 7 would keep 8), or test one side only (u 17 and v 20 in
 	## (a) would be zeroed).
-	var a := _typed(6, 5)
+	var a := L.typed_state(6, 5)
 	a.type[14] = FLUID
 	_fill_faces(a)
 	LiqWallZero.run(a)
-	var expected_u_a := _sparse(35, {16: 17, 17: 18})
-	var expected_v_a := _sparse(36, {14: 15, 20: 21})
-	var b := _typed(6, 5)
+	var expected_u_a := L.sparse(35, {16: 17, 17: 18})
+	var expected_v_a := L.sparse(36, {14: 15, 20: 21})
+	var b := L.typed_state(6, 5)
 	b.type[6] = FLUID
 	b.type[7] = FLUID
 	b.type[8] = FLUID
 	b.type[22] = FLUID
 	_fill_faces(b)
 	LiqWallZero.run(b)
-	var expected_u_b := _sparse(35, {8: 9, 9: 10, 10: 11, 25: 26})
-	var expected_v_b := _sparse(36, {13: 14, 14: 15, 22: 23})
+	var expected_u_b := L.sparse(35, {8: 9, 9: 10, 10: 11, 25: 26})
+	var expected_v_b := L.sparse(36, {13: 14, 14: 15, 22: 23})
 	var ok := (a.u == expected_u_a and a.v == expected_v_a
 		and b.u == expected_u_b and b.v == expected_v_b)
 	var msg := "expected (a) u kept at 16, 17 as [17, 18] and v at 14, 20 as [15, 21], every other face 0; (b) u kept at 8, 9, 10, 25 as [9, 10, 11, 26] and v at 13, 14, 22 as [14, 15, 23], every other face 0; got (a) u %s v %s, (b) u %s v %s" % [
@@ -150,7 +120,7 @@ static func _test_save_vel_copies() -> Dictionary:
 	LiqSaveVel.run(s)
 	var u_copied := s.u_old == s.u
 	var v_copied := s.v_old == s.v
-	var first: Array[int] = [s.u_old[3], s.v_old[3], _sum(s.u_old), _sum(s.v_old)]
+	var first: Array[int] = [s.u_old[3], s.v_old[3], L.sum_of(s.u_old), L.sum_of(s.v_old)]
 	var expected_first: Array[int] = [4, -4, 210, -210]
 	s.u[5] = 777
 	var before_second := s.u_old[5]
@@ -185,16 +155,16 @@ static func _test_gravity_quantum() -> Dictionary:
 	## the v sum 3 * 39_312 - 100 = 117_836. Break: add gravity to a face
 	## with a wall side (face 8 would gain), set the face to the quantum
 	## instead of adding it (face 17 would read 3276), or add it to u.
-	var s := _typed(5, 5)
+	var s := L.typed_state(5, 5)
 	s.type[12] = FLUID
 	s.type[8] = FLUID
 	s.v[17] = -100
 	LiqGravity.run(s)
-	var once: Array[int] = [s.v[12], s.v[17], s.v[11], s.v[16], s.v[8], s.v[13], _sum(s.v), _sum(s.u)]
+	var once: Array[int] = [s.v[12], s.v[17], s.v[11], s.v[16], s.v[8], s.v[13], L.sum_of(s.v), L.sum_of(s.u)]
 	var expected_once: Array[int] = [3276, 3176, 0, 0, 0, 3276, 9728, 0]
 	for _k in range(11):
 		LiqGravity.run(s)
-	var twelve: Array[int] = [s.v[12], s.v[17], _sum(s.v), _sum(s.u)]
+	var twelve: Array[int] = [s.v[12], s.v[17], L.sum_of(s.v), L.sum_of(s.u)]
 	var expected_twelve: Array[int] = [39_312, 39_212, 117_836, 0]
 	var ok := once == expected_once and twelve == expected_twelve
 	var msg := "expected after one run [v 12, v 17, v 11, v 16, v 8, v 13, the v sum, the u sum] = %s and after twelve [v 12, v 17, the v sum, the u sum] = %s; got %s and %s" % [
@@ -222,21 +192,21 @@ static func _test_divergence_signs() -> Dictionary:
 	## above an inflow), every other cell 0. Break: swap the sign of the v
 	## terms (cell 8 would read -5), or drop the type test (cell 6 in (b)
 	## would read 1000).
-	var a := _typed(5, 3)
+	var a := L.typed_state(5, 3)
 	a.type[6] = FLUID
 	a.type[7] = FLUID
 	a.type[8] = FLUID
 	a.u[8] = 1000
 	LiqDivergence.run(a)
-	var expected_a := _sparse(15, {6: 1000, 7: -1000})
-	var b := _typed(5, 3)
+	var expected_a := L.sparse(15, {6: 1000, 7: -1000})
+	var b := L.typed_state(5, 3)
 	b.type[7] = FLUID
 	b.type[8] = FLUID
 	b.u[8] = 1000
 	b.v[8] = 2
 	b.v[13] = 7
 	LiqDivergence.run(b)
-	var expected_b := _sparse(15, {7: -1000, 8: 5})
+	var expected_b := L.sparse(15, {7: -1000, 8: 5})
 	var ok := a.div == expected_a and b.div == expected_b
 	var msg := "expected (a) div %s and (b) div %s; got %s and %s" % [
 		str(expected_a), str(expected_b), str(a.div), str(b.div)]
@@ -269,7 +239,7 @@ static func _test_divergence_density_correction() -> Dictionary:
 	## at fill_all >= FRAC_ONE (the same values here, since the excess 0
 	## corrects by 0; the sign of the test is the > of the brief), or shift
 	## before multiplying ((131_072 >> 20) * 32_768 = 0).
-	var s := _typed(3, 3)
+	var s := L.typed_state(3, 3)
 	s.type[4] = FLUID
 	var fills: Array[int] = [1_179_648, FRAC_ONE, FRAC_ONE + 1, FRAC_ONE + 32, 2_097_152, 524_288]
 	var got: Array[int] = []
@@ -284,7 +254,7 @@ static func _test_divergence_density_correction() -> Dictionary:
 	s.fill_all[0] = 1_179_648
 	LiqDivergence.run(s)
 	got.append(s.div[0])
-	got.append(_sum(s.div))
+	got.append(L.sum_of(s.div))
 	var expected: Array[int] = [-4096, 0, 0, -1, -32_768, 0, -3096, 0, -3096]
 	var ok := got == expected
 	var msg := "expected [div at fills 1_179_648, FRAC_ONE, FRAC_ONE + 1, FRAC_ONE + 32, 2_097_152, 524_288; with the right face at 1000; the wall cell's; the div sum] = %s; got %s" % [

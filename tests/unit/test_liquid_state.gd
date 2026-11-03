@@ -31,15 +31,8 @@ static func run_tests() -> Array:
 		_test_p2g_energy_two_words(),
 		_test_normalise_face_division(),
 		_test_normalise_two_fills_bubble(),
+		_test_normalise_mass_exact_sum_range(),
 	]
-
-
-static func _sum(a: PackedInt32Array) -> int:
-	## The sum of an array's entries.
-	var t := 0
-	for x in a:
-		t += x
-	return t
 
 
 static func _all_sized(arrays: Array[PackedInt32Array], n: int) -> bool:
@@ -79,9 +72,9 @@ static func _test_state_layout_sizes() -> Dictionary:
 	var s := L.state(6, 4)
 	var u_arrays: Array[PackedInt32Array] = [s.u, s.u_old, s.acc_u_lo, s.acc_u_hi, s.acc_u_w]
 	var v_arrays: Array[PackedInt32Array] = [s.v, s.v_old, s.acc_v_lo, s.acc_v_hi, s.acc_v_w]
-	var cell_arrays: Array[PackedInt32Array] = [s.cell_amount_liquid, s.cell_amount_all, s.cell_mass,
-		s.cell_energy_lo, s.cell_energy_hi, s.fill_liquid, s.fill_all, s.mass, s.rho, s.inv_rho,
-		s.type, s.obstacle, s.div, s.p, s.p_next]
+	var cell_arrays: Array[PackedInt32Array] = [s.cell_amount_liquid, s.cell_amount_all, s.cell_mass_lo,
+		s.cell_mass_hi, s.cell_energy_lo, s.cell_energy_hi, s.fill_liquid, s.fill_all, s.mass, s.rho,
+		s.inv_rho, s.type, s.obstacle, s.div, s.p, s.p_next]
 	var escaped_arrays: Array[PackedInt32Array] = [s.escaped_amount, s.escaped_energy_lo, s.escaped_energy_hi]
 	var table_arrays: Array[PackedInt32Array] = [s.substance_density, s.substance_viscosity, s.substance_capacity]
 	var expected: Array[int] = [6, 4, 24, 9, 28, 30, 25, 0, 0, 0, 2, 0, 0,
@@ -91,11 +84,11 @@ static func _test_state_layout_sizes() -> Dictionary:
 		s.changed[0] + s.changed[1], s.flag,
 		s.substance_density[H.WATER], s.substance_viscosity[H.WATER], s.substance_capacity[H.WATER],
 		s.substance_density[H.MERCURY], s.substance_viscosity[H.MERCURY], s.substance_capacity[H.MERCURY],
-		_sum(s.obstacle), s.obstacle[0], s.obstacle[7], s.u_index(2, 1), s.v_index(2, 1)]
+		L.sum_of(s.obstacle), s.obstacle[0], s.obstacle[7], s.u_index(2, 1), s.v_index(2, 1)]
 	var sized := (_all_sized(u_arrays, 28) and _all_sized(v_arrays, 30) and _all_sized(cell_arrays, 24)
 		and _all_sized(escaped_arrays, 216) and _all_sized(table_arrays, 9))
 	var ok := got == expected and sized
-	var msg := "expected [width, height, cell_count, sub_cap, u, v, cell_start, cell_particles, particles, live, changed size, changed sum, flag, water's three quanta, mercury's three, obstacle sum, obstacle[0], obstacle[7], u_index(2, 1), v_index(2, 1)] = %s with the 5 u, 5 v, 15 cell, 3 escaped and 3 table arrays sized 28, 30, 24, 216 and 9; got %s, sized %s" % [
+	var msg := "expected [width, height, cell_count, sub_cap, u, v, cell_start, cell_particles, particles, live, changed size, changed sum, flag, water's three quanta, mercury's three, obstacle sum, obstacle[0], obstacle[7], u_index(2, 1), v_index(2, 1)] = %s with the 5 u, 5 v, 16 cell, 3 escaped and 3 table arrays sized 28, 30, 24, 216 and 9 (the 16 cell arrays count the mass sum's two words); got %s, sized %s" % [
 		str(expected), str(got), str(sized)]
 	return H.result("state_layout_sizes", ok, msg)
 
@@ -182,9 +175,9 @@ static func _test_cell_lists_index_ordered() -> Dictionary:
 	LiqCellLists.run(empty)
 	var ok := (starts == PackedInt32Array([0, 0, 2, 2, 4, 4]) and lists == PackedInt32Array([1, 3, 0, 2])
 		and s.cell_start.size() == 17 and starts_again == starts and s.cell_particles == lists
-		and _sum(empty.cell_start) == 0 and empty.cell_particles.size() == 0)
+		and L.sum_of(empty.cell_start) == 0 and empty.cell_particles.size() == 0)
 	var msg := "expected cell_start[0, 1, 2, 3, 4, 16] = [0, 0, 2, 2, 4, 4] over 17 entries, cell_particles [1, 3, 0, 2], the same after a second run, and an empty state's lists all 0; got %s (size %d), %s, again %s and %s, empty sum %d with %d particles" % [
-		str(starts), s.cell_start.size(), str(lists), str(starts_again), str(s.cell_particles), _sum(empty.cell_start), empty.cell_particles.size()]
+		str(starts), s.cell_start.size(), str(lists), str(starts_again), str(s.cell_particles), L.sum_of(empty.cell_start), empty.cell_particles.size()]
 	return H.result("cell_lists_index_ordered", ok, msg)
 
 
@@ -215,9 +208,11 @@ static func _test_p2g_weights_exact() -> Dictionary:
 	## 4_096_000; the v accumulators hold 0 (vy 0) under the same weights;
 	## the sums over every face are 65_536 of weight on each lattice and
 	## 65_536_000 of u product. The cell (1, 1) = 5 takes amount 131_072 to
-	## both sums (a liquid particle), mass (131_072 * 1_048_576) >> 20 =
-	## 131_072 (water's density_q is 2^20) and energy 12_345 in the low word,
-	## 0 in the high; the sums over every cell equal these. LiqClear runs
+	## both sums (a liquid particle), the mass sum 131_072 * 1_048_576 =
+	## 137_438_953_472 = 32 * 2^32 as the two words (32, 0) (water's
+	## density_q is 2^20; ruling R11 of 2026-11-02: the exact sum, which
+	## stage 3 shifts once to the mass 131_072) and energy 12_345 in the
+	## low word, 0 in the high; the sums over every cell equal these. LiqClear runs
 	## first on a state with a dirty accumulator word, a dirty cell sum, the
 	## flag set and an escaped sum of 7: the first three are zeroed, which
 	## the sums above show, and the escaped sum stays, since it accumulates
@@ -227,7 +222,7 @@ static func _test_p2g_weights_exact() -> Dictionary:
 	var s := L.state(4, 4)
 	L.add(s, POS_ONE + 16_384, POS_ONE + 49_152, 1000, 0, H.WATER, LIQUID, SPAWN, 12_345)
 	s.acc_u_w[3] = 99
-	s.cell_mass[2] = 99
+	s.cell_mass_lo[2] = 99
 	s.changed[s.flag] = 1
 	s.escaped_amount[3] = 7
 	LiqClear.run(s)
@@ -235,21 +230,21 @@ static func _test_p2g_weights_exact() -> Dictionary:
 	var flag_cleared := s.changed[s.flag]
 	LiqCellLists.run(s)
 	LiqP2g.run(s)
-	var got: Array[int] = [s.acc_u_w[6], s.acc_u_w[7], s.acc_u_w[11], s.acc_u_w[12], _sum(s.acc_u_w),
-		s.acc_u_lo[6], s.acc_u_lo[7], s.acc_u_lo[11], s.acc_u_lo[12], _sum(s.acc_u_lo), _sum(s.acc_u_hi),
-		s.acc_v_w[4], s.acc_v_w[5], s.acc_v_w[8], s.acc_v_w[9], _sum(s.acc_v_w), _sum(s.acc_v_lo), _sum(s.acc_v_hi),
-		s.cell_amount_all[5], s.cell_amount_liquid[5], s.cell_mass[5], s.cell_energy_lo[5], s.cell_energy_hi[5],
-		_sum(s.cell_amount_all), _sum(s.cell_amount_liquid), _sum(s.cell_mass), _sum(s.cell_energy_lo), _sum(s.cell_energy_hi),
+	var got: Array[int] = [s.acc_u_w[6], s.acc_u_w[7], s.acc_u_w[11], s.acc_u_w[12], L.sum_of(s.acc_u_w),
+		s.acc_u_lo[6], s.acc_u_lo[7], s.acc_u_lo[11], s.acc_u_lo[12], L.sum_of(s.acc_u_lo), L.sum_of(s.acc_u_hi),
+		s.acc_v_w[4], s.acc_v_w[5], s.acc_v_w[8], s.acc_v_w[9], L.sum_of(s.acc_v_w), L.sum_of(s.acc_v_lo), L.sum_of(s.acc_v_hi),
+		s.cell_amount_all[5], s.cell_amount_liquid[5], s.cell_mass_hi[5], s.cell_mass_lo[5], s.cell_energy_lo[5], s.cell_energy_hi[5],
+		L.sum_of(s.cell_amount_all), L.sum_of(s.cell_amount_liquid), L.sum_of(s.cell_mass_hi), L.sum_of(s.cell_mass_lo), L.sum_of(s.cell_energy_lo), L.sum_of(s.cell_energy_hi),
 		escaped_kept, flag_cleared]
 	var expected: Array[int] = [36_864, 12_288, 12_288, 4096, 65_536,
 		36_864_000, 12_288_000, 12_288_000, 4_096_000, 65_536_000, 0,
 		4096, 12_288, 12_288, 36_864, 65_536, 0, 0,
-		131_072, 131_072, 131_072, 12_345, 0,
-		131_072, 131_072, 131_072, 12_345, 0,
+		131_072, 131_072, 32, 0, 12_345, 0,
+		131_072, 131_072, 32, 0, 12_345, 0,
 		7, 0]
 	s.clear_escaped()
 	var ok := got == expected and s.escaped_amount[3] == 0
-	var msg := "expected [u weights 6, 7, 11, 12 and their sum, u products and their sums, v weights 4, 5, 8, 9 and the sums, cell 5's five sums, the five cell totals, the kept escaped sum, the cleared flag] = %s and the escaped sum 0 after clear_escaped; got %s and %d" % [
+	var msg := "expected [u weights 6, 7, 11, 12 and their sum, u products and their sums, v weights 4, 5, 8, 9 and the sums, cell 5's six sum words, the six cell totals, the kept escaped sum, the cleared flag] = %s and the escaped sum 0 after clear_escaped; got %s and %d" % [
 		str(expected), str(got), s.escaped_amount[3]]
 	return H.result("p2g_weights_exact", ok, msg)
 
@@ -306,9 +301,9 @@ static func _test_p2g_accumulator_32_at_cap() -> Dictionary:
 		carried == LiquidMath.from_i64(-1_258_291_200_000),
 		carried == PackedInt32Array([-293, 134_217_728]),
 		LiquidMath.to_i64(carried[0], carried[1]) == -1_258_291_200_000,
-		s.acc_u_w[16] == 2_097_152 and _sum(s.acc_u_w) == 2_097_152,
+		s.acc_u_w[16] == 2_097_152 and L.sum_of(s.acc_u_w) == 2_097_152,
 		s.acc_v_w[13] == 524_288 and s.acc_v_w[14] == 524_288 and s.acc_v_w[19] == 524_288 and s.acc_v_w[20] == 524_288,
-		_sum(s.acc_v_lo) == 0 and _sum(s.acc_v_hi) == 0,
+		L.sum_of(s.acc_v_lo) == 0 and L.sum_of(s.acc_v_hi) == 0,
 		s.cell_amount_all[14] == 4_194_304,
 	]
 	var failed := _failed(checks)
@@ -389,9 +384,9 @@ static func _test_normalise_face_division() -> Dictionary:
 	LiqClear.run(c)
 	LiqP2g.run(c)
 	LiqNormalise.run(c)
-	var got: Array[int] = [a.u[6], a.u[7], a.u[11], a.u[12], _sum(a.u), a.u[8], _sum(a.v),
-		b.u[7], b.u[12], _sum(b.u), b.acc_u_w[7],
-		c.u[7], c.u[12], _sum(c.u), c.acc_u_w[7]]
+	var got: Array[int] = [a.u[6], a.u[7], a.u[11], a.u[12], L.sum_of(a.u), a.u[8], L.sum_of(a.v),
+		b.u[7], b.u[12], L.sum_of(b.u), b.acc_u_w[7],
+		c.u[7], c.u[12], L.sum_of(c.u), c.acc_u_w[7]]
 	var expected: Array[int] = [1000, 1000, 1000, 1000, 4000, 0, 0,
 		1000, -1000, 0, 65_536,
 		1000, -1000, 0, 131_072]
@@ -407,9 +402,13 @@ static func _test_normalise_two_fills_bubble() -> Dictionary:
 	## = 6: 7 water particles of SPAWN_AMOUNT_Q and one steam bubble
 	## (KIND_GAS) of the same: fill_liquid = 7 * 131_072 = 917_504 (the
 	## bubble excluded), fill_all = 8 * 131_072 = 1_048_576 (included),
-	## mass = 917_504 + ((131_072 * 629) >> 20) = 917_504 + 78 = 917_582
-	## (82_444_288 >> 20 = 78.6 floors to 78), rho = mul_div(917_582,
-	## FRAC_ONE, 1_048_576) = 917_582, under water's 1_048_576, so the
+	## mass = (7 * 131_072 * 1_048_576 + 131_072 * 629) >> 20 =
+	## (962_072_674_304 + 82_444_288) >> 20 = 962_155_118_592 >> 20 =
+	## 917_582 (917_582.6 floors: the exact sum of ruling R11 shifted once,
+	## its words (224, 82_444_288), 224 * 2^32 the water part exactly and
+	## the bubble's 82_444_288 under 2^32; per-particle floors would give
+	## the same here, 917_504 + 78), rho = mul_div(917_582, FRAC_ONE,
+	## 1_048_576) = 917_582, under water's 1_048_576, so the
 	## projection lifts the bubble; inv_rho = 2^36 / 917_582 = 74_891
 	## (917_582 * 74_891 = 68_718_633_562, 843_174 under 2^36); type
 	## TYPE_FLUID since 1_048_576 >= FLUID_FILL_Q = 524_288. Cell B, (3, 1)
@@ -444,6 +443,7 @@ static func _test_normalise_two_fills_bubble() -> Dictionary:
 	LiqNormalise.run(s)
 	var got: Array[int] = [
 		s.fill_liquid[6], s.fill_all[6], s.mass[6], s.rho[6], s.inv_rho[6], s.type[6],
+		s.cell_mass_hi[6], s.cell_mass_lo[6],
 		s.fill_liquid[8], s.fill_all[8], s.mass[8], s.rho[8], s.inv_rho[8], s.type[8],
 		s.fill_liquid[7], s.fill_all[7], s.mass[7], s.rho[7], s.inv_rho[7], s.type[7],
 		s.fill_all[10], s.type[10],
@@ -451,12 +451,77 @@ static func _test_normalise_two_fills_bubble() -> Dictionary:
 	]
 	var expected: Array[int] = [
 		917_504, 1_048_576, 917_582, 917_582, 74_891, LiquidConstants.TYPE_FLUID,
+		224, 82_444_288,
 		393_216, 393_216, 393_216, 1_048_576, 65_536, LiquidConstants.TYPE_AIR,
 		524_288, 524_288, 720_896, 1_441_792, 47_662, LiquidConstants.TYPE_FLUID,
 		1_048_576, LiquidConstants.TYPE_WALL,
 		0, 0, 0, 0, 0, LiquidConstants.TYPE_AIR,
 	]
 	var ok := got == expected
-	var msg := "expected [cell A's fill_liquid, fill_all, mass, rho, inv_rho, type; cell B's six; cell E's six; the wall cell's fill_all and type; the empty cell's six] = %s; got %s" % [
+	var msg := "expected [cell A's fill_liquid, fill_all, mass, rho, inv_rho, type and its mass sum's two words; cell B's six; cell E's six; the wall cell's fill_all and type; the empty cell's six] = %s; got %s" % [
 		str(expected), str(got)]
 	return H.result("normalise_two_fills_bubble", ok, msg)
+
+
+static func _test_normalise_mass_exact_sum_range() -> Dictionary:
+	## Ruling R11 of 2026-11-02 as a range test (design 4, B1, B4; exact
+	## T3): the per-cell mass is the exact two-word sum of amount *
+	## density_q over the cell's particles, shifted down by 20 once per
+	## cell in stage 3, so a cell of tiny particles keeps its density and
+	## inv_rho = 2^36 / rho fits a word. A 5x3 state. Cell A, (1, 1) = 6: 34
+	## steam bubbles (KIND_GAS, density_q 629) at its centre, 33 of amount
+	## 1600 and one of 2000, fill_all = 33 * 1600 + 2000 = 54_800.
+	## Per-particle floors (the chain before the ruling, CellWorld.mass_of's
+	## per particle) would give (1600 * 629) >> 20 = 1_006_400 >> 20 = 0 for
+	## each of the 33 and (2000 * 629) >> 20 = 1_258_000 >> 20 = 1 for the
+	## last: mass 1, rho = 2^20 / 54_800 = 19, inv_rho = 2^36 / 19 =
+	## 3_616_814_565, past 2^31, where the twin's store fires and the GPU's
+	## word wraps. The exact sum is 54_800 * 629 = 34_469_200, the words
+	## (0, 34_469_200); mass = 34_469_200 >> 20 = 32 (32 * 1_048_576 =
+	## 33_554_432, remainder 914_768); rho = (32 << 20) / 54_800 =
+	## 33_554_432 / 54_800 = 612 (54_800 * 612 = 33_537_600, remainder
+	## 16_832); inv_rho = 2^36 / 612 = 112_286_726 (612 * 112_286_726 =
+	## 68_719_476_312, remainder 424), under 2^31; type TYPE_AIR (54_800 <
+	## FLUID_FILL_Q). The bound behind it: with m the shifted sum at least
+	## 1 and d the amount-weighted mean density_q, the sum is under (m + 1)
+	## * 2^20, so fill_all is under (m + 1) * 2^20 / d and rho = (m << 20)
+	## / fill_all is at least floor(m * d / (m + 1)), at the least d / 2
+	## (314 for steam, inv_rho at most 218_851_836); a FLUID cell (fill_all
+	## >= 2^19) keeps rho >= d - 2 and a full cell d - 1, the lightest
+	## substance's density_q less one of the ruling. Cell B, (3, 1) = 8: 3
+	## mercury particles (KIND_LIQUID, density_q 14_155_776) of amount
+	## 1_000_000: the sum 3_000_000 * 14_155_776 = 42_467_328_000_000 =
+	## 9887 * 2^32 + 2_986_344_448, the words (9887, 2_986_344_448), the
+	## low word's pattern past 2^31, which the PackedInt32Array reads back
+	## as -1_308_622_848 and to_i64 joins with the high word to the sum;
+	## mass = 42_467_328_000_000 >> 20 = 40_500_000 (3_000_000 * 13.5
+	## exactly), rho = 40_500_000 * 2^20 / 3_000_000 = 14_155_776,
+	## mercury's density_q, inv_rho 2^36 / 14_155_776 = 4854, type
+	## TYPE_FLUID (3_000_000 >= 524_288). Break: floor each particle's
+	## product before summing (cell A's mass 1, rho 19, the store's
+	## assert), or sum into one word (cell B's sum wraps at 2^31).
+	var s := L.state(5, 3)
+	for _k in range(33):
+		L.add(s, POS_ONE + HALF, POS_ONE + HALF, 0, 0, H.STEAM, GAS, 1600, 0)
+	L.add(s, POS_ONE + HALF, POS_ONE + HALF, 0, 0, H.STEAM, GAS, 2000, 0)
+	for _k in range(3):
+		L.add(s, 3 * POS_ONE + HALF, POS_ONE + HALF, 0, 0, H.MERCURY, LIQUID, 1_000_000, 0)
+	LiqClear.run(s)
+	LiqCellLists.run(s)
+	LiqP2g.run(s)
+	LiqNormalise.run(s)
+	var got: Array[int] = [
+		s.cell_mass_hi[6], s.cell_mass_lo[6], s.mass[6], s.fill_all[6], s.rho[6], s.inv_rho[6], s.type[6],
+		s.cell_mass_hi[8], s.cell_mass_lo[8], LiquidMath.to_i64(s.cell_mass_hi[8], s.cell_mass_lo[8]),
+		s.mass[8], s.fill_all[8], s.rho[8], s.inv_rho[8], s.type[8],
+	]
+	var expected: Array[int] = [
+		0, 34_469_200, 32, 54_800, 612, 112_286_726, LiquidConstants.TYPE_AIR,
+		9887, -1_308_622_848, 42_467_328_000_000,
+		40_500_000, 3_000_000, 14_155_776, 4854, LiquidConstants.TYPE_FLUID,
+	]
+	var fits := s.inv_rho[6] < (1 << 31) and s.inv_rho[6] > 0
+	var ok := got == expected and fits
+	var msg := "expected [cell A's mass words, mass, fill_all, rho, inv_rho, type; cell B's mass words, their to_i64, mass, fill_all, rho, inv_rho, type] = %s with cell A's inv_rho under 2^31; got %s, fits %s" % [
+		str(expected), str(got), str(fits)]
+	return H.result("normalise_mass_exact_sum_range", ok, msg)

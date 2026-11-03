@@ -3,8 +3,10 @@ extends RefCounted
 ## Shared fixtures for the liquid solver's unit tests (liquids design
 ## 2026-11-02, section 9: law tests on grids of a few cells). Not a suite:
 ## no test_ prefix. state(w, h) builds a LiquidState over the cell
-## fixture's substance table with a wall border; add appends one particle.
-## Every value is an integer at its design scale.
+## fixture's substance table with a wall border, typed_state(w, h) the same
+## with its ring typed TYPE_WALL by hand for the grid-stage suites; add
+## appends one particle; sum_of and sparse read and write whole grid
+## arrays. Every value is an integer at its design scale.
 
 
 static func props() -> CellProps:
@@ -29,6 +31,37 @@ static func state(w: int, h: int) -> LiquidState:
 			if x == 0 or y == 0 or x == w - 1 or y == h - 1:
 				s.obstacle[y * w + x] = 1
 	return s
+
+
+static func typed_state(w: int, h: int) -> LiquidState:
+	## A w by h state (state) typed by hand as stage 3 types it from the
+	## obstacle mask alone: TYPE_WALL on the ring, TYPE_AIR (0) elsewhere;
+	## a test sets its FLUID cells, their inv_rho and the faces it needs on
+	## it, so a grid stage is exercised on its own inputs.
+	var s := state(w, h)
+	for c in range(s.cell_count):
+		if s.obstacle[c] == 1:
+			s.type[c] = LiquidConstants.TYPE_WALL
+	return s
+
+
+static func sum_of(a: PackedInt32Array) -> int:
+	## The sum of an array's entries.
+	var t := 0
+	for x in a:
+		t += x
+	return t
+
+
+static func sparse(n: int, at: Dictionary) -> PackedInt32Array:
+	## An array of n zeros with the given index -> value entries: an
+	## expected grid array written by its non-zero entries.
+	var a := PackedInt32Array()
+	a.resize(n)
+	for k: int in at:
+		var value: int = at[k]
+		a[k] = value
+	return a
 
 
 static func add(s: LiquidState, x_q: int, y_q: int, vx: int, vy: int, sub: int, kind: int, amount: int, energy: int) -> int:

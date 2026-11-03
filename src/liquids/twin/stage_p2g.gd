@@ -38,13 +38,21 @@ extends RefCounted
 ## the weight goes to the weight sum. The cell sums: the amount to
 ## cell_amount_all, and to cell_amount_liquid unless the particle is a
 ## bubble (KIND_GAS; design 4: fill_liquid counts liquid and sediment); the
-## mass as (amount * density_q) >> 20, CellWorld.mass_of's chain (a FRAC
-## amount times a FRAC density is at most a 2^45 product, shifted back to
-## FRAC and floored; the GLSL shifts umulExtended's two words); the
-## energy, non-negative, as the two-word sum add64(hi, lo, 0, energy),
-## since a cell's energy may pass 2^32 for a tick of overfill (B3). Every
-## derived store asserts the int32 fit (B1) through LiquidState.store; the
-## low words, which add64 returns as words, are stored as their patterns.
+## mass as the exact two-word sum of amount * density_q (ruling R11 of
+## 2026-11-02: design 4's "Σ amount × density_q >> 20" read as the sum
+## shifted once, by stage 3): a FRAC amount times a FRAC density is at
+## most a 2^44 product (FRAC_ONE times mercury's 14_155_776), one signed
+## product (LiquidMath.mul64, the GLSL's imulExtended) added to the
+## cell's two words through add64 as the face products are; a floor per
+## particle, CellWorld.mass_of's chain, loses up to a quantum per
+## particle, and a cell of tiny gas particles then reads a mass of 1 over
+## a fill of 54_800, rho 19 and an inv_rho past 2^31
+## (normalise_mass_exact_sum_range in test_liquid_state.gd pins the exact
+## sum's 32, 612 and 112_286_726); the energy, non-negative, as the
+## two-word sum add64(hi, lo, 0, energy), since a cell's energy may pass
+## 2^32 for a tick of overfill (B3). Every derived store asserts the
+## int32 fit (B1) through LiquidState.store; the low words, which add64
+## returns as words, are stored as their patterns.
 
 const HALF := FixedMath.POS_ONE / 2
 const FRAC_MASK := FixedMath.POS_ONE - 1
@@ -69,8 +77,10 @@ static func run(s: LiquidState) -> void:
 		LiquidState.store(s.cell_amount_all, c, s.cell_amount_all[c] + amount)
 		if kind != LiquidConstants.KIND_GAS:
 			LiquidState.store(s.cell_amount_liquid, c, s.cell_amount_liquid[c] + amount)
-		var mass := (amount * s.substance_density[sub]) >> FixedMath.FRAC_SHIFT
-		LiquidState.store(s.cell_mass, c, s.cell_mass[c] + mass)
+		var mass := LiquidMath.mul64(amount, s.substance_density[sub])
+		var m := LiquidMath.add64(s.cell_mass_hi[c], s.cell_mass_lo[c], mass[0], mass[1])
+		s.cell_mass_hi[c] = m[0]
+		s.cell_mass_lo[c] = m[1]
 		assert(energy >= 0, "LiqP2g: a particle's energy is negative")
 		var e := LiquidMath.add64(s.cell_energy_hi[c], s.cell_energy_lo[c], 0, energy)
 		s.cell_energy_hi[c] = e[0]

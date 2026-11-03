@@ -53,17 +53,21 @@ var acc_v_hi := PackedInt32Array()
 var acc_v_w := PackedInt32Array()
 
 ## Per cell, stage 2's sums: the amount of the liquid and sediment
-## particles and of every particle (FRAC_ONE), the mass (FRAC_ONE, Σ
-## (amount * density_q) >> 20) and the energy (ENERGY_ONE) as two words.
+## particles and of every particle (FRAC_ONE), the mass sum Σ amount *
+## density_q as two words (FRAC_ONE squared: the exact sum of ruling R11
+## of 2026-11-02, which stage 3 shifts down by 20 once per cell into
+## mass) and the energy (ENERGY_ONE) as two words.
 var cell_amount_liquid := PackedInt32Array()
 var cell_amount_all := PackedInt32Array()
-var cell_mass := PackedInt32Array()
+var cell_mass_lo := PackedInt32Array()
+var cell_mass_hi := PackedInt32Array()
 var cell_energy_lo := PackedInt32Array()
 var cell_energy_hi := PackedInt32Array()
 
 ## Per cell, the fields stage 3 derives and the later stages read:
 ## fill_liquid and fill_all (FRAC_ONE, design 4's two fills), mass
-## (FRAC_ONE), rho (FRAC_ONE, mass over fill_all), inv_rho (2^36 / rho,
+## (FRAC_ONE, the mass sum shifted once), rho (FRAC_ONE, mass over
+## fill_all), inv_rho (2^36 / rho,
 ## design B4), type (TYPE_AIR, TYPE_FLUID or TYPE_WALL); the obstacle mask
 ## (1 for a wall cell, uploaded by the boundary); the divergence of stage
 ## 7; the pressure p, state between substeps and ticks (in the save and
@@ -130,7 +134,8 @@ func _init(p_width: int, p_height: int, p_sub_cap: int) -> void:
 	acc_v_w = _zeros(v_count)
 	cell_amount_liquid = _zeros(cell_count)
 	cell_amount_all = _zeros(cell_count)
-	cell_mass = _zeros(cell_count)
+	cell_mass_lo = _zeros(cell_count)
+	cell_mass_hi = _zeros(cell_count)
 	cell_energy_lo = _zeros(cell_count)
 	cell_energy_hi = _zeros(cell_count)
 	fill_liquid = _zeros(cell_count)
