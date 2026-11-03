@@ -23,13 +23,20 @@ extends RefCounted
 ## ((POS_ONE - fx) * (POS_ONE - fy)) >> WEIGHT_SHIFT, (fx * (POS_ONE - fy))
 ## >> WEIGHT_SHIFT, ((POS_ONE - fx) * fy) >> WEIGHT_SHIFT and (fx * fy) >>
 ## WEIGHT_SHIFT, each the exact product of two POS_ONE fractions floored
-## once to WEIGHT_ONE (B2; the four sum to WEIGHT_ONE less the floors). A
-## far index top + 1 lies outside the lattice only at the clamp's end,
-## where its fraction and so its two weights are 0, and those faces are
-## skipped: a particle in the outermost half-cell band gives everything to
-## the nearest face row and nothing to a face outside the grid. The weight
-## product reaches 2^32 when both fractions are 0, so the GLSL forms it
-## through umulExtended; the twin forms it natively.
+## once to WEIGHT_ONE (B2; the four sum to 65_534 in general and to
+## WEIGHT_ONE only when fx * fy ≡ 0 mod 2^16, ruling R12 of 2026-11-02:
+## the four products are congruent to r, -r, -r and r mod 2^16 with r =
+## fx * fy mod 2^16, so their floors drop fractional parts summing to
+## exactly 2 unless r is 0, which is why stage 13 divides its samples by
+## the actual weight sum). The stencil is one function, stencil, which
+## stage 13 shares (LiqG2p.sample), so the gather reads exactly the faces
+## and weights the scatter wrote. A far index top + 1 lies outside the
+## lattice only at the clamp's end, where its fraction and so its two
+## weights are 0, and those faces are skipped: a particle in the
+## outermost half-cell band gives everything to the nearest face row and
+## nothing to a face outside the grid. The weight product reaches 2^32
+## when both fractions are 0, so the GLSL forms it through umulExtended;
+## the twin forms it natively.
 ##
 ## The face accumulators: vel * w, at most VEL_CAP_Q * WEIGHT_ONE = 10 *
 ## 2^32, is one signed product (LiquidMath.mul64, the GLSL's imulExtended)
@@ -101,12 +108,21 @@ static func run(s: LiquidState) -> void:
 			LiquidState.store(s.cell_visc_w, c, s.cell_visc_w[c] + amount)
 
 
-static func _scatter(lo: PackedInt32Array, hi: PackedInt32Array, wsum: PackedInt32Array,
-		vel: int, sx: int, sy: int, top_x: int, top_y: int, stride: int) -> void:
-	## The bilinear scatter of vel onto one lattice from the sample (sx,
-	## sy), the lattice's faces indexed 0 to top_x by 0 to top_y with
-	## stride faces per row: the sample clamped to the span, the floors and
-	## fractions, the four weights, and the faces that exist updated.
+static func stencil(sx: int, sy: int, top_x: int, top_y: int, stride: int) -> PackedInt32Array:
+	## The bilinear stencil of the sample (sx, sy) on one lattice, its
+	## faces indexed 0 to top_x by 0 to top_y with stride faces per row,
+	## shared by this stage's scatter and stage 13's gather (LiqG2p.sample)
+	## so that the two read one set of faces and weights: the sample
+	## clamped to the span, the floors x0, y0 and the fractions fx, fy, and
+	## [f0, f1, f2, f3, w0, w1, w2, w3], the faces (x0, y0), (x0 + 1, y0),
+	## (x0, y0 + 1), (x0 + 1, y0 + 1) and their weights ((POS_ONE - fx) *
+	## (POS_ONE - fy)) >> WEIGHT_SHIFT, (fx * (POS_ONE - fy)) >>
+	## WEIGHT_SHIFT, ((POS_ONE - fx) * fy) >> WEIGHT_SHIFT and (fx * fy) >>
+	## WEIGHT_SHIFT. A face past the lattice's end (x0 + 1 > top_x or y0 +
+	## 1 > top_y, which the clamp reaches only with a fraction of 0 and so
+	## a weight of 0) has the index -1 and is skipped by both stages. The
+	## weights are non-negative words and the indices fit a word, so the
+	## array holds them as they are.
 	var gx := clampi(sx, 0, top_x * FixedMath.POS_ONE)
 	var gy := clampi(sy, 0, top_y * FixedMath.POS_ONE)
 	var x0 := gx >> FixedMath.POS_SHIFT
@@ -117,13 +133,24 @@ static func _scatter(lo: PackedInt32Array, hi: PackedInt32Array, wsum: PackedInt
 	var cy := FixedMath.POS_ONE - fy
 	var right := x0 + 1 <= top_x
 	var below := y0 + 1 <= top_y
-	_add(lo, hi, wsum, y0 * stride + x0, vel, (cx * cy) >> LiquidConstants.WEIGHT_SHIFT)
-	if right:
-		_add(lo, hi, wsum, y0 * stride + x0 + 1, vel, (fx * cy) >> LiquidConstants.WEIGHT_SHIFT)
-	if below:
-		_add(lo, hi, wsum, (y0 + 1) * stride + x0, vel, (cx * fy) >> LiquidConstants.WEIGHT_SHIFT)
-	if right and below:
-		_add(lo, hi, wsum, (y0 + 1) * stride + x0 + 1, vel, (fx * fy) >> LiquidConstants.WEIGHT_SHIFT)
+	var f0 := y0 * stride + x0
+	var f1 := f0 + 1 if right else -1
+	var f2 := f0 + stride if below else -1
+	var f3 := f0 + stride + 1 if right and below else -1
+	return PackedInt32Array([f0, f1, f2, f3,
+		(cx * cy) >> LiquidConstants.WEIGHT_SHIFT, (fx * cy) >> LiquidConstants.WEIGHT_SHIFT,
+		(cx * fy) >> LiquidConstants.WEIGHT_SHIFT, (fx * fy) >> LiquidConstants.WEIGHT_SHIFT])
+
+
+static func _scatter(lo: PackedInt32Array, hi: PackedInt32Array, wsum: PackedInt32Array,
+		vel: int, sx: int, sy: int, top_x: int, top_y: int, stride: int) -> void:
+	## The bilinear scatter of vel onto one lattice from the sample (sx,
+	## sy): every face of the stencil that exists takes vel * weight and
+	## the weight.
+	var st := stencil(sx, sy, top_x, top_y, stride)
+	for k in range(4):
+		if st[k] >= 0:
+			_add(lo, hi, wsum, st[k], vel, st[4 + k])
 
 
 static func _add(lo: PackedInt32Array, hi: PackedInt32Array, wsum: PackedInt32Array, f: int, vel: int, weight: int) -> void:
