@@ -61,6 +61,7 @@ static func run_tests() -> Array:
 		_test_slow_sink_stays_awake(),
 		_test_piles(),
 		_test_landed_column_stays_packed(),
+		_test_swap_below_frees_grain_same_phase(),
 		_test_sinks_through_lighter(),
 		_test_liquid_handoff(),
 		_test_blocked(),
@@ -897,6 +898,18 @@ static func _test_piles() -> Dictionary:
 	return H.result("powder_piles", first and second, msg)
 
 
+static func _landed_block_world() -> CellWorld:
+	## A 9x12 world: a wall floor on row 11 and a 3x8 block of full sand at
+	## x 3 to 5, rows 0 to 7, over the three open rows 8 to 10.
+	var w := CellWorld.new(9, 12)
+	for x in range(9):
+		_wall(w, x, 11)
+	for x in range(3, 6):
+		for y in range(8):
+			_sand(w, x, y)
+	return w
+
+
 static func _test_landed_column_stays_packed() -> Dictionary:
 	## The diagonal phase, amended 2026-11-02: a cell the vertical phase found
 	## blocked takes its straight-down step in the diagonal phase when a roll
@@ -928,30 +941,83 @@ static func _test_landed_column_stays_packed() -> Dictionary:
 	## every carry 0 and no powder cell over an empty open cell (the floating
 	## count 0). The pass-over rule gave instead, after tick 1, columns 2 and
 	## 3 at rows 5, 7, 9, 10, columns 4 and 5 at rows 5, 7, 8, 9, 10 and
-	## column 6 at rows 5 to 10: six grains over holes. Break: pass over a
-	## portion whose cell below a roll has just vacated (the lattice), roll
-	## it into the partner column instead of stepping it down (column 6 gains
-	## a second grain at g 3), or feed such a cell twice (two cells in one
-	## substep).
+	## column 6 at rows 5 to 10: six grains over holes. S1: the same two
+	## ticks with reverse_units (columns and pairs in descending order) give
+	## the same powder vector and state hash, the straight-down step writing
+	## only the pair's own column; the mixed pour of
+	## powder_unit_order_independent never meets this branch, so this is its
+	## pin. Break: pass over a portion whose cell below a roll has just
+	## vacated (the lattice), roll it into the partner column instead of
+	## stepping it down (column 6 gains a second grain at g 3), feed such a
+	## cell twice (two cells in one substep), or let a pair read its
+	## neighbour's column (the reversed run differs).
 	var p := H.make_props()
-	var w := CellWorld.new(9, 12)
-	for x in range(9):
-		_wall(w, x, 11)
-	for x in range(3, 6):
-		for y in range(8):
-			_sand(w, x, y)
+	var w := _landed_block_world()
 	var s := H.all_active(w)
 	var pp := _run(w, p, s, 0)
-	var landed := _powder_vector(w) == _spans_vector(w, [3, 3, 10, 4, 3, 10, 5, 3, 10]) and _all_carries_zero(w)
+	var r := _landed_block_world()
+	var rs := H.all_active(r)
+	var rp := PowderPass.new()
+	rp.reverse_units = true
+	rp.run(r, p, rs, 0)
+	var landed := (_powder_vector(w) == _spans_vector(w, [3, 3, 10, 4, 3, 10, 5, 3, 10]) and _all_carries_zero(w)
+		and _powder_vector(r) == _powder_vector(w))
 	var after_first := _powder_cells(w)
 	pp.run(w, p, s, 1)
+	rp.run(r, p, rs, 1)
 	var packed := (_powder_vector(w) == _spans_vector(w, [2, 10, 10, 3, 4, 10, 4, 3, 10, 5, 5, 10, 6, 9, 10])
 		and _floating_grains(w) == 0 and _all_carries_zero(w) and H.total_amount(w, H.SAND) == 24 * ONE)
+	var same_reversed := _powder_vector(r) == _powder_vector(w) and r.state_hash() == w.state_hash()
 	var msg := ("expected the block at rows 3 to 10 of columns 3 to 5 after tick 0, then column 2 row 10, column 3 "
 		+ "rows 4 to 10, column 4 rows 3 to 10, column 5 rows 5 to 10, column 6 rows 9 to 10 after tick 1 with no "
-		+ "grain over an empty cell, carries 0, sand 24 ONE; got %s then %s, floating %d, carries %s, sand %d") % [
-			after_first, _powder_cells(w), _floating_grains(w), _carries(w), H.total_amount(w, H.SAND)]
-	return H.result("powder_landed_column_stays_packed", landed and packed, msg)
+		+ "grain over an empty cell, carries 0, sand 24 ONE, and the same state with reverse_units; got %s then %s, "
+		+ "floating %d, carries %s, sand %d, reversed equal %s (hash %d vs %d)") % [
+			after_first, _powder_cells(w), _floating_grains(w), _carries(w), H.total_amount(w, H.SAND),
+			str(same_reversed), r.state_hash(), w.state_hash()]
+	return H.result("powder_landed_column_stays_packed", landed and packed and same_reversed, msg)
+
+
+static func _test_swap_below_frees_grain_same_phase() -> Dictionary:
+	## The amended rule's swap case: a roll that swaps lighter powder up into
+	## the cell below a blocked grain lets that grain take its sinking
+	## increment in the same diagonal phase. A 3x4 world with walls at (0,2),
+	## (2,2), (1,3) and (0,3): sand ONE at (1,1) and (1,2), ash ONE at (2,3),
+	## and (1,2)'s carry planted at 13_108 (as powder_rest_carry_zero plants
+	## one), so that one sand-over-ash increment (f 838_860, inc 52_428)
+	## reaches POS_ONE 65_536 exactly at the first substep that pairs (1,2).
+	## g 0 (parity 0, pair (0,1)): the vertical phase finds (1,2) on the wall
+	## and (1,1) on full sand and feeds nothing; (1,2)'s target (0,3) is wall;
+	## the rest rule keeps 13_108, (2,3) being an exit. g 1 (parity 1, pair
+	## (1,2)): (1,2) toward the ash at (2,3): 13_108 + 52_428 = 65_536, the
+	## swap: sand to (2,3) with carry 0, ash up to (1,2), both fed; then
+	## (1,1), unfed, now over ash: f 838_860 straight down, carry 52_428 (the
+	## amended step; passed over before, carry 0), kept at rest since the
+	## ash is an exit. g 2 (vertical): 104_856, the swap: sand to (1,2)
+	## inheriting 39_320, ash up to (1,1); the diagonal phase skips both fed
+	## cells, and the rest rule drops the 39_320 since (1,2) has no exit
+	## (wall below and at (0,3), equal-density sand at (2,3)). Tick 0 ends
+	## with ash at (1,1), sand at (1,2) and (2,3), every carry 0, three
+	## portions, sand 2 ONE, ash ONE. The pass-over rule ended it with the
+	## sand still at (1,1) carrying 52_428 over the ash at (1,2) (its swap
+	## only at g 3). Break: pass over a portion with lighter powder below in
+	## the diagonal phase, or reset a kept carry at g 0.
+	var p := H.make_props()
+	var w := CellWorld.new(3, 4)
+	_wall(w, 0, 2)
+	_wall(w, 2, 2)
+	_wall(w, 1, 3)
+	_wall(w, 0, 3)
+	_sand(w, 1, 1)
+	_sand(w, 1, 2)
+	_ash(w, 2, 3)
+	w.fall_carry[w.idx(1, 2)] = 13_108
+	_run(w, p, H.all_active(w), 0)
+	var ok := (_grain_at(w, 1, 1, H.ASH) and _grain_at(w, 1, 2) and _grain_at(w, 2, 3) and _all_carries_zero(w)
+		and _powder_portions(w) == 3 and H.total_amount(w, H.SAND) == 2 * ONE and H.total_amount(w, H.ASH) == ONE)
+	var msg := "expected ash at (1,1), sand at (1,2) and (2,3), every carry 0 after tick 0; got %s (ash slot at (1,1) %d, sand slot at (1,2) %d, sand slot at (2,3) %d), carries %s" % [
+		_powder_cells(w), w.find_portion(w.idx(1, 1), H.ASH, POWDER), w.find_portion(w.idx(1, 2), H.SAND, POWDER),
+		w.find_portion(w.idx(2, 3), H.SAND, POWDER), _carries(w)]
+	return H.result("powder_swap_below_frees_grain_same_phase", ok, msg)
 
 
 static func _test_sinks_through_lighter() -> Dictionary:

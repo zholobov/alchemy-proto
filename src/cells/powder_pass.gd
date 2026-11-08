@@ -19,21 +19,22 @@ extends RefCounted
 ## an edge column left unpaired doing nothing; a pair walks its rows bottom
 ## up, the left column first within a row, each portion that the cell below
 ## blocks advancing at most one cell into the partner column, and a portion
-## whose cell below a roll earlier in that walk has vacated stepping straight
-## down instead (amended 2026-11-02). The carry is the cell's and grows once
-## per substep, fed by the first powder portion in slot order with a
-## positive factor in the phase being evaluated (straight down in the
-## vertical phase; in the diagonal phase straight down where a roll has
-## since made room, else toward this substep's partner); that portion moves
-## when the carry reaches POS_ONE and
-## its cell-mates wait for a later substep, so a cell moves at most one
-## portion one cell per substep, three per tick at full speed. At a
-## substep's end a carry survives only where some portion of the cell has
-## an exit: below, down-left or down-right, whatever the parity. A unit reads
-## and writes only its own cells, so the order of units is free and
-## reverse_units proves it; the rest rule reads a cell's three targets after
-## every unit has finished. Origins are the non-wall, non-empty cells of
-## active chunks; a cell of a sleeping chunk may be a target.
+## whose cell below a roll earlier in that walk has vacated (or left lighter
+## powder in, by a swap) stepping straight down instead (amended
+## 2026-11-02). The carry is the cell's and grows once per substep, fed by
+## the first powder portion in slot order with a positive factor in the
+## phase being evaluated (straight down in the vertical phase; in the
+## diagonal phase straight down where a roll has since made room, else
+## toward this substep's partner); that portion moves when the carry
+## reaches POS_ONE and its cell-mates wait for a later substep, so a cell
+## moves at most one portion one cell per substep, three per tick at full
+## speed. At a substep's end a carry survives only where some portion of
+## the cell has an exit: below, down-left or down-right, whatever the
+## parity. A unit reads and writes only its own cells, so the order of units
+## is free and reverse_units proves it; the rest rule reads a cell's three
+## targets after every unit has finished. Origins are the non-wall,
+## non-empty cells of active chunks; a cell of a sleeping chunk may be a
+## target.
 
 ## Substeps per tick: 30 cells per second over TICK_HZ 10, one cell per
 ## substep at full speed (core design 6.1's FALL_SPEED).
@@ -131,7 +132,9 @@ func _roll_pair(world: CellWorld, props: CellProps, sleep: ChunkSleep, x0: int) 
 	## The diagonal phase of one pair unit, columns x0 and x0 + 1: rows bottom
 	## up, the left column first within a row, a chunk row skipped whole
 	## while both its chunks sleep; each origin cell's blocked powder
-	## portions are stepped toward the partner column's cell one row down.
+	## portions are stepped toward the partner column's cell one row down,
+	## or straight down where a roll earlier in this walk has freed the cell
+	## below (_roll_cell).
 	var left_cx := x0 / CellWorld.CHUNK
 	var right_cx := (x0 + 1) / CellWorld.CHUNK
 	for cy in range(sleep.chunks_y - 1, -1, -1):
@@ -161,7 +164,7 @@ func _roll_cell(world: CellWorld, props: CellProps, sleep: ChunkSleep, x: int, y
 	## that fell rolls only in a later substep. The vertical phase found
 	## every portion of a cell reaching this point blocked, so a positive f
 	## straight down here means a roll earlier in this pair's walk vacated
-	## the cell below (or put lighter powder or liquid there): the portion
+	## the cell below (or left lighter powder there by a swap): the portion
 	## takes that straight-down step in this phase instead of waiting for
 	## the next vertical phase (amended 2026-11-02; passed over before, which
 	## dilated a landed packed column into a lattice of one-row holes). The
@@ -196,8 +199,9 @@ func _advance(world: CellWorld, props: CellProps, sleep: ChunkSleep, cell: int, 
 		dst: int, f: int) -> void:
 	## The carry rule for the cell's first portion with a positive f (FRAC)
 	## toward dst, applied once per substep per cell (by the vertical phase
-	## with the straight-down f, else by the diagonal phase with the f toward
-	## this substep's partner):
+	## with the straight-down f, else by the diagonal phase with the
+	## straight-down f where a roll has since freed the cell below, else with
+	## the f toward this substep's partner):
 	##   inc   = (f * POS_ONE) >> FRAC_SHIFT       2^20 * 2^16 -> 2^16, floor
 	##   carry = fall_carry[cell] + inc            POS_ONE: cells of fall distance
 	## The cell is fed (the diagonal phase adds nothing more to it this
