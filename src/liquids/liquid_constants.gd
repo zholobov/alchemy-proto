@@ -144,25 +144,48 @@ const KIND_GAS := CellWorld.KIND_GAS
 const KIND_SEDIMENT := CellWorld.KIND_SEDIMENT
 
 ## Jacobi iterations per substep (design 6.3, exact S2; the builder's,
-## design 13): the float solver's 40 as the starting value; probe 1 of
-## design 10, tests/perf/liquids/twin_probe.gd (plan Task 9), pins it and
-## writes its figures here.
+## design 13): the float solver's 40, kept by probe 1 of design 10
+## (tests/perf/liquids/twin_probe.gd and REPORT.md, plan Task 9, 2026-11-08):
+## on the 16x16 pool of eleven water rows the solve at 40 sweeps holds max
+## |p| within 4 percent of the hydrostatic 36_036 after the cold-start
+## transient (50_907 at its peak) with a residual divergence of 45 to 130
+## quanta after the gradient, and tripped no guard at the steam-to-mercury
+## contrast (max |p| 133_871 with a pure steam cell beside water); 80
+## sweeps lower the residual to 4 to 69 at 1.2 times the substep's cost
+## and change no row and no verdict, so the probe's failed gates (a
+## one-in-eight tracer does not sort under the projection alone) are not
+## the Jacobi's to fix.
 const JACOBI_ITERATIONS := 40
 
 ## The rest rule's speed (design 6.4; the builder's, design 13): a hundredth
-## of a cell per tick as the starting value, POS_ONE / 100 = 655.36, floor
-## 655; probe 2 of design 10 (twin_probe.gd, plan Task 9) pins it among
-## 164, 328, 655, 1311 and 2621. The sediment rest handoff reads under 8 *
-## REST_SPEED_Q, a tenth of a cell per tick (design 7.5).
+## of a cell per tick, POS_ONE / 100 = 655.36, floor 655, pinned by probe 2
+## of design 10 (twin_probe.gd and REPORT.md, plan Task 9, 2026-11-08) among
+## 164, 328, 655, 1311 and 2621: the 16x16 pool rests (the changed flag
+## clears) at substep 1 from the hand-set hydrostatic p at every candidate,
+## and from p = 0 at substep 47, 41, 31, 29 and 27 in that order. At rest
+## the stopping rule's one-quantum slack per cell (P_SETTLE_Q), accumulated
+## over the eleven rows, leaves the v faces an upward imbalance of at most
+## 26 quanta per substep, which 655 zeroes with a 25-fold margin; the slack
+## grows with the column (about 170 per face for a 72-row cauldron), which
+## rules out 164 and 328, and 1311 and 2621 rest two to four substeps
+## sooner only by zeroing real flows of 2 to 4 percent of a cell per tick.
+## The sediment rest handoff reads under 8 * REST_SPEED_Q, a tenth of a
+## cell per tick (design 7.5).
 const REST_SPEED_Q := 655
 
 ## The density correction's stiffness (design 6.1 stage 7; the builder's):
 ## a fluid cell with fill_all above FRAC_ONE adds (fill_all - FRAC_ONE) *
 ## DENSITY_STIFFNESS_Q >> 20 to its divergence, so the constant is the
-## FRAC_ONE fraction of the excess fed back per substep: 2^15, a 1 / 32, as
-## the starting value (the float solver's 500 becomes this quantum
-## rational); the twin probe's part (c) (twin_probe.gd, plan Task 9) pins
-## it among 8192, 32_768 and 131_072.
+## FRAC_ONE fraction of the excess fed back per substep: 2^15, a 1 / 32
+## (the float solver's 500 becomes this quantum rational), pinned by the
+## twin probe's part (c) (twin_probe.gd and REPORT.md, plan Task 9,
+## 2026-11-08) among 8192, 32_768 and 131_072: a cell of the 16x16 pool
+## overfilled to twelve particles (fill_all 3 * FRAC_ONE / 2) holds under
+## nine at substep 20 of the 24 allowed at 32_768, with the faces around
+## it at 3800 to 6000 quanta and max |p| within 10 percent of the
+## hydrostatic; at 8192 it still holds twelve at substep 24; at 131_072 it
+## is under nine at substep 6 but overshoots to six and swings between
+## seven and nine with the faces at a quarter of a cell per tick.
 const DENSITY_STIFFNESS_Q := 32_768
 
 ## The spigot's cone (design 6.7; the builder's, design 13): the
