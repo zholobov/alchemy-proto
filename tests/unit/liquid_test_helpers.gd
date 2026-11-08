@@ -22,10 +22,7 @@ static func state(w: int, h: int) -> LiquidState:
 	## particle, every other array 0.
 	var pr := props()
 	var s := LiquidState.new(w, h, pr.size())
-	for id in range(pr.size()):
-		s.substance_density[id] = pr.density_q[id]
-		s.substance_viscosity[id] = pr.viscosity_q[id]
-		s.substance_capacity[id] = pr.heat_capacity_q[id]
+	s.set_substance_table(pr)
 	for y in range(h):
 		for x in range(w):
 			if x == 0 or y == 0 or x == w - 1 or y == h - 1:

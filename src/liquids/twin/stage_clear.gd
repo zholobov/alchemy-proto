@@ -5,8 +5,10 @@ extends RefCounted
 ## read, the six face accumulators and the nine per-cell sum words (the
 ## two amounts, the mass and energy pairs, the viscosity pair and its
 ## weight), and the changed flag this substep writes, changed[flag]
-## (design 6.4; the other flag is the previous substep's verdict, which
-## the driver's skip test reads before the stages run, plan Task 8). The
+## (design 6.4; the other flag holds the previous substep's verdict,
+## which the driver, LiquidTwinSolver.run_substeps, read before this
+## substep began; ruling R17 of 2026-11-02 says where the stages set
+## it). The
 ## escaped sums are not scratch: they accumulate over the tick's substeps
 ## for the boundary's readback, and LiquidState.clear_escaped zeroes them
 ## there once the readback has copied them (design 7.2; ruling R9 of

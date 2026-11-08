@@ -1,0 +1,100 @@
+class_name LiquidSolver
+extends RefCounted
+## The liquid solver's interface (liquids design 2026-11-02, sections 3,
+## 6.4, 7 and 8): what the bridge drives at the tick boundary and between
+## boundaries, implemented twice, by the twin (LiquidTwinSolver,
+## src/liquids/twin, GDScript, the reference) and by the GPU solver (plan
+## Tasks 17 to 22), which must match it bit for bit (exact S6, T8). The
+## boundary's order (design 3): readback, the build, the cell tick, then
+## apply (edits, compaction, spawns, the mask, the spigot), then the
+## substeps of the next tick in calls of run_substeps; the hash and the
+## save read the solver between the apply and the first substep (P6,
+## P7). Every method here pushes an error: the base is the contract, and
+## a method a solver has not implemented yet fails loudly instead of
+## returning a silent default (the twin of this task leaves readback,
+## save, load and layer_bytes to the plan's Tasks 10 and 23). The
+## parameters are named with a leading underscore here because the base
+## reads none of them.
+
+
+func setup(_width: int, _height: int, _props: CellProps, _run_seed: int) -> void:
+	## Builds the solver's state over a width by height grid with the
+	## substance table of props (density_q, viscosity_q, heat_capacity_q
+	## per id) and the run seed of every hash draw (P2); no obstacle until
+	## set_obstacles uploads the mask.
+	push_error("LiquidSolver.setup: not implemented")
+
+
+func set_obstacles(_mask: PackedInt32Array) -> void:
+	## Uploads the obstacle mask, 1 per wall cell (design 6.8); a change
+	## wakes the solver (6.4).
+	push_error("LiquidSolver.set_obstacles: not implemented")
+
+
+func apply(_edits: LiquidEdits, _spawns: Array[Dictionary], _spigot: Dictionary, _tick_index: int) -> void:
+	## The boundary's apply (design 7.3): the edits, then compaction, then
+	## the spawns, then the spigot state for tick tick_index; a remove, a
+	## spawn or a spigot that is on wakes the solver (6.4).
+	push_error("LiquidSolver.apply: not implemented")
+
+
+func run_substeps(_first: int, _count: int) -> void:
+	## Runs the substeps first to first + count - 1 of the current tick
+	## (design 6.1), or skips them when the solver is asleep (6.4).
+	push_error("LiquidSolver.run_substeps: not implemented")
+
+
+func readback() -> BridgeReadback:
+	## The readback of design 7.2 after the tick's substeps.
+	push_error("LiquidSolver.readback: not implemented")
+	return null
+
+
+func state_hash() -> int:
+	## The replay signature of P7: the particle buffer, the pressure and
+	## the spigot state folded by FixedMath.fnv1a64.
+	push_error("LiquidSolver.state_hash: not implemented")
+	return 0
+
+
+func save() -> Dictionary:
+	## The save of P6: integer arrays and ints alone.
+	push_error("LiquidSolver.save: not implemented")
+	return {}
+
+
+func load(_data: Dictionary) -> void:
+	## Restores a save (P6) and marks the solver awake.
+	push_error("LiquidSolver.load: not implemented")
+
+
+func live_count() -> int:
+	## The number of particle slots in use, dead ones included until
+	## compaction (design 5).
+	push_error("LiquidSolver.live_count: not implemented")
+	return 0
+
+
+func substeps_run() -> int:
+	## The number of substeps run since setup.
+	push_error("LiquidSolver.substeps_run: not implemented")
+	return 0
+
+
+func substeps_skipped() -> int:
+	## The number of substeps skipped asleep since setup (6.4).
+	push_error("LiquidSolver.substeps_skipped: not implemented")
+	return 0
+
+
+func readbacks_run() -> int:
+	## The number of readbacks built since setup (the across-tick skip of
+	## 6.4 reuses the held one instead).
+	push_error("LiquidSolver.readbacks_run: not implemented")
+	return 0
+
+
+func layer_bytes() -> PackedByteArray:
+	## The liquid layer of design 7.6 for the renderer (plan Task 23).
+	push_error("LiquidSolver.layer_bytes: not implemented")
+	return PackedByteArray()

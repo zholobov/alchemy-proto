@@ -2,11 +2,13 @@ class_name LiqAdvect
 extends RefCounted
 ## Stage 14 of the substep (liquids design 2026-11-02, 6.1 stage 14, 6.2
 ## and 6.8; design 4's carries; bounds B1 and B5; exact R1; rulings R5,
-## R7 and R13 of 2026-11-02): advection. Every live particle, in index
-## order (the GPU in any order: a particle writes its own words alone and
-## reads the mask, exact S1), moves by its velocity over the substep with
-## the wall test against the obstacle mask on x, then y, and the push-out
-## of a particle inside a wall. First, gravity on a particle in a
+## R7, R10 and R13 of 2026-11-02): advection. Every live particle, in
+## index order (the GPU in any order: a particle writes its own words
+## alone and reads the mask, exact S1), moves by its velocity over the
+## substep with the wall test against the obstacle mask on x, then y, and
+## the push-out of a particle inside a wall; a dead particle (amount 0)
+## is skipped and keeps its words (R10: absent to every stage until
+## compaction). First, gravity on a particle in a
 ## TYPE_AIR cell: vel_y += GRAVITY_SUBSTEP_Q, the quantum stage 6 adds to
 ## the faces, then the cap on vel_y (6.2: free flight and the pool share
 ## one gravity; a FLUID cell's particle took the grid's through stage 13
@@ -63,6 +65,8 @@ static func run(s: LiquidState) -> void:
 	var w := s.width
 	var h := s.height
 	for i in range(s.live):
+		if s.particle(i, LiquidConstants.W_AMOUNT) == 0:
+			continue
 		var px := s.particle(i, LiquidConstants.W_POS_X)
 		var py := s.particle(i, LiquidConstants.W_POS_Y)
 		var vx := s.particle(i, LiquidConstants.W_VEL_X)

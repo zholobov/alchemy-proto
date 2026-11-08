@@ -7,8 +7,10 @@ extends RefCounted
 ## the four v faces around it, and its amount, mass, energy and, for a
 ## liquid, its viscosity to its cell. A particle in an AIR or a WALL cell
 ## contributes like any other (6.2: a droplet in flight has a velocity to
-## sample; stage 4 zeroes the wall faces), and so does a dead one (amount
-## 0) until compaction, since no stage here tests the amount.
+## sample; stage 4 zeroes the wall faces); a dead one (amount 0: converted
+## or consumed and not yet compacted) contributes nothing, neither weight
+## nor velocity (ruling R10 of 2026-11-02; exact R3: a zero amount is an
+## empty slot), so a converted bubble stops shaping the faces at once.
 ##
 ## The staggered lattices: the u face u(x, y), left of cell (x, y), sits
 ## at (x * POS_ONE, y * POS_ONE + POS_ONE / 2), x from 0 to width and y
@@ -86,6 +88,8 @@ static func run(s: LiquidState) -> void:
 		var kind := s.particles[base + LiquidConstants.W_KIND]
 		var amount := s.particles[base + LiquidConstants.W_AMOUNT]
 		var energy := s.particles[base + LiquidConstants.W_ENERGY]
+		if amount == 0:
+			continue
 		_scatter(s.acc_u_lo, s.acc_u_hi, s.acc_u_w, vx, px, py - HALF, w, h - 1, w + 1)
 		_scatter(s.acc_v_lo, s.acc_v_hi, s.acc_v_w, vy, px - HALF, py, w - 1, h, w)
 		var c := s.cell_of_particle(i)

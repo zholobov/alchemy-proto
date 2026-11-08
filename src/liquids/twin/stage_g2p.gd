@@ -24,7 +24,8 @@ extends RefCounted
 ## A particle in an AIR or a WALL cell is untouched by this stage (6.2: a
 ## droplet in flight keeps its own velocity, the float solver's skip, and
 ## takes gravity from stage 14; a particle inside a wall is stage 14's
-## push-out case).
+## push-out case), and so is a dead one (amount 0; ruling R10 of
+## 2026-11-02: absent to every stage until compaction).
 ##
 ## The sample (R12): the four weights sum to 65_534 in general and to
 ## WEIGHT_ONE = 65_536 only when fx * fy ≡ 0 mod 2^16 (the four products
@@ -61,7 +62,7 @@ static func run(s: LiquidState) -> void:
 	var w := s.width
 	var h := s.height
 	for i in range(s.live):
-		if s.type[s.cell_of_particle(i)] != LiquidConstants.TYPE_FLUID:
+		if s.particle(i, LiquidConstants.W_AMOUNT) == 0 or s.type[s.cell_of_particle(i)] != LiquidConstants.TYPE_FLUID:
 			continue
 		var px := s.particle(i, LiquidConstants.W_POS_X)
 		var py := s.particle(i, LiquidConstants.W_POS_Y)

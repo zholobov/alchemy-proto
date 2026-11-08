@@ -29,7 +29,15 @@ extends RefCounted
 ## (walls on all four sides) has Σ w_n = 0 and no equation: it writes 0,
 ## as every non-FLUID cell does, with no division. The weights are the
 ## ones stage 9 puts on the same faces, so the gradient of the solved
-## pressure removes the divergence the sweep solved for.
+## pressure removes the divergence the sweep solved for. The write is the
+## one place besides LiquidState.set_particle that sets the changed flag
+## (design 6.4; ruling R17 of 2026-11-02): p is state between substeps,
+## so a sweep that writes a cell a value other than the current one (the
+## FLUID cell's new pressure, or the 0 of a cell that is no longer FLUID
+## and held a stale pressure) sets changed[flag]; a converged solve
+## writes every cell as it is and leaves the flag clear, which is what
+## lets a resting pool sleep. The copy after an odd count moves the
+## result into p and sets nothing.
 ##
 ## Bounds and the GLSL's road: a weight is a positive word (inv_rho at
 ## most 109_600_441 for a FLUID cell, ruling R11; four sum to
@@ -90,20 +98,23 @@ static func terms(s: LiquidState, src: PackedInt32Array, x: int, y: int) -> Pack
 
 
 static func _sweep(s: LiquidState, src: PackedInt32Array, dst: PackedInt32Array) -> void:
-	## One sweep: every cell of dst written from src by the rule above.
+	## One sweep: every cell of dst written from src by the rule above; a
+	## write that differs from the current value sets the changed flag.
 	for y in range(s.height):
 		for x in range(s.width):
 			var c := y * s.width + x
+			var cur := src[c]
 			var out := 0
 			if s.type[c] == LiquidConstants.TYPE_FLUID:
 				var t := terms(s, src, x, y)
 				var wsum := t[1]
 				if wsum != 0:
 					var p_new := LiquidMath.div_oriented_i64(t[2] - s.div[c] * SCALE, wsum)
-					var cur := src[c]
 					var delta := p_new - cur
 					if delta >= -LiquidConstants.P_SETTLE_Q and delta <= LiquidConstants.P_SETTLE_Q:
 						out = cur
 					else:
 						out = p_new
+			if out != cur:
+				s.changed[s.flag] = 1
 			LiquidState.store(dst, c, out)

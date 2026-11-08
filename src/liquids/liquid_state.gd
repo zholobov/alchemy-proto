@@ -3,11 +3,12 @@ extends RefCounted
 ## The integer liquid solver's state (liquids design 2026-11-02, section 4;
 ## exact arithmetic design 2026-10-20): the particle buffer, the staggered
 ## faces with their accumulators, the per-cell sums and fields, the
-## per-cell particle lists, the two changed flags, the substance table and
-## the escaped sums, each a PackedInt32Array in the layout the GPU buffers
-## use, so the twin (src/liquids/twin, one class per stage) and the GLSL
-## stages read the same words at the same offsets. State and accessors
-## only: every stage is a static run(s) over this. Every stored value fits
+## per-cell particle lists, the two changed flags, the substance table,
+## the escaped sums and the spigot state with its sums, each array a
+## PackedInt32Array in the layout the GPU buffers use, so the twin
+## (src/liquids/twin, one class per stage) and the GLSL stages read the
+## same words at the same offsets. State and accessors only: every stage
+## is a static run(s) over this. Every stored value fits
 ## a signed 32-bit word (design B1): set_particle and store assert
 ## fits_word, since a PackedInt32Array keeps the low 32 bits of a wider int
 ## and reads them back as another number (2^31 reads -2^31), the wrap the
@@ -100,11 +101,21 @@ var p_next := PackedInt32Array()
 var cell_start := PackedInt32Array()
 var cell_particles := PackedInt32Array()
 
-## The changed flags (design 6.4): two, used in turn; flag is the index of
-## the one the current substep writes (a stage sets changed[flag] to 1
-## when it stores a motion value different from the one it read, plan
-## Task 8), the other holds the previous substep's verdict for the
-## driver's skip test, which reads it before the stages run.
+## The changed flags (design 6.4; ruling R17 of 2026-11-02): two, used in
+## turn; flag is the index of the one the current substep writes, which
+## LiqClear zeroes at the substep's start, and the other holds the
+## previous substep's verdict. The flag is set where state that crosses
+## substeps changes, and nowhere else: by set_particle when the new word
+## differs from the stored one, and by LiqJacobi's store of p when the
+## kept value differs from the current. The scratch arrays (the faces and
+## their accumulators, u_old and v_old, the cell sums, the fills, mass,
+## rho, inv_rho, type, div, p_next) never set it: they are recomputed
+## from the particles and p every substep. A substep is a pure function
+## of the particles, p, the obstacle mask, the substance table and the
+## spigot state, so unchanged particles and p give an identical substep,
+## and a substep that left its flag clear mapped the state to itself: the
+## driver (LiquidTwinSolver.run_substeps) skips the next one exactly
+## (exact P5) unless the boundary woke it.
 var changed := PackedInt32Array([0, 0])
 var flag := 0
 
@@ -124,6 +135,20 @@ var substance_capacity := PackedInt32Array()
 var escaped_amount := PackedInt32Array()
 var escaped_energy_lo := PackedInt32Array()
 var escaped_energy_hi := PackedInt32Array()
+
+## The spigot state (design 6.7; P6: saved with its carry): on, the nozzle
+## (x_q, y_q) at POS_ONE, the aim (vel_x_q, vel_y_q) at POS_ONE per tick,
+## the substance id, rate_q the amount per tick at FRAC_ONE and carry the
+## remainder of the per-substep division (under SUBSTEPS_PER_TICK),
+## which LiqSpigot reads and writes; the boundary's apply sets the other
+## seven from the tick's event. The spigot sums (design 7.2): the amount
+## and energy the spigot spawned during the tick's substeps, accumulated
+## by LiqSpigot and, like the escaped sums, zeroed by clear_escaped after
+## the readback (ruling R9), never by a stage.
+var spigot: Dictionary = {"on": false, "x_q": 0, "y_q": 0, "vel_x_q": 0, "vel_y_q": 0,
+	"substance": 0, "rate_q": 0, "carry": 0}
+var spigot_amount := 0
+var spigot_energy := 0
 
 
 func _init(p_width: int, p_height: int, p_sub_cap: int) -> void:
@@ -171,6 +196,19 @@ func _init(p_width: int, p_height: int, p_sub_cap: int) -> void:
 	escaped_energy_hi = _zeros(cell_count * sub_cap)
 
 
+func set_substance_table(props: CellProps) -> void:
+	## Fills the three substance columns from CellProps' quanta columns,
+	## id by id (props.size() must be sub_cap, asserted): the one table
+	## construction the twin solver's setup and the test fixture share, so
+	## the two agree. Each quantum is asserted to fit a word (B1): the
+	## columns are PackedInt64Array and the GPU's table holds words.
+	assert(props.size() == sub_cap, "LiquidState.set_substance_table: props.size() is not sub_cap")
+	for id in range(sub_cap):
+		store(substance_density, id, props.density_q[id])
+		store(substance_viscosity, id, props.viscosity_q[id])
+		store(substance_capacity, id, props.heat_capacity_q[id])
+
+
 static func fits_word(value: int) -> bool:
 	## The guard of every store (design B1): whether value fits a signed
 	## word, [-2^31, 2^31). A store of anything else into a PackedInt32Array
@@ -195,9 +233,15 @@ func particle(i: int, word: int) -> int:
 
 func set_particle(i: int, word: int, value: int) -> void:
 	## Stores value at offset word of particle i after the assert that it
-	## fits a signed word (B1).
+	## fits a signed word (B1), and sets changed[flag] when the value
+	## differs from the stored word (design 6.4; ruling R17): the particle
+	## buffer is state between substeps, so a changed word is a changed
+	## substep, and a store of the word already there is not.
 	assert(fits_word(value), "LiquidState.set_particle: the value does not fit int32")
-	particles[i * PARTICLE_WORDS + word] = value
+	var at := i * PARTICLE_WORDS + word
+	if particles[at] != value:
+		particles[at] = value
+		changed[flag] = 1
 
 
 func append_particle(words: PackedInt32Array) -> int:
@@ -234,12 +278,15 @@ func cell_of_particle(i: int) -> int:
 
 
 func clear_escaped() -> void:
-	## Zeroes the escaped sums, once per tick after the boundary's readback
-	## has copied them (design 7.2; ruling R9): they accumulate over the
-	## tick's substeps, which is why LiqClear leaves them alone.
+	## Zeroes the escaped sums and the spigot sums, once per tick after the
+	## boundary's readback has copied them (design 7.2; ruling R9): both
+	## accumulate over the tick's substeps, which is why LiqClear leaves
+	## them alone; no stage calls this.
 	escaped_amount.fill(0)
 	escaped_energy_lo.fill(0)
 	escaped_energy_hi.fill(0)
+	spigot_amount = 0
+	spigot_energy = 0
 
 
 static func _zeros(n: int) -> PackedInt32Array:
