@@ -56,12 +56,22 @@ static func _test_kinds() -> Dictionary:
 	## sand 524_288 reaches POWDER_SOLID_Q exactly: pile; (4,0) sand 524_287,
 	## one quantum short, is free; (5,0) water 524_288 is half liquid with room
 	## 524_288, so free (its gas sits above the surface); (6,0) empty is free.
-	## The three free cells 4, 5, 6 are one body, 0, and no other cell is
-	## labelled. The static kind_of agrees with every cached kind, and the
-	## codes are 0 to 4 in the order free, pile, closed, wall, sky. Break:
-	## compare powder with > POWDER_SOLID_Q ((3,0) free), or class a
-	## half-liquid cell as closed ((5,0) closed).
-	var w := CellWorld.new(7, 1)
+	## The closed rule counts no bubbles (liquids design 7.4, builder check
+	## 2), in both of its readings, kind_of through liquid_amount and the
+	## cache's inline sum in refresh_cell: (7,0) water 917_504 (7 ONE / 8)
+	## plus a steam bubble 131_072 (ONE / 8, OWNER_LIQUID) takes exactly ONE,
+	## room 0, and its liquid figure is the water's 917_504 >= LIQ_MIN_Q:
+	## closed; (8,0) water 65_536 (ONE / 16) plus a steam bubble 983_040
+	## (15 ONE / 16) takes ONE too, room 0, but its liquid figure 65_536 is
+	## under LIQ_MIN_Q 131_072: free, the bubble counting for nothing. The
+	## three free cells 4, 5, 6 are one body, 0, cell 8 behind the closed
+	## cell 7 is body 1, and no other cell is labelled. The static kind_of
+	## agrees with every cached kind, and the codes are 0 to 4 in the order
+	## free, pile, closed, wall, sky. Break: compare powder with >
+	## POWDER_SOLID_Q ((3,0) free), class a half-liquid cell as closed ((5,0)
+	## closed), or count every OWNER_LIQUID portion in refresh_cell's inline
+	## liquid branch ((8,0) cached closed, disagreeing with kind_of).
+	var w := CellWorld.new(9, 1)
 	var p := H.make_props()
 	w.mask[w.idx(0, 0)] = CellWorld.MASK_WALL
 	w.mask[w.idx(1, 0)] = CellWorld.MASK_SKY
@@ -70,21 +80,26 @@ static func _test_kinds() -> Dictionary:
 	_add(w, 3, 0, H.SAND, PowderPass.POWDER_SOLID_Q, POWDER)
 	_add(w, 4, 0, H.SAND, PowderPass.POWDER_SOLID_Q - 1, POWDER)
 	_add(w, 5, 0, H.WATER, ONE / 2, LIQUID)
+	_add(w, 7, 0, H.WATER, 7 * ONE / 8, LIQUID)
+	_add(w, 7, 0, H.STEAM, ONE / 8, LIQUID)
+	_add(w, 8, 0, H.WATER, ONE / 16, LIQUID)
+	_add(w, 8, 0, H.STEAM, 15 * ONE / 16, LIQUID)
 	w.reset_energy_ambient(p)
 	var field := GasField.new(w)
 	field.refresh_all(w, p)
 	var expected_kind := PackedInt32Array([GasField.KIND_WALL, GasField.KIND_SKY, GasField.KIND_CLOSED,
-		GasField.KIND_PILE, GasField.KIND_FREE, GasField.KIND_FREE, GasField.KIND_FREE])
-	var expected_body := PackedInt32Array([-1, -1, -1, -1, 0, 0, 0])
+		GasField.KIND_PILE, GasField.KIND_FREE, GasField.KIND_FREE, GasField.KIND_FREE, GasField.KIND_CLOSED,
+		GasField.KIND_FREE])
+	var expected_body := PackedInt32Array([-1, -1, -1, -1, 0, 0, 0, -1, 1])
 	var statics_agree := true
 	for cell in range(w.cell_count):
 		statics_agree = statics_agree and GasField.kind_of(w, p, cell) == field.kind[cell]
 	var codes_ok := (GasField.KIND_FREE == 0 and GasField.KIND_PILE == 1 and GasField.KIND_CLOSED == 2
 		and GasField.KIND_WALL == 3 and GasField.KIND_SKY == 4)
 	var ok := field.kind == expected_kind and field.body_of == expected_body and statics_agree and codes_ok
-	var msg := ("expected kinds %s (wall, sky, closed, pile, free, free, free), body_of %s, kind_of agreeing "
-		+ "with the cache, codes free 0 pile 1 closed 2 wall 3 sky 4; got kinds %s, body_of %s, kind_of agrees "
-		+ "%s, codes %d/%d/%d/%d/%d") % [
+	var msg := ("expected kinds %s (wall, sky, closed, pile, free, free, free, closed, free), body_of %s, kind_of "
+		+ "agreeing with the cache, codes free 0 pile 1 closed 2 wall 3 sky 4; got kinds %s, body_of %s, kind_of "
+		+ "agrees %s, codes %d/%d/%d/%d/%d") % [
 			str(expected_kind), str(expected_body), str(field.kind), str(field.body_of), str(statics_agree),
 			GasField.KIND_FREE, GasField.KIND_PILE, GasField.KIND_CLOSED, GasField.KIND_WALL, GasField.KIND_SKY]
 	return H.result("gas_field_kinds", ok, msg)
