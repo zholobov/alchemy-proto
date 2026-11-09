@@ -99,9 +99,8 @@ const LAYERED_REST := 8
 const LAYERED_HASH := 5598777137693291749
 ## The disturbed scenes of probe 2b (tests/perf/liquids/settle_probe.gd,
 ## plan Tasks 9c to 9e) at the column's size, pinned by replay at d392bf2
-## (the commit of ruling R26, Task 9e), the pour re-pinned at the commit
-## the boundary's test suite names (plan Task 10: LiquidTwinSolver.apply
-## now runs the merge of design 5 at every tick boundary, and the pool
+## (the commit of ruling R26, Task 9e), the pour re-pinned at 7746632
+## (plan Task 10: LiquidTwinSolver.apply now runs the merge of design 5 at every tick boundary, and the pool
 ## cell the stream lands in passes MERGE_ABOVE particles, so two pairs
 ## merge, the pool holds 346 live particles instead of 348 and rests
 ## later, at 275, with 6 films; the splash and the sink, whose cells
