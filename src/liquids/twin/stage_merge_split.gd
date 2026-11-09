@@ -42,9 +42,11 @@ extends RefCounted
 ## above SPAWN_AMOUNT_Q splits again at the next boundary. The two
 ## branches exclude each other (a cell is not both above 16 and under 4).
 ## The amount and the position are motion words, so a merge or a split
-## sets the changed flag through set_particle (R18); neither wakes the
-## solver (6.4 names the remove, the spawn, the mask and the spigot), and
-## in the boundary's order both follow the spawns and the edits that do.
+## sets the changed flag through set_particle (R18), and run returns
+## whether it merged or split anything: that is new motion state no
+## substep has mapped to itself, so LiquidTwinSolver.apply wakes the
+## solver and marks the readback on it as it does on a remove or a spawn
+## (ruling R29 of the plan's ledger, amending 6.4's list; exact P5).
 
 const SLOTS_ABOVE := LiquidConstants.MERGE_ABOVE
 const SPLIT_BELOW := LiquidConstants.SPLIT_BELOW
@@ -60,8 +62,10 @@ const SUM_WORDS: Array[int] = [LiquidConstants.W_AMOUNT, LiquidConstants.W_ENERG
 	LiquidConstants.W_SOLUTE_AMT_A, LiquidConstants.W_SOLUTE_AMT_B]
 
 
-static func run(s: LiquidState, tick: int, run_seed: int) -> void:
-	## Merges the crowded cells and splits the sparse ones.
+static func run(s: LiquidState, tick: int, run_seed: int) -> bool:
+	## Merges the crowded cells and splits the sparse ones; returns whether
+	## any cell merged or split.
+	var reshaped := false
 	for cell in range(s.cell_count):
 		var first := s.cell_start[cell]
 		var last := s.cell_start[cell + 1]
@@ -70,20 +74,24 @@ static func run(s: LiquidState, tick: int, run_seed: int) -> void:
 			if s.particle(s.cell_particles[k], LiquidConstants.W_AMOUNT) > 0:
 				count += 1
 		if count > SLOTS_ABOVE:
-			_merge(s, first, last, count)
+			reshaped = _merge(s, first, last, count) or reshaped
 		elif count > 0 and count < SPLIT_BELOW:
-			_split(s, cell, first, last, count, tick, run_seed)
+			reshaped = _split(s, cell, first, last, count, tick, run_seed) or reshaped
+	return reshaped
 
 
-static func _merge(s: LiquidState, first: int, last: int, count: int) -> void:
+static func _merge(s: LiquidState, first: int, last: int, count: int) -> bool:
 	## The lowest pair sharing a key, joined, while the count is above
-	## MERGE_ABOVE and a pair exists.
+	## MERGE_ABOVE and a pair exists; returns whether any pair merged.
+	var merged := false
 	while count > SLOTS_ABOVE:
 		var pair := _lowest_pair(s, first, last)
 		if pair.is_empty():
-			return
+			break
 		_join(s, pair[0], pair[1])
 		count -= 1
+		merged = true
+	return merged
 
 
 static func _lowest_pair(s: LiquidState, first: int, last: int) -> PackedInt32Array:
@@ -125,15 +133,16 @@ static func _join(s: LiquidState, i: int, j: int) -> void:
 		s.set_particle(j, word, 0)
 
 
-static func _split(s: LiquidState, cell: int, first: int, last: int, count: int, tick: int, run_seed: int) -> void:
+static func _split(s: LiquidState, cell: int, first: int, last: int, count: int, tick: int, run_seed: int) -> bool:
 	## Each particle of the list once: one above SPAWN_AMOUNT_Q splits
-	## while the count is under SPLIT_BELOW.
+	## while the count is under SPLIT_BELOW; returns whether any split.
 	var axis := FixedMath.hash32(run_seed, tick, cell, SPLIT_AXIS_SALT) & 1
 	var pos_word := LiquidConstants.W_POS_X if axis == 0 else LiquidConstants.W_POS_Y
 	var extent := (s.width if axis == 0 else s.height) * FixedMath.POS_ONE
+	var split := false
 	for k in range(first, last):
 		if count >= SPLIT_BELOW:
-			return
+			break
 		var i := s.cell_particles[k]
 		var amount := s.particle(i, LiquidConstants.W_AMOUNT)
 		if amount <= LiquidConstants.SPAWN_AMOUNT_Q:
@@ -150,3 +159,5 @@ static func _split(s: LiquidState, cell: int, first: int, last: int, count: int,
 		words[pos_word] = mini(words[pos_word] + LiquidConstants.SPLIT_OFFSET_Q, extent - 1)
 		s.append_particle(words)
 		count += 1
+		split = true
+	return split

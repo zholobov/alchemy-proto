@@ -11,18 +11,27 @@ extends RefCounted
 ## adds its amount, its energy as a two-word sum (LiquidMath.add64, the
 ## GPU's atomic adds with the carry, B3) and 1 to the count of its key's
 ## entry, and each of its non-empty solute slots (id above 0) adds its
-## amount to the entry's solute sum of the same id, the entry's two ids
-## being the first seen (the GPU's compare-and-swap from 0); integer sums,
-## so the order is free (S4). A particle whose solute ids fit neither of
-## its entry's two ids (both taken by other ids: a third solute in one
-## key) is not scattered but logged to overflow as its own entry, {cell,
+## amount to the entry's solute sum of the same id, the entry's two sums
+## keyed by the first two ids met in index order; integer sums per id, so
+## the sums are order-free (S4), and the compaction ranks the two (id,
+## amount) pairs by id ascending, so the slot's solute columns are
+## order-free too for a key of up to two solute ids (ruling R29's review
+## of plan Task 10). The GPU road is order-free throughout: a sum per
+## (key, solute id) by atomic add, the non-zero ids ranked at the
+## compaction; the twin's two-sum scratch with the ranking is its
+## equivalent for two ids. A particle whose solute ids fit neither of its
+## entry's two ids (both taken by other ids: a third solute in one key)
+## is not scattered but logged to overflow as its own entry, {cell,
 ## substance, kind, amount, energy, solute_a, solute_amt_a, solute_b,
 ## solute_amt_b}, nothing dropped (the fifth-key rule of 7.2 read on the
-## solutes; the chemistry design owns the shape). (2) The compaction, per
+## solutes); which particle that is depends on the index order, a case the
+## chemistry design defines (on the per-(key, id) road the third id's sum
+## would be logged instead), as it owns the shape. (2) The compaction, per
 ## cell: the keys with a count above 0, walked in substance-id order then
 ## kind order (ids 1 to sub_cap - 1, the kinds 0 to 2), take the cell's
 ## MERGE_SLOTS slots in that order, each with its amount, energy (joined by
-## LiquidMath.to_i64), count and solute sums; the fifth and later keys go
+## LiquidMath.to_i64), count and solute sums ranked by id (the lower id in
+## solute_a; one id alone in solute_a); the fifth and later keys go
 ## to overflow as {cell, substance, kind, amount, energy}, nothing dropped
 ## (the build step logs it and MERGE_SLOTS is raised at the next commit,
 ## 7.2); an unused slot keeps substance 0. The overflow list is in the
@@ -191,10 +200,21 @@ static func _compact(s: LiquidState, r: BridgeReadback) -> void:
 				LiquidState.store(r.slot_count, slot, s.merge_count[at])
 				r.slot_amount[slot] = s.merge_amount[at]
 				r.slot_energy[slot] = energy
-				r.slot_solute_a[slot] = s.merge_solute_a[at]
-				r.slot_solute_amt_a[slot] = s.merge_solute_amt_a[at]
-				r.slot_solute_b[slot] = s.merge_solute_b[at]
-				r.slot_solute_amt_b[slot] = s.merge_solute_amt_b[at]
+				var id_a := s.merge_solute_a[at]
+				var amt_a := s.merge_solute_amt_a[at]
+				var id_b := s.merge_solute_b[at]
+				var amt_b := s.merge_solute_amt_b[at]
+				if id_b != 0 and (id_a == 0 or id_b < id_a):
+					var id_low := id_b
+					var amt_low := amt_b
+					id_b = id_a
+					amt_b = amt_a
+					id_a = id_low
+					amt_a = amt_low
+				r.slot_solute_a[slot] = id_a
+				r.slot_solute_amt_a[slot] = amt_a
+				r.slot_solute_b[slot] = id_b
+				r.slot_solute_amt_b[slot] = amt_b
 				n += 1
 
 

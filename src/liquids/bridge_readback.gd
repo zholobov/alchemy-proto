@@ -18,7 +18,12 @@ extends RefCounted
 ## two u faces and of its two v faces (POS_ONE per tick). The escaped
 ## lists hold one entry per non-zero (cell, substance) of the escaped
 ## sums, cell ascending then substance ascending, the energy joined from
-## its two words. The spigot sums are the tick's. The helpers read the
+## its two words. The spigot sums are the tick's. The escaped list and
+## the spigot sums are flows, carried once (ruling R31 of the plan's
+## ledger): the solver hands them back on the readback it builds and
+## empties them (clear_flows) on every return of a held readback, so a
+## bridge that credits and books them from each readback books nothing
+## twice. The helpers read the
 ## slots: cell_energy sums a cell's slot energies, cell_fill_liquid its
 ## liquid and sediment slots' amounts (the cell world's liquid_amount
 ## reading of fill_liquid, 7.4: a bubble takes room but is not liquid),
@@ -53,6 +58,18 @@ var escaped_energy := PackedInt64Array()
 var spigot_substance := 0
 var spigot_amount := 0
 var spigot_energy := 0
+
+
+func clear_flows() -> void:
+	## Empties the tick's flows, the escaped list and the spigot sums
+	## (R31); the merge, the velocity field and the spigot's substance
+	## stay.
+	escaped_cell = PackedInt32Array()
+	escaped_substance = PackedInt32Array()
+	escaped_amount = PackedInt64Array()
+	escaped_energy = PackedInt64Array()
+	spigot_amount = 0
+	spigot_energy = 0
 
 
 func cell_energy(cell: int) -> int:

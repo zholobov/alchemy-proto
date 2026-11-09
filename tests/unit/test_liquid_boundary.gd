@@ -59,6 +59,8 @@ static func run_tests() -> Array:
 		_test_split_below_halves(),
 		_test_merge_escaped_list_order(),
 		_test_apply_energy_edit_keeps_flag_clear(),
+		_test_readback_held_flows_once(),
+		_test_apply_merge_wakes_solver(),
 		_test_twin_save_load_hash(),
 		_test_twin_hash_covers_pressure(),
 	]
@@ -122,10 +124,12 @@ static func _test_merge_order_free() -> Dictionary:
 	## the scratch in id order, so the same particles appended in two
 	## orders give equal slots and an equal overflow. On a 5x4 state, cell
 	## A = (1, 1) = 6 holds six particles at its centre: water LIQUID
-	## 100_000 at energy 1000 and water LIQUID 50_000 at 500 (one key:
-	## amount 150_000, energy 1500, count 2), each carrying the solute IRON
-	## (id 6) at 700 and 300 in its first solute slot (one solute id for the
-	## key: solute_a 6 with the amount 1000, solute_b 0), steam GAS 30_000
+	## 100_000 at energy 1000 carrying the solute IRON (id 6) at 700 and
+	## water LIQUID 50_000 at 500 carrying the solute ASH (id 3) at 300 in
+	## its first solute slot (one key: amount 150_000, energy 1500, count 2,
+	## and two solute ids met in either order, which the compaction ranks
+	## by id: solute_a 3 with the amount 300, solute_b 6 with 700, in both
+	## states), steam GAS 30_000
 	## at 300, sand SEDIMENT 20_000 at 200, ash SEDIMENT 10_000 at 100 and
 	## mercury LIQUID 40_000 at 400: five keys, so the four lowest ids take
 	## the slots in id order, [(2, SEDIMENT), (3, SEDIMENT), (4, LIQUID),
@@ -135,17 +139,19 @@ static func _test_merge_order_free() -> Dictionary:
 	## LIQUID, amount 40_000, energy 400}. State b holds the same six
 	## appended in the reverse order; every slot column, the overflow and
 	## live (6) are equal between the two. Break: compact in the order of
-	## first appearance (b's slots would start with mercury), or take the
-	## solute id from the last particle seen instead of summing by id.
+	## first appearance (b's slots would start with mercury), keep the
+	## solute ids in the order they were met (a reads [6, 700, 3, 300] and
+	## b [3, 300, 6, 700]), or take the solute id from the last particle
+	## seen instead of summing by id.
 	var a := L.state(5, 4)
 	var b := L.state(5, 4)
 	var specs: Array[PackedInt32Array] = [
-		PackedInt32Array([H.WATER, LIQUID, 100_000, 1000, 700]),
-		PackedInt32Array([H.WATER, LIQUID, 50_000, 500, 300]),
-		PackedInt32Array([H.STEAM, GAS, 30_000, 300, 0]),
-		PackedInt32Array([H.SAND, SEDIMENT, 20_000, 200, 0]),
-		PackedInt32Array([H.ASH, SEDIMENT, 10_000, 100, 0]),
-		PackedInt32Array([H.MERCURY, LIQUID, 40_000, 400, 0]),
+		PackedInt32Array([H.WATER, LIQUID, 100_000, 1000, H.IRON, 700]),
+		PackedInt32Array([H.WATER, LIQUID, 50_000, 500, H.ASH, 300]),
+		PackedInt32Array([H.STEAM, GAS, 30_000, 300, 0, 0]),
+		PackedInt32Array([H.SAND, SEDIMENT, 20_000, 200, 0, 0]),
+		PackedInt32Array([H.ASH, SEDIMENT, 10_000, 100, 0, 0]),
+		PackedInt32Array([H.MERCURY, LIQUID, 40_000, 400, 0, 0]),
 	]
 	for k in range(specs.size()):
 		_add_spec(a, specs[k])
@@ -168,21 +174,23 @@ static func _test_merge_order_free() -> Dictionary:
 	var solutes: Array[int] = [ra.slot_solute_a[water_slot], ra.slot_solute_amt_a[water_slot],
 		ra.slot_solute_b[water_slot], ra.slot_solute_amt_b[water_slot]]
 	var expected_overflow: Array[Dictionary] = [{"cell": 6, "substance": H.MERCURY, "kind": LIQUID, "amount": 40_000, "energy": 400}]
-	var ok := (columns_equal and slots == expected_slots and solutes == [H.IRON, 1000, 0, 0]
+	var solutes_b: Array[int] = [rb.slot_solute_a[water_slot], rb.slot_solute_amt_a[water_slot],
+		rb.slot_solute_b[water_slot], rb.slot_solute_amt_b[water_slot]]
+	var ok := (columns_equal and slots == expected_slots and solutes == [H.ASH, 300, H.IRON, 700] and solutes_b == solutes
 		and ra.overflow == expected_overflow and ra.live == 6)
-	var msg := "expected equal slot columns, overflow and live between the two orders, cell 6's slots %s, the water slot's solutes [6, 1000, 0, 0] and the overflow %s; got equal %s, slots %s, solutes %s, overflow %s, live %d and %d" % [
-		str(expected_slots), str(expected_overflow), str(columns_equal), str(slots), str(solutes), str(ra.overflow), ra.live, rb.live]
+	var msg := "expected equal slot columns, overflow and live between the two orders, cell 6's slots %s, the water slot's solutes [3, 300, 6, 700] in both and the overflow %s; got equal %s, slots %s, solutes %s and %s, overflow %s, live %d and %d" % [
+		str(expected_slots), str(expected_overflow), str(columns_equal), str(slots), str(solutes), str(solutes_b), str(ra.overflow), ra.live, rb.live]
 	return H.result("merge_order_free", ok, msg)
 
 
 static func _add_spec(s: LiquidState, spec: PackedInt32Array) -> void:
-	## A particle of [substance, kind, amount, energy, iron solute amount]
-	## at the centre of cell (1, 1), the solute IRON in its first slot when
-	## the amount is above 0.
+	## A particle of [substance, kind, amount, energy, solute id, solute
+	## amount] at the centre of cell (1, 1), the solute in its first slot
+	## when the id is above 0.
 	var i := _add_at(s, 1, 1, spec[0], spec[1], spec[2], spec[3])
 	if spec[4] > 0:
-		s.set_particle(i, W_SOLUTE_A, H.IRON)
-		s.set_particle(i, W_SOLUTE_AMT_A, spec[4])
+		s.set_particle(i, W_SOLUTE_A, spec[4])
+		s.set_particle(i, W_SOLUTE_AMT_A, spec[5])
 
 
 static func _test_merge_slots_substance_order() -> Dictionary:
@@ -861,56 +869,79 @@ static func _floor_water(solver: LiquidTwinSolver) -> void:
 				L.add(solver.state, x * POS_ONE + sx, 4 * POS_ONE + sy, 0, 0, H.WATER, LIQUID, SPAWN, 0)
 
 
-static func _test_twin_save_load_hash() -> Dictionary:
-	## The save of P6 and the hash of P7 (design 8): save returns the
-	## particle buffer (live * 16 words), live, p and the spigot state with
-	## its carry, integers alone; load restores them and marks the solver
-	## awake; a save and load mid-run changes no hash. Three 6x6 twin
-	## solvers (run seed 7) with _floor_water's pool and the spigot on at
-	## tick 0, water at the centre of cell (2, 1) aimed down at POS_ONE per
-	## tick at rate 349_525 = 12 * 29_127 + 1 per tick (each substep spawns
-	## one particle of 29_127 and the carry grows by one, so after six
-	## substeps it is 6, a saved remainder above 0). The whole run: 20
-	## substeps. The cut run: 6 substeps, then save; a fresh solver loads
-	## the save and runs substeps 6 to 19: its hash, its particle buffer,
-	## its p and its live count equal the whole run's, and it ran the 14
-	## substeps (awake after the load). The save's particles are
-	## data["live"] * 16 words, its p 36 entries, its carry 6; the hash at
-	## the cut differs from the end's (the stream kept falling: the
-	## vacuity guard). Break: leave the carry out of the save (the resumed
-	## spigot spawns 29_127 at substep 6 where the whole run's sixth carry
-	## gives 29_127 too, but by substep 11 the whole run spawns 29_128 and
-	## the resumed one 29_127), leave p out (the pressure restarts from
-	## 0), or load the solver asleep (the resumed run skips).
-	var event := _event(true, 2 * POS_ONE + HALF, POS_ONE + HALF, POS_ONE, 349_525)
+static func _pour_ticks(solver: LiquidTwinSolver, event: Dictionary, substeps: int) -> void:
+	## Drives the solver through substeps of ticks of twelve as the
+	## boundary does: at each tick's first substep an apply with no edits
+	## and no spawns and the event, then run_substeps(substep, 1).
 	var no_spawns: Array[Dictionary] = []
+	for k in range(substeps):
+		var tick := k / SUBSTEPS
+		var sub := k - tick * SUBSTEPS
+		if sub == 0:
+			solver.apply(LiquidEdits.new(), no_spawns, event, tick)
+		solver.run_substeps(sub, 1)
+
+
+static func _test_twin_save_load_hash() -> Dictionary:
+	## The save of P6 and the hash of P7 (design 8; ruling R30 of the
+	## plan's ledger): save returns the particle buffer (live * 16 words),
+	## live, p, the spigot state with its carry and the tick index,
+	## integers alone; load restores them and marks the solver awake; a
+	## save and load mid-run changes no hash. 6x6 twin solvers (run seed 7)
+	## with _floor_water's pool and the spigot on from tick 0, water at the
+	## centre of cell (2, 1) aimed down at POS_ONE per tick at rate 349_525
+	## = 12 * 29_127 + 1 per tick (each substep spawns one particle of
+	## 29_127 and the carry grows by one, wrapping at the twelfth, so after
+	## eighteen substeps it is 6, a saved remainder above 0), driven as the
+	## boundary drives them (an apply at each tick's first substep). The
+	## whole run: two ticks, 24 substeps. The cut run: tick 0 and six
+	## substeps of tick 1, then save; a fresh solver loads the save and runs
+	## substeps 6 to 11 of tick 1: its hash, its particle buffer, its p and
+	## its live count equal the whole run's, and it ran the 6 substeps
+	## (awake after the load). The save's particles are data["live"] * 16
+	## words, its p 36 entries, its carry 6, its tick 1; the hash at the cut
+	## differs from the end's (the stream kept falling: the vacuity
+	## guard); and a solver loaded from the same save with the tick
+	## overwritten to 0 ends at another hash, since the spigot's spread
+	## draws are keyed by the tick (design 6.7, P2): the tick is state the
+	## save must carry (R30). Break: leave the tick out of the save (the
+	## resumed run draws tick 0's spreads: the wrong-tick hash), leave the
+	## carry out (the resumed spigot's schedule drifts from the whole
+	## run's by the twelfth substep), leave p out (the pressure restarts
+	## from 0), or load the solver asleep (the resumed run skips).
+	var event := _event(true, 2 * POS_ONE + HALF, POS_ONE + HALF, POS_ONE, 349_525)
 	var whole := _solver(6, 6, 7)
 	_floor_water(whole)
-	whole.apply(LiquidEdits.new(), no_spawns, event, 0)
-	whole.run_substeps(0, 20)
+	_pour_ticks(whole, event, 2 * SUBSTEPS)
 	var cut := _solver(6, 6, 7)
 	_floor_water(cut)
-	cut.apply(LiquidEdits.new(), no_spawns, event, 0)
-	cut.run_substeps(0, 6)
+	_pour_ticks(cut, event, SUBSTEPS + 6)
 	var mid_hash := cut.state_hash()
 	var data := cut.save()
 	var resumed := _solver(6, 6, 7)
 	resumed.load(data)
-	resumed.run_substeps(6, 14)
+	resumed.run_substeps(6, 6)
+	var wrong_tick := _solver(6, 6, 7)
+	var altered := data.duplicate(true)
+	altered["tick"] = 0
+	wrong_tick.load(altered)
+	wrong_tick.run_substeps(6, 6)
 	var saved_particles: PackedInt32Array = data["particles"]
 	var saved_p: PackedInt32Array = data["p"]
 	var saved_spigot: Dictionary = data["spigot"]
 	var saved_live: int = data["live"]
 	var saved_carry: int = saved_spigot["carry"]
-	var got: Array[int] = [saved_particles.size(), saved_live * 16, saved_p.size(), saved_carry,
+	var saved_tick: int = data["tick"]
+	var got: Array[int] = [saved_particles.size(), saved_live * 16, saved_p.size(), saved_carry, saved_tick,
 		resumed.substeps_run(), resumed.substeps_skipped(), whole.substeps_run(), whole.live_count(), resumed.live_count()]
-	var expected: Array[int] = [saved_live * 16, saved_live * 16, 36, 6, 14, 0, 20, whole.live_count(), whole.live_count()]
+	var expected: Array[int] = [saved_live * 16, saved_live * 16, 36, 6, 1, 6, 0, 24, whole.live_count(), whole.live_count()]
 	var same := (whole.state_hash() == resumed.state_hash() and whole.state.particles == resumed.state.particles
 		and whole.state.p == resumed.state.p)
 	var moved := mid_hash != whole.state_hash() and saved_live > 16
-	var ok := got == expected and same and moved
-	var msg := "expected [the saved words, live * 16, p's size, the carry, the resumed run's counts, the whole run's count, the two live counts] = %s with equal hashes, buffers and p and the cut hash different from the end's; got %s, same %s, moved %s (hashes %d, %d, cut %d)" % [
-		str(expected), str(got), str(same), str(moved), whole.state_hash(), resumed.state_hash(), mid_hash]
+	var tick_matters := wrong_tick.state_hash() != whole.state_hash()
+	var ok := got == expected and same and moved and tick_matters
+	var msg := "expected [the saved words, live * 16, p's size, the carry, the tick, the resumed run's counts, the whole run's count, the two live counts] = %s with equal hashes, buffers and p, the cut hash different from the end's and the wrong-tick hash different too; got %s, same %s, moved %s, tick matters %s (hashes %d, %d, cut %d, wrong tick %d)" % [
+		str(expected), str(got), str(same), str(moved), str(tick_matters), whole.state_hash(), resumed.state_hash(), mid_hash, wrong_tick.state_hash()]
 	return H.result("twin_save_load_hash", ok, msg)
 
 
@@ -937,3 +968,110 @@ static func _test_twin_hash_covers_pressure() -> Dictionary:
 	var ok := hashes[0] != a and hashes[1] != a and hashes[2] != a and hashes[3] == a and hashes[4] != a
 	var msg := "expected b, c, d and the empty solver to hash differently from a = %d and e the same; got %s" % [a, str(hashes)]
 	return H.result("twin_hash_covers_pressure", ok, msg)
+
+
+static func _test_readback_held_flows_once() -> Dictionary:
+	## Ruling R31 of the plan's ledger (design 7.2, 6.4): a held readback
+	## carries the tick's flows once. readback returns the escaped list
+	## and the spigot sums on the readback it builds, and every held
+	## return hands back the merge with the flows empty, so a bridge that
+	## credits the escaped gas and books the spigot sums from a held
+	## readback books nothing twice. A 4x4 twin solver with a water
+	## particle of SPAWN_AMOUNT_Q resting on the floor of cell (2, 2) = 10
+	## and a steam bubble of SPAWN_AMOUNT_Q at energy 333 at the centre of
+	## cell (1, 2) = 9, whose cell above, (1, 1) = 5, is open and empty:
+	## run_substeps(0, 12): at substep 0 the bubble, carried by the floor
+	## and at rest, converts (stage 15: its cell's fill_liquid 0, the cell
+	## above open at 0), which sets the flag; substep 1 maps the state to
+	## itself (the dead bubble is absent, the water rests) and the rest
+	## are skipped: 2 run, 10 skipped. The spigot sums are set by hand to
+	## 777 and 888 (the spigot is off: a tick of its own would keep the
+	## solver awake). The first readback is built (readbacks_run 1): the
+	## escaped list [cell 9, STEAM, 131_072, 333], the spigot sums 777 and
+	## 888, cell 10's water slot at 131_072 and no slot for cell 9. An
+	## empty apply at tick 1 (compaction drops the dead bubble: live 1; no
+	## merge or split, so nothing wakes) and run_substeps(0, 12), all
+	## twelve skipped (2 run, 22 skipped): the second readback is the held
+	## one (readbacks_run 1), its escaped arrays empty, its spigot sums 0,
+	## its live 1 and its slot columns equal to the first's. Break: hand
+	## the held readback back as it was (the escaped entry and the sums
+	## again), or rebuild it (readbacks_run 2).
+	var solver := _solver(4, 4, 1)
+	var s := solver.state
+	var no_spawns: Array[Dictionary] = []
+	L.add(s, 2 * POS_ONE + HALF, 3 * POS_ONE - 1, 0, 0, H.WATER, LIQUID, SPAWN, 0)
+	_add_at(s, 1, 2, H.STEAM, GAS, SPAWN, 333)
+	solver.run_substeps(0, SUBSTEPS)
+	s.spigot_amount = 777
+	s.spigot_energy = 888
+	var first := solver.readback()
+	var first_slots: Array[int] = []
+	first_slots.append_array(_cell_slots(first, 10))
+	first_slots.append_array(_cell_slots(first, 9))
+	var got: Array[int] = [solver.substeps_run(), solver.substeps_skipped(), solver.readbacks_run(),
+		first.escaped_cell.size(), first.spigot_amount, first.spigot_energy, first.live, first.slot_index(9, H.STEAM, GAS)]
+	var first_escaped: Array[int] = []
+	if first.escaped_cell.size() == 1:
+		first_escaped = [first.escaped_cell[0], first.escaped_substance[0], first.escaped_amount[0], first.escaped_energy[0]]
+	solver.apply(LiquidEdits.new(), no_spawns, _off(), 1)
+	solver.run_substeps(0, SUBSTEPS)
+	var second := solver.readback()
+	var second_slots: Array[int] = []
+	second_slots.append_array(_cell_slots(second, 10))
+	second_slots.append_array(_cell_slots(second, 9))
+	got.append_array([solver.substeps_run(), solver.substeps_skipped(), solver.readbacks_run(),
+		second.escaped_cell.size(), second.escaped_substance.size(), second.escaped_amount.size(), second.escaped_energy.size(),
+		second.spigot_amount, second.spigot_energy, second.live, s.live])
+	var expected: Array[int] = [2, 10, 1, 1, 777, 888, 2, -1, 2, 22, 1, 0, 0, 0, 0, 0, 0, 1, 1]
+	var ok := got == expected and first_escaped == [9, H.STEAM, SPAWN, 333] and second_slots == first_slots and first_slots[3] == SPAWN
+	var msg := "expected [run, skipped, readbacks, the escaped entries, the spigot sums, live, cell 9's steam slot after the first tick; run, skipped, readbacks, the four escaped sizes, the spigot sums, the readback's live, the state's live after the held return] = %s with the escaped entry [9, 5, 131072, 333] and the slot columns of cells 10 and 9 equal between the two readbacks; got %s, entry %s, slots %s and %s" % [
+		str(expected), str(got), str(first_escaped), str(first_slots), str(second_slots)]
+	return H.result("readback_held_flows_once", ok, msg)
+
+
+static func _test_apply_merge_wakes_solver() -> Dictionary:
+	## Ruling R29 of the plan's ledger (design 5, 6.4; exact P5): a merge
+	## or a split in the apply is new motion state no substep has mapped to
+	## itself, so it wakes the solver and marks the readback as an edit
+	## does. Two 4x4 twin solvers, the skip on and off, each with 17 waters
+	## of 30_000 at distinct positions in cell (1, 2) = 9 over the floor
+	## (fill_all 510_000, under FLUID_FILL_Q, so the cell is AIR and the
+	## floor carries them: at rest from the first substep). run_substeps(0,
+	## 12): the skip-on solver runs 1 and skips 11, asleep, and its first
+	## readback is built (readbacks_run 1) with cell 9's water slot at
+	## count 17. An apply at tick 1 with no edit, no spawn and the spigot
+	## off merges the two lowest-index particles (17 is above MERGE_ABOVE):
+	## the apply wakes the solver, so run_substeps(0, 12) runs the first
+	## substep, which maps the merged state to itself (2 run, 22 skipped),
+	## and the next readback is rebuilt (readbacks_run 2) with the slot at
+	## count 16 and amount 510_000; live_count 16. The skip-off twin,
+	## driven the same way, runs all 24 and ends at the same hash (the
+	## skip exact, P5). Break: wake on edits, spawns and the spigot alone
+	## (the skip-on solver reads 1 run, 23 skipped, readbacks_run 1 and a
+	## slot count of 17 from the held readback).
+	var a := _solver(4, 4, 1)
+	var b := _solver(4, 4, 1)
+	b.skip_enabled = false
+	var no_spawns: Array[Dictionary] = []
+	for k in range(17):
+		L.add(a.state, POS_ONE + 1000 + 3000 * k, 2 * POS_ONE + 100 + 50 * k, 0, 0, H.WATER, LIQUID, 30_000, 0)
+		L.add(b.state, POS_ONE + 1000 + 3000 * k, 2 * POS_ONE + 100 + 50 * k, 0, 0, H.WATER, LIQUID, 30_000, 0)
+	a.run_substeps(0, SUBSTEPS)
+	b.run_substeps(0, SUBSTEPS)
+	var first := a.readback()
+	b.readback()
+	var got: Array[int] = [a.substeps_run(), a.substeps_skipped(), a.readbacks_run(), first.slot_count[first.slot_index(9, H.WATER, LIQUID)]]
+	a.apply(LiquidEdits.new(), no_spawns, _off(), 1)
+	b.apply(LiquidEdits.new(), no_spawns, _off(), 1)
+	a.run_substeps(0, SUBSTEPS)
+	b.run_substeps(0, SUBSTEPS)
+	var second := a.readback()
+	var slot := second.slot_index(9, H.WATER, LIQUID)
+	got.append_array([a.substeps_run(), a.substeps_skipped(), a.readbacks_run(), second.slot_count[slot], second.slot_amount[slot],
+		a.live_count(), b.substeps_run(), b.substeps_skipped(), b.live_count()])
+	var expected: Array[int] = [1, 11, 1, 17, 2, 22, 2, 16, 510_000, 16, 24, 0, 16]
+	var same := a.state_hash() == b.state_hash()
+	var ok := got == expected and same
+	var msg := "expected [run, skipped, readbacks, the slot count after the first tick; run, skipped, readbacks, the slot count and amount, live after the merging apply and the second tick; the skip-off twin's counts and live] = %s with equal hashes; got %s, equal %s" % [
+		str(expected), str(got), str(same)]
+	return H.result("apply_merge_wakes_solver", ok, msg)

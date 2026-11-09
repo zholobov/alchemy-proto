@@ -46,8 +46,12 @@ extends LiquidSolver
 ## again, the merge and the split (LiqMergeSplit), compaction again, then
 ## the spigot event's seven fields (EVENT_KEYS) copied into the state's
 ## spigot, the carry staying as it is (the solver's own remainder, P6),
-## the tick recorded for the hash draws, the wake on a REMOVE, a spawn or
-## a spigot that is on (6.4), and _edited on any edit. The readback
+## the tick recorded for the hash draws, the wake on a REMOVE, a spawn, a
+## spigot that is on (6.4) or a merge or a split (ruling R29 of the
+## plan's ledger: a merged or split particle is motion state no substep
+## has mapped to itself, so the skip's reasoning, P5, needs a substep over
+## it), and _edited on any edit or any merge or split (the slots' counts
+## changed). The readback
 ## (7.2, 6.4): LiqMerge builds it from the state and
 ## LiquidState.clear_escaped then zeroes the escaped and spigot sums it
 ## copied (ruling R9 of 2026-11-02); it is counted in readbacks_run and
@@ -58,14 +62,21 @@ extends LiquidSolver
 ## readback built before the spawn, so the count of substeps since the
 ## last readback tells, not the wake), the solver is asleep and not woken,
 ## no edit was applied since (an energy edit does not wake the solver but
-## the merge changed, 6.4) and the spigot is off. The save (P6) is
-## {particles, live, p, spigot}: the particle buffer's live *
-## PARTICLE_WORDS words, the live count, the pressure and the spigot's
-## seven fields with its carry, packed arrays and ints (the spigot's on a
-## bool); load restores them into the state, drops the held readback and
-## marks the solver awake (the changed flag is not state: a loaded solver
-## runs its next substep, which maps a resting state to itself, P5).
-## layer_bytes is Task 23's.
+## the merge changed, 6.4) and the spigot is off. A held readback carries
+## the tick's flows once (ruling R31): the escaped list and the spigot
+## sums go out on the readback that was built, and every held return
+## hands the merge back with them emptied (BridgeReadback.clear_flows)
+## and its live count refreshed, so the bridge credits and books each
+## tick's flows once. The save (P6; ruling R30) is
+## {particles, live, p, spigot, tick}: the particle buffer's live *
+## PARTICLE_WORDS words, the live count, the pressure, the spigot's
+## seven fields with its carry and the tick index the last apply set
+## (the spigot's spread draws are keyed by it, 6.7, so a solver loaded
+## mid-tick must draw the same), packed arrays and ints (the spigot's on
+## a bool); load restores them into the state, drops the held readback
+## and marks the solver awake (the changed flag is not state: a loaded
+## solver runs its next substep, which maps a resting state to itself,
+## P5). layer_bytes is Task 23's.
 ## state_hash (P7): FNV-1a 64 from FixedMath.FNV_OFFSET over the particle
 ## buffer's live * PARTICLE_WORDS words in index order, then p cell by
 ## cell, then the spigot's on (0 or 1), x_q, y_q, vel_x_q, vel_y_q,
@@ -130,7 +141,7 @@ func set_obstacles(mask: PackedInt32Array) -> void:
 func apply(edits: LiquidEdits, spawns: Array[Dictionary], spigot: Dictionary, tick_index: int) -> void:
 	## The boundary's apply described above (design 7.3): the stages in
 	## their order, then the spigot event, the tick, the wake and the
-	## edited mark.
+	## edited mark (R29: a merge or a split sets both).
 	_tick = tick_index
 	var s := state
 	edits.sort()
@@ -139,15 +150,15 @@ func apply(edits: LiquidEdits, spawns: Array[Dictionary], spigot: Dictionary, ti
 	LiqCompact.run(s)
 	LiqSpawn.run(s, spawns, _tick, _run_seed)
 	LiqCellLists.run(s)
-	LiqMergeSplit.run(s, _tick, _run_seed)
+	var reshaped := LiqMergeSplit.run(s, _tick, _run_seed)
 	LiqCompact.run(s)
 	for key in EVENT_KEYS:
 		assert(spigot.has(key), "LiquidTwinSolver.apply: the spigot event lacks " + key)
 		s.spigot[key] = spigot[key]
 	var on: bool = spigot["on"]
-	if on or spawns.size() > 0 or edits.kind.has(LiquidEdits.REMOVE):
+	if on or spawns.size() > 0 or edits.kind.has(LiquidEdits.REMOVE) or reshaped:
 		_woken = true
-	if edits.size() > 0:
+	if edits.size() > 0 or reshaped:
 		_edited = true
 
 
@@ -164,11 +175,14 @@ func run_substeps(first: int, count: int) -> void:
 
 
 func readback() -> BridgeReadback:
-	## The readback described above: the held one when nothing can have
-	## changed the merge since it was built, else built by LiqMerge,
-	## the sums it copied cleared, counted and held.
+	## The readback described above: the held one, its flows emptied and
+	## its live refreshed (R31), when nothing can have changed the merge
+	## since it was built, else built by LiqMerge, the sums it copied
+	## cleared, counted and held.
 	var on: bool = state.spigot["on"]
 	if _held != null and _ran_since_readback == 0 and _asleep and not _woken and not _edited and not on:
+		_held.clear_flows()
+		_held.live = state.live
 		return _held
 	_held = LiqMerge.run(state)
 	state.clear_escaped()
@@ -180,30 +194,34 @@ func readback() -> BridgeReadback:
 
 func save() -> Dictionary:
 	## The save of P6 described above: copies of the particle buffer's
-	## live words, live, p and the spigot state with its carry.
+	## live words, live, p, the spigot state with its carry and the tick
+	## (R30).
 	var s := state
 	return {"particles": s.particles.slice(0, s.live * LiquidConstants.PARTICLE_WORDS), "live": s.live,
-		"p": s.p.duplicate(), "spigot": s.spigot.duplicate()}
+		"p": s.p.duplicate(), "spigot": s.spigot.duplicate(), "tick": _tick}
 
 
 func load(data: Dictionary) -> void:
-	## Restores a save into the state (its shape asserted), drops the held
-	## readback and marks the solver awake; nothing else is resized, since
-	## the grid and the table are setup's.
+	## Restores a save into the state (its shape asserted) and the tick,
+	## drops the held readback and marks the solver awake; nothing else is
+	## resized, since the grid and the table are setup's.
 	var s := state
 	var particles: PackedInt32Array = data["particles"]
 	var live: int = data["live"]
 	var p: PackedInt32Array = data["p"]
 	var spigot: Dictionary = data["spigot"]
+	var tick: int = data["tick"]
 	assert(particles.size() == live * LiquidConstants.PARTICLE_WORDS, "LiquidTwinSolver.load: the particles are not live * PARTICLE_WORDS words")
 	assert(p.size() == s.cell_count, "LiquidTwinSolver.load: p is not cell_count long")
 	for key in EVENT_KEYS:
 		assert(spigot.has(key), "LiquidTwinSolver.load: the spigot lacks " + key)
 	assert(spigot.has("carry"), "LiquidTwinSolver.load: the spigot lacks carry")
+	assert(tick >= 0, "LiquidTwinSolver.load: a negative tick")
 	s.particles = particles.duplicate()
 	s.live = live
 	s.p = p.duplicate()
 	s.spigot = spigot.duplicate()
+	_tick = tick
 	_asleep = false
 	_woken = false
 	_edited = false
