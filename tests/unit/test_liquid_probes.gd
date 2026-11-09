@@ -47,25 +47,32 @@ const REST_LIMIT := 240
 const REST_SUBSTEP := 18
 const REST_HASH := -4445775811156771489
 ## The tracer scenarios run this many substeps, five ticks, each under a
-## second; pinned by replay at 1343800 (the commit that adds the support rule
-## of ruling R22 to stage 13b, Task 9b's fix round; first pinned at
-## d504759 with the stage alone, where the bubble left row 10 at substep
-## 8 and was in row 6 at substep 60 with hash -8150684904176074748 and
-## the mercury's hash was -3605187334361137555: under R22 the waters of
-## the bubble's bottom cell, over the floor, and of the cells the mercury
-## sinks through, under full water, take no term where they took +409 and
-## -1997, so the replays moved): the substep at which the tracer first
-## leaves its starting row, its row at TRACER_SUBSTEP and the state hash
-## then.
+## second; pinned by replay at the commit that gives stage 13b the medium
+## rule of ruling R23 (Task 9b's second fix round, whose hash the commit
+## after it writes here): the substep at which the tracer first leaves its
+## starting row, its row at TRACER_SUBSTEP and the state hash then. The
+## pins' history: at d504759, the stage alone, the bubble left row 10 at
+## substep 8 and was in row 6 at substep 60 (hash -8150684904176074748),
+## the mercury left row 4 at 23 and was in row 7 (-3605187334361137555);
+## at 1343800, the support rule of R22, the waters beside a tracer took
+## no term where they took +409 and -1997 (9 and row 7, hash
+## 8432346852891002206; 23 and row 7, hash -8645099731387830709); under
+## R23 the tracers' own terms change, the steam's -3273 to -3274 and the
+## mercury's +2654 to +3033 against water instead of the cell's mean, and
+## no water takes a term anywhere, so both replays moved again (the
+## mercury now leaves row 4 one substep sooner).
 const TRACER_SUBSTEP := 60
 const BUBBLE_FIRST_MOVE := 9
 const BUBBLE_ROW := 7
-const BUBBLE_HASH := 8432346852891002206
-const MERCURY_FIRST_MOVE := 23
+const BUBBLE_HASH := 364082977613159850
+const MERCURY_FIRST_MOVE := 22
 const MERCURY_ROW := 7
-const MERCURY_HASH := -8645099731387830709
-## Pinned by replay at the same commit: the substep at which the layered
-## pool's changed flag clears from the cold start and the state hash then.
+const MERCURY_HASH := 5695420650227534986
+## Pinned by replay at 1343800 and unchanged under R23 (in the interface
+## row the mercury's term is supported and the waters' is 0 under either
+## rule, so nothing is stored there either way): the substep at which the
+## layered pool's changed flag clears from the cold start and the state
+## hash then.
 const LAYERED_REST := 7
 const LAYERED_HASH := -4882991111079421853
 
@@ -271,14 +278,14 @@ static func _test_twin_bubble_rises() -> Dictionary:
 	## 2026-11-08 (stage 13b; probe 1 of design 10 and its rerun, REPORT.md):
 	## the pool with a steam particle in the first slot of the bottom centre
 	## cell (CENTRE_COL, BOTTOM_ROW) = (3, 10), one of its eight, from p =
-	## 0. Its cell holds seven waters and the steam, rho 917_582, so stage
-	## 13b adds -3273 to its vel_y every substep (buoyancy_quantum derives
-	## it; its dest, the full water cell above, is heavier, so no layer
-	## supports it, R22) while the PIC pull of stage 13 relaxes its
-	## velocity a twentieth of the way to its cell's each substep, toward a
-	## terminal rise near 20 * 3273 = 65_460 quanta per tick, a cell per
-	## tick; the waters of its cell would take +409 toward the floor or the
-	## full water below, which support them, so they take none. Run one
+	## 0. Its cell holds seven waters and the steam, its medium water (R23),
+	## so stage 13b adds -3274 to its vel_y every substep (buoyancy_quantum
+	## derives it; its dest, the full water cell above, is mostly heavier
+	## than it, so no layer supports it, R22) while the PIC pull of stage 13
+	## relaxes its velocity a twentieth of the way to its cell's each
+	## substep, toward a terminal rise near 20 * 3274 = 65_480 quanta per
+	## tick, a cell per tick; the waters of its cell are its majority and
+	## take no term. Run one
 	## substep at a time to TRACER_SUBSTEP = 60: the particle first leaves
 	## row 10 at substep BUBBLE_FIRST_MOVE = 9 (its first slot sits 8192
 	## quanta under the row's top edge) and is in row BUBBLE_ROW = 7 at
@@ -309,20 +316,19 @@ static func _test_twin_mercury_sinks() -> Dictionary:
 	## 2026-11-08 (stage 13b; probe 1 of design 10 and its rerun): the pool
 	## with a mercury particle in the first slot of the top centre cell
 	## (CENTRE_COL, TOP_ROW) = (3, 4), the surface row, one of its eight,
-	## from p = 0. Its cell holds seven waters and the mercury, rho
-	## 2_686_976, so stage 13b adds +2654 to its vel_y every substep
-	## (buoyancy_quantum derives it), the own-mass form g * (1 - rho_cell /
+	## from p = 0. Its cell holds seven waters and the mercury, its medium
+	## water (R23), so stage 13b adds +3033 to its vel_y every substep
+	## (buoyancy_quantum derives it), the own-mass form g * (1 - rho_amb /
 	## rho_self) exactly for the heavier phase (its dest, the full water
-	## cell below, is lighter, so no layer supports it, R22), toward a
-	## terminal fall near 20 * 2654 = 53_080 quanta per tick (0.81 cells per
-	## tick); the waters around it take -1997 toward the open air above in
-	## the surface row, and none lower down, where their push toward full
-	## water is supported. Run one substep at a
-	## time to TRACER_SUBSTEP = 60: the particle first leaves row 4 at
-	## substep MERCURY_FIRST_MOVE = 23 (its first slot sits 57_344 quanta
-	## over the row's bottom edge, and the velocity grows from 0) and is in
-	## row MERCURY_ROW = 7 at substep 60, three rows below its start (a
-	## greater row), still live at SPAWN_AMOUNT_Q and
+	## cell below, is mostly lighter, so no layer supports it, R22), toward
+	## a terminal fall near 20 * 3033 = 60_660 quanta per tick (0.93 cells
+	## per tick); the waters around it are their cells' majority and take
+	## no term. Run one substep at a time to TRACER_SUBSTEP = 60: the
+	## particle first leaves row 4 at substep MERCURY_FIRST_MOVE = 22 (its
+	## first slot sits 57_344 quanta over the row's bottom edge, and the
+	## velocity grows from 0) and is in row MERCURY_ROW = 7 at substep 60,
+	## three rows below its start (a greater row), still live at
+	## SPAWN_AMOUNT_Q and
 	## KIND_LIQUID (the fill_all total 44_040_192, the escaped sums 0,
 	## nothing skipped), with the state hash MERCURY_HASH (pinned by replay
 	## as above); the probe's pool took its tracer ten rows in 156
@@ -348,16 +354,15 @@ static func _test_twin_layered_pool_rests() -> Dictionary:
 	## first review: a mixed cell never rested, its terms re-added every
 	## substep): the pool with water in rows 4 to 6, mercury in rows 8 to
 	## 10 and the interface row 7 mixed, four waters over four mercury
-	## particles in each cell (rho (4 * 131_072 * 2^20 + 4 * 131_072 *
-	## 14_155_776) >> 20 = 524_288 + 7_077_888 = 7_602_176), 336 particles
-	## from p = 0. In the interface row a water's term, 3276 * (1_048_576 -
-	## 7_602_176) / 7_602_176 = -2824 (2824.1), looks at the full water cell
-	## above, not heavier (rho 1_048_576 <= 1_048_576), and a mercury
-	## particle's, 3276 * (14_155_776 - 7_602_176) / 14_155_776 = 1516
-	## (1516.6), at the full mercury cell below, not lighter: both
-	## supported, nothing stored. A cell of one liquid gets 0 (water's rho
-	## is exact; mercury's, 13.5 * 2^20 per unit, is exact for an even
-	## amount sum, 8 * 131_072 here). So the pool can rest: the cold start
+	## particles in each cell (a tie, so the medium is the lower id, water,
+	## R23), 336 particles from p = 0. In the interface row a water is its
+	## cell's majority and takes no term, and a mercury particle's term,
+	## 3276 * (14_155_776 - 1_048_576) / 14_155_776 = 3033, looks at the
+	## full mercury cell below, whose majority is not lighter: supported,
+	## nothing stored (under the mean rho of the stage's earlier form the
+	## waters' -2824 was supported by the full water above and the
+	## mercury's +1516 likewise, so the replay is the same). A cell of one
+	## substance gets 0. So the pool can rest: the cold start
 	## moves it (the hash after the first substep differs from the start's
 	## and DISPLACED particles sit elsewhere at rest, the vacuity guard),
 	## the flag clears at substep LAYERED_REST with the hash LAYERED_HASH
@@ -367,10 +372,10 @@ static func _test_twin_layered_pool_rests() -> Dictionary:
 	## point, exact P5; counts [rest + 12, 0]); at rest the sort holds, in
 	## every column every water particle under every mercury particle. No
 	## rest within REST_LIMIT reads -1, and the skip checks are not run.
-	## Break: drop the support rule (the interface row's waters take -2824
-	## and its mercury +1516 every substep, the flag never clears and rest
-	## reads -1: the first review's finding), support only against an
-	## obstacle (the same), or change any stage's law (the hash moves).
+	## Break: drop the support rule (the interface row's mercury takes
+	## +3033 every substep, the flag never clears and rest reads -1: the
+	## first review's finding), support only against an obstacle (the
+	## same), or change any stage's law (the hash moves).
 	var cold := _fresh()
 	_fill_layered(cold)
 	var s := cold.state

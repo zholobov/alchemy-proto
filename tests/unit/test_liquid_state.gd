@@ -7,7 +7,10 @@ extends RefCounted
 ## B3's bound, the two-word energy sum) and the normalise stage (the
 ## oriented face division of B5, the two fills, rho, inv_rho and the cell
 ## type). Every expected value is an integer derived by hand in its test's
-## comment (exact T1), on grids of a few cells (design 9).
+## comment (exact T1), on grids of a few cells (design 9). Since ruling R23
+## of 2026-11-09 stage 2 also sums each cell's amount per substance and
+## stage 3 names the cell's dominant substance, the medium stage 13b
+## measures buoyancy against.
 
 const H := preload("res://tests/unit/cell_test_helpers.gd")
 const L := preload("res://tests/unit/liquid_test_helpers.gd")
@@ -32,6 +35,7 @@ static func run_tests() -> Array:
 		_test_normalise_face_division(),
 		_test_normalise_two_fills_bubble(),
 		_test_normalise_mass_exact_sum_range(),
+		_test_normalise_dominant_substance(),
 	]
 
 
@@ -63,7 +67,9 @@ static func _test_state_layout_sizes() -> Dictionary:
 	## heat_capacity_q 1_048_576 and mercury's (id 8) 14_155_776, 157_286 and
 	## 34_603, the quanta of CellTestHelpers.make_props; no particle, so
 	## particles and cell_particles are empty and live is 0; the changed
-	## flags are two zeros with flag 0; the wall border is the outer ring,
+	## flags are two zeros with flag 0; the per-substance amount scratch of
+	## ruling R23 holds cell_count * sub_cap entries like the escaped sums
+	## and the dominant substance one per cell; the wall border is the outer ring,
 	## 24 - 4 * 2 = 16 cells at obstacle 1 (cell 0 among them) and the 4x2
 	## interior at 0 (cell (1, 1) = 7 among them). The face indices follow
 	## the layout: u_index(2, 1) = 1 * 7 + 2 = 9, the face left of cell
@@ -74,8 +80,9 @@ static func _test_state_layout_sizes() -> Dictionary:
 	var v_arrays: Array[PackedInt32Array] = [s.v, s.v_old, s.acc_v_lo, s.acc_v_hi, s.acc_v_w]
 	var cell_arrays: Array[PackedInt32Array] = [s.cell_amount_liquid, s.cell_amount_all, s.cell_mass_lo,
 		s.cell_mass_hi, s.cell_energy_lo, s.cell_energy_hi, s.cell_visc_lo, s.cell_visc_hi, s.cell_visc_w,
-		s.fill_liquid, s.fill_all, s.mass, s.rho, s.inv_rho, s.type, s.obstacle, s.div, s.p, s.p_next]
-	var escaped_arrays: Array[PackedInt32Array] = [s.escaped_amount, s.escaped_energy_lo, s.escaped_energy_hi]
+		s.fill_liquid, s.fill_all, s.mass, s.rho, s.inv_rho, s.type, s.obstacle, s.div, s.p, s.p_next, s.dominant]
+	var escaped_arrays: Array[PackedInt32Array] = [s.escaped_amount, s.escaped_energy_lo, s.escaped_energy_hi,
+		s.cell_sub_amount]
 	var table_arrays: Array[PackedInt32Array] = [s.substance_density, s.substance_viscosity, s.substance_capacity]
 	var expected: Array[int] = [6, 4, 24, 9, 28, 30, 25, 0, 0, 0, 2, 0, 0,
 		1_048_576, 314_572, 1_048_576, 14_155_776, 157_286, 34_603, 16, 1, 0, 9, 8]
@@ -88,7 +95,7 @@ static func _test_state_layout_sizes() -> Dictionary:
 	var sized := (_all_sized(u_arrays, 28) and _all_sized(v_arrays, 30) and _all_sized(cell_arrays, 24)
 		and _all_sized(escaped_arrays, 216) and _all_sized(table_arrays, 9))
 	var ok := got == expected and sized
-	var msg := "expected [width, height, cell_count, sub_cap, u, v, cell_start, cell_particles, particles, live, changed size, changed sum, flag, water's three quanta, mercury's three, obstacle sum, obstacle[0], obstacle[7], u_index(2, 1), v_index(2, 1)] = %s with the 5 u, 5 v, 19 cell, 3 escaped and 3 table arrays sized 28, 30, 24, 216 and 9 (the 19 cell arrays count the mass sum's two words and the viscosity sum's three); got %s, sized %s" % [
+	var msg := "expected [width, height, cell_count, sub_cap, u, v, cell_start, cell_particles, particles, live, changed size, changed sum, flag, water's three quanta, mercury's three, obstacle sum, obstacle[0], obstacle[7], u_index(2, 1), v_index(2, 1)] = %s with the 5 u, 5 v, 20 cell, 4 per-substance and 3 table arrays sized 28, 30, 24, 216 and 9 (the 20 cell arrays count the mass sum's two words, the viscosity sum's three and the dominant substance; the per-substance arrays are the three escaped sums and the amount scratch); got %s, sized %s" % [
 		str(expected), str(got), str(sized)]
 	return H.result("state_layout_sizes", ok, msg)
 
@@ -546,3 +553,74 @@ static func _test_normalise_mass_exact_sum_range() -> Dictionary:
 	var msg := "expected [cell A's mass words, mass, fill_all, rho, inv_rho, type; cell B's mass words, their to_i64, mass, fill_all, rho, inv_rho, type] = %s with cell A's inv_rho under 2^31; got %s, fits %s" % [
 		str(expected), str(got), str(fits)]
 	return H.result("normalise_mass_exact_sum_range", ok, msg)
+
+
+static func _test_normalise_dominant_substance() -> Dictionary:
+	## Ruling R23 of 2026-11-09 (design 6.6 as amended): stage 2 sums every
+	## live particle's amount, of every kind, into cell_sub_amount[cell *
+	## sub_cap + substance] (the scratch the boundary's merge scatter reads
+	## too), stage 1 zeroes it, and stage 3 sets dominant[cell] to the
+	## substance id with the largest sum, the lower id on a tie (P3), 0 for
+	## a cell with no amount: the medium stage 13b measures buoyancy
+	## against. A 5x5 state (sub_cap 9), every particle at its cell's
+	## centre, stages 1 to 3. Cell A = (1, 1) = 6: seven waters and a steam
+	## bubble of SPAWN_AMOUNT_Q: cell_sub_amount[6 * 9 + 4 = 58] = 917_504
+	## and [6 * 9 + 5 = 59] = 131_072, dominant WATER (4). Cell B = (2, 1) =
+	## 7: four waters and four mercury particles, 524_288 each at [67] and
+	## [71]: a tie, the lower id, WATER. Cell C = (1, 2) = 11: empty, every
+	## entry 0 ([11 * 9 + 4 = 103] among them), dominant 0. Cell D = (2, 2)
+	## = 12: three sand grains (KIND_SEDIMENT, id 2) and five steam bubbles
+	## of SPAWN_AMOUNT_Q: [110] = 393_216 and [113] = 655_360, dominant
+	## STEAM (5): every kind counts. Cell E = (3, 2) = 13: three sand grains
+	## of 2 * SPAWN_AMOUNT_Q = 262_144 (786_432 in all, at [119]) and five
+	## steam bubbles of SPAWN_AMOUNT_Q (655_360, at [122]): dominant SAND
+	## (2), the amount deciding, not the count. A second stage 1 zeroes the
+	## eight entries and leaves dominant as stage 3 set it (scratch the next
+	## stage 3 recomputes, not state); the scratch has cell_count * sub_cap
+	## = 225 entries and dominant 25. Break: tie to the higher id (B reads
+	## MERCURY), count particles instead of amounts (E reads STEAM), sum
+	## liquids alone (D reads 0), leave the scratch unzeroed (the second
+	## stage 1 keeps 917_504), or take the first id for an empty cell (C
+	## reads 1).
+	var s := L.state(5, 5)
+	for _k in range(7):
+		L.add(s, POS_ONE + HALF, POS_ONE + HALF, 0, 0, H.WATER, LIQUID, SPAWN, 0)
+	L.add(s, POS_ONE + HALF, POS_ONE + HALF, 0, 0, H.STEAM, GAS, SPAWN, 0)
+	for _k in range(4):
+		L.add(s, 2 * POS_ONE + HALF, POS_ONE + HALF, 0, 0, H.WATER, LIQUID, SPAWN, 0)
+		L.add(s, 2 * POS_ONE + HALF, POS_ONE + HALF, 0, 0, H.MERCURY, LIQUID, SPAWN, 0)
+	for _k in range(3):
+		L.add(s, 2 * POS_ONE + HALF, 2 * POS_ONE + HALF, 0, 0, H.SAND, SEDIMENT, SPAWN, 0)
+		L.add(s, 3 * POS_ONE + HALF, 2 * POS_ONE + HALF, 0, 0, H.SAND, SEDIMENT, 2 * SPAWN, 0)
+	for _k in range(5):
+		L.add(s, 2 * POS_ONE + HALF, 2 * POS_ONE + HALF, 0, 0, H.STEAM, GAS, SPAWN, 0)
+		L.add(s, 3 * POS_ONE + HALF, 2 * POS_ONE + HALF, 0, 0, H.STEAM, GAS, SPAWN, 0)
+	LiqClear.run(s)
+	LiqCellLists.run(s)
+	LiqP2g.run(s)
+	LiqNormalise.run(s)
+	var got: Array[int] = [
+		s.cell_sub_amount[58], s.cell_sub_amount[59], s.cell_sub_amount[67], s.cell_sub_amount[71],
+		s.cell_sub_amount[103], s.cell_sub_amount[110], s.cell_sub_amount[113],
+		s.cell_sub_amount[119], s.cell_sub_amount[122],
+		s.dominant[6], s.dominant[7], s.dominant[11], s.dominant[12], s.dominant[13],
+	]
+	LiqClear.run(s)
+	got.append_array([
+		s.cell_sub_amount[58], s.cell_sub_amount[59], s.cell_sub_amount[67], s.cell_sub_amount[71],
+		s.cell_sub_amount[110], s.cell_sub_amount[113], s.cell_sub_amount[119], s.cell_sub_amount[122],
+		s.dominant[6], s.cell_sub_amount.size(), s.dominant.size(),
+	])
+	var expected: Array[int] = [
+		917_504, 131_072, 524_288, 524_288,
+		0, 393_216, 655_360,
+		786_432, 655_360,
+		H.WATER, H.WATER, 0, H.STEAM, H.SAND,
+		0, 0, 0, 0,
+		0, 0, 0, 0,
+		H.WATER, 225, 25,
+	]
+	var ok := got == expected
+	var msg := "expected [A's water and steam sums, B's water and mercury, C's water, D's sand and steam, E's sand and steam; dominant of A, B, C, D, E; the eight sums after a second stage 1, A's dominant then, the scratch's size, dominant's] = %s; got %s" % [
+		str(expected), str(got)]
+	return H.result("normalise_dominant_substance", ok, msg)

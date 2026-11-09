@@ -67,9 +67,14 @@ extends RefCounted
 ## through add64, and its amount to the one-word weight cell_visc_w; a
 ## bubble or a sediment grain adds to neither, so it neither damps nor
 ## dilutes in stage 11, and a non-liquid's viscosity_q, whatever its
-## resource authors, damps nothing. Every derived store asserts the
-## int32 fit (B1) through LiquidState.store; the low words, which add64
-## returns as words, are stored as their patterns.
+## resource authors, damps nothing; and, for every kind, the amount to
+## cell_sub_amount[cell * sub_cap + substance] (ruling R23 of 2026-11-09),
+## the per-substance sum stage 3 ranks for the cell's dominant substance,
+## the medium stage 13b measures buoyancy against, and the scratch the
+## boundary's merge scatter of plan Task 10 reads too; one word, at most
+## the cell's amount sum. Every derived store asserts the int32 fit (B1)
+## through LiquidState.store; the low words, which add64 returns as words,
+## are stored as their patterns.
 
 const HALF := FixedMath.POS_ONE / 2
 const FRAC_MASK := FixedMath.POS_ONE - 1
@@ -96,6 +101,8 @@ static func run(s: LiquidState) -> void:
 		LiquidState.store(s.cell_amount_all, c, s.cell_amount_all[c] + amount)
 		if kind != LiquidConstants.KIND_GAS:
 			LiquidState.store(s.cell_amount_liquid, c, s.cell_amount_liquid[c] + amount)
+		var at := c * s.sub_cap + sub
+		LiquidState.store(s.cell_sub_amount, at, s.cell_sub_amount[at] + amount)
 		var mass := LiquidMath.mul64(amount, s.substance_density[sub])
 		var m := LiquidMath.add64(s.cell_mass_hi[c], s.cell_mass_lo[c], mass[0], mass[1])
 		s.cell_mass_hi[c] = m[0]

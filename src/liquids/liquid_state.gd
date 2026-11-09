@@ -76,11 +76,22 @@ var cell_visc_lo := PackedInt32Array()
 var cell_visc_hi := PackedInt32Array()
 var cell_visc_w := PackedInt32Array()
 
+## Per cell per substance, stage 2's amount sum of ruling R23 of 2026-11-09:
+## at cell * sub_cap + substance, the summed amount (FRAC_ONE) of the
+## cell's live particles of that substance, of every kind, zeroed by stage
+## 1 and added by the GPU's atomic adds; stage 3 ranks the cell's entries
+## for dominant, and the boundary's merge scatter (plan Task 10) is the
+## scratch's other reader.
+var cell_sub_amount := PackedInt32Array()
+
 ## Per cell, the fields stage 3 derives and the later stages read:
 ## fill_liquid and fill_all (FRAC_ONE, design 4's two fills), mass
 ## (FRAC_ONE, the mass sum shifted once), rho (FRAC_ONE, mass over
 ## fill_all), inv_rho (2^36 / rho,
-## design B4), type (TYPE_AIR, TYPE_FLUID or TYPE_WALL); the obstacle mask
+## design B4), type (TYPE_AIR, TYPE_FLUID or TYPE_WALL), dominant (the
+## substance id with the largest cell_sub_amount entry, the lower id on a
+## tie, 0 for a cell with no amount: the medium stage 13b measures a
+## particle's buoyancy against, ruling R23); the obstacle mask
 ## (1 for a wall cell, uploaded by the boundary); the divergence of stage
 ## 7; the pressure p, state between substeps and ticks (in the save and
 ## the hash), and its Jacobi partner p_next.
@@ -90,6 +101,7 @@ var mass := PackedInt32Array()
 var rho := PackedInt32Array()
 var inv_rho := PackedInt32Array()
 var type := PackedInt32Array()
+var dominant := PackedInt32Array()
 var obstacle := PackedInt32Array()
 var div := PackedInt32Array()
 var p := PackedInt32Array()
@@ -108,8 +120,9 @@ var cell_particles := PackedInt32Array()
 ## substeps changes, and nowhere else: by set_particle when the new word
 ## differs from the stored one, and by LiqJacobi's store of p when the
 ## kept value differs from the current. The scratch arrays (the faces and
-## their accumulators, u_old and v_old, the cell sums, the fills, mass,
-## rho, inv_rho, type, div, p_next) never set it: they are recomputed
+## their accumulators, u_old and v_old, the cell sums, cell_sub_amount,
+## the fills, mass, rho, inv_rho, type, dominant, div, p_next) never set
+## it: they are recomputed
 ## from the particles and p every substep. A substep is a pure function
 ## of the particles, p, the obstacle mask, the substance table and the
 ## spigot state, so unchanged particles and p give an identical substep,
@@ -177,12 +190,14 @@ func _init(p_width: int, p_height: int, p_sub_cap: int) -> void:
 	cell_visc_lo = _zeros(cell_count)
 	cell_visc_hi = _zeros(cell_count)
 	cell_visc_w = _zeros(cell_count)
+	cell_sub_amount = _zeros(cell_count * sub_cap)
 	fill_liquid = _zeros(cell_count)
 	fill_all = _zeros(cell_count)
 	mass = _zeros(cell_count)
 	rho = _zeros(cell_count)
 	inv_rho = _zeros(cell_count)
 	type = _zeros(cell_count)
+	dominant = _zeros(cell_count)
 	obstacle = _zeros(cell_count)
 	div = _zeros(cell_count)
 	p = _zeros(cell_count)

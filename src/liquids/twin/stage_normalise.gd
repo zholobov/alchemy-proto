@@ -22,7 +22,14 @@ extends RefCounted
 ## (FRAC_ONE << INV_RHO_SHIFT) / rho = 2^36 / rho, the Jacobi's weight
 ## (B4; the GLSL's udiv64_32(16, 0, rho)), 0 where rho is 0; the type is
 ## TYPE_WALL where the obstacle mask is 1, else TYPE_FLUID where fill_all
-## >= FLUID_FILL_Q, else TYPE_AIR. Every store asserts the int32 fit (B1)
+## >= FLUID_FILL_Q, else TYPE_AIR; dominant is the substance id with the
+## largest of the cell's sub_cap entries of cell_sub_amount, the lower id
+## on a tie (the entries are compared in id order and only a strictly
+## larger one replaces the best, P3), 0 where every entry is 0 (ruling R23
+## of 2026-11-09: the cell's majority substance by amount, the medium
+## stage 13b measures a particle's buoyancy against, so that the majority
+## is at rest by construction and no floor of this stage's rho can move
+## it). Every store asserts the int32 fit (B1)
 ## through LiquidState.store: a velocity is a mean of capped velocities
 ## and fits; inv_rho fits for any rho above 32 (2^36 / 32 is 2^31), and
 ## the single floor keeps rho there: with m the shifted sum (at least 1
@@ -63,6 +70,14 @@ static func run(s: LiquidState) -> void:
 		elif all >= LiquidConstants.FLUID_FILL_Q:
 			t = LiquidConstants.TYPE_FLUID
 		LiquidState.store(s.type, c, t)
+		var best := 0
+		var best_amount := 0
+		for sub in range(s.sub_cap):
+			var a := s.cell_sub_amount[c * s.sub_cap + sub]
+			if a > best_amount:
+				best = sub
+				best_amount = a
+		LiquidState.store(s.dominant, c, best)
 
 
 static func _faces(vel: PackedInt32Array, hi: PackedInt32Array, lo: PackedInt32Array, wsum: PackedInt32Array) -> void:
