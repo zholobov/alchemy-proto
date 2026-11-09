@@ -1,21 +1,20 @@
 class_name TestLiquidProbes
 extends RefCounted
 ## Replay-pinned scenario tests of the twin that the probes of design 10 fix
-## (liquids design 2026-11-02, 6.3, 6.4, 9 scenario 3 and 10 probe 2; plan
-## Task 9; tests/perf/liquids/twin_probe.gd and its REPORT.md): a small pool
-## on LiquidTwinSolver at the constants in force, each test asserting an
+## (liquids design 2026-11-02, 6.3, 6.4, 6.6 as amended 2026-11-08, 9
+## scenarios 2 to 4 and 10 probes 1 and 2; plan Tasks 9 and 9b;
+## tests/perf/liquids/twin_probe.gd and its REPORT.md): a small pool on
+## LiquidTwinSolver at the constants in force, each test asserting an
 ## integer fact of its scenario and the state hash "pinned by replay" at the
 ## commit its comment names (exact T4), the small full-pipeline scene of
 ## design 9. The pool: an 8x12 state with the wall ring, water in columns 1
 ## to 6 and rows 4 to 10 (the surface row 4, the bottom row 10, seven
 ## rows), eight particles of SPAWN_AMOUNT_Q per cell at the sub-cell
 ## centres of a 2x4 sub-lattice, velocity 0, carries 0, at the ambient
-## energy of water, 336 particles, every cell's fill_all exactly FRAC_ONE.
-## The probe's other two scenarios, the rising bubble and the sinking
-## mercury (twin_bubble_rises, twin_mercury_sinks), wait on the ruling the
-## probe's failed gates call for (REPORT.md (a): the projection alone does
-## not sort a one-in-eight tracer; design 6.6's fallback is the Archimedes
-## stage, plan Task 9b).
+## energy of water, 336 particles, every cell's fill_all exactly FRAC_ONE;
+## the two tracer scenarios put one steam or one mercury particle in the
+## first slot of a centre cell (CENTRE_COL = 3) in place of the water, as
+## the probe's section (a) does on its 16x16 pool.
 
 const H := preload("res://tests/unit/cell_test_helpers.gd")
 const L := preload("res://tests/unit/liquid_test_helpers.gd")
@@ -23,12 +22,18 @@ const L := preload("res://tests/unit/liquid_test_helpers.gd")
 const POS_ONE := FixedMath.POS_ONE
 const SPAWN := LiquidConstants.SPAWN_AMOUNT_Q
 const LIQUID := LiquidConstants.KIND_LIQUID
+const GAS := LiquidConstants.KIND_GAS
+const W_POS_Y := LiquidConstants.W_POS_Y
+const W_AMOUNT := LiquidConstants.W_AMOUNT
+const W_KIND := LiquidConstants.W_KIND
 const GRAVITY := LiquidConstants.GRAVITY_SUBSTEP_Q
 const SUBSTEPS := LiquidConstants.SUBSTEPS_PER_TICK
 const WIDTH := 8
 const HEIGHT := 12
 const TOP_ROW := 4
 const BOTTOM_ROW := 10
+const CENTRE_COL := 3
+const PARTICLES := 336
 ## The 2x4 sub-lattice of a cell's eight particles, the sub-cell centres.
 const SUB_X: Array[int] = [POS_ONE / 4, 3 * POS_ONE / 4]
 const SUB_Y: Array[int] = [POS_ONE / 8, 3 * POS_ONE / 8, 5 * POS_ONE / 8, 7 * POS_ONE / 8]
@@ -38,29 +43,92 @@ const REST_LIMIT := 240
 ## changed flag clears, and the state hash of the resting pool.
 const REST_SUBSTEP := 18
 const REST_HASH := -4445775811156771489
+## The tracer scenarios run this many substeps, five ticks, each under a
+## second; pinned by replay at d504759 (the commit that adds stage 13b):
+## the substep at which the tracer
+## first leaves its starting row, its row at TRACER_SUBSTEP and the state
+## hash then.
+const TRACER_SUBSTEP := 60
+const BUBBLE_FIRST_MOVE := 8
+const BUBBLE_ROW := 6
+const BUBBLE_HASH := -8150684904176074748
+const MERCURY_FIRST_MOVE := 23
+const MERCURY_ROW := 7
+const MERCURY_HASH := -3605187334361137555
 
 
 static func run_tests() -> Array:
 	return [
 		_test_twin_pool_rests(),
+		_test_twin_bubble_rises(),
+		_test_twin_mercury_sinks(),
 	]
 
 
-static func _pool() -> LiquidTwinSolver:
-	## The pool of the header on a fresh twin (run seed 1) with the ring as
-	## its mask: cell by cell in row-major order, within a cell sub-row by
-	## sub-row.
+static func _fresh() -> LiquidTwinSolver:
+	## A fresh twin (run seed 1) over the fixture's substances with the ring
+	## as its mask.
 	var solver := LiquidTwinSolver.new()
-	var props := L.props()
-	solver.setup(WIDTH, HEIGHT, props, 1)
+	solver.setup(WIDTH, HEIGHT, L.props(), 1)
 	solver.set_obstacles(L.state(WIDTH, HEIGHT).obstacle)
-	var energy := CellWorld.new(WIDTH, HEIGHT).ambient_energy_of(SPAWN, H.WATER, props)
+	return solver
+
+
+static func _fill(solver: LiquidTwinSolver, tracer_sub: int, tracer_kind: int, tracer_row: int) -> int:
+	## The pool of the header: cell by cell in row-major order, within a
+	## cell sub-row by sub-row; with tracer_sub above 0, the first slot (the
+	## upper-left sub-centre) of cell (CENTRE_COL, tracer_row) holds a
+	## particle of that substance and kind at its own ambient energy in
+	## place of the water. Returns the tracer's index, -1 for none.
+	var props := L.props()
+	var world := CellWorld.new(WIDTH, HEIGHT)
+	var e_water := world.ambient_energy_of(SPAWN, H.WATER, props)
+	var tracer := -1
 	for y in range(TOP_ROW, BOTTOM_ROW + 1):
 		for x in range(1, WIDTH - 1):
+			var slot := 0
 			for sy in SUB_Y:
 				for sx in SUB_X:
-					L.add(solver.state, x * POS_ONE + sx, y * POS_ONE + sy, 0, 0, H.WATER, LIQUID, SPAWN, energy)
+					if tracer_sub > 0 and slot == 0 and x == CENTRE_COL and y == tracer_row:
+						tracer = L.add(solver.state, x * POS_ONE + sx, y * POS_ONE + sy, 0, 0, tracer_sub, tracer_kind, SPAWN,
+							world.ambient_energy_of(SPAWN, tracer_sub, props))
+					else:
+						L.add(solver.state, x * POS_ONE + sx, y * POS_ONE + sy, 0, 0, H.WATER, LIQUID, SPAWN, e_water)
+					slot += 1
+	return tracer
+
+
+static func _pool() -> LiquidTwinSolver:
+	## The pool alone.
+	var solver := _fresh()
+	_fill(solver, 0, 0, 0)
 	return solver
+
+
+static func _row(s: LiquidState, i: int) -> int:
+	## The row of particle i.
+	return s.particle(i, W_POS_Y) >> FixedMath.POS_SHIFT
+
+
+static func _tracer_run(tracer_sub: int, tracer_kind: int, tracer_row: int) -> Dictionary:
+	## The pool with the tracer, run one substep at a time to
+	## TRACER_SUBSTEP: the tracer's starting row, the first substep at which
+	## it is in another row (-1 for never), its row, amount and kind at the
+	## end, the fill_all total and the escaped amount total then, the
+	## counters and the hash.
+	var solver := _fresh()
+	var tracer := _fill(solver, tracer_sub, tracer_kind, tracer_row)
+	var s := solver.state
+	var start := _row(s, tracer)
+	var first_move := -1
+	for k in range(TRACER_SUBSTEP):
+		solver.run_substeps(k, 1)
+		if first_move < 0 and _row(s, tracer) != start:
+			first_move = k + 1
+	return {"start": start, "first_move": first_move, "row": _row(s, tracer),
+		"amount": s.particle(tracer, W_AMOUNT), "kind": s.particle(tracer, W_KIND),
+		"fill": L.sum_of(s.fill_all), "escaped": L.sum_of(s.escaped_amount),
+		"run": solver.substeps_run(), "skipped": solver.substeps_skipped(), "hash": solver.state_hash()}
 
 
 static func _set_hydrostatic(s: LiquidState) -> void:
@@ -128,3 +196,74 @@ static func _test_twin_pool_rests() -> Dictionary:
 		REST_SUBSTEP, REST_HASH, REST_SUBSTEP, REST_SUBSTEP + SUBSTEPS,
 		hand_verdict, hash_before, hash_after, str(hand_counts), rest, cold_hash, str(cold_counts), held_hash, str(held_counts)]
 	return H.result("twin_pool_rests", ok, msg)
+
+
+static func _test_twin_bubble_rises() -> Dictionary:
+	## Design 9's scenario 4 at a reduced size and design 6.6 as amended
+	## 2026-11-08 (stage 13b; probe 1 of design 10 and its rerun, REPORT.md):
+	## the pool with a steam particle in the first slot of the bottom centre
+	## cell (CENTRE_COL, BOTTOM_ROW) = (3, 10), one of its eight, from p =
+	## 0. Its cell holds seven waters and the steam, rho 917_582, so stage
+	## 13b adds -3273 to its vel_y every substep (buoyancy_quantum derives
+	## it) while the PIC pull of stage 13 relaxes its velocity a twentieth
+	## of the way to its cell's each substep, toward a terminal rise near 20
+	## * 3273 = 65_460 quanta per tick, a cell per tick, as the waters
+	## around it take +409 and sink past it. Run one substep at a time to
+	## TRACER_SUBSTEP = 60: the particle first leaves row 10 at substep
+	## BUBBLE_FIRST_MOVE = 8 (its first slot sits 8192 quanta under the
+	## row's top edge) and is in row BUBBLE_ROW = 6 at substep 60, four
+	## rows under its start, still a live bubble of SPAWN_AMOUNT_Q (no
+	## conversion: the
+	## fill_all total holds 336 * 131_072 = 44_040_192 and the escaped sums
+	## 0; nothing skipped), with the state hash BUBBLE_HASH (the three
+	## pinned by replay at the commit the constants name, the twin's code at
+	## the pin); the probe's 16x16 pool took its tracer ten rows in 154
+	## substeps. Break: drop stage 13b from the driver (the bubble stays in
+	## row 10 for the whole run, Task 9's probe), flip its sign (it presses
+	## into the floor), or change any stage's law (the hash moves).
+	var r := _tracer_run(H.STEAM, GAS, BOTTOM_ROW)
+	var got: Array[int] = [r["start"], r["first_move"], r["row"], r["amount"], r["kind"], r["fill"], r["escaped"],
+		r["run"], r["skipped"]]
+	var expected: Array[int] = [BOTTOM_ROW, BUBBLE_FIRST_MOVE, BUBBLE_ROW, SPAWN, GAS, PARTICLES * SPAWN, 0,
+		TRACER_SUBSTEP, 0]
+	var row: int = r["row"]
+	var got_hash: int = r["hash"]
+	var ok := got == expected and row < BOTTOM_ROW and got_hash == BUBBLE_HASH
+	var msg := "expected [the start row, the first substep in another row, the row at substep %d, the amount, the kind, the fill_all total, the escaped total, run, skipped] = %s with the row under %d and the hash %d; got %s, hash %d" % [
+		TRACER_SUBSTEP, str(expected), BOTTOM_ROW, BUBBLE_HASH, str(got), got_hash]
+	return H.result("twin_bubble_rises", ok, msg)
+
+
+static func _test_twin_mercury_sinks() -> Dictionary:
+	## Design 9's scenario 2 at a reduced size and design 6.6 as amended
+	## 2026-11-08 (stage 13b; probe 1 of design 10 and its rerun): the pool
+	## with a mercury particle in the first slot of the top centre cell
+	## (CENTRE_COL, TOP_ROW) = (3, 4), the surface row, one of its eight,
+	## from p = 0. Its cell holds seven waters and the mercury, rho
+	## 2_686_976, so stage 13b adds +2654 to its vel_y every substep
+	## (buoyancy_quantum derives it), the own-mass form g * (1 - rho_cell /
+	## rho_self) exactly for the heavier phase, toward a terminal fall near
+	## 20 * 2654 = 53_080 quanta per tick (0.81 cells per tick), as the
+	## waters around it take -1997 and rise past it. Run one substep at a
+	## time to TRACER_SUBSTEP = 60: the particle first leaves row 4 at
+	## substep MERCURY_FIRST_MOVE = 23 (its first slot sits 57_344 quanta
+	## over the row's bottom edge, and the velocity grows from 0) and is in
+	## row MERCURY_ROW = 7 at substep 60, three rows below its start (a
+	## greater row), still live at SPAWN_AMOUNT_Q and
+	## KIND_LIQUID (the fill_all total 44_040_192, the escaped sums 0,
+	## nothing skipped), with the state hash MERCURY_HASH (pinned by replay
+	## as above); the probe's pool took its tracer ten rows in 156
+	## substeps. Break: drop stage 13b (the particle sinks one row in a
+	## hundred substeps, Task 9's probe), flip its sign (it rises out of
+	## the pool), or change any stage's law (the hash moves).
+	var r := _tracer_run(H.MERCURY, LIQUID, TOP_ROW)
+	var got: Array[int] = [r["start"], r["first_move"], r["row"], r["amount"], r["kind"], r["fill"], r["escaped"],
+		r["run"], r["skipped"]]
+	var expected: Array[int] = [TOP_ROW, MERCURY_FIRST_MOVE, MERCURY_ROW, SPAWN, LIQUID, PARTICLES * SPAWN, 0,
+		TRACER_SUBSTEP, 0]
+	var row: int = r["row"]
+	var got_hash: int = r["hash"]
+	var ok := got == expected and row > TOP_ROW and got_hash == MERCURY_HASH
+	var msg := "expected [the start row, the first substep in another row, the row at substep %d, the amount, the kind, the fill_all total, the escaped total, run, skipped] = %s with the row over %d and the hash %d; got %s, hash %d" % [
+		TRACER_SUBSTEP, str(expected), TOP_ROW, MERCURY_HASH, str(got), got_hash]
+	return H.result("twin_mercury_sinks", ok, msg)
