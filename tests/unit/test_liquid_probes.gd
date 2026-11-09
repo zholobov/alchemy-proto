@@ -47,9 +47,8 @@ const REST_LIMIT := 240
 const REST_SUBSTEP := 18
 const REST_HASH := -4445775811156771489
 ## The tracer scenarios run this many substeps, five ticks, each under a
-## second; pinned by replay at the commit that adds the support rule of
-## ruling R22 to stage 13b (Task 9b's fix round, whose hash the commit
-## after it writes here; first pinned at
+## second; pinned by replay at 1343800 (the commit that adds the support rule
+## of ruling R22 to stage 13b, Task 9b's fix round; first pinned at
 ## d504759 with the stage alone, where the bubble left row 10 at substep
 ## 8 and was in row 6 at substep 60 with hash -8150684904176074748 and
 ## the mercury's hash was -3605187334361137555: under R22 the waters of
