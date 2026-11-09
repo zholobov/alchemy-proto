@@ -3,15 +3,28 @@ extends RefCounted
 ## What the liquid solver reads back at the tick boundary (liquids design
 ## 2026-11-02, 7.2): the merge's slots per cell, the velocity field, the
 ## escaped sums, the spigot sums and the changed flag of the last substep
-## run. This file holds the fields alone; Task 10 of the plan fills them
-## (the twin's LiqMerge builds one) and adds the helpers cell_energy,
-## cell_fill_liquid and slot_index (ruling R3 of 2026-11-02: the base
+## run; the twin's LiqMerge builds one (ruling R3 of 2026-11-02: the base
 ## class's readback() names this type before the boundary exists, so the
-## file exists first). The slots: MERGE_SLOTS per cell keyed by
-## (substance, kind) in substance-id order then kind, an empty slot's
-## substance 0; a fifth key goes to overflow as {cell, substance, kind,
-## amount, energy}. The escaped lists hold one entry per non-zero (cell,
-## substance), cell ascending then substance ascending.
+## file came first and this task filled it). The slots: MERGE_SLOTS per
+## cell at cell * MERGE_SLOTS + k, keyed by (substance, kind) in
+## substance-id order then kind order, an empty slot's substance 0, each
+## with its amount sum (FRAC_ONE), energy sum (ENERGY_ONE, joined from
+## the scratch's two words), particle count and solute sums (two ids with
+## their amounts); a fifth key in a cell goes to overflow as {cell,
+## substance, kind, amount, energy}, nothing dropped, for the build step
+## to log (7.2; a particle whose solute ids fit none of its key's two
+## solute slots is logged the same way with its four solute words added,
+## see LiqMerge). The velocity field: per cell the oriented mean of its
+## two u faces and of its two v faces (POS_ONE per tick). The escaped
+## lists hold one entry per non-zero (cell, substance) of the escaped
+## sums, cell ascending then substance ascending, the energy joined from
+## its two words. The spigot sums are the tick's. The helpers read the
+## slots: cell_energy sums a cell's slot energies, cell_fill_liquid its
+## liquid and sediment slots' amounts (the cell world's liquid_amount
+## reading of fill_liquid, 7.4: a bubble takes room but is not liquid),
+## and slot_index finds a key's slot, -1 when absent.
+
+const SLOTS := LiquidConstants.MERGE_SLOTS
 
 var width := 0
 var height := 0
@@ -40,3 +53,34 @@ var escaped_energy := PackedInt64Array()
 var spigot_substance := 0
 var spigot_amount := 0
 var spigot_energy := 0
+
+
+func cell_energy(cell: int) -> int:
+	## The sum of the cell's slot energies.
+	var e := 0
+	for k in range(SLOTS):
+		e += slot_energy[cell * SLOTS + k]
+	return e
+
+
+func cell_fill_liquid(cell: int) -> int:
+	## The sum of the amounts of the cell's KIND_LIQUID and KIND_SEDIMENT
+	## slots, a bubble's excluded.
+	var fill := 0
+	for k in range(SLOTS):
+		var at := cell * SLOTS + k
+		if slot_substance[at] != 0 and slot_kind[at] != LiquidConstants.KIND_GAS:
+			fill += slot_amount[at]
+	return fill
+
+
+func slot_index(cell: int, substance: int, kind: int) -> int:
+	## The index of the cell's slot keyed (substance, kind), -1 when the
+	## cell holds none; the empty id 0 names no slot.
+	if substance == 0:
+		return -1
+	for k in range(SLOTS):
+		var at := cell * SLOTS + k
+		if slot_substance[at] == substance and slot_kind[at] == kind:
+			return at
+	return -1

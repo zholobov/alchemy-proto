@@ -32,6 +32,7 @@ static func run_tests() -> Array:
 	return [
 		_test_state_layout_sizes(),
 		_test_state_set_particle_rejects_wrap(),
+		_test_set_particle_energy_word_no_flag(),
 		_test_cell_lists_index_ordered(),
 		_test_p2g_weights_exact(),
 		_test_p2g_accumulator_32_at_cap(),
@@ -74,12 +75,16 @@ static func _test_state_layout_sizes() -> Dictionary:
 	## particles and cell_particles are empty and live is 0; the changed
 	## flags are two zeros with flag 0; the per-substance amount scratch of
 	## ruling R23 holds cell_count * sub_cap entries like the escaped sums
-	## and the dominant substance one per cell; the wall border is the outer ring,
+	## and the dominant substance one per cell; the boundary merge's eight
+	## scratch arrays (plan Task 10) hold cell_count * sub_cap * MERGE_KINDS
+	## = 24 * 9 * 3 = 648 entries each, merge_index(7, 4, 2) = (7 * 9 + 4) *
+	## 3 + 2 = 203 among them; the wall border is the outer ring,
 	## 24 - 4 * 2 = 16 cells at obstacle 1 (cell 0 among them) and the 4x2
 	## interior at 0 (cell (1, 1) = 7 among them). The face indices follow
 	## the layout: u_index(2, 1) = 1 * 7 + 2 = 9, the face left of cell
 	## (2, 1), and v_index(2, 1) = 1 * 6 + 2 = 8, the face above it. Break:
-	## size v as (width + 1) * height, or stride u by width.
+	## size v as (width + 1) * height, stride u by width, or stride the
+	## merge scratch by substance alone.
 	var s := L.state(6, 4)
 	var u_arrays: Array[PackedInt32Array] = [s.u, s.u_old, s.acc_u_lo, s.acc_u_hi, s.acc_u_w]
 	var v_arrays: Array[PackedInt32Array] = [s.v, s.v_old, s.acc_v_lo, s.acc_v_hi, s.acc_v_w]
@@ -89,18 +94,20 @@ static func _test_state_layout_sizes() -> Dictionary:
 	var escaped_arrays: Array[PackedInt32Array] = [s.escaped_amount, s.escaped_energy_lo, s.escaped_energy_hi,
 		s.cell_sub_amount]
 	var table_arrays: Array[PackedInt32Array] = [s.substance_density, s.substance_viscosity, s.substance_capacity]
+	var merge_arrays: Array[PackedInt32Array] = [s.merge_amount, s.merge_energy_lo, s.merge_energy_hi, s.merge_count,
+		s.merge_solute_a, s.merge_solute_amt_a, s.merge_solute_b, s.merge_solute_amt_b]
 	var expected: Array[int] = [6, 4, 24, 9, 28, 30, 25, 0, 0, 0, 2, 0, 0,
-		1_048_576, 314_572, 1_048_576, 14_155_776, 157_286, 34_603, 16, 1, 0, 9, 8]
+		1_048_576, 314_572, 1_048_576, 14_155_776, 157_286, 34_603, 16, 1, 0, 9, 8, 203]
 	var got: Array[int] = [s.width, s.height, s.cell_count, s.sub_cap, s.u.size(), s.v.size(),
 		s.cell_start.size(), s.cell_particles.size(), s.particles.size(), s.live, s.changed.size(),
 		s.changed[0] + s.changed[1], s.flag,
 		s.substance_density[H.WATER], s.substance_viscosity[H.WATER], s.substance_capacity[H.WATER],
 		s.substance_density[H.MERCURY], s.substance_viscosity[H.MERCURY], s.substance_capacity[H.MERCURY],
-		L.sum_of(s.obstacle), s.obstacle[0], s.obstacle[7], s.u_index(2, 1), s.v_index(2, 1)]
+		L.sum_of(s.obstacle), s.obstacle[0], s.obstacle[7], s.u_index(2, 1), s.v_index(2, 1), s.merge_index(7, 4, 2)]
 	var sized := (_all_sized(u_arrays, 28) and _all_sized(v_arrays, 30) and _all_sized(cell_arrays, 24)
-		and _all_sized(escaped_arrays, 216) and _all_sized(table_arrays, 9))
+		and _all_sized(escaped_arrays, 216) and _all_sized(table_arrays, 9) and _all_sized(merge_arrays, 648))
 	var ok := got == expected and sized
-	var msg := "expected [width, height, cell_count, sub_cap, u, v, cell_start, cell_particles, particles, live, changed size, changed sum, flag, water's three quanta, mercury's three, obstacle sum, obstacle[0], obstacle[7], u_index(2, 1), v_index(2, 1)] = %s with the 5 u, 5 v, 20 cell, 4 per-substance and 3 table arrays sized 28, 30, 24, 216 and 9 (the 20 cell arrays count the mass sum's two words, the viscosity sum's three and the dominant substance; the per-substance arrays are the three escaped sums and the amount scratch); got %s, sized %s" % [
+	var msg := "expected [width, height, cell_count, sub_cap, u, v, cell_start, cell_particles, particles, live, changed size, changed sum, flag, water's three quanta, mercury's three, obstacle sum, obstacle[0], obstacle[7], u_index(2, 1), v_index(2, 1), merge_index(7, 4, 2)] = %s with the 5 u, 5 v, 20 cell, 4 per-substance, 3 table and 8 merge arrays sized 28, 30, 24, 216, 9 and 648 (the 20 cell arrays count the mass sum's two words, the viscosity sum's three and the dominant substance; the per-substance arrays are the three escaped sums and the amount scratch); got %s, sized %s" % [
 		str(expected), str(got), str(sized)]
 	return H.result("state_layout_sizes", ok, msg)
 
@@ -157,6 +164,39 @@ static func _test_state_set_particle_rejects_wrap() -> Dictionary:
 	var msg := "expected the %d checks to hold (the raw wrap, fits_word on 2^31, -2^31 - 1 and the two extremes, the round trips, the indices, the words, the cells); got failing check indices %s" % [
 		checks.size(), str(failed)]
 	return H.result("state_set_particle_rejects_wrap", failed.is_empty(), msg)
+
+
+static func _test_set_particle_energy_word_no_flag() -> Dictionary:
+	## Ruling R18 of 2026-11-09 (amending R17; design 6.4): the changed flag
+	## is a motion flag. set_particle sets changed[flag] when the stored
+	## word differs and the word is one of the nine motion words, the
+	## position (0, 1), the velocity (2, 3), the substance (4), the kind
+	## (5), the amount (6) and the carries (12, 13); a differing energy
+	## (7), solute (8 to 11) or reserved (14, 15) word is stored and sets
+	## nothing, since energy and solutes feed nothing in the motion, so the
+	## boundary's energy and solute edits leave a resting pool asleep. One
+	## water particle on a 4x4 state; for each of the sixteen offsets the
+	## flag is cleared, the word set to a value it does not hold (its
+	## current value plus 1) and the flag read: [1, 1, 1, 1, 1, 1, 1, 0, 0,
+	## 0, 0, 0, 1, 1, 0, 0], each word reading back the new value; the
+	## mask LiquidState.MOTION_WORD_MASK is 0x307F = 12_415. Break: set the
+	## flag on every differing word (the energy reads 1), or leave the
+	## amount out of the mask (6 reads 0).
+	var s := L.state(4, 4)
+	L.add(s, POS_ONE + HALF, POS_ONE + HALF, 0, 0, H.WATER, LIQUID, SPAWN, 1234)
+	var flags: Array[int] = []
+	var stored := true
+	for word in range(LiquidConstants.PARTICLE_WORDS):
+		s.changed[s.flag] = 0
+		var value := s.particle(0, word) + 1
+		s.set_particle(0, word, value)
+		flags.append(s.changed[s.flag])
+		stored = stored and s.particle(0, word) == value
+	var expected: Array[int] = [1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 1, 1, 0, 0]
+	var ok := flags == expected and stored and LiquidState.MOTION_WORD_MASK == 12_415
+	var msg := "expected the flag per word %s with every word stored and the mask 12415; got %s, stored %s, mask %d" % [
+		str(expected), str(flags), str(stored), LiquidState.MOTION_WORD_MASK]
+	return H.result("set_particle_energy_word_no_flag", ok, msg)
 
 
 static func _test_cell_lists_index_ordered() -> Dictionary:

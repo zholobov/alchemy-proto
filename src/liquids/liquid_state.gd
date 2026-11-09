@@ -4,7 +4,8 @@ extends RefCounted
 ## exact arithmetic design 2026-10-20): the particle buffer, the staggered
 ## faces with their accumulators, the per-cell sums and fields, the
 ## per-cell particle lists, the two changed flags, the substance table,
-## the escaped sums and the spigot state with its sums, each array a
+## the escaped sums, the spigot state with its sums and the boundary
+## merge's scratch, each array a
 ## PackedInt32Array in the layout the GPU buffers use, so the twin
 ## (src/liquids/twin, one class per stage) and the GLSL stages read the
 ## same words at the same offsets. State and accessors only: every stage
@@ -115,24 +116,41 @@ var p_next := PackedInt32Array()
 var cell_start := PackedInt32Array()
 var cell_particles := PackedInt32Array()
 
-## The changed flags (design 6.4; ruling R17 of 2026-11-02): two, used in
+## The changed flags (design 6.4; rulings R17 of 2026-11-02 and R18 of
+## 2026-11-09): two, used in
 ## turn; flag is the index of the one the current substep writes, which
 ## LiqClear zeroes at the substep's start, and the other holds the
-## previous substep's verdict. The flag is set where state that crosses
-## substeps changes, and nowhere else: by set_particle when the new word
-## differs from the stored one, and by LiqJacobi's store of p when the
-## kept value differs from the current. The scratch arrays (the faces and
-## their accumulators, u_old and v_old, the cell sums, cell_sub_amount,
-## the fills, mass, rho, inv_rho, type, dominant, div, p_next) never set
-## it: they are recomputed
-## from the particles and p every substep. A substep is a pure function
-## of the particles, p, the obstacle mask, the substance table and the
-## spigot state, so unchanged particles and p give an identical substep,
-## and a substep that left its flag clear mapped the state to itself: the
-## driver (LiquidTwinSolver.run_substeps) skips the next one exactly
-## (exact P5) unless the boundary woke it.
+## previous substep's verdict. The flag is a motion flag, set where motion
+## state that crosses substeps changes, and nowhere else: by set_particle
+## when a new motion word (MOTION_WORD_MASK: the position, the velocity,
+## the substance, the kind, the amount and the carries) differs from the
+## stored one, never for the energy or the solute words (R18: energy and
+## solutes ride on the particles and feed nothing in the motion, a
+## liquid's density being its data value at every temperature, design 2,
+## so the boundary's SET_ENERGY, SCALE_SOLUTE and ADD_SOLUTE edits leave
+## the flag clear by construction and a heated pool at rest stays asleep,
+## while REMOVE changes an amount and sets it), and by LiqJacobi's store of
+## p when the kept value differs from the current. The scratch arrays (the
+## faces and their accumulators, u_old and v_old, the cell sums,
+## cell_sub_amount, the merge scratch, the fills, mass, rho, inv_rho, type,
+## dominant, div, p_next) never set it: they are recomputed from the
+## particles and p every substep. A substep is a pure function of the
+## particles, p, the obstacle mask, the substance table and the spigot
+## state, so unchanged particles and p give an identical substep, and a
+## substep that left its flag clear mapped the state to itself: the driver
+## (LiquidTwinSolver.run_substeps) skips the next one exactly (exact P5)
+## unless the boundary woke it.
 var changed := PackedInt32Array([0, 0])
 var flag := 0
+
+## The motion words of ruling R18 as a bit per W_* offset: bits 0 to 6 (the
+## position, the velocity, the substance, the kind, the amount) and 12 and
+## 13 (the carries), 0x307F; the energy (7), the four solute words (8 to
+## 11) and the two reserved words (14, 15) are not motion.
+const MOTION_WORD_MASK := ((1 << LiquidConstants.W_POS_X) | (1 << LiquidConstants.W_POS_Y)
+	| (1 << LiquidConstants.W_VEL_X) | (1 << LiquidConstants.W_VEL_Y)
+	| (1 << LiquidConstants.W_SUBSTANCE) | (1 << LiquidConstants.W_KIND) | (1 << LiquidConstants.W_AMOUNT)
+	| (1 << LiquidConstants.W_CARRY_X) | (1 << LiquidConstants.W_CARRY_Y))
 
 ## The substance table the GPU uploads, sub_cap entries indexed by id:
 ## density_q, viscosity_q and heat_capacity_q (FRAC_ONE), CellProps'
@@ -164,6 +182,29 @@ var spigot: Dictionary = {"on": false, "x_q": 0, "y_q": 0, "vel_x_q": 0, "vel_y_
 	"substance": 0, "rate_q": 0, "carry": 0}
 var spigot_amount := 0
 var spigot_energy := 0
+
+## The boundary merge's scratch (design 7.2; plan Task 10): per cell per
+## substance per kind, at merge_index(cell, substance, kind) = (cell *
+## sub_cap + substance) * MERGE_KINDS + kind (the three kinds KIND_LIQUID,
+## KIND_GAS, KIND_SEDIMENT, 0 to 2), the amount sum (FRAC_ONE, one word: a
+## cell's amount for a tick, under 2^25), the energy sum as two words (B3:
+## a cell's energy may pass 2^32 for a tick of overfill), the particle
+## count, and the solute sums, the first-seen solute ids merge_solute_a and
+## merge_solute_b with the amount sums of the particles carrying each.
+## LiqMerge zeroes the scratch at its start (a readback may follow a
+## readback with no substep between, design 6.4), scatters every live
+## particle into it (the GPU's atomic adds, exact S4) and compacts each
+## cell's non-empty keys in id order into the readback's slots. Scratch,
+## never state: neither the hash nor the save covers it.
+const MERGE_KINDS := 3
+var merge_amount := PackedInt32Array()
+var merge_energy_lo := PackedInt32Array()
+var merge_energy_hi := PackedInt32Array()
+var merge_count := PackedInt32Array()
+var merge_solute_a := PackedInt32Array()
+var merge_solute_amt_a := PackedInt32Array()
+var merge_solute_b := PackedInt32Array()
+var merge_solute_amt_b := PackedInt32Array()
 
 
 func _init(p_width: int, p_height: int, p_sub_cap: int) -> void:
@@ -211,6 +252,15 @@ func _init(p_width: int, p_height: int, p_sub_cap: int) -> void:
 	escaped_amount = _zeros(cell_count * sub_cap)
 	escaped_energy_lo = _zeros(cell_count * sub_cap)
 	escaped_energy_hi = _zeros(cell_count * sub_cap)
+	var merge_entries := cell_count * sub_cap * MERGE_KINDS
+	merge_amount = _zeros(merge_entries)
+	merge_energy_lo = _zeros(merge_entries)
+	merge_energy_hi = _zeros(merge_entries)
+	merge_count = _zeros(merge_entries)
+	merge_solute_a = _zeros(merge_entries)
+	merge_solute_amt_a = _zeros(merge_entries)
+	merge_solute_b = _zeros(merge_entries)
+	merge_solute_amt_b = _zeros(merge_entries)
 
 
 func set_substance_table(props: CellProps) -> void:
@@ -251,14 +301,18 @@ func particle(i: int, word: int) -> int:
 func set_particle(i: int, word: int, value: int) -> void:
 	## Stores value at offset word of particle i after the assert that it
 	## fits a signed word (B1), and sets changed[flag] when the value
-	## differs from the stored word (design 6.4; ruling R17): the particle
-	## buffer is state between substeps, so a changed word is a changed
-	## substep, and a store of the word already there is not.
+	## differs from the stored word and the word is a motion word
+	## (MOTION_WORD_MASK; design 6.4; rulings R17 and R18): the particle
+	## buffer is state between substeps, so a changed motion word is a
+	## changed substep; a store of the word already there is not, and
+	## neither is a store of the energy or a solute word, which the motion
+	## never reads.
 	assert(fits_word(value), "LiquidState.set_particle: the value does not fit int32")
 	var at := i * PARTICLE_WORDS + word
 	if particles[at] != value:
 		particles[at] = value
-		changed[flag] = 1
+		if (MOTION_WORD_MASK >> word) & 1 == 1:
+			changed[flag] = 1
 
 
 func append_particle(words: PackedInt32Array) -> int:
@@ -282,6 +336,13 @@ func v_index(x: int, y: int) -> int:
 	## The v face at row y (0 to height) of column x: the face above cell
 	## (x, y) and below cell (x, y - 1).
 	return y * width + x
+
+
+func merge_index(cell: int, substance: int, kind: int) -> int:
+	## The merge scratch's entry for (cell, substance, kind): (cell *
+	## sub_cap + substance) * MERGE_KINDS + kind, the substance column of
+	## cell_sub_amount's layout widened by the kind.
+	return (cell * sub_cap + substance) * MERGE_KINDS + kind
 
 
 func cell_of_particle(i: int) -> int:

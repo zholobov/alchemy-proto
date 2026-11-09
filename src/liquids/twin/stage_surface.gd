@@ -1,17 +1,21 @@
 class_name LiqSurface
 extends RefCounted
 ## Stage 15 of the substep (liquids design 2026-11-02, 6.1 stage 15, 7.2,
-## 7.5 as amended 2026-11-08; bounds B1 and B3; rulings R9, R10 and R17 of
-## 2026-11-02 and R19 of 2026-11-08): the free-surface conversion of
+## 7.5 as amended 2026-11-08 and 2026-11-09; bounds B1 and B3; rulings R9,
+## R10 and R17 of 2026-11-02, R19 of 2026-11-08 and R21 of 2026-11-09): the
+## free-surface conversion of
 ## bubbles. Every live KIND_GAS particle that has surfaced, meaning its
 ## cell's fill_liquid, stage 3's sum of the liquid and sediment amounts of
 ## this substep, is under CellWorld.LIQ_MIN_Q (an eighth of a cell, the
 ## cell world's constant) and no liquid lies over it: the cell directly
-## above its own is not an obstacle (the mask of 6.8, the vessel's wall
-## and the settled powder, read as stage 14 reads it) and has fill_liquid
-## under LIQ_MIN_Q too, a particle in the top row counting the cell above
-## as open air (R19), adds its amount to escaped_amount[cell * sub_cap +
-## substance] and its energy to the two words escaped_energy_lo/hi of the
+## above its own is open, not an obstacle (the mask of 6.8, the vessel's
+## wall and the settled powder, read as stage 14 reads it), with
+## fill_liquid under LIQ_MIN_Q too, or it is an obstacle and the particle's
+## own cell holds under FLUID_FILL_Q of matter in all (fill_all, stage
+## 3's sum of every kind), a particle in the top row counting the cell
+## above as open air (R19), adds its amount to escaped_amount[cell *
+## sub_cap + substance] and its energy to the two words
+## escaped_energy_lo/hi of the
 ## same entry (LiquidMath.add64, the GPU's atomic adds) and dies: its
 ## amount and energy are set to 0 through set_particle, which sets the
 ## changed flag (R17: the amount is a motion word); its kind, substance,
@@ -22,10 +26,14 @@ extends RefCounted
 ## stage 13b and the projection and converts above (7.5). The clause on
 ## the cell above (R19, from Task 9's probe, which found a cell of pure
 ## steam converting in place wherever it was, its own fill_liquid being
-## 0): a whole-cell bubble deep in the pool, and a pocket under a plate or
-## a settled pile, stay bubbles; a bubble at the real surface converts as
-## before; the price is that a bubble under a thin film of liquid waits
-## one row more. The escaped sums accumulate over
+## 0): a whole-cell bubble deep in the pool stays a bubble; a bubble at
+## the real surface converts as before; the price is that a bubble under
+## a thin film of liquid waits one row more. The branch under an obstacle
+## (R21, refining R19's reading that any pocket under a plate stayed):
+## thin gas under an overhang, a plate or a settled pile, its cell under
+## half full, is atmosphere and converts, while a packed pocket there,
+## fill_all at or above FLUID_FILL_Q, stays a pocket (core 6.5.6) and
+## bubbles out through the liquid around it. The escaped sums accumulate over
 ## the tick's substeps for the boundary's readback, which credits them to
 ## the atmosphere (7.4) and clears them through LiquidState.clear_escaped
 ## (R9); LiqClear leaves them. A dead particle (amount 0) is skipped
@@ -58,10 +66,14 @@ static func run(s: LiquidState) -> void:
 
 
 static func _covered(s: LiquidState, c: int) -> bool:
-	## Whether liquid lies over cell c (R19): the cell directly above it is
-	## an obstacle (a plate, a settled pile: the mask) or holds LIQ_MIN_Q of
-	## liquid or more; a cell in the top row is open to the sky.
+	## Whether cell c is covered (R19, R21): the cell directly above it is
+	## open and holds LIQ_MIN_Q of liquid or more, or it is an obstacle (a
+	## plate, a settled pile: the mask) and c itself is at least half full,
+	## fill_all at or above FLUID_FILL_Q, a packed pocket; a cell in the top
+	## row is open to the sky.
 	if c < s.width:
 		return false
 	var above := c - s.width
-	return s.obstacle[above] == 1 or s.fill_liquid[above] >= CellWorld.LIQ_MIN_Q
+	if s.obstacle[above] == 1:
+		return s.fill_all[c] >= LiquidConstants.FLUID_FILL_Q
+	return s.fill_liquid[above] >= CellWorld.LIQ_MIN_Q
