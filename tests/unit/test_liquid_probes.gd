@@ -71,10 +71,10 @@ const BUBBLE_HASH := 364082977613159850
 const MERCURY_FIRST_MOVE := 22
 const MERCURY_ROW := 7
 const MERCURY_HASH := 5695420650227534986
-## Pinned by replay at the commit that adds the mass rule of ruling R24
-## (Task 9b's third fix round, whose hash the commit after it writes
-## here): the substep at which the layered pool's changed flag clears
-## from the cold start and the state hash then. First pinned at 1343800 (rest 7, hash
+## Pinned by replay at af702c9 (the commit that adds the mass rule of ruling
+## R24, Task 9b's third fix round): the substep at which the layered
+## pool's changed flag clears from the cold start and the state hash
+## then. First pinned at 1343800 (rest 7, hash
 ## -4882991111079421853) and unchanged under R23, since in the interface
 ## row the mercury's term is supported and the waters' is 0 under either
 ## rule; under R24 the interface row's mercury, supported by the full
