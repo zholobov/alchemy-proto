@@ -6,10 +6,12 @@ extends LiquidSolver
 ## solver must match bit for bit (exact S6, T8). run_substeps(first,
 ## count) runs the substeps first to first + count - 1 of the current
 ## tick: for each, the spigot stage (LiqSpigot, when the spigot is on),
-## then stages 1 to 15 (LiqClear, LiqCellLists, LiqP2g, LiqNormalise,
-## LiqWallZero, LiqSaveVel, LiqGravity, LiqDivergence, LiqJacobi at
-## JACOBI_ITERATIONS, LiqGradient, LiqExtrapolate, LiqViscosity,
-## LiqWallZero, LiqG2p, LiqAdvect, LiqSurface), then the flag's verdict
+## then stages 1 to 15 with 13b (LiqClear, LiqCellLists, LiqP2g,
+## LiqNormalise, LiqWallZero, LiqSaveVel, LiqGravity, LiqDivergence,
+## LiqJacobi at JACOBI_ITERATIONS, LiqGradient, LiqExtrapolate,
+## LiqViscosity, LiqWallZero, LiqG2p, LiqBuoyancy (stage 13b, design 6.6
+## as amended 2026-11-08 after probe 1: the Archimedes law on the
+## particle, ruling R20), LiqAdvect, LiqSurface), then the flag's verdict
 ## is read and the flag flipped. The two flags (6.4): LiqClear zeroes
 ## changed[flag], the one this substep writes, at the substep's start;
 ## the stages set it where the particles or p change (ruling R17 of
@@ -150,8 +152,8 @@ func readbacks_run() -> int:
 
 
 func _run_substep(index: int) -> void:
-	## One substep: the spigot when on, stages 1 to 15, the verdict, the
-	## flip; it clears the wake and counts itself.
+	## One substep: the spigot when on, stages 1 to 15 with 13b, the
+	## verdict, the flip; it clears the wake and counts itself.
 	var s := state
 	var on: bool = s.spigot["on"]
 	if on:
@@ -170,6 +172,7 @@ func _run_substep(index: int) -> void:
 	LiqViscosity.run(s)
 	LiqWallZero.run(s)
 	LiqG2p.run(s)
+	LiqBuoyancy.run(s)
 	LiqAdvect.run(s)
 	LiqSurface.run(s)
 	_asleep = s.changed[s.flag] == 0

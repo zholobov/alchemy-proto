@@ -1,23 +1,32 @@
 extends SceneTree
 ## Headless twin probe (liquids design 2026-11-02, section 10 probes 1 and 2,
-## sections 6.3, 6.4 and 6.6; plan Task 9): three sections on a 16x16 pool
-## of the fixture's water, eleven rows of eight particles per cell inside the
-## wall ring, run on the twin through TwinProbeSolver (LiquidTwinSolver's
-## substep with the three builder's constants as knobs; the first GATE
-## proves it equal to the base at the constants in force by hash and array).
-## (a) Probe 1 as the plan states it: one steam particle at the pool's
-## bottom centre and one mercury particle at its top centre, each one of a
-## cell's eight, 100 substeps from p = 0, printing per 10 substeps the two
-## particles' rows and velocities (with the blended vy stage 13 forms before
-## the rest rule), the max |p|, the residual of the solve after the gradient,
-## the total fill_all drift and the max |face|; GATEs: the steam reaches row
-## 4 and the mercury row 14 within the 100 substeps. On a FAIL the section
-## reruns once at JACOBI_ITERATIONS 80 (the brief's rerun) and once more
-## with the rest rule off, which separates the lift the projection alone
-## gives a mixed cell from what the rule absorbs; then, ungated, probe 1 as
-## design 10 words it, one gas cell and one mercury cell (the eight
+## sections 6.3, 6.4 and 6.6; plan Tasks 9 and 9b): three sections on a
+## 16x16 pool of the fixture's water, eleven rows of eight particles per
+## cell inside the wall ring, run on the twin through TwinProbeSolver
+## (LiquidTwinSolver's substep with the three builder's constants as knobs;
+## the first GATE proves it equal to the base at the constants in force by
+## hash and array). (a) Probe 1 as the plan states it: one steam particle at
+## the pool's bottom centre and one mercury particle at its top centre, each
+## one of a cell's eight, PROBE_SUBSTEPS substeps from p = 0, printing per
+## 10 substeps the two particles' rows and velocities (with the blended vy
+## stage 13 forms before the rest rule), the max |p|, the residual of the
+## solve after the gradient, the total fill_all drift and the max |face|;
+## GATEs: the steam reaches row 4 and the mercury row 14 within the
+## PROBE_SUBSTEPS substeps. Task 9 ran it over 100 substeps with the
+## projection alone and both gates failed (REPORT.md: a one-in-eight
+## tracer's cell takes a lift of 29 to 86 quanta per substep, zeroed by the
+## rest rule); Task 9b added stage 13b, the Archimedes law on the particle
+## (LiqBuoyancy, design 6.6 as amended, ruling R20), and reruns it over 240
+## substeps, two seconds of simulated time (a terminal relative speed near
+## a cell per tick needs about ten ticks for the ten rows). On a FAIL the
+## section reruns once at JACOBI_ITERATIONS 80 (the brief's rerun) and once
+## more with the rest rule off, which separates the lift the projection
+## alone gives a mixed cell from what the rule absorbs; then, ungated, probe
+## 1 as design 10 words it, one gas cell and one mercury cell (the eight
 ## particles of each centre cell), which puts the steam-to-mercury contrast
-## itself through the solve. (b) Probe 2: the pool alone from the hand-set
+## itself through the solve (since ruling R19 a cell of pure steam no longer
+## converts in place: stage 15 asks that the cell above hold no liquid
+## either). (b) Probe 2: the pool alone from the hand-set
 ## hydrostatic p, counting substeps until the changed flag clears, at every
 ## REST_SPEED_Q candidate, then the same from p = 0 (the cold start of a
 ## freshly built pool, which the Jacobi climbs across substeps and whose
@@ -40,7 +49,7 @@ extends SceneTree
 ## they say (a FAIL is data for REPORT.md). Timings are wall-clock
 ## microseconds divided here for printing; the probe is outside any pass.
 ## Not a unit test: the runner discovers test_*.gd under tests/unit/ only.
-## Usage: timeout 900 godot --path . --headless --script tests/perf/liquids/twin_probe.gd
+## Usage: timeout 900 godot --path . --headless -d --script tests/perf/liquids/twin_probe.gd
 
 const H := preload("res://tests/unit/cell_test_helpers.gd")
 const L := preload("res://tests/unit/liquid_test_helpers.gd")
@@ -76,7 +85,7 @@ const FILL_TRACERS := 1
 const FILL_CELLS := 2
 const RUN_SEED := 42
 const CHECK_SUBSTEPS := 20
-const PROBE_SUBSTEPS := 100
+const PROBE_SUBSTEPS := 240
 const PRINT_EVERY := 10
 const JACOBI_RERUN := 80
 const REST_LIMIT := 240
@@ -88,7 +97,7 @@ const SPREAD_UNDER := 9
 
 func _init() -> void:
 	var v: Dictionary = Engine.get_version_info()
-	print("=== twin probe: probes 1 and 2 on the twin (liquids design 10; plan Task 9) ===")
+	print("=== twin probe: probes 1 and 2 on the twin (liquids design 10; plan Tasks 9 and 9b) ===")
 	print("Godot %s | debug build %s | arch %s | cpu %s" % [v["string"], OS.is_debug_build(), Engine.get_architecture_name(), OS.get_processor_name()])
 	print("pool %dx%d, water rows %d to %d in columns 1 to %d, 8 particles of %d per cell; constants in force: JACOBI_ITERATIONS %d, REST_SPEED_Q %d, DENSITY_STIFFNESS_Q %d, P_SETTLE_Q %d" % [
 		GRID, GRID, TOP_ROW, BOTTOM_ROW, GRID - 2, SPAWN, LiquidConstants.JACOBI_ITERATIONS,

@@ -2,8 +2,10 @@ class_name TestLiquidSurface
 extends RefCounted
 ## Unit tests for stage 15, the changed flag, the twin's substep driver and
 ## the spigot (liquids design 2026-11-02, 6.1 stage 15, 6.4, 6.7, 7.2, 7.5;
-## rulings R9, R10 and R17 of 2026-11-02): the free-surface conversion of
-## bubbles into the escaped sums, the absence of a dead particle to every
+## rulings R9, R10 and R17 of 2026-11-02, R19 of 2026-11-08): the
+## free-surface conversion of bubbles into the escaped sums, with the
+## clause that no liquid lies over the bubble, the absence of a dead
+## particle to every
 ## stage, the flag that marks a substep which changed the particles or the
 ## pressure, the driver's exact skip and its wake on a mask change, and the
 ## spigot's schedule, its spread and its silence when off. Every expected
@@ -41,6 +43,7 @@ const NOZZLE := 2 * FixedMath.POS_ONE
 static func run_tests() -> Array:
 	return [
 		_test_surface_converts_thin_liquid(),
+		_test_surface_needs_no_liquid_above(),
 		_test_dead_particle_absent(),
 		_test_changed_flag_fixed_point(),
 		_test_driver_skip_exact(),
@@ -111,25 +114,29 @@ static func _counts(solver: LiquidTwinSolver) -> Array[int]:
 
 
 static func _test_surface_converts_thin_liquid() -> Dictionary:
-	## Stage 15 (design 6.1 stage 15, 7.2, 7.5): a KIND_GAS particle whose
-	## cell's fill_liquid, stage 3's sum of the liquid and sediment
-	## amounts, is under CellWorld.LIQ_MIN_Q = FRAC_ONE / 8 = 131_072 adds
-	## its amount to escaped_amount[cell * sub_cap + substance] and its
-	## energy to the two escaped energy words and dies: amount and energy
-	## 0, its kind, substance, position and velocity as they were. A 4x4
-	## state (sub_cap 9, the fixture's eight ids and the empty id), stages
-	## 1 to 3 then stage 15. Cell A = (1, 1) = 5: water of SPAWN_AMOUNT_Q -
-	## 1 = 131_071 and a steam bubble of 131_072 at energy 12_345 with
-	## velocity (1000, -2000): fill_liquid 131_071 < 131_072, so the bubble
-	## converts: escaped_amount[5 * 9 + 5 = 50] = 131_072,
-	## escaped_energy_lo[50] = 12_345, hi 0 (the brief's case). Cell B =
-	## (2, 1) = 6: water of exactly 131_072 and a steam bubble at energy
+	## Stage 15 (design 6.1 stage 15, 7.2, 7.5; ruling R19 of 2026-11-08): a
+	## KIND_GAS particle whose cell's fill_liquid, stage 3's sum of the
+	## liquid and sediment amounts, is under CellWorld.LIQ_MIN_Q = FRAC_ONE
+	## / 8 = 131_072, and over which no liquid lies (the cell above it open
+	## and under LIQ_MIN_Q of liquid too; surface_needs_no_liquid_above pins
+	## that clause), adds its amount to escaped_amount[cell * sub_cap +
+	## substance] and its energy to the two escaped energy words and dies:
+	## amount and energy 0, its kind, substance, position and velocity as
+	## they were. A 5x4 state (sub_cap 9, the fixture's eight ids and the
+	## empty id), stages 1 to 3 then stage 15; the three cells are in row
+	## 2 with row 1 empty above them (open air at fill_liquid 0), so the
+	## own cell's fill alone decides. Cell A = (1, 2) = 11: water of
+	## SPAWN_AMOUNT_Q - 1 = 131_071 and a steam bubble of 131_072 at energy
+	## 12_345 with velocity (1000, -2000): fill_liquid 131_071 < 131_072,
+	## so the bubble converts: escaped_amount[11 * 9 + 5 = 104] = 131_072,
+	## escaped_energy_lo[104] = 12_345, hi 0 (the brief's case). Cell B =
+	## (2, 2) = 12: water of exactly 131_072 and a steam bubble at energy
 	## 999: 131_072 < 131_072 is false, so it stays whole and
-	## escaped_amount[6 * 9 + 5 = 59] is 0 (the threshold is sharp). Cell
-	## C = (1, 2) = 9: water of 100, an air bubble (AIR, KIND_GAS) of
+	## escaped_amount[12 * 9 + 5 = 113] is 0 (the threshold is sharp). Cell
+	## C = (3, 2) = 13: water of 100, an air bubble (AIR, KIND_GAS) of
 	## 50_000 at energy 100 and a steam bubble of 131_072 at 12_345: both
-	## convert into their own substance's entry, escaped_amount[81 + 1 =
-	## 82] = 50_000 with energy 100 and [81 + 5 = 86] = 131_072 with
+	## convert into their own substance's entry, escaped_amount[117 + 1 =
+	## 118] = 50_000 with energy 100 and [117 + 5 = 122] = 131_072 with
 	## 12_345; the escaped amounts sum to 312_144 and the low energy words
 	## to 24_790. No water particle converts (a rule on kind), A's 131_071
 	## among them. The flag: stages 1 to 3 store scratch alone and leave
@@ -138,24 +145,24 @@ static func _test_surface_converts_thin_liquid() -> Dictionary:
 	## 15. Break: test fill_all instead of fill_liquid (A's 262_143 is not
 	## thin and its bubble would stay), use <= (B's bubble converts),
 	## index the sums by substance * cell_count + cell (A's entry would
-	## land at 5 * 16 + 5 = 85), convert liquid particles too (A's water),
-	## or zero the kind with the amount.
-	var s := L.state(4, 4)
-	var a_water := L.add(s, POS_ONE + HALF, POS_ONE + HALF, 0, 0, H.WATER, LIQUID, SPAWN - 1, 0)
-	var a_steam := L.add(s, POS_ONE + HALF, POS_ONE + HALF, 1000, -2000, H.STEAM, GAS, SPAWN, 12_345)
-	var b_water := L.add(s, 2 * POS_ONE + HALF, POS_ONE + HALF, 0, 0, H.WATER, LIQUID, SPAWN, 0)
-	var b_steam := L.add(s, 2 * POS_ONE + HALF, POS_ONE + HALF, 0, 0, H.STEAM, GAS, SPAWN, 999)
-	var c_water := L.add(s, POS_ONE + HALF, 2 * POS_ONE + HALF, 0, 0, H.WATER, LIQUID, 100, 0)
-	var c_air := L.add(s, POS_ONE + HALF, 2 * POS_ONE + HALF, 0, 0, H.AIR, GAS, 50_000, 100)
-	var c_steam := L.add(s, POS_ONE + HALF, 2 * POS_ONE + HALF, 0, 0, H.STEAM, GAS, SPAWN, 12_345)
+	## land at 5 * 20 + 11 = 111), convert liquid particles too (A's
+	## water), or zero the kind with the amount.
+	var s := L.state(5, 4)
+	var a_water := L.add(s, POS_ONE + HALF, 2 * POS_ONE + HALF, 0, 0, H.WATER, LIQUID, SPAWN - 1, 0)
+	var a_steam := L.add(s, POS_ONE + HALF, 2 * POS_ONE + HALF, 1000, -2000, H.STEAM, GAS, SPAWN, 12_345)
+	var b_water := L.add(s, 2 * POS_ONE + HALF, 2 * POS_ONE + HALF, 0, 0, H.WATER, LIQUID, SPAWN, 0)
+	var b_steam := L.add(s, 2 * POS_ONE + HALF, 2 * POS_ONE + HALF, 0, 0, H.STEAM, GAS, SPAWN, 999)
+	var c_water := L.add(s, 3 * POS_ONE + HALF, 2 * POS_ONE + HALF, 0, 0, H.WATER, LIQUID, 100, 0)
+	var c_air := L.add(s, 3 * POS_ONE + HALF, 2 * POS_ONE + HALF, 0, 0, H.AIR, GAS, 50_000, 100)
+	var c_steam := L.add(s, 3 * POS_ONE + HALF, 2 * POS_ONE + HALF, 0, 0, H.STEAM, GAS, SPAWN, 12_345)
 	_to_normalise(s)
 	var flag_before := s.changed[s.flag]
 	LiqSurface.run(s)
 	var got: Array[int] = [
-		s.fill_liquid[5], s.fill_liquid[6], s.fill_liquid[9],
-		s.escaped_amount[50], s.escaped_energy_lo[50], s.escaped_energy_hi[50],
-		s.escaped_amount[59], s.escaped_energy_lo[59],
-		s.escaped_amount[82], s.escaped_energy_lo[82], s.escaped_amount[86], s.escaped_energy_lo[86],
+		s.fill_liquid[11], s.fill_liquid[12], s.fill_liquid[13],
+		s.escaped_amount[104], s.escaped_energy_lo[104], s.escaped_energy_hi[104],
+		s.escaped_amount[113], s.escaped_energy_lo[113],
+		s.escaped_amount[118], s.escaped_energy_lo[118], s.escaped_amount[122], s.escaped_energy_lo[122],
 		L.sum_of(s.escaped_amount), L.sum_of(s.escaped_energy_lo), L.sum_of(s.escaped_energy_hi),
 		s.particle(a_steam, W_AMOUNT), s.particle(a_steam, W_ENERGY), s.particle(a_steam, W_KIND), s.particle(a_steam, W_SUBSTANCE),
 		s.particle(b_steam, W_AMOUNT), s.particle(b_steam, W_ENERGY),
@@ -175,7 +182,7 @@ static func _test_surface_converts_thin_liquid() -> Dictionary:
 		0, 0, 0, 0,
 		131_071, 131_072, 100,
 		0, 1,
-		POS_ONE + HALF, POS_ONE + HALF, 1000, -2000, 0, 0,
+		POS_ONE + HALF, 2 * POS_ONE + HALF, 1000, -2000, 0, 0,
 	]
 	var ok := got == expected
 	var msg := "expected [the three fills, A's escaped amount and energy words, B's, C's air and steam entries, the escaped totals, A's bubble's amount, energy, kind and substance, B's bubble's amount and energy, C's two bubbles', the three waters' amounts, the flag before and after, A's bubble's six motion words] = %s; got %s" % [
@@ -183,27 +190,102 @@ static func _test_surface_converts_thin_liquid() -> Dictionary:
 	return H.result("surface_converts_thin_liquid", ok, msg)
 
 
+static func _test_surface_needs_no_liquid_above() -> Dictionary:
+	## Ruling R19 of 2026-11-08 (design 7.5 as amended; Task 9's probe found
+	## a cell of pure steam converting through stage 15 wherever it was, its
+	## own fill_liquid being 0): a gas particle converts only when, besides
+	## its own cell's fill_liquid being under LIQ_MIN_Q, no liquid lies over
+	## it: the cell directly above is not an obstacle (the mask of design
+	## 6.8, the vessel's wall and the settled powder) and has fill_liquid
+	## under LIQ_MIN_Q too; a particle in the top row counts the cell above
+	## as open air. A 6x4 state, stages 1 to 3 then stage 15, six steam
+	## bubbles of SPAWN_AMOUNT_Q alone in their cells (fill_liquid 0, so the
+	## own-cell test holds for each and the cell above decides) at energies
+	## 111 to 666: P = (1, 2) = 13 under Q = (1, 1) = 7 holding eight waters
+	## of SPAWN_AMOUNT_Q (fill_liquid 1_048_576): stays, a whole-cell bubble
+	## deep in the pool; R = (2, 1) = 8 under the ring's (2, 0) = 2 (obstacle
+	## 1): stays, a pocket under a plate; S = (2, 2) = 14 under R, whose
+	## fill_liquid is 0 (a bubble above is not liquid) and which is no
+	## obstacle: converts, escaped_amount[14 * 9 + 5 = 131] = 131_072 with
+	## energy 333; V = (3, 2) = 15 under W = (3, 1) = 9 holding water of
+	## exactly LIQ_MIN_Q = 131_072: stays (the threshold above is as sharp as
+	## the own cell's); X = (4, 2) = 16 under Y = (4, 1) = 10 holding water
+	## of 131_071: converts, escaped_amount[16 * 9 + 5 = 149] = 131_072 with
+	## energy 555; U = (4, 0) = 4 in the top row, its ring cell opened by
+	## hand (obstacle[4] = 0, a vessel open to the sky): converts,
+	## escaped_amount[4 * 9 + 5 = 41] = 131_072 with energy 666. Three
+	## convert: the escaped amounts sum to 393_216 and the low energy words
+	## to 1554; the three that stay keep their amount and energy; the flag
+	## reads 0 before stage 15 and 1 after. Break: read the own cell alone
+	## (P, R and V convert too: 786_432 escaped), test fill_all above
+	## instead of fill_liquid (S stays under R's 131_072 of gas), use <=
+	## above (V converts), drop the obstacle test (R converts), or treat the
+	## top row as closed (U stays).
+	var s := L.state(6, 4)
+	s.obstacle[4] = 0
+	for _k in range(8):
+		L.add(s, POS_ONE + HALF, POS_ONE + HALF, 0, 0, H.WATER, LIQUID, SPAWN, 0)
+	var p_bubble := L.add(s, POS_ONE + HALF, 2 * POS_ONE + HALF, 0, 0, H.STEAM, GAS, SPAWN, 111)
+	var r_bubble := L.add(s, 2 * POS_ONE + HALF, POS_ONE + HALF, 0, 0, H.STEAM, GAS, SPAWN, 222)
+	var s_bubble := L.add(s, 2 * POS_ONE + HALF, 2 * POS_ONE + HALF, 0, 0, H.STEAM, GAS, SPAWN, 333)
+	L.add(s, 3 * POS_ONE + HALF, POS_ONE + HALF, 0, 0, H.WATER, LIQUID, SPAWN, 0)
+	var v_bubble := L.add(s, 3 * POS_ONE + HALF, 2 * POS_ONE + HALF, 0, 0, H.STEAM, GAS, SPAWN, 444)
+	L.add(s, 4 * POS_ONE + HALF, POS_ONE + HALF, 0, 0, H.WATER, LIQUID, SPAWN - 1, 0)
+	var x_bubble := L.add(s, 4 * POS_ONE + HALF, 2 * POS_ONE + HALF, 0, 0, H.STEAM, GAS, SPAWN, 555)
+	var u_bubble := L.add(s, 4 * POS_ONE + HALF, HALF, 0, 0, H.STEAM, GAS, SPAWN, 666)
+	_to_normalise(s)
+	var flag_before := s.changed[s.flag]
+	LiqSurface.run(s)
+	var got: Array[int] = [
+		s.fill_liquid[7], s.fill_liquid[8], s.fill_liquid[9], s.fill_liquid[10], s.obstacle[2], s.obstacle[4],
+		s.particle(p_bubble, W_AMOUNT), s.particle(r_bubble, W_AMOUNT), s.particle(s_bubble, W_AMOUNT),
+		s.particle(v_bubble, W_AMOUNT), s.particle(x_bubble, W_AMOUNT), s.particle(u_bubble, W_AMOUNT),
+		s.particle(p_bubble, W_ENERGY), s.particle(r_bubble, W_ENERGY), s.particle(s_bubble, W_ENERGY),
+		s.particle(v_bubble, W_ENERGY), s.particle(x_bubble, W_ENERGY), s.particle(u_bubble, W_ENERGY),
+		s.escaped_amount[122], s.escaped_amount[77], s.escaped_amount[131],
+		s.escaped_amount[140], s.escaped_amount[149], s.escaped_amount[41],
+		s.escaped_energy_lo[131], s.escaped_energy_lo[149], s.escaped_energy_lo[41],
+		L.sum_of(s.escaped_amount), L.sum_of(s.escaped_energy_lo), flag_before, s.changed[s.flag],
+	]
+	var expected: Array[int] = [
+		FRAC_ONE, 0, SPAWN, SPAWN - 1, 1, 0,
+		SPAWN, SPAWN, 0,
+		SPAWN, 0, 0,
+		111, 222, 0,
+		444, 0, 0,
+		0, 0, SPAWN,
+		0, SPAWN, SPAWN,
+		333, 555, 666,
+		3 * SPAWN, 1554, 0, 1,
+	]
+	var ok := got == expected
+	var msg := "expected [the fills of Q, R, W and Y, the mask at (2, 0) and (4, 0); the six bubbles' amounts P, R, S, V, X, U; their energies; the escaped amounts at P, R, S, V, X, U; the escaped energies at S, X, U; the escaped totals; the flag before and after] = %s; got %s" % [
+		str(expected), str(got)]
+	return H.result("surface_needs_no_liquid_above", ok, msg)
+
+
 static func _test_dead_particle_absent() -> Dictionary:
 	## Ruling R10 of 2026-11-02 (exact R3: a zero amount is an empty slot):
 	## a particle at amount 0 is absent to every stage until compaction.
-	## (a) A 4x4 state S: cell (1, 1) = 5 holds water of 131_071 with
+	## (a) A 4x4 state S: cell (1, 2) = 9 holds water of 131_071 with
 	## velocity (300, 400) at energy 777 and a steam bubble of 131_072 at
 	## 12_345 with velocity (1000, -2000), both at the centre (98_304,
-	## 98_304); stages 1 to 3 then 15 convert the bubble (fill_liquid
-	## 131_071 under LIQ_MIN_Q). Stage 2 before the conversion summed
-	## both: each particle's u sample (98_304, 65_536) has fx 32_768 and
-	## fy 0, so its four weights sum to 65_536 and the u weight sum reads
-	## 131_072, and cell_amount_all 262_143. Stage 2 after it, on S and on
-	## a state T holding the water alone, gives equal accumulators, cell
-	## sums, faces and fields: the u weight sum 65_536, cell_amount_all
-	## 131_071, the energy 777, and the u faces 6 = u(1, 1) and 7 = u(2,
-	## 1) at 300 * 32_768 = 9_830_400 each, where the bubble's 1000 would
-	## have added 32_768_000. Stage 14 then leaves the dead bubble's six
-	## words (98_304, 98_304, 1000, -2000, 0, 0) while the water, in a
-	## TYPE_AIR cell (fill_all 131_071 < FLUID_FILL_Q), takes gravity:
-	## vel_y 400 + 3276 = 3676, step_y 3676 / 12 = 306 (306.33) with
-	## carry 4, step_x 300 / 12 = 25 with carry 0, so (98_329, 98_610,
-	## 300, 3676, 0, 4). Stage 15 again (after a LiqClear, the fill still
+	## 163_840); stages 1 to 3 then 15 convert the bubble (fill_liquid
+	## 131_071 under LIQ_MIN_Q, and the cell above, (1, 1) = 5, empty and
+	## open: ruling R19). Stage 2 before the conversion summed both: each
+	## particle's u sample (98_304, 131_072) has fx 32_768 and fy 0, so
+	## its four weights sum to 65_536 and the u weight sum reads 131_072,
+	## and cell_amount_all 262_143. Stage 2 after it, on S and on a state
+	## T holding the water alone, gives equal accumulators, cell sums,
+	## faces and fields: the u weight sum 65_536, cell_amount_all 131_071,
+	## the energy 777, and the u faces 11 = u(1, 2) and 12 = u(2, 2) at
+	## 300 * 32_768 = 9_830_400 each, where the bubble's 1000 would have
+	## added 32_768_000. Stage 14 then leaves the dead bubble's six words
+	## (98_304, 163_840, 1000, -2000, 0, 0) while the water, in a TYPE_AIR
+	## cell (fill_all 131_071 < FLUID_FILL_Q), takes gravity: vel_y 400 +
+	## 3276 = 3676, step_y 3676 / 12 = 306 (306.33) with carry 4, step_x
+	## 300 / 12 = 25 with carry 0, so (98_329, 164_146, 300, 3676, 0, 4).
+	## Stage 15 again (after a LiqClear, the fill still
 	## 131_071) leaves the escaped sums at 131_072 and 12_345 and the flag
 	## clear: nothing is stored for a dead particle. (b) Stage 13: cell
 	## (1, 1) of a typed 4x4 state FLUID, every u and u_old at 20_000, v
@@ -216,15 +298,15 @@ static func _test_dead_particle_absent() -> Dictionary:
 	## vel_y -2000 + 3276 = 1276 and y moves by 1276 / 12 = 106), or in
 	## stage 13 (the dead particle reads 1000).
 	var s := L.state(4, 4)
-	var water := L.add(s, POS_ONE + HALF, POS_ONE + HALF, 300, 400, H.WATER, LIQUID, SPAWN - 1, 777)
-	var bubble := L.add(s, POS_ONE + HALF, POS_ONE + HALF, 1000, -2000, H.STEAM, GAS, SPAWN, 12_345)
+	var water := L.add(s, POS_ONE + HALF, 2 * POS_ONE + HALF, 300, 400, H.WATER, LIQUID, SPAWN - 1, 777)
+	var bubble := L.add(s, POS_ONE + HALF, 2 * POS_ONE + HALF, 1000, -2000, H.STEAM, GAS, SPAWN, 12_345)
 	_to_normalise(s)
 	var weight_before := L.sum_of(s.acc_u_w)
-	var all_before := s.cell_amount_all[5]
-	var face_before := s.acc_u_lo[6]
+	var all_before := s.cell_amount_all[9]
+	var face_before := s.acc_u_lo[11]
 	LiqSurface.run(s)
 	var t := L.state(4, 4)
-	L.add(t, POS_ONE + HALF, POS_ONE + HALF, 300, 400, H.WATER, LIQUID, SPAWN - 1, 777)
+	L.add(t, POS_ONE + HALF, 2 * POS_ONE + HALF, 300, 400, H.WATER, LIQUID, SPAWN - 1, 777)
 	_to_normalise(s)
 	_to_normalise(t)
 	var same_sums := (s.acc_u_lo == t.acc_u_lo and s.acc_u_hi == t.acc_u_hi and s.acc_u_w == t.acc_u_w
@@ -236,13 +318,13 @@ static func _test_dead_particle_absent() -> Dictionary:
 		and s.u == t.u and s.v == t.v and s.fill_liquid == t.fill_liquid and s.fill_all == t.fill_all
 		and s.mass == t.mass and s.rho == t.rho and s.inv_rho == t.inv_rho and s.type == t.type)
 	var got: Array[int] = [weight_before, all_before, face_before,
-		L.sum_of(s.acc_u_w), s.cell_amount_all[5], s.cell_energy_lo[5], s.acc_u_lo[6], s.acc_u_lo[7], s.u[6], s.u[7]]
+		L.sum_of(s.acc_u_w), s.cell_amount_all[9], s.cell_energy_lo[9], s.acc_u_lo[11], s.acc_u_lo[12], s.u[11], s.u[12]]
 	LiqAdvect.run(s)
 	got.append_array(_words(s, bubble))
 	got.append_array(_words(s, water))
 	LiqClear.run(s)
 	LiqSurface.run(s)
-	got.append_array([s.escaped_amount[50], s.escaped_energy_lo[50], s.changed[s.flag]])
+	got.append_array([s.escaped_amount[86], s.escaped_energy_lo[86], s.changed[s.flag]])
 	var g := L.typed_state(4, 4)
 	g.type[5] = FLUID
 	g.u.fill(20_000)
@@ -254,14 +336,14 @@ static func _test_dead_particle_absent() -> Dictionary:
 	got.append_array(_words(g, dead))
 	var expected: Array[int] = [131_072, 262_143, 42_598_400,
 		65_536, 131_071, 777, 9_830_400, 9_830_400, 300, 300,
-		POS_ONE + HALF, POS_ONE + HALF, 1000, -2000, 0, 0,
-		98_329, 98_610, 300, 3676, 0, 4,
+		POS_ONE + HALF, 2 * POS_ONE + HALF, 1000, -2000, 0, 0,
+		98_329, 164_146, 300, 3676, 0, 4,
 		131_072, 12_345, 0,
 		POS_ONE + HALF, POS_ONE + HALF, 1000, 0, 0, 0,
 		POS_ONE + HALF, POS_ONE + HALF, 0, 0, 0, 0,
 	]
 	var ok := got == expected and same_sums
-	var msg := "expected [the u weight sum, cell 5's amount and face 6's product before the conversion; after it the u weight sum, the amount, the energy, faces 6 and 7's products and velocities; the dead bubble's six words and the water's after stage 14; the escaped amount and energy and the flag after a second stage 15; the live and the dead particle's words after stage 13] = %s with S and T's sums equal; got %s, equal %s" % [
+	var msg := "expected [the u weight sum, cell 9's amount and face 11's product before the conversion; after it the u weight sum, the amount, the energy, faces 11 and 12's products and velocities; the dead bubble's six words and the water's after stage 14; the escaped amount and energy and the flag after a second stage 15; the live and the dead particle's words after stage 13] = %s with S and T's sums equal; got %s, equal %s" % [
 		str(expected), str(got), str(same_sums)]
 	return H.result("dead_particle_absent", ok, msg)
 

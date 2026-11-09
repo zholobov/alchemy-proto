@@ -2,8 +2,9 @@ class_name TwinProbeSolver
 extends LiquidTwinSolver
 ## The twin probe's solver (tests/perf/liquids/twin_probe.gd; liquids design
 ## 2026-11-02, section 10 probes 1 and 2 and section 13; plan Task 9):
-## LiquidTwinSolver with its substep overridden to run the same sixteen
-## stages in the same order, the three builder's constants the probe pins
+## LiquidTwinSolver with its substep overridden to run the same seventeen
+## stages in the same order (stage 13b, LiqBuoyancy, among them since plan
+## Task 9b), the three builder's constants the probe pins
 ## (JACOBI_ITERATIONS, REST_SPEED_Q, DENSITY_STIFFNESS_Q) read from fields
 ## instead of LiquidConstants so that one run of the probe sweeps their
 ## candidates, and the readings the probe prints taken between the stages.
@@ -70,6 +71,7 @@ func _run_substep(index: int) -> void:
 	LiqWallZero.run(s)
 	max_abs_face = maxi(max_abs(s.u), max_abs(s.v))
 	_g2p(s)
+	LiqBuoyancy.run(s)
 	LiqAdvect.run(s)
 	LiqSurface.run(s)
 	_asleep = s.changed[s.flag] == 0
