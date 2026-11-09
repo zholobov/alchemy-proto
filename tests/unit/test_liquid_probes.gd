@@ -47,8 +47,8 @@ const REST_LIMIT := 240
 const REST_SUBSTEP := 18
 const REST_HASH := -4445775811156771489
 ## The tracer scenarios run this many substeps, five ticks, each under a
-## second; pinned by replay at the commit of ruling R25 (Task 9d, the
-## carried particle; the commit after it names the hash): the substep at
+## second; pinned by replay at 6a2a8a1 (the commit of ruling R25, Task 9d,
+## the carried particle): the substep at
 ## which the tracer first leaves its starting row, its row at
 ## TRACER_SUBSTEP and the state hash then. The
 ## pins' history: at d504759, the stage alone, the bubble left row 10 at
