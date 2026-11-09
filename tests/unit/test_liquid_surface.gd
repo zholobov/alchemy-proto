@@ -65,12 +65,15 @@ static func _words(s: LiquidState, i: int) -> Array[int]:
 
 
 static func _to_normalise(s: LiquidState) -> void:
-	## Stages 1 to 3: the scratch cleared, the lists, the sums and the
-	## fields (fill_liquid among them) that stage 15 reads.
+	## Stages 1 to 3c: the scratch cleared, the lists, the sums, the
+	## fields (fill_liquid among them) that stage 15 reads, the mass and
+	## the type that stage 14 reads.
 	LiqClear.run(s)
 	LiqCellLists.run(s)
 	LiqP2g.run(s)
 	LiqNormalise.run(s)
+	LiqMass.run(s)
+	LiqDensity.run(s)
 
 
 static func _solver(run_seed: int) -> LiquidTwinSolver:

@@ -6,8 +6,11 @@ extends LiquidSolver
 ## solver must match bit for bit (exact S6, T8). run_substeps(first,
 ## count) runs the substeps first to first + count - 1 of the current
 ## tick: for each, the spigot stage (LiqSpigot, when the spigot is on),
-## then stages 1 to 15 with 13b (LiqClear, LiqCellLists, LiqP2g,
-## LiqNormalise, LiqWallZero, LiqSaveVel, LiqGravity, LiqDivergence,
+## then stages 1 to 15 with 3b, 3c and 13b (LiqClear, LiqCellLists,
+## LiqP2g, LiqNormalise, LiqMass and LiqDensity (stages 3b and 3c, design
+## 6.1 as amended 2026-11-09: the mass sum at the density each particle
+## loads its cell with, ruling R24, then the density fields), LiqWallZero,
+## LiqSaveVel, LiqGravity, LiqDivergence,
 ## LiqJacobi at JACOBI_ITERATIONS, LiqGradient, LiqExtrapolate,
 ## LiqViscosity, LiqWallZero, LiqG2p, LiqBuoyancy (stage 13b, design 6.6
 ## as amended 2026-11-08 after probe 1: the Archimedes law on the
@@ -152,8 +155,8 @@ func readbacks_run() -> int:
 
 
 func _run_substep(index: int) -> void:
-	## One substep: the spigot when on, stages 1 to 15 with 13b, the
-	## verdict, the flip; it clears the wake and counts itself.
+	## One substep: the spigot when on, stages 1 to 15 with 3b, 3c and
+	## 13b, the verdict, the flip; it clears the wake and counts itself.
 	var s := state
 	var on: bool = s.spigot["on"]
 	if on:
@@ -162,6 +165,8 @@ func _run_substep(index: int) -> void:
 	LiqCellLists.run(s)
 	LiqP2g.run(s)
 	LiqNormalise.run(s)
+	LiqMass.run(s)
+	LiqDensity.run(s)
 	LiqWallZero.run(s)
 	LiqSaveVel.run(s)
 	LiqGravity.run(s)

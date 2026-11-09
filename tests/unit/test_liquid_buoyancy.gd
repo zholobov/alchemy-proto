@@ -48,12 +48,14 @@ static func run_tests() -> Array:
 
 
 static func _to_normalise(s: LiquidState) -> void:
-	## Stages 1 to 3: the scratch cleared, the lists, the sums and the
+	## Stages 1 to 3c: the scratch cleared, the lists, the sums and the
 	## fields (dominant, fill_all and type among them) that stage 13b reads.
 	LiqClear.run(s)
 	LiqCellLists.run(s)
 	LiqP2g.run(s)
 	LiqNormalise.run(s)
+	LiqMass.run(s)
+	LiqDensity.run(s)
 
 
 static func _centre(x: int, y: int) -> Array[int]:

@@ -4,8 +4,10 @@ extends RefCounted
 ## B2 and B3): particle to grid. Every live particle, in index order (the
 ## GPU in any order: the sums are integer atomic adds, so the order is
 ## free, exact S4), adds vel * weight and weight to the four u faces and
-## the four v faces around it, and its amount, mass, energy and, for a
-## liquid, its viscosity to its cell. A particle in an AIR or a WALL cell
+## the four v faces around it, and its amount, energy and, for a liquid,
+## its viscosity to its cell (the mass is stage 3b's since ruling R24 of
+## 2026-11-09: the density a particle loads its cell with depends on
+## stage 3's dominant substance). A particle in an AIR or a WALL cell
 ## contributes like any other (6.2: a droplet in flight has a velocity to
 ## sample; stage 4 zeroes the wall faces); a dead one (amount 0: converted
 ## or consumed and not yet compacted) contributes nothing, neither weight
@@ -47,17 +49,7 @@ extends RefCounted
 ## the weight goes to the weight sum. The cell sums: the amount to
 ## cell_amount_all, and to cell_amount_liquid unless the particle is a
 ## bubble (KIND_GAS; design 4: fill_liquid counts liquid and sediment); the
-## mass as the exact two-word sum of amount * density_q (ruling R11 of
-## 2026-11-02: design 4's "Σ amount × density_q >> 20" read as the sum
-## shifted once, by stage 3): a FRAC amount times a FRAC density is at
-## most a 2^44 product (FRAC_ONE times mercury's 14_155_776), one signed
-## product (LiquidMath.mul64, the GLSL's imulExtended) added to the
-## cell's two words through add64 as the face products are; a floor per
-## particle, CellWorld.mass_of's chain, loses up to a quantum per
-## particle, and a cell of tiny gas particles then reads a mass of 1 over
-## a fill of 54_800, rho 19 and an inv_rho past 2^31
-## (normalise_mass_exact_sum_range in test_liquid_state.gd pins the exact
-## sum's 32, 612 and 112_286_726); the energy, non-negative, as the
+## energy, non-negative, as the
 ## two-word sum add64(hi, lo, 0, energy), since a cell's energy may pass
 ## 2^32 for a tick of overfill (B3); the viscosity sum (design 6.5;
 ## ruling R6 of 2026-11-02): a KIND_LIQUID particle adds amount *
@@ -103,10 +95,6 @@ static func run(s: LiquidState) -> void:
 			LiquidState.store(s.cell_amount_liquid, c, s.cell_amount_liquid[c] + amount)
 		var at := c * s.sub_cap + sub
 		LiquidState.store(s.cell_sub_amount, at, s.cell_sub_amount[at] + amount)
-		var mass := LiquidMath.mul64(amount, s.substance_density[sub])
-		var m := LiquidMath.add64(s.cell_mass_hi[c], s.cell_mass_lo[c], mass[0], mass[1])
-		s.cell_mass_hi[c] = m[0]
-		s.cell_mass_lo[c] = m[1]
 		assert(energy >= 0, "LiqP2g: a particle's energy is negative")
 		var e := LiquidMath.add64(s.cell_energy_hi[c], s.cell_energy_lo[c], 0, energy)
 		s.cell_energy_hi[c] = e[0]

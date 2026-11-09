@@ -54,10 +54,12 @@ var acc_v_hi := PackedInt32Array()
 var acc_v_w := PackedInt32Array()
 
 ## Per cell, stage 2's sums: the amount of the liquid and sediment
-## particles and of every particle (FRAC_ONE), the mass sum Σ amount *
-## density_q as two words (FRAC_ONE squared: the exact sum of ruling R11
-## of 2026-11-02, which stage 3 shifts down by 20 once per cell into
-## mass) and the energy (ENERGY_ONE) as two words.
+## particles and of every particle (FRAC_ONE) and the energy (ENERGY_ONE)
+## as two words; and stage 3b's mass sum Σ amount * rho_used as two words
+## (FRAC_ONE squared: the exact sum of ruling R11 of 2026-11-02, which
+## stage 3c shifts down by 20 once per cell into mass; rho_used the
+## particle's own density_q or, for one at rest in its medium, the
+## medium's, ruling R24 of 2026-11-09).
 var cell_amount_liquid := PackedInt32Array()
 var cell_amount_all := PackedInt32Array()
 var cell_mass_lo := PackedInt32Array()
@@ -84,11 +86,11 @@ var cell_visc_w := PackedInt32Array()
 ## scratch's other reader.
 var cell_sub_amount := PackedInt32Array()
 
-## Per cell, the fields stage 3 derives and the later stages read:
-## fill_liquid and fill_all (FRAC_ONE, design 4's two fills), mass
-## (FRAC_ONE, the mass sum shifted once), rho (FRAC_ONE, mass over
-## fill_all), inv_rho (2^36 / rho,
-## design B4), type (TYPE_AIR, TYPE_FLUID or TYPE_WALL), dominant (the
+## Per cell, the fields stages 3 and 3c derive and the later stages read:
+## fill_liquid and fill_all (FRAC_ONE, design 4's two fills; stage 3),
+## mass (FRAC_ONE, the mass sum shifted once; stage 3c), rho (FRAC_ONE,
+## mass over fill_all), inv_rho (2^36 / rho, design B4), type (TYPE_AIR,
+## TYPE_FLUID or TYPE_WALL; all stage 3c's), dominant (stage 3's: the
 ## substance id with the largest cell_sub_amount entry, the lower id on a
 ## tie, 0 for a cell with no amount: the medium stage 13b measures a
 ## particle's buoyancy against, ruling R23); the obstacle mask

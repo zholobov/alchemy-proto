@@ -10,7 +10,11 @@ extends RefCounted
 ## comment (exact T1), on grids of a few cells (design 9). Since ruling R23
 ## of 2026-11-09 stage 2 also sums each cell's amount per substance and
 ## stage 3 names the cell's dominant substance, the medium stage 13b
-## measures buoyancy against.
+## measures buoyancy against; since ruling R24 the mass sum is stage 3b's
+## (LiqMass), each particle loading its cell with its own density or, when
+## it is the medium's substance or the layer it pushes toward supports it,
+## the medium's, and stage 3c (LiqDensity) derives mass, rho, inv_rho and
+## the type from it.
 
 const H := preload("res://tests/unit/cell_test_helpers.gd")
 const L := preload("res://tests/unit/liquid_test_helpers.gd")
@@ -36,6 +40,7 @@ static func run_tests() -> Array:
 		_test_normalise_two_fills_bubble(),
 		_test_normalise_mass_exact_sum_range(),
 		_test_normalise_dominant_substance(),
+		_test_mass_supported_loads_medium(),
 	]
 
 
@@ -215,23 +220,27 @@ static func _test_p2g_weights_exact() -> Dictionary:
 	## 4_096_000; the v accumulators hold 0 (vy 0) under the same weights;
 	## the sums over every face are 65_536 of weight on each lattice and
 	## 65_536_000 of u product. The cell (1, 1) = 5 takes amount 131_072 to
-	## both sums (a liquid particle), the mass sum 131_072 * 1_048_576 =
-	## 137_438_953_472 = 32 * 2^32 as the two words (32, 0) (water's
-	## density_q is 2^20; ruling R11 of 2026-11-02: the exact sum, which
-	## stage 3 shifts once to the mass 131_072), energy 12_345 in the low
+	## both sums (a liquid particle), energy 12_345 in the low
 	## word, 0 in the high, and the viscosity sum (ruling R6 of 2026-11-02:
 	## the KIND_LIQUID particles alone) 131_072 * 314_572 = 41_231_581_184
 	## = 9 * 2^32 + 2_576_875_520 as the words (9, 2_576_875_520), the low
 	## word's pattern past 2^31 reading back as -1_718_091_776, over a
 	## liquid amount cell_visc_w of 131_072; the sums over every cell equal
-	## these. LiqClear runs first on a state with a dirty accumulator word,
-	## two dirty cell sums, the flag set and an escaped sum of 7: the first
-	## four are zeroed, which the sums above show, and the escaped sum
-	## stays, since it accumulates over the tick (design 7.2, ruling R9),
-	## until clear_escaped zeroes it. Break: drop the half-cell offset of
-	## the staggered axis, floor the fractions before multiplying, leave a
-	## viscosity word out of LiqClear (the cell_visc_w total would read 99
-	## more), or clear the escaped sums in LiqClear.
+	## these. The mass words stay 0 through stage 2 since ruling R24 (the
+	## mass sum is stage 3b's): after stages 3 and 3b they read 131_072 *
+	## 1_048_576 = 137_438_953_472 = 32 * 2^32, the words (32, 0) (water's
+	## density_q is 2^20; ruling R11 of 2026-11-02: the exact sum, which
+	## stage 3c shifts once to the mass 131_072), and the sums over every
+	## cell the same. LiqClear runs first on a state with a dirty
+	## accumulator word, two dirty cell sums, the flag set and an escaped
+	## sum of 7: the first four are zeroed, which the sums above show, and
+	## the escaped sum stays, since it accumulates over the tick (design
+	## 7.2, ruling R9), until clear_escaped zeroes it. Break: drop the
+	## half-cell offset of the staggered axis, floor the fractions before
+	## multiplying, leave a viscosity word out of LiqClear (the cell_visc_w
+	## total would read 99 more), sum the mass in stage 2 still (the words
+	## read (32, 0) before stage 3b), or clear the escaped sums in
+	## LiqClear.
 	var s := L.state(4, 4)
 	L.add(s, POS_ONE + 16_384, POS_ONE + 49_152, 1000, 0, H.WATER, LIQUID, SPAWN, 12_345)
 	s.acc_u_w[3] = 99
@@ -252,12 +261,16 @@ static func _test_p2g_weights_exact() -> Dictionary:
 		L.sum_of(s.cell_amount_all), L.sum_of(s.cell_amount_liquid), L.sum_of(s.cell_mass_hi), L.sum_of(s.cell_mass_lo), L.sum_of(s.cell_energy_lo), L.sum_of(s.cell_energy_hi),
 		L.sum_of(s.cell_visc_hi), L.sum_of(s.cell_visc_lo), L.sum_of(s.cell_visc_w),
 		escaped_kept, flag_cleared]
+	LiqNormalise.run(s)
+	LiqMass.run(s)
+	got.append_array([s.cell_mass_hi[5], s.cell_mass_lo[5], L.sum_of(s.cell_mass_hi), L.sum_of(s.cell_mass_lo)])
 	var expected: Array[int] = [36_864, 12_288, 12_288, 4096, 65_536,
 		36_864_000, 12_288_000, 12_288_000, 4_096_000, 65_536_000, 0,
 		4096, 12_288, 12_288, 36_864, 65_536, 0, 0,
-		131_072, 131_072, 32, 0, 12_345, 0, 9, -1_718_091_776, 131_072,
-		131_072, 131_072, 32, 0, 12_345, 0, 9, -1_718_091_776, 131_072,
-		7, 0]
+		131_072, 131_072, 0, 0, 12_345, 0, 9, -1_718_091_776, 131_072,
+		131_072, 131_072, 0, 0, 12_345, 0, 9, -1_718_091_776, 131_072,
+		7, 0,
+		32, 0, 32, 0]
 	s.clear_escaped()
 	var ok := got == expected and s.escaped_amount[3] == 0
 	var msg := "expected [u weights 6, 7, 11, 12 and their sum, u products and their sums, v weights 4, 5, 8, 9 and the sums, cell 5's nine sum words, the nine cell totals, the kept escaped sum, the cleared flag] = %s and the escaped sum 0 after clear_escaped; got %s and %d" % [
@@ -413,18 +426,22 @@ static func _test_normalise_face_division() -> Dictionary:
 
 
 static func _test_normalise_two_fills_bubble() -> Dictionary:
-	## Design question 2 (section 14) and stage 3's cell rules (6.1, 4, B4)
-	## on a 5x5 state, every particle at its cell's centre. Cell A, (1, 1)
-	## = 6: 7 water particles of SPAWN_AMOUNT_Q and one steam bubble
-	## (KIND_GAS) of the same: fill_liquid = 7 * 131_072 = 917_504 (the
-	## bubble excluded), fill_all = 8 * 131_072 = 1_048_576 (included),
-	## mass = (7 * 131_072 * 1_048_576 + 131_072 * 629) >> 20 =
+	## Design question 2 (section 14) and the cell rules of stages 3, 3b
+	## and 3c (6.1, 4, B4) on a 5x5 state, every particle at its cell's
+	## centre. Cell A, (1, 2) = 11, under the empty cell (1, 1): 7 water
+	## particles of SPAWN_AMOUNT_Q and one steam bubble (KIND_GAS) of the
+	## same: fill_liquid = 7 * 131_072 = 917_504 (the bubble excluded),
+	## fill_all = 8 * 131_072 = 1_048_576 (included); the bubble is a
+	## minority the layer above does not support (that cell is empty, not
+	## full, so its push is not carried, ruling R24), so stage 3b loads the
+	## cell with its own density: mass = (7 * 131_072 * 1_048_576 + 131_072
+	## * 629) >> 20 =
 	## (962_072_674_304 + 82_444_288) >> 20 = 962_155_118_592 >> 20 =
-	## 917_582 (917_582.6 floors: the exact sum of ruling R11 shifted once,
-	## its words (224, 82_444_288), 224 * 2^32 the water part exactly and
-	## the bubble's 82_444_288 under 2^32; per-particle floors would give
-	## the same here, 917_504 + 78), rho = mul_div(917_582, FRAC_ONE,
-	## 1_048_576) = 917_582, under water's 1_048_576, so the
+	## 917_582 (917_582.6 floors: the exact sum of ruling R11 shifted once
+	## by stage 3c, its words (224, 82_444_288), 224 * 2^32 the water part
+	## exactly and the bubble's 82_444_288 under 2^32; per-particle floors
+	## would give the same here, 917_504 + 78), rho = mul_div(917_582,
+	## FRAC_ONE, 1_048_576) = 917_582, under water's 1_048_576, so the
 	## projection lifts the bubble; inv_rho = 2^36 / 917_582 = 74_891
 	## (917_582 * 74_891 = 68_718_633_562, 843_174 under 2^36); type
 	## TYPE_FLUID since 1_048_576 >= FLUID_FILL_Q = 524_288; its viscosity
@@ -437,8 +454,10 @@ static func _test_normalise_two_fills_bubble() -> Dictionary:
 	## 2^20 = 65_536, type TYPE_AIR (393_216 < 524_288). Cell E, (2, 1) = 7:
 	## 3 water and one sand sediment (KIND_SEDIMENT) of SPAWN_AMOUNT_Q:
 	## sediment counts in both fills, 524_288 each, exactly FLUID_FILL_Q, so
-	## TYPE_FLUID; mass = 393_216 + ((131_072 * 2_621_440) >> 20) = 393_216 +
-	## 327_680 = 720_896, rho = 720_896 * 2^20 / 524_288 = 1_441_792, inv_rho
+	## TYPE_FLUID; the grain is a minority over the empty cell D, not
+	## supported, so its own density counts: mass = 393_216 + ((131_072 *
+	## 2_621_440) >> 20) = 393_216 + 327_680 = 720_896, rho = 720_896 * 2^20
+	## / 524_288 = 1_441_792, inv_rho
 	## = 2^36 / 1_441_792 = 47_662 (1_441_792 * 47_662 = 68_718_690_304,
 	## 786_432 under 2^36); its viscosity sum is the water's alone, 3 *
 	## 131_072 * 314_572 = 123_694_743_552, the words (28, 3_435_659_264)
@@ -450,12 +469,13 @@ static func _test_normalise_two_fills_bubble() -> Dictionary:
 	## ruling first. Cell D, (2, 2) = 12, empty: every field 0 and type
 	## TYPE_AIR (rho 0 where fill_all is 0, inv_rho 0 where rho is 0). Break:
 	## count the bubble in fill_liquid, type a wall cell by its fill, test
-	## fill_all > FLUID_FILL_Q instead of >=, or count the bubble or the
-	## grain in cell_visc_w (1_048_576 and 524_288).
+	## fill_all > FLUID_FILL_Q instead of >=, count the bubble or the grain
+	## in cell_visc_w (1_048_576 and 524_288), or load every minority with
+	## the medium's density (cell A reads 1_048_576, cell E 524_288).
 	var s := L.state(5, 5)
 	for _k in range(7):
-		L.add(s, POS_ONE + HALF, POS_ONE + HALF, 0, 0, H.WATER, LIQUID, SPAWN, 0)
-	L.add(s, POS_ONE + HALF, POS_ONE + HALF, 0, 0, H.STEAM, GAS, SPAWN, 0)
+		L.add(s, POS_ONE + HALF, 2 * POS_ONE + HALF, 0, 0, H.WATER, LIQUID, SPAWN, 0)
+	L.add(s, POS_ONE + HALF, 2 * POS_ONE + HALF, 0, 0, H.STEAM, GAS, SPAWN, 0)
 	for _k in range(3):
 		L.add(s, 3 * POS_ONE + HALF, POS_ONE + HALF, 0, 0, H.WATER, LIQUID, SPAWN, 0)
 	for _k in range(3):
@@ -467,9 +487,11 @@ static func _test_normalise_two_fills_bubble() -> Dictionary:
 	LiqCellLists.run(s)
 	LiqP2g.run(s)
 	LiqNormalise.run(s)
+	LiqMass.run(s)
+	LiqDensity.run(s)
 	var got: Array[int] = [
-		s.fill_liquid[6], s.fill_all[6], s.mass[6], s.rho[6], s.inv_rho[6], s.type[6],
-		s.cell_mass_hi[6], s.cell_mass_lo[6], s.cell_visc_hi[6], s.cell_visc_lo[6], s.cell_visc_w[6],
+		s.fill_liquid[11], s.fill_all[11], s.mass[11], s.rho[11], s.inv_rho[11], s.type[11],
+		s.cell_mass_hi[11], s.cell_mass_lo[11], s.cell_visc_hi[11], s.cell_visc_lo[11], s.cell_visc_w[11],
 		s.fill_liquid[8], s.fill_all[8], s.mass[8], s.rho[8], s.inv_rho[8], s.type[8],
 		s.fill_liquid[7], s.fill_all[7], s.mass[7], s.rho[7], s.inv_rho[7], s.type[7],
 		s.cell_visc_hi[7], s.cell_visc_lo[7], s.cell_visc_w[7],
@@ -494,8 +516,9 @@ static func _test_normalise_two_fills_bubble() -> Dictionary:
 static func _test_normalise_mass_exact_sum_range() -> Dictionary:
 	## Ruling R11 of 2026-11-02 as a range test (design 4, B1, B4; exact
 	## T3): the per-cell mass is the exact two-word sum of amount *
-	## density_q over the cell's particles, shifted down by 20 once per
-	## cell in stage 3, so a cell of tiny particles keeps its density and
+	## density_q over the cell's particles (each at its own density: both
+	## cells are of one substance, their medium's), shifted down by 20
+	## once per cell in stage 3c, so a cell of tiny particles keeps its density and
 	## inv_rho = 2^36 / rho fits a word. A 5x3 state. Cell A, (1, 1) = 6: 34
 	## steam bubbles (KIND_GAS, density_q 629) at its centre, 33 of amount
 	## 1600 and one of 2000, fill_all = 33 * 1600 + 2000 = 54_800.
@@ -538,6 +561,8 @@ static func _test_normalise_mass_exact_sum_range() -> Dictionary:
 	LiqCellLists.run(s)
 	LiqP2g.run(s)
 	LiqNormalise.run(s)
+	LiqMass.run(s)
+	LiqDensity.run(s)
 	var got: Array[int] = [
 		s.cell_mass_hi[6], s.cell_mass_lo[6], s.mass[6], s.fill_all[6], s.rho[6], s.inv_rho[6], s.type[6],
 		s.cell_mass_hi[8], s.cell_mass_lo[8], LiquidMath.to_i64(s.cell_mass_hi[8], s.cell_mass_lo[8]),
@@ -624,3 +649,103 @@ static func _test_normalise_dominant_substance() -> Dictionary:
 	var msg := "expected [A's water and steam sums, B's water and mercury, C's water, D's sand and steam, E's sand and steam; dominant of A, B, C, D, E; the eight sums after a second stage 1, A's dominant then, the scratch's size, dominant's] = %s; got %s" % [
 		str(expected), str(got)]
 	return H.result("normalise_dominant_substance", ok, msg)
+
+
+static func _test_mass_supported_loads_medium() -> Dictionary:
+	## Ruling R24 of 2026-11-09 (design 6.6 as amended; stages 3b and 3c of
+	## 6.1): a particle loads its cell with its own density only while the
+	## fluid carries its excess weight. A particle of its cell's majority
+	## substance, or one the support rule of stage 13b holds (its push is
+	## toward an obstacle, off the grid, or into a full layer whose
+	## majority is not lighter than it for a sinking particle or not
+	## heavier for a rising one), contributes amount * density_q[dominant];
+	## an unsupported minority contributes amount * density_q[own]. The one
+	## predicate serves both stages (LiqBuoyancy.rests_in_medium: majority
+	## or supported), so a particle counted as its medium gets no push and
+	## a pushed particle counts as itself. A 5x5 state, every particle
+	## SPAWN_AMOUNT_Q at its cell's centre, stages 1 to 3c. Cell (1, 3) =
+	## 16, the bottom interior row: seven waters and a mercury particle
+	## over the ring: the mercury's push is toward the obstacle, supported,
+	## so it counts as water: mass sum 8 * 131_072 * 1_048_576 = 2^40, the
+	## words (256, 0), mass 1_048_576, rho 1_048_576, inv_rho 65_536, a
+	## cell the projection reads as water. Cell (1, 1) = 6: the same eight
+	## over cell (1, 2) = 11, eight waters: the full layer below is
+	## lighter than the mercury, not supported, its own density: 7 * 131_072
+	## * 1_048_576 + 131_072 * 14_155_776 = (224 + 432) * 2^32, the words
+	## (656, 0), mass 2_686_976, rho 2_686_976, inv_rho 2^36 / 2_686_976 =
+	## 25_575 (25_575.1). Cell (2, 3) = 17: eight mercury particles, the
+	## majority its own: 8 * 131_072 * 14_155_776 = 3456 * 2^32, the words
+	## (3456, 0), mass 14_155_776, rho 14_155_776, inv_rho 4854. Cell (2, 2)
+	## = 12: one water and seven mercury particles under cell (2, 1) = 7,
+	## eight waters: the water's push is upward into a full layer whose
+	## majority is not heavier than it (1_048_576 <= 1_048_576), supported,
+	## so it counts as mercury: the cell reads as the pure one, (3456, 0),
+	## 14_155_776 and 4854. Cell (3, 2) = 13: one water and seven mercury
+	## particles under the empty cell (3, 1): not supported, its own
+	## density: 7 * 432 * 2^32 + 32 * 2^32 = 3056 * 2^32, the words (3056,
+	## 0), mass 12_517_376, rho 12_517_376, inv_rho 2^36 / 12_517_376 =
+	## 5489 (5489.9). The predicate reads true for the supported mercury of
+	## cell 16, false for the unsupported one of cell 6 and true for a
+	## water of cell 6 (the majority); stage 13b after 3c then stores +3033
+	## for cell 6's mercury alone among the four tracers (cell 16's and
+	## cell 12's water are supported, cell 13's water is unsupported and
+	## rises at -3033): every cell here is full and FLUID. Break: count
+	## every particle at its own density (cells 16 and 12 read 2_686_976
+	## and 12_517_376), count every minority at the medium's (cells 6 and
+	## 13 read 1_048_576 and 14_155_776), test the support without the
+	## direction (cell 6's mercury would look at the water above it,
+	## supported), or give the two stages predicates of their own.
+	var s := L.state(5, 5)
+	var hg_floor := -1
+	var hg_over_water := -1
+	var water_6 := -1
+	var water_supported := -1
+	var water_free := -1
+	for _k in range(7):
+		water_6 = L.add(s, POS_ONE + HALF, POS_ONE + HALF, 0, 0, H.WATER, LIQUID, SPAWN, 0)
+		L.add(s, POS_ONE + HALF, 3 * POS_ONE + HALF, 0, 0, H.WATER, LIQUID, SPAWN, 0)
+		L.add(s, 2 * POS_ONE + HALF, 2 * POS_ONE + HALF, 0, 0, H.MERCURY, LIQUID, SPAWN, 0)
+		L.add(s, 3 * POS_ONE + HALF, 2 * POS_ONE + HALF, 0, 0, H.MERCURY, LIQUID, SPAWN, 0)
+	hg_over_water = L.add(s, POS_ONE + HALF, POS_ONE + HALF, 0, 0, H.MERCURY, LIQUID, SPAWN, 0)
+	hg_floor = L.add(s, POS_ONE + HALF, 3 * POS_ONE + HALF, 0, 0, H.MERCURY, LIQUID, SPAWN, 0)
+	water_supported = L.add(s, 2 * POS_ONE + HALF, 2 * POS_ONE + HALF, 0, 0, H.WATER, LIQUID, SPAWN, 0)
+	water_free = L.add(s, 3 * POS_ONE + HALF, 2 * POS_ONE + HALF, 0, 0, H.WATER, LIQUID, SPAWN, 0)
+	for _k in range(8):
+		L.add(s, POS_ONE + HALF, 2 * POS_ONE + HALF, 0, 0, H.WATER, LIQUID, SPAWN, 0)
+		L.add(s, 2 * POS_ONE + HALF, POS_ONE + HALF, 0, 0, H.WATER, LIQUID, SPAWN, 0)
+		L.add(s, 2 * POS_ONE + HALF, 3 * POS_ONE + HALF, 0, 0, H.MERCURY, LIQUID, SPAWN, 0)
+	LiqClear.run(s)
+	LiqCellLists.run(s)
+	LiqP2g.run(s)
+	LiqNormalise.run(s)
+	LiqMass.run(s)
+	LiqDensity.run(s)
+	var predicate: Array[bool] = [LiqBuoyancy.rests_in_medium(s, hg_floor), LiqBuoyancy.rests_in_medium(s, hg_over_water),
+		LiqBuoyancy.rests_in_medium(s, water_6), LiqBuoyancy.rests_in_medium(s, water_supported),
+		LiqBuoyancy.rests_in_medium(s, water_free)]
+	LiqBuoyancy.run(s)
+	var got: Array[int] = [
+		s.cell_mass_hi[16], s.cell_mass_lo[16], s.mass[16], s.rho[16], s.inv_rho[16], s.type[16],
+		s.cell_mass_hi[6], s.cell_mass_lo[6], s.mass[6], s.rho[6], s.inv_rho[6], s.type[6],
+		s.cell_mass_hi[17], s.cell_mass_lo[17], s.mass[17], s.rho[17], s.inv_rho[17], s.type[17],
+		s.cell_mass_hi[12], s.cell_mass_lo[12], s.mass[12], s.rho[12], s.inv_rho[12], s.type[12],
+		s.cell_mass_hi[13], s.cell_mass_lo[13], s.mass[13], s.rho[13], s.inv_rho[13], s.type[13],
+		s.mass[11], s.mass[7],
+		s.particle(hg_floor, LiquidConstants.W_VEL_Y), s.particle(hg_over_water, LiquidConstants.W_VEL_Y),
+		s.particle(water_6, LiquidConstants.W_VEL_Y), s.particle(water_supported, LiquidConstants.W_VEL_Y),
+		s.particle(water_free, LiquidConstants.W_VEL_Y),
+	]
+	var expected: Array[int] = [
+		256, 0, 1_048_576, 1_048_576, 65_536, LiquidConstants.TYPE_FLUID,
+		656, 0, 2_686_976, 2_686_976, 25_575, LiquidConstants.TYPE_FLUID,
+		3456, 0, 14_155_776, 14_155_776, 4854, LiquidConstants.TYPE_FLUID,
+		3456, 0, 14_155_776, 14_155_776, 4854, LiquidConstants.TYPE_FLUID,
+		3056, 0, 12_517_376, 12_517_376, 5489, LiquidConstants.TYPE_FLUID,
+		1_048_576, 1_048_576,
+		0, 3033, 0, 0, -3033,
+	]
+	var expected_predicate: Array[bool] = [true, false, true, true, false]
+	var ok := got == expected and predicate == expected_predicate
+	var msg := "expected [cell 16's mass words, mass, rho, inv_rho, type; cell 6's; cell 17's; cell 12's; cell 13's; the mass of the pure water cells 11 and 7; the vel_y after stage 13b of the floor mercury, the mercury over water, a water of cell 6, the supported water of cell 12, the free water of cell 13] = %s with the predicate %s for those five; got %s, predicate %s" % [
+		str(expected), str(expected_predicate), str(got), str(predicate)]
+	return H.result("mass_supported_loads_medium", ok, msg)

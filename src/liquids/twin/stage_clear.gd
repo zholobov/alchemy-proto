@@ -1,11 +1,12 @@
 class_name LiqClear
 extends RefCounted
 ## Stage 1 of the substep (liquids design 2026-11-02, 6.1): zeroes the
-## per-substep scratch that stage 2 accumulates into and stages 3 and 11
-## read, the six face accumulators, the nine per-cell sum words (the
-## two amounts, the mass and energy pairs, the viscosity pair and its
-## weight), the per-substance amount scratch cell_sub_amount (ruling R23
-## of 2026-11-09), and the changed flag this substep writes, changed[flag]
+## per-substep scratch that stages 2 and 3b accumulate into and stages 3,
+## 3c and 11 read, the six face accumulators, the nine per-cell sum words
+## (the two amounts, the energy pair, the viscosity pair and its weight,
+## stage 2's, and the mass pair, stage 3b's since ruling R24), the
+## per-substance amount scratch cell_sub_amount (ruling R23 of
+## 2026-11-09), and the changed flag this substep writes, changed[flag]
 ## (design 6.4; the other flag holds the previous substep's verdict,
 ## which the driver, LiquidTwinSolver.run_substeps, read before this
 ## substep began; ruling R17 of 2026-11-02 says where the stages set

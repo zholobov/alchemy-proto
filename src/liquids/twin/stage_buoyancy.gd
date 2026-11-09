@@ -94,6 +94,22 @@ extends RefCounted
 ## resting pool's fixed point (design 6.4) stands: every majority particle
 ## stores nothing, and a minority particle at rest is supported.
 ##
+## The same predicate serves the mass (R24, after the stage's third
+## review: the projection weighed a cell holding a lone heavy particle by
+## a mean rho 2.5 times its neighbours', and a dense cell beside light
+## ones at one level has no hydrostatic solution, so the pool never
+## rested). rests_in_medium(s, i), a particle of its cell's majority or
+## one the layer it pushes toward supports, is what stage 3b (LiqMass)
+## asks to load the cell with the medium's density instead of the
+## particle's own: the floor or the packed layer carries a supported
+## particle's excess weight and the fluid feels only the displaced
+## medium. One function for both stages, so a particle counted as its
+## medium gets no push and a pushed particle counts as itself, by
+## construction. The support test is five reads and two comparisons on
+## words; a particle as dense as its medium pushes nowhere and is not
+## supported, which costs nothing: its term is 0 and its own density is
+## the medium's.
+##
 ## Worked values (test_liquid_buoyancy.gd; the fixture's water 1_048_576,
 ## steam 629, mercury 14_155_776, eight particles of SPAWN_AMOUNT_Q): in a
 ## cell of seven waters and a steam particle the medium is water, so the
@@ -120,26 +136,62 @@ extends RefCounted
 ## LiquidMath.div_oriented_i64 on the twin (R7, R13), the magnitude
 ## divided and the sign restored (B5), the quotient at most 3276. vel_y
 ## plus the quotient is a capped velocity plus at most 3276, one word; the
-## cap keeps the stored word inside design 4's range. The support test is
-## four reads and two comparisons on words.
+## cap keeps the stored word inside design 4's range.
 
 
 static func run(s: LiquidState) -> void:
-	## Forms the term against the cell's medium, tests the layer it pushes
-	## toward, and where the layer does not support the particle adds the
-	## term and caps vel_y, for every live particle in a FLUID cell.
+	## For every live particle in a FLUID cell that neither is its cell's
+	## majority nor is supported, forms the term against the cell's medium
+	## and, when it is not 0, adds it and caps vel_y.
 	for i in range(s.live):
 		if s.particle(i, LiquidConstants.W_AMOUNT) == 0:
 			continue
 		var c := s.cell_of_particle(i)
-		if s.type[c] != LiquidConstants.TYPE_FLUID:
+		if s.type[c] != LiquidConstants.TYPE_FLUID or rests_in_medium(s, i):
 			continue
-		var rho_self := s.substance_density[s.particle(i, LiquidConstants.W_SUBSTANCE)]
-		var term := _quantum(rho_self, s.substance_density[s.dominant[c]])
-		if term == 0 or _supported(s, c, term, rho_self):
+		var term := _quantum(s.substance_density[s.particle(i, LiquidConstants.W_SUBSTANCE)], s.substance_density[s.dominant[c]])
+		if term == 0:
 			continue
 		var vy := s.particle(i, LiquidConstants.W_VEL_Y) + term
 		s.set_particle(i, LiquidConstants.W_VEL_Y, clampi(vy, -LiquidConstants.VEL_CAP_Q, LiquidConstants.VEL_CAP_Q))
+
+
+static func is_majority(s: LiquidState, i: int) -> bool:
+	## Whether live particle i is of its cell's dominant substance (R23).
+	return s.particle(i, LiquidConstants.W_SUBSTANCE) == s.dominant[s.cell_of_particle(i)]
+
+
+static func supported(s: LiquidState, i: int) -> bool:
+	## The support rule (R22 on R23's majority) for live particle i: with
+	## rho_self its density_q and rho_amb its cell's medium's, dest is the
+	## cell below its own when rho_self > rho_amb (it would sink) and the
+	## cell above when rho_self < rho_amb (it would rise); the particle is
+	## supported when dest is off the grid or an obstacle, or full
+	## (fill_all >= FRAC_ONE) and the density_q of its dominant substance
+	## not lighter than the particle for a sinking one (>= rho_self) or
+	## not heavier for a rising one (<= rho_self). A particle as dense as
+	## its medium pushes nowhere and is not supported (nor does it need to
+	## be: its term is 0 and its own density is the medium's).
+	var c := s.cell_of_particle(i)
+	var rho_self := s.substance_density[s.particle(i, LiquidConstants.W_SUBSTANCE)]
+	var rho_amb := s.substance_density[s.dominant[c]]
+	if rho_self == rho_amb:
+		return false
+	var dest := c + s.width if rho_self > rho_amb else c - s.width
+	if dest < 0 or dest >= s.cell_count or s.obstacle[dest] == 1:
+		return true
+	if s.fill_all[dest] < FixedMath.FRAC_ONE:
+		return false
+	var rho_dest := s.substance_density[s.dominant[dest]]
+	return rho_dest >= rho_self if rho_self > rho_amb else rho_dest <= rho_self
+
+
+static func rests_in_medium(s: LiquidState, i: int) -> bool:
+	## Whether live particle i is at rest in its medium (R24): of its
+	## cell's majority substance, or supported by the layer it pushes
+	## toward. Stage 3b loads such a particle's cell with the medium's
+	## density; this stage gives it no push.
+	return is_majority(s, i) or supported(s, i)
 
 
 static func _quantum(rho_self: int, rho_amb: int) -> int:
@@ -156,19 +208,3 @@ static func _quantum(rho_self: int, rho_amb: int) -> int:
 	assert(LiquidMath.fits_i32(diff), "LiqBuoyancy: the density difference does not fit a signed word")
 	return LiquidMath.div_oriented_i64(LiquidConstants.GRAVITY_SUBSTEP_Q * diff, maxi(rho_self, rho_amb))
 
-
-static func _supported(s: LiquidState, c: int, term: int, rho_self: int) -> bool:
-	## The support rule (R22 on R23's majority) for a particle in cell c
-	## with a non-zero term: dest is the cell below c for a sinking term
-	## (positive) and the cell above for a rising one; the particle is
-	## supported when dest is off the grid or an obstacle, or full
-	## (fill_all >= FRAC_ONE) and the density_q of its dominant substance
-	## not lighter than the particle for a sinking term (>= rho_self) or
-	## not heavier for a rising one (<= rho_self).
-	var dest := c + s.width if term > 0 else c - s.width
-	if dest < 0 or dest >= s.cell_count or s.obstacle[dest] == 1:
-		return true
-	if s.fill_all[dest] < FixedMath.FRAC_ONE:
-		return false
-	var rho_dest := s.substance_density[s.dominant[dest]]
-	return rho_dest >= rho_self if term > 0 else rho_dest <= rho_self

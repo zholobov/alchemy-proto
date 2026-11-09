@@ -276,6 +276,8 @@ static func _test_viscosity_amount_weighted() -> Dictionary:
 	LiqCellLists.run(a)
 	LiqP2g.run(a)
 	LiqNormalise.run(a)
+	LiqMass.run(a)
+	LiqDensity.run(a)
 	var visc_a := LiqViscosity.face_viscosity(a, 5, 6)
 	a.u[7] = 1000
 	LiqViscosity.run(a)
@@ -290,6 +292,8 @@ static func _test_viscosity_amount_weighted() -> Dictionary:
 	LiqCellLists.run(b)
 	LiqP2g.run(b)
 	LiqNormalise.run(b)
+	LiqMass.run(b)
+	LiqDensity.run(b)
 	var visc_b := LiqViscosity.face_viscosity(b, 5, 6)
 	b.u[7] = 1000
 	LiqViscosity.run(b)

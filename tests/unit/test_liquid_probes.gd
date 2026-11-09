@@ -60,7 +60,10 @@ const REST_HASH := -4445775811156771489
 ## R23 the tracers' own terms change, the steam's -3273 to -3274 and the
 ## mercury's +2654 to +3033 against water instead of the cell's mean, and
 ## no water takes a term anywhere, so both replays moved again (the
-## mercury now leaves row 4 one substep sooner).
+## mercury now leaves row 4 one substep sooner); the mass rule of R24 (the
+## third fix round) left both unchanged, since through these substeps
+## each tracer is an unsupported minority at its own density and every
+## water its cell's majority, so no mass changed.
 const TRACER_SUBSTEP := 60
 const BUBBLE_FIRST_MOVE := 9
 const BUBBLE_ROW := 7
@@ -68,13 +71,18 @@ const BUBBLE_HASH := 364082977613159850
 const MERCURY_FIRST_MOVE := 22
 const MERCURY_ROW := 7
 const MERCURY_HASH := 5695420650227534986
-## Pinned by replay at 1343800 and unchanged under R23 (in the interface
+## Pinned by replay at the commit that adds the mass rule of ruling R24
+## (Task 9b's third fix round, whose hash the commit after it writes
+## here): the substep at which the layered pool's changed flag clears
+## from the cold start and the state hash then. First pinned at 1343800 (rest 7, hash
+## -4882991111079421853) and unchanged under R23, since in the interface
 ## row the mercury's term is supported and the waters' is 0 under either
-## rule, so nothing is stored there either way): the substep at which the
-## layered pool's changed flag clears from the cold start and the state
-## hash then.
-const LAYERED_REST := 7
-const LAYERED_HASH := -4882991111079421853
+## rule; under R24 the interface row's mercury, supported by the full
+## mercury below, loads its cell with water's density, the medium's, so
+## the interface cells weigh as water to the projection and the replay
+## moved (rest 8).
+const LAYERED_REST := 8
+const LAYERED_HASH := 5598777137693291749
 
 
 static func run_tests() -> Array:
@@ -366,7 +374,8 @@ static func _test_twin_layered_pool_rests() -> Dictionary:
 	## moves it (the hash after the first substep differs from the start's
 	## and DISPLACED particles sit elsewhere at rest, the vacuity guard),
 	## the flag clears at substep LAYERED_REST with the hash LAYERED_HASH
-	## (both pinned by replay at the commit the constants name),
+	## (both pinned by replay at the commit the constants name; under R24
+	## the interface row's supported mercury weighs as water, R24),
 	## run_substeps(rest, 12) is skipped whole (counts [rest, 12]), and a
 	## skip-off twin run rest + 12 substeps holds the same hash (the fixed
 	## point, exact P5; counts [rest + 12, 0]); at rest the sort holds, in

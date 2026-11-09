@@ -1,8 +1,8 @@
 # Twin probes: measured facts (liquids design 10, probes 1 and 2)
 
-Date: 2026-11-08; the reruns with stage 13b, with its support rule and with its medium
-rule (plan Task 9b and its two fix rounds, 2026-11-09) are recorded under their own
-headings at the end. Scope: the integer twin solver (`src/liquids/twin`)
+Date: 2026-11-08; the reruns with stage 13b, with its support rule, with its medium
+rule and with the mass rule (plan Task 9b and its three fix rounds, 2026-11-09) are
+recorded under their own headings at the end. Scope: the integer twin solver (`src/liquids/twin`)
 on a 16x16 pool of the test fixture's water, measured by `tests/perf/liquids/twin_probe.gd`
 through `tests/perf/liquids/probe_twin_solver.gd` (`TwinProbeSolver`,
 `LiquidTwinSolver` with the three builder's constants as knobs, proven equal to
@@ -1017,3 +1017,216 @@ chosen values: JACOBI_ITERATIONS 40, REST_SPEED_Q 655, DENSITY_STIFFNESS_Q 32768
     floor from the start it does not rest within 600; with mercury's density set to
     water's it rests at 18. The projection's mean density of the mixed cell is the
     driver, not the stage.
+
+## Rerun with the mass rule (ruling R24, Task 9b fix round 3, 2026-11-09)
+
+The third review took the controls of the rerun above as decisive: the pressure solve
+weighed the cell holding a lone heavy particle by its mean `rho` and had no fixed point.
+Ruling R24 completes the support physics on the mass side: the mass a particle loads its
+cell with is its own density only while the fluid carries its excess weight; a particle
+the support rule holds, and every particle of the cell's majority substance, contributes
+`amount * density_q[dominant[cell]]`, the medium's density, an unsupported minority
+`amount * density_q[own]`. The derivation splits: stage 3 keeps the faces, the fills and
+`dominant`, a per-particle stage 3b (`LiqMass`) sums the mass with
+`LiqBuoyancy.rests_in_medium` (the one predicate both stages read), and a per-cell stage
+3c (`LiqDensity`) derives `mass`, `rho`, `inv_rho` and the type as stage 3 did. The
+probe is unchanged but for the two stages in its knobbed solver; the rerun is under `-d`
+as before (about 60 s; no WARNING, no SCRIPT ERROR, no assert). Sections (b) and (c) are
+the first run's to the quantum again.
+
+Command:
+
+```
+timeout 900 godot --path . --headless -d --script tests/perf/liquids/twin_probe.gd < /dev/null
+```
+
+### Output
+
+```
+=== twin probe: probes 1 and 2 on the twin (liquids design 10; plan Tasks 9 and 9b) ===
+Godot 4.6.2-stable (official) | debug build true | arch arm64 | cpu Apple M5 Max
+pool 16x16, water rows 4 to 14 in columns 1 to 14, 8 particles of 131072 per cell; constants in force: JACOBI_ITERATIONS 40, REST_SPEED_Q 655, DENSITY_STIFFNESS_Q 32768, P_SETTLE_Q 1
+--- check: TwinProbeSolver against LiquidTwinSolver, 20 substeps of (a)'s scene ---
+base hash 2914396816773366233 in 1024 ms, probe hash 2914396816773366233 in 1016 ms, run 20 and 20, skipped 0 and 0
+GATE TwinProbeSolver matches LiquidTwinSolver over 20 substeps: PASS (hashes equal)
+--- (a) one steam particle at (8, 14) and one mercury particle at (8, 4), the plan's probe 1: 240 substeps from p = 0, JACOBI_ITERATIONS 40, REST_SPEED_Q 655 ---
+start: live 1232, fill_all total 161480704, steam rows 14, mercury rows 4
+substep  10: steam rows    13 (first: vy -21934, blended -18660, escaped 0), mercury rows     4 (first: vy  30076, blended  27043), max |p|  41998, residual   431, fill_all drift 0, max |face|   7652, verdict 1, 519 ms
+substep  20: steam rows    13 (first: vy -34994, blended -31720, escaped 0), mercury rows     4 (first: vy  46861, blended  43828), max |p|  38089, residual   113, fill_all drift 0, max |face|  11232, verdict 1, 1027 ms
+substep  30: steam rows    13 (first: vy -45474, blended -42200, escaped 0), mercury rows     5 (first: vy  50582, blended  47549), max |p|  37464, residual    48, fill_all drift 0, max |face|   5842, verdict 1, 1531 ms
+substep  40: steam rows    12 (first: vy -48978, blended -45704, escaped 0), mercury rows     6 (first: vy  53752, blended  50719), max |p|  37362, residual    43, fill_all drift 0, max |face|   6126, verdict 1, 2046 ms
+substep  50: steam rows    11 (first: vy -49792, blended -46518, escaped 0), mercury rows     6 (first: vy  56232, blended  53199), max |p|  37883, residual    15, fill_all drift 0, max |face|   6988, verdict 1, 2548 ms
+substep  60: steam rows    11 (first: vy -53323, blended -50049, escaped 0), mercury rows     7 (first: vy  56577, blended  53544), max |p|  37478, residual   167, fill_all drift 0, max |face|   6717, verdict 1, 3062 ms
+substep  70: steam rows    10 (first: vy -53415, blended -50141, escaped 0), mercury rows     8 (first: vy  58877, blended  55844), max |p|  36470, residual   112, fill_all drift 0, max |face|   8526, verdict 1, 3575 ms
+substep  80: steam rows     9 (first: vy -52074, blended -48800, escaped 0), mercury rows     9 (first: vy  55830, blended  52797), max |p|  37382, residual   162, fill_all drift 0, max |face|   8912, verdict 1, 4089 ms
+substep  90: steam rows     9 (first: vy -54536, blended -51262, escaped 0), mercury rows     9 (first: vy  57677, blended  54644), max |p|  36355, residual    20, fill_all drift 0, max |face|   4645, verdict 1, 4597 ms
+substep 100: steam rows     8 (first: vy -54120, blended -50846, escaped 0), mercury rows    10 (first: vy  55256, blended  52223), max |p|  38230, residual   247, fill_all drift 0, max |face|   5411, verdict 1, 5100 ms
+substep 110: steam rows     7 (first: vy -57725, blended -54451, escaped 0), mercury rows    11 (first: vy  56215, blended  53182), max |p|  38287, residual   122, fill_all drift 0, max |face|   4486, verdict 1, 5594 ms
+substep 120: steam rows     6 (first: vy -59623, blended -56349, escaped 0), mercury rows    11 (first: vy  58185, blended  55152), max |p|  36804, residual   133, fill_all drift 0, max |face|   6698, verdict 1, 6089 ms
+substep 130: steam rows     6 (first: vy -63815, blended -60541, escaped 0), mercury rows    12 (first: vy  58691, blended  55658), max |p|  42109, residual   145, fill_all drift 0, max |face|  10119, verdict 1, 6582 ms
+substep 140: steam rows     5 (first: vy -60855, blended -57581, escaped 0), mercury rows    13 (first: vy  55683, blended  52650), max |p|  38212, residual    86, fill_all drift 0, max |face|   6948, verdict 1, 7078 ms
+substep 150: steam rows     4 (first: vy -64358, blended -61084, escaped 0), mercury rows    14 (first: vy  52588, blended  52588), max |p|  40580, residual   118, fill_all drift 0, max |face|   8339, verdict 1, 7572 ms
+substep 160: steam rows     3 (first: vy -66317, blended -63043, escaped 0), mercury rows    14 (first: vy  31206, blended  31206), max |p|  36999, residual   184, fill_all drift 0, max |face|  11287, verdict 1, 8071 ms
+substep 170: steam rows     2 (first: vy -55406, blended -52132, escaped 1), mercury rows    14 (first: vy  18783, blended  18783), max |p|  36047, residual    71, fill_all drift 0, max |face|  25428, verdict 1, 8571 ms
+substep 180: steam rows     2 (first: vy -55406, blended -55406, escaped 1), mercury rows    14 (first: vy      0, blended      0), max |p|  37220, residual    77, fill_all drift -131072, max |face|   6155, verdict 1, 9072 ms
+substep 190: steam rows     2 (first: vy -55406, blended -55406, escaped 1), mercury rows    14 (first: vy      0, blended      0), max |p|  37718, residual    72, fill_all drift -131072, max |face|   5484, verdict 1, 9569 ms
+substep 200: steam rows     2 (first: vy -55406, blended -55406, escaped 1), mercury rows    14 (first: vy      0, blended      0), max |p|  37848, residual    93, fill_all drift -131072, max |face|   6172, verdict 1, 10068 ms
+substep 210: steam rows     2 (first: vy -55406, blended -55406, escaped 1), mercury rows    14 (first: vy      0, blended      0), max |p|  37054, residual    58, fill_all drift -131072, max |face|   7521, verdict 1, 10567 ms
+substep 220: steam rows     2 (first: vy -55406, blended -55406, escaped 1), mercury rows    14 (first: vy      0, blended      0), max |p|  37758, residual    78, fill_all drift -131072, max |face|   7951, verdict 1, 11065 ms
+substep 230: steam rows     2 (first: vy -55406, blended -55406, escaped 1), mercury rows    14 (first: vy      0, blended      0), max |p|  37950, residual    96, fill_all drift -131072, max |face|   8143, verdict 1, 11565 ms
+substep 240: steam rows     2 (first: vy -55406, blended -55406, escaped 1), mercury rows    14 (first: vy      0, blended      0), max |p|  37166, residual    42, fill_all drift -131072, max |face|   7356, verdict 1, 12066 ms
+RESULT (a) plan at JACOBI_ITERATIONS 40, REST_SPEED_Q 655: steam row 14 -> min 2 (substep 170), 1 of 1 escaped, mercury row 4 -> max 14 (substep 149), max |p| over the run 50951, max residual 913, fill_all drift -131072, substeps run 240, skipped 0, 12066 ms
+GATE steam reaches row 4 within 240 substeps at JACOBI_ITERATIONS 40: PASS (min row 2 at substep 170)
+GATE mercury reaches row 14 within 240 substeps at JACOBI_ITERATIONS 40: PASS (max row 14 at substep 149)
+--- (a) a steam cell at (8, 14) and a mercury cell at (8, 4), design 10's probe 1: 240 substeps from p = 0, JACOBI_ITERATIONS 40, REST_SPEED_Q 655 ---
+start: live 1232, fill_all total 161480704, steam rows 14, mercury rows 4
+substep  10: steam rows    14 (first: vy  -8911, blended  -5637, escaped 0), mercury rows   4-5 (first: vy  26116, blended  26116), max |p| 179589, residual  7154, fill_all drift 0, max |face|  25738, verdict 1, 500 ms
+substep  20: steam rows 11-12 (first: vy -242089, blended -238815, escaped 0), mercury rows   4-5 (first: vy  16988, blended  16988), max |p|  99445, residual  5588, fill_all drift 0, max |face|  43286, verdict 1, 1000 ms
+substep  30: steam rows   8-9 (first: vy -111460, blended -108186, escaped 0), mercury rows   4-5 (first: vy  36200, blended  36200), max |p|  36719, residual  1824, fill_all drift 0, max |face|  44335, verdict 1, 1497 ms
+substep  40: steam rows   6-7 (first: vy -105484, blended -102210, escaped 0), mercury rows   5-6 (first: vy  41639, blended  41639), max |p| 111495, residual  5703, fill_all drift 0, max |face|  27067, verdict 1, 1995 ms
+substep  50: steam rows   5-6 (first: vy -83564, blended -80290, escaped 0), mercury rows   5-7 (first: vy  43857, blended  43857), max |p|  43032, residual  1089, fill_all drift 0, max |face|  29836, verdict 1, 2498 ms
+substep  60: steam rows   4-5 (first: vy -87417, blended -84143, escaped 0), mercury rows   6-8 (first: vy  33068, blended  33068), max |p|  38170, residual  1043, fill_all drift 0, max |face|  22783, verdict 1, 3004 ms
+substep  70: steam rows   3-4 (first: vy -77759, blended -74485, escaped 0), mercury rows   6-9 (first: vy  35799, blended  35799), max |p|  40928, residual   398, fill_all drift 0, max |face|  23671, verdict 1, 3511 ms
+substep  80: steam rows   2-3 (first: vy -76200, blended -72926, escaped 3), mercury rows  7-10 (first: vy  36592, blended  36592), max |p|  34955, residual   187, fill_all drift -262144, max |face|  24985, verdict 1, 4018 ms
+substep  90: steam rows     2 (first: vy -67758, blended -67758, escaped 8), mercury rows  7-11 (first: vy  50359, blended  47326), max |p|  48428, residual   331, fill_all drift -1048576, max |face|  28906, verdict 1, 4526 ms
+substep 100: steam rows     2 (first: vy -67758, blended -67758, escaped 8), mercury rows  8-12 (first: vy  73700, blended  73700), max |p|  49490, residual  1196, fill_all drift -1048576, max |face|  42557, verdict 1, 5032 ms
+substep 110: steam rows     2 (first: vy -67758, blended -67758, escaped 8), mercury rows  9-13 (first: vy  56071, blended  53038), max |p|  27296, residual   735, fill_all drift -1048576, max |face|  46117, verdict 1, 5540 ms
+substep 120: steam rows     2 (first: vy -67758, blended -67758, escaped 8), mercury rows 10-13 (first: vy  71773, blended  68740), max |p|  51077, residual   644, fill_all drift -1048576, max |face|  37984, verdict 1, 6051 ms
+substep 130: steam rows     2 (first: vy -67758, blended -67758, escaped 8), mercury rows 11-14 (first: vy  66186, blended  63153), max |p|  39224, residual  1027, fill_all drift -1048576, max |face|  44506, verdict 1, 6562 ms
+substep 140: steam rows     2 (first: vy -67758, blended -67758, escaped 8), mercury rows 12-14 (first: vy  67312, blended  64279), max |p|  45719, residual  1134, fill_all drift -1048576, max |face|  36067, verdict 1, 7073 ms
+substep 150: steam rows     2 (first: vy -67758, blended -67758, escaped 8), mercury rows 12-14 (first: vy  53081, blended  53081), max |p|  58393, residual  1547, fill_all drift -1048576, max |face|  32392, verdict 1, 7597 ms
+substep 160: steam rows     2 (first: vy -67758, blended -67758, escaped 8), mercury rows 13-14 (first: vy  55956, blended  52923), max |p|  42456, residual  1513, fill_all drift -1048576, max |face|  33310, verdict 1, 8105 ms
+substep 170: steam rows     2 (first: vy -67758, blended -67758, escaped 8), mercury rows    14 (first: vy  44840, blended  44840), max |p|  42929, residual  2084, fill_all drift -1048576, max |face|  22176, verdict 1, 8615 ms
+substep 180: steam rows     2 (first: vy -67758, blended -67758, escaped 8), mercury rows    14 (first: vy  27551, blended  27551), max |p|  47450, residual  1289, fill_all drift -1048576, max |face|  15019, verdict 1, 9126 ms
+substep 190: steam rows     2 (first: vy -67758, blended -67758, escaped 8), mercury rows    14 (first: vy  16323, blended  16323), max |p|  41884, residual   397, fill_all drift -1048576, max |face|  12467, verdict 1, 9638 ms
+substep 200: steam rows     2 (first: vy -67758, blended -67758, escaped 8), mercury rows    14 (first: vy   9856, blended   9856), max |p|  42001, residual  1202, fill_all drift -1048576, max |face|   9066, verdict 1, 10181 ms
+substep 210: steam rows     2 (first: vy -67758, blended -67758, escaped 8), mercury rows    14 (first: vy      0, blended      0), max |p|  37190, residual  1459, fill_all drift -1048576, max |face|  26011, verdict 1, 10736 ms
+substep 220: steam rows     2 (first: vy -67758, blended -67758, escaped 8), mercury rows    14 (first: vy      0, blended      0), max |p|  42721, residual  1674, fill_all drift -1048576, max |face|   9845, verdict 1, 11275 ms
+substep 230: steam rows     2 (first: vy -67758, blended -67758, escaped 8), mercury rows    14 (first: vy      0, blended      0), max |p|  58396, residual  1934, fill_all drift -1048576, max |face|   6376, verdict 1, 11791 ms
+substep 240: steam rows     2 (first: vy -67758, blended -67758, escaped 8), mercury rows    14 (first: vy      0, blended      0), max |p|  45550, residual  1412, fill_all drift -1048576, max |face|   9880, verdict 1, 12325 ms
+RESULT (a) design 10 at JACOBI_ITERATIONS 40, REST_SPEED_Q 655: steam row 14 -> min 2 (substep 71), 8 of 8 escaped, mercury row 4 -> max 14 (substep 121), max |p| over the run 277903, max residual 8191408, fill_all drift -1048576, substeps run 240, skipped 0, 12326 ms
+ungated: steam reached row 4 yes, mercury reached row 14 yes
+--- (b) probe 2: the pool alone, substeps until the changed flag clears, REST_LIMIT 240 ---
+REST_SPEED_Q  164 from the hand-set p: rests at substep 1, max |face| 0, max |p| 36036, residual 0, displaced 0 particles (farthest 0 quanta), cells over/under full 0/0, 48 ms
+REST_SPEED_Q  328 from the hand-set p: rests at substep 1, max |face| 0, max |p| 36036, residual 0, displaced 0 particles (farthest 0 quanta), cells over/under full 0/0, 51 ms
+REST_SPEED_Q  655 from the hand-set p: rests at substep 1, max |face| 0, max |p| 36036, residual 0, displaced 0 particles (farthest 0 quanta), cells over/under full 0/0, 50 ms
+REST_SPEED_Q 1311 from the hand-set p: rests at substep 1, max |face| 0, max |p| 36036, residual 0, displaced 0 particles (farthest 0 quanta), cells over/under full 0/0, 50 ms
+REST_SPEED_Q 2621 from the hand-set p: rests at substep 1, max |face| 0, max |p| 36036, residual 0, displaced 0 particles (farthest 0 quanta), cells over/under full 0/0, 48 ms
+REST_SPEED_Q  164 from p = 0: rests at substep 47, max |face| 13, max |p| 35959, residual 7, displaced 1176 particles (farthest 1922 quanta), cells over/under full 0/0, 2392 ms
+REST_SPEED_Q  328 from p = 0: rests at substep 41, max |face| 31, max |p| 35861, residual 7, displaced 1146 particles (farthest 1832 quanta), cells over/under full 0/0, 2260 ms
+REST_SPEED_Q  655 from p = 0: rests at substep 31, max |face| 26, max |p| 36192, residual 4, displaced 1060 particles (farthest 1601 quanta), cells over/under full 0/0, 1799 ms
+REST_SPEED_Q 1311 from p = 0: rests at substep 29, max |face| 49, max |p| 35762, residual 5, displaced 952 particles (farthest 1939 quanta), cells over/under full 0/0, 1513 ms
+REST_SPEED_Q 2621 from p = 0: rests at substep 27, max |face| 26, max |p| 36186, residual 4, displaced 600 particles (farthest 2859 quanta), cells over/under full 0/0, 1401 ms
+resting profile from p = 0 at REST_SPEED_Q 655, column 8 (p against the hand-set value; v above the cell is the gravity balance, 0 exact):
+  row  4: p   3302 (hand-set   3276, over by 26), v above -26, fill_all 1048576
+  row  5: p   6602 (hand-set   6552, over by 50), v above -24, fill_all 1048576
+  row  6: p   9902 (hand-set   9828, over by 74), v above -24, fill_all 1048576
+  row  7: p  13198 (hand-set  13104, over by 94), v above -20, fill_all 1048576
+  row  8: p  16491 (hand-set  16380, over by 111), v above -17, fill_all 1048576
+  row  9: p  19781 (hand-set  19656, over by 125), v above -14, fill_all 1048576
+  row 10: p  23068 (hand-set  22932, over by 136), v above -11, fill_all 1048576
+  row 11: p  26352 (hand-set  26208, over by 144), v above -8, fill_all 1048576
+  row 12: p  29634 (hand-set  29484, over by 150), v above -6, fill_all 1048576
+  row 13: p  32914 (hand-set  32760, over by 154), v above -4, fill_all 1048576
+  row 14: p  36192 (hand-set  36036, over by 156), v above -2, fill_all 1048576
+RESULT (b): from the hand-set p the flag clears at substep [1, 1, 1, 1, 1] for REST_SPEED_Q [164, 328, 655, 1311, 2621] (max |face| at rest [0, 0, 0, 0, 0]); from p = 0 at [47, 41, 31, 29, 27] (max |face| [13, 31, 26, 49, 26]); -1 is no rest within 240
+GATE pool rests within 240 substeps at REST_SPEED_Q 655 from the hand-set p: PASS (1 substeps)
+--- (c) the density correction: cell (8, 9) at 12 particles (fill_all 3 * FRAC_ONE / 2), from the hand-set p, 24 substeps ---
+DENSITY_STIFFNESS_Q 8192: start 12 particles in the cell
+  substep  2: 12 particles, fill_all 1572864, max |p| 36560, residual 54, max |face| 950, verdict 1
+  substep  4: 12 particles, fill_all 1572864, max |p| 36980, residual 37, max |face| 1015, verdict 1
+  substep  6: 12 particles, fill_all 1572864, max |p| 37257, residual 25, max |face| 1069, verdict 1
+  substep  8: 12 particles, fill_all 1572864, max |p| 37434, residual 17, max |face| 1112, verdict 1
+  substep 10: 12 particles, fill_all 1572864, max |p| 37541, residual 12, max |face| 1143, verdict 1
+  substep 12: 12 particles, fill_all 1572864, max |p| 37570, residual 8, max |face| 1163, verdict 1
+  substep 14: 12 particles, fill_all 1572864, max |p| 37576, residual 7, max |face| 1178, verdict 1
+  substep 16: 12 particles, fill_all 1572864, max |p| 37578, residual 7, max |face| 1190, verdict 1
+  substep 18: 12 particles, fill_all 1572864, max |p| 37578, residual 7, max |face| 1197, verdict 1
+  substep 20: 12 particles, fill_all 1572864, max |p| 37578, residual 7, max |face| 1203, verdict 1
+  substep 22: 12 particles, fill_all 1572864, max |p| 37580, residual 7, max |face| 1209, verdict 1
+  substep 24: 12 particles, fill_all 1572864, max |p| 37580, residual 7, max |face| 1213, verdict 1
+DENSITY_STIFFNESS_Q 8192: not under 9 within 24 substeps, least 12, 12 at substep 24, 1255 ms
+DENSITY_STIFFNESS_Q 32768: start 12 particles in the cell
+  substep  2: 12 particles, fill_all 1572864, max |p| 38388, residual 220, max |face| 3806, verdict 1
+  substep  4: 12 particles, fill_all 1572864, max |p| 39680, residual 91, max |face| 4435, verdict 1
+  substep  6: 12 particles, fill_all 1572864, max |p| 39485, residual 29, max |face| 5197, verdict 1
+  substep  8: 12 particles, fill_all 1572864, max |p| 38617, residual 64, max |face| 5718, verdict 1
+  substep 10: 12 particles, fill_all 1572864, max |p| 37667, residual 66, max |face| 5987, verdict 1
+  substep 12: 12 particles, fill_all 1572864, max |p| 36769, residual 79, max |face| 6049, verdict 1
+  substep 14: 11 particles, fill_all 1441792, max |p| 36087, residual 117, max |face| 5109, verdict 1
+  substep 16: 11 particles, fill_all 1441792, max |p| 35676, residual 53, max |face| 4929, verdict 1
+  substep 18:  9 particles, fill_all 1441792, max |p| 35574, residual 7, max |face| 4769, verdict 1
+  substep 20:  8 particles, fill_all 1179648, max |p| 35560, residual 96, max |face| 5519, verdict 1
+  substep 22:  8 particles, fill_all 1048576, max |p| 35874, residual 100, max |face| 5236, verdict 1
+  substep 24:  9 particles, fill_all 1179648, max |p| 35902, residual 161, max |face| 5173, verdict 1
+DENSITY_STIFFNESS_Q 32768: under 9 at substep 20, least 8, 9 at substep 24, 1261 ms
+DENSITY_STIFFNESS_Q 131072: start 12 particles in the cell
+  substep  2: 12 particles, fill_all 1572864, max |p| 45897, residual 866, max |face| 15431, verdict 1
+  substep  4: 12 particles, fill_all 1572864, max |p| 46765, residual 356, max |face| 17720, verdict 1
+  substep  6:  8 particles, fill_all 1441792, max |p| 40979, residual 468, max |face| 13872, verdict 1
+  substep  8:  8 particles, fill_all 1048576, max |p| 33816, residual 993, max |face| 16430, verdict 1
+  substep 10:  7 particles, fill_all 917504, max |p| 32114, residual 515, max |face| 14147, verdict 1
+  substep 12:  7 particles, fill_all 917504, max |p| 36584, residual 422, max |face| 13537, verdict 1
+  substep 14:  9 particles, fill_all 1048576, max |p| 35361, residual 513, max |face| 13704, verdict 1
+  substep 16:  9 particles, fill_all 1179648, max |p| 31868, residual 583, max |face| 5436, verdict 1
+  substep 18:  8 particles, fill_all 1048576, max |p| 31203, residual 423, max |face| 5126, verdict 1
+  substep 20:  9 particles, fill_all 1179648, max |p| 35130, residual 460, max |face| 6778, verdict 1
+  substep 22:  8 particles, fill_all 1179648, max |p| 36930, residual 91, max |face| 4640, verdict 1
+  substep 24:  8 particles, fill_all 786432, max |p| 39075, residual 641, max |face| 16717, verdict 1
+DENSITY_STIFFNESS_Q 131072: under 9 at substep 6, least 6, 8 at substep 24, 1266 ms
+RESULT (c): the overfilled cell first holds under 9 at substep [-1, 20, 6] for DENSITY_STIFFNESS_Q [8192, 32768, 131072] (-1 is not within 24), holding [12, 9, 8] at substep 24
+GATE overfilled cell under 9 particles within 24 substeps at DENSITY_STIFFNESS_Q 32768: PASS (substep 20)
+chosen values: JACOBI_ITERATIONS 40, REST_SPEED_Q 655, DENSITY_STIFFNESS_Q 32768
+```
+
+### GATE verdicts of the rerun
+
+| GATE | Verdict | Figure |
+| --- | --- | --- |
+| TwinProbeSolver matches LiquidTwinSolver over 20 substeps (stages 3b and 3c in both) | PASS | hashes equal (2914396816773366233) |
+| (a) steam reaches row 4 within 240 substeps at JACOBI_ITERATIONS 40 | PASS | min row 2 at substep 170 (row 4 at 150; converted in row 2 by 170) |
+| (a) mercury reaches row 14 within 240 substeps at JACOBI_ITERATIONS 40 | PASS | max row 14 at substep 149 |
+| (b) pool rests within 240 substeps at REST_SPEED_Q 655 from the hand-set p | PASS | 1 substep (unchanged) |
+| (c) overfilled cell under 9 particles within 24 substeps at DENSITY_STIFFNESS_Q 32_768 | PASS | substep 20 (unchanged) |
+
+### What the figures say
+
+- The tracers: the rows and velocities are the medium rule's to the quantum through
+  substep 140 (a tracer on its way is an unsupported minority at its own density and
+  every water its cell's majority, so stage 3b sums what stage 2 summed): the mercury
+  reaches row 14 at 149 and the steam row 4 at 150, converting in row 2 by 170. On the
+  floor the mercury is supported and its cell, seven waters and the drop, loads water's
+  density: its `vy` decays to 0 by substep 180 and its cell reads as the water around
+  it. The replays of `twin_bubble_rises` and `twin_mercury_sinks` are unchanged for the
+  same reason; `twin_layered_pool_rests` moved (its interface row's supported mercury
+  weighs as water; rest at substep 8, hash 5598777137693291749).
+- The pool's verdict stays 1 to substep 240 (max |face| 5484 to 8143 from 180 on) and
+  the RESULT line names no asleep substep. The controls on the suite's 8x12 column (the
+  scratch scripts of the round before, rerun): with the mercury placed on the floor from
+  the start and its own density, the flag now clears at substep 18, the pure pool's
+  figure, where under the medium rule it did not clear within 600; so the mechanism of
+  R24 holds, a drop at rest on the floor weighs as the water around it and the
+  projection rests. The lone-tracer scene itself (`twin_mercury_sinks` run on) still does
+  not rest within 1200 substeps, and the figures say why: on its way down the tracer's
+  cell holds nine particles (substeps 40 to 120) and the density correction pumps water
+  up ahead of it, so the pool loosens (FLUID cells 42 at the start, 44 to 47 after; 6
+  under FRAC_ONE at substep 40, 13 to 22 from 160 on; 5 particles above the original
+  surface row at 40, 20 at 160, 15 to 28 after), and the loosened free surface simmers at
+  faces of 1400 to 7000 quanta for the rest of the run, the mercury at `vy` 0 from 160
+  in a cell of eight that reads as water. The stage is silent and the mass is the
+  medium's in all of this: what remains is the settling of a disturbed free surface,
+  the solver's, not the stage's. Not tuned; for the controller.
+- Design 10's whole-cell variant: all eight steam particles convert (min row 2 at
+  substep 71, 8 of 8 escaped), the mercury cell reaches row 14 at 121; max |p| 277_903
+  and a residual of 8_191_408 on the steam cell's faces; no guard fired.
+
+### Facts established by the rerun
+
+16. Under R24 a pool with a mercury drop on its floor rests from the cold start at
+    substep 18, the pure pool's figure, where under the mean and the medium rules it
+    never did: the drop's cell weighs as water.
+17. The tracers sort as under the medium rule (mercury row 14 at 149, steam row 4 at 150)
+    and their replays are unchanged; the layered pool's replay moved (rest 8).
+18. The one-tracer pool still does not rest within 240 substeps on the 16x16 pool or
+    1200 on the 8x12 column: the passage loosens the pool and its free surface simmers
+    with the stage silent and the drop's cell reading as water.
