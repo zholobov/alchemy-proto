@@ -168,22 +168,53 @@ static func supported(s: LiquidState, i: int) -> bool:
 	## cell above when rho_self < rho_amb (it would rise); the particle is
 	## supported when dest is off the grid or an obstacle, or full
 	## (fill_all >= FRAC_ONE) and the density_q of its dominant substance
-	## not lighter than the particle for a sinking one (>= rho_self) or
-	## not heavier for a rising one (<= rho_self). A particle as dense as
-	## its medium pushes nowhere and is not supported (nor does it need to
-	## be: its term is 0 and its own density is the medium's).
+	## not lighter than the particle for a sinking one (>= rho_self, the
+	## carried_below clause, the one source of that test) or not heavier
+	## for a rising one (<= rho_self). A particle as dense as its medium
+	## pushes nowhere and is not supported (nor does it need to be: its
+	## term is 0 and its own density is the medium's).
 	var c := s.cell_of_particle(i)
 	var rho_self := s.substance_density[s.particle(i, LiquidConstants.W_SUBSTANCE)]
 	var rho_amb := s.substance_density[s.dominant[c]]
 	if rho_self == rho_amb:
 		return false
-	var dest := c + s.width if rho_self > rho_amb else c - s.width
-	if dest < 0 or dest >= s.cell_count or s.obstacle[dest] == 1:
+	if rho_self > rho_amb:
+		return carried_below(s, i)
+	var dest := c - s.width
+	if dest < 0 or s.obstacle[dest] == 1:
 		return true
 	if s.fill_all[dest] < FixedMath.FRAC_ONE:
 		return false
-	var rho_dest := s.substance_density[s.dominant[dest]]
-	return rho_dest >= rho_self if rho_self > rho_amb else rho_dest <= rho_self
+	return s.substance_density[s.dominant[dest]] <= rho_self
+
+
+static func carried_below(s: LiquidState, i: int) -> bool:
+	## Whether the cell below live particle i's cell carries it (ruling R25
+	## of 2026-11-09, the sinking clause of the support rule R22/R23
+	## factored out as the one source): the cell below is off the grid or
+	## an obstacle (the mask of 6.8, read as stage 14 reads it), or full
+	## (fill_all >= FRAC_ONE) with a majority not lighter than the particle
+	## (substance_density[dominant[below]] >= its own density_q). A packed
+	## layer, or the floor, carries what rests on it, and the predicate has
+	## three readers: the support rule above (a sinking minority particle's
+	## push is 0 and, through rests_in_medium, stage 3b loads its cell with
+	## the medium's density), stage 13 (a particle in an AIR cell the layer
+	## below carries samples the grid, blends, rests and is capped like a
+	## pool particle) and stage 14 (such a particle takes no gravity). Why
+	## (design 6.4 as amended; tests/perf/liquids/REPORT.md, probe 2b): a
+	## particle above a full cell had no seat, since in an AIR cell it was
+	## in free fall whatever lay under it, and a ninth particle pushed out
+	## of a full surface cell by the density correction fell straight back
+	## in, a pump that kept a disturbed pool simmering for ever; carried, a
+	## film on a full cell comes to rest as a drop on the floor does. A
+	## droplet over open air, or over a layer lighter than itself, is not
+	## carried and keeps the free flight of 6.2.
+	var below := s.cell_of_particle(i) + s.width
+	if below >= s.cell_count or s.obstacle[below] == 1:
+		return true
+	if s.fill_all[below] < FixedMath.FRAC_ONE:
+		return false
+	return s.substance_density[s.dominant[below]] >= s.substance_density[s.particle(i, LiquidConstants.W_SUBSTANCE)]
 
 
 static func rests_in_medium(s: LiquidState, i: int) -> bool:

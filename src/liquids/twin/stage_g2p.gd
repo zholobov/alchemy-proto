@@ -2,9 +2,13 @@ class_name LiqG2p
 extends RefCounted
 ## Stage 13 of the substep (liquids design 2026-11-02, 6.1 stage 13, 6.2
 ## and 6.4; bounds B1, B2 and B5; rulings R7, R12 and R13 of 2026-11-02):
-## grid to particle. Every live particle whose cell is TYPE_FLUID, in
-## index order (the GPU in any order: a particle writes its own words
-## alone, exact S1), samples the new face field (u, v) and the saved one
+## grid to particle. Every live particle whose cell is TYPE_FLUID, or
+## TYPE_AIR with the cell below carrying it (blends, on
+## LiqBuoyancy.carried_below; ruling R25 of 2026-11-09: the cell below is
+## an obstacle, off the grid, or full with a majority not lighter than
+## the particle), in index order (the GPU in any order: a particle writes
+## its own words alone, exact S1), samples the new face field (u, v) and
+## the saved one
 ## (u_old, v_old, stage 5's copies) bilinearly at the faces and with the
 ## weights of stage 2 (LiqP2g.stencil: the u lattice at (pos_x, pos_y -
 ## POS_ONE / 2), the v lattice at (pos_x - POS_ONE / 2, pos_y), each
@@ -21,11 +25,19 @@ extends RefCounted
 ## has both set to 0, a damping law on momentum stated as one, which
 ## deletes no matter and makes a resting pool's fixed point reachable;
 ## then the cap, each axis clamped to [-VEL_CAP_Q, VEL_CAP_Q] (design 4).
-## A particle in an AIR or a WALL cell is untouched by this stage (6.2: a
-## droplet in flight keeps its own velocity, the float solver's skip, and
-## takes gravity from stage 14; a particle inside a wall is stage 14's
-## push-out case), and so is a dead one (amount 0; ruling R10 of
-## 2026-11-02: absent to every stage until compaction).
+## A particle in an AIR cell the layer below does not carry, or in a WALL
+## cell, is untouched by this stage (6.2: a droplet in flight keeps its
+## own velocity, the float solver's skip, and takes gravity from stage
+## 14; a particle inside a wall is stage 14's push-out case), and so is a
+## dead one (amount 0; ruling R10 of 2026-11-02: absent to every stage
+## until compaction). A carried AIR-cell particle, a film on a full cell
+## or a drop on the floor, is a pool particle here and in stage 14 (R25,
+## after probe 2b of tests/perf/liquids/REPORT.md: in free fall it fell
+## straight back into the full cell under it, which the density
+## correction then threw up again, a pump that kept a disturbed surface
+## simmering for ever; carried, it samples the field the extrapolation of
+## stage 10 gives the surface, 6.2, and rests as a drop on the floor
+## does).
 ##
 ## The sample (R12): the four weights sum to 65_534 in general and to
 ## WEIGHT_ONE = 65_536 only when fx * fy ≡ 0 mod 2^16 (the four products
@@ -58,11 +70,12 @@ const PIC_NUM := LiquidConstants.FLIP_DEN - LiquidConstants.FLIP_NUM
 
 
 static func run(s: LiquidState) -> void:
-	## Blends, rests and caps every particle in a FLUID cell.
+	## Blends, rests and caps every particle in a FLUID cell and every
+	## carried particle in an AIR cell.
 	var w := s.width
 	var h := s.height
 	for i in range(s.live):
-		if s.particle(i, LiquidConstants.W_AMOUNT) == 0 or s.type[s.cell_of_particle(i)] != LiquidConstants.TYPE_FLUID:
+		if s.particle(i, LiquidConstants.W_AMOUNT) == 0 or not blends(s, i):
 			continue
 		var px := s.particle(i, LiquidConstants.W_POS_X)
 		var py := s.particle(i, LiquidConstants.W_POS_Y)
@@ -77,6 +90,15 @@ static func run(s: LiquidState) -> void:
 			vy = 0
 		s.set_particle(i, LiquidConstants.W_VEL_X, clampi(vx, -LiquidConstants.VEL_CAP_Q, LiquidConstants.VEL_CAP_Q))
 		s.set_particle(i, LiquidConstants.W_VEL_Y, clampi(vy, -LiquidConstants.VEL_CAP_Q, LiquidConstants.VEL_CAP_Q))
+
+
+static func blends(s: LiquidState, i: int) -> bool:
+	## Whether this stage blends live particle i: its cell is TYPE_FLUID, or
+	## TYPE_AIR and the cell below carries it (R25). The one selector, which
+	## the probe's knobbed solver (tests/perf/liquids/probe_twin_solver.gd)
+	## reads too; a WALL cell's particle is never blended.
+	var t := s.type[s.cell_of_particle(i)]
+	return t == LiquidConstants.TYPE_FLUID or (t == LiquidConstants.TYPE_AIR and LiqBuoyancy.carried_below(s, i))
 
 
 static func sample(faces: PackedInt32Array, sx: int, sy: int, top_x: int, top_y: int, stride: int) -> int:

@@ -76,12 +76,13 @@ static func _to_normalise(s: LiquidState) -> void:
 	LiqDensity.run(s)
 
 
-static func _solver(run_seed: int) -> LiquidTwinSolver:
-	## A 4x4 twin solver over the fixture's substances with the wall ring
-	## (the obstacle mask of LiquidTestHelpers.state) uploaded as its mask.
+static func _solver(run_seed: int, height: int = 4) -> LiquidTwinSolver:
+	## A 4 by height (4 by default) twin solver over the fixture's
+	## substances with the wall ring (the obstacle mask of
+	## LiquidTestHelpers.state) uploaded as its mask.
 	var solver := LiquidTwinSolver.new()
-	solver.setup(4, 4, L.props(), run_seed)
-	solver.set_obstacles(L.state(4, 4).obstacle)
+	solver.setup(4, height, L.props(), run_seed)
+	solver.set_obstacles(L.state(4, height).obstacle)
 	return solver
 
 
@@ -270,7 +271,12 @@ static func _test_surface_needs_no_liquid_above() -> Dictionary:
 static func _test_dead_particle_absent() -> Dictionary:
 	## Ruling R10 of 2026-11-02 (exact R3: a zero amount is an empty slot):
 	## a particle at amount 0 is absent to every stage until compaction.
-	## (a) A 4x4 state S: cell (1, 2) = 9 holds water of 131_071 with
+	## (a) A 4x5 state S (a row taller than the suite's 4x4, so that the
+	## open cell (1, 3) = 13 lies under cell 9 and the water is in free
+	## flight: on the 4x4 the ring would lie under it and, since ruling R25,
+	## the floor would carry the water and stage 14 add no gravity; every
+	## index below is the same on both grids, cell 9, the u faces 11 and
+	## 12, the escaped entry 86): cell (1, 2) = 9 holds water of 131_071 with
 	## velocity (300, 400) at energy 777 and a steam bubble of 131_072 at
 	## 12_345 with velocity (1000, -2000), both at the centre (98_304,
 	## 163_840); stages 1 to 3 then 15 convert the bubble (fill_liquid
@@ -300,7 +306,7 @@ static func _test_dead_particle_absent() -> Dictionary:
 	## 131_072 and face 6 42_598_400), in stage 14 (the dead bubble falls:
 	## vel_y -2000 + 3276 = 1276 and y moves by 1276 / 12 = 106), or in
 	## stage 13 (the dead particle reads 1000).
-	var s := L.state(4, 4)
+	var s := L.state(4, 5)
 	var water := L.add(s, POS_ONE + HALF, 2 * POS_ONE + HALF, 300, 400, H.WATER, LIQUID, SPAWN - 1, 777)
 	var bubble := L.add(s, POS_ONE + HALF, 2 * POS_ONE + HALF, 1000, -2000, H.STEAM, GAS, SPAWN, 12_345)
 	_to_normalise(s)
@@ -308,7 +314,7 @@ static func _test_dead_particle_absent() -> Dictionary:
 	var all_before := s.cell_amount_all[9]
 	var face_before := s.acc_u_lo[11]
 	LiqSurface.run(s)
-	var t := L.state(4, 4)
+	var t := L.state(4, 5)
 	L.add(t, POS_ONE + HALF, 2 * POS_ONE + HALF, 300, 400, H.WATER, LIQUID, SPAWN - 1, 777)
 	_to_normalise(s)
 	_to_normalise(t)
@@ -460,12 +466,14 @@ static func _test_driver_skip_exact() -> Dictionary:
 	## two state hashes are equal (the brief's case). (b) The same with one
 	## water particle of SPAWN_AMOUNT_Q resting on the floor of cell (1, 2)
 	## = 9, at (98_304, 3 * POS_ONE - 1 = 196_607) with velocity 0: its
-	## cell is TYPE_AIR (fill_all 131_072), so each substep's stage 14 adds
-	## the gravity quantum, vel_y 3276, steps 3276 / 12 = 273 to 196_880
-	## in the ring's row 3, is blocked, and clamps y to the cell's bottom
-	## edge 196_607 with vel_y and carry_y 0: every word is stored as it
-	## was read, the flag stays clear, and the particle is a fixed point
-	## of the substep without being in a FLUID cell. Both solvers hold
+	## cell is TYPE_AIR (fill_all 131_072) over the ring, so the floor
+	## carries it (ruling R25 of 2026-11-09): stage 13 blends it over a
+	## zero field (0 stays 0) and stage 14 adds no gravity, so every word
+	## is stored as it was read, the flag stays clear, and the particle is
+	## a fixed point of the substep without being in a FLUID cell (before
+	## R25 it took the gravity quantum each substep, stepped 273 into the
+	## ring, was blocked and clamped back to 196_607 with vel_y and carry_y
+	## 0, the same words by another road). Both solvers hold
 	## (98_304, 196_607, 0, 0, 0, 0) after 12 substeps with equal hashes,
 	## 1 run and 11 skipped against 12 and 0; the hash differs from (a)'s,
 	## so the particle is in it (the hash covers the buffer the skip
@@ -572,13 +580,19 @@ static func _test_spigot_schedule_one_cell_per_tick() -> Dictionary:
 	## spigot_energy = 4 * (400_041 + 400_041 + 400_045) = 4_800_508, four
 	## quanta under the full cell's 4_800_512 (the floors, R1). Every
 	## particle is WATER, KIND_LIQUID, with solutes 0; live is 12. The
-	## wiring of the hash's inputs: a fresh solver applied at tick 3 and
+	## wiring of the hash's inputs: a fresh 4x5 solver (a row taller, so
+	## that the open cell (2, 3) lies under the nozzle cell and the particle
+	## is in free flight: on the 4x4 the ring lies under it and, since
+	## ruling R25, the floor would carry the particle, stage 13 blending it
+	## over a zero field to 19 / 20 of its velocity and stage 14 adding no
+	## gravity) applied at tick 3 and
 	## run for the one substep 5 spawns a particle whose spread f =
 	## (hash32(run_seed 1, 3, 5, 0) % (2 * SPIGOT_SPREAD_Q + 1)) -
 	## SPIGOT_SPREAD_Q gives vel_x = div_oriented(-65_536 * f, FRAC_ONE),
 	## under 6554 in magnitude, which stage 14 leaves (its cell (2, 2) is
-	## TYPE_AIR at a fill of 87_381, so stage 13 skips it, and a step of
-	## at most 546 stays in the column); stage 14's gravity puts vel_y at
+	## TYPE_AIR at a fill of 87_381 over open air, so stage 13 skips it,
+	## and a step of at most 546 stays in the column); stage 14's gravity
+	## puts vel_y at
 	## 65_536 + 3276 = 68_812, the step 68_812 / 12 = 5734 (5734.33) with
 	## carry 4, so y = 131_072 + 5734 = 136_806 and x = 131_072 +
 	## div_oriented(vel_x, 12) with carry_x the remainder: the spigot runs
@@ -615,7 +629,7 @@ static func _test_spigot_schedule_one_cell_per_tick() -> Dictionary:
 	var expected_energies: Array[int] = [400_041, 400_041, 400_045, 400_041, 400_041, 400_045,
 		400_041, 400_041, 400_045, 400_041, 400_041, 400_045]
 	var expected_totals: Array[int] = [12, 1_048_576, 4_800_508, 0]
-	var wiring := _solver(1)
+	var wiring := _solver(1, 5)
 	wiring.apply(LiquidEdits.new(), no_spawns, _event(true, 0, POS_ONE, FRAC_ONE), 3)
 	wiring.run_substeps(5, 1)
 	var f := _spread(1, 3, 5, 0)

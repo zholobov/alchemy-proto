@@ -47,8 +47,8 @@ const REST_LIMIT := 240
 const REST_SUBSTEP := 18
 const REST_HASH := -4445775811156771489
 ## The tracer scenarios run this many substeps, five ticks, each under a
-## second; pinned by replay at 3b34b3a (the commit that gives stage 13b the
-## medium rule of ruling R23, Task 9b's second fix round): the substep at
+## second; pinned by replay at the commit of ruling R25 (Task 9d, the
+## carried particle; the commit after it names the hash): the substep at
 ## which the tracer first leaves its starting row, its row at
 ## TRACER_SUBSTEP and the state hash then. The
 ## pins' history: at d504759, the stage alone, the bubble left row 10 at
@@ -63,14 +63,22 @@ const REST_HASH := -4445775811156771489
 ## mercury now leaves row 4 one substep sooner); the mass rule of R24 (the
 ## third fix round) left both unchanged, since through these substeps
 ## each tracer is an unsupported minority at its own density and every
-## water its cell's majority, so no mass changed.
+## water its cell's majority, so no mass changed; under R25 (Task 9d: a
+## particle in an AIR cell over a full layer, or the floor, is carried,
+## stage 13 blending it like a pool particle and stage 14 adding no
+## gravity) both replays moved again with every fact held (9 and row 7,
+## 22 and row 7), since the waters a tracer's passage throws into the
+## AIR cells over the surface row are carried where they fell, where at
+## 3b34b3a the hashes were 364082977613159850 and 5695420650227534986;
+## the pool pins twin_pool_rests and twin_layered_pool_rests are
+## unchanged, no particle of a calm pool entering an AIR cell.
 const TRACER_SUBSTEP := 60
 const BUBBLE_FIRST_MOVE := 9
 const BUBBLE_ROW := 7
-const BUBBLE_HASH := 364082977613159850
+const BUBBLE_HASH := 677559548596672284
 const MERCURY_FIRST_MOVE := 22
 const MERCURY_ROW := 7
-const MERCURY_HASH := 5695420650227534986
+const MERCURY_HASH := -5181342446152055649
 ## Pinned by replay at af702c9 (the commit that adds the mass rule of ruling
 ## R24, Task 9b's third fix round): the substep at which the layered
 ## pool's changed flag clears from the cold start and the state hash

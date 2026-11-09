@@ -134,16 +134,17 @@ func _restiffen(s: LiquidState) -> void:
 
 func _g2p(s: LiquidState) -> void:
 	## Stage 13's law (LiqG2p.run) with rest_speed_q for REST_SPEED_Q: every
-	## live particle in a TYPE_FLUID cell samples the new and the saved
-	## faces through LiqG2p.sample, blends per axis, rests when under
-	## rest_speed_q in both axes and is capped; a tracked particle's
-	## blended vy is recorded before the rest rule.
+	## live particle the stage blends (LiqG2p.blends: in a TYPE_FLUID cell,
+	## or in an AIR cell the layer below carries, ruling R25) samples the
+	## new and the saved faces through LiqG2p.sample, blends per axis,
+	## rests when under rest_speed_q in both axes and is capped; a tracked
+	## particle's blended vy is recorded before the rest rule.
 	var w := s.width
 	var h := s.height
 	for k in range(tracked.size()):
 		tracked_vy[k] = s.particle(tracked[k], LiquidConstants.W_VEL_Y)
 	for i in range(s.live):
-		if s.particle(i, LiquidConstants.W_AMOUNT) == 0 or s.type[s.cell_of_particle(i)] != FLUID:
+		if s.particle(i, LiquidConstants.W_AMOUNT) == 0 or not LiqG2p.blends(s, i):
 			continue
 		var px := s.particle(i, LiquidConstants.W_POS_X)
 		var py := s.particle(i, LiquidConstants.W_POS_Y)

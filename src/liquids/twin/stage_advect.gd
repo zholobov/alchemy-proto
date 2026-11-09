@@ -9,10 +9,16 @@ extends RefCounted
 ## the push-out of a particle inside a wall; a dead particle (amount 0)
 ## is skipped and keeps its words (R10: absent to every stage until
 ## compaction). First, gravity on a particle in a
-## TYPE_AIR cell: vel_y += GRAVITY_SUBSTEP_Q, the quantum stage 6 adds to
-## the faces, then the cap on vel_y (6.2: free flight and the pool share
-## one gravity; a FLUID cell's particle took the grid's through stage 13
-## and takes none here). Then per axis the step: total = vel + carry,
+## TYPE_AIR cell that the cell below does not carry
+## (LiqBuoyancy.carried_below; ruling R25 of 2026-11-09): vel_y +=
+## GRAVITY_SUBSTEP_Q, the quantum stage 6 adds to the faces, then the cap
+## on vel_y (6.2: free flight and the pool share one gravity; a FLUID
+## cell's particle took the grid's through stage 13 and takes none here,
+## and so does a carried AIR-cell particle, a film on a full layer or a
+## drop on the floor, which stage 13 blended like a pool particle: the
+## layer carries its weight as the floor carries a drop's, R25 after
+## probe 2b of tests/perf/liquids/REPORT.md). Then per axis the step:
+## total = vel + carry,
 ## step = div_oriented(total, SUBSTEPS_PER_TICK), carry = total - step *
 ## SUBSTEPS_PER_TICK, so the carry stays under SUBSTEPS_PER_TICK in
 ## magnitude with the sign of the total and a velocity of v per tick
@@ -75,7 +81,7 @@ static func run(s: LiquidState) -> void:
 		var carry_y := s.particle(i, LiquidConstants.W_CARRY_Y)
 		var cx := px >> FixedMath.POS_SHIFT
 		var cy := py >> FixedMath.POS_SHIFT
-		if s.type[cy * w + cx] == LiquidConstants.TYPE_AIR:
+		if s.type[cy * w + cx] == LiquidConstants.TYPE_AIR and not LiqBuoyancy.carried_below(s, i):
 			vy = clampi(vy + LiquidConstants.GRAVITY_SUBSTEP_Q, -LiquidConstants.VEL_CAP_Q, LiquidConstants.VEL_CAP_Q)
 		var total_x := vx + carry_x
 		assert(LiquidMath.fits_i32(total_x), "LiqAdvect: vel_x plus carry_x does not fit a signed word")
