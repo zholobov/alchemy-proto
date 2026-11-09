@@ -47,8 +47,8 @@ const REST_LIMIT := 240
 const REST_SUBSTEP := 18
 const REST_HASH := -4445775811156771489
 ## The tracer scenarios run this many substeps, five ticks, each under a
-## second; pinned by replay at 6a2a8a1 (the commit of ruling R25, Task 9d,
-## the carried particle): the substep at
+## second; pinned by replay at the commit of ruling R26 (Task 9e, the
+## two-sided correction; the commit after it names the hash): the substep at
 ## which the tracer first leaves its starting row, its row at
 ## TRACER_SUBSTEP and the state hash then. The
 ## pins' history: at d504759, the stage alone, the bubble left row 10 at
@@ -71,14 +71,20 @@ const REST_HASH := -4445775811156771489
 ## AIR cells over the surface row are carried where they fell, where at
 ## 3b34b3a the hashes were 364082977613159850 and 5695420650227534986;
 ## the pool pins twin_pool_rests and twin_layered_pool_rests are
-## unchanged, no particle of a calm pool entering an AIR cell.
+## unchanged, no particle of a calm pool entering an AIR cell; under R26
+## (Task 9e: the correction pulls an under-full interior cell closed)
+## both replays moved once more with every fact held (9 and row 7, 22
+## and row 7), since the hole a tracer leaves behind, its cell at seven
+## particles under a full one, is now pulled closed, where at 6a2a8a1
+## the hashes were 677559548596672284 and -5181342446152055649; the pool
+## pins are unchanged again (a packed pool at rest has no deficit).
 const TRACER_SUBSTEP := 60
 const BUBBLE_FIRST_MOVE := 9
 const BUBBLE_ROW := 7
-const BUBBLE_HASH := 677559548596672284
+const BUBBLE_HASH := 2861234556567770872
 const MERCURY_FIRST_MOVE := 22
 const MERCURY_ROW := 7
-const MERCURY_HASH := -5181342446152055649
+const MERCURY_HASH := -8701386112011760305
 ## Pinned by replay at af702c9 (the commit that adds the mass rule of ruling
 ## R24, Task 9b's third fix round): the substep at which the layered
 ## pool's changed flag clears from the cold start and the state hash
@@ -91,6 +97,35 @@ const MERCURY_HASH := -5181342446152055649
 ## moved (rest 8).
 const LAYERED_REST := 8
 const LAYERED_HASH := 5598777137693291749
+## The disturbed scenes of probe 2b (tests/perf/liquids/settle_probe.gd,
+## plan Tasks 9c to 9e) at the column's size, pinned by replay at the
+## commit of ruling R26 (Task 9e; the commit after it names the hash): the
+## splash, one water particle of SPAWN_AMOUNT_Q at rest at the centre of
+## cell (CENTRE_COL, DROP_ROW) over the calm pool from the hand-set p, and
+## the pour, the spigot at that point aimed (0, POS_ONE) at rate_q
+## POUR_RATE for tick 0 and off from tick 1 (twelve particles of a third of
+## SPAWN_AMOUNT_Q); for each the substep at which the pool rests (the
+## changed verdict clear and every velocity 0, the probe's reading), the
+## state hash then and the particles above the original surface row at
+## rest (the films of rulings R25 and R26); and the sink, Task 9b's lone
+## mercury tracer (the first slot of cell (CENTRE_COL, TOP_ROW)) from the
+## hand-set p, which rests only under R26, with the tracer's row at rest.
+## SCENE_LIMIT bounds the search.
+const SCENE_SPLASH := 0
+const SCENE_POUR := 1
+const SCENE_SINK := 2
+const DROP_ROW := 1
+const POUR_RATE := FixedMath.FRAC_ONE / 2
+const SCENE_LIMIT := 600
+const SPLASH_REST := 120
+const SPLASH_HASH := -1213590580724433601
+const SPLASH_ABOVE := 1
+const POUR_REST := 187
+const POUR_HASH := 4897712302722264255
+const POUR_ABOVE := 5
+const TRACER_REST := 138
+const TRACER_HASH := 7411580745302388603
+const TRACER_ABOVE := 2
 
 
 static func run_tests() -> Array:
@@ -99,6 +134,9 @@ static func run_tests() -> Array:
 		_test_twin_bubble_rises(),
 		_test_twin_mercury_sinks(),
 		_test_twin_layered_pool_rests(),
+		_test_twin_splash_rests(),
+		_test_twin_pour_rests(),
+		_test_twin_lone_tracer_pool_rests(),
 	]
 
 
@@ -191,9 +229,11 @@ static func _sorted(s: LiquidState) -> bool:
 
 
 static func _displaced(s: LiquidState, start: PackedInt32Array) -> int:
-	## The count of particles whose position differs from start's.
+	## The count of particles whose position differs from start's, over the
+	## particles start holds (a particle appended since, the pour's, is not
+	## displaced but spawned).
 	var n := 0
-	for i in range(s.live):
+	for i in range(mini(s.live, start.size() / LiquidConstants.PARTICLE_WORDS)):
 		var base := i * LiquidConstants.PARTICLE_WORDS
 		if (s.particles[base + LiquidConstants.W_POS_X] != start[base + LiquidConstants.W_POS_X]
 				or s.particles[base + W_POS_Y] != start[base + W_POS_Y]):
@@ -429,3 +469,174 @@ static func _test_twin_layered_pool_rests() -> Dictionary:
 		PARTICLES, LAYERED_REST, LAYERED_HASH, LAYERED_REST, LAYERED_REST + SUBSTEPS,
 		s.live, rest, cold_hash, str(hash_first != hash_start), displaced, str(sorted), str(cold_counts), held_hash, str(held_counts)]
 	return H.result("twin_layered_pool_rests", ok, msg)
+
+
+static func _max_vel(s: LiquidState) -> int:
+	## The largest |vel_x| or |vel_y| over the live particles.
+	var m := 0
+	for i in range(s.live):
+		if s.particle(i, W_AMOUNT) == 0:
+			continue
+		m = maxi(m, maxi(absi(s.particle(i, LiquidConstants.W_VEL_X)), absi(s.particle(i, LiquidConstants.W_VEL_Y))))
+	return m
+
+
+static func _above(s: LiquidState) -> int:
+	## The live particles in a row above TOP_ROW.
+	var n := 0
+	for i in range(s.live):
+		if s.particle(i, W_AMOUNT) != 0 and _row(s, i) < TOP_ROW:
+			n += 1
+	return n
+
+
+static func _event(on: bool) -> Dictionary:
+	## The pour's spigot event (design 6.7): water at the centre of cell
+	## (CENTRE_COL, DROP_ROW), aimed straight down at POS_ONE per tick,
+	## rate_q POUR_RATE, on or off.
+	return {"on": on, "x_q": CENTRE_COL * POS_ONE + POS_ONE / 2, "y_q": DROP_ROW * POS_ONE + POS_ONE / 2,
+		"vel_x_q": 0, "vel_y_q": POS_ONE, "substance": H.WATER, "rate_q": POUR_RATE}
+
+
+static func _scene(scene: int, skip: bool) -> Dictionary:
+	## The calm pool from the hand-set p: for SCENE_SPLASH with the
+	## droplet at rest at the centre of cell (CENTRE_COL, DROP_ROW), for
+	## SCENE_SINK with the mercury tracer in the first slot of (CENTRE_COL,
+	## TOP_ROW) in place of a water, for SCENE_POUR as it is (the spigot is
+	## applied by _drive); returns the solver and the tracer's index (-1).
+	var solver := _fresh()
+	solver.skip_enabled = skip
+	var tracer := _fill(solver, H.MERCURY if scene == SCENE_SINK else 0, LIQUID, TOP_ROW)
+	_set_hydrostatic(solver.state)
+	if scene == SCENE_SPLASH:
+		var props := L.props()
+		var world := CellWorld.new(WIDTH, HEIGHT)
+		L.add(solver.state, CENTRE_COL * POS_ONE + POS_ONE / 2, DROP_ROW * POS_ONE + POS_ONE / 2, 0, 0,
+			H.WATER, LIQUID, SPAWN, world.ambient_energy_of(SPAWN, H.WATER, props))
+	return {"solver": solver, "tracer": tracer}
+
+
+static func _drive(solver: LiquidTwinSolver, pour: bool, first: int, count: int) -> int:
+	## Substeps first to first + count - 1 of the run as the boundary
+	## drives them: at a tick's first substep an apply with no edits, no
+	## spawns and the spigot event, on for the pour's tick 0 and off
+	## otherwise (an off spigot wakes nothing), then run_substeps(substep,
+	## 1) with the index within the tick; returns the first substep (from
+	## 1) at which the verdict is clear and every velocity 0, -1 for none.
+	var no_spawns: Array[Dictionary] = []
+	var rest := -1
+	for k in range(first, first + count):
+		var tick := k / SUBSTEPS
+		var sub := k - tick * SUBSTEPS
+		if sub == 0:
+			solver.apply(LiquidEdits.new(), no_spawns, _event(pour and tick == 0), tick)
+		solver.run_substeps(sub, 1)
+		var s := solver.state
+		if rest < 0 and s.changed[1 - s.flag] == 0 and _max_vel(s) == 0:
+			rest = k + 1
+	return rest
+
+
+static func _scene_test(test_name: String, scene: int, pin_rest: int, pin_hash: int, pin_above: int, pin_row: int) -> Dictionary:
+	## The scene run one substep at a time to rest or SCENE_LIMIT with the
+	## skip on, then a tick with the skip (skipped whole), then a skip-off
+	## twin driven rest + 12 substeps (the fixed point, exact P5); the
+	## vacuity guard is that particles were displaced (and, for the pour,
+	## spawned; for the sink, the tracer's row at rest is pin_row, the
+	## floor).
+	var pour := scene == SCENE_POUR
+	var built := _scene(scene, true)
+	var cold: LiquidTwinSolver = built["solver"]
+	var tracer: int = built["tracer"]
+	var s := cold.state
+	var start := s.particles.duplicate()
+	var live_start := s.live
+	var rest := -1
+	for k in range(SCENE_LIMIT):
+		rest = _drive(cold, pour, k, 1)
+		if rest > 0:
+			break
+	var cold_hash := cold.state_hash()
+	var displaced := _displaced(s, start)
+	var above := _above(s)
+	var cold_counts: Array[int] = [-1, -1]
+	var held_hash := 0
+	var held_counts: Array[int] = [-1, -1]
+	if rest > 0:
+		_drive(cold, pour, rest, SUBSTEPS)
+		cold_counts = [cold.substeps_run(), cold.substeps_skipped()]
+		var held_built := _scene(scene, false)
+		var held: LiquidTwinSolver = held_built["solver"]
+		_drive(held, pour, 0, rest + SUBSTEPS)
+		held_hash = held.state_hash()
+		held_counts = [held.substeps_run(), held.substeps_skipped()]
+	var spawned := s.live == live_start + SUBSTEPS if pour else s.live == live_start
+	var row := _row(s, tracer) if tracer >= 0 else -1
+	var ok := (rest == pin_rest and cold_hash == pin_hash and displaced > 0 and spawned and above == pin_above and row == pin_row
+		and cold_counts == [pin_rest, SUBSTEPS] and held_hash == pin_hash and held_counts == [pin_rest + SUBSTEPS, 0])
+	var msg := "expected rest at substep %d with hash %d, particles displaced and %s, %d above row %d, the tracer's row %d, then counts [%d, 12]; the skip-off twin at the same hash with counts [%d, 0]; got rest %d, hash %d, displaced %d, live %d (from %d), above %d, row %d, counts %s; held hash %d, counts %s" % [
+		pin_rest, pin_hash, "twelve spawned" if pour else "none spawned", pin_above, TOP_ROW, pin_row, pin_rest, pin_rest + SUBSTEPS,
+		rest, cold_hash, displaced, s.live, live_start, above, row, str(cold_counts), held_hash, str(held_counts)]
+	return H.result(test_name, ok, msg)
+
+
+static func _test_twin_splash_rests() -> Dictionary:
+	## Scene A of probe 2b at the column's size (design 6.4 as amended
+	## 2026-11-09, rulings R25 and R26; tests/perf/liquids/REPORT.md): one
+	## water particle of SPAWN_AMOUNT_Q at rest at the centre of cell (3,
+	## 1), two and a half cells over the calm pool's surface row, falls in
+	## (the pool holds 337 particles, one more than its 42 cells seat at
+	## eight). Under the laws before R25 the ninth particle cycled for ever
+	## between the density correction's throw out of a full surface cell
+	## and free fall back into it (probe 2b's pump); under R25 a particle
+	## in an AIR cell over a full cell is carried, blended and given no
+	## gravity, and under R26 the holes a disturbance opens are pulled
+	## closed, so the pool rests: the verdict clears with every velocity 0
+	## at substep SPLASH_REST with the hash SPLASH_HASH (pinned by replay at
+	## the commit the constants name), SPLASH_ABOVE particle resting above
+	## the original surface row as a film, the next tick skipped whole
+	## ([SPLASH_REST, 12]) and a skip-off twin at the same hash after
+	## SPLASH_REST + 12 substeps; particles were displaced (the droplet and
+	## the pool's) and none spawned. Break: give gravity to every AIR-cell
+	## particle (no rest within SCENE_LIMIT), skip a carried particle in
+	## stage 13 (the same), or change any stage's law (the hash moves).
+	return _scene_test("twin_splash_rests", SCENE_SPLASH, SPLASH_REST, SPLASH_HASH, SPLASH_ABOVE, -1)
+
+
+static func _test_twin_pour_rests() -> Dictionary:
+	## Scene B of probe 2b at the column's size (design 9 scenario 1, the
+	## spigot stopping; 6.4 as amended; rulings R25 and R26): the spigot at
+	## the centre of cell (3, 1) aimed (0, POS_ONE) at rate_q FRAC_ONE / 2
+	## for tick 0 (twelve particles of 43_690 or 43_691, half a cell of
+	## water, through LiquidTwinSolver.apply with the event of design 6.7)
+	## and off from tick 1: the stream hits at about two cells per tick,
+	## the pool sloshes and rests at substep POUR_REST with the hash
+	## POUR_HASH (pinned by replay at the commit the constants name),
+	## POUR_ABOVE particles resting above the original surface row as
+	## films, the next tick skipped whole and a skip-off twin at the same
+	## hash after POUR_REST + 12; twelve particles spawned and particles
+	## displaced. The user's "once the spigot stops, the pool calms over a
+	## few seconds" (section 1), as an integer fact. Break: as
+	## twin_splash_rests, or spawn while off (live reads more than 348).
+	return _scene_test("twin_pour_rests", SCENE_POUR, POUR_REST, POUR_HASH, POUR_ABOVE, -1)
+
+
+static func _test_twin_lone_tracer_pool_rests() -> Dictionary:
+	## Scene C of probe 2b at the column's size (design 6.4 and 6.6 as
+	## amended 2026-11-09; rulings R24 to R26; Task 9b's open question): the
+	## pool with the mercury tracer in the first slot of (3, 4) from the
+	## hand-set p. The tracer sinks to the floor (twin_mercury_sinks pins
+	## its way) and its passage loosens the pool, a cell at nine particles
+	## pushing water up ahead of it and a cell at seven left behind; under
+	## the laws before R26 that pool never rested (not within 1200 substeps
+	## under R24, nor under R25: REPORT.md, the pump of the holes), under
+	## R26 the correction pulls the holes closed and it rests at substep
+	## TRACER_REST with the hash TRACER_HASH (pinned by replay at the commit
+	## the constants name), the tracer in row BOTTOM_ROW at rest, TRACER_ABOVE
+	## particles above the original surface row, the next tick skipped
+	## whole and a skip-off twin at the same hash after TRACER_REST + 12;
+	## particles displaced, none spawned. Break: pull on every under-full
+	## cell, the surface's included (the surface row's partial cells are
+	## drawn on and the pool does not rest), drop the pull (no rest within
+	## SCENE_LIMIT), or change any stage's law (the hash moves).
+	return _scene_test("twin_lone_tracer_pool_rests", SCENE_SINK, TRACER_REST, TRACER_HASH, TRACER_ABOVE, BOTTOM_ROW)

@@ -92,12 +92,13 @@ static func max_abs(a: PackedInt32Array) -> int:
 
 
 static func fluid_residual_max(s: LiquidState, stiffness: int) -> int:
-	## The largest |outflow - target| over the TYPE_FLUID cells of the
+	## The largest |outflow + correction| over the TYPE_FLUID cells of the
 	## current faces: outflow the divergence stage 7 forms, u[x + 1, y] -
-	## u[x, y] + v[x, y + 1] - v[x, y], and target the density correction it
-	## took, ((fill_all - FRAC_ONE) * stiffness) >> 20 for an overfilled
-	## cell and 0 otherwise. The solve makes outflow - target 0 in every
-	## FLUID cell, so after the gradient this is the divergence it did not
+	## u[x, y] + v[x, y + 1] - v[x, y], and correction the density
+	## correction's term at the given stiffness (LiqDivergence.correction:
+	## the excess pushed, an interior deficit pulled since ruling R26, 0
+	## otherwise). The solve makes outflow + correction 0 in every FLUID
+	## cell, so after the gradient this is the divergence it did not
 	## remove, the stopping rule's quanta for a converged solve.
 	var m := 0
 	for y in range(s.height):
@@ -106,30 +107,25 @@ static func fluid_residual_max(s: LiquidState, stiffness: int) -> int:
 			if s.type[c] != FLUID:
 				continue
 			var d := (s.u[s.u_index(x + 1, y)] - s.u[s.u_index(x, y)]
-				+ s.v[s.v_index(x, y + 1)] - s.v[s.v_index(x, y)])
-			var excess := s.fill_all[c] - FixedMath.FRAC_ONE
-			if excess > 0:
-				d -= (excess * stiffness) >> FixedMath.FRAC_SHIFT
+				+ s.v[s.v_index(x, y + 1)] - s.v[s.v_index(x, y)]
+				+ LiqDivergence.correction(s, c, stiffness))
 			m = maxi(m, absi(d))
 	return m
 
 
 func _restiffen(s: LiquidState) -> void:
 	## Stage 7's density correction at density_stiffness_q in place of the
-	## constant: LiqDivergence took ((fill_all - FRAC_ONE) *
-	## DENSITY_STIFFNESS_Q) >> 20 from every overfilled TYPE_FLUID cell's
-	## divergence; this adds that term back and takes the candidate's, so
-	## at the constant it changes nothing.
+	## constant: LiqDivergence added its term at DENSITY_STIFFNESS_Q to
+	## every TYPE_FLUID cell's divergence (LiqDivergence.correction, both
+	## sides of the target); this takes that term out and adds the
+	## candidate's, so at the constant it changes nothing.
 	if density_stiffness_q == LiquidConstants.DENSITY_STIFFNESS_Q:
 		return
 	for c in range(s.cell_count):
 		if s.type[c] != FLUID:
 			continue
-		var excess := s.fill_all[c] - FixedMath.FRAC_ONE
-		if excess > 0:
-			var at_constant := (excess * LiquidConstants.DENSITY_STIFFNESS_Q) >> FixedMath.FRAC_SHIFT
-			var at_candidate := (excess * density_stiffness_q) >> FixedMath.FRAC_SHIFT
-			LiquidState.store(s.div, c, s.div[c] + at_constant - at_candidate)
+		LiquidState.store(s.div, c, s.div[c] - LiqDivergence.correction(s, c, LiquidConstants.DENSITY_STIFFNESS_Q)
+			+ LiqDivergence.correction(s, c, density_stiffness_q))
 
 
 func _g2p(s: LiquidState) -> void:
