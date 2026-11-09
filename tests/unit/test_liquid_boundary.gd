@@ -1,0 +1,939 @@
+class_name TestLiquidBoundary
+extends RefCounted
+## Unit tests for the twin's tick boundary (liquids design 2026-11-02,
+## sections 3, 5, 7.2, 7.3 and 8; plan Task 10; rulings R9, R10 and R18 of
+## the plan's ledger): the merge readback (the slots per (substance, kind)
+## in id order, the fifth key's overflow, the velocity field, the escaped
+## list, the spigot sums, the changed flag), the edits (the remove walk,
+## the energy partition, the motion flag of R18), compaction, the hashed
+## spawns, the merge and the split of design 5, and the solver's readback
+## skip, save, load and hash (P6, P7). Every expected quantum is derived by
+## hand in its test's comment (exact T1) except a spawn's position and a
+## split's axis, which FixedMath.hash32 fixes (P2) and the test derives
+## through the same hash, on grids of a few cells (design 9). The stage
+## tests build a LiquidState through LiquidTestHelpers and run the stages
+## by hand; the solver tests drive a LiquidTwinSolver over the fixture's
+## substances with the wall ring as its mask.
+
+const H := preload("res://tests/unit/cell_test_helpers.gd")
+const L := preload("res://tests/unit/liquid_test_helpers.gd")
+
+const POS_ONE := FixedMath.POS_ONE
+const HALF := FixedMath.POS_ONE / 2
+const FRAC_ONE := FixedMath.FRAC_ONE
+const SPAWN := LiquidConstants.SPAWN_AMOUNT_Q
+const SLOTS := LiquidConstants.MERGE_SLOTS
+const LIQUID := LiquidConstants.KIND_LIQUID
+const GAS := LiquidConstants.KIND_GAS
+const SEDIMENT := LiquidConstants.KIND_SEDIMENT
+const WORDS := LiquidConstants.PARTICLE_WORDS
+const W_POS_X := LiquidConstants.W_POS_X
+const W_POS_Y := LiquidConstants.W_POS_Y
+const W_VEL_X := LiquidConstants.W_VEL_X
+const W_VEL_Y := LiquidConstants.W_VEL_Y
+const W_SUBSTANCE := LiquidConstants.W_SUBSTANCE
+const W_KIND := LiquidConstants.W_KIND
+const W_AMOUNT := LiquidConstants.W_AMOUNT
+const W_ENERGY := LiquidConstants.W_ENERGY
+const W_SOLUTE_A := LiquidConstants.W_SOLUTE_A
+const W_SOLUTE_AMT_A := LiquidConstants.W_SOLUTE_AMT_A
+const W_SOLUTE_B := LiquidConstants.W_SOLUTE_B
+const W_SOLUTE_AMT_B := LiquidConstants.W_SOLUTE_AMT_B
+const W_CARRY_X := LiquidConstants.W_CARRY_X
+const W_CARRY_Y := LiquidConstants.W_CARRY_Y
+const SUBSTEPS := LiquidConstants.SUBSTEPS_PER_TICK
+
+
+static func run_tests() -> Array:
+	return [
+		_test_merge_order_free(),
+		_test_merge_slots_substance_order(),
+		_test_merge_fifth_substance_overflows(),
+		_test_merge_velocity_field(),
+		_test_apply_remove_walk_quanta(),
+		_test_apply_remove_dead_particle_gives_all(),
+		_test_apply_set_energy_partition(),
+		_test_compact_stable_prefix(),
+		_test_spawn_positions_hashed(),
+		_test_merge_above_merges_lowest_pair(),
+		_test_split_below_halves(),
+		_test_merge_escaped_list_order(),
+		_test_apply_energy_edit_keeps_flag_clear(),
+		_test_twin_save_load_hash(),
+		_test_twin_hash_covers_pressure(),
+	]
+
+
+static func _solver(w: int, h: int, run_seed: int) -> LiquidTwinSolver:
+	## A w by h twin solver over the fixture's substances with the wall
+	## ring (the obstacle mask of LiquidTestHelpers.state) uploaded as its
+	## mask.
+	var solver := LiquidTwinSolver.new()
+	solver.setup(w, h, L.props(), run_seed)
+	solver.set_obstacles(L.state(w, h).obstacle)
+	return solver
+
+
+static func _event(on: bool, x_q: int, y_q: int, vy: int, rate: int) -> Dictionary:
+	## A spigot event (design 6.7) of water at (x_q, y_q), aimed (0, vy)
+	## at rate per tick.
+	return {"on": on, "x_q": x_q, "y_q": y_q, "vel_x_q": 0, "vel_y_q": vy, "substance": H.WATER, "rate_q": rate}
+
+
+static func _off() -> Dictionary:
+	## A spigot event that is off.
+	return _event(false, 0, 0, 0, 0)
+
+
+static func _add_at(s: LiquidState, cell_x: int, cell_y: int, sub: int, kind: int, amount: int, energy: int) -> int:
+	## A particle at the centre of cell (cell_x, cell_y) with velocity 0.
+	return L.add(s, cell_x * POS_ONE + HALF, cell_y * POS_ONE + HALF, 0, 0, sub, kind, amount, energy)
+
+
+static func _amounts(s: LiquidState) -> Array[int]:
+	## Every particle's amount in index order.
+	var a: Array[int] = []
+	for i in range(s.live):
+		a.append(s.particle(i, W_AMOUNT))
+	return a
+
+
+static func _energies(s: LiquidState) -> Array[int]:
+	## Every particle's energy in index order.
+	var a: Array[int] = []
+	for i in range(s.live):
+		a.append(s.particle(i, W_ENERGY))
+	return a
+
+
+static func _cell_slots(r: BridgeReadback, cell: int) -> Array[int]:
+	## The cell's four slots as [substance, kind, count, amount, energy]
+	## in slot order, twenty ints.
+	var a: Array[int] = []
+	for k in range(SLOTS):
+		var at := cell * SLOTS + k
+		a.append_array([r.slot_substance[at], r.slot_kind[at], r.slot_count[at], r.slot_amount[at], r.slot_energy[at]])
+	return a
+
+
+static func _test_merge_order_free() -> Dictionary:
+	## The merge is order-free (design 7.2, exact P3): the scatter into the
+	## (cell, substance, kind) scratch is a sum, and the compaction walks
+	## the scratch in id order, so the same particles appended in two
+	## orders give equal slots and an equal overflow. On a 5x4 state, cell
+	## A = (1, 1) = 6 holds six particles at its centre: water LIQUID
+	## 100_000 at energy 1000 and water LIQUID 50_000 at 500 (one key:
+	## amount 150_000, energy 1500, count 2), each carrying the solute IRON
+	## (id 6) at 700 and 300 in its first solute slot (one solute id for the
+	## key: solute_a 6 with the amount 1000, solute_b 0), steam GAS 30_000
+	## at 300, sand SEDIMENT 20_000 at 200, ash SEDIMENT 10_000 at 100 and
+	## mercury LIQUID 40_000 at 400: five keys, so the four lowest ids take
+	## the slots in id order, [(2, SEDIMENT), (3, SEDIMENT), (4, LIQUID),
+	## (5, GAS)] with the amounts [20_000, 10_000, 150_000, 30_000], the
+	## energies [200, 100, 1500, 300] and the counts [1, 1, 2, 1], and
+	## mercury, the fifth, goes to overflow as {cell 6, substance 8, kind
+	## LIQUID, amount 40_000, energy 400}. State b holds the same six
+	## appended in the reverse order; every slot column, the overflow and
+	## live (6) are equal between the two. Break: compact in the order of
+	## first appearance (b's slots would start with mercury), or take the
+	## solute id from the last particle seen instead of summing by id.
+	var a := L.state(5, 4)
+	var b := L.state(5, 4)
+	var specs: Array[PackedInt32Array] = [
+		PackedInt32Array([H.WATER, LIQUID, 100_000, 1000, 700]),
+		PackedInt32Array([H.WATER, LIQUID, 50_000, 500, 300]),
+		PackedInt32Array([H.STEAM, GAS, 30_000, 300, 0]),
+		PackedInt32Array([H.SAND, SEDIMENT, 20_000, 200, 0]),
+		PackedInt32Array([H.ASH, SEDIMENT, 10_000, 100, 0]),
+		PackedInt32Array([H.MERCURY, LIQUID, 40_000, 400, 0]),
+	]
+	for k in range(specs.size()):
+		_add_spec(a, specs[k])
+		_add_spec(b, specs[specs.size() - 1 - k])
+	var ra := LiqMerge.run(a)
+	var rb := LiqMerge.run(b)
+	var columns_equal := (ra.slot_substance == rb.slot_substance and ra.slot_kind == rb.slot_kind
+		and ra.slot_count == rb.slot_count and ra.slot_amount == rb.slot_amount and ra.slot_energy == rb.slot_energy
+		and ra.slot_solute_a == rb.slot_solute_a and ra.slot_solute_amt_a == rb.slot_solute_amt_a
+		and ra.slot_solute_b == rb.slot_solute_b and ra.slot_solute_amt_b == rb.slot_solute_amt_b
+		and ra.overflow == rb.overflow and ra.live == rb.live)
+	var slots := _cell_slots(ra, 6)
+	var expected_slots: Array[int] = [
+		H.SAND, SEDIMENT, 1, 20_000, 200,
+		H.ASH, SEDIMENT, 1, 10_000, 100,
+		H.WATER, LIQUID, 2, 150_000, 1500,
+		H.STEAM, GAS, 1, 30_000, 300,
+	]
+	var water_slot := 6 * SLOTS + 2
+	var solutes: Array[int] = [ra.slot_solute_a[water_slot], ra.slot_solute_amt_a[water_slot],
+		ra.slot_solute_b[water_slot], ra.slot_solute_amt_b[water_slot]]
+	var expected_overflow: Array[Dictionary] = [{"cell": 6, "substance": H.MERCURY, "kind": LIQUID, "amount": 40_000, "energy": 400}]
+	var ok := (columns_equal and slots == expected_slots and solutes == [H.IRON, 1000, 0, 0]
+		and ra.overflow == expected_overflow and ra.live == 6)
+	var msg := "expected equal slot columns, overflow and live between the two orders, cell 6's slots %s, the water slot's solutes [6, 1000, 0, 0] and the overflow %s; got equal %s, slots %s, solutes %s, overflow %s, live %d and %d" % [
+		str(expected_slots), str(expected_overflow), str(columns_equal), str(slots), str(solutes), str(ra.overflow), ra.live, rb.live]
+	return H.result("merge_order_free", ok, msg)
+
+
+static func _add_spec(s: LiquidState, spec: PackedInt32Array) -> void:
+	## A particle of [substance, kind, amount, energy, iron solute amount]
+	## at the centre of cell (1, 1), the solute IRON in its first slot when
+	## the amount is above 0.
+	var i := _add_at(s, 1, 1, spec[0], spec[1], spec[2], spec[3])
+	if spec[4] > 0:
+		s.set_particle(i, W_SOLUTE_A, H.IRON)
+		s.set_particle(i, W_SOLUTE_AMT_A, spec[4])
+
+
+static func _test_merge_slots_substance_order() -> Dictionary:
+	## The slots are keyed by (substance, kind) in substance-id order then
+	## kind order (design 7.2, exact P3), an empty slot's substance 0, and
+	## the readback's helpers read them. On a 5x4 state, cell B = (2, 1) = 7
+	## holds, appended in this order, water LIQUID SPAWN_AMOUNT_Q at energy
+	## 10, steam GAS SPAWN_AMOUNT_Q at 20, sand SEDIMENT SPAWN_AMOUNT_Q at
+	## 30 and sand LIQUID 1000 at 40 (the brief's three ids 4, 5, 2 plus
+	## sand in a second kind, so the kind order within an id shows), and a
+	## dead water (amount 0, energy 999), which the scatter skips (ruling
+	## R10). The four slots of cell 7, at 28 to 31, read [(2, LIQUID, 1,
+	## 1000, 40), (2, SEDIMENT, 1, 131_072, 30), (4, LIQUID, 1, 131_072,
+	## 10), (5, GAS, 1, 131_072, 20)]: the dead water adds neither to the
+	## count nor to the energy. slot_index gives 28 for (7, SAND, LIQUID),
+	## 29 for (7, SAND, SEDIMENT), 30 for (7, WATER, LIQUID), 31 for (7,
+	## STEAM, GAS), -1 for (7, STEAM, LIQUID) and -1 for (6, WATER, LIQUID)
+	## (cell 6 is empty: its four slots read substance 0). cell_fill_liquid(7)
+	## is the liquid and sediment slots' sum, 1000 + 2 * 131_072 = 263_144,
+	## the bubble excluded; cell_energy(7) is 100; both read 0 for cell 6.
+	## The readback is 5 by 4 with live 5 (the dead slot counts until
+	## compaction), 20 velocity entries per axis and 80 slot entries per
+	## column; changed reads the previous substep's verdict, changed[1 -
+	## flag], false here and true once that word is set by hand. Break:
+	## order the slots by kind first ((2, LIQUID), (4, LIQUID), (5, GAS),
+	## (2, SEDIMENT)), count a dead particle (the water slot's count 2 and
+	## energy 1009), count the bubble in cell_fill_liquid (394_216), or
+	## read changed from the word the next substep writes.
+	var s := L.state(5, 4)
+	_add_at(s, 2, 1, H.WATER, LIQUID, SPAWN, 10)
+	_add_at(s, 2, 1, H.STEAM, GAS, SPAWN, 20)
+	_add_at(s, 2, 1, H.SAND, SEDIMENT, SPAWN, 30)
+	_add_at(s, 2, 1, H.SAND, LIQUID, 1000, 40)
+	_add_at(s, 2, 1, H.WATER, LIQUID, 0, 999)
+	var r := LiqMerge.run(s)
+	var slots := _cell_slots(r, 7)
+	var expected_slots: Array[int] = [
+		H.SAND, LIQUID, 1, 1000, 40,
+		H.SAND, SEDIMENT, 1, SPAWN, 30,
+		H.WATER, LIQUID, 1, SPAWN, 10,
+		H.STEAM, GAS, 1, SPAWN, 20,
+	]
+	var got: Array[int] = [
+		r.slot_index(7, H.SAND, LIQUID), r.slot_index(7, H.SAND, SEDIMENT), r.slot_index(7, H.WATER, LIQUID),
+		r.slot_index(7, H.STEAM, GAS), r.slot_index(7, H.STEAM, LIQUID), r.slot_index(6, H.WATER, LIQUID),
+		r.cell_fill_liquid(7), r.cell_energy(7), r.cell_fill_liquid(6), r.cell_energy(6),
+		r.slot_substance[24] + r.slot_substance[25] + r.slot_substance[26] + r.slot_substance[27],
+		r.width, r.height, r.live, r.vel_x.size(), r.vel_y.size(), r.slot_substance.size(), r.slot_energy.size(),
+		1 if r.changed else 0,
+	]
+	s.changed[1 - s.flag] = 1
+	var again := LiqMerge.run(s)
+	got.append(1 if again.changed else 0)
+	var expected: Array[int] = [28, 29, 30, 31, -1, -1, 263_144, 100, 0, 0, 0, 5, 4, 5, 20, 20, 80, 80, 0, 1]
+	var ok := slots == expected_slots and got == expected
+	var msg := "expected cell 7's slots %s and [the six slot_index readings, cell 7's fill_liquid and energy, cell 6's, cell 6's substance sum, width, height, live, the two velocity sizes, two slot column sizes, changed before and after the verdict word is set] = %s; got %s and %s" % [
+		str(expected_slots), str(expected), str(slots), str(got)]
+	return H.result("merge_slots_substance_order", ok, msg)
+
+
+static func _test_merge_fifth_substance_overflows() -> Dictionary:
+	## A fifth key in a cell goes to the overflow list with nothing dropped
+	## (design 7.2: the build step logs it and raises MERGE_SLOTS), and the
+	## energy sum takes two words (design B3). On a 5x4 state, cell A = (1,
+	## 1) = 6 holds mercury LIQUID 55_555 at energy 5 (appended first),
+	## then sand SEDIMENT 11_111 at 1, ash SEDIMENT 22_222 at 2, water
+	## LIQUID 33_333 at 3 and steam GAS 44_444 at 4: the slots take ids 2,
+	## 3, 4, 5 in order, [(2, SEDIMENT, 1, 11_111, 1), (3, SEDIMENT, 1,
+	## 22_222, 2), (4, LIQUID, 1, 33_333, 3), (5, GAS, 1, 44_444, 4)], and
+	## the overflow holds one entry, {cell 6, substance 8, kind LIQUID,
+	## amount 55_555, energy 5}; the slots' amounts plus the overflow's sum
+	## to the particles' 166_665. Cell B = (2, 1) = 7 holds three waters at
+	## the energies 2_147_483_647, 2_147_483_647 and 2, whose sum 2^32 =
+	## 4_294_967_296 passes a word: the scratch's words at merge_index(7,
+	## WATER, LIQUID) read (1, 0) after the merge (the scratch is zeroed at
+	## the next merge's start, not after), and the slot's energy, joined by
+	## to_i64, is 4_294_967_296 with the count 3 and the amount 3 *
+	## 131_072 = 393_216. Break: drop the fifth key (the sum 111_110),
+	## overflow the first key seen instead of the fifth in id order (sand),
+	## or keep the energy sum in one word (the slot would read 0).
+	var s := L.state(5, 4)
+	_add_at(s, 1, 1, H.MERCURY, LIQUID, 55_555, 5)
+	_add_at(s, 1, 1, H.SAND, SEDIMENT, 11_111, 1)
+	_add_at(s, 1, 1, H.ASH, SEDIMENT, 22_222, 2)
+	_add_at(s, 1, 1, H.WATER, LIQUID, 33_333, 3)
+	_add_at(s, 1, 1, H.STEAM, GAS, 44_444, 4)
+	_add_at(s, 2, 1, H.WATER, LIQUID, SPAWN, 2_147_483_647)
+	_add_at(s, 2, 1, H.WATER, LIQUID, SPAWN, 2_147_483_647)
+	_add_at(s, 2, 1, H.WATER, LIQUID, SPAWN, 2)
+	var r := LiqMerge.run(s)
+	var slots := _cell_slots(r, 6)
+	var expected_slots: Array[int] = [
+		H.SAND, SEDIMENT, 1, 11_111, 1,
+		H.ASH, SEDIMENT, 1, 22_222, 2,
+		H.WATER, LIQUID, 1, 33_333, 3,
+		H.STEAM, GAS, 1, 44_444, 4,
+	]
+	var expected_overflow: Array[Dictionary] = [{"cell": 6, "substance": H.MERCURY, "kind": LIQUID, "amount": 55_555, "energy": 5}]
+	var total := 0
+	for k in range(SLOTS):
+		total += r.slot_amount[6 * SLOTS + k]
+	var over: Dictionary = r.overflow[0] if r.overflow.size() == 1 else {}
+	var over_amount: int = over.get("amount", 0)
+	total += over_amount
+	var at := s.merge_index(7, H.WATER, LIQUID)
+	var water := 7 * SLOTS
+	var got: Array[int] = [total, s.merge_energy_hi[at], s.merge_energy_lo[at],
+		r.slot_energy[water], r.slot_count[water], r.slot_amount[water], r.slot_substance[water], r.slot_kind[water]]
+	var expected: Array[int] = [166_665, 1, 0, 4_294_967_296, 3, 393_216, H.WATER, LIQUID]
+	var ok := slots == expected_slots and r.overflow == expected_overflow and got == expected
+	var msg := "expected cell 6's slots %s, the overflow %s and [the amount total, cell 7's scratch energy words, its slot's energy, count, amount, substance, kind] = %s; got %s, %s and %s" % [
+		str(expected_slots), str(expected_overflow), str(expected), str(slots), str(r.overflow), str(got)]
+	return H.result("merge_fifth_substance_overflows", ok, msg)
+
+
+static func _test_merge_velocity_field() -> Dictionary:
+	## The velocity field (design 7.2): per cell the mean of its two u
+	## faces and of its two v faces, each pair's sum divided by 2 by
+	## orientation (design B5: the magnitude floored, the sign restored).
+	## On a 4x4 state with the faces set by hand, u(1, 1) = 6 at 100, u(2,
+	## 1) = 7 at 200, u(3, 1) = 8 at -5, v(1, 1) = 5 at -300, v(2, 2) = 10
+	## at -5 and v(2, 3) = 14 at -6 (u(x, y) = y * 5 + x is the face left
+	## of cell (x, y), v(x, y) = y * 4 + x the face above it): cell (1, 1)
+	## = 5 reads vel_x = (100 + 200) / 2 = 150 and vel_y = (-300 + 0) / 2
+	## = -150 (the brief's case); cell (2, 1) = 6, sharing face 7, reads
+	## (200 - 5) / 2 = 195 / 2 = 97 and (0 - 5) / 2 = -2 by orientation,
+	## where a floor would give -3; cell (3, 1) = 7 reads (-5 + 0) / 2 =
+	## -2 and 0; cell (2, 2) = 10 reads 0 and (-5 - 6) / 2 = -11 / 2 = -5
+	## (a floor -6); cell (2, 3) = 14 reads 0 and (-6 + 0) / 2 = -3; the
+	## faces are shared, so cell (0, 1) = 4 reads (0 + 100) / 2 = 50 and
+	## cell (1, 0) = 1 reads vel_y (0 - 300) / 2 = -150; every other cell
+	## 0, so the totals are 50 + 150 + 97 - 2 = 295 and -150 - 150 - 2 - 5
+	## - 3 = -310. Break: floor the sums (-3, -6 and -4 in place of -2, -5
+	## and -3; the vel_y total -314), average the four faces together, or
+	## index the v faces by the u stride.
+	var s := L.state(4, 4)
+	s.u[6] = 100
+	s.u[7] = 200
+	s.u[8] = -5
+	s.v[5] = -300
+	s.v[10] = -5
+	s.v[14] = -6
+	var r := LiqMerge.run(s)
+	var got: Array[int] = [r.vel_x[5], r.vel_y[5], r.vel_x[6], r.vel_y[6], r.vel_x[7], r.vel_y[7],
+		r.vel_x[10], r.vel_y[10], r.vel_x[14], r.vel_y[14], r.vel_x[4], r.vel_y[1],
+		L.sum_of(r.vel_x), L.sum_of(r.vel_y)]
+	var expected: Array[int] = [150, -150, 97, -2, -2, 0, 0, -5, 0, -3, 50, -150, 295, -310]
+	var ok := got == expected
+	var msg := "expected [vel_x and vel_y of cells 5, 6, 7, 10, 14, vel_x of 4, vel_y of 1, the two totals] = %s; got %s" % [
+		str(expected), str(got)]
+	return H.result("merge_velocity_field", ok, msg)
+
+
+static func _test_apply_remove_walk_quanta() -> Dictionary:
+	## The remove walk of design 7.3 (exact R1, P3) and LiquidEdits' sort
+	## and queries. On a 5x4 state, cell A = (1, 1) = 6 holds three waters
+	## of 100_000 at the energies 10, 20, 30 (indices 0 to 2) and a steam
+	## bubble of SPAWN_AMOUNT_Q at energy 5 (index 4), cell B = (2, 1) = 7
+	## one water of 100_000 at energy 0 (index 3), and cell C = (3, 1) = 8
+	## three waters of 1, 1 and 100_000 at the energies 7, 8, 9 (indices 5
+	## to 7). The edits, added as set_energy(7, 1234), remove(6, WATER,
+	## LIQUID, up_to 200_000, total 300_000) and remove(8, WATER, LIQUID,
+	## 100_001, 100_002): add_remove returns c = min(up_to, total), 200_000
+	## and 100_001 (and 300_000 for an up_to of 500_000 over 300_000, on a
+	## list of its own); sort orders them by cell, [6, 7, 8] with the kinds
+	## [REMOVE, SET_ENERGY, REMOVE]; cells_with_edits is [6, 7, 8];
+	## has_amount_edit holds for 6 and 8 and not for 7 (an energy edit) or
+	## 11 (no edit); size 3. The walk on A: each matching particle gives
+	## floor(100_000 * 200_000 / 300_000) = floor(66_666.67) = 66_666,
+	## 199_998 in all, and the remainder 2 is taken from index 0, the first
+	## that still holds some: the amounts [33_332, 33_334, 33_334] (the
+	## brief's case), the bubble untouched (a rule on substance and kind),
+	## the energies kept. On C: the shares floor(1 * 100_001 / 100_002) = 0,
+	## 0 and floor(100_000 * 100_001 / 100_002) = floor(99_999.00002) =
+	## 99_999, so the remainder 2 is taken one quantum from index 5 (now 0:
+	## dead, its energy 7 set to 0), then one from index 6 (dead, energy
+	## 0), and index 7 keeps 1 at energy 9. On B the energy edit lands
+	## whole: M = fine(100_000) = 100_000 * 2^40 >> 30 = 102_400_000 and
+	## floor(1234 * M / M) = 1234. A REMOVE changes amounts, motion words,
+	## so changed[flag] reads 1 (R18). Break: give the remainder a quantum
+	## per particle in turn (A reads [33_333, 33_333, 33_334]), take it from
+	## the last particle, skip a dead particle's energy, or sort by kind
+	## before cell.
+	var s := L.state(5, 4)
+	_add_at(s, 1, 1, H.WATER, LIQUID, 100_000, 10)
+	_add_at(s, 1, 1, H.WATER, LIQUID, 100_000, 20)
+	_add_at(s, 1, 1, H.WATER, LIQUID, 100_000, 30)
+	_add_at(s, 2, 1, H.WATER, LIQUID, 100_000, 0)
+	_add_at(s, 1, 1, H.STEAM, GAS, SPAWN, 5)
+	_add_at(s, 3, 1, H.WATER, LIQUID, 1, 7)
+	_add_at(s, 3, 1, H.WATER, LIQUID, 1, 8)
+	_add_at(s, 3, 1, H.WATER, LIQUID, 100_000, 9)
+	var e := LiquidEdits.new()
+	e.add_set_energy(7, 1234)
+	var c6 := e.add_remove(6, H.WATER, LIQUID, 200_000, 300_000)
+	var c8 := e.add_remove(8, H.WATER, LIQUID, 100_001, 100_002)
+	var capped := LiquidEdits.new().add_remove(6, H.WATER, LIQUID, 500_000, 300_000)
+	var before := e.cell.duplicate()
+	e.sort()
+	var queries: Array[int] = [c6, c8, capped, e.size(),
+		1 if e.has_amount_edit(6) else 0, 1 if e.has_amount_edit(7) else 0,
+		1 if e.has_amount_edit(8) else 0, 1 if e.has_amount_edit(11) else 0]
+	LiqCellLists.run(s)
+	LiqApply.run(s, e)
+	var amounts := _amounts(s)
+	var energies := _energies(s)
+	var expected_amounts: Array[int] = [33_332, 33_334, 33_334, 100_000, SPAWN, 0, 0, 1]
+	var expected_energies: Array[int] = [10, 20, 30, 1234, 5, 0, 0, 9]
+	var ok := (before == PackedInt32Array([7, 6, 8]) and e.cell == PackedInt32Array([6, 7, 8])
+		and e.kind == PackedInt32Array([LiquidEdits.REMOVE, LiquidEdits.SET_ENERGY, LiquidEdits.REMOVE])
+		and e.cells_with_edits() == PackedInt32Array([6, 7, 8])
+		and queries == [200_000, 100_001, 300_000, 3, 1, 0, 1, 0]
+		and amounts == expected_amounts and energies == expected_energies and s.changed[s.flag] == 1)
+	var msg := "expected the cells [7, 6, 8] before the sort and [6, 7, 8] after with the kinds [0, 1, 0], cells_with_edits [6, 7, 8], [c for A, c for C, the capped c, size, has_amount_edit of 6, 7, 8, 11] = [200000, 100001, 300000, 3, 1, 0, 1, 0], the amounts %s, the energies %s and the flag 1; got %s, %s, kinds %s, %s, %s, %s, %s, flag %d" % [
+		str(expected_amounts), str(expected_energies), str(before), str(e.cell), str(e.kind), str(e.cells_with_edits()),
+		str(queries), str(amounts), str(energies), s.changed[s.flag]]
+	return H.result("apply_remove_walk_quanta", ok, msg)
+
+
+static func _test_apply_remove_dead_particle_gives_all() -> Dictionary:
+	## A remove of the whole slot (design 7.3: c = min(up_to, T) is T when
+	## up_to reaches it) leaves every matching particle at amount 0, dead,
+	## with its energy and solute amounts 0, and compaction drops the dead
+	## slots with live reduced (design 5). On a 5x4 state, cell A = (1, 1)
+	## = 6 holds three waters of 100_000 at the energies 5, 6, 7, the second
+	## carrying the solute IRON at 50, and cell B = (2, 1) = 7 one water of
+	## 100_000 at energy 9 (index 3). add_remove(6, WATER, LIQUID,
+	## 1_000_000, 300_000) returns 300_000; the walk gives floor(100_000 *
+	## 300_000 / 300_000) = 100_000 per particle, every share whole and no
+	## remainder: the amounts [0, 0, 0, 100_000], the energies [0, 0, 0,
+	## 9], the solute amount 0 with its id kept (IRON: compaction drops the
+	## slot). LiqCompact then keeps index 3 alone, at index 0, live 1 and 16
+	## words, its cell 7 and its energy 9. Break: cap c under T, leave a
+	## dead particle's energy, or compact by swapping the last live slot in
+	## (the same here; compact_stable_prefix tells).
+	var s := L.state(5, 4)
+	_add_at(s, 1, 1, H.WATER, LIQUID, 100_000, 5)
+	var second := _add_at(s, 1, 1, H.WATER, LIQUID, 100_000, 6)
+	_add_at(s, 1, 1, H.WATER, LIQUID, 100_000, 7)
+	_add_at(s, 2, 1, H.WATER, LIQUID, 100_000, 9)
+	s.set_particle(second, W_SOLUTE_A, H.IRON)
+	s.set_particle(second, W_SOLUTE_AMT_A, 50)
+	var e := LiquidEdits.new()
+	var removed := e.add_remove(6, H.WATER, LIQUID, 1_000_000, 300_000)
+	e.sort()
+	LiqCellLists.run(s)
+	LiqApply.run(s, e)
+	var amounts := _amounts(s)
+	var energies := _energies(s)
+	var solute: Array[int] = [s.particle(second, W_SOLUTE_A), s.particle(second, W_SOLUTE_AMT_A)]
+	LiqCompact.run(s)
+	var got: Array[int] = [removed, s.live, s.particles.size(), s.cell_of_particle(0), s.particle(0, W_ENERGY), s.particle(0, W_AMOUNT)]
+	var expected: Array[int] = [300_000, 1, 16, 7, 9, 100_000]
+	var ok := (amounts == [0, 0, 0, 100_000] and energies == [0, 0, 0, 9] and solute == [H.IRON, 0] and got == expected)
+	var msg := "expected the amounts [0, 0, 0, 100000], the energies [0, 0, 0, 9], the second's solute [6, 0], then [removed, live, words, the survivor's cell, energy, amount] = %s; got %s, %s, %s, %s" % [
+		str(expected), str(amounts), str(energies), str(solute), str(got)]
+	return H.result("apply_remove_dead_particle_gives_all", ok, msg)
+
+
+static func _test_apply_set_energy_partition() -> Dictionary:
+	## The energy partition of design 7.3 (exact R2): a cell's figure is
+	## shared among its particles by fine thermal mass, floor(a * m_i /
+	## M) with m_i = fine(amount_i, substance_i) = (amount * density_q *
+	## heat_capacity_q) >> 30 on the substance table, the remainder to the
+	## lowest-index particle with amount above 0, everything to it when M
+	## is 0, and 0 to a dead one; the partition sums to the figure exactly.
+	## Water's fine mass is amount * 2^40 >> 30 = amount * 1024, so waters
+	## of 3 and 5 have the masses 3072 and 5120 in the ratio 3 to 5, M =
+	## 8192. On a 5x4 state: cell A = (1, 1) = 6 holds them (indices 0, 1)
+	## and set_energy(6, 1001) gives floor(1001 * 3072 / 8192) =
+	## floor(375.375) = 375 and floor(1001 * 5120 / 8192) = floor(625.625)
+	## = 625, 1000 in all, the remainder 1 to index 0: [376, 625] (the
+	## brief's case); a second state with 1000 gives 375 and 625 exactly,
+	## [375, 625]. Cell B = (2, 1) = 7 holds steam bubbles of amounts 1 and
+	## 2 (indices 2, 3), whose fine masses floor to 0 (1 * 629 * 524_288 >>
+	## 30 = 329_777_152 >> 30 = 0), so M = 0 and set_energy(7, 42) gives
+	## everything to index 2: [42, 0]. Cell C = (3, 1) = 8 holds two dead
+	## waters (amount 0) left at the energies 11 and 12 (indices 4, 5):
+	## set_energy(8, 0), the figure of a cell whose liquid is gone, gives
+	## none and zeroes both, [0, 0]. Cell D = (1, 2) = 11 holds a water of
+	## 3 (index 6), a dead water at energy 99 (index 7) and a steam bubble
+	## of 1 (index 8): M = 3072, set_energy(11, 10) gives floor(10 * 3072 /
+	## 3072) = 10 to the water, 0 to the bubble (mass 0) and 0 to the dead
+	## one: [10, 0, 0]. Every store is of the energy word, so changed[flag]
+	## stays 0 (ruling R18). Break: round instead of floor (A reads [375,
+	## 626]), give the remainder to the last particle ([375, 626]), share
+	## by amount instead of fine mass (B reads [14, 28]), leave a dead
+	## particle's energy (C reads [11, 12]), or set the flag on an energy
+	## word.
+	var s := L.state(5, 4)
+	_add_at(s, 1, 1, H.WATER, LIQUID, 3, 0)
+	_add_at(s, 1, 1, H.WATER, LIQUID, 5, 0)
+	_add_at(s, 2, 1, H.STEAM, GAS, 1, 0)
+	_add_at(s, 2, 1, H.STEAM, GAS, 2, 0)
+	_add_at(s, 3, 1, H.WATER, LIQUID, 0, 11)
+	_add_at(s, 3, 1, H.WATER, LIQUID, 0, 12)
+	_add_at(s, 1, 2, H.WATER, LIQUID, 3, 0)
+	_add_at(s, 1, 2, H.WATER, LIQUID, 0, 99)
+	_add_at(s, 1, 2, H.STEAM, GAS, 1, 0)
+	var e := LiquidEdits.new()
+	e.add_set_energy(11, 10)
+	e.add_set_energy(8, 0)
+	e.add_set_energy(7, 42)
+	e.add_set_energy(6, 1001)
+	e.sort()
+	LiqCellLists.run(s)
+	LiqApply.run(s, e)
+	var energies := _energies(s)
+	var flag := s.changed[s.flag]
+	var t := L.state(5, 4)
+	_add_at(t, 1, 1, H.WATER, LIQUID, 3, 0)
+	_add_at(t, 1, 1, H.WATER, LIQUID, 5, 0)
+	var f := LiquidEdits.new()
+	f.add_set_energy(6, 1000)
+	f.sort()
+	LiqCellLists.run(t)
+	LiqApply.run(t, f)
+	var exact := _energies(t)
+	var expected: Array[int] = [376, 625, 42, 0, 0, 0, 10, 0, 0]
+	var ok := energies == expected and flag == 0 and exact == [375, 625] and _amounts(s) == [3, 5, 1, 2, 0, 0, 3, 0, 1]
+	var msg := "expected the energies %s with the flag 0, [375, 625] for the exact figure and the amounts untouched; got %s, flag %d, %s, amounts %s" % [
+		str(expected), str(energies), flag, str(exact), str(_amounts(s))]
+	return H.result("apply_set_energy_partition", ok, msg)
+
+
+static func _test_compact_stable_prefix() -> Dictionary:
+	## Compaction (design 5, exact P3): a prefix sum over amount > 0 in
+	## index order, so the survivors keep their order and a dead
+	## particle's words are gone. On a 5x4 state, five waters at the
+	## energies 10 to 50 and the x positions POS_ONE + 1 to POS_ONE + 5
+	## (cell (1, 1)); indices 1 and 3 are set dead (amount 0): after
+	## LiqCompact live is 3, the buffer 48 words, the energies [10, 30, 50]
+	## and the positions [POS_ONE + 1, POS_ONE + 3, POS_ONE + 5]. A state
+	## with no dead particle is unchanged (live 5, the same buffer), and
+	## one whose every particle is dead empties (live 0, no word). Break:
+	## swap the last live slot into a hole ([10, 50, 30]), or leave live
+	## as it was.
+	var s := L.state(5, 4)
+	for k in range(5):
+		L.add(s, POS_ONE + 1 + k, POS_ONE + HALF, 0, 0, H.WATER, LIQUID, SPAWN, 10 * (k + 1))
+	s.set_particle(1, W_AMOUNT, 0)
+	s.set_particle(3, W_AMOUNT, 0)
+	LiqCompact.run(s)
+	var positions: Array[int] = []
+	for i in range(s.live):
+		positions.append(s.particle(i, W_POS_X))
+	var whole := L.state(5, 4)
+	for k in range(5):
+		_add_at(whole, 1, 1, H.WATER, LIQUID, SPAWN, k)
+	var kept := whole.particles.duplicate()
+	LiqCompact.run(whole)
+	var dead := L.state(5, 4)
+	_add_at(dead, 1, 1, H.WATER, LIQUID, 0, 1)
+	_add_at(dead, 1, 1, H.WATER, LIQUID, 0, 2)
+	LiqCompact.run(dead)
+	var got: Array[int] = [s.live, s.particles.size(), whole.live, dead.live, dead.particles.size()]
+	var ok := (got == [3, 48, 5, 0, 0] and _energies(s) == [10, 30, 50]
+		and positions == [POS_ONE + 1, POS_ONE + 3, POS_ONE + 5] and whole.particles == kept)
+	var msg := "expected [live, words, the whole state's live, the dead state's live and words] = [3, 48, 5, 0, 0] with the energies [10, 30, 50], the positions [POS_ONE + 1, +3, +5] and the whole buffer kept; got %s, %s, %s, kept %s" % [
+		str(got), str(_energies(s)), str(positions), str(whole.particles == kept)]
+	return H.result("compact_stable_prefix", ok, msg)
+
+
+static func _test_spawn_positions_hashed() -> Dictionary:
+	## The boundary's spawns (design 7.3, exact P2, P3): the sorted
+	## requests are appended in order, each at the position cell_x *
+	## POS_ONE + (h & 0xFFFF), cell_y * POS_ONE + ((h >> 16) & 0xFFFF) for
+	## h = FixedMath.hash32(run_seed, tick, cell, k), k the request's rank
+	## within its cell, with velocity 0, carries 0, solutes 0 and the
+	## request's substance, kind, amount and energy; the two fractions are
+	## under POS_ONE, so the particle is inside its cell. On a 4x4 state
+	## with run seed 1 at tick 3, three requests: water LIQUID 1000 at
+	## energy 11 and steam GAS 2000 at 22 in cell (1, 1) = 5 (ranks 0 and
+	## 1), sand SEDIMENT 3000 at 33 in cell (2, 1) = 6 (rank 0): the
+	## positions the test derives through the same hash for (1, 3, 5, 0),
+	## (1, 3, 5, 1) and (1, 3, 6, 0), cell_of_particle 5, 5, 6, live 3, and
+	## changed[flag] set (a spawn appends). An empty list appends nothing
+	## and leaves the flag 0. Break: rank the requests over the whole list
+	## (the second request would draw k = 1 in cell 6), hash the cell's x
+	## and y apart, or give a spawn the spigot's velocity.
+	var s := L.state(4, 4)
+	var spawns: Array[Dictionary] = [
+		{"cell": 5, "substance": H.WATER, "kind": LIQUID, "amount": 1000, "energy": 11},
+		{"cell": 5, "substance": H.STEAM, "kind": GAS, "amount": 2000, "energy": 22},
+		{"cell": 6, "substance": H.SAND, "kind": SEDIMENT, "amount": 3000, "energy": 33},
+	]
+	var none: Array[Dictionary] = []
+	LiqSpawn.run(s, none, 3, 1)
+	var flag_empty := s.changed[s.flag]
+	var live_empty := s.live
+	LiqSpawn.run(s, spawns, 3, 1)
+	var expected: Array[int] = []
+	var ranks: Array[int] = [0, 1, 0]
+	for k in range(3):
+		var request := spawns[k]
+		var cell: int = request["cell"]
+		var h := FixedMath.hash32(1, 3, cell, ranks[k])
+		expected.append_array([(cell % 4) * POS_ONE + (h & 0xFFFF), (cell / 4) * POS_ONE + ((h >> 16) & 0xFFFF),
+			0, 0, request["substance"], request["kind"], request["amount"], request["energy"], 0, 0, 0, 0, 0, 0, 0, 0])
+	var cells: Array[int] = [s.cell_of_particle(0), s.cell_of_particle(1), s.cell_of_particle(2)]
+	var ok := (flag_empty == 0 and live_empty == 0 and s.live == 3 and s.particles == PackedInt32Array(expected)
+		and cells == [5, 5, 6] and s.changed[s.flag] == 1)
+	var msg := "expected no spawn and the flag 0 from the empty list, then live 3, the buffer %s, the cells [5, 5, 6] and the flag 1; got flag %d, live %d, then live %d, buffer %s, cells %s, flag %d" % [
+		str(expected), flag_empty, live_empty, s.live, str(s.particles), str(cells), s.changed[s.flag]]
+	return H.result("spawn_positions_hashed", ok, msg)
+
+
+static func _test_merge_above_merges_lowest_pair() -> Dictionary:
+	## The merge of design 5 (exact P3): a cell holding more than
+	## MERGE_ABOVE = 16 live particles merges its two lowest-index
+	## particles that share substance, kind and both solute ids into the
+	## lower index, the amounts, energies and solute amounts summed, the
+	## position and velocity the amount-weighted means floored by
+	## orientation, the higher index dead, until the count is 16 or no pair
+	## shares a key. On a 5x4 state: cell A = (1, 1) = 6 holds 17 waters of
+	## SPAWN_AMOUNT_Q, index 0 at (POS_ONE + 100, POS_ONE + 200) with
+	## velocity (10, -7) at energy 111, index 1 at (POS_ONE + 301, POS_ONE +
+	## 400) with (-25, -8) at 222, the fifteen others at the centre at rest
+	## at energy 1: one merge, of 0 and 1: index 0 holds 2 * 131_072 =
+	## 262_144 at the position ((100 + 301) / 2, (200 + 400) / 2) = (200,
+	## 300) past POS_ONE (200.5 floors), the velocity ((10 - 25) / 2, (-7 -
+	## 8) / 2) = (-7, -7) by orientation (a floor would give -8) and the
+	## energy 333; index 1 is dead at energy 0; 16 live particles remain in
+	## the cell (the brief's case). Cell B = (2, 1) = 7 holds a sand grain
+	## (SEDIMENT) at index 17 and 16 waters at 18 to 33: the grain has no
+	## partner, so 18 and 19 merge (18 holds 262_144, 19 is dead, 17 keeps
+	## 131_072). Cell C = (3, 1) = 8 holds 17 waters at 34 to 50 whose first
+	## carries the solute IRON at 10: 35 and 36 merge, 34 keeps its amount
+	## and solute. A second run changes nothing (16 is not above 16): live
+	## stays 51 and the buffer is the same. Break: merge the two highest
+	## indices, merge across kinds or solute ids (17 or 34 would merge),
+	## floor the velocity mean (-8), or merge while the count is 16.
+	var s := L.state(5, 4)
+	L.add(s, POS_ONE + 100, POS_ONE + 200, 10, -7, H.WATER, LIQUID, SPAWN, 111)
+	L.add(s, POS_ONE + 301, POS_ONE + 400, -25, -8, H.WATER, LIQUID, SPAWN, 222)
+	for _k in range(15):
+		_add_at(s, 1, 1, H.WATER, LIQUID, SPAWN, 1)
+	_add_at(s, 2, 1, H.SAND, SEDIMENT, SPAWN, 1)
+	for _k in range(16):
+		_add_at(s, 2, 1, H.WATER, LIQUID, SPAWN, 1)
+	var iron := _add_at(s, 3, 1, H.WATER, LIQUID, SPAWN, 1)
+	s.set_particle(iron, W_SOLUTE_A, H.IRON)
+	s.set_particle(iron, W_SOLUTE_AMT_A, 10)
+	for _k in range(16):
+		_add_at(s, 3, 1, H.WATER, LIQUID, SPAWN, 1)
+	LiqCellLists.run(s)
+	LiqMergeSplit.run(s, 0, 1)
+	var got: Array[int] = [s.particle(0, W_AMOUNT), s.particle(0, W_POS_X), s.particle(0, W_POS_Y),
+		s.particle(0, W_VEL_X), s.particle(0, W_VEL_Y), s.particle(0, W_ENERGY),
+		s.particle(1, W_AMOUNT), s.particle(1, W_ENERGY), _live_in(s, 6),
+		s.particle(17, W_AMOUNT), s.particle(18, W_AMOUNT), s.particle(19, W_AMOUNT), _live_in(s, 7),
+		s.particle(34, W_AMOUNT), s.particle(34, W_SOLUTE_AMT_A), s.particle(35, W_AMOUNT), s.particle(36, W_AMOUNT), _live_in(s, 8),
+		s.live]
+	var kept := s.particles.duplicate()
+	LiqCellLists.run(s)
+	LiqMergeSplit.run(s, 0, 1)
+	var expected: Array[int] = [2 * SPAWN, POS_ONE + 200, POS_ONE + 300, -7, -7, 333,
+		0, 0, 16,
+		SPAWN, 2 * SPAWN, 0, 16,
+		SPAWN, 10, 2 * SPAWN, 0, 16,
+		51]
+	var ok := got == expected and s.particles == kept and s.live == 51
+	var msg := "expected [index 0's amount, position, velocity, energy; index 1's amount and energy; A's live count; the amounts of 17, 18, 19 and B's count; 34's amount and solute, 35's and 36's amounts and C's count; live] = %s and a second run changing nothing; got %s, unchanged %s, live %d" % [
+		str(expected), str(got), str(s.particles == kept), s.live]
+	return H.result("merge_above_merges_lowest_pair", ok, msg)
+
+
+static func _live_in(s: LiquidState, cell: int) -> int:
+	## The number of live particles in a cell by the particles' positions.
+	var n := 0
+	for i in range(s.live):
+		if s.particle(i, W_AMOUNT) > 0 and s.cell_of_particle(i) == cell:
+			n += 1
+	return n
+
+
+static func _test_split_below_halves() -> Dictionary:
+	## The split of design 5 (exact P2, P3): over a cell's list in index
+	## order, while the cell holds fewer than SPLIT_BELOW = 4 live
+	## particles, a particle above SPAWN_AMOUNT_Q splits: the new particle
+	## takes amount / 2 (the odd quantum stays), energy and solute amounts
+	## likewise, the same velocity, substance, kind and solute ids, and the
+	## position offset by SPLIT_OFFSET_Q = 8192 on the axis
+	## FixedMath.hash32(run_seed, tick, cell, 0x5157) & 1 chooses (0 x, 1
+	## y), clamped to the grid, appended at the end; each particle of the
+	## list is considered once, so a half still above SPAWN_AMOUNT_Q splits
+	## again at the next boundary. On a 5x4 state with run seed 1 at tick
+	## 2: index 0, a water of 300_001 alone in cell A = (1, 1) = 6 at
+	## (POS_ONE + 1000, POS_ONE + 2000) with velocity (3, 4), energy 1001
+	## and the solute IRON at 11, splits into 150_001 (energy 501, solute 6)
+	## and a new particle of 150_000 (energy 500, solute 5, the same
+	## velocity, solute id and words, carries 0) offset by 8192 on A's axis
+	## (the brief's case). Indices 1 to 3, waters of 131_073 at the centre
+	## of cell B = (2, 1) = 7 at the energies 20, 21, 22: index 1 splits
+	## into 65_537 (energy 10) and 65_536 (energy 10), then the count is 4
+	## and 2 and 3 stay. Indices 4 to 7, four of 131_073 in cell (3, 1) = 8:
+	## the count is 4, nothing. Index 8, a water of exactly 131_072 in cell
+	## (1, 2) = 11: not above, nothing. Index 9, a water of 262_146 at (4 *
+	## POS_ONE + 65_000, POS_ONE + 65_000) in the ring cell (4, 1) = 9: two
+	## of 131_073, the new one's x clamped to 5 * POS_ONE - 1 when the axis
+	## is x (327_144 + 8192 passes the grid's edge) and its y 138_728 when
+	## it is y. The cells are walked in order, so the new particles are
+	## indices 10 (from A), 11 (from B) and 12 (from the ring cell), live
+	## 13, and the flag is set (amounts are motion words). A second run:
+	## A holds two, both above 131_072, so index 0 splits into 75_001 and
+	## 75_000 (index 13) and index 10 into 75_000 and 75_000 (index 14), the
+	## count 4; B holds four; the ring cell's two split likewise (15, 16):
+	## live 17. Break: keep splitting the same particle in one run (A would
+	## hold four after the first run), give the new particle the odd
+	## quantum (150_000 and 150_001), skip the energy's split, offset both
+	## axes, or let the offset leave the grid.
+	var s := L.state(5, 4)
+	var first := L.add(s, POS_ONE + 1000, POS_ONE + 2000, 3, 4, H.WATER, LIQUID, 300_001, 1001)
+	s.set_particle(first, W_SOLUTE_A, H.IRON)
+	s.set_particle(first, W_SOLUTE_AMT_A, 11)
+	for k in range(3):
+		_add_at(s, 2, 1, H.WATER, LIQUID, SPAWN + 1, 20 + k)
+	for _k in range(4):
+		_add_at(s, 3, 1, H.WATER, LIQUID, SPAWN + 1, 0)
+	_add_at(s, 1, 2, H.WATER, LIQUID, SPAWN, 0)
+	L.add(s, 4 * POS_ONE + 65_000, POS_ONE + 65_000, 0, 0, H.WATER, LIQUID, 2 * SPAWN + 2, 0)
+	LiqCellLists.run(s)
+	s.changed[s.flag] = 0
+	LiqMergeSplit.run(s, 2, 1)
+	var flag := s.changed[s.flag]
+	var axis_a := FixedMath.hash32(1, 2, 6, 0x5157) & 1
+	var axis_b := FixedMath.hash32(1, 2, 7, 0x5157) & 1
+	var axis_ring := FixedMath.hash32(1, 2, 9, 0x5157) & 1
+	var expected_words: Array[int] = [
+		POS_ONE + 1000 + (8192 if axis_a == 0 else 0), POS_ONE + 2000 + (8192 if axis_a == 1 else 0),
+		3, 4, H.WATER, LIQUID, 150_000, 500, H.IRON, 5, 0, 0, 0, 0, 0, 0,
+	]
+	var new_words: Array[int] = []
+	for w in range(WORDS):
+		new_words.append(s.particle(10, w))
+	var got: Array[int] = [
+		s.particle(0, W_AMOUNT), s.particle(0, W_ENERGY), s.particle(0, W_SOLUTE_AMT_A), s.particle(0, W_POS_X), s.particle(0, W_POS_Y),
+		s.particle(1, W_AMOUNT), s.particle(1, W_ENERGY), s.particle(11, W_AMOUNT), s.particle(11, W_ENERGY),
+		s.particle(11, W_POS_X), s.particle(11, W_POS_Y),
+		s.particle(2, W_AMOUNT), s.particle(3, W_AMOUNT),
+		s.particle(4, W_AMOUNT) + s.particle(5, W_AMOUNT) + s.particle(6, W_AMOUNT) + s.particle(7, W_AMOUNT),
+		s.particle(8, W_AMOUNT),
+		s.particle(9, W_AMOUNT), s.particle(12, W_AMOUNT), s.particle(12, W_POS_X), s.particle(12, W_POS_Y),
+		s.live, flag,
+	]
+	var expected: Array[int] = [
+		150_001, 501, 6, POS_ONE + 1000, POS_ONE + 2000,
+		65_537, 10, 65_536, 10,
+		2 * POS_ONE + HALF + (8192 if axis_b == 0 else 0), POS_ONE + HALF + (8192 if axis_b == 1 else 0),
+		SPAWN + 1, SPAWN + 1,
+		4 * (SPAWN + 1),
+		SPAWN,
+		SPAWN + 1, SPAWN + 1, 5 * POS_ONE - 1 if axis_ring == 0 else 4 * POS_ONE + 65_000, POS_ONE + 65_000 + (8192 if axis_ring == 1 else 0),
+		13, 1,
+	]
+	LiqCellLists.run(s)
+	LiqMergeSplit.run(s, 2, 1)
+	var second: Array[int] = [s.particle(0, W_AMOUNT), s.particle(10, W_AMOUNT), s.particle(13, W_AMOUNT), s.particle(14, W_AMOUNT),
+		_live_in(s, 6), _live_in(s, 7), s.live]
+	var ok := got == expected and new_words == expected_words and second == [75_001, 75_000, 75_000, 75_000, 4, 4, 17]
+	var msg := "expected [index 0's amount, energy, solute amount, position; 1's amount and energy, 11's amount, energy and position; 2's and 3's amounts; the sum over 4 to 7; 8's; 9's and 12's amounts and 12's position; live; the flag] = %s with index 10's words %s, then after a second run [0, 10, 13, 14's amounts, A's and B's counts, live] = [75001, 75000, 75000, 75000, 4, 4, 17]; got %s, %s, %s" % [
+		str(expected), str(expected_words), str(got), str(new_words), str(second)]
+	return H.result("split_below_halves", ok, msg)
+
+
+static func _test_merge_escaped_list_order() -> Dictionary:
+	## The escaped list and the spigot sums of the readback (design 7.2;
+	## ruling R9 of 2026-11-02): one entry per non-zero (cell, substance)
+	## of the escaped sums, cell ascending then substance ascending, the
+	## energy joined from its two words, and the spigot's substance and the
+	## tick's two sums; LiquidTwinSolver.readback copies them out and then
+	## clears the sums (LiquidState.clear_escaped), so the next readback
+	## lists nothing. A 4x4 twin solver (sub_cap 9) with the sums set by
+	## hand: cell 9's steam entry (9 * 9 + 5 = 86) amount 1000 with the
+	## energy words (0, 70); cell 5's steam entry (50) amount 2000 with the
+	## words (1, 5), 2^32 + 5 = 4_294_967_301; cell 5's air entry (46)
+	## amount 300 with (0, 3); the spigot's substance WATER, spigot_amount
+	## 777, spigot_energy 888. The lists: cells [5, 5, 9], substances [1, 5,
+	## 5], amounts [300, 2000, 1000], energies [3, 4_294_967_301, 70]; the
+	## spigot fields 4, 777, 888; readbacks_run 1; then the state's escaped
+	## amount and energy words and its spigot sums are 0, and a second
+	## readback (a fresh solver is awake, so it is built: readbacks_run 2)
+	## lists nothing with the spigot sums 0. Break: list by substance then
+	## cell ([5, 9, 5]), join the energy words by addition (2^32 + 5 reads
+	## 6), or leave the sums to LiqClear (the second readback lists them
+	## again).
+	var solver := _solver(4, 4, 1)
+	var s := solver.state
+	s.escaped_amount[86] = 1000
+	s.escaped_energy_lo[86] = 70
+	s.escaped_amount[50] = 2000
+	s.escaped_energy_hi[50] = 1
+	s.escaped_energy_lo[50] = 5
+	s.escaped_amount[46] = 300
+	s.escaped_energy_lo[46] = 3
+	s.spigot["substance"] = H.WATER
+	s.spigot_amount = 777
+	s.spigot_energy = 888
+	var r := solver.readback()
+	var cleared: Array[int] = [L.sum_of(s.escaped_amount), L.sum_of(s.escaped_energy_lo), L.sum_of(s.escaped_energy_hi),
+		s.spigot_amount, s.spigot_energy, solver.readbacks_run()]
+	var again := solver.readback()
+	var after: Array[int] = [again.escaped_cell.size(), again.escaped_amount.size(), again.spigot_amount, again.spigot_energy, solver.readbacks_run()]
+	var spigot: Array[int] = [r.spigot_substance, r.spigot_amount, r.spigot_energy]
+	var ok := (r.escaped_cell == PackedInt32Array([5, 5, 9]) and r.escaped_substance == PackedInt32Array([H.AIR, H.STEAM, H.STEAM])
+		and r.escaped_amount == PackedInt64Array([300, 2000, 1000]) and r.escaped_energy == PackedInt64Array([3, 4_294_967_301, 70])
+		and spigot == [H.WATER, 777, 888] and cleared == [0, 0, 0, 0, 0, 1] and after == [0, 0, 0, 0, 2])
+	var msg := "expected the cells [5, 5, 9], the substances [1, 5, 5], the amounts [300, 2000, 1000], the energies [3, 4294967301, 70], the spigot [4, 777, 888], the state cleared with readbacks_run 1 ([0, 0, 0, 0, 0, 1]) and the second readback empty ([0, 0, 0, 0, 2]); got %s, %s, %s, %s, %s, %s, %s" % [
+		str(r.escaped_cell), str(r.escaped_substance), str(r.escaped_amount), str(r.escaped_energy), str(spigot), str(cleared), str(after)]
+	return H.result("merge_escaped_list_order", ok, msg)
+
+
+static func _test_apply_energy_edit_keeps_flag_clear() -> Dictionary:
+	## Design 6.4 and 7.3 on the twin's apply and readback (rulings R18 and
+	## the readback skip of plan Task 10): an energy edit sets no flag and
+	## wakes nothing, so a heated pool at rest stays asleep, yet the readback
+	## after it is built since the merge changed; a REMOVE sets the flag and
+	## wakes the solver. A 4x4 twin solver with one water particle of
+	## SPAWN_AMOUNT_Q at energy 0 resting on the floor of cell (1, 2) = 9
+	## (driver_skip_exact's fixture: the floor carries it, a fixed point).
+	## run_substeps(0, 12): 1 run, 11 skipped, asleep; the first readback is
+	## built (readbacks_run 1) with cell 9's energy 0. apply with
+	## set_energy(9, 5000) at tick 1: the particle's energy is 5000 (M =
+	## fine(131_072) = 131_072 * 1024 above 0, one particle takes all), both
+	## changed words read 0, and run_substeps(0, 12) skips all twelve (1 run,
+	## 23 skipped); the readback is built again (2) with cell 9's energy
+	## 5000, and the readback after that, nothing having changed, is the
+	## held one (still 2, the same object). apply with remove(9, WATER,
+	## LIQUID, 1000, 131_072) at tick 2: the amount is 131_072 - 1000 =
+	## 130_072 (floor(131_072 * 1000 / 131_072) = 1000, no remainder),
+	## changed[flag] reads 1, and run_substeps(0, 12) runs one substep (the
+	## wake) whose verdict is clear again (2 run, 34 skipped); the readback
+	## is built (3) and the water slot of cell 9 holds 130_072. Break: set
+	## the flag on the energy word (the second run_substeps would run a
+	## substep: [2, 22]), wake on an energy edit (the same), skip the
+	## readback after an edit (the second would hold energy 0), or build a
+	## readback when nothing changed (the third reading 3).
+	var solver := _solver(4, 4, 1)
+	var s := solver.state
+	var no_spawns: Array[Dictionary] = []
+	L.add(s, POS_ONE + HALF, 3 * POS_ONE - 1, 0, 0, H.WATER, LIQUID, SPAWN, 0)
+	solver.run_substeps(0, SUBSTEPS)
+	var first := solver.readback()
+	var got: Array[int] = [solver.substeps_run(), solver.substeps_skipped(), solver.readbacks_run(), first.cell_energy(9)]
+	var heat := LiquidEdits.new()
+	heat.add_set_energy(9, 5000)
+	solver.apply(heat, no_spawns, _off(), 1)
+	got.append_array([s.particle(0, W_ENERGY), s.changed[0], s.changed[1]])
+	solver.run_substeps(0, SUBSTEPS)
+	var second := solver.readback()
+	got.append_array([solver.substeps_run(), solver.substeps_skipped(), solver.readbacks_run(), second.cell_energy(9)])
+	var third := solver.readback()
+	got.append_array([solver.readbacks_run(), 1 if third == second else 0])
+	var remove := LiquidEdits.new()
+	remove.add_remove(9, H.WATER, LIQUID, 1000, SPAWN)
+	solver.apply(remove, no_spawns, _off(), 2)
+	got.append_array([s.particle(0, W_AMOUNT), s.changed[s.flag]])
+	solver.run_substeps(0, SUBSTEPS)
+	var fourth := solver.readback()
+	got.append_array([solver.substeps_run(), solver.substeps_skipped(), solver.readbacks_run(),
+		fourth.slot_amount[fourth.slot_index(9, H.WATER, LIQUID)]])
+	var expected: Array[int] = [1, 11, 1, 0, 5000, 0, 0, 1, 23, 2, 5000, 2, 1, SPAWN - 1000, 1, 2, 34, 3, SPAWN - 1000]
+	var ok := got == expected
+	var msg := "expected [run, skipped, readbacks, cell 9's energy after the first tick; the energy and the two changed words after set_energy; run, skipped, readbacks, the energy after the second tick; readbacks and sameness of the held readback; the amount and the flag after the remove; run, skipped, readbacks, the slot amount after the third tick] = %s; got %s" % [
+		str(expected), str(got)]
+	return H.result("apply_energy_edit_keeps_flag_clear", ok, msg)
+
+
+static func _floor_water(solver: LiquidTwinSolver) -> void:
+	## A pool of four cells, (1, 4) to (4, 4) of a 6x6 grid, four waters of
+	## SPAWN_AMOUNT_Q at the quarter points of each, at rest, energy 0.
+	var quarters: Array[int] = [POS_ONE / 4, 3 * POS_ONE / 4]
+	for x in range(1, 5):
+		for sy in quarters:
+			for sx in quarters:
+				L.add(solver.state, x * POS_ONE + sx, 4 * POS_ONE + sy, 0, 0, H.WATER, LIQUID, SPAWN, 0)
+
+
+static func _test_twin_save_load_hash() -> Dictionary:
+	## The save of P6 and the hash of P7 (design 8): save returns the
+	## particle buffer (live * 16 words), live, p and the spigot state with
+	## its carry, integers alone; load restores them and marks the solver
+	## awake; a save and load mid-run changes no hash. Three 6x6 twin
+	## solvers (run seed 7) with _floor_water's pool and the spigot on at
+	## tick 0, water at the centre of cell (2, 1) aimed down at POS_ONE per
+	## tick at rate 349_525 = 12 * 29_127 + 1 per tick (each substep spawns
+	## one particle of 29_127 and the carry grows by one, so after six
+	## substeps it is 6, a saved remainder above 0). The whole run: 20
+	## substeps. The cut run: 6 substeps, then save; a fresh solver loads
+	## the save and runs substeps 6 to 19: its hash, its particle buffer,
+	## its p and its live count equal the whole run's, and it ran the 14
+	## substeps (awake after the load). The save's particles are
+	## data["live"] * 16 words, its p 36 entries, its carry 6; the hash at
+	## the cut differs from the end's (the stream kept falling: the
+	## vacuity guard). Break: leave the carry out of the save (the resumed
+	## spigot spawns 29_127 at substep 6 where the whole run's sixth carry
+	## gives 29_127 too, but by substep 11 the whole run spawns 29_128 and
+	## the resumed one 29_127), leave p out (the pressure restarts from
+	## 0), or load the solver asleep (the resumed run skips).
+	var event := _event(true, 2 * POS_ONE + HALF, POS_ONE + HALF, POS_ONE, 349_525)
+	var no_spawns: Array[Dictionary] = []
+	var whole := _solver(6, 6, 7)
+	_floor_water(whole)
+	whole.apply(LiquidEdits.new(), no_spawns, event, 0)
+	whole.run_substeps(0, 20)
+	var cut := _solver(6, 6, 7)
+	_floor_water(cut)
+	cut.apply(LiquidEdits.new(), no_spawns, event, 0)
+	cut.run_substeps(0, 6)
+	var mid_hash := cut.state_hash()
+	var data := cut.save()
+	var resumed := _solver(6, 6, 7)
+	resumed.load(data)
+	resumed.run_substeps(6, 14)
+	var saved_particles: PackedInt32Array = data["particles"]
+	var saved_p: PackedInt32Array = data["p"]
+	var saved_spigot: Dictionary = data["spigot"]
+	var saved_live: int = data["live"]
+	var saved_carry: int = saved_spigot["carry"]
+	var got: Array[int] = [saved_particles.size(), saved_live * 16, saved_p.size(), saved_carry,
+		resumed.substeps_run(), resumed.substeps_skipped(), whole.substeps_run(), whole.live_count(), resumed.live_count()]
+	var expected: Array[int] = [saved_live * 16, saved_live * 16, 36, 6, 14, 0, 20, whole.live_count(), whole.live_count()]
+	var same := (whole.state_hash() == resumed.state_hash() and whole.state.particles == resumed.state.particles
+		and whole.state.p == resumed.state.p)
+	var moved := mid_hash != whole.state_hash() and saved_live > 16
+	var ok := got == expected and same and moved
+	var msg := "expected [the saved words, live * 16, p's size, the carry, the resumed run's counts, the whole run's count, the two live counts] = %s with equal hashes, buffers and p and the cut hash different from the end's; got %s, same %s, moved %s (hashes %d, %d, cut %d)" % [
+		str(expected), str(got), str(same), str(moved), whole.state_hash(), resumed.state_hash(), mid_hash]
+	return H.result("twin_save_load_hash", ok, msg)
+
+
+static func _test_twin_hash_covers_pressure() -> Dictionary:
+	## The hash of P7 covers the particle buffer word by word, then p, then
+	## the spigot state with its carry. Five 4x4 twin solvers each holding
+	## one water particle of SPAWN_AMOUNT_Q at energy 10 at the centre of
+	## cell (1, 1): a and e are the same and hash the same; b differs in
+	## p[5] = 7 alone; c in the spigot's carry = 3 alone; d in the
+	## particle's energy word, 11; each hashes differently from a; a fresh
+	## solver without the particle hashes differently too. Break: fold the
+	## particles alone (b, c and d read a's hash), or the motion words
+	## alone (d reads a's).
+	var solvers: Array[LiquidTwinSolver] = []
+	for _k in range(5):
+		var solver := _solver(4, 4, 1)
+		_add_at(solver.state, 1, 1, H.WATER, LIQUID, SPAWN, 10)
+		solvers.append(solver)
+	solvers[1].state.p[5] = 7
+	solvers[2].state.spigot["carry"] = 3
+	solvers[3].state.set_particle(0, W_ENERGY, 11)
+	var a := solvers[0].state_hash()
+	var hashes: Array[int] = [solvers[1].state_hash(), solvers[2].state_hash(), solvers[3].state_hash(), solvers[4].state_hash(), _solver(4, 4, 1).state_hash()]
+	var ok := hashes[0] != a and hashes[1] != a and hashes[2] != a and hashes[3] == a and hashes[4] != a
+	var msg := "expected b, c, d and the empty solver to hash differently from a = %d and e the same; got %s" % [a, str(hashes)]
+	return H.result("twin_hash_covers_pressure", ok, msg)
