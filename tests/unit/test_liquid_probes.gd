@@ -47,10 +47,10 @@ const REST_LIMIT := 240
 const REST_SUBSTEP := 18
 const REST_HASH := -4445775811156771489
 ## The tracer scenarios run this many substeps, five ticks, each under a
-## second; pinned by replay at the commit that gives stage 13b the medium
-## rule of ruling R23 (Task 9b's second fix round, whose hash the commit
-## after it writes here): the substep at which the tracer first leaves its
-## starting row, its row at TRACER_SUBSTEP and the state hash then. The
+## second; pinned by replay at 3b34b3a (the commit that gives stage 13b the
+## medium rule of ruling R23, Task 9b's second fix round): the substep at
+## which the tracer first leaves its starting row, its row at
+## TRACER_SUBSTEP and the state hash then. The
 ## pins' history: at d504759, the stage alone, the bubble left row 10 at
 ## substep 8 and was in row 6 at substep 60 (hash -8150684904176074748),
 ## the mercury left row 4 at 23 and was in row 7 (-3605187334361137555);
