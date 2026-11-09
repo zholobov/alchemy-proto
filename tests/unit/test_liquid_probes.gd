@@ -47,8 +47,8 @@ const REST_LIMIT := 240
 const REST_SUBSTEP := 18
 const REST_HASH := -4445775811156771489
 ## The tracer scenarios run this many substeps, five ticks, each under a
-## second; pinned by replay at the commit of ruling R26 (Task 9e, the
-## two-sided correction; the commit after it names the hash): the substep at
+## second; pinned by replay at d392bf2 (the commit of ruling R26, Task 9e,
+## the two-sided correction): the substep at
 ## which the tracer first leaves its starting row, its row at
 ## TRACER_SUBSTEP and the state hash then. The
 ## pins' history: at d504759, the stage alone, the bubble left row 10 at
@@ -98,8 +98,8 @@ const MERCURY_HASH := -8701386112011760305
 const LAYERED_REST := 8
 const LAYERED_HASH := 5598777137693291749
 ## The disturbed scenes of probe 2b (tests/perf/liquids/settle_probe.gd,
-## plan Tasks 9c to 9e) at the column's size, pinned by replay at the
-## commit of ruling R26 (Task 9e; the commit after it names the hash): the
+## plan Tasks 9c to 9e) at the column's size, pinned by replay at d392bf2
+## (the commit of ruling R26, Task 9e): the
 ## splash, one water particle of SPAWN_AMOUNT_Q at rest at the centre of
 ## cell (CENTRE_COL, DROP_ROW) over the calm pool from the hand-set p, and
 ## the pour, the spigot at that point aimed (0, POS_ONE) at rate_q
