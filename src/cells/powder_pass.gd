@@ -234,7 +234,8 @@ static func _speed_factor(world: CellWorld, props: CellProps, cur: int, s: int, 
 	## FRAC: the fraction of full speed at which slot s of cur enters dst, 0
 	## when dst blocks it, by 6.1's target rules in order: off the grid (dst
 	## -1), a wall or body coverage at or above BODY_SOLID_Q blocks; liquid
-	## at or above LIQ_MIN_Q (a hand-off) or room above 0 takes it at ONE;
+	## at or above LIQ_MIN_Q (a hand-off; liquid_amount, which counts no
+	## bubbles) or room above 0 takes it at ONE;
 	## else the cell is full and the portion sinks only through lighter
 	## powder:
 	##   rho   = density_q[sub]                                   FRAC
@@ -247,7 +248,7 @@ static func _speed_factor(world: CellWorld, props: CellProps, cur: int, s: int, 
 		return 0
 	if world.body_coverage(dst) >= BODY_SOLID_Q:
 		return 0
-	if world.liquid_amount(dst) >= CellWorld.LIQ_MIN_Q or world.room(dst) > 0:
+	if world.liquid_amount(dst, props) >= CellWorld.LIQ_MIN_Q or world.room(dst) > 0:
 		return FixedMath.FRAC_ONE
 	var rho := props.density_q[world.substance[cur * CellWorld.SLOTS + s]]
 	var d := world.room_taking_density(dst, props)
@@ -267,7 +268,7 @@ func _move(world: CellWorld, props: CellProps, sleep: ChunkSleep, src: int, s: i
 	var i := src * CellWorld.SLOTS + s
 	var sub := world.substance[i]
 	var m := world.amount[i]
-	if world.liquid_amount(dst) >= CellWorld.LIQ_MIN_Q:
+	if world.liquid_amount(dst, props) >= CellWorld.LIQ_MIN_Q:
 		_hand_off(world, props, src, i, dst)
 		_mark(world, sleep, src, dst)
 		return HANDED_OFF

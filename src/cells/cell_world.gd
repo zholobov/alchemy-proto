@@ -229,6 +229,31 @@ func move_amount(src: int, s: int, dst: int, m: int, props: CellProps) -> int:
 	return dst_slot
 
 
+func move_owner(cell: int, slot: int, own: int) -> bool:
+	## Re-owns slot in place (liquids design 7.5: a resting sediment becomes
+	## powder): its amount joins the portion of the same substance and
+	## solvent under own through add_portion (merging with one there, else
+	## taking a free slot), the old slot is zeroed, the dissolved portions
+	## it held follow it (their solvent re-pointed, R3: nothing is dropped),
+	## and the cell is compacted. Returns false and moves nothing when
+	## add_portion finds no free slot (the overflow is counted). The energy
+	## is the cell's and does not move: R2 concerns a change of cell, not of
+	## owner. A slot already under own is left as it is (true).
+	var i := cell * SLOTS + slot
+	if owner[i] == own:
+		return true
+	var d := add_portion(cell, substance[i], amount[i], own, solvent[i])
+	if d < 0:
+		return false
+	amount[i] = 0
+	var base := cell * SLOTS
+	for s in range(count[cell]):
+		if solvent[base + s] == slot:
+			solvent[base + s] = d
+	compact(cell)
+	return true
+
+
 func compact(cell: int) -> void:
 	## Drops slots whose amount is 0 (R3: there is no dust threshold, a zero
 	## amount is an empty slot) and dissolved portions whose solvent is
@@ -322,8 +347,44 @@ func powder_amount(cell: int) -> int:
 	return owner_amount(cell, OWNER_POWDER)
 
 
-func liquid_amount(cell: int) -> int:
-	return owner_amount(cell, OWNER_LIQUID)
+func liquid_amount(cell: int, props: CellProps) -> int:
+	## FRAC_ONE scale: the room-taking OWNER_LIQUID amount of the substances
+	## that are not gas-phase, the liquid and the sediment (liquids design
+	## 7.4, builder check 2: the cell world's reading of the solver's
+	## fill_liquid, so the gas pass's closed rule and the powder pass's
+	## handoff rule, which read it against LIQ_MIN_Q, agree with the solver's
+	## free-surface rule). A bubble, an OWNER_LIQUID portion of a gas-phase
+	## substance, takes room (is_room_taking) but is not liquid.
+	var a := 0
+	var base := cell * SLOTS
+	for s in range(count[cell]):
+		var i := base + s
+		if owner[i] == OWNER_LIQUID and solvent[i] == -1 and props.phase[substance[i]] != SubstanceDef.Phase.GAS:
+			a += amount[i]
+	return a
+
+
+func liquid_fine_mass(cell: int, props: CellProps) -> int:
+	## FINE scale: Σ thermal_mass_fine_of over every OWNER_LIQUID portion,
+	## bubbles and dissolved portions included (the solver's particles carry
+	## energy whatever their kind), each portion's product shifted and the
+	## results summed; 0 without liquid.
+	var m := 0
+	var base := cell * SLOTS
+	for s in range(count[cell]):
+		var i := base + s
+		if owner[i] == OWNER_LIQUID:
+			m += thermal_mass_fine_of(amount[i], substance[i], props)
+	return m
+
+
+func liquid_energy_share(cell: int, props: CellProps) -> int:
+	## ENERGY scale: energy_share(cell, liquid_fine_mass(cell, props), props),
+	## the share of the cell's energy its liquid carries, floor (liquids
+	## design 7.4 step 1: what leaves the cell at the build is formed by the
+	## same function on the same state as the apply's set_energy, so the
+	## solver is given exactly this); 0 without liquid.
+	return energy_share(cell, liquid_fine_mass(cell, props), props)
 
 
 func body_coverage(cell: int) -> int:

@@ -11,10 +11,6 @@ extends RefCounted
 ## them as the seed of the replay recorder. Nothing in here touches the
 ## scene tree: messages and timings are collected, not logged.
 
-## 4-neighbour offsets in the order up, down, left, right.
-const NEIGHBOUR_DX: PackedInt32Array = [0, 0, -1, 1]
-const NEIGHBOUR_DY: PackedInt32Array = [-1, 1, 0, 0]
-
 ## The arrays every pass reads and writes.
 var world: CellWorld
 ## Per-substance properties, indexed by substance id.
@@ -210,85 +206,7 @@ func _apply_paint(e: Dictionary) -> void:
 
 
 func _displace_blob_gas(blob: PackedInt32Array) -> void:
-	## Pushes the blob's gas above its post-fill capacity out into the open
-	## cells around it before the blob is filled, so a pour displaces
-	## atmosphere instead of injecting it (spec 6.1, 6.4) and the filled
-	## cells keep their pore gas (ruling R23). Each cell keeps
-	##   keep   = mul_div(R_MIN_Q, tau, C)   FRAC, floor: the share its pore holds at the same pressure once full
-	##   leaves = FRAC_ONE - keep            FRAC; a cell at or under R_MIN_Q of room keeps everything
-	## of every gas portion, with tau and C = capacity_of the cell's values
-	## before the fill. Each blob cell gets its exit distance (0 when it
-	## touches an open cell outside the blob, else one more than its nearest
-	## blob neighbour, by a breadth-first walk from the distance-0 cells);
-	## the leaving gas then flows strictly downhill in that distance,
-	## farthest cells first and cells ascending within a distance, each gas
-	## portion in slot order giving
-	##   share = ((amount * leaves) >> FRAC_SHIFT) / targets   FRAC, floor, the remainder staying (R1)
-	## to each downhill neighbour (up, down, left, right) through
-	## move_amount, which carries the energy by the fine chain (R2); a cell
-	## the gas flows through keeps the same share of what passes. Gas in a
-	## blob with no way out stays where it is. Every cell that gave or
-	## received is marked; a cell that gave is compacted. The distances are
-	## read by key only (P3).
-	var distance := {}
-	var frontier := PackedInt32Array()
-	for cell in blob:
-		for nb in _open_neighbours(cell):
-			if not blob.has(nb):
-				distance[cell] = 0
-				frontier.append(cell)
-				break
-	var head := 0
-	var farthest := 0
-	while head < frontier.size():
-		var cell := frontier[head]
-		head += 1
-		var next: int = distance[cell] + 1
-		for nb in _open_neighbours(cell):
-			if blob.has(nb) and not distance.has(nb):
-				distance[nb] = next
-				farthest = maxi(farthest, next)
-				frontier.append(nb)
-	for d in range(farthest, -1, -1):
-		for cell in blob:
-			if not distance.has(cell) or int(distance[cell]) != d:
-				continue
-			var targets := PackedInt32Array()
-			for nb in _open_neighbours(cell):
-				var downhill := (not blob.has(nb)) if d == 0 else (distance.has(nb) and int(distance[nb]) == d - 1)
-				if downhill:
-					targets.append(nb)
-			if targets.is_empty():
-				continue
-			var keep := FixedMath.mul_div(CellWorld.R_MIN_Q, GasField.tau_of(world, cell, props), GasField.capacity_of(world, cell, props))
-			var leaves := FixedMath.FRAC_ONE - keep
-			if leaves <= 0:
-				continue
-			var moved := false
-			for s in range(world.count[cell]):
-				var i := cell * CellWorld.SLOTS + s
-				if world.owner[i] != CellWorld.OWNER_GAS:
-					continue
-				var share := ((world.amount[i] * leaves) >> FixedMath.FRAC_SHIFT) / targets.size()
-				if share <= 0:
-					continue
-				for nb in targets:
-					if world.move_amount(cell, s, nb, share, props) >= 0:
-						sleep.mark_cell(nb)
-						moved = true
-			if moved:
-				sleep.mark_cell(cell)
-				world.compact(cell)
-
-
-func _open_neighbours(cell: int) -> PackedInt32Array:
-	## In-bounds, non-wall 4-neighbours of a cell: up, down, left, right.
-	var result := PackedInt32Array()
-	var x := world.cell_x(cell)
-	var y := world.cell_y(cell)
-	for k in range(4):
-		var nx := x + NEIGHBOUR_DX[k]
-		var ny := y + NEIGHBOUR_DY[k]
-		if world.in_bounds(nx, ny) and world.mask[world.idx(nx, ny)] != CellWorld.MASK_WALL:
-			result.append(world.idx(nx, ny))
-	return result
+	## The paint's displacement law over the blob (GasDisplacement.run: spec
+	## 6.1, 6.4, ruling R23): every filled cell keeps its pore gas and every
+	## open cell outside the blob is an exit.
+	GasDisplacement.run(world, props, sleep, blob, true, func(_cell: int) -> bool: return true)

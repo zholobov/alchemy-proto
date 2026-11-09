@@ -51,6 +51,9 @@ static func run_tests() -> Array:
 		_test_energy_share_zero_mass(),
 		_test_thermal_mass_fine(),
 		_test_ambient_energy_of(),
+		_test_liquid_amount_excludes_bubbles(),
+		_test_liquid_energy_share(),
+		_test_move_owner(),
 	]
 
 
@@ -116,13 +119,13 @@ static func _test_room_and_queries() -> Dictionary:
 	var open_room := w.room(c)
 	var density := w.room_taking_density(c, p)
 	var ok := (open_room == 262_144 and w.gas_quantity(c) == ONE
-		and w.powder_amount(c) == 524_288 and w.liquid_amount(c) == 262_144
+		and w.powder_amount(c) == 524_288 and w.liquid_amount(c, p) == 262_144
 		and w.body_coverage(c) == 0 and density == 1_572_864)
 	w.mask[c] = CellWorld.MASK_WALL
 	ok = ok and w.room(c) == 0
 	var msg := ("expected room 262144, gas %d, powder 524288, liquid 262144, body 0, density 1572864, "
 		+ "wall room 0; got room %d, gas %d, powder %d, liquid %d, body %d, density %d, wall room %d") % [
-			ONE, open_room, w.gas_quantity(c), w.powder_amount(c), w.liquid_amount(c),
+			ONE, open_room, w.gas_quantity(c), w.powder_amount(c), w.liquid_amount(c, p),
 			w.body_coverage(c), density, w.room(c)]
 	return H.result("world_room_and_queries", ok, msg)
 
@@ -269,13 +272,13 @@ static func _test_move_mixes_temperatures() -> Dictionary:
 		and w.energy[b] == 5_455_872 and w.energy[a] == 3_055_616
 		and w.temperature_q(b, p) == 333 << FixedMath.TEMP_SHIFT
 		and w.temperature_q(a, p) == 373 << FixedMath.TEMP_SHIFT
-		and w.liquid_amount(a) == ONE / 2 and w.liquid_amount(b) == ONE)
+		and w.liquid_amount(a, p) == ONE / 2 and w.liquid_amount(b, p) == ONE)
 	var msg := ("expected energies 6111232 and 2400256 before, 3055616 and 5455872 after, T_b %d, T_a %d, "
 		+ "water(a) %d, water(b) %d; got energies %d and %d before, %d and %d after, T_b %d, T_a %d, "
 		+ "water(a) %d, water(b) %d") % [
 			333 << FixedMath.TEMP_SHIFT, 373 << FixedMath.TEMP_SHIFT, ONE / 2, ONE, e_a, e_b,
 			w.energy[a], w.energy[b], w.temperature_q(b, p), w.temperature_q(a, p),
-			w.liquid_amount(a), w.liquid_amount(b)]
+			w.liquid_amount(a, p), w.liquid_amount(b, p)]
 	return H.result("world_move_mixes", ok, msg)
 
 
@@ -495,6 +498,7 @@ static func _test_room_rules() -> Dictionary:
 	## not -262_144, and keeps both amounts. Break: skip body owners in
 	## is_room_taking, or drop the clamp in room().
 	var w := CellWorld.new(4, 4)
+	var p := H.make_props()
 	var a := w.idx(0, 0)
 	w.add_portion(a, H.IRON, ONE / 4, CellWorld.OWNER_BODY_BASE + 2)
 	var body_ok := w.room(a) == 786_432 and w.body_coverage(a) == ONE / 4
@@ -502,12 +506,12 @@ static func _test_room_rules() -> Dictionary:
 	w.add_portion(b, H.SAND, 3 * ONE / 4, CellWorld.OWNER_POWDER)
 	w.add_portion(b, H.WATER, ONE / 2, CellWorld.OWNER_LIQUID)
 	var over_ok := (w.room(b) == 0 and w.powder_amount(b) == 3 * ONE / 4
-		and w.liquid_amount(b) == ONE / 2 and w.count[b] == 2)
+		and w.liquid_amount(b, p) == ONE / 2 and w.count[b] == 2)
 	var msg := ("expected room 786432 and body %d with an iron body portion of ONE/4; room 0 (clamped), "
 		+ "powder %d, liquid %d, count 2 when overfilled; got room %d, body %d; room %d, powder %d, "
 		+ "liquid %d, count %d") % [
 			ONE / 4, 3 * ONE / 4, ONE / 2, w.room(a), w.body_coverage(a), w.room(b), w.powder_amount(b),
-			w.liquid_amount(b), w.count[b]]
+			w.liquid_amount(b, p), w.count[b]]
 	return H.result("world_room_rules", body_ok and over_ok, msg)
 
 
@@ -906,9 +910,9 @@ static func _test_move_remainder_stays() -> Dictionary:
 	var m := w.thermal_mass(a, p)
 	w.move_amount(a, 0, b, 1, p)
 	var ok := (m == 3 and w.energy[b] == 2 and w.energy[a] == 5 and H.total_energy(w) == 7
-		and w.amount[a * CellWorld.SLOTS] == 2 and w.liquid_amount(b) == 1)
+		and w.amount[a * CellWorld.SLOTS] == 2 and w.liquid_amount(b, p) == 1)
 	var msg := "expected thermal mass 3, carried 2, source keeps 5, total 7, amounts 2 and 1; got %d, %d, %d, %d, %d and %d" % [
-		m, w.energy[b], w.energy[a], H.total_energy(w), w.amount[a * CellWorld.SLOTS], w.liquid_amount(b)]
+		m, w.energy[b], w.energy[a], H.total_energy(w), w.amount[a * CellWorld.SLOTS], w.liquid_amount(b, p)]
 	return H.result("world_move_remainder_stays", ok, msg)
 
 
@@ -918,6 +922,7 @@ static func _test_add_with_energy_sums() -> Dictionary:
 	## refused add (a full cell) returns -1 and leaves energy and amounts.
 	## Break: add the energy before the slot check.
 	var w := CellWorld.new(4, 4)
+	var p := H.make_props()
 	var c := w.idx(0, 0)
 	w.add_portion(c, H.WATER, ONE / 2, CellWorld.OWNER_LIQUID)
 	w.energy[c] = 1000
@@ -927,13 +932,13 @@ static func _test_add_with_energy_sums() -> Dictionary:
 		w.add_portion(d, H.IRON, 100_000, CellWorld.OWNER_BODY_BASE + k)
 	w.energy[d] = 777
 	var refused := w.add_with_energy(d, H.WATER, ONE / 4, CellWorld.OWNER_LIQUID, 345)
-	var ok := (slot == 0 and w.energy[c] == 1345 and w.liquid_amount(c) == 786_432
+	var ok := (slot == 0 and w.energy[c] == 1345 and w.liquid_amount(c, p) == 786_432
 		and refused == -1 and w.energy[d] == 777 and w.body_coverage(d) == 600_000
 		and w.count[d] == CellWorld.SLOTS and w.overflow_count == 1)
 	var msg := ("expected slot 0, energy 1345, water 786432; refused -1 with energy 777, body 600000, count 6, "
 		+ "overflow 1; got slot %d, energy %d, water %d; refused %d with energy %d, body %d, count %d, "
 		+ "overflow %d") % [
-			slot, w.energy[c], w.liquid_amount(c), refused, w.energy[d], w.body_coverage(d), w.count[d],
+			slot, w.energy[c], w.liquid_amount(c, p), refused, w.energy[d], w.body_coverage(d), w.count[d],
 			w.overflow_count]
 	return H.result("world_add_with_energy_sums", ok, msg)
 
@@ -1185,3 +1190,149 @@ static func _test_ambient_energy_of() -> Dictionary:
 			w.ambient_energy_of(ONE, H.WATER, p), w.ambient_energy_of(ONE / 2, H.WATER, p), w.energy[half],
 			w.ambient_energy_of(ONE, 0, p)]
 	return H.result("world_ambient_energy_of", ok, msg)
+
+
+static func _test_liquid_amount_excludes_bubbles() -> Dictionary:
+	## liquids design 7.4 (builder check 2): liquid_amount is the cell
+	## world's reading of the solver's fill_liquid, the room-taking
+	## OWNER_LIQUID portions of the substances that are not gas-phase, so the
+	## gas pass's closed rule and the powder pass's handoff read against
+	## LIQ_MIN_Q what the solver's free-surface rule reads. Water ONE / 2 and
+	## steam ONE / 4 both OWNER_LIQUID (a bubble): liquid_amount 524_288;
+	## the bubble takes room, ONE - 524_288 - 262_144 = 262_144;
+	## liquid_fine_mass counts both, water (524_288 * ONE * ONE) >> 30 = 2^29
+	## = 536_870_912 plus steam (262_144 * 629 * 524_288) >> 30 = 629 * 2^37
+	## >> 30 = 629 * 128 = 80_512, 536_951_424. Sand ONE / 8 as sediment
+	## (OWNER_LIQUID) beside a steam bubble ONE / 8 in a second cell reads
+	## liquid_amount 131_072 (the sediment counts, the bubble does not), room
+	## 786_432, fine mass 536_870_400 / 8 + 629 * 64 = 67_108_800 + 40_256 =
+	## 67_149_056. Break: count every OWNER_LIQUID portion (786_432 and
+	## 262_144), or count the LIQUID phase alone (the sediment cell 0).
+	var w := CellWorld.new(4, 4)
+	var p := H.make_props()
+	var c := w.idx(1, 1)
+	w.add_portion(c, H.WATER, ONE / 2, CellWorld.OWNER_LIQUID)
+	w.add_portion(c, H.STEAM, ONE / 4, CellWorld.OWNER_LIQUID)
+	var d := w.idx(2, 1)
+	w.add_portion(d, H.SAND, ONE / 8, CellWorld.OWNER_LIQUID)
+	w.add_portion(d, H.STEAM, ONE / 8, CellWorld.OWNER_LIQUID)
+	var ok := (w.liquid_amount(c, p) == 524_288 and w.room(c) == 262_144
+		and w.liquid_fine_mass(c, p) == 536_951_424
+		and w.liquid_amount(d, p) == 131_072 and w.room(d) == 786_432
+		and w.liquid_fine_mass(d, p) == 67_149_056)
+	var msg := ("expected liquid 524288, room 262144, fine 536951424 with the bubble; sediment cell liquid 131072, "
+		+ "room 786432, fine 67149056; got liquid %d, room %d, fine %d; liquid %d, room %d, fine %d") % [
+			w.liquid_amount(c, p), w.room(c), w.liquid_fine_mass(c, p),
+			w.liquid_amount(d, p), w.room(d), w.liquid_fine_mass(d, p)]
+	return H.result("world_liquid_amount_excludes_bubbles", ok, msg)
+
+
+static func _test_liquid_energy_share() -> Dictionary:
+	## liquids design 7.4 step 1: liquid_energy_share is energy_share of the
+	## fine thermal mass of every OWNER_LIQUID portion, what leaves the cell
+	## for the solver at the build. Air ONE (gas) and water ONE / 2 (liquid)
+	## at ambient: coarse thermal mass 301 + 524_288 = 524_589, energy
+	## e_ambient(524_589) = (524_589 * 19_202_048) >> 22 =
+	## 10_073_183_158_272 >> 22 = 2_401_634 (remainder 65_536); fine masses
+	## water 2^29 = 536_870_912 and air 309_165, 537_180_077 for the cell;
+	## share = mul_div(2_401_634, 536_870_912, 537_180_077) =
+	## floor(1_289_367_435_870_208 / 537_180_077) = 2_400_251 (remainder
+	## 418_870_881), which is energy_share(cell, thermal_mass_fine_of(ONE / 2,
+	## water)); the cell keeps 1383. A cell of air alone shares 0. Break:
+	## share by the coarse masses (floor(2_401_634 * 524_288 / 524_589) =
+	## 2_400_255), or count the air as liquid (all 2_401_634).
+	var w := CellWorld.new(4, 4)
+	var p := H.make_props()
+	var c := w.idx(1, 1)
+	w.add_portion(c, H.AIR, ONE, CellWorld.OWNER_GAS)
+	w.add_portion(c, H.WATER, ONE / 2, CellWorld.OWNER_LIQUID)
+	w.set_ambient(c, p)
+	var a := w.idx(0, 0)
+	w.add_portion(a, H.AIR, ONE, CellWorld.OWNER_GAS)
+	w.set_ambient(a, p)
+	var share := w.liquid_energy_share(c, p)
+	var ok := (w.energy[c] == 2_401_634 and w.liquid_fine_mass(c, p) == 536_870_912
+		and w.thermal_mass_fine(c, p) == 537_180_077 and share == 2_400_251
+		and share == w.energy_share(c, w.thermal_mass_fine_of(ONE / 2, H.WATER, p), p)
+		and w.energy[c] - share == 1383 and w.liquid_energy_share(a, p) == 0)
+	var msg := ("expected energy 2401634, liquid fine 536870912 of 537180077, share 2400251 equal to the water's "
+		+ "energy_share, 1383 kept, an air cell sharing 0; got energy %d, fine %d of %d, share %d (energy_share "
+		+ "%d), %d kept, air cell %d") % [
+			w.energy[c], w.liquid_fine_mass(c, p), w.thermal_mass_fine(c, p), share,
+			w.energy_share(c, w.thermal_mass_fine_of(ONE / 2, H.WATER, p), p), w.energy[c] - share,
+			w.liquid_energy_share(a, p)]
+	return H.result("world_liquid_energy_share", ok, msg)
+
+
+static func _test_move_owner() -> Dictionary:
+	## move_owner re-owns one slot in place (liquids design 7.5: a resting
+	## sediment becomes powder): the amount joins the portion of the same
+	## substance and solvent under the new owner through add_portion, the
+	## old slot is zeroed, its dissolved portions follow it, and the cell is
+	## compacted; the energy is the cell's and does not move. Water ONE / 2
+	## (liquid), sand ONE / 8 (powder) and sand ONE / 4 (sediment,
+	## OWNER_LIQUID) at energy 5000: moving slot 2 to OWNER_POWDER merges
+	## into the sand powder, 131_072 + 262_144 = 393_216, leaving two slots,
+	## water first, at energy 5000, liquid_amount ONE / 2. Sand ONE / 4 as
+	## sediment alone takes a fresh slot: one powder portion of 262_144. A
+	## slot already under the owner is left as it is (true, nothing
+	## doubled). Water ONE / 2 with ash ONE / 16 dissolved in it, moved to
+	## OWNER_POWDER: the water takes the fresh slot 2, the ash's solvent
+	## follows it, and the compaction leaves the ash at slot 0 dissolved in
+	## the water at slot 1 (R3: nothing is dropped). A cell whose six slots
+	## hold six substances refuses (false): the water stays liquid at slot
+	## 3, count 6, the energy 777, one overflow counted. Break: zero the
+	## slot before add_portion can refuse, skip the compaction (count 3), or
+	## move an energy share.
+	var w := CellWorld.new(4, 4)
+	var p := H.make_props()
+	var a := w.idx(0, 0)
+	w.add_portion(a, H.WATER, ONE / 2, CellWorld.OWNER_LIQUID)
+	w.add_portion(a, H.SAND, ONE / 8, CellWorld.OWNER_POWDER)
+	w.add_portion(a, H.SAND, ONE / 4, CellWorld.OWNER_LIQUID)
+	w.energy[a] = 5000
+	var merged := w.move_owner(a, 2, CellWorld.OWNER_POWDER)
+	var merged_ok := (merged and w.count[a] == 2 and w.powder_amount(a) == 393_216
+		and w.find_portion(a, H.SAND, CellWorld.OWNER_LIQUID) == -1
+		and w.find_portion(a, H.WATER, CellWorld.OWNER_LIQUID) == 0 and w.energy[a] == 5000
+		and w.liquid_amount(a, p) == ONE / 2 and H.total_amount(w, H.SAND) == 393_216)
+	var b := w.idx(1, 0)
+	w.add_portion(b, H.SAND, ONE / 4, CellWorld.OWNER_LIQUID)
+	var fresh := w.move_owner(b, 0, CellWorld.OWNER_POWDER)
+	var fresh_ok := fresh and w.count[b] == 1 and w.powder_amount(b) == 262_144 and w.liquid_amount(b, p) == 0
+	var same := w.move_owner(a, 0, CellWorld.OWNER_LIQUID)
+	var same_ok := (same and w.count[a] == 2 and w.liquid_amount(a, p) == ONE / 2
+		and H.total_amount(w, H.WATER) == ONE / 2)
+	var e := w.idx(2, 0)
+	var water := w.add_portion(e, H.WATER, ONE / 2, CellWorld.OWNER_LIQUID)
+	w.add_portion(e, H.ASH, ONE / 16, CellWorld.OWNER_LIQUID, water)
+	var followed := w.move_owner(e, water, CellWorld.OWNER_POWDER)
+	var followed_ok := (followed and w.count[e] == 2 and w.find_portion(e, H.WATER, CellWorld.OWNER_POWDER) == 1
+		and w.substance[e * CellWorld.SLOTS] == H.ASH and w.solvent[e * CellWorld.SLOTS] == 1
+		and w.amount[e * CellWorld.SLOTS] == ONE / 16 and w.powder_amount(e) == ONE / 2)
+	var c := w.idx(3, 0)
+	w.add_portion(c, H.AIR, ONE, CellWorld.OWNER_GAS)
+	w.add_portion(c, H.SAND, ONE / 8, CellWorld.OWNER_POWDER)
+	w.add_portion(c, H.ASH, ONE / 8, CellWorld.OWNER_POWDER)
+	w.add_portion(c, H.WATER, ONE / 4, CellWorld.OWNER_LIQUID)
+	w.add_portion(c, H.IRON, ONE / 8, CellWorld.OWNER_BODY_BASE)
+	w.add_portion(c, H.MERCURY, ONE / 8, CellWorld.OWNER_LIQUID)
+	w.energy[c] = 777
+	var refused := w.move_owner(c, 3, CellWorld.OWNER_POWDER)
+	var refused_ok := (not refused and w.count[c] == CellWorld.SLOTS
+		and w.find_portion(c, H.WATER, CellWorld.OWNER_LIQUID) == 3 and w.amount[c * CellWorld.SLOTS + 3] == ONE / 4
+		and w.energy[c] == 777 and w.overflow_count == 1 and w.powder_amount(c) == ONE / 4)
+	var ok := merged_ok and fresh_ok and same_ok and followed_ok and refused_ok
+	var msg := ("expected the sediment merged (count 2, powder 393216, no sand liquid, water at 0, energy 5000), "
+		+ "a fresh powder slot (count 1, powder 262144), the same owner a no-op, the solvent followed (count 2, "
+		+ "water powder at 1, ash at 0 in 1), the full cell refused (count 6, water liquid at 3, energy 777, "
+		+ "overflow 1); got merged %s (count %d, powder %d, sand liquid %d, water %d, energy %d), fresh %s "
+		+ "(count %d, powder %d), same %s (count %d, water %d), followed %s (count %d, water powder %d, slot 0 "
+		+ "%s in %d), refused %s (count %d, water liquid %d, energy %d, overflow %d)") % [
+			str(merged), w.count[a], w.powder_amount(a), w.find_portion(a, H.SAND, CellWorld.OWNER_LIQUID),
+			w.find_portion(a, H.WATER, CellWorld.OWNER_LIQUID), w.energy[a], str(fresh), w.count[b],
+			w.powder_amount(b), str(same), w.count[a], H.total_amount(w, H.WATER), str(followed), w.count[e],
+			w.find_portion(e, H.WATER, CellWorld.OWNER_POWDER), p.names[w.substance[e * CellWorld.SLOTS]],
+			w.solvent[e * CellWorld.SLOTS], str(refused), w.count[c],
+			w.find_portion(c, H.WATER, CellWorld.OWNER_LIQUID), w.energy[c], w.overflow_count]
+	return H.result("world_move_owner", ok, msg)

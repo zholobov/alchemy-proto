@@ -138,12 +138,16 @@ static func density_index_of(world: CellWorld, props: CellProps, cell: int) -> i
 	return _density_from(mass, q, tau_of(world, cell, props))
 
 
-static func kind_of(world: CellWorld, cell: int) -> int:
+static func kind_of(world: CellWorld, props: CellProps, cell: int) -> int:
 	## Cell class (design 4.1), in precedence: wall and sky by mask; closed
-	## when the room is gone and liquid reaches LIQ_MIN_Q; pile when powder
-	## plus body coverage reach POWDER_SOLID_Q; free otherwise, a half-liquid
-	## cell included.
-	return _kind_from(world.mask[cell], world.room(cell), world.liquid_amount(cell),
+	## when the room is gone and the liquid figure reaches LIQ_MIN_Q, the
+	## figure being liquid_amount, which counts no bubbles (liquids design
+	## 7.4, builder check 2: the closed rule reads the quantity the solver's
+	## free-surface rule reads, so a bubble is not trapped and freed by
+	## turns; a bubble takes room all the same); pile when powder plus body
+	## coverage reach POWDER_SOLID_Q; free otherwise, a half-liquid cell
+	## included.
+	return _kind_from(world.mask[cell], world.room(cell), world.liquid_amount(cell, props),
 		world.powder_amount(cell) + world.body_coverage(cell))
 
 
@@ -164,9 +168,9 @@ static func perm_of(world: CellWorld, props: CellProps, cell: int, k: int) -> in
 
 
 static func _kind_from(cell_mask: int, room: int, liquid: int, solid: int) -> int:
-	## kind_of from a cell's mask, room, liquid amount and powder plus body
-	## amount: closed when room == 0 and liquid >= LIQ_MIN_Q; pile when
-	## solid >= POWDER_SOLID_Q.
+	## kind_of from a cell's mask, room, liquid amount (the figure of
+	## liquid_amount: no bubbles) and powder plus body amount: closed when
+	## room == 0 and liquid >= LIQ_MIN_Q; pile when solid >= POWDER_SOLID_Q.
 	if cell_mask == CellWorld.MASK_WALL:
 		return KIND_WALL
 	if cell_mask == CellWorld.MASK_SKY:
@@ -203,7 +207,9 @@ static func _density_from(mass: int, q: int, t: int) -> int:
 func refresh_cell(world: CellWorld, props: CellProps, cell: int) -> void:
 	## Recomputes the cell's caches from the world in one pass over the slots
 	## that collects what kind, capacity, quantity, density and perm need,
-	## with the sums of CellWorld.room and the chains of capacity_of,
+	## with the sums of CellWorld.room and liquid_amount (the OWNER_LIQUID
+	## portions of the substances that are not gas-phase: a bubble takes
+	## room and counts for nothing as liquid) and the chains of capacity_of,
 	## density_index_of and _perm_from, tau through tau_of. Nothing is
 	## compacted: a zero-amount slot adds nothing to any sum and is the
 	## business of the pass that emptied it (R3). Raises kinds_changed when
@@ -232,7 +238,7 @@ func refresh_cell(world: CellWorld, props: CellProps, cell: int) -> void:
 		if own == CellWorld.OWNER_POWDER:
 			powder += a
 			weighted += (a * props.permeability_q[world.substance[i]]) >> FixedMath.FRAC_SHIFT
-		elif own == CellWorld.OWNER_LIQUID:
+		elif own == CellWorld.OWNER_LIQUID and props.phase[world.substance[i]] != SubstanceDef.Phase.GAS:
 			liquid += a
 	var cell_mask := world.mask[cell]
 	var room := 0 if cell_mask == CellWorld.MASK_WALL else maxi(0, FixedMath.FRAC_ONE - taken)

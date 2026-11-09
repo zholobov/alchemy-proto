@@ -1065,11 +1065,11 @@ static func _test_liquid_handoff() -> Dictionary:
 		ok = (int(req["cell"]) == target and int(req["substance"]) == H.SAND
 			and int(req["kind"]) == CellWorld.KIND_SEDIMENT and int(req["amount"]) == ONE
 			and int(req["energy"]) == E_SAND_373)
-	ok = (ok and H.total_amount(w, H.SAND) == 0 and w.liquid_amount(target) == ONE and w.energy[src] == 0
+	ok = (ok and H.total_amount(w, H.SAND) == 0 and w.liquid_amount(target, p) == ONE and w.energy[src] == 0
 		and w.count[src] == 0)
 	var msg := "expected one request {cell %d, sand, kind %d, amount ONE, energy %d}, sand total 0, liquid ONE, source energy 0; got %s, sand %d, liquid %d, source energy %d" % [
 		target, CellWorld.KIND_SEDIMENT, E_SAND_373, _requests(w), H.total_amount(w, H.SAND),
-		w.liquid_amount(target), w.energy[src]]
+		w.liquid_amount(target, p), w.energy[src]]
 	return H.result("powder_liquid_handoff", ok, msg)
 
 
@@ -1191,10 +1191,10 @@ static func _test_handoff_half_liquid() -> Dictionary:
 		var req: Dictionary = w.spawn_requests[0]
 		ok = (int(req["cell"]) == target and int(req["substance"]) == H.SAND
 			and int(req["kind"]) == CellWorld.KIND_SEDIMENT and int(req["amount"]) == ONE)
-	ok = (ok and w.powder_amount(target) == 0 and w.liquid_amount(target) == ONE / 2 and w.count[w.idx(1, 2)] == 0
+	ok = (ok and w.powder_amount(target) == 0 and w.liquid_amount(target, p) == ONE / 2 and w.count[w.idx(1, 2)] == 0
 		and H.total_amount(w, H.SAND) == 0)
 	var msg := "expected one request of ONE over water ONE / 2, powder 0 and liquid %d at (1,3), (1,2) empty; got %s, powder %d, liquid %d, (1,2) count %d" % [
-		ONE / 2, _requests(w), w.powder_amount(target), w.liquid_amount(target), w.count[w.idx(1, 2)]]
+		ONE / 2, _requests(w), w.powder_amount(target), w.liquid_amount(target, p), w.count[w.idx(1, 2)]]
 	return H.result("powder_handoff_half_liquid", ok, msg)
 
 
@@ -1213,10 +1213,10 @@ static func _test_thin_liquid_takes_powder() -> Dictionary:
 	_sand(w, 0, 2)
 	_run(w, p, H.all_active(w))
 	var ok := (w.spawn_requests.size() == 0 and w.powder_amount(target) == 943_719
-		and w.powder_amount(w.idx(0, 2)) == 104_857 and w.liquid_amount(target) == 104_857
+		and w.powder_amount(w.idx(0, 2)) == 104_857 and w.liquid_amount(target, p) == 104_857
 		and H.total_amount(w, H.SAND) == ONE)
 	var msg := "expected no request, powder 943719 and liquid 104857 at (0,3), 104857 left at (0,2); got %d request(s), powder %d, liquid %d, (0,2) %d" % [
-		w.spawn_requests.size(), w.powder_amount(target), w.liquid_amount(target), w.powder_amount(w.idx(0, 2))]
+		w.spawn_requests.size(), w.powder_amount(target), w.liquid_amount(target, p), w.powder_amount(w.idx(0, 2))]
 	return H.result("powder_thin_liquid_takes_powder", ok, msg)
 
 

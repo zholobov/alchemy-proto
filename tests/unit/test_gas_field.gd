@@ -78,7 +78,7 @@ static func _test_kinds() -> Dictionary:
 	var expected_body := PackedInt32Array([-1, -1, -1, -1, 0, 0, 0])
 	var statics_agree := true
 	for cell in range(w.cell_count):
-		statics_agree = statics_agree and GasField.kind_of(w, cell) == field.kind[cell]
+		statics_agree = statics_agree and GasField.kind_of(w, p, cell) == field.kind[cell]
 	var codes_ok := (GasField.KIND_FREE == 0 and GasField.KIND_PILE == 1 and GasField.KIND_CLOSED == 2
 		and GasField.KIND_WALL == 3 and GasField.KIND_SKY == 4)
 	var ok := field.kind == expected_kind and field.body_of == expected_body and statics_agree and codes_ok
