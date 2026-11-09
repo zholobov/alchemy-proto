@@ -6,7 +6,8 @@ extends RefCounted
 ## fixture's substance table with a wall border, typed_state(w, h) the same
 ## with its ring typed TYPE_WALL by hand for the grid-stage suites; add
 ## appends one particle; sum_of and sparse read and write whole grid
-## arrays. Every value is an integer at its design scale.
+## arrays; books_hold is the bridge's T2 identity (design 7.4). Every value
+## is an integer at its design scale.
 
 
 static func props() -> CellProps:
@@ -82,3 +83,49 @@ static func add(s: LiquidState, x_q: int, y_q: int, vx: int, vy: int, sub: int, 
 	words[LiquidConstants.W_AMOUNT] = amount
 	words[LiquidConstants.W_ENERGY] = energy
 	return s.append_particle(words)
+
+
+static func books_hold(world: CellWorld, p_props: CellProps, bridge: LiquidBridge, tick: CellTick, start: Dictionary,
+		start_e: int) -> String:
+	## The T2 identity of the bridge (liquids design 7.4; plan Task 12) at
+	## the hash point of a tick, per substance sub of p_props (ids 1 up) and
+	## for the energy, every term an integer:
+	##   total_amount(world, sub) + handed[sub]
+	##     == start[sub] + paint_in[sub] + spigot_in[sub] - gas.ledger.net(sub)
+	##   total_energy(world) + handed_energy
+	##     == start_e + paint_energy_in + spigot_energy_in - gas.ledger.energy_net()
+	##        + burner_energy_in - burner_energy_out + boundary_energy_in - boundary_energy_out
+	## with start and start_e the previous hash point's left-hand sides (or
+	## the run's start) and the ledgers the tick's own: the bridge ledger's
+	## inputs (the paint, the spigot) and what is handed (the tick's
+	## requests and the portions a full cell refused, on the solver's side
+	## and not yet back through the merge), the gas ledger's sky figures
+	## and the heat pass's four. Returns "ok", or the first identity that
+	## fails as one line with both sides and their terms. Until plan Task 13
+	## gives CellTick its bridge, the bridge and the tick are passed apart,
+	## and tick may be null when no tick has run (a build on its own: the
+	## gas and heat terms then read 0); Task 13 adapts the signature to
+	## books_hold(t: CellTick, start: Dictionary, start_e: int).
+	var ledger := bridge.ledger
+	var gas: GasLedger = null if tick == null else tick.gas.ledger
+	for sub in range(1, p_props.size()):
+		var world_total := CellTestHelpers.total_amount(world, sub)
+		var handed := int(ledger.handed.get(sub, 0))
+		var paint := int(ledger.paint_in.get(sub, 0))
+		var spigot := int(ledger.spigot_in.get(sub, 0))
+		var net := 0 if gas == null else gas.net(sub)
+		var begin := int(start.get(sub, 0))
+		if world_total + handed != begin + paint + spigot - net:
+			return "substance %d: world %d + handed %d = %d, expected start %d + paint %d + spigot %d - sky net %d = %d" % [
+				sub, world_total, handed, world_total + handed, begin, paint, spigot, net, begin + paint + spigot - net]
+	var e_world := CellTestHelpers.total_energy(world)
+	var e_net := 0 if gas == null else gas.energy_net()
+	var e_heat := 0
+	if tick != null:
+		e_heat = tick.heat.burner_energy_in - tick.heat.burner_energy_out + tick.heat.boundary_energy_in - tick.heat.boundary_energy_out
+	var e_expected := start_e + ledger.paint_energy_in + ledger.spigot_energy_in - e_net + e_heat
+	if e_world + ledger.handed_energy != e_expected:
+		return "energy: world %d + handed %d = %d, expected start %d + paint %d + spigot %d - sky net %d + heat %d = %d" % [
+			e_world, ledger.handed_energy, e_world + ledger.handed_energy, start_e, ledger.paint_energy_in,
+			ledger.spigot_energy_in, e_net, e_heat, e_expected]
+	return "ok"

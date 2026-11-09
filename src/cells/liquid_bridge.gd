@@ -1,0 +1,282 @@
+class_name LiquidBridge
+extends RefCounted
+## The bridge between the liquid solver and the cell world (liquids design
+## 2026-11-02, sections 3, 7.1, 7.2 and 7.4; builder check questions 1 and
+## 3; plan Task 12): at the tick boundary it builds the cell world from the
+## solver's readback (build, below), applies the cell world's edits and
+## spawns to the solver (apply, plan Task 13) and books every transfer in
+## its ledger (BridgeLedger). A pure function of the world, the props, the
+## readback and its own carried portions; nothing here touches the scene.
+## Every body is integer-only (P8): the energies are shares by the fine
+## chain of CellWorld (R2) and sums of them, and the one division is the
+## displacement law's.
+##
+## build(solver, sleep, messages), design 7.4, the boundary's step 2:
+## solver.readback() is taken (held or built; a held one carries no flow,
+## ruling R31), the previous tick's handed figures are cleared (what was
+## handed is in this merge, or refused again and booked again below) and
+## the spigot sums are booked; then
+## 1. in cell order, the liquid's share leaves: the cell's energy drops by
+##    liquid_energy_share (energy_share of the fine thermal mass of its
+##    OWNER_LIQUID portions, formed on the cell as it stands, the function
+##    that formed the apply's set_energy, so what leaves is what the solver
+##    was given), every OWNER_LIQUID portion's amount is zeroed and the
+##    cell compacted;
+## 2. the displacement (builder check question 3): every open cell holding
+##    atmosphere gas (gas_quantity > 0) that the merge's room-taking
+##    portions would close,
+##      room(cell) - merge_room_taking(cell) <= 0  and  merge_liquid(cell) >= LIQ_MIN_Q,
+##    merge_room_taking the sum of the cell's slots of every kind (liquid,
+##    sediment, bubbles) and of its overflow entries, merge_liquid the
+##    liquid and sediment among them (the cell world's liquid_amount of the
+##    merged cell: no bubble), joins the blob, ascending; over it
+##    GasDisplacement.run with keep_pore_gas false (liquid has no pores: a
+##    closing cell gives all of its gas) and the exit predicate "not closed
+##    by the merge", the same two conditions on a cell outside the blob:
+##    after step 1 no cell holds liquid, so the closed rule read on the cell
+##    as it then stands would make every cell an exit, and a cell under
+##    liquid takes none (7.4). Gas with no way out stays, and the gas pass
+##    traps it at the next tick (the entrainment of 7.4);
+## 3. in cell order, the portions enter through add_with_energy: first the
+##    escaped portions carried from the previous build (below), then the
+##    cell's merge slots as OWNER_LIQUID with their amounts and energies (a
+##    slot of a gas-phase substance is a bubble, of a powder-phase one
+##    sediment: the world keys portions by substance and owner), then the
+##    cell's escaped entries as OWNER_GAS (the gas joins the atmosphere of
+##    the cell it converted in, 7.5), then the readback's overflow entries
+##    for the cell as OWNER_LIQUID, each logged "tick build: cell %d holds
+##    a fifth substance, raise MERGE_SLOTS" (7.2); the cell is compacted. A
+##    refused add (no free slot: add_with_energy returns -1 and the world
+##    counts the overflow) is logged "tick build: cell %d has no slot for
+##    %s" and nothing is dropped: its amount and energy are booked as
+##    handed, on the solver's side and not in the world, so the identity
+##    holds. A refused merge slot or overflow entry stays in the solver's
+##    particles, which the next merge presents again (a copy carried by
+##    the bridge would enter twice); a refused escaped entry is gone from
+##    the solver (the particle died at the surface and the sums were
+##    cleared at the readback), so the bridge keeps it in carried_over and
+##    adds it first at the next build, booking it again while it waits.
+## Then every cell whose portions or energy changed is marked for the
+## chunk sleeper (sleep.mark_cell): a cell whose merge returns the portions
+## it gave, substance for substance and amount for amount, the order of its
+## slots aside, at the energy it had, is not, so a resting pool wakes
+## nothing (design 6.4); the displacement marks the cells it moved gas
+## between, and a credited escaped portion marks its cell.
+
+var world: CellWorld
+var props: CellProps
+## The books of the identity.
+var ledger := BridgeLedger.new()
+## The readback the last build consumed; replaced at every build and read
+## by the handoff pass and the apply within the tick, never kept past the
+## next boundary (the solver hands back and mutates the held object).
+var readback: BridgeReadback = null
+## The edits the handoff pass queues during the tick (plan Task 14),
+## consumed and emptied by apply (Task 13).
+var edits := LiquidEdits.new()
+## 1 per cell the solver treats as an obstacle (design 6.8), cell_count
+## long; apply fills it (Task 13).
+var obstacle_mask := PackedInt32Array()
+## Escaped portions a full cell refused at the last build, {cell,
+## substance, kind KIND_GAS, amount, energy}, added as OWNER_GAS first at
+## the next build.
+var carried_over: Array[Dictionary] = []
+
+## Scratch sized once for the world (S5): per cell its energy before step 1
+## and its dropped room-taking OWNER_LIQUID portions (substance and amount
+## per slot, and how many), read by the marking.
+var _energy_before := PackedInt64Array()
+var _dropped_sub := PackedInt32Array()
+var _dropped_amt := PackedInt64Array()
+var _dropped_n := PackedInt32Array()
+
+
+func _init(p_world: CellWorld, p_props: CellProps) -> void:
+	## Binds the world and the props and sizes the mask and the scratch.
+	world = p_world
+	props = p_props
+	obstacle_mask.resize(world.cell_count)
+	_energy_before.resize(world.cell_count)
+	_dropped_sub.resize(world.cell_count * CellWorld.SLOTS)
+	_dropped_amt.resize(world.cell_count * CellWorld.SLOTS)
+	_dropped_n.resize(world.cell_count)
+
+
+func build(solver: LiquidSolver, sleep: ChunkSleep, messages: PackedStringArray) -> void:
+	## The build described above: the readback, the books, step 1 over
+	## every cell, the displacement, step 3 over every cell with the
+	## marking; the refused portions are booked once at the end.
+	readback = solver.readback()
+	assert(readback.width == world.width and readback.height == world.height, "LiquidBridge.build: the readback is not the world's size")
+	ledger.clear_handed()
+	if readback.spigot_amount != 0 or readback.spigot_energy != 0:
+		ledger.book_spigot(readback.spigot_substance, readback.spigot_amount, readback.spigot_energy)
+	var carried := carried_over
+	carried_over = []
+	var refused: Array[Dictionary] = []
+	for cell in range(world.cell_count):
+		_drop_liquid(cell)
+	_displace(sleep)
+	var escaped_at := 0
+	for cell in range(world.cell_count):
+		for e in carried:
+			if int(e["cell"]) == cell:
+				_add_gas(cell, int(e["substance"]), int(e["amount"]), int(e["energy"]), refused, sleep, messages)
+		_enter_slots(cell, refused, messages)
+		escaped_at = _enter_escaped(cell, escaped_at, refused, sleep, messages)
+		_enter_overflow(cell, refused, messages)
+		world.compact(cell)
+		if _changed(cell):
+			sleep.mark_cell(cell)
+	assert(escaped_at == readback.escaped_cell.size(), "LiquidBridge.build: the escaped list is not cell-ascending")
+	ledger.book_handed(refused)
+
+
+func _drop_liquid(cell: int) -> void:
+	## Step 1 on one cell, recording its energy and its room-taking liquid
+	## portions for the marking: the share leaves, the OWNER_LIQUID amounts
+	## are zeroed, the cell is compacted.
+	_energy_before[cell] = world.energy[cell]
+	var share := world.liquid_energy_share(cell, props)
+	var base := cell * CellWorld.SLOTS
+	var n := 0
+	for s in range(world.count[cell]):
+		var i := base + s
+		if world.owner[i] != CellWorld.OWNER_LIQUID:
+			continue
+		if world.solvent[i] == -1:
+			_dropped_sub[base + n] = world.substance[i]
+			_dropped_amt[base + n] = world.amount[i]
+			n += 1
+		world.amount[i] = 0
+	_dropped_n[cell] = n
+	world.energy[cell] -= share
+	world.compact(cell)
+
+
+func _displace(sleep: ChunkSleep) -> void:
+	## Step 2: the blob, ascending, and the displacement law over it with
+	## keep 0 and the exits the merge does not close.
+	var blob := PackedInt32Array()
+	for cell in range(world.cell_count):
+		if world.mask[cell] != CellWorld.MASK_WALL and world.gas_quantity(cell) > 0 and _closes(cell):
+			blob.append(cell)
+	if blob.is_empty():
+		return
+	GasDisplacement.run(world, props, sleep, blob, false, func(c: int) -> bool: return not _closes(c))
+
+
+func _closes(cell: int) -> bool:
+	## Whether the merge closes the cell, the gas pass's closed rule on the
+	## merged content: the room after step 1 less the merge's room-taking
+	## sum is 0 or less, and the merge's liquid and sediment reach
+	## LIQ_MIN_Q.
+	return world.room(cell) - _merge_room_taking(cell) <= 0 and _merge_liquid(cell) >= CellWorld.LIQ_MIN_Q
+
+
+func _merge_room_taking(cell: int) -> int:
+	## FRAC: the sum of the cell's merge slots of every kind and of its
+	## overflow entries.
+	var sum := 0
+	for k in range(LiquidConstants.MERGE_SLOTS):
+		var at := cell * LiquidConstants.MERGE_SLOTS + k
+		if readback.slot_substance[at] != 0:
+			sum += readback.slot_amount[at]
+	for e in readback.overflow:
+		if int(e["cell"]) == cell:
+			sum += int(e["amount"])
+	return sum
+
+
+func _merge_liquid(cell: int) -> int:
+	## FRAC: the liquid and sediment among them (cell_fill_liquid and the
+	## overflow entries that are not of KIND_GAS).
+	var sum := readback.cell_fill_liquid(cell)
+	for e in readback.overflow:
+		if int(e["cell"]) == cell and int(e["kind"]) != LiquidConstants.KIND_GAS:
+			sum += int(e["amount"])
+	return sum
+
+
+func _enter_slots(cell: int, refused: Array[Dictionary], messages: PackedStringArray) -> void:
+	## The cell's merge slots, in slot order, as OWNER_LIQUID.
+	for k in range(LiquidConstants.MERGE_SLOTS):
+		var at := cell * LiquidConstants.MERGE_SLOTS + k
+		var sub := readback.slot_substance[at]
+		if sub != 0:
+			_add_liquid(cell, sub, readback.slot_amount[at], readback.slot_energy[at], refused, messages)
+
+
+func _enter_escaped(cell: int, cursor: int, refused: Array[Dictionary], sleep: ChunkSleep, messages: PackedStringArray) -> int:
+	## The cell's entries of the escaped list (cell ascending, so a cursor
+	## walks it once), as OWNER_GAS; returns the cursor past them.
+	var n := readback.escaped_cell.size()
+	while cursor < n and readback.escaped_cell[cursor] == cell:
+		_add_gas(cell, readback.escaped_substance[cursor], readback.escaped_amount[cursor], readback.escaped_energy[cursor],
+			refused, sleep, messages)
+		cursor += 1
+	return cursor
+
+
+func _enter_overflow(cell: int, refused: Array[Dictionary], messages: PackedStringArray) -> void:
+	## The readback's overflow entries for the cell, each logged, as
+	## OWNER_LIQUID.
+	for e in readback.overflow:
+		if int(e["cell"]) != cell:
+			continue
+		messages.append("tick build: cell %d holds a fifth substance, raise MERGE_SLOTS" % cell)
+		_add_liquid(cell, int(e["substance"]), int(e["amount"]), int(e["energy"]), refused, messages)
+
+
+func _add_liquid(cell: int, sub: int, amount: int, energy: int, refused: Array[Dictionary], messages: PackedStringArray) -> void:
+	## One merge portion as OWNER_LIQUID; a refused add is logged and
+	## booked (the solver keeps the particles).
+	if world.add_with_energy(cell, sub, amount, CellWorld.OWNER_LIQUID, energy) < 0:
+		messages.append(_no_slot(cell, sub))
+		refused.append(_portion(cell, sub, LiquidConstants.KIND_LIQUID, amount, energy))
+
+
+func _add_gas(cell: int, sub: int, amount: int, energy: int, refused: Array[Dictionary], sleep: ChunkSleep,
+		messages: PackedStringArray) -> void:
+	## One escaped portion as OWNER_GAS, its cell marked; a refused add is
+	## logged, booked and carried to the next build.
+	if world.add_with_energy(cell, sub, amount, CellWorld.OWNER_GAS, energy) < 0:
+		messages.append(_no_slot(cell, sub))
+		var entry := _portion(cell, sub, LiquidConstants.KIND_GAS, amount, energy)
+		refused.append(entry)
+		carried_over.append(entry)
+		return
+	sleep.mark_cell(cell)
+
+
+func _no_slot(cell: int, sub: int) -> String:
+	## The message of a refused add.
+	return "tick build: cell %d has no slot for %s" % [cell, props.names[sub]]
+
+
+func _changed(cell: int) -> bool:
+	## Whether step 1 and step 3 left the cell with another energy or
+	## other room-taking liquid portions than it had: a different number of
+	## them, or a dropped substance absent or at another amount (the
+	## portions are keyed by substance, so this compares the two sets).
+	if world.energy[cell] != _energy_before[cell]:
+		return true
+	var base := cell * CellWorld.SLOTS
+	var liquid := 0
+	for s in range(world.count[cell]):
+		var i := base + s
+		if world.owner[i] == CellWorld.OWNER_LIQUID and world.solvent[i] == -1:
+			liquid += 1
+	if liquid != _dropped_n[cell]:
+		return true
+	for k in range(_dropped_n[cell]):
+		var s := world.find_portion(cell, _dropped_sub[base + k], CellWorld.OWNER_LIQUID)
+		if s < 0 or world.amount[base + s] != _dropped_amt[base + k]:
+			return true
+	return false
+
+
+static func _portion(cell: int, sub: int, kind: int, amount: int, energy: int) -> Dictionary:
+	## A refused portion in the spawn request's shape, which book_handed
+	## reads.
+	return {"cell": cell, "substance": sub, "kind": kind, "amount": amount, "energy": energy}
