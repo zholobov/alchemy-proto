@@ -6,7 +6,23 @@ extends RefCounted
 ## the faces the solve, the extrapolation and the particles read carry
 ## velocity only between fluid and the open air beside it, never into or
 ## along a wall, and a face a cell left behind in turning to air holds no
-## stale value. A face's two sides are the cells it separates: the u face
+## stale value. The second run, at stage 12, zeroes the faces stage 10
+## extrapolated into the air as well, so stage 13 samples the
+## extrapolated field nowhere: a particle at the surface reads the kept
+## faces mixed with zeros, and a carried particle in an AIR cell (ruling
+## R25) reads the kept faces of the cell below it in its lower half and
+## zeros above (design 6.2 as amended). The first review of Tasks 9c to
+## 9e asked for a wall-only pass here (ruling R27, 2026-11-09, the
+## design's "zero the wall faces again" read literally), so that the
+## field of stage 10 would reach stage 13; built and measured
+## (tests/perf/liquids/REPORT.md, the reruns under R27), it let no
+## disturbed scene rest: stage 5 saves the faces right after this
+## stage's full pass, so a face between two AIR cells is saved at 0, and
+## at stage 13 the FLIP delta on such a face is the whole extrapolated
+## value rather than the change the grid stages made, a kick the surface
+## particles and the films took every substep. The full pass stays, the
+## fallback the ruling named; extrapolating the saved field of stage 5
+## the same way is the change that would let the wall-only pass stand. A face's two sides are the cells it separates: the u face
 ## u_index(x, y) separates (x - 1, y) from (x, y) and the v face
 ## v_index(x, y) separates (x, y - 1) from (x, y); a face on the grid's
 ## border (x = 0 or width for u, y = 0 or height for v) has one cell, and

@@ -596,12 +596,14 @@ static func _carried_fixture(vx: int, uncarried: bool) -> Dictionary:
 	## (carried), "c" water in (3, 2) = 17 over M (carried, mercury not
 	## lighter), "e" water inside W itself (a FLUID particle, the
 	## reference), "f" water in the AIR cell (2, 4) = 30 over the ring cell
-	## (2, 5) = 37 (carried by the floor), and, with uncarried, "b" water in
-	## (2, 2) = 16 over the empty cell (not carried: the cell below is not
-	## full), "d" mercury in (4, 2) = 18 over W2 (not carried: water is
-	## lighter than mercury) and "g" water in (5, 2) = 19 over S (not
-	## carried: steam is lighter than water). Returns the state as "s" and
-	## each particle's index by its letter (-1 for one not added).
+	## (2, 5) = 37 (carried by the floor), "h" water in the upper half of
+	## cell (1, 2), at (1.5, 2.25) cells (carried over W like "a"), and,
+	## with uncarried, "b" water in (2, 2) = 16 over the empty cell (not
+	## carried: the cell below is not full), "d" mercury in (4, 2) = 18 over
+	## W2 (not carried: water is lighter than mercury) and "g" water in (5,
+	## 2) = 19 over S (not carried: steam is lighter than water). Returns
+	## the state as "s" and each particle's index by its letter (-1 for one
+	## not added).
 	var s := L.typed_state(7, 6)
 	for cell: int in [22, 25]:
 		s.type[cell] = FLUID
@@ -618,6 +620,7 @@ static func _carried_fixture(vx: int, uncarried: bool) -> Dictionary:
 	out["c"] = L.add(s, 3 * POS_ONE + HALF, 2 * POS_ONE + HALF, vx, 0, H.WATER, LIQUID, SPAWN, 0)
 	out["e"] = L.add(s, POS_ONE + HALF, 3 * POS_ONE + HALF, vx, 0, H.WATER, LIQUID, SPAWN, 0)
 	out["f"] = L.add(s, 2 * POS_ONE + HALF, 4 * POS_ONE + HALF, vx, 0, H.WATER, LIQUID, SPAWN, 0)
+	out["h"] = L.add(s, POS_ONE + HALF, 2 * POS_ONE + POS_ONE / 4, vx, 0, H.WATER, LIQUID, SPAWN, 0)
 	if uncarried:
 		out["b"] = L.add(s, 2 * POS_ONE + HALF, 2 * POS_ONE + HALF, vx, 0, H.WATER, LIQUID, SPAWN, 0)
 		out["d"] = L.add(s, 4 * POS_ONE + HALF, 2 * POS_ONE + HALF, vx, 0, H.MERCURY, LIQUID, SPAWN, 0)
@@ -641,23 +644,42 @@ static func _test_g2p_carried_air_particle_follows_grid() -> Dictionary:
 	## the rest rule (not under 655), on y 0 + 0 = 0: "a" (water over full
 	## water), "c" (water over full mercury), "f" (water over the floor)
 	## and "e" (the FLUID reference) read (19_050, 0), the same pull toward
-	## the grid a pool particle takes; "b" (over an empty cell), "d"
-	## (mercury over full water, which is lighter) and "g" (water over full
-	## steam, lighter) stay (20_000, 0). The predicate itself reads true for
-	## a, c, f and false for b, d, g (and false for e: the cell under W is
-	## empty, which stage 13 never asks of a FLUID particle); positions and
-	## carries are untouched and the flag reads 1 (four velocities stored
-	## changed). Break: skip every AIR-cell particle as before R25 (a, c and
-	## f read 20_000), carry over any full cell whatever its majority (g
-	## reads 19_050), carry over any cell (b reads 19_050), compare the
+	## the grid a pool particle takes, and so does "h" in the upper half of
+	## a's cell; "b" (over an empty cell), "d" (mercury over full water,
+	## which is lighter) and "g" (water over full steam, lighter) stay
+	## (20_000, 0). The predicate itself reads true for a, c, f, h and false
+	## for b, d, g (and false for e: the cell under W is empty, which stage
+	## 13 never asks of a FLUID particle); positions and carries are
+	## untouched and the flag reads 1 (five velocities stored changed). The
+	## field a carried particle reads (stage 12's full pass zeroes the
+	## faces between AIR cells before this stage, so the row over a carried
+	## particle reads 0; ruling R27 of 2026-11-09, a wall-only stage 12
+	## that would have handed it the extrapolated values, was tried and
+	## fell back, stage_wall_zero.gd): h's u sample sits at (98_304,
+	## 147_456 - 32_768 = 114_688), x0 = 1 with fx = 32_768 and y0 = 1 with
+	## fy = 49_152, so it reads the row-1 faces u(1, 1) = 9 and u(2, 1) =
+	## 10 at (32_768 * 16_384) >> 16 = 8192 each and the row-2 faces u(1,
+	## 2) = 17 and u(2, 2) = 18 at (32_768 * 49_152) >> 16 = 24_576 each,
+	## the sum 65_536: on the carried fixture alone with every u and u_old
+	## at 1000 but the row-1 faces (indices 8 to 15) at 0, what stage 12's
+	## full zeroing leaves on the AIR-AIR faces of the row above, h samples
+	## (24_576 + 24_576) * 1000 / 65_536 = 750 and blends
+	## to 20_000 + div_oriented(750 - 20_000, 20) = 20_000 - 962 = 19_038,
+	## where a, at the centre of the cell (fy 0), reads its own row alone,
+	## 1000, and 19_050 as before; with the row-1 faces at 1000, what a
+	## wall-only stage 12 would hand it, h reads 1000 and 19_050 too.
+	## Break: skip every AIR-cell particle as before R25 (a, c, f and h read
+	## 20_000), carry over any full cell whatever its majority (g reads
+	## 19_050), carry over any cell (b reads 19_050), compare the
 	## majority's density with > instead of >= (a over water as dense as
-	## itself reads 20_000), or drop the obstacle clause (f reads 20_000: a
-	## ring cell's fill_all is 0).
+	## itself reads 20_000), drop the obstacle clause (f reads 20_000: a
+	## ring cell's fill_all is 0), or sample the particle's own row alone
+	## (h reads 1000 over the zeroed row, 19_050).
 	var fx := _carried_fixture(20_000, true)
 	var s: LiquidState = fx["s"]
 	s.u.fill(1000)
 	s.u_old.fill(1000)
-	var letters: Array[String] = ["a", "b", "c", "d", "e", "f", "g"]
+	var letters: Array[String] = ["a", "b", "c", "d", "e", "f", "g", "h"]
 	var carried: Array[bool] = []
 	for letter in letters:
 		var i: int = fx[letter]
@@ -668,6 +690,19 @@ static func _test_g2p_carried_air_particle_follows_grid() -> Dictionary:
 		var i: int = fx[letter]
 		got.append_array(_words(s, i))
 	got.append(s.changed[s.flag])
+	var fx2 := _carried_fixture(20_000, false)
+	var s2: LiquidState = fx2["s"]
+	s2.u.fill(1000)
+	s2.u_old.fill(1000)
+	for x in range(8):
+		s2.u[8 + x] = 0
+		s2.u_old[8 + x] = 0
+	var h2: int = fx2["h"]
+	var a2: int = fx2["a"]
+	var sample_h := LiqG2p.sample(s2.u, s2.particle(h2, LiquidConstants.W_POS_X), s2.particle(h2, LiquidConstants.W_POS_Y) - HALF, 7, 5, 8)
+	LiqG2p.run(s2)
+	got.append_array([sample_h, s2.particle(h2, LiquidConstants.W_VEL_X), s2.particle(h2, LiquidConstants.W_VEL_Y),
+		s2.particle(a2, LiquidConstants.W_VEL_X)])
 	var expected: Array[int] = [
 		POS_ONE + HALF, 2 * POS_ONE + HALF, 19_050, 0, 0, 0,
 		2 * POS_ONE + HALF, 2 * POS_ONE + HALF, 20_000, 0, 0, 0,
@@ -676,11 +711,13 @@ static func _test_g2p_carried_air_particle_follows_grid() -> Dictionary:
 		POS_ONE + HALF, 3 * POS_ONE + HALF, 19_050, 0, 0, 0,
 		2 * POS_ONE + HALF, 4 * POS_ONE + HALF, 19_050, 0, 0, 0,
 		5 * POS_ONE + HALF, 2 * POS_ONE + HALF, 20_000, 0, 0, 0,
+		POS_ONE + HALF, 2 * POS_ONE + POS_ONE / 4, 19_050, 0, 0, 0,
 		1,
+		750, 19_038, 0, 19_050,
 	]
-	var expected_carried: Array[bool] = [true, false, true, false, false, true, false]
+	var expected_carried: Array[bool] = [true, false, true, false, false, true, false, true]
 	var ok := got == expected and carried == expected_carried
-	var msg := "expected the six motion words of a (water over full water), b (over an empty cell), c (over full mercury), d (mercury over full water), e (a FLUID particle), f (over the floor), g (water over full steam) after stage 13 and the flag = %s with carried_below %s; got %s, %s" % [
+	var msg := "expected the six motion words of a (water over full water), b (over an empty cell), c (over full mercury), d (mercury over full water), e (a FLUID particle), f (over the floor), g (water over full steam), h (the upper half of a's cell) after stage 13 and the flag, then on the carried fixture with the row-1 u faces at 0 [h's u sample, h's vel_x and vel_y, a's vel_x] = %s with carried_below %s; got %s, %s" % [
 		str(expected), str(expected_carried), str(got), str(carried)]
 	return H.result("g2p_carried_air_particle_follows_grid", ok, msg)
 
@@ -695,7 +732,8 @@ static func _test_advect_carried_air_particle_no_gravity() -> Dictionary:
 	## empty cell), "d" (mercury over full water) and "g" (water over full
 	## steam) gain vel_y 3276 and step 3276 / 12 = 273 with carry 0, y +
 	## 273; "a" (over full water), "c" (over full mercury), "f" (over the
-	## floor) and "e" (FLUID) keep every word. (b) The fixture with the
+	## floor), "h" (over full water, the upper half of a's cell) and "e"
+	## (FLUID) keep every word. (b) The fixture with the
 	## carried particles alone at rest, the flag cleared by hand, stage 14
 	## once: every word is stored as it was read, so the flag stays 0 and
 	## the buffer is unchanged: a film at rest on a full cell, like a drop
@@ -708,7 +746,7 @@ static func _test_advect_carried_air_particle_no_gravity() -> Dictionary:
 	var fx := _carried_fixture(0, true)
 	var s: LiquidState = fx["s"]
 	LiqAdvect.run(s)
-	var letters: Array[String] = ["a", "b", "c", "d", "e", "f", "g"]
+	var letters: Array[String] = ["a", "b", "c", "d", "e", "f", "g", "h"]
 	var got: Array[int] = []
 	for letter in letters:
 		var i: int = fx[letter]
@@ -727,9 +765,10 @@ static func _test_advect_carried_air_particle_no_gravity() -> Dictionary:
 		POS_ONE + HALF, 3 * POS_ONE + HALF, 0, 0, 0, 0,
 		2 * POS_ONE + HALF, 4 * POS_ONE + HALF, 0, 0, 0, 0,
 		5 * POS_ONE + HALF, 2 * POS_ONE + HALF + 273, 0, GRAVITY, 0, 0,
+		POS_ONE + HALF, 2 * POS_ONE + POS_ONE / 4, 0, 0, 0, 0,
 		0, 1,
 	]
 	var ok := got == expected
-	var msg := "expected the six motion words of a, b, c, d, e, f, g after stage 14 (b, d and g falling by 273 at 3276, the rest unmoved), then the resting fixture's flag and whether its buffer is unchanged = %s; got %s" % [
+	var msg := "expected the six motion words of a, b, c, d, e, f, g, h after stage 14 (b, d and g falling by 273 at 3276, the rest unmoved), then the resting fixture's flag and whether its buffer is unchanged = %s; got %s" % [
 		str(expected), str(got)]
 	return H.result("advect_carried_air_particle_no_gravity", ok, msg)

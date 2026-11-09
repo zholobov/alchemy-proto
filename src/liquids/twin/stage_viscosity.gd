@@ -31,8 +31,10 @@ extends RefCounted
 ## while the coefficient per substep is under 1 / 4, which admits
 ## visc_face up to 3 * FRAC_ONE. A face with a wall side is left alone,
 ## and stage 12, LiqWallZero.run again (the driver's, plan Task 8), zeroes
-## it after this stage, as it zeroes any face stage 10 wrote against a
-## wall. The viscosity runs after the gradient and before that wall zero
+## it after this stage, with every face stage 10 wrote between two AIR
+## cells: the extrapolation serves this stage alone (ruling R27's
+## wall-only stage 12 was tried and fell back, stage_wall_zero.gd). The
+## viscosity runs after the gradient and before that wall zero
 ## so that its change lies inside the FLIP delta of stage 13 (the saved
 ## faces of stage 5 against the new ones).
 ##

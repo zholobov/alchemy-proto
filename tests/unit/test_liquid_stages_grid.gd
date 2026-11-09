@@ -284,15 +284,18 @@ static func _test_divergence_closes_interior_hole() -> Dictionary:
 	## cell at the target reads 0 either way. A 5x5 state (cells y * 5 +
 	## x, u_index(x, y) = y * 6 + x), every face 0, the ring cell (2, 0) =
 	## 2 opened by hand (obstacle 0, FLUID), the fills set by hand: 2 at
-	## 917_504 (seven particles) with the grid's top edge above it; (1, 1)
+	## 917_504 (seven particles) under the grid's top edge, open sky; (1, 1)
 	## = 6 at 917_504 under the ring cell (1, 0); (2, 1) = 7 and (1, 2) = 11
 	## full liquid cells (fill_all and fill_liquid FRAC_ONE); (2, 2) = 12 at
 	## 917_504 under the full cell 7; (3, 2) = 13 at 917_504 of gas (fill_all
 	## 917_504, fill_liquid 0) under the empty AIR cell (3, 1); (1, 3) = 16
 	## at 1_179_648 (nine particles) under the full cell 11; (3, 3) = 18 at
 	## 917_504 under the gas pocket 13. The deficit 131_072 = 2^17 gives
-	## ((2^17 * 2^15) >> 20) = 2^12 = 4096, so div is +4096 at 2 (off the
-	## grid above), 6 (an obstacle above) and 12 (liquid above), 0 at 7 and
+	## ((2^17 * 2^15) >> 20) = 2^12 = 4096, so div is +4096 at 6 (an
+	## obstacle above) and 12 (liquid above), 0 at 2 (the grid's top edge is
+	## open sky for every rule, ruling R28 of 2026-11-09, as it is for the
+	## bubble's conversion of R19: a FLUID cell in row 0 is at a free
+	## surface), 0 at 7 and
 	## 11 (at the target), 0 at 13 (a surface cell under open air, its own
 	## deficit never pulled on), -4096 at 16 (the excess 2^17 pushed as
 	## before) and 0 at 18 (a gas pocket above is a free surface: its
@@ -309,8 +312,8 @@ static func _test_divergence_closes_interior_hole() -> Dictionary:
 	## read fill_all of the cell above instead of fill_liquid (18 reads
 	## 4096: the gas pocket would count as liquid), test the threshold with
 	## > (fill_liquid at LIQ_MIN_Q reads 0), drop the obstacle clause (6
-	## reads 0: the ring's fill_liquid is 0), or the off-grid clause (cell 2
-	## indexes -3).
+	## reads 0: the ring's fill_liquid is 0), or treat the top edge as a
+	## wall (cell 2 reads 4096, the clause before R28).
 	var s := L.typed_state(5, 5)
 	s.obstacle[2] = 0
 	for cell: int in [2, 6, 7, 11, 12, 13, 16, 18]:
@@ -327,7 +330,7 @@ static func _test_divergence_closes_interior_hole() -> Dictionary:
 	s.fill_liquid[16] = 1_179_648
 	LiqDivergence.run(s)
 	var base := s.div.duplicate()
-	var expected_base := L.sparse(25, {2: 4096, 6: 4096, 12: 4096, 16: -4096})
+	var expected_base := L.sparse(25, {6: 4096, 12: 4096, 16: -4096})
 	var got: Array[int] = []
 	s.fill_liquid[7] = CellWorld.LIQ_MIN_Q
 	LiqDivergence.run(s)

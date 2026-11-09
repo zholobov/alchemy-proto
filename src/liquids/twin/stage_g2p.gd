@@ -35,9 +35,10 @@ extends RefCounted
 ## after probe 2b of tests/perf/liquids/REPORT.md: in free fall it fell
 ## straight back into the full cell under it, which the density
 ## correction then threw up again, a pump that kept a disturbed surface
-## simmering for ever; carried, it samples the field the extrapolation of
-## stage 10 gives the surface, 6.2, and rests as a drop on the floor
-## does).
+## simmering for ever; carried, it samples the kept faces of the cell
+## below it mixed with the zeros stage 12 leaves between AIR cells, the
+## field actually sampled (6.2 as amended after ruling R27's fallback,
+## stage_wall_zero.gd), and rests as a drop on the floor does).
 ##
 ## The sample (R12): the four weights sum to 65_534 in general and to
 ## WEIGHT_ONE = 65_536 only when fx * fy ≡ 0 mod 2^16 (the four products

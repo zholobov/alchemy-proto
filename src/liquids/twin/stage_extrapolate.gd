@@ -2,15 +2,24 @@ class_name LiqExtrapolate
 extends RefCounted
 ## Stage 10 of the substep (liquids design 2026-11-02, 6.1 stage 10, 6.2;
 ## bounds B1 and B5): the face field extrapolated into the air beside the
-## fluid, twice, so that the particles near the surface, and the
-## viscosity of stage 11, sample a field a face or two past the last
-## TYPE_FLUID cell instead of the zeros stage 4 left there. A face is
+## fluid, twice, so that the viscosity of stage 11 sees a field a face or
+## two past the last TYPE_FLUID cell instead of the zeros stage 4 left
+## there (the particles do not sample it: stage 12 zeroes these faces
+## again before stage 13, below). A face is
 ## valid when stage 4 kept it (LiqWallZero.u_kept, v_kept: a TYPE_FLUID
 ## side and no wall side) and, from the second pass on, when an earlier
 ## pass filled it; a face is a candidate when it is not kept and has no
 ## wall side, which leaves the faces between two TYPE_AIR cells (a
 ## wall-sided face, the border's included, is never written here, and
-## stage 12 would zero it anyway). PASSES passes, the design's
+## stage 12 would zero it anyway). Stage 12, stage 4's full pass again,
+## zeroes every face written here too, so the field reaches the viscosity
+## of stage 11 and not the particles: the first review of Tasks 9c to 9e
+## asked for a wall-only stage 12 (ruling R27, 2026-11-09) so that the
+## surface and carried particles would sample this field, and under it
+## no disturbed scene rested, since stage 5 saves these faces at 0 and
+## the FLIP delta on them is then the whole extrapolated value
+## (stage_wall_zero.gd, tests/perf/liquids/REPORT.md); the particles
+## sample the kept faces mixed with zeros, design 6.2 as amended. PASSES passes, the design's
 ## "extrapolate twice", each a dispatch over faces that share no writes
 ## (exact S1): a candidate reads its four neighbour faces of the same
 ## orientation, left, right, above and below in the face lattice (u(x

@@ -28,10 +28,11 @@ extends RefCounted
 ## (at_free_surface) when the cell directly above it is not an obstacle
 ## (the mask of 6.8) and holds liquid and sediment under
 ## CellWorld.LIQ_MIN_Q (this substep's fill_liquid of stage 3: open air,
-## or a gas pocket, above it); such a cell is never pulled on, since the
-## surface may be partial, which is where a pool's fractional height
-## lives. A cell under an obstacle, or under the grid's top edge, is
-## interior. Every other cell's divergence is 0: an AIR cell has no
+## or a gas pocket, above it), or when it lies in the top row (ruling R28
+## of 2026-11-09: the grid's top edge is open sky for every rule, as it
+## is for the conversion of R19); such a cell is never pulled on, since
+## the surface may be partial, which is where a pool's fractional height
+## lives. A cell under an obstacle is interior. Every other cell's divergence is 0: an AIR cell has no
 ## equation and a WALL cell no flow, whatever their faces or fills hold. A
 ## dispatch over cells that share no writes (exact S1), each reading its
 ## four faces, its own fill and the cell above's fill_liquid and mask.
@@ -80,11 +81,14 @@ static func correction(s: LiquidState, c: int, stiffness: int) -> int:
 
 
 static func at_free_surface(s: LiquidState, c: int) -> bool:
-	## Whether cell c is at a free surface (R26): the cell directly above
-	## it is on the grid, not an obstacle, and holds liquid and sediment
-	## under CellWorld.LIQ_MIN_Q (open air or a gas pocket). A cell under
-	## the grid's top edge or under an obstacle is interior.
+	## Whether cell c is at a free surface (R26, R28): it lies in the top
+	## row (the grid's top edge is open sky), or the cell directly above it
+	## is not an obstacle and holds liquid and sediment under
+	## CellWorld.LIQ_MIN_Q (open air or a gas pocket). A cell under an
+	## obstacle is interior.
 	var above := c - s.width
-	if above < 0 or s.obstacle[above] == 1:
+	if above < 0:
+		return true
+	if s.obstacle[above] == 1:
 		return false
 	return s.fill_liquid[above] < CellWorld.LIQ_MIN_Q

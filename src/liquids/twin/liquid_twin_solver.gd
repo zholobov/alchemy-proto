@@ -12,7 +12,9 @@ extends LiquidSolver
 ## loads its cell with, ruling R24, then the density fields), LiqWallZero,
 ## LiqSaveVel, LiqGravity, LiqDivergence,
 ## LiqJacobi at JACOBI_ITERATIONS, LiqGradient, LiqExtrapolate,
-## LiqViscosity, LiqWallZero, LiqG2p, LiqBuoyancy (stage 13b, design 6.6
+## LiqViscosity, LiqWallZero (stage 12, the full pass again: ruling R27
+## of 2026-11-09 tried the wall-only pass and fell back, stage_wall_zero.gd),
+## LiqG2p, LiqBuoyancy (stage 13b, design 6.6
 ## as amended 2026-11-08 after probe 1: the Archimedes law on the
 ## particle, ruling R20), LiqAdvect, LiqSurface), then the flag's verdict
 ## is read and the flag flipped. The two flags (6.4): LiqClear zeroes
