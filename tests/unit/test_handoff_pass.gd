@@ -72,6 +72,7 @@ static func run_tests() -> Array:
 	return [
 		_test_sediment_rests_to_powder(),
 		_test_sediment_refused_move_queues_nothing(),
+		_test_sediment_refused_portion_retried(),
 		_test_sediment_rest_marks_and_keeps_energy(),
 		_test_sediment_off_grid_bottom_rests(),
 		_test_sediment_speed_bounds(),
@@ -413,6 +414,62 @@ static func _test_sediment_refused_move_queues_nothing() -> Dictionary:
 			_slots_text(w, FLOOR), str(_edit_rows(b.edits)), w.overflow_count, str(sleep.changed),
 			_slots_text(v, FLOOR), str(_edit_rows(bridge_v.edits)), v.overflow_count, str(sleep_v.changed)]
 	return H.result("handoff_sediment_refused_move_queues_nothing", ok, msg)
+
+
+static func _test_sediment_refused_portion_retried() -> Dictionary:
+	## A portion refused before a later portion's merge freed a slot rests
+	## in the same tick, and every sediment portion of a cell rests in one
+	## run. Five is the most a cell can re-own: six sediment portions fill
+	## the cell with no free slot and no powder to merge with, so none of
+	## them can move. A 4x4 world of empty cells (no air: all six slots are
+	## needed) and two more powder-phase substances, chalk (9) and salt
+	## (10). The bottom-row cell 12, at rest, holds ONE / 8 = 131_072 of
+	## each: ash, gravel, chalk, salt and sand liquid-owned (five sediment
+	## portions) and sand powder, at a hand-set energy 7_654_321. Round 1 of
+	## the slot scan: ash, gravel, chalk and salt each need a seventh slot
+	## and are refused (4 overflows counted), then the sand merges into the
+	## sand powder (131_072 + 131_072 = 262_144) and its slot is compacted
+	## away, which frees a slot. Rounds 2 to 5 restart the scan and re-own
+	## the first sediment portion each (the ash, the gravel, the chalk, the
+	## salt), which takes the free slot at the end while its old slot is
+	## compacted away. The cell ends [sand 262_144, ash, gravel, chalk,
+	## salt], all powder, at the energy it had, with the five removes in the
+	## order sand, ash, gravel, chalk, salt and the cell marked. The
+	## overflow count stays 4, the refusals of round 1: the world counts an
+	## attempt, so the count stands although every portion rested.
+	## Break: end the cell's rule at a refused move (the ash is refused
+	## first: nothing rests, no remove, 1 overflow), or cap the rounds at
+	## four (the salt stays sediment).
+	var p := L.props()
+	var chalk := p.add_ppm("Chalk", SubstanceDef.Phase.POWDER, 2_000_000, 200_000, 300_000, 10_000_000, Color.WHITE, 1_000_000)
+	var salt := p.add_ppm("Salt", SubstanceDef.Phase.POWDER, 2_100_000, 200_000, 300_000, 10_000_000, Color.WHITE, 1_000_000)
+	var w := CellWorld.new(4, 4)
+	var b := _bridge(w, p)
+	w.add_portion(12, H.ASH, ONE / 8, LIQUID)
+	w.add_portion(12, H.GRAVEL, ONE / 8, LIQUID)
+	w.add_portion(12, chalk, ONE / 8, LIQUID)
+	w.add_portion(12, salt, ONE / 8, LIQUID)
+	w.add_portion(12, H.SAND, ONE / 8, LIQUID)
+	w.add_portion(12, H.SAND, ONE / 8, POWDER)
+	w.energy[12] = 7_654_321
+	var full: Array[int] = [H.ASH, 131_072, LIQUID, H.GRAVEL, 131_072, LIQUID, chalk, 131_072, LIQUID, salt, 131_072, LIQUID,
+		H.SAND, 131_072, LIQUID, H.SAND, 131_072, POWDER]
+	var was_full := (chalk == 9 and salt == 10 and _slots(w, 12) == full and w.count[12] == CellWorld.SLOTS
+		and w.overflow_count == 0)
+	var sleep := _run(w, p, b)
+	var rested: Array[int] = [H.SAND, 262_144, POWDER, H.ASH, 131_072, POWDER, H.GRAVEL, 131_072, POWDER,
+		chalk, 131_072, POWDER, salt, 131_072, POWDER]
+	var removes: Array[int] = [12, REMOVE, H.SAND, SEDIMENT, 131_072, 131_072, 12, REMOVE, H.ASH, SEDIMENT, 131_072, 131_072,
+		12, REMOVE, H.GRAVEL, SEDIMENT, 131_072, 131_072, 12, REMOVE, chalk, SEDIMENT, 131_072, 131_072,
+		12, REMOVE, salt, SEDIMENT, 131_072, 131_072]
+	var ok := (was_full and _slots(w, 12) == rested and w.energy[12] == 7_654_321 and _edit_rows(b.edits) == removes
+		and w.overflow_count == 4 and w.spawn_requests.is_empty() and sleep.changed == PackedInt32Array([1]))
+	var msg := ("expected the five sediment portions of the full cell rested in one run, [2:262144/1 3:131072/1 7:131072/1 "
+		+ "9:131072/1 10:131072/1] e 7654321, with the removes of sand, ash, gravel, chalk and salt in that order, 4 overflows "
+		+ "and the mark; got full %s, %s, edits %s, overflows %d, requests %d, marks %s") % [
+			str(was_full), _slots_text(w, 12), str(_edit_rows(b.edits)), w.overflow_count, w.spawn_requests.size(),
+			str(sleep.changed)]
+	return H.result("handoff_sediment_refused_portion_retried", ok, msg)
 
 
 static func _test_sediment_rest_marks_and_keeps_energy() -> Dictionary:
