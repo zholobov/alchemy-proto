@@ -55,6 +55,10 @@ static func run_tests() -> Array:
 		_test_liquid_energy_share(),
 		_test_move_owner(),
 		_test_liquid_density(),
+		_test_carrier_amount(),
+		_test_carrier_mass(),
+		_test_liquid_owned_density(),
+		_test_liquid_density_is_the_quotient(),
 		_test_is_powder(),
 	]
 
@@ -1449,6 +1453,174 @@ static func _test_liquid_density() -> Dictionary:
 		+ "quanta), water beside sediment, a bubble, powder, gas, a solute and mercury of another owner or "
 		+ "dissolved, then sediment alone, a bubble alone and nothing: %s; got %s") % [str(want), str(got)]
 	return H.result("world_liquid_density", got == want, msg)
+
+
+static func _carrier_cells() -> Array:
+	## The cells the carrier sums and liquid_owned_density are pinned on
+	## (rulings R55, R57), each a list of [substance, amount, owner, solvent
+	## slot or -1] rows added in order:
+	##  0  the mixed cell, six slots: water ONE / 2, mercury ONE / 4, sand
+	##     sediment ONE / 8, a steam bubble ONE / 16, ash ONE / 16 dissolved
+	##     in the water (slot 0) and gravel powder ONE / 8;
+	##  1  the empty cell;
+	##  2  clear water ONE / 8;
+	##  3  water 2 quanta with mercury 3 quanta;
+	##  4  sand sediment ONE / 2 alone;
+	##  5  a steam bubble ONE / 2 alone;
+	##  6  water ONE / 2 with ash sediment ONE / 4 and sand sediment ONE / 4;
+	##  7, 8, 9  water ONE / 2 beside mercury ONE / 8 gas-owned, powder-owned
+	##     and dissolved in the water (the owner and the solvent clauses on
+	##     a liquid-phase substance);
+	##  10  water ONE / 2 beside sand powder ONE / 4 (the owner clause on a
+	##     powder-phase substance);
+	##  11  water ONE / 2 beside ash ONE / 16 dissolved in it (the solvent
+	##     clause on a powder-phase substance);
+	##  12  water ONE / 2 beside a steam bubble ONE / 8 (the phase clause);
+	##  13  water ONE / 2 beside air ONE, gas-owned.
+	var liquid := CellWorld.OWNER_LIQUID
+	var half := [H.WATER, ONE / 2, liquid, -1]
+	return [
+		[half, [H.MERCURY, ONE / 4, liquid, -1], [H.SAND, ONE / 8, liquid, -1], [H.STEAM, ONE / 16, liquid, -1],
+			[H.ASH, ONE / 16, liquid, 0], [H.GRAVEL, ONE / 8, CellWorld.OWNER_POWDER, -1]],
+		[],
+		[[H.WATER, ONE / 8, liquid, -1]],
+		[[H.WATER, 2, liquid, -1], [H.MERCURY, 3, liquid, -1]],
+		[[H.SAND, ONE / 2, liquid, -1]],
+		[[H.STEAM, ONE / 2, liquid, -1]],
+		[half, [H.ASH, ONE / 4, liquid, -1], [H.SAND, ONE / 4, liquid, -1]],
+		[half, [H.MERCURY, ONE / 8, CellWorld.OWNER_GAS, -1]],
+		[half, [H.MERCURY, ONE / 8, CellWorld.OWNER_POWDER, -1]],
+		[half, [H.MERCURY, ONE / 8, liquid, 0]],
+		[half, [H.SAND, ONE / 4, CellWorld.OWNER_POWDER, -1]],
+		[half, [H.ASH, ONE / 16, liquid, 0]],
+		[half, [H.STEAM, ONE / 8, liquid, -1]],
+		[half, [H.AIR, ONE, CellWorld.OWNER_GAS, -1]],
+	]
+
+
+static func _carrier_column(column: int) -> Array:
+	## One column of [carrier_amount, carrier_mass, liquid_owned_density,
+	## liquid_density] over _carrier_cells, each cell built fresh from its
+	## rows.
+	var p := H.make_props()
+	var out := []
+	for rows: Array in _carrier_cells():
+		var w := CellWorld.new(2, 2)
+		var c := w.idx(1, 0)
+		for row: Array in rows:
+			w.add_portion(c, int(row[0]), int(row[1]), int(row[2]), int(row[3]))
+		var all := [w.carrier_amount(c, p), w.carrier_mass(c, p), w.liquid_owned_density(c, p),
+			w.liquid_density(c, p)]
+		out.append(all[column])
+	return out
+
+
+static func _test_carrier_amount() -> Dictionary:
+	## carrier_amount is the amount of a cell's liquid, liquid_density's
+	## divisor and erosion's gate (ruling R57): Σ amount over the room-taking
+	## OWNER_LIQUID portions of LIQUID-phase substances. Over _carrier_cells:
+	## the mixed cell ONE / 2 + ONE / 4 = 524_288 + 262_144 = 786_432 (the
+	## sediment, the bubble, the solute and the powder no part of it); the
+	## empty cell 0; water ONE / 8 131_072; 2 + 3 = 5 quanta; sediment alone
+	## and a bubble alone 0; the water's 524_288 beside two sediments, beside
+	## mercury of another owner or dissolved, beside sand powder, a solute, a
+	## bubble and air.
+	## Break: count the sediment as liquid_amount does (the mixed cell
+	## 786_432 + 131_072 = 917_504, sediment alone 524_288, cell 6 ONE);
+	## count the bubble (786_432 + 65_536 = 851_968, alone 524_288, cell 12
+	## 655_360); drop the owner clause (cells 7 and 8 read 655_360) or the
+	## solvent clause (cell 9 reads 655_360).
+	var got := _carrier_column(0)
+	var want := [786_432, 0, 131_072, 5, 0, 0, 524_288, 524_288, 524_288, 524_288, 524_288, 524_288, 524_288,
+		524_288]
+	return H.result("world_carrier_amount", got == want,
+		"expected the liquid's amount over the fourteen carrier cells %s, got %s" % [str(want), str(got)])
+
+
+static func _test_carrier_mass() -> Dictionary:
+	## carrier_mass is the mass of a cell's liquid in raw amount * density_q
+	## products, liquid_density's dividend and the draft law's carrier
+	## (rulings R56, R57): Σ amount * density_q over the portions
+	## carrier_amount sums. Over _carrier_cells: the mixed cell 524_288 *
+	## 1_048_576 + 262_144 * 14_155_776 = 2^39 + 27 * 2^37 = 31 * 2^37 = 31 *
+	## 137_438_953_472 = 4_260_607_557_632 (mercury's 14_155_776 is 27 *
+	## 2^19); the empty cell 0; water ONE / 8 2^17 * 2^20 = 2^37 =
+	## 137_438_953_472; 2 * 1_048_576 + 3 * 14_155_776 = 2_097_152 +
+	## 42_467_328 = 44_564_480; sediment alone and a bubble alone 0; the
+	## water's 2^39 = 549_755_813_888 in every other cell.
+	## Break: count the sediment (the mixed cell 31 * 2^37 + 131_072 *
+	## 2_621_440 = 31 * 2^37 + 5 * 2^36 = 67 * 2^36 = 4_604_204_941_312,
+	## sediment alone 524_288 * 2_621_440 = 5 * 2^38 = 1_374_389_534_720);
+	## count the bubble (alone 524_288 * 629 = 329_777_152); drop the owner
+	## or the solvent clause (cells 7, 8, 9 read 2^39 + 131_072 * 14_155_776
+	## = 2^39 + 27 * 2^36 = 35 * 2^36 = 2_405_181_685_760); sum the amounts
+	## (786_432) or the densities.
+	var got := _carrier_column(1)
+	var water := 549_755_813_888
+	var want := [4_260_607_557_632, 0, 137_438_953_472, 44_564_480, 0, 0, water, water, water, water, water,
+		water, water, water]
+	return H.result("world_carrier_mass", got == want,
+		"expected the liquid's raw mass over the fourteen carrier cells %s, got %s" % [str(want), str(got)])
+
+
+static func _test_liquid_owned_density() -> Dictionary:
+	## liquid_owned_density is the density of what a powder would sink into
+	## (ruling R55): (Σ amount * density_q) / Σ amount, one floored division,
+	## over the room-taking OWNER_LIQUID portions of substances that are not
+	## gas-phase, the portions liquid_amount sums (liquid and sediment); 0
+	## when there is none. Over _carrier_cells: the mixed cell (31 * 2^37 +
+	## 131_072 * 2_621_440) / (786_432 + 131_072) = (31 * 2^37 + 5 * 2^36) /
+	## (7 * 2^17) = 67 * 2^36 / (7 * 2^17) = 67 * 2^19 / 7 = 35_127_296 / 7 =
+	## 5_018_185 (remainder 1); the empty cell 0; clear water 1_048_576;
+	## water 2 quanta with mercury 3: 44_564_480 / 5 = 8_912_896 exactly;
+	## sand sediment alone 2_621_440; a bubble alone 0; water ONE / 2 with
+	## ash ONE / 4 and sand ONE / 4 as sediment: (2^39 + 2^18 * 2^19 + 2^18 *
+	## 5 * 2^19) / 2^20 = 2^19 + 2^17 + 5 * 2^17 = 524_288 + 131_072 +
+	## 655_360 = 1_310_720; and the water's 1_048_576 beside mercury of
+	## another owner or dissolved, beside sand powder, a solute, a bubble
+	## and air.
+	## Break: leave the sediment out as liquid_density does (the mixed cell
+	## 5_417_642, sediment alone 0, cell 6 1_048_576); count the bubble (the
+	## mixed cell (67 * 2^36 + 65_536 * 629) / (15 * 2^16) = (70_254_592 +
+	## 629) / 15 = 4_683_681, alone 629, cell 12 (2^22 + 629) / 5 =
+	## 838_986); drop the owner clause (cells 7 and 8 read 35 * 2^36 / (5 *
+	## 2^17) = 7 * 2^19 = 3_670_016, cell 10 (2^39 + 5 * 2^37) / (3 * 2^18) =
+	## 3 * 2^19 = 1_572_864); drop the solvent clause (cell 9 reads
+	## 3_670_016, cell 11 (2^39 + 2^35) / (9 * 2^16) = 17 * 2^19 / 9 =
+	## 990_321); floor per portion (cell 3 reads 419_430 + 8_493_465 =
+	## 8_912_895).
+	var got := _carrier_column(2)
+	var want := [5_018_185, 0, 1_048_576, 8_912_896, 2_621_440, 0, 1_310_720, 1_048_576, 1_048_576, 1_048_576,
+		1_048_576, 1_048_576, 1_048_576, 1_048_576]
+	return H.result("world_liquid_owned_density", got == want,
+		"expected the liquid-owned density over the fourteen carrier cells %s, got %s" % [str(want), str(got)])
+
+
+static func _test_liquid_density_is_the_quotient() -> Dictionary:
+	## liquid_density is carrier_mass / carrier_amount, floor, and 0 where
+	## the amount is 0 (ruling R57: the gate and the measure read the same
+	## portions). Over _carrier_cells the quotients are: the mixed cell 31 *
+	## 2^37 / (3 * 2^18) = 31 * 2^19 / 3 = 16_252_928 / 3 = 5_417_642
+	## (remainder 2); the empty cell 0; 2^37 / 2^17 = 1_048_576; 44_564_480 /
+	## 5 = 8_912_896; sediment alone and a bubble alone 0 (no division); and
+	## 2^39 / 2^19 = 1_048_576 in every other cell.
+	## Break: divide by liquid_amount (the mixed cell reads 31 * 2^37 / (7 *
+	## 2^17) = 31 * 2^20 / 7 = 4_643_693, cell 6 2^39 / 2^20 = 524_288);
+	## read liquid_owned_density's dividend (the mixed cell 67 * 2^36 / (3 *
+	## 2^18) = 67 * 2^18 / 3 = 5_854_549).
+	var amounts := _carrier_column(0)
+	var masses := _carrier_column(1)
+	var got := _carrier_column(3)
+	var quotients := []
+	for k in range(amounts.size()):
+		var a: int = amounts[k]
+		var m: int = masses[k]
+		quotients.append(0 if a == 0 else m / a)
+	var want := [5_417_642, 0, 1_048_576, 8_912_896, 0, 0, 1_048_576, 1_048_576, 1_048_576, 1_048_576, 1_048_576,
+		1_048_576, 1_048_576, 1_048_576]
+	return H.result("world_liquid_density_is_the_quotient", got == want and quotients == want,
+		"expected liquid_density %s over the fourteen carrier cells, got %s beside carrier_mass / carrier_amount %s" % [
+			str(want), str(got), str(quotients)])
 
 
 static func _test_is_powder() -> Dictionary:

@@ -372,8 +372,10 @@ func liquid_amount(cell: int, props: CellProps) -> int:
 	## that are not gas-phase, the liquid and the sediment (liquids design
 	## 7.4, builder check 2: the cell world's reading of the solver's
 	## fill_liquid, so the gas pass's closed rule and the powder pass's
-	## handoff rule, which read it against LIQ_MIN_Q, agree with the solver's
-	## free-surface rule). A bubble, an OWNER_LIQUID portion of a gas-phase
+	## hand-off rule, which read it against LIQ_MIN_Q, agree with the
+	## solver's free-surface rule; the hand-off rule also asks that the
+	## powder be denser than these portions' mean, liquid_owned_density,
+	## ruling R55). A bubble, an OWNER_LIQUID portion of a gas-phase
 	## substance, takes room (is_room_taking) but is not liquid.
 	var a := 0
 	var base := cell * SLOTS
@@ -384,25 +386,75 @@ func liquid_amount(cell: int, props: CellProps) -> int:
 	return a
 
 
+func carrier_amount(cell: int, props: CellProps) -> int:
+	## FRAC_ONE scale: the amount of the cell's liquid, the carrier of the
+	## draft law (rulings R56, R57): Σ amount over the room-taking
+	## OWNER_LIQUID portions of LIQUID-phase substances. It is
+	## liquid_density's divisor and what erosion's gate reads against
+	## LIQ_MIN_Q, so the gate and the measure read the same portions;
+	## sediment, bubbles, dissolved portions and other owners' matter are no
+	## part of it. Each of its portions is a merge sum of the bridge, under
+	## 2^25 quanta (LiquidState.merge_amount: a cell's amount for a tick),
+	## and a cell has at most SLOTS portions: under 2^28.
+	var a := 0
+	var base := cell * SLOTS
+	for s in range(count[cell]):
+		var i := base + s
+		if owner[i] == OWNER_LIQUID and solvent[i] == -1 and props.phase[substance[i]] == SubstanceDef.Phase.LIQUID:
+			a += amount[i]
+	return a
+
+
+func carrier_mass(cell: int, props: CellProps) -> int:
+	## Raw products (FRAC_ONE amount times FRAC density, never divided): the
+	## mass of the cell's liquid, Σ amount * density_q over the portions
+	## carrier_amount sums. It is liquid_density's dividend and what the
+	## draft law weighs a float load against (ruling R56). The amounts sum
+	## under 2^28 quanta (carrier_amount) and a density_q fits a signed
+	## word, under 2^31 (LiquidState.set_substance_table asserts it of every
+	## substance in the table a solver carries; mercury is under 2^24), so
+	## the summed products stay under 2^59 (D4).
+	var m := 0
+	var base := cell * SLOTS
+	for s in range(count[cell]):
+		var i := base + s
+		if owner[i] == OWNER_LIQUID and solvent[i] == -1 and props.phase[substance[i]] == SubstanceDef.Phase.LIQUID:
+			m += amount[i] * props.density_q[substance[i]]
+	return m
+
+
 func liquid_density(cell: int, props: CellProps) -> int:
 	## FRAC scale: the density of the cell's liquid, core 6.3's rho_l (ruling
-	## R50 a): (Σ amount * density_q) / Σ amount over the room-taking
-	## OWNER_LIQUID portions of LIQUID-phase substances, the products summed
-	## and divided once, floor; 0 when the cell holds no such portion. It is
-	## the amount-weighted mean of the liquids' densities, so it does not
-	## depend on the fill (clear water reads 1_048_576 at any amount), and
-	## sediment, bubbles, dissolved portions and other owners' matter are no
-	## part of it. The amounts sum under 2^21 quanta (room-taking matter:
-	## one cell plus a tick of overfill, design 4.3) and a density_q fits a
-	## signed word, under 2^31 (LiquidState.set_substance_table asserts it
-	## of every substance a solver carries; mercury is under 2^24), so the
-	## summed products stay under 2^52 (D4).
+	## R50 a): carrier_mass / carrier_amount (ruling R57), which is (Σ amount
+	## * density_q) / Σ amount over the room-taking OWNER_LIQUID portions of
+	## LIQUID-phase substances, the products summed and divided once, floor;
+	## 0 when the cell holds no such portion. It is the amount-weighted mean
+	## of the liquids' densities, so it does not depend on the fill (clear
+	## water reads 1_048_576 at any amount), and sediment, bubbles,
+	## dissolved portions and other owners' matter are no part of it. The
+	## dividend's bound is carrier_mass's, under 2^59 (D4).
+	var a := carrier_amount(cell, props)
+	if a == 0:
+		return 0
+	return carrier_mass(cell, props) / a
+
+
+func liquid_owned_density(cell: int, props: CellProps) -> int:
+	## FRAC scale: the density of the cell's liquid-owned content, what a
+	## powder sinks into only when it is denser (ruling R55): (Σ amount *
+	## density_q) / Σ amount, the products summed and divided once, floor,
+	## over the room-taking OWNER_LIQUID portions of substances that are not
+	## gas-phase, exactly the portions liquid_amount sums (the liquid and the
+	## sediment in it); 0 when there is none. Bubbles, dissolved portions and
+	## other owners' matter are no part of it. The bound is carrier_mass's:
+	## the amounts under 2^28 in sum, a density_q under 2^31, the summed
+	## products under 2^59 (D4).
 	var num := 0
 	var den := 0
 	var base := cell * SLOTS
 	for s in range(count[cell]):
 		var i := base + s
-		if owner[i] == OWNER_LIQUID and solvent[i] == -1 and props.phase[substance[i]] == SubstanceDef.Phase.LIQUID:
+		if owner[i] == OWNER_LIQUID and solvent[i] == -1 and props.phase[substance[i]] != SubstanceDef.Phase.GAS:
 			num += amount[i] * props.density_q[substance[i]]
 			den += amount[i]
 	if den == 0:
