@@ -587,7 +587,7 @@ static func _test_sediment_rests_to_powder() -> Dictionary:
 
 static func _test_sediment_full_cell_rests_in_place() -> Dictionary:
 	## R53: move_owner never refuses, so every sediment portion of a
-	## resting cell that R50 (c) does not hold back becomes powder in that
+	## resting cell that R56 does not hold back becomes powder in that
 	## tick, a full cell's included. (a) Cell (2, 6) = 50 over the floor
 	## wall, at rest, with every slot taken (SLOTS = 6) and no powder
 	## portion a sediment could merge into: air ONE gas, water ONE / 4 =
@@ -1119,7 +1119,8 @@ static func _test_critical_speed() -> Dictionary:
 	## liquid of density rho_l erodes a powder of density rho_p (core 6.3:
 	## v_crit = EROSION_K * sqrt(max(rho_p / rho_l - 1, 0))), in POS_ONE per
 	## tick: the floor root of 2_748_695_184 * (rho_p - rho_l) / rho_l, and
-	## 0 for a powder no denser than the liquid, which floats (R50 b). Each
+	## 0 for a powder no denser than the liquid, which is light in it (what
+	## a liquid does with a light powder is the lift law's, R62). Each
 	## row [rho_p, rho_l, v_crit]. Sand in water: 2_748_695_184 *
 	## 1_572_864 / 1_048_576 = 4_123_042_776, root 64_210 (the header).
 	## Gravel (2_306_867) in water: 2_748_695_184 * 1_258_291 =
@@ -1174,7 +1175,7 @@ static func _test_critical_speed() -> Dictionary:
 static func _test_erosion_quanta() -> Dictionary:
 	## Erosion in quanta (core 6.3, design 7.5). The settled sand pile
 	## [air ONE gas, sand ONE powder] in PILE = (3, 6) beside the water cell
-	## POOL = (4, 6) (water ONE alone: liquid_amount ONE, liquid_density
+	## POOL = (4, 6) (water ONE alone: carrier_amount ONE, liquid_density
 	## 1_048_576) whose readback velocity is (130_000, 0), about two cells
 	## per tick: v = isqrt(130_000 * 130_000) = 130_000. v_crit =
 	## isqrt(2_748_695_184 * 1_572_864 / 1_048_576) = isqrt(4_123_042_776) =
@@ -1413,9 +1414,11 @@ static func _test_erosion_light_offer() -> Dictionary:
 	## eleventh substance, silt, a powder authored at 1_000_000 ppm
 	## (density_q 1_048_576, the water's), ONE / 4 of it in water ONE / 2:
 	## L = 262_144 * 2^20 = 2^38, the same row. Its dense sediment is not:
-	## water ONE / 2 with sand sediment ONE / 2 at the speed 130_000 (at
-	## rest the rest walk grounds the sand before erosion reads the cell):
-	## L 0, spare 2^39: the whole ash, the first row.
+	## water ONE / 2 with sand sediment ONE / 2, at rest and at the speed
+	## 130_000: L 0, spare 2^39: the whole ash, the first row. The sand is
+	## still the liquid's when erosion reads the cell, at either speed: the
+	## rest walk grounds nothing in OVER here, the cell under it being the
+	## pile, an open cell, and _bridge's mask holding the walls alone.
 	## A powder without density weighs nothing, so a carrier with density
 	## takes it whole whatever its spare, and nothing is divided. A tenth
 	## substance, fluff, a powder authored at 0 ppm, under water ONE / 8
@@ -1484,6 +1487,8 @@ static func _test_erosion_light_offer() -> Dictionary:
 		["ash under water ONE / 8 carrying ash 262_143", H.ASH, [H.WATER, ONE / 8, H.ASH, 262_143], 0, quantum, OVER, PILE],
 		["ash under water ONE / 2 carrying ash ONE / 2", H.ASH, [H.WATER, ONE / 2, H.ASH, ONE / 2], 0, half, OVER, PILE],
 		["ash under water ONE / 2 carrying silt ONE / 4", H.ASH, [H.WATER, ONE / 2, silt, ONE / 4], 0, half, OVER, PILE],
+		["ash under water ONE / 2 with sand sediment ONE / 2", H.ASH, [H.WATER, ONE / 2, H.SAND, ONE / 2], 0, whole,
+			OVER, PILE],
 		["ash under water ONE / 2 with sand sediment ONE / 2 at 130_000", H.ASH,
 			[H.WATER, ONE / 2, H.SAND, ONE / 2], 130_000, whole, OVER, PILE],
 		["fluff under water ONE / 8 carrying ash ONE / 4", fluff, [H.WATER, ONE / 8, H.ASH, ONE / 4], 0, weightless,
@@ -1615,8 +1620,8 @@ static func _test_erosion_fill_independent() -> Dictionary:
 	## / 3 = 1_572_864, v_crit = isqrt(2_748_695_184 * 1_048_576 /
 	## 1_572_864 = 1_832_463_456) = 42_807 (42_807 squared is
 	## 1_832_439_249, 42_808 squared 1_832_524_864), and 52_428 * 87_193 =
-	## 4_571_354_604, / 42_807 = 106_789 erodes. The gate's own measure, a
-	## neighbour counted by its liquid_amount, is
+	## 4_571_354_604, / 42_807 = 106_789 erodes. The gate's own break, a
+	## neighbour counted by its liquid_amount as before R57, is
 	## handoff_erosion_needs_settled_and_liquid (c)'s (the sediment cell
 	## here holds no liquid at all, so it offers nothing whichever amount
 	## gates it).

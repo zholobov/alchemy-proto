@@ -141,7 +141,8 @@ static func critical_speed(rho_p: int, rho_l: int) -> int:
 	## The speed above which a liquid of density rho_l > 0 erodes a powder
 	## of density rho_p (core 6.3: v_crit = EROSION_K * sqrt(max(rho_p /
 	## rho_l - 1, 0))), in POS_ONE per tick: 0 for a powder no denser than
-	## the liquid, which floats (R50 b), else the floor root of the integer
+	## the liquid, which is light in it (what a liquid does with a light
+	## powder is the lift law's, R62), else the floor root of the integer
 	## rational EROSION_K_Q^2 * (rho_p - rho_l) / rho_l. EROSION_K2 is under
 	## 2^32 and a difference of int32 densities under 2^31, so the product
 	## stays under 2^63 (D4). The root is at least 1 for rho_p > rho_l:

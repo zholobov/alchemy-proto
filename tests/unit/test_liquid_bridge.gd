@@ -1018,14 +1018,14 @@ static func _test_apply_refused_merge_energy_books() -> Dictionary:
 	## POWDER_SOLID_Q, so the cell stays free) and one quantum of grit as
 	## powder, a grain, at ambient. Grit is a ninth fixture substance, a
 	## powder denser than both liquids (20_000_000 ppm, density_q
-	## 20_971_520; heat capacity 10_000 ppm, 10_485): a grain no denser
-	## than the liquid above it would be entrained from cell 50 at any
-	## speed and come back for a slot of cell 42 (ruling R50 b: ash beside
-	## the water, any fixture powder beside the water and mercury of tick
-	## 1, whose liquid_density is (2 * 1_048_576 + 14_155_776) / 3 =
+	## 20_971_520; heat capacity 10_000 ppm, 10_485): a grain no denser than
+	## the liquid above it would be lifted from cell 50 at any speed and
+	## come back for a slot of cell 42 (the lift law, rulings R56 and R62:
+	## ash under the water, any fixture powder under the water and mercury
+	## of tick 1, whose liquid_density is (2 * 1_048_576 + 14_155_776) / 3 =
 	## 5_417_642). Grit's critical speed is isqrt(2_748_695_184 * 19) =
-	## 228_528 beside the water and 88_833 beside the two, and the
-	## particles are at rest. The air's mass_of is (393_215 * 1258) >>
+	## 228_528 under the water and 88_833 under the two, and the particles
+	## are at rest. The air's mass_of is (393_215 * 1258) >>
 	## 20 = 471 and its thermal mass (471 * 251_658) >> 20 = 113, an iron
 	## portion's mass_of (131_072 * 8_252_293) >> 20 = 1_031_536 and its
 	## thermal mass (1_031_536 * 115_343) >> 20 = 113_468, the grain's 0

@@ -16,9 +16,11 @@ extends RefCounted
 ## cell's majority substance, or one the support rule of stage 13b holds
 ## (LiqBuoyancy.rests_in_medium: its buoyant push is toward an obstacle,
 ## off the grid, or into a full layer whose majority is not lighter than
-## it for a sinking particle or not heavier for a rising one), contributes
-## amount * density_q[dominant[cell]], the medium's density; an
-## unsupported minority particle contributes amount * density_q[own]. The
+## it for a sinking particle or not heavier for a rising one; or, by
+## ruling R61, it rises, is not gas and the cell above it is AIR by its
+## fill: it is afloat at the top of the liquid), contributes amount *
+## density_q[dominant[cell]], the medium's density; an unsupported
+## minority particle contributes amount * density_q[own]. The
 ## floor or the packed layer carries a supported particle's excess weight
 ## and the fluid feels only the displaced medium (Archimedes), so a
 ## resting pool with a mercury drop on its floor reads a uniform water
