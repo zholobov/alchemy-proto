@@ -38,7 +38,8 @@ var heat := HeatPass.new()
 var powder := PowderPass.new()
 var gas := GasPass.new()
 ## The handoff pass between the gas pass and the bridge's apply (liquids
-## design 7.5; a stub until plan Task 14 fills it).
+## design 7.5; plan Task 14): sediment rest, whose removes the apply
+## sends, and erosion, whose spawn requests the apply hands to the solver.
 var handoffs := HandoffPass.new()
 ## The liquid solver the bridge drives at the boundary, null until a scene
 ## or a test attaches one (the twin, LiquidTwinSolver, or the GPU solver).
@@ -59,8 +60,8 @@ var tick_index := 0
 var run_seed := 42
 ## Microseconds per pass from the last tick: sleep, heat, powder, gas,
 ## total, as integers (the display code divides for milliseconds), and
-## with a solver attached bridge, the build plus the apply (the handoff
-## pass's time is within total alone until plan Task 14 fills it).
+## with a solver attached bridge, the build plus the apply, and handoffs,
+## the handoff pass.
 var timings_us: Dictionary = {}
 ## Warnings produced by the last tick, for the game log.
 var messages := PackedStringArray()
@@ -143,6 +144,7 @@ func run_tick() -> void:
 	}
 	if solver != null:
 		timings_us["bridge"] = (t1 - t0) + (t7 - t6)
+		timings_us["handoffs"] = t6 - t5
 	if world.overflow_count > 0:
 		messages.append("tick %d: %d portion overflows" % [tick_index, world.overflow_count])
 	if solver == null and not world.spawn_requests.is_empty():

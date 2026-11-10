@@ -42,11 +42,13 @@ extends RefCounted
 ##    escaped portions carried from the previous build (below), then the
 ##    cell's merge slots as OWNER_LIQUID with their amounts and energies (a
 ##    slot of a gas-phase substance is a bubble, of a powder-phase one
-##    sediment: the world keys portions by substance and owner), then the
-##    cell's escaped entries as OWNER_GAS (the gas joins the atmosphere of
-##    the cell it converted in, 7.5), then the readback's overflow entries
-##    for the cell as OWNER_LIQUID, each logged "tick build: cell %d holds
-##    a fifth substance, raise MERGE_SLOTS" (7.2); the cell is compacted. A
+##    sediment: the world keys portions by substance and owner, and
+##    is_sediment below is that reading of a portion, the one the handoff
+##    pass's rest rule shares), then the cell's escaped entries as
+##    OWNER_GAS (the gas joins the atmosphere of the cell it converted in,
+##    7.5), then the readback's overflow entries for the cell as
+##    OWNER_LIQUID, each logged "tick build: cell %d holds a fifth
+##    substance, raise MERGE_SLOTS" (7.2); the cell is compacted. A
 ##    refused add (no free slot: add_with_energy returns -1 and the world
 ##    counts the overflow) is logged "tick build: cell %d has no slot for
 ##    %s" and nothing is dropped: its amount and energy are booked as
@@ -398,6 +400,20 @@ func _changed(cell: int) -> bool:
 		if s < 0 or world.amount[base + s] != _dropped_amt[base + k]:
 			return true
 	return false
+
+
+static func is_sediment(p_world: CellWorld, p_props: CellProps, i: int) -> bool:
+	## Whether the portion at slot array index i of p_world is sediment as
+	## the build enters it (step 3): a room-taking OWNER_LIQUID portion of
+	## a powder-phase substance. The world stores no kind: a liquid-owned
+	## portion's kind is its substance's phase, and a dissolved portion
+	## (solvent set) is its solvent's solute, not sediment. The handoff
+	## pass's rest rule reads this predicate (design 7.5), so the portions
+	## it moves to OWNER_POWDER are those the solver holds as
+	## KIND_SEDIMENT particles. Static, so the parameters carry the p_
+	## prefix of _init beside the members of the same names.
+	return (p_world.owner[i] == CellWorld.OWNER_LIQUID and p_world.solvent[i] == -1
+		and p_props.phase[p_world.substance[i]] == SubstanceDef.Phase.POWDER)
 
 
 static func _portion(cell: int, sub: int, kind: int, amount: int, energy: int) -> Dictionary:

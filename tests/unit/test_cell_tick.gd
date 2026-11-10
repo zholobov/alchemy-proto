@@ -1391,13 +1391,19 @@ static func _hot_cauldron() -> CellTick:
 	## at 763_904, an eighth of water ONE at 373 K (energy_at(1_048_576, 373
 	## * DEG) = (1_048_576 * 24_444_928) >> 22 = 6_111_232), so the build
 	## closes the cell (its air is displaced), the heat pass conducts from
-	## it and the apply has an edit to send.
+	## it and the apply has an edit to send; and one grain of sediment, a
+	## sand particle of ONE / 8 with its ambient energy at the centre of
+	## the well's floor cell (4, 6) = 52, over the floor wall (4, 7), for
+	## the handoff pass to rest once an apply has uploaded the obstacle
+	## mask (liquids design 7.5).
 	var t := L.cauldron(8, 8)
 	var twin := t.solver as LiquidTwinSolver
 	var cell := t.world.idx(4, 3)
 	for _i in range(8):
 		L.add(twin.state, t.world.cell_x(cell) * FixedMath.POS_ONE + FixedMath.POS_ONE / 2,
 			t.world.cell_y(cell) * FixedMath.POS_ONE + FixedMath.POS_ONE / 2, 0, 0, H.WATER, LiquidConstants.KIND_LIQUID, ONE / 8, 763_904)
+	L.add(twin.state, 4 * FixedMath.POS_ONE + FixedMath.POS_ONE / 2, 6 * FixedMath.POS_ONE + FixedMath.POS_ONE / 2, 0, 0,
+		H.SAND, LiquidConstants.KIND_SEDIMENT, ONE / 8, t.world.ambient_energy_of(ONE / 8, H.SAND, t.props))
 	return t
 
 
@@ -1430,36 +1436,71 @@ static func _hand_tick(t: CellTick, order: PackedStringArray) -> void:
 	t.tick_index += 1
 
 
+static func _second_tick(order: PackedStringArray) -> CellTick:
+	## The hot cauldron after tick 0 run whole with its substeps (its apply
+	## uploads the obstacle mask the handoff pass reads from tick 1 on) and
+	## tick 1 by hand in the given order (_hand_tick), or through run_tick
+	## when the order is empty.
+	var t := _hot_cauldron()
+	t.run_tick()
+	t.run_substeps()
+	if order.is_empty():
+		t.run_tick()
+	else:
+		_hand_tick(t, order)
+	return t
+
+
 static func _test_order_with_solver() -> Dictionary:
 	## Liquids design 3 (steps 1 to 4): with a solver attached run_tick is
 	## the world's begin, the ledger's clear, the inputs, the bridge's build,
-	## the sleep flags, heat, powder, gas, the handoffs, the bridge's apply:
-	## the same sequence by hand on the hot cauldron reproduces the tick's
-	## state hash (the world's folded with the solver's), while the apply
-	## before the passes gives another hash (the solver keeps the water's
-	## 373 K energy where conduction lowered the cell's) and the build after
-	## the passes another (the heat pass conducts from a cell of air). The
-	## tick's apply did send an edit, the timings carry "bridge" and no
-	## message says the requests have no solver. Break: swap the build and
-	## the passes, or the passes and the apply, in run_tick.
-	var a := _hot_cauldron()
-	a.run_tick()
-	var b := _hot_cauldron()
-	_hand_tick(b, PackedStringArray(["build", "sleep", "heat", "powder", "gas", "handoffs", "apply"]))
-	var c := _hot_cauldron()
-	_hand_tick(c, PackedStringArray(["build", "sleep", "apply", "heat", "powder", "gas", "handoffs"]))
-	var d := _hot_cauldron()
-	_hand_tick(d, PackedStringArray(["sleep", "heat", "powder", "gas", "build", "handoffs", "apply"]))
+	## the sleep flags, heat, powder, gas, the handoffs, the bridge's apply.
+	## The hot cauldron with its grain of sediment, tick 0 run whole and
+	## tick 1 compared, the tick in which the handoff pass rests the grain:
+	## the same sequence by hand reproduces the tick's state hash (the
+	## world's folded with the solver's), and each misplaced part gives
+	## another: the apply before the passes (the solver keeps the water's
+	## energy where conduction lowered the cell's), the build after the
+	## passes (they ran on the liquid of the tick before), the handoffs
+	## after the apply (the rest's remove stays queued and the solver keeps
+	## the grain's particle) and the handoffs before the powder pass (the
+	## powder pass finds the rested grain in the same tick and settles it,
+	## where ruling R39 has the new powder unsettled until the next tick).
+	## The handoff pass did work in the tick: the batch the apply sent
+	## holds the grain's remove, [52, REMOVE, sand, KIND_SEDIMENT, 131_072,
+	## 131_072], beside the water cell's set_energy. The timings carry
+	## "bridge" and "handoffs" and no message says the requests have no
+	## solver. Break: swap the build and the passes, the passes and the
+	## apply, the handoffs and the apply, or the powder pass and the
+	## handoffs, in run_tick.
+	var a := _second_tick(PackedStringArray())
+	var b := _second_tick(PackedStringArray(["build", "sleep", "heat", "powder", "gas", "handoffs", "apply"]))
+	var c := _second_tick(PackedStringArray(["build", "sleep", "apply", "heat", "powder", "gas", "handoffs"]))
+	var d := _second_tick(PackedStringArray(["sleep", "heat", "powder", "gas", "build", "handoffs", "apply"]))
+	var e := _second_tick(PackedStringArray(["build", "sleep", "heat", "powder", "gas", "apply", "handoffs"]))
+	var f := _second_tick(PackedStringArray(["build", "sleep", "heat", "handoffs", "powder", "gas", "apply"]))
 	var same := a.state_hash() == b.state_hash()
 	var apply_first := a.state_hash() != c.state_hash()
 	var build_last := a.state_hash() != d.state_hash()
-	var ok := (same and apply_first and build_last and a.bridge.sent.size() > 0 and a.timings_us.has("bridge")
-		and int(a.timings_us["bridge"]) >= 0 and a.messages.is_empty() and a.tick_index == 1)
-	var msg := ("expected the hand sequence build-sleep-heat-powder-gas-handoffs-apply to hash as run_tick, the apply "
-		+ "before the passes and the build after them to differ, at least one edit sent, the timing key bridge, no "
-		+ "message and tick_index 1; got same %s, apply-first differs %s, build-last differs %s, %d edits, timings %s, "
-		+ "messages %s, tick_index %d") % [
-			str(same), str(apply_first), str(build_last), a.bridge.sent.size(), str(a.timings_us), str(a.messages), a.tick_index]
+	var handoffs_last := a.state_hash() != e.state_hash()
+	var handoffs_early := a.state_hash() != f.state_hash()
+	var sent := a.bridge.sent
+	var removes := 0
+	for i in range(sent.size()):
+		if (sent.cell[i] == 52 and sent.kind[i] == LiquidEdits.REMOVE and sent.a[i] == H.SAND
+				and sent.b[i] == LiquidConstants.KIND_SEDIMENT and sent.c[i] == ONE / 8 and sent.d[i] == ONE / 8):
+			removes += 1
+	var ok := (same and apply_first and build_last and handoffs_last and handoffs_early and removes == 1
+		and sent.size() > removes and a.timings_us.has("bridge") and int(a.timings_us["bridge"]) >= 0
+		and a.timings_us.has("handoffs") and int(a.timings_us["handoffs"]) >= 0 and a.messages.is_empty() and a.tick_index == 2)
+	var msg := ("expected the hand sequence build-sleep-heat-powder-gas-handoffs-apply to hash as run_tick at tick 1, and "
+		+ "the apply before the passes, the build after them, the handoffs after the apply and the handoffs before the "
+		+ "powder pass each to differ, the grain's remove sent once beside another edit, the timing keys bridge and "
+		+ "handoffs, no message and tick_index 2; got same %s, apply-first differs %s, build-last differs %s, "
+		+ "handoffs-last differs %s, handoffs-early differs %s, %d removes of %d edits, timings %s, messages %s, "
+		+ "tick_index %d") % [
+			str(same), str(apply_first), str(build_last), str(handoffs_last), str(handoffs_early), removes, sent.size(),
+			str(a.timings_us), str(a.messages), a.tick_index]
 	return H.result("tick_order_with_solver", ok, msg)
 
 

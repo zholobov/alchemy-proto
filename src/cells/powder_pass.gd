@@ -6,9 +6,14 @@ extends RefCounted
 ## accumulating the FRAC_ONE speed factor, the displacement law in quanta by
 ## R1, energy by thermal mass by R2, and no randomness: the diagonal side is
 ## the pair parity). Never through liquid: powder entering a liquid cell is
-## handed to the solver as sediment. Every body here is integer-only:
-## products stay in 64 bits, divisions have non-negative operands and floor
-## (D1, D4), and each chain is written in its function's comment.
+## handed to the solver as sediment, a spawn request the bridge's apply
+## takes; the way back is the handoff pass's (HandoffPass, liquids design
+## 7.5): sediment at rest over an obstacle returns as powder for this pass
+## to move, and a settled cell beside fast liquid erodes into sediment
+## there, read from the settled flag this pass writes. Every body here is
+## integer-only: products stay in 64 bits, divisions have non-negative
+## operands and floor (D1, D4), and each chain is written in its function's
+## comment.
 ##
 ## A tick is FALL_SUBSTEPS substeps. Substep k of tick_index has the global
 ## index g = tick_index * FALL_SUBSTEPS + k and two phases of work units that
@@ -41,7 +46,8 @@ extends RefCounted
 const FALL_SUBSTEPS := 3
 ## Settled powder amount (FRAC) from which a cell joins the liquid solver's
 ## obstacle mask (6.1, 6.6) and the gas field's pile threshold (6.5.1); read
-## by the gas field and plan 2's obstacle mask, not by this pass.
+## by the gas field and the bridge's obstacle mask (LiquidBridge), not by
+## this pass.
 const POWDER_SOLID_Q := FixedMath.FRAC_ONE / 2
 ## Body coverage (FRAC) from which a cell blocks powder (6.1). Plan 3's bodies
 ## and their eviction (6.2) use the same threshold.
