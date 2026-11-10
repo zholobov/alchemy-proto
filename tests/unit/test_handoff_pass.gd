@@ -83,6 +83,7 @@ static func run_tests() -> Array:
 		_test_erosion_lighter_powder_never(),
 		_test_erosion_energy_share(),
 		_test_erosion_capped_by_amount(),
+		_test_erosion_emptied_cell_keeps_flag(),
 		_test_erosion_fastest_neighbour_and_tie(),
 		_test_erosion_neighbours_in_bounds(),
 		_test_erosion_needs_settled_and_liquid(),
@@ -913,6 +914,70 @@ static func _test_erosion_capped_by_amount() -> Dictionary:
 		+ "got (a) %s, %s (from %d over %d), (b) %s, %s count %d (from %d)") % [
 			str(_requests(w)), _slots_text(w, PILE), a_energy, a_fine, str(_requests(v)), _slots_text(v, PILE), v.count[PILE], b_energy]
 	return H.result("handoff_erosion_capped_by_amount", ok, msg)
+
+
+static func _test_erosion_emptied_cell_keeps_flag() -> Dictionary:
+	## The pass never writes the settled flag (R39), and a settled cell
+	## without a powder portion erodes nothing. A 4x4 world without walls,
+	## air ONE in every cell. Cell (1, 1) = 5 holds air and sand 20_000
+	## powder, settled, at ambient: thermal masses 301 + 9_999 = 10_300,
+	## energy (10_300 * 19_202_048 = 197_781_094_400) >> 22 = 47_154; fine
+	## masses 309_165 + 10_239_990 = 10_549_155. Its right neighbour (2, 1)
+	## = 6 holds water ONE at (130_000, 0), where the rate's figure for sand
+	## is 53_718 (handoff_erosion_quanta). Run 1: eroded = min(20_000,
+	## 53_718) = 20_000, all of the sand, with the share 47_154 * 10_239_990
+	## = 482_856_488_460, / 10_549_155 = 45_772 (remainder 565_800): the
+	## request {6, sand, KIND_SEDIMENT, 20_000, 45_772}, and cell 5 is left
+	## [air ONE gas] with 47_154 - 45_772 = 1_382 of energy and its flag
+	## still 1: the flag is the powder pass's to write, which clears it only
+	## where powder moves. Run 2, the requests cleared as the tick's begin
+	## does: cell 5 is settled, beside the same fast water, and holds no
+	## powder portion, so nothing erodes: no request, no edit, no mark, the
+	## world as run 1 left it. The world's last cell (3, 3) = 15 is filled
+	## for that run, unsettled, its sixth slot sand ONE / 4 powder: that is
+	## the world's last slot, the one a slot index of -1 reads, so a pass
+	## that went on without a powder portion would erode that sand into
+	## cell 6 with what is left of cell 5's energy.
+	## Break: clear the flag of a cell the pass emptied, or drop the return
+	## for a cell without a powder portion.
+	var p := L.props()
+	var w := _bare(4, 4)
+	var b := _bridge(w, p)
+	_pile(w, p, 5, H.SAND, 20_000)
+	_pool(w, p, 6, H.WATER, ONE)
+	_vel(b, 6, 130_000, 0)
+	w.add_portion(15, H.STEAM, ONE / 16, GAS)
+	w.add_portion(15, H.WATER, ONE / 16, LIQUID)
+	w.add_portion(15, H.ASH, ONE / 8, POWDER)
+	w.add_portion(15, H.GRAVEL, ONE / 8, POWDER)
+	w.add_portion(15, H.SAND, ONE / 4, POWDER)
+	w.set_ambient(15, p)
+	var last: Array[int] = [H.AIR, ONE, GAS, H.STEAM, 65_536, GAS, H.WATER, 65_536, LIQUID, H.ASH, 131_072, POWDER,
+		H.GRAVEL, 131_072, POWDER, H.SAND, 262_144, POWDER]
+	var last_energy := w.energy[15]
+	var before := w.energy[5]
+	var guards := (_slots(w, 15) == last and w.count[15] == CellWorld.SLOTS and w.settled[15] == 0
+		and w.substance[w.substance.size() - 1] == H.SAND and w.amount[w.amount.size() - 1] == 262_144)
+	var sleep := _run(w, p, b)
+	var request: Array[int] = [6, H.SAND, SEDIMENT, 20_000, 45_772]
+	var air: Array[int] = [H.AIR, ONE, GAS]
+	var first := (before == 47_154 and _requests(w) == request and _slots(w, 5) == air and w.energy[5] == 1_382
+		and w.settled[5] == 1 and sleep.changed == PackedInt32Array([1]))
+	var first_text := "%s, %s settled %d (from %d), marks %s" % [
+		str(_requests(w)), _slots_text(w, 5), w.settled[5], before, str(sleep.changed)]
+	w.spawn_requests.clear()
+	var hash_before := w.state_hash()
+	var sleep_2 := _run(w, p, b)
+	var second := (w.spawn_requests.is_empty() and b.edits.size() == 0 and w.state_hash() == hash_before
+		and _slots(w, 5) == air and w.energy[5] == 1_382 and w.settled[5] == 1 and _slots(w, 15) == last
+		and w.energy[15] == last_energy and sleep_2.changed == PackedInt32Array([0]))
+	var ok := guards and first and second
+	var msg := ("expected run 1 the request [6, 2, 2, 20_000, 45_772] and cell 5 left [1:ONE/2] e 1382 (from 47_154) with its "
+		+ "settled flag still 1, and run 2 nothing: no request, no edit, no mark, cell 15 as it was with sand 262_144 in the "
+		+ "world's last slot; got guards %s, run 1 %s, run 2 requests %s, edits %d, %s settled %d, cell 15 %s, marks %s") % [
+			str(guards), first_text, str(_requests(w)), b.edits.size(), _slots_text(w, 5), w.settled[5], _slots_text(w, 15),
+			str(sleep_2.changed)]
+	return H.result("handoff_erosion_emptied_cell_keeps_flag", ok, msg)
 
 
 static func _test_erosion_fastest_neighbour_and_tie() -> Dictionary:
