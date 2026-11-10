@@ -34,7 +34,9 @@ func set_obstacles(_mask: PackedInt32Array) -> void:
 func apply(_edits: LiquidEdits, _spawns: Array[Dictionary], _spigot: Dictionary, _tick_index: int) -> void:
 	## The boundary's apply (design 7.3): the edits, then compaction, then
 	## the spawns, then the spigot state for tick tick_index; a remove, a
-	## spawn or a spigot that is on wakes the solver (6.4).
+	## spawn or a spigot that is on wakes the solver (6.4). A solver reads
+	## the edits within the call and keeps no reference to them: the bridge
+	## clears the object at its next apply and queues on it again.
 	push_error("LiquidSolver.apply: not implemented")
 
 

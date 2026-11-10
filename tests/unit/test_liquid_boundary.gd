@@ -5,7 +5,8 @@ extends RefCounted
 ## the plan's ledger): the merge readback (the slots per (substance, kind)
 ## in id order, the fifth key's overflow, the velocity field, the escaped
 ## list, the spigot sums, the changed flag), the edits (the remove walk,
-## the energy partition, the motion flag of R18), compaction, the hashed
+## the energy partition, the motion flag of R18 and the clear that the
+## bridge's reused queue takes at every apply), compaction, the hashed
 ## spawns, the merge and the split of design 5, and the solver's readback
 ## skip, save, load and hash (P6, P7). Every expected quantum is derived by
 ## hand in its test's comment (exact T1) except a spawn's position and a
@@ -53,6 +54,7 @@ static func run_tests() -> Array:
 		_test_apply_remove_walk_quanta(),
 		_test_apply_remove_dead_particle_gives_all(),
 		_test_apply_set_energy_partition(),
+		_test_edits_clear_empties_every_column(),
 		_test_compact_stable_prefix(),
 		_test_spawn_positions_hashed(),
 		_test_merge_above_merges_lowest_pair(),
@@ -514,6 +516,53 @@ static func _test_apply_set_energy_partition() -> Dictionary:
 	var msg := "expected the energies %s with the flag 0, [375, 625] for the exact figure and the amounts untouched; got %s, flag %d, %s, amounts %s" % [
 		str(expected), str(energies), flag, str(exact), str(_amounts(s))]
 	return H.result("apply_set_energy_partition", ok, msg)
+
+
+static func _test_edits_clear_empties_every_column() -> Dictionary:
+	## LiquidEdits.clear (the bridge's scratch: its queue and the batch it
+	## sent swap at every apply, so no edits object is made per tick): every
+	## column is back at no entry and the object takes the next tick's edits
+	## as a new one would. One edit of each kind is queued, a remove on cell
+	## 6 (add_remove(6, WATER, LIQUID, 5, 3) returns c = min(5, 3) = 3), a
+	## set_energy on cell 7, a scale_solute on cell 8 and an add_solute on
+	## cell 9: each of the six columns holds 4 entries, size() is 4,
+	## has_amount_edit(6) is true and cells_with_edits is [6, 7, 8, 9], so
+	## the batch cleared is not empty. clear() leaves the six columns at 0
+	## entries, size() at 0, has_amount_edit(6) false and cells_with_edits
+	## empty. Then add_remove(9, WATER, LIQUID, 2, 5) returns min(2, 5) = 2
+	## and each column reads that one edit alone, the cell [9], the kind
+	## [REMOVE], a = [WATER], b = [LIQUID], c = [2] and d = [5]: nothing of
+	## the cleared batch stands before it. A clear of an object that holds
+	## nothing leaves it at size 0. Break: clear the cell column alone
+	## (size() reads 0 while the other five keep their 4 entries and the next
+	## edit's operands land behind them), or leave one column out of the
+	## clear (it keeps its 4 entries).
+	var e := LiquidEdits.new()
+	var removed := e.add_remove(6, H.WATER, LIQUID, 5, 3)
+	e.add_set_energy(7, 1234)
+	e.add_scale_solute(8, H.IRON, 1, 2)
+	e.add_add_solute(9, H.WATER, H.IRON, 10)
+	var filled: Array[int] = [removed, e.cell.size(), e.kind.size(), e.a.size(), e.b.size(), e.c.size(), e.d.size(), e.size(),
+		1 if e.has_amount_edit(6) else 0]
+	var filled_cells := e.cells_with_edits()
+	e.clear()
+	var cleared: Array[int] = [e.cell.size(), e.kind.size(), e.a.size(), e.b.size(), e.c.size(), e.d.size(), e.size(),
+		1 if e.has_amount_edit(6) else 0, e.cells_with_edits().size()]
+	var again := e.add_remove(9, H.WATER, LIQUID, 2, 5)
+	var empty := LiquidEdits.new()
+	empty.clear()
+	var ok := (filled == [3, 4, 4, 4, 4, 4, 4, 4, 1] and filled_cells == PackedInt32Array([6, 7, 8, 9])
+		and cleared == [0, 0, 0, 0, 0, 0, 0, 0, 0] and again == 2 and e.size() == 1
+		and e.cell == PackedInt32Array([9]) and e.kind == PackedInt32Array([LiquidEdits.REMOVE])
+		and e.a == PackedInt64Array([H.WATER]) and e.b == PackedInt64Array([LIQUID])
+		and e.c == PackedInt64Array([2]) and e.d == PackedInt64Array([5]) and empty.size() == 0)
+	var msg := ("expected [removed, the six columns' sizes, size, has_amount_edit(6)] = [3, 4, 4, 4, 4, 4, 4, 4, 1] and the cells "
+		+ "[6, 7, 8, 9] before the clear, [the six columns' sizes, size, has_amount_edit(6), cells with edits] = nine zeros after "
+		+ "it, then the remove returning 2 and the columns [9], [0], [%d], [%d], [2], [5] with size 1, and an empty object's clear "
+		+ "at size 0; got %s, %s; %s; %d, %s, %s, %s, %s, %s, %s, size %d; %d") % [
+			H.WATER, LIQUID, str(filled), str(filled_cells), str(cleared), again, str(e.cell), str(e.kind), str(e.a), str(e.b),
+			str(e.c), str(e.d), e.size(), empty.size()]
+	return H.result("edits_clear_empties_every_column", ok, msg)
 
 
 static func _test_compact_stable_prefix() -> Dictionary:

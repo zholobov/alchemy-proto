@@ -1471,8 +1471,7 @@ static func _test_state_hash_covers_solver() -> Dictionary:
 	## it is the world's hash. Two 8x8 cauldrons, one holding a water
 	## particle in its twin: equal world hashes, unequal tick hashes, each
 	## the fold of its two; the empty one with its solver detached hashes
-	## as its world. Break: hash the world alone (the two agree), or fold
-	## the solver first.
+	## as its world. Break: hash the world alone (the two agree).
 	var empty := L.cauldron(8, 8)
 	var filled := L.cauldron(8, 8)
 	var twin := filled.solver as LiquidTwinSolver

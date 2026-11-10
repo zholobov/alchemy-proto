@@ -21,7 +21,9 @@ extends RefCounted
 ## the bridge's question of 7.3 (an amount or solute edit touched the
 ## cell this tick, so set_energy is sent after them): any edit of the cell
 ## other than SET_ENERGY. cells_with_edits lists the distinct cells
-## ascending.
+## ascending. clear sizes every column to zero, after which the object
+## takes edits as a new one would (the bridge keeps two of them, its queue
+## and the batch it sent, and swaps them at every apply).
 
 const REMOVE := 0
 const SET_ENERGY := 1
@@ -39,6 +41,17 @@ var d := PackedInt64Array()
 func size() -> int:
 	## The number of edits, the length of every column.
 	return cell.size()
+
+
+func clear() -> void:
+	## Sizes every column to zero: no edit is left, and the next one added
+	## is the object's only edit.
+	cell.clear()
+	kind.clear()
+	a.clear()
+	b.clear()
+	c.clear()
+	d.clear()
 
 
 func add_remove(p_cell: int, substance: int, p_kind: int, up_to: int, total: int) -> int:

@@ -88,22 +88,41 @@ extends RefCounted
 ## is at or above PowderPass.POWDER_SOLID_Q) is rebuilt and uploaded
 ## through set_obstacles on the first apply and whenever it changed (a
 ## change wakes the solver); then solver.apply takes the edits, the
-## spawns, the spigot event and the tick index, and edits is emptied, the
-## batch sent kept as sent for the inspector and the tests.
+## spawns, the spigot event and the tick index, and the bridge's two
+## edits objects swap: the batch sent becomes sent, kept for the inspector
+## and the tests until the next apply, and the object that was sent until
+## then becomes edits, cleared (S5: none is made per tick; a solver reads
+## the edits within its apply and keeps no reference to them).
+##
+## Two consequences of the SET_ENERGY rule. A film that shares its cell
+## with gas is as a rule sent an edit on its first tick, at rest as well:
+## the cell holds one energy, and the liquid's share of it by fine thermal
+## mass is not, to the quantum, the energy its particles brought; the
+## solver then holds the share, the next merge returns it to a cell that
+## gave it and no edit follows, so the mirror settles in one tick. And
+## readback.cell_energy sums the cell's merge slots alone, so a cell
+## holding an overflow entry (a fifth key, the path the build logs at
+## every tick) is sent a SET_ENERGY at every tick: the figure counts the
+## entry, the merge's sum does not, and the figure is the right one.
 
 var world: CellWorld
 var props: CellProps
 ## The books of the identity.
 var ledger := BridgeLedger.new()
-## The readback the last build consumed; replaced at every build and read
-## by the handoff pass and the apply within the tick, never kept past the
-## next boundary (the solver hands back and mutates the held object).
+## The readback the last build consumed; replaced at every build and
+## valid until the next one: the handoff pass and the apply read it within
+## the tick and the inspector after it (the apply leaves it in place,
+## ruling R36). Nobody keeps it past the next build, where the solver
+## hands the held object back and mutates it.
 var readback: BridgeReadback = null
 ## The edits the handoff pass queues during the tick (plan Task 14),
-## consumed and emptied by apply.
+## consumed by apply, which leaves an empty queue here: the object that
+## was sent until then, cleared (the two swap at every apply).
 var edits := LiquidEdits.new()
 ## The edits the last apply sent, sorted, with the SET_ENERGY edits it
-## formed; empty until the first apply.
+## formed; empty until the first apply, and the last apply's until the
+## next one, which clears the object and makes it the queue: a reader
+## takes what it needs before then and keeps no reference across it.
 var sent := LiquidEdits.new()
 ## 1 per cell the solver treats as an obstacle (design 6.8), cell_count
 ## long, as the last apply uploaded it.
@@ -129,6 +148,10 @@ var _amount_edited := PackedInt32Array()
 var _mask_next := PackedInt32Array()
 ## Whether any apply uploaded the mask: the first always does.
 var _mask_uploaded := false
+## Whether a build ran since the last apply (ruling R36): the build sets
+## it, the apply asserts it and clears it, its figures being formed on
+## that build's readback and refused energies.
+var _built := false
 
 
 func _init(p_world: CellWorld, p_props: CellProps) -> void:
@@ -151,6 +174,7 @@ func build(solver: LiquidSolver, sleep: ChunkSleep, messages: PackedStringArray)
 	## marking; the refused portions are booked once at the end.
 	readback = solver.readback()
 	assert(readback.width == world.width and readback.height == world.height, "LiquidBridge.build: the readback is not the world's size")
+	_built = true
 	ledger.clear_handed()
 	_refused_energy.fill(0)
 	if readback.spigot_amount != 0 or readback.spigot_energy != 0:
@@ -179,8 +203,10 @@ func build(solver: LiquidSolver, sleep: ChunkSleep, messages: PackedStringArray)
 func apply(solver: LiquidSolver, tick_index: int, spigot: Dictionary) -> void:
 	## The apply described above: the SET_ENERGY edits formed over the
 	## queued ones, the edits sorted, the requests booked and handed, the
-	## mask, the solver's apply, the queue emptied.
-	assert(readback != null, "LiquidBridge.apply: no build preceded the apply")
+	## mask, the solver's apply, then the swap that keeps the batch as sent
+	## and leaves the other object, cleared, as the queue.
+	assert(_built, "LiquidBridge.apply: no build preceded the apply")
+	_built = false
 	_amount_edited.fill(0)
 	for i in range(edits.size()):
 		if edits.kind[i] != LiquidEdits.SET_ENERGY:
@@ -196,8 +222,10 @@ func apply(solver: LiquidSolver, tick_index: int, spigot: Dictionary) -> void:
 	ledger.book_handed(world.spawn_requests)
 	_upload_mask(solver)
 	solver.apply(edits, world.spawn_requests, spigot, tick_index)
+	var previous := sent
 	sent = edits
-	edits = LiquidEdits.new()
+	edits = previous
+	edits.clear()
 
 
 func _holds_liquid(cell: int) -> bool:

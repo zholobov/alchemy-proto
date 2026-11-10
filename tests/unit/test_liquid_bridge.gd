@@ -9,7 +9,8 @@ extends RefCounted
 ## nothing, the escaped gas credited with the flows booked once, and the
 ## marks. The apply: no edit for a resting pool, SET_ENERGY with the share
 ## for a cell the passes touched or an amount edit touched, the edits
-## landing on the merge's particles, the requests spawned and booked, and
+## landing on the merge's particles, the requests spawned and booked, the
+## figure of a cell whose merge portion the build refused (ruling R35) and
 ## the obstacle mask from the walls and the settled powder. Every expected
 ## quantum is derived by hand in its test's comment from the chains of
 ## CellWorld, GasDisplacement and the twin's stages (exact T1) and every
@@ -62,6 +63,7 @@ static func run_tests() -> Array:
 		_test_apply_amount_edit_forces_set_energy(),
 		_test_apply_targets_merge_particles(),
 		_test_apply_requests_become_particles(),
+		_test_apply_refused_merge_energy_books(),
 		_test_apply_mask_from_settled_powder(),
 	]
 
@@ -690,11 +692,17 @@ static func _test_apply_sleeping_pool_no_edits() -> Dictionary:
 	## nothing is marked, the passes touch nothing, and the apply forms no
 	## edit (the share 600_058 equals the merge's), so the next readback is
 	## the held one (still 2) and run_substeps skips twelve again (1 run,
-	## 35 skipped); no chunk is marked. Vacuity: the three cells hold water
+	## 35 skipped); no chunk is marked. The apply's two edits objects swap
+	## (S5: none is made per tick): after tick 1 the queue, bridge.edits,
+	## is the object that carried tick 0's three edits, cleared (size 0),
+	## and sent is the other one. Vacuity: the three cells hold water
 	## ONE / 8 and tick 0 did send three edits. Break: send the edit on
 	## every liquid cell (three at tick 1 too), compare the share with the
-	## cell's whole energy (the same), or wake the solver on an energy edit
-	## (tick 1 runs a substep: 2 run).
+	## cell's whole energy (the same), wake the solver on an energy edit
+	## (tick 1 runs a substep: 2 run), make an edits object at every apply
+	## (the queue is neither of the two), or swap without the clear (the
+	## queue keeps tick 0's three edits, which tick 2's apply would send
+	## again).
 	var w := _world()
 	var p := L.props()
 	var cells: Array[int] = [w.idx(2, 6), w.idx(3, 6), w.idx(4, 6)]
@@ -709,13 +717,16 @@ static func _test_apply_sleeping_pool_no_edits() -> Dictionary:
 	var t := _tick(w, p, solver)
 	var rested: Array[int] = [solver.substeps_run(), solver.substeps_skipped(), w.energy[cells[0]]]
 	t.run_tick()
-	var first_edits := _edit_rows(t.bridge.sent)
+	var first_batch := t.bridge.sent
+	var first_edits := _edit_rows(first_batch)
 	var first: Array[int] = [w.energy[cells[0]], w.energy[cells[1]], w.energy[cells[2]]]
 	t.run_substeps()
 	var after_first: Array[int] = [solver.substeps_run(), solver.substeps_skipped(), solver.readbacks_run()]
 	t.run_tick()
 	var second: Array[int] = [t.bridge.sent.size(), w.energy[cells[0]], w.energy[cells[1]], w.energy[cells[2]],
 		w.liquid_amount(cells[0], p), w.liquid_amount(cells[1], p), w.liquid_amount(cells[2], p), solver.readbacks_run()]
+	var swap: Array[int] = [t.bridge.edits.size(), 1 if t.bridge.edits == first_batch else 0,
+		1 if t.bridge.sent == first_batch else 0]
 	var marked := t.sleep.changed.duplicate()
 	t.run_substeps()
 	solver.readback()
@@ -724,13 +735,14 @@ static func _test_apply_sleeping_pool_no_edits() -> Dictionary:
 		cells[2], SET_ENERGY, 600_058, 0, 0, 0]
 	var ok := (rested == [1, 11, 1204] and first_edits == expected_edits and first == [601_268, 601_268, 601_268]
 		and after_first == [1, 23, 1] and second == [0, 601_268, 601_268, 601_268, ONE / 8, ONE / 8, ONE / 8, 2]
-		and marked == PackedInt32Array([0]) and after_second == [1, 35, 2])
+		and swap == [0, 1, 0] and marked == PackedInt32Array([0]) and after_second == [1, 35, 2])
 	var msg := ("expected [run, skipped, cell 50's energy] = [1, 11, 1204] before tick 0, the edits %s and the energies "
 		+ "[601268, 601268, 601268] after it, [run, skipped, readbacks] = [1, 23, 1] after its substeps; after tick 1 "
-		+ "[edits sent, the three energies, the three liquid amounts, readbacks] = [0, 601268 x3, %d x3, 2] with no chunk "
-		+ "marked and [1, 35, 2] after its substeps and a held readback; got %s, edits %s, %s, %s; %s, marked %s, %s") % [
+		+ "[edits sent, the three energies, the three liquid amounts, readbacks] = [0, 601268 x3, %d x3, 2], [the queue's "
+		+ "size, the queue is tick 0's batch object, sent is it] = [0, 1, 0], no chunk marked and [1, 35, 2] after its "
+		+ "substeps and a held readback; got %s, edits %s, %s, %s; %s, swap %s, marked %s, %s") % [
 			str(expected_edits), ONE / 8, str(rested), str(first_edits), str(first), str(after_first), str(second),
-			str(marked), str(after_second)]
+			str(swap), str(marked), str(after_second)]
 	return H.result("bridge_apply_sleeping_pool_no_edits", ok, msg)
 
 
@@ -990,6 +1002,125 @@ static func _test_apply_requests_become_particles() -> Dictionary:
 			ONE, str(expected_spawn), ONE, ONE, str(rows), str(first), str(spawned), str(_energies(solver).slice(0, 4)), books,
 			str(second), books_2]
 	return H.result("bridge_apply_requests_become_particles", ok, msg)
+
+
+static func _test_apply_refused_merge_energy_books() -> Dictionary:
+	## Ruling R35 over R33 and R34: while a merge portion the build refused
+	## waits in the twin, its cell's SET_ENERGY figure is the liquid share
+	## plus the refused portion's energy, so the edit leaves that energy on
+	## the twin's particles and the identity holds when the portion enters.
+	## The 8x8 ring world; cell (2, 5) = 42, over the floor row's cell (2, 6)
+	## = 50, holds five portions: air 3 * ONE / 8 - 1 = 393_215 as gas, iron
+	## ONE / 8 under each of three bodies (owners OWNER_BODY_BASE, + 1 and +
+	## 2: no pass moves a body's portion, and their coverage, 3 / 8, is under
+	## POWDER_SOLID_Q, so the cell stays free) and one quantum of ash as
+	## powder, a grain, at ambient: the air's mass_of is (393_215 * 1258) >>
+	## 20 = 471 and its thermal mass (471 * 251_658) >> 20 = 113, an iron
+	## portion's mass_of (131_072 * 8_252_293) >> 20 = 1_031_536 and its
+	## thermal mass (1_031_536 * 115_343) >> 20 = 113_468, the grain's 0, 113
+	## + 3 * 113_468 = 340_517 in all, and the energy (340_517 * 19_202_048)
+	## >> 22 = 1_558_929. The twin holds in cell 42 four water particles of
+	## ONE / 16 at 300_032 (1_200_128 between them, ambient for a quarter of
+	## water: 262_144 * 293 / 64) and four mercury particles of ONE / 32 at
+	## 25_000 (100_000 between them): eight particles, which the merge and
+	## split stage leaves as they are. Both substances stand as the previous
+	## tick's requests: the start is the world's totals plus water ONE / 4,
+	## mercury ONE / 8 and 1_300_128 of energy. Tick 0: the build enters the
+	## water as the cell's sixth portion, 1_558_929 + 1_200_128 = 2_759_057,
+	## the ambient energy of the mass 340_517 + 262_144 = 602_661 ((602_661 *
+	## 19_202_048) >> 22), so the heat pass moves nothing; the mercury's add
+	## is refused, logged "tick build: cell 42 has no slot for Mercury" (and
+	## by the tick "tick 0: 1 portion overflows") and booked as handed, ONE /
+	## 8 with 100_000 (R33). The powder pass drops the grain into cell 50,
+	## which frees its slot: its fine thermal mass is (1 * 524_288 * 209_715)
+	## >> 30 = 102 of the cell's 617_127_260, so it carries
+	## mul_div(2_759_057, 102, 617_127_260) = 0 of energy, and the air it
+	## displaces comes back up, (ONE * frac) >> 20 = 1 quantum with frac =
+	## ONE - mul_div(ONE - 1, ONE, ONE) = 1, with no energy either (a quantum
+	## of air has the fine mass (1258 * 251_658) >> 30 = 0). Cell 42 then
+	## holds five portions at 2_759_057, its air 3 * ONE / 8 in a room of 3 *
+	## ONE / 8, and cell 50 the grain and air ONE - 1 in a room of ONE - 1 at
+	## 1378: every cell's gas is its capacity, and an air parcel's weight,
+	## 1258, is under no neighbour's density index (1256 in cell 42,
+	## mul_div(471, ONE, 393_216); 1257 in cell 50; 1258 elsewhere), so the
+	## gas pass moves nothing. The apply: cell 42's fine masses are the air's
+	## (393_216 * 1258 * 251_658) >> 30 = 115_937, an iron portion's (131_072
+	## * 8_252_293 * 115_343) >> 30 = 116_191_922 three times and the water's
+	## 2^28 = 268_435_456, 617_127_159 in all, so the share is
+	## mul_div(2_759_057, 268_435_456, 617_127_159) = 1_200_123 and the
+	## figure 1_200_123 + 100_000 = 1_300_123, which differs from the merge's
+	## 1_300_128 (both slots): the one edit sent is [42, SET_ENERGY,
+	## 1_300_123] and the twin's eight particles hold 1_300_123 between them,
+	## the world's share plus what the ledger reads as handed; the books
+	## hold. Tick 1 (no substep ran, so the particles stay): the build takes
+	## the share out and both slots enter, water then mercury (id order), the
+	## sixth slot free since tick 0's powder pass: the mercury is in the
+	## world one tick after its refusal, handed is empty, nothing overflows
+	## and there is no message. The world's energy is up by 1_300_123 -
+	## 1_200_123 = 100_000, what handed held (the passes of tick 1 move
+	## energy between cells, cell 42 being over pressure and under ambient
+	## now, and none in or out: no sky, burner or boundary cell), so the
+	## books hold from tick 0's hash point. Tick 2: nothing waits and the
+	## books hold again; the refused figure is its own build's, and one kept
+	## from tick 0 would put 100_000 more on the particles at tick 1's apply
+	## and into the world at tick 2's build. Break: send the share alone (the
+	## edit reads 1_200_123, the particles hold 1_200_123 and tick 1's books
+	## are short of the mercury's 100_000), or keep the refused energy past
+	## the build that enters the portion (tick 2's books are over by
+	## 100_000).
+	var w := _world()
+	var p := L.props()
+	var cell := w.idx(2, 5)
+	var below := w.idx(2, 6)
+	var air := w.find_portion(cell, H.AIR, GAS)
+	w.amount[cell * CellWorld.SLOTS + air] = 3 * ONE / 8 - 1
+	for body in range(3):
+		w.add_portion(cell, H.IRON, ONE / 8, CellWorld.OWNER_BODY_BASE + body)
+	w.add_portion(cell, H.ASH, 1, POWDER)
+	w.set_ambient(cell, p)
+	var before: Array[int] = [w.count[cell], w.energy[cell]]
+	var start := _start(w, p, {H.WATER: ONE / 4, H.MERCURY: ONE / 8})
+	var start_e := H.total_energy(w) + 1_300_128
+	var solver := _solver(w, p)
+	for _i in range(4):
+		_particle(solver, w, cell, H.WATER, KIND_LIQUID, ONE / 16, 300_032)
+	for _i in range(4):
+		_particle(solver, w, cell, H.MERCURY, KIND_LIQUID, ONE / 32, 25_000)
+	var t := _tick(w, p, solver)
+	t.run_tick()
+	var rows := _edit_rows(t.bridge.sent)
+	var held := 0
+	for e in _energies(solver):
+		held += e
+	var first: Array[int] = [w.count[cell], w.energy[cell], w.count[below], w.energy[below], w.overflow_count,
+		int(t.bridge.ledger.handed.get(H.MERCURY, 0)), t.bridge.ledger.handed.size(), t.bridge.ledger.handed_energy, held]
+	var first_liquid := _liquid_portions(w, cell)
+	var first_messages := t.messages.duplicate()
+	var books := L.books_hold(t, start, start_e)
+	var point := L.hash_point(t)
+	t.run_tick()
+	var second: Array[int] = [w.count[cell], w.overflow_count, t.bridge.ledger.handed.size(), t.bridge.ledger.handed_energy,
+		t.messages.size()]
+	var second_liquid := _liquid_portions(w, cell)
+	var books_2 := L.books_hold(t, point["amounts"], point["energy"])
+	var point_2 := L.hash_point(t)
+	t.run_tick()
+	var books_3 := L.books_hold(t, point_2["amounts"], point_2["energy"])
+	var expected_messages := PackedStringArray(["tick build: cell 42 has no slot for Mercury", "tick 0: 1 portion overflows"])
+	var ok := (before == [5, 1_558_929] and rows == [cell, SET_ENERGY, 1_300_123, 0, 0, 0]
+		and first == [5, 2_759_057, 2, E_AIR, 1, ONE / 8, 1, 100_000, 1_300_123] and first_liquid == [H.WATER, ONE / 4]
+		and first_messages == expected_messages and books == "ok" and second == [6, 0, 0, 0, 0]
+		and second_liquid == [H.WATER, ONE / 4, H.MERCURY, ONE / 8] and books_2 == "ok" and books_3 == "ok")
+	var msg := ("expected [count, energy] = [5, 1558929] before tick 0; after it the edits [42, SET_ENERGY, 1300123, 0, 0, 0], "
+		+ "[count, energy, count below, energy below, overflows, handed mercury, handed keys, handed energy, the particles' "
+		+ "energy] = [5, 2759057, 2, 1378, 1, %d, 1, 100000, 1300123], the liquid portions [water, %d], the messages %s and "
+		+ "the books ok; after tick 1 [count, overflows, handed keys, handed energy, messages] = [6, 0, 0, 0, 0], the liquid "
+		+ "portions [water, %d, mercury, %d] and the books ok; after tick 2 the books ok; got %s; %s, %s, %s (%s; below %s), "
+		+ "%s, books %s; %s, %s (%s), books %s; books %s") % [
+			ONE / 8, ONE / 4, str(expected_messages), ONE / 4, ONE / 8, str(before), str(rows), str(first), str(first_liquid),
+			_slots_text(w, cell), _slots_text(w, below), str(first_messages), books, str(second), str(second_liquid),
+			_slots_text(w, cell), books_2, books_3]
+	return H.result("bridge_apply_refused_merge_energy_books", ok, msg)
 
 
 static func _test_apply_mask_from_settled_powder() -> Dictionary:
