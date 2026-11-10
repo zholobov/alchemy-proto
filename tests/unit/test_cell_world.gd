@@ -57,7 +57,6 @@ static func run_tests() -> Array:
 		_test_liquid_density(),
 		_test_carrier_amount(),
 		_test_carrier_mass(),
-		_test_liquid_owned_density(),
 		_test_liquid_density_is_the_quotient(),
 		_test_is_powder(),
 	]
@@ -1456,8 +1455,9 @@ static func _test_liquid_density() -> Dictionary:
 
 
 static func _carrier_cells() -> Array:
-	## The cells the carrier sums and liquid_owned_density are pinned on
-	## (rulings R55, R57), each a list of [substance, amount, owner, solvent
+	## The cells the carrier sums and liquid_density are pinned on (rulings
+	## R57 and R63; until R63 the powder pass's liquid-owned mean was pinned
+	## on them as well), each a list of [substance, amount, owner, solvent
 	## slot or -1] rows added in order:
 	##  0  the mixed cell, six slots: water ONE / 2, mercury ONE / 4, sand
 	##     sediment ONE / 8, a steam bubble ONE / 16, ash ONE / 16 dissolved
@@ -1499,9 +1499,8 @@ static func _carrier_cells() -> Array:
 
 
 static func _carrier_column(column: int) -> Array:
-	## One column of [carrier_amount, carrier_mass, liquid_owned_density,
-	## liquid_density] over _carrier_cells, each cell built fresh from its
-	## rows.
+	## One column of [carrier_amount, carrier_mass, liquid_density] over
+	## _carrier_cells, each cell built fresh from its rows.
 	var p := H.make_props()
 	var out := []
 	for rows: Array in _carrier_cells():
@@ -1509,8 +1508,7 @@ static func _carrier_column(column: int) -> Array:
 		var c := w.idx(1, 0)
 		for row: Array in rows:
 			w.add_portion(c, int(row[0]), int(row[1]), int(row[2]), int(row[3]))
-		var all := [w.carrier_amount(c, p), w.carrier_mass(c, p), w.liquid_owned_density(c, p),
-			w.liquid_density(c, p)]
+		var all := [w.carrier_amount(c, p), w.carrier_mass(c, p), w.liquid_density(c, p)]
 		out.append(all[column])
 	return out
 
@@ -1563,54 +1561,26 @@ static func _test_carrier_mass() -> Dictionary:
 		"expected the liquid's raw mass over the fourteen carrier cells %s, got %s" % [str(want), str(got)])
 
 
-static func _test_liquid_owned_density() -> Dictionary:
-	## liquid_owned_density is the density of what a powder would sink into
-	## (ruling R55): (Σ amount * density_q) / Σ amount, one floored division,
-	## over the room-taking OWNER_LIQUID portions of substances that are not
-	## gas-phase, the portions liquid_amount sums (liquid and sediment); 0
-	## when there is none. Over _carrier_cells: the mixed cell (31 * 2^37 +
-	## 131_072 * 2_621_440) / (786_432 + 131_072) = (31 * 2^37 + 5 * 2^36) /
-	## (7 * 2^17) = 67 * 2^36 / (7 * 2^17) = 67 * 2^19 / 7 = 35_127_296 / 7 =
-	## 5_018_185 (remainder 1); the empty cell 0; clear water 1_048_576;
-	## water 2 quanta with mercury 3: 44_564_480 / 5 = 8_912_896 exactly;
-	## sand sediment alone 2_621_440; a bubble alone 0; water ONE / 2 with
-	## ash ONE / 4 and sand ONE / 4 as sediment: (2^39 + 2^18 * 2^19 + 2^18 *
-	## 5 * 2^19) / 2^20 = 2^19 + 2^17 + 5 * 2^17 = 524_288 + 131_072 +
-	## 655_360 = 1_310_720; and the water's 1_048_576 beside mercury of
-	## another owner or dissolved, beside sand powder, a solute, a bubble
-	## and air.
-	## Break: leave the sediment out as liquid_density does (the mixed cell
-	## 5_417_642, sediment alone 0, cell 6 1_048_576); count the bubble (the
-	## mixed cell (67 * 2^36 + 65_536 * 629) / (15 * 2^16) = (70_254_592 +
-	## 629) / 15 = 4_683_681, alone 629, cell 12 (2^22 + 629) / 5 =
-	## 838_986); drop the owner clause (cells 7 and 8 read 35 * 2^36 / (5 *
-	## 2^17) = 7 * 2^19 = 3_670_016, cell 10 (2^39 + 5 * 2^37) / (3 * 2^18) =
-	## 3 * 2^19 = 1_572_864); drop the solvent clause (cell 9 reads
-	## 3_670_016, cell 11 (2^39 + 2^35) / (9 * 2^16) = 17 * 2^19 / 9 =
-	## 990_321); floor per portion (cell 3 reads 419_430 + 8_493_465 =
-	## 8_912_895).
-	var got := _carrier_column(2)
-	var want := [5_018_185, 0, 1_048_576, 8_912_896, 2_621_440, 0, 1_310_720, 1_048_576, 1_048_576, 1_048_576,
-		1_048_576, 1_048_576, 1_048_576, 1_048_576]
-	return H.result("world_liquid_owned_density", got == want,
-		"expected the liquid-owned density over the fourteen carrier cells %s, got %s" % [str(want), str(got)])
-
-
 static func _test_liquid_density_is_the_quotient() -> Dictionary:
 	## liquid_density is carrier_mass / carrier_amount, floor, and 0 where
 	## the amount is 0 (ruling R57: the gate and the measure read the same
-	## portions). Over _carrier_cells the quotients are: the mixed cell 31 *
-	## 2^37 / (3 * 2^18) = 31 * 2^19 / 3 = 16_252_928 / 3 = 5_417_642
-	## (remainder 2); the empty cell 0; 2^37 / 2^17 = 1_048_576; 44_564_480 /
+	## portions; ruling R63: it is the powder pass's measure for sinking as
+	## well, the mean over the liquid-owned portions, sediment included, is
+	## no function of the world any more). Over _carrier_cells the quotients
+	## are: the mixed cell 31 * 2^37 / (3 * 2^18) = 31 * 2^19 / 3 =
+	## 16_252_928 / 3 = 5_417_642 (remainder 2); the empty cell 0; 2^37 / 2^17 = 1_048_576; 44_564_480 /
 	## 5 = 8_912_896; sediment alone and a bubble alone 0 (no division); and
 	## 2^39 / 2^19 = 1_048_576 in every other cell.
 	## Break: divide by liquid_amount (the mixed cell reads 31 * 2^37 / (7 *
 	## 2^17) = 31 * 2^20 / 7 = 4_643_693, cell 6 2^39 / 2^20 = 524_288);
-	## read liquid_owned_density's dividend (the mixed cell 67 * 2^36 / (3 *
-	## 2^18) = 67 * 2^18 / 3 = 5_854_549).
+	## sum the sediment's products into the dividend (the mixed cell (31 *
+	## 2^37 + 131_072 * 2_621_440 = 67 * 2^36) / (3 * 2^18) = 67 * 2^18 / 3 =
+	## 5_854_549); or weigh the sediment in both, the mean R55 measured by
+	## (the mixed cell 67 * 2^36 / (7 * 2^17) = 5_018_185, sand sediment
+	## alone 2_621_440, cell 6 1_310_720).
 	var amounts := _carrier_column(0)
 	var masses := _carrier_column(1)
-	var got := _carrier_column(3)
+	var got := _carrier_column(2)
 	var quotients := []
 	for k in range(amounts.size()):
 		var a: int = amounts[k]

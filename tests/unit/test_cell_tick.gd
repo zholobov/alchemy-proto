@@ -40,12 +40,17 @@ const POUR_COLUMNS: PackedInt32Array = [10, 13, 19, 22]
 ## why (T4).
 const GOLDEN_POUR := -9110240023428160890
 const GOLDEN_PUFF := -4113369301457242981
-## Whole ticks (run_tick and its substeps) after which the film scene
-## (_film_scene) and the rise scene (_rise_scene) are at rest, pinned by
-## replay: the film scene's state last changes in tick 12, the rise scene's
-## in the substeps of tick 29.
-const FILM_REST_TICKS := 13
+## Whole ticks (run_tick and its substeps) after which a scene is at rest,
+## pinned by replay (rulings R61 to R63): the level scenes (_film_scene,
+## _pool_scene), whose state last changes in tick 0, when the first build
+## enters the laid water; the rise scene (_rise_scene), in the substeps of
+## tick 29; the bed under a pool (_bed_scene) with one pile, in tick 101,
+## and with three, in tick 83; ash onto the full pool (_onto_scene), in
+## tick 3, and onto the pool with room, in tick 5.
+const LEVEL_REST_TICKS := 1
 const RISE_REST_TICKS := 30
+const BED_REST_TICKS: Array[int] = [102, 84]
+const ONTO_REST_TICKS: Array[int] = [4, 6]
 ## Ticks a scene is watched for after its rest.
 const QUIET_TICKS := 100
 
@@ -81,8 +86,10 @@ static func run_tests() -> Array:
 		_test_scratch_sized_once(),
 		_test_order_with_solver(),
 		_test_state_hash_covers_solver(),
-		_test_light_pile_beside_film_comes_to_rest(),
+		_test_light_pile_beside_liquid_stays_dry(),
 		_test_light_pile_under_water_rises(),
+		_test_light_bed_under_pool_comes_to_rest(),
+		_test_ash_onto_pool_lies_as_powder(),
 	]
 
 
@@ -1666,6 +1673,56 @@ static func _lay_water(t: CellTick, x: int, y: int, particles: int) -> void:
 			LiquidConstants.KIND_LIQUID, ONE / 8, t.world.ambient_energy_of(ONE / 8, H.WATER, t.props))
 
 
+static func _lay_ash_in_air(t: CellTick, x: int, y: int, amount: int) -> void:
+	## Ash painted as powder into the air cell (x, y) of a cauldron: the
+	## amount beside the cell's air, at ambient.
+	var cell := t.world.idx(x, y)
+	t.world.add_portion(cell, H.ASH, amount, CellWorld.OWNER_POWDER)
+	t.world.set_ambient(cell, t.props)
+
+
+static func _pool_scene(particles: int) -> CellTick:
+	## The pool scene of the handoff rulings: the 24x12 cauldron with six
+	## cells of ash on the floor row, (6 to 11, 9) (_lay_ash), the well
+	## full of water and `particles` water particles of ONE / 8 in each of
+	## the floor cells (12 to 18, 9) (_lay_water): eight for the full pool.
+	var t := L.cauldron(24, 12)
+	for x in range(6, 12):
+		_lay_ash(t, x, 9)
+	_lay_water(t, 12, 10, 8)
+	for x in range(12, 19):
+		_lay_water(t, x, 9, particles)
+	return t
+
+
+static func _bed_scene(piles: int) -> CellTick:
+	## The bed under a pool (ruling R62): the 24x12 cauldron with `piles`
+	## cells of ash on the floor row, ending at (11, 9) (_lay_ash), water
+	## full in the other cells of the floor row (6 to 18, 9), in the well
+	## and in the whole of row 8 inside the walls, (4 to 20, 8), over them
+	## (_lay_water, eight particles each).
+	var t := L.cauldron(24, 12)
+	for x in range(6, 19):
+		if x >= 12 - piles and x <= 11:
+			_lay_ash(t, x, 9)
+		else:
+			_lay_water(t, x, 9, 8)
+	_lay_water(t, 12, 10, 8)
+	for x in range(4, 21):
+		_lay_water(t, x, 8, 8)
+	return t
+
+
+static func _onto_scene(particles: int) -> CellTick:
+	## Ash onto a pool: the pool scene (_pool_scene) with a cell and a half
+	## of ash painted as powder in the air over the pool's column x = 15,
+	## ONE in (15, 5) and ONE / 2 in (15, 4) (_lay_ash_in_air).
+	var t := _pool_scene(particles)
+	_lay_ash_in_air(t, 15, 5, ONE)
+	_lay_ash_in_air(t, 15, 4, ONE / 2)
+	return t
+
+
 static func _film_scene() -> CellTick:
 	## The film scene of the handoff rulings R55 and R56: the 24x12
 	## cauldron (LiquidTestHelpers.cauldron: its floor row is y = 9, open
@@ -1764,84 +1821,83 @@ static func _held(w: CellWorld, cell: int, sub: int, own: int) -> int:
 	return total
 
 
-static func _test_light_pile_beside_film_comes_to_rest() -> Dictionary:
-	## Rulings R55 and R56 through whole ticks, on the scene that pumped
-	## under R50: the film scene (_film_scene), six cells of ash on the
-	## floor beside a film of water over a full well. Tick 0: the pile (11,
-	## 9) has one counting neighbour, the film cell (12, 9) = 228 to its
-	## right (carrier amount 131_072 = LIQ_MIN_Q; the well (12, 10) is
-	## diagonal to it and no 4-neighbour), and the other piles have none.
-	## The film's water carries 131_072 * 1_048_576 = 2^37 of mass and
-	## holds no sediment, so it offers the ash min(ONE, 2^37 / 524_288) =
-	## 262_144, a quarter of the pile, at speed 0 (R56): the request is
-	## [228, ash, KIND_SEDIMENT, 262_144, 120_010], the pile's energy
-	## 480_112 (_ash_well) by the eroded ash's fine thermal mass, (262_144
-	## * 524_288 * 209_715) >> 30 = 26_843_520, over the cell's 107_389_538
-	## (the ash's 107_374_080 and the air's 15_458): 480_112 * 26_843_520 =
-	## 12_887_896_074_240, / 107_389_538 = 120_010. From then on the film
-	## cell floats its draft exactly, a load of 262_144 * 524_288 = 2^37 on
-	## a carrier of 2^37: its spare is 0, so it offers nothing more, and
-	## the rest rule keeps the portion liquid-owned (the running load 2^37
-	## <= 2^37). The 786_432 left of the pile stay powder: the only way
-	## down is the well, whose water is no lighter than ash, so under R55
-	## the ash does not sink into it (under R50 the powder pass handed it
-	## in whole and the water floated it back up, tick after tick).
-	## So the first FILM_REST_TICKS = 13 ticks, in which the solver brings
-	## the floated ash to rest (the figure is pinned by replay), hold that
-	## one request and no remove, and the QUIET_TICKS = 100 ticks after
-	## them hold no request (no erosion, no powder hand-off, no gas trap),
-	## no remove (no rest) and no change of the state hash, read at every
-	## hash point and after every tick's substeps. The books hold at every
-	## tick (T2, chained from the scene's totals). The end: ash ONE as
-	## powder in (6 to 10, 9) and 786_432 in (11, 9), the six cells
-	## settled, 6_029_312 in all; 262_144 liquid-owned, all of it in cell
-	## 228 with the film's water 131_072.
-	## Break: drop the density clause from PowderPass._sinks (the pump of
-	## R50 returns), offer a light powder whole whatever the taker's spare,
-	## or let no neighbour float a light powder at rest (no request: the
-	## pile stays whole).
-	var t := _film_scene()
-	var w := t.world
-	var first := _watch(t, FILM_REST_TICKS, _scene_point(t))
-	var quiet := _watch(t, QUIET_TICKS, first["point"])
-	var early: Array = first["requests"]
-	var late: Array = quiet["requests"]
-	var early_removes := int(first["removes"])
-	var late_removes := int(quiet["removes"])
-	var moved := int(quiet["moved"])
-	var books := PackedStringArray(first["books"])
-	books.append_array(PackedStringArray(quiet["books"]))
-	var piles: Array[int] = []
-	var settled := 0
-	for x in range(6, 12):
-		piles.append(_held(w, w.idx(x, 9), H.ASH, CellWorld.OWNER_POWDER))
-		if w.settled[w.idx(x, 9)] != 0:
-			settled += 1
-	var film_cell := w.idx(12, 9)
-	var floated: Array[int] = [
-		_held(w, film_cell, H.ASH, CellWorld.OWNER_LIQUID), _held(w, film_cell, H.WATER, CellWorld.OWNER_LIQUID)]
-	var totals: Array[int] = [_held(w, -1, H.ASH, CellWorld.OWNER_POWDER), _held(w, -1, H.ASH, CellWorld.OWNER_LIQUID)]
-	var want_early: Array = [[0, 228, H.ASH, LiquidConstants.KIND_SEDIMENT, 262_144, 120_010]]
-	var want_piles: Array[int] = [ONE, ONE, ONE, ONE, ONE, 786_432]
-	var want_floated: Array[int] = [262_144, 131_072]
-	var want_totals: Array[int] = [6_029_312, 262_144]
-	var ok: bool = (film_cell == 228 and early == want_early and early_removes == 0 and late.is_empty()
-		and late_removes == 0 and moved == 0 and books.is_empty() and piles == want_piles and settled == 6
-		and floated == want_floated and totals == want_totals)
-	var msg := ("expected over ticks 0 to 12 the one request [[0, 228, 3, 2, 262144, 120010]] and no remove, over the "
-		+ "next 100 ticks no request, no remove and no change of the state hash, the books ok at every tick, the piles "
-		+ "%s as powder with all 6 settled, cell 228 holding [ash, water] liquid-owned %s and the ash totals [powder, "
-		+ "liquid-owned] %s; got requests %s and %d removes, then %d requests (the first %s), %d removes and %d hash "
-		+ "changes, %d failed books (the first %s), piles %s with %d settled, cell %d holding %s, totals %s") % [
-			str(want_piles), str(want_floated), str(want_totals), str(early.slice(0, 4)), early_removes, late.size(),
-			str(late.slice(0, 3)), late_removes, moved, books.size(), str(books.slice(0, 1)), str(piles), settled,
-			film_cell, str(floated), str(totals)]
-	return H.result("tick_light_pile_beside_film_comes_to_rest", ok, msg)
+static func _test_light_pile_beside_liquid_stays_dry() -> Dictionary:
+	## Rulings R62 and R63 through whole ticks, on the two scenes that
+	## pumped: a light pile beside liquid at its own level is not floated.
+	## The film scene (_film_scene: six cells of ash on the floor beside a
+	## film of water, one particle in each of (12, 9), (13, 9) and (14, 9),
+	## over a full well) and the pool scene (_pool_scene(8): the same piles
+	## beside seven full cells of water). The pile (11, 9) has one counting
+	## neighbour, the water cell (12, 9) on its right; the ash is light in
+	## it, and a liquid lifts a light powder only from above (R62), so it
+	## offers nothing, at any spare: under R56 the film took 262_144 of the
+	## pile at tick 0 (this test's request before the ruling) and the full
+	## cell the whole pile. No pile has liquid above it. Nor does the ash
+	## sink: the only way down is the well, diagonal to the pile, whose
+	## water is no lighter than ash (R55, R63). So nothing is handed over
+	## in either scene: the LEVEL_REST_TICKS = 1 tick in which the first
+	## build enters the laid water into the world, and the QUIET_TICKS =
+	## 100 ticks after it, hold no request (no erosion, no lift, no powder
+	## hand-off, no gas trap) and no remove (no rest), and the 100 hold no
+	## change of the state hash, read at every hash point and after every
+	## tick's substeps: the water is at rest where it was laid, dammed by
+	## the settled pile, and the state is constant as soon as it is in the
+	## world. The books hold at every tick (T2, chained from the scene's
+	## totals). The end, in both: ash ONE as powder in each of (6 to 11,
+	## 9), the six cells settled, 6_291_456 in all and none liquid-owned;
+	## the water where it lay, 131_072 in each film cell or ONE in each
+	## pool cell, and ONE in the well.
+	## Break: let a liquid beside the pile lift it, as before R62 (a
+	## request at tick 0 in each scene: 262_144 into the film cell, the
+	## whole pile into the pool's), or drop the density clause from
+	## PowderPass._sinks (the pile (11, 9) is handed into the well).
+	var wrong := PackedStringArray()
+	var scenes: Array = [["film", _film_scene(), 3, 131_072], ["pool", _pool_scene(8), 7, ONE]]
+	for row: Array in scenes:
+		var t: CellTick = row[1]
+		var w := t.world
+		var first := _watch(t, LEVEL_REST_TICKS, _scene_point(t))
+		var quiet := _watch(t, QUIET_TICKS, first["point"])
+		var early: Array = first["requests"]
+		var late: Array = quiet["requests"]
+		var removes := int(first["removes"]) + int(quiet["removes"])
+		var moved := int(quiet["moved"])
+		var books := PackedStringArray(first["books"])
+		books.append_array(PackedStringArray(quiet["books"]))
+		var piles: Array[int] = []
+		var settled := 0
+		for x in range(6, 12):
+			piles.append(_held(w, w.idx(x, 9), H.ASH, CellWorld.OWNER_POWDER))
+			if w.settled[w.idx(x, 9)] != 0:
+				settled += 1
+		var water: Array[int] = []
+		for x in range(12, 12 + int(row[2])):
+			water.append(_held(w, w.idx(x, 9), H.WATER, CellWorld.OWNER_LIQUID))
+		var want_water: Array[int] = []
+		want_water.resize(int(row[2]))
+		want_water.fill(int(row[3]))
+		var totals: Array[int] = [_held(w, -1, H.ASH, CellWorld.OWNER_POWDER), _held(w, -1, H.ASH, CellWorld.OWNER_LIQUID),
+			_held(w, w.idx(12, 10), H.WATER, CellWorld.OWNER_LIQUID)]
+		var want_piles: Array[int] = [ONE, ONE, ONE, ONE, ONE, ONE]
+		var want_totals: Array[int] = [6_291_456, 0, ONE]
+		if not (early.is_empty() and late.is_empty() and removes == 0 and moved == 0 and books.is_empty()
+				and piles == want_piles and settled == 6 and water == want_water and totals == want_totals):
+			wrong.append(("%s: requests %s then %s, %d removes, %d hash changes, %d failed books (the first %s), piles %s "
+				+ "with %d settled, water %s, totals %s") % [row[0], str(early.slice(0, 3)), str(late.slice(0, 3)), removes,
+				moved, books.size(), str(books.slice(0, 1)), str(piles), settled, str(water), str(totals)])
+	var msg := ("expected, in the film scene and in the pool scene, no request and no remove over tick 0 and the next "
+		+ "100 ticks, no change of the state hash over those 100, the books ok at every tick, the six piles ONE as "
+		+ "powder and settled, the water where it lay and the ash totals [powder, liquid-owned, the well's water] "
+		+ "[6291456, 0, 1048576]; got the wrong scenes: %s") % ["; ".join(wrong)]
+	return H.result("tick_light_pile_beside_liquid_stays_dry", wrong.is_empty(), msg)
 
 
 static func _test_light_pile_under_water_rises() -> Dictionary:
-	## Ruling R56 through whole ticks: a cell of ash under a full cell of
-	## water rises through it and the scene comes to rest (_rise_scene).
+	## Rulings R56 and R62 through whole ticks: a cell of ash under a full
+	## cell of water is lifted into it, rises through it and the scene
+	## comes to rest (_rise_scene). The round of R61 to R63 changes nothing
+	## in this scene: the liquid is above the pile, where the lift is, and
+	## the replay holds its figures.
 	## Tick 0: the pile in the well's floor cell 52 has one counting
 	## neighbour, the cell above (its other three sides are wall), whose
 	## water carries ONE * 1_048_576 = 2^40 of mass and holds no sediment:
@@ -1862,9 +1918,10 @@ static func _test_light_pile_under_water_rises() -> Dictionary:
 	## the well's column (cell x 4) lies above every water particle of that
 	## column: y grows downward, so the largest ash y is less than the
 	## smallest water y, with ash and water both in the column.
-	## Break: let no neighbour float a light powder at rest (no request:
-	## the ash stays powder under the water), or rest a floating portion
-	## its cell's liquid carries.
+	## Break: let the cell above lift nothing at rest, or let the cell
+	## below lift in place of the cell above (no request: the ash stays
+	## powder under the water), or rest a floating portion its cell's
+	## liquid carries.
 	var t := _rise_scene()
 	var w := t.world
 	var twin := t.solver as LiquidTwinSolver
@@ -1908,3 +1965,149 @@ static func _test_light_pile_under_water_rises() -> Dictionary:
 			late_removes, moved, books.size(), str(books.slice(0, 1)), str(totals), ash_in_column, lowest_ash,
 			water_in_column, highest_water]
 	return H.result("tick_light_pile_under_water_rises", ok, msg)
+
+
+static func _test_light_bed_under_pool_comes_to_rest() -> Dictionary:
+	## Rulings R61 and R62 through whole ticks: a bed of ash under a pool
+	## is lifted, the solver turns the columns over and the pool comes to
+	## rest with the ash afloat. The bed scene (_bed_scene) with one pile,
+	## (11, 9), and with three, (9 to 11, 9). The cell above a pile, in row
+	## 8, is full of water (carrier mass 2^40 and no sediment), so at tick
+	## 0 it lifts the whole pile under it (R62: min(ONE, 2^40 / 524_288) =
+	## ONE) with the ash's share of the pile's 480_112, 480_042
+	## (tick_light_pile_under_water_rises): the request [203, ash,
+	## KIND_SEDIMENT, ONE, 480_042] for one pile, and those of the cells
+	## 201, 202 and 203, (9 to 11, 8), for three. The water beside a pile,
+	## in the floor row, takes nothing: a liquid lifts a light powder from
+	## above alone. Each lifted cell then holds two cells of matter, and
+	## the solver turns the columns over: the water goes down into the
+	## cells the piles left and the ash rises to the top of the liquid,
+	## where it is afloat (R61: a sediment particle lighter than its medium
+	## takes no push under an AIR cell, so a floating layer has a resting
+	## state). After BED_REST_TICKS = 102 and 84 ticks (pinned by replay:
+	## the state last changes in ticks 101 and 83) the QUIET_TICKS = 100
+	## ticks that follow hold no request, no remove and no change of the
+	## state hash, read at every hash point and after every tick's
+	## substeps; the books hold at every tick (T2). The end: no ash is
+	## powder-owned and all of it, ONE and 3 * ONE, is liquid-owned; every
+	## cell of the floor row holds ONE of water and no ash: the bed is
+	## gone. With six piles the pool does not come to rest (Task 14's
+	## probe 16), and that scene is not pinned.
+	## Break: let the cell above lift nothing (no request at tick 0: the
+	## piles stay), let the water beside the piles lift (the requests of
+	## tick 0 name floor cells), or drop the afloat clause of
+	## LiqBuoyancy.supported (the hash changes in the quiet ticks).
+	var wrong := PackedStringArray()
+	var cases: Array = [[1, BED_REST_TICKS[0], [203]], [3, BED_REST_TICKS[1], [201, 202, 203]]]
+	for row: Array in cases:
+		var piles: int = row[0]
+		var t := _bed_scene(piles)
+		var w := t.world
+		var first := _watch(t, int(row[1]), _scene_point(t))
+		var quiet := _watch(t, QUIET_TICKS, first["point"])
+		var early: Array = first["requests"]
+		var late: Array = quiet["requests"]
+		var late_removes := int(quiet["removes"])
+		var moved := int(quiet["moved"])
+		var books := PackedStringArray(first["books"])
+		books.append_array(PackedStringArray(quiet["books"]))
+		var lifted: Array = early.filter(
+			func(r: Array) -> bool: return r[0] == 0 and r[3] == LiquidConstants.KIND_SEDIMENT)
+		var want_lifted: Array = []
+		for cell: int in row[2]:
+			want_lifted.append([0, cell, H.ASH, LiquidConstants.KIND_SEDIMENT, ONE, 480_042])
+		var totals: Array[int] = [_held(w, -1, H.ASH, CellWorld.OWNER_POWDER), _held(w, -1, H.ASH, CellWorld.OWNER_LIQUID)]
+		var want_totals: Array[int] = [0, piles * ONE]
+		var floor_water := 0
+		var floor_ash := 0
+		for x in range(6, 19):
+			if _held(w, w.idx(x, 9), H.WATER, CellWorld.OWNER_LIQUID) == ONE:
+				floor_water += 1
+			floor_ash += (_held(w, w.idx(x, 9), H.ASH, CellWorld.OWNER_POWDER)
+				+ _held(w, w.idx(x, 9), H.ASH, CellWorld.OWNER_LIQUID))
+		if not (lifted == want_lifted and late.is_empty() and late_removes == 0 and moved == 0 and books.is_empty()
+				and totals == want_totals and floor_water == 13 and floor_ash == 0):
+			wrong.append(("%d piles: tick 0 lifted %s (expected %s), then after %d ticks %d requests (the first %s), %d "
+				+ "removes and %d hash changes, %d failed books (the first %s), totals %s (expected %s), %d floor "
+				+ "cells of water ONE and %d of ash on the floor row") % [piles, str(lifted), str(want_lifted), int(row[1]),
+				late.size(), str(late.slice(0, 3)), late_removes, moved, books.size(), str(books.slice(0, 1)),
+				str(totals), str(want_totals), floor_water, floor_ash])
+	var msg := ("expected, for the bed of one pile and of three, every pile lifted whole at tick 0 by the cell above "
+		+ "it with 480042, and after %s ticks 100 ticks with no request, no remove and no change of the state hash, "
+		+ "the books ok at every tick, all the ash liquid-owned and the thirteen floor cells full of water; got the "
+		+ "wrong scenes: %s") % [str(BED_REST_TICKS), "; ".join(wrong)]
+	return H.result("tick_light_bed_under_pool_comes_to_rest", wrong.is_empty(), msg)
+
+
+static func _test_ash_onto_pool_lies_as_powder() -> Dictionary:
+	## Rulings R55, R62 and R63 through whole ticks: ash poured onto a pool
+	## lies on it as powder. A cell and a half of ash painted in the air
+	## over column x = 15 of the pool scene (_onto_scene) falls. It is no
+	## denser than the water, so it does not sink (R63); it enters the
+	## room of the cells it reaches as powder, and it stays powder: no
+	## liquid is above it to lift it (R62). (a) The full pool, eight
+	## particles in each pool cell: the surface cells have no room, so the
+	## ash lies in the row over them, ONE in (15, 8) and, rolled off the
+	## heap, ONE / 2 in (16, 8), a crust on the water. (b) The pool with
+	## room, five particles of water, 655_360, in each pool cell, ONE -
+	## 655_360 = 393_216 of room in each: the ash fills the room of (15, 9)
+	## and, rolling off, of (14, 9) and (16, 9), 393_216 in each beside the
+	## cell's water, and the last 1_572_864 - 3 * 393_216 = 393_216 lie in
+	## (15, 8) on the full cell under them. After ONTO_REST_TICKS = 4 and
+	## 6 ticks (pinned by replay: the state last changes in ticks 3 and 5)
+	## the QUIET_TICKS = 100 ticks that follow hold no request, no remove
+	## and no change of the state hash, read at every hash point and after
+	## every tick's substeps. No sediment request and no remove is made
+	## before them either (the air the falling ash shuts into (b)'s cells
+	## is trapped, three requests of KIND_GAS), and the books hold at every
+	## tick (T2). The end: all the ash powder-owned, the piles' 6_291_456
+	## and the poured 1_572_864, 7_864_320, none liquid-owned; the poured
+	## ash in the cells named, each settled.
+	## Break: hand a powder off into any liquid (R50: the ash sinks into
+	## the pool as sediment), or let a liquid beside a powder lift it
+	## ((b): the ash of (15, 9) goes to its neighbours' water).
+	var wrong := PackedStringArray()
+	var cases: Array = [
+		["the full pool", 8, ONTO_REST_TICKS[0], [[15, 8, ONE], [16, 8, ONE / 2]], ONE],
+		["the pool with room", 5, ONTO_REST_TICKS[1], [[14, 9, 393_216], [15, 9, 393_216], [16, 9, 393_216], [15, 8, 393_216]],
+			655_360],
+	]
+	for row: Array in cases:
+		var t := _onto_scene(int(row[1]))
+		var w := t.world
+		var first := _watch(t, int(row[2]), _scene_point(t))
+		var quiet := _watch(t, QUIET_TICKS, first["point"])
+		var early: Array = first["requests"]
+		var late: Array = quiet["requests"]
+		var removes := int(first["removes"]) + int(quiet["removes"])
+		var moved := int(quiet["moved"])
+		var books := PackedStringArray(first["books"])
+		books.append_array(PackedStringArray(quiet["books"]))
+		var sediment: Array = early.filter(func(r: Array) -> bool: return r[3] == LiquidConstants.KIND_SEDIMENT)
+		var poured: Array = []
+		var settled := 0
+		for cell: Array in row[3]:
+			var c := w.idx(int(cell[0]), int(cell[1]))
+			poured.append([int(cell[0]), int(cell[1]), _held(w, c, H.ASH, CellWorld.OWNER_POWDER)])
+			if w.settled[c] != 0:
+				settled += 1
+		var pool_water: Array[int] = []
+		for x in range(12, 19):
+			pool_water.append(_held(w, w.idx(x, 9), H.WATER, CellWorld.OWNER_LIQUID))
+		var want_water: Array[int] = []
+		want_water.resize(7)
+		want_water.fill(int(row[4]))
+		var totals: Array[int] = [_held(w, -1, H.ASH, CellWorld.OWNER_POWDER), _held(w, -1, H.ASH, CellWorld.OWNER_LIQUID)]
+		var want_totals: Array[int] = [7_864_320, 0]
+		if not (sediment.is_empty() and late.is_empty() and removes == 0 and moved == 0 and books.is_empty()
+				and poured == row[3] and settled == poured.size() and pool_water == want_water and totals == want_totals):
+			wrong.append(("%s: sediment requests %s, then after %d ticks %d requests (the first %s), %d removes in all "
+				+ "and %d hash changes, %d failed books (the first %s), the poured ash %s (expected %s) with %d cells "
+				+ "settled, the pool's water %s, totals %s") % [row[0], str(sediment.slice(0, 3)), int(row[2]), late.size(),
+				str(late.slice(0, 3)), removes, moved, books.size(), str(books.slice(0, 1)), str(poured), str(row[3]),
+				settled, str(pool_water), str(totals)])
+	var msg := ("expected, over the full pool and over the pool with room, no sediment request and no remove, and "
+		+ "after %s ticks 100 ticks with no request and no change of the state hash, the books ok at every tick, "
+		+ "the poured ash powder-owned and settled where it lies and the ash totals [powder, liquid-owned] "
+		+ "[7864320, 0]; got the wrong scenes: %s") % [str(ONTO_REST_TICKS), "; ".join(wrong)]
+	return H.result("tick_ash_onto_pool_lies_as_powder", wrong.is_empty(), msg)
