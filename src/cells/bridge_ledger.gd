@@ -15,9 +15,10 @@ extends RefCounted
 ## bridge's build clears the previous tick's handed figures (its requests
 ## and refused portions are presented by the merge again, or refused again
 ## and booked again), books spigot_in from the readback and books the
-## portions it carries; the apply books the tick's requests (plan Task 13)
-## and the tick's liquid paint books paint_in (Task 15); clear() is the
-## tick's, before its inputs.
+## portions it carries; the apply books the tick's requests and the tick's
+## liquid paint books paint_in (Task 15); clear() is the tick's, before its
+## inputs (CellTick.run_tick calls it before the input events are applied,
+## so the identity is chained between hash points, ruling R34).
 
 ## FRAC: what the spigot spawned this tick, by substance id.
 var spigot_in: Dictionary[int, int] = {}

@@ -1,17 +1,23 @@
 class_name TestLiquidBridge
 extends RefCounted
-## Unit tests for the liquid bridge's build step and the bridge ledger
-## (liquids design 2026-11-02, sections 3 step 2, 7.2 and 7.4; builder check
-## questions 1 and 3; plan Task 12): the share that leaves and the merge
-## that enters, the mirror of the slots, the displacement of the atmosphere
-## a closing cell holds, the trap of gas with no way out, the refused add
-## that drops nothing, the escaped gas credited with the flows booked once,
-## and the marks. Every expected quantum is derived by hand in its test's
-## comment from the chains of CellWorld and GasDisplacement (exact T1) and
-## every assertion is an integer equality. The fixtures: an 8x8 (or 16x8)
-## world with an iron ring and air ONE at ambient in every open cell, and a
+## Unit tests for the liquid bridge's build and apply steps and the bridge
+## ledger (liquids design 2026-11-02, sections 3 steps 2 and 4, 6.4, 6.8,
+## 7.2, 7.3 and 7.4; builder check questions 1 and 3; plan Tasks 12 and
+## 13). The build: the share that leaves and the merge that enters, the
+## mirror of the slots, the displacement of the atmosphere a closing cell
+## holds, the trap of gas with no way out, the refused add that drops
+## nothing, the escaped gas credited with the flows booked once, and the
+## marks. The apply: no edit for a resting pool, SET_ENERGY with the share
+## for a cell the passes touched or an amount edit touched, the edits
+## landing on the merge's particles, the requests spawned and booked, and
+## the obstacle mask from the walls and the settled powder. Every expected
+## quantum is derived by hand in its test's comment from the chains of
+## CellWorld, GasDisplacement and the twin's stages (exact T1) and every
+## assertion is an integer equality. The fixtures: an 8x8 (or 16x8) world
+## with an iron ring and air ONE at ambient in every open cell, a
 ## LiquidTwinSolver over the same grid whose particles are placed by hand,
-## at rest, so a readback is the merge of exactly those particles; the T2
+## at rest, so a readback is the merge of exactly those particles, and
+## for the identity a CellTick over them with a bare vessel; the T2
 ## identity (LiquidTestHelpers.books_hold) then counts what the twin holds
 ## beyond the world's liquid-owned portions as the previous tick's
 ## requests, handed and not yet back (design 7.4's conservation).
@@ -28,6 +34,13 @@ const POWDER := CellWorld.OWNER_POWDER
 const LIQUID := CellWorld.OWNER_LIQUID
 const KIND_LIQUID := LiquidConstants.KIND_LIQUID
 const KIND_GAS := LiquidConstants.KIND_GAS
+const REMOVE := LiquidEdits.REMOVE
+const SET_ENERGY := LiquidEdits.SET_ENERGY
+const SPAWN := LiquidConstants.SPAWN_AMOUNT_Q
+const SUBSTEPS := LiquidConstants.SUBSTEPS_PER_TICK
+const W_POS_Y := LiquidConstants.W_POS_Y
+const W_AMOUNT := LiquidConstants.W_AMOUNT
+const W_ENERGY := LiquidConstants.W_ENERGY
 const NO_SKY: PackedInt32Array = []
 ## ambient_energy_of(ONE, air): a cell of air alone at ambient.
 const E_AIR := 1378
@@ -44,6 +57,12 @@ static func run_tests() -> Array:
 		_test_build_overflow_logged_nothing_dropped(),
 		_test_build_escaped_credited(),
 		_test_build_marks_changed_cells(),
+		_test_apply_sleeping_pool_no_edits(),
+		_test_apply_heated_cell_set_energy(),
+		_test_apply_amount_edit_forces_set_energy(),
+		_test_apply_targets_merge_particles(),
+		_test_apply_requests_become_particles(),
+		_test_apply_mask_from_settled_powder(),
 	]
 
 
@@ -92,6 +111,56 @@ static func _solver(w: CellWorld, p: CellProps) -> LiquidTwinSolver:
 	solver.setup(w.width, w.height, p, 42)
 	solver.set_obstacles(w.mask)
 	return solver
+
+
+static func _tick(w: CellWorld, p: CellProps, solver: LiquidTwinSolver) -> CellTick:
+	## A CellTick over the ring world with a bare Vessel (no burner, boundary
+	## or sky cell: the ring's walls are painted by hand) and the twin
+	## attached as its solver, so its bridge, ledgers and run_tick serve the
+	## tests of the identity and of the apply.
+	var t := CellTick.new(w, p, Vessel.new())
+	t.solver = solver
+	return t
+
+
+static func _film(solver: LiquidTwinSolver, w: CellWorld, cell: int, sub: int, kind: int, amount: int, energy: int) -> int:
+	## One particle at rest at the bottom of the cell (y one quantum above
+	## the cell below), the fixture of the boundary suite's driver tests: on
+	## a cell over a wall the floor carries it and it rests at the first
+	## substep (design 6.4, ruling R25).
+	return L.add(solver.state, w.cell_x(cell) * POS_ONE + HALF, (w.cell_y(cell) + 1) * POS_ONE - 1, 0, 0, sub, kind, amount, energy)
+
+
+static func _edit_rows(e: LiquidEdits) -> Array[int]:
+	## The edits as [cell, kind, a, b, c, d, ...] in their order.
+	var rows: Array[int] = []
+	for i in range(e.size()):
+		rows.append_array([e.cell[i], e.kind[i], e.a[i], e.b[i], e.c[i], e.d[i]])
+	return rows
+
+
+static func _words(solver: LiquidTwinSolver, i: int) -> Array[int]:
+	## Particle i's PARTICLE_WORDS words.
+	var words: Array[int] = []
+	for word in range(LiquidConstants.PARTICLE_WORDS):
+		words.append(solver.state.particle(i, word))
+	return words
+
+
+static func _energies(solver: LiquidTwinSolver) -> Array[int]:
+	## Every particle's energy word in index order.
+	var e: Array[int] = []
+	for i in range(solver.live_count()):
+		e.append(solver.state.particle(i, W_ENERGY))
+	return e
+
+
+static func _amounts(solver: LiquidTwinSolver) -> Array[int]:
+	## Every particle's amount word in index order.
+	var a: Array[int] = []
+	for i in range(solver.live_count()):
+		a.append(solver.state.particle(i, W_AMOUNT))
+	return a
 
 
 static func _particle(solver: LiquidTwinSolver, w: CellWorld, cell: int, sub: int, kind: int, amount: int, energy: int) -> int:
@@ -308,15 +377,16 @@ static func _test_build_displaces_to_open_neighbour() -> Dictionary:
 	var start_e := H.total_energy(w) + E_WATER
 	var solver := _solver(w, p)
 	_particle(solver, w, cell, H.WATER, KIND_LIQUID, ONE, E_WATER)
-	var bridge := LiquidBridge.new(w, p)
+	var t := _tick(w, p, solver)
+	var bridge := t.bridge
 	var sleep := H.awake(w)
 	bridge.build(solver, sleep, PackedStringArray())
-	var books := L.books_hold(w, p, bridge, null, start, start_e)
+	var books := L.books_hold(t, start, start_e)
 	var after_build: Array[int] = [H.gas_of(w, 1, 2, H.AIR), w.energy[below], w.count[cell], w.gas_quantity(cell), w.room(cell),
 		w.energy[cell]]
 	var portions := _liquid_portions(w, cell)
-	GasPass.new().run(w, p, NO_SKY, sleep)
-	var books_after := L.books_hold(w, p, bridge, null, start, start_e)
+	t.gas.run(w, p, NO_SKY, sleep)
+	var books_after := L.books_hold(t, start, start_e)
 	var ok := (after_build == [2 * ONE, 2756, 1, 0, 0, E_WATER] and portions == [H.WATER, ONE]
 		and books == "ok" and w.spawn_requests.is_empty() and books_after == "ok")
 	var msg := ("expected [the neighbour's air, its energy, cell 9's count, gas, room, energy] = [%d, 2756, 1, 0, 0, %d] "
@@ -361,7 +431,8 @@ static func _test_build_no_way_out_traps() -> Dictionary:
 	var solver := _solver(w, p)
 	_particle(solver, w, cell, H.WATER, KIND_LIQUID, ONE, E_WATER)
 	_particle(solver, w, below, H.WATER, KIND_LIQUID, ONE, E_WATER)
-	var bridge := LiquidBridge.new(w, p)
+	var t := _tick(w, p, solver)
+	var bridge := t.bridge
 	var sleep := H.awake(w)
 	bridge.build(solver, sleep, PackedStringArray())
 	var after_build: Array[int] = [H.gas_of(w, 1, 1, H.AIR), w.energy[cell], w.room(cell), w.count[cell],
@@ -369,14 +440,14 @@ static func _test_build_no_way_out_traps() -> Dictionary:
 	var portions: Array[int] = []
 	portions.append_array(_liquid_portions(w, cell))
 	portions.append_array(_liquid_portions(w, below))
-	var books := L.books_hold(w, p, bridge, null, start, start_e)
-	GasPass.new().run(w, p, NO_SKY, sleep)
+	var books := L.books_hold(t, start, start_e)
+	t.gas.run(w, p, NO_SKY, sleep)
 	var request: Array[int] = []
 	if w.spawn_requests.size() == 1:
 		var r: Dictionary = w.spawn_requests[0]
 		request = [int(r["cell"]), int(r["substance"]), int(r["kind"]), int(r["amount"]), int(r["energy"])]
 	bridge.ledger.book_handed(w.spawn_requests)
-	var books_after := L.books_hold(w, p, bridge, null, start, start_e)
+	var books_after := L.books_hold(t, start, start_e)
 	var ok := (after_build == [ONE, 4_801_890, 0, 2, 1, E_WATER] and portions == [H.WATER, ONE, H.WATER, ONE]
 		and books == "ok" and request == [cell, H.AIR, KIND_GAS, ONE, 1382] and w.energy[cell] == 4_800_508
 		and w.count[cell] == 1 and books_after == "ok")
@@ -431,14 +502,15 @@ static func _test_build_overflow_logged_nothing_dropped() -> Dictionary:
 	var solver := _solver(w, p)
 	_particle(solver, w, cell, H.WATER, KIND_LIQUID, ONE / 4, 1_000_000)
 	_escape(solver, cell, H.STEAM, ONE / 8, 5000)
-	var bridge := LiquidBridge.new(w, p)
+	var t := _tick(w, p, solver)
+	var bridge := t.bridge
 	var sleep := H.awake(w)
 	var messages := PackedStringArray()
 	bridge.build(solver, sleep, messages)
 	var first: Array[int] = [w.count[cell], w.energy[cell], w.overflow_count, int(bridge.ledger.handed.get(H.WATER, 0)),
 		int(bridge.ledger.handed.get(H.STEAM, 0)), bridge.ledger.handed_energy, bridge.carried_over.size()]
 	var unchanged := w.state_hash() == hash_before and sleep.changed == PackedInt32Array([0])
-	var books := L.books_hold(w, p, bridge, null, start, start_e)
+	var books := L.books_hold(t, start, start_e)
 	var gravel := w.find_portion(cell, H.GRAVEL, POWDER)
 	var iron := w.find_portion(cell, H.IRON, POWDER)
 	w.amount[cell * CellWorld.SLOTS + gravel] = 0
@@ -450,7 +522,7 @@ static func _test_build_overflow_logged_nothing_dropped() -> Dictionary:
 	bridge.build(solver, sleep, messages_2)
 	var second: Array[int] = [w.count[cell], w.energy[cell], H.gas_of(w, 2, 2, H.STEAM), H.total_amount(w, H.WATER),
 		bridge.ledger.handed.size(), bridge.ledger.handed_energy, bridge.carried_over.size(), messages_2.size()]
-	var books_2 := L.books_hold(w, p, bridge, null, start_2, start_e_2)
+	var books_2 := L.books_hold(t, start_2, start_e_2)
 	var ok := (first == [6, 1_664_377, 2, ONE / 4, ONE / 8, 1_005_000, 1] and unchanged
 		and messages == PackedStringArray(["tick build: cell 18 has no slot for Water", "tick build: cell 18 has no slot for Steam"])
 		and books == "ok" and second == [6, 2_669_377, ONE / 8, ONE / 4, 0, 0, 0, 0]
@@ -505,7 +577,8 @@ static func _test_build_escaped_credited() -> Dictionary:
 	solver.state.spigot_energy = 888
 	_particle(solver, w, stream_cell, H.WATER, KIND_LIQUID, 777, 888)
 	_particle(solver, w, paint_cell, H.WATER, KIND_LIQUID, 1000, 2000)
-	var bridge := LiquidBridge.new(w, p)
+	var t := _tick(w, p, solver)
+	var bridge := t.bridge
 	bridge.ledger.book_paint(H.WATER, 1000, 2000)
 	var sleep := H.awake(w)
 	bridge.build(solver, sleep, PackedStringArray())
@@ -516,7 +589,7 @@ static func _test_build_escaped_credited() -> Dictionary:
 	var portions: Array[int] = []
 	portions.append_array(_liquid_portions(w, stream_cell))
 	portions.append_array(_liquid_portions(w, paint_cell))
-	var books := L.books_hold(w, p, bridge, null, start, start_e)
+	var books := L.books_hold(t, start, start_e)
 	bridge.build(solver, sleep, PackedStringArray())
 	var second: Array[int] = [H.gas_of(w, 3, 3, H.STEAM), w.energy[steam_cell], H.gas_of(w, 4, 3, H.AIR), w.energy[air_cell],
 		int(bridge.ledger.spigot_in.get(H.WATER, 0)), bridge.ledger.spigot_energy_in, H.total_amount(w, H.STEAM)]
@@ -589,3 +662,385 @@ static func _test_build_marks_changed_cells() -> Dictionary:
 			str(order_before), str(order_after), str(first), str(_liquid_portions(w, same)), str(_liquid_portions(w, other)),
 			str(first_changed), v.energy[same], str(sleep_v.changed)]
 	return H.result("bridge_build_marks_changed_cells", ok, msg)
+
+
+static func _test_apply_sleeping_pool_no_edits() -> Dictionary:
+	## Design 6.4 and 7.3 on the bridge's side: a resting pool whose cells
+	## the passes did not touch gets no edit from the apply and the solver
+	## stays asleep. The 8x8 ring world with cells (2, 6), (3, 6) and (4, 6)
+	## = 50, 51, 52 (the floor row) holding air 7 * ONE / 8 at ambient
+	## (coarse thermal mass 263, energy (263 * 19_202_048) >> 22 = 1204),
+	## the room a film of water takes, and the twin holding a water
+	## particle of SPAWN_AMOUNT_Q = ONE / 8 at 600_064 (ambient for an eighth
+	## of water) at the bottom of each (the floor carries it): run_substeps
+	## (0, 12) runs one substep, which moves nothing, and skips eleven,
+	## asleep. Tick 0 (run_tick): the build enters each film into its cell
+	## at 1204 + 600_064 = 601_268, the ambient energy of the merged mass
+	## 263 + 131_072 = 131_335 ((131_335 * 19_202_048) >> 22 = 601_268), so
+	## the heat pass moves nothing (every pair's q floors to 0), the gas
+	## pass sees the cells at capacity and the powder pass nothing; the
+	## apply forms SET_ENERGY for the three cells with the share
+	## mul_div(601_268, 134_217_728, 134_217_728 + 270_520) = 600_058 (the
+	## fine masses of water ONE / 8 and air 7 * ONE / 8; the air keeps
+	## 1210), which differs from the merge's 600_064: three edits on cells
+	## 50, 51, 52 with a 600_058, and energy edits wake nothing, so
+	## run_substeps skips twelve more (1 run, 23 skipped). Tick 1: the
+	## build (the readback rebuilt, 2, since the apply carried edits)
+	## returns 600_058 to a cell that gave 600_058: nothing changes and
+	## nothing is marked, the passes touch nothing, and the apply forms no
+	## edit (the share 600_058 equals the merge's), so the next readback is
+	## the held one (still 2) and run_substeps skips twelve again (1 run,
+	## 35 skipped); no chunk is marked. Vacuity: the three cells hold water
+	## ONE / 8 and tick 0 did send three edits. Break: send the edit on
+	## every liquid cell (three at tick 1 too), compare the share with the
+	## cell's whole energy (the same), or wake the solver on an energy edit
+	## (tick 1 runs a substep: 2 run).
+	var w := _world()
+	var p := L.props()
+	var cells: Array[int] = [w.idx(2, 6), w.idx(3, 6), w.idx(4, 6)]
+	for cell in cells:
+		var air := w.find_portion(cell, H.AIR, GAS)
+		w.amount[cell * CellWorld.SLOTS + air] = 7 * ONE / 8
+		w.set_ambient(cell, p)
+	var solver := _solver(w, p)
+	for cell in cells:
+		_film(solver, w, cell, H.WATER, KIND_LIQUID, SPAWN, 600_064)
+	solver.run_substeps(0, SUBSTEPS)
+	var t := _tick(w, p, solver)
+	var rested: Array[int] = [solver.substeps_run(), solver.substeps_skipped(), w.energy[cells[0]]]
+	t.run_tick()
+	var first_edits := _edit_rows(t.bridge.sent)
+	var first: Array[int] = [w.energy[cells[0]], w.energy[cells[1]], w.energy[cells[2]]]
+	t.run_substeps()
+	var after_first: Array[int] = [solver.substeps_run(), solver.substeps_skipped(), solver.readbacks_run()]
+	t.run_tick()
+	var second: Array[int] = [t.bridge.sent.size(), w.energy[cells[0]], w.energy[cells[1]], w.energy[cells[2]],
+		w.liquid_amount(cells[0], p), w.liquid_amount(cells[1], p), w.liquid_amount(cells[2], p), solver.readbacks_run()]
+	var marked := t.sleep.changed.duplicate()
+	t.run_substeps()
+	solver.readback()
+	var after_second: Array[int] = [solver.substeps_run(), solver.substeps_skipped(), solver.readbacks_run()]
+	var expected_edits: Array[int] = [cells[0], SET_ENERGY, 600_058, 0, 0, 0, cells[1], SET_ENERGY, 600_058, 0, 0, 0,
+		cells[2], SET_ENERGY, 600_058, 0, 0, 0]
+	var ok := (rested == [1, 11, 1204] and first_edits == expected_edits and first == [601_268, 601_268, 601_268]
+		and after_first == [1, 23, 1] and second == [0, 601_268, 601_268, 601_268, ONE / 8, ONE / 8, ONE / 8, 2]
+		and marked == PackedInt32Array([0]) and after_second == [1, 35, 2])
+	var msg := ("expected [run, skipped, cell 50's energy] = [1, 11, 1204] before tick 0, the edits %s and the energies "
+		+ "[601268, 601268, 601268] after it, [run, skipped, readbacks] = [1, 23, 1] after its substeps; after tick 1 "
+		+ "[edits sent, the three energies, the three liquid amounts, readbacks] = [0, 601268 x3, %d x3, 2] with no chunk "
+		+ "marked and [1, 35, 2] after its substeps and a held readback; got %s, edits %s, %s, %s; %s, marked %s, %s") % [
+			str(expected_edits), ONE / 8, str(rested), str(first_edits), str(first), str(after_first), str(second),
+			str(marked), str(after_second)]
+	return H.result("bridge_apply_sleeping_pool_no_edits", ok, msg)
+
+
+static func _test_apply_heated_cell_set_energy() -> Dictionary:
+	## Design 7.3: a liquid cell whose energy the passes changed gets one
+	## SET_ENERGY with liquid_energy_share on the cell as it stands, and
+	## the solver's cell then reads that figure. Cell (2, 2) = 18 of the
+	## 8x8 ring world holds air ONE and water ONE / 2 at ambient, 2_401_634
+	## (the mirror test's cell A, share 2_400_251), and the twin four water
+	## particles of ONE / 8 at its centre at 600_063, 600_063, 600_063 and
+	## 600_062, the share itself (four particles: neither the merge nor the
+	## split touches the cell). After a build the cell is as it was
+	## (2_401_634 - 2_400_251 + 2_400_251) and an apply forms no edit: the
+	## share equals the merge's energy (the guard). A second build returns
+	## the same, and the test then raises the cell's energy by 1000, as
+	## conduction from a hot neighbour would, to 2_402_634: the share is
+	## mul_div(2_402_634, 536_870_912, 537_180_077) = 2_401_251 (the air
+	## keeps 1383), so the apply forms one edit, SET_ENERGY on cell 18 with
+	## a = 2_401_251, and the readback after it (rebuilt, since the apply
+	## carried an edit) reads cell_energy 2_401_251: the partition
+	## floor(2_401_251 / 4) = 600_312 to each particle (equal fine masses)
+	## and the remainder 3 to the lowest index, 600_315. Break: send the
+	## raise (1000) instead of the share, send the merge's figure back
+	## (2_400_251), or skip the comparison (an edit before the raise).
+	var w := _world()
+	var p := L.props()
+	var cell := w.idx(2, 2)
+	w.add_portion(cell, H.WATER, ONE / 2, LIQUID)
+	w.set_ambient(cell, p)
+	var solver := _solver(w, p)
+	var energies: Array[int] = [600_063, 600_063, 600_063, 600_062]
+	for e in energies:
+		_particle(solver, w, cell, H.WATER, KIND_LIQUID, ONE / 8, e)
+	var t := _tick(w, p, solver)
+	var sleep := H.awake(w)
+	t.bridge.build(solver, sleep, PackedStringArray())
+	t.bridge.apply(solver, 0, CellTick.spigot_off())
+	var guard: Array[int] = [w.energy[cell], w.liquid_energy_share(cell, p), t.bridge.sent.size()]
+	t.bridge.build(solver, sleep, PackedStringArray())
+	var rebuilt := w.energy[cell]
+	w.energy[cell] += 1000
+	var share := w.liquid_energy_share(cell, p)
+	t.bridge.apply(solver, 1, CellTick.spigot_off())
+	var rows := _edit_rows(t.bridge.sent)
+	var r := solver.readback()
+	var ok := (guard == [2_401_634, 2_400_251, 0] and rebuilt == 2_401_634 and share == 2_401_251
+		and rows == [cell, SET_ENERGY, 2_401_251, 0, 0, 0] and r.cell_energy(cell) == 2_401_251
+		and _energies(solver) == [600_315, 600_312, 600_312, 600_312])
+	var msg := ("expected [energy, share, edits] = [2401634, 2400251, 0] after the first apply, 2401634 after the second "
+		+ "build, the share 2401251 after the raise, the edits [18, SET_ENERGY, 2401251, 0, 0, 0], the readback's cell "
+		+ "energy 2401251 and the particles at [600315, 600312, 600312, 600312]; got %s, %d, %d, %s, %d, %s") % [
+			str(guard), rebuilt, share, str(rows), r.cell_energy(cell), str(_energies(solver))]
+	return H.result("bridge_apply_heated_cell_set_energy", ok, msg)
+
+
+static func _test_apply_amount_edit_forces_set_energy() -> Dictionary:
+	## Design 7.3: a cell an amount edit touched this tick gets SET_ENERGY
+	## after that edit even when its share still equals the merge's energy,
+	## since the solver repartitions energy through SET_ENERGY alone (a
+	## REMOVE leaves a live particle's energy as it was). Cell (2, 2) = 18
+	## of the 8x8 ring world is a pool cell (water ONE as OWNER_LIQUID, no
+	## air, at 4_800_512) and the twin holds four water particles of ONE / 4
+	## at 1_200_128 each and a steam bubble (KIND_GAS) of ONE / 8 at 5000,
+	## five particles (no merge, no split). The build enters the water (the
+	## mirror) and the bubble as OWNER_LIQUID: 4_800_512 + 5000 = 4_805_512
+	## over liquid-owned portions alone, so the share is the whole and
+	## equals the merge's. A taker then takes one quantum of the bubble as
+	## it would queue it: add_remove(18, steam, KIND_GAS, 1, ONE / 8) returns
+	## 1 and the world's portion drops to ONE / 8 - 1 with no energy
+	## leaving, since the fine thermal mass of one quantum of steam is (1 *
+	## 629 * 524_288) >> 30 = 0 and its share 0; the share stays 4_805_512
+	## and still equals the merge's. The apply forms SET_ENERGY after the
+	## REMOVE all the same: the edits sent are [REMOVE 18 steam KIND_GAS c 1
+	## d 131_072, SET_ENERGY 18 a 4_805_512] in that order. In the solver the
+	## bubble gives floor(131_072 * 1 / 131_072) = 1 (no remainder) and the
+	## energy is partitioned by fine thermal mass, water 268_435_456 each
+	## and steam (131_071 * 629 * 524_288) >> 30 = 40_255, M =
+	## 1_073_782_079: water floor(4_805_512 * 268_435_456 / M) = 1_201_332
+	## each, steam floor(4_805_512 * 40_255 / M) = 180, 4_805_508 given and
+	## the remainder 4 to particle 0, 1_201_336; the readback after reads
+	## the water slot ONE with count 4 and the steam slot 131_071 with
+	## count 1 at cell energy 4_805_512. Break: drop the has_amount_edit
+	## clause (one edit sent, the bubble keeping 5000 and the water
+	## 1_200_128 each), or send SET_ENERGY before the REMOVE (the twin
+	## defers it anyway: the sorted order is pinned).
+	var w := _world()
+	var p := L.props()
+	var cell := w.idx(2, 2)
+	_pool_cell(w, p, cell)
+	var solver := _solver(w, p)
+	for _i in range(4):
+		_particle(solver, w, cell, H.WATER, KIND_LIQUID, ONE / 4, 1_200_128)
+	_particle(solver, w, cell, H.STEAM, KIND_GAS, ONE / 8, 5000)
+	var t := _tick(w, p, solver)
+	t.bridge.build(solver, H.awake(w), PackedStringArray())
+	var before: Array[int] = [w.energy[cell], w.liquid_energy_share(cell, p), t.bridge.readback.cell_energy(cell)]
+	var removed := t.bridge.edits.add_remove(cell, H.STEAM, KIND_GAS, 1, ONE / 8)
+	var leaving := w.energy_share(cell, w.thermal_mass_fine_of(1, H.STEAM, p), p)
+	var slot := w.find_portion(cell, H.STEAM, LIQUID)
+	w.amount[cell * CellWorld.SLOTS + slot] -= 1
+	w.energy[cell] -= leaving
+	var after_take: Array[int] = [removed, leaving, w.liquid_energy_share(cell, p)]
+	t.bridge.apply(solver, 0, CellTick.spigot_off())
+	var rows := _edit_rows(t.bridge.sent)
+	var r := solver.readback()
+	var water := r.slot_index(cell, H.WATER, KIND_LIQUID)
+	var steam := r.slot_index(cell, H.STEAM, KIND_GAS)
+	var slots: Array[int] = [r.slot_amount[water], r.slot_count[water], r.slot_amount[steam], r.slot_count[steam], r.cell_energy(cell)]
+	var ok := (before == [4_805_512, 4_805_512, 4_805_512] and after_take == [1, 0, 4_805_512]
+		and rows == [cell, REMOVE, H.STEAM, KIND_GAS, 1, ONE / 8, cell, SET_ENERGY, 4_805_512, 0, 0, 0]
+		and _amounts(solver) == [ONE / 4, ONE / 4, ONE / 4, ONE / 4, ONE / 8 - 1]
+		and _energies(solver) == [1_201_336, 1_201_332, 1_201_332, 1_201_332, 180]
+		and slots == [ONE, 4, ONE / 8 - 1, 1, 4_805_512])
+	var msg := ("expected [energy, share, merge energy] = [4805512, 4805512, 4805512] after the build, [removed, energy "
+		+ "leaving, share] = [1, 0, 4805512] after the take, the edits [18, REMOVE, %d, %d, 1, %d, 18, SET_ENERGY, 4805512, "
+		+ "0, 0, 0], the amounts [%d x4, %d], the energies [1201336, 1201332, 1201332, 1201332, 180] and the readback "
+		+ "[water amount, count, steam amount, count, cell energy] = [%d, 4, %d, 1, 4805512]; got %s, %s, %s, %s, %s, %s") % [
+			H.STEAM, KIND_GAS, ONE / 8, ONE / 4, ONE / 8 - 1, ONE, ONE / 8 - 1, str(before), str(after_take), str(rows),
+			str(_amounts(solver)), str(_energies(solver)), str(slots)]
+	return H.result("bridge_apply_amount_edit_forces_set_energy", ok, msg)
+
+
+static func _test_apply_targets_merge_particles() -> Dictionary:
+	## Review Focus 2 and design 3 step 4: an edit lands on exactly the
+	## particles the merge described, since no substep runs between the
+	## readback and the apply. Cell (3, 3) = 27 of the 8x8 ring world (open
+	## below: the water would fall) holds air ONE at 1378 and the twin four
+	## water particles of ONE / 4 at 1_200_128 each at its centre. The build
+	## closes the cell (the merge's ONE fills it): its air is displaced to
+	## its four open neighbours with all of its energy (the last move takes
+	## everything) and the cell holds water ONE alone at 4_800_512; the
+	## readback's water slot counts 4 and the solver's live count is 4. A
+	## taker then takes all but one quantum as it would queue it:
+	## add_remove(27, water, KIND_LIQUID, ONE - 1, ONE) returns 1_048_575,
+	## the world's portion drops to 1 and the energy leaving is
+	## energy_share(27, fine(1_048_575) = 1_073_740_800) = mul_div(
+	## 4_800_512, 1_073_740_800, 1_073_741_824) = 4_800_507, the cell keeping
+	## 5. The apply: the edits are [REMOVE 27 water KIND_LIQUID c 1_048_575 d
+	## ONE, SET_ENERGY 27 a 5] (the amount edit forces the second); in the
+	## solver each particle gives floor(262_144 * 1_048_575 / 1_048_576) =
+	## 262_143, 1_048_572 in all, and the remainder 3 is taken in index
+	## order, one quantum each from particles 0, 1 and 2, which die (amount
+	## 0, energy 0); particle 3 keeps 1 quantum and takes the whole 5 (its
+	## fine mass 1024 is the cell's); compaction drops the three dead: live
+	## 1, and the readback after reads the water slot at amount 1, count 1,
+	## energy 5, the cell world's portion being water 1 at 5: the mirror.
+	## Twelve substeps then move the survivor (it falls toward the open cell
+	## below), which is why the apply precedes them. Break: run a substep
+	## between the readback and the apply (the particles have left cell 27:
+	## the remove finds less than it takes), or skip the compaction (live
+	## 4).
+	var w := _world()
+	var p := L.props()
+	var cell := w.idx(3, 3)
+	var solver := _solver(w, p)
+	for _i in range(4):
+		_particle(solver, w, cell, H.WATER, KIND_LIQUID, ONE / 4, 1_200_128)
+	var t := _tick(w, p, solver)
+	t.bridge.build(solver, H.awake(w), PackedStringArray())
+	var r := t.bridge.readback
+	var before: Array[int] = [w.count[cell], w.energy[cell], r.slot_count[r.slot_index(cell, H.WATER, KIND_LIQUID)], solver.live_count()]
+	var removed := t.bridge.edits.add_remove(cell, H.WATER, KIND_LIQUID, ONE - 1, ONE)
+	var leaving := w.energy_share(cell, w.thermal_mass_fine_of(removed, H.WATER, p), p)
+	var slot := w.find_portion(cell, H.WATER, LIQUID)
+	w.amount[cell * CellWorld.SLOTS + slot] -= removed
+	w.energy[cell] -= leaving
+	t.bridge.apply(solver, 0, CellTick.spigot_off())
+	var rows := _edit_rows(t.bridge.sent)
+	var again := solver.readback()
+	var water := again.slot_index(cell, H.WATER, KIND_LIQUID)
+	var after: Array[int] = [removed, leaving, w.energy[cell], solver.live_count(), again.slot_amount[water], again.slot_count[water],
+		again.slot_energy[water]]
+	var y_before := solver.state.particle(0, W_POS_Y)
+	solver.run_substeps(0, SUBSTEPS)
+	var fell := solver.state.particle(0, W_POS_Y) > y_before
+	var ok := (before == [1, 4_800_512, 4, 4] and rows == [cell, REMOVE, H.WATER, KIND_LIQUID, ONE - 1, ONE, cell, SET_ENERGY, 5, 0, 0, 0]
+		and after == [ONE - 1, 4_800_507, 5, 1, 1, 1, 5] and _liquid_portions(w, cell) == [H.WATER, 1]
+		and _amounts(solver) == [1] and _energies(solver) == [5] and fell)
+	var msg := ("expected [count, energy, the slot's count, live] = [1, 4800512, 4, 4] after the build, the edits [27, REMOVE, "
+		+ "%d, %d, %d, %d, 27, SET_ENERGY, 5, 0, 0, 0], then [removed, energy leaving, the cell's energy, live, the slot's "
+		+ "amount, count, energy] = [%d, 4800507, 5, 1, 1, 1, 5] with the portion water 1, the particle at amount 1 and "
+		+ "energy 5, and the survivor fallen after twelve substeps; got %s, %s, %s, portions %s, amounts %s, energies %s, "
+		+ "fell %s") % [
+			H.WATER, KIND_LIQUID, ONE - 1, ONE, ONE - 1, str(before), str(rows), str(after), str(_liquid_portions(w, cell)),
+			str(_amounts(solver)), str(_energies(solver)), str(fell)]
+	return H.result("bridge_apply_targets_merge_particles", ok, msg)
+
+
+static func _test_apply_requests_become_particles() -> Dictionary:
+	## Design 7.3 and 7.4: the tick's spawn requests become particles at the
+	## apply, booked as handed until the next build returns them through the
+	## merge, and the identity holds at both hash points (ruling R34: each
+	## tick's identity starts from the previous hash point's total plus
+	## handed). The trap scene of the build tests: the 8x8 ring world with
+	## (2, 1) walled, cell (1, 1) = 9 holding air ONE at 1378 and cell (1, 2)
+	## = 17 a pool cell (water ONE at 4_800_512); the twin holds four water
+	## particles of ONE / 4 at 1_200_128 in each of the two cells (cell 9's
+	## stand as the previous tick's request, so the start is the world's
+	## totals plus water ONE and 4_800_512 of energy). Tick 0 (run_tick):
+	## the build leaves the air in cell 9 (no way out) beside the merge's
+	## water, 1378 + 4_800_512 = 4_801_890; the heat pass moves nothing (the
+	## cell is at the ambient energy of its mass 1_048_877 and q floors to
+	## 0); the gas pass traps the air as the request {9, air, KIND_GAS, ONE,
+	## 1382} (1382 = mul_div(4_801_890, 309_165, 2^30 + 309_165)), leaving
+	## 4_800_508; the apply sends SET_ENERGY on cell 9 with 4_800_508 (the
+	## share, which now differs from the merge's 4_800_512; 1_200_127 to
+	## each of its four particles) and the request as one spawn: particle
+	## 8, air KIND_GAS of ONE at 1382 at (65_536 + 6296, 65_536 + 1635) =
+	## (71_832, 67_171), the low and high halves of h = FixedMath.hash32(42,
+	## 0, 9, 0) = 107_157_656 (the run seed, the tick, the cell, rank 0),
+	## velocity 0; live 9; handed reads {air: ONE} with 1382 of energy, the
+	## books hold and there is no message. Tick 1: the build returns it as a
+	## bubble, an OWNER_LIQUID portion of air ONE at 1382 beside the water
+	## (cell 9 at 4_801_890 again, room 0, liquid_amount ONE: a bubble is
+	## not liquid), handed is cleared, the passes touch nothing (the bubble
+	## is not atmosphere), the apply forms no edit (the share is the whole,
+	## 4_801_890, the merge's figure) and no spawn, live stays 9 and the
+	## books hold from the previous hash point. Break: book the request
+	## without spawning it (live 8), spawn without booking (the identity off
+	## by ONE of air at tick 0), or keep the previous tick's handed figure
+	## through the build (off at tick 1).
+	var w := _world()
+	var p := L.props()
+	_wall(w, p, w.idx(2, 1))
+	var cell := w.idx(1, 1)
+	var below := w.idx(1, 2)
+	_pool_cell(w, p, below)
+	var start := _start(w, p, {H.WATER: ONE})
+	var start_e := H.total_energy(w) + E_WATER
+	var solver := _solver(w, p)
+	for c: int in [cell, below]:
+		for _i in range(4):
+			_particle(solver, w, c, H.WATER, KIND_LIQUID, ONE / 4, 1_200_128)
+	var t := _tick(w, p, solver)
+	t.run_tick()
+	var rows := _edit_rows(t.bridge.sent)
+	var first: Array[int] = [w.energy[cell], w.count[cell], solver.live_count(), int(t.bridge.ledger.handed.get(H.AIR, 0)),
+		t.bridge.ledger.handed.size(), t.bridge.ledger.handed_energy, t.messages.size()]
+	var spawned := _words(solver, 8)
+	var books := L.books_hold(t, start, start_e)
+	var point := L.hash_point(t)
+	t.run_tick()
+	var bubble := w.find_portion(cell, H.AIR, LIQUID)
+	var second: Array[int] = [w.energy[cell], w.count[cell], w.room(cell), w.liquid_amount(cell, p),
+		w.amount[cell * CellWorld.SLOTS + bubble] if bubble >= 0 else -1, t.bridge.ledger.handed.size(), t.bridge.ledger.handed_energy,
+		t.bridge.sent.size(), w.spawn_requests.size(), solver.live_count()]
+	var books_2 := L.books_hold(t, point["amounts"], point["energy"])
+	var expected_spawn: Array[int] = [71_832, 67_171, 0, 0, H.AIR, KIND_GAS, ONE, 1382, 0, 0, 0, 0, 0, 0, 0, 0]
+	var ok := (rows == [cell, SET_ENERGY, 4_800_508, 0, 0, 0] and first == [4_800_508, 1, 9, ONE, 1, 1382, 0]
+		and spawned == expected_spawn and _energies(solver).slice(0, 4) == [1_200_127, 1_200_127, 1_200_127, 1_200_127]
+		and books == "ok" and second == [4_801_890, 2, 0, ONE, ONE, 0, 0, 0, 0, 9] and books_2 == "ok")
+	var msg := ("expected after tick 0 the edits [9, SET_ENERGY, 4800508, 0, 0, 0], [energy, count, live, handed air, handed "
+		+ "keys, handed energy, messages] = [4800508, 1, 9, %d, 1, 1382, 0], particle 8 = %s, cell 9's particles at 1200127 "
+		+ "and the books ok; after tick 1 [energy, count, room, liquid amount, the bubble's amount, handed keys, handed "
+		+ "energy, edits sent, requests, live] = [4801890, 2, 0, %d, %d, 0, 0, 0, 0, 9] and the books ok; got %s, %s, %s, "
+		+ "%s, books %s; %s, books %s") % [
+			ONE, str(expected_spawn), ONE, ONE, str(rows), str(first), str(spawned), str(_energies(solver).slice(0, 4)), books,
+			str(second), books_2]
+	return H.result("bridge_apply_requests_become_particles", ok, msg)
+
+
+static func _test_apply_mask_from_settled_powder() -> Dictionary:
+	## Design 6.8: the obstacle mask is the wall mask plus every settled
+	## powder cell at or above POWDER_SOLID_Q, rebuilt at every apply and
+	## uploaded only when it changed, and a changed mask wakes the solver.
+	## The 8x8 ring world with sand ONE / 2 (POWDER_SOLID_Q) as OWNER_POWDER
+	## in cell (3, 6) = 51 and sand ONE / 2 - 1 in cell (4, 6) = 52, both on
+	## the floor row over the wall (no exit: the powder pass leaves them
+	## and its end sets settled on both), and a twin with no particle and
+	## no mask, run for one substep that leaves its flag clear: asleep (1
+	## run). Tick 0: the powder pass settles both cells; the apply's mask
+	## holds 1 on the 28 ring cells and on cell 51 (ONE / 2 reaches the
+	## threshold), 0 on cell 52 and on every other open cell, 29 ones in
+	## all; it is uploaded (the first apply) and the twin's obstacle array
+	## equals it, and the change wakes the solver: run_substeps(0, 1) runs
+	## the substep (2 run, 0 skipped) and leaves it asleep again. Tick 1:
+	## the sand is still settled, the mask is the same and is not uploaded,
+	## nothing else wakes the solver (no request, no remove, no particle),
+	## so run_substeps(0, 1) skips (2 run, 1 skipped) and the mask still
+	## holds its 29 ones. Break: read the threshold without settled (a
+	## falling grain would block), compare with > (cell 51 out: 28 ones),
+	## upload the same mask every tick (the same: set_obstacles wakes on a
+	## change alone) but rebuild it with a cell wrong (tick 1 runs a
+	## substep: 3 run), or leave the walls out (the twin's mask 1 one).
+	var w := _world()
+	var p := L.props()
+	var solid := w.idx(3, 6)
+	var light := w.idx(4, 6)
+	w.add_portion(solid, H.SAND, PowderPass.POWDER_SOLID_Q, POWDER)
+	w.add_portion(light, H.SAND, PowderPass.POWDER_SOLID_Q - 1, POWDER)
+	w.set_ambient(solid, p)
+	w.set_ambient(light, p)
+	var solver := LiquidTwinSolver.new()
+	solver.setup(w.width, w.height, p, 42)
+	solver.run_substeps(0, 1)
+	var t := _tick(w, p, solver)
+	var rested: Array[int] = [solver.substeps_run(), solver.substeps_skipped()]
+	t.run_tick()
+	var mask := t.bridge.obstacle_mask.duplicate()
+	var ones := L.sum_of(mask)
+	var first: Array[int] = [w.settled[solid], w.settled[light], mask[solid], mask[light], ones, 1 if solver.state.obstacle == mask else 0]
+	t.run_substeps(0, 1)
+	var after_first: Array[int] = [solver.substeps_run(), solver.substeps_skipped()]
+	t.run_tick()
+	t.run_substeps(0, 1)
+	var after_second: Array[int] = [solver.substeps_run(), solver.substeps_skipped(), L.sum_of(t.bridge.obstacle_mask),
+		1 if t.bridge.obstacle_mask == mask else 0]
+	var ok := (rested == [1, 0] and first == [1, 1, 1, 0, 29, 1] and after_first == [2, 0] and after_second == [2, 1, 29, 1])
+	var msg := ("expected [run, skipped] = [1, 0] before tick 0, [settled 51, settled 52, mask 51, mask 52, ones, the twin's "
+		+ "mask equal] = [1, 1, 1, 0, 29, 1] after it, [2, 0] after one substep, and [run, skipped, ones, the mask unchanged] "
+		+ "= [2, 1, 29, 1] after tick 1 and one substep; got %s, %s, %s, %s") % [
+			str(rested), str(first), str(after_first), str(after_second)]
+	return H.result("bridge_apply_mask_from_settled_powder", ok, msg)

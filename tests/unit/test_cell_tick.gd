@@ -4,12 +4,15 @@ extends RefCounted
 ## timings and messages, the boundary inputs of the exact arithmetic design's
 ## P1, the determinism promises of T4 (a repeated run, sleeping on and off
 ## by P5, a save and load by P6, golden hashes by P7), the conservation
-## ledgers of T2, and the sleep gates of the gas design's section 6 ported
-## from the float suite. Every assertion is an exact integer equality or
-## inequality; the golden hashes are pinned by replay and detect change
-## rather than prove the number.
+## ledgers of T2, the sleep gates of the gas design's section 6 ported
+## from the float suite, and the boundary's order and hash with a liquid
+## solver attached (liquids design 2026-11-02, section 3; plan Task 13).
+## Every assertion is an exact integer equality or inequality; the golden
+## hashes are pinned by replay and detect change rather than prove the
+## number.
 
 const H := preload("res://tests/unit/cell_test_helpers.gd")
+const L := preload("res://tests/unit/liquid_test_helpers.gd")
 const ONE := FixedMath.FRAC_ONE
 const DEG := FixedMath.TEMP_ONE
 ## Ticks after the settled pile's rest, after the thin pour's rest or after
@@ -66,6 +69,8 @@ static func run_tests() -> Array:
 		_test_input_log_refused_add(),
 		_test_conserves_exactly(),
 		_test_scratch_sized_once(),
+		_test_order_with_solver(),
+		_test_state_hash_covers_solver(),
 	]
 
 
@@ -1377,3 +1382,109 @@ static func _test_conserves_exactly() -> Dictionary:
 	var msg := "expected every amount identity and the energy identity exact over 100 ticks with 18 inputs applied; got %s, %d inputs" % [
 		_books_text(books), t.inputs.size()]
 	return H.result("tick_conserves_exactly", ok, msg)
+
+
+static func _hot_cauldron() -> CellTick:
+	## The 8x8 cauldron (LiquidTestHelpers.cauldron: the iron vessel full
+	## of air at ambient with a twin attached) whose twin holds a cell of
+	## hot water: eight particles of ONE / 8 at the centre of (4, 3), each
+	## at 763_904, an eighth of water ONE at 373 K (energy_at(1_048_576, 373
+	## * DEG) = (1_048_576 * 24_444_928) >> 22 = 6_111_232), so the build
+	## closes the cell (its air is displaced), the heat pass conducts from
+	## it and the apply has an edit to send.
+	var t := L.cauldron(8, 8)
+	var twin := t.solver as LiquidTwinSolver
+	var cell := t.world.idx(4, 3)
+	for _i in range(8):
+		L.add(twin.state, t.world.cell_x(cell) * FixedMath.POS_ONE + FixedMath.POS_ONE / 2,
+			t.world.cell_y(cell) * FixedMath.POS_ONE + FixedMath.POS_ONE / 2, 0, 0, H.WATER, LiquidConstants.KIND_LIQUID, ONE / 8, 763_904)
+	return t
+
+
+static func _hand_tick(t: CellTick, order: PackedStringArray) -> void:
+	## The tick by hand with the tick's own parts in the given order after
+	## the messages' clear, the world's begin and the bridge ledger's clear
+	## (no input is queued): "build" (the bridge's build), "sleep" (the sleep
+	## flags), "heat", "powder", "gas", "handoffs" and "apply" (the bridge's
+	## apply with the pending spigot); tick_index advances at the end as
+	## run_tick's does.
+	t.messages.clear()
+	t.world.begin_tick()
+	t.bridge.ledger.clear()
+	for part in order:
+		match part:
+			"build":
+				t.bridge.build(t.solver, t.sleep, t.messages)
+			"sleep":
+				t.sleep.begin_tick()
+			"heat":
+				t.heat.run(t.world, t.props, t.vessel.burner_cells, t.vessel.boundary_cells, t.sleep)
+			"powder":
+				t.powder.run(t.world, t.props, t.sleep, t.tick_index)
+			"gas":
+				t.gas.run(t.world, t.props, t.vessel.sky_cells, t.sleep)
+			"handoffs":
+				t.handoffs.run(t.world, t.props, t.bridge, t.sleep)
+			"apply":
+				t.bridge.apply(t.solver, t.tick_index, t.pending_spigot)
+	t.tick_index += 1
+
+
+static func _test_order_with_solver() -> Dictionary:
+	## Liquids design 3 (steps 1 to 4): with a solver attached run_tick is
+	## the world's begin, the ledger's clear, the inputs, the bridge's build,
+	## the sleep flags, heat, powder, gas, the handoffs, the bridge's apply:
+	## the same sequence by hand on the hot cauldron reproduces the tick's
+	## state hash (the world's folded with the solver's), while the apply
+	## before the passes gives another hash (the solver keeps the water's
+	## 373 K energy where conduction lowered the cell's) and the build after
+	## the passes another (the heat pass conducts from a cell of air). The
+	## tick's apply did send an edit, the timings carry "bridge" and no
+	## message says the requests have no solver. Break: swap the build and
+	## the passes, or the passes and the apply, in run_tick.
+	var a := _hot_cauldron()
+	a.run_tick()
+	var b := _hot_cauldron()
+	_hand_tick(b, PackedStringArray(["build", "sleep", "heat", "powder", "gas", "handoffs", "apply"]))
+	var c := _hot_cauldron()
+	_hand_tick(c, PackedStringArray(["build", "sleep", "apply", "heat", "powder", "gas", "handoffs"]))
+	var d := _hot_cauldron()
+	_hand_tick(d, PackedStringArray(["sleep", "heat", "powder", "gas", "build", "handoffs", "apply"]))
+	var same := a.state_hash() == b.state_hash()
+	var apply_first := a.state_hash() != c.state_hash()
+	var build_last := a.state_hash() != d.state_hash()
+	var ok := (same and apply_first and build_last and a.bridge.sent.size() > 0 and a.timings_us.has("bridge")
+		and int(a.timings_us["bridge"]) >= 0 and a.messages.is_empty() and a.tick_index == 1)
+	var msg := ("expected the hand sequence build-sleep-heat-powder-gas-handoffs-apply to hash as run_tick, the apply "
+		+ "before the passes and the build after them to differ, at least one edit sent, the timing key bridge, no "
+		+ "message and tick_index 1; got same %s, apply-first differs %s, build-last differs %s, %d edits, timings %s, "
+		+ "messages %s, tick_index %d") % [
+			str(same), str(apply_first), str(build_last), a.bridge.sent.size(), str(a.timings_us), str(a.messages), a.tick_index]
+	return H.result("tick_order_with_solver", ok, msg)
+
+
+static func _test_state_hash_covers_solver() -> Dictionary:
+	## Liquids design 8 (P7): with a solver attached state_hash() is
+	## FixedMath.fnv1a64(world.state_hash(), solver.state_hash()), the
+	## world's hash folded with the solver's, so two runs whose solvers
+	## differ hash differently while their worlds agree; without a solver
+	## it is the world's hash. Two 8x8 cauldrons, one holding a water
+	## particle in its twin: equal world hashes, unequal tick hashes, each
+	## the fold of its two; the empty one with its solver detached hashes
+	## as its world. Break: hash the world alone (the two agree), or fold
+	## the solver first.
+	var empty := L.cauldron(8, 8)
+	var filled := L.cauldron(8, 8)
+	var twin := filled.solver as LiquidTwinSolver
+	L.add(twin.state, 4 * FixedMath.POS_ONE, 3 * FixedMath.POS_ONE, 0, 0, H.WATER, LiquidConstants.KIND_LIQUID, ONE / 8, 600_064)
+	var worlds_agree := empty.world.state_hash() == filled.world.state_hash()
+	var ticks_differ := empty.state_hash() != filled.state_hash()
+	var folded := (empty.state_hash() == FixedMath.fnv1a64(empty.world.state_hash(), empty.solver.state_hash())
+		and filled.state_hash() == FixedMath.fnv1a64(filled.world.state_hash(), filled.solver.state_hash()))
+	empty.solver = null
+	var alone := empty.state_hash() == empty.world.state_hash()
+	var ok := worlds_agree and ticks_differ and folded and alone
+	var msg := ("expected equal world hashes, unequal tick hashes, each the fold of the world's and the solver's, and the "
+		+ "world's hash alone without a solver; got worlds agree %s, ticks differ %s, folded %s, alone %s") % [
+			str(worlds_agree), str(ticks_differ), str(folded), str(alone)]
+	return H.result("tick_state_hash_covers_solver", ok, msg)

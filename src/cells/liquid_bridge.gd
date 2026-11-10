@@ -1,15 +1,16 @@
 class_name LiquidBridge
 extends RefCounted
 ## The bridge between the liquid solver and the cell world (liquids design
-## 2026-11-02, sections 3, 7.1, 7.2 and 7.4; builder check questions 1 and
-## 3; plan Task 12): at the tick boundary it builds the cell world from the
-## solver's readback (build, below), applies the cell world's edits and
-## spawns to the solver (apply, plan Task 13) and books every transfer in
-## its ledger (BridgeLedger). A pure function of the world, the props, the
-## readback and its own carried portions; nothing here touches the scene.
-## Every body is integer-only (P8): the energies are shares by the fine
-## chain of CellWorld (R2) and sums of them, and the one division is the
-## displacement law's.
+## 2026-11-02, sections 3, 6.8, 7.1 to 7.4; builder check questions 1 and
+## 3; plan Tasks 12 and 13): at the tick boundary it builds the cell world
+## from the solver's readback (build, below), applies the cell world's
+## edits and spawns to the solver (apply, below) and books every transfer
+## in its ledger (BridgeLedger, per tick: CellTick clears it before the
+## tick's inputs, ruling R34). A pure function of the world, the props,
+## the readback and its own carried portions; nothing here touches the
+## scene. Every body is integer-only (P8): the energies are shares by the
+## fine chain of CellWorld (R2) and sums of them, and the one division is
+## the displacement law's.
 ##
 ## build(solver, sleep, messages), design 7.4, the boundary's step 2:
 ## solver.readback() is taken (held or built; a held one carries no flow,
@@ -62,6 +63,33 @@ extends RefCounted
 ## slots aside, at the energy it had, is not, so a resting pool wakes
 ## nothing (design 6.4); the displacement marks the cells it moved gas
 ## between, and a credited escaped portion marks its cell.
+##
+## apply(solver, tick_index, spigot), design 3 step 4 and 7.3, the
+## boundary's step 4 after the passes and the handoff pass: the edits the
+## tick queued on edits (the removes of the handoff pass, each already
+## credited to its taker in the world's books as it was queued) gain a
+## SET_ENERGY for every cell holding an OWNER_LIQUID portion whose figure
+## differs from the merge's energy for the cell (readback.cell_energy, 0
+## for a cell the merge gave nothing) or that an amount edit touched this
+## tick (then after that edit: the solver repartitions energy through
+## SET_ENERGY alone), the figure being liquid_energy_share on the cell as
+## it stands after the passes plus the energy of the merge portions the
+## build refused for the cell (they stay in the solver's particles and
+## not in the world, booked as handed; the solver partitions the figure
+## among all of the cell's particles, so the refused energy must be in
+## it for the books to hold while the portion waits); a resting cell
+## nobody touched gets none, its share being what the merge read back.
+## The edits are sorted (LiquidEdits.sort), the tick's spawn requests
+## (CellWorld.spawn_requests in their canonical order, the matter and its
+## energy already out of the world's books) are booked as handed, once,
+## additively to the carried figures the build booked, and go to the
+## solver as its spawns; the obstacle mask (design 6.8: 1 on a wall cell
+## and on a cell whose settled powder, as the powder pass leaves the flag,
+## is at or above PowderPass.POWDER_SOLID_Q) is rebuilt and uploaded
+## through set_obstacles on the first apply and whenever it changed (a
+## change wakes the solver); then solver.apply takes the edits, the
+## spawns, the spigot event and the tick index, and edits is emptied, the
+## batch sent kept as sent for the inspector and the tests.
 
 var world: CellWorld
 var props: CellProps
@@ -72,10 +100,13 @@ var ledger := BridgeLedger.new()
 ## next boundary (the solver hands back and mutates the held object).
 var readback: BridgeReadback = null
 ## The edits the handoff pass queues during the tick (plan Task 14),
-## consumed and emptied by apply (Task 13).
+## consumed and emptied by apply.
 var edits := LiquidEdits.new()
+## The edits the last apply sent, sorted, with the SET_ENERGY edits it
+## formed; empty until the first apply.
+var sent := LiquidEdits.new()
 ## 1 per cell the solver treats as an obstacle (design 6.8), cell_count
-## long; apply fills it (Task 13).
+## long, as the last apply uploaded it.
 var obstacle_mask := PackedInt32Array()
 ## Escaped portions a full cell refused at the last build, {cell,
 ## substance, kind KIND_GAS, amount, energy}, added as OWNER_GAS first at
@@ -89,6 +120,15 @@ var _energy_before := PackedInt64Array()
 var _dropped_sub := PackedInt32Array()
 var _dropped_amt := PackedInt64Array()
 var _dropped_n := PackedInt32Array()
+## Per cell the energy of the merge portions the last build refused (in
+## the solver, not in the world), read by the apply's figure.
+var _refused_energy := PackedInt64Array()
+## Per cell 1 where the tick's edits hold an amount edit, and the mask the
+## apply rebuilds before comparing it with the uploaded one.
+var _amount_edited := PackedInt32Array()
+var _mask_next := PackedInt32Array()
+## Whether any apply uploaded the mask: the first always does.
+var _mask_uploaded := false
 
 
 func _init(p_world: CellWorld, p_props: CellProps) -> void:
@@ -100,6 +140,9 @@ func _init(p_world: CellWorld, p_props: CellProps) -> void:
 	_dropped_sub.resize(world.cell_count * CellWorld.SLOTS)
 	_dropped_amt.resize(world.cell_count * CellWorld.SLOTS)
 	_dropped_n.resize(world.cell_count)
+	_refused_energy.resize(world.cell_count)
+	_amount_edited.resize(world.cell_count)
+	_mask_next.resize(world.cell_count)
 
 
 func build(solver: LiquidSolver, sleep: ChunkSleep, messages: PackedStringArray) -> void:
@@ -109,6 +152,7 @@ func build(solver: LiquidSolver, sleep: ChunkSleep, messages: PackedStringArray)
 	readback = solver.readback()
 	assert(readback.width == world.width and readback.height == world.height, "LiquidBridge.build: the readback is not the world's size")
 	ledger.clear_handed()
+	_refused_energy.fill(0)
 	if readback.spigot_amount != 0 or readback.spigot_energy != 0:
 		ledger.book_spigot(readback.spigot_substance, readback.spigot_amount, readback.spigot_energy)
 	var carried := carried_over
@@ -130,6 +174,56 @@ func build(solver: LiquidSolver, sleep: ChunkSleep, messages: PackedStringArray)
 			sleep.mark_cell(cell)
 	assert(escaped_at == readback.escaped_cell.size(), "LiquidBridge.build: the escaped list is not cell-ascending")
 	ledger.book_handed(refused)
+
+
+func apply(solver: LiquidSolver, tick_index: int, spigot: Dictionary) -> void:
+	## The apply described above: the SET_ENERGY edits formed over the
+	## queued ones, the edits sorted, the requests booked and handed, the
+	## mask, the solver's apply, the queue emptied.
+	assert(readback != null, "LiquidBridge.apply: no build preceded the apply")
+	_amount_edited.fill(0)
+	for i in range(edits.size()):
+		if edits.kind[i] != LiquidEdits.SET_ENERGY:
+			_amount_edited[edits.cell[i]] = 1
+	for cell in range(world.cell_count):
+		if not _holds_liquid(cell):
+			continue
+		var figure := world.liquid_energy_share(cell, props) + _refused_energy[cell]
+		if _amount_edited[cell] == 1 or figure != readback.cell_energy(cell):
+			edits.add_set_energy(cell, figure)
+	edits.sort()
+	world.sort_spawn_requests()
+	ledger.book_handed(world.spawn_requests)
+	_upload_mask(solver)
+	solver.apply(edits, world.spawn_requests, spigot, tick_index)
+	sent = edits
+	edits = LiquidEdits.new()
+
+
+func _holds_liquid(cell: int) -> bool:
+	## Whether the cell holds an OWNER_LIQUID portion (room-taking or
+	## dissolved: every one carries fine thermal mass in the share).
+	var base := cell * CellWorld.SLOTS
+	for s in range(world.count[cell]):
+		if world.owner[base + s] == CellWorld.OWNER_LIQUID:
+			return true
+	return false
+
+
+func _upload_mask(solver: LiquidSolver) -> void:
+	## The obstacle mask of design 6.8 rebuilt cell by cell and uploaded
+	## when it differs from the one uploaded last, or on the first apply.
+	for cell in range(world.cell_count):
+		var blocked := (world.mask[cell] == CellWorld.MASK_WALL
+			or (world.settled[cell] == 1 and world.powder_amount(cell) >= PowderPass.POWDER_SOLID_Q))
+		_mask_next[cell] = 1 if blocked else 0
+	if _mask_uploaded and _mask_next == obstacle_mask:
+		return
+	var previous := obstacle_mask
+	obstacle_mask = _mask_next
+	_mask_next = previous
+	solver.set_obstacles(obstacle_mask)
+	_mask_uploaded = true
 
 
 func _drop_liquid(cell: int) -> void:
@@ -230,10 +324,12 @@ func _enter_overflow(cell: int, refused: Array[Dictionary], messages: PackedStri
 
 func _add_liquid(cell: int, sub: int, amount: int, energy: int, refused: Array[Dictionary], messages: PackedStringArray) -> void:
 	## One merge portion as OWNER_LIQUID; a refused add is logged and
-	## booked (the solver keeps the particles).
+	## booked, its energy noted for the apply's figure (the solver keeps
+	## the particles).
 	if world.add_with_energy(cell, sub, amount, CellWorld.OWNER_LIQUID, energy) < 0:
 		messages.append(_no_slot(cell, sub))
 		refused.append(_portion(cell, sub, LiquidConstants.KIND_LIQUID, amount, energy))
+		_refused_energy[cell] += energy
 
 
 func _add_gas(cell: int, sub: int, amount: int, energy: int, refused: Array[Dictionary], sleep: ChunkSleep,
