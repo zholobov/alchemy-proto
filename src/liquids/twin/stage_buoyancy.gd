@@ -2,8 +2,9 @@ class_name LiqBuoyancy
 extends RefCounted
 ## Stage 13b of the substep (liquids design 2026-11-02, 6.1 stage 13b and
 ## 6.6 as amended 2026-11-08 and 2026-11-09 after probe 1 and the stage's
-## reviews; bounds B1 and B5; rulings R7, R10, R13, R17, R18, R20, R22 and
-## R23 of the plan's ledger): the Archimedes law on the particle, run right
+## reviews and 2026-11-10 by ruling R61; bounds B1 and B5; rulings R7,
+## R10, R13, R17, R18, R20, R22, R23 and R61 of the plan's ledger): the
+## Archimedes law on the particle, run right
 ## after LiqG2p and before LiqAdvect. Every live particle (amount above 0,
 ## R10) whose cell is TYPE_FLUID, in index order (the GPU in any order: a
 ## particle writes its own word alone and reads the grid, exact S1), forms
@@ -94,6 +95,33 @@ extends RefCounted
 ## resting pool's fixed point (design 6.4) stands: every majority particle
 ## stores nothing, and a minority particle at rest is supported.
 ##
+## Afloat at the top of the liquid (ruling R61 of 2026-11-10, amending
+## R22 and R23 after Task 14's second fix round: a light minority at a
+## free surface had no fixed point, since the cell above it is never
+## full, so its term was added in every substep, it left its cell for
+## the AIR cell above, fell back under stage 14's gravity and was pushed
+## again, and a thin layer of ash on a pool, or of water on mercury,
+## kept its pool awake for ever). A rising particle that is not gas
+## (KIND_LIQUID or KIND_SEDIMENT) is supported when the cell above it is
+## typed AIR: no obstacle, which the lid clause has read by then, and
+## fill_all under FLUID_FILL_Q. The clause reads the fill and not the
+## type array because stage 3b asks this predicate before stage 3c
+## stores this substep's types; it is stage 3c's rule on the same words,
+## so the two stages still read one predicate (R24). Buoyancy lifts a
+## particle through liquid, and above the top FLUID cell of its column
+## there is none: Archimedes at the free surface, where a floating
+## body's net force is 0, a law on kinds, fills and densities for every
+## condensed kind. Under a FLUID cell that is not full the push stands
+## (the particle rises into that cell and is afloat there), and under a
+## full one the layer clause above decides. A gas particle is never
+## afloat: it leaves the liquid through the surface, where stage 15
+## converts it (R21), so its push stands under an AIR cell as under any
+## cell that does not hold it. With the clause a floating layer has its
+## fixed point: the afloat particles store nothing and weigh as their
+## medium, so the projection reads the pool under them as one liquid
+## (twin_thin_light_layer_rests: a mercury pool with two waters in each
+## surface cell rests at substep 23 where it never rested).
+##
 ## The same predicate serves the mass (R24, after the stage's third
 ## review: the projection weighed a cell holding a lone heavy particle by
 ## a mean rho 2.5 times its neighbours', and a dense cell beside light
@@ -124,7 +152,12 @@ extends RefCounted
 ## so the mercury particles get 3033 and the waters 0; in a cell of one
 ## substance, at seven particles or eight, every particle 0; the mercury
 ## of the first cell over a full cell of mercury, or on the floor, 0 by
-## support, and over a full cell of water 3033 still.
+## support, and over a full cell of water 3033 still; the water of the
+## third cell under an AIR cell 0, afloat (R61), and under a FLUID cell
+## that is not full -3033; an ash sediment particle (524_288) in a cell
+## of seven waters div_oriented_i64(3276 * (524_288 - 1_048_576),
+## 1_048_576) = -1638 under a FLUID cell and 0 under an AIR one; the
+## steam of the first cell -3274 under either.
 ##
 ## Bounds and the GLSL's road (the range row of R20): rho_self and
 ## rho_amb are words (a density_q is asserted a word by
@@ -162,17 +195,21 @@ static func is_majority(s: LiquidState, i: int) -> bool:
 
 
 static func supported(s: LiquidState, i: int) -> bool:
-	## The support rule (R22 on R23's majority) for live particle i: with
-	## rho_self its density_q and rho_amb its cell's medium's, dest is the
-	## cell below its own when rho_self > rho_amb (it would sink) and the
-	## cell above when rho_self < rho_amb (it would rise); the particle is
-	## supported when dest is off the grid or an obstacle, or full
-	## (fill_all >= FRAC_ONE) and the density_q of its dominant substance
-	## not lighter than the particle for a sinking one (>= rho_self, the
-	## carried_below clause, the one source of that test) or not heavier
-	## for a rising one (<= rho_self). A particle as dense as its medium
-	## pushes nowhere and is not supported (nor does it need to be: its
-	## term is 0 and its own density is the medium's).
+	## The support rule (R22 on R23's majority, with R61's afloat clause)
+	## for live particle i: with rho_self its density_q and rho_amb its
+	## cell's medium's, dest is the cell below its own when rho_self >
+	## rho_amb (it would sink) and the cell above when rho_self < rho_amb
+	## (it would rise); the particle is supported when dest is off the
+	## grid or an obstacle, or full (fill_all >= FRAC_ONE) and the
+	## density_q of its dominant substance not lighter than the particle
+	## for a sinking one (>= rho_self, the carried_below clause, the one
+	## source of that test) or not heavier for a rising one (<= rho_self);
+	## and a rising particle that is not gas is supported, afloat, when
+	## dest is typed AIR, read as stage 3c types it: no obstacle and
+	## fill_all[dest] < FLUID_FILL_Q (R61; the fill is this substep's when
+	## stage 3b asks, the type array is not). A particle as dense as its
+	## medium pushes nowhere and is not supported (nor does it need to be:
+	## its term is 0 and its own density is the medium's).
 	var c := s.cell_of_particle(i)
 	var rho_self := s.substance_density[s.particle(i, LiquidConstants.W_SUBSTANCE)]
 	var rho_amb := s.substance_density[s.dominant[c]]
@@ -182,6 +219,8 @@ static func supported(s: LiquidState, i: int) -> bool:
 		return carried_below(s, i)
 	var dest := c - s.width
 	if dest < 0 or s.obstacle[dest] == 1:
+		return true
+	if s.particle(i, LiquidConstants.W_KIND) != LiquidConstants.KIND_GAS and s.fill_all[dest] < LiquidConstants.FLUID_FILL_Q:
 		return true
 	if s.fill_all[dest] < FixedMath.FRAC_ONE:
 		return false

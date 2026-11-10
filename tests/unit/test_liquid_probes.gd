@@ -97,6 +97,19 @@ const MERCURY_HASH := -8701386112011760305
 ## moved (rest 8).
 const LAYERED_REST := 8
 const LAYERED_HASH := 5598777137693291749
+## The thin light layer (ruling R61 of 2026-11-10, Task 14's fix round 3):
+## the pool all mercury except the first THIN_WATERS slots, the upper
+## sub-row, of every cell of the surface row, which are water. Pinned by
+## replay at the commit that adds the afloat clause of the support rule:
+## the substep at which the changed flag clears from the cold start and
+## the state hash then, which the pool holds through THIN_TICKS ticks.
+## Before the ruling the scene had no rest to pin: the waters took their
+## -3033 in every substep and the verdict was never clear (probe 15 of
+## Task 14's probe log: set in every substep of 30 ticks).
+const THIN_WATERS := 2
+const THIN_REST := 23
+const THIN_HASH := -1827080941813237687
+const THIN_TICKS := 100
 ## The disturbed scenes of probe 2b (tests/perf/liquids/settle_probe.gd,
 ## plan Tasks 9c to 9e) at the column's size, pinned by replay at d392bf2
 ## (the commit of ruling R26, Task 9e), the pour re-pinned at 7746632
@@ -144,6 +157,7 @@ static func run_tests() -> Array:
 		_test_twin_bubble_rises(),
 		_test_twin_mercury_sinks(),
 		_test_twin_layered_pool_rests(),
+		_test_twin_thin_light_layer_rests(),
 		_test_twin_splash_rests(),
 		_test_twin_pour_rests(),
 		_test_twin_lone_tracer_pool_rests(),
@@ -213,6 +227,26 @@ static func _fill_layered(solver: LiquidTwinSolver) -> void:
 					var mercury := y > MIXED_ROW or (y == MIXED_ROW and slot >= 4)
 					L.add(solver.state, x * POS_ONE + sx, y * POS_ONE + sy, 0, 0,
 						H.MERCURY if mercury else H.WATER, LIQUID, SPAWN, e_mercury if mercury else e_water)
+					slot += 1
+
+
+static func _fill_thin_layer(solver: LiquidTwinSolver) -> void:
+	## The thin light layer: the header's lattice all mercury, except the
+	## first THIN_WATERS slots (the upper sub-row) of each cell of the
+	## surface row TOP_ROW, which are water; each particle at its own
+	## ambient energy, velocity 0.
+	var props := L.props()
+	var world := CellWorld.new(WIDTH, HEIGHT)
+	var e_water := world.ambient_energy_of(SPAWN, H.WATER, props)
+	var e_mercury := world.ambient_energy_of(SPAWN, H.MERCURY, props)
+	for y in range(TOP_ROW, BOTTOM_ROW + 1):
+		for x in range(1, WIDTH - 1):
+			var slot := 0
+			for sy in SUB_Y:
+				for sx in SUB_X:
+					var water := y == TOP_ROW and slot < THIN_WATERS
+					L.add(solver.state, x * POS_ONE + sx, y * POS_ONE + sy, 0, 0,
+						H.WATER if water else H.MERCURY, LIQUID, SPAWN, e_water if water else e_mercury)
 					slot += 1
 
 
@@ -599,6 +633,86 @@ static func _scene_test(test_name: String, scene: int, pin_rest: int, pin_hash: 
 		pin_rest, pin_hash, amount_expected, pin_live, pin_above, TOP_ROW, pin_row, pin_rest, pin_rest + SUBSTEPS,
 		rest, cold_hash, displaced, _amount_total(s), s.live, above, row, str(cold_counts), held_hash, str(held_counts)]
 	return H.result(test_name, ok, msg)
+
+
+static func _test_twin_thin_light_layer_rests() -> Dictionary:
+	## Ruling R61 of 2026-11-10 at the solver's level (design 6.6 as
+	## amended that day; stage 13b's afloat clause): a mercury pool with a
+	## little water in its top cells comes to rest. The pool of the header
+	## all mercury, with two waters in the upper sub-row of each of the six
+	## cells of the surface row, 336 particles (324 mercury and 12 water)
+	## from p = 0. A water there is a minority lighter than its medium (two
+	## waters, 262_144, against six mercury particles, 786_432), in the top
+	## FLUID cell of its column: row 3 above it is empty, typed AIR. Its
+	## term is -3033 (buoyancy_quantum), and above the top FLUID cell there
+	## is no liquid to rise through: it is afloat, the push is 0, nothing
+	## is stored, and through rests_in_medium it weighs as mercury, so the
+	## projection reads a pool of one liquid. So the pool can rest: the
+	## cold start moves it (the hash after the first substep differs from
+	## the start's and particles sit elsewhere at rest, the vacuity guard),
+	## the flag clears at substep THIN_REST with the hash THIN_HASH (both
+	## pinned by replay), the next THIN_TICKS ticks are skipped whole with
+	## the hash unchanged (counts [rest, 1200]), and a skip-off twin run
+	## rest + 12 substeps holds the same hash (the fixed point, exact P5: a
+	## substep that stores nothing leaves the next one the same state, so
+	## the tick after rest stands for every later one; counts [rest + 12,
+	## 0]). At rest every water is still in the surface row and no
+	## particle has a velocity. Before the ruling the waters took -3033 in
+	## every substep, left their cells for the AIR row and fell back, and
+	## the verdict was never clear (probe 15 of Task 14's probe log). No
+	## rest within REST_LIMIT reads -1, and the skip checks are not run.
+	## Break: drop the afloat clause (rest reads -1), give it to gas alone
+	## or hold only under an obstacle (the same), or change any stage's law
+	## (the hash moves).
+	var cold := _fresh()
+	_fill_thin_layer(cold)
+	var s := cold.state
+	var start := s.particles.duplicate()
+	var hash_start := cold.state_hash()
+	var hash_first := 0
+	var rest := -1
+	for k in range(REST_LIMIT):
+		cold.run_substeps(k, 1)
+		if k == 0:
+			hash_first = cold.state_hash()
+		if s.changed[1 - s.flag] == 0:
+			rest = k + 1
+			break
+	var cold_hash := cold.state_hash()
+	var displaced := _displaced(s, start)
+	var waters := 0
+	var strayed := 0
+	var moving := 0
+	for i in range(s.live):
+		if s.particle(i, LiquidConstants.W_SUBSTANCE) == H.WATER:
+			waters += 1
+			if _row(s, i) != TOP_ROW:
+				strayed += 1
+		if s.particle(i, LiquidConstants.W_VEL_X) != 0 or s.particle(i, LiquidConstants.W_VEL_Y) != 0:
+			moving += 1
+	var later_hash := 0
+	var cold_counts: Array[int] = [-1, -1]
+	var held_hash := 0
+	var held_counts: Array[int] = [-1, -1]
+	if rest > 0:
+		cold.run_substeps(rest, THIN_TICKS * SUBSTEPS)
+		later_hash = cold.state_hash()
+		cold_counts = [cold.substeps_run(), cold.substeps_skipped()]
+		var held := _fresh()
+		_fill_thin_layer(held)
+		held.skip_enabled = false
+		held.run_substeps(0, rest + SUBSTEPS)
+		held_hash = held.state_hash()
+		held_counts = [held.substeps_run(), held.substeps_skipped()]
+	var ok := (s.live == PARTICLES and waters == 6 * THIN_WATERS and rest == THIN_REST and cold_hash == THIN_HASH
+		and hash_first != hash_start and displaced > 0 and strayed == 0 and moving == 0
+		and later_hash == THIN_HASH and cold_counts == [THIN_REST, THIN_TICKS * SUBSTEPS]
+		and held_hash == THIN_HASH and held_counts == [THIN_REST + SUBSTEPS, 0])
+	var msg := "expected %d particles, %d of them water, the cold start resting at substep %d with hash %d after a first substep that moved it and particles displaced, no water out of the surface row and no particle moving, the same hash after %d more ticks with counts [%d, %d]; the skip-off twin at that hash with counts [%d, 0]; got %d particles, %d water, rest %d, hash %d, moved %s, displaced %d, strayed %d, moving %d, later hash %d, counts %s; skip-off hash %d, counts %s" % [
+		PARTICLES, 6 * THIN_WATERS, THIN_REST, THIN_HASH, THIN_TICKS, THIN_REST, THIN_TICKS * SUBSTEPS, THIN_REST + SUBSTEPS,
+		s.live, waters, rest, cold_hash, str(hash_first != hash_start), displaced, strayed, moving, later_hash, str(cold_counts),
+		held_hash, str(held_counts)]
+	return H.result("twin_thin_light_layer_rests", ok, msg)
 
 
 static func _test_twin_splash_rests() -> Dictionary:

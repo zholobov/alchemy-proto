@@ -14,7 +14,9 @@ extends RefCounted
 ## (LiqMass), each particle loading its cell with its own density or, when
 ## it is the medium's substance or the layer it pushes toward supports it,
 ## the medium's, and stage 3c (LiqDensity) derives mass, rho, inv_rho and
-## the type from it.
+## the type from it; since ruling R61 of 2026-11-10 a rising particle that
+## is not gas is supported under a cell typed AIR as well (afloat), and
+## weighs as its medium there.
 
 const H := preload("res://tests/unit/cell_test_helpers.gd")
 const L := preload("res://tests/unit/liquid_test_helpers.gd")
@@ -42,6 +44,7 @@ static func run_tests() -> Array:
 		_test_normalise_mass_exact_sum_range(),
 		_test_normalise_dominant_substance(),
 		_test_mass_supported_loads_medium(),
+		_test_mass_afloat_loads_medium(),
 	]
 
 
@@ -473,7 +476,8 @@ static func _test_normalise_two_fills_bubble() -> Dictionary:
 	## same: fill_liquid = 7 * 131_072 = 917_504 (the bubble excluded),
 	## fill_all = 8 * 131_072 = 1_048_576 (included); the bubble is a
 	## minority the layer above does not support (that cell is empty, not
-	## full, so its push is not carried, ruling R24), so stage 3b loads the
+	## full, so its push is not carried, ruling R24; and a gas particle is
+	## never afloat under an AIR cell, ruling R61), so stage 3b loads the
 	## cell with its own density: mass = (7 * 131_072 * 1_048_576 + 131_072
 	## * 629) >> 20 =
 	## (962_072_674_304 + 82_444_288) >> 20 = 962_155_118_592 >> 20 =
@@ -721,15 +725,19 @@ static func _test_mass_supported_loads_medium() -> Dictionary:
 	## majority is not heavier than it (1_048_576 <= 1_048_576), supported,
 	## so it counts as mercury: the cell reads as the pure one, (3456, 0),
 	## 14_155_776 and 4854. Cell (3, 2) = 13: one water and seven mercury
-	## particles under the empty cell (3, 1): not supported, its own
-	## density: 7 * 432 * 2^32 + 32 * 2^32 = 3056 * 2^32, the words (3056,
+	## particles under cell (3, 1) = 8, four waters, fill_all 4 * 131_072 =
+	## 524_288 = FLUID_FILL_Q, a FLUID cell that is not full: not supported
+	## (the water rises into it; under an empty cell it would be afloat,
+	## ruling R61 of 2026-11-10: mass_afloat_loads_medium; before that
+	## ruling this cell lay under an empty one with the same figures), its
+	## own density: 7 * 432 * 2^32 + 32 * 2^32 = 3056 * 2^32, the words (3056,
 	## 0), mass 12_517_376, rho 12_517_376, inv_rho 2^36 / 12_517_376 =
 	## 5489 (5489.9). The predicate reads true for the supported mercury of
 	## cell 16, false for the unsupported one of cell 6 and true for a
 	## water of cell 6 (the majority); stage 13b after 3c then stores +3033
 	## for cell 6's mercury alone among the four tracers (cell 16's and
 	## cell 12's water are supported, cell 13's water is unsupported and
-	## rises at -3033): every cell here is full and FLUID. Break: count
+	## rises at -3033): every mixed cell here is full and FLUID. Break: count
 	## every particle at its own density (cells 16 and 12 read 2_686_976
 	## and 12_517_376), count every minority at the medium's (cells 6 and
 	## 13 read 1_048_576 and 14_155_776), test the support without the
@@ -754,6 +762,8 @@ static func _test_mass_supported_loads_medium() -> Dictionary:
 		L.add(s, POS_ONE + HALF, 2 * POS_ONE + HALF, 0, 0, H.WATER, LIQUID, SPAWN, 0)
 		L.add(s, 2 * POS_ONE + HALF, POS_ONE + HALF, 0, 0, H.WATER, LIQUID, SPAWN, 0)
 		L.add(s, 2 * POS_ONE + HALF, 3 * POS_ONE + HALF, 0, 0, H.MERCURY, LIQUID, SPAWN, 0)
+	for _k in range(4):
+		L.add(s, 3 * POS_ONE + HALF, POS_ONE + HALF, 0, 0, H.WATER, LIQUID, SPAWN, 0)
 	LiqClear.run(s)
 	LiqCellLists.run(s)
 	LiqP2g.run(s)
@@ -770,7 +780,7 @@ static func _test_mass_supported_loads_medium() -> Dictionary:
 		s.cell_mass_hi[17], s.cell_mass_lo[17], s.mass[17], s.rho[17], s.inv_rho[17], s.type[17],
 		s.cell_mass_hi[12], s.cell_mass_lo[12], s.mass[12], s.rho[12], s.inv_rho[12], s.type[12],
 		s.cell_mass_hi[13], s.cell_mass_lo[13], s.mass[13], s.rho[13], s.inv_rho[13], s.type[13],
-		s.mass[11], s.mass[7],
+		s.mass[11], s.mass[7], s.fill_all[8], s.type[8],
 		s.particle(hg_floor, LiquidConstants.W_VEL_Y), s.particle(hg_over_water, LiquidConstants.W_VEL_Y),
 		s.particle(water_6, LiquidConstants.W_VEL_Y), s.particle(water_supported, LiquidConstants.W_VEL_Y),
 		s.particle(water_free, LiquidConstants.W_VEL_Y),
@@ -781,11 +791,98 @@ static func _test_mass_supported_loads_medium() -> Dictionary:
 		3456, 0, 14_155_776, 14_155_776, 4854, LiquidConstants.TYPE_FLUID,
 		3456, 0, 14_155_776, 14_155_776, 4854, LiquidConstants.TYPE_FLUID,
 		3056, 0, 12_517_376, 12_517_376, 5489, LiquidConstants.TYPE_FLUID,
-		1_048_576, 1_048_576,
+		1_048_576, 1_048_576, 524_288, LiquidConstants.TYPE_FLUID,
 		0, 3033, 0, 0, -3033,
 	]
 	var expected_predicate: Array[bool] = [true, false, true, true, false]
 	var ok := got == expected and predicate == expected_predicate
-	var msg := "expected [cell 16's mass words, mass, rho, inv_rho, type; cell 6's; cell 17's; cell 12's; cell 13's; the mass of the pure water cells 11 and 7; the vel_y after stage 13b of the floor mercury, the mercury over water, a water of cell 6, the supported water of cell 12, the free water of cell 13] = %s with the predicate %s for those five; got %s, predicate %s" % [
+	var msg := "expected [cell 16's mass words, mass, rho, inv_rho, type; cell 6's; cell 17's; cell 12's; cell 13's; the mass of the pure water cells 11 and 7, the fill_all and type of cell 8 over cell 13; the vel_y after stage 13b of the floor mercury, the mercury over water, a water of cell 6, the supported water of cell 12, the free water of cell 13] = %s with the predicate %s for those five; got %s, predicate %s" % [
 		str(expected), str(expected_predicate), str(got), str(predicate)]
 	return H.result("mass_supported_loads_medium", ok, msg)
+
+
+static func _test_mass_afloat_loads_medium() -> Dictionary:
+	## Ruling R61 of 2026-11-10 on the mass side (R24: one predicate for
+	## stages 3b and 13b): a rising particle that is not gas, under a cell
+	## typed AIR, is afloat; it is supported, so it loads its cell with the
+	## medium's density and takes no push. A 7x5 state, every particle
+	## SPAWN_AMOUNT_Q = 131_072 at its cell's centre at velocity 0, stages
+	## 1 to 3c. Five mixed cells in row 2, (x, 2) = 14 + x, each one tracer
+	## and seven particles of its medium, under cell (x, 1) = 7 + x; row 3
+	## is empty. Column 1: one water and seven mercury particles under the
+	## empty cell: the water is afloat and counts as mercury, the cell
+	## reads as the pure one, 8 * 131_072 * 14_155_776 = 3456 * 2^32, the
+	## words (3456, 0), mass 14_155_776, rho 14_155_776, inv_rho 2^36 /
+	## 14_155_776 = 4854 (4854.5). Column 2: the same cell under four
+	## waters (fill_all 524_288 = FLUID_FILL_Q, FLUID and not full): the
+	## water is pushed into that cell, not supported, its own density: 7 *
+	## 432 * 2^32 + 32 * 2^32 = 3056 * 2^32, the words (3056, 0), mass
+	## 12_517_376, rho 12_517_376, inv_rho 5489 (mass_supported_loads_medium
+	## derives them). Column 3: one ash sediment (KIND_SEDIMENT, density_q
+	## 524_288) and seven waters under the empty cell: afloat, counts as
+	## water: 8 * 131_072 * 1_048_576 = 2^40, the words (256, 0), mass
+	## 1_048_576, rho 1_048_576, inv_rho 65_536. Column 4: the same cell
+	## under four waters: its own density: 7 * 131_072 * 1_048_576 + 131_072
+	## * 524_288 = 14 * 2^36 + 2^36 = 15 * 2^36 = 240 * 2^32, the words
+	## (240, 0), mass 15 * 2^36 >> 20 = 15 * 65_536 = 983_040, rho 983_040,
+	## inv_rho 2^36 / 983_040 = 69_905 (983_040 * 69_905 = 68_719_411_200,
+	## 65_536 under 2^36). Column 5: one steam bubble (KIND_GAS) and seven
+	## waters under the empty cell: a gas particle is never afloat, its own
+	## density: the words (224, 82_444_288), mass 917_582, rho 917_582,
+	## inv_rho 74_891 (normalise_two_fills_bubble derives them). The
+	## predicate reads true, false, true, false, false for the five
+	## tracers, and stage 13b after 3c stores -3033, -1638 and -3274 for
+	## the three it reads false for and nothing for the two afloat: a
+	## particle counted as its medium gets no push and a pushed particle
+	## counts as itself. The state is fresh, so its type array is all 0 =
+	## TYPE_AIR when stage 3b runs and stage 3c stores the types after it:
+	## a predicate that read the stored type would call columns 2 and 4
+	## afloat in 3b (14_155_776 and 1_048_576) and push them in 13b. Break:
+	## that; count an afloat particle at its own density (columns 1 and 3
+	## read 12_517_376 and 983_040); hold the bubble (column 5 reads
+	## 1_048_576); or hold under any cell that is not full (columns 2 and
+	## 4 read 14_155_776 and 1_048_576).
+	var s := L.state(7, 5)
+	var tracers: Array[int] = []
+	var subs: Array[int] = [H.WATER, H.WATER, H.ASH, H.ASH, H.STEAM]
+	var kinds: Array[int] = [LIQUID, LIQUID, SEDIMENT, SEDIMENT, GAS]
+	var media: Array[int] = [H.MERCURY, H.MERCURY, H.WATER, H.WATER, H.WATER]
+	for k in range(5):
+		var x_q := (k + 1) * POS_ONE + HALF
+		tracers.append(L.add(s, x_q, 2 * POS_ONE + HALF, 0, 0, subs[k], kinds[k], SPAWN, 0))
+		for _n in range(7):
+			L.add(s, x_q, 2 * POS_ONE + HALF, 0, 0, media[k], LIQUID, SPAWN, 0)
+		if k == 1 or k == 3:
+			for _n in range(4):
+				L.add(s, x_q, POS_ONE + HALF, 0, 0, H.WATER, LIQUID, SPAWN, 0)
+	var type_at_3b := s.type.duplicate()
+	LiqClear.run(s)
+	LiqCellLists.run(s)
+	LiqP2g.run(s)
+	LiqNormalise.run(s)
+	LiqMass.run(s)
+	var stale := s.type == type_at_3b and L.sum_of(s.type) == 0
+	LiqDensity.run(s)
+	var predicate: Array[bool] = []
+	for k in range(5):
+		predicate.append(LiqBuoyancy.rests_in_medium(s, tracers[k]))
+	LiqBuoyancy.run(s)
+	var got: Array[int] = []
+	for k in range(5):
+		var c := 15 + k
+		got.append_array([s.cell_mass_hi[c], s.cell_mass_lo[c], s.mass[c], s.rho[c], s.inv_rho[c], s.type[c],
+			s.fill_all[c - 7], s.type[c - 7], s.particle(tracers[k], LiquidConstants.W_VEL_Y)])
+	var fluid := LiquidConstants.TYPE_FLUID
+	var air := LiquidConstants.TYPE_AIR
+	var expected: Array[int] = [
+		3456, 0, 14_155_776, 14_155_776, 4854, fluid, 0, air, 0,
+		3056, 0, 12_517_376, 12_517_376, 5489, fluid, 524_288, fluid, -3033,
+		256, 0, 1_048_576, 1_048_576, 65_536, fluid, 0, air, 0,
+		240, 0, 983_040, 983_040, 69_905, fluid, 524_288, fluid, -1638,
+		224, 82_444_288, 917_582, 917_582, 74_891, fluid, 0, air, -3274,
+	]
+	var expected_predicate: Array[bool] = [true, false, true, false, false]
+	var ok := got == expected and predicate == expected_predicate and stale
+	var msg := "expected, per column, [the mixed cell's mass words, mass, rho, inv_rho, type; the fill_all and type of the cell above it; the tracer's vel_y after stage 13b] = %s with the predicate %s and the type array still all TYPE_AIR after stage 3b; got %s, predicate %s, stale %s" % [
+		str(expected), str(expected_predicate), str(got), str(predicate), str(stale)]
+	return H.result("mass_afloat_loads_medium", ok, msg)

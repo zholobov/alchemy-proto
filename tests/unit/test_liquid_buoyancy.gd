@@ -2,8 +2,9 @@ class_name TestLiquidBuoyancy
 extends RefCounted
 ## Unit tests for stage 13b, the Archimedes law on the particle (liquids
 ## design 2026-11-02, 6.1 stage 13b and 6.6 as amended 2026-11-08 and
-## 2026-11-09 after probe 1 and the stage's reviews; rulings R20, R22 and
-## R23 of the plan's ledger; plan Task 9b): every live particle in a
+## 2026-11-09 after probe 1 and the stage's reviews and 2026-11-10 by
+## ruling R61; rulings R20, R22, R23 and R61 of the plan's ledger; plan
+## Task 9b and Task 14's fix round 3): every live particle in a
 ## TYPE_FLUID cell adds div_oriented_i64(GRAVITY_SUBSTEP_Q * (rho_self -
 ## rho_amb), max(rho_self, rho_amb)) to vel_y, then the cap, with rho_self
 ## its substance's density_q and rho_amb the density_q of its cell's
@@ -13,15 +14,20 @@ extends RefCounted
 ## into supports it (R22 on the destination's majority: the term is 0 and
 ## nothing is stored when the cell below a sinking particle or above a
 ## rising one is off the grid, an obstacle, or full and its majority not
-## lighter, or not heavier, than the particle). Every expected value is an
+## lighter, or not heavier, than the particle; and, R61, when the cell
+## above a rising particle that is not gas is typed AIR: it is afloat at
+## the top of its column's liquid). Every expected value is an
 ## integer derived by hand in its test's comment (exact T1) on a state of
 ## a few cells (design 9), stages 1 to 3 then the stage, and the range row
 ## of the ruling is driven at both ends (exact T3). The fixture's
 ## densities (CellTestHelpers): water 1_048_576, steam 629, mercury
 ## 14_155_776, ids 4, 5 and 8, each SPAWN_AMOUNT_Q = 131_072 per particle
 ## unless the test says otherwise. The law tests put their mixed cells
-## between empty cells, where no support applies; the support test puts
-## them against full layers and the ring.
+## where no support applies: between empty cells, and the one whose
+## minority is a rising liquid under a FLUID cell that is not full (under
+## an empty cell that liquid is afloat, R61); the support test puts them
+## against full layers and the ring, and the afloat test under AIR cells
+## and under FLUID ones.
 
 const H := preload("res://tests/unit/cell_test_helpers.gd")
 const L := preload("res://tests/unit/liquid_test_helpers.gd")
@@ -34,6 +40,7 @@ const GRAVITY := LiquidConstants.GRAVITY_SUBSTEP_Q
 const CAP := LiquidConstants.VEL_CAP_Q
 const LIQUID := LiquidConstants.KIND_LIQUID
 const GAS := LiquidConstants.KIND_GAS
+const SEDIMENT := LiquidConstants.KIND_SEDIMENT
 const FLUID := LiquidConstants.TYPE_FLUID
 const W_VEL_X := LiquidConstants.W_VEL_X
 const W_VEL_Y := LiquidConstants.W_VEL_Y
@@ -44,6 +51,7 @@ static func run_tests() -> Array:
 		_test_buoyancy_quantum(),
 		_test_buoyancy_range_bound(),
 		_test_buoyancy_supported_by_layer(),
+		_test_buoyancy_afloat_at_surface(),
 	]
 
 
@@ -80,8 +88,14 @@ static func _mixed_cells(s: LiquidState, steam_vy: int, mercury_vy: int) -> Arra
 	## particle (vel_x 1234, vel_y steam_vy); cell B = (2, 2) = 14: seven
 	## waters and a mercury particle (vel_y mercury_vy); cell C = (3, 2) =
 	## 15: one water and seven mercury particles; every particle
-	## SPAWN_AMOUNT_Q at its cell's centre, the rest at velocity 0; the
-	## cells above and below the three are empty, so no support applies.
+	## SPAWN_AMOUNT_Q at its cell's centre, the rest at velocity 0. The
+	## cells above and below A and B are empty and so is the cell below C;
+	## the cell above C, (3, 1) = 9, holds four waters, fill_all 524_288 =
+	## FLUID_FILL_Q, a FLUID cell that is not full, so no support applies to
+	## any of the three tracers: the steam is gas and never afloat, the
+	## mercury sinks toward an empty cell, and C's water rises toward a
+	## FLUID cell that is not full (under an empty cell it would be afloat,
+	## ruling R61: buoyancy_afloat_at_surface).
 	## Returns [the steam's index, A's first water, its last, the mercury's,
 	## B's first water, its last, C's water, C's first mercury, its last].
 	var a := _centre(1, 2)
@@ -96,6 +110,7 @@ static func _mixed_cells(s: LiquidState, steam_vy: int, mercury_vy: int) -> Arra
 	out.append(_add_n(s, 3, 2, 1, H.WATER, LIQUID, SPAWN, 0))
 	var first_c := _add_n(s, 3, 2, 7, H.MERCURY, LIQUID, SPAWN, 0)
 	out.append_array([first_c, first_c + 6])
+	_add_n(s, 3, 1, 4, H.WATER, LIQUID, SPAWN, 0)
 	return out
 
 
@@ -119,8 +134,12 @@ static func _test_buoyancy_quantum() -> Dictionary:
 	## = g * (rho_self - rho_amb) / max(rho_self, rho_amb), rho_amb the
 	## density_q of the cell's dominant substance, the quotient by
 	## orientation, added to vel_y and capped, where no layer supports the
-	## particle (the cells above and below the mixed cells are empty; the
-	## support is buoyancy_supported_by_layer's). (a) A 6x5 state, stages 1
+	## particle (the cells above and below A and B and the cell below C are
+	## empty, and the cell above C holds four waters, FLUID and not full;
+	## the support is buoyancy_supported_by_layer's and, for a rising
+	## particle under an AIR cell, buoyancy_afloat_at_surface's: before
+	## ruling R61 C lay under an empty cell and read the same -3033, which
+	## R61 takes away there and keeps here). (a) A 6x5 state, stages 1
 	## to 3 then the stage. Cell A = (1, 2) = 13 holds seven waters and a
 	## steam particle of SPAWN_AMOUNT_Q each: water's 917_504 outweighs the
 	## steam's 131_072, so dominant[13] = WATER and rho_amb = 1_048_576;
@@ -136,7 +155,9 @@ static func _test_buoyancy_quantum() -> Dictionary:
 	## (3, 2) = 15 holds one water and seven mercury particles: dominant
 	## MERCURY, rho_amb 14_155_776; the water gets div_oriented_i64(3276 *
 	## (1_048_576 - 14_155_776), 14_155_776) = -(42_939_187_200 /
-	## 14_155_776) = -3033, upward; each mercury particle 0. Cell (4, 1) =
+	## 14_155_776) = -3033, upward, into cell (3, 1) = 9 above it, whose
+	## four waters make fill_all 4 * 131_072 = 524_288, FLUID and under
+	## FRAC_ONE; each mercury particle 0. Cell (4, 1) =
 	## 10 holds eight waters: dominant WATER, rho_amb its own, the term 0
 	## and nothing stored. Cell (4, 2) = 16 holds seven steam particles, a
 	## FLUID cell of one gas (fill_all 917_504 >= FLUID_FILL_Q): dominant
@@ -176,6 +197,7 @@ static func _test_buoyancy_quantum() -> Dictionary:
 	LiqBuoyancy.run(s)
 	var got: Array[int] = [
 		s.dominant[13], s.dominant[14], s.dominant[15], s.dominant[10], s.dominant[16], s.type[22], s.fill_all[16],
+		s.type[9], s.fill_all[9],
 		s.particle(mixed[0], W_VEL_Y), s.particle(mixed[0], W_VEL_X),
 		s.particle(mixed[1], W_VEL_Y), s.particle(mixed[2], W_VEL_Y),
 		s.particle(mixed[3], W_VEL_Y), s.particle(mixed[4], W_VEL_Y), s.particle(mixed[5], W_VEL_Y),
@@ -198,6 +220,7 @@ static func _test_buoyancy_quantum() -> Dictionary:
 	got.append_array([u.particle(capped[0], W_VEL_Y), u.particle(capped[3], W_VEL_Y)])
 	var expected: Array[int] = [
 		H.WATER, H.WATER, H.MERCURY, H.WATER, H.STEAM, LiquidConstants.TYPE_AIR, 917_504,
+		FLUID, 524_288,
 		-3274, 1234,
 		0, 0,
 		3033, 0, 0,
@@ -210,7 +233,7 @@ static func _test_buoyancy_quantum() -> Dictionary:
 		-CAP, CAP,
 	]
 	var ok := got == expected
-	var msg := "expected [dominant of cells 13, 14, 15, 10 and 16, the type of cell 22, cell 16's fill_all; the steam's vel_y and vel_x, two waters of A; the mercury's vel_y, two waters of B; C's water and two of its mercury; two waters of cell 10; two steam of cell 16; the AIR cell's water and steam; the flag before and after; the plain state's flag and four vel_y; the capped steam and mercury] = %s; got %s" % [
+	var msg := "expected [dominant of cells 13, 14, 15, 10 and 16, the type of cell 22, cell 16's fill_all; the type and fill_all of cell 9 above C; the steam's vel_y and vel_x, two waters of A; the mercury's vel_y, two waters of B; C's water and two of its mercury; two waters of cell 10; two steam of cell 16; the AIR cell's water and steam; the flag before and after; the plain state's flag and four vel_y; the capped steam and mercury] = %s; got %s" % [
 		str(expected), str(got)]
 	return H.result("buoyancy_quantum", ok, msg)
 
@@ -224,7 +247,9 @@ static func _test_buoyancy_range_bound() -> Dictionary:
 	## |rho_self - rho_amb| never exceeds max(rho_self, rho_amb), so vel_y
 	## plus the term fits a word before the cap. Driven at both ends on a
 	## 4x5 state (the two cells in row 2, empty cells above and below them,
-	## so no support applies), stages 1 to 3 then the stage. Cell (1, 2) =
+	## so no support applies: the sinking mercury's destination is empty,
+	## and the rising particle is steam, a gas, which is never afloat,
+	## ruling R61), stages 1 to 3 then the stage. Cell (1, 2) =
 	## 9: eight steam particles of SPAWN_AMOUNT_Q and a mercury particle of
 	## amount 1: dominant STEAM (1_048_576 against 1), rho_amb 629,
 	## fill_all 1_048_577, a FLUID cell; the mercury particle gets
@@ -413,3 +438,142 @@ static func _test_buoyancy_supported_by_layer() -> Dictionary:
 	var msg := "expected [(a) live, FLUID cells, dominant of M_a, dominant and fill_all of P_a, dominant of N_c, dominant and fill_all of S_f, the two opened ring cells; the vel_y of M_a's mercury and water, M_off's, M_top's, N_c's water and mercury, M_e's, S_f's steam, M_f's steam and water; the flag; (b) fill_all and dominant of Q_g, of Q_h, dominant of T; the vel_y of M_b's mercury, its water, W_b's water, N_d's water and mercury, P_d's mercury, M_g's mercury, Q_g's mercury, M_h's steam and water, Q_h's steam, two of T's mercury and two of its waters; the flag] = %s with (a)'s particle buffer unchanged; got %s, unchanged %s" % [
 		str(expected), str(got), str(unchanged)]
 	return H.result("buoyancy_supported_by_layer", ok, msg)
+
+
+static func _afloat_column(s: LiquidState, x: int, medium: int, tracer_sub: int, tracer_kind: int, above: int) -> Array[int]:
+	## Column x of the afloat fixture, every particle at its cell's centre
+	## at velocity 0: the mixed cell (x, 2) holds one tracer of tracer_sub
+	## and tracer_kind and seven particles of medium (KIND_LIQUID), all of
+	## SPAWN_AMOUNT_Q, and the cell (x, 1) above it is laid by above: 0
+	## empty; 1 three waters and one water of SPAWN_AMOUNT_Q - 1, fill_all
+	## 524_287, one quantum under FLUID_FILL_Q; 2 four waters, 524_288,
+	## FLUID_FILL_Q exactly; 3 eight waters, a full cell; 4 four steam
+	## particles (KIND_GAS), fill_all 524_288 with no fill_liquid. Returns
+	## [the tracer's index, the mixed cell's first medium particle].
+	var tracer := _add_n(s, x, 2, 1, tracer_sub, tracer_kind, SPAWN, 0)
+	var first := _add_n(s, x, 2, 7, medium, LIQUID, SPAWN, 0)
+	match above:
+		1:
+			_add_n(s, x, 1, 3, H.WATER, LIQUID, SPAWN, 0)
+			_add_n(s, x, 1, 1, H.WATER, LIQUID, SPAWN - 1, 0)
+		2:
+			_add_n(s, x, 1, 4, H.WATER, LIQUID, SPAWN, 0)
+		3:
+			_add_n(s, x, 1, 8, H.WATER, LIQUID, SPAWN, 0)
+		4:
+			_add_n(s, x, 1, 4, H.STEAM, GAS, SPAWN, 0)
+	return [tracer, first]
+
+
+static func _test_buoyancy_afloat_at_surface() -> Dictionary:
+	## The afloat clause of the support rule (ruling R61 of 2026-11-10,
+	## amending R22 and R23): a rising particle that is not gas is supported
+	## when the cell above it is typed AIR, which is no obstacle and
+	## fill_all under FLUID_FILL_Q (stage 3c's rule, read from the fill:
+	## stage 3b asks the same predicate before 3c stores the type). It is
+	## afloat at the top of its column's liquid: buoyancy lifts a particle
+	## through liquid, and above the top FLUID cell there is none. It takes
+	## no push and, through rests_in_medium, weighs as its medium (R24). A
+	## gas particle is never afloat (it leaves through the surface), so its
+	## push stands. Under a FLUID cell that is not full the push stands for
+	## every kind (the particle rises into that cell and is afloat there),
+	## and under a full cell R22's clause decides as before. (a) A 15x5
+	## state, stages 1 to 3 then the stage, every particle SPAWN_AMOUNT_Q =
+	## 131_072 at its cell's centre at velocity 0. Thirteen mixed cells in
+	## row 2, (x, 2) = 30 + x, each one tracer and seven particles of its
+	## medium, under cell (x, 1) = 15 + x; row 3 is empty. Three tracers:
+	## water in mercury (N, KIND_LIQUID: the term is -3033,
+	## buoyancy_quantum derives it); ash sediment in water (A,
+	## KIND_SEDIMENT, ash's density_q 524_288: div_oriented_i64(3276 *
+	## (524_288 - 1_048_576), 1_048_576) = -(3276 * 524_288 / 1_048_576) =
+	## -1638 exactly); steam in water (S, KIND_GAS: -3274). Five cells
+	## above: empty, fill_all 0, AIR; three waters and one of 131_071,
+	## fill_all 3 * 131_072 + 131_071 = 524_287, one quantum under
+	## FLUID_FILL_Q = 524_288, AIR; four waters, 524_288, FLUID and not
+	## full; eight waters, 1_048_576, full; four steam particles, fill_all
+	## 524_288 and fill_liquid 0, FLUID (the type reads fill_all). Columns
+	## 1 to 5, N: under the empty cell and under 524_287 the water is
+	## afloat, 0; under four waters it is pushed, -3033; under the full
+	## water cell 0 as before the ruling (full, and its majority not
+	## heavier than the particle, R22); under the four steam particles
+	## -3033 (FLUID, not full). Columns 6 to 9, A: 0 under the empty cell
+	## and under 524_287; -1638 under four waters; -1638 under the full
+	## water cell (full, and its majority heavier: a light tracer still
+	## rises through a full column). Columns 10 to 13, S: -3274 in all four
+	## places, as before the ruling. rests_in_medium reads true for the
+	## five tracers held (columns 1, 2, 4, 6 and 7) and false for the eight
+	## pushed, and true for the first particle of every mixed cell's
+	## majority, which stores nothing. The stage stores the eight pushed
+	## tracers' vel_y and nothing else: eight words of the particle buffer
+	## differ, and the flag goes from 0 to 1. (b) The floating layer's
+	## fixed point: a state holding columns 1, 2, 4, 6 and 7 alone stores
+	## nothing, the buffer after the stage equals the buffer before it and
+	## the flag stays 0. Break: drop the clause (columns 1, 2, 6 and 7
+	## read -3033, -3033, -1638 and -1638, and (b) stores); drop the gas
+	## exception (columns 10 and 11 read 0); hold under any cell that is
+	## not full, the diagnostic S2 of Task 14's fix round 2 (columns 3, 5
+	## and 8 read 0); compare the fill with <= (the cells above columns 3,
+	## 5 and 8 hold exactly FLUID_FILL_Q: 0 there); or read fill_liquid
+	## for the fill (column 5 reads 0).
+	var s := L.state(15, 5)
+	var above: Array[int] = [0, 1, 2, 3, 4, 0, 1, 2, 3, 0, 1, 2, 3]
+	var tracers: Array[int] = []
+	var firsts: Array[int] = []
+	for k in range(13):
+		var pair: Array[int]
+		if k < 5:
+			pair = _afloat_column(s, k + 1, H.MERCURY, H.WATER, LIQUID, above[k])
+		elif k < 9:
+			pair = _afloat_column(s, k + 1, H.WATER, H.ASH, SEDIMENT, above[k])
+		else:
+			pair = _afloat_column(s, k + 1, H.WATER, H.STEAM, GAS, above[k])
+		tracers.append(pair[0])
+		firsts.append(pair[1])
+	_to_normalise(s)
+	var predicate: Array[bool] = []
+	var majority: Array[bool] = []
+	for k in range(13):
+		predicate.append(LiqBuoyancy.rests_in_medium(s, tracers[k]))
+		majority.append(LiqBuoyancy.rests_in_medium(s, firsts[k]))
+	var got: Array[int] = [s.dominant[31], s.dominant[36], s.dominant[40], s.fill_liquid[20]]
+	for k in range(13):
+		got.append_array([s.type[16 + k], s.fill_all[16 + k]])
+	var before := s.particles.duplicate()
+	var flag_before := s.changed[s.flag]
+	LiqBuoyancy.run(s)
+	for k in range(13):
+		got.append_array([s.particle(tracers[k], W_VEL_Y), s.particle(firsts[k], W_VEL_Y)])
+	var stores := 0
+	for w in range(before.size()):
+		if s.particles[w] != before[w]:
+			stores += 1
+	got.append_array([stores, flag_before, s.changed[s.flag]])
+	var t := L.state(15, 5)
+	_afloat_column(t, 1, H.MERCURY, H.WATER, LIQUID, 0)
+	_afloat_column(t, 2, H.MERCURY, H.WATER, LIQUID, 1)
+	_afloat_column(t, 4, H.MERCURY, H.WATER, LIQUID, 3)
+	_afloat_column(t, 6, H.WATER, H.ASH, SEDIMENT, 0)
+	_afloat_column(t, 7, H.WATER, H.ASH, SEDIMENT, 1)
+	_to_normalise(t)
+	var t_before := t.particles.duplicate()
+	LiqBuoyancy.run(t)
+	var fixed := t.particles == t_before and t.changed[t.flag] == 0
+	var air := LiquidConstants.TYPE_AIR
+	var expected: Array[int] = [
+		H.MERCURY, H.WATER, H.WATER, 0,
+		air, 0, air, 524_287, FLUID, 524_288, FLUID, 1_048_576, FLUID, 524_288,
+		air, 0, air, 524_287, FLUID, 524_288, FLUID, 1_048_576,
+		air, 0, air, 524_287, FLUID, 524_288, FLUID, 1_048_576,
+		0, 0, 0, 0, -3033, 0, 0, 0, -3033, 0,
+		0, 0, 0, 0, -1638, 0, -1638, 0,
+		-3274, 0, -3274, 0, -3274, 0, -3274, 0,
+		8, 0, 1,
+	]
+	var expected_predicate: Array[bool] = [true, true, false, true, false, true, true, false, false, false, false, false, false]
+	var all_true: Array[bool] = []
+	all_true.resize(13)
+	all_true.fill(true)
+	var ok := got == expected and predicate == expected_predicate and majority == all_true and fixed
+	var msg := "expected [dominant of the mixed cells of columns 1, 6 and 10, the fill_liquid of the steam cell over column 5; the type and fill_all of the cell above each of the 13 columns; each column's tracer's vel_y and a majority particle's; the words stored, the flag before and after] = %s, rests_in_medium of the tracers %s and of the majority particles all true, and the afloat state a fixed point; got %s, the tracers %s, the majority %s, fixed %s" % [
+		str(expected), str(expected_predicate), str(got), str(predicate), str(majority), str(fixed)]
+	return H.result("buoyancy_afloat_at_surface", ok, msg)
