@@ -1191,24 +1191,29 @@ static func _test_apply_mask_from_settled_powder() -> Dictionary:
 
 
 static func _test_kind_agrees() -> Dictionary:
-	## R51: the world stores no kind, a portion's kind is its substance's
-	## phase, and the build asserts LiquidBridge.kind_agrees for every
-	## entry it enters. The predicate: KIND_GAS (1) exactly for a gas-phase
-	## substance and KIND_SEDIMENT (2) exactly for a powder-phase one, which
-	## leaves KIND_LIQUID (0) to the liquid and solid phases. The fixture's
-	## substances 1 to 8 have the phases gas (air), powder (sand), powder
-	## (ash), liquid (water), gas (steam), solid (iron), powder (gravel) and
-	## liquid (mercury), SubstanceDef.Phase 3, 1, 1, 2, 3, 0, 1, 2. The
-	## table below holds, per substance, whether it agrees with kind 0, 1
-	## and 2: a gas phase [0, 1, 0], a powder phase [0, 0, 1], a liquid or
-	## solid phase [1, 0, 0]: one kind for each phase, 8 cells of 24 true.
-	## Break: drop the gas clause (a gas-phase substance then agrees with
-	## KIND_LIQUID and a liquid with KIND_GAS), drop the sediment clause (a
-	## powder-phase one agrees with KIND_LIQUID and a liquid with
-	## KIND_SEDIMENT), or join the clauses with "or" (air then agrees with
-	## KIND_LIQUID, sand with KIND_LIQUID, water with every kind).
+	## R51 as tightened by R60: the world stores no kind, a portion's kind
+	## is its substance's phase, and the build asserts
+	## LiquidBridge.kind_agrees for every entry it enters. The predicate is
+	## true exactly when the kind is the one the phase gives: KIND_LIQUID
+	## (0) for a liquid-phase substance, KIND_GAS (1) for a gas-phase one,
+	## KIND_SEDIMENT (2) for a powder-phase one; no kind agrees with a
+	## solid-phase substance and no value outside the three agrees with
+	## anything. The fixture's substances 1 to 8 have the phases gas (air),
+	## powder (sand), powder (ash), liquid (water), gas (steam), solid
+	## (iron), powder (gravel) and liquid (mercury), SubstanceDef.Phase 3,
+	## 1, 1, 2, 3, 0, 1, 2: each of the four phases. The table below holds,
+	## per substance, whether it agrees with the kinds -1, 0, 1, 2 and 3: a
+	## gas phase [0, 0, 1, 0, 0], a powder phase [0, 0, 0, 1, 0], a liquid
+	## phase [0, 1, 0, 0, 0], the solid phase [0, 0, 0, 0, 0]: 7 cells of
+	## 40 true.
+	## Break: leave KIND_LIQUID to every phase that is neither gas nor
+	## powder (R51's reading: iron then agrees with kind 0), judge the gas
+	## and sediment kinds alone (water, mercury and iron then agree with -1
+	## and 3), swap two phases' kinds, drop a phase's pair (it agrees with
+	## nothing), or let a phase without a pair agree (iron with every
+	## value).
 	var p := L.props()
-	var kinds: Array[int] = [KIND_LIQUID, KIND_GAS, KIND_SEDIMENT]
+	var kinds: Array[int] = [-1, KIND_LIQUID, KIND_GAS, KIND_SEDIMENT, 3]
 	var phases: Array[int] = []
 	var got: Array[int] = []
 	for sub in range(1, 9):
@@ -1217,18 +1222,19 @@ static func _test_kind_agrees() -> Dictionary:
 			got.append(1 if LiquidBridge.kind_agrees(p, sub, kind) else 0)
 	var want_phases: Array[int] = [3, 1, 1, 2, 3, 0, 1, 2]
 	var want: Array[int] = [
-		0, 1, 0,
-		0, 0, 1,
-		0, 0, 1,
-		1, 0, 0,
-		0, 1, 0,
-		1, 0, 0,
-		0, 0, 1,
-		1, 0, 0,
+		0, 0, 1, 0, 0,
+		0, 0, 0, 1, 0,
+		0, 0, 0, 1, 0,
+		0, 1, 0, 0, 0,
+		0, 0, 1, 0, 0,
+		0, 0, 0, 0, 0,
+		0, 0, 0, 1, 0,
+		0, 1, 0, 0, 0,
 	]
 	var enums_ok := (SubstanceDef.Phase.SOLID == 0 and SubstanceDef.Phase.POWDER == 1 and SubstanceDef.Phase.LIQUID == 2
-		and SubstanceDef.Phase.GAS == 3 and kinds == [0, 1, 2])
+		and SubstanceDef.Phase.GAS == 3 and kinds == [-1, 0, 1, 2, 3])
 	var ok := enums_ok and phases == want_phases and got == want
-	var msg := ("expected the phases %s of substances 1 to 8 and, per substance, [agrees with kind 0, 1, 2] as %s; got the "
-		+ "enums as expected: %s, phases %s, %s") % [str(want_phases), str(want), str(enums_ok), str(phases), str(got)]
+	var msg := ("expected the phases %s of substances 1 to 8 and, per substance, [agrees with kind -1, 0, 1, 2, 3] as "
+		+ "%s; got the enums as expected: %s, phases %s, %s") % [
+			str(want_phases), str(want), str(enums_ok), str(phases), str(got)]
 	return H.result("bridge_kind_agrees", ok, msg)

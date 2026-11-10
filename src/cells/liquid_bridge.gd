@@ -413,15 +413,21 @@ func _changed(cell: int) -> bool:
 
 
 static func kind_agrees(p_props: CellProps, sub: int, kind: int) -> bool:
-	## Whether a solver kind agrees with the phase of substance sub (R51):
-	## KIND_GAS exactly for a gas-phase substance and KIND_SEDIMENT exactly
-	## for a powder-phase one, which leaves KIND_LIQUID to the liquid and
-	## solid phases. The build asserts it for every merge slot and overflow
-	## entry it enters. The kinds are the solver's three; the predicate
-	## judges no other value.
-	var phase := p_props.phase[sub]
-	return ((kind == LiquidConstants.KIND_GAS) == (phase == SubstanceDef.Phase.GAS)
-		and (kind == LiquidConstants.KIND_SEDIMENT) == (phase == SubstanceDef.Phase.POWDER))
+	## Whether a solver kind is the one the phase of substance sub gives
+	## (R51 as tightened by R60): KIND_LIQUID for a liquid-phase substance,
+	## KIND_GAS for a gas-phase one, KIND_SEDIMENT for a powder-phase one.
+	## No kind agrees with a solid-phase substance (a solid is never
+	## liquid-owned) and no value outside the three agrees with anything.
+	## The build asserts it for every merge slot and overflow entry it
+	## enters.
+	match p_props.phase[sub]:
+		SubstanceDef.Phase.LIQUID:
+			return kind == LiquidConstants.KIND_LIQUID
+		SubstanceDef.Phase.GAS:
+			return kind == LiquidConstants.KIND_GAS
+		SubstanceDef.Phase.POWDER:
+			return kind == LiquidConstants.KIND_SEDIMENT
+	return false
 
 
 static func is_sediment(p_world: CellWorld, p_props: CellProps, i: int) -> bool:
