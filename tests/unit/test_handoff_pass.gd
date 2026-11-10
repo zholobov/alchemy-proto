@@ -1,16 +1,19 @@
 class_name TestHandoffPass
 extends RefCounted
 ## Unit tests for the handoff pass (liquids design 2026-11-02, 7.5; core
-## 6.3 in quanta; plan Task 14; rulings R37, R38 and R39). Sediment rest: a
-## liquid-owned portion of a powder-phase substance in a cell over an
-## obstacle (or over the grid's edge) whose readback velocity is under 8 *
-## REST_SPEED_Q on each axis moves to OWNER_POWDER and its remove is queued
-## on the bridge. Erosion: a settled powder cell beside a liquid cell
-## faster than the critical speed gives min(amount, EROSION_RATE_TICK_Q *
-## (v - v_crit) / v_crit) of its first powder portion to a sediment spawn
-## request in that neighbour, with the energy_share of the eroded fine
-## mass. Every expected quantum is derived by hand in its test's comment
-## from the chains of CellWorld and FixedMath (exact T1) and every
+## 6.3 in quanta; plan Task 14; rulings R37, R39 and R50 to R54). Sediment
+## rest: a liquid-owned portion of a powder-phase substance in a cell over
+## an obstacle (or over the grid's edge) whose readback velocity is under
+## 8 * REST_SPEED_Q on each axis moves to OWNER_POWDER and its remove is
+## queued on the bridge, unless the cell's own liquid is at least as dense
+## as the grain (R50 c). Erosion: a settled powder cell beside a liquid
+## cell faster than the critical speed gives min(amount,
+## EROSION_RATE_TICK_Q * (v - v_crit) / v_crit) of its first powder
+## portion to a sediment spawn request in that neighbour, with the
+## energy_share of the eroded fine mass; a powder no denser than the
+## neighbour's liquid has v_crit 0 and gives its whole portion at any
+## speed (R50 b). Every expected quantum is derived by hand in its test's
+## comment from the chains of CellWorld and FixedMath (exact T1) and every
 ## assertion is an integer equality. The fixtures: an 8x8 world with an
 ## iron ring and air ONE at ambient in every open cell (or a bare world
 ## without walls) and a LiquidBridge whose readback is built by hand, every
@@ -20,9 +23,9 @@ extends RefCounted
 ## LiquidTestHelpers.cauldron with the twin solver.
 ##
 ## The figures the erosion tests share. EROSION_K_Q squared is 52_428 *
-## 52_428 = 2_748_695_184. Sand (density_q 2_621_440) beside water ONE
-## alone (room_taking_density = mass_of(ONE, water) = 1_048_576): the
-## rational is 2_748_695_184 * (2_621_440 - 1_048_576 = 1_572_864) /
+## 52_428 = 2_748_695_184. Sand (density_q 2_621_440) beside clear water
+## (CellWorld.liquid_density 1_048_576, water's density_q, at any fill):
+## the rational is 2_748_695_184 * (2_621_440 - 1_048_576 = 1_572_864) /
 ## 1_048_576 = 2_748_695_184 * 3 / 2 = 4_123_042_776, and 64_210 squared
 ## is 4_122_924_100, 64_211 squared 4_123_052_521, so v_crit = 64_210. The
 ## pile cell [air ONE gas, sand ONE powder] at ambient: thermal masses
@@ -59,6 +62,9 @@ const ABOVE := 42
 const E_WATER := 4_800_512
 ## The ambient energy of the pile cell [air ONE gas, sand ONE powder].
 const E_PILE := 2_401_629
+## The two powders _boundary_props adds at the density of water.
+const SILT := 9
+const LOAM := 10
 ## The tick at which the round trip's grain rests and the state hash at
 ## that tick's hash point (CellTick.state_hash: the world's folded with the
 ## twin's), both pinned by replay at the commit of plan Task 14.
@@ -71,19 +77,22 @@ const ROUND_TICKS := 6
 static func run_tests() -> Array:
 	return [
 		_test_sediment_rests_to_powder(),
-		_test_sediment_refused_move_queues_nothing(),
-		_test_sediment_refused_portion_retried(),
+		_test_sediment_full_cell_rests_in_place(),
+		_test_sediment_light_grain_stays(),
 		_test_sediment_rest_marks_and_keeps_energy(),
 		_test_sediment_off_grid_bottom_rests(),
 		_test_sediment_speed_bounds(),
 		_test_sediment_dissolved_portion_stays(),
 		_test_sediment_reads_bridge_mask(),
+		_test_critical_speed(),
 		_test_erosion_quanta(),
 		_test_erosion_speed_threshold(),
-		_test_erosion_lighter_powder_never(),
+		_test_erosion_lighter_powder_floats(),
+		_test_erosion_fill_independent(),
 		_test_erosion_energy_share(),
 		_test_erosion_capped_by_amount(),
-		_test_erosion_emptied_cell_keeps_flag(),
+		_test_erosion_emptied_cell_clears_flag(),
+		_test_erosion_skips_dissolved_and_empty(),
 		_test_erosion_fastest_neighbour_and_tie(),
 		_test_erosion_neighbours_in_bounds(),
 		_test_erosion_needs_settled_and_liquid(),
@@ -261,22 +270,94 @@ static func _eroded_at(w: CellWorld, p: CellProps, vx: int, vy: int) -> Array[in
 	return out
 
 
-static func _around(cells: Array[int], amounts: Array[int], speeds: Array[int]) -> Array[int]:
+static func _around(p: CellProps, cells: Array[int], subs: Array[int], amounts: Array[int],
+		speeds: Array[int]) -> Array[int]:
 	## A settled sand pile ONE (beside the cell's air, at ambient) in cell
-	## (3, 5) = 43 of the ring world and water alone of amounts[k] at
-	## ambient in cells[k] with the readback velocity (speeds[k], 0), the
-	## pass run once: the requests' rows, then the pile's sand left and its
-	## energy.
-	var p := L.props()
+	## (3, 5) = 43 of the ring world and amounts[k] of subs[k] alone, as
+	## OWNER_LIQUID at ambient, in cells[k] with the readback velocity
+	## (speeds[k], 0), the pass run once: the requests' rows, then the
+	## pile's sand left and its energy.
 	var w := _world()
 	var b := _bridge(w, p)
 	_pile(w, p, 43, H.SAND, ONE)
 	for k in range(cells.size()):
-		_pool(w, p, cells[k], H.WATER, amounts[k])
+		_pool(w, p, cells[k], subs[k], amounts[k])
 		_vel(b, cells[k], speeds[k], 0)
 	_run(w, p, b)
 	var out := _requests(w)
 	out.append_array([w.powder_amount(43), w.energy[43]])
+	return out
+
+
+static func _boundary_props() -> CellProps:
+	## The fixture's substances and two more powders at the density of
+	## water: silt (SILT = 9), authored at 1_000_000 ppm of density,
+	## density_q 1_048_576, exactly water's, and loam (LOAM = 10), at
+	## 1_000_001 ppm, density_q (1_000_001 * 2^20 = 1_048_577_048_576) /
+	## 10^6 floored = 1_048_577, one quantum denser. The heat capacity of
+	## both is sand's, 200_000 ppm (209_715).
+	var p := L.props()
+	p.add_ppm("Silt", SubstanceDef.Phase.POWDER, 1_000_000, 200_000, 300_000, 10_000_000, Color.WHITE, 1_000_000)
+	p.add_ppm("Loam", SubstanceDef.Phase.POWDER, 1_000_001, 200_000, 300_000, 10_000_000, Color.WHITE, 1_000_000)
+	return p
+
+
+static func _rest_of(p: CellProps, portions: Array) -> Array[int]:
+	## The ring world's cell (2, 6) over the floor wall holding, beside its
+	## air, the liquid-owned portions [substance, amount, ...] at ambient,
+	## with the readback velocity (0, 0), the pass run once: the cell's
+	## slots [substance, amount, owner, ...], -1, the edits' rows, -1, the
+	## chunk's mark, and 1 when the world's state hash is as it was.
+	var w := _world()
+	var b := _bridge(w, p)
+	for k in range(0, portions.size(), 2):
+		var sub: int = portions[k]
+		var amount: int = portions[k + 1]
+		w.add_portion(FLOOR, sub, amount, LIQUID)
+	w.set_ambient(FLOOR, p)
+	var hash_before := w.state_hash()
+	var sleep := _run(w, p, b)
+	var out := _slots(w, FLOOR)
+	out.append(-1)
+	out.append_array(_edit_rows(b.edits))
+	out.append_array([-1, sleep.changed[0], 1 if w.state_hash() == hash_before else 0])
+	return out
+
+
+static func _rest_row(slots: Array, removes: Array) -> Array[int]:
+	## The row _rest_of gives for a cell left with its air and the slots
+	## [substance, amount, owner, ...] and with the removes of [substance,
+	## amount, ...] queued in that order. A cell with a remove is marked
+	## and its hash moved; one without is neither.
+	var out: Array[int] = [H.AIR, ONE, GAS]
+	for value: int in slots:
+		out.append(value)
+	out.append(-1)
+	for k in range(0, removes.size(), 2):
+		var sub: int = removes[k]
+		var amount: int = removes[k + 1]
+		out.append_array([FLOOR, REMOVE, sub, SEDIMENT, amount, amount])
+	out.append_array([-1, 0 if removes.is_empty() else 1, 1 if removes.is_empty() else 0])
+	return out
+
+
+static func _floated(p: CellProps, pile_sub: int, pool_sub: int, speed: int) -> Array[int]:
+	## A 16x8 ring world (two chunks) with a settled pile of pile_sub ONE
+	## beside its air in cell (7, 6) = 103 (chunk 0) and pool_sub ONE alone
+	## in its right neighbour (8, 6) = 104 (chunk 1) at the readback
+	## velocity (speed, 0), the pass run once: the requests' rows, -1, the
+	## pile cell's slots, -1, its energy, its settled flag and the two
+	## chunks' marks.
+	var w := _world(16, 8)
+	var b := _bridge(w, p)
+	_pile(w, p, 103, pile_sub, ONE)
+	_pool(w, p, 104, pool_sub, ONE)
+	_vel(b, 104, speed, 0)
+	var sleep := _run(w, p, b)
+	var out := _requests(w)
+	out.append(-1)
+	out.append_array(_slots(w, 103))
+	out.append_array([-1, w.energy[103], w.settled[103], sleep.changed[0], sleep.changed[1]])
 	return out
 
 
@@ -304,7 +385,7 @@ static func _test_sediment_rests_to_powder() -> Dictionary:
 	## of a powder-phase substance, sediment. (a) In cell (2, 6) = 50, over
 	## the floor wall (2, 7) = 58 (obstacle mask 1), with the readback
 	## velocity (0, 0): the portion moves to OWNER_POWDER (the cell holds no
-	## sand powder, so move_owner appends the powder portion and compacts:
+	## sand powder, so move_owner re-owns the slot in place: the cell is
 	## [air ONE gas, sand 262_144 powder]) and remove(50, sand,
 	## KIND_SEDIMENT, 262_144 of 262_144) is queued, the edit row [50,
 	## REMOVE, sand, 2, 262_144, 262_144]. The energy stays in the cell:
@@ -359,167 +440,204 @@ static func _test_sediment_rests_to_powder() -> Dictionary:
 	return H.result("handoff_sediment_rests_to_powder", ok, msg)
 
 
-static func _test_sediment_refused_move_queues_nothing() -> Dictionary:
-	## A refused move leaves the portion and queues nothing. Cell (2, 6) =
-	## 50 over the floor wall, at rest, with every slot taken (SLOTS = 6):
-	## air ONE gas, steam ONE / 16 = 65_536 gas, water ONE / 4 = 262_144
-	## liquid, sand ONE / 8 = 131_072 liquid (the sediment), ash 131_072
-	## powder, gravel 131_072 powder. The sand's move to OWNER_POWDER needs
-	## a seventh slot (the cell holds no sand powder to merge with), so
-	## move_owner refuses and counts the overflow: the cell is as it was,
-	## no remove is queued (a remove without the move would take the sand
-	## from the solver while the world keeps it liquid-owned: the next
-	## build would drop it, 131_072 of sand gone), no mark, overflow_count
-	## 1. The contrast, sand 131_072 powder in the gravel's place: the move
-	## merges into the cell's sand powder (131_072 + 131_072 = 262_144), the
-	## emptied slot is compacted away ([air, steam, water, ash 131_072
-	## powder, sand 262_144 powder]), the remove [50, REMOVE, sand, 2,
-	## 131_072, 131_072] is queued, the cell marked, no overflow counted.
-	## Break: ignore move_owner's answer (queue the remove and mark the
-	## cell whatever it returns).
+static func _test_sediment_full_cell_rests_in_place() -> Dictionary:
+	## R53: move_owner never refuses, so every sediment portion of a
+	## resting cell that R50 (c) does not hold back becomes powder in that
+	## tick, a full cell's included. (a) Cell (2, 6) = 50 over the floor
+	## wall, at rest, with every slot taken (SLOTS = 6) and no powder
+	## portion a sediment could merge into: air ONE gas, water ONE / 4 =
+	## 262_144 liquid, sand ONE / 8 = 131_072 liquid (sediment), steam ONE /
+	## 16 = 65_536 liquid (a bubble), gravel 100_000 liquid (sediment) and
+	## ash 131_072 powder, at the hand-set energy 7_654_321. The cell's
+	## liquid is the water (density_q 1_048_576), lighter than the sand
+	## (2_621_440) and the gravel (2_306_867), so both rest. Each is
+	## re-owned in its slot: [air, water, sand 131_072 powder, steam,
+	## gravel 100_000 powder, ash], six slots still and no overflow
+	## counted; the removes in slot order with their amounts, [50, REMOVE,
+	## sand, 2, 131_072, 131_072] and [50, REMOVE, gravel, 2, 100_000,
+	## 100_000]; the air, the water, the bubble and the ash as they were;
+	## the energy 7_654_321; the cell marked. (b) A merge, then a re-own in
+	## place. The same cell holding air ONE gas, gravel 131_072 liquid,
+	## sand 100_000 liquid, ash ONE / 16 = 65_536 liquid and sand ONE / 4 =
+	## 262_144 powder (no liquid, so every grain rests). The gravel is
+	## re-owned in slot 1. The sand merges into the cell's sand powder
+	## (100_000 + 262_144 = 362_144) and its slot is compacted away, so the
+	## ash, which stood after the sand, moves down into slot 2, the slot a
+	## walk that kept its index across the merge would step over; the ash
+	## is re-owned there. The cell: [air ONE gas, gravel 131_072 powder,
+	## ash 65_536 powder, sand 362_144 powder]; the removes of the gravel,
+	## the sand and the ash in that order, each with its own amount
+	## (131_072, 100_000, 65_536: the three differ); no overflow; the
+	## energy as it was. Break: keep the slot index across a merge ((b):
+	## the ash stays liquid-owned), read the remove's amount or substance
+	## after the move ((b): the sand's remove carries the 65_536, or the
+	## name, of the ash that moved into its slot), or end the cell's walk
+	## at its first move ((a): the gravel stays, one remove). Before R53
+	## the move needed a free slot: (a) left the cell as it was with two
+	## overflows counted, and (b) moved each re-owned portion to the
+	## cell's end.
 	var p := L.props()
-	var w := _world()
-	var b := _bridge(w, p)
-	w.add_portion(FLOOR, H.STEAM, ONE / 16, GAS)
-	w.add_portion(FLOOR, H.WATER, ONE / 4, LIQUID)
-	w.add_portion(FLOOR, H.SAND, ONE / 8, LIQUID)
-	w.add_portion(FLOOR, H.ASH, ONE / 8, POWDER)
-	w.add_portion(FLOOR, H.GRAVEL, ONE / 8, POWDER)
-	w.set_ambient(FLOOR, p)
-	var full: Array[int] = [H.AIR, ONE, GAS, H.STEAM, 65_536, GAS, H.WATER, 262_144, LIQUID,
-		H.SAND, 131_072, LIQUID, H.ASH, 131_072, POWDER, H.GRAVEL, 131_072, POWDER]
-	var was_full := _slots(w, FLOOR) == full and w.count[FLOOR] == CellWorld.SLOTS
-	var hash_before := w.state_hash()
-	var sleep := _run(w, p, b)
-	var refused := (was_full and _slots(w, FLOOR) == full and b.edits.size() == 0 and w.overflow_count == 1
-		and w.state_hash() == hash_before and sleep.changed == PackedInt32Array([0]))
-	var v := _world()
-	var bridge_v := _bridge(v, p)
-	v.add_portion(FLOOR, H.STEAM, ONE / 16, GAS)
-	v.add_portion(FLOOR, H.WATER, ONE / 4, LIQUID)
-	v.add_portion(FLOOR, H.SAND, ONE / 8, LIQUID)
-	v.add_portion(FLOOR, H.ASH, ONE / 8, POWDER)
-	v.add_portion(FLOOR, H.SAND, ONE / 8, POWDER)
-	v.set_ambient(FLOOR, p)
-	var v_energy := v.energy[FLOOR]
-	var sleep_v := _run(v, p, bridge_v)
-	var merged: Array[int] = [H.AIR, ONE, GAS, H.STEAM, 65_536, GAS, H.WATER, 262_144, LIQUID,
-		H.ASH, 131_072, POWDER, H.SAND, 262_144, POWDER]
-	var remove: Array[int] = [FLOOR, REMOVE, H.SAND, SEDIMENT, 131_072, 131_072]
-	var taken := (_slots(v, FLOOR) == merged and _edit_rows(bridge_v.edits) == remove and v.overflow_count == 0
-		and v.energy[FLOOR] == v_energy and sleep_v.changed == PackedInt32Array([1]))
-	var ok := refused and taken
-	var msg := ("expected the full cell unchanged with no edit, one overflow and no mark, and with sand powder to merge into [1:ONE/2 "
-		+ "5:65536/2 4:262144/3 3:131072/1 2:262144/1] with the remove [50, 0, 2, 2, 131_072, 131_072]; got %s edits %s "
-		+ "overflows %d marks %s, and %s edits %s overflows %d marks %s") % [
-			_slots_text(w, FLOOR), str(_edit_rows(b.edits)), w.overflow_count, str(sleep.changed),
-			_slots_text(v, FLOOR), str(_edit_rows(bridge_v.edits)), v.overflow_count, str(sleep_v.changed)]
-	return H.result("handoff_sediment_refused_move_queues_nothing", ok, msg)
+	var a := _world()
+	var bridge_a := _bridge(a, p)
+	a.add_portion(FLOOR, H.WATER, ONE / 4, LIQUID)
+	a.add_portion(FLOOR, H.SAND, ONE / 8, LIQUID)
+	a.add_portion(FLOOR, H.STEAM, ONE / 16, LIQUID)
+	a.add_portion(FLOOR, H.GRAVEL, 100_000, LIQUID)
+	a.add_portion(FLOOR, H.ASH, ONE / 8, POWDER)
+	a.energy[FLOOR] = 7_654_321
+	var full: Array[int] = [H.AIR, ONE, GAS, H.WATER, 262_144, LIQUID, H.SAND, 131_072, LIQUID,
+		H.STEAM, 65_536, LIQUID, H.GRAVEL, 100_000, LIQUID, H.ASH, 131_072, POWDER]
+	var was_full := _slots(a, FLOOR) == full and a.count[FLOOR] == CellWorld.SLOTS
+	var sleep_a := _run(a, p, bridge_a)
+	var a_rested: Array[int] = [H.AIR, ONE, GAS, H.WATER, 262_144, LIQUID, H.SAND, 131_072, POWDER,
+		H.STEAM, 65_536, LIQUID, H.GRAVEL, 100_000, POWDER, H.ASH, 131_072, POWDER]
+	var a_removes: Array[int] = [FLOOR, REMOVE, H.SAND, SEDIMENT, 131_072, 131_072,
+		FLOOR, REMOVE, H.GRAVEL, SEDIMENT, 100_000, 100_000]
+	var a_ok := (was_full and _slots(a, FLOOR) == a_rested and a.count[FLOOR] == CellWorld.SLOTS and a.overflow_count == 0
+		and _edit_rows(bridge_a.edits) == a_removes and a.energy[FLOOR] == 7_654_321
+		and a.spawn_requests.is_empty() and sleep_a.changed == PackedInt32Array([1]))
+	var b := _world()
+	var bridge_b := _bridge(b, p)
+	b.add_portion(FLOOR, H.GRAVEL, ONE / 8, LIQUID)
+	b.add_portion(FLOOR, H.SAND, 100_000, LIQUID)
+	b.add_portion(FLOOR, H.ASH, ONE / 16, LIQUID)
+	b.add_portion(FLOOR, H.SAND, ONE / 4, POWDER)
+	b.energy[FLOOR] = 7_654_321
+	var sleep_b := _run(b, p, bridge_b)
+	var b_rested: Array[int] = [H.AIR, ONE, GAS, H.GRAVEL, 131_072, POWDER, H.ASH, 65_536, POWDER, H.SAND, 362_144, POWDER]
+	var b_removes: Array[int] = [FLOOR, REMOVE, H.GRAVEL, SEDIMENT, 131_072, 131_072,
+		FLOOR, REMOVE, H.SAND, SEDIMENT, 100_000, 100_000, FLOOR, REMOVE, H.ASH, SEDIMENT, 65_536, 65_536]
+	var b_ok := (_slots(b, FLOOR) == b_rested and b.overflow_count == 0 and _edit_rows(bridge_b.edits) == b_removes
+		and b.energy[FLOOR] == 7_654_321 and b.spawn_requests.is_empty() and sleep_b.changed == PackedInt32Array([1]))
+	var ok := a_ok and b_ok
+	var msg := ("expected (a) the full cell's sand and gravel re-owned in their slots, [1:ONE/2 4:262144/3 2:131072/1 5:65536/3 "
+		+ "7:100000/1 3:131072/1] e 7654321, with their two removes, no overflow and the mark, (b) [1:ONE/2 7:131072/1 "
+		+ "3:65536/1 2:362144/1] e 7654321 with the removes of gravel 131072, sand 100000 and ash 65536; got (a) full %s, %s, "
+		+ "edits %s, overflows "
+		+ "%d, marks %s, (b) %s, edits %s, overflows %d, marks %s") % [
+			str(was_full), _slots_text(a, FLOOR), str(_edit_rows(bridge_a.edits)), a.overflow_count, str(sleep_a.changed),
+			_slots_text(b, FLOOR), str(_edit_rows(bridge_b.edits)), b.overflow_count, str(sleep_b.changed)]
+	return H.result("handoff_sediment_full_cell_rests_in_place", ok, msg)
 
 
-static func _test_sediment_refused_portion_retried() -> Dictionary:
-	## A portion refused before a later portion's merge freed a slot rests
-	## in the same tick, and every sediment portion of a cell rests in one
-	## run. Five is the most a cell can re-own: six sediment portions fill
-	## the cell with no free slot and no powder to merge with, so none of
-	## them can move. A 4x4 world of empty cells (no air: all six slots are
-	## needed) and two more powder-phase substances, chalk (9) and salt
-	## (10). The bottom-row cell 12, at rest, holds ONE / 8 = 131_072 of
-	## each: ash, gravel, chalk, salt and sand liquid-owned (five sediment
-	## portions) and sand powder, at a hand-set energy 7_654_321. Round 1 of
-	## the slot scan: ash, gravel, chalk and salt each need a seventh slot
-	## and are refused (4 overflows counted), then the sand merges into the
-	## sand powder (131_072 + 131_072 = 262_144) and its slot is compacted
-	## away, which frees a slot. Rounds 2 to 5 restart the scan and re-own
-	## the first sediment portion each (the ash, the gravel, the chalk, the
-	## salt), which takes the free slot at the end while its old slot is
-	## compacted away. The cell ends [sand 262_144, ash, gravel, chalk,
-	## salt], all powder, at the energy it had, with the five removes in the
-	## order sand, ash, gravel, chalk, salt and the cell marked. The
-	## overflow count stays 4, the refusals of round 1: the world counts an
-	## attempt, so the count stands although every portion rested.
-	## Break: end the cell's rule at a refused move (the ash is refused
-	## first: nothing rests, no remove, 1 overflow), or cap the rounds at
-	## four (the salt stays sediment).
-	var p := L.props()
-	var chalk := p.add_ppm("Chalk", SubstanceDef.Phase.POWDER, 2_000_000, 200_000, 300_000, 10_000_000, Color.WHITE, 1_000_000)
-	var salt := p.add_ppm("Salt", SubstanceDef.Phase.POWDER, 2_100_000, 200_000, 300_000, 10_000_000, Color.WHITE, 1_000_000)
-	var w := CellWorld.new(4, 4)
-	var b := _bridge(w, p)
-	w.add_portion(12, H.ASH, ONE / 8, LIQUID)
-	w.add_portion(12, H.GRAVEL, ONE / 8, LIQUID)
-	w.add_portion(12, chalk, ONE / 8, LIQUID)
-	w.add_portion(12, salt, ONE / 8, LIQUID)
-	w.add_portion(12, H.SAND, ONE / 8, LIQUID)
-	w.add_portion(12, H.SAND, ONE / 8, POWDER)
-	w.energy[12] = 7_654_321
-	var full: Array[int] = [H.ASH, 131_072, LIQUID, H.GRAVEL, 131_072, LIQUID, chalk, 131_072, LIQUID, salt, 131_072, LIQUID,
-		H.SAND, 131_072, LIQUID, H.SAND, 131_072, POWDER]
-	var was_full := (chalk == 9 and salt == 10 and _slots(w, 12) == full and w.count[12] == CellWorld.SLOTS
-		and w.overflow_count == 0)
-	var sleep := _run(w, p, b)
-	var rested: Array[int] = [H.SAND, 262_144, POWDER, H.ASH, 131_072, POWDER, H.GRAVEL, 131_072, POWDER,
-		chalk, 131_072, POWDER, salt, 131_072, POWDER]
-	var removes: Array[int] = [12, REMOVE, H.SAND, SEDIMENT, 131_072, 131_072, 12, REMOVE, H.ASH, SEDIMENT, 131_072, 131_072,
-		12, REMOVE, H.GRAVEL, SEDIMENT, 131_072, 131_072, 12, REMOVE, chalk, SEDIMENT, 131_072, 131_072,
-		12, REMOVE, salt, SEDIMENT, 131_072, 131_072]
-	var ok := (was_full and _slots(w, 12) == rested and w.energy[12] == 7_654_321 and _edit_rows(b.edits) == removes
-		and w.overflow_count == 4 and w.spawn_requests.is_empty() and sleep.changed == PackedInt32Array([1]))
-	var msg := ("expected the five sediment portions of the full cell rested in one run, [2:262144/1 3:131072/1 7:131072/1 "
-		+ "9:131072/1 10:131072/1] e 7654321, with the removes of sand, ash, gravel, chalk and salt in that order, 4 overflows "
-		+ "and the mark; got full %s, %s, edits %s, overflows %d, requests %d, marks %s") % [
-			str(was_full), _slots_text(w, 12), str(_edit_rows(b.edits)), w.overflow_count, w.spawn_requests.size(),
-			str(sleep.changed)]
-	return H.result("handoff_sediment_refused_portion_retried", ok, msg)
+static func _test_sediment_light_grain_stays() -> Dictionary:
+	## R50 (c): a sediment portion no denser than its own cell's liquid
+	## stays liquid-owned (a grain erosion would entrain at rest is not at
+	## rest); the cell's liquid is CellWorld.liquid_density(cell), the
+	## amount-weighted mean density_q of its liquid-phase liquid-owned
+	## portions, 0 when it holds none, and then every grain rests as
+	## before. Cell (2, 6) = 50 over the floor wall with its air, the
+	## readback velocity (0, 0), a fresh world per case, each row the
+	## cell's slots, the removes, the mark and whether the state hash
+	## stood. Ash (density_q 524_288) with water ONE / 2 (1_048_576):
+	## stays, no remove, no mark, the same hash. Ash with a single quantum
+	## of water (the mean of one portion is its density_q whatever the
+	## amount: 1 * 1_048_576 / 1): stays. Ash alone: rests in its slot with
+	## its remove. Sand (2_621_440) with water: rests. Ash and sand with
+	## water: the sand rests, the ash stays, one remove. Sand with mercury
+	## ONE / 2 (14_155_776): stays. The boundary: silt, of exactly water's
+	## density_q, stays in water; loam, one quantum denser (1_048_577),
+	## rests. Sand with water ONE / 2 and mercury ONE / 4: the mean is
+	## (524_288 * 1_048_576 + 262_144 * 14_155_776) / 786_432 = (2 *
+	## 1_048_576 + 14_155_776) / 3 = 5_417_642, over the sand's: stays.
+	## Ash beside a steam bubble (liquid-owned gas: no liquid): rests. A
+	## powder authored at 0 ppm of density (density_q 0) alone: the cell
+	## holds no liquid, so it rests whatever its density.
+	## Break: rest every sediment portion of a resting cell (the ash in
+	## water rests, and erosion entrains it again the tick after), take <
+	## for the comparison (the silt rests), drop the test for a cell with
+	## liquid (0 <= 0: the massless powder stays in a dry cell), or read
+	## the cell's bulk density, room_taking_density (air 1_258 + ash
+	## 131_072 + 1 quantum of water = 132_331, under the ash's 524_288: the
+	## ash in one quantum of water rests).
+	var p := _boundary_props()
+	var dust := p.add_ppm("Dust", SubstanceDef.Phase.POWDER, 0, 200_000, 300_000, 10_000_000, Color.WHITE, 1_000_000)
+	var cases: Array = [
+		["ash in water ONE / 2", [H.WATER, ONE / 2, H.ASH, ONE / 4],
+			[H.WATER, 524_288, LIQUID, H.ASH, 262_144, LIQUID], []],
+		["ash in one quantum of water", [H.WATER, 1, H.ASH, ONE / 4],
+			[H.WATER, 1, LIQUID, H.ASH, 262_144, LIQUID], []],
+		["ash alone", [H.ASH, ONE / 4],
+			[H.ASH, 262_144, POWDER], [H.ASH, 262_144]],
+		["sand in water", [H.WATER, ONE / 2, H.SAND, ONE / 4],
+			[H.WATER, 524_288, LIQUID, H.SAND, 262_144, POWDER], [H.SAND, 262_144]],
+		["ash and sand in water", [H.WATER, ONE / 2, H.ASH, ONE / 8, H.SAND, ONE / 4],
+			[H.WATER, 524_288, LIQUID, H.ASH, 131_072, LIQUID, H.SAND, 262_144, POWDER], [H.SAND, 262_144]],
+		["sand in mercury", [H.MERCURY, ONE / 2, H.SAND, ONE / 4],
+			[H.MERCURY, 524_288, LIQUID, H.SAND, 262_144, LIQUID], []],
+		["silt in water", [H.WATER, ONE / 2, SILT, ONE / 4],
+			[H.WATER, 524_288, LIQUID, SILT, 262_144, LIQUID], []],
+		["loam in water", [H.WATER, ONE / 2, LOAM, ONE / 4],
+			[H.WATER, 524_288, LIQUID, LOAM, 262_144, POWDER], [LOAM, 262_144]],
+		["sand in water and mercury", [H.WATER, ONE / 2, H.MERCURY, ONE / 4, H.SAND, ONE / 4],
+			[H.WATER, 524_288, LIQUID, H.MERCURY, 262_144, LIQUID, H.SAND, 262_144, LIQUID], []],
+		["ash beside a bubble", [H.STEAM, ONE / 16, H.ASH, ONE / 4],
+			[H.STEAM, 65_536, LIQUID, H.ASH, 262_144, POWDER], [H.ASH, 262_144]],
+		["massless powder alone", [dust, ONE / 4],
+			[dust, 262_144, POWDER], [dust, 262_144]],
+	]
+	var wrong := PackedStringArray()
+	for row: Array in cases:
+		var got := _rest_of(p, row[1])
+		var want := _rest_row(row[2], row[3])
+		if got != want:
+			wrong.append("%s: expected %s, got %s" % [row[0], str(want), str(got)])
+	var densities: Array[int] = [p.density_q[H.ASH], p.density_q[H.WATER], p.density_q[H.SAND], p.density_q[H.MERCURY],
+		p.density_q[SILT], p.density_q[LOAM], p.density_q[dust]]
+	var densities_want: Array[int] = [524_288, 1_048_576, 2_621_440, 14_155_776, 1_048_576, 1_048_577, 0]
+	var ok := dust == 11 and densities == densities_want and wrong.is_empty()
+	var msg := ("expected [the cell's slots, -1, the removes, -1, the mark, the hash kept] to show the grain no denser than its "
+		+ "cell's liquid left and the others rested, over the densities %s; got densities %s and the wrong rows: %s") % [
+			str(densities_want), str(densities), "; ".join(wrong)]
+	return H.result("handoff_sediment_light_grain_stays", ok, msg)
 
 
 static func _test_sediment_rest_marks_and_keeps_energy() -> Dictionary:
 	## The rest keeps the cell's energy, marks the cell and takes every
 	## sediment portion of the cell in one run. A 16x8 ring world (two
 	## chunks), cell (10, 6) = 6 * 16 + 10 = 106 over the floor wall, at
-	## rest, holding air ONE gas, sand ONE / 4 = 262_144 liquid, ash ONE / 8
-	## = 131_072 liquid, water 262_144 liquid and steam ONE / 16 = 65_536
-	## liquid (a bubble), its energy set by hand to 1_234_567 (off ambient,
-	## so an energy reset to ambient would show). The sand rests first
-	## (slot 1): move_owner appends sand powder in slot 5 and compacts, and
-	## the ash, which stood directly after the sand, now stands in slot 1,
-	## the slot a scan that kept its index across the move would step over;
-	## the scan restarts and the ash rests the same way. The water is
-	## liquid and the steam a bubble: neither is sediment, both stay
-	## liquid-owned. The cell: [air ONE gas, water 262_144 liquid, steam
-	## 65_536 liquid, sand 262_144 powder, ash 131_072 powder]; the removes
-	## in the order queued: [106, REMOVE, sand, 2, 262_144, 262_144] and
-	## [106, REMOVE, ash, 2, 131_072, 131_072]; the energy 1_234_567 as it
-	## was (the rest moves no matter between cells: design 7.5, "the energy
-	## stays in the cell"); the sand's and the ash's totals over the world
+	## rest, holding air ONE gas, sand ONE / 4 = 262_144 liquid, gravel ONE
+	## / 8 = 131_072 liquid, water 262_144 liquid and steam ONE / 16 =
+	## 65_536 liquid (a bubble), its energy set by hand to 1_234_567 (off
+	## ambient, so an energy reset to ambient would show). The sand and the
+	## gravel are both denser than the cell's water (2_621_440 and
+	## 2_306_867 over 1_048_576), so both rest, each re-owned in its slot
+	## (the cell holds no powder to merge into). The water is liquid and
+	## the steam a bubble: neither is sediment, both stay liquid-owned. The
+	## cell: [air ONE gas, sand 262_144 powder, gravel 131_072 powder,
+	## water 262_144 liquid, steam 65_536 liquid]; the removes in the order
+	## queued: [106, REMOVE, sand, 2, 262_144, 262_144] and [106, REMOVE,
+	## gravel, 2, 131_072, 131_072]; the energy 1_234_567 as it was (the
+	## rest moves no matter between cells: design 7.5, "the energy stays in
+	## the cell"); the sand's and the gravel's totals over the world
 	## unchanged; chunk 1 (x 8 to 15) marked and chunk 0 not.
-	## Break: hold the slot index across move_owner (no restart of the
-	## cell's scan after a move), or write the cell's energy at the rest.
+	## Break: write the cell's energy at the rest, mark no cell, or end the
+	## cell's walk at its first rested portion (the gravel stays).
 	var p := L.props()
 	var w := _world(16, 8)
 	var b := _bridge(w, p)
 	var cell := w.idx(10, 6)
 	w.add_portion(cell, H.SAND, ONE / 4, LIQUID)
-	w.add_portion(cell, H.ASH, ONE / 8, LIQUID)
+	w.add_portion(cell, H.GRAVEL, ONE / 8, LIQUID)
 	w.add_portion(cell, H.WATER, ONE / 4, LIQUID)
 	w.add_portion(cell, H.STEAM, ONE / 16, LIQUID)
 	w.energy[cell] = 1_234_567
 	var sand_before := H.total_amount(w, H.SAND)
-	var ash_before := H.total_amount(w, H.ASH)
+	var gravel_before := H.total_amount(w, H.GRAVEL)
 	var energy_before := H.total_energy(w)
 	var sleep := _run(w, p, b)
-	var after: Array[int] = [H.AIR, ONE, GAS, H.WATER, 262_144, LIQUID, H.STEAM, 65_536, LIQUID,
-		H.SAND, 262_144, POWDER, H.ASH, 131_072, POWDER]
-	var removes: Array[int] = [cell, REMOVE, H.SAND, SEDIMENT, 262_144, 262_144, cell, REMOVE, H.ASH, SEDIMENT, 131_072, 131_072]
+	var after: Array[int] = [H.AIR, ONE, GAS, H.SAND, 262_144, POWDER, H.GRAVEL, 131_072, POWDER,
+		H.WATER, 262_144, LIQUID, H.STEAM, 65_536, LIQUID]
+	var removes: Array[int] = [cell, REMOVE, H.SAND, SEDIMENT, 262_144, 262_144, cell, REMOVE, H.GRAVEL, SEDIMENT, 131_072, 131_072]
 	var ok := (cell == 106 and _slots(w, cell) == after and _edit_rows(b.edits) == removes
 		and w.energy[cell] == 1_234_567 and H.total_energy(w) == energy_before
 		and sand_before == 262_144 and H.total_amount(w, H.SAND) == 262_144
-		and ash_before == 131_072 and H.total_amount(w, H.ASH) == 131_072
+		and gravel_before == 131_072 and H.total_amount(w, H.GRAVEL) == 131_072
 		and sleep.changed == PackedInt32Array([0, 1]) and w.overflow_count == 0 and w.spawn_requests.is_empty())
-	var msg := ("expected [1:ONE/2 4:262144/3 5:65536/3 2:262144/1 3:131072/1] e 1234567, the removes of the sand and the ash, marks "
-		+ "[0, 1]; got %s edits %s marks %s, sand %d, ash %d, overflows %d") % [
+	var msg := ("expected [1:ONE/2 2:262144/1 7:131072/1 4:262144/3 5:65536/3] e 1234567, the removes of the sand and the gravel, "
+		+ "marks [0, 1]; got %s edits %s marks %s, sand %d, gravel %d, overflows %d") % [
 			_slots_text(w, cell), str(_edit_rows(b.edits)), str(sleep.changed), H.total_amount(w, H.SAND),
-			H.total_amount(w, H.ASH), w.overflow_count]
+			H.total_amount(w, H.GRAVEL), w.overflow_count]
 	return H.result("handoff_sediment_rest_marks_and_keeps_energy", ok, msg)
 
 
@@ -653,10 +771,67 @@ static func _test_sediment_reads_bridge_mask() -> Dictionary:
 	return H.result("handoff_sediment_reads_bridge_mask", ok, msg)
 
 
+static func _test_critical_speed() -> Dictionary:
+	## HandoffPass.critical_speed(rho_p, rho_l): the speed above which a
+	## liquid of density rho_l erodes a powder of density rho_p (core 6.3:
+	## v_crit = EROSION_K * sqrt(max(rho_p / rho_l - 1, 0))), in POS_ONE per
+	## tick: the floor root of 2_748_695_184 * (rho_p - rho_l) / rho_l, and
+	## 0 for a powder no denser than the liquid, which floats (R50 b). Each
+	## row [rho_p, rho_l, v_crit]. Sand in water: 2_748_695_184 *
+	## 1_572_864 / 1_048_576 = 4_123_042_776, root 64_210 (the header).
+	## Gravel (2_306_867) in water: 2_748_695_184 * 1_258_291 =
+	## 3_458_658_411_770_544, / 1_048_576 = 3_298_433_696 (remainder
+	## 553_648), root 57_431 (57_431 squared is 3_298_319_761, 57_432
+	## squared 3_298_434_624). Sand in a liquid of density_q 838_860 (800_000
+	## ppm): 2_748_695_184 * 1_782_580 = 4_899_769_061_094_720, / 838_860 =
+	## 5_840_985_457 (remainder 635_700), root 76_426 (76_426 squared is
+	## 5_840_933_476, 76_427 squared 5_841_086_329). One quantum denser
+	## than water (1_048_577): 2_748_695_184 * 1 / 1_048_576 = 2_621
+	## (remainder 377_488), root 51 (51 squared is 2_601, 52 squared
+	## 2_704): the least critical speed of a denser powder in water. Equal
+	## densities: 0. Ash (524_288) in water and in mercury (14_155_776): 0.
+	## Sand in a liquid of density_q 7: 2_748_695_184 * 2_621_433 =
+	## 7_205_520_262_278_672, / 7 = 1_029_360_037_468_381 (remainder 5),
+	## root 32_083_641 (its square 1_029_360_019_816_881, the next
+	## 1_029_360_083_984_164): far past the solver's velocity cap, 655_360.
+	## The range: the densest int32 powder over the lightest liquid,
+	## (2_147_483_647, 1): 2_748_695_184 * 2_147_483_646 =
+	## 5_902_777_955_478_960_864, under 2^63 = 9_223_372_036_854_775_808,
+	## root 2_429_563_326 (its square 5_902_777_955_044_182_276, the next
+	## 5_902_777_959_903_308_929).
+	## Break: take the densities' difference by magnitude (ash in mercury:
+	## isqrt(2_748_695_184 * 13_631_488 / 14_155_776 = 2_646_891_658) =
+	## 51_447), divide by rho_p (sand in water: isqrt(1_649_217_110) =
+	## 40_610), or change EROSION_K_Q.
+	var rows: Array = [
+		[2_621_440, 1_048_576, 64_210],
+		[2_306_867, 1_048_576, 57_431],
+		[2_621_440, 838_860, 76_426],
+		[1_048_577, 1_048_576, 51],
+		[1_048_576, 1_048_576, 0],
+		[524_288, 1_048_576, 0],
+		[524_288, 14_155_776, 0],
+		[2_621_440, 7, 32_083_641],
+		[2_147_483_647, 1, 2_429_563_326],
+	]
+	var wrong := PackedStringArray()
+	for row: Array in rows:
+		var rho_p: int = row[0]
+		var rho_l: int = row[1]
+		var want: int = row[2]
+		var got := HandoffPass.critical_speed(rho_p, rho_l)
+		if got != want:
+			wrong.append("(%d, %d): expected %d, got %d" % [rho_p, rho_l, want, got])
+	var ok := HandoffPass.EROSION_K2 == 2_748_695_184 and wrong.is_empty()
+	var msg := "expected EROSION_K2 2_748_695_184 and the critical speeds of the table; got %d and the wrong rows: %s" % [
+		HandoffPass.EROSION_K2, "; ".join(wrong)]
+	return H.result("handoff_critical_speed", ok, msg)
+
+
 static func _test_erosion_quanta() -> Dictionary:
 	## Erosion in quanta (core 6.3, design 7.5). The settled sand pile
 	## [air ONE gas, sand ONE powder] in PILE = (3, 6) beside the water cell
-	## POOL = (4, 6) (water ONE alone: liquid_amount ONE, room_taking_density
+	## POOL = (4, 6) (water ONE alone: liquid_amount ONE, liquid_density
 	## 1_048_576) whose readback velocity is (130_000, 0), about two cells
 	## per tick: v = isqrt(130_000 * 130_000) = 130_000. v_crit =
 	## isqrt(2_748_695_184 * 1_572_864 / 1_048_576) = isqrt(4_123_042_776) =
@@ -682,7 +857,7 @@ static func _test_erosion_quanta() -> Dictionary:
 	var b := _bridge(w, p)
 	_vel(b, POOL, 130_000, 0)
 	var rho_p := p.density_q[H.SAND]
-	var rho_l := w.room_taking_density(POOL, p)
+	var rho_l := w.liquid_density(POOL, p)
 	var v_crit := HandoffPass.critical_speed(rho_p, rho_l)
 	var energy_before := w.energy[PILE]
 	var sleep := _run(w, p, b)
@@ -745,54 +920,177 @@ static func _test_erosion_speed_threshold() -> Dictionary:
 	return H.result("handoff_erosion_speed_threshold", ok, msg)
 
 
-static func _test_erosion_lighter_powder_never() -> Dictionary:
-	## A powder no denser than the liquid beside it never erodes (R38: no
-	## erosion when rho_p <= rho_l; the core's v_crit has no real root for
-	## it). A settled ash pile (density_q 524_288) beside a mercury cell
-	## (mercury ONE alone: liquid_amount ONE, room_taking_density
-	## 14_155_776) at the readback speeds 130_000, 655_360 (the solver's
-	## velocity cap, ten cells per tick) and 2_000_000_000 (past anything a
-	## solver returns; its square, 4 * 10^18, is under 2^63): the state
-	## hash, the requests and the marks stay as they were each time. The
-	## vacuity guards: the pile is settled, the neighbour's liquid counts,
-	## the densities are the ones named. The contrast: the same ash pile
-	## beside a liquid lighter than ash, water 524_287 alone (density
-	## 524_287), at the speed 1_000 loses 675_738 with the energy 309_356
-	## (derived in handoff_erosion_needs_settled_and_liquid (c)).
-	## Break: take the densities' difference by magnitude: v_crit =
-	## isqrt(2_748_695_184 * 13_631_488 / 14_155_776 = 2_646_891_658) =
-	## 51_447 (51_447 squared is 2_646_793_809, 51_448 squared
-	## 2_646_896_704) and at 130_000 the ash would lose 52_428 * 78_553 /
-	## 51_447 = 80_050.
+static func _test_erosion_lighter_powder_floats() -> Dictionary:
+	## R50 (b), core 6.3: "a powder lighter than the liquid has v_crit 0
+	## and is entrained at once, which is floating". A settled pile no
+	## denser than its neighbour's liquid gives its whole first powder
+	## portion at any speed, 0 included. A 16x8 ring world (two chunks),
+	## the pile [air ONE gas, powder ONE] in (7, 6) = 103 and the liquid
+	## ONE alone in (8, 6) = 104; each row is the requests, -1, the pile
+	## cell's slots, -1, its energy, its settled flag and the two chunks'
+	## marks. Ash (density_q 524_288) beside mercury (14_155_776) at the
+	## readback velocity (0, 0). The ash pile at ambient: thermal masses
+	## 301 and (524_288 * 209_715 = 109_951_057_920) >> 20 = 104_857,
+	## together 105_158, energy (105_158 * 19_202_048 = 2_019_248_963_584)
+	## >> 22 = 481_426; fine masses 309_165 and (2^20 * 109_951_057_920) >>
+	## 30 = 107_374_080, together 107_683_245. The whole ash leaves with
+	## 481_426 * 107_374_080 = 51_692_673_838_080, / 107_683_245 = 480_043
+	## (remainder 85_858_545): one request {104, ash, KIND_SEDIMENT,
+	## 1_048_576, 480_043}; the cell is compacted to [air ONE gas] with
+	## 481_426 - 480_043 = 1_383 of energy and its settled flag cleared
+	## (R52: it holds no powder); both chunks are marked. The same row at
+	## (130_000, 0), and for ash beside water (1_048_576) at both speeds:
+	## the amount does not depend on the speed. The boundary
+	## (_boundary_props). Silt, of exactly water's density_q, beside water
+	## at speed 0: thermal masses 301 and (1_048_576 * 209_715) >> 20 =
+	## 209_715, together 210_016, energy (210_016 * 19_202_048 =
+	## 4_032_737_312_768) >> 22 = 961_479; fine masses 309_165 and (2^40 *
+	## 209_715) >> 30 = 214_748_160, together 215_057_325; the whole silt
+	## leaves with 961_479 * 214_748_160 = 206_475_846_128_640, /
+	## 215_057_325 = 960_096 (remainder 168_625_440), the cell left with
+	## 1_383. Loam, one quantum denser (1_048_577): v_crit =
+	## isqrt(2_748_695_184 * 1 / 1_048_576 = 2_621) = 51
+	## (handoff_critical_speed). Its pile: mass_of(ONE, loam) = 1_048_577,
+	## thermal mass (1_048_577 * 209_715 = 219_902_325_555) >> 20 =
+	## 209_715, with the air 210_016, energy 961_479; fine masses 309_165
+	## and (2^20 * 219_902_325_555) >> 30 = 214_748_364, together
+	## 215_057_529. At the speeds 0 and 51: nothing (no request, the pile
+	## whole at 961_479, the flag 1, no mark). At 52: eroded = 52_428 * (52
+	## - 51 = 1) / 51 = 1_028 (remainder 0); its fine mass (1_028 *
+	## 219_902_325_555 = 226_059_590_670_540) >> 30 = 210_534; the share
+	## 961_479 * 210_534 = 202_424_019_786, / 215_057_529 = 941 (remainder
+	## 54_884_997): the request {104, loam, KIND_SEDIMENT, 1_028, 941}, the
+	## pile keeping 1_048_576 - 1_028 = 1_047_548, 961_479 - 941 = 960_538
+	## and its flag.
+	## Break: return for rho_p <= rho_l (the superseded R38: only the
+	## loam's rows hold), apply the v <= v_crit guard to the light powder
+	## (nothing at speed 0; above it the rate divides by a v_crit of 0),
+	## or leave the emptied cell's flag (the superseded R41).
+	var p := _boundary_props()
+	var ash_row: Array[int] = [104, H.ASH, SEDIMENT, 1_048_576, 480_043, -1, H.AIR, ONE, GAS, -1, 1_383, 0, 1, 1]
+	var silt_row: Array[int] = [104, SILT, SEDIMENT, 1_048_576, 960_096, -1, H.AIR, ONE, GAS, -1, 1_383, 0, 1, 1]
+	var loam_whole: Array[int] = [-1, H.AIR, ONE, GAS, LOAM, ONE, POWDER, -1, 961_479, 1, 0, 0]
+	var loam_row: Array[int] = [104, LOAM, SEDIMENT, 1_028, 941, -1, H.AIR, ONE, GAS, LOAM, 1_047_548, POWDER, -1, 960_538, 1, 1, 1]
+	var cases: Array = [
+		["ash beside mercury at 0", H.ASH, H.MERCURY, 0, ash_row],
+		["ash beside mercury at 130_000", H.ASH, H.MERCURY, 130_000, ash_row],
+		["ash beside water at 0", H.ASH, H.WATER, 0, ash_row],
+		["ash beside water at 130_000", H.ASH, H.WATER, 130_000, ash_row],
+		["silt beside water at 0", SILT, H.WATER, 0, silt_row],
+		["loam beside water at 0", LOAM, H.WATER, 0, loam_whole],
+		["loam beside water at 51", LOAM, H.WATER, 51, loam_whole],
+		["loam beside water at 52", LOAM, H.WATER, 52, loam_row],
+	]
+	var wrong := PackedStringArray()
+	for row: Array in cases:
+		var pile_sub: int = row[1]
+		var pool_sub: int = row[2]
+		var speed: int = row[3]
+		var want: Array[int] = row[4]
+		var got := _floated(p, pile_sub, pool_sub, speed)
+		if got != want:
+			wrong.append("%s: expected %s, got %s" % [row[0], str(want), str(got)])
+	var densities: Array[int] = [p.density_q[H.ASH], p.density_q[H.WATER], p.density_q[H.MERCURY], p.density_q[SILT],
+		p.density_q[LOAM]]
+	var densities_want: Array[int] = [524_288, 1_048_576, 14_155_776, 1_048_576, 1_048_577]
+	var ok := densities == densities_want and wrong.is_empty()
+	var msg := ("expected [the requests, -1, the pile's slots, -1, its energy, its settled flag, the two marks] to show the powder "
+		+ "no denser than the liquid entrained whole at any speed, over the densities %s; got densities %s and the wrong "
+		+ "rows: %s") % [str(densities_want), str(densities), "; ".join(wrong)]
+	return H.result("handoff_erosion_lighter_powder_floats", ok, msg)
+
+
+static func _test_erosion_fill_independent() -> Dictionary:
+	## R50 (a): rho_l is the density of the neighbour's liquid,
+	## CellWorld.liquid_density, the amount-weighted mean density_q of its
+	## liquid-phase liquid-owned portions: it does not depend on the fill,
+	## and powder or sediment in the neighbour is no part of it. The sand
+	## pile beside clear water at ONE / 8 = 131_072, ONE / 2 and ONE, at
+	## the readback velocity (130_000, 0): liquid_density 1_048_576 and
+	## v_crit 64_210 each time, so the row of handoff_erosion_quanta each
+	## time: 53_718 eroded with 122_963, the pile keeping 994_858 and
+	## 2_278_666. The same row with water ONE / 2 and settled sand powder
+	## ONE / 4 in the neighbour, and with water ONE / 2 and sand sediment
+	## ONE / 4 (liquid-owned) there. R50 (d): a neighbour counts when its
+	## liquid_amount is at least LIQ_MIN_Q and its liquid_density is
+	## positive. The pile of cell (3, 5) = 43 with sand sediment ONE alone
+	## on its right, cell 44, at the speed 300_000 (liquid_amount ONE, all
+	## of it sediment, liquid_density 0): nothing erodes. With water ONE on
+	## its left as well, cell 42, at the slower 130_000: the sediment cell
+	## does not hide the water, and the request lands in cell 42: [42,
+	## sand, 2, 53_718, 122_963].
+	## Break: read the neighbour's bulk density, room_taking_density. At
+	## water ONE / 2 it is 524_288: v_crit = isqrt(2_748_695_184 *
+	## 2_097_152 / 524_288 = 2_748_695_184 * 4 = 10_994_780_736) = 104_856
+	## exactly, and 52_428 * (130_000 - 104_856 = 25_144) = 1_318_249_632,
+	## / 104_856 = 12_572 erodes. At ONE / 8 it is 131_072: v_crit =
+	## isqrt(2_748_695_184 * 2_490_368 / 131_072 = 2_748_695_184 * 19 =
+	## 52_225_208_496) = 228_528 (228_528 squared is 52_225_046_784,
+	## 228_529 squared 52_225_503_841), over 130_000: nothing erodes. With
+	## the sand ONE / 4 beside the water, powder or sediment, it is 524_288
+	## + mass_of(262_144, sand) = 524_288 + 655_360 = 1_179_648: v_crit =
+	## isqrt(2_748_695_184 * 1_441_792 / 1_179_648 = 2_748_695_184 * 11 / 9
+	## = 3_359_516_336) = 57_961 (57_961 squared is 3_359_477_521, 57_962
+	## squared 3_359_593_444), and 52_428 * (130_000 - 57_961 = 72_039) =
+	## 3_776_860_692, / 57_961 = 65_162 erodes. Or take the mean over every
+	## liquid-owned portion: with the sediment (2 * 1_048_576 + 2_621_440)
+	## / 3 = 1_572_864, v_crit = isqrt(2_748_695_184 * 1_048_576 /
+	## 1_572_864 = 1_832_463_456) = 42_807 (42_807 squared is
+	## 1_832_439_249, 42_808 squared 1_832_524_864), and 52_428 * 87_193 =
+	## 4_571_354_604, / 42_807 = 106_789 erodes. Or count a neighbour by
+	## its liquid_amount alone: the sediment cell at 300_000 is then the
+	## taker and the assertion on its density fails (without it the
+	## rational divides by 0).
 	var p := L.props()
-	var speeds: Array[int] = [130_000, LiquidConstants.VEL_CAP_Q, 2_000_000_000]
-	var unchanged := 0
-	var guards := true
-	var got := ""
-	for speed in speeds:
-		var w := _beside(p, H.ASH, H.MERCURY)
-		var b := _bridge(w, p)
-		_vel(b, POOL, speed, 0)
-		guards = (guards and w.settled[PILE] == 1 and w.powder_amount(PILE) == ONE and w.liquid_amount(POOL, p) == ONE
-			and w.room_taking_density(POOL, p) == 14_155_776 and p.density_q[H.ASH] == 524_288)
-		var hash_before := w.state_hash()
-		var sleep := _run(w, p, b)
-		if w.state_hash() == hash_before and w.spawn_requests.is_empty() and sleep.changed == PackedInt32Array([0]):
-			unchanged += 1
-		got += "at %d: requests %s marks %s; " % [speed, str(_requests(w)), str(sleep.changed)]
-	var contrast := _eroded_at(_beside(p, H.ASH, H.WATER, 524_287), p, 1_000, 0)
-	var eroded: Array[int] = [372_838, 172_070, 1, 1, POOL, H.ASH, SEDIMENT, 675_738, 309_356]
-	var ok := guards and unchanged == 3 and LiquidConstants.VEL_CAP_Q == 655_360 and contrast == eroded
-	var msg := ("expected no erosion of ash beside mercury at 130_000, 655_360 and 2_000_000_000 (guards: a settled pile of "
-		+ "ONE, liquid ONE of density 14_155_776, ash 524_288) and beside water 524_287 at 1_000 %s; got guards %s, %s"
-		+ "the contrast %s") % [str(eroded), str(guards), got, str(contrast)]
-	return H.result("handoff_erosion_lighter_powder_never", ok, msg)
+	var want: Array[int] = [994_858, 2_278_666, 1, 1, POOL, H.SAND, SEDIMENT, 53_718, 122_963]
+	var fills: Array[int] = [ONE / 8, ONE / 2, ONE]
+	var densities: Array[int] = []
+	var wrong := PackedStringArray()
+	for fill in fills:
+		var w := _beside(p, H.SAND, H.WATER, fill)
+		densities.append(w.liquid_density(POOL, p))
+		var got := _eroded_at(w, p, 130_000, 0)
+		if got != want:
+			wrong.append("water %d: %s" % [fill, str(got)])
+	var with_powder := _beside(p, H.SAND, H.WATER, ONE / 2)
+	with_powder.add_portion(POOL, H.SAND, ONE / 4, POWDER)
+	with_powder.settled[POOL] = 1
+	with_powder.set_ambient(POOL, p)
+	densities.append(with_powder.liquid_density(POOL, p))
+	var powder_bulk := with_powder.room_taking_density(POOL, p)
+	var powder_got := _eroded_at(with_powder, p, 130_000, 0)
+	if powder_got != want:
+		wrong.append("water ONE / 2 with sand powder: %s" % str(powder_got))
+	var with_sediment := _beside(p, H.SAND, H.WATER, ONE / 2)
+	with_sediment.add_portion(POOL, H.SAND, ONE / 4, LIQUID)
+	with_sediment.set_ambient(POOL, p)
+	densities.append(with_sediment.liquid_density(POOL, p))
+	var sediment_bulk := with_sediment.room_taking_density(POOL, p)
+	var sediment_got := _eroded_at(with_sediment, p, 130_000, 0)
+	if sediment_got != want:
+		wrong.append("water ONE / 2 with sand sediment: %s" % str(sediment_got))
+	var only := _beside(p, H.SAND, H.SAND)
+	var only_ok := only.liquid_amount(POOL, p) == ONE and only.liquid_density(POOL, p) == 0
+	var alone := _around(p, [44], [H.SAND], [ONE], [300_000])
+	var alone_want: Array[int] = [1_048_576, 2_401_629]
+	var hidden := _around(p, [44, 42], [H.SAND, H.WATER], [ONE, ONE], [300_000, 130_000])
+	var hidden_want: Array[int] = [42, H.SAND, SEDIMENT, 53_718, 122_963, 994_858, 2_278_666]
+	var densities_want: Array[int] = [1_048_576, 1_048_576, 1_048_576, 1_048_576, 1_048_576]
+	var ok := (densities == densities_want and powder_bulk == 1_179_648 and sediment_bulk == 1_179_648 and wrong.is_empty()
+		and only_ok and alone == alone_want and hidden == hidden_want)
+	var msg := ("expected %s beside water at ONE / 8, ONE / 2 and ONE and beside water ONE / 2 with sand ONE / 4 as powder and as "
+		+ "sediment (liquid_density 1_048_576 each time, the bulk 1_179_648 with the sand), nothing beside sediment alone at "
+		+ "300_000 (%s) and %s with water on the left; got densities %s, bulks %d and %d, the wrong rows: %s; sediment alone "
+		+ "(liquid ONE of density 0: %s) %s, with the water %s") % [
+			str(want), str(alone_want), str(hidden_want), str(densities), powder_bulk, sediment_bulk, "; ".join(wrong),
+			str(only_ok), str(alone), str(hidden)]
+	return H.result("handoff_erosion_fill_independent", ok, msg)
 
 
 static func _test_erosion_energy_share() -> Dictionary:
 	## The eroded matter leaves with energy_share of its fine thermal mass,
 	## formed over the cell as it stands before the amount leaves, and the
-	## eroded portion is the cell's first OWNER_POWDER portion in slot
+	## eroded portion is the cell's first powder portion (is_powder) in slot
 	## order. PILE holds air ONE gas, gravel ONE / 4 = 262_144 powder (slot
 	## 1) and sand ONE / 2 = 524_288 powder (slot 2), settled, its energy
 	## set by hand to 12_000_000 (off ambient: about five times); POOL
@@ -834,7 +1132,7 @@ static func _test_erosion_energy_share() -> Dictionary:
 	var gravel_before := H.total_amount(w, H.GRAVEL)
 	var energy_before := H.total_energy(w)
 	var fine_before := w.thermal_mass_fine(PILE, p)
-	var v_crit := HandoffPass.critical_speed(p.density_q[H.GRAVEL], w.room_taking_density(POOL, p))
+	var v_crit := HandoffPass.critical_speed(p.density_q[H.GRAVEL], w.liquid_density(POOL, p))
 	var sleep := _run(w, p, b)
 	var pile: Array[int] = [H.AIR, ONE, GAS, H.GRAVEL, 131_995, POWDER, H.SAND, 524_288, POWDER]
 	var request: Array[int] = [POOL, H.GRAVEL, SEDIMENT, 130_149, 1_818_968]
@@ -874,9 +1172,12 @@ static func _test_erosion_capped_by_amount() -> Dictionary:
 	## = 192_001_277_952) >> 22 = 45_776, fine mass 10_239_990. The eroded
 	## fine mass is the cell's whole: energy_share gives the cell's whole
 	## energy, the request {POOL, sand, KIND_SEDIMENT, 20_000, 45_776}, and
-	## the cell is left empty: no slot, energy 0.
+	## the cell is left empty: no slot, energy 0. The settled flag (R52):
+	## (a) keeps it, the gravel being powder still in the cell; (b), left
+	## without powder, has it cleared.
 	## Break: erode the rate's figure whatever the portion holds (53_718 of
-	## 20_000 leaves -33_718), or leave the emptied slot uncompacted.
+	## 20_000 leaves -33_718), leave the emptied slot uncompacted, or clear
+	## the flag whenever the eroded portion empties ((a): 0).
 	var p := L.props()
 	var w := _world()
 	var b := _bridge(w, p)
@@ -893,7 +1194,7 @@ static func _test_erosion_capped_by_amount() -> Dictionary:
 	var a_request: Array[int] = [POOL, H.SAND, SEDIMENT, 20_000, 45_780]
 	var a_ok := (a_energy == 1_103_264 and a_fine == 246_772_110 and _requests(w) == a_request
 		and _slots(w, PILE) == a_pile and w.count[PILE] == 2 and w.energy[PILE] == 1_057_484
-		and sleep.changed == PackedInt32Array([1]))
+		and w.settled[PILE] == 1 and sleep.changed == PackedInt32Array([1]))
 	var v := _world()
 	var bridge_v := _bridge(v, p)
 	_pool(v, p, POOL, H.WATER, ONE)
@@ -907,38 +1208,55 @@ static func _test_erosion_capped_by_amount() -> Dictionary:
 	var sleep_v := _run(v, p, bridge_v)
 	var b_request: Array[int] = [POOL, H.SAND, SEDIMENT, 20_000, 45_776]
 	var b_ok := (b_energy == 45_776 and _requests(v) == b_request and v.count[PILE] == 0 and v.energy[PILE] == 0
-		and sleep_v.changed == PackedInt32Array([1]))
+		and v.settled[PILE] == 0 and sleep_v.changed == PackedInt32Array([1]))
 	var ok := a_ok and b_ok
 	var msg := ("expected (a) the request [52, 2, 2, 20_000, 45_780] and the pile [1:ONE/2 7:524288/1] e 1057484 (from 1_103_264 over "
-		+ "the fine mass 246_772_110), (b) the request [52, 2, 2, 20_000, 45_776] and an empty cell at energy 0 (from 45_776); "
-		+ "got (a) %s, %s (from %d over %d), (b) %s, %s count %d (from %d)") % [
-			str(_requests(w)), _slots_text(w, PILE), a_energy, a_fine, str(_requests(v)), _slots_text(v, PILE), v.count[PILE], b_energy]
+		+ "the fine mass 246_772_110) still settled, (b) the request [52, 2, 2, 20_000, 45_776] and an empty cell at energy 0 "
+		+ "(from 45_776) with its settled flag cleared; got (a) %s, %s settled %d (from %d over %d), (b) %s, %s count %d "
+		+ "settled %d (from %d)") % [
+			str(_requests(w)), _slots_text(w, PILE), w.settled[PILE], a_energy, a_fine, str(_requests(v)), _slots_text(v, PILE),
+			v.count[PILE], v.settled[PILE], b_energy]
 	return H.result("handoff_erosion_capped_by_amount", ok, msg)
 
 
-static func _test_erosion_emptied_cell_keeps_flag() -> Dictionary:
-	## The pass never writes the settled flag (R39), and a settled cell
-	## without a powder portion erodes nothing. A 4x4 world without walls,
-	## air ONE in every cell. Cell (1, 1) = 5 holds air and sand 20_000
-	## powder, settled, at ambient: thermal masses 301 + 9_999 = 10_300,
-	## energy (10_300 * 19_202_048 = 197_781_094_400) >> 22 = 47_154; fine
-	## masses 309_165 + 10_239_990 = 10_549_155. Its right neighbour (2, 1)
-	## = 6 holds water ONE at (130_000, 0), where the rate's figure for sand
-	## is 53_718 (handoff_erosion_quanta). Run 1: eroded = min(20_000,
-	## 53_718) = 20_000, all of the sand, with the share 47_154 * 10_239_990
-	## = 482_856_488_460, / 10_549_155 = 45_772 (remainder 565_800): the
-	## request {6, sand, KIND_SEDIMENT, 20_000, 45_772}, and cell 5 is left
-	## [air ONE gas] with 47_154 - 45_772 = 1_382 of energy and its flag
-	## still 1: the flag is the powder pass's to write, which clears it only
-	## where powder moves. Run 2, the requests cleared as the tick's begin
-	## does: cell 5 is settled, beside the same fast water, and holds no
-	## powder portion, so nothing erodes: no request, no edit, no mark, the
-	## world as run 1 left it. The world's last cell (3, 3) = 15 is filled
-	## for that run, unsettled, its sixth slot sand ONE / 4 powder: that is
-	## the world's last slot, the one a slot index of -1 reads, so a pass
-	## that went on without a powder portion would erode that sand into
-	## cell 6 with what is left of cell 5's energy.
-	## Break: clear the flag of a cell the pass emptied, or drop the return
+static func _test_erosion_emptied_cell_clears_flag() -> Dictionary:
+	## R52: erosion clears the settled flag of a cell it leaves without
+	## powder (world.powder_amount(cell) == 0 after the amount leaves) and
+	## of no other; that is the pass's one write of the flag, which is the
+	## powder pass's otherwise (the world's state hash folds the flag and
+	## copy_from carries it, so a flag left on an emptied cell is state).
+	## A settled cell without a powder portion erodes nothing. (a) A 4x4
+	## world without walls, air ONE in every cell. Cell (1, 1) = 5 holds
+	## air and sand 20_000 powder, settled, at ambient: thermal masses 301
+	## + 9_999 = 10_300, energy (10_300 * 19_202_048 = 197_781_094_400) >>
+	## 22 = 47_154; fine masses 309_165 + 10_239_990 = 10_549_155. Its
+	## right neighbour (2, 1) = 6 holds water ONE at (130_000, 0), where
+	## the rate's figure for sand is 53_718 (handoff_erosion_quanta). Run
+	## 1: eroded = min(20_000, 53_718) = 20_000, all of the sand, with the
+	## share 47_154 * 10_239_990 = 482_856_488_460, / 10_549_155 = 45_772
+	## (remainder 565_800): the request {6, sand, KIND_SEDIMENT, 20_000,
+	## 45_772}, and cell 5 is left [air ONE gas] with 47_154 - 45_772 =
+	## 1_382 of energy and its flag cleared. (b) Partly eroded: the pile of
+	## sand ONE beside water ONE at (130_000, 0) loses 53_718, keeps
+	## 994_858 and its flag, which the next tick's erosion reads. (c) A
+	## second powder portion left: the cell of
+	## handoff_erosion_capped_by_amount (a), [air ONE gas, sand 20_000
+	## powder, gravel ONE / 2 powder]: the sand erodes whole with 45_780,
+	## the gravel stays (powder_amount 524_288, energy 1_057_484) and so
+	## does the flag. (d) Run 2 over (a)'s world, the requests cleared as
+	## the tick's begin does and cell 5's flag set again by hand, so that
+	## what stops the erosion is the missing powder portion and not the
+	## flag: the cell is settled, beside the same fast water, and holds no
+	## powder portion: no request, no edit, no mark, the world as it was
+	## (the flag included: the pass clears it only where it eroded). The
+	## world's last cell (3, 3) = 15 is filled for the test, unsettled, its
+	## sixth slot sand ONE / 4 powder: that is the world's last slot, the
+	## one a slot index of -1 reads, so a pass that went on without a
+	## powder portion would erode that sand into cell 6 with what is left
+	## of cell 5's energy.
+	## Break: leave the emptied cell's flag (the superseded R41), clear it
+	## whenever a cell erodes ((b): 0), clear it when the eroded portion
+	## empties whatever else the cell holds ((c): 0), or drop the return
 	## for a cell without a powder portion.
 	var p := L.props()
 	var w := _bare(4, 4)
@@ -956,90 +1274,181 @@ static func _test_erosion_emptied_cell_keeps_flag() -> Dictionary:
 		H.GRAVEL, 131_072, POWDER, H.SAND, 262_144, POWDER]
 	var last_energy := w.energy[15]
 	var before := w.energy[5]
-	var guards := (_slots(w, 15) == last and w.count[15] == CellWorld.SLOTS and w.settled[15] == 0
+	var guards := (_slots(w, 15) == last and w.count[15] == CellWorld.SLOTS and w.settled[15] == 0 and w.settled[5] == 1
 		and w.substance[w.substance.size() - 1] == H.SAND and w.amount[w.amount.size() - 1] == 262_144)
 	var sleep := _run(w, p, b)
 	var request: Array[int] = [6, H.SAND, SEDIMENT, 20_000, 45_772]
 	var air: Array[int] = [H.AIR, ONE, GAS]
 	var first := (before == 47_154 and _requests(w) == request and _slots(w, 5) == air and w.energy[5] == 1_382
-		and w.settled[5] == 1 and sleep.changed == PackedInt32Array([1]))
+		and w.settled[5] == 0 and sleep.changed == PackedInt32Array([1]))
 	var first_text := "%s, %s settled %d (from %d), marks %s" % [
 		str(_requests(w)), _slots_text(w, 5), w.settled[5], before, str(sleep.changed)]
+	var part := _beside(p, H.SAND, H.WATER)
+	var part_got := _eroded_at(part, p, 130_000, 0)
+	var part_want: Array[int] = [994_858, 2_278_666, 1, 1, POOL, H.SAND, SEDIMENT, 53_718, 122_963]
+	var part_ok := part_got == part_want and part.settled[PILE] == 1
+	var two := _world()
+	two.add_portion(PILE, H.SAND, 20_000, POWDER)
+	two.add_portion(PILE, H.GRAVEL, ONE / 2, POWDER)
+	two.settled[PILE] = 1
+	two.set_ambient(PILE, p)
+	_pool(two, p, POOL, H.WATER, ONE)
+	var two_got := _eroded_at(two, p, 130_000, 0)
+	var two_want: Array[int] = [524_288, 1_057_484, 1, 1, POOL, H.SAND, SEDIMENT, 20_000, 45_780]
+	var two_ok := two_got == two_want and two.settled[PILE] == 1
 	w.spawn_requests.clear()
+	w.settled[5] = 1
 	var hash_before := w.state_hash()
 	var sleep_2 := _run(w, p, b)
 	var second := (w.spawn_requests.is_empty() and b.edits.size() == 0 and w.state_hash() == hash_before
 		and _slots(w, 5) == air and w.energy[5] == 1_382 and w.settled[5] == 1 and _slots(w, 15) == last
 		and w.energy[15] == last_energy and sleep_2.changed == PackedInt32Array([0]))
-	var ok := guards and first and second
-	var msg := ("expected run 1 the request [6, 2, 2, 20_000, 45_772] and cell 5 left [1:ONE/2] e 1382 (from 47_154) with its "
-		+ "settled flag still 1, and run 2 nothing: no request, no edit, no mark, cell 15 as it was with sand 262_144 in the "
-		+ "world's last slot; got guards %s, run 1 %s, run 2 requests %s, edits %d, %s settled %d, cell 15 %s, marks %s") % [
-			str(guards), first_text, str(_requests(w)), b.edits.size(), _slots_text(w, 5), w.settled[5], _slots_text(w, 15),
+	var ok := guards and first and part_ok and two_ok and second
+	var msg := ("expected (a) the request [6, 2, 2, 20_000, 45_772] and cell 5 left [1:ONE/2] e 1382 (from 47_154) with its settled "
+		+ "flag cleared, (b) %s and the flag 1, (c) %s and the flag 1, (d) nothing from the cell without powder, its flag set "
+		+ "by hand: no request, no edit, no mark, cell 15 as it was with sand 262_144 in the world's last slot; got guards %s, "
+		+ "(a) %s, (b) %s settled %d, (c) %s settled %d, (d) requests %s, edits %d, %s settled %d, cell 15 %s, marks %s") % [
+			str(part_want), str(two_want), str(guards), first_text, str(part_got), part.settled[PILE], str(two_got),
+			two.settled[PILE], str(_requests(w)), b.edits.size(), _slots_text(w, 5), w.settled[5], _slots_text(w, 15),
 			str(sleep_2.changed)]
-	return H.result("handoff_erosion_emptied_cell_keeps_flag", ok, msg)
+	return H.result("handoff_erosion_emptied_cell_clears_flag", ok, msg)
+
+
+static func _test_erosion_skips_dissolved_and_empty() -> Dictionary:
+	## R54: erosion's portion is the cell's first powder portion as the
+	## powder pass reads one, CellWorld.is_powder: OWNER_POWDER, taking
+	## room (solvent -1) and holding an amount. PILE holds, settled and at
+	## ambient: air ONE gas (slot 0), water ONE / 8 = 131_072 liquid (slot
+	## 1), ash ONE / 16 = 65_536 powder-owned and dissolved in the water
+	## (slot 2, solvent 1), a gravel powder slot emptied by hand (slot 3,
+	## amount 0; the cell is not compacted) and sand ONE / 2 = 524_288
+	## powder (slot 4). POOL holds water ONE at the readback velocity
+	## (130_000, 0). The first powder portion is the sand, and 53_718 of it
+	## erodes (handoff_erosion_quanta: v_crit 64_210). The cell: thermal
+	## masses 301, 131_072 (water: (131_072 * 1_048_576) >> 20), 6_553
+	## (ash: mass_of(65_536, ash) = 32_768; 32_768 * 209_715 =
+	## 6_871_941_120, >> 20), 0 and 262_143 (sand: mass_of(524_288, sand) =
+	## 1_310_720; 1_310_720 * 209_715 = 274_877_644_800, >> 20), together
+	## 400_069; energy (400_069 * 19_202_048 = 7_682_144_141_312) >> 22 =
+	## 1_831_565. Fine masses: 309_165, (131_072 * 2^40) >> 30 =
+	## 134_217_728, (65_536 * 109_951_057_920 = 7_205_752_531_845_120) >>
+	## 30 = 6_710_880, 0 and (524_288 * 549_755_289_600) >> 30 =
+	## 268_435_200, together 409_672_973. The eroded fine mass 27_503_589;
+	## the share 1_831_565 * 27_503_589 = 50_374_610_986_785, / 409_672_973
+	## = 122_962 (remainder 402_880_759). The request {POOL, sand,
+	## KIND_SEDIMENT, 53_718, 122_962}; the cell keeps sand 524_288 -
+	## 53_718 = 470_570 and 1_831_565 - 122_962 = 1_708_603 of energy, its
+	## flag (powder is left), the dissolved ash with its solvent link and
+	## the empty slot.
+	## Break: read the portion by its owner alone, or without the solvent
+	## (the dissolved ash, slot 2, is then the first: no denser than the
+	## water beside it, it is entrained whole, 65_536 with 1_831_565 *
+	## 6_710_880 = 12_291_412_927_200, / 409_672_973 = 30_002), or without
+	## the amount (the empty gravel slot is then the first: min(0, 53_718)
+	## = 0, nothing erodes).
+	var p := L.props()
+	var w := _world()
+	var b := _bridge(w, p)
+	var base := PILE * CellWorld.SLOTS
+	w.add_portion(PILE, H.WATER, ONE / 8, LIQUID)
+	w.add_portion(PILE, H.ASH, ONE / 16, POWDER, 1)
+	w.add_portion(PILE, H.GRAVEL, ONE / 8, POWDER)
+	w.add_portion(PILE, H.SAND, ONE / 2, POWDER)
+	w.amount[base + 3] = 0
+	w.settled[PILE] = 1
+	w.set_ambient(PILE, p)
+	_pool(w, p, POOL, H.WATER, ONE)
+	_vel(b, POOL, 130_000, 0)
+	var before: Array[int] = [H.AIR, ONE, GAS, H.WATER, 131_072, LIQUID, H.ASH, 65_536, POWDER, H.GRAVEL, 0, POWDER,
+		H.SAND, 524_288, POWDER]
+	var energy_before := w.energy[PILE]
+	var fine_before := w.thermal_mass_fine(PILE, p)
+	var guards := (_slots(w, PILE) == before and w.solvent[base + 2] == 1 and w.solvent[base + 4] == -1
+		and energy_before == 1_831_565 and fine_before == 409_672_973)
+	var sleep := _run(w, p, b)
+	var after: Array[int] = [H.AIR, ONE, GAS, H.WATER, 131_072, LIQUID, H.ASH, 65_536, POWDER, H.GRAVEL, 0, POWDER,
+		H.SAND, 470_570, POWDER]
+	var request: Array[int] = [POOL, H.SAND, SEDIMENT, 53_718, 122_962]
+	var ok := (guards and _requests(w) == request and _slots(w, PILE) == after and w.solvent[base + 2] == 1
+		and w.energy[PILE] == 1_708_603 and w.settled[PILE] == 1 and b.edits.size() == 0
+		and sleep.changed == PackedInt32Array([1]))
+	var msg := ("expected the sand of slot 4 eroded past the dissolved ash and the empty gravel slot: the request [52, 2, 2, 53_718, "
+		+ "122_962] and the cell [1:ONE/2 4:131072/3 3:65536/1 7:0/1 2:470570/1] e 1708603 (from 1_831_565 over the fine mass "
+		+ "409_672_973), still settled; got guards %s, requests %s, %s (from %d over %d), the ash's solvent %d, settled %d, "
+		+ "marks %s") % [
+			str(guards), str(_requests(w)), _slots_text(w, PILE), energy_before, fine_before, w.solvent[base + 2],
+			w.settled[PILE], str(sleep.changed)]
+	return H.result("handoff_erosion_skips_dissolved_and_empty", ok, msg)
 
 
 static func _test_erosion_fastest_neighbour_and_tie() -> Dictionary:
-	## R37: among the 4-neighbours holding at least LIQ_MIN_Q of liquid, v
-	## is the largest speed, the request goes to the first neighbour in the
-	## order right, down, left, up holding it, and rho_l is that
-	## neighbour's density. The settled sand pile in cell (3, 5) = 43 of
-	## the ring world (right 44, down 51, left 42, up 35), each row the
-	## request [cell, sand, 2, amount, energy] and the pile's sand and
-	## energy left. (a) Water ONE on the right at 100_000 and water ONE / 2
-	## on the left at 300_000: the left is the faster, so v = 300_000 and
-	## rho_l = mass_of(524_288, water) = 524_288: v_crit =
-	## isqrt(2_748_695_184 * (2_621_440 - 524_288 = 2_097_152) / 524_288 =
-	## 2_748_695_184 * 4 = 10_994_780_736) = 104_856 exactly (twice
-	## 52_428); eroded = 52_428 * (300_000 - 104_856 = 195_144) =
-	## 10_231_009_632, / 104_856 = 97_572 (remainder 0); fine mass (97_572 *
-	## 549_755_289_600 = 53_640_723_116_851_200) >> 30 = 49_956_816; energy
-	## 2_401_629 * 49_956_816 = 119_977_738_053_264, / 537_179_565 =
-	## 223_347 (remainder 293_749_209); the pile keeps 951_004 and
-	## 2_178_282. (b) The same two neighbours at the equal speed 200_000:
-	## the right, first in the order, takes the request with its density
-	## 1_048_576: v_crit 64_210, eroded = 52_428 * (200_000 - 64_210 =
-	## 135_790) = 7_119_198_120, / 64_210 = 110_873 (remainder 42_790); fine
-	## mass (110_873 * 549_755_289_600 = 60_953_018_223_820_800) >> 30 =
-	## 56_766_921; energy 2_401_629 * 56_766_921 = 136_333_083_714_309, /
-	## 537_179_565 = 253_794 (remainder 133_194_699); the pile keeps 937_703
-	## and 2_147_835. (c) The order, water ONE at 200_000 in every neighbour
-	## of a set: {right, down, left, up} gives cell 44, {down, left, up}
-	## cell 51, {left, up} cell 42, {up} cell 35, each with (b)'s figures.
+	## R37: among the 4-neighbours that count (R50 d), v is the largest
+	## speed, the request goes to the first neighbour in the order right,
+	## down, left, up holding it, and rho_l is that neighbour's
+	## liquid_density. The settled sand pile in cell (3, 5) = 43 of the
+	## ring world (right 44, down 51, left 42, up 35), each row the request
+	## [cell, sand, 2, amount, energy] and the pile's sand and energy left.
+	## A ninth substance, oil, a liquid authored at 800_000 ppm of density:
+	## density_q = 800_000 * 2^20 / 10^6 floored = 838_860. (a) Water ONE
+	## on the right at 100_000 and oil ONE / 2 on the left at 300_000: the
+	## left is the faster, so v = 300_000 and rho_l = 838_860 (the oil's,
+	## whatever its fill): v_crit = isqrt(2_748_695_184 * (2_621_440 -
+	## 838_860 = 1_782_580) / 838_860 = 5_840_985_457) = 76_426
+	## (handoff_critical_speed); eroded = 52_428 * (300_000 - 76_426 =
+	## 223_574) = 11_721_537_672, / 76_426 = 153_371 (remainder 5_626);
+	## fine mass (153_371 * 549_755_289_600 = 84_316_518_521_241_600) >> 30
+	## = 78_525_877; energy 2_401_629 * 78_525_877 = 188_590_023_453_633, /
+	## 537_179_565 = 351_074 (remainder 244_850_823); the pile keeps
+	## 895_205 and 2_050_555. (b) The same two neighbours at the equal
+	## speed 200_000: the right, first in the order, takes the request
+	## with the water's density: v_crit 64_210, eroded = 52_428 * (200_000
+	## - 64_210 = 135_790) = 7_119_198_120, / 64_210 = 110_873 (remainder
+	## 42_790); fine mass (110_873 * 549_755_289_600 =
+	## 60_953_018_223_820_800) >> 30 = 56_766_921; energy 2_401_629 *
+	## 56_766_921 = 136_333_083_714_309, / 537_179_565 = 253_794 (remainder
+	## 133_194_699); the pile keeps 937_703 and 2_147_835. (c) The order,
+	## water ONE at 200_000 in every neighbour of a set: {right, down,
+	## left, up} gives cell 44, {down, left, up} cell 51, {left, up} cell
+	## 42, {up} cell 35, each with (b)'s figures.
 	## Break: take >= in the scan for the fastest (the last neighbour
-	## holding the largest speed: in (b) the left with 52_428 * (200_000 -
-	## 104_856 = 95_144) / 104_856 = 47_572), take the first liquid
-	## neighbour whatever its speed (in (a) the right at 100_000: 52_428 *
-	## 35_790 / 64_210 = 29_222), take the largest speed with another
-	## neighbour's density (in (a) 300_000 over v_crit 64_210: 192_524), or
+	## holding the largest speed: in (b) the left, the oil, with 52_428 *
+	## (200_000 - 76_426 = 123_574) = 6_478_737_672, / 76_426 = 84_771),
+	## take the first counting neighbour whatever its speed (in (a) the
+	## right at 100_000: 52_428 * 35_790 / 64_210 = 29_222), take the
+	## largest speed with another neighbour's density (in (a) 300_000 over
+	## the water's v_crit 64_210: 52_428 * 235_790 / 64_210 = 192_524), or
 	## scan in another order.
-	var faster := _around([44, 42], [ONE, ONE / 2], [100_000, 300_000])
-	var tie := _around([44, 42], [ONE, ONE / 2], [200_000, 200_000])
-	var faster_want: Array[int] = [42, H.SAND, SEDIMENT, 97_572, 223_347, 951_004, 2_178_282]
+	var p := L.props()
+	var oil := p.add_ppm("Oil", SubstanceDef.Phase.LIQUID, 800_000, 1_000_000, 600_000, 1_000_000, Color.WHITE, 1_000_000, 300_000)
+	var faster := _around(p, [44, 42], [H.WATER, oil], [ONE, ONE / 2], [100_000, 300_000])
+	var tie := _around(p, [44, 42], [H.WATER, oil], [ONE, ONE / 2], [200_000, 200_000])
+	var faster_want: Array[int] = [42, H.SAND, SEDIMENT, 153_371, 351_074, 895_205, 2_050_555]
 	var tie_want: Array[int] = [44, H.SAND, SEDIMENT, 110_873, 253_794, 937_703, 2_147_835]
 	var sets: Array = [[44, 51, 42, 35], [51, 42, 35], [42, 35], [35]]
 	var takers: Array[int] = []
 	var order_ok := true
 	for cells: Array in sets:
 		var typed: Array[int] = []
+		var subs: Array[int] = []
 		var amounts: Array[int] = []
 		var speeds: Array[int] = []
 		for c: int in cells:
 			typed.append(c)
+			subs.append(H.WATER)
 			amounts.append(ONE)
 			speeds.append(200_000)
-		var got := _around(typed, amounts, speeds)
+		var got := _around(p, typed, subs, amounts, speeds)
 		var want: Array[int] = [typed[0], H.SAND, SEDIMENT, 110_873, 253_794, 937_703, 2_147_835]
 		if got != want:
 			order_ok = false
 		takers.append(got[0] if got.size() == 7 else -1)
 	var takers_want: Array[int] = [44, 51, 42, 35]
-	var ok := faster == faster_want and tie == tie_want and order_ok and takers == takers_want
-	var msg := ("expected [cell, sand, 2, amount, energy, sand left, energy left] as %s for the faster left neighbour and %s for the "
-		+ "tie, and the takers [44, 51, 42, 35] for the sets from right, from down, from left and up alone; got %s, %s, takers "
-		+ "%s (rows as expected: %s)") % [
-			str(faster_want), str(tie_want), str(faster), str(tie), str(takers), str(order_ok)]
+	var ok := (oil == 9 and p.density_q[oil] == 838_860 and faster == faster_want and tie == tie_want and order_ok
+		and takers == takers_want)
+	var msg := ("expected [cell, sand, 2, amount, energy, sand left, energy left] as %s for the faster left neighbour (oil, "
+		+ "density_q 838_860) and %s for the tie, and the takers [44, 51, 42, 35] for the sets from right, from down, from left "
+		+ "and up alone; got substance %d of density_q %d, %s, %s, takers %s (rows as expected: %s)") % [
+			str(faster_want), str(tie_want), oil, p.density_q[oil], str(faster), str(tie), str(takers), str(order_ok)]
 	return H.result("handoff_erosion_fastest_neighbour_and_tie", ok, msg)
 
 
@@ -1113,35 +1522,22 @@ static func _test_erosion_needs_settled_and_liquid() -> Dictionary:
 	## with its settled flag 0 (a pile that moved this tick): nothing; with
 	## the flag 1 it loses 53_718 (handoff_erosion_quanta). (b) The
 	## neighbour's liquid counts from LIQ_MIN_Q = 131_072 up: water 131_071
-	## alone at the speed 400_000: nothing; water 131_072: rho_l =
-	## mass_of(131_072, water) = 131_072, v_crit = isqrt(2_748_695_184 *
-	## (2_621_440 - 131_072 = 2_490_368) / 131_072 = 2_748_695_184 * 19 =
-	## 52_225_208_496) = 228_528 (228_528 squared is 52_225_046_784, 228_529
-	## squared 52_225_503_841); eroded = 52_428 * (400_000 - 228_528 =
-	## 171_472) = 8_989_934_016, / 228_528 = 39_338 (remainder 99_552); fine
-	## mass (39_338 * 549_755_289_600 = 21_626_273_582_284_800) >> 30 =
-	## 20_141_036; energy 2_401_629 * 20_141_036 = 48_371_296_147_644, /
-	## 537_179_565 = 90_046 (remainder 425_037_654); the pile keeps
-	## 1_009_238 and 2_311_583. (c) rho_p == rho_l does not erode: an ash
-	## pile (density_q 524_288) beside water ONE / 2 alone (mass_of(524_288,
-	## water) = 524_288) at 130_000 and at 655_360: nothing. With one
-	## quantum of water less, 524_287 (density 524_287): the rational is
-	## 2_748_695_184 * 1 / 524_287 = 5_242 (remainder 382_730), v_crit =
-	## isqrt(5_242) = 72 (72 squared is 5_184, 73 squared 5_329), and at
-	## the speed 1_000: eroded = min(ONE, 52_428 * 928 = 48_653_184, / 72 =
-	## 675_738 (remainder 48)) = 675_738. The ash pile [air ONE gas, ash ONE
-	## powder] at ambient: thermal masses 301 and (524_288 * 209_715 =
-	## 109_951_057_920) >> 20 = 104_857, together 105_158, energy (105_158 *
-	## 19_202_048 = 2_019_248_963_584) >> 22 = 481_426; fine masses 309_165
-	## and (2^20 * 524_288 * 209_715) >> 30 = 107_374_080, together
-	## 107_683_245; the eroded fine mass (675_738 * 109_951_057_920 =
-	## 74_298_107_976_744_960) >> 30 = 69_195_505; energy 481_426 *
-	## 69_195_505 = 33_312_515_190_130, / 107_683_245 = 309_356 (remainder
-	## 57_249_910); the pile keeps 372_838 and 172_070.
+	## alone at the speed 400_000: nothing; water 131_072: rho_l is the
+	## water's 1_048_576 at that fill as at any (R50 a), v_crit 64_210,
+	## eroded = 52_428 * (400_000 - 64_210 = 335_790) = 17_604_798_120, /
+	## 64_210 = 274_175 (remainder 21_370); fine mass (274_175 *
+	## 549_755_289_600 = 150_729_156_526_080_000) >> 30 = 140_377_466;
+	## energy 2_401_629 * 140_377_466 = 337_134_593_292_114, / 537_179_565
+	## = 627_601 (remainder 161_118_549); the pile keeps 774_401 and
+	## 1_774_028. (c) The neighbour's liquid_amount must hold a liquid
+	## (R50 d): sand sediment ONE alone in POOL at 130_000 (liquid_amount
+	## ONE, liquid_density 0): nothing; with a single quantum of water
+	## beside the sediment the cell counts, with the water's density
+	## (1 * 1_048_576 / 1): the pile loses 53_718 as beside clear water.
 	## Break: erode a cell whose settled flag is 0; count a neighbour with
-	## any liquid (or from LIQ_MIN_Q + 1); take rho_p >= rho_l for the
-	## density test (at equal densities critical_speed's assertion fails;
-	## without it the rate divides by a v_crit of 0).
+	## any liquid (or from LIQ_MIN_Q + 1); count a neighbour by its
+	## liquid_amount alone ((c): the sediment cell is the taker and the
+	## assertion on its density fails).
 	var p := L.props()
 	var moving := _beside(p, H.SAND, H.WATER)
 	moving.settled[PILE] = 0
@@ -1151,65 +1547,75 @@ static func _test_erosion_needs_settled_and_liquid() -> Dictionary:
 	var thin_liquid := thin.liquid_amount(POOL, p)
 	var thin_got := _eroded_at(thin, p, 400_000, 0)
 	var least := _beside(p, H.SAND, H.WATER, 131_072)
-	var least_crit := HandoffPass.critical_speed(p.density_q[H.SAND], least.room_taking_density(POOL, p))
+	var least_crit := HandoffPass.critical_speed(p.density_q[H.SAND], least.liquid_density(POOL, p))
 	var least_got := _eroded_at(least, p, 400_000, 0)
-	var equal := _beside(p, H.ASH, H.WATER, ONE / 2)
-	var equal_density := equal.room_taking_density(POOL, p)
-	var equal_got := _eroded_at(equal, p, 130_000, 0)
-	var equal_fast_got := _eroded_at(_beside(p, H.ASH, H.WATER, ONE / 2), p, 655_360, 0)
-	var lighter := _beside(p, H.ASH, H.WATER, 524_287)
-	var lighter_density := lighter.room_taking_density(POOL, p)
-	var lighter_crit := HandoffPass.critical_speed(p.density_q[H.ASH], lighter_density)
-	var lighter_got := _eroded_at(lighter, p, 1_000, 0)
+	var grains := _beside(p, H.SAND, H.SAND)
+	var grains_liquid := grains.liquid_amount(POOL, p)
+	var grains_density := grains.liquid_density(POOL, p)
+	var grains_got := _eroded_at(grains, p, 130_000, 0)
+	var wetted := _beside(p, H.SAND, H.SAND)
+	wetted.add_portion(POOL, H.WATER, 1, LIQUID)
+	wetted.set_ambient(POOL, p)
+	var wetted_density := wetted.liquid_density(POOL, p)
+	var wetted_got := _eroded_at(wetted, p, 130_000, 0)
 	var sand_nothing: Array[int] = [1_048_576, 2_401_629, 0, 0]
 	var sand_settled: Array[int] = [994_858, 2_278_666, 1, 1, POOL, H.SAND, SEDIMENT, 53_718, 122_963]
-	var sand_least: Array[int] = [1_009_238, 2_311_583, 1, 1, POOL, H.SAND, SEDIMENT, 39_338, 90_046]
-	var ash_nothing: Array[int] = [1_048_576, 481_426, 0, 0]
-	var ash_lighter: Array[int] = [372_838, 172_070, 1, 1, POOL, H.ASH, SEDIMENT, 675_738, 309_356]
+	var sand_least: Array[int] = [774_401, 1_774_028, 1, 1, POOL, H.SAND, SEDIMENT, 274_175, 627_601]
 	var ok := (moving_got == sand_nothing and settled_got == sand_settled
 		and CellWorld.LIQ_MIN_Q == 131_072 and thin_liquid == 131_071 and thin_got == sand_nothing
-		and least_crit == 228_528 and least_got == sand_least
-		and equal_density == 524_288 and p.density_q[H.ASH] == 524_288 and equal_got == ash_nothing and equal_fast_got == ash_nothing
-		and lighter_density == 524_287 and lighter_crit == 72 and lighter_got == ash_lighter)
-	var msg := ("expected (a) unsettled %s, settled %s; (b) water 131_071 %s, water 131_072 (v_crit 228_528) %s; (c) equal densities "
-		+ "%s twice, water 524_287 (v_crit 72) %s; got (a) %s, %s; (b) %s, v_crit %d %s; (c) %s, %s, v_crit %d %s") % [
-			str(sand_nothing), str(sand_settled), str(sand_nothing), str(sand_least), str(ash_nothing), str(ash_lighter),
+		and least_crit == 64_210 and least_got == sand_least
+		and grains_liquid == ONE and grains_density == 0 and grains_got == sand_nothing
+		and wetted_density == 1_048_576 and wetted_got == sand_settled)
+	var msg := ("expected (a) unsettled %s, settled %s; (b) water 131_071 %s, water 131_072 (v_crit 64_210) %s; (c) beside "
+		+ "sediment alone (liquid ONE of density 0) %s, with one quantum of water (density 1_048_576) %s; got (a) %s, %s; (b) "
+		+ "%s, v_crit %d %s; (c) liquid %d of density %d %s, density %d %s") % [
+			str(sand_nothing), str(sand_settled), str(sand_nothing), str(sand_least), str(sand_nothing), str(sand_settled),
 			str(moving_got), str(settled_got), str(thin_got), least_crit, str(least_got),
-			str(equal_got), str(equal_fast_got), lighter_crit, str(lighter_got)]
+			grains_liquid, grains_density, str(grains_got), wetted_density, str(wetted_got)]
 	return H.result("handoff_erosion_needs_settled_and_liquid", ok, msg)
 
 
 static func _test_erosion_massless_liquid_never() -> Dictionary:
-	## R38: no erosion when rho_l <= 0. A liquid so light that the
-	## neighbour's portion has no mass in quanta: a ninth substance authored
-	## at 7 ppm of density (density_q = 7 * 2^20 / 10^6 floored = 7), 131_072
-	## of it alone in POOL: its liquid counts (liquid_amount 131_072 =
-	## LIQ_MIN_Q) and room_taking_density = (131_072 * 7 = 917_504) >> 20 =
-	## 0. The sand pile beside it at the readback speed 400_000: no rational
-	## exists over a density of 0, nothing erodes (the same state hash, no
-	## request, no mark). The contrast: beside the same amount of water (a
-	## liquid with mass, density 131_072) at the same speed the pile loses
-	## 39_338 with the energy 90_046 (derived in
+	## R50 (d): a neighbour counts for erosion when its liquid_amount is at
+	## least LIQ_MIN_Q and its liquid_density is positive, so the rational
+	## of the critical speed is never formed over a density of 0. A ninth
+	## substance, a liquid authored at 0 ppm of density (density_q 0),
+	## 131_072 of it alone in POOL: its liquid counts by amount
+	## (liquid_amount 131_072 = LIQ_MIN_Q) and its liquid_density is
+	## 131_072 * 0 / 131_072 = 0. The sand pile beside it at the readback
+	## speed 400_000: the neighbour does not count and nothing erodes (the
+	## same state hash, no request, no mark). Nor does it hide a slower
+	## neighbour whose liquid has a density: the pile of cell (3, 5) = 43
+	## with the massless liquid ONE on its right, cell 44, at 300_000 and
+	## water ONE on its left, cell 42, at 130_000 gives the request [42,
+	## sand, 2, 53_718, 122_963] (handoff_erosion_quanta). The contrast:
+	## beside the same amount of water, 131_072, at 400_000 the pile loses
+	## 274_175 with the energy 627_601 (derived in
 	## handoff_erosion_needs_settled_and_liquid (b)).
-	## Break: drop the rho_l <= 0 guard (critical_speed's assertion fails;
-	## without it the rational divides by 0).
+	## Break: count a neighbour by its liquid_amount alone (the massless
+	## cell is the taker and the assertion on its density fails; without
+	## it the rational divides by 0).
 	var p := L.props()
-	var ether := p.add_ppm("Ether", SubstanceDef.Phase.LIQUID, 7, 1_000_000, 600_000, 1_000_000, Color.WHITE, 1_000_000, 300_000)
-	var w := _beside(p, H.SAND, ether, 131_072)
+	var void_sub := p.add_ppm("Void", SubstanceDef.Phase.LIQUID, 0, 1_000_000, 600_000, 1_000_000, Color.WHITE, 1_000_000, 300_000)
+	var w := _beside(p, H.SAND, void_sub, 131_072)
 	var b := _bridge(w, p)
 	_vel(b, POOL, 400_000, 0)
 	var liquid := w.liquid_amount(POOL, p)
-	var rho_l := w.room_taking_density(POOL, p)
+	var rho_l := w.liquid_density(POOL, p)
 	var hash_before := w.state_hash()
 	var sleep := _run(w, p, b)
+	var hidden := _around(p, [44, 42], [void_sub, H.WATER], [ONE, ONE], [300_000, 130_000])
+	var hidden_want: Array[int] = [42, H.SAND, SEDIMENT, 53_718, 122_963, 994_858, 2_278_666]
 	var contrast := _eroded_at(_beside(p, H.SAND, H.WATER, 131_072), p, 400_000, 0)
-	var eroded: Array[int] = [1_009_238, 2_311_583, 1, 1, POOL, H.SAND, SEDIMENT, 39_338, 90_046]
-	var ok := (ether == 9 and p.density_q[ether] == 7 and liquid == 131_072 and rho_l == 0 and w.settled[PILE] == 1
+	var eroded: Array[int] = [774_401, 1_774_028, 1, 1, POOL, H.SAND, SEDIMENT, 274_175, 627_601]
+	var ok := (void_sub == 9 and p.density_q[void_sub] == 0 and liquid == 131_072 and rho_l == 0 and w.settled[PILE] == 1
 		and w.state_hash() == hash_before and w.spawn_requests.is_empty() and sleep.changed == PackedInt32Array([0])
-		and contrast == eroded)
-	var msg := ("expected no erosion beside 131_072 of a liquid of density_q 7 (room_taking_density 0) and beside 131_072 of "
-		+ "water %s; got substance %d density_q %d liquid %d rho_l %d, requests %s, marks %s, the contrast %s") % [
-			str(eroded), ether, p.density_q[ether], liquid, rho_l, str(_requests(w)), str(sleep.changed), str(contrast)]
+		and hidden == hidden_want and contrast == eroded)
+	var msg := ("expected no erosion beside 131_072 of a liquid of density_q 0 (liquid_density 0), %s with water on the other "
+		+ "side, and beside 131_072 of water %s; got substance %d density_q %d liquid %d rho_l %d, requests %s, marks %s, "
+		+ "with the water %s, the contrast %s") % [
+			str(hidden_want), str(eroded), void_sub, p.density_q[void_sub], liquid, rho_l, str(_requests(w)),
+			str(sleep.changed), str(hidden), str(contrast)]
 	return H.result("handoff_erosion_massless_liquid_never", ok, msg)
 
 
@@ -1330,67 +1736,72 @@ static func _test_rest_before_erosion() -> Dictionary:
 
 static func _test_rest_walk_completes_before_erosion() -> Dictionary:
 	## R39: one walk per rule, so the rest walk is over every cell before
-	## the erosion of any. PILE = (3, 6) holds sand ONE settled powder
-	## beside its air; its right neighbour POOL = (4, 6), a later cell of
-	## the walks, over the floor wall (4, 7) = 60, holds sand 1_040_000 as
-	## sediment alone (liquid-owned, at ambient: mass_of = (1_040_000 *
-	## 2_621_440 = 2_726_297_600_000) >> 20 = 2_600_000, thermal mass
-	## (2_600_000 * 209_715 = 545_259_000_000) >> 20 = 519_999, energy
-	## (519_999 * 19_202_048 = 9_985_045_757_952) >> 22 = 2_380_620). (a)
-	## POOL at the readback velocity (5_000, 0), under the rest bound
-	## 5_240: the rest walk moves its sediment to OWNER_POWDER with the
-	## remove [52, REMOVE, sand, 2, 1_040_000, 1_040_000], the energy
-	## staying, and the erosion walk then finds no liquid beside the pile
-	## (POOL's liquid_amount is 0, under LIQ_MIN_Q): no request, the pile
-	## and its energy as they were. (b) The contrast, POOL at (5_240, 0),
-	## at the bound: no rest, and the sediment counts as the pile's liquid
-	## neighbour (liquid_amount 1_040_000, the liquid and the sediment) of
-	## density 2_600_000 under the sand's 2_621_440: v_crit =
-	## isqrt(2_748_695_184 * 21_440 = 58_932_024_744_960, / 2_600_000 =
-	## 22_666_163) = 4_760 (4_760 squared is 22_657_600, 4_761 squared
-	## 22_667_121); eroded = 52_428 * (5_240 - 4_760 = 480) = 25_165_440, /
-	## 4_760 = 5_286; its fine mass (5_286 * 549_755_289_600 =
-	## 2_906_006_460_825_600) >> 30 = 2_706_429; the share 2_401_629 *
-	## 2_706_429 = 6_499_838_372_841, / 537_179_565 = 12_099 (remainder
-	## 502_815_906). The request [52, sand, 2, 5_286, 12_099]; the pile
-	## keeps 1_048_576 - 5_286 = 1_043_290 and 2_401_629 - 12_099 =
-	## 2_389_530.
+	## the erosion of any. PILE = (3, 6) holds ash ONE settled powder
+	## beside its air (energy 481_426: derived in
+	## handoff_erosion_lighter_powder_floats); its right neighbour POOL =
+	## (4, 6), a later cell of the walks, over the floor wall (4, 7) = 60,
+	## holds water 100_000 and sand 100_000 as sediment, both liquid-owned,
+	## alone and at ambient: thermal masses 100_000 and (mass_of(100_000,
+	## sand) = 250_000) * 209_715 = 52_428_750_000, >> 20 = 49_999,
+	## together 149_999, energy (149_999 * 19_202_048 = 2_880_287_997_952)
+	## >> 22 = 686_714. Its liquid_amount is 200_000, over LIQ_MIN_Q =
+	## 131_072, and its liquid_density the water's, 1_048_576, over the
+	## ash's 524_288: left as it is, it floats the whole ash pile at any
+	## speed (R50 b). (a) POOL at the readback velocity (5_239, 0), under
+	## the rest bound 5_240: the rest walk moves its sand, denser than the
+	## cell's water, to OWNER_POWDER in its slot with the remove [52,
+	## REMOVE, sand, 2, 100_000, 100_000], the energy staying; POOL's
+	## liquid_amount is then 100_000, under LIQ_MIN_Q, so the erosion walk
+	## finds no neighbour that counts beside the pile: no request, the
+	## pile, its energy and its flag as they were. (b) The contrast, POOL
+	## at (5_240, 0), at the bound: no rest, the cell counts and the ash is
+	## entrained whole: the request [52, ash, 2, 1_048_576, 480_043], the
+	## pile cell left [air ONE gas] with 481_426 - 480_043 = 1_383 and its
+	## flag cleared; POOL as it was.
 	## Break: run both rules cell by cell in one walk, the rest first: in
-	## (a) the pile's erosion then runs before POOL's rest, finds the
-	## sediment there and takes 52_428 * (5_000 - 4_760 = 240) = 12_582_720,
-	## / 4_760 = 2_643 from the pile.
+	## (a) the pile's erosion then runs before POOL's rest, finds 200_000
+	## of liquid there and entrains the ash.
 	var p := L.props()
 	var a := _world()
 	var bridge_a := _bridge(a, p)
-	_pile(a, p, PILE, H.SAND, ONE)
-	_pool(a, p, POOL, H.SAND, 1_040_000)
-	_vel(bridge_a, POOL, 5_000, 0)
+	_pile(a, p, PILE, H.ASH, ONE)
+	_pool(a, p, POOL, H.WATER, 100_000)
+	_sediment(a, p, POOL, H.SAND, 100_000)
+	_vel(bridge_a, POOL, REST - 1, 0)
+	var liquid_before := a.liquid_amount(POOL, p)
+	var density_before := a.liquid_density(POOL, p)
+	var pool_energy := a.energy[POOL]
 	var sleep_a := _run(a, p, bridge_a)
 	var b := _world()
 	var bridge_b := _bridge(b, p)
-	_pile(b, p, PILE, H.SAND, ONE)
-	_pool(b, p, POOL, H.SAND, 1_040_000)
+	_pile(b, p, PILE, H.ASH, ONE)
+	_pool(b, p, POOL, H.WATER, 100_000)
+	_sediment(b, p, POOL, H.SAND, 100_000)
 	_vel(bridge_b, POOL, REST, 0)
 	var sleep_b := _run(b, p, bridge_b)
-	var pile: Array[int] = [H.AIR, ONE, GAS, H.SAND, ONE, POWDER]
-	var rested: Array[int] = [H.SAND, 1_040_000, POWDER]
-	var remove: Array[int] = [POOL, REMOVE, H.SAND, SEDIMENT, 1_040_000, 1_040_000]
-	var eroded_pile: Array[int] = [H.AIR, ONE, GAS, H.SAND, 1_043_290, POWDER]
-	var sediment: Array[int] = [H.SAND, 1_040_000, LIQUID]
-	var request: Array[int] = [POOL, H.SAND, SEDIMENT, 5_286, 12_099]
-	var a_ok := (bridge_a.obstacle_mask[60] == 1 and _slots(a, PILE) == pile and a.energy[PILE] == E_PILE
-		and _slots(a, POOL) == rested and a.energy[POOL] == 2_380_620 and _edit_rows(bridge_a.edits) == remove
-		and a.spawn_requests.is_empty() and sleep_a.changed == PackedInt32Array([1]))
-	var b_ok := (_slots(b, PILE) == eroded_pile and b.energy[PILE] == 2_389_530 and _slots(b, POOL) == sediment
-		and b.energy[POOL] == 2_380_620 and bridge_b.edits.size() == 0 and _requests(b) == request
+	var pile: Array[int] = [H.AIR, ONE, GAS, H.ASH, ONE, POWDER]
+	var rested: Array[int] = [H.WATER, 100_000, LIQUID, H.SAND, 100_000, POWDER]
+	var remove: Array[int] = [POOL, REMOVE, H.SAND, SEDIMENT, 100_000, 100_000]
+	var air: Array[int] = [H.AIR, ONE, GAS]
+	var mixed: Array[int] = [H.WATER, 100_000, LIQUID, H.SAND, 100_000, LIQUID]
+	var request: Array[int] = [POOL, H.ASH, SEDIMENT, 1_048_576, 480_043]
+	var a_ok := (bridge_a.obstacle_mask[60] == 1 and REST == 5_240 and liquid_before == 200_000 and density_before == 1_048_576
+		and pool_energy == 686_714 and _slots(a, PILE) == pile and a.energy[PILE] == 481_426 and a.settled[PILE] == 1
+		and _slots(a, POOL) == rested and a.energy[POOL] == 686_714 and a.liquid_amount(POOL, p) == 100_000
+		and _edit_rows(bridge_a.edits) == remove and a.spawn_requests.is_empty() and sleep_a.changed == PackedInt32Array([1]))
+	var b_ok := (_slots(b, PILE) == air and b.energy[PILE] == 1_383 and b.settled[PILE] == 0 and _slots(b, POOL) == mixed
+		and b.energy[POOL] == 686_714 and bridge_b.edits.size() == 0 and _requests(b) == request
 		and sleep_b.changed == PackedInt32Array([1]))
 	var ok := a_ok and b_ok
-	var msg := ("expected (a) at (5_000, 0) cell 52 rested, [2:1040000/1] e 2380620, with the remove [52, 0, 2, 2, 1_040_000, "
-		+ "1_040_000] and nothing eroded from the pile [1:ONE/2 2:ONE/1] e 2401629, (b) at (5_240, 0) no rest and the request "
-		+ "[52, 2, 2, 5_286, 12_099], the pile left [1:ONE/2 2:1043290/1] e 2389530; got (a) pile %s, cell 52 %s, edits %s, "
-		+ "requests %s, marks %s, (b) pile %s, cell 52 %s, edits %d, requests %s, marks %s") % [
-			_slots_text(a, PILE), _slots_text(a, POOL), str(_edit_rows(bridge_a.edits)), str(_requests(a)), str(sleep_a.changed),
-			_slots_text(b, PILE), _slots_text(b, POOL), bridge_b.edits.size(), str(_requests(b)), str(sleep_b.changed)]
+	var msg := ("expected (a) at (5_239, 0) cell 52 rested, [4:100000/3 2:100000/1] e 686714, with the remove [52, 0, 2, 2, 100_000, "
+		+ "100_000] and nothing eroded from the pile [1:ONE/2 3:ONE/1] e 481426, (b) at (5_240, 0) no rest and the request "
+		+ "[52, 3, 2, 1_048_576, 480_043], the pile cell left [1:ONE/2] e 1383 unsettled; got (a) liquid %d of density %d, pile "
+		+ "%s settled %d, cell 52 %s, edits %s, requests %s, marks %s, (b) pile %s settled %d, cell 52 %s, edits %d, requests "
+		+ "%s, marks %s") % [
+			liquid_before, density_before, _slots_text(a, PILE), a.settled[PILE], _slots_text(a, POOL),
+			str(_edit_rows(bridge_a.edits)), str(_requests(a)), str(sleep_a.changed),
+			_slots_text(b, PILE), b.settled[PILE], _slots_text(b, POOL), bridge_b.edits.size(), str(_requests(b)),
+			str(sleep_b.changed)]
 	return H.result("handoff_rest_walk_completes_before_erosion", ok, msg)
 
 

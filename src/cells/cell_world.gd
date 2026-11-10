@@ -237,29 +237,33 @@ func move_amount(src: int, s: int, dst: int, m: int, props: CellProps) -> int:
 	return dst_slot
 
 
-func move_owner(cell: int, slot: int, own: int) -> bool:
-	## Re-owns slot in place (liquids design 7.5: a resting sediment becomes
-	## powder): its amount joins the portion of the same substance and
-	## solvent under own through add_portion (merging with one there, else
-	## taking a free slot), the old slot is zeroed, the dissolved portions
-	## it held follow it (their solvent re-pointed, R3: nothing is dropped),
-	## and the cell is compacted. Returns false and moves nothing when
-	## add_portion finds no free slot (the overflow is counted). The energy
-	## is the cell's and does not move: R2 concerns a change of cell, not of
-	## owner. A slot already under own is left as it is (true).
+func move_owner(cell: int, slot: int, own: int) -> void:
+	## Re-owns one slot (liquids design 7.5: a resting sediment becomes
+	## powder; ruling R53) and never refuses. When the cell holds a portion
+	## of the slot's substance and solvent under own, the slot merges into
+	## it: its amount joins that portion, the slot is zeroed, the dissolved
+	## portions it held follow it (their solvent re-pointed, R3: nothing is
+	## dropped), and the cell is compacted, so no slot index of the cell
+	## holds across a merge. Otherwise the slot is re-owned in place: the
+	## owner is written and nothing else moves, so no free slot is needed,
+	## no overflow is counted and the solvent links of its solutes stay as
+	## they are. The energy is the cell's and does not move: R2 concerns a
+	## change of cell, not of owner. A slot already under own is left as it
+	## is (it would otherwise merge into itself).
 	var i := cell * SLOTS + slot
 	if owner[i] == own:
-		return true
-	var d := add_portion(cell, substance[i], amount[i], own, solvent[i])
+		return
+	var d := find_portion(cell, substance[i], own, solvent[i])
 	if d < 0:
-		return false
-	amount[i] = 0
+		owner[i] = own
+		return
 	var base := cell * SLOTS
+	amount[base + d] += amount[i]
+	amount[i] = 0
 	for s in range(count[cell]):
 		if solvent[base + s] == slot:
 			solvent[base + s] = d
 	compact(cell)
-	return true
 
 
 func compact(cell: int) -> void:
@@ -318,6 +322,14 @@ func is_room_taking(i: int) -> bool:
 	return owner[i] != OWNER_GAS and solvent[i] == -1
 
 
+func is_powder(i: int) -> bool:
+	## Slot array index i. Whether the slot holds a powder portion as the
+	## powder pass and erosion read one (ruling R54): powder-owned, room-
+	## taking (not dissolved) and with amount (R3: a zero amount is an empty
+	## slot awaiting compaction).
+	return owner[i] == OWNER_POWDER and solvent[i] == -1 and amount[i] > 0
+
+
 func room(cell: int) -> int:
 	## FRAC_ONE scale: one cell less the room-taking amounts, never below 0;
 	## a wall has none.
@@ -370,6 +382,32 @@ func liquid_amount(cell: int, props: CellProps) -> int:
 		if owner[i] == OWNER_LIQUID and solvent[i] == -1 and props.phase[substance[i]] != SubstanceDef.Phase.GAS:
 			a += amount[i]
 	return a
+
+
+func liquid_density(cell: int, props: CellProps) -> int:
+	## FRAC scale: the density of the cell's liquid, core 6.3's rho_l (ruling
+	## R50 a): (Σ amount * density_q) / Σ amount over the room-taking
+	## OWNER_LIQUID portions of LIQUID-phase substances, the products summed
+	## and divided once, floor; 0 when the cell holds no such portion. It is
+	## the amount-weighted mean of the liquids' densities, so it does not
+	## depend on the fill (clear water reads 1_048_576 at any amount), and
+	## sediment, bubbles, dissolved portions and other owners' matter are no
+	## part of it. The amounts sum under 2^21 quanta (room-taking matter:
+	## one cell plus a tick of overfill, design 4.3) and a density_q fits a
+	## signed word, under 2^31 (LiquidState.set_substance_table asserts it
+	## of every substance a solver carries; mercury is under 2^24), so the
+	## summed products stay under 2^52 (D4).
+	var num := 0
+	var den := 0
+	var base := cell * SLOTS
+	for s in range(count[cell]):
+		var i := base + s
+		if owner[i] == OWNER_LIQUID and solvent[i] == -1 and props.phase[substance[i]] == SubstanceDef.Phase.LIQUID:
+			num += amount[i] * props.density_q[substance[i]]
+			den += amount[i]
+	if den == 0:
+		return 0
+	return num / den
 
 
 func liquid_fine_mass(cell: int, props: CellProps) -> int:

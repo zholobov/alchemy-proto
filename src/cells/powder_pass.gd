@@ -124,7 +124,7 @@ func _fall_cell(world: CellWorld, props: CellProps, sleep: ChunkSleep, cell: int
 	## phase. Compacts the cell when the portion left it entirely.
 	for s in range(world.count[cell]):
 		var i := cell * CellWorld.SLOTS + s
-		if not _is_powder(world, i):
+		if not world.is_powder(i):
 			continue
 		var f := _speed_factor(world, props, cell, s, below)
 		if f > 0:
@@ -187,7 +187,7 @@ func _roll_cell(world: CellWorld, props: CellProps, sleep: ChunkSleep, x: int, y
 		target = world.idx(partner_x, y + 1)
 	for s in range(world.count[cell]):
 		var i := cell * CellWorld.SLOTS + s
-		if not _is_powder(world, i):
+		if not world.is_powder(i):
 			continue
 		var dst := below
 		var f := _speed_factor(world, props, cell, s, below)
@@ -388,19 +388,13 @@ static func _lightest_powder_slot(world: CellWorld, props: CellProps, cell: int,
 	var base := cell * CellWorld.SLOTS
 	for t in range(world.count[cell]):
 		var j := base + t
-		if not _is_powder(world, j):
+		if not world.is_powder(j):
 			continue
 		var d := props.density_q[world.substance[j]]
 		if d < best_rho:
 			best_rho = d
 			best = t
 	return best
-
-
-static func _is_powder(world: CellWorld, i: int) -> bool:
-	## Whether slot array index i holds a room-taking powder portion with any
-	## amount (R3: a zero amount is an empty slot awaiting compaction).
-	return world.owner[i] == CellWorld.OWNER_POWDER and world.solvent[i] == -1 and world.amount[i] > 0
 
 
 func _mark(world: CellWorld, sleep: ChunkSleep, src: int, dst: int) -> void:
@@ -457,7 +451,7 @@ static func _has_exit(world: CellWorld, props: CellProps, cell: int) -> bool:
 	var right := below + 1 if x + 1 < world.width else -1
 	var base := cell * CellWorld.SLOTS
 	for s in range(world.count[cell]):
-		if not _is_powder(world, base + s):
+		if not world.is_powder(base + s):
 			continue
 		if (_speed_factor(world, props, cell, s, below) > 0
 				or _speed_factor(world, props, cell, s, left) > 0

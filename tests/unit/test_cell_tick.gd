@@ -1451,6 +1451,67 @@ static func _second_tick(order: PackedStringArray) -> CellTick:
 	return t
 
 
+static func _ash_well() -> CellTick:
+	## The 8x8 cauldron (LiquidTestHelpers.cauldron) with a pile of ash
+	## under half a cell of water, which erosion floats at once (ruling
+	## R50 b: ash, density_q 524_288, is no denser than water, 1_048_576).
+	## The well's floor cell (4, 6) = 52, walls on its other three sides,
+	## holds ash ONE as powder and the pore gas of a filled cell, air
+	## R_MIN_Q = 52_428, at ambient: the air's mass_of is (52_428 * 1258)
+	## >> 20 = 62 and its thermal mass (62 * 251_658) >> 20 = 14, the
+	## ash's mass_of 524_288 and its thermal mass (524_288 * 209_715) >>
+	## 20 = 104_857, and the energy (104_871 * 19_202_048) >> 22 =
+	## 480_112. The gas pass reads the cell as a pile without room, of
+	## capacity (R_MIN_Q * tau) >> 20 = 52_428 at tau FRAC_ONE, so its
+	## air is at pressure FRAC_ONE. The cell above, (4, 5) = 44, holds
+	## air ONE / 2 at ambient (mass_of (524_288 * 1258) >> 20 = 629,
+	## thermal mass (629 * 251_658) >> 20 = 150, energy (150 *
+	## 19_202_048) >> 22 = 686), and the twin holds at its centre four
+	## water particles of ONE / 8 at rest, each with its ambient energy,
+	## (131_072 * 19_202_048) >> 22 = 600_064. The build enters them as
+	## water ONE / 2, which leaves the cell free for the gas (its room,
+	## ONE / 2, holds its air at pressure FRAC_ONE: tau is FRAC_ONE, the
+	## cell's 686 + 4 * 600_064 = 2_400_942 being the ambient energy of
+	## its thermal mass, (524_438 * 19_202_048) >> 22) and makes it a
+	## liquid neighbour for erosion (liquid_amount ONE / 2, liquid_density
+	## 1_048_576). Every other cell is the cauldron's, air ONE at ambient.
+	var t := L.cauldron(8, 8)
+	var twin := t.solver as LiquidTwinSolver
+	var pile := t.world.idx(4, 6)
+	var pool := t.world.idx(4, 5)
+	t.world.amount[pile * CellWorld.SLOTS] = CellWorld.R_MIN_Q
+	t.world.add_portion(pile, H.ASH, ONE, CellWorld.OWNER_POWDER)
+	t.world.set_ambient(pile, t.props)
+	t.world.amount[pool * CellWorld.SLOTS] = ONE / 2
+	t.world.set_ambient(pool, t.props)
+	for _i in range(4):
+		L.add(twin.state, t.world.cell_x(pool) * FixedMath.POS_ONE + FixedMath.POS_ONE / 2,
+			t.world.cell_y(pool) * FixedMath.POS_ONE + FixedMath.POS_ONE / 2, 0, 0, H.WATER, LiquidConstants.KIND_LIQUID, ONE / 8,
+			t.world.ambient_energy_of(ONE / 8, H.WATER, t.props))
+	return t
+
+
+static func _first_tick(order: PackedStringArray) -> CellTick:
+	## The ash well's tick 0 by hand in the given order (_hand_tick), or
+	## through run_tick when the order is empty: erosion reads no obstacle
+	## mask, so the first tick shows it.
+	var t := _ash_well()
+	if order.is_empty():
+		t.run_tick()
+	else:
+		_hand_tick(t, order)
+	return t
+
+
+static func _sole_request(w: CellWorld) -> Array:
+	## [cell, substance, kind, amount, energy] of the world's only spawn
+	## request; empty when it holds none or several.
+	if w.spawn_requests.size() != 1:
+		return []
+	var r: Dictionary = w.spawn_requests[0]
+	return [int(r["cell"]), int(r["substance"]), int(r["kind"]), int(r["amount"]), int(r["energy"])]
+
+
 static func _test_order_with_solver() -> Dictionary:
 	## Liquids design 3 (steps 1 to 4): with a solver attached run_tick is
 	## the world's begin, the ledger's clear, the inputs, the bridge's build,
@@ -1466,24 +1527,52 @@ static func _test_order_with_solver() -> Dictionary:
 	## the grain's particle) and the handoffs before the powder pass (the
 	## powder pass finds the rested grain in the same tick and settles it,
 	## where ruling R39 has the new powder unsettled until the next tick).
+	## The handoffs' place after the gas pass does not show there (the
+	## grain's rest changes nothing the gas pass reads: the portion takes
+	## the same room under either owner), so it is told on the ash well
+	## (_ash_well) at tick 0: run_tick, the same sequence by hand, which
+	## reproduces its hash, and the handoffs before the gas pass, which
+	## gives another. Erosion floats the ash of cell 52 into the water of
+	## cell 44 in each, the one request [44, ash, KIND_SEDIMENT, ONE,
+	## 480_042]: the pile's 480_112 by the ash's fine thermal mass, (ONE *
+	## 524_288 * 209_715) >> 30 = 107_374_080, over the cell's, that plus
+	## the air's (52_428 * 1258 * 251_658) >> 30 = 15_458, mul_div(480_112,
+	## 107_374_080, 107_389_538) = 480_042, which leaves 70. The cell the
+	## hash differs by is 52. In the tick's order the gas pass has read it
+	## before erosion, a pile at pressure FRAC_ONE, and left it alone: the
+	## tick ends with the pore air, 52_428, in the emptied cell. With the
+	## handoffs first the gas pass reads the emptied cell: free, a whole
+	## cell of room, tau = mul_div(64, FRAC_ONE, 70) = 958_698 (64 is the
+	## ambient energy of the air's thermal mass 14, (14 * 19_202_048) >>
+	## 22), capacity (FRAC_ONE * 958_698) >> 20 = 958_698, so far out of
+	## band, and its body touches the sky: pooling levels it to pressure
+	## FRAC_ONE in the same tick, 958_698 of air in the cell, the 906_270
+	## it lacked entering as ambient air.
 	## The handoff pass did work in the tick: the batch the apply sent
 	## holds the grain's remove, [52, REMOVE, sand, KIND_SEDIMENT, 131_072,
 	## 131_072], beside the water cell's set_energy. The timings carry
 	## "bridge" and "handoffs" and no message says the requests have no
 	## solver. Break: swap the build and the passes, the passes and the
-	## apply, the handoffs and the apply, or the powder pass and the
-	## handoffs, in run_tick.
+	## apply, the handoffs and the apply, the powder pass and the
+	## handoffs, or the gas pass and the handoffs, in run_tick.
 	var a := _second_tick(PackedStringArray())
 	var b := _second_tick(PackedStringArray(["build", "sleep", "heat", "powder", "gas", "handoffs", "apply"]))
 	var c := _second_tick(PackedStringArray(["build", "sleep", "apply", "heat", "powder", "gas", "handoffs"]))
 	var d := _second_tick(PackedStringArray(["sleep", "heat", "powder", "gas", "build", "handoffs", "apply"]))
 	var e := _second_tick(PackedStringArray(["build", "sleep", "heat", "powder", "gas", "apply", "handoffs"]))
 	var f := _second_tick(PackedStringArray(["build", "sleep", "heat", "handoffs", "powder", "gas", "apply"]))
+	var g := _first_tick(PackedStringArray())
+	var h := _first_tick(PackedStringArray(["build", "sleep", "heat", "powder", "gas", "handoffs", "apply"]))
+	var k := _first_tick(PackedStringArray(["build", "sleep", "heat", "powder", "handoffs", "gas", "apply"]))
 	var same := a.state_hash() == b.state_hash()
 	var apply_first := a.state_hash() != c.state_hash()
 	var build_last := a.state_hash() != d.state_hash()
 	var handoffs_last := a.state_hash() != e.state_hash()
 	var handoffs_early := a.state_hash() != f.state_hash()
+	var well_same := g.state_hash() == h.state_hash()
+	var handoffs_before_gas := g.state_hash() != k.state_hash()
+	var floated := [44, H.ASH, LiquidConstants.KIND_SEDIMENT, ONE, 480_042]
+	var well := [_sole_request(g.world), g.world.gas_quantity(52), _sole_request(k.world), k.world.gas_quantity(52)]
 	var sent := a.bridge.sent
 	var removes := 0
 	for i in range(sent.size()):
@@ -1492,15 +1581,19 @@ static func _test_order_with_solver() -> Dictionary:
 			removes += 1
 	var ok := (same and apply_first and build_last and handoffs_last and handoffs_early and removes == 1
 		and sent.size() > removes and a.timings_us.has("bridge") and int(a.timings_us["bridge"]) >= 0
-		and a.timings_us.has("handoffs") and int(a.timings_us["handoffs"]) >= 0 and a.messages.is_empty() and a.tick_index == 2)
+		and a.timings_us.has("handoffs") and int(a.timings_us["handoffs"]) >= 0 and a.messages.is_empty() and a.tick_index == 2
+		and well_same and handoffs_before_gas and well == [floated, 52_428, floated, 958_698])
 	var msg := ("expected the hand sequence build-sleep-heat-powder-gas-handoffs-apply to hash as run_tick at tick 1, and "
 		+ "the apply before the passes, the build after them, the handoffs after the apply and the handoffs before the "
 		+ "powder pass each to differ, the grain's remove sent once beside another edit, the timing keys bridge and "
-		+ "handoffs, no message and tick_index 2; got same %s, apply-first differs %s, build-last differs %s, "
-		+ "handoffs-last differs %s, handoffs-early differs %s, %d removes of %d edits, timings %s, messages %s, "
-		+ "tick_index %d") % [
+		+ "handoffs, no message and tick_index 2; on the ash well at tick 0 the hand sequence to hash as run_tick and "
+		+ "the handoffs before the gas pass to differ, [the request, the air of cell 52] being [[44, 3, 2, 1048576, "
+		+ "480042], 52428] in the tick's order and [[44, 3, 2, 1048576, 480042], 958698] with the handoffs first; got "
+		+ "same %s, apply-first differs %s, build-last differs %s, handoffs-last differs %s, handoffs-early differs %s, "
+		+ "%d removes of %d edits, timings %s, messages %s, tick_index %d; the well same %s, handoffs-before-gas "
+		+ "differs %s, %s") % [
 			str(same), str(apply_first), str(build_last), str(handoffs_last), str(handoffs_early), removes, sent.size(),
-			str(a.timings_us), str(a.messages), a.tick_index]
+			str(a.timings_us), str(a.messages), a.tick_index, str(well_same), str(handoffs_before_gas), str(well)]
 	return H.result("tick_order_with_solver", ok, msg)
 
 

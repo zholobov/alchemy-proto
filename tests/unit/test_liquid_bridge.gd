@@ -1015,12 +1015,22 @@ static func _test_apply_refused_merge_energy_books() -> Dictionary:
 	## = 50, holds five portions: air 3 * ONE / 8 - 1 = 393_215 as gas, iron
 	## ONE / 8 under each of three bodies (owners OWNER_BODY_BASE, + 1 and +
 	## 2: no pass moves a body's portion, and their coverage, 3 / 8, is under
-	## POWDER_SOLID_Q, so the cell stays free) and one quantum of ash as
-	## powder, a grain, at ambient: the air's mass_of is (393_215 * 1258) >>
+	## POWDER_SOLID_Q, so the cell stays free) and one quantum of grit as
+	## powder, a grain, at ambient. Grit is a ninth fixture substance, a
+	## powder denser than both liquids (20_000_000 ppm, density_q
+	## 20_971_520; heat capacity 10_000 ppm, 10_485): a grain no denser
+	## than the liquid above it would be entrained from cell 50 at any
+	## speed and come back for a slot of cell 42 (ruling R50 b: ash beside
+	## the water, any fixture powder beside the water and mercury of tick
+	## 1, whose liquid_density is (2 * 1_048_576 + 14_155_776) / 3 =
+	## 5_417_642). Grit's critical speed is isqrt(2_748_695_184 * 19) =
+	## 228_528 beside the water and 88_833 beside the two, and the
+	## particles are at rest. The air's mass_of is (393_215 * 1258) >>
 	## 20 = 471 and its thermal mass (471 * 251_658) >> 20 = 113, an iron
 	## portion's mass_of (131_072 * 8_252_293) >> 20 = 1_031_536 and its
-	## thermal mass (1_031_536 * 115_343) >> 20 = 113_468, the grain's 0, 113
-	## + 3 * 113_468 = 340_517 in all, and the energy (340_517 * 19_202_048)
+	## thermal mass (1_031_536 * 115_343) >> 20 = 113_468, the grain's 0
+	## (its mass_of is 20_971_520 >> 20 = 20, and (20 * 10_485) >> 20 = 0):
+	## 113 + 3 * 113_468 = 340_517, and the energy (340_517 * 19_202_048)
 	## >> 22 = 1_558_929. The twin holds in cell 42 four water particles of
 	## ONE / 16 at 300_032 (1_200_128 between them, ambient for a quarter of
 	## water: 262_144 * 293 / 64) and four mercury particles of ONE / 32 at
@@ -1034,9 +1044,9 @@ static func _test_apply_refused_merge_energy_books() -> Dictionary:
 	## is refused, logged "tick build: cell 42 has no slot for Mercury" (and
 	## by the tick "tick 0: 1 portion overflows") and booked as handed, ONE /
 	## 8 with 100_000 (R33). The powder pass drops the grain into cell 50,
-	## which frees its slot: its fine thermal mass is (1 * 524_288 * 209_715)
-	## >> 30 = 102 of the cell's 617_127_260, so it carries
-	## mul_div(2_759_057, 102, 617_127_260) = 0 of energy, and the air it
+	## which frees its slot: its fine thermal mass is (1 * 20_971_520 *
+	## 10_485) >> 30 = 204 of the cell's 617_127_362, so it carries
+	## mul_div(2_759_057, 204, 617_127_362) = 0 of energy, and the air it
 	## displaces comes back up, (ONE * frac) >> 20 = 1 quantum with frac =
 	## ONE - mul_div(ONE - 1, ONE, ONE) = 1, with no energy either (a quantum
 	## of air has the fine mass (1258 * 251_658) >> 30 = 0). Cell 42 then
@@ -1072,13 +1082,14 @@ static func _test_apply_refused_merge_energy_books() -> Dictionary:
 	## 100_000).
 	var w := _world()
 	var p := L.props()
+	var grit := p.add_ppm("Grit", SubstanceDef.Phase.POWDER, 20_000_000, 10_000, 100_000, 10_000_000, Color.WHITE, 1_000_000)
 	var cell := w.idx(2, 5)
 	var below := w.idx(2, 6)
 	var air := w.find_portion(cell, H.AIR, GAS)
 	w.amount[cell * CellWorld.SLOTS + air] = 3 * ONE / 8 - 1
 	for body in range(3):
 		w.add_portion(cell, H.IRON, ONE / 8, CellWorld.OWNER_BODY_BASE + body)
-	w.add_portion(cell, H.ASH, 1, POWDER)
+	w.add_portion(cell, grit, 1, POWDER)
 	w.set_ambient(cell, p)
 	var before: Array[int] = [w.count[cell], w.energy[cell]]
 	var start := _start(w, p, {H.WATER: ONE / 4, H.MERCURY: ONE / 8})

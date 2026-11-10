@@ -54,6 +54,8 @@ static func run_tests() -> Array:
 		_test_liquid_amount_excludes_bubbles(),
 		_test_liquid_energy_share(),
 		_test_move_owner(),
+		_test_liquid_density(),
+		_test_is_powder(),
 	]
 
 
@@ -1265,74 +1267,217 @@ static func _test_liquid_energy_share() -> Dictionary:
 
 
 static func _test_move_owner() -> Dictionary:
-	## move_owner re-owns one slot in place (liquids design 7.5: a resting
-	## sediment becomes powder): the amount joins the portion of the same
-	## substance and solvent under the new owner through add_portion, the
-	## old slot is zeroed, its dissolved portions follow it, and the cell is
-	## compacted; the energy is the cell's and does not move. Water ONE / 2
-	## (liquid), sand ONE / 8 (powder) and sand ONE / 4 (sediment,
-	## OWNER_LIQUID) at energy 5000: moving slot 2 to OWNER_POWDER merges
-	## into the sand powder, 131_072 + 262_144 = 393_216, leaving two slots,
-	## water first, at energy 5000, liquid_amount ONE / 2. Sand ONE / 4 as
-	## sediment alone takes a fresh slot: one powder portion of 262_144. A
-	## slot already under the owner is left as it is (true, nothing
-	## doubled). Water ONE / 2 with ash ONE / 16 dissolved in it, moved to
-	## OWNER_POWDER: the water takes the fresh slot 2, the ash's solvent
-	## follows it, and the compaction leaves the ash at slot 0 dissolved in
-	## the water at slot 1 (R3: nothing is dropped). A cell whose six slots
-	## hold six substances refuses (false): the water stays liquid at slot
-	## 3, count 6, the energy 777, one overflow counted. Break: zero the
-	## slot before add_portion can refuse, skip the compaction (count 3), or
-	## move an energy share.
+	## move_owner re-owns one slot and never refuses (liquids design 7.5: a
+	## resting sediment becomes powder; ruling R53). With a portion of the
+	## slot's substance and solvent under the new owner in the cell, it
+	## merges: water ONE / 2 (liquid), sand ONE / 8 (powder) and sand ONE / 4
+	## (sediment, OWNER_LIQUID) at energy 5000; slot 2 to OWNER_POWDER joins
+	## the sand powder, 131_072 + 262_144 = 393_216, the old slot is zeroed
+	## and the cell compacted to two slots, water first, at energy 5000 (the
+	## energy is the cell's and does not move), liquid_amount ONE / 2. A slot
+	## already under the owner is left as it is (the water at slot 0 moved
+	## to OWNER_LIQUID: the same two slots). The merge re-points the solutes
+	## of the old slot: water ONE / 4 (powder-owned, slot 0), water ONE / 2
+	## (liquid, slot 1) and ash ONE / 16 dissolved in slot 1; slot 1 to
+	## OWNER_POWDER leaves water 262_144 + 524_288 = 786_432 at slot 0 and
+	## the ash at slot 1 dissolved in slot 0 (R3: nothing is dropped). The
+	## portion it joins holds the slot's solvent as well: water ONE / 2
+	## (slot 0), sand ONE / 8 as powder (slot 1) and sand ONE / 16 dissolved
+	## in slot 0 (slot 2); slot 2 to OWNER_POWDER finds no powder-owned sand
+	## dissolved in slot 0 and stays where it is, powder-owned and still
+	## dissolved in slot 0, beside the room-taking sand powder of 131_072.
+	## Without such a portion it re-owns in place: sand ONE / 4 as sediment
+	## alone becomes powder in slot 0; water ONE / 2 with ash ONE / 16
+	## dissolved in it keeps both slots where they are, the water powder-
+	## owned at slot 0 and the ash still dissolved in slot 0. In place needs
+	## no free slot: a cell whose six slots are air (gas), sand and ash
+	## (powder), water ONE / 4 (liquid, slot 3), iron (body) and ash ONE /
+	## 16 dissolved in slot 3, at energy 777; slot 3 to OWNER_POWDER flips
+	## the owner there and nothing else moves: six slots, overflow_count 0,
+	## the solute still dissolved in slot 3 (a compaction finds nothing to
+	## drop: the link is valid), powder_amount ONE / 8 + ONE / 8 + ONE / 4 =
+	## 524_288, liquid_amount 0, energy 777. Break: go through add_portion
+	## (the full cell counts an overflow and keeps the water liquid; the
+	## lone water moves to slot 1 with the ash at slot 0), skip the merge's
+	## compaction (three slots), skip its re-pointing (the compaction drops
+	## the ash as an orphan), drop the same-owner guard (the water merges
+	## into itself and is zeroed), merge across solvents (the dissolved sand
+	## joins the room-taking powder: two slots, 131_072 + 65_536 = 196_608),
+	## or move an energy share.
 	var w := CellWorld.new(4, 4)
 	var p := H.make_props()
+	var liquid := CellWorld.OWNER_LIQUID
+	var powder := CellWorld.OWNER_POWDER
 	var a := w.idx(0, 0)
-	w.add_portion(a, H.WATER, ONE / 2, CellWorld.OWNER_LIQUID)
-	w.add_portion(a, H.SAND, ONE / 8, CellWorld.OWNER_POWDER)
-	w.add_portion(a, H.SAND, ONE / 4, CellWorld.OWNER_LIQUID)
+	w.add_portion(a, H.WATER, ONE / 2, liquid)
+	w.add_portion(a, H.SAND, ONE / 8, powder)
+	w.add_portion(a, H.SAND, ONE / 4, liquid)
 	w.energy[a] = 5000
-	var merged := w.move_owner(a, 2, CellWorld.OWNER_POWDER)
-	var merged_ok := (merged and w.count[a] == 2 and w.powder_amount(a) == 393_216
-		and w.find_portion(a, H.SAND, CellWorld.OWNER_LIQUID) == -1
-		and w.find_portion(a, H.WATER, CellWorld.OWNER_LIQUID) == 0 and w.energy[a] == 5000
-		and w.liquid_amount(a, p) == ONE / 2 and H.total_amount(w, H.SAND) == 393_216)
-	var b := w.idx(1, 0)
-	w.add_portion(b, H.SAND, ONE / 4, CellWorld.OWNER_LIQUID)
-	var fresh := w.move_owner(b, 0, CellWorld.OWNER_POWDER)
-	var fresh_ok := fresh and w.count[b] == 1 and w.powder_amount(b) == 262_144 and w.liquid_amount(b, p) == 0
-	var same := w.move_owner(a, 0, CellWorld.OWNER_LIQUID)
-	var same_ok := (same and w.count[a] == 2 and w.liquid_amount(a, p) == ONE / 2
-		and H.total_amount(w, H.WATER) == ONE / 2)
-	var e := w.idx(2, 0)
-	var water := w.add_portion(e, H.WATER, ONE / 2, CellWorld.OWNER_LIQUID)
-	w.add_portion(e, H.ASH, ONE / 16, CellWorld.OWNER_LIQUID, water)
-	var followed := w.move_owner(e, water, CellWorld.OWNER_POWDER)
-	var followed_ok := (followed and w.count[e] == 2 and w.find_portion(e, H.WATER, CellWorld.OWNER_POWDER) == 1
-		and w.substance[e * CellWorld.SLOTS] == H.ASH and w.solvent[e * CellWorld.SLOTS] == 1
-		and w.amount[e * CellWorld.SLOTS] == ONE / 16 and w.powder_amount(e) == ONE / 2)
-	var c := w.idx(3, 0)
+	w.move_owner(a, 2, powder)
+	var merged := _rows(w, a)
+	var merged_ok := (merged == [[H.WATER, 524_288, liquid, -1], [H.SAND, 393_216, powder, -1]]
+		and w.energy[a] == 5000 and w.liquid_amount(a, p) == ONE / 2)
+	w.move_owner(a, 0, liquid)
+	var same := _rows(w, a)
+	var f := w.idx(1, 0)
+	w.add_portion(f, H.WATER, ONE / 4, powder)
+	var slot_f := w.add_portion(f, H.WATER, ONE / 2, liquid)
+	w.add_portion(f, H.ASH, ONE / 16, liquid, slot_f)
+	w.move_owner(f, slot_f, powder)
+	var followed := _rows(w, f)
+	var b := w.idx(2, 0)
+	w.add_portion(b, H.SAND, ONE / 4, liquid)
+	w.move_owner(b, 0, powder)
+	var lone := _rows(w, b)
+	var e := w.idx(3, 0)
+	var slot_e := w.add_portion(e, H.WATER, ONE / 2, liquid)
+	w.add_portion(e, H.ASH, ONE / 16, liquid, slot_e)
+	w.move_owner(e, slot_e, powder)
+	var kept := _rows(w, e)
+	var g := w.idx(1, 1)
+	var slot_g := w.add_portion(g, H.WATER, ONE / 2, liquid)
+	w.add_portion(g, H.SAND, ONE / 8, powder)
+	w.add_portion(g, H.SAND, ONE / 16, liquid, slot_g)
+	w.move_owner(g, 2, powder)
+	var apart := _rows(w, g)
+	var c := w.idx(0, 1)
 	w.add_portion(c, H.AIR, ONE, CellWorld.OWNER_GAS)
-	w.add_portion(c, H.SAND, ONE / 8, CellWorld.OWNER_POWDER)
-	w.add_portion(c, H.ASH, ONE / 8, CellWorld.OWNER_POWDER)
-	w.add_portion(c, H.WATER, ONE / 4, CellWorld.OWNER_LIQUID)
+	w.add_portion(c, H.SAND, ONE / 8, powder)
+	w.add_portion(c, H.ASH, ONE / 8, powder)
+	w.add_portion(c, H.WATER, ONE / 4, liquid)
 	w.add_portion(c, H.IRON, ONE / 8, CellWorld.OWNER_BODY_BASE)
-	w.add_portion(c, H.MERCURY, ONE / 8, CellWorld.OWNER_LIQUID)
+	w.add_portion(c, H.ASH, ONE / 16, liquid, 3)
 	w.energy[c] = 777
-	var refused := w.move_owner(c, 3, CellWorld.OWNER_POWDER)
-	var refused_ok := (not refused and w.count[c] == CellWorld.SLOTS
-		and w.find_portion(c, H.WATER, CellWorld.OWNER_LIQUID) == 3 and w.amount[c * CellWorld.SLOTS + 3] == ONE / 4
-		and w.energy[c] == 777 and w.overflow_count == 1 and w.powder_amount(c) == ONE / 4)
-	var ok := merged_ok and fresh_ok and same_ok and followed_ok and refused_ok
-	var msg := ("expected the sediment merged (count 2, powder 393216, no sand liquid, water at 0, energy 5000), "
-		+ "a fresh powder slot (count 1, powder 262144), the same owner a no-op, the solvent followed (count 2, "
-		+ "water powder at 1, ash at 0 in 1), the full cell refused (count 6, water liquid at 3, energy 777, "
-		+ "overflow 1); got merged %s (count %d, powder %d, sand liquid %d, water %d, energy %d), fresh %s "
-		+ "(count %d, powder %d), same %s (count %d, water %d), followed %s (count %d, water powder %d, slot 0 "
-		+ "%s in %d), refused %s (count %d, water liquid %d, energy %d, overflow %d)") % [
-			str(merged), w.count[a], w.powder_amount(a), w.find_portion(a, H.SAND, CellWorld.OWNER_LIQUID),
-			w.find_portion(a, H.WATER, CellWorld.OWNER_LIQUID), w.energy[a], str(fresh), w.count[b],
-			w.powder_amount(b), str(same), w.count[a], H.total_amount(w, H.WATER), str(followed), w.count[e],
-			w.find_portion(e, H.WATER, CellWorld.OWNER_POWDER), p.names[w.substance[e * CellWorld.SLOTS]],
-			w.solvent[e * CellWorld.SLOTS], str(refused), w.count[c],
-			w.find_portion(c, H.WATER, CellWorld.OWNER_LIQUID), w.energy[c], w.overflow_count]
+	w.move_owner(c, 3, powder)
+	var full := _rows(w, c)
+	var overflow := w.overflow_count
+	w.compact(c)
+	var full_ok := (full == [[H.AIR, ONE, CellWorld.OWNER_GAS, -1], [H.SAND, 131_072, powder, -1],
+			[H.ASH, 131_072, powder, -1], [H.WATER, 262_144, powder, -1],
+			[H.IRON, 131_072, CellWorld.OWNER_BODY_BASE, -1], [H.ASH, 65_536, liquid, 3]]
+		and _rows(w, c) == full and overflow == 0 and w.energy[c] == 777 and w.powder_amount(c) == 524_288
+		and w.liquid_amount(c, p) == 0)
+	var ok := (merged_ok and same == merged
+		and followed == [[H.WATER, 786_432, powder, -1], [H.ASH, 65_536, liquid, 0]]
+		and lone == [[H.SAND, 262_144, powder, -1]] and w.liquid_amount(b, p) == 0
+		and kept == [[H.WATER, 524_288, powder, -1], [H.ASH, 65_536, liquid, 0]]
+		and apart == [[H.WATER, 524_288, liquid, -1], [H.SAND, 131_072, powder, -1], [H.SAND, 65_536, powder, 0]]
+		and full_ok)
+	var msg := ("expected rows of [substance, amount, owner, solvent]: merged [[4, 524288, 3, -1], [2, 393216, 1, "
+		+ "-1]] at energy 5000 with liquid 524288, the same owner leaving them, the solute following the merge "
+		+ "[[4, 786432, 1, -1], [3, 65536, 3, 0]], the lone sediment in place [[2, 262144, 1, -1]], the solvent in "
+		+ "place [[4, 524288, 1, -1], [3, 65536, 3, 0]], the solute of another solvent apart [[4, 524288, 3, -1], "
+		+ "[2, 131072, 1, -1], [2, 65536, 1, 0]], the full cell in place [[1, 1048576, 2, -1], [2, 131072, "
+		+ "1, -1], [3, 131072, 1, -1], [4, 262144, 1, -1], [6, 131072, 4, -1], [3, 65536, 3, 3]] with overflow 0, "
+		+ "energy 777, powder 524288, liquid 0 and the same rows after a compaction; got merged %s at %d with "
+		+ "liquid %d, same %s, followed %s, lone %s, in place %s, apart %s, full %s with overflow %d, energy %d, "
+		+ "powder %d, liquid %d, compacted %s") % [
+			str(merged), w.energy[a], w.liquid_amount(a, p), str(same), str(followed), str(lone), str(kept),
+			str(apart), str(full), overflow, w.energy[c], w.powder_amount(c), w.liquid_amount(c, p), str(_rows(w, c))]
 	return H.result("world_move_owner", ok, msg)
+
+
+static func _rows(w: CellWorld, cell: int) -> Array:
+	## The cell's slots as [substance, amount, owner, solvent] rows, in slot
+	## order.
+	var rows := []
+	for s in range(w.count[cell]):
+		var i := cell * CellWorld.SLOTS + s
+		rows.append([w.substance[i], w.amount[i], w.owner[i], w.solvent[i]])
+	return rows
+
+
+static func _liquid_density_of(rows: Array) -> int:
+	## The liquid_density of a fresh cell holding rows of [substance, amount,
+	## owner, solvent slot or -1], added in order.
+	var w := CellWorld.new(2, 2)
+	var c := w.idx(1, 0)
+	for row: Array in rows:
+		w.add_portion(c, int(row[0]), int(row[1]), int(row[2]), int(row[3]))
+	return w.liquid_density(c, H.make_props())
+
+
+static func _test_liquid_density() -> Dictionary:
+	## liquid_density is core 6.3's rho_l (ruling R50 a): the density of the
+	## cell's liquid, (Σ amount * density_q) / Σ amount over the room-taking
+	## OWNER_LIQUID portions of LIQUID-phase substances, one floored
+	## division, 0 without such a portion; it does not depend on the fill.
+	## Clear water at ONE / 8, ONE / 2, ONE and 333_333 quanta: amount *
+	## 1_048_576 / amount = 1_048_576 each time. Water ONE / 2 with mercury
+	## ONE / 4: (524_288 * 1_048_576 + 262_144 * 14_155_776) / 786_432 = (2 *
+	## 1_048_576 + 14_155_776) / 3 = 16_252_928 / 3 = 5_417_642 (remainder
+	## 2). Water 2 quanta with mercury 3 quanta: (2 * 1_048_576 + 3 *
+	## 14_155_776) / 5 = (2_097_152 + 42_467_328) / 5 = 44_564_480 / 5 =
+	## 8_912_896 exactly, where a floor per portion gives 419_430 +
+	## 8_493_465 = 8_912_895. Water ONE / 2 reads 1_048_576 beside each of:
+	## sand sediment ONE / 8 (OWNER_LIQUID, powder phase), a steam bubble
+	## ONE / 8 (OWNER_LIQUID, gas phase), sand powder ONE / 4 (OWNER_POWDER),
+	## air ONE (OWNER_GAS), ash ONE / 16 dissolved in the water (solvent
+	## set) and, for the owner and the solvent clauses on a liquid-phase
+	## substance, mercury ONE / 8 gas-owned, powder-owned and dissolved in
+	## the water. Sediment alone, a bubble alone and an empty cell read 0.
+	## Break: sum the masses as room_taking_density does (water ONE / 8
+	## reads 131_072); count the sediment ((4 * 1_048_576 + 2_621_440) / 5 =
+	## 1_363_148, and 2_621_440 alone) or the bubble ((4 * 1_048_576 + 629)
+	## / 5 = 838_986, and 629 alone); count any owner or a dissolved portion
+	## ((4 * 1_048_576 + 14_155_776) / 5 = 3_670_016 for the mercury); or
+	## floor per portion (8_912_895).
+	var liquid := CellWorld.OWNER_LIQUID
+	var half := [H.WATER, ONE / 2, liquid, -1]
+	var got := [
+		_liquid_density_of([[H.WATER, ONE / 8, liquid, -1]]),
+		_liquid_density_of([half]),
+		_liquid_density_of([[H.WATER, ONE, liquid, -1]]),
+		_liquid_density_of([[H.WATER, 333_333, liquid, -1]]),
+		_liquid_density_of([half, [H.MERCURY, ONE / 4, liquid, -1]]),
+		_liquid_density_of([[H.WATER, 2, liquid, -1], [H.MERCURY, 3, liquid, -1]]),
+		_liquid_density_of([half, [H.SAND, ONE / 8, liquid, -1]]),
+		_liquid_density_of([half, [H.STEAM, ONE / 8, liquid, -1]]),
+		_liquid_density_of([half, [H.SAND, ONE / 4, CellWorld.OWNER_POWDER, -1]]),
+		_liquid_density_of([half, [H.AIR, ONE, CellWorld.OWNER_GAS, -1]]),
+		_liquid_density_of([half, [H.ASH, ONE / 16, liquid, 0]]),
+		_liquid_density_of([half, [H.MERCURY, ONE / 8, CellWorld.OWNER_GAS, -1]]),
+		_liquid_density_of([half, [H.MERCURY, ONE / 8, CellWorld.OWNER_POWDER, -1]]),
+		_liquid_density_of([half, [H.MERCURY, ONE / 8, liquid, 0]]),
+		_liquid_density_of([[H.SAND, ONE / 2, liquid, -1]]),
+		_liquid_density_of([[H.STEAM, ONE / 2, liquid, -1]]),
+		_liquid_density_of([]),
+	]
+	var want := [1_048_576, 1_048_576, 1_048_576, 1_048_576, 5_417_642, 8_912_896, 1_048_576, 1_048_576,
+		1_048_576, 1_048_576, 1_048_576, 1_048_576, 1_048_576, 1_048_576, 0, 0, 0]
+	var msg := ("expected, for clear water at four fills, water with mercury (ONE / 2 and ONE / 4, then 2 and 3 "
+		+ "quanta), water beside sediment, a bubble, powder, gas, a solute and mercury of another owner or "
+		+ "dissolved, then sediment alone, a bubble alone and nothing: %s; got %s") % [str(want), str(got)]
+	return H.result("world_liquid_density", got == want, msg)
+
+
+static func _test_is_powder() -> Dictionary:
+	## is_powder is the one reading of a powder portion the powder pass and
+	## erosion share (ruling R54): powder-owned, room-taking (solvent -1)
+	## and with amount (R3: a zero amount is an empty slot awaiting
+	## compaction). One cell, slot by slot: water ONE / 4 (liquid: false),
+	## sand ONE / 8 (powder: true), ash ONE / 16 powder-owned and dissolved
+	## in the water (false), gravel powder emptied by hand to 0 (false),
+	## sand sediment ONE / 8 (OWNER_LIQUID: false), air ONE (gas: false);
+	## then the first slot of an empty cell (no owner, no amount: false).
+	## Break: read the owner alone (the dissolved and the emptied slots turn
+	## true), drop the amount (the emptied slot) or the solvent (the
+	## dissolved one), or read the amount alone (every filled slot).
+	var w := CellWorld.new(2, 2)
+	var c := w.idx(0, 0)
+	var base := c * CellWorld.SLOTS
+	var water := w.add_portion(c, H.WATER, ONE / 4, CellWorld.OWNER_LIQUID)
+	w.add_portion(c, H.SAND, ONE / 8, CellWorld.OWNER_POWDER)
+	w.add_portion(c, H.ASH, ONE / 16, CellWorld.OWNER_POWDER, water)
+	var emptied := w.add_portion(c, H.GRAVEL, ONE / 8, CellWorld.OWNER_POWDER)
+	w.amount[base + emptied] = 0
+	w.add_portion(c, H.SAND, ONE / 8, CellWorld.OWNER_LIQUID)
+	w.add_portion(c, H.AIR, ONE, CellWorld.OWNER_GAS)
+	var got := []
+	for s in range(CellWorld.SLOTS):
+		got.append(w.is_powder(base + s))
+	got.append(w.is_powder(w.idx(1, 1) * CellWorld.SLOTS))
+	var want := [false, true, false, false, false, false, false]
+	var msg := ("expected, for water, sand powder, a powder-owned solute, an emptied powder slot, sediment, gas "
+		+ "and an empty cell's slot: %s; got %s (%d slots filled)") % [str(want), str(got), w.count[c]]
+	return H.result("world_is_powder", got == want and w.count[c] == CellWorld.SLOTS, msg)
