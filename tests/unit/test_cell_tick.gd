@@ -42,15 +42,16 @@ const POUR_COLUMNS: PackedInt32Array = [10, 13, 19, 22]
 const GOLDEN_POUR := -9110240023428160890
 const GOLDEN_PUFF := -4113369301457242981
 ## Whole ticks (run_tick and its substeps) after which a scene is at rest,
-## pinned by replay (rulings R61 to R63): the level scenes (_film_scene,
+## pinned by replay (rulings R61 to R63; the bed's again in Task 14b, with
+## the displacement law's remainder): the level scenes (_film_scene,
 ## _pool_scene), whose state last changes in tick 0, when the first build
 ## enters the laid water; the rise scene (_rise_scene), in the substeps of
-## tick 29; the bed of three piles under a pool (_bed_scene), in tick 83;
+## tick 29; the bed of three piles under a pool (_bed_scene), in tick 81;
 ## ash onto the full pool (_onto_scene), in tick 3, and onto the pool with
 ## room, in tick 5.
 const LEVEL_REST_TICKS := 1
 const RISE_REST_TICKS := 30
-const BED_REST_TICKS := 84
+const BED_REST_TICKS := 82
 const ONTO_REST_TICKS: Array[int] = [4, 6]
 ## Ticks a scene is watched for after its rest.
 const QUIET_TICKS := 100
@@ -2030,37 +2031,46 @@ static func _test_light_pile_under_water_rises() -> Dictionary:
 
 
 static func _test_light_bed_under_pool_comes_to_rest() -> Dictionary:
-	## Rulings R61 and R62 through whole ticks: a bed of ash under a pool
-	## is lifted, the solver turns the columns over and the pool comes to
-	## rest with the ash afloat. The bed scene (_bed_scene) with three
-	## piles, (9 to 11, 9). The cell above a pile, in row 8, is full of
-	## water (carrier mass 2^40 and no sediment), so at tick 0 it lifts the
-	## whole pile under it (R62: min(ONE, 2^40 / 524_288) = ONE) with the
-	## ash's share of the pile's 480_112, 480_042
-	## (tick_light_pile_under_water_rises): the requests [cell, ash,
-	## KIND_SEDIMENT, ONE, 480_042] of the cells 201, 202 and 203, (9 to 11,
-	## 8), side by side. The water beside a pile, in the floor row, takes
-	## nothing: a liquid lifts a light powder from above alone. Each lifted
-	## cell then holds two cells of matter, and the solver turns the
-	## columns over: the water goes down into the cells the piles left and
-	## the ash rises to the top of the liquid, where it is afloat (R61: a
-	## sediment particle lighter than its medium takes no push under an AIR
-	## cell, so a floating layer has a resting state). After BED_REST_TICKS
-	## = 84 ticks (pinned by replay: the state last changes in tick 83) the
-	## QUIET_TICKS = 100 ticks that follow hold no request, no remove and no
-	## change of the state hash, read at every hash point and after every
-	## tick's substeps; the books hold at every tick (T2). The end: no ash
-	## is powder-owned and all of it, 3 * ONE, is liquid-owned; every cell
-	## of the floor row holds ONE of water and no ash: the bed is gone.
-	## The bed of one pile rests as well (in tick 101, Task 14's probe 16)
-	## and is not pinned (ruling R67: the rise test pins one lift and its
-	## rest, and the scene cost the suite 12 s). With six piles the pool
-	## does not come to rest (the same probe; ruling R66 makes that its own
-	## task), and that scene is not pinned.
+	## Rulings R61 and R62 through whole ticks: a bed of ash under a pool is
+	## lifted, the solver turns the columns over and the pool comes to rest
+	## with the ash afloat. The bed scene (_bed_scene) with three piles, (9
+	## to 11, 9). The cell above a pile, in row 8, is full of water (carrier
+	## mass 2^40 and no sediment), so at tick 0 it lifts the whole pile under
+	## it (R62: min(ONE, 2^40 / 524_288) = ONE) with the ash's share of the
+	## pile's 480_112, 480_042 (tick_light_pile_under_water_rises): the
+	## requests [cell, ash, KIND_SEDIMENT, ONE, 480_042] of the cells 201,
+	## 202 and 203, (9 to 11, 8), side by side. The water beside a pile, in
+	## the floor row, takes nothing: a liquid lifts a light powder from above
+	## alone. Each lifted cell then holds two cells of matter, and the solver
+	## turns the columns over: the water goes down into the cells the piles
+	## left and the ash rises to the top of the liquid, where it is afloat
+	## (R61: a sediment particle lighter than its medium takes no push under
+	## an AIR cell, so a floating layer has a resting state). The cells the
+	## piles left hold air, and the water that comes down pushes it out
+	## through the cells still open: a cell the build closes gives all of its
+	## gas (GasDisplacement.run; Task 14b, ruling R66). A closing cell with
+	## no way out keeps its gas and the gas pass traps it, a pocket: four on
+	## the way, [tick, cell, air, KIND_GAS, amount, energy] = [15, 226,
+	## 65_535, 86], [40, 227, 65_536, 86], [43, 224, 131_072, 172] and [48,
+	## 224, 65_536, 86], pinned by replay, and no other gas request. After
+	## BED_REST_TICKS = 82 ticks (pinned by replay: the state last changes in
+	## tick 81) the QUIET_TICKS = 100 ticks that follow hold no request, no
+	## remove and no change of the state hash, read at every hash point and
+	## after every tick's substeps; the books hold at every tick (T2). The
+	## end: no ash is powder-owned and all of it, 3 * ONE, is liquid-owned;
+	## every cell of the floor row holds ONE of water and no ash: the bed is
+	## gone. The beds of one, two, four, five and six piles rest as well
+	## (Task 14b's probe 3: the state last changes in ticks 66, 76, 157, 358
+	## and 320) and are not pinned (ruling R67 for the one-pile bed; an awake
+	## tick of the six-pile pool costs about 150 ms).
 	## Break: let the cell above lift nothing (no request at tick 0: the
-	## piles stay), let the water beside the piles lift (the requests of
-	## tick 0 name floor cells), or drop the afloat clause of
-	## LiqBuoyancy.supported (the hash changes in the quiet ticks).
+	## piles stay), let the water beside the piles lift (the requests of tick
+	## 0 name floor cells), drop the afloat clause of LiqBuoyancy.supported
+	## (the hash changes in the quiet ticks), or leave the remainder of a
+	## share in a closing cell, the law until Task 14b (27 gas requests for
+	## 4, 20 of them of one to three quanta, crumbs that stir the pool as
+	## full particles: the state last changes in tick 83, in the quiet
+	## ticks).
 	var piles := 3
 	var t := _bed_scene(piles)
 	var w := t.world
@@ -2077,6 +2087,10 @@ static func _test_light_bed_under_pool_comes_to_rest() -> Dictionary:
 	var want_lifted: Array = []
 	for cell: int in [201, 202, 203]:
 		want_lifted.append([0, cell, H.ASH, LiquidConstants.KIND_SEDIMENT, ONE, 480_042])
+	var trapped: Array = early.filter(func(r: Array) -> bool: return r[3] == LiquidConstants.KIND_GAS)
+	var want_trapped: Array = [[15, 226, H.AIR, LiquidConstants.KIND_GAS, 65_535, 86],
+		[40, 227, H.AIR, LiquidConstants.KIND_GAS, 65_536, 86], [43, 224, H.AIR, LiquidConstants.KIND_GAS, 131_072, 172],
+		[48, 224, H.AIR, LiquidConstants.KIND_GAS, 65_536, 86]]
 	var totals: Array[int] = [_held(w, -1, H.ASH, CellWorld.OWNER_POWDER), _held(w, -1, H.ASH, CellWorld.OWNER_LIQUID)]
 	var want_totals: Array[int] = [0, piles * ONE]
 	var floor_water := 0
@@ -2086,15 +2100,17 @@ static func _test_light_bed_under_pool_comes_to_rest() -> Dictionary:
 			floor_water += 1
 		floor_ash += (_held(w, w.idx(x, 9), H.ASH, CellWorld.OWNER_POWDER)
 			+ _held(w, w.idx(x, 9), H.ASH, CellWorld.OWNER_LIQUID))
-	var ok := (lifted == want_lifted and late.is_empty() and late_removes == 0 and moved == 0 and books.is_empty()
-		and totals == want_totals and floor_water == 13 and floor_ash == 0)
+	var ok := (lifted == want_lifted and trapped == want_trapped and late.is_empty() and late_removes == 0 and moved == 0
+		and books.is_empty() and totals == want_totals and floor_water == 13 and floor_ash == 0)
 	var msg := ("expected, for the bed of three piles, every pile lifted whole at tick 0 by the cell above it, %s, "
-		+ "and after %d ticks 100 ticks with no request, no remove and no change of the state hash, the books ok at "
-		+ "every tick, the ash [powder-owned, liquid-owned] %s and the thirteen floor cells full of water with no "
-		+ "ash; got tick 0 lifted %s, then %d requests (the first %s), %d removes and %d hash changes, %d failed "
-		+ "books (the first %s), the ash %s, %d floor cells of water ONE and %d of ash on the floor row") % [
-			str(want_lifted), BED_REST_TICKS, str(want_totals), str(lifted), late.size(), str(late.slice(0, 3)),
-			late_removes, moved, books.size(), str(books.slice(0, 1)), str(totals), floor_water, floor_ash]
+		+ "the gas requests %s, and after %d ticks 100 ticks with no request, no remove and no change of the state "
+		+ "hash, the books ok at every tick, the ash [powder-owned, liquid-owned] %s and the thirteen floor cells "
+		+ "full of water with no ash; got tick 0 lifted %s, %d gas requests (the first %s), then %d requests (the "
+		+ "first %s), %d removes and %d hash changes, %d failed books (the first %s), the ash %s, %d floor cells of "
+		+ "water ONE and %d of ash on the floor row") % [
+			str(want_lifted), str(want_trapped), BED_REST_TICKS, str(want_totals), str(lifted), trapped.size(),
+			str(trapped.slice(0, 5)), late.size(), str(late.slice(0, 3)), late_removes, moved, books.size(),
+			str(books.slice(0, 1)), str(totals), floor_water, floor_ash]
 	return H.result("tick_light_bed_under_pool_comes_to_rest", ok, msg)
 
 

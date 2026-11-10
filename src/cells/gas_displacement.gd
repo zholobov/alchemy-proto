@@ -5,8 +5,9 @@ extends RefCounted
 ## every filled cell keeps its pore gas and every open cell outside the
 ## blob is an exit) and the liquid bridge's build (liquids design 7.4,
 ## builder check 3: a cell the merge closes gives all of its gas, liquid
-## having no pores, and a closed cell is no exit). A static pass over the
-## world that reads the props, marks the sleep tracker and touches no scene.
+## having no pores, the floor's remainder with it, and a closed cell is no
+## exit). A static pass over the world that reads the props, marks the
+## sleep tracker and touches no scene.
 ## Every body here is integer-only: products stay in 64 bits, divisions
 ## have non-negative operands and floor (D1, D4), and the chain is written
 ## in run's comment.
@@ -33,14 +34,23 @@ static func run(world: CellWorld, props: CellProps, sleep: ChunkSleep, blob: Pac
 	## distance-0 cells); the leaving gas then flows strictly downhill in
 	## that distance, farthest cells first and cells ascending within a
 	## distance, each gas portion in slot order giving
-	##   share = ((amount * leaves) >> FRAC_SHIFT) / targets   FRAC, floor, the remainder staying (R1)
+	##   out   = (amount * leaves) >> FRAC_SHIFT   FRAC, floor: what leaves, the whole portion at keep 0
+	##   share = out / targets                    FRAC, floor
 	## to each downhill neighbour (up, down, left, right: the exits of a
 	## distance-0 cell, the blob cells one nearer for the rest) through
 	## move_amount, which carries the energy by the fine chain (R2); a cell
-	## the gas flows through keeps the same share of what passes. Gas in a
-	## blob with no way out stays where it is. Every cell that gave or
-	## received is marked; a cell that gave is compacted. The distances are
-	## read by key only (P3).
+	## the gas flows through keeps the same share of what passes. The
+	## division's remainder, out - share * targets, is under a quantum a
+	## target. Where the cell keeps its pore gas (the paint) it stays with
+	## the giver and waits there (exact R1). Where the cell gives all (the
+	## build) it goes with the first downhill target's share, in the order
+	## above, so a closing cell that has a way out keeps no gas (Task 14b,
+	## ruling R66): under liquid a remainder has no next tick as atmosphere,
+	## and the gas pass trapped it, a bubble of one to three quanta, at
+	## every flooding of a cell with two exits or more. Gas in a blob with
+	## no way out stays where it is. Every cell that gave or received is
+	## marked; a cell that gave is compacted. The distances are read by key
+	## only (P3).
 	var distance := {}
 	var frontier := PackedInt32Array()
 	for cell in blob:
@@ -82,12 +92,13 @@ static func run(world: CellWorld, props: CellProps, sleep: ChunkSleep, blob: Pac
 				var i := cell * CellWorld.SLOTS + s
 				if world.owner[i] != CellWorld.OWNER_GAS:
 					continue
-				var share := ((world.amount[i] * leaves) >> FixedMath.FRAC_SHIFT) / targets.size()
-				if share <= 0:
-					continue
-				for nb in targets:
-					if world.move_amount(cell, s, nb, share, props) >= 0:
-						sleep.mark_cell(nb)
+				var out := (world.amount[i] * leaves) >> FixedMath.FRAC_SHIFT
+				var share := out / targets.size()
+				var first := share if keep_pore_gas else out - share * (targets.size() - 1)
+				for k in range(targets.size()):
+					var q := first if k == 0 else share
+					if q > 0 and world.move_amount(cell, s, targets[k], q, props) >= 0:
+						sleep.mark_cell(targets[k])
 						moved = true
 			if moved:
 				sleep.mark_cell(cell)

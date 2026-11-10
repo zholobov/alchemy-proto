@@ -55,6 +55,7 @@ static func run_tests() -> Array:
 		_test_build_mirror(),
 		_test_build_share_leaves(),
 		_test_build_displaces_to_open_neighbour(),
+		_test_build_closing_cell_leaves_no_gas(),
 		_test_build_no_way_out_traps(),
 		_test_build_overflow_logged_nothing_dropped(),
 		_test_build_escaped_credited(),
@@ -398,6 +399,60 @@ static func _test_build_displaces_to_open_neighbour() -> Dictionary:
 		+ "got %s, portions %s, books %s, %d request(s), books after %s") % [
 			2 * ONE, E_WATER, str(after_build), str(portions), books, w.spawn_requests.size(), books_after]
 	return H.result("bridge_build_displaces_to_open_neighbour", ok, msg)
+
+
+static func _test_build_closing_cell_leaves_no_gas() -> Dictionary:
+	## Design 7.4 step 2 where the share does not divide (Task 14b, ruling
+	## R66): the cell the merge closes gives all of its gas, the floor's
+	## remainder going with the first share. The 8x8 ring world; cell (1, 1)
+	## = 9 holds air ONE - 1 = 1_048_575 at ambient (1378: the thermal mass
+	## 301 of a full cell; fine mass 309_165) and has two open neighbours,
+	## (1, 2) = 17 below it and (2, 1) = 10 on its right, air ONE at 1378
+	## each; the twin holds water ONE at 4_800_512 in cell 9. The merge
+	## closes cell 9 and neither neighbour, so both are exits, down before
+	## right: share = 1_048_575 / 2 = 524_287, remainder 1. Cell 17 takes
+	## 524_288 with mul_div(1378, 154_582, 309_165) = 688 and cell 10 the
+	## last 524_287 with the 690 left: 1_572_864 at 2066 and 1_572_863 at
+	## 2068. Cell 9, left empty at 0, takes the water: one portion, no gas,
+	## room 0, energy 4_800_512. The gas pass that follows (no sky, every
+	## chunk active) finds cell 9 closed without gas and raises no request;
+	## the identity holds before and after it. Until Task 14b the remainder
+	## stayed with the giver (exact R1): cell 9 kept one quantum of air under
+	## its water and the gas pass trapped it, a bubble of one quantum.
+	## Break: leave the remainder with the giver (cell 9 holds two portions
+	## and gas 1, cell 17 reads 1_572_863, and the gas pass raises one
+	## request, [9, air, KIND_GAS, 1, 0]).
+	var w := _world()
+	var p := L.props()
+	var cell := w.idx(1, 1)
+	var below := w.idx(1, 2)
+	var right := w.idx(2, 1)
+	w.amount[cell * CellWorld.SLOTS] = ONE - 1
+	w.set_ambient(cell, p)
+	var start := _start(w, p, {H.WATER: ONE})
+	var start_e := H.total_energy(w) + E_WATER
+	var solver := _solver(w, p)
+	_particle(solver, w, cell, H.WATER, KIND_LIQUID, ONE, E_WATER)
+	var t := _tick(w, p, solver)
+	var bridge := t.bridge
+	var sleep := H.awake(w)
+	bridge.build(solver, sleep, PackedStringArray())
+	var books := L.books_hold(t, start, start_e)
+	var after_build: Array[int] = [H.gas_of(w, 1, 2, H.AIR), w.energy[below], H.gas_of(w, 2, 1, H.AIR), w.energy[right],
+		w.count[cell], w.gas_quantity(cell), w.room(cell), w.energy[cell]]
+	var portions := _liquid_portions(w, cell)
+	t.gas.run(w, p, NO_SKY, sleep)
+	var requests: Array[int] = []
+	for r: Dictionary in w.spawn_requests:
+		requests.append_array([int(r["cell"]), int(r["substance"]), int(r["kind"]), int(r["amount"]), int(r["energy"])])
+	var books_after := L.books_hold(t, start, start_e)
+	var ok := (after_build == [1_572_864, 2066, 1_572_863, 2068, 1, 0, 0, E_WATER] and portions == [H.WATER, ONE]
+		and books == "ok" and requests.is_empty() and books_after == "ok")
+	var msg := ("expected [the air below, its energy, the air on the right, its energy, cell 9's count, gas, room, "
+		+ "energy] = [1572864, 2066, 1572863, 2068, 1, 0, 0, %d] with the water ONE as its portion, the books ok, no "
+		+ "spawn request after the gas pass and the books still ok; got %s, portions %s, books %s, requests %s, "
+		+ "books after %s") % [E_WATER, str(after_build), str(portions), books, str(requests), books_after]
+	return H.result("bridge_build_closing_cell_leaves_no_gas", ok, msg)
 
 
 static func _test_build_no_way_out_traps() -> Dictionary:

@@ -4,8 +4,10 @@ extends RefCounted
 ## 6.1, 6.4; ruling R23) moved out of CellTick so that the liquid bridge's
 ## build can run it too (liquids design 7.4, builder check 3): the paint's
 ## law unchanged through the delegate, the pore rule's keep against a keep
-## of 0, and the target predicate that decides which open cells outside the
-## blob are exits. Every expected value is an integer derived in the test's
+## of 0, the remainder of a share that does not divide (it goes with the
+## first share where the cell gives all, and stays where the cell keeps its
+## pore gas), and the target predicate that decides which open cells
+## outside the blob are exits. Every expected value is an integer derived in the test's
 ## comment from the chains of the law and the world; every assertion is an
 ## exact equality.
 
@@ -17,6 +19,7 @@ static func run_tests() -> Array:
 	return [
 		_test_paint_law_unchanged(),
 		_test_keep_zero_gives_all(),
+		_test_keep_zero_leaves_no_remainder(),
 		_test_target_predicate(),
 	]
 
@@ -40,6 +43,28 @@ static func _row(width: int, p: CellProps, walled: bool) -> CellWorld:
 		w.wall_substance[0] = H.IRON
 	H.fill_air(w, p)
 	return w
+
+
+static func _grid(width: int, height: int, p: CellProps) -> CellWorld:
+	## A width x height open world without a wall, air ONE at ambient (1378)
+	## in every cell.
+	var w := CellWorld.new(width, height)
+	H.fill_air(w, p)
+	return w
+
+
+static func _air(w: CellWorld, p: CellProps, cell: int, amount: int) -> void:
+	## Sets the cell's one portion, its air, to the amount, at ambient.
+	w.amount[cell * CellWorld.SLOTS] = amount
+	w.set_ambient(cell, p)
+
+
+static func _cells(w: CellWorld, cells: Array[int]) -> Array[int]:
+	## [gas quantity, energy, portion count] of each cell in turn.
+	var out: Array[int] = []
+	for c in cells:
+		out.append_array([w.gas_quantity(c), w.energy[c], w.count[c]])
+	return out
 
 
 static func _test_paint_law_unchanged() -> Dictionary:
@@ -124,6 +149,101 @@ static func _test_keep_zero_gives_all() -> Dictionary:
 			2 * ONE, all.count[1], all.energy[1], H.gas_of(all, 2, 0, H.AIR), all.energy[2], sleep_all.changed[0],
 			H.gas_of(pore, 1, 0, H.AIR), pore.energy[1], H.gas_of(pore, 2, 0, H.AIR), pore.energy[2]]
 	return H.result("displacement_keep_zero_gives_all", ok, msg)
+
+
+static func _test_keep_zero_leaves_no_remainder() -> Dictionary:
+	## The build's keep where the share does not divide (liquids design 7.4:
+	## a cell the merge closes gives all of its gas; Task 14b, ruling R66).
+	## With keep_pore_gas false what leaves is the whole portion, so the
+	## floor of amount / targets leaves nothing behind: the first downhill
+	## target, in the order up, down, left, right, takes its share and the
+	## remainder, the others their share. Worlds of air ONE at ambient (1378
+	## a cell, fine mass 309_165), no wall, every cell outside the blob an
+	## exit unless said; each row reads [gas, energy, portion count] a cell.
+	## (a) Two exits. A 3x1 row, the blob (1, 0) with air 50_047 (mass_of 60,
+	## thermal mass 14, energy 64, fine mass 14_756): share 25_023, remainder
+	## 1. (0, 0) takes 25_024 with mul_div(64, 7_378, 14_756) = 32 and (2, 0)
+	## 25_023 with the 32 left, the cell's whole fine mass by then: 1_073_600
+	## at 1410 and 1_073_599 at 1410, the blob cell empty at 0.
+	## (b) Three exits. A 3x2 world, the blob (1, 0) with air 655_361
+	## (mass_of 786, thermal mass 188, energy 860, fine mass 193_228): share
+	## 218_453, remainder 2. (1, 1) below takes 218_455 with mul_div(860,
+	## 64_410, 193_228) = 286, (0, 0) 218_453 with mul_div(574, 64_409,
+	## 128_818) = 287 and (2, 0) the last 218_453 with the 287 left:
+	## 1_267_031 at 1664, 1_267_029 at 1665 and 1_267_029 at 1665.
+	## (c) Four exits. A 3x3 world, the blob its centre (1, 1) with air
+	## 131_075 (mass_of 157, thermal mass 37, energy 169, fine mass 38_646):
+	## share 32_768, remainder 3. (1, 0) above takes 32_771 with mul_div(169,
+	## 9_662, 38_646) = 42, (1, 2) 32_768 with mul_div(127, 9_661, 28_984) =
+	## 42, (0, 1) 32_768 with mul_div(85, 9_661, 19_322) = 42 and (2, 1) the
+	## last with the 43 left: 1_081_347 at 1420, 1_081_344 at 1420, 1_081_344
+	## at 1420 and 1_081_344 at 1421.
+	## (d) Less than a quantum a target. The 3x2 world, the blob (1, 0) with
+	## one quantum of air (no thermal mass, energy 0): share 0, remainder 1,
+	## and (1, 1) takes it: 1_048_577 at 1378.
+	## (e) Through the blob. A 3x3 world, the blob its middle row, (0, 1),
+	## (1, 1) and (2, 1), the predicate accepting (0, 0) and (2, 0) alone:
+	## the row's ends are at distance 0, each through the cell above it, and
+	## the centre at distance 1 with two downhill targets, left then right.
+	## The centre's air ONE - 1 (energy 1378, fine mass 309_165): share
+	## 524_287, remainder 1: (0, 1) takes 524_288 with mul_div(1378, 154_582,
+	## 309_165) = 688 and (2, 1) 524_287 with the 690 left. Each end then
+	## gives all it holds through its one exit: (0, 0) reads 2_621_440 at
+	## 3444 and (2, 0) 2_621_439 at 3446; the three blob cells are empty at
+	## 0, and (1, 0), refused, keeps ONE at 1378.
+	## (f) The paint keeps exact R1, the giver keeping the remainder with its
+	## pore gas. The 3x1 row, the blob (1, 0) with air ONE - 1 at 1378,
+	## keep_pore_gas true: keep = mul_div(52_428, ONE, ONE) = 52_428, leaves
+	## 996_148, what leaves (1_048_575 * 996_148) >> 20 = 996_147, share
+	## 498_073 a side and the remainder 1 stays: the cell keeps 52_429 at 69;
+	## (0, 0) reads 1_546_649 at 2032 (mul_div(1378, 146_853, 309_165) = 654)
+	## and (2, 0) 1_546_649 at 2033 (mul_div(724, 146_853, 162_311) = 655).
+	## Break: leave the remainder with the giver where it gives all ((a) to
+	## (e): the blob cell, in (e) the centre, keeps 1, 2, 3, 1 and 1 quanta),
+	## hand it out a quantum a target ((b): (1, 1) and (0, 0) read 1_267_030
+	## each), give it to the last target ((a): (2, 0) reads 1_073_600), or
+	## send the paint's remainder too ((f): the cell keeps 52_428).
+	var p := H.make_props()
+	var every := func(_cell: int) -> bool: return true
+	var a := _grid(3, 1, p)
+	_air(a, p, 1, 50_047)
+	GasDisplacement.run(a, p, H.awake(a), PackedInt32Array([1]), false, every)
+	var b := _grid(3, 2, p)
+	_air(b, p, 1, 655_361)
+	GasDisplacement.run(b, p, H.awake(b), PackedInt32Array([1]), false, every)
+	var c := _grid(3, 3, p)
+	_air(c, p, 4, 131_075)
+	GasDisplacement.run(c, p, H.awake(c), PackedInt32Array([4]), false, every)
+	var d := _grid(3, 2, p)
+	_air(d, p, 1, 1)
+	GasDisplacement.run(d, p, H.awake(d), PackedInt32Array([1]), false, every)
+	var e := _grid(3, 3, p)
+	_air(e, p, 4, ONE - 1)
+	GasDisplacement.run(e, p, H.awake(e), PackedInt32Array([3, 4, 5]), false,
+		func(cell: int) -> bool: return cell == 0 or cell == 2)
+	var f := _grid(3, 1, p)
+	_air(f, p, 1, ONE - 1)
+	GasDisplacement.run(f, p, H.awake(f), PackedInt32Array([1]), true, every)
+	var got := [_cells(a, [0, 1, 2]), _cells(b, [4, 0, 2, 1]), _cells(c, [1, 7, 3, 5, 4]), _cells(d, [4, 0, 2, 1]),
+		_cells(e, [0, 2, 3, 4, 5, 1]), _cells(f, [0, 1, 2])]
+	var want := [
+		[1_073_600, 1410, 1, 0, 0, 0, 1_073_599, 1410, 1],
+		[1_267_031, 1664, 1, 1_267_029, 1665, 1, 1_267_029, 1665, 1, 0, 0, 0],
+		[1_081_347, 1420, 1, 1_081_344, 1420, 1, 1_081_344, 1420, 1, 1_081_344, 1421, 1, 0, 0, 0],
+		[1_048_577, 1378, 1, ONE, 1378, 1, ONE, 1378, 1, 0, 0, 0],
+		[2_621_440, 3444, 1, 2_621_439, 3446, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, ONE, 1378, 1],
+		[1_546_649, 2032, 1, 52_429, 69, 1, 1_546_649, 2033, 1],
+	]
+	var wrong := PackedStringArray()
+	var names := ["(a)", "(b)", "(c)", "(d)", "(e)", "(f)"]
+	for k in range(got.size()):
+		if got[k] != want[k]:
+			wrong.append("%s expected %s, got %s" % [names[k], str(want[k]), str(got[k])])
+	var msg := ("expected a cell that gives all of its gas to keep none of it, the remainder of amount / targets "
+		+ "going with the first share, through two, three and four exits, for one quantum and through the blob, "
+		+ "and the paint's cell to keep the remainder with its pore gas; got the wrong rows [gas, energy, count "
+		+ "a cell]: %s") % "; ".join(wrong)
+	return H.result("displacement_keep_zero_leaves_no_remainder", wrong.is_empty(), msg)
 
 
 static func _test_target_predicate() -> Dictionary:
