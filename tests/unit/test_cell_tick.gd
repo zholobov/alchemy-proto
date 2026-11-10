@@ -55,6 +55,11 @@ const BED_REST_TICKS := 82
 const ONTO_REST_TICKS: Array[int] = [4, 6]
 ## Ticks a scene is watched for after its rest.
 const QUIET_TICKS := 100
+## A gas request under this many quanta is a crumb, the remainder of a
+## share: at most three quanta among four exits, where a pocket, the whole
+## gas of a closing cell with no way out, holds thousands (Task 14b's
+## probes found no request between ten quanta and a thousand).
+const CRUMB_Q := 10
 ## Whole ticks the meeting scene (_meet_scene) is run for: the rest and
 ## the lift meet in the batch of tick 1, and the build of tick 2 returns
 ## what was lifted.
@@ -2048,29 +2053,33 @@ static func _test_light_bed_under_pool_comes_to_rest() -> Dictionary:
 	## an AIR cell, so a floating layer has a resting state). The cells the
 	## piles left hold air, and the water that comes down pushes it out
 	## through the cells still open: a cell the build closes gives all of its
-	## gas (GasDisplacement.run; Task 14b, ruling R66). A closing cell with
-	## no way out keeps its gas and the gas pass traps it, a pocket: four on
-	## the way, [tick, cell, air, KIND_GAS, amount, energy] = [15, 226,
-	## 65_535, 86], [40, 227, 65_536, 86], [43, 224, 131_072, 172] and [48,
-	## 224, 65_536, 86], pinned by replay, and no other gas request. After
-	## BED_REST_TICKS = 82 ticks (pinned by replay: the state last changes in
+	## gas, the remainder of its share with it (GasDisplacement.run; Task
+	## 14b, ruling R69). So the gas pass traps only what a closing cell with
+	## no way out holds, a pocket, and no gas request of the scene is under
+	## CRUMB_Q = 10 quanta: that is the behaviour, and the test asserts it.
+	## The pockets are four on the way, [tick, cell, air, KIND_GAS, amount,
+	## energy] = [15, 226, 65_535, 86], [40, 227, 65_536, 86], [43, 224,
+	## 131_072, 172] and [48, 224, 65_536, 86], and there is no other gas
+	## request. After BED_REST_TICKS = 82 ticks (the state last changes in
 	## tick 81) the QUIET_TICKS = 100 ticks that follow hold no request, no
 	## remove and no change of the state hash, read at every hash point and
 	## after every tick's substeps; the books hold at every tick (T2). The
-	## end: no ash is powder-owned and all of it, 3 * ONE, is liquid-owned;
-	## every cell of the floor row holds ONE of water and no ash: the bed is
-	## gone. The beds of one, two, four, five and six piles rest as well
-	## (Task 14b's probe 3: the state last changes in ticks 66, 76, 157, 358
-	## and 320) and are not pinned (ruling R67 for the one-pile bed; an awake
+	## four rows and BED_REST_TICKS are replay pins: another law that leaves
+	## no crumb would move them, and they would be re-derived with it, while
+	## the assertion on the size of a gas request would stand. The end: no
+	## ash is powder-owned and all of it, 3 * ONE, is liquid-owned; every
+	## cell of the floor row holds ONE of water and no ash: the bed is gone.
+	## The beds of one, two, four, five and six piles rest as well (Task
+	## 14b's probe 3: the state last changes in ticks 66, 76, 157, 358 and
+	## 320) and are not pinned (ruling R67 for the one-pile bed; an awake
 	## tick of the six-pile pool costs about 150 ms).
 	## Break: let the cell above lift nothing (no request at tick 0: the
 	## piles stay), let the water beside the piles lift (the requests of tick
 	## 0 name floor cells), drop the afloat clause of LiqBuoyancy.supported
 	## (the hash changes in the quiet ticks), or leave the remainder of a
 	## share in a closing cell, the law until Task 14b (27 gas requests for
-	## 4, 20 of them of one to three quanta, crumbs that stir the pool as
-	## full particles: the state last changes in tick 83, in the quiet
-	## ticks).
+	## 4, 20 of them under ten quanta, crumbs that stir the pool as full
+	## particles: the state last changes in tick 83, in the quiet ticks).
 	var piles := 3
 	var t := _bed_scene(piles)
 	var w := t.world
@@ -2091,6 +2100,8 @@ static func _test_light_bed_under_pool_comes_to_rest() -> Dictionary:
 	var want_trapped: Array = [[15, 226, H.AIR, LiquidConstants.KIND_GAS, 65_535, 86],
 		[40, 227, H.AIR, LiquidConstants.KIND_GAS, 65_536, 86], [43, 224, H.AIR, LiquidConstants.KIND_GAS, 131_072, 172],
 		[48, 224, H.AIR, LiquidConstants.KIND_GAS, 65_536, 86]]
+	var crumbs: Array = (early + late).filter(
+		func(r: Array) -> bool: return r[3] == LiquidConstants.KIND_GAS and r[4] < CRUMB_Q)
 	var totals: Array[int] = [_held(w, -1, H.ASH, CellWorld.OWNER_POWDER), _held(w, -1, H.ASH, CellWorld.OWNER_LIQUID)]
 	var want_totals: Array[int] = [0, piles * ONE]
 	var floor_water := 0
@@ -2100,17 +2111,19 @@ static func _test_light_bed_under_pool_comes_to_rest() -> Dictionary:
 			floor_water += 1
 		floor_ash += (_held(w, w.idx(x, 9), H.ASH, CellWorld.OWNER_POWDER)
 			+ _held(w, w.idx(x, 9), H.ASH, CellWorld.OWNER_LIQUID))
-	var ok := (lifted == want_lifted and trapped == want_trapped and late.is_empty() and late_removes == 0 and moved == 0
+	var ok := (lifted == want_lifted and crumbs.is_empty() and trapped == want_trapped and late.is_empty()
+		and late_removes == 0 and moved == 0
 		and books.is_empty() and totals == want_totals and floor_water == 13 and floor_ash == 0)
 	var msg := ("expected, for the bed of three piles, every pile lifted whole at tick 0 by the cell above it, %s, "
-		+ "the gas requests %s, and after %d ticks 100 ticks with no request, no remove and no change of the state "
-		+ "hash, the books ok at every tick, the ash [powder-owned, liquid-owned] %s and the thirteen floor cells "
-		+ "full of water with no ash; got tick 0 lifted %s, %d gas requests (the first %s), then %d requests (the "
-		+ "first %s), %d removes and %d hash changes, %d failed books (the first %s), the ash %s, %d floor cells of "
-		+ "water ONE and %d of ash on the floor row") % [
-			str(want_lifted), str(want_trapped), BED_REST_TICKS, str(want_totals), str(lifted), trapped.size(),
-			str(trapped.slice(0, 5)), late.size(), str(late.slice(0, 3)), late_removes, moved, books.size(),
-			str(books.slice(0, 1)), str(totals), floor_water, floor_ash]
+		+ "no gas request under %d quanta, the gas requests %s, and after %d ticks 100 ticks with no request, no "
+		+ "remove and no change of the state hash, the books ok at every tick, the ash [powder-owned, liquid-owned] "
+		+ "%s and the thirteen floor cells full of water with no ash; got tick 0 lifted %s, %d gas requests under "
+		+ "%d quanta (the first %s), %d gas requests in all (the first %s), then %d requests (the first %s), %d "
+		+ "removes and %d hash changes, %d failed books (the first %s), the ash %s, %d floor cells of water ONE "
+		+ "and %d of ash on the floor row") % [
+			str(want_lifted), CRUMB_Q, str(want_trapped), BED_REST_TICKS, str(want_totals), str(lifted), crumbs.size(),
+			CRUMB_Q, str(crumbs.slice(0, 3)), trapped.size(), str(trapped.slice(0, 5)), late.size(), str(late.slice(0, 3)),
+			late_removes, moved, books.size(), str(books.slice(0, 1)), str(totals), floor_water, floor_ash]
 	return H.result("tick_light_bed_under_pool_comes_to_rest", ok, msg)
 
 

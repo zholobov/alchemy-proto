@@ -45,12 +45,12 @@ static func run(world: CellWorld, props: CellProps, sleep: ChunkSleep, blob: Pac
 	## the giver and waits there (exact R1). Where the cell gives all (the
 	## build) it goes with the first downhill target's share, in the order
 	## above, so a closing cell that has a way out keeps no gas (Task 14b,
-	## ruling R66): under liquid a remainder has no next tick as atmosphere,
-	## and the gas pass trapped it, a bubble of one to three quanta, at
-	## every flooding of a cell with two exits or more. Gas in a blob with
-	## no way out stays where it is. Every cell that gave or received is
-	## marked; a cell that gave is compacted. The distances are read by key
-	## only (P3).
+	## rulings R66 and R69): under liquid a remainder has no next tick as
+	## atmosphere, and the gas pass trapped it, a bubble of one to three
+	## quanta, whenever the amount did not divide among the cell's exits.
+	## Gas in a blob with no way out stays where it is. Every cell that gave
+	## or received is marked; a cell that gave is compacted. The distances
+	## are read by key only (P3).
 	var distance := {}
 	var frontier := PackedInt32Array()
 	for cell in blob:
