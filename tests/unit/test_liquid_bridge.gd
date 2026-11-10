@@ -35,6 +35,7 @@ const POWDER := CellWorld.OWNER_POWDER
 const LIQUID := CellWorld.OWNER_LIQUID
 const KIND_LIQUID := LiquidConstants.KIND_LIQUID
 const KIND_GAS := LiquidConstants.KIND_GAS
+const KIND_SEDIMENT := LiquidConstants.KIND_SEDIMENT
 const REMOVE := LiquidEdits.REMOVE
 const SET_ENERGY := LiquidEdits.SET_ENERGY
 const SPAWN := LiquidConstants.SPAWN_AMOUNT_Q
@@ -65,6 +66,7 @@ static func run_tests() -> Array:
 		_test_apply_requests_become_particles(),
 		_test_apply_refused_merge_energy_books(),
 		_test_apply_mask_from_settled_powder(),
+		_test_kind_agrees(),
 	]
 
 
@@ -1175,3 +1177,47 @@ static func _test_apply_mask_from_settled_powder() -> Dictionary:
 		+ "= [2, 1, 29, 1] after tick 1 and one substep; got %s, %s, %s, %s") % [
 			str(rested), str(first), str(after_first), str(after_second)]
 	return H.result("bridge_apply_mask_from_settled_powder", ok, msg)
+
+
+static func _test_kind_agrees() -> Dictionary:
+	## R51: the world stores no kind, a portion's kind is its substance's
+	## phase, and the build asserts LiquidBridge.kind_agrees for every
+	## entry it enters. The predicate: KIND_GAS (1) exactly for a gas-phase
+	## substance and KIND_SEDIMENT (2) exactly for a powder-phase one, which
+	## leaves KIND_LIQUID (0) to the liquid and solid phases. The fixture's
+	## substances 1 to 8 have the phases gas (air), powder (sand), powder
+	## (ash), liquid (water), gas (steam), solid (iron), powder (gravel) and
+	## liquid (mercury), SubstanceDef.Phase 3, 1, 1, 2, 3, 0, 1, 2. The
+	## table below holds, per substance, whether it agrees with kind 0, 1
+	## and 2: a gas phase [0, 1, 0], a powder phase [0, 0, 1], a liquid or
+	## solid phase [1, 0, 0]: one kind for each phase, 8 cells of 24 true.
+	## Break: drop the gas clause (a gas-phase substance then agrees with
+	## KIND_LIQUID and a liquid with KIND_GAS), drop the sediment clause (a
+	## powder-phase one agrees with KIND_LIQUID and a liquid with
+	## KIND_SEDIMENT), or join the clauses with "or" (air then agrees with
+	## KIND_LIQUID, sand with KIND_LIQUID, water with every kind).
+	var p := L.props()
+	var kinds: Array[int] = [KIND_LIQUID, KIND_GAS, KIND_SEDIMENT]
+	var phases: Array[int] = []
+	var got: Array[int] = []
+	for sub in range(1, 9):
+		phases.append(p.phase[sub])
+		for kind in kinds:
+			got.append(1 if LiquidBridge.kind_agrees(p, sub, kind) else 0)
+	var want_phases: Array[int] = [3, 1, 1, 2, 3, 0, 1, 2]
+	var want: Array[int] = [
+		0, 1, 0,
+		0, 0, 1,
+		0, 0, 1,
+		1, 0, 0,
+		0, 1, 0,
+		1, 0, 0,
+		0, 0, 1,
+		1, 0, 0,
+	]
+	var enums_ok := (SubstanceDef.Phase.SOLID == 0 and SubstanceDef.Phase.POWDER == 1 and SubstanceDef.Phase.LIQUID == 2
+		and SubstanceDef.Phase.GAS == 3 and kinds == [0, 1, 2])
+	var ok := enums_ok and phases == want_phases and got == want
+	var msg := ("expected the phases %s of substances 1 to 8 and, per substance, [agrees with kind 0, 1, 2] as %s; got the "
+		+ "enums as expected: %s, phases %s, %s") % [str(want_phases), str(want), str(enums_ok), str(phases), str(got)]
+	return H.result("bridge_kind_agrees", ok, msg)

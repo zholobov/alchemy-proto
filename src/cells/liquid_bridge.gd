@@ -323,19 +323,26 @@ func _merge_liquid(cell: int) -> int:
 
 
 func _enter_slots(cell: int, refused: Array[Dictionary], messages: PackedStringArray) -> void:
-	## The cell's merge slots, in slot order, as OWNER_LIQUID.
+	## The cell's merge slots, in slot order, as OWNER_LIQUID. Each slot's
+	## kind agrees with its substance's phase (R51, kind_agrees): the world
+	## stores no kind and reads it from the phase.
 	for k in range(LiquidConstants.MERGE_SLOTS):
 		var at := cell * LiquidConstants.MERGE_SLOTS + k
 		var sub := readback.slot_substance[at]
 		if sub != 0:
+			assert(kind_agrees(props, sub, readback.slot_kind[at]),
+				"LiquidBridge: a merge slot's kind disagrees with its substance's phase")
 			_add_liquid(cell, sub, readback.slot_amount[at], readback.slot_energy[at], refused, messages)
 
 
 func _enter_escaped(cell: int, cursor: int, refused: Array[Dictionary], sleep: ChunkSleep, messages: PackedStringArray) -> int:
 	## The cell's entries of the escaped list (cell ascending, so a cursor
-	## walks it once), as OWNER_GAS; returns the cursor past them.
+	## walks it once), as OWNER_GAS; returns the cursor past them. Each is
+	## of a gas-phase substance (R51): only a KIND_GAS particle escapes.
 	var n := readback.escaped_cell.size()
 	while cursor < n and readback.escaped_cell[cursor] == cell:
+		assert(props.phase[readback.escaped_substance[cursor]] == SubstanceDef.Phase.GAS,
+			"LiquidBridge: an escaped entry's substance is not of the gas phase")
 		_add_gas(cell, readback.escaped_substance[cursor], readback.escaped_amount[cursor], readback.escaped_energy[cursor],
 			refused, sleep, messages)
 		cursor += 1
@@ -344,10 +351,13 @@ func _enter_escaped(cell: int, cursor: int, refused: Array[Dictionary], sleep: C
 
 func _enter_overflow(cell: int, refused: Array[Dictionary], messages: PackedStringArray) -> void:
 	## The readback's overflow entries for the cell, each logged, as
-	## OWNER_LIQUID.
+	## OWNER_LIQUID. Each entry's kind agrees with its substance's phase
+	## (R51, kind_agrees), as a merge slot's does.
 	for e in readback.overflow:
 		if int(e["cell"]) != cell:
 			continue
+		assert(kind_agrees(props, int(e["substance"]), int(e["kind"])),
+			"LiquidBridge: an overflow entry's kind disagrees with its substance's phase")
 		messages.append("tick build: cell %d holds a fifth substance, raise MERGE_SLOTS" % cell)
 		_add_liquid(cell, int(e["substance"]), int(e["amount"]), int(e["energy"]), refused, messages)
 
@@ -402,16 +412,37 @@ func _changed(cell: int) -> bool:
 	return false
 
 
+static func kind_agrees(p_props: CellProps, sub: int, kind: int) -> bool:
+	## Whether a solver kind agrees with the phase of substance sub (R51):
+	## KIND_GAS exactly for a gas-phase substance and KIND_SEDIMENT exactly
+	## for a powder-phase one, which leaves KIND_LIQUID to the liquid and
+	## solid phases. The build asserts it for every merge slot and overflow
+	## entry it enters. The kinds are the solver's three; the predicate
+	## judges no other value.
+	var phase := p_props.phase[sub]
+	return ((kind == LiquidConstants.KIND_GAS) == (phase == SubstanceDef.Phase.GAS)
+		and (kind == LiquidConstants.KIND_SEDIMENT) == (phase == SubstanceDef.Phase.POWDER))
+
+
 static func is_sediment(p_world: CellWorld, p_props: CellProps, i: int) -> bool:
-	## Whether the portion at slot array index i of p_world is sediment as
-	## the build enters it (step 3): a room-taking OWNER_LIQUID portion of
-	## a powder-phase substance. The world stores no kind: a liquid-owned
-	## portion's kind is its substance's phase, and a dissolved portion
-	## (solvent set) is its solvent's solute, not sediment. The handoff
-	## pass's rest rule reads this predicate (design 7.5), so the portions
-	## it moves to OWNER_POWDER are those the solver holds as
-	## KIND_SEDIMENT particles. Static, so the parameters carry the p_
-	## prefix of _init beside the members of the same names.
+	## Whether the portion at slot array index i of p_world is sediment: a
+	## room-taking OWNER_LIQUID portion of a powder-phase substance. The
+	## world stores no kind: a liquid-owned portion's kind is its
+	## substance's phase, and a dissolved portion (solvent set) is its
+	## solvent's solute, not sediment. Kind from phase is an invariant of
+	## the two sims (R51), not a property of this reading. Its producers
+	## take the kind from the owner they hand over: the powder pass's
+	## hand-off and the handoff pass's erosion request KIND_SEDIMENT for
+	## OWNER_POWDER matter, the gas pass's trap KIND_GAS for OWNER_GAS
+	## matter; the spigot and liquid paint enter liquid. Its entry rule: a
+	## paint event's owner agrees with its substance's phase (Task 15
+	## builds it in the tick's dispatch). Its check: the build asserts
+	## kind_agrees for every merge slot and overflow entry it enters (step
+	## 3) and a gas phase for every escaped entry. So the portions the
+	## handoff pass's rest rule reads by this predicate (design 7.5) are
+	## those the solver holds as KIND_SEDIMENT particles. Static, so the
+	## parameters carry the p_ prefix of _init beside the members of the
+	## same names.
 	return (p_world.owner[i] == CellWorld.OWNER_LIQUID and p_world.solvent[i] == -1
 		and p_props.phase[p_world.substance[i]] == SubstanceDef.Phase.POWDER)
 
