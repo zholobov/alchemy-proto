@@ -5,12 +5,15 @@ extends RefCounted
 ## 2026-10-20: the column-parallel substeps of S1, the carry in POS_ONE
 ## accumulating the FRAC_ONE speed factor, the displacement law in quanta by
 ## R1, energy by thermal mass by R2, and no randomness: the diagonal side is
-## the pair parity). Never through liquid: powder entering a liquid cell is
-## handed to the solver as sediment, a spawn request the bridge's apply
-## takes; the way back is the handoff pass's (HandoffPass, liquids design
-## 7.5): sediment at rest over an obstacle returns as powder for this pass
-## to move, and a settled cell beside fast liquid erodes into sediment
-## there, read from the settled flag this pass writes. Every body here is
+## the pair parity). Never through liquid: a powder that sinks into a
+## liquid cell (ruling R55: one denser than the cell's liquid-owned content,
+## _sinks) is handed to the solver as sediment, a spawn request the bridge's
+## apply takes, and a powder no denser stays powder, the cell being to it a
+## cell like any other (its room, else the full-cell rule). The way back is
+## the handoff pass's (HandoffPass, liquids design 7.5): sediment at rest
+## over an obstacle returns as powder for this pass to move, and a settled
+## cell erodes into the liquid beside it as sediment, read from the settled
+## flag this pass writes. Every body here is
 ## integer-only: products stay in 64 bits, divisions have non-negative
 ## operands and floor (D1, D4), and each chain is written in its function's
 ## comment.
@@ -236,14 +239,27 @@ func _advance(world: CellWorld, props: CellProps, sleep: ChunkSleep, cell: int, 
 		_fed[dst] = 1
 
 
+static func _sinks(world: CellWorld, props: CellProps, sub: int, dst: int) -> bool:
+	## The liquid rule's one predicate, read by _speed_factor and _move alike
+	## (ruling R55, sinking needs density): whether dst takes a powder of
+	## substance sub by hand-off. It does when it holds liquid-owned matter
+	## (liquid_amount, which counts sediment and no bubbles, at or above
+	## LIQ_MIN_Q) and the powder is denser than that matter:
+	##   density_q[sub] > liquid_owned_density(dst)               FRAC against FRAC, strict
+	## A powder no denser does not go down into it: the liquid rule is
+	## skipped and dst is judged as any other cell.
+	return (world.liquid_amount(dst, props) >= CellWorld.LIQ_MIN_Q
+		and props.density_q[sub] > world.liquid_owned_density(dst, props))
+
+
 static func _speed_factor(world: CellWorld, props: CellProps, cur: int, s: int, dst: int) -> int:
 	## FRAC: the fraction of full speed at which slot s of cur enters dst, 0
 	## when dst blocks it, by 6.1's target rules in order: off the grid (dst
 	## -1), a wall or body coverage at or above BODY_SOLID_Q blocks; liquid
-	## at or above LIQ_MIN_Q (a hand-off; liquid_amount, which counts no
-	## bubbles) or room above 0 takes it at ONE;
-	## else the cell is full and the portion sinks only through lighter
-	## powder:
+	## the portion sinks into (a hand-off, _sinks: ruling R55) or room above
+	## 0 takes it at ONE; else the cell is full, of liquid no lighter than
+	## the portion or of anything else, and the portion sinks only through
+	## lighter powder:
 	##   rho   = density_q[sub]                                   FRAC
 	##   d_dst = room_taking_density(dst)                         FRAC, Σ (amount * density_q) >> 20
 	##   f     = clamp(mul_div(rho - d_dst, ONE, rho), 0, ONE)    floor; formed only when d_dst < rho,
@@ -254,9 +270,10 @@ static func _speed_factor(world: CellWorld, props: CellProps, cur: int, s: int, 
 		return 0
 	if world.body_coverage(dst) >= BODY_SOLID_Q:
 		return 0
-	if world.liquid_amount(dst, props) >= CellWorld.LIQ_MIN_Q or world.room(dst) > 0:
+	var sub := world.substance[cur * CellWorld.SLOTS + s]
+	if _sinks(world, props, sub, dst) or world.room(dst) > 0:
 		return FixedMath.FRAC_ONE
-	var rho := props.density_q[world.substance[cur * CellWorld.SLOTS + s]]
+	var rho := props.density_q[sub]
 	var d := world.room_taking_density(dst, props)
 	if d >= rho or _lightest_powder_slot(world, props, dst, rho) < 0:
 		return 0
@@ -266,15 +283,18 @@ static func _speed_factor(world: CellWorld, props: CellProps, cur: int, s: int, 
 func _move(world: CellWorld, props: CellProps, sleep: ChunkSleep, src: int, s: int,
 		dst: int) -> int:
 	## One step of slot s from src into dst, which _speed_factor accepted, in
-	## the order of its rules: liquid hands off before room is considered,
-	## room before a swap. A move that a cell cannot take (six slots and no
+	## the order of its rules: liquid the portion sinks into (_sinks) hands
+	## off, whole, before room is considered; room before a swap. Liquid it
+	## does not sink into counts for nothing here: the portion enters such a
+	## cell's room as powder, min(m, room), or swaps with a lighter powder in
+	## it (ruling R55). A move that a cell cannot take (six slots and no
 	## portion of the arriving substance) is refused before anything moves.
 	## Returns dst * SLOTS + slot of the moved portion, HANDED_OFF when it
 	## became a spawn request, or -1 when nothing moved.
 	var i := src * CellWorld.SLOTS + s
 	var sub := world.substance[i]
 	var m := world.amount[i]
-	if world.liquid_amount(dst, props) >= CellWorld.LIQ_MIN_Q:
+	if _sinks(world, props, sub, dst):
 		_hand_off(world, props, src, i, dst)
 		_mark(world, sleep, src, dst)
 		return HANDED_OFF

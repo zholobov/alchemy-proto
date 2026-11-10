@@ -2,29 +2,39 @@ class_name HandoffPass
 extends RefCounted
 ## The handoffs between the cell world and the liquid solver at the tick
 ## (liquids design 2026-11-02, 7.5; core 6.3 in quanta; plan Task 14;
-## rulings R37, R39 and R50 to R54), run after the gas pass and before the
+## rulings R37, R39 and R50 to R60), run after the gas pass and before the
 ## bridge's apply, which takes the removes the pass queues on the bridge
 ## and the spawn requests it makes. Two rules, each one walk over every
-## cell in index order, the rest walk first (R39). The pass is not gated on
-## chunk sleep: its inputs are the world and the solver's readback, and it
-## marks every cell it changes. The settled flag is the powder pass's
+## cell in index order, the rest walk first (R39). The pass is not gated
+## on chunk sleep: its inputs are the world and the solver's readback, and
+## it marks every cell it changes. The settled flag is the powder pass's
 ## reading of a cell, and the pass writes it in one case only: erosion
 ## clears it when it leaves the cell with no powder (R52). Sediment that
 ## rests this tick is judged by erosion with the flag as the powder pass
 ## left it, and the next tick's powder pass moves or settles the grains.
-## Nothing eroded in a tick rests in it (a spawn request is a particle only
-## after the apply, and a portion of the world at the next build), while
-## sediment that rests in a cell the powder pass had settled joins its
-## powder and can erode into a fast neighbour in the same tick: rest reads
-## the cell's own velocity (under 8 * REST_SPEED_Q = 5_240 on each axis),
-## erosion the neighbour's (sand erodes above 64_210 beside clear water,
-## at any fill of the neighbour). Every body is integer-only; each
-## product's bound is in its function's comment.
+## Nothing eroded in a tick rests in it (a spawn request is a particle
+## only after the apply, and a portion of the world at the next build),
+## while sediment that rests in a cell the powder pass had settled joins
+## its powder and can erode into a fast neighbour in the same tick: rest
+## reads the cell's own velocity (under 8 * REST_SPEED_Q = 5_240 on each
+## axis), erosion the neighbour's (sand erodes above 64_210 beside clear
+## water, at any fill of the neighbour that counts). Every body is
+## integer-only; each product's bound is in its function's comment.
 ##
-## Sediment rest (7.5). A cell rests its sediment when the cell below is an
-## obstacle of the bridge's mask, or the cell is in the grid's bottom row,
-## and its readback velocity is under REST_BOUND_Q by magnitude on each
-## axis. The mask is the one the previous apply uploaded (the apply
+## The draft law (R56): a liquid floats only what it can carry. A mass is
+## a raw product, amount * density_q, never divided. A cell's carrier mass
+## M is that of its liquid (world.carrier_mass: the room-taking
+## OWNER_LIQUID portions of liquid-phase substances) and its float load L
+## that of its light sediment, the sediment portions no denser than its
+## world.liquid_density. A light layer floats while L <= M. Both rules
+## read this one inequality per cell: rest keeps light sediment
+## liquid-owned up to it, and erosion's light offer is what is left under
+## it.
+##
+## Sediment rest (7.5). A cell rests its sediment when the cell below is
+## an obstacle of the bridge's mask, or the cell is in the grid's bottom
+## row, and its readback velocity is under REST_BOUND_Q by magnitude on
+## each axis. The mask is the one the previous apply uploaded (the apply
 ## rebuilds it after the handoffs): one tick late by design, and all open
 ## before the first apply. The readback is the one this tick's build
 ## consumed (ruling R36). Every sediment portion of such a cell
@@ -33,18 +43,21 @@ extends RefCounted
 ## (R53: it merges into the cell's powder portion of the substance, else
 ## re-owns the slot in place), and its remove is queued, add_remove(cell,
 ## substance, KIND_SEDIMENT, amount, amount): the solver's particles of
-## that slot die at the apply. One kind of portion is left: a grain no
-## denser than its own cell's liquid, density_q <= rho_own with rho_own =
-## world.liquid_density(cell) > 0, stays liquid-owned and queues nothing
-## (R50 c). Erosion would entrain it at rest, so it is not at rest; any
-## positive amount of liquid counts, and a cell with no liquid-phase
-## portion rests all its sediment. The energy stays in the cell; the
-## liquid's share of it shrinks with its thermal mass and the apply's
-## set_energy follows.
+## that slot die at the apply. One kind of portion is left (R56): light
+## sediment the cell's own liquid carries. With rho_own =
+## world.liquid_density(cell) > 0 and M the cell's carrier mass, the walk
+## keeps a running load, from 0, over the slots in order: a sediment
+## portion with density_q <= rho_own stays liquid-owned and queues nothing
+## when running + amount * density_q <= M, and the running load takes its
+## mass; one that does not fit rests whole, as every denser portion does
+## and all the sediment of a cell with no liquid-phase portion. The energy
+## stays in the cell; the liquid's share of it shrinks with its thermal
+## mass and the apply's set_energy follows.
 ##
-## Kind from phase (R51). The world stores no kind: a liquid-owned
-## portion's kind is its substance's phase (powder phase: sediment; gas
-## phase: a bubble; else liquid). That is an invariant of the two sims,
+## Kind from phase (R51, R60). The world stores no kind: a liquid-owned
+## portion's kind is its substance's phase (liquid phase: liquid; powder
+## phase: sediment; gas phase: a bubble; a solid-phase substance has no
+## kind and is never liquid-owned). That is an invariant of the two sims,
 ## not a reading the rest rule makes true. Its producers take the kind
 ## from the owner they hand over: the powder pass's hand-off and erosion
 ## request KIND_SEDIMENT for OWNER_POWDER matter, the gas pass's trap
@@ -52,36 +65,48 @@ extends RefCounted
 ## liquid. So the owner must agree with the phase where matter enters: a
 ## paint event's owner agrees with its substance's phase (the entry rule,
 ## which Task 15 builds in the tick's dispatch). The check is the bridge's
-## build: it asserts LiquidBridge.kind_agrees for every merge slot and
-## overflow entry it enters, and a gas phase for every escaped entry.
+## build: it asserts LiquidBridge.kind_agrees, true exactly for the kind
+## the phase gives, for every merge slot and overflow entry it enters, and
+## a gas phase for every escaped entry.
 ##
-## Erosion (core 6.3; R50). A settled cell erodes its first powder portion
-## in slot order (CellWorld.is_powder, the powder pass's reading: R54)
-## against its fastest 4-neighbour holding liquid. The neighbours are
-## scanned right, down, left, up (the gas pass's order), in bounds only;
-## one counts when its liquid_amount is at least LIQ_MIN_Q and its
-## liquid_density is over 0 (R50 d: sediment or bubbles alone are no
-## liquid); v is the largest speed among those, isqrt(vel_x^2 + vel_y^2)
-## of the readback, and the taker is the first neighbour in that order
-## holding it (the documented tie-break, R37; P3). rho_l is the taker's
-## CellWorld.liquid_density, the density of its liquid-phase portions
-## alone: it does not depend on the fill, and settled powder or sediment
-## in the neighbour is no part of it (R50 a, for R38's bulk density).
-## rho_p is the portion's density_q and v_crit = critical_speed(rho_p,
-## rho_l). A powder no denser than the liquid, rho_p <= rho_l, has v_crit
-## 0 and its whole portion is entrained at once, at any speed, 0 included:
-## that is floating (core 6.3; R50 b). A denser one erodes nothing when v
-## <= v_crit, else eroded = min(amount, EROSION_RATE_TICK_Q * (v - v_crit)
-## / v_crit), and a figure under one quantum erodes nothing (no request,
-## no mark). What leaves takes the energy_share of its fine thermal mass,
+## Erosion (core 6.3; R56 to R59). A settled cell gives one powder portion
+## per tick (CellWorld.is_powder, the powder pass's reading) to a
+## 4-neighbour holding liquid. The neighbours are scanned right, down,
+## left, up (the gas pass's order), in bounds only; one counts when its
+## carrier_amount is at least LIQ_MIN_Q (R57: the gate reads the portions
+## liquid_density is measured over, so sediment or bubbles alone are no
+## liquid). Each counting neighbour makes a portion an offer by its own
+## liquid (R59): rho_c is its CellWorld.liquid_density, the density of its
+## liquid-phase portions alone (it does not depend on the fill, and
+## settled powder or sediment in the neighbour is no part of it), and
+## rho_p the portion's density_q. A powder no denser than that liquid,
+## rho_p <= rho_c, floats (core 6.3: v_crit 0), and the offer is what the
+## liquid can still carry of it, at any speed, 0 included: min(amount,
+## spare / rho_p) with spare = max(0, M - L - P), M and L the neighbour's
+## carrier mass and float load and P the raw mass this run's erosion has
+## already requested into it as light sediment (the tally, empty at the
+## start of every run: a request is a portion of the neighbour only at the
+## next build, so without the tally every cell around a film would be
+## offered the same spare). A denser powder is offered core 6.3's rate:
+## nothing when v <= v_crit, else min(amount, EROSION_RATE_TICK_Q * (v -
+## v_crit) / v_crit), with v the neighbour's speed, isqrt(vel_x^2 +
+## vel_y^2) of the readback, and v_crit = critical_speed(rho_p, rho_c). A
+## liquid without density (rho_c 0) offers nothing, and a powder without
+## density is offered whole by any other. The taker is the neighbour
+## offering the most, the first in the scan order on a tie (the documented
+## tie-break, P3); for one liquid the rate grows with the speed, so below
+## the clamp at the amount that is R37's fastest neighbour. The cell's
+## portion is the first in slot order with a positive offer (R58: a dense
+## portion no neighbour is fast enough for does not shield a light one
+## behind it), and a figure under one quantum is no offer (no request, no
+## mark). What leaves takes the energy_share of its fine thermal mass,
 ## formed before the amount leaves (R1, R2), into a spawn request {cell:
-## the taker, substance, kind: KIND_SEDIMENT, amount, energy}; the cell is
-## compacted when the portion empties, its settled flag is cleared when no
-## powder is left in it (R52: a partly eroded cell, or one whose other
-## powder portion remains, keeps the flag), and both cells are marked. A
-## cell erodes at most once per tick. The requests are sorted at the end
-## of the run (P3).
-
+## the taker, substance, kind: KIND_SEDIMENT, amount, energy}; a light
+## take adds its raw mass to the taker's tally; the cell is compacted when
+## the portion empties, its settled flag is cleared when no powder is left
+## in it (R52: a partly eroded cell, or one whose other powder portion
+## remains, keeps the flag), and both cells are marked. A cell erodes at
+## most once per tick. The requests are sorted at the end of the run (P3).
 ## EROSION_K_Q squared, 2_748_695_184: between 2^31 and 2^32.
 const EROSION_K2 := LiquidConstants.EROSION_K_Q * LiquidConstants.EROSION_K_Q
 ## The rest rule's bound on each axis of the readback velocity (POS_ONE
@@ -92,14 +117,17 @@ const REST_BOUND_Q := 8 * LiquidConstants.REST_SPEED_Q
 func run(world: CellWorld, props: CellProps, bridge: LiquidBridge, sleep: ChunkSleep) -> void:
 	## One tick's handoffs: the rest walk over every cell in index order,
 	## then the erosion walk (R39), then the spawn requests' sort (P3). The
-	## readback must be the one this tick's build left on the bridge.
+	## readback must be the one this tick's build left on the bridge. sent
+	## is the erosion walk's tally (R56), cell -> the raw mass this run has
+	## requested into it as light sediment; it lives for this run alone.
 	var readback := bridge.readback
 	assert(readback != null and readback.vel_x.size() == world.cell_count and readback.vel_y.size() == world.cell_count,
 		"HandoffPass.run: no readback of the world's size (the bridge's build runs before the pass)")
 	for cell in range(world.cell_count):
 		_rest(world, props, bridge, readback, sleep, cell)
+	var sent := {}
 	for cell in range(world.cell_count):
-		_erode(world, props, readback, sleep, cell)
+		_erode(world, props, readback, sleep, sent, cell)
 	world.sort_spawn_requests()
 
 
@@ -122,23 +150,41 @@ static func critical_speed(rho_p: int, rho_l: int) -> int:
 
 static func _rest(world: CellWorld, props: CellProps, bridge: LiquidBridge, readback: BridgeReadback, sleep: ChunkSleep,
 		cell: int) -> void:
-	## Sediment rest for one cell (7.5; R50 c, R53): over an obstacle of the
+	## Sediment rest for one cell (7.5; R53, R56): over an obstacle of the
 	## bridge's mask or in the bottom row, and slower than REST_BOUND_Q on
-	## each axis, every sediment portion denser than the cell's own liquid
-	## goes to OWNER_POWDER with its remove queued, and the cell is marked.
-	## rho_own is the cell's liquid_density, read once (a re-owned sediment
-	## portion is no part of it), 0 when the cell holds no liquid-phase
-	## portion: then every sediment portion rests. A portion with density_q
-	## <= rho_own is left liquid-owned and queues nothing. move_owner never
-	## refuses; it compacts the cell only when it merges, and no slot index
-	## is held across that: the scan then starts over, at most SLOTS times,
-	## since each merge frees a slot.
+	## each axis, every sediment portion the cell's own liquid does not
+	## carry goes to OWNER_POWDER with its remove queued, and the cell is
+	## marked. The cell's liquid is read once, and only when the walk has
+	## found a sediment portion (a cell without sediment costs the slot
+	## walk alone): M = world.carrier_mass(cell), the mass of its
+	## liquid-phase liquid-owned portions, and rho_own =
+	## world.liquid_density(cell), 0 when it holds none; a re-owned
+	## sediment portion is no part of either, so neither changes in the
+	## walk. The draft law (R56), over the slots in order with a running
+	## load from 0:
+	##   rho_own == 0 or density_q[sub] > rho_own      the portion rests
+	##   mass = amount * density_q[sub]                raw: FRAC * FRAC, under 2^25 * 2^31 = 2^56
+	##   running + mass <= M                           it stays liquid-owned, queues nothing, and
+	##                                                 running takes its mass
+	##   else                                          the whole portion rests
+	## An amount is a merge sum of the bridge, under 2^25 quanta
+	## (LiquidState.merge_amount: a cell's amount for a tick). running is at
+	## most M when a mass is added to it and M is under 2^59
+	## (CellWorld.carrier_mass), so the sum stays under 2^60 (D4); nothing
+	## is divided. A dense portion and a rested one are no part of the load.
+	## move_owner never refuses; it compacts the cell only when it merges,
+	## and no slot index is held across that: the scan then starts over and
+	## the running load with it (the portions that stayed are counted again,
+	## the rested ones are powder now), at most SLOTS times, since each
+	## merge frees a slot.
 	var below := cell + world.width
 	if below < world.cell_count and bridge.obstacle_mask[below] == 0:
 		return
 	if absi(readback.vel_x[cell]) >= REST_BOUND_Q or absi(readback.vel_y[cell]) >= REST_BOUND_Q:
 		return
-	var rho_own := world.liquid_density(cell, props)
+	var carrier := -1
+	var rho_own := 0
+	var running := 0
 	var base := cell * CellWorld.SLOTS
 	var s := 0
 	while s < world.count[cell]:
@@ -146,66 +192,141 @@ static func _rest(world: CellWorld, props: CellProps, bridge: LiquidBridge, read
 		s += 1
 		if not LiquidBridge.is_sediment(world, props, i):
 			continue
+		if carrier < 0:
+			carrier = world.carrier_mass(cell, props)
+			rho_own = world.liquid_density(cell, props)
 		var sub := world.substance[i]
-		if rho_own > 0 and props.density_q[sub] <= rho_own:
-			continue
 		var amount := world.amount[i]
+		if rho_own > 0 and props.density_q[sub] <= rho_own:
+			var mass := amount * props.density_q[sub]
+			if running + mass <= carrier:
+				running += mass
+				continue
 		var slots := world.count[cell]
 		world.move_owner(cell, s - 1, CellWorld.OWNER_POWDER)
 		bridge.edits.add_remove(cell, sub, CellWorld.KIND_SEDIMENT, amount, amount)
 		sleep.mark_cell(cell)
 		if world.count[cell] != slots:
 			s = 0
+			running = 0
 
 
-static func _erode(world: CellWorld, props: CellProps, readback: BridgeReadback, sleep: ChunkSleep, cell: int) -> void:
-	## Erosion for one cell (core 6.3 in quanta; R37, R50, R52, R54): the
-	## settled cell's first powder portion in slot order against the fastest
-	## neighbour whose liquid counts, rho_l that neighbour's liquid_density.
-	## A portion no denser than the liquid (v_crit 0) leaves whole at any
-	## speed; a denser one gives eroded = min(amount, EROSION_RATE_TICK_Q *
-	## (v - v_crit) / v_crit) when v > v_crit. What leaves goes to a sediment
-	## spawn request in that neighbour with the energy_share of its fine
-	## thermal mass, taken before the amount leaves. The rate's product:
-	## EROSION_RATE_TICK_Q is under 2^16 and v is a root, under 2^32, so it
-	## stays under 2^48; the division is by a v_crit over 0. The settled
-	## flag is cleared when the cell is left with no powder (R52).
+static func _erode(world: CellWorld, props: CellProps, readback: BridgeReadback, sleep: ChunkSleep, sent: Dictionary,
+		cell: int) -> void:
+	## Erosion for one cell (core 6.3 in quanta; R52, R56 to R59). The gate
+	## (R57): a 4-neighbour counts when its carrier_amount is at least
+	## LIQ_MIN_Q, and a settled cell with none erodes nothing. The walk
+	## (R58): the cell's powder portions in slot order. A counting
+	## neighbour c whose liquid has a density, rho_c = liquid_density(c) >
+	## 0, makes the portion (amount, rho_p = its density_q) an offer by
+	## that liquid (R59): _float_offer when rho_p <= rho_c, else
+	## _rate_offer. A liquid without density offers nothing: nothing
+	## floats in it (the rest rule grounds all its sediment) and
+	## critical_speed has no value for it. The taker is the neighbour
+	## offering the most, the first in the scan order on a tie. The first
+	## portion offered a positive amount erodes by it (_entrain) and ends
+	## the cell's walk: one portion per cell per tick. A light take adds
+	## its raw mass, eroded * rho_p, to sent[taker]: at most the spare it
+	## was offered from, so a cell's tally never passes its carrier mass,
+	## under 2^59 (CellWorld.carrier_mass; D4).
 	if world.settled[cell] != 1:
 		return
-	var base := cell * CellWorld.SLOTS
-	var i := -1
-	for s in range(world.count[cell]):
-		if world.is_powder(base + s):
-			i = base + s
-			break
-	if i < 0:
-		return
-	var nb := -1
-	var v := -1
+	var counting := 0
 	for k in range(4):
 		var c := _neighbour(world, cell, k)
-		if c < 0 or world.liquid_amount(c, props) < CellWorld.LIQ_MIN_Q or world.liquid_density(c, props) <= 0:
-			continue
-		var speed := _speed(readback, c)
-		if speed > v:
-			v = speed
-			nb = c
-	if nb < 0:
+		if c >= 0 and world.carrier_amount(c, props) >= CellWorld.LIQ_MIN_Q:
+			counting |= 1 << k
+	if counting == 0:
 		return
+	var base := cell * CellWorld.SLOTS
+	for s in range(world.count[cell]):
+		var i := base + s
+		if not world.is_powder(i):
+			continue
+		var rho_p := props.density_q[world.substance[i]]
+		var eroded := 0
+		var taker := -1
+		var floated := false
+		for k in range(4):
+			if counting & (1 << k) == 0:
+				continue
+			var c := _neighbour(world, cell, k)
+			var rho_c := world.liquid_density(c, props)
+			if rho_c == 0:
+				continue
+			var light := rho_p <= rho_c
+			var offer := (_float_offer(world, props, sent, c, rho_c, world.amount[i], rho_p) if light
+				else _rate_offer(readback, c, rho_c, world.amount[i], rho_p))
+			if offer > eroded:
+				eroded = offer
+				taker = c
+				floated = light
+		if taker < 0:
+			continue
+		if floated:
+			var requested: int = sent.get(taker, 0)
+			sent[taker] = requested + eroded * rho_p
+		_entrain(world, props, sleep, cell, i, taker, eroded)
+		return
+
+
+static func _float_offer(world: CellWorld, props: CellProps, sent: Dictionary, c: int, rho_c: int, amount: int,
+		rho_p: int) -> int:
+	## The light offer (R56): how much of a powder portion (amount, rho_p
+	## <= rho_c) neighbour c's liquid, of density rho_c > 0, can still
+	## carry: min(amount, spare / rho_p), at any speed, with
+	##   spare = max(0, M - L - P)
+	##   M = world.carrier_mass(c)                     the mass of c's liquid
+	##   L = Σ amount * density_q                      over c's sediment portions no denser than rho_c
+	##   P = sent[c]                                   this run's light requests into c, 0 without one
+	## A powder without density weighs nothing and is offered whole (nothing
+	## is divided by it). M and L are sums of raw products over c's
+	## liquid-owned portions, the amounts under 2^28 together and a
+	## density_q under 2^31 (CellWorld.carrier_mass's bound), so each is
+	## under 2^59, and P is at most M (_erode): the difference stays within
+	## 2^60 either way (D4). The dividend is not negative and the divisor
+	## rho_p at least 1, so the quotient is the floor: the largest amount
+	## whose mass fits the spare.
+	if rho_p == 0:
+		return amount
+	var carried := 0
+	var base := c * CellWorld.SLOTS
+	for s in range(world.count[c]):
+		var i := base + s
+		if LiquidBridge.is_sediment(world, props, i) and props.density_q[world.substance[i]] <= rho_c:
+			carried += world.amount[i] * props.density_q[world.substance[i]]
+	var requested: int = sent.get(c, 0)
+	return mini(amount, maxi(0, world.carrier_mass(c, props) - carried - requested) / rho_p)
+
+
+static func _rate_offer(readback: BridgeReadback, c: int, rho_c: int, amount: int, rho_p: int) -> int:
+	## The dense offer (core 6.3's rate law; R59): how much of a powder
+	## portion (amount, rho_p > rho_c) neighbour c's liquid, of density
+	## rho_c > 0, entrains in a tick at its own speed v: nothing when v <=
+	## v_crit = critical_speed(rho_p, rho_c), else min(amount,
+	## EROSION_RATE_TICK_Q * (v - v_crit) / v_crit). EROSION_RATE_TICK_Q is
+	## under 2^16 and v is a root, under 2^32, so the product stays under
+	## 2^48 (D4); the divisor v_crit is at least 1 for rho_p > rho_c
+	## (critical_speed).
+	var v := _speed(readback, c)
+	var v_crit := critical_speed(rho_p, rho_c)
+	if v <= v_crit:
+		return 0
+	return mini(amount, FixedMath.mul_div(LiquidConstants.EROSION_RATE_TICK_Q, v - v_crit, v_crit))
+
+
+static func _entrain(world: CellWorld, props: CellProps, sleep: ChunkSleep, cell: int, i: int, taker: int,
+		eroded: int) -> void:
+	## Moves eroded quanta of the cell's portion at slot index i into a
+	## sediment spawn request in the taker, with the energy_share of their
+	## fine thermal mass, formed before the amount leaves (R1, R2). The
+	## cell is compacted when the portion empties, its settled flag is
+	## cleared when no powder is left in it (R52), and both cells are
+	## marked.
 	var sub := world.substance[i]
-	var rho_l := world.liquid_density(nb, props)
-	assert(rho_l > 0, "HandoffPass: the taker holds no liquid past the neighbour scan")
-	var v_crit := critical_speed(props.density_q[sub], rho_l)
-	var eroded := world.amount[i]
-	if v_crit > 0:
-		if v <= v_crit:
-			return
-		eroded = mini(eroded, FixedMath.mul_div(LiquidConstants.EROSION_RATE_TICK_Q, v - v_crit, v_crit))
-		if eroded == 0:
-			return
 	var e := world.energy_share(cell, world.thermal_mass_fine_of(eroded, sub, props), props)
 	world.spawn_requests.append({
-		"cell": nb, "substance": sub, "kind": CellWorld.KIND_SEDIMENT, "amount": eroded, "energy": e,
+		"cell": taker, "substance": sub, "kind": CellWorld.KIND_SEDIMENT, "amount": eroded, "energy": e,
 	})
 	world.amount[i] -= eroded
 	world.energy[cell] -= e
@@ -214,7 +335,7 @@ static func _erode(world: CellWorld, props: CellProps, readback: BridgeReadback,
 	if world.powder_amount(cell) == 0:
 		world.settled[cell] = 0
 	sleep.mark_cell(cell)
-	sleep.mark_cell(nb)
+	sleep.mark_cell(taker)
 
 
 static func _neighbour(world: CellWorld, cell: int, k: int) -> int:

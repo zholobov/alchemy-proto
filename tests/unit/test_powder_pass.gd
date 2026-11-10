@@ -86,6 +86,12 @@ static func run_tests() -> Array:
 		_test_portions_independent(),
 		_test_swap_full_target_no_leak(),
 		_test_swap_lowest_slot_on_tie(),
+		_test_light_powder_stays_on_liquid(),
+		_test_light_powder_enters_wet_room(),
+		_test_dense_powder_sinks_whole(),
+		_test_sink_boundary(),
+		_test_sinks_into_water_with_own_sediment(),
+		_test_no_sink_full_cell_swaps(),
 		_test_constants(),
 	]
 
@@ -524,12 +530,14 @@ static func _test_unit_order_independent() -> Dictionary:
 
 
 static func _canonical_world() -> CellWorld:
-	## A 4x4 world: water ONE at (1,3) and (2,3); ash then sand in (1,2), sand
-	## in (2,2); energies at ambient.
+	## A 4x4 world: water ONE at (1,3) and (2,3); gravel then sand in (1,2),
+	## sand in (2,2); energies at ambient. Both powders are denser than the
+	## water, so both sink (ruling R55; the fixture held ash for the gravel
+	## until that ruling, under which ash stays on water).
 	var w := CellWorld.new(4, 4)
 	w.add_portion(w.idx(1, 3), H.WATER, ONE, LIQUID)
 	w.add_portion(w.idx(2, 3), H.WATER, ONE, LIQUID)
-	_ash(w, 1, 2)
+	w.add_portion(w.idx(1, 2), H.GRAVEL, ONE, POWDER)
 	_sand(w, 1, 2)
 	_sand(w, 2, 2)
 	w.reset_energy_ambient(H.make_props())
@@ -537,14 +545,14 @@ static func _canonical_world() -> CellWorld:
 
 
 static func _test_spawn_requests_canonical() -> Dictionary:
-	## Hand-offs from two columns into the pool: cell 13 (1,3) takes the ash
-	## (slot 0) and the sand (slot 1) of (1,2), cell 14 takes the sand of
-	## (2,2); the ash, first in slot order, hands off at g 0 and the sand of
-	## the same cell at g 1. The list is sorted by (cell, substance, kind,
-	## amount, energy), here [(13, sand 2), (13, ash 3), (14, sand 2)] whether
-	## the columns ran forward (appending 13 ash, 14 sand, 13 sand) or in
-	## reverse, with the same energies. Break: skip the sort, or sort by cell
-	## only.
+	## Hand-offs from two columns into the pool: cell 13 (1,3) takes the
+	## gravel (slot 0) and the sand (slot 1) of (1,2), cell 14 takes the sand
+	## of (2,2); the gravel, first in slot order, hands off at g 0 and the
+	## sand of the same cell at g 1. The list is sorted by (cell, substance,
+	## kind, amount, energy), here [(13, sand 2), (13, gravel 7), (14, sand
+	## 2)] whether the columns ran forward (appending 13 gravel, 14 sand, 13
+	## sand) or in reverse, with the same energies. Break: skip the sort, or
+	## sort by cell only.
 	var p := H.make_props()
 	var a := _canonical_world()
 	_run(a, p, H.all_active(a))
@@ -557,9 +565,9 @@ static func _test_spawn_requests_canonical() -> Dictionary:
 		var keys: Array = []
 		for r in a.spawn_requests:
 			keys.append([r["cell"], r["substance"], r["kind"], r["amount"]])
-		ok = (keys == [[13, H.SAND, CellWorld.KIND_SEDIMENT, ONE], [13, H.ASH, CellWorld.KIND_SEDIMENT, ONE],
+		ok = (keys == [[13, H.SAND, CellWorld.KIND_SEDIMENT, ONE], [13, H.GRAVEL, CellWorld.KIND_SEDIMENT, ONE],
 			[14, H.SAND, CellWorld.KIND_SEDIMENT, ONE]] and a.spawn_requests == b.spawn_requests)
-	var msg := "expected [(13 2 ONE), (13 3 ONE), (14 2 ONE)] in both orders; got %s forward and %s reversed" % [
+	var msg := "expected [(13 2 ONE), (13 7 ONE), (14 2 ONE)] in both orders; got %s forward and %s reversed" % [
 		_requests(a), _requests(b)]
 	return H.result("powder_spawn_requests_canonical", ok, msg)
 
@@ -1686,6 +1694,267 @@ static func _test_swap_lowest_slot_on_tie() -> Dictionary:
 	var msg := "expected Ash2 id 9 at ash's density and, in both slot orders, the slot-0 powder swapped up (524_288 of it over the sand's 524_288 left, top carry 26_214, bottom carry 0); got id %d, density_q %d vs %d, %s" % [
 		ash2, p.density_q[ash2], p.density_q[H.ASH], "; ".join(results)]
 	return H.result("powder_swap_lowest_slot_on_tie", ok, msg)
+
+
+static func _cell_rows(world: CellWorld, cell: int) -> Array:
+	## The cell's slots as [substance, amount, owner] rows in slot order.
+	var rows := []
+	for s in range(world.count[cell]):
+		var i := cell * CellWorld.SLOTS + s
+		rows.append([world.substance[i], world.amount[i], world.owner[i]])
+	return rows
+
+
+static func _onto(p: CellProps, sub: int, dst_rows: Array, ticks: int = 1) -> Array:
+	## A 1x4 world (one column, so nothing rolls): dst_rows, [substance,
+	## amount, owner] each, in (0,3) at energy 1_000_000 and one full cell
+	## of the powder sub in (0,2) at energy 480_048, run for `ticks` ticks of
+	## one pass, each over a tracker that starts with nothing changed.
+	## Returns [the requests of every tick as [cell, substance, kind,
+	## amount, energy] rows, (0,2)'s slots as [substance, amount, owner]
+	## rows, its energy, (0,3)'s slots, its energy, the fall_carry of (0,2)
+	## and of (0,3), the settled flag of (0,2), the number of chunks the last
+	## tick marked changed].
+	var w := CellWorld.new(1, 4)
+	var src := w.idx(0, 2)
+	var dst := w.idx(0, 3)
+	for row: Array in dst_rows:
+		w.add_portion(dst, int(row[0]), int(row[1]), int(row[2]))
+	w.energy[dst] = 1_000_000
+	w.add_portion(src, sub, ONE, POWDER)
+	w.energy[src] = 480_048
+	var pp := PowderPass.new()
+	var requests := []
+	var changed := 0
+	for tick in range(ticks):
+		w.begin_tick()
+		var s := H.awake(w)
+		pp.run(w, p, s, tick)
+		for r in w.spawn_requests:
+			requests.append([r["cell"], r["substance"], r["kind"], r["amount"], r["energy"]])
+		changed = 0
+		for c in range(s.chunk_count):
+			changed += s.changed[c]
+	return [requests, _cell_rows(w, src), w.energy[src], _cell_rows(w, dst), w.energy[dst], w.fall_carry[src],
+		w.fall_carry[dst], w.settled[src], changed]
+
+
+static func _test_light_powder_stays_on_liquid() -> Dictionary:
+	## Sinking needs density (ruling R55): a powder goes down into
+	## liquid-owned matter only when it is denser than that matter. Ash
+	## (524_288) over (a) a full cell of water, liquid_owned_density
+	## 1_048_576, and (b) a full cell of ash sediment alone,
+	## liquid_owned_density 524_288, the ash's own (equal density does not
+	## sink). Neither cell has room, and the full-cell rule finds a
+	## room-taking density (1_048_576, 524_288) not below the ash's, so f is
+	## 0 and nothing moves: no request, the source keeps its ONE of powder
+	## and its energy 480_048, the destination its slots and its 1_000_000,
+	## both carries stay 0, the source is settled and no chunk is marked
+	## changed.
+	## Break: hand off into any liquid at or above LIQ_MIN_Q, as before the
+	## ruling (a request of ONE in both cases); sink at equal density ((b)
+	## hands off); measure with liquid_density, 0 for the sediment cell ((b)
+	## hands off); keep the old test in _speed_factor alone (f is ONE: the
+	## carry is written and the chunk marked before _move refuses).
+	var p := H.make_props()
+	var water := [[H.WATER, ONE, LIQUID]]
+	var sediment := [[H.ASH, ONE, LIQUID]]
+	var got := [_onto(p, H.ASH, water), _onto(p, H.ASH, sediment)]
+	var grain := [[H.ASH, ONE, POWDER]]
+	var want := [[[], grain, 480_048, water, 1_000_000, 0, 0, 1, 0],
+		[[], grain, 480_048, sediment, 1_000_000, 0, 0, 1, 0]]
+	return H.result("powder_light_powder_stays_on_liquid", got == want,
+		("expected, as [requests, source slots, its energy, target slots, its energy, the two carries, settled, "
+		+ "changed chunks], ash over full water and over a full cell of ash sediment to stay: %s; got %s") % [
+			str(want), str(got)])
+
+
+static func _test_light_powder_enters_wet_room() -> Dictionary:
+	## A powder that does not sink finds the liquid cell a cell like any
+	## other (ruling R55): it enters the room as powder. (a) Ash ONE over
+	## water ONE / 4: the ash is lighter than the cell's liquid-owned
+	## content (1_048_576), the room is ONE - 262_144 = 786_432, and min(ONE,
+	## 786_432) = 786_432 moves in substep 0 as an OWNER_POWDER portion with
+	## its R2 share: the fine thermal masses are (786_432 * 524_288 *
+	## 209_715) >> 30 = 384 * 209_715 = 80_530_560 of (2^20 * 524_288 *
+	## 209_715) >> 30 = 512 * 209_715 = 107_374_080, three quarters, so
+	## 480_048 * 3 / 4 = 360_036 goes down (the target 1_360_036) and
+	## 120_012 stays. The 262_144 left then faces a full cell of room-taking
+	## density 262_144 + (786_432 * 524_288 >> 20 = 393_216) = 655_360, not
+	## below the ash's 524_288, and stays. (b) Ash ONE over ash sediment
+	## ONE / 2 alone (liquid_owned_density 524_288, equal: no sinking): the
+	## room ONE / 2 takes 524_288 with 480_048 / 2 = 240_024 (the target
+	## 1_240_024), and the 524_288 left faces a full cell of density 524_288
+	## and stays. No request in either case; both cells moved, so the source
+	## is not settled and its chunk is marked.
+	## Break: hand off into any liquid at or above LIQ_MIN_Q (a request of
+	## ONE, the source empty), in _move alone or in both readers; measure
+	## the destination with room_taking_density ((a) reads 262_144, under
+	## the ash's 524_288, and hands off).
+	var p := H.make_props()
+	var got := [_onto(p, H.ASH, [[H.WATER, ONE / 4, LIQUID]]), _onto(p, H.ASH, [[H.ASH, ONE / 2, LIQUID]])]
+	var want := [
+		[[], [[H.ASH, 262_144, POWDER]], 120_012, [[H.WATER, 262_144, LIQUID], [H.ASH, 786_432, POWDER]], 1_360_036,
+			0, 0, 0, 1],
+		[[], [[H.ASH, 524_288, POWDER]], 240_024, [[H.ASH, 524_288, LIQUID], [H.ASH, 524_288, POWDER]], 1_240_024,
+			0, 0, 0, 1],
+	]
+	return H.result("powder_light_powder_enters_wet_room", got == want,
+		("expected, as [requests, source slots, its energy, target slots, its energy, the two carries, settled, "
+		+ "changed chunks], ash to enter the room over water ONE / 4 and over ash sediment ONE / 2 as powder: "
+		+ "%s; got %s") % [str(want), str(got)])
+
+
+static func _test_dense_powder_sinks_whole() -> Dictionary:
+	## A powder denser than the destination's liquid-owned content sinks by
+	## hand-off, whole and with no room test, as before the ruling (R55,
+	## core 6.1): sand (2_621_440) over (a) a full cell of water (1_048_576)
+	## and (b) a full cell of ash sediment alone (524_288; liquid_amount
+	## counts the sediment, so the cell holds ONE >= LIQ_MIN_Q of
+	## liquid-owned matter). Each gives one request [cell 3, sand,
+	## KIND_SEDIMENT, ONE, 480_048] (the share of everything is everything),
+	## the source empty at energy 0, the destination untouched, the chunk
+	## marked.
+	## Break: gate on carrier_amount, the liquid alone ((b) holds none: the
+	## sand finds no room and no lighter powder and stays); require room for
+	## a hand-off (both stay).
+	var p := H.make_props()
+	var water := [[H.WATER, ONE, LIQUID]]
+	var sediment := [[H.ASH, ONE, LIQUID]]
+	var got := [_onto(p, H.SAND, water), _onto(p, H.SAND, sediment)]
+	var request := [[3, H.SAND, CellWorld.KIND_SEDIMENT, ONE, 480_048]]
+	var want := [[request, [], 0, water, 1_000_000, 0, 0, 0, 1], [request, [], 0, sediment, 1_000_000, 0, 0, 0, 1]]
+	return H.result("powder_dense_powder_sinks_whole", got == want,
+		("expected, as [requests, source slots, its energy, target slots, its energy, the two carries, settled, "
+		+ "changed chunks], sand handed off whole over full water and over a full cell of ash sediment: %s; "
+		+ "got %s") % [str(want), str(got)])
+
+
+static func _test_sink_boundary() -> Dictionary:
+	## The sink predicate is strict (ruling R55): density_q[sub] >
+	## liquid_owned_density(dst). The fixture gains four powders: silt at
+	## 1_000_000 ppm (density_q 1_048_576, water's), loam at 1_000_001 ppm
+	## (1_000_001 * 2^20 / 10^6 = 1_048_577.048 floored, 1_048_577), peat at
+	## 750_000 ppm (750_000 * 2^20 / 10^6 = 786_432 exactly) and mull at
+	## 750_001 ppm (786_433.048 floored, 786_433). Over a full cell of clear
+	## water (1_048_576) the silt stays and the loam sinks whole. Over a
+	## full cell of water ONE / 2 with ash sediment ONE / 2,
+	## liquid_owned_density (2^19 * 2^20 + 2^19 * 2^19) / 2^20 = 524_288 +
+	## 262_144 = 786_432, the peat stays and the mull sinks whole: the
+	## sediment is part of the measure. A powder that stays faces a full
+	## cell whose room-taking density (1_048_576, 786_432) is not below its
+	## own: f 0, nothing moves.
+	## Break: >= for > (silt and peat sink); measure with liquid_density
+	## (the mixed cell reads 1_048_576 and the mull stays).
+	var p := H.make_props()
+	var powder := SubstanceDef.Phase.POWDER
+	var silt := p.add_ppm("Silt", powder, 1_000_000, 200_000, 300_000, 10_000_000, Color.WHITE, 1_000_000)
+	var loam := p.add_ppm("Loam", powder, 1_000_001, 200_000, 300_000, 10_000_000, Color.WHITE, 1_000_000)
+	var peat := p.add_ppm("Peat", powder, 750_000, 200_000, 300_000, 10_000_000, Color.WHITE, 1_000_000)
+	var mull := p.add_ppm("Mull", powder, 750_001, 200_000, 300_000, 10_000_000, Color.WHITE, 1_000_000)
+	var densities := [p.density_q[silt], p.density_q[loam], p.density_q[peat], p.density_q[mull]]
+	var water := [[H.WATER, ONE, LIQUID]]
+	var mixed := [[H.WATER, ONE / 2, LIQUID], [H.ASH, ONE / 2, LIQUID]]
+	var got := [_onto(p, silt, water), _onto(p, loam, water), _onto(p, peat, mixed), _onto(p, mull, mixed)]
+	var want := [
+		[[], [[silt, ONE, POWDER]], 480_048, water, 1_000_000, 0, 0, 1, 0],
+		[[[3, loam, CellWorld.KIND_SEDIMENT, ONE, 480_048]], [], 0, water, 1_000_000, 0, 0, 0, 1],
+		[[], [[peat, ONE, POWDER]], 480_048, mixed, 1_000_000, 0, 0, 1, 0],
+		[[[3, mull, CellWorld.KIND_SEDIMENT, ONE, 480_048]], [], 0, mixed, 1_000_000, 0, 0, 0, 1],
+	]
+	var ok := densities == [1_048_576, 1_048_577, 786_432, 786_433] and got == want
+	return H.result("powder_sink_boundary", ok,
+		("expected densities [1048576, 1048577, 786432, 786433] and, as [requests, source slots, its energy, "
+		+ "target slots, its energy, the two carries, settled, changed chunks], silt to stay on water, loam to "
+		+ "sink, peat to stay on water with ash sediment (786_432) and mull to sink: %s; got %s and %s") % [
+			str(want), str(densities), str(got)])
+
+
+static func _test_sinks_into_water_with_own_sediment() -> Dictionary:
+	## Sand over a cell of water with sand sediment in it still sinks: the
+	## liquid-owned mean stays under the sand's density while any water is
+	## there (ruling R55). (a) Water ONE / 8 with sand sediment 7 * ONE / 8:
+	## (2^17 * 2^20 + 7 * 2^17 * 5 * 2^19) / 2^20 = (2^37 + 35 * 2^36) / 2^20
+	## = 37 * 2^16 = 2_424_832. (b) One quantum of water with sand sediment
+	## ONE - 1: (1_048_576 + 1_048_575 * 2_621_440) / 2^20 =
+	## 2_748_777_496_576 / 2^20 = 2_621_438 (remainder 524_288). Both are
+	## under 2_621_440 and the whole portion is handed off: one request [3,
+	## sand, KIND_SEDIMENT, ONE, 480_048]. (c) Sand sediment ONE alone reads
+	## 2_621_440, the sand's own density: the sand does not sink, and the
+	## full cell (room-taking density 2_621_440) blocks it.
+	## Break: >= for > ((c) hands off); compare with the densest liquid-owned
+	## portion instead of the mean ((a) and (b) stay).
+	var p := H.make_props()
+	var cells := [
+		[[H.WATER, ONE / 8, LIQUID], [H.SAND, 7 * ONE / 8, LIQUID]],
+		[[H.WATER, 1, LIQUID], [H.SAND, ONE - 1, LIQUID]],
+		[[H.SAND, ONE, LIQUID]],
+	]
+	var means := []
+	var got := []
+	for rows: Array in cells:
+		var w := CellWorld.new(1, 1)
+		for row: Array in rows:
+			w.add_portion(0, int(row[0]), int(row[1]), int(row[2]))
+		means.append(w.liquid_owned_density(0, p))
+		got.append(_onto(p, H.SAND, rows))
+	var request := [[3, H.SAND, CellWorld.KIND_SEDIMENT, ONE, 480_048]]
+	var want := [
+		[request, [], 0, cells[0], 1_000_000, 0, 0, 0, 1],
+		[request, [], 0, cells[1], 1_000_000, 0, 0, 0, 1],
+		[[], [[H.SAND, ONE, POWDER]], 480_048, cells[2], 1_000_000, 0, 0, 1, 0],
+	]
+	var ok := means == [2_424_832, 2_621_438, 2_621_440] and got == want
+	return H.result("powder_sinks_into_water_with_own_sediment", ok,
+		("expected the liquid-owned means [2424832, 2621438, 2621440] and, as [requests, source slots, its "
+		+ "energy, target slots, its energy, the two carries, settled, changed chunks], sand to sink while any "
+		+ "water is there and to stay on sand sediment alone: %s; got %s and %s") % [
+			str(want), str(means), str(got)])
+
+
+static func _test_no_sink_full_cell_swaps() -> Dictionary:
+	## A powder that does not sink into a full liquid cell is judged by the
+	## full-cell rule, as against any other full cell (ruling R55): sand ONE
+	## over mercury ONE / 8 with ash powder 7 * ONE / 8. The cell holds
+	## liquid (131_072 = LIQ_MIN_Q) but the sand is lighter than its
+	## liquid-owned content (14_155_776), so nothing is handed off; the cell
+	## has no room; its room-taking density is (131_072 * 14_155_776 >> 20 =
+	## 1_769_472) + (917_504 * 524_288 >> 20 = 458_752) = 2_228_224, under
+	## the sand's 2_621_440, and it holds a lighter powder, so f =
+	## mul_div(2_621_440 - 2_228_224, ONE, 2_621_440) = 393_216 * 2 / 5 =
+	## 157_286 (floor of 157_286.4) and the increment is (157_286 * 65_536)
+	## >> 20 = 9_830. The carry reads 3 * 9_830 = 29_490 after tick 0 and
+	## 58_980 after tick 1 with nothing moved (the cell settled, its chunk
+	## marked for the carry); substep 0 of tick 2 brings it to 68_810 >=
+	## POS_ONE and the sand swaps min(ONE, 917_504) = 917_504 with the ash:
+	## (0,2) holds sand 131_072 and ash 917_504, (0,3) mercury 131_072 and
+	## sand 917_504 as powder, and the remainder 68_810 - 65_536 = 3_274 the
+	## bottom row inherits is zeroed by the rest rule. The energies after
+	## the swap are not pinned here (powder_partial_swap pins a swap's
+	## shares); their sum is the 1_480_048 the two cells started with. No
+	## request in any tick.
+	## Break: hand off into any liquid at or above LIQ_MIN_Q in _move (a
+	## request of ONE at tick 2); keep the old test in _speed_factor alone (f
+	## is ONE and the swap happens in substep 0 of tick 0).
+	var p := H.make_props()
+	var cell := [[H.MERCURY, ONE / 8, LIQUID], [H.ASH, 7 * ONE / 8, POWDER]]
+	var got := [_onto(p, H.SAND, cell, 1), _onto(p, H.SAND, cell, 2), _onto(p, H.SAND, cell, 3)]
+	var swapped: Array = got[2]
+	var energy_sum: int = swapped[2] + swapped[4]
+	swapped[2] = -1
+	swapped[4] = -1
+	var grain := [[H.SAND, ONE, POWDER]]
+	var want := [
+		[[], grain, 480_048, cell, 1_000_000, 29_490, 0, 1, 1],
+		[[], grain, 480_048, cell, 1_000_000, 58_980, 0, 1, 1],
+		[[], [[H.SAND, 131_072, POWDER], [H.ASH, 917_504, POWDER]], -1,
+			[[H.MERCURY, 131_072, LIQUID], [H.SAND, 917_504, POWDER]], -1, 0, 0, 0, 1],
+	]
+	return H.result("powder_no_sink_full_cell_swaps", got == want and energy_sum == 1_480_048,
+		("expected, as [requests, source slots, its energy, target slots, its energy, the two carries, settled, "
+		+ "changed chunks] after 1, 2 and 3 ticks (the energies of the third replaced by -1, their sum "
+		+ "1480048), sand to sink through the ash of a mercury cell by the full-cell rule: %s; got %s, sum %d") % [
+			str(want), str(got), energy_sum])
 
 
 static func _test_constants() -> Dictionary:
