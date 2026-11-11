@@ -52,8 +52,9 @@ extends RefCounted
 ## dispatches cover, the spigot's stage appends nothing it is not covered
 ## for and marks D_SPAWN_REFUSED, which the turn makes a fault, and every
 ## stage of every substep returns at once while D_FAULT is set. The fault
-## is the CPU's to read (take_words returns it in words) and to clear by
-## an upload.
+## is the CPU's to read (take_words returns it in words) and to clear:
+## the solver clears it on the device once it has reported it, and an
+## upload clears it.
 
 ## The words of the device's driver buffer.
 const WORDS := 8

@@ -68,7 +68,8 @@ extends LiquidSolver
 ##       int live; int substep; int tick_lo; int tick_hi; };
 ## as liquid_grid.glslinc declares it for every stage. The first 26 words
 ## are the solver's for its life; the last six are a dispatch's own
-## (DISPATCH_WORDS, _blocks_of): the part of a stage file it runs, whether
+## (PUSH_PART_WORD to PUSH_TICK_HI_WORD, set by _blocks_of): the part of a
+## stage file it runs, whether
 ## its substep may be slept through, the particle slots its substep's
 ## dispatches cover, the substep's index and the tick's two words (the
 ## spigot's draws are keyed by both; design 6.7). JACOBI_ITERATIONS is

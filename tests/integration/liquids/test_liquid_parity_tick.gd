@@ -20,9 +20,10 @@ extends RefCounted
 ##
 ## The states are LiquidParityScenes' (its header lists them): eight
 ## scenes at a hash point, each with its twin as it stands there, tick,
-## verdict and wake (two of them with the spigot on, two asleep at rest,
-## one asleep and woken by the tick's paint, which its second substep
-## brings to rest), five states laid by hand with a fresh twin over each
+## verdict and wake (three of them with the spigot on, two asleep at
+## rest, one asleep and woken by the tick's paint, which its first
+## substep brings to its fixed point), five states laid by hand with a
+## fresh twin over each
 ## (their changed words are stale draws), and the sandbox-sized state.
 ## The device is put where a twin stands by LiquidParity.stand_at and a
 ## copy of the twin (LiquidParity.twin_copy) is driven beside it. The

@@ -136,8 +136,8 @@ const SPAWN := LiquidConstants.SPAWN_AMOUNT_Q
 ## The run seed of the fixtures (the twin's tests use 1).
 const SEED := 1
 ## The solver's member that holds the CPU's side of the driver, and its
-## method that writes words to a buffer: clauses 7 to 9 reach behind the
-## solver through them, to set what no caller can.
+## method that writes words to a buffer: clauses 7, 9 and 10 reach behind
+## the solver through them, to set what no caller can.
 const DRIVER_MEMBER := "_drv"
 const WRITE_METHOD := "_write"
 ## Clause 8's stage as its text: the grid include's store on particle 0,
