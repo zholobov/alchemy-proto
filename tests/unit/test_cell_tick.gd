@@ -46,7 +46,8 @@ const GOLDEN_PUFF := -4113369301457242981
 ## the displacement law's remainder): the level scenes (_film_scene,
 ## _pool_scene), whose state last changes in tick 0, when the first build
 ## enters the laid water; the rise scene (_rise_scene), in the substeps of
-## tick 29; the bed of three piles under a pool (_bed_scene), in tick 81;
+## tick 29; the bed of three piles under a pool (_bed_scene), in tick 111
+## (in tick 81 before ruling R91's split, plan Task 16b);
 ## ash onto the full pool (_onto_scene), in tick 3, and onto the pool with
 ## room, in tick 5.
 const LEVEL_REST_TICKS := 1

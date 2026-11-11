@@ -14,8 +14,9 @@ extends RefCounted
 ## and the cells (0, 1) and (15, 1) are sky.
 ##
 ## The scenarios: 1, the spigot fills the cauldron and the pool comes to
-## rest flat; 2, water laid on mercury rests layered (the design's
-## scenario 2 as poured is unmet, see below); 3, a calm filled pool
+## rest flat; 2, water laid unevenly on mercury settles and rests layered
+## (the design's scenario 2 as poured is unmet, see below), and a level
+## layered pool at rest stays at rest; 3, a calm filled pool
 ## repeats its hash and the solver
 ## dispatches nothing; 4, a steam bubble trapped at the bottom of the pool
 ## reaches the surface and joins the atmosphere with its amount and its
@@ -120,19 +121,27 @@ const FILL_TICKS := 50
 const FILL_STILL_TICK := 24
 const FILL_RUN := 288
 const FILL_HASH := 1612605531406931816
-## Scenario 2 as laid: the tick of the water's paint and the run's
-## length; and, pinned by replay, the tick before whose hash point all
-## twelve substeps were first skipped (those of tick LAID_ASLEEP_FROM -
-## 1), as they are before every later one, and the state hash at the
-## run's last hash point. Both were re-pinned under ruling R91 (a
-## split's half stays in its particle's cell): with the half placed
-## forward across a border the run parted at tick 0's boundary, where
-## the half of the mercury of 524_288 in (10, 9) landed in the floor
-## wall (10, 10), and the pins were 20 and -5734499064833242285.
+## The laid scenes: the tick of the water's paint. The level row
+## (layered_pool_at_rest_stays_at_rest): the run's length and, pinned by
+## replay, the tick before whose hash point all twelve substeps were
+## first skipped (those of tick LAID_ASLEEP_FROM - 1), as they are before
+## every later one, and the state hash at the run's last hash point; both
+## were re-pinned under ruling R91 (with a split's half placed forward
+## across a border the run parted at tick 0's boundary, where the half of
+## the mercury of 524_288 in (10, 9) landed in the floor wall (10, 10),
+## and the pins were 20 and -5734499064833242285). The uneven layer of
+## scenario 2: the run's length and, pinned by replay, the same tick, the
+## hash points at which a particle has a velocity, the most particles
+## moving at one, and the state hash at the last hash point.
 const LAID_TICK := 10
 const LAID_TICKS := 40
 const LAID_ASLEEP_FROM := 13
 const LAID_HASH := 2997063565856346946
+const UNEVEN_TICKS := 60
+const UNEVEN_ASLEEP_FROM := 38
+const UNEVEN_MOVING_TICKS := 26
+const UNEVEN_MOVING_PEAK := 58
+const UNEVEN_HASH := 3089199335661082252
 ## Scenario 3, pinned by replay: the substeps the calm pool runs before
 ## it sleeps, and the hash it repeats.
 const CALM_SUBSTEPS := 2
@@ -199,6 +208,7 @@ static func run_tests() -> Array:
 		_test_sleep_vacuity(),
 		_test_scenario_1_spigot_fill_rests(),
 		_test_scenario_2_water_laid_on_mercury(),
+		_test_layered_pool_at_rest_stays_at_rest(),
 		_test_scenario_3_sealed_pool_repeats(),
 		_test_scenario_4_bubble_to_atmosphere(),
 		_test_scenario_5_stream_washes_sand(),
@@ -887,72 +897,57 @@ static func _test_scenario_1_spigot_fill_rests() -> Dictionary:
 	return H.result("scenario_1_spigot_fill_rests", ok, msg)
 
 
-static func _test_scenario_2_water_laid_on_mercury() -> Dictionary:
-	## Scenario 2 of the design's set as far as it holds (design 9; ruling
-	## R89, 2026-11-11, plan Task 16b): water laid on mercury rests
-	## layered. The design words the scenario as water poured onto
-	## mercury; as poured it is unmet, a poured pool with a partial top
-	## layer does not come to rest under the laws in force, and no set of
-	## laws was found under which poured pools rest and sort (the record:
-	## tests/perf/liquids/poured_pools/). What is asserted here is the
-	## layered state reached from a laid one, a full row of water. Laid
-	## layers of 2, 4 and 6 eighths of a cell rest layered too since
-	## ruling R91, by the record's probe; they are not pinned here. The
-	## 16x12 cauldron given
-	## paint events as OWNER_LIQUID: at tick 0 mercury ONE in the well (8,
-	## 10) and in each of the seven floor cells (5 to 11, 9), eight cells,
-	## 8_388_608; at tick LAID_TICK = 10 water ONE in each of the eleven
-	## open cells of row 8 (3 to 13, 8), 11_534_336, each cell holding air
-	## alone then, so each paint applies whole (gas takes no room). Run for
-	## LAID_TICKS = 40 ticks with the T2 identity read at every hash point
-	## (the sequence of run_to_hash_point written out around tick_booked).
-	## The design's three facts, as integer facts at the last hash point:
-	##   - every mercury particle's row is at or below every water
-	##     particle's row in its column: over the 16 columns none has a
-	##     water particle in a row under its highest mercury particle's
-	##     (0 columns), and no cell holds particles of both (0 cells);
-	##   - the interface is one row: in each of the seven columns that
-	##     hold both, 5 to 11, the lowest water particle is in row 8 and
-	##     the highest mercury particle in row 9, the floor row, and
-	##     mercury lies in rows 9 and 10 alone;
-	##   - the solver is asleep: pinned by replay, all twelve substeps
-	##     of tick LAID_ASLEEP_FROM - 1 are skipped, and of every tick
-	##     after it to the run's end, and no particle has a velocity.
-	## Conserved: the world holds water 11_534_336 and mercury 8_388_608,
-	## and so does the twin; the books hold at each of the 40 ticks. At
-	## every hash point no particle stands in a wall cell (the count over
-	## the 40 is 0: before ruling R91 a split's half stood in the floor
-	## wall (10, 10) at tick 0's and in (7, 10) at tick 1's), and the
-	## mirror law of 7.4 holds in every cell (LiquidTestHelpers.mirror_off),
-	## with requests standing at two of the hash points, the paints of
-	## ticks 0 and 10, so that the law's request half is read over
-	## something. The state hash at the last hash point is LAID_HASH (pinned by
-	## replay). Pins existing behaviour. Break: let a full cell carry
-	## nothing (LiqBuoyancy.carried_below false over a liquid cell: the
-	## water does not stand on the mercury and the pool does not sleep),
-	## or let stage 7's pull act at a free surface (the pool hunts).
-	var t := L.cauldron(16, 12)
+static func _laid(t: CellTick, water_eighths: Array[int]) -> void:
+	## The laid scenes' inputs: paint events as OWNER_LIQUID, at tick 0
+	## mercury ONE in the well (8, 10) and in each of the seven floor cells
+	## (5 to 11, 9), eight cells, 8_388_608; at tick LAID_TICK water in the
+	## eleven open cells of row 8 (3 to 13, 8), the k-th cell given
+	## water_eighths[k] eighths of a cell (0: no paint). Each cell of row 8
+	## holds air alone then, so each paint applies whole (gas takes no
+	## room).
 	var events := [_paint(0, WELL, H.MERCURY, ONE, LIQUID)]
 	for x in range(5, 12):
 		events.append(_paint(0, t.world.idx(x, FLOOR_ROW), H.MERCURY, ONE, LIQUID))
-	for x in range(3, 14):
-		events.append(_paint(LAID_TICK, t.world.idx(x, FLOOR_ROW - 1), H.WATER, ONE, LIQUID))
+	for k in range(11):
+		if water_eighths[k] > 0:
+			events.append(_paint(LAID_TICK, t.world.idx(3 + k, FLOOR_ROW - 1), H.WATER, water_eighths[k] * (ONE / 8), LIQUID))
 	t.apply_inputs(events)
+
+
+static func _laid_run(t: CellTick, ticks: int) -> Dictionary:
+	## Runs a laid scene for `ticks` ticks with the T2 identity read at
+	## every hash point (the sequence of run_to_hash_point written out
+	## around tick_booked) and returns what the hash points saw:
+	## "asleep_from", the tick before whose hash point all twelve substeps
+	## were first skipped, as before every later one (-1: never to the
+	## end); "moving_ticks", the hash points at which a particle had a
+	## velocity, and "moving_peak", the most particles moving at one;
+	## "in_walls", the particles standing in a wall cell, summed over the
+	## hash points; "request_ticks", the hash points at which a spawn
+	## request stood; "mirror", the hash points at which the mirror law of
+	## 7.4 was off (LiquidTestHelpers.mirror_off); "books", the failed
+	## identities.
 	var twin := _twin(t)
 	var books := PackedStringArray()
+	var mirror := PackedStringArray()
 	var point := L.hash_point(t)
 	var asleep_from := -1
 	var skipped_before := 0
+	var moving_ticks := 0
+	var moving_peak := 0
 	var in_walls := 0
 	var request_ticks := 0
-	var mirror := PackedStringArray()
-	for tick in range(LAID_TICKS):
+	for tick in range(ticks):
 		if tick > 0:
 			t.run_substeps()
 		var skipped := twin.substeps_skipped() - skipped_before
 		skipped_before = twin.substeps_skipped()
 		point = L.tick_booked(t, point, books)
 		in_walls += _in_walls(t)
+		var moving := _moving(t)
+		if moving > 0:
+			moving_ticks += 1
+		moving_peak = maxi(moving_peak, moving)
 		if not t.world.spawn_requests.is_empty():
 			request_ticks += 1
 		var mirror_now := L.mirror_off(t)
@@ -963,7 +958,19 @@ static func _test_scenario_2_water_laid_on_mercury() -> Dictionary:
 				asleep_from = tick
 		else:
 			asleep_from = -1
-	var s := twin.state
+	return {"asleep_from": asleep_from, "moving_ticks": moving_ticks, "moving_peak": moving_peak, "in_walls": in_walls,
+		"request_ticks": request_ticks, "mirror": mirror, "books": books}
+
+
+static func _layers(t: CellTick) -> Dictionary:
+	## The layering of the twin's water and mercury at a hash point, the
+	## design's facts of scenario 2 as integers: "unsorted", the columns
+	## with a water particle in a row under the column's highest mercury
+	## particle; "mixed", the cells holding particles of both; "interface",
+	## [column, the lowest water row, the highest mercury row] for each
+	## column holding both, in column order; "mercury_rows", the rows
+	## holding a mercury particle, ascending.
+	var s := _twin(t).state
 	var width := t.world.width
 	var water_low := PackedInt32Array()
 	var mercury_high := PackedInt32Array()
@@ -999,24 +1006,125 @@ static func _test_scenario_2_water_laid_on_mercury() -> Dictionary:
 			mixed += 1
 	var rows: Array = mercury_rows.keys()
 	rows.sort()
-	var want_interface: Array[int] = []
+	return {"unsorted": unsorted, "mixed": mixed, "interface": interface, "mercury_rows": rows}
+
+
+static func _floor_interface() -> Array[int]:
+	## The interface of a layered pool on the full mercury row: in each of
+	## the seven columns 5 to 11 the lowest water in row 8 and the highest
+	## mercury in row 9, the floor row.
+	var want: Array[int] = []
 	for x in range(5, 12):
-		want_interface.append_array([x, FLOOR_ROW - 1, FLOOR_ROW])
+		want.append_array([x, FLOOR_ROW - 1, FLOOR_ROW])
+	return want
+
+
+static func _test_scenario_2_water_laid_on_mercury() -> Dictionary:
+	## Scenario 2 of the design's set as far as it holds (design 9; rulings
+	## R89 and R93, plan Task 16b): water laid unevenly on mercury settles
+	## and rests layered. The design words the scenario as water poured
+	## onto mercury; as poured it is unmet (the record:
+	## tests/perf/liquids/poured_pools/). The scene is one in which liquid
+	## has to move: the 16x12 cauldron with the mercury of _laid and, at
+	## tick LAID_TICK = 10, a layer of 6 eighths of row 8 laid as whole
+	## cells from the left ledge, water ONE in the eight cells (3 to 10, 8)
+	## and 2 eighths in (11, 8), nothing in (12, 8) and (13, 8): 66 eighths,
+	## 8_650_752 (the record's lay:6:m). Run for UNEVEN_TICKS = 60 ticks
+	## (_laid_run). The water runs out over the empty cells and comes to
+	## rest: pinned by replay, a particle has a velocity at
+	## UNEVEN_MOVING_TICKS of the hash points, UNEVEN_MOVING_PEAK particles
+	## at the most, and all twelve substeps are skipped before every tick
+	## from tick UNEVEN_ASLEEP_FROM on, to the run's end, where no particle
+	## has a velocity. The design's three facts at the last hash point:
+	## no column has a water particle under its highest mercury particle
+	## and no cell holds both (0 and 0); the interface is one row, the
+	## lowest water in row 8 and the highest mercury in row 9 in each of
+	## the seven columns 5 to 11, with mercury in rows 9 and 10 alone; and
+	## the solver is asleep. Conserved: the world and the twin each hold
+	## water 8_650_752 and mercury 8_388_608, and the books hold at each
+	## of the 60 ticks. At every hash point no particle stands in a wall
+	## cell and the mirror law of 7.4 holds in every cell, requests
+	## standing at two of them (the paints of ticks 0 and 10). The state
+	## hash at the last hash point is UNEVEN_HASH (pinned by replay).
+	## Its neighbours do not rest under the laws in the tree, by the
+	## record's probe over 300 ticks: the layers of 2 and of 4 eighths laid
+	## the same way, six cells at 6 eighths beside five empty, and every
+	## pour tried. Pins existing behaviour. Break: let a full cell carry
+	## nothing (LiqBuoyancy.carried_below false over a liquid cell), or
+	## let stage 7's pull act at a free surface
+	## (LiqDivergence.at_free_surface false under an open cell): under
+	## either the pool does not come to rest by the run's end.
+	var t := L.cauldron(16, 12)
+	_laid(t, [8, 8, 8, 8, 8, 8, 8, 8, 2, 0, 0])
+	var run := _laid_run(t, UNEVEN_TICKS)
+	var layers := _layers(t)
+	var mirror: PackedStringArray = run["mirror"]
+	var books: PackedStringArray = run["books"]
+	var facts: Array[int] = [int(layers["unsorted"]), int(layers["mixed"]), int(run["asleep_from"]), _moving(t),
+		int(run["moving_ticks"]), int(run["moving_peak"]), int(run["in_walls"]), int(run["request_ticks"])]
+	var want_facts: Array[int] = [0, 0, UNEVEN_ASLEEP_FROM, 0, UNEVEN_MOVING_TICKS, UNEVEN_MOVING_PEAK, 0, 2]
 	var amounts: Array[int] = [H.total_amount(t.world, H.WATER), _twin_amount(t, H.WATER),
 		H.total_amount(t.world, H.MERCURY), _twin_amount(t, H.MERCURY)]
-	var ok := (unsorted == 0 and mixed == 0 and interface == want_interface and rows == [FLOOR_ROW, WELL_ROW]
-		and asleep_from == LAID_ASLEEP_FROM and _moving(t) == 0 and amounts == [11 * ONE, 11 * ONE, 8 * ONE, 8 * ONE]
-		and books.is_empty() and t.state_hash() == LAID_HASH)
-	var msg := ("expected 0 columns with water under mercury, 0 cells holding both, [column, the lowest water row, the "
-		+ "highest mercury row] = %s, mercury in rows [9, 10], twelve substeps skipped before every tick from tick %d on, no "
-		+ "particle moving, [the world's water, the twin's, the world's mercury, the twin's] = [%d, %d, %d, %d], the books ok "
-		+ "and the hash %d; got %d, %d, %s, rows %s, asleep from %d, moving %d, %s, books %s, hash %d") % [
-			str(want_interface), LAID_ASLEEP_FROM, 11 * ONE, 11 * ONE, 8 * ONE, 8 * ONE, LAID_HASH, unsorted, mixed,
-			str(interface), str(rows), asleep_from, _moving(t), str(amounts), str(books), t.state_hash()]
-	ok = ok and in_walls == 0 and request_ticks == 2 and mirror.is_empty()
-	msg += ("; no particle in a wall cell at any hash point, requests standing at 2 of them and the mirror law at each; got %d "
-		+ "in walls, %d with requests, mirror off %s") % [in_walls, request_ticks, str(mirror)]
+	var ok: bool = (facts == want_facts and UNEVEN_MOVING_TICKS > 0 and UNEVEN_MOVING_PEAK > 0 and layers["interface"] == _floor_interface()
+		and layers["mercury_rows"] == [FLOOR_ROW, WELL_ROW] and amounts == [66 * (ONE / 8), 66 * (ONE / 8), 8 * ONE, 8 * ONE]
+		and mirror.is_empty() and books.is_empty() and t.state_hash() == UNEVEN_HASH)
+	var msg := ("expected [columns with water under mercury, cells holding both, the tick from which every tick's substeps "
+		+ "are skipped, particles moving at the end, hash points with a particle moving, the most moving at one, particles "
+		+ "in wall cells, hash points with a request] = %s, [column, the lowest water row, the highest mercury row] = %s, "
+		+ "mercury in rows [9, 10], [the world's water, the twin's, the world's mercury, the twin's] = [%d, %d, %d, %d], the "
+		+ "mirror law and the books at every tick and the hash %d; got %s, %s, rows %s, %s, mirror off %s, books %s, hash %d") % [
+			str(want_facts), str(_floor_interface()), 66 * (ONE / 8), 66 * (ONE / 8), 8 * ONE, 8 * ONE, UNEVEN_HASH, str(facts),
+			str(layers["interface"]), str(layers["mercury_rows"]), str(amounts), str(mirror), str(books), t.state_hash()]
 	return H.result("scenario_2_water_laid_on_mercury", ok, msg)
+
+
+static func _test_layered_pool_at_rest_stays_at_rest() -> Dictionary:
+	## A layered pool at rest stays at rest (rulings R91 and R93, plan Task
+	## 16b): the level laid row beside scenario 2's uneven one. The 16x12
+	## cauldron with the mercury of _laid and, at tick LAID_TICK = 10,
+	## water ONE in each of the eleven cells of row 8, 11_534_336, run for
+	## LAID_TICKS = 40 ticks (_laid_run). Every particle is spawned at
+	## rest in a full cell over a full cell or a floor and nothing moves:
+	## no particle has a velocity at any of the 40 hash points (0 hash
+	## points, 0 particles at the most), and, pinned by replay, all twelve
+	## substeps are skipped before every tick from tick LAID_ASLEEP_FROM
+	## on (the substeps before it store the pressures and move no
+	## particle). The layering stands as laid: no column with water under
+	## mercury, no cell holding both, the interface between rows 8 and 9
+	## in each of the seven columns 5 to 11, mercury in rows 9 and 10
+	## alone. The world and the twin each hold water 11_534_336 and
+	## mercury 8_388_608; the books and the mirror law hold at each of
+	## the 40 ticks, requests standing at two of them; no particle stands
+	## in a wall cell at any hash point (before ruling R91 a split's half
+	## stood in the floor wall (10, 10) at tick 0's and in (7, 10) at tick
+	## 1's, and the pool was asleep only from tick 20); the state hash at
+	## the last hash point is LAID_HASH (pinned by replay). This is not a
+	## settling: scenario_2_water_laid_on_mercury is. Pins existing
+	## behaviour. Break: let stage 9 take no pressure gradient from the
+	## faces (LiqGradient._loss 0: gravity goes unanswered and the
+	## particles move).
+	var t := L.cauldron(16, 12)
+	_laid(t, [8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8])
+	var run := _laid_run(t, LAID_TICKS)
+	var layers := _layers(t)
+	var mirror: PackedStringArray = run["mirror"]
+	var books: PackedStringArray = run["books"]
+	var facts: Array[int] = [int(layers["unsorted"]), int(layers["mixed"]), int(run["asleep_from"]), _moving(t),
+		int(run["moving_ticks"]), int(run["moving_peak"]), int(run["in_walls"]), int(run["request_ticks"])]
+	var want_facts: Array[int] = [0, 0, LAID_ASLEEP_FROM, 0, 0, 0, 0, 2]
+	var amounts: Array[int] = [H.total_amount(t.world, H.WATER), _twin_amount(t, H.WATER),
+		H.total_amount(t.world, H.MERCURY), _twin_amount(t, H.MERCURY)]
+	var ok: bool = (facts == want_facts and layers["interface"] == _floor_interface() and layers["mercury_rows"] == [FLOOR_ROW, WELL_ROW]
+		and amounts == [11 * ONE, 11 * ONE, 8 * ONE, 8 * ONE] and mirror.is_empty() and books.is_empty()
+		and t.state_hash() == LAID_HASH)
+	var msg := ("expected [columns with water under mercury, cells holding both, the tick from which every tick's substeps "
+		+ "are skipped, particles moving at the end, hash points with a particle moving, the most moving at one, particles "
+		+ "in wall cells, hash points with a request] = %s, [column, the lowest water row, the highest mercury row] = %s, "
+		+ "mercury in rows [9, 10], [the world's water, the twin's, the world's mercury, the twin's] = [%d, %d, %d, %d], the "
+		+ "mirror law and the books at every tick and the hash %d; got %s, %s, rows %s, %s, mirror off %s, books %s, hash %d") % [
+			str(want_facts), str(_floor_interface()), 11 * ONE, 11 * ONE, 8 * ONE, 8 * ONE, LAID_HASH, str(facts),
+			str(layers["interface"]), str(layers["mercury_rows"]), str(amounts), str(mirror), str(books), t.state_hash()]
+	return H.result("layered_pool_at_rest_stays_at_rest", ok, msg)
 
 
 static func _test_scenario_3_sealed_pool_repeats() -> Dictionary:

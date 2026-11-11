@@ -1083,8 +1083,8 @@ static func _test_merge_no_pair_within_spawn_amount_changes_nothing() -> Diction
 
 static func _test_merge_cell_of_a_cell_ends_with_sixteen() -> Dictionary:
 	## Ruling R78's consequence: a cell holding at most a cell of one key
-	## ends the boundary with at most MERGE_ABOVE = 16 of the particles its
-	## list held when the stage began (no neighbour's half arrives: a
+	## ends the boundary with at most MERGE_ABOVE = 16 particles (no
+	## neighbour's half arrives: a
 	## split's half stays in its particle's cell, ruling R91:
 	## merge_count_a_neighbours_half_stays_in_its_cell). Seventeen
 	## particles with no pair within SPAWN_AMOUNT_Q = 131_072 hold at most

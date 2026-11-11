@@ -3408,28 +3408,25 @@ Three steps in a scratch copy of `d3df064`, every candidate law a switch, defaul
 The band and the particle: the correction's band is 20_960 quanta, 2 percent of a cell. A
 particle is 43_691 to 131_072, 4 to 12 percent.
 
-Under the laws in force. The first three lines are of the laws now in the tree, with
-ruling R91's split, read with the record's probe; the last two are of `d3df064`, before
-it.
+Under the laws in force, those now in the tree with ruling R91's split, read with the
+record's probe:
 
 - One liquid: the fill at half a cell a tick rests (asleep from tick 25); at 11/16 of a
   cell a tick it does not within 300 ticks (4 particles moving at up to 2_433).
-- Laid: a full row of water on mercury rests sorted, asleep from tick 13 (20 before
-  ruling R91). Layers of 2, 4 and 6 eighths of a cell rest at ticks 12, 13 and 13; before
-  ruling R91 the layers of 4 and 6 eighths did not within 200 ticks (87 particles moving
-  at up to 33_239, and 49 at up to 8_998).
+- Laid level: the layer rests and no particle in it ever moves. The full row of water
+  on mercury is asleep from tick 13 (20 before ruling R91), level layers of 2, 4 and 6
+  eighths of a cell from ticks 12, 13 and 13; before ruling R91 the level layers of 4
+  and 6 eighths did not rest within 200 ticks (87 particles moving at up to 33_239, and
+  49 at up to 8_998).
+- Laid unevenly, as whole cells from the left ledge: the layer of 6 eighths settles and
+  is asleep from tick 38, sorted. Those of 2 and 4 eighths do not rest in 300 ticks (54
+  particles moving at up to 44_668, and 80 at up to 51_709), nor does water at 6
+  eighths on six cells beside five empty (93 at up to 23_941).
 - Poured, two liquids: none of the 13 scenes tried rests within 300 ticks. The
   acceptance pour (5 cells of water onto 8 of mercury) has 107 particles moving at up to
   35_567; the eight pours of a full row beside the well have 94 to 219 moving at up to
   5_897 to 51_440; the laid full row disturbed by one tick of the stream does not rest
   either.
-- In the churn stage 13 makes 87 to 96 percent of the moves that raise potential, and
-  still does with the correction kept out of the velocities.
-- The smallest scene that churned: water at 6 eighths on six cells of a full mercury
-  row, with bands a particle wide (K1+K3+K4+K6). In the one column traced, a mercury
-  cell holding nine particles for eight places is pushed at an excess of exactly a
-  particle, two mercury particles cross up together, both fit back and fall: a period of
-  3 to 5 substeps, 71 crossings up in 240 substeps.
 
 Under the candidate laws, none of them built. Single laws ran on the short list; seven
 sets ran on the family, 250 to 400 ticks a scene, at the laws of `d3df064`:
@@ -3450,6 +3447,14 @@ sets ran on the family, 250 to 400 ticks a scene, at the laws of `d3df064`:
   three quarters of its row: under H1 + K7+K8+K9 none of the 24 generated pours of 3 and
   6 cells rests and all 8 pours of a full row beside the well rest sorted. Without the
   candidates those 8 do not rest.
+- In the acceptance pour's churn under three candidate sets (K1+K3+K4+K6+K7+K8+K9,
+  K3+K11, K3+K11+K12) stage 13 makes 87 to 96 percent of the moves that raise
+  potential, and still does with the correction kept out of the velocities.
+- The smallest scene that churned under a candidate set: water at 6 eighths on six
+  cells of a full mercury row, with bands a particle wide (K1+K3+K4+K6). In the one
+  column traced, a mercury cell holding nine particles for eight places is pushed at
+  an excess of exactly a particle, two mercury particles cross up together, both fit
+  back and fall: a period of 3 to 5 substeps, 71 crossings up in 240 substeps.
 
 ### Outcome
 
@@ -3485,5 +3490,7 @@ amendments.
     was not traced again. No law tried on stages 7, 13b and 14 cures it; choosing the
     particle that moves is another design of them.
 41. Ruling R91 (a split's half stays in its particle's cell) came of this work's review.
-    Since it laid layers of 2, 4 and 6 eighths rest, where those of 4 and 6 eighths did
-    not; the poured scenes still do not.
+    Since it level laid layers of 2, 4 and 6 eighths rest with no particle moving, where
+    those of 4 and 6 eighths did not. Of the layers laid unevenly that of 6 eighths
+    rests at tick 38 and those of 2 and 4 eighths do not within 300 ticks. The poured
+    scenes still do not rest.
