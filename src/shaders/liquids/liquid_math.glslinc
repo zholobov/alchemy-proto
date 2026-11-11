@@ -16,7 +16,13 @@
 // `#include "liquid_math.glslinc"`; Godot's stage importer resolves that
 // line by reading the file, and the loader (LiquidShaders, plan Task 17)
 // splices this text in its place; the probe
-// tests/perf/exact_arith/gpu_liquid_math.gd does the same by hand. Words are
+// tests/perf/exact_arith/gpu_liquid_math.gd does the same by hand. Under
+// that line a stage names this text by its hash, `// include-hash
+// liquid_math.glslinc <md5>` (ruling R92 of 2026-11-11): Godot does not
+// import a stage again when only this file changed, so after any change here
+// the static guard (tests/unit/test_static_guards.gd) fails for every stage
+// that includes it and gives the line to write, and the changed line has the
+// next import compile the stage again. Words are
 // uint for unsigned quantities and int for signed ones; a 64-bit value is two
 // words, a signed hi and an unsigned lo, and no 64-bit type appears (exact
 // 3.2: the extension is optional and emulated). No division here divides by

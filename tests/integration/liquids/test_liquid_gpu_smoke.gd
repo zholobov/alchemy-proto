@@ -66,12 +66,21 @@ extends RefCounted
 ##    save an empty save, the solver names the buffer it could not read,
 ##    and nothing stops on a script error (a state with an empty array
 ##    would stop the hash's fold).
+## 12. Nothing is left on the test's own device (Task 17's fix round 2,
+##    N5). The device has no call that lists what it still holds; what it
+##    does is log a warning for every kind of RID left on it when it is
+##    freed. The loud part logs errors alone, so from the first setup to
+##    the moment after the last solver is cleaned up and the test's
+##    device is freed the counter holds no warning: every shader, buffer,
+##    uniform set and pipeline the clauses 8 and 10 made on that device
+##    was freed, and so was everything on the solvers' devices.
 ## Break: skip an array in the upload or the download, read the particle
 ## buffer by the capacity, leave the scalars on the CPU side, hash the
 ## download with another fold, let load keep the old pressure, leave a
 ## buffer unfreed, drop the release on delete, make an unbuilt method
 ## silent, return a shader for a stage that did not compile or for an
-## empty text, or a state after a failed read, or load a stage by a path.
+## empty text, or a state after a failed read, load a stage by a path, or
+## leave a buffer of clause 8 on the test's device.
 
 const L := preload("res://tests/unit/liquid_test_helpers.gd")
 const TEST_NAME := "liquid_gpu_smoke"
@@ -186,7 +195,7 @@ static func run_test(_tree: SceneTree) -> Dictionary:
 	var dropped := _dropped_frees_device(t.props)
 	var rd := RenderingServer.create_local_rendering_device()
 	var good := _good_stage_runs(rd)
-	var quiet := counter.lines.duplicate()
+	var quiet := counter.logged()
 
 	# 9 to 11: what must fail, fails loudly.
 	var unbuilt := _unbuilt_are_loud(gpu, counter)
@@ -194,14 +203,18 @@ static func run_test(_tree: SceneTree) -> Dictionary:
 	var failed_read := _failed_read_is_loud(s, t.props, counter)
 	gpu.cleanup()
 	rd.free()
+
+	# 12: no device was freed with a RID left on it.
+	var leaks := counter.warnings()
 	OS.remove_logger(counter)
 
 	var ok := (made and round_trip == "equal" and counted and hashed and pattern == "equal" and shrunk == "equal" and apart
 		and load_state == "equal" and save_keys == "" and load_hash and ticked == "" and masked == "equal" and released
-		and dropped == "ok" and good == "ok" and quiet.is_empty() and unbuilt == "ok" and loader == "ok" and failed_read == "ok")
-	var msg := "expected a device, the golden twin state back equal with its live count above 0, equal hashes, the two pattern states back equal and unlike each other, the loaded state equal to a twin's that loaded the same save, the save equal key for key (and again five ticks later), the hash and live of the loaded solver the twin's, the mask alone changed, the solvers released, a dropped solver's device freed, a stage compiled from a text reading the push block, nothing logged up to there, and then the unbuilt methods, the loader's failures and a failed read each loud; got device %s, round trip `%s`, live %d against %d, hashes equal %s, patterns `%s` and `%s` (apart %s), load `%s`, save `%s`, loaded hash and live %s, later save `%s`, mask `%s`, released %s, dropped `%s`, stage `%s`, logged in the quiet part %s, unbuilt `%s`, loader `%s`, failed read `%s`" % [
+		and dropped == "ok" and good == "ok" and quiet.is_empty() and unbuilt == "ok" and loader == "ok" and failed_read == "ok"
+		and leaks == 0)
+	var msg := "expected a device, the golden twin state back equal with its live count above 0, equal hashes, the two pattern states back equal and unlike each other, the loaded state equal to a twin's that loaded the same save, the save equal key for key (and again five ticks later), the hash and live of the loaded solver the twin's, the mask alone changed, the solvers released, a dropped solver's device freed, a stage compiled from a text reading the push block, nothing logged up to there, then the unbuilt methods, the loader's failures and a failed read each loud, and no warning logged to the end, the test's device freed with nothing left on it; got device %s, round trip `%s`, live %d against %d, hashes equal %s, patterns `%s` and `%s` (apart %s), load `%s`, save `%s`, loaded hash and live %s, later save `%s`, mask `%s`, released %s, dropped `%s`, stage `%s`, logged in the quiet part %s, unbuilt `%s`, loader `%s`, failed read `%s`, %d warning(s)" % [
 		str(made), round_trip, live, s.live, str(hashed), pattern, shrunk, str(apart), load_state, save_keys,
-		str(load_hash), ticked, masked, str(released), dropped, good, str(quiet), unbuilt, loader, failed_read]
+		str(load_hash), ticked, masked, str(released), dropped, good, str(quiet), unbuilt, loader, failed_read, leaks]
 	return {"name": TEST_NAME, "pass": ok, "msg": msg}
 
 
@@ -280,12 +293,12 @@ static func _unbuilt_are_loud(gpu: LiquidGpuSolver, counter: ErrorCounter) -> St
 	## the order called, and returns the base's neutral value; else what
 	## was logged.
 	var no_spawns: Array[Dictionary] = []
-	var from := counter.lines.size()
+	var from := counter.count()
 	gpu.apply(LiquidEdits.new(), no_spawns, {}, 0)
 	gpu.run_substeps(0, 1)
 	var neutral := (gpu.readback() == null and gpu.substeps_run() == 0 and gpu.substeps_skipped() == 0 and gpu.readbacks_run() == 0
 		and gpu.layer_bytes().is_empty())
-	var said := counter.lines.slice(from)
+	var said := counter.logged(from)
 	var named := said.size() == UNBUILT.size()
 	for k in range(mini(said.size(), UNBUILT.size())):
 		named = named and said[k].begins_with("LiquidSolver.%s: not implemented" % UNBUILT[k])
@@ -309,32 +322,32 @@ static func _loader_is_loud(rd: RenderingDevice, counter: ErrorCounter) -> Strin
 	## text with no source (twice), no file, a name that is a path (twice)
 	## and no device; else the failures that did not.
 	var wrong := PackedStringArray()
-	var from := counter.lines.size()
+	var from := counter.count()
 	var broken := LiquidShaders.compile_stage(rd, "smoke_broken", BROKEN_STAGE)
-	if broken.is_valid() or not _one_error(counter.lines.slice(from), ["smoke_broken", "0:9: 'not_declared_anywhere' : undeclared identifier"]):
-		wrong.append("a stage that does not compile (valid %s, logged %s)" % [str(broken.is_valid()), str(counter.lines.slice(from))])
+	if broken.is_valid() or not _one_error(counter.logged(from), ["smoke_broken", "0:9: 'not_declared_anywhere' : undeclared identifier"]):
+		wrong.append("a stage that does not compile (valid %s, logged %s)" % [str(broken.is_valid()), str(counter.logged(from))])
 	for empty_text in EMPTY_STAGES:
-		from = counter.lines.size()
+		from = counter.count()
 		var nothing := LiquidShaders.compile_stage(rd, "smoke_empty", empty_text)
-		if nothing.is_valid() or not _one_error(counter.lines.slice(from), ["smoke_empty", "compiled to no compute module"]):
-			wrong.append("the text `%s`, which holds no source (valid %s, logged %s)" % [empty_text, str(nothing.is_valid()), str(counter.lines.slice(from))])
+		if nothing.is_valid() or not _one_error(counter.logged(from), ["smoke_empty", "compiled to no compute module"]):
+			wrong.append("the text `%s`, which holds no source (valid %s, logged %s)" % [empty_text, str(nothing.is_valid()), str(counter.logged(from))])
 		if nothing.is_valid():
 			rd.free_rid(nothing)
-	from = counter.lines.size()
+	from = counter.count()
 	var missing := LiquidShaders.load_stage(rd, "no_such_stage")
-	if missing.is_valid() or not _one_error(counter.lines.slice(from), ["cannot read res://src/shaders/liquids/no_such_stage.glsl"]):
-		wrong.append("a stage that is no file (valid %s, logged %s)" % [str(missing.is_valid()), str(counter.lines.slice(from))])
+	if missing.is_valid() or not _one_error(counter.logged(from), ["cannot read res://src/shaders/liquids/no_such_stage.glsl"]):
+		wrong.append("a stage that is no file (valid %s, logged %s)" % [str(missing.is_valid()), str(counter.logged(from))])
 	for path_name: String in ["../pflip_advect", "sub/liq_x"]:
-		from = counter.lines.size()
+		from = counter.count()
 		var outside := LiquidShaders.load_stage(rd, path_name)
-		if outside.is_valid() or not _one_error(counter.lines.slice(from), ["`%s` is not a stage name" % path_name]):
-			wrong.append("the name %s (valid %s, logged %s)" % [path_name, str(outside.is_valid()), str(counter.lines.slice(from))])
+		if outside.is_valid() or not _one_error(counter.logged(from), ["`%s` is not a stage name" % path_name]):
+			wrong.append("the name %s (valid %s, logged %s)" % [path_name, str(outside.is_valid()), str(counter.logged(from))])
 		if outside.is_valid():
 			rd.free_rid(outside)
-	from = counter.lines.size()
+	from = counter.count()
 	var no_device := LiquidShaders.compile_stage(null, "smoke_good", GOOD_STAGE)
-	if no_device.is_valid() or not _one_error(counter.lines.slice(from), ["no RenderingDevice", "smoke_good"]):
-		wrong.append("no device (valid %s, logged %s)" % [str(no_device.is_valid()), str(counter.lines.slice(from))])
+	if no_device.is_valid() or not _one_error(counter.logged(from), ["no RenderingDevice", "smoke_good"]):
+		wrong.append("no device (valid %s, logged %s)" % [str(no_device.is_valid()), str(counter.logged(from))])
 	for made: RID in [broken, missing]:
 		if made.is_valid():
 			rd.free_rid(made)
@@ -355,12 +368,12 @@ static func _failed_read_is_loud(s: LiquidState, props: CellProps, counter: Erro
 	var device: RenderingDevice = broken.get("_rd")
 	var buffers: Dictionary = broken.get("_buf")
 	device.free_rid(buffers["p"])
-	var from := counter.lines.size()
+	var from := counter.count()
 	var stops := counter.script_errors()
 	var state := broken.download_state()
 	var folded := broken.state_hash()
 	var saved := broken.save()
-	var said := counter.lines.slice(from)
+	var said := counter.logged(from)
 	stops = counter.script_errors() - stops
 	var named := false
 	for line in said:

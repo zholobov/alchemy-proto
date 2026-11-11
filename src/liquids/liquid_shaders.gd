@@ -11,7 +11,14 @@ extends RefCounted
 ## tests/perf/exact_arith/gpu_liquid_math.gd does by hand, so that the
 ## compiler's error text, if any, is printed. compile_stage takes the
 ## stage as a text, so a test compiles a stage it holds as a string, a
-## failing one too, with no file in the walked directory.
+## failing one too, with no file in the walked directory. Under its
+## include line a stage file carries a comment that names the routines'
+## text by its hash, `// include-hash liquid_math.glslinc <md5>` (ruling
+## R92 of 2026-11-11): the static guard holds it to the file, so that a
+## change of the routines changes every stage's text and Godot's import,
+## which the guard reads the compiled modules from, compiles the stages
+## again; the loader compiles from the texts as they are at each call and
+## reads the line as the comment it is.
 ##
 ## The routines' file is an include and not a stage: its extension,
 ## .glslinc, is one no Godot importer claims, where every .glsl of the

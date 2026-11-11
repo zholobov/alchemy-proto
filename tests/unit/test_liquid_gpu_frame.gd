@@ -30,6 +30,7 @@ static func run_tests() -> Array:
 		_test_push_words_layout(),
 		_test_upload_refusals(),
 		_test_no_device_noop(),
+		_test_error_counter_reads_under_lock(),
 		_test_shaders_splice_text(),
 		_test_shaders_stage_name_plain(),
 		_test_shaders_compile_fault(),
@@ -326,10 +327,47 @@ static func _test_no_device_noop() -> Dictionary:
 	OS.remove_logger(counter)
 	var neutral: Array[int] = [0, 1, 0, 0, 0, 1, 0, 0, 0, 0]
 	var ok := (before == neutral and after == neutral and bare_push == 0 and available == exists and push == 112
-		and (available or set_up == neutral) and not g.available() and counter.lines.is_empty())
+		and (available or set_up == neutral) and not g.available() and counter.count() == 0)
 	var msg := "expected [available, null download, hash, save size, live, null readback, substeps run, skipped, readbacks, layer bytes] = %s for a solver never set up, before and after the calls, with no push block; available() equal to whether the run has a device (%s), a push block of 112 bytes and the same answers without one; and nothing logged; got %s and %s, push %d, available %s, push %d, %s, logged %s" % [
-		str(neutral), str(exists), str(before), str(after), bare_push, str(available), push, str(set_up), str(counter.lines)]
+		str(neutral), str(exists), str(before), str(after), bare_push, str(available), push, str(set_up), str(counter.logged())]
 	return H.result("gpu_no_device_noop", ok, msg)
+
+
+static func _test_error_counter_reads_under_lock() -> Dictionary:
+	## The tests' Logger (ErrorCounter; Task 17's fix round 2, N7): the
+	## lines the engine logs are kept under a lock and read under it,
+	## through accessors that hand back a copy or a number, so that a line
+	## the engine logs from another thread cannot race a test's read. A
+	## counter that is not registered is given four entries by hand, as
+	## the engine would give them (nothing is logged: this suite prints no
+	## error): an error with a rationale ("why", from f at a.gd line 3,
+	## its code left out), a warning without one (its code is the text), a
+	## script error and a second warning. The lines read "why (f,
+	## a.gd:3)", "leaked (g, b.cpp:7)", "stopped (h, c.gd:9)" and "again
+	## (g, b.cpp:8)"; count is 4, warnings 2 and script errors 1;
+	## logged(2) is the last two and logged(9) nothing; and a line
+	## appended to the array logged() hands back is not the counter's
+	## (count stays 4). A counter given nothing reads 0, 0, 0 and no line.
+	## Break: count the errors among the warnings (the smoke test's leak
+	## clause then fails on its own loud part), hand out the array itself
+	## (the appended line is kept), or slice from the end.
+	var counter := ErrorCounter.new()
+	var none: Array[ScriptBacktrace] = []
+	var empty: Array[int] = [counter.count(), counter.warnings(), counter.script_errors(), counter.logged().size()]
+	counter._log_error("f", "a.gd", 3, "code", "why", false, Logger.ERROR_TYPE_ERROR, none)
+	counter._log_error("g", "b.cpp", 7, "leaked", "", false, Logger.ERROR_TYPE_WARNING, none)
+	counter._log_error("h", "c.gd", 9, "stopped", "", false, Logger.ERROR_TYPE_SCRIPT, none)
+	counter._log_error("g", "b.cpp", 8, "again", "", false, Logger.ERROR_TYPE_WARNING, none)
+	var copy := counter.logged()
+	copy.append("not the counter's")
+	var lines := counter.logged()
+	var tail := counter.logged(2)
+	var counts: Array[int] = [counter.count(), counter.warnings(), counter.script_errors(), counter.logged(9).size()]
+	var expected := PackedStringArray(["why (f, a.gd:3)", "leaked (g, b.cpp:7)", "stopped (h, c.gd:9)", "again (g, b.cpp:8)"])
+	var ok := empty == [0, 0, 0, 0] and lines == expected and tail == expected.slice(2) and counts == [4, 2, 1, 0] and copy.size() == 5
+	var msg := "expected [count, warnings, script errors, lines] = [0, 0, 0, 0] of a counter given nothing, then the lines %s, the last two from index 2, [count, warnings, script errors, lines from index 9] = [4, 2, 1, 0] and a copy of 5 lines after one was appended to it; got %s, %s, %s, %s, a copy of %d" % [
+		str(expected), str(empty), str(lines), str(tail), str(counts), copy.size()]
+	return H.result("error_counter_reads_under_lock", ok, msg)
 
 
 static func _test_shaders_splice_text() -> Dictionary:
@@ -423,11 +461,15 @@ static func _test_shaders_compile_fault() -> Dictionary:
 	## gives no shader for such a text and says so). The two texts with no
 	## source in them, the empty text and a header line alone, splice to
 	## the empty text; a header line with its line break splices to that
-	## break, which the compiler is given and rejects. Break: test the
+	## break, which the compiler is given and rejects. The compiler's text
+	## here is a made-up one without the word the compiler leads its lines
+	## with: this test's message quotes it, and a passing line of the
+	## suite's log must not hold that word, so that a search of the log for
+	## it finds errors alone (Task 17's fix round 2, N6). Break: test the
 	## error alone (an empty text is a shader), test the bytes first (a
 	## module with an error passes), or leave the compiler's text out.
 	var module := PackedByteArray([3, 2, 35, 7])
-	var compiler := "Failed parse:\nERROR: 0:9: 'y' : undeclared identifier \n"
+	var compiler := "Failed parse:\n0:9: 'y' : undeclared identifier \n"
 	var got: PackedStringArray = [
 		LiquidShaders.compile_fault(_compiled(module, "")),
 		LiquidShaders.compile_fault(_compiled(PackedByteArray(), compiler)),

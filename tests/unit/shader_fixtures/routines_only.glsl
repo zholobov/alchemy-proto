@@ -7,12 +7,15 @@
 // make is read for a float type whether or not a stage calls them yet. The
 // compiler leaves out a function nothing calls, so main calls every routine
 // of the include; the guard fails when the include gains one that is not
-// called here.
+// called here. The line under the #include names the include's text by its
+// hash, as every stage's does: when the include changes the guard gives the
+// line to write, and the changed line has Godot import this file again.
 
 layout(local_size_x = 1, local_size_y = 1, local_size_z = 1) in;
 layout(set = 0, binding = 0, std430) restrict buffer Out { int rows[]; };
 
 #include "res://src/shaders/liquids/liquid_math.glslinc"
+// include-hash res://src/shaders/liquids/liquid_math.glslinc af5bfbe62ac0d9dba2067bbba9daacf5
 
 void main() {
     uint low = uint(rows[1]);

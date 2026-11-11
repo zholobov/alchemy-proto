@@ -17,7 +17,11 @@ extends RefCounted
 ## the liquids plan's ledger, 2026-11-11): the SPIR-V module the import
 ## compiled from each stage declares no float type, read without a device
 ## from the imported shader file and proven on the fixture shaders of
-## tests/unit/shader_fixtures.
+## tests/unit/shader_fixtures. Whether an import is the compiled form of
+## its stage is told by content alone, never by a file's time (ruling R92,
+## 2026-11-11): the import recorded the md5 of the text it compiled, and a
+## stage names, in one line, the hash of the text of each file it
+## includes.
 
 const H := preload("res://tests/unit/cell_test_helpers.gd")
 
@@ -43,12 +47,25 @@ const INCLUDE_EXTENSION := ".glslinc"
 ## solver's shared routines through the importer's #include and calls
 ## every one of them; integer_only.glsl is integer GLSL the guard must
 ## pass; the four float_* files hold float arithmetic that names none of
-## GLSL_PATTERNS.
+## GLSL_PATTERNS; wrong_include_hash.glsl is an integer stage whose line
+## for the file it includes names another text than the file holds.
 const FIXTURE_DIR := "res://tests/unit/shader_fixtures/"
 const ROUTINES_FIXTURE := "routines_only.glsl"
 const ROUTINES_INCLUDE := "res://src/shaders/liquids/liquid_math.glslinc"
 const FLOAT_FIXTURES: PackedStringArray = ["float_by_mix.glsl", "float_by_dot.glsl", "float_sized_type.glsl", "float_image.glsl"]
 const INTEGER_FIXTURES: PackedStringArray = ["routines_only.glsl", "integer_only.glsl"]
+const WRONG_HASH_FIXTURE := "wrong_include_hash.glsl"
+## The line a stage carries for each file it includes (ruling R92 of the
+## liquids plan's ledger, 2026-11-11; include_stamp): this prefix, the
+## file's name as the #include has it, a blank and the md5 of the file's
+## text. Godot does not import a stage again when only a file it includes
+## changed (measured, 4.6.2), and it does when the stage's own text
+## changed: with the line, a changed include is a changed line in every
+## stage that includes it, so the next import compiles those stages again
+## by itself, and the guard tells a stage that was not brought up to date
+## by comparing texts, with no file time read anywhere (a touch of the
+## include, or a branch switched away and back, changes no text).
+const STAMP_PREFIX := "// include-hash "
 ## SPIR-V (the Khronos specification, 2.3 and 3.32.6): a module is 32-bit
 ## words, five of header, the first the magic number, then instructions,
 ## each led by a word that holds its length in words in its high half and
@@ -429,30 +446,83 @@ static func uncalled(routines_text: String, caller_text: String) -> PackedString
 	return missing
 
 
-static func staleness(recorded_md5: String, source_md5: String, imported_at: int, include_names: PackedStringArray, include_times: PackedInt64Array) -> String:
-	## "" when an import can be taken for the compiled form of its file,
-	## else why not. The import records the md5 of the text it compiled:
-	## another md5 now means the file changed since. Godot does not import
-	## a stage again when only a file it includes changed (measured,
-	## 4.6.2), so an include modified after the import (a later
-	## modification time, in seconds) makes the import stale too, and one
-	## that cannot be read (time 0) leaves nothing to vouch for.
-	if recorded_md5 != source_md5:
-		return "changed after it was imported: import the project again"
-	for k in range(include_names.size()):
-		if include_times[k] == 0:
-			return "includes %s, which cannot be read" % include_names[k]
-		if include_times[k] > imported_at:
-			return "was imported before its include %s last changed, and Godot does not import a stage again for that: delete its files under res://.godot/imported and import the project again" % include_names[k]
+static func text_md5(text: String) -> String:
+	## The md5 of a text, in hex, with its line ends read as "\n" (every
+	## carriage return is dropped first, so a checkout that rewrites the
+	## line ends hashes alike): the hash a stage's line holds for a file it
+	## includes.
+	return text.replace("\r", "").md5_text()
+
+
+static func include_stamp(include_name: String, include_text: String) -> String:
+	## The line a stage carries for a file it includes (STAMP_PREFIX): the
+	## prefix, the file's name as the #include has it, a blank and
+	## text_md5 of the file's text.
+	return "%s%s %s" % [STAMP_PREFIX, include_name, text_md5(include_text)]
+
+
+static func stamp_fault(stage_text: String, include_name: String, include_text: String) -> String:
+	## "" when the stage's text holds one line for include_name (a line
+	## that, blanks aside, begins with the prefix, the name and a blank)
+	## and that line is include_stamp of the include's text as given; else
+	## what is wrong and what to write, worded to follow the stage's name:
+	## no such line, more than one, or a line that names another text.
+	var wanted := include_stamp(include_name, include_text)
+	var lead := "%s%s " % [STAMP_PREFIX, include_name]
+	var held := PackedStringArray()
+	for line in stage_text.split("\n"):
+		var stripped := line.strip_edges()
+		if stripped.begins_with(lead):
+			held.append(stripped)
+	if held.is_empty():
+		return "includes %s and holds no line `%s`: add it under the #include (a stage names the text of each file it includes, so that a changed include changes the stage's text and the import compiles the stage again)" % [include_name, wanted]
+	if held.size() > 1:
+		return "holds %d lines that begin `%s`: keep one, `%s`" % [held.size(), lead.strip_edges(), wanted]
+	if held[0] != wanted:
+		return "its line `%s` does not name the text of %s as it is: change the line to `%s` and import the project again (the stage's text changes with the line, so the import compiles the stage again)" % [held[0], include_name, wanted]
 	return ""
+
+
+static func staleness(recorded_md5: String, source_md5: String, stage_text: String, includes: Dictionary) -> PackedStringArray:
+	## Why an import cannot be taken for the compiled form of its stage,
+	## by content alone (ruling R92): nothing when it can. `includes` maps
+	## the name of each file the stage includes (includes_of) to that
+	## file's text, or to null when the file cannot be read. For each, in
+	## the stage's order: it cannot be read, or the stage's line for it is
+	## missing, doubled or names another text (stamp_fault); then, when the
+	## md5 the import recorded is not the stage's md5 now, that the stage
+	## changed after it was imported. Godot does not import a stage again
+	## when only a file it includes changed (measured, 4.6.2) and does when
+	## the stage's text changed: a stage whose every line names its
+	## include's text and whose text is the one the import compiled was
+	## compiled with that include, provided the line was not written
+	## before the include was (the one order this cannot tell: a line
+	## given a hash, an import, and only then the include given the text of
+	## that hash). No file time is an input: a touch of the include, or a
+	## branch switched away and back, changes none of these texts.
+	var faults := PackedStringArray()
+	for include_name: String in includes:
+		var held: Variant = includes[include_name]
+		if not held is String:
+			faults.append("includes %s, which cannot be read" % include_name)
+			continue
+		var include_text: String = held
+		var fault := stamp_fault(stage_text, include_name, include_text)
+		if not fault.is_empty():
+			faults.append(fault)
+	if recorded_md5 != source_md5:
+		faults.append("changed after it was imported: import the project again")
+	return faults
 
 
 static func stage_findings(path: String) -> PackedStringArray:
 	## What keeps the .glsl file at path from being vouched for as an
 	## integer compute stage, "file name: reason" each: it is not imported,
-	## its import is stale (staleness), or its imported shader file has a
-	## finding (module_findings). Read without a device: the import
-	## compiles every .glsl of the project, with its includes resolved.
+	## its import is not the compiled form of its text and of its
+	## includes' texts (staleness, by content), or its imported shader
+	## file has a finding (module_findings). Read without a device: the
+	## import compiles every .glsl of the project, with its includes
+	## resolved.
 	var label := path.get_file()
 	var not_imported := PackedStringArray(["%s: is not imported: import the project (godot --headless --import --path .)" % label])
 	var record := ConfigFile.new()
@@ -462,14 +532,19 @@ static func stage_findings(path: String) -> PackedStringArray:
 	var sums := ConfigFile.new()
 	if dest.is_empty() or not FileAccess.file_exists(dest) or sums.load(dest.get_basename() + ".md5") != OK:
 		return not_imported
-	var names := includes_of(FileAccess.get_file_as_string(path))
-	var times := PackedInt64Array()
-	for include_name in names:
+	var stage_text := FileAccess.get_file_as_string(path)
+	var includes := {}
+	for include_name in includes_of(stage_text):
 		var include_path := include_name if include_name.begins_with("res://") else path.get_base_dir().path_join(include_name).simplify_path()
-		times.append(FileAccess.get_modified_time(include_path) if FileAccess.file_exists(include_path) else 0)
-	var stale := staleness(String(sums.get_value("", "source_md5", "")), FileAccess.get_md5(path), FileAccess.get_modified_time(dest), names, times)
+		includes[include_name] = null
+		if FileAccess.file_exists(include_path):
+			includes[include_name] = FileAccess.get_file_as_string(include_path)
+	var stale := staleness(String(sums.get_value("", "source_md5", "")), FileAccess.get_md5(path), stage_text, includes)
 	if not stale.is_empty():
-		return PackedStringArray(["%s: %s" % [label, stale]])
+		var found := PackedStringArray()
+		for fault in stale:
+			found.append("%s: %s" % [label, fault])
+		return found
 	return module_findings(load(path) as RDShaderFile, label)
 
 
@@ -649,15 +724,32 @@ static func _test_liquids_spirv_no_float_type() -> Dictionary:
 	## file of two versions of which the one named lit holds the float. A
 	## stage that did not compile is a finding, never a pass.
 	##
-	## includes_of and staleness, the two facts an import is trusted on:
-	## the import compiled this text (the md5 it recorded is the file's
-	## md5 now) and no file the stage includes was modified after it (Godot
-	## does not import a stage again when only its include changed). A
-	## comment that ends on a quoted include names none, an indented
-	## directive names its file; an include modified in
-	## the same second as the import is not later; a later one is named,
-	## the second of two when the first is older; one that cannot be read
-	## is named.
+	## includes_of, include_stamp, stamp_fault and staleness, the two facts
+	## an import is trusted on, both read from texts and neither from a
+	## file's time (ruling R92): the import compiled this stage's text (the
+	## md5 it recorded is the file's md5 now), and that text names, in one
+	## line per file it includes, the hash of the file's text as it is
+	## (Godot does not import a stage again when only its include changed,
+	## and does when the stage's own text changed, which the line makes it
+	## do). A comment that ends on a quoted include names none, an indented
+	## directive names its file. The line for a file m.glslinc whose text
+	## is "abc" is "// include-hash m.glslinc
+	## 900150983cd24fb0d6963f7d28e17f72" (the md5 of "abc", RFC 1321's test
+	## suite); carriage returns do not change it ("a\rbc\r" hashes alike),
+	## and "abc" with a line break is another text
+	## (0bee89b07a248e27c83fc3d5951213c1). A stage with that line and the
+	## recorded md5 of its text has no fault; another recorded md5 reads
+	## "changed after it was imported"; the include's text changed to
+	## "abc\n" reads that the line does not name the text and gives the
+	## line to write; a stage with no line, with the line twice, with the
+	## line of another file only (n.glslinc) or of a longer name
+	## (m.glslinc2) is told what to add or keep; an indented line counts;
+	## of two includes the one whose text changed is named; an include
+	## that cannot be read is named; a stage that includes nothing needs
+	## no line; and a stage that changed after its import and whose
+	## include changed too is told both, the line first. No time is an
+	## argument of staleness, and the guard's own code names
+	## get_modified_time nowhere: a touched include is a text unchanged.
 	##
 	## glsl_functions and uncalled, which keep the routines' fixture whole:
 	## the compiler leaves a function nothing calls out of the module, so
@@ -673,14 +765,20 @@ static func _test_liquids_spirv_no_float_type() -> Dictionary:
 	## stage_findings, on files: the two integer fixtures (the shared
 	## routines of liquid_math.glslinc compiled on their own through the
 	## importer's #include, and integer_only.glsl with its integer mix and
-	## integer sampler) have no finding; each of the four float fixtures
+	## integer sampler) have no finding, the routines' fixture carrying the
+	## line for its include; wrong_include_hash.glsl, an integer stage that
+	## compiles, whose line for the include holds thirty-two zeros, is
+	## rejected with the line it holds and the line to write, the hash of
+	## the include as it is; each of the four float fixtures
 	## passes every text pattern and is rejected for the one float type its
 	## module declares; the include itself, which no importer claims, is
 	## not a stage. And the real directory: every .glsl of
 	## src/shaders/liquids is checked and none has a finding. Break: count
 	## integer types (every module has one), scan every word, take a
 	## module that did not compile or was not imported for a pass, trust an
-	## import older than the file or than its include, or skip a stage.
+	## import whose stage changed since or whose stage names another text
+	## than its include holds, read a file's time (a touch then fails a
+	## stage that is up to date), or skip a stage.
 	var op_int := (4 << 16) | 21
 	var op_float := (3 << 16) | SPIRV_OP_TYPE_FLOAT
 	var op_constant := (4 << 16) | 43
@@ -727,18 +825,45 @@ static func _test_liquids_spirv_no_float_type() -> Dictionary:
 	cases.append(["includes", ["liquid_math.glslinc", "res://src/shaders/liquids/other.glslinc"], includes_of(
 		"#[compute]\n#version 450\n// a comment that quotes one: #include \"quoted.glslinc\"\n#include \"liquid_math.glslinc\"\n    #include \"res://src/shaders/liquids/other.glslinc\"  \nvoid main() {}\n")])
 	cases.append(["no include", [], includes_of("#[compute]\n#version 450\nvoid main() {}\n")])
-	var one := PackedStringArray(["m.glslinc"])
-	var two := PackedStringArray(["a.glslinc", "b.glslinc"])
-	var later := "was imported before its include %s last changed, and Godot does not import a stage again for that: delete its files under res://.godot/imported and import the project again"
-	cases.append(["a fresh import", [""], [staleness("aa", "aa", 100, PackedStringArray(), PackedInt64Array())]])
-	cases.append(["a changed file", ["changed after it was imported: import the project again"], [staleness("aa", "ab", 100, PackedStringArray(), PackedInt64Array())]])
-	cases.append(["an include of the same second", [""], [staleness("aa", "aa", 100, one, PackedInt64Array([100]))]])
-	cases.append(["a later include", [later % "m.glslinc"], [staleness("aa", "aa", 100, one, PackedInt64Array([101]))]])
-	cases.append(["the second include later", [later % "b.glslinc"], [staleness("aa", "aa", 100, two, PackedInt64Array([50, 200]))]])
-	cases.append(["an include that cannot be read", ["includes m.glslinc, which cannot be read"], [staleness("aa", "aa", 100, one, PackedInt64Array([0]))]])
+	var abc := "// include-hash m.glslinc 900150983cd24fb0d6963f7d28e17f72"
+	var abc_broken := "// include-hash m.glslinc 0bee89b07a248e27c83fc3d5951213c1"
+	var head := "#[compute]\n#version 450\n#include \"m.glslinc\"\n"
+	var body := "void main() {}\n"
+	var stamped := head + abc + "\n" + body
+	var changed := "changed after it was imported: import the project again"
+	var no_line := "includes m.glslinc and holds no line `%s`: add it under the #include (a stage names the text of each file it includes, so that a changed include changes the stage's text and the import compiles the stage again)"
+	var other_text := "its line `%s` does not name the text of %s as it is: change the line to `%s` and import the project again (the stage's text changes with the line, so the import compiles the stage again)"
+	cases.append(["the line for a text", [abc], [include_stamp("m.glslinc", "abc")]])
+	cases.append(["carriage returns do not change the line", [abc], [include_stamp("m.glslinc", "a\rbc\r")]])
+	cases.append(["another text, another line", [abc_broken], [include_stamp("m.glslinc", "abc\n")]])
+	cases.append(["a fresh import", [], staleness("aa", "aa", stamped, {"m.glslinc": "abc"})])
+	cases.append(["a changed stage", [changed], staleness("aa", "ab", stamped, {"m.glslinc": "abc"})])
+	cases.append(["a changed include", [other_text % [abc, "m.glslinc", abc_broken]], staleness("aa", "aa", stamped, {"m.glslinc": "abc\n"})])
+	cases.append(["no line", [no_line % abc], staleness("aa", "aa", head + body, {"m.glslinc": "abc"})])
+	cases.append(["the line twice", ["holds 2 lines that begin `// include-hash m.glslinc`: keep one, `%s`" % abc],
+		staleness("aa", "aa", head + abc + "\n" + abc_broken + "\n" + body, {"m.glslinc": "abc"})])
+	cases.append(["the line of another file", [no_line % abc],
+		staleness("aa", "aa", head + "// include-hash n.glslinc 900150983cd24fb0d6963f7d28e17f72\n" + body, {"m.glslinc": "abc"})])
+	cases.append(["the line of a longer name", [no_line % abc],
+		staleness("aa", "aa", head + "// include-hash m.glslinc2 900150983cd24fb0d6963f7d28e17f72\n" + body, {"m.glslinc": "abc"})])
+	cases.append(["an indented line", [], staleness("aa", "aa", head + "    " + abc + "  \n" + body, {"m.glslinc": "abc"})])
+	cases.append(["the second include changed", [other_text % ["// include-hash b.glslinc 900150983cd24fb0d6963f7d28e17f72", "b.glslinc",
+		"// include-hash b.glslinc 0bee89b07a248e27c83fc3d5951213c1"]], staleness("aa", "aa",
+		"#include \"a.glslinc\"\n// include-hash a.glslinc 900150983cd24fb0d6963f7d28e17f72\n#include \"b.glslinc\"\n// include-hash b.glslinc 900150983cd24fb0d6963f7d28e17f72\n",
+		{"a.glslinc": "abc", "b.glslinc": "abc\n"})])
+	cases.append(["an include that cannot be read", ["includes m.glslinc, which cannot be read"], staleness("aa", "aa", stamped, {"m.glslinc": null})])
+	cases.append(["no include, no line", [], staleness("aa", "aa", "#[compute]\n#version 450\n" + body, {})])
+	cases.append(["a changed stage whose include changed too", [other_text % [abc, "m.glslinc", abc_broken], changed],
+		staleness("aa", "ab", stamped, {"m.glslinc": "abc\n"})])
+	var own_code := FileAccess.get_file_as_string(TEST_DIR + "test_static_guards.gd")
+	cases.append(["no file time is read", [], findings(own_code, PackedStringArray(["\\bget_modified_time\\b"]), "test_static_guards.gd")])
 
 	for fixture in INTEGER_FIXTURES:
 		cases.append([fixture, [], stage_findings(FIXTURE_DIR + fixture)])
+	var include_text := FileAccess.get_file_as_string(ROUTINES_INCLUDE)
+	cases.append([WRONG_HASH_FIXTURE, ["%s: %s" % [WRONG_HASH_FIXTURE, other_text % [
+		"// include-hash %s 00000000000000000000000000000000" % ROUTINES_INCLUDE, ROUTINES_INCLUDE, include_stamp(ROUTINES_INCLUDE, include_text)]]],
+		stage_findings(FIXTURE_DIR + WRONG_HASH_FIXTURE)])
 	var text_passes := PackedStringArray()
 	for fixture in FLOAT_FIXTURES:
 		cases.append([fixture, ["%s: declares 1 float type(s) (OpTypeFloat) in its SPIR-V" % fixture], stage_findings(FIXTURE_DIR + fixture)])
@@ -768,7 +893,7 @@ static func _test_liquids_spirv_no_float_type() -> Dictionary:
 	var checked: PackedStringArray = scan["scanned"]
 	var ok := (counts == expected_counts and wrong.is_empty() and text_passes == FLOAT_FIXTURES and FLOAT_FIXTURES.size() == 4
 		and routines_read and found.is_empty() and checked == _files(SHADER_DIR, STAGE_EXTENSION))
-	var msg := "expected the float type counts %s of the twelve modules by hand, the %d cases of module_findings, includes_of, glsl_functions, uncalled, staleness and stage_findings as written (the two integer fixtures with no finding, the four float fixtures each rejected for one float type and passed by every text pattern, every routine of the include called by its fixture), at least nine routines read from the include, and no finding in the %d stage(s) of %s, every .glsl of it checked; got counts %s, %d wrong: %s; fixtures the text patterns pass %s; routines %s; %d finding(s): %s; checked %s" % [
+	var msg := "expected the float type counts %s of the twelve modules by hand, the %d cases of module_findings, includes_of, include_stamp, staleness, glsl_functions, uncalled and stage_findings as written (the two integer fixtures with no finding, the fixture whose line names another text than its include holds told the line to write, the four float fixtures each rejected for one float type and passed by every text pattern, every routine of the include called by its fixture, no file time read by the guard), at least nine routines read from the include, and no finding in the %d stage(s) of %s, every .glsl of it checked; got counts %s, %d wrong: %s; fixtures the text patterns pass %s; routines %s; %d finding(s): %s; checked %s" % [
 		str(expected_counts), cases.size(), checked.size(), SHADER_DIR, str(counts), wrong.size(), "; ".join(wrong), str(text_passes),
 		str(routines), found.size(), "; ".join(found), str(checked)]
 	return H.result("guard_liquids_spirv_no_float_type", ok, msg)
