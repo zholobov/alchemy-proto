@@ -320,15 +320,29 @@ void main() {
     new_pos.x = clamp(new_pos.x, 0.5, float(w) - 0.5);
     new_pos.y = clamp(new_pos.y, 0.5, float(h) - 0.5);
 
-    // If the final cell is somehow still a wall, the particle is in trouble.
-    // Push it to the nearest interior neighbor (4-connected search).
+    // If the final cell is still a wall, the particle is caught in it, and
+    // the resolves above keep it there: they refuse every move that ends in
+    // a wall cell and zero the velocity. Move it to the centre line of the
+    // nearest open cell straight up, down, left or right of it, in that
+    // order at an equal distance.
+    //
+    // In the container's wall the search looks one cell away, as it always
+    // has. In a rigid body's cell (obstacle_mask) it goes on until it finds
+    // an open cell. A body is laid over the liquid, or moves onto it by more
+    // than a cell a frame, and it is several cells thick: a particle caught
+    // in a body cell whose four neighbours are body cells as well has no
+    // open cell one step away, and with a reach of one cell it would stay
+    // inside the body for as long as the body stays over it.
     int fcx = int(floor(new_pos.x));
     int fcy = int(floor(new_pos.y));
     if (is_wall(fcx, fcy, w, h)) {
-        if (!is_wall(fcx, fcy - 1, w, h)) { new_pos.y = float(fcy) - 0.5; }
-        else if (!is_wall(fcx, fcy + 1, w, h)) { new_pos.y = float(fcy) + 1.5; }
-        else if (!is_wall(fcx - 1, fcy, w, h)) { new_pos.x = float(fcx) - 0.5; }
-        else if (!is_wall(fcx + 1, fcy, w, h)) { new_pos.x = float(fcx) + 1.5; }
+        int reach = (obstacle_mask.data[fcy * w + fcx] > 0u) ? max(w, h) : 1;
+        for (int d = 1; d <= reach; d++) {
+            if (!is_wall(fcx, fcy - d, w, h)) { new_pos.y = float(fcy - d) + 0.5; break; }
+            if (!is_wall(fcx, fcy + d, w, h)) { new_pos.y = float(fcy + d) + 0.5; break; }
+            if (!is_wall(fcx - d, fcy, w, h)) { new_pos.x = float(fcx - d) + 0.5; break; }
+            if (!is_wall(fcx + d, fcy, w, h)) { new_pos.x = float(fcx + d) + 0.5; break; }
+        }
     }
 
     p.pos = new_pos;

@@ -20,11 +20,11 @@ extends SceneTree
 ## a test failed and 0 otherwise, so a headless run that skipped
 ## everything exits 0 and says so in its last line.
 ##
-## Windowed, the legacy float scene's test fails
-## (rb_obstacle_mask_blocks_liquid: 24 violations where 15 are allowed, as
-## at the branch's fork point a098718), so a windowed run exits 1 on that
-## line alone, the liquids tests passing, until the user rules on that
-## test (ruling R88, 2026-11-11).
+## Windowed, every test listed below passes and the run exits 0. The legacy
+## float scene's test (rb_obstacle_mask_blocks_liquid) failed from 73fef86
+## on, the branch's fork point a098718 included, with 24 violations where
+## 15 were allowed (ruling R88); its cause, in pflip_advect.glsl, was fixed
+## on 2026-11-11 and it allows no violation now.
 
 ## Every test_*.gd under tests/integration, each once: the legacy float
 ## scene's test, then the liquid solver's GPU tests (liquids plan Tasks 17

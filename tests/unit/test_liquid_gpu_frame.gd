@@ -726,7 +726,7 @@ static func _test_integration_runner_lists_every_test() -> Dictionary:
 	## list, TEST_SCRIPTS, holds each test_*.gd file under
 	## tests/integration, its subdirectories included, once, and names no
 	## file that is not there; the legacy float scene's
-	## test_rb_obstacle_mask.gd, which fails windowed, is among them, and
+	## test_rb_obstacle_mask.gd is among them, and
 	## so is the liquids smoke test. A test added without its line, or a
 	## line taken out to make a run pass, fails here, headless. Break:
 	## take the legacy test out of the list, list a test twice, or add a

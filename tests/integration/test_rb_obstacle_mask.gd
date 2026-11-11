@@ -5,8 +5,17 @@ extends RefCounted
 ## 1. Instantiate main.tscn, let it initialise.
 ## 2. Flood the bottom half of the receptacle with water particles.
 ## 3. Spawn a wooden block submerged in the water.
-## 4. Step the simulation for ~60 frames.
-## 5. Verify: cells where mask[i] > 0 should have density ~0.
+## 4. Step the simulation for 120 frames.
+## 5. Verify: no cell where mask[i] > 0 holds liquid (density 0 in each).
+##
+## The block is laid over the water, so every particle under it is caught
+## in a body cell, and the block is several cells thick: some of its cells
+## have body cells on all four sides ("deep" cells below). The test is
+## that the solver puts every caught particle out of the body, the ones in
+## the deep cells as well, and lets none in while the pool settles around
+## it. Break: in pflip_advect.glsl, give the escape from a wall cell a
+## reach of one cell in a body cell too; the deep cells then keep their
+## particles (24 cells of 47, density 0.5 each).
 
 
 static func run_test(tree: SceneTree) -> Dictionary:
@@ -92,8 +101,10 @@ static func run_test(tree: SceneTree) -> Dictionary:
 		return {"name": test_name, "pass": false, "msg": "spawn_object did not create a body"}
 
 	# --- 4. Step the simulation for 120 frames ---
-	# Particles already inside the obstacle when it appears need multiple
-	# frames to be pushed out via the 4-neighbor wall-escape heuristic.
+	# The body stays where it was spawned: its gravity is applied by
+	# RigidBodyMgr.apply_liquid_forces, which only main._process calls, and
+	# main._process is off. The particles caught under it are put out in the
+	# first substep; the frames after that are the pool settling around it.
 	var step_count := 120
 	var dt := 1.0 / 60.0
 	for frame in range(step_count):
@@ -109,12 +120,15 @@ static func run_test(tree: SceneTree) -> Dictionary:
 	var densities := receptacle.liquid_readback.densities
 
 	var mask_cells := 0
+	var deep_cells := 0
 	var violations := 0
 	var density_threshold := 0.1
 
 	for i in range(mini(final_mask.size(), densities.size())):
 		if final_mask[i] > 0:
 			mask_cells += 1
+			if _is_deep(final_mask, i, gw, gh):
+				deep_cells += 1
 			if densities[i] > density_threshold:
 				violations += 1
 
@@ -130,14 +144,40 @@ static func run_test(tree: SceneTree) -> Dictionary:
 			"msg": "obstacle mask had 0 cells — rasterizer produced nothing",
 		}
 
-	# Allow a small number of violations: particles that were already inside
-	# the body when the mask was first applied may take many frames to be
-	# pushed out by the 4-neighbor wall-escape heuristic in pflip_advect.
-	# Particles deep inside a multi-cell polygon can get stuck longer.
-	# Fewer than 30% of mask cells having residual density is a pass.
-	var max_violations := int(ceil(mask_cells * 0.3))
+	if deep_cells == 0:
+		return {
+			"name": test_name,
+			"pass": false,
+			"msg": "the body has no cell with body cells on all four sides (%d mask cells) — the block no longer puts the escape from inside a body to the test" % mask_cells,
+		}
+
+	# No violation is allowed: the figure is 0, not a share of the cells.
+	# pflip_advect moves a particle it finds in a body cell to the nearest
+	# open cell in the same substep, however deep in the body the cell is,
+	# and lets no particle into a wall cell. The density read back is the
+	# particle count of each cell at the start of the last substep (count /
+	# 8), and the body does not move here, so from the second substep of the
+	# first frame on, the count in every body cell is 0; one particle would
+	# read 0.125, above the threshold.
+	#
+	# (Until 2026-11-11 this test allowed 30 % of the mask cells. That share
+	# was the residue of the defect it now guards: the escape looked one cell
+	# away only, and the particles caught in the deep cells stayed in the
+	# body, 13 cells of 49 when the body still fell to the floor during the
+	# test, all 24 deep cells of 47 once it stood still.)
+	var max_violations := 0
 	var pass_ := violations <= max_violations
-	var msg := "%d mask cells, %d violations (max %d allowed, density > %.1f inside body)" % [
-		mask_cells, violations, max_violations, density_threshold
+	var msg := "%d mask cells (%d deep), %d violations (max %d allowed, density > %.1f inside body)" % [
+		mask_cells, deep_cells, violations, max_violations, density_threshold
 	]
 	return {"name": test_name, "pass": pass_, "msg": msg}
+
+
+static func _is_deep(mask: PackedInt32Array, i: int, gw: int, gh: int) -> bool:
+	## A mask cell with mask cells on all four sides: no open cell is one
+	## step away from it.
+	var x := i % gw
+	var y := i / gw
+	if x <= 0 or x >= gw - 1 or y <= 0 or y >= gh - 1:
+		return false
+	return mask[i - 1] > 0 and mask[i + 1] > 0 and mask[i - gw] > 0 and mask[i + gw] > 0
