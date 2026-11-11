@@ -2,21 +2,22 @@ class_name TestLiquidBoundary
 extends RefCounted
 ## Unit tests for the twin's tick boundary (liquids design 2026-11-02,
 ## sections 3, 4, 5, 7.2, 7.3 and 8; plan Tasks 10 and 15b; rulings R9,
-## R10, R18, R75 and R78 of the plan's ledger): the merge readback (the
-## slots per (substance, kind) in id order, the fifth key's overflow, the
-## velocity field, the escaped list, the spigot sums, the changed flag),
-## the edits (the remove walk, the energy partition, the motion flag of
-## R18 and the clear that the bridge's reused queue takes at every
-## apply), compaction, the hashed spawns, the merge and the split of
-## design 5 with the merge's ceiling, the spawn amount (R78), and the
-## amount's range guard (R75), and the solver's readback skip, save,
-## load and hash (P6, P7). Every expected quantum is derived by hand in
-## its test's comment (exact T1) except a spawn's position and a split's
-## axis, which FixedMath.hash32 fixes (P2) and the test derives through
-## the same hash, on grids of a few cells (design 9). The stage tests
-## build a LiquidState through LiquidTestHelpers and run the stages by
-## hand; the solver tests drive a LiquidTwinSolver over the fixture's
-## substances with the wall ring as its mask.
+## R10, R18, R75, R78 and R79 of the plan's ledger): the merge readback
+## (the slots per (substance, kind) in id order, the fifth key's
+## overflow, the velocity field, the escaped list, the spigot sums, the
+## changed flag), the edits (the remove walk, the energy partition, the
+## motion flag of R18 and the clear that the bridge's reused queue takes
+## at every apply), compaction, the hashed spawns with a request above a
+## cell entering as particles within a cell (R79), the merge and the
+## split of design 5 with the merge's ceiling, the spawn amount (R78),
+## and the amount's range guard (R75), and the solver's readback skip,
+## save, load and hash (P6, P7). Every expected quantum is derived by
+## hand in its test's comment (exact T1) except a spawn's position and a
+## split's axis, which FixedMath.hash32 fixes (P2) and the test derives
+## through the same hash, on grids of a few cells (design 9). The stage
+## tests build a LiquidState through LiquidTestHelpers and run the
+## stages by hand; the solver tests drive a LiquidTwinSolver over the
+## fixture's substances with the wall ring as its mask.
 
 const H := preload("res://tests/unit/cell_test_helpers.gd")
 const L := preload("res://tests/unit/liquid_test_helpers.gd")
@@ -59,6 +60,8 @@ static func run_tests() -> Array:
 		_test_edits_clear_empties_every_column(),
 		_test_compact_stable_prefix(),
 		_test_spawn_positions_hashed(),
+		_test_spawn_request_above_cell_enters_as_parts(),
+		_test_spawn_expand_parts_law(),
 		_test_merge_above_merges_lowest_pair(),
 		_test_merge_mends_up_to_spawn_amount(),
 		_test_merge_no_pair_within_spawn_amount_changes_nothing(),
@@ -614,7 +617,9 @@ static func _test_spawn_positions_hashed() -> Dictionary:
 	## requests are appended in order, each at the position cell_x *
 	## POS_ONE + (h & 0xFFFF), cell_y * POS_ONE + ((h >> 16) & 0xFFFF) for
 	## h = FixedMath.hash32(run_seed, tick, cell, k), k the request's rank
-	## within its cell, with velocity 0, carries 0, solutes 0 and the
+	## within its cell (each request here is within a cell, so one
+	## particle; spawn_request_above_cell_enters_as_parts has the others,
+	## ruling R79), with velocity 0, carries 0, solutes 0 and the
 	## request's substance, kind, amount and energy; the two fractions are
 	## under POS_ONE, so the particle is inside its cell. On a 4x4 state
 	## with run seed 1 at tick 3, three requests: water LIQUID 1000 at
@@ -651,6 +656,194 @@ static func _test_spawn_positions_hashed() -> Dictionary:
 	var msg := "expected no spawn and the flag 0 from the empty list, then live 3, the buffer %s, the cells [5, 5, 6] and the flag 1; got flag %d, live %d, then live %d, buffer %s, cells %s, flag %d" % [
 		str(expected), flag_empty, live_empty, s.live, str(s.particles), str(cells), s.changed[s.flag]]
 	return H.result("spawn_positions_hashed", ok, msg)
+
+
+static func _above_cell_requests() -> Array[Dictionary]:
+	## The five requests of the R79 tests, in the list's order by cell: in
+	## cell (1, 1) = 5 of a 4x4 state air GAS of a cell and a quantum at
+	## energy 1382, then water LIQUID 1000 at 11; in cell (2, 1) = 6 steam
+	## GAS of two cells at 2764; in cell (1, 2) = 9 air GAS of two cells
+	## and two quanta at 2765; in cell (2, 2) = 10 water LIQUID of exactly
+	## a cell at 4_800_512.
+	return [
+		{"cell": 5, "substance": H.AIR, "kind": GAS, "amount": FRAC_ONE + 1, "energy": 1382},
+		{"cell": 5, "substance": H.WATER, "kind": LIQUID, "amount": 1000, "energy": 11},
+		{"cell": 6, "substance": H.STEAM, "kind": GAS, "amount": 2 * FRAC_ONE, "energy": 2764},
+		{"cell": 9, "substance": H.AIR, "kind": GAS, "amount": 2 * FRAC_ONE + 2, "energy": 2765},
+		{"cell": 10, "substance": H.WATER, "kind": LIQUID, "amount": FRAC_ONE, "energy": 4_800_512},
+	]
+
+
+static func _above_cell_parts() -> Array[Array]:
+	## The particles those requests enter as, [request, cell, rank,
+	## substance, kind, amount, energy] in the order of the appends,
+	## derived in spawn_request_above_cell_enters_as_parts' comment.
+	return [
+		[0, 5, 0, H.AIR, GAS, 524_289, 691],
+		[0, 5, 1, H.AIR, GAS, 524_288, 691],
+		[1, 5, 2, H.WATER, LIQUID, 1000, 11],
+		[2, 6, 0, H.STEAM, GAS, 1_048_576, 1382],
+		[2, 6, 1, H.STEAM, GAS, 1_048_576, 1382],
+		[3, 9, 0, H.AIR, GAS, 699_052, 922],
+		[3, 9, 1, H.AIR, GAS, 699_051, 922],
+		[3, 9, 2, H.AIR, GAS, 699_051, 921],
+		[4, 10, 0, H.WATER, LIQUID, 1_048_576, 4_800_512],
+	]
+
+
+static func _test_spawn_request_above_cell_enters_as_parts() -> Dictionary:
+	## Ruling R79 (design 4 and 7.3): a spawn request of amount A above a
+	## cell enters as n = (A + FRAC_ONE - 1) / FRAC_ONE particles, its
+	## amount and its energy each divided in n equal parts with the odd
+	## quanta one each to the lowest ranks (part k of a word W holds W / n
+	## + 1 when k < W % n, else W / n), each part at the next rank of its
+	## cell for its hashed position. On a 4x4 state with run seed 1 at tick
+	## 3, the five requests of _above_cell_requests. Cell 5: air of
+	## 1_048_577 at 1382: n = 2_097_152 / 1_048_576 = 2, the amount 524_288
+	## each with one odd quantum, so 524_289 and 524_288, the energy 691
+	## and 691, ranks 0 and 1; the water of 1000 at 11 after it is one
+	## particle at rank 2, the rank after the parts. Cell 6: steam of
+	## 2_097_152 at 2764: n = 3_145_727 / 1_048_576 = 2, two of 1_048_576
+	## at 1382, ranks 0 and 1. Cell 9: air of 2_097_154 at 2765: n =
+	## 3_145_729 / 1_048_576 = 3, the amount 699_051 each with one odd
+	## quantum, 699_052, 699_051, 699_051, the energy 921 each with two,
+	## 922, 922, 921, ranks 0 to 2. Cell 10: water of exactly FRAC_ONE at
+	## 4_800_512: n = 2_097_151 / 1_048_576 = 1, one particle at rank 0, as
+	## before the ruling. Nine particles in that order (_above_cell_parts),
+	## each at cell_x * POS_ONE + (h & 0xFFFF), cell_y * POS_ONE + ((h >>
+	## 16) & 0xFFFF) for h = FixedMath.hash32(1, 3, cell, rank), derived
+	## through the same hash, with velocity 0, carries 0, solutes 0 and the
+	## request's substance and kind; the parts of each request sum to its
+	## amount and to its energy; live 9, the cells 5, 5, 5, 6, 6, 9, 9, 9,
+	## 10, no amount above FRAC_ONE and the flag set. Break: append a
+	## request whole (the append's guard refuses the three above a cell:
+	## live 2, and under -d the run stops at the first), give the odd
+	## quanta to the last ranks (524_288 first), divide the energy by the
+	## floor alone (2765 enters as three of 921, two quanta lost), give the
+	## parts of a request one rank (two particles at one position), or
+	## start a cell's next request at the rank after the request before it,
+	## not after its parts (the water of cell 5 at rank 1, the second
+	## part's position).
+	var s := L.state(4, 4)
+	var spawns := _above_cell_requests()
+	LiqSpawn.run(s, spawns, 3, 1)
+	var expected := PackedInt32Array()
+	var amount_sums: Array[int] = [0, 0, 0, 0, 0]
+	var energy_sums: Array[int] = [0, 0, 0, 0, 0]
+	for row: Array in _above_cell_parts():
+		var request: int = row[0]
+		var cell: int = row[1]
+		var rank: int = row[2]
+		var amount: int = row[5]
+		var energy: int = row[6]
+		var h := FixedMath.hash32(1, 3, cell, rank)
+		expected.append_array([(cell % 4) * POS_ONE + (h & 0xFFFF), (cell / 4) * POS_ONE + ((h >> 16) & 0xFFFF),
+			0, 0, int(row[3]), int(row[4]), amount, energy, 0, 0, 0, 0, 0, 0, 0, 0])
+		amount_sums[request] += amount
+		energy_sums[request] += energy
+	var summed := true
+	for k in range(spawns.size()):
+		summed = summed and amount_sums[k] == int(spawns[k]["amount"]) and energy_sums[k] == int(spawns[k]["energy"])
+	var cells: Array[int] = []
+	var above := 0
+	for i in range(s.live):
+		cells.append(s.cell_of_particle(i))
+		if s.particle(i, W_AMOUNT) > FRAC_ONE:
+			above += 1
+	var ok := (s.live == 9 and s.particles == expected and summed and cells == [5, 5, 5, 6, 6, 9, 9, 9, 10]
+		and above == 0 and s.changed[s.flag] == 1)
+	var msg := ("expected live 9, the buffer %s, each request's parts summing to its amount and its energy, the cells [5, 5, "
+		+ "5, 6, 6, 9, 9, 9, 10], no amount above FRAC_ONE and the flag 1; got live %d, buffer %s, summed %s (amounts %s, "
+		+ "energies %s), cells %s, above %d, flag %d") % [
+			str(expected), s.live, str(s.particles), str(summed), str(amount_sums), str(energy_sums), str(cells), above,
+			s.changed[s.flag]]
+	return H.result("spawn_request_above_cell_enters_as_parts", ok, msg)
+
+
+static func _entry_rows(entries: Array[Dictionary]) -> Array[int]:
+	## LiqSpawn.expand's entries as [cell, substance, kind, amount, energy,
+	## rank, ...] in their order; an entry with other keys than those six
+	## reads as a row of -1.
+	var rows: Array[int] = []
+	for e in entries:
+		if e.size() != 6 or not e.has_all(["cell", "substance", "kind", "amount", "energy", "rank"]):
+			rows.append_array([-1, -1, -1, -1, -1, -1])
+			continue
+		rows.append_array([int(e["cell"]), int(e["substance"]), int(e["kind"]), int(e["amount"]), int(e["energy"]), int(e["rank"])])
+	return rows
+
+
+static func _test_spawn_expand_parts_law() -> Dictionary:
+	## LiqSpawn.expand and LiqSpawn.part_of (ruling R79): the expansion of
+	## the request list into one entry per particle, {cell, substance,
+	## kind, amount, energy, rank}, a pure function of the list that the
+	## twin's stage runs and the GPU's driver uploads from. The parts,
+	## part_of(W, n, k) = W / n + 1 when k < W % n, else W / n: 1_048_577
+	## in 2 is 524_289, 524_288; 1382 in 2 is 691, 691; 2_097_154 in 3 is
+	## 699_052, 699_051, 699_051; 2765 in 3 is 922, 922, 921; 1 in 2 is 1,
+	## 0 (an energy under the count: its one quantum to rank 0); 0 in 3 is
+	## 0, 0, 0; 5 in 1 is 5; 7 in 7 is seven of 1. The count n = (A +
+	## FRAC_ONE - 1) / FRAC_ONE at its edges, one request each: amounts 1,
+	## FRAC_ONE - 1 and FRAC_ONE give 1 entry, FRAC_ONE + 1 and 2 *
+	## FRAC_ONE give 2, 2 * FRAC_ONE + 1 gives 3. The largest amount a word
+	## holds, 2^31 - 1 = 2_147_483_647, at energy 2_830_337: n =
+	## 2_148_532_222 / 1_048_576 = 2048; 2_147_483_647 = 2048 * 1_048_575 +
+	## 2047, so the ranks 0 to 2046 hold 1_048_576 and rank 2047 holds
+	## 1_048_575; 2_830_337 = 2048 * 1382 + 1, so rank 0 holds 1383 and the
+	## others 1382; the ranks are 0 to 2047, every amount is 1 to FRAC_ONE
+	## and the parts sum to the request's two figures. The five requests of
+	## _above_cell_requests give _above_cell_parts' nine entries with their
+	## ranks (a later request of a cell goes on from the parts' ranks; a
+	## new cell starts at 0). The function is pure: the request list reads
+	## the same after it, a second call gives the same entries, and the
+	## empty list gives none. Break: count n = A / FRAC_ONE + 1 (exactly a
+	## cell enters as two halves), or n = A / FRAC_ONE (a request under a
+	## cell enters as no particle and a cell and a quantum whole), give the
+	## odd quanta to the highest ranks, restart the rank at each request,
+	## or write the expansion back into the request list (the list reads
+	## nine entries).
+	var parts: Array[int] = []
+	for row: Array in [[1_048_577, 2], [1382, 2], [2_097_154, 3], [2765, 3], [1, 2], [0, 3], [5, 1], [7, 7]]:
+		var whole: int = row[0]
+		var count: int = row[1]
+		for k in range(count):
+			parts.append(LiqSpawn.part_of(whole, count, k))
+	var parts_expected: Array[int] = [524_289, 524_288, 691, 691, 699_052, 699_051, 699_051, 922, 922, 921, 1, 0, 0, 0, 0, 5,
+		1, 1, 1, 1, 1, 1, 1]
+	var counts: Array[int] = []
+	for amount: int in [1, FRAC_ONE - 1, FRAC_ONE, FRAC_ONE + 1, 2 * FRAC_ONE, 2 * FRAC_ONE + 1]:
+		var one: Array[Dictionary] = [{"cell": 5, "substance": H.AIR, "kind": GAS, "amount": amount, "energy": 0}]
+		counts.append(LiqSpawn.expand(one).size())
+	var word: Array[Dictionary] = [{"cell": 5, "substance": H.AIR, "kind": GAS, "amount": 2_147_483_647, "energy": 2_830_337}]
+	var most := LiqSpawn.expand(word)
+	var most_amount := 0
+	var most_energy := 0
+	var most_ok := most.size() == 2048
+	for k in range(most.size()):
+		var e := most[k]
+		most_amount += int(e["amount"])
+		most_energy += int(e["energy"])
+		most_ok = (most_ok and int(e["rank"]) == k and int(e["cell"]) == 5 and int(e["substance"]) == H.AIR and int(e["kind"]) == GAS
+			and int(e["amount"]) == (1_048_576 if k < 2047 else 1_048_575) and int(e["energy"]) == (1383 if k == 0 else 1382))
+	var spawns := _above_cell_requests()
+	var before := spawns.duplicate(true)
+	var entries := LiqSpawn.expand(spawns)
+	var again := LiqSpawn.expand(spawns)
+	var expected: Array[int] = []
+	for row: Array in _above_cell_parts():
+		expected.append_array([int(row[1]), int(row[3]), int(row[4]), int(row[5]), int(row[6]), int(row[2])])
+	var pure := spawns.size() == 5 and spawns == before and _entry_rows(again) == _entry_rows(entries)
+	var none: Array[Dictionary] = []
+	var ok := (parts == parts_expected and counts == [1, 1, 1, 2, 2, 3] and most_ok and most_amount == 2_147_483_647
+		and most_energy == 2_830_337 and _entry_rows(entries) == expected and pure and LiqSpawn.expand(none).is_empty())
+	var msg := ("expected the parts %s, the counts [1, 1, 1, 2, 2, 3], the word's request as 2048 entries (2047 of 1048576 "
+		+ "and the last of 1048575, the first at 1383 and the others at 1382, ranks 0 to 2047) summing to 2147483647 and "
+		+ "2830337, the five requests' entries [cell, substance, kind, amount, energy, rank] = %s, the list unchanged, a second "
+		+ "call equal and the empty list empty; got parts %s, counts %s, the word's %s (%d entries, sums %d and %d), entries "
+		+ "%s, pure %s, empty %s") % [
+			str(parts_expected), str(expected), str(parts), str(counts), str(most_ok), most.size(), most_amount, most_energy,
+			str(_entry_rows(entries)), str(pure), str(LiqSpawn.expand(none).is_empty())]
+	return H.result("spawn_expand_parts_law", ok, msg)
 
 
 static func _test_merge_above_merges_lowest_pair() -> Dictionary:

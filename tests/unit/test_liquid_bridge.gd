@@ -75,6 +75,7 @@ static func run_tests() -> Array:
 		_test_apply_amount_edit_forces_set_energy(),
 		_test_apply_targets_merge_particles(),
 		_test_apply_requests_become_particles(),
+		_test_apply_request_above_cell_enters_as_parts(),
 		_test_apply_refused_merge_energy_books(),
 		_test_apply_mask_from_settled_powder(),
 		_test_kind_agrees(),
@@ -1098,6 +1099,140 @@ static func _test_apply_requests_become_particles() -> Dictionary:
 			ONE, str(expected_spawn), ONE, ONE, str(rows), str(first), str(spawned), str(_energies(solver).slice(0, 4)), books,
 			str(second), books_2]
 	return H.result("bridge_apply_requests_become_particles", ok, msg)
+
+
+static func _trap_above_cell(air: int) -> Dictionary:
+	## The trap scene of bridge_apply_requests_become_particles with the
+	## air of cell (1, 1) = 9 set to `air` at ambient, run for three ticks
+	## through run_tick with the substeps between. Returns "requests", the
+	## requests of tick 0 as [cell, substance, kind, amount, energy, ...];
+	## "edits", the edits sent at tick 0; "first", [cell 9's energy, its
+	## count, live, the handed air, the handed keys, the handed energy, the
+	## messages] after tick 0; "spawned", the words of the particles from
+	## index 8 on after tick 0; "water", the energies of cell 9's four
+	## water particles after tick 0; "books", the identities that failed
+	## at the three hash points; "above", how many particles above
+	## FRAC_ONE the twin held over the three hash points.
+	var w := _world()
+	var p := L.props()
+	_wall(w, p, w.idx(2, 1))
+	var cell := w.idx(1, 1)
+	var below := w.idx(1, 2)
+	_pool_cell(w, p, below)
+	w.amount[cell * CellWorld.SLOTS] = air
+	w.set_ambient(cell, p)
+	var solver := _solver(w, p)
+	for c: int in [cell, below]:
+		for _i in range(4):
+			_particle(solver, w, c, H.WATER, KIND_LIQUID, ONE / 4, 1_200_128)
+	var t := _tick(w, p, solver)
+	var point := {"amounts": _start(w, p, {H.WATER: ONE}), "energy": H.total_energy(w) + E_WATER}
+	var books := PackedStringArray()
+	var got := {}
+	var above := 0
+	for tick in range(3):
+		point = L.tick_booked(t, point, books)
+		if tick == 0:
+			var requests: Array[int] = []
+			for r in w.spawn_requests:
+				requests.append_array([int(r["cell"]), int(r["substance"]), int(r["kind"]), int(r["amount"]), int(r["energy"])])
+			var first: Array[int] = [w.energy[cell], w.count[cell], solver.live_count(), int(t.bridge.ledger.handed.get(H.AIR, 0)),
+				t.bridge.ledger.handed.size(), t.bridge.ledger.handed_energy, t.messages.size()]
+			var spawned: Array[int] = []
+			for i in range(8, solver.live_count()):
+				spawned.append_array(_words(solver, i))
+			var waters: Array[int] = []
+			for i in range(4):
+				waters.append(solver.state.particle(i, W_ENERGY))
+			got = {"requests": requests, "edits": _edit_rows(t.bridge.sent), "first": first, "spawned": spawned,
+				"water": waters}
+		for a in _amounts(solver):
+			if a > ONE:
+				above += 1
+		t.run_substeps()
+	got["books"] = books
+	got["above"] = above
+	return got
+
+
+static func _test_apply_request_above_cell_enters_as_parts() -> Dictionary:
+	## Ruling R79 through the tick (design 4, 7.3 and 7.4): the gas pass's
+	## trap requests the whole of a closed cell's atmosphere gas, which may
+	## be more than a cell, and the request enters the solver as particles
+	## within a cell. The trap scene of bridge_apply_requests_become_
+	## particles (the 8x8 ring world, (2, 1) walled, cell (1, 1) = 9 over
+	## the pool cell (1, 2) = 17, the twin holding four waters of ONE / 4
+	## at 1_200_128 in each) with cell 9's air at ambient raised twice.
+	## First to 1_048_577, a cell and a quantum: its thermal mass is
+	## ((1_048_577 * 1258) >> 20) * 251_658 >> 20 = (1258 * 251_658) >> 20
+	## = 301 and its ambient energy (301 * 19_202_048) >> 22 = 1378, as a
+	## cell's; the build leaves it beside the merge's water at 1378 +
+	## 4_800_512 = 4_801_890; its fine mass is (1_048_577 * 316_585_764) >>
+	## 30 = 309_166, so the trap's request is {9, air, KIND_GAS, 1_048_577,
+	## 1382}, 1382 = mul_div(4_801_890, 309_166, 2^30 + 309_166), the cell
+	## keeping 4_800_508; the apply sends SET_ENERGY on cell 9 with
+	## 4_800_508 (1_200_127 to each water) and the request as n = 2_097_152
+	## / 1_048_576 = 2 particles, 8 and 9: air KIND_GAS of 524_289 at 691
+	## at (71_832, 67_171), the halves of FixedMath.hash32(42, 0, 9, 0) =
+	## 107_157_656 past the cell's corner, and of 524_288 at 691 at the
+	## position of hash32(42, 0, 9, 1), derived through the hash; live 10,
+	## handed {air: 1_048_577} at 1382, no message. Then to 2_097_152, two
+	## cells: thermal mass (2516 * 251_658) >> 20 = 603, ambient energy
+	## (603 * 19_202_048) >> 22 = 2760, the cell at 2760 + 4_800_512 =
+	## 4_803_272 after the build, fine mass 316_585_764 >> 9 = 618_331, the
+	## request {9, air, KIND_GAS, 2_097_152, 2764}, 2764 =
+	## mul_div(4_803_272, 618_331, 2^30 + 618_331), the cell keeping
+	## 4_800_508 again; n = 3_145_727 / 1_048_576 = 2 particles of
+	## 1_048_576 at 1382 at the same two positions; live 10, handed {air:
+	## 2_097_152} at 2764. In both runs the books hold at the hash points
+	## of ticks 0, 1 and 2 (the request handed, then returned through the
+	## merge), the twin holds no particle above FRAC_ONE at any of them
+	## and nothing is raised (the suite runs under -d, where a failed
+	## assert stops it). Break: append a request whole (the append's guard
+	## raises, live stays 8 and the air's identity is short by the request
+	## at tick 1), or drop the parts' odd quanta (the first run's
+	## particles hold 524_288 each and the air's identity is short by a
+	## quantum at tick 1).
+	var one := _trap_above_cell(ONE + 1)
+	var two := _trap_above_cell(2 * ONE)
+	var h0 := FixedMath.hash32(42, 0, 9, 0)
+	var h1 := FixedMath.hash32(42, 0, 9, 1)
+	var at0: Array[int] = [POS_ONE + (h0 & 0xFFFF), POS_ONE + ((h0 >> 16) & 0xFFFF)]
+	var at1: Array[int] = [POS_ONE + (h1 & 0xFFFF), POS_ONE + ((h1 >> 16) & 0xFFFF)]
+	var spawned_one: Array[int] = [at0[0], at0[1], 0, 0, H.AIR, KIND_GAS, 524_289, 691, 0, 0, 0, 0, 0, 0, 0, 0,
+		at1[0], at1[1], 0, 0, H.AIR, KIND_GAS, 524_288, 691, 0, 0, 0, 0, 0, 0, 0, 0]
+	var spawned_two: Array[int] = [at0[0], at0[1], 0, 0, H.AIR, KIND_GAS, ONE, 1382, 0, 0, 0, 0, 0, 0, 0, 0,
+		at1[0], at1[1], 0, 0, H.AIR, KIND_GAS, ONE, 1382, 0, 0, 0, 0, 0, 0, 0, 0]
+	var edits: Array[int] = [9, SET_ENERGY, 4_800_508, 0, 0, 0]
+	var water: Array[int] = [1_200_127, 1_200_127, 1_200_127, 1_200_127]
+	var runs: Array[Dictionary] = [one, two]
+	var airs: Array[int] = [ONE + 1, 2 * ONE]
+	var energies: Array[int] = [1382, 2764]
+	var parts: Array[Array] = [spawned_one, spawned_two]
+	var ok := at0 == [71_832, 67_171] and at1 != at0
+	var lines := PackedStringArray()
+	for k in range(2):
+		var run := runs[k]
+		var requests: Array[int] = run["requests"]
+		var sent: Array[int] = run["edits"]
+		var first: Array[int] = run["first"]
+		var spawned: Array[int] = run["spawned"]
+		var waters: Array[int] = run["water"]
+		var books: PackedStringArray = run["books"]
+		var above: int = run["above"]
+		var expected_request: Array[int] = [9, H.AIR, KIND_GAS, airs[k], energies[k]]
+		var expected_first: Array[int] = [4_800_508, 1, 10, airs[k], 1, energies[k], 0]
+		var expected_spawned: Array[int] = parts[k]
+		ok = (ok and requests == expected_request and sent == edits and first == expected_first and spawned == expected_spawned
+			and waters == water and books.is_empty() and above == 0)
+		lines.append(("with air %d: expected the request %s, the edits %s, [energy, count, live, handed air, handed keys, handed "
+			+ "energy, messages] = %s, the particles from 8 on %s, cell 9's waters at %s, the books ok at three hash points and "
+			+ "no particle above FRAC_ONE; got %s, %s, %s, %s, waters %s, books %s, above %d") % [
+				airs[k], str(expected_request), str(edits), str(expected_first), str(expected_spawned), str(water),
+				str(requests), str(sent), str(first), str(spawned), str(waters), str(books), above])
+	var msg := "expected the first position [71832, 67171] and another for rank 1, got %s and %s; %s" % [
+		str(at0), str(at1), "; ".join(lines)]
+	return H.result("bridge_apply_request_above_cell_enters_as_parts", ok, msg)
 
 
 static func _test_apply_refused_merge_energy_books() -> Dictionary:
