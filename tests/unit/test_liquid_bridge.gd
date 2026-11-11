@@ -2,12 +2,15 @@ class_name TestLiquidBridge
 extends RefCounted
 ## Unit tests for the liquid bridge's build and apply steps and the bridge
 ## ledger (liquids design 2026-11-02, sections 3 steps 2 and 4, 6.4, 6.8,
-## 7.2, 7.3 and 7.4; builder check questions 1 and 3; plan Tasks 12 and
-## 13). The build: the share that leaves and the merge that enters, the
-## mirror of the slots, the displacement of the atmosphere a closing cell
-## holds, the trap of gas with no way out, the refused add that drops
-## nothing, the escaped gas credited with the flows booked once, and the
-## marks. The apply: no edit for a resting pool, SET_ENERGY with the share
+## 7.2, 7.3 and 7.4; builder check questions 1 and 3; plan Tasks 12, 13
+## and 15b). The build: the share that leaves and the merge that enters,
+## the mirror of the slots, the displacement of the atmosphere a closing
+## cell holds, the trap of gas with no way out, the refused add that
+## drops nothing, the escaped gas credited with the flows booked once,
+## the marks, and the sky as the world's boundary for the solver's
+## matter (ruling R76: what the merge reports in a sky cell leaves the
+## world, booked and removed, and a sky cell is not displaced). The
+## apply: no edit for a resting pool, SET_ENERGY with the share
 ## for a cell the passes touched or an amount edit touched, the edits
 ## landing on the merge's particles, the requests spawned and booked, the
 ## figure of a cell whose merge portion the build refused (ruling R35) and
@@ -44,6 +47,8 @@ const W_POS_Y := LiquidConstants.W_POS_Y
 const W_AMOUNT := LiquidConstants.W_AMOUNT
 const W_ENERGY := LiquidConstants.W_ENERGY
 const NO_SKY: PackedInt32Array = []
+## The sky cells of _sky_world: the top row from x 1 to 6.
+const SKY_ROW: PackedInt32Array = [1, 2, 3, 4, 5, 6]
 ## ambient_energy_of(ONE, air): a cell of air alone at ambient.
 const E_AIR := 1378
 ## ambient_energy_of(ONE, water): a full cell of water at ambient.
@@ -60,6 +65,11 @@ static func run_tests() -> Array:
 		_test_build_overflow_logged_nothing_dropped(),
 		_test_build_escaped_credited(),
 		_test_build_marks_changed_cells(),
+		_test_build_sky_slot_leaves_the_world(),
+		_test_build_sky_cell_every_kind_leaves(),
+		_test_build_sky_key_in_two_places_leaves_whole(),
+		_test_build_sky_cell_is_not_displaced(),
+		_test_tick_liquid_thrown_into_sky_leaves(),
 		_test_apply_sleeping_pool_no_edits(),
 		_test_apply_heated_cell_set_energy(),
 		_test_apply_amount_edit_forces_set_energy(),
@@ -115,6 +125,35 @@ static func _solver(w: CellWorld, p: CellProps) -> LiquidTwinSolver:
 	var solver := LiquidTwinSolver.new()
 	solver.setup(w.width, w.height, p, 42)
 	solver.set_obstacles(w.mask)
+	return solver
+
+
+static func _sky_world() -> CellWorld:
+	## The 8x8 ring world (_world) with its top row opened to the sky from
+	## x 1 to 6 (SKY_ROW): MASK_SKY, no wall substance, air ONE at ambient
+	## (1378), as the gas pass's sky reset leaves a sky cell. The corners
+	## stay wall.
+	var w := _world()
+	var p := L.props()
+	for cell in SKY_ROW:
+		w.mask[cell] = CellWorld.MASK_SKY
+		w.wall_substance[cell] = 0
+		w.add_portion(cell, H.AIR, ONE, GAS)
+		w.set_ambient(cell, p)
+	return w
+
+
+static func _sky_solver(w: CellWorld, p: CellProps) -> LiquidTwinSolver:
+	## A twin solver over a world with sky cells: the walls alone as its
+	## obstacle mask (a sky cell is open to the solver, design 6.8), run
+	## seed 42, no particle.
+	var solver := LiquidTwinSolver.new()
+	solver.setup(w.width, w.height, p, 42)
+	var mask := PackedInt32Array()
+	mask.resize(w.cell_count)
+	for cell in range(w.cell_count):
+		mask[cell] = 1 if w.mask[cell] == CellWorld.MASK_WALL else 0
+	solver.set_obstacles(mask)
 	return solver
 
 
@@ -1293,3 +1332,418 @@ static func _test_kind_agrees() -> Dictionary:
 		+ "%s; got the enums as expected: %s, phases %s, %s") % [
 			str(want_phases), str(want), str(enums_ok), str(phases), str(got)]
 	return H.result("bridge_kind_agrees", ok, msg)
+
+
+static func _test_build_sky_slot_leaves_the_world() -> Dictionary:
+	## Ruling R76 (core 6.5.7 extended to the solver's matter; design 7.4
+	## step 3): the sky is the world's boundary, so a merge slot of a sky
+	## cell enters nothing. Its amount and its energy sum are booked in the
+	## bridge ledger's sky figures and a remove of the slot's whole amount
+	## is queued, which the tick's apply sends: the solver's particles of
+	## that key in the cell die. The sky world with (3, 2) = 19 a pool cell
+	## (water ONE at 4_800_512, no air). The twin holds two waters in the
+	## sky cell (3, 0) = 3, ONE / 8 at 600_064 and ONE / 4 at 1_000_000
+	## (indices 0 and 1), and eight of ONE / 8 at 600_064 in the pool cell
+	## (2 to 9), which mirror its portion. The merge's slot for cell 3 is
+	## water KIND_LIQUID 393_216 at 1_600_064, count 2. After the build:
+	## cell 3 holds its air ONE alone at 1378, room ONE, no OWNER_LIQUID
+	## portion; the ledger reads sky_out {water: 393_216} and
+	## sky_energy_out 1_600_064; the queue holds the one edit [3, REMOVE,
+	## water, KIND_LIQUID, 393_216, 393_216]; the pool cell reads water ONE
+	## at 4_800_512 as before; no message, nothing handed; and the books
+	## hold from the world before the build with the sky cell's water as
+	## the previous tick's request, world + handed = start - sky out: ONE =
+	## (ONE + 393_216) - 393_216 of water, and the energy likewise. The
+	## apply sends that one edit (the sky cell holds no liquid, so no
+	## SET_ENERGY follows the amount edit, and the pool cell's share is its
+	## merge's figure): the two particles die and are compacted away, live
+	## 8, the eight pool particles keep every word, the next readback has
+	## no slot in cell 3 and the books hold still. Break: let the slot
+	## enter (cell 3 holds water 393_216 as OWNER_LIQUID at 1_601_442), drop
+	## it without booking (the identity is off by 393_216), book it and
+	## queue no remove (live stays 10 and the next merge presents the slot
+	## again), or remove a part of it.
+	var w := _sky_world()
+	var p := L.props()
+	var sky := w.idx(3, 0)
+	var pool := w.idx(3, 2)
+	_pool_cell(w, p, pool)
+	var start := _start(w, p, {H.WATER: 3 * ONE / 8})
+	var start_e := H.total_energy(w) + 1_600_064
+	var solver := _sky_solver(w, p)
+	_particle(solver, w, sky, H.WATER, KIND_LIQUID, ONE / 8, 600_064)
+	_particle(solver, w, sky, H.WATER, KIND_LIQUID, ONE / 4, 1_000_000)
+	for _i in range(8):
+		_particle(solver, w, pool, H.WATER, KIND_LIQUID, ONE / 8, 600_064)
+	var pool_words := solver.state.particles.slice(2 * LiquidConstants.PARTICLE_WORDS)
+	var t := _tick(w, p, solver)
+	var bridge := t.bridge
+	var messages := PackedStringArray()
+	bridge.build(solver, H.awake(w), messages)
+	var r := bridge.readback
+	var slot := r.slot_index(sky, H.WATER, KIND_LIQUID)
+	var merged: Array[int] = []
+	if slot >= 0:
+		merged = [r.slot_amount[slot], r.slot_energy[slot], r.slot_count[slot]]
+	var ledger := bridge.ledger
+	var built: Array[int] = [w.count[sky], H.gas_of(w, 3, 0, H.AIR), w.energy[sky], w.room(sky), _liquid_portions(w, sky).size(),
+		int(ledger.sky_out.get(H.WATER, 0)), ledger.sky_out.size(), ledger.sky_energy_out,
+		w.energy[pool], ledger.handed.size(), messages.size()]
+	var queued := _edit_rows(bridge.edits)
+	var books := L.books_hold(t, start, start_e)
+	bridge.apply(solver, 0, CellTick.spigot_off())
+	var sent := _edit_rows(bridge.sent)
+	var again := solver.readback()
+	var after: Array[int] = [solver.live_count(), again.slot_index(sky, H.WATER, KIND_LIQUID), H.total_amount(w, H.WATER)]
+	var kept := solver.state.particles == pool_words
+	var books_after := L.books_hold(t, start, start_e)
+	var remove: Array[int] = [sky, REMOVE, H.WATER, KIND_LIQUID, 3 * ONE / 8, 3 * ONE / 8]
+	var ok := (merged == [3 * ONE / 8, 1_600_064, 2]
+		and built == [1, ONE, E_AIR, ONE, 0, 3 * ONE / 8, 1, 1_600_064, E_WATER, 0, 0]
+		and queued == remove and _liquid_portions(w, pool) == [H.WATER, ONE] and books == "ok"
+		and sent == remove and after == [8, -1, ONE] and kept and books_after == "ok")
+	var msg := ("expected the merge's slot [amount, energy, count] = [393216, 1600064, 2]; after the build [cell 3's count, air, "
+		+ "energy, room, liquid portions; sky_out water, its keys, sky_energy_out; the pool cell's energy; handed keys; "
+		+ "messages] = [1, %d, 1378, %d, 0, 393216, 1, 1600064, %d, 0, 0], the queue %s, the pool cell's water ONE and the "
+		+ "books ok; after the apply the same edit sent, [live, the slot's index in the next readback, the world's water] = "
+		+ "[8, -1, %d], the pool particles keeping every word and the books ok; got %s, %s, queue %s, pool %s, books %s; "
+		+ "sent %s, %s, kept %s, books %s") % [
+			ONE, ONE, E_WATER, str(remove), ONE, str(merged), str(built), str(queued), str(_liquid_portions(w, pool)), books,
+			str(sent), str(after), str(kept), books_after]
+	return H.result("bridge_build_sky_slot_leaves_the_world", ok, msg)
+
+
+static func _test_build_sky_cell_every_kind_leaves() -> Dictionary:
+	## Ruling R76: every merge slot and every overflow entry of a sky cell
+	## leaves the world, a bubble and sediment as liquid does, and the
+	## cells beside it are built as before. The sky world; the twin holds
+	## five keys in the sky cell (3, 0) = 3, one particle each: sand
+	## KIND_SEDIMENT ONE / 8 at 300_031, ash KIND_SEDIMENT ONE / 8 at
+	## 60_006, water KIND_LIQUID ONE / 4 at 1_200_128, a steam bubble
+	## (KIND_GAS) ONE / 8 at 5000 and mercury KIND_LIQUID ONE / 8 at
+	## 267_328; one more mercury of ONE / 8 at 267_328 in the sky cell (5,
+	## 0) = 5; water ONE / 2 in the open cell under cell 3, (3, 1) = 11,
+	## four particles of ONE / 8 at 600_064; and its escaped sums carry air
+	## ONE / 16 at 100 for cell 3. The merge gives cell 3 the four slots
+	## sand, ash, water and steam in id order and the fifth key, mercury,
+	## as an overflow entry, and cell 5 a mercury slot. After the build:
+	## cell 3 holds one portion, its air, 17 * ONE / 16 at 1478 (the
+	## escaped air is credited to the atmosphere as in any cell), and no
+	## OWNER_LIQUID portion; sky_out reads sand, ash and steam 131_072
+	## each, water 262_144 and mercury 262_144 (the two cells'),
+	## sky_energy_out 300_031 + 60_006 + 1_200_128 + 5000 + 2 * 267_328 =
+	## 2_099_821; six removes are queued in the walk's order, cell 3's
+	## slots, its overflow entry, then cell 5's slot, each of its own
+	## key's whole amount in its own cell (cell 5's mercury 131_072 of
+	## 131_072: the entry of cell 3 is no part of it); the fifth key is
+	## logged as in any cell; cell 11 takes its slot as before, water ONE /
+	## 2 as OWNER_LIQUID beside its air at 1378 + 2_400_256 = 2_401_634;
+	## nothing is handed and the books hold (the twin's particles and the
+	## escaped air standing as the previous tick's requests). The apply
+	## sends the six removes and SET_ENERGY for cell 11 at its share,
+	## mul_div(2_401_634, 536_870_912, 537_180_077) = 2_400_251 (a film's
+	## first tick, as before): the six particles of the sky cells die,
+	## live 4, the survivors cell 11's four at 600_065, 600_062, 600_062
+	## and 600_062 (a quarter of the share each, the remainder 3 to the
+	## lowest index); the next readback has no slot in cell 3 or 5 and no
+	## overflow entry. A gas pass with the six sky cells listed then resets
+	## cell 3 to air ONE at 1378, booking the sixteenth of air that left,
+	## and the books hold with both sky terms. Break: let a bubble or a
+	## sediment slot enter a sky cell (cell 3 holds an OWNER_LIQUID
+	## portion), leave the overflow entry out of the walk (mercury enters
+	## cell 3), count another cell's entry into a key's total (cell 5's
+	## remove reads 131_072 of 262_144), keep the escaped air out of a sky
+	## cell (its air reads ONE), or treat the open cell under the sky as
+	## sky (cell 11 holds no water).
+	var w := _sky_world()
+	var p := L.props()
+	var sky := w.idx(3, 0)
+	var other := w.idx(5, 0)
+	var under := w.idx(3, 1)
+	var start := _start(w, p, {H.SAND: ONE / 8, H.ASH: ONE / 8, H.WATER: ONE / 4 + ONE / 2, H.STEAM: ONE / 8,
+		H.MERCURY: ONE / 4, H.AIR: ONE / 16})
+	var start_e := H.total_energy(w) + 2_099_821 + 2_400_256 + 100
+	var solver := _sky_solver(w, p)
+	_particle(solver, w, sky, H.SAND, KIND_SEDIMENT, ONE / 8, 300_031)
+	_particle(solver, w, sky, H.ASH, KIND_SEDIMENT, ONE / 8, 60_006)
+	_particle(solver, w, sky, H.WATER, KIND_LIQUID, ONE / 4, 1_200_128)
+	_particle(solver, w, sky, H.STEAM, KIND_GAS, ONE / 8, 5000)
+	_particle(solver, w, sky, H.MERCURY, KIND_LIQUID, ONE / 8, 267_328)
+	_particle(solver, w, other, H.MERCURY, KIND_LIQUID, ONE / 8, 267_328)
+	for _i in range(4):
+		_particle(solver, w, under, H.WATER, KIND_LIQUID, ONE / 8, 600_064)
+	_escape(solver, sky, H.AIR, ONE / 16, 100)
+	var t := _tick(w, p, solver)
+	var bridge := t.bridge
+	var sleep := H.awake(w)
+	var messages := PackedStringArray()
+	bridge.build(solver, sleep, messages)
+	var ledger := bridge.ledger
+	var left: Array[int] = [int(ledger.sky_out.get(H.SAND, 0)), int(ledger.sky_out.get(H.ASH, 0)),
+		int(ledger.sky_out.get(H.WATER, 0)), int(ledger.sky_out.get(H.STEAM, 0)), int(ledger.sky_out.get(H.MERCURY, 0)),
+		ledger.sky_out.size(), ledger.sky_energy_out]
+	var built: Array[int] = [w.count[sky], H.gas_of(w, 3, 0, H.AIR), w.energy[sky], _liquid_portions(w, sky).size(),
+		_liquid_portions(w, other).size(), bridge.readback.overflow.size(), w.energy[under], H.gas_of(w, 3, 1, H.AIR),
+		ledger.handed.size()]
+	var queued := _edit_rows(bridge.edits)
+	var books := L.books_hold(t, start, start_e)
+	bridge.apply(solver, 0, CellTick.spigot_off())
+	var sent := _edit_rows(bridge.sent)
+	var again := solver.readback()
+	var after: Array[int] = [solver.live_count(), _merge_slots(again, sky).size(), _merge_slots(again, other).size(),
+		again.overflow.size()]
+	var survivors := _merge_slots(again, under)
+	var books_applied := L.books_hold(t, start, start_e)
+	t.gas.run(w, p, SKY_ROW, sleep)
+	var reset: Array[int] = [H.gas_of(w, 3, 0, H.AIR), w.energy[sky], w.count[sky]]
+	var books_reset := L.books_hold(t, start, start_e)
+	var removes: Array[int] = [
+		sky, REMOVE, H.SAND, KIND_SEDIMENT, ONE / 8, ONE / 8,
+		sky, REMOVE, H.ASH, KIND_SEDIMENT, ONE / 8, ONE / 8,
+		sky, REMOVE, H.WATER, KIND_LIQUID, ONE / 4, ONE / 4,
+		sky, REMOVE, H.STEAM, KIND_GAS, ONE / 8, ONE / 8,
+		sky, REMOVE, H.MERCURY, KIND_LIQUID, ONE / 8, ONE / 8,
+		other, REMOVE, H.MERCURY, KIND_LIQUID, ONE / 8, ONE / 8,
+	]
+	var all_sent := removes.duplicate()
+	all_sent.append_array([under, SET_ENERGY, 2_400_251, 0, 0, 0])
+	var ok := (left == [ONE / 8, ONE / 8, ONE / 4, ONE / 8, ONE / 4, 5, 2_099_821]
+		and built == [1, 17 * ONE / 16, 1478, 0, 0, 1, 2_401_634, ONE, 0] and queued == removes
+		and messages == PackedStringArray(["tick build: cell 3 holds a fifth substance, raise MERGE_SLOTS"])
+		and _liquid_portions(w, under) == [H.WATER, ONE / 2] and books == "ok"
+		and sent == all_sent and after == [4, 0, 0, 0] and survivors == [H.WATER, ONE / 2]
+		and _energies(solver) == [600_065, 600_062, 600_062, 600_062] and books_applied == "ok"
+		and reset == [ONE, E_AIR, 1] and books_reset == "ok")
+	var msg := ("expected sky_out [sand, ash, water, steam, mercury, its keys, sky_energy_out] = [%d, %d, %d, %d, %d, 5, 2099821]; "
+		+ "after the build [cell 3's count, air, energy, liquid portions; cell 5's liquid portions; overflow entries; cell "
+		+ "11's energy and air; handed keys] = [1, %d, 1478, 0, 0, 1, 2401634, %d, 0], the six removes %s queued, the "
+		+ "fifth-key message, cell 11's water ONE / 2 and the books ok; after the apply those edits and [11, SET_ENERGY, "
+		+ "2400251, 0, 0, 0] sent, [live, cell 3's slots, cell 5's slots and the overflow entries of the next readback] = [4, "
+		+ "0, 0, 0], cell 11's slot [4, %d] with the energies [600065, 600062, 600062, 600062] and the books ok; after the "
+		+ "gas pass cell 3's [air, energy, count] = [%d, 1378, 1] and the books ok; got %s, %s, queue %s, messages %s, cell "
+		+ "11 %s, books %s; sent %s, %s, slot %s, energies %s, books %s; %s, books %s") % [
+			ONE / 8, ONE / 8, ONE / 4, ONE / 8, ONE / 4, 17 * ONE / 16, ONE, str(removes), ONE / 2, ONE, str(left), str(built),
+			str(queued), str(messages), str(_liquid_portions(w, under)), books, str(sent), str(after), str(survivors),
+			str(_energies(solver)), books_applied, str(reset), books_reset]
+	return H.result("bridge_build_sky_cell_every_kind_leaves", ok, msg)
+
+
+static func _test_build_sky_key_in_two_places_leaves_whole() -> Dictionary:
+	## Ruling R76 where the merge reports one key of a sky cell in two
+	## places: a particle whose solute ids fit neither of its key's two
+	## solute sums is logged apart as an overflow entry (LiqMerge; the
+	## chemistry design's shape) beside the slot of the same key. Both
+	## leave, and each remove carries the key's whole amount in the cell as
+	## its total, which is what LiqApply's walk divides by: the first takes
+	## its part from every particle of the key and the second the rest. The
+	## sky world; the twin holds three waters of ONE / 8 at 600_064 in the
+	## sky cell (3, 0) = 3 whose first solute slots carry iron 10, ash 20
+	## and gravel 30: the slot is water 262_144 at 1_200_128 (the first
+	## two, whose ids claim the key's two sums) and the third is the
+	## overflow entry, 131_072 at 600_064. After the build sky_out reads
+	## water 393_216 and sky_energy_out 1_800_192, the queue [3, REMOVE,
+	## water, KIND_LIQUID, 262_144, 393_216] and [3, REMOVE, water,
+	## KIND_LIQUID, 131_072, 393_216], the entry is logged once, cell 3
+	## holds its air alone and the books hold. The apply: the first remove
+	## takes floor(131_072 * 262_144 / 393_216) = 87_381 from each and the
+	## last quantum from index 0 (43_690, 43_691 and 43_691 are left), the
+	## second floor(43_690 * 131_072 / 393_216) = 14_563 from each and then
+	## all that is left in index order: every particle is dead, live 0, and
+	## the books hold. Break: give each remove its own amount as its total
+	## (the first then takes everything from all three, 393_216 where
+	## 262_144 was asked, and the walk's asserts fail on both removes), or
+	## leave the overflow entry in the solver (live 1).
+	var w := _sky_world()
+	var p := L.props()
+	var sky := w.idx(3, 0)
+	var start := _start(w, p, {H.WATER: 3 * ONE / 8})
+	var start_e := H.total_energy(w) + 1_800_192
+	var solver := _sky_solver(w, p)
+	var solutes: Array[int] = [H.IRON, 10, H.ASH, 20, H.GRAVEL, 30]
+	for k in range(3):
+		var i := _particle(solver, w, sky, H.WATER, KIND_LIQUID, ONE / 8, 600_064)
+		solver.state.set_particle(i, LiquidConstants.W_SOLUTE_A, solutes[2 * k])
+		solver.state.set_particle(i, LiquidConstants.W_SOLUTE_AMT_A, solutes[2 * k + 1])
+	var t := _tick(w, p, solver)
+	var bridge := t.bridge
+	var messages := PackedStringArray()
+	bridge.build(solver, H.awake(w), messages)
+	var r := bridge.readback
+	var slot := r.slot_index(sky, H.WATER, KIND_LIQUID)
+	var merged: Array[int] = []
+	if slot >= 0 and r.overflow.size() == 1:
+		merged = [r.slot_amount[slot], r.slot_energy[slot], int(r.overflow[0]["cell"]), int(r.overflow[0]["substance"]),
+			int(r.overflow[0]["kind"]), int(r.overflow[0]["amount"]), int(r.overflow[0]["energy"])]
+	var ledger := bridge.ledger
+	var built: Array[int] = [int(ledger.sky_out.get(H.WATER, 0)), ledger.sky_energy_out, w.count[sky], w.energy[sky],
+		_liquid_portions(w, sky).size(), ledger.handed.size()]
+	var queued := _edit_rows(bridge.edits)
+	var books := L.books_hold(t, start, start_e)
+	bridge.apply(solver, 0, CellTick.spigot_off())
+	var books_after := L.books_hold(t, start, start_e)
+	var removes: Array[int] = [
+		sky, REMOVE, H.WATER, KIND_LIQUID, ONE / 4, 3 * ONE / 8,
+		sky, REMOVE, H.WATER, KIND_LIQUID, ONE / 8, 3 * ONE / 8,
+	]
+	var ok := (merged == [ONE / 4, 1_200_128, sky, H.WATER, KIND_LIQUID, ONE / 8, 600_064]
+		and built == [3 * ONE / 8, 1_800_192, 1, E_AIR, 0, 0] and queued == removes
+		and messages == PackedStringArray(["tick build: cell 3 holds a fifth substance, raise MERGE_SLOTS"])
+		and books == "ok" and solver.live_count() == 0 and books_after == "ok")
+	var msg := ("expected the merge's slot and overflow entry [slot amount, slot energy; the entry's cell, substance, kind, amount, "
+		+ "energy] = [%d, 1200128, 3, %d, %d, %d, 600064]; after the build [sky_out water, sky_energy_out, cell 3's count, "
+		+ "energy, liquid portions, handed keys] = [%d, 1800192, 1, 1378, 0, 0], the queue %s, the entry's message and the "
+		+ "books ok; after the apply live 0 and the books ok; got %s, %s, queue %s, messages %s, books %s; live %d, books %s") % [
+			ONE / 4, H.WATER, KIND_LIQUID, ONE / 8, 3 * ONE / 8, str(removes), str(merged), str(built), str(queued),
+			str(messages), books, solver.live_count(), books_after]
+	return H.result("bridge_build_sky_key_in_two_places_leaves_whole", ok, msg)
+
+
+static func _test_build_sky_cell_is_not_displaced() -> Dictionary:
+	## Ruling R76: a sky cell is exempt from the build's displacement,
+	## since nothing enters it. The merge closes no sky cell, so its gas
+	## stays as the gas pass left it, and it stays an exit for the gas of a
+	## cell the merge does close. The sky world with (4, 1), (6, 1) and (5,
+	## 2) walled, so the open cell (5, 1) = 13 has one open neighbour, the
+	## sky cell (5, 0) = 5 above it. The twin holds water ONE at 4_800_512
+	## in three cells, one particle each: the sky cells (2, 0) = 2 and 5
+	## and the open cell 13. Read as any cell, the merge would close cells
+	## 2 and 5 (room ONE less ONE, liquid ONE): cell 2 would give its air
+	## to the cells around it, and cell 13, its one exit closed, would keep
+	## its air beside the water. Under the ruling the blob is cell 13 alone
+	## and cell 5 is its exit: cell 13's air moves up whole with its energy
+	## (cell 5 holds air 2 * ONE at 2756) and cell 13 takes the water, one
+	## portion at 4_800_512, room 0, no gas; cell 2 keeps its air ONE at
+	## 1378 and so do the cells around it, (1, 0), (3, 0) and (2, 1); no
+	## sky cell holds a liquid portion; sky_out reads water 2 * ONE at
+	## 9_601_024 and the queue the removes of cells 2 and 5. The books hold
+	## with the twin's 3 * ONE as the previous tick's requests. After a gas
+	## pass with the six sky cells listed, which resets cell 5 to air ONE
+	## at 1378 and books the air that left, they hold still, and no spawn
+	## request is raised (cell 13 is closed and holds no gas). Break: let a
+	## sky cell join the blob (cell 2 reads no air and its neighbours
+	## more), or count a sky cell the merge would close as no exit (cell 13
+	## keeps its air beside the water and the gas pass raises a request).
+	var w := _sky_world()
+	var p := L.props()
+	var walled: Array[int] = [w.idx(4, 1), w.idx(6, 1), w.idx(5, 2)]
+	for cell in walled:
+		_wall(w, p, cell)
+	var lone := w.idx(2, 0)
+	var above := w.idx(5, 0)
+	var closing := w.idx(5, 1)
+	var wet: Array[int] = [lone, above, closing]
+	var start := _start(w, p, {H.WATER: 3 * ONE})
+	var start_e := H.total_energy(w) + 3 * E_WATER
+	var solver := _sky_solver(w, p)
+	for cell in wet:
+		_particle(solver, w, cell, H.WATER, KIND_LIQUID, ONE, E_WATER)
+	var t := _tick(w, p, solver)
+	var bridge := t.bridge
+	var sleep := H.awake(w)
+	bridge.build(solver, sleep, PackedStringArray())
+	var built: Array[int] = [H.gas_of(w, 2, 0, H.AIR), w.energy[lone], w.count[lone],
+		H.gas_of(w, 1, 0, H.AIR), H.gas_of(w, 3, 0, H.AIR), H.gas_of(w, 2, 1, H.AIR),
+		H.gas_of(w, 5, 0, H.AIR), w.energy[above], w.count[above],
+		w.count[closing], w.gas_quantity(closing), w.room(closing), w.energy[closing],
+		int(bridge.ledger.sky_out.get(H.WATER, 0)), bridge.ledger.sky_energy_out]
+	var portions: Array[int] = []
+	for cell in wet:
+		portions.append_array(_liquid_portions(w, cell))
+	var queued := _edit_rows(bridge.edits)
+	var books := L.books_hold(t, start, start_e)
+	t.gas.run(w, p, SKY_ROW, sleep)
+	var after: Array[int] = [H.gas_of(w, 5, 0, H.AIR), w.energy[above], w.spawn_requests.size()]
+	var books_after := L.books_hold(t, start, start_e)
+	var removes: Array[int] = [lone, REMOVE, H.WATER, KIND_LIQUID, ONE, ONE, above, REMOVE, H.WATER, KIND_LIQUID, ONE, ONE]
+	var ok := (built == [ONE, E_AIR, 1, ONE, ONE, ONE, 2 * ONE, 2756, 1, 1, 0, 0, E_WATER, 2 * ONE, 2 * E_WATER]
+		and portions == [H.WATER, ONE] and queued == removes and books == "ok"
+		and after == [ONE, E_AIR, 0] and books_after == "ok")
+	var msg := ("expected after the build [cell 2's air, energy, count; the air of (1, 0), (3, 0) and (2, 1); cell 5's air, energy, "
+		+ "count; cell 13's count, gas, room, energy; sky_out water, sky_energy_out] = [%d, 1378, 1, %d, %d, %d, %d, 2756, 1, 1, "
+		+ "0, 0, %d, %d, %d], the one liquid portion cell 13's water ONE, the queue %s and the books ok; after the gas pass "
+		+ "[cell 5's air, energy, requests] = [%d, 1378, 0] and the books ok; got %s, portions %s, queue %s, books %s; %s, "
+		+ "books %s") % [
+			ONE, ONE, ONE, ONE, 2 * ONE, E_WATER, 2 * ONE, 2 * E_WATER, str(removes), ONE, str(built), str(portions),
+			str(queued), books, str(after), books_after]
+	return H.result("bridge_build_sky_cell_is_not_displaced", ok, msg)
+
+
+static func _test_tick_liquid_thrown_into_sky_leaves() -> Dictionary:
+	## Ruling R76 at the tick's level: liquid thrown into the sky row is
+	## gone from the world and from the solver at the next hash point, and
+	## the identity closes at every tick with the ledger's sky term. The
+	## 8x8 cauldron (the vessel's sky row is y 0; (3, 1) = 11 is the open
+	## cell under (3, 0) = 3); the twin holds three waters of ONE / 8 at
+	## 600_064 at the centre of cell 11 with velocity (0, -131_072), two
+	## cells a tick upward: the cell holds under half a cell, so it is AIR
+	## and they fly free. Tick 0: the build enters them as water 393_216
+	## beside the cell's air at 1378 + 1_800_192 = 1_801_570, the ambient
+	## energy of that cell, so the heat pass moves nothing; the gas pass
+	## pools the vessel's air with the sky (gas 9.1): cell 11, its room
+	## 655_360 beside the water, gives 393_216 of air with its share of the
+	## energy, mul_div(1_801_570, 115_937, 402_962_349) = 518 (the fine
+	## masses of that air, (393_216 * 1258 * 251_658) >> 30, and of the
+	## cell, 402_653_184 + 309_165), and holds air 655_360 at 1_801_052;
+	## the apply sends SET_ENERGY with the liquid's share, mul_div(
+	## 1_801_052, 402_653_184, 402_653_184 + 193_228) = 1_800_188. The
+	## tick's twelve substeps carry the particles into the sky cell, where
+	## the grid's top edge stops them: at -131_072 + 3276 k a tick in
+	## substep k they rise 109_778 in twelve substeps, more than the 98_304
+	## to the edge. Tick 1: the build drops cell 11's share, 1_800_188 (its
+	## air keeps 864), and finds the slot in the sky cell: nothing enters;
+	## sky_out reads water 393_216 and sky_energy_out 1_800_188; the apply
+	## sends the one remove, [3, REMOVE, water, KIND_LIQUID, 393_216,
+	## 393_216]: the world holds no water and the solver no particle.
+	## Ticks 2 and 3: the sky figures are the tick's own, cleared, and
+	## nothing more leaves. The books hold at the four hash points. With
+	## one quantum taken from tick 1's sky figure the identity's line
+	## names the term, "substance 4: world 0 + handed 0 = 0, expected start
+	## 393216 + paint 0 + spigot 0 - sky net 0 - sky out 393215 = 1", and
+	## so does the energy's with one quantum taken from its figure. Break:
+	## leave the sky figures out of the identity, keep them across ticks
+	## (tick 2's line is off by 393_216), or build the sky cell as any cell
+	## (the water stays in the world at tick 1 and falls back).
+	var t := L.cauldron(8, 8)
+	var w := t.world
+	var twin := t.solver as LiquidTwinSolver
+	var under := w.idx(3, 1)
+	var sky := w.idx(3, 0)
+	for _i in range(3):
+		L.add(twin.state, 3 * POS_ONE + HALF, POS_ONE + HALF, 0, -2 * POS_ONE, H.WATER, KIND_LIQUID, ONE / 8, 600_064)
+	var amounts := _start(w, t.props, {H.WATER: 3 * ONE / 8})
+	var energy := H.total_energy(w) + 1_800_192
+	var books := PackedStringArray()
+	var rows := []
+	var sent := []
+	var named := ""
+	var named_energy := ""
+	for tick in range(4):
+		t.run_tick()
+		var held := L.books_hold(t, amounts, energy)
+		if held != "ok":
+			books.append("tick %d: %s" % [tick, held])
+		var ledger := t.bridge.ledger
+		rows.append([H.total_amount(w, H.WATER), twin.live_count(), int(ledger.sky_out.get(H.WATER, 0)), ledger.sky_out.size(),
+			ledger.sky_energy_out])
+		sent.append(_edit_rows(t.bridge.sent))
+		if tick == 1:
+			ledger.sky_out[H.WATER] = 3 * ONE / 8 - 1
+			named = L.books_hold(t, amounts, energy)
+			ledger.sky_out[H.WATER] = 3 * ONE / 8
+			ledger.sky_energy_out -= 1
+			named_energy = L.books_hold(t, amounts, energy)
+			ledger.sky_energy_out += 1
+		var point := L.hash_point(t)
+		amounts = point["amounts"]
+		energy = point["energy"]
+		t.run_substeps()
+	var expected := [[3 * ONE / 8, 3, 0, 0, 0], [0, 0, 3 * ONE / 8, 1, 1_800_188], [0, 0, 0, 0, 0], [0, 0, 0, 0, 0]]
+	var expected_sent := [[under, SET_ENERGY, 1_800_188, 0, 0, 0], [sky, REMOVE, H.WATER, KIND_LIQUID, 3 * ONE / 8, 3 * ONE / 8], [], []]
+	var line := "substance 4: world 0 + handed 0 = 0, expected start 393216 + paint 0 + spigot 0 - sky net 0 - sky out 393215 = 1"
+	var energy_named := named_energy.begins_with("energy: world ") and named_energy.contains(" - sky out 1800187 + heat ")
+	var ok := rows == expected and sent == expected_sent and books.is_empty() and named == line and energy_named
+	var msg := ("expected the rows [the world's water, live, sky_out water, its keys, sky_energy_out] of ticks 0 to 3 = %s, the "
+		+ "edits sent %s, the books ok at the four hash points, the tampered identity's line \"%s\" and the tampered energy's "
+		+ "line naming \"- sky out 1800187\"; got %s, sent %s, books %s, line \"%s\", energy line \"%s\"") % [
+			str(expected), str(expected_sent), line, str(rows), str(sent), str(books), named, named_energy]
+	return H.result("tick_liquid_thrown_into_sky_leaves", ok, msg)

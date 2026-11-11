@@ -552,10 +552,12 @@ func _spigot_of_tick() -> Dictionary:
 	## into a cell (ruling R65's item): liquid flows, a stream lands on a
 	## pool, the density correction relieves a crowded cell over substeps
 	## and is no ceiling, and the boundary's merge gathers a crowded
-	## cell's particles into one, which then carries its whole amount from
-	## cell to cell. A spigot left on over a pool that does not come to
-	## rest is handed room again each time the pool's motion empties the
-	## nozzle's cell.
+	## cell's particles into particles of up to a cell each (its ceiling,
+	## ruling R75), each of which carries its whole amount from cell to
+	## cell. A spigot left on over a pool that does not come to rest is
+	## handed room again each time the pool's motion empties the nozzle's
+	## cell; what the vessel cannot hold then leaves the world through the
+	## sky row (ruling R76: LiquidBridge.build).
 	var on: bool = pending_spigot["on"]
 	if not on:
 		return pending_spigot

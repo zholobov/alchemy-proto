@@ -2,15 +2,15 @@ class_name LiquidBridge
 extends RefCounted
 ## The bridge between the liquid solver and the cell world (liquids design
 ## 2026-11-02, sections 3, 6.8, 7.1 to 7.4; builder check questions 1 and
-## 3; plan Tasks 12 and 13): at the tick boundary it builds the cell world
-## from the solver's readback (build, below), applies the cell world's
-## edits and spawns to the solver (apply, below) and books every transfer
-## in its ledger (BridgeLedger, per tick: CellTick clears it before the
-## tick's inputs, ruling R34). A pure function of the world, the props,
-## the readback and its own carried portions; nothing here touches the
-## scene. Every body is integer-only (P8): the energies are shares by the
-## fine chain of CellWorld (R2) and sums of them, and the one division is
-## the displacement law's.
+## 3; plan Tasks 12, 13 and 15b): at the tick boundary it builds the cell
+## world from the solver's readback (build, below), applies the cell
+## world's edits and spawns to the solver (apply, below) and books every
+## transfer in its ledger (BridgeLedger, per tick: CellTick clears it
+## before the tick's inputs, ruling R34). A pure function of the world,
+## the props, the readback and its own carried portions; nothing here
+## touches the scene. Every body is integer-only (P8): the energies are
+## shares by the fine chain of CellWorld (R2) and sums of them, and the
+## one division is the displacement law's.
 ##
 ## build(solver, sleep, messages), design 7.4, the boundary's step 2:
 ## solver.readback() is taken (held or built; a held one carries no flow,
@@ -37,7 +37,10 @@ extends RefCounted
 ##    after step 1 no cell holds liquid, so the closed rule read on the cell
 ##    as it then stands would make every cell an exit, and a cell under
 ##    liquid takes none (7.4). Gas with no way out stays, and the gas pass
-##    traps it at the next tick (the entrainment of 7.4);
+##    traps it at the next tick (the entrainment of 7.4). A sky cell is
+##    exempt (ruling R76): nothing of the merge enters it (step 3), so the
+##    merge closes no sky cell; its gas stays as the gas pass left it and
+##    it stays an exit for the gas of a cell the merge does close;
 ## 3. in cell order, the portions enter through add_with_energy: first the
 ##    escaped portions carried from the previous build (below), then the
 ##    cell's merge slots as OWNER_LIQUID with their amounts and energies (a
@@ -59,6 +62,26 @@ extends RefCounted
 ##    the solver (the particle died at the surface and the sums were
 ##    cleared at the readback), so the bridge keeps it in carried_over and
 ##    adds it first at the next build, booking it again while it waits.
+##    A sky cell (CellWorld.MASK_SKY) takes no merge slot and no overflow
+##    entry (ruling R76 of 2026-11-10, plan Task 15b: the sky is the
+##    world's boundary, core 6.5.7, for the solver's matter as for gas;
+##    the grid had no way to lose liquid, so a spigot left on compressed a
+##    full vessel without bound, where a full cauldron overflows at its
+##    rim). Each of them leaves the world: its amount and its energy sum
+##    are booked in the ledger's sky figures (book_sky) and a remove of
+##    its whole amount is queued on edits, add_remove(cell, substance,
+##    kind, amount, total), total the key's whole amount in the cell as
+##    the merge reports it, so the tick's apply kills exactly the
+##    particles the merge described and the solver holds nothing in a sky
+##    cell at the hash point. The remove is the edit the handoff pass
+##    queues for sediment at rest: no change to the solver and no
+##    consequence for the GLSL stages. Nothing is logged for a slot that
+##    leaves (a fifth key is logged as in any cell) and nothing is
+##    handed. The cell's escaped entries and carried portions are
+##    credited as in any cell, and the gas pass's sky reset then books
+##    that gas as it books any gas in a sky cell. One function, _take,
+##    hands every merge portion on, into the world or out through the
+##    sky, so what enters an open cell is what leaves a sky cell.
 ## Then every cell whose portions or energy changed is marked for the
 ## chunk sleeper (sleep.mark_cell): a cell whose merge returns the portions
 ## it gave, substance for substance and amount for amount, the order of its
@@ -173,7 +196,10 @@ func _init(p_world: CellWorld, p_props: CellProps) -> void:
 func build(solver: LiquidSolver, sleep: ChunkSleep, messages: PackedStringArray) -> void:
 	## The build described above: the readback, the books, step 1 over
 	## every cell, the displacement, step 3 over every cell with the
-	## marking; the refused portions are booked once at the end.
+	## marking; the refused portions are booked once at the end. In step 3
+	## a sky cell's merge portions leave the world, booked in the ledger's
+	## sky figures with a remove queued for the tick's apply (ruling R76),
+	## and step 2 passes a sky cell over.
 	readback = solver.readback()
 	assert(readback.width == world.width and readback.height == world.height, "LiquidBridge.build: the readback is not the world's size")
 	_built = true
@@ -305,7 +331,11 @@ func _closes(cell: int) -> bool:
 	## Whether the merge closes the cell, the gas pass's closed rule on the
 	## merged content: the room after step 1 less the merge's room-taking
 	## sum is 0 or less, and the merge's liquid and sediment reach
-	## LIQ_MIN_Q.
+	## LIQ_MIN_Q. Never a sky cell (ruling R76): its merge portions leave
+	## the world in step 3 and nothing enters it, so it joins no blob and
+	## stays an exit.
+	if world.mask[cell] == CellWorld.MASK_SKY:
+		return false
 	return world.room(cell) - _merge_room_taking(cell) <= 0 and _merge_liquid(cell) >= CellWorld.LIQ_MIN_Q
 
 
@@ -334,7 +364,8 @@ func _merge_liquid(cell: int) -> int:
 
 
 func _enter_slots(cell: int, refused: Array[Dictionary], messages: PackedStringArray) -> void:
-	## The cell's merge slots, in slot order, as OWNER_LIQUID. Each slot's
+	## The cell's merge slots, in slot order, each handed on by _take: as
+	## OWNER_LIQUID into the world, or out of it in a sky cell. Each slot's
 	## kind agrees with its substance's phase (R51, kind_agrees): the world
 	## stores no kind and reads it from the phase.
 	for k in range(LiquidConstants.MERGE_SLOTS):
@@ -343,7 +374,7 @@ func _enter_slots(cell: int, refused: Array[Dictionary], messages: PackedStringA
 		if sub != 0:
 			assert(kind_agrees(props, sub, readback.slot_kind[at]),
 				"LiquidBridge: a merge slot's kind disagrees with its substance's phase")
-			_add_liquid(cell, sub, readback.slot_amount[at], readback.slot_energy[at], refused, messages)
+			_take(cell, sub, readback.slot_kind[at], readback.slot_amount[at], readback.slot_energy[at], refused, messages)
 
 
 func _enter_escaped(cell: int, cursor: int, refused: Array[Dictionary], sleep: ChunkSleep, messages: PackedStringArray) -> int:
@@ -361,16 +392,61 @@ func _enter_escaped(cell: int, cursor: int, refused: Array[Dictionary], sleep: C
 
 
 func _enter_overflow(cell: int, refused: Array[Dictionary], messages: PackedStringArray) -> void:
-	## The readback's overflow entries for the cell, each logged, as
-	## OWNER_LIQUID. Each entry's kind agrees with its substance's phase
-	## (R51, kind_agrees), as a merge slot's does.
+	## The readback's overflow entries for the cell, each logged and handed
+	## on by _take as a merge slot is. Each entry's kind agrees with its
+	## substance's phase (R51, kind_agrees), as a merge slot's does.
 	for e in readback.overflow:
 		if int(e["cell"]) != cell:
 			continue
 		assert(kind_agrees(props, int(e["substance"]), int(e["kind"])),
 			"LiquidBridge: an overflow entry's kind disagrees with its substance's phase")
 		messages.append("tick build: cell %d holds a fifth substance, raise MERGE_SLOTS" % cell)
-		_add_liquid(cell, int(e["substance"]), int(e["amount"]), int(e["energy"]), refused, messages)
+		_take(cell, int(e["substance"]), int(e["kind"]), int(e["amount"]), int(e["energy"]), refused, messages)
+
+
+func _take(cell: int, sub: int, kind: int, amount: int, energy: int, refused: Array[Dictionary],
+		messages: PackedStringArray) -> void:
+	## One merge portion of the cell, a slot's or an overflow entry's,
+	## handed on: into the world as OWNER_LIQUID (_add_liquid), or, in a
+	## sky cell, out of the world (_leave_by_sky, ruling R76). The one
+	## place the two walks pass a portion through, so whatever enters an
+	## open cell for a portion is what leaves a sky cell for it.
+	if world.mask[cell] == CellWorld.MASK_SKY:
+		_leave_by_sky(cell, sub, kind, amount, energy)
+	else:
+		_add_liquid(cell, sub, amount, energy, refused, messages)
+
+
+func _leave_by_sky(cell: int, sub: int, kind: int, amount: int, energy: int) -> void:
+	## One merge portion of a sky cell leaves the world (ruling R76): its
+	## amount and its energy sum are booked in the ledger's sky figures
+	## and its remove is queued for the tick's apply, which kills the
+	## particles the merge described. The amount removed is the portion's
+	## whole amount and the remove's total is the key's whole amount in
+	## the cell (_merge_key_amount), the figure LiqApply's walk divides
+	## by. The two are equal but for a key the merge reports in two
+	## places, a slot and a particle logged apart for a third solute id:
+	## their removes then take the key's particles between them, the
+	## first its part of each and the second the rest. No SET_ENERGY
+	## follows in the apply: the cell holds no liquid-owned portion.
+	ledger.book_sky(sub, amount, energy)
+	edits.add_remove(cell, sub, kind, amount, _merge_key_amount(cell, sub, kind))
+
+
+func _merge_key_amount(cell: int, sub: int, kind: int) -> int:
+	## FRAC: everything the merge reports for the key (sub, kind) in the
+	## cell: its slot's amount and the amounts of its overflow entries (a
+	## fifth key's one entry, or the particles LiqMerge logs apart for a
+	## third solute id beside their key's slot or entry). It is what the
+	## solver's particles of that key in the cell hold.
+	var sum := 0
+	var at := readback.slot_index(cell, sub, kind)
+	if at >= 0:
+		sum += readback.slot_amount[at]
+	for e in readback.overflow:
+		if int(e["cell"]) == cell and int(e["substance"]) == sub and int(e["kind"]) == kind:
+			sum += int(e["amount"])
+	return sum
 
 
 func _add_liquid(cell: int, sub: int, amount: int, energy: int, refused: Array[Dictionary], messages: PackedStringArray) -> void:

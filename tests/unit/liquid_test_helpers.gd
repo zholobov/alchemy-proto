@@ -127,27 +127,31 @@ static func hash_point(t: CellTick) -> Dictionary:
 
 
 static func books_hold(t: CellTick, start: Dictionary, start_e: int) -> String:
-	## The T2 identity of the bridge (liquids design 7.4; plan Tasks 12 and
-	## 13; ruling R34: every ledger is the tick's own and the identity is
-	## chained between hash points) at the hash point of a tick, per
-	## substance sub of the tick's props (ids 1 up) and for the energy,
-	## every term an integer:
+	## The T2 identity of the bridge (liquids design 7.4; plan Tasks 12, 13
+	## and 15b; ruling R34: every ledger is the tick's own and the identity
+	## is chained between hash points; ruling R76: the sky takes the
+	## solver's matter too) at the hash point of a tick, per substance sub
+	## of the tick's props (ids 1 up) and for the energy, every term an
+	## integer:
 	##   total_amount(world, sub) + handed[sub]
-	##     == start[sub] + paint_in[sub] + spigot_in[sub] - gas.ledger.net(sub)
+	##     == start[sub] + paint_in[sub] + spigot_in[sub] - gas.ledger.net(sub) - sky_out[sub]
 	##   total_energy(world) + handed_energy
-	##     == start_e + paint_energy_in + spigot_energy_in - gas.ledger.energy_net()
+	##     == start_e + paint_energy_in + spigot_energy_in - gas.ledger.energy_net() - sky_energy_out
 	##        + burner_energy_in - burner_energy_out + boundary_energy_in - boundary_energy_out
 	## with start and start_e the previous hash point's left-hand sides
 	## (hash_point of the tick before, or at tick 0 the scene's totals plus
 	## what the solver holds beyond the world's liquid-owned portions) and
 	## every ledger the tick's own: the bridge ledger's inputs (the paint,
-	## the spigot) and what is handed (the tick's requests and the portions
-	## a full cell refused at the build, on the solver's side and not yet
-	## back through the merge), the gas ledger's sky figures and the heat
-	## pass's four, each pass zeroing its figures at the start of its run
-	## and the bridge ledger cleared by the tick before its inputs. Returns
-	## "ok", or the first identity that fails as one line with both sides
-	## and their terms.
+	## the spigot), what is handed (the tick's requests and the portions a
+	## full cell refused at the build, on the solver's side and not yet
+	## back through the merge) and what left by the sky on the solver's
+	## side (the merge portions of sky cells, which the build books and
+	## the apply removes), the gas ledger's sky figures and the heat pass's
+	## four, each pass zeroing its figures at the start of its run and the
+	## bridge ledger cleared by the tick before its inputs. Returns "ok",
+	## or the first identity that fails as one line with both sides and
+	## their terms, the gas pass's as "sky net" and the bridge's as "sky
+	## out".
 	var ledger := t.bridge.ledger
 	var gas := t.gas.ledger
 	for sub in range(1, t.props.size()):
@@ -156,16 +160,17 @@ static func books_hold(t: CellTick, start: Dictionary, start_e: int) -> String:
 		var paint := int(ledger.paint_in.get(sub, 0))
 		var spigot := int(ledger.spigot_in.get(sub, 0))
 		var net := gas.net(sub)
+		var sky := int(ledger.sky_out.get(sub, 0))
 		var begin := int(start.get(sub, 0))
-		if world_total + handed != begin + paint + spigot - net:
-			return "substance %d: world %d + handed %d = %d, expected start %d + paint %d + spigot %d - sky net %d = %d" % [
-				sub, world_total, handed, world_total + handed, begin, paint, spigot, net, begin + paint + spigot - net]
+		if world_total + handed != begin + paint + spigot - net - sky:
+			return "substance %d: world %d + handed %d = %d, expected start %d + paint %d + spigot %d - sky net %d - sky out %d = %d" % [
+				sub, world_total, handed, world_total + handed, begin, paint, spigot, net, sky, begin + paint + spigot - net - sky]
 	var e_world := CellTestHelpers.total_energy(t.world)
 	var e_net := gas.energy_net()
 	var e_heat := t.heat.burner_energy_in - t.heat.burner_energy_out + t.heat.boundary_energy_in - t.heat.boundary_energy_out
-	var e_expected := start_e + ledger.paint_energy_in + ledger.spigot_energy_in - e_net + e_heat
+	var e_expected := start_e + ledger.paint_energy_in + ledger.spigot_energy_in - e_net - ledger.sky_energy_out + e_heat
 	if e_world + ledger.handed_energy != e_expected:
-		return "energy: world %d + handed %d = %d, expected start %d + paint %d + spigot %d - sky net %d + heat %d = %d" % [
+		return "energy: world %d + handed %d = %d, expected start %d + paint %d + spigot %d - sky net %d - sky out %d + heat %d = %d" % [
 			e_world, ledger.handed_energy, e_world + ledger.handed_energy, start_e, ledger.paint_energy_in,
-			ledger.spigot_energy_in, e_net, e_heat, e_expected]
+			ledger.spigot_energy_in, e_net, ledger.sky_energy_out, e_heat, e_expected]
 	return "ok"
