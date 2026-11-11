@@ -81,7 +81,19 @@ extends RefCounted
 ##    save an empty save, the solver names the buffer it could not read,
 ##    and nothing stops on a script error (a state with an empty array
 ##    would stop the hash's fold).
-## 12. Nothing is left on the test's own device (Task 17's fix round 2,
+## 12. A state out of the stages' range (plan Task 20; the review of Task
+##    18's M1). The round trip's own fixture is one: every word of a
+##    pattern state is a hash draw, so its particles lie outside the grid.
+##    Uploaded, it comes back equal (the frame takes it), the solver names
+##    the fault it found (range_fault: a particle's position), and
+##    run_stage, run_substeps and run_jacobi each log one error that names
+##    the method and that fault and run nothing: the state read back after
+##    the three is still the pattern state. A state in range uploaded over
+##    it clears the fault, and a stage then runs in silence. And load: a
+##    save whose first particle lies at x = -1 logs one error that names
+##    the particle and changes nothing, the state read back being the one
+##    the solver held.
+## 13. Nothing is left on the test's own device (Task 17's fix round 2,
 ##    N5). The device has no call that lists what it still holds; what it
 ##    does is log a warning for every kind of RID left on it when it is
 ##    freed. The loud part logs errors alone, so from the first setup to
@@ -95,7 +107,9 @@ extends RefCounted
 ## buffer unfreed, drop the release on delete, make an unbuilt method
 ## silent, return a shader for a stage that did not compile, for a float
 ## stage or for an empty text, or a state after a failed read, load a
-## stage by a path, or leave a buffer of clause 8 on the test's device.
+## stage by a path, leave a buffer of clause 8 on the test's device, run a
+## stage on a state whose particle lies outside the grid, or load such a
+## save.
 
 const L := preload("res://tests/unit/liquid_test_helpers.gd")
 const TEST_NAME := "liquid_gpu_smoke"
@@ -226,25 +240,26 @@ static func run_test(_tree: SceneTree) -> Dictionary:
 	var good := _good_stage_runs(rd)
 	var quiet := counter.logged()
 
-	# 9 to 11: what must fail, fails loudly.
+	# 9 to 12: what must fail, fails loudly.
 	var unbuilt := _unbuilt_are_loud(gpu, counter)
 	var refused := _stages_refuse_loudly(gpu, s, counter)
 	var loader := _loader_is_loud(rd, counter)
 	var failed_read := _failed_read_is_loud(s, t.props, counter)
+	var out_of_range := _out_of_range_is_loud(data, s, t.props, counter)
 	gpu.cleanup()
 	rd.free()
 
-	# 12: no device was freed with a RID left on it.
+	# 13: no device was freed with a RID left on it.
 	var leaks := counter.warnings()
 	OS.remove_logger(counter)
 
 	var ok := (made and round_trip == "equal" and counted and hashed and pattern == "equal" and shrunk == "equal" and apart
 		and load_state == "equal" and save_keys == "" and load_hash and ticked == "" and masked == "equal" and released
 		and dropped == "ok" and good == "ok" and quiet.is_empty() and unbuilt == "ok" and refused == "ok" and loader == "ok"
-		and failed_read == "ok" and leaks == 0)
-	var msg := "expected a device, the golden twin state back equal with its live count above 0, equal hashes, the two pattern states back equal and unlike each other, the loaded state equal to a twin's that loaded the same save, the save equal key for key (and again five ticks later), the hash and live of the loaded solver the twin's, the mask alone changed, the solvers released, a dropped solver's device freed, a stage compiled from a text reading the push block, nothing logged up to there, then the methods not built yet, a stage that is none, substeps of a negative index or count and a solve of a negative count of sweeps, the loader's failures and a failed read each loud, and no warning logged to the end, the test's device freed with nothing left on it; got device %s, round trip `%s`, live %d against %d, hashes equal %s, patterns `%s` and `%s` (apart %s), load `%s`, save `%s`, loaded hash and live %s, later save `%s`, mask `%s`, released %s, dropped `%s`, stage `%s`, logged in the quiet part %s, unbuilt `%s`, refused `%s`, loader `%s`, failed read `%s`, %d warning(s)" % [
+		and failed_read == "ok" and out_of_range == "ok" and leaks == 0)
+	var msg := "expected a device, the golden twin state back equal with its live count above 0, equal hashes, the two pattern states back equal and unlike each other, the loaded state equal to a twin's that loaded the same save, the save equal key for key (and again five ticks later), the hash and live of the loaded solver the twin's, the mask alone changed, the solvers released, a dropped solver's device freed, a stage compiled from a text reading the push block, nothing logged up to there, then the methods not built yet, a stage that is none, substeps of a negative index or count and a solve of a negative count of sweeps, the loader's failures, a failed read and a state or a save out of the stages' range each loud, and no warning logged to the end, the test's device freed with nothing left on it; got device %s, round trip `%s`, live %d against %d, hashes equal %s, patterns `%s` and `%s` (apart %s), load `%s`, save `%s`, loaded hash and live %s, later save `%s`, mask `%s`, released %s, dropped `%s`, stage `%s`, logged in the quiet part %s, unbuilt `%s`, refused `%s`, loader `%s`, failed read `%s`, out of range `%s`, %d warning(s)" % [
 		str(made), round_trip, live, s.live, str(hashed), pattern, shrunk, str(apart), load_state, save_keys,
-		str(load_hash), ticked, masked, str(released), dropped, good, str(quiet), unbuilt, refused, loader, failed_read, leaks]
+		str(load_hash), ticked, masked, str(released), dropped, good, str(quiet), unbuilt, refused, loader, failed_read, out_of_range, leaks]
 	return {"name": TEST_NAME, "pass": ok, "msg": msg}
 
 
@@ -462,3 +477,65 @@ static func _failed_read_is_loud(s: LiquidState, props: CellProps, counter: Erro
 		return "ok"
 	return "a state %s, hash %d, %d save keys, the buffer named %s, %d script errors, logged %s" % [
 		str(state != null), folded, saved.size(), str(named), stops, str(said)]
+
+
+static func _out_of_range_is_loud(data: Dictionary, s: LiquidState, props: CellProps, counter: ErrorCounter) -> String:
+	## Clause 12: "ok" when a pattern state (5x3, 37 particles, a list of
+	## 41, seed 3) uploaded to a solver of its shape comes back equal, the
+	## solver names a particle's position as its fault, run_stage,
+	## run_substeps and run_jacobi each log exactly one error holding the
+	## method's name, "out of the stages' range" and the fault, the state
+	## read back after them is still the pattern state, a state in range
+	## uploaded over it clears the fault and a stage then runs with nothing
+	## logged; and a solver of the golden scene's shape that holds its state
+	## s, asked to load the scene's save `data` with its first particle
+	## moved to x = -1, logs one error naming that particle and holds s
+	## still; else what was seen.
+	var wrong := PackedStringArray()
+	var pattern := LiquidParity.pattern_state(5, 3, props.size(), 37, 41, 3)
+	var g := LiquidGpuSolver.new()
+	g.setup(5, 3, props, 9)
+	g.upload_state(pattern)
+	var fault := g.range_fault()
+	if not fault.begins_with("particle 0 lies at ("):
+		wrong.append("the fault of the pattern state is `%s`" % fault)
+	if LiquidParity.compare(pattern, g.download_state()) != "equal":
+		wrong.append("the pattern state did not come back equal")
+	for method: String in ["run_stage", "run_substeps", "run_jacobi"]:
+		var from := counter.count()
+		match method:
+			"run_stage":
+				g.run_stage("liq_clear")
+			"run_substeps":
+				g.run_substeps(0, 1)
+			"run_jacobi":
+				g.run_jacobi(1)
+		if not _one_error(counter.logged(from), ["LiquidGpuSolver.%s" % method, "out of the stages' range", fault]):
+			wrong.append("%s on the pattern state (logged %s)" % [method, str(counter.logged(from))])
+	var kept := LiquidParity.compare(pattern, g.download_state())
+	if kept != "equal":
+		wrong.append("the pattern state after the refused stages: %s" % kept)
+	var fresh := LiquidState.new(5, 3, props.size())
+	fresh.set_substance_table(props)
+	g.upload_state(fresh)
+	var before := counter.count()
+	g.run_stage("liq_clear")
+	if g.range_fault() != "" or counter.count() != before:
+		wrong.append("a state in range after it: fault `%s`, logged %s" % [g.range_fault(), str(counter.logged(before))])
+	g.cleanup()
+	var holder := LiquidGpuSolver.new()
+	holder.setup(s.width, s.height, props, 1)
+	holder.upload_state(s)
+	var bad := data.duplicate(true)
+	var words: PackedInt32Array = bad["particles"]
+	words[LiquidConstants.W_POS_X] = -1
+	bad["particles"] = words
+	var from_load := counter.count()
+	holder.load(bad)
+	if not _one_error(counter.logged(from_load), ["LiquidGpuSolver.load", "particle 0 lies at (-1, "]):
+		wrong.append("a save out of range (logged %s)" % str(counter.logged(from_load)))
+	var held := LiquidParity.compare(s, holder.download_state())
+	if held != "equal":
+		wrong.append("the state after the refused load: %s" % held)
+	holder.cleanup()
+	return "ok" if wrong.is_empty() else "not loud: " + "; ".join(wrong)

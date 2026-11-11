@@ -79,6 +79,19 @@ extends LiquidSolver
 ## state at all, never a state with an array missing. Both are the parity
 ## harness's and the hash's; neither runs per tick (design 8, P7).
 ##
+## The range of the words (plan Task 20; the review of Task 18's M1). A
+## stage indexes its buffers by words of the state: the flag, a particle's
+## cell, its substance, its kind, the spigot's words. The twin stops on a
+## word out of range; a shader would write where the word says. So an
+## upload also asks LiquidStateRange for the state's fault and the solver
+## keeps it (range_fault): the frame takes the state up and hands it back
+## as it is, which is what the harness's round-trip fixture needs, and
+## every method that would run a stage on it (run_substeps, run_stage,
+## run_jacobi) refuses with an error that names the fault, and runs
+## nothing. load refuses a save whose state is out of range and changes
+## nothing. It is not upload_refusal's question, which is about sizes and
+## stays what it was.
+##
 ## state_hash, save and load go through them and through the twin's own
 ## code: a LiquidTwinSolver set over the state read back folds the hash
 ## (P7), forms the save (P6: the particle buffer's live words, live, p,
@@ -218,6 +231,9 @@ var _tick := 0
 ## by a download (design 5: "the CPU knows the live count from the
 ## readback").
 var _live := 0
+## The fault LiquidStateRange found in the state last uploaded, "" when it
+## is in range: while there is one no stage runs.
+var _range_fault := ""
 
 
 static func capacity_of(width: int, height: int) -> int:
@@ -365,6 +381,7 @@ func setup(width: int, height: int, props: CellProps, run_seed: int) -> void:
 	_run_seed = run_seed
 	_tick = 0
 	_live = 0
+	_range_fault = ""
 	_rows = buffer_rows(_width, _height, _sub_cap, _capacity)
 	_push = push_words(_width, _height, _sub_cap, _capacity, _run_seed).to_byte_array()
 	_push_part.clear()
@@ -461,7 +478,10 @@ func upload_state(s: LiquidState) -> void:
 	## word (the particle buffer and cell_particles as far as the state
 	## fills them; what lies beyond is not state) and the scalars buffer.
 	## A state upload_refusal names a fault in is not taken: the fault is
-	## an error and nothing is written.
+	## an error and nothing is written. A state that is taken is asked for
+	## the range of the words a stage indexes by (LiquidStateRange.fault),
+	## and the answer is kept: such a state goes up and comes back like any
+	## other, and no stage runs on it (range_fault).
 	if _rd == null:
 		return
 	settle()
@@ -469,6 +489,7 @@ func upload_state(s: LiquidState) -> void:
 	if refusal != "":
 		push_error("LiquidGpuSolver.upload_state: " + refusal)
 		return
+	_range_fault = LiquidStateRange.fault(s)
 	for row in _rows:
 		var array_name: String = row[0]
 		var values: PackedInt32Array = s.get(array_name)
@@ -570,14 +591,17 @@ func save() -> Dictionary:
 func load(data: Dictionary) -> void:
 	## Restores a save (P6): the twin's load over the state read back (its
 	## asserts on the save's shape included), the result uploaded, and the
-	## tick taken. A save that holds more particles than the capacity is an
-	## error and changes nothing. A no-op without a device or when the
-	## state cannot be read back.
+	## tick taken. A save that holds more particles than the capacity, or
+	## a word a stage indexes by out of its range (LiquidStateRange: a save
+	## is restored to be run), is an error and changes nothing. A no-op
+	## without a device or when the state cannot be read back.
 	var s := download_state()
 	if s == null:
 		return
 	_twin_over(s).load(data)
 	var refusal := upload_refusal(s)
+	if refusal == "":
+		refusal = LiquidStateRange.fault(s)
 	if refusal != "":
 		push_error("LiquidGpuSolver.load: " + refusal)
 		return
@@ -590,6 +614,14 @@ func live_count() -> int:
 	## The live count as the last upload or download left it; 0 without a
 	## device.
 	return _live
+
+
+func range_fault() -> String:
+	## The fault LiquidStateRange found in the state last uploaded, "" when
+	## its words are in range (and before any upload, and without a
+	## device): while it is not "", run_substeps, run_stage and run_jacobi
+	## refuse.
+	return _range_fault
 
 
 func apply(edits: LiquidEdits, spawns: Array[Dictionary], spigot: Dictionary, tick_index: int) -> void:
@@ -615,6 +647,8 @@ func run_substeps(first: int, count: int) -> void:
 	if first < 0 or count < 0:
 		push_error("LiquidGpuSolver.run_substeps: a negative index or count (%d, %d)" % [first, count])
 		return
+	if _refuses_stages("run_substeps"):
+		return
 	settle()
 	if count == 0:
 		return
@@ -637,6 +671,8 @@ func run_stage(stage_name: String) -> void:
 	if rows.is_empty():
 		push_error("LiquidGpuSolver.run_stage: `%s` is no stage of the solver" % stage_name)
 		return
+	if _refuses_stages("run_stage"):
+		return
 	settle()
 	for row in rows:
 		_record(row)
@@ -656,6 +692,8 @@ func run_jacobi(iterations: int) -> void:
 	if iterations < 0:
 		push_error("LiquidGpuSolver.run_jacobi: a negative count of sweeps (%d)" % iterations)
 		return
+	if _refuses_stages("run_jacobi"):
+		return
 	settle()
 	if iterations == 0:
 		return
@@ -663,6 +701,16 @@ func run_jacobi(iterations: int) -> void:
 		_record(row)
 	_rd.submit()
 	_rd.sync()
+
+
+func _refuses_stages(method: String) -> bool:
+	## Whether no stage may run: the state last uploaded has a word a stage
+	## indexes by out of range (range_fault). The refusal is an error that
+	## names the method and the fault.
+	if _range_fault == "":
+		return false
+	push_error("LiquidGpuSolver.%s: the state uploaded is out of the stages' range (%s); no stage runs on it" % [method, _range_fault])
+	return true
 
 
 func settle() -> void:
@@ -730,6 +778,7 @@ func cleanup() -> void:
 	_rd = null
 	_submitted = false
 	_live = 0
+	_range_fault = ""
 
 
 func _notification(what: int) -> void:
