@@ -7,11 +7,37 @@ extends RefCounted
 ## with its ring typed TYPE_WALL by hand for the grid-stage suites; add
 ## appends one particle; sum_of and sparse read and write whole grid
 ## arrays; cauldron and run are the tick fixture of the bridge and the
-## sandbox's loop over it; books_hold is the bridge's T2 identity (design
-## 7.4), hash_point the start of the next tick's and tick_booked one tick
-## run with the identity read at its hash point, the tick's logged powder
-## and gas paint counted in. Every value is an integer at its design
-## scale.
+## sandbox's loop over it, run_to_hash_point the same loop ended at a hash
+## point (ruling R47); books_hold is the bridge's T2 identity (design
+## 7.4), hash_point the start of the next tick's, scene_point the start
+## of a hand-laid scene's first and tick_booked one tick run with the
+## identity read at its hash point, the tick's logged powder and gas
+## paint counted in; pour is the scenes' spigot event and
+## golden_setup and golden_scene the golden scene of design 9's T4 (plan
+## Task 16), before its first tick and at its hash point. Every value is
+## an integer at its design scale.
+
+## The scenes' spigot (pour; plan Task 16): water from the centre of a
+## cell of the rim row, y = 2 in the 16x12 cauldron (Vessel.RIM_DIVISOR:
+## 12 / 6), aimed straight down at a cell a tick, POS_ONE = 65_536, the
+## aim of the input suite's scenes and a tenth of VEL_CAP_Q, at half a
+## cell a tick, FRAC_ONE / 2 = 524_288: each of a tick's twelve substeps
+## spawns one particle of 43_690 or 43_691 (LiqSpigot: total = rate +
+## carry, amount = total / 12; 524_288 = 12 * 43_690 + 8, the carries 8, 4
+## and 0 in turn, so the amounts are 43_690, 43_691, 43_691 four times).
+const POUR_ROW := 2
+const POUR_AIM_Y_Q := FixedMath.POS_ONE
+const POUR_RATE_Q := FixedMath.FRAC_ONE / 2
+## The golden scene (golden_setup): the 16x12 cauldron, the scenes' spigot
+## in the rim row's centre cell (8, 2) = 40, the column of the vessel's
+## well (8, 10), on from tick 0 and off from tick 8, and the ticks it is
+## run for. Pinned with the golden hash (TestLiquidScenarios.
+## GOLDEN_LIQUIDS): changing one of these changes the scene.
+const GOLDEN_WIDTH := 16
+const GOLDEN_HEIGHT := 12
+const GOLDEN_NOZZLE_X := 8
+const GOLDEN_OFF_TICK := 8
+const GOLDEN_TICKS := 20
 
 
 static func props() -> CellProps:
@@ -116,6 +142,61 @@ static func run(t: CellTick, ticks: int) -> void:
 		t.run_substeps()
 
 
+static func run_to_hash_point(t: CellTick, ticks: int) -> void:
+	## Runs `ticks` ticks and stops at the last one's hash point (liquids
+	## design 3 and 8; ruling R47): for each tick, first the substeps the
+	## tick before owes (run_substeps, when tick_index > 0: a tick's
+	## substeps run after its hash point and before the next boundary),
+	## then run_tick. The tick is left after the apply and before any
+	## substep, where the state hash and a save are taken, so a fresh scene
+	## and a continuation loaded at a hash point advance by the same call,
+	## and a second call continues the first: run_to_hash_point(t, a) then
+	## (t, b) is run_to_hash_point(t, a + b).
+	for _i in range(ticks):
+		if t.tick_index > 0:
+			t.run_substeps()
+		t.run_tick()
+
+
+static func pour(tick: int, x: int, on: bool) -> Dictionary:
+	## The scenes' spigot event for the given tick (see POUR_ROW): water
+	## from the centre of the cell (x, POUR_ROW), (x * 65_536 + 32_768, 2 *
+	## 65_536 + 32_768 = 163_840), aimed (0, POUR_AIM_Y_Q), POUR_RATE_Q a
+	## tick, on or off. The cell must be neither wall nor sky (rulings R43
+	## and R76): in the 16x12 cauldron the rim row is open from x = 2 to 13.
+	return {"tick": tick, "type": "spigot", "x_q": x * FixedMath.POS_ONE + FixedMath.POS_ONE / 2,
+		"y_q": POUR_ROW * FixedMath.POS_ONE + FixedMath.POS_ONE / 2, "vel_x_q": 0, "vel_y_q": POUR_AIM_Y_Q,
+		"substance": CellTestHelpers.WATER, "rate_q": POUR_RATE_Q, "on": on}
+
+
+static func golden_setup() -> CellTick:
+	## The golden scene before its first tick (liquids design 9's T4, "the
+	## twin's small full-pipeline scene"; plan Task 16): cauldron(16, 12)
+	## with two spigot events queued, the scenes' spigot (pour) on at tick 0
+	## in the rim row's centre cell (8, 2) = 40, nozzle (557_056, 163_840),
+	## aim (0, 65_536), 524_288 a tick, and the same event off at tick 8. A
+	## spigot event is a level (ruling R42), so the applies of ticks 0 to 7
+	## hand the solver the spigot on and those ticks' substeps spawn; the
+	## nozzle's cell is open air above the pool, the stream's own tail in
+	## it stays under half a cell, and ruling R74 cuts no tick (see
+	## golden_scene_shape). The run seed is the tick's, 42.
+	var t := cauldron(GOLDEN_WIDTH, GOLDEN_HEIGHT)
+	t.apply_inputs([pour(0, GOLDEN_NOZZLE_X, true), pour(GOLDEN_OFF_TICK, GOLDEN_NOZZLE_X, false)])
+	return t
+
+
+static func golden_scene() -> CellTick:
+	## The golden scene at its hash point (ruling R47): golden_setup run
+	## for GOLDEN_TICKS = 20 ticks by run_to_hash_point, so tick_index is
+	## 20, the substeps of ticks 0 to 18 have run and those of tick 19 have
+	## not. Its state_hash is TestLiquidScenarios.GOLDEN_LIQUIDS, the hash
+	## the GPU solver must reproduce bit for bit over the same scene (plan
+	## Tasks 18 to 22).
+	var t := golden_setup()
+	run_to_hash_point(t, GOLDEN_TICKS)
+	return t
+
+
 static func hash_point(t: CellTick) -> Dictionary:
 	## The identity's left-hand sides at the hash point of the tick just
 	## run, the start of the next tick's identity (ruling R34): per
@@ -126,6 +207,25 @@ static func hash_point(t: CellTick) -> Dictionary:
 	for sub in range(1, t.props.size()):
 		amounts[sub] = CellTestHelpers.total_amount(t.world, sub) + int(t.bridge.ledger.handed.get(sub, 0))
 	return {"amounts": amounts, "energy": CellTestHelpers.total_energy(t.world) + t.bridge.ledger.handed_energy}
+
+
+static func scene_point(t: CellTick) -> Dictionary:
+	## The start of the first tick's identity (books_hold, tick_booked) for
+	## a scene whose liquid is laid by hand in the twin, in hash_point's
+	## shape: per substance of the props (ids 1 up) the world's total plus
+	## what the twin's particles hold, and the energy likewise. Before the
+	## first build the laid liquid is on the solver's side alone, where a
+	## tick's requests stand until the merge returns them.
+	var s := (t.solver as LiquidTwinSolver).state
+	var amounts := {}
+	for sub in range(1, t.props.size()):
+		amounts[sub] = CellTestHelpers.total_amount(t.world, sub)
+	var energy := CellTestHelpers.total_energy(t.world)
+	for i in range(s.live):
+		var sub := s.particle(i, LiquidConstants.W_SUBSTANCE)
+		amounts[sub] = int(amounts[sub]) + s.particle(i, LiquidConstants.W_AMOUNT)
+		energy += s.particle(i, LiquidConstants.W_ENERGY)
+	return {"amounts": amounts, "energy": energy}
 
 
 static func books_hold(t: CellTick, start: Dictionary, start_e: int) -> String:
