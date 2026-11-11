@@ -38,6 +38,7 @@ static func run_tests() -> Array:
 		_test_parity_copy_shares_nothing(),
 		_test_parity_differing_names(),
 		_test_parity_twin_copy_drives_alike(),
+		_test_parity_counts_and_stale_fill(),
 		_test_parity_device_or_skip_result(),
 		_test_integration_runner_counts_skips(),
 		_test_integration_runner_lists_every_test(),
@@ -725,6 +726,59 @@ static func _test_parity_twin_copy_drives_alike() -> Dictionary:
 	var msg := "expected the copy equal to the falling twin, the original as it was while the copy ran and equal to it after its own substep, and [run, skipped, flag] of the falling twin, its copy, the sleeper's copy, the woken copy and the copy with the skip off, then the copy's tick = %s; got `%s`, `%s`, the copy moved %s, `%s`, %s" % [
 		str(expected), at_copy, original_kept, str(copy_moved), alike, str(got)]
 	return H.result("parity_twin_copy_drives_alike", ok, msg)
+
+
+static func _test_parity_counts_and_stale_fill() -> Dictionary:
+	## The harness's small helpers, each written once since Task 20's fix
+	## round 1 (two tests held copies of the first three). counts_of reads a
+	## solver's [substeps run, substeps skipped] and grown their growth
+	## from a base: a fresh twin over the 4x4 fixture with no particle
+	## reads [0, 0]; its first substep runs and stores nothing, so a call
+	## of twelve runs 1 and skips 11: [1, 11], grown from [0, 0] by [1, 11]
+	## and from [1, 5] by [0, 6]. count adds one to a tally's entry: two
+	## of "a" and one of "b" are {a: 2, b: 1}. stale_fill(s, seed) is the
+	## copy of a state with words in every particle slot up to the
+	## capacity (the tests review's I1: an upload leaves the slots past
+	## `live` as they were, and a stage must not run on them): of a 3x2
+	## state with two particles, capacity 6 * 16 = 96, it holds 96
+	## particles in 96 * 16 = 1536 words, the first two the state's own
+	## word for word, no word of the other 94 slots 0 (each is a draw with
+	## its lowest bit set), another seed other words; the state itself is
+	## left at two particles; and the solver takes it (upload_refusal
+	## reads ""). Break: read the counts the other way round, fill the
+	## slots with zeros (a stage that ran on them would find dead
+	## particles and nothing would tell), or fill past the capacity.
+	var twin := LiquidParity.twin_over(L.state(4, 4), L.props(), 1, 0)
+	var before := LiquidParity.counts_of(twin)
+	twin.run_substeps(0, 12)
+	var after := LiquidParity.counts_of(twin)
+	var growth: Array[int] = LiquidParity.grown(twin, [0, 0])
+	growth.append_array(LiquidParity.grown(twin, [1, 5]))
+	var seen := {}
+	LiquidParity.count(seen, "a")
+	LiquidParity.count(seen, "b")
+	LiquidParity.count(seen, "a")
+	var s := _fresh(3, 2)
+	L.add(s, 100, 200, 3, 4, H.WATER, LiquidConstants.KIND_LIQUID, 5000, 6)
+	L.add(s, 70_000, 80_000, -3, -4, H.MERCURY, LiquidConstants.KIND_LIQUID, 7000, 8)
+	var filled := LiquidParity.stale_fill(s, 31)
+	var other := LiquidParity.stale_fill(s, 32)
+	var zeros := 0
+	for i in range(2 * 16, filled.particles.size()):
+		if filled.particles[i] == 0:
+			zeros += 1
+	var g := LiquidGpuSolver.new()
+	g.setup(3, 2, L.props(), 7)
+	var refusal := g.upload_refusal(filled)
+	g.cleanup()
+	var sizes: Array[int] = [filled.live, filled.particles.size(), s.live, s.particles.size(), zeros]
+	var ok := (before == [0, 0] and after == [1, 11] and growth == [1, 11, 0, 6] and seen == {"a": 2, "b": 1}
+		and sizes == [96, 1536, 2, 32, 0] and filled.particles.slice(0, 32) == s.particles and filled.particles != other.particles
+		and filled.particles.slice(32, 48) != filled.particles.slice(48, 64) and refusal == "")
+	var msg := "expected the counts [0, 0] then [1, 11] of a fresh twin's call of twelve, grown by [1, 11] from [0, 0] and [0, 6] from [1, 5], the tally {a: 2, b: 1}, and of the filled copy of a 3x2 state with two particles [live, words, the state's live and words, the words that are 0 past its two particles] = [96, 1536, 2, 32, 0] with the two particles as they were, other words for another seed and for another slot, and no refusal; got %s then %s, %s, %s, %s, the two kept %s, another seed %s, refusal `%s`" % [
+		str(before), str(after), str(growth), str(seen), str(sizes), str(filled.particles.slice(0, 32) == s.particles),
+		str(filled.particles != other.particles), refusal]
+	return H.result("parity_counts_and_stale_fill", ok, msg)
 
 
 static func _test_parity_device_or_skip_result() -> Dictionary:

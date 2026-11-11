@@ -28,11 +28,19 @@
 // atomic OR of 1 by every invocation that stored a word different from the
 // one it read (set_particle).
 //
-// The roads (B1): every sum is one word, as the twin asserts, a capped
-// velocity plus a carry under SUBSTEPS_PER_TICK, a position inside the
-// grid plus a step under a cell; the one division is div_oriented on a
-// word. The cell a particle lies in is inside the grid: an uploaded state
-// is range checked (LiquidStateRange) and this stage, the one that moves a
+// The roads (B1). Gravity: the twin adds GRAVITY_SUBSTEP_Q to vel_y in 64
+// bits and clamps the sum to the cap; here the comparison stands before
+// the sum, so that no sum passes a word (ruling R111 of 2026-11-11: an
+// uploaded velocity is any word, not a capped one). The quantum is above
+// 0, so the sum can pass the top of a word alone: when vel_y is above cap
+// - g the sum is above the cap and the clamp gives the cap; else the sum
+// is at most the cap and above vel_y, a word, and the clamp is the
+// twin's. The totals: vel plus carry is one word, which the twin asserts
+// where it forms each (a velocity the stages stored is capped and a
+// carry is under SUBSTEPS_PER_TICK); a position inside the grid plus a
+// step is one word; the one division is div_oriented on a word. The cell
+// a particle lies in is inside the grid: an uploaded state is range
+// checked (LiquidStateRange) and this stage, the one that moves a
 // particle, clamps what it stores.
 //
 // A substep the solver sleeps through runs no stage (design 6.4): every
@@ -62,7 +70,7 @@ layout(set = 0, binding = 8, std430) restrict readonly buffer Driver { int drive
 #define LIQUID_GRID_DRIVER
 #define LIQUID_GRID_STORE
 #include "liquid_grid.glslinc"
-// include-hash liquid_grid.glslinc bb447c27d30bd8edae635c5b0d0d3e9d
+// include-hash liquid_grid.glslinc 1d1a6c0e5ff9d0defa270c34862ebb5b
 
 // LiqAdvect._blocked: whether the position (x, y) is off the grid or
 // inside a cell the obstacle mask marks.
@@ -101,7 +109,7 @@ void advect(int i) {
     int cx = px >> POS_SHIFT;
     int cy = py >> POS_SHIFT;
     if (type[cy * w + cx] == TYPE_AIR && !carried_below(i)) {
-        vy = clamp(vy + k.gravity_substep_q, -k.vel_cap_q, k.vel_cap_q);
+        vy = (vy > k.vel_cap_q - k.gravity_substep_q) ? k.vel_cap_q : clamp(vy + k.gravity_substep_q, -k.vel_cap_q, k.vel_cap_q);
     }
     int total_x = vx + carry_x;
     int step_x = div_oriented(total_x, k.substeps_per_tick);

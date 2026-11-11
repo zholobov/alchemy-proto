@@ -306,34 +306,14 @@ static func _good_stage_runs(rd: RenderingDevice) -> String:
 	## rows read the push constant block of a 5x3 grid of 9 ids with the
 	## seed 77 and add udiv64_32(0, 100 * i, 7), else the first row that
 	## differs or the step that failed. Every RID made is freed.
-	var shader := LiquidShaders.compile_stage(rd, "smoke_good", GOOD_STAGE)
-	if not shader.is_valid():
+	var stage := LiquidParity.text_stage(rd, "smoke_good", GOOD_STAGE, [ROWS])
+	if stage.is_empty():
 		return "the stage did not compile"
 	var words := LiquidGpuSolver.push_words(5, 3, 9, LiquidGpuSolver.capacity_of(5, 3), 77)
-	var push := words.to_byte_array()
-	var zeros := PackedByteArray()
-	zeros.resize(ROWS * 4)
-	zeros.fill(0)
-	var out := rd.storage_buffer_create(zeros.size(), zeros)
-	var uniform := RDUniform.new()
-	uniform.uniform_type = RenderingDevice.UNIFORM_TYPE_STORAGE_BUFFER
-	uniform.binding = 0
-	uniform.add_id(out)
-	var uniform_set := rd.uniform_set_create([uniform], shader, 0)
-	var pipeline := rd.compute_pipeline_create(shader)
-	var list := rd.compute_list_begin()
-	rd.compute_list_bind_compute_pipeline(list, pipeline)
-	rd.compute_list_bind_uniform_set(list, uniform_set, 0)
-	rd.compute_list_set_push_constant(list, push, push.size())
-	rd.compute_list_dispatch(list, ROWS / 4, 1, 1)
-	rd.compute_list_end()
-	rd.submit()
-	rd.sync()
-	var got := rd.buffer_get_data(out).to_int32_array()
-	rd.free_rid(uniform_set)
-	rd.free_rid(pipeline)
-	rd.free_rid(shader)
-	rd.free_rid(out)
+	var buffers: Array[RID] = stage["buffers"]
+	LiquidParity.dispatch_text_stage(rd, stage, words.to_byte_array(), ROWS / 4)
+	var got := rd.buffer_get_data(buffers[0]).to_int32_array()
+	LiquidParity.free_text_stage(rd, stage)
 	if words.size() != ROWS or got.size() != ROWS:
 		return "the block holds %d words and %d rows came back, not %d" % [words.size(), got.size(), ROWS]
 	for i in range(ROWS):

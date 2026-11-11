@@ -70,6 +70,11 @@ const BUOYANCY := "liq_buoyancy"
 const ADVECT := "liq_advect"
 const SURFACE := "liq_surface"
 const SPIGOT := "liq_spigot"
+## Stage 3b, by the solver's name: with stages 13, 13b and 14 it reads a
+## cell's dominant substance, and the dominant state (dominant_state) is
+## laid for the four.
+const MASS := "liq_mass"
+const DOMINANT_STAGES: PackedStringArray = [MASS, G2P, BUOYANCY, ADVECT]
 ## The uniform faces of the g2p state's three regions: A none, B at 20
 ## quanta past the cap, C a field that fell by 7 quanta since stage 5.
 const FIELD_PAST_CAP := 655_380
@@ -163,6 +168,8 @@ static func run_twin(s: LiquidState, stage: String, tick: int, substep: int, run
 			LiqSurface.run(s)
 		SPIGOT:
 			LiqSpigot.run(s, tick, substep, run_seed)
+		MASS:
+			LiqMass.run(s)
 
 
 static func tally(e: LiquidState, stage: String, tick: int, substep: int, run_seed: int, seen: Dictionary) -> void:
@@ -200,8 +207,72 @@ static func _wall(s: LiquidState, x: int, y: int) -> void:
 	s.type[y * s.width + x] = WALL
 
 
-static func _count(seen: Dictionary, what: String) -> void:
-	seen[what] = int(seen.get(what, 0)) + 1
+static func dominant_state() -> LiquidState:
+	## The dominant state (Task 20's fix round 1, the source review's M2):
+	## a state whose `dominant` holds full words, as an uploaded state may
+	## before a substep's stage 3 has written the array, for the stages
+	## that read it run alone (DOMINANT_STAGES). The device's stages read
+	## the word through dominant_of, which holds it to the table's ids, so
+	## what they make of this state is what the twin's classes make of it
+	## with every word held to 0 .. sub_cap - 1 (dominant_held; the twin
+	## itself stops on a word out of the table). 3x4, no obstacle, no
+	## field; each particle SPAWN_AMOUNT_Q at its cell's middle with
+	## velocity (10, -10). The cells that matter, with the word each holds
+	## and the id it is held to:
+	##   (1, 0) = 1   AIR, an eighth full: a particle of iron's density
+	##                (8_252_293) over cell 4; its word -3, held to 0;
+	##   (0, 1) = 3   FLUID and full, its word 2^31 - 1, held to 8
+	##                (mercury): a water particle, which rises (the cell
+	##                above, 0, holds 600_000: not AIR and not full);
+	##   (1, 1) = 4   FLUID and full, its word 1_000_003, held to 8: a
+	##                mercury particle (the majority) and a water particle
+	##                afloat under cell 1;
+	##   (2, 1) = 5   AIR: a steam bubble over cell 8; its word 77, held
+	##                to 8;
+	##   (1, 2) = 7 and (2, 2) = 8   FLUID and full, no particle, their
+	##                words -2^31 and -1, held to 0 (the empty id, whose
+	##                density is 0: lighter than anything, so they carry
+	##                nothing);
+	##   (1, 3) = 10  FLUID and full in the bottom row, its word -7, held
+	##                to 0: a water particle the grid's edge carries.
+	## Every other cell holds a word of its own index and 1000. The two
+	## ends of the clamp each decide something: held to 8, cell 4 carries
+	## the iron particle and is mercury to its own two particles (held to
+	## 7, gravel, it would carry neither and the water in cell 3 would be
+	## pushed by another term); held to 0, cells 1 and 10 load their
+	## resting particles at no density and cell 8 does not carry the
+	## bubble (held to 1, air, it would).
+	var s := _blank(3, 4)
+	for c in range(s.cell_count):
+		s.dominant[c] = 1000 + c
+	var words := {1: -3, 3: 2_147_483_647, 4: 1_000_003, 5: 77, 7: -2_147_483_648, 8: -1, 10: -7}
+	for c: int in words:
+		var word: int = words[c]
+		s.dominant[c] = word
+	for c: int in [3, 4, 7, 8, 10]:
+		s.type[c] = FLUID
+		s.fill_all[c] = ONE
+	s.fill_all[0] = 600_000
+	s.fill_all[1] = SPAWN
+	s.fill_all[5] = SPAWN
+	# [cell x, cell y, substance, kind]
+	var laid: Array[Array] = [[1, 0, H.IRON, LIQUID], [0, 1, H.WATER, LIQUID], [1, 1, H.MERCURY, LIQUID], [1, 1, H.WATER, LIQUID],
+		[2, 1, H.STEAM, GAS], [1, 3, H.WATER, LIQUID]]
+	for row in laid:
+		var cx: int = row[0]
+		var cy: int = row[1]
+		L.add(s, cx * POS_ONE + HALF, cy * POS_ONE + HALF, 10, -10, row[2], row[3], SPAWN, 0)
+	return s
+
+
+static func dominant_held(s: LiquidState, low: int, high: int) -> LiquidState:
+	## A copy of s with every word of `dominant` held to low .. high: at 0
+	## and sub_cap - 1 the state the device's stages read through
+	## dominant_of.
+	var held := LiquidParity.copy_of(s)
+	for c in range(held.cell_count):
+		held.dominant[c] = clampi(held.dominant[c], low, high)
+	return held
 
 
 static func g2p_state() -> LiquidState:
@@ -553,16 +624,16 @@ static func _tally_g2p(e: LiquidState, seen: Dictionary) -> void:
 	var h := e.height
 	for i in range(e.live):
 		if e.particle(i, W_AMOUNT) == 0:
-			_count(seen, "stage 13: a dead particle")
+			LiquidParity.count(seen, "stage 13: a dead particle")
 			continue
 		var t := e.type[e.cell_of_particle(i)]
 		if t == WALL:
-			_count(seen, "stage 13: a particle in a WALL cell")
+			LiquidParity.count(seen, "stage 13: a particle in a WALL cell")
 			continue
 		if t == AIR and not LiqBuoyancy.carried_below(e, i):
-			_count(seen, "stage 13: a particle in free flight")
+			LiquidParity.count(seen, "stage 13: a particle in free flight")
 			continue
-		_count(seen, "stage 13: a carried particle in an AIR cell" if t == AIR else "stage 13: a particle in a FLUID cell")
+		LiquidParity.count(seen, "stage 13: a carried particle in an AIR cell" if t == AIR else "stage 13: a particle in a FLUID cell")
 		var px := e.particle(i, W_POS_X)
 		var py := e.particle(i, W_POS_Y)
 		for stencil: PackedInt32Array in [LiqP2g.stencil(px, py - HALF, w, h - 1, w + 1), LiqP2g.stencil(px - HALF, py, w - 1, h, w)]:
@@ -574,11 +645,11 @@ static func _tally_g2p(e: LiquidState, seen: Dictionary) -> void:
 				else:
 					missing = true
 			if missing:
-				_count(seen, "stage 13: a sample with a face past the lattice")
+				LiquidParity.count(seen, "stage 13: a sample with a face past the lattice")
 			if weights == LiquidConstants.WEIGHT_ONE:
-				_count(seen, "stage 13: a sample whose weights sum to WEIGHT_ONE")
+				LiquidParity.count(seen, "stage 13: a sample whose weights sum to WEIGHT_ONE")
 			elif weights == LiquidConstants.WEIGHT_ONE - 2:
-				_count(seen, "stage 13: a sample whose weights sum to 65_534")
+				LiquidParity.count(seen, "stage 13: a sample whose weights sum to 65_534")
 		var blended: Array[int] = []
 		for axis in range(2):
 			var vel := e.particle(i, W_VEL_X + axis)
@@ -587,30 +658,30 @@ static func _tally_g2p(e: LiquidState, seen: Dictionary) -> void:
 			var delta := pic - old
 			var pull := pic - vel
 			if delta < 0 and (-delta * LiquidConstants.FLIP_NUM) % LiquidConstants.FLIP_DEN != 0:
-				_count(seen, "stage 13: a negative FLIP share that does not divide evenly")
+				LiquidParity.count(seen, "stage 13: a negative FLIP share that does not divide evenly")
 			if pull < 0 and (-pull * LiqG2p.PIC_NUM) % LiquidConstants.FLIP_DEN != 0:
-				_count(seen, "stage 13: a negative PIC share that does not divide evenly")
+				LiquidParity.count(seen, "stage 13: a negative PIC share that does not divide evenly")
 			blended.append(vel + LiquidMath.div_oriented_i64(delta * LiquidConstants.FLIP_NUM, LiquidConstants.FLIP_DEN)
 				+ LiquidMath.div_oriented_i64(pull * LiqG2p.PIC_NUM, LiquidConstants.FLIP_DEN))
 		var under_x := absi(blended[0]) < REST
 		var under_y := absi(blended[1]) < REST
 		if under_x and under_y:
 			if blended[0] != 0 or blended[1] != 0:
-				_count(seen, "stage 13: the rest rule zeroes a velocity")
+				LiquidParity.count(seen, "stage 13: the rest rule zeroes a velocity")
 			if absi(blended[0]) == REST - 1 and absi(blended[1]) == REST - 1:
-				_count(seen, "stage 13: a speed one quantum under the rest speed on both axes")
+				LiquidParity.count(seen, "stage 13: a speed one quantum under the rest speed on both axes")
 			continue
 		if absi(blended[0]) == REST or absi(blended[1]) == REST:
-			_count(seen, "stage 13: a speed of the rest speed itself")
-		_count(seen, "stage 13: a velocity under the rest speed on one axis alone" if under_x or under_y
+			LiquidParity.count(seen, "stage 13: a speed of the rest speed itself")
+		LiquidParity.count(seen, "stage 13: a velocity under the rest speed on one axis alone" if under_x or under_y
 			else "stage 13: a velocity at or above the rest speed on both axes")
 		for value in blended:
 			if value > CAP:
-				_count(seen, "stage 13: the cap clamps a velocity above it")
+				LiquidParity.count(seen, "stage 13: the cap clamps a velocity above it")
 			elif value < -CAP:
-				_count(seen, "stage 13: the cap clamps a velocity below it")
+				LiquidParity.count(seen, "stage 13: the cap clamps a velocity below it")
 			elif absi(value) == CAP:
-				_count(seen, "stage 13: a velocity of the cap itself")
+				LiquidParity.count(seen, "stage 13: a velocity of the cap itself")
 
 
 static func _tally_buoyancy(e: LiquidState, seen: Dictionary) -> void:
@@ -621,53 +692,53 @@ static func _tally_buoyancy(e: LiquidState, seen: Dictionary) -> void:
 	var w := e.width
 	for i in range(e.live):
 		if e.particle(i, W_AMOUNT) == 0:
-			_count(seen, "stage 13b: a dead particle")
+			LiquidParity.count(seen, "stage 13b: a dead particle")
 			continue
 		var c := e.cell_of_particle(i)
 		if e.type[c] != FLUID:
-			_count(seen, "stage 13b: a particle outside a FLUID cell")
+			LiquidParity.count(seen, "stage 13b: a particle outside a FLUID cell")
 			continue
 		if LiqBuoyancy.is_majority(e, i):
-			_count(seen, "stage 13b: a particle of its cell's majority")
+			LiquidParity.count(seen, "stage 13b: a particle of its cell's majority")
 			continue
 		var rho_self := e.substance_density[e.particle(i, W_SUBSTANCE)]
 		var rho_amb := e.substance_density[e.dominant[c]]
 		if rho_self > rho_amb:
 			var below := c + w
 			if below >= e.cell_count:
-				_count(seen, "stage 13b: a sinking particle in the bottom row")
+				LiquidParity.count(seen, "stage 13b: a sinking particle in the bottom row")
 			elif e.obstacle[below] == 1:
-				_count(seen, "stage 13b: a sinking particle over an obstacle")
+				LiquidParity.count(seen, "stage 13b: a sinking particle over an obstacle")
 			elif e.fill_all[below] < ONE:
-				_count(seen, "stage 13b: a sinking particle over a cell that is not full")
+				LiquidParity.count(seen, "stage 13b: a sinking particle over a cell that is not full")
 			elif e.substance_density[e.dominant[below]] >= rho_self:
-				_count(seen, "stage 13b: a sinking particle over a full cell that carries it")
+				LiquidParity.count(seen, "stage 13b: a sinking particle over a full cell that carries it")
 			else:
-				_count(seen, "stage 13b: a sinking particle over a full cell of a lighter majority")
+				LiquidParity.count(seen, "stage 13b: a sinking particle over a full cell of a lighter majority")
 		elif rho_self < rho_amb:
 			var above := c - w
 			if above < 0:
-				_count(seen, "stage 13b: a rising particle in the top row")
+				LiquidParity.count(seen, "stage 13b: a rising particle in the top row")
 			elif e.obstacle[above] == 1:
-				_count(seen, "stage 13b: a rising particle under an obstacle")
+				LiquidParity.count(seen, "stage 13b: a rising particle under an obstacle")
 			elif e.fill_all[above] < HALF_FULL:
-				_count(seen, "stage 13b: a bubble under an AIR cell" if e.particle(i, W_KIND) == GAS
+				LiquidParity.count(seen, "stage 13b: a bubble under an AIR cell" if e.particle(i, W_KIND) == GAS
 					else "stage 13b: a condensed particle afloat under an AIR cell")
 			elif e.fill_all[above] < ONE:
-				_count(seen, "stage 13b: a rising particle under a FLUID cell that is not full")
+				LiquidParity.count(seen, "stage 13b: a rising particle under a FLUID cell that is not full")
 			elif e.substance_density[e.dominant[above]] <= rho_self:
-				_count(seen, "stage 13b: a rising particle under a full cell that holds it")
+				LiquidParity.count(seen, "stage 13b: a rising particle under a full cell that holds it")
 			else:
-				_count(seen, "stage 13b: a rising particle under a full cell of a heavier majority")
+				LiquidParity.count(seen, "stage 13b: a rising particle under a full cell of a heavier majority")
 		if LiqBuoyancy.supported(e, i):
 			continue
 		var pushed := e.particle(i, W_VEL_Y) + LiquidMath.div_oriented_i64(GRAVITY * (rho_self - rho_amb), maxi(rho_self, rho_amb))
 		if pushed > CAP:
-			_count(seen, "stage 13b: the cap clamps a sinking particle")
+			LiquidParity.count(seen, "stage 13b: the cap clamps a sinking particle")
 		elif pushed < -CAP:
-			_count(seen, "stage 13b: the cap clamps a rising particle")
+			LiquidParity.count(seen, "stage 13b: the cap clamps a rising particle")
 		else:
-			_count(seen, "stage 13b: a push inside the cap")
+			LiquidParity.count(seen, "stage 13b: a push inside the cap")
 
 
 static func _blocked(e: LiquidState, x: int, y: int) -> bool:
@@ -692,7 +763,7 @@ static func _tally_advect(e: LiquidState, seen: Dictionary) -> void:
 	var span_y := h * POS_ONE
 	for i in range(e.live):
 		if e.particle(i, W_AMOUNT) == 0:
-			_count(seen, "stage 14: a dead particle")
+			LiquidParity.count(seen, "stage 14: a dead particle")
 			continue
 		var px := e.particle(i, W_POS_X)
 		var py := e.particle(i, W_POS_Y)
@@ -702,69 +773,69 @@ static func _tally_advect(e: LiquidState, seen: Dictionary) -> void:
 		var cy := py >> FixedMath.POS_SHIFT
 		var t := e.type[cy * w + cx]
 		if t == AIR and not LiqBuoyancy.carried_below(e, i):
-			_count(seen, "stage 14: gravity on a particle in free flight")
+			LiquidParity.count(seen, "stage 14: gravity on a particle in free flight")
 			if vy + GRAVITY > CAP:
-				_count(seen, "stage 14: the cap clamps a falling particle")
+				LiquidParity.count(seen, "stage 14: the cap clamps a falling particle")
 			vy = clampi(vy + GRAVITY, -CAP, CAP)
 		elif t == AIR:
-			_count(seen, "stage 14: a carried particle in an AIR cell takes no gravity")
+			LiquidParity.count(seen, "stage 14: a carried particle in an AIR cell takes no gravity")
 		elif t == FLUID:
-			_count(seen, "stage 14: a particle in a FLUID cell takes no gravity")
+			LiquidParity.count(seen, "stage 14: a particle in a FLUID cell takes no gravity")
 		var sealed_blocked := false
 		var total_x := vx + e.particle(i, W_CARRY_X)
 		var step_x := LiquidMath.div_oriented_i64(total_x, SUBSTEPS)
 		var carry_x := total_x - step_x * SUBSTEPS
 		if total_x < 0 and (-total_x) % SUBSTEPS != 0:
-			_count(seen, "stage 14: a negative total that does not divide evenly")
+			LiquidParity.count(seen, "stage 14: a negative total that does not divide evenly")
 		var old_x := px
 		if step_x == 0:
 			if total_x != 0:
-				_count(seen, "stage 14: a zero step that keeps a carry")
+				LiquidParity.count(seen, "stage 14: a zero step that keeps a carry")
 		else:
 			var new_x := px + step_x
 			if _blocked(e, new_x, py):
 				if new_x >= span_x:
-					_count(seen, "stage 14: a step off the grid's right edge")
+					LiquidParity.count(seen, "stage 14: a step off the grid's right edge")
 				elif new_x < 0:
-					_count(seen, "stage 14: a step off the grid's left edge")
+					LiquidParity.count(seen, "stage 14: a step off the grid's left edge")
 				else:
-					_count(seen, "stage 14: a step into an obstacle to the right" if step_x > 0 else "stage 14: a step into an obstacle to the left")
+					LiquidParity.count(seen, "stage 14: a step into an obstacle to the right" if step_x > 0 else "stage 14: a step into an obstacle to the left")
 					if (new_x >> FixedMath.POS_SHIFT) != cx and (new_x & (POS_ONE - 1)) == 0 and step_x > 0:
-						_count(seen, "stage 14: a step that lands on an obstacle's first quantum")
+						LiquidParity.count(seen, "stage 14: a step that lands on an obstacle's first quantum")
 					if e.obstacle[cy * w + cx] == 1:
 						sealed_blocked = true
 				px = (cx + 1) * POS_ONE - 1 if step_x > 0 else cx * POS_ONE
 				vx = 0
 				carry_x = 0
 			else:
-				_count(seen, "stage 14: an open step on x")
+				LiquidParity.count(seen, "stage 14: an open step on x")
 				if (new_x & (POS_ONE - 1)) == POS_ONE - 1 and _blocked(e, new_x + 1, py):
-					_count(seen, "stage 14: a step that lands on the last quantum before an obstacle")
+					LiquidParity.count(seen, "stage 14: a step that lands on the last quantum before an obstacle")
 				px = new_x
 		var total_y := vy + e.particle(i, W_CARRY_Y)
 		var step_y := LiquidMath.div_oriented_i64(total_y, SUBSTEPS)
 		var carry_y := total_y - step_y * SUBSTEPS
 		if total_y < 0 and (-total_y) % SUBSTEPS != 0:
-			_count(seen, "stage 14: a negative total that does not divide evenly")
+			LiquidParity.count(seen, "stage 14: a negative total that does not divide evenly")
 		if step_y == 0:
 			if total_y != 0:
-				_count(seen, "stage 14: a zero step that keeps a carry")
+				LiquidParity.count(seen, "stage 14: a zero step that keeps a carry")
 		else:
 			var new_y := py + step_y
 			if _blocked(e, px, new_y):
 				if new_y >= span_y:
-					_count(seen, "stage 14: a step off the grid's bottom edge")
+					LiquidParity.count(seen, "stage 14: a step off the grid's bottom edge")
 				elif new_y < 0:
-					_count(seen, "stage 14: a step off the grid's top edge")
+					LiquidParity.count(seen, "stage 14: a step off the grid's top edge")
 				else:
-					_count(seen, "stage 14: a step into an obstacle below" if step_y > 0 else "stage 14: a step into an obstacle above")
+					LiquidParity.count(seen, "stage 14: a step into an obstacle below" if step_y > 0 else "stage 14: a step into an obstacle above")
 					if not _blocked(e, old_x, new_y):
-						_count(seen, "stage 14: a y step blocked in the column the x step entered")
+						LiquidParity.count(seen, "stage 14: a y step blocked in the column the x step entered")
 				py = (cy + 1) * POS_ONE - 1 if step_y > 0 else cy * POS_ONE
 				vy = 0
 				carry_y = 0
 			else:
-				_count(seen, "stage 14: an open step on y")
+				LiquidParity.count(seen, "stage 14: an open step on y")
 				py = new_y
 		px = clampi(px, 0, span_x - 1)
 		py = clampi(py, 0, span_y - 1)
@@ -778,18 +849,18 @@ static func _tally_advect(e: LiquidState, seen: Dictionary) -> void:
 			var nx := cx + LiqAdvect.DX[n]
 			var ny := cy + LiqAdvect.DY[n]
 			if nx < 0 or ny < 0 or nx >= w or ny >= h:
-				_count(seen, "stage 14: a neighbour of the push-out that is off the grid")
+				LiquidParity.count(seen, "stage 14: a neighbour of the push-out that is off the grid")
 				continue
 			if e.obstacle[ny * w + nx] == 1:
 				continue
 			pushed = names[n]
 			break
 		if pushed != "":
-			_count(seen, "stage 14: a particle in an obstacle pushed " + pushed)
+			LiquidParity.count(seen, "stage 14: a particle in an obstacle pushed " + pushed)
 		elif sealed_blocked:
-			_count(seen, "stage 14: a sealed particle whose step the obstacle blocks")
+			LiquidParity.count(seen, "stage 14: a sealed particle whose step the obstacle blocks")
 		elif vx != 0 or vy != 0 or carry_x != 0 or carry_y != 0:
-			_count(seen, "stage 14: a particle sealed in an obstacle keeps its velocity and its carry")
+			LiquidParity.count(seen, "stage 14: a particle sealed in an obstacle keeps its velocity and its carry")
 
 
 static func _tally_surface(e: LiquidState, seen: Dictionary) -> void:
@@ -803,48 +874,48 @@ static func _tally_surface(e: LiquidState, seen: Dictionary) -> void:
 	var cells := {}
 	for i in range(e.live):
 		if e.particle(i, W_KIND) != GAS:
-			_count(seen, "stage 15: a particle that is no gas")
+			LiquidParity.count(seen, "stage 15: a particle that is no gas")
 			continue
 		if e.particle(i, W_AMOUNT) == 0:
-			_count(seen, "stage 15: a dead bubble")
+			LiquidParity.count(seen, "stage 15: a dead bubble")
 			continue
 		var c := e.cell_of_particle(i)
 		var converts := false
 		if e.fill_liquid[c] >= LIQ_MIN:
 			if e.fill_liquid[c] == LIQ_MIN:
-				_count(seen, "stage 15: a bubble in LIQ_MIN_Q of liquid stays")
+				LiquidParity.count(seen, "stage 15: a bubble in LIQ_MIN_Q of liquid stays")
 		elif c < w:
 			converts = true
-			_count(seen, "stage 15: a bubble in the top row converts")
+			LiquidParity.count(seen, "stage 15: a bubble in the top row converts")
 			if e.fill_liquid[c] == LIQ_MIN - 1:
-				_count(seen, "stage 15: a bubble one quantum under LIQ_MIN_Q of liquid converts")
+				LiquidParity.count(seen, "stage 15: a bubble one quantum under LIQ_MIN_Q of liquid converts")
 		elif e.obstacle[c - w] == 1:
 			converts = e.fill_all[c] < HALF_FULL
 			if e.fill_all[c] == HALF_FULL - 1:
-				_count(seen, "stage 15: a bubble under an obstacle one quantum under half full converts")
+				LiquidParity.count(seen, "stage 15: a bubble under an obstacle one quantum under half full converts")
 			elif e.fill_all[c] == HALF_FULL:
-				_count(seen, "stage 15: a bubble under an obstacle in a half-full cell stays")
+				LiquidParity.count(seen, "stage 15: a bubble under an obstacle in a half-full cell stays")
 		else:
 			converts = e.fill_liquid[c - w] < LIQ_MIN
 			if e.fill_liquid[c - w] == LIQ_MIN - 1:
-				_count(seen, "stage 15: a bubble under an open cell one quantum under LIQ_MIN_Q converts")
+				LiquidParity.count(seen, "stage 15: a bubble under an open cell one quantum under LIQ_MIN_Q converts")
 			elif e.fill_liquid[c - w] == LIQ_MIN:
-				_count(seen, "stage 15: a bubble under an open cell of LIQ_MIN_Q stays")
+				LiquidParity.count(seen, "stage 15: a bubble under an open cell of LIQ_MIN_Q stays")
 		if not converts:
 			continue
 		var at := c * e.sub_cap + e.particle(i, W_SUBSTANCE)
 		var energy := LiquidMath.to_i64(e.escaped_energy_hi[at], e.escaped_energy_lo[at]) if not into.has(at) else int(into[at])
 		if not into.has(at):
 			if e.escaped_amount[at] != 0:
-				_count(seen, "stage 15: an entry that already held escaped gas")
+				LiquidParity.count(seen, "stage 15: an entry that already held escaped gas")
 			if cells.has(c):
-				_count(seen, "stage 15: two gases in one cell")
+				LiquidParity.count(seen, "stage 15: two gases in one cell")
 			cells[c] = true
 		else:
-			_count(seen, "stage 15: two bubbles into one entry")
+			LiquidParity.count(seen, "stage 15: two bubbles into one entry")
 		energy += e.particle(i, W_ENERGY)
 		if energy > LiquidMath.MASK32 and (not into.has(at) or int(into[at]) <= LiquidMath.MASK32):
-			_count(seen, "stage 15: an escaped energy sum past one word")
+			LiquidParity.count(seen, "stage 15: an escaped energy sum past one word")
 		into[at] = energy
 
 
@@ -857,7 +928,7 @@ static func _tally_spigot(e: LiquidState, tick: int, substep: int, run_seed: int
 	## high words; a substance other than water.
 	var on: bool = e.spigot["on"]
 	if not on:
-		_count(seen, "the spigot: off")
+		LiquidParity.count(seen, "the spigot: off")
 		return
 	var rate: int = e.spigot["rate_q"]
 	var carry: int = e.spigot["carry"]
@@ -866,38 +937,38 @@ static func _tally_spigot(e: LiquidState, tick: int, substep: int, run_seed: int
 	var full := amount / SPAWN
 	var rest := amount - full * SPAWN
 	if carry > 0:
-		_count(seen, "the spigot: a carry taken in")
+		LiquidParity.count(seen, "the spigot: a carry taken in")
 	if total - amount * SUBSTEPS > 0:
-		_count(seen, "the spigot: a carry left")
+		LiquidParity.count(seen, "the spigot: a carry left")
 	if amount == 0:
-		_count(seen, "the spigot: nothing to spawn")
+		LiquidParity.count(seen, "the spigot: nothing to spawn")
 		return
 	if full == 0:
-		_count(seen, "the spigot: a remainder particle alone")
+		LiquidParity.count(seen, "the spigot: a remainder particle alone")
 	elif rest > 0:
-		_count(seen, "the spigot: full particles and a remainder")
+		LiquidParity.count(seen, "the spigot: full particles and a remainder")
 	else:
-		_count(seen, "the spigot: full particles and no remainder")
+		LiquidParity.count(seen, "the spigot: full particles and no remainder")
 	if run_seed >> 32 != 0:
-		_count(seen, "the spigot: a run seed past one word")
+		LiquidParity.count(seen, "the spigot: a run seed past one word")
 	if tick >> 32 != 0:
-		_count(seen, "the spigot: a tick past one word")
+		LiquidParity.count(seen, "the spigot: a tick past one word")
 	var sub: int = e.spigot["substance"]
 	if sub != H.WATER:
-		_count(seen, "the spigot: a substance other than water")
+		LiquidParity.count(seen, "the spigot: a substance other than water")
 	var aim_x: int = e.spigot["vel_x_q"]
 	var aim_y: int = e.spigot["vel_y_q"]
 	for n in range(full + (1 if rest > 0 else 0)):
 		var f := (FixedMath.hash32(run_seed, tick, substep, n) % (2 * SPREAD + 1)) - SPREAD
 		if f < 0:
-			_count(seen, "the spigot: a spread draw below 0")
+			LiquidParity.count(seen, "the spigot: a spread draw below 0")
 		elif f > 0:
-			_count(seen, "the spigot: a spread draw above 0")
+			LiquidParity.count(seen, "the spigot: a spread draw above 0")
 		for share: int in [-aim_y * f, aim_x * f]:
 			if share < 0 and (-share) % ONE != 0:
-				_count(seen, "the spigot: a negative perpendicular share that does not divide evenly")
+				LiquidParity.count(seen, "the spigot: a negative perpendicular share that does not divide evenly")
 		for value: int in [aim_x + LiquidMath.div_oriented_i64(-aim_y * f, ONE), aim_y + LiquidMath.div_oriented_i64(aim_x * f, ONE)]:
 			if value > CAP:
-				_count(seen, "the spigot: the cap clamps a spawned velocity above it")
+				LiquidParity.count(seen, "the spigot: the cap clamps a spawned velocity above it")
 			elif value < -CAP:
-				_count(seen, "the spigot: the cap clamps a spawned velocity below it")
+				LiquidParity.count(seen, "the spigot: the cap clamps a spawned velocity below it")

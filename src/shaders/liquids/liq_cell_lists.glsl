@@ -23,7 +23,12 @@
 //           the running sum of the counts is stored back, so cell_start[c]
 //           is the END of cell c's run, and cell_start[cell_count] is the
 //           total; the lists' length, `listed`, is set to `live` (the
-//           twin's cell_particles.resize(live));
+//           twin's cell_particles.resize(live)). The part is dispatched
+//           over one group of this file's 64 invocations, and its first
+//           line is the test that lets the first of them alone walk
+//           (ruling R113 of 2026-11-11: a serial part in a file whose
+//           other parts are parallel opens with that test, and the unit
+//           suite holds the line to its place);
 //   part 3  one invocation per live particle: an atomic add of -1 to
 //           cell_start[c] hands the particle the slot under the value
 //           returned, and its index is stored there. When every particle
@@ -62,7 +67,7 @@ layout(set = 0, binding = 4, std430) restrict readonly buffer Driver { int drive
 #define LIQUID_GRID_PARTICLES
 #define LIQUID_GRID_DRIVER
 #include "liquid_grid.glslinc"
-// include-hash liquid_grid.glslinc bb447c27d30bd8edae635c5b0d0d3e9d
+// include-hash liquid_grid.glslinc 1d1a6c0e5ff9d0defa270c34862ebb5b
 
 // LiqCellLists.run, its four passes as the parts above
 void main() {
@@ -80,7 +85,7 @@ void main() {
             atomicAdd(cell_start[cell_of_particle(i)], 1);
         }
     } else if (k.part == 2) {
-        if (i == 0) {
+        if (gl_GlobalInvocationID.x == 0u) {
             int running = 0;
             for (int c = 0; c < n; c++) {
                 running += cell_start[c];

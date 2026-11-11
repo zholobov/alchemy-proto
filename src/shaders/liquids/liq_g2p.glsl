@@ -48,7 +48,17 @@
 // under the rest speed for any word. Stage 13b's term is one signed
 // product of GRAVITY_SUBSTEP_Q and the difference of two densities, two
 // positive words, divided by the larger by orientation; its magnitude is
-// at most GRAVITY_SUBSTEP_Q.
+// at most GRAVITY_SUBSTEP_Q. The twin adds the term to vel_y in 64 bits
+// and clamps the sum to the cap; here the comparison stands before the
+// sum, so that no sum passes a word (ruling R111 of 2026-11-11: an
+// uploaded velocity is any word, not a capped one). For a term above 0
+// the sum can pass the top of a word alone: when vel_y is above cap -
+// term the sum is above the cap and the clamp gives the cap; else the
+// sum is at most the cap and at least vel_y, a word. For a term under 0
+// the mirror: when vel_y is under -cap - term the clamp gives -cap; else
+// the sum is at least -cap and under vel_y. Both bounds are words (the
+// term's magnitude is under the cap). So the stored word is the twin's
+// clampi for every word of vel_y.
 //
 // A substep the solver sleeps through runs no stage (design 6.4): every
 // invocation returns first when idle() holds (liquid_grid.glslinc), before
@@ -81,7 +91,7 @@ layout(set = 0, binding = 12, std430) restrict readonly buffer Driver { int driv
 #define LIQUID_GRID_DRIVER
 #define LIQUID_GRID_STORE
 #include "liquid_grid.glslinc"
-// include-hash liquid_grid.glslinc bb447c27d30bd8edae635c5b0d0d3e9d
+// include-hash liquid_grid.glslinc 1d1a6c0e5ff9d0defa270c34862ebb5b
 
 // The face f of one of the four lattices LiqG2p.run samples: 0 the new u
 // faces, 1 the saved ones (u_old), 2 the new v faces, 3 the saved ones.
@@ -186,12 +196,18 @@ void buoyancy(int i) {
     if (type[c] != TYPE_FLUID || rests_in_medium(i)) {
         return;
     }
-    int term = quantum(substance_density[particles[base + W_SUBSTANCE]], substance_density[dominant[c]]);
+    int term = quantum(substance_density[particles[base + W_SUBSTANCE]], substance_density[dominant_of(c)]);
     if (term == 0) {
         return;
     }
-    int vy = particles[base + W_VEL_Y] + term;
-    set_particle(i, W_VEL_Y, clamp(vy, -k.vel_cap_q, k.vel_cap_q));
+    int vy = particles[base + W_VEL_Y];
+    int cap = k.vel_cap_q;
+    if (term > 0) {
+        vy = (vy > cap - term) ? cap : clamp(vy + term, -cap, cap);
+    } else {
+        vy = (vy < -cap - term) ? -cap : clamp(vy + term, -cap, cap);
+    }
+    set_particle(i, W_VEL_Y, vy);
 }
 
 void main() {

@@ -167,7 +167,8 @@ extends LiquidSolver
 ## turn, the opening check) and two parts of the cell lists the harness
 ## tells apart, liq_cell_scatter and liq_cell_sort. A stage run alone
 ## never sleeps (its block's skip_enabled is 0): the harness judges a
-## stage on the state it uploaded. run_jacobi(iterations), for
+## stage on the state it uploaded; a fault the device holds halts it all
+## the same, as it halts every stage. run_jacobi(iterations), for
 ## the harness too, runs the pressure solve at a count of sweeps of the
 ## caller's, as the twin's LiqJacobi.run(s, iterations) takes its own.
 ## run_substeps(first, count) is the twin's (LiquidTwinSolver.
@@ -208,7 +209,11 @@ extends LiquidSolver
 ## than a call's dispatches cover, no stage of that call runs: the
 ## opening check sets a fault that every stage reads first, and the next
 ## read of the driver's words reports it as an error, takes the device's
-## count and clears it.
+## count and clears it. The same read reports the two faults of the
+## spigot: a spawn its stage refused because the dispatches did not cover
+## it, and a substep that ran with the device's spigot on and no spigot
+## stage among its dispatches (ruling R112: the solver's copy of the
+## spigot's `on` was off), each made a fault by that substep's turn.
 ##
 ## The wait for the device (settle) is taken when the device is next
 ## needed, and not by each method that needs it: the device takes nothing
@@ -763,8 +768,7 @@ func run_substeps(first: int, count: int) -> void:
 	if first + count - 1 > LiquidMath.I32_MAX:
 		push_error("LiquidGpuSolver.run_substeps: the substeps %d to %d pass a signed word" % [first, first + count - 1])
 		return
-	_drv.skip_enabled = skip_enabled
-	if _drv.skips_call():
+	if _drv.skips_call(skip_enabled):
 		_drv.skip_call(count)
 		return
 	var lives := _drv.lives_of_call(count)
@@ -774,12 +778,12 @@ func run_substeps(first: int, count: int) -> void:
 		return
 	var opening := _blocks_of(skip_enabled, _drv.live, first)
 	for row in _open_rows:
-		_record(row, opening)
+		_record(row, opening, _drv.live)
 	var rows := _substep_rows_on if _drv.spigot_on else _substep_rows
 	for k in range(count):
 		var blocks := _blocks_of(skip_enabled, lives[k], first + k)
 		for row in rows:
-			_record(row, blocks)
+			_record(row, blocks, lives[k])
 	_drv.call_recorded(count)
 	_submit()
 
@@ -788,9 +792,11 @@ func run_stage(stage_name: String, substep: int = 0) -> void:
 	## Runs one stage (LiquidDispatchPlan.dispatches_of), its dispatches
 	## recorded in order, submitted and waited for: the parity harness's
 	## step, a stage of the twin against a stage here on the same state.
-	## The stage runs whatever the driver's words hold (its block's
-	## skip_enabled is 0), `substep` being the substep's index within the
-	## tick, which the spigot's stage alone reads. The solver's own copies
+	## The stage runs whatever verdict and wake the driver's words hold
+	## (its block's skip_enabled is 0); a fault the device holds still
+	## halts it, as it halts every stage (idle), until a read reports and
+	## clears it. `substep` is the substep's index within the tick, which
+	## the spigot's stage alone reads. The solver's own copies
 	## follow what the stage does on the device: the spigot's stage moves
 	## the live count and the carry on by the law, and the turn consumes
 	## the wake and leaves the verdict unknown. A name that is no stage, a
@@ -816,7 +822,7 @@ func run_stage(stage_name: String, substep: int = 0) -> void:
 			return
 	var blocks := _blocks_of(false, covered, substep)
 	for row in rows:
-		_record(row, blocks)
+		_record(row, blocks, covered)
 	_submit()
 	settle()
 	if stage_name == LiquidDispatchPlan.SPIGOT:
@@ -843,7 +849,7 @@ func run_jacobi(iterations: int) -> void:
 		return
 	var blocks := _blocks_of(false, _drv.live, 0)
 	for row in LiquidDispatchPlan.jacobi_rows(iterations):
-		_record(row, blocks)
+		_record(row, blocks, _drv.live)
 	_submit()
 	settle()
 
@@ -901,7 +907,11 @@ func read_verdict() -> bool:
 func substeps_run() -> int:
 	## The substeps run since setup, the device's counter (it waits for
 	## what was submitted); 0 without a device or when the device fails
-	## the read.
+	## the read. The read is of the driver's words (_sync), so it is not
+	## without effect: it makes the verdict known to the solver, and a
+	## fault the device holds is reported as an error, the solver takes
+	## the device's live count and spigot's words for its own, and the
+	## fault is cleared.
 	if _rd == null:
 		return 0
 	var words := _sync()
@@ -912,7 +922,9 @@ func substeps_skipped() -> int:
 	## The substeps skipped since setup: the device's counter of those it
 	## slept through (it waits for what was submitted) and those of the
 	## calls the solver did not dispatch; 0 without a device or when the
-	## device fails the read.
+	## device fails the read. Like substeps_run it reads the driver's
+	## words (_sync): the verdict becomes known, and a fault is reported,
+	## mended in the solver's copies and cleared.
 	if _rd == null:
 		return 0
 	var words := _sync()
@@ -1095,22 +1107,22 @@ func _blocks_of(may_skip: bool, covered: int, substep: int) -> Array[PackedByteA
 	return blocks
 
 
-func _record(row: Array, blocks: Array[PackedByteArray]) -> void:
+func _record(row: Array, blocks: Array[PackedByteArray], covered: int) -> void:
 	## Records one dispatch, a row of LiquidDispatchPlan.dispatches_of, as
 	## a compute list of its own: the stage file's pipeline, its uniform
 	## set, the declared one or the exchanged one as the row says, the
 	## push block of the row's part among its substep's blocks
 	## (_blocks_of), and the groups of what the row covers, the particle
-	## slots being the count the block carries. The gate: a submit that is
-	## still out is waited for first (the device takes no dispatch between
-	## a submit and its wait).
+	## slots being `covered`, the count the blocks were made with. The
+	## gate: a submit that is still out is waited for first (the device
+	## takes no dispatch between a submit and its wait).
 	settle()
 	var file_name: String = row[0]
 	var part: int = row[1]
 	var over: int = row[2]
 	var which: int = row[3]
 	var block := blocks[part]
-	var groups := LiquidDispatchPlan.groups_of(over, _width, _height, block.decode_s32(PUSH_LIVE_WORD * WORD_BYTES))
+	var groups := LiquidDispatchPlan.groups_of(over, _width, _height, covered)
 	var uniform_set := _exchanged_set[file_name] if which == LiquidDispatchPlan.SET_EXCHANGED else _uniform_set[file_name]
 	var list := _rd.compute_list_begin()
 	_rd.compute_list_bind_compute_pipeline(list, _pipeline[file_name])

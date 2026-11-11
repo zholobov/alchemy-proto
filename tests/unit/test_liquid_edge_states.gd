@@ -1,9 +1,11 @@
 class_name TestLiquidEdgeStates
 extends RefCounted
 ## Unit tests for LiquidEdgeStates, the states at the edge of what the
-## twin's classes of stages 8 to 11 take (liquids design 2026-11-02,
+## twin's classes of stages 8 to 11 and 13 to 15 and of the spigot's stage
+## take (liquids design 2026-11-02,
 ## section 4's B1, B4 and B5; Task 19's fix round 1 of 2026-11-11, the
-## review's M2): the fixture of the stage parity's edge clause proves
+## review's M2; Task 20's fix round 1, the reviews' M1, M5 and M7 and
+## ruling R111): the fixture of the stage parity's edge clause proves
 ## itself headless, as the parity harness does. Every case stands at the
 ## edge its name says, the twin's class takes it without stopping and
 ## changes it, and what the twin makes of it is derived by hand, so that
@@ -21,6 +23,7 @@ static func run_tests() -> Array:
 	return [
 		_test_cases_stand_at_their_edges(),
 		_test_twin_values_at_the_edges(),
+		_test_twin_values_at_the_particle_edges(),
 	]
 
 
@@ -38,20 +41,27 @@ static func _after(case_name: String) -> LiquidState:
 
 
 static func _test_cases_stand_at_their_edges() -> Dictionary:
-	## The edge clause's fixture (the review's M2): fifteen cases on twelve
-	## kinds of state, each one piece of a shader of stages 8 to 11 that no
-	## scene reaches. Each case names the step it runs, one of the solve at
-	## 1 or 2 sweeps, the solve as the stage runs it, the gradient, the
-	## extrapolation and the viscosity; each stands at its edge, which the
+	## The edge clause's fixture (the review's M2; Task 20's fix round 1):
+	## twenty-two cases, fifteen on twelve kinds of state for stages 8 to
+	## 11 and seven for the particle stages, each one piece of a shader that
+	## no scene reaches. Each case names the step it runs, one of the solve
+	## at 1 or 2 sweeps, the solve as the stage runs it, the gradient, the
+	## extrapolation, the viscosity, stages 13, 13b, 14 and 15, the
+	## spigot's stage and a whole substep after a load; each stands at its
+	## edge, which the
 	## fixture computes from the state by the twin's own arithmetic in 64
 	## bits (`holds`: the stopping rule's gap is 2^32 - 1, the difference
 	## of two pressures 2^32 - 1, a sum of two inv_rho past 2^31, the
 	## weight sums 2^32 - 2 and 2^31, a Laplacian of -100 whose partial
 	## sums pass a word, the sums of four faces past a word, weights of
 	## 2^31 - 1, a gradient step of 2^31 - 1, an AIR side whose pressure
-	## word is not 0); the names are distinct; and the twin's class changes
+	## word is not 0; a velocity within the gravity quantum, or within
+	## stage 13b's push, of an end of a word, a blended velocity at each
+	## end, a blend's product past a signed word with the blend inside the
+	## cap, escaped sums at their ends, a spigot's total past a signed
+	## word); the names are distinct; and the twin's class changes
 	## the state of every case, so that a stage that did nothing cannot
-	## compare equal. The five stages each have a case, the solve three
+	## compare equal. The stages each have a case, the solve three
 	## counts. Break: lay a state one quantum inside its edge (its `holds`
 	## reads false), drop a case, or give two cases one name.
 	var rows := LiquidEdgeStates.cases()
@@ -72,12 +82,13 @@ static func _test_cases_stand_at_their_edges() -> Dictionary:
 		if LiquidParity.compare(s, twin) == "equal":
 			unchanged.append(case_name)
 	var expected_steps := [LiquidEdgeStates.SWEEP_1, LiquidEdgeStates.SWEEP_2, LiquidEdgeStates.JACOBI, LiquidEdgeStates.GRADIENT,
-		LiquidEdgeStates.EXTRAPOLATE, LiquidEdgeStates.VISCOSITY]
+		LiquidEdgeStates.EXTRAPOLATE, LiquidEdgeStates.VISCOSITY, LiquidEdgeStates.G2P, LiquidEdgeStates.BUOYANCY, LiquidEdgeStates.ADVECT,
+		LiquidEdgeStates.SURFACE, LiquidEdgeStates.SPIGOT, LiquidEdgeStates.SUBSTEP]
 	var stepped := true
 	for step: String in expected_steps:
 		stepped = stepped and steps.has(step)
-	var ok := rows.size() == 15 and names.size() == 15 and off_edge.is_empty() and unchanged.is_empty() and stepped and steps.size() == 6
-	var msg := "expected 15 cases of distinct names over the six steps %s, each standing at its edge and each changed by the twin's class; got %d cases, %d names, steps %s, off their edge %s, unchanged %s" % [
+	var ok := rows.size() == 22 and names.size() == 22 and off_edge.is_empty() and unchanged.is_empty() and stepped and steps.size() == 12
+	var msg := "expected 22 cases of distinct names over the twelve steps %s, each standing at its edge and each changed by the twin's class; got %d cases, %d names, steps %s, off their edge %s, unchanged %s" % [
 		str(expected_steps), rows.size(), names.size(), str(steps.keys()), str(off_edge), str(unchanged)]
 	return H.result("edge_states_stand_at_their_edges", ok, msg)
 
@@ -181,3 +192,122 @@ static func _test_twin_values_at_the_edges() -> Dictionary:
 	var msg := "expected [the gap after one sweep: p of the centre and its four neighbours, p_next of the centre and one neighbour, the flag; after two: p and p_next of the centre and one neighbour; the pressure difference's u 17, 16, 18; the inv_rho sum's p 14, 15 and its gradient's u 17; the weight sums' u 7; the Laplacian's u 14, 15; the three means' u 17; the weights' p 14, 15; the quotient's u 14, 15, v 12, 17; the AIR side's u 14, 15, v 12, 17] = %s; got every case %s, %s" % [
 		str(expected), str(found), str(got)]
 	return H.result("edge_states_twin_values", ok, msg)
+
+
+static func _six(s: LiquidState, i: int) -> Array[int]:
+	## Position, velocity and carries of particle i.
+	return [s.particle(i, LiquidConstants.W_POS_X), s.particle(i, LiquidConstants.W_POS_Y), s.particle(i, LiquidConstants.W_VEL_X),
+		s.particle(i, LiquidConstants.W_VEL_Y), s.particle(i, LiquidConstants.W_CARRY_X), s.particle(i, LiquidConstants.W_CARRY_Y)]
+
+
+static func _test_twin_values_at_the_particle_edges() -> Dictionary:
+	## What the twin's classes make of the particle stages' edge states, by
+	## hand (Task 20's fix round 1; ruling R111): each a value a sum formed
+	## in one word, or a total formed signed, would miss.
+	## Gravity (stage 14 alone, 5x7, every cell AIR and nothing carried;
+	## GRAVITY_SUBSTEP_Q 3276, the cap 655_360). Particles 0, 1 and 2, at
+	## (32_768, 98_304), (98_304, 98_304) and (163_840, 98_304) with vel_y
+	## 2^31 - 1, 2^31 - 3276 and 2^31 - 3277: each sum is at or above 2^31 -
+	## 1, the clamp gives the cap, 655_360 / 12 = 54_613 with a carry of 4,
+	## and the particle lands at y = 98_304 + 54_613 = 152_917 (a sum formed
+	## in one word wraps for the first two and reads -655_360: they would
+	## rise). Particle 3, at (229_376, 98_304) with vel_y -2^31: -2^31 +
+	## 3276 clamps to -655_360, the step by orientation is -54_613 with a
+	## carry of -4, y = 43_691. Particle 4, at (294_912, 98_304) with vel_x
+	## 2^31 - 1: the total is the velocity, its step 2_147_483_647 / 12 =
+	## 178_956_970 leaves the grid, so x is held to the cell's last quantum,
+	## 5 * 65_536 - 1 = 327_679, with velocity and carry 0; gravity gives
+	## vel_y 3276, a step of 273 and no carry, y = 98_577. Particle 5, at
+	## (163_840, 229_376) with vel_x -2^31: the step -178_956_970 leaves the
+	## grid on the left, x is held to its cell's first quantum, 131_072; y
+	## = 229_376 + 273 = 229_649.
+	## Buoyancy (stage 13b alone; the push of mercury in water is 3276 *
+	## 13_107_200 / 14_155_776 = 3033 and of water in mercury -3033): the
+	## three mercury particles, at vel_y 2^31 - 101, 2^31 - 3033 and 2^31 -
+	## 3034, end at the cap, 655_360, and the three waters, at -2^31 + 100,
+	## -2^31 + 3032 and -2^31 + 3033, at -655_360 (a sum in one word wraps
+	## for the first two of each and reads the other cap).
+	## The blend (stage 13 alone; FLIP 19 / 20, PIC 1 / 20; the field 2^31
+	## - 1 on x and -2^31 on y over a saved field of 0). Particle 0, vel (1,
+	## -1): x is 1 + (2^31 - 1) * 19 / 20 + (2^31 - 2) / 20 = 1 +
+	## 2_040_109_464 + 107_374_182 = 2_147_483_647 and y is -1 - 2^31 * 19 /
+	## 20 - (2^31 - 1) / 20 = -1 - 2_040_109_465 - 107_374_182 =
+	## -2_147_483_648, the two ends of a word; particle 1, vel (0, 0):
+	## 2_147_483_646 and -2_147_483_647; all four are stored at the cap,
+	## 655_360 and -655_360.
+	## The blend's product (stage 13 alone; the new fields 0 over saved
+	## fields of -113_025_456 on x and 113_025_456 on y; vel (-112_925_456,
+	## 112_925_456)). On x the difference is 113_025_456 and its product
+	## with 19 is 2_147_483_664, 17 past a signed word; over 20 it is
+	## 107_374_183 (4 left). The pull is 0 - -112_925_456 = 112_925_456,
+	## over 20 it is 5_646_272 (16 left). The blend is -112_925_456 +
+	## 107_374_183 + 5_646_272 = 94_999, inside the cap and above the rest
+	## speed, and y is its mirror, -94_999 (a product formed in one word
+	## reads -2_147_483_632, over 20 by orientation -107_374_181, and the
+	## blend -214_653_365 is stored at -655_360).
+	## The surface (stage 15 alone): both bubbles convert and die. Entry 5
+	## (cell 0, steam) held 2^31 - 1 - 131_072 and takes 131_072: 2^31 - 1;
+	## its energy (2^31 - 2, 2^32 - 1) takes 1: the low word wraps to 0 and
+	## the high word reads 2^31 - 1. Entry 14 (cell 1, steam) takes 131_072
+	## and, on a low word of 2^31 + 1, an energy of 2^31 - 1: the low word
+	## wraps to 0 and the high word reads 1.
+	## The spigot (alone, at tick 0 and substep 0): the total 2^31 - 1 + 11
+	## = 2_147_483_658 over 12 is 178_956_971 and a carry of 6; 178_956_971
+	## = 1365 * 131_072 + 43_691, so 1365 full particles and one of 43_691,
+	## live 1366; the amount sum is 178_956_971; a full particle of water
+	## enters at 4_800_512 / 8 = 600_064 and the last at 4_800_512 * 43_691
+	## / 2^20 = 200_022 (209_739_169_792 over 1_048_576, 901_120 left), so
+	## the energy sum is 1365 * 600_064 + 200_022 = 819_287_382 (a total
+	## formed signed is negative and spawns nothing of this).
+	## The substep after a load (7x7, the particle at (229_376, 163_840)
+	## with vel_y 2^31 - 1 in an AIR cell nothing carries): stage 13 leaves
+	## it, stage 14's gravity clamps to 655_360, the step is 54_613 with a
+	## carry of 4: y = 218_453.
+	## Break: form a sum in one word, divide the spigot's total signed, or
+	## drop the carry of a low word that wraps.
+	var gravity := _after("gravity_at_a_words_ends")
+	var buoyancy := _after("buoyancy_at_a_words_ends")
+	var blend := _after("blend_at_a_words_ends")
+	var product := _after("blend_products_past_a_word")
+	var surface := _after("surface_sums_at_a_words_end")
+	var spigot := _after("spigot_unsigned_total")
+	var loaded := _after("gravity_after_a_load")
+	var found := (gravity != null and buoyancy != null and blend != null and product != null and surface != null and spigot != null
+		and loaded != null)
+	var got: Array[int] = []
+	if found:
+		for i in range(6):
+			got.append_array(_six(gravity, i))
+		for i in range(6):
+			got.append(buoyancy.particle(i, LiquidConstants.W_VEL_Y))
+		got.append_array([blend.particle(0, LiquidConstants.W_VEL_X), blend.particle(0, LiquidConstants.W_VEL_Y),
+			blend.particle(1, LiquidConstants.W_VEL_X), blend.particle(1, LiquidConstants.W_VEL_Y),
+			LiqG2p._blend(1, I32_MAX, 0), LiqG2p._blend(-1, I32_MIN, 0), LiqG2p._blend(0, I32_MAX, 0), LiqG2p._blend(0, I32_MIN, 0)])
+		got.append_array([product.particle(0, LiquidConstants.W_VEL_X), product.particle(0, LiquidConstants.W_VEL_Y)])
+		got.append_array([surface.escaped_amount[5], surface.escaped_energy_hi[5], surface.escaped_energy_lo[5], surface.escaped_amount[14],
+			surface.escaped_energy_hi[14], surface.escaped_energy_lo[14], surface.particle(0, LiquidConstants.W_AMOUNT),
+			surface.particle(1, LiquidConstants.W_AMOUNT), surface.particle(0, LiquidConstants.W_ENERGY), surface.particle(1, LiquidConstants.W_ENERGY)])
+		var carry: int = spigot.spigot["carry"]
+		got.append_array([spigot.live, carry, spigot.spigot_amount, spigot.spigot_energy, spigot.particle(0, LiquidConstants.W_AMOUNT),
+			spigot.particle(1365, LiquidConstants.W_AMOUNT), spigot.particle(0, LiquidConstants.W_ENERGY),
+			spigot.particle(1365, LiquidConstants.W_ENERGY)])
+		got.append_array(_six(loaded, 0))
+	var cap := 655_360
+	var expected: Array[int] = [
+		32_768, 152_917, 0, cap, 0, 4,
+		98_304, 152_917, 0, cap, 0, 4,
+		163_840, 152_917, 0, cap, 0, 4,
+		229_376, 43_691, 0, -cap, 0, -4,
+		327_679, 98_577, 0, 3276, 0, 0,
+		131_072, 229_649, 0, 3276, 0, 0,
+		cap, cap, cap, -cap, -cap, -cap,
+		cap, -cap, cap, -cap, I32_MAX, I32_MIN, 2_147_483_646, -2_147_483_647,
+		94_999, -94_999,
+		I32_MAX, I32_MAX, 0, 131_072, 1, 0, 0, 0, 0, 0,
+		1366, 6, 178_956_971, 819_287_382, 131_072, 43_691, 600_064, 200_022,
+		229_376, 218_453, 0, cap, 0, 4,
+	]
+	var ok := found and got == expected
+	var msg := "expected [the six words of the gravity state's six particles; the buoyancy state's six vel_y; the blend's four stored velocities and its four sums before the cap; the velocity the blend whose products pass a word stores; the surface's amount, high and low words of entries 5 and 14 and the two bubbles' amounts and energies; the spigot's live, carry, amount sum, energy sum and the amounts and energies of its first and last particles; the six words of the loaded particle after its substep] = %s; got every case %s, %s" % [
+		str(expected), str(found), str(got)]
+	return H.result("edge_states_twin_values_particles", ok, msg)

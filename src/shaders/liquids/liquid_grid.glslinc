@@ -26,8 +26,9 @@
 //   LIQUID_GRID_PARTICLES  `particles`: cell_of_particle;
 //   LIQUID_GRID_SUPPORT    `particles`, `dominant`, `fill_all`, `obstacle`
 //                          and `substance_density`, with
-//                          LIQUID_GRID_PARTICLES: is_majority,
-//                          carried_below, supported, rests_in_medium;
+//                          LIQUID_GRID_PARTICLES: dominant_of,
+//                          is_majority, carried_below, supported,
+//                          rests_in_medium;
 //   LIQUID_GRID_DRIVER     the scalars' block `sc` and `driver`:
 //                          flag_word, sleeps, idle. Every stage of a
 //                          substep turns it on: its main returns at once
@@ -94,18 +95,23 @@ const int HALF = 32768;
 const int FRAC_MASK = 65535;
 // The words of the substep driver's buffer, `driver`
 // (LiquidSubstepDriver): the twin's _asleep and _woken, held on the device
-// as such; the fault that halts the substeps and the spigot's mark of a
-// spawn it refused; and the two counters, two words each.
+// as such; the fault that halts the substeps and the spigot's mark of
+// what its stage did in the substep (MARK_RAN when it ran, MARK_REFUSED
+// when it refused a spawn the dispatches did not cover; 0 while it has
+// not run); and the two counters, two words each.
 const int D_ASLEEP = 0;
 const int D_WOKEN = 1;
 const int D_FAULT = 2;
-const int D_SPAWN_REFUSED = 3;
+const int D_SPIGOT_MARK = 3;
 const int D_RUN_LO = 4;
 const int D_RUN_HI = 5;
 const int D_SKIPPED_LO = 6;
 const int D_SKIPPED_HI = 7;
+const int MARK_RAN = 1;
+const int MARK_REFUSED = 2;
 const int FAULT_LIVE = 1;
 const int FAULT_SPAWN = 2;
+const int FAULT_UNRECORDED = 4;
 
 // LiqWallZero.kept: whether a face between cells of types a and b keeps
 // its velocity, at least one side TYPE_FLUID and neither side TYPE_WALL.
@@ -180,9 +186,22 @@ int cell_of_particle(int i) {
 
 #ifdef LIQUID_GRID_SUPPORT
 
+// The dominant substance of cell c as an id of the substance table,
+// dominant[c] held to 0 .. sub_cap - 1 where it is read (the review of
+// plan Task 20, M2): every stage that reads the word reads it through
+// here, as the sort holds its starts and flag_word() the flag. In a
+// substep stage 3 has written the word before any reader and it is an id,
+// so the clamp changes nothing; a stage run alone on an uploaded state
+// may find any word there (the twin stops on it with an index error), and
+// then reads the table at the id the word clamps to and no word outside
+// it.
+int dominant_of(int c) {
+    return clamp(dominant[c], 0, k.sub_cap - 1);
+}
+
 // LiqBuoyancy.is_majority
 bool is_majority(int i) {
-    return particles[i * PARTICLE_WORDS + W_SUBSTANCE] == dominant[cell_of_particle(i)];
+    return particles[i * PARTICLE_WORDS + W_SUBSTANCE] == dominant_of(cell_of_particle(i));
 }
 
 // LiqBuoyancy.carried_below
@@ -194,14 +213,14 @@ bool carried_below(int i) {
     if (fill_all[below] < FRAC_ONE) {
         return false;
     }
-    return substance_density[dominant[below]] >= substance_density[particles[i * PARTICLE_WORDS + W_SUBSTANCE]];
+    return substance_density[dominant_of(below)] >= substance_density[particles[i * PARTICLE_WORDS + W_SUBSTANCE]];
 }
 
 // LiqBuoyancy.supported
 bool supported(int i) {
     int c = cell_of_particle(i);
     int rho_self = substance_density[particles[i * PARTICLE_WORDS + W_SUBSTANCE]];
-    int rho_amb = substance_density[dominant[c]];
+    int rho_amb = substance_density[dominant_of(c)];
     if (rho_self == rho_amb) {
         return false;
     }
@@ -218,7 +237,7 @@ bool supported(int i) {
     if (fill_all[dest] < FRAC_ONE) {
         return false;
     }
-    return substance_density[dominant[dest]] <= rho_self;
+    return substance_density[dominant_of(dest)] <= rho_self;
 }
 
 // LiqBuoyancy.rests_in_medium

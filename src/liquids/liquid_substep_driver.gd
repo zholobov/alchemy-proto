@@ -28,13 +28,17 @@ extends RefCounted
 ##     one answer;
 ##   - on the CPU, across calls (skips_call). A call is not dispatched at
 ##     all when the CPU knows the solver asleep, not woken and the spigot
-##     off. It knows the wake exactly (it sets it, and a call it recorded
-##     has consumed it) and the verdict from the last time it read the
-##     words (take_words; the boundary's readback will feed it, plan Task
-##     21): a call that was recorded ran substeps whose verdict the CPU
-##     has not read, so its verdict is unknown and the next call is
-##     recorded, the device deciding. The substeps of a call skipped here
-##     are counted here (skipped_here) and added to the device's count.
+##     off. It knows the wake (it sets it, and a call it recorded has
+##     consumed it: a recorded call runs a substep, which clears it; the
+##     one exception is a call a fault halted, after which the device
+##     keeps its wake while the CPU's copy is cleared, harmlessly, since
+##     the verdict is then unknown until a read takes both words) and the
+##     verdict from the last time it read the words (take_words; the
+##     boundary's readback will feed it, plan Task 21): a call that was
+##     recorded ran substeps whose verdict the CPU has not read, so its
+##     verdict is unknown and the next call is recorded, the device
+##     deciding. The substeps of a call skipped here are counted here
+##     (skipped_here) and added to the device's count.
 ## An upload sets the device's two words as the twin's driver has them
 ## (take_state, upload_words): a fresh twin is awake and not woken.
 ##
@@ -50,33 +54,42 @@ extends RefCounted
 ## does not run on: the call's opening check (liq_turn.glsl, part 0) sets
 ## D_FAULT when the device holds more particles than the call's
 ## dispatches cover, the spigot's stage appends nothing it is not covered
-## for and marks D_SPAWN_REFUSED, which the turn makes a fault, and every
-## stage of every substep returns at once while D_FAULT is set. The fault
-## is the CPU's to read (take_words returns it in words) and to clear:
-## the solver clears it on the device once it has reported it, and an
-## upload clears it.
+## for and leaves MARK_REFUSED in D_SPIGOT_MARK, which the turn makes a
+## fault, and every stage of every substep returns at once while D_FAULT
+## is set. And the other way round (ruling R112 of 2026-11-11): the
+## spigot's stage leaves MARK_RAN whenever it ran with the device's
+## spigot on, and a substep that ran with the device's spigot on and no
+## mark, its dispatches holding no spigot stage because the CPU's copy of
+## `on` was off, is made a fault by its turn too (FAULT_UNRECORDED): a
+## spawn the CPU did not record is as loud as one it could not cover. The
+## fault is the CPU's to read (take_words returns it in words) and to
+## clear: the solver clears it on the device once it has reported it, and
+## an upload clears it.
 
 ## The words of the device's driver buffer.
 const WORDS := 8
 const D_ASLEEP := 0
 const D_WOKEN := 1
 const D_FAULT := 2
-const D_SPAWN_REFUSED := 3
+const D_SPIGOT_MARK := 3
 const D_RUN_LO := 4
 const D_RUN_HI := 5
 const D_SKIPPED_LO := 6
 const D_SKIPPED_HI := 7
-## The words an upload writes: the verdict, the wake, and the fault and
-## the spigot's mark cleared. The counters count since setup and stay.
-const UPLOAD_WORDS := 4
+## The spigot's mark of a substep (D_SPIGOT_MARK): its stage ran with the
+## device's spigot on, or it refused a spawn the dispatches did not
+## cover; 0 while the stage has not run in the substep. The turn reads it
+## and clears it.
+const MARK_RAN := 1
+const MARK_REFUSED := 2
 ## The fault's bits: the device held more particles than the dispatches
-## of a call covered; the spigot would have appended more than they did.
+## of a call covered; the spigot would have appended more than they did;
+## a substep ran with the device's spigot on and no spigot stage among
+## its dispatches.
 const FAULT_LIVE := 1
 const FAULT_SPAWN := 2
+const FAULT_UNRECORDED := 4
 
-## The twin's test switch of P5: false runs every substep whatever the
-## verdict.
-var skip_enabled := true
 ## The CPU's copy of the live count: the slots the particle dispatches
 ## cover.
 var live := 0
@@ -143,9 +156,10 @@ func take_verdict(p_asleep: bool) -> void:
 	asleep_known = true
 
 
-func skips_call() -> bool:
+func skips_call(skip_enabled: bool) -> bool:
 	## Whether a call is skipped without a dispatch: the twin's test, on a
-	## verdict the CPU knows.
+	## verdict the CPU knows. `skip_enabled` is the twin's test switch of
+	## P5, the solver's (false runs every substep whatever the verdict).
 	return skip_enabled and asleep_known and asleep and not woken and not spigot_on
 
 
@@ -160,7 +174,16 @@ func lives_of_call(count: int) -> PackedInt32Array:
 	## count as it stands with the spigot off, and with it on the count
 	## grown by the law (spawned) from the rate and the carry as they
 	## stand. Nothing of the driver changes: call_recorded does that.
-	var lives := PackedInt32Array()
+	return _stepped(count).slice(0, count)
+
+
+func _stepped(count: int) -> PackedInt32Array:
+	## The law stepped through `count` substeps from the driver as it
+	## stands, the one place it is stepped: the live count after each
+	## substep's spawn, then, as the last entry, the carry the last
+	## substep leaves. lives_of_call reads the counts and spawn_recorded
+	## commits the last count and the carry.
+	var stepped := PackedInt32Array()
 	var at := live
 	var carry := spigot_carry
 	for _k in range(count):
@@ -168,8 +191,9 @@ func lives_of_call(count: int) -> PackedInt32Array:
 			var step := spawned(spigot_rate, carry)
 			at += step[0]
 			carry = step[1]
-		lives.append(at)
-	return lives
+		stepped.append(at)
+	stepped.append(carry)
+	return stepped
 
 
 func call_recorded(count: int) -> void:
@@ -183,13 +207,14 @@ func call_recorded(count: int) -> void:
 
 func spawn_recorded(count: int) -> void:
 	## The live count and the carry after the spigot's stage of `count`
-	## substeps was recorded: moved on by the law (spawned) while the
-	## spigot is on, as they stand while it is off.
-	for _k in range(count):
-		if spigot_on:
-			var step := spawned(spigot_rate, spigot_carry)
-			live += step[0]
-			spigot_carry = step[1]
+	## substeps was recorded: moved on by the law (_stepped) while the
+	## spigot is on, as they stand while it is off; nothing for a count of
+	## 0.
+	if count <= 0:
+		return
+	var stepped := _stepped(count)
+	live = stepped[count - 1]
+	spigot_carry = stepped[count]
 
 
 func turn_recorded() -> void:
@@ -202,8 +227,9 @@ func turn_recorded() -> void:
 
 
 func upload_words() -> PackedInt32Array:
-	## The first UPLOAD_WORDS words of the device's driver buffer as an
-	## upload writes them: the verdict, the wake, no fault, no mark.
+	## The first four words of the device's driver buffer as an upload
+	## writes them: the verdict, the wake, no fault, no mark of the
+	## spigot's. The counters after them count since setup and stay.
 	return PackedInt32Array([1 if asleep else 0, 1 if woken else 0, 0, 0])
 
 
@@ -218,6 +244,8 @@ func take_words(words: PackedInt32Array) -> String:
 		faults.append("the device holds more particles than the dispatches covered")
 	if words[D_FAULT] & FAULT_SPAWN != 0:
 		faults.append("the spigot would have appended more particles than the dispatches covered")
+	if words[D_FAULT] & FAULT_UNRECORDED != 0:
+		faults.append("the device's spigot is on and the substep's dispatches held no spigot stage")
 	return "; ".join(faults)
 
 

@@ -75,7 +75,7 @@ layout(set = 0, binding = 23, std430) restrict readonly buffer Driver { int driv
 #define LIQUID_GRID_SUPPORT
 #define LIQUID_GRID_DRIVER
 #include "liquid_grid.glslinc"
-// include-hash liquid_grid.glslinc bb447c27d30bd8edae635c5b0d0d3e9d
+// include-hash liquid_grid.glslinc 1d1a6c0e5ff9d0defa270c34862ebb5b
 
 // LiqP2g.run for particle i: LiqP2g._scatter on each lattice, LiqP2g._add
 // for every face of the stencil that exists, then the cell's sums.
@@ -144,7 +144,7 @@ void mass_of(int i) {
         return;
     }
     int c = cell_of_particle(i);
-    int sub = rests_in_medium(i) ? dominant[c] : particles[base + W_SUBSTANCE];
+    int sub = rests_in_medium(i) ? dominant_of(c) : particles[base + W_SUBSTANCE];
     int mass_hi;
     uint mass_lo;
     mul64(amount, substance_density[sub], mass_hi, mass_lo);

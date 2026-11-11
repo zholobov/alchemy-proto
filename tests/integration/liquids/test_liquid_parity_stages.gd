@@ -68,7 +68,8 @@ extends RefCounted
 ##    an even count and after an odd one the result is in p, p_next holds
 ##    what the twin's holds, and the second solve starts from where the
 ##    first left.
-## 9. The edges (Task 19's fix round 1, the review's M2). Each of stages 8
+## 9. The edges (Task 19's fix round 1, the review's M2; Task 20's fix
+##    round 1, the reviews' M1, M5 and M7). Each of stages 8
 ##    to 11 alone, the twin's class against run_stage or run_jacobi, on
 ##    states at the edge of what its twin class takes
 ##    (LiquidEdgeStates.cases, laid by hand: no scene stands there): the
@@ -80,7 +81,19 @@ extends RefCounted
 ##    four words at the ends of the range, weights of 2^31 - 1 with
 ##    pressures at both ends, the gradient's quotient at 2^31 - 1, and
 ##    stage 9's rule that an AIR side stands at p = 0 whatever its word
-##    holds. Every case must stand at its edge and be changed by the
+##    holds. And the particle stages at the ends of a word, where an
+##    uploaded or loaded velocity may stand though no stage stores one:
+##    stage 14's gravity and stage 13b's push on a velocity within the
+##    term of an end of a word (ruling R111: the stage compares before it
+##    adds, so that the word it stores is the twin's 64-bit clamp), the
+##    first through a whole substep after a load too; stage 14's totals
+##    at both ends; stage 13's blend at both ends, and its product of a
+##    difference and FLIP_NUM past a signed word with the blend inside the
+##    cap (at the ends the cap stores the same word whatever the product
+##    was formed in); stage 15's sums at the
+##    end of a word; and the spigot's total formed unsigned, at the
+##    largest rate a word holds with the largest carry, 1366 particles in
+##    one substep. Every case must stand at its edge and be changed by the
 ##    twin's class (the vacuity guard; tests/unit/test_liquid_edge_states.gd
 ##    derives the twin's values by hand). Three kinds of state the twin
 ##    and the device answer differently are not parity states, and
@@ -110,7 +123,27 @@ extends RefCounted
 ##    fixture's tally against its MUST_SEE), and the twin's class must
 ##    change every case but the two that have nothing to do, which it
 ##    must leave (tests/unit/test_liquid_particle_states.gd derives the
-##    twin's values by hand).
+##    twin's values by hand). And the stage's range (Task 20's fix round
+##    1, the tests review's I1): what makes a particle dispatch the
+##    twin's loop is its bound by the device's `live`, and the slots past
+##    it are no state, so each case of stages 13, 13b, 14 and 15 is run a
+##    second time on its own state with no particle, uploaded over the
+##    case's particles, which then lie past `live` and look alive: the
+##    device must hand the state back as the twin leaves it, the changed
+##    words clear and the escaped sums as they were. The spigot's cases
+##    are laid over slots that hold words: a spawn writes all sixteen
+##    words of its slot.
+## 11. The dominant substance is held where it is read (Task 20's fix
+##    round 1, the source review's M2). `dominant` is scratch stage 3
+##    writes before any reader of a substep, but a stage run alone reads
+##    what an upload left there, and the word indexes the substance table.
+##    Each of the mass stage and stages 13, 13b and 14 alone on a state
+##    whose every word of `dominant` lies outside the table
+##    (LiquidParticleStates.dominant_state): the device equals the twin's
+##    class run on the state with the words held to the table's ids,
+##    which is what the grid include's dominant_of reads
+##    (tests/unit/test_liquid_particle_states.gd derives the values and
+##    shows that each end of the clamp decides).
 ## Break: a stage's shader writes one word more or less than its twin,
 ## rounds a signed quotient another way, drops a carry, reads a
 ## neighbour's cell for its own, keeps a face the twin zeroes, sorts no
@@ -122,8 +155,12 @@ extends RefCounted
 ## rule or a threshold with the other comparison, clamps before the rest
 ## rule, pushes a supported particle, tests a wall for a zero step,
 ## searches the push-out's neighbours in another order, drops the escaped
-## energy's carry, loses the spigot's remainder or its carry, or keys a
-## spread draw by the low words alone.
+## energy's carry, loses the spigot's remainder or its carry, keys a
+## spread draw by the low words alone, runs a particle stage on the slots
+## past `live`, leaves a word of a spawned particle's slot as it was,
+## adds a velocity and its term in one word, forms the spigot's total
+## signed, or holds the dominant substance to another range than the
+## table's.
 
 const L := preload("res://tests/unit/liquid_test_helpers.gd")
 const H := preload("res://tests/unit/cell_test_helpers.gd")
@@ -136,6 +173,9 @@ const LISTED := 8
 ## what stages 1 to 7 met is read on the state after them (seen_in), and
 ## the tally of stages 8 to 12 runs those stages on from it (seen_later).
 const SEEN_AFTER := 10
+## The seed of the words clause 10 leaves in the slots past a spigot
+## case's particles (LiquidParity.stale_fill).
+const STALE_SEED := 2011
 ## The counts of sweeps clause 8 runs the pressure solve at, and the
 ## states it runs them on.
 const JACOBI_COUNTS: Array[int] = [0, 1, 2, 3, LiquidConstants.JACOBI_ITERATIONS - 1, LiquidConstants.JACOBI_ITERATIONS + 1]
@@ -199,64 +239,64 @@ static func seen_in(e: LiquidState, seen: Dictionary) -> void:
 	## sum, no weight, and whether the wall zero keeps it.
 	for i in range(e.live):
 		if e.particle(i, LiquidConstants.W_AMOUNT) == 0:
-			_count(seen, "a dead particle")
+			LiquidParity.count(seen, "a dead particle")
 			continue
 		var kind := e.particle(i, LiquidConstants.W_KIND)
 		if kind == LiquidConstants.KIND_GAS:
-			_count(seen, "a gas particle")
+			LiquidParity.count(seen, "a gas particle")
 		elif kind == LiquidConstants.KIND_SEDIMENT:
-			_count(seen, "a sediment particle")
+			LiquidParity.count(seen, "a sediment particle")
 		if e.obstacle[e.cell_of_particle(i)] == 1:
-			_count(seen, "a particle in an obstacle cell")
+			LiquidParity.count(seen, "a particle in an obstacle cell")
 		if LiqBuoyancy.is_majority(e, i):
-			_count(seen, "a particle of its cell's majority")
+			LiquidParity.count(seen, "a particle of its cell's majority")
 			continue
-		_count(seen, "a supported minority particle" if LiqBuoyancy.supported(e, i) else "an unsupported minority particle")
+		LiquidParity.count(seen, "a supported minority particle" if LiqBuoyancy.supported(e, i) else "an unsupported minority particle")
 		var c := e.cell_of_particle(i)
 		var rho_self := e.substance_density[e.particle(i, LiquidConstants.W_SUBSTANCE)]
 		var rho_amb := e.substance_density[e.dominant[c]]
 		if rho_self > rho_amb:
 			var below := c + e.width
 			if below >= e.cell_count:
-				_count(seen, "a sinking minority in the bottom row")
+				LiquidParity.count(seen, "a sinking minority in the bottom row")
 			elif e.obstacle[below] == 1:
-				_count(seen, "a sinking minority over an obstacle")
+				LiquidParity.count(seen, "a sinking minority over an obstacle")
 			elif e.fill_all[below] < ONE:
-				_count(seen, "a sinking minority over a cell that is not full")
+				LiquidParity.count(seen, "a sinking minority over a cell that is not full")
 			else:
-				_count(seen, "a sinking minority over a full cell")
+				LiquidParity.count(seen, "a sinking minority over a full cell")
 		elif rho_self < rho_amb:
 			var above := c - e.width
 			if above < 0:
-				_count(seen, "a rising minority in the top row")
+				LiquidParity.count(seen, "a rising minority in the top row")
 			elif e.obstacle[above] == 1:
-				_count(seen, "a rising minority under an obstacle")
+				LiquidParity.count(seen, "a rising minority under an obstacle")
 			elif kind != LiquidConstants.KIND_GAS and e.fill_all[above] < LiquidConstants.FLUID_FILL_Q:
-				_count(seen, "a rising condensed minority under an AIR cell")
+				LiquidParity.count(seen, "a rising condensed minority under an AIR cell")
 			elif e.fill_all[above] < ONE:
-				_count(seen, "a rising minority under a cell that is not full")
+				LiquidParity.count(seen, "a rising minority under a cell that is not full")
 			else:
-				_count(seen, "a rising minority under a full cell")
+				LiquidParity.count(seen, "a rising minority under a full cell")
 	for c in range(e.cell_count):
 		if e.obstacle[c] == 1:
-			_count(seen, "an obstacle cell")
+			LiquidParity.count(seen, "an obstacle cell")
 		if e.type[c] == LiquidConstants.TYPE_FLUID:
 			if c < e.width:
-				_count(seen, "a FLUID cell in the top row")
+				LiquidParity.count(seen, "a FLUID cell in the top row")
 			elif e.obstacle[c - e.width] == 1 and e.fill_all[c] < ONE:
-				_count(seen, "a FLUID cell under an obstacle and under the target")
+				LiquidParity.count(seen, "a FLUID cell under an obstacle and under the target")
 			if e.fill_all[c] > ONE:
-				_count(seen, "a FLUID cell above the target")
+				LiquidParity.count(seen, "a FLUID cell above the target")
 			elif e.fill_all[c] < ONE and LiqDivergence.at_free_surface(e, c):
-				_count(seen, "a FLUID cell at a free surface")
+				LiquidParity.count(seen, "a FLUID cell at a free surface")
 			elif e.fill_all[c] < ONE:
-				_count(seen, "a FLUID cell under the target that is pulled on")
+				LiquidParity.count(seen, "a FLUID cell under the target that is pulled on")
 		elif e.type[c] == LiquidConstants.TYPE_AIR and e.cell_amount_all[c] > 0:
-			_count(seen, "an AIR cell that holds particles")
+			LiquidParity.count(seen, "an AIR cell that holds particles")
 		if e.cell_energy_hi[c] != 0:
-			_count(seen, "a cell's energy past one word")
+			LiquidParity.count(seen, "a cell's energy past one word")
 		if e.cell_start[c + 1] - e.cell_start[c] > LiquidConstants.MERGE_ABOVE:
-			_count(seen, "a run longer than MERGE_ABOVE")
+			LiquidParity.count(seen, "a run longer than MERGE_ABOVE")
 		var best := 0
 		var ties := 0
 		for sub in range(e.sub_cap):
@@ -267,24 +307,20 @@ static func seen_in(e: LiquidState, seen: Dictionary) -> void:
 			elif a == best and a > 0:
 				ties += 1
 		if ties > 1:
-			_count(seen, "a tie for a cell's dominant substance")
+			LiquidParity.count(seen, "a tie for a cell's dominant substance")
 	for pair: Array in [[e.acc_u_hi, e.acc_u_w], [e.acc_v_hi, e.acc_v_w]]:
 		var hi: PackedInt32Array = pair[0]
 		var weight: PackedInt32Array = pair[1]
 		for f in range(hi.size()):
 			if hi[f] != 0 and hi[f] != -1:
-				_count(seen, "a face sum past one word")
+				LiquidParity.count(seen, "a face sum past one word")
 			if hi[f] < 0:
-				_count(seen, "a negative face sum")
+				LiquidParity.count(seen, "a negative face sum")
 			if weight[f] == 0:
-				_count(seen, "a face with no weight")
+				LiquidParity.count(seen, "a face with no weight")
 	for y in range(e.height):
 		for x in range(e.width + 1):
-			_count(seen, "a face the wall zero keeps" if LiqWallZero.u_kept(e, x, y) else "a face the wall zero clears")
-
-
-static func _count(seen: Dictionary, what: String) -> void:
-	seen[what] = int(seen.get(what, 0)) + 1
+			LiquidParity.count(seen, "a face the wall zero keeps" if LiqWallZero.u_kept(e, x, y) else "a face the wall zero clears")
 
 
 static func _faces(e: LiquidState) -> Array[Array]:
@@ -367,41 +403,41 @@ static func seen_later(e: LiquidState, seen: Dictionary) -> void:
 			var c := y * w + x
 			if e.type[c] != fluid:
 				if e.p[c] != 0:
-					_count(seen, "a pressure left in a cell that is not FLUID")
+					LiquidParity.count(seen, "a pressure left in a cell that is not FLUID")
 				continue
 			if e.fill_liquid[c] == 0:
-				_count(seen, "a FLUID cell of gas alone")
+				LiquidParity.count(seen, "a FLUID cell of gas alone")
 			var t := LiqJacobi.terms(e, e.p, x, y)
 			for k in range(4):
 				var nx := x + LiqJacobi.DX[k]
 				var ny := y + LiqJacobi.DY[k]
 				var side := LiqWallZero.side_type(e, nx, ny)
 				if side == LiquidConstants.TYPE_WALL:
-					_count(seen, "a FLUID cell beside a wall or the grid's edge")
+					LiquidParity.count(seen, "a FLUID cell beside a wall or the grid's edge")
 				elif side == LiquidConstants.TYPE_AIR:
-					_count(seen, "a FLUID cell beside an AIR cell")
+					LiquidParity.count(seen, "a FLUID cell beside an AIR cell")
 				elif e.inv_rho[ny * w + nx] != e.inv_rho[c]:
-					_count(seen, "a FLUID cell beside a FLUID cell of another density")
+					LiquidParity.count(seen, "a FLUID cell beside a FLUID cell of another density")
 			if t[1] == 0:
-				_count(seen, "a FLUID cell with no neighbour in the solve")
+				LiquidParity.count(seen, "a FLUID cell with no neighbour in the solve")
 				continue
 			if absi(t[2]) > LiquidMath.MASK32:
-				_count(seen, "a weighted pressure sum past one word")
+				LiquidParity.count(seen, "a weighted pressure sum past one word")
 			var numerator := t[2] - e.div[c] * LiqJacobi.SCALE
 			if numerator < 0 and (-numerator) % t[1] != 0:
-				_count(seen, "a negative pressure sum that does not divide evenly")
+				LiquidParity.count(seen, "a negative pressure sum that does not divide evenly")
 			var delta := LiquidMath.div_oriented_i64(numerator, t[1]) - e.p[c]
 			if delta == 0:
-				_count(seen, "a pressure the sweep finds as it is")
+				LiquidParity.count(seen, "a pressure the sweep finds as it is")
 			elif absi(delta) <= LiquidConstants.P_SETTLE_Q:
-				_count(seen, "a pressure the stopping rule holds a quantum from its new value")
+				LiquidParity.count(seen, "a pressure the stopping rule holds a quantum from its new value")
 			else:
-				_count(seen, "a pressure the sweep writes")
+				LiquidParity.count(seen, "a pressure the sweep writes")
 	LiqJacobi.run(e, LiquidConstants.JACOBI_ITERATIONS)
-	_count(seen, "a solve that sets the changed flag" if e.changed[e.flag] == 1 else "a solve that leaves the changed flag clear")
+	LiquidParity.count(seen, "a solve that sets the changed flag" if e.changed[e.flag] == 1 else "a solve that leaves the changed flag clear")
 	for c in range(e.cell_count):
 		if e.p[c] < 0:
-			_count(seen, "a negative pressure")
+			LiquidParity.count(seen, "a negative pressure")
 	var faces := _faces(e)
 	for face in faces:
 		var is_u: bool = face[0]
@@ -417,17 +453,17 @@ static func seen_later(e: LiquidState, seen: Dictionary) -> void:
 		if here_fluid and there_fluid:
 			weight = (e.inv_rho[there] + e.inv_rho[here]) / 2
 			if e.inv_rho[there] != e.inv_rho[here]:
-				_count(seen, "a kept face between FLUID cells of two densities")
+				LiquidParity.count(seen, "a kept face between FLUID cells of two densities")
 		elif there_fluid:
 			weight = e.inv_rho[there]
-			_count(seen, "a kept face with AIR beyond it")
+			LiquidParity.count(seen, "a kept face with AIR beyond it")
 		else:
-			_count(seen, "a kept face with AIR before it")
+			LiquidParity.count(seen, "a kept face with AIR before it")
 		var step := ((e.p[here] if here_fluid else 0) - (e.p[there] if there_fluid else 0)) * weight
 		if absi(step) > LiquidMath.MASK32:
-			_count(seen, "a pressure step's product past one word")
+			LiquidParity.count(seen, "a pressure step's product past one word")
 		if step < 0 and (-step) % LiqGradient.SCALE != 0:
-			_count(seen, "a negative pressure step that does not divide evenly")
+			LiquidParity.count(seen, "a negative pressure step that does not divide evenly")
 	LiqGradient.run(e)
 	var before := [e.u.duplicate(), e.v.duplicate()]
 	LiqExtrapolate.run(e)
@@ -442,11 +478,11 @@ static func seen_later(e: LiquidState, seen: Dictionary) -> void:
 			continue
 		var held: PackedInt32Array = before[0 if is_u else 1]
 		var steps := _steps_to_kept(e, is_u, x, y, cols, rows)
-		_count(seen, ["a candidate face the first pass fills", "a candidate face the second pass fills", "a candidate face no pass reaches"][steps - 1])
+		LiquidParity.count(seen, ["a candidate face the first pass fills", "a candidate face the second pass fills", "a candidate face no pass reaches"][steps - 1])
 		if x == 0 or y == 0 or x == cols - 1 or y == rows - 1:
-			_count(seen, "a candidate face at the lattice's edge")
+			LiquidParity.count(seen, "a candidate face at the lattice's edge")
 		if (e.u if is_u else e.v)[f] != 0:
-			_count(seen, "an extrapolated face that is not 0")
+			LiquidParity.count(seen, "an extrapolated face that is not 0")
 		if steps != 1:
 			continue
 		var total := 0
@@ -458,9 +494,9 @@ static func seen_later(e: LiquidState, seen: Dictionary) -> void:
 				total += held[ny * cols + nx]
 				n += 1
 		if n == 4:
-			_count(seen, "a candidate face with four valid neighbours")
+			LiquidParity.count(seen, "a candidate face with four valid neighbours")
 		if total < 0 and (-total) % n != 0:
-			_count(seen, "a negative mean that does not divide evenly")
+			LiquidParity.count(seen, "a negative mean that does not divide evenly")
 	var copies := [e.u.duplicate(), e.v.duplicate()]
 	LiqViscosity.run(e)
 	for face in faces:
@@ -477,36 +513,36 @@ static func seen_later(e: LiquidState, seen: Dictionary) -> void:
 		var copy: PackedInt32Array = copies[0 if is_u else 1]
 		var no_liquid := e.cell_visc_w[a] + e.cell_visc_w[b] == 0
 		if no_liquid:
-			_count(seen, "a kept face with no liquid on either side")
+			LiquidParity.count(seen, "a kept face with no liquid on either side")
 		elif (e.cell_visc_w[a] > 0 and e.cell_visc_w[b] > 0
 				and LiquidMath.to_i64(e.cell_visc_hi[a], e.cell_visc_lo[a]) * e.cell_visc_w[b]
 				!= LiquidMath.to_i64(e.cell_visc_hi[b], e.cell_visc_lo[b]) * e.cell_visc_w[a]):
-			_count(seen, "a kept face between liquids of two viscosities")
+			LiquidParity.count(seen, "a kept face between liquids of two viscosities")
 		var gain := (e.u if is_u else e.v)[f] - copy[f]
 		if gain > 0:
-			_count(seen, "a face the viscosity raises")
+			LiquidParity.count(seen, "a face the viscosity raises")
 		elif gain < 0:
-			_count(seen, "a face the viscosity lowers")
+			LiquidParity.count(seen, "a face the viscosity lowers")
 		var laplacian := -4 * copy[f]
 		for k in range(4):
 			var nx := x + LiqViscosity.DX[k]
 			var ny := y + LiqViscosity.DY[k]
 			if nx < 0 or ny < 0 or nx >= cols or ny >= rows:
-				_count(seen, "a Laplacian at the lattice's edge")
+				LiquidParity.count(seen, "a Laplacian at the lattice's edge")
 				continue
 			laplacian += copy[ny * cols + nx]
 			if copy[ny * cols + nx] != 0 and _face_candidate(e, is_u, nx, ny):
-				_count(seen, "a Laplacian that reads an extrapolated face")
+				LiquidParity.count(seen, "a Laplacian that reads an extrapolated face")
 		if no_liquid and absi(laplacian) >= LiqViscosity.RATE_DEN:
-			_count(seen, "a kept face with no liquid and a Laplacian past the rate's denominator")
+			LiquidParity.count(seen, "a kept face with no liquid and a Laplacian past the rate's denominator")
 		var product := LiqViscosity.face_viscosity(e, a, b) * laplacian
 		if product < 0 and (-product) % LiqViscosity.RATE_DEN != 0:
-			_count(seen, "a negative viscous product that does not divide evenly")
+			LiquidParity.count(seen, "a negative viscous product that does not divide evenly")
 	for face in faces:
 		var is_u: bool = face[0]
 		var f: int = face[3]
 		if not _face_kept(e, is_u, face[1], face[2]) and (e.u if is_u else e.v)[f] != 0:
-			_count(seen, "a face stage 12 zeroes")
+			LiquidParity.count(seen, "a face stage 12 zeroes")
 	LiqWallZero.run(e)
 
 
@@ -567,8 +603,10 @@ static func prepare() -> Dictionary:
 static func compare_edges(failures: PackedStringArray) -> Dictionary:
 	## Clause 9: every case of LiquidEdgeStates, the twin's class of its
 	## step on a copy against the device's on the upload (run_jacobi at
-	## the step's count of sweeps, or run_stage), compared in every array.
-	## One solver a shape. Returns the cases compared, those that do not
+	## the step's count of sweeps, or run_stage; for the whole substep the
+	## twin's driver against run_substeps, the device put where a fresh
+	## twin over the state stands), compared in every array.
+	## One solver a shape, set up at the fixture's seed. Returns the cases compared, those that do not
 	## stand at their edge or that the twin's class leaves unchanged (the
 	## vacuity guard) and whether every solver was released.
 	var solvers := {}
@@ -583,19 +621,26 @@ static func compare_edges(failures: PackedStringArray) -> Dictionary:
 		var shape := Vector2i(s.width, s.height)
 		if not solvers.has(shape):
 			var made := LiquidGpuSolver.new()
-			made.setup(s.width, s.height, L.props(), LiquidParityScenes.HAND_SEED)
+			made.setup(s.width, s.height, L.props(), LiquidEdgeStates.SEED)
 			solvers[shape] = made
 		var gpu: LiquidGpuSolver = solvers[shape]
 		if not gpu.available():
 			failures.append("edge %s: the solver has no device after setup" % case_name)
 			continue
 		var twin := LiquidParity.copy_of(s)
-		gpu.upload_state(twin)
-		LiquidEdgeStates.run_twin(twin, step)
-		if step.begins_with(LiquidEdgeStates.SWEEPS_PREFIX):
-			gpu.run_jacobi(int(step.trim_prefix(LiquidEdgeStates.SWEEPS_PREFIX)))
+		if step == LiquidEdgeStates.SUBSTEP:
+			# A whole substep after a load: the device where a fresh twin over the state stands, then one substep by each driver.
+			var over := LiquidParity.twin_over(twin, L.props(), LiquidEdgeStates.SEED, 0)
+			LiquidParity.stand_at(gpu, over)
+			over.run_substeps(0, 1)
+			gpu.run_substeps(0, 1)
 		else:
-			gpu.run_stage(step.trim_prefix(LiquidEdgeStates.STAGE_PREFIX))
+			gpu.upload_state(twin)
+			LiquidEdgeStates.run_twin(twin, step)
+			if step.begins_with(LiquidEdgeStates.SWEEPS_PREFIX):
+				gpu.run_jacobi(int(step.trim_prefix(LiquidEdgeStates.SWEEPS_PREFIX)))
+			else:
+				gpu.run_stage(step.trim_prefix(LiquidEdgeStates.STAGE_PREFIX))
 		var difference := LiquidParity.compare(twin, gpu.download_state())
 		compared += 1
 		if difference != "equal":
@@ -616,11 +661,24 @@ static func compare_cases(cases: Array[Dictionary], failures: PackedStringArray)
 	## its stage on a copy against the device's on the upload (run_stage at
 	## the case's substep), compared in every array and scalar. A solver a
 	## case, set up at the case's run seed and put at its tick
-	## (LiquidParity.stand_at over a fresh twin: awake, not woken). Returns
-	## the cases compared, those the twin's class changes that should stay
-	## or leaves that should change (the vacuity guard) and whether every
-	## solver was released.
+	## (LiquidParity.stand_at over a fresh twin: awake, not woken). Then
+	## the stage's range (Task 20's fix round 1, the tests review's I1):
+	## a particle stage is the twin's loop over the particles under `live`
+	## and no slot past it. For stages 13, 13b, 14 and 15 the case's state
+	## is uploaded again and then the same state with no particle, so that
+	## the device's slots past `live` still hold the case's particles, and
+	## the stage is run again: the twin's class leaves a state with no
+	## particle as it is, and the device must hand it back equal, the
+	## changed words clear and the escaped sums as they were. The spigot's
+	## cases are laid over slots that hold words (LiquidParity.stale_fill
+	## uploaded first): a spawn writes all sixteen words of its slot, so
+	## the appended particles are the twin's whatever the slots held.
+	## Returns the cases compared, the cases run again over stale slots,
+	## those the twin's class changes that should stay or leaves that
+	## should change (the vacuity guard) and whether every solver was
+	## released.
 	var compared := 0
+	var stale_checks := 0
 	var gaps := PackedStringArray()
 	var released := true
 	for row in cases:
@@ -636,6 +694,8 @@ static func compare_cases(cases: Array[Dictionary], failures: PackedStringArray)
 			failures.append("case %s: the solver has no device after setup" % case_name)
 			continue
 		var twin := LiquidParity.twin_over(LiquidParity.copy_of(s), L.props(), run_seed, tick)
+		if stage == LiquidParticleStates.SPIGOT:
+			gpu.upload_state(LiquidParity.stale_fill(s, STALE_SEED))
 		LiquidParity.stand_at(gpu, twin)
 		LiquidParticleStates.run_twin(twin.state, stage, tick, substep, run_seed)
 		gpu.run_stage(stage, substep)
@@ -646,9 +706,60 @@ static func compare_cases(cases: Array[Dictionary], failures: PackedStringArray)
 		var changed := LiquidParity.compare(s, twin.state) != "equal"
 		if changed == LiquidParticleStates.UNCHANGED.has(case_name):
 			gaps.append("%s: the twin's class %s" % [case_name, "changes it" if changed else "changes nothing"])
+		if stage != LiquidParticleStates.SPIGOT:
+			var emptied := LiquidParity.copy_of(s)
+			emptied.particles = PackedInt32Array()
+			emptied.live = 0
+			emptied.changed = PackedInt32Array([0, 0])
+			var left := LiquidParity.copy_of(emptied)
+			LiquidParticleStates.run_twin(left, stage, tick, substep, run_seed)
+			gpu.upload_state(LiquidParity.copy_of(s))
+			gpu.upload_state(emptied)
+			gpu.run_stage(stage, substep)
+			var stale := LiquidParity.compare(left, gpu.download_state())
+			stale_checks += 1
+			if stale != "equal":
+				failures.append("case %s, stage %s over the case's stale slots: %s" % [case_name, stage, stale])
+			if s.live == 0 or LiquidParity.compare(emptied, left) != "equal":
+				gaps.append("%s: the case holds no particle to leave stale, or the twin's class changes the state with no particle" % case_name)
 		gpu.cleanup()
 		released = released and not gpu.available()
-	return {"compared": compared, "gaps": gaps, "released": released}
+	return {"compared": compared, "stale": stale_checks, "gaps": gaps, "released": released}
+
+
+static func compare_dominant(failures: PackedStringArray) -> Dictionary:
+	## Clause 11: each stage that reads a cell's dominant substance, run
+	## alone on the dominant state (LiquidParticleStates.dominant_state),
+	## whose `dominant` holds full words. The twin's class runs on the
+	## state with the words held to the table's ids (dominant_held), which
+	## is what the device's stages read through dominant_of, and its
+	## result, with the full words put back, is compared with the device's
+	## in every array and scalar. Returns the stages compared, the words of
+	## the state that lie outside the table and whether the solver was
+	## released.
+	var raw := LiquidParticleStates.dominant_state()
+	var outside := 0
+	for c in range(raw.cell_count):
+		if raw.dominant[c] < 0 or raw.dominant[c] >= raw.sub_cap:
+			outside += 1
+	var gpu := LiquidGpuSolver.new()
+	gpu.setup(raw.width, raw.height, L.props(), LiquidParityScenes.HAND_SEED)
+	if not gpu.available():
+		failures.append("the dominant state: the solver has no device after setup")
+		return {"compared": 0, "outside": outside, "released": true}
+	var compared := 0
+	for stage in LiquidParticleStates.DOMINANT_STAGES:
+		var twin := LiquidParticleStates.dominant_held(raw, 0, raw.sub_cap - 1)
+		LiquidParticleStates.run_twin(twin, stage, 0, 0, LiquidParityScenes.HAND_SEED)
+		twin.dominant = raw.dominant.duplicate()
+		gpu.upload_state(LiquidParity.copy_of(raw))
+		gpu.run_stage(stage)
+		var difference := LiquidParity.compare(twin, gpu.download_state())
+		compared += 1
+		if difference != "equal":
+			failures.append("the dominant state, stage %s: %s" % [stage, difference])
+	gpu.cleanup()
+	return {"compared": compared, "outside": outside, "released": not gpu.available()}
 
 
 static func compare_stages(gpu: LiquidGpuSolver, input: LiquidState, label: String, failures: PackedStringArray) -> int:
@@ -758,7 +869,7 @@ static func compare_jacobi_counts(gpu: LiquidGpuSolver, input: LiquidState, labe
 
 
 static func check(prepared: Dictionary) -> Dictionary:
-	## The six clauses against what prepare built. The result carries,
+	## The clauses against what prepare built. The result carries,
 	## beside the name, the verdict and the message the runner prints
 	## (which lists the first differences), every difference found, under
 	## "differences", for a tool that looks for one of them.
@@ -826,9 +937,21 @@ static func check(prepared: Dictionary) -> Dictionary:
 	# 10: each particle stage alone on the states laid for it.
 	var alone := compare_cases(cases, failures)
 	var case_checks: int = alone["compared"]
+	var stale_checks: int = alone["stale"]
 	var case_gaps: PackedStringArray = alone["gaps"]
 	var cases_released: bool = alone["released"]
 	released = released and cases_released
+	var spigot_cases := 0
+	for row in cases:
+		if row["stage"] == LiquidParticleStates.SPIGOT:
+			spigot_cases += 1
+
+	# 11: each reader of a cell's dominant substance alone on a state whose words lie outside the table.
+	var held := compare_dominant(failures)
+	var dominant_checks: int = held["compared"]
+	var dominant_outside: int = held["outside"]
+	var dominant_released: bool = held["released"]
+	released = released and dominant_released
 	var logged := counter.logged()
 	OS.remove_logger(counter)
 
@@ -840,23 +963,28 @@ static func check(prepared: Dictionary) -> Dictionary:
 		and released and long_runs and stage_checks == count * scenes.size() and stage_checks > 0
 		and count_checks == JACOBI_COUNTS.size() * COUNT_STATES.size()
 		and edge_checks == LiquidEdgeStates.cases().size() and edge_checks > 0 and edge_gaps.is_empty()
-		and case_checks == cases.size() and case_checks > 0 and case_gaps.is_empty() and unmet.is_empty())
+		and case_checks == cases.size() and case_checks > 0 and case_gaps.is_empty() and unmet.is_empty()
+		and stale_checks == cases.size() - spigot_cases and stale_checks > 0 and spigot_cases > 0
+		and dominant_checks == LiquidParticleStates.DOMINANT_STAGES.size() and dominant_checks > 0 and dominant_outside > 0)
 	var shown := failures.slice(0, LISTED)
 	var msg := ("expected the solver's stages %s to be the twin's in the driver's order, every scene to show what it was chosen for, "
 		+ "the twin's stage list to give the driver's states, every branch stages 1 to 12 have to be met, no difference after any of the %d "
 		+ "stages of the %d states, the scatter to give the twin's runs in some order and the sort the twin's lists on runs of more than %d "
 		+ "particles and of the capacity's %d, the solve at the sweep counts %s twice in a row to equal the twin's on %s, each of stages 8 to "
-		+ "11 alone to equal its twin class on the %d states at the edges, each standing at its edge, each of stages 13 to 15 and the spigot's "
-		+ "alone to equal its twin class on the %d states laid for them with every one of their %d branches met, nothing logged and every "
+		+ "11 and 13 to 15, the spigot's stage and a whole substep alone to equal the twin's on the %d states at the edges, each standing at its edge, each of stages 13 to 15 and the spigot's "
+		+ "alone to equal its twin class on the %d states laid for them with every one of their %d branches met, each of stages 13 to 15 to leave the state alone over the case's stale slots and the spigot's to append the twin's particles over slots that hold words, "
+		+ "each of the %d stages that read a cell's dominant substance to equal its twin class, the words held to the table, on a state whose words lie outside it, nothing logged and every "
 		+ "solver released; got the twin's stages listed %s, scene gaps %s, driver %s, not met %s, %d difference(s)%s%s, %d stage "
 		+ "comparisons, %d solves at other counts, %d edge cases (off their edge or unchanged by the twin %s), %d particle-stage cases "
-		+ "(wrongly changed or unchanged %s; branches not met on them %s; %d of the %d met on the states' first inputs as well), the cell "
+		+ "(wrongly changed or unchanged %s; branches not met on them %s; %d of the %d met on the states' first inputs as well; %d run again over stale slots, %d of the spigot's over slots that hold words), "
+		+ "%d readers of the dominant substance on %d words outside the table, the cell "
 		+ "lists %s, logged %s, released %s") % [
 			str(LiquidDispatchPlan.SUBSTEP_STAGES), count, scenes.size(), 2 * LiquidConstants.MERGE_ABOVE,
 			LiquidGpuSolver.capacity_of(3, 3), str(JACOBI_COUNTS), str(COUNT_STATES), LiquidEdgeStates.cases().size(), cases.size(),
-			LiquidParticleStates.MUST_SEE.size(),
+			LiquidParticleStates.MUST_SEE.size(), LiquidParticleStates.DOMINANT_STAGES.size(),
 			str(listed), str(scene_gaps), str(drivers), str(unseen),
 			failures.size(), "" if failures.is_empty() else ", the first: ", "; ".join(shown), stage_checks, count_checks,
-			edge_checks, str(edge_gaps), case_checks, str(case_gaps), str(unmet), met_twice, LiquidParticleStates.MUST_SEE.size(), str(lists),
+			edge_checks, str(edge_gaps), case_checks, str(case_gaps), str(unmet), met_twice, LiquidParticleStates.MUST_SEE.size(),
+			stale_checks, spigot_cases, dominant_checks, dominant_outside, str(lists),
 			str(logged.slice(0, LISTED)), str(released)]
 	return {"name": TEST_NAME, "pass": ok, "msg": msg, "differences": failures}

@@ -40,7 +40,7 @@ layout(set = 0, binding = 9, std430) restrict readonly buffer Driver { int drive
 #define LIQUID_GRID_DRIVER
 #define LIQUID_GRID_STORE
 #include "res://src/shaders/liquids/liquid_grid.glslinc"
-// include-hash res://src/shaders/liquids/liquid_grid.glslinc bb447c27d30bd8edae635c5b0d0d3e9d
+// include-hash res://src/shaders/liquids/liquid_grid.glslinc 1d1a6c0e5ff9d0defa270c34862ebb5b
 
 void main() {
     uint low = uint(rows[1]);
@@ -65,7 +65,7 @@ void main() {
     stencil(rows[2], rows[3], k.width, k.height - 1, k.width + 1, face, weight);
     int grid = (kept(rows[2], rows[3]) ? 1 : 0) + side_type(rows[2], rows[3])
             + (u_kept(rows[2], rows[3]) ? 1 : 0) + (v_kept(rows[2], rows[3]) ? 1 : 0)
-            + cell_of_particle(rows[4]) + (is_majority(rows[4]) ? 1 : 0) + (carried_below(rows[4]) ? 1 : 0)
+            + cell_of_particle(rows[4]) + dominant_of(rows[5]) + (is_majority(rows[4]) ? 1 : 0) + (carried_below(rows[4]) ? 1 : 0)
             + (supported(rows[4]) ? 1 : 0) + (rests_in_medium(rows[4]) ? 1 : 0) + face[0] + weight[3]
             + flag_word() + (sleeps() ? 1 : 0) + (idle() ? 1 : 0);
     set_particle(rows[4], W_ENERGY, grid);

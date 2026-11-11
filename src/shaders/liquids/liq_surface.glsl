@@ -53,7 +53,7 @@ layout(set = 0, binding = 9, std430) restrict readonly buffer Driver { int drive
 #define LIQUID_GRID_DRIVER
 #define LIQUID_GRID_STORE
 #include "liquid_grid.glslinc"
-// include-hash liquid_grid.glslinc bb447c27d30bd8edae635c5b0d0d3e9d
+// include-hash liquid_grid.glslinc 1d1a6c0e5ff9d0defa270c34862ebb5b
 
 // LiqSurface._covered: whether cell c is covered, the cell above it open
 // and holding LIQ_MIN_Q of liquid or more, or an obstacle with c itself at

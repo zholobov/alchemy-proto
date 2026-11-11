@@ -398,10 +398,11 @@ static func faults(rows: Array[Dictionary]) -> PackedStringArray:
 	## sediment and two liquids; every scene particles (and the empty state
 	## none); every scene but the two at rest a tick in which the
 	## particles or the pressure change and of which the twin's own driver
-	## runs a substep; and the two at rest (AT_REST) a tick that changes neither and
-	## leaves the changed flag clear after every one of its substeps, the
-	## layered one with two liquids, with a twin that stands asleep and not
-	## woken at the hash point and skips the twelve substeps.
+	## runs a substep; and the two at rest (AT_REST) a tick that changes
+	## neither and leaves the changed flag clear after every one of its
+	## substeps, the layered one with two liquids, with a twin that stands
+	## asleep and not woken at the hash point and skips the twelve
+	## substeps.
 	var found := PackedStringArray()
 	var facts := {}
 	for row in rows:

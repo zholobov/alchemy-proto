@@ -23,8 +23,8 @@ extends RefCounted
 ## verdict and wake (three of them with the spigot on, two asleep at
 ## rest, one asleep and woken by the tick's paint, which its first
 ## substep brings to its fixed point), five states laid by hand with a
-## fresh twin over each
-## (their changed words are stale draws), and the sandbox-sized state.
+## fresh twin over each (their changed words are stale draws), and the
+## sandbox-sized state.
 ## The device is put where a twin stands by LiquidParity.stand_at and a
 ## copy of the twin (LiquidParity.twin_copy) is driven beside it. The
 ## boundary is plan Task 21's: the twin's own apply brought each scene to
@@ -85,6 +85,13 @@ extends RefCounted
 ##        twin's; and the device's hash after (d) is its hash after (c):
 ##        the skip is exact (P5, what driver_skip_exact pins on the twin),
 ##        with substeps in fact skipped in (c) and none in (d);
+##        and (c) and (d) again with the mask laid on a pool cell, the
+##        first open cell that holds particles (Task 20's fix round 1,
+##        the tests review's M2: the dry cell's wake moves no particle
+##        and no pressure, so its substep is held by the counts alone):
+##        the particles pushed out of the new obstacle move, the twin's
+##        particles or its pressure change, and the device's state,
+##        counts and hash are the twin's with the skip on and off;
 ##    (e) asleep with the spigot on: the scene's spigot is switched on in
 ##        the state (the scenes' pour, with no wake: the wake is the
 ##        apply's), then a call of twelve: a solver whose spigot is on
@@ -95,10 +102,13 @@ extends RefCounted
 ##    word, never a word of the uploaded state: (i) the rising bubble's
 ##    scene, whose twin is awake, uploaded with both changed words
 ##    cleared runs its twelve substeps as the twin does (a skip read from
-##    the state's words would sleep through them); (ii) the calm pool,
-##    whose twin is asleep, uploaded with both changed words set is
-##    skipped whole as the twin skips it (a skip read from the state's
-##    words would run it).
+##    the state's words, on the device or by the CPU, would sleep
+##    through them); (ii) the calm pool, whose twin is asleep, uploaded
+##    with both changed words set is skipped whole as the twin skips it.
+##    It is the CPU's skip that (ii) holds: the solver knows the verdict
+##    from the upload and records no dispatch, so a CPU that read the
+##    state's set word would run the call, while a device that read it
+##    is not reached there; the device's side is (i)'s.
 ## 7. The sandbox's size, 96x72 with some 25 thousand particles: two
 ##    substeps in one call equal the twin's (clause 4's detector with it).
 ##    Then the frame's times, printed and not judged (plan Task 22's
@@ -205,17 +215,6 @@ static func prepare() -> Dictionary:
 	return {"scenes": scenes, "seconds": seconds, "sandbox": sandbox_start, "sandbox_second": second_substep(sandbox_start)}
 
 
-static func counts_of(solver: LiquidSolver) -> Array[int]:
-	## A solver's two counts, [substeps run, substeps skipped]; on the GPU
-	## solver each read waits for the device.
-	return [solver.substeps_run(), solver.substeps_skipped()]
-
-
-static func grown(solver: LiquidSolver, base: Array[int]) -> Array[int]:
-	## How far a solver's two counts have grown from `base`.
-	return [solver.substeps_run() - base[0], solver.substeps_skipped() - base[1]]
-
-
 static func end_of_run(gpu: LiquidGpuSolver, twin: LiquidTwinSolver, base_gpu: Array[int], base_twin: Array[int], label: String,
 		failures: PackedStringArray) -> Array[int]:
 	## The end of a run of calls made on the device and on the twin beside
@@ -232,8 +231,8 @@ static func end_of_run(gpu: LiquidGpuSolver, twin: LiquidTwinSolver, base_gpu: A
 	var asleep: bool = twin.get(LiquidParity.TWIN_ASLEEP)
 	if gpu.read_verdict() != asleep:
 		failures.append("%s: the verdict: twin asleep %s, gpu %s" % [label, str(asleep), str(not asleep)])
-	var twin_grown := grown(twin, base_twin)
-	var gpu_grown := grown(gpu, base_gpu)
+	var twin_grown := LiquidParity.grown(twin, base_twin)
+	var gpu_grown := LiquidParity.grown(gpu, base_gpu)
 	if gpu_grown != twin_grown:
 		failures.append("%s: substeps [run, skipped]: twin %s, gpu %s" % [label, str(twin_grown), str(gpu_grown)])
 	return twin_grown
@@ -249,8 +248,8 @@ static func drive(gpu: LiquidGpuSolver, start: LiquidTwinSolver, sizes: Array, r
 	## growth, [run, skipped].
 	var twin := LiquidParity.twin_copy(start)
 	LiquidParity.stand_at(gpu, twin)
-	var base_twin := counts_of(twin)
-	var base_gpu := counts_of(gpu)
+	var base_twin := LiquidParity.counts_of(twin)
+	var base_gpu := LiquidParity.counts_of(gpu)
 	var first := 0
 	for size: int in sizes:
 		twin.run_substeps(first, size)
@@ -326,8 +325,8 @@ static func compare_tick_by_substep(gpu: LiquidGpuSolver, scene: Dictionary, fai
 	var start: LiquidTwinSolver = scene["start"]
 	var twin := LiquidParity.twin_copy(start)
 	LiquidParity.stand_at(gpu, twin)
-	var base_twin := counts_of(twin)
-	var base_gpu := counts_of(gpu)
+	var base_twin := LiquidParity.counts_of(twin)
+	var base_gpu := LiquidParity.counts_of(gpu)
 	var compared := 0
 	for k in range(SUBSTEPS):
 		twin.run_substeps(k, 1)
@@ -336,8 +335,8 @@ static func compare_tick_by_substep(gpu: LiquidGpuSolver, scene: Dictionary, fai
 		var asleep: bool = twin.get(LiquidParity.TWIN_ASLEEP)
 		var woken: bool = twin.get(LiquidParity.TWIN_WOKEN)
 		var verdict := gpu.read_verdict()
-		var twin_grown := grown(twin, base_twin)
-		var gpu_grown := grown(gpu, base_gpu)
+		var twin_grown := LiquidParity.grown(twin, base_twin)
+		var gpu_grown := LiquidParity.grown(gpu, base_gpu)
 		compared += 1
 		if difference != "equal":
 			failures.append("%s, substep %d of the tick: %s" % [scene_name, k, difference])
@@ -347,8 +346,8 @@ static func compare_tick_by_substep(gpu: LiquidGpuSolver, scene: Dictionary, fai
 			gpu.upload_state(twin.state, asleep, woken)
 		if gpu_grown != twin_grown:
 			failures.append("%s, substep %d of the tick: substeps [run, skipped]: twin %s, gpu %s" % [scene_name, k, str(twin_grown), str(gpu_grown)])
-			base_twin = counts_of(twin)
-			base_gpu = counts_of(gpu)
+			base_twin = LiquidParity.counts_of(twin)
+			base_gpu = LiquidParity.counts_of(gpu)
 	return compared
 
 
@@ -391,11 +390,64 @@ static func free_cell(s: LiquidState) -> int:
 	return -1
 
 
+static func pool_cell(s: LiquidState) -> int:
+	## The first cell of s, row by row from the top, that is open and holds
+	## a live particle; -1 when there is none.
+	var held := {}
+	for i in range(s.live):
+		if s.particle(i, LiquidConstants.W_AMOUNT) > 0:
+			held[s.cell_of_particle(i)] = true
+	for c in range(s.cell_count):
+		if s.obstacle[c] == 0 and held.has(c):
+			return c
+	return -1
+
+
+static func woken_by_mask(gpu: LiquidGpuSolver, start: LiquidTwinSolver, cell: int, label: String, failures: PackedStringArray) -> Dictionary:
+	## Clause 5 (c) and (d) for one cell: the scene's mask with `cell` made
+	## an obstacle, set on the device and on a copy of the twin, then a
+	## call of twelve, with the skip on and with it off. Returns the
+	## twin's [run, skipped] with the skip on ("woken") and off
+	## ("unskipped"), whether the device's two hashes are equal and not 0
+	## ("exact") and whether the twin's particles or its pressure changed
+	## with the skip on ("moved").
+	var given := start.state
+	var mask := given.obstacle.duplicate()
+	mask[cell] = 1
+	var woken_counts: Array[int] = []
+	var unskipped_counts: Array[int] = []
+	var hashes: Array[int] = []
+	var moved := false
+	for skip_on: bool in [true, false]:
+		var twin := LiquidParity.twin_copy(start)
+		twin.skip_enabled = skip_on
+		LiquidParity.stand_at(gpu, twin)
+		var base_twin := LiquidParity.counts_of(twin)
+		var base_gpu := LiquidParity.counts_of(gpu)
+		twin.set_obstacles(mask)
+		gpu.set_obstacles(mask)
+		twin.run_substeps(0, SUBSTEPS)
+		gpu.run_substeps(0, SUBSTEPS)
+		var counts := end_of_run(gpu, twin, base_gpu, base_twin, "%s%s" % [label, "" if skip_on else " with the skip off"], failures)
+		hashes.append(gpu.state_hash())
+		if skip_on:
+			woken_counts = counts
+			moved = twin.state.particles != given.particles or twin.state.p != given.p
+		else:
+			unskipped_counts = counts
+	if unskipped_counts != [SUBSTEPS, 0]:
+		failures.append("%s with the skip off: the twin's substeps [run, skipped] are %s, not [%d, 0]" % [label, str(unskipped_counts), SUBSTEPS])
+	if hashes[0] != hashes[1] or hashes[0] == 0:
+		failures.append("%s: the device's hash with the skip on is not its hash with the skip off (%d, %d)" % [label, hashes[0], hashes[1]])
+	return {"woken": woken_counts, "unskipped": unskipped_counts, "exact": hashes[0] == hashes[1] and hashes[0] != 0, "moved": moved}
+
+
 static func compare_at_rest(gpu: LiquidGpuSolver, scene: Dictionary, failures: PackedStringArray) -> Dictionary:
-	## Clause 5 on one scene at rest; the four parts in the header's order.
+	## Clause 5 on one scene at rest; the parts in the header's order.
 	## Returns the twin's [run, skipped] of (c), (d) and (e), the dispatches
-	## (b) recorded, and whether the device's hashes after (c) and (d) are
-	## equal.
+	## (b) recorded, whether the device's hashes after (c) and (d) are
+	## equal, and the twin's [run, skipped] of (c) with the mask on a pool
+	## cell ("wet").
 	var scene_name: String = scene["name"]
 	var start: LiquidTwinSolver = scene["start"]
 	var given := start.state
@@ -403,10 +455,10 @@ static func compare_at_rest(gpu: LiquidGpuSolver, scene: Dictionary, failures: P
 	var unskipped := LiquidParity.twin_copy(start)
 	unskipped.skip_enabled = false
 	LiquidParity.stand_at(gpu, unskipped)
-	var base := counts_of(gpu)
+	var base := LiquidParity.counts_of(gpu)
 	gpu.run_substeps(0, SUBSTEPS)
 	var after := gpu.download_state()
-	var fixed := grown(gpu, base)
+	var fixed := LiquidParity.grown(gpu, base)
 	if after == null:
 		failures.append("%s, the fixed point: no state came back" % scene_name)
 	else:
@@ -426,8 +478,8 @@ static func compare_at_rest(gpu: LiquidGpuSolver, scene: Dictionary, failures: P
 	# (b) the same mask again wakes nothing.
 	var same := LiquidParity.twin_copy(start)
 	LiquidParity.stand_at(gpu, same)
-	var base_same := counts_of(same)
-	var base_gpu := counts_of(gpu)
+	var base_same := LiquidParity.counts_of(same)
+	var base_gpu := LiquidParity.counts_of(gpu)
 	var recorded := gpu.dispatches_recorded()
 	same.set_obstacles(given.obstacle.duplicate())
 	gpu.set_obstacles(given.obstacle.duplicate())
@@ -439,42 +491,33 @@ static func compare_at_rest(gpu: LiquidGpuSolver, scene: Dictionary, failures: P
 		failures.append("%s, the same mask again: the twin's substeps [run, skipped] are %s, not [0, %d]" % [scene_name, str(unwoken), SUBSTEPS])
 	if unwoken_recorded != 0:
 		failures.append("%s, the same mask again: %d dispatch(es) recorded for a call the solver knows asleep" % [scene_name, unwoken_recorded])
-	# (c) woken by a changed mask, and (d) the same with the skip off.
+	# (c) woken by a changed mask, and (d) the same with the skip off: on a dry cell, then on a pool cell.
 	var cell := free_cell(given)
-	var mask := given.obstacle.duplicate()
 	var woken_counts: Array[int] = []
 	var unskipped_counts: Array[int] = []
-	var hashes: Array[int] = []
+	var exact := false
 	if cell < 0:
 		failures.append("%s, woken by a changed mask: the scene has no open cell without a particle" % scene_name)
 	else:
-		mask[cell] = 1
-		for skip_on: bool in [true, false]:
-			var twin := LiquidParity.twin_copy(start)
-			twin.skip_enabled = skip_on
-			LiquidParity.stand_at(gpu, twin)
-			var base_twin := counts_of(twin)
-			base_gpu = counts_of(gpu)
-			twin.set_obstacles(mask)
-			gpu.set_obstacles(mask)
-			twin.run_substeps(0, SUBSTEPS)
-			gpu.run_substeps(0, SUBSTEPS)
-			var label := "%s, woken by a changed mask%s" % [scene_name, "" if skip_on else " with the skip off"]
-			var counts := end_of_run(gpu, twin, base_gpu, base_twin, label, failures)
-			hashes.append(gpu.state_hash())
-			if skip_on:
-				woken_counts = counts
-			else:
-				unskipped_counts = counts
+		var dry := woken_by_mask(gpu, start, cell, "%s, woken by a changed mask" % scene_name, failures)
+		woken_counts = dry["woken"]
+		unskipped_counts = dry["unskipped"]
+		exact = dry["exact"]
 		if woken_counts[0] < 1 or woken_counts[1] < 1:
 			failures.append("%s, woken by a changed mask: the twin's substeps [run, skipped] are %s: the wake must run one and the rest must sleep" % [
 				scene_name, str(woken_counts)])
-		if unskipped_counts != [SUBSTEPS, 0]:
-			failures.append("%s, woken by a changed mask with the skip off: the twin's substeps [run, skipped] are %s, not [%d, 0]" % [
-				scene_name, str(unskipped_counts), SUBSTEPS])
-		if hashes[0] != hashes[1] or hashes[0] == 0:
-			failures.append("%s, woken by a changed mask: the device's hash with the skip on is not its hash with the skip off (%d, %d)" % [
-				scene_name, hashes[0], hashes[1]])
+	var wet_cell := pool_cell(given)
+	var wet_counts: Array[int] = []
+	if wet_cell < 0:
+		failures.append("%s, woken by a mask on a pool cell: the scene has no open cell with a particle" % scene_name)
+	else:
+		var wet := woken_by_mask(gpu, start, wet_cell, "%s, woken by a mask on a pool cell" % scene_name, failures)
+		wet_counts = wet["woken"]
+		var wet_exact: bool = wet["exact"]
+		var wet_moved: bool = wet["moved"]
+		exact = exact and wet_exact
+		if not wet_moved:
+			failures.append("%s, woken by a mask on a pool cell: the twin's particles and its pressure are as they were: the wake moved nothing" % scene_name)
 	# (e) asleep, not woken, the spigot on: nothing is slept through.
 	var pouring := LiquidParity.twin_copy(start)
 	var event := L.pour(0, L.GOLDEN_NOZZLE_X, true)
@@ -484,7 +527,7 @@ static func compare_at_rest(gpu: LiquidGpuSolver, scene: Dictionary, failures: P
 	if poured != [SUBSTEPS, 0]:
 		failures.append("%s, asleep with the spigot on: the twin's substeps [run, skipped] are %s, not [%d, 0]" % [scene_name, str(poured), SUBSTEPS])
 	return {"woken": woken_counts, "unskipped": unskipped_counts, "same_mask_recorded": unwoken_recorded,
-		"exact": hashes.size() == 2 and hashes[0] == hashes[1], "pouring": poured}
+		"exact": exact, "pouring": poured, "wet": wet_counts}
 
 
 static func compare_stale_words(gpu: LiquidGpuSolver, scene: Dictionary, words: Array[int], failures: PackedStringArray) -> Array[int]:
@@ -549,11 +592,11 @@ static func sandbox_frames(gpu: LiquidGpuSolver, start: LiquidTwinSolver, failur
 	var lines := PackedStringArray()
 	var frames := TIMED_FRAMES + 1
 	LiquidParity.stand_at(gpu, start)
-	var base := counts_of(gpu)
+	var base := LiquidParity.counts_of(gpu)
 	lines.append(frame_time(gpu, "every stage, the spigot off"))
-	if grown(gpu, base) != [2 * frames, 0]:
+	if LiquidParity.grown(gpu, base) != [2 * frames, 0]:
 		failures.append("sandbox_laid, the timed frames with the spigot off: substeps [run, skipped] %s, not [%d, 0]" % [
-			str(grown(gpu, base)), 2 * frames])
+			str(LiquidParity.grown(gpu, base)), 2 * frames])
 	var pouring := LiquidParity.twin_copy(start)
 	if pouring.state.obstacle[SANDBOX_NOZZLE.y * pouring.state.width + SANDBOX_NOZZLE.x] == 1:
 		failures.append("sandbox_laid, the timed frames with the spigot on: the nozzle's cell %s is an obstacle" % str(SANDBOX_NOZZLE))
@@ -561,32 +604,32 @@ static func sandbox_frames(gpu: LiquidGpuSolver, start: LiquidTwinSolver, failur
 		"y_q": SANDBOX_NOZZLE.y * FixedMath.POS_ONE + FixedMath.POS_ONE / 2, "vel_x_q": 0, "vel_y_q": L.POUR_AIM_Y_Q,
 		"substance": H.WATER, "rate_q": L.POUR_RATE_Q, "carry": 0}
 	LiquidParity.stand_at(gpu, pouring)
-	base = counts_of(gpu)
+	base = LiquidParity.counts_of(gpu)
 	lines.append(frame_time(gpu, "every stage, the spigot on"))
-	if grown(gpu, base) != [2 * frames, 0] or gpu.live_count() != pouring.state.live + 2 * frames:
+	if LiquidParity.grown(gpu, base) != [2 * frames, 0] or gpu.live_count() != pouring.state.live + 2 * frames:
 		failures.append("sandbox_laid, the timed frames with the spigot on: substeps [run, skipped] %s and %d particles, not [%d, 0] and %d" % [
-			str(grown(gpu, base)), gpu.live_count(), 2 * frames, pouring.state.live + 2 * frames])
+			str(LiquidParity.grown(gpu, base)), gpu.live_count(), 2 * frames, pouring.state.live + 2 * frames])
 	var resting := LiquidParity.twin_copy(start)
 	resting.state.changed = PackedInt32Array([0, 0])
 	LiquidParity.stand_at(gpu, resting)
-	base = counts_of(gpu)
+	base = LiquidParity.counts_of(gpu)
 	var before := gpu.dispatches_recorded()
 	gpu.run_stage(LiquidDispatchPlan.TURN)
 	lines.append(frame_time(gpu, "asleep within the call (the device's early-outs)"))
 	var dispatched := gpu.dispatches_recorded() - before
-	var slept := grown(gpu, base)
+	var slept := LiquidParity.grown(gpu, base)
 	var whole := 1 + frames * (1 + 2 * LiquidDispatchPlan.substep_rows(false).size())
 	if slept != [1, 2 * frames] or dispatched != whole:
 		failures.append("sandbox_laid, the timed frames slept through on the device: substeps [run, skipped] %s and %d dispatches, not [1, %d] (the turn that put the driver asleep, then every substep skipped) and %d" % [
 			str(slept), dispatched, 2 * frames, whole])
 	if not gpu.read_verdict():
 		failures.append("sandbox_laid, the timed frames slept through on the device: the verdict read is awake")
-	base = counts_of(gpu)
+	base = LiquidParity.counts_of(gpu)
 	var recorded := gpu.dispatches_recorded()
 	lines.append(frame_time(gpu, "asleep between calls (the CPU's skip)"))
-	if grown(gpu, base) != [0, 2 * frames] or gpu.dispatches_recorded() != recorded:
+	if LiquidParity.grown(gpu, base) != [0, 2 * frames] or gpu.dispatches_recorded() != recorded:
 		failures.append("sandbox_laid, the timed frames the CPU skips: substeps [run, skipped] %s and %d dispatch(es), not [0, %d] and 0" % [
-			str(grown(gpu, base)), gpu.dispatches_recorded() - recorded, 2 * frames])
+			str(LiquidParity.grown(gpu, base)), gpu.dispatches_recorded() - recorded, 2 * frames])
 	return lines
 
 
@@ -697,7 +740,7 @@ static func check(prepared: Dictionary) -> Dictionary:
 		+ "skipped the twin's; no difference after two substeps in one call or in two, a second substep that did not run showing in the "
 		+ "particle words of every state whose second substep changes its particles or its pressure; the %d scenes at rest to get their "
 		+ "particles and their pressure back from twelve substeps with the skip off, to stay asleep at the same mask with no dispatch "
-		+ "recorded, to wake at a changed mask as the twin does, to hash the same with the skip on and off and to run every substep "
+		+ "recorded, to wake at a changed mask as the twin does, on a dry cell and on a pool cell whose particles then move, to hash the same with the skip on and off and to run every substep "
 		+ "once their spigot is on; stale changed words to decide nothing (%s awake with them clear runs %d, %s asleep with them set skips %d); substeps skipped on the device within a "
 		+ "call and by the CPU with no dispatch in some state; two substeps of the sandbox's %d particles to equal the twin's; nothing "
 		+ "logged and every solver released; got scene gaps %s, driver %s, %d difference(s)%s%s, %d staged, %d substep and %d pattern "

@@ -69,6 +69,13 @@ extends RefCounted
 ##                   the substep's turn (TURN: the verdict, the wake
 ##                   cleared, the flag turned, the substep counted). One
 ##                   invocation each.
+## A serial walk is one invocation by construction (ruling R113 of
+## 2026-11-11): a file all of whose dispatches cover one group (OVER_ONE:
+## liq_spigot, liq_turn) has the local size 1, so that its one group is
+## one invocation; a serial part in a file whose other parts are parallel
+## (part 2 of liq_cell_lists) is dispatched over one group of the file's
+## 64 and opens with the test that lets the first of them alone walk. The
+## unit suite holds both (shaders_stage_texts_agree).
 ## A substep is substep_rows: the spigot's dispatch when the spigot is on,
 ## the stages of SUBSTEP_STAGES, the turn. A dispatch covers the nodes of
 ## the grid (OVER_NODES: 16 by 16 per group over (width + 1) by (height +
@@ -76,8 +83,9 @@ extends RefCounted
 ## coordinates where they exist), the particle slots in use
 ## (OVER_PARTICLES: 64 per group over the slots the CPU counts for the
 ## substep), the entries of cell_start (OVER_ENTRIES: 64 per group over
-## cell_count + 1) or is one group (OVER_ONE: a serial walk by its first
-## invocation).
+## cell_count + 1) or is one group (OVER_ONE: a serial walk, by the one
+## invocation of a file whose local size is 1 or by the first of a group
+## of 64).
 
 ## The stage files, each compiled once at setup.
 const STAGE_FILES: PackedStringArray = ["liq_clear", "liq_cell_lists", "liq_cell_sort", "liq_p2g", "liq_normalise", "liq_wall_zero",

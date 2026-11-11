@@ -62,10 +62,27 @@ static func _test_in_range_no_fault() -> Dictionary:
 	## the twin's asserts where a stage stores them). The spigot's words do
 	## not matter while it is off: the default spigot (substance 0, the
 	## nozzle at 0) and one with a substance of 99, a nozzle outside the
-	## grid, a negative rate and a carry of 50, all off. Break: refuse the
+	## grid, a negative rate and a carry of 50, all off. The slots the
+	## check reads are those under `live` that the buffer holds, the
+	## smaller of the live count and the particles the buffer has words
+	## for (Task 20's fix round 1, the tests review's M10): a state whose
+	## live count, 5, is above its three particles is read over three slots
+	## and raises nothing (its size is upload_refusal's fault), and a state
+	## of live 1 whose third particle lies outside the grid has no fault,
+	## the slots past live being no state. And a spigot that lacks a key
+	## reads as off (the missing key is upload_refusal's too): on, with a
+	## substance of 99 and no rate, it names no fault. The engine logs
+	## nothing while the ten are asked (ErrorCounter): a read of a word
+	## that is not there is an error the run goes on after, and the answer
+	## it leaves is the empty text all the same, so the count of the
+	## engine's lines is what tells it from no fault. Break: refuse the
 	## last quantum of the grid (a state stage 14 leaves is refused), refuse
-	## the substance sub_cap - 1, or read the spigot's words when it is off
-	## (a fresh state is refused).
+	## the substance sub_cap - 1, read the spigot's words when it is off
+	## (a fresh state is refused), read `live` slots whatever the buffer
+	## holds (the short state raises on a word that is not there: a line
+	## logged), read every slot the buffer holds (the slot past live is
+	## named), or read a spigot's words before its keys are known to be
+	## there.
 	var flagged := _pool()
 	flagged.flag = 1
 	var last_id := _with_word(0, LiquidConstants.W_SUBSTANCE, 8)
@@ -77,14 +94,24 @@ static func _test_in_range_no_fault() -> Dictionary:
 	wild.particles[LiquidConstants.W_CARRY_Y] = (1 << 31) - 1
 	var off := _pool()
 	off.spigot = {"on": false, "x_q": -5, "y_q": 99 * POS_ONE, "vel_x_q": 0, "vel_y_q": 0, "substance": 99, "rate_q": -1, "carry": 50}
-	var states: Array[LiquidState] = [_pool(), LiquidState.new(4, 3, 9), flagged, last_id, dead, wild, off]
+	var short := _pool()
+	short.live = 5
+	var past_live := _with_word(2, LiquidConstants.W_POS_X, 4 * POS_ONE)
+	past_live.live = 1
+	var keyless := _pool()
+	keyless.spigot = {"on": true, "x_q": -5, "y_q": 99 * POS_ONE, "vel_x_q": 0, "vel_y_q": 0, "substance": 99, "carry": 50}
+	var states: Array[LiquidState] = [_pool(), LiquidState.new(4, 3, 9), flagged, last_id, dead, wild, off, short, past_live, keyless]
+	var counter := ErrorCounter.new()
+	OS.add_logger(counter)
 	var got := PackedStringArray()
 	for s in states:
 		got.append(LiquidStateRange.fault(s))
-	var expected := PackedStringArray(["", "", "", "", "", "", ""])
-	var ok := got == expected and _pool().live == 3 and LiquidConstants.KIND_SEDIMENT == 2 and L.props().size() == 9
-	var msg := "expected no fault in the pool, an empty state, the pool at flag 1, with the last id and kind, with a dead particle, with every other word at an extreme and with the words of a spigot that is off out of range, %s; got %s" % [
-		str(expected), str(got)]
+	OS.remove_logger(counter)
+	var expected := PackedStringArray(["", "", "", "", "", "", "", "", "", ""])
+	var ok := (got == expected and counter.count() == 0 and _pool().live == 3 and LiquidConstants.KIND_SEDIMENT == 2 and L.props().size() == 9
+		and short.particles.size() == 3 * LiquidConstants.PARTICLE_WORDS and past_live.particles.size() == 3 * LiquidConstants.PARTICLE_WORDS)
+	var msg := "expected no fault in the pool, an empty state, the pool at flag 1, with the last id and kind, with a dead particle, with every other word at an extreme, with the words of a spigot that is off out of range, with a live count of 5 over three particles, with a particle past its live count outside the grid and with a spigot that is on and lacks its rate, %s, and no line logged while they are asked; got %s, %d line(s) logged %s" % [
+		str(expected), str(got), counter.count(), str(counter.logged())]
 	return H.result("state_range_in_range_no_fault", ok, msg)
 
 

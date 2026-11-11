@@ -11,9 +11,16 @@ extends RefCounted
 ## upload (plan Task 18); twin_copy is the copy of a twin solver, state
 ## and substep driver, that a test drives beside the device, twin_over a
 ## fresh twin over a state laid by hand, and stand_at puts the device
-## where a twin stands (plan Task 20); device_or_skip is the gate of every
-## GPU test, the counted SKIP of
-## a headless run; pattern_state is the fixture that tells every buffer
+## where a twin stands (plan Task 20); stale_fill is a state's copy with
+## words in every particle slot up to the capacity, uploaded before the
+## state so that the device's slots past `live` hold words (Task 20's fix
+## round 1); counts_of and grown read a
+## solver's two counts of substeps, count is the tallies' counter, and
+## text_stage, dispatch_text_stage and free_text_stage run a stage
+## compiled from a text on a device of the test's own (each written once
+## here since Task 20's fix round 1: two tests held a copy of each);
+## device_or_skip is the gate of every GPU test, the counted SKIP of a
+## headless run; pattern_state is the fixture that tells every buffer
 ## and every index apart. The first three and the fixture walk the one
 ## list the GPU solver's buffers are built from (LiquidGpuSolver.
 ## buffer_rows, SCALARS, SPIGOT_KEYS and SHAPE), so an array the state
@@ -167,6 +174,96 @@ static func stand_at(gpu: LiquidGpuSolver, twin: LiquidTwinSolver) -> void:
 	var asleep: bool = twin.get(TWIN_ASLEEP)
 	var woken: bool = twin.get(TWIN_WOKEN)
 	gpu.upload_state(twin.state, asleep, woken)
+
+
+static func stale_fill(s: LiquidState, fill_seed: int) -> LiquidState:
+	## A copy of s whose particle buffer is filled up to the capacity
+	## (Task 20's fix round 1, the tests review's I1): the particles of s,
+	## then, in every slot from s.live on, sixteen words that are none of
+	## them 0, drawn by FixedMath.hash32(fill_seed, slot, word, 0) with
+	## its lowest bit set. Uploaded before s, it leaves the device's slots
+	## past s.live holding words: an upload writes the particles a state
+	## has and nothing beyond them, as the boundary's compaction will
+	## leave particles that look alive past the live count. A stage that
+	## runs on slots past `live`, or appends without writing every word of
+	## its slot, then differs from the twin. The filler lies outside any
+	## grid and is no state for a stage: it is only uploaded.
+	var filled := copy_of(s)
+	var capacity := LiquidGpuSolver.capacity_of(s.width, s.height)
+	var words := LiquidConstants.PARTICLE_WORDS
+	filled.particles.resize(capacity * words)
+	for slot in range(s.live, capacity):
+		for word in range(words):
+			filled.particles[slot * words + word] = FixedMath.hash32(fill_seed, slot, word, 0) | 1
+	filled.live = capacity
+	return filled
+
+
+static func counts_of(solver: LiquidSolver) -> Array[int]:
+	## A solver's two counts, [substeps run, substeps skipped]; on the GPU
+	## solver each read waits for the device.
+	return [solver.substeps_run(), solver.substeps_skipped()]
+
+
+static func grown(solver: LiquidSolver, base: Array[int]) -> Array[int]:
+	## How far a solver's two counts have grown from `base`.
+	return [solver.substeps_run() - base[0], solver.substeps_skipped() - base[1]]
+
+
+static func count(seen: Dictionary, what: String) -> void:
+	## One more of `what` in a tally.
+	seen[what] = int(seen.get(what, 0)) + 1
+
+
+static func text_stage(rd: RenderingDevice, stage_name: String, text: String, sizes: Array[int]) -> Dictionary:
+	## A stage compiled from its text on rd (LiquidShaders.compile_stage)
+	## with a storage buffer of zeros at each binding of set 0, `sizes`
+	## the buffers' int32 words by binding: {"shader", "pipeline",
+	## "uniform_set", "buffers": the RIDs by binding}; {} when the text
+	## does not compile (the loader says why). For a stage a test holds as
+	## a string and runs on a device of its own; free_text_stage frees
+	## what this made.
+	var shader := LiquidShaders.compile_stage(rd, stage_name, text)
+	if not shader.is_valid():
+		return {}
+	var buffers: Array[RID] = []
+	var uniforms: Array[RDUniform] = []
+	for binding in range(sizes.size()):
+		var zeros := PackedByteArray()
+		zeros.resize(sizes[binding] * 4)
+		zeros.fill(0)
+		buffers.append(rd.storage_buffer_create(zeros.size(), zeros))
+		var uniform := RDUniform.new()
+		uniform.uniform_type = RenderingDevice.UNIFORM_TYPE_STORAGE_BUFFER
+		uniform.binding = binding
+		uniform.add_id(buffers[binding])
+		uniforms.append(uniform)
+	return {"shader": shader, "pipeline": rd.compute_pipeline_create(shader), "uniform_set": rd.uniform_set_create(uniforms, shader, 0),
+		"buffers": buffers}
+
+
+static func dispatch_text_stage(rd: RenderingDevice, stage: Dictionary, block: PackedByteArray, groups: int) -> void:
+	## One dispatch of a text_stage over `groups` workgroups in a row with
+	## the push constant block `block`, submitted and waited for.
+	var list := rd.compute_list_begin()
+	rd.compute_list_bind_compute_pipeline(list, stage["pipeline"])
+	rd.compute_list_bind_uniform_set(list, stage["uniform_set"], 0)
+	rd.compute_list_set_push_constant(list, block, block.size())
+	rd.compute_list_dispatch(list, groups, 1, 1)
+	rd.compute_list_end()
+	rd.submit()
+	rd.sync()
+
+
+static func free_text_stage(rd: RenderingDevice, stage: Dictionary) -> void:
+	## Frees what text_stage made on rd: the uniform set, the pipeline, the
+	## shader and the buffers.
+	rd.free_rid(stage["uniform_set"])
+	rd.free_rid(stage["pipeline"])
+	rd.free_rid(stage["shader"])
+	var buffers: Array[RID] = stage["buffers"]
+	for buffer in buffers:
+		rd.free_rid(buffer)
 
 
 static func device_or_skip() -> Dictionary:

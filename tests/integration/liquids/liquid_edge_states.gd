@@ -1,8 +1,11 @@
 class_name LiquidEdgeStates
 extends RefCounted
-## States at the edge of what the twin's classes of stages 8 to 11 take
+## States at the edge of what the twin's classes of stages 8 to 11 and 13
+## to 15 and of the spigot's stage take
 ## (liquids design 2026-11-02, section 4's B1, B4 and B5; plan Task 19 and
-## its fix round 1 of 2026-11-11, the review's M2 and ruling R99), for the
+## its fix round 1 of 2026-11-11, the review's M2 and ruling R99; plan
+## Task 20's fix round 1, the source review's M1 and M7, the tests
+## review's M5 and ruling R111), for the
 ## clause of the stage parity that runs each of those stages alone on
 ## them, the twin's class against the device. No scene and no state a
 ## substep produces stands there: a pool's pressures are thousands of
@@ -25,6 +28,26 @@ extends RefCounted
 ##     ends);
 ##   - and stage 9's rule that an AIR side stands at p = 0 whatever its
 ##     word holds, on a hand-set word (in a substep stage 8 has zeroed it).
+## And the particle stages (Task 20's fix round 1). A velocity a stage
+## stored is capped, but an uploaded or loaded one is any word, and the
+## twin forms its sums in 64 bits:
+##   - stage 14's gravity and stage 13b's push, each a sum with a velocity
+##     within the term of an end of a word (ruling R111: the stage compares
+##     before it adds, so that the stored word is the twin's clamp), the
+##     first also through a whole substep after a load;
+##   - stage 14's totals at the ends of a word (a velocity of 2^31 - 1 and
+##     of -2^31 with no carry: the step and the carry by orientation);
+##   - stage 13's blend at each end of a word (a field of 2^31 - 1 and of
+##     -2^31 over a saved field of 0: the two differences and the sum of
+##     three at the ends of what the twin asserts), and its product of a
+##     difference and FLIP_NUM past a signed word with the blend inside
+##     the cap (the cap stores the first case's four velocities whatever
+##     the product was formed in; here a product formed in one word shows);
+##   - stage 15's sums at the end of a word (an amount sum of 2^31 - 1, an
+##     energy sum whose low word wraps into a high word of 2^31 - 1);
+##   - the spigot's total formed unsigned (the largest rate a word holds
+##     with the largest carry passes a signed word: 1366 particles in one
+##     substep).
 ## Not a test: no test_ prefix. cases() builds them, each with the stage
 ## to run (run_twin runs the twin's class), what it stands at, and whether
 ## the state does stand there (`holds`, computed from the state by the
@@ -65,8 +88,35 @@ const JACOBI := "stage:liq_jacobi"
 const GRADIENT := "stage:liq_gradient"
 const EXTRAPOLATE := "stage:liq_extrapolate"
 const VISCOSITY := "stage:liq_viscosity"
+const G2P := "stage:liq_g2p"
+const BUOYANCY := "stage:liq_buoyancy"
+const ADVECT := "stage:liq_advect"
+const SURFACE := "stage:liq_surface"
+const SPIGOT := "stage:liq_spigot"
 const SWEEPS_PREFIX := "jacobi:"
 const STAGE_PREFIX := "stage:"
+## A whole substep by the solver's driver, after a load: the state is
+## taken by a twin solver and the device is put where it stands.
+const SUBSTEP := "substep"
+## The run seed the edge clause's solvers are set up at and the twin's
+## spigot and substep run with, at tick 0 and substep 0.
+const SEED := LiquidParityScenes.HAND_SEED
+const POS_ONE := FixedMath.POS_ONE
+const HALF := FixedMath.POS_ONE / 2
+const SPAWN := LiquidConstants.SPAWN_AMOUNT_Q
+const GRAVITY := LiquidConstants.GRAVITY_SUBSTEP_Q
+const LIQUID := LiquidConstants.KIND_LIQUID
+const W_VEL_X := LiquidConstants.W_VEL_X
+const W_VEL_Y := LiquidConstants.W_VEL_Y
+## The 13b term of mercury in a cell whose medium is water, by hand:
+## 3276 * (14_155_776 - 1_048_576) / 14_155_776 = 42_939_187_200 /
+## 14_155_776 = 3033 (and 4_772_608 over); water in mercury is its
+## negative.
+const PUSH := 3033
+## The lowest difference pic - old whose product with FLIP_NUM, 19, passes
+## a signed word: 19 * 113_025_456 = 2_147_483_664, 17 past 2^31 - 1, and
+## 19 * 113_025_455 = 2_147_483_645 fits.
+const BLEND_DIFFERENCE := 113_025_456
 
 
 static func cases() -> Array[Dictionary]:
@@ -84,6 +134,13 @@ static func cases() -> Array[Dictionary]:
 	rows.append(_weights_at_the_end())
 	rows.append(_quotient_at_the_end())
 	rows.append(_air_side_word())
+	rows.append(_gravity_at_a_words_ends())
+	rows.append(_buoyancy_at_a_words_ends())
+	rows.append(_blend_at_a_words_ends())
+	rows.append(_blend_products_past_a_word())
+	rows.append(_surface_sums_at_a_words_end())
+	rows.append(_spigot_unsigned_total())
+	rows.append(_gravity_after_a_load())
 	return rows
 
 
@@ -100,6 +157,18 @@ static func run_twin(s: LiquidState, step: String) -> void:
 		LiqExtrapolate.run(s)
 	elif step == VISCOSITY:
 		LiqViscosity.run(s)
+	elif step == G2P:
+		LiqG2p.run(s)
+	elif step == BUOYANCY:
+		LiqBuoyancy.run(s)
+	elif step == ADVECT:
+		LiqAdvect.run(s)
+	elif step == SURFACE:
+		LiqSurface.run(s)
+	elif step == SPIGOT:
+		LiqSpigot.run(s, 0, 0, SEED)
+	elif step == SUBSTEP:
+		LiquidParity.twin_over(s, L.props(), SEED, 0).run_substeps(0, 1)
 
 
 static func _case(case_name: String, s: LiquidState, step: String, edge: String, holds: bool) -> Dictionary:
@@ -328,3 +397,185 @@ static func _air_side_word() -> Dictionary:
 		s.inv_rho[c] = 9999
 	return _case("air_side_word", s, GRADIENT, "an AIR side of a kept face whose pressure word is not 0",
 		s.type[13] == AIR and s.p[13] != 0 and LiqWallZero.u_kept(s, 3, 2))
+
+
+static func _blank(width: int, height: int) -> LiquidState:
+	## A width by height state with the fixture's substance table and
+	## nothing else: no ring, every cell AIR and empty.
+	var s := LiquidState.new(width, height, L.props().size())
+	s.set_substance_table(L.props())
+	return s
+
+
+static func _water(s: LiquidState, cell_x: int, cell_y: int, vx: int, vy: int) -> int:
+	## A water particle of SPAWN_AMOUNT_Q at the middle of cell (cell_x,
+	## cell_y) with the given velocity.
+	return L.add(s, cell_x * POS_ONE + HALF, cell_y * POS_ONE + HALF, vx, vy, CellTestHelpers.WATER, LIQUID, SPAWN, 0)
+
+
+static func _gravity_at_a_words_ends() -> Dictionary:
+	## Stage 14 alone, 5x7 with no obstacle: every cell AIR and empty, so
+	## no particle is carried and each takes gravity, vel_y + 3276 clamped
+	## to the cap (ruling R111). Row 1, a particle a column, then one in
+	## row 3:
+	##   0  (0, 1), vel_y 2^31 - 1: the sum passes a word by 3276;
+	##   1  (1, 1), vel_y 2^31 - 3276 = 2_147_480_372: the lowest word whose
+	##      sum passes, 2^31 itself;
+	##   2  (2, 1), vel_y 2^31 - 3277: the last whose sum is a word, 2^31 -
+	##      1;
+	##   3  (3, 1), vel_y -2^31: the sum, -2^31 + 3276, is a word and the
+	##      clamp gives -cap;
+	##   4  (4, 1), vel_x 2^31 - 1: the x total at the top of a word, a step
+	##      of 178_956_970 off the grid's right edge;
+	##   5  (2, 3), vel_x -2^31: the total at the bottom, a step of
+	##      -178_956_970 off the left edge.
+	var s := _blank(5, 7)
+	_water(s, 0, 1, 0, I32_MAX)
+	_water(s, 1, 1, 0, I32_MAX - GRAVITY + 1)
+	_water(s, 2, 1, 0, I32_MAX - GRAVITY)
+	_water(s, 3, 1, 0, I32_MIN)
+	_water(s, 4, 1, I32_MAX, 0)
+	_water(s, 2, 3, I32_MIN, 0)
+	var holds := (s.particle(0, W_VEL_Y) + GRAVITY > I32_MAX and s.particle(1, W_VEL_Y) + GRAVITY == I32_MAX + 1
+		and s.particle(2, W_VEL_Y) + GRAVITY == I32_MAX and s.particle(3, W_VEL_Y) == I32_MIN and s.particle(4, W_VEL_X) == I32_MAX
+		and s.particle(5, W_VEL_X) == I32_MIN)
+	return _case("gravity_at_a_words_ends", s, ADVECT, "a velocity within the gravity quantum of an end of a word, and a total at each end", holds)
+
+
+static func _buoyancy_at_a_words_ends() -> Dictionary:
+	## Stage 13b alone, 5x6 with the wall ring. Cell (1, 2) = 11 is FLUID
+	## and full, its medium water, over an empty cell: its three mercury
+	## particles are not carried and take the push of 3033 downward, at
+	## vel_y 2^31 - 101 (the sum passes a word), 2^31 - 3033 (the lowest
+	## that passes) and 2^31 - 3034 (the last whose sum is a word). Cell
+	## (3, 3) = 18 is FLUID and full, its medium mercury, under a FLUID cell
+	## that is not full ((3, 2) = 13 holds 600_000: no AIR cell to float
+	## against and no full layer to hold them): its three water particles
+	## take -3033, at vel_y -2^31 + 100, -2^31 + 3032 (the highest whose
+	## sum passes the bottom of a word) and -2^31 + 3033 (the first whose
+	## sum is a word, -2^31).
+	var s := L.typed_state(5, 6)
+	var water := CellTestHelpers.WATER
+	var mercury := CellTestHelpers.MERCURY
+	var sinking := 2 * 5 + 1
+	var rising := 3 * 5 + 3
+	s.type[sinking] = FLUID
+	s.dominant[sinking] = water
+	s.fill_all[sinking] = FixedMath.FRAC_ONE
+	s.type[rising] = FLUID
+	s.dominant[rising] = mercury
+	s.fill_all[rising] = FixedMath.FRAC_ONE
+	s.fill_all[rising - 5] = 600_000
+	for vy: int in [I32_MAX - 100, I32_MAX - PUSH + 1, I32_MAX - PUSH]:
+		L.add(s, POS_ONE + HALF, 2 * POS_ONE + HALF, 0, vy, mercury, LIQUID, SPAWN, 0)
+	for vy: int in [I32_MIN + 100, I32_MIN + PUSH - 1, I32_MIN + PUSH]:
+		L.add(s, 3 * POS_ONE + HALF, 3 * POS_ONE + HALF, 0, vy, water, LIQUID, SPAWN, 0)
+	var term := LiqBuoyancy._quantum(s.substance_density[mercury], s.substance_density[water])
+	var holds := (term == PUSH and LiqBuoyancy._quantum(s.substance_density[water], s.substance_density[mercury]) == -PUSH
+		and s.particle(0, W_VEL_Y) + term > I32_MAX and s.particle(1, W_VEL_Y) + term == I32_MAX + 1 and s.particle(2, W_VEL_Y) + term == I32_MAX
+		and s.particle(3, W_VEL_Y) - term < I32_MIN and s.particle(4, W_VEL_Y) - term == I32_MIN - 1 and s.particle(5, W_VEL_Y) - term == I32_MIN
+		and not LiqBuoyancy.rests_in_medium(s, 0) and not LiqBuoyancy.rests_in_medium(s, 3))
+	return _case("buoyancy_at_a_words_ends", s, BUOYANCY, "a velocity within the push of an end of a word, the push toward that end", holds)
+
+
+static func _blend_at_a_words_ends() -> Dictionary:
+	## Stage 13 alone, 3x3 with no obstacle: the centre cell (1, 1) FLUID,
+	## every u face at 2^31 - 1 and every v face at -2^31 over saved fields
+	## of 0, so a sample is the field's value whatever the weights. Two
+	## particles at the centre cell's middle:
+	##   0  vel (1, -1): the differences are 2^31 - 1 and 2^31 - 2 on x and
+	##      -2^31 and -2^31 + 1 on y, and the blended velocities 2^31 - 1
+	##      and -2^31, the ends of a word (one quantum more of velocity and
+	##      the twin's assert on the sum would stop it);
+	##   1  vel (0, 0): 2^31 - 2 and -2^31 + 1.
+	var s := _blank(3, 3)
+	s.type[4] = FLUID
+	s.u.fill(I32_MAX)
+	s.v.fill(I32_MIN)
+	_water(s, 1, 1, 1, -1)
+	_water(s, 1, 1, 0, 0)
+	var at := POS_ONE + HALF
+	var holds := (LiqG2p.sample(s.u, at, at - HALF, 3, 2, 4) == I32_MAX and LiqG2p.sample(s.v, at - HALF, at, 2, 3, 3) == I32_MIN
+		and LiqG2p._blend(1, I32_MAX, 0) == I32_MAX and LiqG2p._blend(-1, I32_MIN, 0) == I32_MIN)
+	return _case("blend_at_a_words_ends", s, G2P, "a blended velocity at each end of a word", holds)
+
+
+static func _blend_products_past_a_word() -> Dictionary:
+	## Stage 13 alone, 3x3 with no obstacle: the centre cell (1, 1) FLUID,
+	## the new fields 0 and the saved ones -113_025_456 on u and
+	## 113_025_456 on v, so the difference pic - old is BLEND_DIFFERENCE
+	## on x and its negative on y: the lowest magnitude whose product with
+	## FLIP_NUM passes a signed word, at the top on x and at the bottom on
+	## y. One particle at the cell's middle with vel (-112_925_456,
+	## 112_925_456), a hundred thousand inside the saved fields, so that
+	## the blend lies inside the cap: the first blend case stores the cap
+	## whatever its products were formed in, and here a product formed in
+	## one word (it reads -2_147_483_632 on x) sends the particle to the
+	## other cap.
+	var s := _blank(3, 3)
+	s.type[4] = FLUID
+	s.u_old.fill(-BLEND_DIFFERENCE)
+	s.v_old.fill(BLEND_DIFFERENCE)
+	var inside := BLEND_DIFFERENCE - 100_000
+	_water(s, 1, 1, -inside, inside)
+	var at := POS_ONE + HALF
+	var holds := (LiqG2p.sample(s.u_old, at, at - HALF, 3, 2, 4) == -BLEND_DIFFERENCE and LiqG2p.sample(s.v_old, at - HALF, at, 2, 3, 3) == BLEND_DIFFERENCE
+		and LiqG2p.sample(s.u, at, at - HALF, 3, 2, 4) == 0 and LiqG2p.sample(s.v, at - HALF, at, 2, 3, 3) == 0
+		and BLEND_DIFFERENCE * LiquidConstants.FLIP_NUM > I32_MAX and (BLEND_DIFFERENCE - 1) * LiquidConstants.FLIP_NUM <= I32_MAX
+		and absi(LiqG2p._blend(-inside, 0, -BLEND_DIFFERENCE)) < LiquidConstants.VEL_CAP_Q
+		and absi(LiqG2p._blend(inside, 0, BLEND_DIFFERENCE)) < LiquidConstants.VEL_CAP_Q)
+	return _case("blend_products_past_a_word", s, G2P, "a difference whose product with FLIP_NUM passes a signed word, the blend inside the cap", holds)
+
+
+static func _surface_sums_at_a_words_end() -> Dictionary:
+	## Stage 15 alone, 3x3 with no obstacle and no liquid: a steam bubble
+	## of SPAWN_AMOUNT_Q in each of the top row's cells 0 and 1, where the
+	## sky is open, so both convert. Cell 0's entry already holds an amount
+	## of 2^31 - 1 - 131_072 and an energy of (2^31 - 2) * 2^32 + (2^32 -
+	## 1), and its bubble carries an energy of 1: the amount sum is 2^31 -
+	## 1 and the energy's low word wraps into a high word of 2^31 - 1, the
+	## ends of both. Cell 1's entry holds a low word of 2^31 + 1 and its
+	## bubble an energy of 2^31 - 1, the largest a word holds: the low word
+	## wraps to 0 with a carry.
+	var s := _blank(3, 3)
+	var steam := CellTestHelpers.STEAM
+	var gas := LiquidConstants.KIND_GAS
+	L.add(s, HALF, HALF, 0, 0, steam, gas, SPAWN, 1)
+	L.add(s, POS_ONE + HALF, HALF, 0, 0, steam, gas, SPAWN, I32_MAX)
+	var first := 0 * s.sub_cap + steam
+	var second := 1 * s.sub_cap + steam
+	s.escaped_amount[first] = I32_MAX - SPAWN
+	s.escaped_energy_hi[first] = I32_MAX - 1
+	s.escaped_energy_lo[first] = -1
+	s.escaped_energy_lo[second] = I32_MIN + 1
+	var holds := (s.escaped_amount[first] + SPAWN == I32_MAX
+		and LiquidMath.to_i64(s.escaped_energy_hi[first], s.escaped_energy_lo[first]) + 1 == I32_MAX * LiquidMath.TWO32
+		and LiquidMath.to_i64(0, s.escaped_energy_lo[second]) + I32_MAX == LiquidMath.TWO32)
+	return _case("surface_sums_at_a_words_end", s, SURFACE, "an escaped amount sum of 2^31 - 1 and energy sums whose low words wrap", holds)
+
+
+static func _spigot_unsigned_total() -> Dictionary:
+	## The spigot's stage alone, 10x9 with no obstacle (1440 particle
+	## slots): the spigot on at the middle of cell (5, 4), aimed down at a
+	## cell a tick, water, at the largest rate a word holds, 2^31 - 1, with
+	## the largest carry, 11. The total, 2_147_483_658, passes a signed
+	## word; over twelve it is 178_956_971 with a carry of 6: 1365
+	## particles of 131_072 and one of 43_691, 1366 in the one substep.
+	var s := _blank(10, 9)
+	s.spigot = {"on": true, "x_q": 5 * POS_ONE + HALF, "y_q": 4 * POS_ONE + HALF, "vel_x_q": 0, "vel_y_q": POS_ONE,
+		"substance": CellTestHelpers.WATER, "rate_q": I32_MAX, "carry": 11}
+	var rate: int = s.spigot["rate_q"]
+	var carry: int = s.spigot["carry"]
+	return _case("spigot_unsigned_total", s, SPIGOT, "a rate and a carry whose sum passes a signed word", rate + carry > I32_MAX and s.free_slots() >= 1366)
+
+
+static func _gravity_after_a_load() -> Dictionary:
+	## A whole substep after a load, 7x7 with the wall ring: one water
+	## particle of SPAWN_AMOUNT_Q at the middle of cell (3, 2) with vel_y
+	## 2^31 - 1, a velocity no stage stores and a save may hold (the range
+	## check has no word for a velocity). Its cell holds an eighth of a
+	## cell, AIR, over an empty cell: stage 13 leaves it and stage 14 gives
+	## it gravity, the sum passing a word.
+	var s := L.state(7, 7)
+	_water(s, 3, 2, 0, I32_MAX)
+	return _case("gravity_after_a_load", s, SUBSTEP, "a loaded velocity of 2^31 - 1 through a whole substep", s.particle(0, W_VEL_Y) + GRAVITY > I32_MAX)

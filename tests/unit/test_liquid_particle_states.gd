@@ -32,6 +32,7 @@ static func run_tests() -> Array:
 		_test_push_out_values(),
 		_test_surface_values(),
 		_test_spigot_values(),
+		_test_dominant_words_held(),
 	]
 
 
@@ -489,3 +490,89 @@ static func _test_spigot_values() -> Dictionary:
 		str(expected_draws), str(expected_spawned), str(expected_scalars), str(found), str(got_draws), str(got_spawned), str(placed),
 		str(got_scalars)]
 	return H.result("particle_states_spigot_values", ok, msg)
+
+
+static func _dominant_after(stage: String, low: int, high: int) -> LiquidState:
+	## The dominant state after the twin's class of `stage` ran on it with
+	## its `dominant` words held to low .. high.
+	var held := LiquidParticleStates.dominant_held(LiquidParticleStates.dominant_state(), low, high)
+	LiquidParticleStates.run_twin(held, stage, 0, 0, 1)
+	return held
+
+
+static func _test_dominant_words_held() -> Dictionary:
+	## The dominant state (Task 20's fix round 1, the source review's M2):
+	## a cell's dominant substance is read through a helper that holds the
+	## word to the table's ids, 0 to sub_cap - 1 = 8, and this is what the
+	## twin's classes make of the state with its words so held, by hand
+	## (the stage parity's clause 11 compares the device's stages, run on
+	## the full words, with it). Six particles of 131_072 at velocity (10,
+	## -10): 0 iron in cell 1 (AIR), 1 water in cell 3, 2 mercury and 3
+	## water in cell 4, 4 a steam bubble in cell 5 (AIR), 5 water in cell
+	## 10. Held: cells 3, 4 and 5 to 8 (mercury, 14_155_776), cells 1, 7, 8
+	## and 10 to 0 (no density).
+	## Stage 3b: the iron particle is carried by cell 4 (full, mercury not
+	## lighter than iron's 8_252_293), so it loads its cell at its medium's
+	## density, id 0: 0. The water of cell 3 rises and nothing holds it:
+	## its own density, 131_072 * 1_048_576 = 2^37, the words (32, 0). In
+	## cell 4 the mercury is the majority and the water is afloat under
+	## the AIR cell 1: both at mercury's, 2 * 131_072 * 14_155_776 = 864 *
+	## 2^32, the words (864, 0). The bubble is not supported: 131_072 * 629
+	## = 82_444_288. The water of cell 10, carried by the grid's edge, at
+	## id 0: 0.
+	## Stage 13 (no field: a blended velocity is under the rest speed and
+	## rests): every particle but the bubble is blended, the iron because
+	## cell 4 carries it: (0, 0); the bubble, over cell 8 whose medium has
+	## no density, is in free flight and keeps (10, -10).
+	## Stage 13b: the water of cell 3 alone is pushed, by 3276 * (1_048_576
+	## - 14_155_776) / 14_155_776 = -3033: vel_y -3043.
+	## Stage 14: the bubble alone takes gravity, -10 + 3276 = 3266, a step
+	## of 272 with a carry of 2, to y = 98_304 + 272 = 98_576; the iron
+	## particle, carried, takes none and keeps its carries (10, -10).
+	## And each end of the clamp decides: held to 0 .. 7 (gravel,
+	## 2_306_867, for the words above the table) the mass, stage 13, stage
+	## 13b and stage 14 each give another state (cell 4 no longer carries
+	## the iron nor is mercury to its particles, and the push is -1786);
+	## held to 1 .. 8 (air, 1258, for the words under it) the mass, stage
+	## 13 and stage 14 do (cells 1 and 10 load at air's density and cell 8
+	## carries the bubble) and stage 13b does not. Break: read the word
+	## unheld (the twin stops on the index), or hold it to another range.
+	var mass := _dominant_after(LiquidParticleStates.MASS, 0, 8)
+	var g2p := _dominant_after(LiquidParticleStates.G2P, 0, 8)
+	var buoyancy := _dominant_after(LiquidParticleStates.BUOYANCY, 0, 8)
+	var advect := _dominant_after(LiquidParticleStates.ADVECT, 0, 8)
+	var got: Array[int] = []
+	for c: int in [1, 3, 4, 5, 10]:
+		got.append_array([mass.cell_mass_hi[c], mass.cell_mass_lo[c]])
+	for i in range(6):
+		got.append_array([g2p.particle(i, W_VEL_X), g2p.particle(i, W_VEL_Y)])
+	for i in range(6):
+		got.append(buoyancy.particle(i, W_VEL_Y))
+	got.append_array([advect.particle(4, W_VEL_Y), advect.particle(4, LiquidConstants.W_POS_Y), advect.particle(4, LiquidConstants.W_CARRY_Y),
+		advect.particle(0, W_VEL_Y), advect.particle(0, LiquidConstants.W_POS_Y), advect.particle(0, LiquidConstants.W_CARRY_X),
+		advect.particle(0, LiquidConstants.W_CARRY_Y)])
+	var expected: Array[int] = [
+		0, 0, 32, 0, 864, 0, 0, 82_444_288, 0, 0,
+		0, 0, 0, 0, 0, 0, 0, 0, 10, -10, 0, 0,
+		-10, -3043, -10, -10, -10, -10,
+		3266, 98_576, 2, -10, HALF, 10, -10,
+	]
+	var decides: Array[bool] = []
+	for bounds: Array in [[0, 7], [1, 8]]:
+		for stage in LiquidParticleStates.DOMINANT_STAGES:
+			var low: int = bounds[0]
+			var high: int = bounds[1]
+			var held := _dominant_after(stage, 0, 8)
+			var other := _dominant_after(stage, low, high)
+			other.dominant = held.dominant.duplicate()
+			decides.append(LiquidParity.compare(held, other) != "equal")
+	var raw := LiquidParticleStates.dominant_state()
+	var out_of_table := 0
+	for c in range(raw.cell_count):
+		if raw.dominant[c] < 0 or raw.dominant[c] >= raw.sub_cap:
+			out_of_table += 1
+	var ok := (got == expected and decides == [true, true, true, true, true, true, false, true] and out_of_table == raw.cell_count
+		and LiquidParticleStates.DOMINANT_STAGES.size() == 4 and LiquidStateRange.fault(raw) == "")
+	var msg := "expected [the mass words of cells 1, 3, 4, 5 and 10; the six particles' velocities after stage 13; their vel_y after stage 13b; the bubble's vel_y, pos_y and carry_y and the iron particle's vel_y, pos_y and carries after stage 14] = %s, each of the mass stage, stages 13, 13b and 14 to give another state with the words held to 0 .. 7 and all but stage 13b with them held to 1 .. 8, every word of the state's dominant out of the table and no fault of the range check; got %s, decides %s, %d of %d words out of the table" % [
+		str(expected), str(got), str(decides), out_of_table, raw.cell_count]
+	return H.result("particle_states_dominant_words_held", ok, msg)
