@@ -1620,9 +1620,11 @@ static func _test_order_with_solver() -> Dictionary:
 	## There the steam and its energy enter the cell first, so the build
 	## drops the liquid's share of a cell that is no longer the one the last
 	## apply formed the solver's energy on, and the merge puts the solver's
-	## figure back: the world gains the difference, 400 quanta here (the
-	## cell ends the tick at 6_110_505 where the tick's order leaves
-	## 6_110_105, as measured), booked by no ledger.
+	## figure back: energy enters that no ledger books. Pinned by replay
+	## and asserted: cell 28 ends the tick at 6_110_105 in the tick's order,
+	## through run_tick and by hand, and at 6_110_505 with the inputs
+	## first, 400 quanta more; the world's energy total is 548 more, of
+	## which the cell holds those 400 at the tick's end.
 	## The handoff pass did work in the tick: the batch the apply sent
 	## holds the grain's remove, [52, REMOVE, sand, KIND_SEDIMENT, 131_072,
 	## 131_072], beside the water cell's set_energy. The timings carry
@@ -1645,6 +1647,8 @@ static func _test_order_with_solver() -> Dictionary:
 	var o := _steamed_tick(PackedStringArray(["inputs", "build", "sleep", "heat", "powder", "gas", "handoffs", "apply"]))
 	var inputs_same := m.state_hash() == n.state_hash() and m.inputs.size() == 1 and n.inputs.size() == 1
 	var inputs_first := m.state_hash() != o.state_hash() and o.inputs.size() == 1
+	var steamed: Array[int] = [m.world.energy[28], n.world.energy[28], o.world.energy[28],
+		H.total_energy(o.world) - H.total_energy(m.world)]
 	var same := a.state_hash() == b.state_hash()
 	var apply_first := a.state_hash() != c.state_hash()
 	var build_last := a.state_hash() != d.state_hash()
@@ -1664,7 +1668,7 @@ static func _test_order_with_solver() -> Dictionary:
 		and sent.size() > removes and a.timings_us.has("bridge") and int(a.timings_us["bridge"]) >= 0
 		and a.timings_us.has("handoffs") and int(a.timings_us["handoffs"]) >= 0 and a.messages.is_empty() and a.tick_index == 2
 		and well_same and handoffs_before_gas and well == [floated, 52_428, floated, 958_698]
-		and inputs_same and inputs_first)
+		and inputs_same and inputs_first and steamed == [6_110_105, 6_110_105, 6_110_505, 548])
 	var msg := ("expected the hand sequence build-sleep-heat-powder-gas-handoffs-apply to hash as run_tick at tick 1, and "
 		+ "the apply before the passes, the build after them, the handoffs after the apply and the handoffs before the "
 		+ "powder pass each to differ, the grain's remove sent once beside another edit, the timing keys bridge and "
@@ -1672,13 +1676,15 @@ static func _test_order_with_solver() -> Dictionary:
 		+ "the handoffs before the gas pass to differ, [the request, the air of cell 52] being [[44, 3, 2, 1048576, "
 		+ "480042], 52428] in the tick's order and [[44, 3, 2, 1048576, 480042], 958698] with the handoffs first; on the "
 		+ "hot cauldron given steam at tick 1 the hand sequence with the inputs after the build to hash as run_tick and "
-		+ "the inputs before the build to differ, the event logged in each; got "
+		+ "the inputs before the build to differ, the event logged in each, [cell 28's energy through run_tick, by hand "
+		+ "in the tick's order, with the inputs first; the world's energy total with the inputs first less the tick's "
+		+ "order's] = [6110105, 6110105, 6110505, 548]; got "
 		+ "same %s, apply-first differs %s, build-last differs %s, handoffs-last differs %s, handoffs-early differs %s, "
 		+ "%d removes of %d edits, timings %s, messages %s, tick_index %d; the well same %s, handoffs-before-gas "
-		+ "differs %s, %s; inputs-after-build same %s, inputs-before-build differs %s (hashes %d, %d, %d)") % [
+		+ "differs %s, %s; inputs-after-build same %s, inputs-before-build differs %s (hashes %d, %d, %d), steamed %s") % [
 			str(same), str(apply_first), str(build_last), str(handoffs_last), str(handoffs_early), removes, sent.size(),
 			str(a.timings_us), str(a.messages), a.tick_index, str(well_same), str(handoffs_before_gas), str(well),
-			str(inputs_same), str(inputs_first), m.state_hash(), n.state_hash(), o.state_hash()]
+			str(inputs_same), str(inputs_first), m.state_hash(), n.state_hash(), o.state_hash(), str(steamed)]
 	return H.result("tick_order_with_solver", ok, msg)
 
 

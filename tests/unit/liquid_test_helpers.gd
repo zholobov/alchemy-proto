@@ -8,8 +8,10 @@ extends RefCounted
 ## appends one particle; sum_of and sparse read and write whole grid
 ## arrays; cauldron and run are the tick fixture of the bridge and the
 ## sandbox's loop over it; books_hold is the bridge's T2 identity (design
-## 7.4) and hash_point the start of the next tick's. Every value is an
-## integer at its design scale.
+## 7.4), hash_point the start of the next tick's and tick_booked one tick
+## run with the identity read at its hash point, the tick's logged powder
+## and gas paint counted in. Every value is an integer at its design
+## scale.
 
 
 static func props() -> CellProps:
@@ -174,3 +176,34 @@ static func books_hold(t: CellTick, start: Dictionary, start_e: int) -> String:
 			e_world, ledger.handed_energy, e_world + ledger.handed_energy, start_e, ledger.paint_energy_in,
 			ledger.spigot_energy_in, e_net, ledger.sky_energy_out, e_heat, e_expected]
 	return "ok"
+
+
+static func tick_booked(t: CellTick, point: Dictionary, books: PackedStringArray) -> Dictionary:
+	## One run_tick with the T2 identity read at its hash point (books_hold,
+	## with the bridge's sky term, chained from `point`, a hash_point or a
+	## suite's scene point of the same shape): an identity that fails is
+	## appended to `books` as a line, "tick N: " and books_hold's. The
+	## bridge's ledger books the tick's liquid paint and the spigot; the
+	## tick's powder and gas paint enters the world at the input and is
+	## booked by the log alone (the cell tick suite's conservation tests
+	## read it there), so the amount and the energy of every powder and gas
+	## entry the tick logged are added to the start before the identity is
+	## read: design 7.4's "the inputs being the paint and the spigot",
+	## whole. Returns the tick's hash point, the start of the next tick's
+	## identity. The substeps are the caller's.
+	var tick := t.tick_index
+	var logged := t.inputs.size()
+	t.run_tick()
+	var amounts: Dictionary = point["amounts"]
+	amounts = amounts.duplicate()
+	var energy: int = point["energy"]
+	for k in range(logged, t.inputs.size()):
+		var e: Dictionary = t.inputs[k]
+		if String(e["type"]) == "paint" and int(e["owner"]) != CellWorld.OWNER_LIQUID:
+			var sub: int = e["substance"]
+			amounts[sub] = int(amounts.get(sub, 0)) + int(e["amount"])
+			energy += int(e["energy"])
+	var held := books_hold(t, amounts, energy)
+	if held != "ok":
+		books.append("tick %d: %s" % [tick, held])
+	return hash_point(t)

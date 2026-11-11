@@ -76,6 +76,9 @@ const NOZZLE_CELL := 20
 ## The largest rate the word check of ruling R43 admits, 2^31 - 1, 2048
 ## cells a tick less a quantum.
 const RATE_WORD_MAX := 2_147_483_647
+## The least 64-bit integer, -2^63, the one value that is its own
+## negative: absi of it is itself.
+const I64_MIN := -9_223_372_036_854_775_807 - 1
 ## The state hash at the last of the 72 hash points of
 ## inputs_spigot_held_on_in_the_cauldron, pinned by replay.
 const HELD_ON_HASH := 6_177_947_576_424_663_261
@@ -355,7 +358,7 @@ static func _pool_books(energy_each: int, event: Dictionary) -> Array:
 	var point := _scene_point(t)
 	var degrees := -1
 	for tick in range(4):
-		point = _tick_booked(t, point, books)
+		point = L.tick_booked(t, point, books)
 		if tick == 0:
 			degrees = t.world.temperature_q(WELL, t.props) / FixedMath.TEMP_ONE
 		t.run_substeps()
@@ -394,36 +397,6 @@ static func _scene_point(t: CellTick) -> Dictionary:
 		amounts[sub] = int(amounts[sub]) + s.particle(k, LiquidConstants.W_AMOUNT)
 		energy += s.particle(k, LiquidConstants.W_ENERGY)
 	return {"amounts": amounts, "energy": energy}
-
-
-static func _tick_booked(t: CellTick, point: Dictionary, books: PackedStringArray) -> Dictionary:
-	## One run_tick with the T2 identity read at its hash point
-	## (LiquidTestHelpers.books_hold chained from `point`, a hash_point or a
-	## _scene_point): an identity that fails is appended to `books` as a
-	## line. The bridge's ledger books the tick's liquid paint and the
-	## spigot; the tick's powder and gas paint enters the world at the input
-	## and is booked by the log alone (the cell tick suite's conservation
-	## tests read it there), so the amount and the energy of every powder
-	## and gas entry the tick logged are added to the start before the
-	## identity is read: design 7.4's "the inputs being the paint and the
-	## spigot", whole. Returns the tick's hash point, the start of the next
-	## tick's identity. The substeps are the caller's.
-	var tick := t.tick_index
-	var logged := t.inputs.size()
-	t.run_tick()
-	var amounts: Dictionary = point["amounts"]
-	amounts = amounts.duplicate()
-	var energy: int = point["energy"]
-	for k in range(logged, t.inputs.size()):
-		var e: Dictionary = t.inputs[k]
-		if String(e["type"]) == "paint" and int(e["owner"]) != LIQUID:
-			var sub: int = e["substance"]
-			amounts[sub] = int(amounts.get(sub, 0)) + int(e["amount"])
-			energy += int(e["energy"])
-	var held := L.books_hold(t, amounts, energy)
-	if held != "ok":
-		books.append("tick %d: %s" % [tick, held])
-	return L.hash_point(t)
 
 
 static func _run_hashes(t: CellTick, ticks: int) -> Array[int]:
@@ -512,7 +485,7 @@ static func _test_spigot_standing_state() -> Dictionary:
 	var point := L.hash_point(t)
 	var rows := []
 	for _i in range(5):
-		point = _tick_booked(t, point, books)
+		point = L.tick_booked(t, point, books)
 		var ledger := t.bridge.ledger
 		var row: Array[int] = [t.inputs.size(), 1 if t.pending_spigot == fields else 0, int(ledger.spigot_in.get(H.WATER, 0)),
 			ledger.spigot_in.size(), ledger.spigot_energy_in, H.total_amount(t.world, H.WATER)]
@@ -604,10 +577,12 @@ static func _refused_cases() -> Array:
 		["vel_x_q the cap + 1", _but(base, {"vel_x_q": CAP + 1}), false],
 		["vel_x_q at minus the cap", _but(base, {"vel_x_q": -CAP}), true],
 		["vel_x_q minus the cap - 1", _but(base, {"vel_x_q": -CAP - 1}), false],
+		["vel_x_q -2^63", _but(base, {"vel_x_q": I64_MIN}), false],
 		["vel_y_q at the cap", _but(base, {"vel_y_q": CAP}), true],
 		["vel_y_q the cap + 1", _but(base, {"vel_y_q": CAP + 1}), false],
 		["vel_y_q at minus the cap", _but(base, {"vel_y_q": -CAP}), true],
 		["vel_y_q minus the cap - 1", _but(base, {"vel_y_q": -CAP - 1}), false],
+		["vel_y_q -2^63", _but(base, {"vel_y_q": I64_MIN}), false],
 		["an off event", _but(base, {"on": false}), true],
 		["an off event off the grid", _but(base, {"on": false, "x_q": -1}), false],
 	]
@@ -634,14 +609,19 @@ static func _test_spigot_refused_cases() -> Dictionary:
 	## accepted and 2^31 refused (a setting may ask for any rate a word
 	## holds: the tick hands the solver no more than the nozzle's cell has
 	## room for, ruling R74). Each aim component: accepted at 655_360 and at
-	## -655_360, refused at 655_361 and at -655_361. And on: an off event
+	## -655_360, refused at 655_361 and at -655_361, and refused at -2^63,
+	## the one 64-bit value that is its own negative: its absolute value is
+	## still -2^63, under any cap, so the check compares each component
+	## against both bounds (an event with that word would be stored and
+	## every substep's spigot stage would then raise). And on: an off event
 	## that passes is applied, one that fails is refused. An accepted case
 	## leaves pending_spigot its seven fields as received and logs "applied"
 	## true; a refused case leaves spigot_off(), although the base event
 	## before it was pending, and logs the event as received with "applied"
 	## false; the base event is logged applied before each. Break: drop one
 	## check of _spigot_applies (its refused case is accepted and stored),
-	## turn one comparison strict or loose (its boundary case flips), form
+	## turn one comparison strict or loose (its boundary case flips), test
+	## an aim component's absolute value against the cap (-2^63 passes), form
 	## the nozzle's cell with x and y exchanged or with the height for the
 	## width (a wall case flips), or keep the refused event's fields with on
 	## cleared in place of spigot_off().
@@ -661,8 +641,8 @@ static func _test_spigot_refused_cases() -> Dictionary:
 		if not logged or not stored:
 			wrong.append("%s (expected applied %s; logged %s, pending %s)" % [
 				case_name, str(applied), str(_entry(t, n - 1)), str(t.pending_spigot)])
-	var ok := wrong.is_empty() and cases.size() == 37
-	var msg := ("expected each of the 37 cases logged after the base event with its applied flag and stored as received "
+	var ok := wrong.is_empty() and cases.size() == 39
+	var msg := ("expected each of the 39 cases logged after the base event with its applied flag and stored as received "
 		+ "when applied, spigot_off() pending when refused; got %d cases, %d wrong: %s") % [
 			cases.size(), wrong.size(), "; ".join(wrong)]
 	return H.result("inputs_spigot_refused_cases", ok, msg)
@@ -694,7 +674,7 @@ static func _test_spigot_into_wall_spawns_nothing() -> Dictionary:
 	control.apply_inputs([beside])
 	var books := PackedStringArray()
 	var point := L.hash_point(t)
-	point = _tick_booked(t, point, books)
+	point = L.tick_booked(t, point, books)
 	quiet.run_tick()
 	control.run_tick()
 	var refused := (t.inputs.size() == 1 and _entry(t, 0) == _logged(in_wall, false) and t.pending_spigot == CellTick.spigot_off()
@@ -704,7 +684,7 @@ static func _test_spigot_into_wall_spawns_nothing() -> Dictionary:
 	quiet.run_substeps()
 	control.run_substeps()
 	var none: Array[int] = [_twin(t).live_count(), _twin(t).state.spigot_amount, _twin(t).state.spigot_energy]
-	point = _tick_booked(t, point, books)
+	point = L.tick_booked(t, point, books)
 	quiet.run_tick()
 	control.run_tick()
 	var unbooked := t.bridge.ledger.spigot_in.is_empty() and t.bridge.ledger.spigot_energy_in == 0
@@ -741,11 +721,11 @@ static func _test_spigot_refused_replaces_running() -> Dictionary:
 	t.apply_inputs([pour, in_wall])
 	var books := PackedStringArray()
 	var point := L.hash_point(t)
-	point = _tick_booked(t, point, books)
+	point = L.tick_booked(t, point, books)
 	var running := t.pending_spigot == _fields(pour)
 	t.run_substeps()
 	var spawned := _twin_holds(t, H.WATER)[0]
-	point = _tick_booked(t, point, books)
+	point = L.tick_booked(t, point, books)
 	var logged := t.inputs.size() == 2 and _entry(t, 0) == _logged(pour, true) and _entry(t, 1) == _logged(in_wall, false)
 	var off := t.pending_spigot == CellTick.spigot_off() and _twin_spigot(t) == _state_of(CellTick.spigot_off(), 0)
 	var booked := _book(t.bridge.ledger.spigot_in)
@@ -753,7 +733,7 @@ static func _test_spigot_refused_replaces_running() -> Dictionary:
 	var after: Array[int] = [_twin_holds(t, H.WATER)[0], _twin(t).state.spigot_amount]
 	var later := []
 	for _i in range(3):
-		point = _tick_booked(t, point, books)
+		point = L.tick_booked(t, point, books)
 		later.append([t.bridge.ledger.spigot_in.size(), t.bridge.ledger.spigot_energy_in, H.total_amount(t.world, H.WATER)])
 		t.run_substeps()
 	var ok := (running and spawned == RATE and logged and off and booked == [[H.WATER, RATE]] and after == [RATE, 0]
@@ -821,7 +801,7 @@ static func _test_spigot_rate_zero_spawns_nothing() -> Dictionary:
 	t.apply_inputs([event])
 	var books := PackedStringArray()
 	var point := L.hash_point(t)
-	point = _tick_booked(t, point, books)
+	point = L.tick_booked(t, point, books)
 	quiet.run_tick()
 	var applied := (t.inputs.size() == 1 and _entry(t, 0) == _logged(event, true) and t.pending_spigot == fields
 		and _twin_spigot(t) == _state_of(fields, 0))
@@ -829,7 +809,7 @@ static func _test_spigot_rate_zero_spawns_nothing() -> Dictionary:
 	quiet.run_substeps()
 	var none: Array[int] = [_twin(t).live_count(), _twin(t).state.spigot_amount, _twin(t).state.spigot_energy,
 		int(_twin_spigot(t)["carry"])]
-	point = _tick_booked(t, point, books)
+	point = L.tick_booked(t, point, books)
 	quiet.run_tick()
 	var unbooked := t.bridge.ledger.spigot_in.is_empty() and t.bridge.ledger.spigot_energy_in == 0
 	var worlds_agree := t.world.state_hash() == quiet.world.state_hash()
@@ -868,7 +848,7 @@ static func _test_spigot_books_chain() -> Dictionary:
 	var point := L.hash_point(t)
 	var rows := []
 	for _i in range(7):
-		point = _tick_booked(t, point, books)
+		point = L.tick_booked(t, point, books)
 		rows.append([int(t.bridge.ledger.spigot_in.get(H.WATER, 0)), t.bridge.ledger.spigot_energy_in])
 		t.run_substeps()
 	var spawn := [RATE, RATE_ENERGY]
@@ -941,18 +921,18 @@ static func _test_liquid_paint_requests() -> Dictionary:
 	var ledger := t.bridge.ledger
 	var books := PackedStringArray()
 	var point := L.hash_point(t)
-	point = _tick_booked(t, point, books)
+	point = L.tick_booked(t, point, books)
 	var logged := t.inputs.size() == 1 and _entry(t, 0) == _painted(event, ONE, E_WATER, ONE)
 	var requested := _requests(t.world)
 	var booked := [_book(ledger.paint_in), ledger.paint_energy_in, _book(ledger.handed), ledger.handed_energy]
 	var untouched := _slots(t.world, WELL)
 	var in_twin := _twin_holds(t, H.WATER, WELL)
 	t.run_substeps()
-	point = _tick_booked(t, point, books)
+	point = L.tick_booked(t, point, books)
 	var returned: Array[int] = [_held(t.world, WELL, H.WATER, LIQUID), t.world.gas_quantity(WELL), ledger.paint_in.size(),
 		ledger.paint_energy_in, ledger.handed.size(), t.world.spawn_requests.size()]
 	t.run_substeps()
-	point = _tick_booked(t, point, books)
+	point = L.tick_booked(t, point, books)
 	var refused := t.inputs.size() == 2 and _entry(t, 1) == _painted(again, 0, 0, 0)
 	var nothing: Array[int] = [t.world.spawn_requests.size(), ledger.paint_in.size(), ledger.paint_energy_in, ledger.handed.size(),
 		_twin_holds(t, H.WATER)[0]]
@@ -1004,13 +984,13 @@ static func _test_liquid_paint_second_event_same_cell() -> Dictionary:
 	var ledger := t.bridge.ledger
 	var books := PackedStringArray()
 	var point := L.hash_point(t)
-	point = _tick_booked(t, point, books)
+	point = L.tick_booked(t, point, books)
 	var logged := (t.inputs.size() == 3 and _entry(t, 0) == _painted(first, ONE / 2, 2_400_256, ONE / 2)
 		and _entry(t, 1) == _painted(second, ONE / 2, 1_069_312, ONE / 2) and _entry(t, 2) == _painted(third, 0, 0, 0))
 	var requested := _requests(t.world)
 	var booked := [_book(ledger.paint_in), ledger.paint_energy_in, _book(ledger.handed), ledger.handed_energy]
 	t.run_substeps()
-	point = _tick_booked(t, point, books)
+	point = L.tick_booked(t, point, books)
 	var totals: Array[int] = [H.total_amount(t.world, H.WATER), H.total_amount(t.world, H.MERCURY)]
 	var both := [[H.WATER, ONE / 2], [H.MERCURY, ONE / 2]]
 	var ok := (logged and requested == [[WELL, H.WATER, KIND_LIQUID, ONE / 2, 2_400_256], [WELL, H.MERCURY, KIND_LIQUID, ONE / 2, 1_069_312]]
@@ -1056,14 +1036,14 @@ static func _test_liquid_paint_room_counts_world() -> Dictionary:
 	b.apply_inputs([on_liquid])
 	var books := PackedStringArray()
 	var point := _scene_point(b)
-	point = _tick_booked(b, point, books)
+	point = L.tick_booked(b, point, books)
 	var merged := _held(b.world, WELL, H.WATER, LIQUID)
 	b.run_substeps()
-	point = _tick_booked(b, point, books)
+	point = L.tick_booked(b, point, books)
 	var liquid_ok := (b.inputs.size() == 1 and _entry(b, 0) == _painted(on_liquid, 393_216, 1_800_192, 393_216)
 		and _requests(b.world) == [[WELL, H.WATER, KIND_LIQUID, 393_216, 1_800_192]])
 	b.run_substeps()
-	point = _tick_booked(b, point, books)
+	point = L.tick_booked(b, point, books)
 	var full: Array[int] = [_held(b.world, WELL, H.WATER, LIQUID), b.world.room(WELL)]
 	var ok := powder_ok and merged == 655_360 and liquid_ok and full == [ONE, 0] and books.is_empty()
 	var msg := ("expected (a) the event on the cell of sand logged with [262144, 1200128, 262144] and the one request [44, "
@@ -1201,7 +1181,7 @@ static func _test_liquid_paint_books_chain() -> Dictionary:
 	var rows := []
 	var handed_at_paint := []
 	for tick in range(8):
-		point = _tick_booked(t, point, books)
+		point = L.tick_booked(t, point, books)
 		rows.append([_book(ledger.paint_in), ledger.paint_energy_in])
 		if tick == 1:
 			handed_at_paint = [_book(ledger.handed), ledger.handed_energy]
@@ -1474,7 +1454,7 @@ static func _test_mixed_arrival_order() -> Dictionary:
 	var ledger := t.bridge.ledger
 	var books := PackedStringArray()
 	var point := L.hash_point(t)
-	point = _tick_booked(t, point, books)
+	point = L.tick_booked(t, point, books)
 	var expected_log := [
 		_burner(0, true),
 		_painted(events[1], 300_000, 686_717, 300_000),
@@ -1490,7 +1470,7 @@ static func _test_mixed_arrival_order() -> Dictionary:
 	var switched := t.heat.burner_on and t.pending_spigot == _fields(events[3])
 	for _i in range(5):
 		t.run_substeps()
-		point = _tick_booked(t, point, books)
+		point = L.tick_booked(t, point, books)
 	var ok := (logged and requested == [[34, H.WATER, KIND_LIQUID, 400_000, 1_831_250], [36, H.WATER, KIND_LIQUID, 748_576, 3_427_074]]
 		and booked == [[[H.WATER, 1_148_576]], 5_258_324] and switched and books.is_empty())
 	var msg := ("expected the log %s, the requests [[34, 4, 0, 400000, 1831250], [36, 4, 0, 748576, 3427074]], [paint_in, its "
@@ -1596,7 +1576,7 @@ static func _test_log_complete_with_liquids() -> Dictionary:
 	var point := L.hash_point(a)
 	var run: Array[int] = []
 	for _i in range(8):
-		point = _tick_booked(a, point, books)
+		point = L.tick_booked(a, point, books)
 		run.append(a.state_hash())
 		a.run_substeps()
 	var b := L.cauldron(8, 8)
@@ -1641,7 +1621,7 @@ static func _test_paint_into_liquid_cell_books_hold() -> Dictionary:
 	## room and enters whole at 1437; each on the ambient and on the hot
 	## pool. In every case the T2 identity holds at the hash points of
 	## ticks 0 to 3, the paint's tick and the two after it among them, per
-	## substance and for the energy (_tick_booked adds the logged paint to
+	## substance and for the energy (tick_booked adds the logged paint to
 	## the start). With the inputs before the build, as at 77c8b2a, the
 	## energy identity of tick 1 was off by -2 and +2 quanta on the ambient
 	## pool and by +177_712 (sand) and +322 (steam) on the hot one: cold
@@ -1749,7 +1729,7 @@ static func _test_liquid_paint_consecutive_ticks() -> Dictionary:
 	var point := L.hash_point(t)
 	var rows := []
 	for _i in range(4):
-		point = _tick_booked(t, point, books)
+		point = L.tick_booked(t, point, books)
 		rows.append([_requests(t.world), _held(t.world, WELL, H.WATER, LIQUID), _twin_holds(t, H.WATER, WELL)[0],
 			_twin_holds(t, H.WATER)[0]])
 		t.run_substeps()
@@ -2046,7 +2026,7 @@ static func _test_spigot_full_cell_hands_nothing() -> Dictionary:
 	var rows := []
 	var kept := true
 	for _i in range(3):
-		point = _tick_booked(t, point, books)
+		point = L.tick_booked(t, point, books)
 		var row: Array[int] = [_handed(t), _held(t.world, NOZZLE_CELL, H.WATER, LIQUID), _room_left(t, NOZZLE_CELL)]
 		kept = kept and t.pending_spigot == _fields(setting)
 		t.run_substeps()
@@ -2200,7 +2180,7 @@ static func _held_on(rate: int, ticks: int) -> Dictionary:
 	var above := 0
 	var peak: Array[int] = [0, -1, -1]
 	for tick in range(ticks):
-		point = _tick_booked(t, point, books)
+		point = L.tick_booked(t, point, books)
 		hashes.append(t.state_hash())
 		handed.append(_handed(t))
 		sky.append(int(t.bridge.ledger.sky_out.get(H.WATER, 0)))

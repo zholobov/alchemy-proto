@@ -90,7 +90,12 @@ var bridge: LiquidBridge
 ## but the event of the tick formed from it (_spigot_of_tick: the rate cut
 ## to the room of the nozzle's cell), which leaves the setting untouched.
 ## Nothing resets it at the end of a tick, and without a solver nothing
-## writes it.
+## writes it. The setting is state that neither state_hash nor the
+## solver's save holds (ruling R74, 2026-11-10, plan Task 15): since the
+## ruling the solver's spigot state is the tick's figure, not the
+## setting, so a save of a run carries this dictionary beside the tick's
+## other scalar state (exact P6), and two runs whose settings differ
+## hash alike until their figures part.
 var pending_spigot: Dictionary = spigot_off()
 ## Ticks run so far, and the index of the next one; the powder pass reads it
 ## for its substep parity.
@@ -482,9 +487,12 @@ func _spigot_applies(e: Dictionary) -> bool:
 	## portion's kind from its substance's phase (_is_input's rule). The
 	## rate is not negative and fits a signed word: a setting may ask for
 	## any rate a word holds, and what a tick delivers of it is
-	## _spigot_of_tick's (ruling R74). Each component of the aim is within
-	## VEL_CAP_Q by magnitude. The on field is not read: an off event that
-	## passes is applied, off, with the fields it came with.
+	## _spigot_of_tick's (ruling R74). Each component of the aim lies from
+	## -VEL_CAP_Q to VEL_CAP_Q, compared against both bounds: an absolute
+	## value would pass -2^63, the one 64-bit word that is its own
+	## negative, and the spigot stage would raise on it at every substep.
+	## The on field is not read: an off event that passes is applied, off,
+	## with the fields it came with.
 	var x_q: int = e["x_q"]
 	var y_q: int = e["y_q"]
 	if x_q < 0 or x_q >= world.width * FixedMath.POS_ONE or y_q < 0 or y_q >= world.height * FixedMath.POS_ONE:
@@ -499,7 +507,8 @@ func _spigot_applies(e: Dictionary) -> bool:
 		return false
 	var vel_x_q: int = e["vel_x_q"]
 	var vel_y_q: int = e["vel_y_q"]
-	return absi(vel_x_q) <= LiquidConstants.VEL_CAP_Q and absi(vel_y_q) <= LiquidConstants.VEL_CAP_Q
+	return (-LiquidConstants.VEL_CAP_Q <= vel_x_q and vel_x_q <= LiquidConstants.VEL_CAP_Q
+		and -LiquidConstants.VEL_CAP_Q <= vel_y_q and vel_y_q <= LiquidConstants.VEL_CAP_Q)
 
 
 func _nozzle_cell(e: Dictionary) -> int:
@@ -521,8 +530,12 @@ func _spigot_of_tick() -> Dictionary:
 	## (LiquidBridge.is_obstacle: a wall, or settled powder at or above
 	## POWDER_SOLID_Q). The figure is formed here, just before the apply,
 	## on the world as the tick's passes and handoffs left it: the room is
-	## what the apply's spawns will meet, and _requested counts every
-	## request of the tick into the cell, paint, traps and hand-offs alike.
+	## the world's reading of the cell the apply's spawns will enter, and
+	## _requested counts every request of the tick into the cell, paint,
+	## traps and hand-offs alike. One thing the solver holds there is in
+	## neither figure: a merge portion the build refused for want of a
+	## slot, which stays in the solver's cell, booked as handed, and takes
+	## no room in the world.
 	## pending_spigot is not written: the setting is the player's and the
 	## next tick forms its own figure from it, so a full cell is handed
 	## nothing and the delivery returns with the room.
@@ -545,8 +558,9 @@ func _spigot_of_tick() -> Dictionary:
 	## design 4.3, enforced over the registry by substance_energy_ceiling),
 	## so cap is under 2^22 and a tick's sum under T_AMBIENT_Q * (1 + 2^-9)
 	## = 19_239_552, under a hundredth of a signed word's 2^31. And the
-	## nozzle's cell is asked, by the tick's requests and its spigot
-	## together, for no more than its room.
+	## spigot adds nothing past the room the tick's requests leave in the
+	## nozzle's cell. The requests alone may pass that room, a hand-off
+	## of sediment into a full cell for one; the figure is then 0.
 	##
 	## What the law does not bound is what the solver itself then piles
 	## into a cell (ruling R65's item): liquid flows, a stream lands on a
