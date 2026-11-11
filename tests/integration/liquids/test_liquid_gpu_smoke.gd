@@ -53,12 +53,12 @@ extends RefCounted
 ## 9. The methods that are not built yet (apply, readback, the three
 ##    counters, layer_bytes) are the base class's error with a device,
 ##    one line each, never a silent default.
-##    And the two that are built refuse loudly what they cannot run
-##    (plan Task 18): run_stage of a name that is no stage, and
-##    run_substeps with a negative index or a negative count, each log
-##    one error and run nothing, a count of 0 runs nothing and logs
-##    nothing, and the state read back after the four calls is the state
-##    uploaded.
+##    And the three that are built refuse loudly what they cannot run
+##    (plan Tasks 18 and 19): run_stage of a name that is no stage,
+##    run_substeps with a negative index or a negative count and
+##    run_jacobi with a negative count of sweeps, each log one error and
+##    run nothing, a count of 0 of either runs nothing and logs nothing,
+##    and the state read back after the six calls is the state uploaded.
 ## 10. The loader. A stage that does not compile (BROKEN_STAGE, an
 ##    undeclared name on its line 9) gives no shader and one error that
 ##    carries the compiler's text with the stage's own line number, 0:9; a
@@ -242,7 +242,7 @@ static func run_test(_tree: SceneTree) -> Dictionary:
 		and load_state == "equal" and save_keys == "" and load_hash and ticked == "" and masked == "equal" and released
 		and dropped == "ok" and good == "ok" and quiet.is_empty() and unbuilt == "ok" and refused == "ok" and loader == "ok"
 		and failed_read == "ok" and leaks == 0)
-	var msg := "expected a device, the golden twin state back equal with its live count above 0, equal hashes, the two pattern states back equal and unlike each other, the loaded state equal to a twin's that loaded the same save, the save equal key for key (and again five ticks later), the hash and live of the loaded solver the twin's, the mask alone changed, the solvers released, a dropped solver's device freed, a stage compiled from a text reading the push block, nothing logged up to there, then the methods not built yet, a stage that is none and substeps of a negative index or count, the loader's failures and a failed read each loud, and no warning logged to the end, the test's device freed with nothing left on it; got device %s, round trip `%s`, live %d against %d, hashes equal %s, patterns `%s` and `%s` (apart %s), load `%s`, save `%s`, loaded hash and live %s, later save `%s`, mask `%s`, released %s, dropped `%s`, stage `%s`, logged in the quiet part %s, unbuilt `%s`, refused `%s`, loader `%s`, failed read `%s`, %d warning(s)" % [
+	var msg := "expected a device, the golden twin state back equal with its live count above 0, equal hashes, the two pattern states back equal and unlike each other, the loaded state equal to a twin's that loaded the same save, the save equal key for key (and again five ticks later), the hash and live of the loaded solver the twin's, the mask alone changed, the solvers released, a dropped solver's device freed, a stage compiled from a text reading the push block, nothing logged up to there, then the methods not built yet, a stage that is none, substeps of a negative index or count and a solve of a negative count of sweeps, the loader's failures and a failed read each loud, and no warning logged to the end, the test's device freed with nothing left on it; got device %s, round trip `%s`, live %d against %d, hashes equal %s, patterns `%s` and `%s` (apart %s), load `%s`, save `%s`, loaded hash and live %s, later save `%s`, mask `%s`, released %s, dropped `%s`, stage `%s`, logged in the quiet part %s, unbuilt `%s`, refused `%s`, loader `%s`, failed read `%s`, %d warning(s)" % [
 		str(made), round_trip, live, s.live, str(hashed), pattern, shrunk, str(apart), load_state, save_keys,
 		str(load_hash), ticked, masked, str(released), dropped, good, str(quiet), unbuilt, refused, loader, failed_read, leaks]
 	return {"name": TEST_NAME, "pass": ok, "msg": msg}
@@ -336,11 +336,12 @@ static func _unbuilt_are_loud(gpu: LiquidGpuSolver, counter: ErrorCounter) -> St
 
 static func _stages_refuse_loudly(gpu: LiquidGpuSolver, s: LiquidState, counter: ErrorCounter) -> String:
 	## Clause 9's second half: "ok" when run_stage of a name that is no
-	## stage and run_substeps with a negative index and with a negative
-	## count each log exactly one error that says what was refused, a
-	## count of 0 logs nothing, and the state read back after the four
-	## calls compares equal to s, the state the solver holds; else what
-	## was seen.
+	## stage, run_substeps with a negative index and with a negative
+	## count and run_jacobi with a negative count of sweeps each log
+	## exactly one error that says what was refused, a count of 0 of
+	## either logs nothing, and the state read back after the six calls
+	## compares equal to s, the state the solver holds; else what was
+	## seen.
 	var wrong := PackedStringArray()
 	var from := counter.count()
 	gpu.run_stage("liq_no_such_stage")
@@ -357,6 +358,14 @@ static func _stages_refuse_loudly(gpu: LiquidGpuSolver, s: LiquidState, counter:
 	gpu.run_substeps(0, 0)
 	if counter.count() != from:
 		wrong.append("no substep (logged %s)" % str(counter.logged(from)))
+	from = counter.count()
+	gpu.run_jacobi(-1)
+	if not _one_error(counter.logged(from), ["LiquidGpuSolver.run_jacobi", "a negative count of sweeps (-1)"]):
+		wrong.append("a solve of -1 sweeps (logged %s)" % str(counter.logged(from)))
+	from = counter.count()
+	gpu.run_jacobi(0)
+	if counter.count() != from:
+		wrong.append("a solve of no sweep (logged %s)" % str(counter.logged(from)))
 	var kept := LiquidParity.compare(s, gpu.download_state())
 	if kept != "equal":
 		wrong.append("the state after the refused calls: %s" % kept)
@@ -429,7 +438,9 @@ static func _failed_read_is_loud(s: LiquidState, props: CellProps, counter: Erro
 	## state, state_hash 0 and save an empty save, the solver's own error
 	## names the buffer, and no script error is logged; else what was
 	## seen. The solver is cleaned up after (the device logs the freed
-	## buffer once more: part of the fault).
+	## buffer once more, and once each the uniform sets of the stages that
+	## bind the pressure, which it freed with the buffer: part of the
+	## fault).
 	var broken := LiquidGpuSolver.new()
 	broken.setup(s.width, s.height, props, 1)
 	broken.upload_state(s)

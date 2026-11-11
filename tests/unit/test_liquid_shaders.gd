@@ -261,7 +261,16 @@ static func _test_shaders_bindings_of() -> Dictionary:
 	## loader's SCALARS_NAME by one definition: Task 18's fix round 1), and
 	## those files are exactly the .glsl files of src/shaders/liquids, so
 	## the solver compiles every stage there is and the guards walk every
-	## stage the solver compiles. Break: read a declaration inside a
+	## stage the solver compiles. The solver's scratch buffers
+	## (LiquidGpuSolver.scratch_rows, plan Task 19) are buffers a stage may
+	## bind too. And the second uniform set of a file that has one
+	## (LiquidDispatchPlan.EXCHANGED; plan Task 19): exchanged_names gives
+	## the buffers it binds, the stage's own names with the two exchanged
+	## arrays standing for each other; of [scalars, p, type, p_next] with p
+	## and p_next exchanged, [scalars, p_next, type, p]; nothing when one
+	## of the two is not declared or the two are one name; and every file
+	## of EXCHANGED declares both of its arrays, so setup can make its
+	## second set. Break: read a declaration inside a
 	## comment, take the block's name for the array's, accept any line
 	## that names a binding (a float buffer is bound), or let two
 	## bindings share a number.
@@ -303,6 +312,14 @@ static func _test_shaders_bindings_of() -> Dictionary:
 	var buffers := {LiquidGpuSolver.SCALARS_BUFFER: true}
 	for row in LiquidGpuSolver.buffer_rows(3, 2, 2, LiquidGpuSolver.capacity_of(3, 2)):
 		buffers[row[0]] = true
+	for row in LiquidGpuSolver.scratch_rows(3, 2):
+		buffers[row[0]] = true
+	var declared := PackedStringArray(["scalars", "p", "type", "p_next"])
+	var exchanged: Array[PackedStringArray] = [LiquidGpuSolver.exchanged_names(declared, "p", "p_next"),
+		LiquidGpuSolver.exchanged_names(declared, "p", "div"), LiquidGpuSolver.exchanged_names(declared, "u", "p"),
+		LiquidGpuSolver.exchanged_names(declared, "p", "p")]
+	var expected_exchanged: Array[PackedStringArray] = [PackedStringArray(["scalars", "p_next", "type", "p"]), PackedStringArray(),
+		PackedStringArray(), PackedStringArray()]
 	var wrong := PackedStringArray()
 	var bound := 0
 	for file_name in LiquidDispatchPlan.STAGE_FILES:
@@ -314,13 +331,20 @@ static func _test_shaders_bindings_of() -> Dictionary:
 			bound += 1
 			if not buffers.has(array_name):
 				wrong.append("%s binds `%s`, which is no buffer of the solver" % [file_name, array_name])
+		if LiquidDispatchPlan.EXCHANGED.has(file_name):
+			var pair: Array = LiquidDispatchPlan.EXCHANGED[file_name]
+			if LiquidGpuSolver.exchanged_names(LiquidShaders.bindings_of(text), pair[0], pair[1]).is_empty():
+				wrong.append("%s does not declare both `%s` and `%s`, which its second uniform set exchanges" % [file_name, pair[0], pair[1]])
+	for file_name: String in LiquidDispatchPlan.EXCHANGED:
+		if not LiquidDispatchPlan.STAGE_FILES.has(file_name):
+			wrong.append("%s has an exchanged set and is no stage file" % file_name)
 	var listed := PackedStringArray(LiquidDispatchPlan.STAGE_FILES)
 	listed.sort()
 	var ok := (faults == expected_faults and named == [3, 0, 0, 0, 0, 0, 0, 0, 0] and good_names == PackedStringArray(["scalars", "particles", "cell_start"])
-		and wrong.is_empty() and bound > 0 and listed == _stage_files_on_disk() and listed.size() > 0)
-	var msg := "expected the names [scalars, particles, cell_start] of the text that declares them at bindings 0, 1 and 2, the faults %s of the nine texts with 3 names for the first and none for the others, every stage file of the solver read without a fault and binding only the solver's buffers, and the solver's stage files to be the .glsl files of %s; got %s, faults %s, names %s, wrong %s, %d buffers bound by the stages, the solver's files %s and the directory's %s" % [
-		JSON.stringify(expected_faults), SHADER_DIR, str(good_names), JSON.stringify(faults), str(named), str(wrong), bound, str(listed),
-		str(_stage_files_on_disk())]
+		and wrong.is_empty() and bound > 0 and listed == _stage_files_on_disk() and listed.size() > 0 and exchanged == expected_exchanged)
+	var msg := "expected the names [scalars, particles, cell_start] of the text that declares them at bindings 0, 1 and 2, the faults %s of the nine texts with 3 names for the first and none for the others, every stage file of the solver read without a fault and binding only the solver's buffers, every file with an exchanged set declaring both of its arrays, the exchanged names %s of [scalars, p, type, p_next] for (p, p_next), (p, div), (u, p) and (p, p), and the solver's stage files to be the .glsl files of %s; got %s, faults %s, names %s, wrong %s, %d buffers bound by the stages, exchanged %s, the solver's files %s and the directory's %s" % [
+		JSON.stringify(expected_faults), str(expected_exchanged), SHADER_DIR, str(good_names), JSON.stringify(faults), str(named), str(wrong),
+		bound, str(exchanged), str(listed), str(_stage_files_on_disk())]
 	return H.result("shaders_bindings_of", ok, msg)
 
 
@@ -434,7 +458,10 @@ static func _test_shaders_stage_texts_agree() -> Dictionary:
 	## cover (16, 16 for a stage over the nodes, 64, 1 for one over
 	## particles, entries or one group: LiquidDispatchPlan.dispatches_of,
 	## GRID_GROUP and LINE_GROUP); it reads k.part exactly when it holds
-	## more than one part; and the word a dispatch sets for its part
+	## more than one part (the parts of every dispatch the plan can make:
+	## those of the stages and the pressure solve's copy after an odd
+	## count of sweeps, which the count in force may not run); and the
+	## word a dispatch sets for its part
 	## (PUSH_PART_WORD) is the field named part, 0 in push_words. The
 	## checkers prove themselves on texts that are right and on those
 	## texts with one fault at a time: for the include, a member of the
@@ -503,18 +530,22 @@ static func _test_shaders_stage_texts_agree() -> Dictionary:
 		proven.append("; ".join(_stage_text_faults(text, known, "16, 16", 1)))
 	var names := PackedStringArray(LiquidDispatchPlan.SUBSTEP_STAGES)
 	names.append_array(PackedStringArray(["liq_cell_scatter", "liq_cell_sort"]))
+	var plan_rows: Array[Array] = []
+	for stage_name in names:
+		plan_rows.append_array(LiquidDispatchPlan.dispatches_of(stage_name))
+	# The pressure solve at an odd count: its copy, a part the count in force may not run.
+	plan_rows.append_array(LiquidDispatchPlan.jacobi_rows(1))
 	var parts := {}
 	var covers := {}
-	for stage_name in names:
-		for row in LiquidDispatchPlan.dispatches_of(stage_name):
-			var file_name: String = row[0]
-			var part: int = row[1]
-			var over: int = row[2]
-			parts[file_name] = maxi(int(parts.get(file_name, 0)), part + 1)
-			var size := "%d, %d" % [LiquidDispatchPlan.GRID_GROUP, LiquidDispatchPlan.GRID_GROUP] if over == LiquidDispatchPlan.OVER_NODES else "%d, 1" % LiquidDispatchPlan.LINE_GROUP
-			if covers.has(file_name) and covers[file_name] != size:
-				size = "two shapes"
-			covers[file_name] = size
+	for row in plan_rows:
+		var file_name: String = row[0]
+		var part: int = row[1]
+		var over: int = row[2]
+		parts[file_name] = maxi(int(parts.get(file_name, 0)), part + 1)
+		var size := "%d, %d" % [LiquidDispatchPlan.GRID_GROUP, LiquidDispatchPlan.GRID_GROUP] if over == LiquidDispatchPlan.OVER_NODES else "%d, 1" % LiquidDispatchPlan.LINE_GROUP
+		if covers.has(file_name) and covers[file_name] != size:
+			size = "two shapes"
+		covers[file_name] = size
 	var wrong := PackedStringArray()
 	var grid_text := FileAccess.get_file_as_string(GRID_PATH)
 	var math_text := FileAccess.get_file_as_string(MATH_PATH)

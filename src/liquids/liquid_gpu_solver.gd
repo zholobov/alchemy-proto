@@ -1,15 +1,16 @@
 class_name LiquidGpuSolver
 extends LiquidSolver
 ## The GPU solver (liquids design 2026-11-02, sections 3, 4, 6.1, 8 and
-## 13; exact S1 to S6, T8; plan Tasks 17 and 18): LiquidSolver over a local
+## 13; exact S1 to S6, T8; plan Tasks 17 to 19): LiquidSolver over a local
 ## RenderingDevice, holding one storage buffer per LiquidState array under
 ## the array's name and in the array's int32 layout, so that a GLSL stage
 ## reads the words the twin's stage reads, at the same offsets. The frame
 ## (plan Task 17) is the buffers, the substance table, the constants, a
 ## state going up and coming back, and the hash, the save and the load
 ## read through them. The stages (plan Task 18: stages 1 to 7 of a
-## substep, with 3b and 3c; Tasks 19 to 21 add the rest) are integer GLSL
-## compute shaders, each bit-equal to its twin class.
+## substep, with 3b and 3c; Task 19: stages 8 to 12; Tasks 20 and 21 add
+## the rest) are integer GLSL compute shaders, each bit-equal to its twin
+## class.
 ##
 ## The device. setup makes the device (RenderingServer.
 ## create_local_rendering_device). A run without one, headless or on a
@@ -86,7 +87,16 @@ extends LiquidSolver
 ## construction and a field the twin's save gains is carried here once
 ## its array has a line in the list.
 ##
-## The stages (plan Task 18). A stage file is
+## The scratch (scratch_rows; exact S5: sized once). Two buffers beside
+## the state's, u_src and v_src, a word per u face and per v face: the
+## copies of the two lattices that the twin's viscosity takes before it
+## writes a face (LiqViscosity.run's duplicates), which a stage can only
+## keep in a buffer. They are no state: no LiquidState array has their
+## names, nothing uploads them or reads them back, the parity harness does
+## not compare them, and the stage that reads them writes every word of
+## them first, in the dispatch before.
+##
+## The stages (plan Tasks 18 and 19). A stage file is
 ## res://src/shaders/liquids/<name>.glsl (LiquidDispatchPlan.STAGE_FILES),
 ## compiled at setup by LiquidShaders with one pipeline and one uniform
 ## set each. What a stage binds is read from its own text
@@ -96,26 +106,45 @@ extends LiquidSolver
 ## declarations of a stage are the one list of what it binds and a name
 ## that is no buffer fails setup. Which stages a substep runs, the
 ## dispatches each is made of ([stage file, part, what the dispatch
-## covers], the part a word of the push block, PUSH_PART_WORD, by which a
-## file that holds more than one pass selects it) and the workgroups a
-## dispatch covers are the dispatch plan's (LiquidDispatchPlan, a class
-## file of its own since Task 18's fix round 1: static, with no device);
-## this class records what the plan lists. Every dispatch is a compute
-## list of its own, so that the device orders them by what each reads and
-## writes and a stage sees what the stage before it wrote.
+## covers, which uniform set], the part a word of the push block,
+## PUSH_PART_WORD, by which a file that holds more than one pass selects
+## it) and the workgroups a dispatch covers are the dispatch plan's
+## (LiquidDispatchPlan, a class file of its own since Task 18's fix round
+## 1: static, with no device); this class records what the plan lists.
+## Every dispatch is a compute list of its own, so that the device orders
+## them by what each reads and writes and a stage sees what the stage
+## before it wrote.
+##
+## The pressure's two buffers (design 6.1 stage 8; plan Task 19). The
+## pressure solve is JACOBI_ITERATIONS sweeps, each reading one pressure
+## buffer and writing the other, so liq_jacobi has a second uniform set
+## (LiquidDispatchPlan.EXCHANGED): the declared one binds the buffers p
+## and p_next under their own names, and the exchanged one binds each
+## under the other's, so that the one shader text reads p and writes
+## p_next in a sweep of even index and reads p_next and writes p in one of
+## odd index (the twin's src and dst changing places). After an odd count
+## the plan adds the twin's copy of p_next into p. So the buffer p holds
+## the result after any count, p_next holds what the twin's p_next holds,
+## and every substep's solve starts from p: no stage and no reader ever
+## has to know which buffer was written last.
 ##
 ## run_stage(name) runs one stage, submitted and waited for, for the
 ## parity harness alone (tests/integration/liquids): the names of the
 ## plan's SUBSTEP_STAGES and two parts of the cell lists the harness tells
-## apart, liq_cell_scatter and liq_cell_sort. run_substeps(first, count)
-## records the dispatches of `count` substeps, the stages of the plan's
-## SUBSTEP_STAGES in order for each, and submits them once: one submit a
-## call, whatever the count, and no wait. The wait for the device (settle)
-## is taken when the device is next needed: every method that reads or
-## writes it settles first, since the device takes nothing between a
-## submit and the wait for it. The substeps run the stages built so far
-## and nothing else: the spigot's stage, stages 8 to 15, the flag's
-## verdict and flip, the skip and the counters are plan Tasks 19 and 20's.
+## apart, liq_cell_scatter and liq_cell_sort; run_jacobi(iterations), for
+## the harness too, runs the pressure solve at a count of sweeps of the
+## caller's, as the twin's LiqJacobi.run(s, iterations) takes its own.
+## run_substeps(first, count) records the dispatches of `count` substeps,
+## the stages of the plan's SUBSTEP_STAGES in order for each, and submits
+## them once: one submit a call, whatever the count, and no wait. The wait
+## for the device (settle) is taken when the device is next needed: every
+## method that reads or writes it settles first, since the device takes
+## nothing between a submit and the wait for it. The substeps run the
+## stages built so far and nothing else: the spigot's stage, stages 13 to
+## 15, the flag's verdict and flip, the skip and the counters are plan
+## Task 20's. Stage 8 sets changed[flag] where it changes a pressure; the
+## flag's word is the one the state was uploaded with until Task 20 turns
+## it with every substep.
 ##
 ## set_obstacles uploads the mask. The wake of design 6.4 (a changed mask
 ## wakes a sleeping solver) is the substep driver's, plan Task 20. apply,
@@ -158,17 +187,20 @@ const PUSH_FIELDS: PackedStringArray = ["width", "height", "sub_cap", "capacity"
 	"part", "reserved_1"]
 
 var _rd: RenderingDevice = null
-## The storage buffers by name: one per row of buffer_rows and the
-## scalars'.
+## The storage buffers by name: one per row of buffer_rows, the scalars'
+## and one per row of scratch_rows.
 var _buf: Dictionary[String, RID] = {}
 var _rows: Array[Array] = []
 var _push := PackedByteArray()
 ## The push block of each part: the block with its part word set.
 var _push_part: Array[PackedByteArray] = []
-## The stages by file name: the shader, its pipeline and its uniform set.
+## The stages by file name: the shader, its pipeline, its uniform set as
+## its declarations name it and, for a file of LiquidDispatchPlan.EXCHANGED,
+## the set with its two arrays exchanged.
 var _shader: Dictionary[String, RID] = {}
 var _pipeline: Dictionary[String, RID] = {}
 var _uniform_set: Dictionary[String, RID] = {}
+var _exchanged_set: Dictionary[String, RID] = {}
 ## The dispatches of one substep, the stages of SUBSTEP_STAGES in order.
 var _substep_rows: Array[Array] = []
 ## Whether a submit is waiting for its sync (settle).
@@ -260,6 +292,19 @@ static func buffer_rows(width: int, height: int, sub_cap: int, capacity: int) ->
 	]
 
 
+static func scratch_rows(width: int, height: int) -> Array[Array]:
+	## The solver's scratch, a row [name, words] per buffer that no
+	## LiquidState array stands for (exact S5: sized once, at setup): u_src
+	## and v_src, a word per u face and per v face, the copies of the two
+	## lattices stage 11 takes before it writes a face (the twin's local
+	## duplicates in LiqViscosity.run). Never uploaded, read back or
+	## compared: the stage that reads them writes every word first.
+	return [
+		["u_src", (width + 1) * height],
+		["v_src", width * (height + 1)],
+	]
+
+
 static func used_words(array_name: String, words: int, live: int, listed: int) -> int:
 	## The words of an array that a state with `live` particles and lists
 	## of `listed` entries fills: live * PARTICLE_WORDS of the particle
@@ -305,13 +350,13 @@ static func push_words(width: int, height: int, sub_cap: int, capacity: int, run
 func setup(width: int, height: int, props: CellProps, run_seed: int) -> void:
 	## The shape, the list and the constants of a width by height grid
 	## with props' substance table and the run seed; then the device and,
-	## when there is one, every buffer at zero, the state a twin holds
-	## after its setup uploaded (the substance table, LiquidState.
-	## set_substance_table, the construction the twin shares, no
-	## particle, no obstacle, the spigot off) and the stages compiled,
-	## each with its pipeline and its uniform set. A stage that cannot be
-	## made is an error and leaves the solver unavailable. A second setup
-	## starts over.
+	## when there is one, every buffer at zero, the scratch too, the state
+	## a twin holds after its setup uploaded (the substance table,
+	## LiquidState.set_substance_table, the construction the twin shares,
+	## no particle, no obstacle, the spigot off) and the stages compiled,
+	## each with its pipeline and its uniform set, or its two. A stage
+	## that cannot be made is an error and leaves the solver unavailable.
+	## A second setup starts over.
 	cleanup()
 	_width = width
 	_height = height
@@ -341,6 +386,11 @@ func setup(width: int, height: int, props: CellProps, run_seed: int) -> void:
 		made = made and _buf[array_name].is_valid()
 	_buf[SCALARS_BUFFER] = _zero_buffer(SCALAR_WORDS)
 	made = made and _buf[SCALARS_BUFFER].is_valid()
+	for row in scratch_rows(_width, _height):
+		var scratch_name: String = row[0]
+		var words: int = row[1]
+		_buf[scratch_name] = _zero_buffer(words)
+		made = made and _buf[scratch_name].is_valid()
 	if not made:
 		push_error("LiquidGpuSolver.setup: the device made no buffer for an array of a %dx%d grid; the solver is not available" % [_width, _height])
 		cleanup()
@@ -551,15 +601,15 @@ func apply(edits: LiquidEdits, spawns: Array[Dictionary], spigot: Dictionary, ti
 
 func run_substeps(first: int, count: int) -> void:
 	## Runs the stages built so far (LiquidDispatchPlan.SUBSTEP_STAGES,
-	## stages 1 to 7 with 3b and 3c) of the substeps first to first +
-	## count - 1: the dispatches
-	## of every substep recorded in order and submitted once, with no wait
-	## (settle takes it when the device is next needed). A negative index
-	## or count is an error and runs nothing; a count of 0 submits
-	## nothing. A no-op without a device. The stages run on the particles
-	## as they are: the spigot's stage, stages 8 to 15, the flag's flip
-	## and the skip come with plan Tasks 19 and 20, which is when `first`
-	## reaches a stage (the spigot's draws are keyed by the substep).
+	## stages 1 to 12 with 3b and 3c) of the substeps first to first +
+	## count - 1: the dispatches of every substep recorded in order and
+	## submitted once, with no wait (settle takes it when the device is
+	## next needed). A negative index or count is an error and runs
+	## nothing; a count of 0 submits nothing. A no-op without a device.
+	## The stages run on the particles as they are: the spigot's stage,
+	## stages 13 to 15, the flag's flip and the skip come with plan Task
+	## 20, which is when `first` reaches a stage (the spigot's draws are
+	## keyed by the substep).
 	if _rd == null:
 		return
 	if first < 0 or count < 0:
@@ -589,6 +639,27 @@ func run_stage(stage_name: String) -> void:
 		return
 	settle()
 	for row in rows:
+		_record(row)
+	_rd.submit()
+	_rd.sync()
+
+
+func run_jacobi(iterations: int) -> void:
+	## Runs the pressure solve at `iterations` sweeps
+	## (LiquidDispatchPlan.jacobi_rows), submitted and waited for: the
+	## parity harness's step for a count other than JACOBI_ITERATIONS, an
+	## odd one above all, as the twin's LiqJacobi.run(s, iterations) takes
+	## its count. A negative count is an error and runs nothing; a count
+	## of 0 runs nothing. A no-op without a device.
+	if _rd == null:
+		return
+	if iterations < 0:
+		push_error("LiquidGpuSolver.run_jacobi: a negative count of sweeps (%d)" % iterations)
+		return
+	settle()
+	if iterations == 0:
+		return
+	for row in LiquidDispatchPlan.jacobi_rows(iterations):
 		_record(row)
 	_rd.submit()
 	_rd.sync()
@@ -650,8 +721,9 @@ func cleanup() -> void:
 	## without a device.
 	if _rd == null:
 		return
-	_release(_rd, _uniform_set, _pipeline, _shader, _buf, _submitted)
+	_release(_rd, _uniform_set, _exchanged_set, _pipeline, _shader, _buf, _submitted)
 	_uniform_set.clear()
+	_exchanged_set.clear()
 	_pipeline.clear()
 	_shader.clear()
 	_buf.clear()
@@ -666,17 +738,19 @@ func _notification(what: int) -> void:
 	## (it is no longer a reference anything can hold), so the release is
 	## a static function both paths share.
 	if what == NOTIFICATION_PREDELETE and _rd != null:
-		_release(_rd, _uniform_set, _pipeline, _shader, _buf, _submitted)
+		_release(_rd, _uniform_set, _exchanged_set, _pipeline, _shader, _buf, _submitted)
 
 
-static func _release(rd: RenderingDevice, uniform_sets: Dictionary[String, RID], pipelines: Dictionary[String, RID],
-		shaders: Dictionary[String, RID], buffers: Dictionary[String, RID], submitted: bool) -> void:
+static func _release(rd: RenderingDevice, uniform_sets: Dictionary[String, RID], exchanged_sets: Dictionary[String, RID],
+		pipelines: Dictionary[String, RID], shaders: Dictionary[String, RID], buffers: Dictionary[String, RID], submitted: bool) -> void:
 	## Waits for a submit that is still out, then frees what was made on
-	## the device in the order of what depends on what, the uniform sets,
-	## the pipelines, the shaders, the buffers, and then the device.
+	## the device in the order of what depends on what, the uniform sets
+	## of both kinds, the pipelines, the shaders, the buffers, and then
+	## the device.
 	if submitted:
 		rd.sync()
 	_free_all(rd, uniform_sets)
+	_free_all(rd, exchanged_sets)
 	_free_all(rd, pipelines)
 	_free_all(rd, shaders)
 	_free_all(rd, buffers)
@@ -692,9 +766,12 @@ static func _free_all(rd: RenderingDevice, made: Dictionary[String, RID]) -> voi
 func _make_stages() -> bool:
 	## Compiles every stage file and makes its pipeline and its uniform
 	## set, the buffers a stage declares bound by the names it declares
-	## them under (LiquidShaders.bindings_of). False, with an error, when a
-	## file cannot be read, its declarations cannot be read, it names an
-	## array the solver has no buffer for, it does not compile to an
+	## them under (LiquidShaders.bindings_of), and for a file of
+	## LiquidDispatchPlan.EXCHANGED a second set in which its two arrays
+	## are bound to each other's buffers (exchanged_names). False, with
+	## an error, when a file cannot be read, its declarations cannot be
+	## read, it names an array the solver has no buffer for, it does not
+	## declare an array its exchanged set names, it does not compile to an
 	## integer module, or the device makes no pipeline or uniform set of
 	## it; what was made until then is kept for cleanup to free.
 	for file_name in LiquidDispatchPlan.STAGE_FILES:
@@ -705,17 +782,12 @@ func _make_stages() -> bool:
 		if fault != "":
 			push_error("LiquidGpuSolver: the stage %s %s" % [file_name, fault])
 			return false
-		var uniforms: Array[RDUniform] = []
 		var names := LiquidShaders.bindings_of(text)
-		for binding in range(names.size()):
-			if not _buf.has(names[binding]):
-				push_error("LiquidGpuSolver: the stage %s binds `%s`, which is no buffer of the solver" % [file_name, names[binding]])
+		for bound in names:
+			if not _buf.has(bound):
+				push_error("LiquidGpuSolver: the stage %s binds `%s`, which is no buffer of the solver" % [file_name, bound])
 				return false
-			var uniform := RDUniform.new()
-			uniform.uniform_type = RenderingDevice.UNIFORM_TYPE_STORAGE_BUFFER
-			uniform.binding = binding
-			uniform.add_id(_buf[names[binding]])
-			uniforms.append(uniform)
+		var uniforms := _uniforms_of(names)
 		var shader := LiquidShaders.compile_stage(_rd, file_name, text)
 		if not shader.is_valid():
 			return false
@@ -730,21 +802,62 @@ func _make_stages() -> bool:
 			push_error("LiquidGpuSolver: the device made no uniform set of the stage %s" % file_name)
 			return false
 		_uniform_set[file_name] = uniform_set
+		if LiquidDispatchPlan.EXCHANGED.has(file_name):
+			var pair: Array = LiquidDispatchPlan.EXCHANGED[file_name]
+			var exchanged := exchanged_names(names, pair[0], pair[1])
+			if exchanged.is_empty():
+				push_error("LiquidGpuSolver: the stage %s does not declare both `%s` and `%s`, the arrays its second uniform set exchanges" % [
+					file_name, pair[0], pair[1]])
+				return false
+			var exchanged_set := _rd.uniform_set_create(_uniforms_of(exchanged), shader, 0)
+			if not exchanged_set.is_valid():
+				push_error("LiquidGpuSolver: the device made no exchanged uniform set of the stage %s" % file_name)
+				return false
+			_exchanged_set[file_name] = exchanged_set
 	return true
+
+
+static func exchanged_names(names: PackedStringArray, first: String, second: String) -> PackedStringArray:
+	## The buffers a stage's exchanged uniform set binds, by binding: the
+	## names its declarations give (LiquidShaders.bindings_of) with `first`
+	## and `second` standing for each other, so that the buffer `first` is
+	## bound where the stage declares `second` and the other way round;
+	## empty when the names do not hold both, or hold them as one.
+	if first == second or not names.has(first) or not names.has(second):
+		return PackedStringArray()
+	var exchanged := PackedStringArray()
+	for bound in names:
+		exchanged.append(second if bound == first else (first if bound == second else bound))
+	return exchanged
+
+
+func _uniforms_of(names: PackedStringArray) -> Array[RDUniform]:
+	## The storage buffer uniforms of a set that binds, at binding b, the
+	## solver's buffer of the name names[b].
+	var uniforms: Array[RDUniform] = []
+	for binding in range(names.size()):
+		var uniform := RDUniform.new()
+		uniform.uniform_type = RenderingDevice.UNIFORM_TYPE_STORAGE_BUFFER
+		uniform.binding = binding
+		uniform.add_id(_buf[names[binding]])
+		uniforms.append(uniform)
+	return uniforms
 
 
 func _record(row: Array) -> void:
 	## Records one dispatch, a row of LiquidDispatchPlan.dispatches_of, as
-	## a compute list of its own: the stage file's pipeline and uniform
-	## set, the push block of the row's part, and the groups of what the
-	## row covers.
+	## a compute list of its own: the stage file's pipeline, its uniform
+	## set, the declared one or the exchanged one as the row says, the
+	## push block of the row's part, and the groups of what the row covers.
 	var file_name: String = row[0]
 	var part: int = row[1]
 	var over: int = row[2]
+	var which: int = row[3]
 	var groups := LiquidDispatchPlan.groups_of(over, _width, _height, _live)
+	var uniform_set := _exchanged_set[file_name] if which == LiquidDispatchPlan.SET_EXCHANGED else _uniform_set[file_name]
 	var list := _rd.compute_list_begin()
 	_rd.compute_list_bind_compute_pipeline(list, _pipeline[file_name])
-	_rd.compute_list_bind_uniform_set(list, _uniform_set[file_name], 0)
+	_rd.compute_list_bind_uniform_set(list, uniform_set, 0)
 	_rd.compute_list_set_push_constant(list, _push_part[part], _push_part[part].size())
 	_rd.compute_list_dispatch(list, groups[0], groups[1], 1)
 	_rd.compute_list_end()

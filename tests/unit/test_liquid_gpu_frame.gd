@@ -27,6 +27,7 @@ const SMOKE_TEST := "res://tests/integration/liquids/test_liquid_gpu_smoke.gd"
 static func run_tests() -> Array:
 	return [
 		_test_buffer_rows_cover_state(),
+		_test_scratch_rows_no_state(),
 		_test_push_words_layout(),
 		_test_upload_refusals(),
 		_test_no_device_noop(),
@@ -147,6 +148,35 @@ static func _test_buffer_rows_cover_state() -> Dictionary:
 		str(LiquidGpuSolver.SPIGOT_KEYS), str(expected_sized), LiquidGpuSolver.SCALAR_WORDS, str(uncovered), str(stale), str(miscounted), str(ints),
 		rows.size(), by_name.size(), arrays, str(spigot_keys), str(sized), scalar_words]
 	return H.result("gpu_buffer_rows_cover_state", ok, msg)
+
+
+static func _test_scratch_rows_no_state() -> Dictionary:
+	## The solver's scratch (plan Task 19; exact S5: sized once):
+	## LiquidGpuSolver.scratch_rows names the buffers that no LiquidState
+	## array stands for, u_src and v_src, the copies of the two lattices
+	## stage 11 takes before it writes a face (the twin's local duplicates
+	## in LiqViscosity.run). For a 3x2 grid: u_src (3 + 1) * 2 = 8 words,
+	## a word per u face, and v_src 3 * (2 + 1) = 9, a word per v face,
+	## the sizes of the state's u and v. They are no state: no member of
+	## LiquidState has either name, neither is a row of buffer_rows (so
+	## nothing uploads them, reads them back or compares them) and neither
+	## is the scalars' buffer's name; no name is listed twice. Break: size
+	## a copy by the cells (the last column of u faces has no word), or
+	## name one after an array of the state (the upload would take it for
+	## that array's buffer).
+	var s := LiquidState.new(3, 2, 2)
+	var rows := LiquidGpuSolver.scratch_rows(3, 2)
+	var by_name := _rows_by_name(rows)
+	var state_rows := _rows_by_name(LiquidGpuSolver.buffer_rows(3, 2, 2, LiquidGpuSolver.capacity_of(3, 2)))
+	var clash := PackedStringArray()
+	for scratch_name: String in by_name:
+		if state_rows.has(scratch_name) or s.get(scratch_name) != null or scratch_name == LiquidGpuSolver.SCALARS_BUFFER:
+			clash.append(scratch_name)
+	var ok := (by_name == {"u_src": 8, "v_src": 9} and rows.size() == 2 and clash.is_empty()
+		and s.u.size() == 8 and s.v.size() == 9)
+	var msg := "expected the scratch rows {u_src: 8, v_src: 9} of a 3x2 grid, the sizes of its u (8) and v (9), no name twice and none a member of the state, a row of buffer_rows or the scalars' buffer; got %s in %d rows, u %d and v %d, clashing %s" % [
+		str(by_name), rows.size(), s.u.size(), s.v.size(), str(clash)]
+	return H.result("gpu_scratch_rows_no_state", ok, msg)
 
 
 static func _test_push_words_layout() -> Dictionary:
@@ -283,17 +313,17 @@ static func _test_no_device_noop() -> Dictionary:
 	## the hash and the counters, an empty save and an empty layer. Read on
 	## a solver never set up, which has no device whatever the run, before
 	## and after the calls that return nothing (upload_state, set_obstacles,
-	## load, apply, run_substeps, cleanup), and on a solver set up in this
-	## run: available() then equals whether the run can make a device (false
-	## in the headless suite), and without one the answers are the same
-	## neutral ones, the push constant block alone being there (28 words,
-	## 112 bytes: it is the shape's, not the device's). And nothing is
-	## logged: an ErrorCounter registered around every call keeps no line,
-	## so a method that fell through to the base class's error, or reached
-	## for the device and stopped on a null call, fails here although it
-	## returns the same neutral value. Break: let a method reach the device
-	## (a null call, a script error), or return the base class's error for
-	## a method the frame has not built.
+	## load, apply, run_substeps, run_stage, run_jacobi, cleanup), and on a
+	## solver set up in this run: available() then equals whether the run
+	## can make a device (false in the headless suite), and without one the
+	## answers are the same neutral ones, the push constant block alone
+	## being there (28 words, 112 bytes: it is the shape's, not the
+	## device's). And nothing is logged: an ErrorCounter registered around
+	## every call keeps no line, so a method that fell through to the base
+	## class's error, or reached for the device and stopped on a null
+	## call, fails here although it returns the same neutral value. Break:
+	## let a method reach the device (a null call, a script error), or
+	## return the base class's error for a method the frame has not built.
 	var s := _fresh(3, 2)
 	var no_spawns: Array[Dictionary] = []
 	var exists := _device_exists()
@@ -306,6 +336,8 @@ static func _test_no_device_noop() -> Dictionary:
 	bare.load({})
 	bare.apply(LiquidEdits.new(), no_spawns, {}, 0)
 	bare.run_substeps(0, 2)
+	bare.run_stage("liq_jacobi")
+	bare.run_jacobi(3)
 	bare.cleanup()
 	var after := _neutral(bare)
 	var bare_push := bare.push_constants().size()
@@ -320,6 +352,8 @@ static func _test_no_device_noop() -> Dictionary:
 		g.load({})
 		g.apply(LiquidEdits.new(), no_spawns, {}, 0)
 		g.run_substeps(0, 2)
+		g.run_stage("liq_jacobi")
+		g.run_jacobi(3)
 		set_up = _neutral(g)
 	g.cleanup()
 	OS.remove_logger(counter)

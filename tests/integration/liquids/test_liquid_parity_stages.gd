@@ -2,25 +2,29 @@ class_name TestLiquidParityStages
 extends RefCounted
 ## Integration test, windowed (liquids design 2026-11-02, sections 6.1, 8
 ## and 9: P3, T8 and its "debugging switch [that] reads back and compares
-## every buffer"; exact S6; plan Task 18): the GLSL stages of a substep
-## against the twin's, word for word, on the same states. Headless there
-## is no device and the test is skipped with a counted SKIP line
-## (LiquidParity.device_or_skip), never a silent pass. No hash and no
-## figure of any scene is pinned: every comparison is LiquidParity.compare
-## of the twin's state with the one read back from the GPU.
+## every buffer"; exact S6; plan Tasks 18 and 19): the GLSL stages of a
+## substep against the twin's, word for word, on the same states: stages 1
+## to 7 with 3b and 3c (Task 18) and stages 8 to 12, the pressure solve,
+## the gradient, the extrapolation, the viscosity and the second wall zero
+## (Task 19). Headless there is no device and the test is skipped with a
+## counted SKIP line (LiquidParity.device_or_skip), never a silent pass.
+## No hash and no figure of any scene is pinned: every comparison is
+## LiquidParity.compare of the twin's state with the one read back from
+## the GPU, but for clause 7, which reads the GPU's state against the
+## state it was given.
 ##
 ## The reference. twin_stages lists the twin's stages of a substep in the
 ## driver's order (LiquidTwinSolver._run_substep), each with the name the
 ## GPU solver gives the stage. The solver's own list of the stages it has
-## (LiquidDispatchPlan.SUBSTEP_STAGES) must be the first names of that list:
-## the stages compared are the ones the solver says it runs, so a stage a
-## later task adds joins every clause below by its line in the solver.
+## (LiquidDispatchPlan.SUBSTEP_STAGES) must be the first names of that
+## list: the stages compared are the ones the solver says it runs, so a
+## stage a later task adds joins every clause below by its line there.
 ## That the list is the driver's is held too: for every scene the twin's
 ## tick is run twice, by the driver (run_substeps, its skip off) and by
 ## the list on a copy, and the two states compare equal after each of the
 ## twelve substeps.
 ##
-## The states (prepare). Six scenes, each a cell tick with a twin solver
+## The states (prepare). Eight scenes, each a cell tick with a twin solver
 ## taken at a hash point, the twelve substeps of that tick giving twelve
 ## inputs (the state a substep's stage 1 starts from, the spigot's stage
 ## already run when the spigot is on):
@@ -40,9 +44,21 @@ extends RefCounted
 ##                      each direction) with three rows of mercury and
 ##                      three of water painted at tick 0, at tick 2: some
 ##                      hundreds of particles of two liquids and the air
-##                      the fall trapped.
-## Five states laid by hand, one input each, every array the stages write
-## holding stale words (stale_scratch), on the grid's border as well:
+##                      the fall trapped;
+##   calm_at_rest       the scenario suite's calm filled pool at tick 2,
+##                      past the tick whose substeps bring its pressure to
+##                      the fixed point: every substep of the tick maps
+##                      the state to itself;
+##   layered_at_rest    its level row of water laid on mercury, at the
+##                      first tick whose substeps the twin skips: the
+##                      fixed point of a pool of two densities.
+## The two at rest are states whose pressure is at its fixed point: the
+## solve must reproduce it word for word and leave the changed flag clear
+## (clause 7), where every other scene's tick changes its particles or its
+## pressure.
+## Six states laid by hand, one input each, every array the stages write
+## holding stale words and every cell a pressure left by no solve
+## (stale_scratch), on the grid's border as well:
 ##   crowded            5x5 with a wall ring and every particle slot used:
 ##                      three quarters of them in the centre cell, of four
 ##                      substances and the three kinds, at the speed cap
@@ -64,11 +80,24 @@ extends RefCounted
 ##   empty              5x5 with a wall ring and no particle: the solver
 ##                      before its first spawn, with everything stale to
 ##                      clear and nothing to add;
+##   gas_pocket         10x9 with no wall ring, laid for stages 8 to 12
+##                      (gas_pocket_state): cells of steam alone beside
+##                      water, over an AIR cell and over each other (the
+##                      steam-to-water contrast of the solve's weights,
+##                      faces with no liquid on either side), mercury
+##                      beside water, a cell of sediment alone, a FLUID cell
+##                      boxed by obstacles (no equation), an obstacle in
+##                      the pool, pairs of AIR cells enclosed by FLUID
+##                      cells (a candidate face with four valid
+##                      neighbours on each lattice), open air a face, two
+##                      faces and three faces from the fluid, and FLUID
+##                      cells on every edge of the grid;
 ##   sandbox_laid       the sandbox's 96x72 vessel with its lower part
 ##                      laid with particles, some tens of thousands: the
 ##                      size the solver runs at.
 ## A tally of what the twin's stages met on these states (seen) is the
-## vacuity guard: every branch named there occurs at least once.
+## vacuity guard: every branch named there occurs at least once (seen_in
+## for stages 1 to 7, seen_later for stages 8 to 12).
 ##
 ## The clauses (check), each an equality, the message naming the scene,
 ## the stage or substep and the first differing word:
@@ -83,11 +112,18 @@ extends RefCounted
 ## 3. Two substeps in one call, run_substeps(0, 2), and in two calls with
 ##    nothing between them, each against the stages run twice: a second
 ##    substep recorded behind a first in one submit, or submitted behind
-##    it, leaves what the twin leaves. (Stages 1 to 7 alone rebuild the
-##    grid from particles they do not move, so the twin's state after
-##    two runs is its state after one: the clause holds that a second
-##    run does no harm, and cannot tell whether it ran. The stages that
-##    move particles, plan Task 20's, will.)
+##    it, leaves what the twin leaves. What the clause can tell: stages 1
+##    to 7 rebuild the grid from particles that no stage built so far
+##    moves, so under them alone the twin's state after two runs was its
+##    state after one, and the clause could not tell whether the second
+##    ran (Task 18's surviving mutant X7). With stage 8 the pressure is
+##    carried from one substep to the next, so a second run changes the
+##    twin's state wherever the solve has not converged: the test counts
+##    the states in which it does (second_tells) and requires some, and
+##    there a second substep that did not run is a difference. In a state
+##    whose pressure is at its fixed point it still cannot tell, and no
+##    particle moves until plan Task 20's stages: the positions and
+##    velocities after two substeps are those after one in every state.
 ## 4. The cell lists. The scatter alone (the counts, the prefix sum and
 ##    the unordered scatter) gives the twin's starts and, in every run,
 ##    the twin's particles in some order; the sort alone, on lists whose
@@ -103,10 +139,25 @@ extends RefCounted
 ##    22's gate).
 ## 6. Nothing is logged by the engine from the first setup to the last
 ##    cleanup, and every solver made is released.
+## 7. The fixed point. On the first input of each scene at rest the GPU's
+##    substep, by itself and not against the twin, hands back the
+##    pressure it was given, word for word, with the changed flag clear
+##    and the particles as they were: a converged solve reproduces itself
+##    (design 6.3, 6.4).
+## 8. The pressure's two buffers at any count of sweeps. The twin's solve
+##    takes its count (LiqJacobi.run(s, n)) and the solver's
+##    run_jacobi(n) the same: for the counts 0, 1, 2, 3, JACOBI_ITERATIONS
+##    - 1 and JACOBI_ITERATIONS + 1, on the solve's own input (the state
+##    after the twin's stages 1 to 7) of four states, two solves in a row
+##    on each side compare equal in every array, p and p_next both: after
+##    an even count and after an odd one the result is in p, p_next holds
+##    what the twin's holds, and the second solve starts from where the
+##    first left.
 ## Break: a stage's shader writes one word more or less than its twin,
 ## rounds a signed quotient another way, drops a carry, reads a
 ## neighbour's cell for its own, keeps a face the twin zeroes, sorts no
-## run, or runs its dispatches in another order.
+## run, runs its dispatches in another order, leaves the pressure in the
+## other buffer after an odd count, or writes a converged pressure anew.
 
 const L := preload("res://tests/unit/liquid_test_helpers.gd")
 const H := preload("res://tests/unit/cell_test_helpers.gd")
@@ -139,15 +190,50 @@ const TIMED_FRAMES := 40
 ## The most differences a message lists.
 const LISTED := 8
 ## The twin's classes of stages 1 to 7 (with 3b and 3c): the tally of
-## what the stages met is read on the state after them.
+## what stages 1 to 7 met is read on the state after them (seen_in), and
+## the tally of stages 8 to 12 runs those stages on from it (seen_later).
 const SEEN_AFTER := 10
-## The arrays stages 1 to 7 write: a state laid by hand holds stale words
-## in every one of them (stale_scratch), as a state mid-run holds the
-## words of the substep before.
+## The arrays stages 1 to 12 write that hold no state between substeps: a
+## state laid by hand holds stale words in every one of them
+## (stale_scratch), as a state mid-run holds the words of the substep
+## before.
 const SCRATCH: PackedStringArray = ["u", "v", "u_old", "v_old", "acc_u_lo", "acc_u_hi", "acc_u_w", "acc_v_lo", "acc_v_hi", "acc_v_w",
 	"cell_amount_liquid", "cell_amount_all", "cell_mass_lo", "cell_mass_hi", "cell_energy_lo", "cell_energy_hi", "cell_visc_lo",
 	"cell_visc_hi", "cell_visc_w", "cell_sub_amount", "fill_liquid", "fill_all", "mass", "rho", "inv_rho", "type", "dominant", "div",
-	"cell_start", "changed"]
+	"p_next", "cell_start", "changed"]
+## The pressure a state laid by hand holds in every cell, walls and air
+## included: a draw from -STALE_PRESSURE to STALE_PRESSURE, a pressure left
+## by no solve (the pressure is state: the solve starts from it, and
+## writes 0 over it in a cell that is not FLUID).
+const STALE_PRESSURE := 50_000
+## The tick the calm pool is taken at (two ticks after the tick whose
+## substeps bring its pressure to the fixed point).
+const CALM_TICK := 2
+## The gas pocket state's grid, cell by cell (gas_pocket_state): W a full
+## cell of water, w five eighths of one, M a full cell of mercury, G five
+## eighths of a cell of steam as gas, S six eighths of sand as sediment, a
+## two eighths of water (an AIR cell that holds particles), # an obstacle,
+## . nothing.
+const POCKET_ROWS: PackedStringArray = [
+	"WWGW...#W#",
+	"W..WWM.###",
+	"WWWWMM....",
+	"GW.WM..a..",
+	"GW.WM.....",
+	"SWWWMM...W",
+	"WM#Ww....W",
+	"MMMW....WW",
+	"MMMW......",
+]
+## The most a particle of the gas pocket state moves in a tick, each axis.
+const POCKET_SPEED := 20_000
+## The counts of sweeps clause 8 runs the pressure solve at, and the
+## states it runs them on.
+const JACOBI_COUNTS: Array[int] = [0, 1, 2, 3, LiquidConstants.JACOBI_ITERATIONS - 1, LiquidConstants.JACOBI_ITERATIONS + 1]
+const COUNT_STATES: PackedStringArray = ["fill_pouring", "tall_pool", "calm_at_rest", "gas_pocket"]
+## The scenes at rest: every substep of their tick maps the state to
+## itself.
+const AT_REST: PackedStringArray = ["calm_at_rest", "layered_at_rest"]
 ## What the states must show the stages, each at least once (seen).
 const MUST_SEE: PackedStringArray = [
 	"a dead particle", "a gas particle", "a sediment particle", "a particle of its cell's majority",
@@ -160,6 +246,26 @@ const MUST_SEE: PackedStringArray = [
 	"a sinking minority over a full cell", "a rising minority in the top row", "a rising minority under an obstacle",
 	"a rising condensed minority under an AIR cell", "a rising minority under a cell that is not full",
 	"a rising minority under a full cell", "a FLUID cell in the top row", "a FLUID cell under an obstacle and under the target",
+	# stage 8
+	"a FLUID cell beside a FLUID cell of another density", "a FLUID cell beside an AIR cell", "a FLUID cell beside a wall or the grid's edge",
+	"a FLUID cell with no neighbour in the solve", "a FLUID cell of gas alone", "a pressure left in a cell that is not FLUID",
+	"a pressure the sweep finds as it is", "a pressure the stopping rule holds a quantum from its new value", "a pressure the sweep writes",
+	"a negative pressure sum that does not divide evenly", "a weighted pressure sum past one word", "a solve that sets the changed flag",
+	"a solve that leaves the changed flag clear", "a negative pressure",
+	# stage 9
+	"a kept face between FLUID cells of two densities", "a kept face with AIR before it", "a kept face with AIR beyond it",
+	"a negative pressure step that does not divide evenly", "a pressure step's product past one word",
+	# stage 10
+	"a candidate face the first pass fills", "a candidate face the second pass fills", "a candidate face no pass reaches",
+	"a candidate face with four valid neighbours", "a negative mean that does not divide evenly", "a candidate face at the lattice's edge",
+	"an extrapolated face that is not 0",
+	# stage 11
+	"a kept face with no liquid on either side", "a kept face with no liquid and a Laplacian past the rate's denominator",
+	"a kept face between liquids of two viscosities", "a face the viscosity raises", "a face the viscosity lowers",
+	"a negative viscous product that does not divide evenly", "a Laplacian that reads an extrapolated face",
+	"a Laplacian at the lattice's edge",
+	# stage 12
+	"a face stage 12 zeroes",
 ]
 
 
@@ -223,10 +329,17 @@ static func paint(tick: int, cell: int, sub: int, amount: int, own: int) -> Dict
 
 
 static func scene_rows() -> Array[Array]:
-	## The six scenes, [name, the cell tick at its hash point] each: the
+	## The eight scenes, [name, the cell tick at its hash point] each: the
 	## golden scene and the scenario suite's four, built from that suite's
 	## own events and constants (its calm pool by its own builder, so that
-	## the scene is the suite's and not a copy of it), and the tall pool.
+	## the scene is the suite's and not a copy of it), the tall pool, and
+	## the two at rest: the suite's calm pool at tick CALM_TICK, past the
+	## tick whose substeps bring its pressure to the fixed point, and its
+	## level row of water laid on mercury (the events of laid_on_mercury)
+	## at the tick the suite's S.LAID_ASLEEP_FROM names, the first whose
+	## substeps the twin skips. That they are at rest is not taken from
+	## those figures: the scene's own tick must leave its particles and its
+	## pressure as they were and its flag clear (scene_faults).
 	var rows: Array[Array] = []
 	var golden := L.golden_setup()
 	L.run_to_hash_point(golden, GOLDEN_TICK + 1)
@@ -269,6 +382,15 @@ static func scene_rows() -> Array[Array]:
 	tall.apply_inputs(paints)
 	L.run_to_hash_point(tall, TALL_TICK + 1)
 	rows.append(["tall_pool", tall])
+
+	var calm: CellTick = S.calm_pool(16)
+	L.run_to_hash_point(calm, CALM_TICK + 1)
+	rows.append(["calm_at_rest", calm])
+
+	var layered := L.cauldron(16, 12)
+	layered.apply_inputs(events)
+	L.run_to_hash_point(layered, S.LAID_ASLEEP_FROM + 1)
+	rows.append(["layered_at_rest", layered])
 	return rows
 
 
@@ -280,7 +402,10 @@ static func tick_inputs(scene_name: String, t: CellTick) -> Dictionary:
 	## flip), the copy before stage 1 of each substep kept as an input,
 	## while the twin's own driver runs the same substep with its skip
 	## off; "driver" is "equal" when the two states compared equal after
-	## every substep, else the first difference.
+	## every substep, else the first difference. "moves" says whether the
+	## particles or the pressure of the last input differ from the
+	## first's, and "flags" counts the substeps that left their changed
+	## flag set: a scene at rest has neither.
 	var twin := t.solver as LiquidTwinSolver
 	twin.skip_enabled = false
 	var tick := t.tick_index - 1
@@ -288,12 +413,14 @@ static func tick_inputs(scene_name: String, t: CellTick) -> Dictionary:
 	var inputs: Array[LiquidState] = []
 	var driver := "equal"
 	var all := twin_stages().size()
+	var flags := 0
 	for k in range(SUBSTEPS):
 		var on: bool = work.spigot["on"]
 		if on:
 			LiqSpigot.run(work, tick, k, t.run_seed)
 		inputs.append(LiquidParity.copy_of(work))
 		run_twin_stages(work, all)
+		flags += work.changed[work.flag]
 		work.flag = 1 - work.flag
 		twin.run_substeps(k, 1)
 		var difference := LiquidParity.compare(twin.state, work)
@@ -306,14 +433,14 @@ static func tick_inputs(scene_name: String, t: CellTick) -> Dictionary:
 	var first := inputs[0]
 	var last := inputs[SUBSTEPS - 1]
 	return {"name": scene_name, "props": t.props, "run_seed": t.run_seed, "inputs": inputs, "driver": driver,
-		"moves": first.particles != last.particles or first.p != last.p, "settled_powder": settled_powder}
+		"moves": first.particles != last.particles or first.p != last.p, "flags": flags, "settled_powder": settled_powder}
 
 
 static func hand_inputs(state_name: String, s: LiquidState) -> Dictionary:
 	## A state laid by hand as a scene of one input.
 	var inputs: Array[LiquidState] = [s]
 	return {"name": state_name, "props": L.props(), "run_seed": HAND_SEED, "inputs": inputs, "driver": "equal", "moves": true,
-		"settled_powder": 0}
+		"flags": 1, "settled_powder": 0}
 
 
 static func draw(a: int, b: int, modulus: int) -> int:
@@ -467,18 +594,87 @@ static func edge_state() -> LiquidState:
 	return s
 
 
+static func gas_pocket_state() -> LiquidState:
+	## The state laid for stages 8 to 12: POCKET_ROWS, 10x9 with no wall
+	## ring (the grid's edge is the wall of every border face), each cell
+	## filled as its letter says, its particles on the cell's grid of four
+	## columns and two rows (particle n at the cell's corner plus (2 * (n %
+	## 4) + 1) / 8 of a cell across and (2 * (n / 4) + 1) / 4 down, each
+	## moved by a drawn sixteenth of a cell at the most), an eighth of a
+	## cell each, with drawn velocities up to POCKET_SPEED in each axis:
+	##   - (2, 0), (0, 3) and (0, 4): steam alone, five eighths, a FLUID
+	##     cell at steam's density (inv_rho about 109 million against
+	##     water's 65_536): the first in the top row between water cells
+	##     with an AIR cell under it (the kept face under it has no liquid
+	##     on either side), the other two one over the other against the
+	##     left edge, under the surface, water above and beside them;
+	##   - (0, 5): sediment alone, six eighths, a FLUID cell with no liquid,
+	##     under the two of steam. The faces between those three cells
+	##     have no liquid on either side, and the pressure steps around
+	##     cells so light, left by the stale pressures at steam's inv_rho,
+	##     put tens of cells a tick on the faces there: their Laplacian
+	##     passes the viscosity's denominator, so a face viscosity that is
+	##     not the rule's 0 would move them;
+	##   - mercury beside water in rows 1 to 8;
+	##   - (8, 0): water boxed by the obstacles (7, 0), (9, 0), (8, 1) and
+	##     the grid's top edge: a FLUID cell with no neighbour in the solve;
+	##     (2, 6) an obstacle inside the pool;
+	##   - (1, 1) and (2, 1), two AIR cells side by side, and (2, 3) and (2,
+	##     4), two one over the other, each pair enclosed by FLUID cells:
+	##     the u face and the v face between them are candidates with four
+	##     kept neighbours;
+	##   - the open air right of the pool, up to five cells from it: faces
+	##     one, two and three steps from a kept face; (7, 3) holds two
+	##     eighths of water in the middle of it (an AIR cell with
+	##     particles);
+	##   - (4, 6): five eighths of water under a full cell, pulled on;
+	##   - FLUID cells in the top row, the bottom row and against the left
+	##     and right edges (kept faces whose Laplacian reads past the
+	##     lattice).
+	var width := POCKET_ROWS[0].length()
+	var height := POCKET_ROWS.size()
+	var s := LiquidState.new(width, height, L.props().size())
+	s.set_substance_table(L.props())
+	var liquid := LiquidConstants.KIND_LIQUID
+	# letter -> [substance, kind, particles]
+	var fills := {"W": [H.WATER, liquid, 8], "w": [H.WATER, liquid, 5], "M": [H.MERCURY, liquid, 8],
+		"G": [H.STEAM, LiquidConstants.KIND_GAS, 5], "S": [H.SAND, LiquidConstants.KIND_SEDIMENT, 6], "a": [H.WATER, liquid, 2]}
+	for y in range(height):
+		for x in range(width):
+			var letter := POCKET_ROWS[y][x]
+			if letter == "#":
+				s.obstacle[y * width + x] = 1
+			if not fills.has(letter):
+				continue
+			var fill: Array = fills[letter]
+			var count: int = fill[2]
+			for n in range(count):
+				var i := s.live
+				L.add(s, x * POS_ONE + POS_ONE * (2 * (n % 4) + 1) / 8 + draw(21, i, POS_ONE / 8) - POS_ONE / 16,
+					y * POS_ONE + POS_ONE * (2 * (n / 4) + 1) / 4 + draw(22, i, POS_ONE / 8) - POS_ONE / 16,
+					draw(23, i, 2 * POCKET_SPEED + 1) - POCKET_SPEED, draw(24, i, 2 * POCKET_SPEED + 1) - POCKET_SPEED,
+					fill[0], fill[1], ONE / 8, 600_064)
+	return s
+
+
 static func stale_scratch(s: LiquidState) -> void:
 	## Gives a state laid by hand what a state mid-run has: words left by
-	## another substep in every array stages 1 to 7 write (SCRATCH), here
-	## hash draws, so that a stage that leaves a word unwritten, on the
-	## grid's border too, differs from the twin, which writes it. The
-	## lists are given five entries fewer than there are particles (three
-	## entries where there is no particle), drawn too, so that their
-	## length is not the one the stage must set.
+	## another substep in every array stages 1 to 12 write that holds no
+	## state (SCRATCH), here hash draws, so that a stage that leaves a
+	## word unwritten, on the grid's border too, differs from the twin,
+	## which writes it; and in every cell, walls and air included, a
+	## pressure no solve left, a draw from -STALE_PRESSURE to
+	## STALE_PRESSURE (the pressure is state, read by stage 8 as its
+	## start: a full word there would pass the ranges the twin asserts).
+	## The lists are given five entries fewer than there are particles
+	## (three entries where there is no particle), drawn too, so that
+	## their length is not the one the stage must set.
 	for k in range(SCRATCH.size()):
 		var held: PackedInt32Array = s.get(SCRATCH[k])
 		for i in range(held.size()):
 			held[i] = FixedMath.hash32(HAND_SEED, 100 + k, i, 0)
+	for c in range(s.cell_count):
+		s.p[c] = draw(98, c, 2 * STALE_PRESSURE + 1) - STALE_PRESSURE
 	s.cell_particles.resize(maxi(0, s.live - 5) if s.live > 0 else 3)
 	for i in range(s.cell_particles.size()):
 		s.cell_particles[i] = FixedMath.hash32(HAND_SEED, 99, i, 0)
@@ -625,19 +821,246 @@ static func _count(seen: Dictionary, what: String) -> void:
 	seen[what] = int(seen.get(what, 0)) + 1
 
 
+static func _faces(e: LiquidState) -> Array[Array]:
+	## Every face of both lattices as [whether it is a u face, x, y, its
+	## index, the lattice's columns, the lattice's rows]: the u faces,
+	## width + 1 by height, then the v faces, width by height + 1.
+	var rows: Array[Array] = []
+	for y in range(e.height):
+		for x in range(e.width + 1):
+			rows.append([true, x, y, e.u_index(x, y), e.width + 1, e.height])
+	for y in range(e.height + 1):
+		for x in range(e.width):
+			rows.append([false, x, y, e.v_index(x, y), e.width, e.height + 1])
+	return rows
+
+
+static func _face_kept(e: LiquidState, is_u: bool, x: int, y: int) -> bool:
+	## Whether stage 4 keeps the face (x, y) of a lattice.
+	return LiqWallZero.u_kept(e, x, y) if is_u else LiqWallZero.v_kept(e, x, y)
+
+
+static func _face_candidate(e: LiquidState, is_u: bool, x: int, y: int) -> bool:
+	## Whether the face (x, y) of a lattice is a candidate of stage 10.
+	var first := LiqWallZero.side_type(e, x - 1, y) if is_u else LiqWallZero.side_type(e, x, y - 1)
+	return LiqExtrapolate.candidate(first, LiqWallZero.side_type(e, x, y))
+
+
+static func _steps_to_kept(e: LiquidState, is_u: bool, x: int, y: int, cols: int, rows: int) -> int:
+	## How far a candidate face lies from a face stage 4 keeps, counted in
+	## the passes of stage 10: 1 when a neighbour in its lattice is kept
+	## (the first pass fills it), 2 when a neighbour is a candidate with a
+	## kept neighbour (the second pass does), else 3 (no pass reaches it).
+	var steps := 3
+	for k in range(4):
+		var nx := x + LiqExtrapolate.DX[k]
+		var ny := y + LiqExtrapolate.DY[k]
+		if nx < 0 or ny < 0 or nx >= cols or ny >= rows:
+			continue
+		if _face_kept(e, is_u, nx, ny):
+			return 1
+		if not _face_candidate(e, is_u, nx, ny):
+			continue
+		for j in range(4):
+			var mx := nx + LiqExtrapolate.DX[j]
+			var my := ny + LiqExtrapolate.DY[j]
+			if mx >= 0 and my >= 0 and mx < cols and my < rows and _face_kept(e, is_u, mx, my):
+				steps = 2
+	return steps
+
+
+static func seen_later(e: LiquidState, seen: Dictionary) -> void:
+	## Adds to `seen` what the twin's stages 8 to 12 meet on a state, given
+	## as it stands after stages 1 to 7, and runs those five stages on it.
+	## Stage 8, read on its first sweep (LiqJacobi.terms on the pressure
+	## the state brought): per cell that is not FLUID a pressure left in
+	## it; per FLUID cell each neighbour's kind (a wall or the grid's edge,
+	## an AIR cell, a FLUID cell of another inv_rho), no neighbour at all,
+	## a cell of gas alone, a weighted pressure sum past a word, a
+	## negative numerator that its weight sum does not divide, and the
+	## write's three branches (the new pressure is the current one, within
+	## P_SETTLE_Q of it, or further); after the solve, whether it set the
+	## changed flag, and a negative pressure. Stage 9, per kept face: its
+	## two sides (two FLUID cells of two inv_rho, AIR before it, AIR beyond
+	## it), a product past a word, a negative product that 2^INV_RHO_SHIFT
+	## does not divide. Stage 10, per candidate face: the pass that fills
+	## it or none (_steps_to_kept), four valid neighbours, a negative sum
+	## its count does not divide, a place on the lattice's edge, a value
+	## that is not 0 after the stage. Stage 11, per kept face: no liquid on
+	## either side, and there a Laplacian at or past the rate's
+	## denominator (where the face's viscosity must be the 0 of the rule
+	## and not a quotient by a weight of 0: any other value would move
+	## the face), liquids of two viscosities, a face raised and a face
+	## lowered, a negative product the rate's denominator does not divide,
+	## a Laplacian that reads an extrapolated face or past the lattice.
+	## Stage 12: a face that is not kept and holds a value before it.
+	var w := e.width
+	var fluid := LiquidConstants.TYPE_FLUID
+	for y in range(e.height):
+		for x in range(w):
+			var c := y * w + x
+			if e.type[c] != fluid:
+				if e.p[c] != 0:
+					_count(seen, "a pressure left in a cell that is not FLUID")
+				continue
+			if e.fill_liquid[c] == 0:
+				_count(seen, "a FLUID cell of gas alone")
+			var t := LiqJacobi.terms(e, e.p, x, y)
+			for k in range(4):
+				var nx := x + LiqJacobi.DX[k]
+				var ny := y + LiqJacobi.DY[k]
+				var side := LiqWallZero.side_type(e, nx, ny)
+				if side == LiquidConstants.TYPE_WALL:
+					_count(seen, "a FLUID cell beside a wall or the grid's edge")
+				elif side == LiquidConstants.TYPE_AIR:
+					_count(seen, "a FLUID cell beside an AIR cell")
+				elif e.inv_rho[ny * w + nx] != e.inv_rho[c]:
+					_count(seen, "a FLUID cell beside a FLUID cell of another density")
+			if t[1] == 0:
+				_count(seen, "a FLUID cell with no neighbour in the solve")
+				continue
+			if absi(t[2]) > LiquidMath.MASK32:
+				_count(seen, "a weighted pressure sum past one word")
+			var numerator := t[2] - e.div[c] * LiqJacobi.SCALE
+			if numerator < 0 and (-numerator) % t[1] != 0:
+				_count(seen, "a negative pressure sum that does not divide evenly")
+			var delta := LiquidMath.div_oriented_i64(numerator, t[1]) - e.p[c]
+			if delta == 0:
+				_count(seen, "a pressure the sweep finds as it is")
+			elif absi(delta) <= LiquidConstants.P_SETTLE_Q:
+				_count(seen, "a pressure the stopping rule holds a quantum from its new value")
+			else:
+				_count(seen, "a pressure the sweep writes")
+	LiqJacobi.run(e, LiquidConstants.JACOBI_ITERATIONS)
+	_count(seen, "a solve that sets the changed flag" if e.changed[e.flag] == 1 else "a solve that leaves the changed flag clear")
+	for c in range(e.cell_count):
+		if e.p[c] < 0:
+			_count(seen, "a negative pressure")
+	var faces := _faces(e)
+	for face in faces:
+		var is_u: bool = face[0]
+		var x: int = face[1]
+		var y: int = face[2]
+		if not _face_kept(e, is_u, x, y):
+			continue
+		var here := y * w + x
+		var there := here - (1 if is_u else w)
+		var here_fluid := e.type[here] == fluid
+		var there_fluid := e.type[there] == fluid
+		var weight := e.inv_rho[here]
+		if here_fluid and there_fluid:
+			weight = (e.inv_rho[there] + e.inv_rho[here]) / 2
+			if e.inv_rho[there] != e.inv_rho[here]:
+				_count(seen, "a kept face between FLUID cells of two densities")
+		elif there_fluid:
+			weight = e.inv_rho[there]
+			_count(seen, "a kept face with AIR beyond it")
+		else:
+			_count(seen, "a kept face with AIR before it")
+		var step := ((e.p[here] if here_fluid else 0) - (e.p[there] if there_fluid else 0)) * weight
+		if absi(step) > LiquidMath.MASK32:
+			_count(seen, "a pressure step's product past one word")
+		if step < 0 and (-step) % LiqGradient.SCALE != 0:
+			_count(seen, "a negative pressure step that does not divide evenly")
+	LiqGradient.run(e)
+	var before := [e.u.duplicate(), e.v.duplicate()]
+	LiqExtrapolate.run(e)
+	for face in faces:
+		var is_u: bool = face[0]
+		var x: int = face[1]
+		var y: int = face[2]
+		var f: int = face[3]
+		var cols: int = face[4]
+		var rows: int = face[5]
+		if not _face_candidate(e, is_u, x, y):
+			continue
+		var held: PackedInt32Array = before[0 if is_u else 1]
+		var steps := _steps_to_kept(e, is_u, x, y, cols, rows)
+		_count(seen, ["a candidate face the first pass fills", "a candidate face the second pass fills", "a candidate face no pass reaches"][steps - 1])
+		if x == 0 or y == 0 or x == cols - 1 or y == rows - 1:
+			_count(seen, "a candidate face at the lattice's edge")
+		if (e.u if is_u else e.v)[f] != 0:
+			_count(seen, "an extrapolated face that is not 0")
+		if steps != 1:
+			continue
+		var total := 0
+		var n := 0
+		for k in range(4):
+			var nx := x + LiqExtrapolate.DX[k]
+			var ny := y + LiqExtrapolate.DY[k]
+			if nx >= 0 and ny >= 0 and nx < cols and ny < rows and _face_kept(e, is_u, nx, ny):
+				total += held[ny * cols + nx]
+				n += 1
+		if n == 4:
+			_count(seen, "a candidate face with four valid neighbours")
+		if total < 0 and (-total) % n != 0:
+			_count(seen, "a negative mean that does not divide evenly")
+	var copies := [e.u.duplicate(), e.v.duplicate()]
+	LiqViscosity.run(e)
+	for face in faces:
+		var is_u: bool = face[0]
+		var x: int = face[1]
+		var y: int = face[2]
+		var f: int = face[3]
+		var cols: int = face[4]
+		var rows: int = face[5]
+		if not _face_kept(e, is_u, x, y):
+			continue
+		var b := y * w + x
+		var a := b - (1 if is_u else w)
+		var copy: PackedInt32Array = copies[0 if is_u else 1]
+		var no_liquid := e.cell_visc_w[a] + e.cell_visc_w[b] == 0
+		if no_liquid:
+			_count(seen, "a kept face with no liquid on either side")
+		elif (e.cell_visc_w[a] > 0 and e.cell_visc_w[b] > 0
+				and LiquidMath.to_i64(e.cell_visc_hi[a], e.cell_visc_lo[a]) * e.cell_visc_w[b]
+				!= LiquidMath.to_i64(e.cell_visc_hi[b], e.cell_visc_lo[b]) * e.cell_visc_w[a]):
+			_count(seen, "a kept face between liquids of two viscosities")
+		var gain := (e.u if is_u else e.v)[f] - copy[f]
+		if gain > 0:
+			_count(seen, "a face the viscosity raises")
+		elif gain < 0:
+			_count(seen, "a face the viscosity lowers")
+		var laplacian := -4 * copy[f]
+		for k in range(4):
+			var nx := x + LiqViscosity.DX[k]
+			var ny := y + LiqViscosity.DY[k]
+			if nx < 0 or ny < 0 or nx >= cols or ny >= rows:
+				_count(seen, "a Laplacian at the lattice's edge")
+				continue
+			laplacian += copy[ny * cols + nx]
+			if copy[ny * cols + nx] != 0 and _face_candidate(e, is_u, nx, ny):
+				_count(seen, "a Laplacian that reads an extrapolated face")
+		if no_liquid and absi(laplacian) >= LiqViscosity.RATE_DEN:
+			_count(seen, "a kept face with no liquid and a Laplacian past the rate's denominator")
+		var product := LiqViscosity.face_viscosity(e, a, b) * laplacian
+		if product < 0 and (-product) % LiqViscosity.RATE_DEN != 0:
+			_count(seen, "a negative viscous product that does not divide evenly")
+	for face in faces:
+		var is_u: bool = face[0]
+		var f: int = face[3]
+		if not _face_kept(e, is_u, face[1], face[2]) and (e.u if is_u else e.v)[f] != 0:
+			_count(seen, "a face stage 12 zeroes")
+	LiqWallZero.run(e)
+
+
 static func prepare() -> Dictionary:
 	## The states and what the twin makes of them, built once (a mutation
-	## run checks many solvers against one preparation): the six scenes'
-	## inputs, the four hand states, the sandbox state with the twin's
+	## run checks many solvers against one preparation): the eight scenes'
+	## inputs, the five hand states, the sandbox state with the twin's
 	## state after its stages (the one state too large to run the twin on
-	## at every check), and the tally of what the stages met.
+	## at every check), the tally of what the stages met, and for every
+	## state whether a second substep of the stages built changes what the
+	## first left (second_tells: where it does, clause 3 tells a second
+	## substep that did not run).
 	var count := LiquidDispatchPlan.SUBSTEP_STAGES.size()
 	var scenes: Array[Dictionary] = []
 	for row in scene_rows():
 		var scene_name: String = row[0]
 		var t: CellTick = row[1]
 		scenes.append(tick_inputs(scene_name, t))
-	for row: Array in [["crowded", crowded_state()], ["one_cell", one_cell_state()], ["edge_16", edge_state()], ["empty", L.state(5, 5)]]:
+	for row: Array in [["crowded", crowded_state()], ["one_cell", one_cell_state()], ["edge_16", edge_state()], ["empty", L.state(5, 5)],
+			["gas_pocket", gas_pocket_state()]]:
 		var state_name: String = row[0]
 		var state: LiquidState = row[1]
 		stale_scratch(state)
@@ -650,7 +1073,12 @@ static func prepare() -> Dictionary:
 			var e := LiquidParity.copy_of(input)
 			run_twin_stages(e, SEEN_AFTER)
 			seen_in(e, seen)
+			seen_later(e, seen)
 		var first := inputs[0]
+		var once := LiquidParity.copy_of(first)
+		run_twin_stages(once, count)
+		var twice := LiquidParity.copy_of(once)
+		run_twin_stages(twice, count)
 		var gas := 0
 		var sediment := 0
 		var liquids := {}
@@ -666,7 +1094,8 @@ static func prepare() -> Dictionary:
 				liquids[first.particle(i, LiquidConstants.W_SUBSTANCE)] = true
 		var on: bool = first.spigot["on"]
 		facts[scene["name"]] = {"live": first.live, "gas": gas, "sediment": sediment, "liquids": liquids.size(), "on": on,
-			"moves": scene["moves"], "settled_powder": scene["settled_powder"]}
+			"moves": scene["moves"], "flags": scene["flags"], "settled_powder": scene["settled_powder"],
+			"second_tells": LiquidParity.compare(once, twice) != "equal"}
 	var sandbox := sandbox_state()
 	stale_scratch(sandbox)
 	var expected := LiquidParity.copy_of(sandbox)
@@ -679,13 +1108,17 @@ static func scene_faults(facts: Dictionary) -> PackedStringArray:
 	## scene and the fill with the spigot on, the bubble scene a gas
 	## particle, the wash sediment and settled powder in the obstacle mask,
 	## the laid pool two liquids, the tall pool two liquids on a grid
-	## wider and taller than one workgroup; every scene particles (and the
-	## empty state none), and a tick in which the particles or the
-	## pressure change.
+	## wider and taller than one workgroup, the gas pocket state gas,
+	## sediment and two liquids; every scene particles (and the empty state
+	## none); every scene but the two at rest a tick in which the
+	## particles or the pressure change; and the two at rest (AT_REST) a
+	## tick that changes neither and leaves the changed flag clear after
+	## every one of its substeps, the layered one with two liquids.
 	var faults := PackedStringArray()
 	var wanted := {"golden_tick_5": ["on"], "fill_pouring": ["on"], "bubble_rising": ["gas"], "wash_sediment": ["sediment", "settled_powder"],
-		"laid_on_mercury": ["two liquids"], "tall_pool": ["two liquids"], "crowded": ["gas", "sediment", "two liquids"], "one_cell": [],
-		"edge_16": [], "empty": ["no particle"]}
+		"laid_on_mercury": ["two liquids"], "tall_pool": ["two liquids"], "calm_at_rest": [], "layered_at_rest": ["two liquids"],
+		"crowded": ["gas", "sediment", "two liquids"], "one_cell": [], "edge_16": [], "empty": ["no particle"],
+		"gas_pocket": ["gas", "sediment", "two liquids"]}
 	for scene_name: String in wanted:
 		if not facts.has(scene_name):
 			faults.append("%s: no such scene" % scene_name)
@@ -696,7 +1129,11 @@ static func scene_faults(facts: Dictionary) -> PackedStringArray:
 		var wants: Array = wanted[scene_name]
 		if live == 0 and not wants.has("no particle"):
 			faults.append("%s: no particle" % scene_name)
-		if not moves:
+		if AT_REST.has(scene_name):
+			if moves or int(fact["flags"]) != 0:
+				faults.append("%s: not at rest (its tick changes its particles or its pressure: %s; substeps that set the flag: %d)" % [
+					scene_name, str(moves), int(fact["flags"])])
+		elif not moves:
 			faults.append("%s: nothing changes in its tick" % scene_name)
 		for want: String in wants:
 			var held := false
@@ -828,8 +1265,53 @@ static func compare_lists(gpu: LiquidGpuSolver, input: LiquidState, label: Strin
 	return {"longest": longest, "runs": runs, "unordered": unordered}
 
 
+static func compare_fixed_point(gpu: LiquidGpuSolver, input: LiquidState, label: String, failures: PackedStringArray) -> void:
+	## Clause 7 on one input, a state whose pressure is at its fixed point:
+	## the GPU's substep on the upload hands back the pressure it was
+	## given, the particles as they were and the changed flag clear. The
+	## verdict is the GPU's own, read against the input and not against
+	## the twin (clauses 1 and 2 hold the two equal on the same input).
+	gpu.upload_state(input)
+	gpu.run_substeps(0, 1)
+	var after := gpu.download_state()
+	if after == null:
+		failures.append("%s, the fixed point: no state came back" % label)
+		return
+	if after.p != input.p:
+		var at := 0
+		while at < input.p.size() and after.p[at] == input.p[at]:
+			at += 1
+		failures.append("%s, the fixed point: the solve did not reproduce the pressure: p[%d]: given %d, gpu %d" % [label, at, input.p[at], after.p[at]])
+	if after.changed[after.flag] != 0:
+		failures.append("%s, the fixed point: the changed flag is set: changed[%d]: gpu %d" % [label, after.flag, after.changed[after.flag]])
+	if after.particles != input.particles:
+		failures.append("%s, the fixed point: the particles are not as they were" % label)
+
+
+static func compare_jacobi_counts(gpu: LiquidGpuSolver, input: LiquidState, label: String, failures: PackedStringArray) -> int:
+	## Clause 8 on one input: on the solve's own input, the state after
+	## the twin's stages 1 to 7, the pressure solve at each count of
+	## JACOBI_COUNTS run twice in a row, the twin's (LiqJacobi.run(s, n))
+	## on a copy and the GPU's (run_jacobi(n)) on the upload, compared in
+	## every array, p and p_next among them. Returns the comparisons made.
+	var base := LiquidParity.copy_of(input)
+	run_twin_stages(base, SEEN_AFTER)
+	var compared := 0
+	for n in JACOBI_COUNTS:
+		var twin := LiquidParity.copy_of(base)
+		gpu.upload_state(twin)
+		for _run in range(2):
+			LiqJacobi.run(twin, n)
+			gpu.run_jacobi(n)
+		var difference := LiquidParity.compare(twin, gpu.download_state())
+		compared += 1
+		if difference != "equal":
+			failures.append("%s, the solve at %d sweeps, twice: %s" % [label, n, difference])
+	return compared
+
+
 static func check(prepared: Dictionary) -> Dictionary:
-	## The six clauses against what prepare built. The result carries,
+	## The eight clauses against what prepare built. The result carries,
 	## beside the name, the verdict and the message the runner prints
 	## (which lists the first differences), every difference found, under
 	## "differences", for a tool that looks for one of them.
@@ -849,11 +1331,17 @@ static func check(prepared: Dictionary) -> Dictionary:
 		var driver: String = scene["driver"]
 		if driver != "equal":
 			drivers.append("%s: %s" % [scene["name"], driver])
+	var second_tells := 0
+	for scene_name: String in facts:
+		if facts[scene_name]["second_tells"]:
+			second_tells += 1
 
 	var counter := ErrorCounter.new()
 	OS.add_logger(counter)
 	var stage_checks := 0
 	var substep_checks := 0
+	var count_checks := 0
+	var rest_checks := 0
 	var released := true
 	var lists := {}
 	for scene in scenes:
@@ -875,6 +1363,11 @@ static func check(prepared: Dictionary) -> Dictionary:
 		compare_two_calls(gpu, first, scene_name, failures)
 		if scene_name == "crowded" or scene_name == "one_cell":
 			lists[scene_name] = compare_lists(gpu, first, scene_name, failures)
+		if AT_REST.has(scene_name):
+			compare_fixed_point(gpu, first, scene_name, failures)
+			rest_checks += 1
+		if COUNT_STATES.has(scene_name):
+			count_checks += compare_jacobi_counts(gpu, first, scene_name, failures)
 		gpu.cleanup()
 		released = released and not gpu.available()
 
@@ -904,19 +1397,24 @@ static func check(prepared: Dictionary) -> Dictionary:
 	var long_runs := (int(crowded.get("longest", 0)) > 2 * LiquidConstants.MERGE_ABOVE and crowded_live == LiquidGpuSolver.capacity_of(5, 5)
 		and int(one_cell.get("longest", 0)) == LiquidGpuSolver.capacity_of(3, 3))
 	var ok := (failures.is_empty() and listed and unseen.is_empty() and scene_gaps.is_empty() and drivers.is_empty() and logged.is_empty()
-		and released and long_runs and stage_checks == count * scenes.size() and substep_checks > 0 and sandbox.live > 0)
+		and released and long_runs and stage_checks == count * scenes.size() and substep_checks > 0 and sandbox.live > 0
+		and second_tells > 0 and rest_checks == AT_REST.size() and count_checks == JACOBI_COUNTS.size() * COUNT_STATES.size())
 	var shown := failures.slice(0, LISTED)
 	var msg := ("expected the solver's stages %s to be the twin's first %d in the driver's order, every scene to show what it was chosen for, "
 		+ "the twin's stage list to give the driver's states, every branch the stages have to be met, no difference after any of the %d stages "
-		+ "of the %d states, after any of their %d substeps, after two substeps in one call or after a substep of the sandbox's %d "
-		+ "particles, the scatter to give the twin's runs in some order and the sort the twin's lists on runs of more than %d particles "
-		+ "and of the capacity's %d, nothing logged and every solver released; got the twin's first stages %s (the solver's list is these: %s), scene gaps %s, "
-		+ "driver %s, not met %s, %d difference(s)%s%s, %d stage and %d substep comparisons, the cell lists %s, logged %s, released %s; "
+		+ "of the %d states, after any of their %d substeps, after two substeps in one call (a second substep changing the twin's state in "
+		+ "some of them) or after a substep of the sandbox's %d particles, the scatter to give the twin's runs in some order and the sort the "
+		+ "twin's lists on runs of more than %d particles and of the capacity's %d, the %d scenes at rest to get their pressure back from the "
+		+ "GPU's substep with the flag clear, the solve at the sweep counts %s twice in a row to equal the twin's on %s, nothing logged and "
+		+ "every solver released; got the twin's first stages %s (the solver's list is these: %s), scene gaps %s, "
+		+ "driver %s, not met %s, %d difference(s)%s%s, %d stage and %d substep comparisons, a second substep telling in %d of %d states, "
+		+ "%d fixed points, %d solves at other counts, the cell lists %s, logged %s, released %s; "
 		+ "the frame of two substeps of these stages at 96x72: %s") % [
 			str(LiquidDispatchPlan.SUBSTEP_STAGES), count, count, scenes.size(), substep_checks, sandbox.live, 2 * LiquidConstants.MERGE_ABOVE,
-			LiquidGpuSolver.capacity_of(3, 3), str(stage_names(count)), str(listed), str(scene_gaps), str(drivers), str(unseen),
-			failures.size(), "" if failures.is_empty() else ", the first: ", "; ".join(shown), stage_checks, substep_checks, str(lists),
-			str(logged.slice(0, LISTED)), str(released), timing]
+			LiquidGpuSolver.capacity_of(3, 3), AT_REST.size(), str(JACOBI_COUNTS), str(COUNT_STATES), str(stage_names(count)), str(listed),
+			str(scene_gaps), str(drivers), str(unseen),
+			failures.size(), "" if failures.is_empty() else ", the first: ", "; ".join(shown), stage_checks, substep_checks, second_tells,
+			facts.size(), rest_checks, count_checks, str(lists), str(logged.slice(0, LISTED)), str(released), timing]
 	return {"name": TEST_NAME, "pass": ok, "msg": msg, "differences": failures}
 
 
