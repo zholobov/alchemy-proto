@@ -14,7 +14,10 @@ extends RefCounted
 ## for a cell the passes touched or an amount edit touched, the edits
 ## landing on the merge's particles, the requests spawned and booked, the
 ## figure of a cell whose merge portion the build refused (ruling R35) and
-## the obstacle mask from the walls and the settled powder. Every expected
+## the obstacle mask from the walls and the settled powder. The save and
+## the load (exact P6; ruling R46; plan Task 16): the carried-over escaped
+## portions saved as a copy and restored, the obstacle mask formed from
+## the world again and uploaded at the load. Every expected
 ## quantum is derived by hand in its test's comment from the chains of
 ## CellWorld, GasDisplacement and the twin's stages (exact T1) and every
 ## assertion is an integer equality. The fixtures: an 8x8 (or 16x8) world
@@ -79,6 +82,9 @@ static func run_tests() -> Array:
 		_test_apply_refused_merge_energy_books(),
 		_test_apply_mask_from_settled_powder(),
 		_test_kind_agrees(),
+		_test_save_load_carried_over(),
+		_test_load_uploads_mask(),
+		_test_save_is_a_copy(),
 	]
 
 
@@ -1882,3 +1888,262 @@ static func _test_tick_liquid_thrown_into_sky_leaves() -> Dictionary:
 		+ "line naming \"- sky out 1800187\"; got %s, sent %s, books %s, line \"%s\", energy line \"%s\"") % [
 			str(expected), str(expected_sent), line, str(rows), str(sent), str(books), named, named_energy]
 	return H.result("tick_liquid_thrown_into_sky_leaves", ok, msg)
+
+
+static func _carried_scene() -> CellTick:
+	## The scene of the save's tests: the 8x8 ring world whose floor cell (2,
+	## 6) = 50, over the floor wall (2, 7), holds six portions, every slot
+	## taken: air ONE as gas and iron ONE / 8 under five bodies' owners,
+	## OWNER_BODY_BASE to OWNER_BODY_BASE + 4 (no pass moves a body's
+	## portion), room 3 * ONE / 8, at ambient. The twin holds water ONE / 4 at
+	## 1_000_000 at rest on the cell's floor (_film: the floor carries it) and
+	## its escaped sums carry steam ONE / 8 at 5000 for the cell, set by hand
+	## as the surface stage leaves them: the fixture of
+	## bridge_build_overflow_logged_nothing_dropped moved to the floor, under
+	## a CellTick with a bare vessel (_tick), so that a whole tick runs over
+	## it. The first build refuses both: the water stays in the twin's
+	## particle and the steam, gone from the twin at the readback, is carried
+	## by the bridge.
+	var w := _world()
+	var p := L.props()
+	var cell := w.idx(2, 6)
+	for k in range(5):
+		w.add_portion(cell, H.IRON, ONE / 8, CellWorld.OWNER_BODY_BASE + k)
+	w.set_ambient(cell, p)
+	var solver := _solver(w, p)
+	_film(solver, w, cell, H.WATER, KIND_LIQUID, ONE / 4, 1_000_000)
+	_escape(solver, cell, H.STEAM, ONE / 8, 5000)
+	return _tick(w, p, solver)
+
+
+static func _carried_start(t: CellTick) -> Dictionary:
+	## The start of the carried scene's first identity
+	## (LiquidTestHelpers.tick_booked): the scene's totals with the twin's
+	## water ONE / 4 at 1_000_000 and the escaped steam ONE / 8 at 5000 as
+	## the previous tick's requests.
+	return {"amounts": _start(t.world, t.props, {H.WATER: ONE / 4, H.STEAM: ONE / 8}), "energy": H.total_energy(t.world) + 1_005_000}
+
+
+static func _carried_rows(bridge: LiquidBridge) -> Array:
+	## The bridge's carried-over portions as [cell, substance, kind, amount,
+	## energy] rows, in their order.
+	var rows := []
+	for e in bridge.carried_over:
+		rows.append([int(e["cell"]), int(e["substance"]), int(e["kind"]), int(e["amount"]), int(e["energy"])])
+	return rows
+
+
+static func _free_two_bodies(w: CellWorld, cell: int) -> void:
+	## Frees two slots of the carried scene's cell by hand: the iron of the
+	## bodies OWNER_BODY_BASE + 3 and + 4 zeroed and the cell compacted, its
+	## energy kept (the fixture's own edit, as
+	## bridge_build_overflow_logged_nothing_dropped frees its two).
+	for k in range(3, 5):
+		var s := w.find_portion(cell, H.IRON, CellWorld.OWNER_BODY_BASE + k)
+		w.amount[cell * CellWorld.SLOTS + s] = 0
+	w.compact(cell)
+
+
+static func _loaded(t: CellTick, with_bridge: bool = true) -> CellTick:
+	## The save of a tick of the ring world at its hash point, loaded
+	## (rulings R46 and R49): the world copied by CellWorld.copy_from into a
+	## new world, a new twin set up on the same size, props and run seed and
+	## given the solver's save, a new CellTick over them with a bare vessel
+	## (_tick) given the tick index and the run seed, and, unless
+	## with_bridge is false, its bridge given the bridge's save.
+	var w := CellWorld.new(t.world.width, t.world.height)
+	w.copy_from(t.world)
+	var solver := LiquidTwinSolver.new()
+	solver.setup(w.width, w.height, t.props, t.run_seed)
+	solver.load(t.solver.save())
+	var c := _tick(w, t.props, solver)
+	c.tick_index = t.tick_index
+	c.run_seed = t.run_seed
+	if with_bridge:
+		c.bridge.load(t.bridge.save(), solver)
+	return c
+
+
+static func _test_save_load_carried_over() -> Dictionary:
+	## Exact P6 with ruling R46: the bridge's carried-over escaped portions
+	## are the one piece of boundary state that is in neither the world nor
+	## the solver at the hash point, so the bridge's save holds them and its
+	## load restores them. The carried scene (_carried_scene), tick 0: the
+	## build finds no slot in cell 50 for the twin's water (it stays in the
+	## twin's particle, booked as handed) nor for the escaped steam, which
+	## the twin's readback has already cleared: the bridge carries it,
+	## carried_over = [[50, steam, KIND_GAS, 131_072, 5000]], and the world
+	## holds no steam. At that hash point the tick is saved and loaded
+	## (_loaded: the world's copy, the solver's save and the bridge's): the
+	## continuation hashes as the save and carries the same row. Two slots
+	## of cell 50 are then freed by hand in both worlds (_free_two_bodies:
+	## 2 * ONE / 8 = 262_144 of iron leaves the books' start, the energy
+	## stays) and each runs its substeps and tick 1, whose build enters the
+	## carried steam first, as gas, and then the merge's water: both worlds
+	## hold steam 131_072 (as gas; the tick's gas pass is free to move it
+	## from the cell) and water 262_144, the liquid-owned portion of cell
+	## 50, neither bridge carries anything and nothing is handed, the two
+	## state hashes are equal and the books hold on both at tick 1 (and on
+	## the original at tick 0), chained from the save's hash point. Break:
+	## a load that does not restore carried_over (the continuation's steam
+	## after tick 1 is 0 where the original's is 131_072, and its identity
+	## reads "substance 5: world 0 + handed 0 = 0, expected start 131072
+	## ..."), or a save that drops the rows.
+	var t := _carried_scene()
+	var cell := t.world.idx(2, 6)
+	var books := PackedStringArray()
+	var point := L.tick_booked(t, _carried_start(t), books)
+	var saved_rows := _carried_rows(t.bridge)
+	var saved: Array[int] = [H.total_amount(t.world, H.STEAM), H.total_amount(t.world, H.WATER), t.world.count[cell]]
+	var saved_hash := t.state_hash()
+	var c := _loaded(t)
+	var loaded_hash := c.state_hash()
+	var loaded_rows := _carried_rows(c.bridge)
+	_free_two_bodies(t.world, cell)
+	_free_two_bodies(c.world, cell)
+	var amounts: Dictionary = point["amounts"]
+	amounts[H.IRON] = int(amounts[H.IRON]) - 2 * (ONE / 8)
+	t.run_substeps()
+	c.run_substeps()
+	var c_books := PackedStringArray()
+	L.tick_booked(t, point, books)
+	L.tick_booked(c, point, c_books)
+	var after: Array[int] = [H.total_amount(t.world, H.STEAM), H.total_amount(t.world, H.WATER), t.bridge.carried_over.size(),
+		t.bridge.ledger.handed.size()]
+	after.append_array(_liquid_portions(t.world, cell))
+	var c_after: Array[int] = [H.total_amount(c.world, H.STEAM), H.total_amount(c.world, H.WATER), c.bridge.carried_over.size(),
+		c.bridge.ledger.handed.size()]
+	c_after.append_array(_liquid_portions(c.world, cell))
+	var row := [[cell, H.STEAM, KIND_GAS, ONE / 8, 5000]]
+	var ok := (cell == 50 and saved_rows == row and saved == [0, 0, 6] and loaded_hash == saved_hash and loaded_rows == row
+		and after == [ONE / 8, ONE / 4, 0, 0, H.WATER, ONE / 4] and c_after == after and t.state_hash() == c.state_hash()
+		and c.tick_index == 2 and books.is_empty() and c_books.is_empty())
+	var msg := ("expected at tick 0's hash point the carried rows %s with [steam, water, cell 50's count] = [0, 0, 6], the load "
+		+ "hashing as the save with the same rows, and after tick 1 [steam, water, carried, handed keys, cell 50's liquid "
+		+ "portions] = [%d, %d, 0, 0, 4, %d] in both worlds, equal state hashes and the books ok on both; got rows %s, %s, "
+		+ "hashes %d and %d, loaded rows %s, after %s and %s, hashes %d and %d, tick_index %d, books %s and %s") % [
+			str(row), ONE / 8, ONE / 4, ONE / 4, str(saved_rows), str(saved), saved_hash, loaded_hash, str(loaded_rows), str(after),
+			str(c_after), t.state_hash(), c.state_hash(), c.tick_index, str(books), str(c_books)]
+	return H.result("bridge_save_load_carried_over", ok, msg)
+
+
+static func _test_load_uploads_mask() -> Dictionary:
+	## Ruling R46: the obstacle mask is not saved. At the hash point it is a
+	## function of the world (nothing changes the world between the apply
+	## and the hash point), so the load forms it again by the apply's rule
+	## (design 6.8: a wall, or settled powder at or above POWDER_SOLID_Q) and
+	## uploads it: a freshly set-up solver holds no obstacle, and the save
+	## tick's substeps run before the next apply. The scene of
+	## bridge_apply_mask_from_settled_powder (sand ONE / 2 in cell 51 and ONE
+	## / 2 - 1 in cell 52 on the floor row of the 8x8 ring world), tick 0:
+	## the powder pass settles both and the apply uploads the mask, 1 on the
+	## 28 ring cells and on cell 51, 29 ones. Saved there and loaded
+	## (_loaded): the new twin held no obstacle before the load (0 ones);
+	## after it, before any apply, the continuation's bridge holds the saved
+	## run's mask (29 ones, 1 on cell 51 and 0 on cell 52: the settled flag
+	## came with the world's copy) and so does its twin. With the bridge's
+	## load left out (_loaded(t, false)) the new twin holds no obstacle and
+	## the new bridge an empty mask: the vacuity of the two equalities. Each
+	## then runs its substeps and tick 1: the masks stay equal at 29 ones
+	## and the state hashes are equal. Break: a load that restores
+	## carried_over alone (the new twin's obstacles stay 0: on the golden
+	## scene's save at tick 7 the liquid then crosses the wall in the save
+	## tick's substeps and liquids_save_load_mid_run ends at another hash),
+	## a load that uploads the walls alone (28 ones), or one that uploads
+	## without keeping the mask as the bridge's (the bridge's reads 0 ones,
+	## and the handoff pass of the next tick would rest nothing).
+	var w := _world()
+	var p := L.props()
+	var solid := w.idx(3, 6)
+	var light := w.idx(4, 6)
+	w.add_portion(solid, H.SAND, PowderPass.POWDER_SOLID_Q, POWDER)
+	w.add_portion(light, H.SAND, PowderPass.POWDER_SOLID_Q - 1, POWDER)
+	w.set_ambient(solid, p)
+	w.set_ambient(light, p)
+	var solver := LiquidTwinSolver.new()
+	solver.setup(w.width, w.height, p, 42)
+	var t := _tick(w, p, solver)
+	t.run_tick()
+	var mask := t.bridge.obstacle_mask.duplicate()
+	var bare := _loaded(t, false)
+	var bare_twin := bare.solver as LiquidTwinSolver
+	var unloaded: Array[int] = [L.sum_of(bare_twin.state.obstacle), L.sum_of(bare.bridge.obstacle_mask)]
+	var c := _loaded(t)
+	var twin := c.solver as LiquidTwinSolver
+	var loaded: Array[int] = [L.sum_of(mask), L.sum_of(c.bridge.obstacle_mask), c.bridge.obstacle_mask[solid], c.bridge.obstacle_mask[light],
+		1 if c.bridge.obstacle_mask == mask else 0, 1 if twin.state.obstacle == mask else 0, 1 if solver.state.obstacle == mask else 0]
+	var loaded_hash := c.state_hash()
+	var saved_hash := t.state_hash()
+	t.run_substeps()
+	c.run_substeps()
+	t.run_tick()
+	c.run_tick()
+	var after: Array[int] = [L.sum_of(c.bridge.obstacle_mask), 1 if c.bridge.obstacle_mask == t.bridge.obstacle_mask else 0,
+		1 if twin.state.obstacle == solver.state.obstacle else 0]
+	var ok := (unloaded == [0, 0] and loaded == [29, 29, 1, 0, 1, 1, 1] and loaded_hash == saved_hash and after == [29, 1, 1]
+		and t.state_hash() == c.state_hash())
+	var msg := ("expected [the new twin's ones, the new bridge's ones] = [0, 0] without the bridge's load, [the saved mask's "
+		+ "ones, the loaded bridge's ones, its entries for cells 51 and 52, the bridge's mask equal, the new twin's equal, the "
+		+ "saved twin's equal] = [29, 29, 1, 0, 1, 1, 1] after it, the load hashing as the save, and after tick 1 [ones, the "
+		+ "masks equal, the twins' obstacles equal] = [29, 1, 1] with equal state hashes; got %s, %s, hashes %d and %d, %s, "
+		+ "hashes %d and %d") % [str(unloaded), str(loaded), saved_hash, loaded_hash, str(after), t.state_hash(), c.state_hash()]
+	return H.result("bridge_load_uploads_mask", ok, msg)
+
+
+static func _set_first_amount(rows: Array, amount: int) -> void:
+	## Sets the amount of the first row of a list of carried rows, when it
+	## has one: a list a broken save left empty has none to change, and the
+	## test's rows then tell.
+	if not rows.is_empty():
+		(rows[0] as Dictionary)["amount"] = amount
+
+
+static func _test_save_is_a_copy() -> Dictionary:
+	## Ruling R46: the bridge's save is {"carried_over": a deep copy of the
+	## carried rows} and nothing else, and the load takes a deep copy of the
+	## data, so a save, the bridge it was taken from and a bridge loaded
+	## from it share nothing. The carried scene after tick 0 (one carried
+	## row, [50, steam, KIND_GAS, 131_072, 5000]). The save's keys are
+	## ["carried_over"] and its one entry holds the row's five fields. (a)
+	## The save is changed, its row's amount set to 7 and a second row
+	## appended: the bridge still carries the one row. (b) A second save is
+	## taken and the bridge is changed, its row's amount set to 9 and the
+	## list cleared: the second save still holds the one row. (c) A new
+	## bridge is loaded from the second save (_tick over a copy of the
+	## world, a new twin) and the save is changed after the load, its row's
+	## amount set to 11: the loaded bridge still carries the one row at
+	## 131_072. Break: return carried_over itself from save (case a reads
+	## two rows, the first at 7, and b none), copy the list and not its
+	## rows (a reads amount 7, b amount 9), keep the data's rows at the
+	## load (c reads 11), or save no row (the shape fails and b and c read
+	## none).
+	var t := _carried_scene()
+	var books := PackedStringArray()
+	L.tick_booked(t, _carried_start(t), books)
+	var row := [[t.world.idx(2, 6), H.STEAM, KIND_GAS, ONE / 8, 5000]]
+	var first := t.bridge.save()
+	var keys := first.keys()
+	var entries: Array = first["carried_over"]
+	var shape := entries.size() == 1 and (entries[0] as Dictionary).size() == 5
+	_set_first_amount(entries, 7)
+	entries.append({"cell": 1, "substance": H.STEAM, "kind": KIND_GAS, "amount": 1, "energy": 1})
+	var after_a := _carried_rows(t.bridge)
+	var second := t.bridge.save()
+	_set_first_amount(t.bridge.carried_over, 9)
+	t.bridge.carried_over.clear()
+	var kept: Array = second["carried_over"]
+	var after_b := []
+	for e: Dictionary in kept:
+		after_b.append([int(e["cell"]), int(e["substance"]), int(e["kind"]), int(e["amount"]), int(e["energy"])])
+	var w := CellWorld.new(t.world.width, t.world.height)
+	w.copy_from(t.world)
+	var c := _tick(w, t.props, _solver(w, t.props))
+	c.bridge.load(second, c.solver)
+	_set_first_amount(kept, 11)
+	var after_c := _carried_rows(c.bridge)
+	var ok := books.is_empty() and keys == ["carried_over"] and shape and after_a == row and after_b == row and after_c == row
+	var msg := ("expected the save's keys [\"carried_over\"] with one entry of five fields, and the row %s still (a) on the "
+		+ "bridge after the save was changed, (b) in a second save after the bridge was changed and (c) on a bridge loaded "
+		+ "from that save after it was changed; got keys %s, shape %s, (a) %s, (b) %s, (c) %s, books %s") % [
+			str(row), str(keys), str(shape), str(after_a), str(after_b), str(after_c), str(books)]
+	return H.result("bridge_save_is_a_copy", ok, msg)

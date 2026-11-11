@@ -1,12 +1,12 @@
 class_name LiquidBridge
 extends RefCounted
 ## The bridge between the liquid solver and the cell world (liquids design
-## 2026-11-02, sections 3, 6.8, 7.1 to 7.4; builder check questions 1 and
-## 3; plan Tasks 12, 13 and 15b): at the tick boundary it builds the cell
-## world from the solver's readback (build, below), applies the cell
-## world's edits and spawns to the solver (apply, below) and books every
-## transfer in its ledger (BridgeLedger, per tick: CellTick clears it
-## before the tick's inputs, ruling R34). A pure function of the world,
+## 2026-11-02, sections 3, 6.8, 7.1 to 7.4 and 8; builder check questions
+## 1 and 3; plan Tasks 12, 13, 15b and 16): at the tick boundary it builds
+## the cell world from the solver's readback (build, below), applies the
+## cell world's edits and spawns to the solver (apply, below) and books
+## every transfer in its ledger (BridgeLedger, per tick: CellTick clears
+## it before the tick's inputs, ruling R34). A pure function of the world,
 ## the props, the readback and its own carried portions; nothing here
 ## touches the scene. Every body is integer-only (P8): the energies are
 ## shares by the fine chain of CellWorld (R2) and sums of them, and the
@@ -118,6 +118,26 @@ extends RefCounted
 ## and the tests until the next apply, and the object that was sent until
 ## then becomes edits, cleared (S5: none is made per tick; a solver reads
 ## the edits within its apply and keeps no reference to them).
+##
+## save() and load(data, solver), exact P6 and liquids design 8 (ruling
+## R46 of 2026-11-09, plan Task 16): the bridge's part of a save taken at
+## the hash point, after the apply and before any substep. Its state there
+## is carried_over alone: the escaped portions a full cell refused at the
+## last build are in neither the world (the add was refused) nor the
+## solver (the particle died at the surface and the sums were cleared at
+## the readback), so a save without them loses that gas. save() returns
+## {"carried_over": a deep copy} and load restores a deep copy of it.
+## Nothing else of the bridge outlives the hash point: the readback is
+## replaced at the next build, the edit queue is empty after the apply and
+## the batch sent is kept for readers alone, the ledger is the tick's own
+## and the scratch is rebuilt by every build and apply. The obstacle mask
+## is not saved either: nothing changes the world between the apply and
+## the hash point, so the mask the apply uploaded is is_obstacle over the
+## saved world, and load forms it again by that rule and uploads it. It
+## must be uploaded at the load and not left to the next apply: a freshly
+## set-up solver holds no obstacle, the save tick's substeps run before
+## that apply (the liquid would cross the walls), and the handoff pass of
+## the next tick reads obstacle_mask before its apply rebuilds it.
 ##
 ## Two consequences of the SET_ENERGY rule. A film that shares its cell
 ## with gas is as a rule sent an edit on its first tick, at rest as well:
@@ -256,6 +276,32 @@ func apply(solver: LiquidSolver, tick_index: int, spigot: Dictionary) -> void:
 	edits.clear()
 
 
+func save() -> Dictionary:
+	## The bridge's part of a save taken at the hash point (exact P6;
+	## liquids design 8; ruling R46): {"carried_over": a deep copy of the
+	## carried rows} and nothing else. See the class header for why nothing
+	## else of the bridge is state there.
+	return {"carried_over": carried_over.duplicate(true)}
+
+
+func load(data: Dictionary, solver: LiquidSolver) -> void:
+	## Restores a save (ruling R46): carried_over from a deep copy of the
+	## data's rows (the key asserted), so the bridge and the save share
+	## nothing; then the obstacle mask, formed from the world by the
+	## apply's rule (_form_mask) and uploaded to the solver (_send_mask),
+	## which leaves the bridge as if its last apply had uploaded that mask.
+	## The world must be the saved one (the caller loads it first) and the
+	## solver the one the tick will drive: a freshly set-up solver holds no
+	## obstacle, and the save tick's substeps run before the next apply.
+	assert(data.has("carried_over"), "LiquidBridge.load: the save lacks carried_over")
+	var rows: Array = data["carried_over"]
+	carried_over = []
+	for row: Dictionary in rows:
+		carried_over.append(row.duplicate(true))
+	_form_mask()
+	_send_mask(solver)
+
+
 func _holds_liquid(cell: int) -> bool:
 	## Whether the cell holds an OWNER_LIQUID portion (room-taking or
 	## dissolved: every one carries fine thermal mass in the share).
@@ -279,13 +325,26 @@ func is_obstacle(cell: int) -> bool:
 
 
 func _upload_mask(solver: LiquidSolver) -> void:
-	## The obstacle mask of design 6.8 rebuilt cell by cell (is_obstacle)
-	## and uploaded when it differs from the one uploaded last, or on the
-	## first apply.
-	for cell in range(world.cell_count):
-		_mask_next[cell] = 1 if is_obstacle(cell) else 0
+	## The obstacle mask of design 6.8 rebuilt cell by cell (_form_mask)
+	## and uploaded (_send_mask) when it differs from the one uploaded
+	## last, or on the first apply.
+	_form_mask()
 	if _mask_uploaded and _mask_next == obstacle_mask:
 		return
+	_send_mask(solver)
+
+
+func _form_mask() -> void:
+	## The mask's rule, written once for the apply and the load: is_obstacle
+	## over every cell of the world as it stands, into _mask_next.
+	for cell in range(world.cell_count):
+		_mask_next[cell] = 1 if is_obstacle(cell) else 0
+
+
+func _send_mask(solver: LiquidSolver) -> void:
+	## Makes the mask just formed the bridge's (the two arrays swap, S5:
+	## none is made per tick), uploads it and notes that a mask is
+	## uploaded.
 	var previous := obstacle_mask
 	obstacle_mask = _mask_next
 	_mask_next = previous
