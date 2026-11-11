@@ -97,7 +97,12 @@ extends RefCounted
 ##                      size the solver runs at.
 ## A tally of what the twin's stages met on these states (seen) is the
 ## vacuity guard: every branch named there occurs at least once (seen_in
-## for stages 1 to 7, seen_later for stages 8 to 12).
+## for stages 1 to 7, seen_later for stages 8 to 12). It is counted over
+## the first input of each state, the input clause 1 compares stage by
+## stage, so a branch it counts is one a stage was judged on by itself
+## (Task 19's fix round 1, the review's M4: counted over all twelve inputs
+## of a scene, a branch met on a later input alone would have satisfied
+## the guard while clause 2 saw it only inside a whole substep).
 ##
 ## The clauses (check), each an equality, the message naming the scene,
 ## the stage or substep and the first differing word:
@@ -117,13 +122,23 @@ extends RefCounted
 ##    moves, so under them alone the twin's state after two runs was its
 ##    state after one, and the clause could not tell whether the second
 ##    ran (Task 18's surviving mutant X7). With stage 8 the pressure is
-##    carried from one substep to the next, so a second run changes the
-##    twin's state wherever the solve has not converged: the test counts
-##    the states in which it does (second_tells) and requires some, and
-##    there a second substep that did not run is a difference. In a state
-##    whose pressure is at its fixed point it still cannot tell, and no
-##    particle moves until plan Task 20's stages: the positions and
-##    velocities after two substeps are those after one in every state.
+##    carried from one substep to the next, so a second run can change
+##    the twin's state: the test finds, state by state, the words in
+##    which the twin's state after two runs differs from its state after
+##    one (second_tells; the printed message lists the states by those
+##    words), requires some states to tell, and there a second substep
+##    that did not run is a difference. By what a state tells matters
+##    (Task 19's fix round 1, the review's M3): where the solve has not
+##    converged within the first substep the faces and both pressure
+##    arrays differ (u, v, p and p_next: three states today); where it has,
+##    the one word that differs is changed[flag], which the first
+##    substep's solve set and the second's stage 1 cleared with nothing to
+##    set it again (eight states); and a state whose pressure is at its
+##    fixed point tells nothing (the two at rest). No particle word tells
+##    in any state: no stage built so far moves a particle, and the
+##    positions and velocities after two substeps are those after one
+##    until plan Task 20's stages, which is also when the flag turns with
+##    every substep and the one word moves.
 ## 4. The cell lists. The scatter alone (the counts, the prefix sum and
 ##    the unordered scatter) gives the twin's starts and, in every run,
 ##    the twin's particles in some order; the sort alone, on lists whose
@@ -153,11 +168,34 @@ extends RefCounted
 ##    an even count and after an odd one the result is in p, p_next holds
 ##    what the twin's holds, and the second solve starts from where the
 ##    first left.
+## 9. The edges (Task 19's fix round 1, the review's M2). Each of stages 8
+##    to 11 alone, the twin's class against run_stage or run_jacobi, on
+##    states at the edge of what its twin class takes
+##    (LiquidEdgeStates.cases, laid by hand: no scene stands there): the
+##    stopping rule's gap of 2^32 - 1 after 1, 2 and JACOBI_ITERATIONS
+##    sweeps, a difference of two pressures of 2^32 - 1 in the gradient, a
+##    sum of two inv_rho past 2^31 in the solve and in the gradient, the
+##    viscosity's weight sums 2^32 - 2 and 2^31, a Laplacian whose partial
+##    sums pass a word while the sum fits, the extrapolation's mean of
+##    four words at the ends of the range, weights of 2^31 - 1 with
+##    pressures at both ends, the gradient's quotient at 2^31 - 1, and
+##    stage 9's rule that an AIR side stands at p = 0 whatever its word
+##    holds. Every case must stand at its edge and be changed by the
+##    twin's class (the vacuity guard; tests/unit/test_liquid_edge_states.gd
+##    derives the twin's values by hand). Three kinds of state the twin
+##    and the device answer differently are not parity states, and
+##    LiquidEdgeStates' header says why in a sentence each: sums that give
+##    a face viscosity past a signed word now stop the twin (ruling R103),
+##    and a negative inv_rho and a changed word that is neither 0 nor 1
+##    are outside what any stage writes.
 ## Break: a stage's shader writes one word more or less than its twin,
 ## rounds a signed quotient another way, drops a carry, reads a
 ## neighbour's cell for its own, keeps a face the twin zeroes, sorts no
 ## run, runs its dispatches in another order, leaves the pressure in the
-## other buffer after an odd count, or writes a converged pressure anew.
+## other buffer after an odd count, writes a converged pressure anew,
+## reads the stopping rule's gap or a difference of two pressures as a
+## signed word, halves a signed sum of two inv_rho, reads an AIR cell's
+## pressure word, or saturates a partial sum of the Laplacian.
 
 const L := preload("res://tests/unit/liquid_test_helpers.gd")
 const H := preload("res://tests/unit/cell_test_helpers.gd")
@@ -1049,10 +1087,12 @@ static func prepare() -> Dictionary:
 	## run checks many solvers against one preparation): the eight scenes'
 	## inputs, the five hand states, the sandbox state with the twin's
 	## state after its stages (the one state too large to run the twin on
-	## at every check), the tally of what the stages met, and for every
-	## state whether a second substep of the stages built changes what the
-	## first left (second_tells: where it does, clause 3 tells a second
-	## substep that did not run).
+	## at every check), the tally of what the stages met on the first
+	## input of each state (the input clause 1 judges every stage on), and
+	## for every state the words in which a second substep of the stages
+	## built changes what the first left (second_tells, the names of the
+	## scalars and arrays that differ: where there are some, clause 3 tells
+	## a second substep that did not run, by those words).
 	var count := LiquidDispatchPlan.SUBSTEP_STAGES.size()
 	var scenes: Array[Dictionary] = []
 	for row in scene_rows():
@@ -1069,12 +1109,11 @@ static func prepare() -> Dictionary:
 	var facts := {}
 	for scene in scenes:
 		var inputs: Array[LiquidState] = scene["inputs"]
-		for input in inputs:
-			var e := LiquidParity.copy_of(input)
-			run_twin_stages(e, SEEN_AFTER)
-			seen_in(e, seen)
-			seen_later(e, seen)
 		var first := inputs[0]
+		var e := LiquidParity.copy_of(first)
+		run_twin_stages(e, SEEN_AFTER)
+		seen_in(e, seen)
+		seen_later(e, seen)
 		var once := LiquidParity.copy_of(first)
 		run_twin_stages(once, count)
 		var twice := LiquidParity.copy_of(once)
@@ -1095,12 +1134,96 @@ static func prepare() -> Dictionary:
 		var on: bool = first.spigot["on"]
 		facts[scene["name"]] = {"live": first.live, "gas": gas, "sediment": sediment, "liquids": liquids.size(), "on": on,
 			"moves": scene["moves"], "flags": scene["flags"], "settled_powder": scene["settled_powder"],
-			"second_tells": LiquidParity.compare(once, twice) != "equal"}
+			"second_tells": differing(once, twice)}
 	var sandbox := sandbox_state()
 	stale_scratch(sandbox)
 	var expected := LiquidParity.copy_of(sandbox)
 	run_twin_stages(expected, count)
 	return {"scenes": scenes, "seen": seen, "facts": facts, "sandbox": sandbox, "sandbox_expected": expected}
+
+
+static func differing(a: LiquidState, b: LiquidState) -> PackedStringArray:
+	## The names of the scalars and the arrays in which two states of one
+	## shape differ, in the order LiquidParity.compare looks: the scalars
+	## (SCALARS, then the spigot's keys as spigot.<key>), then the arrays
+	## of the one list. Empty when compare reads "equal".
+	var names := PackedStringArray()
+	for key in LiquidGpuSolver.SCALARS:
+		if a.get(key) != b.get(key):
+			names.append(key)
+	for key in LiquidGpuSolver.SPIGOT_KEYS:
+		if LiquidGpuSolver.spigot_word(a, key) != LiquidGpuSolver.spigot_word(b, key):
+			names.append("spigot." + key)
+	for row in LiquidGpuSolver.buffer_rows(a.width, a.height, a.sub_cap, LiquidGpuSolver.capacity_of(a.width, a.height)):
+		var array_name: String = row[0]
+		var held_a: PackedInt32Array = a.get(array_name)
+		var held_b: PackedInt32Array = b.get(array_name)
+		if held_a != held_b:
+			names.append(array_name)
+	return names
+
+
+static func tells_by(facts: Dictionary) -> Dictionary:
+	## The states grouped by the words in which a second substep changes
+	## the twin's state (facts' second_tells): "the words, joined" -> the
+	## states' names, "nothing" for a state in which it changes no word.
+	var groups := {}
+	for scene_name: String in facts:
+		var words: PackedStringArray = facts[scene_name]["second_tells"]
+		var key := "nothing" if words.is_empty() else ", ".join(words)
+		if not groups.has(key):
+			groups[key] = PackedStringArray()
+		var held: PackedStringArray = groups[key]
+		held.append(scene_name)
+		groups[key] = held
+	return groups
+
+
+static func compare_edges(failures: PackedStringArray) -> Dictionary:
+	## Clause 9: every case of LiquidEdgeStates, the twin's class of its
+	## step on a copy against the device's on the upload (run_jacobi at
+	## the step's count of sweeps, or run_stage), compared in every array.
+	## One solver a shape. Returns the cases compared, those that do not
+	## stand at their edge or that the twin's class leaves unchanged (the
+	## vacuity guard) and whether every solver was released.
+	var solvers := {}
+	var compared := 0
+	var gaps := PackedStringArray()
+	var released := true
+	for row in LiquidEdgeStates.cases():
+		var case_name: String = row["name"]
+		var s: LiquidState = row["state"]
+		var step: String = row["step"]
+		var holds: bool = row["holds"]
+		var shape := Vector2i(s.width, s.height)
+		if not solvers.has(shape):
+			var made := LiquidGpuSolver.new()
+			made.setup(s.width, s.height, L.props(), HAND_SEED)
+			solvers[shape] = made
+		var gpu: LiquidGpuSolver = solvers[shape]
+		if not gpu.available():
+			failures.append("edge %s: the solver has no device after setup" % case_name)
+			continue
+		var twin := LiquidParity.copy_of(s)
+		gpu.upload_state(twin)
+		LiquidEdgeStates.run_twin(twin, step)
+		if step.begins_with(LiquidEdgeStates.SWEEPS_PREFIX):
+			gpu.run_jacobi(int(step.trim_prefix(LiquidEdgeStates.SWEEPS_PREFIX)))
+		else:
+			gpu.run_stage(step.trim_prefix(LiquidEdgeStates.STAGE_PREFIX))
+		var difference := LiquidParity.compare(twin, gpu.download_state())
+		compared += 1
+		if difference != "equal":
+			failures.append("edge %s, %s: %s" % [case_name, step, difference])
+		if not holds:
+			gaps.append("%s does not stand at its edge (%s)" % [case_name, row["edge"]])
+		if LiquidParity.compare(s, twin) == "equal":
+			gaps.append("%s: the twin's class changes nothing" % case_name)
+	for shape: Vector2i in solvers:
+		var gpu: LiquidGpuSolver = solvers[shape]
+		gpu.cleanup()
+		released = released and not gpu.available()
+	return {"compared": compared, "gaps": gaps, "released": released}
 
 
 static func scene_faults(facts: Dictionary) -> PackedStringArray:
@@ -1311,7 +1434,7 @@ static func compare_jacobi_counts(gpu: LiquidGpuSolver, input: LiquidState, labe
 
 
 static func check(prepared: Dictionary) -> Dictionary:
-	## The eight clauses against what prepare built. The result carries,
+	## The nine clauses against what prepare built. The result carries,
 	## beside the name, the verdict and the message the runner prints
 	## (which lists the first differences), every difference found, under
 	## "differences", for a tool that looks for one of them.
@@ -1333,7 +1456,8 @@ static func check(prepared: Dictionary) -> Dictionary:
 			drivers.append("%s: %s" % [scene["name"], driver])
 	var second_tells := 0
 	for scene_name: String in facts:
-		if facts[scene_name]["second_tells"]:
+		var words: PackedStringArray = facts[scene_name]["second_tells"]
+		if not words.is_empty():
 			second_tells += 1
 
 	var counter := ErrorCounter.new()
@@ -1371,6 +1495,13 @@ static func check(prepared: Dictionary) -> Dictionary:
 		gpu.cleanup()
 		released = released and not gpu.available()
 
+	# 9: each of stages 8 to 11 alone on the states at the edges.
+	var edges := compare_edges(failures)
+	var edge_checks: int = edges["compared"]
+	var edge_gaps: PackedStringArray = edges["gaps"]
+	var edges_released: bool = edges["released"]
+	released = released and edges_released
+
 	# 5: the sandbox's size, and the frame's time there.
 	var sandbox: LiquidState = prepared["sandbox"]
 	var sandbox_expected: LiquidState = prepared["sandbox_expected"]
@@ -1398,23 +1529,27 @@ static func check(prepared: Dictionary) -> Dictionary:
 		and int(one_cell.get("longest", 0)) == LiquidGpuSolver.capacity_of(3, 3))
 	var ok := (failures.is_empty() and listed and unseen.is_empty() and scene_gaps.is_empty() and drivers.is_empty() and logged.is_empty()
 		and released and long_runs and stage_checks == count * scenes.size() and substep_checks > 0 and sandbox.live > 0
-		and second_tells > 0 and rest_checks == AT_REST.size() and count_checks == JACOBI_COUNTS.size() * COUNT_STATES.size())
+		and second_tells > 0 and rest_checks == AT_REST.size() and count_checks == JACOBI_COUNTS.size() * COUNT_STATES.size()
+		and edge_checks == LiquidEdgeStates.cases().size() and edge_checks > 0 and edge_gaps.is_empty())
 	var shown := failures.slice(0, LISTED)
 	var msg := ("expected the solver's stages %s to be the twin's first %d in the driver's order, every scene to show what it was chosen for, "
 		+ "the twin's stage list to give the driver's states, every branch the stages have to be met, no difference after any of the %d stages "
 		+ "of the %d states, after any of their %d substeps, after two substeps in one call (a second substep changing the twin's state in "
 		+ "some of them) or after a substep of the sandbox's %d particles, the scatter to give the twin's runs in some order and the sort the "
 		+ "twin's lists on runs of more than %d particles and of the capacity's %d, the %d scenes at rest to get their pressure back from the "
-		+ "GPU's substep with the flag clear, the solve at the sweep counts %s twice in a row to equal the twin's on %s, nothing logged and "
+		+ "GPU's substep with the flag clear, the solve at the sweep counts %s twice in a row to equal the twin's on %s, each of stages 8 to "
+		+ "11 alone to equal its twin class on the %d states at the edges, each standing at its edge, nothing logged and "
 		+ "every solver released; got the twin's first stages %s (the solver's list is these: %s), scene gaps %s, "
-		+ "driver %s, not met %s, %d difference(s)%s%s, %d stage and %d substep comparisons, a second substep telling in %d of %d states, "
-		+ "%d fixed points, %d solves at other counts, the cell lists %s, logged %s, released %s; "
+		+ "driver %s, not met %s, %d difference(s)%s%s, %d stage and %d substep comparisons, a second substep telling in %d of %d states "
+		+ "(by the words: %s), %d fixed points, %d solves at other counts, %d edge cases (off their edge or unchanged by the twin %s), "
+		+ "the cell lists %s, logged %s, released %s; "
 		+ "the frame of two substeps of these stages at 96x72: %s") % [
 			str(LiquidDispatchPlan.SUBSTEP_STAGES), count, count, scenes.size(), substep_checks, sandbox.live, 2 * LiquidConstants.MERGE_ABOVE,
-			LiquidGpuSolver.capacity_of(3, 3), AT_REST.size(), str(JACOBI_COUNTS), str(COUNT_STATES), str(stage_names(count)), str(listed),
-			str(scene_gaps), str(drivers), str(unseen),
+			LiquidGpuSolver.capacity_of(3, 3), AT_REST.size(), str(JACOBI_COUNTS), str(COUNT_STATES), LiquidEdgeStates.cases().size(),
+			str(stage_names(count)), str(listed), str(scene_gaps), str(drivers), str(unseen),
 			failures.size(), "" if failures.is_empty() else ", the first: ", "; ".join(shown), stage_checks, substep_checks, second_tells,
-			facts.size(), rest_checks, count_checks, str(lists), str(logged.slice(0, LISTED)), str(released), timing]
+			facts.size(), str(tells_by(facts)), rest_checks, count_checks, edge_checks, str(edge_gaps), str(lists),
+			str(logged.slice(0, LISTED)), str(released), timing]
 	return {"name": TEST_NAME, "pass": ok, "msg": msg, "differences": failures}
 
 

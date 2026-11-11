@@ -64,9 +64,9 @@ extends LiquidSolver
 ##       int merge_slots; int merge_above; int split_below;
 ##       int split_offset_q; int part; int reserved_1; };
 ## as liquid_grid.glslinc declares it for every stage (word 26 is `part`,
-## see the stages below; word 27 is zero). JACOBI_ITERATIONS is not in it: it is the number of
-## dispatches, the CPU's. Four words are left of the 128 bytes for what a
-## dispatch adds (the tick, the substep).
+## see the stages below; word 27 is zero). JACOBI_ITERATIONS is not in
+## it: it is the number of dispatches, the CPU's. Four words are left of
+## the 128 bytes for what a dispatch adds (the tick, the substep).
 ##
 ## The state up and back. upload_state writes every array and the scalars
 ## of a LiquidState; upload_refusal says beforehand, in words, why a state
@@ -111,8 +111,10 @@ extends LiquidSolver
 ##
 ## The stages (plan Tasks 18 and 19). A stage file is
 ## res://src/shaders/liquids/<name>.glsl (LiquidDispatchPlan.STAGE_FILES),
-## compiled at setup by LiquidShaders with one pipeline and one uniform
-## set each. What a stage binds is read from its own text
+## compiled at setup by LiquidShaders with one pipeline each and one
+## uniform set, or two for a file whose dispatches exchange two of its
+## buffers (the pressure's, below). What a stage binds is read from its
+## own text
 ## (LiquidShaders.bindings_of): the buffer declared at binding b of set 0
 ## is named by the array it declares, the name of a LiquidState array and
 ## so of a buffer here (the Scalars block is the scalars' buffer), so the
@@ -661,10 +663,10 @@ func run_substeps(first: int, count: int) -> void:
 
 func run_stage(stage_name: String) -> void:
 	## Runs one stage (LiquidDispatchPlan.dispatches_of), its dispatches
-	## recorded in order,
-	## submitted and waited for: the parity harness's step, a stage of the
-	## twin against a stage here on the same state. A name that is no
-	## stage is an error and runs nothing. A no-op without a device.
+	## recorded in order, submitted and waited for: the parity harness's
+	## step, a stage of the twin against a stage here on the same state.
+	## A name that is no stage is an error and runs nothing. A no-op
+	## without a device.
 	if _rd == null:
 		return
 	var rows := LiquidDispatchPlan.dispatches_of(stage_name)

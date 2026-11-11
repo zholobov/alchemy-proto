@@ -1,0 +1,10 @@
+// A fixture of the loader's tests, not an include of the solver
+// (tests/integration/liquids/test_liquid_gpu_smoke.gd, clause 10; Task 19's
+// fix round 1, the review's M7): a file a stage could name in an #include
+// line that holds an #include of its own. LiquidShaders.compile_stage
+// refuses the stage that includes it, as the static guard refuses such an
+// include by name: the loader and Godot's stage importer resolve a stage's
+// own include lines alone, so the line below would reach the compiler as it
+// is. The extension is one no Godot importer claims.
+
+#include "liquid_math.glslinc"

@@ -42,13 +42,17 @@ extends RefCounted
 ## non-negative values (asserted) and W_a + W_b an unsigned word
 ## (asserted, weight_fits: each weight is a word stage 2 stores under
 ## 2^31, so the sum is under 2^32 and, from 2^31 on, past a signed word:
-## the GLSL forms it and divides by it unsigned), and the quotient, a
-## weighted mean of the table's viscosity_q words, fits a word (the high
-## word of the sum is under the weight), so it goes through udiv64_32 on
-## the GPU; the twin joins the words with to_i64 and divides natively
-## (ruling R7). The Laplacian is a sum of five words the
-## GPU forms in one, so the twin asserts that it fits a signed word
-## (the faces are velocities the gradient's guard kept inside a word);
+## the GLSL forms it and divides by it unsigned), and the quotient is a
+## signed word that is not negative (asserted, viscosity_fits, since
+## ruling R103 of 2026-11-11: the GPU takes it through udiv64_32, which
+## needs the sum's high word under the weight, and casts it to a signed
+## word; a weighted mean of the table's viscosity_q words, which stage
+## 2's sums give, always is one, and sums no stage 2 wrote stop here
+## where the GPU would go wrong in silence); the twin joins the words
+## with to_i64 and divides natively (ruling R7). The Laplacian is a sum
+## of five words the GPU forms in one, so the twin asserts that it fits
+## a signed word (the faces are velocities the gradient's guard kept
+## inside a word);
 ## visc_face * laplacian is then one signed product (imulExtended,
 ## natively on the twin), and the division by VISC_RATE_DEN * FRAC_ONE =
 ## 12_582_912, a positive word, is by orientation (B5:
@@ -96,10 +100,26 @@ static func weight_fits(weight: int) -> bool:
 	return weight >= 0 and weight <= LiquidMath.MASK32
 
 
+static func viscosity_fits(viscosity: int) -> bool:
+	## The guard of a face's viscosity, the quotient (V_a + V_b) / (W_a +
+	## W_b) (design B1; ruling R103 of 2026-11-11, Task 19's fix round 1):
+	## whether it is a signed word that is not negative, 0 to 2^31 - 1. The
+	## GLSL forms it through udiv64_32, whose quotient must fit a word (the
+	## sum's high word under the weight), casts it to a signed word and
+	## multiplies the Laplacian by it in one signed product, so a larger
+	## quotient is one the GPU cannot hold, where this class divided
+	## natively and took any. A weighted mean of the table's viscosity_q
+	## words, which is what stage 2's sums give, always fits; sums no stage
+	## 2 wrote need not.
+	return viscosity >= 0 and viscosity <= LiquidMath.I32_MAX
+
+
 static func face_viscosity(s: LiquidState, a: int, b: int) -> int:
 	## The viscosity of the face between the cells with indices a and b:
 	## (V_a + V_b) / (W_a + W_b) from stage 2's sums, the two-word sums
-	## joined, 0 where the weight sum is 0.
+	## joined, 0 where the weight sum is 0; the weight sum and the quotient
+	## are asserted to fit the words the GPU holds them in (weight_fits,
+	## viscosity_fits).
 	var weight := s.cell_visc_w[a] + s.cell_visc_w[b]
 	assert(weight_fits(weight), "LiqViscosity: the weight sum W_a + W_b is not an unsigned word")
 	if weight == 0:
@@ -107,7 +127,9 @@ static func face_viscosity(s: LiquidState, a: int, b: int) -> int:
 	var total := (LiquidMath.to_i64(s.cell_visc_hi[a], s.cell_visc_lo[a])
 		+ LiquidMath.to_i64(s.cell_visc_hi[b], s.cell_visc_lo[b]))
 	assert(total >= 0, "LiqViscosity: a cell's viscosity sum is negative")
-	return total / weight
+	var viscosity := total / weight
+	assert(viscosity_fits(viscosity), "LiqViscosity: the face viscosity (V_a + V_b) / (W_a + W_b) is not a signed word")
+	return viscosity
 
 
 static func _laplacian(src: PackedInt32Array, x: int, y: int, cols: int, rows: int) -> int:

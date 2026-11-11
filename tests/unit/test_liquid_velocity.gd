@@ -378,10 +378,28 @@ static func _test_viscosity_weight_sum_range() -> Dictionary:
 	## 675_538_225_961_370, the words (157_285, 4_294_810_010); visc_face =
 	## 675_538_225_961_370 / 2_147_483_648 = 314_571 (the sum is 2^31 *
 	## 314_572 less 157_286, so the quotient is one under 314_572), natively
-	## and by the GPU's road. Break: hold the weight sum to a signed word
-	## (weight_fits(2^31) false: two cells stage 2 accepts are refused, and
-	## read as a signed divisor (b)'s is -2^31), let the predicate take 2^32
-	## or -1, or drop the assert from face_viscosity.
+	## and by the GPU's road. The quotient has a guard of its own (Task
+	## 19's fix round 1, ruling R103, the review's M1a): the GLSL hands the
+	## sum and the weight to udiv64_32, whose quotient must fit a word, and
+	## casts it to a signed word, which a later product takes as one; a
+	## weighted mean of the table's viscosity_q words always is one, but
+	## cell sums that are no stage 2's need not give one, and the twin's
+	## native division took any. LiqViscosity.viscosity_fits is the guard
+	## face_viscosity asserts where it forms the quotient: true for 0, for
+	## water's 314_572 and for 2^31 - 1; false for 2^31, for -1, and for
+	## the quotient of (c), the state of the review's M1: a cell whose
+	## weight is 1 and whose sum's words are (2, 0), V = 2 * 2^32 =
+	## 8_589_934_592 = 2^33, beside an empty one, on a 5x5 grid, the
+	## quotient 2^33 / 1 = 8_589_934_592, past a signed word
+	## (with a Laplacian of 1 the twin read 8_589_934_592 / 12_582_912 =
+	## 682 on that face and the device, whose division took a high word
+	## not under its divisor, 0). The assert stands in the function, one
+	## line, read as the weight's is. Break: hold the weight sum to a signed
+	## word (weight_fits(2^31) false: two cells stage 2 accepts are refused,
+	## and read as a signed divisor (b)'s is -2^31), let the predicate take
+	## 2^32 or -1, drop the assert from face_viscosity, hold the quotient to
+	## an unsigned word (2^31 passes and the stage's cast reads it
+	## negative), or drop its assert.
 	var top := 2_147_483_647
 	var a := L.typed_state(4, 3)
 	a.type[5] = FLUID
@@ -403,6 +421,16 @@ static func _test_viscosity_weight_sum_range() -> Dictionary:
 	var text := FileAccess.get_file_as_string("res://src/liquids/twin/stage_viscosity.gd")
 	var pattern: PackedStringArray = ["\\bassert\\(.*\\bweight_fits\\("]
 	var asserted := TestStaticGuards.findings(L.body_of(text, "static func face_viscosity("), pattern, "face_viscosity").size()
+	var quotient_pattern: PackedStringArray = ["\\bassert\\(.*\\bviscosity_fits\\("]
+	var quotient_asserted := TestStaticGuards.findings(L.body_of(text, "static func face_viscosity("), quotient_pattern, "face_viscosity").size()
+	var c := L.typed_state(5, 5)
+	c.cell_visc_w[12] = 1
+	c.cell_visc_hi[12] = 2
+	var c_quotient := (LiquidMath.to_i64(c.cell_visc_hi[12], c.cell_visc_lo[12]) + LiquidMath.to_i64(c.cell_visc_hi[11], c.cell_visc_lo[11])) / (
+		c.cell_visc_w[12] + c.cell_visc_w[11])
+	var quotients: Array[bool] = [LiqViscosity.viscosity_fits(0), LiqViscosity.viscosity_fits(WATER_VISC), LiqViscosity.viscosity_fits(top),
+		LiqViscosity.viscosity_fits(top + 1), LiqViscosity.viscosity_fits(-1), LiqViscosity.viscosity_fits(c_quotient)]
+	var expected_quotients: Array[bool] = [true, true, true, false, false, false]
 	var fits: Array[bool] = [LiqViscosity.weight_fits(0), LiqViscosity.weight_fits(1), LiqViscosity.weight_fits(top),
 		LiqViscosity.weight_fits(top + 1), LiqViscosity.weight_fits(2 * top), LiqViscosity.weight_fits(4_294_967_295),
 		LiqViscosity.weight_fits(4_294_967_296), LiqViscosity.weight_fits(-1)]
@@ -417,7 +445,8 @@ static func _test_viscosity_weight_sum_range() -> Dictionary:
 		314_572, 314_572, 901, 901, 0,
 		2_147_483_648, 157_285, -157_286, 314_571, 314_571,
 	]
-	var ok := got == expected and fits == expected_fits and asserted == 1
-	var msg := "expected weight_fits of [0, 1, 2^31 - 1, 2^31, 4294967294, 2^32 - 1, 2^32, -1] = %s, one line of face_viscosity asserting it, and [(a) a cell's visc words and weight, the weight sum, the summed words, visc_face natively and by the GPU's road, u 7 after the stage, the u and v sums; (b) the weight sum, the summed words, visc_face natively and by the GPU's road] = %s; got %s, %d asserting line(s), %s" % [
-		str(expected_fits), str(expected), str(fits), asserted, str(got)]
+	var ok := (got == expected and fits == expected_fits and asserted == 1 and quotients == expected_quotients and quotient_asserted == 1
+		and c_quotient == 8_589_934_592 and c_quotient / LiqViscosity.RATE_DEN == 682)
+	var msg := "expected weight_fits of [0, 1, 2^31 - 1, 2^31, 4294967294, 2^32 - 1, 2^32, -1] = %s, one line of face_viscosity asserting it, [(a) a cell's visc words and weight, the weight sum, the summed words, visc_face natively and by the GPU's road, u 7 after the stage, the u and v sums; (b) the weight sum, the summed words, visc_face natively and by the GPU's road] = %s, viscosity_fits of [0, 314572, 2^31 - 1, 2^31, -1, (c)'s quotient 8589934592] = %s and one line of face_viscosity asserting it; got %s, %d asserting line(s), %s, %s for the quotient %d, %d asserting line(s)" % [
+		str(expected_fits), str(expected), str(expected_quotients), str(fits), asserted, str(got), str(quotients), c_quotient, quotient_asserted]
 	return H.result("viscosity_weight_sum_range", ok, msg)

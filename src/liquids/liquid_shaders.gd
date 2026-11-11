@@ -29,10 +29,12 @@ extends RefCounted
 ## shader file and must hold a stage. It is named as Godot's stage
 ## importer resolves it (include_path): a res:// path as it is, any other
 ## name in the stages' directory. An include holds no #include of its own:
-## the importer and this loader resolve a stage's own lines alone, the
-## compiler refuses the directive it is then handed (measured: "'#include'
-## : required extension not requested"), and the static guard refuses a
-## stage whose include holds one before it comes to that. A stage's name
+## the importer and this loader resolve a stage's own lines alone, so the
+## compiler would be handed the directive as it is (measured: "'#include'
+## : required extension not requested"). The loader refuses a stage whose
+## include holds one itself, before it compiles anything (nested_fault;
+## Task 19's fix round 1), and the static guard refuses it by name on the
+## files of the directory. A stage's name
 ## is a plain name (is_stage_name: letters, digits, underscores): it names
 ## a file of the one directory the static guard walks, never a path out
 ## of it.
@@ -53,7 +55,8 @@ extends RefCounted
 ## it includes, no device, a source that does not compile, a text with no
 ## source in it (compile_fault: the device would make a shader with no
 ## stage of it, and say nothing), a module that declares a float type, a
-## module the device refuses.
+## module the device refuses, a file the stage includes that includes
+## another (nested_fault).
 ##
 ## Integer GLSL, at the loader too (liquids design P8; plan Task 18). The
 ## static guard reads the module Godot's import compiled from each stage
@@ -134,11 +137,11 @@ static func compile_stage(rd: RenderingDevice, name: String, stage_text: String)
 	## read from include_path; splice) and compiled from source; name
 	## labels the stage in an error and on the device. An invalid RID,
 	## with an error, when the device is missing, a file the stage
-	## includes cannot be read, the source does not compile (the
-	## compiler's text is in the error), nothing is compiled because the
-	## text holds no source, the module declares a float type
-	## (compile_fault) or the device refuses the SPIR-V. The caller owns
-	## the RID and frees it on rd.
+	## includes cannot be read or holds an #include of its own
+	## (nested_fault), the source does not compile (the compiler's text is
+	## in the error), nothing is compiled because the text holds no source,
+	## the module declares a float type (compile_fault) or the device
+	## refuses the SPIR-V. The caller owns the RID and frees it on rd.
 	if rd == null:
 		push_error("LiquidShaders.compile_stage: no RenderingDevice for %s" % name)
 		return RID()
@@ -148,6 +151,10 @@ static func compile_stage(rd: RenderingDevice, name: String, stage_text: String)
 		if include_text.is_empty():
 			return RID()
 		include_texts[include_name] = include_text
+	var nested := nested_fault(include_texts)
+	if nested != "":
+		push_error("LiquidShaders.compile_stage: %s %s" % [name, nested])
+		return RID()
 	var source := RDShaderSource.new()
 	source.language = RenderingDevice.SHADER_LANGUAGE_GLSL
 	source.source_compute = splice(stage_text, include_texts)
@@ -161,6 +168,23 @@ static func compile_stage(rd: RenderingDevice, name: String, stage_text: String)
 		push_error("LiquidShaders.compile_stage: the device made no shader of %s (%d bytes of SPIR-V)" % [
 			name, spirv.bytecode_compute.size()])
 	return shader
+
+
+static func nested_fault(include_texts: Dictionary) -> String:
+	## "" when no file a stage includes holds an #include of its own; else
+	## the first that does, in the given order, worded to follow the
+	## stage's name as the static guard words it: `includes X, which
+	## includes Y: an include holds no #include of its own`. include_texts
+	## maps the name of each file the stage includes (includes_of) to its
+	## text. The splice replaces a stage's own include lines alone, so a
+	## line inside an include would reach the compiler as it is; it is
+	## refused here by name, not left to the compiler's error.
+	for include_name: String in include_texts:
+		var include_text: String = include_texts[include_name]
+		var inner := includes_of(include_text)
+		if not inner.is_empty():
+			return "includes %s, which includes %s: an include holds no #include of its own" % [include_name, ", ".join(inner)]
+	return ""
 
 
 static func compile_fault(spirv: RDShaderSPIRV) -> String:

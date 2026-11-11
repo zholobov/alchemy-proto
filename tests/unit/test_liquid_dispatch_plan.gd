@@ -113,7 +113,7 @@ static func _test_dispatches_and_groups() -> Dictionary:
 	var msg := "expected the substep's stages %s, the dispatches of the eighteen names as written, every stage file dispatched and no other (%s), as many dispatches of the extrapolation as the twin's PASSES = 2, and the groups %s; got the stages %s, wrong %s, dispatched %s, %d passes for the twin's %d, groups %s" % [
 		str(expected_stages), str(listed), str(expected_groups), str(LiquidDispatchPlan.SUBSTEP_STAGES), str(wrong), str(dispatched), passes,
 		LiqExtrapolate.PASSES, str(groups)]
-	return H.result("gpu_dispatches_and_groups", ok, msg)
+	return H.result("plan_dispatches_and_groups", ok, msg)
 
 
 static func _test_jacobi_rows() -> Dictionary:

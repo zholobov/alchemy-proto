@@ -73,7 +73,12 @@ extends RefCounted
 ##    includes a file that is not there (GOOD_STAGE with its include
 ##    named no_such_include.glslinc: the loader reads every file a stage
 ##    names on an include line, Task 18's fix round 1, and names the one
-##    it cannot read), a name that is a path ("../pflip_advect",
+##    it cannot read), a stage that includes a file which holds an
+##    #include of its own (GOOD_STAGE with its include named
+##    res://tests/unit/shader_fixtures/nested_include.glslinc: the loader
+##    names both files and compiles nothing, Task 19's fix round 1, where
+##    it once left the nested line to the compiler's error), a name that
+##    is a path ("../pflip_advect",
 ##    "sub/liq_x": only a plain name is a stage of the walked directory)
 ##    and a missing device each give no shader and one error.
 ## 11. A read that fails. A buffer of a set-up solver is freed behind its
@@ -165,6 +170,9 @@ void main() {
     o[0] = int(mix(o[1], o[2], o[3]));
 }
 """
+## An include that holds an #include of its own (a fixture of the unit
+## suite's directory, named by its whole path).
+const NESTED_INCLUDE := "res://tests/unit/shader_fixtures/nested_include.glslinc"
 ## The texts with no source in them: each splices to the empty text.
 const EMPTY_STAGES: PackedStringArray = ["", "#[compute]"]
 ## The methods that are not built yet, in the order the test calls them.
@@ -403,8 +411,8 @@ static func _loader_is_loud(rd: RenderingDevice, counter: ErrorCounter) -> Strin
 	## that does not compile (the stage's name and the compiler's line), a
 	## stage whose module declares a float type (the stage's name and the
 	## count), a text with no source (twice), no file, an include that is
-	## no file, a name that is a path (twice) and no device; else the
-	## failures that did not.
+	## no file, an include that includes, a name that is a path (twice)
+	## and no device; else the failures that did not.
 	var wrong := PackedStringArray()
 	var from := counter.count()
 	var broken := LiquidShaders.compile_stage(rd, "smoke_broken", BROKEN_STAGE)
@@ -429,6 +437,11 @@ static func _loader_is_loud(rd: RenderingDevice, counter: ErrorCounter) -> Strin
 	var no_include := LiquidShaders.compile_stage(rd, "smoke_no_include", GOOD_STAGE.replace("liquid_math.glslinc", "no_such_include.glslinc"))
 	if no_include.is_valid() or not _one_error(counter.logged(from), ["cannot read res://src/shaders/liquids/no_such_include.glslinc"]):
 		wrong.append("a stage that includes a file that is not there (valid %s, logged %s)" % [str(no_include.is_valid()), str(counter.logged(from))])
+	from = counter.count()
+	var nested := LiquidShaders.compile_stage(rd, "smoke_nested", GOOD_STAGE.replace("liquid_math.glslinc", NESTED_INCLUDE))
+	if nested.is_valid() or not _one_error(counter.logged(from), ["smoke_nested",
+			"includes %s, which includes liquid_math.glslinc: an include holds no #include of its own" % NESTED_INCLUDE]):
+		wrong.append("a stage whose include includes (valid %s, logged %s)" % [str(nested.is_valid()), str(counter.logged(from))])
 	for path_name: String in ["../pflip_advect", "sub/liq_x"]:
 		from = counter.count()
 		var outside := LiquidShaders.load_stage(rd, path_name)
@@ -440,7 +453,7 @@ static func _loader_is_loud(rd: RenderingDevice, counter: ErrorCounter) -> Strin
 	var no_device := LiquidShaders.compile_stage(null, "smoke_good", GOOD_STAGE)
 	if no_device.is_valid() or not _one_error(counter.logged(from), ["no RenderingDevice", "smoke_good"]):
 		wrong.append("no device (valid %s, logged %s)" % [str(no_device.is_valid()), str(counter.logged(from))])
-	for made: RID in [broken, floating, missing, no_include]:
+	for made: RID in [broken, floating, missing, no_include, nested]:
 		if made.is_valid():
 			rd.free_rid(made)
 	return "ok" if wrong.is_empty() else "not loud: " + "; ".join(wrong)

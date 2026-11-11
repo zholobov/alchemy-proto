@@ -29,6 +29,7 @@ static func run_tests() -> Array:
 		_test_shaders_splice_text(),
 		_test_shaders_stage_name_plain(),
 		_test_shaders_compile_fault(),
+		_test_shaders_nested_include_refused(),
 		_test_shaders_bindings_of(),
 		_test_shaders_stage_texts_agree(),
 	]
@@ -221,6 +222,57 @@ static func _test_shaders_compile_fault() -> Dictionary:
 	var msg := "expected the faults %s of an integer module, an error, a module with an error, neither, a module with one float type, with two, four bytes that are no module and a float module with an error, and the texts `` and `#[compute]` spliced to the empty text and the header line with its break to the break, %s; got %s and %s" % [
 		JSON.stringify(expected), JSON.stringify(expected_spliced), JSON.stringify(got), JSON.stringify(spliced)]
 	return H.result("shaders_compile_fault", ok, msg)
+
+
+static func _test_shaders_nested_include_refused() -> Dictionary:
+	## The loader refuses a stage whose include holds an #include of its
+	## own (Task 19's fix round 1, the review's M7). LiquidShaders.splice
+	## replaces a stage's own include lines; a line inside an include's
+	## text would reach the compiler as it is, and until this round the
+	## compiler's error was the loader's only refusal (the static guard
+	## refuses such an include by name, on the files of the directory).
+	## LiquidShaders.nested_fault reads the texts compile_stage is about to
+	## splice, name -> text in the stage's order: none, or includes that
+	## hold no directive, have no fault; an include m.glslinc whose second
+	## line is `#include "n.glslinc"` reads "includes m.glslinc, which
+	## includes n.glslinc: an include holds no #include of its own", the
+	## guard's words; of two includes the one that includes is named, the
+	## first in the stage's order when both do; one that names two files
+	## lists both; a comment that quotes the directive is no include; and
+	## the two real includes of the solver hold none. compile_stage asks
+	## it before it compiles (the code of compile_stage holds one line that
+	## calls nested_fault, read with the static guards' scanner; the smoke
+	## test holds the refusal on a device, with the fixture
+	## nested_include.glslinc). Break: read the stage's own lines again (a
+	## nested line is never seen), name the stage's last include, or drop
+	## the call from compile_stage.
+	var nested := "int twice(int x) {\n    return 2 * x;\n}\n#include \"n.glslinc\"\n"
+	var plain := "int once(int x) {\n    return x;\n}\n"
+	var quoted := "// see #include \"n.glslinc\"\nint once(int x) {\n    return x;\n}\n"
+	var two := "#include \"n.glslinc\"\n    #include \"res://x/o.glslinc\"\n"
+	var refusal := "includes %s, which includes %s: an include holds no #include of its own"
+	var got: PackedStringArray = [
+		LiquidShaders.nested_fault({}),
+		LiquidShaders.nested_fault({"a.glslinc": plain, "b.glslinc": quoted}),
+		LiquidShaders.nested_fault({"m.glslinc": nested}),
+		LiquidShaders.nested_fault({"a.glslinc": plain, "m.glslinc": nested}),
+		LiquidShaders.nested_fault({"m.glslinc": nested, "t.glslinc": two}),
+		LiquidShaders.nested_fault({"t.glslinc": two, "m.glslinc": nested}),
+		LiquidShaders.nested_fault({MATH_NAME: FileAccess.get_file_as_string(MATH_PATH), GRID_NAME: FileAccess.get_file_as_string(GRID_PATH)}),
+		LiquidShaders.nested_fault({"f.glslinc": FileAccess.get_file_as_string("res://tests/unit/shader_fixtures/nested_include.glslinc")}),
+	]
+	var expected: PackedStringArray = [
+		"", "", refusal % ["m.glslinc", "n.glslinc"], refusal % ["m.glslinc", "n.glslinc"], refusal % ["m.glslinc", "n.glslinc"],
+		refusal % ["t.glslinc", "n.glslinc, res://x/o.glslinc"], "", refusal % ["f.glslinc", "liquid_math.glslinc"],
+	]
+	var text := FileAccess.get_file_as_string("res://src/liquids/liquid_shaders.gd")
+	var body := text.substr(text.find("\nstatic func compile_stage("))
+	body = body.substr(0, body.find("\nstatic func ", 1))
+	var calls := TestStaticGuards.findings(body, PackedStringArray(["\\bnested_fault\\("]), "compile_stage").size()
+	var ok := got == expected and calls == 1
+	var msg := "expected the faults %s of no include, two plain ones, a nested one, a plain and a nested one, a nested one before one that names two files, those two in the other order, the solver's two includes and the fixture nested_include.glslinc, and one line of compile_stage that calls nested_fault; got %s, %d calling line(s)" % [
+		JSON.stringify(expected), JSON.stringify(got), calls]
+	return H.result("shaders_nested_include_refused", ok, msg)
 
 
 static func _stage_files_on_disk() -> PackedStringArray:
