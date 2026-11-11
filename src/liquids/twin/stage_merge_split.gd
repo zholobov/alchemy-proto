@@ -1,9 +1,9 @@
 class_name LiqMergeSplit
 extends RefCounted
 ## Merging and splitting at the tick boundary (liquids design 2026-11-02,
-## 4 and 5; exact P2, P3, R1, R3; bounds B1 and B5; rulings R7, R10, R13
-## and R75 of the plan's ledger): the particle density is kept near the
-## target of eight per cell without creating or deleting matter. One
+## 4 and 5; exact P2, P3, R1, R3; bounds B1 and B5; rulings R7, R10, R13,
+## R75 and R78 of the plan's ledger): the particle density is kept near
+## the target of eight per cell without creating or deleting matter. One
 ## serial walk per cell over its list, cell_particles[cell_start[c] ..
 ## cell_start[c + 1]) in ascending index order (LiqCellLists, run just
 ## before, after the spawns), counting its live particles (amount above
@@ -15,15 +15,21 @@ extends RefCounted
 ## the lowest-index live particle that has a partner merges with its
 ## lowest-index partner, into the lower index. A partner is a live
 ## particle that shares substance, kind, solute_a and solute_b and whose
-## amount with the first's does not exceed FRAC_ONE (ruling R75 of
-## 2026-11-10, plan Task 15b: design 4 gives a particle's amount the
-## range 1 to FRAC_ONE, a particle never holds more than a cell, and the
-## merge as first built had no ceiling: under a spigot left on, the
-## lowest index of a crowded cell absorbed tick after tick, a particle
-## grew past a cell, and its hop from one cell to the next emptied the
-## one and overfilled the other). The amounts, the energies and the two
-## solute amounts are summed (each sum a word, B1, asserted by
-## set_particle, which holds the amount to its range as well), the
+## amount with the first's does not exceed the spawn amount,
+## SPAWN_AMOUNT_Q = FRAC_ONE / 8, the size particles are spawned at and
+## the size above which the split divides one (rulings R75 and R78 of
+## 2026-11-10, plan Task 15b). The merge as first built had no ceiling:
+## under a spigot left on, the lowest index of a crowded cell absorbed
+## tick after tick, a particle grew past a cell, out of the range
+## design 4 gives an amount, 1 to FRAC_ONE, and its hop from one cell
+## to the next emptied the one and overfilled the other. R75 held a
+## pair's sum to a cell; that kept the range and still built lumps of
+## up to a cell, eight times the target density's particle, and a
+## merged particle above the spawn amount is a lump whose one hop
+## moves its whole amount of fill. So the merge mends fragments and
+## the split divides what is larger (R78). The amounts, the energies
+## and the two solute amounts are summed (each sum a word, B1, asserted
+## by set_particle, which holds the amount to its range as well), the
 ## position and the velocity become the amount-weighted means, (p_i *
 ## a_i + p_j * a_j) / (a_i + a_j) per axis, floored by orientation
 ## (LiquidMath.div_oriented_i64, B5, R13: a position's sum is
@@ -32,13 +38,16 @@ extends RefCounted
 ## remainder of the position staying with the lower index, which holds
 ## the merged particle; the higher index is dead at amount 0, energy 0
 ## and solute amounts 0; the lower index keeps its carries. When no pair
-## shares a key within a cell's amount the cell stays as it is, above
-## MERGE_ABOVE: of one key that takes seventeen particles of which no
-## two fit a cell, over eight cells of matter in one cell, outside the
-## cell world's range already. The ceiling bounds a particle, not a
-## cell's fill: particles of nearly a cell each may still meet in one
-## cell, which the density correction then relieves (the cell-fill
-## premise is ruling R65's item).
+## shares a key within the spawn amount the cell stays as it is, above
+## MERGE_ABOVE. A cell holding at most a cell of one key never does,
+## and ends the boundary with at most 16 particles: seventeen with no
+## pair within FRAC_ONE / 8 hold at least sixteen above FRAC_ONE / 16
+## (two at or under it would be a pair), which is more than a cell. A
+## cell above the target fill may keep more than 16; its relief is the
+## density correction's (the cell-fill premise is ruling R65's item).
+## The bound is a key's: particles of different keys never pair, so a
+## cell of three keys or more may keep more than 16 within a cell
+## (fifteen of one key with no pair and one each of two others).
 ##
 ## The split: while the cell holds fewer than SPLIT_BELOW live particles,
 ## the particles of its list are considered once each in index order,
@@ -113,11 +122,12 @@ static func _lowest_pair(s: LiquidState, first: int, last: int) -> PackedInt32Ar
 	## particle of the list that has a partner, with its lowest-index
 	## partner; empty when no particle has one. A partner of i is a live
 	## particle j of a higher index that shares substance, kind and solute
-	## ids with it and whose amount with i's is within a cell, a_i + a_j
-	## <= FRAC_ONE (ruling R75: the merged particle holds a_i + a_j, and a
-	## particle never holds more than a cell). An index without a partner
-	## is passed over, not the end of the search: a particle too large for
-	## any other leaves the later ones free to pair.
+	## ids with it and whose amount with i's is within the spawn amount,
+	## a_i + a_j <= SPAWN_AMOUNT_Q (rulings R75 and R78: the merged
+	## particle holds a_i + a_j, at most the amount a particle is spawned
+	## at, so far within a cell). An index without a partner is passed
+	## over, not the end of the search: a particle too large for any
+	## other leaves the later ones free to pair.
 	for ki in range(first, last):
 		var i := s.cell_particles[ki]
 		var a_i := s.particle(i, LiquidConstants.W_AMOUNT)
@@ -128,7 +138,7 @@ static func _lowest_pair(s: LiquidState, first: int, last: int) -> PackedInt32Ar
 			var a_j := s.particle(j, LiquidConstants.W_AMOUNT)
 			if a_j == 0:
 				continue
-			if a_i + a_j <= FixedMath.FRAC_ONE and _same_key(s, i, j):
+			if a_i + a_j <= LiquidConstants.SPAWN_AMOUNT_Q and _same_key(s, i, j):
 				return PackedInt32Array([i, j])
 	return PackedInt32Array()
 

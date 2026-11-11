@@ -564,14 +564,15 @@ func _spigot_of_tick() -> Dictionary:
 	##
 	## What the law does not bound is what the solver itself then piles
 	## into a cell (ruling R65's item): liquid flows, a stream lands on a
-	## pool, the density correction relieves a crowded cell over substeps
-	## and is no ceiling, and the boundary's merge gathers a crowded
-	## cell's particles into particles of up to a cell each (its ceiling,
-	## ruling R75), each of which carries its whole amount from cell to
-	## cell. A spigot left on over a pool that does not come to rest is
-	## handed room again each time the pool's motion empties the nozzle's
-	## cell; what the vessel cannot hold then leaves the world through the
-	## sky row (ruling R76: LiquidBridge.build).
+	## pool, and the density correction relieves a crowded cell over
+	## substeps and is no ceiling. The boundary's merge adds no lump to
+	## that: it joins a crowded cell's particles only up to the spawn
+	## amount, an eighth of a cell (rulings R75 and R78), so a particle
+	## the spigot or the merge made carries at most that much fill from
+	## cell to cell. A spigot left on over a pool that does not come to
+	## rest is handed room again each time the pool's motion empties the
+	## nozzle's cell; what the vessel cannot hold then leaves the world
+	## through the sky row (ruling R76: LiquidBridge.build).
 	var on: bool = pending_spigot["on"]
 	if not on:
 		return pending_spigot

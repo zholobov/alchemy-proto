@@ -80,8 +80,9 @@ const RATE_WORD_MAX := 2_147_483_647
 ## negative: absi of it is itself.
 const I64_MIN := -9_223_372_036_854_775_807 - 1
 ## The state hash at the last of the 72 hash points of
-## inputs_spigot_held_on_in_the_cauldron, pinned by replay.
-const HELD_ON_HASH := 6_177_947_576_424_663_261
+## inputs_spigot_held_on_in_the_cauldron, pinned by replay (plan Task
+## 15b's fix round 1, the merge's ceiling of ruling R78).
+const HELD_ON_HASH := -7_134_295_103_843_159_477
 
 
 static func run_tests() -> Array:
@@ -2206,40 +2207,51 @@ static func _held_on(rate: int, ticks: int) -> Dictionary:
 
 static func _test_spigot_held_on_in_the_cauldron() -> Dictionary:
 	## A spigot left on, under the three laws that meet there: the spigot
-	## delivers into the room of its nozzle's cell (ruling R74), a merge
-	## keeps a particle within a cell (R75) and what the merge reports in a
-	## sky cell leaves the world (R76). The 8x8 cauldron (twenty cells
-	## under the sky row) with the scenes' spigot held on at 2^31 - 1
-	## quanta a tick, the largest setting a word holds, for 72 ticks: the
-	## sky first takes water at tick 64 and takes none again before tick
-	## 93 (measured), so 72 ticks pass the first overflow and the eighteen
-	## more to 90 would cost a fifth more for the same figures. At every
-	## one of the 72 hash points: the tick hands min(the setting, the room
-	## left in the nozzle's cell) and its substeps spawn exactly what was
-	## handed; the books hold with the sky term; the twin holds no
-	## particle above FRAC_ONE; nothing is raised. While the stream falls
-	## freely the figures follow the last-five step of
+	## delivers into the room of its nozzle's cell (ruling R74), the merge
+	## mends particles up to the spawn amount, so that no particle passes a
+	## cell (R75 and R78), and what the merge reports in a sky cell leaves
+	## the world (R76). The 8x8 cauldron (twenty cells under the sky row)
+	## with the scenes' spigot held on at 2^31 - 1 quanta a tick, the
+	## largest setting a word holds, for 72 ticks (the length ruling R80
+	## keeps). At every one of the 72 hash points: the tick hands min(the
+	## setting, the room left in the nozzle's cell) and its substeps spawn
+	## exactly what was handed; the books hold with the sky term; the twin
+	## holds no particle above FRAC_ONE; nothing is raised. While the
+	## stream falls freely the figures follow the last-five step of
 	## inputs_spigot_throttled_replay, 1_048_576, 611_669, 793_713 and on
-	## to 740_171, through tick 15; then the pool reaches the nozzle.
-	## Pinned by replay: the 72 ticks deliver 19_244_866 quanta, 18.35
-	## cells; the first tick that hands nothing is 31; the sky takes water
-	## at one tick, 64, 123_790 quanta at an energy of 566_725, thrown up
-	## by the pool's motion before the vessel is full; the last tick's hash
-	## is HELD_ON_HASH. What does not hold is a bound on a cell's fill: the
-	## largest room-taking fill a cell holds at a hash point is 2_168_626,
-	## 2.07 cells, at tick 29 in cell 27, (3, 3), the one (cell, hash
-	## point) pair of the run at two cells or more: no particle is above a
-	## cell, and one of nearly a cell (0.998, grown by the merge up to its
-	## ceiling) has moved in beside eight smaller ones. The laws bound
-	## what a tick delivers, a particle and the vessel, not what the
-	## solver piles into one cell (ruling R65's item). The three settings
-	## of one cell, four cells and 2^31 - 1 quanta a tick are one run,
-	## every figure being at most the room: their first twelve hashes are
-	## equal. Break: hand the solver the setting's rate (the three runs
-	## differ; at 2^31 - 1 the solver's spigot sums pass a signed word and
-	## its asserts raise), let the merge pass a cell (the figures part at
-	## tick 23, after the merge of tick 22 in cell 28), or build a sky cell
-	## as any cell (nothing leaves at tick 64 and the last hash differs).
+	## to 740_171, the step's fixed point from tick 15 (at that rate the
+	## last five substeps spawn 61_681 each, and 1_048_576 - 308_405 is
+	## 740_171 again). Pinned by replay (fix round 1 of plan Task 15b,
+	## ruling R78): the figures follow the step through tick 16, and at
+	## tick 17 the nozzle's cell holds more than the stream's own tail and
+	## the figure is 616_809; the 72 ticks deliver 16_247_138 quanta, 15.49
+	## cells; the first tick that hands nothing is 25; the sky takes no
+	## water at any of the 72 ticks, so the list of its ticks is empty and
+	## what left is 0 at an energy of 0; the largest room-taking fill a
+	## cell holds at a hash point is 1_594_852, 1.52 cells, at tick 22 in
+	## cell 28, (4, 3), and no (cell, hash point) pair is at two cells or
+	## more; the last tick's hash is HELD_ON_HASH. The cause of the
+	## figures' move from those of the merge up to a cell (19_244_866
+	## delivered, the sky taking 123_790 at tick 64, one pair at 2.07
+	## cells): the two runs part at tick 5, the first boundary with a
+	## crowded cell, in cell 44, (4, 5), of 18 live particles. The merge up
+	## to a cell joined its two lowest indices, 87_381 + 87_381 = 174_762,
+	## and that one again with 87_382 into 262_144, a quarter of a cell in
+	## one particle; the ruling's merge finds them without a partner
+	## (87_381 + 50_972 = 138_353 is above 131_072 already) and joins
+	## 50_972 + 50_973 = 101_945 and 50_972 + 66_143 = 117_115. No bound on
+	## a cell's fill is a law here: the laws bound what a tick delivers, a
+	## particle and the vessel, not what the solver piles into one cell
+	## (ruling R65's item), and the figure of 1.52 cells is a pin. The
+	## three settings of one cell, four cells and 2^31 - 1 quanta a tick
+	## are one run, every figure being at most the room: their first twelve
+	## hashes are equal. These 72 ticks do not reach the sky's taking: that
+	## law's tests are the bridge suite's four of the sky cell and
+	## tick_liquid_thrown_into_sky_leaves. Break: hand the solver the
+	## setting's rate (the three runs differ; at 2^31 - 1 the solver's
+	## spigot sums pass a signed word and its asserts raise), or let the
+	## merge join a pair up to a cell (the run is the one before the
+	## ruling, with its figures as listed above).
 	var most := _held_on(RATE_WORD_MAX, 72)
 	var one := _held_on(ONE, 12)
 	var four := _held_on(4 * ONE, 12)
@@ -2249,7 +2261,7 @@ static func _test_spigot_held_on_in_the_cauldron() -> Dictionary:
 	var same := hashes.slice(0, 12) == hashes_one and hashes.slice(0, 12) == hashes_four and hashes_one.size() == 12
 	var handed: Array[int] = most["handed"]
 	var falling: Array[int] = [ONE]
-	for _i in range(15):
+	for _i in range(16):
 		falling.append(ONE - _last_five(falling[-1]))
 	var sky: Array[int] = most["sky"]
 	var sky_energy: Array[int] = most["sky_energy"]
@@ -2267,13 +2279,15 @@ static func _test_spigot_held_on_in_the_cauldron() -> Dictionary:
 	var books: PackedStringArray = most["books"]
 	var peak: Array[int] = most["peak"]
 	var ok := (same and int(most["law"]) == 0 and int(most["spawned"]) == 0 and int(most["above"]) == 0 and books.is_empty()
-		and handed.slice(0, 16) == falling and falling[15] == 740_171 and total == 19_244_866 and first_none == 31
-		and sky_ticks == [64] and left == 123_790 and left_energy == 566_725
-		and peak == [2_168_626, 29, 27] and int(most["over_two"]) == 1 and hashes[71] == HELD_ON_HASH)
+		and handed.slice(0, 17) == falling and falling[15] == 740_171 and falling[16] == 740_171 and handed[17] == 616_809
+		and total == 16_247_138 and first_none == 25
+		and sky_ticks.is_empty() and left == 0 and left_energy == 0
+		and peak == [1_594_852, 22, 28] and int(most["over_two"]) == 0 and hashes[71] == HELD_ON_HASH)
 	var msg := ("expected the three settings' first twelve hashes equal, no tick off the law, no tick spawning another amount "
-		+ "than it was handed, no particle above FRAC_ONE, the books ok, the first sixteen figures %s, 19244866 delivered in "
-		+ "all, the first tick handing nothing 31, the sky taking water at the ticks [64], 123790 at 566725 in all, the "
-		+ "largest fill [2168626, 29, 27] with one (cell, hash point) pair at two cells or more, and the last hash %d; got "
+		+ "than it was handed, no particle above FRAC_ONE, the books ok, the first seventeen figures %s with 740171 at ticks "
+		+ "15 and 16 and 616809 at tick 17, 16247138 delivered in all, the first tick handing nothing 25, the sky taking "
+		+ "water at no tick, 0 at 0 in all, the largest fill [1594852, 22, 28] with no (cell, hash point) pair at two cells "
+		+ "or more, and the last hash %d; got "
 		+ "same %s, off the law %d, misspawned %d, above %d, books %s, handed %s, total %d, first none %d, sky ticks %s, left "
 		+ "%d at %d, peak %s, pairs at two cells %d, last hash %d") % [
 			str(falling), HELD_ON_HASH, str(same), int(most["law"]), int(most["spawned"]), int(most["above"]), str(books),

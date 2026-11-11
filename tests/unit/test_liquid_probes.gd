@@ -113,11 +113,20 @@ const THIN_TICKS := 100
 ## The disturbed scenes of probe 2b (tests/perf/liquids/settle_probe.gd,
 ## plan Tasks 9c to 9e) at the column's size, pinned by replay at d392bf2
 ## (the commit of ruling R26, Task 9e), the pour re-pinned at 7746632
-## (plan Task 10: LiquidTwinSolver.apply now runs the merge of design 5 at every tick boundary, and the pool
-## cell the stream lands in passes MERGE_ABOVE particles, so two pairs
-## merge, the pool holds 346 live particles instead of 348 and rests
-## later, at 275, with 6 films; the splash and the sink, whose cells
-## never pass 16, are unchanged): the
+## (plan Task 10: LiquidTwinSolver.apply now runs the merge of design 5
+## at every tick boundary, and the pool cell the stream lands in passes
+## MERGE_ABOVE particles) and again in plan Task 15b's fix round 1 for
+## ruling R78, the merge's ceiling at the spawn amount. The run parts
+## from the one before at tick 11, the first boundary with a crowded
+## cell: cell (3, 5) holds 17 live particles, five of the pool's at
+## 131_072 and the stream's twelve at 43_690 or 43_691. The merge
+## without that ceiling joined the two lowest indices, two of the
+## pool's, into 262_144, and one more pair at a later boundary (346
+## live, rest at 275). Under the ruling the pool's particles have no
+## partner and the two lowest of the stream's join, 43_690 + 43_691 =
+## 87_381: that one merge is the run's only one, the pool holds 347
+## live particles and rests at 198 with 6 films. The splash and the
+## sink, whose cells never pass 16, are unchanged. The scenes: the
 ## splash, one water particle of SPAWN_AMOUNT_Q at rest at the centre of
 ## cell (CENTRE_COL, DROP_ROW) over the calm pool from the hand-set p, and
 ## the pour, the spigot at that point aimed (0, POS_ONE) at rate_q
@@ -141,10 +150,10 @@ const SPLASH_REST := 120
 const SPLASH_HASH := -1213590580724433601
 const SPLASH_ABOVE := 1
 const SPLASH_LIVE := 337
-const POUR_REST := 275
-const POUR_HASH := 805951026709414302
+const POUR_REST := 198
+const POUR_HASH := 5744052708193251045
 const POUR_ABOVE := 6
-const POUR_LIVE := 346
+const POUR_LIVE := 347
 const TRACER_REST := 138
 const TRACER_HASH := 7411580745302388603
 const TRACER_ABOVE := 2
@@ -747,15 +756,20 @@ static func _test_twin_pour_rests() -> Dictionary:
 	## for tick 0 (twelve particles of 43_690 or 43_691, half a cell of
 	## water, through LiquidTwinSolver.apply with the event of design 6.7)
 	## and off from tick 1: the stream hits at about two cells per tick,
-	## the pool sloshes, the cell the stream lands in passes MERGE_ABOVE
-	## and the boundary merges two pairs (design 5, plan Task 10), and the
-	## pool rests at substep POUR_REST with the hash
-	## POUR_HASH (pinned by replay at the commit the constants name),
-	## POUR_ABOVE particles resting above the original surface row as
-	## films, the next tick skipped whole and a skip-off twin at the same
-	## hash after POUR_REST + 12; the amount total is the start's plus
-	## POUR_RATE (the twelve spawned, merged without loss) over POUR_LIVE =
-	## 346 live particles, and particles were displaced. The user's "once
+	## the pool sloshes, and at tick 11 the cell the stream lands in, (3,
+	## 5), holds 17 live particles, five of the pool's at 131_072 and the
+	## stream's twelve: above MERGE_ABOVE, so the boundary merges one pair
+	## (design 5; rulings R75 and R78), the two lowest indices whose sum is
+	## within the spawn amount, the stream's first two, 43_690 + 43_691 =
+	## 87_381 (two of the pool's would be 262_144). The pool rests at
+	## substep POUR_REST with the hash POUR_HASH (pinned by replay, see the
+	## constants), POUR_ABOVE particles resting above the original surface
+	## row as films, the next tick skipped whole and a skip-off twin at
+	## the same hash after POUR_REST + 12; the amount total is the start's
+	## plus POUR_RATE (the twelve spawned, merged without loss) over
+	## POUR_LIVE = 347 live particles, the pool's 336 and the stream's
+	## twelve less the one merged away, and particles were displaced. The
+	## user's "once
 	## the spigot stops, the pool calms over a few seconds" (section 1), as
 	## an integer fact. Break: as twin_splash_rests, spawn while off (the
 	## amount total reads more), or merge without summing the amounts (it
