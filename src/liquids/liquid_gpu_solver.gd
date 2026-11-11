@@ -1,0 +1,581 @@
+class_name LiquidGpuSolver
+extends LiquidSolver
+## The GPU solver's frame (liquids design 2026-11-02, sections 3, 4, 8 and
+## 13; exact S6, T8; plan Task 17): LiquidSolver over a local
+## RenderingDevice, holding one storage buffer per LiquidState array under
+## the array's name and in the array's int32 layout, so that a GLSL stage
+## reads the words the twin's stage reads, at the same offsets. The frame
+## is the buffers, the substance table, the constants, a state going up
+## and coming back, and the hash, the save and the load read through
+## them; no stage runs yet (plan Tasks 18 to 21 add them, each bit-equal
+## to its twin).
+##
+## The device. setup makes the device (RenderingServer.
+## create_local_rendering_device). A run without one, headless or on a
+## machine with no GPU, leaves the solver unavailable: available() is
+## false and every method is a no-op that returns the neutral value (no
+## state, no readback, 0, an empty save), for the sandbox to report (plan
+## Task 23). The shape and the push constant block are the solver's
+## either way.
+##
+## The buffers (design 13: the builder's layouts). buffer_rows is the one
+## list: a row per LiquidState array with the words its buffer holds, read
+## by setup, upload_state, download_state and the parity harness
+## (LiquidParity.compare) alike, so an array the state gains is one line
+## there (tests/unit/test_liquid_gpu_frame.gd fails until it has it). Two
+## buffers are sized by the particle capacity and not by the state:
+## particles, capacity * PARTICLE_WORDS words of which a state fills live
+## * PARTICLE_WORDS, and cell_particles, capacity words of which it fills
+## the length of its lists. The capacity is every cell at MERGE_ABOVE
+## particles (capacity_of), sized once at setup (exact S5): the merge
+## holds a cell at or under that count unless it is over-full, and walls,
+## sky and air hold none; a state above it is refused, loudly. The
+## state's scalars have a buffer of their own, "scalars", SCALAR_WORDS
+## int32 words: SCALARS in order (live, flag, spigot_amount,
+## spigot_energy), then the spigot's SPIGOT_KEYS in order (on as 0 or 1),
+## then the length of cell_particles (the twin's lists keep the length
+## their last build gave them, which a later compaction leaves behind the
+## live count; the stage that builds the lists sets it), the rest 0. They
+## are on the device because the stages change them between two
+## readbacks: the spigot appends through an atomic counter on live and
+## keeps its carry and its sums, and the flag turns with every substep
+## run. The shape (SHAPE) is setup's and cell_count follows from it. In
+## GLSL:
+##   buffer Scalars { int live; int flag; int spigot_amount;
+##       int spigot_energy; int spigot_on; int spigot_x_q; int spigot_y_q;
+##       int spigot_vel_x_q; int spigot_vel_y_q; int spigot_substance;
+##       int spigot_rate_q; int spigot_carry; int listed; };
+##
+## The constants (push_words): 28 int32 words, 112 bytes, a multiple of 16
+## as the device asks and under the 128 bytes every Vulkan device grants a
+## push constant block; push_constants() is the block a stage's dispatch
+## sets. LiquidConstants stays the one place a law quantum is written: a
+## re-pinned constant reaches the shaders with no edit to them. In GLSL:
+##   layout(push_constant, std430) uniform Constants {
+##       int width; int height; int sub_cap; int capacity;
+##       int run_seed_lo; int run_seed_hi;
+##       int substeps_per_tick; int vel_cap_q; int gravity_substep_q;
+##       int weight_shift; int inv_rho_shift; int fluid_fill_q;
+##       int density_stiffness_q; int p_settle_q; int visc_rate_den;
+##       int flip_num; int flip_den; int rest_speed_q; int liq_min_q;
+##       int spawn_amount_q; int spigot_spread_q; int t_ambient_q;
+##       int merge_slots; int merge_above; int split_below;
+##       int split_offset_q; int reserved_0; int reserved_1; };
+## JACOBI_ITERATIONS is not in it: it is the number of dispatches, the
+## CPU's. Four words are left of the 128 bytes for what a dispatch adds
+## (the tick, the substep).
+##
+## The state up and back. upload_state writes every array and the scalars
+## of a LiquidState; upload_refusal says beforehand, in words, why a state
+## cannot be taken (another shape, more particles than the capacity, an
+## array of another size than its buffer, a scalar that fits no signed
+## word: design B1), and a refused upload writes nothing. download_state
+## reads every buffer into a new LiquidState: the scalars first, then the
+## particle buffer by the live count and cell_particles by its length,
+## every other array whole. Both are the parity harness's and the hash's;
+## neither runs per tick (design 8, P7).
+##
+## state_hash, save and load go through them and through the twin's own
+## code: a LiquidTwinSolver set over the state read back folds the hash
+## (P7), forms the save (P6: the particle buffer's live words, live, p,
+## the spigot state with its carry, and the tick, which is this solver's)
+## and restores one, so the two solvers' hashes and saves agree by
+## construction and a field the twin's save gains is carried here once
+## its array has a line in the list.
+##
+## set_obstacles uploads the mask. The wake of design 6.4 (a changed mask
+## wakes a sleeping solver) is the substep driver's, plan Task 20: this
+## solver runs no substep and so has nothing asleep. apply, run_substeps,
+## readback, the three counters and layer_bytes are not built: with a
+## device each is the base class's error, never a silent default.
+##
+## cleanup frees every buffer and the device; a solver deleted without it
+## frees them too.
+
+const WORDS := LiquidConstants.PARTICLE_WORDS
+const WORD_BYTES := 4
+## Particle slots per cell of the grid: the count the boundary's merge
+## holds a cell at or under (design 5).
+const SLOTS_PER_CELL := LiquidConstants.MERGE_ABOVE
+## The two arrays whose buffers are sized by the capacity.
+const PARTICLES := "particles"
+const CELL_PARTICLES := "cell_particles"
+const OBSTACLE := "obstacle"
+## The scalars' buffer and its words.
+const SCALARS_BUFFER := "scalars"
+const SCALAR_WORDS := 16
+## The members of LiquidState that are not arrays: the shape, which setup
+## fixes, and the scalars and the spigot's keys, which the scalars buffer
+## holds in this order.
+const SHAPE: PackedStringArray = ["width", "height", "sub_cap"]
+const SCALARS: PackedStringArray = ["live", "flag", "spigot_amount", "spigot_energy"]
+const SPIGOT_KEYS: PackedStringArray = ["on", "x_q", "y_q", "vel_x_q", "vel_y_q", "substance", "rate_q", "carry"]
+const SPIGOT_ON := "on"
+
+var _rd: RenderingDevice = null
+## The storage buffers by name: one per row of buffer_rows and the
+## scalars'.
+var _buf: Dictionary[String, RID] = {}
+var _rows: Array[Array] = []
+var _push := PackedByteArray()
+var _width := 0
+var _height := 0
+var _sub_cap := 0
+var _capacity := 0
+var _run_seed := 0
+## The tick index the last load set (the apply will set it, plan Task 21):
+## the spigot's spread draws are keyed by it (design 6.7; ruling R30), so
+## the save carries it.
+var _tick := 0
+## The live count as the CPU last knew it: set by an upload and refreshed
+## by a download (design 5: "the CPU knows the live count from the
+## readback").
+var _live := 0
+
+
+static func capacity_of(width: int, height: int) -> int:
+	## The particle slots of a width by height grid: every cell at
+	## SLOTS_PER_CELL.
+	return width * height * SLOTS_PER_CELL
+
+
+static func buffer_rows(width: int, height: int, sub_cap: int, capacity: int) -> Array[Array]:
+	## The one list: a row [name, words] per LiquidState array, the name
+	## the array's and the buffer's, the words what the buffer holds. A
+	## face array holds LiquidState's u or v faces, a cell array one word
+	## per cell, a keyed array one per cell per substance id, the merge
+	## scratch one per cell per id per kind; the two capacity rows are
+	## sized by the particle slots. An array added to LiquidState is one
+	## line here.
+	var cells := width * height
+	var u_faces := (width + 1) * height
+	var v_faces := width * (height + 1)
+	var keyed := cells * sub_cap
+	var merged := keyed * LiquidState.MERGE_KINDS
+	return [
+		[PARTICLES, capacity * WORDS],
+		["u", u_faces],
+		["v", v_faces],
+		["u_old", u_faces],
+		["v_old", v_faces],
+		["acc_u_lo", u_faces],
+		["acc_u_hi", u_faces],
+		["acc_u_w", u_faces],
+		["acc_v_lo", v_faces],
+		["acc_v_hi", v_faces],
+		["acc_v_w", v_faces],
+		["cell_amount_liquid", cells],
+		["cell_amount_all", cells],
+		["cell_mass_lo", cells],
+		["cell_mass_hi", cells],
+		["cell_energy_lo", cells],
+		["cell_energy_hi", cells],
+		["cell_visc_lo", cells],
+		["cell_visc_hi", cells],
+		["cell_visc_w", cells],
+		["cell_sub_amount", keyed],
+		["fill_liquid", cells],
+		["fill_all", cells],
+		["mass", cells],
+		["rho", cells],
+		["inv_rho", cells],
+		["type", cells],
+		["dominant", cells],
+		[OBSTACLE, cells],
+		["div", cells],
+		["p", cells],
+		["p_next", cells],
+		["cell_start", cells + 1],
+		[CELL_PARTICLES, capacity],
+		["changed", 2],
+		["substance_density", sub_cap],
+		["substance_viscosity", sub_cap],
+		["substance_capacity", sub_cap],
+		["escaped_amount", keyed],
+		["escaped_energy_lo", keyed],
+		["escaped_energy_hi", keyed],
+		["merge_amount", merged],
+		["merge_energy_lo", merged],
+		["merge_energy_hi", merged],
+		["merge_count", merged],
+		["merge_solute_a", merged],
+		["merge_solute_amt_a", merged],
+		["merge_solute_b", merged],
+		["merge_solute_amt_b", merged],
+	]
+
+
+static func used_words(array_name: String, words: int, live: int, listed: int) -> int:
+	## The words of an array that a state with `live` particles and lists
+	## of `listed` entries fills: live * PARTICLE_WORDS of the particle
+	## buffer, `listed` of cell_particles, and of every other array all of
+	## its `words`.
+	if array_name == PARTICLES:
+		return live * WORDS
+	if array_name == CELL_PARTICLES:
+		return listed
+	return words
+
+
+static func spigot_word(s: LiquidState, key: String) -> int:
+	## The spigot's field `key` as the word the scalars buffer holds: 1 or
+	## 0 for a bool (on), else the integer itself.
+	var value: Variant = s.spigot[key]
+	if value is bool:
+		return 1 if value else 0
+	return int(value)
+
+
+static func push_words(width: int, height: int, sub_cap: int, capacity: int, run_seed: int) -> PackedInt32Array:
+	## The push constant block's words in the order of the GLSL block
+	## above: the shape, the run seed's low and high words as 32-bit
+	## patterns (FixedMath.hash32 folds 64-bit words), the substep's laws,
+	## the spigot's, the boundary's, and two zero words to a multiple of 16
+	## bytes.
+	return PackedInt32Array([
+		width, height, sub_cap, capacity,
+		run_seed & LiquidMath.MASK32, (run_seed >> 32) & LiquidMath.MASK32,
+		LiquidConstants.SUBSTEPS_PER_TICK, LiquidConstants.VEL_CAP_Q, LiquidConstants.GRAVITY_SUBSTEP_Q,
+		LiquidConstants.WEIGHT_SHIFT, LiquidConstants.INV_RHO_SHIFT, LiquidConstants.FLUID_FILL_Q,
+		LiquidConstants.DENSITY_STIFFNESS_Q, LiquidConstants.P_SETTLE_Q, LiquidConstants.VISC_RATE_DEN,
+		LiquidConstants.FLIP_NUM, LiquidConstants.FLIP_DEN, LiquidConstants.REST_SPEED_Q, CellWorld.LIQ_MIN_Q,
+		LiquidConstants.SPAWN_AMOUNT_Q, LiquidConstants.SPIGOT_SPREAD_Q, CellWorld.T_AMBIENT_Q,
+		LiquidConstants.MERGE_SLOTS, LiquidConstants.MERGE_ABOVE, LiquidConstants.SPLIT_BELOW, LiquidConstants.SPLIT_OFFSET_Q,
+		0, 0,
+	])
+
+
+func setup(width: int, height: int, props: CellProps, run_seed: int) -> void:
+	## The shape, the list and the constants of a width by height grid
+	## with props' substance table and the run seed; then the device and,
+	## when there is one, every buffer at zero and the state a twin holds
+	## after its setup uploaded: the substance table (LiquidState.
+	## set_substance_table, the construction the twin shares), no
+	## particle, no obstacle, the spigot off. A second setup starts over.
+	cleanup()
+	_width = width
+	_height = height
+	_sub_cap = props.size()
+	_capacity = capacity_of(width, height)
+	_run_seed = run_seed
+	_tick = 0
+	_live = 0
+	_rows = buffer_rows(_width, _height, _sub_cap, _capacity)
+	_push = push_words(_width, _height, _sub_cap, _capacity, _run_seed).to_byte_array()
+	_rd = RenderingServer.create_local_rendering_device()
+	if _rd == null:
+		return
+	var made := true
+	for row in _rows:
+		var array_name: String = row[0]
+		var words: int = row[1]
+		_buf[array_name] = _zero_buffer(words)
+		made = made and _buf[array_name].is_valid()
+	_buf[SCALARS_BUFFER] = _zero_buffer(SCALAR_WORDS)
+	made = made and _buf[SCALARS_BUFFER].is_valid()
+	if not made:
+		push_error("LiquidGpuSolver.setup: the device made no buffer for an array of a %dx%d grid; the solver is not available" % [_width, _height])
+		cleanup()
+		return
+	var fresh := LiquidState.new(_width, _height, _sub_cap)
+	fresh.set_substance_table(props)
+	upload_state(fresh)
+
+
+func available() -> bool:
+	## Whether setup made a device; false before setup, without a GPU and
+	## after cleanup.
+	return _rd != null
+
+
+func push_constants() -> PackedByteArray:
+	## A copy of the push constant block (push_words as bytes), empty
+	## before setup.
+	return _push.duplicate()
+
+
+func upload_refusal(s: LiquidState) -> String:
+	## "" when upload_state can take s, else why not: no state, a shape
+	## that is not the solver's, a live count outside 0 to the capacity, a
+	## particle buffer that is not live * PARTICLE_WORDS words, lists
+	## longer than the capacity, an array of another size than its buffer,
+	## or a scalar or a spigot field that fits no signed word (B1) or is
+	## missing. A question about the shape: it needs no device.
+	if s == null:
+		return "no state"
+	if s.width != _width or s.height != _height or s.sub_cap != _sub_cap:
+		return "the state is %dx%d with %d substances, the solver %dx%d with %d" % [s.width, s.height, s.sub_cap, _width, _height, _sub_cap]
+	if s.live < 0 or s.live > _capacity:
+		return "live %d is outside 0 to the capacity %d" % [s.live, _capacity]
+	for row in _rows:
+		var array_name: String = row[0]
+		var words: int = row[1]
+		var held: Variant = s.get(array_name)
+		if not held is PackedInt32Array:
+			return "the state has no array %s" % array_name
+		var values: PackedInt32Array = held
+		if array_name == PARTICLES:
+			if values.size() != s.live * WORDS:
+				return "%s holds %d words, not live * %d = %d" % [array_name, values.size(), WORDS, s.live * WORDS]
+		elif array_name == CELL_PARTICLES:
+			if values.size() > words:
+				return "%s holds %d words, over the capacity %d" % [array_name, values.size(), words]
+		elif values.size() != words:
+			return "%s holds %d words, the buffer %d" % [array_name, values.size(), words]
+	for key in SCALARS:
+		var value: int = s.get(key)
+		if not LiquidState.fits_word(value):
+			return "%s %d does not fit int32" % [key, value]
+	for key in SPIGOT_KEYS:
+		if not s.spigot.has(key):
+			return "the spigot lacks %s" % key
+		var value := spigot_word(s, key)
+		if not LiquidState.fits_word(value):
+			return "spigot.%s %d does not fit int32" % [key, value]
+	return ""
+
+
+func upload_state(s: LiquidState) -> void:
+	## Writes s to the buffers: every array of the list from its first
+	## word (the particle buffer and cell_particles as far as the state
+	## fills them; what lies beyond is not state) and the scalars buffer.
+	## A state upload_refusal names a fault in is not taken: the fault is
+	## an error and nothing is written.
+	if _rd == null:
+		return
+	var refusal := upload_refusal(s)
+	if refusal != "":
+		push_error("LiquidGpuSolver.upload_state: " + refusal)
+		return
+	for row in _rows:
+		var array_name: String = row[0]
+		var values: PackedInt32Array = s.get(array_name)
+		_write(array_name, values)
+	var scalars := PackedInt32Array()
+	scalars.resize(SCALAR_WORDS)
+	scalars.fill(0)
+	var at := 0
+	for key in SCALARS:
+		var value: int = s.get(key)
+		scalars[at] = value
+		at += 1
+	for key in SPIGOT_KEYS:
+		scalars[at] = spigot_word(s, key)
+		at += 1
+	scalars[at] = s.cell_particles.size()
+	_write(SCALARS_BUFFER, scalars)
+	_live = s.live
+
+
+func download_state() -> LiquidState:
+	## Reads the buffers into a new LiquidState of the solver's shape: the
+	## scalars first (live, flag, the spigot sums, the spigot's fields, on
+	## as a bool, and the lists' length), then every array of the list,
+	## the particle buffer's live * PARTICLE_WORDS words, cell_particles'
+	## listed words and every other array whole. null without a device,
+	## and with an error when the scalars read back name more particles
+	## than the buffers hold.
+	if _rd == null:
+		return null
+	var scalars := _read(SCALARS_BUFFER, SCALAR_WORDS)
+	if scalars.size() != SCALAR_WORDS:
+		return null
+	var s := LiquidState.new(_width, _height, _sub_cap)
+	var at := 0
+	for key in SCALARS:
+		s.set(key, scalars[at])
+		at += 1
+	for key in SPIGOT_KEYS:
+		if key == SPIGOT_ON:
+			s.spigot[key] = scalars[at] != 0
+		else:
+			s.spigot[key] = scalars[at]
+		at += 1
+	var listed := scalars[at]
+	if s.live < 0 or s.live > _capacity or listed < 0 or listed > _capacity:
+		push_error("LiquidGpuSolver.download_state: the scalars buffer names %d particles and lists of %d, outside 0 to the capacity %d" % [
+			s.live, listed, _capacity])
+		return null
+	for row in _rows:
+		var array_name: String = row[0]
+		var words: int = row[1]
+		s.set(array_name, _read(array_name, used_words(array_name, words, s.live, listed)))
+	_live = s.live
+	return s
+
+
+func set_obstacles(mask: PackedInt32Array) -> void:
+	## Uploads the obstacle mask, 1 per wall cell (design 6.8), into the
+	## obstacle buffer; a mask that is not cell_count long is an error and
+	## nothing is written. The wake on a changed mask (6.4) comes with the
+	## substep driver (plan Task 20).
+	if _rd == null:
+		return
+	if mask.size() != _width * _height:
+		push_error("LiquidGpuSolver.set_obstacles: the mask holds %d cells, the grid %d" % [mask.size(), _width * _height])
+		return
+	_write(OBSTACLE, mask)
+
+
+func state_hash() -> int:
+	## The fold of P7 over the state read back, by the twin's own code; 0
+	## without a device.
+	var s := download_state()
+	if s == null:
+		return 0
+	return _twin_over(s).state_hash()
+
+
+func save() -> Dictionary:
+	## The save of P6 over the state read back, by the twin's own code,
+	## with this solver's tick; empty without a device.
+	var s := download_state()
+	if s == null:
+		return {}
+	var data := _twin_over(s).save()
+	data["tick"] = _tick
+	return data
+
+
+func load(data: Dictionary) -> void:
+	## Restores a save (P6): the twin's load over the state read back (its
+	## asserts on the save's shape included), the result uploaded, and the
+	## tick taken. A save that holds more particles than the capacity is an
+	## error and changes nothing. A no-op without a device.
+	var s := download_state()
+	if s == null:
+		return
+	_twin_over(s).load(data)
+	var refusal := upload_refusal(s)
+	if refusal != "":
+		push_error("LiquidGpuSolver.load: " + refusal)
+		return
+	upload_state(s)
+	var tick: int = data["tick"]
+	_tick = tick
+
+
+func live_count() -> int:
+	## The live count as the last upload or download left it; 0 without a
+	## device.
+	return _live
+
+
+func apply(edits: LiquidEdits, spawns: Array[Dictionary], spigot: Dictionary, tick_index: int) -> void:
+	## Not built (plan Task 21): the base's error with a device, a no-op
+	## without one.
+	if _rd != null:
+		super.apply(edits, spawns, spigot, tick_index)
+
+
+func run_substeps(first: int, count: int) -> void:
+	## Not built (plan Tasks 18 to 20): the base's error with a device, a
+	## no-op without one.
+	if _rd != null:
+		super.run_substeps(first, count)
+
+
+func readback() -> BridgeReadback:
+	## Not built (plan Task 21): the base's error with a device, null
+	## without one.
+	if _rd == null:
+		return null
+	return super.readback()
+
+
+func substeps_run() -> int:
+	## Not built (plan Task 20): the base's error with a device, 0 without
+	## one.
+	if _rd == null:
+		return 0
+	return super.substeps_run()
+
+
+func substeps_skipped() -> int:
+	## Not built (plan Task 20): the base's error with a device, 0 without
+	## one.
+	if _rd == null:
+		return 0
+	return super.substeps_skipped()
+
+
+func readbacks_run() -> int:
+	## Not built (plan Task 21): the base's error with a device, 0 without
+	## one.
+	if _rd == null:
+		return 0
+	return super.readbacks_run()
+
+
+func layer_bytes() -> PackedByteArray:
+	## Not built (plan Task 23): the base's error with a device, empty
+	## without one.
+	if _rd == null:
+		return PackedByteArray()
+	return super.layer_bytes()
+
+
+func cleanup() -> void:
+	## Frees every buffer and the device; the solver is not available
+	## after it. A no-op without a device.
+	if _rd == null:
+		return
+	_release(_rd, _buf)
+	_buf.clear()
+	_rd = null
+	_live = 0
+
+
+func _notification(what: int) -> void:
+	## A solver deleted without cleanup() still gives its buffers and its
+	## device back. An object being deleted cannot call its own methods
+	## (it is no longer a reference anything can hold), so the release is
+	## a static function both paths share.
+	if what == NOTIFICATION_PREDELETE and _rd != null:
+		_release(_rd, _buf)
+
+
+static func _release(rd: RenderingDevice, buffers: Dictionary[String, RID]) -> void:
+	## Frees the buffers, then the device they were made on.
+	for buffer_name in buffers:
+		rd.free_rid(buffers[buffer_name])
+	rd.free()
+
+
+func _twin_over(s: LiquidState) -> LiquidTwinSolver:
+	## A twin solver over the state s, for the hash, the save and the load
+	## the reference defines (exact S6).
+	var twin := LiquidTwinSolver.new()
+	twin.state = s
+	return twin
+
+
+func _zero_buffer(words: int) -> RID:
+	## A storage buffer of `words` int32 words, all zero.
+	var bytes := PackedByteArray()
+	bytes.resize(words * WORD_BYTES)
+	bytes.fill(0)
+	return _rd.storage_buffer_create(bytes.size(), bytes)
+
+
+func _write(buffer_name: String, values: PackedInt32Array) -> void:
+	## Writes the words to the buffer from its first word; nothing for no
+	## words.
+	if values.is_empty():
+		return
+	var err := _rd.buffer_update(_buf[buffer_name], 0, values.size() * WORD_BYTES, values.to_byte_array())
+	if err != OK:
+		push_error("LiquidGpuSolver: writing %d words to %s failed: %s" % [values.size(), buffer_name, error_string(err)])
+
+
+func _read(buffer_name: String, words: int) -> PackedInt32Array:
+	## The buffer's first `words` words; an empty array for 0 (the device
+	## reads a size of 0 as the whole buffer) and, with an error, when the
+	## device returns another size.
+	if words == 0:
+		return PackedInt32Array()
+	var values := _rd.buffer_get_data(_buf[buffer_name], 0, words * WORD_BYTES).to_int32_array()
+	if values.size() != words:
+		push_error("LiquidGpuSolver: reading %d words of %s returned %d" % [words, buffer_name, values.size()])
+		return PackedInt32Array()
+	return values

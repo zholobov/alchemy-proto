@@ -212,6 +212,60 @@ All values are per dispatch (total / 100). Bad reads: 0.
 
 `PackedByteArray == PackedByteArray` was true for GPU vs CPU under both drivers.
 
+### (e) Readback cost of `buffer_get_data` (liquids design 10.3)
+
+Date: 2026-11-11 (liquids plan Task 17), the same machine and build, macOS 27.2.1
+by then. A storage buffer of each size is filled with a pattern (int32 word `i`
+holds `i`) and read back whole with `buffer_get_data`, 20 timed reads after one
+untimed read, each read compared with the bytes written outside the timing (bad
+reads: 0 in every row). Nothing else is submitted between the reads, so a row is
+the cost of the call on an idle device. Two rows beside the three sizes: a 256 KB
+range read out of the 4 MB buffer (`buffer_get_data(buffer, 1_048_576, 262_144)`),
+and one megabyte held as 16 buffers of 65_536 bytes, read one after another (the
+row is the 16 reads together).
+
+| Read | Metal (`-d`), mean / max ms | Vulkan (MoltenVK), mean / max ms |
+| --- | --- | --- |
+| 262_144 bytes (256 KB), one buffer | 0.204 / 0.213 | 0.191 / 0.303 |
+| 1_048_576 bytes (1 MB), one buffer | 0.270 / 0.310 | 0.217 / 0.268 |
+| 4_194_304 bytes (4 MB), one buffer | 0.490 / 0.679 | 0.278 / 0.472 |
+| 262_144 bytes at offset 1_048_576 of the 4 MB buffer | 0.265 / 0.291 | 0.167 / 0.257 |
+| 1_048_576 bytes as 16 buffers of 65_536, the 16 reads together | 2.356 / 2.841 | 2.209 / 2.765 |
+
+```
+GATE readback of 1048576 bytes within 1.0 ms (mean): PASS (mean 0.270 ms, max 0.310 ms)   (Metal)
+GATE readback of 1048576 bytes within 1.0 ms (mean): PASS (mean 0.217 ms, max 0.268 ms)   (Vulkan)
+```
+
+The load average (1, 5 and 15 minutes) was 2.21 14.30 14.48 at both runs: the
+machine had been busy over the quarter of an hour before (another job's headless
+Godot runs, a load of 20 to 30 at its peak) and was quiet for the two runs, no
+other Godot process using a core. Two runs before them, at a load of 3.8 (Metal)
+and 4.6 (Vulkan) with that job holding about one of the 18 cores, read 0.188 /
+0.239, 0.258 / 0.314, 0.555 / 0.786, 0.267 / 0.283 and 2.480 / 2.629 on Metal and
+0.177 / 0.239, 0.208 / 0.290, 0.279 / 0.507, 0.162 / 0.213 and 2.643 / 2.770 on
+Vulkan; two runs thirteen minutes after them, at 1.56 2.21 6.51, read 0.219 /
+0.233, 0.288 / 0.339, 0.487 / 0.666, 0.268 / 0.283 and 2.373 / 2.882 on Metal and
+0.194 / 0.213, 0.221 / 0.248, 0.235 / 0.408, 0.151 / 0.232 and 2.215 / 2.498 on
+Vulkan. The rows agree to within a fifth across the three pairs of runs and are
+not to be leaned on more closely than that.
+
+What the rows say. The 1 MB read is about a quarter of a millisecond, a quarter
+of the bound of design 10.3, so the bytes of the tick's readback call for no
+fallback (fewer merge fields per tick). The cost is in the call, not in the
+bytes: a read costs about 0.15 ms whatever it reads (2.356 ms / 16 = 0.147 ms
+for 64 KB on Metal, 0.138 ms on Vulkan; 0.154 to 0.171 ms for 27 KB in section
+(c)) and 0.07 to 0.09 ms more per megabyte on Metal ((0.490 - 0.270) / 3 MB and
+(0.270 - 0.204) / 0.75 MB), about 0.02 ms on Vulkan; a megabyte in sixteen
+buffers costs nine to ten times the megabyte in one. A tick's readback of one
+`buffer_get_data` per field (design 7.2: the merge's slot arrays, the velocity
+field, the escaped sums, the spigot sums and the flag, some fifteen buffers)
+would cost about 2.2 ms, above the 2 ms G6 allows the readback and the merge
+together, where the same fields in one buffer of a megabyte cost about 0.3 ms:
+the per-tick readback is best packed into one buffer by its last GPU stage
+(liquids plan Task 21). A range of a large buffer reads for about the price of a buffer of
+the range's size, so the particle buffer can be read by its live count.
+
 ## Probe 4: the liquids' 64-by-32 routine (gpu_liquid_math.gd, windowed)
 
 Date: 2026-11-02 (liquids plan Task 2), the same machine and build, macOS 27.2.0
@@ -280,7 +334,11 @@ godot --path . -d --rendering-driver vulkan --script tests/perf/exact_arith/gpu_
 Run from `/Users/zholobov/src/gd-alchemy-proto`. The `-d` runs are the
 warning-cleanliness runs; the plain `cpu_throughput.gd` run is the timing of
 record. The GPU probes open a window and quit themselves (exit 0); the two
-`gpu_liquid_math.gd` lines are probe 4's, run on 2026-11-02.
+`gpu_liquid_math.gd` lines are probe 4's, run on 2026-11-02. The two
+`gpu_integer.gd` lines were run again on 2026-11-11 for section (e) of probe 3
+(sections (a) to (d) repeated their results: 1995 and 449 modulo mismatches on
+Metal, none on Vulkan, the determinism hashes equal); the `-d` run printed no
+WARNING and no SCRIPT ERROR line.
 
 ## Facts established
 
@@ -311,6 +369,8 @@ this build (Godot 4.6.2.stable.official editor binary, a debug build).
 22. `RenderingServer.get_video_adapter_driver_info()` is not a method in 4.6.2; `OS.get_video_adapter_driver_info()` returns an empty array on macOS.
 23. (Probe 4, 2026-11-02.) The liquids' shared integer routines of `liquid_math.glsl` (the 32-round restoring 64-by-32 division, the two-word multiply-then-divide, the oriented divisions, the two-word add with its carry test, and `imulExtended` as `mul64`) matched their GDScript twin `LiquidMath` word for word in 15432 of 15432 comparisons under both Metal and Vulkan/MoltenVK, the carry across words with a negative term included (396 rows).
 24. (Probe 4, section (h), 2026-11-02, liquids plan Task 3.) `div_oriented64`, the two-word oriented division (the negation across the words with its borrow, then `udiv64_32`, the sign restored), matched the twin's native 64-bit law (`div_oriented_i64` on the joined value) in 1037 of 1037 words under both drivers, 508 negative numerators among the rows and the borrow-free negation (a zero low word) among them; the whole probe 16469 of 16469.
+25. (Probe 3, section (e), 2026-11-11, liquids plan Task 17; macOS 27.2.1, the machine at a load average of 2.) `buffer_get_data` of a whole storage buffer on an idle local device costs, mean of 20 reads, 0.20 ms at 256 KB, 0.27 ms at 1 MB and 0.49 ms at 4 MB on Metal (max 0.21, 0.31 and 0.68) and 0.19, 0.22 and 0.28 ms on Vulkan/MoltenVK (max 0.30, 0.27 and 0.47); a 256 KB range of the 4 MB buffer reads in 0.27 ms (Metal) and 0.17 ms (Vulkan); every read returned the bytes written.
+26. (The same section.) The cost of a read is mostly the call: one megabyte read as 16 buffers of 64 KB costs 2.36 ms on Metal and 2.21 ms on Vulkan for the 16 reads, 0.147 and 0.138 ms a read, nine to ten times the megabyte read as one buffer.
 
 ## Not measured (stated for scope only)
 

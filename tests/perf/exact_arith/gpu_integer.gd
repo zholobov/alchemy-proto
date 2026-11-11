@@ -12,6 +12,11 @@ extends SceneTree
 ##       then GL_ARB_gpu_shader_int64) on 1024 pairs
 ##   (c) dispatch cost of the int32 diffusion kernel on 96x72
 ##   (d) determinism: 50 GPU ticks against the same kernel in GDScript
+##   (e) readback cost (liquids design 2026-11-02, 10.3; plan Task 17):
+##       buffer_get_data of 256 KB, 1 MB and 4 MB buffers, of a 256 KB
+##       range of the 4 MB one, and of 1 MB held as 16 buffers of 64 KB,
+##       20 reads each, mean and max, with a GATE line for the 1 MB read
+##       against 1 ms
 
 const DIR := "res://tests/perf/exact_arith/"
 const NPAIRS32 := 4096
@@ -43,6 +48,20 @@ const SLOT_NAMES32: Array[String] = [
 	"imulExtended msb", "imulExtended lsb", "u >> 3", "s >> 3",
 ]
 const SLOT_NAMES64: Array[String] = ["mul", "div", "mod", "add"]
+## Section (e): the buffer sizes read back, in bytes, the reads timed per
+## size, the size the gate judges with its bound in milliseconds (liquids
+## design 10.3: above it the tick reads fewer merge fields), the range
+## read out of the largest buffer, and the number of buffers the gate's
+## size is split into for the last row (a tick's readback is one read per
+## buffer, design 7.2, so the cost of a read that is not its bytes shows
+## there).
+const READ_SIZES: Array[int] = [262_144, 1_048_576, 4_194_304]
+const READS := 20
+const READ_GATE_BYTES := 1_048_576
+const READ_GATE_MS := 1.0
+const RANGE_BYTES := 262_144
+const RANGE_OFFSET := 1_048_576
+const SPLIT_BUFFERS := 16
 
 var rd: RenderingDevice
 
@@ -59,6 +78,7 @@ func _init() -> void:
 	_probe_int32()
 	_probe_int64()
 	_probe_dispatch_and_determinism()
+	_probe_readback()
 	rd.free()
 	rd = null
 	print("=== done ===")
@@ -585,3 +605,94 @@ func _probe_dispatch_and_determinism() -> void:
 	print("  hash(): gpu %d cpu %d | FNV-1a 64: gpu %s cpu %s" % [hash(gpu_bytes), hash(cpu_bytes), _hex64(gpu_fnv), _hex64(cpu_fnv)])
 	print("RESULT determinism: hashes %s, bytes equal %s" % ["MATCH" if gpu_fnv == cpu_fnv and hash(gpu_bytes) == hash(cpu_bytes) else "DIFFER", gpu_bytes == cpu_bytes])
 	_free_all([set_ab, set_ba, pipeline, shader, buf_a, buf_b])
+
+
+# --- (e) readback cost --------------------------------------------------------
+
+func _pattern_bytes(size: int) -> PackedByteArray:
+	## size bytes of int32 words, word i holding i, so that a read of
+	## another range or of stale data differs from what was written.
+	var words := PackedInt32Array()
+	words.resize(size / 4)
+	for i in range(words.size()):
+		words[i] = i
+	return words.to_byte_array()
+
+
+func _time_reads(buffer: RID, offset: int, size: int, expected: PackedByteArray) -> Array:
+	## READS timed buffer_get_data calls of size bytes at offset, after one
+	## untimed call: [mean ms, max ms, min ms, bad reads]. Every read is
+	## compared with the bytes written, outside the timing.
+	var bad := 0 if rd.buffer_get_data(buffer, offset, size) == expected else 1
+	var total := 0
+	var worst := 0
+	var best := -1
+	for _k in range(READS):
+		var t0 := Time.get_ticks_usec()
+		var data := rd.buffer_get_data(buffer, offset, size)
+		var dt := Time.get_ticks_usec() - t0
+		total += dt
+		worst = maxi(worst, dt)
+		best = dt if best < 0 else mini(best, dt)
+		if data != expected:
+			bad += 1
+	return [total / 1000.0 / READS, worst / 1000.0, best / 1000.0, bad]
+
+
+func _time_split_reads() -> Array:
+	## READS timed rounds, after one untimed round, of one buffer_get_data
+	## per buffer over SPLIT_BUFFERS buffers that hold READ_GATE_BYTES
+	## between them: [mean ms, max ms, min ms, bad reads] per round.
+	var part_size := READ_GATE_BYTES / SPLIT_BUFFERS
+	var bytes := _pattern_bytes(part_size)
+	var buffers: Array[RID] = []
+	for _b in range(SPLIT_BUFFERS):
+		buffers.append(_buffer(bytes))
+	var bad := 0
+	var total := 0
+	var worst := 0
+	var best := -1
+	for k in range(READS + 1):
+		var t0 := Time.get_ticks_usec()
+		var datas: Array[PackedByteArray] = []
+		for buffer in buffers:
+			datas.append(rd.buffer_get_data(buffer))
+		var dt := Time.get_ticks_usec() - t0
+		for data in datas:
+			if data != bytes:
+				bad += 1
+		if k > 0:
+			total += dt
+			worst = maxi(worst, dt)
+			best = dt if best < 0 else mini(best, dt)
+	_free_all(buffers)
+	return [total / 1000.0 / READS, worst / 1000.0, best / 1000.0, bad]
+
+
+func _probe_readback() -> void:
+	print("--- (e) readback cost: buffer_get_data, %d reads per size after one untimed read ---" % READS)
+	var parts := PackedStringArray()
+	var gate_mean := -1.0
+	var gate_max := -1.0
+	for size in READ_SIZES:
+		var bytes := _pattern_bytes(size)
+		var buf := _buffer(bytes)
+		var whole := _time_reads(buf, 0, size, bytes)
+		print("  %7d bytes: mean %.3f ms, max %.3f ms, min %.3f ms, bad reads %d" % [size, whole[0], whole[1], whole[2], whole[3]])
+		parts.append("%d bytes mean %.3f max %.3f" % [size, whole[0], whole[1]])
+		if size == READ_GATE_BYTES:
+			gate_mean = whole[0]
+			gate_max = whole[1]
+		if size == READ_SIZES[READ_SIZES.size() - 1]:
+			var part := _time_reads(buf, RANGE_OFFSET, RANGE_BYTES, bytes.slice(RANGE_OFFSET, RANGE_OFFSET + RANGE_BYTES))
+			print("  %7d bytes at offset %d of the %d-byte buffer: mean %.3f ms, max %.3f ms, min %.3f ms, bad reads %d" % [
+				RANGE_BYTES, RANGE_OFFSET, size, part[0], part[1], part[2], part[3]])
+			parts.append("%d of %d bytes mean %.3f max %.3f" % [RANGE_BYTES, size, part[0], part[1]])
+		_free_all([buf])
+	var split := _time_split_reads()
+	print("  %7d bytes as %d buffers of %d: mean %.3f ms, max %.3f ms, min %.3f ms for the %d reads, bad reads %d" % [
+		READ_GATE_BYTES, SPLIT_BUFFERS, READ_GATE_BYTES / SPLIT_BUFFERS, split[0], split[1], split[2], SPLIT_BUFFERS, split[3]])
+	parts.append("%d bytes in %d buffers mean %.3f max %.3f" % [READ_GATE_BYTES, SPLIT_BUFFERS, split[0], split[1]])
+	print("RESULT readback: %s (ms)" % " | ".join(parts))
+	print("GATE readback of %d bytes within %.1f ms (mean): %s (mean %.3f ms, max %.3f ms)" % [
+		READ_GATE_BYTES, READ_GATE_MS, "PASS" if gate_mean >= 0.0 and gate_mean <= READ_GATE_MS else "FAIL", gate_mean, gate_max])
