@@ -6,13 +6,15 @@ extends RefCounted
 ## substep"; exact S6; plan Task 17). compare tells whether two
 ## LiquidStates, the twin's and the one LiquidGpuSolver.download_state
 ## read back, are the same word for word, and names the first difference;
-## device_or_skip is the gate of every GPU test, the counted SKIP of a
-## headless run; pattern_state is the fixture that tells every buffer and
-## every index apart. All three walk the one list the GPU solver's buffers
-## are built from (LiquidGpuSolver.buffer_rows, SCALARS, SPIGOT_KEYS and
-## SHAPE), so an array the state gains is compared as soon as it has its
-## line there. Not a test: no test_ prefix, and tests/unit/
-## test_liquid_gpu_frame.gd proves compare on states it must tell apart.
+## copy_of is the copy a twin's stage runs on while the GPU's runs on the
+## upload (plan Task 18); device_or_skip is the gate of every GPU test,
+## the counted SKIP of a headless run; pattern_state is the fixture that
+## tells every buffer and every index apart. All four walk the one list
+## the GPU solver's buffers are built from (LiquidGpuSolver.buffer_rows,
+## SCALARS, SPIGOT_KEYS and SHAPE), so an array the state gains is
+## compared and copied as soon as it has its line there. Not a test: no
+## test_ prefix, and tests/unit/test_liquid_gpu_frame.gd proves compare on
+## states it must tell apart and copy_of on a state it must not share.
 
 ## The SKIP result's msg: it begins with SKIP, the integration runner's
 ## rule, and says how to run the test.
@@ -67,6 +69,25 @@ static func compare(twin: LiquidState, gpu: LiquidState) -> String:
 				if a[i] != b[i]:
 					return "%s[%d]: twin %d, gpu %d" % [array_name, i, a[i], b[i]]
 	return "equal"
+
+
+static func copy_of(s: LiquidState) -> LiquidState:
+	## A state equal to s that shares nothing with it (plan Task 18: "run
+	## the twin's stage on a copy and the GPU's on the uploaded copy"): the
+	## shape, every array of the one list duplicated (a PackedInt32Array
+	## assigned whole would be the same array, and the copy would follow
+	## every later store of the original), the scalars, and the spigot's
+	## dictionary duplicated. compare(s, copy_of(s)) reads "equal", and a
+	## stage run on the copy leaves s as it was.
+	var c := LiquidState.new(s.width, s.height, s.sub_cap)
+	for row in LiquidGpuSolver.buffer_rows(s.width, s.height, s.sub_cap, LiquidGpuSolver.capacity_of(s.width, s.height)):
+		var array_name: String = row[0]
+		var held: PackedInt32Array = s.get(array_name)
+		c.set(array_name, held.duplicate())
+	for key in LiquidGpuSolver.SCALARS:
+		c.set(key, s.get(key))
+	c.spigot = s.spigot.duplicate()
+	return c
 
 
 static func device_or_skip() -> Dictionary:

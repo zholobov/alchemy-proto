@@ -74,10 +74,13 @@ const STAMP_PREFIX := "// include-hash "
 ## a module without one. A module holds what its stage can execute: the
 ## compiler leaves out a function nothing calls (measured: a float
 ## function planted in the include and called by no one adds no float
-## type), which is why the routines' fixture calls every routine.
-const SPIRV_MAGIC := 0x07230203
-const SPIRV_HEADER_WORDS := 5
-const SPIRV_OP_TYPE_FLOAT := 22
+## type), which is why the routines' fixture calls every routine. The
+## scan and its constants are the loader's (LiquidShaders.
+## spirv_float_types, plan Task 18): the guard reads the modules the
+## import compiled and the loader the module it compiles at run time,
+## with the one function.
+const SPIRV_MAGIC := LiquidShaders.SPIRV_MAGIC
+const SPIRV_OP_TYPE_FLOAT := LiquidShaders.SPIRV_OP_TYPE_FLOAT
 const TEST_DIR := "res://tests/unit/"
 ## Display code converts to float at its boundary: the renderer, the
 ## inspector and the sandbox. Every other file under src/cells is update
@@ -186,6 +189,7 @@ static func run_tests() -> Array:
 		_test_no_floats_in_update_path(),
 		_test_liquids_shaders_integer_only(),
 		_test_liquids_spirv_no_float_type(),
+		_test_liquids_shared_functions_one_text(),
 		_test_no_tolerances_in_cell_tests(),
 		_test_integer_division_off_no_warning_ignore(),
 	]
@@ -336,30 +340,6 @@ static func scan_shaders(dir_path: String, patterns: PackedStringArray) -> Dicti
 	return {"found": found, "scanned": scanned}
 
 
-static func spirv_float_types(bytecode: PackedByteArray) -> int:
-	## The number of float types a SPIR-V module declares, its OpTypeFloat
-	## instructions, found by walking the instructions from the sixth word
-	## by their lengths, so that an operand that happens to read as the
-	## opcode is not an instruction; -1 when the bytes are no module: fewer
-	## than the header's five words, not whole words, another magic number,
-	## or an instruction whose length is 0 or runs past the end.
-	if bytecode.size() < SPIRV_HEADER_WORDS * 4 or bytecode.size() % 4 != 0:
-		return -1
-	var words := bytecode.to_int32_array()
-	if words[0] & 0xFFFFFFFF != SPIRV_MAGIC:
-		return -1
-	var count := 0
-	var i := SPIRV_HEADER_WORDS
-	while i < words.size():
-		var length := (words[i] >> 16) & 0xFFFF
-		if length == 0 or i + length > words.size():
-			return -1
-		if words[i] & 0xFFFF == SPIRV_OP_TYPE_FLOAT:
-			count += 1
-		i += length
-	return count
-
-
 static func _error_line(text: String) -> String:
 	## The line of an error text that says what is wrong: the first that
 	## holds ERROR (the compiler's own lines), else the first that is not
@@ -398,7 +378,7 @@ static func module_findings(file: RDShaderFile, label: String) -> PackedStringAr
 		elif spirv.bytecode_compute.is_empty():
 			found.append("%s: holds no compute module" % named)
 		else:
-			var floats := spirv_float_types(spirv.bytecode_compute)
+			var floats := LiquidShaders.spirv_float_types(spirv.bytecode_compute)
 			if floats < 0:
 				found.append("%s: its compute module is not SPIR-V" % named)
 			elif floats > 0:
@@ -432,6 +412,74 @@ static func glsl_functions(text: String) -> PackedStringArray:
 		var found := definition.search(code)
 		if found != null:
 			names.append(found.get_string(1))
+	return names
+
+
+static func glsl_function_texts(text: String) -> Dictionary:
+	## The top-level functions a GLSL text defines, name -> the
+	## definition's text: from the line that opens it (glsl_functions'
+	## shape) to the first line after it that is a closing brace alone, or
+	## that opening line alone when it ends on a closing brace (a function
+	## of one line); the lines as they are, comments included, without
+	## their trailing blanks.
+	var texts := {}
+	var definition := RegEx.create_from_string("^(?:void|bool|int|uint|[iub]vec[234])\\s+(\\w+)\\s*\\(")
+	var lines := text.split("\n")
+	var codes := glsl_code_lines(text)
+	var n := 0
+	while n < lines.size():
+		var found := definition.search(codes[n])
+		if found == null:
+			n += 1
+			continue
+		var held := PackedStringArray([lines[n].strip_edges(false, true)])
+		var last := n
+		if not codes[n].strip_edges().ends_with("}"):
+			last = n + 1
+			while last < lines.size():
+				held.append(lines[last].strip_edges(false, true))
+				if codes[last].strip_edges(false, true) == "}":
+					break
+				last += 1
+		texts[found.get_string(1)] = "\n".join(held)
+		n = last + 1
+	return texts
+
+
+static func shared_function_faults(texts_by_file: Dictionary) -> PackedStringArray:
+	## "name is defined in a and b with two texts" for every function,
+	## main aside, that two of the given GLSL texts (file name -> text)
+	## define differently, each pair of files once, the files in the
+	## dictionary's order.
+	var faults := PackedStringArray()
+	var first_file := {}
+	var first_text := {}
+	for file_name: String in texts_by_file:
+		var functions := glsl_function_texts(texts_by_file[file_name])
+		for function_name: String in functions:
+			if function_name == "main":
+				continue
+			if not first_file.has(function_name):
+				first_file[function_name] = file_name
+				first_text[function_name] = functions[function_name]
+			elif functions[function_name] != first_text[function_name]:
+				faults.append("%s is defined in %s and %s with two texts" % [function_name, first_file[function_name], file_name])
+	return faults
+
+
+static func shared_function_names(texts_by_file: Dictionary) -> PackedStringArray:
+	## The functions, main aside, that more than one of the given GLSL
+	## texts define, sorted.
+	var seen := {}
+	for file_name: String in texts_by_file:
+		for function_name: String in glsl_function_texts(texts_by_file[file_name]):
+			if function_name != "main":
+				seen[function_name] = int(seen.get(function_name, 0)) + 1
+	var names := PackedStringArray()
+	for function_name: String in seen:
+		if int(seen[function_name]) > 1:
+			names.append(function_name)
+	names.sort()
 	return names
 
 
@@ -789,12 +837,12 @@ static func _test_liquids_spirv_no_float_type() -> Dictionary:
 	var header_and_a_byte := _spirv([])
 	header_and_a_byte.append(0)
 	var counts: Array[int] = [
-		spirv_float_types(_spirv([])), spirv_float_types(_spirv(int_type)), spirv_float_types(_spirv(int_type + float_type)),
-		spirv_float_types(_spirv(float_type + double_type)), spirv_float_types(_spirv(int_type + constant)),
-		spirv_float_types(_spirv(int_type + constant + float_type)),
-		spirv_float_types(PackedByteArray()), spirv_float_types(PackedInt32Array([SPIRV_MAGIC, 0x00010000, 0, 10]).to_byte_array()),
-		spirv_float_types(header_and_a_byte), spirv_float_types(PackedInt32Array([0x03022307, 0x00010000, 0, 10, 0]).to_byte_array()),
-		spirv_float_types(_spirv([SPIRV_OP_TYPE_FLOAT, 2, 32])), spirv_float_types(_spirv([(5 << 16) | SPIRV_OP_TYPE_FLOAT, 2, 32])),
+		LiquidShaders.spirv_float_types(_spirv([])), LiquidShaders.spirv_float_types(_spirv(int_type)), LiquidShaders.spirv_float_types(_spirv(int_type + float_type)),
+		LiquidShaders.spirv_float_types(_spirv(float_type + double_type)), LiquidShaders.spirv_float_types(_spirv(int_type + constant)),
+		LiquidShaders.spirv_float_types(_spirv(int_type + constant + float_type)),
+		LiquidShaders.spirv_float_types(PackedByteArray()), LiquidShaders.spirv_float_types(PackedInt32Array([SPIRV_MAGIC, 0x00010000, 0, 10]).to_byte_array()),
+		LiquidShaders.spirv_float_types(header_and_a_byte), LiquidShaders.spirv_float_types(PackedInt32Array([0x03022307, 0x00010000, 0, 10, 0]).to_byte_array()),
+		LiquidShaders.spirv_float_types(_spirv([SPIRV_OP_TYPE_FLOAT, 2, 32])), LiquidShaders.spirv_float_types(_spirv([(5 << 16) | SPIRV_OP_TYPE_FLOAT, 2, 32])),
 	]
 	var expected_counts: Array[int] = [0, 0, 1, 2, 0, 1, -1, -1, -1, -1, -1, -1]
 
@@ -897,6 +945,67 @@ static func _test_liquids_spirv_no_float_type() -> Dictionary:
 		str(expected_counts), cases.size(), checked.size(), SHADER_DIR, str(counts), wrong.size(), "; ".join(wrong), str(text_passes),
 		str(routines), found.size(), "; ".join(found), str(checked)]
 	return H.result("guard_liquids_spirv_no_float_type", ok, msg)
+
+
+static func _test_liquids_shared_functions_one_text() -> Dictionary:
+	## One rule, one text (liquids plan Task 18). A stage is one file and
+	## GLSL has no call across files; the stages' one include holds the
+	## shared integer routines, which read no buffer. So a function of the
+	## twin that two stages need and that reads a stage's buffers, or that
+	## the twin keeps in a stage's class, is written in each stage that
+	## uses it: LiqWallZero's kept, side_type and v_kept in liq_wall_zero
+	## and in liq_gravity ("the faces are exactly the v faces stage 4
+	## kept, read by stage 4's own predicate"), LiquidState's
+	## cell_of_particle in liq_cell_lists and liq_p2g, and the two-word
+	## shift shr64 and the product mul_shr where a stage floors a product
+	## past a word. This guard holds every such function to one text: a
+	## function, main aside, that more than one stage of
+	## src/shaders/liquids defines has the same definition in each, line
+	## for line, so a change to the rule in one stage fails until it is
+	## made in the others. The reader proves itself on texts written
+	## here: glsl_function_texts reads a function of several lines to its
+	## closing brace, a function of one line, and not a definition inside
+	## a comment; two files that define `kept` alike have no fault; with
+	## `||` turned into `&&` in the second the fault names the function
+	## and both files; a third file that differs is named against the
+	## first; main may differ; a function only one file defines is no
+	## business of the guard. And the real directory: no fault, and kept
+	## and shr64 are among the functions the stages share (the guard has
+	## something to hold). Break: change kept in liq_gravity alone, or
+	## give liq_divergence a shr64 of its own.
+	var kept := "bool kept(int a, int b) {\n    return (a == 1 || b == 1) && a != 2 && b != 2;\n}\n"
+	var one_line := "uint one() { return 1u; }\n"
+	var a := "// bool hidden(int a) {\n" + kept + one_line + "void main() {\n    int n = 1;\n}\n"
+	var b := kept + "void main() {\n    int n = 2;\n}\nint alone(int x) {\n    return x;\n}\n"
+	var b_other := b.replace("||", "&&")
+	var cases: Array[Array] = []
+	var read := glsl_function_texts(a)
+	var read_names := PackedStringArray()
+	for function_name: String in read:
+		read_names.append(function_name)
+	cases.append(["the functions of a text", ["kept", "one", "main"], read_names])
+	cases.append(["a function of several lines", [kept.strip_edges()], [read.get("kept", "")]])
+	cases.append(["a function of one line", [one_line.strip_edges()], [read.get("one", "")]])
+	cases.append(["two files alike", [], shared_function_faults({"a.glsl": a, "b.glsl": b})])
+	cases.append(["the second file differs", ["kept is defined in a.glsl and b.glsl with two texts"], shared_function_faults({"a.glsl": a, "b.glsl": b_other})])
+	cases.append(["a third file differs", ["kept is defined in a.glsl and c.glsl with two texts"],
+		shared_function_faults({"a.glsl": a, "b.glsl": b, "c.glsl": b_other})])
+	cases.append(["the functions two files share", ["kept"], shared_function_names({"a.glsl": a, "b.glsl": b})])
+	var stages := {}
+	for file_name in _files(SHADER_DIR, STAGE_EXTENSION):
+		stages[file_name] = FileAccess.get_file_as_string(SHADER_DIR + file_name)
+	var shared := shared_function_names(stages)
+	var found := shared_function_faults(stages)
+	var wrong := PackedStringArray()
+	for row in cases:
+		var expected := PackedStringArray(row[1])
+		var got := PackedStringArray(row[2])
+		if got != expected:
+			wrong.append("%s: expected %s, got %s" % [row[0], str(expected), str(got)])
+	var ok := wrong.is_empty() and found.is_empty() and shared.has("kept") and shared.has("shr64") and stages.size() > 0
+	var msg := "expected the %d cases of glsl_function_texts, shared_function_faults and shared_function_names as written, and no function that two of the %d stages of %s define with two texts, kept and shr64 among the functions they share; got %d wrong: %s; %d finding(s): %s; shared %s" % [
+		cases.size(), stages.size(), SHADER_DIR, wrong.size(), "; ".join(wrong), found.size(), "; ".join(found), str(shared)]
+	return H.result("guard_liquids_shared_functions_one_text", ok, msg)
 
 
 static func _test_no_tolerances_in_cell_tests() -> Dictionary:

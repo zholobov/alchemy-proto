@@ -7,8 +7,9 @@ extends RefCounted
 ## block, the upload's refusals, the solver without a device, the shader
 ## loader's splice, its rule for a stage's name and its reading of a
 ## compile's result, the parity harness
-## proving itself on states it must tell apart (as the static guards prove
-## themselves on fixtures) and the integration runner's SKIP accounting
+## proving itself on states it must tell apart and on a copy that must
+## share nothing (as the static guards prove themselves on fixtures), the
+## tests' error counter and the integration runner's SKIP accounting
 ## and its list. The round trip through a real device is
 ## tests/integration/liquids/test_liquid_gpu_smoke.gd, windowed.
 ## Every expected value is an integer or a string, compared by equality
@@ -19,6 +20,7 @@ const L := preload("res://tests/unit/liquid_test_helpers.gd")
 const RUNNER := preload("res://tests/integration/run_integration_tests.gd")
 
 const MATH_PATH := "res://src/shaders/liquids/liquid_math.glslinc"
+const SHADER_DIR := "res://src/shaders/liquids/"
 const INTEGRATION_DIR := "res://tests/integration/"
 const LEGACY_TEST := "res://tests/integration/test_rb_obstacle_mask.gd"
 const SMOKE_TEST := "res://tests/integration/liquids/test_liquid_gpu_smoke.gd"
@@ -34,8 +36,12 @@ static func run_tests() -> Array:
 		_test_shaders_splice_text(),
 		_test_shaders_stage_name_plain(),
 		_test_shaders_compile_fault(),
+		_test_shaders_bindings_of(),
+		_test_shaders_stage_texts_agree(),
+		_test_dispatches_and_groups(),
 		_test_parity_pattern_state_distinct(),
 		_test_parity_compare_first_difference(),
+		_test_parity_copy_shares_nothing(),
 		_test_parity_device_or_skip_result(),
 		_test_integration_runner_counts_skips(),
 		_test_integration_runner_lists_every_test(),
@@ -447,6 +453,17 @@ static func _compiled(bytecode: PackedByteArray, compile_error: String) -> RDSha
 	return spirv
 
 
+static func _module(float_types: int) -> PackedByteArray:
+	## A SPIR-V module by hand: the header's five words (the magic number,
+	## version 1.0, generator 0, bound 10, schema 0), an OpTypeInt (4 << 16
+	## | 21 with its id, width 32 and signedness 1) and `float_types`
+	## OpTypeFloat instructions (3 << 16 | 22 with an id and the width 32).
+	var words := PackedInt32Array([LiquidShaders.SPIRV_MAGIC, 0x00010000, 0, 10, 0, (4 << 16) | 21, 1, 32, 1])
+	for n in range(float_types):
+		words.append_array(PackedInt32Array([(3 << 16) | LiquidShaders.SPIRV_OP_TYPE_FLOAT, 2 + n, 32]))
+	return words.to_byte_array()
+
+
 static func _test_shaders_compile_fault() -> Dictionary:
 	## What compile_stage makes a shader of (Task 17's fix round 1, the
 	## review's M2): a compiled compute module and nothing else.
@@ -458,7 +475,18 @@ static func _test_shaders_compile_fault() -> Dictionary:
 	## does not report: it compiles nothing from an empty source text, says
 	## nothing and makes a valid shader with no stage of the result
 	## (measured windowed, where the smoke test holds that compile_stage
-	## gives no shader for such a text and says so). The two texts with no
+	## gives no shader for such a text and says so). And the module must
+	## be integer (design P8; plan Task 18): the loader refuses what the
+	## static guard refuses, by the guard's own scan
+	## (LiquidShaders.spirv_float_types), so that a stage compiled at run
+	## time from any text cannot run float arithmetic. Modules by hand
+	## (_module: the header's five words, an OpTypeInt and as many
+	## OpTypeFloat as asked): none is no fault; one reads "declares 1 float
+	## type(s) (OpTypeFloat) in its SPIR-V: a stage of the solver is
+	## integer GLSL", two "declares 2"; four bytes that are no module read
+	## "compiled to bytes that are no SPIR-V module" (a float type cannot
+	## be ruled out of what cannot be walked); and an error comes first
+	## whatever the bytes hold. The two texts with no
 	## source in them, the empty text and a header line alone, splice to
 	## the empty text; a header line with its line break splices to that
 	## break, which the compiler is given and rejects. The compiler's text
@@ -467,25 +495,363 @@ static func _test_shaders_compile_fault() -> Dictionary:
 	## suite's log must not hold that word, so that a search of the log for
 	## it finds errors alone (Task 17's fix round 2, N6). Break: test the
 	## error alone (an empty text is a shader), test the bytes first (a
-	## module with an error passes), or leave the compiler's text out.
-	var module := PackedByteArray([3, 2, 35, 7])
+	## module with an error passes), leave the compiler's text out, or
+	## leave the float scan out of the loader (a float module is a shader).
+	var module := _module(0)
 	var compiler := "Failed parse:\n0:9: 'y' : undeclared identifier \n"
 	var got: PackedStringArray = [
 		LiquidShaders.compile_fault(_compiled(module, "")),
 		LiquidShaders.compile_fault(_compiled(PackedByteArray(), compiler)),
 		LiquidShaders.compile_fault(_compiled(module, compiler)),
 		LiquidShaders.compile_fault(_compiled(PackedByteArray(), "")),
+		LiquidShaders.compile_fault(_compiled(_module(1), "")),
+		LiquidShaders.compile_fault(_compiled(_module(2), "")),
+		LiquidShaders.compile_fault(_compiled(PackedByteArray([3, 2, 35, 7]), "")),
+		LiquidShaders.compile_fault(_compiled(_module(1), compiler)),
 	]
 	var expected: PackedStringArray = ["", "does not compile:\n" + compiler, "does not compile:\n" + compiler,
-		"compiled to no compute module: its source text is empty"]
+		"compiled to no compute module: its source text is empty",
+		"declares 1 float type(s) (OpTypeFloat) in its SPIR-V: a stage of the solver is integer GLSL",
+		"declares 2 float type(s) (OpTypeFloat) in its SPIR-V: a stage of the solver is integer GLSL",
+		"compiled to bytes that are no SPIR-V module", "does not compile:\n" + compiler]
 	var routines := "uint one() { return 1u; }\n"
 	var spliced: PackedStringArray = [LiquidShaders.splice("", routines), LiquidShaders.splice("#[compute]", routines),
 		LiquidShaders.splice("#[compute]\n", routines)]
 	var expected_spliced: PackedStringArray = ["", "", "\n"]
 	var ok := got == expected and spliced == expected_spliced
-	var msg := "expected the faults %s of a module, an error, a module with an error and neither, and the texts `` and `#[compute]` spliced to the empty text and the header line with its break to the break, %s; got %s and %s" % [
+	var msg := "expected the faults %s of an integer module, an error, a module with an error, neither, a module with one float type, with two, four bytes that are no module and a float module with an error, and the texts `` and `#[compute]` spliced to the empty text and the header line with its break to the break, %s; got %s and %s" % [
 		JSON.stringify(expected), JSON.stringify(expected_spliced), JSON.stringify(got), JSON.stringify(spliced)]
 	return H.result("shaders_compile_fault", ok, msg)
+
+
+static func _stage_files_on_disk() -> PackedStringArray:
+	## The names, without the extension, of the stage files (.glsl) of the
+	## solver's shader directory, sorted.
+	var names := PackedStringArray()
+	var dir := DirAccess.open(SHADER_DIR)
+	if dir == null:
+		return names
+	for file_name in dir.get_files():
+		if file_name.ends_with(LiquidShaders.STAGE_EXTENSION):
+			names.append(file_name.trim_suffix(LiquidShaders.STAGE_EXTENSION))
+	names.sort()
+	return names
+
+
+static func _test_shaders_bindings_of() -> Dictionary:
+	## What a stage binds is read from its own text (plan Task 18): the
+	## solver builds a stage's uniform set from LiquidShaders.bindings_of,
+	## so the stage's declarations are the one list of its buffers. A
+	## buffer is declared on one line of one of two shapes: an array,
+	## `layout(set = 0, binding = N, std430) restrict [readonly ]buffer
+	## Name { int array_name[]; };`, bound under the array's name, and the
+	## scalars' block, whose first line is `layout(set = 0, binding = N,
+	## std430) restrict [readonly ]buffer Scalars {`, bound under
+	## "scalars". A text with the scalars at binding 0, cell_start at 2 and,
+	## indented and read-only, the particles at 1, its push block, its
+	## local size and a declaration inside a comment: the names by binding
+	## are scalars, particles, cell_start and there is no fault. The
+	## faults, one text each: a declaration without std430 (its line, 2, is
+	## named and quoted), a uint array, two arrays in one block and set 1
+	## (none is one of the two shapes); binding 1 declared twice; cell_start
+	## bound twice; bindings 0 and 2 with 1 missing; no buffer at all; each
+	## gives no names. And the real stages: every file of the solver's
+	## STAGE_FILES reads without a fault, binds only arrays the solver has
+	## a buffer for (the names of buffer_rows and "scalars"), and those
+	## files are exactly the .glsl files of src/shaders/liquids, so the
+	## solver compiles every stage there is and the guards walk every
+	## stage the solver compiles. Break: read a declaration inside a
+	## comment, take the block's name for the array's, accept any line
+	## that names a binding (a float buffer is bound), or let two
+	## bindings share a number.
+	var head := "#[compute]\n#version 450\nlayout(local_size_x = 64, local_size_y = 1, local_size_z = 1) in;\nlayout(push_constant, std430) uniform Constants {\n    int width;\n} k;\n"
+	var scalars := "layout(set = 0, binding = 0, std430) restrict readonly buffer Scalars {\n    int live; int flag;\n} sc;\n"
+	var cells := "layout(set = 0, binding = 2, std430) restrict buffer CellStart { int cell_start[]; };\n"
+	var particles := "    layout(set = 0, binding = 1, std430) restrict readonly buffer Particles { int particles[]; };  \n"
+	var body := "void main() {}\n"
+	var good := head + scalars + "// layout(set = 0, binding = 9, std430) restrict buffer Old { int old[]; };\n" + cells + particles + body
+	var shape := "declares a buffer on its line %d in neither of the shapes the loader reads: `%s`"
+	var texts: Array[String] = [
+		good,
+		"#version 450\nlayout(set = 0, binding = 0) buffer P { int particles[]; };\n",
+		"layout(set = 0, binding = 0, std430) restrict buffer P { uint particles[]; };\n",
+		"layout(set = 0, binding = 0, std430) restrict buffer P { int a[]; int b[]; };\n",
+		"layout(set = 1, binding = 0, std430) restrict buffer P { int particles[]; };\n",
+		head + scalars + cells.replace("binding = 2", "binding = 1") + particles + body,
+		head + scalars + cells + cells.replace("binding = 2", "binding = 1") + body,
+		head + scalars + cells + body,
+		head + body,
+	]
+	var expected_faults: Array[String] = [
+		"",
+		shape % [2, "layout(set = 0, binding = 0) buffer P { int particles[]; };"],
+		shape % [1, "layout(set = 0, binding = 0, std430) restrict buffer P { uint particles[]; };"],
+		shape % [1, "layout(set = 0, binding = 0, std430) restrict buffer P { int a[]; int b[]; };"],
+		shape % [1, "layout(set = 1, binding = 0, std430) restrict buffer P { int particles[]; };"],
+		"declares binding 1 twice (line 11)",
+		"binds `cell_start` twice (line 11)",
+		"declares 2 buffers whose bindings are not 0 to 1: binding 1 is missing",
+		"declares no buffer",
+	]
+	var faults: Array[String] = []
+	var named: Array[int] = []
+	for text in texts:
+		faults.append(LiquidShaders.binding_fault(text))
+		named.append(LiquidShaders.bindings_of(text).size())
+	var good_names := LiquidShaders.bindings_of(good)
+	var buffers := {LiquidShaders.SCALARS_NAME: true}
+	for row in LiquidGpuSolver.buffer_rows(3, 2, 2, LiquidGpuSolver.capacity_of(3, 2)):
+		buffers[row[0]] = true
+	var wrong := PackedStringArray()
+	var bound := 0
+	for file_name in LiquidGpuSolver.STAGE_FILES:
+		var text := FileAccess.get_file_as_string(SHADER_DIR + file_name + LiquidShaders.STAGE_EXTENSION)
+		var fault := LiquidShaders.binding_fault(text)
+		if text.is_empty() or fault != "":
+			wrong.append("%s: %s" % [file_name, "cannot be read" if text.is_empty() else fault])
+		for array_name in LiquidShaders.bindings_of(text):
+			bound += 1
+			if not buffers.has(array_name):
+				wrong.append("%s binds `%s`, which is no buffer of the solver" % [file_name, array_name])
+	var listed := PackedStringArray(LiquidGpuSolver.STAGE_FILES)
+	listed.sort()
+	var ok := (faults == expected_faults and named == [3, 0, 0, 0, 0, 0, 0, 0, 0] and good_names == PackedStringArray(["scalars", "particles", "cell_start"])
+		and wrong.is_empty() and bound > 0 and listed == _stage_files_on_disk() and listed.size() > 0)
+	var msg := "expected the names [scalars, particles, cell_start] of the text that declares them at bindings 0, 1 and 2, the faults %s of the nine texts with 3 names for the first and none for the others, every stage file of the solver read without a fault and binding only the solver's buffers, and the solver's stage files to be the .glsl files of %s; got %s, faults %s, names %s, wrong %s, %d buffers bound by the stages, the solver's files %s and the directory's %s" % [
+		JSON.stringify(expected_faults), SHADER_DIR, str(good_names), JSON.stringify(faults), str(named), str(wrong), bound, str(listed),
+		str(_stage_files_on_disk())]
+	return H.result("shaders_bindings_of", ok, msg)
+
+
+static func _block_names(text: String, opening: String, closing: String) -> PackedStringArray:
+	## The `int name;` members between the line that begins with `opening`
+	## (blanks aside) and the line that begins with `closing`, in order;
+	## empty when the text has no such block.
+	var names := PackedStringArray()
+	var member := RegEx.create_from_string("\\bint (\\w+);")
+	var inside := false
+	for line in text.split("\n"):
+		var stripped := line.strip_edges()
+		if not inside:
+			inside = stripped.begins_with(opening)
+			continue
+		if stripped.begins_with(closing):
+			return names
+		for found in member.search_all(stripped):
+			names.append(found.get_string(1))
+	return PackedStringArray()
+
+
+static func _stage_text_faults(text: String, known: Dictionary, local_size: String, parts: int) -> PackedStringArray:
+	## What a stage's text holds that is not the solver's (the checks of
+	## shaders_stage_texts_agree on one text): a push block whose members
+	## are not PUSH_FIELDS in order; a scalars' block, when there is one,
+	## whose members are not the scalars' buffer's words in order; a
+	## constant that is not written `const int NAME = <integer>;`, or whose
+	## name is no constant of `known`, or whose value is not that
+	## constant's; a local size that is not `local_size`; and a file of
+	## more than one part that never reads k.part, or one of a single part
+	## that does.
+	var faults := PackedStringArray()
+	if _block_names(text, "layout(push_constant, std430) uniform Constants {", "} k;") != LiquidGpuSolver.PUSH_FIELDS:
+		faults.append("the push block's members are not the solver's")
+	var scalars := PackedStringArray(LiquidGpuSolver.SCALARS)
+	for key in LiquidGpuSolver.SPIGOT_KEYS:
+		scalars.append("spigot_" + key)
+	scalars.append("listed")
+	var declared := false
+	for line in text.split("\n"):
+		declared = declared or line.contains("buffer Scalars {")
+	if declared and _block_names(text, "layout(set = 0, binding", "} sc;") != scalars:
+		faults.append("the scalars' block's members are not the scalars' buffer's words")
+	var literal := RegEx.create_from_string("^const int (\\w+) = (-?\\d+);$")
+	var size_line := RegEx.create_from_string("^layout\\(local_size_x = (\\d+), local_size_y = (\\d+), local_size_z = 1\\) in;$")
+	var sizes := PackedStringArray()
+	for line in text.split("\n"):
+		var stripped := line.strip_edges()
+		var size_found := size_line.search(stripped)
+		if size_found != null:
+			sizes.append("%s, %s" % [size_found.get_string(1), size_found.get_string(2)])
+		if not stripped.begins_with("const "):
+			continue
+		var found := literal.search(stripped)
+		if found == null:
+			faults.append("`%s` is not `const int NAME = <integer>;`" % stripped)
+		elif not known.has(found.get_string(1)):
+			faults.append("%s is no constant of the solver" % found.get_string(1))
+		elif int(known[found.get_string(1)]) != int(found.get_string(2)):
+			faults.append("%s is %s, the solver's is %d" % [found.get_string(1), found.get_string(2), int(known[found.get_string(1)])])
+	if sizes != PackedStringArray([local_size]):
+		faults.append("the local size is %s, its dispatches cover %s" % [str(sizes), local_size])
+	if text.contains("k.part") != (parts > 1):
+		faults.append("it has %d part(s) and %s k.part" % [parts, "reads" if text.contains("k.part") else "does not read"])
+	return faults
+
+
+static func _test_shaders_stage_texts_agree() -> Dictionary:
+	## Every stage file declares the solver's words as the solver has them
+	## (plan Task 18). GLSL has no way to share a declaration between the
+	## stages but an include, and the stages' one include holds routines;
+	## so each stage declares the push block, the scalars' block and the
+	## scales and offsets it uses, and this test holds every such line to
+	## the one place the solver keeps it: the push block's members are
+	## LiquidGpuSolver.PUSH_FIELDS in order (28, the words of push_words);
+	## the scalars' block, where a stage has one, lists the scalars'
+	## buffer's words in order (SCALARS, the spigot's keys as spigot_<key>,
+	## listed); every constant is written `const int NAME = <integer>;`
+	## and NAME is a constant of FixedMath, LiquidConstants or LiqP2g with
+	## that value, so that an offset or a scale cannot differ between the
+	## twin and a stage; the local size is the one its dispatches cover
+	## (16, 16 for a stage over the nodes, 64, 1 for one over particles,
+	## entries or one group: LiquidGpuSolver.dispatches_of, GRID_GROUP and
+	## LINE_GROUP); a file reads k.part exactly when it holds more than
+	## one part; and the word a dispatch sets for its part (PUSH_PART_WORD)
+	## is the field named part, 0 in push_words. The checker proves itself
+	## on a text that is right and on
+	## that text with one fault at a time: a member of the push block
+	## renamed, the scalars' block cut short, POS_ONE written 65535, a
+	## constant the solver does not have, a constant written as an
+	## expression, the local size of the other shape, k.part read by a
+	## file of one part. Break: declare the push block's words in another
+	## order in one stage, give a stage another W_AMOUNT, or dispatch a
+	## 16 by 16 stage in rows of 64.
+	var known := {}
+	for source: Script in [FixedMath, LiquidConstants, LiqP2g]:
+		var constants := source.get_script_constant_map()
+		for constant_name: String in constants:
+			if constants[constant_name] is int:
+				known[constant_name] = constants[constant_name]
+	var fields := "    int " + "; int ".join(LiquidGpuSolver.PUSH_FIELDS) + ";\n"
+	var right := ("#[compute]\n#version 450\nlayout(local_size_x = 16, local_size_y = 16, local_size_z = 1) in;\n"
+		+ "layout(push_constant, std430) uniform Constants {\n" + fields + "} k;\n"
+		+ "layout(set = 0, binding = 0, std430) restrict readonly buffer Scalars {\n    int live; int flag; int spigot_amount; int spigot_energy;\n"
+		+ "    int spigot_on; int spigot_x_q; int spigot_y_q; int spigot_vel_x_q; int spigot_vel_y_q;\n"
+		+ "    int spigot_substance; int spigot_rate_q; int spigot_carry; int listed;\n} sc;\n"
+		+ "const int POS_ONE = 65536;\nconst int W_AMOUNT = 6;\nvoid main() {}\n")
+	var mutated: Array[String] = [
+		right,
+		right.replace("int height;", "int tall;"),
+		right.replace(" int listed;", ""),
+		right.replace("POS_ONE = 65536", "POS_ONE = 65535"),
+		right.replace("W_AMOUNT = 6", "W_WEIGHT = 6"),
+		right.replace("POS_ONE = 65536", "POS_ONE = 1 << 16"),
+		right.replace("local_size_x = 16, local_size_y = 16", "local_size_x = 64, local_size_y = 1"),
+		right.replace("void main() {}", "void main() { int n = k.part; }"),
+	]
+	var expected: Array[String] = [
+		"",
+		"the push block's members are not the solver's",
+		"the scalars' block's members are not the scalars' buffer's words",
+		"POS_ONE is 65535, the solver's is 65536",
+		"W_WEIGHT is no constant of the solver",
+		"`const int POS_ONE = 1 << 16;` is not `const int NAME = <integer>;`",
+		"the local size is [\"64, 1\"], its dispatches cover 16, 16",
+		"it has 1 part(s) and reads k.part",
+	]
+	var proven: Array[String] = []
+	for text in mutated:
+		proven.append("; ".join(_stage_text_faults(text, known, "16, 16", 1)))
+	var names := PackedStringArray(LiquidGpuSolver.SUBSTEP_STAGES)
+	names.append_array(PackedStringArray(["liq_cell_scatter", "liq_cell_sort"]))
+	var parts := {}
+	var covers := {}
+	for stage_name in names:
+		for row in LiquidGpuSolver.dispatches_of(stage_name):
+			var file_name: String = row[0]
+			var part: int = row[1]
+			var over: int = row[2]
+			parts[file_name] = maxi(int(parts.get(file_name, 0)), part + 1)
+			var size := "%d, %d" % [LiquidGpuSolver.GRID_GROUP, LiquidGpuSolver.GRID_GROUP] if over == LiquidGpuSolver.OVER_NODES else "%d, 1" % LiquidGpuSolver.LINE_GROUP
+			if covers.has(file_name) and covers[file_name] != size:
+				size = "two shapes"
+			covers[file_name] = size
+	var wrong := PackedStringArray()
+	var constants_read := 0
+	for file_name in LiquidGpuSolver.STAGE_FILES:
+		var text := FileAccess.get_file_as_string(SHADER_DIR + file_name + LiquidShaders.STAGE_EXTENSION)
+		constants_read += text.count("\nconst int ")
+		for fault in _stage_text_faults(text, known, str(covers.get(file_name, "no dispatch")), int(parts.get(file_name, 0))):
+			wrong.append("%s: %s" % [file_name, fault])
+	var part_word := LiquidGpuSolver.PUSH_FIELDS.find("part")
+	var ok := (proven == expected and wrong.is_empty() and constants_read > 0 and known.size() > 0
+		and LiquidGpuSolver.PUSH_FIELDS.size() == LiquidGpuSolver.push_words(3, 2, 9, 96, 1).size()
+		and part_word == LiquidGpuSolver.PUSH_PART_WORD and LiquidGpuSolver.push_words(3, 2, 9, 96, 1)[part_word] == 0)
+	var msg := "expected the checker's faults %s on a right text and seven wrong ones, as many push fields as push words, the field `part` at the word a dispatch sets (%d) and 0 there in push_words, and no fault in the %d stage files of the solver (%d constants read against %d of the twin's); got %s, %d fields for %d words, `part` at %d, wrong %s" % [
+		JSON.stringify(expected), LiquidGpuSolver.PUSH_PART_WORD, LiquidGpuSolver.STAGE_FILES.size(), constants_read, known.size(),
+		JSON.stringify(proven), LiquidGpuSolver.PUSH_FIELDS.size(), LiquidGpuSolver.push_words(3, 2, 9, 96, 1).size(), part_word, str(wrong)]
+	return H.result("shaders_stage_texts_agree", ok, msg)
+
+
+static func _test_dispatches_and_groups() -> Dictionary:
+	## The stages as dispatches (plan Task 18; exact S1). The stages of a
+	## substep that are built, LiquidGpuSolver.SUBSTEP_STAGES, are the
+	## twin's first ten classes in the driver's order: clear, the cell
+	## lists, particle to grid, normalise, mass (3b), density (3c), wall
+	## zero, save, gravity, divergence. dispatches_of gives each its
+	## dispatches as [stage file, part, what the dispatch covers]: the cell
+	## lists are five, the file liq_cell_lists' four parts (the entries of
+	## cell_start zeroed, the particles counted, the prefix sum by one
+	## group, the particles scattered) and liq_cell_sort over the nodes;
+	## the mass is part 1 of liq_p2g over the particles and the density
+	## part 1 of liq_normalise over the nodes, the two classes ruling R24
+	## split off sharing the files they came from; the scatter and the
+	## sort are stages of their own for the parity harness; a name that is
+	## no stage has no dispatch. Every stage file is dispatched and
+	## nothing else is, and every part is one the solver has a push block
+	## for (under PARTS). groups_of: the nodes of a 16x12 grid are 17 by 13,
+	## two groups of 16 by one; of 96x72, 97 by 73, seven by five; of
+	## 15x15, 16 by 16, one group; 61 particles are one group of 64, 64 one,
+	## 65 two and none still one (the device refuses a dispatch of no
+	## group); the 193 entries of a 16x12 grid's cell_start are four
+	## groups, the 64 of a 9x7 grid one and the 65 of an 8x8 grid two; a
+	## serial walk is one group. Break: run the density before the mass,
+	## dispatch the sort before the scatter, cover the cells instead of
+	## the nodes (the last row of v faces is never written), or round a
+	## group count down.
+	var expected_stages := PackedStringArray(["liq_clear", "liq_cell_lists", "liq_p2g", "liq_normalise", "liq_mass", "liq_density",
+		"liq_wall_zero", "liq_save_vel", "liq_gravity", "liq_divergence"])
+	var nodes := LiquidGpuSolver.OVER_NODES
+	var particles := LiquidGpuSolver.OVER_PARTICLES
+	var entries := LiquidGpuSolver.OVER_ENTRIES
+	var one := LiquidGpuSolver.OVER_ONE
+	var scatter := [["liq_cell_lists", 0, entries], ["liq_cell_lists", 1, particles], ["liq_cell_lists", 2, one], ["liq_cell_lists", 3, particles]]
+	var expected_rows := {
+		"liq_clear": [["liq_clear", 0, nodes]], "liq_cell_scatter": scatter, "liq_cell_sort": [["liq_cell_sort", 0, nodes]],
+		"liq_cell_lists": scatter + [["liq_cell_sort", 0, nodes]], "liq_p2g": [["liq_p2g", 0, particles]],
+		"liq_normalise": [["liq_normalise", 0, nodes]], "liq_mass": [["liq_p2g", 1, particles]], "liq_density": [["liq_normalise", 1, nodes]],
+		"liq_wall_zero": [["liq_wall_zero", 0, nodes]], "liq_save_vel": [["liq_save_vel", 0, nodes]], "liq_gravity": [["liq_gravity", 0, nodes]],
+		"liq_divergence": [["liq_divergence", 0, nodes]], "liq_no_such_stage": [], "": [],
+	}
+	var wrong := PackedStringArray()
+	var files := {}
+	for stage_name: String in expected_rows:
+		var rows := LiquidGpuSolver.dispatches_of(stage_name)
+		if rows != expected_rows[stage_name]:
+			wrong.append("%s: %s" % [stage_name, str(rows)])
+		for row in rows:
+			files[row[0]] = true
+			var part: int = row[1]
+			if part < 0 or part >= LiquidGpuSolver.PARTS:
+				wrong.append("%s: part %d is not one of the solver's %d push blocks" % [stage_name, part, LiquidGpuSolver.PARTS])
+	var dispatched := PackedStringArray(files.keys())
+	dispatched.sort()
+	var listed := PackedStringArray(LiquidGpuSolver.STAGE_FILES)
+	listed.sort()
+	var groups: Array = [
+		LiquidGpuSolver.groups_of(nodes, 16, 12, 61), LiquidGpuSolver.groups_of(nodes, 96, 72, 0), LiquidGpuSolver.groups_of(nodes, 15, 15, 0),
+		LiquidGpuSolver.groups_of(particles, 16, 12, 61), LiquidGpuSolver.groups_of(particles, 16, 12, 64),
+		LiquidGpuSolver.groups_of(particles, 16, 12, 65), LiquidGpuSolver.groups_of(particles, 16, 12, 0),
+		LiquidGpuSolver.groups_of(entries, 16, 12, 61), LiquidGpuSolver.groups_of(entries, 9, 7, 0), LiquidGpuSolver.groups_of(entries, 8, 8, 0),
+		LiquidGpuSolver.groups_of(one, 16, 12, 61),
+	]
+	var expected_groups: Array = [PackedInt32Array([2, 1]), PackedInt32Array([7, 5]), PackedInt32Array([1, 1]),
+		PackedInt32Array([1, 1]), PackedInt32Array([1, 1]), PackedInt32Array([2, 1]), PackedInt32Array([1, 1]),
+		PackedInt32Array([4, 1]), PackedInt32Array([1, 1]), PackedInt32Array([2, 1]), PackedInt32Array([1, 1])]
+	var ok := (LiquidGpuSolver.SUBSTEP_STAGES == expected_stages and wrong.is_empty() and dispatched == listed and listed.size() > 0
+		and groups == expected_groups)
+	var msg := "expected the substep's stages %s, the dispatches of the fourteen names as written, every stage file dispatched and no other (%s), and the groups %s; got the stages %s, wrong %s, dispatched %s, groups %s" % [
+		str(expected_stages), str(listed), str(expected_groups), str(LiquidGpuSolver.SUBSTEP_STAGES), str(wrong), str(dispatched), str(groups)]
+	return H.result("gpu_dispatches_and_groups", ok, msg)
 
 
 static func _test_parity_pattern_state_distinct() -> Dictionary:
@@ -634,6 +1000,55 @@ static func _test_parity_compare_first_difference() -> Dictionary:
 	var msg := "expected the %d cases (twelve by hand, one per array of the list, one per scalar, one per spigot key, and equal again at the end) each reported as written; got %d cases, %d wrong: %s" % [
 		12 + rows.size() + LiquidGpuSolver.SCALARS.size() + LiquidGpuSolver.SPIGOT_KEYS.size() + 1, cases.size(), wrong.size(), "; ".join(wrong)]
 	return H.result("parity_compare_first_difference", ok, msg)
+
+
+static func _test_parity_copy_shares_nothing() -> Dictionary:
+	## The copy a twin's stage runs on (plan Task 18: the twin's stage on a
+	## copy, the GPU's on the uploaded copy): LiquidParity.copy_of gives a
+	## state equal to its argument, shape, scalars, spigot and every array
+	## of the one list, that shares no array and no dictionary with it. On
+	## a pattern state (3x2, 2 ids, 5 particles, 7 listed, seed 11: no
+	## array empty, no scalar at its default): the copy compares "equal";
+	## then every array of the copy in turn has its last word's lowest bit
+	## flipped, and the original still compares "equal" with a second
+	## pattern state of the same seed while the copy reads that array's
+	## name; the copy's live raised by one, its flag turned and its spigot
+	## switched off and given another carry leave the original's as they
+	## were. Break: assign the arrays instead of duplicating them (the
+	## first flip is seen in the original), share the spigot's dictionary,
+	## or leave an array or a scalar out of the copy.
+	var x := LiquidParity.pattern_state(3, 2, 2, 5, 7, 11)
+	var same := LiquidParity.pattern_state(3, 2, 2, 5, 7, 11)
+	var y := LiquidParity.copy_of(x)
+	var equal_at_first := LiquidParity.compare(x, y)
+	var rows := LiquidGpuSolver.buffer_rows(3, 2, 2, LiquidGpuSolver.capacity_of(3, 2))
+	var shared := PackedStringArray()
+	var unseen := PackedStringArray()
+	for row in rows:
+		var array_name: String = row[0]
+		var values: PackedInt32Array = y.get(array_name)
+		var last := values.size() - 1
+		if last < 0:
+			unseen.append(array_name)
+			continue
+		var kept := values[last]
+		values[last] = kept ^ 1
+		y.set(array_name, values)
+		if LiquidParity.compare(same, x) != "equal":
+			shared.append(array_name)
+		if not LiquidParity.compare(x, y).begins_with("%s[%d]:" % [array_name, last]):
+			unseen.append(array_name)
+		values[last] = kept
+		y.set(array_name, values)
+	y.live += 1
+	y.flag = 1 - y.flag
+	y.spigot["on"] = false
+	y.spigot["carry"] = int(y.spigot["carry"]) + 1
+	var scalars := LiquidParity.compare(same, x)
+	var ok := equal_at_first == "equal" and shared.is_empty() and unseen.is_empty() and scalars == "equal" and rows.size() > 0
+	var msg := "expected the copy of a pattern state to compare equal, a word flipped in each of the copy's %d arrays to be seen in the copy and not in the original, and the copy's live, flag and spigot changed with the original still equal to a second pattern state; got `%s`, arrays shared with the original %s, flips not seen in the copy %s, the original after the scalars `%s`" % [
+		rows.size(), equal_at_first, str(shared), str(unseen), scalars]
+	return H.result("parity_copy_shares_nothing", ok, msg)
 
 
 static func _test_parity_device_or_skip_result() -> Dictionary:

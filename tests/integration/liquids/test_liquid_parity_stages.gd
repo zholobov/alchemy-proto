@@ -1,0 +1,947 @@
+class_name TestLiquidParityStages
+extends RefCounted
+## Integration test, windowed (liquids design 2026-11-02, sections 6.1, 8
+## and 9: P3, T8 and its "debugging switch [that] reads back and compares
+## every buffer"; exact S6; plan Task 18): the GLSL stages of a substep
+## against the twin's, word for word, on the same states. Headless there
+## is no device and the test is skipped with a counted SKIP line
+## (LiquidParity.device_or_skip), never a silent pass. No hash and no
+## figure of any scene is pinned: every comparison is LiquidParity.compare
+## of the twin's state with the one read back from the GPU.
+##
+## The reference. twin_stages lists the twin's stages of a substep in the
+## driver's order (LiquidTwinSolver._run_substep), each with the name the
+## GPU solver gives the stage. The solver's own list of the stages it has
+## (LiquidGpuSolver.SUBSTEP_STAGES) must be the first names of that list:
+## the stages compared are the ones the solver says it runs, so a stage a
+## later task adds joins every clause below by its line in the solver.
+## That the list is the driver's is held too: for every scene the twin's
+## tick is run twice, by the driver (run_substeps, its skip off) and by
+## the list on a copy, and the two states compare equal after each of the
+## twelve substeps.
+##
+## The states (prepare). Six scenes, each a cell tick with a twin solver
+## taken at a hash point, the twelve substeps of that tick giving twelve
+## inputs (the state a substep's stage 1 starts from, the spigot's stage
+## already run when the spigot is on):
+##   golden_tick_5      the golden scene (LiquidTestHelpers.golden_setup)
+##                      at the hash point of tick 5, the spigot on;
+##   fill_pouring       the scenario suite's spigot fill at tick 9, the
+##                      last tick the spigot is on, more water than the
+##                      golden scene ever holds;
+##   bubble_rising      its steam bubble in the calm pool, at tick 5, the
+##                      gas particle alive and on its way up;
+##   wash_sediment      its stream beside the sand pile at tick 9: sediment
+##                      particles, and the settled pile in the obstacle
+##                      mask;
+##   laid_on_mercury    its water laid on mercury at the tick of the
+##                      paint, tick 10, before the pool rests: two liquids;
+##   tall_pool          a 24x20 cauldron (more than one 16x16 workgroup in
+##                      each direction) with three rows of mercury and
+##                      three of water painted at tick 0, at tick 2: some
+##                      hundreds of particles of two liquids and the air
+##                      the fall trapped.
+## Five states laid by hand, one input each, every array the stages write
+## holding stale words (stale_scratch), on the grid's border as well:
+##   crowded            5x5 with a wall ring and every particle slot used:
+##                      three quarters of them in the centre cell, of four
+##                      substances and the three kinds, at the speed cap
+##                      in both signs, with energies that carry the cell's
+##                      sum past a word; around it, cells laid for each
+##                      way a minority particle can push (toward the
+##                      grid's edge, an obstacle, an AIR cell, a cell that
+##                      is not full, a full cell), particles on a face of
+##                      each lattice (the weight product of 2^32), in the
+##                      grid's corners (the clamps and the far face that
+##                      is skipped), in wall cells, a tie for a cell's
+##                      dominant substance, dead particles;
+##   one_cell           3x3 with every slot of the capacity in one cell of
+##                      the top row: a run as long as a run can be;
+##   edge_16            16x17 with no obstacle and particles along the
+##                      right column and the bottom row: the last node of
+##                      each row and the last entries of cell_start lie
+##                      past whole workgroups;
+##   empty              5x5 with a wall ring and no particle: the solver
+##                      before its first spawn, with everything stale to
+##                      clear and nothing to add;
+##   sandbox_laid       the sandbox's 96x72 vessel with its lower part
+##                      laid with particles, some tens of thousands: the
+##                      size the solver runs at.
+## A tally of what the twin's stages met on these states (seen) is the
+## vacuity guard: every branch named there occurs at least once.
+##
+## The clauses (check), each an equality, the message naming the scene,
+## the stage or substep and the first differing word:
+## 1. Stage by stage, on the first input of every scene and hand state:
+##    the twin's stage runs on a copy and the GPU's (run_stage) on the
+##    upload, and the two compare "equal" after every stage; after a
+##    difference the twin's state is uploaded again, so that each stage
+##    is judged on the twin's input and one failure does not hide the
+##    next.
+## 2. The substep, on all twelve inputs of every scene and on the hand
+##    states: run_substeps(k, 1) against the twin's stages run in order.
+## 3. Two substeps in one call, run_substeps(0, 2), and in two calls with
+##    nothing between them, each against the stages run twice: a second
+##    substep recorded behind a first in one submit, or submitted behind
+##    it, leaves what the twin leaves. (Stages 1 to 7 alone rebuild the
+##    grid from particles they do not move, so the twin's state after
+##    two runs is its state after one: the clause holds that a second
+##    run does no harm, and cannot tell whether it ran. The stages that
+##    move particles, plan Task 20's, will.)
+## 4. The cell lists. The scatter alone (the counts, the prefix sum and
+##    the unordered scatter) gives the twin's starts and, in every run,
+##    the twin's particles in some order; the sort alone, on lists whose
+##    every run was reversed, gives the twin's lists; both on the two
+##    hand states, whose longest runs are three quarters of a capacity
+##    of 400 and a whole capacity of 144 (the range row of the sort: a run
+##    is at most the particles there are, and the sort is correct and
+##    bounded for any such run). And on the stale starts those states are
+##    uploaded with, which are no prefix sum, the sort alone ends and
+##    writes nothing but list entries.
+## 5. The sandbox's size: one substep at 96x72, and the time the
+##    two-substep frame takes there, printed and not judged (plan Task
+##    22's gate).
+## 6. Nothing is logged by the engine from the first setup to the last
+##    cleanup, and every solver made is released.
+## Break: a stage's shader writes one word more or less than its twin,
+## rounds a signed quotient another way, drops a carry, reads a
+## neighbour's cell for its own, keeps a face the twin zeroes, sorts no
+## run, or runs its dispatches in another order.
+
+const L := preload("res://tests/unit/liquid_test_helpers.gd")
+const H := preload("res://tests/unit/cell_test_helpers.gd")
+const S := preload("res://tests/unit/test_liquid_scenarios.gd")
+const TEST_NAME := "liquid_parity_stages"
+
+const SUBSTEPS := LiquidConstants.SUBSTEPS_PER_TICK
+const POS_ONE := FixedMath.POS_ONE
+const ONE := FixedMath.FRAC_ONE
+## The seed of the hand states' hash draws.
+const HAND_SEED := 1811
+## The tall pool's grid and rows: mercury in every open cell of rows 15
+## to 17 and water in rows 11 to 13, a full cell each, painted at tick 0.
+const TALL_WIDTH := 24
+const TALL_HEIGHT := 20
+const TALL_MERCURY_ROWS: Array[int] = [15, 16, 17]
+const TALL_WATER_ROWS: Array[int] = [11, 12, 13]
+const TALL_TICK := 2
+## The ticks the scenario suite's scenes are taken at (their hash points).
+const GOLDEN_TICK := 5
+const FILL_TICK := 9
+const BUBBLE_AT_TICK := 5
+const WASH_TICK := 9
+## The sandbox's grid and the first row laid with particles.
+const SANDBOX_WIDTH := 96
+const SANDBOX_HEIGHT := 72
+const SANDBOX_TOP_ROW := 30
+## The frames the frame's time is taken over.
+const TIMED_FRAMES := 40
+## The most differences a message lists.
+const LISTED := 8
+## The twin's classes of stages 1 to 7 (with 3b and 3c): the tally of
+## what the stages met is read on the state after them.
+const SEEN_AFTER := 10
+## The arrays stages 1 to 7 write: a state laid by hand holds stale words
+## in every one of them (stale_scratch), as a state mid-run holds the
+## words of the substep before.
+const SCRATCH: PackedStringArray = ["u", "v", "u_old", "v_old", "acc_u_lo", "acc_u_hi", "acc_u_w", "acc_v_lo", "acc_v_hi", "acc_v_w",
+	"cell_amount_liquid", "cell_amount_all", "cell_mass_lo", "cell_mass_hi", "cell_energy_lo", "cell_energy_hi", "cell_visc_lo",
+	"cell_visc_hi", "cell_visc_w", "cell_sub_amount", "fill_liquid", "fill_all", "mass", "rho", "inv_rho", "type", "dominant", "div",
+	"cell_start", "changed"]
+## What the states must show the stages, each at least once (seen).
+const MUST_SEE: PackedStringArray = [
+	"a dead particle", "a gas particle", "a sediment particle", "a particle of its cell's majority",
+	"a supported minority particle", "an unsupported minority particle", "a particle in an obstacle cell",
+	"a FLUID cell above the target", "a FLUID cell under the target that is pulled on", "a FLUID cell at a free surface",
+	"an AIR cell that holds particles", "an obstacle cell", "a face sum past one word", "a negative face sum",
+	"a cell's energy past one word", "a run longer than MERGE_ABOVE", "a tie for a cell's dominant substance",
+	"a face with no weight", "a face the wall zero keeps", "a face the wall zero clears",
+	"a sinking minority in the bottom row", "a sinking minority over an obstacle", "a sinking minority over a cell that is not full",
+	"a sinking minority over a full cell", "a rising minority in the top row", "a rising minority under an obstacle",
+	"a rising condensed minority under an AIR cell", "a rising minority under a cell that is not full",
+	"a rising minority under a full cell", "a FLUID cell in the top row", "a FLUID cell under an obstacle and under the target",
+]
+
+
+static func run_test(_tree: SceneTree) -> Dictionary:
+	var skip := LiquidParity.device_or_skip()
+	if not skip.is_empty():
+		skip["name"] = TEST_NAME
+		return skip
+	return check(prepare())
+
+
+static func twin_stages() -> Array[Array]:
+	## The twin's stages of a substep in the driver's order
+	## (LiquidTwinSolver._run_substep, after the spigot's), [the stage's
+	## name on the GPU solver, the twin's call] each. Stage 12 is stage 4's
+	## pass again and carries its name.
+	return [
+		["liq_clear", func(s: LiquidState) -> void: LiqClear.run(s)],
+		["liq_cell_lists", func(s: LiquidState) -> void: LiqCellLists.run(s)],
+		["liq_p2g", func(s: LiquidState) -> void: LiqP2g.run(s)],
+		["liq_normalise", func(s: LiquidState) -> void: LiqNormalise.run(s)],
+		["liq_mass", func(s: LiquidState) -> void: LiqMass.run(s)],
+		["liq_density", func(s: LiquidState) -> void: LiqDensity.run(s)],
+		["liq_wall_zero", func(s: LiquidState) -> void: LiqWallZero.run(s)],
+		["liq_save_vel", func(s: LiquidState) -> void: LiqSaveVel.run(s)],
+		["liq_gravity", func(s: LiquidState) -> void: LiqGravity.run(s)],
+		["liq_divergence", func(s: LiquidState) -> void: LiqDivergence.run(s)],
+		["liq_jacobi", func(s: LiquidState) -> void: LiqJacobi.run(s, LiquidConstants.JACOBI_ITERATIONS)],
+		["liq_gradient", func(s: LiquidState) -> void: LiqGradient.run(s)],
+		["liq_extrapolate", func(s: LiquidState) -> void: LiqExtrapolate.run(s)],
+		["liq_viscosity", func(s: LiquidState) -> void: LiqViscosity.run(s)],
+		["liq_wall_zero", func(s: LiquidState) -> void: LiqWallZero.run(s)],
+		["liq_g2p", func(s: LiquidState) -> void: LiqG2p.run(s)],
+		["liq_buoyancy", func(s: LiquidState) -> void: LiqBuoyancy.run(s)],
+		["liq_advect", func(s: LiquidState) -> void: LiqAdvect.run(s)],
+		["liq_surface", func(s: LiquidState) -> void: LiqSurface.run(s)],
+	]
+
+
+static func stage_names(count: int) -> PackedStringArray:
+	## The names of the twin's first `count` stages.
+	var names := PackedStringArray()
+	var stages := twin_stages()
+	for k in range(mini(count, stages.size())):
+		var stage_name: String = stages[k][0]
+		names.append(stage_name)
+	return names
+
+
+static func run_twin_stages(s: LiquidState, count: int) -> void:
+	## Runs the twin's first `count` stages of a substep on s, in order.
+	var stages := twin_stages()
+	for k in range(mini(count, stages.size())):
+		var stage: Callable = stages[k][1]
+		stage.call(s)
+
+
+static func paint(tick: int, cell: int, sub: int, amount: int, own: int) -> Dictionary:
+	## One paint event as CellTick.apply_inputs takes it.
+	return {"tick": tick, "type": "paint", "cell": cell, "substance": sub, "amount": amount, "owner": own}
+
+
+static func scene_rows() -> Array[Array]:
+	## The six scenes, [name, the cell tick at its hash point] each: the
+	## golden scene and the scenario suite's four, built from that suite's
+	## own events and constants (its calm pool by its own builder, so that
+	## the scene is the suite's and not a copy of it), and the tall pool.
+	var rows: Array[Array] = []
+	var golden := L.golden_setup()
+	L.run_to_hash_point(golden, GOLDEN_TICK + 1)
+	rows.append(["golden_tick_5", golden])
+
+	var fill := L.cauldron(16, 12)
+	fill.apply_inputs([L.pour(0, L.GOLDEN_NOZZLE_X, true), L.pour(S.FILL_OFF_TICK, L.GOLDEN_NOZZLE_X, false)])
+	L.run_to_hash_point(fill, FILL_TICK + 1)
+	rows.append(["fill_pouring", fill])
+
+	var bubble: CellTick = S.calm_pool(16)
+	bubble.apply_inputs([paint(S.BUBBLE_TICK, S.WELL, H.STEAM, S.BUBBLE_AMOUNT, CellWorld.OWNER_GAS)])
+	L.run_to_hash_point(bubble, BUBBLE_AT_TICK + 1)
+	rows.append(["bubble_rising", bubble])
+
+	var wash := L.cauldron(16, 12)
+	wash.apply_inputs([paint(0, S.PILE_EDGE, H.SAND, ONE, CellWorld.OWNER_POWDER), paint(0, S.PILE_BACK, H.SAND, ONE, CellWorld.OWNER_POWDER),
+		L.pour(0, S.WASH_NOZZLE_X, true), L.pour(S.WASH_OFF_TICK, S.WASH_NOZZLE_X, false)])
+	L.run_to_hash_point(wash, WASH_TICK + 1)
+	rows.append(["wash_sediment", wash])
+
+	var laid := L.cauldron(16, 12)
+	var events := [paint(0, S.WELL, H.MERCURY, ONE, CellWorld.OWNER_LIQUID)]
+	for x in range(5, 12):
+		events.append(paint(0, laid.world.idx(x, S.FLOOR_ROW), H.MERCURY, ONE, CellWorld.OWNER_LIQUID))
+	for x in range(3, 14):
+		events.append(paint(S.LAID_TICK, laid.world.idx(x, S.FLOOR_ROW - 1), H.WATER, ONE, CellWorld.OWNER_LIQUID))
+	laid.apply_inputs(events)
+	L.run_to_hash_point(laid, S.LAID_TICK + 1)
+	rows.append(["laid_on_mercury", laid])
+
+	var tall := L.cauldron(TALL_WIDTH, TALL_HEIGHT)
+	var paints := []
+	for y: int in TALL_MERCURY_ROWS + TALL_WATER_ROWS:
+		var sub := H.MERCURY if TALL_MERCURY_ROWS.has(y) else H.WATER
+		for x in range(TALL_WIDTH):
+			var cell := tall.world.idx(x, y)
+			if tall.world.mask[cell] == CellWorld.MASK_OPEN:
+				paints.append(paint(0, cell, sub, ONE, CellWorld.OWNER_LIQUID))
+	tall.apply_inputs(paints)
+	L.run_to_hash_point(tall, TALL_TICK + 1)
+	rows.append(["tall_pool", tall])
+	return rows
+
+
+static func tick_inputs(scene_name: String, t: CellTick) -> Dictionary:
+	## The twelve inputs of the tick a scene stands at, and whether the
+	## list of twin_stages is the driver's: a copy of the twin's state is
+	## taken through the tick's substeps by the list (the spigot's stage
+	## first when the spigot is on, then every stage, then the flag's
+	## flip), the copy before stage 1 of each substep kept as an input,
+	## while the twin's own driver runs the same substep with its skip
+	## off; "driver" is "equal" when the two states compared equal after
+	## every substep, else the first difference.
+	var twin := t.solver as LiquidTwinSolver
+	twin.skip_enabled = false
+	var tick := t.tick_index - 1
+	var work := LiquidParity.copy_of(twin.state)
+	var inputs: Array[LiquidState] = []
+	var driver := "equal"
+	var all := twin_stages().size()
+	for k in range(SUBSTEPS):
+		var on: bool = work.spigot["on"]
+		if on:
+			LiqSpigot.run(work, tick, k, t.run_seed)
+		inputs.append(LiquidParity.copy_of(work))
+		run_twin_stages(work, all)
+		work.flag = 1 - work.flag
+		twin.run_substeps(k, 1)
+		var difference := LiquidParity.compare(twin.state, work)
+		if difference != "equal" and driver == "equal":
+			driver = "substep %d: %s" % [k, difference]
+	var settled_powder := 0
+	for c in range(t.world.cell_count):
+		if t.bridge.obstacle_mask[c] == 1 and t.world.mask[c] != CellWorld.MASK_WALL:
+			settled_powder += 1
+	var first := inputs[0]
+	var last := inputs[SUBSTEPS - 1]
+	return {"name": scene_name, "props": t.props, "run_seed": t.run_seed, "inputs": inputs, "driver": driver,
+		"moves": first.particles != last.particles or first.p != last.p, "settled_powder": settled_powder}
+
+
+static func hand_inputs(state_name: String, s: LiquidState) -> Dictionary:
+	## A state laid by hand as a scene of one input.
+	var inputs: Array[LiquidState] = [s]
+	return {"name": state_name, "props": L.props(), "run_seed": HAND_SEED, "inputs": inputs, "driver": "equal", "moves": true,
+		"settled_powder": 0}
+
+
+static func draw(a: int, b: int, modulus: int) -> int:
+	## The hand states' draw: FixedMath.hash32(HAND_SEED, a, b, 0) reduced
+	## to 0 .. modulus - 1.
+	return FixedMath.hash32(HAND_SEED, a, b, 0) % modulus
+
+
+static func crowded_state() -> LiquidState:
+	## The crowded state: a 5x5 grid with its wall ring (the fixture's
+	## state: the interior is the cells (1, 1) to (3, 3)) and every one of
+	## its 25 * MERGE_ABOVE = 400 particle slots in use. Laid by hand
+	## first, each group for a branch of the stages:
+	##   - the cells above and below the centre, (2, 1) and (2, 3): twenty
+	##     particles each of the four substances in turn, 20_000 to
+	##     119_999 a particle, about 1.4 cells: full cells for the centre's
+	##     minorities to push against;
+	##   - (1, 2): eight waters of 70_000 (FLUID, not full) with a mercury
+	##     particle (it sinks, and the cell below, (1, 3), is empty), a
+	##     steam bubble and an ash grain (they rise, and the cell above,
+	##     (1, 1), is not full);
+	##   - (3, 2): eight waters with an ash grain (the cell above, (3, 1),
+	##     is AIR: the grain is afloat) and a mercury particle;
+	##   - (3, 3): eight waters with a mercury particle over the floor
+	##     ring;
+	##   - (1, 1): four waters and four mercury particles of 65_536 each, a
+	##     tie for the dominant substance, in a cell that holds FLUID_FILL_Q
+	##     to the quantum (FLUID, and no AIR cell for the grains under it
+	##     to float against) under the ring and is not full (the density
+	##     correction pulls on it);
+	##   - (3, 1): two waters of 50_000 and a steam bubble under the ring
+	##     (an AIR cell);
+	##   - the wall cells (2, 4) and (2, 0): a water with a mercury
+	##     particle in the bottom row and a water with a steam bubble in
+	##     the top row (the cell below, or above, is off the grid);
+	##   - a particle on a u face and one on a v face of each lattice, both
+	##     fractions 0 (the weight product is 2^32), the four corners of
+	##     the grid and a particle near the middle of each side (the
+	##     samples clamp and the far faces are skipped), all inside wall
+	##     cells but the lattice ones.
+	## The rest of the slots, three quarters of the capacity, lie in the
+	## centre cell (2, 2) at drawn places, of water, mercury, steam as gas
+	## and sand as sediment in turn, each axis of the velocity at the cap
+	## with a drawn sign, 3000 to 4999 a particle (the cell holds about 1.2
+	## cells) with an energy of 2^24 and a little (the cell's energy sum
+	## passes 2^32); every tenth of them is dead.
+	var s := L.state(5, 5)
+	var water := H.WATER
+	var mercury := H.MERCURY
+	var liquid := LiquidConstants.KIND_LIQUID
+	var gas := LiquidConstants.KIND_GAS
+	var sediment := LiquidConstants.KIND_SEDIMENT
+	var subs: Array[int] = [water, mercury, H.STEAM, H.SAND]
+	var kinds: Array[int] = [liquid, liquid, gas, sediment]
+	var half := POS_ONE / 2
+	var edge := 5 * POS_ONE - 1
+	for column: int in [1, 3]:
+		for n in range(20):
+			var i := s.live
+			L.add(s, 2 * POS_ONE + draw(2, i, POS_ONE), column * POS_ONE + draw(3, i, POS_ONE),
+				draw(4, i, 4 * POS_ONE + 1) - 2 * POS_ONE, draw(5, i, 4 * POS_ONE + 1) - 2 * POS_ONE,
+				subs[n % 4], kinds[n % 4], 20_000 + draw(1, i, 100_000), 300_000 + draw(6, i, 1000))
+	# [cell x, cell y, substance, kind, amount] of the particles laid one by one, each at a drawn place in its cell.
+	var laid: Array[Array] = []
+	for cell: Array in [[1, 2], [3, 2], [3, 3]]:
+		for n in range(8):
+			laid.append([cell[0], cell[1], water, liquid, 70_000])
+	laid.append_array([[1, 2, mercury, liquid, 30_000], [1, 2, H.STEAM, gas, 20_000], [1, 2, H.ASH, sediment, 25_000],
+		[3, 2, H.ASH, sediment, 25_000], [3, 2, mercury, liquid, 30_000], [3, 3, mercury, liquid, 30_000]])
+	for n in range(8):
+		laid.append([1, 1, water if n % 2 == 0 else mercury, liquid, 65_536])
+	laid.append_array([[3, 1, water, liquid, 50_000], [3, 1, water, liquid, 50_000], [3, 1, H.STEAM, gas, 20_000],
+		[2, 4, water, liquid, 50_000], [2, 4, mercury, liquid, 10_000], [2, 0, water, liquid, 50_000], [2, 0, H.STEAM, gas, 10_000]])
+	for row in laid:
+		var i := s.live
+		var cx: int = row[0]
+		var cy: int = row[1]
+		var sub: int = row[2]
+		var kind: int = row[3]
+		var amount: int = row[4]
+		L.add(s, cx * POS_ONE + draw(2, i, POS_ONE), cy * POS_ONE + draw(3, i, POS_ONE), draw(4, i, 2 * POS_ONE + 1) - POS_ONE,
+			draw(5, i, 2 * POS_ONE + 1) - POS_ONE, sub, kind, amount, 280_000 + draw(6, i, 1000))
+	# [x, y, vel_x, vel_y] of the particles placed to the quantum.
+	var placed: Array[Array] = [
+		[3 * POS_ONE, 3 * POS_ONE + half, 70_000, -30_000], [3 * POS_ONE + half, 3 * POS_ONE, -70_000, 30_000],
+		[2 * POS_ONE, POS_ONE + half, 1, -1], [POS_ONE + half, 2 * POS_ONE, -1, 1],
+		[0, 0, 5000, 5000], [edge, 0, -5000, 5000], [0, edge, 5000, -5000], [edge, edge, -5000, -5000],
+		[100, 2 * POS_ONE + 7, 900, -900], [edge - 100, 2 * POS_ONE + 9, -900, 900],
+		[2 * POS_ONE + 11, 100, 800, 800], [2 * POS_ONE + 13, edge - 100, -800, -800],
+	]
+	for row in placed:
+		var x: int = row[0]
+		var y: int = row[1]
+		var vx: int = row[2]
+		var vy: int = row[3]
+		L.add(s, x, y, vx, vy, water, liquid, 50_000, 290_000)
+	var cap := LiquidConstants.VEL_CAP_Q
+	var n := 0
+	while s.live < LiquidGpuSolver.capacity_of(5, 5):
+		var i := s.live
+		var amount := 0 if n % 10 == 9 else 3000 + draw(1, i, 2000)
+		L.add(s, 2 * POS_ONE + draw(2, i, POS_ONE), 2 * POS_ONE + draw(3, i, POS_ONE),
+			cap if draw(4, i, 2) == 0 else -cap, cap if draw(5, i, 2) == 0 else -cap,
+			subs[n % 4], kinds[n % 4], amount, (1 << 24) + draw(6, i, 1000))
+		n += 1
+	return s
+
+
+static func one_cell_state() -> LiquidState:
+	## The longest run there can be: a 3x3 grid with no obstacle and all
+	## of its 9 * MERGE_ABOVE = 144 particle slots in the cell (1, 0), in
+	## the grid's top row (a FLUID cell with open sky above it), of water,
+	## at drawn places and drawn velocities up to a cell a tick, 7000
+	## quanta each (the cell holds 1_008_000, just under a cell).
+	var s := LiquidState.new(3, 3, L.props().size())
+	s.set_substance_table(L.props())
+	for i in range(LiquidGpuSolver.capacity_of(3, 3)):
+		L.add(s, POS_ONE + draw(7, i, POS_ONE), draw(8, i, POS_ONE), draw(9, i, 2 * POS_ONE + 1) - POS_ONE,
+			draw(10, i, 2 * POS_ONE + 1) - POS_ONE, H.WATER, LiquidConstants.KIND_LIQUID, 7000, 4000)
+	return s
+
+
+static func edge_state() -> LiquidState:
+	## The grid's far edges where a workgroup ends: a 16x17 grid with no
+	## obstacle (the nodes are 17 by 18, one more than a 16 by 16 group in
+	## each direction, and the 273 entries of cell_start are not whole
+	## groups of 64), with a particle of water in every cell of the right
+	## column and of the bottom row, at drawn places and velocities up to
+	## a cell a tick, 600_000 quanta in every other cell and 100_000 in
+	## the rest (FLUID and AIR cells in turn along both edges), and four
+	## particles on the grid's last quantum of each axis.
+	var s := LiquidState.new(16, 17, L.props().size())
+	s.set_substance_table(L.props())
+	var cells: Array[Array] = []
+	for y in range(17):
+		cells.append([15, y])
+	for x in range(15):
+		cells.append([x, 16])
+	for cell in cells:
+		var i := s.live
+		var cx: int = cell[0]
+		var cy: int = cell[1]
+		L.add(s, cx * POS_ONE + draw(15, i, POS_ONE), cy * POS_ONE + draw(16, i, POS_ONE), draw(17, i, 2 * POS_ONE + 1) - POS_ONE,
+			draw(18, i, 2 * POS_ONE + 1) - POS_ONE, H.WATER, LiquidConstants.KIND_LIQUID, 600_000 if i % 2 == 0 else 100_000, 300_000)
+	var last_x := 16 * POS_ONE - 1
+	var last_y := 17 * POS_ONE - 1
+	for corner: Array in [[last_x, POS_ONE / 2], [last_x, last_y], [POS_ONE / 2, last_y], [last_x, 9 * POS_ONE]]:
+		var x: int = corner[0]
+		var y: int = corner[1]
+		L.add(s, x, y, 40_000, 40_000, H.WATER, LiquidConstants.KIND_LIQUID, 50_000, 300_000)
+	return s
+
+
+static func stale_scratch(s: LiquidState) -> void:
+	## Gives a state laid by hand what a state mid-run has: words left by
+	## another substep in every array stages 1 to 7 write (SCRATCH), here
+	## hash draws, so that a stage that leaves a word unwritten, on the
+	## grid's border too, differs from the twin, which writes it. The
+	## lists are given five entries fewer than there are particles (three
+	## entries where there is no particle), drawn too, so that their
+	## length is not the one the stage must set.
+	for k in range(SCRATCH.size()):
+		var held: PackedInt32Array = s.get(SCRATCH[k])
+		for i in range(held.size()):
+			held[i] = FixedMath.hash32(HAND_SEED, 100 + k, i, 0)
+	s.cell_particles.resize(maxi(0, s.live - 5) if s.live > 0 else 3)
+	for i in range(s.cell_particles.size()):
+		s.cell_particles[i] = FixedMath.hash32(HAND_SEED, 99, i, 0)
+
+
+static func sandbox_state() -> LiquidState:
+	## The sandbox's size: the 96x72 iron vessel's wall mask as the
+	## obstacle mask and, in every open cell from row SANDBOX_TOP_ROW down,
+	## eight particles on the cell's grid of four columns and two rows,
+	## each moved by a drawn eighth of a cell at the most: mercury in the
+	## rows from 60 down and water above, an eighth of a cell each, with
+	## drawn velocities up to two cells a tick; every 97th particle is
+	## steam as gas, every 89th sand as sediment and every 101st dead.
+	var world := CellWorld.new(SANDBOX_WIDTH, SANDBOX_HEIGHT)
+	Vessel.build(world, H.IRON)
+	var s := LiquidState.new(SANDBOX_WIDTH, SANDBOX_HEIGHT, L.props().size())
+	s.set_substance_table(L.props())
+	for c in range(s.cell_count):
+		if world.mask[c] == CellWorld.MASK_WALL:
+			s.obstacle[c] = 1
+	var i := 0
+	for y in range(SANDBOX_TOP_ROW, SANDBOX_HEIGHT):
+		for x in range(SANDBOX_WIDTH):
+			if world.mask[world.idx(x, y)] != CellWorld.MASK_OPEN:
+				continue
+			for n in range(8):
+				var sub := H.MERCURY if y >= 60 else H.WATER
+				var kind := LiquidConstants.KIND_LIQUID
+				if i % 97 == 0:
+					sub = H.STEAM
+					kind = LiquidConstants.KIND_GAS
+				elif i % 89 == 0:
+					sub = H.SAND
+					kind = LiquidConstants.KIND_SEDIMENT
+				var px := x * POS_ONE + POS_ONE * (2 * (n % 4) + 1) / 8 + draw(11, i, POS_ONE / 8) - POS_ONE / 16
+				var py := y * POS_ONE + POS_ONE * (2 * (n / 4) + 1) / 4 + draw(12, i, POS_ONE / 8) - POS_ONE / 16
+				L.add(s, px, py, draw(13, i, 4 * POS_ONE + 1) - 2 * POS_ONE, draw(14, i, 4 * POS_ONE + 1) - 2 * POS_ONE,
+					sub, kind, 0 if i % 101 == 0 else ONE / 8, 600_064)
+				i += 1
+	return s
+
+
+static func seen_in(e: LiquidState, seen: Dictionary) -> void:
+	## Adds to `seen` what the twin's stages met on a state, read after
+	## its stages 1 to 7: per particle its kind, whether it is dead, in an
+	## obstacle cell, of its cell's majority, a supported minority or an
+	## unsupported one (the predicate of stage 3b) and, for a minority,
+	## which way it pushes and what it pushes toward (the grid's edge, an
+	## obstacle, an AIR cell for a condensed particle that rises, a cell
+	## that is not full, a full cell); per cell its type's branch of the
+	## density correction (above the target, pulled on, at a free
+	## surface, in the top row, under an obstacle), an AIR cell that holds
+	## particles, an obstacle, an
+	## energy sum past a word, a run longer than MERGE_ABOVE, a tie for
+	## the dominant substance; per face a sum past one word, a negative
+	## sum, no weight, and whether the wall zero keeps it.
+	for i in range(e.live):
+		if e.particle(i, LiquidConstants.W_AMOUNT) == 0:
+			_count(seen, "a dead particle")
+			continue
+		var kind := e.particle(i, LiquidConstants.W_KIND)
+		if kind == LiquidConstants.KIND_GAS:
+			_count(seen, "a gas particle")
+		elif kind == LiquidConstants.KIND_SEDIMENT:
+			_count(seen, "a sediment particle")
+		if e.obstacle[e.cell_of_particle(i)] == 1:
+			_count(seen, "a particle in an obstacle cell")
+		if LiqBuoyancy.is_majority(e, i):
+			_count(seen, "a particle of its cell's majority")
+			continue
+		_count(seen, "a supported minority particle" if LiqBuoyancy.supported(e, i) else "an unsupported minority particle")
+		var c := e.cell_of_particle(i)
+		var rho_self := e.substance_density[e.particle(i, LiquidConstants.W_SUBSTANCE)]
+		var rho_amb := e.substance_density[e.dominant[c]]
+		if rho_self > rho_amb:
+			var below := c + e.width
+			if below >= e.cell_count:
+				_count(seen, "a sinking minority in the bottom row")
+			elif e.obstacle[below] == 1:
+				_count(seen, "a sinking minority over an obstacle")
+			elif e.fill_all[below] < ONE:
+				_count(seen, "a sinking minority over a cell that is not full")
+			else:
+				_count(seen, "a sinking minority over a full cell")
+		elif rho_self < rho_amb:
+			var above := c - e.width
+			if above < 0:
+				_count(seen, "a rising minority in the top row")
+			elif e.obstacle[above] == 1:
+				_count(seen, "a rising minority under an obstacle")
+			elif kind != LiquidConstants.KIND_GAS and e.fill_all[above] < LiquidConstants.FLUID_FILL_Q:
+				_count(seen, "a rising condensed minority under an AIR cell")
+			elif e.fill_all[above] < ONE:
+				_count(seen, "a rising minority under a cell that is not full")
+			else:
+				_count(seen, "a rising minority under a full cell")
+	for c in range(e.cell_count):
+		if e.obstacle[c] == 1:
+			_count(seen, "an obstacle cell")
+		if e.type[c] == LiquidConstants.TYPE_FLUID:
+			if c < e.width:
+				_count(seen, "a FLUID cell in the top row")
+			elif e.obstacle[c - e.width] == 1 and e.fill_all[c] < ONE:
+				_count(seen, "a FLUID cell under an obstacle and under the target")
+			if e.fill_all[c] > ONE:
+				_count(seen, "a FLUID cell above the target")
+			elif e.fill_all[c] < ONE and LiqDivergence.at_free_surface(e, c):
+				_count(seen, "a FLUID cell at a free surface")
+			elif e.fill_all[c] < ONE:
+				_count(seen, "a FLUID cell under the target that is pulled on")
+		elif e.type[c] == LiquidConstants.TYPE_AIR and e.cell_amount_all[c] > 0:
+			_count(seen, "an AIR cell that holds particles")
+		if e.cell_energy_hi[c] != 0:
+			_count(seen, "a cell's energy past one word")
+		if e.cell_start[c + 1] - e.cell_start[c] > LiquidConstants.MERGE_ABOVE:
+			_count(seen, "a run longer than MERGE_ABOVE")
+		var best := 0
+		var ties := 0
+		for sub in range(e.sub_cap):
+			var a := e.cell_sub_amount[c * e.sub_cap + sub]
+			if a > best:
+				best = a
+				ties = 1
+			elif a == best and a > 0:
+				ties += 1
+		if ties > 1:
+			_count(seen, "a tie for a cell's dominant substance")
+	for pair: Array in [[e.acc_u_hi, e.acc_u_w], [e.acc_v_hi, e.acc_v_w]]:
+		var hi: PackedInt32Array = pair[0]
+		var weight: PackedInt32Array = pair[1]
+		for f in range(hi.size()):
+			if hi[f] != 0 and hi[f] != -1:
+				_count(seen, "a face sum past one word")
+			if hi[f] < 0:
+				_count(seen, "a negative face sum")
+			if weight[f] == 0:
+				_count(seen, "a face with no weight")
+	for y in range(e.height):
+		for x in range(e.width + 1):
+			_count(seen, "a face the wall zero keeps" if LiqWallZero.u_kept(e, x, y) else "a face the wall zero clears")
+
+
+static func _count(seen: Dictionary, what: String) -> void:
+	seen[what] = int(seen.get(what, 0)) + 1
+
+
+static func prepare() -> Dictionary:
+	## The states and what the twin makes of them, built once (a mutation
+	## run checks many solvers against one preparation): the six scenes'
+	## inputs, the two hand states, the sandbox state with the twin's
+	## state after its stages (the one state too large to run the twin on
+	## at every check), and the tally of what the stages met.
+	var count := LiquidGpuSolver.SUBSTEP_STAGES.size()
+	var scenes: Array[Dictionary] = []
+	for row in scene_rows():
+		var scene_name: String = row[0]
+		var t: CellTick = row[1]
+		scenes.append(tick_inputs(scene_name, t))
+	for row: Array in [["crowded", crowded_state()], ["one_cell", one_cell_state()], ["edge_16", edge_state()], ["empty", L.state(5, 5)]]:
+		var state_name: String = row[0]
+		var state: LiquidState = row[1]
+		stale_scratch(state)
+		scenes.append(hand_inputs(state_name, state))
+	var seen := {}
+	var facts := {}
+	for scene in scenes:
+		var inputs: Array[LiquidState] = scene["inputs"]
+		for input in inputs:
+			var e := LiquidParity.copy_of(input)
+			run_twin_stages(e, SEEN_AFTER)
+			seen_in(e, seen)
+		var first := inputs[0]
+		var gas := 0
+		var sediment := 0
+		var liquids := {}
+		for i in range(first.live):
+			if first.particle(i, LiquidConstants.W_AMOUNT) == 0:
+				continue
+			var kind := first.particle(i, LiquidConstants.W_KIND)
+			if kind == LiquidConstants.KIND_GAS:
+				gas += 1
+			elif kind == LiquidConstants.KIND_SEDIMENT:
+				sediment += 1
+			else:
+				liquids[first.particle(i, LiquidConstants.W_SUBSTANCE)] = true
+		var on: bool = first.spigot["on"]
+		facts[scene["name"]] = {"live": first.live, "gas": gas, "sediment": sediment, "liquids": liquids.size(), "on": on,
+			"moves": scene["moves"], "settled_powder": scene["settled_powder"]}
+	var sandbox := sandbox_state()
+	stale_scratch(sandbox)
+	var expected := LiquidParity.copy_of(sandbox)
+	run_twin_stages(expected, count)
+	return {"scenes": scenes, "seen": seen, "facts": facts, "sandbox": sandbox, "sandbox_expected": expected}
+
+
+static func scene_faults(facts: Dictionary) -> PackedStringArray:
+	## What a scene fails to show of what it was chosen for: the golden
+	## scene and the fill with the spigot on, the bubble scene a gas
+	## particle, the wash sediment and settled powder in the obstacle mask,
+	## the laid pool two liquids, the tall pool two liquids on a grid
+	## wider and taller than one workgroup; every scene particles (and the
+	## empty state none), and a tick in which the particles or the
+	## pressure change.
+	var faults := PackedStringArray()
+	var wanted := {"golden_tick_5": ["on"], "fill_pouring": ["on"], "bubble_rising": ["gas"], "wash_sediment": ["sediment", "settled_powder"],
+		"laid_on_mercury": ["two liquids"], "tall_pool": ["two liquids"], "crowded": ["gas", "sediment", "two liquids"], "one_cell": [],
+		"edge_16": [], "empty": ["no particle"]}
+	for scene_name: String in wanted:
+		if not facts.has(scene_name):
+			faults.append("%s: no such scene" % scene_name)
+			continue
+		var fact: Dictionary = facts[scene_name]
+		var live: int = fact["live"]
+		var moves: bool = fact["moves"]
+		var wants: Array = wanted[scene_name]
+		if live == 0 and not wants.has("no particle"):
+			faults.append("%s: no particle" % scene_name)
+		if not moves:
+			faults.append("%s: nothing changes in its tick" % scene_name)
+		for want: String in wants:
+			var held := false
+			match want:
+				"no particle":
+					held = live == 0
+				"on":
+					held = fact["on"]
+				"two liquids":
+					held = int(fact["liquids"]) >= 2
+				_:
+					held = int(fact[want]) > 0
+			if not held:
+				faults.append("%s: no %s" % [scene_name, want])
+	return faults
+
+
+static func compare_stages(gpu: LiquidGpuSolver, input: LiquidState, label: String, failures: PackedStringArray) -> int:
+	## Clause 1 on one input: the twin's stage on a copy, the GPU's on the
+	## upload, compared after every stage the solver has; a difference is
+	## appended as "label, stage name: the first difference" and the
+	## twin's state uploaded again. Returns the stages compared.
+	var count := LiquidGpuSolver.SUBSTEP_STAGES.size()
+	var stages := twin_stages()
+	var twin := LiquidParity.copy_of(input)
+	gpu.upload_state(twin)
+	var compared := 0
+	for k in range(mini(count, stages.size())):
+		var stage_name: String = stages[k][0]
+		var stage: Callable = stages[k][1]
+		stage.call(twin)
+		gpu.run_stage(stage_name)
+		var difference := LiquidParity.compare(twin, gpu.download_state())
+		compared += 1
+		if difference != "equal":
+			failures.append("%s, stage %s: %s" % [label, stage_name, difference])
+			gpu.upload_state(twin)
+	return compared
+
+
+static func compare_substeps(gpu: LiquidGpuSolver, input: LiquidState, first: int, count: int, label: String, failures: PackedStringArray) -> void:
+	## Clauses 2 and 3 on one input: run_substeps(first, count) on the
+	## upload against the twin's stages (those the solver has) run `count`
+	## times on a copy.
+	var twin := LiquidParity.copy_of(input)
+	gpu.upload_state(twin)
+	for _n in range(count):
+		run_twin_stages(twin, LiquidGpuSolver.SUBSTEP_STAGES.size())
+	gpu.run_substeps(first, count)
+	var difference := LiquidParity.compare(twin, gpu.download_state())
+	if difference != "equal":
+		failures.append("%s, %s: %s" % [label, "substep %d" % first if count == 1 else "substeps %d to %d in one call" % [first, first + count - 1], difference])
+
+
+static func compare_two_calls(gpu: LiquidGpuSolver, input: LiquidState, label: String, failures: PackedStringArray) -> void:
+	## Clause 3's other half on one input: two calls of run_substeps with
+	## nothing between them, the second of which must wait for the first
+	## (the device takes nothing between a submit and its wait), against
+	## the twin's stages run twice.
+	var twin := LiquidParity.copy_of(input)
+	gpu.upload_state(twin)
+	for _n in range(2):
+		run_twin_stages(twin, LiquidGpuSolver.SUBSTEP_STAGES.size())
+	gpu.run_substeps(0, 1)
+	gpu.run_substeps(1, 1)
+	var difference := LiquidParity.compare(twin, gpu.download_state())
+	if difference != "equal":
+		failures.append("%s, substeps 0 and 1 in two calls: %s" % [label, difference])
+
+
+static func compare_lists(gpu: LiquidGpuSolver, input: LiquidState, label: String, failures: PackedStringArray) -> Dictionary:
+	## Clause 4 on one input. The scatter alone (liq_cell_scatter): the
+	## twin's starts, and in every run the twin's particles in some order
+	## (the run sorted is the twin's run). The sort alone (liq_cell_sort):
+	## the twin's lists with every run reversed are uploaded and come back
+	## as the twin's; and on the input as it stands, whose starts are
+	## stale words and no prefix sum, the sort ends and changes nothing
+	## but the entries of the lists (it stays inside the buffer; the
+	## engine's log, read by the check, holds no wait that ran out).
+	## Returns the longest run, the runs longer than one and how many of
+	## them the scatter left out of order.
+	var twin := LiquidParity.copy_of(input)
+	LiqCellLists.run(twin)
+	gpu.upload_state(input)
+	gpu.run_stage("liq_cell_scatter")
+	var scattered := gpu.download_state()
+	var longest := 0
+	var runs := 0
+	var unordered := 0
+	if scattered == null or scattered.cell_start != twin.cell_start or scattered.cell_particles.size() != twin.cell_particles.size():
+		failures.append("%s, the scatter: the starts or the lists' length are not the twin's" % label)
+	else:
+		for c in range(twin.cell_count):
+			var from := twin.cell_start[c]
+			var to := twin.cell_start[c + 1]
+			longest = maxi(longest, to - from)
+			if to - from < 2:
+				continue
+			runs += 1
+			var run := scattered.cell_particles.slice(from, to)
+			var wanted := twin.cell_particles.slice(from, to)
+			if run != wanted:
+				unordered += 1
+				run.sort()
+				if run != wanted:
+					failures.append("%s, the scatter: the run of cell %d does not hold the twin's particles" % [label, c])
+	var reversed := LiquidParity.copy_of(twin)
+	for c in range(twin.cell_count):
+		var from := twin.cell_start[c]
+		var to := twin.cell_start[c + 1]
+		for k in range(from, to):
+			reversed.cell_particles[k] = twin.cell_particles[to - 1 - (k - from)]
+	gpu.upload_state(reversed)
+	gpu.run_stage("liq_cell_sort")
+	var difference := LiquidParity.compare(twin, gpu.download_state())
+	if difference != "equal":
+		failures.append("%s, the sort of reversed runs: %s" % [label, difference])
+	if LiquidParity.compare(twin, reversed) == "equal":
+		failures.append("%s, the sort of reversed runs: no run has two particles, the lists reversed are the lists" % label)
+	gpu.upload_state(input)
+	gpu.run_stage("liq_cell_sort")
+	var kept := gpu.download_state()
+	var wanted_kept := LiquidParity.copy_of(input)
+	if kept != null and kept.cell_particles.size() == input.cell_particles.size():
+		wanted_kept.cell_particles = kept.cell_particles
+	var strayed := LiquidParity.compare(wanted_kept, kept)
+	if strayed != "equal":
+		failures.append("%s, the sort on starts that are no prefix sum: %s" % [label, strayed])
+	return {"longest": longest, "runs": runs, "unordered": unordered}
+
+
+static func check(prepared: Dictionary) -> Dictionary:
+	## The six clauses against what prepare built. The result carries,
+	## beside the name, the verdict and the message the runner prints
+	## (which lists the first differences), every difference found, under
+	## "differences", for a tool that looks for one of them.
+	var failures := PackedStringArray()
+	var scenes: Array[Dictionary] = prepared["scenes"]
+	var seen: Dictionary = prepared["seen"]
+	var facts: Dictionary = prepared["facts"]
+	var count := LiquidGpuSolver.SUBSTEP_STAGES.size()
+	var listed := stage_names(count) == LiquidGpuSolver.SUBSTEP_STAGES and count > 0 and count <= twin_stages().size()
+	var unseen := PackedStringArray()
+	for what in MUST_SEE:
+		if int(seen.get(what, 0)) == 0:
+			unseen.append(what)
+	var scene_gaps := scene_faults(facts)
+	var drivers := PackedStringArray()
+	for scene in scenes:
+		var driver: String = scene["driver"]
+		if driver != "equal":
+			drivers.append("%s: %s" % [scene["name"], driver])
+
+	var counter := ErrorCounter.new()
+	OS.add_logger(counter)
+	var stage_checks := 0
+	var substep_checks := 0
+	var released := true
+	var lists := {}
+	for scene in scenes:
+		var scene_name: String = scene["name"]
+		var inputs: Array[LiquidState] = scene["inputs"]
+		var props: CellProps = scene["props"]
+		var run_seed: int = scene["run_seed"]
+		var first := inputs[0]
+		var gpu := LiquidGpuSolver.new()
+		gpu.setup(first.width, first.height, props, run_seed)
+		if not gpu.available():
+			failures.append("%s: the solver has no device after setup" % scene_name)
+			continue
+		stage_checks += compare_stages(gpu, first, scene_name, failures)
+		for k in range(inputs.size()):
+			compare_substeps(gpu, inputs[k], k, 1, scene_name, failures)
+			substep_checks += 1
+		compare_substeps(gpu, first, 0, 2, scene_name, failures)
+		compare_two_calls(gpu, first, scene_name, failures)
+		if scene_name == "crowded" or scene_name == "one_cell":
+			lists[scene_name] = compare_lists(gpu, first, scene_name, failures)
+		gpu.cleanup()
+		released = released and not gpu.available()
+
+	# 5: the sandbox's size, and the frame's time there.
+	var sandbox: LiquidState = prepared["sandbox"]
+	var sandbox_expected: LiquidState = prepared["sandbox_expected"]
+	var big := LiquidGpuSolver.new()
+	big.setup(sandbox.width, sandbox.height, L.props(), HAND_SEED)
+	var timing := "not timed"
+	if not big.available():
+		failures.append("sandbox_laid: the solver has no device after setup")
+	else:
+		big.upload_state(sandbox)
+		big.run_substeps(0, 1)
+		var difference := LiquidParity.compare(sandbox_expected, big.download_state())
+		if difference != "equal":
+			failures.append("sandbox_laid, substep 0: %s" % difference)
+		timing = _frame_time(big, sandbox.live)
+		big.cleanup()
+		released = released and not big.available()
+	var logged := counter.logged()
+	OS.remove_logger(counter)
+
+	var crowded: Dictionary = lists.get("crowded", {})
+	var one_cell: Dictionary = lists.get("one_cell", {})
+	var crowded_live: int = facts.get("crowded", {}).get("live", 0)
+	var long_runs := (int(crowded.get("longest", 0)) > 2 * LiquidConstants.MERGE_ABOVE and crowded_live == LiquidGpuSolver.capacity_of(5, 5)
+		and int(one_cell.get("longest", 0)) == LiquidGpuSolver.capacity_of(3, 3))
+	var ok := (failures.is_empty() and listed and unseen.is_empty() and scene_gaps.is_empty() and drivers.is_empty() and logged.is_empty()
+		and released and long_runs and stage_checks == count * scenes.size() and substep_checks > 0 and sandbox.live > 0)
+	var shown := failures.slice(0, LISTED)
+	var msg := ("expected the solver's stages %s to be the twin's first %d in the driver's order, every scene to show what it was chosen for, "
+		+ "the twin's stage list to give the driver's states, every branch the stages have to be met, no difference after any of the %d stages "
+		+ "of the %d states, after any of their %d substeps, after two substeps in one call or after a substep of the sandbox's %d "
+		+ "particles, the scatter to give the twin's runs in some order and the sort the twin's lists on runs of more than %d particles "
+		+ "and of the capacity's %d, nothing logged and every solver released; got the twin's first stages %s (the solver's list is these: %s), scene gaps %s, "
+		+ "driver %s, not met %s, %d difference(s)%s%s, %d stage and %d substep comparisons, the cell lists %s, logged %s, released %s; "
+		+ "the frame of two substeps of these stages at 96x72: %s") % [
+			str(LiquidGpuSolver.SUBSTEP_STAGES), count, count, scenes.size(), substep_checks, sandbox.live, 2 * LiquidConstants.MERGE_ABOVE,
+			LiquidGpuSolver.capacity_of(3, 3), str(stage_names(count)), str(listed), str(scene_gaps), str(drivers), str(unseen),
+			failures.size(), "" if failures.is_empty() else ", the first: ", "; ".join(shown), stage_checks, substep_checks, str(lists),
+			str(logged.slice(0, LISTED)), str(released), timing]
+	return {"name": TEST_NAME, "pass": ok, "msg": msg, "differences": failures}
+
+
+static func _frame_time(gpu: LiquidGpuSolver, live: int) -> String:
+	## The time of the sandbox's frame, two substeps in one call, over
+	## TIMED_FRAMES frames after one that is not timed: the call itself
+	## (the dispatches recorded and submitted, the main thread's share)
+	## and the wait for the device after it, mean and maximum in
+	## microseconds. A figure for the report and for plan Task 22's gate,
+	## not a judgement.
+	gpu.run_substeps(0, 2)
+	gpu.settle()
+	var call_sum := 0
+	var call_max := 0
+	var wait_sum := 0
+	var wait_max := 0
+	for _n in range(TIMED_FRAMES):
+		var began := Time.get_ticks_usec()
+		gpu.run_substeps(0, 2)
+		var submitted := Time.get_ticks_usec()
+		gpu.settle()
+		var done := Time.get_ticks_usec()
+		call_sum += submitted - began
+		call_max = maxi(call_max, submitted - began)
+		wait_sum += done - submitted
+		wait_max = maxi(wait_max, done - submitted)
+	return "%d particles, %d frames, the call mean %d us and max %d us, the wait for the device mean %d us and max %d us" % [
+		live, TIMED_FRAMES, call_sum / TIMED_FRAMES, call_max, wait_sum / TIMED_FRAMES, wait_max]

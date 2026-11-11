@@ -41,7 +41,20 @@ extends RefCounted
 ## that is no stage name, a file that cannot be read, no device, a source
 ## that does not compile, a text with no source in it (compile_fault: the
 ## device would make a shader with no stage of it, and say nothing), a
-## module the device refuses.
+## module that declares a float type, a module the device refuses.
+##
+## Integer GLSL, at the loader too (liquids design P8; plan Task 18). The
+## static guard reads the module Godot's import compiled from each stage
+## file; the loader compiles a text at run time, by another road and from
+## any string, so compile_stage refuses a module that declares a float
+## type itself, by the one scan the guard uses (spirv_float_types, which
+## lives here and which the guard calls): a windowed run cannot run a
+## float stage the unit suite has not seen.
+##
+## What a stage binds is read from its text (bindings_of): the solver
+## builds a stage's uniform set from the stage's own declarations, each
+## buffer bound under the name of the array it declares, so the
+## declarations are the one list of what a stage binds.
 
 const DIR := "res://src/shaders/liquids/"
 const STAGE_EXTENSION := ".glsl"
@@ -50,6 +63,24 @@ const MATH_FILE := "liquid_math.glslinc"
 const INCLUDE_LINE := "#include \"liquid_math.glslinc\""
 ## The first characters of Godot's stage marker, #[compute]: not GLSL.
 const HEADER_PREFIX := "#["
+## SPIR-V (the Khronos specification, 2.3 and 3.32.6): a module is 32-bit
+## words, five of header, the first the magic number, then instructions,
+## each led by a word that holds its length in words in its high half and
+## its opcode in its low half; OpTypeFloat, opcode 22, declares a float
+## type, and no float value, vector, matrix, image or constant exists in a
+## module without one.
+const SPIRV_MAGIC := 0x07230203
+const SPIRV_HEADER_WORDS := 5
+const SPIRV_OP_TYPE_FLOAT := 22
+## The two shapes of a buffer's declaration in a stage (bindings_of), each
+## a whole line: an array, `layout(set = 0, binding = N, std430) restrict
+## [readonly ]buffer Name { int array_name[]; };`, bound under array_name,
+## and the first line of the scalars' block, `layout(set = 0, binding = N,
+## std430) restrict [readonly ]buffer Scalars {`, bound under SCALARS_NAME.
+const BINDING_ARRAY := "^layout\\(set = 0, binding = (\\d+), std430\\) restrict (?:readonly )?buffer \\w+ \\{ int (\\w+)\\[\\]; \\};$"
+const BINDING_SCALARS := "^layout\\(set = 0, binding = (\\d+), std430\\) restrict (?:readonly )?buffer Scalars \\{$"
+const BINDING_LEAD := "layout(set"
+const SCALARS_NAME := "scalars"
 
 
 static func is_stage_name(name: String) -> bool:
@@ -64,13 +95,21 @@ static func load_stage(rd: RenderingDevice, name: String) -> RID:
 	## the file's text compiled by compile_stage. An invalid RID, with an
 	## error, when name is no stage name, the file cannot be read, or
 	## compile_stage fails. The caller owns the RID and frees it on rd.
-	if not is_stage_name(name):
-		push_error("LiquidShaders.load_stage: `%s` is not a stage name (letters, digits and underscores): a stage is a file of %s, not a path" % [name, DIR])
-		return RID()
-	var stage := _read(DIR + name + STAGE_EXTENSION)
+	var stage := read_stage(name)
 	if stage.is_empty():
 		return RID()
 	return compile_stage(rd, name, stage)
+
+
+static func read_stage(name: String) -> String:
+	## The text of the stage file res://src/shaders/liquids/<name>.glsl;
+	## "", with an error, when name is no stage name or the file cannot be
+	## read. The solver reads a stage once and hands the text to
+	## bindings_of and to compile_stage.
+	if not is_stage_name(name):
+		push_error("LiquidShaders: `%s` is not a stage name (letters, digits and underscores): a stage is a file of %s, not a path" % [name, DIR])
+		return ""
+	return _read(DIR + name + STAGE_EXTENSION)
 
 
 static func compile_stage(rd: RenderingDevice, name: String, stage_text: String) -> RID:
@@ -79,9 +118,9 @@ static func compile_stage(rd: RenderingDevice, name: String, stage_text: String)
 	## name labels the stage in an error and on the device. An invalid
 	## RID, with an error, when the device is missing, the routines' file
 	## cannot be read, the source does not compile (the compiler's text is
-	## in the error), nothing is compiled because the text holds no source
-	## (compile_fault) or the device refuses the SPIR-V. The caller owns
-	## the RID and frees it on rd.
+	## in the error), nothing is compiled because the text holds no source,
+	## the module declares a float type (compile_fault) or the device
+	## refuses the SPIR-V. The caller owns the RID and frees it on rd.
 	if rd == null:
 		push_error("LiquidShaders.compile_stage: no RenderingDevice for %s" % name)
 		return RID()
@@ -112,11 +151,110 @@ static func compile_fault(spirv: RDShaderSPIRV) -> String:
 	## error, and it makes a valid shader of that result, with no stage in
 	## it (measured, Godot 4.6.2): a text with no source in it, the empty
 	## text or a header line alone, would be a shader without this test.
+	## And a module must be integer (design P8): bytes that cannot be
+	## walked as SPIR-V, where a float type could not be ruled out, and a
+	## module that declares one or more float types (spirv_float_types)
+	## are faults too, so that no stage with float arithmetic runs.
 	if not spirv.compile_error_compute.is_empty():
 		return "does not compile:\n%s" % spirv.compile_error_compute
 	if spirv.bytecode_compute.is_empty():
 		return "compiled to no compute module: its source text is empty"
+	var float_types := spirv_float_types(spirv.bytecode_compute)
+	if float_types < 0:
+		return "compiled to bytes that are no SPIR-V module"
+	if float_types > 0:
+		return "declares %d float type(s) (OpTypeFloat) in its SPIR-V: a stage of the solver is integer GLSL" % float_types
 	return ""
+
+
+static func spirv_float_types(bytecode: PackedByteArray) -> int:
+	## The number of float types a SPIR-V module declares, its OpTypeFloat
+	## instructions, found by walking the instructions from the sixth word
+	## by their lengths, so that an operand that happens to read as the
+	## opcode is not an instruction; -1 when the bytes are no module: fewer
+	## than the header's five words, not whole words, another magic number,
+	## or an instruction whose length is 0 or runs past the end. The one
+	## scan of the static guard (tests/unit/test_static_guards.gd, on the
+	## modules the import compiled) and of compile_fault (on the module a
+	## text compiled to at run time).
+	if bytecode.size() < SPIRV_HEADER_WORDS * 4 or bytecode.size() % 4 != 0:
+		return -1
+	var words := bytecode.to_int32_array()
+	if words[0] & 0xFFFFFFFF != SPIRV_MAGIC:
+		return -1
+	var count := 0
+	var i := SPIRV_HEADER_WORDS
+	while i < words.size():
+		var length := (words[i] >> 16) & 0xFFFF
+		if length == 0 or i + length > words.size():
+			return -1
+		if words[i] & 0xFFFF == SPIRV_OP_TYPE_FLOAT:
+			count += 1
+		i += length
+	return count
+
+
+static func bindings_of(stage_text: String) -> PackedStringArray:
+	## The buffers a stage binds, by binding: element b is the name the
+	## stage declares the buffer of binding b of set 0 under, the array's
+	## name for an array (the name of a LiquidState array, and so of a
+	## buffer of the solver) and SCALARS_NAME for the scalars' block.
+	## Empty when the declarations cannot be read as that (binding_fault
+	## says why).
+	var read := _read_bindings(stage_text)
+	var names: PackedStringArray = read[0]
+	return names
+
+
+static func binding_fault(stage_text: String) -> String:
+	## "" when bindings_of reads the stage's declarations; else what is
+	## wrong, worded to follow the stage's name: a line that begins a
+	## buffer declaration and has neither of the two shapes
+	## (BINDING_ARRAY, BINDING_SCALARS), a binding or a name declared
+	## twice, bindings that are not 0 to their count less one, or no
+	## buffer at all.
+	var read := _read_bindings(stage_text)
+	var fault: String = read[1]
+	return fault
+
+
+static func _read_bindings(stage_text: String) -> Array:
+	## [the names by binding, the fault]: the names are empty when there is
+	## a fault. Every line that, blanks aside, begins `layout(set` is a
+	## buffer declaration and must have one of the two shapes; the push
+	## block and the local size begin otherwise and are not read.
+	var none := PackedStringArray()
+	var array_form := RegEx.create_from_string(BINDING_ARRAY)
+	var scalars_form := RegEx.create_from_string(BINDING_SCALARS)
+	var by_binding := {}
+	var lines := stage_text.split("\n")
+	for n in range(lines.size()):
+		var line := lines[n].strip_edges()
+		if not line.begins_with(BINDING_LEAD):
+			continue
+		var bound := SCALARS_NAME
+		var found := array_form.search(line)
+		if found != null:
+			bound = found.get_string(2)
+		else:
+			found = scalars_form.search(line)
+		if found == null:
+			return [none, "declares a buffer on its line %d in neither of the shapes the loader reads: `%s`" % [n + 1, line]]
+		var binding := int(found.get_string(1))
+		if by_binding.has(binding):
+			return [none, "declares binding %d twice (line %d)" % [binding, n + 1]]
+		if by_binding.values().has(bound):
+			return [none, "binds `%s` twice (line %d)" % [bound, n + 1]]
+		by_binding[binding] = bound
+	if by_binding.is_empty():
+		return [none, "declares no buffer"]
+	var names := PackedStringArray()
+	for binding in range(by_binding.size()):
+		if not by_binding.has(binding):
+			return [none, "declares %d buffers whose bindings are not 0 to %d: binding %d is missing" % [by_binding.size(), by_binding.size() - 1, binding]]
+		var bound: String = by_binding[binding]
+		names.append(bound)
+	return [names, ""]
 
 
 static func splice(stage_text: String, math_text: String) -> String:

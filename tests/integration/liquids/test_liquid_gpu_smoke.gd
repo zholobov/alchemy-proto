@@ -4,10 +4,11 @@ extends RefCounted
 ## T8; plan Task 17): the GPU solver's frame and the shader loader over a
 ## real RenderingDevice. Headless there is no device and the test is
 ## skipped with a counted SKIP line (LiquidParity.device_or_skip), never a
-## silent pass. No stage runs: the frame is the buffers, and what is held
-## is that a state goes up and comes back word for word, that the hash,
-## the save and the load the solver reads through its buffers are the
-## twin's, and that what must fail fails loudly.
+## silent pass. No stage of the solver runs here (the stages against the
+## twin are test_liquid_parity_stages.gd's): the frame is the buffers, and
+## what is held is that a state goes up and comes back word for word, that
+## the hash, the save and the load the solver reads through its buffers
+## are the twin's, and that what must fail fails loudly.
 ##
 ## The quiet part: from the first setup to the last release the engine
 ## logs nothing (an ErrorCounter keeps no line: no error, no warning, no
@@ -49,12 +50,23 @@ extends RefCounted
 ## The loud part: each failure is an error the engine logs (the run prints
 ## them: they are the test's own) and a neutral return, counted line by
 ## line.
-## 9. The methods this task leaves unbuilt (apply, run_substeps, readback,
-##    the three counters, layer_bytes) are the base class's error with a
-##    device, one line each, never a silent default.
+## 9. The methods that are not built yet (apply, readback, the three
+##    counters, layer_bytes) are the base class's error with a device,
+##    one line each, never a silent default.
+##    And the two that are built refuse loudly what they cannot run
+##    (plan Task 18): run_stage of a name that is no stage, and
+##    run_substeps with a negative index or a negative count, each log
+##    one error and run nothing, a count of 0 runs nothing and logs
+##    nothing, and the state read back after the four calls is the state
+##    uploaded.
 ## 10. The loader. A stage that does not compile (BROKEN_STAGE, an
 ##    undeclared name on its line 9) gives no shader and one error that
 ##    carries the compiler's text with the stage's own line number, 0:9; a
+##    stage that compiles and computes in floats without naming one
+##    (FLOAT_STAGE: mix on integer operands, the static guard's
+##    float_by_mix fixture as a text) gives no shader and one error that
+##    names the float type its module declares (plan Task 18: the loader
+##    refuses what the guard refuses, so no float stage runs); a
 ##    text with no source in it (the empty text, a header line alone: the
 ##    device compiles nothing from it, reports nothing and would make a
 ##    shader with no stage), a stage that is no file, a name that is a
@@ -78,9 +90,9 @@ extends RefCounted
 ## buffer by the capacity, leave the scalars on the CPU side, hash the
 ## download with another fold, let load keep the old pressure, leave a
 ## buffer unfreed, drop the release on delete, make an unbuilt method
-## silent, return a shader for a stage that did not compile or for an
-## empty text, or a state after a failed read, load a stage by a path, or
-## leave a buffer of clause 8 on the test's device.
+## silent, return a shader for a stage that did not compile, for a float
+## stage or for an empty text, or a state after a failed read, load a
+## stage by a path, or leave a buffer of clause 8 on the test's device.
 
 const L := preload("res://tests/unit/liquid_test_helpers.gd")
 const TEST_NAME := "liquid_gpu_smoke"
@@ -122,10 +134,24 @@ void main() {
     uint i = not_declared_anywhere;
 }
 """
+## A stage that compiles and computes in floats without naming one: the
+## three-argument mix with an integer weight converts its integer
+## operands to float.
+const FLOAT_STAGE := """#[compute]
+#version 450
+
+layout(local_size_x = 1, local_size_y = 1, local_size_z = 1) in;
+
+layout(set = 0, binding = 0, std430) restrict buffer Out { int o[]; };
+
+void main() {
+    o[0] = int(mix(o[1], o[2], o[3]));
+}
+"""
 ## The texts with no source in them: each splices to the empty text.
 const EMPTY_STAGES: PackedStringArray = ["", "#[compute]"]
-## The methods the frame leaves unbuilt, in the order the test calls them.
-const UNBUILT: PackedStringArray = ["apply", "run_substeps", "readback", "substeps_run", "substeps_skipped", "readbacks_run", "layer_bytes"]
+## The methods that are not built yet, in the order the test calls them.
+const UNBUILT: PackedStringArray = ["apply", "readback", "substeps_run", "substeps_skipped", "readbacks_run", "layer_bytes"]
 
 
 static func run_test(_tree: SceneTree) -> Dictionary:
@@ -199,6 +225,7 @@ static func run_test(_tree: SceneTree) -> Dictionary:
 
 	# 9 to 11: what must fail, fails loudly.
 	var unbuilt := _unbuilt_are_loud(gpu, counter)
+	var refused := _stages_refuse_loudly(gpu, s, counter)
 	var loader := _loader_is_loud(rd, counter)
 	var failed_read := _failed_read_is_loud(s, t.props, counter)
 	gpu.cleanup()
@@ -210,11 +237,11 @@ static func run_test(_tree: SceneTree) -> Dictionary:
 
 	var ok := (made and round_trip == "equal" and counted and hashed and pattern == "equal" and shrunk == "equal" and apart
 		and load_state == "equal" and save_keys == "" and load_hash and ticked == "" and masked == "equal" and released
-		and dropped == "ok" and good == "ok" and quiet.is_empty() and unbuilt == "ok" and loader == "ok" and failed_read == "ok"
-		and leaks == 0)
-	var msg := "expected a device, the golden twin state back equal with its live count above 0, equal hashes, the two pattern states back equal and unlike each other, the loaded state equal to a twin's that loaded the same save, the save equal key for key (and again five ticks later), the hash and live of the loaded solver the twin's, the mask alone changed, the solvers released, a dropped solver's device freed, a stage compiled from a text reading the push block, nothing logged up to there, then the unbuilt methods, the loader's failures and a failed read each loud, and no warning logged to the end, the test's device freed with nothing left on it; got device %s, round trip `%s`, live %d against %d, hashes equal %s, patterns `%s` and `%s` (apart %s), load `%s`, save `%s`, loaded hash and live %s, later save `%s`, mask `%s`, released %s, dropped `%s`, stage `%s`, logged in the quiet part %s, unbuilt `%s`, loader `%s`, failed read `%s`, %d warning(s)" % [
+		and dropped == "ok" and good == "ok" and quiet.is_empty() and unbuilt == "ok" and refused == "ok" and loader == "ok"
+		and failed_read == "ok" and leaks == 0)
+	var msg := "expected a device, the golden twin state back equal with its live count above 0, equal hashes, the two pattern states back equal and unlike each other, the loaded state equal to a twin's that loaded the same save, the save equal key for key (and again five ticks later), the hash and live of the loaded solver the twin's, the mask alone changed, the solvers released, a dropped solver's device freed, a stage compiled from a text reading the push block, nothing logged up to there, then the methods not built yet, a stage that is none and substeps of a negative index or count, the loader's failures and a failed read each loud, and no warning logged to the end, the test's device freed with nothing left on it; got device %s, round trip `%s`, live %d against %d, hashes equal %s, patterns `%s` and `%s` (apart %s), load `%s`, save `%s`, loaded hash and live %s, later save `%s`, mask `%s`, released %s, dropped `%s`, stage `%s`, logged in the quiet part %s, unbuilt `%s`, refused `%s`, loader `%s`, failed read `%s`, %d warning(s)" % [
 		str(made), round_trip, live, s.live, str(hashed), pattern, shrunk, str(apart), load_state, save_keys,
-		str(load_hash), ticked, masked, str(released), dropped, good, str(quiet), unbuilt, loader, failed_read, leaks]
+		str(load_hash), ticked, masked, str(released), dropped, good, str(quiet), unbuilt, refused, loader, failed_read, leaks]
 	return {"name": TEST_NAME, "pass": ok, "msg": msg}
 
 
@@ -288,14 +315,13 @@ static func _good_stage_runs(rd: RenderingDevice) -> String:
 
 
 static func _unbuilt_are_loud(gpu: LiquidGpuSolver, counter: ErrorCounter) -> String:
-	## Clause 9: "ok" when each of the seven unbuilt methods, called on a
+	## Clause 9: "ok" when each of the six unbuilt methods, called on a
 	## solver with a device, logs the base class's error, one line each in
 	## the order called, and returns the base's neutral value; else what
 	## was logged.
 	var no_spawns: Array[Dictionary] = []
 	var from := counter.count()
 	gpu.apply(LiquidEdits.new(), no_spawns, {}, 0)
-	gpu.run_substeps(0, 1)
 	var neutral := (gpu.readback() == null and gpu.substeps_run() == 0 and gpu.substeps_skipped() == 0 and gpu.readbacks_run() == 0
 		and gpu.layer_bytes().is_empty())
 	var said := counter.logged(from)
@@ -303,6 +329,35 @@ static func _unbuilt_are_loud(gpu: LiquidGpuSolver, counter: ErrorCounter) -> St
 	for k in range(mini(said.size(), UNBUILT.size())):
 		named = named and said[k].begins_with("LiquidSolver.%s: not implemented" % UNBUILT[k])
 	return "ok" if named and neutral else "neutral returns %s, logged %s" % [str(neutral), str(said)]
+
+
+static func _stages_refuse_loudly(gpu: LiquidGpuSolver, s: LiquidState, counter: ErrorCounter) -> String:
+	## Clause 9's second half: "ok" when run_stage of a name that is no
+	## stage and run_substeps with a negative index and with a negative
+	## count each log exactly one error that says what was refused, a
+	## count of 0 logs nothing, and the state read back after the four
+	## calls compares equal to s, the state the solver holds; else what
+	## was seen.
+	var wrong := PackedStringArray()
+	var from := counter.count()
+	gpu.run_stage("liq_no_such_stage")
+	if not _one_error(counter.logged(from), ["LiquidGpuSolver.run_stage", "`liq_no_such_stage` is no stage of the solver"]):
+		wrong.append("a stage that is none (logged %s)" % str(counter.logged(from)))
+	for pair: Array in [[-1, 1], [0, -1]]:
+		from = counter.count()
+		var first: int = pair[0]
+		var count: int = pair[1]
+		gpu.run_substeps(first, count)
+		if not _one_error(counter.logged(from), ["LiquidGpuSolver.run_substeps", "a negative index or count (%d, %d)" % [first, count]]):
+			wrong.append("substeps %d, %d (logged %s)" % [first, count, str(counter.logged(from))])
+	from = counter.count()
+	gpu.run_substeps(0, 0)
+	if counter.count() != from:
+		wrong.append("no substep (logged %s)" % str(counter.logged(from)))
+	var kept := LiquidParity.compare(s, gpu.download_state())
+	if kept != "equal":
+		wrong.append("the state after the refused calls: %s" % kept)
+	return "ok" if wrong.is_empty() else "not refused loudly: " + "; ".join(wrong)
 
 
 static func _one_error(said: PackedStringArray, parts: PackedStringArray) -> bool:
@@ -319,13 +374,18 @@ static func _loader_is_loud(rd: RenderingDevice, counter: ErrorCounter) -> Strin
 	## Clause 10: "ok" when each of the loader's failures gives an invalid
 	## RID and exactly one logged error that says what failed: a stage
 	## that does not compile (the stage's name and the compiler's line), a
-	## text with no source (twice), no file, a name that is a path (twice)
-	## and no device; else the failures that did not.
+	## stage whose module declares a float type (the stage's name and the
+	## count), a text with no source (twice), no file, a name that is a
+	## path (twice) and no device; else the failures that did not.
 	var wrong := PackedStringArray()
 	var from := counter.count()
 	var broken := LiquidShaders.compile_stage(rd, "smoke_broken", BROKEN_STAGE)
 	if broken.is_valid() or not _one_error(counter.logged(from), ["smoke_broken", "0:9: 'not_declared_anywhere' : undeclared identifier"]):
 		wrong.append("a stage that does not compile (valid %s, logged %s)" % [str(broken.is_valid()), str(counter.logged(from))])
+	from = counter.count()
+	var floating := LiquidShaders.compile_stage(rd, "smoke_float", FLOAT_STAGE)
+	if floating.is_valid() or not _one_error(counter.logged(from), ["smoke_float", "declares 1 float type(s) (OpTypeFloat) in its SPIR-V"]):
+		wrong.append("a stage that computes in floats (valid %s, logged %s)" % [str(floating.is_valid()), str(counter.logged(from))])
 	for empty_text in EMPTY_STAGES:
 		from = counter.count()
 		var nothing := LiquidShaders.compile_stage(rd, "smoke_empty", empty_text)
@@ -348,7 +408,7 @@ static func _loader_is_loud(rd: RenderingDevice, counter: ErrorCounter) -> Strin
 	var no_device := LiquidShaders.compile_stage(null, "smoke_good", GOOD_STAGE)
 	if no_device.is_valid() or not _one_error(counter.logged(from), ["no RenderingDevice", "smoke_good"]):
 		wrong.append("no device (valid %s, logged %s)" % [str(no_device.is_valid()), str(counter.logged(from))])
-	for made: RID in [broken, missing]:
+	for made: RID in [broken, floating, missing]:
 		if made.is_valid():
 			rd.free_rid(made)
 	return "ok" if wrong.is_empty() else "not loud: " + "; ".join(wrong)

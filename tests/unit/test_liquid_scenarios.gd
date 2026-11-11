@@ -331,13 +331,15 @@ static func _lay_full(t: CellTick, x: int, y: int) -> void:
 			0, 0, H.WATER, KIND_LIQUID, ONE / 8, t.world.ambient_energy_of(ONE / 8, H.WATER, t.props))
 
 
-static func _calm_pool(width: int) -> CellTick:
+static func calm_pool(width: int) -> CellTick:
 	## The calm filled pool: a width by 12 cauldron whose floor row and well
 	## (every open cell of rows 9 and 10) are laid full of water at rest
 	## (_lay_full), wall to wall: eight cells and 64 particles at width 16
 	## ((5 to 11, 9) and the well (8, 10)), fourteen cells and 112 particles
 	## at width 24 ((6 to 18, 9) and the well (12, 10)). The pressure starts
-	## at 0.
+	## at 0. Not private: the GPU parity test of the stages
+	## (tests/integration/liquids/test_liquid_parity_stages.gd) builds this
+	## suite's bubble scene on it.
 	var t := L.cauldron(width, 12)
 	for y in range(FLOOR_ROW, WELL_ROW + 1):
 		for x in range(width):
@@ -721,12 +723,12 @@ static func _test_save_load_leaves_out() -> Dictionary:
 
 static func _sleep_scene() -> CellTick:
 	## The sleep test's scene: the calm filled pool on the 24x12 cauldron
-	## (_calm_pool(SLEEP_WIDTH): fourteen cells of water at rest, 112
+	## (calm_pool(SLEEP_WIDTH): fourteen cells of water at rest, 112
 	## particles) with one paint event, steam ONE / 8 as gas into the floor
 	## cell (17, 9) at tick 3, in the right-hand column of chunks: the gas
 	## pass traps it in that tick (the cell is closed) and the bubble rises
 	## into the air over the pool and converts.
-	var t := _calm_pool(SLEEP_WIDTH)
+	var t := calm_pool(SLEEP_WIDTH)
 	t.apply_inputs([_paint(BUBBLE_TICK, t.world.idx(SLEEP_BUBBLE_X, FLOOR_ROW), H.STEAM, BUBBLE_AMOUNT, GAS)])
 	return t
 
@@ -1024,7 +1026,7 @@ static func _test_scenario_3_sealed_pool_repeats() -> Dictionary:
 	## from the tick after its pressure reaches the fixed point, tick 1
 	## here, and not from tick 0 (Task 16's review, minor 5; the design's
 	## section 9 carries the clause since ruling R89). The
-	## calm filled pool (_calm_pool(16): the well and the seven floor cells
+	## calm filled pool (calm_pool(16): the well and the seven floor cells
 	## laid full of water at rest, wall to wall, 64 particles, the pressure
 	## at 0), eleven ticks, the hash read at every hash point (the sequence
 	## of run_to_hash_point). Tick 0's build enters the water and its
@@ -1048,7 +1050,7 @@ static func _test_scenario_3_sealed_pool_repeats() -> Dictionary:
 	## run counter grows), a build that marks a cell whose merge returned
 	## what it gave (the world never sleeps), or a readback rebuilt at
 	## every tick (11 built).
-	var t := _calm_pool(16)
+	var t := calm_pool(16)
 	var twin := _twin(t)
 	var books := PackedStringArray()
 	var point := L.scene_point(t)
@@ -1082,7 +1084,7 @@ static func _test_scenario_4_bubble_to_atmosphere() -> Dictionary:
 	## Scenario 4 of the design's set (ruling R48: the request arises by the
 	## tick's own path): a steam bubble trapped at the bottom of the pool
 	## reaches the surface and joins the atmosphere with its amount and its
-	## energy, and the books close. The calm filled pool (_calm_pool(16)),
+	## energy, and the books close. The calm filled pool (calm_pool(16)),
 	## at rest from tick 1 (scenario 3), with one paint event: steam ONE / 8
 	## = 131_072 as gas into the well (8, 10) = 168 at tick 3; 34 ticks, the
 	## paint's and 30 more, the T2 identity read at every hash point (the
@@ -1145,7 +1147,7 @@ static func _test_scenario_4_bubble_to_atmosphere() -> Dictionary:
 	## convert the bubble under the surface (the escaped cell is the
 	## well's), or drop the escaped entry's energy at the credit (the
 	## energy identity fails at that tick).
-	var t := _calm_pool(16)
+	var t := calm_pool(16)
 	t.apply_inputs([_paint(BUBBLE_TICK, WELL, H.STEAM, BUBBLE_AMOUNT, GAS)])
 	var twin := _twin(t)
 	var s := twin.state
