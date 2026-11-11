@@ -30,10 +30,14 @@ static func run_tests() -> Array:
 
 
 static func _pouring(rate: int, carry: int) -> LiquidState:
-	## A 4x4 state with the fixture's table whose spigot is on: water from
-	## the middle of cell (1, 1), aimed down at a cell a tick, at the given
-	## rate and carry.
-	var s := L.state(4, 4)
+	## A 10x10 state with the fixture's table whose spigot is on: water
+	## from the middle of cell (1, 1), aimed down at a cell a tick, at the
+	## given rate and carry. Its particle pool is 100 cells at 16 slots,
+	## 1600: the largest rate a word holds appends 1366 particles in one
+	## substep, and nothing appends past the pool (ruling R108 of
+	## 2026-11-11: the spigot's stage asserts its substep's particles fit;
+	## the grid was 4x4, 256 slots, until then).
+	var s := L.state(10, 10)
 	s.spigot = {"on": true, "x_q": FixedMath.POS_ONE + FixedMath.POS_ONE / 2, "y_q": FixedMath.POS_ONE + FixedMath.POS_ONE / 2,
 		"vel_x_q": 0, "vel_y_q": FixedMath.POS_ONE, "substance": H.WATER, "rate_q": rate, "carry": carry}
 	return s

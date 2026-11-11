@@ -232,8 +232,9 @@ extends LiquidSolver
 const WORDS := LiquidConstants.PARTICLE_WORDS
 const WORD_BYTES := 4
 ## Particle slots per cell of the grid: the count the boundary's merge
-## holds a cell at or under (design 5).
-const SLOTS_PER_CELL := LiquidConstants.MERGE_ABOVE
+## holds a cell at or under (design 5), the pool's figure in the state
+## (LiquidState.POOL_SLOTS_PER_CELL; ruling R108).
+const SLOTS_PER_CELL := LiquidState.POOL_SLOTS_PER_CELL
 ## The two arrays whose buffers are sized by the capacity.
 const PARTICLES := "particles"
 const CELL_PARTICLES := "cell_particles"
@@ -320,9 +321,11 @@ var _range_fault := ""
 
 
 static func capacity_of(width: int, height: int) -> int:
-	## The particle slots of a width by height grid: every cell at
-	## SLOTS_PER_CELL.
-	return width * height * SLOTS_PER_CELL
+	## The particle slots of a width by height grid, every cell at
+	## SLOTS_PER_CELL: the state's own figure (LiquidState.capacity_of, the
+	## one definition; ruling R108), so the buffer's size is the bound the
+	## twin obeys.
+	return LiquidState.capacity_of(width, height)
 
 
 static func buffer_rows(width: int, height: int, sub_cap: int, capacity: int) -> Array[Array]:

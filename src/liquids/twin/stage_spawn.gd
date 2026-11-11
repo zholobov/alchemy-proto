@@ -29,6 +29,20 @@ extends RefCounted
 ## its driver uploads expand's entries, one per particle. Every appended
 ## word is asserted to fit (B1) before it is packed, as LiqSpigot does;
 ## the list's order by cell is asserted, since the ranks depend on it.
+##
+## The pool's bound (ruling R108 of 2026-11-11, plan Task 21a): the
+## particle pool holds LiquidState.capacity slots and nothing appends
+## past it. The entries are taken in their order while the pool has a
+## free slot (LiquidState.free_slots, read after the compaction that
+## precedes the spawns); the first that finds none is refused and every
+## entry after it with it, so the refused ones are the tail of the list,
+## and run returns how many it took. Nothing of a refused entry is
+## appended and nothing of it is lost: its matter and energy stay handed
+## in the bridge's books, the readback carries the count taken
+## (BridgeReadback.spawns_taken) and the bridge hands the tail again at
+## the next tick (LiquidBridge). The ranks, and so the hashed positions,
+## of the entries taken are the ones they had: a refused tail changes no
+## particle that was appended.
 
 
 static func expand(spawns: Array[Dictionary]) -> Array[Dictionary]:
@@ -55,7 +69,7 @@ static func expand(spawns: Array[Dictionary]) -> Array[Dictionary]:
 		if cell != previous:
 			rank = 0
 		previous = cell
-		var parts := (amount + FixedMath.FRAC_ONE - 1) / FixedMath.FRAC_ONE
+		var parts := parts_of(amount)
 		for k in range(parts):
 			entries.append({
 				"cell": cell, "substance": request["substance"], "kind": request["kind"],
@@ -63,6 +77,24 @@ static func expand(spawns: Array[Dictionary]) -> Array[Dictionary]:
 			})
 			rank += 1
 	return entries
+
+
+static func parts_of(amount: int) -> int:
+	## The particles a request of `amount` enters as (ruling R79): (amount
+	## + FRAC_ONE - 1) / FRAC_ONE, one for an amount of at most a cell.
+	return (amount + FixedMath.FRAC_ONE - 1) / FixedMath.FRAC_ONE
+
+
+static func entries_of(spawns: Array[Dictionary]) -> int:
+	## The number of entries expand gives for the requests, the sum of
+	## their parts_of, without forming them and in any order of the list:
+	## what the tick counts against the pool's room before the list is
+	## sorted (ruling R108; CellTick._spigot_of_tick).
+	var count := 0
+	for request in spawns:
+		var amount: int = request["amount"]
+		count += parts_of(amount)
+	return count
 
 
 static func part_of(whole: int, parts: int, k: int) -> int:
@@ -74,9 +106,14 @@ static func part_of(whole: int, parts: int, k: int) -> int:
 	return whole / parts + (1 if k < whole % parts else 0)
 
 
-static func run(s: LiquidState, spawns: Array[Dictionary], tick: int, run_seed: int) -> void:
-	## Appends the requests' particles (expand) in order.
+static func run(s: LiquidState, spawns: Array[Dictionary], tick: int, run_seed: int) -> int:
+	## Appends the requests' particles (expand) in order while the pool has
+	## a free slot (ruling R108) and returns how many it appended: the
+	## entries from that count on are refused.
+	var taken := 0
 	for entry in expand(spawns):
+		if s.free_slots() == 0:
+			break
 		var cell: int = entry["cell"]
 		var substance: int = entry["substance"]
 		var kind: int = entry["kind"]
@@ -97,5 +134,7 @@ static func run(s: LiquidState, spawns: Array[Dictionary], tick: int, run_seed: 
 		words[LiquidConstants.W_AMOUNT] = amount
 		words[LiquidConstants.W_ENERGY] = energy
 		s.append_particle(words)
-	if spawns.size() > 0:
+		taken += 1
+	if taken > 0:
 		s.changed[s.flag] = 1
+	return taken

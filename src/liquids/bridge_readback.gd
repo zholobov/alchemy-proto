@@ -59,6 +59,15 @@ var spigot_substance := 0
 var spigot_amount := 0
 var spigot_energy := 0
 
+## How many of the spawn entries the solver's last apply was handed
+## (LiqSpawn.expand's, in their order) its spawn stage took (ruling R108
+## of 2026-11-11: an entry is taken while the particle pool has a free
+## slot, and the tail that finds none is refused). The bridge reads it at
+## the build to hand the refused tail again. It is the last apply's
+## count, not a flow: a held readback returns it refreshed, as its live
+## count is.
+var spawns_taken := 0
+
 
 func clear_flows() -> void:
 	## Empties the tick's flows, the escaped list and the spigot sums

@@ -82,8 +82,9 @@ static func _test_buffer_rows_cover_state() -> Dictionary:
 	## the size the state's own array has. Read by reflection: every script
 	## variable of the state is a row (an array), one of SCALARS (an int),
 	## the spigot (a Dictionary whose keys are SPIGOT_KEYS in order), one of
-	## SHAPE (an int) or cell_count, which the shape gives; no row names
-	## anything else, and no name is listed twice. The scalars buffer has
+	## SHAPE (an int) or cell_count or capacity, which the shape gives (the
+	## particle pool, LiquidState.capacity_of: ruling R108 of 2026-11-11);
+	## no row names anything else, and no name is listed twice. The scalars buffer has
 	## room for what it holds, the scalars, the spigot's keys and the lists'
 	## length (4 + 8 + 1 = 13 words today) within its SCALAR_WORDS. No
 	## count of arrays, scalars or keys is pinned, so a member added with
@@ -108,7 +109,8 @@ static func _test_buffer_rows_cover_state() -> Dictionary:
 			arrays += 1
 			covered = by_name.has(member)
 		elif member_type == TYPE_INT:
-			covered = LiquidGpuSolver.SCALARS.has(member) or LiquidGpuSolver.SHAPE.has(member) or member == "cell_count"
+			covered = (LiquidGpuSolver.SCALARS.has(member) or LiquidGpuSolver.SHAPE.has(member) or member == "cell_count"
+				or member == "capacity")
 		elif member_type == TYPE_DICTIONARY:
 			covered = member == "spigot"
 		if not covered:

@@ -46,6 +46,16 @@ extends RefCounted
 ## the flag itself. When the spigot is off nothing is spawned and the
 ## carry is left as it is (P6: the carry is saved state).
 ##
+## The pool's bound (ruling R108 of 2026-11-11, plan Task 21a): nothing
+## appends past the particle pool (LiquidState.capacity), and this stage
+## keeps its arithmetic. It is the tick that keeps the spigot inside the
+## pool: just before the apply it cuts the rate it hands the solver to
+## rate_within of the slots the pool is sure to have free
+## (CellTick._spigot_of_tick), so the particles of a substep always find
+## their slots. run asserts it before it appends one: a substep whose
+## particles do not fit stops the twin, as the device's stage appends
+## nothing it is not covered for and the GPU solver refuses the call.
+##
 ## Bounds and the GLSL's road: a perpendicular component times f is one
 ## signed product (a velocity word times a spread under 2^17,
 ## imulExtended), divided by FRAC_ONE by orientation (LiquidMath.
@@ -79,10 +89,30 @@ static func run(s: LiquidState, tick: int, substep: int, run_seed: int) -> void:
 	s.spigot["carry"] = total - amount * SUBSTEPS
 	var full := amount / LiquidConstants.SPAWN_AMOUNT_Q
 	var rest := amount - full * LiquidConstants.SPAWN_AMOUNT_Q
+	assert(full + (1 if rest > 0 else 0) <= s.free_slots(), "LiqSpigot: the substep's particles pass the particle pool; the tick cuts the rate to the pool's room (ruling R108)")
 	for k in range(full):
 		_spawn(s, LiquidConstants.SPAWN_AMOUNT_Q, tick, substep, k, run_seed)
 	if rest > 0:
 		_spawn(s, rest, tick, substep, full, run_seed)
+
+
+static func rate_within(slots: int) -> int:
+	## The largest rate, an amount per tick at FRAC_ONE, whose tick appends
+	## at most `slots` particles whatever the carry: (slots / SUBSTEPS) *
+	## SUBSTEPS * SPAWN_AMOUNT_Q (ruling R108 of 2026-11-11: the tick cuts
+	## the rate it hands the solver to the pool's room,
+	## CellTick._spigot_of_tick).
+	## With r = slots / SUBSTEPS particles a substep and rate <= SUBSTEPS *
+	## r * SPAWN_AMOUNT_Q, a substep's amount (rate + carry) / SUBSTEPS is
+	## at most r * SPAWN_AMOUNT_Q for every carry under SUBSTEPS (the carry
+	## adds less than one quantum to the quotient), so run appends at most
+	## r, as r full particles or fewer and a remainder, and the tick's
+	## twelve substeps at most SUBSTEPS * r <= slots. One quantum more at
+	## the carry SUBSTEPS - 1 gives a substep r full particles and a
+	## remainder: the bound is the law's own. Under SUBSTEPS slots the rate
+	## is 0. `slots` is not negative.
+	assert(slots >= 0, "LiqSpigot.rate_within: a negative count of slots")
+	return (slots / SUBSTEPS) * SUBSTEPS * LiquidConstants.SPAWN_AMOUNT_Q
 
 
 static func ambient_energy(s: LiquidState, amount: int, sub: int) -> int:

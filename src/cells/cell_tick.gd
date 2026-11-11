@@ -51,7 +51,10 @@ extends RefCounted
 ## with the rate cut to the room of the nozzle's cell (_spigot_of_tick,
 ## ruling R74). The spigot delivers into room, as paint does, so no rate
 ## puts more than a cell's room into the grid in a tick and a full cell
-## under the nozzle is handed nothing. Liquid paint enters nothing in the
+## under the nozzle is handed nothing; and it delivers into the solver's
+## particle pool, the rate cut again to the slots the pool is sure to
+## have free, so no tick's substeps append past the pool (ruling R108 of
+## 2026-11-11, plan Task 21a). Liquid paint enters nothing in the
 ## world: it is a spawn request at ambient, booked as the tick's paint in
 ## the bridge's ledger, which the apply hands the solver and the next
 ## tick's build returns through the merge, where the liquid displaces the
@@ -239,10 +242,14 @@ func state_hash() -> int:
 	## 8): the world's state_hash folded with the solver's by
 	## FixedMath.fnv1a64 when a solver is attached, the world's alone
 	## otherwise; taken at the hash point, after run_tick and before the
-	## substeps.
+	## substeps. The spawn entries the solver's particle pool may have
+	## refused at the apply are state there, in neither the world nor the
+	## solver, and are folded after the solver's hash
+	## (LiquidBridge.fold_waiting, ruling R108); nothing is folded while
+	## nothing waits, which is every tick whose pool is not near its bound.
 	if solver == null:
 		return world.state_hash()
-	return FixedMath.fnv1a64(world.state_hash(), solver.state_hash())
+	return bridge.fold_waiting(FixedMath.fnv1a64(world.state_hash(), solver.state_hash()))
 
 
 func _apply_due() -> void:
@@ -521,11 +528,13 @@ func _nozzle_cell(e: Dictionary) -> int:
 
 
 func _spigot_of_tick() -> Dictionary:
-	## The spigot event the tick hands the solver (ruling R74): the spigot
-	## delivers into room, as paint does. A setting that is off is handed
-	## as it is. A setting that is on is handed as a copy whose rate_q is
+	## The spigot event the tick hands the solver (rulings R74 and R108):
+	## the spigot delivers into room, as paint does. A setting that is off
+	## is handed as it is. A setting that is on is handed as a copy whose
+	## rate_q is
 	##   max(0, min(rate_q, world.room(nozzle) - _requested(nozzle)))
-	## with nozzle the cell of the setting's nozzle (_nozzle_cell), and 0
+	## cut once more to the particle pool's room (further below), with
+	## nozzle the cell of the setting's nozzle (_nozzle_cell), and 0
 	## when that cell is an obstacle of the mask the apply is about to send
 	## (LiquidBridge.is_obstacle: a wall, or settled powder at or above
 	## POWDER_SOLID_Q). The figure is formed here, just before the apply,
@@ -539,6 +548,21 @@ func _spigot_of_tick() -> Dictionary:
 	## pending_spigot is not written: the setting is the player's and the
 	## next tick forms its own figure from it, so a full cell is handed
 	## nothing and the delivery returns with the room.
+	##
+	## The pool's room (ruling R108 of 2026-11-11, plan Task 21a). The
+	## spigot delivers into the solver's particle pool as it does into the
+	## cell: the figure is cut again to
+	##   LiqSpigot.rate_within(bridge.pool_room())
+	## the largest rate whose twelve substeps append no more particles
+	## than the pool is sure to have free after the apply
+	## (LiquidBridge.pool_room: the capacity less the slots the readback
+	## counted, the tick's spawn entries and the splits' reserve, figures
+	## both solvers give alike, the solver's own count after its apply
+	## being the device's on the GPU). So the spigot's stage always finds
+	## its slots, the twin's assert and the GPU solver's refusal of a call
+	## past the pool are never reached by a tick, and a pool at its bound
+	## is handed nothing until the boundary's merge or a removal frees
+	## room. Under one particle a substep, twelve slots, the figure is 0.
 	##
 	## Bounds (D4). The figure is at most the cell's room, so at most
 	## FRAC_ONE whatever the setting asks, up to the word's 2^31 - 1. The
@@ -582,6 +606,7 @@ func _spigot_of_tick() -> Dictionary:
 	if not bridge.is_obstacle(nozzle):
 		var asked: int = pending_spigot["rate_q"]
 		rate = maxi(0, mini(asked, world.room(nozzle) - _requested(nozzle)))
+		rate = mini(rate, LiqSpigot.rate_within(bridge.pool_room()))
 	event["rate_q"] = rate
 	return event
 

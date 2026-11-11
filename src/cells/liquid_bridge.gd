@@ -15,7 +15,9 @@ extends RefCounted
 ## build(solver, sleep, messages), design 7.4, the boundary's step 2:
 ## solver.readback() is taken (held or built; a held one carries no flow,
 ## ruling R31), the previous tick's handed figures are cleared (what was
-## handed is in this merge, or refused again and booked again below) and
+## handed is in this merge, or refused again and booked again below),
+## the spawn entries the particle pool refused at the last apply are
+## handed again as requests of this tick (the pool's bound, below) and
 ## the spigot sums are booked; then
 ## 1. in cell order, the liquid's share leaves: the cell's energy drops by
 ##    liquid_energy_share (energy_share of the fine thermal mass of its
@@ -130,14 +132,58 @@ extends RefCounted
 ## then becomes edits, cleared (S5: none is made per tick; a solver reads
 ## the edits within its apply and keeps no reference to them).
 ##
-## save() and load(data, solver), exact P6 and liquids design 8 (ruling
-## R46 of 2026-11-09, plan Task 16): the bridge's part of a save taken at
-## the hash point, after the apply and before any substep. Its state there
-## is carried_over alone: the escaped portions a full cell refused at the
-## last build are in neither the world (the add was refused) nor the
-## solver (the particle died at the surface and the sums were cleared at
-## the readback), so a save without them loses that gas. save() returns
-## {"carried_over": a deep copy} and load restores a deep copy of it.
+## The pool's bound (ruling R108 of 2026-11-11, plan Task 21a). The
+## solver's particle pool holds LiquidState.capacity_of slots and nothing
+## appends past it: its spawn stage takes the entries of the requests
+## (LiqSpawn.expand over the sorted list, one entry per particle) in
+## their order while a slot is free and refuses the tail. A refused entry
+## is in neither the world (its matter left as the request was made) nor
+## the solver; it is never lost and never in a place the books do not
+## count: it stays handed, booked by the apply with the tick's requests,
+## and it returns as a request. How many entries were taken is the
+## solver's to say, and the GPU solver's count is on the device until
+## the next readback, so the road is the same for both solvers and reads
+## nothing at the apply:
+##   - at the apply the bridge keeps the entries the pool may have
+##     refused (waiting, with waiting_first the place of the first of
+##     them in the list handed). The slots the readback counted,
+##     readback.live, are the most the spawn stage finds in use (nothing
+##     appends between the readback and the spawns, and the compaction
+##     before them only frees), so the first capacity - readback.live
+##     entries are sure of a slot and are not kept. Far from the pool's
+##     bound nothing waits and the list is empty;
+##   - at the next build the readback says how many entries the stage
+##     took (spawns_taken), the entries from that count on are appended
+##     to the tick's spawn requests, one message says so, and the tick's
+##     apply hands them with the tick's own requests and books them as
+##     handed again. An entry waits this way, tick after tick, until the
+##     pool has room, as an escaped portion a full cell refused waits in
+##     carried_over.
+## It is the road with the least new state. The other, to put a refused
+## entry back into its cell as world matter, has no owner for a liquid
+## request (liquid in the world is the solver's portion, which the next
+## build drops) and would add a rule per kind; a request, by contrast, is
+## what the entry was, the passes already count it against the cell's
+## room (CellTick._requested) and the ledger already books it. What waits
+## is state at the hash point, like carried_over: the save holds it,
+## CellTick.state_hash folds it after the solver's hash (fold_waiting; a
+## bridge with nothing waiting folds nothing, so the hash of a tick whose
+## pool is not near its bound is as it was) and the load restores it. The
+## spigot is kept inside the pool by the tick, which cuts the rate it
+## hands the solver to the room the pool is sure to have (pool_room,
+## CellTick._spigot_of_tick).
+##
+## save() and load(data, solver), exact P6 and liquids design 8 (rulings
+## R46 of 2026-11-09, plan Task 16, and R108): the bridge's part of a
+## save taken at the hash point, after the apply and before any substep.
+## Its state there is carried_over and what waits. The escaped portions
+## a full cell refused at the last build are in neither the world (the
+## add was refused) nor the solver (the particle died at the surface and
+## the sums were cleared at the readback), so a save without them loses
+## that gas; and the spawn entries the pool may have refused are in
+## neither until the next build hands them again. save() returns
+## {"carried_over": a deep copy, "waiting": a deep copy, "waiting_first":
+## the int} and load restores deep copies of them.
 ## Nothing else of the bridge outlives the hash point: the readback is
 ## replaced at the next build, the edit queue is empty after the apply and
 ## the batch sent is kept for readers alone, the ledger is the tick's own
@@ -189,6 +235,16 @@ var obstacle_mask := PackedInt32Array()
 ## substance, kind KIND_GAS, amount, energy}, added as OWNER_GAS first at
 ## the next build.
 var carried_over: Array[Dictionary] = []
+## Spawn entries the last apply handed that the particle pool may have
+## refused (ruling R108 of 2026-11-11; the class header), {cell,
+## substance, kind, amount, energy} in the order they were handed: the
+## entries from waiting_first on of LiqSpawn.expand over the sorted
+## requests. Empty unless the pool nears its bound; the next build hands
+## the refused ones among them again and empties it.
+var waiting: Array[Dictionary] = []
+## The place of waiting's first entry in the list the last apply handed;
+## 0 while nothing waits.
+var waiting_first := 0
 
 ## Scratch sized once for the world (S5): per cell its energy before step 1
 ## and its dropped room-taking OWNER_LIQUID portions (substance and amount
@@ -210,12 +266,16 @@ var _mask_uploaded := false
 ## it, the apply asserts it and clears it, its figures being formed on
 ## that build's readback and refused energies.
 var _built := false
+## The solver's particle pool (LiquidState.capacity_of over the world's
+## grid; ruling R108).
+var _capacity := 0
 
 
 func _init(p_world: CellWorld, p_props: CellProps) -> void:
 	## Binds the world and the props and sizes the mask and the scratch.
 	world = p_world
 	props = p_props
+	_capacity = LiquidState.capacity_of(world.width, world.height)
 	obstacle_mask.resize(world.cell_count)
 	_energy_before.resize(world.cell_count)
 	_dropped_sub.resize(world.cell_count * CellWorld.SLOTS)
@@ -227,9 +287,10 @@ func _init(p_world: CellWorld, p_props: CellProps) -> void:
 
 
 func build(solver: LiquidSolver, sleep: ChunkSleep, messages: PackedStringArray) -> void:
-	## The build described above: the readback, the books, step 1 over
-	## every cell, the displacement, step 3 over every cell with the
-	## marking; the refused portions are booked once at the end. In step 3
+	## The build described above: the readback, the spawn entries the pool
+	## refused handed again (ruling R108), the books, step 1 over every
+	## cell, the displacement, step 3 over every cell with the marking;
+	## the refused portions are booked once at the end. In step 3
 	## a sky cell's merge portions leave the world, booked in the ledger's
 	## sky figures with a remove queued for the tick's apply (ruling R76),
 	## and step 2 passes a sky cell over.
@@ -237,6 +298,7 @@ func build(solver: LiquidSolver, sleep: ChunkSleep, messages: PackedStringArray)
 	assert(readback.width == world.width and readback.height == world.height, "LiquidBridge.build: the readback is not the world's size")
 	_built = true
 	ledger.clear_handed()
+	_hand_refused_again(messages)
 	_refused_energy.fill(0)
 	if readback.spigot_amount != 0 or readback.spigot_energy != 0:
 		ledger.book_spigot(readback.spigot_substance, readback.spigot_amount, readback.spigot_energy)
@@ -264,8 +326,9 @@ func build(solver: LiquidSolver, sleep: ChunkSleep, messages: PackedStringArray)
 func apply(solver: LiquidSolver, tick_index: int, spigot: Dictionary) -> void:
 	## The apply described above: the SET_ENERGY edits formed over the
 	## queued ones, the edits sorted, the requests booked and handed, the
-	## mask, the solver's apply, then the swap that keeps the batch as sent
-	## and leaves the other object, cleared, as the queue.
+	## entries the pool may refuse kept (ruling R108), the mask, the
+	## solver's apply, then the swap that keeps the batch as sent and
+	## leaves the other object, cleared, as the queue.
 	assert(_built, "LiquidBridge.apply: no build preceded the apply")
 	_built = false
 	_amount_edited.fill(0)
@@ -281,6 +344,7 @@ func apply(solver: LiquidSolver, tick_index: int, spigot: Dictionary) -> void:
 	edits.sort()
 	world.sort_spawn_requests()
 	ledger.book_handed(world.spawn_requests)
+	_keep_waiting()
 	_upload_mask(solver)
 	solver.apply(edits, world.spawn_requests, spigot, tick_index)
 	var previous := sent
@@ -289,22 +353,59 @@ func apply(solver: LiquidSolver, tick_index: int, spigot: Dictionary) -> void:
 	edits.clear()
 
 
+func pool_room() -> int:
+	## The particle slots the pool is sure to have free once the tick's
+	## apply has run, for the spigot of the tick's substeps (ruling R108;
+	## design 6.7), never below 0:
+	##   capacity - readback.live - the tick's spawn entries - (SPLIT_BELOW - 1) * cells
+	## formed from figures both solvers give alike, on the world as the
+	## tick's passes left it. readback.live is the most slots the spawn
+	## stage finds in use (the class header); every spawn entry of the
+	## tick (LiqSpawn.entries_of over the requests, the ones handed again
+	## among them) may take one; and the splits of one boundary append at
+	## most SPLIT_BELOW - 1 a cell, a split raising a cell's count to at
+	## most SPLIT_BELOW from at least 1 (LiqMergeSplit): that is the
+	## reserve. A merge and the compactions only free. So the apply leaves
+	## at most capacity less this figure in use, whatever the particles
+	## are, and what the spigot appends within it never passes the pool.
+	return maxi(0, _capacity - readback.live - LiqSpawn.entries_of(world.spawn_requests)
+		- (LiquidConstants.SPLIT_BELOW - 1) * world.cell_count)
+
+
+func fold_waiting(h: int) -> int:
+	## Folds what waits into the hash h by FixedMath.fnv1a64 (exact P7;
+	## ruling R108): waiting_first, then each waiting entry's cell,
+	## substance, kind, amount and energy in the list's order. Nothing is
+	## folded while nothing waits, so h comes back as it was.
+	if waiting.is_empty():
+		return h
+	h = FixedMath.fnv1a64(h, waiting_first)
+	for entry in waiting:
+		for key: String in ["cell", "substance", "kind", "amount", "energy"]:
+			var word: int = entry[key]
+			h = FixedMath.fnv1a64(h, word)
+	return h
+
+
 func save() -> Dictionary:
 	## The bridge's part of a save taken at the hash point (exact P6;
-	## liquids design 8; ruling R46): {"carried_over": a deep copy of the
-	## carried rows} and nothing else. See the class header for why nothing
-	## else of the bridge is state there. The hash point is asserted: no
-	## build stands without its apply (Task 16's review, minor 9).
+	## liquids design 8; rulings R46 and R108): {"carried_over": a deep
+	## copy of the carried rows, "waiting": a deep copy of the waiting
+	## entries, "waiting_first": its int} and nothing else. See the class
+	## header for why nothing else of the bridge is state there. The hash
+	## point is asserted: no build stands without its apply (Task 16's
+	## review, minor 9).
 	assert(not _built, "LiquidBridge.save: a build stands without its apply, the bridge is not at a hash point")
-	return {"carried_over": carried_over.duplicate(true)}
+	return {"carried_over": carried_over.duplicate(true), "waiting": waiting.duplicate(true), "waiting_first": waiting_first}
 
 
 func load(data: Dictionary, solver: LiquidSolver) -> void:
-	## Restores a save (ruling R46): carried_over from a deep copy of the
-	## data's rows (the key asserted), so the bridge and the save share
-	## nothing; then the obstacle mask, formed from the world by the
-	## apply's rule (_form_mask) and uploaded to the solver (_send_mask),
-	## which leaves the bridge as if its last apply had uploaded that mask.
+	## Restores a save (rulings R46 and R108): carried_over and what waits
+	## from deep copies of the data's rows (the keys asserted), so the
+	## bridge and the save share nothing; then the obstacle mask, formed
+	## from the world by the apply's rule (_form_mask) and uploaded to the
+	## solver (_send_mask), which leaves the bridge as if its last apply
+	## had uploaded that mask.
 	## The world must be the saved one (the caller loads it first) and the
 	## solver the one the tick will drive: a freshly set-up solver holds no
 	## obstacle, and the save tick's substeps run before the next apply.
@@ -312,12 +413,60 @@ func load(data: Dictionary, solver: LiquidSolver) -> void:
 	## without its apply.
 	assert(not _built, "LiquidBridge.load: a build stands without its apply, the bridge is not at a hash point")
 	assert(data.has("carried_over"), "LiquidBridge.load: the save lacks carried_over")
+	assert(data.has("waiting") and data.has("waiting_first"), "LiquidBridge.load: the save lacks waiting or waiting_first")
 	var rows: Array = data["carried_over"]
 	carried_over = []
 	for row: Dictionary in rows:
 		carried_over.append(row.duplicate(true))
+	var entries: Array = data["waiting"]
+	waiting = []
+	for entry: Dictionary in entries:
+		waiting.append(entry.duplicate(true))
+	waiting_first = data["waiting_first"]
 	_form_mask()
 	_send_mask(solver)
+
+
+func _hand_refused_again(messages: PackedStringArray) -> void:
+	## The spawn entries the pool refused at the last apply, handed again
+	## (ruling R108; the class header): the readback says how many entries
+	## that apply's spawn stage took, the waiting entries from that count
+	## on were refused and are appended to the tick's spawn requests, with
+	## one message; then nothing waits. The count is asserted to lie among
+	## the entries that waited: the ones before waiting_first were sure of
+	## a slot and no more than were handed can be taken.
+	if waiting.is_empty():
+		return
+	var taken := readback.spawns_taken
+	assert(taken >= waiting_first and taken <= waiting_first + waiting.size(),
+		"LiquidBridge.build: the readback's count of spawn entries taken is outside the entries that waited")
+	var refused := waiting.slice(taken - waiting_first)
+	for entry in refused:
+		world.spawn_requests.append(entry)
+	if not refused.is_empty():
+		messages.append("tick build: the particle pool is full, %d spawn(s) wait for room" % refused.size())
+	waiting = []
+	waiting_first = 0
+
+
+func _keep_waiting() -> void:
+	## Keeps the entries of the sorted requests that the pool may refuse
+	## (ruling R108; the class header): those from capacity - readback.live
+	## on, held to the list, each as a request of its own (the entry
+	## without its rank, which the next expansion gives it again). When
+	## every entry is sure of a slot, far from the pool's bound, nothing is
+	## formed and nothing waits.
+	waiting = []
+	waiting_first = 0
+	var handed := LiqSpawn.entries_of(world.spawn_requests)
+	var sure := clampi(_capacity - readback.live, 0, handed)
+	if sure == handed:
+		return
+	var entries := LiqSpawn.expand(world.spawn_requests)
+	for k in range(sure, entries.size()):
+		var entry := entries[k]
+		waiting.append(_portion(int(entry["cell"]), int(entry["substance"]), int(entry["kind"]), int(entry["amount"]), int(entry["energy"])))
+	waiting_first = sure
 
 
 func _holds_liquid(cell: int) -> bool:

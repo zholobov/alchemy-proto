@@ -31,6 +31,20 @@ var cell_count: int
 ## The number of substance ids, CellProps.size() (id 0 the empty one): the
 ## length of each substance column and the escaped sums' inner dimension.
 var sub_cap: int
+## The particle pool (design 5; ruling R108 of 2026-11-11): the most
+## particle slots the state ever holds, every cell at POOL_SLOTS_PER_CELL,
+## the count the boundary's merge holds a cell at or under (capacity_of).
+## It is the size of the GPU solver's particle buffer, sized once (exact
+## S5), and a law both solvers obey: nothing appends past it. A spawn
+## entry is taken while a slot is free and the tail that finds none is
+## refused back to the bridge (LiqSpawn), a split happens only while a
+## slot is free (LiqMergeSplit), and the spigot's stage asserts its
+## substep's particles fit, the tick having cut the rate it hands the
+## solver to the room the pool is sure to have (LiqSpigot,
+## CellTick._spigot_of_tick). `live` counts the slots in use, dead
+## particles included until the boundary's compaction drops them.
+const POOL_SLOTS_PER_CELL := LiquidConstants.MERGE_ABOVE
+var capacity: int
 
 ## The particle buffer: live * PARTICLE_WORDS words at LiquidConstants'
 ## W_* offsets, the GPU buffer's layout; particle i is words i *
@@ -218,6 +232,7 @@ func _init(p_width: int, p_height: int, p_sub_cap: int) -> void:
 	height = p_height
 	cell_count = width * height
 	sub_cap = p_sub_cap
+	capacity = capacity_of(width, height)
 	var u_count := (width + 1) * height
 	var v_count := width * (height + 1)
 	u = _zeros(u_count)
@@ -280,6 +295,21 @@ func set_substance_table(props: CellProps) -> void:
 		store(substance_density, id, props.density_q[id])
 		store(substance_viscosity, id, props.viscosity_q[id])
 		store(substance_capacity, id, props.heat_capacity_q[id])
+
+
+static func capacity_of(p_width: int, p_height: int) -> int:
+	## The particle slots of a p_width by p_height grid, every cell at
+	## POOL_SLOTS_PER_CELL: the one definition of the pool's size, which the
+	## state holds as `capacity` and the GPU solver sizes its particle
+	## buffer by (LiquidGpuSolver.capacity_of is this function).
+	return p_width * p_height * POOL_SLOTS_PER_CELL
+
+
+func free_slots() -> int:
+	## The particle slots the pool has left, capacity - live, never below 0
+	## (a state laid by hand past the pool has none): what a spawn, a split
+	## and the spigot ask before they append (ruling R108).
+	return maxi(0, capacity - live)
 
 
 static func fits_word(value: int) -> bool:

@@ -67,7 +67,14 @@ extends RefCounted
 ## 6.8) would set it down on a wall's rim it never flowed over and the
 ## mirror law of 7.4 would fail at that hash point. It is appended
 ## at the end (the next index); the original keeps the rest. A half still
-## above SPAWN_AMOUNT_Q splits again at the next boundary. The two
+## above SPAWN_AMOUNT_Q splits again at the next boundary. A split
+## appends a particle, so it happens only while the particle pool has a
+## free slot (LiquidState.free_slots; ruling R108 of 2026-11-11, plan
+## Task 21a: nothing appends past the pool), in this walk's order, the
+## cells in index order and a cell's particles in list order; a split
+## that finds no slot does not happen, changes nothing and is tried again
+## at a later boundary (a slot a merge of this walk frees is free only
+## after the compaction that follows it). The two
 ## branches exclude each other (a cell is not both above 16 and under 4).
 ## The amount and the position are motion words, so a merge or a split
 ## sets the changed flag through set_particle (R18), and run returns
@@ -173,12 +180,13 @@ static func _join(s: LiquidState, i: int, j: int) -> void:
 
 static func _split(s: LiquidState, cell: int, first: int, last: int, count: int, tick: int, run_seed: int) -> bool:
 	## Each particle of the list once: one above SPAWN_AMOUNT_Q splits
-	## while the count is under SPLIT_BELOW; returns whether any split.
+	## while the count is under SPLIT_BELOW and the pool has a free slot
+	## (ruling R108); returns whether any split.
 	var axis := FixedMath.hash32(run_seed, tick, cell, SPLIT_AXIS_SALT) & 1
 	var pos_word := LiquidConstants.W_POS_X if axis == 0 else LiquidConstants.W_POS_Y
 	var split := false
 	for k in range(first, last):
-		if count >= SPLIT_BELOW:
+		if count >= SPLIT_BELOW or s.free_slots() == 0:
 			break
 		var i := s.cell_particles[k]
 		var amount := s.particle(i, LiquidConstants.W_AMOUNT)
