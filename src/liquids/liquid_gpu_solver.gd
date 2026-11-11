@@ -150,9 +150,14 @@ extends LiquidSolver
 ## run_substeps(first, count) records the dispatches of `count` substeps,
 ## the stages of the plan's SUBSTEP_STAGES in order for each, and submits
 ## them once: one submit a call, whatever the count, and no wait. The wait
-## for the device (settle) is taken when the device is next needed: every
-## method that reads or writes it settles first, since the device takes
-## nothing between a submit and the wait for it. The substeps run the
+## for the device (settle) is taken when the device is next needed, and
+## not by each method that needs it: the device takes nothing between a
+## submit and the wait for it, so the three places where this class
+## touches the device, a write (_write), a read (_read) and a dispatch
+## recorded (_record), each take the wait first when a submit is out (the
+## gate; plan Task 20, the review of Task 18's M9). A method added later
+## reaches the device through one of the three and cannot forget it. The
+## substeps run the
 ## stages built so far and nothing else: the spigot's stage, stages 13 to
 ## 15, the flag's verdict and flip, the skip and the counters are plan
 ## Task 20's. Stage 8 sets changed[flag] where it changes a pressure; the
@@ -484,7 +489,6 @@ func upload_state(s: LiquidState) -> void:
 	## other, and no stage runs on it (range_fault).
 	if _rd == null:
 		return
-	settle()
 	var refusal := upload_refusal(s)
 	if refusal != "":
 		push_error("LiquidGpuSolver.upload_state: " + refusal)
@@ -521,7 +525,6 @@ func download_state() -> LiquidState:
 	## whole or it is not handed out.
 	if _rd == null:
 		return null
-	settle()
 	var scalars := _read(SCALARS_BUFFER, SCALAR_WORDS)
 	if scalars.size() != SCALAR_WORDS:
 		return null
@@ -563,7 +566,6 @@ func set_obstacles(mask: PackedInt32Array) -> void:
 	if mask.size() != _width * _height:
 		push_error("LiquidGpuSolver.set_obstacles: the mask holds %d cells, the grid %d" % [mask.size(), _width * _height])
 		return
-	settle()
 	_write(OBSTACLE, mask)
 
 
@@ -649,14 +651,12 @@ func run_substeps(first: int, count: int) -> void:
 		return
 	if _refuses_stages("run_substeps"):
 		return
-	settle()
 	if count == 0:
 		return
 	for _k in range(count):
 		for row in _substep_rows:
 			_record(row)
-	_rd.submit()
-	_submitted = true
+	_submit()
 
 
 func run_stage(stage_name: String) -> void:
@@ -673,11 +673,10 @@ func run_stage(stage_name: String) -> void:
 		return
 	if _refuses_stages("run_stage"):
 		return
-	settle()
 	for row in rows:
 		_record(row)
-	_rd.submit()
-	_rd.sync()
+	_submit()
+	settle()
 
 
 func run_jacobi(iterations: int) -> void:
@@ -694,13 +693,12 @@ func run_jacobi(iterations: int) -> void:
 		return
 	if _refuses_stages("run_jacobi"):
 		return
-	settle()
 	if iterations == 0:
 		return
 	for row in LiquidDispatchPlan.jacobi_rows(iterations):
 		_record(row)
-	_rd.submit()
-	_rd.sync()
+	_submit()
+	settle()
 
 
 func _refuses_stages(method: String) -> bool:
@@ -714,13 +712,19 @@ func _refuses_stages(method: String) -> bool:
 
 
 func settle() -> void:
-	## Waits for the substeps submitted and not yet waited for, if any (the
-	## device's sync). Every method that reads or writes the device does
-	## it first; a caller needs it only to time the device. A no-op
-	## without a device.
+	## Waits for the dispatches submitted and not yet waited for, if any
+	## (the device's sync). The gate takes it (_write, _read, _record); a
+	## caller needs it only to time the device. A no-op without a device.
 	if _rd != null and _submitted:
 		_rd.sync()
 		_submitted = false
+
+
+func _submit() -> void:
+	## Submits what was recorded since the last submit; the wait for it is
+	## the gate's, or settle's.
+	_rd.submit()
+	_submitted = true
 
 
 func readback() -> BridgeReadback:
@@ -898,6 +902,9 @@ func _record(row: Array) -> void:
 	## a compute list of its own: the stage file's pipeline, its uniform
 	## set, the declared one or the exchanged one as the row says, the
 	## push block of the row's part, and the groups of what the row covers.
+	## The gate: a submit that is still out is waited for first (the
+	## device takes no dispatch between a submit and its wait).
+	settle()
 	var file_name: String = row[0]
 	var part: int = row[1]
 	var over: int = row[2]
@@ -930,9 +937,10 @@ func _zero_buffer(words: int) -> RID:
 
 func _write(buffer_name: String, values: PackedInt32Array) -> void:
 	## Writes the words to the buffer from its first word; nothing for no
-	## words.
+	## words. The gate: a submit that is still out is waited for first.
 	if values.is_empty():
 		return
+	settle()
 	var err := _rd.buffer_update(_buf[buffer_name], 0, values.size() * WORD_BYTES, values.to_byte_array())
 	if err != OK:
 		push_error("LiquidGpuSolver: writing %d words to %s failed: %s" % [values.size(), buffer_name, error_string(err)])
@@ -942,9 +950,12 @@ func _read(buffer_name: String, words: int) -> PackedInt32Array:
 	## The buffer's first `words` words; an empty array for 0 (the device
 	## reads a size of 0 as the whole buffer) and, with an error, when the
 	## device returns another size: the caller reads a size that is not
-	## the one it asked for as a failed read.
+	## the one it asked for as a failed read. The gate: a submit that is
+	## still out is waited for first, so that the words read are the ones
+	## the dispatches left.
 	if words == 0:
 		return PackedInt32Array()
+	settle()
 	var values := _rd.buffer_get_data(_buf[buffer_name], 0, words * WORD_BYTES).to_int32_array()
 	if values.size() != words:
 		push_error("LiquidGpuSolver: reading %d words of %s returned %d" % [words, buffer_name, values.size()])
