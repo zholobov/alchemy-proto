@@ -129,7 +129,9 @@ const MERGE_SLOTS := 4
 ## merge mends fragments and builds no particle the split would
 ## divide); a cell under SPLIT_BELOW splits a particle above FRAC_ONE /
 ## 8 (SPAWN_AMOUNT_Q) in two at the same position offset by
-## SPLIT_OFFSET_Q = POS_ONE / 8 = 8192 on the axis the hash chooses.
+## SPLIT_OFFSET_Q = POS_ONE / 8 = 8192 on the axis the hash chooses,
+## forward where that stays in the particle's cell and backward where
+## it does not (ruling R91).
 const MERGE_ABOVE := 16
 const SPLIT_BELOW := 4
 const SPLIT_OFFSET_Q := 8192

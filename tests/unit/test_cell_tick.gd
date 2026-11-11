@@ -51,7 +51,7 @@ const GOLDEN_PUFF := -4113369301457242981
 ## room, in tick 5.
 const LEVEL_REST_TICKS := 1
 const RISE_REST_TICKS := 30
-const BED_REST_TICKS := 82
+const BED_REST_TICKS := 112
 const ONTO_REST_TICKS: Array[int] = [4, 6]
 ## Ticks a scene is watched for after its rest.
 const QUIET_TICKS := 100
@@ -2087,29 +2087,38 @@ static func _test_light_bed_under_pool_comes_to_rest() -> Dictionary:
 	## 14b, ruling R69). So the gas pass traps only what a closing cell with
 	## no way out holds, a pocket, and no gas request of the scene is under
 	## CRUMB_Q = 10 quanta: that is the behaviour, and the test asserts it.
-	## The pockets are four on the way, [tick, cell, air, KIND_GAS, amount,
-	## energy] = [15, 226, 65_535, 86], [40, 227, 65_536, 86], [43, 224,
-	## 131_072, 172] and [48, 224, 65_536, 86], and there is no other gas
-	## request. After BED_REST_TICKS = 82 ticks (the state last changes in
-	## tick 81) the QUIET_TICKS = 100 ticks that follow hold no request, no
+	## The pockets are nine on the way, [tick, cell, air, KIND_GAS, amount,
+	## energy] = [14, 226, 196_608, 259], [35, 228, 65_536, 86], [37, 225,
+	## 43_690, 57], [41, 224, 43_690, 57], [52, 225, 65_536, 86], [59, 227,
+	## 131_072, 172], [66, 224, 131_072, 172], [69, 228, 43_690, 57] and
+	## [96, 225, 65_536, 86], and there is no other gas request. After
+	## BED_REST_TICKS = 112 ticks (the state last changes in tick 111) the
+	## QUIET_TICKS = 100 ticks that follow hold no request, no
 	## remove and no change of the state hash, read at every hash point and
 	## after every tick's substeps; the books hold at every tick (T2). The
-	## four rows and BED_REST_TICKS are replay pins: another law that leaves
+	## nine rows and BED_REST_TICKS are replay pins: another law that leaves
 	## no crumb would move them, and they would be re-derived with it, while
-	## the assertion on the size of a gas request would stand. The end: no
+	## the assertion on the size of a gas request would stand. They were
+	## re-derived once, under ruling R91 (a split's half stays in its
+	## particle's cell): with the half placed forward across a border the
+	## run parted at tick 4's boundary, where the half of an ash particle
+	## of 262_144 in cell (9, 7) landed in (9, 8), and the pins were four
+	## rows and 82 ticks. The end: no
 	## ash is powder-owned and all of it, 3 * ONE, is liquid-owned; every
 	## cell of the floor row holds ONE of water and no ash: the bed is gone.
-	## The beds of one, two, four, five and six piles rest as well (Task
-	## 14b's probe 3: the state last changes in ticks 66, 76, 157, 358 and
-	## 320) and are not pinned (ruling R67 for the one-pile bed; an awake
+	## The beds of one, two, four, five and six piles rested as well under
+	## the split that went forward (Task 14b's probe 3: the state last
+	## changed in ticks 66, 76, 157, 358 and 320; not run again under
+	## ruling R91) and are not pinned (ruling R67 for the one-pile bed; an awake
 	## tick of the six-pile pool costs about 150 ms).
 	## Break: let the cell above lift nothing (no request at tick 0: the
 	## piles stay), let the water beside the piles lift (the requests of tick
 	## 0 name floor cells), drop the afloat clause of LiqBuoyancy.supported
 	## (the hash changes in the quiet ticks), or leave the remainder of a
-	## share in a closing cell, the law until Task 14b (27 gas requests for
-	## 4, 20 of them under ten quanta, crumbs that stir the pool as full
-	## particles: the state last changes in tick 83, in the quiet ticks).
+	## share in a closing cell, the law until Task 14b (gas requests under
+	## ten quanta, crumbs that stir the pool as full particles; Task 14b's
+	## figures for it, 27 gas requests, 20 of them under ten quanta, the
+	## state last changing in tick 83, are of the split that went forward).
 	var piles := 3
 	var t := _bed_scene(piles)
 	var w := t.world
@@ -2127,9 +2136,10 @@ static func _test_light_bed_under_pool_comes_to_rest() -> Dictionary:
 	for cell: int in [201, 202, 203]:
 		want_lifted.append([0, cell, H.ASH, LiquidConstants.KIND_SEDIMENT, ONE, 480_042])
 	var trapped: Array = early.filter(func(r: Array) -> bool: return r[3] == LiquidConstants.KIND_GAS)
-	var want_trapped: Array = [[15, 226, H.AIR, LiquidConstants.KIND_GAS, 65_535, 86],
-		[40, 227, H.AIR, LiquidConstants.KIND_GAS, 65_536, 86], [43, 224, H.AIR, LiquidConstants.KIND_GAS, 131_072, 172],
-		[48, 224, H.AIR, LiquidConstants.KIND_GAS, 65_536, 86]]
+	var want_trapped: Array = []
+	for row: Array in [[14, 226, 196_608, 259], [35, 228, 65_536, 86], [37, 225, 43_690, 57], [41, 224, 43_690, 57],
+			[52, 225, 65_536, 86], [59, 227, 131_072, 172], [66, 224, 131_072, 172], [69, 228, 43_690, 57], [96, 225, 65_536, 86]]:
+		want_trapped.append([row[0], row[1], H.AIR, LiquidConstants.KIND_GAS, row[2], row[3]])
 	var crumbs: Array = (early + late).filter(
 		func(r: Array) -> bool: return r[3] == LiquidConstants.KIND_GAS and r[4] < CRUMB_Q)
 	var totals: Array[int] = [_held(w, -1, H.ASH, CellWorld.OWNER_POWDER), _held(w, -1, H.ASH, CellWorld.OWNER_LIQUID)]

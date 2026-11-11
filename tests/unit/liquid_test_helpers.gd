@@ -276,7 +276,12 @@ static func mirror_off(t: CellTick) -> String:
 	## OWNER_LIQUID portions plus the tick's spawn requests, cell for cell
 	## and substance for substance, and their energies sum per cell to the
 	## liquid's share (CellWorld.liquid_energy_share) plus the requests'
-	## energies. "" when it holds in every cell, else the first cell off
+	## energies. It is read per cell and per substance, the amounts summed
+	## over a cell's particles of a substance, not slot by slot. It holds
+	## at every hash point since ruling R91 (a split's half stays in its
+	## particle's cell; before it a half placed across a border broke the
+	## law in the two cells at that hash point). "" when it holds in every
+	## cell, else the first cell off
 	## with both sides, as "cell c: particles {substance: amount} at e, the
 	## world and the requests {..} at e".
 	var s := (t.solver as LiquidTwinSolver).state

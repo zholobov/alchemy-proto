@@ -121,13 +121,18 @@ const FILL_STILL_TICK := 24
 const FILL_RUN := 288
 const FILL_HASH := 1612605531406931816
 ## Scenario 2 as laid: the tick of the water's paint and the run's
-## length; and, pinned by replay, the first tick all of whose substeps
-## were skipped, as every later tick's are, and the state hash at the
-## run's last hash point.
+## length; and, pinned by replay, the tick before whose hash point all
+## twelve substeps were first skipped (those of tick LAID_ASLEEP_FROM -
+## 1), as they are before every later one, and the state hash at the
+## run's last hash point. Both were re-pinned under ruling R91 (a
+## split's half stays in its particle's cell): with the half placed
+## forward across a border the run parted at tick 0's boundary, where
+## the half of the mercury of 524_288 in (10, 9) landed in the floor
+## wall (10, 10), and the pins were 20 and -5734499064833242285.
 const LAID_TICK := 10
 const LAID_TICKS := 40
-const LAID_ASLEEP_FROM := 20
-const LAID_HASH := -5734499064833242285
+const LAID_ASLEEP_FROM := 13
+const LAID_HASH := 2997063565856346946
 ## Scenario 3, pinned by replay: the substeps the calm pool runs before
 ## it sleeps, and the hash it repeats.
 const CALM_SUBSTEPS := 2
@@ -505,7 +510,13 @@ static func _test_golden_mirror_every_tick() -> Dictionary:
 	## world's side by the reader the bridge suite's mirror test uses
 	## (liquid_portions). The golden scene (golden_setup), each of its 20
 	## ticks run to its hash point (run_to_hash_point) and read there: the
-	## law holds in every cell at every one of the 20. The guard against a
+	## law holds in every cell at every one of the 20. The golden scene
+	## raises no spawn request (0 of its 20 ticks: the spigot emits inside
+	## the solver), so here the law's request half is read over nothing;
+	## scenario_2_water_laid_on_mercury, scenario_4_bubble_to_atmosphere
+	## and scenario_5_stream_washes_sand read the law at every tick of
+	## scenes where requests stand (the paints', the trap's, the erosions'
+	## and the hand-off's). The guard against a
 	## vacuous pass: the twin holds live particles at 19 of the 20 hash
 	## points (tick 0's apply hands the spigot its first setting and the
 	## stream starts in tick 0's substeps), GOLDEN_LIVE at the last, and
@@ -516,6 +527,7 @@ static func _test_golden_mirror_every_tick() -> Dictionary:
 	var t := L.golden_setup()
 	var off := PackedStringArray()
 	var with_liquid := 0
+	var with_requests := 0
 	for tick in range(L.GOLDEN_TICKS):
 		L.run_to_hash_point(t, 1)
 		var m := L.mirror_off(t)
@@ -523,11 +535,14 @@ static func _test_golden_mirror_every_tick() -> Dictionary:
 			off.append("tick %d: %s" % [tick, m])
 		if _twin(t).live_count() > 0:
 			with_liquid += 1
-	var ok := (off.is_empty() and with_liquid == L.GOLDEN_TICKS - 1 and _twin(t).live_count() == GOLDEN_LIVE
+		if not t.world.spawn_requests.is_empty():
+			with_requests += 1
+	var ok := (off.is_empty() and with_liquid == L.GOLDEN_TICKS - 1 and with_requests == 0 and _twin(t).live_count() == GOLDEN_LIVE
 		and t.state_hash() == GOLDEN_LIQUIDS)
-	var msg := ("expected the mirror law to hold at each of the %d hash points, live particles at %d of them, %d at the last "
-		+ "and the hash %d; got off %s, with liquid %d, live %d, hash %d") % [
-			L.GOLDEN_TICKS, L.GOLDEN_TICKS - 1, GOLDEN_LIVE, GOLDEN_LIQUIDS, str(off), with_liquid, _twin(t).live_count(), t.state_hash()]
+	var msg := ("expected the mirror law to hold at each of the %d hash points, live particles at %d of them, a request at "
+		+ "none, %d live at the last and the hash %d; got off %s, with liquid %d, with requests %d, live %d, hash %d") % [
+			L.GOLDEN_TICKS, L.GOLDEN_TICKS - 1, GOLDEN_LIVE, GOLDEN_LIQUIDS, str(off), with_liquid, with_requests,
+			_twin(t).live_count(), t.state_hash()]
 	return H.result("liquids_golden_mirror_every_tick", ok, msg)
 
 
@@ -899,8 +914,14 @@ static func _test_scenario_2_water_laid_on_mercury() -> Dictionary:
 	##     of tick LAID_ASLEEP_FROM - 1 are skipped, and of every tick
 	##     after it to the run's end, and no particle has a velocity.
 	## Conserved: the world holds water 11_534_336 and mercury 8_388_608,
-	## and so does the twin (the mirror); the books hold at each of the 40
-	## ticks. The state hash at the last hash point is LAID_HASH (pinned by
+	## and so does the twin; the books hold at each of the 40 ticks. At
+	## every hash point no particle stands in a wall cell (the count over
+	## the 40 is 0: before ruling R91 a split's half stood in the floor
+	## wall (10, 10) at tick 0's and in (7, 10) at tick 1's), and the
+	## mirror law of 7.4 holds in every cell (LiquidTestHelpers.mirror_off),
+	## with requests standing at two of the hash points, the paints of
+	## ticks 0 and 10, so that the law's request half is read over
+	## something. The state hash at the last hash point is LAID_HASH (pinned by
 	## replay). Pins existing behaviour. Break: let a full cell carry
 	## nothing (LiqBuoyancy.carried_below false over a liquid cell: the
 	## water does not stand on the mercury and the pool does not sleep),
@@ -917,12 +938,21 @@ static func _test_scenario_2_water_laid_on_mercury() -> Dictionary:
 	var point := L.hash_point(t)
 	var asleep_from := -1
 	var skipped_before := 0
+	var in_walls := 0
+	var request_ticks := 0
+	var mirror := PackedStringArray()
 	for tick in range(LAID_TICKS):
 		if tick > 0:
 			t.run_substeps()
 		var skipped := twin.substeps_skipped() - skipped_before
 		skipped_before = twin.substeps_skipped()
 		point = L.tick_booked(t, point, books)
+		in_walls += _in_walls(t)
+		if not t.world.spawn_requests.is_empty():
+			request_ticks += 1
+		var mirror_now := L.mirror_off(t)
+		if mirror_now != "":
+			mirror.append("tick %d: %s" % [tick, mirror_now])
 		if skipped == SUBSTEPS:
 			if asleep_from < 0:
 				asleep_from = tick
@@ -978,6 +1008,9 @@ static func _test_scenario_2_water_laid_on_mercury() -> Dictionary:
 		+ "and the hash %d; got %d, %d, %s, rows %s, asleep from %d, moving %d, %s, books %s, hash %d") % [
 			str(want_interface), LAID_ASLEEP_FROM, 11 * ONE, 11 * ONE, 8 * ONE, 8 * ONE, LAID_HASH, unsorted, mixed,
 			str(interface), str(rows), asleep_from, _moving(t), str(amounts), str(books), t.state_hash()]
+	ok = ok and in_walls == 0 and request_ticks == 2 and mirror.is_empty()
+	msg += ("; no particle in a wall cell at any hash point, requests standing at 2 of them and the mirror law at each; got %d "
+		+ "in walls, %d with requests, mirror off %s") % [in_walls, request_ticks, str(mirror)]
 	return H.result("scenario_2_water_laid_on_mercury", ok, msg)
 
 
@@ -1125,10 +1158,17 @@ static func _test_scenario_4_bubble_to_atmosphere() -> Dictionary:
 	var net := 0
 	var sky := 0
 	var last_gas_tick := -1
+	var request_ticks := 0
+	var mirror := PackedStringArray()
 	for tick in range(BUBBLE_TICKS):
 		if tick > 0:
 			t.run_substeps()
 		point = L.tick_booked(t, point, books)
+		if not t.world.spawn_requests.is_empty():
+			request_ticks += 1
+		var mirror_now := L.mirror_off(t)
+		if mirror_now != "":
+			mirror.append("tick %d: %s" % [tick, mirror_now])
 		net += t.gas.ledger.net(H.STEAM)
 		sky += _sky_out(t)
 		if tick == BUBBLE_TICK:
@@ -1172,6 +1212,9 @@ static func _test_scenario_4_bubble_to_atmosphere() -> Dictionary:
 			str(want_logged), str(want_trap), str(BUBBLE_CELLS), str(bubble), str(want_credits), BUBBLE_AMOUNT, BUBBLE_HASH,
 			str(logged), str(trap), well_energy, str(cells), str(carried), str(credits), set_energies, last_gas_tick, str(end),
 			sky, str(books), t.state_hash()]
+	ok = ok and request_ticks == 1 and mirror.is_empty()
+	msg += ("; a request standing at 1 hash point (the trap's) and the mirror law of 7.4 at each of the %d; got %d with "
+		+ "requests, mirror off %s") % [BUBBLE_TICKS, request_ticks, str(mirror)]
 	return H.result("scenario_4_bubble_to_atmosphere", ok, msg)
 
 
@@ -1266,10 +1309,17 @@ static func _test_scenario_5_stream_washes_sand() -> Dictionary:
 	var last_afloat := -1
 	var settled_at_0 := 0
 	var sky := 0
+	var request_ticks := 0
+	var mirror := PackedStringArray()
 	for tick in range(WASH_TICKS):
 		if tick > 0:
 			t.run_substeps()
 		point = L.tick_booked(t, point, books)
+		if not t.world.spawn_requests.is_empty():
+			request_ticks += 1
+		var mirror_now := L.mirror_off(t)
+		if mirror_now != "":
+			mirror.append("tick %d: %s" % [tick, mirror_now])
 		sky += _sky_out(t)
 		if tick == 0:
 			settled_at_0 = (t.world.settled[PILE_EDGE] + t.world.settled[PILE_BACK] + t.bridge.obstacle_mask[PILE_EDGE]
@@ -1314,4 +1364,7 @@ static func _test_scenario_5_stream_washes_sand() -> Dictionary:
 			str(WASH_REQUESTS), WASH_FIRST_SPEED, 2 * ONE, 2 * ONE, 2 * ONE, ONE, 10 * RATE, 10 * RATE, WASH_SEDIMENT_PEAK,
 			WASH_REMOVES, WASH_BACK_TICK, WASH_HASH, settled_at_0, str(requests), str(offers_agree), first_speed, eroded,
 			conserved, str(sand), str(water), peak, downstream, removes, last_afloat, sky, str(books), t.state_hash()]
+	ok = ok and request_ticks == WASH_REQUESTS.size() and mirror.is_empty()
+	msg += ("; a request standing at %d hash points (the erosions' and the hand-off's) and the mirror law of 7.4 at each of "
+		+ "the %d; got %d with requests, mirror off %s") % [WASH_REQUESTS.size(), WASH_TICKS, request_ticks, str(mirror)]
 	return H.result("scenario_5_stream_washes_sand", ok, msg)

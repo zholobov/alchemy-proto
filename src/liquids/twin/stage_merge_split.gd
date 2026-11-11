@@ -40,14 +40,11 @@ extends RefCounted
 ## and solute amounts 0; the lower index keeps its carries. When no pair
 ## shares a key within the spawn amount the cell stays as it is, above
 ## MERGE_ABOVE. A cell holding at most a cell of one key never does,
-## and ends the boundary with at most 16 of the particles its list held
-## when the stage began: seventeen with no pair within FRAC_ONE / 8
-## hold at least sixteen above FRAC_ONE / 16 (two at or under it would
-## be a pair), which is more than a cell. The lists are built before
-## the stage, and a split in the cell to its left or above may append
-## its half across the border (below), into a cell whose list does not
-## hold it: that cell ends the boundary with one particle more than
-## its merge left, and the next boundary's merge takes it. A
+## and ends the boundary with at most 16 particles: seventeen with no
+## pair within FRAC_ONE / 8 hold at least sixteen above FRAC_ONE / 16
+## (two at or under it would be a pair), which is more than a cell,
+## and no half arrives from a neighbour, a split's half staying in its
+## particle's cell (below; ruling R91). A
 ## cell above the target fill may keep more than 16; its relief is the
 ## density correction's (the cell-fill premise is ruling R65's item).
 ## The bound is a key's: particles of different keys never pair, so a
@@ -62,10 +59,13 @@ extends RefCounted
 ## same velocity, substance, kind, solute ids and carries, and the
 ## position offset by SPLIT_OFFSET_Q on the axis FixedMath.hash32(
 ## run_seed, tick, cell, SPLIT_AXIS_SALT) & 1 chooses, 0 for x and 1 for
-## y, one draw per cell per tick (P2), clamped to the grid as stage 14
-## clamps a position (design 4's invariant: a particle against the
-## grid's edge keeps the edge; a particle that crosses into an obstacle
-## cell is pushed out by stage 14 as after a mask change, 6.8), appended
+## y, one draw per cell per tick (P2): forward when that place is inside
+## the particle's cell, backward otherwise (ruling R91 of 2026-11-11,
+## plan Task 16b; SPLIT_OFFSET_Q is an eighth of a cell, so one of the
+## two is inside). The half therefore stays in its particle's cell: it
+## never lands in a neighbour, where an obstacle's push-out (stage 14,
+## 6.8) would set it down on a wall's rim it never flowed over and the
+## mirror law of 7.4 would fail at that hash point. It is appended
 ## at the end (the next index); the original keeps the rest. A half still
 ## above SPAWN_AMOUNT_Q splits again at the next boundary. The two
 ## branches exclude each other (a cell is not both above 16 and under 4).
@@ -176,7 +176,6 @@ static func _split(s: LiquidState, cell: int, first: int, last: int, count: int,
 	## while the count is under SPLIT_BELOW; returns whether any split.
 	var axis := FixedMath.hash32(run_seed, tick, cell, SPLIT_AXIS_SALT) & 1
 	var pos_word := LiquidConstants.W_POS_X if axis == 0 else LiquidConstants.W_POS_Y
-	var extent := (s.width if axis == 0 else s.height) * FixedMath.POS_ONE
 	var split := false
 	for k in range(first, last):
 		if count >= SPLIT_BELOW:
@@ -194,7 +193,11 @@ static func _split(s: LiquidState, cell: int, first: int, last: int, count: int,
 			var half := whole / 2
 			words[word] = half
 			s.set_particle(i, word, whole - half)
-		words[pos_word] = mini(words[pos_word] + LiquidConstants.SPLIT_OFFSET_Q, extent - 1)
+		var forward := words[pos_word] + LiquidConstants.SPLIT_OFFSET_Q
+		if forward >> FixedMath.POS_SHIFT == words[pos_word] >> FixedMath.POS_SHIFT:
+			words[pos_word] = forward
+		else:
+			words[pos_word] -= LiquidConstants.SPLIT_OFFSET_Q
 		s.append_particle(words)
 		count += 1
 		split = true

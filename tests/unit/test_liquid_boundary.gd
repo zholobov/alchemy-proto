@@ -66,9 +66,10 @@ static func run_tests() -> Array:
 		_test_merge_mends_up_to_spawn_amount(),
 		_test_merge_no_pair_within_spawn_amount_changes_nothing(),
 		_test_merge_cell_of_a_cell_ends_with_sixteen(),
-		_test_merge_count_is_of_the_list_a_neighbours_half_is_added(),
+		_test_merge_count_a_neighbours_half_stays_in_its_cell(),
 		_test_particle_amount_range_guard(),
 		_test_split_below_halves(),
+		_test_split_half_stays_in_its_cell(),
 		_test_merge_escaped_list_order(),
 		_test_apply_energy_edit_keeps_flag_clear(),
 		_test_readback_held_flows_once(),
@@ -1083,9 +1084,9 @@ static func _test_merge_no_pair_within_spawn_amount_changes_nothing() -> Diction
 static func _test_merge_cell_of_a_cell_ends_with_sixteen() -> Dictionary:
 	## Ruling R78's consequence: a cell holding at most a cell of one key
 	## ends the boundary with at most MERGE_ABOVE = 16 of the particles its
-	## list held when the stage began (a split in the cell to its left or
-	## above may add a half, which the next boundary's merge takes:
-	## merge_count_is_of_the_list_a_neighbours_half_is_added). Seventeen
+	## list held when the stage began (no neighbour's half arrives: a
+	## split's half stays in its particle's cell, ruling R91:
+	## merge_count_a_neighbours_half_stays_in_its_cell). Seventeen
 	## particles with no pair within SPAWN_AMOUNT_Q = 131_072 hold at most
 	## one of 65_536 or less, so sixteen of 65_537 or more: 1_048_592
 	## quanta, more than FRAC_ONE = 1_048_576. Three cells, each alone on a
@@ -1176,7 +1177,7 @@ static func _amount_in(s: LiquidState, cell: int) -> int:
 
 
 static func _half_across_border(in_a: int) -> LiquidState:
-	## The scene of merge_count_is_of_the_list_a_neighbours_half_is_added:
+	## The scene of merge_count_a_neighbours_half_stays_in_its_cell:
 	## a 6x4 state holding index 0, one water of 262_144 at energy 100 in
 	## cell B = (1, 1) = 7, 4096 quanta from its border with cell A = (2,
 	## 1) = 8 (x = 2 * POS_ONE - 4096, y the cell's middle), and indices 1
@@ -1190,39 +1191,36 @@ static func _half_across_border(in_a: int) -> LiquidState:
 	return s
 
 
-static func _test_merge_count_is_of_the_list_a_neighbours_half_is_added() -> Dictionary:
-	## The reach of ruling R78's count consequence (the review of plan Task
-	## 15b, its probe F): a cell holding at most a cell of one key ends the
-	## boundary with at most 16 of the particles its list held when the
-	## stage began. The list is built before the stage, and a split in the
-	## cell to its left or above appends its half at + SPLIT_OFFSET_Q =
-	## 8192, clamped to the grid alone: a half that lands across the border
-	## is in a cell whose list does not hold it, so that cell ends the
-	## boundary with one particle more than its merge left it, and the next
-	## boundary's merge takes it. The scene of _half_across_border with 17
+static func _test_merge_count_a_neighbours_half_stays_in_its_cell() -> Dictionary:
+	## Ruling R78's count consequence as first worded, which ruling R91
+	## restores (the review of plan Task 15b, its probe F, and the review
+	## of plan Task 16b): a cell holding at most a cell of one key ends the
+	## boundary with at most 16 particles. A split's half is placed 8192
+	## forward on the drawn axis when that place is inside its particle's
+	## cell and 8192 back when it is not, so no half arrives from the
+	## cell to the left or above. The scene of _half_across_border with 17
 	## in A, run seed 1 at tick 2, where the split's draw for cell 7 is the
 	## x axis (FixedMath.hash32(1, 2, 7, 0x5157) = 2_200_360_450, even). B
 	## is walked first: one live particle, under SPLIT_BELOW, of 262_144,
 	## above SPAWN_AMOUNT_Q, so it splits: index 0 keeps 131_072 at energy
-	## 50 and the half, index 18, is 131_072 at energy 50 at x = 2 *
-	## POS_ONE - 4096 + 8192 = 2 * POS_ONE + 4096, inside A, at rest. Then
-	## A: its list holds indices 1 to 17, 510_000 quanta of one key, under
-	## half a cell; 17 is above MERGE_ABOVE, so 1 and 2 merge (60_000 at
-	## energy 2, index 2 dead) and 16 of its list are left, the bound. By
-	## position A now holds 17 live particles, the 16 and the half, 60_000
-	## + 15 * 30_000 + 131_072 = 641_072 quanta, 0.61 cells of one key; B
-	## holds one of 131_072; run returns true and the buffer holds 19. The
-	## next boundary (compaction, the lists, the stage at tick 3): the half
-	## is index 17 and in A's list, which holds 17; B's particle of exactly
-	## SPAWN_AMOUNT_Q does not split; in A index 1 takes index 2 (60_000 +
-	## 30_000 = 90_000 at energy 3) and A holds 16, its 641_072 quanta as
-	## before. The control, 16 in A: 16 is not above MERGE_ABOVE, so A's
-	## merge does nothing (index 1 keeps 30_000) and the half still lands:
-	## A ends the stage with 17, 480_000 + 131_072 = 611_072. Break: clamp
-	## a split's half to its own cell (A ends the first stage with 16 and
-	## B with two), or build the lists again after the splits and merge
-	## the crowded cells once more in the same stage (A ends it with 16,
-	## index 1 at 90_000).
+	## 50 and the half, index 18, is 131_072 at energy 50. Forward it
+	## would stand at x = 2 * POS_ONE - 4096 + 8192 = 2 * POS_ONE + 4096,
+	## inside A; so it is placed back, at x = 2 * POS_ONE - 4096 - 8192 =
+	## 2 * POS_ONE - 12_288 = 118_784, inside B, at rest. Then A: its list
+	## holds indices 1 to 17, 510_000 quanta of one key, under half a
+	## cell; 17 is above MERGE_ABOVE, so 1 and 2 merge (60_000 at energy 2,
+	## index 2 dead) and 16 are left, the bound: by position A holds 16
+	## live particles, 60_000 + 15 * 30_000 = 510_000 quanta, and B holds
+	## two of 131_072, 262_144; run returns true and the buffer holds 19.
+	## The next boundary (compaction, the lists, the stage at tick 3): the
+	## half is index 17 and in B's list; B's two of exactly SPAWN_AMOUNT_Q
+	## do not split, A's 16 are not above MERGE_ABOVE, and the stage
+	## reshapes nothing (run returns false): 18 live, A 16 with 510_000, B
+	## two with 262_144. The control, 16 in A: A's merge does nothing
+	## (index 1 keeps 30_000), B's half stays in B: A ends the stage with
+	## 16 and 480_000, B with two, 18 live. Break: place every half
+	## forward (the half lands in A, which ends the first stage with 17
+	## particles and 641_072 quanta, and with 17 in the control).
 	var s := _half_across_border(17)
 	var axis := FixedMath.hash32(1, 2, 7, 0x5157) & 1
 	var reshaped := LiqMergeSplit.run(s, 2, 1)
@@ -1239,19 +1237,19 @@ static func _test_merge_count_is_of_the_list_a_neighbours_half_is_added() -> Dic
 	var third: Array[int] = [control.live, control.particle(0, W_AMOUNT), control.particle(1, W_AMOUNT),
 		control.particle(17, W_AMOUNT) if control.live == 18 else -1,
 		_live_in(control, 7), _live_in(control, 8), _amount_in(control, 8)]
-	var expected_half := PackedInt32Array([2 * POS_ONE + 4096, POS_ONE + HALF, 0, 0, H.WATER, LIQUID, SPAWN, 50, 0, 0, 0, 0, 0, 0, 0, 0])
-	var ok := (reshaped and first == [0, SPAWN, 50, 60_000, 2, 0, 30_000, 1, 17, SPAWN, 641_072, 19] and half == expected_half
-		and reshaped_next and second == [18, SPAWN, 90_000, 3, 0, SPAWN, 1, 16, SPAWN, 641_072]
-		and reshaped_control and third == [18, SPAWN, 30_000, SPAWN, 1, 17, 611_072])
+	var expected_half := PackedInt32Array([2 * POS_ONE - 12_288, POS_ONE + HALF, 0, 0, H.WATER, LIQUID, SPAWN, 50, 0, 0, 0, 0, 0, 0, 0, 0])
+	var ok := (reshaped and first == [0, SPAWN, 50, 60_000, 2, 0, 30_000, 2, 16, 2 * SPAWN, 510_000, 19] and half == expected_half
+		and not reshaped_next and second == [18, SPAWN, 60_000, 2, 30_000, SPAWN, 2, 16, 2 * SPAWN, 510_000]
+		and reshaped_control and third == [18, SPAWN, 30_000, SPAWN, 2, 16, 480_000])
 	var msg := ("expected the stage to reshape with [the draw's axis; index 0's amount and energy; index 1's amount and energy; "
-		+ "the amounts of 2 and 3; B's and A's live counts; B's and A's amount sums; live] = [0, %d, 50, 60000, 2, 0, 30000, 1, "
-		+ "17, %d, 641072, 19] and the half's words %s; after the next boundary, reshaped again, [live; the amounts of 0 and 1, "
-		+ "1's energy, the amounts of 2 and 17; B's and A's counts and sums] = [18, %d, 90000, 3, 0, %d, 1, 16, %d, 641072]; "
-		+ "the control reshaped with [live; the amounts of 0, 1 and 17; B's and A's counts; A's sum] = [18, %d, 30000, %d, 1, "
-		+ "17, 611072]; got reshaped %s, %s, half %s; reshaped %s, %s; reshaped %s, %s") % [
-			SPAWN, SPAWN, str(expected_half), SPAWN, SPAWN, SPAWN, SPAWN, SPAWN, str(reshaped), str(first), str(half),
+		+ "the amounts of 2 and 3; B's and A's live counts; B's and A's amount sums; live] = [0, %d, 50, 60000, 2, 0, 30000, 2, "
+		+ "16, %d, 510000, 19] and the half's words %s; the next boundary reshaping nothing, [live; the amounts of 0 and 1, "
+		+ "1's energy, the amounts of 2 and 17; B's and A's counts and sums] = [18, %d, 60000, 2, 30000, %d, 2, 16, %d, 510000]; "
+		+ "the control reshaped with [live; the amounts of 0, 1 and 17; B's and A's counts; A's sum] = [18, %d, 30000, %d, 2, "
+		+ "16, 480000]; got reshaped %s, %s, half %s; reshaped %s, %s; reshaped %s, %s") % [
+			SPAWN, 2 * SPAWN, str(expected_half), SPAWN, SPAWN, 2 * SPAWN, SPAWN, SPAWN, str(reshaped), str(first), str(half),
 			str(reshaped_next), str(second), str(reshaped_control), str(third)]
-	return H.result("merge_count_is_of_the_list_a_neighbours_half_is_added", ok, msg)
+	return H.result("merge_count_a_neighbours_half_stays_in_its_cell", ok, msg)
 
 
 static func _test_particle_amount_range_guard() -> Dictionary:
@@ -1318,7 +1316,8 @@ static func _test_split_below_halves() -> Dictionary:
 	## likewise, the same velocity, substance, kind and solute ids, and the
 	## position offset by SPLIT_OFFSET_Q = 8192 on the axis
 	## FixedMath.hash32(run_seed, tick, cell, 0x5157) & 1 chooses (0 x, 1
-	## y), clamped to the grid, appended at the end; each particle of the
+	## y) when that place is inside the particle's cell and 8192 back on
+	## that axis when it is not (ruling R91), appended at the end; each particle of the
 	## list is considered once, so a half still above SPAWN_AMOUNT_Q splits
 	## again at the next boundary. On a 5x4 state with run seed 1 at tick
 	## 2: index 0, a water of 300_001 alone in cell A = (1, 1) = 6 at
@@ -1333,9 +1332,10 @@ static func _test_split_below_halves() -> Dictionary:
 	## the count is 4, nothing. Index 8, a water of exactly 131_072 in cell
 	## (1, 2) = 11: not above, nothing. Index 9, a water of 262_146 at (4 *
 	## POS_ONE + 65_000, POS_ONE + 65_000) in the ring cell (4, 1) = 9: two
-	## of 131_073, the new one's x clamped to 5 * POS_ONE - 1 when the axis
-	## is x (327_144 + 8192 passes the grid's edge) and its y 138_728 when
-	## it is y. The cells are walked in order, so the new particles are
+	## of 131_073; the particle stands 536 quanta from its cell's far edge
+	## on either axis, so 8192 forward leaves the cell and the new one is
+	## placed 8192 back on the axis drawn, at x 318_952 when it is x and at
+	## y 122_344 when it is y. The cells are walked in order, so the new particles are
 	## indices 10 (from A), 11 (from B) and 12 (from the ring cell), live
 	## 13, and the flag is set (amounts are motion words). A second run:
 	## A holds two, both above 131_072, so index 0 splits into 75_001 and
@@ -1344,7 +1344,7 @@ static func _test_split_below_halves() -> Dictionary:
 	## live 17. Break: keep splitting the same particle in one run (A would
 	## hold four after the first run), give the new particle the odd
 	## quantum (150_000 and 150_001), skip the energy's split, offset both
-	## axes, or let the offset leave the grid.
+	## axes, or let the offset leave the particle's cell.
 	var s := L.state(5, 4)
 	var first := L.add(s, POS_ONE + 1000, POS_ONE + 2000, 3, 4, H.WATER, LIQUID, 300_001, 1001)
 	s.set_particle(first, W_SOLUTE_A, H.IRON)
@@ -1386,7 +1386,7 @@ static func _test_split_below_halves() -> Dictionary:
 		SPAWN + 1, SPAWN + 1,
 		4 * (SPAWN + 1),
 		SPAWN,
-		SPAWN + 1, SPAWN + 1, 5 * POS_ONE - 1 if axis_ring == 0 else 4 * POS_ONE + 65_000, POS_ONE + 65_000 + (8192 if axis_ring == 1 else 0),
+		SPAWN + 1, SPAWN + 1, 4 * POS_ONE + 65_000 - (8192 if axis_ring == 0 else 0), POS_ONE + 65_000 - (8192 if axis_ring == 1 else 0),
 		13, 1,
 	]
 	LiqCellLists.run(s)
@@ -1397,6 +1397,73 @@ static func _test_split_below_halves() -> Dictionary:
 	var msg := "expected [index 0's amount, energy, solute amount, position; 1's amount and energy, 11's amount, energy and position; 2's and 3's amounts; the sum over 4 to 7; 8's; 9's and 12's amounts and 12's position; live; the flag] = %s with index 10's words %s, then after a second run [0, 10, 13, 14's amounts, A's and B's counts, live] = [75001, 75000, 75000, 75000, 4, 4, 17]; got %s, %s, %s" % [
 		str(expected), str(expected_words), str(got), str(new_words), str(second)]
 	return H.result("split_below_halves", ok, msg)
+
+
+static func _test_split_half_stays_in_its_cell() -> Dictionary:
+	## Ruling R91 (2026-11-11, plan Task 16b; design 5): a split's half is
+	## placed SPLIT_OFFSET_Q = 8192 forward on the drawn axis when that
+	## place is inside its particle's cell, and 8192 back otherwise; 8192
+	## is an eighth of a cell, so one of the two is inside. Before the
+	## ruling the half went forward, clamped to the grid alone, and could
+	## land in the next cell: in an obstacle, from which stage 14's
+	## push-out put it in the obstacle's first open neighbour, liquid on a
+	## wall's rim it never flowed over, the mirror law of 7.4 failing at
+	## that hash point. A 6x4 state, run seed 1 at tick 2, five waters of
+	## 262_144 at energy 100, each alone in its cell, so each splits into
+	## two of 131_072; the draws FixedMath.hash32(1, 2, cell, 0x5157) & 1
+	## are x for the cells 7, 13 and 16 and y for 9 and 10 (2_200_360_450,
+	## 2_299_020_336 and 4_063_597_144 even; 623_160_739 and 466_250_751
+	## odd). Fractions of the cell on the drawn axis:
+	##   - cell (1, 1) = 7, x at 60_000, the cell to its right, 8, an
+	##     obstacle: forward is 68_192, in the obstacle; the half is
+	##     placed back, at x = 65_536 + 60_000 - 8192 = 117_344;
+	##   - cell (3, 1) = 9, y at 60_000, the cell below it, 15, an
+	##     obstacle: the half at y = 65_536 + 60_000 - 8192 = 117_344;
+	##   - cell (4, 1) = 10, y at 1000, away from the edge: forward as
+	##     before, y = 65_536 + 1000 + 8192 = 74_728;
+	##   - cell (1, 2) = 13, x at 57_343, the last place from which
+	##     forward is inside: x = 65_536 + 57_343 + 8192 = 131_071;
+	##   - cell (4, 2) = 16, x at 57_344, the first from which it is
+	##     not: x = 4 * 65_536 + 57_344 - 8192 = 311_296.
+	## Every half is in its particle's cell (indices 5 to 9 in the cells
+	## 7, 9, 10, 13 and 16), the other coordinate is the particle's, the
+	## two obstacle cells hold no particle and the buffer holds 10. Fails
+	## before the ruling's change. Break: place every half forward (the
+	## halves of cells 7, 9 and 16 stand in the cells 8, 15 and 17).
+	var s := L.state(6, 4)
+	s.obstacle[8] = 1
+	s.obstacle[15] = 1
+	var places: Array = [[POS_ONE + 60_000, POS_ONE + 30_000], [3 * POS_ONE + 30_000, POS_ONE + 60_000],
+		[4 * POS_ONE + 30_000, POS_ONE + 1000], [POS_ONE + 57_343, 2 * POS_ONE + 30_000], [4 * POS_ONE + 57_344, 2 * POS_ONE + 30_000]]
+	for place: Array in places:
+		L.add(s, int(place[0]), int(place[1]), 0, 0, H.WATER, LIQUID, 2 * SPAWN, 100)
+	LiqCellLists.run(s)
+	LiqMergeSplit.run(s, 2, 1)
+	var cells: Array[int] = [7, 9, 10, 13, 16]
+	var axes: Array[int] = []
+	for cell in cells:
+		axes.append(FixedMath.hash32(1, 2, cell, 0x5157) & 1)
+	var halves: Array[int] = []
+	var amounts: Array[int] = []
+	for k in range(5):
+		var i := 5 + k
+		if i < s.live:
+			halves.append_array([s.cell_of_particle(i), s.particle(i, W_POS_X), s.particle(i, W_POS_Y)])
+			amounts.append_array([s.particle(k, W_AMOUNT), s.particle(i, W_AMOUNT)])
+	var expected: Array[int] = [
+		7, 117_344, POS_ONE + 30_000,
+		9, 3 * POS_ONE + 30_000, 117_344,
+		10, 4 * POS_ONE + 30_000, 74_728,
+		13, 131_071, 2 * POS_ONE + 30_000,
+		16, 311_296, 2 * POS_ONE + 30_000,
+	]
+	var in_obstacles := _live_in(s, 8) + _live_in(s, 15)
+	var ok := (axes == [0, 1, 1, 0, 0] and halves == expected and amounts == [SPAWN, SPAWN, SPAWN, SPAWN, SPAWN, SPAWN, SPAWN, SPAWN, SPAWN, SPAWN]
+		and in_obstacles == 0 and s.live == 10)
+	var msg := ("expected the draws [0, 1, 1, 0, 0], each half's [cell, x, y] = %s, every particle and half at %d, no particle "
+		+ "in the obstacle cells 8 and 15 and 10 live; got draws %s, halves %s, amounts %s, in obstacles %d, live %d") % [
+			str(expected), SPAWN, str(axes), str(halves), str(amounts), in_obstacles, s.live]
+	return H.result("split_half_stays_in_its_cell", ok, msg)
 
 
 static func _test_merge_escaped_list_order() -> Dictionary:
