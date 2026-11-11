@@ -44,14 +44,17 @@ const STAGE_EXTENSION := ".glsl"
 const INCLUDE_EXTENSION := ".glslinc"
 ## The fixture shaders of the SPIR-V guard: imported like any .glsl of the
 ## project, outside the walked directory. routines_only.glsl compiles the
-## solver's shared routines through the importer's #include and calls
-## every one of them; integer_only.glsl is integer GLSL the guard must
-## pass; the four float_* files hold float arithmetic that names none of
-## GLSL_PATTERNS; wrong_include_hash.glsl is an integer stage whose line
-## for the file it includes names another text than the file holds.
+## stages' shared code, every include of the solver's shader directory,
+## through the importer's #include and calls every function of each;
+## integer_only.glsl is integer GLSL the guard must pass; the four float_*
+## files hold float arithmetic that names none of GLSL_PATTERNS;
+## wrong_include_hash.glsl is an integer stage whose line for the file it
+## includes, the shared routines (MATH_INCLUDE), names another text than
+## the file holds.
 const FIXTURE_DIR := "res://tests/unit/shader_fixtures/"
 const ROUTINES_FIXTURE := "routines_only.glsl"
-const ROUTINES_INCLUDE := "res://src/shaders/liquids/liquid_math.glslinc"
+const MATH_INCLUDE := "res://src/shaders/liquids/liquid_math.glslinc"
+const GRID_INCLUDE := "res://src/shaders/liquids/liquid_grid.glslinc"
 const FLOAT_FIXTURES: PackedStringArray = ["float_by_mix.glsl", "float_by_dot.glsl", "float_sized_type.glsl", "float_image.glsl"]
 const INTEGER_FIXTURES: PackedStringArray = ["routines_only.glsl", "integer_only.glsl"]
 const WRONG_HASH_FIXTURE := "wrong_include_hash.glsl"
@@ -386,21 +389,6 @@ static func module_findings(file: RDShaderFile, label: String) -> PackedStringAr
 	return found
 
 
-static func includes_of(text: String) -> PackedStringArray:
-	## The files a stage's text includes, read as Godot's stage importer
-	## reads them: every line that begins with #include (blanks aside)
-	## names one between its quotes; a line that merely quotes the
-	## directive, a comment, names none.
-	var names := PackedStringArray()
-	for line in text.split("\n"):
-		var stripped := line.strip_edges()
-		if stripped.begins_with("#include"):
-			var quoted := stripped.trim_prefix("#include").strip_edges()
-			if quoted.length() >= 2 and quoted.begins_with("\"") and quoted.ends_with("\""):
-				names.append(quoted.substr(1, quoted.length() - 2).strip_edges())
-	return names
-
-
 static func glsl_functions(text: String) -> PackedStringArray:
 	## The names of the functions a GLSL text defines at its top level: a
 	## line of code that begins, unindented, with a return type (void, bool,
@@ -534,12 +522,16 @@ static func stamp_fault(stage_text: String, include_name: String, include_text: 
 static func staleness(recorded_md5: String, source_md5: String, stage_text: String, includes: Dictionary) -> PackedStringArray:
 	## Why an import cannot be taken for the compiled form of its stage,
 	## by content alone (ruling R92): nothing when it can. `includes` maps
-	## the name of each file the stage includes (includes_of) to that
-	## file's text, or to null when the file cannot be read. For each, in
-	## the stage's order: it cannot be read, or the stage's line for it is
-	## missing, doubled or names another text (stamp_fault); then, when the
-	## md5 the import recorded is not the stage's md5 now, that the stage
-	## changed after it was imported. Godot does not import a stage again
+	## the name of each file the stage includes (LiquidShaders.includes_of)
+	## to that file's text, or to null when the file cannot be read. For
+	## each, in the stage's order: it cannot be read, or it holds an
+	## #include of its own (refused: Godot's importer and the loader
+	## resolve a stage's own include lines alone, so the file named there
+	## would reach no compile and no content line would cover it; Task
+	## 18's fix round 1), or the stage's line for it is missing, doubled or
+	## names another text (stamp_fault); then, when the md5 the import
+	## recorded is not the stage's md5 now, that the stage changed after it
+	## was imported. Godot does not import a stage again
 	## when only a file it includes changed (measured, 4.6.2) and does when
 	## the stage's text changed: a stage whose every line names its
 	## include's text and whose text is the one the import compiled was
@@ -555,6 +547,10 @@ static func staleness(recorded_md5: String, source_md5: String, stage_text: Stri
 			faults.append("includes %s, which cannot be read" % include_name)
 			continue
 		var include_text: String = held
+		var nested := LiquidShaders.includes_of(include_text)
+		if not nested.is_empty():
+			faults.append("includes %s, which includes %s: an include holds no #include of its own" % [include_name, ", ".join(nested)])
+			continue
 		var fault := stamp_fault(stage_text, include_name, include_text)
 		if not fault.is_empty():
 			faults.append(fault)
@@ -582,7 +578,7 @@ static func stage_findings(path: String) -> PackedStringArray:
 		return not_imported
 	var stage_text := FileAccess.get_file_as_string(path)
 	var includes := {}
-	for include_name in includes_of(stage_text):
+	for include_name in LiquidShaders.includes_of(stage_text):
 		var include_path := include_name if include_name.begins_with("res://") else path.get_base_dir().path_join(include_name).simplify_path()
 		includes[include_name] = null
 		if FileAccess.file_exists(include_path):
@@ -772,15 +768,16 @@ static func _test_liquids_spirv_no_float_type() -> Dictionary:
 	## file of two versions of which the one named lit holds the float. A
 	## stage that did not compile is a finding, never a pass.
 	##
-	## includes_of, include_stamp, stamp_fault and staleness, the two facts
-	## an import is trusted on, both read from texts and neither from a
-	## file's time (ruling R92): the import compiled this stage's text (the
-	## md5 it recorded is the file's md5 now), and that text names, in one
-	## line per file it includes, the hash of the file's text as it is
-	## (Godot does not import a stage again when only its include changed,
-	## and does when the stage's own text changed, which the line makes it
-	## do). A comment that ends on a quoted include names none, an indented
-	## directive names its file. The line for a file m.glslinc whose text
+	## LiquidShaders.includes_of (the loader's reading of a stage's include
+	## lines, the one the guard uses too), include_stamp, stamp_fault and
+	## staleness, the two facts an import is trusted on, both read from
+	## texts and neither from a file's time (ruling R92): the import
+	## compiled this stage's text (the md5 it recorded is the file's md5
+	## now), and that text names, in one line per file it includes, the
+	## hash of the file's text as it is (Godot does not import a stage
+	## again when only its include changed, and does when the stage's own
+	## text changed, which the line makes it do). A comment that ends on a
+	## quoted include names none, an indented directive names its file. The line for a file m.glslinc whose text
 	## is "abc" is "// include-hash m.glslinc
 	## 900150983cd24fb0d6963f7d28e17f72" (the md5 of "abc", RFC 1321's test
 	## suite); carriage returns do not change it ("a\rbc\r" hashes alike),
@@ -795,26 +792,38 @@ static func _test_liquids_spirv_no_float_type() -> Dictionary:
 	## of two includes the one whose text changed is named; an include
 	## that cannot be read is named; a stage that includes nothing needs
 	## no line; and a stage that changed after its import and whose
-	## include changed too is told both, the line first. No time is an
+	## include changed too is told both, the line first. An include that
+	## includes another file is refused (Task 18's fix round 1): Godot's
+	## importer and the loader resolve a stage's own include lines alone,
+	## so the file named inside an include would reach no compile and no
+	## content line would cover it; a stage whose include m.glslinc holds
+	## `#include "n.glslinc"` reads "includes m.glslinc, which includes
+	## n.glslinc: an include holds no #include of its own", whatever its
+	## line for m.glslinc says. No time is an
 	## argument of staleness, and the guard's own code names
 	## get_modified_time nowhere: a touched include is a text unchanged.
 	##
 	## glsl_functions and uncalled, which keep the routines' fixture whole:
 	## the compiler leaves a function nothing calls out of the module, so
-	## the fixture's main must call every function the include defines. Of
+	## the fixture's main must call every function the includes define. Of
 	## a text that defines `uint twice(uint x)`, `void pair(...)` and an
 	## indented local `uint q = f(x);`, the functions are twice and pair; a
 	## caller that calls twice, names a variable pair and calls pair only
-	## in a comment leaves pair uncalled. The real
-	## include defines nine today (udivmod64_32, udiv64_32 and mul64 among
-	## them; the count is not pinned, so a routine added with its call in
-	## the fixture passes) and the fixture calls them all.
+	## in a comment leaves pair uncalled. The real directory holds two
+	## includes today, the shared routines (liquid_math.glslinc: eleven
+	## functions, udivmod64_32, udiv64_32, mul64, shr64 and mul_shr among
+	## them) and the grid as every stage reads it (liquid_grid.glslinc:
+	## kept, stencil, side_type, cell_of_particle and rests_in_medium among
+	## its ten); no count is pinned, so a function added with its call in
+	## the fixture passes, and neither is the number of includes: the
+	## fixture must name every .glslinc of the directory and call every
+	## function of each.
 	##
-	## stage_findings, on files: the two integer fixtures (the shared
-	## routines of liquid_math.glslinc compiled on their own through the
-	## importer's #include, and integer_only.glsl with its integer mix and
-	## integer sampler) have no finding, the routines' fixture carrying the
-	## line for its include; wrong_include_hash.glsl, an integer stage that
+	## stage_findings, on files: the two integer fixtures (the stages'
+	## shared code compiled on its own through the importer's #include,
+	## and integer_only.glsl with its integer mix and integer sampler)
+	## have no finding, the routines' fixture carrying the line for each
+	## of its includes; wrong_include_hash.glsl, an integer stage that
 	## compiles, whose line for the include holds thirty-two zeros, is
 	## rejected with the line it holds and the line to write, the hash of
 	## the include as it is; each of the four float fixtures
@@ -870,9 +879,9 @@ static func _test_liquids_spirv_no_float_type() -> Dictionary:
 	cases.append(["an integer module", [], module_findings(_shader_file(_spirv(int_type + constant), ""), "x.glsl")])
 	cases.append(["two versions", ["x.glsl[lit]: declares 1 float type(s) (OpTypeFloat) in its SPIR-V"], module_findings(two_versions, "x.glsl")])
 
-	cases.append(["includes", ["liquid_math.glslinc", "res://src/shaders/liquids/other.glslinc"], includes_of(
+	cases.append(["includes", ["liquid_math.glslinc", "res://src/shaders/liquids/other.glslinc"], LiquidShaders.includes_of(
 		"#[compute]\n#version 450\n// a comment that quotes one: #include \"quoted.glslinc\"\n#include \"liquid_math.glslinc\"\n    #include \"res://src/shaders/liquids/other.glslinc\"  \nvoid main() {}\n")])
-	cases.append(["no include", [], includes_of("#[compute]\n#version 450\nvoid main() {}\n")])
+	cases.append(["no include", [], LiquidShaders.includes_of("#[compute]\n#version 450\nvoid main() {}\n")])
 	var abc := "// include-hash m.glslinc 900150983cd24fb0d6963f7d28e17f72"
 	var abc_broken := "// include-hash m.glslinc 0bee89b07a248e27c83fc3d5951213c1"
 	var head := "#[compute]\n#version 450\n#include \"m.glslinc\"\n"
@@ -903,14 +912,20 @@ static func _test_liquids_spirv_no_float_type() -> Dictionary:
 	cases.append(["no include, no line", [], staleness("aa", "aa", "#[compute]\n#version 450\n" + body, {})])
 	cases.append(["a changed stage whose include changed too", [other_text % [abc, "m.glslinc", abc_broken], changed],
 		staleness("aa", "ab", stamped, {"m.glslinc": "abc\n"})])
+	var nested := "int twice(int x) {\n    return 2 * x;\n}\n#include \"n.glslinc\"\n"
+	cases.append(["an include that includes", ["includes m.glslinc, which includes n.glslinc: an include holds no #include of its own"],
+		staleness("aa", "aa", head + include_stamp("m.glslinc", nested) + "\n" + body, {"m.glslinc": nested})])
+	cases.append(["an include that quotes the directive in a comment", [],
+		staleness("aa", "aa", head + include_stamp("m.glslinc", "// see #include \"n.glslinc\"\n") + "\n" + body,
+			{"m.glslinc": "// see #include \"n.glslinc\"\n"})])
 	var own_code := FileAccess.get_file_as_string(TEST_DIR + "test_static_guards.gd")
 	cases.append(["no file time is read", [], findings(own_code, PackedStringArray(["\\bget_modified_time\\b"]), "test_static_guards.gd")])
 
 	for fixture in INTEGER_FIXTURES:
 		cases.append([fixture, [], stage_findings(FIXTURE_DIR + fixture)])
-	var include_text := FileAccess.get_file_as_string(ROUTINES_INCLUDE)
+	var include_text := FileAccess.get_file_as_string(MATH_INCLUDE)
 	cases.append([WRONG_HASH_FIXTURE, ["%s: %s" % [WRONG_HASH_FIXTURE, other_text % [
-		"// include-hash %s 00000000000000000000000000000000" % ROUTINES_INCLUDE, ROUTINES_INCLUDE, include_stamp(ROUTINES_INCLUDE, include_text)]]],
+		"// include-hash %s 00000000000000000000000000000000" % MATH_INCLUDE, MATH_INCLUDE, include_stamp(MATH_INCLUDE, include_text)]]],
 		stage_findings(FIXTURE_DIR + WRONG_HASH_FIXTURE)])
 	var text_passes := PackedStringArray()
 	for fixture in FLOAT_FIXTURES:
@@ -921,12 +936,23 @@ static func _test_liquids_spirv_no_float_type() -> Dictionary:
 	var defines := "// a comment: uint hidden(uint x) {\nuint twice(uint x) {\n    uint q = f(x);\n    return q * 2u;\n}\nvoid pair(uint a, out uint b) {\n    b = a;\n}\n"
 	cases.append(["the functions of a text", ["twice", "pair"], glsl_functions(defines)])
 	cases.append(["a function the caller leaves out", ["pair"], uncalled(defines, "void main() {\n    // pair(1u, x) in a comment\n    uint pair = twice (3u);\n}\n")])
-	var routines_text := FileAccess.get_file_as_string(ROUTINES_INCLUDE)
 	var fixture_text := FileAccess.get_file_as_string(FIXTURE_DIR + ROUTINES_FIXTURE)
-	var routines := glsl_functions(routines_text)
-	var routines_read := routines.size() >= 9 and routines.has("udivmod64_32") and routines.has("udiv64_32") and routines.has("mul64")
-	cases.append(["routines the fixture does not call", [], uncalled(routines_text, fixture_text)])
-	cases.append(["the routines fixture's include", [ROUTINES_INCLUDE], includes_of(fixture_text)])
+	var directory_includes := PackedStringArray()
+	var routines := PackedStringArray()
+	for include_file in _files(SHADER_DIR, INCLUDE_EXTENSION):
+		directory_includes.append(SHADER_DIR + include_file)
+		var routines_text := FileAccess.get_file_as_string(SHADER_DIR + include_file)
+		routines.append_array(glsl_functions(routines_text))
+		cases.append(["functions of %s the fixture does not call" % include_file, [], uncalled(routines_text, fixture_text)])
+	var math_routines := glsl_functions(FileAccess.get_file_as_string(MATH_INCLUDE))
+	var grid_routines := glsl_functions(FileAccess.get_file_as_string(GRID_INCLUDE))
+	var routines_read := (math_routines.size() >= 11 and math_routines.has("udivmod64_32") and math_routines.has("udiv64_32")
+		and math_routines.has("mul64") and math_routines.has("shr64") and math_routines.has("mul_shr")
+		and grid_routines.size() >= 10 and grid_routines.has("kept") and grid_routines.has("stencil") and grid_routines.has("side_type")
+		and grid_routines.has("cell_of_particle") and grid_routines.has("rests_in_medium"))
+	var fixture_includes := LiquidShaders.includes_of(fixture_text)
+	fixture_includes.sort()
+	cases.append(["the routines fixture's includes, every include of the directory", directory_includes, fixture_includes])
 	cases.append(["the include is no stage", ["liquid_math.glslinc: is not imported: import the project (godot --headless --import --path .)"],
 		stage_findings(SHADER_DIR + "liquid_math.glslinc")])
 
@@ -941,38 +967,42 @@ static func _test_liquids_spirv_no_float_type() -> Dictionary:
 	var checked: PackedStringArray = scan["scanned"]
 	var ok := (counts == expected_counts and wrong.is_empty() and text_passes == FLOAT_FIXTURES and FLOAT_FIXTURES.size() == 4
 		and routines_read and found.is_empty() and checked == _files(SHADER_DIR, STAGE_EXTENSION))
-	var msg := "expected the float type counts %s of the twelve modules by hand, the %d cases of module_findings, includes_of, include_stamp, staleness, glsl_functions, uncalled and stage_findings as written (the two integer fixtures with no finding, the fixture whose line names another text than its include holds told the line to write, the four float fixtures each rejected for one float type and passed by every text pattern, every routine of the include called by its fixture, no file time read by the guard), at least nine routines read from the include, and no finding in the %d stage(s) of %s, every .glsl of it checked; got counts %s, %d wrong: %s; fixtures the text patterns pass %s; routines %s; %d finding(s): %s; checked %s" % [
+	var msg := "expected the float type counts %s of the twelve modules by hand, the %d cases of module_findings, includes_of, include_stamp, staleness, glsl_functions, uncalled and stage_findings as written (the two integer fixtures with no finding, the fixture whose line names another text than its include holds told the line to write, the four float fixtures each rejected for one float type and passed by every text pattern, every function of every include of the directory called by the routines' fixture, which names each of them, an include that includes refused, no file time read by the guard), at least eleven routines read from the shared routines and ten from the grid's include, and no finding in the %d stage(s) of %s, every .glsl of it checked; got counts %s, %d wrong: %s; fixtures the text patterns pass %s; routines %s; %d finding(s): %s; checked %s" % [
 		str(expected_counts), cases.size(), checked.size(), SHADER_DIR, str(counts), wrong.size(), "; ".join(wrong), str(text_passes),
 		str(routines), found.size(), "; ".join(found), str(checked)]
 	return H.result("guard_liquids_spirv_no_float_type", ok, msg)
 
 
 static func _test_liquids_shared_functions_one_text() -> Dictionary:
-	## One rule, one text (liquids plan Task 18). A stage is one file and
-	## GLSL has no call across files; the stages' one include holds the
-	## shared integer routines, which read no buffer. So a function of the
-	## twin that two stages need and that reads a stage's buffers, or that
-	## the twin keeps in a stage's class, is written in each stage that
-	## uses it: LiqWallZero's kept, side_type and v_kept in liq_wall_zero
-	## and in liq_gravity ("the faces are exactly the v faces stage 4
-	## kept, read by stage 4's own predicate"), LiquidState's
-	## cell_of_particle in liq_cell_lists and liq_p2g, and the two-word
-	## shift shr64 and the product mul_shr where a stage floors a product
-	## past a word. This guard holds every such function to one text: a
-	## function, main aside, that more than one stage of
-	## src/shaders/liquids defines has the same definition in each, line
-	## for line, so a change to the rule in one stage fails until it is
-	## made in the others. The reader proves itself on texts written
-	## here: glsl_function_texts reads a function of several lines to its
-	## closing brace, a function of one line, and not a definition inside
-	## a comment; two files that define `kept` alike have no fault; with
-	## `||` turned into `&&` in the second the fault names the function
-	## and both files; a third file that differs is named against the
-	## first; main may differ; a function only one file defines is no
-	## business of the guard. And the real directory: no fault, and kept
-	## and shr64 are among the functions the stages share (the guard has
-	## something to hold). Break: change kept in liq_gravity alone, or
-	## give liq_divergence a shr64 of its own.
+	## One rule, one text, one place (liquids plan Task 18 and its fix
+	## round 1). A stage is one file and GLSL has no call across files, so
+	## what two stages need is written in a file both include: the shared
+	## integer routines, which read no buffer, in liquid_math.glslinc
+	## (shr64 and mul_shr among them, which three stages and two once held
+	## a copy of each), and the grid as every stage reads it in
+	## liquid_grid.glslinc: the push block, the scales, and the twin's
+	## shared predicates, LiqWallZero's kept, side_type, u_kept and v_kept
+	## ("the faces are exactly the v faces stage 4 kept, read by stage 4's
+	## own predicate"), LiquidState's cell_of_particle, LiqP2g's stencil
+	## and LiqBuoyancy's support predicate. Until the fix round each such
+	## function was written once per stage and this guard held the copies
+	## to one text; it now holds that there is no copy: no function, main
+	## aside, is defined by two files of src/shaders/liquids, stages and
+	## includes alike, so a stage that needs a function of another stage
+	## takes it from an include or moves it there. The readers prove
+	## themselves on texts written here: glsl_function_texts reads a
+	## function of several lines to its closing brace, a function of one
+	## line, and not a definition inside a comment; of two files that
+	## define `kept` alike the shared names are [kept] and there is no
+	## fault of text; with `||` turned into `&&` in the second the fault
+	## names the function and both files; a third file that differs is
+	## named against the first; main may differ; a function only one file
+	## defines is shared by none. And the real directory: no function is
+	## defined by two of its files, the includes are among the files read,
+	## and kept and shr64 are where the stages get them, in the grid's
+	## include and in the shared routines. Break: give liq_divergence a
+	## shr64 of its own again, or define kept in a new stage instead of
+	## turning the include's section on.
 	var kept := "bool kept(int a, int b) {\n    return (a == 1 || b == 1) && a != 2 && b != 2;\n}\n"
 	var one_line := "uint one() { return 1u; }\n"
 	var a := "// bool hidden(int a) {\n" + kept + one_line + "void main() {\n    int n = 1;\n}\n"
@@ -991,20 +1021,26 @@ static func _test_liquids_shared_functions_one_text() -> Dictionary:
 	cases.append(["a third file differs", ["kept is defined in a.glsl and c.glsl with two texts"],
 		shared_function_faults({"a.glsl": a, "b.glsl": b, "c.glsl": b_other})])
 	cases.append(["the functions two files share", ["kept"], shared_function_names({"a.glsl": a, "b.glsl": b})])
-	var stages := {}
-	for file_name in _files(SHADER_DIR, STAGE_EXTENSION):
-		stages[file_name] = FileAccess.get_file_as_string(SHADER_DIR + file_name)
-	var shared := shared_function_names(stages)
-	var found := shared_function_faults(stages)
+	cases.append(["a function one file defines is shared by none", [], shared_function_names({"a.glsl": a, "c.glsl": "int alone(int x) {\n    return x;\n}\n"})])
+	var files := {}
+	for extension: String in [STAGE_EXTENSION, INCLUDE_EXTENSION]:
+		for file_name in _files(SHADER_DIR, extension):
+			files[file_name] = FileAccess.get_file_as_string(SHADER_DIR + file_name)
+	var shared := shared_function_names(files)
+	var found := shared_function_faults(files)
+	var in_grid := glsl_functions(files.get(GRID_INCLUDE.get_file(), ""))
+	var in_math := glsl_functions(files.get(MATH_INCLUDE.get_file(), ""))
 	var wrong := PackedStringArray()
 	for row in cases:
 		var expected := PackedStringArray(row[1])
 		var got := PackedStringArray(row[2])
 		if got != expected:
 			wrong.append("%s: expected %s, got %s" % [row[0], str(expected), str(got)])
-	var ok := wrong.is_empty() and found.is_empty() and shared.has("kept") and shared.has("shr64") and stages.size() > 0
-	var msg := "expected the %d cases of glsl_function_texts, shared_function_faults and shared_function_names as written, and no function that two of the %d stages of %s define with two texts, kept and shr64 among the functions they share; got %d wrong: %s; %d finding(s): %s; shared %s" % [
-		cases.size(), stages.size(), SHADER_DIR, wrong.size(), "; ".join(wrong), found.size(), "; ".join(found), str(shared)]
+	var ok := (wrong.is_empty() and found.is_empty() and shared.is_empty() and in_grid.has("kept") and in_math.has("shr64")
+		and files.size() > _files(SHADER_DIR, INCLUDE_EXTENSION).size() and _files(SHADER_DIR, INCLUDE_EXTENSION).size() > 0)
+	var msg := "expected the %d cases of glsl_function_texts, shared_function_faults and shared_function_names as written, and no function that two of the %d stage and include files of %s define, kept defined in the grid's include and shr64 in the shared routines; got %d wrong: %s; %d finding(s): %s; defined by more than one file %s; kept in the grid's include %s, shr64 in the shared routines %s" % [
+		cases.size(), files.size(), SHADER_DIR, wrong.size(), "; ".join(wrong), found.size(), "; ".join(found), str(shared),
+		str(in_grid.has("kept")), str(in_math.has("shr64"))]
 	return H.result("guard_liquids_shared_functions_one_text", ok, msg)
 
 

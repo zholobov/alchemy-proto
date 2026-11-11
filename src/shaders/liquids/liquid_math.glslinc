@@ -6,7 +6,12 @@
 // GPU and the twin is a transcription error and nothing else; the one
 // exception is div_oriented64, whose twin takes another road, the native law
 // on the joined 64-bit value (ruling R8 of 2026-11-02), to the same quotient,
-// which section (h) of the probe holds equal.
+// which section (h) of the probe holds equal. shr64 and mul_shr (here since
+// Task 18's fix round 1, 2026-11-11: three stages held a copy of the first
+// and two of the second) are the roads a stage takes where the twin's stage
+// shifts a value it holds in one 64-bit int (ruling R7); their twins in
+// LiquidMath take the words' road and assert the range, and sections (i)
+// and (j) of the probe hold the two equal.
 //
 // This file is an include, not a stage: it has no #[compute] header and no
 // #version line, and its extension is one no Godot importer claims (the file
@@ -22,7 +27,12 @@
 // import a stage again when only this file changed, so after any change here
 // the static guard (tests/unit/test_static_guards.gd) fails for every stage
 // that includes it and gives the line to write, and the changed line has the
-// next import compile the stage again. Words are
+// next import compile the stage again. The routines read no buffer and no
+// constant of the solver, so a stage includes this file anywhere above its
+// first use of one; the stages' other include, liquid_grid.glslinc, calls
+// mul_shr and is included below this one. An include holds no #include of
+// its own (the importer and the loader resolve a stage's own lines alone,
+// and the guard refuses one that does). Words are
 // uint for unsigned quantities and int for signed ones; a 64-bit value is two
 // words, a signed hi and an unsigned lo, and no 64-bit type appears (exact
 // 3.2: the extension is optional and emulated). No division here divides by
@@ -151,4 +161,23 @@ void mul64(int a, int b, out int hi, out uint lo) {
     int lo_signed;
     imulExtended(a, b, hi, lo_signed);
     lo = uint(lo_signed);
+}
+
+// The low word of the unsigned 64-bit value hi * 2^32 + lo shifted right by
+// s, for 0 < s < 32: the bits of hi that the shift brings down into the low
+// word, above the bits of lo that stay. For a value under 2^(32 + s), which
+// is hi under 2^s (the twin asserts it), nothing is lost above and the word
+// is the whole shifted value: the floor a twin stage takes by a native shift
+// of a non-negative value (B5).
+uint shr64(uint hi, uint lo, uint s) {
+    return (hi << (32u - s)) | (lo >> s);
+}
+
+// (a * b) >> s for unsigned words whose product shifted fits a word: the
+// product as two words by umulExtended, shifted by shr64.
+uint mul_shr(uint a, uint b, uint s) {
+    uint hi;
+    uint lo;
+    umulExtended(a, b, hi, lo);
+    return shr64(hi, lo, s);
 }

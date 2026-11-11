@@ -27,6 +27,11 @@ extends SceneTree
 ##       hash32 port) on the pinned two-word rows of test_liquid_math.gd and
 ##       1024 hashed numerators of both signs, the GLSL's negation across the
 ##       words and udiv64_32 against the twin's native law on the joined value
+##   (i) shr64 (in the routines since Task 18's fix round 1, 2026-11-11: the
+##       stages' two-word shift) on the pinned rows of test_liquid_math.gd and
+##       its 1024 hashed rows, the high word under 2^s
+##   (j) mul_shr (the stages' multiply-shift, moved with it) on the pinned
+##       rows of the same test and its 1024 hashed rows
 ## Prints `RESULT liquid_math: <n> of <n> equal | driver <name>`, counting
 ## the words each routine produces; every word is expected equal under both
 ## drivers.
@@ -49,9 +54,11 @@ const OP_MUL_DIV_ORIENTED := 3
 const OP_ADD64 := 4
 const OP_MUL64 := 5
 const OP_DIV_ORIENTED64 := 6
+const OP_SHR64 := 7
+const OP_MUL_SHR := 8
 ## The output words each op produces: a quotient and a remainder, a sum or
-## a product as two words, or one quotient.
-const WORDS_OF_OP: Array[int] = [2, 1, 1, 1, 2, 2, 1]
+## a product as two words, or one quotient or shifted word.
+const WORDS_OF_OP: Array[int] = [2, 1, 1, 1, 2, 2, 1, 1, 1]
 ## The sections whose line carries a count: (f)'s negative-term carries and
 ## (h)'s negative numerators.
 const SECTION_ADD64 := 5
@@ -64,6 +71,8 @@ const SECTION_NAMES: Array[String] = [
 	"(e) mul64, pinned products and 1024 hashed signed pairs",
 	"(f) add64, 1024 carry cases with signed high words",
 	"(h) div_oriented64, pinned two-word rows and 1024 hashed signed numerators",
+	"(i) shr64, pinned rows and 1024 hashed two-word values",
+	"(j) mul_shr, pinned rows and 1024 hashed products",
 ]
 
 ## The driver kernel: one row per invocation, op picking the routine, a, b,
@@ -89,6 +98,8 @@ const uint OP_MUL_DIV_ORIENTED = 3u;
 const uint OP_ADD64 = 4u;
 const uint OP_MUL64 = 5u;
 const uint OP_DIV_ORIENTED64 = 6u;
+const uint OP_SHR64 = 7u;
+const uint OP_MUL_SHR = 8u;
 
 #include "liquid_math.glslinc"
 
@@ -139,6 +150,14 @@ void main() {
         }
         case OP_DIV_ORIENTED64: {
             hi = uint(div_oriented64(int(x), y, int(z)));
+            break;
+        }
+        case OP_SHR64: {
+            hi = shr64(x, y, z);
+            break;
+        }
+        case OP_MUL_SHR: {
+            hi = mul_shr(x, y, z);
             break;
         }
     }
@@ -291,8 +310,9 @@ func _begin_section() -> void:
 
 
 func _build_rows() -> void:
-	## Sections (a) to (f); the hashed draws are the unit test's where it has
-	## them (seeds 7 and 11) and the design's hash elsewhere (exact P2).
+	## Sections (a) to (j); the hashed draws are the unit test's where it has
+	## them (seeds 7, 11, 29 and 31) and the design's hash elsewhere (exact
+	## P2).
 	# (a) the edge set, with the three inv_rho rows of design B4.
 	_begin_section()
 	var edge_hi: Array[int] = [0, 0, 0, 0, 0x7FFFFFFF, 2, 0xFFFF, 0xFFFFFFFE, 1, 0xFFFF, 16, 16, 16]
@@ -378,7 +398,45 @@ func _build_rows() -> void:
 		var value := mag_hi * TWO32 + mag_lo
 		var words := LiquidMath.from_i64(-value if negative else value)
 		_div64_row(words[0], words[1], den)
+	# (i) shr64: the unit test's pinned rows (the weight product of 2^32, the
+	# mass sums of normalise_mass_exact_sum_range, the largest value at s =
+	# 31, 2^32 >> 1, a small value, the density correction's product), then
+	# its 1024 hashed rows: s from 1 to 31, the high word under 2^s.
+	_begin_section()
+	var shr_hi: Array[int] = [1, 9887, 0, I32_MAX, 1, 0, 0, 16_375]
+	var shr_lo: Array[int] = [0, 2_986_344_448, 34_469_200, MASK32, 0, 5, MASK32, 4_294_934_528]
+	var shr_s: Array[int] = [16, 20, 20, 31, 1, 1, 31, 20]
+	for i in range(shr_hi.size()):
+		_row(OP_SHR64, shr_hi[i], shr_lo[i], shr_s[i])
+	for i in range(HASHED):
+		var s := 1 + FixedMath.hash32(29, i, 0, 0) % 31
+		_row(OP_SHR64, FixedMath.hash32(29, i, 1, 0) >> (32 - s), FixedMath.hash32(29, i, 2, 0), s)
+	# (j) mul_shr: the unit test's pinned rows (the bilinear weights, the
+	# density correction at the largest fill, the product at the top of the
+	# range), then its 1024 hashed rows: the factors halved, the shift from
+	# the bits of the product's high word up to 31.
+	_begin_section()
+	var mul_a: Array[int] = [65_536, 32_768, 30_000, 2_146_435_071, MASK32, 0]
+	var mul_b: Array[int] = [65_536, 32_768, 35_536, 32_768, I32_MAX, 12_345]
+	var mul_s: Array[int] = [16, 16, 16, 20, 31, 1]
+	for i in range(mul_a.size()):
+		_row(OP_MUL_SHR, mul_a[i], mul_b[i], mul_s[i])
+	for i in range(HASHED):
+		var a := FixedMath.hash32(31, i, 0, 0) >> 1
+		var b := FixedMath.hash32(31, i, 1, 0) >> 1
+		var least := maxi(1, _bits((a * b) >> 32))
+		_row(OP_MUL_SHR, a, b, least + FixedMath.hash32(31, i, 2, 0) % (32 - least))
 	section_starts.append(ops.size())
+
+
+func _bits(value: int) -> int:
+	## The number of bits of a non-negative value: 0 for 0, 1 for 1, 3 for 4.
+	var n := 0
+	var v := value
+	while v > 0:
+		n += 1
+		v = v >> 1
+	return n
 
 
 func _add_row(hi_a: int, lo_a: int, hi_b: int, lo_b: int) -> void:
@@ -420,6 +478,10 @@ func _cpu_words(op: int, x: int, y: int, z: int, w: int) -> PackedInt64Array:
 			return PackedInt64Array([_u32(p[0]), _u32(p[1])])
 		OP_DIV_ORIENTED64:
 			return PackedInt64Array([_u32(LiquidMath.div_oriented64(_s32(x), _u32(y), _s32(z)))])
+		OP_SHR64:
+			return PackedInt64Array([LiquidMath.shr64(_u32(x), _u32(y), _u32(z))])
+		OP_MUL_SHR:
+			return PackedInt64Array([LiquidMath.mul_shr(_u32(x), _u32(y), _u32(z))])
 	return PackedInt64Array()
 
 

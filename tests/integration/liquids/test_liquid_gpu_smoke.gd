@@ -69,10 +69,13 @@ extends RefCounted
 ##    refuses what the guard refuses, so no float stage runs); a
 ##    text with no source in it (the empty text, a header line alone: the
 ##    device compiles nothing from it, reports nothing and would make a
-##    shader with no stage), a stage that is no file, a name that is a
-##    path ("../pflip_advect", "sub/liq_x": only a plain name is a stage
-##    of the walked directory) and a missing device each give no shader
-##    and one error.
+##    shader with no stage), a stage that is no file, a stage that
+##    includes a file that is not there (GOOD_STAGE with its include
+##    named no_such_include.glslinc: the loader reads every file a stage
+##    names on an include line, Task 18's fix round 1, and names the one
+##    it cannot read), a name that is a path ("../pflip_advect",
+##    "sub/liq_x": only a plain name is a stage of the walked directory)
+##    and a missing device each give no shader and one error.
 ## 11. A read that fails. A buffer of a set-up solver is freed behind its
 ##    back: download_state hands out no state, state_hash answers 0 and
 ##    save an empty save, the solver names the buffer it could not read,
@@ -375,8 +378,9 @@ static func _loader_is_loud(rd: RenderingDevice, counter: ErrorCounter) -> Strin
 	## RID and exactly one logged error that says what failed: a stage
 	## that does not compile (the stage's name and the compiler's line), a
 	## stage whose module declares a float type (the stage's name and the
-	## count), a text with no source (twice), no file, a name that is a
-	## path (twice) and no device; else the failures that did not.
+	## count), a text with no source (twice), no file, an include that is
+	## no file, a name that is a path (twice) and no device; else the
+	## failures that did not.
 	var wrong := PackedStringArray()
 	var from := counter.count()
 	var broken := LiquidShaders.compile_stage(rd, "smoke_broken", BROKEN_STAGE)
@@ -397,6 +401,10 @@ static func _loader_is_loud(rd: RenderingDevice, counter: ErrorCounter) -> Strin
 	var missing := LiquidShaders.load_stage(rd, "no_such_stage")
 	if missing.is_valid() or not _one_error(counter.logged(from), ["cannot read res://src/shaders/liquids/no_such_stage.glsl"]):
 		wrong.append("a stage that is no file (valid %s, logged %s)" % [str(missing.is_valid()), str(counter.logged(from))])
+	from = counter.count()
+	var no_include := LiquidShaders.compile_stage(rd, "smoke_no_include", GOOD_STAGE.replace("liquid_math.glslinc", "no_such_include.glslinc"))
+	if no_include.is_valid() or not _one_error(counter.logged(from), ["cannot read res://src/shaders/liquids/no_such_include.glslinc"]):
+		wrong.append("a stage that includes a file that is not there (valid %s, logged %s)" % [str(no_include.is_valid()), str(counter.logged(from))])
 	for path_name: String in ["../pflip_advect", "sub/liq_x"]:
 		from = counter.count()
 		var outside := LiquidShaders.load_stage(rd, path_name)
@@ -408,7 +416,7 @@ static func _loader_is_loud(rd: RenderingDevice, counter: ErrorCounter) -> Strin
 	var no_device := LiquidShaders.compile_stage(null, "smoke_good", GOOD_STAGE)
 	if no_device.is_valid() or not _one_error(counter.logged(from), ["no RenderingDevice", "smoke_good"]):
 		wrong.append("no device (valid %s, logged %s)" % [str(no_device.is_valid()), str(counter.logged(from))])
-	for made: RID in [broken, floating, missing]:
+	for made: RID in [broken, floating, missing, no_include]:
 		if made.is_valid():
 			rd.free_rid(made)
 	return "ok" if wrong.is_empty() else "not loud: " + "; ".join(wrong)

@@ -12,7 +12,12 @@ extends RefCounted
 ## native law of div_oriented on a 64-bit value, which the twin's stages
 ## apply to the sums they hold in one int where the GLSL goes through
 ## div_oriented64 (ruling R8 of 2026-11-02), the one pair whose two sides
-## take different roads to the same quotient.
+## take different roads to the same quotient. shr64 and mul_shr are the
+## twins of the GLSL's two-word shift and multiply-shift (in the include
+## since Task 18's fix round 1): a twin stage shifts a value it holds in
+## one int natively (ruling R7), the GLSL stage goes through these, and
+## the two here take the words' road with the range asserted, so that the
+## unit tests and the exactness probe hold the roads equal.
 ##
 ## Words: a GDScript int is 64 bits, so a 32-bit word is a convention this
 ## file holds and asserts (B1): an unsigned word is in [0, 2^32) and a
@@ -185,6 +190,33 @@ static func mul64(a: int, b: int) -> PackedInt32Array:
 	## it.
 	assert(fits_i32(a) and fits_i32(b), "LiquidMath.mul64: a factor is not a signed word")
 	return from_i64(a * b)
+
+
+static func shr64(hi: int, lo: int, s: int) -> int:
+	## The low word of the unsigned 64-bit value hi * 2^32 + lo shifted
+	## right by s, for 0 < s < 32 (asserted), the twin of the GLSL shr64:
+	## the bits of hi that the shift brings down into the low word, masked
+	## to the word as the GLSL's uint shift wraps, above the bits of lo
+	## that stay. The value must be under 2^(32 + s), which is hi under 2^s
+	## (asserted: the bits lost above are the wrap the GPU would suffer),
+	## so that the word is the whole shifted value, the floor a twin stage
+	## takes by a native shift of a non-negative value (B5).
+	assert(s > 0 and s < 32, "LiquidMath.shr64: the shift is not 1 to 31")
+	var hi_w := _uword(hi)
+	var lo_w := _uword(lo)
+	assert(hi_w >> s == 0, "LiquidMath.shr64: the shifted value does not fit a word (hi >= 2^s)")
+	return ((hi_w << (32 - s)) & MASK32) | (lo_w >> s)
+
+
+static func mul_shr(a: int, b: int, s: int) -> int:
+	## (a * b) >> s for unsigned words whose product shifted fits a word
+	## (shr64 asserts it): the product as two words, the twin of
+	## umulExtended, shifted by shr64. A stage's bilinear weight (two
+	## POS_ONE fractions, a product up to 2^32, shifted by WEIGHT_SHIFT) and
+	## the density correction's term (an excess under 2^31 times the
+	## stiffness, shifted by FRAC_SHIFT) go through it on the GPU.
+	var p := _umul_extended(a, b)
+	return shr64(p[0], p[1], s)
 
 
 static func to_i64(hi: int, lo: int) -> int:

@@ -1,0 +1,194 @@
+// liquid_grid.glslinc: the grid as every stage reads it (liquids design
+// 2026-11-02, sections 4, 6.1, 6.2 and 6.6; plan Task 18, fix round 1 of
+// 2026-11-11): the push constant block, the scales and offsets of the
+// solver's words, and the twin's predicates that more than one stage asks.
+// Each was written once per stage and held to one text by the unit suite;
+// here it is written once. Every function is the transcription of the twin
+// function its comment names, bit-equal to it.
+//
+// This file is an include, not a stage, like liquid_math.glslinc beside it:
+// no #[compute] header, no #version line, an extension no Godot importer
+// claims. A stage names it as `#include "liquid_grid.glslinc"`, below its
+// buffer declarations and below `#include "liquid_math.glslinc"` (stencil
+// calls mul_shr), and carries under that line the hash of this text, `//
+// include-hash liquid_grid.glslinc <md5>` (ruling R92: after a change here
+// the static guard gives every stage the line to write, and the changed line
+// has the next import compile the stage again). An include holds no #include
+// of its own.
+//
+// What a stage gets without asking: the block `k`, the constants, kept and
+// stencil, which read no buffer. A function that reads a buffer can only be
+// compiled in a stage that declares that buffer, so those stand in sections
+// a stage turns on by a #define above the #include line, each naming what
+// the stage must have declared, under the solver's names:
+//   LIQUID_GRID_TYPE       `type`: side_type, u_kept, v_kept;
+//   LIQUID_GRID_PARTICLES  `particles`: cell_of_particle;
+//   LIQUID_GRID_SUPPORT    `particles`, `dominant`, `fill_all`, `obstacle`
+//                          and `substance_density`, with
+//                          LIQUID_GRID_PARTICLES: is_majority,
+//                          carried_below, supported, rests_in_medium.
+// A stage that turns a section on without the buffer does not compile, and
+// one that calls a function of a section it left off does not either. The
+// compiler leaves a function nothing calls out of a stage's module, which is
+// why the guard's fixture (tests/unit/shader_fixtures/routines_only.glsl)
+// turns every section on and calls every function here.
+
+// The constants every stage reads (LiquidGpuSolver.push_words: 28 int32
+// words in this order, LiquidGpuSolver.PUSH_FIELDS; word 26, `part`, selects
+// the part of a stage file a dispatch runs).
+layout(push_constant, std430) uniform Constants {
+    int width; int height; int sub_cap; int capacity;
+    int run_seed_lo; int run_seed_hi;
+    int substeps_per_tick; int vel_cap_q; int gravity_substep_q;
+    int weight_shift; int inv_rho_shift; int fluid_fill_q;
+    int density_stiffness_q; int p_settle_q; int visc_rate_den;
+    int flip_num; int flip_den; int rest_speed_q; int liq_min_q;
+    int spawn_amount_q; int spigot_spread_q; int t_ambient_q;
+    int merge_slots; int merge_above; int split_below;
+    int split_offset_q; int part; int reserved_1;
+} k;
+
+// The scales and offsets, each the constant of that name in FixedMath,
+// LiquidConstants or LiqP2g (the unit suite holds every value to it).
+const int FRAC_SHIFT = 20;
+const int FRAC_ONE = 1048576;
+const int POS_SHIFT = 16;
+const int POS_ONE = 65536;
+const int PARTICLE_WORDS = 16;
+const int W_POS_X = 0;
+const int W_POS_Y = 1;
+const int W_VEL_X = 2;
+const int W_VEL_Y = 3;
+const int W_SUBSTANCE = 4;
+const int W_KIND = 5;
+const int W_AMOUNT = 6;
+const int W_ENERGY = 7;
+const int KIND_LIQUID = 0;
+const int KIND_GAS = 1;
+const int TYPE_AIR = 0;
+const int TYPE_FLUID = 1;
+const int TYPE_WALL = 2;
+// LiqP2g.HALF and LiqP2g.FRAC_MASK
+const int HALF = 32768;
+const int FRAC_MASK = 65535;
+
+// LiqWallZero.kept: whether a face between cells of types a and b keeps
+// its velocity, at least one side TYPE_FLUID and neither side TYPE_WALL.
+bool kept(int a, int b) {
+    return (a == TYPE_FLUID || b == TYPE_FLUID) && a != TYPE_WALL && b != TYPE_WALL;
+}
+
+// LiqP2g.stencil: the bilinear stencil of the sample (sx, sy) on one
+// lattice, its faces indexed 0 to top_x by 0 to top_y with `stride` faces
+// per row: the faces (x0, y0), (x0 + 1, y0), (x0, y0 + 1), (x0 + 1, y0 + 1)
+// and their weights, a face past the lattice's end -1. The weight product
+// reaches 2^32 when both fractions are 0, so it is formed in two words.
+void stencil(int sx, int sy, int top_x, int top_y, int stride, out int face[4], out int weight[4]) {
+    int gx = clamp(sx, 0, top_x * POS_ONE);
+    int gy = clamp(sy, 0, top_y * POS_ONE);
+    int x0 = gx >> POS_SHIFT;
+    int y0 = gy >> POS_SHIFT;
+    int fx = gx & FRAC_MASK;
+    int fy = gy & FRAC_MASK;
+    int cx = POS_ONE - fx;
+    int cy = POS_ONE - fy;
+    bool right = x0 + 1 <= top_x;
+    bool below = y0 + 1 <= top_y;
+    int f0 = y0 * stride + x0;
+    face[0] = f0;
+    face[1] = right ? f0 + 1 : -1;
+    face[2] = below ? f0 + stride : -1;
+    face[3] = (right && below) ? f0 + stride + 1 : -1;
+    uint shift = uint(k.weight_shift);
+    weight[0] = int(mul_shr(uint(cx), uint(cy), shift));
+    weight[1] = int(mul_shr(uint(fx), uint(cy), shift));
+    weight[2] = int(mul_shr(uint(cx), uint(fy), shift));
+    weight[3] = int(mul_shr(uint(fx), uint(fy), shift));
+}
+
+#ifdef LIQUID_GRID_TYPE
+
+// LiqWallZero.side_type: the type of cell (x, y) as a face's side,
+// TYPE_WALL for a cell outside the grid.
+int side_type(int x, int y) {
+    if (x < 0 || y < 0 || x >= k.width || y >= k.height) {
+        return TYPE_WALL;
+    }
+    return type[y * k.width + x];
+}
+
+// LiqWallZero.u_kept: the u face u_index(x, y), between (x - 1, y) and
+// (x, y).
+bool u_kept(int x, int y) {
+    return kept(side_type(x - 1, y), side_type(x, y));
+}
+
+// LiqWallZero.v_kept: the v face v_index(x, y), between (x, y - 1) and
+// (x, y).
+bool v_kept(int x, int y) {
+    return kept(side_type(x, y - 1), side_type(x, y));
+}
+
+#endif
+
+#ifdef LIQUID_GRID_PARTICLES
+
+// LiquidState.cell_of_particle
+int cell_of_particle(int i) {
+    int base = i * PARTICLE_WORDS;
+    int cx = particles[base + W_POS_X] >> POS_SHIFT;
+    int cy = particles[base + W_POS_Y] >> POS_SHIFT;
+    return cy * k.width + cx;
+}
+
+#endif
+
+#ifdef LIQUID_GRID_SUPPORT
+
+// LiqBuoyancy.is_majority
+bool is_majority(int i) {
+    return particles[i * PARTICLE_WORDS + W_SUBSTANCE] == dominant[cell_of_particle(i)];
+}
+
+// LiqBuoyancy.carried_below
+bool carried_below(int i) {
+    int below = cell_of_particle(i) + k.width;
+    if (below >= k.width * k.height || obstacle[below] == 1) {
+        return true;
+    }
+    if (fill_all[below] < FRAC_ONE) {
+        return false;
+    }
+    return substance_density[dominant[below]] >= substance_density[particles[i * PARTICLE_WORDS + W_SUBSTANCE]];
+}
+
+// LiqBuoyancy.supported
+bool supported(int i) {
+    int c = cell_of_particle(i);
+    int rho_self = substance_density[particles[i * PARTICLE_WORDS + W_SUBSTANCE]];
+    int rho_amb = substance_density[dominant[c]];
+    if (rho_self == rho_amb) {
+        return false;
+    }
+    if (rho_self > rho_amb) {
+        return carried_below(i);
+    }
+    int dest = c - k.width;
+    if (dest < 0 || obstacle[dest] == 1) {
+        return true;
+    }
+    if (particles[i * PARTICLE_WORDS + W_KIND] != KIND_GAS && fill_all[dest] < k.fluid_fill_q) {
+        return true;
+    }
+    if (fill_all[dest] < FRAC_ONE) {
+        return false;
+    }
+    return substance_density[dominant[dest]] <= rho_self;
+}
+
+// LiqBuoyancy.rests_in_medium
+bool rests_in_medium(int i) {
+    return is_majority(i) || supported(i);
+}
+
+#endif

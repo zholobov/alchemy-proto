@@ -343,6 +343,33 @@ RESULT liquid_math: 16469 of 16469 equal | driver metal
 
 It was not run again on Vulkan: the text the driver compiles is the same.
 
+Sections (i) and (j) (2026-11-11, liquids plan Task 18's fix round 1): `shr64`,
+the low word of a two-word value shifted right by 1 to 31, and `mul_shr`, the
+product of two unsigned words shifted the same way. Three stages held a copy of
+the first and two of the second; both are in `liquid_math.glslinc` now, with
+twins in `LiquidMath` that take the words' road and assert the range (the high
+word under 2^s), where the twin's stages shift a value they hold in one int. The
+rows are those of `liquid_math_shr64_mul_shr` in `test_liquid_math.gd`. (i): 8
+pinned rows (the weight product of 2^32 shifted by 16, the mass sums of
+`normalise_mass_exact_sum_range`, (2^63 - 1) >> 31 = 2^32 - 1, 2^32 >> 1, a
+small value, a low word of 0xFFFFFFFF, the density correction's product) and
+1024 hashed rows (seed 29: the shift 1 to 31, the high word under 2^s). (j): 6
+pinned rows (the bilinear weights 65_536, 16_384 and 16_267, the density
+correction of a cell whose fill is the largest word, (2^32 - 1) (2^31 - 1) >> 31
+= 2^32 - 3, a product of 0) and 1024 hashed rows (seed 31: the factors under
+2^31, the shift from the bits of the product's high word up to 31). The dispatch
+is now 12360 rows in 9 sections (194 workgroups of 64), SPIR-V 13808 bytes
+(Metal) / 13800 (Vulkan); the whole probe, the seven sections above re-run
+unchanged, (i) 1032 of 1032 words and (j) 1030 of 1030 on both drivers (macOS
+27.2.1):
+
+```
+RESULT liquid_math: 18531 of 18531 equal | driver metal
+RESULT liquid_math: 18531 of 18531 equal | driver vulkan
+```
+
+Both runs under `-d` printed no WARNING and no ERROR line and exited 0.
+
 ## Commands run
 
 ```

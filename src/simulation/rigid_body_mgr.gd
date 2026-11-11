@@ -150,8 +150,12 @@ func inject_render_cells(p_grid: ParticleGrid, liquid_readback: LiquidReadback) 
 			p_grid.cells[i] = _obstacle_mask_cpu[i]
 			# Clear liquid/vapor at body cells — prevents the renderer
 			# from alpha-blending stale water/vapor data on top of the
-			# body's grid color. Particles take a few frames to escape
-			# newly-occupied cells, leaving residual readback data.
+			# body's grid color. A particle a body covers is moved to
+			# the nearest open cell by the advection of the next substep
+			# (pflip_advect.glsl), not over a few frames; the readback
+			# is counted at the start of a frame's last substep, so a
+			# cell the body has just covered can still read as liquid
+			# for that frame.
 			if i < liquid_readback.markers.size():
 				liquid_readback.markers[i] = 0
 				liquid_readback.densities[i] = 0.0

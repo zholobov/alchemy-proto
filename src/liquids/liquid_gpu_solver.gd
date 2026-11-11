@@ -62,8 +62,8 @@ extends LiquidSolver
 ##       int spawn_amount_q; int spigot_spread_q; int t_ambient_q;
 ##       int merge_slots; int merge_above; int split_below;
 ##       int split_offset_q; int part; int reserved_1; };
-## as every stage declares it (word 26 is `part`, see the stages below;
-## word 27 is zero). JACOBI_ITERATIONS is not in it: it is the number of
+## as liquid_grid.glslinc declares it for every stage (word 26 is `part`,
+## see the stages below; word 27 is zero). JACOBI_ITERATIONS is not in it: it is the number of
 ## dispatches, the CPU's. Four words are left of the 128 bytes for what a
 ## dispatch adds (the tick, the substep).
 ##
@@ -87,52 +87,35 @@ extends LiquidSolver
 ## its array has a line in the list.
 ##
 ## The stages (plan Task 18). A stage file is
-## res://src/shaders/liquids/<name>.glsl (STAGE_FILES), compiled at setup
-## by LiquidShaders with one pipeline and one uniform set each. What a
-## stage binds is read from its own text (LiquidShaders.bindings_of): the
-## buffer declared at binding b of set 0 is named by the array it
-## declares, the name of a LiquidState array and so of a buffer here (the
-## Scalars block is the scalars' buffer), so the declarations of a stage
-## are the one list of what it binds and a name that is no buffer fails
-## setup. A stage of the substep in the twin's sense is one or more
-## dispatches (dispatches_of): [stage file, part, what the dispatch
-## covers] each, the part a word of the push block (PUSH_PART_WORD) by
-## which a file that holds more than one pass selects it. Nine files
-## hold the twin's ten classes of stages 1 to 7:
-##   liq_clear       LiqClear, stage 1;
-##   liq_cell_lists  LiqCellLists' counts, starts and scatter, four parts
-##                   (zero, an atomic count, a serial prefix sum, an
-##                   atomic scatter);
-##   liq_cell_sort   LiqCellLists' order: every run ascending;
-##   liq_p2g         part 0 LiqP2g, stage 2; part 1 LiqMass, stage 3b;
-##   liq_normalise   part 0 LiqNormalise, stage 3; part 1 LiqDensity,
-##                   stage 3c;
-##   liq_wall_zero   LiqWallZero, stage 4;
-##   liq_save_vel    LiqSaveVel, stage 5;
-##   liq_gravity     LiqGravity, stage 6;
-##   liq_divergence  LiqDivergence, stage 7.
-## A dispatch covers the nodes of the grid (OVER_NODES: 16 by 16 per
-## group over (width + 1) by (height + 1), a node owning the u face, the v
-## face and the cell of its coordinates where they exist), the particle
-## slots in use (OVER_PARTICLES: 64 per group over the live count the CPU
-## last knew), the entries of cell_start (OVER_ENTRIES: 64 per group over
-## cell_count + 1) or is one group (OVER_ONE: a serial walk by its first
-## invocation). Every dispatch is a compute list of its own, so that the
-## device orders them by what each reads and writes and a stage sees what
-## the stage before it wrote.
+## res://src/shaders/liquids/<name>.glsl (LiquidDispatchPlan.STAGE_FILES),
+## compiled at setup by LiquidShaders with one pipeline and one uniform
+## set each. What a stage binds is read from its own text
+## (LiquidShaders.bindings_of): the buffer declared at binding b of set 0
+## is named by the array it declares, the name of a LiquidState array and
+## so of a buffer here (the Scalars block is the scalars' buffer), so the
+## declarations of a stage are the one list of what it binds and a name
+## that is no buffer fails setup. Which stages a substep runs, the
+## dispatches each is made of ([stage file, part, what the dispatch
+## covers], the part a word of the push block, PUSH_PART_WORD, by which a
+## file that holds more than one pass selects it) and the workgroups a
+## dispatch covers are the dispatch plan's (LiquidDispatchPlan, a class
+## file of its own since Task 18's fix round 1: static, with no device);
+## this class records what the plan lists. Every dispatch is a compute
+## list of its own, so that the device orders them by what each reads and
+## writes and a stage sees what the stage before it wrote.
 ##
 ## run_stage(name) runs one stage, submitted and waited for, for the
-## parity harness alone (tests/integration/liquids): the ten names of
-## SUBSTEP_STAGES and two parts of the cell lists the harness tells apart,
-## liq_cell_scatter and liq_cell_sort. run_substeps(first, count) records
-## the dispatches of `count` substeps, the stages of SUBSTEP_STAGES in
-## order for each, and submits them once: one submit a call, whatever the
-## count, and no wait. The wait for the device (settle) is taken when the
-## device is next needed: every method that reads or writes it settles
-## first, since the device takes nothing between a submit and the wait
-## for it. The substeps run the stages built so far and nothing else: the
-## spigot's stage, stages 8 to 15, the flag's verdict and flip, the skip
-## and the counters are plan Tasks 19 and 20's.
+## parity harness alone (tests/integration/liquids): the names of the
+## plan's SUBSTEP_STAGES and two parts of the cell lists the harness tells
+## apart, liq_cell_scatter and liq_cell_sort. run_substeps(first, count)
+## records the dispatches of `count` substeps, the stages of the plan's
+## SUBSTEP_STAGES in order for each, and submits them once: one submit a
+## call, whatever the count, and no wait. The wait for the device (settle)
+## is taken when the device is next needed: every method that reads or
+## writes it settles first, since the device takes nothing between a
+## submit and the wait for it. The substeps run the stages built so far
+## and nothing else: the spigot's stage, stages 8 to 15, the flag's
+## verdict and flip, the skip and the counters are plan Tasks 19 and 20's.
 ##
 ## set_obstacles uploads the mask. The wake of design 6.4 (a changed mask
 ## wakes a sleeping solver) is the substep driver's, plan Task 20. apply,
@@ -151,31 +134,12 @@ const SLOTS_PER_CELL := LiquidConstants.MERGE_ABOVE
 const PARTICLES := "particles"
 const CELL_PARTICLES := "cell_particles"
 const OBSTACLE := "obstacle"
-## The stage files, each compiled once at setup.
-const STAGE_FILES: PackedStringArray = ["liq_clear", "liq_cell_lists", "liq_cell_sort", "liq_p2g", "liq_normalise", "liq_wall_zero",
-	"liq_save_vel", "liq_gravity", "liq_divergence"]
-## The stages of a substep that are built, by the name of the twin's class
-## each must equal, in the twin's order (LiquidTwinSolver._run_substep).
-const SUBSTEP_STAGES: PackedStringArray = ["liq_clear", "liq_cell_lists", "liq_p2g", "liq_normalise", "liq_mass", "liq_density",
-	"liq_wall_zero", "liq_save_vel", "liq_gravity", "liq_divergence"]
-## The local sizes of the stages' workgroups: a grid stage's group is
-## GRID_GROUP by GRID_GROUP, a stage over particles or entries has
-## LINE_GROUP in a row.
-const GRID_GROUP := 16
-const LINE_GROUP := 64
-## What a dispatch covers (dispatches_of): the nodes of the grid, the
-## particle slots in use, the entries of cell_start, or one group.
-const OVER_NODES := 0
-const OVER_PARTICLES := 1
-const OVER_ENTRIES := 2
-const OVER_ONE := 3
 ## The word of the push block that selects the part of a stage file a
-## dispatch runs.
+## dispatch runs (LiquidDispatchPlan.dispatches_of names the part).
 const PUSH_PART_WORD := 26
-## The most parts a stage file holds.
-const PARTS := 4
-## The scalars' buffer and its words.
-const SCALARS_BUFFER := "scalars"
+## The scalars' buffer, under the name the loader reads a stage's Scalars
+## block as (one definition, LiquidShaders'), and its words.
+const SCALARS_BUFFER := LiquidShaders.SCALARS_NAME
 const SCALAR_WORDS := 16
 ## The members of LiquidState that are not arrays: the shape, which setup
 ## fixes, and the scalars and the spigot's keys, which the scalars buffer
@@ -185,7 +149,8 @@ const SCALARS: PackedStringArray = ["live", "flag", "spigot_amount", "spigot_ene
 const SPIGOT_KEYS: PackedStringArray = ["on", "x_q", "y_q", "vel_x_q", "vel_y_q", "substance", "rate_q", "carry"]
 const SPIGOT_ON := "on"
 ## The words of the push constant block by name, in the block's order
-## (push_words): the members of the GLSL block every stage declares.
+## (push_words): the members of the GLSL block the stages read
+## (liquid_grid.glslinc).
 const PUSH_FIELDS: PackedStringArray = ["width", "height", "sub_cap", "capacity", "run_seed_lo", "run_seed_hi",
 	"substeps_per_tick", "vel_cap_q", "gravity_substep_q", "weight_shift", "inv_rho_shift", "fluid_fill_q",
 	"density_stiffness_q", "p_settle_q", "visc_rate_den", "flip_num", "flip_den", "rest_speed_q", "liq_min_q",
@@ -337,65 +302,6 @@ static func push_words(width: int, height: int, sub_cap: int, capacity: int, run
 	])
 
 
-static func dispatches_of(stage_name: String) -> Array[Array]:
-	## The dispatches of a stage, [stage file, part, what the dispatch
-	## covers] each, in the order they run; nothing for a name that is no
-	## stage. The names are SUBSTEP_STAGES', each the stage that must equal
-	## the twin's class of that name, and the two halves of liq_cell_lists
-	## that the parity harness runs apart: liq_cell_scatter, the four parts
-	## of the file liq_cell_lists (the entries of cell_start zeroed, the
-	## particles counted, the prefix sum by one invocation, the particles
-	## scattered), and liq_cell_sort, every run put in order.
-	var rows: Array[Array] = []
-	match stage_name:
-		"liq_clear":
-			rows = [["liq_clear", 0, OVER_NODES]]
-		"liq_cell_scatter":
-			rows = [["liq_cell_lists", 0, OVER_ENTRIES], ["liq_cell_lists", 1, OVER_PARTICLES], ["liq_cell_lists", 2, OVER_ONE],
-				["liq_cell_lists", 3, OVER_PARTICLES]]
-		"liq_cell_sort":
-			rows = [["liq_cell_sort", 0, OVER_NODES]]
-		"liq_cell_lists":
-			rows = dispatches_of("liq_cell_scatter")
-			rows.append_array(dispatches_of("liq_cell_sort"))
-		"liq_p2g":
-			rows = [["liq_p2g", 0, OVER_PARTICLES]]
-		"liq_normalise":
-			rows = [["liq_normalise", 0, OVER_NODES]]
-		"liq_mass":
-			rows = [["liq_p2g", 1, OVER_PARTICLES]]
-		"liq_density":
-			rows = [["liq_normalise", 1, OVER_NODES]]
-		"liq_wall_zero":
-			rows = [["liq_wall_zero", 0, OVER_NODES]]
-		"liq_save_vel":
-			rows = [["liq_save_vel", 0, OVER_NODES]]
-		"liq_gravity":
-			rows = [["liq_gravity", 0, OVER_NODES]]
-		"liq_divergence":
-			rows = [["liq_divergence", 0, OVER_NODES]]
-	return rows
-
-
-static func groups_of(over: int, width: int, height: int, live: int) -> PackedInt32Array:
-	## The workgroups [x, y] of a dispatch that covers `over` on a width by
-	## height grid with `live` particle slots in use: the nodes in groups
-	## of GRID_GROUP by GRID_GROUP over (width + 1) by (height + 1), the
-	## particles and the cells + 1 entries of cell_start in rows of
-	## LINE_GROUP, each count rounded up to whole groups, and one group
-	## for a serial walk. Never fewer than one group (the device refuses a
-	## dispatch of none): a stage's invocations past the last node,
-	## particle or entry return at once.
-	match over:
-		OVER_NODES:
-			return PackedInt32Array([(width + GRID_GROUP) / GRID_GROUP, (height + GRID_GROUP) / GRID_GROUP])
-		OVER_PARTICLES:
-			return PackedInt32Array([maxi(1, (live + LINE_GROUP - 1) / LINE_GROUP), 1])
-		OVER_ENTRIES:
-			return PackedInt32Array([(width * height + LINE_GROUP) / LINE_GROUP, 1])
-	return PackedInt32Array([1, 1])
-
-
 func setup(width: int, height: int, props: CellProps, run_seed: int) -> void:
 	## The shape, the list and the constants of a width by height grid
 	## with props' substance table and the run seed; then the device and,
@@ -417,13 +323,13 @@ func setup(width: int, height: int, props: CellProps, run_seed: int) -> void:
 	_rows = buffer_rows(_width, _height, _sub_cap, _capacity)
 	_push = push_words(_width, _height, _sub_cap, _capacity, _run_seed).to_byte_array()
 	_push_part.clear()
-	for part in range(PARTS):
+	for part in range(LiquidDispatchPlan.PARTS):
 		var block := _push.duplicate()
 		block.encode_s32(PUSH_PART_WORD * WORD_BYTES, part)
 		_push_part.append(block)
 	_substep_rows.clear()
-	for stage_name in SUBSTEP_STAGES:
-		_substep_rows.append_array(dispatches_of(stage_name))
+	for stage_name in LiquidDispatchPlan.SUBSTEP_STAGES:
+		_substep_rows.append_array(LiquidDispatchPlan.dispatches_of(stage_name))
 	_rd = RenderingServer.create_local_rendering_device()
 	if _rd == null:
 		return
@@ -644,8 +550,9 @@ func apply(edits: LiquidEdits, spawns: Array[Dictionary], spigot: Dictionary, ti
 
 
 func run_substeps(first: int, count: int) -> void:
-	## Runs the stages built so far (SUBSTEP_STAGES, stages 1 to 7 with 3b
-	## and 3c) of the substeps first to first + count - 1: the dispatches
+	## Runs the stages built so far (LiquidDispatchPlan.SUBSTEP_STAGES,
+	## stages 1 to 7 with 3b and 3c) of the substeps first to first +
+	## count - 1: the dispatches
 	## of every substep recorded in order and submitted once, with no wait
 	## (settle takes it when the device is next needed). A negative index
 	## or count is an error and runs nothing; a count of 0 submits
@@ -669,13 +576,14 @@ func run_substeps(first: int, count: int) -> void:
 
 
 func run_stage(stage_name: String) -> void:
-	## Runs one stage (dispatches_of), its dispatches recorded in order,
+	## Runs one stage (LiquidDispatchPlan.dispatches_of), its dispatches
+	## recorded in order,
 	## submitted and waited for: the parity harness's step, a stage of the
 	## twin against a stage here on the same state. A name that is no
 	## stage is an error and runs nothing. A no-op without a device.
 	if _rd == null:
 		return
-	var rows := dispatches_of(stage_name)
+	var rows := LiquidDispatchPlan.dispatches_of(stage_name)
 	if rows.is_empty():
 		push_error("LiquidGpuSolver.run_stage: `%s` is no stage of the solver" % stage_name)
 		return
@@ -789,7 +697,7 @@ func _make_stages() -> bool:
 	## array the solver has no buffer for, it does not compile to an
 	## integer module, or the device makes no pipeline or uniform set of
 	## it; what was made until then is kept for cleanup to free.
-	for file_name in STAGE_FILES:
+	for file_name in LiquidDispatchPlan.STAGE_FILES:
 		var text := LiquidShaders.read_stage(file_name)
 		if text.is_empty():
 			return false
@@ -826,13 +734,14 @@ func _make_stages() -> bool:
 
 
 func _record(row: Array) -> void:
-	## Records one dispatch, a row of dispatches_of, as a compute list of
-	## its own: the stage file's pipeline and uniform set, the push block
-	## of the row's part, and the groups of what the row covers.
+	## Records one dispatch, a row of LiquidDispatchPlan.dispatches_of, as
+	## a compute list of its own: the stage file's pipeline and uniform
+	## set, the push block of the row's part, and the groups of what the
+	## row covers.
 	var file_name: String = row[0]
 	var part: int = row[1]
 	var over: int = row[2]
-	var groups := groups_of(over, _width, _height, _live)
+	var groups := LiquidDispatchPlan.groups_of(over, _width, _height, _live)
 	var list := _rd.compute_list_begin()
 	_rd.compute_list_bind_compute_pipeline(list, _pipeline[file_name])
 	_rd.compute_list_bind_uniform_set(list, _uniform_set[file_name], 0)

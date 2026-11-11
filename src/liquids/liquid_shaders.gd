@@ -3,45 +3,57 @@ extends RefCounted
 ## The loader of the liquid solver's stage shaders (liquids design
 ## 2026-11-02, sections 3 and 8, P8; exact 3.3; plan Task 17). A stage is
 ## res://src/shaders/liquids/<name>.glsl, integer GLSL with Godot's
-## #[compute] header, which names the shared integer routines as
-## `#include "liquid_math.glslinc"`; load_stage reads the file and
-## compile_stage splices the routines' text in place of that line, blanks
-## the header line and compiles the text from source on the given
-## RenderingDevice, as the exactness probe
+## #[compute] header, which names each file of shared code it reads on a
+## line of its own, `#include "<file>"`: the shared integer routines,
+## liquid_math.glslinc, and the grid as every stage reads it,
+## liquid_grid.glslinc (the push constant block, the scales and the twin's
+## shared predicates; Task 18's fix round 1 of 2026-11-11), or any other
+## (includes_of, as many as the stage has lines). load_stage reads the
+## file and compile_stage splices each include's text in place of its
+## line, blanks the header line and compiles the text from source on the
+## given RenderingDevice, as the exactness probe
 ## tests/perf/exact_arith/gpu_liquid_math.gd does by hand, so that the
 ## compiler's error text, if any, is printed. compile_stage takes the
 ## stage as a text, so a test compiles a stage it holds as a string, a
-## failing one too, with no file in the walked directory. Under its
-## include line a stage file carries a comment that names the routines'
-## text by its hash, `// include-hash liquid_math.glslinc <md5>` (ruling
-## R92 of 2026-11-11): the static guard holds it to the file, so that a
-## change of the routines changes every stage's text and Godot's import,
-## which the guard reads the compiled modules from, compiles the stages
-## again; the loader compiles from the texts as they are at each call and
-## reads the line as the comment it is.
+## failing one too, with no file in the walked directory. Under each
+## include line a stage file carries a comment that names the include's
+## text by its hash, `// include-hash <file> <md5>` (ruling R92 of
+## 2026-11-11): the static guard holds it to the file, so that a change
+## of an include changes the text of every stage that names it and
+## Godot's import, which the guard reads the compiled modules from,
+## compiles those stages again; the loader compiles from the texts as they
+## are at each call and reads the line as the comment it is.
 ##
-## The routines' file is an include and not a stage: its extension,
-## .glslinc, is one no Godot importer claims, where every .glsl of the
-## project is imported as a shader file and must hold a stage. A stage's
-## name is a plain name (is_stage_name: letters, digits, underscores): it
-## names a file of the one directory the static guard walks, never a path
-## out of it.
+## An include is not a stage: its extension, .glslinc, is one no Godot
+## importer claims, where every .glsl of the project is imported as a
+## shader file and must hold a stage. It is named as Godot's stage
+## importer resolves it (include_path): a res:// path as it is, any other
+## name in the stages' directory. An include holds no #include of its own:
+## the importer and this loader resolve a stage's own lines alone, the
+## compiler refuses the directive it is then handed (measured: "'#include'
+## : required extension not requested"), and the static guard refuses a
+## stage whose include holds one before it comes to that. A stage's name
+## is a plain name (is_stage_name: letters, digits, underscores): it names
+## a file of the one directory the static guard walks, never a path out
+## of it.
 ##
 ## The splice keeps the stage's line numbers: the header leaves an empty
-## line, and the routines are bracketed by two #line directives, `#line 1
-## 1` before them (they are source string 1, counted from their own first
-## line) and `#line N 0` after them, N the number of the stage's line
+## line, and each include's text is bracketed by two #line directives,
+## `#line 1 n` before it (it is source string n, counted from its own
+## first line: 1 for the stage's first include line, 2 for its second,
+## and so on) and `#line N 0` after it, N the number of the stage's line
 ## after the include (the stage is source string 0; in GLSL 3.30 and
 ## later the line after a #line directive takes the number it names). An
 ## error therefore reads `ERROR: 0:<line of the stage file>` or `ERROR:
-## 1:<line of liquid_math.glslinc>`. Only a line that is the include
+## n:<line of the stage's n-th include>`. Only a line that is an include
 ## directive is replaced; the same words quoted in a comment are not.
 ##
 ## Every failure is an error and an invalid RID, never a shader: a name
-## that is no stage name, a file that cannot be read, no device, a source
-## that does not compile, a text with no source in it (compile_fault: the
-## device would make a shader with no stage of it, and say nothing), a
-## module that declares a float type, a module the device refuses.
+## that is no stage name, a file that cannot be read, a stage's own or one
+## it includes, no device, a source that does not compile, a text with no
+## source in it (compile_fault: the device would make a shader with no
+## stage of it, and say nothing), a module that declares a float type, a
+## module the device refuses.
 ##
 ## Integer GLSL, at the loader too (liquids design P8; plan Task 18). The
 ## static guard reads the module Godot's import compiled from each stage
@@ -58,9 +70,10 @@ extends RefCounted
 
 const DIR := "res://src/shaders/liquids/"
 const STAGE_EXTENSION := ".glsl"
-## The shared routines' file and the line of a stage that names it.
-const MATH_FILE := "liquid_math.glslinc"
-const INCLUDE_LINE := "#include \"liquid_math.glslinc\""
+## What begins the line of a stage that names a file it includes
+## (include_named), and the prefix of a name that is a whole path.
+const INCLUDE_DIRECTIVE := "#include"
+const RES_PREFIX := "res://"
 ## The first characters of Godot's stage marker, #[compute]: not GLSL.
 const HEADER_PREFIX := "#["
 ## SPIR-V (the Khronos specification, 2.3 and 3.32.6): a module is 32-bit
@@ -76,7 +89,10 @@ const SPIRV_OP_TYPE_FLOAT := 22
 ## a whole line: an array, `layout(set = 0, binding = N, std430) restrict
 ## [readonly ]buffer Name { int array_name[]; };`, bound under array_name,
 ## and the first line of the scalars' block, `layout(set = 0, binding = N,
-## std430) restrict [readonly ]buffer Scalars {`, bound under SCALARS_NAME.
+## std430) restrict [readonly ]buffer Scalars {`, bound under SCALARS_NAME,
+## the name of the solver's buffer for the state's scalars (the one
+## definition of that name: LiquidGpuSolver.SCALARS_BUFFER is this
+## constant).
 const BINDING_ARRAY := "^layout\\(set = 0, binding = (\\d+), std430\\) restrict (?:readonly )?buffer \\w+ \\{ int (\\w+)\\[\\]; \\};$"
 const BINDING_SCALARS := "^layout\\(set = 0, binding = (\\d+), std430\\) restrict (?:readonly )?buffer Scalars \\{$"
 const BINDING_LEAD := "layout(set"
@@ -114,22 +130,27 @@ static func read_stage(name: String) -> String:
 
 static func compile_stage(rd: RenderingDevice, name: String, stage_text: String) -> RID:
 	## The shader of a stage given as its source text, on rd: the text
-	## spliced with the shared routines (splice) and compiled from source;
-	## name labels the stage in an error and on the device. An invalid
-	## RID, with an error, when the device is missing, the routines' file
-	## cannot be read, the source does not compile (the compiler's text is
-	## in the error), nothing is compiled because the text holds no source,
-	## the module declares a float type (compile_fault) or the device
-	## refuses the SPIR-V. The caller owns the RID and frees it on rd.
+	## spliced with the text of every file it includes (includes_of, each
+	## read from include_path; splice) and compiled from source; name
+	## labels the stage in an error and on the device. An invalid RID,
+	## with an error, when the device is missing, a file the stage
+	## includes cannot be read, the source does not compile (the
+	## compiler's text is in the error), nothing is compiled because the
+	## text holds no source, the module declares a float type
+	## (compile_fault) or the device refuses the SPIR-V. The caller owns
+	## the RID and frees it on rd.
 	if rd == null:
 		push_error("LiquidShaders.compile_stage: no RenderingDevice for %s" % name)
 		return RID()
-	var math := _read(DIR + MATH_FILE)
-	if math.is_empty():
-		return RID()
+	var include_texts := {}
+	for include_name in includes_of(stage_text):
+		var include_text := _read(include_path(include_name))
+		if include_text.is_empty():
+			return RID()
+		include_texts[include_name] = include_text
 	var source := RDShaderSource.new()
 	source.language = RenderingDevice.SHADER_LANGUAGE_GLSL
-	source.source_compute = splice(stage_text, math)
+	source.source_compute = splice(stage_text, include_texts)
 	var spirv := rd.shader_compile_spirv_from_source(source)
 	var fault := compile_fault(spirv)
 	if fault != "":
@@ -257,23 +278,68 @@ static func _read_bindings(stage_text: String) -> Array:
 	return [names, ""]
 
 
-static func splice(stage_text: String, math_text: String) -> String:
-	## The stage's text ready to compile: each line that begins with the
-	## header's marker is emptied, each line that is the include directive
-	## (leading and trailing blanks aside) is replaced by `#line 1 1`, the
-	## routines' text without its last line break and `#line N 0`, N the
-	## number of the stage's next line; every other line is kept as it is,
-	## so the text has the stage's lines at the stage's line numbers.
-	var routines := math_text.trim_suffix("\n")
+static func include_named(line: String) -> String:
+	## The file a line of a stage includes, read as Godot's stage importer
+	## reads it: a line that, blanks aside, begins with #include names the
+	## file between the quotes that the rest of it begins and ends with;
+	## "" for any other line, one that merely quotes the directive in a
+	## comment among them.
+	var stripped := line.strip_edges()
+	if not stripped.begins_with(INCLUDE_DIRECTIVE):
+		return ""
+	var quoted := stripped.trim_prefix(INCLUDE_DIRECTIVE).strip_edges()
+	if quoted.length() < 2 or not quoted.begins_with("\"") or not quoted.ends_with("\""):
+		return ""
+	return quoted.substr(1, quoted.length() - 2).strip_edges()
+
+
+static func includes_of(stage_text: String) -> PackedStringArray:
+	## The files a stage's text includes, one per include line
+	## (include_named) in the text's order, each as its line names it. The
+	## one reading of a stage's includes: compile_stage splices these, and
+	## the static guard holds the stage's content lines to the same files.
+	var names := PackedStringArray()
+	for line in stage_text.split("\n"):
+		var include_name := include_named(line)
+		if not include_name.is_empty():
+			names.append(include_name)
+	return names
+
+
+static func include_path(include_name: String) -> String:
+	## Where the file a stage names in an include line lies, as Godot's
+	## stage importer resolves it for a stage of the solver's directory: a
+	## res:// path as it is, any other name inside DIR.
+	if include_name.begins_with(RES_PREFIX):
+		return include_name
+	return DIR.path_join(include_name)
+
+
+static func splice(stage_text: String, include_texts: Dictionary) -> String:
+	## The stage's text ready to compile, given the text of each file it
+	## includes by the name its line has (includes_of): each line that
+	## begins with the header's marker is emptied, each include line whose
+	## file's text is given is replaced by `#line 1 n`, the text without
+	## its last line break and `#line N 0`, n the include's place among the
+	## stage's include lines from 1 and N the number of the stage's next
+	## line; every other line is kept as it is, an include line whose text
+	## is not given among them (compile_stage refuses the stage before it
+	## comes to that), so the text has the stage's lines at the stage's
+	## line numbers.
 	var lines := stage_text.split("\n")
 	var out := PackedStringArray()
+	var place := 0
 	for k in range(lines.size()):
 		var line := lines[k]
+		var include_name := include_named(line)
+		if not include_name.is_empty():
+			place += 1
 		if line.begins_with(HEADER_PREFIX):
 			out.append("")
-		elif line.strip_edges() == INCLUDE_LINE:
-			out.append("#line 1 1")
-			out.append(routines)
+		elif not include_name.is_empty() and include_texts.has(include_name):
+			var include_text: String = include_texts[include_name]
+			out.append("#line 1 %d" % place)
+			out.append(include_text.trim_suffix("\n"))
 			out.append("#line %d 0" % (k + 2))
 		else:
 			out.append(line)

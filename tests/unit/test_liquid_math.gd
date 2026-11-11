@@ -5,8 +5,9 @@ extends RefCounted
 ## arithmetic design 2026-10-20, 3.2 and D4): the 64-by-32 division on its
 ## edge set and on hashed pairs against an independent reference, the
 ## multiply-then-divide against FixedMath.mul_div, the oriented divisions'
-## mirror law (the two-word form of ruling R8 of 2026-11-02 among its rows)
-## and the two-word add's carry. Every expected value is an integer derived
+## mirror law (the two-word form of ruling R8 of 2026-11-02 among its rows),
+## the two-word add's carry and the two-word shift and multiply-shift
+## against the native shift. Every expected value is an integer derived
 ## by hand in its test's comment (exact T1).
 
 const H := preload("res://tests/unit/cell_test_helpers.gd")
@@ -22,6 +23,7 @@ static func run_tests() -> Array:
 		_test_mul_div_matches_fixed_math(),
 		_test_oriented_mirror(),
 		_test_add64_carry(),
+		_test_shr64_mul_shr(),
 	]
 
 
@@ -283,3 +285,102 @@ static func _test_add64_carry() -> Dictionary:
 	var msg := "expected the %d add64, mul64, from_i64 and to_i64 checks to hold (the three carry rows, five products, the 32-fold at the cap, the extremes, the pattern reading); got failing check indices %s" % [
 		checks.size(), str(failed)]
 	return H.result("liquid_math_add64_carry", ok, msg)
+
+
+static func _bits(value: int) -> int:
+	## The number of bits of a non-negative value: 0 for 0, 1 for 1, 3 for 4.
+	var n := 0
+	var v := value
+	while v > 0:
+		n += 1
+		v = v >> 1
+	return n
+
+
+static func _test_shr64_mul_shr() -> Dictionary:
+	## shr64(hi, lo, s) is the low word of the unsigned 64-bit value hi *
+	## 2^32 + lo shifted right by s (0 < s < 32), the whole shifted value
+	## when hi is under 2^s, and mul_shr(a, b, s) the product of two
+	## unsigned words shifted the same way: the roads a GLSL stage takes
+	## where the twin's stage shifts a 64-bit int natively (ruling R7; the
+	## two moved from the stages into the shared routines with Task 18's fix
+	## round 1). The shr64 rows, by hand: (1, 0, 16) is 2^32 >> 16 = 65_536;
+	## (9887, 2_986_344_448, 20) is 42_467_328_000_000 >> 20 = 40_500_000,
+	## the mass sum of three mercury particles of normalise_mass_exact_sum_
+	## range, and (0, 34_469_200, 20) = 32 its steam cell's; (0x7FFFFFFF,
+	## 0xFFFFFFFF, 31) is (2^63 - 1) >> 31 = 2^32 - 1 = 4_294_967_295, the
+	## largest value the routine returns, from the largest hi it takes at
+	## s = 31; (1, 0, 1) is 2^32 >> 1 = 2^31 = 2_147_483_648; (0, 5, 1) is 2;
+	## (0, -1, 31), the low word 0xFFFFFFFF read back signed from a
+	## PackedInt32Array, is 1; (16_375, 4_294_934_528, 20) is the density
+	## correction's row below, 67_076_095. The mul_shr rows: (65_536,
+	## 65_536, 16) is the bilinear weight of a particle on a lattice node,
+	## both fractions 0, the product 2^32 = (1, 0) and the weight 65_536 =
+	## WEIGHT_ONE; (32_768, 32_768, 16) is 2^30 >> 16 = 16_384, the weight
+	## of a sample at a face cell's middle; (30_000, 35_536, 16) is
+	## 1_066_080_000 >> 16 = 16_267 (16_267 * 65_536 = 1_066_074_112, 5888
+	## over), a weight of ruling R12's particle; (2_146_435_071, 32_768,
+	## 20) is the density correction of a cell whose fill_all is the
+	## largest word, the excess 2^31 - 1 - 2^20 times DENSITY_STIFFNESS_Q =
+	## 70_334_384_406_528 = (16_375, 4_294_934_528), a product of 2^15, so
+	## the shift by 20 divides by 32: 67_076_095 (and 31 over 32);
+	## (0xFFFFFFFF, 0x7FFFFFFF, 31) is (2^32 - 1) * (2^31 - 1) = 2^63 - 2^32
+	## - 2^31 + 1, whose high word is 2^31 - 2, shifted by 31: 2^32 - 3 =
+	## 4_294_967_293; (0, 12_345, 1) is 0. Then 1024 hashed rows each
+	## against the native shift of the value in one int: for shr64, s = 1 +
+	## hash32(29, i, 0, 0) % 31, hi = hash32(29, i, 1, 0) >> (32 - s) (under
+	## 2^s) and lo = hash32(29, i, 2, 0), expected ((hi << 32) | lo) >> s;
+	## for mul_shr, a and b the draws hash32(31, i, 0, 0) and hash32(31, i,
+	## 1, 0) halved (the product under 2^62, one int), s drawn from the
+	## bits of the product's high word (at least 1) up to 31, expected (a *
+	## b) >> s. Some hashed rows of each fill the word to its top bit (the
+	## result at or above 2^31), where a signed shift would differ. Break:
+	## shift the high word by s in place of 32 - s, drop the low word's
+	## bits, or form the product in one 32-bit word (the weight of 2^32
+	## reads 0).
+	var shr_hi: Array[int] = [1, 9887, 0, 0x7FFFFFFF, 1, 0, 0, 16_375]
+	var shr_lo: Array[int] = [0, 2_986_344_448, 34_469_200, MASK32, 0, 5, -1, 4_294_934_528]
+	var shr_s: Array[int] = [16, 20, 20, 31, 1, 1, 31, 20]
+	var shr_expected: Array[int] = [65_536, 40_500_000, 32, 4_294_967_295, 2_147_483_648, 2, 1, 67_076_095]
+	var shr_got: Array[int] = []
+	for i in range(shr_hi.size()):
+		shr_got.append(LiquidMath.shr64(shr_hi[i], shr_lo[i], shr_s[i]))
+	var mul_a: Array[int] = [65_536, 32_768, 30_000, 2_146_435_071, MASK32, 0]
+	var mul_b: Array[int] = [65_536, 32_768, 35_536, 32_768, 0x7FFFFFFF, 12_345]
+	var mul_s: Array[int] = [16, 16, 16, 20, 31, 1]
+	var mul_expected: Array[int] = [65_536, 16_384, 16_267, 67_076_095, 4_294_967_293, 0]
+	var mul_got: Array[int] = []
+	for i in range(mul_a.size()):
+		mul_got.append(LiquidMath.mul_shr(mul_a[i], mul_b[i], mul_s[i]))
+	var mismatches := 0
+	var first := ""
+	var top_bit_rows: Array[int] = [0, 0]
+	for i in range(1024):
+		var s := 1 + FixedMath.hash32(29, i, 0, 0) % 31
+		var hi := FixedMath.hash32(29, i, 1, 0) >> (32 - s)
+		var lo := FixedMath.hash32(29, i, 2, 0)
+		var expected := ((hi << 32) | lo) >> s
+		var got := LiquidMath.shr64(hi, lo, s)
+		if expected >= 0x80000000:
+			top_bit_rows[0] += 1
+		if got != expected:
+			mismatches += 1
+			if first.is_empty():
+				first = " (first: shr64 row %d, hi %d, lo %d, s %d: got %d, expected %d)" % [i, hi, lo, s, got, expected]
+		var a := FixedMath.hash32(31, i, 0, 0) >> 1
+		var b := FixedMath.hash32(31, i, 1, 0) >> 1
+		var least := maxi(1, _bits((a * b) >> 32))
+		var shift := least + FixedMath.hash32(31, i, 2, 0) % (32 - least)
+		var product_expected := (a * b) >> shift
+		var product_got := LiquidMath.mul_shr(a, b, shift)
+		if product_expected >= 0x80000000:
+			top_bit_rows[1] += 1
+		if product_got != product_expected:
+			mismatches += 1
+			if first.is_empty():
+				first = " (first: mul_shr row %d, a %d, b %d, s %d: got %d, expected %d)" % [i, a, b, shift, product_got, product_expected]
+	var ok := (shr_got == shr_expected and mul_got == mul_expected and mismatches == 0 and top_bit_rows[0] > 0 and top_bit_rows[1] > 0
+		and _bits(0) == 0 and _bits(1) == 1 and _bits(4) == 3)
+	var msg := "expected shr64 of the eight rows = %s, mul_shr of the six = %s, and 1024 hashed rows of each equal to the native shift, some of each with the result's top bit set; got %s, %s, %d mismatch(es)%s, top-bit rows %s" % [
+		str(shr_expected), str(mul_expected), str(shr_got), str(mul_got), mismatches, first, str(top_bit_rows)]
+	return H.result("liquid_math_shr64_mul_shr", ok, msg)

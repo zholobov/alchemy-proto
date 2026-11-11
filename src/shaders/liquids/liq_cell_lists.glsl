@@ -43,18 +43,6 @@
 
 layout(local_size_x = 64, local_size_y = 1, local_size_z = 1) in;
 
-layout(push_constant, std430) uniform Constants {
-    int width; int height; int sub_cap; int capacity;
-    int run_seed_lo; int run_seed_hi;
-    int substeps_per_tick; int vel_cap_q; int gravity_substep_q;
-    int weight_shift; int inv_rho_shift; int fluid_fill_q;
-    int density_stiffness_q; int p_settle_q; int visc_rate_den;
-    int flip_num; int flip_den; int rest_speed_q; int liq_min_q;
-    int spawn_amount_q; int spigot_spread_q; int t_ambient_q;
-    int merge_slots; int merge_above; int split_below;
-    int split_offset_q; int part; int reserved_1;
-} k;
-
 layout(set = 0, binding = 0, std430) restrict buffer Scalars {
     int live; int flag; int spigot_amount; int spigot_energy;
     int spigot_on; int spigot_x_q; int spigot_y_q; int spigot_vel_x_q; int spigot_vel_y_q;
@@ -65,20 +53,10 @@ layout(set = 0, binding = 2, std430) restrict buffer CellStart { int cell_start[
 layout(set = 0, binding = 3, std430) restrict buffer CellParticles { int cell_particles[]; };
 
 #include "liquid_math.glslinc"
-// include-hash liquid_math.glslinc af5bfbe62ac0d9dba2067bbba9daacf5
-
-const int POS_SHIFT = 16;
-const int PARTICLE_WORDS = 16;
-const int W_POS_X = 0;
-const int W_POS_Y = 1;
-
-// LiquidState.cell_of_particle
-int cell_of_particle(int i) {
-    int base = i * PARTICLE_WORDS;
-    int cx = particles[base + W_POS_X] >> POS_SHIFT;
-    int cy = particles[base + W_POS_Y] >> POS_SHIFT;
-    return cy * k.width + cx;
-}
+// include-hash liquid_math.glslinc bd1d870371051814a2e08103b026cce2
+#define LIQUID_GRID_PARTICLES
+#include "liquid_grid.glslinc"
+// include-hash liquid_grid.glslinc 47e185603e17224be82f110ecd615ff0
 
 // LiqCellLists.run, its four passes as the parts above
 void main() {

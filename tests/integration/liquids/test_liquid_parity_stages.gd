@@ -12,7 +12,7 @@ extends RefCounted
 ## The reference. twin_stages lists the twin's stages of a substep in the
 ## driver's order (LiquidTwinSolver._run_substep), each with the name the
 ## GPU solver gives the stage. The solver's own list of the stages it has
-## (LiquidGpuSolver.SUBSTEP_STAGES) must be the first names of that list:
+## (LiquidDispatchPlan.SUBSTEP_STAGES) must be the first names of that list:
 ## the stages compared are the ones the solver says it runs, so a stage a
 ## later task adds joins every clause below by its line in the solver.
 ## That the list is the driver's is held too: for every scene the twin's
@@ -628,10 +628,10 @@ static func _count(seen: Dictionary, what: String) -> void:
 static func prepare() -> Dictionary:
 	## The states and what the twin makes of them, built once (a mutation
 	## run checks many solvers against one preparation): the six scenes'
-	## inputs, the two hand states, the sandbox state with the twin's
+	## inputs, the four hand states, the sandbox state with the twin's
 	## state after its stages (the one state too large to run the twin on
 	## at every check), and the tally of what the stages met.
-	var count := LiquidGpuSolver.SUBSTEP_STAGES.size()
+	var count := LiquidDispatchPlan.SUBSTEP_STAGES.size()
 	var scenes: Array[Dictionary] = []
 	for row in scene_rows():
 		var scene_name: String = row[0]
@@ -719,7 +719,7 @@ static func compare_stages(gpu: LiquidGpuSolver, input: LiquidState, label: Stri
 	## upload, compared after every stage the solver has; a difference is
 	## appended as "label, stage name: the first difference" and the
 	## twin's state uploaded again. Returns the stages compared.
-	var count := LiquidGpuSolver.SUBSTEP_STAGES.size()
+	var count := LiquidDispatchPlan.SUBSTEP_STAGES.size()
 	var stages := twin_stages()
 	var twin := LiquidParity.copy_of(input)
 	gpu.upload_state(twin)
@@ -744,7 +744,7 @@ static func compare_substeps(gpu: LiquidGpuSolver, input: LiquidState, first: in
 	var twin := LiquidParity.copy_of(input)
 	gpu.upload_state(twin)
 	for _n in range(count):
-		run_twin_stages(twin, LiquidGpuSolver.SUBSTEP_STAGES.size())
+		run_twin_stages(twin, LiquidDispatchPlan.SUBSTEP_STAGES.size())
 	gpu.run_substeps(first, count)
 	var difference := LiquidParity.compare(twin, gpu.download_state())
 	if difference != "equal":
@@ -759,7 +759,7 @@ static func compare_two_calls(gpu: LiquidGpuSolver, input: LiquidState, label: S
 	var twin := LiquidParity.copy_of(input)
 	gpu.upload_state(twin)
 	for _n in range(2):
-		run_twin_stages(twin, LiquidGpuSolver.SUBSTEP_STAGES.size())
+		run_twin_stages(twin, LiquidDispatchPlan.SUBSTEP_STAGES.size())
 	gpu.run_substeps(0, 1)
 	gpu.run_substeps(1, 1)
 	var difference := LiquidParity.compare(twin, gpu.download_state())
@@ -837,8 +837,8 @@ static func check(prepared: Dictionary) -> Dictionary:
 	var scenes: Array[Dictionary] = prepared["scenes"]
 	var seen: Dictionary = prepared["seen"]
 	var facts: Dictionary = prepared["facts"]
-	var count := LiquidGpuSolver.SUBSTEP_STAGES.size()
-	var listed := stage_names(count) == LiquidGpuSolver.SUBSTEP_STAGES and count > 0 and count <= twin_stages().size()
+	var count := LiquidDispatchPlan.SUBSTEP_STAGES.size()
+	var listed := stage_names(count) == LiquidDispatchPlan.SUBSTEP_STAGES and count > 0 and count <= twin_stages().size()
 	var unseen := PackedStringArray()
 	for what in MUST_SEE:
 		if int(seen.get(what, 0)) == 0:
@@ -913,7 +913,7 @@ static func check(prepared: Dictionary) -> Dictionary:
 		+ "and of the capacity's %d, nothing logged and every solver released; got the twin's first stages %s (the solver's list is these: %s), scene gaps %s, "
 		+ "driver %s, not met %s, %d difference(s)%s%s, %d stage and %d substep comparisons, the cell lists %s, logged %s, released %s; "
 		+ "the frame of two substeps of these stages at 96x72: %s") % [
-			str(LiquidGpuSolver.SUBSTEP_STAGES), count, count, scenes.size(), substep_checks, sandbox.live, 2 * LiquidConstants.MERGE_ABOVE,
+			str(LiquidDispatchPlan.SUBSTEP_STAGES), count, count, scenes.size(), substep_checks, sandbox.live, 2 * LiquidConstants.MERGE_ABOVE,
 			LiquidGpuSolver.capacity_of(3, 3), str(stage_names(count)), str(listed), str(scene_gaps), str(drivers), str(unseen),
 			failures.size(), "" if failures.is_empty() else ", the first: ", "; ".join(shown), stage_checks, substep_checks, str(lists),
 			str(logged.slice(0, LISTED)), str(released), timing]

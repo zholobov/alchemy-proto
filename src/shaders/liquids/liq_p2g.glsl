@@ -35,18 +35,6 @@
 
 layout(local_size_x = 64, local_size_y = 1, local_size_z = 1) in;
 
-layout(push_constant, std430) uniform Constants {
-    int width; int height; int sub_cap; int capacity;
-    int run_seed_lo; int run_seed_hi;
-    int substeps_per_tick; int vel_cap_q; int gravity_substep_q;
-    int weight_shift; int inv_rho_shift; int fluid_fill_q;
-    int density_stiffness_q; int p_settle_q; int visc_rate_den;
-    int flip_num; int flip_den; int rest_speed_q; int liq_min_q;
-    int spawn_amount_q; int spigot_spread_q; int t_ambient_q;
-    int merge_slots; int merge_above; int split_below;
-    int split_offset_q; int part; int reserved_1;
-} k;
-
 layout(set = 0, binding = 0, std430) restrict readonly buffer Scalars {
     int live; int flag; int spigot_amount; int spigot_energy;
     int spigot_on; int spigot_x_q; int spigot_y_q; int spigot_vel_x_q; int spigot_vel_y_q;
@@ -76,130 +64,17 @@ layout(set = 0, binding = 21, std430) restrict buffer CellMassLo { int cell_mass
 layout(set = 0, binding = 22, std430) restrict buffer CellMassHi { int cell_mass_hi[]; };
 
 #include "liquid_math.glslinc"
-// include-hash liquid_math.glslinc af5bfbe62ac0d9dba2067bbba9daacf5
-
-const int POS_SHIFT = 16;
-const int POS_ONE = 65536;
-const int FRAC_ONE = 1048576;
-const int PARTICLE_WORDS = 16;
-const int W_POS_X = 0;
-const int W_POS_Y = 1;
-const int W_VEL_X = 2;
-const int W_VEL_Y = 3;
-const int W_SUBSTANCE = 4;
-const int W_KIND = 5;
-const int W_AMOUNT = 6;
-const int W_ENERGY = 7;
-const int KIND_LIQUID = 0;
-const int KIND_GAS = 1;
-// LiqP2g.HALF and LiqP2g.FRAC_MASK
-const int HALF = 32768;
-const int FRAC_MASK = 65535;
-
-// The low word of the unsigned 64-bit value hi * 2^32 + lo shifted right
-// by s, for 0 < s < 32 and a value under 2^(32 + s), so that nothing is
-// lost above: the floor a twin stage takes by a native shift of a
-// non-negative value (B5).
-uint shr64(uint hi, uint lo, uint s) {
-    return (hi << (32u - s)) | (lo >> s);
-}
-
-// (a * b) >> s for unsigned words whose product shifted fits a word: the
-// product as two words by umulExtended, shifted by shr64.
-uint mul_shr(uint a, uint b, uint s) {
-    uint hi;
-    uint lo;
-    umulExtended(a, b, hi, lo);
-    return shr64(hi, lo, s);
-}
+// include-hash liquid_math.glslinc bd1d870371051814a2e08103b026cce2
+#define LIQUID_GRID_PARTICLES
+#define LIQUID_GRID_SUPPORT
+#include "liquid_grid.glslinc"
+// include-hash liquid_grid.glslinc 47e185603e17224be82f110ecd615ff0
 
 // The carry LiquidMath.add64 takes from its low words, formed after the
 // fact: `was` is the low word an atomic add found and `term` what it
 // added; the sum wrapped exactly when it is smaller than the word found.
 int carry_of(uint was, uint term) {
     return ((was + term) < was) ? 1 : 0;
-}
-
-// LiquidState.cell_of_particle
-int cell_of_particle(int i) {
-    int base = i * PARTICLE_WORDS;
-    int cx = particles[base + W_POS_X] >> POS_SHIFT;
-    int cy = particles[base + W_POS_Y] >> POS_SHIFT;
-    return cy * k.width + cx;
-}
-
-// LiqP2g.stencil: the bilinear stencil of the sample (sx, sy) on one
-// lattice, its faces indexed 0 to top_x by 0 to top_y with `stride` faces
-// per row: the faces (x0, y0), (x0 + 1, y0), (x0, y0 + 1), (x0 + 1, y0 + 1)
-// and their weights, a face past the lattice's end -1. The weight product
-// reaches 2^32 when both fractions are 0, so it is formed in two words.
-void stencil(int sx, int sy, int top_x, int top_y, int stride, out int face[4], out int weight[4]) {
-    int gx = clamp(sx, 0, top_x * POS_ONE);
-    int gy = clamp(sy, 0, top_y * POS_ONE);
-    int x0 = gx >> POS_SHIFT;
-    int y0 = gy >> POS_SHIFT;
-    int fx = gx & FRAC_MASK;
-    int fy = gy & FRAC_MASK;
-    int cx = POS_ONE - fx;
-    int cy = POS_ONE - fy;
-    bool right = x0 + 1 <= top_x;
-    bool below = y0 + 1 <= top_y;
-    int f0 = y0 * stride + x0;
-    face[0] = f0;
-    face[1] = right ? f0 + 1 : -1;
-    face[2] = below ? f0 + stride : -1;
-    face[3] = (right && below) ? f0 + stride + 1 : -1;
-    uint shift = uint(k.weight_shift);
-    weight[0] = int(mul_shr(uint(cx), uint(cy), shift));
-    weight[1] = int(mul_shr(uint(fx), uint(cy), shift));
-    weight[2] = int(mul_shr(uint(cx), uint(fy), shift));
-    weight[3] = int(mul_shr(uint(fx), uint(fy), shift));
-}
-
-// LiqBuoyancy.is_majority
-bool is_majority(int i) {
-    return particles[i * PARTICLE_WORDS + W_SUBSTANCE] == dominant[cell_of_particle(i)];
-}
-
-// LiqBuoyancy.carried_below
-bool carried_below(int i) {
-    int below = cell_of_particle(i) + k.width;
-    if (below >= k.width * k.height || obstacle[below] == 1) {
-        return true;
-    }
-    if (fill_all[below] < FRAC_ONE) {
-        return false;
-    }
-    return substance_density[dominant[below]] >= substance_density[particles[i * PARTICLE_WORDS + W_SUBSTANCE]];
-}
-
-// LiqBuoyancy.supported
-bool supported(int i) {
-    int c = cell_of_particle(i);
-    int rho_self = substance_density[particles[i * PARTICLE_WORDS + W_SUBSTANCE]];
-    int rho_amb = substance_density[dominant[c]];
-    if (rho_self == rho_amb) {
-        return false;
-    }
-    if (rho_self > rho_amb) {
-        return carried_below(i);
-    }
-    int dest = c - k.width;
-    if (dest < 0 || obstacle[dest] == 1) {
-        return true;
-    }
-    if (particles[i * PARTICLE_WORDS + W_KIND] != KIND_GAS && fill_all[dest] < k.fluid_fill_q) {
-        return true;
-    }
-    if (fill_all[dest] < FRAC_ONE) {
-        return false;
-    }
-    return substance_density[dominant[dest]] <= rho_self;
-}
-
-// LiqBuoyancy.rests_in_medium
-bool rests_in_medium(int i) {
-    return is_majority(i) || supported(i);
 }
 
 // LiqP2g.run for particle i: LiqP2g._scatter on each lattice, LiqP2g._add
