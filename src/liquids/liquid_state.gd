@@ -301,7 +301,7 @@ static func capacity_of(p_width: int, p_height: int) -> int:
 	## The particle slots of a p_width by p_height grid, every cell at
 	## POOL_SLOTS_PER_CELL: the one definition of the pool's size, which the
 	## state holds as `capacity` and the GPU solver sizes its particle
-	## buffer by (LiquidGpuSolver.capacity_of is this function).
+	## buffer by (LiquidGpuFrame.capacity_of is this function).
 	return p_width * p_height * POOL_SLOTS_PER_CELL
 
 

@@ -41,8 +41,8 @@
 // why the guard's fixture (tests/unit/shader_fixtures/routines_only.glsl)
 // turns every section on and calls every function here.
 
-// The constants every stage reads (LiquidGpuSolver.push_words: 32 int32
-// words in this order, LiquidGpuSolver.PUSH_FIELDS). The first 26 are the
+// The constants every stage reads (LiquidGpuFrame.push_words: 32 int32
+// words in this order, LiquidGpuFrame.PUSH_FIELDS). The first 26 are the
 // solver's for its life. The last six are a dispatch's own: `part` selects
 // the part of a stage file it runs; `skip_enabled` is the twin's switch of
 // that name, 1 when a substep may be slept through (0 for the parity

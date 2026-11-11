@@ -547,7 +547,7 @@ static func crowded_state() -> LiquidState:
 		L.add(s, x, y, vx, vy, water, liquid, 50_000, 290_000)
 	var cap := LiquidConstants.VEL_CAP_Q
 	var n := 0
-	while s.live < LiquidGpuSolver.capacity_of(5, 5):
+	while s.live < LiquidGpuFrame.capacity_of(5, 5):
 		var i := s.live
 		var amount := 0 if n % 10 == 9 else 3000 + draw(1, i, 2000)
 		L.add(s, 2 * POS_ONE + draw(2, i, POS_ONE), 2 * POS_ONE + draw(3, i, POS_ONE),
@@ -565,7 +565,7 @@ static func one_cell_state() -> LiquidState:
 	## quanta each (the cell holds 1_008_000, just under a cell).
 	var s := LiquidState.new(3, 3, L.props().size())
 	s.set_substance_table(L.props())
-	for i in range(LiquidGpuSolver.capacity_of(3, 3)):
+	for i in range(LiquidGpuFrame.capacity_of(3, 3)):
 		L.add(s, POS_ONE + draw(7, i, POS_ONE), draw(8, i, POS_ONE), draw(9, i, 2 * POS_ONE + 1) - POS_ONE,
 			draw(10, i, 2 * POS_ONE + 1) - POS_ONE, H.WATER, LiquidConstants.KIND_LIQUID, 7000, 4000)
 	return s

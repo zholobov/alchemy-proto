@@ -22,7 +22,7 @@ extends RefCounted
 ## device_or_skip is the gate of every GPU test, the counted SKIP of a
 ## headless run; pattern_state is the fixture that tells every buffer
 ## and every index apart. The first three and the fixture walk the one
-## list the GPU solver's buffers are built from (LiquidGpuSolver.
+## list the GPU solver's buffers are built from (LiquidGpuFrame.
 ## buffer_rows, SCALARS, SPIGOT_KEYS and SHAPE), so an array the state
 ## gains is compared and copied as soon as it has its line there. Not a
 ## test: no test_ prefix, and tests/unit/test_liquid_gpu_frame.gd proves
@@ -58,26 +58,26 @@ static func compare(twin: LiquidState, gpu: LiquidState) -> String:
 		return "twin: no state"
 	if gpu == null:
 		return "gpu: no state"
-	for key in LiquidGpuSolver.SHAPE:
+	for key in LiquidGpuFrame.SHAPE:
 		var a: int = twin.get(key)
 		var b: int = gpu.get(key)
 		if a != b:
 			return "%s: twin %d, gpu %d" % [key, a, b]
-	for key in LiquidGpuSolver.SCALARS:
+	for key in LiquidGpuFrame.SCALARS:
 		var a: int = twin.get(key)
 		var b: int = gpu.get(key)
 		if a != b:
 			return "%s: twin %d, gpu %d" % [key, a, b]
-	for key in LiquidGpuSolver.SPIGOT_KEYS:
+	for key in LiquidGpuFrame.SPIGOT_KEYS:
 		if not twin.spigot.has(key):
 			return "spigot.%s: missing from twin" % key
 		if not gpu.spigot.has(key):
 			return "spigot.%s: missing from gpu" % key
-		var a := LiquidGpuSolver.spigot_word(twin, key)
-		var b := LiquidGpuSolver.spigot_word(gpu, key)
+		var a := LiquidGpuFrame.spigot_word(twin, key)
+		var b := LiquidGpuFrame.spigot_word(gpu, key)
 		if a != b:
 			return "spigot.%s: twin %d, gpu %d" % [key, a, b]
-	for row in LiquidGpuSolver.buffer_rows(twin.width, twin.height, twin.sub_cap, LiquidGpuSolver.capacity_of(twin.width, twin.height)):
+	for row in LiquidGpuFrame.buffer_rows(twin.width, twin.height, twin.sub_cap, LiquidGpuFrame.capacity_of(twin.width, twin.height)):
 		var array_name: String = row[0]
 		var held_a: Variant = twin.get(array_name)
 		var held_b: Variant = gpu.get(array_name)
@@ -100,13 +100,13 @@ static func differing(a: LiquidState, b: LiquidState) -> PackedStringArray:
 	## the spigot's keys as spigot.<key>), then the arrays of the one list.
 	## Empty when compare reads "equal".
 	var names := PackedStringArray()
-	for key in LiquidGpuSolver.SCALARS:
+	for key in LiquidGpuFrame.SCALARS:
 		if a.get(key) != b.get(key):
 			names.append(key)
-	for key in LiquidGpuSolver.SPIGOT_KEYS:
-		if LiquidGpuSolver.spigot_word(a, key) != LiquidGpuSolver.spigot_word(b, key):
+	for key in LiquidGpuFrame.SPIGOT_KEYS:
+		if LiquidGpuFrame.spigot_word(a, key) != LiquidGpuFrame.spigot_word(b, key):
 			names.append("spigot." + key)
-	for row in LiquidGpuSolver.buffer_rows(a.width, a.height, a.sub_cap, LiquidGpuSolver.capacity_of(a.width, a.height)):
+	for row in LiquidGpuFrame.buffer_rows(a.width, a.height, a.sub_cap, LiquidGpuFrame.capacity_of(a.width, a.height)):
 		var array_name: String = row[0]
 		var held_a: PackedInt32Array = a.get(array_name)
 		var held_b: PackedInt32Array = b.get(array_name)
@@ -124,11 +124,11 @@ static func copy_of(s: LiquidState) -> LiquidState:
 	## dictionary duplicated. compare(s, copy_of(s)) reads "equal", and a
 	## stage run on the copy leaves s as it was.
 	var c := LiquidState.new(s.width, s.height, s.sub_cap)
-	for row in LiquidGpuSolver.buffer_rows(s.width, s.height, s.sub_cap, LiquidGpuSolver.capacity_of(s.width, s.height)):
+	for row in LiquidGpuFrame.buffer_rows(s.width, s.height, s.sub_cap, LiquidGpuFrame.capacity_of(s.width, s.height)):
 		var array_name: String = row[0]
 		var held: PackedInt32Array = s.get(array_name)
 		c.set(array_name, held.duplicate())
-	for key in LiquidGpuSolver.SCALARS:
+	for key in LiquidGpuFrame.SCALARS:
 		c.set(key, s.get(key))
 	c.spigot = s.spigot.duplicate()
 	return c
@@ -189,7 +189,7 @@ static func stale_fill(s: LiquidState, fill_seed: int) -> LiquidState:
 	## its slot, then differs from the twin. The filler lies outside any
 	## grid and is no state for a stage: it is only uploaded.
 	var filled := copy_of(s)
-	var capacity := LiquidGpuSolver.capacity_of(s.width, s.height)
+	var capacity := LiquidGpuFrame.capacity_of(s.width, s.height)
 	var words := LiquidConstants.PARTICLE_WORDS
 	filled.particles.resize(capacity * words)
 	for slot in range(s.live, capacity):
@@ -295,12 +295,12 @@ static func pattern_state(width: int, height: int, sub_cap: int, live: int, list
 	## at its default. The words are a pattern, not a scene: an amount here
 	## is any word, and no stage is meant to run on it.
 	var s := LiquidState.new(width, height, sub_cap)
-	var rows := LiquidGpuSolver.buffer_rows(width, height, sub_cap, LiquidGpuSolver.capacity_of(width, height))
+	var rows := LiquidGpuFrame.buffer_rows(width, height, sub_cap, LiquidGpuFrame.capacity_of(width, height))
 	for k in range(rows.size()):
 		var array_name: String = rows[k][0]
 		var held: PackedInt32Array = s.get(array_name)
 		var values := PackedInt32Array()
-		values.resize(LiquidGpuSolver.used_words(array_name, held.size(), live, listed))
+		values.resize(LiquidGpuFrame.used_words(array_name, held.size(), live, listed))
 		for i in range(values.size()):
 			values[i] = FixedMath.hash32(pattern_seed, k, i, 0)
 		s.set(array_name, values)
@@ -309,7 +309,7 @@ static func pattern_state(width: int, height: int, sub_cap: int, live: int, list
 	s.spigot_amount = _draw(pattern_seed, 1)
 	s.spigot_energy = _draw(pattern_seed, 2)
 	var draw := 3
-	for key in LiquidGpuSolver.SPIGOT_KEYS:
+	for key in LiquidGpuFrame.SPIGOT_KEYS:
 		if key == "on":
 			s.spigot[key] = true
 		else:

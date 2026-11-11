@@ -179,6 +179,12 @@ const NESTED_INCLUDE := "res://tests/unit/shader_fixtures/nested_include.glslinc
 const EMPTY_STAGES: PackedStringArray = ["", "#[compute]"]
 ## The methods that are not built yet, in the order the test calls them.
 const UNBUILT: PackedStringArray = ["apply", "readback", "readbacks_run", "layer_bytes"]
+## The solver's member that holds its frame, and the frame's that hold the
+## device and the buffers: clauses 7 and 11 reach behind the solver
+## through them.
+const FRAME_MEMBER := "_frame"
+const DEVICE_MEMBER := "_rd"
+const BUFFERS_MEMBER := "_buf"
 
 
 static func run_test(_tree: SceneTree) -> Dictionary:
@@ -291,11 +297,15 @@ static func _save_difference(expected: Dictionary, got: Dictionary) -> String:
 static func _dropped_frees_device(props: CellProps) -> String:
 	## Clause 7: "ok" when the device a solver made is a valid object while
 	## the solver lives and is freed with it, else what was seen. The
-	## device is read by the solver's member name, _rd.
+	## device is read by the members' names, the solver's _frame and the
+	## frame's _rd; the frame is let go before the solver is, so that the
+	## solver's is the last reference to it.
 	var dropped := LiquidGpuSolver.new()
 	dropped.setup(4, 4, props, 1)
-	var device: Variant = dropped.get("_rd")
+	var frame: Variant = dropped.get(FRAME_MEMBER)
+	var device: Variant = frame.get(DEVICE_MEMBER) if frame is LiquidGpuFrame else null
 	var held := device is RenderingDevice and is_instance_valid(device)
+	frame = null
 	dropped = null
 	var freed := held and not is_instance_valid(device)
 	return "ok" if held and freed else "the device was held %s and freed with the solver %s" % [str(held), str(freed)]
@@ -309,7 +319,7 @@ static func _good_stage_runs(rd: RenderingDevice) -> String:
 	var stage := LiquidParity.text_stage(rd, "smoke_good", GOOD_STAGE, [ROWS])
 	if stage.is_empty():
 		return "the stage did not compile"
-	var words := LiquidGpuSolver.push_words(5, 3, 9, LiquidGpuSolver.capacity_of(5, 3), 77)
+	var words := LiquidGpuFrame.push_words(5, 3, 9, LiquidGpuFrame.capacity_of(5, 3), 77)
 	var buffers: Array[RID] = stage["buffers"]
 	LiquidParity.dispatch_text_stage(rd, stage, words.to_byte_array(), ROWS / 4)
 	var got := rd.buffer_get_data(buffers[0]).to_int32_array()
@@ -451,7 +461,8 @@ static func _loader_is_loud(rd: RenderingDevice, counter: ErrorCounter) -> Strin
 static func _failed_read_is_loud(s: LiquidState, props: CellProps, counter: ErrorCounter) -> String:
 	## Clause 11: "ok" when, with the pressure buffer of a set-up solver
 	## freed behind its back (the device and the buffers are read by the
-	## solver's member names, _rd and _buf), download_state returns no
+	## members' names, the solver's _frame and the frame's _rd and _buf),
+	## download_state returns no
 	## state, state_hash 0 and save an empty save, the solver's own error
 	## names the buffer, and no script error is logged; else what was
 	## seen. The solver is cleaned up after (the device logs the freed
@@ -461,8 +472,9 @@ static func _failed_read_is_loud(s: LiquidState, props: CellProps, counter: Erro
 	var broken := LiquidGpuSolver.new()
 	broken.setup(s.width, s.height, props, 1)
 	broken.upload_state(s)
-	var device: RenderingDevice = broken.get("_rd")
-	var buffers: Dictionary = broken.get("_buf")
+	var frame: LiquidGpuFrame = broken.get(FRAME_MEMBER)
+	var device: RenderingDevice = frame.get(DEVICE_MEMBER)
+	var buffers: Dictionary = frame.get(BUFFERS_MEMBER)
 	device.free_rid(buffers["p"])
 	var from := counter.count()
 	var stops := counter.script_errors()

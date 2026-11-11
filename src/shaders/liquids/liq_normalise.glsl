@@ -69,7 +69,7 @@ layout(set = 0, binding = 22, std430) restrict readonly buffer Driver { int driv
 // include-hash liquid_math.glslinc 419d95e2795ff7615a136e2e45e03ba8
 #define LIQUID_GRID_DRIVER
 #include "liquid_grid.glslinc"
-// include-hash liquid_grid.glslinc 1d1a6c0e5ff9d0defa270c34862ebb5b
+// include-hash liquid_grid.glslinc 90540b98d571b12efeeec27b1fda12df
 
 // LiqNormalise._faces for one face: the oriented quotient of the two words
 // by the weight sum, 0 where the sum is 0.

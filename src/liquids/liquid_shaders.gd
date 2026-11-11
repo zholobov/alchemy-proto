@@ -94,7 +94,7 @@ const SPIRV_OP_TYPE_FLOAT := 22
 ## and the first line of the scalars' block, `layout(set = 0, binding = N,
 ## std430) restrict [readonly ]buffer Scalars {`, bound under SCALARS_NAME,
 ## the name of the solver's buffer for the state's scalars (the one
-## definition of that name: LiquidGpuSolver.SCALARS_BUFFER is this
+## definition of that name: LiquidGpuFrame.SCALARS_BUFFER is this
 ## constant).
 const BINDING_ARRAY := "^layout\\(set = 0, binding = (\\d+), std430\\) restrict (?:readonly )?buffer \\w+ \\{ int (\\w+)\\[\\]; \\};$"
 const BINDING_SCALARS := "^layout\\(set = 0, binding = (\\d+), std430\\) restrict (?:readonly )?buffer Scalars \\{$"

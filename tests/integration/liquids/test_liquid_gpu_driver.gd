@@ -154,11 +154,12 @@ const LIQUID := LiquidConstants.KIND_LIQUID
 const SPAWN := LiquidConstants.SPAWN_AMOUNT_Q
 ## The run seed of the fixtures (the twin's tests use 1).
 const SEED := 1
-## The solver's member that holds the CPU's side of the driver, and its
-## method that writes words to a buffer: clauses 7, 9 and 10 reach behind
-## the solver through them, to set what no caller can.
+## The solver's members that hold the CPU's side of the driver and the
+## frame (LiquidGpuFrame, whose write is the door for words to a buffer):
+## clauses 7, 9, 10 and 12 reach behind the solver through them, to set
+## what no caller can.
 const DRIVER_MEMBER := "_drv"
-const WRITE_METHOD := "_write"
+const FRAME_MEMBER := "_frame"
 ## Clause 8's stage as its text: the grid include's store on particle 0,
 ## the word the push block's `part` names taking the value its `substep`
 ## carries. It binds what the store and the driver's section read.
@@ -428,7 +429,8 @@ static func counts_pass_a_word(gpu: LiquidGpuSolver) -> Array[int]:
 	## device. Returns the two counts read after.
 	gpu.skip_enabled = true
 	gpu.upload_state(ring_state())
-	gpu.call(WRITE_METHOD, LiquidGpuSolver.DRIVER, PackedInt32Array([-1, 0, -1, 0]), LiquidSubstepDriver.D_RUN_LO)
+	var frame: LiquidGpuFrame = gpu.get(FRAME_MEMBER)
+	frame.write(LiquidGpuFrame.DRIVER, PackedInt32Array([-1, 0, -1, 0]), LiquidSubstepDriver.D_RUN_LO)
 	var here := gpu.substeps_skipped() - LiquidMath.MASK32
 	gpu.upload_state(ring_state())
 	gpu.run_substeps(0, 2)
@@ -442,14 +444,14 @@ static func store_rule(failures: PackedStringArray) -> Array[int]:
 	## the twin's is appended to the failures.
 	var rd := RenderingServer.create_local_rendering_device()
 	var words := LiquidConstants.PARTICLE_WORDS
-	var sizes: Array[int] = [LiquidGpuSolver.SCALAR_WORDS, words, 2, LiquidSubstepDriver.WORDS]
+	var sizes: Array[int] = [LiquidGpuFrame.SCALAR_WORDS, words, 2, LiquidSubstepDriver.WORDS]
 	var stage := LiquidParity.text_stage(rd, "driver_store", STORE_STAGE, sizes)
 	if stage.is_empty():
 		failures.append("the store's rule: the stage did not compile")
 		rd.free()
 		return []
 	var buffers: Array[RID] = stage["buffers"]
-	var block := LiquidGpuSolver.push_words(3, 3, L.props().size(), LiquidGpuSolver.capacity_of(3, 3), SEED).to_byte_array()
+	var block := LiquidGpuFrame.push_words(3, 3, L.props().size(), LiquidGpuFrame.capacity_of(3, 3), SEED).to_byte_array()
 	var held := PackedInt32Array()
 	held.resize(words)
 	held.fill(HELD)
@@ -469,15 +471,15 @@ static func store_rule(failures: PackedStringArray) -> Array[int]:
 					else:
 						set_by_held += 1
 				var scalars := PackedInt32Array()
-				scalars.resize(LiquidGpuSolver.SCALAR_WORDS)
+				scalars.resize(LiquidGpuFrame.SCALAR_WORDS)
 				scalars.fill(0)
-				scalars[LiquidGpuSolver.SCALARS.find("live")] = 1
-				scalars[LiquidGpuSolver.SCALARS.find("flag")] = flag
+				scalars[LiquidGpuFrame.SCALARS.find("live")] = 1
+				scalars[LiquidGpuFrame.SCALARS.find("flag")] = flag
 				rd.buffer_update(buffers[0], 0, scalars.size() * 4, scalars.to_byte_array())
 				rd.buffer_update(buffers[1], 0, words * 4, held.to_byte_array())
 				rd.buffer_update(buffers[2], 0, 8, PackedInt32Array([0, 0]).to_byte_array())
-				block.encode_s32(LiquidGpuSolver.PUSH_PART_WORD * 4, word)
-				block.encode_s32(LiquidGpuSolver.PUSH_SUBSTEP_WORD * 4, value)
+				block.encode_s32(LiquidGpuFrame.PUSH_PART_WORD * 4, word)
+				block.encode_s32(LiquidGpuFrame.PUSH_SUBSTEP_WORD * 4, value)
 				LiquidParity.dispatch_text_stage(rd, stage, block, 1)
 				var particle := rd.buffer_get_data(buffers[1]).to_int32_array()
 				var changed := rd.buffer_get_data(buffers[2]).to_int32_array()
@@ -657,7 +659,7 @@ static func capacity_refused(counter: ErrorCounter, failures: PackedStringArray)
 	## logged, the live count after it, whether the solver was released].
 	var s := LiquidState.new(3, 3, L.props().size())
 	s.set_substance_table(L.props())
-	var capacity := LiquidGpuSolver.capacity_of(3, 3)
+	var capacity := LiquidGpuFrame.capacity_of(3, 3)
 	for i in range(capacity - 1):
 		L.add(s, POS_ONE + (i * 397) % POS_ONE, 2 * POS_ONE + (i * 211) % POS_ONE, 0, 0, H.WATER, LIQUID, 7000, 4000)
 	s.spigot = {"on": true, "x_q": POS_ONE + HALF, "y_q": HALF, "vel_x_q": 0, "vel_y_q": L.POUR_AIM_Y_Q, "substance": H.WATER,
@@ -755,7 +757,7 @@ static func check() -> Dictionary:
 	var expected_exact: Array[int] = [1, 11, 12, 0, 1, 11, 12, 0]
 	expected_exact.append_array(resting)
 	expected_exact.append_array(resting)
-	var capacity := LiquidGpuSolver.capacity_of(3, 3)
+	var capacity := LiquidGpuFrame.capacity_of(3, 3)
 	# [the clause, what its figures are, the figures, the figures expected]
 	var clauses: Array[Array] = [
 		["the exact skip", "[run, skipped] with no particle, the skip on and off, and with the resting particle, on and off, then its six words on both",

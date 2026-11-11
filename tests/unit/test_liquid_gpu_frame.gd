@@ -2,8 +2,10 @@ class_name TestLiquidGpuFrame
 extends RefCounted
 ## Unit tests for the GPU solver's frame, the parts that need no device
 ## (liquids design 2026-11-02, sections 4, 8, 9 and 13; exact S6, T8; plan
-## Task 17): the one list of LiquidState's arrays that LiquidGpuSolver's
-## buffers and LiquidParity.compare are both built from, the push constant
+## Task 17; the frame is a class of its own, LiquidGpuFrame, since plan
+## Task 21a): the one list of LiquidState's arrays that the frame's
+## buffers and LiquidParity.compare are both built from, the buffers that
+## are no state, the push constant
 ## block, the upload's refusals, the solver without a device, the parity
 ## harness proving itself on states it must tell apart, on a copy that
 ## must share nothing and on a twin's copy that must drive as its
@@ -28,7 +30,7 @@ const SMOKE_TEST := "res://tests/integration/liquids/test_liquid_gpu_smoke.gd"
 static func run_tests() -> Array:
 	return [
 		_test_buffer_rows_cover_state(),
-		_test_scratch_rows_no_state(),
+		_test_non_state_rows_no_state(),
 		_test_push_words_layout(),
 		_test_upload_refusals(),
 		_test_no_device_noop(),
@@ -56,7 +58,7 @@ static func _device_exists() -> bool:
 
 
 static func _rows_by_name(rows: Array[Array]) -> Dictionary:
-	## The rows of LiquidGpuSolver.buffer_rows as name -> words.
+	## The rows of LiquidGpuFrame.buffer_rows as name -> words.
 	var by_name := {}
 	for row in rows:
 		var array_name: String = row[0]
@@ -66,7 +68,7 @@ static func _rows_by_name(rows: Array[Array]) -> Dictionary:
 
 
 static func _test_buffer_rows_cover_state() -> Dictionary:
-	## The one list (plan Task 17): LiquidGpuSolver.buffer_rows names every
+	## The one list (plan Task 17): LiquidGpuFrame.buffer_rows names every
 	## PackedInt32Array of LiquidState with the words of its buffer, and
 	## with SCALARS, SPIGOT_KEYS and SHAPE it accounts for every member of
 	## the state, so the buffers, the upload, the download and the parity
@@ -94,8 +96,8 @@ static func _test_buffer_rows_cover_state() -> Dictionary:
 	## by the cells (miscounted), or size the particle buffer by the live
 	## count.
 	var s := LiquidState.new(3, 2, 2)
-	var capacity := LiquidGpuSolver.capacity_of(3, 2)
-	var rows := LiquidGpuSolver.buffer_rows(3, 2, 2, capacity)
+	var capacity := LiquidGpuFrame.capacity_of(3, 2)
+	var rows := LiquidGpuFrame.buffer_rows(3, 2, 2, capacity)
 	var by_name := _rows_by_name(rows)
 	var uncovered := PackedStringArray()
 	var arrays := 0
@@ -110,7 +112,7 @@ static func _test_buffer_rows_cover_state() -> Dictionary:
 			arrays += 1
 			covered = by_name.has(member)
 		elif member_type == TYPE_INT:
-			covered = (LiquidGpuSolver.SCALARS.has(member) or LiquidGpuSolver.SHAPE.has(member) or member == "cell_count"
+			covered = (LiquidGpuFrame.SCALARS.has(member) or LiquidGpuFrame.SHAPE.has(member) or member == "cell_count"
 				or member == "capacity")
 		elif member_type == TYPE_DICTIONARY:
 			covered = member == "spigot"
@@ -129,10 +131,10 @@ static func _test_buffer_rows_cover_state() -> Dictionary:
 		if array_name != "particles" and array_name != "cell_particles" and held.size() != words:
 			miscounted.append("%s %d against %d" % [array_name, words, held.size()])
 	var ints := PackedStringArray()
-	for key in LiquidGpuSolver.SCALARS:
+	for key in LiquidGpuFrame.SCALARS:
 		if not s.get(key) is int:
 			ints.append(key)
-	for key in LiquidGpuSolver.SHAPE:
+	for key in LiquidGpuFrame.SHAPE:
 		if not s.get(key) is int:
 			ints.append(key)
 	var spigot_keys := PackedStringArray()
@@ -142,47 +144,51 @@ static func _test_buffer_rows_cover_state() -> Dictionary:
 		int(by_name.get("u", -1)), int(by_name.get("v", -1)), int(by_name.get("cell_start", -1)),
 		int(by_name.get("cell_sub_amount", -1)), int(by_name.get("merge_amount", -1)), int(by_name.get("changed", -1)),
 		int(by_name.get("substance_density", -1)),
-		LiquidGpuSolver.used_words("particles", 1536, 5, 7), LiquidGpuSolver.used_words("cell_particles", 96, 5, 7),
-		LiquidGpuSolver.used_words("p", 6, 5, 7)]
+		LiquidGpuFrame.used_words("particles", 1536, 5, 7), LiquidGpuFrame.used_words("cell_particles", 96, 5, 7),
+		LiquidGpuFrame.used_words("p", 6, 5, 7)]
 	var expected_sized: Array[int] = [96, 1536, 96, 8, 9, 7, 12, 36, 2, 2, 80, 7, 6]
-	var scalar_words := LiquidGpuSolver.SCALARS.size() + LiquidGpuSolver.SPIGOT_KEYS.size() + 1
+	var scalar_words := LiquidGpuFrame.SCALARS.size() + LiquidGpuFrame.SPIGOT_KEYS.size() + 1
 	var ok := (uncovered.is_empty() and stale.is_empty() and miscounted.is_empty() and ints.is_empty()
 		and rows.size() == arrays and by_name.size() == arrays and arrays > 0
-		and spigot_keys == LiquidGpuSolver.SPIGOT_KEYS and not spigot_keys.is_empty() and sized == expected_sized
-		and scalar_words <= LiquidGpuSolver.SCALAR_WORDS)
+		and spigot_keys == LiquidGpuFrame.SPIGOT_KEYS and not spigot_keys.is_empty() and sized == expected_sized
+		and scalar_words <= LiquidGpuFrame.SCALAR_WORDS)
 	var msg := "expected every member of LiquidState mirrored (no uncovered member, no stale row, no miscounted row, no listed scalar that is not an int), one row per array with no name twice, the spigot's keys %s in order, [capacity, particles, cell_particles, u, v, cell_start, cell_sub_amount, merge_amount, changed, substance_density, the used words of particles, cell_particles and p for 5 live and 7 listed] = %s and the scalar words within the buffer's %d; got uncovered %s, stale %s, miscounted %s, not ints %s, %d rows and %d names for %d arrays, keys %s, %s, %d scalar words" % [
-		str(LiquidGpuSolver.SPIGOT_KEYS), str(expected_sized), LiquidGpuSolver.SCALAR_WORDS, str(uncovered), str(stale), str(miscounted), str(ints),
+		str(LiquidGpuFrame.SPIGOT_KEYS), str(expected_sized), LiquidGpuFrame.SCALAR_WORDS, str(uncovered), str(stale), str(miscounted), str(ints),
 		rows.size(), by_name.size(), arrays, str(spigot_keys), str(sized), scalar_words]
 	return H.result("gpu_buffer_rows_cover_state", ok, msg)
 
 
-static func _test_scratch_rows_no_state() -> Dictionary:
-	## The solver's scratch (plan Task 19; exact S5: sized once):
-	## LiquidGpuSolver.scratch_rows names the buffers that no LiquidState
-	## array stands for, u_src and v_src, the copies of the two lattices
+static func _test_non_state_rows_no_state() -> Dictionary:
+	## The frame's buffers that are no state (plan Tasks 19 and 20; exact
+	## S5: sized once; one list since Task 21a's cut):
+	## LiquidGpuFrame.non_state_rows names the buffers that no LiquidState
+	## array stands for: u_src and v_src, the copies of the two lattices
 	## stage 11 takes before it writes a face (the twin's local duplicates
-	## in LiqViscosity.run). For a 3x2 grid: u_src (3 + 1) * 2 = 8 words,
-	## a word per u face, and v_src 3 * (2 + 1) = 9, a word per v face,
-	## the sizes of the state's u and v. They are no state: no member of
-	## LiquidState has either name, neither is a row of buffer_rows (so
-	## nothing uploads them, reads them back or compares them) and neither
-	## is the scalars' buffer's name; no name is listed twice. Break: size
-	## a copy by the cells (the last column of u faces has no word), or
-	## name one after an array of the state (the upload would take it for
-	## that array's buffer).
+	## in LiqViscosity.run), and driver, the substep driver's words. For a
+	## 3x2 grid: u_src (3 + 1) * 2 = 8 words, a word per u face, and v_src
+	## 3 * (2 + 1) = 9, a word per v face, the sizes of the state's u and
+	## v; driver the driver's 8 words (LiquidSubstepDriver.WORDS) whatever
+	## the grid. They are no state: no member of LiquidState has any of
+	## the names, none is a row of buffer_rows (so no state going up or
+	## coming back carries them and nothing compares them) and none is the
+	## scalars' buffer's name; no name is listed twice. Break: size a copy
+	## by the cells (the last column of u faces has no word), name one
+	## after an array of the state (the upload would take it for that
+	## array's buffer), or leave the driver's buffer out of the list (the
+	## frame would make no buffer for the words every stage reads first).
 	var s := LiquidState.new(3, 2, 2)
-	var rows := LiquidGpuSolver.scratch_rows(3, 2)
+	var rows := LiquidGpuFrame.non_state_rows(3, 2)
 	var by_name := _rows_by_name(rows)
-	var state_rows := _rows_by_name(LiquidGpuSolver.buffer_rows(3, 2, 2, LiquidGpuSolver.capacity_of(3, 2)))
+	var state_rows := _rows_by_name(LiquidGpuFrame.buffer_rows(3, 2, 2, LiquidGpuFrame.capacity_of(3, 2)))
 	var clash := PackedStringArray()
-	for scratch_name: String in by_name:
-		if state_rows.has(scratch_name) or s.get(scratch_name) != null or scratch_name == LiquidGpuSolver.SCALARS_BUFFER:
-			clash.append(scratch_name)
-	var ok := (by_name == {"u_src": 8, "v_src": 9} and rows.size() == 2 and clash.is_empty()
-		and s.u.size() == 8 and s.v.size() == 9)
-	var msg := "expected the scratch rows {u_src: 8, v_src: 9} of a 3x2 grid, the sizes of its u (8) and v (9), no name twice and none a member of the state, a row of buffer_rows or the scalars' buffer; got %s in %d rows, u %d and v %d, clashing %s" % [
+	for other_name: String in by_name:
+		if state_rows.has(other_name) or s.get(other_name) != null or other_name == LiquidGpuFrame.SCALARS_BUFFER:
+			clash.append(other_name)
+	var ok := (by_name == {"u_src": 8, "v_src": 9, "driver": 8} and rows.size() == 3 and clash.is_empty()
+		and s.u.size() == 8 and s.v.size() == 9 and LiquidGpuFrame.DRIVER == "driver" and LiquidSubstepDriver.WORDS == 8)
+	var msg := "expected the rows {u_src: 8, v_src: 9, driver: 8} of a 3x2 grid, the sizes of its u (8) and v (9) and the driver's 8 words, no name twice and none a member of the state, a row of buffer_rows or the scalars' buffer; got %s in %d rows, u %d and v %d, clashing %s" % [
 		str(by_name), rows.size(), s.u.size(), s.v.size(), str(clash)]
-	return H.result("gpu_scratch_rows_no_state", ok, msg)
+	return H.result("gpu_non_state_rows_no_state", ok, msg)
 
 
 static func _test_push_words_layout() -> Dictionary:
@@ -217,7 +223,7 @@ static func _test_push_words_layout() -> Dictionary:
 	## constants, drop a word (31 words, 124 bytes, not a multiple of 16),
 	## pass the seed's low word twice, or set the substep's index where
 	## the stages read the slots covered.
-	var words := LiquidGpuSolver.push_words(3, 2, 9, 96, (1 << 32) + 2)
+	var words := LiquidGpuFrame.push_words(3, 2, 9, 96, (1 << 32) + 2)
 	var expected := PackedInt32Array([3, 2, 9, 96, 2, 1,
 		LiquidConstants.SUBSTEPS_PER_TICK, LiquidConstants.VEL_CAP_Q, LiquidConstants.GRAVITY_SUBSTEP_Q,
 		LiquidConstants.WEIGHT_SHIFT, LiquidConstants.INV_RHO_SHIFT, LiquidConstants.FLUID_FILL_Q,
@@ -226,17 +232,17 @@ static func _test_push_words_layout() -> Dictionary:
 		LiquidConstants.SPAWN_AMOUNT_Q, LiquidConstants.SPIGOT_SPREAD_Q, CellWorld.T_AMBIENT_Q,
 		LiquidConstants.MERGE_SLOTS, LiquidConstants.MERGE_ABOVE, LiquidConstants.SPLIT_BELOW, LiquidConstants.SPLIT_OFFSET_Q,
 		0, 0, 0, 0, 0, 0])
-	var negative := LiquidGpuSolver.push_words(3, 2, 9, 96, -2)
-	var high_bit := LiquidGpuSolver.push_words(3, 2, 9, 96, 1 << 31)
+	var negative := LiquidGpuFrame.push_words(3, 2, 9, 96, -2)
+	var high_bit := LiquidGpuFrame.push_words(3, 2, 9, 96, 1 << 31)
 	var seeds: Array[int] = []
 	if negative.size() == 32 and high_bit.size() == 32:
 		seeds = [negative[4], negative[5], high_bit[4], high_bit[5]]
 	var bytes := words.to_byte_array().size()
-	var fields := LiquidGpuSolver.PUSH_FIELDS
+	var fields := LiquidGpuFrame.PUSH_FIELDS
 	var set_by_a_dispatch: Array[int] = [fields.find("part"), fields.find("skip_enabled"), fields.find("live"), fields.find("substep"),
 		fields.find("tick_lo"), fields.find("tick_hi")]
-	var set_words: Array[int] = [LiquidGpuSolver.PUSH_PART_WORD, LiquidGpuSolver.PUSH_SKIP_WORD, LiquidGpuSolver.PUSH_LIVE_WORD,
-		LiquidGpuSolver.PUSH_SUBSTEP_WORD, LiquidGpuSolver.PUSH_TICK_LO_WORD, LiquidGpuSolver.PUSH_TICK_HI_WORD]
+	var set_words: Array[int] = [LiquidGpuFrame.PUSH_PART_WORD, LiquidGpuFrame.PUSH_SKIP_WORD, LiquidGpuFrame.PUSH_LIVE_WORD,
+		LiquidGpuFrame.PUSH_SUBSTEP_WORD, LiquidGpuFrame.PUSH_TICK_LO_WORD, LiquidGpuFrame.PUSH_TICK_HI_WORD]
 	var ok := (words == expected and words.size() == 32 and bytes == 128 and bytes % 16 == 0 and bytes <= 128 and seeds == [-2, -1, -2147483648, 0]
 		and set_by_a_dispatch == [26, 27, 28, 29, 30, 31] and set_words == set_by_a_dispatch and fields.size() == 32)
 	var msg := "expected the 32 words %s (128 bytes, a multiple of 16, at most 128), the seed words of -2 and 2^31 = [-2, -1, -2147483648, 0] and the fields part, skip_enabled, live, substep, tick_lo and tick_hi at the words 26 to 31, the solver's six constants; got %d words %s (%d bytes), seed words %s, the fields at %s and the constants %s" % [
@@ -449,7 +455,7 @@ static func _test_parity_pattern_state_distinct() -> Dictionary:
 	var a := LiquidParity.pattern_state(3, 2, 2, 5, 7, 11)
 	var b := LiquidParity.pattern_state(3, 2, 2, 5, 7, 11)
 	var c := LiquidParity.pattern_state(3, 2, 2, 5, 7, 12)
-	var rows := LiquidGpuSolver.buffer_rows(3, 2, 2, LiquidGpuSolver.capacity_of(3, 2))
+	var rows := LiquidGpuFrame.buffer_rows(3, 2, 2, LiquidGpuFrame.capacity_of(3, 2))
 	var empty := PackedStringArray()
 	var twins := PackedStringArray()
 	for k in range(rows.size()):
@@ -470,8 +476,8 @@ static func _test_parity_pattern_state_distinct() -> Dictionary:
 		elif word > 0:
 			positive += 1
 	var unset := PackedStringArray()
-	for key in LiquidGpuSolver.SPIGOT_KEYS:
-		if LiquidGpuSolver.spigot_word(a, key) == 0:
+	for key in LiquidGpuFrame.SPIGOT_KEYS:
+		if LiquidGpuFrame.spigot_word(a, key) == 0:
 			unset.append("spigot." + key)
 	if a.spigot_amount == 0 or a.spigot_energy == 0:
 		unset.append("the spigot sums")
@@ -535,7 +541,7 @@ static func _test_parity_compare_first_difference() -> Dictionary:
 	cases.append(["twin: no state", LiquidParity.compare(null, a)])
 	var x := LiquidParity.pattern_state(3, 2, 2, 5, 7, 11)
 	var y := LiquidParity.pattern_state(3, 2, 2, 5, 7, 11)
-	var rows := LiquidGpuSolver.buffer_rows(3, 2, 2, LiquidGpuSolver.capacity_of(3, 2))
+	var rows := LiquidGpuFrame.buffer_rows(3, 2, 2, LiquidGpuFrame.capacity_of(3, 2))
 	for row in rows:
 		var array_name: String = row[0]
 		var values: PackedInt32Array = y.get(array_name)
@@ -549,14 +555,14 @@ static func _test_parity_compare_first_difference() -> Dictionary:
 		cases.append(["%s[%d]: twin %d, gpu %d" % [array_name, last, kept, kept ^ 1], LiquidParity.compare(x, y)])
 		values[last] = kept
 		y.set(array_name, values)
-	for key in LiquidGpuSolver.SCALARS:
+	for key in LiquidGpuFrame.SCALARS:
 		var kept: int = y.get(key)
 		y.set(key, kept + 1)
 		cases.append(["%s: twin %d, gpu %d" % [key, kept, kept + 1], LiquidParity.compare(x, y)])
 		y.set(key, kept)
-	for key in LiquidGpuSolver.SPIGOT_KEYS:
+	for key in LiquidGpuFrame.SPIGOT_KEYS:
 		var kept: Variant = y.spigot[key]
-		var word := LiquidGpuSolver.spigot_word(y, key)
+		var word := LiquidGpuFrame.spigot_word(y, key)
 		if key == "on":
 			y.spigot[key] = false
 			cases.append(["spigot.on: twin 1, gpu 0", LiquidParity.compare(x, y)])
@@ -571,9 +577,9 @@ static func _test_parity_compare_first_difference() -> Dictionary:
 		var got: String = pair[1]
 		if got != expected:
 			wrong.append("expected `%s`, got `%s`" % [expected, got])
-	var ok := wrong.is_empty() and cases.size() == 12 + rows.size() + LiquidGpuSolver.SCALARS.size() + LiquidGpuSolver.SPIGOT_KEYS.size() + 1 and rows.size() > 0
+	var ok := wrong.is_empty() and cases.size() == 12 + rows.size() + LiquidGpuFrame.SCALARS.size() + LiquidGpuFrame.SPIGOT_KEYS.size() + 1 and rows.size() > 0
 	var msg := "expected the %d cases (twelve by hand, one per array of the list, one per scalar, one per spigot key, and equal again at the end) each reported as written; got %d cases, %d wrong: %s" % [
-		12 + rows.size() + LiquidGpuSolver.SCALARS.size() + LiquidGpuSolver.SPIGOT_KEYS.size() + 1, cases.size(), wrong.size(), "; ".join(wrong)]
+		12 + rows.size() + LiquidGpuFrame.SCALARS.size() + LiquidGpuFrame.SPIGOT_KEYS.size() + 1, cases.size(), wrong.size(), "; ".join(wrong)]
 	return H.result("parity_compare_first_difference", ok, msg)
 
 
@@ -596,7 +602,7 @@ static func _test_parity_copy_shares_nothing() -> Dictionary:
 	var same := LiquidParity.pattern_state(3, 2, 2, 5, 7, 11)
 	var y := LiquidParity.copy_of(x)
 	var equal_at_first := LiquidParity.compare(x, y)
-	var rows := LiquidGpuSolver.buffer_rows(3, 2, 2, LiquidGpuSolver.capacity_of(3, 2))
+	var rows := LiquidGpuFrame.buffer_rows(3, 2, 2, LiquidGpuFrame.capacity_of(3, 2))
 	var shared := PackedStringArray()
 	var unseen := PackedStringArray()
 	for row in rows:

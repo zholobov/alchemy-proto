@@ -310,14 +310,14 @@ static func _test_shaders_bindings_of() -> Dictionary:
 	## gives no names. And the real stages: every file of the plan's
 	## STAGE_FILES reads without a fault, binds only arrays the solver has
 	## a buffer for (the names of buffer_rows and the solver's name for
-	## the scalars' buffer, LiquidGpuSolver.SCALARS_BUFFER, which is the
+	## the scalars' buffer, LiquidGpuFrame.SCALARS_BUFFER, which is the
 	## loader's SCALARS_NAME by one definition: Task 18's fix round 1), and
 	## those files are exactly the .glsl files of src/shaders/liquids, so
 	## the solver compiles every stage there is and the guards walk every
-	## stage the solver compiles. The solver's scratch buffers
-	## (LiquidGpuSolver.scratch_rows, plan Task 19) and the buffer of the
-	## substep driver's words (LiquidGpuSolver.DRIVER, plan Task 20) are
-	## buffers a stage may bind too. And the second uniform set of a file
+	## stage the solver compiles. The frame's buffers that are no state
+	## (LiquidGpuFrame.non_state_rows: the viscosity's two copies, plan
+	## Task 19, and the substep driver's words, plan Task 20) are buffers
+	## a stage may bind too. And the second uniform set of a file
 	## that has one
 	## (LiquidDispatchPlan.EXCHANGED; plan Task 19): exchanged_names gives
 	## the buffers it binds, the stage's own names with the two exchanged
@@ -364,16 +364,15 @@ static func _test_shaders_bindings_of() -> Dictionary:
 		faults.append(LiquidShaders.binding_fault(text))
 		named.append(LiquidShaders.bindings_of(text).size())
 	var good_names := LiquidShaders.bindings_of(good)
-	var buffers := {LiquidGpuSolver.SCALARS_BUFFER: true}
-	for row in LiquidGpuSolver.buffer_rows(3, 2, 2, LiquidGpuSolver.capacity_of(3, 2)):
+	var buffers := {LiquidGpuFrame.SCALARS_BUFFER: true}
+	for row in LiquidGpuFrame.buffer_rows(3, 2, 2, LiquidGpuFrame.capacity_of(3, 2)):
 		buffers[row[0]] = true
-	for row in LiquidGpuSolver.scratch_rows(3, 2):
+	for row in LiquidGpuFrame.non_state_rows(3, 2):
 		buffers[row[0]] = true
-	buffers[LiquidGpuSolver.DRIVER] = true
 	var declared := PackedStringArray(["scalars", "p", "type", "p_next"])
-	var exchanged: Array[PackedStringArray] = [LiquidGpuSolver.exchanged_names(declared, "p", "p_next"),
-		LiquidGpuSolver.exchanged_names(declared, "p", "div"), LiquidGpuSolver.exchanged_names(declared, "u", "p"),
-		LiquidGpuSolver.exchanged_names(declared, "p", "p")]
+	var exchanged: Array[PackedStringArray] = [LiquidGpuFrame.exchanged_names(declared, "p", "p_next"),
+		LiquidGpuFrame.exchanged_names(declared, "p", "div"), LiquidGpuFrame.exchanged_names(declared, "u", "p"),
+		LiquidGpuFrame.exchanged_names(declared, "p", "p")]
 	var expected_exchanged: Array[PackedStringArray] = [PackedStringArray(["scalars", "p_next", "type", "p"]), PackedStringArray(),
 		PackedStringArray(), PackedStringArray()]
 	var wrong := PackedStringArray()
@@ -389,7 +388,7 @@ static func _test_shaders_bindings_of() -> Dictionary:
 				wrong.append("%s binds `%s`, which is no buffer of the solver" % [file_name, array_name])
 		if LiquidDispatchPlan.EXCHANGED.has(file_name):
 			var pair: Array = LiquidDispatchPlan.EXCHANGED[file_name]
-			if LiquidGpuSolver.exchanged_names(LiquidShaders.bindings_of(text), pair[0], pair[1]).is_empty():
+			if LiquidGpuFrame.exchanged_names(LiquidShaders.bindings_of(text), pair[0], pair[1]).is_empty():
 				wrong.append("%s does not declare both `%s` and `%s`, which its second uniform set exchanges" % [file_name, pair[0], pair[1]])
 	for file_name: String in LiquidDispatchPlan.EXCHANGED:
 		if not LiquidDispatchPlan.STAGE_FILES.has(file_name):
@@ -449,7 +448,7 @@ static func _grid_text_faults(text: String, known: Dictionary) -> PackedStringAr
 	## solver's: a push block whose members are not PUSH_FIELDS in order,
 	## and a constant that is not the solver's (_constant_faults).
 	var faults := PackedStringArray()
-	if _block_names(text, "layout(push_constant, std430) uniform Constants {", "} k;") != LiquidGpuSolver.PUSH_FIELDS:
+	if _block_names(text, "layout(push_constant, std430) uniform Constants {", "} k;") != LiquidGpuFrame.PUSH_FIELDS:
 		faults.append("the push block's members are not the solver's")
 	faults.append_array(_constant_faults(text, known))
 	return faults
@@ -473,8 +472,8 @@ static func _stage_text_faults(text: String, known: Dictionary, local_size: Stri
 		faults.append("it does not include %s" % GRID_NAME)
 	elif includes.find(MATH_NAME) < 0 or includes.find(MATH_NAME) > includes.find(GRID_NAME):
 		faults.append("it does not include %s above %s" % [MATH_NAME, GRID_NAME])
-	var scalars := PackedStringArray(LiquidGpuSolver.SCALARS)
-	for key in LiquidGpuSolver.SPIGOT_KEYS:
+	var scalars := PackedStringArray(LiquidGpuFrame.SCALARS)
+	for key in LiquidGpuFrame.SPIGOT_KEYS:
 		scalars.append("spigot_" + key)
 	scalars.append("listed")
 	var declared := false
@@ -627,7 +626,7 @@ static func _test_shaders_stage_texts_agree() -> Dictionary:
 	## Task 18 and its fix round 1). What the stages share is declared
 	## once, in the grid's include (liquid_grid.glslinc), and this test
 	## holds every such line to the one place the solver keeps it: the
-	## include's push block has LiquidGpuSolver.PUSH_FIELDS as its members,
+	## include's push block has LiquidGpuFrame.PUSH_FIELDS as its members,
 	## in order (32, the words of push_words); every constant, there, in
 	## the shared routines or in a stage, is written `const int NAME =
 	## <integer>;` and NAME is a constant of FixedMath, LiquidConstants,
@@ -684,7 +683,7 @@ static func _test_shaders_stage_texts_agree() -> Dictionary:
 		for constant_name: String in constants:
 			if constants[constant_name] is int:
 				known[constant_name] = constants[constant_name]
-	var fields := "    int " + "; int ".join(LiquidGpuSolver.PUSH_FIELDS) + ";\n"
+	var fields := "    int " + "; int ".join(LiquidGpuFrame.PUSH_FIELDS) + ";\n"
 	var right_grid := ("layout(push_constant, std430) uniform Constants {\n" + fields + "} k;\n"
 		+ "const int POS_ONE = 65536;\nconst int W_AMOUNT = 6;\nbool kept(int a, int b) {\n    return a == b;\n}\n")
 	var grid_mutated: Array[String] = [
@@ -831,17 +830,17 @@ static func _test_shaders_stage_texts_agree() -> Dictionary:
 	]
 	serial_files.sort()
 	var list_parts: Array = serial_parts.get("liq_cell_lists", [])
-	var part_word := LiquidGpuSolver.PUSH_FIELDS.find("part")
+	var part_word := LiquidGpuFrame.PUSH_FIELDS.find("part")
 	var ok := (grid_proven == grid_expected and proven == expected and early_proven == early_expected and serial_proven == serial_expected
 		and serial_files == PackedStringArray(["liq_spigot", "liq_turn"]) and list_parts == [2]
 		and wrong.is_empty() and constants_read > 0 and known.size() > 0
 		and not grid_text.is_empty() and not math_text.is_empty()
-		and LiquidGpuSolver.PUSH_FIELDS.size() == LiquidGpuSolver.push_words(3, 2, 9, 96, 1).size()
-		and part_word == LiquidGpuSolver.PUSH_PART_WORD and LiquidGpuSolver.push_words(3, 2, 9, 96, 1)[part_word] == 0)
+		and LiquidGpuFrame.PUSH_FIELDS.size() == LiquidGpuFrame.push_words(3, 2, 9, 96, 1).size()
+		and part_word == LiquidGpuFrame.PUSH_PART_WORD and LiquidGpuFrame.push_words(3, 2, 9, 96, 1)[part_word] == 0)
 	var msg := "expected the include checker's faults %s on a right text and four wrong ones, the stage checker's %s on a right text and seven wrong ones, the early-out checker's %s on nine texts and the serial part's %s on five, the files of one group alone [liq_spigot, liq_turn] (local size 1, 1) and the serial part [2] of liq_cell_lists, as many push fields as push words, the field `part` at the word a dispatch sets (%d) and 0 there in push_words, and no fault in the grid's include, the shared routines or the %d stage files of the plan (%d constants read against %d of the twin's); got %s, %s, %s and %s, serial files %s and parts %s, %d fields for %d words, `part` at %d, wrong %s" % [
 		JSON.stringify(grid_expected), JSON.stringify(expected), JSON.stringify(early_expected), JSON.stringify(serial_expected),
-		LiquidGpuSolver.PUSH_PART_WORD,
+		LiquidGpuFrame.PUSH_PART_WORD,
 		LiquidDispatchPlan.STAGE_FILES.size(), constants_read, known.size(), JSON.stringify(grid_proven), JSON.stringify(proven),
 		JSON.stringify(early_proven), JSON.stringify(serial_proven), str(serial_files), str(list_parts),
-		LiquidGpuSolver.PUSH_FIELDS.size(), LiquidGpuSolver.push_words(3, 2, 9, 96, 1).size(), part_word, str(wrong)]
+		LiquidGpuFrame.PUSH_FIELDS.size(), LiquidGpuFrame.push_words(3, 2, 9, 96, 1).size(), part_word, str(wrong)]
 	return H.result("shaders_stage_texts_agree", ok, msg)

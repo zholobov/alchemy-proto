@@ -75,7 +75,7 @@ layout(set = 0, binding = 23, std430) restrict readonly buffer Driver { int driv
 #define LIQUID_GRID_SUPPORT
 #define LIQUID_GRID_DRIVER
 #include "liquid_grid.glslinc"
-// include-hash liquid_grid.glslinc 1d1a6c0e5ff9d0defa270c34862ebb5b
+// include-hash liquid_grid.glslinc 90540b98d571b12efeeec27b1fda12df
 
 // LiqP2g.run for particle i: LiqP2g._scatter on each lattice, LiqP2g._add
 // for every face of the stencil that exists, then the cell's sums.

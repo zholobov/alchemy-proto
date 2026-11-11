@@ -14,7 +14,7 @@ extends RefCounted
 ## compiled once at the solver's setup. A stage of the substep in the
 ## twin's sense is one or more dispatches (dispatches_of): [stage file,
 ## part, what the dispatch covers, which uniform set] each, the part a
-## word of the push block (LiquidGpuSolver.PUSH_PART_WORD) by which a file
+## word of the push block (LiquidGpuFrame.PUSH_PART_WORD) by which a file
 ## that holds more than one pass selects it, and the uniform set the one
 ## the file's declarations name (SET_DECLARED) or, for a file that has
 ## one, the set with two of its arrays exchanged (SET_EXCHANGED,

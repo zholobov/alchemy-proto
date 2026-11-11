@@ -18,7 +18,7 @@
 //   part 0  the twin's copies taken before any write: u_src takes u and
 //           v_src takes v, every face;
 //   part 1  the update: every kept face is written from the copies.
-// u_src and v_src are the solver's scratch (LiquidGpuSolver.scratch_rows:
+// u_src and v_src are the solver's scratch (LiquidGpuFrame.non_state_rows:
 // sized once, exact S5; no state, never read back), the twin's two local
 // duplicates. Part 0 writes every word of them before part 1 reads one, so
 // nothing they held before the stage reaches the faces.
@@ -68,7 +68,7 @@ layout(set = 0, binding = 9, std430) restrict readonly buffer Driver { int drive
 #define LIQUID_GRID_TYPE
 #define LIQUID_GRID_DRIVER
 #include "liquid_grid.glslinc"
-// include-hash liquid_grid.glslinc 1d1a6c0e5ff9d0defa270c34862ebb5b
+// include-hash liquid_grid.glslinc 90540b98d571b12efeeec27b1fda12df
 
 // LiqViscosity.face_viscosity: the viscosity of the face between the
 // cells of indices a and b, (V_a + V_b) / (W_a + W_b), 0 where the weight

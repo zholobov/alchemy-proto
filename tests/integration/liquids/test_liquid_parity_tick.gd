@@ -177,7 +177,7 @@ static func second_substep(start: LiquidTwinSolver) -> Dictionary:
 	var run_once := twin.substeps_run()
 	twin.run_substeps(1, 1)
 	var words := LiquidParity.differing(once, twin.state)
-	return {"once": once, "twice": twin.state, "words": words, "tells": words.has(LiquidGpuSolver.PARTICLES),
+	return {"once": once, "twice": twin.state, "words": words, "tells": words.has(LiquidGpuFrame.PARTICLES),
 		"moves": once.particles != twin.state.particles or once.p != twin.state.p, "ran": twin.substeps_run() > run_once}
 
 

@@ -957,8 +957,8 @@ static func check(prepared: Dictionary) -> Dictionary:
 
 	var crowded: Dictionary = lists.get("crowded", {})
 	var one_cell: Dictionary = lists.get("one_cell", {})
-	var long_runs := (int(crowded.get("longest", 0)) > 2 * LiquidConstants.MERGE_ABOVE and crowded_live == LiquidGpuSolver.capacity_of(5, 5)
-		and int(one_cell.get("longest", 0)) == LiquidGpuSolver.capacity_of(3, 3))
+	var long_runs := (int(crowded.get("longest", 0)) > 2 * LiquidConstants.MERGE_ABOVE and crowded_live == LiquidGpuFrame.capacity_of(5, 5)
+		and int(one_cell.get("longest", 0)) == LiquidGpuFrame.capacity_of(3, 3))
 	var ok := (failures.is_empty() and listed and unseen.is_empty() and scene_gaps.is_empty() and drivers.is_empty() and logged.is_empty()
 		and released and long_runs and stage_checks == count * scenes.size() and stage_checks > 0
 		and count_checks == JACOBI_COUNTS.size() * COUNT_STATES.size()
@@ -980,7 +980,7 @@ static func check(prepared: Dictionary) -> Dictionary:
 		+ "%d readers of the dominant substance on %d words outside the table, the cell "
 		+ "lists %s, logged %s, released %s") % [
 			str(LiquidDispatchPlan.SUBSTEP_STAGES), count, scenes.size(), 2 * LiquidConstants.MERGE_ABOVE,
-			LiquidGpuSolver.capacity_of(3, 3), str(JACOBI_COUNTS), str(COUNT_STATES), LiquidEdgeStates.cases().size(), cases.size(),
+			LiquidGpuFrame.capacity_of(3, 3), str(JACOBI_COUNTS), str(COUNT_STATES), LiquidEdgeStates.cases().size(), cases.size(),
 			LiquidParticleStates.MUST_SEE.size(), LiquidParticleStates.DOMINANT_STAGES.size(),
 			str(listed), str(scene_gaps), str(drivers), str(unseen),
 			failures.size(), "" if failures.is_empty() else ", the first: ", "; ".join(shown), stage_checks, count_checks,

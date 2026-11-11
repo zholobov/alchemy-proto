@@ -122,8 +122,8 @@ static func _test_pool_capacity_one_definition() -> Dictionary:
 	_lay(s, 9, 3, DROP, 0)
 	var three := s.free_slots()
 	_lay(s, 9, 253, DROP, 0)
-	var got: Array[int] = [LiquidState.capacity_of(4, 4), s.capacity, LiquidGpuSolver.capacity_of(4, 4), LiquidState.capacity_of(3, 2),
-		LiquidGpuSolver.capacity_of(3, 2), LiquidState.capacity_of(96, 72), LiquidGpuSolver.capacity_of(96, 72), empty, three, s.live,
+	var got: Array[int] = [LiquidState.capacity_of(4, 4), s.capacity, LiquidGpuFrame.capacity_of(4, 4), LiquidState.capacity_of(3, 2),
+		LiquidGpuFrame.capacity_of(3, 2), LiquidState.capacity_of(96, 72), LiquidGpuFrame.capacity_of(96, 72), empty, three, s.live,
 		s.free_slots()]
 	var expected: Array[int] = [POOL, POOL, POOL, 96, 96, 110_592, 110_592, 256, 253, 256, 0]
 	var msg := "expected [the 4x4 capacity by the state's function, the state's member and the GPU solver's function, the 3x2 capacity by both, the 96x72 capacity by both, the free slots of an empty state, with three particles, live and the free slots at 256] = %s; got %s" % [
