@@ -42,23 +42,25 @@ extends RefCounted
 ##    one after, and no RID is left on it (a leak is a logged warning).
 ## 8. A stage compiled from a text (LiquidShaders.compile_stage, the seam
 ##    the stages' tests use): GOOD_STAGE includes the shared routines and
-##    reads the solver's push constant block; dispatched over 28 rows it
+##    reads the solver's push constant block; dispatched over 32 rows it
 ##    writes word i of the block plus udiv64_32(0, 100 * i, 7) = 100 * i /
-##    7, so the splice compiles on the device and the block of 112 bytes
+##    7, so the splice compiles on the device and the block of 128 bytes
 ##    is the one the kernel declares.
 ##
 ## The loud part: each failure is an error the engine logs (the run prints
 ## them: they are the test's own) and a neutral return, counted line by
 ## line.
-## 9. The methods that are not built yet (apply, readback, the three
-##    counters, layer_bytes) are the base class's error with a device,
-##    one line each, never a silent default.
+## 9. The methods that are not built yet (apply, readback, readbacks_run,
+##    layer_bytes) are the base class's error with a device, one line
+##    each, never a silent default.
 ##    And the three that are built refuse loudly what they cannot run
-##    (plan Tasks 18 and 19): run_stage of a name that is no stage,
-##    run_substeps with a negative index or a negative count and
-##    run_jacobi with a negative count of sweeps, each log one error and
-##    run nothing, a count of 0 of either runs nothing and logs nothing,
-##    and the state read back after the six calls is the state uploaded.
+##    (plan Tasks 18 to 20): run_stage of a name that is no stage and of
+##    a substep index that is negative, run_substeps with a negative
+##    index, a negative count or an index past a signed word (the
+##    spigot's draws are keyed by the index, as one word) and run_jacobi
+##    with a negative count of sweeps, each log one error and run
+##    nothing, a count of 0 of either runs nothing and logs nothing, and
+##    the state read back after the eight calls is the state uploaded.
 ## 10. The loader. A stage that does not compile (BROKEN_STAGE, an
 ##    undeclared name on its line 9) gives no shader and one error that
 ##    carries the compiler's text with the stage's own line number, 0:9; a
@@ -120,9 +122,9 @@ const L := preload("res://tests/unit/liquid_test_helpers.gd")
 const TEST_NAME := "liquid_gpu_smoke"
 
 ## The rows GOOD_STAGE writes and the words of the push constant block.
-const ROWS := 28
+const ROWS := 32
 ## A stage as its text: the header, the shared routines by their include
-## and the solver's push constant block as 28 words.
+## and the solver's push constant block as 32 words.
 const GOOD_STAGE := """#[compute]
 #version 450
 
@@ -131,14 +133,14 @@ layout(local_size_x = 4, local_size_y = 1, local_size_z = 1) in;
 layout(set = 0, binding = 0, std430) restrict buffer Out { int o[]; };
 
 layout(push_constant, std430) uniform Constants {
-    int words[28];
+    int words[32];
 } k;
 
 #include "liquid_math.glslinc"
 
 void main() {
     uint i = gl_GlobalInvocationID.x;
-    if (i >= 28u) {
+    if (i >= 32u) {
         return;
     }
     o[i] = k.words[i] + int(udiv64_32(0u, 100u * i, 7u));
@@ -176,7 +178,7 @@ const NESTED_INCLUDE := "res://tests/unit/shader_fixtures/nested_include.glslinc
 ## The texts with no source in them: each splices to the empty text.
 const EMPTY_STAGES: PackedStringArray = ["", "#[compute]"]
 ## The methods that are not built yet, in the order the test calls them.
-const UNBUILT: PackedStringArray = ["apply", "readback", "substeps_run", "substeps_skipped", "readbacks_run", "layer_bytes"]
+const UNBUILT: PackedStringArray = ["apply", "readback", "readbacks_run", "layer_bytes"]
 
 
 static func run_test(_tree: SceneTree) -> Dictionary:
@@ -265,7 +267,7 @@ static func run_test(_tree: SceneTree) -> Dictionary:
 		and load_state == "equal" and save_keys == "" and load_hash and ticked == "" and masked == "equal" and released
 		and dropped == "ok" and good == "ok" and quiet.is_empty() and unbuilt == "ok" and refused == "ok" and loader == "ok"
 		and failed_read == "ok" and out_of_range == "ok" and leaks == 0)
-	var msg := "expected a device, the golden twin state back equal with its live count above 0, equal hashes, the two pattern states back equal and unlike each other, the loaded state equal to a twin's that loaded the same save, the save equal key for key (and again five ticks later), the hash and live of the loaded solver the twin's, the mask alone changed, the solvers released, a dropped solver's device freed, a stage compiled from a text reading the push block, nothing logged up to there, then the methods not built yet, a stage that is none, substeps of a negative index or count and a solve of a negative count of sweeps, the loader's failures, a failed read and a state or a save out of the stages' range each loud, and no warning logged to the end, the test's device freed with nothing left on it; got device %s, round trip `%s`, live %d against %d, hashes equal %s, patterns `%s` and `%s` (apart %s), load `%s`, save `%s`, loaded hash and live %s, later save `%s`, mask `%s`, released %s, dropped `%s`, stage `%s`, logged in the quiet part %s, unbuilt `%s`, refused `%s`, loader `%s`, failed read `%s`, out of range `%s`, %d warning(s)" % [
+	var msg := "expected a device, the golden twin state back equal with its live count above 0, equal hashes, the two pattern states back equal and unlike each other, the loaded state equal to a twin's that loaded the same save, the save equal key for key (and again five ticks later), the hash and live of the loaded solver the twin's, the mask alone changed, the solvers released, a dropped solver's device freed, a stage compiled from a text reading the push block, nothing logged up to there, then the methods not built yet, a stage that is none or at a negative substep, substeps of a negative index or count or past a signed word and a solve of a negative count of sweeps, the loader's failures, a failed read and a state or a save out of the stages' range each loud, and no warning logged to the end, the test's device freed with nothing left on it; got device %s, round trip `%s`, live %d against %d, hashes equal %s, patterns `%s` and `%s` (apart %s), load `%s`, save `%s`, loaded hash and live %s, later save `%s`, mask `%s`, released %s, dropped `%s`, stage `%s`, logged in the quiet part %s, unbuilt `%s`, refused `%s`, loader `%s`, failed read `%s`, out of range `%s`, %d warning(s)" % [
 		str(made), round_trip, live, s.live, str(hashed), pattern, shrunk, str(apart), load_state, save_keys,
 		str(load_hash), ticked, masked, str(released), dropped, good, str(quiet), unbuilt, refused, loader, failed_read, out_of_range, leaks]
 	return {"name": TEST_NAME, "pass": ok, "msg": msg}
@@ -300,7 +302,7 @@ static func _dropped_frees_device(props: CellProps) -> String:
 
 
 static func _good_stage_runs(rd: RenderingDevice) -> String:
-	## Clause 8: "ok" when GOOD_STAGE compiles from its text and its 28
+	## Clause 8: "ok" when GOOD_STAGE compiles from its text and its 32
 	## rows read the push constant block of a 5x3 grid of 9 ids with the
 	## seed 77 and add udiv64_32(0, 100 * i, 7), else the first row that
 	## differs or the step that failed. Every RID made is freed.
@@ -341,15 +343,14 @@ static func _good_stage_runs(rd: RenderingDevice) -> String:
 
 
 static func _unbuilt_are_loud(gpu: LiquidGpuSolver, counter: ErrorCounter) -> String:
-	## Clause 9: "ok" when each of the six unbuilt methods, called on a
+	## Clause 9: "ok" when each of the four unbuilt methods, called on a
 	## solver with a device, logs the base class's error, one line each in
 	## the order called, and returns the base's neutral value; else what
 	## was logged.
 	var no_spawns: Array[Dictionary] = []
 	var from := counter.count()
 	gpu.apply(LiquidEdits.new(), no_spawns, {}, 0)
-	var neutral := (gpu.readback() == null and gpu.substeps_run() == 0 and gpu.substeps_skipped() == 0 and gpu.readbacks_run() == 0
-		and gpu.layer_bytes().is_empty())
+	var neutral := gpu.readback() == null and gpu.readbacks_run() == 0 and gpu.layer_bytes().is_empty()
 	var said := counter.logged(from)
 	var named := said.size() == UNBUILT.size()
 	for k in range(mini(said.size(), UNBUILT.size())):
@@ -359,12 +360,12 @@ static func _unbuilt_are_loud(gpu: LiquidGpuSolver, counter: ErrorCounter) -> St
 
 static func _stages_refuse_loudly(gpu: LiquidGpuSolver, s: LiquidState, counter: ErrorCounter) -> String:
 	## Clause 9's second half: "ok" when run_stage of a name that is no
-	## stage, run_substeps with a negative index and with a negative
-	## count and run_jacobi with a negative count of sweeps each log
-	## exactly one error that says what was refused, a count of 0 of
-	## either logs nothing, and the state read back after the six calls
-	## compares equal to s, the state the solver holds; else what was
-	## seen.
+	## stage and of a negative substep, run_substeps with a negative
+	## index, with a negative count and with substeps past a signed word
+	## and run_jacobi with a negative count of sweeps each log exactly one
+	## error that says what was refused, a count of 0 of either logs
+	## nothing, and the state read back after the eight calls compares
+	## equal to s, the state the solver holds; else what was seen.
 	var wrong := PackedStringArray()
 	var from := counter.count()
 	gpu.run_stage("liq_no_such_stage")
@@ -377,6 +378,14 @@ static func _stages_refuse_loudly(gpu: LiquidGpuSolver, s: LiquidState, counter:
 		gpu.run_substeps(first, count)
 		if not _one_error(counter.logged(from), ["LiquidGpuSolver.run_substeps", "a negative index or count (%d, %d)" % [first, count]]):
 			wrong.append("substeps %d, %d (logged %s)" % [first, count, str(counter.logged(from))])
+	from = counter.count()
+	gpu.run_substeps(LiquidMath.I32_MAX, 2)
+	if not _one_error(counter.logged(from), ["LiquidGpuSolver.run_substeps", "the substeps 2147483647 to 2147483648 pass a signed word"]):
+		wrong.append("substeps past a signed word (logged %s)" % str(counter.logged(from)))
+	from = counter.count()
+	gpu.run_stage(LiquidDispatchPlan.SPIGOT, -1)
+	if not _one_error(counter.logged(from), ["LiquidGpuSolver.run_stage", "the substep -1 is negative or past a signed word"]):
+		wrong.append("a stage at a negative substep (logged %s)" % str(counter.logged(from)))
 	from = counter.count()
 	gpu.run_substeps(0, 0)
 	if counter.count() != from:

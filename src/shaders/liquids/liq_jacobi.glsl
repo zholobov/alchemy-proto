@@ -42,6 +42,10 @@
 // word, so their gap is formed unsigned, from the larger down, and compared
 // with P_SETTLE_Q: the twin's -P_SETTLE_Q <= p_new - cur <= P_SETTLE_Q on
 // its 64 bits.
+//
+// A substep the solver sleeps through runs no stage (design 6.4): every
+// invocation returns first when idle() holds (liquid_grid.glslinc), before
+// it reads or writes a word of the state.
 
 layout(local_size_x = 16, local_size_y = 16, local_size_z = 1) in;
 
@@ -56,12 +60,14 @@ layout(set = 0, binding = 3, std430) restrict readonly buffer InvRho { int inv_r
 layout(set = 0, binding = 4, std430) restrict readonly buffer Div { int div[]; };
 layout(set = 0, binding = 5, std430) restrict buffer P { int p[]; };
 layout(set = 0, binding = 6, std430) restrict buffer PNext { int p_next[]; };
+layout(set = 0, binding = 7, std430) restrict readonly buffer Driver { int driver[]; };
 
 #include "liquid_math.glslinc"
 // include-hash liquid_math.glslinc 419d95e2795ff7615a136e2e45e03ba8
 #define LIQUID_GRID_TYPE
+#define LIQUID_GRID_DRIVER
 #include "liquid_grid.glslinc"
-// include-hash liquid_grid.glslinc 52d5323fcb9a20a2a3ff1934d3e78d0e
+// include-hash liquid_grid.glslinc bb447c27d30bd8edae635c5b0d0d3e9d
 
 // LiqJacobi.terms for one neighbour (nx, ny) of a TYPE_FLUID cell whose
 // inv_rho is inv_c: a TYPE_WALL neighbour, or one outside the grid, is
@@ -118,12 +124,15 @@ void sweep(int x, int y) {
         }
     }
     if (kept_value != cur) {
-        atomicOr(changed[sc.flag], 1);
+        atomicOr(changed[flag_word()], 1);
     }
     p_next[c] = kept_value;
 }
 
 void main() {
+    if (idle()) {
+        return;
+    }
     int x = int(gl_GlobalInvocationID.x);
     int y = int(gl_GlobalInvocationID.y);
     if (x >= k.width || y >= k.height) {

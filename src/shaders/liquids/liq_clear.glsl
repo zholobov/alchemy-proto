@@ -16,6 +16,10 @@
 // no word is written by two invocations, and the one word that belongs to
 // no node, changed[flag], is written by the invocation of node (0, 0)
 // alone; every word written is 0 whatever the buffers held.
+//
+// A substep the solver sleeps through runs no stage (design 6.4): every
+// invocation returns first when idle() holds (liquid_grid.glslinc), before
+// it reads or writes a word of the state.
 
 layout(local_size_x = 16, local_size_y = 16, local_size_z = 1) in;
 
@@ -41,14 +45,19 @@ layout(set = 0, binding = 14, std430) restrict buffer CellViscLo { int cell_visc
 layout(set = 0, binding = 15, std430) restrict buffer CellViscHi { int cell_visc_hi[]; };
 layout(set = 0, binding = 16, std430) restrict buffer CellViscW { int cell_visc_w[]; };
 layout(set = 0, binding = 17, std430) restrict buffer CellSubAmount { int cell_sub_amount[]; };
+layout(set = 0, binding = 18, std430) restrict readonly buffer Driver { int driver[]; };
 
 #include "liquid_math.glslinc"
 // include-hash liquid_math.glslinc 419d95e2795ff7615a136e2e45e03ba8
+#define LIQUID_GRID_DRIVER
 #include "liquid_grid.glslinc"
-// include-hash liquid_grid.glslinc 52d5323fcb9a20a2a3ff1934d3e78d0e
+// include-hash liquid_grid.glslinc bb447c27d30bd8edae635c5b0d0d3e9d
 
 // LiqClear.run
 void main() {
+    if (idle()) {
+        return;
+    }
     int x = int(gl_GlobalInvocationID.x);
     int y = int(gl_GlobalInvocationID.y);
     int w = k.width;
@@ -84,6 +93,6 @@ void main() {
         }
     }
     if (x == 0 && y == 0) {
-        changed[sc.flag] = 0;
+        changed[flag_word()] = 0;
     }
 }

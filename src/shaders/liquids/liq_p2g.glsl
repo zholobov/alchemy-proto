@@ -33,6 +33,10 @@
 // holds it, so the carries add up to the same number and the two words
 // are the 64-bit sum the twin forms through LiquidMath.add64 in index
 // order.
+//
+// A substep the solver sleeps through runs no stage (design 6.4): every
+// invocation returns first when idle() holds (liquid_grid.glslinc), before
+// it reads or writes a word of the state.
 
 layout(local_size_x = 64, local_size_y = 1, local_size_z = 1) in;
 
@@ -63,13 +67,15 @@ layout(set = 0, binding = 19, std430) restrict readonly buffer FillAll { int fil
 layout(set = 0, binding = 20, std430) restrict readonly buffer Obstacle { int obstacle[]; };
 layout(set = 0, binding = 21, std430) restrict buffer CellMassLo { int cell_mass_lo[]; };
 layout(set = 0, binding = 22, std430) restrict buffer CellMassHi { int cell_mass_hi[]; };
+layout(set = 0, binding = 23, std430) restrict readonly buffer Driver { int driver[]; };
 
 #include "liquid_math.glslinc"
 // include-hash liquid_math.glslinc 419d95e2795ff7615a136e2e45e03ba8
 #define LIQUID_GRID_PARTICLES
 #define LIQUID_GRID_SUPPORT
+#define LIQUID_GRID_DRIVER
 #include "liquid_grid.glslinc"
-// include-hash liquid_grid.glslinc 52d5323fcb9a20a2a3ff1934d3e78d0e
+// include-hash liquid_grid.glslinc bb447c27d30bd8edae635c5b0d0d3e9d
 
 // LiqP2g.run for particle i: LiqP2g._scatter on each lattice, LiqP2g._add
 // for every face of the stencil that exists, then the cell's sums.
@@ -147,6 +153,9 @@ void mass_of(int i) {
 }
 
 void main() {
+    if (idle()) {
+        return;
+    }
     int i = int(gl_GlobalInvocationID.x);
     if (i >= sc.live) {
         return;

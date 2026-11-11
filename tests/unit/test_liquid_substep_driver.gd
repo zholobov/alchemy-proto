@@ -1,0 +1,296 @@
+class_name TestLiquidSubstepDriver
+extends RefCounted
+## Unit tests for LiquidSubstepDriver, the CPU's side of the GPU solver's
+## substep driver (liquids design 2026-11-02, sections 5, 6.4 and 6.7;
+## exact P5; plan Task 20, the review of Task 18's M2): the law by which
+## the CPU keeps its copy of the live count through a call that spawns,
+## held to the twin's spigot stage; the rule by which a call is skipped
+## without a dispatch; the words an upload gives the device's driver and
+## what the CPU reads back from them, the counters and a fault among it.
+## No device: what the device makes of the words is
+## tests/integration/liquids/test_liquid_parity_tick.gd, windowed. Every
+## expected value is an integer or a string, compared by equality and
+## derived by hand in its test's comment (exact T1).
+
+const H := preload("res://tests/unit/cell_test_helpers.gd")
+const L := preload("res://tests/unit/liquid_test_helpers.gd")
+
+const SUBSTEPS := LiquidConstants.SUBSTEPS_PER_TICK
+const SPAWN := LiquidConstants.SPAWN_AMOUNT_Q
+const ONE := FixedMath.FRAC_ONE
+
+
+static func run_tests() -> Array:
+	return [
+		_test_spawn_law_matches_twin(),
+		_test_lives_of_call(),
+		_test_skips_call_only_when_known_asleep(),
+		_test_words_up_and_back(),
+	]
+
+
+static func _pouring(rate: int, carry: int) -> LiquidState:
+	## A 4x4 state with the fixture's table whose spigot is on: water from
+	## the middle of cell (1, 1), aimed down at a cell a tick, at the given
+	## rate and carry.
+	var s := L.state(4, 4)
+	s.spigot = {"on": true, "x_q": FixedMath.POS_ONE + FixedMath.POS_ONE / 2, "y_q": FixedMath.POS_ONE + FixedMath.POS_ONE / 2,
+		"vel_x_q": 0, "vel_y_q": FixedMath.POS_ONE, "substance": H.WATER, "rate_q": rate, "carry": carry}
+	return s
+
+
+static func _test_spawn_law_matches_twin() -> Dictionary:
+	## The live count's law (design 6.7; plan Task 20, the review's M2: a
+	## count that is too small leaves particles out, so the CPU's copy must
+	## follow the device's through a call that spawns, without a readback).
+	## LiquidSubstepDriver.spawned(rate, carry) is what one substep of the
+	## spigot appends and the carry it leaves, [count, carry], by the twin's
+	## law (LiqSpigot.run): total = rate + carry, amount = total / 12, the
+	## carry total - 12 * amount, full = amount / SPAWN_AMOUNT_Q particles
+	## of 131_072 and one more when a remainder is left. By hand: the
+	## scenes' rate 524_288 (half a cell a tick) with carry 0 is 43_690 a
+	## substep, under a particle's 131_072: one particle and the carry 8;
+	## with carry 8, 524_296 / 12 = 43_691 and the carry 4; a cell a tick,
+	## 1_048_576, is 87_381 and the carry 4, one particle; three cells a
+	## tick, 3_145_728, is 262_144 = 2 * 131_072 exactly: two full
+	## particles, no remainder, carry 0; 3_145_740 is 262_145: two full
+	## and a remainder of 1, three particles; a rate of 0 appends nothing
+	## and leaves the carry (7); a rate of 11 with carry 0 is an amount of
+	## 0 and the carry 11, nothing appended, and with carry 11 the total 22
+	## is an amount of 1 and the carry 10: one particle of one quantum; the
+	## largest rate a word holds, 2^31 - 1, with carry 11 is 2_147_483_658
+	## / 12 = 178_956_971 and the carry 6, 1365 full particles
+	## (178_913_280) and a remainder of 43_691: 1366. Then against the
+	## twin's stage itself: for these rates and 64 hashed ones up to eight
+	## cells a tick, at every carry 0 to 11, LiqSpigot.run on a state
+	## appends `count` particles and leaves `carry`. Break: floor the
+	## amount before the carry is added, count a remainder of 0 as a
+	## particle, or forget the remainder.
+	var by_hand: Array[PackedInt32Array] = [
+		LiquidSubstepDriver.spawned(524_288, 0), LiquidSubstepDriver.spawned(524_288, 8), LiquidSubstepDriver.spawned(ONE, 0),
+		LiquidSubstepDriver.spawned(3 * ONE, 0), LiquidSubstepDriver.spawned(3 * ONE + 12, 0), LiquidSubstepDriver.spawned(0, 7),
+		LiquidSubstepDriver.spawned(11, 0), LiquidSubstepDriver.spawned(11, 11), LiquidSubstepDriver.spawned(2_147_483_647, 11),
+	]
+	var expected: Array[PackedInt32Array] = [
+		PackedInt32Array([1, 8]), PackedInt32Array([1, 4]), PackedInt32Array([1, 4]), PackedInt32Array([2, 0]), PackedInt32Array([3, 0]),
+		PackedInt32Array([0, 7]), PackedInt32Array([0, 11]), PackedInt32Array([1, 10]), PackedInt32Array([1366, 6]),
+	]
+	var rates: Array[int] = [524_288, ONE, 3 * ONE, 3 * ONE + 12, 0, 11, 1, 12 * SPAWN, 12 * SPAWN - 1, 12 * SPAWN + 1, 2_147_483_647]
+	for i in range(64):
+		rates.append(FixedMath.hash32(59, i, 0, 0) % (8 * ONE + 1))
+	var mismatches := 0
+	var first := ""
+	var compared := 0
+	for rate in rates:
+		for carry in range(SUBSTEPS):
+			var s := _pouring(rate, carry)
+			LiqSpigot.run(s, 3, 5, 42)
+			var law := LiquidSubstepDriver.spawned(rate, carry)
+			var carry_after: int = s.spigot["carry"]
+			compared += 1
+			if law != PackedInt32Array([s.live, carry_after]):
+				mismatches += 1
+				if first.is_empty():
+					first = " (first: the rate %d with the carry %d: the law %s, the twin's stage appended %d and left %d)" % [
+						rate, carry, str(law), s.live, carry_after]
+	var ok := by_hand == expected and mismatches == 0 and compared == 75 * 12
+	var msg := "expected spawned of (524288, 0), (524288, 8), (2^20, 0), (3 * 2^20, 0), (3 * 2^20 + 12, 0), (0, 7), (11, 0), (11, 11) and (2^31 - 1, 11) = %s, and the law equal to what LiqSpigot.run appends and leaves at 75 rates and every carry; got %s, %d mismatch(es) in %d rows%s" % [
+		str(expected), str(by_hand), mismatches, compared, first]
+	return H.result("driver_spawn_law_matches_twin", ok, msg)
+
+
+static func _test_lives_of_call() -> Dictionary:
+	## The live count through a call (plan Task 20): lives_of_call(count)
+	## is the count of particle slots after the spawn of each substep of a
+	## call that runs them all, the count the dispatches of that substep
+	## cover; call_recorded(count) then makes it the driver's. With the
+	## spigot off the count stands, whatever rate and carry the spigot
+	## keeps: from 61, at the scenes' rate with a carry of 8, three
+	## substeps cover 61, 61, 61 and leave 61 and the carry 8. With the
+	## scenes' spigot on (524_288 a tick, carry
+	## 0, one particle a substep: the carries go 8, 4, 0 and round again),
+	## from 61: the twelve substeps of a tick cover 62 to 73, and the
+	## driver then holds 73 particles and the carry 0, having spawned
+	## 524_288 in all; a call of two covers 62, 63 and leaves the carry 4,
+	## and the next call of two 64, 65 and the carry 8: two calls are one
+	## call of four. With three cells a tick (3_145_728 / 12 = 262_144, two
+	## particles of 131_072 a substep and no carry) from 0: 2, 4, 6. With
+	## a rate whose carry decides the count, 12 * 131_072 + 4 = 1_572_868 a
+	## tick from 0: 1_572_868 / 12 = 131_072 and a carry of 4, one
+	## particle; 1_572_872 / 12 = 131_072 and 8, one; 1_572_876 / 12 =
+	## 131_073 and 0, a full particle and a remainder of 1, two; and round
+	## again: 1, 2, 4, 5, 6, 8 over six substeps. The twin agrees: a
+	## LiqSpigot run from the same state has the same counts after each
+	## substep, at the scenes' rate and at that one. A call that is
+	## recorded leaves the driver not woken and its verdict unknown (the
+	## device ran substeps the CPU has not read). Break: cover the count
+	## before the spawn (the new particles are left out of their own
+	## substep), keep the carry between calls at the call's first, take
+	## every substep of a call at the call's first carry, or let an off
+	## spigot spawn.
+	var off := LiquidSubstepDriver.new()
+	var off_state := _pouring(524_288, 8)
+	off_state.spigot["on"] = false
+	off.take_state(off_state, false, false)
+	off.live = 61
+	var off_lives := off.lives_of_call(3)
+	off.call_recorded(3)
+	var on := LiquidSubstepDriver.new()
+	var state := _pouring(524_288, 0)
+	on.take_state(state, false, false)
+	on.live = 61
+	var tick_lives := on.lives_of_call(SUBSTEPS)
+	on.call_recorded(SUBSTEPS)
+	var after_tick: Array[int] = [on.live, on.spigot_carry]
+	var split := LiquidSubstepDriver.new()
+	split.take_state(state, false, false)
+	split.live = 61
+	var first_two := split.lives_of_call(2)
+	split.call_recorded(2)
+	var carry_between := split.spigot_carry
+	var next_two := split.lives_of_call(2)
+	split.call_recorded(2)
+	var fast := LiquidSubstepDriver.new()
+	fast.take_state(_pouring(3 * ONE, 0), false, false)
+	var fast_lives := fast.lives_of_call(3)
+	var uneven := LiquidSubstepDriver.new()
+	uneven.take_state(_pouring(SUBSTEPS * SPAWN + 4, 0), false, false)
+	var uneven_lives := uneven.lives_of_call(6)
+	var twin := _pouring(524_288, 0)
+	var twin_lives := PackedInt32Array()
+	for k in range(SUBSTEPS):
+		LiqSpigot.run(twin, 0, k, 42)
+		twin_lives.append(61 + twin.live)
+	var twin_uneven := _pouring(SUBSTEPS * SPAWN + 4, 0)
+	var twin_uneven_lives := PackedInt32Array()
+	for k in range(6):
+		LiqSpigot.run(twin_uneven, 0, k, 42)
+		twin_uneven_lives.append(twin_uneven.live)
+	var woken := LiquidSubstepDriver.new()
+	woken.wake()
+	woken.take_verdict(true)
+	var before: Array[bool] = [woken.woken, woken.asleep_known]
+	woken.call_recorded(1)
+	var after: Array[bool] = [woken.woken, woken.asleep_known]
+	var expected_tick := PackedInt32Array([62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73])
+	var expected_uneven := PackedInt32Array([1, 2, 4, 5, 6, 8])
+	var ok := (off_lives == PackedInt32Array([61, 61, 61]) and off.live == 61 and off.spigot_carry == 8 and tick_lives == expected_tick
+		and after_tick == [73, 0]
+		and first_two == PackedInt32Array([62, 63]) and carry_between == 4 and next_two == PackedInt32Array([64, 65]) and split.spigot_carry == 8
+		and fast_lives == PackedInt32Array([2, 4, 6]) and uneven_lives == expected_uneven and twin_uneven_lives == expected_uneven
+		and twin_lives == expected_tick and before == [true, true] and after == [false, false])
+	var msg := "expected the counts [61, 61, 61] of three substeps with the spigot off and the carry 8 kept, %s of a tick at half a cell a tick from 61 (73 particles and the carry 0 after it, as the twin's stage counts), [62, 63] then [64, 65] of two calls of two with the carry 4 between and 8 after, [2, 4, 6] at three cells a tick, %s at 1_572_868 a tick (the twin's stage the same), and a recorded call to leave a woken driver not woken and its verdict unknown; got %s (%d, carry %d), %s (%s), %s then %s (carries %d, %d), %s, %s (the twin %s), the twin %s, [woken, verdict known] %s then %s" % [
+		str(expected_tick), str(expected_uneven), str(off_lives), off.live, off.spigot_carry, str(tick_lives), str(after_tick), str(first_two),
+		str(next_two), carry_between, split.spigot_carry, str(fast_lives), str(uneven_lives), str(twin_uneven_lives), str(twin_lives),
+		str(before), str(after)]
+	return H.result("driver_lives_of_call", ok, msg)
+
+
+static func _test_skips_call_only_when_known_asleep() -> Dictionary:
+	## The skip across calls (design 6.4, exact P5; plan Task 20): the CPU
+	## dispatches nothing for a call when it knows the solver is asleep,
+	## not woken and the spigot off, and the skip is switched on; what it
+	## knows of the verdict comes from the last time it read it. The twin's
+	## rule is `skip_enabled and _asleep and not _woken and not on`; the
+	## CPU's adds "and the verdict is known", since a call it dispatched
+	## ran substeps whose verdict it has not read. All 32 combinations of
+	## [skip enabled, verdict known, asleep, woken, spigot on]: the call is
+	## skipped in exactly one, [true, true, true, false, false]. A fresh
+	## driver is awake and its verdict known (a fresh twin's _asleep is
+	## false): no skip. skip_call(count) counts the substeps of a skipped
+	## call: 12, then 2 more, 14 in all, and changes nothing else. Break:
+	## skip on an unknown verdict (substeps that would have run are lost),
+	## skip while woken or while the spigot is on, or ignore the switch.
+	var skipped := PackedStringArray()
+	for bits in range(32):
+		var d := LiquidSubstepDriver.new()
+		d.skip_enabled = bits & 1 == 1
+		d.asleep_known = bits & 2 == 2
+		d.asleep = bits & 4 == 4
+		d.woken = bits & 8 == 8
+		d.spigot_on = bits & 16 == 16
+		if d.skips_call():
+			skipped.append(str([d.skip_enabled, d.asleep_known, d.asleep, d.woken, d.spigot_on]))
+	var fresh := LiquidSubstepDriver.new()
+	var fresh_state: Array[bool] = [fresh.skip_enabled, fresh.asleep_known, fresh.asleep, fresh.woken, fresh.spigot_on, fresh.skips_call()]
+	var counted := LiquidSubstepDriver.new()
+	counted.take_verdict(true)
+	counted.skip_call(12)
+	counted.skip_call(2)
+	var after: Array[int] = [counted.skipped_here, 1 if counted.skips_call() else 0, counted.live]
+	var ok := (skipped == PackedStringArray(["[true, true, true, false, false]"]) and fresh_state == [true, true, false, false, false, false]
+		and after == [14, 1, 0])
+	var msg := "expected a call to be skipped in the one combination [true, true, true, false, false] of [skip enabled, verdict known, asleep, woken, spigot on], a fresh driver [true, true, false, false, false] and not skipping, and two skipped calls of 12 and 2 to count 14 with the driver still asleep; got %s, %s, %s" % [
+		str(skipped), str(fresh_state), str(after)]
+	return H.result("driver_skips_call_only_when_known_asleep", ok, msg)
+
+
+static func _test_words_up_and_back() -> Dictionary:
+	## The driver's words on the device (plan Task 20; Task 19's review:
+	## the device's skip reads the driver's verdict, never a word of an
+	## uploaded state): a buffer of WORDS = 8 int32 words, [asleep, woken,
+	## fault, spawn refused, run low, run high, skipped low, skipped high].
+	## An upload sets the first four and leaves the counters, which count
+	## since setup: upload_words() of a driver that took a state as a fresh
+	## twin's (asleep false, woken false) is [0, 0, 0, 0], of one taken
+	## asleep [1, 0, 0, 0] and of one asleep and woken [1, 1, 0, 0]; a
+	## state taken with its spigot on gives the driver the spigot's on,
+	## rate and carry and the state's live count. Read back: take_words
+	## makes the device's verdict and wake the driver's and returns the
+	## fault in words, "" for none: a driver that was not woken reads the
+	## device's wake as set, and one that was woken reads it as consumed.
+	## The counters are two words each, the
+	## low word an unsigned word read back signed: substeps_run of the
+	## words [.., 5, 0, ..] is 5; of low -1 and high 0, 2^32 - 1 =
+	## 4_294_967_295; of low 3 and high 2, 2 * 2^32 + 3 = 8_589_934_595;
+	## substeps_skipped adds the calls the CPU skipped: the device's 7 and
+	## the CPU's 14 are 21. The faults: bit 1 (FAULT_LIVE) reads "the
+	## device holds more particles than the dispatches covered", bit 2
+	## (FAULT_SPAWN) "the spigot would have appended more particles than
+	## the dispatches covered", both bits both sentences. Break: let an
+	## upload write eight words (the counters go back to 0), join a
+	## counter's words signed (2^32 - 1 reads -1), or drop a fault's bit.
+	var fresh := LiquidSubstepDriver.new()
+	var state := _pouring(524_288, 8)
+	L.add(state, 100_000, 100_000, 0, 0, H.WATER, LiquidConstants.KIND_LIQUID, SPAWN, 600_064)
+	fresh.take_state(state, false, false)
+	var words_fresh := fresh.upload_words()
+	var mirror: Array[int] = [1 if fresh.spigot_on else 0, fresh.spigot_rate, fresh.spigot_carry, fresh.live]
+	var asleep := LiquidSubstepDriver.new()
+	asleep.take_state(LiquidState.new(4, 4, 9), true, false)
+	var both := LiquidSubstepDriver.new()
+	both.take_state(LiquidState.new(4, 4, 9), true, true)
+	var back := LiquidSubstepDriver.new()
+	back.call_recorded(1)
+	var none := back.take_words(PackedInt32Array([1, 0, 0, 0, 5, 0, 7, 0]))
+	var read: Array[bool] = [back.asleep_known, back.asleep, back.woken]
+	var waking := LiquidSubstepDriver.new()
+	waking.take_words(PackedInt32Array([0, 1, 0, 0, 0, 0, 0, 0]))
+	var consumed := LiquidSubstepDriver.new()
+	consumed.wake()
+	consumed.take_words(PackedInt32Array([1, 0, 0, 0, 0, 0, 0, 0]))
+	var wakes: Array[bool] = [waking.woken, waking.asleep, consumed.woken, consumed.asleep]
+	back.skip_call(14)
+	var counts: Array[int] = [
+		LiquidSubstepDriver.substeps_run(PackedInt32Array([1, 0, 0, 0, 5, 0, 7, 0])),
+		LiquidSubstepDriver.substeps_run(PackedInt32Array([0, 0, 0, 0, -1, 0, 0, 0])),
+		LiquidSubstepDriver.substeps_run(PackedInt32Array([0, 0, 0, 0, 3, 2, 0, 0])),
+		back.substeps_skipped(PackedInt32Array([1, 0, 0, 0, 5, 0, 7, 0])),
+		back.substeps_skipped(PackedInt32Array([1, 0, 0, 0, 5, 0, -1, 1])),
+	]
+	var faults: PackedStringArray = [
+		LiquidSubstepDriver.new().take_words(PackedInt32Array([0, 0, 1, 0, 0, 0, 0, 0])),
+		LiquidSubstepDriver.new().take_words(PackedInt32Array([0, 0, 2, 0, 0, 0, 0, 0])),
+		LiquidSubstepDriver.new().take_words(PackedInt32Array([0, 1, 3, 0, 0, 0, 0, 0])),
+	]
+	var live_fault := "the device holds more particles than the dispatches covered"
+	var spawn_fault := "the spigot would have appended more particles than the dispatches covered"
+	var expected_faults: PackedStringArray = [live_fault, spawn_fault, live_fault + "; " + spawn_fault]
+	var ok := (LiquidSubstepDriver.WORDS == 8 and words_fresh == PackedInt32Array([0, 0, 0, 0]) and mirror == [1, 524_288, 8, 1]
+		and asleep.upload_words() == PackedInt32Array([1, 0, 0, 0]) and both.upload_words() == PackedInt32Array([1, 1, 0, 0])
+		and none == "" and read == [true, true, false] and wakes == [true, false, false, true]
+		and counts == [5, 4_294_967_295, 8_589_934_595, 21, 8_589_934_605] and faults == expected_faults)
+	var msg := "expected the upload's words [0, 0, 0, 0], [1, 0, 0, 0] and [1, 1, 0, 0] of a driver taken fresh, asleep, and asleep and woken, the spigot's [on, rate, carry] and the live count [1, 524288, 8, 1] taken from the state, no fault and [verdict known, asleep, woken] = [true, true, false] read back from [1, 0, 0, 0, 5, 0, 7, 0], [woken, asleep] = [true, false] read back from a device woken and awake and [false, true] by a woken driver from a device asleep with its wake consumed, the counters [5, 4294967295, 8589934595, 21, 8589934605] and the faults %s; got %s, %s, %s, %s, `%s` and %s, %s, %s, %s" % [
+		str(expected_faults), str(words_fresh), str(asleep.upload_words()), str(both.upload_words()), str(mirror), none, str(read),
+		str(wakes), str(counts), str(faults)]
+	return H.result("driver_words_up_and_back", ok, msg)

@@ -314,8 +314,10 @@ static func _test_shaders_bindings_of() -> Dictionary:
 	## those files are exactly the .glsl files of src/shaders/liquids, so
 	## the solver compiles every stage there is and the guards walk every
 	## stage the solver compiles. The solver's scratch buffers
-	## (LiquidGpuSolver.scratch_rows, plan Task 19) are buffers a stage may
-	## bind too. And the second uniform set of a file that has one
+	## (LiquidGpuSolver.scratch_rows, plan Task 19) and the buffer of the
+	## substep driver's words (LiquidGpuSolver.DRIVER, plan Task 20) are
+	## buffers a stage may bind too. And the second uniform set of a file
+	## that has one
 	## (LiquidDispatchPlan.EXCHANGED; plan Task 19): exchanged_names gives
 	## the buffers it binds, the stage's own names with the two exchanged
 	## arrays standing for each other; of [scalars, p, type, p_next] with p
@@ -366,6 +368,7 @@ static func _test_shaders_bindings_of() -> Dictionary:
 		buffers[row[0]] = true
 	for row in LiquidGpuSolver.scratch_rows(3, 2):
 		buffers[row[0]] = true
+	buffers[LiquidGpuSolver.DRIVER] = true
 	var declared := PackedStringArray(["scalars", "p", "type", "p_next"])
 	var exchanged: Array[PackedStringArray] = [LiquidGpuSolver.exchanged_names(declared, "p", "p_next"),
 		LiquidGpuSolver.exchanged_names(declared, "p", "div"), LiquidGpuSolver.exchanged_names(declared, "u", "p"),
@@ -492,17 +495,38 @@ static func _stage_text_faults(text: String, known: Dictionary, local_size: Stri
 	return faults
 
 
+static func _early_out_fault(text: String, is_turn: bool) -> String:
+	## "" when a stage's text asks the substep driver first (plan Task 20;
+	## design 6.4): it holds the test `if (idle()) {` once, after the line
+	## that opens main; for the turn's file, the driver's own step, no such
+	## test and a read of sleeps(). Else what is wrong, worded to follow
+	## the file's name.
+	var tests := text.count("if (idle()) {")
+	if is_turn:
+		if tests != 0:
+			return "the turn holds a test `if (idle()) {`: it is the driver's own step and reads the fault and sleeps() itself"
+		return "" if text.contains("sleeps()") else "the turn does not read sleeps()"
+	if tests != 1:
+		return "its main does not ask the substep driver first: it holds %d tests `if (idle()) {`, not one" % tests
+	var main_at := text.find("\nvoid main() {")
+	if main_at < 0 or text.find("if (idle()) {") < main_at:
+		return "its test `if (idle()) {` stands outside main"
+	return ""
+
+
 static func _test_shaders_stage_texts_agree() -> Dictionary:
 	## Every stage reads the solver's words as the solver has them (plan
 	## Task 18 and its fix round 1). What the stages share is declared
 	## once, in the grid's include (liquid_grid.glslinc), and this test
 	## holds every such line to the one place the solver keeps it: the
 	## include's push block has LiquidGpuSolver.PUSH_FIELDS as its members,
-	## in order (28, the words of push_words); every constant, there, in
+	## in order (32, the words of push_words); every constant, there, in
 	## the shared routines or in a stage, is written `const int NAME =
 	## <integer>;` and NAME is a constant of FixedMath, LiquidConstants,
-	## LiqP2g or LiquidMath (the two shifts of the ambient energy, plan
-	## Task 20) with that value, so that an offset or a scale cannot differ
+	## LiqP2g, LiquidMath (the two shifts of the ambient energy),
+	## LiquidState (the motion words' mask) or LiquidSubstepDriver (the
+	## words of the driver's buffer and the fault's bits; plan Task 20)
+	## with that value, so that an offset or a scale cannot differ
 	## between the twin and a stage. And every stage file: it declares no
 	## push block of its own and includes the grid's include below the
 	## shared routines'; its scalars' block, where it has one, lists the
@@ -513,8 +537,16 @@ static func _test_shaders_stage_texts_agree() -> Dictionary:
 	## GRID_GROUP and LINE_GROUP); it reads k.part exactly when it holds
 	## more than one part (the parts of every dispatch the plan can make:
 	## those of the stages and the pressure solve's copy after an odd
-	## count of sweeps, which the count in force may not run); and the
-	## word a dispatch sets for its part
+	## count of sweeps, which the count in force may not run, and the
+	## driver's three steps, the spigot's stage, the opening check and the
+	## turn); it asks the substep driver first (plan Task 20; design 6.4:
+	## "every stage of a substep early-outs"): its main holds the test `if
+	## (idle()) {` once, inside main, and the one file that holds none is
+	## the turn's, the driver's own step, which reads sleeps() itself
+	## (_early_out_fault, proven on a right text, a text with no test, one
+	## whose test stands in another function, one with two, and the turn's
+	## shape with and without sleeps()); and the word a dispatch sets for
+	## its part
 	## (PUSH_PART_WORD) is the field named part, 0 in push_words. The
 	## checkers prove themselves on texts that are right and on those
 	## texts with one fault at a time: for the include, a member of the
@@ -528,7 +560,7 @@ static func _test_shaders_stage_texts_agree() -> Dictionary:
 	## declare the block again in one stage, or dispatch a 16 by 16 stage
 	## in rows of 64.
 	var known := {}
-	for source: Script in [FixedMath, LiquidConstants, LiqP2g, LiquidMath]:
+	for source: Script in [FixedMath, LiquidConstants, LiqP2g, LiquidMath, LiquidState, LiquidSubstepDriver]:
 		var constants := source.get_script_constant_map()
 		for constant_name: String in constants:
 			if constants[constant_name] is int:
@@ -582,7 +614,8 @@ static func _test_shaders_stage_texts_agree() -> Dictionary:
 	for text in mutated:
 		proven.append("; ".join(_stage_text_faults(text, known, "16, 16", 1)))
 	var names := PackedStringArray(LiquidDispatchPlan.SUBSTEP_STAGES)
-	names.append_array(PackedStringArray(["liq_cell_scatter", "liq_cell_sort"]))
+	names.append_array(PackedStringArray(["liq_cell_scatter", "liq_cell_sort", LiquidDispatchPlan.SPIGOT, LiquidDispatchPlan.OPEN,
+		LiquidDispatchPlan.TURN]))
 	var plan_rows: Array[Array] = []
 	for stage_name in names:
 		plan_rows.append_array(LiquidDispatchPlan.dispatches_of(stage_name))
@@ -612,13 +645,36 @@ static func _test_shaders_stage_texts_agree() -> Dictionary:
 		constants_read += text.count("\nconst int ")
 		for fault in _stage_text_faults(text, known, str(covers.get(file_name, "no dispatch")), int(parts.get(file_name, 0))):
 			wrong.append("%s: %s" % [file_name, fault])
+		var early_out := _early_out_fault(text, file_name == LiquidDispatchPlan.TURN)
+		if early_out != "":
+			wrong.append("%s: %s" % [file_name, early_out])
+	var asking := "void work() {\n}\nvoid main() {\n    if (idle()) {\n        return;\n    }\n    work();\n}\n"
+	var turning := "void main() {\n    if (sleeps()) {\n        return;\n    }\n}\n"
+	var early_proven: Array[String] = [
+		_early_out_fault(asking, false),
+		_early_out_fault(asking.replace("    if (idle()) {\n        return;\n    }\n", ""), false),
+		_early_out_fault("void work() {\n    if (idle()) {\n        return;\n    }\n}\nvoid main() {\n    work();\n}\n", false),
+		_early_out_fault(asking.replace("    work();\n", "    if (idle()) {\n        return;\n    }\n"), false),
+		_early_out_fault(turning, true),
+		_early_out_fault(turning.replace("sleeps()", "true"), true),
+		_early_out_fault(asking, true),
+	]
+	var early_expected: Array[String] = [
+		"",
+		"its main does not ask the substep driver first: it holds 0 tests `if (idle()) {`, not one",
+		"its test `if (idle()) {` stands outside main",
+		"its main does not ask the substep driver first: it holds 2 tests `if (idle()) {`, not one",
+		"",
+		"the turn does not read sleeps()",
+		"the turn holds a test `if (idle()) {`: it is the driver's own step and reads the fault and sleeps() itself",
+	]
 	var part_word := LiquidGpuSolver.PUSH_FIELDS.find("part")
-	var ok := (grid_proven == grid_expected and proven == expected and wrong.is_empty() and constants_read > 0 and known.size() > 0
+	var ok := (grid_proven == grid_expected and proven == expected and early_proven == early_expected and wrong.is_empty() and constants_read > 0 and known.size() > 0
 		and not grid_text.is_empty() and not math_text.is_empty()
 		and LiquidGpuSolver.PUSH_FIELDS.size() == LiquidGpuSolver.push_words(3, 2, 9, 96, 1).size()
 		and part_word == LiquidGpuSolver.PUSH_PART_WORD and LiquidGpuSolver.push_words(3, 2, 9, 96, 1)[part_word] == 0)
-	var msg := "expected the include checker's faults %s on a right text and four wrong ones and the stage checker's %s on a right text and seven wrong ones, as many push fields as push words, the field `part` at the word a dispatch sets (%d) and 0 there in push_words, and no fault in the grid's include, the shared routines or the %d stage files of the plan (%d constants read against %d of the twin's); got %s and %s, %d fields for %d words, `part` at %d, wrong %s" % [
-		JSON.stringify(grid_expected), JSON.stringify(expected), LiquidGpuSolver.PUSH_PART_WORD, LiquidDispatchPlan.STAGE_FILES.size(),
-		constants_read, known.size(), JSON.stringify(grid_proven), JSON.stringify(proven), LiquidGpuSolver.PUSH_FIELDS.size(),
-		LiquidGpuSolver.push_words(3, 2, 9, 96, 1).size(), part_word, str(wrong)]
+	var msg := "expected the include checker's faults %s on a right text and four wrong ones, the stage checker's %s on a right text and seven wrong ones and the early-out checker's %s on seven texts, as many push fields as push words, the field `part` at the word a dispatch sets (%d) and 0 there in push_words, and no fault in the grid's include, the shared routines or the %d stage files of the plan (%d constants read against %d of the twin's); got %s, %s and %s, %d fields for %d words, `part` at %d, wrong %s" % [
+		JSON.stringify(grid_expected), JSON.stringify(expected), JSON.stringify(early_expected), LiquidGpuSolver.PUSH_PART_WORD,
+		LiquidDispatchPlan.STAGE_FILES.size(), constants_read, known.size(), JSON.stringify(grid_proven), JSON.stringify(proven),
+		JSON.stringify(early_proven), LiquidGpuSolver.PUSH_FIELDS.size(), LiquidGpuSolver.push_words(3, 2, 9, 96, 1).size(), part_word, str(wrong)]
 	return H.result("shaders_stage_texts_agree", ok, msg)

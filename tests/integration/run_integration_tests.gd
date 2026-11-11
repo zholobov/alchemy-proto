@@ -35,6 +35,8 @@ const TEST_SCRIPTS: Array[String] = [
 	"res://tests/integration/test_rb_obstacle_mask.gd",
 	"res://tests/integration/liquids/test_liquid_gpu_smoke.gd",
 	"res://tests/integration/liquids/test_liquid_parity_stages.gd",
+	"res://tests/integration/liquids/test_liquid_parity_tick.gd",
+	"res://tests/integration/liquids/test_liquid_gpu_driver.gd",
 ]
 
 

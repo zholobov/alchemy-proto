@@ -1,7 +1,8 @@
 // liquid_grid.glslinc: the grid as every stage reads it (liquids design
-// 2026-11-02, sections 4, 6.1, 6.2 and 6.6; plan Task 18, fix round 1 of
-// 2026-11-11): the push constant block, the scales and offsets of the
-// solver's words, and the twin's predicates that more than one stage asks.
+// 2026-11-02, sections 4, 6.1, 6.2, 6.4 and 6.6; plan Task 18, fix round 1
+// of 2026-11-11, and Task 20): the push constant block, the scales and
+// offsets of the solver's words, the twin's predicates that more than one
+// stage asks, and the substep driver's test that every stage asks first.
 // Each was written once per stage and held to one text by the unit suite;
 // here it is written once. Every function is the transcription of the twin
 // function its comment names, bit-equal to it.
@@ -26,16 +27,29 @@
 //   LIQUID_GRID_SUPPORT    `particles`, `dominant`, `fill_all`, `obstacle`
 //                          and `substance_density`, with
 //                          LIQUID_GRID_PARTICLES: is_majority,
-//                          carried_below, supported, rests_in_medium.
+//                          carried_below, supported, rests_in_medium;
+//   LIQUID_GRID_DRIVER     the scalars' block `sc` and `driver`:
+//                          flag_word, sleeps, idle. Every stage of a
+//                          substep turns it on: its main returns at once
+//                          when idle() holds;
+//   LIQUID_GRID_STORE      `particles` and `changed`, both writable, with
+//                          LIQUID_GRID_DRIVER: set_particle.
 // A stage that turns a section on without the buffer does not compile, and
 // one that calls a function of a section it left off does not either. The
 // compiler leaves a function nothing calls out of a stage's module, which is
 // why the guard's fixture (tests/unit/shader_fixtures/routines_only.glsl)
 // turns every section on and calls every function here.
 
-// The constants every stage reads (LiquidGpuSolver.push_words: 28 int32
-// words in this order, LiquidGpuSolver.PUSH_FIELDS; word 26, `part`, selects
-// the part of a stage file a dispatch runs).
+// The constants every stage reads (LiquidGpuSolver.push_words: 32 int32
+// words in this order, LiquidGpuSolver.PUSH_FIELDS). The first 26 are the
+// solver's for its life. The last six are a dispatch's own: `part` selects
+// the part of a stage file it runs; `skip_enabled` is the twin's switch of
+// that name, 1 when a substep may be slept through (0 for the parity
+// harness's single stages, which run whatever the driver holds); `live` is
+// the count of particle slots the dispatches of its substep cover, the
+// count the CPU holds after the substep's spawn; `substep` is the substep's
+// index within the tick and `tick_lo`, `tick_hi` the two words of the tick
+// index, which the spigot's draws are keyed by.
 layout(push_constant, std430) uniform Constants {
     int width; int height; int sub_cap; int capacity;
     int run_seed_lo; int run_seed_hi;
@@ -45,13 +59,14 @@ layout(push_constant, std430) uniform Constants {
     int flip_num; int flip_den; int rest_speed_q; int liq_min_q;
     int spawn_amount_q; int spigot_spread_q; int t_ambient_q;
     int merge_slots; int merge_above; int split_below;
-    int split_offset_q; int part; int reserved_1;
+    int split_offset_q; int part; int skip_enabled;
+    int live; int substep; int tick_lo; int tick_hi;
 } k;
 
 // The scales and offsets, each the constant of that name in FixedMath,
-// LiquidConstants or LiqP2g (the unit suite holds every value to it). The
-// scale of an amount, FRAC_SHIFT and FRAC_ONE, is declared by the shared
-// routines above this file, which read it.
+// LiquidConstants, LiqP2g or LiquidSubstepDriver (the unit suite holds
+// every value to it). The scale of an amount, FRAC_SHIFT and FRAC_ONE, is
+// declared by the shared routines above this file, which read it.
 const int POS_SHIFT = 16;
 const int POS_ONE = 65536;
 const int PARTICLE_WORDS = 16;
@@ -63,6 +78,12 @@ const int W_SUBSTANCE = 4;
 const int W_KIND = 5;
 const int W_AMOUNT = 6;
 const int W_ENERGY = 7;
+const int W_CARRY_X = 12;
+const int W_CARRY_Y = 13;
+// LiquidState.MOTION_WORD_MASK: a bit per offset of a particle's motion
+// words, the position, the velocity, the substance, the kind, the amount
+// and the two carries (0x307F).
+const int MOTION_WORD_MASK = 12415;
 const int KIND_LIQUID = 0;
 const int KIND_GAS = 1;
 const int TYPE_AIR = 0;
@@ -71,6 +92,20 @@ const int TYPE_WALL = 2;
 // LiqP2g.HALF and LiqP2g.FRAC_MASK
 const int HALF = 32768;
 const int FRAC_MASK = 65535;
+// The words of the substep driver's buffer, `driver`
+// (LiquidSubstepDriver): the twin's _asleep and _woken, held on the device
+// as such; the fault that halts the substeps and the spigot's mark of a
+// spawn it refused; and the two counters, two words each.
+const int D_ASLEEP = 0;
+const int D_WOKEN = 1;
+const int D_FAULT = 2;
+const int D_SPAWN_REFUSED = 3;
+const int D_RUN_LO = 4;
+const int D_RUN_HI = 5;
+const int D_SKIPPED_LO = 6;
+const int D_SKIPPED_HI = 7;
+const int FAULT_LIVE = 1;
+const int FAULT_SPAWN = 2;
 
 // LiqWallZero.kept: whether a face between cells of types a and b keeps
 // its velocity, at least one side TYPE_FLUID and neither side TYPE_WALL.
@@ -189,6 +224,60 @@ bool supported(int i) {
 // LiqBuoyancy.rests_in_medium
 bool rests_in_medium(int i) {
     return is_majority(i) || supported(i);
+}
+
+#endif
+
+#ifdef LIQUID_GRID_DRIVER
+
+// The index of the changed word the substep writes, LiquidState.flag, held
+// to 0 or 1 where it is read: the flag of an uploaded state is range
+// checked (LiquidStateRange) and the substep's turn stores 0 or 1, so the
+// mask changes nothing, and no word a stage could read here sends an index
+// outside the two words of `changed`.
+int flag_word() {
+    return sc.flag & 1;
+}
+
+// LiquidTwinSolver.run_substeps' test for a substep (design 6.4, exact P5):
+// skip_enabled and _asleep and not _woken and not the spigot's on. The
+// driver's two words are the device's own, the verdict of the last substep
+// that ran and the wake, never a word of the state: the substep's turn
+// writes them after the substep's last stage, and the CPU between calls
+// (an upload, a changed obstacle mask), so every stage of a substep reads
+// the same answer.
+bool sleeps() {
+    return k.skip_enabled != 0 && driver[D_ASLEEP] != 0 && driver[D_WOKEN] == 0 && sc.spigot_on == 0;
+}
+
+// Whether a stage of this substep does nothing: the solver sleeps through
+// the substep (sleeps), or a fault has halted the substeps until the CPU
+// reads it (LiquidSubstepDriver: the device holds more particles than the
+// dispatches cover). The fault's word is written by the call's opening
+// check and by a substep's turn, never by a stage.
+bool idle() {
+    return driver[D_FAULT] != 0 || sleeps();
+}
+
+#endif
+
+#ifdef LIQUID_GRID_STORE
+
+// LiquidState.set_particle: stores value at offset `word` of particle i
+// when it differs from the stored word, and then sets the changed flag
+// when the word is a motion word (design 6.4; rulings R17 and R18: the
+// energy and the solutes ride on the particle and feed nothing in the
+// motion). The flag's word takes an atomic OR of 1 from every invocation
+// that changed a motion word, which is 1 in any order; a particle's words
+// are written by its own invocation alone.
+void set_particle(int i, int word, int value) {
+    int at = i * PARTICLE_WORDS + word;
+    if (particles[at] != value) {
+        particles[at] = value;
+        if (((MOTION_WORD_MASK >> word) & 1) == 1) {
+            atomicOr(changed[flag_word()], 1);
+        }
+    }
 }
 
 #endif

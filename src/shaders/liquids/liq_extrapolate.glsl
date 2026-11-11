@@ -36,18 +36,29 @@
 // The roads (B1): the sum of up to four signed words goes in two words
 // (add64, each word sign-extended) and is divided by orientation by its
 // count, 1 to 4 (div_oriented64); the mean of words fits a word.
+//
+// A substep the solver sleeps through runs no stage (design 6.4): every
+// invocation returns first when idle() holds (liquid_grid.glslinc), before
+// it reads or writes a word of the state.
 
 layout(local_size_x = 16, local_size_y = 16, local_size_z = 1) in;
 
 layout(set = 0, binding = 0, std430) restrict readonly buffer Type { int type[]; };
 layout(set = 0, binding = 1, std430) restrict buffer U { int u[]; };
 layout(set = 0, binding = 2, std430) restrict buffer V { int v[]; };
+layout(set = 0, binding = 3, std430) restrict readonly buffer Scalars {
+    int live; int flag; int spigot_amount; int spigot_energy;
+    int spigot_on; int spigot_x_q; int spigot_y_q; int spigot_vel_x_q; int spigot_vel_y_q;
+    int spigot_substance; int spigot_rate_q; int spigot_carry; int listed;
+} sc;
+layout(set = 0, binding = 4, std430) restrict readonly buffer Driver { int driver[]; };
 
 #include "liquid_math.glslinc"
 // include-hash liquid_math.glslinc 419d95e2795ff7615a136e2e45e03ba8
 #define LIQUID_GRID_TYPE
+#define LIQUID_GRID_DRIVER
 #include "liquid_grid.glslinc"
-// include-hash liquid_grid.glslinc 52d5323fcb9a20a2a3ff1934d3e78d0e
+// include-hash liquid_grid.glslinc bb447c27d30bd8edae635c5b0d0d3e9d
 
 // LiqExtrapolate.candidate: whether a face between cells of types a and b
 // is one the passes may fill, not kept by stage 4 and with no wall side.
@@ -142,6 +153,9 @@ void extrapolate(bool u_lattice, int x, int y, int cols, int rows) {
 // LiqExtrapolate.run: one pass over the u lattice (width + 1 by height)
 // and over the v lattice (width by height + 1)
 void main() {
+    if (idle()) {
+        return;
+    }
     int x = int(gl_GlobalInvocationID.x);
     int y = int(gl_GlobalInvocationID.y);
     int w = k.width;

@@ -28,6 +28,10 @@
 // two words (add64): the same value for any two pressures. Its quotient by
 // 2^INV_RHO_SHIFT fits a signed word (the twin asserts it), and so does the
 // face it is taken from.
+//
+// A substep the solver sleeps through runs no stage (design 6.4): every
+// invocation returns first when idle() holds (liquid_grid.glslinc), before
+// it reads or writes a word of the state.
 
 layout(local_size_x = 16, local_size_y = 16, local_size_z = 1) in;
 
@@ -36,12 +40,19 @@ layout(set = 0, binding = 1, std430) restrict readonly buffer P { int p[]; };
 layout(set = 0, binding = 2, std430) restrict readonly buffer InvRho { int inv_rho[]; };
 layout(set = 0, binding = 3, std430) restrict buffer U { int u[]; };
 layout(set = 0, binding = 4, std430) restrict buffer V { int v[]; };
+layout(set = 0, binding = 5, std430) restrict readonly buffer Scalars {
+    int live; int flag; int spigot_amount; int spigot_energy;
+    int spigot_on; int spigot_x_q; int spigot_y_q; int spigot_vel_x_q; int spigot_vel_y_q;
+    int spigot_substance; int spigot_rate_q; int spigot_carry; int listed;
+} sc;
+layout(set = 0, binding = 6, std430) restrict readonly buffer Driver { int driver[]; };
 
 #include "liquid_math.glslinc"
 // include-hash liquid_math.glslinc 419d95e2795ff7615a136e2e45e03ba8
 #define LIQUID_GRID_TYPE
+#define LIQUID_GRID_DRIVER
 #include "liquid_grid.glslinc"
-// include-hash liquid_grid.glslinc 52d5323fcb9a20a2a3ff1934d3e78d0e
+// include-hash liquid_grid.glslinc bb447c27d30bd8edae635c5b0d0d3e9d
 
 // LiqGradient._loss: what a kept face between the "there" cell (tx, ty)
 // and the "here" cell (hx, hy) loses. A kept face has a TYPE_FLUID side
@@ -73,6 +84,9 @@ int loss(int tx, int ty, int hx, int hy) {
 
 // LiqGradient.run
 void main() {
+    if (idle()) {
+        return;
+    }
     int x = int(gl_GlobalInvocationID.x);
     int y = int(gl_GlobalInvocationID.y);
     int w = k.width;

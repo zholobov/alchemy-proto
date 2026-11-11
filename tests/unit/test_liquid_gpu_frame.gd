@@ -5,8 +5,9 @@ extends RefCounted
 ## Task 17): the one list of LiquidState's arrays that LiquidGpuSolver's
 ## buffers and LiquidParity.compare are both built from, the push constant
 ## block, the upload's refusals, the solver without a device, the parity
-## harness proving itself on states it must tell apart and on a copy that
-## must share nothing (as the static guards prove themselves on fixtures),
+## harness proving itself on states it must tell apart, on a copy that
+## must share nothing and on a twin's copy that must drive as its
+## original does (as the static guards prove themselves on fixtures),
 ## the tests' error counter and the integration runner's SKIP accounting
 ## and its list. The shader loader's tests are test_liquid_shaders.gd and
 ## the dispatch plan's test_liquid_dispatch_plan.gd (both were here until
@@ -35,6 +36,8 @@ static func run_tests() -> Array:
 		_test_parity_pattern_state_distinct(),
 		_test_parity_compare_first_difference(),
 		_test_parity_copy_shares_nothing(),
+		_test_parity_differing_names(),
+		_test_parity_twin_copy_drives_alike(),
 		_test_parity_device_or_skip_result(),
 		_test_integration_runner_counts_skips(),
 		_test_integration_runner_lists_every_test(),
@@ -180,9 +183,10 @@ static func _test_scratch_rows_no_state() -> Dictionary:
 
 
 static func _test_push_words_layout() -> Dictionary:
-	## The push constant block (design 13: the builder's; plan Task 17): the
-	## constants every stage reads as 28 int32 words in a fixed order, the
-	## order of the GLSL block in LiquidGpuSolver's header: the shape (width,
+	## The push constant block (design 13: the builder's; plan Tasks 17 and
+	## 20): the constants every stage reads as 32 int32 words in a fixed
+	## order, the order of the GLSL block in LiquidGpuSolver's header: the
+	## shape (width,
 	## height, sub_cap, capacity), the run seed as its low and high words
 	## (FixedMath.hash32 folds 64-bit words, a GLSL word holds 32), the
 	## substep's laws (SUBSTEPS_PER_TICK, VEL_CAP_Q, GRAVITY_SUBSTEP_Q,
@@ -190,17 +194,26 @@ static func _test_push_words_layout() -> Dictionary:
 	## P_SETTLE_Q, VISC_RATE_DEN, FLIP_NUM, FLIP_DEN, REST_SPEED_Q and the
 	## cell world's LIQ_MIN_Q), the spigot's (SPAWN_AMOUNT_Q, SPIGOT_SPREAD_Q
 	## and the cell world's T_AMBIENT_Q), the boundary's (MERGE_SLOTS,
-	## MERGE_ABOVE, SPLIT_BELOW, SPLIT_OFFSET_Q) and two zero words that
-	## round the block to a multiple of 16 bytes: 28 words, 112 bytes, under
-	## the 128 bytes every Vulkan device grants a push constant block. The
-	## values are LiquidConstants' own (test_liquid_constants.gd pins each),
-	## so a re-pinned constant reaches the block with no edit here; this
-	## test pins the order. For a 3x2 grid of 9 ids, capacity 96, and the
-	## seed 2^32 + 2 the first six words are 3, 2, 9, 96, 2, 1; the seed -2
-	## (all ones but the lowest bit) gives the words -2 and -1, and 2^31 the
-	## pattern of 2^31 in a signed word, -2147483648, over 0. Break: swap
-	## two constants, drop the padding (26 words, 104 bytes, not a multiple
-	## of 16), or pass the seed's low word twice.
+	## MERGE_ABOVE, SPLIT_BELOW, SPLIT_OFFSET_Q) and the six words a
+	## dispatch sets in its own copy (plan Task 20: the part of a stage
+	## file, whether the substep may be slept through, the particle slots
+	## its dispatches cover, the substep's index, and the tick's low and
+	## high words), 0 in the solver's block: 32 words, 128 bytes, a multiple
+	## of 16 and the 128 bytes every Vulkan device grants a push constant
+	## block, so the block is full. The values are LiquidConstants' own
+	## (test_liquid_constants.gd pins each), so a re-pinned constant reaches
+	## the block with no edit here; this test pins the order, and the words
+	## a dispatch sets by the solver's constants: PUSH_PART_WORD 26,
+	## PUSH_SKIP_WORD 27, PUSH_LIVE_WORD 28, PUSH_SUBSTEP_WORD 29,
+	## PUSH_TICK_LO_WORD 30 and PUSH_TICK_HI_WORD 31, the places of the
+	## fields part, skip_enabled, live, substep, tick_lo and tick_hi in
+	## PUSH_FIELDS. For a 3x2 grid of 9 ids, capacity 96, and the seed 2^32
+	## + 2 the first six words are 3, 2, 9, 96, 2, 1; the seed -2 (all ones
+	## but the lowest bit) gives the words -2 and -1, and 2^31 the pattern
+	## of 2^31 in a signed word, -2147483648, over 0. Break: swap two
+	## constants, drop a word (31 words, 124 bytes, not a multiple of 16),
+	## pass the seed's low word twice, or set the substep's index where
+	## the stages read the slots covered.
 	var words := LiquidGpuSolver.push_words(3, 2, 9, 96, (1 << 32) + 2)
 	var expected := PackedInt32Array([3, 2, 9, 96, 2, 1,
 		LiquidConstants.SUBSTEPS_PER_TICK, LiquidConstants.VEL_CAP_Q, LiquidConstants.GRAVITY_SUBSTEP_Q,
@@ -209,16 +222,22 @@ static func _test_push_words_layout() -> Dictionary:
 		LiquidConstants.FLIP_NUM, LiquidConstants.FLIP_DEN, LiquidConstants.REST_SPEED_Q, CellWorld.LIQ_MIN_Q,
 		LiquidConstants.SPAWN_AMOUNT_Q, LiquidConstants.SPIGOT_SPREAD_Q, CellWorld.T_AMBIENT_Q,
 		LiquidConstants.MERGE_SLOTS, LiquidConstants.MERGE_ABOVE, LiquidConstants.SPLIT_BELOW, LiquidConstants.SPLIT_OFFSET_Q,
-		0, 0])
+		0, 0, 0, 0, 0, 0])
 	var negative := LiquidGpuSolver.push_words(3, 2, 9, 96, -2)
 	var high_bit := LiquidGpuSolver.push_words(3, 2, 9, 96, 1 << 31)
 	var seeds: Array[int] = []
-	if negative.size() == 28 and high_bit.size() == 28:
+	if negative.size() == 32 and high_bit.size() == 32:
 		seeds = [negative[4], negative[5], high_bit[4], high_bit[5]]
 	var bytes := words.to_byte_array().size()
-	var ok := words == expected and words.size() == 28 and bytes == 112 and bytes % 16 == 0 and bytes <= 128 and seeds == [-2, -1, -2147483648, 0]
-	var msg := "expected the 28 words %s (112 bytes, a multiple of 16, at most 128) and the seed words of -2 and 2^31 = [-2, -1, -2147483648, 0]; got %d words %s (%d bytes), seed words %s" % [
-		str(expected), words.size(), str(words), bytes, str(seeds)]
+	var fields := LiquidGpuSolver.PUSH_FIELDS
+	var set_by_a_dispatch: Array[int] = [fields.find("part"), fields.find("skip_enabled"), fields.find("live"), fields.find("substep"),
+		fields.find("tick_lo"), fields.find("tick_hi")]
+	var set_words: Array[int] = [LiquidGpuSolver.PUSH_PART_WORD, LiquidGpuSolver.PUSH_SKIP_WORD, LiquidGpuSolver.PUSH_LIVE_WORD,
+		LiquidGpuSolver.PUSH_SUBSTEP_WORD, LiquidGpuSolver.PUSH_TICK_LO_WORD, LiquidGpuSolver.PUSH_TICK_HI_WORD]
+	var ok := (words == expected and words.size() == 32 and bytes == 128 and bytes % 16 == 0 and bytes <= 128 and seeds == [-2, -1, -2147483648, 0]
+		and set_by_a_dispatch == [26, 27, 28, 29, 30, 31] and set_words == set_by_a_dispatch and fields.size() == 32)
+	var msg := "expected the 32 words %s (128 bytes, a multiple of 16, at most 128), the seed words of -2 and 2^31 = [-2, -1, -2147483648, 0] and the fields part, skip_enabled, live, substep, tick_lo and tick_hi at the words 26 to 31, the solver's six constants; got %d words %s (%d bytes), seed words %s, the fields at %s and the constants %s" % [
+		str(expected), words.size(), str(words), bytes, str(seeds), str(set_by_a_dispatch), str(set_words)]
 	return H.result("gpu_push_words_layout", ok, msg)
 
 
@@ -300,9 +319,11 @@ static func _test_upload_refusals() -> Dictionary:
 static func _neutral(g: LiquidGpuSolver) -> Array[int]:
 	## What a solver without a device answers, as [available, the download
 	## is null, the hash, the save's size, live, the readback is null, the
-	## three counters, the layer's bytes].
+	## three counters, the layer's bytes, the verdict, the length of the
+	## range's fault, the dispatches recorded].
 	return [1 if g.available() else 0, 1 if g.download_state() == null else 0, g.state_hash(), g.save().size(), g.live_count(),
-		1 if g.readback() == null else 0, g.substeps_run(), g.substeps_skipped(), g.readbacks_run(), g.layer_bytes().size()]
+		1 if g.readback() == null else 0, g.substeps_run(), g.substeps_skipped(), g.readbacks_run(), g.layer_bytes().size(),
+		1 if g.read_verdict() else 0, g.range_fault().length(), g.dispatches_recorded()]
 
 
 static func _test_no_device_noop() -> Dictionary:
@@ -310,14 +331,16 @@ static func _test_no_device_noop() -> Dictionary:
 	## GPU) the solver is not available and every method is a no-op (plan
 	## Task 17): nothing is created, nothing errors, and what returns a
 	## value returns the neutral one, null for a state or a readback, 0 for
-	## the hash and the counters, an empty save and an empty layer. Read on
+	## the hash and the counters, an empty save and an empty layer, false
+	## for the verdict, "" for the range's fault and no dispatch recorded.
+	## Read on
 	## a solver never set up, which has no device whatever the run, before
 	## and after the calls that return nothing (upload_state, set_obstacles,
 	## load, apply, run_substeps, run_stage, run_jacobi, cleanup), and on a
 	## solver set up in this run: available() then equals whether the run
 	## can make a device (false in the headless suite), and without one the
 	## answers are the same neutral ones, the push constant block alone
-	## being there (28 words, 112 bytes: it is the shape's, not the
+	## being there (32 words, 128 bytes: it is the shape's, not the
 	## device's). And nothing is logged: an ErrorCounter registered around
 	## every call keeps no line, so a method that fell through to the base
 	## class's error, or reached for the device and stopped on a null
@@ -337,6 +360,7 @@ static func _test_no_device_noop() -> Dictionary:
 	bare.apply(LiquidEdits.new(), no_spawns, {}, 0)
 	bare.run_substeps(0, 2)
 	bare.run_stage("liq_jacobi")
+	bare.run_stage("liq_spigot", 3)
 	bare.run_jacobi(3)
 	bare.cleanup()
 	var after := _neutral(bare)
@@ -357,10 +381,10 @@ static func _test_no_device_noop() -> Dictionary:
 		set_up = _neutral(g)
 	g.cleanup()
 	OS.remove_logger(counter)
-	var neutral: Array[int] = [0, 1, 0, 0, 0, 1, 0, 0, 0, 0]
-	var ok := (before == neutral and after == neutral and bare_push == 0 and available == exists and push == 112
+	var neutral: Array[int] = [0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0]
+	var ok := (before == neutral and after == neutral and bare_push == 0 and available == exists and push == 128
 		and (available or set_up == neutral) and not g.available() and counter.count() == 0)
-	var msg := "expected [available, null download, hash, save size, live, null readback, substeps run, skipped, readbacks, layer bytes] = %s for a solver never set up, before and after the calls, with no push block; available() equal to whether the run has a device (%s), a push block of 112 bytes and the same answers without one; and nothing logged; got %s and %s, push %d, available %s, push %d, %s, logged %s" % [
+	var msg := "expected [available, null download, hash, save size, live, null readback, substeps run, skipped, readbacks, layer bytes, verdict, the range fault's length, dispatches recorded] = %s for a solver never set up, before and after the calls, with no push block; available() equal to whether the run has a device (%s), a push block of 128 bytes and the same answers without one; and nothing logged; got %s and %s, push %d, available %s, push %d, %s, logged %s" % [
 		str(neutral), str(exists), str(before), str(after), bare_push, str(available), push, str(set_up), str(counter.logged())]
 	return H.result("gpu_no_device_noop", ok, msg)
 
@@ -597,6 +621,108 @@ static func _test_parity_copy_shares_nothing() -> Dictionary:
 	var msg := "expected the copy of a pattern state to compare equal, a word flipped in each of the copy's %d arrays to be seen in the copy and not in the original, and the copy's live, flag and spigot changed with the original still equal to a second pattern state; got `%s`, arrays shared with the original %s, flips not seen in the copy %s, the original after the scalars `%s`" % [
 		rows.size(), equal_at_first, str(shared), str(unseen), scalars]
 	return H.result("parity_copy_shares_nothing", ok, msg)
+
+
+static func _test_parity_differing_names() -> Dictionary:
+	## The harness's list of where two states differ (plan Task 20: the
+	## two-substep clause reads by which words a second substep tells):
+	## LiquidParity.differing names every scalar and every array of the one
+	## list in which two states of one shape differ, in compare's order,
+	## the spigot's fields as spigot.<key>, and nothing where compare reads
+	## "equal". On two pattern states of one seed (3x2, 2 ids, 5 particles,
+	## 7 listed): nothing; then b's flag turned, its spigot's carry raised,
+	## a word of its particles and of its p flipped: ["flag",
+	## "spigot.carry", "particles", "p"], whatever order the changes were
+	## made in. Break: stop at the first difference (one name), leave the
+	## spigot's fields out, or name an array that is equal.
+	var a := LiquidParity.pattern_state(3, 2, 2, 5, 7, 11)
+	var b := LiquidParity.pattern_state(3, 2, 2, 5, 7, 11)
+	var none := LiquidParity.differing(a, b)
+	b.p[2] ^= 1
+	b.particles[0] ^= 1
+	b.spigot["carry"] = int(b.spigot["carry"]) + 1
+	b.flag = 1 - b.flag
+	var got := LiquidParity.differing(a, b)
+	var expected := PackedStringArray(["flag", "spigot.carry", "particles", "p"])
+	var ok := none.is_empty() and got == expected and LiquidParity.compare(a, b) != "equal"
+	var msg := "expected no name for two equal states and %s after the four changes; got %s and %s" % [str(expected), str(none), str(got)]
+	return H.result("parity_differing_names", ok, msg)
+
+
+static func _driver_of(twin: LiquidTwinSolver) -> Array[int]:
+	## A twin's counts and its flag: [substeps run, skipped, flag].
+	return [twin.substeps_run(), twin.substeps_skipped(), twin.state.flag]
+
+
+static func _test_parity_twin_copy_drives_alike() -> Dictionary:
+	## The copy of a twin solver the tick parity drives beside the device
+	## (plan Task 20): LiquidParity.twin_copy gives a twin whose state is a
+	## copy (copy_of) and whose substep driver stands where the original's
+	## does, its run seed, its tick, its verdict, its wake, its counts and
+	## its skip switch (LiquidParity.TWIN_DRIVER), so that the copy runs
+	## the substeps the original would and shares nothing with it. A 4x4
+	## twin with the wall ring and one water particle of SPAWN_AMOUNT_Q at
+	## the centre of cell (1, 1), falling (changed_flag_fixed_point's
+	## fixture), run one substep: 1 run, 0 skipped, flag 1, awake. Its copy
+	## and it then run the substep 1 each, apart: both read 2 run and 0
+	## skipped with equal states, and the copy's run left the original's
+	## state as it was until its own. Then the driver's fields one by one:
+	## an empty twin run one substep is asleep (1 run), and its copy skips
+	## the next call (1 run, 1 skipped) as it does; a copy taken after
+	## set_obstacles changed the mask runs it (2 run); a copy of a twin
+	## whose skip is off runs it too (2 run); and a twin loaded at tick 9
+	## hands the tick to its copy (the save of the copy reads 9). Break:
+	## share the state (the original moves with the copy), leave the
+	## verdict, the wake, the skip switch, the tick or a count out of the
+	## copy.
+	var falling := LiquidTwinSolver.new()
+	falling.setup(4, 4, L.props(), 1)
+	falling.state.obstacle = L.state(4, 4).obstacle
+	L.add(falling.state, FixedMath.POS_ONE * 3 / 2, FixedMath.POS_ONE * 3 / 2, 0, 0, H.WATER, LiquidConstants.KIND_LIQUID,
+		LiquidConstants.SPAWN_AMOUNT_Q, 0)
+	falling.run_substeps(0, 1)
+	var copy := LiquidParity.twin_copy(falling)
+	var at_copy := LiquidParity.compare(falling.state, copy.state)
+	var kept := LiquidParity.copy_of(falling.state)
+	copy.run_substeps(1, 1)
+	var original_kept := LiquidParity.compare(kept, falling.state)
+	var copy_moved := LiquidParity.compare(kept, copy.state) != "equal"
+	falling.run_substeps(1, 1)
+	var alike := LiquidParity.compare(falling.state, copy.state)
+	var got: Array[int] = []
+	got.append_array(_driver_of(falling))
+	got.append_array(_driver_of(copy))
+	var asleep := LiquidTwinSolver.new()
+	asleep.setup(4, 4, L.props(), 1)
+	asleep.state.obstacle = L.state(4, 4).obstacle
+	asleep.run_substeps(0, 1)
+	var sleeper := LiquidParity.twin_copy(asleep)
+	sleeper.run_substeps(1, 1)
+	got.append_array(_driver_of(sleeper))
+	var mask := asleep.state.obstacle.duplicate()
+	mask[5] = 1
+	asleep.set_obstacles(mask)
+	var woken := LiquidParity.twin_copy(asleep)
+	woken.run_substeps(1, 1)
+	got.append_array(_driver_of(woken))
+	var unskipped := LiquidTwinSolver.new()
+	unskipped.setup(4, 4, L.props(), 1)
+	unskipped.state.obstacle = L.state(4, 4).obstacle
+	unskipped.skip_enabled = false
+	unskipped.run_substeps(0, 1)
+	var runner := LiquidParity.twin_copy(unskipped)
+	runner.run_substeps(1, 1)
+	got.append_array(_driver_of(runner))
+	var saved := asleep.save()
+	saved["tick"] = 9
+	asleep.load(saved)
+	var tick: int = LiquidParity.twin_copy(asleep).save()["tick"]
+	got.append(tick)
+	var expected: Array[int] = [2, 0, 0, 2, 0, 0, 1, 1, 1, 2, 0, 0, 2, 0, 0, 9]
+	var ok := at_copy == "equal" and original_kept == "equal" and copy_moved and alike == "equal" and got == expected
+	var msg := "expected the copy equal to the falling twin, the original as it was while the copy ran and equal to it after its own substep, and [run, skipped, flag] of the falling twin, its copy, the sleeper's copy, the woken copy and the copy with the skip off, then the copy's tick = %s; got `%s`, `%s`, the copy moved %s, `%s`, %s" % [
+		str(expected), at_copy, original_kept, str(copy_moved), alike, str(got)]
+	return H.result("parity_twin_copy_drives_alike", ok, msg)
 
 
 static func _test_parity_device_or_skip_result() -> Dictionary:

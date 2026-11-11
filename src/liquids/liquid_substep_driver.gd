@@ -1,0 +1,233 @@
+class_name LiquidSubstepDriver
+extends RefCounted
+## The CPU's side of the GPU solver's substep driver (liquids design
+## 2026-11-02, sections 5, 6.4 and 6.7; exact P5; plan Task 20): what
+## LiquidGpuSolver holds on the main thread to drive the substeps it
+## records without reading the device, and the layout of the words the
+## device holds for the same driver. Pure bookkeeping, no device: the
+## solver writes and reads the words this class names.
+##
+## The twin's driver (LiquidTwinSolver.run_substeps) decides at every
+## substep: it is skipped, and the rest of the call with it, when
+## `skip_enabled and _asleep and not _woken and not on`; a substep that
+## runs sets _asleep from its flag, clears _woken and counts itself. On
+## the GPU a call records all of its substeps before any of them runs, so
+## the verdict of a substep is known to the device alone and the same
+## rule is read in two places:
+##   - on the device, within a call. The driver's words are a buffer of
+##     the solver's, `driver`, WORDS int32 words: D_ASLEEP and D_WOKEN are
+##     the twin's _asleep and _woken, held as such (never read from a
+##     word of the state: an uploaded state's changed words may be
+##     anything). Every stage of a substep returns at once when the
+##     substep is slept through (liquid_grid.glslinc: sleeps, idle), and
+##     the substep's last dispatch, the turn (liq_turn.glsl), writes the
+##     verdict, clears the wake, turns the flag and counts the substep in
+##     D_RUN, or counts it in D_SKIPPED when it was slept through. The
+##     words a stage's test reads are written by the turn and by the CPU
+##     between calls, never by a stage, so every stage of a substep reads
+##     one answer;
+##   - on the CPU, across calls (skips_call). A call is not dispatched at
+##     all when the CPU knows the solver asleep, not woken and the spigot
+##     off. It knows the wake exactly (it sets it, and a call it recorded
+##     has consumed it) and the verdict from the last time it read the
+##     words (take_words; the boundary's readback will feed it, plan Task
+##     21): a call that was recorded ran substeps whose verdict the CPU
+##     has not read, so its verdict is unknown and the next call is
+##     recorded, the device deciding. The substeps of a call skipped here
+##     are counted here (skipped_here) and added to the device's count.
+## An upload sets the device's two words as the twin's driver has them
+## (take_state, upload_words): a fresh twin is awake and not woken.
+##
+## The live count (design 5: "the CPU knows the live count from the
+## readback"; the review of Task 18's M2). A dispatch over the particles
+## covers the slots the CPU counts, so a count that is too small would
+## leave particles out. The spigot appends on the device, inside the
+## substeps; the CPU follows it by the twin's own law (spawned,
+## lives_of_call: the spigot's rate and carry are words the CPU gave the
+## device, and a spigot that is on runs every substep), so its count is
+## the device's after every call without a readback. Should the two part
+## all the same (a word written behind the solver's back), the device
+## does not run on: the call's opening check (liq_turn.glsl, part 0) sets
+## D_FAULT when the device holds more particles than the call's
+## dispatches cover, the spigot's stage appends nothing it is not covered
+## for and marks D_SPAWN_REFUSED, which the turn makes a fault, and every
+## stage of every substep returns at once while D_FAULT is set. The fault
+## is the CPU's to read (take_words returns it in words) and to clear by
+## an upload.
+
+## The words of the device's driver buffer.
+const WORDS := 8
+const D_ASLEEP := 0
+const D_WOKEN := 1
+const D_FAULT := 2
+const D_SPAWN_REFUSED := 3
+const D_RUN_LO := 4
+const D_RUN_HI := 5
+const D_SKIPPED_LO := 6
+const D_SKIPPED_HI := 7
+## The words an upload writes: the verdict, the wake, and the fault and
+## the spigot's mark cleared. The counters count since setup and stay.
+const UPLOAD_WORDS := 4
+## The fault's bits: the device held more particles than the dispatches
+## of a call covered; the spigot would have appended more than they did.
+const FAULT_LIVE := 1
+const FAULT_SPAWN := 2
+
+## The twin's test switch of P5: false runs every substep whatever the
+## verdict.
+var skip_enabled := true
+## The CPU's copy of the live count: the slots the particle dispatches
+## cover.
+var live := 0
+## The CPU's copy of the spigot's on, rate and carry, the three words the
+## spawn count follows from.
+var spigot_on := false
+var spigot_rate := 0
+var spigot_carry := 0
+## The twin's _woken, exactly: the CPU sets it, and a recorded call has
+## run a substep and cleared it.
+var woken := false
+## The twin's _asleep as the CPU last read it, and whether that is still
+## the device's: false after a call was recorded.
+var asleep := false
+var asleep_known := true
+## The substeps of the calls the CPU skipped without a dispatch.
+var skipped_here := 0
+
+
+static func spawned(rate: int, carry: int) -> PackedInt32Array:
+	## What one substep of a spigot that is on appends and the carry it
+	## leaves, [count, carry], by LiqSpigot.run's law: total = rate + carry,
+	## amount = total / SUBSTEPS_PER_TICK, the carry total - amount *
+	## SUBSTEPS_PER_TICK, and amount / SPAWN_AMOUNT_Q particles of the spawn
+	## amount with one more for a remainder. driver_spawn_law_matches_twin
+	## holds it to the twin's stage at every carry.
+	var total := rate + carry
+	var amount := total / LiquidConstants.SUBSTEPS_PER_TICK
+	var full := amount / LiquidConstants.SPAWN_AMOUNT_Q
+	var count := full + (1 if amount - full * LiquidConstants.SPAWN_AMOUNT_Q > 0 else 0)
+	return PackedInt32Array([count, total - amount * LiquidConstants.SUBSTEPS_PER_TICK])
+
+
+func take_state(s: LiquidState, p_asleep: bool, p_woken: bool) -> void:
+	## The driver after an upload of s whose twin's driver is asleep or not
+	## and woken or not: the live count and the spigot's three words are
+	## the state's, the verdict and the wake the ones given, known.
+	live = s.live
+	spigot_on = s.spigot["on"]
+	spigot_rate = s.spigot["rate_q"]
+	spigot_carry = s.spigot["carry"]
+	asleep = p_asleep
+	asleep_known = true
+	woken = p_woken
+
+
+func take_scalars(p_live: int, p_on: bool, p_rate: int, p_carry: int) -> void:
+	## The live count and the spigot's three words as read back from the
+	## device's scalars.
+	live = p_live
+	spigot_on = p_on
+	spigot_rate = p_rate
+	spigot_carry = p_carry
+
+
+func wake() -> void:
+	## The twin's _woken = true: the next substep runs whatever the verdict.
+	woken = true
+
+
+func take_verdict(p_asleep: bool) -> void:
+	## The verdict as just read from the device.
+	asleep = p_asleep
+	asleep_known = true
+
+
+func skips_call() -> bool:
+	## Whether a call is skipped without a dispatch: the twin's test, on a
+	## verdict the CPU knows.
+	return skip_enabled and asleep_known and asleep and not woken and not spigot_on
+
+
+func skip_call(count: int) -> void:
+	## Counts the substeps of a call that was skipped without a dispatch.
+	skipped_here += count
+
+
+func lives_of_call(count: int) -> PackedInt32Array:
+	## The live count after the spawn of each of the `count` substeps of a
+	## call, each the slots that substep's particle dispatches cover: the
+	## count as it stands with the spigot off, and with it on the count
+	## grown by the law (spawned) from the rate and the carry as they
+	## stand. Nothing of the driver changes: call_recorded does that.
+	var lives := PackedInt32Array()
+	var at := live
+	var carry := spigot_carry
+	for _k in range(count):
+		if spigot_on:
+			var step := spawned(spigot_rate, carry)
+			at += step[0]
+			carry = step[1]
+		lives.append(at)
+	return lives
+
+
+func call_recorded(count: int) -> void:
+	## The driver after a call of `count` substeps was recorded: the live
+	## count and the carry moved on by the law (spawn_recorded), the wake
+	## consumed and the verdict unknown until the words are read
+	## (turn_recorded).
+	spawn_recorded(count)
+	turn_recorded()
+
+
+func spawn_recorded(count: int) -> void:
+	## The live count and the carry after the spigot's stage of `count`
+	## substeps was recorded: moved on by the law (spawned) while the
+	## spigot is on, as they stand while it is off.
+	for _k in range(count):
+		if spigot_on:
+			var step := spawned(spigot_rate, spigot_carry)
+			live += step[0]
+			spigot_carry = step[1]
+
+
+func turn_recorded() -> void:
+	## The driver after a substep's turn was recorded: the wake is consumed
+	## (a woken solver's next substep runs, and a substep that runs clears
+	## the wake) and the verdict is the device's alone until its words are
+	## read.
+	woken = false
+	asleep_known = false
+
+
+func upload_words() -> PackedInt32Array:
+	## The first UPLOAD_WORDS words of the device's driver buffer as an
+	## upload writes them: the verdict, the wake, no fault, no mark.
+	return PackedInt32Array([1 if asleep else 0, 1 if woken else 0, 0, 0])
+
+
+func take_words(words: PackedInt32Array) -> String:
+	## Takes the device's driver words as read back: the verdict and the
+	## wake become the driver's, known. Returns "" when the device holds no
+	## fault, else the fault in words, its sentences joined by "; ".
+	take_verdict(words[D_ASLEEP] != 0)
+	woken = words[D_WOKEN] != 0
+	var faults := PackedStringArray()
+	if words[D_FAULT] & FAULT_LIVE != 0:
+		faults.append("the device holds more particles than the dispatches covered")
+	if words[D_FAULT] & FAULT_SPAWN != 0:
+		faults.append("the spigot would have appended more particles than the dispatches covered")
+	return "; ".join(faults)
+
+
+static func substeps_run(words: PackedInt32Array) -> int:
+	## The substeps the device ran since setup: the counter's two words
+	## joined.
+	return LiquidMath.to_i64(words[D_RUN_HI], words[D_RUN_LO])
+
+
+func substeps_skipped(words: PackedInt32Array) -> int:
+	## The substeps skipped since setup: those the device slept through,
+	## the counter's two words joined, and those of the calls the CPU did
+	## not dispatch.
+	return LiquidMath.to_i64(words[D_SKIPPED_HI], words[D_SKIPPED_LO]) + skipped_here

@@ -30,6 +30,10 @@
 // the words of its own faces and cell, and what it reads, the sums of the
 // dispatches before it, no invocation of this dispatch writes (fill_all is
 // written in part 0 and read in part 1, two dispatches).
+//
+// A substep the solver sleeps through runs no stage (design 6.4): every
+// invocation returns first when idle() holds (liquid_grid.glslinc), before
+// it reads or writes a word of the state.
 
 layout(local_size_x = 16, local_size_y = 16, local_size_z = 1) in;
 
@@ -54,11 +58,18 @@ layout(set = 0, binding = 17, std430) restrict buffer Mass { int mass[]; };
 layout(set = 0, binding = 18, std430) restrict buffer Rho { int rho[]; };
 layout(set = 0, binding = 19, std430) restrict buffer InvRho { int inv_rho[]; };
 layout(set = 0, binding = 20, std430) restrict buffer Type { int type[]; };
+layout(set = 0, binding = 21, std430) restrict readonly buffer Scalars {
+    int live; int flag; int spigot_amount; int spigot_energy;
+    int spigot_on; int spigot_x_q; int spigot_y_q; int spigot_vel_x_q; int spigot_vel_y_q;
+    int spigot_substance; int spigot_rate_q; int spigot_carry; int listed;
+} sc;
+layout(set = 0, binding = 22, std430) restrict readonly buffer Driver { int driver[]; };
 
 #include "liquid_math.glslinc"
 // include-hash liquid_math.glslinc 419d95e2795ff7615a136e2e45e03ba8
+#define LIQUID_GRID_DRIVER
 #include "liquid_grid.glslinc"
-// include-hash liquid_grid.glslinc 52d5323fcb9a20a2a3ff1934d3e78d0e
+// include-hash liquid_grid.glslinc bb447c27d30bd8edae635c5b0d0d3e9d
 
 // LiqNormalise._faces for one face: the oriented quotient of the two words
 // by the weight sum, 0 where the sum is 0.
@@ -131,6 +142,9 @@ void density(int x, int y) {
 }
 
 void main() {
+    if (idle()) {
+        return;
+    }
     int x = int(gl_GlobalInvocationID.x);
     int y = int(gl_GlobalInvocationID.y);
     if (x > k.width || y > k.height) {

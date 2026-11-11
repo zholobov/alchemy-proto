@@ -21,6 +21,10 @@
 // writes its own cell's div alone and reads its four faces, its own fill
 // and the fill_liquid and mask of the cell above, none of which this
 // dispatch writes.
+//
+// A substep the solver sleeps through runs no stage (design 6.4): every
+// invocation returns first when idle() holds (liquid_grid.glslinc), before
+// it reads or writes a word of the state.
 
 layout(local_size_x = 16, local_size_y = 16, local_size_z = 1) in;
 
@@ -31,11 +35,18 @@ layout(set = 0, binding = 3, std430) restrict readonly buffer FillAll { int fill
 layout(set = 0, binding = 4, std430) restrict readonly buffer FillLiquid { int fill_liquid[]; };
 layout(set = 0, binding = 5, std430) restrict readonly buffer Obstacle { int obstacle[]; };
 layout(set = 0, binding = 6, std430) restrict buffer Div { int div[]; };
+layout(set = 0, binding = 7, std430) restrict readonly buffer Scalars {
+    int live; int flag; int spigot_amount; int spigot_energy;
+    int spigot_on; int spigot_x_q; int spigot_y_q; int spigot_vel_x_q; int spigot_vel_y_q;
+    int spigot_substance; int spigot_rate_q; int spigot_carry; int listed;
+} sc;
+layout(set = 0, binding = 8, std430) restrict readonly buffer Driver { int driver[]; };
 
 #include "liquid_math.glslinc"
 // include-hash liquid_math.glslinc 419d95e2795ff7615a136e2e45e03ba8
+#define LIQUID_GRID_DRIVER
 #include "liquid_grid.glslinc"
-// include-hash liquid_grid.glslinc 52d5323fcb9a20a2a3ff1934d3e78d0e
+// include-hash liquid_grid.glslinc bb447c27d30bd8edae635c5b0d0d3e9d
 
 // LiqDivergence.at_free_surface: cell c lies in the top row, or the cell
 // directly above it is not an obstacle and holds liquid and sediment under
@@ -66,6 +77,9 @@ int correction(int c, int stiffness) {
 
 // LiqDivergence.run
 void main() {
+    if (idle()) {
+        return;
+    }
     int x = int(gl_GlobalInvocationID.x);
     int y = int(gl_GlobalInvocationID.y);
     int w = k.width;

@@ -1,11 +1,12 @@
 class_name LiquidDispatchPlan
 extends RefCounted
 ## The GPU solver's dispatch plan (liquids design 2026-11-02, sections 6.1,
-## 6.3 and 13; exact S1 and S2; plan Tasks 18 and 19, and Task 18's fix
-## round 1 of 2026-11-11, when the plan left liquid_gpu_solver.gd for a
-## file of its own): which stage files there are, which stages of a
-## substep are built and in what order, the dispatches each stage is made
-## of and the workgroups each dispatch covers. Static and without a
+## 6.3, 6.4, 6.7 and 13; exact S1 and S2; plan Tasks 18 to 20, and Task
+## 18's fix round 1 of 2026-11-11, when the plan left liquid_gpu_solver.gd
+## for a file of its own): which stage files there are, which stages a
+## substep runs and in what order, the dispatches each stage is made of,
+## the dispatches of a whole substep and of a call's opening, and the
+## workgroups each dispatch covers. Static and without a
 ## device: LiquidGpuSolver records what this class lists, and the unit
 ## suite reads it headless (tests/unit/test_liquid_dispatch_plan.gd).
 ##
@@ -49,7 +50,27 @@ extends RefCounted
 ##                   lattices into the solver's scratch (the twin's copies
 ##                   taken before any write), part 1 updates the faces
 ##                   from the copies.
-## A dispatch covers the nodes of the grid (OVER_NODES: 16 by 16 per
+## and five more the rest of a substep (plan Task 20):
+##   liq_g2p         part 0 LiqG2p, stage 13; part 1 LiqBuoyancy, stage
+##                   13b, which ruling R20 added behind stage 13: both are
+##                   a dispatch over the particles that writes a particle's
+##                   own velocity from the grid, with the support
+##                   predicate both read, as liq_p2g holds LiqP2g and
+##                   LiqMass;
+##   liq_advect      LiqAdvect, stage 14;
+##   liq_surface     LiqSurface, stage 15;
+##   liq_spigot      LiqSpigot, the stage that runs first in a substep
+##                   while the spigot is on (SPIGOT): one invocation, a
+##                   serial walk that appends in the twin's order;
+##   liq_turn        the substep driver's two steps, which are no stage of
+##                   the twin's but its driver's code: part 0 the opening
+##                   check of a call (OPEN: the device holds no more
+##                   particles than the call's dispatches cover), part 1
+##                   the substep's turn (TURN: the verdict, the wake
+##                   cleared, the flag turned, the substep counted). One
+##                   invocation each.
+## A substep is substep_rows: the spigot's dispatch when the spigot is on,
+## the stages of SUBSTEP_STAGES, the turn. A dispatch covers the nodes of the grid (OVER_NODES: 16 by 16 per
 ## group over (width + 1) by (height + 1), a node owning the u face, the v
 ## face and the cell of its coordinates where they exist), the particle
 ## slots in use (OVER_PARTICLES: 64 per group over the live count the CPU
@@ -59,12 +80,22 @@ extends RefCounted
 
 ## The stage files, each compiled once at setup.
 const STAGE_FILES: PackedStringArray = ["liq_clear", "liq_cell_lists", "liq_cell_sort", "liq_p2g", "liq_normalise", "liq_wall_zero",
-	"liq_save_vel", "liq_gravity", "liq_divergence", "liq_jacobi", "liq_gradient", "liq_extrapolate", "liq_viscosity"]
-## The stages of a substep that are built, by the name of the twin's class
-## each must equal, in the twin's order (LiquidTwinSolver._run_substep).
+	"liq_save_vel", "liq_gravity", "liq_divergence", "liq_jacobi", "liq_gradient", "liq_extrapolate", "liq_viscosity",
+	"liq_g2p", "liq_advect", "liq_surface", "liq_spigot", "liq_turn"]
+## The stages of a substep, stages 1 to 15 with 3b, 3c and 13b, by the
+## name of the twin's class each must equal, in the twin's order
+## (LiquidTwinSolver._run_substep, after the spigot's stage).
 const SUBSTEP_STAGES: PackedStringArray = ["liq_clear", "liq_cell_lists", "liq_p2g", "liq_normalise", "liq_mass", "liq_density",
 	"liq_wall_zero", "liq_save_vel", "liq_gravity", "liq_divergence", "liq_jacobi", "liq_gradient", "liq_extrapolate", "liq_viscosity",
-	"liq_wall_zero"]
+	"liq_wall_zero", "liq_g2p", "liq_buoyancy", "liq_advect", "liq_surface"]
+## The three steps of a substep's driver that are no stage of
+## SUBSTEP_STAGES, by the names dispatches_of takes: the spigot's stage
+## (LiqSpigot, first in a substep while the spigot is on), the substep's
+## turn (LiquidTwinSolver._run_substep's last lines), and the opening
+## check of a call.
+const SPIGOT := "liq_spigot"
+const TURN := "liq_turn"
+const OPEN := "liq_open"
 ## The local sizes of the stages' workgroups: a grid stage's group is
 ## GRID_GROUP by GRID_GROUP, a stage over particles or entries has
 ## LINE_GROUP in a row.
@@ -94,8 +125,9 @@ static func dispatches_of(stage_name: String) -> Array[Array]:
 	## covers, which uniform set] each, in the order they run; nothing for
 	## a name that is no stage. The names are SUBSTEP_STAGES', each the
 	## stage that must equal the twin's class of that name (liq_wall_zero
-	## is stage 4 and, again, stage 12), and the two halves of
-	## liq_cell_lists that the parity harness runs apart:
+	## is stage 4 and, again, stage 12; liq_buoyancy is part 1 of the file
+	## liq_g2p), the driver's three (SPIGOT, TURN, OPEN), and the two
+	## halves of liq_cell_lists that the parity harness runs apart:
 	## liq_cell_scatter, the four parts of the file liq_cell_lists (the
 	## entries of cell_start zeroed, the particles counted, the prefix sum
 	## by one invocation, the particles scattered), and liq_cell_sort,
@@ -138,6 +170,33 @@ static func dispatches_of(stage_name: String) -> Array[Array]:
 			rows = [["liq_extrapolate", 0, OVER_NODES, SET_DECLARED], ["liq_extrapolate", 1, OVER_NODES, SET_DECLARED]]
 		"liq_viscosity":
 			rows = [["liq_viscosity", 0, OVER_NODES, SET_DECLARED], ["liq_viscosity", 1, OVER_NODES, SET_DECLARED]]
+		"liq_g2p":
+			rows = [["liq_g2p", 0, OVER_PARTICLES, SET_DECLARED]]
+		"liq_buoyancy":
+			rows = [["liq_g2p", 1, OVER_PARTICLES, SET_DECLARED]]
+		"liq_advect":
+			rows = [["liq_advect", 0, OVER_PARTICLES, SET_DECLARED]]
+		"liq_surface":
+			rows = [["liq_surface", 0, OVER_PARTICLES, SET_DECLARED]]
+		SPIGOT:
+			rows = [["liq_spigot", 0, OVER_ONE, SET_DECLARED]]
+		OPEN:
+			rows = [["liq_turn", 0, OVER_ONE, SET_DECLARED]]
+		TURN:
+			rows = [["liq_turn", 1, OVER_ONE, SET_DECLARED]]
+	return rows
+
+
+static func substep_rows(spigot_on: bool) -> Array[Array]:
+	## The dispatches of one substep in the order they run, the twin's
+	## _run_substep: the spigot's stage when the spigot is on, the stages
+	## of SUBSTEP_STAGES, then the turn.
+	var rows: Array[Array] = []
+	if spigot_on:
+		rows.append_array(dispatches_of(SPIGOT))
+	for stage_name in SUBSTEP_STAGES:
+		rows.append_array(dispatches_of(stage_name))
+	rows.append_array(dispatches_of(TURN))
 	return rows
 
 

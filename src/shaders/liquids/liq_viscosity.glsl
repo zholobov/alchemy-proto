@@ -41,6 +41,10 @@
 // is one signed product (mul64, imulExtended) and its quotient by
 // VISC_RATE_DEN * FRAC_ONE, by orientation (div_oriented64), fits a signed
 // word, as does the face it is added to (asserted by the twin).
+//
+// A substep the solver sleeps through runs no stage (design 6.4): every
+// invocation returns first when idle() holds (liquid_grid.glslinc), before
+// it reads or writes a word of the state.
 
 layout(local_size_x = 16, local_size_y = 16, local_size_z = 1) in;
 
@@ -52,12 +56,19 @@ layout(set = 0, binding = 4, std430) restrict buffer U { int u[]; };
 layout(set = 0, binding = 5, std430) restrict buffer V { int v[]; };
 layout(set = 0, binding = 6, std430) restrict buffer USrc { int u_src[]; };
 layout(set = 0, binding = 7, std430) restrict buffer VSrc { int v_src[]; };
+layout(set = 0, binding = 8, std430) restrict readonly buffer Scalars {
+    int live; int flag; int spigot_amount; int spigot_energy;
+    int spigot_on; int spigot_x_q; int spigot_y_q; int spigot_vel_x_q; int spigot_vel_y_q;
+    int spigot_substance; int spigot_rate_q; int spigot_carry; int listed;
+} sc;
+layout(set = 0, binding = 9, std430) restrict readonly buffer Driver { int driver[]; };
 
 #include "liquid_math.glslinc"
 // include-hash liquid_math.glslinc 419d95e2795ff7615a136e2e45e03ba8
 #define LIQUID_GRID_TYPE
+#define LIQUID_GRID_DRIVER
 #include "liquid_grid.glslinc"
-// include-hash liquid_grid.glslinc 52d5323fcb9a20a2a3ff1934d3e78d0e
+// include-hash liquid_grid.glslinc bb447c27d30bd8edae635c5b0d0d3e9d
 
 // LiqViscosity.face_viscosity: the viscosity of the face between the
 // cells of indices a and b, (V_a + V_b) / (W_a + W_b), 0 where the weight
@@ -102,6 +113,9 @@ int gain(int visc, int lap) {
 
 // LiqViscosity.run
 void main() {
+    if (idle()) {
+        return;
+    }
     int x = int(gl_GlobalInvocationID.x);
     int y = int(gl_GlobalInvocationID.y);
     int w = k.width;

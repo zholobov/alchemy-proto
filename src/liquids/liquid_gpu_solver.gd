@@ -1,16 +1,18 @@
 class_name LiquidGpuSolver
 extends LiquidSolver
-## The GPU solver (liquids design 2026-11-02, sections 3, 4, 6.1, 8 and
-## 13; exact S1 to S6, T8; plan Tasks 17 to 19): LiquidSolver over a local
-## RenderingDevice, holding one storage buffer per LiquidState array under
-## the array's name and in the array's int32 layout, so that a GLSL stage
-## reads the words the twin's stage reads, at the same offsets. The frame
-## (plan Task 17) is the buffers, the substance table, the constants, a
-## state going up and coming back, and the hash, the save and the load
-## read through them. The stages (plan Task 18: stages 1 to 7 of a
-## substep, with 3b and 3c; Task 19: stages 8 to 12; Tasks 20 and 21 add
-## the rest) are integer GLSL compute shaders, each bit-equal to its twin
-## class.
+## The GPU solver (liquids design 2026-11-02, sections 3, 4, 6.1, 6.4,
+## 6.7, 8 and 13; exact S1 to S6, P5, T8; plan Tasks 17 to 20):
+## LiquidSolver over a local RenderingDevice, holding one storage buffer
+## per LiquidState array under the array's name and in the array's int32
+## layout, so that a GLSL stage reads the words the twin's stage reads, at
+## the same offsets. The frame (plan Task 17) is the buffers, the
+## substance table, the constants, a state going up and coming back, and
+## the hash, the save and the load read through them. The stages (plan
+## Task 18: stages 1 to 7 of a substep, with 3b and 3c; Task 19: stages 8
+## to 12; Task 20: stages 13 to 15 with 13b, the spigot's stage and the
+## substep's driver; Task 21 adds the boundary) are integer GLSL compute
+## shaders, each bit-equal to its twin class, and run_substeps is the
+## twin's, word for word.
 ##
 ## The device. setup makes the device (RenderingServer.
 ## create_local_rendering_device). A run without one, headless or on a
@@ -39,19 +41,19 @@ extends LiquidSolver
 ## their last build gave them, which a later compaction leaves behind the
 ## live count; the stage that builds the lists sets it), the rest 0. They
 ## are on the device because the stages change them between two
-## readbacks: the spigot appends through an atomic counter on live and
-## keeps its carry and its sums, and the flag turns with every substep
-## run. The shape (SHAPE) is setup's and cell_count follows from it. In
+## readbacks: the spigot's stage appends and moves live, keeps its carry
+## and its sums, and the flag turns with every substep run. The shape
+## (SHAPE) is setup's and cell_count follows from it. In
 ## GLSL:
 ##   buffer Scalars { int live; int flag; int spigot_amount;
 ##       int spigot_energy; int spigot_on; int spigot_x_q; int spigot_y_q;
 ##       int spigot_vel_x_q; int spigot_vel_y_q; int spigot_substance;
 ##       int spigot_rate_q; int spigot_carry; int listed; };
 ##
-## The constants (push_words): 28 int32 words, 112 bytes, a multiple of 16
-## as the device asks and under the 128 bytes every Vulkan device grants a
-## push constant block; push_constants() is the block a stage's dispatch
-## sets. LiquidConstants stays the one place a law quantum is written: a
+## The constants (push_words): 32 int32 words, 128 bytes, a multiple of 16
+## as the device asks and the 128 bytes every Vulkan device grants a push
+## constant block; push_constants() is the block as setup forms it.
+## LiquidConstants stays the one place a law quantum is written: a
 ## re-pinned constant reaches the shaders with no edit to them. In GLSL:
 ##   layout(push_constant, std430) uniform Constants {
 ##       int width; int height; int sub_cap; int capacity;
@@ -62,11 +64,16 @@ extends LiquidSolver
 ##       int flip_num; int flip_den; int rest_speed_q; int liq_min_q;
 ##       int spawn_amount_q; int spigot_spread_q; int t_ambient_q;
 ##       int merge_slots; int merge_above; int split_below;
-##       int split_offset_q; int part; int reserved_1; };
-## as liquid_grid.glslinc declares it for every stage (word 26 is `part`,
-## see the stages below; word 27 is zero). JACOBI_ITERATIONS is not in
-## it: it is the number of dispatches, the CPU's. Four words are left of
-## the 128 bytes for what a dispatch adds (the tick, the substep).
+##       int split_offset_q; int part; int skip_enabled;
+##       int live; int substep; int tick_lo; int tick_hi; };
+## as liquid_grid.glslinc declares it for every stage. The first 26 words
+## are the solver's for its life; the last six are a dispatch's own
+## (DISPATCH_WORDS, _blocks_of): the part of a stage file it runs, whether
+## its substep may be slept through, the particle slots its substep's
+## dispatches cover, the substep's index and the tick's two words (the
+## spigot's draws are keyed by both; design 6.7). JACOBI_ITERATIONS is
+## not in it: it is the number of dispatches, the CPU's. The block is
+## full.
 ##
 ## The state up and back. upload_state writes every array and the scalars
 ## of a LiquidState; upload_refusal says beforehand, in words, why a state
@@ -109,7 +116,17 @@ extends LiquidSolver
 ## not compare them, and the stage that reads them writes every word of
 ## them first, in the dispatch before.
 ##
-## The stages (plan Tasks 18 and 19). A stage file is
+## The driver's words (LiquidSubstepDriver; plan Task 20). One more buffer
+## that is no state, `driver`, eight words: the twin driver's _asleep and
+## _woken, held on the device as such, the fault that halts the substeps
+## with the spigot's mark, and the counts of substeps run and skipped.
+## They are not the state's: an upload sets the first four (the verdict
+## and the wake as the caller gives them, a fresh twin's by default, the
+## fault cleared) and leaves the counters, which count since setup;
+## download_state does not hand them out, and the parity harness reads
+## them through read_verdict, substeps_run and substeps_skipped.
+##
+## The stages (plan Tasks 18 to 20). A stage file is
 ## res://src/shaders/liquids/<name>.glsl (LiquidDispatchPlan.STAGE_FILES),
 ## compiled at setup by LiquidShaders with one pipeline each and one
 ## uniform set, or two for a file whose dispatches exchange two of its
@@ -145,30 +162,67 @@ extends LiquidSolver
 ##
 ## run_stage(name) runs one stage, submitted and waited for, for the
 ## parity harness alone (tests/integration/liquids): the names of the
-## plan's SUBSTEP_STAGES and two parts of the cell lists the harness tells
-## apart, liq_cell_scatter and liq_cell_sort; run_jacobi(iterations), for
+## plan's SUBSTEP_STAGES, the driver's three (the spigot's stage, the
+## turn, the opening check) and two parts of the cell lists the harness
+## tells apart, liq_cell_scatter and liq_cell_sort. A stage run alone
+## never sleeps (its block's skip_enabled is 0): the harness judges a
+## stage on the state it uploaded. run_jacobi(iterations), for
 ## the harness too, runs the pressure solve at a count of sweeps of the
 ## caller's, as the twin's LiqJacobi.run(s, iterations) takes its own.
-## run_substeps(first, count) records the dispatches of `count` substeps,
-## the stages of the plan's SUBSTEP_STAGES in order for each, and submits
-## them once: one submit a call, whatever the count, and no wait. The wait
-## for the device (settle) is taken when the device is next needed, and
-## not by each method that needs it: the device takes nothing between a
-## submit and the wait for it, so the three places where this class
-## touches the device, a write (_write), a read (_read) and a dispatch
-## recorded (_record), each take the wait first when a submit is out (the
-## gate; plan Task 20, the review of Task 18's M9). A method added later
-## reaches the device through one of the three and cannot forget it. The
-## substeps run the
-## stages built so far and nothing else: the spigot's stage, stages 13 to
-## 15, the flag's verdict and flip, the skip and the counters are plan
-## Task 20's. Stage 8 sets changed[flag] where it changes a pressure; the
-## flag's word is the one the state was uploaded with until Task 20 turns
-## it with every substep.
+## run_substeps(first, count) is the twin's (LiquidTwinSolver.
+## run_substeps; design 6.4, exact P5; plan Task 20). It records the
+## call's opening check and then, for each of the `count` substeps, the
+## dispatches of a substep (LiquidDispatchPlan.substep_rows: the spigot's
+## stage when the spigot is on, stages 1 to 15, the turn), and submits
+## them once: one submit a call, whatever the count, and no wait. The
+## twin decides at each substep whether it is skipped; here the call is
+## recorded before any substep runs, so the rule is read in two places,
+## which LiquidSubstepDriver's header sets out: on the device every stage
+## of a substep returns at once when the driver's words say the substep
+## is slept through, and the turn counts it as skipped, so the rest of a
+## call is skipped as the twin skips it; and on the CPU a call is not
+## dispatched at all when the solver is known to be asleep, not woken and
+## the spigot off. What the CPU knows of the verdict it has from the last
+## time it read the driver's words (read_verdict; the boundary's readback
+## will feed it, plan Task 21); a call it recorded leaves the verdict
+## unknown, and the next call is recorded again, the device deciding.
+## The words therefore equal the twin's for any call pattern, one call of
+## twelve, six of two or twelve of one, whether or not the verdict is
+## read between them. skip_enabled is the twin's test switch of that
+## name. substeps_run and substeps_skipped read the device's two
+## counters (and wait for it), the second adding the substeps of the
+## calls the CPU did not dispatch; nothing on the per-frame path reads
+## the device. dispatches_recorded counts the dispatches recorded since
+## setup, on the CPU: what a call costs the device in dispatches, and the
+## proof that a call the CPU skipped cost none.
 ##
-## set_obstacles uploads the mask. The wake of design 6.4 (a changed mask
-## wakes a sleeping solver) is the substep driver's, plan Task 20. apply,
-## readback, the three counters and layer_bytes are not built: with a
+## The live count (LiquidSubstepDriver's header; the review of Task 18's
+## M2). The particle dispatches cover the slots the CPU counts. The
+## spigot appends on the device, and the CPU follows it by the twin's own
+## law, so its count is the device's after every call with no readback.
+## A call whose spawns would pass the capacity is refused before
+## anything is recorded, with an error, and runs nothing (the twin's
+## buffer grows without bound; what a full pool does is the boundary's
+## ruling, plan Task 21). And should the device ever hold more particles
+## than a call's dispatches cover, no stage of that call runs: the
+## opening check sets a fault that every stage reads first, and the next
+## read of the driver's words reports it as an error, takes the device's
+## count and clears it.
+##
+## The wait for the device (settle) is taken when the device is next
+## needed, and not by each method that needs it: the device takes nothing
+## between a submit and the wait for it, so the three places where this
+## class touches the device, a write (_write), a read (_read) and a
+## dispatch recorded (_record), each take the wait first when a submit is
+## out (the gate; plan Task 20, the review of Task 18's M9). A method
+## added later reaches the device through one of the three and cannot
+## forget it.
+##
+## set_obstacles uploads the mask when it differs from the one the device
+## holds and wakes the solver then (design 6.4, 6.8: the twin's rule; the
+## same mask again writes nothing and wakes nothing). The solver keeps a
+## copy of the mask it uploaded, so the comparison reads nothing back.
+## apply, readback, readbacks_run and layer_bytes are not built: with a
 ## device each is the base class's error, never a silent default.
 ##
 ## cleanup frees the stages' uniform sets, pipelines and shaders, every
@@ -183,9 +237,21 @@ const SLOTS_PER_CELL := LiquidConstants.MERGE_ABOVE
 const PARTICLES := "particles"
 const CELL_PARTICLES := "cell_particles"
 const OBSTACLE := "obstacle"
+## The buffer of the substep driver's words (LiquidSubstepDriver), under
+## the name a stage declares it by.
+const DRIVER := "driver"
 ## The word of the push block that selects the part of a stage file a
-## dispatch runs (LiquidDispatchPlan.dispatches_of names the part).
+## dispatch runs (LiquidDispatchPlan.dispatches_of names the part), and
+## the five words after it that a dispatch sets with it (the header's
+## list): whether its substep may be slept through, the particle slots
+## its substep's dispatches cover, the substep's index, and the low and
+## the high word of the tick index.
 const PUSH_PART_WORD := 26
+const PUSH_SKIP_WORD := 27
+const PUSH_LIVE_WORD := 28
+const PUSH_SUBSTEP_WORD := 29
+const PUSH_TICK_LO_WORD := 30
+const PUSH_TICK_HI_WORD := 31
 ## The scalars' buffer, under the name the loader reads a stage's Scalars
 ## block as (one definition, LiquidShaders'), and its words.
 const SCALARS_BUFFER := LiquidShaders.SCALARS_NAME
@@ -204,7 +270,12 @@ const PUSH_FIELDS: PackedStringArray = ["width", "height", "sub_cap", "capacity"
 	"substeps_per_tick", "vel_cap_q", "gravity_substep_q", "weight_shift", "inv_rho_shift", "fluid_fill_q",
 	"density_stiffness_q", "p_settle_q", "visc_rate_den", "flip_num", "flip_den", "rest_speed_q", "liq_min_q",
 	"spawn_amount_q", "spigot_spread_q", "t_ambient_q", "merge_slots", "merge_above", "split_below", "split_offset_q",
-	"part", "reserved_1"]
+	"part", "skip_enabled", "live", "substep", "tick_lo", "tick_hi"]
+
+## The twin's test switch of P5 (LiquidTwinSolver.skip_enabled): false runs
+## every substep whatever the verdict, so that a test can compare the
+## states with and without the skip.
+var skip_enabled := true
 
 var _rd: RenderingDevice = null
 ## The storage buffers by name: one per row of buffer_rows, the scalars'
@@ -212,8 +283,6 @@ var _rd: RenderingDevice = null
 var _buf: Dictionary[String, RID] = {}
 var _rows: Array[Array] = []
 var _push := PackedByteArray()
-## The push block of each part: the block with its part word set.
-var _push_part: Array[PackedByteArray] = []
 ## The stages by file name: the shader, its pipeline, its uniform set as
 ## its declarations name it and, for a file of LiquidDispatchPlan.EXCHANGED,
 ## the set with its two arrays exchanged.
@@ -221,10 +290,20 @@ var _shader: Dictionary[String, RID] = {}
 var _pipeline: Dictionary[String, RID] = {}
 var _uniform_set: Dictionary[String, RID] = {}
 var _exchanged_set: Dictionary[String, RID] = {}
-## The dispatches of one substep, the stages of SUBSTEP_STAGES in order.
+## The dispatches of one substep (LiquidDispatchPlan.substep_rows), with
+## the spigot off and with it on, and of a call's opening check.
 var _substep_rows: Array[Array] = []
+var _substep_rows_on: Array[Array] = []
+var _open_rows: Array[Array] = []
+## The CPU's side of the substep driver: the live count, the spigot's
+## three words, the wake and the verdict as last read.
+var _drv := LiquidSubstepDriver.new()
+## The obstacle mask the device holds, as last uploaded.
+var _mask := PackedInt32Array()
 ## Whether a submit is waiting for its sync (settle).
 var _submitted := false
+## The dispatches recorded since setup (dispatches_recorded).
+var _recorded := 0
 var _width := 0
 var _height := 0
 var _sub_cap := 0
@@ -234,10 +313,6 @@ var _run_seed := 0
 ## the spigot's spread draws are keyed by it (design 6.7; ruling R30), so
 ## the save carries it.
 var _tick := 0
-## The live count as the CPU last knew it: set by an upload and refreshed
-## by a download (design 5: "the CPU knows the live count from the
-## readback").
-var _live := 0
 ## The fault LiquidStateRange found in the state last uploaded, "" when it
 ## is in range: while there is one no stage runs.
 var _range_fault := ""
@@ -353,10 +428,10 @@ static func push_words(width: int, height: int, sub_cap: int, capacity: int, run
 	## The push constant block's words in the order of the GLSL block
 	## above: the shape, the run seed's low and high words as 32-bit
 	## patterns (FixedMath.hash32 folds 64-bit words), the substep's laws,
-	## the spigot's, the boundary's, then the part of a stage file a
-	## dispatch runs (PUSH_PART_WORD: 0 here, the first part; a dispatch of
-	## another part sets the word in its own copy of the block) and a zero
-	## word to a multiple of 16 bytes.
+	## the spigot's, the boundary's, then the six words a dispatch sets in
+	## its own copy of the block (_blocks_of), 0 here: the part of a stage
+	## file, the skip's switch, the slots covered, the substep's index and
+	## the tick's two words. 32 words, 128 bytes.
 	return PackedInt32Array([
 		width, height, sub_cap, capacity,
 		run_seed & LiquidMath.MASK32, (run_seed >> 32) & LiquidMath.MASK32,
@@ -366,17 +441,19 @@ static func push_words(width: int, height: int, sub_cap: int, capacity: int, run
 		LiquidConstants.FLIP_NUM, LiquidConstants.FLIP_DEN, LiquidConstants.REST_SPEED_Q, CellWorld.LIQ_MIN_Q,
 		LiquidConstants.SPAWN_AMOUNT_Q, LiquidConstants.SPIGOT_SPREAD_Q, CellWorld.T_AMBIENT_Q,
 		LiquidConstants.MERGE_SLOTS, LiquidConstants.MERGE_ABOVE, LiquidConstants.SPLIT_BELOW, LiquidConstants.SPLIT_OFFSET_Q,
-		0, 0,
+		0, 0, 0, 0, 0, 0,
 	])
 
 
 func setup(width: int, height: int, props: CellProps, run_seed: int) -> void:
 	## The shape, the list and the constants of a width by height grid
 	## with props' substance table and the run seed; then the device and,
-	## when there is one, every buffer at zero, the scratch too, the state
-	## a twin holds after its setup uploaded (the substance table,
-	## LiquidState.set_substance_table, the construction the twin shares,
-	## no particle, no obstacle, the spigot off) and the stages compiled,
+	## when there is one, every buffer at zero, the scratch and the driver's
+	## words too, the state a twin holds after its setup uploaded (the
+	## substance table, LiquidState.set_substance_table, the construction
+	## the twin shares, no particle, no obstacle, the spigot off; the
+	## driver awake and not woken, as a fresh twin's) and the stages
+	## compiled,
 	## each with its pipeline and its uniform set, or its two. A stage
 	## that cannot be made is an error and leaves the solver unavailable.
 	## A second setup starts over.
@@ -387,18 +464,16 @@ func setup(width: int, height: int, props: CellProps, run_seed: int) -> void:
 	_capacity = capacity_of(width, height)
 	_run_seed = run_seed
 	_tick = 0
-	_live = 0
 	_range_fault = ""
+	_recorded = 0
+	_drv = LiquidSubstepDriver.new()
+	_mask = PackedInt32Array()
+	_mask.resize(_width * _height)
 	_rows = buffer_rows(_width, _height, _sub_cap, _capacity)
 	_push = push_words(_width, _height, _sub_cap, _capacity, _run_seed).to_byte_array()
-	_push_part.clear()
-	for part in range(LiquidDispatchPlan.PARTS):
-		var block := _push.duplicate()
-		block.encode_s32(PUSH_PART_WORD * WORD_BYTES, part)
-		_push_part.append(block)
-	_substep_rows.clear()
-	for stage_name in LiquidDispatchPlan.SUBSTEP_STAGES:
-		_substep_rows.append_array(LiquidDispatchPlan.dispatches_of(stage_name))
+	_substep_rows = LiquidDispatchPlan.substep_rows(false)
+	_substep_rows_on = LiquidDispatchPlan.substep_rows(true)
+	_open_rows = LiquidDispatchPlan.dispatches_of(LiquidDispatchPlan.OPEN)
 	_rd = RenderingServer.create_local_rendering_device()
 	if _rd == null:
 		return
@@ -415,6 +490,8 @@ func setup(width: int, height: int, props: CellProps, run_seed: int) -> void:
 		var words: int = row[1]
 		_buf[scratch_name] = _zero_buffer(words)
 		made = made and _buf[scratch_name].is_valid()
+	_buf[DRIVER] = _zero_buffer(LiquidSubstepDriver.WORDS)
+	made = made and _buf[DRIVER].is_valid()
 	if not made:
 		push_error("LiquidGpuSolver.setup: the device made no buffer for an array of a %dx%d grid; the solver is not available" % [_width, _height])
 		cleanup()
@@ -480,7 +557,7 @@ func upload_refusal(s: LiquidState) -> String:
 	return ""
 
 
-func upload_state(s: LiquidState) -> void:
+func upload_state(s: LiquidState, asleep: bool = false, woken: bool = false) -> void:
 	## Writes s to the buffers: every array of the list from its first
 	## word (the particle buffer and cell_particles as far as the state
 	## fills them; what lies beyond is not state) and the scalars buffer.
@@ -488,7 +565,14 @@ func upload_state(s: LiquidState) -> void:
 	## an error and nothing is written. A state that is taken is asked for
 	## the range of the words a stage indexes by (LiquidStateRange.fault),
 	## and the answer is kept: such a state goes up and comes back like any
-	## other, and no stage runs on it (range_fault).
+	## other, and no stage runs on it (range_fault). The driver's verdict
+	## and wake are not words of the state, so the upload sets them as the
+	## caller says the twin's driver has them: `asleep` its _asleep and
+	## `woken` its _woken, by default a fresh twin's, awake and not woken,
+	## which is also what a load leaves (a loaded solver runs its next
+	## substep, P5). A fault the device held is cleared, the counters
+	## stay, and the solver's copies of the live count, the spigot's words
+	## and the obstacle mask become the state's.
 	if _rd == null:
 		return
 	var refusal := upload_refusal(s)
@@ -513,7 +597,9 @@ func upload_state(s: LiquidState) -> void:
 		at += 1
 	scalars[at] = s.cell_particles.size()
 	_write(SCALARS_BUFFER, scalars)
-	_live = s.live
+	_drv.take_state(s, asleep, woken)
+	_write(DRIVER, _drv.upload_words())
+	_mask = s.obstacle.duplicate()
 
 
 func download_state() -> LiquidState:
@@ -524,8 +610,13 @@ func download_state() -> LiquidState:
 	## listed words and every other array whole. null without a device;
 	## null with an error when the scalars read back name more particles
 	## than the buffers hold or when the device fails a read: a state is
-	## whole or it is not handed out.
+	## whole or it is not handed out. The driver's words are read with it
+	## (_sync), so a fault the device holds is reported here too, and the
+	## solver's copies of the live count and the spigot's words become the
+	## device's.
 	if _rd == null:
+		return null
+	if _sync().is_empty():
 		return null
 	var scalars := _read(SCALARS_BUFFER, SCALAR_WORDS)
 	if scalars.size() != SCALAR_WORDS:
@@ -554,21 +645,28 @@ func download_state() -> LiquidState:
 		if values.size() != used:
 			return null
 		s.set(array_name, values)
-	_live = s.live
+	_take_scalars(scalars)
 	return s
 
 
 func set_obstacles(mask: PackedInt32Array) -> void:
 	## Uploads the obstacle mask, 1 per wall cell (design 6.8), into the
-	## obstacle buffer; a mask that is not cell_count long is an error and
-	## nothing is written. The wake on a changed mask (6.4) comes with the
-	## substep driver (plan Task 20).
+	## obstacle buffer and wakes the solver, when any cell differs from the
+	## mask the device holds (design 6.4; the twin's set_obstacles: a
+	## changed mask wakes, the same mask again wakes nothing, and here
+	## writes nothing). The comparison is with the solver's own copy of
+	## the mask it last uploaded: nothing is read back. A mask that is not
+	## cell_count long is an error and nothing is written.
 	if _rd == null:
 		return
 	if mask.size() != _width * _height:
 		push_error("LiquidGpuSolver.set_obstacles: the mask holds %d cells, the grid %d" % [mask.size(), _width * _height])
 		return
+	if mask == _mask:
+		return
 	_write(OBSTACLE, mask)
+	_mask = mask.duplicate()
+	_wake()
 
 
 func state_hash() -> int:
@@ -615,9 +713,11 @@ func load(data: Dictionary) -> void:
 
 
 func live_count() -> int:
-	## The live count as the last upload or download left it; 0 without a
+	## The live count as the solver holds it: the state's at an upload or a
+	## download, moved on through every call recorded since by the
+	## spigot's law (LiquidSubstepDriver), with no readback; 0 without a
 	## device.
-	return _live
+	return _drv.live
 
 
 func range_fault() -> String:
@@ -636,16 +736,17 @@ func apply(edits: LiquidEdits, spawns: Array[Dictionary], spigot: Dictionary, ti
 
 
 func run_substeps(first: int, count: int) -> void:
-	## Runs the stages built so far (LiquidDispatchPlan.SUBSTEP_STAGES,
-	## stages 1 to 12 with 3b and 3c) of the substeps first to first +
-	## count - 1: the dispatches of every substep recorded in order and
-	## submitted once, with no wait (settle takes it when the device is
-	## next needed). A negative index or count is an error and runs
-	## nothing; a count of 0 submits nothing. A no-op without a device.
-	## The stages run on the particles as they are: the spigot's stage,
-	## stages 13 to 15, the flag's flip and the skip come with plan Task
-	## 20, which is when `first` reaches a stage (the spigot's draws are
-	## keyed by the substep).
+	## Runs the substeps first to first + count - 1 of the current tick,
+	## or skips them, as the twin does (the header's paragraph). Nothing is
+	## dispatched when the solver is known to be asleep, not woken and the
+	## spigot off: the substeps are counted as skipped. Else the call's
+	## opening check and the dispatches of every substep are recorded in
+	## order and submitted once, with no wait (the gate takes it when the
+	## device is next needed), and the device skips what the twin skips.
+	## A negative index or count, an index past a signed word (the
+	## spigot's draws are keyed by it, as one word) and a call whose
+	## spawns would pass the particle capacity are errors and run nothing;
+	## a count of 0 runs nothing. A no-op without a device.
 	if _rd == null:
 		return
 	if first < 0 or count < 0:
@@ -655,30 +756,69 @@ func run_substeps(first: int, count: int) -> void:
 		return
 	if count == 0:
 		return
-	for _k in range(count):
-		for row in _substep_rows:
-			_record(row)
+	if first + count - 1 > LiquidMath.I32_MAX:
+		push_error("LiquidGpuSolver.run_substeps: the substeps %d to %d pass a signed word" % [first, first + count - 1])
+		return
+	_drv.skip_enabled = skip_enabled
+	if _drv.skips_call():
+		_drv.skip_call(count)
+		return
+	var lives := _drv.lives_of_call(count)
+	if lives[count - 1] > _capacity:
+		push_error("LiquidGpuSolver.run_substeps: the spigot would append %d particles in the substeps %d to %d, past the capacity of %d (%d are held); no substep is run" % [
+			lives[count - 1] - _drv.live, first, first + count - 1, _capacity, _drv.live])
+		return
+	var opening := _blocks_of(skip_enabled, _drv.live, first)
+	for row in _open_rows:
+		_record(row, opening)
+	var rows := _substep_rows_on if _drv.spigot_on else _substep_rows
+	for k in range(count):
+		var blocks := _blocks_of(skip_enabled, lives[k], first + k)
+		for row in rows:
+			_record(row, blocks)
+	_drv.call_recorded(count)
 	_submit()
 
 
-func run_stage(stage_name: String) -> void:
+func run_stage(stage_name: String, substep: int = 0) -> void:
 	## Runs one stage (LiquidDispatchPlan.dispatches_of), its dispatches
 	## recorded in order, submitted and waited for: the parity harness's
 	## step, a stage of the twin against a stage here on the same state.
-	## A name that is no stage is an error and runs nothing. A no-op
-	## without a device.
+	## The stage runs whatever the driver's words hold (its block's
+	## skip_enabled is 0), `substep` being the substep's index within the
+	## tick, which the spigot's stage alone reads. The solver's own copies
+	## follow what the stage does on the device: the spigot's stage moves
+	## the live count and the carry on by the law, and the turn consumes
+	## the wake and leaves the verdict unknown. A name that is no stage, a
+	## negative index or one past a signed word, and a spawn past the
+	## capacity are errors and run nothing. A no-op without a device.
 	if _rd == null:
 		return
 	var rows := LiquidDispatchPlan.dispatches_of(stage_name)
 	if rows.is_empty():
 		push_error("LiquidGpuSolver.run_stage: `%s` is no stage of the solver" % stage_name)
 		return
+	if substep < 0 or substep > LiquidMath.I32_MAX:
+		push_error("LiquidGpuSolver.run_stage: the substep %d is negative or past a signed word" % substep)
+		return
 	if _refuses_stages("run_stage"):
 		return
+	var covered := _drv.live
+	if stage_name == LiquidDispatchPlan.SPIGOT:
+		covered = _drv.lives_of_call(1)[0]
+		if covered > _capacity:
+			push_error("LiquidGpuSolver.run_stage: the spigot would append %d particles, past the capacity of %d (%d are held); the stage is not run" % [
+				covered - _drv.live, _capacity, _drv.live])
+			return
+	var blocks := _blocks_of(false, covered, substep)
 	for row in rows:
-		_record(row)
+		_record(row, blocks)
 	_submit()
 	settle()
+	if stage_name == LiquidDispatchPlan.SPIGOT:
+		_drv.spawn_recorded(1)
+	elif stage_name == LiquidDispatchPlan.TURN:
+		_drv.turn_recorded()
 
 
 func run_jacobi(iterations: int) -> void:
@@ -697,8 +837,9 @@ func run_jacobi(iterations: int) -> void:
 		return
 	if iterations == 0:
 		return
+	var blocks := _blocks_of(false, _drv.live, 0)
 	for row in LiquidDispatchPlan.jacobi_rows(iterations):
-		_record(row)
+		_record(row, blocks)
 	_submit()
 	settle()
 
@@ -737,20 +878,51 @@ func readback() -> BridgeReadback:
 	return super.readback()
 
 
+func read_verdict() -> bool:
+	## Reads the driver's words from the device (it waits for what was
+	## submitted) and returns the verdict, the twin's _asleep: whether the
+	## last substep that ran left its flag clear. What it reads becomes
+	## what the solver knows, so that the next call is not dispatched at
+	## all when the solver is asleep, not woken and the spigot off. The
+	## boundary's readback will read the same words (plan Task 21); until
+	## then this is the parity harness's step and the caller's choice. A
+	## fault the device holds is reported as an error. False without a
+	## device or when the device fails the read.
+	if _rd == null:
+		return false
+	var words := _sync()
+	return not words.is_empty() and words[LiquidSubstepDriver.D_ASLEEP] != 0
+
+
 func substeps_run() -> int:
-	## Not built (plan Task 20): the base's error with a device, 0 without
-	## one.
+	## The substeps run since setup, the device's counter (it waits for
+	## what was submitted); 0 without a device or when the device fails
+	## the read.
 	if _rd == null:
 		return 0
-	return super.substeps_run()
+	var words := _sync()
+	return 0 if words.is_empty() else LiquidSubstepDriver.substeps_run(words)
 
 
 func substeps_skipped() -> int:
-	## Not built (plan Task 20): the base's error with a device, 0 without
-	## one.
+	## The substeps skipped since setup: the device's counter of those it
+	## slept through (it waits for what was submitted) and those of the
+	## calls the solver did not dispatch; 0 without a device or when the
+	## device fails the read.
 	if _rd == null:
 		return 0
-	return super.substeps_skipped()
+	var words := _sync()
+	return 0 if words.is_empty() else _drv.substeps_skipped(words)
+
+
+func dispatches_recorded() -> int:
+	## The dispatches recorded since setup, by every method that records
+	## one (_record): 1 for a call's opening check and, for each of its
+	## substeps, the dispatches of LiquidDispatchPlan.substep_rows, whether
+	## the device then runs the substep or sleeps through it; none for a
+	## call the solver did not dispatch. Counted on the CPU: it reads
+	## nothing. 0 without a device.
+	return _recorded
 
 
 func readbacks_run() -> int:
@@ -783,7 +955,8 @@ func cleanup() -> void:
 	_buf.clear()
 	_rd = null
 	_submitted = false
-	_live = 0
+	_recorded = 0
+	_drv = LiquidSubstepDriver.new()
 	_range_fault = ""
 
 
@@ -899,26 +1072,87 @@ func _uniforms_of(names: PackedStringArray) -> Array[RDUniform]:
 	return uniforms
 
 
-func _record(row: Array) -> void:
+func _blocks_of(may_skip: bool, covered: int, substep: int) -> Array[PackedByteArray]:
+	## The push blocks of the dispatches of one substep, one per part of a
+	## stage file (LiquidDispatchPlan.PARTS): the solver's block with the
+	## six words a dispatch sets, the part, whether the substep may be
+	## slept through, the particle slots its dispatches cover, its index
+	## within the tick and the tick's two words.
+	var blocks: Array[PackedByteArray] = []
+	for part in range(LiquidDispatchPlan.PARTS):
+		var block := _push.duplicate()
+		block.encode_s32(PUSH_PART_WORD * WORD_BYTES, part)
+		block.encode_s32(PUSH_SKIP_WORD * WORD_BYTES, 1 if may_skip else 0)
+		block.encode_s32(PUSH_LIVE_WORD * WORD_BYTES, covered)
+		block.encode_s32(PUSH_SUBSTEP_WORD * WORD_BYTES, substep)
+		block.encode_u32(PUSH_TICK_LO_WORD * WORD_BYTES, _tick & LiquidMath.MASK32)
+		block.encode_u32(PUSH_TICK_HI_WORD * WORD_BYTES, (_tick >> 32) & LiquidMath.MASK32)
+		blocks.append(block)
+	return blocks
+
+
+func _record(row: Array, blocks: Array[PackedByteArray]) -> void:
 	## Records one dispatch, a row of LiquidDispatchPlan.dispatches_of, as
 	## a compute list of its own: the stage file's pipeline, its uniform
 	## set, the declared one or the exchanged one as the row says, the
-	## push block of the row's part, and the groups of what the row covers.
-	## The gate: a submit that is still out is waited for first (the
-	## device takes no dispatch between a submit and its wait).
+	## push block of the row's part among its substep's blocks
+	## (_blocks_of), and the groups of what the row covers, the particle
+	## slots being the count the block carries. The gate: a submit that is
+	## still out is waited for first (the device takes no dispatch between
+	## a submit and its wait).
 	settle()
 	var file_name: String = row[0]
 	var part: int = row[1]
 	var over: int = row[2]
 	var which: int = row[3]
-	var groups := LiquidDispatchPlan.groups_of(over, _width, _height, _live)
+	var block := blocks[part]
+	var groups := LiquidDispatchPlan.groups_of(over, _width, _height, block.decode_s32(PUSH_LIVE_WORD * WORD_BYTES))
 	var uniform_set := _exchanged_set[file_name] if which == LiquidDispatchPlan.SET_EXCHANGED else _uniform_set[file_name]
 	var list := _rd.compute_list_begin()
 	_rd.compute_list_bind_compute_pipeline(list, _pipeline[file_name])
 	_rd.compute_list_bind_uniform_set(list, uniform_set, 0)
-	_rd.compute_list_set_push_constant(list, _push_part[part], _push_part[part].size())
+	_rd.compute_list_set_push_constant(list, block, block.size())
 	_rd.compute_list_dispatch(list, groups[0], groups[1], 1)
 	_rd.compute_list_end()
+	_recorded += 1
+
+
+func _wake() -> void:
+	## The twin's _woken = true, on the CPU's side and on the device's: the
+	## next substep runs whatever the verdict.
+	_drv.wake()
+	_write(DRIVER, PackedInt32Array([1]), LiquidSubstepDriver.D_WOKEN)
+
+
+func _sync() -> PackedInt32Array:
+	## Reads the driver's words from the device and makes them what the
+	## solver knows (LiquidSubstepDriver.take_words): the verdict and the
+	## wake. A fault among them is an error that says what halted the
+	## substeps; the solver then takes the device's live count and
+	## spigot's words for its own, which is what the fault says they were
+	## not, and clears the fault on the device, so that the next call
+	## runs. Returns the words, empty when the device fails the read.
+	var words := _read(DRIVER, LiquidSubstepDriver.WORDS)
+	if words.size() != LiquidSubstepDriver.WORDS:
+		return PackedInt32Array()
+	var held := _drv.live
+	var fault := _drv.take_words(words)
+	if fault != "":
+		var scalars := _read(SCALARS_BUFFER, SCALAR_WORDS)
+		if scalars.size() == SCALAR_WORDS:
+			_take_scalars(scalars)
+		push_error("LiquidGpuSolver: the substeps were halted: %s (the solver counted %d particles, the device holds %d); no stage ran from the fault on" % [
+			fault, held, _drv.live])
+		_write(DRIVER, PackedInt32Array([0, 0]), LiquidSubstepDriver.D_FAULT)
+	return words
+
+
+func _take_scalars(scalars: PackedInt32Array) -> void:
+	## Makes the live count and the spigot's on, rate and carry as read
+	## from the scalars' buffer the solver's own.
+	var spigot_at := SCALARS.size()
+	_drv.take_scalars(scalars[SCALARS.find("live")], scalars[spigot_at + SPIGOT_KEYS.find(SPIGOT_ON)] != 0,
+		scalars[spigot_at + SPIGOT_KEYS.find("rate_q")], scalars[spigot_at + SPIGOT_KEYS.find("carry")])
 
 
 func _twin_over(s: LiquidState) -> LiquidTwinSolver:
@@ -937,13 +1171,14 @@ func _zero_buffer(words: int) -> RID:
 	return _rd.storage_buffer_create(bytes.size(), bytes)
 
 
-func _write(buffer_name: String, values: PackedInt32Array) -> void:
-	## Writes the words to the buffer from its first word; nothing for no
-	## words. The gate: a submit that is still out is waited for first.
+func _write(buffer_name: String, values: PackedInt32Array, at_word: int = 0) -> void:
+	## Writes the words to the buffer from its word `at_word` on, the first
+	## by default; nothing for no words. The gate: a submit that is still
+	## out is waited for first.
 	if values.is_empty():
 		return
 	settle()
-	var err := _rd.buffer_update(_buf[buffer_name], 0, values.size() * WORD_BYTES, values.to_byte_array())
+	var err := _rd.buffer_update(_buf[buffer_name], at_word * WORD_BYTES, values.size() * WORD_BYTES, values.to_byte_array())
 	if err != OK:
 		push_error("LiquidGpuSolver: writing %d words to %s failed: %s" % [values.size(), buffer_name, error_string(err)])
 

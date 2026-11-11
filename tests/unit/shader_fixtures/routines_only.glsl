@@ -8,7 +8,7 @@
 // includes of src/shaders/liquids are here: the shared integer routines
 // (liquid_math.glslinc) and the grid as every stage reads it
 // (liquid_grid.glslinc), with every section of the second turned on and the
-// buffers its sections read declared under the solver's names. The compiler
+// buffers its sections read or write declared under the solver's names. The compiler
 // leaves out a function nothing calls, so main calls every function of both;
 // the guard fails when an include gains one that is not called here, and
 // when the directory gains an include this file does not name. The line
@@ -19,19 +19,28 @@
 layout(local_size_x = 1, local_size_y = 1, local_size_z = 1) in;
 layout(set = 0, binding = 0, std430) restrict buffer Out { int rows[]; };
 layout(set = 0, binding = 1, std430) restrict readonly buffer Type { int type[]; };
-layout(set = 0, binding = 2, std430) restrict readonly buffer Particles { int particles[]; };
+layout(set = 0, binding = 2, std430) restrict buffer Particles { int particles[]; };
 layout(set = 0, binding = 3, std430) restrict readonly buffer Dominant { int dominant[]; };
 layout(set = 0, binding = 4, std430) restrict readonly buffer FillAll { int fill_all[]; };
 layout(set = 0, binding = 5, std430) restrict readonly buffer Obstacle { int obstacle[]; };
 layout(set = 0, binding = 6, std430) restrict readonly buffer SubstanceDensity { int substance_density[]; };
+layout(set = 0, binding = 7, std430) restrict readonly buffer Scalars {
+    int live; int flag; int spigot_amount; int spigot_energy;
+    int spigot_on; int spigot_x_q; int spigot_y_q; int spigot_vel_x_q; int spigot_vel_y_q;
+    int spigot_substance; int spigot_rate_q; int spigot_carry; int listed;
+} sc;
+layout(set = 0, binding = 8, std430) restrict buffer Changed { int changed[]; };
+layout(set = 0, binding = 9, std430) restrict readonly buffer Driver { int driver[]; };
 
 #include "res://src/shaders/liquids/liquid_math.glslinc"
 // include-hash res://src/shaders/liquids/liquid_math.glslinc 419d95e2795ff7615a136e2e45e03ba8
 #define LIQUID_GRID_TYPE
 #define LIQUID_GRID_PARTICLES
 #define LIQUID_GRID_SUPPORT
+#define LIQUID_GRID_DRIVER
+#define LIQUID_GRID_STORE
 #include "res://src/shaders/liquids/liquid_grid.glslinc"
-// include-hash res://src/shaders/liquids/liquid_grid.glslinc 52d5323fcb9a20a2a3ff1934d3e78d0e
+// include-hash res://src/shaders/liquids/liquid_grid.glslinc bb447c27d30bd8edae635c5b0d0d3e9d
 
 void main() {
     uint low = uint(rows[1]);
@@ -57,7 +66,9 @@ void main() {
     int grid = (kept(rows[2], rows[3]) ? 1 : 0) + side_type(rows[2], rows[3])
             + (u_kept(rows[2], rows[3]) ? 1 : 0) + (v_kept(rows[2], rows[3]) ? 1 : 0)
             + cell_of_particle(rows[4]) + (is_majority(rows[4]) ? 1 : 0) + (carried_below(rows[4]) ? 1 : 0)
-            + (supported(rows[4]) ? 1 : 0) + (rests_in_medium(rows[4]) ? 1 : 0) + face[0] + weight[3];
+            + (supported(rows[4]) ? 1 : 0) + (rests_in_medium(rows[4]) ? 1 : 0) + face[0] + weight[3]
+            + flag_word() + (sleeps() ? 1 : 0) + (idle() ? 1 : 0);
+    set_particle(rows[4], W_ENERGY, grid);
     rows[0] = int(q + r + udiv64_32(0u, low, 5u) + umod64_32(0u, low, 5u) + mul_div_u(low, 3u, 5u)
             + shr64(0u, low, 3u) + mul_shr(low, 3u, 5u) + low_hi + low_lo + draw
             + thermal_mass_fine(low & 1023u, 3u, 5u))

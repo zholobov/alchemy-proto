@@ -40,6 +40,10 @@
 // an index at most `live`, which fits a word (B1). A particle's cell is
 // read as the twin reads it; positions are inside the grid (design 4's
 // invariant, which stage 14 keeps), so the cell is one of the grid's.
+//
+// A substep the solver sleeps through runs no stage (design 6.4): every
+// invocation returns first when idle() holds (liquid_grid.glslinc), before
+// it reads or writes a word of the state.
 
 layout(local_size_x = 64, local_size_y = 1, local_size_z = 1) in;
 
@@ -51,15 +55,20 @@ layout(set = 0, binding = 0, std430) restrict buffer Scalars {
 layout(set = 0, binding = 1, std430) restrict readonly buffer Particles { int particles[]; };
 layout(set = 0, binding = 2, std430) restrict buffer CellStart { int cell_start[]; };
 layout(set = 0, binding = 3, std430) restrict buffer CellParticles { int cell_particles[]; };
+layout(set = 0, binding = 4, std430) restrict readonly buffer Driver { int driver[]; };
 
 #include "liquid_math.glslinc"
 // include-hash liquid_math.glslinc 419d95e2795ff7615a136e2e45e03ba8
 #define LIQUID_GRID_PARTICLES
+#define LIQUID_GRID_DRIVER
 #include "liquid_grid.glslinc"
-// include-hash liquid_grid.glslinc 52d5323fcb9a20a2a3ff1934d3e78d0e
+// include-hash liquid_grid.glslinc bb447c27d30bd8edae635c5b0d0d3e9d
 
 // LiqCellLists.run, its four passes as the parts above
 void main() {
+    if (idle()) {
+        return;
+    }
     int i = int(gl_GlobalInvocationID.x);
     int n = k.width * k.height;
     if (k.part == 0) {

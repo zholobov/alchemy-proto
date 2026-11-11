@@ -1,10 +1,11 @@
 class_name TestLiquidDispatchPlan
 extends RefCounted
 ## Unit tests for the GPU solver's dispatch plan (liquids design
-## 2026-11-02, sections 6.1, 6.3 and 13; exact S1 and S2; plan Tasks 18
-## and 19): LiquidDispatchPlan, which stages a substep runs, the
-## dispatches each is made of, the uniform set each runs on and the
-## workgroups a dispatch covers. Static, with no device.
+## 2026-11-02, sections 6.1, 6.3, 6.4, 6.7 and 13; exact S1 and S2; plan
+## Tasks 18 to 20): LiquidDispatchPlan, which stages a substep runs, the
+## dispatches each is made of, the uniform set each runs on, the
+## dispatches of a whole substep and the workgroups a dispatch covers.
+## Static, with no device.
 ## The suite was part of test_liquid_gpu_frame.gd until the plan left the
 ## solver's file for its own (Task 18's fix round 1, 2026-11-11). Every
 ## expected value is an integer or a string, compared by equality and
@@ -17,17 +18,20 @@ static func run_tests() -> Array:
 	return [
 		_test_dispatches_and_groups(),
 		_test_jacobi_rows(),
+		_test_substep_rows(),
 	]
 
 
 static func _test_dispatches_and_groups() -> Dictionary:
-	## The stages as dispatches (plan Tasks 18 and 19; exact S1). The stages
-	## of a substep that are built, LiquidDispatchPlan.SUBSTEP_STAGES, are
-	## the twin's first fifteen classes in the driver's order: clear, the
-	## cell lists, particle to grid, normalise, mass (3b), density (3c),
-	## wall zero, save, gravity, divergence, then the pressure solve, the
-	## gradient, the extrapolation, the viscosity and the wall zero again
-	## (stage 12 is stage 4's pass and carries its name). dispatches_of
+	## The stages as dispatches (plan Tasks 18 to 20; exact S1). The stages
+	## of a substep, LiquidDispatchPlan.SUBSTEP_STAGES, are the twin's
+	## nineteen classes in the driver's order: clear, the cell lists,
+	## particle to grid, normalise, mass (3b), density (3c), wall zero,
+	## save, gravity, divergence, then the pressure solve, the gradient,
+	## the extrapolation, the viscosity and the wall zero again (stage 12
+	## is stage 4's pass and carries its name), then grid to particle, the
+	## buoyancy (13b), the advection and the free-surface conversion.
+	## dispatches_of
 	## gives each its dispatches as [stage file, part, what the dispatch
 	## covers, which uniform set]: the cell lists are five, the file
 	## liq_cell_lists' four parts (the entries of cell_start zeroed, the
@@ -41,8 +45,16 @@ static func _test_dispatches_and_groups() -> Dictionary:
 	## one dispatch over the nodes; the extrapolation is parts 0 and 1 of
 	## liq_extrapolate, a dispatch a pass, as many as the twin's
 	## LiqExtrapolate.PASSES = 2; the viscosity is parts 0 and 1 of
-	## liq_viscosity, the copy and the update; a name that is no stage has
-	## no dispatch. Every dispatch but the solve's runs on the set its
+	## liq_viscosity, the copy and the update; stage 13 is part 0 of
+	## liq_g2p and stage 13b its part 1 (the class ruling R20 added shares
+	## the file of the stage it follows, as the mass shares liq_p2g), the
+	## advection and the conversion a file each, all four over the
+	## particles; the driver's three steps, which are no stage of
+	## SUBSTEP_STAGES, are one group each: the spigot's stage (SPIGOT, the
+	## file liq_spigot), the opening check of a call (OPEN, part 0 of the
+	## file liq_turn) and the substep's turn (TURN, its part 1); a name
+	## that is no stage has no dispatch. Every dispatch but the solve's
+	## runs on the set its
 	## file declares. Every stage file is dispatched and nothing else is,
 	## every part is one the solver has a push block for (under PARTS),
 	## and only a file of EXCHANGED is dispatched on an exchanged set.
@@ -59,7 +71,7 @@ static func _test_dispatches_and_groups() -> Dictionary:
 	## count down.
 	var expected_stages := PackedStringArray(["liq_clear", "liq_cell_lists", "liq_p2g", "liq_normalise", "liq_mass", "liq_density",
 		"liq_wall_zero", "liq_save_vel", "liq_gravity", "liq_divergence", "liq_jacobi", "liq_gradient", "liq_extrapolate", "liq_viscosity",
-		"liq_wall_zero"])
+		"liq_wall_zero", "liq_g2p", "liq_buoyancy", "liq_advect", "liq_surface"])
 	var nodes := LiquidDispatchPlan.OVER_NODES
 	var particles := LiquidDispatchPlan.OVER_PARTICLES
 	var entries := LiquidDispatchPlan.OVER_ENTRIES
@@ -78,6 +90,10 @@ static func _test_dispatches_and_groups() -> Dictionary:
 		"liq_gradient": [["liq_gradient", 0, nodes, declared]],
 		"liq_extrapolate": [["liq_extrapolate", 0, nodes, declared], ["liq_extrapolate", 1, nodes, declared]],
 		"liq_viscosity": [["liq_viscosity", 0, nodes, declared], ["liq_viscosity", 1, nodes, declared]],
+		"liq_g2p": [["liq_g2p", 0, particles, declared]], "liq_buoyancy": [["liq_g2p", 1, particles, declared]],
+		"liq_advect": [["liq_advect", 0, particles, declared]], "liq_surface": [["liq_surface", 0, particles, declared]],
+		"liq_spigot": [["liq_spigot", 0, one, declared]], "liq_open": [["liq_turn", 0, one, declared]],
+		"liq_turn": [["liq_turn", 1, one, declared]],
 		"liq_no_such_stage": [], "": [],
 	}
 	var wrong := PackedStringArray()
@@ -109,8 +125,9 @@ static func _test_dispatches_and_groups() -> Dictionary:
 		PackedInt32Array([4, 1]), PackedInt32Array([1, 1]), PackedInt32Array([2, 1]), PackedInt32Array([1, 1])]
 	var passes := LiquidDispatchPlan.dispatches_of("liq_extrapolate").size()
 	var ok := (LiquidDispatchPlan.SUBSTEP_STAGES == expected_stages and wrong.is_empty() and dispatched == listed and listed.size() > 0
-		and groups == expected_groups and passes == LiqExtrapolate.PASSES and LiqExtrapolate.PASSES == 2)
-	var msg := "expected the substep's stages %s, the dispatches of the eighteen names as written, every stage file dispatched and no other (%s), as many dispatches of the extrapolation as the twin's PASSES = 2, and the groups %s; got the stages %s, wrong %s, dispatched %s, %d passes for the twin's %d, groups %s" % [
+		and groups == expected_groups and passes == LiqExtrapolate.PASSES and LiqExtrapolate.PASSES == 2
+		and [LiquidDispatchPlan.SPIGOT, LiquidDispatchPlan.OPEN, LiquidDispatchPlan.TURN] == ["liq_spigot", "liq_open", "liq_turn"])
+	var msg := "expected the substep's stages %s, the dispatches of the twenty-five names as written (the driver's three named liq_spigot, liq_open and liq_turn), every stage file dispatched and no other (%s), as many dispatches of the extrapolation as the twin's PASSES = 2, and the groups %s; got the stages %s, wrong %s, dispatched %s, %d passes for the twin's %d, groups %s" % [
 		str(expected_stages), str(listed), str(expected_groups), str(LiquidDispatchPlan.SUBSTEP_STAGES), str(wrong), str(dispatched), passes,
 		LiqExtrapolate.PASSES, str(groups)]
 	return H.result("plan_dispatches_and_groups", ok, msg)
@@ -175,3 +192,45 @@ static func _test_jacobi_rows() -> Dictionary:
 	var msg := "expected the rows of -1, 0, 1, 2 and 3 sweeps as written, those of JACOBI_ITERATIONS = %d and of one more as sweeps alternating from the declared set with the copy after an odd count alone, the stage's dispatches to be the rows of the count in force, and liq_jacobi the one file with an exchanged set, of p and p_next; got wrong %s, exchanged %s" % [
 		LiquidConstants.JACOBI_ITERATIONS, str(wrong), str(pairs)]
 	return H.result("plan_jacobi_rows", ok, msg)
+
+
+static func _test_substep_rows() -> Dictionary:
+	## The dispatches of a whole substep (design 6.1, 6.4 and 6.7; plan Task
+	## 20), the twin's _run_substep as the solver records it:
+	## substep_rows(false) is the dispatches of the nineteen stages in
+	## order and then the turn, and substep_rows(true), with the spigot on,
+	## the same behind the spigot's stage. By hand the stages are 14
+	## dispatches for stages 1 to 7 (clear 1, the cell lists 5, particle to
+	## grid 1, normalise 1, mass 1, density 1, wall zero 1, save 1, gravity
+	## 1, divergence 1), JACOBI_ITERATIONS = 40 sweeps, the gradient 1, the
+	## extrapolation 2, the viscosity 2, the second wall zero 1, and 4 for
+	## stages 13 to 15: 64; with the turn 65, with the spigot 66. The first
+	## dispatch with the spigot off is stage 1's, liq_clear part 0 over the
+	## nodes; with it on it is the spigot's, one group, and stage 1's comes
+	## second; the last is the turn, part 1 of liq_turn, in both; the four
+	## before it are stage 13 (liq_g2p part 0), stage 13b (liq_g2p part 1),
+	## stage 14 (liq_advect) and stage 15 (liq_surface), all over the
+	## particles; and the call's opening check, part 0 of liq_turn, is in
+	## neither: it is recorded once a call, not once a substep. The rows
+	## with the spigot on are the spigot's row and then the rows with it
+	## off. Break: record the spigot's stage after stage 1 (the particles
+	## it appends are not in this substep's lists), leave the turn out (the
+	## flag never turns), or turn before stage 15.
+	var nodes := LiquidDispatchPlan.OVER_NODES
+	var particles := LiquidDispatchPlan.OVER_PARTICLES
+	var one := LiquidDispatchPlan.OVER_ONE
+	var declared := LiquidDispatchPlan.SET_DECLARED
+	var off := LiquidDispatchPlan.substep_rows(false)
+	var on := LiquidDispatchPlan.substep_rows(true)
+	var sizes: Array[int] = [off.size(), on.size()]
+	var tail := off.slice(off.size() - 5)
+	var expected_tail := [["liq_g2p", 0, particles, declared], ["liq_g2p", 1, particles, declared], ["liq_advect", 0, particles, declared],
+		["liq_surface", 0, particles, declared], ["liq_turn", 1, one, declared]]
+	var opening := ["liq_turn", 0, one, declared]
+	var ok := (sizes == [65, 66] and LiquidConstants.JACOBI_ITERATIONS == 40 and off[0] == ["liq_clear", 0, nodes, declared]
+		and on[0] == ["liq_spigot", 0, one, declared] and on.slice(1) == off and tail == expected_tail
+		and not off.has(opening) and not on.has(opening) and LiquidDispatchPlan.dispatches_of(LiquidDispatchPlan.OPEN) == [opening])
+	var msg := "expected 65 dispatches a substep with the spigot off and 66 with it on, the first liq_clear's or the spigot's, the rows with it on the spigot's row and then those with it off, the last five %s, and the opening check in neither; got %s, first %s and %s, the same behind the spigot %s, the last five %s" % [
+		str(expected_tail), str(sizes), str(off[0] if not off.is_empty() else []), str(on[0] if not on.is_empty() else []),
+		str(on.slice(1) == off), str(tail)]
+	return H.result("plan_substep_rows", ok, msg)
