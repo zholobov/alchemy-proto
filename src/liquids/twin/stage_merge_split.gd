@@ -40,9 +40,14 @@ extends RefCounted
 ## and solute amounts 0; the lower index keeps its carries. When no pair
 ## shares a key within the spawn amount the cell stays as it is, above
 ## MERGE_ABOVE. A cell holding at most a cell of one key never does,
-## and ends the boundary with at most 16 particles: seventeen with no
-## pair within FRAC_ONE / 8 hold at least sixteen above FRAC_ONE / 16
-## (two at or under it would be a pair), which is more than a cell. A
+## and ends the boundary with at most 16 of the particles its list held
+## when the stage began: seventeen with no pair within FRAC_ONE / 8
+## hold at least sixteen above FRAC_ONE / 16 (two at or under it would
+## be a pair), which is more than a cell. The lists are built before
+## the stage, and a split in the cell to its left or above may append
+## its half across the border (below), into a cell whose list does not
+## hold it: that cell ends the boundary with one particle more than
+## its merge left, and the next boundary's merge takes it. A
 ## cell above the target fill may keep more than 16; its relief is the
 ## density correction's (the cell-fill premise is ruling R65's item).
 ## The bound is a key's: particles of different keys never pair, so a

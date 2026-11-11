@@ -12,14 +12,25 @@ extends RefCounted
 ## described, since nothing moved since the readback (3), so every figure
 ## is the cell world's and the walk confirms nothing back.
 ##
-## REMOVE (a = substance, b = kind, c = the amount removed, d = the slot's
-## total T; 7.3): each matching live particle (that substance and kind)
-## gives floor(amount * c / d) (FixedMath.mul_div, a product of two words
-## under 2^62 over a word, D4; the GPU's umulExtended and udiv64_32), and
-## the remainder, c less the shares, is then taken in index order from the
-## first matching particle that still holds some, as much as it holds,
-## then the next, until c is met; the particles hold T >= c, so the walk
-## always ends with the remainder 0 (asserted). A particle brought to 0
+## REMOVE (a = substance, b = kind, c = the amount removed, d = the total
+## T, the key's whole amount in the cell as the merge reported it, its
+## slot and its overflow entries; 7.3): each matching live particle (that
+## substance and kind) gives floor(amount * c / d) (FixedMath.mul_div, a
+## product of two words under 2^62 over a word, D4; the GPU's
+## umulExtended and udiv64_32), and the remainder, c less the shares, is
+## then taken in index order from the first matching particle that still
+## holds some, as much as it holds, then the next, until c is met. A cell
+## may hold several removes of one key, each with the same d (the
+## build's, one for each place the merge reports a key of a sky cell in,
+## ruling R76 of 2026-11-10; the handoff pass queues one, with c = d),
+## walked in the edits' order: the key's particles hold T at the first
+## and T less what the removes before it took at a later one, so a later
+## remove's shares, floor(amount * c / d) of what each particle then
+## holds, fall further short of c and its remainder takes the rest in
+## index order. The shares never pass c (the particles hold at most d),
+## and the walk ends with the remainder 0 when the particles still hold
+## c, which they do while the key's removes ask at most T together (c <=
+## d and the remainder ending at 0 are asserted). A particle brought to 0
 ## is dead: its energy and its two solute amounts are set to 0 (its other
 ## words stay for compaction to drop, design 5). The energy a removed
 ## share carries is the cell world's by energy_share as the edit was

@@ -7,11 +7,16 @@ extends RefCounted
 ## class's signatures name this type before the boundary exists, so the
 ## file came first and this task filled it). An edit is its kind and up to
 ## four 64-bit operands: REMOVE (a = substance, b = kind, c = the amount
-## removed, d = the slot's total), SET_ENERGY (a = the cell's liquid
+## removed, d = the total, the key's whole amount in the cell as the
+## merge reported it), SET_ENERGY (a = the cell's liquid
 ## energy), SCALE_SOLUTE (a = substance, b = num, c = den) and ADD_SOLUTE
 ## (a = solvent, b = substance, c = amount). add_remove stores c = min(up_to,
 ## total), the amount the cell world credits to the taker as it queues
-## the edit (7.3: R = min(up_to, T)), and returns it. sort puts the edits
+## the edit (7.3: R = min(up_to, T)) or, for the build's removes of a sky
+## cell's merge portions, books out by the sky (ruling R76 of 2026-11-10:
+## no taker), and returns it. A cell may hold several removes of one
+## key, each with the key's whole amount as its total (the build queues
+## one for each place the merge reports the key in). sort puts the edits
 ## in the apply's order, by cell, then kind, then a, then b, a stable
 ## insertion sort, so two edits equal on those keys keep the order they
 ## were added in (the documented tie-break of P3); the kinds' values put
@@ -55,8 +60,11 @@ func clear() -> void:
 
 
 func add_remove(p_cell: int, substance: int, p_kind: int, up_to: int, total: int) -> int:
-	## Queues remove(cell, substance, kind, up_to) over a slot holding
-	## total and returns c = min(up_to, total), the amount removed.
+	## Queues remove(cell, substance, kind, up_to) with d = total, the
+	## key's whole amount in the cell as the merge reported it (its slot
+	## and its overflow entries), and returns c = min(up_to, total), the
+	## amount removed. A second remove of the key in the cell carries the
+	## same total; sort keeps the two in the order they were added.
 	assert(up_to >= 0 and total >= 0, "LiquidEdits.add_remove: a negative amount")
 	var removed := mini(up_to, total)
 	_add(p_cell, REMOVE, substance, p_kind, removed, total)

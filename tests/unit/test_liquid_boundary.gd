@@ -66,6 +66,7 @@ static func run_tests() -> Array:
 		_test_merge_mends_up_to_spawn_amount(),
 		_test_merge_no_pair_within_spawn_amount_changes_nothing(),
 		_test_merge_cell_of_a_cell_ends_with_sixteen(),
+		_test_merge_count_is_of_the_list_a_neighbours_half_is_added(),
 		_test_particle_amount_range_guard(),
 		_test_split_below_halves(),
 		_test_merge_escaped_list_order(),
@@ -1081,7 +1082,10 @@ static func _test_merge_no_pair_within_spawn_amount_changes_nothing() -> Diction
 
 static func _test_merge_cell_of_a_cell_ends_with_sixteen() -> Dictionary:
 	## Ruling R78's consequence: a cell holding at most a cell of one key
-	## ends the boundary with at most MERGE_ABOVE = 16 particles. Seventeen
+	## ends the boundary with at most MERGE_ABOVE = 16 of the particles its
+	## list held when the stage began (a split in the cell to its left or
+	## above may add a half, which the next boundary's merge takes:
+	## merge_count_is_of_the_list_a_neighbours_half_is_added). Seventeen
 	## particles with no pair within SPAWN_AMOUNT_Q = 131_072 hold at most
 	## one of 65_536 or less, so sixteen of 65_537 or more: 1_048_592
 	## quanta, more than FRAC_ONE = 1_048_576. Three cells, each alone on a
@@ -1159,6 +1163,95 @@ static func _test_merge_cell_of_a_cell_ends_with_sixteen() -> Dictionary:
 			str(amounts), str(energies), FRAC_ONE, str(merged), str(s.particles == expected), str(_amounts(s)), str(_energies(s)),
 			str(derived), str(got), str(whole_merged), str(over_merged), str(over.particles == over_before)]
 	return H.result("merge_cell_of_a_cell_ends_with_sixteen", ok, msg)
+
+
+static func _amount_in(s: LiquidState, cell: int) -> int:
+	## The amount sum of the live particles in a cell by the particles'
+	## positions.
+	var sum := 0
+	for i in range(s.live):
+		if s.cell_of_particle(i) == cell:
+			sum += s.particle(i, W_AMOUNT)
+	return sum
+
+
+static func _half_across_border(in_a: int) -> LiquidState:
+	## The scene of merge_count_is_of_the_list_a_neighbours_half_is_added:
+	## a 6x4 state holding index 0, one water of 262_144 at energy 100 in
+	## cell B = (1, 1) = 7, 4096 quanta from its border with cell A = (2,
+	## 1) = 8 (x = 2 * POS_ONE - 4096, y the cell's middle), and indices 1
+	## to in_a, waters of 30_000 at energy 1 at A's centre; the lists
+	## built, the stage not yet run.
+	var s := L.state(6, 4)
+	L.add(s, 2 * POS_ONE - 4096, POS_ONE + HALF, 0, 0, H.WATER, LIQUID, 2 * SPAWN, 100)
+	for _k in range(in_a):
+		_add_at(s, 2, 1, H.WATER, LIQUID, 30_000, 1)
+	LiqCellLists.run(s)
+	return s
+
+
+static func _test_merge_count_is_of_the_list_a_neighbours_half_is_added() -> Dictionary:
+	## The reach of ruling R78's count consequence (the review of plan Task
+	## 15b, its probe F): a cell holding at most a cell of one key ends the
+	## boundary with at most 16 of the particles its list held when the
+	## stage began. The list is built before the stage, and a split in the
+	## cell to its left or above appends its half at + SPLIT_OFFSET_Q =
+	## 8192, clamped to the grid alone: a half that lands across the border
+	## is in a cell whose list does not hold it, so that cell ends the
+	## boundary with one particle more than its merge left it, and the next
+	## boundary's merge takes it. The scene of _half_across_border with 17
+	## in A, run seed 1 at tick 2, where the split's draw for cell 7 is the
+	## x axis (FixedMath.hash32(1, 2, 7, 0x5157) = 2_200_360_450, even). B
+	## is walked first: one live particle, under SPLIT_BELOW, of 262_144,
+	## above SPAWN_AMOUNT_Q, so it splits: index 0 keeps 131_072 at energy
+	## 50 and the half, index 18, is 131_072 at energy 50 at x = 2 *
+	## POS_ONE - 4096 + 8192 = 2 * POS_ONE + 4096, inside A, at rest. Then
+	## A: its list holds indices 1 to 17, 510_000 quanta of one key, under
+	## half a cell; 17 is above MERGE_ABOVE, so 1 and 2 merge (60_000 at
+	## energy 2, index 2 dead) and 16 of its list are left, the bound. By
+	## position A now holds 17 live particles, the 16 and the half, 60_000
+	## + 15 * 30_000 + 131_072 = 641_072 quanta, 0.61 cells of one key; B
+	## holds one of 131_072; run returns true and the buffer holds 19. The
+	## next boundary (compaction, the lists, the stage at tick 3): the half
+	## is index 17 and in A's list, which holds 17; B's particle of exactly
+	## SPAWN_AMOUNT_Q does not split; in A index 1 takes index 2 (60_000 +
+	## 30_000 = 90_000 at energy 3) and A holds 16, its 641_072 quanta as
+	## before. The control, 16 in A: 16 is not above MERGE_ABOVE, so A's
+	## merge does nothing (index 1 keeps 30_000) and the half still lands:
+	## A ends the stage with 17, 480_000 + 131_072 = 611_072. Break: clamp
+	## a split's half to its own cell (A ends the first stage with 16 and
+	## B with two), or build the lists again after the splits and merge
+	## the crowded cells once more in the same stage (A ends it with 16,
+	## index 1 at 90_000).
+	var s := _half_across_border(17)
+	var axis := FixedMath.hash32(1, 2, 7, 0x5157) & 1
+	var reshaped := LiqMergeSplit.run(s, 2, 1)
+	var first: Array[int] = [axis, s.particle(0, W_AMOUNT), s.particle(0, W_ENERGY), s.particle(1, W_AMOUNT), s.particle(1, W_ENERGY),
+		s.particle(2, W_AMOUNT), s.particle(3, W_AMOUNT), _live_in(s, 7), _live_in(s, 8), _amount_in(s, 7), _amount_in(s, 8), s.live]
+	var half := _words_of(s, 18) if s.live == 19 else PackedInt32Array()
+	LiqCompact.run(s)
+	LiqCellLists.run(s)
+	var reshaped_next := LiqMergeSplit.run(s, 3, 1)
+	var second: Array[int] = [s.live, s.particle(0, W_AMOUNT), s.particle(1, W_AMOUNT), s.particle(1, W_ENERGY), s.particle(2, W_AMOUNT),
+		s.particle(17, W_AMOUNT) if s.live == 18 else -1, _live_in(s, 7), _live_in(s, 8), _amount_in(s, 7), _amount_in(s, 8)]
+	var control := _half_across_border(16)
+	var reshaped_control := LiqMergeSplit.run(control, 2, 1)
+	var third: Array[int] = [control.live, control.particle(0, W_AMOUNT), control.particle(1, W_AMOUNT),
+		control.particle(17, W_AMOUNT) if control.live == 18 else -1,
+		_live_in(control, 7), _live_in(control, 8), _amount_in(control, 8)]
+	var expected_half := PackedInt32Array([2 * POS_ONE + 4096, POS_ONE + HALF, 0, 0, H.WATER, LIQUID, SPAWN, 50, 0, 0, 0, 0, 0, 0, 0, 0])
+	var ok := (reshaped and first == [0, SPAWN, 50, 60_000, 2, 0, 30_000, 1, 17, SPAWN, 641_072, 19] and half == expected_half
+		and reshaped_next and second == [18, SPAWN, 90_000, 3, 0, SPAWN, 1, 16, SPAWN, 641_072]
+		and reshaped_control and third == [18, SPAWN, 30_000, SPAWN, 1, 17, 611_072])
+	var msg := ("expected the stage to reshape with [the draw's axis; index 0's amount and energy; index 1's amount and energy; "
+		+ "the amounts of 2 and 3; B's and A's live counts; B's and A's amount sums; live] = [0, %d, 50, 60000, 2, 0, 30000, 1, "
+		+ "17, %d, 641072, 19] and the half's words %s; after the next boundary, reshaped again, [live; the amounts of 0 and 1, "
+		+ "1's energy, the amounts of 2 and 17; B's and A's counts and sums] = [18, %d, 90000, 3, 0, %d, 1, 16, %d, 641072]; "
+		+ "the control reshaped with [live; the amounts of 0, 1 and 17; B's and A's counts; A's sum] = [18, %d, 30000, %d, 1, "
+		+ "17, 611072]; got reshaped %s, %s, half %s; reshaped %s, %s; reshaped %s, %s") % [
+			SPAWN, SPAWN, str(expected_half), SPAWN, SPAWN, SPAWN, SPAWN, SPAWN, str(reshaped), str(first), str(half),
+			str(reshaped_next), str(second), str(reshaped_control), str(third)]
+	return H.result("merge_count_is_of_the_list_a_neighbours_half_is_added", ok, msg)
 
 
 static func _body_of(text: String, head: String) -> String:

@@ -72,10 +72,19 @@ extends RefCounted
 ##    its whole amount is queued on edits, add_remove(cell, substance,
 ##    kind, amount, total), total the key's whole amount in the cell as
 ##    the merge reports it, so the tick's apply kills exactly the
-##    particles the merge described and the solver holds nothing in a sky
-##    cell at the hash point. The remove is the edit the handoff pass
-##    queues for sediment at rest: no change to the solver and no
-##    consequence for the GLSL stages. Nothing is logged for a slot that
+##    particles the merge described and at the hash point the solver
+##    holds nothing in a sky cell that the merge reported. What the
+##    tick's spawns put there stands until the next build, which takes
+##    it by this law (ruling R82 of 2026-11-10, plan Task 15b: liquid
+##    painted into a sky cell stays an input, since of the masks
+##    CellTick refuses a wall alone, and its request spawns at the
+##    apply as in any cell). The remove is the edit kind the handoff
+##    pass queues for sediment at rest and LiqApply's walk is as it
+##    was, so the GLSL stages have one walk to transcribe; what is new
+##    is in its contract: a key the merge reports in several places has
+##    several removes in the cell, each with the key's whole amount as
+##    its total, and a later one finds less than its total in the
+##    particles (LiqApply's header). Nothing is logged for a slot that
 ##    leaves (a fifth key is logged as in any cell) and nothing is
 ##    handed. The cell's escaped entries and carried portions are
 ##    credited as in any cell, and the gas pass's sky reset then books
@@ -91,8 +100,10 @@ extends RefCounted
 ##
 ## apply(solver, tick_index, spigot), design 3 step 4 and 7.3, the
 ## boundary's step 4 after the passes and the handoff pass: the edits the
-## tick queued on edits (the removes of the handoff pass, each already
-## credited to its taker in the world's books as it was queued) gain a
+## tick queued on edits (the build's removes for the merge portions of a
+## sky cell, each already booked out by the sky, ruling R76, and the
+## handoff pass's, each already credited to its taker in the world's
+## books as it was queued) gain a
 ## SET_ENERGY for every cell holding an OWNER_LIQUID portion whose figure
 ## differs from the merge's energy for the cell (readback.cell_energy, 0
 ## for a cell the merge gave nothing) or that an amount edit touched this
@@ -160,9 +171,11 @@ var ledger := BridgeLedger.new()
 ## ruling R36). Nobody keeps it past the next build, where the solver
 ## hands the held object back and mutates it.
 var readback: BridgeReadback = null
-## The edits the handoff pass queues during the tick (plan Task 14),
-## consumed by apply, which leaves an empty queue here: the object that
-## was sent until then, cleared (the two swap at every apply).
+## The edits queued during the tick, consumed by apply, which leaves an
+## empty queue here: the object that was sent until then, cleared (the
+## two swap at every apply). Two writers: the build, a remove for each
+## merge portion of a sky cell (ruling R76, plan Task 15b), and the
+## handoff pass, a remove for sediment at rest (plan Task 14).
 var edits := LiquidEdits.new()
 ## The edits the last apply sent, sorted, with the SET_ENERGY edits it
 ## formed; empty until the first apply, and the last apply's until the
@@ -483,11 +496,12 @@ func _leave_by_sky(cell: int, sub: int, kind: int, amount: int, energy: int) -> 
 	## particles the merge described. The amount removed is the portion's
 	## whole amount and the remove's total is the key's whole amount in
 	## the cell (_merge_key_amount), the figure LiqApply's walk divides
-	## by. The two are equal but for a key the merge reports in two
-	## places, a slot and a particle logged apart for a third solute id:
-	## their removes then take the key's particles between them, the
-	## first its part of each and the second the rest. No SET_ENERGY
-	## follows in the apply: the cell holds no liquid-owned portion.
+	## by. The two are equal but for a key the merge reports in several
+	## places, a slot and the particles logged apart for a third or a
+	## later solute id: their removes then take the key's particles
+	## between them, each its part of every particle that is left and
+	## then its remainder in index order, and the last leaves none. No
+	## SET_ENERGY follows: the cell holds no liquid-owned portion.
 	ledger.book_sky(sub, amount, energy)
 	edits.add_remove(cell, sub, kind, amount, _merge_key_amount(cell, sub, kind))
 
