@@ -1,13 +1,17 @@
 class_name TestLiquidGpuSmoke
 extends RefCounted
 ## Integration test, windowed (liquids design 2026-11-02, sections 8 and 9,
-## T8; plan Task 17): the GPU solver's frame over a real RenderingDevice.
-## Headless there is no device and the test is skipped with a counted
-## SKIP line (LiquidParity.device_or_skip), never a silent pass. No stage
-## runs: the frame is the buffers, and what is held is that a state goes
-## up and comes back word for word, and that the hash, the save and the
-## load the solver reads through its buffers are the twin's.
+## T8; plan Task 17): the GPU solver's frame and the shader loader over a
+## real RenderingDevice. Headless there is no device and the test is
+## skipped with a counted SKIP line (LiquidParity.device_or_skip), never a
+## silent pass. No stage runs: the frame is the buffers, and what is held
+## is that a state goes up and comes back word for word, that the hash,
+## the save and the load the solver reads through its buffers are the
+## twin's, and that what must fail fails loudly.
 ##
+## The quiet part: from the first setup to the last release the engine
+## logs nothing (an ErrorCounter keeps no line: no error, no warning, no
+## RID leaked when a device was freed).
 ## 1. The round trip. The twin's state of the golden scene
 ##    (LiquidTestHelpers.golden_scene, whatever its figures are: none is
 ##    pinned here) is uploaded and downloaded: LiquidParity.compare reads
@@ -30,16 +34,89 @@ extends RefCounted
 ##    cells flipped changes the obstacle buffer to that mask and nothing
 ##    else.
 ## 6. cleanup() frees every buffer and the device: the solver is not
-##    available after it, and from the first setup to the last cleanup
-##    the engine logged nothing (an ErrorCounter keeps no line): no error,
-##    no warning, and no RID leaked when the devices were freed.
+##    available after it.
+## 7. A solver deleted without cleanup() gives its device back: the device
+##    it made (read by its member's name, the test reaching behind the
+##    solver) is a valid object before the last reference goes and is not
+##    one after, and no RID is left on it (a leak is a logged warning).
+## 8. A stage compiled from a text (LiquidShaders.compile_stage, the seam
+##    the stages' tests use): GOOD_STAGE includes the shared routines and
+##    reads the solver's push constant block; dispatched over 28 rows it
+##    writes word i of the block plus udiv64_32(0, 100 * i, 7) = 100 * i /
+##    7, so the splice compiles on the device and the block of 112 bytes
+##    is the one the kernel declares.
+##
+## The loud part: each failure is an error the engine logs (the run prints
+## them: they are the test's own) and a neutral return, counted line by
+## line.
+## 9. The methods this task leaves unbuilt (apply, run_substeps, readback,
+##    the three counters, layer_bytes) are the base class's error with a
+##    device, one line each, never a silent default.
+## 10. The loader. A stage that does not compile (BROKEN_STAGE, an
+##    undeclared name on its line 9) gives no shader and one error that
+##    carries the compiler's text with the stage's own line number, 0:9; a
+##    text with no source in it (the empty text, a header line alone: the
+##    device compiles nothing from it, reports nothing and would make a
+##    shader with no stage), a stage that is no file, a name that is a
+##    path ("../pflip_advect", "sub/liq_x": only a plain name is a stage
+##    of the walked directory) and a missing device each give no shader
+##    and one error.
+## 11. A read that fails. A buffer of a set-up solver is freed behind its
+##    back: download_state hands out no state, state_hash answers 0 and
+##    save an empty save, the solver names the buffer it could not read,
+##    and nothing stops on a script error (a state with an empty array
+##    would stop the hash's fold).
 ## Break: skip an array in the upload or the download, read the particle
 ## buffer by the capacity, leave the scalars on the CPU side, hash the
-## download with another fold, let load keep the old pressure, or leave a
-## buffer unfreed.
+## download with another fold, let load keep the old pressure, leave a
+## buffer unfreed, drop the release on delete, make an unbuilt method
+## silent, return a shader for a stage that did not compile or for an
+## empty text, or a state after a failed read, or load a stage by a path.
 
 const L := preload("res://tests/unit/liquid_test_helpers.gd")
 const TEST_NAME := "liquid_gpu_smoke"
+
+## The rows GOOD_STAGE writes and the words of the push constant block.
+const ROWS := 28
+## A stage as its text: the header, the shared routines by their include
+## and the solver's push constant block as 28 words.
+const GOOD_STAGE := """#[compute]
+#version 450
+
+layout(local_size_x = 4, local_size_y = 1, local_size_z = 1) in;
+
+layout(set = 0, binding = 0, std430) restrict buffer Out { int o[]; };
+
+layout(push_constant, std430) uniform Constants {
+    int words[28];
+} k;
+
+#include "liquid_math.glslinc"
+
+void main() {
+    uint i = gl_GlobalInvocationID.x;
+    if (i >= 28u) {
+        return;
+    }
+    o[i] = k.words[i] + int(udiv64_32(0u, 100u * i, 7u));
+}
+"""
+## A stage that does not compile: the undeclared name is on its line 9.
+const BROKEN_STAGE := """#[compute]
+#version 450
+
+layout(local_size_x = 4, local_size_y = 1, local_size_z = 1) in;
+
+#include "liquid_math.glslinc"
+
+void main() {
+    uint i = not_declared_anywhere;
+}
+"""
+## The texts with no source in them: each splices to the empty text.
+const EMPTY_STAGES: PackedStringArray = ["", "#[compute]"]
+## The methods the frame leaves unbuilt, in the order the test calls them.
+const UNBUILT: PackedStringArray = ["apply", "run_substeps", "readback", "substeps_run", "substeps_skipped", "readbacks_run", "layer_bytes"]
 
 
 static func run_test(_tree: SceneTree) -> Dictionary:
@@ -100,19 +177,31 @@ static func run_test(_tree: SceneTree) -> Dictionary:
 	s.obstacle = mask
 	var masked := LiquidParity.compare(s, gpu.download_state())
 
-	# 6: nothing is left on the device.
-	gpu.cleanup()
+	# 6: nothing is left on the devices of the solvers cleaned up.
 	shaped.cleanup()
 	loaded.cleanup()
-	var released := not gpu.available() and gpu.download_state() == null
+	var released := not shaped.available() and shaped.download_state() == null
+
+	# 7 and 8: a solver dropped without cleanup; a stage from a text.
+	var dropped := _dropped_frees_device(t.props)
+	var rd := RenderingServer.create_local_rendering_device()
+	var good := _good_stage_runs(rd)
+	var quiet := counter.lines.duplicate()
+
+	# 9 to 11: what must fail, fails loudly.
+	var unbuilt := _unbuilt_are_loud(gpu, counter)
+	var loader := _loader_is_loud(rd, counter)
+	var failed_read := _failed_read_is_loud(s, t.props, counter)
+	gpu.cleanup()
+	rd.free()
 	OS.remove_logger(counter)
 
 	var ok := (made and round_trip == "equal" and counted and hashed and pattern == "equal" and shrunk == "equal" and apart
 		and load_state == "equal" and save_keys == "" and load_hash and ticked == "" and masked == "equal" and released
-		and counter.lines.is_empty())
-	var msg := "expected a device, the golden twin state back equal with its live count above 0, equal hashes, the two pattern states back equal and unlike each other, the loaded state equal to a twin's that loaded the same save, the save equal key for key (and again five ticks later), the hash and live of the loaded solver the twin's, the mask alone changed, the solver released and nothing logged; got device %s, round trip `%s`, live %d against %d, hashes equal %s, patterns `%s` and `%s` (apart %s), load `%s`, save `%s`, loaded hash and live %s, later save `%s`, mask `%s`, released %s, logged %s" % [
+		and dropped == "ok" and good == "ok" and quiet.is_empty() and unbuilt == "ok" and loader == "ok" and failed_read == "ok")
+	var msg := "expected a device, the golden twin state back equal with its live count above 0, equal hashes, the two pattern states back equal and unlike each other, the loaded state equal to a twin's that loaded the same save, the save equal key for key (and again five ticks later), the hash and live of the loaded solver the twin's, the mask alone changed, the solvers released, a dropped solver's device freed, a stage compiled from a text reading the push block, nothing logged up to there, and then the unbuilt methods, the loader's failures and a failed read each loud; got device %s, round trip `%s`, live %d against %d, hashes equal %s, patterns `%s` and `%s` (apart %s), load `%s`, save `%s`, loaded hash and live %s, later save `%s`, mask `%s`, released %s, dropped `%s`, stage `%s`, logged in the quiet part %s, unbuilt `%s`, loader `%s`, failed read `%s`" % [
 		str(made), round_trip, live, s.live, str(hashed), pattern, shrunk, str(apart), load_state, save_keys,
-		str(load_hash), ticked, masked, str(released), str(counter.lines)]
+		str(load_hash), ticked, masked, str(released), dropped, good, str(quiet), unbuilt, loader, failed_read]
 	return {"name": TEST_NAME, "pass": ok, "msg": msg}
 
 
@@ -129,3 +218,155 @@ static func _save_difference(expected: Dictionary, got: Dictionary) -> String:
 		if not expected.has(key):
 			return "%s is not in the twin's save" % key
 	return ""
+
+
+static func _dropped_frees_device(props: CellProps) -> String:
+	## Clause 7: "ok" when the device a solver made is a valid object while
+	## the solver lives and is freed with it, else what was seen. The
+	## device is read by the solver's member name, _rd.
+	var dropped := LiquidGpuSolver.new()
+	dropped.setup(4, 4, props, 1)
+	var device: Variant = dropped.get("_rd")
+	var held := device is RenderingDevice and is_instance_valid(device)
+	dropped = null
+	var freed := held and not is_instance_valid(device)
+	return "ok" if held and freed else "the device was held %s and freed with the solver %s" % [str(held), str(freed)]
+
+
+static func _good_stage_runs(rd: RenderingDevice) -> String:
+	## Clause 8: "ok" when GOOD_STAGE compiles from its text and its 28
+	## rows read the push constant block of a 5x3 grid of 9 ids with the
+	## seed 77 and add udiv64_32(0, 100 * i, 7), else the first row that
+	## differs or the step that failed. Every RID made is freed.
+	var shader := LiquidShaders.compile_stage(rd, "smoke_good", GOOD_STAGE)
+	if not shader.is_valid():
+		return "the stage did not compile"
+	var words := LiquidGpuSolver.push_words(5, 3, 9, LiquidGpuSolver.capacity_of(5, 3), 77)
+	var push := words.to_byte_array()
+	var zeros := PackedByteArray()
+	zeros.resize(ROWS * 4)
+	zeros.fill(0)
+	var out := rd.storage_buffer_create(zeros.size(), zeros)
+	var uniform := RDUniform.new()
+	uniform.uniform_type = RenderingDevice.UNIFORM_TYPE_STORAGE_BUFFER
+	uniform.binding = 0
+	uniform.add_id(out)
+	var uniform_set := rd.uniform_set_create([uniform], shader, 0)
+	var pipeline := rd.compute_pipeline_create(shader)
+	var list := rd.compute_list_begin()
+	rd.compute_list_bind_compute_pipeline(list, pipeline)
+	rd.compute_list_bind_uniform_set(list, uniform_set, 0)
+	rd.compute_list_set_push_constant(list, push, push.size())
+	rd.compute_list_dispatch(list, ROWS / 4, 1, 1)
+	rd.compute_list_end()
+	rd.submit()
+	rd.sync()
+	var got := rd.buffer_get_data(out).to_int32_array()
+	rd.free_rid(uniform_set)
+	rd.free_rid(pipeline)
+	rd.free_rid(shader)
+	rd.free_rid(out)
+	if words.size() != ROWS or got.size() != ROWS:
+		return "the block holds %d words and %d rows came back, not %d" % [words.size(), got.size(), ROWS]
+	for i in range(ROWS):
+		if got[i] != words[i] + (100 * i) / 7:
+			return "row %d: expected %d, got %d" % [i, words[i] + (100 * i) / 7, got[i]]
+	return "ok"
+
+
+static func _unbuilt_are_loud(gpu: LiquidGpuSolver, counter: ErrorCounter) -> String:
+	## Clause 9: "ok" when each of the seven unbuilt methods, called on a
+	## solver with a device, logs the base class's error, one line each in
+	## the order called, and returns the base's neutral value; else what
+	## was logged.
+	var no_spawns: Array[Dictionary] = []
+	var from := counter.lines.size()
+	gpu.apply(LiquidEdits.new(), no_spawns, {}, 0)
+	gpu.run_substeps(0, 1)
+	var neutral := (gpu.readback() == null and gpu.substeps_run() == 0 and gpu.substeps_skipped() == 0 and gpu.readbacks_run() == 0
+		and gpu.layer_bytes().is_empty())
+	var said := counter.lines.slice(from)
+	var named := said.size() == UNBUILT.size()
+	for k in range(mini(said.size(), UNBUILT.size())):
+		named = named and said[k].begins_with("LiquidSolver.%s: not implemented" % UNBUILT[k])
+	return "ok" if named and neutral else "neutral returns %s, logged %s" % [str(neutral), str(said)]
+
+
+static func _one_error(said: PackedStringArray, parts: PackedStringArray) -> bool:
+	## Whether exactly one line was logged and it holds every part.
+	if said.size() != 1:
+		return false
+	for part in parts:
+		if not said[0].contains(part):
+			return false
+	return true
+
+
+static func _loader_is_loud(rd: RenderingDevice, counter: ErrorCounter) -> String:
+	## Clause 10: "ok" when each of the loader's failures gives an invalid
+	## RID and exactly one logged error that says what failed: a stage
+	## that does not compile (the stage's name and the compiler's line), a
+	## text with no source (twice), no file, a name that is a path (twice)
+	## and no device; else the failures that did not.
+	var wrong := PackedStringArray()
+	var from := counter.lines.size()
+	var broken := LiquidShaders.compile_stage(rd, "smoke_broken", BROKEN_STAGE)
+	if broken.is_valid() or not _one_error(counter.lines.slice(from), ["smoke_broken", "0:9: 'not_declared_anywhere' : undeclared identifier"]):
+		wrong.append("a stage that does not compile (valid %s, logged %s)" % [str(broken.is_valid()), str(counter.lines.slice(from))])
+	for empty_text in EMPTY_STAGES:
+		from = counter.lines.size()
+		var nothing := LiquidShaders.compile_stage(rd, "smoke_empty", empty_text)
+		if nothing.is_valid() or not _one_error(counter.lines.slice(from), ["smoke_empty", "compiled to no compute module"]):
+			wrong.append("the text `%s`, which holds no source (valid %s, logged %s)" % [empty_text, str(nothing.is_valid()), str(counter.lines.slice(from))])
+		if nothing.is_valid():
+			rd.free_rid(nothing)
+	from = counter.lines.size()
+	var missing := LiquidShaders.load_stage(rd, "no_such_stage")
+	if missing.is_valid() or not _one_error(counter.lines.slice(from), ["cannot read res://src/shaders/liquids/no_such_stage.glsl"]):
+		wrong.append("a stage that is no file (valid %s, logged %s)" % [str(missing.is_valid()), str(counter.lines.slice(from))])
+	for path_name: String in ["../pflip_advect", "sub/liq_x"]:
+		from = counter.lines.size()
+		var outside := LiquidShaders.load_stage(rd, path_name)
+		if outside.is_valid() or not _one_error(counter.lines.slice(from), ["`%s` is not a stage name" % path_name]):
+			wrong.append("the name %s (valid %s, logged %s)" % [path_name, str(outside.is_valid()), str(counter.lines.slice(from))])
+		if outside.is_valid():
+			rd.free_rid(outside)
+	from = counter.lines.size()
+	var no_device := LiquidShaders.compile_stage(null, "smoke_good", GOOD_STAGE)
+	if no_device.is_valid() or not _one_error(counter.lines.slice(from), ["no RenderingDevice", "smoke_good"]):
+		wrong.append("no device (valid %s, logged %s)" % [str(no_device.is_valid()), str(counter.lines.slice(from))])
+	for made: RID in [broken, missing]:
+		if made.is_valid():
+			rd.free_rid(made)
+	return "ok" if wrong.is_empty() else "not loud: " + "; ".join(wrong)
+
+
+static func _failed_read_is_loud(s: LiquidState, props: CellProps, counter: ErrorCounter) -> String:
+	## Clause 11: "ok" when, with the pressure buffer of a set-up solver
+	## freed behind its back (the device and the buffers are read by the
+	## solver's member names, _rd and _buf), download_state returns no
+	## state, state_hash 0 and save an empty save, the solver's own error
+	## names the buffer, and no script error is logged; else what was
+	## seen. The solver is cleaned up after (the device logs the freed
+	## buffer once more: part of the fault).
+	var broken := LiquidGpuSolver.new()
+	broken.setup(s.width, s.height, props, 1)
+	broken.upload_state(s)
+	var device: RenderingDevice = broken.get("_rd")
+	var buffers: Dictionary = broken.get("_buf")
+	device.free_rid(buffers["p"])
+	var from := counter.lines.size()
+	var stops := counter.script_errors()
+	var state := broken.download_state()
+	var folded := broken.state_hash()
+	var saved := broken.save()
+	var said := counter.lines.slice(from)
+	stops = counter.script_errors() - stops
+	var named := false
+	for line in said:
+		named = named or (line.begins_with("LiquidGpuSolver: reading") and line.contains(" of p "))
+	broken.cleanup()
+	if state == null and folded == 0 and saved.is_empty() and named and stops == 0:
+		return "ok"
+	return "a state %s, hash %d, %d save keys, the buffer named %s, %d script errors, logged %s" % [
+		str(state != null), folded, saved.size(), str(named), stops, str(said)]

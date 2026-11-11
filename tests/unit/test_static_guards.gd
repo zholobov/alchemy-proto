@@ -12,7 +12,12 @@ extends RefCounted
 ## GDScript from the first # outside a string literal, in GLSL a //
 ## comment and a /* */ comment) and its string literals (messages, an
 ## #include's file name) blanked, so a pattern counts only in code; and
-## each proves itself on a fixture string the scanner must reject.
+## each proves itself on a fixture string the scanner must reject. The
+## shaders have a second, exact guard beside the text walk (ruling R90 of
+## the liquids plan's ledger, 2026-11-11): the SPIR-V module the import
+## compiled from each stage declares no float type, read without a device
+## from the imported shader file and proven on the fixture shaders of
+## tests/unit/shader_fixtures.
 
 const H := preload("res://tests/unit/cell_test_helpers.gd")
 
@@ -24,8 +29,38 @@ const SOURCE_DIR := "res://src/cells/"
 const LIQUID_DIRS: PackedStringArray = ["res://src/liquids/", "res://src/liquids/twin/"]
 ## The liquid solver's shaders (liquids design P8, exact T5): integer GLSL,
 ## walked with no allowlist. The float shaders beside the directory, in
-## src/shaders, are the legacy float solver's and are not walked.
+## src/shaders, are the legacy float solver's and are not walked. A stage
+## is a .glsl file, which Godot imports as a shader file and LiquidShaders
+## loads by name; an include is a .glslinc file, an extension no importer
+## claims, whose text reaches the compiler only through the stages that
+## include it. The text walk reads both; the SPIR-V guard reads the module
+## of every stage, the includes' code within it.
 const SHADER_DIR := "res://src/shaders/liquids/"
+const STAGE_EXTENSION := ".glsl"
+const INCLUDE_EXTENSION := ".glslinc"
+## The fixture shaders of the SPIR-V guard: imported like any .glsl of the
+## project, outside the walked directory. routines_only.glsl compiles the
+## solver's shared routines through the importer's #include and calls
+## every one of them; integer_only.glsl is integer GLSL the guard must
+## pass; the four float_* files hold float arithmetic that names none of
+## GLSL_PATTERNS.
+const FIXTURE_DIR := "res://tests/unit/shader_fixtures/"
+const ROUTINES_FIXTURE := "routines_only.glsl"
+const ROUTINES_INCLUDE := "res://src/shaders/liquids/liquid_math.glslinc"
+const FLOAT_FIXTURES: PackedStringArray = ["float_by_mix.glsl", "float_by_dot.glsl", "float_sized_type.glsl", "float_image.glsl"]
+const INTEGER_FIXTURES: PackedStringArray = ["routines_only.glsl", "integer_only.glsl"]
+## SPIR-V (the Khronos specification, 2.3 and 3.32.6): a module is 32-bit
+## words, five of header, the first the magic number, then instructions,
+## each led by a word that holds its length in words in its high half and
+## its opcode in its low half; OpTypeFloat, opcode 22, declares a float
+## type, and no float value, vector, matrix, image or constant exists in
+## a module without one. A module holds what its stage can execute: the
+## compiler leaves out a function nothing calls (measured: a float
+## function planted in the include and called by no one adds no float
+## type), which is why the routines' fixture calls every routine.
+const SPIRV_MAGIC := 0x07230203
+const SPIRV_HEADER_WORDS := 5
+const SPIRV_OP_TYPE_FLOAT := 22
 const TEST_DIR := "res://tests/unit/"
 ## Display code converts to float at its boundary: the renderer, the
 ## inspector and the sandbox. Every other file under src/cells is update
@@ -56,13 +91,17 @@ const FLOAT_PATTERNS: PackedStringArray = [
 ## member is a name) and an exponent with no point (1e5; the boundary
 ## keeps the hex literal 0x1E5 and a name such as x1e5 clear); 8 and 9 the
 ## float types' other spellings, a matrix (float or double) and a double
-## vector; 10 and 11 GLSL's float helpers, the built-ins that have no
+## vector; 10 and 11 some of GLSL's float helpers, built-ins that have no
 ## integer form and turn an integer argument into a float without a float
 ## being named (int(sqrt(n)) converts on the way in and on the way out),
 ## and the bit casts between a word and a float. The integer vectors
 ## (ivec2, uvec3) and the integer built-ins (min, max, abs, clamp,
 ## umulExtended and the rest) pass: no boundary stands before the vec of
-## ivec2, and none of them is listed.
+## ivec2, and none of them is listed. The list is the early failure that
+## names a line, not the closure: float arithmetic that names nothing
+## here (mix or dot on integer operands, a sized float type, a float
+## image) passes it and is caught by the SPIR-V guard, which needs no
+## list.
 const GLSL_PATTERNS: PackedStringArray = [
 	"\\bfloat\\b", "\\bvec[234]\\b", "\\bdouble\\b", "\\buniform float\\b", "\\bsampler",
 	"\\b\\d+\\.", "\\.\\d", "\\b\\d+[eE][+-]?\\d",
@@ -102,7 +141,7 @@ const GLSL_REJECTED: Array[Array] = [
 ## float word (floater, vector2, doubled, x1e5, round_down, my_sqrt), the
 ## array length method and the shared integer routines.
 const GLSL_CLEAN := """#version 450
-#include "v1.5/liquid_math.glsl"  // float 1.5 vec2 in a comment
+#include "v1.5/liquid_math.glslinc"  // float 1.5 vec2 in a comment
 /* a block comment: double x = 2.5;
    still inside it: vec3 sampler2D .5 1e5 sqrt(2) */ int after_block = 3;
 layout(local_size_x = 64, local_size_y = 1, local_size_z = 1) in;
@@ -129,6 +168,7 @@ static func run_tests() -> Array:
 	return [
 		_test_no_floats_in_update_path(),
 		_test_liquids_shaders_integer_only(),
+		_test_liquids_spirv_no_float_type(),
 		_test_no_tolerances_in_cell_tests(),
 		_test_integer_division_off_no_warning_ignore(),
 	]
@@ -266,14 +306,181 @@ static func scan_dir(dir_path: String, prefix: String, skip: PackedStringArray, 
 
 
 static func scan_shaders(dir_path: String, patterns: PackedStringArray) -> Dictionary:
-	## Scans every .glsl file of the directory as GLSL, none skipped;
-	## returns the findings and the names scanned.
+	## Scans every stage (.glsl) and every include (.glslinc) of the
+	## directory as GLSL, none skipped; returns the findings and the names
+	## scanned, the stages first.
 	var found := PackedStringArray()
 	var scanned := PackedStringArray()
-	for file_name in _files(dir_path, ".glsl"):
-		var text := FileAccess.get_file_as_string(dir_path + file_name)
+	for extension: String in [STAGE_EXTENSION, INCLUDE_EXTENSION]:
+		for file_name in _files(dir_path, extension):
+			var text := FileAccess.get_file_as_string(dir_path + file_name)
+			scanned.append(file_name)
+			found.append_array(glsl_findings(text, patterns, file_name))
+	return {"found": found, "scanned": scanned}
+
+
+static func spirv_float_types(bytecode: PackedByteArray) -> int:
+	## The number of float types a SPIR-V module declares, its OpTypeFloat
+	## instructions, found by walking the instructions from the sixth word
+	## by their lengths, so that an operand that happens to read as the
+	## opcode is not an instruction; -1 when the bytes are no module: fewer
+	## than the header's five words, not whole words, another magic number,
+	## or an instruction whose length is 0 or runs past the end.
+	if bytecode.size() < SPIRV_HEADER_WORDS * 4 or bytecode.size() % 4 != 0:
+		return -1
+	var words := bytecode.to_int32_array()
+	if words[0] & 0xFFFFFFFF != SPIRV_MAGIC:
+		return -1
+	var count := 0
+	var i := SPIRV_HEADER_WORDS
+	while i < words.size():
+		var length := (words[i] >> 16) & 0xFFFF
+		if length == 0 or i + length > words.size():
+			return -1
+		if words[i] & 0xFFFF == SPIRV_OP_TYPE_FLOAT:
+			count += 1
+		i += length
+	return count
+
+
+static func _error_line(text: String) -> String:
+	## The line of an error text that says what is wrong: the first that
+	## holds ERROR (the compiler's own lines), else the first that is not
+	## empty.
+	var first := ""
+	for line in text.split("\n"):
+		var stripped := line.strip_edges()
+		if stripped.contains("ERROR"):
+			return stripped
+		if first.is_empty():
+			first = stripped
+	return first
+
+
+static func module_findings(file: RDShaderFile, label: String) -> PackedStringArray:
+	## What keeps an imported shader file from being an integer compute
+	## stage, "label: reason" each: no file, an import error, no compiled
+	## version, and for each version a compile error, no compute module, a
+	## module that is not SPIR-V, or a module that declares a float type. A
+	## file that did not compile is a finding, never a pass.
+	var found := PackedStringArray()
+	if file == null:
+		found.append("%s: no imported shader file" % label)
+		return found
+	if not file.base_error.is_empty():
+		found.append("%s: did not import: %s" % [label, _error_line(file.base_error)])
+		return found
+	var versions := file.get_version_list()
+	if versions.is_empty():
+		found.append("%s: holds no compiled version" % label)
+	for version in versions:
+		var named := label if String(version).is_empty() else "%s[%s]" % [label, version]
+		var spirv := file.get_spirv(version)
+		if not spirv.compile_error_compute.is_empty():
+			found.append("%s: does not compile: %s" % [named, _error_line(spirv.compile_error_compute)])
+		elif spirv.bytecode_compute.is_empty():
+			found.append("%s: holds no compute module" % named)
+		else:
+			var floats := spirv_float_types(spirv.bytecode_compute)
+			if floats < 0:
+				found.append("%s: its compute module is not SPIR-V" % named)
+			elif floats > 0:
+				found.append("%s: declares %d float type(s) (OpTypeFloat) in its SPIR-V" % [named, floats])
+	return found
+
+
+static func includes_of(text: String) -> PackedStringArray:
+	## The files a stage's text includes, read as Godot's stage importer
+	## reads them: every line that begins with #include (blanks aside)
+	## names one between its quotes; a line that merely quotes the
+	## directive, a comment, names none.
+	var names := PackedStringArray()
+	for line in text.split("\n"):
+		var stripped := line.strip_edges()
+		if stripped.begins_with("#include"):
+			var quoted := stripped.trim_prefix("#include").strip_edges()
+			if quoted.length() >= 2 and quoted.begins_with("\"") and quoted.ends_with("\""):
+				names.append(quoted.substr(1, quoted.length() - 2).strip_edges())
+	return names
+
+
+static func glsl_functions(text: String) -> PackedStringArray:
+	## The names of the functions a GLSL text defines at its top level: a
+	## line of code that begins, unindented, with a return type (void, bool,
+	## int, uint or an integer or bool vector), a name and an opening
+	## parenthesis. main is one of them where it is defined.
+	var names := PackedStringArray()
+	var definition := RegEx.create_from_string("^(?:void|bool|int|uint|[iub]vec[234])\\s+(\\w+)\\s*\\(")
+	for code in glsl_code_lines(text):
+		var found := definition.search(code)
+		if found != null:
+			names.append(found.get_string(1))
+	return names
+
+
+static func uncalled(routines_text: String, caller_text: String) -> PackedStringArray:
+	## The functions routines_text defines that caller_text's code never
+	## calls (no `name(` in it): what the caller's module would not hold.
+	var missing := PackedStringArray()
+	var code := "\n".join(glsl_code_lines(caller_text))
+	for function_name in glsl_functions(routines_text):
+		if RegEx.create_from_string("\\b%s\\s*\\(" % function_name).search(code) == null:
+			missing.append(function_name)
+	return missing
+
+
+static func staleness(recorded_md5: String, source_md5: String, imported_at: int, include_names: PackedStringArray, include_times: PackedInt64Array) -> String:
+	## "" when an import can be taken for the compiled form of its file,
+	## else why not. The import records the md5 of the text it compiled:
+	## another md5 now means the file changed since. Godot does not import
+	## a stage again when only a file it includes changed (measured,
+	## 4.6.2), so an include modified after the import (a later
+	## modification time, in seconds) makes the import stale too, and one
+	## that cannot be read (time 0) leaves nothing to vouch for.
+	if recorded_md5 != source_md5:
+		return "changed after it was imported: import the project again"
+	for k in range(include_names.size()):
+		if include_times[k] == 0:
+			return "includes %s, which cannot be read" % include_names[k]
+		if include_times[k] > imported_at:
+			return "was imported before its include %s last changed, and Godot does not import a stage again for that: delete its files under res://.godot/imported and import the project again" % include_names[k]
+	return ""
+
+
+static func stage_findings(path: String) -> PackedStringArray:
+	## What keeps the .glsl file at path from being vouched for as an
+	## integer compute stage, "file name: reason" each: it is not imported,
+	## its import is stale (staleness), or its imported shader file has a
+	## finding (module_findings). Read without a device: the import
+	## compiles every .glsl of the project, with its includes resolved.
+	var label := path.get_file()
+	var not_imported := PackedStringArray(["%s: is not imported: import the project (godot --headless --import --path .)" % label])
+	var record := ConfigFile.new()
+	if not FileAccess.file_exists(path + ".import") or record.load(path + ".import") != OK:
+		return not_imported
+	var dest := String(record.get_value("remap", "path", ""))
+	var sums := ConfigFile.new()
+	if dest.is_empty() or not FileAccess.file_exists(dest) or sums.load(dest.get_basename() + ".md5") != OK:
+		return not_imported
+	var names := includes_of(FileAccess.get_file_as_string(path))
+	var times := PackedInt64Array()
+	for include_name in names:
+		var include_path := include_name if include_name.begins_with("res://") else path.get_base_dir().path_join(include_name).simplify_path()
+		times.append(FileAccess.get_modified_time(include_path) if FileAccess.file_exists(include_path) else 0)
+	var stale := staleness(String(sums.get_value("", "source_md5", "")), FileAccess.get_md5(path), FileAccess.get_modified_time(dest), names, times)
+	if not stale.is_empty():
+		return PackedStringArray(["%s: %s" % [label, stale]])
+	return module_findings(load(path) as RDShaderFile, label)
+
+
+static func scan_stages(dir_path: String) -> Dictionary:
+	## The stage_findings of every stage (.glsl) of the directory, none
+	## skipped; returns the findings and the names checked.
+	var found := PackedStringArray()
+	var scanned := PackedStringArray()
+	for file_name in _files(dir_path, STAGE_EXTENSION):
 		scanned.append(file_name)
-		found.append_array(glsl_findings(text, patterns, file_name))
+		found.append_array(stage_findings(dir_path + file_name))
 	return {"found": found, "scanned": scanned}
 
 
@@ -340,8 +547,11 @@ static func _test_liquids_shaders_integer_only() -> Dictionary:
 	## pattern of GLSL_PATTERNS, the float type, a float vector, a double,
 	## a float uniform, a sampler, a float literal in any of its three
 	## forms, a matrix or a double vector, a float helper or a bit cast to
-	## or from a float; no file is skipped (no allowlist) and
-	## liquid_math.glsl is among those scanned. The scanner proves itself
+	## or from a float; no stage (.glsl) and no include (.glslinc) is
+	## skipped (no allowlist) and liquid_math.glslinc is among those
+	## scanned. The patterns are the early failure that names a line; the
+	## exact check is guard_liquids_spirv_no_float_type. The scanner proves
+	## itself
 	## pattern by pattern: each line of GLSL_REJECTED is found once by the
 	## pattern at its index alone and at least once by the whole list (`vec2
 	## v = w;` by the vector pattern, `x = .5;` by the leading point, `n =
@@ -380,10 +590,188 @@ static func _test_liquids_shaders_integer_only() -> Dictionary:
 	var numbered := glsl_findings("/* a comment of\n   two lines */\nfloat x;\n", GLSL_PATTERNS, "fixture")
 	var line_kept := numbered.size() == 1 and numbered[0].begins_with("fixture:3: ")
 	var ok := (found.is_empty() and missed.is_empty() and unproven.is_empty() and clean.is_empty() and line_kept
-		and scanned.has("liquid_math.glsl") and GLSL_HELPER_NAMES.size() == 26)
-	var msg := "expected no finding in the %d .glsl file(s) of %s (liquid_math.glsl among them), every rejected line found by its own pattern (%d lines and 26 helpers) with no pattern left unproven, the clean fixture passed and the finding of the numbered fixture on line 3; got %d finding(s): %s; missed %s; unproven patterns %s; clean fixture findings %s; numbered %s" % [
+		and scanned.has("liquid_math.glslinc") and GLSL_HELPER_NAMES.size() == 26)
+	var msg := "expected no finding in the %d stage and include file(s) of %s (liquid_math.glslinc among them), every rejected line found by its own pattern (%d lines and 26 helpers) with no pattern left unproven, the clean fixture passed and the finding of the numbered fixture on line 3; got %d finding(s): %s; missed %s; unproven patterns %s; clean fixture findings %s; numbered %s" % [
 		scanned.size(), SHADER_DIR, GLSL_REJECTED.size(), found.size(), "; ".join(found), str(missed), str(unproven), str(clean), str(numbered)]
 	return H.result("guard_liquids_shaders_integer_only", ok, msg)
+
+
+static func _spirv(instructions: Array[int]) -> PackedByteArray:
+	## A SPIR-V module by hand: the header (the magic number, version 1.0,
+	## generator 0, bound 10, schema 0) and the given instruction words.
+	var words := PackedInt32Array([SPIRV_MAGIC, 0x00010000, 0, 10, 0])
+	for word in instructions:
+		words.append(word)
+	return words.to_byte_array()
+
+
+static func _shader_file(bytecode: PackedByteArray, compile_error: String, version: StringName = &"") -> RDShaderFile:
+	## A shader file as the import would leave it, built by hand: one
+	## version holding a compute module and a compile error text.
+	var spirv := RDShaderSPIRV.new()
+	spirv.bytecode_compute = bytecode
+	spirv.compile_error_compute = compile_error
+	var file := RDShaderFile.new()
+	file.set_bytecode(spirv, version)
+	return file
+
+
+static func _test_liquids_spirv_no_float_type() -> Dictionary:
+	## The exact shader guard (liquids design 2026-11-02, section 2's
+	## anti-goal; ruling R90 of the plan's ledger, Task 17's fix round 1):
+	## no stage of src/shaders/liquids compiles to a SPIR-V module that
+	## declares a float type. The text patterns name a line and cannot be
+	## complete (mix or dot on integer operands, a sized float type and a
+	## float image name none of them); a module with no OpTypeFloat holds
+	## no float value of any kind, whatever the source called it. The
+	## module is the one Godot's import compiled, read from the imported
+	## shader file with no device, so the check runs in the headless suite
+	## after an import.
+	##
+	## spirv_float_types, on modules written by hand (the header's five
+	## words, then instructions led by length << 16 | opcode): OpTypeInt is
+	## 4 << 16 | 21 = 262_165 with its id, width and signedness; OpTypeFloat
+	## 3 << 16 | 22 = 196_630 with its id and width; OpConstant 4 << 16 | 43
+	## = 262_187 with a type, an id and a literal. The header alone and an
+	## integer type alone count 0; an int and a float 1; a 32-bit and a
+	## 64-bit float 2; an integer constant whose literal is 196_630, the
+	## very word that leads a float type, counts 0, since the walk steps by
+	## lengths and never reads an operand as an instruction, and 1 with a
+	## float type after it. No module, -1: no bytes, four words, the
+	## header and one byte more, a first word that is not the magic number,
+	## an instruction of length 0, one whose length of five runs past its
+	## two operands.
+	##
+	## module_findings, on shader files built by hand: none at all, one
+	## whose import failed, one with no version, a compile error (the
+	## compiler's ERROR line is quoted), no compute module, bytes that are
+	## no SPIR-V, a float module, an integer module (no finding), and a
+	## file of two versions of which the one named lit holds the float. A
+	## stage that did not compile is a finding, never a pass.
+	##
+	## includes_of and staleness, the two facts an import is trusted on:
+	## the import compiled this text (the md5 it recorded is the file's
+	## md5 now) and no file the stage includes was modified after it (Godot
+	## does not import a stage again when only its include changed). A
+	## comment that ends on a quoted include names none, an indented
+	## directive names its file; an include modified in
+	## the same second as the import is not later; a later one is named,
+	## the second of two when the first is older; one that cannot be read
+	## is named.
+	##
+	## glsl_functions and uncalled, which keep the routines' fixture whole:
+	## the compiler leaves a function nothing calls out of the module, so
+	## the fixture's main must call every function the include defines. Of
+	## a text that defines `uint twice(uint x)`, `void pair(...)` and an
+	## indented local `uint q = f(x);`, the functions are twice and pair; a
+	## caller that calls twice, names a variable pair and calls pair only
+	## in a comment leaves pair uncalled. The real
+	## include defines nine today (udivmod64_32, udiv64_32 and mul64 among
+	## them; the count is not pinned, so a routine added with its call in
+	## the fixture passes) and the fixture calls them all.
+	##
+	## stage_findings, on files: the two integer fixtures (the shared
+	## routines of liquid_math.glslinc compiled on their own through the
+	## importer's #include, and integer_only.glsl with its integer mix and
+	## integer sampler) have no finding; each of the four float fixtures
+	## passes every text pattern and is rejected for the one float type its
+	## module declares; the include itself, which no importer claims, is
+	## not a stage. And the real directory: every .glsl of
+	## src/shaders/liquids is checked and none has a finding. Break: count
+	## integer types (every module has one), scan every word, take a
+	## module that did not compile or was not imported for a pass, trust an
+	## import older than the file or than its include, or skip a stage.
+	var op_int := (4 << 16) | 21
+	var op_float := (3 << 16) | SPIRV_OP_TYPE_FLOAT
+	var op_constant := (4 << 16) | 43
+	var int_type: Array[int] = [op_int, 1, 32, 1]
+	var float_type: Array[int] = [op_float, 2, 32]
+	var double_type: Array[int] = [op_float, 3, 64]
+	var constant: Array[int] = [op_constant, 1, 4, op_float]
+	var header_and_a_byte := _spirv([])
+	header_and_a_byte.append(0)
+	var counts: Array[int] = [
+		spirv_float_types(_spirv([])), spirv_float_types(_spirv(int_type)), spirv_float_types(_spirv(int_type + float_type)),
+		spirv_float_types(_spirv(float_type + double_type)), spirv_float_types(_spirv(int_type + constant)),
+		spirv_float_types(_spirv(int_type + constant + float_type)),
+		spirv_float_types(PackedByteArray()), spirv_float_types(PackedInt32Array([SPIRV_MAGIC, 0x00010000, 0, 10]).to_byte_array()),
+		spirv_float_types(header_and_a_byte), spirv_float_types(PackedInt32Array([0x03022307, 0x00010000, 0, 10, 0]).to_byte_array()),
+		spirv_float_types(_spirv([SPIRV_OP_TYPE_FLOAT, 2, 32])), spirv_float_types(_spirv([(5 << 16) | SPIRV_OP_TYPE_FLOAT, 2, 32])),
+	]
+	var expected_counts: Array[int] = [0, 0, 1, 2, 0, 1, -1, -1, -1, -1, -1, -1]
+
+	var cases: Array[Array] = []
+	var failed_import := RDShaderFile.new()
+	failed_import.base_error = "Text was found that does not belong to a valid section: void f() {"
+	var two_versions := _shader_file(_spirv(int_type), "")
+	var lit := RDShaderSPIRV.new()
+	lit.bytecode_compute = _spirv(int_type + float_type)
+	two_versions.set_bytecode(lit, &"lit")
+	var zeros := PackedByteArray()
+	zeros.resize(24)
+	cases.append(["no file", ["x.glsl: no imported shader file"], module_findings(null, "x.glsl")])
+	cases.append(["a failed import", ["x.glsl: did not import: Text was found that does not belong to a valid section: void f() {"],
+		module_findings(failed_import, "x.glsl")])
+	cases.append(["no version", ["x.glsl: holds no compiled version"], module_findings(RDShaderFile.new(), "x.glsl")])
+	cases.append(["a compile error", ["x.glsl: does not compile: ERROR: 0:9: 'y' : undeclared identifier"], module_findings(
+		_shader_file(PackedByteArray(), "Failed parse:\nERROR: 0:9: 'y' : undeclared identifier \nERROR: 1 compilation errors.  No code generated.\n"), "x.glsl")])
+	cases.append(["no compute module", ["x.glsl: holds no compute module"], module_findings(_shader_file(PackedByteArray(), ""), "x.glsl")])
+	cases.append(["bytes that are no module", ["x.glsl: its compute module is not SPIR-V"], module_findings(_shader_file(zeros, ""), "x.glsl")])
+	cases.append(["a float module", ["x.glsl: declares 1 float type(s) (OpTypeFloat) in its SPIR-V"],
+		module_findings(_shader_file(_spirv(int_type + float_type), ""), "x.glsl")])
+	cases.append(["two float types", ["x.glsl: declares 2 float type(s) (OpTypeFloat) in its SPIR-V"],
+		module_findings(_shader_file(_spirv(float_type + double_type), ""), "x.glsl")])
+	cases.append(["an integer module", [], module_findings(_shader_file(_spirv(int_type + constant), ""), "x.glsl")])
+	cases.append(["two versions", ["x.glsl[lit]: declares 1 float type(s) (OpTypeFloat) in its SPIR-V"], module_findings(two_versions, "x.glsl")])
+
+	cases.append(["includes", ["liquid_math.glslinc", "res://src/shaders/liquids/other.glslinc"], includes_of(
+		"#[compute]\n#version 450\n// a comment that quotes one: #include \"quoted.glslinc\"\n#include \"liquid_math.glslinc\"\n    #include \"res://src/shaders/liquids/other.glslinc\"  \nvoid main() {}\n")])
+	cases.append(["no include", [], includes_of("#[compute]\n#version 450\nvoid main() {}\n")])
+	var one := PackedStringArray(["m.glslinc"])
+	var two := PackedStringArray(["a.glslinc", "b.glslinc"])
+	var later := "was imported before its include %s last changed, and Godot does not import a stage again for that: delete its files under res://.godot/imported and import the project again"
+	cases.append(["a fresh import", [""], [staleness("aa", "aa", 100, PackedStringArray(), PackedInt64Array())]])
+	cases.append(["a changed file", ["changed after it was imported: import the project again"], [staleness("aa", "ab", 100, PackedStringArray(), PackedInt64Array())]])
+	cases.append(["an include of the same second", [""], [staleness("aa", "aa", 100, one, PackedInt64Array([100]))]])
+	cases.append(["a later include", [later % "m.glslinc"], [staleness("aa", "aa", 100, one, PackedInt64Array([101]))]])
+	cases.append(["the second include later", [later % "b.glslinc"], [staleness("aa", "aa", 100, two, PackedInt64Array([50, 200]))]])
+	cases.append(["an include that cannot be read", ["includes m.glslinc, which cannot be read"], [staleness("aa", "aa", 100, one, PackedInt64Array([0]))]])
+
+	for fixture in INTEGER_FIXTURES:
+		cases.append([fixture, [], stage_findings(FIXTURE_DIR + fixture)])
+	var text_passes := PackedStringArray()
+	for fixture in FLOAT_FIXTURES:
+		cases.append([fixture, ["%s: declares 1 float type(s) (OpTypeFloat) in its SPIR-V" % fixture], stage_findings(FIXTURE_DIR + fixture)])
+		var text := FileAccess.get_file_as_string(FIXTURE_DIR + fixture)
+		if not text.is_empty() and glsl_findings(text, GLSL_PATTERNS, fixture).is_empty():
+			text_passes.append(fixture)
+	var defines := "// a comment: uint hidden(uint x) {\nuint twice(uint x) {\n    uint q = f(x);\n    return q * 2u;\n}\nvoid pair(uint a, out uint b) {\n    b = a;\n}\n"
+	cases.append(["the functions of a text", ["twice", "pair"], glsl_functions(defines)])
+	cases.append(["a function the caller leaves out", ["pair"], uncalled(defines, "void main() {\n    // pair(1u, x) in a comment\n    uint pair = twice (3u);\n}\n")])
+	var routines_text := FileAccess.get_file_as_string(ROUTINES_INCLUDE)
+	var fixture_text := FileAccess.get_file_as_string(FIXTURE_DIR + ROUTINES_FIXTURE)
+	var routines := glsl_functions(routines_text)
+	var routines_read := routines.size() >= 9 and routines.has("udivmod64_32") and routines.has("udiv64_32") and routines.has("mul64")
+	cases.append(["routines the fixture does not call", [], uncalled(routines_text, fixture_text)])
+	cases.append(["the routines fixture's include", [ROUTINES_INCLUDE], includes_of(fixture_text)])
+	cases.append(["the include is no stage", ["liquid_math.glslinc: is not imported: import the project (godot --headless --import --path .)"],
+		stage_findings(SHADER_DIR + "liquid_math.glslinc")])
+
+	var wrong := PackedStringArray()
+	for row in cases:
+		var expected := PackedStringArray(row[1])
+		var got := PackedStringArray(row[2])
+		if got != expected:
+			wrong.append("%s: expected %s, got %s" % [row[0], str(expected), str(got)])
+	var scan := scan_stages(SHADER_DIR)
+	var found: PackedStringArray = scan["found"]
+	var checked: PackedStringArray = scan["scanned"]
+	var ok := (counts == expected_counts and wrong.is_empty() and text_passes == FLOAT_FIXTURES and FLOAT_FIXTURES.size() == 4
+		and routines_read and found.is_empty() and checked == _files(SHADER_DIR, STAGE_EXTENSION))
+	var msg := "expected the float type counts %s of the twelve modules by hand, the %d cases of module_findings, includes_of, glsl_functions, uncalled, staleness and stage_findings as written (the two integer fixtures with no finding, the four float fixtures each rejected for one float type and passed by every text pattern, every routine of the include called by its fixture), at least nine routines read from the include, and no finding in the %d stage(s) of %s, every .glsl of it checked; got counts %s, %d wrong: %s; fixtures the text patterns pass %s; routines %s; %d finding(s): %s; checked %s" % [
+		str(expected_counts), cases.size(), checked.size(), SHADER_DIR, str(counts), wrong.size(), "; ".join(wrong), str(text_passes),
+		str(routines), found.size(), "; ".join(found), str(checked)]
+	return H.result("guard_liquids_spirv_no_float_type", ok, msg)
 
 
 static func _test_no_tolerances_in_cell_tests() -> Dictionary:

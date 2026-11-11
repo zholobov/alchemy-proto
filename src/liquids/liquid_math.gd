@@ -2,7 +2,7 @@ class_name LiquidMath
 extends RefCounted
 ## The liquid solver's shared integer routines (liquids design 2026-11-02,
 ## section 4 bounds B1, B5 and B6; exact arithmetic design 2026-10-20, 3.2
-## and D4), the twin of src/shaders/liquids/liquid_math.glsl: every function
+## and D4), the twin of src/shaders/liquids/liquid_math.glslinc: every function
 ## here has the GLSL function of the same name, written round for round and
 ## carry test for carry test, so a divergence between the GPU and this file
 ## is a transcription error and nothing else. The exceptions, to_i64 and

@@ -1,4 +1,4 @@
-// liquid_math.glsl: the liquid solver's shared integer routines (liquids
+// liquid_math.glslinc: the liquid solver's shared integer routines (liquids
 // design 2026-11-02, section 4 bounds B1, B5 and B6; exact arithmetic design
 // 2026-10-20, sections 3.2 and 5). Every function here is the twin of the
 // LiquidMath function of the same name in src/liquids/liquid_math.gd, written
@@ -8,9 +8,14 @@
 // on the joined 64-bit value (ruling R8 of 2026-11-02), to the same quotient,
 // which section (h) of the probe holds equal.
 //
-// This file has no #[compute] header and no #version line: a stage's source
-// names it as `#include "liquid_math.glsl"` and the loader (LiquidShaders,
-// plan Task 17) splices this text in its place; the probe
+// This file is an include, not a stage: it has no #[compute] header and no
+// #version line, and its extension is one no Godot importer claims (the file
+// was liquid_math.glsl until 2026-11-11: Godot imports every .glsl as a
+// shader file and reported this one, which holds no stage, as an error on
+// every fresh import). A stage's source names it as
+// `#include "liquid_math.glslinc"`; Godot's stage importer resolves that
+// line by reading the file, and the loader (LiquidShaders, plan Task 17)
+// splices this text in its place; the probe
 // tests/perf/exact_arith/gpu_liquid_math.gd does the same by hand. Words are
 // uint for unsigned quantities and int for signed ones; a 64-bit value is two
 // words, a signed hi and an unsigned lo, and no 64-bit type appears (exact

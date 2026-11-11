@@ -19,16 +19,20 @@ extends SceneTree
 ## summary line reads Total, Passed, Failed, Skipped. The run exits 1 when
 ## a test failed and 0 otherwise, so a headless run that skipped
 ## everything exits 0 and says so in its last line.
+##
+## Windowed, the legacy float scene's test fails
+## (rb_obstacle_mask_blocks_liquid: 24 violations where 15 are allowed, as
+## at the branch's fork point a098718), so a windowed run exits 1 on that
+## line alone, the liquids tests passing, until the user rules on that
+## test (ruling R88, 2026-11-11).
 
-## The liquid solver's GPU tests (liquids plan Tasks 17 to 22). The
-## legacy float scene's test, tests/integration/test_rb_obstacle_mask.gd,
-## is not listed: it belongs to the scene the liquids design replaces
-## (its section 12) and at b2a7418, the commit this list was made over,
-## it fails windowed (47 mask cells, 24 violations where 15 are allowed),
-## so a windowed run could not pass with it. The file is untouched; add
-## its path here to run it (its headless "SKIPPED" msg is counted as a
-## skip by the rule above).
+## Every test_*.gd under tests/integration, each once: the legacy float
+## scene's test, then the liquid solver's GPU tests (liquids plan Tasks 17
+## to 22). A test is never left out to make a run pass
+## (integration_runner_lists_every_test, in the unit suite, holds the list
+## against the files).
 const TEST_SCRIPTS: Array[String] = [
+	"res://tests/integration/test_rb_obstacle_mask.gd",
 	"res://tests/integration/liquids/test_liquid_gpu_smoke.gd",
 ]
 

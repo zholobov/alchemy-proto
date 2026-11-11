@@ -5,10 +5,12 @@ extends RefCounted
 ## Task 17): the one list of LiquidState's arrays that LiquidGpuSolver's
 ## buffers and LiquidParity.compare are both built from, the push constant
 ## block, the upload's refusals, the solver without a device, the shader
-## loader's splice, the parity harness proving itself on states it must
-## tell apart (as the static guards prove themselves on fixtures) and the
-## integration runner's SKIP accounting. The round trip through a real
-## device is tests/integration/liquids/test_liquid_gpu_smoke.gd, windowed.
+## loader's splice, its rule for a stage's name and its reading of a
+## compile's result, the parity harness
+## proving itself on states it must tell apart (as the static guards prove
+## themselves on fixtures) and the integration runner's SKIP accounting
+## and its list. The round trip through a real device is
+## tests/integration/liquids/test_liquid_gpu_smoke.gd, windowed.
 ## Every expected value is an integer or a string, compared by equality
 ## and derived by hand in its test's comment (exact T1).
 
@@ -16,7 +18,10 @@ const H := preload("res://tests/unit/cell_test_helpers.gd")
 const L := preload("res://tests/unit/liquid_test_helpers.gd")
 const RUNNER := preload("res://tests/integration/run_integration_tests.gd")
 
-const MATH_PATH := "res://src/shaders/liquids/liquid_math.glsl"
+const MATH_PATH := "res://src/shaders/liquids/liquid_math.glslinc"
+const INTEGRATION_DIR := "res://tests/integration/"
+const LEGACY_TEST := "res://tests/integration/test_rb_obstacle_mask.gd"
+const SMOKE_TEST := "res://tests/integration/liquids/test_liquid_gpu_smoke.gd"
 
 
 static func run_tests() -> Array:
@@ -26,10 +31,13 @@ static func run_tests() -> Array:
 		_test_upload_refusals(),
 		_test_no_device_noop(),
 		_test_shaders_splice_text(),
+		_test_shaders_stage_name_plain(),
+		_test_shaders_compile_fault(),
 		_test_parity_pattern_state_distinct(),
 		_test_parity_compare_first_difference(),
 		_test_parity_device_or_skip_result(),
 		_test_integration_runner_counts_skips(),
+		_test_integration_runner_lists_every_test(),
 	]
 
 
@@ -326,7 +334,7 @@ static func _test_no_device_noop() -> Dictionary:
 
 static func _test_shaders_splice_text() -> Dictionary:
 	## The loader's text (plan Task 17; the exactness probe's splice): the
-	## line `#include "liquid_math.glsl"` of a stage is replaced by the
+	## line `#include "liquid_math.glslinc"` of a stage is replaced by the
 	## routines' text and Godot's #[compute] header line is blanked, the
 	## rest kept line for line, so the compiler's line numbers are the
 	## stage file's own: the routines are bracketed by `#line 1 1` (they
@@ -345,11 +353,11 @@ static func _test_shaders_splice_text() -> Dictionary:
 	## the directive wherever it is quoted (the comment line is spliced as
 	## well), drop the header line (main moves to line 4), or leave the
 	## #line directives out.
-	var stage := "#[compute]\n#version 450\n// the routines: #include \"liquid_math.glsl\" is spliced by the loader\n#include \"liquid_math.glsl\"\nvoid main() {\n}\n"
+	var stage := "#[compute]\n#version 450\n// the routines: #include \"liquid_math.glslinc\" is spliced by the loader\n#include \"liquid_math.glslinc\"\nvoid main() {\n}\n"
 	var routines := "uint one() { return 1u; }\nuint two() { return 2u; }\n"
-	var expected := "\n#version 450\n// the routines: #include \"liquid_math.glsl\" is spliced by the loader\n#line 1 1\nuint one() { return 1u; }\nuint two() { return 2u; }\n#line 5 0\nvoid main() {\n}\n"
+	var expected := "\n#version 450\n// the routines: #include \"liquid_math.glslinc\" is spliced by the loader\n#line 1 1\nuint one() { return 1u; }\nuint two() { return 2u; }\n#line 5 0\nvoid main() {\n}\n"
 	var got := LiquidShaders.splice(stage, routines)
-	var indented := LiquidShaders.splice("#version 450\n    #include \"liquid_math.glsl\"  \nvoid main() {}", "int k;")
+	var indented := LiquidShaders.splice("#version 450\n    #include \"liquid_math.glslinc\"  \nvoid main() {}", "int k;")
 	var indented_expected := "#version 450\n#line 1 1\nint k;\n#line 3 0\nvoid main() {}"
 	var plain := "#version 450\nvoid main() {\n}\n"
 	var real := LiquidShaders.splice(stage, FileAccess.get_file_as_string(MATH_PATH))
@@ -364,6 +372,78 @@ static func _test_shaders_splice_text() -> Dictionary:
 		JSON.stringify(expected), JSON.stringify(indented_expected), JSON.stringify(got), JSON.stringify(indented),
 		str(LiquidShaders.splice(plain, routines) == plain), definitions, real.count("#line 5 0"), headers]
 	return H.result("shaders_splice_text", ok, msg)
+
+
+static func _test_shaders_stage_name_plain() -> Dictionary:
+	## A stage is a file of src/shaders/liquids named by a plain name
+	## (Task 17's fix round 1, the review's M5): load_stage appends the
+	## name to that directory, and the float guard walks that directory
+	## alone, so a name that is a path would load a file the guard never
+	## reads ("../pflip_advect" is the legacy float solver's advection).
+	## LiquidShaders.is_stage_name takes letters, digits and underscores,
+	## not beginning with a digit, and nothing else: liq_p2g, liq_clear,
+	## _scratch and LiqP2g are names; the empty string, a parent path, a
+	## subdirectory, a backslash, a drive or scheme, a file name with its
+	## extension, a blank, a hyphen, a leading digit and the two points
+	## are not. load_stage refuses such a name loudly, which the windowed
+	## smoke test holds (an error cannot be raised in this suite, which
+	## must print none). Break: refuse a slash alone (the two points, the
+	## backslash and the extension pass), or take any name.
+	var names: PackedStringArray = ["liq_p2g", "liq_clear", "_scratch", "LiqP2g", "", "../pflip_advect", "sub/liq_x", "sub\\liq_x",
+		"res://src/shaders/pflip_advect", "liq_p2g.glsl", "liq p2g", "liq-p2g", "2g", ".."]
+	var expected: Array[bool] = [true, true, true, true, false, false, false, false, false, false, false, false, false, false]
+	var got: Array[bool] = []
+	for stage_name in names:
+		got.append(LiquidShaders.is_stage_name(stage_name))
+	var ok := got == expected and names.size() == expected.size()
+	var msg := "expected the names %s to be stage names %s; got %s" % [str(names), str(expected), str(got)]
+	return H.result("shaders_stage_name_plain", ok, msg)
+
+
+static func _compiled(bytecode: PackedByteArray, compile_error: String) -> RDShaderSPIRV:
+	## What a compile hands back, built by hand: a compute module's bytes
+	## and the compiler's error text.
+	var spirv := RDShaderSPIRV.new()
+	spirv.bytecode_compute = bytecode
+	spirv.compile_error_compute = compile_error
+	return spirv
+
+
+static func _test_shaders_compile_fault() -> Dictionary:
+	## What compile_stage makes a shader of (Task 17's fix round 1, the
+	## review's M2): a compiled compute module and nothing else.
+	## LiquidShaders.compile_fault reads the compile's result: a module and
+	## no error is no fault, ""; an error is the fault, the compiler's text
+	## after "does not compile:", whether or not bytes came with it; and
+	## neither an error nor a module is a fault too, "compiled to no compute
+	## module: its source text is empty". The last is the case the device
+	## does not report: it compiles nothing from an empty source text, says
+	## nothing and makes a valid shader with no stage of the result
+	## (measured windowed, where the smoke test holds that compile_stage
+	## gives no shader for such a text and says so). The two texts with no
+	## source in them, the empty text and a header line alone, splice to
+	## the empty text; a header line with its line break splices to that
+	## break, which the compiler is given and rejects. Break: test the
+	## error alone (an empty text is a shader), test the bytes first (a
+	## module with an error passes), or leave the compiler's text out.
+	var module := PackedByteArray([3, 2, 35, 7])
+	var compiler := "Failed parse:\nERROR: 0:9: 'y' : undeclared identifier \n"
+	var got: PackedStringArray = [
+		LiquidShaders.compile_fault(_compiled(module, "")),
+		LiquidShaders.compile_fault(_compiled(PackedByteArray(), compiler)),
+		LiquidShaders.compile_fault(_compiled(module, compiler)),
+		LiquidShaders.compile_fault(_compiled(PackedByteArray(), "")),
+	]
+	var expected: PackedStringArray = ["", "does not compile:\n" + compiler, "does not compile:\n" + compiler,
+		"compiled to no compute module: its source text is empty"]
+	var routines := "uint one() { return 1u; }\n"
+	var spliced: PackedStringArray = [LiquidShaders.splice("", routines), LiquidShaders.splice("#[compute]", routines),
+		LiquidShaders.splice("#[compute]\n", routines)]
+	var expected_spliced: PackedStringArray = ["", "", "\n"]
+	var ok := got == expected and spliced == expected_spliced
+	var msg := "expected the faults %s of a module, an error, a module with an error and neither, and the texts `` and `#[compute]` spliced to the empty text and the header line with its break to the break, %s; got %s and %s" % [
+		JSON.stringify(expected), JSON.stringify(expected_spliced), JSON.stringify(got), JSON.stringify(spliced)]
+	return H.result("shaders_compile_fault", ok, msg)
 
 
 static func _test_parity_pattern_state_distinct() -> Dictionary:
@@ -579,3 +659,40 @@ static func _test_integration_runner_counts_skips() -> Dictionary:
 	var msg := "expected the statuses [PASS, FAIL, SKIP, SKIP, PASS], the tallies [total, passed, failed, skipped] = [5, 2, 1, 2], [4, 2, 0, 2] and [2, 0, 0, 2], the line `Total: 5  Passed: 2  Failed: 1  Skipped: 2` and the exit codes [1, 0, 0]; got %s, %s, %s, %s, `%s` and %s" % [
 		str(statuses), str(tally), str(clean_tally), str(skip_tally), line, str(codes)]
 	return H.result("integration_runner_counts_skips", ok, msg)
+
+
+static func _integration_tests(dir_path: String) -> PackedStringArray:
+	## The paths of every test_*.gd file under dir_path, its
+	## subdirectories included, sorted.
+	var paths := PackedStringArray()
+	var dir := DirAccess.open(dir_path)
+	if dir == null:
+		return paths
+	for file_name in dir.get_files():
+		if file_name.begins_with("test_") and file_name.ends_with(".gd"):
+			paths.append(dir_path + file_name)
+	for sub in dir.get_directories():
+		paths.append_array(_integration_tests(dir_path + sub + "/"))
+	paths.sort()
+	return paths
+
+
+static func _test_integration_runner_lists_every_test() -> Dictionary:
+	## The integration runner runs every integration test there is (ruling
+	## R88 of the liquids plan's ledger, Task 17's fix round 1): "a runner
+	## that leaves out a failing test reports a pass that is not one". Its
+	## list, TEST_SCRIPTS, holds each test_*.gd file under
+	## tests/integration, its subdirectories included, once, and names no
+	## file that is not there; the legacy float scene's
+	## test_rb_obstacle_mask.gd, which fails windowed, is among them, and
+	## so is the liquids smoke test. A test added without its line, or a
+	## line taken out to make a run pass, fails here, headless. Break:
+	## take the legacy test out of the list, list a test twice, or add a
+	## test file and leave it unlisted.
+	var on_disk := _integration_tests(INTEGRATION_DIR)
+	var listed := PackedStringArray(RUNNER.TEST_SCRIPTS)
+	listed.sort()
+	var ok := listed == on_disk and listed.has(LEGACY_TEST) and listed.has(SMOKE_TEST) and on_disk.size() >= 2
+	var msg := "expected the runner's list to be the test_*.gd files under %s, each once, %s and %s among them; got the list %s and the files %s" % [
+		INTEGRATION_DIR, LEGACY_TEST, SMOKE_TEST, str(listed), str(on_disk)]
+	return H.result("integration_runner_lists_every_test", ok, msg)

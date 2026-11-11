@@ -6,12 +6,14 @@ extends SceneTree
 ##   godot --path . -d --script tests/perf/exact_arith/gpu_liquid_math.gd
 ##   godot --path . -d --rendering-driver vulkan --script tests/perf/exact_arith/gpu_liquid_math.gd
 ## The driver kernel below (DRIVER, with Godot's #[compute] header) carries
-## an `#include "liquid_math.glsl"` line that this script splices with the
-## text of res://src/shaders/liquids/liquid_math.glsl, as the loader of plan
-## Task 17 will; the header line is stripped and the text compiled from
-## source so that the compile error text, if any, is printed. One dispatch
-## runs every row, the row's op choosing the routine, and every output word
-## is compared with LiquidMath on the CPU:
+## an `#include "liquid_math.glslinc"` line that this script splices with
+## the text of res://src/shaders/liquids/liquid_math.glslinc (the file was
+## liquid_math.glsl until 2026-11-11: it is an include, and it now has an
+## extension Godot does not import), as the loader of plan Task 17,
+## LiquidShaders, does; the header line is stripped and the text compiled
+## from source so that the compile error text, if any, is printed. One
+## dispatch runs every row, the row's op choosing the routine, and every
+## output word is compared with LiquidMath on the CPU:
 ##   (a) the edge set of test_liquid_math.gd through udiv64_32 and umod64_32
 ##   (b) the 4096 hashed pairs of the same test
 ##   (c) mul_div_u on the test's 1024 hashed triples and its full-range row
@@ -29,8 +31,8 @@ extends SceneTree
 ## the words each routine produces; every word is expected equal under both
 ## drivers.
 
-const GLSL_PATH := "res://src/shaders/liquids/liquid_math.glsl"
-const INCLUDE_LINE := "#include \"liquid_math.glsl\""
+const GLSL_PATH := "res://src/shaders/liquids/liquid_math.glslinc"
+const INCLUDE_LINE := "#include \"liquid_math.glslinc\""
 const NROWS_TOKEN := "NROWS_TOKEN"
 const LOCAL := 64
 const MASK32 := 0xFFFFFFFF
@@ -88,7 +90,7 @@ const uint OP_ADD64 = 4u;
 const uint OP_MUL64 = 5u;
 const uint OP_DIV_ORIENTED64 = 6u;
 
-#include "liquid_math.glsl"
+#include "liquid_math.glslinc"
 
 void main() {
     uint i = gl_GlobalInvocationID.x;
@@ -231,7 +233,7 @@ func _compile(source: String) -> RID:
 	if not shader.is_valid():
 		print("COMPILE liquid_math driver: SPIR-V ok (%d bytes) but shader_create_from_spirv failed" % spirv.bytecode_compute.size())
 		return RID()
-	print("COMPILE liquid_math driver (liquid_math.glsl spliced): ok (%d bytes of compute SPIR-V)" % spirv.bytecode_compute.size())
+	print("COMPILE liquid_math driver (liquid_math.glslinc spliced): ok (%d bytes of compute SPIR-V)" % spirv.bytecode_compute.size())
 	return shader
 
 

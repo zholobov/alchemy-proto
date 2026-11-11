@@ -72,8 +72,9 @@ extends LiquidSolver
 ## word: design B1), and a refused upload writes nothing. download_state
 ## reads every buffer into a new LiquidState: the scalars first, then the
 ## particle buffer by the live count and cell_particles by its length,
-## every other array whole. Both are the parity harness's and the hash's;
-## neither runs per tick (design 8, P7).
+## every other array whole; a read the device fails is an error and no
+## state at all, never a state with an array missing. Both are the parity
+## harness's and the hash's; neither runs per tick (design 8, P7).
 ##
 ## state_hash, save and load go through them and through the twin's own
 ## code: a LiquidTwinSolver set over the state read back folds the hash
@@ -372,9 +373,10 @@ func download_state() -> LiquidState:
 	## scalars first (live, flag, the spigot sums, the spigot's fields, on
 	## as a bool, and the lists' length), then every array of the list,
 	## the particle buffer's live * PARTICLE_WORDS words, cell_particles'
-	## listed words and every other array whole. null without a device,
-	## and with an error when the scalars read back name more particles
-	## than the buffers hold.
+	## listed words and every other array whole. null without a device;
+	## null with an error when the scalars read back name more particles
+	## than the buffers hold or when the device fails a read: a state is
+	## whole or it is not handed out.
 	if _rd == null:
 		return null
 	var scalars := _read(SCALARS_BUFFER, SCALAR_WORDS)
@@ -399,7 +401,11 @@ func download_state() -> LiquidState:
 	for row in _rows:
 		var array_name: String = row[0]
 		var words: int = row[1]
-		s.set(array_name, _read(array_name, used_words(array_name, words, s.live, listed)))
+		var used := used_words(array_name, words, s.live, listed)
+		var values := _read(array_name, used)
+		if values.size() != used:
+			return null
+		s.set(array_name, values)
 	_live = s.live
 	return s
 
@@ -419,7 +425,7 @@ func set_obstacles(mask: PackedInt32Array) -> void:
 
 func state_hash() -> int:
 	## The fold of P7 over the state read back, by the twin's own code; 0
-	## without a device.
+	## without a device or when the state cannot be read back.
 	var s := download_state()
 	if s == null:
 		return 0
@@ -428,7 +434,8 @@ func state_hash() -> int:
 
 func save() -> Dictionary:
 	## The save of P6 over the state read back, by the twin's own code,
-	## with this solver's tick; empty without a device.
+	## with this solver's tick; empty without a device or when the state
+	## cannot be read back.
 	var s := download_state()
 	if s == null:
 		return {}
@@ -441,7 +448,8 @@ func load(data: Dictionary) -> void:
 	## Restores a save (P6): the twin's load over the state read back (its
 	## asserts on the save's shape included), the result uploaded, and the
 	## tick taken. A save that holds more particles than the capacity is an
-	## error and changes nothing. A no-op without a device.
+	## error and changes nothing. A no-op without a device or when the
+	## state cannot be read back.
 	var s := download_state()
 	if s == null:
 		return
@@ -571,7 +579,8 @@ func _write(buffer_name: String, values: PackedInt32Array) -> void:
 func _read(buffer_name: String, words: int) -> PackedInt32Array:
 	## The buffer's first `words` words; an empty array for 0 (the device
 	## reads a size of 0 as the whole buffer) and, with an error, when the
-	## device returns another size.
+	## device returns another size: the caller reads a size that is not
+	## the one it asked for as a failed read.
 	if words == 0:
 		return PackedInt32Array()
 	var values := _rd.buffer_get_data(_buf[buffer_name], 0, words * WORD_BYTES).to_int32_array()
