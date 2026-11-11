@@ -197,6 +197,127 @@ static func golden_scene() -> CellTick:
 	return t
 
 
+static func loaded(t: CellTick, leave_out: String = "", vessel: Vessel = null) -> CellTick:
+	## The save of a tick at its hash point, loaded (exact P6; liquids
+	## design 8; rulings R46 and R49), the suites' one loader (Task 16's
+	## review, minor 8): a new CellWorld given the saved world by copy_from;
+	## the vessel given (the bridge suite's bare one over its ring world)
+	## or, by default, a cauldron's, Vessel.build on the copy; a new
+	## CellTick; when the saved tick drives a solver, a new LiquidTwinSolver
+	## set up on the same size, props and run seed and given the solver's
+	## save, and the bridge given its save (which uploads the obstacle mask
+	## to the new solver); and the scalars the loader carries: tick_index,
+	## run_seed, the heat pass's burner_on, burner_temperature_q and
+	## substeps, pending_spigot (the player's setting, outside the hash and
+	## the solver's save since ruling R74) and the events not yet due, each
+	## a copy. leave_out names one item left as the new tick has it, a
+	## case's Break: "burner" (the burner stays off), "substeps" (the heat
+	## pass's substeps stay 1), "pending_spigot" (the setting stays off),
+	## "pending" (no event is queued), "solver" (the new solver is not
+	## given the save) or "bridge" (the bridge is not loaded: no mask is
+	## uploaded).
+	var w := CellWorld.new(t.world.width, t.world.height)
+	w.copy_from(t.world)
+	var c := CellTick.new(w, t.props, vessel if vessel != null else Vessel.build(w, CellTestHelpers.IRON))
+	if t.solver != null:
+		var solver := LiquidTwinSolver.new()
+		solver.setup(w.width, w.height, t.props, t.run_seed)
+		if leave_out != "solver":
+			solver.load(t.solver.save())
+		c.solver = solver
+		if leave_out != "bridge":
+			c.bridge.load(t.bridge.save(), solver)
+	c.tick_index = t.tick_index
+	c.run_seed = t.run_seed
+	if leave_out != "burner":
+		c.heat.burner_on = t.heat.burner_on
+		c.heat.burner_temperature_q = t.heat.burner_temperature_q
+	if leave_out != "substeps":
+		c.heat.substeps = t.heat.substeps
+	if leave_out != "pending_spigot":
+		c.pending_spigot = t.pending_spigot.duplicate()
+	if leave_out != "pending":
+		c.pending = t.pending.duplicate(true)
+	return c
+
+
+static func body_of(text: String, head: String) -> String:
+	## The source of the function whose line begins with head, up to the
+	## next function's line; empty when no line begins with head. For the
+	## tests that read an asserting line no run can trip (with
+	## TestStaticGuards.findings).
+	var from := text.find("\n" + head)
+	if from < 0:
+		return ""
+	var to := text.length()
+	var next_heads: Array[int] = [text.find("\nfunc ", from + 1), text.find("\nstatic func ", from + 1)]
+	for at in next_heads:
+		if at >= 0 and at < to:
+			to = at
+	return text.substr(from, to - from)
+
+
+static func liquid_portions(w: CellWorld, cell: int) -> Array[int]:
+	## The cell's OWNER_LIQUID portions that are no solute's, in slot
+	## order, as [substance, amount, ...]: the world's side of the mirror
+	## (design 7.4).
+	var a: Array[int] = []
+	var base := cell * CellWorld.SLOTS
+	for s in range(w.count[cell]):
+		var i := base + s
+		if w.owner[i] == CellWorld.OWNER_LIQUID and w.solvent[i] == -1:
+			a.append_array([w.substance[i], w.amount[i]])
+	return a
+
+
+static func mirror_off(t: CellTick) -> String:
+	## The mirror law of design 7.4 at a hash point, read on the twin:
+	## after the apply the solver's particles are the cell world's
+	## OWNER_LIQUID portions plus the tick's spawn requests, cell for cell
+	## and substance for substance, and their energies sum per cell to the
+	## liquid's share (CellWorld.liquid_energy_share) plus the requests'
+	## energies. "" when it holds in every cell, else the first cell off
+	## with both sides, as "cell c: particles {substance: amount} at e, the
+	## world and the requests {..} at e".
+	var s := (t.solver as LiquidTwinSolver).state
+	var held := {}
+	var held_e := {}
+	for i in range(s.live):
+		var amount := s.particle(i, LiquidConstants.W_AMOUNT)
+		if amount == 0:
+			continue
+		var cell := s.cell_of_particle(i)
+		var sub := s.particle(i, LiquidConstants.W_SUBSTANCE)
+		if not held.has(cell):
+			held[cell] = {}
+			held_e[cell] = 0
+		held[cell][sub] = int(held[cell].get(sub, 0)) + amount
+		held_e[cell] = int(held_e[cell]) + s.particle(i, LiquidConstants.W_ENERGY)
+	var asked := {}
+	var asked_e := {}
+	for r: Dictionary in t.world.spawn_requests:
+		var cell: int = r["cell"]
+		var sub: int = r["substance"]
+		if not asked.has(cell):
+			asked[cell] = {}
+			asked_e[cell] = 0
+		asked[cell][sub] = int(asked[cell].get(sub, 0)) + int(r["amount"])
+		asked_e[cell] = int(asked_e[cell]) + int(r["energy"])
+	for cell in range(t.world.cell_count):
+		var want: Dictionary = asked.get(cell, {}).duplicate()
+		var want_e: int = asked_e.get(cell, 0)
+		var portions := liquid_portions(t.world, cell)
+		for k in range(0, portions.size(), 2):
+			want[portions[k]] = int(want.get(portions[k], 0)) + portions[k + 1]
+		if not portions.is_empty():
+			want_e += t.world.liquid_energy_share(cell, t.props)
+		var got: Dictionary = held.get(cell, {})
+		var got_e: int = held_e.get(cell, 0)
+		if got != want or got_e != want_e:
+			return "cell %d: particles %s at %d, the world and the requests %s at %d" % [cell, str(got), got_e, str(want), want_e]
+	return ""
+
+
 static func hash_point(t: CellTick) -> Dictionary:
 	## The identity's left-hand sides at the hash point of the tick just
 	## run, the start of the next tick's identity (ruling R34): per

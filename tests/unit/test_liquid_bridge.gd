@@ -68,9 +68,11 @@ static func run_tests() -> Array:
 		_test_build_overflow_logged_nothing_dropped(),
 		_test_build_escaped_credited(),
 		_test_build_marks_changed_cells(),
+		_test_build_marks_escaped_gas_of_no_energy(),
 		_test_build_sky_slot_leaves_the_world(),
 		_test_build_sky_cell_every_kind_leaves(),
 		_test_build_sky_key_in_several_places_leaves_whole(),
+		_test_build_sky_fifth_key_in_two_entries_leaves_whole(),
 		_test_build_sky_cell_is_not_displaced(),
 		_test_tick_liquid_thrown_into_sky_leaves(),
 		_test_apply_sleeping_pool_no_edits(),
@@ -85,6 +87,7 @@ static func run_tests() -> Array:
 		_test_save_load_carried_over(),
 		_test_load_uploads_mask(),
 		_test_save_is_a_copy(),
+		_test_save_load_assert_the_hash_point(),
 	]
 
 
@@ -227,18 +230,6 @@ static func _escape(solver: LiquidTwinSolver, cell: int, sub: int, amount: int, 
 	solver.state.escaped_energy_lo[at] = energy
 
 
-static func _liquid_portions(w: CellWorld, cell: int) -> Array[int]:
-	## The cell's room-taking OWNER_LIQUID portions as [substance, amount,
-	## ...] in slot order.
-	var a: Array[int] = []
-	var base := cell * CellWorld.SLOTS
-	for s in range(w.count[cell]):
-		var i := base + s
-		if w.owner[i] == LIQUID and w.solvent[i] == -1:
-			a.append_array([w.substance[i], w.amount[i]])
-	return a
-
-
 static func _merge_slots(r: BridgeReadback, cell: int) -> Array[int]:
 	## The cell's non-empty merge slots as [substance, amount, ...] in slot
 	## order.
@@ -332,7 +323,7 @@ static func _test_build_mirror() -> Dictionary:
 	var mirror := true
 	var first_off := -1
 	for cell in range(w.cell_count):
-		if _liquid_portions(w, cell) != _merge_slots(bridge.readback, cell):
+		if L.liquid_portions(w, cell) != _merge_slots(bridge.readback, cell):
 			mirror = false
 			if first_off < 0:
 				first_off = cell
@@ -348,7 +339,7 @@ static func _test_build_mirror() -> Dictionary:
 		+ "36 * ONE in all, the energy up 632242, no message, nothing handed, changed [1]; got mirror %s (first off at "
 		+ "cell %d: %s vs %s), before %s, shares %s, after %s, air %d %d %d, total %d, energy up %d, messages %s, handed "
 		+ "%s / %d, changed %s") % [
-			str(mirror), first_off, str(_liquid_portions(w, first_off) if first_off >= 0 else []),
+			str(mirror), first_off, str(L.liquid_portions(w, first_off) if first_off >= 0 else []),
 			str(_merge_slots(bridge.readback, first_off) if first_off >= 0 else []), str(energies_before), str(shares),
 			str(energies), H.gas_of(w, 2, 2, H.AIR), H.gas_of(w, 4, 3, H.AIR), H.gas_of(w, 5, 5, H.AIR),
 			H.total_amount(w, H.AIR), H.total_energy(w) - e_before, str(messages), str(bridge.ledger.handed),
@@ -390,7 +381,7 @@ static func _test_build_share_leaves() -> Dictionary:
 	bridge.build(solver, sleep, PackedStringArray())
 	var ok := (before == 2_459_010 and share == 2_457_594 and w.energy[cell] == 1_001_416
 		and w.energy[cell] == before - share + 1_000_000
-		and H.gas_of(w, 2, 2, H.AIR) == ONE and _liquid_portions(w, cell) == [H.WATER, ONE / 2]
+		and H.gas_of(w, 2, 2, H.AIR) == ONE and L.liquid_portions(w, cell) == [H.WATER, ONE / 2]
 		and H.total_energy(w) == e_before - 1_457_594 and sleep.changed == PackedInt32Array([1]))
 	var msg := ("expected energy 2459010 before, share 2457594, 1001416 after, air ONE and water ONE / 2 kept, the "
 		+ "world's energy down 1457594, changed [1]; got %d, %d, %d (%s), energy down %d, changed %s") % [
@@ -435,7 +426,7 @@ static func _test_build_displaces_to_open_neighbour() -> Dictionary:
 	var books := L.books_hold(t, start, start_e)
 	var after_build: Array[int] = [H.gas_of(w, 1, 2, H.AIR), w.energy[below], w.count[cell], w.gas_quantity(cell), w.room(cell),
 		w.energy[cell]]
-	var portions := _liquid_portions(w, cell)
+	var portions := L.liquid_portions(w, cell)
 	t.gas.run(w, p, NO_SKY, sleep)
 	var books_after := L.books_hold(t, start, start_e)
 	var ok := (after_build == [2 * ONE, 2756, 1, 0, 0, E_WATER] and portions == [H.WATER, ONE]
@@ -486,7 +477,7 @@ static func _test_build_closing_cell_leaves_no_gas() -> Dictionary:
 	var books := L.books_hold(t, start, start_e)
 	var after_build: Array[int] = [H.gas_of(w, 1, 2, H.AIR), w.energy[below], H.gas_of(w, 2, 1, H.AIR), w.energy[right],
 		w.count[cell], w.gas_quantity(cell), w.room(cell), w.energy[cell]]
-	var portions := _liquid_portions(w, cell)
+	var portions := L.liquid_portions(w, cell)
 	t.gas.run(w, p, NO_SKY, sleep)
 	var requests: Array[int] = []
 	for r: Dictionary in w.spawn_requests:
@@ -543,8 +534,8 @@ static func _test_build_no_way_out_traps() -> Dictionary:
 	var after_build: Array[int] = [H.gas_of(w, 1, 1, H.AIR), w.energy[cell], w.room(cell), w.count[cell],
 		w.count[below], w.energy[below]]
 	var portions: Array[int] = []
-	portions.append_array(_liquid_portions(w, cell))
-	portions.append_array(_liquid_portions(w, below))
+	portions.append_array(L.liquid_portions(w, cell))
+	portions.append_array(L.liquid_portions(w, below))
 	var books := L.books_hold(t, start, start_e)
 	t.gas.run(w, p, NO_SKY, sleep)
 	var request: Array[int] = []
@@ -631,14 +622,14 @@ static func _test_build_overflow_logged_nothing_dropped() -> Dictionary:
 	var ok := (first == [6, 1_664_377, 2, ONE / 4, ONE / 8, 1_005_000, 1] and unchanged
 		and messages == PackedStringArray(["tick build: cell 18 has no slot for Water", "tick build: cell 18 has no slot for Steam"])
 		and books == "ok" and second == [6, 2_669_377, ONE / 8, ONE / 4, 0, 0, 0, 0]
-		and _liquid_portions(w, cell) == [H.WATER, ONE / 4] and books_2 == "ok")
+		and L.liquid_portions(w, cell) == [H.WATER, ONE / 4] and books_2 == "ok")
 	var msg := ("expected after the first build [count, energy, overflows, handed water, handed steam, handed energy, "
 		+ "carried] = [6, 1664377, 2, %d, %d, 1005000, 1], the cell unchanged and unmarked, the two messages and the books "
 		+ "ok; after the retry [count, energy, steam, water total, handed keys, handed energy, carried, messages] = "
 		+ "[6, 2669377, %d, %d, 0, 0, 0, 0] with water %d as the liquid portion and the books ok; got %s, unchanged %s, "
 		+ "messages %s, books %s; %s, portions %s (%s), books %s") % [
 			ONE / 4, ONE / 8, ONE / 8, ONE / 4, ONE / 4, str(first), str(unchanged), str(messages), books, str(second),
-			str(_liquid_portions(w, cell)), _slots_text(w, cell), books_2]
+			str(L.liquid_portions(w, cell)), _slots_text(w, cell), books_2]
 	return H.result("bridge_build_overflow_logged_nothing_dropped", ok, msg)
 
 
@@ -692,8 +683,8 @@ static func _test_build_escaped_credited() -> Dictionary:
 		w.energy[stream_cell], w.energy[paint_cell], int(bridge.ledger.spigot_in.get(H.WATER, 0)), bridge.ledger.spigot_energy_in,
 		int(bridge.ledger.paint_in.get(H.WATER, 0)), bridge.ledger.paint_energy_in]
 	var portions: Array[int] = []
-	portions.append_array(_liquid_portions(w, stream_cell))
-	portions.append_array(_liquid_portions(w, paint_cell))
+	portions.append_array(L.liquid_portions(w, stream_cell))
+	portions.append_array(L.liquid_portions(w, paint_cell))
 	var books := L.books_hold(t, start, start_e)
 	bridge.build(solver, sleep, PackedStringArray())
 	var second: Array[int] = [H.gas_of(w, 3, 3, H.STEAM), w.energy[steam_cell], H.gas_of(w, 4, 3, H.AIR), w.energy[air_cell],
@@ -758,15 +749,55 @@ static func _test_build_marks_changed_cells() -> Dictionary:
 	var sleep_v := H.awake(v)
 	LiquidBridge.new(v, p).build(solver_v, sleep_v, PackedStringArray())
 	var ok := (order_before == [H.WATER, H.AIR] and order_after == [H.AIR, H.WATER] and first == [2_401_634, 2, 2_401_634]
-		and _liquid_portions(w, same) == [H.WATER, ONE / 2] and _liquid_portions(w, other) == [H.WATER, ONE / 4]
+		and L.liquid_portions(w, same) == [H.WATER, ONE / 2] and L.liquid_portions(w, other) == [H.WATER, ONE / 4]
 		and first_changed == PackedInt32Array([0, 1])
 		and v.energy[same] == 2_401_635 and sleep_v.changed == PackedInt32Array([1, 0]))
 	var msg := ("expected the first world's cell 34 slots [4, 1] before and [1, 4] after, [its energy, count, cell 42's "
 		+ "energy] = [2401634, 2, 2401634] with water ONE / 2 and ONE / 4, changed [0, 1]; the second world's cell 34 at "
 		+ "2401635, changed [1, 0]; got %s, %s, %s, %s and %s, changed %s; %d, changed %s") % [
-			str(order_before), str(order_after), str(first), str(_liquid_portions(w, same)), str(_liquid_portions(w, other)),
+			str(order_before), str(order_after), str(first), str(L.liquid_portions(w, same)), str(L.liquid_portions(w, other)),
 			str(first_changed), v.energy[same], str(sleep_v.changed)]
 	return H.result("bridge_build_marks_changed_cells", ok, msg)
+
+
+static func _test_build_marks_escaped_gas_of_no_energy() -> Dictionary:
+	## Design 7.4 step 2 and the build's marks (Task 16's review, minor 1,
+	## its mutant Z2): an escaped portion credited to a cell marks the
+	## cell's chunk by the credit itself (LiquidBridge._add_gas), whatever
+	## energy it carries. The comparison that marks the other changed
+	## cells (_changed) reads the cell's energy and its room-taking liquid
+	## portions, and an escaped portion of energy 0 in a cell with no
+	## liquid changes neither: without the credit's own mark the gas would
+	## lie in a chunk left asleep, and the gas pass works on the active
+	## cells alone (a crumb of gas trapped under water carries a share
+	## that floors to 0). The 8x8 ring world, air ONE at 1378 in every
+	## open cell, the twin holding nothing but an escaped portion in (3,
+	## 3) = 27: five quanta of steam at energy 0. After the build cell 27
+	## holds steam 5 as gas beside its air ONE, its energy is still 1378
+	## (0 was added), it holds no liquid portion, the one chunk is marked,
+	## [1], no message is logged and the books hold, the start counting
+	## the five quanta on the solver's side at energy 0. Pins existing
+	## behaviour. Break: drop the mark from _add_gas (the chunk reads [0];
+	## no other test of the bridge, the inputs, the hand-offs or the tick
+	## sees it).
+	var w := _world()
+	var p := L.props()
+	var cell := w.idx(3, 3)
+	var start := _start(w, p, {H.STEAM: 5})
+	var start_e := H.total_energy(w)
+	var solver := _solver(w, p)
+	_escape(solver, cell, H.STEAM, 5, 0)
+	var t := _tick(w, p, solver)
+	var sleep := H.awake(w)
+	var messages := PackedStringArray()
+	t.bridge.build(solver, sleep, messages)
+	var got: Array[int] = [cell, H.gas_of(w, 3, 3, H.STEAM), H.gas_of(w, 3, 3, H.AIR), w.energy[cell], L.liquid_portions(w, cell).size()]
+	var books := L.books_hold(t, start, start_e)
+	var ok := got == [27, 5, ONE, E_AIR, 0] and sleep.changed == PackedInt32Array([1]) and messages.is_empty() and books == "ok"
+	var msg := ("expected [the cell, its steam as gas, its air, its energy, its liquid portions] = [27, 5, %d, %d, 0], the "
+		+ "chunk marked [1], no message and the books ok; got %s, changed %s, messages %s, books %s") % [
+			ONE, E_AIR, str(got), str(sleep.changed), str(messages), books]
+	return H.result("bridge_build_marks_escaped_gas_of_no_energy", ok, msg)
 
 
 static func _test_apply_sleeping_pool_no_edits() -> Dictionary:
@@ -1022,14 +1053,14 @@ static func _test_apply_targets_merge_particles() -> Dictionary:
 	solver.run_substeps(0, SUBSTEPS)
 	var fell := solver.state.particle(0, W_POS_Y) > y_before
 	var ok := (before == [1, 4_800_512, 4, 4] and rows == [cell, REMOVE, H.WATER, KIND_LIQUID, ONE - 1, ONE, cell, SET_ENERGY, 5, 0, 0, 0]
-		and after == [ONE - 1, 4_800_507, 5, 1, 1, 1, 5] and _liquid_portions(w, cell) == [H.WATER, 1]
+		and after == [ONE - 1, 4_800_507, 5, 1, 1, 1, 5] and L.liquid_portions(w, cell) == [H.WATER, 1]
 		and _amounts(solver) == [1] and _energies(solver) == [5] and fell)
 	var msg := ("expected [count, energy, the slot's count, live] = [1, 4800512, 4, 4] after the build, the edits [27, REMOVE, "
 		+ "%d, %d, %d, %d, 27, SET_ENERGY, 5, 0, 0, 0], then [removed, energy leaving, the cell's energy, live, the slot's "
 		+ "amount, count, energy] = [%d, 4800507, 5, 1, 1, 1, 5] with the portion water 1, the particle at amount 1 and "
 		+ "energy 5, and the survivor fallen after twelve substeps; got %s, %s, %s, portions %s, amounts %s, energies %s, "
 		+ "fell %s") % [
-			H.WATER, KIND_LIQUID, ONE - 1, ONE, ONE - 1, str(before), str(rows), str(after), str(_liquid_portions(w, cell)),
+			H.WATER, KIND_LIQUID, ONE - 1, ONE, ONE - 1, str(before), str(rows), str(after), str(L.liquid_portions(w, cell)),
 			str(_amounts(solver)), str(_energies(solver)), str(fell)]
 	return H.result("bridge_apply_targets_merge_particles", ok, msg)
 
@@ -1343,14 +1374,14 @@ static func _test_apply_refused_merge_energy_books() -> Dictionary:
 		held += e
 	var first: Array[int] = [w.count[cell], w.energy[cell], w.count[below], w.energy[below], w.overflow_count,
 		int(t.bridge.ledger.handed.get(H.MERCURY, 0)), t.bridge.ledger.handed.size(), t.bridge.ledger.handed_energy, held]
-	var first_liquid := _liquid_portions(w, cell)
+	var first_liquid := L.liquid_portions(w, cell)
 	var first_messages := t.messages.duplicate()
 	var books := L.books_hold(t, start, start_e)
 	var point := L.hash_point(t)
 	t.run_tick()
 	var second: Array[int] = [w.count[cell], w.overflow_count, t.bridge.ledger.handed.size(), t.bridge.ledger.handed_energy,
 		t.messages.size()]
-	var second_liquid := _liquid_portions(w, cell)
+	var second_liquid := L.liquid_portions(w, cell)
 	var books_2 := L.books_hold(t, point["amounts"], point["energy"])
 	var point_2 := L.hash_point(t)
 	t.run_tick()
@@ -1528,7 +1559,7 @@ static func _test_build_sky_slot_leaves_the_world() -> Dictionary:
 	if slot >= 0:
 		merged = [r.slot_amount[slot], r.slot_energy[slot], r.slot_count[slot]]
 	var ledger := bridge.ledger
-	var built: Array[int] = [w.count[sky], H.gas_of(w, 3, 0, H.AIR), w.energy[sky], w.room(sky), _liquid_portions(w, sky).size(),
+	var built: Array[int] = [w.count[sky], H.gas_of(w, 3, 0, H.AIR), w.energy[sky], w.room(sky), L.liquid_portions(w, sky).size(),
 		int(ledger.sky_out.get(H.WATER, 0)), ledger.sky_out.size(), ledger.sky_energy_out,
 		w.energy[pool], ledger.handed.size(), messages.size()]
 	var queued := _edit_rows(bridge.edits)
@@ -1542,7 +1573,7 @@ static func _test_build_sky_slot_leaves_the_world() -> Dictionary:
 	var remove: Array[int] = [sky, REMOVE, H.WATER, KIND_LIQUID, 3 * ONE / 8, 3 * ONE / 8]
 	var ok := (merged == [3 * ONE / 8, 1_600_064, 2]
 		and built == [1, ONE, E_AIR, ONE, 0, 3 * ONE / 8, 1, 1_600_064, E_WATER, 0, 0]
-		and queued == remove and _liquid_portions(w, pool) == [H.WATER, ONE] and books == "ok"
+		and queued == remove and L.liquid_portions(w, pool) == [H.WATER, ONE] and books == "ok"
 		and sent == remove and after == [8, -1, ONE] and kept and books_after == "ok")
 	var msg := ("expected the merge's slot [amount, energy, count] = [393216, 1600064, 2]; after the build [cell 3's count, air, "
 		+ "energy, room, liquid portions; sky_out water, its keys, sky_energy_out; the pool cell's energy; handed keys; "
@@ -1550,7 +1581,7 @@ static func _test_build_sky_slot_leaves_the_world() -> Dictionary:
 		+ "books ok; after the apply the same edit sent, [live, the slot's index in the next readback, the world's water] = "
 		+ "[8, -1, %d], the pool particles keeping every word and the books ok; got %s, %s, queue %s, pool %s, books %s; "
 		+ "sent %s, %s, kept %s, books %s") % [
-			ONE, ONE, E_WATER, str(remove), ONE, str(merged), str(built), str(queued), str(_liquid_portions(w, pool)), books,
+			ONE, ONE, E_WATER, str(remove), ONE, str(merged), str(built), str(queued), str(L.liquid_portions(w, pool)), books,
 			str(sent), str(after), str(kept), books_after]
 	return H.result("bridge_build_sky_slot_leaves_the_world", ok, msg)
 
@@ -1624,8 +1655,8 @@ static func _test_build_sky_cell_every_kind_leaves() -> Dictionary:
 	var left: Array[int] = [int(ledger.sky_out.get(H.SAND, 0)), int(ledger.sky_out.get(H.ASH, 0)),
 		int(ledger.sky_out.get(H.WATER, 0)), int(ledger.sky_out.get(H.STEAM, 0)), int(ledger.sky_out.get(H.MERCURY, 0)),
 		ledger.sky_out.size(), ledger.sky_energy_out]
-	var built: Array[int] = [w.count[sky], H.gas_of(w, 3, 0, H.AIR), w.energy[sky], _liquid_portions(w, sky).size(),
-		_liquid_portions(w, other).size(), bridge.readback.overflow.size(), w.energy[under], H.gas_of(w, 3, 1, H.AIR),
+	var built: Array[int] = [w.count[sky], H.gas_of(w, 3, 0, H.AIR), w.energy[sky], L.liquid_portions(w, sky).size(),
+		L.liquid_portions(w, other).size(), bridge.readback.overflow.size(), w.energy[under], H.gas_of(w, 3, 1, H.AIR),
 		ledger.handed.size()]
 	var queued := _edit_rows(bridge.edits)
 	var books := L.books_hold(t, start, start_e)
@@ -1652,7 +1683,7 @@ static func _test_build_sky_cell_every_kind_leaves() -> Dictionary:
 	var ok := (left == [ONE / 8, ONE / 8, ONE / 4, ONE / 8, ONE / 4, 5, 2_099_821]
 		and built == [1, 17 * ONE / 16, 1478, 0, 0, 1, 2_401_634, ONE, 0] and queued == removes
 		and messages == PackedStringArray(["tick build: cell 3 holds a fifth substance, raise MERGE_SLOTS"])
-		and _liquid_portions(w, under) == [H.WATER, ONE / 2] and books == "ok"
+		and L.liquid_portions(w, under) == [H.WATER, ONE / 2] and books == "ok"
 		and sent == all_sent and after == [4, 0, 0, 0] and survivors == [H.WATER, ONE / 2]
 		and _energies(solver) == [600_065, 600_062, 600_062, 600_062] and books_applied == "ok"
 		and reset == [ONE, E_AIR, 1] and books_reset == "ok")
@@ -1665,7 +1696,7 @@ static func _test_build_sky_cell_every_kind_leaves() -> Dictionary:
 		+ "gas pass cell 3's [air, energy, count] = [%d, 1378, 1] and the books ok; got %s, %s, queue %s, messages %s, cell "
 		+ "11 %s, books %s; sent %s, %s, slot %s, energies %s, books %s; %s, books %s") % [
 			ONE / 8, ONE / 8, ONE / 4, ONE / 8, ONE / 4, 17 * ONE / 16, ONE, str(removes), ONE / 2, ONE, str(left), str(built),
-			str(queued), str(messages), str(_liquid_portions(w, under)), books, str(sent), str(after), str(survivors),
+			str(queued), str(messages), str(L.liquid_portions(w, under)), books, str(sent), str(after), str(survivors),
 			str(_energies(solver)), books_applied, str(reset), books_reset]
 	return H.result("bridge_build_sky_cell_every_kind_leaves", ok, msg)
 
@@ -1705,7 +1736,7 @@ static func _sky_key_scene(waters: int) -> Dictionary:
 		merged.append_array([int(e["cell"]), int(e["substance"]), int(e["kind"]), int(e["amount"]), int(e["energy"])])
 	var ledger := bridge.ledger
 	var built: Array[int] = [int(ledger.sky_out.get(H.WATER, 0)), ledger.sky_energy_out, w.count[sky], w.energy[sky],
-		_liquid_portions(w, sky).size(), ledger.handed.size()]
+		L.liquid_portions(w, sky).size(), ledger.handed.size()]
 	var queued := _edit_rows(bridge.edits)
 	var books := L.books_hold(t, start, start_e)
 	bridge.apply(solver, 0, CellTick.spigot_off())
@@ -1806,6 +1837,101 @@ static func _test_build_sky_key_in_several_places_leaves_whole() -> Dictionary:
 	return H.result("bridge_build_sky_key_in_several_places_leaves_whole", ok, "; ".join(lines))
 
 
+static func _test_build_sky_fifth_key_in_two_entries_leaves_whole() -> Dictionary:
+	## Ruling R76 where a sky cell's fifth key is reported in two overflow
+	## entries and in no slot (the other half of the probe of Task 15b's
+	## review that bridge_build_sky_key_in_several_places_leaves_whole
+	## took its three places from). The sky world, the sky cell (3, 0) = 3
+	## holding seven particles of ONE / 8 at 600_064: sand and ash as
+	## sediment, water as liquid and steam as gas, the four keys of the
+	## lowest ids, which take the cell's four merge slots, and three of
+	## mercury, the fifth key, carrying iron 10, ash 20 and gravel 30 in
+	## their first solute slot. The third mercury's id fits neither of
+	## its key's two solute sums, so the scatter logs it apart, mercury
+	## 131_072 at 600_064, and the compaction logs the key itself, the
+	## fifth, with the other two, mercury 262_144 at 1_200_128: two
+	## entries, 393_216 of mercury between them, and no slot. After the
+	## build sky_out reads sand, ash, water and steam 131_072 each and
+	## mercury 393_216, sky_energy_out 7 * 600_064 = 4_200_448, each
+	## entry is logged, cell 3 holds its air alone, and the queue is six
+	## removes: one for each slot with its own amount as its total, and
+	## mercury's two, 131_072 and 262_144, each with the total 393_216,
+	## the key's whole amount (LiquidBridge._merge_key_amount: the
+	## entries' sum where there is no slot). The apply: the remove of
+	## 131_072 takes floor(131_072 * 131_072 / 393_216) = 43_690 from each
+	## of the three and its remainder 2 from index order's first (87_380,
+	## 87_382 and 87_382 are left, 262_144); the remove of 262_144 takes
+	## floor(87_380 * 262_144 / 393_216) = 58_253 and twice floor(87_382 *
+	## 2 / 3) = 58_254, 174_761 in all, and its remainder 87_383 as all
+	## that is left, 29_127, 29_128 and 29_128: every particle is dead,
+	## live 0, and the books hold. Pins existing behaviour. Break: let a
+	## key without a slot count its first entry alone (both removes read
+	## the total 131_072 and the first takes every particle whole, where
+	## 131_072 was asked: LiqApply's asserts fail).
+	var w := _sky_world()
+	var p := L.props()
+	var sky := w.idx(3, 0)
+	var eighth := ONE / 8
+	var energy := 600_064
+	var start := _start(w, p, {H.SAND: eighth, H.ASH: eighth, H.WATER: eighth, H.STEAM: eighth, H.MERCURY: 3 * eighth})
+	var start_e := H.total_energy(w) + 7 * energy
+	var solver := _sky_solver(w, p)
+	_particle(solver, w, sky, H.SAND, KIND_SEDIMENT, eighth, energy)
+	_particle(solver, w, sky, H.ASH, KIND_SEDIMENT, eighth, energy)
+	_particle(solver, w, sky, H.WATER, KIND_LIQUID, eighth, energy)
+	_particle(solver, w, sky, H.STEAM, KIND_GAS, eighth, energy)
+	var solutes: Array[int] = [H.IRON, H.ASH, H.GRAVEL]
+	for k in range(3):
+		var i := _particle(solver, w, sky, H.MERCURY, KIND_LIQUID, eighth, energy)
+		solver.state.set_particle(i, LiquidConstants.W_SOLUTE_A, solutes[k])
+		solver.state.set_particle(i, LiquidConstants.W_SOLUTE_AMT_A, 10 * (k + 1))
+	var t := _tick(w, p, solver)
+	var bridge := t.bridge
+	var messages := PackedStringArray()
+	bridge.build(solver, H.awake(w), messages)
+	var r := bridge.readback
+	var slots: Array[int] = []
+	for k in range(LiquidConstants.MERGE_SLOTS):
+		var at := sky * LiquidConstants.MERGE_SLOTS + k
+		slots.append_array([r.slot_substance[at], r.slot_kind[at], r.slot_amount[at]])
+	var entries: Array[int] = []
+	for e in r.overflow:
+		entries.append_array([int(e["cell"]), int(e["substance"]), int(e["kind"]), int(e["amount"]), int(e["energy"])])
+	var ledger := bridge.ledger
+	var out: Array[int] = [int(ledger.sky_out.get(H.SAND, 0)), int(ledger.sky_out.get(H.ASH, 0)), int(ledger.sky_out.get(H.WATER, 0)),
+		int(ledger.sky_out.get(H.STEAM, 0)), int(ledger.sky_out.get(H.MERCURY, 0)), ledger.sky_energy_out, w.count[sky], w.energy[sky],
+		L.liquid_portions(w, sky).size(), ledger.handed.size()]
+	var queued := _edit_rows(bridge.edits)
+	var mercury_removes: Array[int] = []
+	var slot_removes := 0
+	for k in range(0, queued.size(), 6):
+		if queued[k] == sky and queued[k + 1] == REMOVE and queued[k + 2] == H.MERCURY and queued[k + 3] == KIND_LIQUID:
+			mercury_removes.append_array([queued[k + 4], queued[k + 5]])
+		elif queued[k] == sky and queued[k + 1] == REMOVE and queued[k + 4] == eighth and queued[k + 5] == eighth:
+			slot_removes += 1
+	var books := L.books_hold(t, start, start_e)
+	bridge.apply(solver, 0, CellTick.spigot_off())
+	var live := solver.live_count()
+	var books_after := L.books_hold(t, start, start_e)
+	var want_slots: Array[int] = [H.SAND, KIND_SEDIMENT, eighth, H.ASH, KIND_SEDIMENT, eighth, H.WATER, KIND_LIQUID, eighth,
+		H.STEAM, KIND_GAS, eighth]
+	var want_entries: Array[int] = [sky, H.MERCURY, KIND_LIQUID, eighth, energy, sky, H.MERCURY, KIND_LIQUID, 2 * eighth, 2 * energy]
+	var want_out: Array[int] = [eighth, eighth, eighth, eighth, 3 * eighth, 7 * energy, 1, E_AIR, 0, 0]
+	var want_messages := PackedStringArray(["tick build: cell 3 holds a fifth substance, raise MERGE_SLOTS",
+		"tick build: cell 3 holds a fifth substance, raise MERGE_SLOTS"])
+	var ok := (slots == want_slots and entries == want_entries and out == want_out and messages == want_messages
+		and queued.size() == 6 * 6 and slot_removes == 4 and mercury_removes == [eighth, 3 * eighth, 2 * eighth, 3 * eighth]
+		and books == "ok" and live == 0 and books_after == "ok")
+	var msg := ("expected the sky cell's slots [substance, kind, amount] %s and the overflow entries [cell, substance, kind, "
+		+ "amount, energy] %s; after the build [sky_out sand, ash, water, steam, mercury, sky_energy_out, cell 3's count, "
+		+ "energy, liquid portions, handed keys] = %s, the messages %s, six removes of which four of a slot's own amount and "
+		+ "mercury's [amount, total] [%d, %d, %d, %d], and the books ok; after the apply live 0 and the books ok; got slots "
+		+ "%s, entries %s, %s, messages %s, queue %s, books %s; live %d, books %s") % [
+			str(want_slots), str(want_entries), str(want_out), str(want_messages), eighth, 3 * eighth, 2 * eighth, 3 * eighth,
+			str(slots), str(entries), str(out), str(messages), str(queued), books, live, books_after]
+	return H.result("bridge_build_sky_fifth_key_in_two_entries_leaves_whole", ok, msg)
+
+
 static func _test_build_sky_cell_is_not_displaced() -> Dictionary:
 	## Ruling R76: a sky cell is exempt from the build's displacement,
 	## since nothing enters it. The merge closes no sky cell, so its gas
@@ -1856,7 +1982,7 @@ static func _test_build_sky_cell_is_not_displaced() -> Dictionary:
 		int(bridge.ledger.sky_out.get(H.WATER, 0)), bridge.ledger.sky_energy_out]
 	var portions: Array[int] = []
 	for cell in wet:
-		portions.append_array(_liquid_portions(w, cell))
+		portions.append_array(L.liquid_portions(w, cell))
 	var queued := _edit_rows(bridge.edits)
 	var books := L.books_hold(t, start, start_e)
 	t.gas.run(w, p, SKY_ROW, sleep)
@@ -2011,26 +2137,6 @@ static func _free_two_bodies(w: CellWorld, cell: int) -> void:
 	w.compact(cell)
 
 
-static func _loaded(t: CellTick, with_bridge: bool = true) -> CellTick:
-	## The save of a tick of the ring world at its hash point, loaded
-	## (rulings R46 and R49): the world copied by CellWorld.copy_from into a
-	## new world, a new twin set up on the same size, props and run seed and
-	## given the solver's save, a new CellTick over them with a bare vessel
-	## (_tick) given the tick index and the run seed, and, unless
-	## with_bridge is false, its bridge given the bridge's save.
-	var w := CellWorld.new(t.world.width, t.world.height)
-	w.copy_from(t.world)
-	var solver := LiquidTwinSolver.new()
-	solver.setup(w.width, w.height, t.props, t.run_seed)
-	solver.load(t.solver.save())
-	var c := _tick(w, t.props, solver)
-	c.tick_index = t.tick_index
-	c.run_seed = t.run_seed
-	if with_bridge:
-		c.bridge.load(t.bridge.save(), solver)
-	return c
-
-
 static func _test_save_load_carried_over() -> Dictionary:
 	## Exact P6 with ruling R46: the bridge's carried-over escaped portions
 	## are the one piece of boundary state that is in neither the world nor
@@ -2041,7 +2147,8 @@ static func _test_save_load_carried_over() -> Dictionary:
 	## the twin's readback has already cleared: the bridge carries it,
 	## carried_over = [[50, steam, KIND_GAS, 131_072, 5000]], and the world
 	## holds no steam. At that hash point the tick is saved and loaded
-	## (_loaded: the world's copy, the solver's save and the bridge's): the
+	## (LiquidTestHelpers.loaded over a bare vessel: the world's copy, the
+	## solver's save and the bridge's): the
 	## continuation hashes as the save and carries the same row. Two slots
 	## of cell 50 are then freed by hand in both worlds (_free_two_bodies:
 	## 2 * ONE / 8 = 262_144 of iron leaves the books' start, the energy
@@ -2063,7 +2170,7 @@ static func _test_save_load_carried_over() -> Dictionary:
 	var saved_rows := _carried_rows(t.bridge)
 	var saved: Array[int] = [H.total_amount(t.world, H.STEAM), H.total_amount(t.world, H.WATER), t.world.count[cell]]
 	var saved_hash := t.state_hash()
-	var c := _loaded(t)
+	var c := L.loaded(t, "", Vessel.new())
 	var loaded_hash := c.state_hash()
 	var loaded_rows := _carried_rows(c.bridge)
 	_free_two_bodies(t.world, cell)
@@ -2077,10 +2184,10 @@ static func _test_save_load_carried_over() -> Dictionary:
 	L.tick_booked(c, point, c_books)
 	var after: Array[int] = [H.total_amount(t.world, H.STEAM), H.total_amount(t.world, H.WATER), t.bridge.carried_over.size(),
 		t.bridge.ledger.handed.size()]
-	after.append_array(_liquid_portions(t.world, cell))
+	after.append_array(L.liquid_portions(t.world, cell))
 	var c_after: Array[int] = [H.total_amount(c.world, H.STEAM), H.total_amount(c.world, H.WATER), c.bridge.carried_over.size(),
 		c.bridge.ledger.handed.size()]
-	c_after.append_array(_liquid_portions(c.world, cell))
+	c_after.append_array(L.liquid_portions(c.world, cell))
 	var row := [[cell, H.STEAM, KIND_GAS, ONE / 8, 5000]]
 	var ok := (cell == 50 and saved_rows == row and saved == [0, 0, 6] and loaded_hash == saved_hash and loaded_rows == row
 		and after == [ONE / 8, ONE / 4, 0, 0, H.WATER, ONE / 4] and c_after == after and t.state_hash() == c.state_hash()
@@ -2105,11 +2212,11 @@ static func _test_load_uploads_mask() -> Dictionary:
 	## / 2 - 1 in cell 52 on the floor row of the 8x8 ring world), tick 0:
 	## the powder pass settles both and the apply uploads the mask, 1 on the
 	## 28 ring cells and on cell 51, 29 ones. Saved there and loaded
-	## (_loaded): the new twin held no obstacle before the load (0 ones);
+	## (LiquidTestHelpers.loaded): the new twin held no obstacle before the load (0 ones);
 	## after it, before any apply, the continuation's bridge holds the saved
 	## run's mask (29 ones, 1 on cell 51 and 0 on cell 52: the settled flag
 	## came with the world's copy) and so does its twin. With the bridge's
-	## load left out (_loaded(t, false)) the new twin holds no obstacle and
+	## load left out (the loader's "bridge") the new twin holds no obstacle and
 	## the new bridge an empty mask: the vacuity of the two equalities. Each
 	## then runs its substeps and tick 1: the masks stay equal at 29 ones
 	## and the state hashes are equal. Break: a load that restores
@@ -2132,10 +2239,10 @@ static func _test_load_uploads_mask() -> Dictionary:
 	var t := _tick(w, p, solver)
 	t.run_tick()
 	var mask := t.bridge.obstacle_mask.duplicate()
-	var bare := _loaded(t, false)
+	var bare := L.loaded(t, "bridge", Vessel.new())
 	var bare_twin := bare.solver as LiquidTwinSolver
 	var unloaded: Array[int] = [L.sum_of(bare_twin.state.obstacle), L.sum_of(bare.bridge.obstacle_mask)]
-	var c := _loaded(t)
+	var c := L.loaded(t, "", Vessel.new())
 	var twin := c.solver as LiquidTwinSolver
 	var loaded: Array[int] = [L.sum_of(mask), L.sum_of(c.bridge.obstacle_mask), c.bridge.obstacle_mask[solid], c.bridge.obstacle_mask[light],
 		1 if c.bridge.obstacle_mask == mask else 0, 1 if twin.state.obstacle == mask else 0, 1 if solver.state.obstacle == mask else 0]
@@ -2214,3 +2321,43 @@ static func _test_save_is_a_copy() -> Dictionary:
 		+ "from that save after it was changed; got keys %s, shape %s, (a) %s, (b) %s, (c) %s, books %s") % [
 			str(row), str(keys), str(shape), str(after_a), str(after_b), str(after_c), str(books)]
 	return H.result("bridge_save_is_a_copy", ok, msg)
+
+
+static func _test_save_load_assert_the_hash_point() -> Dictionary:
+	## Ruling R46's premise (Task 16's review, minor 9): the bridge's save
+	## and load are taken at the hash point, where no build stands without
+	## its apply. The bridge knows that state by its flag _built, set by
+	## the build and cleared by the apply, and save and load each assert
+	## that it is clear. A failed assert cannot be caught, so the test
+	## reads the asserting lines, as particle_amount_range_guard does: the
+	## code of save and of load in src/cells/liquid_bridge.gd holds one
+	## line each that asserts `not _built`, read with the static guards'
+	## scanner (comments and messages left out). And the flag is what the
+	## asserts take it for: on the ring world with an empty twin it is
+	## clear on a new bridge, set after a build and clear again after the
+	## apply, where a save is taken and loaded with no assert tripped (the
+	## save's one key, carried_over, with no row). Fails before the change
+	## (neither function asserts the flag). Break: drop the assert from
+	## either function, or let the apply leave the flag set.
+	var text := FileAccess.get_file_as_string("res://src/cells/liquid_bridge.gd")
+	var pattern: PackedStringArray = ["\\bassert\\(not _built\\b"]
+	var in_save := TestStaticGuards.findings(L.body_of(text, "func save("), pattern, "save").size()
+	var in_load := TestStaticGuards.findings(L.body_of(text, "func load("), pattern, "load").size()
+	var w := _world()
+	var p := L.props()
+	var solver := _solver(w, p)
+	var t := _tick(w, p, solver)
+	var bridge := t.bridge
+	var flags: Array[bool] = [bridge._built]
+	bridge.build(solver, H.awake(w), PackedStringArray())
+	flags.append(bridge._built)
+	bridge.apply(solver, 0, CellTick.spigot_off())
+	flags.append(bridge._built)
+	var saved := bridge.save()
+	bridge.load(saved, solver)
+	var rows: Array = saved["carried_over"]
+	var ok := in_save == 1 and in_load == 1 and flags == [false, true, false] and saved.keys() == ["carried_over"] and rows.is_empty()
+	var msg := ("expected one line asserting `not _built` in save and one in load, the flag [new, after the build, after the "
+		+ "apply] = [false, true, false] and the save's keys [\"carried_over\"] with no row; got %d and %d, %s, keys %s, rows %s") % [
+			in_save, in_load, str(flags), str(saved.keys()), str(rows)]
+	return H.result("bridge_save_load_assert_the_hash_point", ok, msg)

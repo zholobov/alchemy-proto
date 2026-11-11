@@ -1254,20 +1254,6 @@ static func _test_merge_count_is_of_the_list_a_neighbours_half_is_added() -> Dic
 	return H.result("merge_count_is_of_the_list_a_neighbours_half_is_added", ok, msg)
 
 
-static func _body_of(text: String, head: String) -> String:
-	## The source of the function whose line begins with head, up to the
-	## next function's line; empty when no line begins with head.
-	var from := text.find("\n" + head)
-	if from < 0:
-		return ""
-	var to := text.length()
-	var next_heads: Array[int] = [text.find("\nfunc ", from + 1), text.find("\nstatic func ", from + 1)]
-	for at in next_heads:
-		if at >= 0 and at < to:
-			to = at
-	return text.substr(from, to - from)
-
-
 static func _test_particle_amount_range_guard() -> Dictionary:
 	## Ruling R75 (design 4: amount 1 to FRAC_ONE, 0 dead): LiquidState
 	## asserts the range where a particle's amount is stored, in
@@ -1297,8 +1283,8 @@ static func _test_particle_amount_range_guard() -> Dictionary:
 	s.set_particle(whole, W_ENERGY, 3 * FRAC_ONE)
 	var text := FileAccess.get_file_as_string("res://src/liquids/liquid_state.gd")
 	var pattern: PackedStringArray = ["\\bassert\\(.*\\bamount_in_range\\("]
-	var in_set := TestStaticGuards.findings(_body_of(text, "func set_particle("), pattern, "set_particle").size()
-	var in_append := TestStaticGuards.findings(_body_of(text, "func append_particle("), pattern, "append_particle").size()
+	var in_set := TestStaticGuards.findings(L.body_of(text, "func set_particle("), pattern, "set_particle").size()
+	var in_append := TestStaticGuards.findings(L.body_of(text, "func append_particle("), pattern, "append_particle").size()
 	var checks: Array[bool] = [
 		LiquidState.amount_in_range(0),
 		LiquidState.amount_in_range(1),

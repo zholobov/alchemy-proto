@@ -937,11 +937,12 @@ static func _test_sleep_exact() -> Dictionary:
 
 
 static func _loaded_continuation(part: CellTick, save_tick: int, end_tick: int, leave_out: String = "") -> Dictionary:
-	## Runs part to save_tick, copies its world by copy_from into a new
-	## world under a new CellTick (a fresh sleep tracker and fresh passes,
-	## the vessel rebuilt from the copied mask) given the save's scalars,
+	## Runs part to save_tick, loads its save by the suites' one loader
+	## (LiquidTestHelpers.loaded: the world copied by copy_from into a new
+	## world under a new CellTick, a fresh sleep tracker and fresh passes,
+	## the vessel rebuilt from the copied mask, given the save's scalars,
 	## tick_index and run_seed and the heat pass's dials, burner_on,
-	## burner_temperature_q and substeps (the save as P6 has it as built:
+	## burner_temperature_q and substeps; the save as P6 has it as built:
 	## the arrays plus the tick's scalar state; the final review's ruling of
 	## 2026-11-01 and its minor closed 2026-11-02), and runs that to
 	## end_tick. leave_out names a dial left at the fresh tick's default
@@ -952,17 +953,8 @@ static func _loaded_continuation(part: CellTick, save_tick: int, end_tick: int, 
 	for _i in range(save_tick):
 		part.run_tick()
 	var saved := part.world.state_hash()
-	var loaded := CellWorld.new(part.world.width, part.world.height)
-	loaded.copy_from(part.world)
-	var v := Vessel.build(loaded, H.IRON)
-	var c := CellTick.new(loaded, part.props, v)
-	c.tick_index = save_tick
-	c.run_seed = part.run_seed
-	if leave_out != "burner":
-		c.heat.burner_on = part.heat.burner_on
-		c.heat.burner_temperature_q = part.heat.burner_temperature_q
-	if leave_out != "substeps":
-		c.heat.substeps = part.heat.substeps
+	var c := L.loaded(part, leave_out)
+	var loaded := c.world
 	var load_hash := loaded.state_hash()
 	var loaded_guard := _run_partly_asleep(c, end_tick - save_tick)
 	return {"saved": saved, "load": load_hash, "end": loaded.state_hash(), "loaded_guard": loaded_guard,
@@ -1874,25 +1866,6 @@ static func _twin_holds(twin: LiquidTwinSolver, cell: int, sub: int, kind: int) 
 	return row
 
 
-static func _scene_point(t: CellTick) -> Dictionary:
-	## The start of the first tick's identity
-	## (LiquidTestHelpers.books_hold) for a scene laid by hand, as
-	## hash_point gives it for a later tick: per substance the world's
-	## total plus what the twin's particles hold, and the energy likewise.
-	## Before the first build the scene's liquid is on the solver's side
-	## alone.
-	var twin := t.solver as LiquidTwinSolver
-	var amounts := {}
-	for sub in range(1, t.props.size()):
-		amounts[sub] = H.total_amount(t.world, sub)
-	var energy := H.total_energy(t.world)
-	for k in range(twin.state.live):
-		var sub := twin.state.particle(k, LiquidConstants.W_SUBSTANCE)
-		amounts[sub] = int(amounts[sub]) + twin.state.particle(k, LiquidConstants.W_AMOUNT)
-		energy += twin.state.particle(k, LiquidConstants.W_ENERGY)
-	return {"amounts": amounts, "energy": energy}
-
-
 static func _watch(t: CellTick, ticks: int, start: Dictionary) -> Dictionary:
 	## Runs `ticks` whole ticks, run_tick and then its substeps, and
 	## returns what they did: "requests", a row [tick, cell, substance,
@@ -1903,7 +1876,7 @@ static func _watch(t: CellTick, ticks: int, start: Dictionary) -> Dictionary:
 	## read at each tick's hash point and after its substeps differ from
 	## the one read before, the first from the state the watch begins in;
 	## "books", a line per tick whose T2 identity fails (books_hold chained
-	## from `start`, a hash_point or a _scene_point); "point", the last
+	## from `start`, a hash_point or a scene_point); "point", the last
 	## tick's hash point, the start of a watch that follows.
 	var rows := []
 	var removes := 0
@@ -1981,7 +1954,7 @@ static func _test_light_pile_beside_liquid_stays_dry() -> Dictionary:
 	for row: Array in scenes:
 		var t: CellTick = row[1]
 		var w := t.world
-		var first := _watch(t, LEVEL_REST_TICKS, _scene_point(t))
+		var first := _watch(t, LEVEL_REST_TICKS, L.scene_point(t))
 		var quiet := _watch(t, QUIET_TICKS, first["point"])
 		var early: Array = first["requests"]
 		var late: Array = quiet["requests"]
@@ -2050,7 +2023,7 @@ static func _test_light_pile_under_water_rises() -> Dictionary:
 	var t := _rise_scene()
 	var w := t.world
 	var twin := t.solver as LiquidTwinSolver
-	var first := _watch(t, RISE_REST_TICKS, _scene_point(t))
+	var first := _watch(t, RISE_REST_TICKS, L.scene_point(t))
 	var quiet := _watch(t, QUIET_TICKS, first["point"])
 	var early: Array = first["requests"]
 	var late: Array = quiet["requests"]
@@ -2140,7 +2113,7 @@ static func _test_light_bed_under_pool_comes_to_rest() -> Dictionary:
 	var piles := 3
 	var t := _bed_scene(piles)
 	var w := t.world
-	var first := _watch(t, BED_REST_TICKS, _scene_point(t))
+	var first := _watch(t, BED_REST_TICKS, L.scene_point(t))
 	var quiet := _watch(t, QUIET_TICKS, first["point"])
 	var early: Array = first["requests"]
 	var late: Array = quiet["requests"]
@@ -2221,7 +2194,7 @@ static func _test_ash_onto_pool_lies_as_powder() -> Dictionary:
 	for row: Array in cases:
 		var t := _onto_scene(int(row[1]))
 		var w := t.world
-		var first := _watch(t, int(row[2]), _scene_point(t))
+		var first := _watch(t, int(row[2]), L.scene_point(t))
 		var quiet := _watch(t, QUIET_TICKS, first["point"])
 		var early: Array = first["requests"]
 		var late: Array = quiet["requests"]
@@ -2312,7 +2285,7 @@ static func _test_rest_and_lift_meet_in_one_apply() -> Dictionary:
 	var w := t.world
 	var over := w.idx(4, 5)
 	var pile := w.idx(4, 6)
-	var point := _scene_point(t)
+	var point := L.scene_point(t)
 	var requests := []
 	var removes := []
 	var rows := []

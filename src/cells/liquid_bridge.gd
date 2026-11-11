@@ -293,7 +293,9 @@ func save() -> Dictionary:
 	## The bridge's part of a save taken at the hash point (exact P6;
 	## liquids design 8; ruling R46): {"carried_over": a deep copy of the
 	## carried rows} and nothing else. See the class header for why nothing
-	## else of the bridge is state there.
+	## else of the bridge is state there. The hash point is asserted: no
+	## build stands without its apply (Task 16's review, minor 9).
+	assert(not _built, "LiquidBridge.save: a build stands without its apply, the bridge is not at a hash point")
 	return {"carried_over": carried_over.duplicate(true)}
 
 
@@ -306,6 +308,9 @@ func load(data: Dictionary, solver: LiquidSolver) -> void:
 	## The world must be the saved one (the caller loads it first) and the
 	## solver the one the tick will drive: a freshly set-up solver holds no
 	## obstacle, and the save tick's substeps run before the next apply.
+	## Like the save, the load is at a hash point, asserted: no build stands
+	## without its apply.
+	assert(not _built, "LiquidBridge.load: a build stands without its apply, the bridge is not at a hash point")
 	assert(data.has("carried_over"), "LiquidBridge.load: the save lacks carried_over")
 	var rows: Array = data["carried_over"]
 	carried_over = []

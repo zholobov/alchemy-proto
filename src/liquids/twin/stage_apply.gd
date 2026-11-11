@@ -115,7 +115,7 @@ static func _remove(s: LiquidState, cell: int, substance: int, kind: int, c: int
 	## The remove walk: the shares, then the remainder in index order.
 	if c == 0:
 		return
-	assert(d > 0 and c <= d, "LiqApply: a remove of more than the slot holds")
+	assert(d > 0 and c <= d, "LiqApply: a remove's total is not above 0 or its amount is above its total")
 	assert(LiquidMath.fits_i32(c) and LiquidMath.fits_i32(d), "LiqApply: a remove's operand is not a word")
 	var taken := 0
 	for k in range(s.cell_start[cell], s.cell_start[cell + 1]):

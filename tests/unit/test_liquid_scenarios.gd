@@ -14,14 +14,21 @@ extends RefCounted
 ## and the cells (0, 1) and (15, 1) are sky.
 ##
 ## The scenarios: 1, the spigot fills the cauldron and the pool comes to
-## rest flat; 3, a calm filled pool repeats its hash and the solver
+## rest flat; 2, water laid on mercury rests layered (the design's
+## scenario 2 as poured is unmet, see below); 3, a calm filled pool
+## repeats its hash and the solver
 ## dispatches nothing; 4, a steam bubble trapped at the bottom of the pool
 ## reaches the surface and joins the atmosphere with its amount and its
 ## energy; 5, the stream washes grains off the edge of a sand pile and
-## they return to powder. Scenario 2 of the design's set, water poured
-## onto mercury, has no test here: the poured scenes do not come to rest
-## (Task 16's report in the plan's ledger holds the scenes, the ticks and
-## the figures, and the ledger the ruling on them). The determinism tests
+## they return to powder. Scenario 2 of the design's set as it words it,
+## water poured onto mercury, is unmet and has no test: a poured pool
+## with a partial top layer does not come to rest under the laws in
+## force, and no set of laws was found under which poured pools rest and
+## sort (ruling R89, 2026-11-11, plan Task 16b; the record, with the
+## mechanisms traced and the probes as a patch, is
+## tests/perf/liquids/poured_pools/). What holds is tested: water laid
+## on mercury. The golden scene also carries the mirror law of design
+## 7.4 at every tick (T2). The determinism tests
 ## run the golden scene (LiquidTestHelpers.golden_setup) twice, with the
 ## solver's skip on and off, through a save and load at tick 7 and with
 ## one carried item of that save left out at a time; the sleep test runs
@@ -113,6 +120,14 @@ const FILL_TICKS := 50
 const FILL_STILL_TICK := 24
 const FILL_RUN := 288
 const FILL_HASH := 1612605531406931816
+## Scenario 2 as laid: the tick of the water's paint and the run's
+## length; and, pinned by replay, the first tick all of whose substeps
+## were skipped, as every later tick's are, and the state hash at the
+## run's last hash point.
+const LAID_TICK := 10
+const LAID_TICKS := 40
+const LAID_ASLEEP_FROM := 20
+const LAID_HASH := -5734499064833242285
 ## Scenario 3, pinned by replay: the substeps the calm pool runs before
 ## it sleeps, and the hash it repeats.
 const CALM_SUBSTEPS := 2
@@ -146,6 +161,9 @@ const WASH_REQUESTS: Array = [
 ]
 const WASH_FIRST_SPEED := 84_508
 const WASH_SEDIMENT_PEAK := 4
+## Scenario 5, pinned by replay: the sediment particles counted left of
+## the landing cell's column, summed over the hash points.
+const WASH_DOWNSTREAM := 19
 const WASH_REMOVES := 6
 const WASH_BACK_TICK := 17
 const WASH_HASH := -7788543490623829174
@@ -168,12 +186,14 @@ static func run_tests() -> Array:
 		_test_run_to_hash_point_owes_substeps(),
 		_test_golden_hash(),
 		_test_golden_scene_shape(),
+		_test_golden_mirror_every_tick(),
 		_test_determinism_twice(),
 		_test_skip_on_off(),
 		_test_save_load_mid_run(),
 		_test_save_load_leaves_out(),
 		_test_sleep_vacuity(),
 		_test_scenario_1_spigot_fill_rests(),
+		_test_scenario_2_water_laid_on_mercury(),
 		_test_scenario_3_sealed_pool_repeats(),
 		_test_scenario_4_bubble_to_atmosphere(),
 		_test_scenario_5_stream_washes_sand(),
@@ -331,43 +351,6 @@ static func _hashes(t: CellTick, ticks: int) -> Array[int]:
 	return hashes
 
 
-static func _loaded(t: CellTick, leave_out: String = "") -> CellTick:
-	## The save of a cauldron's tick at its hash point, loaded (exact P6;
-	## liquids design 8; rulings R46 and R49): a new CellWorld given the
-	## saved world by copy_from, a Vessel.build on it, a new CellTick, a new
-	## LiquidTwinSolver set up on the same size, props and run seed and
-	## given the solver's save, the bridge given its save (which uploads
-	## the obstacle mask to the new solver), and the scalars the loader
-	## carries: tick_index, run_seed, the heat pass's burner_on,
-	## burner_temperature_q and substeps, pending_spigot (the player's
-	## setting, outside the hash and the solver's save since ruling R74)
-	## and the events not yet due, each a copy. leave_out names one item
-	## left as the new tick has it, a case's Break: "pending_spigot" (the
-	## setting stays off), "pending" (no event is queued), "solver" (the
-	## new solver is not given the save) or "bridge" (the bridge is not
-	## loaded: no mask is uploaded).
-	var w := CellWorld.new(t.world.width, t.world.height)
-	w.copy_from(t.world)
-	var c := CellTick.new(w, t.props, Vessel.build(w, H.IRON))
-	var solver := LiquidTwinSolver.new()
-	solver.setup(w.width, w.height, t.props, t.run_seed)
-	if leave_out != "solver":
-		solver.load(t.solver.save())
-	c.solver = solver
-	if leave_out != "bridge":
-		c.bridge.load(t.bridge.save(), solver)
-	c.tick_index = t.tick_index
-	c.run_seed = t.run_seed
-	c.heat.burner_on = t.heat.burner_on
-	c.heat.burner_temperature_q = t.heat.burner_temperature_q
-	c.heat.substeps = t.heat.substeps
-	if leave_out != "pending_spigot":
-		c.pending_spigot = t.pending_spigot.duplicate()
-	if leave_out != "pending":
-		c.pending = t.pending.duplicate(true)
-	return c
-
-
 static func _in_walls(t: CellTick) -> int:
 	## The twin's live particles whose cell is a wall of the world.
 	var s := _twin(t).state
@@ -510,6 +493,44 @@ static func _test_golden_scene_shape() -> Dictionary:
 	return H.result("golden_scene_shape", ok, msg)
 
 
+static func _test_golden_mirror_every_tick() -> Dictionary:
+	## T2's second ledger (design 3 and 7.4): the mirror law after the
+	## apply of every tick of the golden scene. At a hash point the
+	## solver's particles are the cell world's OWNER_LIQUID portions plus
+	## the tick's spawn requests, cell for cell and substance for
+	## substance, and their energies sum per cell to the liquid's share of
+	## the cell's energy (CellWorld.liquid_energy_share, the figure the
+	## apply's SET_ENERGY sends) plus the requests' energies: the law as
+	## LiquidTestHelpers.mirror_off reads it on the twin, with the
+	## world's side by the reader the bridge suite's mirror test uses
+	## (liquid_portions). The golden scene (golden_setup), each of its 20
+	## ticks run to its hash point (run_to_hash_point) and read there: the
+	## law holds in every cell at every one of the 20. The guard against a
+	## vacuous pass: the twin holds live particles at 19 of the 20 hash
+	## points (tick 0's apply hands the spigot its first setting and the
+	## stream starts in tick 0's substeps), GOLDEN_LIVE at the last, and
+	## the last hash is GOLDEN_LIQUIDS. Pins existing behaviour. Break:
+	## let the apply's SET_ENERGY store one quantum more (a cell's
+	## particles then sum to more than the liquid's share), or add the
+	## merge's slots to the world at half their amount.
+	var t := L.golden_setup()
+	var off := PackedStringArray()
+	var with_liquid := 0
+	for tick in range(L.GOLDEN_TICKS):
+		L.run_to_hash_point(t, 1)
+		var m := L.mirror_off(t)
+		if m != "":
+			off.append("tick %d: %s" % [tick, m])
+		if _twin(t).live_count() > 0:
+			with_liquid += 1
+	var ok := (off.is_empty() and with_liquid == L.GOLDEN_TICKS - 1 and _twin(t).live_count() == GOLDEN_LIVE
+		and t.state_hash() == GOLDEN_LIQUIDS)
+	var msg := ("expected the mirror law to hold at each of the %d hash points, live particles at %d of them, %d at the last "
+		+ "and the hash %d; got off %s, with liquid %d, live %d, hash %d") % [
+			L.GOLDEN_TICKS, L.GOLDEN_TICKS - 1, GOLDEN_LIVE, GOLDEN_LIQUIDS, str(off), with_liquid, _twin(t).live_count(), t.state_hash()]
+	return H.result("liquids_golden_mirror_every_tick", ok, msg)
+
+
 static func _test_determinism_twice() -> Dictionary:
 	## T4: the golden scene run twice gives the same state hash at every one
 	## of its 20 hash points (_hashes: the sequence of run_to_hash_point),
@@ -547,7 +568,10 @@ static func _test_skip_on_off() -> Dictionary:
 	## that stays asleep): the skipping run has skipped SKIP_FIRST + 12 *
 	## (34 - SKIP_TICKS) substeps by then, every one of them a substep the
 	## other run ran, and the two hash alike at all four tick counts, 20,
-	## SKIP_TICKS - 1, SKIP_TICKS and 34. The vacuity guard: the skipping
+	## SKIP_TICKS - 1, SKIP_TICKS and 34. That the state went on changing
+	## through the whole skipped ticks is asserted too (Task 16's review,
+	## minor 3): the skipping run's hash at 34 ticks differs from its hash
+	## at SKIP_TICKS. The vacuity guard: the skipping
 	## run's counter is above 0 where the hashes are compared, and the
 	## other run's is 0 with (ticks - 1) * 12 substeps run. Break: read
 	## every substep's verdict as clear (the skipping run rests while the
@@ -561,11 +585,13 @@ static func _test_skip_on_off() -> Dictionary:
 	var counts: Array[int] = [L.GOLDEN_TICKS, SKIP_TICKS - 1, SKIP_TICKS, SKIP_LATER]
 	var rows := []
 	var same := []
+	var seen: Array[int] = []
 	for n in counts:
 		L.run_to_hash_point(a, n - a.tick_index)
 		L.run_to_hash_point(b, n - b.tick_index)
 		rows.append([_twin(a).substeps_run(), _twin(a).substeps_skipped(), _twin(b).substeps_run(), _twin(b).substeps_skipped()])
 		same.append(a.state_hash() == b.state_hash())
+		seen.append(a.state_hash())
 	var later_skipped := SKIP_FIRST + SUBSTEPS * (SKIP_LATER - SKIP_TICKS)
 	var expected := [
 		[(L.GOLDEN_TICKS - 1) * SUBSTEPS, 0, (L.GOLDEN_TICKS - 1) * SUBSTEPS, 0],
@@ -573,10 +599,12 @@ static func _test_skip_on_off() -> Dictionary:
 		[(SKIP_TICKS - 1) * SUBSTEPS - SKIP_FIRST, SKIP_FIRST, (SKIP_TICKS - 1) * SUBSTEPS, 0],
 		[(SKIP_LATER - 1) * SUBSTEPS - later_skipped, later_skipped, (SKIP_LATER - 1) * SUBSTEPS, 0],
 	]
-	var ok := rows == expected and same == [true, true, true, true] and SKIP_FIRST > 0 and SKIP_TICKS > L.GOLDEN_TICKS
+	var ok := (rows == expected and same == [true, true, true, true] and SKIP_FIRST > 0 and SKIP_TICKS > L.GOLDEN_TICKS
+		and seen[3] != seen[2])
 	var msg := ("expected the rows [run, skipped] of the skipping run and of the run with the skip off at %s ticks = %s, the two "
-		+ "hashes equal at each; got %s, equal %s (hashes %d and %d at the end)") % [
-			str(counts), str(expected), str(rows), str(same), a.state_hash(), b.state_hash()]
+		+ "hashes equal at each, and the skipping run's hash at %d ticks another than at %d; got %s, equal %s (hashes %d and %d "
+		+ "at the end, %d at %d ticks)") % [
+			str(counts), str(expected), SKIP_LATER, SKIP_TICKS, str(rows), str(same), a.state_hash(), b.state_hash(), seen[2], SKIP_TICKS]
 	return H.result("liquids_skip_on_off", ok, msg)
 
 
@@ -588,7 +616,7 @@ static func _test_save_load_mid_run() -> Dictionary:
 	## tick 8 is still queued, the setting pending_spigot is on) and the
 	## stream is in flight, SAVE_LIVE live particles (pinned by replay).
 	## The save is the world's copy, the solver's save and the bridge's;
-	## the continuation (_loaded) is a new world, vessel, tick, twin and
+	## the continuation (LiquidTestHelpers.loaded) is a new world, vessel, tick, twin and
 	## bridge given them and the tick's scalars. It hashes as the save at
 	## the load, and after 13 more ticks, at tick_index 20, as the run that
 	## went on uninterrupted (the saved tick itself, run on by the same
@@ -604,7 +632,7 @@ static func _test_save_load_mid_run() -> Dictionary:
 	var saved_hash := part.state_hash()
 	var in_flight: Array[int] = [_twin(part).live_count(), 1 if bool(part.pending_spigot["on"]) else 0, part.pending.size(),
 		part.bridge.carried_over.size()]
-	var c := _loaded(part)
+	var c := L.loaded(part)
 	var loaded_hash := c.state_hash()
 	L.run_to_hash_point(part, L.GOLDEN_TICKS - SAVE_TICK)
 	L.run_to_hash_point(c, L.GOLDEN_TICKS - SAVE_TICK)
@@ -622,7 +650,7 @@ static func _test_save_load_leaves_out() -> Dictionary:
 	## The save of liquids_save_load_mid_run is not vacuous: each item the
 	## loader carries is state. The golden scene saved at tick 7 and
 	## continued to tick_index LEAVE_TICKS = 10 (run_to_hash_point) five
-	## ways (_loaded): whole, and with one item left out. Each row is [1
+	## ways (LiquidTestHelpers.loaded): whole, and with one item left out. Each row is [1
 	## when the end hash is the uninterrupted run's at that tick count,
 	## the world's water at the end]. Whole: the uninterrupted run's hash
 	## and its 8 * 524_288 = 4_194_304. Without
@@ -653,7 +681,7 @@ static func _test_save_load_leaves_out() -> Dictionary:
 	var crossers: Array[int] = []
 	var ticks: Array[int] = []
 	for leave_out in cases:
-		var c := _loaded(part, leave_out)
+		var c := L.loaded(part, leave_out)
 		c.run_substeps()
 		crossers.append(_in_walls(c))
 		c.run_tick()
@@ -758,11 +786,14 @@ static func _test_scenario_1_spigot_fill_rests() -> Dictionary:
 	## golden_scene_shape): the ten applies hand 524_288 each and the scene
 	## holds 10 * 524_288 = 5_242_880 of water, five cells, in the world
 	## and in the twin; it reaches no sky cell (the sky figures are 0 at
-	## every tick). Five cells fill the well and lie in the seven cells of
-	## the floor row above it at more than half a cell each: at the end the
-	## highest row holding a particle is the floor row 9, every one of its
-	## cells is FLUID, 7 of the vessel's open width 7 there, and with the
-	## well the grid holds 8 FLUID cells. Pinned by replay: the hash point
+	## every tick). The flat figures: their arithmetic is derived (five
+	## cells fill the well and leave four for the seven cells of the floor
+	## row above it, more than half a cell each); that the pool levels
+	## there is the solver's outcome, the scenario's fact pinned by this
+	## run, which a change of the laws may move: at the end the highest row
+	## holding a particle is the floor row 9, every one of its cells is
+	## FLUID, 7 of the vessel's open width 7 there, and with the well the
+	## grid holds 8 FLUID cells. Pinned by replay too: the hash point
 	## of tick FILL_STILL_TICK is the first after the spigot stops at which
 	## every particle's velocity is (0, 0), within the 40 ticks; the twelve
 	## substeps of that tick and of every tick after it are skipped, to the
@@ -777,6 +808,21 @@ static func _test_scenario_1_spigot_fill_rests() -> Dictionary:
 	## moves fill between cells (the pool rests elsewhere or not at all), or
 	## a build that leaves a closing cell's air in it (gas requests,
 	## bubbles).
+	## The scenario is met at this amount and not at every amount (design
+	## 9; ruling R89, 2026-11-11, plan Task 16b). Stage 7's correction
+	## moves nothing while a cell's fill is within a band of the whole
+	## cell: its term, (|fill - FRAC_ONE| * DENSITY_STIFFNESS_Q) >> 20, is
+	## then under REST_SPEED_Q = 655 and stage 13's rest rule stops what it
+	## starts; that is a fill within 20_960 of 1_048_576, 2 percent of a
+	## cell. A particle is far more than the band: at half a cell a tick
+	## the spigot emits 524_288 / 12 = 43_690.67 a substep, a particle of
+	## 43_690 or 43_691, and 24 of them are 1_048_576, the well's one cell
+	## exactly, so the well can stand full to the quantum. At 11 / 16 of a
+	## cell a tick a particle is 60_074.67: 17 hold 1_021_269, 27_307
+	## under a cell, and 18 hold 1_081_344, 32_768 over, both outside the
+	## band, and that pool hunts and does not rest within 300 ticks. The
+	## record of the amounts tried, the mechanisms and the laws tried
+	## against them is tests/perf/liquids/poured_pools/.
 	var t := L.cauldron(16, 12)
 	t.apply_inputs([L.pour(0, L.GOLDEN_NOZZLE_X, true), L.pour(FILL_OFF_TICK, L.GOLDEN_NOZZLE_X, false)])
 	var twin := _twin(t)
@@ -824,9 +870,124 @@ static func _test_scenario_1_spigot_fill_rests() -> Dictionary:
 	return H.result("scenario_1_spigot_fill_rests", ok, msg)
 
 
+static func _test_scenario_2_water_laid_on_mercury() -> Dictionary:
+	## Scenario 2 of the design's set as far as it holds (design 9; ruling
+	## R89, 2026-11-11, plan Task 16b): water laid on mercury rests
+	## layered. The design words the scenario as water poured onto
+	## mercury; as poured it is unmet, a poured pool with a partial top
+	## layer does not come to rest under the laws in force, and no set of
+	## laws was found under which poured pools rest and sort (the record:
+	## tests/perf/liquids/poured_pools/). What is asserted here is the
+	## layered state reached from a laid one. The 16x12 cauldron given
+	## paint events as OWNER_LIQUID: at tick 0 mercury ONE in the well (8,
+	## 10) and in each of the seven floor cells (5 to 11, 9), eight cells,
+	## 8_388_608; at tick LAID_TICK = 10 water ONE in each of the eleven
+	## open cells of row 8 (3 to 13, 8), 11_534_336, each cell holding air
+	## alone then, so each paint applies whole (gas takes no room). Run for
+	## LAID_TICKS = 40 ticks with the T2 identity read at every hash point
+	## (the sequence of run_to_hash_point written out around tick_booked).
+	## The design's three facts, as integer facts at the last hash point:
+	##   - every mercury particle's row is at or below every water
+	##     particle's row in its column: over the 16 columns none has a
+	##     water particle in a row under its highest mercury particle's
+	##     (0 columns), and no cell holds particles of both (0 cells);
+	##   - the interface is one row: in each of the seven columns that
+	##     hold both, 5 to 11, the lowest water particle is in row 8 and
+	##     the highest mercury particle in row 9, the floor row, and
+	##     mercury lies in rows 9 and 10 alone;
+	##   - the solver is asleep: pinned by replay, all twelve substeps
+	##     of tick LAID_ASLEEP_FROM - 1 are skipped, and of every tick
+	##     after it to the run's end, and no particle has a velocity.
+	## Conserved: the world holds water 11_534_336 and mercury 8_388_608,
+	## and so does the twin (the mirror); the books hold at each of the 40
+	## ticks. The state hash at the last hash point is LAID_HASH (pinned by
+	## replay). Pins existing behaviour. Break: let a full cell carry
+	## nothing (LiqBuoyancy.carried_below false over a liquid cell: the
+	## water does not stand on the mercury and the pool does not sleep),
+	## or let stage 7's pull act at a free surface (the pool hunts).
+	var t := L.cauldron(16, 12)
+	var events := [_paint(0, WELL, H.MERCURY, ONE, LIQUID)]
+	for x in range(5, 12):
+		events.append(_paint(0, t.world.idx(x, FLOOR_ROW), H.MERCURY, ONE, LIQUID))
+	for x in range(3, 14):
+		events.append(_paint(LAID_TICK, t.world.idx(x, FLOOR_ROW - 1), H.WATER, ONE, LIQUID))
+	t.apply_inputs(events)
+	var twin := _twin(t)
+	var books := PackedStringArray()
+	var point := L.hash_point(t)
+	var asleep_from := -1
+	var skipped_before := 0
+	for tick in range(LAID_TICKS):
+		if tick > 0:
+			t.run_substeps()
+		var skipped := twin.substeps_skipped() - skipped_before
+		skipped_before = twin.substeps_skipped()
+		point = L.tick_booked(t, point, books)
+		if skipped == SUBSTEPS:
+			if asleep_from < 0:
+				asleep_from = tick
+		else:
+			asleep_from = -1
+	var s := twin.state
+	var width := t.world.width
+	var water_low := PackedInt32Array()
+	var mercury_high := PackedInt32Array()
+	water_low.resize(width)
+	mercury_high.resize(width)
+	water_low.fill(-1)
+	mercury_high.fill(t.world.height)
+	var holds := {}
+	var mercury_rows := {}
+	for i in range(s.live):
+		if s.particle(i, W_AMOUNT) == 0:
+			continue
+		var cell := s.cell_of_particle(i)
+		var x := cell % width
+		var y := cell / width
+		var sub := s.particle(i, LiquidConstants.W_SUBSTANCE)
+		holds[cell] = int(holds.get(cell, 0)) | (1 if sub == H.WATER else 2)
+		if sub == H.WATER:
+			water_low[x] = maxi(water_low[x], y)
+		else:
+			mercury_high[x] = mini(mercury_high[x], y)
+			mercury_rows[y] = true
+	var unsorted := 0
+	var interface: Array[int] = []
+	for x in range(width):
+		if water_low[x] > mercury_high[x]:
+			unsorted += 1
+		if water_low[x] >= 0 and mercury_high[x] < t.world.height:
+			interface.append_array([x, water_low[x], mercury_high[x]])
+	var mixed := 0
+	for cell: int in holds:
+		if int(holds[cell]) == 3:
+			mixed += 1
+	var rows: Array = mercury_rows.keys()
+	rows.sort()
+	var want_interface: Array[int] = []
+	for x in range(5, 12):
+		want_interface.append_array([x, FLOOR_ROW - 1, FLOOR_ROW])
+	var amounts: Array[int] = [H.total_amount(t.world, H.WATER), _twin_amount(t, H.WATER),
+		H.total_amount(t.world, H.MERCURY), _twin_amount(t, H.MERCURY)]
+	var ok := (unsorted == 0 and mixed == 0 and interface == want_interface and rows == [FLOOR_ROW, WELL_ROW]
+		and asleep_from == LAID_ASLEEP_FROM and _moving(t) == 0 and amounts == [11 * ONE, 11 * ONE, 8 * ONE, 8 * ONE]
+		and books.is_empty() and t.state_hash() == LAID_HASH)
+	var msg := ("expected 0 columns with water under mercury, 0 cells holding both, [column, the lowest water row, the "
+		+ "highest mercury row] = %s, mercury in rows [9, 10], twelve substeps skipped before every tick from tick %d on, no "
+		+ "particle moving, [the world's water, the twin's, the world's mercury, the twin's] = [%d, %d, %d, %d], the books ok "
+		+ "and the hash %d; got %d, %d, %s, rows %s, asleep from %d, moving %d, %s, books %s, hash %d") % [
+			str(want_interface), LAID_ASLEEP_FROM, 11 * ONE, 11 * ONE, 8 * ONE, 8 * ONE, LAID_HASH, unsorted, mixed,
+			str(interface), str(rows), asleep_from, _moving(t), str(amounts), str(books), t.state_hash()]
+	return H.result("scenario_2_water_laid_on_mercury", ok, msg)
+
+
 static func _test_scenario_3_sealed_pool_repeats() -> Dictionary:
 	## Scenario 3 of the design's set: from a filled, calm start the hash
-	## repeats from the first tick and the solver dispatches nothing. The
+	## repeats and the solver dispatches nothing. The pressure is state
+	## (P7), so a pool laid with its pressure at 0, as this one is, repeats
+	## from the tick after its pressure reaches the fixed point, tick 1
+	## here, and not from tick 0 (Task 16's review, minor 5; the design's
+	## section 9 carries the clause since ruling R89). The
 	## calm filled pool (_calm_pool(16): the well and the seven floor cells
 	## laid full of water at rest, wall to wall, 64 particles, the pressure
 	## at 0), eleven ticks, the hash read at every hash point (the sequence
@@ -1076,7 +1237,7 @@ static func _test_scenario_5_stream_washes_sand() -> Dictionary:
 	## enters sinks, core 6.1); sediment particles alive at hash points,
 	## WASH_SEDIMENT_PEAK at the most, and among them particles in columns
 	## left of the landing cell's, downstream (their count over the hash
-	## points is above 0); the removes the applies sent, WASH_REMOVES, each
+	## points is WASH_DOWNSTREAM, pinned by replay); the removes the applies sent, WASH_REMOVES, each
 	## a sediment portion at rest over an obstacle going back to powder
 	## (design 7.5); and WASH_BACK_TICK, the tick from which to the run's
 	## end the twin holds no sediment particle, the world no liquid-owned
@@ -1141,12 +1302,12 @@ static func _test_scenario_5_stream_washes_sand() -> Dictionary:
 	var ok := (settled_at_0 == 4 and requests == WASH_REQUESTS and not WASH_REQUESTS.is_empty() and offers_agree
 		and first_speed == WASH_FIRST_SPEED and eroded > 0 and conserved == WASH_TICKS
 		and sand == [2 * ONE, 2 * ONE, ONE - eroded, ONE] and water == [10 * RATE, 10 * RATE] and peak == WASH_SEDIMENT_PEAK
-		and downstream > 0 and removes == WASH_REMOVES and last_afloat + 1 == WASH_BACK_TICK and last_afloat >= WASH_OFF_TICK
+		and downstream == WASH_DOWNSTREAM and removes == WASH_REMOVES and last_afloat + 1 == WASH_BACK_TICK and last_afloat >= WASH_OFF_TICK
 		and sky == 0 and books.is_empty() and t.state_hash() == WASH_HASH)
 	var msg := ("expected the pile settled and masked at tick 0, the sediment requests [tick, taker, amount] = %s, each into "
 		+ "cell 153 the rate law's figure on its tick's readback (the first at speed %d), the sand total %d at all 40 ticks, "
 		+ "[sand as powder, sand in all, the edge cell's powder, the back cell's] = [%d, %d, ONE less the erosions, %d], "
-		+ "[the world's water, the twin's] = [%d, %d], %d sediment particles at the most with some left of column 9, %d "
+		+ "[the world's water, the twin's] = [%d, %d], %d sediment particles at the most with 19 counted left of column 9, %d "
 		+ "removes, all sand powder from tick %d, nothing by the sky, the books ok and the hash %d; got settled %d, requests "
 		+ "%s, offers agree %s, first speed %d, eroded %d, conserved at %d ticks, sand %s, water %s, peak %d, downstream %d, "
 		+ "removes %d, last afloat %d, sky %d, books %s, hash %d") % [

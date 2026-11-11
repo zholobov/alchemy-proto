@@ -357,7 +357,7 @@ static func _pool_books(energy_each: int, event: Dictionary) -> Array:
 	var t := _pool(energy_each)
 	t.apply_inputs([event])
 	var books := PackedStringArray()
-	var point := _scene_point(t)
+	var point := L.scene_point(t)
 	var degrees := -1
 	for tick in range(4):
 		point = L.tick_booked(t, point, books)
@@ -382,23 +382,6 @@ static func _open_world(with_solver: bool) -> CellTick:
 		solver.setup(8, 6, p, t.run_seed)
 		t.solver = solver
 	return t
-
-
-static func _scene_point(t: CellTick) -> Dictionary:
-	## The start of the first tick's identity (LiquidTestHelpers.books_hold)
-	## for a scene laid by hand, as hash_point gives it for a later tick:
-	## per substance the world's total plus what the twin's particles hold,
-	## and the energy likewise.
-	var s := _twin(t).state
-	var amounts := {}
-	for sub in range(1, t.props.size()):
-		amounts[sub] = H.total_amount(t.world, sub)
-	var energy := H.total_energy(t.world)
-	for k in range(s.live):
-		var sub := s.particle(k, LiquidConstants.W_SUBSTANCE)
-		amounts[sub] = int(amounts[sub]) + s.particle(k, LiquidConstants.W_AMOUNT)
-		energy += s.particle(k, LiquidConstants.W_ENERGY)
-	return {"amounts": amounts, "energy": energy}
 
 
 static func _run_hashes(t: CellTick, ticks: int) -> Array[int]:
@@ -983,31 +966,34 @@ static func _test_liquid_paint_into_sky_cell_leaves() -> Dictionary:
 	## apply, stands in the solver for the tick's substeps, and what the
 	## next build finds in the sky cell leaves the world, booked; nothing
 	## is refused. The cauldron given a paint event of water ONE as
-	## OWNER_LIQUID on the sky cell (3, 0) = 3 for tick 0. The cell holds
+	## OWNER_LIQUID on the sky cell (1, 0) = 1 for tick 0, a sky cell over
+	## the wall's top, where nothing moves (Task 16's review, minor 6: over
+	## the vessel's interior the tick-1 figures rested on the solver's
+	## motion inside the cell). The cell holds
 	## air ONE (gas takes no room), so the figure is min(ONE, room ONE) =
 	## ONE and its energy ambient_energy_of(ONE, water) = 4_800_512: the
 	## log holds the event with amount ONE, energy 4_800_512 and
-	## applied_for ONE, the world's requests are the one row [3, water,
+	## applied_for ONE, the world's requests are the one row [1, water,
 	## KIND_LIQUID, ONE, 4_800_512], and the ledger reads paint_in {water:
 	## ONE} at 4_800_512 and, the apply having handed the request over,
 	## handed {water: ONE} at 4_800_512, with nothing out by the sky. The
 	## request is one particle (it is not above a cell) at the halves of
-	## FixedMath.hash32(42, 0, 3, 0) = 2_895_434_484, 54_004 and 44_180,
-	## past the cell's corner, (250_612, 44_180); the boundary's split
+	## FixedMath.hash32(42, 0, 1, 0) = 3_687_036_481, 46_657 and 56_259,
+	## past the cell's corner, (112_193, 56_259); the boundary's split
 	## then halves it (the cell holds one particle, under SPLIT_BELOW, of
 	## more than SPAWN_AMOUNT_Q), the new half offset by 8192 on the axis
-	## hash32(42, 0, 3, 0x5157) = 2_915_334_921 draws, odd, so y: at tick
+	## hash32(42, 0, 1, 0x5157) = 1_515_853_788 draws, even, so x: at tick
 	## 0's hash point the twin holds two waters of 524_288 at 2_400_256 at
-	## rest in the sky cell, at (250_612, 44_180) and (250_612, 52_372),
+	## rest in the sky cell, at (112_193, 56_259) and (120_385, 56_259),
 	## and the cell itself is as it was, [count 1, energy 1378, air ONE as
-	## gas]. Through tick 0's substeps the two stand in the solver: after
-	## them the twin still holds ONE of water at 4_800_512 in two
-	## particles, and both are still in the sky cell (the solver's motion
-	## inside the cell is not derived here: that they have not left it is
-	## the scene's, by replay). Tick 1's build finds them there as the
+	## gas]. Through tick 0's substeps the two stand in the solver, and
+	## they stand still: the cell under them is the wall's top, an
+	## obstacle, which carries them (design 6.4, ruling R25), so after the
+	## substeps the twin holds the same two rows, ONE of water at
+	## 4_800_512 in the sky cell. Tick 1's build finds them there as the
 	## cell's one merge slot, water KIND_LIQUID ONE at 4_800_512, and the
 	## sky takes it: sky_out reads {water: ONE} and sky_energy_out
-	## 4_800_512, the apply sends the one remove [3, REMOVE, water,
+	## 4_800_512, the apply sends the one remove [1, REMOVE, water,
 	## KIND_LIQUID, ONE, ONE], and at tick 1's hash point the twin holds no
 	## particle, the world no water, nothing is handed or painted, no
 	## request stands and the cell is as it was. Tick 2 books nothing and
@@ -1018,7 +1004,7 @@ static func _test_liquid_paint_into_sky_cell_leaves() -> Dictionary:
 	## particle at tick 0's hash point and the water's identity is short
 	## by ONE at tick 1).
 	var t := L.cauldron(8, 8)
-	var sky := t.world.idx(3, 0)
+	var sky := t.world.idx(1, 0)
 	var event := _paint(0, sky, H.WATER, ONE, LIQUID)
 	t.apply_inputs([event])
 	var ledger := t.bridge.ledger
@@ -1034,8 +1020,9 @@ static func _test_liquid_paint_into_sky_cell_leaves() -> Dictionary:
 	var cell_0 := _slots(t.world, sky)
 	var h := FixedMath.hash32(t.run_seed, 0, sky, 0)
 	var axis := FixedMath.hash32(t.run_seed, 0, sky, LiqMergeSplit.SPLIT_AXIS_SALT) & 1
-	var at: Array[int] = [3 * POS_ONE + (h & 0xFFFF), (h >> 16) & 0xFFFF, axis]
+	var at: Array[int] = [POS_ONE + (h & 0xFFFF), (h >> 16) & 0xFFFF, axis]
 	t.run_substeps()
+	var stood_rows := _twin_rows(t)
 	var stood: Array[int] = [_twin(t).live_count()]
 	stood.append_array(_twin_holds(t, H.WATER, sky))
 	point = L.tick_booked(t, point, books)
@@ -1048,26 +1035,26 @@ static func _test_liquid_paint_into_sky_cell_leaves() -> Dictionary:
 		H.total_amount(t.world, H.WATER), t.inputs.size()]
 	var half := ONE / 2
 	var expected_spawned := [
-		[sky, 250_612, 44_180, 0, 0, H.WATER, KIND_LIQUID, half, E_WATER / 2],
-		[sky, 250_612, 52_372, 0, 0, H.WATER, KIND_LIQUID, half, E_WATER / 2],
+		[sky, 112_193, 56_259, 0, 0, H.WATER, KIND_LIQUID, half, E_WATER / 2],
+		[sky, 120_385, 56_259, 0, 0, H.WATER, KIND_LIQUID, half, E_WATER / 2],
 	]
 	var expected_left := [[[H.WATER, ONE]], E_WATER, [[sky, LiquidEdits.REMOVE, H.WATER, KIND_LIQUID, ONE, ONE]], 0, 0, 0, 0, 0]
 	var air: Array[int] = [1, E_AIR, H.AIR, ONE, GAS]
 	var ok := (is_sky and logged and requested == [[sky, H.WATER, KIND_LIQUID, ONE, E_WATER]]
 		and booked == [[[H.WATER, ONE]], E_WATER, [[H.WATER, ONE]], E_WATER, [], 0]
-		and at == [250_612, 44_180, 1] and spawned == expected_spawned and cell_0 == air
-		and stood == [2, ONE, E_WATER] and left == expected_left and cell_1 == air
+		and at == [112_193, 56_259, 0] and spawned == expected_spawned and cell_0 == air
+		and stood == [2, ONE, E_WATER] and stood_rows == expected_spawned and left == expected_left and cell_1 == air
 		and after == [0, 0, 0, 0, 0, 1] and books.is_empty())
-	var msg := ("expected a sky cell; at tick 0 the entry %s, the requests [[3, 4, 0, %d, %d]], [paint_in, its energy, "
+	var msg := ("expected a sky cell; at tick 0 the entry %s, the requests [[1, 4, 0, %d, %d]], [paint_in, its energy, "
 		+ "handed, its energy, sky_out, its energy] = [[[4, %d]], %d, [[4, %d]], %d, [], 0], the spawn's place and the "
-		+ "split's axis [250612, 44180, 1], the twin's particles %s and the cell %s; after the substeps [live, the water in "
-		+ "the sky cell, its energy] = [2, %d, %d]; at tick 1 [sky_out, its energy, the edits sent, live, the world's water, "
+		+ "split's axis [112193, 56259, 0], the twin's particles %s and the cell %s; after the substeps the same particles and "
+		+ "[live, the water in the sky cell, its energy] = [2, %d, %d]; at tick 1 [sky_out, its energy, the edits sent, live, the world's water, "
 		+ "paint_in keys, handed keys, requests] = %s and the cell %s; at tick 2 [sky_out keys, sky energy, edits sent, live, "
 		+ "the world's water, log entries] = [0, 0, 0, 0, 0, 1]; the books ok; got sky %s, logged %s (log %s), requests %s, "
 		+ "booked %s, place %s, particles %s, cell %s; %s; %s, cell %s; %s; books %s") % [
 			str(_painted(event, ONE, E_WATER, ONE)), ONE, E_WATER, ONE, E_WATER, ONE, E_WATER, str(expected_spawned), str(air),
 			ONE, E_WATER, str(expected_left), str(air), str(is_sky), str(logged), str(t.inputs), str(requested), str(booked),
-			str(at), str(spawned), str(cell_0), str(stood), str(left), str(cell_1), str(after), str(books)]
+			str(at), str(spawned), str(cell_0), str(stood) + " " + str(stood_rows), str(left), str(cell_1), str(after), str(books)]
 	return H.result("inputs_liquid_paint_into_sky_cell_leaves", ok, msg)
 
 
@@ -1154,7 +1141,7 @@ static func _test_liquid_paint_room_counts_world() -> Dictionary:
 	var on_liquid := _paint(1, WELL, H.WATER, ONE, LIQUID)
 	b.apply_inputs([on_liquid])
 	var books := PackedStringArray()
-	var point := _scene_point(b)
+	var point := L.scene_point(b)
 	point = L.tick_booked(b, point, books)
 	var merged := _held(b.world, WELL, H.WATER, LIQUID)
 	b.run_substeps()
@@ -2141,7 +2128,7 @@ static func _test_spigot_full_cell_hands_nothing() -> Dictionary:
 	var setting := _but(_pour(0), {"rate_q": 4 * ONE, "vel_y_q": CAP})
 	t.apply_inputs([setting])
 	var books := PackedStringArray()
-	var point := _scene_point(t)
+	var point := L.scene_point(t)
 	var rows := []
 	var kept := true
 	for _i in range(3):
