@@ -893,7 +893,10 @@ static func _test_scenario_2_water_laid_on_mercury() -> Dictionary:
 	## layer does not come to rest under the laws in force, and no set of
 	## laws was found under which poured pools rest and sort (the record:
 	## tests/perf/liquids/poured_pools/). What is asserted here is the
-	## layered state reached from a laid one. The 16x12 cauldron given
+	## layered state reached from a laid one, a full row of water. Laid
+	## layers of 2, 4 and 6 eighths of a cell rest layered too since
+	## ruling R91, by the record's probe; they are not pinned here. The
+	## 16x12 cauldron given
 	## paint events as OWNER_LIQUID: at tick 0 mercury ONE in the well (8,
 	## 10) and in each of the seven floor cells (5 to 11, 9), eight cells,
 	## 8_388_608; at tick LAID_TICK = 10 water ONE in each of the eleven

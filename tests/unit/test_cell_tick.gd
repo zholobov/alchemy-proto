@@ -941,8 +941,10 @@ static func _loaded_continuation(part: CellTick, save_tick: int, end_tick: int, 
 	## (LiquidTestHelpers.loaded: the world copied by copy_from into a new
 	## world under a new CellTick, a fresh sleep tracker and fresh passes,
 	## the vessel rebuilt from the copied mask, given the save's scalars,
-	## tick_index and run_seed and the heat pass's dials, burner_on,
-	## burner_temperature_q and substeps; the save as P6 has it as built:
+	## tick_index and run_seed, the heat pass's dials, burner_on,
+	## burner_temperature_q and substeps, and, as that loader carries
+	## them for every suite, pending_spigot and the events not yet due
+	## (none stands in these scenes); the save as P6 has it as built:
 	## the arrays plus the tick's scalar state; the final review's ruling of
 	## 2026-11-01 and its minor closed 2026-11-02), and runs that to
 	## end_tick. leave_out names a dial left at the fresh tick's default

@@ -987,10 +987,13 @@ static func _test_liquid_paint_into_sky_cell_leaves() -> Dictionary:
 	## rest in the sky cell, at (112_193, 56_259) and (120_385, 56_259),
 	## and the cell itself is as it was, [count 1, energy 1378, air ONE as
 	## gas]. Through tick 0's substeps the two stand in the solver, and
-	## they stand still: the cell under them is the wall's top, an
-	## obstacle, which carries them (design 6.4, ruling R25), so after the
-	## substeps the twin holds the same two rows, ONE of water at
-	## 4_800_512 in the sky cell. Tick 1's build finds them there as the
+	## they stand still: the cell holds a whole cell of water, so it is
+	## FLUID, a full cell on a floor (the wall's top, an obstacle, 6.8),
+	## where gravity and the pressure cancel within the rest rule and
+	## nothing moves (design 6.4's fixed point; ruling R25's carry is the
+	## rule of a particle in an AIR cell and is not what holds these). So
+	## after the substeps the twin holds the same two rows, ONE of water
+	## at 4_800_512 in the sky cell. Tick 1's build finds them there as the
 	## cell's one merge slot, water KIND_LIQUID ONE at 4_800_512, and the
 	## sky takes it: sky_out reads {water: ONE} and sky_energy_out
 	## 4_800_512, the apply sends the one remove [1, REMOVE, water,

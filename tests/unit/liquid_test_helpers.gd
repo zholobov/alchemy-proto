@@ -14,8 +14,12 @@ extends RefCounted
 ## identity read at its hash point, the tick's logged powder and gas
 ## paint counted in; pour is the scenes' spigot event and
 ## golden_setup and golden_scene the golden scene of design 9's T4 (plan
-## Task 16), before its first tick and at its hash point. Every value is
-## an integer at its design scale.
+## Task 16), before its first tick and at its hash point; loaded is the
+## suites' one loader of a tick saved at its hash point; body_of reads
+## one function's source for the tests of an asserting line no run can
+## trip; liquid_portions and mirror_off read the mirror law of design
+## 7.4, the world's side and the whole law at a hash point. Every value
+## is an integer at its design scale.
 
 ## The scenes' spigot (pour; plan Task 16): water from the centre of a
 ## cell of the rim row, y = 2 in the 16x12 cauldron (Vessel.RIM_DIVISOR:

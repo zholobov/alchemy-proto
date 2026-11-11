@@ -1866,8 +1866,8 @@ static func _test_build_sky_fifth_key_in_two_entries_leaves_whole() -> Dictionar
 	## that is left, 29_127, 29_128 and 29_128: every particle is dead,
 	## live 0, and the books hold. Pins existing behaviour. Break: let a
 	## key without a slot count its first entry alone (both removes read
-	## the total 131_072 and the first takes every particle whole, where
-	## 131_072 was asked: LiqApply's asserts fail).
+	## the total 131_072; the queue is then off and the test fails before
+	## the apply, where LiqApply's asserts would stop a run under -d).
 	var w := _sky_world()
 	var p := L.props()
 	var sky := w.idx(3, 0)
@@ -1910,9 +1910,13 @@ static func _test_build_sky_fifth_key_in_two_entries_leaves_whole() -> Dictionar
 		elif queued[k] == sky and queued[k + 1] == REMOVE and queued[k + 4] == eighth and queued[k + 5] == eighth:
 			slot_removes += 1
 	var books := L.books_hold(t, start, start_e)
-	bridge.apply(solver, 0, CellTick.spigot_off())
-	var live := solver.live_count()
-	var books_after := L.books_hold(t, start, start_e)
+	var queue_ok := queued.size() == 6 * 6 and slot_removes == 4 and mercury_removes == [eighth, 3 * eighth, 2 * eighth, 3 * eighth]
+	var live := -1
+	var books_after := "not applied, the queue is off"
+	if queue_ok:
+		bridge.apply(solver, 0, CellTick.spigot_off())
+		live = solver.live_count()
+		books_after = L.books_hold(t, start, start_e)
 	var want_slots: Array[int] = [H.SAND, KIND_SEDIMENT, eighth, H.ASH, KIND_SEDIMENT, eighth, H.WATER, KIND_LIQUID, eighth,
 		H.STEAM, KIND_GAS, eighth]
 	var want_entries: Array[int] = [sky, H.MERCURY, KIND_LIQUID, eighth, energy, sky, H.MERCURY, KIND_LIQUID, 2 * eighth, 2 * energy]
@@ -1920,8 +1924,7 @@ static func _test_build_sky_fifth_key_in_two_entries_leaves_whole() -> Dictionar
 	var want_messages := PackedStringArray(["tick build: cell 3 holds a fifth substance, raise MERGE_SLOTS",
 		"tick build: cell 3 holds a fifth substance, raise MERGE_SLOTS"])
 	var ok := (slots == want_slots and entries == want_entries and out == want_out and messages == want_messages
-		and queued.size() == 6 * 6 and slot_removes == 4 and mercury_removes == [eighth, 3 * eighth, 2 * eighth, 3 * eighth]
-		and books == "ok" and live == 0 and books_after == "ok")
+		and queue_ok and books == "ok" and live == 0 and books_after == "ok")
 	var msg := ("expected the sky cell's slots [substance, kind, amount] %s and the overflow entries [cell, substance, kind, "
 		+ "amount, energy] %s; after the build [sky_out sand, ash, water, steam, mercury, sky_energy_out, cell 3's count, "
 		+ "energy, liquid portions, handed keys] = %s, the messages %s, six removes of which four of a slot's own amount and "
