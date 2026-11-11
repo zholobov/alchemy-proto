@@ -3376,3 +3376,89 @@ moves no replay, no scene holding a FLUID cell in row 0.
     extrapolation of stage 10 serves the viscosity alone, as it did through Tasks 9c to
     9e, whose figures and pins stand.
 34. R28 changes no figure of either probe.
+
+## Poured pools: three pumps traced, no law-set found (plan Task 16b, 2026-11-11)
+
+The question. Scenario 2 of design 9 (water poured onto mercury settles with the mercury
+under the water, an interface of one row, the solver asleep) did not hold on the twin:
+after Task 16's scenarios no poured two-liquid scene came to rest. Why not, and is there
+a set of laws under which poured pools rest and sort? The record is
+`tests/perf/liquids/poured_pools/`: three reports, and the candidate laws and the probes
+as one patch against `d3df064`. None of it is in the tree, and no law was changed.
+
+### Method
+
+Three steps in a scratch copy of `d3df064`, every candidate law a switch, default off.
+
+1. The substep instrumented stage by stage on the smallest scenes that do not rest: what
+   each stage stores, the cells stage 7 corrects, and every crossing of a cell face with
+   the stage that last wrote the particle.
+2. The candidates one at a time on a short list (the fill at 11/16 of a cell a tick, a
+   level two-liquid pool with a drop, the acceptance pour), then sets of them on a family
+   of 58 scenes: 11 one-liquid fills, 11 two-liquid scenes, 36 generated two-liquid pours.
+   The criteria: at rest (every later tick's substeps skipped), every column sorted, mixed
+   cells in at most one row, no cell above a cell and a particle, and for one liquid a
+   flat top row.
+3. Three traces built down to the smallest failing scene of each kind, then the family
+   once more.
+
+### The figures that matter
+
+- The correction's band is 20_960 quanta, 2 percent of a cell. A particle is 43_691 to
+  131_072, 4 to 12 percent.
+- One liquid, the laws in force: the fill at half a cell a tick rests (every velocity 0
+  at tick 24); at 11/16 of a cell a tick it does not within 300 ticks. With bands a
+  particle wide (K1+K3+K4+K6) all eleven fills from 6/16 to 16/16 rest within 46 ticks.
+- Two liquids, the laws in force: water laid on mercury rests sorted, asleep from tick
+  20. The acceptance pour (5 cells of water onto 8 of mercury) has 97 particles moving
+  at up to 45_677 at tick 400.
+- In the churn stage 13 makes 87 to 96 percent of the moves that raise potential, and
+  still does with the correction kept out of the velocities.
+- The family, scenes at rest and scenes meeting every criterion, of 58:
+
+  | laws over those in force | at rest | every criterion |
+  |---|---|---|
+  | K1+K3+K4+K6 (H1) | 32 | 12 |
+  | H1 + K7+K8+K9 | 24 | 18 |
+  | the same + K13 | 21 | 18 |
+  | H1 + K7+K9+K13+K14 | 26 | 15 |
+  | the same + K17 | 27 | 15 |
+  | K3+K11+K15 | 38 | 4 |
+  | H1 + K7+K9+K15+K17 | 30 | 12 |
+
+- The failing class is narrow: a top layer between about a quarter and three quarters of
+  its row after a pour. Under H1 + K7+K8+K9 none of the 24 generated pours of 3 and 6
+  cells rests and all 8 pours of a full row beside the well rest sorted.
+- The smallest scene that churns: water at 6 eighths on six cells of a full mercury row,
+  under H1 alone. A mercury cell holding nine particles for eight places is pushed at an
+  excess of exactly a particle, two mercury particles cross up together, both fit back
+  and fall: a period of 3 to 5 substeps, 71 crossings up in 240 substeps.
+
+### Outcome
+
+No law is changed (ruling R89). Scenario 1 is met at the tested amount and scenario 2
+for water laid on mercury (`scenario_2_water_laid_on_mercury`). Scenario 2 as poured is
+unmet, and what to do about it is the user's decision. Design 6.4, 9 and 10 carry the
+amendments.
+
+### Facts established by the probe
+
+35. A poured pool's rest depends on the amounts: an interior cell rests only where a
+    whole number of particles brings its fill within the correction's band.
+36. Three pumps keep a poured two-liquid pool moving: stage 7 hunting on a cell no whole
+    number of particles fills, the pull drawing the lighter liquid into a hole of the
+    heavier layer, and an over-full cell of the heavier layer venting upward into a thin
+    lighter layer.
+37. No set of the candidate laws K1 to K21 rests and sorts the family; the best meets
+    every criterion in 18 of 58 scenes.
+38. With every particle at its own weight (K13, R24 withdrawn) a lone tracer's pool
+    never rests: the projection answers the heavy cell on the floor with flow. R24 stays.
+39. The cell type is binary at half a cell and a FLUID cell carries a whole cell's head:
+    128 of 150 sideways crossings in a churning one-liquid layer are from a FLUID cell
+    into an AIR cell by stage 13. Placing the free surface by the fill (K15) cuts the
+    type flips from 350 to 52, leaves a cell between 0.5 and 0.7 of a cell without a
+    push, and lets a drive under the rest speed keep a moving particle moving.
+40. The push and the fit test each act on more than one particle a substep: the push at
+    one particle over throws the pair at the face, and two particles fit into room for
+    one. No law added to stages 7, 13b and 14 cures that; choosing the particle that
+    moves is another design of them.
