@@ -1,20 +1,22 @@
 class_name TestLiquidBoundary
 extends RefCounted
 ## Unit tests for the twin's tick boundary (liquids design 2026-11-02,
-## sections 3, 5, 7.2, 7.3 and 8; plan Task 10; rulings R9, R10 and R18 of
-## the plan's ledger): the merge readback (the slots per (substance, kind)
-## in id order, the fifth key's overflow, the velocity field, the escaped
-## list, the spigot sums, the changed flag), the edits (the remove walk,
-## the energy partition, the motion flag of R18 and the clear that the
-## bridge's reused queue takes at every apply), compaction, the hashed
-## spawns, the merge and the split of design 5, and the solver's readback
-## skip, save, load and hash (P6, P7). Every expected quantum is derived by
-## hand in its test's comment (exact T1) except a spawn's position and a
-## split's axis, which FixedMath.hash32 fixes (P2) and the test derives
-## through the same hash, on grids of a few cells (design 9). The stage
-## tests build a LiquidState through LiquidTestHelpers and run the stages
-## by hand; the solver tests drive a LiquidTwinSolver over the fixture's
-## substances with the wall ring as its mask.
+## sections 3, 4, 5, 7.2, 7.3 and 8; plan Tasks 10 and 15b; rulings R9,
+## R10, R18 and R75 of the plan's ledger): the merge readback (the slots
+## per (substance, kind) in id order, the fifth key's overflow, the
+## velocity field, the escaped list, the spigot sums, the changed flag),
+## the edits (the remove walk, the energy partition, the motion flag of
+## R18 and the clear that the bridge's reused queue takes at every
+## apply), compaction, the hashed spawns, the merge and the split of
+## design 5 with the merge's ceiling of a cell and the amount's range
+## guard (R75), and the solver's readback skip, save, load and hash (P6,
+## P7). Every expected quantum is derived by hand in its test's comment
+## (exact T1) except a spawn's position and a split's axis, which
+## FixedMath.hash32 fixes (P2) and the test derives through the same
+## hash, on grids of a few cells (design 9). The stage tests build a
+## LiquidState through LiquidTestHelpers and run the stages by hand; the
+## solver tests drive a LiquidTwinSolver over the fixture's substances
+## with the wall ring as its mask.
 
 const H := preload("res://tests/unit/cell_test_helpers.gd")
 const L := preload("res://tests/unit/liquid_test_helpers.gd")
@@ -58,6 +60,9 @@ static func run_tests() -> Array:
 		_test_compact_stable_prefix(),
 		_test_spawn_positions_hashed(),
 		_test_merge_above_merges_lowest_pair(),
+		_test_merge_keeps_particle_within_cell(),
+		_test_merge_no_pair_within_cell_changes_nothing(),
+		_test_particle_amount_range_guard(),
 		_test_split_below_halves(),
 		_test_merge_escaped_list_order(),
 		_test_apply_energy_edit_keeps_flag_clear(),
@@ -654,24 +659,26 @@ static func _test_merge_above_merges_lowest_pair() -> Dictionary:
 	## lower index, the amounts, energies and solute amounts summed, the
 	## position and velocity the amount-weighted means floored by
 	## orientation, the higher index dead, until the count is 16 or no pair
-	## shares a key. On a 5x4 state: cell A = (1, 1) = 6 holds 17 waters of
-	## SPAWN_AMOUNT_Q, index 0 at (POS_ONE + 100, POS_ONE + 200) with
-	## velocity (10, -7) at energy 111, index 1 at (POS_ONE + 301, POS_ONE +
-	## 400) with (-25, -8) at 222, the fifteen others at the centre at rest
-	## at energy 1: one merge, of 0 and 1: index 0 holds 2 * 131_072 =
-	## 262_144 at the position ((100 + 301) / 2, (200 + 400) / 2) = (200,
-	## 300) past POS_ONE (200.5 floors), the velocity ((10 - 25) / 2, (-7 -
-	## 8) / 2) = (-7, -7) by orientation (a floor would give -8) and the
-	## energy 333; index 1 is dead at energy 0; 16 live particles remain in
-	## the cell (the brief's case). Cell B = (2, 1) = 7 holds a sand grain
-	## (SEDIMENT) at index 17 and 16 waters at 18 to 33: the grain has no
-	## partner, so 18 and 19 merge (18 holds 262_144, 19 is dead, 17 keeps
-	## 131_072). Cell C = (3, 1) = 8 holds 17 waters at 34 to 50 whose first
-	## carries the solute IRON at 10: 35 and 36 merge, 34 keeps its amount
-	## and solute. A second run changes nothing (16 is not above 16): live
-	## stays 51 and the buffer is the same. Break: merge the two highest
-	## indices, merge across kinds or solute ids (17 or 34 would merge),
-	## floor the velocity mean (-8), or merge while the count is 16.
+	## shares a key (every pair here sums to under a cell; the ceiling of
+	## ruling R75 is merge_keeps_particle_within_cell's). On a 5x4 state:
+	## cell A = (1, 1) = 6 holds 17 waters of SPAWN_AMOUNT_Q, index 0 at
+	## (POS_ONE + 100, POS_ONE + 200) with velocity (10, -7) at energy 111,
+	## index 1 at (POS_ONE + 301, POS_ONE + 400) with (-25, -8) at 222, the
+	## fifteen others at the centre at rest at energy 1: one merge, of 0
+	## and 1: index 0 holds 2 * 131_072 = 262_144 at the position ((100 +
+	## 301) / 2, (200 + 400) / 2) = (200, 300) past POS_ONE (200.5 floors),
+	## the velocity ((10 - 25) / 2, (-7 - 8) / 2) = (-7, -7) by orientation
+	## (a floor would give -8) and the energy 333; index 1 is dead at
+	## energy 0; 16 live particles remain in the cell (the brief's case).
+	## Cell B = (2, 1) = 7 holds a sand grain (SEDIMENT) at index 17 and 16
+	## waters at 18 to 33: the grain has no partner, so 18 and 19 merge (18
+	## holds 262_144, 19 is dead, 17 keeps 131_072). Cell C = (3, 1) = 8
+	## holds 17 waters at 34 to 50 whose first carries the solute IRON at
+	## 10: 35 and 36 merge, 34 keeps its amount and solute. A second run
+	## changes nothing (16 is not above 16): live stays 51 and the buffer
+	## is the same. Break: merge the two highest indices, merge across
+	## kinds or solute ids (17 or 34 would merge), floor the velocity mean
+	## (-8), or merge while the count is 16.
 	var s := L.state(5, 4)
 	L.add(s, POS_ONE + 100, POS_ONE + 200, 10, -7, H.WATER, LIQUID, SPAWN, 111)
 	L.add(s, POS_ONE + 301, POS_ONE + 400, -25, -8, H.WATER, LIQUID, SPAWN, 222)
@@ -714,6 +721,213 @@ static func _live_in(s: LiquidState, cell: int) -> int:
 		if s.particle(i, W_AMOUNT) > 0 and s.cell_of_particle(i) == cell:
 			n += 1
 	return n
+
+
+static func _words_of(s: LiquidState, i: int) -> PackedInt32Array:
+	## Particle i's sixteen words.
+	return s.particles.slice(i * WORDS, (i + 1) * WORDS)
+
+
+static func _test_merge_keeps_particle_within_cell() -> Dictionary:
+	## Ruling R75 (design 4's range: a particle's amount is 1 to FRAC_ONE,
+	## "a particle never holds more than a cell"; design 5's merge): a pair
+	## merges only when its summed amount does not exceed FRAC_ONE =
+	## 1_048_576. The pair is the lowest index that has such a partner (the
+	## same substance, kind and solute ids, the sum within a cell) with its
+	## lowest-index such partner. On a 6x4 state, four cells of waters, one
+	## run. Cell A = (1, 1) = 7 holds 17: indices 0 and 1 of 1_000_000
+	## each, index 2 of 120_000 at (POS_ONE + 1000, POS_ONE + 3000) with
+	## velocity (9, -3) at energy 5, index 3 of 60_000 at (POS_ONE + 4000,
+	## POS_ONE + 6000) with (0, 6) at energy 7, and thirteen of 60_000 at
+	## the centre at rest at energy 1 (4 to 16). Index 0 has no partner
+	## (1_000_000 + 1_000_000 and 1_000_000 + 60_000 = 1_060_000 both pass
+	## a cell) and neither has index 1, so 2 and 3 merge: index 2 holds
+	## 180_000 at energy 12, at ((1000 * 120_000 + 4000 * 60_000) /
+	## 180_000, (3000 * 120_000 + 6000 * 60_000) / 180_000) = (2000, 4000)
+	## past POS_ONE with velocity ((9 * 120_000) / 180_000, (-3 * 120_000 +
+	## 6 * 60_000) / 180_000) = (6, 0); index 3 is dead; 0 and 1 keep every
+	## word; 16 live remain. Cell B = (2, 1) = 8 holds 17: index 17 of
+	## 1_000_000, 18 of 500_000 at energy 50, 19 of 600_000, 20 of 548_576
+	## at energy 70, thirteen of 60_000 (21 to 33). Index 17 has no
+	## partner; 18's lowest partner is not 19 (1_100_000) but 20, the sum
+	## exactly 1_048_576: 18 holds a whole cell at energy 120, 20 is dead,
+	## 17 and 19 keep their words. Cell C = (3, 1) = 9 holds 17: index 34
+	## of 524_288, 35 of 524_289, 36 of 524_288, fourteen of 60_000 (37 to
+	## 50): 34 and 35 sum to FRAC_ONE + 1 and do not merge; 34 and 36 sum
+	## to FRAC_ONE and do: 34 holds 1_048_576, 36 is dead, 35 keeps
+	## 524_289. Cell D = (4, 1) = 10 holds 18, two merges: indices 51 and
+	## 52 of 500_000, sixteen of 60_000 (53 to 68): 51 and 52 merge into
+	## 1_000_000 (17 left), the merged particle then has no partner
+	## (1_060_000), so the second pair is 53 and 54: 53 holds 120_000, 54
+	## is dead, 51 stays at 1_000_000. run returns true, the flag is set
+	## and live stays 69 (compaction is the apply's next stage). Break:
+	## merge the two lowest matching indices whatever their sum (0 takes 1
+	## and holds 2_000_000, 17 takes 18, 34 takes 35, 51 takes 53), test
+	## the sum strictly (18 passes over 20 and takes 21; 34 passes over 36),
+	## or end the search at the first index without a partner (A and B
+	## merge nothing).
+	var s := L.state(6, 4)
+	_add_at(s, 1, 1, H.WATER, LIQUID, 1_000_000, 100)
+	_add_at(s, 1, 1, H.WATER, LIQUID, 1_000_000, 200)
+	L.add(s, POS_ONE + 1000, POS_ONE + 3000, 9, -3, H.WATER, LIQUID, 120_000, 5)
+	L.add(s, POS_ONE + 4000, POS_ONE + 6000, 0, 6, H.WATER, LIQUID, 60_000, 7)
+	for _k in range(13):
+		_add_at(s, 1, 1, H.WATER, LIQUID, 60_000, 1)
+	_add_at(s, 2, 1, H.WATER, LIQUID, 1_000_000, 300)
+	_add_at(s, 2, 1, H.WATER, LIQUID, 500_000, 50)
+	_add_at(s, 2, 1, H.WATER, LIQUID, 600_000, 60)
+	_add_at(s, 2, 1, H.WATER, LIQUID, 548_576, 70)
+	for _k in range(13):
+		_add_at(s, 2, 1, H.WATER, LIQUID, 60_000, 1)
+	_add_at(s, 3, 1, H.WATER, LIQUID, 524_288, 1)
+	_add_at(s, 3, 1, H.WATER, LIQUID, 524_289, 2)
+	_add_at(s, 3, 1, H.WATER, LIQUID, 524_288, 3)
+	for _k in range(14):
+		_add_at(s, 3, 1, H.WATER, LIQUID, 60_000, 1)
+	_add_at(s, 4, 1, H.WATER, LIQUID, 500_000, 1)
+	_add_at(s, 4, 1, H.WATER, LIQUID, 500_000, 1)
+	for _k in range(16):
+		_add_at(s, 4, 1, H.WATER, LIQUID, 60_000, 1)
+	var untouched: Array[int] = [0, 1, 17, 19, 35]
+	var before: Array[PackedInt32Array] = []
+	for i in untouched:
+		before.append(_words_of(s, i))
+	LiqCellLists.run(s)
+	s.changed[s.flag] = 0
+	var merged := LiqMergeSplit.run(s, 0, 1)
+	var kept := true
+	for k in range(untouched.size()):
+		kept = kept and _words_of(s, untouched[k]) == before[k]
+	var got: Array[int] = [
+		s.particle(0, W_AMOUNT), s.particle(1, W_AMOUNT), s.particle(2, W_AMOUNT), s.particle(2, W_ENERGY),
+		s.particle(2, W_POS_X), s.particle(2, W_POS_Y), s.particle(2, W_VEL_X), s.particle(2, W_VEL_Y),
+		s.particle(3, W_AMOUNT), s.particle(3, W_ENERGY), _live_in(s, 7),
+		s.particle(17, W_AMOUNT), s.particle(18, W_AMOUNT), s.particle(18, W_ENERGY), s.particle(19, W_AMOUNT),
+		s.particle(20, W_AMOUNT), s.particle(20, W_ENERGY), s.particle(21, W_AMOUNT), _live_in(s, 8),
+		s.particle(34, W_AMOUNT), s.particle(35, W_AMOUNT), s.particle(36, W_AMOUNT), s.particle(37, W_AMOUNT), _live_in(s, 9),
+		s.particle(51, W_AMOUNT), s.particle(52, W_AMOUNT), s.particle(53, W_AMOUNT), s.particle(54, W_AMOUNT),
+		s.particle(55, W_AMOUNT), _live_in(s, 10),
+		s.live, s.changed[s.flag],
+	]
+	var expected: Array[int] = [
+		1_000_000, 1_000_000, 180_000, 12, POS_ONE + 2000, POS_ONE + 4000, 6, 0, 0, 0, 16,
+		1_000_000, FRAC_ONE, 120, 600_000, 0, 0, 60_000, 16,
+		FRAC_ONE, 524_289, 0, 60_000, 16,
+		1_000_000, 0, 120_000, 0, 60_000, 16,
+		69, 1,
+	]
+	var ok := got == expected and kept and merged
+	var msg := ("expected [A: the amounts of 0 and 1, 2's amount, energy, position and velocity, 3's amount and energy, the "
+		+ "count; B: the amounts of 17 and 18, 18's energy, 19's and 20's amounts, 20's energy, 21's amount, the count; C: the "
+		+ "amounts of 34 to 37, the count; D: the amounts of 51 to 55, the count; live; the flag] = %s, the particles 0, 1, 17, "
+		+ "19 and 35 keeping every word and run returning true; got %s, kept %s, returned %s") % [
+			str(expected), str(got), str(kept), str(merged)]
+	return H.result("merge_keeps_particle_within_cell", ok, msg)
+
+
+static func _test_merge_no_pair_within_cell_changes_nothing() -> Dictionary:
+	## Ruling R75: a cell with no pair whose sum is within a cell stays as
+	## it is, as a cell with no shared key does. On a 5x4 state, cell (1,
+	## 1) = 6 holds 17 waters of 524_289 each, half a cell and a quantum:
+	## any two sum to 1_048_578, two quanta past FRAC_ONE, so nothing
+	## merges although 17 is above MERGE_ABOVE: LiqMergeSplit.run returns
+	## false, the buffer is the same 272 words, live stays 17 and the
+	## changed flag stays 0. Seventeen such particles are over eight cells
+	## of matter in one cell, far outside the cell world's range: a
+	## crowded cell keeps more than 16 only there (the ruling's cost). The
+	## control, the same cell with 17 of 524_288: any two sum to FRAC_ONE,
+	## so 0 and 1 merge, index 0 holds 1_048_576, 16 live remain and run
+	## returns true. Break: merge whatever the sum (the first state returns
+	## true and its index 0 holds 1_048_578).
+	var s := L.state(5, 4)
+	for k in range(17):
+		_add_at(s, 1, 1, H.WATER, LIQUID, FRAC_ONE / 2 + 1, k)
+	var before := s.particles.duplicate()
+	LiqCellLists.run(s)
+	s.changed[s.flag] = 0
+	var merged := LiqMergeSplit.run(s, 0, 1)
+	var control := L.state(5, 4)
+	for k in range(17):
+		_add_at(control, 1, 1, H.WATER, LIQUID, FRAC_ONE / 2, k)
+	LiqCellLists.run(control)
+	var control_merged := LiqMergeSplit.run(control, 0, 1)
+	var got: Array[int] = [s.live, s.particles.size(), s.changed[s.flag], _live_in(s, 6),
+		control.particle(0, W_AMOUNT), control.particle(1, W_AMOUNT), _live_in(control, 6)]
+	var ok := (not merged and s.particles == before and got == [17, 272, 0, 17, FRAC_ONE, 0, 16] and control_merged)
+	var msg := ("expected run to return false with the buffer unchanged and [live, words, the flag, the cell's count; the "
+		+ "control's index 0, index 1 and count] = [17, 272, 0, 17, %d, 0, 16], the control returning true; got returned %s, "
+		+ "unchanged %s, %s, the control returned %s") % [FRAC_ONE, str(merged), str(s.particles == before), str(got), str(control_merged)]
+	return H.result("merge_no_pair_within_cell_changes_nothing", ok, msg)
+
+
+static func _body_of(text: String, head: String) -> String:
+	## The source of the function whose line begins with head, up to the
+	## next function's line; empty when no line begins with head.
+	var from := text.find("\n" + head)
+	if from < 0:
+		return ""
+	var to := text.length()
+	var next_heads: Array[int] = [text.find("\nfunc ", from + 1), text.find("\nstatic func ", from + 1)]
+	for at in next_heads:
+		if at >= 0 and at < to:
+			to = at
+	return text.substr(from, to - from)
+
+
+static func _test_particle_amount_range_guard() -> Dictionary:
+	## Ruling R75 (design 4: amount 1 to FRAC_ONE, 0 dead): LiquidState
+	## asserts the range where a particle's amount is stored, in
+	## set_particle for the word W_AMOUNT and in append_particle for the
+	## particle's words, through amount_in_range. A failed assert cannot be
+	## caught, so the test checks the predicate in its place (as
+	## state_set_particle_rejects_wrap does for fits_word): true for 0 (a
+	## dead particle), 1 and FRAC_ONE = 1_048_576; false for -1, for
+	## FRAC_ONE + 1 and for 2^31 - 1, which fits a word and is no amount.
+	## The two extremes are stored and read back: a particle appended at
+	## FRAC_ONE, then set_particle(0, W_AMOUNT, 0) and back to FRAC_ONE.
+	## The range is the amount's alone: the particle is appended with an
+	## energy of 2 * FRAC_ONE and set_particle then stores 3 * FRAC_ONE in
+	## that word. And each store carries the assert: the code of
+	## set_particle and of append_particle in src/liquids/liquid_state.gd
+	## holds one line each that asserts amount_in_range, read with the
+	## static guards' scanner (comments and messages left out), the reading
+	## that stands for an assert no test can trip. Break: let the predicate
+	## accept FRAC_ONE + 1 or refuse 0, drop the assert from either store,
+	## or hold another word than the amount to the range.
+	var s := L.state(5, 4)
+	var whole := _add_at(s, 1, 1, H.WATER, LIQUID, FRAC_ONE, 2 * FRAC_ONE)
+	var appended: Array[int] = [s.live, s.particle(whole, W_AMOUNT), s.particle(whole, W_ENERGY)]
+	s.set_particle(whole, W_AMOUNT, 0)
+	var dead := s.particle(whole, W_AMOUNT)
+	s.set_particle(whole, W_AMOUNT, FRAC_ONE)
+	s.set_particle(whole, W_ENERGY, 3 * FRAC_ONE)
+	var text := FileAccess.get_file_as_string("res://src/liquids/liquid_state.gd")
+	var pattern: PackedStringArray = ["\\bassert\\(.*\\bamount_in_range\\("]
+	var in_set := TestStaticGuards.findings(_body_of(text, "func set_particle("), pattern, "set_particle").size()
+	var in_append := TestStaticGuards.findings(_body_of(text, "func append_particle("), pattern, "append_particle").size()
+	var checks: Array[bool] = [
+		LiquidState.amount_in_range(0),
+		LiquidState.amount_in_range(1),
+		LiquidState.amount_in_range(FRAC_ONE),
+		not LiquidState.amount_in_range(-1),
+		not LiquidState.amount_in_range(FRAC_ONE + 1),
+		not LiquidState.amount_in_range(2_147_483_647),
+		appended == [1, FRAC_ONE, 2 * FRAC_ONE],
+		dead == 0,
+		s.particle(whole, W_AMOUNT) == FRAC_ONE,
+		s.particle(whole, W_ENERGY) == 3 * FRAC_ONE,
+		in_set == 1,
+		in_append == 1,
+	]
+	var failed: Array[int] = []
+	for k in range(checks.size()):
+		if not checks[k]:
+			failed.append(k)
+	var msg := ("expected the %d checks to hold (the predicate on 0, 1, FRAC_ONE, -1, FRAC_ONE + 1 and 2^31 - 1, the appended "
+		+ "particle's live count, amount and energy, the round trips, the energy stored outside the amount's range, one "
+		+ "asserting line in set_particle and one in append_particle); got failing check indices %s (asserting lines %d and %d)") % [
+			checks.size(), str(failed), in_set, in_append]
+	return H.result("particle_amount_range_guard", failed.is_empty(), msg)
 
 
 static func _test_split_below_halves() -> Dictionary:

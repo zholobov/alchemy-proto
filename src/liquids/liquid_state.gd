@@ -15,7 +15,13 @@ extends RefCounted
 ## and reads them back as another number (2^31 reads -2^31), the wrap the
 ## GPU would suffer in silence. An unsigned word (an accumulator's or an
 ## energy sum's low word) is stored as its 32-bit pattern and read back
-## signed, which LiquidMath's unsigned-word parameters accept.
+## signed, which LiquidMath's unsigned-word parameters accept. A
+## particle's amount has a range of its own (design 4: 1 to FRAC_ONE, a
+## particle never holds more than a cell, 0 being dead; ruling R75 of
+## 2026-11-10): set_particle asserts amount_in_range when the word is
+## W_AMOUNT and append_particle asserts it on the particle it appends,
+## the two places a stage stores an amount (compaction and the solver's
+## load move words that were stored under it).
 
 const PARTICLE_WORDS := LiquidConstants.PARTICLE_WORDS
 
@@ -284,6 +290,18 @@ static func fits_word(value: int) -> bool:
 	return LiquidMath.fits_i32(value)
 
 
+static func amount_in_range(value: int) -> bool:
+	## The guard of a particle's amount (design 4's per-particle table;
+	## ruling R75): whether value is 0 to FRAC_ONE. A live particle holds
+	## 1 to FRAC_ONE, never more than a cell, and 0 is a dead one that
+	## compaction drops. The energy rows of the table lean on it (a
+	## particle's energy is at most a cell's) and so does every stage that
+	## moves a particle from cell to cell: one hop changes a cell by at
+	## most a cell. set_particle and append_particle assert this where an
+	## amount is stored.
+	return value >= 0 and value <= FixedMath.FRAC_ONE
+
+
 static func store(arr: PackedInt32Array, i: int, value: int) -> void:
 	## A grid store with the guard of B1: arr[i] = value after the assert
 	## that value fits a signed word. The stages store every derived value
@@ -306,8 +324,11 @@ func set_particle(i: int, word: int, value: int) -> void:
 	## buffer is state between substeps, so a changed motion word is a
 	## changed substep; a store of the word already there is not, and
 	## neither is a store of the energy or a solute word, which the motion
-	## never reads.
+	## never reads. An amount (word W_AMOUNT) is asserted to be 0 to
+	## FRAC_ONE as well (amount_in_range, ruling R75).
 	assert(fits_word(value), "LiquidState.set_particle: the value does not fit int32")
+	assert(word != LiquidConstants.W_AMOUNT or amount_in_range(value),
+		"LiquidState.set_particle: the amount is outside its range, 0 to FRAC_ONE")
 	var at := i * PARTICLE_WORDS + word
 	if particles[at] != value:
 		particles[at] = value
@@ -319,8 +340,12 @@ func append_particle(words: PackedInt32Array) -> int:
 	## Appends a particle given as its PARTICLE_WORDS words (asserted) and
 	## returns its index, the old live count; the caller has already packed
 	## the words, so their fit is the caller's (LiquidTestHelpers.add
-	## asserts it before packing).
+	## asserts it before packing). The particle's amount is asserted to be
+	## 0 to FRAC_ONE (amount_in_range, ruling R75): a spawn, the spigot and
+	## a split store their amounts here.
 	assert(words.size() == PARTICLE_WORDS, "LiquidState.append_particle: not PARTICLE_WORDS words")
+	assert(amount_in_range(words[LiquidConstants.W_AMOUNT]),
+		"LiquidState.append_particle: the amount is outside its range, 0 to FRAC_ONE")
 	particles.append_array(words)
 	live += 1
 	return live - 1

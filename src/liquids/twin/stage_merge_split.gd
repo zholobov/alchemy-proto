@@ -1,30 +1,44 @@
 class_name LiqMergeSplit
 extends RefCounted
 ## Merging and splitting at the tick boundary (liquids design 2026-11-02,
-## 5; exact P2, P3, R1, R3; bounds B1 and B5; rulings R7, R10 and R13 of
-## the plan's ledger): the particle density is kept near the target of
-## eight per cell without creating or deleting matter. One serial walk per
-## cell over its list, cell_particles[cell_start[c] .. cell_start[c + 1])
-## in ascending index order (LiqCellLists, run just before, after the
-## spawns), counting its live particles (amount above 0; a dead one is
-## absent, R10); the cells in index order (a dispatch of one thread per
-## cell, whose appends go through the counter the GPU keeps atomically,
-## the twin's cell order being the tie-break, P3).
+## 4 and 5; exact P2, P3, R1, R3; bounds B1 and B5; rulings R7, R10, R13
+## and R75 of the plan's ledger): the particle density is kept near the
+## target of eight per cell without creating or deleting matter. One
+## serial walk per cell over its list, cell_particles[cell_start[c] ..
+## cell_start[c + 1]) in ascending index order (LiqCellLists, run just
+## before, after the spawns), counting its live particles (amount above
+## 0; a dead one is absent, R10); the cells in index order (a dispatch of
+## one thread per cell, whose appends go through the counter the GPU
+## keeps atomically, the twin's cell order being the tie-break, P3).
 ##
 ## The merge: while the cell holds more than MERGE_ABOVE live particles,
-## the two lowest-index live particles that share substance, kind,
-## solute_a and solute_b (the lowest index that has a partner, with its
-## lowest-index partner) merge into the lower index: the amounts, the
-## energies and the two solute amounts are summed (each sum a word, B1,
-## asserted by set_particle), the position and the velocity become the
-## amount-weighted means, (p_i * a_i + p_j * a_j) / (a_i + a_j) per
-## axis, floored by orientation (LiquidMath.div_oriented_i64, B5, R13: a
-## position's sum is non-negative and floors, a velocity's mirrors
-## exactly), each product a position or a capped velocity times an
-## amount, under 2^50 (R7), the remainder of the position staying with
-## the lower index, which holds the merged particle; the higher index is
-## dead at amount 0, energy 0 and solute amounts 0; the lower index keeps
-## its carries. When no pair shares a key the cell stays as it is.
+## the lowest-index live particle that has a partner merges with its
+## lowest-index partner, into the lower index. A partner is a live
+## particle that shares substance, kind, solute_a and solute_b and whose
+## amount with the first's does not exceed FRAC_ONE (ruling R75 of
+## 2026-11-10, plan Task 15b: design 4 gives a particle's amount the
+## range 1 to FRAC_ONE, a particle never holds more than a cell, and the
+## merge as first built had no ceiling: under a spigot left on, the
+## lowest index of a crowded cell absorbed tick after tick, a particle
+## grew past a cell, and its hop from one cell to the next emptied the
+## one and overfilled the other). The amounts, the energies and the two
+## solute amounts are summed (each sum a word, B1, asserted by
+## set_particle, which holds the amount to its range as well), the
+## position and the velocity become the amount-weighted means, (p_i *
+## a_i + p_j * a_j) / (a_i + a_j) per axis, floored by orientation
+## (LiquidMath.div_oriented_i64, B5, R13: a position's sum is
+## non-negative and floors, a velocity's mirrors exactly), each product
+## a position or a capped velocity times an amount, under 2^50 (R7), the
+## remainder of the position staying with the lower index, which holds
+## the merged particle; the higher index is dead at amount 0, energy 0
+## and solute amounts 0; the lower index keeps its carries. When no pair
+## shares a key within a cell's amount the cell stays as it is, above
+## MERGE_ABOVE: of one key that takes seventeen particles of which no
+## two fit a cell, over eight cells of matter in one cell, outside the
+## cell world's range already. The ceiling bounds a particle, not a
+## cell's fill: particles of nearly a cell each may still meet in one
+## cell, which the density correction then relieves (the cell-fill
+## premise is ruling R65's item).
 ##
 ## The split: while the cell holds fewer than SPLIT_BELOW live particles,
 ## the particles of its list are considered once each in index order,
@@ -81,7 +95,7 @@ static func run(s: LiquidState, tick: int, run_seed: int) -> bool:
 
 
 static func _merge(s: LiquidState, first: int, last: int, count: int) -> bool:
-	## The lowest pair sharing a key, joined, while the count is above
+	## The lowest pair (_lowest_pair), joined, while the count is above
 	## MERGE_ABOVE and a pair exists; returns whether any pair merged.
 	var merged := false
 	while count > SLOTS_ABOVE:
@@ -95,17 +109,26 @@ static func _merge(s: LiquidState, first: int, last: int, count: int) -> bool:
 
 
 static func _lowest_pair(s: LiquidState, first: int, last: int) -> PackedInt32Array:
-	## The two lowest-index live particles of the list sharing substance,
-	## kind and solute ids, [i, j] with i < j; empty when none.
+	## The pair the merge takes, [i, j] with i < j: the lowest-index live
+	## particle of the list that has a partner, with its lowest-index
+	## partner; empty when no particle has one. A partner of i is a live
+	## particle j of a higher index that shares substance, kind and solute
+	## ids with it and whose amount with i's is within a cell, a_i + a_j
+	## <= FRAC_ONE (ruling R75: the merged particle holds a_i + a_j, and a
+	## particle never holds more than a cell). An index without a partner
+	## is passed over, not the end of the search: a particle too large for
+	## any other leaves the later ones free to pair.
 	for ki in range(first, last):
 		var i := s.cell_particles[ki]
-		if s.particle(i, LiquidConstants.W_AMOUNT) == 0:
+		var a_i := s.particle(i, LiquidConstants.W_AMOUNT)
+		if a_i == 0:
 			continue
 		for kj in range(ki + 1, last):
 			var j := s.cell_particles[kj]
-			if s.particle(j, LiquidConstants.W_AMOUNT) == 0:
+			var a_j := s.particle(j, LiquidConstants.W_AMOUNT)
+			if a_j == 0:
 				continue
-			if _same_key(s, i, j):
+			if a_i + a_j <= FixedMath.FRAC_ONE and _same_key(s, i, j):
 				return PackedInt32Array([i, j])
 	return PackedInt32Array()
 

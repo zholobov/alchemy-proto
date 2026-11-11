@@ -29,7 +29,10 @@ const W_VEL_Y := 3
 ## Substance id (1 to 255) and kind (KIND_LIQUID, KIND_GAS, KIND_SEDIMENT).
 const W_SUBSTANCE := 4
 const W_KIND := 5
-## Amount, FRAC_ONE, 1 to FRAC_ONE; 0 is dead and compacted away.
+## Amount, FRAC_ONE, 1 to FRAC_ONE; 0 is dead and compacted away. A
+## particle never holds more than a cell: the merge takes no pair whose
+## sum passes FRAC_ONE (ruling R75 of 2026-11-10) and LiquidState
+## asserts the range where an amount is stored (amount_in_range).
 const W_AMOUNT := 6
 ## Energy, ENERGY_ONE, at most the per-cell ceiling (exact 4.4).
 const W_ENERGY := 7
@@ -119,9 +122,11 @@ const MERGE_SLOTS := 4
 
 ## Merging and splitting at the tick boundary (design 5): a cell holding
 ## more than MERGE_ABOVE particles merges its two lowest-index matching
-## particles; a cell under SPLIT_BELOW splits a particle above FRAC_ONE / 8
-## (SPAWN_AMOUNT_Q) in two at the same position offset by SPLIT_OFFSET_Q =
-## POS_ONE / 8 = 8192 on the axis the hash chooses.
+## particles whose summed amount is within a cell (ruling R75 of
+## 2026-11-10: the lowest index that has such a partner, with its
+## lowest-index such partner); a cell under SPLIT_BELOW splits a particle
+## above FRAC_ONE / 8 (SPAWN_AMOUNT_Q) in two at the same position offset
+## by SPLIT_OFFSET_Q = POS_ONE / 8 = 8192 on the axis the hash chooses.
 const MERGE_ABOVE := 16
 const SPLIT_BELOW := 4
 const SPLIT_OFFSET_Q := 8192

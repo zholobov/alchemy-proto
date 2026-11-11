@@ -2217,27 +2217,24 @@ static func _test_spigot_held_on_in_the_cauldron() -> Dictionary:
 	## the last-five step of inputs_spigot_throttled_replay: 1_048_576,
 	## 611_669, 793_713 and on to 740_171, where a tick's delivery and the
 	## water it leaves in the cell balance, through tick 15; then the pool
-	## reaches the nozzle. Pinned by replay: sixty ticks deliver 21_990_922
-	## quanta, 20.97 cells, into a vessel of twenty cells; the largest
-	## room-taking fill a cell holds at a hash point is 1_945_028, 1.85
-	## cells, at tick 36 in cell 26, (2, 3), so no cell reaches two cells
-	## within the sixty ticks; the first tick that hands nothing is 38, the
-	## liquid standing at the nozzle, and none hands anything until tick
-	## 55. The stop does not last, and the test pins that too: at tick 55
-	## the tick hands 461_668, and 76_945, 179_538 and 49_159 at the three
-	## ticks after. The mechanism, as measured: the boundary's merge
-	## (LiqMergeSplit, which sets no ceiling on a merged particle's
-	## amount) has gathered 755_138 quanta of the nozzle cell's fill into
-	## one particle, and when the pool's motion carries that particle into
-	## the cell above, the nozzle's cell reads room again. The law bounds
-	## what a tick delivers, not what the solver then piles into a cell
-	## (ruling R65's item): the same run carried on past these sixty ticks
-	## first holds two cells of water in one cell at tick 65 (measured,
-	## not asserted here). Break: hand the solver the setting's rate (the
-	## three runs differ; at 2^31 - 1 the solver's spigot sums pass a
-	## signed word and its asserts raise), refuse a rate above 2^25 as
-	## ruling R72 did (the 2^31 - 1 run delivers nothing), or write the
-	## figure back into the setting (the figures can then only fall).
+	## reaches the nozzle. Pinned by replay, under the merge's ceiling of a
+	## cell (ruling R75, plan Task 15b; before it the merge of tick 22 in
+	## cell 28 made a particle of 1_119_539 quanta, and the figures from
+	## tick 23 on were another run's): sixty ticks deliver 18_550_509
+	## quanta, 17.69 cells, into a vessel of twenty cells; the first tick
+	## that hands nothing is 31, and after it three ticks hand something,
+	## 34, 40 and 46 (401_098, 35_471 and 16_634): the pool's motion shows
+	## room at the nozzle now and then. The largest room-taking fill a
+	## cell holds at a hash point is 2_168_626, 2.07 cells, at tick 29 in
+	## cell 27, (3, 3): no particle is above a cell, and one of nearly a
+	## cell (0.998) has moved in beside eight smaller ones. The spigot's
+	## law bounds what a tick delivers and the merge's ceiling a particle,
+	## neither what the solver then piles into a cell (ruling R65's item).
+	## Break: hand the solver the setting's rate (the three runs differ; at
+	## 2^31 - 1 the solver's spigot sums pass a signed word and its asserts
+	## raise), refuse a rate above 2^25 as ruling R72 did (the 2^31 - 1 run
+	## delivers nothing), or write the figure back into the setting (the
+	## figures can then only fall).
 	var most := _held_on(RATE_WORD_MAX, 60)
 	var one := _held_on(ONE, 60)
 	var four := _held_on(4 * ONE, 60)
@@ -2253,20 +2250,20 @@ static func _test_spigot_held_on_in_the_cauldron() -> Dictionary:
 	var with_delivery: Array[int] = []
 	for tick in range(handed.size()):
 		total += handed[tick]
-		if tick >= 38 and handed[tick] > 0:
+		if tick >= 31 and handed[tick] > 0:
 			with_delivery.append(tick)
 	var first_none := handed.find(0)
 	var books: PackedStringArray = most["books"]
 	var peak: Array[int] = most["peak"]
 	var ok := (same and int(most["law"]) == 0 and int(most["spawned"]) == 0 and books.is_empty()
-		and handed.slice(0, 16) == falling and falling[15] == 740_171 and total == 21_990_922
-		and peak == [1_945_028, 36, 26] and peak[0] < 2 * ONE and first_none == 38
-		and with_delivery == [55, 56, 57, 58] and handed.slice(55, 60) == [461_668, 76_945, 179_538, 49_159, 0])
+		and handed.slice(0, 16) == falling and falling[15] == 740_171 and total == 18_550_509
+		and peak == [2_168_626, 29, 27] and first_none == 31 and with_delivery == [34, 40, 46]
+		and [handed[34], handed[40], handed[46]] == [401_098, 35_471, 16_634])
 	var msg := ("expected the three settings' sixty hashes equal, no tick off the law, no tick spawning another amount than "
-		+ "it was handed, the books ok, the first sixteen figures %s, 21990922 delivered in all, the largest fill [1945028, "
-		+ "36, 26], the first tick handing nothing 38 and the ticks from 38 that hand something [55, 56, 57, 58] with "
-		+ "[461668, 76945, 179538, 49159, 0] at ticks 55 to 59; got same %s, off the law %d, misspawned %d, books %s, handed "
-		+ "%s, total %d, peak %s, first none %d, with a delivery from 38 %s") % [
+		+ "it was handed, the books ok, the first sixteen figures %s, 18550509 delivered in all, the largest fill [2168626, "
+		+ "29, 27], the first tick handing nothing 31 and the ticks from 31 that hand something [34, 40, 46] with [401098, "
+		+ "35471, 16634]; got same %s, off the law %d, misspawned %d, books %s, handed "
+		+ "%s, total %d, peak %s, first none %d, with a delivery from 31 %s") % [
 			str(falling), str(same), int(most["law"]), int(most["spawned"]), str(books), str(handed), total, str(peak),
 			first_none, str(with_delivery)]
 	return H.result("inputs_spigot_held_on_in_the_cauldron", ok, msg)
