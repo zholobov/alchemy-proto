@@ -63,8 +63,9 @@ extends RefCounted
 ## request KIND_SEDIMENT for OWNER_POWDER matter, the gas pass's trap
 ## KIND_GAS for OWNER_GAS matter; the spigot and liquid paint enter
 ## liquid. So the owner must agree with the phase where matter enters: a
-## paint event's owner agrees with its substance's phase (the entry rule,
-## which Task 15 builds in the tick's dispatch). The check is the bridge's
+## paint event's owner agrees with its substance's phase, and a spigot's
+## substance is a liquid (the entry rule, CellTick._is_input and
+## CellTick._spigot_applies; plan Task 15). The check is the bridge's
 ## build: it asserts LiquidBridge.kind_agrees, true exactly for the kind
 ## the phase gives, for every merge slot and overflow entry it enters, and
 ## a gas phase for every escaped entry.

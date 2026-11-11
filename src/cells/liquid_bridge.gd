@@ -441,8 +441,9 @@ static func is_sediment(p_world: CellWorld, p_props: CellProps, i: int) -> bool:
 	## hand-off and the handoff pass's erosion request KIND_SEDIMENT for
 	## OWNER_POWDER matter, the gas pass's trap KIND_GAS for OWNER_GAS
 	## matter; the spigot and liquid paint enter liquid. Its entry rule: a
-	## paint event's owner agrees with its substance's phase (Task 15
-	## builds it in the tick's dispatch). Its check: the build asserts
+	## paint event's owner agrees with its substance's phase, and a
+	## spigot's substance is a liquid (CellTick._is_input and
+	## CellTick._spigot_applies; plan Task 15). Its check: the build asserts
 	## kind_agrees for every merge slot and overflow entry it enters (step
 	## 3) and a gas phase for every escaped entry. So the portions the
 	## handoff pass's rest rule reads by this predicate (design 7.5) are

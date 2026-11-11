@@ -1249,8 +1249,12 @@ static func _test_input_log_complete() -> Dictionary:
 	## amount 0 (no room: they add nothing and do not shape the blob) and
 	## three with amount ONE; a second world built the same way that
 	## replays that log as its events hashes equal to the first after 5
-	## ticks, both unlike the fresh world's hash. Break: skip the log for an
-	## event that added nothing, or let a full cell shape the blob.
+	## ticks, both unlike the fresh world's hash. The same promise with a
+	## solver attached, for a log holding every event type the tick then
+	## accepts (liquid paint and spigot events beside these), is
+	## inputs_log_complete_with_liquids in test_liquid_inputs.gd (plan Task
+	## 15). Break: skip the log for an event that added nothing, or let a
+	## full cell shape the blob.
 	var a := _full_blob_scene()
 	var fresh := a.world.state_hash()
 	var drag: Array = []

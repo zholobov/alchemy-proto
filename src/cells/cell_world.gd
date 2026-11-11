@@ -88,12 +88,14 @@ var stamp_count := PackedInt32Array()
 ## "substance": int, "kind": int, "amount": int, "energy": int}: the gas
 ## pass's trapped gas, the powder pass's grains entering liquid and the
 ## handoff pass's eroded sediment, each out of the world's books as the
-## request is made (its amount zeroed, its energy_share taken) and put in
-## the canonical order by sort_spawn_requests. The bridge's apply hands
-## the sorted list to the solver as its spawns and books it as handed
-## until the next build returns it through the merge (liquids design 7.3
-## and 7.4; plan Task 13); begin_tick clears it, so a tick without a
-## solver reports them as having no taker.
+## request is made (its amount zeroed, its energy_share taken), and the
+## tick's liquid paint (CellTick._apply_liquid_paint: matter that was
+## never in the world's books, entering at ambient and booked as the
+## tick's paint); put in the canonical order by sort_spawn_requests. The
+## bridge's apply hands the sorted list to the solver as its spawns and
+## books it as handed until the next build returns it through the merge
+## (liquids design 7.3 and 7.4; plan Tasks 13 and 15); begin_tick clears
+## it, so a tick without a solver reports them as having no taker.
 var spawn_requests: Array[Dictionary] = []
 ## Times add_portion found no free slot since begin_tick(); the tick logs it.
 var overflow_count: int = 0
