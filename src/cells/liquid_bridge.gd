@@ -240,13 +240,24 @@ func _holds_liquid(cell: int) -> bool:
 	return false
 
 
+func is_obstacle(cell: int) -> bool:
+	## Whether the solver treats the cell as an obstacle (design 6.8), on
+	## the world as it stands: a wall, or a cell whose settled powder, as
+	## the powder pass leaves the flag, is at or above
+	## PowderPass.POWDER_SOLID_Q. The mask the apply uploads is this
+	## predicate over every cell (_upload_mask), and the tick reads it for
+	## the spigot's nozzle just before the apply (ruling R74), on the same
+	## world, so the two agree.
+	return (world.mask[cell] == CellWorld.MASK_WALL
+		or (world.settled[cell] == 1 and world.powder_amount(cell) >= PowderPass.POWDER_SOLID_Q))
+
+
 func _upload_mask(solver: LiquidSolver) -> void:
-	## The obstacle mask of design 6.8 rebuilt cell by cell and uploaded
-	## when it differs from the one uploaded last, or on the first apply.
+	## The obstacle mask of design 6.8 rebuilt cell by cell (is_obstacle)
+	## and uploaded when it differs from the one uploaded last, or on the
+	## first apply.
 	for cell in range(world.cell_count):
-		var blocked := (world.mask[cell] == CellWorld.MASK_WALL
-			or (world.settled[cell] == 1 and world.powder_amount(cell) >= PowderPass.POWDER_SOLID_Q))
-		_mask_next[cell] = 1 if blocked else 0
+		_mask_next[cell] = 1 if is_obstacle(cell) else 0
 	if _mask_uploaded and _mask_next == obstacle_mask:
 		return
 	var previous := obstacle_mask

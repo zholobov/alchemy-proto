@@ -1,10 +1,11 @@
 class_name TestLiquidInputs
 extends RefCounted
 ## Unit tests for the liquid inputs of the tick (liquids design 2026-11-02,
-## 6.7 and 7.3; plan Task 15; rulings R42 to R45, R51 and R71 to R73): the
-## spigot event, stored as the standing state the apply hands the solver at
-## every tick, refused with the spigot switched off when one of its words
-## would trip the solver, and logged either way; liquid paint, a spawn
+## 6.7 and 7.3; plan Task 15; rulings R42 to R45, R51, R71, R73 and R74):
+## the spigot event, stored as the player's standing setting, refused with
+## the spigot switched off when one of its words would trip the solver,
+## and logged either way; the event the tick hands the solver, the setting
+## with its rate cut to the room of the nozzle's cell; liquid paint, a spawn
 ## request at ambient booked as the tick's paint, which changes nothing in
 ## the world until the merge returns it; the entry rule of the
 ## kind-from-phase invariant, a paint event's owner agreeing with its
@@ -70,8 +71,11 @@ const E_STEAM := 1437
 ## energy_at(1_048_576, 373 * 65_536) = (1_048_576 * 24_444_928) >> 22 =
 ## 6_111_232, and an eighth of that is 763_904.
 const HOT_EIGHTH := 763_904
-## The spigot's rate bound of ruling R72, 2^25 quanta a tick, 32 cells.
-const RATE_MAX := 33_554_432
+## The cell of the scenes' nozzle, (4, 2).
+const NOZZLE_CELL := 20
+## The largest rate the word check of ruling R43 admits, 2^31 - 1, 2048
+## cells a tick less a quantum.
+const RATE_WORD_MAX := 2_147_483_647
 
 
 static func run_tests() -> Array:
@@ -100,10 +104,14 @@ static func run_tests() -> Array:
 		_test_paint_into_liquid_cell_books_hold(),
 		_test_displaced_gas_into_liquid_cell_books_hold(),
 		_test_liquid_paint_consecutive_ticks(),
-		_test_spigot_rate_bound_runs_a_tick(),
 		_test_paint_ids_outside_the_table(),
 		_test_inputs_wake_their_chunk_in_their_tick(),
 		_test_timings_leave_the_inputs_out(),
+		_test_spigot_delivers_into_room(),
+		_test_spigot_full_cell_hands_nothing(),
+		_test_spigot_nozzle_in_obstacle_hands_nothing(),
+		_test_spigot_throttled_replay(),
+		_test_spigot_held_on_in_the_cauldron(),
 	]
 
 
@@ -231,6 +239,55 @@ static func _twin_holds(t: CellTick, sub: int, cell: int = -1) -> Array[int]:
 		row[0] += s.particle(i, LiquidConstants.W_AMOUNT)
 		row[1] += s.particle(i, LiquidConstants.W_ENERGY)
 	return row
+
+
+static func _handed(t: CellTick) -> int:
+	## The rate of the spigot event the tick's apply handed the solver,
+	## read from the twin's spigot state.
+	return int(_twin_spigot(t)["rate_q"])
+
+
+static func _fill(w: CellWorld, cell: int) -> int:
+	## FRAC: the room-taking amount the cell holds, what room() sets
+	## against a cell. Unlike room it is not clamped, so a crowded cell
+	## reads above FRAC_ONE.
+	var taken := 0
+	for s in range(w.count[cell]):
+		var i := cell * CellWorld.SLOTS + s
+		if w.is_room_taking(i):
+			taken += w.amount[i]
+	return taken
+
+
+static func _room_left(t: CellTick, cell: int) -> int:
+	## FRAC: the room the tick's spigot event may take in the cell, read at
+	## the hash point: world.room less the amounts the tick's spawn
+	## requests ask of the cell, never below 0 (ruling R74's figure before
+	## the setting's rate is set against it).
+	var asked := 0
+	for r: Dictionary in t.world.spawn_requests:
+		if int(r["cell"]) == cell:
+			asked += int(r["amount"])
+	return maxi(0, t.world.room(cell) - asked)
+
+
+static func _last_five(rate: int) -> int:
+	## FRAC: what the last five substeps of a tick spawn at the given rate
+	## (LiqSpigot's schedule: total = rate + carry, amount = total / 12, the
+	## remainder carried, from a carry of 0). With the scenes' aim that is
+	## what is still in the nozzle's cell at the tick's end: a particle
+	## born at the cell's centre moves (65_536 + 3276 j) / 12 in its j-th
+	## substep, 31_401 in five and 38_501 in six against the 32_768 to the
+	## cell's edge, and one born in substep k has moved 12 - k substeps.
+	var carry := 0
+	var kept := 0
+	for k in range(LiquidConstants.SUBSTEPS_PER_TICK):
+		var total := rate + carry
+		var amount := total / LiquidConstants.SUBSTEPS_PER_TICK
+		carry = total - amount * LiquidConstants.SUBSTEPS_PER_TICK
+		if k >= 7:
+			kept += amount
+	return kept
 
 
 static func _vessel(width: int, height: int) -> CellTick:
@@ -538,9 +595,8 @@ static func _refused_cases() -> Array:
 		["iron, a solid", _but(base, {"substance": H.IRON}), false],
 		["rate_q -1", _but(base, {"rate_q": -1}), false],
 		["rate_q 0", _but(base, {"rate_q": 0}), true],
-		["rate_q 2^25, the bound", _but(base, {"rate_q": RATE_MAX}), true],
-		["rate_q 2^25 + 1", _but(base, {"rate_q": RATE_MAX + 1}), false],
-		["rate_q 2^31 - 1", _but(base, {"rate_q": 2_147_483_647}), false],
+		["rate_q 2^31 - 1", _but(base, {"rate_q": RATE_WORD_MAX}), true],
+		["rate_q 2^31", _but(base, {"rate_q": RATE_WORD_MAX + 1}), false],
 		["vel_x_q at the cap", _but(base, {"vel_x_q": CAP}), true],
 		["vel_x_q the cap + 1", _but(base, {"vel_x_q": CAP + 1}), false],
 		["vel_x_q at minus the cap", _but(base, {"vel_x_q": -CAP}), true],
@@ -571,9 +627,10 @@ static func _test_spigot_refused_cases() -> Dictionary:
 	## and in (4, 2). The substance: 0, -1 and 9 (the table has ids 1 to 8)
 	## refused, mercury (8, a liquid) accepted, sand (a powder), steam (a
 	## gas) and iron (a solid) refused, water accepted (the base event). The
-	## rate: -1 refused, 0 accepted, the bound of ruling R72, 2^25 =
-	## 33_554_432, accepted, 33_554_433 refused and 2^31 - 1, the largest
-	## signed word, refused. Each aim component: accepted at 655_360 and at
+	## rate: -1 refused, 0 accepted, 2^31 - 1, the largest signed word,
+	## accepted and 2^31 refused (a setting may ask for any rate a word
+	## holds: the tick hands the solver no more than the nozzle's cell has
+	## room for, ruling R74). Each aim component: accepted at 655_360 and at
 	## -655_360, refused at 655_361 and at -655_361. And on: an off event
 	## that passes is applied, one that fails is refused. An accepted case
 	## leaves pending_spigot its seven fields as received and logs "applied"
@@ -601,8 +658,8 @@ static func _test_spigot_refused_cases() -> Dictionary:
 		if not logged or not stored:
 			wrong.append("%s (expected applied %s; logged %s, pending %s)" % [
 				case_name, str(applied), str(_entry(t, n - 1)), str(t.pending_spigot)])
-	var ok := wrong.is_empty() and cases.size() == 38
-	var msg := ("expected each of the 38 cases logged after the base event with its applied flag and stored as received "
+	var ok := wrong.is_empty() and cases.size() == 37
+	var msg := ("expected each of the 37 cases logged after the base event with its applied flag and stored as received "
 		+ "when applied, spigot_off() pending when refused; got %d cases, %d wrong: %s") % [
 			cases.size(), wrong.size(), "; ".join(wrong)]
 	return H.result("inputs_spigot_refused_cases", ok, msg)
@@ -1712,69 +1769,6 @@ static func _test_liquid_paint_consecutive_ticks() -> Dictionary:
 	return H.result("inputs_liquid_paint_consecutive_ticks", ok, msg)
 
 
-static func _test_spigot_rate_bound_runs_a_tick() -> Dictionary:
-	## Ruling R72: the spigot's rate is bounded at 2^25 = 33_554_432 quanta
-	## a tick, 32 cells, and a tick at the bound raises nothing in the
-	## solver. The cauldron given the scenes' event at that rate at tick 0
-	## and the same event with on false at tick 1, four ticks. The
-	## schedule (LiqSpigot): 33_554_432 / 12 leaves the substeps 2_796_202
-	## (carry 8), 2_796_203 (carry 4) and 2_796_203 (carry 0), four times,
-	## each as 21 particles of 131_072 and one of 43_690 or 43_691; the
-	## full ones carry 600_064 each, 12_601_344 a substep, and the others
-	## floor(43_690 * 293 / 64) = 200_018 and floor(43_691 * 293 / 64) =
-	## 200_022, so a tick's energy is 4 * (12_801_362 + 2 * 12_801_366) =
-	## 153_616_376, eight quanta under 33_554_432 * 293 / 64 by the floors
-	## and far inside a signed word. After tick 0's substeps the twin holds
-	## 33_554_432 of water and its spigot sums read [33_554_432,
-	## 153_616_376]: every particle was spawned, none of the stage's
-	## asserts having stopped it. Tick 1's build books spigot_in {water:
-	## 33_554_432} at 153_616_376 and the world holds all of it with none
-	## handed; ticks 2 and 3 book nothing and hold the same; the books hold
-	## at all four hash points. The cauldron's 28 open cells take 32 cells
-	## of water in one tick: at tick 1 the fullest cell, the nozzle's, holds
-	## more than a cell and less than the merge amount's bound, 2^25 (13.33
-	## cells, as measured). That nothing is raised is all this run shows.
-	## Those 13.33 cells are past the two cells of room-taking matter that
-	## CellWorld.thermal_mass_fine_of's 64-bit product is bounded for, and
-	## past the eight at which it wraps for water; the tick's books close
-	## because that cell holds liquid alone, so the liquid's share is the
-	## cell's whole energy whatever its fine mass reads. The rate's bound
-	## keeps the spigot's sums in a word; it does not keep a cell within
-	## the cell world's range. Break: let the spigot's energy sum wrap or
-	## stop a tick's spawn short (the sums and the books differ); the
-	## bound's own boundary is inputs_spigot_refused_cases'.
-	var t := L.cauldron(8, 8)
-	var on := _but(_pour(0), {"rate_q": RATE_MAX})
-	t.apply_inputs([on, _but(on, {"tick": 1, "on": false})])
-	var ledger := t.bridge.ledger
-	var books := PackedStringArray()
-	var point := L.hash_point(t)
-	point = _tick_booked(t, point, books)
-	var applied := t.inputs.size() == 1 and _entry(t, 0) == _logged(on, true)
-	t.run_substeps()
-	var spawned: Array[int] = [_twin_holds(t, H.WATER)[0], _twin(t).state.spigot_amount, _twin(t).state.spigot_energy]
-	var rows := []
-	var fullest := 0
-	for tick in range(1, 4):
-		point = _tick_booked(t, point, books)
-		rows.append([_book(ledger.spigot_in), ledger.spigot_energy_in, H.total_amount(t.world, H.WATER),
-			int(ledger.handed.get(H.WATER, 0))])
-		if tick == 1:
-			for cell in range(t.world.cell_count):
-				fullest = maxi(fullest, _held(t.world, cell, H.WATER, LIQUID))
-		t.run_substeps()
-	var expected := [[[[H.WATER, RATE_MAX]], 153_616_376, RATE_MAX, 0], [[], 0, RATE_MAX, 0], [[], 0, RATE_MAX, 0]]
-	var ok := (applied and spawned == [RATE_MAX, RATE_MAX, 153_616_376] and rows == expected and fullest > ONE
-		and fullest < RATE_MAX and books.is_empty())
-	var msg := ("expected the event at the bound logged applied, [the twin's water, its spigot amount, its spigot energy] = "
-		+ "[%d, %d, 153616376] after tick 0's substeps, the rows [spigot_in, its energy, the world's water, water handed] "
-		+ "of ticks 1 to 3 = %s, the fullest cell at tick 1 between %d and %d, and the books ok; got applied %s (log %s), "
-		+ "%s, rows %s, fullest %d, books %s") % [
-			RATE_MAX, RATE_MAX, str(expected), ONE, RATE_MAX, str(applied), str(t.inputs), str(spawned), str(rows), fullest,
-			str(books)]
-	return H.result("inputs_spigot_rate_bound_runs_a_tick", ok, msg)
-
-
 static func _bad_id_events(cell_count: int, table: int) -> Array:
 	## Paint events of ONE for tick 0 whose cell is off the grid or whose
 	## substance id is outside the table, for a world of cell_count cells
@@ -1910,3 +1904,369 @@ static func _test_timings_leave_the_inputs_out() -> Dictionary:
 		+ "handoffs, and twenty-one inputs logged; got %s (the six sum to %d, total %d), %d logged") % [
 			str(t.timings_us), sum, total, t.inputs.size()]
 	return H.result("inputs_timings_leave_the_inputs_out", ok, msg)
+
+
+static func _delivery(t: CellTick, setting: Dictionary) -> Array[int]:
+	## Runs tick 0 of a cauldron already given its events and returns [the
+	## rate handed, 1 when pending_spigot is still the setting's seven
+	## fields, 1 when the event handed is the setting but for its rate (the
+	## twin's spigot with carry 0), what the tick's substeps spawned].
+	t.run_tick()
+	var handed := _handed(t)
+	var kept := 1 if t.pending_spigot == _fields(setting) else 0
+	var same := 1 if _twin_spigot(t) == _state_of(_but(_fields(setting), {"rate_q": handed}), 0) else 0
+	t.run_substeps()
+	return [handed, kept, same, _twin(t).state.spigot_amount]
+
+
+static func _test_spigot_delivers_into_room() -> Dictionary:
+	## Ruling R74: the spigot delivers into room, as paint does. The
+	## player's event is the setting and stays as it is; just before the
+	## apply the tick hands the solver the setting with rate_q replaced by
+	## max(0, min(rate_q, room(nozzle) - requested(nozzle))), read on the
+	## world as the tick's passes left it. Seven cauldrons, tick 0, the
+	## scenes' nozzle in cell (4, 2) = 20 but for the last, each row [the
+	## rate handed, the setting kept, the event handed is the setting but
+	## for its rate, what the substeps spawned]. (a) An empty nozzle cell
+	## and a setting of half a cell a tick: the room is ONE, so the event
+	## carries the setting's 524_288 and the substeps spawn it. (b) A
+	## setting of four cells a tick into the empty cell: min(4 * ONE, ONE)
+	## = ONE, a cell, whatever the setting asks above it. (c) The same
+	## setting with the nozzle's cell holding three quarters of a cell of
+	## water (six particles of ONE / 8 laid in it, which the tick's build
+	## enters as 786_432): ONE - 786_432 = 262_144, a quarter. (d) The
+	## empty cell with water 524_288 painted as liquid into it in the same
+	## tick: the paint is a request of 524_288, so the spigot is handed
+	## ONE - 524_288 = 524_288. (e) Both, the spigot's event queued before
+	## the paint's: the paint finds the quarter the water leaves and
+	## requests 262_144 (logged at floor(262_144 * 293 / 64) = 1_200_128),
+	## and the spigot is handed 262_144 - 262_144 = 0: the figure is formed
+	## after the tick's inputs and passes, whatever the arrival order. (f)
+	## The figure is never below 0: the nozzle's cell laid full of water
+	## (eight particles, room 0) under half a cell of sand in (4, 1), which
+	## the tick's powder pass hands to the liquid below it whole, a
+	## sediment request of 524_288 into the nozzle's cell: the room less
+	## the requests is -524_288 and the spigot is handed 0. (g) The
+	## requests of the handoff pass count too, the figure being formed
+	## after it: the nozzle at the centre of (4, 5) = 44, which holds half
+	## a cell of water (four particles laid) over a pile of ash ONE in the
+	## well's floor cell (the ash well of the cell tick suite's
+	## tick_order_with_solver); the tick's handoff pass lifts the pile into
+	## the water above it, the request [44, ash, KIND_SEDIMENT, ONE,
+	## 480_042], so the cell's room, 524_288, less that request is under 0
+	## and the spigot is handed 0. Break: hand the solver the setting as it
+	## is (rows b to g read 4 * ONE), take the room without the tick's
+	## requests (d reads ONE, e 262_144), write the figure back into
+	## pending_spigot (the setting is not kept), leave the figure unclamped
+	## (f hands the solver a negative rate), or form the figure before the
+	## handoff pass (g reads 524_288).
+	var half := _but(_pour(0), {"rate_q": ONE / 2})
+	var four := _but(_pour(0), {"rate_q": 4 * ONE})
+	var over := _paint(0, NOZZLE_CELL, H.WATER, ONE / 2, LIQUID)
+	var a := L.cauldron(8, 8)
+	a.apply_inputs([half.duplicate()])
+	var b := L.cauldron(8, 8)
+	b.apply_inputs([four.duplicate()])
+	var c := L.cauldron(8, 8)
+	_lay_water(c, 4, 2, 6)
+	c.apply_inputs([four.duplicate()])
+	var d := L.cauldron(8, 8)
+	d.apply_inputs([over.duplicate(), four.duplicate()])
+	var e := L.cauldron(8, 8)
+	_lay_water(e, 4, 2, 6)
+	e.apply_inputs([four.duplicate(), over.duplicate()])
+	var f := L.cauldron(8, 8)
+	_lay_water(f, 4, 2, 8)
+	f.world.add_portion(12, H.SAND, ONE / 2, POWDER)
+	f.world.set_ambient(12, f.props)
+	f.apply_inputs([four.duplicate()])
+	var g := L.cauldron(8, 8)
+	g.world.amount[WELL * CellWorld.SLOTS] = CellWorld.R_MIN_Q
+	g.world.add_portion(WELL, H.ASH, ONE, POWDER)
+	g.world.set_ambient(WELL, g.props)
+	_lay_water(g, 4, 5, 4)
+	var over_pile := _but(four, {"y_q": 5 * POS_ONE + HALF})
+	g.apply_inputs([over_pile.duplicate()])
+	var rows := [_delivery(a, half), _delivery(b, four), _delivery(c, four), _delivery(d, four), _delivery(e, four),
+		_delivery(f, four), _delivery(g, over_pile)]
+	var expected := [[ONE / 2, 1, 1, ONE / 2], [ONE, 1, 1, ONE], [ONE / 4, 1, 1, ONE / 4], [ONE / 2, 1, 1, ONE / 2], [0, 1, 1, 0],
+		[0, 1, 1, 0], [0, 1, 1, 0]]
+	var lifted := _requests(g.world) == [[OVER_WELL, H.ASH, LiquidConstants.KIND_SEDIMENT, ONE, 480_042]]
+	var painted := _entry(e, 1) == _painted(over, ONE / 4, 1_200_128, ONE / 4)
+	var handed_off := 0
+	for r: Array in _requests(f.world):
+		if r[0] == NOZZLE_CELL and r[1] == H.SAND and r[2] == LiquidConstants.KIND_SEDIMENT:
+			handed_off += int(r[3])
+	var ok := (rows == expected and painted and handed_off == ONE / 2 and f.world.room(NOZZLE_CELL) == 0 and lifted
+		and g.world.room(OVER_WELL) == ONE / 2)
+	var msg := ("expected the rows [rate handed, setting kept, event handed is the setting but for its rate, spawned] of (a) "
+		+ "half a cell into an empty cell, (b) four cells into it, (c) four into a cell three quarters full, (d) four beside "
+		+ "a paint of half a cell, (e) four beside that paint into the cell three quarters full, (f) four into a full cell "
+		+ "that is handed half a cell of sediment, (g) four into a half-full cell that lifts a pile = %s, the paint of (e) "
+		+ "logged with [262144, 1200128, 262144], (f)'s cell at room 0 with 524288 of sand requested into it, and (g)'s "
+		+ "cell at room 524288 with the request [44, 3, 2, %d, 480042]; got %s, painted %s (log %s), requested %d, room %d, "
+		+ "(g) requests %s, room %d") % [
+			str(expected), ONE, str(rows), str(painted), str(e.inputs), handed_off, f.world.room(NOZZLE_CELL),
+			str(_requests(g.world)), g.world.room(OVER_WELL)]
+	return H.result("inputs_spigot_delivers_into_room", ok, msg)
+
+
+static func _test_spigot_full_cell_hands_nothing() -> Dictionary:
+	## Ruling R74: a tap fills what has room. A full nozzle cell is handed
+	## 0 and the solver spawns nothing in the tick; the setting is not
+	## changed, so the next tick forms its own figure, and the delivery
+	## comes back with the room. The cauldron whose nozzle cell (4, 2) is
+	## laid full of water (eight particles of ONE / 8), with a setting of
+	## four cells a tick aimed straight down at the speed cap, 655_360, so
+	## that what the spigot spawns leaves the cell in the substep it is
+	## born in (a particle moves 655_360 / 12 = 54_613 a substep from the
+	## cell's centre, 32_768 from its edge) and the cell's content is the
+	## laid water alone. Each row [the rate handed, the cell's water in the
+	## world, the room left in it, what the substeps spawned]. Tick 0: the
+	## build enters the laid water, ONE, the room is 0 and the tick hands
+	## 0: nothing is spawned. Tick 1: the laid water is falling out; six of
+	## its eight particles are still in the cell (pinned by replay: the
+	## solver's fall of a full cell from rest), 786_432, so the room is
+	## 262_144 and the tick hands exactly that. Tick 2: the cell is empty,
+	## the room ONE, and the tick hands ONE of the four cells asked. The
+	## setting is the event's seven fields at every tick, on, at 4 * ONE.
+	## The books hold at the three hash points. Break: hand the setting's
+	## rate whatever the room (tick 0 spawns four cells into the full
+	## cell), or switch the setting off when the figure is 0 (the setting
+	## is not kept, and ticks 1 and 2 spawn nothing).
+	var t := L.cauldron(8, 8)
+	_lay_water(t, 4, 2, 8)
+	var setting := _but(_pour(0), {"rate_q": 4 * ONE, "vel_y_q": CAP})
+	t.apply_inputs([setting])
+	var books := PackedStringArray()
+	var point := _scene_point(t)
+	var rows := []
+	var kept := true
+	for _i in range(3):
+		point = _tick_booked(t, point, books)
+		var row: Array[int] = [_handed(t), _held(t.world, NOZZLE_CELL, H.WATER, LIQUID), _room_left(t, NOZZLE_CELL)]
+		kept = kept and t.pending_spigot == _fields(setting)
+		t.run_substeps()
+		row.append(_twin(t).state.spigot_amount)
+		rows.append(row)
+	var expected := [[0, ONE, 0, 0], [ONE / 4, 786_432, ONE / 4, ONE / 4], [ONE, 0, ONE, ONE]]
+	var ok := rows == expected and kept and books.is_empty()
+	var msg := ("expected the rows [rate handed, the nozzle cell's water in the world, the room left, spawned] of ticks 0 to "
+		+ "2 = %s, the setting kept on at four cells a tick and the books ok; got %s, kept %s (pending %s), books %s") % [
+			str(expected), str(rows), str(kept), str(t.pending_spigot), str(books)]
+	return H.result("inputs_spigot_full_cell_hands_nothing", ok, msg)
+
+
+static func _pile_tick(sand: int, cell: int = WELL) -> CellTick:
+	## The cauldron with a pile of sand laid by hand as powder beside the
+	## cell's air, at ambient, in the given cell, and the scenes' spigot
+	## moved into the well's floor cell 52: the nozzle at its centre,
+	## (294_912, 425_984), a setting of four cells a tick, on from tick 0.
+	## Laid in the floor cell the pile lies on the floor wall, so tick 0's
+	## powder pass leaves it where it is and marks it settled. Laid in (4,
+	## 3) = 28, three cells above, it falls PowderPass.FALL_SUBSTEPS = 3
+	## cells in tick 0's powder pass, into the floor cell, and a cell that
+	## powder arrived in during a tick is not marked settled in that tick.
+	var t := L.cauldron(8, 8)
+	t.world.add_portion(cell, H.SAND, sand, POWDER)
+	t.world.set_ambient(cell, t.props)
+	t.apply_inputs([_but(_pour(0), {"y_q": 6 * POS_ONE + HALF, "rate_q": 4 * ONE})])
+	return t
+
+
+static func _test_spigot_nozzle_in_obstacle_hands_nothing() -> Dictionary:
+	## Ruling R74: when the nozzle's cell is an obstacle of the mask the
+	## apply is about to send (design 6.8: a wall, or a cell whose settled
+	## powder is at or above POWDER_SOLID_Q, half a cell), the tick hands
+	## the solver a rate of 0, whatever room the cell reads. The cauldron
+	## with a settled pile of sand in the well's floor cell and the nozzle
+	## in that cell, a setting of four cells a tick (_pile_tick), tick 0,
+	## each row [the rate handed, the cell's settled flag, its entry of the
+	## uploaded mask, its room]. A pile of 524_288, half a cell: the cell
+	## has room for 524_288 more, but it is settled and at the threshold,
+	## so the mask marks it and the tick hands 0; after the substeps the
+	## twin holds no particle. A pile of 524_287, one quantum under: the
+	## mask leaves the cell open and the tick hands its room, ONE - 524_287
+	## = 524_289. The pile of half a cell again, laid three cells above
+	## the floor cell, in (4, 3): tick 0's powder pass drops it into the
+	## floor cell, where it lies when the figure is formed, 524_288 of
+	## sand, at the threshold, but arrived in this tick and so not settled:
+	## the mask leaves the cell open and the tick hands its room, 524_288
+	## (its row leads with the cell's powder). Break: form the figure from
+	## the room alone (the settled pile's row reads 524_288 and the solver
+	## spawns into an obstacle), test the wall alone (the same), or leave
+	## the settled flag out of the rule (the falling pile's cell is masked
+	## and handed 0).
+	var pile := _pile_tick(ONE / 2)
+	pile.run_tick()
+	var blocked: Array[int] = [_handed(pile), pile.world.settled[WELL], pile.bridge.obstacle_mask[WELL], pile.world.room(WELL)]
+	pile.run_substeps()
+	blocked.append(_twin(pile).live_count())
+	var loose := _pile_tick(ONE / 2 - 1)
+	loose.run_tick()
+	var open: Array[int] = [_handed(loose), loose.world.settled[WELL], loose.bridge.obstacle_mask[WELL], loose.world.room(WELL)]
+	var falling := _pile_tick(ONE / 2, 28)
+	falling.run_tick()
+	var moving: Array[int] = [falling.world.powder_amount(WELL), _handed(falling), falling.world.settled[WELL],
+		falling.bridge.obstacle_mask[WELL], falling.world.room(WELL)]
+	var ok := (blocked == [0, 1, 1, ONE / 2, 0] and open == [ONE / 2 + 1, 1, 0, ONE / 2 + 1]
+		and moving == [ONE / 2, ONE / 2, 0, 0, ONE / 2])
+	var msg := ("expected [rate handed, settled, the mask's entry, the room, the twin's live after the substeps] = [0, 1, 1, "
+		+ "524288, 0] for the pile of half a cell, [rate handed, settled, the mask's entry, the room] = [524289, 1, 0, "
+		+ "524289] for the pile a quantum under, and [the cell's powder, rate handed, settled, the mask's entry, the room] = "
+		+ "[524288, 524288, 0, 0, 524288] for the pile that fell into the cell in the tick; got %s, %s and %s") % [
+			str(blocked), str(open), str(moving)]
+	return H.result("inputs_spigot_nozzle_in_obstacle_hands_nothing", ok, msg)
+
+
+static func _test_spigot_throttled_replay() -> Dictionary:
+	## Ruling R74 with P1: the figure the tick hands the solver is a
+	## function of the state and is not logged; the log holds the setting,
+	## and a replay of the log forms the same figures. The cauldron given a
+	## setting of four cells a tick at tick 0 and the same event with on
+	## false at tick 6, ten ticks. The rates handed at ticks 0 to 5 are
+	## throttled by the stream's own water in the nozzle's cell: tick 0
+	## hands ONE, of which the last five substeps' spawn, 87_381 + 87_382 +
+	## 87_381 + 87_381 + 87_382 = 436_907, is still in the cell at the
+	## tick's end (_last_five), so tick 1 hands 1_048_576 - 436_907 =
+	## 611_669; of that the last five substeps spawn 50_973 + 50_972 +
+	## 50_973 + 50_972 + 50_973 = 254_863, so tick 2 hands 793_713; and so
+	## on by the same step, 717_862, 749_466 and 736_298: under a cell a
+	## tick each, where the setting asks for four. From tick 6 the setting
+	## is off and is handed as it is, 4 * ONE with on false. The log holds
+	## the two events as received, each with rate_q 4 * ONE and "applied"
+	## true; a second cauldron fed that log reads the same ten hashes and
+	## logs the same. Break: cut a setting that is off to the room as well
+	## (ticks 6 to 9 hand the room in place of the setting's 4 * ONE), or
+	## write the figure back into the setting (tick 2 hands 611_669 again,
+	## where the room is 793_713).
+	var a := L.cauldron(8, 8)
+	var on := _but(_pour(0), {"rate_q": 4 * ONE})
+	var off := _but(on, {"tick": 6, "on": false})
+	a.apply_inputs([on, off])
+	var run: Array[int] = []
+	var handed: Array[int] = []
+	for _i in range(10):
+		a.run_tick()
+		run.append(a.state_hash())
+		handed.append(_handed(a))
+		a.run_substeps()
+	var b := L.cauldron(8, 8)
+	b.apply_inputs(a.inputs.duplicate(true))
+	var replay := _run_hashes(b, 10)
+	var expected: Array[int] = [ONE]
+	for _i in range(5):
+		expected.append(ONE - _last_five(expected[-1]))
+	for _i in range(4):
+		expected.append(4 * ONE)
+	var derived := expected.slice(0, 6) == [1_048_576, 611_669, 793_713, 717_862, 749_466, 736_298]
+	var logged := a.inputs == [_logged(on, true), _logged(off, true)] and a.inputs == b.inputs
+	var ok := handed == expected and derived and logged and run == replay
+	var msg := ("expected the rates handed at ticks 0 to 9 = %s (the first six by the last-five step), the log the two "
+		+ "events at four cells a tick, and the replay's ten hashes equal to the run's; got handed %s, derived %s, logged %s "
+		+ "(log %s), run %s, replay %s") % [
+			str(expected), str(handed), str(derived), str(logged), str(a.inputs), str(run), str(replay)]
+	return H.result("inputs_spigot_throttled_replay", ok, msg)
+
+
+static func _held_on(rate: int, ticks: int) -> Dictionary:
+	## The cauldron with the scenes' spigot held on at the given rate from
+	## tick 0, run for `ticks` whole ticks. Returns "hashes", the state
+	## hash at each hash point; "handed", the rate handed at each tick;
+	## "law", how many ticks handed something else than min(rate, the room
+	## left in the nozzle's cell); "spawned", how many ticks' substeps
+	## spawned something else than they were handed; "peak", [the largest
+	## room-taking fill any cell held at a hash point, its tick, its
+	## cell]; "books", the lines of the identities that failed.
+	var t := L.cauldron(8, 8)
+	t.apply_inputs([_but(_pour(0), {"rate_q": rate})])
+	var books := PackedStringArray()
+	var point := L.hash_point(t)
+	var hashes: Array[int] = []
+	var handed: Array[int] = []
+	var law := 0
+	var spawned := 0
+	var peak: Array[int] = [0, -1, -1]
+	for tick in range(ticks):
+		point = _tick_booked(t, point, books)
+		hashes.append(t.state_hash())
+		handed.append(_handed(t))
+		if handed[-1] != mini(rate, _room_left(t, NOZZLE_CELL)):
+			law += 1
+		for cell in range(t.world.cell_count):
+			var fill := _fill(t.world, cell)
+			if fill > peak[0]:
+				peak = [fill, tick, cell]
+		t.run_substeps()
+		if _twin(t).state.spigot_amount != handed[-1]:
+			spawned += 1
+	return {"hashes": hashes, "handed": handed, "law": law, "spawned": spawned, "peak": peak, "books": books}
+
+
+static func _test_spigot_held_on_in_the_cauldron() -> Dictionary:
+	## Ruling R74 on a spigot left on: no rate, however large, puts more
+	## than a cell's room into the grid in a tick. The 8x8 cauldron with the
+	## scenes' spigot held on for 60 ticks at three settings: one cell a
+	## tick, four cells a tick and 2^31 - 1 quanta a tick, the largest a
+	## word holds. Tick 0 hands ONE at each setting and every later figure
+	## is the room, at most a cell, so the three runs are one run: their
+	## sixty hashes are equal. In that run every tick hands min(the
+	## setting, the room left in the nozzle's cell) and its substeps spawn
+	## exactly what was handed; the books hold at all sixty hash points;
+	## nothing is raised. While the stream falls freely the figures follow
+	## the last-five step of inputs_spigot_throttled_replay: 1_048_576,
+	## 611_669, 793_713 and on to 740_171, where a tick's delivery and the
+	## water it leaves in the cell balance, through tick 15; then the pool
+	## reaches the nozzle. Pinned by replay: sixty ticks deliver 21_990_922
+	## quanta, 20.97 cells, into a vessel of twenty cells; the largest
+	## room-taking fill a cell holds at a hash point is 1_945_028, 1.85
+	## cells, at tick 36 in cell 26, (2, 3), so no cell reaches two cells
+	## within the sixty ticks; the first tick that hands nothing is 38, the
+	## liquid standing at the nozzle, and none hands anything until tick
+	## 55. The stop does not last, and the test pins that too: at tick 55
+	## the tick hands 461_668, and 76_945, 179_538 and 49_159 at the three
+	## ticks after. The mechanism, as measured: the boundary's merge
+	## (LiqMergeSplit, which sets no ceiling on a merged particle's
+	## amount) has gathered 755_138 quanta of the nozzle cell's fill into
+	## one particle, and when the pool's motion carries that particle into
+	## the cell above, the nozzle's cell reads room again. The law bounds
+	## what a tick delivers, not what the solver then piles into a cell
+	## (ruling R65's item): the same run carried on past these sixty ticks
+	## first holds two cells of water in one cell at tick 65 (measured,
+	## not asserted here). Break: hand the solver the setting's rate (the
+	## three runs differ; at 2^31 - 1 the solver's spigot sums pass a
+	## signed word and its asserts raise), refuse a rate above 2^25 as
+	## ruling R72 did (the 2^31 - 1 run delivers nothing), or write the
+	## figure back into the setting (the figures can then only fall).
+	var most := _held_on(RATE_WORD_MAX, 60)
+	var one := _held_on(ONE, 60)
+	var four := _held_on(4 * ONE, 60)
+	var hashes: Array[int] = most["hashes"]
+	var hashes_one: Array[int] = one["hashes"]
+	var hashes_four: Array[int] = four["hashes"]
+	var same := hashes == hashes_one and hashes == hashes_four
+	var handed: Array[int] = most["handed"]
+	var falling: Array[int] = [ONE]
+	for _i in range(15):
+		falling.append(ONE - _last_five(falling[-1]))
+	var total := 0
+	var with_delivery: Array[int] = []
+	for tick in range(handed.size()):
+		total += handed[tick]
+		if tick >= 38 and handed[tick] > 0:
+			with_delivery.append(tick)
+	var first_none := handed.find(0)
+	var books: PackedStringArray = most["books"]
+	var peak: Array[int] = most["peak"]
+	var ok := (same and int(most["law"]) == 0 and int(most["spawned"]) == 0 and books.is_empty()
+		and handed.slice(0, 16) == falling and falling[15] == 740_171 and total == 21_990_922
+		and peak == [1_945_028, 36, 26] and peak[0] < 2 * ONE and first_none == 38
+		and with_delivery == [55, 56, 57, 58] and handed.slice(55, 60) == [461_668, 76_945, 179_538, 49_159, 0])
+	var msg := ("expected the three settings' sixty hashes equal, no tick off the law, no tick spawning another amount than "
+		+ "it was handed, the books ok, the first sixteen figures %s, 21990922 delivered in all, the largest fill [1945028, "
+		+ "36, 26], the first tick handing nothing 38 and the ticks from 38 that hand something [55, 56, 57, 58] with "
+		+ "[461668, 76945, 179538, 49159, 0] at ticks 55 to 59; got same %s, off the law %d, misspawned %d, books %s, handed "
+		+ "%s, total %d, peak %s, first none %d, with a delivery from 38 %s") % [
+			str(falling), str(same), int(most["law"]), int(most["spawned"]), str(books), str(handed), total, str(peak),
+			first_none, str(with_delivery)]
+	return H.result("inputs_spigot_held_on_in_the_cauldron", ok, msg)

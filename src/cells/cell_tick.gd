@@ -42,24 +42,21 @@ extends RefCounted
 ## leave every book).
 ##
 ## The liquid inputs (liquids design 6.7 and 7.3; plan Task 15; rulings
-## R42 to R44 and R72). A spigot event replaces pending_spigot, the
-## standing state the apply hands the solver at every tick, with its seven
-## fields, or with spigot_off() when one of them fails a check
-## (_spigot_applies: the solver's spigot stage asserts where this checks),
-## so a refused event still switches a running spigot off. Liquid paint
-## enters nothing in the world: it is a spawn request at ambient, booked
-## as the tick's paint in the bridge's ledger, which the apply hands the
-## solver and the next tick's build returns through the merge, where the
-## liquid displaces the cell's gas. Both are logged, so the log replays
-## the run.
-
-## The most a spigot event may ask for, in FRAC quanta a tick (ruling R72):
-## 2^25, 32 cells, the bound of a cell's merge amount for a tick that the
-## bridge's products lean on (LiquidState.merge_amount,
-## CellWorld.carrier_amount). An event above it does not apply.
-## _spigot_applies derives that a tick's spawn at this rate keeps the
-## solver's spigot energy sum inside a signed word.
-const SPIGOT_RATE_MAX_Q := 1 << 25
+## R42 to R44 and R74). A spigot event replaces pending_spigot, the
+## player's standing setting, with its seven fields, or with spigot_off()
+## when one of them fails a check (_spigot_applies: the solver's spigot
+## stage asserts where this checks), so a refused event still switches a
+## running spigot off. At every tick, just before the apply, the tick
+## forms from the setting the event it hands the solver: the same fields
+## with the rate cut to the room of the nozzle's cell (_spigot_of_tick,
+## ruling R74). The spigot delivers into room, as paint does, so no rate
+## puts more than a cell's room into the grid in a tick and a full cell
+## under the nozzle is handed nothing. Liquid paint enters nothing in the
+## world: it is a spawn request at ambient, booked as the tick's paint in
+## the bridge's ledger, which the apply hands the solver and the next
+## tick's build returns through the merge, where the liquid displaces the
+## cell's gas. Both inputs are logged, so the log replays the run; the
+## spigot's figure of a tick is a function of the state and is not logged.
 
 ## The arrays every pass reads and writes.
 var world: CellWorld
@@ -82,14 +79,18 @@ var solver: LiquidSolver = null
 ## The bridge between the world and the solver, with its ledger; made with
 ## the tick, built and applied only while a solver is attached.
 var bridge: LiquidBridge
-## The spigot's standing state for the apply (liquids design 6.7; ruling
-## R42): exactly the seven fields the solver's apply reads, the keys of
-## spigot_off(). A level, not an edge: the apply hands it to the solver at
-## every tick and the solver copies it each time, so only a spigot event
-## replaces it (_apply_spigot: the event's fields as received when it is
-## applied, spigot_off() when it is refused) and it then stays as it is,
-## tick after tick, until the next one. Nothing resets it at the end of a
-## tick, and without a solver nothing writes it.
+## The spigot's standing setting (liquids design 6.7; rulings R42 and
+## R74): exactly the seven fields the solver's apply reads, the keys of
+## spigot_off(), as the player's last spigot event gave them. A level, not
+## an edge: only a spigot event replaces it (_apply_spigot: the event's
+## fields as received when it is applied, spigot_off() when it is refused)
+## and it then stays as it is, tick after tick, until the next one. The
+## tick hands the solver an event at every apply and the solver copies it
+## each time; while the setting is on that event is not this dictionary
+## but the event of the tick formed from it (_spigot_of_tick: the rate cut
+## to the room of the nozzle's cell), which leaves the setting untouched.
+## Nothing resets it at the end of a tick, and without a solver nothing
+## writes it.
 var pending_spigot: Dictionary = spigot_off()
 ## Ticks run so far, and the index of the next one; the powder pass reads it
 ## for its substep parity.
@@ -171,7 +172,9 @@ func run_tick() -> void:
 	## One tick: the world's begin, the bridge ledger's clear, the bridge's
 	## build when a solver is attached, this tick's input events (after the
 	## build, ruling R71: see the class header), the sleep flags, heat,
-	## powder, gas, then with a solver the handoffs and the bridge's apply;
+	## powder, gas, then with a solver the handoffs and the bridge's apply,
+	## which is handed the spigot event of the tick, formed just before it
+	## on the world as the passes left it (_spigot_of_tick, ruling R74);
 	## then the timings and the messages of the tick. Without a solver
 	## there is no build and the inputs are the tick's first act, as
 	## before. The same state and events give the same arrays. The time of
@@ -198,7 +201,7 @@ func run_tick() -> void:
 		handoffs.run(world, props, bridge, sleep)
 	var t6 := Time.get_ticks_usec()
 	if solver != null:
-		bridge.apply(solver, tick_index, pending_spigot)
+		bridge.apply(solver, tick_index, _spigot_of_tick())
 	var t7 := Time.get_ticks_usec()
 	timings_us = {
 		"sleep": t2 - t_inputs,
@@ -443,13 +446,15 @@ func _apply_liquid_paint(e: Dictionary) -> void:
 func _apply_spigot(e: Dictionary) -> void:
 	## A spigot input (liquids design 6.7; rulings R42 and R43): the event's
 	## seven fields are read as received. When they pass _spigot_applies
-	## they become pending_spigot, the standing state every apply hands the
-	## solver until the next spigot event; otherwise pending_spigot becomes
+	## they become pending_spigot, the standing setting from which every
+	## tick forms the event it hands the solver (_spigot_of_tick, ruling
+	## R74) until the next spigot event; otherwise pending_spigot becomes
 	## spigot_off(), every field at its default, so no unchecked word
 	## reaches the solver and a refused event still switches a running
 	## spigot off. Either way the event is logged as received, with the
-	## tick and with "applied". A later spigot event of the same tick
-	## replaces this one, and both are logged.
+	## tick and with "applied": the log holds the setting, never a tick's
+	## figure. A later spigot event of the same tick replaces this one, and
+	## both are logged.
 	var on: bool = e["on"]
 	var x_q: int = e["x_q"]
 	var y_q: int = e["y_q"]
@@ -475,53 +480,93 @@ func _spigot_applies(e: Dictionary) -> bool:
 	## an id of the props' table above 0 whose phase is LIQUID: the spigot
 	## spawns KIND_LIQUID particles, and the world reads a liquid-owned
 	## portion's kind from its substance's phase (_is_input's rule). The
-	## rate is not negative and at most SPIGOT_RATE_MAX_Q, 2^25 quanta a
-	## tick (ruling R72). Each component of the aim is within VEL_CAP_Q by
-	## magnitude. The on field is not read: an off event that passes is
-	## applied, off, with the fields it came with.
-	##
-	## The rate's bound keeps the solver's spigot sums in a signed word
-	## (D4). The amount sum of a tick is the rate itself. The energy sum is
-	## Σ ambient_energy_of(a_i) over the tick's particles, Σ a_i = rate_q,
-	## each term floor(e_full * fine(a_i) / fine(ONE)) (LiqSpigot's port of
-	## CellWorld.ambient_energy_of). With P = density_q * heat_capacity_q:
-	##   cap       = P >> 20                        FRAC: a full cell's thermal mass
-	##   e_full    = (cap * T_AMBIENT_Q) >> 22      ENERGY: at most cap * T_AMBIENT_Q / 2^22
-	##   fine(a)   = (a * P) >> 30                  at most a * P / 2^30
-	##   fine(ONE) = P >> 10                        at least (P / 2^10) * (1 - 2^-10) when cap >= 1
-	## (cap 0 gives e_full 0 and no energy; cap >= 1 means P >= 2^20, so P /
-	## 2^10 is at least 2^10 and its floor loses under a 2^-10 part). A
-	## term is then at most cap * T_AMBIENT_Q * a_i / (2^42 * (1 - 2^-10)).
-	## The registry's ceiling keeps P under 2^42 for room-taking matter
-	## (exact design 4.3, enforced over the registry by
-	## substance_energy_ceiling), so cap is under 2^22 and the tick's sum
-	## under T_AMBIENT_Q * rate_q / 2^20 * (1 + 2^-9): at 2^25, 19_202_048 *
-	## 32 * (1 + 1 / 512) = 615_665_664, inside 2^31 = 2_147_483_648 more
-	## than three times over. Water, P = 2^40,
-	## spawns 153_616_376 at the bound (inputs_spigot_rate_bound_runs_a_tick).
-	## A spawned particle's own energy is under e_full, so under
-	## T_AMBIENT_Q. The largest rate this argument allows is 2^31 * 2^20 /
-	## (T_AMBIENT_Q * (1 + 2^-9)), about 117 million quanta, 111 cells.
-	## The bound is on the spigot's own sums. It does not bound what a cell
-	## comes to hold: a tick at the bound leaves over thirteen cells of
-	## water in the nozzle's cell, where the cell world's fine thermal mass
-	## is bounded for two cells of room-taking matter
-	## (CellWorld.thermal_mass_fine_of).
+	## rate is not negative and fits a signed word: a setting may ask for
+	## any rate a word holds, and what a tick delivers of it is
+	## _spigot_of_tick's (ruling R74). Each component of the aim is within
+	## VEL_CAP_Q by magnitude. The on field is not read: an off event that
+	## passes is applied, off, with the fields it came with.
 	var x_q: int = e["x_q"]
 	var y_q: int = e["y_q"]
 	if x_q < 0 or x_q >= world.width * FixedMath.POS_ONE or y_q < 0 or y_q >= world.height * FixedMath.POS_ONE:
 		return false
-	if world.mask[(y_q >> FixedMath.POS_SHIFT) * world.width + (x_q >> FixedMath.POS_SHIFT)] == CellWorld.MASK_WALL:
+	if world.mask[_nozzle_cell(e)] == CellWorld.MASK_WALL:
 		return false
 	var sub: int = e["substance"]
 	if sub <= 0 or sub >= props.size() or props.phase[sub] != SubstanceDef.Phase.LIQUID:
 		return false
 	var rate_q: int = e["rate_q"]
-	if rate_q < 0 or rate_q > SPIGOT_RATE_MAX_Q:
+	if rate_q < 0 or not LiquidMath.fits_i32(rate_q):
 		return false
 	var vel_x_q: int = e["vel_x_q"]
 	var vel_y_q: int = e["vel_y_q"]
 	return absi(vel_x_q) <= LiquidConstants.VEL_CAP_Q and absi(vel_y_q) <= LiquidConstants.VEL_CAP_Q
+
+
+func _nozzle_cell(e: Dictionary) -> int:
+	## The cell of a spigot event's nozzle, (y_q >> POS_SHIFT) * width +
+	## (x_q >> POS_SHIFT), for a nozzle on the grid (the positions are not
+	## negative there, so the shifts floor).
+	var x_q: int = e["x_q"]
+	var y_q: int = e["y_q"]
+	return (y_q >> FixedMath.POS_SHIFT) * world.width + (x_q >> FixedMath.POS_SHIFT)
+
+
+func _spigot_of_tick() -> Dictionary:
+	## The spigot event the tick hands the solver (ruling R74): the spigot
+	## delivers into room, as paint does. A setting that is off is handed
+	## as it is. A setting that is on is handed as a copy whose rate_q is
+	##   max(0, min(rate_q, world.room(nozzle) - _requested(nozzle)))
+	## with nozzle the cell of the setting's nozzle (_nozzle_cell), and 0
+	## when that cell is an obstacle of the mask the apply is about to send
+	## (LiquidBridge.is_obstacle: a wall, or settled powder at or above
+	## POWDER_SOLID_Q). The figure is formed here, just before the apply,
+	## on the world as the tick's passes and handoffs left it: the room is
+	## what the apply's spawns will meet, and _requested counts every
+	## request of the tick into the cell, paint, traps and hand-offs alike.
+	## pending_spigot is not written: the setting is the player's and the
+	## next tick forms its own figure from it, so a full cell is handed
+	## nothing and the delivery returns with the room.
+	##
+	## Bounds (D4). The figure is at most the cell's room, so at most
+	## FRAC_ONE whatever the setting asks, up to the word's 2^31 - 1. The
+	## solver's spigot amount sum of a tick is the figure. Its energy sum
+	## is Σ ambient_energy_of(a_i) over the tick's particles, Σ a_i the
+	## figure, each term floor(e_full * fine(a_i) / fine(ONE)) (LiqSpigot's
+	## port of CellWorld.ambient_energy_of). With P = density_q *
+	## heat_capacity_q:
+	##   cap       = P >> 20                        FRAC: a full cell's thermal mass
+	##   e_full    = (cap * T_AMBIENT_Q) >> 22      ENERGY: at most cap * T_AMBIENT_Q / 2^22
+	##   fine(a)   = (a * P) >> 30                  at most a * P / 2^30
+	##   fine(ONE) = P >> 10                        at least (P / 2^10) * (1 - 2^-10) when cap >= 1
+	## (cap 0 gives no energy at all; cap >= 1 means P >= 2^20, so P / 2^10
+	## is at least 2^10 and its floor loses under a 2^-10 part). A term is
+	## then at most cap * T_AMBIENT_Q * a_i / (2^42 * (1 - 2^-10)). The
+	## registry's ceiling keeps P under 2^42 for room-taking matter (exact
+	## design 4.3, enforced over the registry by substance_energy_ceiling),
+	## so cap is under 2^22 and a tick's sum under T_AMBIENT_Q * (1 + 2^-9)
+	## = 19_239_552, under a hundredth of a signed word's 2^31. And the
+	## nozzle's cell is asked, by the tick's requests and its spigot
+	## together, for no more than its room.
+	##
+	## What the law does not bound is what the solver itself then piles
+	## into a cell (ruling R65's item): liquid flows, a stream lands on a
+	## pool, the density correction relieves a crowded cell over substeps
+	## and is no ceiling, and the boundary's merge gathers a crowded
+	## cell's particles into one, which then carries its whole amount from
+	## cell to cell. A spigot left on over a pool that does not come to
+	## rest is handed room again each time the pool's motion empties the
+	## nozzle's cell.
+	var on: bool = pending_spigot["on"]
+	if not on:
+		return pending_spigot
+	var nozzle := _nozzle_cell(pending_spigot)
+	var event := pending_spigot.duplicate()
+	var rate := 0
+	if not bridge.is_obstacle(nozzle):
+		var asked: int = pending_spigot["rate_q"]
+		rate = maxi(0, mini(asked, world.room(nozzle) - _requested(nozzle)))
+	event["rate_q"] = rate
+	return event
 
 
 func _displace_blob_gas(blob: PackedInt32Array) -> void:

@@ -1448,8 +1448,9 @@ static func _hand_tick(t: CellTick, order: PackedStringArray) -> void:
 	## "build" (the bridge's build), "inputs" (the tick's input events,
 	## _apply_due; left out of an order when none is queued), "sleep" (the
 	## sleep flags), "heat", "powder", "gas", "handoffs" and "apply" (the
-	## bridge's apply with the pending spigot); tick_index advances at the
-	## end as run_tick's does.
+	## bridge's apply with the spigot event of the tick, formed as run_tick
+	## forms it, _spigot_of_tick); tick_index advances at the end as
+	## run_tick's does.
 	t.messages.clear()
 	t.world.begin_tick()
 	t.bridge.ledger.clear()
@@ -1470,7 +1471,7 @@ static func _hand_tick(t: CellTick, order: PackedStringArray) -> void:
 			"handoffs":
 				t.handoffs.run(t.world, t.props, t.bridge, t.sleep)
 			"apply":
-				t.bridge.apply(t.solver, t.tick_index, t.pending_spigot)
+				t.bridge.apply(t.solver, t.tick_index, t._spigot_of_tick())
 	t.tick_index += 1
 
 
