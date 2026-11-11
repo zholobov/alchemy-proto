@@ -34,6 +34,7 @@ static func run_tests() -> Array:
 		_test_extrapolate_mean_of_valid(),
 		_test_viscosity_laplacian_quanta(),
 		_test_viscosity_amount_weighted(),
+		_test_viscosity_weight_sum_range(),
 	]
 
 
@@ -330,3 +331,93 @@ static func _test_viscosity_amount_weighted() -> Dictionary:
 	var msg := "expected [(a) cell 5's visc words and weight, cell 6's, the two types, visc_face, u 7, the u and v sums; (b) the two fill_all, the two weights, visc_face, u 7, the u and v sums; (c) water beside air, mercury pair, water beside half water, water beside half mercury, no liquid, u 7 after the run, the u sum] = %s; got %s" % [
 		str(expected), str(got)]
 	return H.result("viscosity_amount_weighted", ok, msg)
+
+
+static func _gpu_road(s: LiquidState, a: int, b: int) -> int:
+	## visc_face of the cells a and b by the GLSL's road (liq_viscosity.glsl),
+	## through the twins of its routines: the weight sum as an unsigned
+	## word, the two cells' sums joined by LiquidMath.add64 and divided by
+	## LiquidMath.udiv64_32.
+	var weight := s.cell_visc_w[a] + s.cell_visc_w[b]
+	var total := LiquidMath.add64(s.cell_visc_hi[a], s.cell_visc_lo[a], s.cell_visc_hi[b], s.cell_visc_lo[b])
+	return LiquidMath.udiv64_32(total[0], total[1], weight)
+
+
+static func _test_viscosity_weight_sum_range() -> Dictionary:
+	## The range row of the face viscosity's divisor (design 4's B1 and B6,
+	## exact T3; plan Task 19, closing Task 6's deferred minor): visc_face =
+	## (V_a + V_b) / (W_a + W_b), and on the GPU the weight sum is the
+	## divisor of udiv64_32, an unsigned word. A cell's weight W is its
+	## liquid amount, a sum stage 2 stores under 2^31 (LiquidState.store),
+	## so the sum of two reaches 2 * (2^31 - 1) = 4_294_967_294: under 2^32,
+	## and from 2^31 on past every signed word. LiqViscosity.weight_fits is
+	## the guard face_viscosity asserts where it forms the sum; a failed
+	## assert cannot be caught, so the test checks the predicate in its
+	## place (as particle_amount_range_guard does for an amount): true for
+	## 0, 1, 2^31 - 1, 2^31 (the first sum no signed word holds),
+	## 4_294_967_294 and 2^32 - 1; false for 2^32 and for -1 (a weight that
+	## wrapped). And the assert stands in the function: the code of
+	## face_viscosity in src/liquids/twin/stage_viscosity.gd holds one line
+	## that asserts weight_fits, read with the static guards' scanner
+	## (comments and messages left out). Driving the bound on a 4x3 state,
+	## the sums set by hand (_liquid) in the cells (1, 1) = 5 and (2, 1) = 6:
+	## (a) both at W = 2^31 - 1 = 2_147_483_647 of water, V = 2_147_483_647 *
+	## 314_572 = 675_538_225_804_084 each, the words (157_285,
+	## 4_294_652_724) (2^31 * 314_572 is 157_286 * 2^32, less 314_572; the
+	## low word reads back as -314_572); the weights sum to 4_294_967_294
+	## and the V's to 1_351_076_451_608_168, the words (314_571,
+	## 4_294_338_152); visc_face = 314_572 exactly, and by the GPU's road
+	## (_gpu_road: add64 of the two cells' words, udiv64_32 by the weight
+	## sum) 314_572 again; with both cells FLUID the face between them,
+	## u(2, 1) = 7, at 1000 with neighbours 0, reads 901 after the stage, as
+	## it does between two full cells of water (viscosity_laplacian_quanta
+	## (a): laplacian -4000, 314_572 * 4000 = 1_258_288_000, 12_582_912 *
+	## 100 is past it, so -99). (b) W_a = 2^31 - 1 of water and W_b = 1 of
+	## mercury (V_b = 157_286): the weight sum is 2^31 = 2_147_483_648, the
+	## pattern of the most negative signed word; V_a + V_b =
+	## 675_538_225_961_370, the words (157_285, 4_294_810_010); visc_face =
+	## 675_538_225_961_370 / 2_147_483_648 = 314_571 (the sum is 2^31 *
+	## 314_572 less 157_286, so the quotient is one under 314_572), natively
+	## and by the GPU's road. Break: hold the weight sum to a signed word
+	## (weight_fits(2^31) false: two cells stage 2 accepts are refused, and
+	## read as a signed divisor (b)'s is -2^31), let the predicate take 2^32
+	## or -1, or drop the assert from face_viscosity.
+	var top := 2_147_483_647
+	var a := L.typed_state(4, 3)
+	a.type[5] = FLUID
+	a.type[6] = FLUID
+	_liquid(a, 5, WATER_VISC, top)
+	_liquid(a, 6, WATER_VISC, top)
+	var a_words: Array[int] = [a.cell_visc_hi[5], a.cell_visc_lo[5], a.cell_visc_w[5]]
+	var a_total := LiquidMath.add64(a.cell_visc_hi[5], a.cell_visc_lo[5], a.cell_visc_hi[6], a.cell_visc_lo[6])
+	var a_native := LiqViscosity.face_viscosity(a, 5, 6)
+	var a_road := _gpu_road(a, 5, 6)
+	a.u[7] = 1000
+	LiqViscosity.run(a)
+	var b := L.typed_state(4, 3)
+	_liquid(b, 5, WATER_VISC, top)
+	_liquid(b, 6, MERCURY_VISC, 1)
+	var b_total := LiquidMath.add64(b.cell_visc_hi[5], b.cell_visc_lo[5], b.cell_visc_hi[6], b.cell_visc_lo[6])
+	var b_native := LiqViscosity.face_viscosity(b, 5, 6)
+	var b_road := _gpu_road(b, 5, 6)
+	var text := FileAccess.get_file_as_string("res://src/liquids/twin/stage_viscosity.gd")
+	var pattern: PackedStringArray = ["\\bassert\\(.*\\bweight_fits\\("]
+	var asserted := TestStaticGuards.findings(L.body_of(text, "static func face_viscosity("), pattern, "face_viscosity").size()
+	var fits: Array[bool] = [LiqViscosity.weight_fits(0), LiqViscosity.weight_fits(1), LiqViscosity.weight_fits(top),
+		LiqViscosity.weight_fits(top + 1), LiqViscosity.weight_fits(2 * top), LiqViscosity.weight_fits(4_294_967_295),
+		LiqViscosity.weight_fits(4_294_967_296), LiqViscosity.weight_fits(-1)]
+	var expected_fits: Array[bool] = [true, true, true, true, true, true, false, false]
+	var got: Array[int] = [
+		a_words[0], a_words[1], a_words[2], a.cell_visc_w[5] + a.cell_visc_w[6], a_total[0], a_total[1],
+		a_native, a_road, a.u[7], L.sum_of(a.u), L.sum_of(a.v),
+		b.cell_visc_w[5] + b.cell_visc_w[6], b_total[0], b_total[1], b_native, b_road,
+	]
+	var expected: Array[int] = [
+		157_285, -314_572, 2_147_483_647, 4_294_967_294, 314_571, -629_144,
+		314_572, 314_572, 901, 901, 0,
+		2_147_483_648, 157_285, -157_286, 314_571, 314_571,
+	]
+	var ok := got == expected and fits == expected_fits and asserted == 1
+	var msg := "expected weight_fits of [0, 1, 2^31 - 1, 2^31, 4294967294, 2^32 - 1, 2^32, -1] = %s, one line of face_viscosity asserting it, and [(a) a cell's visc words and weight, the weight sum, the summed words, visc_face natively and by the GPU's road, u 7 after the stage, the u and v sums; (b) the weight sum, the summed words, visc_face natively and by the GPU's road] = %s; got %s, %d asserting line(s), %s" % [
+		str(expected_fits), str(expected), str(fits), asserted, str(got)]
+	return H.result("viscosity_weight_sum_range", ok, msg)

@@ -39,11 +39,14 @@ extends RefCounted
 ## faces of stage 5 against the new ones).
 ##
 ## Bounds and the GLSL's road: V_a + V_b is a two-word sum (add64) of
-## non-negative values (asserted) and W_a + W_b a non-negative word, and
-## the quotient, a weighted mean of the table's viscosity_q words, fits a
-## word (the high word of the sum is under the weight), so it goes
-## through udiv64_32 on the GPU; the twin joins the words with to_i64 and
-## divides natively (ruling R7). The Laplacian is a sum of five words the
+## non-negative values (asserted) and W_a + W_b an unsigned word
+## (asserted, weight_fits: each weight is a word stage 2 stores under
+## 2^31, so the sum is under 2^32 and, from 2^31 on, past a signed word:
+## the GLSL forms it and divides by it unsigned), and the quotient, a
+## weighted mean of the table's viscosity_q words, fits a word (the high
+## word of the sum is under the weight), so it goes through udiv64_32 on
+## the GPU; the twin joins the words with to_i64 and divides natively
+## (ruling R7). The Laplacian is a sum of five words the
 ## GPU forms in one, so the twin asserts that it fits a signed word
 ## (the faces are velocities the gradient's guard kept inside a word);
 ## visc_face * laplacian is then one signed product (imulExtended,
@@ -83,11 +86,22 @@ static func run(s: LiquidState) -> void:
 				LiquidState.store(s.v, f, v_src[f] + LiquidMath.div_oriented_i64(visc * lap, RATE_DEN))
 
 
+static func weight_fits(weight: int) -> bool:
+	## The guard of a face's weight sum W_a + W_b (design B1; plan Task
+	## 19): whether it is an unsigned word, 0 to 2^32 - 1, the divisor the
+	## GLSL hands udiv64_32. Each weight is a cell's liquid amount, a word
+	## stage 2 stores under 2^31, so two of them sum to at most 2^32 - 2:
+	## past a signed word from 2^31 on, which is why the GLSL forms the sum
+	## and divides by it unsigned. A negative sum is a weight that wrapped.
+	return weight >= 0 and weight <= LiquidMath.MASK32
+
+
 static func face_viscosity(s: LiquidState, a: int, b: int) -> int:
 	## The viscosity of the face between the cells with indices a and b:
 	## (V_a + V_b) / (W_a + W_b) from stage 2's sums, the two-word sums
 	## joined, 0 where the weight sum is 0.
 	var weight := s.cell_visc_w[a] + s.cell_visc_w[b]
+	assert(weight_fits(weight), "LiqViscosity: the weight sum W_a + W_b is not an unsigned word")
 	if weight == 0:
 		return 0
 	var total := (LiquidMath.to_i64(s.cell_visc_hi[a], s.cell_visc_lo[a])
