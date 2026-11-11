@@ -1,15 +1,18 @@
 class_name TestLiquidInputs
 extends RefCounted
 ## Unit tests for the liquid inputs of the tick (liquids design 2026-11-02,
-## 6.7 and 7.3; plan Task 15; rulings R42 to R45 and R51): the spigot
-## event, stored as the standing state the apply hands the solver at every
-## tick, refused with the spigot switched off when one of its words would
-## trip the solver, and logged either way; liquid paint, a spawn request at
-## ambient booked as the tick's paint, which changes nothing in the world
-## until the merge returns it; the entry rule of the kind-from-phase
-## invariant, a paint event's owner agreeing with its substance's phase;
-## the tick without a solver, which takes neither; and the replay of a log
-## holding every event type. Every expected quantum is derived by hand in
+## 6.7 and 7.3; plan Task 15; rulings R42 to R45, R51 and R71 to R73): the
+## spigot event, stored as the standing state the apply hands the solver at
+## every tick, refused with the spigot switched off when one of its words
+## would trip the solver, and logged either way; liquid paint, a spawn
+## request at ambient booked as the tick's paint, which changes nothing in
+## the world until the merge returns it; the entry rule of the
+## kind-from-phase invariant, a paint event's owner agreeing with its
+## substance's phase, and its ids lying in the grid and the table; the
+## tick without a solver, which takes neither; the build's place before
+## the inputs, which keeps the books of an input that changes a cell
+## holding liquid and gives a paint this tick's room; and the replay of a
+## log holding every event type. Every expected quantum is derived by hand in
 ## its test's comment from CellWorld.ambient_energy_of and the spigot's
 ## schedule (exact T1), every assertion is an equality on integers or on
 ## whole dictionaries (a log entry with a missing or an extra key fails),
@@ -63,6 +66,12 @@ const E_AIR := 1378
 const E_WATER := 4_800_512
 const E_SAND := 2_400_251
 const E_STEAM := 1437
+## The energy of an eighth of a cell of water at 373 K: a full cell holds
+## energy_at(1_048_576, 373 * 65_536) = (1_048_576 * 24_444_928) >> 22 =
+## 6_111_232, and an eighth of that is 763_904.
+const HOT_EIGHTH := 763_904
+## The spigot's rate bound of ruling R72, 2^25 quanta a tick, 32 cells.
+const RATE_MAX := 33_554_432
 
 
 static func run_tests() -> Array:
@@ -88,6 +97,13 @@ static func run_tests() -> Array:
 		_test_late_liquid_events_dropped(),
 		_test_mixed_arrival_order(),
 		_test_log_complete_with_liquids(),
+		_test_paint_into_liquid_cell_books_hold(),
+		_test_displaced_gas_into_liquid_cell_books_hold(),
+		_test_liquid_paint_consecutive_ticks(),
+		_test_spigot_rate_bound_runs_a_tick(),
+		_test_paint_ids_outside_the_table(),
+		_test_inputs_wake_their_chunk_in_their_tick(),
+		_test_timings_leave_the_inputs_out(),
 	]
 
 
@@ -243,18 +259,64 @@ static func _open_tick(width: int, height: int, wall: int) -> CellTick:
 	return t
 
 
-static func _lay_water(t: CellTick, x: int, y: int, particles: int) -> void:
+static func _lay_water(t: CellTick, x: int, y: int, particles: int, energy_each: int = E_WATER / 8) -> void:
 	## Water for the cell (x, y) of a cauldron, laid in its twin as the cell
 	## tick suite lays it: `particles` particles of ONE / 8 at rest, each
-	## with its ambient energy 600_064, on the cell's grid of four columns
-	## and two rows, and the cell's air cut to the room they leave, at
-	## ambient. The first tick's build enters the water into the world.
+	## with the given energy, by default its ambient energy 4_800_512 / 8 =
+	## 600_064, on the cell's grid of four columns and two rows, and the
+	## cell's air cut to the room they leave, at ambient. The first tick's
+	## build enters the water into the world.
 	var cell := t.world.idx(x, y)
 	t.world.amount[cell * CellWorld.SLOTS] = ONE - particles * (ONE / 8)
 	t.world.set_ambient(cell, t.props)
 	for k in range(particles):
 		L.add(_twin(t).state, x * POS_ONE + POS_ONE * (2 * (k % 4) + 1) / 8, y * POS_ONE + POS_ONE * (2 * (k / 4) + 1) / 4,
-			0, 0, H.WATER, KIND_LIQUID, ONE / 8, t.world.ambient_energy_of(ONE / 8, H.WATER, t.props))
+			0, 0, H.WATER, KIND_LIQUID, ONE / 8, energy_each)
+
+
+static func _pool(energy_each: int) -> CellTick:
+	## The cauldron with half a cell of water in the well's floor cell 52:
+	## four particles of ONE / 8 laid at rest in its twin (_lay_water), each
+	## with the given energy, beside the half cell of air they leave. The
+	## cell is the pool of the tests of ruling R71.
+	var t := L.cauldron(8, 8)
+	_lay_water(t, 4, 6, 4, energy_each)
+	return t
+
+
+static func _pool_books(energy_each: int, event: Dictionary) -> Array:
+	## Runs the pool (_pool) with one event queued for four ticks, the T2
+	## identity read at each hash point, and returns [the lines of the
+	## identities that failed, the tick's log, the well cell's temperature
+	## in whole degrees at tick 0's hash point].
+	var t := _pool(energy_each)
+	t.apply_inputs([event])
+	var books := PackedStringArray()
+	var point := _scene_point(t)
+	var degrees := -1
+	for tick in range(4):
+		point = _tick_booked(t, point, books)
+		if tick == 0:
+			degrees = t.world.temperature_q(WELL, t.props) / FixedMath.TEMP_ONE
+		t.run_substeps()
+	return [books, t.inputs, degrees]
+
+
+static func _open_world(with_solver: bool) -> CellTick:
+	## A tick over an 8 wide, 6 high world of open cells full of air at
+	## ambient, with a bare vessel and, when asked, a twin attached: the
+	## fixture of the paint's id checks. Its last cell is open, so an event
+	## on cell -1, which reads the arrays' last entries, would be painted
+	## were it admitted.
+	var w := CellWorld.new(8, 6)
+	var p := L.props()
+	H.fill_air(w, p)
+	var t := CellTick.new(w, p, Vessel.new())
+	if with_solver:
+		var solver := LiquidTwinSolver.new()
+		solver.setup(8, 6, p, t.run_seed)
+		t.solver = solver
+	return t
 
 
 static func _scene_point(t: CellTick) -> Dictionary:
@@ -476,8 +538,9 @@ static func _refused_cases() -> Array:
 		["iron, a solid", _but(base, {"substance": H.IRON}), false],
 		["rate_q -1", _but(base, {"rate_q": -1}), false],
 		["rate_q 0", _but(base, {"rate_q": 0}), true],
-		["rate_q 2^31 - 1", _but(base, {"rate_q": 2_147_483_647}), true],
-		["rate_q 2^31", _but(base, {"rate_q": 2_147_483_648}), false],
+		["rate_q 2^25, the bound", _but(base, {"rate_q": RATE_MAX}), true],
+		["rate_q 2^25 + 1", _but(base, {"rate_q": RATE_MAX + 1}), false],
+		["rate_q 2^31 - 1", _but(base, {"rate_q": 2_147_483_647}), false],
 		["vel_x_q at the cap", _but(base, {"vel_x_q": CAP}), true],
 		["vel_x_q the cap + 1", _but(base, {"vel_x_q": CAP + 1}), false],
 		["vel_x_q at minus the cap", _but(base, {"vel_x_q": -CAP}), true],
@@ -508,17 +571,18 @@ static func _test_spigot_refused_cases() -> Dictionary:
 	## and in (4, 2). The substance: 0, -1 and 9 (the table has ids 1 to 8)
 	## refused, mercury (8, a liquid) accepted, sand (a powder), steam (a
 	## gas) and iron (a solid) refused, water accepted (the base event). The
-	## rate: -1 refused, 0 accepted, 2^31 - 1 accepted, 2^31 refused. Each
-	## aim component: accepted at 655_360 and at -655_360, refused at
-	## 655_361 and at -655_361. And on: an off event that passes is applied,
-	## one that fails is refused. An accepted case leaves pending_spigot its
-	## seven fields as received and logs "applied" true; a refused case
-	## leaves spigot_off(), although the base event before it was pending,
-	## and logs the event as received with "applied" false; the base event
-	## is logged applied before each. Break: drop one check of
-	## _spigot_applies (its refused case is accepted and stored), turn one
-	## comparison strict or loose (its boundary case flips), form the
-	## nozzle's cell with x and y exchanged or with the height for the
+	## rate: -1 refused, 0 accepted, the bound of ruling R72, 2^25 =
+	## 33_554_432, accepted, 33_554_433 refused and 2^31 - 1, the largest
+	## signed word, refused. Each aim component: accepted at 655_360 and at
+	## -655_360, refused at 655_361 and at -655_361. And on: an off event
+	## that passes is applied, one that fails is refused. An accepted case
+	## leaves pending_spigot its seven fields as received and logs "applied"
+	## true; a refused case leaves spigot_off(), although the base event
+	## before it was pending, and logs the event as received with "applied"
+	## false; the base event is logged applied before each. Break: drop one
+	## check of _spigot_applies (its refused case is accepted and stored),
+	## turn one comparison strict or loose (its boundary case flips), form
+	## the nozzle's cell with x and y exchanged or with the height for the
 	## width (a wall case flips), or keep the refused event's fields with on
 	## cleared in place of spigot_off().
 	var t := _open_tick(8, 6, 34)
@@ -537,8 +601,8 @@ static func _test_spigot_refused_cases() -> Dictionary:
 		if not logged or not stored:
 			wrong.append("%s (expected applied %s; logged %s, pending %s)" % [
 				case_name, str(applied), str(_entry(t, n - 1)), str(t.pending_spigot)])
-	var ok := wrong.is_empty() and cases.size() == 37
-	var msg := ("expected each of the 37 cases logged after the base event with its applied flag and stored as received "
+	var ok := wrong.is_empty() and cases.size() == 38
+	var msg := ("expected each of the 38 cases logged after the base event with its applied flag and stored as received "
 		+ "when applied, spigot_off() pending when refused; got %d cases, %d wrong: %s") % [
 			cases.size(), wrong.size(), "; ".join(wrong)]
 	return H.result("inputs_spigot_refused_cases", ok, msg)
@@ -902,20 +966,22 @@ static func _test_liquid_paint_second_event_same_cell() -> Dictionary:
 
 static func _test_liquid_paint_room_counts_world() -> Dictionary:
 	## Ruling R44: the room a liquid paint finds is the room the world
-	## shows at the input, powder and the liquid of the last merge taken
-	## off, gas not. (a) Powder: a cauldron whose cell (4, 5) = 44 holds
-	## sand 786_432, three quarters of a cell, as powder beside its air: the
-	## room is ONE - 786_432 = 262_144, so water ONE painted there at tick 0
-	## is a request of 262_144 at floor(262_144 * 293 / 64) = 1_200_128,
-	## logged with those figures and the only request of the tick. (b) The
-	## liquid of the last merge: a cauldron whose well cell 52 is laid with
+	## shows at the input, powder and the liquid the tick's build returned
+	## taken off, gas not. (a) Powder: a cauldron whose cell (4, 5) = 44
+	## holds sand 786_432, three quarters of a cell, as powder beside its
+	## air: the room is ONE - 786_432 = 262_144, so water ONE painted there
+	## at tick 0 is a request of 262_144 at floor(262_144 * 293 / 64) =
+	## 1_200_128, logged with those figures and the only request of the
+	## tick. (b) The
+	## liquid the build returned: a cauldron whose well cell 52 is laid with
 	## five water particles of ONE / 8 (_lay_water), which tick 0's build
-	## enters as water 655_360; at tick 1's input the room is ONE - 655_360
-	## = 393_216, so water ONE painted there is a request of 393_216 at
-	## floor(393_216 * 293 / 64) = 1_800_192; tick 2's build returns it and
-	## the cell holds water ONE with room 0; the books hold at all three
-	## hash points. Break: take the room as FRAC_ONE whatever the cell
-	## holds (each figure reads ONE).
+	## enters as water 655_360 and tick 1's returns again, the film being
+	## at rest; at tick 1's input, after that build (ruling R71), the room
+	## is ONE - 655_360 = 393_216, so water ONE painted there is a request
+	## of 393_216 at floor(393_216 * 293 / 64) = 1_800_192; tick 2's build
+	## returns it and the cell holds water ONE with room 0; the books hold
+	## at all three hash points. Break: take the room as FRAC_ONE whatever
+	## the cell holds (each figure reads ONE).
 	var a := L.cauldron(8, 8)
 	a.world.add_portion(OVER_WELL, H.SAND, 786_432, POWDER)
 	a.world.set_ambient(OVER_WELL, a.props)
@@ -1445,23 +1511,34 @@ static func _test_log_complete_with_liquids() -> Dictionary:
 	## tick_input_log_complete is the same promise without a solver, for
 	## powder paint). The cauldron given the sixteen events of
 	## _every_type_events, eight ticks, the state hash read at every hash
-	## point. The log holds fourteen entries, the two events that are not
-	## inputs left out: [burner events, spigot events applied, spigot
-	## events refused, powder paints, gas paints, liquid paints] = [2, 3,
-	## 1, 2, 2, 4]. A second cauldron fed that log through apply_inputs
-	## before its first tick (each entry as it was logged: a paint's amount
-	## is what entered or was requested, a spigot's "applied" key is
-	## ignored) reads the same eight hashes and logs the same fourteen
-	## entries. The record needs each of the liquid types: the log without
-	## its spigot entries, and the log without its liquid paints, each
-	## replay to another last hash, and the run's last hash is not the
-	## quiet cauldron's. Break: leave a refused spigot event out of the log
+	## point and the T2 identity at each. The log holds fourteen entries,
+	## the two events that are not inputs left out: [burner events, spigot
+	## events applied, spigot events refused, powder paints, gas paints,
+	## liquid paints] = [2, 3, 1, 2, 2, 4]. A second cauldron fed that log
+	## through apply_inputs before its first tick (each entry as it was
+	## logged: a paint's amount is what entered or was requested, a
+	## spigot's "applied" key is ignored) reads the same eight hashes and
+	## logs the same fourteen entries. The record needs each of the liquid
+	## types: the log without its spigot entries, and the log without its
+	## liquid paints, each replay to another last hash, and the run's last
+	## hash is not the quiet cauldron's. The books hold at all eight hash
+	## points of the run: at tick 2 the sand painted on (4, 4) pushes air
+	## into (4, 3), which holds the stream's water, and with the inputs
+	## before the build that tick's energy identity was off by 2 quanta
+	## (ruling R71). Break: leave a refused spigot event out of the log
 	## (the replay's pour is never switched off at tick 2 and its hashes
-	## differ from there on), or log no liquid paint (the replay holds none
-	## of the painted liquid).
+	## differ from there on), log no liquid paint (the replay holds none of
+	## the painted liquid), or apply the tick's inputs before the bridge's
+	## build (tick 2's identity fails).
 	var a := L.cauldron(8, 8)
 	a.apply_inputs(_every_type_events())
-	var run := _run_hashes(a, 8)
+	var books := PackedStringArray()
+	var point := L.hash_point(a)
+	var run: Array[int] = []
+	for _i in range(8):
+		point = _tick_booked(a, point, books)
+		run.append(a.state_hash())
+		a.run_substeps()
 	var b := L.cauldron(8, 8)
 	b.apply_inputs(a.inputs.duplicate(true))
 	var replay := _run_hashes(b, 8)
@@ -1472,10 +1549,364 @@ static func _test_log_complete_with_liquids() -> Dictionary:
 	var others: Array[int] = [_run_hashes(no_spigot, 8)[7], _run_hashes(dry, 8)[7], _run_hashes(L.cauldron(8, 8), 8)[7]]
 	var census := _census(a.inputs)
 	var ok := (run == replay and a.inputs == b.inputs and a.inputs.size() == 14 and census == [2, 3, 1, 2, 2, 4]
-		and not others.has(run[7]))
+		and not others.has(run[7]) and books.is_empty())
 	var msg := ("expected the replay's eight hashes equal to the run's, both logs the same fourteen entries, [burner, spigot "
-		+ "applied, spigot refused, powder, gas, liquid] = [2, 3, 1, 2, 2, 4] and the last hash unlike those of the replays "
-		+ "without the spigot entries, without the liquid paints and of the quiet cauldron; got run %s, replay %s, %d and %d "
-		+ "entries (equal %s), census %s, the other last hashes %s") % [
-			str(run), str(replay), a.inputs.size(), b.inputs.size(), str(a.inputs == b.inputs), str(census), str(others)]
+		+ "applied, spigot refused, powder, gas, liquid] = [2, 3, 1, 2, 2, 4], the last hash unlike those of the replays "
+		+ "without the spigot entries, without the liquid paints and of the quiet cauldron, and the books ok; got run %s, "
+		+ "replay %s, %d and %d entries (equal %s), census %s, the other last hashes %s, books %s") % [
+			str(run), str(replay), a.inputs.size(), b.inputs.size(), str(a.inputs == b.inputs), str(census), str(others),
+			str(books)]
 	return H.result("inputs_log_complete_with_liquids", ok, msg)
+
+
+static func _test_paint_into_liquid_cell_books_hold() -> Dictionary:
+	## Ruling R71: the bridge's build runs before the tick's inputs, so the
+	## liquid's share it drops from a cell is the share the last apply gave
+	## the solver, and powder or gas painted into a cell that holds liquid
+	## moves no energy off the books. The pool (_pool): half a cell of water
+	## in the well's floor cell 52 beside half a cell of air, at ambient
+	## (four particles at 600_064) and hot (four at 763_904). The ambient
+	## cell holds 686 (its air: mass (524_288 * 1258) >> 20 = 629, thermal
+	## mass (629 * 251_658) >> 20 = 150, (150 * 19_202_048) >> 22) plus 4 *
+	## 600_064 = 2_400_942 over a thermal mass of 150 + 524_288 = 524_438,
+	## which reads (2_400_942 << 22) / 524_438 = 19_202_042, 292 whole
+	## degrees (six temperature quanta under 293 by the energy's floor). The
+	## hot cell enters at 686 + 4 * 763_904 = 3_056_302, 372 degrees, and
+	## after tick 0's conduction into the iron around it reads 358 (pinned
+	## by replay: the guard that the hot case is hot). At tick 1 one event
+	## is painted into the cell, four cases: sand ONE as powder, which finds
+	## the room the water leaves, 524_288, and enters at half a full cell's
+	## 2_400_251 (fine(524_288) = 268_435_200 is half of fine(ONE) =
+	## 536_870_400), floor 1_200_125; and steam ONE as gas, which takes no
+	## room and enters whole at 1437; each on the ambient and on the hot
+	## pool. In every case the T2 identity holds at the hash points of
+	## ticks 0 to 3, the paint's tick and the two after it among them, per
+	## substance and for the energy (_tick_booked adds the logged paint to
+	## the start). With the inputs before the build, as at 77c8b2a, the
+	## energy identity of tick 1 was off by -2 and +2 quanta on the ambient
+	## pool and by +177_712 (sand) and +322 (steam) on the hot one: cold
+	## matter lowered the cell's one temperature, and the build then gave
+	## the liquid back the energy the solver still held. Break: apply the
+	## tick's inputs before the bridge's build in run_tick.
+	var sand := _paint(1, WELL, H.SAND, ONE, POWDER)
+	var steam := _paint(1, WELL, H.STEAM, ONE, GAS)
+	var cases := [
+		["ambient pool, sand as powder", E_WATER / 8, sand, _painted(sand, ONE / 2, 1_200_125, ONE / 2), 292],
+		["hot pool, sand as powder", HOT_EIGHTH, sand, _painted(sand, ONE / 2, 1_200_125, ONE / 2), 358],
+		["ambient pool, steam as gas", E_WATER / 8, steam, _painted(steam, ONE, E_STEAM, ONE), 292],
+		["hot pool, steam as gas", HOT_EIGHTH, steam, _painted(steam, ONE, E_STEAM, ONE), 358],
+	]
+	var wrong := PackedStringArray()
+	for case: Array in cases:
+		var got := _pool_books(case[1], case[2])
+		var books: PackedStringArray = got[0]
+		var entries: Array = got[1]
+		var degrees: int = got[2]
+		if not books.is_empty() or entries != [case[3]] or degrees != int(case[4]):
+			wrong.append("%s (books %s, log %s, %d degrees)" % [case[0], str(books), str(entries), degrees])
+	var ok := wrong.is_empty()
+	var msg := ("expected, for sand as powder and steam as gas painted at tick 1 into the pool at ambient (292 degrees) and "
+		+ "hot (358), the event logged with [524288, 1200125, 524288] for the sand and [%d, 1437, %d] for the steam and "
+		+ "the books ok at the hash points of ticks 0 to 3; got %d of 4 cases wrong: %s") % [
+			ONE, ONE, wrong.size(), "; ".join(wrong)]
+	return H.result("inputs_paint_into_liquid_cell_books_hold", ok, msg)
+
+
+static func _test_displaced_gas_into_liquid_cell_books_hold() -> Dictionary:
+	## Ruling R71, the second path to the same defect: a powder paint's
+	## displacement law pushes the gas of its cell into the open cells
+	## around it, and one of them may hold liquid. The pool (_pool) at
+	## ambient and hot, with sand ONE painted as powder at tick 1 on (4, 5)
+	## = 44, the cell above the pool: it holds air ONE, the sand finds room
+	## ONE and enters at 2_400_251, and the cell keeps its pore share 52_428
+	## and gives 996_148 / 4 = 249_037 to each of its four open neighbours
+	## (tick_powder_input_law's figures), the pool's cell below it among
+	## them. The guard that the scene is the one meant, on the ambient pool
+	## with tick 1 run by hand up to its inputs (the clears, the build, the
+	## inputs): the pool's cell holds its water, 524_288, and air 524_288 +
+	## 249_037 = 773_325. In both cases the T2 identity holds at the hash
+	## points of ticks 0 to 3, per substance and for the energy. With the
+	## inputs before the build the energy identity of tick 1 was off by +1
+	## quantum on the ambient pool and by +23 on the hot one. Break: apply
+	## the tick's inputs before the bridge's build in run_tick.
+	var beside := _paint(1, OVER_WELL, H.SAND, ONE, POWDER)
+	var entry := _painted(beside, ONE, E_SAND, ONE)
+	var wrong := PackedStringArray()
+	for energy_each: int in [E_WATER / 8, HOT_EIGHTH]:
+		var got := _pool_books(energy_each, beside)
+		var books: PackedStringArray = got[0]
+		var entries: Array = got[1]
+		if not books.is_empty() or entries != [entry]:
+			wrong.append("particles at %d (books %s, log %s)" % [energy_each, str(books), str(entries)])
+	var t := _pool(E_WATER / 8)
+	t.apply_inputs([beside])
+	L.run(t, 1)
+	t.messages.clear()
+	t.world.begin_tick()
+	t.bridge.ledger.clear()
+	t.bridge.build(t.solver, t.sleep, t.messages)
+	t._apply_due()
+	var pushed: Array[int] = [_held(t.world, WELL, H.WATER, LIQUID), H.gas_of(t.world, 4, 6, H.AIR), H.gas_of(t.world, 4, 5, H.AIR)]
+	var ok := wrong.is_empty() and pushed == [ONE / 2, 773_325, 52_428]
+	var msg := ("expected, for sand painted as powder at tick 1 on the cell above the pool, at ambient and hot, the event "
+		+ "logged with [%d, 2400251, %d] and the books ok at the hash points of ticks 0 to 3, and after tick 1's inputs "
+		+ "by hand [the pool cell's water, its air, the painted cell's air] = [524288, 773325, 52428]; got %d of 2 cases "
+		+ "wrong: %s; %s") % [ONE, ONE, wrong.size(), "; ".join(wrong), str(pushed)]
+	return H.result("inputs_displaced_gas_into_liquid_cell_books_hold", ok, msg)
+
+
+static func _test_liquid_paint_consecutive_ticks() -> Dictionary:
+	## Rulings R44 and R71: a liquid paint's room is this tick's. The build
+	## runs before the inputs, so the world a paint reads shows the liquid
+	## the solver holds now, the paint of the tick before included, and
+	## liquid painted into one cell tick after tick is asked for one cell,
+	## not two. The cauldron given water as liquid on the well's floor cell
+	## 52 at four ticks running: 393_216 at tick 0, then ONE at ticks 1, 2
+	## and 3. Tick 0: the cell holds air alone, room ONE, so the figure is
+	## 393_216 at floor(393_216 * 293 / 64) = 1_800_192. Tick 1: the build
+	## has returned those 393_216 as the cell's liquid, so the room is ONE -
+	## 393_216 = 655_360 and the figure 655_360 at floor(655_360 * 293 / 64)
+	## = 3_000_320. Ticks 2 and 3: the cell holds water ONE, the room is 0
+	## and the figure 0, logged with amount 0, energy 0 and applied_for 0.
+	## The four figures sum to ONE. The rows [the tick's requests, the
+	## cell's water in the world, the twin's water in the cell, the twin's
+	## water anywhere], read at the hash points of ticks 0 to 3: the one
+	## request of each of the first two ticks and none after; 0, 393_216,
+	## ONE, ONE in the world (a tick behind the twin until the merge
+	## returns the request); 393_216, then ONE three times in the twin's
+	## cell and in the twin, never more than the cell holds. The books hold
+	## at all four hash points. With the inputs before the build tick 1 read
+	## the room of the build before it, ONE, and tick 2 read 655_360: the
+	## figures were 393_216, ONE, 655_360 and 0, two cells asked of one
+	## cell. Break: apply the tick's inputs before the bridge's build in
+	## run_tick, or take a liquid paint's room as FRAC_ONE less the tick's
+	## requests.
+	var t := L.cauldron(8, 8)
+	var events := [_paint(0, WELL, H.WATER, 393_216, LIQUID), _paint(1, WELL, H.WATER, ONE, LIQUID),
+		_paint(2, WELL, H.WATER, ONE, LIQUID), _paint(3, WELL, H.WATER, ONE, LIQUID)]
+	t.apply_inputs(events.duplicate(true))
+	var books := PackedStringArray()
+	var point := L.hash_point(t)
+	var rows := []
+	for _i in range(4):
+		point = _tick_booked(t, point, books)
+		rows.append([_requests(t.world), _held(t.world, WELL, H.WATER, LIQUID), _twin_holds(t, H.WATER, WELL)[0],
+			_twin_holds(t, H.WATER)[0]])
+		t.run_substeps()
+	var expected_log := [_painted(events[0], 393_216, 1_800_192, 393_216), _painted(events[1], 655_360, 3_000_320, 655_360),
+		_painted(events[2], 0, 0, 0), _painted(events[3], 0, 0, 0)]
+	var expected := [
+		[[[WELL, H.WATER, KIND_LIQUID, 393_216, 1_800_192]], 0, 393_216, 393_216],
+		[[[WELL, H.WATER, KIND_LIQUID, 655_360, 3_000_320]], 393_216, ONE, ONE],
+		[[], ONE, ONE, ONE],
+		[[], ONE, ONE, ONE],
+	]
+	var asked := 0
+	for e: Dictionary in t.inputs:
+		asked += int(e["amount"])
+	var ok := t.inputs == expected_log and rows == expected and asked == ONE and books.is_empty()
+	var msg := ("expected the four events logged with [amount, energy, applied_for] = [393216, 1800192, 393216], [655360, "
+		+ "3000320, 655360], [0, 0, 0] and [0, 0, 0], %d asked in all, the rows [requests, the cell's water in the world, "
+		+ "the twin's in the cell, the twin's anywhere] of ticks 0 to 3 = %s and the books ok; got log %s, %d asked, rows "
+		+ "%s, books %s") % [ONE, str(expected), str(t.inputs), asked, str(rows), str(books)]
+	return H.result("inputs_liquid_paint_consecutive_ticks", ok, msg)
+
+
+static func _test_spigot_rate_bound_runs_a_tick() -> Dictionary:
+	## Ruling R72: the spigot's rate is bounded at 2^25 = 33_554_432 quanta
+	## a tick, 32 cells, and a tick at the bound raises nothing in the
+	## solver. The cauldron given the scenes' event at that rate at tick 0
+	## and the same event with on false at tick 1, four ticks. The
+	## schedule (LiqSpigot): 33_554_432 / 12 leaves the substeps 2_796_202
+	## (carry 8), 2_796_203 (carry 4) and 2_796_203 (carry 0), four times,
+	## each as 21 particles of 131_072 and one of 43_690 or 43_691; the
+	## full ones carry 600_064 each, 12_601_344 a substep, and the others
+	## floor(43_690 * 293 / 64) = 200_018 and floor(43_691 * 293 / 64) =
+	## 200_022, so a tick's energy is 4 * (12_801_362 + 2 * 12_801_366) =
+	## 153_616_376, eight quanta under 33_554_432 * 293 / 64 by the floors
+	## and far inside a signed word. After tick 0's substeps the twin holds
+	## 33_554_432 of water and its spigot sums read [33_554_432,
+	## 153_616_376]: every particle was spawned, none of the stage's
+	## asserts having stopped it. Tick 1's build books spigot_in {water:
+	## 33_554_432} at 153_616_376 and the world holds all of it with none
+	## handed; ticks 2 and 3 book nothing and hold the same; the books hold
+	## at all four hash points. The cauldron's 28 open cells take 32 cells
+	## of water in one tick: at tick 1 the fullest cell, the nozzle's, holds
+	## more than a cell and less than the merge amount's bound, 2^25 (13.33
+	## cells, as measured). That nothing is raised is all this run shows.
+	## Those 13.33 cells are past the two cells of room-taking matter that
+	## CellWorld.thermal_mass_fine_of's 64-bit product is bounded for, and
+	## past the eight at which it wraps for water; the tick's books close
+	## because that cell holds liquid alone, so the liquid's share is the
+	## cell's whole energy whatever its fine mass reads. The rate's bound
+	## keeps the spigot's sums in a word; it does not keep a cell within
+	## the cell world's range. Break: let the spigot's energy sum wrap or
+	## stop a tick's spawn short (the sums and the books differ); the
+	## bound's own boundary is inputs_spigot_refused_cases'.
+	var t := L.cauldron(8, 8)
+	var on := _but(_pour(0), {"rate_q": RATE_MAX})
+	t.apply_inputs([on, _but(on, {"tick": 1, "on": false})])
+	var ledger := t.bridge.ledger
+	var books := PackedStringArray()
+	var point := L.hash_point(t)
+	point = _tick_booked(t, point, books)
+	var applied := t.inputs.size() == 1 and _entry(t, 0) == _logged(on, true)
+	t.run_substeps()
+	var spawned: Array[int] = [_twin_holds(t, H.WATER)[0], _twin(t).state.spigot_amount, _twin(t).state.spigot_energy]
+	var rows := []
+	var fullest := 0
+	for tick in range(1, 4):
+		point = _tick_booked(t, point, books)
+		rows.append([_book(ledger.spigot_in), ledger.spigot_energy_in, H.total_amount(t.world, H.WATER),
+			int(ledger.handed.get(H.WATER, 0))])
+		if tick == 1:
+			for cell in range(t.world.cell_count):
+				fullest = maxi(fullest, _held(t.world, cell, H.WATER, LIQUID))
+		t.run_substeps()
+	var expected := [[[[H.WATER, RATE_MAX]], 153_616_376, RATE_MAX, 0], [[], 0, RATE_MAX, 0], [[], 0, RATE_MAX, 0]]
+	var ok := (applied and spawned == [RATE_MAX, RATE_MAX, 153_616_376] and rows == expected and fullest > ONE
+		and fullest < RATE_MAX and books.is_empty())
+	var msg := ("expected the event at the bound logged applied, [the twin's water, its spigot amount, its spigot energy] = "
+		+ "[%d, %d, 153616376] after tick 0's substeps, the rows [spigot_in, its energy, the world's water, water handed] "
+		+ "of ticks 1 to 3 = %s, the fullest cell at tick 1 between %d and %d, and the books ok; got applied %s (log %s), "
+		+ "%s, rows %s, fullest %d, books %s") % [
+			RATE_MAX, RATE_MAX, str(expected), ONE, RATE_MAX, str(applied), str(t.inputs), str(spawned), str(rows), fullest,
+			str(books)]
+	return H.result("inputs_spigot_rate_bound_runs_a_tick", ok, msg)
+
+
+static func _bad_id_events(cell_count: int, table: int) -> Array:
+	## Paint events of ONE for tick 0 whose cell is off the grid or whose
+	## substance id is outside the table, for a world of cell_count cells
+	## and a table of `table` ids (0, the empty id, to table - 1), under
+	## each owner: the cell -1 and the cell cell_count; the substances -1,
+	## `table` and 0. The cells of the substance cases are open cells of
+	## the fixture, one each.
+	var events := []
+	var owners: Array[int] = [POWDER, GAS, LIQUID]
+	var agreeing: Array[int] = [H.SAND, H.STEAM, H.WATER]
+	for k in range(owners.size()):
+		events.append(_paint(0, -1, agreeing[k], ONE, owners[k]))
+		events.append(_paint(0, cell_count, agreeing[k], ONE, owners[k]))
+		events.append(_paint(0, 17 + 3 * k, -1, ONE, owners[k]))
+		events.append(_paint(0, 18 + 3 * k, table, ONE, owners[k]))
+		events.append(_paint(0, 19 + 3 * k, 0, ONE, owners[k]))
+	return events
+
+
+static func _test_paint_ids_outside_the_table() -> Dictionary:
+	## Ruling R73: a paint event whose cell is off the grid (below 0, or at
+	## or above cell_count) or whose substance id is outside the table (at
+	## or below 0, the empty id, or at or above its size) is no input: it
+	## is neither applied nor logged and raises nothing, the test coming
+	## before the mask and the phase are read. The fixture is an 8 wide, 6
+	## high world of open cells full of air (_open_world), with a twin and
+	## without, given the fifteen events of _bad_id_events for tick 0: under
+	## each of the three owners, a paint on cell -1, on cell 48 (the grid
+	## has cells 0 to 47), of substance -1, of substance 9 (the table has
+	## ids 0 to 8) and of substance 0, beside the same world given nothing.
+	## After the tick the log is empty, no request is made, no message is
+	## raised, no paint is booked and the tick hashes as the one given
+	## nothing, with the solver and without. The control, at the accepted
+	## side of each bound: sand as powder on cell 0, air (id 1, the lowest)
+	## as gas on cell 1, steam as gas on cell 47, the last, and mercury (id
+	## 8, the table's last) as liquid on cell 46 are all logged, at ONE
+	## each with 2_400_251, 1378, 1437 and mercury's 2_138_625
+	## (inputs_liquid_paint_second_event_same_cell derives it). What the
+	## guard keeps out: a negative index reads the arrays
+	## from their end, so cell -1 would be painted as the world's last
+	## cell, which is open here, and substance -1 would read the phase of
+	## the table's last id, mercury, a liquid; an index past the end raises.
+	## Break: drop the cell's lower bound or the substance's (the event on
+	## cell -1, or the liquid of substance -1, is applied and logged), drop
+	## an upper bound (the read past the array raises), or draw a bound one
+	## id too tight (a control event is refused).
+	var wrong := PackedStringArray()
+	for with_solver: bool in [true, false]:
+		var t := _open_world(with_solver)
+		var quiet := _open_world(with_solver)
+		t.apply_inputs(_bad_id_events(t.world.cell_count, t.props.size()))
+		t.run_tick()
+		quiet.run_tick()
+		var none := (t.inputs.is_empty() and t.world.spawn_requests.is_empty() and t.messages.is_empty()
+			and t.bridge.ledger.paint_in.is_empty() and t.bridge.ledger.paint_energy_in == 0 and t.pending.is_empty())
+		if not none or t.state_hash() != quiet.state_hash():
+			wrong.append("%s a solver (log %s, %d requests, messages %s, same hash %s)" % [
+				"with" if with_solver else "without", str(t.inputs), t.world.spawn_requests.size(), str(t.messages),
+				str(t.state_hash() == quiet.state_hash())])
+	var control := _open_world(true)
+	var good := [_paint(0, 0, H.SAND, ONE, POWDER), _paint(0, 1, H.AIR, ONE, GAS), _paint(0, 47, H.STEAM, ONE, GAS),
+		_paint(0, 46, H.MERCURY, ONE, LIQUID)]
+	control.apply_inputs(good.duplicate(true))
+	control.run_tick()
+	var taken := control.inputs == [_painted(good[0], ONE, E_SAND, ONE), _painted(good[1], ONE, E_AIR, ONE),
+		_painted(good[2], ONE, E_STEAM, ONE), _painted(good[3], ONE, 2_138_625, ONE)]
+	var ok := wrong.is_empty() and taken
+	var msg := ("expected the fifteen events with a cell off the grid or a substance outside the table to leave an empty "
+		+ "log, no request, no message, no paint booked and the hash of the world given nothing, with a solver and "
+		+ "without, and the control's four events at the bounds logged with [%d, 2400251], [%d, 1378], [%d, 1437] and [%d, "
+		+ "2138625]; got %d wrong: %s; control taken %s (log %s)") % [
+			ONE, ONE, ONE, ONE, wrong.size(), "; ".join(wrong), str(taken), str(control.inputs)]
+	return H.result("inputs_paint_ids_outside_the_table", ok, msg)
+
+
+static func _test_inputs_wake_their_chunk_in_their_tick() -> Dictionary:
+	## Ruling R71 moves the inputs behind the build and keeps them before
+	## the sleep flags: an input's marks are read by its own tick's
+	## sleep.begin_tick, so that tick's passes run on what it changed. The
+	## cauldron after two ticks is asleep (the guard: the cauldron given
+	## nothing has no active chunk at tick 2). Given sand ONE as powder on
+	## (4, 2) = 20 for tick 2, the tick wakes its one chunk and its powder
+	## pass moves the grain: after the tick the chunk is active, cell 20
+	## holds no sand and the world holds ONE of it. Break: apply the
+	## inputs after the sleep flags in run_tick (the chunk sleeps through
+	## tick 2 and the sand is still in cell 20).
+	var t := L.cauldron(8, 8)
+	var quiet := L.cauldron(8, 8)
+	t.apply_inputs([_paint(2, 20, H.SAND, ONE, POWDER)])
+	L.run(t, 2)
+	L.run(quiet, 2)
+	t.run_tick()
+	quiet.run_tick()
+	var got: Array[int] = [quiet.sleep.active_count(), t.sleep.active_count(), _held(t.world, 20, H.SAND, POWDER),
+		H.total_amount(t.world, H.SAND), t.inputs.size()]
+	var ok := got == [0, 1, 0, ONE, 1]
+	var msg := ("expected [the quiet cauldron's active chunks, the painted one's, the sand left in cell 20, the world's "
+		+ "sand, the log's size] = [0, 1, 0, %d, 1] after tick 2; got %s") % [ONE, str(got)]
+	return H.result("inputs_wake_their_chunk_in_their_tick", ok, msg)
+
+
+static func _test_timings_leave_the_inputs_out() -> Dictionary:
+	## Ruling R71's clause on the timings: with a solver, bridge still sums
+	## the build and the apply, and the inputs' time, which now falls
+	## between them, is in no figure, total included. So total is exactly
+	## the sum of the six others, whatever the clock read: bridge is the
+	## build's span plus the apply's, sleep runs from the inputs' end, and
+	## heat, powder, gas and handoffs are the spans between; the inputs'
+	## span is left out of the sum and of total alike. The cauldron given,
+	## for tick 0, sand ONE as powder on each of its twenty interior cells
+	## and the scenes' spigot event (twenty-one inputs, the powder a blob
+	## of twenty cells whose gas is displaced, so the inputs take time):
+	## after the tick timings_us holds the seven keys, none negative, and
+	## total == sleep + heat + powder + gas + bridge + handoffs. Break:
+	## start sleep's span at the build's end, or total's subtraction left
+	## out (either side then carries the microseconds of the inputs).
+	var t := L.cauldron(8, 8)
+	var events := [_pour(0)]
+	for cell in range(t.world.cell_count):
+		if t.world.mask[cell] == CellWorld.MASK_OPEN:
+			events.append(_paint(0, cell, H.SAND, ONE, POWDER))
+	t.apply_inputs(events)
+	t.run_tick()
+	var parts: Array[String] = ["sleep", "heat", "powder", "gas", "bridge", "handoffs"]
+	var sum := 0
+	var present := t.timings_us.size() == 7 and t.timings_us.has("total") and int(t.timings_us.get("total", -1)) >= 0
+	for key in parts:
+		present = present and t.timings_us.has(key) and int(t.timings_us.get(key, -1)) >= 0
+		sum += int(t.timings_us.get(key, 0))
+	var total := int(t.timings_us.get("total", -1))
+	var ok := present and sum == total and t.inputs.size() == 21
+	var msg := ("expected the seven timing keys, none negative, total equal to sleep + heat + powder + gas + bridge + "
+		+ "handoffs, and twenty-one inputs logged; got %s (the six sum to %d, total %d), %d logged") % [
+			str(t.timings_us), sum, total, t.inputs.size()]
+	return H.result("inputs_timings_leave_the_inputs_out", ok, msg)

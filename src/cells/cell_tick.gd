@@ -7,38 +7,59 @@ extends RefCounted
 ## (P8). Inputs are events stamped with the tick they belong to: paint
 ## events (matter into a cell), burner events (the burner switch) and,
 ## with a liquid solver attached, spigot events (the spigot's state);
-## run_tick applies the events of its own index at its start, so the passes
-## see a world that changed only at the tick boundary, and logs each of
-## them as the seed of the replay recorder. Nothing in here touches the
-## scene tree: messages and timings are collected, not logged.
+## run_tick applies the events of its own index before its passes (first
+## of all without a solver, after the bridge's build with one), so the
+## passes see a world that changed only at the tick boundary, and logs
+## each of them as the seed of the replay recorder. Nothing in here
+## touches the scene tree: messages and timings are collected, not logged.
 ##
 ## With a liquid solver attached (solver, null by default) the tick is the
-## boundary of the liquids design (2026-11-02, section 3; plan Task 13):
-## the messages' clear, the world's begin, the bridge ledger's clear (the
-## ledger is per tick, ruling R34: a tick's paint and spigot figures are
-## its own), the inputs, then the bridge's build (step 2: the readback's
-## merge enters the world, LiquidBridge.build), the sleep flags, heat,
-## powder, gas and the handoff pass (step 3), then the bridge's apply
-## (step 4: the edits, the spawn requests, the obstacle mask and the
-## spigot state go to the solver, LiquidBridge.apply), so the state hash
-## after run_tick is the design's hash point: the world after its passes,
-## the solver after its edits and before any substep. The substeps of the
-## tick then run through run_substeps between boundaries. Without a
-## solver the tick is as it was: the bridge exists but is neither built
-## nor applied, the spawn requests are reported as having no taker, and
-## the two liquid inputs below are neither applied nor logged (ruling
-## R45: a request with no taker would leave every book).
+## boundary of the liquids design (2026-11-02, section 3; plan Tasks 13
+## and 15): the messages' clear, the world's begin, the bridge ledger's
+## clear (the ledger is per tick, ruling R34: a tick's paint and spigot
+## figures are its own), the bridge's build (step 2: the readback's merge
+## enters the world, LiquidBridge.build), then the inputs, the sleep
+## flags, heat, powder, gas and the handoff pass (step 3), then the
+## bridge's apply (step 4: the edits, the spawn requests, the obstacle
+## mask and the spigot state go to the solver, LiquidBridge.apply), so the
+## state hash after run_tick is the design's hash point: the world after
+## its passes, the solver after its edits and before any substep. The
+## substeps of the tick then run through run_substeps between boundaries.
+## The build comes before the inputs (ruling R71): it exchanges the
+## world's liquid for the solver's before anything else touches a cell,
+## so the liquid's share it drops from a cell is the share the last apply
+## gave the solver (nothing runs between an apply and the next build but
+## the three clears), and an input acts on the merged world: its room is
+## this tick's, and the apply's set_energy carries whatever it changed.
+## With the inputs first, powder or gas painted into a cell that held
+## liquid, or gas displaced into one, changed the cell between the apply
+## and the build, the build dropped another share than the solver held,
+## and the difference was energy no ledger booked. Without a solver the
+## tick is as it was: the bridge exists but is neither built nor applied,
+## the inputs come first as they always did, the spawn requests are
+## reported as having no taker, and the two liquid inputs below are
+## neither applied nor logged (ruling R45: a request with no taker would
+## leave every book).
 ##
 ## The liquid inputs (liquids design 6.7 and 7.3; plan Task 15; rulings
-## R42 to R44). A spigot event replaces pending_spigot, the standing state
-## the apply hands the solver at every tick, with its seven fields, or
-## with spigot_off() when one of them fails a check (_spigot_applies: the
-## solver's spigot stage asserts where this checks), so a refused event
-## still switches a running spigot off. Liquid paint enters nothing in the
-## world: it is a spawn request at ambient, booked as the tick's paint in
-## the bridge's ledger, which the apply hands the solver and the next
-## build returns through the merge, where the liquid displaces the cell's
-## gas. Both are logged, so the log replays the run.
+## R42 to R44 and R72). A spigot event replaces pending_spigot, the
+## standing state the apply hands the solver at every tick, with its seven
+## fields, or with spigot_off() when one of them fails a check
+## (_spigot_applies: the solver's spigot stage asserts where this checks),
+## so a refused event still switches a running spigot off. Liquid paint
+## enters nothing in the world: it is a spawn request at ambient, booked
+## as the tick's paint in the bridge's ledger, which the apply hands the
+## solver and the next tick's build returns through the merge, where the
+## liquid displaces the cell's gas. Both are logged, so the log replays
+## the run.
+
+## The most a spigot event may ask for, in FRAC quanta a tick (ruling R72):
+## 2^25, 32 cells, the bound of a cell's merge amount for a tick that the
+## bridge's products lean on (LiquidState.merge_amount,
+## CellWorld.carrier_amount). An event above it does not apply.
+## _spigot_applies derives that a tick's spawn at this rate keeps the
+## solver's spigot energy sum inside a signed word.
+const SPIGOT_RATE_MAX_Q := 1 << 25
 
 ## The arrays every pass reads and writes.
 var world: CellWorld
@@ -80,7 +101,9 @@ var run_seed := 42
 ## Microseconds per pass from the last tick: sleep, heat, powder, gas,
 ## total, as integers (the display code divides for milliseconds), and
 ## with a solver attached bridge, the build plus the apply, and handoffs,
-## the handoff pass.
+## the handoff pass. The inputs' time is in none of them, total included:
+## total is the build, the sleep flags, the passes, the handoffs and the
+## apply, as it was when the inputs came before the build.
 var timings_us: Dictionary = {}
 ## Warnings produced by the last tick, for the game log.
 var messages := PackedStringArray()
@@ -101,11 +124,12 @@ var pending: Array = []
 ## request's energy, all 0 for an event that found no room (ruling R44).
 ## Spigot events carry their seven fields as received and "applied",
 ## whether the event passed _spigot_applies (ruling R43); apply_inputs
-## ignores that key. Left out: a paint event on a wall cell; a paint event
-## whose owner does not agree with its substance's phase, or is none of
-## powder, gas and liquid (ruling R51); without a solver every liquid
-## paint and every spigot event (ruling R45); and an event stamped with a
-## tick already run, which is dropped.
+## ignores that key. Left out: a paint event on a wall cell, off the grid
+## or of a substance outside the table (ruling R73); a paint event whose
+## owner does not agree with its substance's phase, or is none of powder,
+## gas and liquid (ruling R51); without a solver every liquid paint and
+## every spigot event (ruling R45); and an event stamped with a tick
+## already run, which is dropped.
 var inputs: Array = []
 
 
@@ -144,19 +168,24 @@ func apply_inputs(events: Array) -> void:
 
 
 func run_tick() -> void:
-	## One tick: the world's begin, the bridge ledger's clear, this tick's
-	## input events, the bridge's build when a solver is attached, the sleep
-	## flags, heat, powder, gas, then with a solver the handoffs and the
-	## bridge's apply; then the timings and the messages of the tick. The
-	## same state and events give the same arrays.
+	## One tick: the world's begin, the bridge ledger's clear, the bridge's
+	## build when a solver is attached, this tick's input events (after the
+	## build, ruling R71: see the class header), the sleep flags, heat,
+	## powder, gas, then with a solver the handoffs and the bridge's apply;
+	## then the timings and the messages of the tick. Without a solver
+	## there is no build and the inputs are the tick's first act, as
+	## before. The same state and events give the same arrays. The time of
+	## the inputs is kept out of every figure of timings_us: total is the
+	## span from the build's start to the apply's end less the inputs'.
 	messages.clear()
 	world.begin_tick()
 	bridge.ledger.clear()
-	_apply_due()
 	var t0 := Time.get_ticks_usec()
 	if solver != null:
 		bridge.build(solver, sleep, messages)
 	var t1 := Time.get_ticks_usec()
+	_apply_due()
+	var t_inputs := Time.get_ticks_usec()
 	sleep.begin_tick()
 	var t2 := Time.get_ticks_usec()
 	heat.run(world, props, vessel.burner_cells, vessel.boundary_cells, sleep)
@@ -172,11 +201,11 @@ func run_tick() -> void:
 		bridge.apply(solver, tick_index, pending_spigot)
 	var t7 := Time.get_ticks_usec()
 	timings_us = {
-		"sleep": t2 - t1,
+		"sleep": t2 - t_inputs,
 		"heat": t3 - t2,
 		"powder": t4 - t3,
 		"gas": t5 - t4,
-		"total": t7 - t0,
+		"total": (t7 - t0) - (t_inputs - t1),
 	}
 	if solver != null:
 		timings_us["bridge"] = (t1 - t0) + (t7 - t6)
@@ -211,22 +240,26 @@ func state_hash() -> int:
 func _apply_due() -> void:
 	## Applies the queued events of tick_index in arrival order and keeps
 	## the later ones; events of a tick already run are dropped and counted
-	## in a message, whatever their type. A burner event sets
-	## heat.burner_on and is logged. A spigot event replaces pending_spigot
-	## and is logged (_apply_spigot) when a solver is attached, and is
-	## neither applied nor logged without one (ruling R45). The paint events
-	## that are inputs (_is_input: a non-wall cell and an owner the
-	## substance's phase gives) are each logged with the amount that
-	## entered, 0 included, and the figure it applied for (a refused add
-	## logs 0 beside its figure, see inputs), so the log is the record of
-	## what entered the tick (P1): the powder events that apply something
-	## (_paint_applies > 0) form one blob, ascending, whose gas the sandbox
-	## law displaces first (_displace_blob_gas); then each powder or gas
-	## event enters _paint_applies of its substance with ambient_energy_of
-	## as the energy (matter arrives at ambient) and marks its cell
-	## (_apply_paint), while a liquid event joins no blob and enters
-	## nothing: it becomes a spawn request (_apply_liquid_paint). Any other
-	## paint event is neither applied nor logged.
+	## in a message, whatever their type. With a solver attached the tick
+	## calls this after the bridge's build (ruling R71), so the world the
+	## events read and change is the merged one: the liquid the solver
+	## holds now is in its cells. A burner event sets heat.burner_on and is
+	## logged. A spigot event replaces pending_spigot and is logged
+	## (_apply_spigot) when a solver is attached, and is neither applied
+	## nor logged without one (ruling R45). The paint events that are
+	## inputs (_is_input: a cell of the grid that is not a wall, a
+	## substance of the table and an owner the substance's phase gives) are
+	## each logged with the amount that entered, 0 included, and the figure
+	## it applied for (a refused add logs 0 beside its figure, see inputs),
+	## so the log is the record of what entered the tick (P1): the powder
+	## events that apply something (_paint_applies > 0) form one blob,
+	## ascending, whose gas the sandbox law displaces first
+	## (_displace_blob_gas); then each powder or gas event enters
+	## _paint_applies of its substance with ambient_energy_of as the energy
+	## (matter arrives at ambient) and marks its cell (_apply_paint), while
+	## a liquid event joins no blob and enters nothing: it becomes a spawn
+	## request (_apply_liquid_paint). Any other paint event is neither
+	## applied nor logged.
 	var due: Array = []
 	var later: Array = []
 	var late := 0
@@ -277,11 +310,16 @@ func _type_of(e: Dictionary) -> String:
 
 
 func _is_input(e: Dictionary) -> bool:
-	## Whether a paint event is an input (rulings R44, R45 and R51): its
-	## cell is not a wall and its owner is the one its substance's phase
-	## gives, OWNER_POWDER for a POWDER-phase substance, OWNER_GAS for a
-	## GAS-phase one or, with a solver attached, OWNER_LIQUID for a
-	## LIQUID-phase one. This is the entry rule of the kind-from-phase
+	## Whether a paint event is an input (rulings R44, R45, R51 and R73):
+	## its cell is a cell of the grid, 0 <= cell < cell_count, and its
+	## substance an id of the props' table above 0, both tested before the
+	## mask and the phase are read, so an event from a damaged replay
+	## raises nothing (a negative index would read an array from its end,
+	## one past the end raises); its cell is not a wall; and its owner is
+	## the one its substance's phase gives, OWNER_POWDER for a POWDER-phase
+	## substance, OWNER_GAS for a GAS-phase one or, with a solver attached,
+	## OWNER_LIQUID for a LIQUID-phase one. This is the entry rule of the
+	## kind-from-phase
 	## invariant (LiquidBridge.is_sediment, LiquidBridge.kind_agrees): the
 	## world stores no kind and reads a liquid-owned portion's from its
 	## substance's phase, and the passes that hand matter to the solver
@@ -292,9 +330,11 @@ func _is_input(e: Dictionary) -> bool:
 	## Without a solver a liquid event is none either: its request would
 	## have no taker.
 	var cell: int = e["cell"]
+	var sub: int = e["substance"]
+	if cell < 0 or cell >= world.cell_count or sub <= 0 or sub >= props.size():
+		return false
 	if world.mask[cell] == CellWorld.MASK_WALL:
 		return false
-	var sub: int = e["substance"]
 	var own: int = e["owner"]
 	match own:
 		CellWorld.OWNER_POWDER:
@@ -318,11 +358,16 @@ func _paint_applies(e: Dictionary) -> int:
 	## at the event's turn: a second powder event on the same cell in a tick
 	## forms its figure against the room the first left, and logs that. A
 	## liquid event's room is world.room(cell) less what the tick's earlier
-	## requests ask of the cell (_requested; ruling R44): the world does not
-	## change at a liquid paint, so the room it shows does not shrink, and
-	## two events on one cell would otherwise ask for more than it holds.
-	## The figure is then what the event requests. A powder event's figure
-	## does not count those requests: the powder paint law is as it was.
+	## requests ask of the cell (_requested; ruling R44). The room the
+	## world shows is this tick's: the build has run (ruling R71), so the
+	## liquid the solver holds now is in the cell, the paint of the tick
+	## before included, and liquid painted into one cell tick after tick
+	## is asked for one cell. What _requested still guards is two events on
+	## one cell in one tick: the world does not change at a liquid paint,
+	## so the room it shows does not shrink within the tick, and the second
+	## would otherwise ask for it again. The figure is then what the event
+	## requests. A powder event's figure does not count those requests: the
+	## powder paint law is as it was.
 	var cell: int = e["cell"]
 	var amount: int = e["amount"]
 	if e["owner"] == CellWorld.OWNER_POWDER:
@@ -430,9 +475,38 @@ func _spigot_applies(e: Dictionary) -> bool:
 	## an id of the props' table above 0 whose phase is LIQUID: the spigot
 	## spawns KIND_LIQUID particles, and the world reads a liquid-owned
 	## portion's kind from its substance's phase (_is_input's rule). The
-	## rate is not negative and fits a signed word. Each component of the
-	## aim is within VEL_CAP_Q by magnitude. The on field is not read: an
-	## off event that passes is applied, off, with the fields it came with.
+	## rate is not negative and at most SPIGOT_RATE_MAX_Q, 2^25 quanta a
+	## tick (ruling R72). Each component of the aim is within VEL_CAP_Q by
+	## magnitude. The on field is not read: an off event that passes is
+	## applied, off, with the fields it came with.
+	##
+	## The rate's bound keeps the solver's spigot sums in a signed word
+	## (D4). The amount sum of a tick is the rate itself. The energy sum is
+	## Σ ambient_energy_of(a_i) over the tick's particles, Σ a_i = rate_q,
+	## each term floor(e_full * fine(a_i) / fine(ONE)) (LiqSpigot's port of
+	## CellWorld.ambient_energy_of). With P = density_q * heat_capacity_q:
+	##   cap       = P >> 20                        FRAC: a full cell's thermal mass
+	##   e_full    = (cap * T_AMBIENT_Q) >> 22      ENERGY: at most cap * T_AMBIENT_Q / 2^22
+	##   fine(a)   = (a * P) >> 30                  at most a * P / 2^30
+	##   fine(ONE) = P >> 10                        at least (P / 2^10) * (1 - 2^-10) when cap >= 1
+	## (cap 0 gives e_full 0 and no energy; cap >= 1 means P >= 2^20, so P /
+	## 2^10 is at least 2^10 and its floor loses under a 2^-10 part). A
+	## term is then at most cap * T_AMBIENT_Q * a_i / (2^42 * (1 - 2^-10)).
+	## The registry's ceiling keeps P under 2^42 for room-taking matter
+	## (exact design 4.3, enforced over the registry by
+	## substance_energy_ceiling), so cap is under 2^22 and the tick's sum
+	## under T_AMBIENT_Q * rate_q / 2^20 * (1 + 2^-9): at 2^25, 19_202_048 *
+	## 32 * (1 + 1 / 512) = 615_665_664, inside 2^31 = 2_147_483_648 more
+	## than three times over. Water, P = 2^40,
+	## spawns 153_616_376 at the bound (inputs_spigot_rate_bound_runs_a_tick).
+	## A spawned particle's own energy is under e_full, so under
+	## T_AMBIENT_Q. The largest rate this argument allows is 2^31 * 2^20 /
+	## (T_AMBIENT_Q * (1 + 2^-9)), about 117 million quanta, 111 cells.
+	## The bound is on the spigot's own sums. It does not bound what a cell
+	## comes to hold: a tick at the bound leaves over thirteen cells of
+	## water in the nozzle's cell, where the cell world's fine thermal mass
+	## is bounded for two cells of room-taking matter
+	## (CellWorld.thermal_mass_fine_of).
 	var x_q: int = e["x_q"]
 	var y_q: int = e["y_q"]
 	if x_q < 0 or x_q >= world.width * FixedMath.POS_ONE or y_q < 0 or y_q >= world.height * FixedMath.POS_ONE:
@@ -443,7 +517,7 @@ func _spigot_applies(e: Dictionary) -> bool:
 	if sub <= 0 or sub >= props.size() or props.phase[sub] != SubstanceDef.Phase.LIQUID:
 		return false
 	var rate_q: int = e["rate_q"]
-	if rate_q < 0 or not LiquidMath.fits_i32(rate_q):
+	if rate_q < 0 or rate_q > SPIGOT_RATE_MAX_Q:
 		return false
 	var vel_x_q: int = e["vel_x_q"]
 	var vel_y_q: int = e["vel_y_q"]

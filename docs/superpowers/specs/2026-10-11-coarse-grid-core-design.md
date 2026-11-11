@@ -393,9 +393,9 @@ The worker sees only arrays and the input copies. Rendering-device calls and phy
 
 ### 10.2 Worker tick order
 
-As built for plan 1 (`CellTick.run_tick`): `begin_tick`, the input events stamped with this tick (paint and burner, exact design P1), the sleep flags, heat, powder, gas, in that order, then the integer timings and the messages; `tick_index` grows once per tick. The full order:
+As built for plan 1 (`CellTick.run_tick`): `begin_tick`, the input events stamped with this tick (paint and burner, exact design P1), the sleep flags, heat, powder, gas, in that order, then the integer timings and the messages; `tick_index` grows once per tick. As built with a liquid solver attached (liquids design `2026-11-02-liquids-design.md`, section 3): `begin_tick`, the bridge ledger's clear, the bridge's build, then the input events, the sleep flags, heat, powder, gas, the handoffs and the bridge's apply. There the build comes before the inputs (ruling R71, 2026-11-10, plan Task 15), so that it exchanges the world's liquid for the solver's before an input touches a cell and drops exactly the liquid share the last apply gave; an input then acts on the merged world. Without a solver there is no build and the order is plan 1's. The full order:
 
-0. **Inputs**: the tick-stamped events of this tick, in arrival order; the powder paint displaces the blob's gas by the displacement law before it is added.
+0. **Inputs**: the tick-stamped events of this tick, in arrival order; the powder paint displaces the blob's gas by the displacement law before it is added. With a liquid solver they are applied after step 1, the build (ruling R71, 2026-11-10, plan Task 15: the build must find each cell as the last apply left it).
 1. **Build**: drop liquid- and body-owned portions; stamp bodies; merge solver slots; set each cell's energy (7.1); mark chunks.
 2. **Eviction** (6.2).
 3. **Heat** (7.2, 7.3).

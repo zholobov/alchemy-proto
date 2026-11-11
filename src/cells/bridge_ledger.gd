@@ -17,8 +17,9 @@ extends RefCounted
 ## and booked again), books spigot_in from the readback and books the
 ## portions it carries; the apply books the tick's requests and the tick's
 ## liquid paint books paint_in (Task 15); clear() is the tick's, before its
-## inputs (CellTick.run_tick calls it before the input events are applied,
-## so the identity is chained between hash points, ruling R34).
+## build and its inputs (CellTick.run_tick calls it first, then the build,
+## then the input events, ruling R71, so the identity is chained between
+## hash points, ruling R34).
 
 ## FRAC: what the spigot spawned this tick, by substance id.
 var spigot_in: Dictionary[int, int] = {}
@@ -38,7 +39,8 @@ var paint_energy_in := 0
 
 
 func clear() -> void:
-	## Forgets every figure: the start of a tick, before its inputs.
+	## Forgets every figure: the start of a tick, before its build and its
+	## inputs.
 	spigot_in.clear()
 	spigot_energy_in = 0
 	clear_handed()

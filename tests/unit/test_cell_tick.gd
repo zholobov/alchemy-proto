@@ -1444,11 +1444,12 @@ static func _hot_cauldron() -> CellTick:
 
 static func _hand_tick(t: CellTick, order: PackedStringArray) -> void:
 	## The tick by hand with the tick's own parts in the given order after
-	## the messages' clear, the world's begin and the bridge ledger's clear
-	## (no input is queued): "build" (the bridge's build), "sleep" (the sleep
-	## flags), "heat", "powder", "gas", "handoffs" and "apply" (the bridge's
-	## apply with the pending spigot); tick_index advances at the end as
-	## run_tick's does.
+	## the messages' clear, the world's begin and the bridge ledger's clear:
+	## "build" (the bridge's build), "inputs" (the tick's input events,
+	## _apply_due; left out of an order when none is queued), "sleep" (the
+	## sleep flags), "heat", "powder", "gas", "handoffs" and "apply" (the
+	## bridge's apply with the pending spigot); tick_index advances at the
+	## end as run_tick's does.
 	t.messages.clear()
 	t.world.begin_tick()
 	t.bridge.ledger.clear()
@@ -1456,6 +1457,8 @@ static func _hand_tick(t: CellTick, order: PackedStringArray) -> void:
 		match part:
 			"build":
 				t.bridge.build(t.solver, t.sleep, t.messages)
+			"inputs":
+				t._apply_due()
 			"sleep":
 				t.sleep.begin_tick()
 			"heat":
@@ -1477,6 +1480,26 @@ static func _second_tick(order: PackedStringArray) -> CellTick:
 	## tick 1 by hand in the given order (_hand_tick), or through run_tick
 	## when the order is empty.
 	var t := _hot_cauldron()
+	t.run_tick()
+	t.run_substeps()
+	if order.is_empty():
+		t.run_tick()
+	else:
+		_hand_tick(t, order)
+	return t
+
+
+static func _steamed_tick(order: PackedStringArray) -> CellTick:
+	## The hot cauldron with one input queued for tick 1, steam ONE painted
+	## as gas on the water's cell (4, 3) = 28: tick 0 run whole with its
+	## substeps, then tick 1 by hand in the given order (_hand_tick), or
+	## through run_tick when the order is empty. The water is still in cell
+	## 28 at tick 1: its eight particles start at the cell's centre and fall
+	## about a third of a cell in a tick's substeps (gravity 3276 a substep
+	## gives 3276 * (1 + 2 + ... + 12) / 12 = 21_294 of 65_536), so the steam
+	## enters a cell that holds liquid in either order.
+	var t := _hot_cauldron()
+	t.apply_inputs([_event(1, t.world.idx(4, 3), H.STEAM, ONE, CellWorld.OWNER_GAS)])
 	t.run_tick()
 	t.run_substeps()
 	if order.is_empty():
@@ -1551,9 +1574,10 @@ static func _sole_request(w: CellWorld) -> Array:
 
 
 static func _test_order_with_solver() -> Dictionary:
-	## Liquids design 3 (steps 1 to 4): with a solver attached run_tick is
-	## the world's begin, the ledger's clear, the inputs, the bridge's build,
-	## the sleep flags, heat, powder, gas, the handoffs, the bridge's apply.
+	## Liquids design 3 (steps 1 to 4, as amended by ruling R71): with a
+	## solver attached run_tick is the world's begin, the ledger's clear,
+	## the bridge's build, the inputs, the sleep flags, heat, powder, gas,
+	## the handoffs, the bridge's apply.
 	## The hot cauldron with its grain of sediment, tick 0 run whole and
 	## tick 1 compared, the tick in which the handoff pass rests the grain:
 	## the same sequence by hand reproduces the tick's state hash (the
@@ -1586,13 +1610,26 @@ static func _test_order_with_solver() -> Dictionary:
 	## band, and its body touches the sky: pooling levels it to pressure
 	## FRAC_ONE in the same tick, 958_698 of air in the cell, the 906_270
 	## it lacked entering as ambient air.
+	## The inputs' place after the build (ruling R71) does not show without
+	## an input either, so it is told on the hot cauldron with steam ONE
+	## painted as gas on the water's cell 28 for tick 1 (_steamed_tick):
+	## run_tick, the same sequence by hand with the inputs after the build,
+	## which reproduces its hash with the one event logged, and the inputs
+	## before the build, the order before the ruling, which gives another.
+	## There the steam and its energy enter the cell first, so the build
+	## drops the liquid's share of a cell that is no longer the one the last
+	## apply formed the solver's energy on, and the merge puts the solver's
+	## figure back: the world gains the difference, 400 quanta here (the
+	## cell ends the tick at 6_110_505 where the tick's order leaves
+	## 6_110_105, as measured), booked by no ledger.
 	## The handoff pass did work in the tick: the batch the apply sent
 	## holds the grain's remove, [52, REMOVE, sand, KIND_SEDIMENT, 131_072,
 	## 131_072], beside the water cell's set_energy. The timings carry
 	## "bridge" and "handoffs" and no message says the requests have no
 	## solver. Break: swap the build and the passes, the passes and the
 	## apply, the handoffs and the apply, the powder pass and the
-	## handoffs, or the gas pass and the handoffs, in run_tick.
+	## handoffs, the gas pass and the handoffs, or the build and the
+	## inputs, in run_tick.
 	var a := _second_tick(PackedStringArray())
 	var b := _second_tick(PackedStringArray(["build", "sleep", "heat", "powder", "gas", "handoffs", "apply"]))
 	var c := _second_tick(PackedStringArray(["build", "sleep", "apply", "heat", "powder", "gas", "handoffs"]))
@@ -1602,6 +1639,11 @@ static func _test_order_with_solver() -> Dictionary:
 	var g := _first_tick(PackedStringArray())
 	var h := _first_tick(PackedStringArray(["build", "sleep", "heat", "powder", "gas", "handoffs", "apply"]))
 	var k := _first_tick(PackedStringArray(["build", "sleep", "heat", "powder", "handoffs", "gas", "apply"]))
+	var m := _steamed_tick(PackedStringArray())
+	var n := _steamed_tick(PackedStringArray(["build", "inputs", "sleep", "heat", "powder", "gas", "handoffs", "apply"]))
+	var o := _steamed_tick(PackedStringArray(["inputs", "build", "sleep", "heat", "powder", "gas", "handoffs", "apply"]))
+	var inputs_same := m.state_hash() == n.state_hash() and m.inputs.size() == 1 and n.inputs.size() == 1
+	var inputs_first := m.state_hash() != o.state_hash() and o.inputs.size() == 1
 	var same := a.state_hash() == b.state_hash()
 	var apply_first := a.state_hash() != c.state_hash()
 	var build_last := a.state_hash() != d.state_hash()
@@ -1620,18 +1662,22 @@ static func _test_order_with_solver() -> Dictionary:
 	var ok := (same and apply_first and build_last and handoffs_last and handoffs_early and removes == 1
 		and sent.size() > removes and a.timings_us.has("bridge") and int(a.timings_us["bridge"]) >= 0
 		and a.timings_us.has("handoffs") and int(a.timings_us["handoffs"]) >= 0 and a.messages.is_empty() and a.tick_index == 2
-		and well_same and handoffs_before_gas and well == [floated, 52_428, floated, 958_698])
+		and well_same and handoffs_before_gas and well == [floated, 52_428, floated, 958_698]
+		and inputs_same and inputs_first)
 	var msg := ("expected the hand sequence build-sleep-heat-powder-gas-handoffs-apply to hash as run_tick at tick 1, and "
 		+ "the apply before the passes, the build after them, the handoffs after the apply and the handoffs before the "
 		+ "powder pass each to differ, the grain's remove sent once beside another edit, the timing keys bridge and "
 		+ "handoffs, no message and tick_index 2; on the ash well at tick 0 the hand sequence to hash as run_tick and "
 		+ "the handoffs before the gas pass to differ, [the request, the air of cell 52] being [[44, 3, 2, 1048576, "
-		+ "480042], 52428] in the tick's order and [[44, 3, 2, 1048576, 480042], 958698] with the handoffs first; got "
+		+ "480042], 52428] in the tick's order and [[44, 3, 2, 1048576, 480042], 958698] with the handoffs first; on the "
+		+ "hot cauldron given steam at tick 1 the hand sequence with the inputs after the build to hash as run_tick and "
+		+ "the inputs before the build to differ, the event logged in each; got "
 		+ "same %s, apply-first differs %s, build-last differs %s, handoffs-last differs %s, handoffs-early differs %s, "
 		+ "%d removes of %d edits, timings %s, messages %s, tick_index %d; the well same %s, handoffs-before-gas "
-		+ "differs %s, %s") % [
+		+ "differs %s, %s; inputs-after-build same %s, inputs-before-build differs %s (hashes %d, %d, %d)") % [
 			str(same), str(apply_first), str(build_last), str(handoffs_last), str(handoffs_early), removes, sent.size(),
-			str(a.timings_us), str(a.messages), a.tick_index, str(well_same), str(handoffs_before_gas), str(well)]
+			str(a.timings_us), str(a.messages), a.tick_index, str(well_same), str(handoffs_before_gas), str(well),
+			str(inputs_same), str(inputs_first), m.state_hash(), n.state_hash(), o.state_hash()]
 	return H.result("tick_order_with_solver", ok, msg)
 
 
