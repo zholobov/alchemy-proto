@@ -26,12 +26,12 @@ layout(set = 0, binding = 5, std430) restrict readonly buffer Obstacle { int obs
 layout(set = 0, binding = 6, std430) restrict readonly buffer SubstanceDensity { int substance_density[]; };
 
 #include "res://src/shaders/liquids/liquid_math.glslinc"
-// include-hash res://src/shaders/liquids/liquid_math.glslinc bd1d870371051814a2e08103b026cce2
+// include-hash res://src/shaders/liquids/liquid_math.glslinc 419d95e2795ff7615a136e2e45e03ba8
 #define LIQUID_GRID_TYPE
 #define LIQUID_GRID_PARTICLES
 #define LIQUID_GRID_SUPPORT
 #include "res://src/shaders/liquids/liquid_grid.glslinc"
-// include-hash res://src/shaders/liquids/liquid_grid.glslinc 47e185603e17224be82f110ecd615ff0
+// include-hash res://src/shaders/liquids/liquid_grid.glslinc 52d5323fcb9a20a2a3ff1934d3e78d0e
 
 void main() {
     uint low = uint(rows[1]);
@@ -44,6 +44,13 @@ void main() {
     int prod_hi;
     uint prod_lo;
     mul64(rows[2], rows[4], prod_hi, prod_lo);
+    uint low_hi;
+    uint low_lo;
+    umul64_low(low, uint(rows[2]), uint(rows[3]), uint(rows[4]), low_hi, low_lo);
+    uint fold_hi;
+    uint fold_lo;
+    hash_fold(low, uint(rows[2]), uint(rows[3]), uint(rows[4]), fold_hi, fold_lo);
+    uint draw = hash32(low, uint(rows[2]), uint(rows[3]), uint(rows[4]), low, uint(rows[5]), fold_hi, fold_lo);
     int face[4];
     int weight[4];
     stencil(rows[2], rows[3], k.width, k.height - 1, k.width + 1, face, weight);
@@ -52,7 +59,9 @@ void main() {
             + cell_of_particle(rows[4]) + (is_majority(rows[4]) ? 1 : 0) + (carried_below(rows[4]) ? 1 : 0)
             + (supported(rows[4]) ? 1 : 0) + (rests_in_medium(rows[4]) ? 1 : 0) + face[0] + weight[3];
     rows[0] = int(q + r + udiv64_32(0u, low, 5u) + umod64_32(0u, low, 5u) + mul_div_u(low, 3u, 5u)
-            + shr64(0u, low, 3u) + mul_shr(low, 3u, 5u))
+            + shr64(0u, low, 3u) + mul_shr(low, 3u, 5u) + low_hi + low_lo + draw
+            + thermal_mass_fine(low & 1023u, 3u, 5u))
             + div_oriented(rows[2], 3) + mul_div_oriented(rows[2], rows[3], 5) + div_oriented64(rows[4], uint(rows[5]), 3)
-            + sum_hi + int(sum_lo) + prod_hi + int(prod_lo) + grid;
+            + sum_hi + int(sum_lo) + prod_hi + int(prod_lo) + carry_of(low, sum_lo)
+            + ambient_energy_of(rows[2] & 1023, 3, 5, k.t_ambient_q) + grid;
 }

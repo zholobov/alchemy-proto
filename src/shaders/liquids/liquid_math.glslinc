@@ -11,7 +11,12 @@
 // and two of the second) are the roads a stage takes where the twin's stage
 // shifts a value it holds in one 64-bit int (ruling R7); their twins in
 // LiquidMath take the words' road and assert the range, and sections (i)
-// and (j) of the probe hold the two equal.
+// and (j) of the probe hold the two equal. hash32 and ambient_energy_of
+// (plan Task 20) are the spigot's: the design's one random source,
+// FixedMath.hash32, whose 64-bit words are two words each here, and the
+// paint law's energy, CellWorld.ambient_energy_of, on the substance table's
+// quanta; carry_of is the carry of add64 for a sum a stage keeps by atomic
+// adds. Sections (g), (k) and (l) of the probe hold them to their twins.
 //
 // This file is an include, not a stage: it has no #[compute] header and no
 // #version line, and its extension is one no Godot importer claims (the file
@@ -42,6 +47,17 @@
 // negations of the oriented functions are formed by unsigned subtraction
 // from zero, which is the wrap the language defines, so the most negative
 // word (-2^31, magnitude 2^31) is covered without a signed overflow.
+
+// The scales the routines read, each the constant of that name in FixedMath
+// or LiquidMath (the unit suite holds every value to it): FRAC_SHIFT and
+// FRAC_ONE the scale of an amount, FINE_SHIFT the cell world's fine thermal
+// mass (CellWorld.FINE_SHIFT) and AMBIENT_SHIFT the shift of
+// CellWorld.e_ambient, a capacity at 2^20 times a temperature at 2^16 to an
+// energy at 2^14.
+const int FRAC_SHIFT = 20;
+const int FRAC_ONE = 1048576;
+const int FINE_SHIFT = 30;
+const int AMBIENT_SHIFT = 22;
 
 // The quotient q and remainder r of the unsigned 64-bit value hi * 2^32 + lo
 // by d, by 32 rounds of restoring shift-subtract long division on 32-bit
@@ -155,6 +171,16 @@ void add64(int hi_a, uint lo_a, int hi_b, uint lo_b, out int hi, out uint lo) {
     hi = hi_a + hi_b + int(carry);
 }
 
+// The carry add64 takes from its low words, formed after the fact for a sum
+// a stage keeps by atomic adds (design B3): `was` is the low word an atomic
+// add found and `term` what it added; the sum wrapped exactly when it is
+// smaller than the word found, add64's own test. However the adds of a
+// dispatch interleave, the low word passes 2^32 as often as the low terms'
+// total holds it, so the carries add up to the same number in any order.
+int carry_of(uint was, uint term) {
+    return ((was + term) < was) ? 1 : 0;
+}
+
 // The signed 64-bit product of two signed words as (hi, lo), by
 // imulExtended, whose low word is read as unsigned.
 void mul64(int a, int b, out int hi, out uint lo) {
@@ -180,4 +206,107 @@ uint mul_shr(uint a, uint b, uint s) {
     uint lo;
     umulExtended(a, b, hi, lo);
     return shr64(hi, lo, s);
+}
+
+// The low 64 bits of the product of the 64-bit words a = a_hi * 2^32 + a_lo
+// and b = b_hi * 2^32 + b_lo, as (hi, lo): the product modulo 2^64, the
+// wrapping multiply of FixedMath's 64-bit ints. a * b = a_lo * b_lo + (a_lo *
+// b_hi + a_hi * b_lo) * 2^32 + a_hi * b_hi * 2^64; the last term is gone
+// modulo 2^64, the first is two words by umulExtended, and of the two cross
+// products only the low words reach the high word, each a wrapping product
+// of two words.
+void umul64_low(uint a_hi, uint a_lo, uint b_hi, uint b_lo, out uint hi, out uint lo) {
+    uint p_hi;
+    uint p_lo;
+    umulExtended(a_lo, b_lo, p_hi, p_lo);
+    hi = p_hi + a_lo * b_hi + a_hi * b_lo;
+    lo = p_lo;
+}
+
+// One fold of FixedMath.hash32 on the 64-bit word h = (h_hi, h_lo) with the
+// value v = (v_hi, v_lo), as (hi, lo): h = (h ^ v) + 0x9E3779B97F4A7C15, the
+// golden gamma, a 64-bit add whose low words carry into the high (add64's
+// test), then the SplitMix64 finaliser, h = (h ^ (h >>> 30)) *
+// 0xBF58476D1CE4E5B9, h = (h ^ (h >>> 27)) * 0x94D049BB133111EB, h = h ^ (h
+// >>> 31), each multiply modulo 2^64 (umul64_low). A logical right shift by
+// s under 32 brings the high word's low s bits down above the low word's
+// bits that stay and shifts the high word by s; the low word is formed
+// first, from the high word as it was.
+void hash_fold(uint h_hi, uint h_lo, uint v_hi, uint v_lo, out uint hi, out uint lo) {
+    uint x_lo = h_lo ^ v_lo;
+    uint s_lo = x_lo + 0x7F4A7C15u;
+    uint s_hi = (h_hi ^ v_hi) + 0x9E3779B9u + ((s_lo < x_lo) ? 1u : 0u);
+    s_lo = s_lo ^ ((s_lo >> 30) | (s_hi << 2));
+    s_hi = s_hi ^ (s_hi >> 30);
+    uint m_hi;
+    uint m_lo;
+    umul64_low(s_hi, s_lo, 0xBF58476Du, 0x1CE4E5B9u, m_hi, m_lo);
+    m_lo = m_lo ^ ((m_lo >> 27) | (m_hi << 5));
+    m_hi = m_hi ^ (m_hi >> 27);
+    uint f_hi;
+    uint f_lo;
+    umul64_low(m_hi, m_lo, 0x94D049BBu, 0x133111EBu, f_hi, f_lo);
+    lo = f_lo ^ ((f_lo >> 31) | (f_hi << 1));
+    hi = f_hi ^ (f_hi >> 31);
+}
+
+// FixedMath.hash32(a, b, c, d), the stateless random source of design P2,
+// for four 64-bit values given as two words each: h starts at 0 and folds
+// a, b, c and d in turn (hash_fold); the result is the low word of h, a
+// non-negative 32-bit value.
+uint hash32(uint a_hi, uint a_lo, uint b_hi, uint b_lo, uint c_hi, uint c_lo, uint d_hi, uint d_lo) {
+    uint h_hi;
+    uint h_lo;
+    hash_fold(0u, 0u, a_hi, a_lo, h_hi, h_lo);
+    uint g_hi;
+    uint g_lo;
+    hash_fold(h_hi, h_lo, b_hi, b_lo, g_hi, g_lo);
+    hash_fold(g_hi, g_lo, c_hi, c_lo, h_hi, h_lo);
+    hash_fold(h_hi, h_lo, d_hi, d_lo, g_hi, g_lo);
+    return g_lo;
+}
+
+// CellWorld.thermal_mass_fine_of on the substance table's quanta (the twin's
+// LiqSpigot.fine): (amount * density * capacity) >> FINE_SHIFT, the triple
+// product of three 2^20 values shifted to 2^30, a floor of a non-negative
+// value (B5). density * capacity is two words; times amount it is the
+// product of amount and its low word, two words, with amount times its high
+// word added to the high word. The data's bounds (core 4.3: a
+// density-capacity product under 2^42; a particle's amount is at most a
+// cell, 2^20) keep the triple product under 2^62, so its high word is under
+// 2^30 and the shifted value fits a word (shr64; the twin asserts it).
+uint thermal_mass_fine(uint amount, uint density, uint capacity) {
+    uint dc_hi;
+    uint dc_lo;
+    umulExtended(density, capacity, dc_hi, dc_lo);
+    uint hi;
+    uint lo;
+    umulExtended(amount, dc_lo, hi, lo);
+    return shr64(hi + amount * dc_hi, lo, uint(FINE_SHIFT));
+}
+
+// CellWorld.ambient_energy_of on the substance table's quanta (the twin's
+// LiqSpigot.ambient_energy; exact R2, the paint law): the energy `amount` of
+// a substance of density_q `density` and heat_capacity_q `capacity` carries
+// when it enters at the ambient temperature t_ambient_q
+// (CellWorld.T_AMBIENT_Q), the fine proportion of a full cell's figure:
+//   fine_full = thermal_mass_fine(FRAC_ONE, ..)       a full cell at 2^30
+//   cap_full  = (density * capacity) >> FRAC_SHIFT     CellWorld.thermal_mass_of a full cell
+//   e_full    = (cap_full * t_ambient_q) >> AMBIENT_SHIFT   CellWorld.e_ambient
+//   e         = e_full * thermal_mass_fine(amount, ..) / fine_full, a floor
+// and 0 for a massless substance (fine_full 0, the cell world's branch).
+// By the data's bounds cap_full is under 2^22 and e_full under 2^25; the
+// last product is two words divided through mul_div_u, and its quotient is
+// at most e_full for an amount of at most a cell.
+int ambient_energy_of(int amount, int density, int capacity, int t_ambient_q) {
+    uint fine_full = thermal_mass_fine(uint(FRAC_ONE), uint(density), uint(capacity));
+    if (fine_full == 0u) {
+        return 0;
+    }
+    uint dc_hi;
+    uint dc_lo;
+    umulExtended(uint(density), uint(capacity), dc_hi, dc_lo);
+    uint cap_full = shr64(dc_hi, dc_lo, uint(FRAC_SHIFT));
+    uint e_full = mul_shr(cap_full, uint(t_ambient_q), uint(AMBIENT_SHIFT));
+    return int(mul_div_u(e_full, thermal_mass_fine(uint(amount), uint(density), uint(capacity)), fine_full));
 }

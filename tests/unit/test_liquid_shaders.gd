@@ -448,8 +448,9 @@ static func _test_shaders_stage_texts_agree() -> Dictionary:
 	## include's push block has LiquidGpuSolver.PUSH_FIELDS as its members,
 	## in order (28, the words of push_words); every constant, there, in
 	## the shared routines or in a stage, is written `const int NAME =
-	## <integer>;` and NAME is a constant of FixedMath, LiquidConstants or
-	## LiqP2g with that value, so that an offset or a scale cannot differ
+	## <integer>;` and NAME is a constant of FixedMath, LiquidConstants,
+	## LiqP2g or LiquidMath (the two shifts of the ambient energy, plan
+	## Task 20) with that value, so that an offset or a scale cannot differ
 	## between the twin and a stage. And every stage file: it declares no
 	## push block of its own and includes the grid's include below the
 	## shared routines'; its scalars' block, where it has one, lists the
@@ -475,7 +476,7 @@ static func _test_shaders_stage_texts_agree() -> Dictionary:
 	## declare the block again in one stage, or dispatch a 16 by 16 stage
 	## in rows of 64.
 	var known := {}
-	for source: Script in [FixedMath, LiquidConstants, LiqP2g]:
+	for source: Script in [FixedMath, LiquidConstants, LiqP2g, LiquidMath]:
 		var constants := source.get_script_constant_map()
 		for constant_name: String in constants:
 			if constants[constant_name] is int:

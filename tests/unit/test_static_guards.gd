@@ -810,9 +810,11 @@ static func _test_liquids_spirv_no_float_type() -> Dictionary:
 	## indented local `uint q = f(x);`, the functions are twice and pair; a
 	## caller that calls twice, names a variable pair and calls pair only
 	## in a comment leaves pair uncalled. The real directory holds two
-	## includes today, the shared routines (liquid_math.glslinc: eleven
-	## functions, udivmod64_32, udiv64_32, mul64, shr64 and mul_shr among
-	## them) and the grid as every stage reads it (liquid_grid.glslinc:
+	## includes today, the shared routines (liquid_math.glslinc: seventeen
+	## functions since plan Task 20, udivmod64_32, udiv64_32, mul64, shr64
+	## and mul_shr among them, with carry_of, the hash's three and the
+	## ambient energy's two) and the grid as every stage reads it
+	## (liquid_grid.glslinc:
 	## kept, stencil, side_type, cell_of_particle and rests_in_medium among
 	## its ten); no count is pinned, so a function added with its call in
 	## the fixture passes, and neither is the number of includes: the

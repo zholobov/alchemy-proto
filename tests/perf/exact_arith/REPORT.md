@@ -370,6 +370,39 @@ RESULT liquid_math: 18531 of 18531 equal | driver vulkan
 
 Both runs under `-d` printed no WARNING and no ERROR line and exited 0.
 
+Sections (g), (k) and (l) (2026-11-11, liquids plan Task 20): the spigot's
+routines. (g) `hash32`, `FixedMath.hash32` (the one random source, SplitMix64
+over 64-bit words) on values held as two words each, with its two parts:
+`umul64_low`, the low 64 bits of a product of two 64-bit words (the wrapping
+multiply), on 7 pinned products (the golden gamma times 3 among them) and 1024
+hashed pairs of words (seed 47); `hash_fold`, one fold, on the folds of 0 and
+of 1 from 0, which are SplitMix64's published first outputs for those seeds
+(0xE220A8397B1DCDAF and 0x910A2DEC89025CC1), and 1024 hashed folds (seed 53);
+and `hash32` on the two golden values of `fixed_math_hash32_golden`, the ten
+mixed draws of `fixed_math_hash32` and the 1024 rows of four full 64-bit values
+of `liquid_math_hash32_matches_fixed_math` (seed 37), its word compared with
+`FixedMath.hash32` itself on the joined values. (k) `thermal_mass_fine` and
+`ambient_energy_of`, the cell world's fine thermal mass and ambient energy on
+the substance table's quanta: the 15 rows by hand of
+`liquid_math_ambient_energy_matches_cell_world` (water, air, mercury, steam,
+three massless rows and the range row at a density-capacity product of
+4_398_041_268_225, just under 2^42, where a full cell's fine mass is above
+2^31) and the fixture's nine substances at 263 amounts each, both routines.
+(l) `carry_of`, the carry of a two-word sum kept by atomic adds (`liq_p2g`'s
+own until this task; stage 15 keeps the escaped energy the same way), on 8
+rows by hand and 1024 hashed pairs (seed 43). The driver kernel gained four
+input words a row for `hash32`'s eight. The dispatch is now 21247 rows in 12
+sections (332 workgroups of 64), SPIR-V 25080 bytes (Metal) / 25056 (Vulkan);
+the whole probe, the nine sections above re-run unchanged, (g) 5148 of 5148
+words, (k) 4764 of 4764 and (l) 1032 of 1032 on both drivers (macOS 27.2.1):
+
+```
+RESULT liquid_math: 29475 of 29475 equal | driver metal
+RESULT liquid_math: 29475 of 29475 equal | driver vulkan
+```
+
+Both runs under `-d` printed no WARNING and no ERROR line and exited 0.
+
 ## Commands run
 
 ```
@@ -391,7 +424,8 @@ record. The GPU probes open a window and quit themselves (exit 0); the two
 (sections (a) to (d) repeated their results: 1995 and 449 modulo mismatches on
 Metal, none on Vulkan, the determinism hashes equal); the `-d` run printed no
 WARNING and no SCRIPT ERROR line. The first `gpu_liquid_math.gd` line was run
-again the same day after the include's rename (probe 4's last paragraph).
+again the same day after the include's rename, and both again for sections
+(i) and (j) and then for (g), (k) and (l) (probe 4's last paragraphs).
 
 ## Facts established
 
@@ -424,6 +458,7 @@ this build (Godot 4.6.2.stable.official editor binary, a debug build).
 24. (Probe 4, section (h), 2026-11-02, liquids plan Task 3.) `div_oriented64`, the two-word oriented division (the negation across the words with its borrow, then `udiv64_32`, the sign restored), matched the twin's native 64-bit law (`div_oriented_i64` on the joined value) in 1037 of 1037 words under both drivers, 508 negative numerators among the rows and the borrow-free negation (a zero low word) among them; the whole probe 16469 of 16469.
 25. (Probe 3, section (e), 2026-11-11, liquids plan Task 17; macOS 27.2.1, the machine at a load average of 2.) `buffer_get_data` of a whole storage buffer on an idle local device costs, mean of 20 reads, 0.20 ms at 256 KB, 0.27 ms at 1 MB and 0.49 ms at 4 MB on Metal (max 0.21, 0.31 and 0.68) and 0.19, 0.22 and 0.28 ms on Vulkan/MoltenVK (max 0.30, 0.27 and 0.47); a 256 KB range of the 4 MB buffer reads in 0.27 ms (Metal) and 0.17 ms (Vulkan); every read returned the bytes written.
 26. (The same section.) The cost of a read is mostly the call: one megabyte read as 16 buffers of 64 KB costs 2.36 ms on Metal and 2.21 ms on Vulkan for the 16 reads, 0.147 and 0.138 ms a read, 8.7 and 10.2 times the megabyte read as one buffer (8.2 to 12.7 times across the three pairs of runs).
+27. (Probe 4, sections (g), (k) and (l), 2026-11-11, liquids plan Task 20.) `hash32`, SplitMix64 as two-word arithmetic with `umulExtended` (a 64-bit add with its carry, logical shifts across the words, the multiply modulo 2^64), gave `FixedMath.hash32`'s word in 1034 of 1034 rows of four 64-bit values under both drivers, its parts `umul64_low` and `hash_fold` their twins' words in 4114 of 4114; `thermal_mass_fine` and `ambient_energy_of` matched their twins in 4764 of 4764 words, a full cell's fine mass above 2^31 among them, and `carry_of` in 1032 of 1032; the whole probe 29475 of 29475.
 
 ## Not measured (stated for scope only)
 

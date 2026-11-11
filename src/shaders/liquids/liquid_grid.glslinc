@@ -49,9 +49,9 @@ layout(push_constant, std430) uniform Constants {
 } k;
 
 // The scales and offsets, each the constant of that name in FixedMath,
-// LiquidConstants or LiqP2g (the unit suite holds every value to it).
-const int FRAC_SHIFT = 20;
-const int FRAC_ONE = 1048576;
+// LiquidConstants or LiqP2g (the unit suite holds every value to it). The
+// scale of an amount, FRAC_SHIFT and FRAC_ONE, is declared by the shared
+// routines above this file, which read it.
 const int POS_SHIFT = 16;
 const int POS_ONE = 65536;
 const int PARTICLE_WORDS = 16;

@@ -56,9 +56,9 @@ layout(set = 0, binding = 19, std430) restrict buffer InvRho { int inv_rho[]; };
 layout(set = 0, binding = 20, std430) restrict buffer Type { int type[]; };
 
 #include "liquid_math.glslinc"
-// include-hash liquid_math.glslinc bd1d870371051814a2e08103b026cce2
+// include-hash liquid_math.glslinc 419d95e2795ff7615a136e2e45e03ba8
 #include "liquid_grid.glslinc"
-// include-hash liquid_grid.glslinc 47e185603e17224be82f110ecd615ff0
+// include-hash liquid_grid.glslinc 52d5323fcb9a20a2a3ff1934d3e78d0e
 
 // LiqNormalise._faces for one face: the oriented quotient of the two words
 // by the weight sum, 0 where the sum is 0.

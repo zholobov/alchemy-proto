@@ -7,10 +7,14 @@ extends RefCounted
 ## multiply-then-divide against FixedMath.mul_div, the oriented divisions'
 ## mirror law (the two-word form of ruling R8 of 2026-11-02 among its rows),
 ## the two-word add's carry and the two-word shift and multiply-shift
-## against the native shift. Every expected value is an integer derived
-## by hand in its test's comment (exact T1).
+## against the native shift, and the spigot's three (plan Task 20): the
+## hash on two-word values against FixedMath.hash32, the ambient energy
+## against the cell world's, and the carry of an atomic two-word add
+## against add64's. Every expected value is an integer derived by hand in
+## its test's comment (exact T1).
 
 const H := preload("res://tests/unit/cell_test_helpers.gd")
+const L := preload("res://tests/unit/liquid_test_helpers.gd")
 
 const TWO32 := 0x100000000
 const MASK32 := 0xFFFFFFFF
@@ -24,6 +28,9 @@ static func run_tests() -> Array:
 		_test_oriented_mirror(),
 		_test_add64_carry(),
 		_test_shr64_mul_shr(),
+		_test_hash32_matches_fixed_math(),
+		_test_ambient_energy_matches_cell_world(),
+		_test_carry_of_matches_add64(),
 	]
 
 
@@ -384,3 +391,240 @@ static func _test_shr64_mul_shr() -> Dictionary:
 	var msg := "expected shr64 of the eight rows = %s, mul_shr of the six = %s, and 1024 hashed rows of each equal to the native shift, some of each with the result's top bit set; got %s, %s, %d mismatch(es)%s, top-bit rows %s" % [
 		str(shr_expected), str(mul_expected), str(shr_got), str(mul_got), mismatches, first, str(top_bit_rows)]
 	return H.result("liquid_math_shr64_mul_shr", ok, msg)
+
+
+static func _hi(value: int) -> int:
+	## The high word of a 64-bit value, as its pattern in [0, 2^32).
+	return (value >> 32) & MASK32
+
+
+static func _lo(value: int) -> int:
+	## The low word of a 64-bit value, in [0, 2^32).
+	return value & MASK32
+
+
+static func _hash_words(a: int, b: int, c: int, d: int) -> int:
+	## LiquidMath.hash32 of four 64-bit values, each given as its two words.
+	return LiquidMath.hash32(_hi(a), _lo(a), _hi(b), _lo(b), _hi(c), _lo(c), _hi(d), _lo(d))
+
+
+static func _test_hash32_matches_fixed_math() -> Dictionary:
+	## LiquidMath.hash32 is FixedMath.hash32, the one random source (exact
+	## P2), on 64-bit values held as two words each, the road the GLSL takes
+	## (plan Task 20: SplitMix64 as two-word arithmetic with umulExtended),
+	## so that the spigot's draw on the device is the twin's. Its parts by
+	## hand. umul64_low(a, b) is the low 64 bits of a product of two 64-bit
+	## words, the wrapping multiply: (0, 3) * (0, 5) = 15, (0, 15); (0,
+	## 2^32 - 1) squared is 2^64 - 2^33 + 1, (0xFFFFFFFE, 1); (1, 0) * (1, 0)
+	## is 2^64, which is 0, (0, 0); (1, 0) * (0, 2) is 2^33, (2, 0); 2^64 - 1
+	## squared is (-1) * (-1) = 1, (0, 1); (2^31, 0) * (0, 2) is 2^64 again,
+	## (0, 0); and the golden gamma 0x9E3779B97F4A7C15 times 3: the low word
+	## 0x7F4A7C15 * 3 = 0x17DDF743F leaves 0x7DDF743F and carries 1, the
+	## high word 0x9E3779B9 * 3 + 1 = 0x1DAA66D2C leaves 0xDAA66D2C:
+	## (3_668_340_012, 2_111_796_287). hash_fold(h, v) is one fold, h = (h ^
+	## v) + gamma and then the SplitMix64 finaliser: from h = 0 the fold of
+	## v is SplitMix64's first output for the seed v, whose published values
+	## are 0xE220A8397B1DCDAF for the seed 0, the words (3_793_791_033,
+	## 2_065_550_767), and 0x910A2DEC89025CC1 for the seed 1,
+	## (2_433_363_436, 2_298_633_409). hash32 folds four values from 0 and
+	## returns the low word: (1, 2, 3, 4) gives 3_946_629_883 and four zeros
+	## 2_865_234_536, the golden values fixed_math_hash32_golden pins for
+	## FixedMath's. Then against FixedMath.hash32 itself: the ten draws of
+	## fixed_math_hash32 (small, negative, the extremes of a 64-bit int and
+	## seed-like values) and 1024 rows of four full 64-bit values, each
+	## built of two draws of the hash, hash32(37, i, 2 * n, 0) << 32 |
+	## hash32(37, i, 2 * n + 1, 0), about half of them negative, so that the
+	## high words, the carry of the gamma's add and the cross products of
+	## the multiplies are all exercised; some rows must have a value with
+	## its top bit set. Break: drop the carry of the gamma's add, leave a
+	## cross product out of the high word, shift the high word's bits into
+	## the low word from the wrong end, swap the finaliser's two multipliers,
+	## or return the high word.
+	var products: Array[PackedInt64Array] = [
+		LiquidMath.umul64_low(0, 3, 0, 5), LiquidMath.umul64_low(0, MASK32, 0, MASK32), LiquidMath.umul64_low(1, 0, 1, 0),
+		LiquidMath.umul64_low(1, 0, 0, 2), LiquidMath.umul64_low(MASK32, MASK32, MASK32, MASK32), LiquidMath.umul64_low(0x80000000, 0, 0, 2),
+		LiquidMath.umul64_low(0x9E3779B9, 0x7F4A7C15, 0, 3),
+	]
+	var expected_products: Array[PackedInt64Array] = [
+		PackedInt64Array([0, 15]), PackedInt64Array([0xFFFFFFFE, 1]), PackedInt64Array([0, 0]), PackedInt64Array([2, 0]),
+		PackedInt64Array([0, 1]), PackedInt64Array([0, 0]), PackedInt64Array([3_668_340_012, 2_111_796_287]),
+	]
+	var folds: Array[PackedInt64Array] = [LiquidMath.hash_fold(0, 0, 0, 0), LiquidMath.hash_fold(0, 0, 0, 1)]
+	var expected_folds: Array[PackedInt64Array] = [PackedInt64Array([3_793_791_033, 2_065_550_767]), PackedInt64Array([2_433_363_436, 2_298_633_409])]
+	var golden: Array[int] = [_hash_words(1, 2, 3, 4), _hash_words(0, 0, 0, 0)]
+	var int_max := (1 << 62) - 1 + (1 << 62)
+	var int_min := -int_max - 1
+	var inputs: Array[int] = [
+		1, 2, 3, 4,
+		-1, 2, 3, 4,
+		1, -2, 3, 4,
+		0, 0, 0, 0,
+		int_min, int_max, -1, 0,
+		42, 0, 0, 0,
+		42, 1, 0, 0,
+		42, 1, 6911, 0,
+		42, 1, 6911, 1,
+		-7, -8, -9, -10,
+	]
+	var mismatches := 0
+	var first := ""
+	for i in range(0, inputs.size(), 4):
+		var want := FixedMath.hash32(inputs[i], inputs[i + 1], inputs[i + 2], inputs[i + 3])
+		var got := _hash_words(inputs[i], inputs[i + 1], inputs[i + 2], inputs[i + 3])
+		if got != want:
+			mismatches += 1
+			if first.is_empty():
+				first = " (first: the draw of %s: got %d, expected %d)" % [str(inputs.slice(i, i + 4)), got, want]
+	var negative_rows := 0
+	for i in range(1024):
+		var values: Array[int] = []
+		for n in range(4):
+			values.append((FixedMath.hash32(37, i, 2 * n, 0) << 32) | FixedMath.hash32(37, i, 2 * n + 1, 0))
+		if values[0] < 0 or values[1] < 0 or values[2] < 0 or values[3] < 0:
+			negative_rows += 1
+		var want := FixedMath.hash32(values[0], values[1], values[2], values[3])
+		var got := _hash_words(values[0], values[1], values[2], values[3])
+		if got != want:
+			mismatches += 1
+			if first.is_empty():
+				first = " (first: hashed row %d, %s: got %d, expected %d)" % [i, str(values), got, want]
+	var ok := (products == expected_products and folds == expected_folds and golden == [3_946_629_883, 2_865_234_536]
+		and mismatches == 0 and negative_rows > 0)
+	var msg := "expected the seven low products %s, the folds of 0 and of 1 from 0 = %s (SplitMix64's first outputs for those seeds), hash32 of (1, 2, 3, 4) and of four zeros = [3946629883, 2865234536], and the ten mixed draws and 1024 hashed rows of four 64-bit values equal to FixedMath.hash32, some rows with a negative value; got %s, %s, %s, %d mismatch(es)%s, %d rows with a negative value" % [
+		str(expected_products), str(expected_folds), str(products), str(folds), str(golden), mismatches, first, negative_rows]
+	return H.result("liquid_math_hash32_matches_fixed_math", ok, msg)
+
+
+static func _test_ambient_energy_matches_cell_world() -> Dictionary:
+	## LiquidMath.ambient_energy_of(amount, density_q, heat_capacity_q,
+	## T_AMBIENT_Q) is CellWorld.ambient_energy_of, the paint law (exact R2),
+	## on the substance table's quanta and on words, the road the GLSL takes
+	## for the energy the spigot's water arrives with (design 6.7; plan Task
+	## 20); thermal_mass_fine is CellWorld.thermal_mass_fine_of the same
+	## way. By hand, with T_AMBIENT_Q = 293 * 2^16 = 19_202_048. Water
+	## (density 2^20, capacity 2^20): the product is 2^40, a full cell's
+	## fine mass (2^20 * 2^40) >> 30 = 2^30 = 1_073_741_824, cap_full 2^40 >>
+	## 20 = 2^20, e_full (2^20 * 19_202_048) >> 22 = 4_800_512, which a full
+	## cell carries; an eighth, 131_072, carries 4_800_512 / 8 = 600_064; the
+	## golden scene's 43_690 has the fine mass 43_690 * 2^10 and carries
+	## 293 * 43_690 / 64 = 12_801_170 / 64 = 200_018 (and 18 over), 43_691
+	## 12_801_463 / 64 = 200_022. Air (1258, 251_658): the product
+	## 316_585_764, fine mass of a full cell 316_585_764 >> 10 = 309_165,
+	## cap_full 316_585_764 >> 20 = 301, e_full (301 * 19_202_048) >> 22 =
+	## 5_779_816_448 >> 22 = 1378; 100_000 quanta have the fine mass
+	## 31_658_576_400_000 >> 30 = 29_484 and carry 1378 * 29_484 / 309_165 =
+	## 40_628_952 / 309_165 = 131 (the cell world's own figures). Mercury
+	## (14_155_776, 34_603): the product 489_832_316_928, fine mass
+	## 478_351_872, cap_full 467_140, e_full (467_140 * 19_202_048) >> 22 =
+	## 2_138_625, an eighth 2_138_625 / 8 = 267_328 (and an eighth over).
+	## Steam (629, 524_288): the product 329_777_152, fine mass 322_048,
+	## cap_full 314, e_full 1437, an eighth 1437 * 40_256 / 322_048 = 179. A
+	## massless substance, density 0 or capacity 0, and the empty id carry
+	## 0. The range row (design B1; core 4.3: a density-capacity product
+	## under 2^42): density 2^22 - 1 = 4_194_303 and capacity 2^20 - 1 =
+	## 1_048_575, the product 4_398_041_268_225 under 2^42 = 4_398_046_511_104:
+	## a full cell's fine mass is 4_398_041_268_225 >> 10 = 4_294_962_176,
+	## above 2^31 and under 2^32, an unsigned word; cap_full 4_194_299,
+	## e_full (4_194_299 * 19_202_048) >> 22 = 19_202_025; a full cell
+	## carries that, and one quantum, fine mass 4_398_041_268_225 >> 30 =
+	## 4095, carries 19_202_025 * 4095 / 4_294_962_176 = 18. Then against
+	## the two the twin has: for every substance of the fixture and the
+	## amounts 0, 1, 43_690, 43_691, 100_000, 131_072 and 2^20 and 256
+	## hashed amounts up to a cell, the value equals CellWorld.
+	## ambient_energy_of and LiqSpigot.ambient_energy, the twin stage's, and
+	## the fine mass CellWorld.thermal_mass_fine_of. The shift is the
+	## spigot's (LiqSpigot.AMBIENT_SHIFT) and the fine scale the cell
+	## world's. Break: shift the triple product by 20, take e_full from the
+	## fine mass, floor the density-capacity product before the amount
+	## multiplies it, or divide before multiplying.
+	var t_ambient := CellWorld.T_AMBIENT_Q
+	var by_hand: Array[int] = [
+		LiquidMath.thermal_mass_fine(FixedMath.FRAC_ONE, 1_048_576, 1_048_576), LiquidMath.ambient_energy_of(FixedMath.FRAC_ONE, 1_048_576, 1_048_576, t_ambient),
+		LiquidMath.ambient_energy_of(131_072, 1_048_576, 1_048_576, t_ambient), LiquidMath.ambient_energy_of(43_690, 1_048_576, 1_048_576, t_ambient),
+		LiquidMath.ambient_energy_of(43_691, 1_048_576, 1_048_576, t_ambient),
+		LiquidMath.thermal_mass_fine(FixedMath.FRAC_ONE, 1258, 251_658), LiquidMath.thermal_mass_fine(100_000, 1258, 251_658),
+		LiquidMath.ambient_energy_of(FixedMath.FRAC_ONE, 1258, 251_658, t_ambient), LiquidMath.ambient_energy_of(100_000, 1258, 251_658, t_ambient),
+		LiquidMath.thermal_mass_fine(FixedMath.FRAC_ONE, 14_155_776, 34_603), LiquidMath.ambient_energy_of(FixedMath.FRAC_ONE, 14_155_776, 34_603, t_ambient),
+		LiquidMath.ambient_energy_of(131_072, 14_155_776, 34_603, t_ambient),
+		LiquidMath.thermal_mass_fine(FixedMath.FRAC_ONE, 629, 524_288), LiquidMath.ambient_energy_of(FixedMath.FRAC_ONE, 629, 524_288, t_ambient),
+		LiquidMath.ambient_energy_of(131_072, 629, 524_288, t_ambient),
+		LiquidMath.ambient_energy_of(131_072, 0, 1_048_576, t_ambient), LiquidMath.ambient_energy_of(131_072, 1_048_576, 0, t_ambient),
+		LiquidMath.ambient_energy_of(131_072, 0, 0, t_ambient),
+		LiquidMath.thermal_mass_fine(FixedMath.FRAC_ONE, 4_194_303, 1_048_575), LiquidMath.thermal_mass_fine(1, 4_194_303, 1_048_575),
+		LiquidMath.ambient_energy_of(FixedMath.FRAC_ONE, 4_194_303, 1_048_575, t_ambient), LiquidMath.ambient_energy_of(1, 4_194_303, 1_048_575, t_ambient),
+	]
+	var expected: Array[int] = [
+		1_073_741_824, 4_800_512, 600_064, 200_018, 200_022,
+		309_165, 29_484, 1378, 131,
+		478_351_872, 2_138_625, 267_328,
+		322_048, 1437, 179,
+		0, 0, 0,
+		4_294_962_176, 4095, 19_202_025, 18,
+	]
+	var props := L.props()
+	var world := CellWorld.new(2, 2)
+	var state := L.state(3, 3)
+	var amounts: Array[int] = [0, 1, 43_690, 43_691, 100_000, LiquidConstants.SPAWN_AMOUNT_Q, FixedMath.FRAC_ONE]
+	for i in range(256):
+		amounts.append(FixedMath.hash32(41, i, 0, 0) % (FixedMath.FRAC_ONE + 1))
+	var mismatches := 0
+	var first := ""
+	var compared := 0
+	for sub in range(props.size()):
+		var density: int = props.density_q[sub]
+		var capacity: int = props.heat_capacity_q[sub]
+		for amount in amounts:
+			compared += 1
+			var got := LiquidMath.ambient_energy_of(amount, density, capacity, t_ambient)
+			var fine := LiquidMath.thermal_mass_fine(amount, density, capacity)
+			if (got != world.ambient_energy_of(amount, sub, props) or got != LiqSpigot.ambient_energy(state, amount, sub)
+					or fine != world.thermal_mass_fine_of(amount, sub, props)):
+				mismatches += 1
+				if first.is_empty():
+					first = " (first: %d of substance %d: got %d with the fine mass %d, the cell world %d with %d, the twin's stage %d)" % [
+						amount, sub, got, fine, world.ambient_energy_of(amount, sub, props), world.thermal_mass_fine_of(amount, sub, props),
+						LiqSpigot.ambient_energy(state, amount, sub)]
+	var ok := (by_hand == expected and mismatches == 0 and compared == 9 * 263 and props.size() == 9
+		and LiquidMath.AMBIENT_SHIFT == LiqSpigot.AMBIENT_SHIFT and LiquidMath.AMBIENT_SHIFT == 22 and LiquidMath.FINE_SHIFT == CellWorld.FINE_SHIFT
+		and t_ambient == 19_202_048)
+	var msg := "expected the fine masses and ambient energies by hand %s (water, air, mercury, steam, three massless rows and the range row at a density-capacity product of 4_398_041_268_225), the %d rows of the fixture's nine ids and 263 amounts equal to CellWorld.ambient_energy_of, LiqSpigot.ambient_energy and CellWorld.thermal_mass_fine_of, the shift 22 the spigot's and the fine scale the cell world's; got %s, %d mismatch(es) in %d rows%s, shifts %d and %d" % [
+		str(expected), 9 * 263, str(by_hand), mismatches, compared, first, LiquidMath.AMBIENT_SHIFT, LiquidMath.FINE_SHIFT]
+	return H.result("liquid_math_ambient_energy_matches_cell_world", ok, msg)
+
+
+static func _test_carry_of_matches_add64() -> Dictionary:
+	## carry_of(was, term) is the carry add64 takes from its low words,
+	## formed after the fact (design B3): a stage that keeps a two-word sum
+	## by atomic adds adds the term to the low word, is handed the word the
+	## add found, and adds this carry to the high word; the sum wrapped
+	## exactly when it is smaller than the word found. (The routine was
+	## liq_p2g's own until plan Task 20, whose stage 15 keeps the escaped
+	## energy the same way.) By hand: 2^32 - 1 found and 1 added wraps to 0,
+	## carry 1; 2^32 - 2 and 1 gives 2^32 - 1, carry 0; 0 and 0, carry 0;
+	## 2^31 and 2^31 wrap to 0, carry 1; 5 and 2^32 - 3 give 2^32 + 2, carry
+	## 1; 1 and 2^32 - 2 give 2^32 - 1, carry 0; and a word read back signed
+	## from a PackedInt32Array is the same pattern, so -1 found (2^32 - 1)
+	## and 1 added carries 1 and -2 and 1 does not. Then 1024 hashed pairs
+	## of words: the carry is the high word of add64(0, was, 0, term), 1
+	## where the low sum passes 2^32 and 0 elsewhere, and both occur. Break:
+	## compare the sum with the term's sign, test with <= (a term of 0
+	## carries), or read the carry of the unwrapped sum.
+	var was: Array[int] = [MASK32, 0xFFFFFFFE, 0, 0x80000000, 5, 1, -1, -2]
+	var term: Array[int] = [1, 1, 0, 0x80000000, 0xFFFFFFFD, 0xFFFFFFFE, 1, 1]
+	var expected: Array[int] = [1, 0, 0, 1, 1, 0, 1, 0]
+	var got: Array[int] = []
+	for i in range(was.size()):
+		got.append(LiquidMath.carry_of(was[i], term[i]))
+	var mismatches := 0
+	var carries := 0
+	for i in range(1024):
+		var a := FixedMath.hash32(43, i, 0, 0)
+		var b := FixedMath.hash32(43, i, 1, 0)
+		var carry := LiquidMath.carry_of(a, b)
+		carries += carry
+		if carry != LiquidMath.add64(0, a, 0, b)[0] or carry != (1 if a + b > MASK32 else 0):
+			mismatches += 1
+	var ok := got == expected and mismatches == 0 and carries > 0 and carries < 1024
+	var msg := "expected the carries %s of the eight rows by hand and 1024 hashed pairs equal to the high word of add64 and to the test of the unwrapped sum, some carrying and some not; got %s, %d mismatch(es), %d of 1024 carrying" % [
+		str(expected), str(got), mismatches, carries]
+	return H.result("liquid_math_carry_of_matches_add64", ok, msg)

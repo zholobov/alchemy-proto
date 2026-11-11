@@ -44,10 +44,10 @@ layout(set = 0, binding = 1, std430) restrict buffer U { int u[]; };
 layout(set = 0, binding = 2, std430) restrict buffer V { int v[]; };
 
 #include "liquid_math.glslinc"
-// include-hash liquid_math.glslinc bd1d870371051814a2e08103b026cce2
+// include-hash liquid_math.glslinc 419d95e2795ff7615a136e2e45e03ba8
 #define LIQUID_GRID_TYPE
 #include "liquid_grid.glslinc"
-// include-hash liquid_grid.glslinc 47e185603e17224be82f110ecd615ff0
+// include-hash liquid_grid.glslinc 52d5323fcb9a20a2a3ff1934d3e78d0e
 
 // LiqExtrapolate.candidate: whether a face between cells of types a and b
 // is one the passes may fill, not kept by stage 4 and with no wall side.

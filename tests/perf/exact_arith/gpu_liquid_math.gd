@@ -23,15 +23,28 @@ extends SceneTree
 ##   (f) add64 on 1024 carry cases: the pinned rows and hashed terms with
 ##       signed high words, the negative-term carry among them (plan Review
 ##       Focus 5)
-##   (h) div_oriented64 (ruling R8 of 2026-11-02; (g) is plan Task 20's
-##       hash32 port) on the pinned two-word rows of test_liquid_math.gd and
-##       1024 hashed numerators of both signs, the GLSL's negation across the
-##       words and udiv64_32 against the twin's native law on the joined value
+##   (g) hash32 (plan Task 20: FixedMath.hash32, the one random source, on
+##       64-bit values held as two words each) with its two parts: umul64_low
+##       on the unit test's pinned products and 1024 hashed pairs of 64-bit
+##       words, hash_fold on SplitMix64's two published outputs and 1024
+##       hashed folds, and hash32 on the golden values, the ten mixed draws
+##       and the 1024 hashed rows of test_liquid_math.gd; hash32's words are
+##       compared with FixedMath.hash32 itself on the joined values
+##   (h) div_oriented64 (ruling R8 of 2026-11-02) on the pinned two-word rows
+##       of test_liquid_math.gd and 1024 hashed numerators of both signs, the
+##       GLSL's negation across the words and udiv64_32 against the twin's
+##       native law on the joined value
 ##   (i) shr64 (in the routines since Task 18's fix round 1, 2026-11-11: the
 ##       stages' two-word shift) on the pinned rows of test_liquid_math.gd and
 ##       its 1024 hashed rows, the high word under 2^s
 ##   (j) mul_shr (the stages' multiply-shift, moved with it) on the pinned
 ##       rows of the same test and its 1024 hashed rows
+##   (k) thermal_mass_fine and ambient_energy_of (plan Task 20: the energy
+##       the spigot's water arrives with) on the unit test's rows by hand
+##       and on the fixture's nine substances at its 263 amounts each
+##   (l) carry_of (the carry of a two-word sum kept by atomic adds, in the
+##       routines since plan Task 20) on the unit test's eight rows and its
+##       1024 hashed pairs
 ## Prints `RESULT liquid_math: <n> of <n> equal | driver <name>`, counting
 ## the words each routine produces; every word is expected equal under both
 ## drivers.
@@ -56,13 +69,21 @@ const OP_MUL64 := 5
 const OP_DIV_ORIENTED64 := 6
 const OP_SHR64 := 7
 const OP_MUL_SHR := 8
+const OP_UMUL64_LOW := 9
+const OP_HASH_FOLD := 10
+const OP_HASH32 := 11
+const OP_THERMAL_MASS_FINE := 12
+const OP_AMBIENT_ENERGY := 13
+const OP_CARRY_OF := 14
 ## The output words each op produces: a quotient and a remainder, a sum or
-## a product as two words, or one quotient or shifted word.
-const WORDS_OF_OP: Array[int] = [2, 1, 1, 1, 2, 2, 1, 1, 1]
+## a product as two words, or one quotient, shifted word, draw, mass,
+## energy or carry.
+const WORDS_OF_OP: Array[int] = [2, 1, 1, 1, 2, 2, 1, 1, 1, 2, 2, 1, 1, 1, 1]
 ## The sections whose line carries a count: (f)'s negative-term carries and
 ## (h)'s negative numerators.
 const SECTION_ADD64 := 5
-const SECTION_DIV64 := 6
+const SECTION_DIV64 := 7
+const H := preload("res://tests/unit/cell_test_helpers.gd")
 const SECTION_NAMES: Array[String] = [
 	"(a) edge set, udiv64_32 and umod64_32",
 	"(b) 4096 hashed pairs, udiv64_32 and umod64_32",
@@ -70,14 +91,18 @@ const SECTION_NAMES: Array[String] = [
 	"(d) div_oriented and mul_div_oriented, mirror rows and 1024 hashed each",
 	"(e) mul64, pinned products and 1024 hashed signed pairs",
 	"(f) add64, 1024 carry cases with signed high words",
+	"(g) hash32 with umul64_low and hash_fold, pinned rows and 1024 hashed rows each",
 	"(h) div_oriented64, pinned two-word rows and 1024 hashed signed numerators",
 	"(i) shr64, pinned rows and 1024 hashed two-word values",
 	"(j) mul_shr, pinned rows and 1024 hashed products",
+	"(k) thermal_mass_fine and ambient_energy_of, rows by hand and the fixture's substances",
+	"(l) carry_of, eight rows by hand and 1024 hashed pairs",
 ]
 
 ## The driver kernel: one row per invocation, op picking the routine, a, b,
-## c and e its inputs as 32-bit patterns, o its two output words. NROWS_TOKEN
-## is replaced by the row count and the #include line by the routines.
+## c and e its inputs as 32-bit patterns (and f, g, h and j the four more
+## hash32 takes), o its two output words. NROWS_TOKEN is replaced by the row
+## count and the #include line by the routines.
 const DRIVER := """#[compute]
 #version 450
 
@@ -88,7 +113,11 @@ layout(set = 0, binding = 1, std430) restrict readonly buffer InA { uint a[]; };
 layout(set = 0, binding = 2, std430) restrict readonly buffer InB { uint b[]; };
 layout(set = 0, binding = 3, std430) restrict readonly buffer InC { uint c[]; };
 layout(set = 0, binding = 4, std430) restrict readonly buffer InE { uint e[]; };
-layout(set = 0, binding = 5, std430) restrict writeonly buffer Out { uint o[]; };
+layout(set = 0, binding = 5, std430) restrict readonly buffer InF { uint f[]; };
+layout(set = 0, binding = 6, std430) restrict readonly buffer InG { uint g[]; };
+layout(set = 0, binding = 7, std430) restrict readonly buffer InH { uint h[]; };
+layout(set = 0, binding = 8, std430) restrict readonly buffer InJ { uint j[]; };
+layout(set = 0, binding = 9, std430) restrict writeonly buffer Out { uint o[]; };
 
 const uint NROWS = NROWS_TOKENu;
 const uint OP_UDIVMOD = 0u;
@@ -100,6 +129,12 @@ const uint OP_MUL64 = 5u;
 const uint OP_DIV_ORIENTED64 = 6u;
 const uint OP_SHR64 = 7u;
 const uint OP_MUL_SHR = 8u;
+const uint OP_UMUL64_LOW = 9u;
+const uint OP_HASH_FOLD = 10u;
+const uint OP_HASH32 = 11u;
+const uint OP_THERMAL_MASS_FINE = 12u;
+const uint OP_AMBIENT_ENERGY = 13u;
+const uint OP_CARRY_OF = 14u;
 
 #include "liquid_math.glslinc"
 
@@ -160,6 +195,30 @@ void main() {
             hi = mul_shr(x, y, z);
             break;
         }
+        case OP_UMUL64_LOW: {
+            umul64_low(x, y, z, w, hi, lo);
+            break;
+        }
+        case OP_HASH_FOLD: {
+            hash_fold(x, y, z, w, hi, lo);
+            break;
+        }
+        case OP_HASH32: {
+            hi = hash32(x, y, z, w, f[i], g[i], h[i], j[i]);
+            break;
+        }
+        case OP_THERMAL_MASS_FINE: {
+            hi = thermal_mass_fine(x, y, z);
+            break;
+        }
+        case OP_AMBIENT_ENERGY: {
+            hi = uint(ambient_energy_of(int(x), int(y), int(z), int(w)));
+            break;
+        }
+        case OP_CARRY_OF: {
+            hi = uint(carry_of(x, y));
+            break;
+        }
     }
     o[i * 2u] = hi;
     o[i * 2u + 1u] = lo;
@@ -173,6 +232,10 @@ var in_a := PackedInt32Array()
 var in_b := PackedInt32Array()
 var in_c := PackedInt32Array()
 var in_e := PackedInt32Array()
+var in_f := PackedInt32Array()
+var in_g := PackedInt32Array()
+var in_h := PackedInt32Array()
+var in_j := PackedInt32Array()
 ## The first row of each section, in order, and the row count after the last.
 var section_starts: Array[int] = []
 ## Rows of section (f) whose terms include a negative one and whose low
@@ -303,6 +366,20 @@ func _row(op: int, x: int, y: int, z: int = 0, w: int = 0) -> void:
 	in_b.append(y)
 	in_c.append(z)
 	in_e.append(w)
+	in_f.append(0)
+	in_g.append(0)
+	in_h.append(0)
+	in_j.append(0)
+
+
+func _hash_row(a: int, b: int, c: int, d: int) -> void:
+	## One hash32 row of four 64-bit values, each as its high and low words.
+	_row(OP_HASH32, a >> 32, a, b >> 32, b)
+	var at := ops.size() - 1
+	in_f[at] = c >> 32
+	in_g[at] = c
+	in_h[at] = d >> 32
+	in_j[at] = d
 
 
 func _begin_section() -> void:
@@ -310,9 +387,9 @@ func _begin_section() -> void:
 
 
 func _build_rows() -> void:
-	## Sections (a) to (j); the hashed draws are the unit test's where it has
-	## them (seeds 7, 11, 29 and 31) and the design's hash elsewhere (exact
-	## P2).
+	## Sections (a) to (l); the hashed draws are the unit test's where it has
+	## them (seeds 7, 11, 29, 31, 37, 41 and 43) and the design's hash
+	## elsewhere (exact P2).
 	# (a) the edge set, with the three inv_rho rows of design B4.
 	_begin_section()
 	var edge_hi: Array[int] = [0, 0, 0, 0, 0x7FFFFFFF, 2, 0xFFFF, 0xFFFFFFFE, 1, 0xFFFF, 16, 16, 16]
@@ -376,6 +453,46 @@ func _build_rows() -> void:
 	for i in range(HASHED):
 		_add_row(_s32(FixedMath.hash32(19, i, 0, 0)) / 4, FixedMath.hash32(19, i, 1, 0),
 			_s32(FixedMath.hash32(19, i, 2, 0)) / 4, FixedMath.hash32(19, i, 3, 0))
+	# (g) hash32 and its parts. umul64_low: the unit test's seven products,
+	# then 1024 pairs of 64-bit words drawn by the hash. hash_fold: the folds
+	# of 0 and of 1 from 0 (SplitMix64's published first outputs), then 1024
+	# hashed folds. hash32: the golden values of fixed_math_hash32_golden, the
+	# ten mixed draws of fixed_math_hash32 and the unit test's 1024 rows of
+	# four full 64-bit values.
+	_begin_section()
+	var low_a_hi: Array[int] = [0, 0, 1, 1, MASK32, 0x80000000, 0x9E3779B9]
+	var low_a_lo: Array[int] = [3, MASK32, 0, 0, MASK32, 0, 0x7F4A7C15]
+	var low_b_hi: Array[int] = [0, 0, 1, 0, MASK32, 0, 0]
+	var low_b_lo: Array[int] = [5, MASK32, 0, 2, MASK32, 2, 3]
+	for i in range(low_a_hi.size()):
+		_row(OP_UMUL64_LOW, low_a_hi[i], low_a_lo[i], low_b_hi[i], low_b_lo[i])
+	for i in range(HASHED):
+		_row(OP_UMUL64_LOW, FixedMath.hash32(47, i, 0, 0), FixedMath.hash32(47, i, 1, 0), FixedMath.hash32(47, i, 2, 0), FixedMath.hash32(47, i, 3, 0))
+	_row(OP_HASH_FOLD, 0, 0, 0, 0)
+	_row(OP_HASH_FOLD, 0, 0, 0, 1)
+	for i in range(HASHED):
+		_row(OP_HASH_FOLD, FixedMath.hash32(53, i, 0, 0), FixedMath.hash32(53, i, 1, 0), FixedMath.hash32(53, i, 2, 0), FixedMath.hash32(53, i, 3, 0))
+	var int_max := (1 << 62) - 1 + (1 << 62)
+	var int_min := -int_max - 1
+	var draws: Array[int] = [
+		1, 2, 3, 4,
+		0, 0, 0, 0,
+		-1, 2, 3, 4,
+		1, -2, 3, 4,
+		int_min, int_max, -1, 0,
+		42, 0, 0, 0,
+		42, 1, 0, 0,
+		42, 1, 6911, 0,
+		42, 1, 6911, 1,
+		-7, -8, -9, -10,
+	]
+	for i in range(0, draws.size(), 4):
+		_hash_row(draws[i], draws[i + 1], draws[i + 2], draws[i + 3])
+	for i in range(HASHED):
+		var values: Array[int] = []
+		for n in range(4):
+			values.append((FixedMath.hash32(37, i, 2 * n, 0) << 32) | FixedMath.hash32(37, i, 2 * n + 1, 0))
+		_hash_row(values[0], values[1], values[2], values[3])
 	# (h) div_oriented64: the pinned two-word rows of the unit test's mirror
 	# test (the normalise face at B3's bound and its mirror, the
 	# floor-by-orientation pair, the borrow-free negations (-1, 0) and (-5,
@@ -426,6 +543,38 @@ func _build_rows() -> void:
 		var b := FixedMath.hash32(31, i, 1, 0) >> 1
 		var least := maxi(1, _bits((a * b) >> 32))
 		_row(OP_MUL_SHR, a, b, least + FixedMath.hash32(31, i, 2, 0) % (32 - least))
+	# (k) thermal_mass_fine and ambient_energy_of: the unit test's rows by
+	# hand (water, air, mercury, steam, the massless ones and the range row
+	# at a density-capacity product just under 2^42), then the fixture's
+	# nine substances at the unit test's 263 amounts each, both routines.
+	_begin_section()
+	var t_ambient := CellWorld.T_AMBIENT_Q
+	var hand: Array[Array] = [[FixedMath.FRAC_ONE, 1_048_576, 1_048_576], [131_072, 1_048_576, 1_048_576], [43_690, 1_048_576, 1_048_576],
+		[43_691, 1_048_576, 1_048_576], [FixedMath.FRAC_ONE, 1258, 251_658], [100_000, 1258, 251_658], [FixedMath.FRAC_ONE, 14_155_776, 34_603],
+		[131_072, 14_155_776, 34_603], [FixedMath.FRAC_ONE, 629, 524_288], [131_072, 629, 524_288], [131_072, 0, 1_048_576],
+		[131_072, 1_048_576, 0], [131_072, 0, 0], [FixedMath.FRAC_ONE, 4_194_303, 1_048_575], [1, 4_194_303, 1_048_575]]
+	for row in hand:
+		var amount: int = row[0]
+		var density: int = row[1]
+		var capacity: int = row[2]
+		_row(OP_THERMAL_MASS_FINE, amount, density, capacity)
+		_row(OP_AMBIENT_ENERGY, amount, density, capacity, t_ambient)
+	var props := H.make_props()
+	var amounts: Array[int] = [0, 1, 43_690, 43_691, 100_000, LiquidConstants.SPAWN_AMOUNT_Q, FixedMath.FRAC_ONE]
+	for i in range(256):
+		amounts.append(FixedMath.hash32(41, i, 0, 0) % (FixedMath.FRAC_ONE + 1))
+	for sub in range(props.size()):
+		for amount in amounts:
+			_row(OP_THERMAL_MASS_FINE, amount, props.density_q[sub], props.heat_capacity_q[sub])
+			_row(OP_AMBIENT_ENERGY, amount, props.density_q[sub], props.heat_capacity_q[sub], t_ambient)
+	# (l) carry_of: the unit test's eight rows, then its 1024 hashed pairs.
+	_begin_section()
+	var was: Array[int] = [MASK32, 0xFFFFFFFE, 0, 0x80000000, 5, 1, MASK32, 0xFFFFFFFE]
+	var term: Array[int] = [1, 1, 0, 0x80000000, 0xFFFFFFFD, 0xFFFFFFFE, 1, 1]
+	for i in range(was.size()):
+		_row(OP_CARRY_OF, was[i], term[i])
+	for i in range(HASHED):
+		_row(OP_CARRY_OF, FixedMath.hash32(43, i, 0, 0), FixedMath.hash32(43, i, 1, 0))
 	section_starts.append(ops.size())
 
 
@@ -457,10 +606,20 @@ func _div64_row(hi: int, lo: int, den: int) -> void:
 	_row(OP_DIV_ORIENTED64, hi, lo, den)
 
 
-func _cpu_words(op: int, x: int, y: int, z: int, w: int) -> PackedInt64Array:
+func _joined(hi: int, lo: int) -> int:
+	## The 64-bit int whose high and low words are the two patterns.
+	return (_u32(hi) << 32) | _u32(lo)
+
+
+func _cpu_words(op: int, row: int) -> PackedInt64Array:
 	## The words LiquidMath gives for one row, as unsigned patterns; the
 	## inputs are read unsigned for the unsigned routines and signed for the
-	## signed ones, as the kernel reads them.
+	## signed ones, as the kernel reads them. hash32's word is FixedMath's
+	## own, on the four 64-bit values the row's eight words join to.
+	var x := in_a[row]
+	var y := in_b[row]
+	var z := in_c[row]
+	var w := in_e[row]
 	match op:
 		OP_UDIVMOD:
 			return PackedInt64Array([LiquidMath.udiv64_32(_u32(x), _u32(y), _u32(z)), LiquidMath.umod64_32(_u32(x), _u32(y), _u32(z))])
@@ -482,6 +641,18 @@ func _cpu_words(op: int, x: int, y: int, z: int, w: int) -> PackedInt64Array:
 			return PackedInt64Array([LiquidMath.shr64(_u32(x), _u32(y), _u32(z))])
 		OP_MUL_SHR:
 			return PackedInt64Array([LiquidMath.mul_shr(_u32(x), _u32(y), _u32(z))])
+		OP_UMUL64_LOW:
+			return LiquidMath.umul64_low(_u32(x), _u32(y), _u32(z), _u32(w))
+		OP_HASH_FOLD:
+			return LiquidMath.hash_fold(_u32(x), _u32(y), _u32(z), _u32(w))
+		OP_HASH32:
+			return PackedInt64Array([FixedMath.hash32(_joined(x, y), _joined(z, w), _joined(in_f[row], in_g[row]), _joined(in_h[row], in_j[row]))])
+		OP_THERMAL_MASS_FINE:
+			return PackedInt64Array([LiquidMath.thermal_mass_fine(_s32(x), _s32(y), _s32(z))])
+		OP_AMBIENT_ENERGY:
+			return PackedInt64Array([LiquidMath.ambient_energy_of(_s32(x), _s32(y), _s32(z), _s32(w))])
+		OP_CARRY_OF:
+			return PackedInt64Array([LiquidMath.carry_of(_u32(x), _u32(y))])
 	return PackedInt64Array()
 
 
@@ -507,12 +678,16 @@ func _probe() -> bool:
 	var buf_b := _buffer(in_b.to_byte_array())
 	var buf_c := _buffer(in_c.to_byte_array())
 	var buf_e := _buffer(in_e.to_byte_array())
+	var buf_f := _buffer(in_f.to_byte_array())
+	var buf_g := _buffer(in_g.to_byte_array())
+	var buf_h := _buffer(in_h.to_byte_array())
+	var buf_j := _buffer(in_j.to_byte_array())
 	var buf_o := _buffer(out_bytes)
-	var uset := _uniform_set(shader, [buf_op, buf_a, buf_b, buf_c, buf_e, buf_o])
+	var uset := _uniform_set(shader, [buf_op, buf_a, buf_b, buf_c, buf_e, buf_f, buf_g, buf_h, buf_j, buf_o])
 	var pipeline := rd.compute_pipeline_create(shader)
 	_run(pipeline, uset, _groups(rows))
 	var got := rd.buffer_get_data(buf_o).to_int32_array()
-	_free_all([uset, pipeline, shader, buf_op, buf_a, buf_b, buf_c, buf_e, buf_o])
+	_free_all([uset, pipeline, shader, buf_op, buf_a, buf_b, buf_c, buf_e, buf_f, buf_g, buf_h, buf_j, buf_o])
 	if got.size() != rows * 2:
 		print("RESULT liquid_math: size mismatch, gpu %d words cpu %d" % [got.size(), rows * 2])
 		return false
@@ -523,7 +698,7 @@ func _probe() -> bool:
 		var section_total := 0
 		var first := ""
 		for i in range(section_starts[s], section_starts[s + 1]):
-			var expected := _cpu_words(ops[i], in_a[i], in_b[i], in_c[i], in_e[i])
+			var expected := _cpu_words(ops[i], i)
 			for k in range(expected.size()):
 				section_total += 1
 				var g := _u32(got[i * 2 + k])

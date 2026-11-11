@@ -48,9 +48,9 @@ layout(set = 0, binding = 0, std430) restrict readonly buffer CellStart { int ce
 layout(set = 0, binding = 1, std430) restrict buffer CellParticles { int cell_particles[]; };
 
 #include "liquid_math.glslinc"
-// include-hash liquid_math.glslinc bd1d870371051814a2e08103b026cce2
+// include-hash liquid_math.glslinc 419d95e2795ff7615a136e2e45e03ba8
 #include "liquid_grid.glslinc"
-// include-hash liquid_grid.glslinc 47e185603e17224be82f110ecd615ff0
+// include-hash liquid_grid.glslinc 52d5323fcb9a20a2a3ff1934d3e78d0e
 
 // Restores the max-heap of the n entries from `first` on, below the entry
 // at `root`, which alone may be smaller than a child of its own: the entry

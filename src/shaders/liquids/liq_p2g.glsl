@@ -27,7 +27,8 @@
 // (a face's vel * weight, a cell's energy, viscosity and mass; B3) takes
 // the term's low word by an atomic add and the term's high word plus the
 // carry by a second one, the carry read from the value the first add
-// returned: 1 when the low word wrapped at that add. However the adds
+// returned (carry_of, the shared routines'): 1 when the low word wrapped at
+// that add. However the adds
 // interleave, the low word passes 2^32 as often as the low terms' total
 // holds it, so the carries add up to the same number and the two words
 // are the 64-bit sum the twin forms through LiquidMath.add64 in index
@@ -64,18 +65,11 @@ layout(set = 0, binding = 21, std430) restrict buffer CellMassLo { int cell_mass
 layout(set = 0, binding = 22, std430) restrict buffer CellMassHi { int cell_mass_hi[]; };
 
 #include "liquid_math.glslinc"
-// include-hash liquid_math.glslinc bd1d870371051814a2e08103b026cce2
+// include-hash liquid_math.glslinc 419d95e2795ff7615a136e2e45e03ba8
 #define LIQUID_GRID_PARTICLES
 #define LIQUID_GRID_SUPPORT
 #include "liquid_grid.glslinc"
-// include-hash liquid_grid.glslinc 47e185603e17224be82f110ecd615ff0
-
-// The carry LiquidMath.add64 takes from its low words, formed after the
-// fact: `was` is the low word an atomic add found and `term` what it
-// added; the sum wrapped exactly when it is smaller than the word found.
-int carry_of(uint was, uint term) {
-    return ((was + term) < was) ? 1 : 0;
-}
+// include-hash liquid_grid.glslinc 52d5323fcb9a20a2a3ff1934d3e78d0e
 
 // LiqP2g.run for particle i: LiqP2g._scatter on each lattice, LiqP2g._add
 // for every face of the stencil that exists, then the cell's sums.

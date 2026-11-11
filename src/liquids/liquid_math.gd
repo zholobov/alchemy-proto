@@ -17,7 +17,14 @@ extends RefCounted
 ## since Task 18's fix round 1): a twin stage shifts a value it holds in
 ## one int natively (ruling R7), the GLSL stage goes through these, and
 ## the two here take the words' road with the range asserted, so that the
-## unit tests and the exactness probe hold the roads equal.
+## unit tests and the exactness probe hold the roads equal. The same holds
+## for the spigot's routines (plan Task 20): umul64_low, hash_fold and
+## hash32 are FixedMath.hash32, the one random source (exact P2), on
+## 64-bit words held as two words each, where FixedMath folds them in one
+## int; thermal_mass_fine and ambient_energy_of are the cell world's
+## functions of those names (CellWorld, on its props; the twin's stage,
+## LiqSpigot, on the substance table) on the words' road; and carry_of is
+## the carry of add64 for a sum a stage keeps by atomic adds.
 ##
 ## Words: a GDScript int is 64 bits, so a 32-bit word is a convention this
 ## file holds and asserts (B1): an unsigned word is in [0, 2^32) and a
@@ -37,6 +44,23 @@ const MASK32 := 0xFFFFFFFF
 const TWO32 := 0x100000000
 const I32_MIN := -0x80000000
 const I32_MAX := 0x7FFFFFFF
+## The scale of the cell world's fine thermal mass (CellWorld.FINE_SHIFT:
+## the triple product of three 2^20 values shifted to 2^30) and the shift
+## of CellWorld.e_ambient, a capacity at FRAC (2^20) times a temperature
+## at TEMP (2^16) to an energy at ENERGY (2^14), 20 + 16 - 14 = 22: the
+## two ambient_energy_of reads beside FixedMath's FRAC_SHIFT, under the
+## names the GLSL declares them by.
+const FINE_SHIFT := CellWorld.FINE_SHIFT
+const AMBIENT_SHIFT := FixedMath.FRAC_SHIFT + FixedMath.TEMP_SHIFT - FixedMath.ENERGY_SHIFT
+## SplitMix64's constants as two words each, high then low (hash_fold):
+## the golden gamma 0x9E3779B97F4A7C15 and the finaliser's two multipliers
+## 0xBF58476D1CE4E5B9 and 0x94D049BB133111EB, FixedMath's three.
+const GAMMA_HI := 0x9E3779B9
+const GAMMA_LO := 0x7F4A7C15
+const MIX_1_HI := 0xBF58476D
+const MIX_1_LO := 0x1CE4E5B9
+const MIX_2_HI := 0x94D049BB
+const MIX_2_LO := 0x133111EB
 
 
 static func fits_i32(v: int) -> bool:
@@ -183,6 +207,17 @@ static func add64(hi_a: int, lo_a: int, hi_b: int, lo_b: int) -> PackedInt32Arra
 	return PackedInt32Array([hi, lo])
 
 
+static func carry_of(was: int, term: int) -> int:
+	## The carry add64 takes from its low words, formed after the fact for
+	## a sum a stage keeps by atomic adds (design B3), the twin of the GLSL
+	## carry_of: `was` is the low word an atomic add found and `term` what
+	## it added (unsigned words in either reading); the sum wrapped exactly
+	## when the wrapped sum is smaller than the word found, add64's own
+	## test, so the result is 1 then and 0 otherwise.
+	var was_w := _uword(was)
+	return 1 if ((was_w + _uword(term)) & MASK32) < was_w else 0
+
+
 static func mul64(a: int, b: int) -> PackedInt32Array:
 	## The signed 64-bit product of two signed words as [hi, lo], the twin
 	## of imulExtended: the product of two words under 2^31 in magnitude is
@@ -217,6 +252,110 @@ static func mul_shr(a: int, b: int, s: int) -> int:
 	## stiffness, shifted by FRAC_SHIFT) go through it on the GPU.
 	var p := _umul_extended(a, b)
 	return shr64(p[0], p[1], s)
+
+
+static func umul64_low(a_hi: int, a_lo: int, b_hi: int, b_lo: int) -> PackedInt64Array:
+	## The low 64 bits of the product of the 64-bit words a = a_hi * 2^32 +
+	## a_lo and b = b_hi * 2^32 + b_lo, as [hi, lo], each an unsigned word:
+	## the product modulo 2^64, the wrapping multiply of FixedMath's 64-bit
+	## ints, the twin of the GLSL umul64_low. a * b = a_lo * b_lo + (a_lo *
+	## b_hi + a_hi * b_lo) * 2^32 + a_hi * b_hi * 2^64; the last term is gone
+	## modulo 2^64, the first is two words (the twin of umulExtended), and of
+	## the two cross products only the low words reach the high word, each a
+	## wrapping product of two words: formed through the two-word product
+	## here, since two words multiplied in one GDScript int would pass 2^63.
+	var p := _umul_extended(a_lo, b_lo)
+	var cross := _umul_extended(a_lo, b_hi)[1] + _umul_extended(a_hi, b_lo)[1]
+	return PackedInt64Array([(p[0] + cross) & MASK32, p[1]])
+
+
+static func hash_fold(h_hi: int, h_lo: int, v_hi: int, v_lo: int) -> PackedInt64Array:
+	## One fold of FixedMath.hash32 on the 64-bit word h = (h_hi, h_lo) with
+	## the value v = (v_hi, v_lo), as [hi, lo], the twin of the GLSL
+	## hash_fold: h = (h ^ v) + the golden gamma, a 64-bit add whose low
+	## words carry into the high (add64's test), then the SplitMix64
+	## finaliser, h = (h ^ (h >>> 30)) * MIX_1, h = (h ^ (h >>> 27)) * MIX_2,
+	## h = h ^ (h >>> 31), each multiply modulo 2^64 (umul64_low). A logical
+	## right shift by s under 32 brings the high word's low s bits down
+	## above the low word's bits that stay and shifts the high word by s;
+	## the low word is formed first, from the high word as it was. Every
+	## word is masked where the GLSL's uint wraps.
+	var x_lo := _uword(h_lo) ^ _uword(v_lo)
+	var s_lo := (x_lo + GAMMA_LO) & MASK32
+	var s_hi := ((_uword(h_hi) ^ _uword(v_hi)) + GAMMA_HI + (1 if s_lo < x_lo else 0)) & MASK32
+	s_lo = s_lo ^ ((s_lo >> 30) | ((s_hi << 2) & MASK32))
+	s_hi = s_hi ^ (s_hi >> 30)
+	var m := umul64_low(s_hi, s_lo, MIX_1_HI, MIX_1_LO)
+	var m_lo := m[1] ^ ((m[1] >> 27) | ((m[0] << 5) & MASK32))
+	var m_hi := m[0] ^ (m[0] >> 27)
+	var f := umul64_low(m_hi, m_lo, MIX_2_HI, MIX_2_LO)
+	return PackedInt64Array([f[0] ^ (f[0] >> 31), f[1] ^ ((f[1] >> 31) | ((f[0] << 1) & MASK32))])
+
+
+static func hash32(a_hi: int, a_lo: int, b_hi: int, b_lo: int, c_hi: int, c_lo: int, d_hi: int, d_lo: int) -> int:
+	## FixedMath.hash32(a, b, c, d), the stateless random source of design
+	## P2, for four 64-bit values given as two words each (unsigned words in
+	## either reading), the twin of the GLSL hash32: h starts at 0 and folds
+	## a, b, c and d in turn (hash_fold); the result is the low word of h, a
+	## non-negative 32-bit value. liquid_math_hash32_matches_fixed_math
+	## holds it to FixedMath's on the same values.
+	var h := hash_fold(0, 0, a_hi, a_lo)
+	h = hash_fold(h[0], h[1], b_hi, b_lo)
+	h = hash_fold(h[0], h[1], c_hi, c_lo)
+	h = hash_fold(h[0], h[1], d_hi, d_lo)
+	return h[1]
+
+
+static func thermal_mass_fine(amount: int, density: int, capacity: int) -> int:
+	## CellWorld.thermal_mass_fine_of on the substance table's quanta (the
+	## twin stage's LiqSpigot.fine), the twin of the GLSL thermal_mass_fine:
+	## (amount * density * capacity) >> FINE_SHIFT, the triple product of
+	## three 2^20 values shifted to 2^30, a floor of a non-negative value
+	## (B5), for an amount, a density_q and a heat_capacity_q that are
+	## non-negative signed words (asserted). density * capacity is two
+	## words; times amount it is the product of amount and its low word, two
+	## words, with amount times its high word added to the high word. The
+	## data's bounds (core 4.3: a density-capacity product under 2^42; a
+	## particle's amount is at most a cell, 2^20) keep the triple product
+	## under 2^62, so its high word is under 2^FINE_SHIFT and the shifted
+	## value fits a word: asserted on the high word before it is masked,
+	## since a wrap there is the one the GPU would suffer in silence.
+	assert(amount >= 0 and amount <= I32_MAX and density >= 0 and density <= I32_MAX and capacity >= 0 and capacity <= I32_MAX,
+		"LiquidMath.thermal_mass_fine: an operand is not a non-negative signed word")
+	var dc := _umul_extended(density, capacity)
+	var p := _umul_extended(amount, dc[1])
+	var hi := p[0] + amount * dc[0]
+	assert(hi >> FINE_SHIFT == 0, "LiquidMath.thermal_mass_fine: the fine thermal mass does not fit a word (amount * density * capacity >= 2^62)")
+	return shr64(hi, p[1], FINE_SHIFT)
+
+
+static func ambient_energy_of(amount: int, density: int, capacity: int, t_ambient_q: int) -> int:
+	## CellWorld.ambient_energy_of on the substance table's quanta (the twin
+	## stage's LiqSpigot.ambient_energy; exact R2, the paint law), the twin
+	## of the GLSL ambient_energy_of: the energy `amount` of a substance of
+	## density_q `density` and heat_capacity_q `capacity` carries when it
+	## enters at the ambient temperature t_ambient_q (CellWorld.T_AMBIENT_Q),
+	## the fine proportion of a full cell's figure:
+	##   fine_full = thermal_mass_fine(FRAC_ONE, ..)       a full cell at 2^30
+	##   cap_full  = (density * capacity) >> FRAC_SHIFT     CellWorld.thermal_mass_of a full cell
+	##   e_full    = (cap_full * t_ambient_q) >> AMBIENT_SHIFT   CellWorld.e_ambient
+	##   e         = e_full * thermal_mass_fine(amount, ..) / fine_full, a floor
+	## and 0 for a massless substance (fine_full 0, the cell world's
+	## branch). By the data's bounds cap_full is under 2^22 and e_full under
+	## 2^25 (shr64 and mul_shr assert that each fits its word); the last
+	## product is two words divided through mul_div_u, whose quotient, at
+	## most e_full for an amount of at most a cell, is asserted to fit a
+	## word there and a signed word here, since a particle's energy is one.
+	assert(t_ambient_q >= 0 and t_ambient_q <= I32_MAX, "LiquidMath.ambient_energy_of: the temperature is not a non-negative signed word")
+	var fine_full := thermal_mass_fine(FixedMath.FRAC_ONE, density, capacity)
+	if fine_full == 0:
+		return 0
+	var dc := _umul_extended(density, capacity)
+	var cap_full := shr64(dc[0], dc[1], FixedMath.FRAC_SHIFT)
+	var e_full := mul_shr(cap_full, t_ambient_q, AMBIENT_SHIFT)
+	var energy := mul_div_u(e_full, thermal_mass_fine(amount, density, capacity), fine_full)
+	assert(fits_i32(energy), "LiquidMath.ambient_energy_of: the energy does not fit a signed word")
+	return energy
 
 
 static func to_i64(hi: int, lo: int) -> int:
