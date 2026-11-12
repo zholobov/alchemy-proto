@@ -11,8 +11,10 @@ extends RefCounted
 ## rows run as they stand, the two-word sums and their 96-round quotient,
 ## the compaction by blocks, the spawns by a count, the merge that scans
 ## on, the splits counted, summed and made) equal the twin's apply, in
-## whichever order the cells or the items are taken, and that the crowd's
-## cases, which the windowed parity times, are what their names say. The
+## whichever order the cells or the items are taken, SET_ENERGY's
+## quotient past 63 bits among them (a cell at the portion's bound;
+## rulings R65 and R135 of 2026-11-12), and that the crowd's cases,
+## which the windowed parity times, are what their names say. The
 ## stages themselves against the twin are the windowed parity's
 ## (tests/integration/liquids/test_liquid_parity_apply.gd). Every expected
 ## value is an integer, a bool or a string compared by equality, derived
@@ -35,6 +37,7 @@ static func run_tests() -> Array:
 		_test_wide_quotient(),
 		_test_states_run_on_the_twin(),
 		_test_pack_is_the_twins_apply(),
+		_test_pack_set_energy_past_63_bits(),
 		_test_pack_on_drawn_states(),
 		_test_crowd_cases_shape(),
 	]
@@ -292,6 +295,115 @@ static func _test_pack_is_the_twins_apply() -> Dictionary:
 	var msg := "expected the device's form of each case's stage to leave the twin's state, count and wake, 60 comparisons, nothing logged; got %d compared, %d wrong%s%s, logged %s" % [
 		compared, wrong.size(), "" if wrong.is_empty() else ": ", "; ".join(wrong.slice(0, 4)), str(logged.slice(0, 3))]
 	return H.result("apply_pack_is_the_twins_apply", ok, msg)
+
+
+static func _dense_state() -> LiquidState:
+	## The cell of apply_set_energy_past_63_bits (test_liquid_boundary.gd):
+	## a 5x4 state over the fixture's substances and a ninth, Dense (density
+	## 1_999_999 ppm by heat capacity 2_000_000 ppm, the registry's
+	## ceiling: quanta 2_097_150 and 2^21), with thirty-three Dense
+	## particles in cell (1, 1) = 6, thirty-one of FRAC_ONE, one of FRAC_ONE
+	## / 2 and one of FRAC_ONE / 2 + 7, seven quanta past the portion's
+	## bound; the lists built.
+	var p := H.make_props()
+	var dense := p.add_ppm("Dense", SubstanceDef.Phase.LIQUID, 1_999_999, 2_000_000, 600_000, 1_000_000, Color.WHITE, 1_000_000, 300_000)
+	var s := LiquidState.new(5, 4, p.size())
+	s.set_substance_table(p)
+	var amounts: Array[int] = []
+	for _k in range(31):
+		amounts.append(ONE)
+	amounts.append_array([ONE / 2, ONE / 2 + 7])
+	for amount in amounts:
+		L.add(s, FixedMath.POS_ONE + FixedMath.POS_ONE / 2, FixedMath.POS_ONE + FixedMath.POS_ONE / 2, 0, 0, dense, LIQUID, amount, 0)
+	LiqCellLists.run(s)
+	return s
+
+
+static func _energies(s: LiquidState) -> Array[int]:
+	## Every live particle's energy, in index order.
+	var energies: Array[int] = []
+	for i in range(s.live):
+		energies.append(s.particle(i, LiquidConstants.W_ENERGY))
+	return energies
+
+
+static func _test_pack_set_energy_past_63_bits() -> Dictionary:
+	## The device's form of SET_ENERGY and the twin's partition are one
+	## where the figure times a particle's fine mass passes 63 bits
+	## (design 7.3, exact R2; rulings R65 and R135 of 2026-11-12). The form
+	## divides a two-word energy by the two-word mass sum in 96 rounds
+	## (LiquidApplyPack.set_energy_edit: liq_apply.glsl's road, whose
+	## header took the product to stay under 2^63); the twin divides by
+	## FixedMath.mul_div_wide, where its 64-bit product wrapped. The cell
+	## of _dense_state: a full particle's fine mass is 4_294_963_200 (an
+	## unsigned word, 4096 under 2^32), the half's 2_147_481_600, the
+	## last's 2_147_510_271, their sum over the thirty-three
+	## 137_438_851_071 (31 * 2^32 + 4_294_864_895, two words). Four
+	## figures, each with [the energy of index 0, which takes the
+	## remainder, of a full particle, of the half, of the last]:
+	##   2_147_485_696   the last whose product with a full particle's
+	##                   mass fits 63 bits: 67_108_915, 67_108_914,
+	##                   33_554_457, 33_554_904 (remainder 1)
+	##   2_147_485_697   the first past it: 67_108_915, 67_108_914,
+	##                   33_554_457, 33_554_905 (remainder 1)
+	##   4_194_312_345   a cell at the bound at 2000 degrees and 12_345
+	##                   more: 131_072_248, 131_072_233, 65_536_116,
+	##                   65_536_991 (remainder 15)
+	##   20_971_500_000  the cell at the 10_000-degree ceiling, a figure
+	##                   of two words (4 * 2^32 + 3_791_630_816) whose
+	##                   product with a full particle's mass has 67 bits,
+	##                   so the form's third word is in use: floors
+	##                   655_359_238, 327_679_619 and 327_683_993, which
+	##                   with thirty-one of the first leave 10, so
+	##                   655_359_248, 655_359_238, 327_679_619, 327_683_993
+	## The first three rows are apply_set_energy_past_63_bits' by hand;
+	## the fourth's floors are put to the independent big-number model
+	## (BigIntHelpers.floors_to). For each figure the form's energies
+	## equal the twin's, particle for particle, both sum to the figure,
+	## and nothing is logged. Break: FixedMath.mul_div in the twin's share
+	## (the three figures past 63 bits part from the form), or a form
+	## that drops the product's third word (the fourth).
+	var rows: Array[Array] = [
+		[2_147_485_696, 67_108_915, 67_108_914, 33_554_457, 33_554_904],
+		[2_147_485_697, 67_108_915, 67_108_914, 33_554_457, 33_554_905],
+		[4_194_312_345, 131_072_248, 131_072_233, 65_536_116, 65_536_991],
+		[20_971_500_000, 655_359_248, 655_359_238, 327_679_619, 327_683_993],
+	]
+	var masses: Array[int] = [4_294_963_200, 2_147_481_600, 2_147_510_271]
+	var total := 31 * masses[0] + masses[1] + masses[2]
+	var counter := ErrorCounter.new()
+	OS.add_logger(counter)
+	var wrong := PackedStringArray()
+	for row in rows:
+		var figure: int = row[0]
+		var twin := _dense_state()
+		var edits := LiquidEdits.new()
+		edits.add_set_energy(6, figure)
+		LiqApply.run(twin, edits)
+		var packed := _dense_state()
+		LiquidApplyPack.set_energy_edit(packed, LiquidApplyPack.run_of(packed, 6), figure & LiquidMath.MASK32, (figure >> 32) & LiquidMath.MASK32)
+		var of_twin := _energies(twin)
+		var of_form := _energies(packed)
+		var read: Array[int] = [of_twin[0], of_twin[1], of_twin[31], of_twin[32]]
+		var sum_twin := 0
+		var sum_form := 0
+		for k in range(of_twin.size()):
+			sum_twin += of_twin[k]
+			sum_form += of_form[k]
+		if of_form != of_twin:
+			wrong.append("figure %d: the form leaves %s, the twin %s" % [figure, str(of_form), str(of_twin)])
+		if read != row.slice(1) or sum_twin != figure or sum_form != figure:
+			wrong.append("figure %d: expected [index 0, a full particle, the half, the last] %s summing to the figure, got %s, sums %d and %d" % [
+				figure, str(row.slice(1)), str(read), sum_twin, sum_form])
+	var logged := counter.logged()
+	OS.remove_logger(counter)
+	var modelled := (BigIntHelpers.floors_to([20_971_500_000, masses[0]], total, 655_359_238)
+		and BigIntHelpers.floors_to([20_971_500_000, masses[1]], total, 327_679_619)
+		and BigIntHelpers.floors_to([20_971_500_000, masses[2]], total, 327_683_993))
+	var ok := wrong.is_empty() and logged.is_empty() and modelled and total == 137_438_851_071 and _dense_state().live == 33
+	var msg := "expected the device's form of SET_ENERGY and the twin's partition to leave the same energies over the 33 particles for the four figures [figure, index 0, a full particle, the half, the last] = %s, each summing to its figure, the fourth's floors held by the big-number model, nothing logged; got %d wrong: %s; modelled %s; logged %s" % [
+		str(rows), wrong.size(), "; ".join(wrong), str(modelled), str(logged.slice(0, 3))]
+	return H.result("apply_pack_set_energy_past_63_bits", ok, msg)
 
 
 static func _draw(n: int, k: int, modulus: int) -> int:

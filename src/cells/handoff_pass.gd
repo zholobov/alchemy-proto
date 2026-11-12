@@ -171,14 +171,16 @@ static func _rest(world: CellWorld, props: CellProps, bridge: LiquidBridge, read
 	## walk. The draft law (R56), over the slots in order with a running
 	## load from 0:
 	##   rho_own == 0 or density_q[sub] > rho_own      the portion rests
-	##   mass = amount * density_q[sub]                raw: FRAC * FRAC, under 2^25 * 2^31 = 2^56
+	##   mass = amount * density_q[sub]                raw: FRAC * FRAC, at most 2^25 * 2^26 = 2^51
 	##   running + mass <= M                           it stays liquid-owned, queues nothing, and
 	##                                                 running takes its mass
 	##   else                                          the whole portion rests
-	## An amount is a merge sum of the bridge, under 2^25 quanta
-	## (LiquidState.merge_amount: a cell's amount for a tick). running is at
-	## most M when a mass is added to it and M is under 2^59
-	## (CellWorld.carrier_mass), so the sum stays under 2^60 (D4); nothing
+	## An amount is a liquid portion, a merge sum of the bridge, at most
+	## CellWorld.PORTION_MAX_Q = 2^25 quanta by the stated bound (rulings
+	## R65 and R135 of 2026-11-12), and the density_q of a substance a
+	## solver carries is under 2^26 (LiquidTableRange). running is at most
+	## M when a mass is added to it and M is under 2^54
+	## (CellWorld.carrier_mass), so the sum stays under 2^55 (D4); nothing
 	## is divided. A dense portion and a rested one are no part of the load.
 	## move_owner never refuses; it compacts the cell only when it merges,
 	## and no slot index is held across that: the scan then starts over and
@@ -283,9 +285,10 @@ static func _float_offer(world: CellWorld, props: CellProps, c: int, rho_c: int,
 	##   L = Σ amount * density_q                      over c's sediment portions no denser than rho_c
 	## A powder without density weighs nothing and is offered whole (nothing
 	## is divided by it). M and L are sums of raw products over c's
-	## liquid-owned portions, the amounts under 2^28 together and a
-	## density_q under 2^31 (CellWorld.carrier_mass's bound), so each is
-	## under 2^59 and their difference within 2^59 either way (D4). The
+	## liquid-owned portions, the amounts under 2^28 together (six
+	## portions at their bound) and a density_q under 2^26
+	## (CellWorld.carrier_mass's bound), so each is under 2^54 and their
+	## difference within 2^54 either way (D4). The
 	## dividend is not negative and the divisor rho_p at least 1, so the
 	## quotient is the floor: the largest amount whose mass fits the spare.
 	## c is asked once in a run (it is the cell above one cell, and a cell

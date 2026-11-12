@@ -207,10 +207,14 @@ var spigot_energy := 0
 ## substance per kind, at merge_index(cell, substance, kind) = (cell *
 ## sub_cap + substance) * MERGE_KINDS + kind (the three kinds KIND_LIQUID,
 ## KIND_GAS, KIND_SEDIMENT, 0 to 2), the amount sum (FRAC_ONE, one word: a
-## cell's amount for a tick, under 2^25), the energy sum as two words (B3:
-## a cell's energy may pass 2^32 for a tick of overfill), the particle
-## count, and the solute sums, the first-seen solute ids merge_solute_a and
-## merge_solute_b with the amount sums of the particles carrying each.
+## liquid portion, whose stated bound is CellWorld.PORTION_MAX_Q, 2^25
+## quanta; a sum above the bound is kept whole, for the bridge's build to
+## report, and the word itself holds 2^31, where the store's assert
+## stands; rulings R65 and R135 of 2026-11-12), the energy sum as two
+## words (B3: a portion's energy passes 2^32 well inside the bound), the
+## particle count, and the solute sums, the first-seen solute ids
+## merge_solute_a and merge_solute_b with the amount sums of the
+## particles carrying each.
 ## LiqMerge zeroes the scratch at its start (a readback may follow a
 ## readback with no substep between, design 6.4), scatters every live
 ## particle into it (the GPU's atomic adds, exact S4) and compacts each

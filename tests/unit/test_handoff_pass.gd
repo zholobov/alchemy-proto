@@ -100,6 +100,7 @@ static func run_tests() -> Array:
 		_test_sediment_light_grain_stays(),
 		_test_rest_draft_boundary(),
 		_test_rest_running_load(),
+		_test_rest_at_the_portion_bound(),
 		_test_rest_restart_after_merge(),
 		_test_sediment_rest_marks_and_keeps_energy(),
 		_test_sediment_off_grid_bottom_rests(),
@@ -874,6 +875,48 @@ static func _test_rest_running_load() -> Dictionary:
 		+ "got %s and the wrong rows: %s") % [str(measures_want), str(measures), "; ".join(wrong)]
 	return H.result("handoff_rest_running_load", ok, msg)
 
+
+
+static func _test_rest_at_the_portion_bound() -> Dictionary:
+	## The draft law's raw masses at the portion's bound (exact design
+	## 4.4, T3; rulings R65 and R135 of the liquids plan's ledger): every
+	## portion here holds CellWorld.PORTION_MAX_Q = 2^25 quanta, and the
+	## products amount * density_q, their running sum and the carrier
+	## mass stay far inside 64 bits (a density_q a solver's table admits
+	## is under 2^26, so a mass is under 2^51 and a cell's six under
+	## 2^54). The cell of _rest_of, at rest over the floor wall. (a) Water
+	## and ash: the carrier mass M = 2^25 * 2^20 = 2^45 =
+	## 35_184_372_088_832; the ash weighs 2^25 * 524_288 = 2^44 =
+	## 17_592_186_044_416, under M: it stays, no remove. (b) Water, ash and
+	## silt (density_q 2^20, water's): the ash's 2^44 fits and takes the
+	## running load there; the silt weighs 2^45, and 2^44 + 2^45 is over
+	## M: the silt rests whole, a remove of 33_554_432 of 33_554_432. (c)
+	## Water and sand: the sand is denser than the water and rests whole.
+	## (d) Mercury and sand: M = 2^25 * 14_155_776 = 474_989_023_199_232;
+	## the sand, light in mercury, weighs 2^25 * 2_621_440 =
+	## 87_960_930_222_080, under M: it stays.
+	## Break: form a mass in a word of 32 bits, or shift it down before the
+	## comparison.
+	var p := _boundary_props()
+	var bound := CellWorld.PORTION_MAX_Q
+	var cases: Array = [
+		["ash in water", [H.WATER, bound, H.ASH, bound], [H.WATER, bound, LIQUID, H.ASH, bound, LIQUID], []],
+		["ash and silt in water", [H.WATER, bound, H.ASH, bound, SILT, bound],
+			[H.WATER, bound, LIQUID, H.ASH, bound, LIQUID, SILT, bound, POWDER], [SILT, bound]],
+		["sand in water", [H.WATER, bound, H.SAND, bound], [H.WATER, bound, LIQUID, H.SAND, bound, POWDER], [H.SAND, bound]],
+		["sand in mercury", [H.MERCURY, bound, H.SAND, bound], [H.MERCURY, bound, LIQUID, H.SAND, bound, LIQUID], []],
+	]
+	var wrong := PackedStringArray()
+	for row: Array in cases:
+		var got := _rest_of(p, row[1])
+		var want := _rest_row(row[2], row[3])
+		if got != want:
+			wrong.append("%s: expected %s, got %s" % [row[0], str(want), str(got)])
+	var masses: Array[int] = [bound * p.density_q[H.WATER], bound * p.density_q[H.ASH], bound * p.density_q[H.MERCURY], bound * p.density_q[H.SAND]]
+	var ok := bound == 33_554_432 and masses == [35_184_372_088_832, 17_592_186_044_416, 474_989_023_199_232, 87_960_930_222_080] and wrong.is_empty()
+	var msg := "expected the raw masses of 33554432 quanta of [water, ash, mercury, sand] = [35184372088832, 17592186044416, 474989023199232, 87960930222080] and the four cells' rows [the slots, -1, the removes, -1, the mark, the hash kept] as written; got %s and the wrong rows: %s" % [
+		str(masses), "; ".join(wrong)]
+	return H.result("handoff_rest_at_the_portion_bound", ok, msg)
 
 static func _test_rest_restart_after_merge() -> Dictionary:
 	## R56 with R53: when a resting portion merges into the cell's powder

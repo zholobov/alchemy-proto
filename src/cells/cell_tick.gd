@@ -582,9 +582,11 @@ func _spigot_of_tick() -> Dictionary:
 	##   fine(ONE) = P >> 10                        at least (P / 2^10) * (1 - 2^-10) when cap >= 1
 	## (cap 0 gives no energy at all; cap >= 1 means P >= 2^20, so P / 2^10
 	## is at least 2^10 and its floor loses under a 2^-10 part). A term is
-	## then at most cap * T_AMBIENT_Q * a_i / (2^42 * (1 - 2^-10)). The
-	## registry's ceiling keeps P under 2^42 for room-taking matter (exact
-	## design 4.3, enforced over the registry by substance_energy_ceiling),
+	## then at most cap * T_AMBIENT_Q * a_i / (2^42 * (1 - 2^-10)). P is
+	## under 2^42 for every substance a solver carries (exact design 4.3:
+	## LiquidTableRange refuses a table that holds one at or past it where
+	## the solver takes the table, and substance_energy_ceiling holds the
+	## registry to it; rulings R65, R109 and R135 of 2026-11-12),
 	## so cap is under 2^22 and a tick's sum under T_AMBIENT_Q * (1 + 2^-9)
 	## = 19_239_552, under a hundredth of a signed word's 2^31. And the
 	## spigot adds nothing past the room the tick's requests leave in the
@@ -592,9 +594,15 @@ func _spigot_of_tick() -> Dictionary:
 	## of sediment into a full cell for one; the figure is then 0.
 	##
 	## What the law does not bound is what the solver itself then piles
-	## into a cell (ruling R65's item): liquid flows, a stream lands on a
-	## pool, and the density correction relieves a crowded cell over
-	## substeps and is no ceiling. The boundary's merge adds no lump to
+	## into a cell: liquid flows, a stream lands on a pool, and the density
+	## correction relieves a crowded cell over substeps and is no ceiling
+	## (7.75 cells of water stood in one cell under a stream of a cell a
+	## tick). No law holds a cell's fill; what does is the redesign of the
+	## settling laws' to say. What is stated is the bound up to which the
+	## arithmetic of a liquid portion is exact, CellWorld.PORTION_MAX_Q,
+	## 32 cells (rulings R65 and R135 of 2026-11-12), and a portion above
+	## it is reported by the bridge's build in the tick's messages, whole
+	## and with its books kept. The boundary's merge adds no lump to
 	## that: it joins a crowded cell's particles only up to the spawn
 	## amount, an eighth of a cell (rulings R75 and R78), so a particle
 	## the spigot or the merge made carries at most that much fill from

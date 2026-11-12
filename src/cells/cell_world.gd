@@ -49,6 +49,27 @@ const R_MIN_Q := FixedMath.FRAC_ONE / 20
 ## nothing). The coarse thermal_mass stays for capacity, tau, temperature and
 ## the burner and boundary targets.
 const FINE_SHIFT := 30
+## The low FINE_SHIFT bits of a density-capacity product, the half of it
+## thermal_mass_fine_of multiplies apart.
+const FINE_MASK := (1 << FINE_SHIFT) - 1
+## The bound on a liquid portion, stated once (rulings R65 and R135 of the
+## liquids plan's ledger, 2026-11-12; exact design 4.3 and 4.4, liquids
+## design 4 and 7.4): 32 cells, 2^25 quanta, the most one OWNER_LIQUID
+## portion, one substance of one cell, is taken to hold. A liquid portion
+## is the solver's merge sum of one key (LiqMerge), entered by the
+## bridge's build. It is no law of the physics: nothing holds a cell's
+## fill under it, and what should is the redesign of the settling laws'
+## to say (the most a run has shown is 8_126_465 quanta, 7.75 cells,
+## under a stream of a cell a tick). It is the amount up to which every
+## line of arithmetic that takes a liquid portion is exact, for every
+## substance a solver's table admits (LiquidTableRange, asked where a
+## solver takes its table): the fine and the coarse thermal mass, the
+## energy's share, the temperature, the conduction clamp, the raw masses
+## of the draft law, the cell's mass in the solver. A portion above it is
+## not cut and not lost: the bridge's build reports it in the tick's
+## messages, once a tick, and the lines that hold a portion in a word (the
+## merge's sum, a remove's operands) go on to the word's 2^31.
+const PORTION_MAX_Q := 32 * FixedMath.FRAC_ONE
 
 var width: int
 var height: int
@@ -396,9 +417,10 @@ func carrier_amount(cell: int, props: CellProps) -> int:
 	## pass's sink gate (R63) read against LIQ_MIN_Q, so the gates and the
 	## measure read the same portions;
 	## sediment, bubbles, dissolved portions and other owners' matter are no
-	## part of it. Each of its portions is a merge sum of the bridge, under
-	## 2^25 quanta (LiquidState.merge_amount: a cell's amount for a tick),
-	## and a cell has at most SLOTS portions: under 2^28.
+	## part of it. Each of its portions is a liquid portion, a merge sum of
+	## the bridge, at most PORTION_MAX_Q = 2^25 quanta (the bound, which the
+	## build reports a portion above), and a cell has at most SLOTS
+	## portions: under 2^28.
 	var a := 0
 	var base := cell * SLOTS
 	for s in range(count[cell]):
@@ -413,10 +435,12 @@ func carrier_mass(cell: int, props: CellProps) -> int:
 	## mass of the cell's liquid, Σ amount * density_q over the portions
 	## carrier_amount sums. It is liquid_density's dividend and what the
 	## draft law weighs a float load against (ruling R56). The amounts sum
-	## under 2^28 quanta (carrier_amount) and a density_q fits a signed
-	## word, under 2^31 (LiquidState.set_substance_table asserts it of every
-	## substance in the table a solver carries; mercury is under 2^24), so
-	## the summed products stay under 2^59 (D4).
+	## under 2^28 quanta (carrier_amount) and the density_q of a substance
+	## a solver carries is under 2^26 (LiquidTableRange, where a solver
+	## takes its table: a portion at the bound weighs inside a signed word,
+	## 32 * density_q under 2^31; mercury is under 2^24), so the summed
+	## products stay under 2^54 (D4), and past the bound they hold while
+	## they stay under 2^63.
 	var m := 0
 	var base := cell * SLOTS
 	for s in range(count[cell]):
@@ -436,7 +460,7 @@ func liquid_density(cell: int, props: CellProps) -> int:
 	## of the liquids' densities, so it does not depend on the fill (clear
 	## water reads 1_048_576 at any amount), and sediment, bubbles,
 	## dissolved portions and other owners' matter are no part of it. The
-	## dividend's bound is carrier_mass's, under 2^59 (D4).
+	## dividend's bound is carrier_mass's, under 2^54 (D4).
 	var a := carrier_amount(cell, props)
 	if a == 0:
 		return 0
@@ -492,6 +516,10 @@ func room_taking_density(cell: int, props: CellProps) -> int:
 func mass_of(amt: int, sub: int, props: CellProps) -> int:
 	## (amt * density_q[sub]) >> FRAC_SHIFT: a FRAC amount times a FRAC density
 	## is a 2^40 product, shifted back to the FRAC scale, floor (4.3's mass_q).
+	## The product stays in 64 bits for any amount a word holds, 2^31,
+	## times any density_q a word holds: a liquid portion at its bound,
+	## PORTION_MAX_Q = 2^25, of the densest substance a solver's table
+	## admits (under 2^26) is a product under 2^51 and a mass under 2^31.
 	return (amt * props.density_q[sub]) >> FixedMath.FRAC_SHIFT
 
 
@@ -516,22 +544,41 @@ func thermal_mass(cell: int, props: CellProps) -> int:
 func thermal_mass_of(amt: int, sub: int, props: CellProps) -> int:
 	## The same chain for one portion: (mass_of(amt, sub) * heat_capacity_q[sub])
 	## >> FRAC_SHIFT, the FRAC mass times the FRAC heat capacity shifted back
-	## to the FRAC scale, floor.
+	## to the FRAC scale, floor. The second product is at most amt *
+	## density_q * heat_capacity_q / 2^20: with the density-capacity product
+	## under 2^42 (design 4.3) it is under 2^47 for a liquid portion at its
+	## bound, 2^25 quanta, and under 2^53 for the 2^31 quanta a word holds;
+	## the result is under 2^27 at the bound.
 	return (mass_of(amt, sub, props) * props.heat_capacity_q[sub]) >> FixedMath.FRAC_SHIFT
 
 
 func thermal_mass_fine_of(amt: int, sub: int, props: CellProps) -> int:
 	## FINE scale (2^30): (amt * density_q[sub] * heat_capacity_q[sub]) >>
 	## FINE_SHIFT, the triple product of three 2^20 values shifted to 2^30,
-	## floor: one full cell of water is 2^30, of air 309_165. The product
-	## stays in 64 bits on two bounds the data meets (design 4.3, enforced
-	## over the registry by substance_energy_ceiling): a gas may reach 2048
-	## cells, 2^31 quanta, in one cell, so density_q * heat_capacity_q stays
+	## floor: one full cell of water is 2^30, of air 309_165. The triple
+	## product is not formed in one word (rulings R65 and R135 of the
+	## liquids plan's ledger, 2026-11-12: a liquid portion may hold
+	## PORTION_MAX_Q, 2^25 quanta, where the 64-bit product wrapped from
+	## eight cells of water, 2^23 quanta against its 2^40, and from two
+	## cells of a substance at the data's bound). With P = density_q *
+	## heat_capacity_q split at the shift, P = hi * 2^30 + lo:
+	##   amt * hi + ((amt * lo) >> FINE_SHIFT)
+	## which is floor(amt * P / 2^30) exactly, amt * hi * 2^30 being a
+	## multiple of 2^30, and so the figure the one product gave wherever
+	## that fitted: no result moves. lo is under 2^30, so amt * lo stays in
+	## 64 bits for every amount under 2^33, any amount a word holds; P fits
+	## for two quanta that are words; and the sum is the fine mass itself,
+	## under 2^37 for a portion at the bound and under 2^43 at a word's
+	## 2^31 while P is under 2^42. The data's two bounds stand (design 4.3,
+	## enforced over the registry by substance_energy_ceiling): a gas's P
 	## under 2^32 (density_ppm * heat_capacity_ppm below 3_906_250_000; air
-	## is 1258 * 251_658); room-taking matter stays under two cells, 2^21
-	## quanta (one cell plus a tick of overfill), so its product stays under
-	## 2^42 (the ppm product below 4_000_000_000_000; water is 2^40).
-	return (amt * props.density_q[sub] * props.heat_capacity_q[sub]) >> FINE_SHIFT
+	## is 1258 * 251_658) and every other phase's under 2^42 (the ppm
+	## product below 4_000_000_000_000; water is 2^40), the second now for
+	## what a solver's particle of one cell carries in words
+	## (LiquidMath.thermal_mass_fine: FRAC_ONE * P under 2^62), which
+	## LiquidTableRange holds on the quanta where a solver takes its table.
+	var product := props.density_q[sub] * props.heat_capacity_q[sub]
+	return amt * (product >> FINE_SHIFT) + ((amt * (product & FINE_MASK)) >> FINE_SHIFT)
 
 
 func thermal_mass_fine(cell: int, props: CellProps) -> int:
@@ -554,7 +601,17 @@ func energy_share(cell: int, s_moved: int, props: CellProps) -> int:
 	## s_moved >= thermal_mass_fine(cell) (moving everything carries
 	## everything), else mul_div(energy[cell], s_moved, thermal_mass_fine(cell)),
 	## floor, the remainder staying with the cell; 0 when the fine thermal
-	## mass is 0. energy below 2^31 times a fine mass below 2^30 fits.
+	## mass is 0. The quotient is FixedMath.mul_div_wide's (rulings R65 and
+	## R135 of the liquids plan's ledger, 2026-11-12): mul_div's own
+	## figure wherever the energy times the fine mass fits 64 bits (an
+	## energy below 2^31 times a fine mass below 2^32 always does), and the
+	## same floor past it, where a cell holding a liquid portion at its
+	## bound stands: a fine mass under 2^37 a portion and under 2^40 a
+	## cell of six, an energy under 2^37 at the 10_000-degree ceiling (six
+	## portions of a substance at the data's bound: 6 * 2^27 of thermal
+	## mass at 655_360_000, 125_829_120_000), a product of up to 77 bits.
+	## s_moved is under the cell's mass here, so the share is under the
+	## energy.
 	## The floor biases a cell that only gives toward warming (the remainder
 	## stays with it each move, R1): measured 292.997 to 294.613 K over
 	## about fifty ticks for a cell painted with 62_916 quanta of steam every
@@ -566,14 +623,18 @@ func energy_share(cell: int, s_moved: int, props: CellProps) -> int:
 		return 0
 	if s_moved >= c:
 		return energy[cell]
-	return FixedMath.mul_div(energy[cell], s_moved, c)
+	return FixedMath.mul_div_wide(energy[cell], s_moved, c)
 
 
 func conductivity_of(cell: int, props: CellProps) -> int:
 	## FRAC scale: walls read their material's conductivity_q; else the
 	## amount-weighted mean mul_div(Σ amount * conductivity_q >> FRAC_SHIFT,
 	## FRAC_ONE, Σ amount), each portion's product shifted before the sum;
-	## 0 when the cell is empty.
+	## 0 when the cell is empty. The sum of the shifted products times
+	## FRAC_ONE is at most Σ amount * conductivity_q: six liquid portions
+	## at their bound, under 2^28 quanta, keep it in 64 bits for any
+	## conductivity_q under 2^35 (the registry's largest is under 2^20,
+	## the unit fixture's iron under 2^27).
 	if mask[cell] == MASK_WALL:
 		return props.conductivity_q[wall_substance[cell]]
 	var k := 0
@@ -591,7 +652,10 @@ func conductivity_of(cell: int, props: CellProps) -> int:
 func temperature_q(cell: int, props: CellProps) -> int:
 	## TEMP scale (4.3's temp_q): (energy << 22) / thermal_mass, 2^14 energy
 	## over 2^20 capacity to 2^16 temperature, floor; 0 when the thermal mass
-	## is 0 (the cell has no temperature).
+	## is 0 (the cell has no temperature). The shift holds an energy under
+	## 2^41: a cell of six liquid portions at their bound of a substance at
+	## the data's bound holds under 2^37 at the 10_000-degree ceiling
+	## (energy_share's figure).
 	var c := thermal_mass(cell, props)
 	if c == 0:
 		return 0
@@ -622,7 +686,11 @@ func ambient_energy_of(amt: int, sub: int, props: CellProps) -> int:
 	## chain's own (309_165 * T_AMBIENT_Q) >> 32 would read 1382; 100_000
 	## quanta give mul_div(1378, 29_484, 309_165) = 131; a full cell of water
 	## 4_800_512; 0 for the empty id or a massless substance (a full cell's
-	## fine mass 0). e_full below 2^31 times a fine mass below 2^32 fits.
+	## fine mass 0). e_full is under 2^25 while the density-capacity product
+	## is under 2^42 (a full cell's thermal mass under 2^22 at T_AMBIENT_Q,
+	## under 2^25), and a fine mass under 2^37, a liquid portion at its
+	## bound, keeps the product in 64 bits (2^62); the callers are the
+	## paints, at most a cell, and the sky's and the pools' air.
 	var s_full := thermal_mass_fine_of(FixedMath.FRAC_ONE, sub, props)
 	if s_full == 0:
 		return 0

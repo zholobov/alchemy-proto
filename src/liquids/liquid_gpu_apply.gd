@@ -27,7 +27,12 @@ extends RefCounted
 ##      nothing;
 ##   3. else the writes, all before the first dispatch is recorded: the
 ##      spawn entries (LiqSpawn.expand on the CPU: the division of a
-##      request is a 64-bit line) and the first batch of the edits;
+##      request is a 64-bit line; the first `capacity` of them and no
+##      more, ruling R137: an entry behind as many as the pool has slots
+##      is refused whatever the pool holds, so it is not formed, and the
+##      entries' count stands for the whole list wherever it is read: a
+##      cover is held to the capacity and the hold asks only whether any
+##      was handed) and the first batch of the edits;
 ##   4. the dispatches, submitted once and not waited for: the opening
 ##      check; with edits, the cell lists and the edits' stage, once a
 ##      batch (a second batch is written behind a submit, the frame's gate
@@ -131,7 +136,7 @@ func run(edits: LiquidEdits, spawns: Array[Dictionary], spigot: Dictionary, tick
 		return
 	var cells := _frame.grid_cells()
 	var capacity := _frame.particle_slots()
-	var entries := LiqSpawn.expand(spawns)
+	var entries := LiqSpawn.expand(spawns, capacity)
 	var handed := mini(entries.size(), capacity)
 	var batches := LiquidApplyLayout.pack_edits(edits, cells)
 	var cover := LiquidApplyLayout.covers(drv.live, entries.size(), cells, capacity)
@@ -192,7 +197,7 @@ func run_stage(stage_name: String, edits: LiquidEdits, spawns: Array[Dictionary]
 		LiquidDispatchPlan.COMPACT:
 			_record(_compact_rows, blocks, drv.live, 0)
 		LiquidDispatchPlan.SPAWN:
-			var entries := LiqSpawn.expand(spawns)
+			var entries := LiqSpawn.expand(spawns, capacity)
 			_frame.write(LiquidApplyLayout.SPAWNS, LiquidApplyLayout.pack_spawns(entries, capacity))
 			_record(_spawn_rows, blocks, drv.live, mini(entries.size(), capacity))
 			reached = mini(capacity, drv.live + entries.size())

@@ -3,7 +3,8 @@ extends SceneTree
 ## Usage, windowed (the GPU tests need a local RenderingDevice, which only
 ## a run with a window has):
 ##   godot --path . -d --script tests/integration/run_integration_tests.gd
-## and headless, where every GPU test is skipped:
+## and headless, where every GPU test is skipped and the tests that need
+## no device run as they do windowed:
 ##   godot --path . --headless -d --script tests/integration/run_integration_tests.gd
 ##
 ## Each test script must expose:
@@ -17,8 +18,8 @@ extends SceneTree
 ## pass"; plan Task 17): it is printed as [SKIP] and counted as skipped,
 ## whatever its pass flag says, neither a pass nor a failure, and the
 ## summary line reads Total, Passed, Failed, Skipped. The run exits 1 when
-## a test failed and 0 otherwise, so a headless run that skipped
-## everything exits 0 and says so in its last line.
+## a test failed and 0 otherwise, so a headless run that skipped every
+## GPU test exits 0 and says so in its last line.
 ##
 ## Windowed, every test listed below passes and the run exits 0. The legacy
 ## float scene's test (rb_obstacle_mask_blocks_liquid) failed from 73fef86
@@ -28,12 +29,16 @@ extends SceneTree
 
 ## Every test_*.gd under tests/integration, each once: the legacy float
 ## scene's test, then the liquid solver's GPU tests (liquids plan Tasks 17
-## to 22). A test is never left out to make a run pass
+## to 22), with the test of a refused substance table behind the smoke
+## test: it holds the solvers' loud paths that need no device (the unit
+## suite prints no error), so it passes headless too (ruling R137). A
+## test is never left out to make a run pass
 ## (integration_runner_lists_every_test, in the unit suite, holds the list
 ## against the files).
 const TEST_SCRIPTS: Array[String] = [
 	"res://tests/integration/test_rb_obstacle_mask.gd",
 	"res://tests/integration/liquids/test_liquid_gpu_smoke.gd",
+	"res://tests/integration/liquids/test_liquid_table_refused.gd",
 	"res://tests/integration/liquids/test_liquid_parity_stages.gd",
 	"res://tests/integration/liquids/test_liquid_parity_tick.gd",
 	"res://tests/integration/liquids/test_liquid_gpu_driver.gd",

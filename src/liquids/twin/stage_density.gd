@@ -10,8 +10,19 @@ extends RefCounted
 ## (ruling R11: design 4's "Σ amount × density_q >> 20" with the floor
 ## taken once per cell; the sum is non-negative, so the shift is a floor,
 ## B5; the GLSL shifts the two words, (hi << 12) | (lo >> 20), hi staying
-## under 2^17 for a tick of overfill, 32 full particles of mercury summing
-## under 2^49); rho = (mass * FRAC_ONE) / fill_all (FRAC_ONE;
+## under 2^17 for a liquid portion at its bound of mercury, 32 full
+## particles, CellWorld.PORTION_MAX_Q, summing under 2^49, and under 2^19
+## for one of the densest substance a table may hold: LiquidTableRange
+## refuses, where a solver takes its table, a density whose portion at
+## the bound would not weigh inside a signed word, 32 * density_q under
+## 2^31, so one portion's sum is under 2^51 and its mass fits the word
+## stored below. A cell's fill is no portion: portions of several
+## substances at the bound add up, and no check holds a table to their
+## sum (the registry's carried substances at the bound together weigh
+## inside the word, the figure table_range_fixture_and_registry_fit
+## prints); past the word the store's assert stands here and the device
+## keeps the low word; rulings R65 and R135 of 2026-11-12); rho = (mass
+## * FRAC_ONE) / fill_all (FRAC_ONE;
 ## FixedMath.mul_div on the twin, the GLSL's mul_div_u, equal wherever the
 ## quotient fits a word, which it does, rho being at most the densest
 ## substance's density_q), 0 for an empty cell, so a cell holding an

@@ -54,9 +54,13 @@ extends RefCounted
 ## may follow a readback with no substep between (6.4: an energy edit
 ## does not wake the solver but the merge changed); the GPU's dispatch
 ## order is the same, a clear then the scatter. Every stored word goes
-## through LiquidState.store (B1): an amount sum is a cell's amount for a
-## tick, under 2^25; a count is under live; a velocity mean is under the
-## cap.
+## through LiquidState.store (B1): an amount sum is a liquid portion, one
+## key of one cell, whose stated bound is CellWorld.PORTION_MAX_Q, 2^25
+## quanta (rulings R65 and R135 of 2026-11-12); nothing holds a sum under
+## it here and nothing is cut: a sum above the bound goes to its slot
+## whole and the bridge's build, which hands every slot and entry on,
+## reports it in the tick's messages; the store's assert is the word's,
+## 2^31. A count is under live; a velocity mean is under the cap.
 
 const KINDS := LiquidState.MERGE_KINDS
 const SLOTS := LiquidConstants.MERGE_SLOTS

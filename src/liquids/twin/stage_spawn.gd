@@ -43,20 +43,43 @@ extends RefCounted
 ## the next tick (LiquidBridge). The ranks, and so the hashed positions,
 ## of the entries taken are the ones they had: a refused tail changes no
 ## particle that was appended.
+##
+## The work's bound (ruling R137 of 2026-11-12, the safety item): a
+## request is as many entries as it holds cells, and nothing bounds a
+## request's amount (the gas pass's trap hands a closed cell's gas whole,
+## the powder pass a portion whole), so no caller forms the entries of a
+## request list whole. expand takes a limit and forms the first `limit`
+## entries and no more: the pool's free slots here (run: an entry is taken
+## only while a slot is free, so no entry past them can be), the pool's
+## capacity on the GPU solver's CPU side and in the bridge (an entry
+## behind as many as the pool has slots is refused whatever the pool
+## holds). What lies behind the limit is not lost and not formed: rest_of
+## gives it as the rest of each request, a row a request, which the
+## bridge keeps waiting (LiquidBridge._keep_waiting) and hands again; a
+## rest expands into the very parts it was the sum of. A request the pool
+## takes whole is formed as it always was. The law's whole expansion, with
+## no limit (NO_LIMIT), is for the tests that hold the law.
+
+## expand's limit for the whole list: every entry is formed. No source
+## under src asks for it (pool_expand_callers_name_their_limit).
+const NO_LIMIT := -1
 
 
-static func expand(spawns: Array[Dictionary]) -> Array[Dictionary]:
+static func expand(spawns: Array[Dictionary], limit: int = NO_LIMIT) -> Array[Dictionary]:
 	## The particles the sorted requests enter as, one entry per particle
 	## in the order of the appends: {cell, substance, kind, amount, energy,
-	## rank}. A pure function of the request list (no state, no hash, the
+	## rank}; the first `limit` of them, or all with NO_LIMIT (ruling
+	## R137: the work is bounded by what the pool can take). A pure
+	## function of the request list and the limit (no state, no hash, the
 	## list unchanged), so the twin and the GPU's driver form the same
 	## particles from it. A request of amount A gives n = (A + FRAC_ONE -
 	## 1) / FRAC_ONE entries (ruling R79), its amount and its energy
 	## divided by part_of, so every entry holds 1 to FRAC_ONE; the rank
 	## counts the entries of a cell from 0, across the cell's requests.
-	## Asserted, since the ranks and the parts depend on them: the list's
-	## order by cell, and each request's amount above 0 and energy at
-	## least 0.
+	## Asserted, since the ranks and the parts depend on them, for every
+	## request of the list whether or not an entry of it is formed: the
+	## list's order by cell, and each request's amount above 0 and energy
+	## at least 0.
 	var entries: Array[Dictionary] = []
 	var previous := -1
 	var rank := 0
@@ -70,13 +93,42 @@ static func expand(spawns: Array[Dictionary]) -> Array[Dictionary]:
 			rank = 0
 		previous = cell
 		var parts := parts_of(amount)
-		for k in range(parts):
+		var formed := parts if limit < 0 else mini(parts, limit - entries.size())
+		for k in range(formed):
 			entries.append({
 				"cell": cell, "substance": request["substance"], "kind": request["kind"],
 				"amount": part_of(amount, parts, k), "energy": part_of(energy, parts, k), "rank": rank,
 			})
 			rank += 1
 	return entries
+
+
+static func rest_of(spawns: Array[Dictionary], limit: int) -> Array[Dictionary]:
+	## What lies behind the first `limit` entries of the requests'
+	## expansion, without forming it (ruling R137): a row {cell, substance,
+	## kind, amount, energy} for each request with a part past the limit,
+	## in the list's order: the request whole when none of its parts is
+	## within the limit, else the sum of its parts past it, its amount and
+	## its energy each less the sum of the parts within (sum_of_parts). A
+	## rest row expands into the parts it was the sum of: the m parts past
+	## the limit of a request of n hold more than m - 1 cells and at most
+	## m, so they are m parts again, and a request's odd quanta stand at
+	## its lowest ranks, so the tail keeps the ones it had as its own
+	## lowest. Empty when the limit takes every entry.
+	var rest: Array[Dictionary] = []
+	var before := 0
+	for request in spawns:
+		var amount: int = request["amount"]
+		var energy: int = request["energy"]
+		var parts := parts_of(amount)
+		var within := clampi(limit - before, 0, parts)
+		before += parts
+		if within < parts:
+			rest.append({
+				"cell": request["cell"], "substance": request["substance"], "kind": request["kind"],
+				"amount": amount - sum_of_parts(amount, parts, within), "energy": energy - sum_of_parts(energy, parts, within),
+			})
+	return rest
 
 
 static func parts_of(amount: int) -> int:
@@ -106,12 +158,22 @@ static func part_of(whole: int, parts: int, k: int) -> int:
 	return whole / parts + (1 if k < whole % parts else 0)
 
 
+static func sum_of_parts(whole: int, parts: int, count: int) -> int:
+	## The sum of the first `count` parts of a word divided in `parts`
+	## (part_of): count * (whole / parts), and one more for each of them
+	## that holds an odd quantum, min(count, whole % parts).
+	return count * (whole / parts) + mini(count, whole % parts)
+
+
 static func run(s: LiquidState, spawns: Array[Dictionary], tick: int, run_seed: int) -> int:
-	## Appends the requests' particles (expand) in order while the pool has
-	## a free slot (ruling R108) and returns how many it appended: the
-	## entries from that count on are refused.
+	## Appends the requests' particles in order while the pool has a free
+	## slot (ruling R108) and returns how many it appended: the entries
+	## from that count on are refused. The entries formed are the first
+	## free_slots of the expansion (ruling R137): each one taken fills a
+	## slot, so none past them could be taken, and a request of very many
+	## cells costs the pool's room and no more.
 	var taken := 0
-	for entry in expand(spawns):
+	for entry in expand(spawns, s.free_slots()):
 		if s.free_slots() == 0:
 			break
 		var cell: int = entry["cell"]

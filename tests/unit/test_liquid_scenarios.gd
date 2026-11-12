@@ -35,7 +35,10 @@ extends RefCounted
 ## one carried item of that save left out at a time; the sleep test runs
 ## a sleeping cell world against one kept all awake; and the golden
 ## scene's hash is GOLDEN_LIQUIDS, which the GPU solver must reproduce bit
-## for bit (plan Tasks 18 to 22).
+## for bit (plan Tasks 18 to 22). The six scenes' runs also give their
+## fill figures, the largest fill of a cell, the largest portion and the
+## per-cell particle counts, which the last test pins by replay
+## (scenario_figures; ruling R137: figures, not bounds).
 ##
 ## Where a hash is taken (ruling R47): at the design's hash point, after
 ## run_tick and before that tick's substeps. Each test says which loop it
@@ -193,9 +196,22 @@ const SLEEP_TICKS := 12
 ## rows of the ticks at which the sleeping run's hash changed while fewer
 ## than all six chunks were active.
 const GUARD_ROWS: Array = [[1, 0], [3, 4], [4, 4], [8, 4]]
+## The fill figures of the six scenes (scenario_figures), pinned by
+## replay: [the largest fill of a cell, the largest portion, the most
+## particles in a cell before the boundary's merge, after it, the largest
+## live count] over a scene's hash points.
+const SCENE_FIGURES_FILL: Array[int] = [1_223_338, 1_223_338, 22, 16, 107]
+const SCENE_FIGURES_UNEVEN: Array[int] = [1_572_864, 1_572_864, 8, 8, 84]
+const SCENE_FIGURES_LEVEL: Array[int] = [1_048_576, 1_048_576, 4, 4, 76]
+const SCENE_FIGURES_CALM: Array[int] = [1_048_576, 1_048_576, 8, 8, 64]
+const SCENE_FIGURES_BUBBLE: Array[int] = [1_179_648, 1_048_576, 9, 9, 65]
+const SCENE_FIGURES_WASH: Array[int] = [1_485_482, 1_485_482, 21, 16, 115]
 
 
 static func run_tests() -> Array:
+	## The six scenes' runs fill `figures` as they go (_note_figures) and
+	## the last test reads it (scenario_figures): no scene is run twice.
+	var figures := {}
 	return [
 		_test_run_to_hash_point_owes_substeps(),
 		_test_golden_hash(),
@@ -206,13 +222,27 @@ static func run_tests() -> Array:
 		_test_save_load_mid_run(),
 		_test_save_load_leaves_out(),
 		_test_sleep_vacuity(),
-		_test_scenario_1_spigot_fill_rests(),
-		_test_scenario_2_water_laid_on_mercury(),
-		_test_layered_pool_at_rest_stays_at_rest(),
-		_test_scenario_3_sealed_pool_repeats(),
-		_test_scenario_4_bubble_to_atmosphere(),
-		_test_scenario_5_stream_washes_sand(),
+		_test_scenario_1_spigot_fill_rests(figures),
+		_test_scenario_2_water_laid_on_mercury(figures),
+		_test_layered_pool_at_rest_stays_at_rest(figures),
+		_test_scenario_3_sealed_pool_repeats(figures),
+		_test_scenario_4_bubble_to_atmosphere(figures),
+		_test_scenario_5_stream_washes_sand(figures),
+		_test_scenario_figures(figures),
 	]
+
+
+static func _note_figures(figures: Dictionary, scene: String, t: CellTick) -> void:
+	## Takes one hash point of a scene's run into the suite's figures
+	## (ruling R137 of the plan's ledger: the fill figures of the
+	## acceptance scenes pinned, so that a law change that moves them is
+	## seen): figures[scene] holds the run's maxima as
+	## LiquidScenarios96.note_figures keeps them for the 96x72 scenes, the
+	## readback the tick's build consumed and the twin's state at the hash
+	## point.
+	if not figures.has(scene):
+		figures[scene] = LiquidScenarios96.figures()
+	LiquidScenarios96.note_figures(figures[scene], t, _twin(t).state, 0, 0)
 
 
 static func _twin(t: CellTick) -> LiquidTwinSolver:
@@ -800,7 +830,7 @@ static func _test_sleep_vacuity() -> Dictionary:
 	return H.result("liquids_sleep_vacuity", ok, msg)
 
 
-static func _test_scenario_1_spigot_fill_rests() -> Dictionary:
+static func _test_scenario_1_spigot_fill_rests(figures: Dictionary) -> Dictionary:
 	## Scenario 1 of the design's set, reduced for the suite: the spigot
 	## fills the empty cauldron for 10 ticks and stops, and within 40 more
 	## ticks the pool is at rest, flat, with no gas in the solver. The
@@ -867,6 +897,7 @@ static func _test_scenario_1_spigot_fill_rests() -> Dictionary:
 		var skipped := twin.substeps_skipped() - skipped_before
 		skipped_before = twin.substeps_skipped()
 		point = L.tick_booked(t, point, books)
+		_note_figures(figures, "fill", t)
 		handed.append(_handed(t))
 		sky += _sky_out(t)
 		gas_requests += _requests_of_kind(t.world, KIND_GAS).size()
@@ -914,7 +945,7 @@ static func _laid(t: CellTick, water_eighths: Array[int]) -> void:
 	t.apply_inputs(events)
 
 
-static func _laid_run(t: CellTick, ticks: int) -> Dictionary:
+static func _laid_run(t: CellTick, ticks: int, figures: Dictionary, scene: String) -> Dictionary:
 	## Runs a laid scene for `ticks` ticks with the T2 identity read at
 	## every hash point (the sequence of run_to_hash_point written out
 	## around tick_booked) and returns what the hash points saw:
@@ -926,7 +957,8 @@ static func _laid_run(t: CellTick, ticks: int) -> Dictionary:
 	## hash points; "request_ticks", the hash points at which a spawn
 	## request stood; "mirror", the hash points at which the mirror law of
 	## 7.4 was off (LiquidTestHelpers.mirror_off); "books", the failed
-	## identities.
+	## identities. Every hash point is taken into the suite's figures
+	## under `scene` (_note_figures).
 	var twin := _twin(t)
 	var books := PackedStringArray()
 	var mirror := PackedStringArray()
@@ -943,6 +975,7 @@ static func _laid_run(t: CellTick, ticks: int) -> Dictionary:
 		var skipped := twin.substeps_skipped() - skipped_before
 		skipped_before = twin.substeps_skipped()
 		point = L.tick_booked(t, point, books)
+		_note_figures(figures, scene, t)
 		in_walls += _in_walls(t)
 		var moving := _moving(t)
 		if moving > 0:
@@ -1019,7 +1052,7 @@ static func _floor_interface() -> Array[int]:
 	return want
 
 
-static func _test_scenario_2_water_laid_on_mercury() -> Dictionary:
+static func _test_scenario_2_water_laid_on_mercury(figures: Dictionary) -> Dictionary:
 	## Scenario 2 of the design's set as far as it holds (design 9; rulings
 	## R89 and R93, plan Task 16b): water laid unevenly on mercury settles
 	## and rests layered. The design words the scenario as water poured
@@ -1056,7 +1089,7 @@ static func _test_scenario_2_water_laid_on_mercury() -> Dictionary:
 	## either the pool does not come to rest by the run's end.
 	var t := L.cauldron(16, 12)
 	_laid(t, [8, 8, 8, 8, 8, 8, 8, 8, 2, 0, 0])
-	var run := _laid_run(t, UNEVEN_TICKS)
+	var run := _laid_run(t, UNEVEN_TICKS, figures, "uneven")
 	var layers := _layers(t)
 	var mirror: PackedStringArray = run["mirror"]
 	var books: PackedStringArray = run["books"]
@@ -1078,7 +1111,7 @@ static func _test_scenario_2_water_laid_on_mercury() -> Dictionary:
 	return H.result("scenario_2_water_laid_on_mercury", ok, msg)
 
 
-static func _test_layered_pool_at_rest_stays_at_rest() -> Dictionary:
+static func _test_layered_pool_at_rest_stays_at_rest(figures: Dictionary) -> Dictionary:
 	## A layered pool at rest stays at rest (rulings R91 and R93, plan Task
 	## 16b): the level laid row beside scenario 2's uneven one. The 16x12
 	## cauldron with the mercury of _laid and, at tick LAID_TICK = 10,
@@ -1105,7 +1138,7 @@ static func _test_layered_pool_at_rest_stays_at_rest() -> Dictionary:
 	## particles move).
 	var t := L.cauldron(16, 12)
 	_laid(t, [8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8])
-	var run := _laid_run(t, LAID_TICKS)
+	var run := _laid_run(t, LAID_TICKS, figures, "level")
 	var layers := _layers(t)
 	var mirror: PackedStringArray = run["mirror"]
 	var books: PackedStringArray = run["books"]
@@ -1127,7 +1160,7 @@ static func _test_layered_pool_at_rest_stays_at_rest() -> Dictionary:
 	return H.result("layered_pool_at_rest_stays_at_rest", ok, msg)
 
 
-static func _test_scenario_3_sealed_pool_repeats() -> Dictionary:
+static func _test_scenario_3_sealed_pool_repeats(figures: Dictionary) -> Dictionary:
 	## Scenario 3 of the design's set: from a filled, calm start the hash
 	## repeats and the solver dispatches nothing. The pressure is state
 	## (P7), so a pool laid with its pressure at 0, as this one is, repeats
@@ -1169,6 +1202,7 @@ static func _test_scenario_3_sealed_pool_repeats() -> Dictionary:
 		if tick > 0:
 			t.run_substeps()
 		point = L.tick_booked(t, point, books)
+		_note_figures(figures, "calm", t)
 		hashes.append(t.state_hash())
 		rows.append([twin.substeps_run(), twin.substeps_skipped(), twin.readbacks_run()])
 		active.append(t.sleep.active_count())
@@ -1188,7 +1222,7 @@ static func _test_scenario_3_sealed_pool_repeats() -> Dictionary:
 	return H.result("scenario_3_sealed_pool_repeats", ok, msg)
 
 
-static func _test_scenario_4_bubble_to_atmosphere() -> Dictionary:
+static func _test_scenario_4_bubble_to_atmosphere(figures: Dictionary) -> Dictionary:
 	## Scenario 4 of the design's set (ruling R48: the request arises by the
 	## tick's own path): a steam bubble trapped at the bottom of the pool
 	## reaches the surface and joins the atmosphere with its amount and its
@@ -1277,6 +1311,7 @@ static func _test_scenario_4_bubble_to_atmosphere() -> Dictionary:
 		if tick > 0:
 			t.run_substeps()
 		point = L.tick_booked(t, point, books)
+		_note_figures(figures, "bubble", t)
 		if not t.world.spawn_requests.is_empty():
 			request_ticks += 1
 		var mirror_now := L.mirror_off(t)
@@ -1353,7 +1388,7 @@ static func _speed(readback: BridgeReadback, cell: int) -> int:
 	return FixedMath.isqrt(vx * vx + vy * vy)
 
 
-static func _test_scenario_5_stream_washes_sand() -> Dictionary:
+static func _test_scenario_5_stream_washes_sand(figures: Dictionary) -> Dictionary:
 	## Scenario 5 of the design's set: the stream washes grains off the
 	## edge of a sand pile, sediment travels downstream, and after the
 	## stream stops it rests and returns to powder with the sand conserved.
@@ -1428,6 +1463,7 @@ static func _test_scenario_5_stream_washes_sand() -> Dictionary:
 		if tick > 0:
 			t.run_substeps()
 		point = L.tick_booked(t, point, books)
+		_note_figures(figures, "wash", t)
 		if not t.world.spawn_requests.is_empty():
 			request_ticks += 1
 		var mirror_now := L.mirror_off(t)
@@ -1481,3 +1517,46 @@ static func _test_scenario_5_stream_washes_sand() -> Dictionary:
 	msg += ("; a request standing at %d hash points (the erosions' and the hand-off's) and the mirror law of 7.4 at each of "
 		+ "the %d; got %d with requests, mirror off %s") % [WASH_REQUESTS.size(), WASH_TICKS, request_ticks, str(mirror)]
 	return H.result("scenario_5_stream_washes_sand", ok, msg)
+
+
+static func _test_scenario_figures(figures: Dictionary) -> Dictionary:
+	## The fill figures of the six 16x12 scenes, pinned as figures and not
+	## as bounds (ruling R137 of the plan's ledger, the safety item: a law
+	## change that moves them is seen; the portion's bound itself is
+	## CellWorld.PORTION_MAX_Q and is held elsewhere). Read at every hash
+	## point of the scenes' own runs above (_note_figures: no scene is run
+	## again), as Task 22a read them at 96x72 (LiquidScenarios96.
+	## note_figures): the largest sum of a cell's merge slots and overflow
+	## entries (the fill), the largest amount of one slot or entry (the
+	## portion: one cell, one key), the most live particles in a cell
+	## before the boundary's merge and split (the readback's counts) and
+	## after it (the state at the hash point), and the largest live count,
+	## each a row [fill, portion, count before, count after, live]. Every
+	## row is pinned by replay at 3593ca8's laws (exact T1, T4: it detects
+	## a change and does not prove the number). What the rows say: the
+	## poured scenes pile more than a cell into a cell under the stream
+	## (the fill 1_223_338, the wash 1_485_482, with 22 and 21 particles
+	## in a cell before the merge mends them to 16); the uneven laid layer
+	## piles a cell and a half, 1_572_864, as it levels; the level layer
+	## and the calm pool never pass the cell they were laid at; the
+	## bubble's cell holds its cell of water and the eighth of steam,
+	## 1_179_648. The largest portion of the six is 1_572_864, a
+	## twenty-first of the bound's 33_554_432. The 96x72 scenes' rows are
+	## in tests/perf/liquids/REPORT.md (the figures of every scenario),
+	## where the largest is the fill's 4_106_919 and a held-on stream's
+	## 8_126_465. Break: any law of the stream, the merge or the split
+	## that moves a fill.
+	var rows := {}
+	for scene: String in figures:
+		rows[scene] = LiquidScenarios96.figure_row(figures[scene]).slice(0, 5)
+	var want := {
+		"fill": SCENE_FIGURES_FILL, "uneven": SCENE_FIGURES_UNEVEN, "level": SCENE_FIGURES_LEVEL,
+		"calm": SCENE_FIGURES_CALM, "bubble": SCENE_FIGURES_BUBBLE, "wash": SCENE_FIGURES_WASH,
+	}
+	var largest := 0
+	for scene: String in rows:
+		largest = maxi(largest, int((rows[scene] as Array)[1]))
+	var ok := rows == want and largest > 0 and largest <= CellWorld.PORTION_MAX_Q
+	var msg := "expected the scenes' rows [the largest fill of a cell, the largest portion, the most particles in a cell before the merge, after it, the largest live count] = %s, the largest portion under the bound %d; got %s, the largest portion %d" % [
+		str(want), CellWorld.PORTION_MAX_Q, str(rows), largest]
+	return H.result("scenario_figures", ok, msg)

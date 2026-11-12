@@ -84,6 +84,7 @@ static func run_tests() -> Array:
 		_test_exact_sleeping(),
 		_test_total_ledger_equality(),
 		_test_range_iron_ceiling(),
+		_test_range_liquid_portion(),
 		_test_substeps_two(),
 	]
 
@@ -1021,6 +1022,45 @@ static func _test_range_iron_ceiling() -> Dictionary:
 	var msg := "expected iron 141835781 (655359998) then 141824406 / air 12753, total 141837159 kept; got %d (%d) then %d / %d, total %d" % [
 		e0 - 1378, t0, w.energy[iron], w.energy[air], H.total_energy(w)]
 	return H.result("heat_range_iron_ceiling", ok, msg)
+
+
+static func _test_range_liquid_portion() -> Dictionary:
+	## The conduction's range row for a liquid portion (exact design 4.4,
+	## T3; rulings R65 and R135 of the liquids plan's ledger): two
+	## neighbour cells, each holding a liquid portion at its bound,
+	## CellWorld.PORTION_MAX_Q = 2^25 quanta, of Dense, a liquid at the
+	## registry's ceiling (density 1_999_999 ppm by heat capacity
+	## 2_000_000 ppm, quanta 2_097_150 and 2^21; conductivity 600_000 ppm,
+	## 629_145), one at the 10_000-degree ceiling and one at ambient.
+	## Thermal mass of each: ((2^25 * 2_097_150) >> 20 = 67_108_800, times
+	## 2^21 >> 20) = 134_217_600. Energies: 134_217_600 * 10_000 / 64 =
+	## 20_971_500_000 and 134_217_600 * 293 / 64 = 614_464_950, both exact;
+	## temperatures 655_360_000 and 19_202_048, diff 636_157_952. The
+	## rate: k = 629_145 / 10 = 62_914; the clamp mul_div(134_217_600,
+	## 134_217_600, 4 * 268_435_200) = 16_777_200, an eighth of the mass,
+	## its product 134_217_600^2 of 54 bits (six such portions in each
+	## cell make it 60 bits: the line holds at the bound with room); the
+	## rate is k. q = (62_914 * 636_157_952) >> 22 = 40_023_241_392_128
+	## >> 22 = 9_542_284: the hot cell holds 20_961_957_716 and the cold
+	## 624_007_234, the sum 21_585_964_950 kept. Break: form the clamp's
+	## product or the shifted energy in 32 bits.
+	var p := H.make_props()
+	var dense := p.add_ppm("Dense", SubstanceDef.Phase.LIQUID, 1_999_999, 2_000_000, 600_000, 1_000_000, Color.WHITE, 1_000_000, 300_000)
+	var w := CellWorld.new(4, 4)
+	var hot := w.idx(1, 1)
+	var cold := w.idx(2, 1)
+	w.add_portion(hot, dense, CellWorld.PORTION_MAX_Q, CellWorld.OWNER_LIQUID)
+	w.add_portion(cold, dense, CellWorld.PORTION_MAX_Q, CellWorld.OWNER_LIQUID)
+	var cap := w.thermal_mass(hot, p)
+	w.energy[hot] = w.energy_at(cap, 10_000 * DEG)
+	w.energy[cold] = w.energy_at(cap, 293 * DEG)
+	var before: Array[int] = [cap, w.energy[hot], w.energy[cold], w.temperature_q(hot, p), w.temperature_q(cold, p)]
+	HeatPass.new().run(w, p, NONE, NONE, H.all_active(w))
+	var after: Array[int] = [w.energy[hot], w.energy[cold], H.total_energy(w)]
+	var ok := before == [134_217_600, 20_971_500_000, 614_464_950, 655_360_000, 19_202_048] and after == [20_961_957_716, 624_007_234, 21_585_964_950]
+	var msg := "expected [thermal mass, the hot cell's energy, the cold cell's, their temperatures] = [134217600, 20971500000, 614464950, 655360000, 19202048] and after a tick [hot, cold, total] = [20961957716, 624007234, 21585964950]; got %s and %s" % [
+		str(before), str(after)]
+	return H.result("heat_range_liquid_portion", ok, msg)
 
 
 static func _moved_by_air_pair(substeps: int) -> int:

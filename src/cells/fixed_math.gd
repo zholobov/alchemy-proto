@@ -52,6 +52,25 @@ static func mul_div(a: int, b: int, c: int) -> int:
 	return a * b / c
 
 
+## floor(a * b / c) for non-negative a and b and positive c whatever the
+## size of the product (D4 past 64 bits; rulings R65 and R135 of the
+## liquids plan's ledger, 2026-11-12: an energy times the fine thermal mass
+## of a liquid portion at its bound passes 63 bits). Where a * b fits 64
+## signed bits the result is mul_div's own, a * b / c, so no figure that
+## was exact moves: the wrapped product tells whether it fits, since for b
+## above 0 it divides back to a exactly when nothing wrapped (a product
+## that wrapped differs from the true one by a multiple of 2^64, more than
+## any b can make up). Past that the quotient is formed without the
+## product (_mul_div_long). The caller keeps the quotient inside 63 bits
+## (a share: b at most c, so the quotient is at most a) and c at most
+## 2^62.
+static func mul_div_wide(a: int, b: int, c: int) -> int:
+	var product := a * b
+	if b <= 0 or product / b == a:
+		return product / c
+	return _mul_div_long(a, b, c)
+
+
 ## floor(a / b) for any sign of a and positive b (D2). GDScript's / truncates
 ## toward zero, which lands one above the floor when a negative a has a
 ## remainder.
@@ -116,6 +135,36 @@ static func hash32(a: int, b: int, c: int, d: int) -> int:
 ## FNV_OFFSET and folds each value in turn.
 static func fnv1a64(h: int, v: int) -> int:
 	return (h ^ v) * FNV_PRIME
+
+
+## floor(a * b / c) without forming a * b, for non-negative a and b and c
+## from 1 to 2^62 (mul_div_wide's road past 64 bits). With a = whole * c +
+## rest, rest under c, the quotient is whole * b, exact, and floor(rest *
+## b / c), which is built over the 63 bits of b from the top: the running
+## value rest * (the bits of b read so far) is held as q * c + r with r
+## under c; a bit read doubles it (q and r double, and r gives one c back
+## to q when it reaches c) and, when the bit is 1, adds rest (r takes it
+## and gives one c back again). r stays under c, so its double and its sum
+## with rest stay under 2 * c, inside 63 bits; q never passes the quotient
+## the caller keeps inside them.
+static func _mul_div_long(a: int, b: int, c: int) -> int:
+	assert(a >= 0 and b >= 0 and c > 0 and c <= (1 << 62), "FixedMath.mul_div_wide: an operand is negative, or the divisor is not 1 to 2^62")
+	var whole := a / c
+	var rest := a - whole * c
+	var q := 0
+	var r := 0
+	for bit in range(62, -1, -1):
+		q += q
+		r += r
+		if r >= c:
+			r -= c
+			q += 1
+		if (b >> bit) & 1 == 1:
+			r += rest
+			if r >= c:
+				r -= c
+				q += 1
+	return whole * b + q
 
 
 ## The SplitMix64 finaliser over a 64-bit word, with wrapping multiplies.

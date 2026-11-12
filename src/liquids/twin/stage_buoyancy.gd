@@ -270,9 +270,11 @@ static func _quantum(rho_self: int, rho_amb: int) -> int:
 	## heavier phase's mass, a signed product of two words divided by a
 	## positive word by orientation, at most GRAVITY_SUBSTEP_Q in magnitude
 	## and exactly 0 for a particle of the medium's substance. Both
-	## densities are positive (a substance's density_q is, and a FLUID
-	## cell's dominant substance is one its particles carry), the divisor
-	## of a division the GPU performs without a shield.
+	## densities are positive (the density_q of a substance a solver
+	## carries is: LiquidTableRange refuses, where a solver takes its
+	## table, a liquid, a powder or a gas at 0 or less, ruling R109; and a
+	## FLUID cell's dominant substance is one its particles carry), the
+	## divisor of a division the GPU performs without a shield.
 	assert(rho_self > 0 and rho_amb > 0, "LiqBuoyancy: a density is not positive")
 	var diff := rho_self - rho_amb
 	assert(LiquidMath.fits_i32(diff), "LiqBuoyancy: the density difference does not fit a signed word")

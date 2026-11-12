@@ -50,6 +50,10 @@ static func run_tests() -> Array:
 		_test_range_amount(),
 		_test_energy_share_zero_mass(),
 		_test_thermal_mass_fine(),
+		_test_portion_bound(),
+		_test_thermal_mass_fine_wide(),
+		_test_energy_share_wide(),
+		_test_range_liquid_portion(),
 		_test_ambient_energy_of(),
 		_test_liquid_amount_excludes_bubbles(),
 		_test_liquid_energy_share(),
@@ -1159,6 +1163,209 @@ static func _test_thermal_mass_fine() -> Dictionary:
 			w.thermal_mass_fine(w.idx(0, 0), p), w.thermal_mass_fine_of(100_000, H.AIR, p), w.energy[air],
 			w.energy_share(air, w.thermal_mass_fine_of(ONE / 2, H.AIR, p), p)]
 	return H.result("world_thermal_mass_fine", ok, msg)
+
+
+static func _dense_props() -> CellProps:
+	## The fixture's substances and a ninth, Dense (id 9), a liquid at the
+	## registry's ceiling: the pair substance_energy_ceiling writes as the
+	## one that still fits, density 1_999_999 ppm by heat capacity
+	## 2_000_000 ppm. Quanta: density_q floor(1_999_999 * 2^20 / 10^6) =
+	## floor(2_097_150.95) = 2_097_150, heat_capacity_q 2_097_152 = 2^21,
+	## their product 2_097_150 * 2^21 = 4_398_042_316_800, under 2^42 =
+	## 4_398_046_511_104; conductivity 600_000 ppm, 629_145, water's.
+	var p := H.make_props()
+	p.add_ppm("Dense", SubstanceDef.Phase.LIQUID, 1_999_999, 2_000_000, 600_000, 1_000_000, Color.WHITE, 1_000_000, 300_000)
+	return p
+
+
+static func _test_portion_bound() -> Dictionary:
+	## The bound on a liquid portion is stated once (rulings R65 and R135 of
+	## 2026-11-12): CellWorld.PORTION_MAX_Q = 32 * FRAC_ONE = 2^25 =
+	## 33_554_432 quanta, 32 cells of one substance in one cell, what
+	## LiquidState's merge sums were written against. The largest portion a
+	## run has shown is 8_126_465 (7.75 cells, the G6 probe's fill), a
+	## quarter of it. Break: any other value.
+	var ok := CellWorld.PORTION_MAX_Q == 33_554_432 and CellWorld.PORTION_MAX_Q == 32 * ONE and CellWorld.PORTION_MAX_Q == 1 << 25
+	var msg := "expected PORTION_MAX_Q 33554432 = 32 * FRAC_ONE = 2^25; got %d" % CellWorld.PORTION_MAX_Q
+	return H.result("world_portion_bound", ok, msg)
+
+
+static func _test_thermal_mass_fine_wide() -> Dictionary:
+	## The fine chain holds to the portion's bound and to the word (rulings
+	## R65 and R135 of 2026-11-12): thermal_mass_fine_of(amt, sub) is
+	## floor(amt * density_q * heat_capacity_q / 2^30) for every amount a
+	## word holds, where the triple product formed in 64 bits wrapped from
+	## 2^63: water (the product P = density_q * heat_capacity_q = 2^40)
+	## from 2^23 quanta, eight cells; mercury (P = 14_155_776 * 34_603 =
+	## 489_832_316_928) from 18_829_652; sand (2_621_440 * 209_715 =
+	## 549_755_289_600) from 16_777_233; Dense, the registry's ceiling (P =
+	## 4_398_042_316_800), from 2_097_155, two cells and three quanta.
+	## Each substance is read at the last amount the 64-bit product held
+	## (the same figure before and after), one quantum past it and at the
+	## bound, 2^25:
+	##   water    8_388_607 * 2^40 >> 30 = 8_388_607 * 1024 = 8_589_933_568;
+	##            2^23: 2^33 = 8_589_934_592; 2^25: 2^35 = 34_359_738_368;
+	##            the word's 2^31 - 1: 2_147_483_647 * 1024 = 2_199_023_254_528
+	##   mercury  P = 456 * 2^30 + 206_045_184, so the figure is 456 * amt +
+	##            floor(amt * 206_045_184 / 2^30): at 2^25, 15_300_820_992 +
+	##            206_045_184 / 32 = 6_438_912, 15_307_259_904; at
+	##            18_829_651, 8_586_320_856 + 3_613_307 = 8_589_934_163; one
+	##            more quantum adds 456: 8_589_934_619
+	##   sand     at 2^25, P / 32 = 17_179_852_800; 16_777_232 and
+	##            16_777_233 give 8_589_934_591 and 8_589_935_103
+	##   Dense    at 2^25, P / 32 = 137_438_822_400; 2_097_154 and
+	##            2_097_155 give 8_589_934_591 and 8_589_938_687
+	## and 2048 cells of air, 2^31 quanta, the gas row of the range table,
+	## is 2 * 316_585_764 = 633_171_528, as it was. Each expected figure is
+	## also put to the independent big-number model
+	## (BigIntHelpers.floors_to over [amt, density_q, heat_capacity_q] and
+	## 2^30). Break: form amt * density_q * heat_capacity_q in one 64-bit
+	## product (water at 2^23 reads -8_589_934_592 and at the bound 0), or
+	## drop the low half of P (mercury at the bound reads 15_300_820_992).
+	var w := CellWorld.new(4, 4)
+	var p := _dense_props()
+	var dense := p.id_of("Dense")
+	var rows: Array[Array] = [
+		[H.WATER, 8_388_607, 8_589_933_568], [H.WATER, 8_388_608, 8_589_934_592],
+		[H.WATER, CellWorld.PORTION_MAX_Q, 34_359_738_368], [H.WATER, 2_147_483_647, 2_199_023_254_528],
+		[H.MERCURY, 18_829_651, 8_589_934_163], [H.MERCURY, 18_829_652, 8_589_934_619],
+		[H.MERCURY, CellWorld.PORTION_MAX_Q, 15_307_259_904],
+		[H.SAND, 16_777_232, 8_589_934_591], [H.SAND, 16_777_233, 8_589_935_103],
+		[H.SAND, CellWorld.PORTION_MAX_Q, 17_179_852_800],
+		[dense, 2_097_154, 8_589_934_591], [dense, 2_097_155, 8_589_938_687],
+		[dense, CellWorld.PORTION_MAX_Q, 137_438_822_400],
+		[H.AIR, 2_147_483_648, 633_171_528],
+	]
+	var wrong := PackedStringArray()
+	for row in rows:
+		var sub: int = row[0]
+		var amt: int = row[1]
+		var want: int = row[2]
+		var got := w.thermal_mass_fine_of(amt, sub, p)
+		if got != want:
+			wrong.append("%s %d: expected %d, got %d" % [p.names[sub], amt, want, got])
+		if not BigIntHelpers.floors_to([amt, p.density_q[sub], p.heat_capacity_q[sub]], 1 << 30, want):
+			wrong.append("%s %d: the model refuses the expected %d" % [p.names[sub], amt, want])
+	var products: Array[int] = [p.density_q[H.MERCURY] * p.heat_capacity_q[H.MERCURY], p.density_q[H.SAND] * p.heat_capacity_q[H.SAND],
+		p.density_q[dense] * p.heat_capacity_q[dense]]
+	var ok := dense == 9 and products == [489_832_316_928, 549_755_289_600, 4_398_042_316_800] and wrong.is_empty()
+	var msg := "expected Dense as id 9, the products [mercury, sand, Dense] [489832316928, 549755289600, 4398042316800] and the %d rows [substance, amount, fine thermal mass] as written, each held by the big-number model; got id %d, %s and %d wrong: %s" % [
+		rows.size(), dense, str(products), wrong.size(), "; ".join(wrong)]
+	return H.result("world_thermal_mass_fine_wide", ok, msg)
+
+
+static func _test_energy_share_wide() -> Dictionary:
+	## energy_share holds where the energy times the fine mass passes 63
+	## bits (R2; rulings R65 and R135 of 2026-11-12). A cell of air ONE (a
+	## gas portion) and Dense at the portion's bound, 2^25, liquid-owned.
+	## Thermal mass: Dense's mass (2^25 * 2_097_150) >> 20 = 67_108_800,
+	## times 2^21 >> 20 = 134_217_600, and the air's 301: 134_217_901. Fine:
+	## Dense's P / 32 = 137_438_822_400 and the air's 309_165:
+	## 137_439_131_565. At the 10_000-degree ceiling (655_360_000 at TEMP,
+	## and 655_360_000 / 2^22 = 156.25) the cell holds 134_217_901 * 156.25
+	## = 20_971_547_031.25, floor 20_971_547_031, 35 bits. Shares of it:
+	##   the air's, s = 309_165: the product has 53 bits, the figure of
+	##     mul_div before and after, 47_174 (E * 309_165 / C is 47_174.6)
+	##   the liquid's, s = 137_438_822_400: 72 bits; E less the air's part
+	##     rounded up, 20_971_547_031 - 47_175 = 20_971_499_856
+	##   half the liquid, s = fine(2^24) = P / 64 = 68_719_411_200: 71
+	##     bits; 10_485_749_928
+	## and at the edge of 63 bits, with the cell's energy set to 2^26: s =
+	## 2^37 - 1 gives a product of 2^63 - 2^26, which fits, and s = 2^37 a
+	## product of 2^63, which does not; both shares are floor(2^63 /
+	## 137_439_131_565) = 67_108_777 (the first is under it by less than a
+	## quantum's part). Every figure is put to the independent big-number
+	## model (BigIntHelpers.floors_to over [energy, s] and the cell's fine
+	## mass), and the liquid's share and the air's leave one quantum of the
+	## energy with the cell (R1). Break: mul_div's 64-bit product (the
+	## liquid's share reads 33_561_419, half of it 16_780_709, the row at
+	## 2^63 -67_108_777).
+	var w := CellWorld.new(4, 4)
+	var p := _dense_props()
+	var dense := p.id_of("Dense")
+	var c := w.idx(1, 1)
+	w.add_portion(c, H.AIR, ONE, CellWorld.OWNER_GAS)
+	w.add_portion(c, dense, CellWorld.PORTION_MAX_Q, CellWorld.OWNER_LIQUID)
+	var cap := w.thermal_mass(c, p)
+	var fine := w.thermal_mass_fine(c, p)
+	var hot := w.energy_at(cap, 10_000 * FixedMath.TEMP_ONE)
+	var s_liquid := w.thermal_mass_fine_of(CellWorld.PORTION_MAX_Q, dense, p)
+	var s_half := w.thermal_mass_fine_of(CellWorld.PORTION_MAX_Q / 2, dense, p)
+	var rows: Array[Array] = [
+		[hot, 309_165, 47_174], [hot, s_liquid, 20_971_499_856], [hot, s_half, 10_485_749_928],
+		[1 << 26, (1 << 37) - 1, 67_108_777], [1 << 26, 1 << 37, 67_108_777],
+	]
+	var wrong := PackedStringArray()
+	for row in rows:
+		var energy: int = row[0]
+		var s_moved: int = row[1]
+		var want: int = row[2]
+		w.energy[c] = energy
+		var got := w.energy_share(c, s_moved, p)
+		if got != want:
+			wrong.append("energy %d, s %d: expected %d, got %d" % [energy, s_moved, want, got])
+		if not BigIntHelpers.floors_to([energy, s_moved], fine, want):
+			wrong.append("energy %d, s %d: the model refuses the expected %d" % [energy, s_moved, want])
+	w.energy[c] = hot
+	var liquid_share := w.liquid_energy_share(c, p)
+	var figures: Array[int] = [cap, fine, hot, s_liquid, s_half, liquid_share]
+	var want_figures: Array[int] = [134_217_901, 137_439_131_565, 20_971_547_031, 137_438_822_400, 68_719_411_200, 20_971_499_856]
+	var ok := figures == want_figures and wrong.is_empty() and hot - 20_971_499_856 - 47_174 == 1
+	var msg := "expected [thermal mass, fine mass, the energy at 10000 degrees, the liquid's fine mass, half of it, liquid_energy_share] = %s and the five rows [energy, s, share] as written, each held by the big-number model, one quantum staying with the cell; got %s and %d wrong: %s" % [
+		str(want_figures), str(figures), wrong.size(), "; ".join(wrong)]
+	return H.result("world_energy_share_wide", ok, msg)
+
+
+static func _test_range_liquid_portion() -> Dictionary:
+	## The range row of a liquid portion (exact design 4.4, T3; rulings R65
+	## and R135 of 2026-11-12): a cell driven to the portion's bound, 2^25
+	## quanta, reads every chain without a wrap. Water alone at the bound,
+	## set to ambient: mass (2^25 * 2^20) >> 20 = 2^25 = 33_554_432, thermal
+	## mass the same, fine 2^35 = 34_359_738_368, energy (2^25 * 19_202_048)
+	## >> 22 = 8 * 19_202_048 = 153_616_384, which is 32 cells of 4_800_512,
+	## and the temperature (153_616_384 << 22) / 2^25 = 19_202_048, ambient
+	## to the quantum; conductivity mul_div((2^25 * 629_145) >> 20 =
+	## 20_132_640, 2^20, 2^25) = 629_145, water's; liquid_amount and
+	## carrier_amount 2^25, carrier_mass 2^25 * 2^20 = 2^45 =
+	## 35_184_372_088_832, liquid_density 2^20; room 0. Dense alone at the
+	## bound at the 10_000-degree ceiling: thermal mass 134_217_600
+	## (world_energy_share_wide), energy 134_217_600 * 156.25 =
+	## 20_971_500_000 exactly, 35 bits, the largest energy one portion of
+	## an admitted substance holds, and its temperature (20_971_500_000 <<
+	## 22) / 134_217_600 = 655_360_000, the ceiling to the quantum (the
+	## shifted energy is 2^56.3; six such portions in a cell would read
+	## 2^58.9, inside 63 bits). Mercury at the bound: mass (2^25 *
+	## 14_155_776) >> 20 = 452_984_832, thermal mass (452_984_832 * 34_603)
+	## >> 20 = 15_674_634_141_696 >> 20 = 14_948_496. One quantum past the
+	## bound nothing changes its form: water at 2^25 + 1 has mass 2^25 + 1
+	## and fine 2^35 + 1024.
+	## Break: shift the energy by 22 in 32 bits, or hold an amount in a word
+	## of fewer than 26 bits.
+	var w := CellWorld.new(4, 4)
+	var p := _dense_props()
+	var dense := p.id_of("Dense")
+	var bound := CellWorld.PORTION_MAX_Q
+	var wet := w.idx(1, 1)
+	w.add_portion(wet, H.WATER, bound, CellWorld.OWNER_LIQUID)
+	w.set_ambient(wet, p)
+	var water: Array[int] = [w.mass_of(bound, H.WATER, p), w.thermal_mass(wet, p), w.thermal_mass_fine(wet, p), w.energy[wet],
+		w.temperature_q(wet, p), w.conductivity_of(wet, p), w.liquid_amount(wet, p), w.carrier_amount(wet, p),
+		w.carrier_mass(wet, p), w.liquid_density(wet, p), w.room(wet), w.liquid_energy_share(wet, p)]
+	var want_water: Array[int] = [33_554_432, 33_554_432, 34_359_738_368, 153_616_384, 19_202_048, 629_145, 33_554_432, 33_554_432,
+		35_184_372_088_832, 1_048_576, 0, 153_616_384]
+	var hot := w.idx(2, 1)
+	w.add_portion(hot, dense, bound, CellWorld.OWNER_LIQUID)
+	w.energy[hot] = w.energy_at(w.thermal_mass(hot, p), 10_000 * FixedMath.TEMP_ONE)
+	var heavy: Array[int] = [w.thermal_mass(hot, p), w.energy[hot], w.temperature_q(hot, p)]
+	var want_heavy: Array[int] = [134_217_600, 20_971_500_000, 655_360_000]
+	var mercury: Array[int] = [w.mass_of(bound, H.MERCURY, p), w.thermal_mass_of(bound, H.MERCURY, p)]
+	var past: Array[int] = [w.mass_of(bound + 1, H.WATER, p), w.thermal_mass_fine_of(bound + 1, H.WATER, p)]
+	var ok := water == want_water and heavy == want_heavy and mercury == [452_984_832, 14_948_496] and past == [33_554_433, 34_359_739_392]
+	var msg := ("expected water at the bound [mass, thermal mass, fine, energy, temperature_q, conductivity, liquid_amount, carrier_amount, "
+		+ "carrier_mass, liquid_density, room, liquid_energy_share] = %s, Dense at the bound at the ceiling [thermal mass, energy, "
+		+ "temperature_q] = %s, mercury [mass, thermal mass] = [452984832, 14948496] and water one quantum past [mass, fine] = "
+		+ "[33554433, 34359739392]; got %s, %s, %s, %s") % [str(want_water), str(want_heavy), str(water), str(heavy), str(mercury), str(past)]
+	return H.result("world_range_liquid_portion", ok, msg)
 
 
 static func _test_ambient_energy_of() -> Dictionary:

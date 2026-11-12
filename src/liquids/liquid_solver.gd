@@ -21,8 +21,22 @@ func setup(_width: int, _height: int, _props: CellProps, _run_seed: int) -> void
 	## Builds the solver's state over a width by height grid with the
 	## substance table of props (density_q, viscosity_q, heat_capacity_q
 	## per id) and the run seed of every hash draw (P2); no obstacle until
-	## set_obstacles uploads the mask.
+	## set_obstacles uploads the mask. A table out of range
+	## (LiquidTableRange) is refused with an error that names the
+	## substance and the figure: the solver is then not set up
+	## (table_fault says why).
 	push_error("LiquidSolver.setup: not implemented")
+
+
+func table_fault() -> String:
+	## "" when setup took the substance table, else why it was refused
+	## (LiquidTableRange.fault: a substance the arithmetic of a liquid
+	## portion cannot carry, by its name and its figure; rulings R65, R109
+	## and R135 of 2026-11-12). A solver that refused its table is not set
+	## up and runs nothing; the caller that attaches a solver reads this
+	## first.
+	push_error("LiquidSolver.table_fault: not implemented")
+	return ""
 
 
 func set_obstacles(_mask: PackedInt32Array) -> void:

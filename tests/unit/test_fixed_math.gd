@@ -7,6 +7,8 @@ extends RefCounted
 static func run_tests() -> Array:
 	return [
 		_test_mul_div(),
+		_test_mul_div_wide(),
+		_test_mul_div_wide_drawn(),
 		_test_div_floor(),
 		_test_isqrt(),
 		_test_from_ppm(),
@@ -35,6 +37,128 @@ static func _test_mul_div() -> Dictionary:
 	var msg := "expected mul_div of (7, 5, 3), (2^40 + 1, 2^20, 2^20), (0, 5, 3), (3, 3, 9) = %s; got %s" % [
 		str(expected), str(got)]
 	return {"name": "fixed_math_mul_div", "pass": ok, "msg": msg}
+
+
+static func _test_mul_div_wide() -> Dictionary:
+	## mul_div_wide(a, b, c) is floor(a * b / c) whatever the size of the
+	## product (design D4 past 64 bits; rulings R65 and R135 of
+	## 2026-11-12). Where a * b fits 63 bits it is mul_div's quotient: (7,
+	## 5, 3) = 11; (2^40 + 1, 2^20, 2^20) = 2^40 + 1; a zero factor on
+	## either side 0, and silently (the wrap test divides the product back
+	## by b, so b = 0 is taken before it: the rows are asked under an
+	## ErrorCounter, which keeps no line); (3, 3, 9) = 1; half a cell of
+	## water's share of a cell's ambient energy, 4_800_512 * 2^29 / 2^30 =
+	## 2_400_256. At the edge of 63 bits: 2^31 * (2^32 - 1) = 2^63 - 2^31
+	## still fits and over 2^31 gives 2^32 - 1; 2^31 * 2^32 = 2^63 does not
+	## (the wrapped product reads -2^63 and mul_div -2^32) and over 2^31
+	## gives 2^32 = 4_294_967_296. Past it, by hand: 2^40 * 2^40 / 2^30 =
+	## 2^50; (2^40 + 1) * (2^40 + 3) = 2^80 + 4 * 2^40 + 3, over 2^40 is
+	## 2^40 + 4 (remainder 3); (10^18 + 7) * (10^18 + 9) = 10^36 + 16 *
+	## 10^18 + 63 and (10^18 + 11) * (10^18 + 5) = 10^36 + 16 * 10^18 + 55,
+	## so over 10^18 + 11 the quotient is 10^18 + 5 (remainder 8); a share
+	## of the whole, b = c = 2^62 - 1, gives a back, 2^62 + 12_345; the
+	## divisor's largest, 2^62, with a = 2^62 + 1 and b = 2^62 - 1: (2^62 +
+	## 1) * (2^62 - 1) = 2^124 - 1, over 2^62 is 2^62 - 1 (remainder 2^62 -
+	## 1); a multiplier with its top bit at the 62nd place, b = c = 2^62,
+	## gives a back, 2^62 + 7 (the long road reads all 63 bits of b); and
+	## an energy share at the portion's bound, 2^36 of a fine mass of 2^37
+	## - 1 under an energy of 20_971_520_000: E * 2^36 / (2^37 - 1) = (E /
+	## 2) * (1 + 1 / (2^37 - 1)) = 10_485_760_000 and less than one more,
+	## floor 10_485_760_000. Every row is also put to the independent
+	## big-number model (BigIntHelpers.floors_to: q * c <= a * b < q * c +
+	## c in decimal limbs), which itself refuses a quotient one off on
+	## either side.
+	## Break: return a * b / c (the row at 2^63 reads -4_294_967_296), take
+	## the fast road whenever the wrapped product is not negative (2^40 *
+	## 2^40 wraps to 0 and reads 0), drop the whole part a / c * b of the
+	## long road, give c back to the quotient once a bit instead of twice,
+	## or send b = 0 to the division back (a division by zero the run goes
+	## on after, with a 0).
+	var two62 := 1 << 62
+	var big := 1_000_000_000_000_000_000
+	var rows: Array[Array] = [
+		[7, 5, 3, 11],
+		[(1 << 40) + 1, 1 << 20, 1 << 20, (1 << 40) + 1],
+		[0, 5, 3, 0],
+		[5, 0, 3, 0],
+		[3, 3, 9, 1],
+		[4_800_512, 1 << 29, 1 << 30, 2_400_256],
+		[1 << 31, (1 << 32) - 1, 1 << 31, (1 << 32) - 1],
+		[1 << 31, 1 << 32, 1 << 31, 4_294_967_296],
+		[1 << 40, 1 << 40, 1 << 30, 1 << 50],
+		[(1 << 40) + 1, (1 << 40) + 3, 1 << 40, (1 << 40) + 4],
+		[big + 7, big + 9, big + 11, big + 5],
+		[two62 + 12_345, two62 - 1, two62 - 1, two62 + 12_345],
+		[two62 + 1, two62 - 1, two62, two62 - 1],
+		[two62 + 7, two62, two62, two62 + 7],
+		[20_971_520_000, 1 << 36, (1 << 37) - 1, 10_485_760_000],
+	]
+	var wrong := PackedStringArray()
+	var modelled := 0
+	var counter := ErrorCounter.new()
+	OS.add_logger(counter)
+	for row in rows:
+		var a: int = row[0]
+		var b: int = row[1]
+		var c: int = row[2]
+		var want: int = row[3]
+		var got := FixedMath.mul_div_wide(a, b, c)
+		if got != want:
+			wrong.append("(%d, %d, %d): expected %d, got %d" % [a, b, c, want, got])
+		if not BigIntHelpers.floors_to([a, b], c, want):
+			wrong.append("(%d, %d, %d): the model refuses the expected %d" % [a, b, c, want])
+		else:
+			modelled += 1
+	OS.remove_logger(counter)
+	var model_guard: Array[bool] = [
+		BigIntHelpers.floors_to([7, 5], 3, 11), BigIntHelpers.floors_to([7, 5], 3, 12), BigIntHelpers.floors_to([7, 5], 3, 10),
+		BigIntHelpers.floors_to([two62 + 1, two62 - 1], two62, two62 - 2), BigIntHelpers.floors_to([two62 + 1, two62 - 1], two62, two62),
+	]
+	var ok := wrong.is_empty() and modelled == rows.size() and counter.count() == 0 and model_guard == [true, false, false, false, false]
+	var msg := "expected the %d rows [a, b, c, floor(a * b / c)] as written, each held by the big-number model and none logging an error, and the model to take [7, 5] / 3 = 11 and refuse 12, 10 and the 2^62 row one off either way; got %d wrong: %s; %d modelled; %d error(s) logged: %s; the model %s" % [
+		rows.size(), wrong.size(), "; ".join(wrong), modelled, counter.count(), str(counter.logged()), str(model_guard)]
+	return {"name": "fixed_math_mul_div_wide", "pass": ok, "msg": msg}
+
+
+static func _test_mul_div_wide_drawn() -> Dictionary:
+	## mul_div_wide against the independent big-number model on drawn
+	## operands (design D4; BigIntHelpers.floors_to: q * c <= a * b < q * c
+	## + c, no division). Sixty-four triples from FixedMath.hash32(22, k,
+	## word, 0), two draws a number: a of up to 62 bits, a divisor c of up
+	## to 62 bits made odd (never 0), and b = a third number modulo c + 1,
+	## so that b is at most c and the quotient at most a, the shape of a
+	## share. Eight widths, k % 8, narrow the three by 7 * (k % 8) bits, so
+	## the rows run from products of 124 bits down to products inside 63:
+	## both roads of the routine are walked, counted by the model (the
+	## product at or above 2^63, or under it), and each count must be above
+	## 0, the vacuity guard. Every quotient must be the floor.
+	## Break: any change of the long road that moves one quotient by one.
+	var wrong := PackedStringArray()
+	var wide := 0
+	var narrow := 0
+	var two63 := BigIntHelpers.product(BigIntHelpers.of(1 << 62), BigIntHelpers.of(2))
+	for k in range(64):
+		var shift := 7 * (k % 8)
+		var a := _drawn(k, 0) >> shift
+		var c := (_drawn(k, 2) >> shift) | 1
+		var b := (_drawn(k, 4) >> shift) % (c + 1)
+		var got := FixedMath.mul_div_wide(a, b, c)
+		if not BigIntHelpers.floors_to([a, b], c, got):
+			wrong.append("(%d, %d, %d): got %d" % [a, b, c, got])
+		if BigIntHelpers.compare(BigIntHelpers.product(BigIntHelpers.of(a), BigIntHelpers.of(b)), two63) >= 0:
+			wide += 1
+		else:
+			narrow += 1
+	var ok := wrong.is_empty() and wide > 0 and narrow > 0 and wide + narrow == 64
+	var msg := "expected every one of the 64 drawn quotients to be the floor by the big-number model, with products on both sides of 2^63; got %d wrong: %s; %d at or above 2^63 and %d under it" % [
+		wrong.size(), "; ".join(wrong), wide, narrow]
+	return {"name": "fixed_math_mul_div_wide_drawn", "pass": ok, "msg": msg}
+
+
+static func _drawn(k: int, word: int) -> int:
+	## A drawn number of up to 62 bits: two hash draws of row k, the first
+	## above the second's 31 low bits.
+	return ((FixedMath.hash32(22, k, word, 0) & 0x7FFFFFFF) << 31) | (FixedMath.hash32(22, k, word + 1, 0) & 0x7FFFFFFF)
 
 
 static func _test_div_floor() -> Dictionary:

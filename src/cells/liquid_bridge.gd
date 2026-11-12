@@ -93,6 +93,24 @@ extends RefCounted
 ##    that gas as it books any gas in a sky cell. One function, _take,
 ##    hands every merge portion on, into the world or out through the
 ##    sky, so what enters an open cell is what leaves a sky cell.
+##    And every portion handed on is measured against the portion's
+##    bound, CellWorld.PORTION_MAX_Q (rulings R65 and R135 of 2026-11-12:
+##    32 cells of one substance in one cell, the amount up to which the
+##    arithmetic of a liquid portion is exact for every substance a
+##    solver's table admits). The figure read is the cell's liquid-owned
+##    portion the merge portion joined, where it entered (a key the merge
+##    reports in several places is one portion of the world), and the
+##    merge portion's own amount where it left by the sky or was refused.
+##    A figure above the bound is not cut and not lost: it enters, leaves
+##    or waits as any other, the books hold it, and the build says so
+##    once a tick, with how many portions are above the bound and the
+##    cell, the key and the amount of the largest (the first met of equal
+##    ones, cells ascending and a cell's slots before its overflow
+##    entries): "tick build: %d liquid portion(s) above the bound of %d
+##    quanta, the largest %d of %s (kind %d) in cell %d". No law holds a
+##    cell's fill under the bound; what does is the redesign of the
+##    settling laws' to say, and the message is how a run that needs it
+##    is seen.
 ## Then every cell whose portions or energy changed is marked for the
 ## chunk sleeper (sleep.mark_cell): a cell whose merge returns the portions
 ## it gave, substance for substance and amount for amount, the order of its
@@ -158,7 +176,19 @@ extends RefCounted
 ##     apply hands them with the tick's own requests and books them as
 ##     handed again. An entry waits this way, tick after tick, until the
 ##     pool has room, as an escaped portion a full cell refused waits in
-##     carried_over.
+##     carried_over;
+##   - the entries kept one by one are only those the pool could take at
+##     all, the ones before the capacity's place in the list handed
+##     (ruling R137 of 2026-11-12: a request is as many entries as it
+##     holds cells and nothing bounds a request, so a request of very
+##     many cells is never formed whole). An entry behind as many as the
+##     pool has slots is refused whatever the pool holds, so what lies
+##     there waits unformed, as the rest of its request, one row a
+##     request (LiqSpawn.rest_of), behind the entries: the count taken
+##     never reaches such a row, the build hands it again whole with the
+##     entries, and at the next apply it divides into the very parts it
+##     was the sum of. The list is then at most the capacity and a row a
+##     request long.
 ## It is the road with the least new state. The other, to put a refused
 ## entry back into its cell as world matter, has no owner for a liquid
 ## request (liquid in the world is the solver's portion, which the next
@@ -239,8 +269,11 @@ var carried_over: Array[Dictionary] = []
 ## refused (ruling R108 of 2026-11-11; the class header), {cell,
 ## substance, kind, amount, energy} in the order they were handed: the
 ## entries from waiting_first on of LiqSpawn.expand over the sorted
-## requests. Empty unless the pool nears its bound; the next build hands
-## the refused ones among them again and empties it.
+## requests, as far as the capacity's place in the list, and behind them
+## what lies past it as the rest of each request, a row a request (ruling
+## R137: no pool takes it at this apply, and it is not formed). Empty
+## unless the pool nears its bound; the next build hands the refused
+## ones among them again and empties it.
 var waiting: Array[Dictionary] = []
 ## The place of waiting's first entry in the list the last apply handed;
 ## 0 while nothing waits.
@@ -262,6 +295,15 @@ var _amount_edited := PackedInt32Array()
 var _mask_next := PackedInt32Array()
 ## Whether any apply uploaded the mask: the first always does.
 var _mask_uploaded := false
+## The build's measure of the portions it handed on against
+## CellWorld.PORTION_MAX_Q (the class header's step 3): how many are
+## above the bound, and the cell, the substance, the kind and the amount
+## of the largest; reset by every build.
+var _over_count := 0
+var _over_cell := -1
+var _over_substance := 0
+var _over_kind := 0
+var _over_amount := 0
 ## Whether a build ran since the last apply (ruling R36): the build sets
 ## it, the apply asserts it and clears it, its figures being formed on
 ## that build's readback and refused energies.
@@ -293,7 +335,8 @@ func build(solver: LiquidSolver, sleep: ChunkSleep, messages: PackedStringArray)
 	## the refused portions are booked once at the end. In step 3
 	## a sky cell's merge portions leave the world, booked in the ledger's
 	## sky figures with a remove queued for the tick's apply (ruling R76),
-	## and step 2 passes a sky cell over.
+	## and step 2 passes a sky cell over. Last, one message when a portion
+	## handed on stands above the portion's bound (rulings R65 and R135).
 	readback = solver.readback()
 	assert(readback.width == world.width and readback.height == world.height, "LiquidBridge.build: the readback is not the world's size")
 	_built = true
@@ -305,6 +348,8 @@ func build(solver: LiquidSolver, sleep: ChunkSleep, messages: PackedStringArray)
 	var carried := carried_over
 	carried_over = []
 	var refused: Array[Dictionary] = []
+	_over_count = 0
+	_over_amount = 0
 	for cell in range(world.cell_count):
 		_drop_liquid(cell)
 	_displace(sleep)
@@ -321,6 +366,9 @@ func build(solver: LiquidSolver, sleep: ChunkSleep, messages: PackedStringArray)
 			sleep.mark_cell(cell)
 	assert(escaped_at == readback.escaped_cell.size(), "LiquidBridge.build: the escaped list is not cell-ascending")
 	ledger.book_handed(refused)
+	if _over_count > 0:
+		messages.append("tick build: %d liquid portion(s) above the bound of %d quanta, the largest %d of %s (kind %d) in cell %d" % [
+			_over_count, CellWorld.PORTION_MAX_Q, _over_amount, props.names[_over_substance], _over_kind, _over_cell])
 
 
 func apply(solver: LiquidSolver, tick_index: int, spigot: Dictionary) -> void:
@@ -441,21 +489,26 @@ func load(data: Dictionary, solver: LiquidSolver) -> void:
 func _hand_refused_again(messages: PackedStringArray) -> void:
 	## The spawn entries the pool refused at the last apply, handed again
 	## (ruling R108; the class header): the readback says how many entries
-	## that apply's spawn stage took, the waiting entries from that count
-	## on were refused and are appended to the tick's spawn requests, with
-	## one message; then nothing waits. The count is asserted to lie among
-	## the entries that waited: the ones before waiting_first were sure of
-	## a slot and no more than were handed can be taken.
+	## that apply's spawn stage took, the waiting rows from that count on
+	## were refused and are appended to the tick's spawn requests, with
+	## one message that counts the entries they stand for; then nothing
+	## waits. The count is asserted to lie among the entries that waited
+	## one by one: the ones before waiting_first were sure of a slot, and
+	## no more can be taken than the rows before the capacity's place,
+	## min(waiting.size(), capacity - waiting_first) of them (ruling R137:
+	## the rows behind those are the rests of requests, which no pool
+	## takes), so a rest row is always among the refused and never cut.
 	if waiting.is_empty():
 		return
 	var taken := readback.spawns_taken
-	assert(taken >= waiting_first and taken <= waiting_first + waiting.size(),
+	var entry_rows := mini(waiting.size(), _capacity - waiting_first)
+	assert(taken >= waiting_first and taken <= waiting_first + entry_rows,
 		"LiquidBridge.build: the readback's count of spawn entries taken is outside the entries that waited")
 	var refused := waiting.slice(taken - waiting_first)
 	for entry in refused:
 		world.spawn_requests.append(entry)
 	if not refused.is_empty():
-		messages.append("tick build: the particle pool is full, %d spawn(s) wait for room" % refused.size())
+		messages.append("tick build: the particle pool is full, %d spawn(s) wait for room" % LiqSpawn.entries_of(refused))
 	waiting = []
 	waiting_first = 0
 
@@ -466,17 +519,23 @@ func _keep_waiting() -> void:
 	## on, held to the list, each as a request of its own (the entry
 	## without its rank, which the next expansion gives it again). When
 	## every entry is sure of a slot, far from the pool's bound, nothing is
-	## formed and nothing waits.
+	## formed and nothing waits. The entries are formed as far as the
+	## capacity's place in the list and no further (ruling R137): what lies
+	## behind it can be taken by no pool at this apply, and waits as the
+	## rest of its request, a row a request (LiqSpawn.rest_of), so a
+	## request of very many cells costs the pool's slots and no more.
 	waiting = []
 	waiting_first = 0
 	var handed := LiqSpawn.entries_of(world.spawn_requests)
 	var sure := clampi(_capacity - readback.live, 0, handed)
 	if sure == handed:
 		return
-	var entries := LiqSpawn.expand(world.spawn_requests)
+	var entries := LiqSpawn.expand(world.spawn_requests, _capacity)
 	for k in range(sure, entries.size()):
 		var entry := entries[k]
 		waiting.append(_portion(int(entry["cell"]), int(entry["substance"]), int(entry["kind"]), int(entry["amount"]), int(entry["energy"])))
+	for rest in LiqSpawn.rest_of(world.spawn_requests, _capacity):
+		waiting.append(_portion(int(rest["cell"]), int(rest["substance"]), int(rest["kind"]), int(rest["amount"]), int(rest["energy"])))
 	waiting_first = sure
 
 
@@ -647,11 +706,36 @@ func _take(cell: int, sub: int, kind: int, amount: int, energy: int, refused: Ar
 	## handed on: into the world as OWNER_LIQUID (_add_liquid), or, in a
 	## sky cell, out of the world (_leave_by_sky, ruling R76). The one
 	## place the two walks pass a portion through, so whatever enters an
-	## open cell for a portion is what leaves a sky cell for it.
+	## open cell for a portion is what leaves a sky cell for it; and so
+	## the one place a portion is measured against its bound
+	## (_note_portion): by the cell's portion it joined where it entered,
+	## by its own amount where it left or was refused.
+	var figure := amount
 	if world.mask[cell] == CellWorld.MASK_SKY:
 		_leave_by_sky(cell, sub, kind, amount, energy)
 	else:
-		_add_liquid(cell, sub, amount, energy, refused, messages)
+		figure = _add_liquid(cell, sub, amount, energy, refused, messages)
+	_note_portion(cell, sub, kind, figure, amount)
+
+
+func _note_portion(cell: int, sub: int, kind: int, figure: int, added: int) -> void:
+	## The portion's bound read on one merge portion handed on (rulings
+	## R65 and R135; the class header's step 3): `figure` is the amount it
+	## stands at, the cell's portion after `added` joined it or `added`
+	## itself. Above CellWorld.PORTION_MAX_Q the portion is counted, once:
+	## when this add took it across the bound (a later row of the same key
+	## joins a portion already counted), and it is kept as the tick's
+	## largest when it is strictly above the largest so far, so the first
+	## met of equal ones stands. Nothing is changed in the world.
+	if figure <= CellWorld.PORTION_MAX_Q:
+		return
+	if figure - added <= CellWorld.PORTION_MAX_Q:
+		_over_count += 1
+	if figure > _over_amount:
+		_over_amount = figure
+		_over_cell = cell
+		_over_substance = sub
+		_over_kind = kind
 
 
 func _leave_by_sky(cell: int, sub: int, kind: int, amount: int, energy: int) -> void:
@@ -687,14 +771,20 @@ func _merge_key_amount(cell: int, sub: int, kind: int) -> int:
 	return sum
 
 
-func _add_liquid(cell: int, sub: int, amount: int, energy: int, refused: Array[Dictionary], messages: PackedStringArray) -> void:
+func _add_liquid(cell: int, sub: int, amount: int, energy: int, refused: Array[Dictionary], messages: PackedStringArray) -> int:
 	## One merge portion as OWNER_LIQUID; a refused add is logged and
 	## booked, its energy noted for the apply's figure (the solver keeps
-	## the particles).
-	if world.add_with_energy(cell, sub, amount, CellWorld.OWNER_LIQUID, energy) < 0:
+	## the particles). Returns the amount the portion stands at: the
+	## cell's liquid-owned portion of the substance after the add, which
+	## an earlier row of the same key may have begun, or the merge
+	## portion's own amount when the add was refused.
+	var slot := world.add_with_energy(cell, sub, amount, CellWorld.OWNER_LIQUID, energy)
+	if slot < 0:
 		messages.append(_no_slot(cell, sub))
 		refused.append(_portion(cell, sub, LiquidConstants.KIND_LIQUID, amount, energy))
 		_refused_energy[cell] += energy
+		return amount
+	return world.amount[cell * CellWorld.SLOTS + slot]
 
 
 func _add_gas(cell: int, sub: int, amount: int, energy: int, refused: Array[Dictionary], sleep: ChunkSleep,

@@ -315,7 +315,8 @@ static func thermal_mass_fine(amount: int, density: int, capacity: int) -> int:
 	## non-negative signed words (asserted). density * capacity is two
 	## words; times amount it is the product of amount and its low word, two
 	## words, with amount times its high word added to the high word. The
-	## data's bounds (core 4.3: a density-capacity product under 2^42; a
+	## data's bounds (exact design 4.3: a density-capacity product under
+	## 2^42, held where a solver takes its table by LiquidTableRange; a
 	## particle's amount is at most a cell, 2^20) keep the triple product
 	## under 2^62, so its high word is under 2^FINE_SHIFT and the shifted
 	## value fits a word: asserted on the high word before it is masked,

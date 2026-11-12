@@ -27,9 +27,11 @@ extends RefCounted
 ## CellWorld.ambient_energy_of(amount, substance, props) (R2, the paint
 ## law), ported onto the substance table as the same chain: fine(a) = (a
 ## * density_q * heat_capacity_q) >> FINE_SHIFT, CellWorld.
-## thermal_mass_fine_of (two products, under 2^63 by the data's bounds of
-## core 4.3: an amount under 2^21 times a density-capacity product under
-## 2^42); cap_full = (density_q * heat_capacity_q) >> FRAC_SHIFT, CellWorld
+## thermal_mass_fine_of for a particle (two products, under 2^62: an
+## amount of at most a cell, 2^20, times a density-capacity product under
+## 2^42, the data's bound of exact design 4.3, which LiquidTableRange
+## holds where a solver takes its table; ruling R109);
+## cap_full = (density_q * heat_capacity_q) >> FRAC_SHIFT, CellWorld
 ## .thermal_mass_of of a full cell, whose mass_of(FRAC_ONE) is density_q
 ## itself; e_full = (cap_full * T_AMBIENT_Q) >> AMBIENT_SHIFT, CellWorld.
 ## e_ambient (2^20 capacity times 2^16 temperature to 2^14 energy); e =

@@ -23,17 +23,25 @@ static func run_tests() -> Array:
 ## (design 4.4), the bound the ceiling rule of design 4.5 enforces on data.
 const ENERGY_CEILING_MILLI := 131_072_000
 ## The fine thermal-mass chain's bounds (design 4.3, enforced on data since
-## the final review of 2026-11-01): thermal_mass_fine_of forms amt *
-## density_q * heat_capacity_q in 64 bits. A gas may reach 2048 cells, 2^31
-## quanta, in one cell (the range table), so density_q * heat_capacity_q
-## must stay under 2^32; a quantum is floor(ppm * 2^20 / 10^6), so that
-## holds whenever density_ppm * heat_capacity_ppm is below 2^32 * 10^12 /
-## 2^40 = 10^12 / 2^8 = 3_906_250_000, strictly: at exactly 62_500 by
-## 62_500 the quanta are exactly 2^16 each and 2^31 * 2^32 = 2^63 wraps.
-## Room-taking matter stays under two cells, 2^21 quanta (one cell plus a
-## tick of overfill), so its product must stay under 2^42: density_ppm *
-## heat_capacity_ppm below 4 * 10^12, strictly for the same reason
-## (2_000_000 by 2_000_000 gives 2^21 by 2^21).
+## the final review of 2026-11-01; restated by rulings R65 and R135 of the
+## liquids plan's ledger, 2026-11-12): the chain is floor(amt * density_q *
+## heat_capacity_q / 2^30). A gas may reach 2048 cells, 2^31 quanta, in one
+## cell (the range table), and its density_q * heat_capacity_q must stay
+## under 2^32 (what a 64-bit triple product needed at that amount; kept as
+## the data's rule for a gas); a quantum is floor(ppm * 2^20 / 10^6), so
+## that holds whenever density_ppm * heat_capacity_ppm is below 2^32 *
+## 10^12 / 2^40 = 10^12 / 2^8 = 3_906_250_000, strictly: at exactly 62_500
+## by 62_500 the quanta are exactly 2^16 each. Every other phase's product
+## must stay under 2^42: density_ppm * heat_capacity_ppm below 4 * 10^12,
+## strictly for the same reason (2_000_000 by 2_000_000 gives 2^21 by
+## 2^21). That bound was written for matter that stays under two cells,
+## 2^21 quanta, in a 64-bit product; a liquid portion may hold
+## CellWorld.PORTION_MAX_Q, 2^25 quanta, so CellWorld.thermal_mass_fine_of
+## now forms the product in two halves and holds for any amount a word
+## holds, and 2^42 stands for what a liquid solver's particle of one cell
+## carries in words (FRAC_ONE * 2^42 = 2^62, LiquidMath.thermal_mass_fine).
+## The solvers hold their table to it on the quanta themselves
+## (LiquidTableRange, the third rule of substance_energy_ceiling).
 const FINE_GAS_PRODUCT_PPM := 3_906_250_000
 const FINE_MATTER_PRODUCT_PPM := 4_000_000_000_000
 
@@ -288,10 +296,21 @@ static func _test_energy_ceiling() -> Dictionary:
 	## of 62_500 by 62_500 (3_906_250_000, quanta 2^16 by 2^16: 2048 cells
 	## would wrap) is rejected; a solid of 1_999_999 by 2_000_000
 	## (3_999_998_000_000) fits and one of 2_000_000 by 2_000_000 (4 *
-	## 10^12, quanta 2^21 by 2^21: two cells would wrap) is rejected. Every
-	## listed resource loads (loaded == paths.size(), above 0). Break: set a
-	## substance's latent_heat_vaporisation_milli to 40_000_000, or author a
-	## gas at density 100_000 ppm with heat capacity 100_000_000 ppm.
+	## 10^12, quanta 2^21 by 2^21: a particle of one cell would pass the
+	## words it is formed in) is rejected. Every
+	## listed resource loads (loaded == paths.size(), above 0). The third
+	## rule is the solvers' own (rulings R65, R109 and R135 of the liquids
+	## plan's ledger, 2026-11-12): the registry as a substance table, built
+	## as the autoload builds it (CellProps.from_substances over the listed
+	## resources), has no fault by LiquidTableRange.faults, the check both
+	## liquid solvers ask where they take their table, so the data is held
+	## to what a liquid portion at its bound needs before any solver sees
+	## it; and the same check refuses a table of one synthetic liquid
+	## authored at 0 ppm of density, by its name and figure, and takes it
+	## at 1 ppm (the quantum 1). Break: set a
+	## substance's latent_heat_vaporisation_milli to 40_000_000, author a
+	## gas at density 100_000 ppm with heat capacity 100_000_000 ppm, or
+	## set a liquid's density_ppm to 0 in its resource.
 	var registry := load("res://src/substance/substance_registry.gd")
 	var paths: Array = registry.SUBSTANCE_PATHS
 	var over := PackedStringArray()
@@ -301,8 +320,10 @@ static func _test_energy_ceiling() -> Dictionary:
 	var fine_highest_gas := 0
 	var fine_highest_other := 0
 	var loaded := 0
+	var defs: Array = [null]
 	for path in paths:
 		var d := load(path) as SubstanceDef
+		defs.append(d)
 		if d == null:
 			over.append("%s (did not load)" % path)
 			continue
@@ -331,18 +352,29 @@ static func _test_energy_ceiling() -> Dictionary:
 	var gas_rejected := not _fine_fits(_fine_def(SubstanceDef.Phase.GAS, 62_500, 62_500))
 	var solid_fits := _fine_fits(_fine_def(SubstanceDef.Phase.SOLID, 1_999_999, 2_000_000))
 	var solid_rejected := not _fine_fits(_fine_def(SubstanceDef.Phase.SOLID, 2_000_000, 2_000_000))
+	var table_faults := LiquidTableRange.faults(CellProps.from_substances(defs))
+	var nil_def := _fine_def(SubstanceDef.Phase.LIQUID, 0, 1_000_000)
+	nil_def.substance_name = "Nil"
+	var nil_fault := LiquidTableRange.fault(CellProps.from_substances([null, nil_def]))
+	nil_def.density_ppm = 1
+	var one_fault := LiquidTableRange.fault(CellProps.from_substances([null, nil_def]))
+	var nil_want := "Nil (id 1): density_q 0 is not above 0 (a particle's buoyancy divides by it)"
 	var ok := (loaded == paths.size() and loaded > 0 and over.is_empty() and fits == 66_690_000
 		and fits <= ENERGY_CEILING_MILLI and exceeds == 157_950_000 and exceeds > ENERGY_CEILING_MILLI
 		and fine_over.is_empty()
-		and gas_fits and gas_rejected and solid_fits and solid_rejected)
+		and gas_fits and gas_rejected and solid_fits and solid_rejected
+		and table_faults.is_empty() and nil_fault == nil_want and one_fault == "")
 	var msg := ("expected every one of the %d listed substances loaded, all at or under %d, diamond 66_690_000 fits, "
 		+ "diamond with latent heat 40_000_000 at 157_950_000 rejected; every product under the fine bounds (the "
 		+ "highest printed, not pinned), the gas pair 62_499 by 62_500 fits and 62_500 by "
-		+ "62_500 rejected, the solid pair 1_999_999 by 2_000_000 fits and 2_000_000 by 2_000_000 rejected; got %d "
+		+ "62_500 rejected, the solid pair 1_999_999 by 2_000_000 fits and 2_000_000 by 2_000_000 rejected; the "
+		+ "registry as a solver's table without a fault, a liquid at 0 ppm of density refused as `%s` and taken at "
+		+ "1 ppm; got %d "
 		+ "loaded, over the ceiling %s, highest %s %d, diamond %d, raised %d; over the fine bounds %s, highest gas %d, "
-		+ "other %d, gas pair %s %s, solid pair %s %s") % [
-			paths.size(), ENERGY_CEILING_MILLI, loaded, over, highest_name, highest, fits, exceeds, fine_over,
-			fine_highest_gas, fine_highest_other, str(gas_fits), str(gas_rejected), str(solid_fits), str(solid_rejected)]
+		+ "other %d, gas pair %s %s, solid pair %s %s; the table's faults %s, the liquid at 0 ppm `%s`, at 1 ppm `%s`") % [
+			paths.size(), ENERGY_CEILING_MILLI, nil_want, loaded, over, highest_name, highest, fits, exceeds, fine_over,
+			fine_highest_gas, fine_highest_other, str(gas_fits), str(gas_rejected), str(solid_fits), str(solid_rejected),
+			str(table_faults), nil_fault, one_fault]
 	return {"name": "substance_energy_ceiling", "pass": ok, "msg": msg}
 
 

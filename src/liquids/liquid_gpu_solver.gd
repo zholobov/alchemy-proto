@@ -30,6 +30,18 @@ extends LiquidSolver
 ## an empty save), for the sandbox to report (plan Task 23). The shape and
 ## the push constant block are the frame's either way.
 ##
+## The substance table (rulings R65, R109 and R135 of 2026-11-12). setup
+## asks LiquidTableRange before the frame is set up, as the twin's setup
+## does: a table that holds a substance the arithmetic of a liquid
+## portion cannot carry (a carried substance of density 0 or less, with
+## which the device stored a buoyancy quotient of its own; a portion at
+## the bound that would not weigh inside a word; a density-capacity
+## product at or past 2^42, at which the device's fine thermal mass
+## wraps) is refused with an error that names the substance and the
+## figure. The solver is then unavailable: no device is made and no table
+## goes up, every method is the unavailable solver's no-op, and
+## table_fault says why. It never runs with a table it refused.
+##
 ## The state up and back. upload_state writes every array and the scalars
 ## of a LiquidState through the frame (LiquidGpuFrame.write_state), then
 ## the driver's words; upload_refusal says beforehand, in words, why a
@@ -267,6 +279,9 @@ var _tick := 0
 ## The fault LiquidStateRange found in the state last uploaded, "" when it
 ## is in range: while there is one no stage runs.
 var _range_fault := ""
+## Why the last setup refused its substance table (LiquidTableRange.fault),
+## "" when it took it and before any setup.
+var _table_fault := ""
 
 
 func setup(width: int, height: int, props: CellProps, run_seed: int) -> void:
@@ -279,7 +294,10 @@ func setup(width: int, height: int, props: CellProps, run_seed: int) -> void:
 	## no particle, no obstacle, the spigot off; the driver awake and not
 	## woken, as a fresh twin's). A buffer or a stage that cannot be made
 	## is the frame's error and leaves the solver unavailable. A second
-	## setup starts over.
+	## setup starts over. A table out of range (LiquidTableRange.fault; the
+	## header's paragraph) is refused before the frame is set up, with an
+	## error that names the substance and the figure: no device is made
+	## and the solver is unavailable.
 	cleanup()
 	_tick = 0
 	_range_fault = ""
@@ -292,6 +310,10 @@ func setup(width: int, height: int, props: CellProps, run_seed: int) -> void:
 	_substep_rows_on = LiquidDispatchPlan.substep_rows(true)
 	_open_rows = LiquidDispatchPlan.dispatches_of(LiquidDispatchPlan.OPEN)
 	_readback_rows = LiquidDispatchPlan.readback_rows()
+	_table_fault = LiquidTableRange.fault(props)
+	if _table_fault != "":
+		push_error("LiquidGpuSolver.setup: the substance table is refused: %s; the solver is not set up" % _table_fault)
+		return
 	_frame.setup(width, height, props.size(), run_seed)
 	if not _frame.available():
 		return
@@ -304,6 +326,12 @@ func available() -> bool:
 	## Whether setup made a device; false before setup, without a GPU and
 	## after cleanup.
 	return _frame.available()
+
+
+func table_fault() -> String:
+	## "" when the last setup took its substance table, else why it
+	## refused it (LiquidTableRange.fault): the solver is then unavailable.
+	return _table_fault
 
 
 func push_constants() -> PackedByteArray:

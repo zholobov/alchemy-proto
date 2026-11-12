@@ -59,8 +59,15 @@ extends RefCounted
 ## partitioned among the cell's particles by fine thermal mass, m_i =
 ## fine(amount_i, substance_i) = (amount * density_q * heat_capacity_q)
 ## >> FINE_SHIFT on the substance table (LiqSpigot.fine, CellWorld.
-## thermal_mass_fine_of ported), floor(a * m_i / M) with M their sum (a
-## cell's energy under 2^33 times a fine mass under 2^30, one mul_div),
+## thermal_mass_fine_of ported), floor(a * m_i / M) with M their sum, by
+## FixedMath.mul_div_wide (rulings R65 and R135 of 2026-11-12: a
+## particle's fine mass is a word, up to 2^32 for a particle of a cell of
+## a substance at the table's bound, and the figure is the energy of a
+## cell's liquid, which passes 2^31 where the cell holds a portion near
+## its bound, so the product passes 63 bits; mul_div's 64-bit product is
+## the same figure wherever it fitted, an energy under 2^33 by a fine
+## mass under 2^30 among them, and the device's stage forms the quotient
+## in 96 bits either way, liq_apply's mul_div_wide),
 ## the remainder to the lowest-index particle with amount above 0,
 ## everything to it when M is 0 (every mass floored to 0), and 0 to a
 ## particle at amount 0; the partition sums to a exactly by construction,
@@ -69,6 +76,41 @@ extends RefCounted
 ## ADD_SOLUTE leave the changed flag clear by construction (R18): a
 ## heated pool at rest stays asleep (6.4). Every stored word goes through
 ## LiquidState.set_particle (B1).
+##
+## The asserts on the state, and why the bridge's queue trips none
+## (ruling R137 of 2026-11-12; the device's stage stores what its
+## arithmetic gives where these stop). Three of the asserts below are
+## about the solver's state and not about an edit's own operands, so no
+## range check of the arguments can stand in for them
+## (LiquidApplyLayout.edit_fault). The queue has one writer, the bridge,
+## and its laws make each unreachable from a tick:
+##   - a remove that finds less than it takes (_remove's last assert).
+##     The removes of one key in one cell ask the key's whole amount
+##     between them and no more: the build queues one for each place the
+##     merge reports a key of a sky cell in, each with that row's amount
+##     and the key's whole as its total (LiquidBridge._leave_by_sky,
+##     _merge_key_amount), and the handoff pass one for a sediment portion
+##     at rest, the whole portion (HandoffPass._rest), which is the key's
+##     merge rows joined (a key enters the world whole or is refused
+##     whole). The particles hold exactly that total, since nothing moves
+##     between the readback and the apply (design 3; the bridge's apply
+##     asserts that a build preceded it).
+##   - an ADD_SOLUTE with no live particle of the solvent, or with no
+##     free solute slot (_add_solute's and _add_to_slot's asserts). The
+##     bridge queues no ADD_SOLUTE and no SCALE_SOLUTE: the two are the
+##     chemistry design's, and no source calls their adders.
+##   - a SET_ENERGY above 0 on a cell with no live particle
+##     (_set_energy's assert). The apply forms the edit for a cell that
+##     holds a liquid-owned portion as the passes left it
+##     (LiquidBridge._holds_liquid), and such a portion is in the world
+##     only through the merge of particles standing in that cell; a
+##     remove of the tick takes a key whose portion left the liquid's
+##     ownership as the remove was queued, so a cell still holding a
+##     liquid-owned portion holds live particles after its removes.
+## Each has its test, on a scene with both writers at work
+## (tests/unit/test_liquid_edit_queue.gd): the removes' sums against the
+## particles, the kinds the queue holds with a guard over the sources,
+## and the live particles under every SET_ENERGY.
 
 
 static func run(s: LiquidState, edits: LiquidEdits) -> void:
@@ -225,7 +267,9 @@ static func _fine(s: LiquidState, i: int) -> int:
 
 static func _set_energy(s: LiquidState, cell: int, energy: int) -> void:
 	## The partition by fine thermal mass, the remainder to the lowest
-	## live index.
+	## live index. A share is floor(energy * m_i / M) whatever the size of
+	## the product (FixedMath.mul_div_wide; the header): m_i is at most M,
+	## so the share is at most the figure.
 	assert(energy >= 0, "LiqApply: SET_ENERGY of a negative energy")
 	var total_mass := 0
 	var lowest := -1
@@ -242,7 +286,7 @@ static func _set_energy(s: LiquidState, cell: int, energy: int) -> void:
 		var i := s.cell_particles[k]
 		var share := 0
 		if total_mass > 0 and s.particle(i, LiquidConstants.W_AMOUNT) > 0:
-			share = FixedMath.mul_div(energy, _fine(s, i), total_mass)
+			share = FixedMath.mul_div_wide(energy, _fine(s, i), total_mass)
 		s.set_particle(i, LiquidConstants.W_ENERGY, share)
 		given += share
 	if lowest >= 0:

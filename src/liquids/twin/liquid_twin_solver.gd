@@ -96,6 +96,20 @@ extends LiquidSolver
 ## cell, then the spigot's on (0 or 1), x_q, y_q, vel_x_q, vel_y_q,
 ## substance, rate_q and carry; the cell tick's hash folds it after the
 ## cell world's arrays (P7).
+##
+## The substance table (rulings R65, R109 and R135 of 2026-11-12). setup
+## asks LiquidTableRange before it builds anything: a table that holds a
+## substance the arithmetic of a liquid portion cannot carry (a carried
+## substance of density 0 or less, on which stage 13b stopped in the
+## middle of a run; a portion at the bound that would not weigh inside a
+## word; a density-capacity product at or past 2^42) is refused with an
+## error that names the substance and the figure, and the twin is not set
+## up: it holds no state, table_fault says why, and each of its methods
+## that reads the state (set_obstacles, apply, run_substeps, readback,
+## save, load, state_hash, live_count) is an error that names the fault,
+## changes nothing and returns the neutral value. It never runs with a
+## table it refused; a later setup on a table in range sets it up as any
+## other.
 
 ## The spigot event's fields (design 6.7), in the order apply copies them
 ## and state_hash folds the integer ones; carry is the solver's own and
@@ -125,15 +139,26 @@ var _spawns_taken := 0
 var _edited := false
 var _held: BridgeReadback = null
 var _ran_since_readback := 0
+## Why the last setup refused its substance table (LiquidTableRange.fault),
+## "" when it took it and before any setup.
+var _table_fault := ""
 
 
 func setup(width: int, height: int, props: CellProps, run_seed: int) -> void:
 	## A fresh state over width by height with props' substance table
 	## (LiquidState.set_substance_table, the construction the test
 	## fixture shares) and no obstacle (the bridge uploads the mask),
-	## awake, with the counters at 0 and no readback held.
-	state = LiquidState.new(width, height, props.size())
-	state.set_substance_table(props)
+	## awake, with the counters at 0 and no readback held. A table out of
+	## range (LiquidTableRange.fault; the header's last paragraph) is an
+	## error that names the substance and the figure: no state is built,
+	## the counters are at 0 and nothing is held.
+	_table_fault = LiquidTableRange.fault(props)
+	state = null
+	if _table_fault == "":
+		state = LiquidState.new(width, height, props.size())
+		state.set_substance_table(props)
+	else:
+		push_error("LiquidTwinSolver.setup: the substance table is refused: %s; the solver is not set up" % _table_fault)
 	_run_seed = run_seed
 	_tick = 0
 	_asleep = false
@@ -147,9 +172,17 @@ func setup(width: int, height: int, props: CellProps, run_seed: int) -> void:
 	_ran_since_readback = 0
 
 
+func table_fault() -> String:
+	## "" when the last setup took its substance table, else why it
+	## refused it (LiquidTableRange.fault): the twin then holds no state.
+	return _table_fault
+
+
 func set_obstacles(mask: PackedInt32Array) -> void:
 	## Copies the mask cell by cell (1 per wall cell, design 6.8) and wakes
 	## the solver when any cell changed; the same mask again wakes nothing.
+	if _not_set_up("set_obstacles"):
+		return
 	assert(mask.size() == state.cell_count, "LiquidTwinSolver.set_obstacles: the mask is not cell_count long")
 	for c in range(state.cell_count):
 		if state.obstacle[c] != mask[c]:
@@ -162,6 +195,8 @@ func apply(edits: LiquidEdits, spawns: Array[Dictionary], spigot: Dictionary, ti
 	## their order, the count of spawn entries the pool took kept (ruling
 	## R108), then the spigot event, the tick, the wake and the edited
 	## mark (R29: a merge or a split sets both).
+	if _not_set_up("apply"):
+		return
 	_tick = tick_index
 	var s := state
 	edits.sort()
@@ -185,6 +220,8 @@ func apply(edits: LiquidEdits, spawns: Array[Dictionary], spigot: Dictionary, ti
 func run_substeps(first: int, count: int) -> void:
 	## Runs the substeps first to first + count - 1, or skips the rest of
 	## the call once the skip rule above holds.
+	if _not_set_up("run_substeps"):
+		return
 	assert(first >= 0 and count >= 0, "LiquidTwinSolver.run_substeps: a negative index or count")
 	var on: bool = state.spigot["on"]
 	for k in range(count):
@@ -199,7 +236,10 @@ func readback() -> BridgeReadback:
 	## its live refreshed (R31), when nothing can have changed the merge
 	## since it was built, else built by LiqMerge, the sums it copied
 	## cleared, counted and held. Either carries the count of spawn
-	## entries the last apply took (ruling R108).
+	## entries the last apply took (ruling R108). null, with its error,
+	## from a twin that was not set up.
+	if _not_set_up("readback"):
+		return null
 	var on: bool = state.spigot["on"]
 	if _held != null and _ran_since_readback == 0 and _asleep and not _woken and not _edited and not on:
 		_held.clear_flows()
@@ -219,6 +259,9 @@ func save() -> Dictionary:
 	## The save of P6 described above: copies of the particle buffer's
 	## live words, live, p, the spigot state with its carry, the tick
 	## (R30) and the count of spawn entries the last apply took (R108).
+	## Empty, with its error, from a twin that was not set up.
+	if _not_set_up("save"):
+		return {}
 	var s := state
 	return {"particles": s.particles.slice(0, s.live * LiquidConstants.PARTICLE_WORDS), "live": s.live,
 		"p": s.p.duplicate(), "spigot": s.spigot.duplicate(), "tick": _tick, "spawns_taken": _spawns_taken}
@@ -229,6 +272,8 @@ func load(data: Dictionary) -> void:
 	## the count of spawn entries taken, drops the held readback and marks
 	## the solver awake; nothing else is resized, since the grid and the
 	## table are setup's.
+	if _not_set_up("load"):
+		return
 	var s := state
 	var particles: PackedInt32Array = data["particles"]
 	var live: int = data["live"]
@@ -257,7 +302,10 @@ func load(data: Dictionary) -> void:
 
 
 func state_hash() -> int:
-	## The fold of P7 described above.
+	## The fold of P7 described above; 0, with its error, from a twin that
+	## was not set up.
+	if _not_set_up("state_hash"):
+		return 0
 	var s := state
 	var h := FixedMath.FNV_OFFSET
 	for i in range(s.live * LiquidConstants.PARTICLE_WORDS):
@@ -273,6 +321,8 @@ func state_hash() -> int:
 
 
 func live_count() -> int:
+	if _not_set_up("live_count"):
+		return 0
 	return state.live
 
 
@@ -286,6 +336,19 @@ func substeps_skipped() -> int:
 
 func readbacks_run() -> int:
 	return _readbacks_run
+
+
+func _not_set_up(method: String) -> bool:
+	## Whether the twin holds no state, which is how a setup that refused
+	## its substance table leaves it (and a twin never set up): the
+	## refusal of every method that reads the state, an error that names
+	## the method and the table's fault. A twin given a state by hand (the
+	## GPU solver's hash, save and load go through one) is set up.
+	if state != null:
+		return false
+	push_error("LiquidTwinSolver.%s: the solver is not set up%s; nothing is run" % [
+		method, "" if _table_fault == "" else ": its substance table was refused: " + _table_fault])
+	return true
 
 
 func _run_substep(index: int) -> void:
