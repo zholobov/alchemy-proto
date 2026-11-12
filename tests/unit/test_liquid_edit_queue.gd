@@ -70,26 +70,7 @@ static func _scene() -> CellTick:
 	## Every cell of the bottom row holds under half a cell, so its
 	## particles are carried by the floor and rest from the first substep.
 	var p := L.props()
-	var w := CellWorld.new(8, 8)
-	for cell in range(w.cell_count):
-		var x := w.cell_x(cell)
-		var y := w.cell_y(cell)
-		if x == 0 or y == 0 or x == 7 or y == 7:
-			w.mask[cell] = CellWorld.MASK_WALL
-			w.wall_substance[cell] = H.IRON
-	for x in range(1, 7):
-		w.mask[x] = CellWorld.MASK_SKY
-		w.wall_substance[x] = 0
-	H.fill_air(w, p)
-	var solver := LiquidTwinSolver.new()
-	solver.setup(8, 8, p, 42)
-	var mask := PackedInt32Array()
-	mask.resize(w.cell_count)
-	for cell in range(w.cell_count):
-		mask[cell] = 1 if w.mask[cell] == CellWorld.MASK_WALL else 0
-	solver.set_obstacles(mask)
-	var t := CellTick.new(w, p, Vessel.new())
-	t.solver = solver
+	var t := L.tick_over(L.ring_world(8, 8, p, true), p)
 	_lay(t, SKY, H.WATER, KIND_LIQUID, 100_000, H.SAND)
 	_lay(t, SKY, H.WATER, KIND_LIQUID, 100_000, H.ASH)
 	_lay(t, SKY, H.WATER, KIND_LIQUID, 300_000, 0)
@@ -239,13 +220,18 @@ static func _test_queue_holds_no_solute_edit() -> Dictionary:
 	## add_scale_solute(, stand in their own definitions in
 	## liquid_edits.gd, two lines, and nowhere else, and the queue's other
 	## way in, LiquidEdits._add, is called by that file alone. It proves
-	## itself on a fixture line that queues one. And on the scene, with
-	## both of the queue's writers and the apply at work: every edit sent
-	## is a REMOVE or a SET_ENERGY, with both kinds seen (five removes and,
-	## pinned by replay, the SET_ENERGY edits of the three films at tick 0
-	## and of cell 51 at tick 1). Break: queue a solute edit from a pass.
+	## itself on fixture lines that queue by each of the three. The text
+	## half holds those names and no more: a source that wrote the queue's
+	## public columns itself (edits.kind.append(...)) or reached an adder
+	## through call() would pass it; what holds the bridge's own writers is
+	## the scene's half. On the scene, with both of the queue's writers and
+	## the apply at work: every edit sent is a REMOVE or a SET_ENERGY, with
+	## both kinds seen (five removes and, pinned by replay, the SET_ENERGY
+	## edits of the three films at tick 0 and of cell 51 at tick 1). Break:
+	## queue a solute edit from a pass.
 	var patterns: PackedStringArray = ["\\badd_add_solute\\(", "\\badd_scale_solute\\(", "\\._add\\("]
-	var fixture := "\tbridge.edits.add_add_solute(cell, solvent, sub, amount)\n\tbridge.edits._add(cell, 3, 0, 0, 0, 0)\n\tvar n := edits.size()\n"
+	var fixture := ("\tbridge.edits.add_add_solute(cell, solvent, sub, amount)\n\tbridge.edits.add_scale_solute(cell, sub, 1, 2)\n"
+		+ "\tbridge.edits._add(cell, 3, 0, 0, 0, 0)\n\tvar n := edits.size()\n")
 	var proof := TestStaticGuards.findings(fixture, patterns, "fixture").size()
 	var found := PackedStringArray()
 	var scanned := 0
@@ -266,8 +252,8 @@ static func _test_queue_holds_no_solute_edit() -> Dictionary:
 			if int(row[1]) == SET_ENERGY:
 				energies.append([tick, row[0]])
 	var want_energies := [[0, FILM], [0, MIXED], [0, GRAINS], [1, MIXED]]
-	var ok := proof == 2 and found.size() == 2 and elsewhere.is_empty() and scanned > 20 and kinds == {REMOVE: 5, SET_ENERGY: 4} and energies == want_energies
-	var msg := "expected the guard to find the two queueing lines of its fixture and, in the %d sources under res://src, the adders' two definitions alone; the scene's edits by kind {0: 5, 1: 4} with the SET_ENERGY edits [tick, cell] = %s; got %d in the fixture, %d finding(s), elsewhere %s, kinds %s, %s" % [
+	var ok := proof == 3 and found.size() == 2 and elsewhere.is_empty() and scanned > 20 and kinds == {REMOVE: 5, SET_ENERGY: 4} and energies == want_energies
+	var msg := "expected the guard to find the three queueing lines of its fixture and, in the %d sources under res://src, the adders' two definitions alone; the scene's edits by kind {0: 5, 1: 4} with the SET_ENERGY edits [tick, cell] = %s; got %d in the fixture, %d finding(s), elsewhere %s, kinds %s, %s" % [
 		scanned, str(want_energies), proof, found.size(), str(elsewhere), str(kinds), str(energies)]
 	return H.result("queue_holds_no_solute_edit", ok, msg)
 

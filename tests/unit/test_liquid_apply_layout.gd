@@ -355,7 +355,7 @@ static func _test_spawn_fault_per_word() -> Dictionary:
 		if fault != row[2]:
 			wrong.append("%s: `%s`" % [row[0], fault])
 	var requests: Array[Dictionary] = [_request(5, water, LIQUID, 3 * FixedMath.FRAC_ONE / 2, 9), _request(5, H.STEAM, LiquidConstants.KIND_GAS, 7, 2)]
-	var entries := LiqSpawn.expand(requests)
+	var entries := LiqSpawn.expand(requests, LiqSpawn.NO_LIMIT)
 	var packed := A.pack_spawns(entries, 256)
 	var expected := PackedInt32Array([3, 0, 0, 0,
 		5, water, LIQUID, 786_432, 5, 0,

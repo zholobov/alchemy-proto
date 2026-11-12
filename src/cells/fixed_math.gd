@@ -61,9 +61,13 @@ static func mul_div(a: int, b: int, c: int) -> int:
 ## above 0 it divides back to a exactly when nothing wrapped (a product
 ## that wrapped differs from the true one by a multiple of 2^64, more than
 ## any b can make up). Past that the quotient is formed without the
-## product (_mul_div_long). The caller keeps the quotient inside 63 bits
-## (a share: b at most c, so the quotient is at most a) and c at most
-## 2^62.
+## product (_mul_div_long), whose two asserts say what the caller keeps:
+## c at most 2^62 (long_operands_fit) and the quotient inside 63 bits
+## (long_quotient_fits; a share, b at most c, always is: the quotient is
+## at most a). "Floor" is true on that domain, a and b not negative: for
+## a negative a whose product fits, the 64-bit road truncates toward
+## zero as mul_div does (-7 * 3 / 2 gives -10, the floor is -11), and
+## one whose product does not fit is refused by the long road's assert.
 static func mul_div_wide(a: int, b: int, c: int) -> int:
 	var product := a * b
 	if b <= 0 or product / b == a:
@@ -137,6 +141,26 @@ static func fnv1a64(h: int, v: int) -> int:
 	return (h ^ v) * FNV_PRIME
 
 
+## The guard of the long road's operands (mul_div_wide past 64 bits;
+## ruling R149 of 2026-11-12): a and b not negative and c from 1 to 2^62,
+## so that a remainder under c, its double and its sum with the rest
+## stay under 2 * c, inside 63 bits. A predicate of its own, as
+## LiqSpigot.fits_pool is, so that its edges are held by rows where a
+## failed assert could only stop a run.
+static func long_operands_fit(a: int, b: int, c: int) -> bool:
+	return a >= 0 and b >= 0 and c > 0 and c <= (1 << 62)
+
+
+## The guard of the long road's quotient (ruling R149; the source
+## review's Minor 5: mul_div_wide(2^62, 2^62, 1) returned 0 in silence):
+## whether whole * b + q, the quotient of a = whole * c + rest with q =
+## floor(rest * b / c), is inside 63 bits, asked without forming the
+## product: whole at most (2^63 - 1 - q) / b; with b = 0 the quotient is
+## q. The operands are the long road's, none negative.
+static func long_quotient_fits(whole: int, b: int, q: int) -> bool:
+	return b == 0 or whole <= (9_223_372_036_854_775_807 - q) / b
+
+
 ## floor(a * b / c) without forming a * b, for non-negative a and b and c
 ## from 1 to 2^62 (mul_div_wide's road past 64 bits). With a = whole * c +
 ## rest, rest under c, the quotient is whole * b, exact, and floor(rest *
@@ -146,9 +170,10 @@ static func fnv1a64(h: int, v: int) -> int:
 ## to q when it reaches c) and, when the bit is 1, adds rest (r takes it
 ## and gives one c back again). r stays under c, so its double and its sum
 ## with rest stay under 2 * c, inside 63 bits; q never passes the quotient
-## the caller keeps inside them.
+## the caller keeps inside them, which the last assert holds
+## (long_quotient_fits).
 static func _mul_div_long(a: int, b: int, c: int) -> int:
-	assert(a >= 0 and b >= 0 and c > 0 and c <= (1 << 62), "FixedMath.mul_div_wide: an operand is negative, or the divisor is not 1 to 2^62")
+	assert(long_operands_fit(a, b, c), "FixedMath.mul_div_wide: an operand is negative, or the divisor is not 1 to 2^62")
 	var whole := a / c
 	var rest := a - whole * c
 	var q := 0
@@ -164,6 +189,7 @@ static func _mul_div_long(a: int, b: int, c: int) -> int:
 			if r >= c:
 				r -= c
 				q += 1
+	assert(long_quotient_fits(whole, b, q), "FixedMath.mul_div_wide: the quotient does not fit 63 bits")
 	return whole * b + q
 
 

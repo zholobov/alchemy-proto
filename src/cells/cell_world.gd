@@ -65,10 +65,20 @@ const FINE_MASK := (1 << FINE_SHIFT) - 1
 ## substance a solver's table admits (LiquidTableRange, asked where a
 ## solver takes its table): the fine and the coarse thermal mass, the
 ## energy's share, the temperature, the conduction clamp, the raw masses
-## of the draft law, the cell's mass in the solver. A portion above it is
-## not cut and not lost: the bridge's build reports it in the tick's
-## messages, once a tick, and the lines that hold a portion in a word (the
-## merge's sum, a remove's operands) go on to the word's 2^31.
+## of the draft law. A portion above it is not cut and not lost: the
+## bridge's build reports it in the tick's messages, once a tick, and
+## the lines that hold a portion in a word (the merge's sum, a remove's
+## operands) go on to the word's 2^31. The solver's cell mass, one word,
+## leans on no portion but on the cell's whole fill, every key together
+## (ruling R147 of 2026-11-12: stage 3b weighs a supported or majority
+## particle at the cell's dominant density, LiqMass): a cell whose whole
+## fill is at or under this bound weighs inside the word whatever its mix
+## (LiquidTableRange's mass term), and the build measures each open
+## cell's fill against it as well and says so, at the tick's boundary;
+## between two boundaries nothing measures a cell (the twin stops on the
+## store's assert, the device keeps the low word). With the registry as
+## it stands the word is passed at 159_072_862 quanta of fill, 151.7
+## cells, in a mercury-dominant cell.
 const PORTION_MAX_Q := 32 * FixedMath.FRAC_ONE
 
 var width: int

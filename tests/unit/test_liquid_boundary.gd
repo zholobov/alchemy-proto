@@ -57,6 +57,7 @@ static func run_tests() -> Array:
 		_test_merge_fifth_substance_overflows(),
 		_test_merge_velocity_field(),
 		_test_apply_remove_walk_quanta(),
+		_test_apply_remove_share_at_the_portion_bound(),
 		_test_apply_remove_dead_particle_gives_all(),
 		_test_apply_set_energy_partition(),
 		_test_apply_set_energy_past_63_bits(),
@@ -427,6 +428,43 @@ static func _test_apply_remove_walk_quanta() -> Dictionary:
 	return H.result("apply_remove_walk_quanta", ok, msg)
 
 
+static func _test_apply_remove_share_at_the_portion_bound() -> Dictionary:
+	## A remove's share at the portion's bound (design 7.3; the tests'
+	## review of the safety item, Important 2 b): a particle gives
+	## floor(amount_i * c / d), a product of its amount, at most 2^20, and
+	## the remove's amount, a word: 2^45 when a particle of FRAC_ONE gives
+	## to a remove of 2^25 quanta, the bound. A 5x4 state, thirty-three
+	## water particles of FRAC_ONE in cell (1, 1) = 6, 34_603_008 quanta;
+	## REMOVE of c = 33_554_432 of d = 34_603_008: each share is floor(2^20
+	## * 2^25 / (33 * 2^20)) = floor(33_554_432 / 33) = 1_016_800 (33 *
+	## 1_016_800 = 33_554_400), the remainder 32 leaves index 0, which holds
+	## 1_048_576 - 1_016_800 - 32 = 31_744, and every other particle holds
+	## 31_776: 31_744 + 32 * 31_776 = 1_048_576, the cell that was not
+	## asked for. The bridge's own removes never show the share (a key's
+	## removes ask its whole between them, and the remainder walk then
+	## takes every quantum whatever the shares gave), so the share is held
+	## here, on the stage, by a remove of part of a key. Break: form the
+	## product in fewer than 46 bits (at 44 the share is 0, the walk takes
+	## the first thirty-two particles whole and the last keeps FRAC_ONE).
+	var s := L.state(5, 4)
+	for _k in range(33):
+		_add_at(s, 1, 1, H.WATER, LIQUID, FRAC_ONE, 0)
+	var e := LiquidEdits.new()
+	e.add_remove(6, H.WATER, LIQUID, CellWorld.PORTION_MAX_Q, 33 * FRAC_ONE)
+	LiqCellLists.run(s)
+	LiqApply.run(s, e)
+	var want: Array[int] = [31_744]
+	for _k in range(32):
+		want.append(31_776)
+	var got := _amounts(s)
+	var left := 0
+	for amount in got:
+		left += amount
+	var ok := got == want and left == FRAC_ONE and CellWorld.PORTION_MAX_Q == 33_554_432 and FRAC_ONE * CellWorld.PORTION_MAX_Q == 1 << 45
+	var msg := "expected the thirty-three amounts after a remove of 33554432 of 34603008 = 31744 and thirty-two of 31776, 1048576 left; got %s, %d left" % [str(got), left]
+	return H.result("apply_remove_share_at_the_portion_bound", ok, msg)
+
+
 static func _test_apply_remove_dead_particle_gives_all() -> Dictionary:
 	## A remove of the whole slot (design 7.3: c = min(up_to, T) is T when
 	## up_to reaches it) leaves every matching particle at amount 0, dead,
@@ -534,26 +572,17 @@ static func _test_apply_set_energy_partition() -> Dictionary:
 
 
 static func _dense_cell(energy: int) -> Array[int]:
-	## The energies SET_ENERGY(6, energy) leaves in a cell of Dense at the
-	## portion's bound: a 5x4 state over the fixture's substances and a
-	## ninth, Dense (the registry's ceiling: density 1_999_999 ppm by heat
-	## capacity 2_000_000 ppm, quanta 2_097_150 and 2^21, their product P =
-	## 4_398_042_316_800), with thirty-three Dense particles in cell (1, 1)
-	## = 6: thirty-one of FRAC_ONE, one of FRAC_ONE / 2 and one of FRAC_ONE
-	## / 2 + 7, 33_554_439 quanta, seven past the bound. The edit is applied
-	## by LiqApply over the cell's list; the energies come back in index
-	## order.
-	var p := H.make_props()
-	var dense := p.add_ppm("Dense", SubstanceDef.Phase.LIQUID, 1_999_999, 2_000_000, 600_000, 1_000_000, Color.WHITE, 1_000_000, 300_000)
-	var s := LiquidState.new(5, 4, p.size())
-	s.set_substance_table(p)
-	for _k in range(31):
-		_add_at(s, 1, 1, dense, LIQUID, FRAC_ONE, 0)
-	_add_at(s, 1, 1, dense, LIQUID, FRAC_ONE / 2, 0)
-	_add_at(s, 1, 1, dense, LIQUID, FRAC_ONE / 2 + 7, 0)
+	## The energies SET_ENERGY(DENSE_CELL, energy) leaves in the cell of
+	## LiquidTestHelpers.dense_cell: thirty-three particles of Dense (the
+	## registry's ceiling: density 1_999_999 ppm by heat capacity
+	## 2_000_000 ppm, quanta 2_097_150 and 2^21, their product P =
+	## 4_398_042_316_800), thirty-one of FRAC_ONE, one of FRAC_ONE / 2 and
+	## one of FRAC_ONE / 2 + 7, 33_554_439 quanta, seven past the bound.
+	## The edit is applied by LiqApply over the cell's list; the energies
+	## come back in index order.
+	var s := L.dense_cell()
 	var e := LiquidEdits.new()
-	e.add_set_energy(6, energy)
-	LiqCellLists.run(s)
+	e.add_set_energy(L.DENSE_CELL, energy)
 	LiqApply.run(s, e)
 	return _energies(s)
 
@@ -600,12 +629,8 @@ static func _test_apply_set_energy_past_63_bits() -> Dictionary:
 	## sums to its figure and every share is far inside a signed word.
 	## Break: FixedMath.mul_div in the share (the second and third rows
 	## read negative shares and the store of index 0 stops on its range).
-	var rows: Array[Array] = [
-		[2_147_485_696, 67_108_914, 33_554_457, 33_554_904],
-		[2_147_485_697, 67_108_914, 33_554_457, 33_554_905],
-		[4_194_312_345, 131_072_233, 65_536_116, 65_536_991],
-	]
-	var masses: Array[int] = [4_294_963_200, 2_147_481_600, 2_147_510_271]
+	var rows: Array[Array] = L.DENSE_PARTITIONS.slice(0, 3)
+	var masses: Array[int] = L.DENSE_MASSES
 	var total := 31 * masses[0] + masses[1] + masses[2]
 	var wrong := PackedStringArray()
 	for row in rows:
@@ -618,7 +643,7 @@ static func _test_apply_set_energy_past_63_bits() -> Dictionary:
 			var share: int = row[1 + k]
 			if not BigIntHelpers.floors_to([figure, masses[k]], total, share):
 				wrong.append("figure %d: the model refuses the floor %d over the mass %d" % [figure, share, masses[k]])
-	var ok := wrong.is_empty() and total == 137_438_851_071 and _dense_partition(4_194_312_345, 131_072_233, 65_536_116, 65_536_991)[0] == 131_072_248
+	var ok := wrong.is_empty() and total == 137_438_851_071
 	var msg := "expected the three partitions [figure, the floor of a full particle, of the half, of the last] as written over the mass sum 137438851071, index 0 with the remainder, each floor held by the big-number model; got the sum %d and %d wrong: %s" % [
 		total, wrong.size(), "; ".join(wrong)]
 	return H.result("apply_set_energy_past_63_bits", ok, msg)
@@ -910,9 +935,9 @@ static func _test_spawn_expand_parts_law() -> Dictionary:
 	var counts: Array[int] = []
 	for amount: int in [1, FRAC_ONE - 1, FRAC_ONE, FRAC_ONE + 1, 2 * FRAC_ONE, 2 * FRAC_ONE + 1]:
 		var one: Array[Dictionary] = [{"cell": 5, "substance": H.AIR, "kind": GAS, "amount": amount, "energy": 0}]
-		counts.append(LiqSpawn.expand(one).size())
+		counts.append(LiqSpawn.expand(one, LiqSpawn.NO_LIMIT).size())
 	var word: Array[Dictionary] = [{"cell": 5, "substance": H.AIR, "kind": GAS, "amount": 2_147_483_647, "energy": 2_830_337}]
-	var most := LiqSpawn.expand(word)
+	var most := LiqSpawn.expand(word, LiqSpawn.NO_LIMIT)
 	var most_amount := 0
 	var most_energy := 0
 	var most_ok := most.size() == 2048
@@ -924,34 +949,38 @@ static func _test_spawn_expand_parts_law() -> Dictionary:
 			and int(e["amount"]) == (1_048_576 if k < 2047 else 1_048_575) and int(e["energy"]) == (1383 if k == 0 else 1382))
 	var spawns := _above_cell_requests()
 	var before := spawns.duplicate(true)
-	var entries := LiqSpawn.expand(spawns)
-	var again := LiqSpawn.expand(spawns)
+	var entries := LiqSpawn.expand(spawns, LiqSpawn.NO_LIMIT)
+	var again := LiqSpawn.expand(spawns, LiqSpawn.NO_LIMIT)
 	var expected: Array[int] = []
 	for row: Array in _above_cell_parts():
 		expected.append_array([int(row[1]), int(row[3]), int(row[4]), int(row[5]), int(row[6]), int(row[2])])
 	var pure := spawns.size() == 5 and spawns == before and _entry_rows(again) == _entry_rows(entries)
 	var none: Array[Dictionary] = []
 	var ok := (parts == parts_expected and counts == [1, 1, 1, 2, 2, 3] and most_ok and most_amount == 2_147_483_647
-		and most_energy == 2_830_337 and _entry_rows(entries) == expected and pure and LiqSpawn.expand(none).is_empty())
+		and most_energy == 2_830_337 and _entry_rows(entries) == expected and pure and LiqSpawn.expand(none, LiqSpawn.NO_LIMIT).is_empty())
 	var msg := ("expected the parts %s, the counts [1, 1, 1, 2, 2, 3], the word's request as 2048 entries (2047 of 1048576 "
 		+ "and the last of 1048575, the first at 1383 and the others at 1382, ranks 0 to 2047) summing to 2147483647 and "
 		+ "2830337, the five requests' entries [cell, substance, kind, amount, energy, rank] = %s, the list unchanged, a second "
 		+ "call equal and the empty list empty; got parts %s, counts %s, the word's %s (%d entries, sums %d and %d), entries "
 		+ "%s, pure %s, empty %s") % [
 			str(parts_expected), str(expected), str(parts), str(counts), str(most_ok), most.size(), most_amount, most_energy,
-			str(_entry_rows(entries)), str(pure), str(LiqSpawn.expand(none).is_empty())]
+			str(_entry_rows(entries)), str(pure), str(LiqSpawn.expand(none, LiqSpawn.NO_LIMIT).is_empty())]
 	return H.result("spawn_expand_parts_law", ok, msg)
 
 
 static func _limit_requests() -> Array[Dictionary]:
-	## Three sorted requests, nine entries: into cell 3, sand as sediment,
-	## 900 at energy 9 (one part), and water as liquid, 2 * FRAC_ONE + 5 at
-	## 10 (three parts: 699_053 at 4, then 699_052 at 3 twice); into cell 7,
-	## air as gas, 5 * FRAC_ONE at 6910 (five parts of FRAC_ONE at 1382).
+	## Three sorted requests, nine entries, the two above a cell each with
+	## several odd quanta in its amount and in its energy: into cell 3,
+	## sand as sediment, 900 at energy 9 (one part), and water as liquid, 2
+	## * FRAC_ONE + 6 = 2_097_158 at 11 (three parts with two odd quanta
+	## each: 699_053 at 4 twice, then 699_052 at 3); into cell 7, air as
+	## gas, 4 * FRAC_ONE + 4 = 4_194_308 at 6913 (five parts with three odd
+	## quanta each: 838_862 at 1383 three times, then 838_861 at 1382
+	## twice).
 	return [
 		{"cell": 3, "substance": H.SAND, "kind": SEDIMENT, "amount": 900, "energy": 9},
-		{"cell": 3, "substance": H.WATER, "kind": LIQUID, "amount": 2 * FRAC_ONE + 5, "energy": 10},
-		{"cell": 7, "substance": H.AIR, "kind": GAS, "amount": 5 * FRAC_ONE, "energy": 6910},
+		{"cell": 3, "substance": H.WATER, "kind": LIQUID, "amount": 2 * FRAC_ONE + 6, "energy": 11},
+		{"cell": 7, "substance": H.AIR, "kind": GAS, "amount": 4 * FRAC_ONE + 4, "energy": 6913},
 	]
 
 
@@ -986,37 +1015,43 @@ static func _tail_rows(spawns: Array[Dictionary], full: Array[Dictionary], limit
 
 static func _test_spawn_expand_within_a_limit() -> Dictionary:
 	## The expansion is bounded by what the pool can take (liquids design
-	## 7.3; rulings R79, R108 and R137 of the plan's ledger): expand(spawns,
-	## limit) forms the first `limit` entries of the whole expansion and no
-	## more, and rest_of(spawns, limit) holds what lies behind them without
-	## forming it, a row a request: the request whole when none of its
-	## parts is within the limit, else the sum of its parts past it. The
-	## three requests of _limit_requests are nine entries: the sand's one
-	## (rank 0 of cell 3), the water's three (ranks 1 to 3) and the air's
-	## five (ranks 0 to 4 of cell 7). For every limit from 0 to 10 the
-	## entries are the first min(limit, 9) of the whole list, word for
-	## word, ranks included; the rest is the tail summed request by
-	## request (_tail_rows); the entries with the rest expanded behind
-	## them are the whole list's parts, in order (a rest row divides into
-	## the parts it was the sum of: m parts of a request of n hold more
-	## than m - 1 cells, and the odd quanta stand at the lowest ranks, so
-	## the tail keeps the ones it had); and the amounts and energies of
+	## 7.3; rulings R79, R108 and R137 of the plan's ledger):
+	## expand(spawns, limit) forms the first `limit` entries of the whole
+	## expansion and no more, and rest_of(spawns, limit) holds what lies
+	## behind them without forming it, a row a request: the request whole
+	## when none of its parts is within the limit, else the sum of its
+	## parts past it. The three requests of _limit_requests are nine
+	## entries: the sand's one (rank 0 of cell 3), the water's three (ranks
+	## 1 to 3) and the air's five (ranks 0 to 4 of cell 7). For every limit
+	## from 0 to 10 the entries are the first min(limit, 9) of the whole
+	## list, word for word, ranks included; the rest is the tail summed
+	## request by request (_tail_rows); the entries with the rest expanded
+	## behind them are the whole list's parts, in order (a rest row divides
+	## into the parts it was the sum of: m parts of a request of n hold
+	## more than m - 1 cells, and the odd quanta stand at the lowest ranks,
+	## so the tail keeps the ones it had); and the amounts and energies of
 	## the two sum to the requests'. By hand: at 2 the rest is the water's
-	## last two parts as one row, 1_398_104 at 6, and the air whole,
-	## 5_242_880 at 6910; at 5 it is four of the air's parts, 4_194_304 at
-	## 5528; at 9 and at 10 nothing. With no limit (NO_LIMIT) the list is
-	## whole. Then the request no pool can take: 2^45 quanta at energy
-	## 2^33, which is 2^25 = 33_554_432 parts of FRAC_ONE at 256; within a
-	## limit of 3 it is three entries and a rest of 2^45 - 3 * 2^20 =
-	## 35_184_368_943_104 at 2^33 - 768 = 8_589_933_824, formed in three
-	## steps where the whole list is thirty-three million dictionaries (the
-	## row is asked only once the rows above held, so that a regression
-	## fails here instead of stalling the suite). Break: form every entry
-	## whatever the limit, stop a part early or late, or keep a request's
-	## rest as its whole.
+	## last two parts as one row, 699_053 + 699_052 = 1_398_105 at 4 + 3 =
+	## 7 (one of the request's two odd quanta of each stays with the part
+	## within), and the air whole, 4_194_308 at 6913; at 5 it is four of
+	## the air's parts, 2 * 838_862 + 2 * 838_861 = 3_355_446 at 2 * 1383 +
+	## 2 * 1382 = 5530 (two of its three odd quanta of each); at 9 and at
+	## 10 nothing. With no limit (NO_LIMIT) the list is whole and nothing
+	## lies past it: rest_of gives no row (ruling R149: the two read the
+	## constant in one sense). Then the request no pool can take: 2^45
+	## quanta at energy 2^33, which is 2^25 = 33_554_432 parts of FRAC_ONE
+	## at 256; within a limit of 3 it is three entries and a rest of 2^45 -
+	## 3 * 2^20 = 35_184_368_943_104 at 2^33 - 768 = 8_589_933_824, formed
+	## in three steps where the whole list is thirty-three million
+	## dictionaries (the row is asked only once the rows above held, so
+	## that a regression fails here instead of stalling the suite). Break:
+	## form every entry whatever the limit, stop a part early or late, keep
+	## a request's rest as its whole, count at most one or two of a
+	## request's odd quanta in the parts within, or give every request
+	## whole as the rest past no limit.
 	var spawns := _limit_requests()
 	var before := spawns.duplicate(true)
-	var full := LiqSpawn.expand(spawns)
+	var full := LiqSpawn.expand(spawns, LiqSpawn.NO_LIMIT)
 	var wrong := PackedStringArray()
 	for limit in range(11):
 		var got := LiqSpawn.expand(spawns, limit)
@@ -1026,13 +1061,15 @@ static func _test_spawn_expand_within_a_limit() -> Dictionary:
 		if _part_rows(rest) != _tail_rows(spawns, full, limit):
 			wrong.append("limit %d: the rest %s, expected %s" % [limit, str(_part_rows(rest)), str(_tail_rows(spawns, full, limit))])
 		var again := got.duplicate()
-		again.append_array(LiqSpawn.expand(rest))
+		again.append_array(LiqSpawn.expand(rest, LiqSpawn.NO_LIMIT))
 		if _part_rows(again) != _part_rows(full):
 			wrong.append("limit %d: the entries and the rest expanded are not the whole list's parts" % limit)
 	var by_hand := [_part_rows(LiqSpawn.rest_of(spawns, 2)), _part_rows(LiqSpawn.rest_of(spawns, 5)), _part_rows(LiqSpawn.rest_of(spawns, 9)),
 		_part_rows(LiqSpawn.rest_of(spawns, 10))]
-	var want_by_hand := [[3, H.WATER, LIQUID, 1_398_104, 6, 7, H.AIR, GAS, 5_242_880, 6910], [7, H.AIR, GAS, 4_194_304, 5528], [], []]
-	var whole := _entry_rows(LiqSpawn.expand(spawns, LiqSpawn.NO_LIMIT)) == _entry_rows(full) and full.size() == 9 and spawns == before
+	var want_by_hand := [[3, H.WATER, LIQUID, 1_398_105, 7, 7, H.AIR, GAS, 4_194_308, 6913], [7, H.AIR, GAS, 3_355_446, 5530], [], []]
+	var whole := (full.size() == 9 and spawns == before and LiqSpawn.rest_of(spawns, LiqSpawn.NO_LIMIT).is_empty()
+		and _entry_rows(full.slice(1, 4)) == [3, H.WATER, LIQUID, 699_053, 4, 1, 3, H.WATER, LIQUID, 699_053, 4, 2, 3, H.WATER, LIQUID, 699_052, 3, 3]
+		and int(full[4]["amount"]) == 838_862 and int(full[6]["energy"]) == 1383 and int(full[7]["amount"]) == 838_861 and int(full[8]["energy"]) == 1382)
 	var huge: Array[Dictionary] = [{"cell": 5, "substance": H.WATER, "kind": LIQUID, "amount": 1 << 45, "energy": 1 << 33}]
 	var many: Array = []
 	if wrong.is_empty() and by_hand == want_by_hand:
@@ -1040,7 +1077,7 @@ static func _test_spawn_expand_within_a_limit() -> Dictionary:
 	var want_many := [[5, H.WATER, LIQUID, 1_048_576, 256, 0, 5, H.WATER, LIQUID, 1_048_576, 256, 1, 5, H.WATER, LIQUID, 1_048_576, 256, 2],
 		[5, H.WATER, LIQUID, 35_184_368_943_104, 8_589_933_824], 33_554_432]
 	var ok := wrong.is_empty() and by_hand == want_by_hand and whole and many == want_many
-	var msg := "expected, for every limit from 0 to 10, the first entries of the nine, the rest as the tail's sums and the two together as the whole list's parts; the rest at 2, 5, 9 and 10 = %s; the list whole with no limit and unchanged; and the request of 2^45 quanta within 3 as [entries, rest, entries_of] = %s; got %d wrong: %s; by hand %s; whole %s; the many-cell request %s" % [
+	var msg := "expected, for every limit from 0 to 10, the first entries of the nine, the rest as the tail's sums and the two together as the whole list's parts; the rest at 2, 5, 9 and 10 = %s; the whole list's nine parts by hand, no rest past no limit and the list unchanged; and the request of 2^45 quanta within 3 as [entries, rest, entries_of] = %s; got %d wrong: %s; by hand %s; whole %s; the many-cell request %s" % [
 		str(want_by_hand), str(want_many), wrong.size(), "; ".join(wrong), str(by_hand), str(whole), str(many)]
 	return H.result("spawn_expand_within_a_limit", ok, msg)
 

@@ -85,6 +85,7 @@ static func run_tests() -> Array:
 		_test_total_ledger_equality(),
 		_test_range_iron_ceiling(),
 		_test_range_liquid_portion(),
+		_test_clamp_binds_at_the_portion_bound(),
 		_test_substeps_two(),
 	]
 
@@ -1044,8 +1045,8 @@ static func _test_range_liquid_portion() -> Dictionary:
 	## >> 22 = 9_542_284: the hot cell holds 20_961_957_716 and the cold
 	## 624_007_234, the sum 21_585_964_950 kept. Break: form the clamp's
 	## product or the shifted energy in 32 bits.
-	var p := H.make_props()
-	var dense := p.add_ppm("Dense", SubstanceDef.Phase.LIQUID, 1_999_999, 2_000_000, 600_000, 1_000_000, Color.WHITE, 1_000_000, 300_000)
+	var p := LiquidTestHelpers.dense_props()
+	var dense := LiquidTestHelpers.DENSE
 	var w := CellWorld.new(4, 4)
 	var hot := w.idx(1, 1)
 	var cold := w.idx(2, 1)
@@ -1061,6 +1062,46 @@ static func _test_range_liquid_portion() -> Dictionary:
 	var msg := "expected [thermal mass, the hot cell's energy, the cold cell's, their temperatures] = [134217600, 20971500000, 614464950, 655360000, 19202048] and after a tick [hot, cold, total] = [20961957716, 624007234, 21585964950]; got %s and %s" % [
 		str(before), str(after)]
 	return H.result("heat_range_liquid_portion", ok, msg)
+
+
+static func _test_clamp_binds_at_the_portion_bound() -> Dictionary:
+	## The conduction clamp at the portion's bound, where it is the rate
+	## (exact design 4.4, T3; the tests' review of the safety item,
+	## Important 2 a: in heat_range_liquid_portion the rate is k, so no
+	## figure there leans on the clamp's product). The two cells of that
+	## test, each holding a liquid portion at its bound of a liquid at the
+	## registry's ceiling, here Quick, whose conductivity is 256_000_000
+	## ppm: conductivity_q 256_000_000 * 2^20 / 10^6 = 268_435_456 = 2^28
+	## (a cell's mean, mul_div((2^25 * 2^28) >> 20, 2^20, 2^25), is 2^28
+	## again), so k = 2^28 / 10 = 26_843_545, above the clamp
+	## mul_div(134_217_600, 134_217_600, 4 * 268_435_200) = 16_777_200,
+	## whose product 134_217_600^2 = 18_014_364_149_760_000 has 54 bits.
+	## The rate is the clamp: q = (16_777_200 * 636_157_952) >> 22. The
+	## product: 2^24 * 636_157_952 = 10_672_959_370_821_632, less 16 *
+	## 636_157_952 = 10_178_527_232, is 10_672_949_192_294_400; shifted by
+	## 22 it is 2_544_629_381 (the remainder 1_048_576). The hot cell holds
+	## 20_971_500_000 - 2_544_629_381 = 18_426_870_619 and the cold
+	## 614_464_950 + 2_544_629_381 = 3_159_094_331, the sum 21_585_964_950
+	## kept. Break: form the clamp's product in fewer than 54 bits (at 53
+	## the clamp reads 8_388_583 and q 1_272_312_112).
+	var p := H.make_props()
+	var quick := p.add_ppm("Quick", SubstanceDef.Phase.LIQUID, 1_999_999, 2_000_000, 256_000_000, 1_000_000, Color.WHITE, 1_000_000, 300_000)
+	var w := CellWorld.new(4, 4)
+	var hot := w.idx(1, 1)
+	var cold := w.idx(2, 1)
+	w.add_portion(hot, quick, CellWorld.PORTION_MAX_Q, CellWorld.OWNER_LIQUID)
+	w.add_portion(cold, quick, CellWorld.PORTION_MAX_Q, CellWorld.OWNER_LIQUID)
+	var cap := w.thermal_mass(hot, p)
+	w.energy[hot] = w.energy_at(cap, 10_000 * DEG)
+	w.energy[cold] = w.energy_at(cap, 293 * DEG)
+	var before: Array[int] = [p.conductivity_q[quick], w.conductivity_of(hot, p), cap, w.energy[hot], w.energy[cold]]
+	HeatPass.new().run(w, p, NONE, NONE, H.all_active(w))
+	var after: Array[int] = [w.energy[hot], w.energy[cold], H.total_energy(w)]
+	var ok := (before == [268_435_456, 268_435_456, 134_217_600, 20_971_500_000, 614_464_950] and after == [18_426_870_619, 3_159_094_331, 21_585_964_950]
+		and 134_217_600 * 134_217_600 == 18_014_364_149_760_000 and 16_777_200 * 636_157_952 == 10_672_949_192_294_400)
+	var msg := "expected [Quick's conductivity_q, a cell's mean, its thermal mass, the hot cell's energy, the cold cell's] = [268435456, 268435456, 134217600, 20971500000, 614464950] and after a tick [hot, cold, total] = [18426870619, 3159094331, 21585964950]; got %s then %s" % [
+		str(before), str(after)]
+	return H.result("heat_clamp_binds_at_the_portion_bound", ok, msg)
 
 
 static func _moved_by_air_pair(substeps: int) -> int:

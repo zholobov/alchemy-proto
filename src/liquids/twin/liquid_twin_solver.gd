@@ -108,8 +108,13 @@ extends LiquidSolver
 ## that reads the state (set_obstacles, apply, run_substeps, readback,
 ## save, load, state_hash, live_count) is an error that names the fault,
 ## changes nothing and returns the neutral value. It never runs with a
-## table it refused; a later setup on a table in range sets it up as any
-## other.
+## table it refused by setup; a later setup on a table in range sets it
+## up as any other. A state assigned to `state` by hand carries its own
+## three substance columns and is not asked the check, whatever
+## table_fault still says: that road is the test harness's and the GPU
+## solver's own (its twin over a state read back from the device,
+## LiquidGpuSolver._twin_over), and no production caller hands a twin a
+## table by it.
 
 ## The spigot event's fields (design 6.7), in the order apply copies them
 ## and state_hash folds the integer ones; carry is the solver's own and

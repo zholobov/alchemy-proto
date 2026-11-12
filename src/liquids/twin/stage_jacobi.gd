@@ -39,13 +39,20 @@ extends RefCounted
 ## lets a resting pool sleep. The copy after an odd count moves the
 ## result into p and sets nothing.
 ##
-## Bounds and the GLSL's road: a weight is a positive word (inv_rho at
-## most 109_600_441 for a FLUID cell, ruling R11; four sum to
-## 438_401_764, under 2^31) and p a signed word, so w_n * p_n is one
-## signed product (imulExtended) and the four products with div * 65_536
-## (one more) sum in two words through add64; the twin forms the chain
-## natively (ruling R7), every term under 1.1e8 * 1.3e7 (B4's pressure
-## bound) and the sum under 2^53. The division is by orientation (B5):
+## Bounds and the GLSL's road: a weight is a positive word, the inv_rho
+## of a FLUID cell or the mean of two, at most 532_709_121: a FLUID
+## cell's rho is at least 129, since LiquidTableRange refuses a carried
+## substance under density_q 131 where a solver takes its table (ruling
+## R148 of 2026-11-12; the edge is this stage's, and with today's
+## lightest substance, steam's 629, an inv_rho is at most 109_600_441,
+## ruling R11). Four weights sum to at most 2_130_836_484, a positive
+## signed word, which the division below asks of its divisor (at rho 128
+## four are 2^31). p is a signed word, so w_n * p_n is one signed
+## product (imulExtended) and the four products with div * 65_536 (one
+## more) sum in two words through add64, inside 64 signed bits for any
+## pressure word (4 * 2^29 * 2^31 is 2^62); the twin forms the chain
+## natively (ruling R7), every term under 5.4e8 * 1.3e7 at B4's pressure
+## bound and the sum under 2^55. The division is by orientation (B5):
 ## LiquidMath.div_oriented_i64 here, the GLSL's div_oriented64 on the two
 ## words; the quotient is asserted to fit a signed word there and the
 ## store through LiquidState.store (B1). The difference p_new - p_cur is

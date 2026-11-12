@@ -41,10 +41,11 @@ extends RefCounted
 ## never. A dispatch over particles whose only shared writes are the
 ## sums, integer atomic adds (exact S1, S4); an entry's amount sum is a
 ## word (the bubbles that surfaced in one cell in a tick: they stood in
-## the liquid as portions of gas, each held to CellWorld.PORTION_MAX_Q,
-## 2^25 quanta, by the stated bound, which the bridge's build reports a
-## portion above; the sum itself is not measured against it and leaves
-## as the cell world's gas, whose range is the word's) and asserted
+## the liquid as portions of gas, whose stated bound is
+## CellWorld.PORTION_MAX_Q, 2^25 quanta; nothing holds a portion under
+## it, the bridge's build reports one above; the sum itself is not
+## measured against it and leaves as the cell world's gas, whose range
+## is the word's) and asserted
 ## through LiquidState.store (B1); the energy sum takes two words (B3),
 ## since a cell's energy may pass 2^32 for a tick of overfill.
 

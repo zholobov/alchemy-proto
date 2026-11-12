@@ -101,6 +101,7 @@ static func run_tests() -> Array:
 		_test_rest_draft_boundary(),
 		_test_rest_running_load(),
 		_test_rest_at_the_portion_bound(),
+		_test_lift_offer_at_the_portion_bound(),
 		_test_rest_restart_after_merge(),
 		_test_sediment_rest_marks_and_keeps_energy(),
 		_test_sediment_off_grid_bottom_rests(),
@@ -917,6 +918,40 @@ static func _test_rest_at_the_portion_bound() -> Dictionary:
 	var msg := "expected the raw masses of 33554432 quanta of [water, ash, mercury, sand] = [35184372088832, 17592186044416, 474989023199232, 87960930222080] and the four cells' rows [the slots, -1, the removes, -1, the mark, the hash kept] as written; got %s and the wrong rows: %s" % [
 		str(masses), "; ".join(wrong)]
 	return H.result("handoff_rest_at_the_portion_bound", ok, msg)
+
+static func _test_lift_offer_at_the_portion_bound() -> Dictionary:
+	## The lift's offer where the lifting cell carries a sediment portion
+	## at the portion's bound (core 6.3 as R56 and R62 give it; exact
+	## design 4.4, T3; the tests' review of the safety item, Important 2
+	## c): the offer is min(amount, (M - L) / rho_p), M the raw mass of the
+	## cell's liquid and L the raw masses of the sediment it carries, each
+	## a product amount * density_q. A settled pile of sand ONE in the
+	## pile's cell; over it mercury 6_300_001 quanta carrying sand as
+	## sediment at CellWorld.PORTION_MAX_Q = 2^25. M = 6_300_001 *
+	## 14_155_776 = 89_181_402_955_776; L = 2^25 * 2_621_440 =
+	## 87_960_930_222_080, a product of 47 bits; the spare is
+	## 1_220_472_733_696 and the offer floor(1_220_472_733_696 / 2_621_440)
+	## = 465_573 (465_573 * 2_621_440 = 1_220_471_685_120, the remainder
+	## 1_048_576): 465_573 of the pile is lifted and 583_003 stays
+	## settled. The energy it carries is the pile cell's share by fine
+	## mass: the cell holds 2_401_629 over a fine mass of 536_870_400 (the
+	## sand's, 549_755_289_600 >> 10) + 309_165 (its air's) = 537_179_565;
+	## the lifted sand's is (465_573 * 549_755_289_600) >> 30 = 238_373_148
+	## and floor(2_401_629 * 238_373_148 / 537_179_565) = 1_065_721, which
+	## leaves the cell 1_335_908. The carried sediment stays liquid-owned
+	## (its 2^46.3 fits under M) and queues no remove. Break: form a
+	## carried portion's raw mass in fewer than 47 bits (at 45 it reads
+	## 2^44 and the whole pile is lifted).
+	var p := L.props()
+	var bound := CellWorld.PORTION_MAX_Q
+	var got := _offered(p, H.SAND, [H.MERCURY, 6_300_001, H.SAND, bound])
+	var want: Array[int] = [OVER, H.SAND, SEDIMENT, 465_573, 1_065_721, -1, 583_003, 1_335_908, 1, 1]
+	var masses: Array[int] = [6_300_001 * p.density_q[H.MERCURY], bound * p.density_q[H.SAND]]
+	var ok := got == want and masses == [89_181_402_955_776, 87_960_930_222_080] and (masses[0] - masses[1]) / p.density_q[H.SAND] == 465_573
+	var msg := "expected the raw masses [the mercury's, the carried sand's] = [89181402955776, 87960930222080] and the pass's row [the request's cell, substance, kind, amount, energy, -1, the pile left, its cell's energy, settled, the mark] = %s; got %s and %s" % [
+		str(want), str(masses), str(got)]
+	return H.result("handoff_lift_offer_at_the_portion_bound", ok, msg)
+
 
 static func _test_rest_restart_after_merge() -> Dictionary:
 	## R56 with R53: when a resting portion merges into the cell's powder

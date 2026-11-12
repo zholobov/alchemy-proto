@@ -3,8 +3,11 @@ extends RefCounted
 ## Unit tests for the range check of a substance table (LiquidTableRange;
 ## exact arithmetic design 2026-10-20, 4.3 and 4.5; liquids design
 ## 2026-11-02, section 4; rulings R65, R109 and R135 of the plan's ledger):
-## what a liquid solver's arithmetic cannot carry at the portion's bound is
-## refused where the solver takes its table, by name and by figure. The
+## what a liquid solver's arithmetic cannot carry at the portion's bound,
+## and what its stages cannot carry at all (a density under the edge the
+## pressure solve's weights set, a liquid of negative viscosity, a figure
+## of any row past the word it is stored in: ruling R148), is refused
+## where the solver takes its table, by name and by figure. The
 ## check is a pure question over CellProps, so every term is held here by
 ## a pair on its edge, silently; that a solver asks it at setup and takes
 ## no table it refuses is held where loud paths are, in the integration
@@ -25,7 +28,11 @@ static func run_tests() -> Array:
 	return [
 		_test_table_range_fixture_and_registry_fit(),
 		_test_table_range_density_above_zero(),
+		_test_table_range_density_at_the_stages_edge(),
 		_test_table_range_words(),
+		_test_table_range_every_stored_word(),
+		_test_table_range_viscosity(),
+		_test_table_range_names_the_first_fault(),
 		_test_table_range_mass_at_the_bound(),
 		_test_table_range_product(),
 		_test_table_range_lists_every_fault(),
@@ -46,6 +53,14 @@ static func _with_quanta(phase: int, density_q: int, capacity_q: int) -> CellPro
 	var p := _with(phase, 1_000_000, 1_000_000)
 	p.density_q[9] = density_q
 	p.heat_capacity_q[9] = capacity_q
+	return p
+
+
+static func _with_all(phase: int, density_q: int, viscosity_q: int, capacity_q: int) -> CellProps:
+	## _with, the ninth substance's three quanta a solver stores written
+	## as given.
+	var p := _with_quanta(phase, density_q, capacity_q)
+	p.viscosity_q[9] = viscosity_q
 	return p
 
 
@@ -122,15 +137,19 @@ static func _test_table_range_density_above_zero() -> Dictionary:
 	## quotient of its own. So a liquid, a powder (sediment) and a gas
 	## (a bubble) at density_q 0 are each refused, by name, id and figure,
 	## and so is a liquid authored below 0 (-1 ppm is -1_048_576 / 10^6,
-	## which truncates to -1); the smallest density a table can author, 1
-	## ppm, floor(1.048576) = 1, fits; and a solid, which is never a
+	## which truncates to -1); the smallest density a table can author
+	## above 0, 1 ppm, floor(1.048576) = 1, is not this term's (it is above
+	## 0) and is refused by the next, the stages' edge
+	## (table_range_density_at_the_stages_edge; until ruling R148 of
+	## 2026-11-12 it was taken); and a solid, which is never a
 	## particle (LiquidBridge.kind_agrees gives it no kind), is not read:
 	## the empty rows a registry with a hole would hold are solids at 0.
 	## Break: accept 0 (>= 0), read the liquids alone (the powder and the
 	## gas pass), or read the solids too.
 	var zero := "Odd (id 9): density_q 0 is not above 0 (a particle's buoyancy divides by it)"
 	var rows: Array[Array] = [
-		[LIQUID, 1, ""], [LIQUID, 0, zero], [POWDER, 0, zero], [GAS, 0, zero], [SOLID, 0, ""],
+		[LIQUID, 1, "Odd (id 9): density_q 1 is under 131 (a cell's inverse density and the pressure solve's weights)"],
+		[LIQUID, 0, zero], [POWDER, 0, zero], [GAS, 0, zero], [SOLID, 0, ""],
 		[LIQUID, -1, "Odd (id 9): density_q -1 is not above 0 (a particle's buoyancy divides by it)"],
 	]
 	var wrong := PackedStringArray()
@@ -148,6 +167,114 @@ static func _test_table_range_density_above_zero() -> Dictionary:
 	return H.result("table_range_density_above_zero", ok, msg)
 
 
+static func _least_rho(density_q: int, first: int, last: int) -> Array[int]:
+	## The smallest density stage 3c reads above 0 for a cell of one
+	## substance of density_q over every fill from `first` to `last`
+	## quanta, as [rho, the first fill that gives it]: the stage's two
+	## lines, the mass word (fill * density_q) >> 20 and rho = (mass *
+	## 2^20) / fill, restated here (LiqDensity.run).
+	var least := -1
+	var at := 0
+	for fill in range(first, last + 1):
+		var mass := (fill * density_q) >> FixedMath.FRAC_SHIFT
+		if mass == 0:
+			continue
+		var rho := (mass << FixedMath.FRAC_SHIFT) / fill
+		if least < 0 or rho < least:
+			least = rho
+			at = fill
+	return [least, at]
+
+
+static func _thin_after_a_substep(amount: int) -> Array[int]:
+	## A twin over the fixture and a ninth substance, Thin, a liquid at 125
+	## ppm of density (density_q 131, the edge), 4x4 with no obstacle, one
+	## request of `amount` of it spawned into cell 5 and twelve substeps
+	## run: [the table's fault as 0 or 1, rho and inv_rho of cell 5 after
+	## the first substep, the Jacobi's weight sum of that cell after it (0
+	## for a cell that is not FLUID and has no equation), the errors logged
+	## over the twelve, the live count at the end].
+	var p := _with(LIQUID, 125, 1_000_000, "Thin")
+	var counter := ErrorCounter.new()
+	OS.add_logger(counter)
+	var twin := LiquidTwinSolver.new()
+	twin.setup(4, 4, p, 7)
+	var spawns: Array[Dictionary] = [{"cell": 5, "substance": 9, "kind": LiquidConstants.KIND_LIQUID, "amount": amount, "energy": 0}]
+	twin.apply(LiquidEdits.new(), spawns, CellTick.spigot_off(), 0)
+	twin.run_substeps(0, 1)
+	var s := twin.state
+	var weights := LiqJacobi.terms(s, s.p, 1, 1)[1] if s.type[5] == LiquidConstants.TYPE_FLUID else 0
+	var out: Array[int] = [0 if twin.table_fault() == "" else 1, s.rho[5], s.inv_rho[5], weights]
+	twin.run_substeps(1, 11)
+	OS.remove_logger(counter)
+	out.append_array([counter.count(), twin.live_count()])
+	return out
+
+
+static func _test_table_range_density_at_the_stages_edge() -> Dictionary:
+	## A carried substance's density has a lower bound, the least the
+	## solver's stages can carry (ruling R148 of 2026-11-12):
+	## LiquidTableRange.DENSITY_MIN_Q = 131, the largest of three edges.
+	## Stage 13b divides by a density: above 0. Stage 3c stores inv_rho =
+	## 2^36 / rho in a signed word, which wants rho at least 33 (2^36 / 32
+	## is 2^31), and a cell's rho is floor(m * 2^20 / fill) with m = (fill
+	## * d) >> 20 for a cell of one substance of density d: where m is 1
+	## it is as low as about d / 2. By exhaustion of the fills (_least_rho,
+	## 1 to 2^21 quanta; past them m is at least 2 and rho above 2 * d /
+	## 3): d = 65 reads 32 (first at 31_776 quanta: 31_776 * 65 =
+	## 2_065_440, m = 1, 2^20 / 31_776 = 32.99), which does not fit; d =
+	## 66 reads 33 (at 30_841: 2^20 / 30_841 = 33.99), which does: that
+	## edge is 66. Stage 8 divides by the sum of four weights, each an
+	## inv_rho of a FLUID cell (fill at least 2^19) or the mean of two,
+	## and the divisor of a division by orientation is a positive signed
+	## word (LiquidMath.div_oriented_i64 asserts it, the GLSL takes it as
+	## one): four weights at most 2^31 - 1, so an inv_rho at most
+	## 536_870_911, so rho at least 129 in a FLUID cell (2^36 / 129 =
+	## 532_709_121, four of them 2_130_836_484; at rho 128 inv_rho is 2^29
+	## and four are 2^31). A FLUID cell's least rho is d - 2: d = 130
+	## reads 128 (first at 528_353 quanta: 528_353 * 130 = 68_685_890, m =
+	## 65, 65 * 2^20 / 528_353 = 128.9999) and d = 131 reads 129 (at
+	## 524_289: m = 65, 65 * 2^20 / 524_289 = 129.9998); over every fill d
+	## = 131 reads 65 at the least (at 15_888). So 131 is the edge: a
+	## liquid, a powder and a gas at density_q 131 are taken (125 ppm is
+	## the quantum 131) and at 130 refused by name and figure (124 ppm is
+	## 130); a solid is not read. And at the edge the twin runs: a
+	## particle of 15_888 quanta of Thin gives its cell rho 65 and inv_rho
+	## floor(2^36 / 65) = 1_057_222_719 (the cell is not FLUID and has no
+	## equation); one of 524_289 (which the apply's split halves: two
+	## particles in the cell, the fill the same) a FLUID cell of rho 129,
+	## inv_rho 532_709_121 and, among four AIR neighbours, a weight sum of
+	## 2_130_836_484; twelve substeps of each log nothing. Break: any
+	## other edge (at 130 the weight sum reaches 2^31 and the solve's
+	## division stops the twin; at 65 the store of inv_rho does), or hold
+	## the liquids alone.
+	var under := "Odd (id 9): density_q 130 is under 131 (a cell's inverse density and the pressure solve's weights)"
+	var rows: Array[Array] = [
+		[LIQUID, 131, ""], [LIQUID, 130, under], [POWDER, 131, ""], [POWDER, 130, under], [GAS, 131, ""], [GAS, 130, under], [SOLID, 130, ""],
+	]
+	var wrong := PackedStringArray()
+	for row in rows:
+		var phase: int = row[0]
+		var density_q: int = row[1]
+		var want: String = row[2]
+		var got := LiquidTableRange.fault(_with_quanta(phase, density_q, 1_048_576))
+		if got != want:
+			wrong.append("phase %d at density_q %d: expected `%s`, got `%s`" % [phase, density_q, want, got])
+	var authored: Array[int] = [_with(LIQUID, 125, 1_000_000).density_q[9], _with(LIQUID, 124, 1_000_000).density_q[9]]
+	var by_ppm := [LiquidTableRange.fault(_with(LIQUID, 125, 1_000_000)), LiquidTableRange.fault(_with(LIQUID, 124, 1_000_000))]
+	var least := [_least_rho(65, 1, 1 << 21), _least_rho(66, 1, 1 << 21), _least_rho(131, 1, 1 << 21),
+		_least_rho(130, 1 << 19, 1 << 21), _least_rho(131, 1 << 19, 1 << 21)]
+	var want_least := [[32, 31_776], [33, 30_841], [65, 15_888], [128, 528_353], [129, 524_289]]
+	var ran := [_thin_after_a_substep(15_888), _thin_after_a_substep(524_289)]
+	var want_ran := [[0, 65, 1_057_222_719, 0, 0, 1], [0, 129, 532_709_121, 2_130_836_484, 0, 2]]
+	var ok := (LiquidTableRange.DENSITY_MIN_Q == 131 and wrong.is_empty() and authored == [131, 130] and by_ppm == ["", under]
+		and least == want_least and ran == want_ran and 4 * 532_709_121 == 2_130_836_484 and 4 * 536_870_912 == 1 << 31)
+	var msg := "expected DENSITY_MIN_Q 131, the %d rows [phase, density_q, fault] as written, 125 and 124 ppm as the quanta [131, 130] taken and refused, the least rho [rho, at the fill] of densities 65, 66 and 131 over every fill and of 130 and 131 over the FLUID fills = %s, and the twin at the edge [fault, rho, inv_rho, the weight sum, errors over twelve substeps, live] for 15888 and 524289 quanta = %s; got %d, %d wrong: %s; quanta %s, by ppm %s; least %s; ran %s" % [
+		rows.size(), str(want_least), str(want_ran), LiquidTableRange.DENSITY_MIN_Q, wrong.size(), "; ".join(wrong), str(authored), str(by_ppm),
+		str(least), str(ran)]
+	return H.result("table_range_density_at_the_stages_edge", ok, msg)
+
+
 static func _test_table_range_words() -> Dictionary:
 	## The two quanta the check multiplies are held to non-negative signed
 	## words first, so that its own products cannot wrap and a heat
@@ -157,8 +284,9 @@ static func _test_table_range_words() -> Dictionary:
 	## heat_capacity_q of -1 is negative, 2^31 does not fit, and 0 fits (a
 	## substance without heat capacity carries no energy and divides
 	## nothing: CellWorld.ambient_energy_of gives it 0), as does the
-	## largest word, 2^31 - 1, beside a density_q of 1 (the product
-	## 2_147_483_647 and the weight 32 are far inside their bounds; the
+	## largest word, 2^31 - 1, beside a density_q of 131, the least a
+	## carried substance may have (the product 281_320_357_757 and the
+	## weight 4192 are far inside their bounds; the
 	## largest word of density is the mass test's row, since it is the
 	## weight that refuses it). Break: let a negative heat capacity
 	## through (its product is under any bound), form 32 * density_q
@@ -169,7 +297,7 @@ static func _test_table_range_words() -> Dictionary:
 		[1_048_576, -1, "Odd (id 9): heat_capacity_q -1 is negative"],
 		[1_048_576, 1 << 31, "Odd (id 9): heat_capacity_q 2147483648 does not fit a signed word"],
 		[1_048_576, 0, ""],
-		[1, (1 << 31) - 1, ""],
+		[131, (1 << 31) - 1, ""],
 		[1 << 62, 4, "Odd (id 9): density_q 4611686018427387904 does not fit a signed word"],
 	]
 	var wrong := PackedStringArray()
@@ -185,6 +313,127 @@ static func _test_table_range_words() -> Dictionary:
 	var msg := "expected the %d rows [density_q, heat_capacity_q, fault] as written and 2048000000 ppm to be the quantum 2^31; got %d and %d wrong: %s" % [
 		rows.size(), authored, wrong.size(), "; ".join(wrong)]
 	return H.result("table_range_words", ok, msg)
+
+
+static func _test_table_range_every_stored_word() -> Dictionary:
+	## Every figure a solver stores is checked to fit its word before the
+	## store, for every row of the table, a solid's among them (ruling
+	## R148 of 2026-11-12): LiquidState.set_substance_table stores the
+	## density, the viscosity and the heat capacity of every id in signed
+	## words and asserts each, so a quantum outside [-2^31, 2^31 - 1] in
+	## any row stopped the setup after the check had passed. A solid,
+	## which is never a particle and is held to nothing else: each of its
+	## three quanta at 2^31 or at -2^31 - 1 is refused by name and figure,
+	## and at 2^31 - 1 and at -2^31, the two ends of the word, taken (a
+	## negative figure of a solid is stored and never read). A liquid's
+	## viscosity at 2^31 is refused the same way. And with the check
+	## passed the store runs: set_substance_table on the table of a solid
+	## at the word's two ends logs nothing and holds the six figures.
+	## Break: check the carried rows alone (a solid's 2^31 reaches the
+	## store's assert), or leave a column out.
+	var top := (1 << 31) - 1
+	var bottom := -(1 << 31)
+	var rows: Array[Array] = [
+		[SOLID, 1 << 31, 0, 0, "Odd (id 9): density_q 2147483648 does not fit a signed word"],
+		[SOLID, bottom - 1, 0, 0, "Odd (id 9): density_q -2147483649 does not fit a signed word"],
+		[SOLID, 0, 1 << 31, 0, "Odd (id 9): viscosity_q 2147483648 does not fit a signed word"],
+		[SOLID, 0, bottom - 1, 0, "Odd (id 9): viscosity_q -2147483649 does not fit a signed word"],
+		[SOLID, 0, 0, 1 << 31, "Odd (id 9): heat_capacity_q 2147483648 does not fit a signed word"],
+		[SOLID, 0, 0, bottom - 1, "Odd (id 9): heat_capacity_q -2147483649 does not fit a signed word"],
+		[SOLID, top, top, top, ""], [SOLID, bottom, bottom, bottom, ""],
+		[LIQUID, 1_048_576, 1 << 31, 1_048_576, "Odd (id 9): viscosity_q 2147483648 does not fit a signed word"],
+	]
+	var wrong := PackedStringArray()
+	for row in rows:
+		var got := LiquidTableRange.fault(_with_all(int(row[0]), int(row[1]), int(row[2]), int(row[3])))
+		if got != String(row[4]):
+			wrong.append("phase %d at [%d, %d, %d]: expected `%s`, got `%s`" % [int(row[0]), int(row[1]), int(row[2]), int(row[3]), String(row[4]), got])
+	var counter := ErrorCounter.new()
+	OS.add_logger(counter)
+	var stored: Array[int] = []
+	for word: int in [top, bottom]:
+		var p := _with_all(SOLID, word, word, word)
+		var s := LiquidState.new(4, 4, p.size())
+		s.set_substance_table(p)
+		stored.append_array([s.substance_density[9], s.substance_viscosity[9], s.substance_capacity[9]])
+	OS.remove_logger(counter)
+	var ok := wrong.is_empty() and stored == [top, top, top, bottom, bottom, bottom] and counter.count() == 0
+	var msg := "expected the %d rows [phase, density_q, viscosity_q, heat_capacity_q, fault] as written and the store of a solid at the word's two ends to hold [2147483647 x3, -2147483648 x3] silently; got %d wrong: %s; stored %s, %d error(s)" % [
+		rows.size(), wrong.size(), "; ".join(wrong), str(stored), counter.count()]
+	return H.result("table_range_every_stored_word", ok, msg)
+
+
+static func _test_table_range_viscosity() -> Dictionary:
+	## A liquid's viscosity is not negative (ruling R148 of 2026-11-12):
+	## stage 2 sums amount * viscosity_q over a cell's KIND_LIQUID
+	## particles and stage 11 asserts the sum is not negative
+	## (LiqViscosity.face_viscosity), where the twin stopped four times in
+	## the first substep on a liquid authored below 0. A liquid at
+	## viscosity_q -1 is refused by name and figure; at 0 and at the
+	## word's 2^31 - 1 it is taken (no term holds the explicit scheme's
+	## stability edge, 3 * FRAC_ONE = 3_145_728: past it the stage stays
+	## inside its words, LiquidTableRange's header); a powder and a gas at
+	## -1 are taken, since no stage reads a non-liquid's viscosity (ruling
+	## R6), and so is a solid. And -1 ppm authors the quantum -1 (it
+	## truncates toward zero from -1.048576). Break: admit a negative
+	## viscosity, or hold every phase to it.
+	var negative := "Odd (id 9): viscosity_q -1 is negative (a liquid's viscosity sum)"
+	var rows: Array[Array] = [
+		[LIQUID, -1, negative], [LIQUID, 0, ""], [LIQUID, (1 << 31) - 1, ""], [LIQUID, 3 * FixedMath.FRAC_ONE + 1, ""],
+		[POWDER, -1, ""], [GAS, -1, ""], [SOLID, -1, ""],
+	]
+	var wrong := PackedStringArray()
+	for row in rows:
+		var got := LiquidTableRange.fault(_with_all(int(row[0]), 1_048_576, int(row[1]), 1_048_576))
+		if got != String(row[2]):
+			wrong.append("phase %d at viscosity_q %d: expected `%s`, got `%s`" % [int(row[0]), int(row[1]), String(row[2]), got])
+	var p := L.props()
+	p.add_ppm("Odd", LIQUID, 1_000_000, 1_000_000, 300_000, 1_000_000, Color.WHITE, 1_000_000, -1)
+	var authored := [p.viscosity_q[9], LiquidTableRange.fault(p)]
+	var ok := wrong.is_empty() and authored == [-1, negative]
+	var msg := "expected the %d rows [phase, viscosity_q, fault] as written and a liquid authored at -1 ppm of viscosity to hold the quantum -1 and be refused; got %d wrong: %s; authored %s" % [
+		rows.size(), wrong.size(), "; ".join(wrong), str(authored)]
+	return H.result("table_range_viscosity", ok, msg)
+
+
+static func _test_table_range_names_the_first_fault() -> Dictionary:
+	## The terms are asked in the header's order and the first fault of a
+	## substance is the one named (the tests' review of the safety item,
+	## Minor 5): a row with two faults for each pair of neighbouring
+	## terms. The order: the three stored words (density, viscosity, heat
+	## capacity), then for a carried substance the density above 0, the
+	## density at the stages' edge, the heat capacity not negative, a
+	## liquid's viscosity not negative, the mass at the bound, the product.
+	##   density and viscosity past a word           the density's word
+	##   viscosity and heat capacity past a word     the viscosity's word
+	##   heat capacity past a word, density 0        the heat capacity's word
+	##   density 0 (not above 0, and under 131)      not above 0
+	##   density 130, heat capacity -1               the density's edge
+	##   heat capacity -1, viscosity -1              the heat capacity
+	##   viscosity -1, density 67_108_864            the viscosity
+	##   density 67_108_864, heat capacity 65_536    the mass (the product
+	##                                               is 2^42, refused too)
+	## Break: ask any two neighbouring terms the other way round.
+	var two31 := 1 << 31
+	var rows: Array[Array] = [
+		[two31, two31, 1_048_576, "Odd (id 9): density_q 2147483648 does not fit a signed word"],
+		[1_048_576, two31, two31, "Odd (id 9): viscosity_q 2147483648 does not fit a signed word"],
+		[0, 314_572, two31, "Odd (id 9): heat_capacity_q 2147483648 does not fit a signed word"],
+		[0, 314_572, 1_048_576, "Odd (id 9): density_q 0 is not above 0 (a particle's buoyancy divides by it)"],
+		[130, 314_572, -1, "Odd (id 9): density_q 130 is under 131 (a cell's inverse density and the pressure solve's weights)"],
+		[1_048_576, -1, -1, "Odd (id 9): heat_capacity_q -1 is negative"],
+		[67_108_864, -1, 62_914, "Odd (id 9): viscosity_q -1 is negative (a liquid's viscosity sum)"],
+		[67_108_864, 314_572, 65_536, "Odd (id 9): a portion at the bound, 33554432 quanta, weighs 2147483648 at density_q 67108864, past a signed word (a cell's mass)"],
+	]
+	var wrong := PackedStringArray()
+	for row in rows:
+		var got := LiquidTableRange.fault(_with_all(LIQUID, int(row[0]), int(row[1]), int(row[2])))
+		if got != String(row[3]):
+			wrong.append("[%d, %d, %d]: expected `%s`, got `%s`" % [int(row[0]), int(row[1]), int(row[2]), String(row[3]), got])
+	var ok := wrong.is_empty() and 67_108_864 * 65_536 == LiquidTableRange.PRODUCT_LIMIT
+	var msg := "expected the %d rows of a liquid [density_q, viscosity_q, heat_capacity_q, the fault named] as written, each with two faults, the last one's product at the limit; got %d wrong: %s" % [
+		rows.size(), wrong.size(), "; ".join(wrong)]
+	return H.result("table_range_names_the_first_fault", ok, msg)
 
 
 static func _test_table_range_mass_at_the_bound() -> Dictionary:

@@ -1165,19 +1165,6 @@ static func _test_thermal_mass_fine() -> Dictionary:
 	return H.result("world_thermal_mass_fine", ok, msg)
 
 
-static func _dense_props() -> CellProps:
-	## The fixture's substances and a ninth, Dense (id 9), a liquid at the
-	## registry's ceiling: the pair substance_energy_ceiling writes as the
-	## one that still fits, density 1_999_999 ppm by heat capacity
-	## 2_000_000 ppm. Quanta: density_q floor(1_999_999 * 2^20 / 10^6) =
-	## floor(2_097_150.95) = 2_097_150, heat_capacity_q 2_097_152 = 2^21,
-	## their product 2_097_150 * 2^21 = 4_398_042_316_800, under 2^42 =
-	## 4_398_046_511_104; conductivity 600_000 ppm, 629_145, water's.
-	var p := H.make_props()
-	p.add_ppm("Dense", SubstanceDef.Phase.LIQUID, 1_999_999, 2_000_000, 600_000, 1_000_000, Color.WHITE, 1_000_000, 300_000)
-	return p
-
-
 static func _test_portion_bound() -> Dictionary:
 	## The bound on a liquid portion is stated once (rulings R65 and R135 of
 	## 2026-11-12): CellWorld.PORTION_MAX_Q = 32 * FRAC_ONE = 2^25 =
@@ -1223,7 +1210,7 @@ static func _test_thermal_mass_fine_wide() -> Dictionary:
 	## product (water at 2^23 reads -8_589_934_592 and at the bound 0), or
 	## drop the low half of P (mercury at the bound reads 15_300_820_992).
 	var w := CellWorld.new(4, 4)
-	var p := _dense_props()
+	var p := LiquidTestHelpers.dense_props()
 	var dense := p.id_of("Dense")
 	var rows: Array[Array] = [
 		[H.WATER, 8_388_607, 8_589_933_568], [H.WATER, 8_388_608, 8_589_934_592],
@@ -1281,7 +1268,7 @@ static func _test_energy_share_wide() -> Dictionary:
 	## liquid's share reads 33_561_419, half of it 16_780_709, the row at
 	## 2^63 -67_108_777).
 	var w := CellWorld.new(4, 4)
-	var p := _dense_props()
+	var p := LiquidTestHelpers.dense_props()
 	var dense := p.id_of("Dense")
 	var c := w.idx(1, 1)
 	w.add_portion(c, H.AIR, ONE, CellWorld.OWNER_GAS)
@@ -1342,7 +1329,7 @@ static func _test_range_liquid_portion() -> Dictionary:
 	## Break: shift the energy by 22 in 32 bits, or hold an amount in a word
 	## of fewer than 26 bits.
 	var w := CellWorld.new(4, 4)
-	var p := _dense_props()
+	var p := LiquidTestHelpers.dense_props()
 	var dense := p.id_of("Dense")
 	var bound := CellWorld.PORTION_MAX_Q
 	var wet := w.idx(1, 1)

@@ -100,17 +100,38 @@ extends RefCounted
 ##    solver's table admits). The figure read is the cell's liquid-owned
 ##    portion the merge portion joined, where it entered (a key the merge
 ##    reports in several places is one portion of the world), and the
-##    merge portion's own amount where it left by the sky or was refused.
+##    merge portion's own amount where it left by the sky or was refused
+##    (a sky key the merge reports in a slot and in an overflow entry is
+##    measured row by row: each row is booked out and removed by itself
+##    and nothing joins them, so two rows under the bound say nothing
+##    though their sum is above it; this is the message's count alone).
 ##    A figure above the bound is not cut and not lost: it enters, leaves
 ##    or waits as any other, the books hold it, and the build says so
 ##    once a tick, with how many portions are above the bound and the
 ##    cell, the key and the amount of the largest (the first met of equal
 ##    ones, cells ascending and a cell's slots before its overflow
 ##    entries): "tick build: %d liquid portion(s) above the bound of %d
-##    quanta, the largest %d of %s (kind %d) in cell %d". No law holds a
-##    cell's fill under the bound; what does is the redesign of the
-##    settling laws' to say, and the message is how a run that needs it
-##    is seen.
+##    quanta, the largest %d of %s (kind %d) in cell %d".
+##    And each open cell's whole liquid fill is measured against the same
+##    bound (ruling R147 of 2026-11-12): the sum of the merge portions
+##    handed on in the cell, every key and every kind together, the ones
+##    the cell refused among them (the solver holds their particles
+##    there). The solver's cell mass, one word, leans on that fill and
+##    not on any one portion: stage 3b weighs a supported or majority
+##    particle at the cell's dominant density (LiqMass, ruling R24), so
+##    a cell whose whole fill is at or under the bound weighs inside the
+##    word whatever its mix (LiquidTableRange's mass term), and one
+##    above it may not, with every portion under the bound. The cells
+##    above it are said once a tick, in a line of their own behind the
+##    portions': "tick build: %d cell(s) hold more liquid than the bound
+##    of %d quanta, every key together, the fullest %d in cell %d" (the
+##    first met of equal ones, cells ascending); nothing is cut. A sky
+##    cell's fill is not measured: its liquid leaves. The measure is the
+##    build's, at the tick's boundary: between two boundaries nothing
+##    measures a cell (there the twin stops on the store's assert and the
+##    device keeps the low word). No law holds a cell's fill under the
+##    bound; what does is the redesign of the settling laws' to say, and
+##    the two messages are how a run that needs it is seen.
 ## Then every cell whose portions or energy changed is marked for the
 ## chunk sleeper (sleep.mark_cell): a cell whose merge returns the portions
 ## it gave, substance for substance and amount for amount, the order of its
@@ -304,6 +325,16 @@ var _over_cell := -1
 var _over_substance := 0
 var _over_kind := 0
 var _over_amount := 0
+## The build's measure of each open cell's whole liquid fill against the
+## same bound (the class header's step 3; ruling R147): the cell whose
+## merge portions are being summed and their sum so far, how many cells
+## stand above the bound, the largest fill and its cell; reset by every
+## build.
+var _fill_cell := -1
+var _fill := 0
+var _fill_count := 0
+var _fill_largest := 0
+var _fill_largest_cell := -1
 ## Whether a build ran since the last apply (ruling R36): the build sets
 ## it, the apply asserts it and clears it, its figures being formed on
 ## that build's readback and refused energies.
@@ -336,7 +367,8 @@ func build(solver: LiquidSolver, sleep: ChunkSleep, messages: PackedStringArray)
 	## a sky cell's merge portions leave the world, booked in the ledger's
 	## sky figures with a remove queued for the tick's apply (ruling R76),
 	## and step 2 passes a sky cell over. Last, one message when a portion
-	## handed on stands above the portion's bound (rulings R65 and R135).
+	## handed on stands above the portion's bound (rulings R65 and R135)
+	## and one when an open cell's whole fill does (ruling R147).
 	readback = solver.readback()
 	assert(readback.width == world.width and readback.height == world.height, "LiquidBridge.build: the readback is not the world's size")
 	_built = true
@@ -350,6 +382,9 @@ func build(solver: LiquidSolver, sleep: ChunkSleep, messages: PackedStringArray)
 	var refused: Array[Dictionary] = []
 	_over_count = 0
 	_over_amount = 0
+	_fill_cell = -1
+	_fill_count = 0
+	_fill_largest = 0
 	for cell in range(world.cell_count):
 		_drop_liquid(cell)
 	_displace(sleep)
@@ -369,6 +404,9 @@ func build(solver: LiquidSolver, sleep: ChunkSleep, messages: PackedStringArray)
 	if _over_count > 0:
 		messages.append("tick build: %d liquid portion(s) above the bound of %d quanta, the largest %d of %s (kind %d) in cell %d" % [
 			_over_count, CellWorld.PORTION_MAX_Q, _over_amount, props.names[_over_substance], _over_kind, _over_cell])
+	if _fill_count > 0:
+		messages.append("tick build: %d cell(s) hold more liquid than the bound of %d quanta, every key together, the fullest %d in cell %d" % [
+			_fill_count, CellWorld.PORTION_MAX_Q, _fill_largest, _fill_largest_cell])
 
 
 func apply(solver: LiquidSolver, tick_index: int, spigot: Dictionary) -> void:
@@ -493,16 +531,12 @@ func _hand_refused_again(messages: PackedStringArray) -> void:
 	## were refused and are appended to the tick's spawn requests, with
 	## one message that counts the entries they stand for; then nothing
 	## waits. The count is asserted to lie among the entries that waited
-	## one by one: the ones before waiting_first were sure of a slot, and
-	## no more can be taken than the rows before the capacity's place,
-	## min(waiting.size(), capacity - waiting_first) of them (ruling R137:
-	## the rows behind those are the rests of requests, which no pool
-	## takes), so a rest row is always among the refused and never cut.
+	## one by one (taken_among), so a rest row is always among the refused
+	## and never cut.
 	if waiting.is_empty():
 		return
 	var taken := readback.spawns_taken
-	var entry_rows := mini(waiting.size(), _capacity - waiting_first)
-	assert(taken >= waiting_first and taken <= waiting_first + entry_rows,
+	assert(taken_among(taken, waiting_first, waiting.size(), _capacity),
 		"LiquidBridge.build: the readback's count of spawn entries taken is outside the entries that waited")
 	var refused := waiting.slice(taken - waiting_first)
 	for entry in refused:
@@ -709,12 +743,14 @@ func _take(cell: int, sub: int, kind: int, amount: int, energy: int, refused: Ar
 	## open cell for a portion is what leaves a sky cell for it; and so
 	## the one place a portion is measured against its bound
 	## (_note_portion): by the cell's portion it joined where it entered,
-	## by its own amount where it left or was refused.
+	## by its own amount where it left or was refused; and the one place
+	## an open cell's whole fill is summed (_note_fill).
 	var figure := amount
 	if world.mask[cell] == CellWorld.MASK_SKY:
 		_leave_by_sky(cell, sub, kind, amount, energy)
 	else:
 		figure = _add_liquid(cell, sub, amount, energy, refused, messages)
+		_note_fill(cell, amount)
 	_note_portion(cell, sub, kind, figure, amount)
 
 
@@ -736,6 +772,31 @@ func _note_portion(cell: int, sub: int, kind: int, figure: int, added: int) -> v
 		_over_cell = cell
 		_over_substance = sub
 		_over_kind = kind
+
+
+func _note_fill(cell: int, added: int) -> void:
+	## An open cell's whole liquid fill read on one merge portion handed
+	## on in it (ruling R147; the class header's step 3): `added` joins
+	## the cell's sum, which starts anew when the cell is another than
+	## the last one's (the build takes a cell's slots and overflow entries
+	## together, cells ascending). A cell is counted once, when this
+	## portion takes its sum across CellWorld.PORTION_MAX_Q, and its sum
+	## is kept as the tick's largest when it is strictly above the
+	## largest so far, so the first met of equal fills stands and a cell
+	## that grows on takes its own figure with it. Nothing is changed in
+	## the world.
+	if cell != _fill_cell:
+		_fill_cell = cell
+		_fill = 0
+	var before := _fill
+	_fill += added
+	if _fill <= CellWorld.PORTION_MAX_Q:
+		return
+	if before <= CellWorld.PORTION_MAX_Q:
+		_fill_count += 1
+	if _fill > _fill_largest:
+		_fill_largest = _fill
+		_fill_largest_cell = cell
 
 
 func _leave_by_sky(cell: int, sub: int, kind: int, amount: int, energy: int) -> void:
@@ -825,6 +886,20 @@ func _changed(cell: int) -> bool:
 		if s < 0 or world.amount[base + s] != _dropped_amt[base + k]:
 			return true
 	return false
+
+
+static func taken_among(taken: int, first: int, rows: int, capacity: int) -> bool:
+	## The guard of the readback's count of spawn entries taken against
+	## the rows that waited (rulings R108, R137 and R149): whether the
+	## count lies among the entries that waited one by one, first <= taken
+	## <= first + min(rows, capacity - first). The entries before `first`
+	## were sure of a slot; no more can be taken than the rows before the
+	## capacity's place in the list handed; the rows behind those are the
+	## rests of requests, which no pool takes, so a count that reaches one
+	## belongs to another list. A predicate of its own, as
+	## LiqSpigot.fits_pool is, so that its edges are held by rows where a
+	## failed assert could only stop a run.
+	return taken >= first and taken <= first + mini(rows, capacity - first)
 
 
 static func kind_agrees(p_props: CellProps, sub: int, kind: int) -> bool:

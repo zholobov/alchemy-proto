@@ -240,7 +240,7 @@ static func _pack_of(row: Dictionary, s: LiquidState, ascending: bool) -> Dictio
 		LiquidDispatchPlan.COMPACT:
 			LiquidApplyPack.compact(s)
 		LiquidDispatchPlan.SPAWN:
-			result["taken"] = LiquidApplyPack.spawn(s, LiqSpawn.expand(spawns), tick, run_seed, ascending)
+			result["taken"] = LiquidApplyPack.spawn(s, LiqSpawn.expand(spawns, LiqSpawn.NO_LIMIT), tick, run_seed, ascending)
 		LiquidDispatchPlan.MERGE_SPLIT:
 			result["woken"] = LiquidApplyPack.merge_split(s, tick, run_seed, ascending)
 		LiquidApplyStates.WHOLE:
@@ -297,28 +297,6 @@ static func _test_pack_is_the_twins_apply() -> Dictionary:
 	return H.result("apply_pack_is_the_twins_apply", ok, msg)
 
 
-static func _dense_state() -> LiquidState:
-	## The cell of apply_set_energy_past_63_bits (test_liquid_boundary.gd):
-	## a 5x4 state over the fixture's substances and a ninth, Dense (density
-	## 1_999_999 ppm by heat capacity 2_000_000 ppm, the registry's
-	## ceiling: quanta 2_097_150 and 2^21), with thirty-three Dense
-	## particles in cell (1, 1) = 6, thirty-one of FRAC_ONE, one of FRAC_ONE
-	## / 2 and one of FRAC_ONE / 2 + 7, seven quanta past the portion's
-	## bound; the lists built.
-	var p := H.make_props()
-	var dense := p.add_ppm("Dense", SubstanceDef.Phase.LIQUID, 1_999_999, 2_000_000, 600_000, 1_000_000, Color.WHITE, 1_000_000, 300_000)
-	var s := LiquidState.new(5, 4, p.size())
-	s.set_substance_table(p)
-	var amounts: Array[int] = []
-	for _k in range(31):
-		amounts.append(ONE)
-	amounts.append_array([ONE / 2, ONE / 2 + 7])
-	for amount in amounts:
-		L.add(s, FixedMath.POS_ONE + FixedMath.POS_ONE / 2, FixedMath.POS_ONE + FixedMath.POS_ONE / 2, 0, 0, dense, LIQUID, amount, 0)
-	LiqCellLists.run(s)
-	return s
-
-
 static func _energies(s: LiquidState) -> Array[int]:
 	## Every live particle's energy, in index order.
 	var energies: Array[int] = []
@@ -335,7 +313,7 @@ static func _test_pack_set_energy_past_63_bits() -> Dictionary:
 	## (LiquidApplyPack.set_energy_edit: liq_apply.glsl's road, whose
 	## header took the product to stay under 2^63); the twin divides by
 	## FixedMath.mul_div_wide, where its 64-bit product wrapped. The cell
-	## of _dense_state: a full particle's fine mass is 4_294_963_200 (an
+	## of LiquidTestHelpers.dense_cell: a full particle's fine mass is 4_294_963_200 (an
 	## unsigned word, 4096 under 2^32), the half's 2_147_481_600, the
 	## last's 2_147_510_271, their sum over the thirty-three
 	## 137_438_851_071 (31 * 2^32 + 4_294_864_895, two words). Four
@@ -363,25 +341,22 @@ static func _test_pack_set_energy_past_63_bits() -> Dictionary:
 	## and nothing is logged. Break: FixedMath.mul_div in the twin's share
 	## (the three figures past 63 bits part from the form), or a form
 	## that drops the product's third word (the fourth).
-	var rows: Array[Array] = [
-		[2_147_485_696, 67_108_915, 67_108_914, 33_554_457, 33_554_904],
-		[2_147_485_697, 67_108_915, 67_108_914, 33_554_457, 33_554_905],
-		[4_194_312_345, 131_072_248, 131_072_233, 65_536_116, 65_536_991],
-		[20_971_500_000, 655_359_248, 655_359_238, 327_679_619, 327_683_993],
-	]
-	var masses: Array[int] = [4_294_963_200, 2_147_481_600, 2_147_510_271]
+	var rows: Array[Array] = []
+	for row: Array in L.DENSE_PARTITIONS:
+		rows.append([row[0], int(row[1]) + int(row[4]), row[1], row[2], row[3]])
+	var masses: Array[int] = L.DENSE_MASSES
 	var total := 31 * masses[0] + masses[1] + masses[2]
 	var counter := ErrorCounter.new()
 	OS.add_logger(counter)
 	var wrong := PackedStringArray()
 	for row in rows:
 		var figure: int = row[0]
-		var twin := _dense_state()
+		var twin := L.dense_cell()
 		var edits := LiquidEdits.new()
-		edits.add_set_energy(6, figure)
+		edits.add_set_energy(L.DENSE_CELL, figure)
 		LiqApply.run(twin, edits)
-		var packed := _dense_state()
-		LiquidApplyPack.set_energy_edit(packed, LiquidApplyPack.run_of(packed, 6), figure & LiquidMath.MASK32, (figure >> 32) & LiquidMath.MASK32)
+		var packed := L.dense_cell()
+		LiquidApplyPack.set_energy_edit(packed, LiquidApplyPack.run_of(packed, L.DENSE_CELL), figure & LiquidMath.MASK32, (figure >> 32) & LiquidMath.MASK32)
 		var of_twin := _energies(twin)
 		var of_form := _energies(packed)
 		var read: Array[int] = [of_twin[0], of_twin[1], of_twin[31], of_twin[32]]
@@ -400,7 +375,7 @@ static func _test_pack_set_energy_past_63_bits() -> Dictionary:
 	var modelled := (BigIntHelpers.floors_to([20_971_500_000, masses[0]], total, 655_359_238)
 		and BigIntHelpers.floors_to([20_971_500_000, masses[1]], total, 327_679_619)
 		and BigIntHelpers.floors_to([20_971_500_000, masses[2]], total, 327_683_993))
-	var ok := wrong.is_empty() and logged.is_empty() and modelled and total == 137_438_851_071 and _dense_state().live == 33
+	var ok := wrong.is_empty() and logged.is_empty() and modelled and total == 137_438_851_071 and L.dense_cell().live == 33
 	var msg := "expected the device's form of SET_ENERGY and the twin's partition to leave the same energies over the 33 particles for the four figures [figure, index 0, a full particle, the half, the last] = %s, each summing to its figure, the fourth's floors held by the big-number model, nothing logged; got %d wrong: %s; modelled %s; logged %s" % [
 		str(rows), wrong.size(), "; ".join(wrong), str(modelled), str(logged.slice(0, 3))]
 	return H.result("apply_pack_set_energy_past_63_bits", ok, msg)
@@ -576,7 +551,7 @@ static func _test_crowd_cases_shape() -> Dictionary:
 		var requests: Array[Dictionary] = by_name["crowd_spawn"]["spawns"]
 		var one_key: LiquidState = by_name["crowd_one_key"]["state"]
 		var at_spawn: LiquidState = by_name["crowd_at_spawn"]["state"]
-		figures = [edited.live, _total(edited), _alive(after), compact.live, _alive(compact), spawned.live, LiqSpawn.expand(requests).size(),
+		figures = [edited.live, _total(edited), _alive(after), compact.live, _alive(compact), spawned.live, LiqSpawn.expand(requests, LiqSpawn.NO_LIMIT).size(),
 			one_key.live, _total(one_key), at_spawn.live, _word_of(at_spawn, 4095, LiquidConstants.W_AMOUNT),
 			one_key.cell_start[LiquidApplyStates.CROWD_CELL + 1] - one_key.cell_start[LiquidApplyStates.CROWD_CELL]]
 		for count: int in [512, 1024]:

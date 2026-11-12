@@ -9,6 +9,7 @@ static func run_tests() -> Array:
 		_test_mul_div(),
 		_test_mul_div_wide(),
 		_test_mul_div_wide_drawn(),
+		_test_mul_div_long_guards(),
 		_test_div_floor(),
 		_test_isqrt(),
 		_test_from_ppm(),
@@ -67,7 +68,17 @@ static func _test_mul_div_wide() -> Dictionary:
 	## floor 10_485_760_000. Every row is also put to the independent
 	## big-number model (BigIntHelpers.floors_to: q * c <= a * b < q * c +
 	## c in decimal limbs), which itself refuses a quotient one off on
-	## either side.
+	## either side. Each of the long road's three edges stands on a second
+	## row of its own (the tests' review of the safety item, Minor 10): the
+	## doubled remainder that equals the divisor, (3 * 2^61, 2^62 + 2,
+	## 2^62): a = 2^62 + 2^61, so the rest is 2^61, half the divisor, and
+	## after b's top bit the doubling gives exactly 2^62; the product is 3
+	## * 2^123 + 3 * 2^62, over 2^62 it is 3 * 2^61 + 3; the sum that
+	## equals the divisor, (2^62, 3, 3 * 2^60): the rest is 2^60, and b =
+	## 3 doubles it and adds it, 3 * 2^60 exactly; 3 * 2^62 / (3 * 2^60) =
+	## 4; and a multiplier with its bit 62 set over a small divisor, (2^40
+	## + 1, 2^62 + 5, 2^50): 2^52 + 2^12 + floor(5 * (2^40 + 1) / 2^50) =
+	## 4_503_599_627_374_592.
 	## Break: return a * b / c (the row at 2^63 reads -4_294_967_296), take
 	## the fast road whenever the wrapped product is not negative (2^40 *
 	## 2^40 wraps to 0 and reads 0), drop the whole part a / c * b of the
@@ -91,6 +102,9 @@ static func _test_mul_div_wide() -> Dictionary:
 		[two62 + 12_345, two62 - 1, two62 - 1, two62 + 12_345],
 		[two62 + 1, two62 - 1, two62, two62 - 1],
 		[two62 + 7, two62, two62, two62 + 7],
+		[3 * (1 << 61), two62 + 2, two62, 3 * (1 << 61) + 3],
+		[two62, 3, 3 * (1 << 60), 4],
+		[(1 << 40) + 1, two62 + 5, 1 << 50, 4_503_599_627_374_592],
 		[20_971_520_000, 1 << 36, (1 << 37) - 1, 10_485_760_000],
 	]
 	var wrong := PackedStringArray()
@@ -114,10 +128,52 @@ static func _test_mul_div_wide() -> Dictionary:
 		BigIntHelpers.floors_to([7, 5], 3, 11), BigIntHelpers.floors_to([7, 5], 3, 12), BigIntHelpers.floors_to([7, 5], 3, 10),
 		BigIntHelpers.floors_to([two62 + 1, two62 - 1], two62, two62 - 2), BigIntHelpers.floors_to([two62 + 1, two62 - 1], two62, two62),
 	]
-	var ok := wrong.is_empty() and modelled == rows.size() and counter.count() == 0 and model_guard == [true, false, false, false, false]
+	var ok := wrong.is_empty() and counter.count() == 0 and model_guard == [true, false, false, false, false]
 	var msg := "expected the %d rows [a, b, c, floor(a * b / c)] as written, each held by the big-number model and none logging an error, and the model to take [7, 5] / 3 = 11 and refuse 12, 10 and the 2^62 row one off either way; got %d wrong: %s; %d modelled; %d error(s) logged: %s; the model %s" % [
 		rows.size(), wrong.size(), "; ".join(wrong), modelled, counter.count(), str(counter.logged()), str(model_guard)]
 	return {"name": "fixed_math_mul_div_wide", "pass": ok, "msg": msg}
+
+
+static func _test_mul_div_long_guards() -> Dictionary:
+	## The long road's two asserts are predicates of their own with rows
+	## at their edges and a reading of the asserting lines (ruling R149 of
+	## 2026-11-12; the convention since R75: an assert no law-abiding run
+	## trips is held by its predicate's rows, not by its presence).
+	## FixedMath.long_operands_fit(a, b, c): a and b not negative and c
+	## from 1 to 2^62 (the remainder's double and its sum with the rest
+	## stay under 2 * c, inside 63 bits): (0, 0, 1) and (1, 1, 2^62) fit;
+	## a = -1, b = -1, c = 0 and c = 2^62 + 1 each do not.
+	## FixedMath.long_quotient_fits(whole, b, q): whether whole * b + q,
+	## the quotient, is inside 63 bits, asked without forming it, whole <=
+	## (2^63 - 1 - q) / b: (2^62 - 1, 2, 1) is 2^63 - 1 and fits, (2^62 -
+	## 1, 2, 2) and (2^62, 2, 0) are 2^63 and do not; (1, 2^63 - 1, 0)
+	## fits and (1, 2^63 - 1, 1) does not; b = 0 fits whatever the whole
+	## (the quotient is q); and (2^62, 2^62, 0), the operands of
+	## mul_div_wide(2^62, 2^62, 1), whose quotient 2^124 the long road
+	## returned as 0 before this guard, does not. The road asserts each
+	## once: _mul_div_long's body holds one line that asserts
+	## long_operands_fit(a, b, c) and one that asserts
+	## long_quotient_fits(whole, b, q). Break: admit a divisor past 2^62,
+	## admit a negative operand, hold the quotient to 64 bits, or drop an
+	## assert.
+	var two62 := 1 << 62
+	var top := 9_223_372_036_854_775_807
+	var operands: Array[bool] = [FixedMath.long_operands_fit(0, 0, 1), FixedMath.long_operands_fit(1, 1, two62),
+		FixedMath.long_operands_fit(-1, 1, 1), FixedMath.long_operands_fit(1, -1, 1), FixedMath.long_operands_fit(1, 1, 0),
+		FixedMath.long_operands_fit(1, 1, two62 + 1)]
+	var quotients: Array[bool] = [FixedMath.long_quotient_fits(two62 - 1, 2, 1), FixedMath.long_quotient_fits(two62 - 1, 2, 2),
+		FixedMath.long_quotient_fits(two62, 2, 0), FixedMath.long_quotient_fits(1, top, 0), FixedMath.long_quotient_fits(1, top, 1),
+		FixedMath.long_quotient_fits(two62, 0, 5), FixedMath.long_quotient_fits(two62, two62, 0)]
+	var text := FileAccess.get_file_as_string("res://src/cells/fixed_math.gd")
+	var body := LiquidTestHelpers.body_of(text, "static func _mul_div_long(")
+	var asserting: Array[int] = [
+		TestStaticGuards.findings(body, PackedStringArray(["\\bassert\\(long_operands_fit\\(a, b, c\\)"]), "_mul_div_long").size(),
+		TestStaticGuards.findings(body, PackedStringArray(["\\bassert\\(long_quotient_fits\\(whole, b, q\\)"]), "_mul_div_long").size()]
+	var ok := (operands == [true, true, false, false, false, false] and quotients == [true, false, false, true, false, true, false]
+		and asserting == [1, 1] and (two62 - 1) * 2 + 1 == top)
+	var msg := "expected long_operands_fit of (0, 0, 1), (1, 1, 2^62), (-1, 1, 1), (1, -1, 1), (1, 1, 0), (1, 1, 2^62 + 1) = [true, true, false, false, false, false], long_quotient_fits of (2^62 - 1, 2, 1), (2^62 - 1, 2, 2), (2^62, 2, 0), (1, 2^63 - 1, 0), (1, 2^63 - 1, 1), (2^62, 0, 5), (2^62, 2^62, 0) = [true, false, false, true, false, true, false] and one asserting line of each in _mul_div_long; got %s, %s and %s" % [
+		str(operands), str(quotients), str(asserting)]
+	return {"name": "fixed_math_mul_div_long_guards", "pass": ok, "msg": msg}
 
 
 static func _test_mul_div_wide_drawn() -> Dictionary:

@@ -293,7 +293,10 @@ func set_substance_table(props: CellProps) -> void:
 	## id by id (props.size() must be sub_cap, asserted): the one table
 	## construction the twin solver's setup and the test fixture share, so
 	## the two agree. Each quantum is asserted to fit a word (B1): the
-	## columns are PackedInt64Array and the GPU's table holds words.
+	## columns are PackedInt64Array and the GPU's table holds words. A
+	## solver's setup comes here only with a table LiquidTableRange took,
+	## which holds every figure of every row to its word first (ruling
+	## R148 of 2026-11-12), so no store here stops a setup.
 	assert(props.size() == sub_cap, "LiquidState.set_substance_table: props.size() is not sub_cap")
 	for id in range(sub_cap):
 		store(substance_density, id, props.density_q[id])

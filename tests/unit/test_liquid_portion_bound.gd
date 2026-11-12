@@ -8,6 +8,10 @@ extends RefCounted
 ## portion above it is not cut and not lost: the bridge's build says so
 ## once a tick, with the cell, the key and the amount of the largest, and
 ## the books, the mirror law and the arithmetic hold as they do under it.
+## The build measures each open cell's whole liquid fill against the
+## same bound as well (ruling R147: the solver's cell mass leans on the
+## fill, every key together, and on no one portion) and says, in a line
+## of its own, how many cells stand above it, the fullest and its cell.
 ## The twin's own road cannot pile thirty-two cells into one in a test's
 ## time, so every state here is laid by hand: particles of FRAC_ONE at
 ## rest, the most a particle holds. The first tests read one build; the
@@ -44,6 +48,14 @@ const SKY := 3
 const SEALED := 4
 ## ambient_energy_of(ONE, water): a full cell of water at ambient.
 const E_WATER := 4_800_512
+## The state hashes of the two sealed-cell scenes, pinned by replay as
+## figures (exact T1, T4: they detect a change and do not prove the
+## number): the water's at tick 0's hash point and at every hash point
+## after it, where the scene repeats; the Dense scene's, which is the
+## same at its three hash points (nothing changes after tick 0's apply).
+const SEALED_WATER_HASH_0 := -7175875447796853580
+const SEALED_WATER_HASH := -4429343906956730691
+const SEALED_DENSE_HASH := 1231594378442429361
 
 
 static func run_tests() -> Array:
@@ -52,39 +64,13 @@ static func run_tests() -> Array:
 		_test_bound_reports_the_largest_once(),
 		_test_bound_sky_and_refused_portions_are_counted(),
 		_test_bound_portion_joined_by_an_overflow_entry(),
+		_test_bound_sky_key_in_two_places_is_measured_row_by_row(),
+		_test_bound_cell_fill_is_measured(),
+		_test_bound_cell_fill_at_the_bound_is_silent(),
+		_test_bound_portion_and_fill_each_say_theirs(),
 		_test_bound_sealed_cell_over_the_bound_keeps_the_books(),
 		_test_bound_dense_cell_shares_past_63_bits(),
 	]
-
-
-static func _ring(width: int, height: int, p: CellProps) -> CellWorld:
-	## A width by height world with an iron wall on its outer ring and air
-	## ONE at ambient (energy 1378) in every open cell.
-	var w := CellWorld.new(width, height)
-	for cell in range(w.cell_count):
-		var x := w.cell_x(cell)
-		var y := w.cell_y(cell)
-		if x == 0 or y == 0 or x == width - 1 or y == height - 1:
-			w.mask[cell] = CellWorld.MASK_WALL
-			w.wall_substance[cell] = H.IRON
-	H.fill_air(w, p)
-	return w
-
-
-static func _tick_over(w: CellWorld, p: CellProps) -> CellTick:
-	## A CellTick over the world with a bare vessel and a twin solver whose
-	## obstacle mask is the world's walls (a sky cell is open to it), run
-	## seed 42, no particle.
-	var solver := LiquidTwinSolver.new()
-	solver.setup(w.width, w.height, p, 42)
-	var mask := PackedInt32Array()
-	mask.resize(w.cell_count)
-	for cell in range(w.cell_count):
-		mask[cell] = 1 if w.mask[cell] == CellWorld.MASK_WALL else 0
-	solver.set_obstacles(mask)
-	var t := CellTick.new(w, p, Vessel.new())
-	t.solver = solver
-	return t
 
 
 static func _lay(t: CellTick, cell: int, count: int, sub: int, kind: int, amount: int, energy: int) -> int:
@@ -98,17 +84,6 @@ static func _lay(t: CellTick, cell: int, count: int, sub: int, kind: int, amount
 	return first
 
 
-static func _build(t: CellTick) -> PackedStringArray:
-	## The first half of a boundary by hand, as run_tick makes it: the
-	## world's begin, the ledger's clear and the bridge's build; returns
-	## the build's messages.
-	var messages := PackedStringArray()
-	t.world.begin_tick()
-	t.bridge.ledger.clear()
-	t.bridge.build(t.solver, t.sleep, messages)
-	return messages
-
-
 static func _bound_lines(messages: PackedStringArray) -> PackedStringArray:
 	## The messages that name the portion's bound.
 	var lines := PackedStringArray()
@@ -116,6 +91,39 @@ static func _bound_lines(messages: PackedStringArray) -> PackedStringArray:
 		if line.contains("above the bound"):
 			lines.append(line)
 	return lines
+
+
+static func _fill_lines(messages: PackedStringArray) -> PackedStringArray:
+	## The messages that name a cell's whole fill against the bound.
+	var lines := PackedStringArray()
+	for line in messages:
+		if line.contains("more liquid than the bound"):
+			lines.append(line)
+	return lines
+
+
+static func _fill_line(cells: int, fullest: int, cell: int) -> String:
+	## The build's message of the cells whose whole liquid fill is above
+	## the bound (ruling R147).
+	return "tick build: %d cell(s) hold more liquid than the bound of 33554432 quanta, every key together, the fullest %d in cell %d" % [
+		cells, fullest, cell]
+
+
+static func _kill(t: CellTick, first: int, count: int) -> void:
+	## Sets `count` particles from index `first` on dead (amount 0), as a
+	## remove leaves them.
+	var s := (t.solver as LiquidTwinSolver).state
+	for i in range(first, first + count):
+		s.particles[i * LiquidConstants.PARTICLE_WORDS + W_AMOUNT] = 0
+
+
+static func _held(t: CellTick) -> Array[int]:
+	## [the twin's live count, the sum of its particles' amounts].
+	var s := (t.solver as LiquidTwinSolver).state
+	var sum := 0
+	for i in range(s.live):
+		sum += s.particle(i, W_AMOUNT)
+	return [s.live, sum]
 
 
 static func _liquid_of(w: CellWorld, cell: int, sub: int) -> int:
@@ -138,13 +146,13 @@ static func _test_bound_at_the_bound_is_silent() -> Dictionary:
 	## is 33_554_433, nothing cut. Break: report from the bound on (>=), or
 	## cut the portion to the bound.
 	var p := L.props()
-	var at := _tick_over(_ring(8, 8, p), p)
+	var at := L.tick_over(L.ring_world(8, 8, p), p)
 	_lay(at, MID, 32, H.WATER, KIND_LIQUID, ONE, E_WATER)
-	var at_lines := _bound_lines(_build(at))
-	var over := _tick_over(_ring(8, 8, p), p)
+	var at_lines := _bound_lines(L.build(at))
+	var over := L.tick_over(L.ring_world(8, 8, p), p)
 	_lay(over, MID, 32, H.WATER, KIND_LIQUID, ONE, E_WATER)
 	_lay(over, MID, 1, H.WATER, KIND_LIQUID, 1, 0)
-	var over_lines := _bound_lines(_build(over))
+	var over_lines := _bound_lines(L.build(over))
 	var want := PackedStringArray(["tick build: 1 liquid portion(s) above the bound of 33554432 quanta, the largest 33554433 of Water (kind 0) in cell 51"])
 	var amounts: Array[int] = [_liquid_of(at.world, MID, H.WATER), _liquid_of(over.world, MID, H.WATER)]
 	var ok := at_lines.is_empty() and over_lines == want and amounts == [BOUND, BOUND + 1] and BOUND == 33_554_432
@@ -171,26 +179,26 @@ static func _test_bound_reports_the_largest_once() -> Dictionary:
 	## Break: a message a portion, the last one met as the largest, a count
 	## of one, or a count or a largest kept from the build before.
 	var p := L.props()
-	var three := _tick_over(_ring(8, 8, p), p)
+	var three := L.tick_over(L.ring_world(8, 8, p), p)
 	_lay(three, MID, 33, H.WATER, KIND_LIQUID, ONE, E_WATER)
 	_lay(three, MID, 40, H.MERCURY, KIND_LIQUID, ONE, 0)
 	_lay(three, RIGHT, 32, H.WATER, KIND_LIQUID, ONE, E_WATER)
 	_lay(three, RIGHT, 1, H.WATER, KIND_LIQUID, 5, 0)
-	var three_lines := _bound_lines(_build(three))
+	var three_lines := _bound_lines(L.build(three))
 	var held: Array[int] = [_liquid_of(three.world, MID, H.WATER), _liquid_of(three.world, MID, H.MERCURY), _liquid_of(three.world, RIGHT, H.WATER)]
 	var s := (three.solver as LiquidTwinSolver).state
 	for i in range(s.live):
 		if s.particle(i, LiquidConstants.W_SUBSTANCE) == H.MERCURY:
 			s.particles[i * LiquidConstants.PARTICLE_WORDS + W_AMOUNT] = 0
-	var again_lines := _bound_lines(_build(three))
-	var apart := _tick_over(_ring(8, 8, p), p)
+	var again_lines := _bound_lines(L.build(three))
+	var apart := L.tick_over(L.ring_world(8, 8, p), p)
 	_lay(apart, RIGHT, 33, H.MERCURY, KIND_LIQUID, ONE, 0)
 	_lay(apart, LEFT, 33, H.WATER, KIND_LIQUID, ONE, E_WATER)
-	var apart_lines := _bound_lines(_build(apart))
-	var together := _tick_over(_ring(8, 8, p), p)
+	var apart_lines := _bound_lines(L.build(apart))
+	var together := L.tick_over(L.ring_world(8, 8, p), p)
 	_lay(together, MID, 33, H.MERCURY, KIND_LIQUID, ONE, 0)
 	_lay(together, MID, 33, H.WATER, KIND_LIQUID, ONE, E_WATER)
-	var together_lines := _bound_lines(_build(together))
+	var together_lines := _bound_lines(L.build(together))
 	var want := [
 		PackedStringArray(["tick build: 3 liquid portion(s) above the bound of 33554432 quanta, the largest 41943040 of Mercury (kind 0) in cell 51"]),
 		PackedStringArray(["tick build: 2 liquid portion(s) above the bound of 33554432 quanta, the largest 34603008 of Water (kind 0) in cell 50"]),
@@ -215,30 +223,43 @@ static func _test_bound_sky_and_refused_portions_are_counted() -> Dictionary:
 	## remove [3, REMOVE, sand, KIND_SEDIMENT, 36_700_160, 36_700_160], the
 	## cell holds no liquid portion, and the message names it: "tick build:
 	## 1 liquid portion(s) above the bound of 33554432 quanta, the largest
-	## 36700160 of Sand (kind 2) in cell 3". (b) Cell (2, 2) = 18 of the
+	## 36700160 of Sand (kind 2) in cell 3"; a sky cell's whole fill is
+	## not measured (its liquid leaves), so no line names it. The apply
+	## that follows takes the remove: the thirty-five particles are dead
+	## and the compaction drops them, the twin holds nothing (a remove of
+	## the key's whole takes every quantum whatever its shares give, by
+	## its remainder walk: the share itself is held at the bound by
+	## apply_remove_share_at_the_portion_bound). (b) Cell (2, 2) = 18 of the
 	## ring world holds six portions and no gas (its air taken out: a
 	## closing cell would give its gas away and free the slot): sand, ash,
 	## gravel and iron ONE / 8 each as powder and iron ONE / 8 as each of
 	## two bodies'; the twin holds water 33 cells there: the add is refused
 	## ("tick build: cell 18 has no slot for Water"), the water is booked
 	## as handed, 34_603_008, and the bound's message follows it: "... the
-	## largest 34603008 of Water (kind 0) in cell 18". Break: measure only
-	## what enters the world.
+	## largest 34603008 of Water (kind 0) in cell 18", and then the fill's
+	## (ruling R147: an open cell's whole fill counts what the cell
+	## refused too, since the solver holds those particles there): "1
+	## cell(s) hold more liquid than the bound ..., the fullest 34603008 in
+	## cell 18". Break: measure only what enters the world.
 	var p := L.props()
-	var w := _ring(8, 8, p)
+	var w := L.ring_world(8, 8, p)
 	for x in range(1, 7):
 		w.mask[x] = CellWorld.MASK_SKY
 		w.wall_substance[x] = 0
 		w.add_portion(x, H.AIR, ONE, GAS)
 		w.set_ambient(x, p)
-	var sky := _tick_over(w, p)
+	var sky := L.tick_over(w, p)
 	_lay(sky, SKY, 35, H.SAND, KIND_SEDIMENT, ONE, 0)
-	var sky_lines := _bound_lines(_build(sky))
+	var sky_messages := L.build(sky)
+	var sky_lines := _bound_lines(sky_messages)
 	var edits := sky.bridge.edits
 	var sky_facts: Array[int] = [int(sky.bridge.ledger.sky_out.get(H.SAND, 0)), _liquid_of(sky.world, SKY, H.SAND), edits.size()]
 	if edits.size() == 1:
 		sky_facts.append_array([edits.cell[0], edits.kind[0], edits.a[0], edits.b[0], edits.c[0], edits.d[0]])
-	var full_world := _ring(8, 8, p)
+	var held_before := _held(sky)
+	sky.bridge.apply(sky.solver, 0, CellTick.spigot_off())
+	var applied: Array[int] = [held_before[0], held_before[1], _held(sky)[0], _held(sky)[1], _fill_lines(sky_messages).size()]
+	var full_world := L.ring_world(8, 8, p)
 	full_world.amount[HIGH * CellWorld.SLOTS] = 0
 	full_world.compact(HIGH)
 	var powders: Array[int] = [H.SAND, H.ASH, H.GRAVEL, H.IRON]
@@ -247,17 +268,18 @@ static func _test_bound_sky_and_refused_portions_are_counted() -> Dictionary:
 	full_world.add_portion(HIGH, H.IRON, ONE / 8, CellWorld.OWNER_BODY_BASE)
 	full_world.add_portion(HIGH, H.IRON, ONE / 8, CellWorld.OWNER_BODY_BASE + 1)
 	full_world.set_ambient(HIGH, p)
-	var full := _tick_over(full_world, p)
+	var full := L.tick_over(full_world, p)
 	_lay(full, HIGH, 33, H.WATER, KIND_LIQUID, ONE, E_WATER)
-	var full_messages := _build(full)
+	var full_messages := L.build(full)
 	var full_facts: Array[int] = [int(full.bridge.ledger.handed.get(H.WATER, 0)), _liquid_of(full.world, HIGH, H.WATER), full.world.count[HIGH]]
 	var want_sky := PackedStringArray(["tick build: 1 liquid portion(s) above the bound of 33554432 quanta, the largest 36700160 of Sand (kind 2) in cell 3"])
 	var want_full := PackedStringArray(["tick build: cell 18 has no slot for Water",
-		"tick build: 1 liquid portion(s) above the bound of 33554432 quanta, the largest 34603008 of Water (kind 0) in cell 18"])
+		"tick build: 1 liquid portion(s) above the bound of 33554432 quanta, the largest 34603008 of Water (kind 0) in cell 18",
+		_fill_line(1, 34_603_008, HIGH)])
 	var ok := (sky_lines == want_sky and sky_facts == [36_700_160, 0, 1, SKY, LiquidEdits.REMOVE, H.SAND, KIND_SEDIMENT, 36_700_160, 36_700_160]
-		and full_messages == want_full and full_facts == [34_603_008, 0, 6])
-	var msg := "expected in the sky cell %s with [sky_out, the cell's sand, edits, the remove's row] = [36700160, 0, 1, 3, 0, 2, 2, 36700160, 36700160], and in the full cell the messages %s with [handed water, the cell's water, its slots] = [34603008, 0, 6]; got %s with %s, and %s with %s" % [
-		str(want_sky), str(want_full), str(sky_lines), str(sky_facts), str(full_messages), str(full_facts)]
+		and applied == [35, 36_700_160, 0, 0, 0] and full_messages == want_full and full_facts == [34_603_008, 0, 6])
+	var msg := "expected in the sky cell %s with [sky_out, the cell's sand, edits, the remove's row] = [36700160, 0, 1, 3, 0, 2, 2, 36700160, 36700160] and [live and held before the apply, after it, the fill's lines] = [35, 36700160, 0, 0, 0], and in the full cell the messages %s with [handed water, the cell's water, its slots] = [34603008, 0, 6]; got %s with %s and %s, and %s with %s" % [
+		str(want_sky), str(want_full), str(sky_lines), str(sky_facts), str(applied), str(full_messages), str(full_facts)]
 	return H.result("bound_sky_and_refused_portions_are_counted", ok, msg)
 
 
@@ -298,26 +320,32 @@ static func _test_bound_portion_joined_by_an_overflow_entry() -> Dictionary:
 	## the whole of it, 35_651_584. (c) The slot holds 32 of FRAC_ONE, the
 	## bound itself, 33_554_432, which says nothing alone, and the entry
 	## FRAC_ONE takes the portion across: one portion, 34_603_008. Every
-	## build also logs the entry as a fifth key, as any overflow entry is.
+	## build also logs the entry as a fifth key, as any overflow entry is,
+	## and, behind the portion's line, the fill's (ruling R147: the cell's
+	## whole fill is the one portion here, so the fullest is the portion's
+	## own figure).
 	## Break: count the portion at each row that finds it above the bound
 	## (2 in (b)), keep the first figure read (34_603_008 in (b)), read
 	## the rows alone (nothing in (a)), or pass over a portion that stood
 	## at the bound itself before the row that took it across (nothing in
 	## (c)).
 	var p := L.props()
-	var under := _tick_over(_ring(8, 8, p), p)
+	var under := L.tick_over(L.ring_world(8, 8, p), p)
 	_lay_with_solutes(under, MID, 29, ONE / 2)
-	var under_messages := _build(under)
-	var over := _tick_over(_ring(8, 8, p), p)
+	var under_messages := L.build(under)
+	var over := L.tick_over(L.ring_world(8, 8, p), p)
 	_lay_with_solutes(over, MID, 31, 0)
-	var over_messages := _build(over)
-	var at := _tick_over(_ring(8, 8, p), p)
+	var over_messages := L.build(over)
+	var at := L.tick_over(L.ring_world(8, 8, p), p)
 	_lay_with_solutes(at, MID, 30, 0)
-	var at_messages := _build(at)
+	var at_messages := L.build(at)
 	var fifth := "tick build: cell 51 holds a fifth substance, raise MERGE_SLOTS"
-	var want_under := PackedStringArray([fifth, "tick build: 1 liquid portion(s) above the bound of 33554432 quanta, the largest 34078720 of Water (kind 0) in cell 51"])
-	var want_over := PackedStringArray([fifth, "tick build: 1 liquid portion(s) above the bound of 33554432 quanta, the largest 35651584 of Water (kind 0) in cell 51"])
-	var want_at := PackedStringArray([fifth, "tick build: 1 liquid portion(s) above the bound of 33554432 quanta, the largest 34603008 of Water (kind 0) in cell 51"])
+	var want_under := PackedStringArray([fifth, "tick build: 1 liquid portion(s) above the bound of 33554432 quanta, the largest 34078720 of Water (kind 0) in cell 51",
+		_fill_line(1, 34_078_720, MID)])
+	var want_over := PackedStringArray([fifth, "tick build: 1 liquid portion(s) above the bound of 33554432 quanta, the largest 35651584 of Water (kind 0) in cell 51",
+		_fill_line(1, 35_651_584, MID)])
+	var want_at := PackedStringArray([fifth, "tick build: 1 liquid portion(s) above the bound of 33554432 quanta, the largest 34603008 of Water (kind 0) in cell 51",
+		_fill_line(1, 34_603_008, MID)])
 	var facts: Array[int] = [under.bridge.readback.slot_amount[MID * LiquidConstants.MERGE_SLOTS], under.bridge.readback.overflow.size(),
 		_liquid_of(under.world, MID, H.WATER), over.bridge.readback.slot_amount[MID * LiquidConstants.MERGE_SLOTS],
 		over.bridge.readback.overflow.size(), _liquid_of(over.world, MID, H.WATER), at.bridge.readback.slot_amount[MID * LiquidConstants.MERGE_SLOTS],
@@ -327,6 +355,176 @@ static func _test_bound_portion_joined_by_an_overflow_entry() -> Dictionary:
 	var msg := "expected [the slot, the overflow entries, the world's portion] = [33030144, 1, 34078720] with the messages %s, [34603008, 1, 35651584] with %s and [33554432, 1, 34603008] with %s; got %s, %s, %s and %s" % [
 		str(want_under), str(want_over), str(want_at), str(facts), str(under_messages), str(over_messages), str(at_messages)]
 	return H.result("bound_portion_joined_by_an_overflow_entry", ok, msg)
+
+
+static func _test_bound_sky_key_in_two_places_is_measured_row_by_row() -> Dictionary:
+	## What the measure says of a sky key the merge reports in two places
+	## (rulings R65, R76 and R135; the bridge's header): a portion that
+	## leaves by the sky is measured by its own merge row, since each row
+	## is booked out and removed by itself and nothing joins them, where
+	## an open cell's rows of one key are one portion of the world. The
+	## 8x8 ring world with its top row open to the sky; water in the sky
+	## cell (3, 0) = 3, laid as _lay_with_solutes lays it. (a) The slot
+	## holds 32 of FRAC_ONE, the bound itself, 33_554_432, and the entry
+	## FRAC_ONE: neither row is above the bound, though the key's whole,
+	## 34_603_008, is: no line names the bound. The build books the two
+	## out (sky_out 34_603_008) and queues their removes, [3, REMOVE,
+	## water, KIND_LIQUID, 33_554_432, 34_603_008] and [3, REMOVE, water,
+	## KIND_LIQUID, 1_048_576, 34_603_008], each over the key's whole. (b)
+	## The slot holds 33 of FRAC_ONE, 34_603_008, and the entry FRAC_ONE:
+	## one portion above the bound, the slot's row at its own amount, "1
+	## liquid portion(s) ..., the largest 34603008 of Water (kind 0) in
+	## cell 3", not the key's 35_651_584. Neither build names a cell's
+	## fill: a sky cell's liquid leaves, and its whole fill is not
+	## measured (ruling R147: open cells). Each build logs the entry as a
+	## fifth key. The apply that follows takes the two removes: the twin
+	## holds nothing after either. Break: read the key's whole amount for
+	## a row of a sky cell (two portions of 34_603_008 in (a), the largest
+	## 35_651_584 in (b)), or measure a sky cell's fill.
+	var p := L.props()
+	var fifth := "tick build: cell 3 holds a fifth substance, raise MERGE_SLOTS"
+	var remove := LiquidEdits.REMOVE
+	var got := []
+	for plain: int in [30, 31]:
+		var t := L.tick_over(L.ring_world(8, 8, p, true), p)
+		_lay_with_solutes(t, SKY, plain, 0)
+		var messages := L.build(t)
+		var edits := t.bridge.edits
+		var rows: Array[int] = []
+		for e in range(edits.size()):
+			rows.append_array([edits.cell[e], edits.kind[e], edits.a[e], edits.b[e], edits.c[e], edits.d[e]])
+		var before := _held(t)
+		t.bridge.apply(t.solver, 0, CellTick.spigot_off())
+		got.append([messages, int(t.bridge.ledger.sky_out.get(H.WATER, 0)), t.bridge.readback.overflow.size(), rows, before, _held(t)])
+	var want := [
+		[PackedStringArray([fifth]), 34_603_008, 1,
+			[SKY, remove, H.WATER, KIND_LIQUID, 33_554_432, 34_603_008, SKY, remove, H.WATER, KIND_LIQUID, 1_048_576, 34_603_008],
+			[33, 34_603_008], [0, 0]],
+		[PackedStringArray([fifth, "tick build: 1 liquid portion(s) above the bound of 33554432 quanta, the largest 34603008 of Water (kind 0) in cell 3"]),
+			35_651_584, 1,
+			[SKY, remove, H.WATER, KIND_LIQUID, 34_603_008, 35_651_584, SKY, remove, H.WATER, KIND_LIQUID, 1_048_576, 35_651_584],
+			[34, 35_651_584], [0, 0]],
+	]
+	var msg := "expected, for the slot at the bound and for the slot above it, [the build's messages, sky_out, the overflow entries, the removes' rows, live and held before the apply, after it] = %s; got %s" % [
+		str(want), str(got)]
+	return H.result("bound_sky_key_in_two_places_is_measured_row_by_row", got == want, msg)
+
+
+static func _test_bound_cell_fill_is_measured() -> Dictionary:
+	## The build measures a cell's whole liquid fill as well as each
+	## portion (ruling R147 of 2026-11-12): the solver weighs a cell by all
+	## of its particles, a supported or majority one at the cell's
+	## dominant density (LiqMass, ruling R24), so the cell's mass word
+	## leans on the cell's whole fill, every key together, and no portion
+	## need be above the bound for it to pass. Each open cell's merge
+	## portions are summed as they are handed on, and the cells whose sum
+	## is above CellWorld.PORTION_MAX_Q are said once a build: how many,
+	## the largest fill and its cell (the first met of equal ones, cells
+	## ascending). The 8x8 ring world, three cells of its bottom row, no
+	## portion above the bound anywhere:
+	##   cell 50  water 16 * 2^20 + 1 = 16_777_217 and mercury 16 * 2^20 =
+	##            16_777_216: 33_554_433, one quantum above the bound
+	##   cell 51  mercury 32 * 2^20 = 33_554_432, the bound itself, and
+	##            water 31 * 2^20 + 1_048_575 = 33_554_431: 67_108_863
+	##   cell 52  the same two as cell 51: 67_108_863
+	## One line and no other: "tick build: 3 cell(s) hold more liquid than
+	## the bound of 33554432 quanta, every key together, the fullest
+	## 67108863 in cell 51". Nothing is cut: the world's portions are the
+	## six amounts. Then the 128 particles of cells 51 and 52 are set dead
+	## and the build runs again: "1 cell(s) ..., the fullest 33554433 in
+	## cell 50": the count and the fullest are each build's own. Break:
+	## sum nothing (no line), count a cell at each of its portions (4 to 6
+	## cells), keep the last of equal fills (cell 52), or keep the count or
+	## the fullest from the build before.
+	var p := L.props()
+	var t := L.tick_over(L.ring_world(8, 8, p), p)
+	_lay(t, LEFT, 16, H.WATER, KIND_LIQUID, ONE, E_WATER)
+	_lay(t, LEFT, 1, H.WATER, KIND_LIQUID, 1, 0)
+	_lay(t, LEFT, 16, H.MERCURY, KIND_LIQUID, ONE, 0)
+	var first := _lay(t, MID, 32, H.MERCURY, KIND_LIQUID, ONE, 0)
+	_lay(t, MID, 31, H.WATER, KIND_LIQUID, ONE, E_WATER)
+	_lay(t, MID, 1, H.WATER, KIND_LIQUID, ONE - 1, 0)
+	_lay(t, RIGHT, 32, H.MERCURY, KIND_LIQUID, ONE, 0)
+	_lay(t, RIGHT, 31, H.WATER, KIND_LIQUID, ONE, E_WATER)
+	_lay(t, RIGHT, 1, H.WATER, KIND_LIQUID, ONE - 1, 0)
+	var messages := L.build(t)
+	var portions: Array[int] = [_liquid_of(t.world, LEFT, H.WATER), _liquid_of(t.world, LEFT, H.MERCURY), _liquid_of(t.world, MID, H.WATER),
+		_liquid_of(t.world, MID, H.MERCURY), _liquid_of(t.world, RIGHT, H.WATER), _liquid_of(t.world, RIGHT, H.MERCURY)]
+	_kill(t, first, 128)
+	var again := L.build(t)
+	var want := PackedStringArray([_fill_line(3, 67_108_863, MID)])
+	var want_again := PackedStringArray([_fill_line(1, 33_554_433, LEFT)])
+	var ok := (messages == want and again == want_again and first == 33
+		and portions == [16_777_217, 16_777_216, 33_554_431, 33_554_432, 33_554_431, 33_554_432])
+	var msg := "expected the build's messages %s with the six portions [16777217, 16777216, 33554431, 33554432, 33554431, 33554432] whole, and after the particles of cells 51 and 52 are dead %s; got %s, portions %s, then %s" % [
+		str(want), str(want_again), str(messages), str(portions), str(again)]
+	return H.result("bound_cell_fill_is_measured", ok, msg)
+
+
+static func _test_bound_cell_fill_at_the_bound_is_silent() -> Dictionary:
+	## The bound is the last fill that says nothing, and every kind is in
+	## the fill (ruling R147): a cell's fill is every merge portion handed
+	## on in it, liquid, sediment and bubble alike, as the solver's fill
+	## and its mass count every particle. Cell 51 of the 8x8 ring world:
+	## water 16 * 2^20, sand as sediment 8 * 2^20 and steam as a bubble 8 *
+	## 2^20: 33_554_432, the bound exactly, in three keys of three kinds:
+	## the build says nothing at all. One quantum of water more,
+	## 33_554_433: "tick build: 1 cell(s) hold more liquid than the bound
+	## of 33554432 quanta, every key together, the fullest 33554433 in
+	## cell 51", and no portion's line (the largest portion is the water's
+	## 16_777_217). And a cell that stands at the bound itself before the
+	## portion that takes it across is counted: water 32 * 2^20, the bound,
+	## then one quantum of mercury: the same line, 33_554_433 in cell 51.
+	## Break: report from the bound on (>=), leave a kind out of the sum
+	## (no line at 33_554_433), or pass over a cell whose sum stood at the
+	## bound before it crossed.
+	var p := L.props()
+	var got := []
+	for extra: int in [0, 1]:
+		var t := L.tick_over(L.ring_world(8, 8, p), p)
+		_lay(t, MID, 16, H.WATER, KIND_LIQUID, ONE, E_WATER)
+		_lay(t, MID, 8, H.SAND, KIND_SEDIMENT, ONE, 0)
+		_lay(t, MID, 8, H.STEAM, KIND_GAS, ONE, 0)
+		if extra > 0:
+			_lay(t, MID, 1, H.WATER, KIND_LIQUID, extra, 0)
+		got.append([L.build(t), _liquid_of(t.world, MID, H.WATER), _liquid_of(t.world, MID, H.SAND), _liquid_of(t.world, MID, H.STEAM)])
+	var across := L.tick_over(L.ring_world(8, 8, p), p)
+	_lay(across, MID, 32, H.WATER, KIND_LIQUID, ONE, E_WATER)
+	_lay(across, MID, 1, H.MERCURY, KIND_LIQUID, 1, 0)
+	got.append([L.build(across), _liquid_of(across.world, MID, H.WATER), _liquid_of(across.world, MID, H.MERCURY)])
+	var want := [
+		[PackedStringArray(), 16_777_216, 8_388_608, 8_388_608],
+		[PackedStringArray([_fill_line(1, 33_554_433, MID)]), 16_777_217, 8_388_608, 8_388_608],
+		[PackedStringArray([_fill_line(1, 33_554_433, MID)]), 33_554_432, 1],
+	]
+	var msg := "expected [the build's messages, the cell's water, sand and steam] at the bound and one quantum past it, and [the messages, the water, the mercury] where a quantum of mercury takes a cell at the bound across = %s; got %s" % [str(want), str(got)]
+	return H.result("bound_cell_fill_at_the_bound_is_silent", got == want, msg)
+
+
+static func _test_bound_portion_and_fill_each_say_theirs() -> Dictionary:
+	## A portion above the bound still gives its own figure, and the
+	## cell's fill gives its own behind it (rulings R65, R135 and R147):
+	## cell 51 holds water 33 * 2^20 = 34_603_008 and mercury 2^20. Two
+	## lines, the portion's first: "tick build: 1 liquid portion(s) above
+	## the bound of 33554432 quanta, the largest 34603008 of Water (kind
+	## 0) in cell 51" and "tick build: 1 cell(s) hold more liquid than the
+	## bound of 33554432 quanta, every key together, the fullest 35651584
+	## in cell 51". A second build of the same readback says the same two
+	## lines (a cell's sum begins anew at every build). Break: say one line
+	## for the two (a figure is lost), give the fill the portion's amount,
+	## or carry a cell's sum from one build into the next.
+	var p := L.props()
+	var t := L.tick_over(L.ring_world(8, 8, p), p)
+	_lay(t, MID, 33, H.WATER, KIND_LIQUID, ONE, E_WATER)
+	_lay(t, MID, 1, H.MERCURY, KIND_LIQUID, ONE, 0)
+	var messages := L.build(t)
+	var want := PackedStringArray(["tick build: 1 liquid portion(s) above the bound of 33554432 quanta, the largest 34603008 of Water (kind 0) in cell 51",
+		_fill_line(1, 35_651_584, MID)])
+	var held: Array[int] = [_liquid_of(t.world, MID, H.WATER), _liquid_of(t.world, MID, H.MERCURY)]
+	var again := L.build(t)
+	var msg := "expected the build's messages %s with the portions [34603008, 1048576], and the same messages at a second build; got %s and %s, then %s" % [
+		str(want), str(messages), str(held), str(again)]
+	return H.result("bound_portion_and_fill_each_say_theirs", messages == want and again == want and held == [34_603_008, 1_048_576], msg)
 
 
 static func _sealed_rows(t: CellTick, ticks: int, sub: int) -> Array:
@@ -398,7 +596,7 @@ static func _test_bound_sealed_cell_over_the_bound_keeps_the_books() -> Dictiona
 	## report once a run, or form the fine thermal mass in 64 bits (the
 	## trap's 45_600).
 	var p := L.props()
-	var t := _tick_over(_ring(3, 3, p), p)
+	var t := L.tick_over(L.ring_world(3, 3, p), p)
 	_lay(t, SEALED, 33, H.WATER, KIND_LIQUID, ONE, E_WATER)
 	var rows := _sealed_rows(t, 4, H.WATER)
 	var twin := t.solver as LiquidTwinSolver
@@ -406,12 +604,11 @@ static func _test_bound_sealed_cell_over_the_bound_keeps_the_books() -> Dictiona
 	for i in range(twin.state.live):
 		energies.append(twin.state.particle(i, W_ENERGY))
 	var line := PackedStringArray(["tick build: 1 liquid portion(s) above the bound of 33554432 quanta, the largest 34603008 of Water (kind 0) in cell 4"])
-	var hash_1: int = rows[1][7] if rows.size() > 2 else 0
 	var want := [
-		[line, 34_603_008, 158_416_892, [LiquidEdits.SET_ENERGY, 158_416_892], [SEALED, H.AIR, KIND_GAS, ONE, 1382], 0, "", rows[0][7]],
-		[line, 34_603_008, 158_418_274, [], [], 1, "", hash_1],
-		[line, 34_603_008, 158_418_274, [], [], 0, "", hash_1],
-		[line, 34_603_008, 158_418_274, [], [], 0, "", hash_1],
+		[line, 34_603_008, 158_416_892, [LiquidEdits.SET_ENERGY, 158_416_892], [SEALED, H.AIR, KIND_GAS, ONE, 1382], 0, "", SEALED_WATER_HASH_0],
+		[line, 34_603_008, 158_418_274, [], [], 1, "", SEALED_WATER_HASH],
+		[line, 34_603_008, 158_418_274, [], [], 0, "", SEALED_WATER_HASH],
+		[line, 34_603_008, 158_418_274, [], [], 0, "", SEALED_WATER_HASH],
 		PackedStringArray(),
 	]
 	var want_energies: Array[int] = [4_800_540]
@@ -419,7 +616,7 @@ static func _test_bound_sealed_cell_over_the_bound_keeps_the_books() -> Dictiona
 		want_energies.append(4_800_511)
 	want_energies.append(1382)
 	var fine := t.world.thermal_mass_fine(SEALED, p)
-	var ok: bool = rows == want and energies == want_energies and fine == 35_433_789_357 and rows[0][7] != hash_1
+	var ok: bool = rows == want and energies == want_energies and fine == 35_433_789_357
 	var msg := "expected the four ticks' rows [the bound's messages, the cell's water, its energy, the edits sent as [kind, a], the requests, the substeps run before, the mirror law, the hash] = %s then no failed identity, the particles' energies 4800540, thirty-two of 4800511 and the bubble's 1382, the cell's fine thermal mass 35433789357 and tick 0's hash apart from the one ticks 1 to 3 share; got %s, energies %s, fine %d" % [
 		str(want), str(rows), str(energies), fine]
 	return H.result("bound_sealed_cell_over_the_bound_keeps_the_books", ok, msg)
@@ -455,15 +652,15 @@ static func _test_bound_dense_cell_shares_past_63_bits() -> Dictionary:
 	## (BigIntHelpers.floors_to), the T2 identity and the mirror law hold
 	## at every hash point. Break: FixedMath.mul_div in
 	## CellWorld.energy_share (the share wraps and the mirror law fails).
-	var p := L.props()
-	var dense := p.add_ppm("Dense", SubstanceDef.Phase.LIQUID, 1_999_999, 2_000_000, 600_000, 1_000_000, Color.WHITE, 1_000_000, 300_000)
-	var w := _ring(3, 3, p)
+	var p := L.dense_props()
+	var dense := L.DENSE
+	var w := L.ring_world(3, 3, p)
 	w.amount[SEALED * CellWorld.SLOTS] = 0
 	w.compact(SEALED)
 	w.add_portion(SEALED, H.SAND, ONE / 4, POWDER)
 	w.set_ambient(SEALED, p)
 	var sand_energy := w.energy[SEALED]
-	var t := _tick_over(w, p)
+	var t := L.tick_over(w, p)
 	var each := w.ambient_energy_of(ONE, dense, p)
 	_lay(t, SEALED, 33, dense, KIND_LIQUID, ONE, each)
 	var rows := _sealed_rows(t, 3, dense)
@@ -472,11 +669,10 @@ static func _test_bound_dense_cell_shares_past_63_bits() -> Dictionary:
 	for i in range(twin.state.live):
 		energies.append(twin.state.particle(i, W_ENERGY))
 	var line := PackedStringArray(["tick build: 1 liquid portion(s) above the bound of 33554432 quanta, the largest 34603008 of Dense (kind 0) in cell 4"])
-	var hash_1: int = rows[1][7] if rows.size() > 2 else 0
 	var want := [
-		[line, 34_603_008, 634_267_016, [LiquidEdits.SET_ENERGY, 633_666_952], [], 0, "", rows[0][7]],
-		[line, 34_603_008, 634_267_016, [], [], 1, "", hash_1],
-		[line, 34_603_008, 634_267_016, [], [], 0, "", hash_1],
+		[line, 34_603_008, 634_267_016, [LiquidEdits.SET_ENERGY, 633_666_952], [], 0, "", SEALED_DENSE_HASH],
+		[line, 34_603_008, 634_267_016, [], [], 1, "", SEALED_DENSE_HASH],
+		[line, 34_603_008, 634_267_016, [], [], 0, "", SEALED_DENSE_HASH],
 		PackedStringArray(),
 	]
 	var want_energies: Array[int] = [19_202_056]

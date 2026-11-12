@@ -77,14 +77,18 @@ const WEIGHT_ONE := 65_536
 ## INV_RHO_SHIFT) / rho = 2^36 / rho with rho at FRAC_ONE, so water (2^20)
 ## gives 2^16 = 65_536, mercury (14_155_776) 4854 and steam (629)
 ## 109_251_950; four steam weights in a Jacobi row sum to 437_007_800,
-## under 2^31. No 32-bit word holds 2^36, so the GPU forms the quotient as
-## udiv64_32(16, 0, rho) and the twin the same. Pressure is in
-## water-velocity quanta: the gradient stage subtracts (dp * inv_rho_face)
-## >> INV_RHO_SHIFT from a face, so a difference of one across a water face
-## (inv_rho 2^16) moves it by one velocity quantum, water's hydrostatic step
-## per row is GRAVITY_SUBSTEP_Q itself and mercury's is (3276 << 16) / 4854
-## = 44_230; liquid_range_pressure_bound (test_liquid_constants.gd) pins
-## the bound of B4 from these.
+## under 2^31. The lightest density a solver's table may hold is not
+## steam's but the edge this sum sets (LiquidTableRange.DENSITY_MIN_Q =
+## 131, ruling R148 of 2026-11-12): a FLUID cell's rho is then at least
+## 129, its inv_rho at most 532_709_121 and four of them 2_130_836_484, the
+## last sum a positive signed word holds. No 32-bit word holds 2^36, so the
+## GPU forms the quotient as udiv64_32(16, 0, rho) and the twin the same.
+## Pressure is in water-velocity quanta: the gradient stage subtracts (dp *
+## inv_rho_face) >> INV_RHO_SHIFT from a face, so a difference of one
+## across a water face (inv_rho 2^16) moves it by one velocity quantum,
+## water's hydrostatic step per row is GRAVITY_SUBSTEP_Q itself and
+## mercury's is (3276 << 16) / 4854 = 44_230; liquid_range_pressure_bound
+## (test_liquid_constants.gd) pins the bound of B4 from these.
 const INV_RHO_SHIFT := 16
 
 ## A cell is FLUID when its fill_all reaches half a cell (design 6.1 stage

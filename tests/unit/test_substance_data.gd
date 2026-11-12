@@ -306,8 +306,10 @@ static func _test_energy_ceiling() -> Dictionary:
 	## liquid solvers ask where they take their table, so the data is held
 	## to what a liquid portion at its bound needs before any solver sees
 	## it; and the same check refuses a table of one synthetic liquid
-	## authored at 0 ppm of density, by its name and figure, and takes it
-	## at 1 ppm (the quantum 1). Break: set a
+	## authored at 0 ppm of density, by its name and figure, refuses it
+	## still at 124 ppm (the quantum 130, one under the least density the
+	## solver's stages can carry: ruling R148 of 2026-11-12) and takes it
+	## at 125 ppm (the quantum 131). Break: set a
 	## substance's latent_heat_vaporisation_milli to 40_000_000, author a
 	## gas at density 100_000 ppm with heat capacity 100_000_000 ppm, or
 	## set a liquid's density_ppm to 0 in its resource.
@@ -356,25 +358,29 @@ static func _test_energy_ceiling() -> Dictionary:
 	var nil_def := _fine_def(SubstanceDef.Phase.LIQUID, 0, 1_000_000)
 	nil_def.substance_name = "Nil"
 	var nil_fault := LiquidTableRange.fault(CellProps.from_substances([null, nil_def]))
-	nil_def.density_ppm = 1
-	var one_fault := LiquidTableRange.fault(CellProps.from_substances([null, nil_def]))
+	nil_def.density_ppm = 124
+	var under_fault := LiquidTableRange.fault(CellProps.from_substances([null, nil_def]))
+	nil_def.density_ppm = 125
+	var edge_fault := LiquidTableRange.fault(CellProps.from_substances([null, nil_def]))
 	var nil_want := "Nil (id 1): density_q 0 is not above 0 (a particle's buoyancy divides by it)"
+	var under_want := "Nil (id 1): density_q 130 is under 131 (a cell's inverse density and the pressure solve's weights)"
 	var ok := (loaded == paths.size() and loaded > 0 and over.is_empty() and fits == 66_690_000
 		and fits <= ENERGY_CEILING_MILLI and exceeds == 157_950_000 and exceeds > ENERGY_CEILING_MILLI
 		and fine_over.is_empty()
 		and gas_fits and gas_rejected and solid_fits and solid_rejected
-		and table_faults.is_empty() and nil_fault == nil_want and one_fault == "")
+		and table_faults.is_empty() and nil_fault == nil_want and under_fault == under_want and edge_fault == "")
 	var msg := ("expected every one of the %d listed substances loaded, all at or under %d, diamond 66_690_000 fits, "
 		+ "diamond with latent heat 40_000_000 at 157_950_000 rejected; every product under the fine bounds (the "
 		+ "highest printed, not pinned), the gas pair 62_499 by 62_500 fits and 62_500 by "
 		+ "62_500 rejected, the solid pair 1_999_999 by 2_000_000 fits and 2_000_000 by 2_000_000 rejected; the "
-		+ "registry as a solver's table without a fault, a liquid at 0 ppm of density refused as `%s` and taken at "
-		+ "1 ppm; got %d "
+		+ "registry as a solver's table without a fault, a liquid at 0 ppm of density refused as `%s`, at 124 ppm as "
+		+ "`%s` and taken at 125 ppm; got %d "
 		+ "loaded, over the ceiling %s, highest %s %d, diamond %d, raised %d; over the fine bounds %s, highest gas %d, "
-		+ "other %d, gas pair %s %s, solid pair %s %s; the table's faults %s, the liquid at 0 ppm `%s`, at 1 ppm `%s`") % [
-			paths.size(), ENERGY_CEILING_MILLI, nil_want, loaded, over, highest_name, highest, fits, exceeds, fine_over,
+		+ "other %d, gas pair %s %s, solid pair %s %s; the table's faults %s, the liquid at 0 ppm `%s`, at 124 ppm `%s`, "
+		+ "at 125 ppm `%s`") % [
+			paths.size(), ENERGY_CEILING_MILLI, nil_want, under_want, loaded, over, highest_name, highest, fits, exceeds, fine_over,
 			fine_highest_gas, fine_highest_other, str(gas_fits), str(gas_rejected), str(solid_fits), str(solid_rejected),
-			str(table_faults), nil_fault, one_fault]
+			str(table_faults), nil_fault, under_fault, edge_fault]
 	return {"name": "substance_energy_ceiling", "pass": ok, "msg": msg}
 
 

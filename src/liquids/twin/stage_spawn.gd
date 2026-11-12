@@ -57,15 +57,18 @@ extends RefCounted
 ## gives it as the rest of each request, a row a request, which the
 ## bridge keeps waiting (LiquidBridge._keep_waiting) and hands again; a
 ## rest expands into the very parts it was the sum of. A request the pool
-## takes whole is formed as it always was. The law's whole expansion, with
-## no limit (NO_LIMIT), is for the tests that hold the law.
+## takes whole is formed as it always was. The limit is a parameter no
+## caller can leave out (ruling R149 of 2026-11-12); the law's whole
+## expansion is asked for by name, NO_LIMIT, which the tests that hold the
+## law do and no source under src does.
 
-## expand's limit for the whole list: every entry is formed. No source
-## under src asks for it (pool_expand_callers_name_their_limit).
+## The limit that is none: expand forms every entry and rest_of, past no
+## limit, gives no row (the two read it in one sense; any limit below 0
+## is taken as it).
 const NO_LIMIT := -1
 
 
-static func expand(spawns: Array[Dictionary], limit: int = NO_LIMIT) -> Array[Dictionary]:
+static func expand(spawns: Array[Dictionary], limit: int) -> Array[Dictionary]:
 	## The particles the sorted requests enter as, one entry per particle
 	## in the order of the appends: {cell, substance, kind, amount, energy,
 	## rank}; the first `limit` of them, or all with NO_LIMIT (ruling
@@ -114,8 +117,11 @@ static func rest_of(spawns: Array[Dictionary], limit: int) -> Array[Dictionary]:
 	## the limit of a request of n hold more than m - 1 cells and at most
 	## m, so they are m parts again, and a request's odd quanta stand at
 	## its lowest ranks, so the tail keeps the ones it had as its own
-	## lowest. Empty when the limit takes every entry.
+	## lowest. Empty when the limit takes every entry, and so with
+	## NO_LIMIT, past which nothing lies.
 	var rest: Array[Dictionary] = []
+	if limit < 0:
+		return rest
 	var before := 0
 	for request in spawns:
 		var amount: int = request["amount"]

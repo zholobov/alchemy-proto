@@ -1553,10 +1553,12 @@ static func _test_scenario_figures(figures: Dictionary) -> Dictionary:
 		"fill": SCENE_FIGURES_FILL, "uneven": SCENE_FIGURES_UNEVEN, "level": SCENE_FIGURES_LEVEL,
 		"calm": SCENE_FIGURES_CALM, "bubble": SCENE_FIGURES_BUBBLE, "wash": SCENE_FIGURES_WASH,
 	}
-	var largest := 0
-	for scene: String in rows:
-		largest = maxi(largest, int((rows[scene] as Array)[1]))
-	var ok := rows == want and largest > 0 and largest <= CellWorld.PORTION_MAX_Q
-	var msg := "expected the scenes' rows [the largest fill of a cell, the largest portion, the most particles in a cell before the merge, after it, the largest live count] = %s, the largest portion under the bound %d; got %s, the largest portion %d" % [
-		str(want), CellWorld.PORTION_MAX_Q, str(rows), largest]
-	return H.result("scenario_figures", ok, msg)
+	var missing := PackedStringArray()
+	for scene: String in want:
+		if not rows.has(scene):
+			missing.append(scene)
+	if not missing.is_empty():
+		return H.result("scenario_figures", false, "this test reads the figures the six scenario tests before it gather at their hash points and was handed none of %s: it cannot run alone, run the suite whole (run_tests)" % str(missing))
+	var msg := "expected the scenes' rows [the largest fill of a cell, the largest portion, the most particles in a cell before the merge, after it, the largest live count] = %s; got %s" % [
+		str(want), str(rows)]
+	return H.result("scenario_figures", rows == want, msg)

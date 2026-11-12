@@ -19,8 +19,13 @@ extends RefCounted
 ## one function's source for the tests of an asserting line no run can
 ## trip; liquid_portions and mirror_off read the mirror law of design
 ## 7.4, the world's side and the whole law at a hash point, and
-## mirror_off_state the same law over a state read from any solver. Every
-## value is an integer at its design scale.
+## mirror_off_state the same law over a state read from any solver;
+## dense_props, dense_cell and the DENSE_ figures are the fixture of the
+## portion's bound (a liquid at the registry's ceiling and a cell of
+## thirty-three of its particles), ring_world and tick_over a walled
+## world with a twin over it, and build the first half of a boundary by
+## hand (moved here from the suites that each held a copy; the safety
+## item's fix round 1). Every value is an integer at its design scale.
 
 ## The scenes' spigot (pour; plan Task 16): water from the centre of a
 ## cell of the rim row, y = 2 in the 16x12 cauldron (Vessel.RIM_DIVISOR:
@@ -43,12 +48,119 @@ const GOLDEN_HEIGHT := 12
 const GOLDEN_NOZZLE_X := 8
 const GOLDEN_OFF_TICK := 8
 const GOLDEN_TICKS := 20
+## Dense's id in dense_props' table: the ninth substance.
+const DENSE := 9
+## The cell of dense_cell, (1, 1) of its 5x4 state, and its figures: the
+## fine thermal masses m = (amount * P) >> 30, P = 4_398_042_316_800, of a
+## particle of FRAC_ONE (P >> 10), of FRAC_ONE / 2 (half of it) and of
+## FRAC_ONE / 2 + 7 (that and floor(7 * P / 2^30) = 28_671), and their sum
+## over the thirty-three, 31 * 4_294_963_200 + 2_147_481_600 +
+## 2_147_510_271.
+const DENSE_CELL := 6
+const DENSE_MASSES: Array[int] = [4_294_963_200, 2_147_481_600, 2_147_510_271]
+const DENSE_MASS_SUM := 137_438_851_071
+## SET_ENERGY's partitions of that cell, [the figure, the floor of a
+## particle of FRAC_ONE, of the half, of the last, the remainder index 0
+## takes], each floor floor(figure * m / DENSE_MASS_SUM): the last figure
+## whose product with a full particle's mass fits 63 bits, the first past
+## it, a cell at the bound at 2000 degrees and 12_345 more, and the cell at
+## the 10_000-degree ceiling (a figure of two words). The tests that read
+## them derive them (apply_set_energy_past_63_bits,
+## apply_pack_set_energy_past_63_bits).
+const DENSE_PARTITIONS: Array[Array] = [
+	[2_147_485_696, 67_108_914, 33_554_457, 33_554_904, 1],
+	[2_147_485_697, 67_108_914, 33_554_457, 33_554_905, 1],
+	[4_194_312_345, 131_072_233, 65_536_116, 65_536_991, 15],
+	[20_971_500_000, 655_359_238, 327_679_619, 327_683_993, 10],
+]
 
 
 static func props() -> CellProps:
 	## The cell fixture's substances (CellTestHelpers.make_props: ids AIR 1
 	## to MERCURY 8, size 9 with the empty id 0).
 	return CellTestHelpers.make_props()
+
+
+static func dense_props() -> CellProps:
+	## The fixture's substances and a ninth, Dense (id DENSE = 9), a liquid
+	## at the registry's ceiling: the pair substance_energy_ceiling writes
+	## as the one that still fits, density 1_999_999 ppm by heat capacity
+	## 2_000_000 ppm. Quanta: density_q floor(1_999_999 * 2^20 / 10^6) =
+	## floor(2_097_150.95) = 2_097_150, heat_capacity_q 2_097_152 = 2^21,
+	## their product 2_097_150 * 2^21 = 4_398_042_316_800, under 2^42 =
+	## 4_398_046_511_104; conductivity 600_000 ppm, 629_145, water's.
+	var p := props()
+	p.add_ppm("Dense", SubstanceDef.Phase.LIQUID, 1_999_999, 2_000_000, 600_000, 1_000_000, Color.WHITE, 1_000_000, 300_000)
+	return p
+
+
+static func dense_cell() -> LiquidState:
+	## A 5x4 state over dense_props' table with thirty-three Dense
+	## particles at rest at the centre of cell (1, 1) = DENSE_CELL, energy
+	## 0: thirty-one of FRAC_ONE, one of FRAC_ONE / 2 and one of FRAC_ONE /
+	## 2 + 7, 33_554_439 quanta, seven past the portion's bound; the cell
+	## lists built. No obstacle is set.
+	var p := dense_props()
+	var s := LiquidState.new(5, 4, p.size())
+	s.set_substance_table(p)
+	var amounts: Array[int] = []
+	for _k in range(31):
+		amounts.append(FixedMath.FRAC_ONE)
+	amounts.append_array([FixedMath.FRAC_ONE / 2, FixedMath.FRAC_ONE / 2 + 7])
+	for amount in amounts:
+		add(s, FixedMath.POS_ONE + FixedMath.POS_ONE / 2, FixedMath.POS_ONE + FixedMath.POS_ONE / 2, 0, 0, DENSE,
+			LiquidConstants.KIND_LIQUID, amount, 0)
+	LiqCellLists.run(s)
+	return s
+
+
+static func ring_world(width: int, height: int, p: CellProps, sky_row: bool = false) -> CellWorld:
+	## A width by height world with an iron wall on its outer ring and air
+	## ONE at ambient (energy 1378) in every cell that is no wall; with
+	## sky_row its top row is open to the sky from x = 1 to width - 2
+	## (MASK_SKY, no wall substance) before the air is laid, so those
+	## cells hold the air too.
+	var w := CellWorld.new(width, height)
+	for cell in range(w.cell_count):
+		var x := w.cell_x(cell)
+		var y := w.cell_y(cell)
+		if x == 0 or y == 0 or x == width - 1 or y == height - 1:
+			w.mask[cell] = CellWorld.MASK_WALL
+			w.wall_substance[cell] = CellTestHelpers.IRON
+	if sky_row:
+		for x in range(1, width - 1):
+			w.mask[x] = CellWorld.MASK_SKY
+			w.wall_substance[x] = 0
+	CellTestHelpers.fill_air(w, p)
+	return w
+
+
+static func tick_over(w: CellWorld, p: CellProps) -> CellTick:
+	## A CellTick over the world with a bare vessel and a twin solver whose
+	## obstacle mask is the world's walls (a sky cell is open to it), run
+	## seed 42, no particle.
+	var solver := LiquidTwinSolver.new()
+	solver.setup(w.width, w.height, p, 42)
+	var mask := PackedInt32Array()
+	mask.resize(w.cell_count)
+	for cell in range(w.cell_count):
+		mask[cell] = 1 if w.mask[cell] == CellWorld.MASK_WALL else 0
+	solver.set_obstacles(mask)
+	var t := CellTick.new(w, p, Vessel.new())
+	t.solver = solver
+	return t
+
+
+static func build(t: CellTick) -> PackedStringArray:
+	## The first half of a boundary by hand, as run_tick makes it: the
+	## world's begin, the ledger's clear and the bridge's build; returns
+	## the build's messages. A test then appends requests as a pass would
+	## and applies.
+	var messages := PackedStringArray()
+	t.world.begin_tick()
+	t.bridge.ledger.clear()
+	t.bridge.build(t.solver, t.sleep, messages)
+	return messages
 
 
 static func state(w: int, h: int) -> LiquidState:

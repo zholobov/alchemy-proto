@@ -2,39 +2,97 @@ class_name LiquidTableRange
 extends RefCounted
 ## The range check of a substance table for the liquid solvers (liquids
 ## design 2026-11-02, section 4; exact arithmetic design 2026-10-20, 4.3
-## and 4.5; rulings R65, R109 and R135 of the plan's ledger, 2026-11-12):
-## whether the arithmetic of a liquid portion can carry every substance of
-## a CellProps table up to the portion's bound, CellWorld.PORTION_MAX_Q.
-## A substance it cannot carry is refused where a solver takes its table,
-## on the twin and on the GPU solver alike (their setup asks fault and
-## takes no table that has one), and the registry's data is held to the
-## same check by the ceiling rule's test (substance_energy_ceiling), so
-## that it fails as data, before any solver sees it. A pure question over
-## the props: no state, no device, no solver.
+## and 4.5; rulings R65, R109, R135, R147 and R148 of the plan's ledger,
+## 2026-11-12): whether the solver's stages and the arithmetic of a
+## liquid portion can carry every substance of a CellProps table. A table
+## they cannot carry is refused where a solver takes it by setup, on the
+## twin and on the GPU solver alike (their setup asks fault and takes no
+## table that has one), and the registry's data is held to the same check
+## by the ceiling rule's test (substance_energy_ceiling), so that it
+## fails as data, before any solver sees it. A pure question over the
+## props: no state, no device, no solver. Setup is the one road the check
+## stands on: a state written up to a GPU solver (upload_state) or
+## assigned to a twin by hand carries its own three columns and is not
+## asked; that road is the test harness's (the parity suites, and the GPU
+## solver's own twin over a state it read back), and no production
+## caller hands a solver a table by it.
 ##
-## What is read. A solver holds a particle of a liquid-phase substance
-## (KIND_LIQUID), of a powder-phase one (sediment) and of a gas-phase one
-## (a bubble): the kind is the phase's (ruling R51, LiquidBridge.
-## kind_agrees), and a solid-phase substance is never a particle. So the
-## substances of those three phases are held, each by its name, its id and
-## the figure that fails, and a solid, or the empty row a registry with a
-## hole holds, is not read. In this order, the first fault of a substance
-## being the one named:
+## What is read, in this order, the first fault of a substance being the
+## one named.
+##
+## Of every row of the table, a solid's among them: each figure a solver
+## stores fits its word. LiquidState.set_substance_table stores the
+## density_q, the viscosity_q and the heat_capacity_q of every id in
+## signed words and asserts each (the device's table is words), so a
+## figure outside [-2^31, 2^31 - 1] in any row would stop the setup after
+## the check had passed: it is refused here first, in that order of the
+## three. (The empty id's row is zeros by construction and faults leaves
+## it out.)
+##
+## Then of a substance a solver may hold as a particle. A solver holds a
+## particle of a liquid-phase substance (KIND_LIQUID), of a powder-phase
+## one (sediment) and of a gas-phase one (a bubble): the kind is the
+## phase's (ruling R51, LiquidBridge.kind_agrees, which the build asserts
+## of every merge portion), and a solid-phase substance is never a
+## particle. Of those three phases:
 ##   - density_q above 0. Stage 13b divides the buoyant force by the
 ##     larger of a particle's density and its medium's
 ##     (LiqBuoyancy._quantum) for a particle of any kind; at a density of
 ##     0 the twin stopped on an assert in the middle of a run and the
 ##     device stored a quotient of its own (ruling R109).
-##   - density_q and heat_capacity_q non-negative signed words: the table
-##     the device holds is words, and the products below must not wrap in
-##     this check itself. A heat capacity of 0 is in range (such a
-##     substance carries no energy and divides nothing).
+##   - density_q at least DENSITY_MIN_Q = 131, the least the stages that
+##     invert a density can carry (ruling R148; the arithmetic's own
+##     edge, not the lightest of today's data, steam's 629). A cell's
+##     density is rho = floor(m * 2^20 / fill) with m = (sum of amount *
+##     the density loaded) >> 20, the one floor of stage 3c: for a cell of
+##     particles of density d it is as low as about d / 2 where m is 1,
+##     and d - 2 at the least in a FLUID cell (fill at least 2^19). Two
+##     stages lean on it. Stage 3c stores inv_rho = 2^36 / rho in a
+##     signed word, which wants rho at least 33 (2^36 / 32 is 2^31): d =
+##     65 reads 32 (a particle of 31_776 quanta) and d = 66 never under
+##     33, so that edge is 66. Stage 8 divides by the sum of a FLUID
+##     cell's four weights, each an inv_rho of a FLUID cell or the mean of
+##     two, and the divisor of a division by orientation is a positive
+##     signed word (LiquidMath.div_oriented_i64 asserts it and the GLSL
+##     takes an int): an inv_rho at most (2^31 - 1) / 4 = 536_870_911, so
+##     rho at least 129 in a FLUID cell (inv_rho 532_709_121, four of them
+##     2_130_836_484); d = 130 reads 128 there (a particle of 528_353
+##     quanta, inv_rho 2^29, four of them 2^31, on which the twin stops
+##     forty times a substep) and d = 131 never under 129. The larger
+##     edge stands: 131 (125 ppm of density). The same edge keeps the
+##     solve's four products of a weight and a pressure word inside 64
+##     signed bits (4 * 2^29 * 2^31 is 2^62).
+##   - heat_capacity_q not negative (a negative capacity would pass as a
+##     small product). A heat capacity of 0 is in range (such a substance
+##     carries no energy and divides nothing).
+##   - a liquid's viscosity_q not negative. Stage 2 sums amount *
+##     viscosity_q over a cell's KIND_LIQUID particles and stage 11
+##     asserts that the sum is not negative (LiqViscosity.face_viscosity),
+##     where the twin stopped on a liquid authored below 0. A powder's or
+##     a gas's viscosity is read by no stage (ruling R6) and is held to
+##     its word alone.
 ##   - a portion at the bound weighs inside a signed word: (PORTION_MAX_Q
 ##     * density_q) >> FRAC_SHIFT, 32 * density_q, at most 2^31 - 1, so
-##     density_q at most 67_108_863, 64 waters less a quantum. A cell's
-##     mass is one word in the solver (LiqDensity: the twin's store
-##     asserts, the device's shift keeps the low word) and
-##     CellWorld.mass_of is the same chain.
+##     density_q at most 67_108_863, 64 waters less a quantum. This is
+##     the term of the solver's cell mass, one word (LiqDensity: the
+##     twin's store asserts, the device's shift keeps the low word).
+##     Stage 3b weighs each particle of a cell at its own density or,
+##     where the cell's majority or the support rule carries it, at the
+##     density of the cell's dominant substance (LiqMass, ruling R24),
+##     which is a substance of that cell's own particles: a cell's mass is
+##     at most its whole fill, every key together, times the largest
+##     density_q among the substances in it. So with this term a cell
+##     whose whole liquid fill is at or under the bound weighs inside the
+##     word whatever its mix, and the term says nothing of a cell whose
+##     fill is above the bound, for which no portion need be above it
+##     (ruling R147): the bridge's build measures each open cell's whole
+##     fill and says so, at the tick's boundary; between two boundaries
+##     nothing measures a cell, the twin stops on the store's assert and
+##     the device keeps the low word. With the registry as it stands the
+##     word is passed at 159_072_862 quanta of fill, 151.7 cells, in a
+##     mercury-dominant cell. The physical bound on a cell's fill is the
+##     settling redesign's. CellWorld.mass_of is the same chain for one
+##     portion.
 ##   - density_q * heat_capacity_q under PRODUCT_LIMIT, 2^42 (exact design
 ##     4.3). A particle of one cell forms amount * density_q *
 ##     heat_capacity_q in words, under 2^62, so that its fine thermal mass
@@ -45,10 +103,33 @@ extends RefCounted
 ##     bound keeps a portion at the bound under 2^37 of fine thermal mass
 ##     and under 2^27 of thermal mass (CellWorld.thermal_mass_fine_of,
 ##     thermal_mass_of).
-## The registry's own rule for a gas, a product under 2^32 for the 2048
-## cells of atmosphere a cell may hold, is the cell world's and stays its
-## test's; it is the stricter of the two for a gas.
+##
+## What is not a term. The explicit scheme of stage 11 is stable while a
+## liquid's viscosity_q is at most 3 * FRAC_ONE (its header). Past that
+## edge the stage stays inside its words and no assert trips, so no term
+## holds it (ruling R148 c). Seen on the twin, the golden pour (the 16x12
+## cauldron, the spigot on for eight ticks, twenty ticks run) with the
+## water's viscosity_q at 3 * FRAC_ONE less and more a quantum, at 4, 6,
+## 12, 100 and 1000 times FRAC_ONE and at the word's 2^31 - 1: no error
+## line in any run; the largest face a substep leaves is 65_756 at the
+## edge, 136_532 at 12 times, 42_117_181 at 1000 times and 219_450_336 at
+## the word's top, a tenth of a word, and the particles' velocities stand
+## at their cap. The faces are rebuilt from the capped particles every
+## substep, so the overshoot does not compound; the stage's own store
+## holds while the faces that enter it are under 2^31 * 12 / (12 + 8 * v),
+## v the viscosity in FRAC_ONE: about 1_571_000 at the word's top, which a
+## face reaches only beside a cell far above the bound's fill. Past the
+## edge the liquid is unstable as physics, not as arithmetic: that is the
+## settling redesign's to weigh.
+##
+## The registry's own rule for a gas, a density-capacity product under
+## 2^32 for the 2048 cells of atmosphere a cell may hold, is the cell
+## world's and stays its test's; it is the stricter of the two for a gas.
 
+## The least density_q of a substance a solver may hold as a particle
+## (the header's derivation): what stage 8's weight sum, a positive
+## signed word, can carry in a FLUID cell.
+const DENSITY_MIN_Q := 131
 ## The bound of the density-capacity product (exact design 4.3): 2^42.
 const PRODUCT_LIMIT := 1 << 42
 
@@ -60,22 +141,30 @@ static func carried(phase: int) -> bool:
 
 
 static func fault_of(props: CellProps, id: int) -> String:
-	## "" when the substance `id` of the table is in range or is of a phase
-	## no solver carries, else its first fault in the header's order, as
-	## "<name> (id <id>): <the figure and what it fails>".
-	if not carried(props.phase[id]):
-		return ""
+	## "" when the row `id` of the table is in range, else its first fault
+	## in the header's order, as "<name> (id <id>): <the figure and what it
+	## fails>". A row of a phase no solver carries is held to its three
+	## words alone.
 	var density := props.density_q[id]
+	var viscosity := props.viscosity_q[id]
 	var capacity := props.heat_capacity_q[id]
 	var who := "%s (id %d)" % [props.names[id], id]
+	if not LiquidMath.fits_i32(density):
+		return "%s: density_q %d does not fit a signed word" % [who, density]
+	if not LiquidMath.fits_i32(viscosity):
+		return "%s: viscosity_q %d does not fit a signed word" % [who, viscosity]
+	if not LiquidMath.fits_i32(capacity):
+		return "%s: heat_capacity_q %d does not fit a signed word" % [who, capacity]
+	if not carried(props.phase[id]):
+		return ""
 	if density <= 0:
 		return "%s: density_q %d is not above 0 (a particle's buoyancy divides by it)" % [who, density]
-	if density > LiquidMath.I32_MAX:
-		return "%s: density_q %d does not fit a signed word" % [who, density]
+	if density < DENSITY_MIN_Q:
+		return "%s: density_q %d is under %d (a cell's inverse density and the pressure solve's weights)" % [who, density, DENSITY_MIN_Q]
 	if capacity < 0:
 		return "%s: heat_capacity_q %d is negative" % [who, capacity]
-	if capacity > LiquidMath.I32_MAX:
-		return "%s: heat_capacity_q %d does not fit a signed word" % [who, capacity]
+	if props.phase[id] == SubstanceDef.Phase.LIQUID and viscosity < 0:
+		return "%s: viscosity_q %d is negative (a liquid's viscosity sum)" % [who, viscosity]
 	var mass := (CellWorld.PORTION_MAX_Q * density) >> FixedMath.FRAC_SHIFT
 	if mass > LiquidMath.I32_MAX:
 		return "%s: a portion at the bound, %d quanta, weighs %d at density_q %d, past a signed word (a cell's mass)" % [
@@ -88,9 +177,9 @@ static func fault_of(props: CellProps, id: int) -> String:
 
 
 static func faults(props: CellProps) -> PackedStringArray:
-	## The first fault of every substance of the table that is out of
-	## range, in id order (the empty id 0 is no substance); empty for a
-	## table a solver can take.
+	## The first fault of every row of the table that is out of range, in
+	## id order (the empty id 0 is no substance, and its row is zeros);
+	## empty for a table a solver can take.
 	var found := PackedStringArray()
 	for id in range(1, props.size()):
 		var fault_text := fault_of(props, id)

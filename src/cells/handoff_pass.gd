@@ -175,13 +175,16 @@ static func _rest(world: CellWorld, props: CellProps, bridge: LiquidBridge, read
 	##   running + mass <= M                           it stays liquid-owned, queues nothing, and
 	##                                                 running takes its mass
 	##   else                                          the whole portion rests
-	## An amount is a liquid portion, a merge sum of the bridge, at most
-	## CellWorld.PORTION_MAX_Q = 2^25 quanta by the stated bound (rulings
-	## R65 and R135 of 2026-11-12), and the density_q of a substance a
-	## solver carries is under 2^26 (LiquidTableRange). running is at most
-	## M when a mass is added to it and M is under 2^54
-	## (CellWorld.carrier_mass), so the sum stays under 2^55 (D4); nothing
-	## is divided. A dense portion and a rested one are no part of the load.
+	## An amount is a liquid portion, a merge sum of the bridge, whose
+	## stated bound is CellWorld.PORTION_MAX_Q = 2^25 quanta (rulings R65
+	## and R135 of 2026-11-12: nothing holds a portion under it, the build
+	## reports one above), and the density_q of a substance a solver
+	## carries is under 2^26 (LiquidTableRange). With every portion at or
+	## under the bound running is at most M when a mass is added to it and
+	## M is under 2^54 (CellWorld.carrier_mass), so the sum stays under
+	## 2^55 (D4), and past the bound the sums hold while they stay under
+	## 2^63; nothing is divided. A dense portion and a rested one are no
+	## part of the load.
 	## move_owner never refuses; it compacts the cell only when it merges,
 	## and no slot index is held across that: the scan then starts over and
 	## the running load with it (the portions that stayed are counted again,

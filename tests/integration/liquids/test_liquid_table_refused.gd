@@ -44,6 +44,19 @@ extends RefCounted
 ##      the one error, reads the fault and is not available (with a
 ##      device, the setup gave it back before it asked the table). Neither
 ##      runs on with the table it took before.
+##   7. A twin that was never set up (no state, no fault) refuses the
+##      same way without a fault to name: its live_count and its readback
+##      each log "the solver is not set up; nothing is run" and return 0
+##      and null, with no script error.
+##   8. The interface's own table_fault (LiquidSolver, the base no solver
+##      is) logs that it is not implemented and returns "".
+##   9. The edges of ruling R148, each refused by the twin's setup with
+##      one error that names the fault, no state built and no script
+##      error, where the twin stopped on an assert before: a liquid at 124
+##      ppm of density (density_q 130, one under the stages' edge; its
+##      inverse density and the pressure solve's weights), a liquid
+##      authored at a viscosity of -1 ppm (stage 11's sum), and a solid
+##      whose density_q is 2^31 (the store of the table itself).
 
 const H := preload("res://tests/unit/cell_test_helpers.gd")
 const L := preload("res://tests/unit/liquid_test_helpers.gd")
@@ -158,8 +171,51 @@ static func run_test(_tree: SceneTree) -> Dictionary:
 			str(lines), str(good.available()), good.table_fault()])
 	good.cleanup()
 
+	# 7: a twin that was never set up.
+	before = counter.count()
+	var bare := LiquidTwinSolver.new()
+	var bare_live := bare.live_count()
+	var bare_readback := bare.readback()
+	lines = counter.logged(before)
+	if (lines.size() != 2 or not lines[0].begins_with("LiquidTwinSolver.live_count: the solver is not set up; nothing is run (")
+			or not lines[1].begins_with("LiquidTwinSolver.readback: the solver is not set up; nothing is run (")
+			or bare_live != 0 or bare_readback != null or bare.table_fault() != ""):
+		failures.append("7: expected a twin never set up to refuse live_count and readback without a fault to name (two errors, 0, null, no fault), got %s, %d, %s, `%s`" % [
+			str(lines), bare_live, str(bare_readback == null), bare.table_fault()])
+
+	# 8: the interface's own table_fault.
+	before = counter.count()
+	var base_fault := LiquidSolver.new().table_fault()
+	lines = counter.logged(before)
+	if lines.size() != 1 or not lines[0].contains("LiquidSolver.table_fault: not implemented") or base_fault != "":
+		failures.append("8: expected the base's table_fault to log that it is not implemented and return \"\", got %s and `%s`" % [str(lines), base_fault])
+
+	# 9: the edges of ruling R148 at the twin's setup.
+	var thin := L.props()
+	thin.add_ppm("Thin", SubstanceDef.Phase.LIQUID, 124, 1_000_000, 600_000, 1_000_000, Color.WHITE, 1_000_000, 300_000)
+	var sour := L.props()
+	sour.add_ppm("Sour", SubstanceDef.Phase.LIQUID, 1_000_000, 1_000_000, 600_000, 1_000_000, Color.WHITE, 1_000_000, -1)
+	var slab := L.props()
+	slab.add_ppm("Slab", SubstanceDef.Phase.SOLID, 1_000_000, 1_000_000, 600_000, 1_000_000, Color.WHITE, 1_000_000)
+	slab.density_q[9] = 1 << 31
+	var edges: Array = [
+		[thin, "Thin (id 9): density_q 130 is under 131 (a cell's inverse density and the pressure solve's weights)"],
+		[sour, "Sour (id 9): viscosity_q -1 is negative (a liquid's viscosity sum)"],
+		[slab, "Slab (id 9): density_q 2147483648 does not fit a signed word"],
+	]
+	for edge: Array in edges:
+		before = counter.count()
+		var refused := LiquidTwinSolver.new()
+		refused.setup(4, 4, edge[0], 42)
+		lines = counter.logged(before)
+		if lines.size() != 1 or not lines[0].contains("LiquidTwinSolver.setup") or not lines[0].contains(String(edge[1])) or refused.state != null or refused.table_fault() != String(edge[1]):
+			failures.append("9: expected the twin's setup to refuse `%s` with one error and no state, got %s, a state %s, `%s`" % [
+				String(edge[1]), str(lines), str(refused.state != null), refused.table_fault()])
+	if counter.script_errors() != 0:
+		failures.append("7 to 9: expected no script error, got %d" % counter.script_errors())
+
 	OS.remove_logger(counter)
 	var ok := failures.is_empty()
-	var msg := "expected both solvers to refuse the table with Void loudly (`%s`), the twin's eight methods to refuse after it, both to take the fixture's table silently, and both to be refused again at a later setup on the table with Void; %d failure(s): %s" % [
+	var msg := "expected both solvers to refuse the table with Void loudly (`%s`), the twin's eight methods to refuse after it, both to take the fixture's table silently, both to be refused again at a later setup on the table with Void, a twin never set up and the base's table_fault to say so, and the twin's setup to refuse a density of 130, a negative viscosity and a solid past a word; %d failure(s): %s" % [
 		FAULT, failures.size(), "; ".join(failures)]
 	return {"name": TEST_NAME, "pass": ok, "msg": msg}

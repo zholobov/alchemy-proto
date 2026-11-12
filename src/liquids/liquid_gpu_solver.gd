@@ -40,7 +40,12 @@ extends LiquidSolver
 ## wraps) is refused with an error that names the substance and the
 ## figure. The solver is then unavailable: no device is made and no table
 ## goes up, every method is the unavailable solver's no-op, and
-## table_fault says why. It never runs with a table it refused.
+## table_fault says why. It never runs with a table it refused by setup.
+## A state written up afterwards (upload_state) carries its own three
+## substance columns to the device and is not asked the check: that road
+## is the test harness's (the parity suites lay states by it), and no
+## production caller hands a solver a table by it (a load reads back
+## what the device already holds).
 ##
 ## The state up and back. upload_state writes every array and the scalars
 ## of a LiquidState through the frame (LiquidGpuFrame.write_state), then

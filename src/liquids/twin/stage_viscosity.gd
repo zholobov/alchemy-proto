@@ -29,7 +29,10 @@ extends RefCounted
 ## VISC_RATE_DEN = 12 is its share per substep (LiquidConstants: 10 per
 ## second over 120 substeps per second); the explicit scheme is stable
 ## while the coefficient per substep is under 1 / 4, which admits
-## visc_face up to 3 * FRAC_ONE. A face with a wall side is left alone,
+## visc_face up to 3 * FRAC_ONE (no check holds a liquid's viscosity to
+## that: past it the stage stays inside its words and is unstable as
+## physics alone; LiquidTableRange's header says what was seen, ruling
+## R148 of 2026-11-12). A face with a wall side is left alone,
 ## and stage 12, LiqWallZero.run again (the driver's, plan Task 8), zeroes
 ## it after this stage, with every face stage 10 wrote between two AIR
 ## cells: the extrapolation serves this stage alone (ruling R27's

@@ -9,20 +9,25 @@ extends RefCounted
 ## mass sum Σ amount * rho_used (stage 3b) shifted down by FRAC_SHIFT once
 ## (ruling R11: design 4's "Σ amount × density_q >> 20" with the floor
 ## taken once per cell; the sum is non-negative, so the shift is a floor,
-## B5; the GLSL shifts the two words, (hi << 12) | (lo >> 20), hi staying
-## under 2^17 for a liquid portion at its bound of mercury, 32 full
-## particles, CellWorld.PORTION_MAX_Q, summing under 2^49, and under 2^19
-## for one of the densest substance a table may hold: LiquidTableRange
-## refuses, where a solver takes its table, a density whose portion at
-## the bound would not weigh inside a signed word, 32 * density_q under
-## 2^31, so one portion's sum is under 2^51 and its mass fits the word
-## stored below. A cell's fill is no portion: portions of several
-## substances at the bound add up, and no check holds a table to their
-## sum (the registry's carried substances at the bound together weigh
-## inside the word, the figure table_range_fixture_and_registry_fit
-## prints); past the word the store's assert stands here and the device
-## keeps the low word; rulings R65 and R135 of 2026-11-12); rho = (mass
-## * FRAC_ONE) / fill_all (FRAC_ONE;
+## B5; the GLSL shifts the two words, (hi << 12) | (lo >> 20), which
+## keeps the low word of the shifted sum. The word leans on the cell's
+## whole fill, every key together, and on no one portion (ruling R147 of
+## 2026-11-12): rho_used is a particle's own density or the cell's
+## dominant substance's (stage 3b, ruling R24), each a substance of this
+## cell's own particles, so the sum is at most the fill times the largest
+## density_q among them. LiquidTableRange refuses, where a solver takes
+## its table, a density that would not weigh inside a signed word at
+## CellWorld.PORTION_MAX_Q (32 * density_q under 2^31), so a cell whose
+## whole fill is at or under that bound has a sum under 2^51 and a mass
+## that fits the word stored below, whatever its mix; a cell above it
+## may not, with every portion under the bound (five registry portions
+## at the bound in a mercury-dominant cell weigh 2_264_924_106; with the
+## registry as it stands the word is passed at 159_072_862 quanta of
+## fill, 151.7 cells). The bridge's build measures each open cell's fill
+## at the tick's boundary and says so; between two boundaries nothing
+## measures a cell: past the word the store's assert stands here and the
+## device keeps the low word. The physical bound on a cell's fill is the
+## settling redesign's); rho = (mass * FRAC_ONE) / fill_all (FRAC_ONE;
 ## FixedMath.mul_div on the twin, the GLSL's mul_div_u, equal wherever the
 ## quotient fits a word, which it does, rho being at most the densest
 ## substance's density_q), 0 for an empty cell, so a cell holding an
@@ -35,10 +40,15 @@ extends RefCounted
 ## 32 is 2^31), and the single floor keeps rho there: with m the shifted
 ## sum (at least 1 for a non-zero rho) and d the cell's amount-weighted
 ## mean of the densities loaded, the sum is under (m + 1) << 20, so rho
-## is at least floor(m * d / (m + 1)), half the lightest substance's
-## density_q at the least (steam's 629 gives 314 and an inv_rho of at
-## most 218_851_836); a FLUID cell (fill_all >= 2^19) keeps rho >= d - 2
-## and a full cell d - 1. A floor per particle gave no such bound: 34 tiny
+## is at least floor(m * d / (m + 1)), half the lightest density_q
+## loaded at the least. The lightest a table may hold is 131
+## (LiquidTableRange.DENSITY_MIN_Q, ruling R148 of 2026-11-12: the edge
+## is the stages' own, not today's lightest substance, steam's 629): rho
+## is at least 65 and inv_rho at most 1_057_222_719; a FLUID cell
+## (fill_all >= 2^19) keeps rho >= d - 2, at least 129, an inv_rho of at
+## most 532_709_121, which is what stage 8's weight sum asks; a full
+## cell keeps d - 1. (With steam the figures are 314 and 218_851_836.) A
+## floor per particle gave no such bound: 34 tiny
 ## steam particles read rho 19 and an inv_rho past 2^31 that way
 ## (normalise_mass_exact_sum_range in test_liquid_state.gd).
 

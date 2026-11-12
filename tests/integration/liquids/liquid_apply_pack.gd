@@ -83,7 +83,7 @@ static func run(s: LiquidState, edits: LiquidEdits, spawns: Array[Dictionary], t
 		for batch in batches:
 			apply_edits(s, batch, ascending)
 	compact(s)
-	var taken := spawn(s, LiqSpawn.expand(spawns), tick, run_seed, ascending)
+	var taken := spawn(s, LiqSpawn.expand(spawns, LiqSpawn.NO_LIMIT), tick, run_seed, ascending)
 	LiqCellLists.run(s)
 	var woken := merge_split(s, tick, run_seed, ascending)
 	compact(s)
