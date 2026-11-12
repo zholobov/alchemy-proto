@@ -18,8 +18,9 @@ extends RefCounted
 ## suites' one loader of a tick saved at its hash point; body_of reads
 ## one function's source for the tests of an asserting line no run can
 ## trip; liquid_portions and mirror_off read the mirror law of design
-## 7.4, the world's side and the whole law at a hash point. Every value
-## is an integer at its design scale.
+## 7.4, the world's side and the whole law at a hash point, and
+## mirror_off_state the same law over a state read from any solver. Every
+## value is an integer at its design scale.
 
 ## The scenes' spigot (pour; plan Task 16): water from the centre of a
 ## cell of the rim row, y = 2 in the 16x12 cauldron (Vessel.RIM_DIVISOR:
@@ -288,7 +289,14 @@ static func mirror_off(t: CellTick) -> String:
 	## cell, else the first cell off
 	## with both sides, as "cell c: particles {substance: amount} at e, the
 	## world and the requests {..} at e".
-	var s := (t.solver as LiquidTwinSolver).state
+	return mirror_off_state(t, (t.solver as LiquidTwinSolver).state)
+
+
+static func mirror_off_state(t: CellTick, s: LiquidState) -> String:
+	## mirror_off over a solver's state however it was read: the twin's own
+	## (mirror_off), or the one a GPU solver's download_state handed back at
+	## the hash point (plan Task 22a: the scenarios at 96x72 on the device).
+	## The law and the line it returns are mirror_off's.
 	var held := {}
 	var held_e := {}
 	for i in range(s.live):

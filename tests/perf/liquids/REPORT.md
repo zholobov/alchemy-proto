@@ -1,7 +1,9 @@
 # Twin probes: measured facts (liquids design 10, probes 1 and 2)
 
-Date: 2026-11-08; the reruns with stage 13b, with its support rule, with its medium
-rule and with the mass rule (plan Task 9b and its three fix rounds, 2026-11-09), and the
+Date: 2026-11-08 (the last section, the 96x72 scenarios on the device and the G6 probe
+of plan Task 22a, is of 2026-11-11 and has its own environment table); the reruns with
+stage 13b, with its support rule, with its medium rule and with the mass rule (plan
+Task 9b and its three fix rounds, 2026-11-09), and the
 disturbed-pool probe of Task 9c (probe 2b, `settle_probe.gd`, 2026-11-09), and the
 reruns of both under rulings R25 (plan Task 9d) and R26 (plan Task 9e, 2026-11-09), and
 under ruling R27 with its fallback (the fix round of 2026-11-09), are recorded under their
@@ -3494,3 +3496,357 @@ amendments.
     those of 4 and 6 eighths did not. Of the layers laid unevenly that of 6 eighths
     rests at tick 38 and those of 2 and 4 eighths do not within 300 ticks. The poured
     scenes still do not rest.
+
+## The 96x72 scenarios on the device and the G6 probe (plan Task 22a, 2026-11-11)
+
+The five acceptance scenarios of design 9 at the game's size on the GPU solver, on Metal
+and on Vulkan, with committed hashes (`tests/integration/liquids/test_liquid_scenarios_gpu.gd`,
+`GOLDEN_96_*`), and the perf probe of design G6 (`tests/perf/liquids/gpu_probe.gd`). No law
+and no line of the solver changed for either: the laws are those of `e1a6777`.
+
+### Environment
+
+| Item | Value |
+| --- | --- |
+| Godot | 4.6.2.stable.official (71f334935), `OS.is_debug_build()` true (the editor binary) |
+| CPU / OS | Apple M5 Max, arm64, macOS 27.2.1 (Darwin 27.2.0) |
+| Metal | Metal 4.0, Forward+, device `Apple M5 Max (Apple9)` |
+| Vulkan | Vulkan 1.2.283 through MoltenVK (`--rendering-driver vulkan`), the same GPU |
+| Substances | the unit fixture `CellTestHelpers.make_props` |
+| Date | 2026-11-11 |
+
+Commands (each opens a window):
+
+```
+godot --path . -d --script tests/integration/run_integration_tests.gd
+godot --path . -d --rendering-driver vulkan --script tests/integration/run_integration_tests.gd
+godot --path . --script tests/perf/liquids/gpu_probe.gd
+godot --path . --rendering-driver vulkan --script tests/perf/liquids/gpu_probe.gd
+```
+
+### The scenarios: method
+
+A scene is the sandbox's vessel (`Vessel.build(CellWorld.new(96, 72), IRON)`, full of air at
+ambient, run seed 42) under `CellTick`, built as the 16x12 scenes of
+`tests/unit/test_liquid_scenarios.gd` are (`LiquidScenarios96`), with a GPU solver put where
+the fixture's twin stands. At every hash point of every scene: the T2 identity of the
+bridge per substance and for the energy (`LiquidTestHelpers.books_hold`, chained), the
+mirror law of design 7.4, the substeps the tick before ran and skipped, and the state's
+particles. A scene's hash is pinned only where it repeats: on the run that reads every
+hash point (the tick's substeps in one call of twelve), on a second run with nothing read
+between the ticks and the substeps in six calls of two (the game's frames), with the
+solver's skip off where the first run skipped a substep, and on both drivers. The twelve
+hashes below were first read on the twin, headless, by the test's own functions (the twin
+takes 2 to 17 seconds a tick at this size and is not run by the test), and then on the
+device: **the twin, Metal and Vulkan agree on every one of the twelve**, and on every
+clause, met or unmet.
+
+| scene | design's scenario | ticks | hash at the last hash point | runs equal | what holds |
+| --- | --- | --- | --- | --- | --- |
+| `fill` | 1, the design's 30 ticks of the spigot and 50 more | 80 | -8382461700700063830 | 2 (no substep is ever skipped) | the rates, the water, the books, no gas; **rest and flat top unmet** |
+| `fill_10` | 1, the 16x12 scene's own ten ticks | 75 | 3060436901600133617 | 3 | rests in the middle of a tick, asleep, no gas; **57 ticks after the spigot stops, and as a film** |
+| `laid` | 2, water laid unevenly (all of row 68 but the last two cells) | 60 | 5489308043433009344 | 3 | settles, sorted, one interface row, asleep from tick 55 |
+| `laid_scaled` | 2, the 16x12 layer scaled (6 eighths of the row from the left) | 100 | 94023225705409093 | 3 | the books and the mirror; **does not rest, erupts at tick 88** |
+| `level` | 2, the level laid row | 24 | -4124378582690384116 | 3 | no particle ever moves, asleep from tick 13 |
+| `poured` | 2 as the design words it, 30 ticks of water onto mercury | 90 | 5357499696399662226 | 3 | the rates, the amounts, the books; **does not rest, not sorted** |
+| `calm` | 3, the floor row and the well, pressure at 0 | 11 | -3305144201358942931 | 3 | repeats from tick 1, 2 substeps run in all |
+| `calm_fixed` | 3, the cauldron half full, pressure at its fixed point | 8 | 6659860000161495991 | 3 | repeats from the first tick, 1 substep run in all, 19_016 particles |
+| `bubble` | 4 | 34 | -4813407131162684161 | 3 | every clause |
+| `wash` | 5, the scaled 30 ticks of the stream | 60 | -4643413186744085162 | 2 (no substep is ever skipped) | every clause of the scenario; the water does not rest (not a clause) |
+| `drop` | a pool that comes to rest in the middle of a tick | 40 | -1213447474888423565 | 3 | rests after 5 of a tick's 12 substeps |
+| `ledge` | a pool at rest woken by a change of the obstacle mask | 32 | 2275749210770671370 | 3 | woken by the mask alone, 3 particles pushed out |
+
+And apart: a save at tick 7 of `fill` loaded onto a new device ends at `fill`'s hash; the
+two calm pools, unread, cost `[dispatches, reads]` = `[29, 1]`, `[810, 1]`, `[789, 1]` and
+then `[0, 0]` at every tick, the figures of the 16x12 scene `rest`.
+
+### The scenarios: what is unmet, with its figures
+
+Under the laws in force a poured pool's rest depends on the amounts and no poured
+two-liquid scene rests (design 6.4, 9; rulings R89, R93). At 96x72, where the stream
+falls 57 rows and lands at eight cells a tick:
+
+- **Scenario 1, rest and flat top: unmet at the three amounts tried** (the plan's rule: the
+  16x12 scene scaled and two more, no hunting).
+  - The design's figures, which are also the 16x12 scene scaled by the vessel's shape
+    (fifteen cells: the well and 14 / 23 of the floor row, as five cells are the 16x12
+    well and 4 / 7 of its floor row): at the hash point of tick 79, the fiftieth after
+    the spigot's last, **140 particles move, the fastest at 41_424**; no substep of the
+    run was skipped; the top liquid row is row 68 with 1 of its 33 cells `FLUID`, 13
+    `FLUID` cells in all. On the twin to tick 139: 74 moving at 21_754.
+  - The 16x12 scene's own ten ticks (five cells): **at rest at tick 67** (3 substeps of
+    tick 66 run, 9 slept through), 57 ticks after the spigot's last and so outside the
+    design's 50; the pool is the well and a film of 4 / 23 of a cell on the floor row,
+    under the half cell that types a cell `FLUID`: 0 of the top row's 23 cells are
+    `FLUID`, so "flat" as the design counts it is unmet too.
+  - 48 ticks (24 cells, the amount at which the well and the floor row hold whole
+    cells): on the twin, not on the device, to tick 159: **104 particles moving at up to
+    20_820**, top row 68 with 3 of 33 `FLUID`; hash at tick 159 -8211556568381471875.
+- **Scenario 2 as laid: met at one amount of three.**
+  - The 16x12 layer scaled, 6 eighths of row 68 as whole cells from the left ledge (24
+    full cells, 6 eighths, eight empty): does not rest. At tick 59, where the 16x12
+    scene is asleep, 117 particles move at up to 33_937. Then the eruption below; at
+    the hash point of tick 99, **316 moving, the fastest at 223_061**, 6 columns with
+    water under mercury, 23 cells holding both, half a cell of mercury gone by the sky.
+  - The 16x12 scene's own events (8 full cells and 2 eighths): on the twin to tick 99,
+    106 moving at up to 12_528, 1 column unsorted, 11 cells mixed.
+  - The 16x12 scene's shape at its right end, every cell but the last two (30 full
+    cells and 6 eighths): **settles and rests layered**, 47 particles moving at the
+    most, at rest after 5 substeps of tick 53, asleep from tick 55. This is the scene
+    `laid`.
+- **Scenario 2 as poured (the form the owner will see in the sandbox): unmet.** At the
+  hash point of tick 89, the fiftieth after the spigot's last, **310 particles move, the
+  fastest at 47_248**; 1 column holds water under its highest mercury and 15 cells hold
+  both. On the twin to tick 159: 299 moving at 47_294, 9 columns unsorted, 35 cells
+  mixed.
+- **Scenario 5's water does not rest** within 60 ticks (the pool of `fill`); the
+  scenario's own clauses hold: three erosions of the pile's edge, 76_605 quanta in all,
+  each the rate law's figure on its tick's readback; sediment seen left of the stream's
+  column; all the sand powder again from tick 42; the sand conserved at each of the 60
+  hash points.
+
+### The eruption of the scaled laid layer (ticks 86 to 99)
+
+The churning layer closes over air and the gas pass traps it: four requests of
+`KIND_GAS` in the run (ticks 35, 77, 86 and 97; 98_304, 65_536, 262_144 and 492_801 of
+air). The third, a quarter of a cell trapped in the mercury row's (49, 69) at tick 86,
+rises into (49, 68). At substep 6 of tick 87 that cell holds the bubble's 262_144 of air,
+262_144 of water in two particles and 131_072 of mercury in one, 0.625 of a cell,
+`FLUID`. Traced on the twin, substep by substep:
+
+- stage 3 ranks the cell's substances by amount, the lower id on a tie (ruling R23):
+  air and water tie at 262_144 and **air is the cell's dominant substance**;
+- by ruling R24 a particle the support rule holds weighs as its medium: the full
+  mercury cell below holds the cell's water and mercury, so they weigh as air:
+  `mass` 786, `rho` 1257 (mercury's is 14_155_776), `inv_rho` 54_669_432 against
+  mercury's 4854;
+- the cell is under liquid and under-full, so stage 7 asks the solve to draw fluid in
+  (ruling R26), and stage 9 moves its four faces by the pressure differences times
+  that inverse density: `u` +3_093_263 and -3_092_139, `v` +2_998_184 and
+  -3_170_073, 46 to 48 cells a tick, where the cap is ten;
+- the 36 particles within reach of those faces are set to the cap in that substep
+  (mercury at (655_360, -655_360) and its like) and thrown; the pressure then swings
+  to 3_631_248 and -5_378_967 around the well.
+
+At the hash point of tick 88 the largest speed is 648_808 (50_008 at the most before
+it); liquid reaches the sky row from tick 97 and 524_288 of mercury has left the world
+by tick 99, booked by the bridge's sky figures. The books and the mirror law hold at
+every tick through it, no particle stands in a wall and nothing is logged: by the
+task's list this is no defect of the books or of the device (the twin does it, and
+Metal and Vulkan reproduce its hash), it is what the laws do. The conditions are a
+bubble that ties or passes every liquid of a `FLUID` cell by amount, over a full
+cell: two liquids mixed in the cell make it easy. None of the other eleven scenes
+reaches it; the 16x12 record does not mention it. For the redesign of the settling
+stages: a gas must not be the medium a supported liquid weighs as.
+
+### The figures of every scenario (the input of the cell-fill item, R65 and R124)
+
+Read at every hash point; equal on the twin, on Metal and on Vulkan. "Fill" and
+"portion" are the tick's readback (the largest sum of a cell's merge slots, and the
+largest slot: one cell, one key), in quanta of `FRAC_ONE` = 1_048_576; the counts are a
+cell's live particles before the boundary's merge (the readback's) and after it (the
+state at the hash point).
+
+| scene | largest fill of a cell | largest portion | particles in a cell before / after the merge | largest live count | spawn entries that waited | overflow entries | slow-road readbacks |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `fill` | 4_106_919 (3.92 cells) | 4_106_919 | 34 / 32 | 313 | 0 | 0 | 0 |
+| `fill_10` | 2_053_458 (1.96) | 2_053_458 | 21 / 16 | 120 | 0 | 0 | 0 |
+| `laid` | 1_310_720 (1.25) | 1_310_720 | 8 / 8 | 242 | 0 | 0 | 0 |
+| `laid_scaled` | 2_097_152 (2.00) | 2_097_152 | 13 / 13 | 348 | 0 | 0 | 0 |
+| `level` | 1_048_576 | 1_048_576 | 4 / 4 | 228 | 0 | 0 | 0 |
+| `poured` | 3_538_943 (3.37) | 3_495_253 | 30 / 27 | 469 | 0 | 0 | 0 |
+| `calm` | 1_048_576 | 1_048_576 | 8 / 8 | 192 | 0 | 0 | 0 |
+| `calm_fixed` | 1_048_576 | 1_048_576 | 8 / 8 | 19_016 | 0 | 0 | 0 |
+| `bubble` | 1_179_648 (1.125) | 1_048_576 | 9 / 9 | 193 | 0 | 0 | 0 |
+| `wash` | 2_053_462 (1.96) | 2_053_462 | 26 / 17 | 328 | 0 | 0 | 0 |
+| `drop` | 1_310_720 (1.25) | 1_310_720 | 10 / 10 | 199 | 0 | 0 | 0 |
+| `ledge` | 1_048_576 | 1_048_576 | 8 / 8 | 291 | 0 | 0 | 0 |
+
+On the twin, `fill` run on to tick 139 and the 48-tick fill to tick 159 reach the same
+maxima as at their first hundred ticks and a little more: 4_106_919 and 34 particles;
+4_674_894 (4.46 cells) and 37. The probe's fill, a cell a tick for 2392 ticks, reaches
+**8_126_465 quanta in one slot (7.75 cells of water in one cell) and 93 particles of
+one key in a cell**, read from every tick's readback. No scene and no tick of the probe
+made a spawn entry wait, an overflow entry or a slow-road readback: those arise only in
+the states the probe lays for them (below).
+
+### A deep pool laid with its pressure at 0 is not a calm start
+
+The 16x12 calm pool is two rows deep and finds its hydrostatic pressure in two
+substeps. On the twin, the vessel laid full from row 14 down (36_680 particles) with the
+pressure at 0: at the hash point of tick 1, 36_101 particles move at up to 38_316, and at
+tick 5 36_474 at up to 142_249; the pool is a disturbed pool before the solve has built
+its column. The same pool laid with the pressure at its fixed point (3276 a row of water
+at or above the cell, whatever the vessel's shape) repeats its hash from the first tick:
+`calm_fixed` holds that for the cauldron half full. Design 9's scenario 3 says both; at
+depth only the second is a calm start.
+
+### The G6 probe: the scene, the cadence, the clocks
+
+- **The scene.** The vessel full of air; one spigot event at tick 0, water from the centre
+  of (48, 12), aimed straight down at eight cells a tick, asked a cell a tick. At that aim
+  a particle leaves the nozzle's cell in the substep it is born in, so the tick hands the
+  whole cell at every tick (0 of the fill's ticks handed less): twelve particles of
+  87_381 or 87_382 a tick, twelve to a cell, too large to merge. 2392 ticks back to back
+  (336 s on Metal, 338 s on Vulkan: 141 ms a tick), then the spigot off and 60 ticks more.
+  The world then holds 2_501_028_515 quanta of water, 2385 cells of the vessel's 4769
+  open cells under the rim, in **28_966 live particles**; 7_165_277 quanta (6.8 cells)
+  of water left by the sky during the fill, thrown up by the stream's landing. Every one
+  of these integers is the same on Metal and on Vulkan.
+- **The cadence.** One engine physics frame (60 a second) is one frame of the game: two
+  substeps a frame, and in every sixth frame the tick's boundary first (`run_tick`: the
+  readback, the build, the inputs, the cell world's passes, the apply), then that
+  frame's substeps 0 and 1. When a frame overruns, the engine runs the next at once, as
+  it would in the game; such frames are counted.
+- **The clocks.** Gate 1: the whole call of a frame's two substeps on the main thread,
+  the wait for the frame before included (the base class takes that wait at its first
+  dispatch; the probe's solver takes it first, apart, so that the clock sees it), over
+  300 frames. Gate 2: the whole of `LiquidBridge.build` on the main thread, the solver's
+  readback (its waits, its one read, its unpacking) and the world's side, over the 50
+  ticks of those frames. A gate passes when its mean and its max are both under 2 ms.
+
+### The G6 probe: the gates
+
+Both full runs on a quiet machine (load averages 1.0 to 1.4 on Metal, 1.1 to 1.2 on
+Vulkan; no other Godot process ran when each began). The two phases run again alone
+(the slow road and the crowds, below) at load averages of 1.4 to 2.3.
+
+```
+Metal:  GATE G6 solver per frame, main thread (mean 3.301 ms, max 8.479 ms over 300, budget 2.000 ms): FAIL
+Metal:  GATE G6 readback and build per tick, main thread (mean 30.422 ms, max 33.251 ms over 50, budget 2.000 ms): FAIL
+Vulkan: GATE G6 solver per frame, main thread (mean 3.301 ms, max 8.194 ms over 300, budget 2.000 ms): FAIL
+Vulkan: GATE G6 readback and build per tick, main thread (mean 30.096 ms, max 32.705 ms over 50, budget 2.000 ms): FAIL
+```
+
+What each is made of (mean, max; ms):
+
+| part | Metal | Vulkan |
+| --- | --- | --- |
+| gate 1: the call itself (131 dispatches recorded, one submit, no wait) | 0.266, 0.313 | 0.236, 0.289 |
+| gate 1: the wait before it, for the frame before or the tick's apply | 3.035, 8.184 | 3.065, 7.936 |
+| gate 2: the wait before the readback, for the frame before | 1.478, 1.899 | 1.510, 2.064 |
+| gate 2: the solver's readback (8 dispatches, their wait, one read of 2_184_320 bytes, the unpacking) | 0.966, 1.074 | 0.764, 0.945 |
+| gate 2: the build's own walk of the world's 6912 cells in GDScript (what is left) | 27.98 | 27.82 |
+
+Gate 1 fails by the wait alone. The tick's boundary holds the main thread for 123 ms
+(below), seven frames and more, so the engine runs the frames behind it back to back:
+249 of the 300 frames began under 8 ms after the one before. Each call then waits for
+the device to finish what the call before it submitted, 2.1 ms for a frame's substeps
+and 7.2 ms for an apply. With the device idle before the call the same call is 0.25 ms
+and the wait 0.001 ms (the next phase). Gate 2 fails fifteenfold, and the solver's part
+of it is not what fails it: 2.4 ms of readback with its wait, against 28 ms of the
+bridge's build walking every cell of the grid in GDScript.
+
+### The G6 probe: the figures beside the gates
+
+Mean and max in ms unless said; counts are equal on both drivers. Load averages as
+above for every row (each phase printed its own: 1.22 to 1.44 on Metal, 1.07 to 1.21 on
+Vulkan).
+
+| figure | Metal | Vulkan |
+| --- | --- | --- |
+| the device's time for a frame's two substeps (131 dispatches; the call waited for at once) | 2.111, 3.933 | 2.161, 3.824 |
+| the same with the spigot on (133 dispatches) | 2.107, 3.877 | 2.124, 3.673 |
+| the same sized by the exact live count instead of the apply's cover | 2.070, 6.873 | 2.080, 3.823 |
+| the read of the live count after an apply, the price of the exact count | 0.272, 0.790 | 0.243, 0.268 |
+| the apply, the pool moving (27 dispatches, 654 SET_ENERGY edits a tick): the solver's call on the main thread | 0.835, 0.907 | 0.843, 0.947 |
+| the same: the device | 7.196, 7.588 | 7.223, 7.726 |
+| the same: the bridge's apply whole on the main thread (the gates' phase, no wait taken in it) | 5.529, 6.172 | 5.439, 5.730 |
+| the apply under a burner (27 dispatches, 1568 edits a tick): the solver's call | 1.828, 2.147 | 1.803, 1.937 |
+| the same: the device | 8.098, 8.448 | 8.005, 8.362 |
+| the same: the bridge's apply whole (with the wait for the device taken in it) | 14.867, 15.629 | 14.656, 15.151 |
+| the whole tick on the main thread, the pool moving | 123.512, 140.873 | 122.504, 139.812 |
+| of it: the build (readback and build) | 30.422, 33.251 | 30.096, 32.705 |
+| of it: heat / powder / gas / handoffs | 12.3 / 18.7 / 54.1 / 2.4 | (the cell world's own: not the driver's) |
+| the whole tick under the burner (the device's wait for the apply taken in it) | 144.271, 153.388 | 142.672, 150.411 |
+| the readback, the device idle before it: whole | 0.948, 0.991 | 0.779, 0.873 |
+| of it: the read alone | 0.331, 0.338 | 0.197, 0.209 |
+| of it: the unpacking alone | 0.065, 0.067 | 0.068, 0.079 |
+| of it: the 8 dispatches recorded and the wait for them (what is left) | 0.552 | 0.514 |
+| the readback's first wait when the boundary follows a frame's substeps (the other order of a tick frame) | 1.482, 1.665 | 1.509, 2.070 |
+| a pool at rest (the cauldron half full, 19_016 particles): a tick's dispatches and reads | 0 and 0 | 0 and 0 |
+| the same: a frame's call on the main thread | 0.002, 0.004 | 0.001, 0.003 |
+| the same: the whole tick on the main thread | 35.194, 37.817 | 35.517, 36.788 |
+| of it: the bridge's build / the bridge's apply (no dispatch, no read: GDScript over the cells) | 27.469 / 4.414 | 27.788 / 4.392 |
+| the pool at rest under a burner: dispatches a tick (six calls of 131, the readback's 8, the apply's 27) and reads | 821 and 1 | 821 and 1 |
+| the same: the device's time for a frame slept through | 0.756, 1.219 | 0.751, 1.190 |
+| the same: the apply (1075 edits a tick): the solver's call / the device | 1.253 / 6.064 | 1.245 / 6.166 |
+| the same: the whole tick on the main thread | 95.386, 100.392 | 94.437, 100.343 |
+| the pool at its bound (110_392 particles laid over-full, 400 spawn entries for 200 free slots): entries waiting at ticks 0 to 3 | 200, 200, 221, 0 | 200, 200, 221, 0 |
+| the same: the readback's live count at ticks 0 to 3 | 110_392, 110_592, 110_592, 108_887 | the same |
+| the same: the device's time for a frame's substeps / for an apply (87_936 particles left) | 2.204 / 8.208 | 2.246 / 8.031 |
+| the readback's slow road (the half-full pool at rest, six particles a cell logged for a third solute id: 14_262 overflow entries against a room of 6912): a built `readback()` | 84.119, 85.351 (52 reads) | 82.871, 86.519 (52 reads) |
+| a crowd of 64 in one cell over the pool at rest: a frame's substeps on the device / the apply that merges it | 2.246 / 1.609 | 2.252 / 1.620 |
+| a crowd of 256 | 2.402 / 2.029 | 2.397 / 1.906 |
+| a crowd of 1024 | 3.616 / 5.683 | 3.595 / 5.197 |
+
+Notes on the rows:
+
+- "816 dispatches and a read a tick as built" for the pool at rest under a burner is
+  821 at the game's cadence: a call of twelve substeps is 781 dispatches and six calls
+  of two are 786.
+- The pool at its bound is a state no pool at rest can be (sixteen particles a cell
+  that cannot merge are a cell of water exactly, and the pool's 110_592 slots are every
+  cell of the grid, walls included, at sixteen): it is laid at 1.44 cells of water a
+  cell so that the tail exists at all, and it throws itself apart. The entries wait
+  for two ticks, the message is logged once a tick, and the tail is taken at the third
+  boundary. A waiting tail over a pool at rest cannot be laid at this size.
+- The slow road is a built readback's cost: the state goes up again before each of the
+  timed readbacks. Over the pool at rest the readback after a slow one is the held one,
+  handed back with nothing read (0.003 ms), so a pool at rest pays the slow road once;
+  a pool that moves pays it at every tick while its overflow list stands past the room.
+  In the full run of the probe this phase and the crowds' ran with no obstacle mask (the
+  states went up without the vessel's walls and the pool ran out through them: a fault of
+  the probe's first form): the slow road was then 75.0 ms (max 92.1) on Metal and 73.5
+  (max 90.1) on Vulkan at 41 reads, on a state that moved, and the crowds' figures were
+  within 5 percent of those above. The rows above are the two phases run again alone
+  (`-- --only=slow_road,crowds`, then `-- --only=slow_road`) with the walls in place.
+- The crowds merge down at their first boundary (19_033 to 19_035 live after it from
+  19_080 to 20_040): a crowd lasts one tick. The first frame after a state goes up is
+  two to three times the frames after it (4.8, 5.5 and 8.7 ms) and is given apart in the
+  probe's output.
+
+### What the figures say
+
+- The solver's own cost on the main thread is small: 0.25 ms a frame to record and
+  submit, 0.84 ms for an apply's call, 0.95 ms for a readback with the device idle.
+  The device's time is 2.1 ms a frame and 7.2 ms an apply, and it is flat in the
+  particle count: 2.2 ms a frame at 87_936 particles against 2.1 ms at 28_966, and
+  0.75 ms for a frame every stage of which returns at its first test. The frame is
+  dispatches, not particles: 80 of its 131 are the pressure's sweeps.
+- A wait is the device's time moved onto the main thread, and the game as it stands
+  always pays it: the tick's boundary is 123 ms of GDScript on the main thread (the
+  gas pass 54, the bridge's build 28, the powder pass 19, the heat pass 12, the
+  bridge's apply 5.5), so no frame after a tick begins with the device idle.
+- The bridge's build and apply walk the grid whatever the pool does: a pool at rest
+  costs the device nothing and the main thread 35 ms a tick (27.5 the build, 4.4 the
+  apply, 2.7 the handoff pass).
+- The cover's cost is 0.04 ms of a frame's 2.11 on the device (2 percent), under the
+  0.27 ms a read of the count costs once a tick: not worth a remedy by itself.
+- Under a burner every liquid cell is edited every tick (1568 edits with the pool
+  moving, 1075 over the pool at rest) and the pool at rest pays 821 dispatches, a read
+  and 6 ms of device time for an apply a tick, for a state that does not move.
+- The slow road is 84 ms a built readback at 19 thousand particles and 14 thousand
+  entries, and the build behind it would walk the overflow list once a cell in three
+  places.
+
+### Facts established
+
+42. At 96x72 the device equals the twin: twelve scenes of 8 to 100 ticks, the hash at
+    the last hash point and every clause, on Metal and on Vulkan; and the integers of a
+    2452-tick pour of 2385 cells are the same on the two drivers.
+43. Scenario 1's rest and flat top are unmet at the game's size at the three amounts
+    tried; the 16x12 scene's own ten ticks rest, late and as a film. Scenario 2 as laid
+    is met where the layer leaves the last two cells of its row empty and unmet at the
+    16x12 layer scaled; as poured it is unmet. Scenarios 3, 4 and 5 are met.
+44. A bubble that is a `FLUID` cell's dominant substance over a full cell makes the
+    cell weigh as the gas (rulings R23, R24 and R26 together) and the solve throws the
+    liquid around it at the speed cap: seen once, in the scaled laid layer at tick 87,
+    with half a cell of mercury lost by the sky. The books hold through it.
+45. A filled pool laid with its pressure at 0 is a calm start only when it is shallow;
+    laid at its fixed point it repeats from the first tick at any depth.
+46. G6 is unmet on both drivers: 3.3 ms a frame against 2 ms, all but 0.25 ms of it a
+    wait the tick's length forces; 30 ms a tick for the readback and the build against
+    2 ms, 28 ms of it the bridge's walk of the grid in GDScript.
+47. A cell's fill reaches 7.75 cells and 93 particles of one key under a stream of a
+    cell a tick; 3.9 cells and 34 particles under the scenes' half cell a tick.
