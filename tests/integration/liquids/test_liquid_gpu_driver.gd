@@ -13,8 +13,8 @@ extends RefCounted
 ## states against the twin through whole ticks are test_liquid_parity_
 ## tick.gd's.
 ##
-## The quiet part: the engine logs nothing through clauses 1 to 8 and 13
-## (nor in the last part of clause 10).
+## The quiet part: the engine logs nothing through clauses 1 to 8, 13 and
+## 14 (nor in the last part of clause 10).
 ## 1. The exact skip (design 6.4, P5; the twin's driver_skip_exact). A 4x4
 ##    grid with the wall ring, the skip on and off, run_substeps(0, 12)
 ##    each: (a) with no particle the first substep runs (a fresh solver is
@@ -120,15 +120,32 @@ extends RefCounted
 ##    stage alone is refused the same way.
 ## 12. A spawn the solver did not record is loud too (ruling R112 of
 ##    2026-11-11; Task 20's fix round 1, the source review's M3), clause
-##    10's mirror. With the spigot on at a particle a substep and the
-##    solver's copy of `on` set off behind it, the call's dispatches hold
-##    no spigot stage: the first substep runs on the particles there are,
-##    without its spawn (the state is the twin's stages run on it without
-##    the spigot's, the flag turned), its turn finds the device's spigot
-##    on and no mark of its stage and makes that a fault, and no stage of
-##    the second substep runs: 1 run, 0 skipped, the device's live count
-##    3, one error at the read that names it; the read mends the solver's
-##    copy, and one more substep spawns: live 4.
+##    10's mirror, on a device that has poured (its fix round 2, the
+##    re-review's I1: the mark is a substep's, and the turn that reads it
+##    clears it). With the spigot on at a particle a substep, one substep
+##    is recorded with its spigot stage, beside the twin: it spawns, live
+##    4, and its turn takes the mark. Then the solver's copy of `on` is
+##    set off behind it, and a call of two holds no spigot stage: its
+##    first substep runs on the particles there are, without its spawn
+##    (the state is the twin's after its one substep with its stages run
+##    on it without the spigot's, the flag turned), its turn finds the
+##    device's spigot on and no mark of its stage, the mark of the substep
+##    before being cleared, and makes that a fault, and no stage of its
+##    second substep runs: 2 run in all, 0 skipped, the device's live
+##    count 4, one error at the read that names it; the read mends the
+##    solver's copy, and one more substep spawns: live 5.
+## 15. The mark's roads (Task 20's fix round 2, the re-review's M8). The
+##    spigot's stage run alone leaves its mark, no turn following it: an
+##    upload clears it, a load clears it (it uploads), a read that finds
+##    no fault leaves it, and the read of a fault clears it with the
+##    fault. On the three particles with the spigot on, the device's
+##    [fault, mark] read after each step (driver_words, a read that takes
+##    and clears nothing): [0, MARK_RAN] after the stage alone, [0, 0]
+##    after an upload, [0, MARK_RAN] after the stage again, [0, 0] after a
+##    load of the solver's own save, [0, MARK_RAN] after the stage and a
+##    read of the verdict, [FAULT_LIVE, MARK_RAN] after a call the opening
+##    check halts (the solver's count set to 1 behind it), and [0, 0]
+##    after the read that reports it: one error, and none before it.
 ## And, in the quiet part:
 ## 13. Awake after a load (exact P5; the tests review's M1). The resting
 ##    particle's fixture with its twin put asleep, the device where it
@@ -136,11 +153,22 @@ extends RefCounted
 ##    twin's own save and run twelve substeps in one call: a loaded solver
 ##    runs its next substep, which maps the resting state to itself, so 1
 ##    runs and 11 are skipped on both sides, the state the twin's.
+## 14. A spigot that is on with nothing to spawn makes no fault (ruling
+##    R112; Task 20's fix round 2, the re-review's I1): its stage leaves
+##    the mark whatever it appended. The spigot's fixture on at a rate of
+##    0 with a carry of 7 (a twelfth of 7 is no quantum, so nothing is
+##    appended and the carry stays 7; CellTick hands such a spigot when
+##    the nozzle's cell or the pool has no room), two substeps in one call
+##    beside the twin: no fault and no mark on the device after them, 2
+##    run and none skipped on both sides (a spigot that is on never
+##    sleeps), three particles on both, the state the twin's.
 ## Break: sleep on the device without the wake, with the spigot on or
 ## with the skip off; read the verdict of a skipped substep; wake on the
 ## same mask; skip a call whose verdict was not read; run a part of the
 ## particles when the count is stale; append what the dispatches do not
 ## cover; run a substep whose spawn was not recorded in silence; keep the
+## spigot's mark past its substep's turn; leave no mark when the stage
+## had nothing to append; clear a fault and leave the mark; keep the
 ## verdict through a load; or add to a count in one word.
 
 const L := preload("res://tests/unit/liquid_test_helpers.gd")
@@ -156,8 +184,8 @@ const SPAWN := LiquidConstants.SPAWN_AMOUNT_Q
 const SEED := 1
 ## The solver's members that hold the CPU's side of the driver and the
 ## frame (LiquidGpuFrame, whose write is the door for words to a buffer):
-## clauses 7, 9, 10 and 12 reach behind the solver through them, to set
-## what no caller can.
+## clauses 7, 9, 10, 12 and 15 reach behind the solver through them, to
+## set what no caller can.
 const DRIVER_MEMBER := "_drv"
 const FRAME_MEMBER := "_frame"
 ## Clause 8's stage as its text: the grid include's store on particle 0,
@@ -595,22 +623,25 @@ static func off_pours_nothing(gpu: LiquidGpuSolver, counter: ErrorCounter, failu
 
 
 static func spawn_unrecorded(gpu: LiquidGpuSolver, counter: ErrorCounter, failures: PackedStringArray) -> Array[int]:
-	## Clause 12. Returns [the lines the call logged, the lines the read
-	## logged, run, skipped, the device's live count, the solver's after
-	## the read, the live count after one more substep]. The device's
-	## spigot pours a particle a substep; the solver's copy of `on` is set
-	## off behind it, so the call's dispatches hold no spigot stage.
-	var s := three_particles(true)
-	var expected := LiquidParity.copy_of(s)
+	## Clause 12. Returns [the lines the call of two logged, the lines the
+	## read logged, run, skipped, the device's live count, the solver's
+	## after the read, the live count after one more substep], the counts
+	## from before the substep recorded whole. The device's spigot pours a
+	## particle a substep; one substep is recorded with its spigot stage,
+	## then the solver's copy of `on` is set off behind it, so the
+	## dispatches of the call of two hold no spigot stage.
+	var twin := LiquidParity.twin_over(three_particles(true), L.props(), SEED, 0)
+	LiquidParity.stand_at(gpu, twin)
+	var base := LiquidParity.counts_of(gpu)
+	twin.run_substeps(0, 1)
+	gpu.run_substeps(0, 1)
+	var expected := LiquidParity.copy_of(twin.state)
 	LiquidParityScenes.run_twin_stages(expected, LiquidParityScenes.twin_stages().size())
 	expected.flag = 1 - expected.flag
-	gpu.skip_enabled = true
-	gpu.upload_state(s)
-	var base := LiquidParity.counts_of(gpu)
 	var drv: LiquidSubstepDriver = gpu.get(DRIVER_MEMBER)
 	drv.spigot_on = false
 	var lines := counter.count()
-	gpu.run_substeps(0, 2)
+	gpu.run_substeps(1, 2)
 	gpu.settle()
 	var by_call := counter.count() - lines
 	lines = counter.count()
@@ -618,16 +649,85 @@ static func spawn_unrecorded(gpu: LiquidGpuSolver, counter: ErrorCounter, failur
 	var by_read := counter.logged(lines)
 	var difference := LiquidParity.compare(expected, back)
 	if difference != "equal":
-		failures.append("a spawn the solver did not record: the state is not the substep's without the spawn: %s" % difference)
+		failures.append("a spawn the solver did not record: the state is not the twin's substep and then a substep without the spawn: %s" % difference)
 	if by_read.size() != 1 or not by_read[0].contains("the device's spigot is on and the substep's dispatches held no spigot stage"):
 		failures.append("a spawn the solver did not record: the read logged %s, not the one fault" % str(by_read))
 	var got: Array[int] = [by_call, by_read.size()]
 	got.append_array(LiquidParity.grown(gpu, base))
 	got.append(-1 if back == null else back.live)
 	got.append(gpu.live_count())
-	gpu.run_substeps(1, 1)
+	gpu.run_substeps(2, 1)
 	var after := gpu.download_state()
 	got.append(-1 if after == null else after.live)
+	return got
+
+
+static func mark_roads(gpu: LiquidGpuSolver, counter: ErrorCounter) -> Array[int]:
+	## Clause 15. Returns the device's [fault, mark] after the spigot's
+	## stage alone, after an upload, after the stage again, after a load of
+	## the solver's own save, after the stage and a read of the verdict,
+	## after a call the opening check halts and after the read of that
+	## fault, then [the lines logged before that read, the lines it logged].
+	var s := three_particles(true)
+	var got: Array[int] = []
+	var lines := counter.count()
+	gpu.skip_enabled = true
+	gpu.upload_state(LiquidParity.copy_of(s))
+	gpu.run_stage(LiquidDispatchPlan.SPIGOT, 0)
+	got.append_array(fault_and_mark(gpu))
+	gpu.upload_state(LiquidParity.copy_of(s))
+	got.append_array(fault_and_mark(gpu))
+	gpu.run_stage(LiquidDispatchPlan.SPIGOT, 0)
+	got.append_array(fault_and_mark(gpu))
+	gpu.load(gpu.save())
+	got.append_array(fault_and_mark(gpu))
+	gpu.run_stage(LiquidDispatchPlan.SPIGOT, 0)
+	gpu.read_verdict()
+	got.append_array(fault_and_mark(gpu))
+	var drv: LiquidSubstepDriver = gpu.get(DRIVER_MEMBER)
+	drv.live = 1
+	gpu.run_substeps(1, 1)
+	got.append_array(fault_and_mark(gpu))
+	var before := counter.count() - lines
+	lines = counter.count()
+	gpu.read_verdict()
+	var by_read := counter.count() - lines
+	got.append_array(fault_and_mark(gpu))
+	got.append_array([before, by_read])
+	return got
+
+
+static func fault_and_mark(gpu: LiquidGpuSolver) -> Array[int]:
+	## The device's fault word and its spigot's mark, read with nothing
+	## taken or cleared (LiquidGpuSolver.driver_words); two -1 when the
+	## device fails the read.
+	var words := gpu.driver_words()
+	if words.size() != LiquidSubstepDriver.WORDS:
+		return [-1, -1]
+	return [words[LiquidSubstepDriver.D_FAULT], words[LiquidSubstepDriver.D_SPIGOT_MARK]]
+
+
+static func nothing_to_spawn(pour: LiquidGpuSolver, failures: PackedStringArray) -> Array[int]:
+	## Clause 14. Returns the device's [fault, mark, run, skipped] after two
+	## substeps of a spigot that is on at a rate of 0 with a carry of 7,
+	## then the twin's [run, skipped], the twin's live count and carry and
+	## the device's live count.
+	var s := LiquidParticleStates.spigot_state(H.WATER, 0, 7, 0, L.POUR_AIM_Y_Q, true)
+	var twin := LiquidParity.twin_over(LiquidParity.copy_of(s), L.props(), pour_seed(), 0)
+	LiquidParity.stand_at(pour, twin)
+	var base_twin := LiquidParity.counts_of(twin)
+	var base := LiquidParity.counts_of(pour)
+	twin.run_substeps(0, 2)
+	pour.run_substeps(0, 2)
+	var got: Array[int] = fault_and_mark(pour)
+	got.append_array(LiquidParity.grown(pour, base))
+	got.append_array(LiquidParity.grown(twin, base_twin))
+	var back := pour.download_state()
+	var difference := LiquidParity.compare(twin.state, back)
+	if difference != "equal":
+		failures.append("a spigot that is on with nothing to spawn: %s" % difference)
+	var carry: int = twin.state.spigot["carry"]
+	got.append_array([twin.state.live, carry, -1 if back == null else back.live])
 	return got
 
 
@@ -703,7 +803,7 @@ static func capacity_refused(counter: ErrorCounter, failures: PackedStringArray)
 
 
 static func check() -> Dictionary:
-	## The thirteen clauses. The result carries, beside the name, the verdict
+	## The fifteen clauses. The result carries, beside the name, the verdict
 	## and the message the runner prints, every difference found, under
 	## "differences", for a tool that looks for one of them.
 	var failures := PackedStringArray()
@@ -728,6 +828,7 @@ static func check() -> Dictionary:
 	var passed := counts_pass_a_word(gpu)
 	var stored := store_rule(failures)
 	var loaded := load_wakes(gpu, failures)
+	var nothing := nothing_to_spawn(pour, failures)
 	var quiet := counter.logged()
 	var small_gpu := LiquidGpuSolver.new()
 	small_gpu.setup(6, 5, L.props(), SEED)
@@ -735,6 +836,7 @@ static func check() -> Dictionary:
 	var refused: Array[int] = []
 	var off: Array[int] = []
 	var unrecorded: Array[int] = []
+	var roads: Array[int] = []
 	if not small_gpu.available():
 		failures.append("the faults: the solver has no device after setup")
 	else:
@@ -742,6 +844,7 @@ static func check() -> Dictionary:
 		refused = spawn_refused(small_gpu, counter, failures)
 		off = off_pours_nothing(small_gpu, counter, failures)
 		unrecorded = spawn_unrecorded(small_gpu, counter, failures)
+		roads = mark_roads(small_gpu, counter)
 	var full := capacity_refused(counter, failures)
 	var loud := counter.count() - quiet.size()
 	gpu.cleanup()
@@ -758,6 +861,7 @@ static func check() -> Dictionary:
 	expected_exact.append_array(resting)
 	expected_exact.append_array(resting)
 	var capacity := LiquidGpuFrame.capacity_of(3, 3)
+	var ran := LiquidSubstepDriver.MARK_RAN
 	# [the clause, what its figures are, the figures, the figures expected]
 	var clauses: Array[Array] = [
 		["the exact skip", "[run, skipped] with no particle, the skip on and off, and with the resting particle, on and off, then its six words on both",
@@ -786,12 +890,18 @@ static func check() -> Dictionary:
 		# The solver's copy says on at the scenes' rate, a particle a substep: it records the spigot's stage in both substeps and counts 5.
 		["a spigot that is off on the device and on in the solver's copy", "[lines, dispatches, the solver's live before the read, the device's, the solver's after]",
 			off, [0, 1 + 2 * rows_on, 5, 3, 3]],
-		# The device's spigot pours a particle a substep; the first substep runs without its spawn and its turn makes the fault, the
-		# second is halted; the read mends the solver's copy, and the next substep spawns: 3 particles, then 4.
-		["a spawn the solver did not record", "[lines by the call, lines by the read, run, skipped, the device's live, the solver's after the read, live after one more substep]",
-			unrecorded, [0, 1, 1, 0, 3, 3, 4]],
+		# The device's spigot pours a particle a substep. The substep recorded whole spawns, 4 particles, and its turn clears the mark; of
+		# the call of two, the first substep runs without its spawn and its turn makes the fault, the second is halted: 2 run in all. The
+		# read mends the solver's copy, and the next substep spawns: 5.
+		["a spawn the solver did not record", "[lines by the call of two, lines by the read, run, skipped, the device's live, the solver's after the read, live after one more substep]",
+			unrecorded, [0, 1, 2, 0, 4, 4, 5]],
+		["the mark's roads", "the device's [fault, mark] after the spigot's stage alone, after an upload, after the stage again, after a load, after the stage and a read with no fault, after a halted call and after the read of its fault, then [lines before that read, lines by it]",
+			roads, [0, ran, 0, 0, 0, ran, 0, 0, 0, ran, LiquidSubstepDriver.FAULT_LIVE, ran, 0, 0, 0, 1]],
 		["awake after a load", "the twin's [run, skipped] of a call of twelve after it loaded its own save asleep, then the device's",
 			loaded, [1, 11, 1, 11]],
+		# A rate of 0 with a carry of 7: 7 / 12 = 0 and a carry of 7, nothing to spawn in either substep.
+		["a spigot that is on with nothing to spawn", "the device's [fault, mark, run, skipped] after two substeps, the twin's [run, skipped], its live count and carry, the device's live count",
+			nothing, [0, 0, 2, 0, 2, 0, 3, 7, 3]],
 		["the capacity", "[lines by the call of two, its dispatches, live, lines by the call of one, live, lines by the stage alone, live, released]",
 			full, [1, 0, capacity - 1, 0, capacity, 1, capacity, 1]],
 	]
@@ -808,14 +918,14 @@ static func check() -> Dictionary:
 			failures.append("%s: expected %s = %s, got %s" % [clause_name, what, str(wanted), str(figures)])
 	if not quiet.is_empty():
 		failures.append("the quiet part logged %s" % str(quiet.slice(0, 4)))
-	if loud != 5 or after != 0:
-		failures.append("the faults logged %d line(s), not 5, and the cleanups %d, not 0" % [loud, after])
+	if loud != 6 or after != 0:
+		failures.append("the faults logged %d line(s), not 6, and the cleanups %d, not 0" % [loud, after])
 	if rows != 65 or rows_on != 66:
 		failures.append("a substep is %d dispatches, or %d with the spigot's stage, not 65 and 66" % [rows, rows_on])
 	var ok := failures.is_empty() and released
 	var msg := ("expected %s; the device's hashes the twin's in the exact skip, equal within each pair and different between them; the "
 		+ "solver's live count the device's and the twin's through the pouring tick; the device's words the twin's in every case of "
-		+ "the store's rule; nothing logged in the quiet part, five lines by the faults, none by the cleanups, and every solver "
+		+ "the store's rule; nothing logged in the quiet part, six lines by the faults, none by the cleanups, and every solver "
 		+ "released; got %s; logged in the quiet part %s, %d line(s) by the faults, %d by the cleanups, released %s; %d "
 		+ "difference(s)%s%s") % [
 			"; ".join(expected), "; ".join(got), str(quiet.slice(0, 4)), loud, after, str(released), failures.size(),

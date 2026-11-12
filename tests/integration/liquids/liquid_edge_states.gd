@@ -1,13 +1,12 @@
 class_name LiquidEdgeStates
 extends RefCounted
 ## States at the edge of what the twin's classes of stages 8 to 11 and 13
-## to 15 and of the spigot's stage take
-## (liquids design 2026-11-02, section 4's B1, B4 and B5; plan Task 19 and
-## its fix round 1 of 2026-11-11, the review's M2 and ruling R99; plan
-## Task 20's fix round 1, the source review's M1 and M7, the tests
-## review's M5 and ruling R111), for the
-## clause of the stage parity that runs each of those stages alone on
-## them, the twin's class against the device. No scene and no state a
+## to 15 and of the spigot's stage take (liquids design 2026-11-02,
+## section 4's B1, B4 and B5; plan Task 19 and its fix round 1 of
+## 2026-11-11, the review's M2 and ruling R99; plan Task 20's fix round 1,
+## the source review's M1 and M7, the tests review's M5 and ruling R111),
+## for the clause of the stage parity that runs each of those stages alone
+## on them, the twin's class against the device. No scene and no state a
 ## substep produces stands there: a pool's pressures are thousands of
 ## quanta, not 2^31. They are where a shader's road and the twin's 64 bits
 ## could part, and each case holds one piece of a shader that no other
@@ -110,8 +109,8 @@ const W_VEL_X := LiquidConstants.W_VEL_X
 const W_VEL_Y := LiquidConstants.W_VEL_Y
 ## The 13b term of mercury in a cell whose medium is water, by hand:
 ## 3276 * (14_155_776 - 1_048_576) / 14_155_776 = 42_939_187_200 /
-## 14_155_776 = 3033 (and 4_772_608 over); water in mercury is its
-## negative.
+## 14_155_776 = 3033 (and 4_718_592 over: 3033 * 14_155_776 =
+## 42_934_468_608); water in mercury is its negative.
 const PUSH := 3033
 ## The lowest difference pic - old whose product with FLIP_NUM, 19, passes
 ## a signed word: 19 * 113_025_456 = 2_147_483_664, 17 past 2^31 - 1, and

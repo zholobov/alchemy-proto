@@ -68,7 +68,7 @@ layout(set = 0, binding = 9, std430) restrict readonly buffer Driver { int drive
 #define LIQUID_GRID_TYPE
 #define LIQUID_GRID_DRIVER
 #include "liquid_grid.glslinc"
-// include-hash liquid_grid.glslinc 90540b98d571b12efeeec27b1fda12df
+// include-hash liquid_grid.glslinc 820c02b069c4f7d2faa9506ace8103c3
 
 // LiqViscosity.face_viscosity: the viscosity of the face between the
 // cells of indices a and b, (V_a + V_b) / (W_a + W_b), 0 where the weight

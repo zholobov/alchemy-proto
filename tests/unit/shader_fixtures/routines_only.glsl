@@ -45,7 +45,7 @@ layout(set = 0, binding = 12, std430) restrict buffer Readback { int readback[];
 #define LIQUID_GRID_DRIVER
 #define LIQUID_GRID_STORE
 #include "res://src/shaders/liquids/liquid_grid.glslinc"
-// include-hash res://src/shaders/liquids/liquid_grid.glslinc 90540b98d571b12efeeec27b1fda12df
+// include-hash res://src/shaders/liquids/liquid_grid.glslinc 820c02b069c4f7d2faa9506ace8103c3
 #define LIQUID_READBACK_PARTICLES
 #define LIQUID_READBACK_CLAIMS
 #define LIQUID_READBACK_BUFFER

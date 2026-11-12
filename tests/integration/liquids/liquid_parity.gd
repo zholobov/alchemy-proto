@@ -14,11 +14,12 @@ extends RefCounted
 ## where a twin stands (plan Task 20); stale_fill is a state's copy with
 ## words in every particle slot up to the capacity, uploaded before the
 ## state so that the device's slots past `live` hold words (Task 20's fix
-## round 1); counts_of and grown read a
-## solver's two counts of substeps, count is the tallies' counter, and
-## text_stage, dispatch_text_stage and free_text_stage run a stage
-## compiled from a text on a device of the test's own (each written once
-## here since Task 20's fix round 1: two tests held a copy of each);
+## round 1), and stale_words reads those slots back, the shape's own
+## premise (its fix round 2); counts_of and grown read a solver's two
+## counts of substeps, count is the tallies' counter, and text_stage,
+## dispatch_text_stage and free_text_stage run a stage compiled from a
+## text on a device of the test's own (each written once here since Task
+## 20's fix round 1: two tests held a copy of each);
 ## compare_readbacks is compare for two BridgeReadbacks, the twin's and
 ## the device's, over every field the class declares (plan Task 21a);
 ## device_or_skip is the gate of every GPU test, the counted SKIP of a
@@ -51,6 +52,11 @@ const TWIN_WOKEN := "_woken"
 ## (LiquidGpuSolver.stand_boundary), until the device has an apply.
 const TWIN_EDITED := "_edited"
 const TWIN_SPAWNS_TAKEN := "_spawns_taken"
+## The GPU solver's member that holds its frame (LiquidGpuFrame, whose
+## read is the door for the words of a buffer): stale_words reads the
+## particle buffer past the live count through it, which no method of the
+## solver does.
+const SOLVER_FRAME := "_frame"
 
 
 static func compare(twin: LiquidState, gpu: LiquidState) -> String:
@@ -241,6 +247,22 @@ static func stale_fill(s: LiquidState, fill_seed: int) -> LiquidState:
 			filled.particles[slot * words + word] = FixedMath.hash32(fill_seed, slot, word, 0) | 1
 	filled.live = capacity
 	return filled
+
+
+static func stale_words(gpu: LiquidGpuSolver, from: int, to: int) -> PackedInt32Array:
+	## The words the device holds in the particle slots `from` to `to - 1`
+	## whatever its live count, read from the particle buffer itself,
+	## behind the solver (download_state hands out the slots under `live`
+	## and no other). The premise of the stale-slot shape (Task 20's fix
+	## round 2, the re-review's M6): the shape leans on an upload that
+	## writes the particles a state has and leaves the slots past them as
+	## they were, so a test that leans on it reads those slots back after
+	## its last upload, and an upload that cleared them fails the test
+	## where it would have passed it in silence. Empty when `to` is not
+	## above `from` or the device fails the read.
+	var frame: LiquidGpuFrame = gpu.get(SOLVER_FRAME)
+	var words := frame.read(LiquidGpuFrame.PARTICLES, to * LiquidConstants.PARTICLE_WORDS)
+	return words.slice(from * LiquidConstants.PARTICLE_WORDS)
 
 
 static func counts_of(solver: LiquidSolver) -> Array[int]:

@@ -2,16 +2,15 @@ class_name TestLiquidEdgeStates
 extends RefCounted
 ## Unit tests for LiquidEdgeStates, the states at the edge of what the
 ## twin's classes of stages 8 to 11 and 13 to 15 and of the spigot's stage
-## take (liquids design 2026-11-02,
-## section 4's B1, B4 and B5; Task 19's fix round 1 of 2026-11-11, the
-## review's M2; Task 20's fix round 1, the reviews' M1, M5 and M7 and
-## ruling R111): the fixture of the stage parity's edge clause proves
-## itself headless, as the parity harness does. Every case stands at the
-## edge its name says, the twin's class takes it without stopping and
-## changes it, and what the twin makes of it is derived by hand, so that
-## the windowed clause compares the device with a value that is known.
-## Every expected value is an integer derived by hand in its test's
-## comment (exact T1).
+## take (liquids design 2026-11-02, section 4's B1, B4 and B5; Task 19's
+## fix round 1 of 2026-11-11, the review's M2; Task 20's fix round 1, the
+## reviews' M1, M5 and M7 and ruling R111): the fixture of the stage
+## parity's edge clause proves itself headless, as the parity harness
+## does. Every case stands at the edge its name says, the twin's class
+## takes it without stopping and changes it, and what the twin makes of it
+## is derived by hand, so that the windowed clause compares the device
+## with a value that is known. Every expected value is an integer derived
+## by hand in its test's comment (exact T1).
 
 const H := preload("res://tests/unit/cell_test_helpers.gd")
 
@@ -43,27 +42,26 @@ static func _after(case_name: String) -> LiquidState:
 static func _test_cases_stand_at_their_edges() -> Dictionary:
 	## The edge clause's fixture (the review's M2; Task 20's fix round 1):
 	## twenty-two cases, fifteen on twelve kinds of state for stages 8 to
-	## 11 and seven for the particle stages, each one piece of a shader that
-	## no scene reaches. Each case names the step it runs, one of the solve
-	## at 1 or 2 sweeps, the solve as the stage runs it, the gradient, the
-	## extrapolation, the viscosity, stages 13, 13b, 14 and 15, the
-	## spigot's stage and a whole substep after a load; each stands at its
-	## edge, which the
-	## fixture computes from the state by the twin's own arithmetic in 64
-	## bits (`holds`: the stopping rule's gap is 2^32 - 1, the difference
-	## of two pressures 2^32 - 1, a sum of two inv_rho past 2^31, the
-	## weight sums 2^32 - 2 and 2^31, a Laplacian of -100 whose partial
-	## sums pass a word, the sums of four faces past a word, weights of
-	## 2^31 - 1, a gradient step of 2^31 - 1, an AIR side whose pressure
-	## word is not 0; a velocity within the gravity quantum, or within
-	## stage 13b's push, of an end of a word, a blended velocity at each
-	## end, a blend's product past a signed word with the blend inside the
-	## cap, escaped sums at their ends, a spigot's total past a signed
-	## word); the names are distinct; and the twin's class changes
-	## the state of every case, so that a stage that did nothing cannot
-	## compare equal. The stages each have a case, the solve three
-	## counts. Break: lay a state one quantum inside its edge (its `holds`
-	## reads false), drop a case, or give two cases one name.
+	## 11 and seven for the particle stages, each one piece of a shader
+	## that no scene reaches. Each case names the step it runs, one of the
+	## solve at 1 or 2 sweeps, the solve as the stage runs it, the
+	## gradient, the extrapolation, the viscosity, stages 13, 13b, 14 and
+	## 15, the spigot's stage and a whole substep after a load; each stands
+	## at its edge, which the fixture computes from the state by the twin's
+	## own arithmetic in 64 bits (`holds`: the stopping rule's gap is 2^32
+	## - 1, the difference of two pressures 2^32 - 1, a sum of two inv_rho
+	## past 2^31, the weight sums 2^32 - 2 and 2^31, a Laplacian of -100
+	## whose partial sums pass a word, the sums of four faces past a word,
+	## weights of 2^31 - 1, a gradient step of 2^31 - 1, an AIR side whose
+	## pressure word is not 0; a velocity within the gravity quantum, or
+	## within stage 13b's push, of an end of a word, a blended velocity at
+	## each end, a blend's product past a signed word with the blend inside
+	## the cap, escaped sums at their ends, a spigot's total past a signed
+	## word); the names are distinct; and the twin's class changes the
+	## state of every case, so that a stage that did nothing cannot compare
+	## equal. The stages each have a case, the solve three counts. Break:
+	## lay a state one quantum inside its edge (its `holds` reads false),
+	## drop a case, or give two cases one name.
 	var rows := LiquidEdgeStates.cases()
 	var names := {}
 	var steps := {}

@@ -111,28 +111,27 @@ static func _test_lives_of_call() -> Dictionary:
 	## spigot off the count stands, whatever rate and carry the spigot
 	## keeps: from 61, at the scenes' rate with a carry of 8, three
 	## substeps cover 61, 61, 61 and leave 61 and the carry 8. With the
-	## scenes' spigot on (524_288 a tick, carry
-	## 0, one particle a substep: the carries go 8, 4, 0 and round again),
-	## from 61: the twelve substeps of a tick cover 62 to 73, and the
-	## driver then holds 73 particles and the carry 0, having spawned
-	## 524_288 in all; a call of two covers 62, 63 and leaves the carry 4,
-	## and the next call of two 64, 65 and the carry 8: two calls are one
-	## call of four. With three cells a tick (3_145_728 / 12 = 262_144, two
-	## particles of 131_072 a substep and no carry) from 0: 2, 4, 6. With
-	## a rate whose carry decides the count, 12 * 131_072 + 4 = 1_572_868 a
-	## tick from 0: 1_572_868 / 12 = 131_072 and a carry of 4, one
-	## particle; 1_572_872 / 12 = 131_072 and 8, one; 1_572_876 / 12 =
-	## 131_073 and 0, a full particle and a remainder of 1, two; and round
-	## again: 1, 2, 4, 5, 6, 8 over six substeps, and the call recorded
-	## leaves the driver at 8 particles and the carry 0: what is committed
-	## is what was forecast, the law being stepped in one place (_stepped;
-	## Task 20's fix round 1). The twin agrees: a
-	## LiqSpigot run from the same state has the same counts after each
-	## substep, at the scenes' rate and at that one. A call that is
-	## recorded leaves the driver not woken and its verdict unknown (the
-	## device ran substeps the CPU has not read). Break: cover the count
-	## before the spawn (the new particles are left out of their own
-	## substep), keep the carry between calls at the call's first, take
+	## scenes' spigot on (524_288 a tick, carry 0, one particle a substep:
+	## the carries go 8, 4, 0 and round again), from 61: the twelve
+	## substeps of a tick cover 62 to 73, and the driver then holds 73
+	## particles and the carry 0, having spawned 524_288 in all; a call of
+	## two covers 62, 63 and leaves the carry 4, and the next call of two
+	## 64, 65 and the carry 8: two calls are one call of four. With three
+	## cells a tick (3_145_728 / 12 = 262_144, two particles of 131_072 a
+	## substep and no carry) from 0: 2, 4, 6. With a rate whose carry
+	## decides the count, 12 * 131_072 + 4 = 1_572_868 a tick from 0:
+	## 1_572_868 / 12 = 131_072 and a carry of 4, one particle; 1_572_872 /
+	## 12 = 131_072 and 8, one; 1_572_876 / 12 = 131_073 and 0, a full
+	## particle and a remainder of 1, two; and round again: 1, 2, 4, 5, 6,
+	## 8 over six substeps, and the call recorded leaves the driver at 8
+	## particles and the carry 0: what is committed is what was forecast,
+	## the law being stepped in one place (_stepped; Task 20's fix round
+	## 1). The twin agrees: a LiqSpigot run from the same state has the
+	## same counts after each substep, at the scenes' rate and at that one.
+	## A call that is recorded leaves the driver not woken and its verdict
+	## unknown (the device ran substeps the CPU has not read). Break: cover
+	## the count before the spawn (the new particles are left out of their
+	## own substep), keep the carry between calls at the call's first, take
 	## every substep of a call at the call's first carry, or let an off
 	## spigot spawn.
 	var off := LiquidSubstepDriver.new()

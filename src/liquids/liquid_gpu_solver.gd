@@ -497,12 +497,15 @@ func run_stage(stage_name: String, substep: int = 0) -> void:
 	## (its block's skip_enabled is 0); a fault the device holds still
 	## halts it, as it halts every stage (idle), until a read reports and
 	## clears it. `substep` is the substep's index within the tick, which
-	## the spigot's stage alone reads. The solver's own copies
-	## follow what the stage does on the device: the spigot's stage moves
-	## the live count and the carry on by the law, and the turn consumes
-	## the wake and leaves the verdict unknown. A name that is no stage, a
-	## negative index or one past a signed word, and a spawn past the
-	## capacity are errors and run nothing. A no-op without a device.
+	## the spigot's stage alone reads. The solver's own copies follow what
+	## the stage does on the device: the spigot's stage moves the live
+	## count and the carry on by the law, and the turn consumes the wake
+	## and leaves the verdict unknown. The spigot's stage run alone leaves
+	## its mark on the device (no turn follows it): it stands until the
+	## next turn, which takes it for its own substep's, an upload or the
+	## read of a fault. A name that is no stage, a negative index or one
+	## past a signed word, and a spawn past the capacity are errors and run
+	## nothing. A no-op without a device.
 	if not _frame.available():
 		return
 	var rows := LiquidDispatchPlan.dispatches_of(stage_name)

@@ -97,8 +97,11 @@ const int FRAC_MASK = 65535;
 // (LiquidSubstepDriver): the twin's _asleep and _woken, held on the device
 // as such; the fault that halts the substeps and the spigot's mark of
 // what its stage did in the substep (MARK_RAN when it ran, MARK_REFUSED
-// when it refused a spawn the dispatches did not cover; 0 while it has
-// not run); and the two counters, two words each.
+// when it refused a spawn the dispatches did not cover; 0 once the
+// substep's turn has read it, and so while the stage has not run in a
+// substep of a call; the stage run alone by the harness leaves its mark
+// until the next turn, upload or read of a fault); and the two counters,
+// two words each.
 const int D_ASLEEP = 0;
 const int D_WOKEN = 1;
 const int D_FAULT = 2;
@@ -271,9 +274,11 @@ bool sleeps() {
 
 // Whether a stage of this substep does nothing: the solver sleeps through
 // the substep (sleeps), or a fault has halted the substeps until the CPU
-// reads it (LiquidSubstepDriver: the device holds more particles than the
-// dispatches cover). The fault's word is written by the call's opening
-// check and by a substep's turn, never by a stage.
+// reads it (LiquidSubstepDriver's three: the device holds more particles
+// than the dispatches cover, the spigot would have appended more than
+// they cover, or a substep ran with the device's spigot on and no spigot
+// stage among its dispatches). The fault's word is written by the call's
+// opening check and by a substep's turn, never by a stage.
 bool idle() {
     return driver[D_FAULT] != 0 || sleeps();
 }

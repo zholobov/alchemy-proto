@@ -498,15 +498,23 @@ static func _stage_text_faults(text: String, known: Dictionary, local_size: Stri
 	return faults
 
 
+static func _code_index_after(lines: PackedStringArray, at: int) -> int:
+	## The index of the first line after line `at` that holds code: a blank
+	## line and a line that is a comment are passed over; -1 when there is
+	## none.
+	for k in range(at + 1, lines.size()):
+		var stripped := lines[k].strip_edges()
+		if not stripped.is_empty() and not stripped.begins_with("//"):
+			return k
+	return -1
+
+
 static func _code_after(lines: PackedStringArray, at: int) -> String:
 	## The first line after line `at` that holds code, blanks stripped: a
 	## blank line and a line that is a comment are passed over; "" when
 	## there is none.
-	for k in range(at + 1, lines.size()):
-		var stripped := lines[k].strip_edges()
-		if not stripped.is_empty() and not stripped.begins_with("//"):
-			return stripped
-	return ""
+	var k := _code_index_after(lines, at)
+	return "" if k < 0 else lines[k].strip_edges()
 
 
 static func _early_out_fault(text: String, is_turn: bool) -> String:
@@ -514,9 +522,12 @@ static func _early_out_fault(text: String, is_turn: bool) -> String:
 	## design 6.4): it holds the test `if (idle()) {` once, and that test
 	## is the first statement of main, the first line of code after the
 	## line that opens it (Task 20's fix round 1, the tests review's M4: a
-	## stage that stores a word before it asks has not asked first); for
-	## the turn's file, the driver's own step, no such test and a read of
-	## sleeps(). Else what is wrong, worded to follow the file's name.
+	## stage that stores a word before it asks has not asked first), and
+	## its block is the return and nothing else, `return;` and then the
+	## closing brace (Task 20's fix round 2, the re-review's M3: a test
+	## whose block is empty asks and goes on); for the turn's file, the
+	## driver's own step, no such test and a read of sleeps(). Else what
+	## is wrong, worded to follow the file's name.
 	var tests := text.count("if (idle()) {")
 	if is_turn:
 		if tests != 0:
@@ -530,6 +541,11 @@ static func _early_out_fault(text: String, is_turn: bool) -> String:
 		return "its test `if (idle()) {` stands outside main"
 	if _code_after(lines, main_at) != "if (idle()) {":
 		return "its test `if (idle()) {` is not the first statement of main: `%s` stands before it" % _code_after(lines, main_at)
+	var test_at := _code_index_after(lines, main_at)
+	var return_at := _code_index_after(lines, test_at)
+	if _code_after(lines, test_at) != "return;" or _code_after(lines, return_at) != "}":
+		return "its test `if (idle()) {` does not return at once: its block holds `%s` and then `%s`, not `return;` and the closing brace" % [
+			_code_after(lines, test_at), _code_after(lines, return_at) if return_at >= 0 else ""]
 	return ""
 
 
@@ -556,17 +572,32 @@ static func _serial_part_fault(text: String, part: int) -> String:
 	## R113 of 2026-11-11; Task 20's fix round 1, the tests review's I2):
 	## the line that opens the part, `if (k.part == N) {` or `} else if
 	## (k.part == N) {`, is followed, as its first line of code, by `if
-	## (gl_GlobalInvocationID.x == 0u) {`. Else what is wrong, worded to
+	## (gl_GlobalInvocationID.x == 0u) {`, and that test's block is the
+	## whole of the part: after the line that closes it, a brace alone at
+	## the test's own indentation, the next line of code closes the part's
+	## branch (Task 20's fix round 2, the re-review's M2: with the test
+	## kept, its block closed empty and the walk moved after it, every
+	## invocation of the group walks). Else what is wrong, worded to
 	## follow the file's name. A file all of whose dispatches cover one
 	## group has no such line to hold: its local size is 1.
 	var lines := text.split("\n")
 	var opens := PackedStringArray(["if (k.part == %d) {" % part, "} else if (k.part == %d) {" % part])
 	for k in range(lines.size()):
 		if opens.has(lines[k].strip_edges()):
+			var test_at := _code_index_after(lines, k)
 			var first := _code_after(lines, k)
-			if first == "if (gl_GlobalInvocationID.x == 0u) {":
-				return ""
-			return "its part %d is a serial walk over one group and does not open with `if (gl_GlobalInvocationID.x == 0u) {`: `%s` stands there" % [part, first]
+			if first != "if (gl_GlobalInvocationID.x == 0u) {":
+				return "its part %d is a serial walk over one group and does not open with `if (gl_GlobalInvocationID.x == 0u) {`: `%s` stands there" % [part, first]
+			var indent := lines[test_at].substr(0, lines[test_at].length() - lines[test_at].strip_edges(true, false).length())
+			var close_at := -1
+			for j in range(test_at + 1, lines.size()):
+				if lines[j].strip_edges() == "}" and lines[j].begins_with(indent + "}"):
+					close_at = j
+					break
+			var after := _code_after(lines, close_at) if close_at >= 0 else ""
+			if close_at < 0 or not after.begins_with("}"):
+				return "its part %d holds code after the block of its first-invocation test: `%s` stands there" % [part, after]
+			return ""
 	return "its part %d is a serial walk over one group and has no branch `k.part == %d` to open with the first-invocation test" % [part, part]
 
 
@@ -599,16 +630,17 @@ static func _test_shaders_dominant_read_through_its_helper() -> Dictionary:
 	## include's dominant_of, which clamps the word to the table's ids, 0
 	## to sub_cap - 1, as the sort holds its starts and flag_word() the
 	## flag. Held on the texts (_dominant_read_faults over the lines of
-	## code): the grid's include and every stage file hold `dominant[`
-	## only in the buffer's declaration, in stage 3's store and in the
-	## helper's own line; the include does define the helper with that
-	## line; and at least four stage files and the include call it (the
-	## mass stage, stages 13 and 13b and the three predicates). The checker
-	## proves itself on a declaration, a store and the helper's line (no
-	## fault) and on a table read, a comparison and a plain copy of the
-	## word (a fault each). What the device then reads on a state whose
-	## `dominant` holds full-word draws is the stage parity's clause 11,
-	## windowed. Break: index the substance table by dominant[c] in a
+	## code): the grid's include and every stage file hold `dominant[` only
+	## in the buffer's declaration, in stage 3's store and in the helper's
+	## own line; the include does define the helper with that line; and two
+	## stage files or more call it (liq_p2g for the mass stage and liq_g2p
+	## for stages 13 and 13b; stage 14 reaches it through the include's
+	## carried_below) and the include four times or more (its predicates).
+	## The checker proves itself on a declaration, a store and the helper's
+	## line (no fault) and on a table read, a comparison and a plain copy
+	## of the word (a fault each). What the device then reads on a state
+	## whose `dominant` holds full-word draws is the stage parity's clause
+	## 11, windowed. Break: index the substance table by dominant[c] in a
 	## stage, or drop the clamp from the helper.
 	var right := ("layout(set = 0, binding = 5, std430) restrict readonly buffer Dominant { int dominant[]; };\n"
 		+ "void store(int c, int best) {\n    dominant[c] = best;\n}\nint dominant_of(int c) {\n    return clamp(dominant[c], 0, k.sub_cap - 1);\n}\n"
@@ -652,60 +684,62 @@ static func _test_shaders_stage_texts_agree() -> Dictionary:
 	## LiqP2g, LiquidMath (the two shifts of the ambient energy),
 	## LiquidState (the motion words' mask) or LiquidSubstepDriver (the
 	## words of the driver's buffer and the fault's bits; plan Task 20)
-	## with that value, so that an offset or a scale cannot differ
-	## between the twin and a stage. And every stage file: it declares no
-	## push block of its own and includes the grid's include below the
-	## shared routines'; its scalars' block, where it has one, lists the
-	## scalars' buffer's words in order (SCALARS, the spigot's keys as
-	## spigot_<key>, listed); its local size is the one its dispatches
-	## cover (16, 16 for a stage over the nodes, 64, 1 for one over
-	## particles, entries or rows, 1, 1 for a file of one group alone:
+	## with that value, so that an offset or a scale cannot differ between
+	## the twin and a stage. And every stage file: it declares no push
+	## block of its own and includes the grid's include below the shared
+	## routines'; its scalars' block, where it has one, lists the scalars'
+	## buffer's words in order (SCALARS, the spigot's keys as spigot_<key>,
+	## listed); its local size is the one its dispatches cover (16, 16 for
+	## a stage over the nodes, 64, 1 for one over particles, entries or
+	## rows, 1, 1 for a file of one group alone:
 	## LiquidDispatchPlan.dispatches_of, GRID_GROUP and LINE_GROUP); it
-	## reads k.part exactly when it holds
-	## more than one part (the parts of every dispatch the plan can make:
-	## those of the stages and the pressure solve's copy after an odd
-	## count of sweeps, which the count in force may not run, and the
-	## driver's three steps, the spigot's stage, the opening check and the
-	## turn); it asks the substep driver first (plan Task 20; design 6.4:
-	## "every stage of a substep early-outs"): its main holds the test `if
-	## (idle()) {` once, inside main, and the one file that holds none is
-	## the turn's, the driver's own step, which reads sleeps() itself
-	## (_early_out_fault, proven on a right text, a text with no test, one
-	## whose test stands in another function, one with two, one that
-	## stores a word before it asks, and the turn's shape with and without
-	## sleeps()); a serial walk is one invocation (ruling R113 of
-	## 2026-11-11; Task 20's fix round 1): a file all of whose dispatches
-	## cover one group has the local size 1, 1, so that its one group is
-	## one invocation and no line that could be forgotten makes it so (the
-	## spigot's file and the turn's), and a serial part in a file whose
-	## other parts are parallel (the prefix sum of the cell lists) opens
-	## with the first-invocation test (_serial_part_fault, proven on a
-	## right text, a text whose part walks unguarded, one whose test stands
-	## behind a statement and one with no such part); and the word a
-	## dispatch sets for its part
-	## (PUSH_PART_WORD) is the field named part, 0 in push_words. The
-	## boundary's stage files (plan Task 21a: LiquidDispatchPlan.
-	## BOUNDARY_FILES, the readback's four) are held to the same lines but
-	## one: a boundary stage runs whatever the driver's verdict and is
-	## not halted by a fault, so it asks neither idle() nor sleeps(), and
-	## it names the readback buffer's include (liquid_readback.glslinc)
-	## below the grid's (_boundary_fault, proven on a right text, one that
-	## asks idle(), one that asks sleeps() and one without the include);
-	## that include's constants are LiquidReadbackLayout's, LiquidConstants'
-	## and LiquidState's by name and value, as the grid include's are the
-	## solver's. The
-	## checkers prove themselves on texts that are right and on those
-	## texts with one fault at a time: for the include, a member of the
-	## push block renamed, POS_ONE written 65535, a constant the solver
-	## does not have and a constant written as an expression; for a stage,
-	## a push block of its own, the grid's include left out, the two
-	## includes in the other order, the scalars' block cut short, a
-	## constant of its own with another value, the local size of the other
-	## shape and k.part read by a file of one part. Break: declare the push
-	## block's words in another order, give the include another W_AMOUNT,
-	## declare the block again in one stage, dispatch a 16 by 16 stage
-	## in rows of 64, give a serial file a group of 64 invocations, or let
-	## the prefix sum walk in every invocation of its group.
+	## reads k.part exactly when it holds more than one part (the parts of
+	## every dispatch the plan can make: those of the stages and the
+	## pressure solve's copy after an odd count of sweeps, which the count
+	## in force may not run, and the driver's three steps, the spigot's
+	## stage, the opening check and the turn); it asks the substep driver
+	## first (plan Task 20; design 6.4: "every stage of a substep
+	## early-outs"): its main holds the test `if (idle()) {` once, inside
+	## main, and the one file that holds none is the turn's, the driver's
+	## own step, which reads sleeps() itself (_early_out_fault, proven on a
+	## right text, a text with no test, one whose test stands in another
+	## function, one with two, one that stores a word before it asks, one
+	## whose test has an empty block and does not return, and the turn's
+	## shape with and without sleeps()); a serial walk is one invocation
+	## (ruling R113 of 2026-11-11; Task 20's fix round 1): a file all of
+	## whose dispatches cover one group has the local size 1, 1, so that
+	## its one group is one invocation and no line that could be forgotten
+	## makes it so (the spigot's file and the turn's), and a serial part in
+	## a file whose other parts are parallel (the prefix sum of the cell
+	## lists) opens with the first-invocation test, whose block is the
+	## whole part (_serial_part_fault, proven on a right text, a text whose
+	## part walks unguarded, one whose test stands behind a statement, one
+	## with no such part, one whose test is kept with an empty block and
+	## the walk after it, and one with a second walk after the test's
+	## block); and the word a dispatch sets for its part (PUSH_PART_WORD)
+	## is the field named part, 0 in push_words. The boundary's stage files
+	## (plan Task 21a: LiquidDispatchPlan. BOUNDARY_FILES, the readback's
+	## four) are held to the same lines but one: a boundary stage runs
+	## whatever the driver's verdict and is not halted by a fault, so it
+	## asks neither idle() nor sleeps(), and it names the readback buffer's
+	## include (liquid_readback.glslinc) below the grid's (_boundary_fault,
+	## proven on a right text, one that asks idle(), one that asks sleeps()
+	## and one without the include); that include's constants are
+	## LiquidReadbackLayout's, LiquidConstants' and LiquidState's by name
+	## and value, as the grid include's are the solver's. The checkers
+	## prove themselves on texts that are right and on those texts with one
+	## fault at a time: for the include, a member of the push block
+	## renamed, POS_ONE written 65535, a constant the solver does not have
+	## and a constant written as an expression; for a stage, a push block
+	## of its own, the grid's include left out, the two includes in the
+	## other order, the scalars' block cut short, a constant of its own
+	## with another value, the local size of the other shape and k.part
+	## read by a file of one part. Break: declare the push block's words in
+	## another order, give the include another W_AMOUNT, declare the block
+	## again in one stage, dispatch a 16 by 16 stage in rows of 64, give a
+	## serial file a group of 64 invocations, let the prefix sum walk in
+	## every invocation of its group, behind an empty test or with none, or
+	## take the return out of a stage's early-out.
 	var known := {}
 	for source: Script in [FixedMath, LiquidConstants, LiqP2g, LiquidMath, LiquidState, LiquidSubstepDriver, LiquidReadbackLayout]:
 		var constants := source.get_script_constant_map()
@@ -832,6 +866,7 @@ static func _test_shaders_stage_texts_agree() -> Dictionary:
 		_early_out_fault(asking.replace("    work();\n", "    if (idle()) {\n        return;\n    }\n"), false),
 		_early_out_fault(asking.replace("void main() {\n", "void main() {\n    // a comment is no statement\n\n"), false),
 		_early_out_fault(asking.replace("void main() {\n", "void main() {\n    changed[0] = 1;\n"), false),
+		_early_out_fault(asking.replace("    if (idle()) {\n        return;\n    }\n", "    if (idle()) {\n    }\n"), false),
 		_early_out_fault(turning, true),
 		_early_out_fault(turning.replace("sleeps()", "true"), true),
 		_early_out_fault(asking, true),
@@ -843,6 +878,7 @@ static func _test_shaders_stage_texts_agree() -> Dictionary:
 		"its main does not ask the substep driver first: it holds 2 tests `if (idle()) {`, not one",
 		"",
 		"its test `if (idle()) {` is not the first statement of main: `changed[0] = 1;` stands before it",
+		"its test `if (idle()) {` does not return at once: its block holds `}` and then `work();`, not `return;` and the closing brace",
 		"",
 		"the turn does not read sleeps()",
 		"the turn holds a test `if (idle()) {`: it is the driver's own step and reads the fault and sleeps() itself",
@@ -855,6 +891,9 @@ static func _test_shaders_stage_texts_agree() -> Dictionary:
 		_serial_part_fault(walking.replace("        if (gl_GlobalInvocationID.x == 0u) {\n", "        sc.listed = sc.live;\n        if (gl_GlobalInvocationID.x == 0u) {\n"), 1),
 		_serial_part_fault(walking, 2),
 		_serial_part_fault(walking.replace("    if (k.part == 0) {\n        clear(i);\n    } else if (k.part == 1) {", "    if (k.part == 1) {"), 1),
+		_serial_part_fault(walking.replace("        if (gl_GlobalInvocationID.x == 0u) {\n            walk();\n        }\n",
+			"        if (gl_GlobalInvocationID.x == 0u) {\n        }\n        walk();\n"), 1),
+		_serial_part_fault(walking.replace("            walk();\n        }\n", "            walk();\n        }\n        again();\n"), 1),
 	]
 	var serial_expected: Array[String] = [
 		"",
@@ -862,6 +901,8 @@ static func _test_shaders_stage_texts_agree() -> Dictionary:
 		"its part 1 is a serial walk over one group and does not open with `if (gl_GlobalInvocationID.x == 0u) {`: `sc.listed = sc.live;` stands there",
 		"its part 2 is a serial walk over one group and has no branch `k.part == 2` to open with the first-invocation test",
 		"",
+		"its part 1 holds code after the block of its first-invocation test: `walk();` stands there",
+		"its part 1 holds code after the block of its first-invocation test: `again();` stands there",
 	]
 	var packing := ("#include \"liquid_math.glslinc\"\n#include \"liquid_grid.glslinc\"\n#include \"liquid_readback.glslinc\"\n"
 		+ "// a boundary stage does not ask idle()\nvoid main() {\n    readback[RB_LIVE] = sc.live;\n}\n")
@@ -895,7 +936,7 @@ static func _test_shaders_stage_texts_agree() -> Dictionary:
 		and not grid_text.is_empty() and not math_text.is_empty() and not readback_text.is_empty()
 		and LiquidGpuFrame.PUSH_FIELDS.size() == LiquidGpuFrame.push_words(3, 2, 9, 96, 1).size()
 		and part_word == LiquidGpuFrame.PUSH_PART_WORD and LiquidGpuFrame.push_words(3, 2, 9, 96, 1)[part_word] == 0)
-	var msg := "expected the include checker's faults %s on a right text and four wrong ones, the stage checker's %s on a right text and seven wrong ones, the early-out checker's %s on nine texts, the serial part's %s on five and the boundary checker's %s on five, the files of one group alone [liq_spigot, liq_turn] (local size 1, 1), the serial part [2] of liq_cell_lists and the boundary's four files [liq_merge_scatter, liq_merge_compact, liq_velocity_field, liq_merge_escaped], as many push fields as push words, the field `part` at the word a dispatch sets (%d) and 0 there in push_words, and no fault in the grid's include, the shared routines, the readback buffer's include or the %d stage files of the plan (%d constants read against %d of the twin's); got %s, %s, %s, %s and %s, serial files %s and parts %s, boundary files %s, %d fields for %d words, `part` at %d, wrong %s" % [
+	var msg := "expected the include checker's faults %s on a right text and four wrong ones, the stage checker's %s on a right text and seven wrong ones, the early-out checker's %s on ten texts, the serial part's %s on seven and the boundary checker's %s on five, the files of one group alone [liq_spigot, liq_turn] (local size 1, 1), the serial part [2] of liq_cell_lists and the boundary's four files [liq_merge_scatter, liq_merge_compact, liq_velocity_field, liq_merge_escaped], as many push fields as push words, the field `part` at the word a dispatch sets (%d) and 0 there in push_words, and no fault in the grid's include, the shared routines, the readback buffer's include or the %d stage files of the plan (%d constants read against %d of the twin's); got %s, %s, %s, %s and %s, serial files %s and parts %s, boundary files %s, %d fields for %d words, `part` at %d, wrong %s" % [
 		JSON.stringify(grid_expected), JSON.stringify(expected), JSON.stringify(early_expected), JSON.stringify(serial_expected),
 		JSON.stringify(boundary_expected), LiquidGpuFrame.PUSH_PART_WORD,
 		LiquidDispatchPlan.STAGE_FILES.size(), constants_read, known.size(), JSON.stringify(grid_proven), JSON.stringify(proven),

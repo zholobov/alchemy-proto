@@ -36,19 +36,19 @@
 // upload holds both, LiquidStateRange): under 2^31 + 12 for any rate the
 // state holds. The count of particles is at most that total over 12 over
 // the spawn amount, 1366 for the largest rate the range check passes; for
-// any two words the buffer could hold, read unsigned, it is at most 2730
-// (two words under 2^32, over 12, over the spawn amount), and the cover
-// test below holds it to the slots the dispatches cover, k.live - first,
-// before a slot is written: the loop is bounded whatever the buffers
-// hold. hash32 takes the run seed's and the
-// tick's two words from the push block and the substep's index and the
-// particle's number as words (the twin's 64-bit values: both are under
-// 2^31 here, their high words 0). A perpendicular component times f is one
-// signed product (mul64; the minus of -aim_y is put on f, which is under
-// 2^17, so the most negative word needs no negation), divided by FRAC_ONE
-// by orientation (div_oriented64); the sum with the aim is one word, as
-// the twin asserts it fits. The energy is formed once for a full particle
-// and once for the remainder.
+// any two words the buffer could hold, read unsigned, the loop's rounds
+// are at most 2730 (two words under 2^32, over 12, over the spawn amount)
+// and the particles 2731 with the remainder's, and the cover test below
+// holds the count to the slots the dispatches cover, k.live - first,
+// before a slot is written: the loop is bounded whatever the buffers hold.
+// hash32 takes the run seed's and the tick's two words from the push block
+// and the substep's index and the particle's number as words (the twin's
+// 64-bit values: both are under 2^31 here, their high words 0). A
+// perpendicular component times f is one signed product (mul64; the minus
+// of -aim_y is put on f, which is under 2^17, so the most negative word
+// needs no negation), divided by FRAC_ONE by orientation (div_oriented64);
+// the sum with the aim is one word, as the twin asserts it fits. The
+// energy is formed once for a full particle and once for the remainder.
 //
 // What the dispatches cover (the review of Task 18's M2). The particle
 // dispatches of this substep cover the slots the CPU counts after this
@@ -93,7 +93,7 @@ layout(set = 0, binding = 4, std430) restrict buffer Driver { int driver[]; };
 // include-hash liquid_math.glslinc 419d95e2795ff7615a136e2e45e03ba8
 #define LIQUID_GRID_DRIVER
 #include "liquid_grid.glslinc"
-// include-hash liquid_grid.glslinc 90540b98d571b12efeeec27b1fda12df
+// include-hash liquid_grid.glslinc 820c02b069c4f7d2faa9506ace8103c3
 
 // LiqSpigot._spawn: appends the n-th particle of the substep, of the
 // given amount and energy, at the slot `slot`.

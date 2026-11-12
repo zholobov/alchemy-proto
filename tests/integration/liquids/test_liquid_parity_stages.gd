@@ -69,34 +69,33 @@ extends RefCounted
 ##    what the twin's holds, and the second solve starts from where the
 ##    first left.
 ## 9. The edges (Task 19's fix round 1, the review's M2; Task 20's fix
-##    round 1, the reviews' M1, M5 and M7). Each of stages 8
-##    to 11 alone, the twin's class against run_stage or run_jacobi, on
-##    states at the edge of what its twin class takes
-##    (LiquidEdgeStates.cases, laid by hand: no scene stands there): the
-##    stopping rule's gap of 2^32 - 1 after 1, 2 and JACOBI_ITERATIONS
-##    sweeps, a difference of two pressures of 2^32 - 1 in the gradient, a
-##    sum of two inv_rho past 2^31 in the solve and in the gradient, the
-##    viscosity's weight sums 2^32 - 2 and 2^31, a Laplacian whose partial
-##    sums pass a word while the sum fits, the extrapolation's mean of
-##    four words at the ends of the range, weights of 2^31 - 1 with
-##    pressures at both ends, the gradient's quotient at 2^31 - 1, and
-##    stage 9's rule that an AIR side stands at p = 0 whatever its word
-##    holds. And the particle stages at the ends of a word, where an
-##    uploaded or loaded velocity may stand though no stage stores one:
-##    stage 14's gravity and stage 13b's push on a velocity within the
-##    term of an end of a word (ruling R111: the stage compares before it
-##    adds, so that the word it stores is the twin's 64-bit clamp), the
-##    first through a whole substep after a load too; stage 14's totals
-##    at both ends; stage 13's blend at both ends, and its product of a
-##    difference and FLIP_NUM past a signed word with the blend inside the
-##    cap (at the ends the cap stores the same word whatever the product
-##    was formed in); stage 15's sums at the
-##    end of a word; and the spigot's total formed unsigned, at the
-##    largest rate a word holds with the largest carry, 1366 particles in
-##    one substep. Every case must stand at its edge and be changed by the
-##    twin's class (the vacuity guard; tests/unit/test_liquid_edge_states.gd
-##    derives the twin's values by hand). Three kinds of state the twin
-##    and the device answer differently are not parity states, and
+##    round 1, the reviews' M1, M5 and M7). Each of stages 8 to 11 alone,
+##    the twin's class against run_stage or run_jacobi, on states at the
+##    edge of what its twin class takes (LiquidEdgeStates.cases, laid by
+##    hand: no scene stands there): the stopping rule's gap of 2^32 - 1
+##    after 1, 2 and JACOBI_ITERATIONS sweeps, a difference of two
+##    pressures of 2^32 - 1 in the gradient, a sum of two inv_rho past
+##    2^31 in the solve and in the gradient, the viscosity's weight sums
+##    2^32 - 2 and 2^31, a Laplacian whose partial sums pass a word while
+##    the sum fits, the extrapolation's mean of four words at the ends of
+##    the range, weights of 2^31 - 1 with pressures at both ends, the
+##    gradient's quotient at 2^31 - 1, and stage 9's rule that an AIR side
+##    stands at p = 0 whatever its word holds. And the particle stages at
+##    the ends of a word, where an uploaded or loaded velocity may stand
+##    though no stage stores one: stage 14's gravity and stage 13b's push
+##    on a velocity within the term of an end of a word (ruling R111: the
+##    stage compares before it adds, so that the word it stores is the
+##    twin's 64-bit clamp), the first through a whole substep after a load
+##    too; stage 14's totals at both ends; stage 13's blend at both ends,
+##    and its product of a difference and FLIP_NUM past a signed word with
+##    the blend inside the cap (at the ends the cap stores the same word
+##    whatever the product was formed in); stage 15's sums at the end of a
+##    word; and the spigot's total formed unsigned, at the largest rate a
+##    word holds with the largest carry, 1366 particles in one substep.
+##    Every case must stand at its edge and be changed by the twin's class
+##    (the vacuity guard; tests/unit/test_liquid_edge_states.gd derives
+##    the twin's values by hand). Three kinds of state the twin and the
+##    device answer differently are not parity states, and
 ##    LiquidEdgeStates' header says why in a sentence each: sums that give
 ##    a face viscosity past a signed word now stop the twin (ruling R103),
 ##    and a negative inv_rho and a changed word that is neither 0 nor 1
@@ -132,7 +131,18 @@ extends RefCounted
 ##    device must hand the state back as the twin leaves it, the changed
 ##    words clear and the escaped sums as they were. The spigot's cases
 ##    are laid over slots that hold words: a spawn writes all sixteen
-##    words of its slot.
+##    words of its slot. Each of the two shapes reads its premise back
+##    (Task 20's fix round 2, the re-review's M6): after the last upload
+##    the slots past `live` hold the words left there
+##    (LiquidParity.stale_words), so that an upload that cleared them
+##    fails the clause. And the shape through whole substeps (the same
+##    round, the re-review's first observation), for the particle
+##    dispatches no case of this clause runs alone, the cell lists' count
+##    and scatter and stages 2 and 3b: a pool of 60 particles is uploaded
+##    (stale_pool), then the device is stood where a twin over its first
+##    37 stands, and again over none, and two substeps by run_substeps
+##    beside the twin leave the twin's state, the 23 and the 60 particles
+##    past `live` in no sum and no list.
 ## 11. The dominant substance is held where it is read (Task 20's fix
 ##    round 1, the source review's M2). `dominant` is scratch stage 3
 ##    writes before any reader of a substep, but a stage run alone reads
@@ -176,6 +186,9 @@ const SEEN_AFTER := 10
 ## The seed of the words clause 10 leaves in the slots past a spigot
 ## case's particles (LiquidParity.stale_fill).
 const STALE_SEED := 2011
+## How many of the stale pool's particles the twin keeps in each run of
+## clause 10's whole-substep form: the rest lie past `live` on the device.
+const STALE_KEPT: Array[int] = [37, 0]
 ## The counts of sweeps clause 8 runs the pressure solve at, and the
 ## states it runs them on.
 const JACOBI_COUNTS: Array[int] = [0, 1, 2, 3, LiquidConstants.JACOBI_ITERATIONS - 1, LiquidConstants.JACOBI_ITERATIONS + 1]
@@ -605,10 +618,11 @@ static func compare_edges(failures: PackedStringArray) -> Dictionary:
 	## step on a copy against the device's on the upload (run_jacobi at
 	## the step's count of sweeps, or run_stage; for the whole substep the
 	## twin's driver against run_substeps, the device put where a fresh
-	## twin over the state stands), compared in every array.
-	## One solver a shape, set up at the fixture's seed. Returns the cases compared, those that do not
-	## stand at their edge or that the twin's class leaves unchanged (the
-	## vacuity guard) and whether every solver was released.
+	## twin over the state stands), compared in every array. One solver a
+	## shape, set up at the fixture's seed. Returns the cases compared,
+	## those that do not stand at their edge or that the twin's class
+	## leaves unchanged (the vacuity guard) and whether every solver was
+	## released.
 	var solvers := {}
 	var compared := 0
 	var gaps := PackedStringArray()
@@ -672,7 +686,11 @@ static func compare_cases(cases: Array[Dictionary], failures: PackedStringArray)
 	## changed words clear and the escaped sums as they were. The spigot's
 	## cases are laid over slots that hold words (LiquidParity.stale_fill
 	## uploaded first): a spawn writes all sixteen words of its slot, so
-	## the appended particles are the twin's whatever the slots held.
+	## the appended particles are the twin's whatever the slots held. Both
+	## shapes lean on an upload leaving the slots past the state's as they
+	## were, and each reads them back after its last upload
+	## (LiquidParity.stale_words: the premise; a case whose slots do not
+	## hold what was left there is a difference).
 	## Returns the cases compared, the cases run again over stale slots,
 	## those the twin's class changes that should stay or leaves that
 	## should change (the vacuity guard) and whether every solver was
@@ -681,6 +699,7 @@ static func compare_cases(cases: Array[Dictionary], failures: PackedStringArray)
 	var stale_checks := 0
 	var gaps := PackedStringArray()
 	var released := true
+	var words := LiquidConstants.PARTICLE_WORDS
 	for row in cases:
 		var case_name: String = row["name"]
 		var s: LiquidState = row["state"]
@@ -697,6 +716,10 @@ static func compare_cases(cases: Array[Dictionary], failures: PackedStringArray)
 		if stage == LiquidParticleStates.SPIGOT:
 			gpu.upload_state(LiquidParity.stale_fill(s, STALE_SEED))
 		LiquidParity.stand_at(gpu, twin)
+		if stage == LiquidParticleStates.SPIGOT:
+			var filler := LiquidParity.stale_fill(s, STALE_SEED)
+			if LiquidParity.stale_words(gpu, s.live, filler.live) != filler.particles.slice(s.live * words):
+				failures.append("case %s: the slots past `live` do not hold the filler's words after the case went up: the shape has lost its premise" % case_name)
 		LiquidParticleStates.run_twin(twin.state, stage, tick, substep, run_seed)
 		gpu.run_stage(stage, substep)
 		var difference := LiquidParity.compare(twin.state, gpu.download_state())
@@ -715,6 +738,8 @@ static func compare_cases(cases: Array[Dictionary], failures: PackedStringArray)
 			LiquidParticleStates.run_twin(left, stage, tick, substep, run_seed)
 			gpu.upload_state(LiquidParity.copy_of(s))
 			gpu.upload_state(emptied)
+			if LiquidParity.stale_words(gpu, 0, s.live) != s.particles:
+				failures.append("case %s: the slots past `live` do not hold the case's particles after the state with no particle went up: the shape has lost its premise" % case_name)
 			gpu.run_stage(stage, substep)
 			var stale := LiquidParity.compare(left, gpu.download_state())
 			stale_checks += 1
@@ -725,6 +750,69 @@ static func compare_cases(cases: Array[Dictionary], failures: PackedStringArray)
 		gpu.cleanup()
 		released = released and not gpu.available()
 	return {"compared": compared, "stale": stale_checks, "gaps": gaps, "released": released}
+
+
+static func stale_pool() -> LiquidState:
+	## The state of clause 10's whole-substep form: 8x8 with the wall ring,
+	## a pool of water two cells deep over the floor's six cells, four
+	## particles a cell (48, the upper row's 24 first), mercury in two of
+	## the upper row's cells, four particles each, and four particles of
+	## water falling above the pool; 60 particles, every one in motion or
+	## in a cell that holds others.
+	var s := L.state(8, 8)
+	var one := FixedMath.POS_ONE
+	var liquid := LiquidConstants.KIND_LIQUID
+	var spawn := LiquidConstants.SPAWN_AMOUNT_Q
+	for y: int in [5, 6]:
+		for x in range(1, 7):
+			for n in range(4):
+				L.add(s, x * one + 9000 + 14_000 * n, y * one + 11_000 + 13_000 * n, 300 * (n - 1), -200 * n, H.WATER, liquid, spawn, 600_064)
+	for x: int in [2, 4]:
+		for n in range(4):
+			L.add(s, x * one + 20_000 + 9000 * n, 5 * one + 30_000, 0, 0, H.MERCURY, liquid, spawn, 100_000)
+	for n in range(4):
+		L.add(s, (2 + n) * one + one / 2, 2 * one + one / 2, 1000 * (n - 2), 5000, H.WATER, liquid, spawn, 600_064)
+	return s
+
+
+static func compare_stale_substeps(failures: PackedStringArray) -> Dictionary:
+	## Clause 10's whole-substep form: the stale pool is uploaded with its
+	## 60 particles, then the device is stood where a twin over the first
+	## of them stands (STALE_KEPT: 37, then none), so that the others stay
+	## in the device's buffer past `live`, which is read back (the
+	## premise), and two substeps are run by run_substeps beside the twin.
+	## Every particle dispatch of a substep (the cell lists' count and
+	## scatter, stages 2, 3b, 13, 13b, 14 and 15) must keep to the
+	## particles under `live`: the state read back is the twin's. Returns
+	## the runs compared, the twin's [run, skipped] of each, one after the
+	## other, and whether the solver was released.
+	var full := stale_pool()
+	var words := LiquidConstants.PARTICLE_WORDS
+	var gpu := LiquidGpuSolver.new()
+	gpu.setup(full.width, full.height, L.props(), LiquidParityScenes.HAND_SEED)
+	if not gpu.available():
+		failures.append("the stale pool: the solver has no device after setup")
+		return {"compared": 0, "counts": [], "released": true}
+	var compared := 0
+	var counts: Array[int] = []
+	for kept in STALE_KEPT:
+		var part := LiquidParity.copy_of(full)
+		part.particles = full.particles.slice(0, kept * words)
+		part.live = kept
+		var twin := LiquidParity.twin_over(part, L.props(), LiquidParityScenes.HAND_SEED, 0)
+		gpu.upload_state(LiquidParity.copy_of(full))
+		LiquidParity.stand_at(gpu, twin)
+		if LiquidParity.stale_words(gpu, kept, full.live) != full.particles.slice(kept * words):
+			failures.append("the stale pool, %d of %d kept: the slots past `live` do not hold the pool's other particles: the shape has lost its premise" % [kept, full.live])
+		twin.run_substeps(0, 2)
+		gpu.run_substeps(0, 2)
+		var difference := LiquidParity.compare(twin.state, gpu.download_state())
+		compared += 1
+		if difference != "equal":
+			failures.append("the stale pool, %d of %d kept, two substeps: %s" % [kept, full.live, difference])
+		counts.append_array(LiquidParity.counts_of(twin))
+	gpu.cleanup()
+	return {"compared": compared, "counts": counts, "released": not gpu.available()}
 
 
 static func compare_dominant(failures: PackedStringArray) -> Dictionary:
@@ -945,6 +1033,12 @@ static func check(prepared: Dictionary) -> Dictionary:
 	for row in cases:
 		if row["stage"] == LiquidParticleStates.SPIGOT:
 			spigot_cases += 1
+	# 10, the whole-substep form: two substeps over slots that look alive past `live`.
+	var whole := compare_stale_substeps(failures)
+	var whole_checks: int = whole["compared"]
+	var whole_counts: Array = whole["counts"]
+	var whole_released: bool = whole["released"]
+	released = released and whole_released
 
 	# 11: each reader of a cell's dominant substance alone on a state whose words lie outside the table.
 	var held := compare_dominant(failures)
@@ -965,6 +1059,7 @@ static func check(prepared: Dictionary) -> Dictionary:
 		and edge_checks == LiquidEdgeStates.cases().size() and edge_checks > 0 and edge_gaps.is_empty()
 		and case_checks == cases.size() and case_checks > 0 and case_gaps.is_empty() and unmet.is_empty()
 		and stale_checks == cases.size() - spigot_cases and stale_checks > 0 and spigot_cases > 0
+		and whole_checks == STALE_KEPT.size() and whole_counts == [2, 0, 1, 1]
 		and dominant_checks == LiquidParticleStates.DOMINANT_STAGES.size() and dominant_checks > 0 and dominant_outside > 0)
 	var shown := failures.slice(0, LISTED)
 	var msg := ("expected the solver's stages %s to be the twin's in the driver's order, every scene to show what it was chosen for, "
@@ -973,18 +1068,20 @@ static func check(prepared: Dictionary) -> Dictionary:
 		+ "particles and of the capacity's %d, the solve at the sweep counts %s twice in a row to equal the twin's on %s, each of stages 8 to "
 		+ "11 and 13 to 15, the spigot's stage and a whole substep alone to equal the twin's on the %d states at the edges, each standing at its edge, each of stages 13 to 15 and the spigot's "
 		+ "alone to equal its twin class on the %d states laid for them with every one of their %d branches met, each of stages 13 to 15 to leave the state alone over the case's stale slots and the spigot's to append the twin's particles over slots that hold words, "
+		+ "two substeps over the stale pool's particles past `live` to leave the twin's state with %s of its 60 kept, the twin's [run, skipped] [2, 0] and then [1, 1], "
 		+ "each of the %d stages that read a cell's dominant substance to equal its twin class, the words held to the table, on a state whose words lie outside it, nothing logged and every "
 		+ "solver released; got the twin's stages listed %s, scene gaps %s, driver %s, not met %s, %d difference(s)%s%s, %d stage "
 		+ "comparisons, %d solves at other counts, %d edge cases (off their edge or unchanged by the twin %s), %d particle-stage cases "
 		+ "(wrongly changed or unchanged %s; branches not met on them %s; %d of the %d met on the states' first inputs as well; %d run again over stale slots, %d of the spigot's over slots that hold words), "
+		+ "%d runs of two substeps over the stale pool, the twin's [run, skipped] %s, "
 		+ "%d readers of the dominant substance on %d words outside the table, the cell "
 		+ "lists %s, logged %s, released %s") % [
 			str(LiquidDispatchPlan.SUBSTEP_STAGES), count, scenes.size(), 2 * LiquidConstants.MERGE_ABOVE,
 			LiquidGpuFrame.capacity_of(3, 3), str(JACOBI_COUNTS), str(COUNT_STATES), LiquidEdgeStates.cases().size(), cases.size(),
-			LiquidParticleStates.MUST_SEE.size(), LiquidParticleStates.DOMINANT_STAGES.size(),
+			LiquidParticleStates.MUST_SEE.size(), str(STALE_KEPT), LiquidParticleStates.DOMINANT_STAGES.size(),
 			str(listed), str(scene_gaps), str(drivers), str(unseen),
 			failures.size(), "" if failures.is_empty() else ", the first: ", "; ".join(shown), stage_checks, count_checks,
 			edge_checks, str(edge_gaps), case_checks, str(case_gaps), str(unmet), met_twice, LiquidParticleStates.MUST_SEE.size(),
-			stale_checks, spigot_cases, dominant_checks, dominant_outside, str(lists),
+			stale_checks, spigot_cases, whole_checks, str(whole_counts), dominant_checks, dominant_outside, str(lists),
 			str(logged.slice(0, LISTED)), str(released)]
 	return {"name": TEST_NAME, "pass": ok, "msg": msg, "differences": failures}

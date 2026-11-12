@@ -78,8 +78,11 @@ const D_SKIPPED_LO := 6
 const D_SKIPPED_HI := 7
 ## The spigot's mark of a substep (D_SPIGOT_MARK): its stage ran with the
 ## device's spigot on, or it refused a spawn the dispatches did not
-## cover; 0 while the stage has not run in the substep. The turn reads it
-## and clears it.
+## cover. The turn reads it and clears it, so within a call it is 0 while
+## the stage has not run in the substep. The stage run alone by the
+## harness (LiquidGpuSolver.run_stage) has no turn behind it and leaves
+## its mark until the next turn, upload or read of a fault (Task 20's fix
+## round 2, the re-review's M8).
 const MARK_RAN := 1
 const MARK_REFUSED := 2
 ## The fault's bits: the device held more particles than the dispatches
@@ -98,8 +101,10 @@ var live := 0
 var spigot_on := false
 var spigot_rate := 0
 var spigot_carry := 0
-## The twin's _woken, exactly: the CPU sets it, and a recorded call has
-## run a substep and cleared it.
+## The twin's _woken as the CPU knows it: the CPU sets it, and a recorded
+## call is taken to have run a substep and cleared it (the one exception,
+## a call a fault halted, is the header's: the verdict is then unknown
+## until a read takes both words).
 var woken := false
 ## The twin's _asleep as the CPU last read it, and whether that is still
 ## the device's: false after a call was recorded.
