@@ -54,6 +54,7 @@ static func run_tests() -> Array:
 		_test_pool_refused_spawns_wait_and_return(),
 		_test_pool_refusal_saved_and_loaded(),
 		_test_pool_refusal_hashed_and_repeats(),
+		_test_pool_held_readback_reports_the_last_apply(),
 	]
 
 
@@ -602,3 +603,38 @@ static func _test_pool_refusal_hashed_and_repeats() -> Dictionary:
 	var msg := "expected the two runs' hashes equal at the three hash points and distinct between them, the hash at tick 0 different with the waiting list emptied and with one waiting amount changed, and the hash where nothing waits to be the world's folded with the solver's; got %s and %s, emptied %d, altered %d, waiting at the end %d, the last hash %d against the plain fold %d" % [
 		str(hashes), str(again), emptied, altered, first.bridge.waiting.size(), first.state_hash(), plain]
 	return H.result("pool_refusal_hashed_and_repeats", ok, msg)
+
+
+static func _test_pool_held_readback_reports_the_last_apply() -> Dictionary:
+	## The count of spawn entries a readback reports is the last apply's,
+	## on a readback the solver holds too (rulings R108 and R31): the
+	## bridge reads it at every build to hand the refused tail again, and
+	## a held readback handed back with the count it was built with would
+	## name a tail of an apply that is no longer the last. A twin on the
+	## 4x4 ring with one water particle of 2000 at rest on the floor of
+	## cell 9: the mask wakes it, the first substep of the tick runs and
+	## leaves it asleep, and the other eleven are skipped. The last apply
+	## is said to have taken three entries (the solver's field: the scene
+	## has no room to take three and rest). The readback is built and
+	## reports 3, one readback counted. Then an apply that hands no spawn,
+	## no edit and the spigot off: it takes 0 entries and wakes nothing, so
+	## the next readback is the held one, the same object, none counted,
+	## and it reports 0. Break: leave the count on the held readback as it
+	## was built (3: the bridge would hand a tail again that was taken).
+	var solver := LiquidTwinSolver.new()
+	solver.setup(4, 4, L.props(), 42)
+	solver.set_obstacles(_world().mask)
+	_lay(solver.state, 9, 1, DROP, 1000)
+	solver.run_substeps(0, SUBSTEPS)
+	solver.set("_spawns_taken", 3)
+	var built := solver.readback()
+	var first: Array[int] = [built.spawns_taken, solver.readbacks_run(), solver.substeps_run(), solver.substeps_skipped()]
+	var no_spawns: Array[Dictionary] = []
+	var off := {"on": false, "x_q": 0, "y_q": 0, "vel_x_q": 0, "vel_y_q": 0, "substance": 0, "rate_q": 0}
+	solver.apply(LiquidEdits.new(), no_spawns, off, 1)
+	var held := solver.readback()
+	var second: Array[int] = [held.spawns_taken, solver.readbacks_run(), 1 if held == built else 0, held.live]
+	var ok := first == [3, 1, 1, 11] and second == [0, 1, 1, 1]
+	var msg := "expected [spawns taken, readbacks built, substeps run, skipped] = [3, 1, 1, 11] of the readback built at rest and [spawns taken, readbacks built, the same readback, live] = [0, 1, 1, 1] of the held one after an apply that handed no spawn; got %s and %s" % [
+		str(first), str(second)]
+	return H.result("pool_held_readback_reports_the_last_apply", ok, msg)
