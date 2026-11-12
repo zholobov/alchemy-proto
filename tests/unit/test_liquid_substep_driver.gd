@@ -26,6 +26,7 @@ static func run_tests() -> Array:
 		_test_lives_of_call(),
 		_test_skips_call_only_when_known_asleep(),
 		_test_words_up_and_back(),
+		_test_cover_and_event(),
 	]
 
 
@@ -319,3 +320,76 @@ static func _test_words_up_and_back() -> Dictionary:
 		str(expected_faults), str(words_fresh), str(asleep.upload_words()), str(both.upload_words()), str(mirror), none, str(read),
 		str(wakes), str(counts), str(faults), str(marks)]
 	return H.result("driver_words_up_and_back", ok, msg)
+
+
+static func _test_cover_and_event() -> Dictionary:
+	## What an apply leaves the driver (plan Task 21b; ruling R120 (2) and
+	## the re-review of Task 20's third observation). After an apply the
+	## live count is the device's to know: the driver holds a cover, a
+	## count never below it, and says so (live_is_cover), until a read
+	## gives it the count. From a state of 61 particles with the scenes'
+	## spigot on (524_288 a tick, one particle a substep):
+	##   - cover(109): live 109, a cover; a call of two substeps then
+	##     moves it on by the law as it moves a count, to 111, and it is
+	##     still a cover: what the call's dispatches cover is the cover and
+	##     the spawns;
+	##   - take_live(70), a readback's count: live 70 and no cover;
+	##   - cover(109) again and take_scalars(64, ...), the scalars read
+	##     back: live 64 and no cover; cover(109) and take_state, an
+	##     upload: the state's 61 and no cover.
+	## apply_recorded(): an apply was dispatched, and a merge or a split
+	## may have woken the device, so the verdict is unknown until the
+	## words are read (skips_call is false on a driver that was known
+	## asleep), and the wake the CPU holds stays as the CPU set it.
+	## take_event(on, rate): the spigot's `on` and rate become the
+	## event's, the two words of an event the spawn law reads; the carry
+	## is the solver's own and stays: an event that is off at rate 7 over
+	## a driver on at 524_288 with a carry of 8 leaves [off, 7, 8], and the
+	## call of two then appends nothing. Break: let a count taken from the
+	## device stay marked a cover (live_count() would read the device at
+	## every call), let the law's step clear the mark, keep the verdict
+	## known across an apply (a pool a split woke is slept through on the
+	## CPU), or let an event move the carry.
+	var got: Array[int] = []
+	var drv := LiquidSubstepDriver.new()
+	drv.take_state(_pouring(524_288, 0), false, false)
+	drv.live = 61
+	got.append_array([drv.live, 1 if drv.live_is_cover else 0])
+	drv.cover(109)
+	got.append_array([drv.live, 1 if drv.live_is_cover else 0])
+	drv.call_recorded(2)
+	got.append_array([drv.live, 1 if drv.live_is_cover else 0])
+	drv.take_live(70)
+	got.append_array([drv.live, 1 if drv.live_is_cover else 0])
+	drv.cover(109)
+	drv.take_scalars(64, true, 524_288, 4)
+	got.append_array([drv.live, 1 if drv.live_is_cover else 0])
+	drv.cover(109)
+	var state := _pouring(524_288, 0)
+	for _n in range(61):
+		L.add(state, FixedMath.POS_ONE + 100, FixedMath.POS_ONE + 100, 0, 0, H.WATER, LiquidConstants.KIND_LIQUID, 1000, 0)
+	drv.take_state(state, false, false)
+	got.append_array([drv.live, 1 if drv.live_is_cover else 0])
+	var resting := LiquidSubstepDriver.new()
+	var off_state := _pouring(524_288, 8)
+	off_state.spigot["on"] = false
+	resting.take_state(off_state, true, false)
+	var verdicts: Array[bool] = [resting.skips_call(true)]
+	resting.wake()
+	resting.apply_recorded()
+	verdicts.append_array([resting.skips_call(true), resting.asleep_known, resting.woken])
+	resting.take_verdict(true)
+	resting.woken = false
+	verdicts.append(resting.skips_call(true))
+	var event := LiquidSubstepDriver.new()
+	event.take_state(_pouring(524_288, 8), false, false)
+	event.take_event(false, 7)
+	var words: Array[int] = [1 if event.spigot_on else 0, event.spigot_rate, event.spigot_carry]
+	words.append_array(event.lives_of_call(2))
+	event.take_event(true, 524_288)
+	words.append_array([1 if event.spigot_on else 0, event.spigot_rate, event.spigot_carry])
+	var ok := (got == [61, 0, 109, 1, 111, 1, 70, 0, 64, 0, 61, 0] and verdicts == [true, false, false, true, true]
+		and words == [0, 7, 8, 0, 0, 1, 524_288, 8])
+	var msg := "expected [live, a cover] at the state's count, after cover(109), a call of two, take_live(70), the scalars read back and an upload = [61, 0, 109, 1, 111, 1, 70, 0, 64, 0, 61, 0]; skips_call on a driver known asleep, then after a wake and an apply recorded [skips, the verdict known, woken], then with the verdict read again = [true, false, false, true, true]; and [on, rate, carry] after an event off at 7, the two counts of a call of two, and after an event on at 524288 = [0, 7, 8, 0, 0, 1, 524288, 8]; got %s, %s, %s" % [
+		str(got), str(verdicts), str(words)]
+	return H.result("driver_cover_and_event", ok, msg)

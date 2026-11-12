@@ -481,12 +481,15 @@ static func _test_pool_spigot_cut_to_the_pools_room() -> Dictionary:
 	return H.result("pool_spigot_cut_to_the_pools_room", rows == expected, msg)
 
 
-static func _refusal_scene() -> CellTick:
-	## The refusal's scene: the 4x4 tick with 124 water particles of DROP
-	## at rest in cell 9, 124 in cell 10 (248_000 a cell, each at the
-	## ambient energy of its amount) and two dead particles (amount 0) in
-	## cell 9, 250 slots in use; and ten liquid paint events into cell 9 at
-	## tick 0, of PAINT + k.
+static func refusal_scene() -> CellTick:
+	## The refusal's scene (not private, nor the two scenes below: the GPU
+	## parity of the boundary,
+	## tests/integration/liquids/test_liquid_parity_boundary.gd, runs them
+	## on the device beside the twin): the 4x4 tick with 124 water
+	## particles of DROP at rest in cell 9, 124 in cell 10 (248_000 a cell,
+	## each at the ambient energy of its amount) and two dead particles
+	## (amount 0) in cell 9, 250 slots in use; and ten liquid paint events
+	## into cell 9 at tick 0, of PAINT + k.
 	var t := _tick()
 	var twin := t.solver as LiquidTwinSolver
 	var energy := t.world.ambient_energy_of(DROP, H.WATER, t.props)
@@ -526,7 +529,7 @@ static func _test_pool_refused_spawns_wait_and_return() -> Dictionary:
 	## count. It stays handed, the bridge keeps the entries the pool may
 	## have refused, the next readback says how many were taken, and the
 	## refused tail is handed again as requests of the new tick. The
-	## refusal's scene (_refusal_scene), 256 slots:
+	## refusal's scene (refusal_scene), 256 slots:
 	## tick 0. The build's readback counts 250 slots in use (248 live and
 	##   two dead) and enters water 248 * 2000 = 496_000. The ten paints
 	##   are ten requests into cell 9, 100_045 in all, in the canonical
@@ -555,7 +558,7 @@ static func _test_pool_refused_spawns_wait_and_return() -> Dictionary:
 	## the 20_017), hand the whole waiting list again (the paints of 10_006
 	## and 10_007 enter twice: 616_058), or keep waiting entries the pool
 	## took for sure.
-	var t := _refusal_scene()
+	var t := refusal_scene()
 	var books := PackedStringArray()
 	var rows := []
 	var at := L.tick_booked(t, L.scene_point(t), books)
@@ -595,7 +598,7 @@ static func _test_pool_refusal_saved_and_loaded() -> Dictionary:
 	## is changed after the load. Break: leave waiting out of the bridge's
 	## save, or spawns_taken out of the solver's, return the waiting list
 	## itself from save or keep the data's entries at the load.
-	var t := _refusal_scene()
+	var t := refusal_scene()
 	var books := PackedStringArray()
 	var point := L.tick_booked(t, L.scene_point(t), books)
 	var saved_hash := t.state_hash()
@@ -664,8 +667,8 @@ static func _test_pool_refusal_hashed_and_repeats() -> Dictionary:
 	## differ in what waits hash alike), leave one of an entry's five words
 	## or waiting_first out of the fold, or fold a count for an empty list
 	## (every golden hash moves).
-	var first := _refusal_scene()
-	var second := _refusal_scene()
+	var first := refusal_scene()
+	var second := refusal_scene()
 	var hashes: Array[int] = []
 	var again: Array[int] = []
 	var emptied := 0
@@ -898,7 +901,7 @@ static func _test_pool_request_above_a_cell_waits_in_parts() -> Dictionary:
 	return H.result("pool_request_above_a_cell_waits_in_parts", ok, msg)
 
 
-static func _tail_scene() -> CellTick:
+static func tail_scene() -> CellTick:
 	## The waiting tail's scene: the open 4x4 tick with the pool exactly
 	## full of water particles of DROP at their ambient energy, seventeen in
 	## cell 0, sixteen in each of cells 1 to 14 and fifteen in cell 15: 17
@@ -928,7 +931,7 @@ static func _test_pool_tail_waits_tick_after_tick() -> Dictionary:
 	## A tail that is refused again and again (ruling R108; Task 21a's fix
 	## round 1, the review's M3): an entry waits tick after tick, behind
 	## newer ones that sort before it, until the pool has room, and the
-	## books hold at every hash point. The tail's scene (_tail_scene): the
+	## books hold at every hash point. The tail's scene (tail_scene): the
 	## pool exactly full, 256 * 2000 = 512_000 of water, and no substep is
 	## run, so the pool stays as each boundary leaves it. Every apply's
 	## merge joins one pair of cell 0's seventeen and its last compaction
@@ -964,7 +967,7 @@ static func _test_pool_tail_waits_tick_after_tick() -> Dictionary:
 	## only the entries behind the count when the count is waiting_first
 	## (the tail is dropped at tick 2), or let a newer request overtake the
 	## count (the 7000 is taken for the 4001).
-	var t := _tail_scene()
+	var t := tail_scene()
 	var books := PackedStringArray()
 	var point := L.scene_point(t)
 	var rows := []
@@ -995,7 +998,7 @@ static func _test_pool_tail_waits_tick_after_tick() -> Dictionary:
 	return H.result("pool_tail_waits_tick_after_tick", ok, msg)
 
 
-static func _mixed_scene() -> CellTick:
+static func mixed_scene() -> CellTick:
 	## The spawns, the splits and the spigot of one tick together at a pool
 	## near its bound: the 4x4 ring tick with 122 water particles of DROP
 	## in cell 9 and 122 in cell 10, two dead particles in cell 9 and two
@@ -1022,7 +1025,7 @@ static func _test_pool_room_floor_at_zero() -> Dictionary:
 	## 21a's fix round 1, the review's M4): LiquidBridge.pool_room() is
 	## max(0, capacity - readback.live - the tick's entries - 3 * cells),
 	## and the figure under the max goes below 0 as soon as fewer slots are
-	## free than the reserve. The mixed scene (_mixed_scene), 248 slots in
+	## free than the reserve. The mixed scene (mixed_scene), 248 slots in
 	## use. After a build alone, no request yet: 256 - 248 - 0 - 48 = -40,
 	## and pool_room() is 0. Then the scene's ticks.
 	## tick 0. The ten paints are ten entries: 256 - 248 - 10 - 48 = -50,
@@ -1040,7 +1043,7 @@ static func _test_pool_room_floor_at_zero() -> Dictionary:
 	## the floor out (a negative room reaches rate_within, whose assert
 	## stops the tick), or count a merge's dead slot as free (tick 0 ends
 	## past the pool).
-	var bare := _mixed_scene()
+	var bare := mixed_scene()
 	_build(bare)
 	var floor_alone := bare.bridge.pool_room()
 	var raw_alone := POOL - bare.bridge.readback.live - (LiquidConstants.SPLIT_BELOW - 1) * 16
@@ -1048,7 +1051,7 @@ static func _test_pool_room_floor_at_zero() -> Dictionary:
 	var books := PackedStringArray()
 	var most := 0
 	if floor_alone == 0:
-		var t := _mixed_scene()
+		var t := mixed_scene()
 		var twin := t.solver as LiquidTwinSolver
 		var point := L.scene_point(t)
 		for k in range(6):

@@ -38,6 +38,8 @@ const TEST_SCRIPTS: Array[String] = [
 	"res://tests/integration/liquids/test_liquid_parity_tick.gd",
 	"res://tests/integration/liquids/test_liquid_gpu_driver.gd",
 	"res://tests/integration/liquids/test_liquid_parity_readback.gd",
+	"res://tests/integration/liquids/test_liquid_parity_apply.gd",
+	"res://tests/integration/liquids/test_liquid_parity_boundary.gd",
 ]
 
 

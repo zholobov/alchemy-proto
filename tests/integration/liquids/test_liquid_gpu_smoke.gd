@@ -50,10 +50,10 @@ extends RefCounted
 ## The loud part: each failure is an error the engine logs (the run prints
 ## them: they are the test's own) and a neutral return, counted line by
 ## line.
-## 9. The methods that are not built yet (apply and layer_bytes; the
-##    readback is built since plan Task 21a and has its own parity) are
-##    the base class's error with a device, one line each, never a
-##    silent default.
+## 9. The method that is not built yet (layer_bytes; the readback is
+##    built since plan Task 21a and the apply since Task 21b, each with
+##    a parity of its own) is the base class's error with a device, one
+##    line, never a silent default.
 ##    And the three that are built refuse loudly what they cannot run
 ##    (plan Tasks 18 to 20): run_stage of a name that is no stage and of
 ##    a substep index that is negative, run_substeps with a negative
@@ -179,7 +179,7 @@ const NESTED_INCLUDE := "res://tests/unit/shader_fixtures/nested_include.glslinc
 ## The texts with no source in them: each splices to the empty text.
 const EMPTY_STAGES: PackedStringArray = ["", "#[compute]"]
 ## The methods that are not built yet, in the order the test calls them.
-const UNBUILT: PackedStringArray = ["apply", "layer_bytes"]
+const UNBUILT: PackedStringArray = ["layer_bytes"]
 ## The solver's member that holds its frame, and the frame's that hold the
 ## device and the buffers: clauses 7 and 11 reach behind the solver
 ## through them.
@@ -334,13 +334,10 @@ static func _good_stage_runs(rd: RenderingDevice) -> String:
 
 
 static func _unbuilt_are_loud(gpu: LiquidGpuSolver, counter: ErrorCounter) -> String:
-	## Clause 9: "ok" when each of the two unbuilt methods, called on a
-	## solver with a device, logs the base class's error, one line each in
-	## the order called, and returns the base's neutral value; else what
-	## was logged.
-	var no_spawns: Array[Dictionary] = []
+	## Clause 9: "ok" when the unbuilt method, called on a solver with a
+	## device, logs the base class's error, one line, and returns the
+	## base's neutral value; else what was logged.
 	var from := counter.count()
-	gpu.apply(LiquidEdits.new(), no_spawns, {}, 0)
 	var neutral := gpu.layer_bytes().is_empty()
 	var said := counter.logged(from)
 	var named := said.size() == UNBUILT.size()

@@ -1,15 +1,15 @@
 class_name LiquidDispatchPlan
 extends RefCounted
-## The GPU solver's dispatch plan (liquids design 2026-11-02, sections 6.1,
-## 6.3, 6.4, 6.7, 7.2 and 13; exact S1 and S2; plan Tasks 18 to 21a, and
-## Task 18's fix round 1 of 2026-11-11, when the plan left
+## The GPU solver's dispatch plan (liquids design 2026-11-02, sections 3,
+## 6.1, 6.3, 6.4, 6.7, 7.2, 7.3 and 13; exact S1 and S2; plan Tasks 18 to
+## 21b, and Task 18's fix round 1 of 2026-11-11, when the plan left
 ## liquid_gpu_solver.gd for a file of its own): which stage files there
 ## are, which stages a substep runs and in what order, the dispatches each
 ## stage is made of, the dispatches of a whole substep, of a call's
-## opening and of the boundary's readback, and the workgroups each
-## dispatch covers. Static and without a
-## device: LiquidGpuSolver records what this class lists, and the unit
-## suite reads it headless (tests/unit/test_liquid_dispatch_plan.gd).
+## opening, of the boundary's readback and of the boundary's apply, and
+## the workgroups each dispatch covers. Static and without a device:
+## LiquidGpuSolver and LiquidGpuApply record what this class lists, and the
+## unit suite reads it headless (tests/unit/test_liquid_dispatch_plan.gd).
 ##
 ## A stage file is res://src/shaders/liquids/<name>.glsl (STAGE_FILES),
 ## compiled once at the solver's setup. A stage of the substep in the
@@ -92,31 +92,74 @@ extends RefCounted
 ##                       the sums, two parts over the grid's rows: a row's
 ##                       entries counted, then written from the place the
 ##                       rows above leave.
-## readback_rows is their eight dispatches. A boundary stage runs whatever
-## the driver's verdict: it does not ask idle(), and the unit suite holds
-## that to the files named here.
+## readback_rows is their eight dispatches (READBACK_FILES).
+## and five more the boundary's apply (plan Task 21b; APPLY_FILES), the
+## twin's LiqApply, LiqCompact, LiqSpawn and LiqMergeSplit:
+##   liq_apply            LiqApply, the edits of one batch: an edited cell
+##                        an invocation, which walks the cell's rows in the
+##                        order they run (LiquidApplyLayout.pack_edits);
+##   liq_compact_scan     LiqCompact's prefix sum, three parts: the blocks'
+##                        counts zeroed, the survivors counted by block (an
+##                        atomic add), and a serial walk that turns the
+##                        counts into the blocks' starts and moves `live`;
+##   liq_compact_scatter  LiqCompact's move, two parts: each survivor
+##                        gathered at its new index in a buffer of its own
+##                        (`moved`), then copied back;
+##   liq_spawn            LiqSpawn.run on the entries the CPU expanded, two
+##                        parts: a serial step that takes as many entries
+##                        as the pool has free slots, moves `live` and
+##                        stores the count taken, then an entry an
+##                        invocation, each writing its particle;
+##   liq_merge_split      LiqMergeSplit, three parts: a cell an invocation
+##                        merges or counts the splits it is due, a serial
+##                        walk sums the splits before each cell and moves
+##                        `live`, and a cell an invocation splits into the
+##                        slots the sums give it.
+## An apply is, in the twin's order: the opening check (OPEN); when it
+## carries edits the cell lists and liq_apply, once a batch (APPLY_EDITS);
+## then APPLY_STAGES, the compaction, the spawns, the cell lists, the
+## merge and split, the compaction again (LiquidGpuApply records them, each
+## over the cover LiquidApplyLayout.covers gives it). A boundary stage runs
+## whatever the driver's verdict: it asks neither idle() nor sleeps(), and
+## the unit suite holds that to BOUNDARY_FILES, the readback's and the
+## apply's. The apply's stages begin with the test of the fault alone,
+## halted() (liquid_apply.glslinc): an apply runs whole or not at all. The
+## cell lists an apply runs are the substep's own two files, recorded with
+## the push block's skip_enabled at 0, as the parity harness's single
+## stages are: a dispatch that may not be slept through.
 ## A substep is substep_rows: the spigot's dispatch when the spigot is on,
 ## the stages of SUBSTEP_STAGES, the turn. A dispatch covers the nodes of
 ## the grid (OVER_NODES: 16 by 16 per group over (width + 1) by (height +
 ## 1), a node owning the u face, the v face and the cell of its
 ## coordinates where they exist), the particle slots in use
 ## (OVER_PARTICLES: 64 per group over the slots the CPU counts for the
-## substep), the entries of cell_start (OVER_ENTRIES: 64 per group over
-## cell_count + 1; a stage that works a cell an invocation is dispatched
-## over them too), the rows of the grid (OVER_ROWS: 64 per group over the
-## height) or is one group (OVER_ONE: a serial walk, by the one
-## invocation of a file whose local size is 1 or by the first of a group
-## of 64).
+## substep, or the cover it holds for a part of an apply), the entries of
+## cell_start (OVER_ENTRIES: 64 per group over cell_count + 1; a stage that
+## works a cell an invocation is dispatched over them too, and so are the
+## compaction's block words, which are fewer), the rows of the grid
+## (OVER_ROWS: 64 per group over the height), the items of a list the CPU
+## handed (OVER_ITEMS: 64 per group over their count, the edited cells of
+## a batch or the spawn entries) or is one group (OVER_ONE: a serial walk,
+## by the one invocation of a file whose local size is 1 or by the first
+## of a group of 64).
 
 ## The stage files, each compiled once at setup.
 const STAGE_FILES: PackedStringArray = ["liq_clear", "liq_cell_lists", "liq_cell_sort", "liq_p2g", "liq_normalise", "liq_wall_zero",
 	"liq_save_vel", "liq_gravity", "liq_divergence", "liq_jacobi", "liq_gradient", "liq_extrapolate", "liq_viscosity",
 	"liq_g2p", "liq_advect", "liq_surface", "liq_spigot", "liq_turn",
-	"liq_merge_scatter", "liq_merge_compact", "liq_velocity_field", "liq_merge_escaped"]
-## The stage files of the tick boundary (the readback's: plan Task 21a).
-## A boundary stage runs whatever the driver's words hold: it holds no
-## test of idle(), where every stage of a substep begins with one.
-const BOUNDARY_FILES: PackedStringArray = ["liq_merge_scatter", "liq_merge_compact", "liq_velocity_field", "liq_merge_escaped"]
+	"liq_merge_scatter", "liq_merge_compact", "liq_velocity_field", "liq_merge_escaped",
+	"liq_apply", "liq_compact_scan", "liq_compact_scatter", "liq_spawn", "liq_merge_split"]
+## The stage files of the boundary's readback (plan Task 21a) and of its
+## apply (plan Task 21b), and the two together, the stage files of the
+## tick boundary. A boundary stage runs whatever the driver's verdict: it
+## holds no test of idle() and no read of sleeps(), where every stage of a
+## substep begins with the first. A readback stage reads the readback
+## buffer's include and is not halted by a fault, which it reports; an
+## apply stage reads the apply's include and begins with the fault's test.
+const READBACK_FILES: PackedStringArray = ["liq_merge_scatter", "liq_merge_compact", "liq_velocity_field", "liq_merge_escaped"]
+const APPLY_FILES: PackedStringArray = ["liq_apply", "liq_compact_scan", "liq_compact_scatter", "liq_spawn", "liq_merge_split"]
+const BOUNDARY_FILES: PackedStringArray = ["liq_merge_scatter", "liq_merge_compact", "liq_velocity_field", "liq_merge_escaped",
+	"liq_apply", "liq_compact_scan", "liq_compact_scatter", "liq_spawn", "liq_merge_split"]
 ## The stages of a substep, stages 1 to 15 with 3b, 3c and 13b, by the
 ## name of the twin's class each must equal, in the twin's order
 ## (LiquidTwinSolver._run_substep, after the spigot's stage).
@@ -131,6 +174,20 @@ const SUBSTEP_STAGES: PackedStringArray = ["liq_clear", "liq_cell_lists", "liq_p
 const SPIGOT := "liq_spigot"
 const TURN := "liq_turn"
 const OPEN := "liq_open"
+## The stages of the boundary's apply by the names dispatches_of takes,
+## each the twin's class it must equal: the edits of one batch (LiqApply),
+## the compaction (LiqCompact), the spawns (LiqSpawn) and the merge and
+## split (LiqMergeSplit).
+const APPLY := "liq_apply"
+const COMPACT := "liq_compact"
+const SPAWN := "liq_spawn"
+const MERGE_SPLIT := "liq_merge_split"
+## An apply after its opening check, in the twin's order
+## (LiquidTwinSolver.apply): APPLY_EDITS when it carries an edit, the cell
+## lists the edits walk and then the edits, once a batch; then
+## APPLY_STAGES, whatever it carries.
+const APPLY_EDITS: PackedStringArray = ["liq_cell_lists", "liq_apply"]
+const APPLY_STAGES: PackedStringArray = ["liq_compact", "liq_spawn", "liq_cell_lists", "liq_merge_split", "liq_compact"]
 ## The local sizes of the stages' workgroups: a grid stage's group is
 ## GRID_GROUP by GRID_GROUP, a stage over particles or entries has
 ## LINE_GROUP in a row.
@@ -138,12 +195,13 @@ const GRID_GROUP := 16
 const LINE_GROUP := 64
 ## What a dispatch covers (dispatches_of, readback_rows): the nodes of
 ## the grid, the particle slots in use, the entries of cell_start, one
-## group, or the rows of the grid.
+## group, the rows of the grid, or the items of a list the CPU handed.
 const OVER_NODES := 0
 const OVER_PARTICLES := 1
 const OVER_ENTRIES := 2
 const OVER_ONE := 3
 const OVER_ROWS := 4
+const OVER_ITEMS := 5
 ## The most parts a stage file holds.
 const PARTS := 4
 ## Which of a stage file's uniform sets a dispatch runs on: the one the
@@ -170,7 +228,13 @@ static func dispatches_of(stage_name: String) -> Array[Array]:
 	## by one invocation, the particles scattered), and liq_cell_sort,
 	## every run put in order. The pressure solve is jacobi_rows at
 	## JACOBI_ITERATIONS; the extrapolation is its two passes and the
-	## viscosity its copy and its update.
+	## viscosity its copy and its update. And the apply's four (APPLY,
+	## COMPACT, SPAWN, MERGE_SPLIT): the edits of a batch over its items;
+	## the compaction, the three parts of liq_compact_scan (the block
+	## words zeroed, the survivors counted over the particles, the serial
+	## walk) and the two of liq_compact_scatter over the particles; the
+	## spawns, the serial step and then the entries; the merge and split
+	## over the cells with the serial sum between its two passes.
 	var rows: Array[Array] = []
 	match stage_name:
 		"liq_clear":
@@ -221,6 +285,17 @@ static func dispatches_of(stage_name: String) -> Array[Array]:
 			rows = [["liq_turn", 0, OVER_ONE, SET_DECLARED]]
 		TURN:
 			rows = [["liq_turn", 1, OVER_ONE, SET_DECLARED]]
+		APPLY:
+			rows = [["liq_apply", 0, OVER_ITEMS, SET_DECLARED]]
+		COMPACT:
+			rows = [["liq_compact_scan", 0, OVER_ENTRIES, SET_DECLARED], ["liq_compact_scan", 1, OVER_PARTICLES, SET_DECLARED],
+				["liq_compact_scan", 2, OVER_ONE, SET_DECLARED], ["liq_compact_scatter", 0, OVER_PARTICLES, SET_DECLARED],
+				["liq_compact_scatter", 1, OVER_PARTICLES, SET_DECLARED]]
+		SPAWN:
+			rows = [["liq_spawn", 0, OVER_ONE, SET_DECLARED], ["liq_spawn", 1, OVER_ITEMS, SET_DECLARED]]
+		MERGE_SPLIT:
+			rows = [["liq_merge_split", 0, OVER_ENTRIES, SET_DECLARED], ["liq_merge_split", 1, OVER_ONE, SET_DECLARED],
+				["liq_merge_split", 2, OVER_ENTRIES, SET_DECLARED]]
 	return rows
 
 
@@ -276,17 +351,18 @@ static func jacobi_rows(iterations: int) -> Array[Array]:
 
 static func groups_of(over: int, width: int, height: int, live: int) -> PackedInt32Array:
 	## The workgroups [x, y] of a dispatch that covers `over` on a width by
-	## height grid with `live` particle slots in use: the nodes in groups
-	## of GRID_GROUP by GRID_GROUP over (width + 1) by (height + 1), the
-	## particles, the cells + 1 entries of cell_start and the rows of the
-	## grid in rows of LINE_GROUP, each count rounded up to whole groups,
-	## and one group for a serial walk. Never fewer than one group (the
-	## device refuses a dispatch of none): a stage's invocations past the
-	## last node, particle, entry or row return at once.
+	## height grid with `live` particle slots in use, or `live` items for a
+	## dispatch over a handed list: the nodes in groups of GRID_GROUP by
+	## GRID_GROUP over (width + 1) by (height + 1), the particles, the
+	## items, the cells + 1 entries of cell_start and the rows of the grid
+	## in rows of LINE_GROUP, each count rounded up to whole groups, and
+	## one group for a serial walk. Never fewer than one group (the device
+	## refuses a dispatch of none): a stage's invocations past the last
+	## node, particle, item, entry or row return at once.
 	match over:
 		OVER_NODES:
 			return PackedInt32Array([(width + GRID_GROUP) / GRID_GROUP, (height + GRID_GROUP) / GRID_GROUP])
-		OVER_PARTICLES:
+		OVER_PARTICLES, OVER_ITEMS:
 			return PackedInt32Array([maxi(1, (live + LINE_GROUP - 1) / LINE_GROUP), 1])
 		OVER_ENTRIES:
 			return PackedInt32Array([(width * height + LINE_GROUP) / LINE_GROUP, 1])

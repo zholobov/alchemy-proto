@@ -96,7 +96,7 @@ extends RefCounted
 ## rows (buffer_rows), never every buffer the frame holds.
 ##
 ## The buffers that are no state (non_state_rows; exact S5: sized once).
-## Four buffers beside the state's. u_src and v_src, a word per u face
+## Nine buffers beside the state's. u_src and v_src, a word per u face
 ## and per v face: the copies of the two lattices that the twin's
 ## viscosity takes before it writes a face (LiqViscosity.run's
 ## duplicates), which a stage can only keep in a buffer; the stage that
@@ -110,7 +110,10 @@ extends RefCounted
 ## header with the driver's words, the merge's slots, the velocity field
 ## and the two lists), which the solver reads with one call a tick
 ## (read_bytes; ruling R88: a read call costs about as much whatever its
-## size). No LiquidState array has their names: write_state and
+## size). And the five of the boundary's apply (LiquidApplyLayout, plan
+## Task 21b): `edits` and `spawns`, which the apply writes before it
+## records, and `compaction`, `moved` and `splits`, the scratch of its
+## stages. No LiquidState array has their names: write_state and
 ## read_state do not touch them and the parity harness does not compare
 ## them.
 ##
@@ -318,14 +321,19 @@ static func non_state_rows(width: int, height: int) -> Array[Array]:
 	## them writes every word of first; the substep driver's words
 	## (LiquidSubstepDriver.WORDS), which the solver writes and reads; and
 	## the readback buffer (LiquidReadbackLayout.buffer_words), which the
-	## boundary's stages pack and the solver reads once a tick. Never part
-	## of a state going up or coming back, and never compared.
-	return [
+	## boundary's stages pack and the solver reads once a tick; and the
+	## five buffers of the boundary's apply (LiquidApplyLayout.rows: the
+	## edits and the spawn entries the CPU hands, and the scratch of the
+	## compaction and of the splits). Never part of a state going up or
+	## coming back, and never compared.
+	var rows: Array[Array] = [
 		["u_src", (width + 1) * height],
 		["v_src", width * (height + 1)],
 		[DRIVER, LiquidSubstepDriver.WORDS],
 		[READBACK, LiquidReadbackLayout.buffer_words(width, height)],
 	]
+	rows.append_array(LiquidApplyLayout.rows(width, height))
+	return rows
 
 
 static func used_words(array_name: String, words: int, live: int, listed: int) -> int:
@@ -612,10 +620,11 @@ func record(row: Array, blocks: Array[PackedByteArray], covered: int) -> void:
 	## a compute list of its own: the stage file's pipeline, its uniform
 	## set, the declared one or the exchanged one as the row says, the push
 	## block of the row's part among its substep's blocks (blocks_of), and
-	## the groups of what the row covers, the particle slots being
-	## `covered`, the count the blocks were made with. The gate: a submit
-	## that is still out is waited for first (the device takes no dispatch
-	## between a submit and its wait).
+	## the groups of what the row covers, `covered` being the particle
+	## slots a row over the particles covers (the count the blocks were
+	## made with) and the items of a row over a handed list. The gate: a
+	## submit that is still out is waited for first (the device takes no
+	## dispatch between a submit and its wait).
 	settle()
 	var file_name: String = row[0]
 	var part: int = row[1]
@@ -665,6 +674,11 @@ func grid_width() -> int:
 func grid_height() -> int:
 	## The grid's height in cells; 0 before setup.
 	return _height
+
+
+func substance_ids() -> int:
+	## The substance ids of the table, the state's sub_cap; 0 before setup.
+	return _sub_cap
 
 
 func particle_slots() -> int:

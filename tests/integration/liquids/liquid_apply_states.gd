@@ -1,0 +1,874 @@
+class_name LiquidApplyStates
+extends RefCounted
+## The states the stages of the boundary's apply are judged on, each
+## alone against the twin's stage (liquids design 2026-11-02, sections 3
+## step 4, 5 and 7.3; rulings R75 to R79, R91, R108 and R120; plan Task
+## 21b). Not a test: no test_ prefix. The windowed parity
+## (test_liquid_parity_apply.gd) runs the device's stage on each and the
+## twin's beside it; tests/unit/test_liquid_apply_pack.gd proves the
+## fixture headless: every state is one the solver takes and the twin
+## runs without stopping, the cases together meet what they were laid for
+## (MUST_SEE over tally), and the device's forms in GDScript
+## (LiquidApplyPack) equal the twin on each. The twin's laws themselves
+## are derived by hand in tests/unit/test_liquid_boundary.gd; no figure of
+## a law is pinned again here.
+##
+## A case is {"name", "stage": the stage of the apply it runs
+## (LiquidDispatchPlan's APPLY, COMPACT, SPAWN, MERGE_SPLIT) or WHOLE for a
+## whole apply, "state": the state it starts from, "edits", "spawns",
+## "tick", "seed"}. The edits' and the merge and split's cases hold the
+## cell lists of their particles (LiqCellLists, the stage that runs just
+## before each in an apply). The edits (design 7.3):
+##   edits_each_kind         a cell with every kind of edit, queued out of
+##                           order: a remove whose shares leave a
+##                           remainder of one quantum, a scale of a solute
+##                           held in either slot, an add that lands in a
+##                           held slot, claims an empty first slot and an
+##                           empty second one and leaves a remainder, and
+##                           an energy, shared among the live particles of
+##                           two substances and two kinds with a dead one
+##                           in the run, and a particle of the remove's
+##                           substance and another kind, which the remove
+##                           and the add pass over; a second cell with two
+##                           adds and an energy;
+##   edits_removes_kill      a remove of a key's whole amount (three
+##                           sediment grains die, their energy and solute
+##                           amounts with them), an energy for what is
+##                           left, and a remove of nothing;
+##   edits_one_key_twice     two removes of one key in a cell, each with
+##                           the key's whole amount as its total: the
+##                           second finds less, and its remainder kills a
+##                           particle and takes from the next;
+##   edits_energy_wide       an energy past a word shared among six
+##                           particles; a cell whose every fine mass is 0
+##                           (the lowest takes all); a cell of dead
+##                           particles alone with an energy of 0;
+##   edits_two_batches       on a 2x2 grid, twenty rows where a batch has
+##                           room for sixteen: twelve scales of one cell,
+##                           by ratios above and below 1, a remove, an
+##                           add and four energies, and two edits of
+##                           another cell;
+##   edits_crowded           a cell that holds a 16x16 grid's whole pool,
+##                           4096 particles of a cell each: an add whose
+##                           total of amounts is 2^32 and an energy past a
+##                           word whose total of fine masses is 2^42.
+## The compaction, each on 4x4 with particles whose every word tells its
+## index: compact_dead_first, compact_dead_last, compact_dead_run (a
+## hundred dead in a row, across a block and a half), compact_none_dead,
+## compact_all_dead, compact_alternate (a full pool, every second one
+## dead) and compact_empty.
+## The spawns: spawn_into_empty (a request of two and a half cells, three
+## entries; a second request of its cell, whose rank goes on; a sediment
+## grain of a cell; a quantum of mercury), spawn_one_slot (three entries
+## at a pool with one free slot), spawn_full_pool (two at none),
+## spawn_wide_draws (a tick and a run seed past a word) and spawn_none.
+## The merge and split:
+##   merge_blocked           a cell of seventeen with no pair by amount
+##                           (two of 70_000 pass the spawn amount), one of
+##                           seventeen with no pair by key (each its own
+##                           solute id), and one where the only pair is
+##                           one quantum past the spawn amount and is
+##                           weighed (a quantum of another key keeps the
+##                           cell's least amount at 1);
+##   merge_cascade           thirty of 5000 (the first absorbs fourteen);
+##                           twenty-four of 30_000 (an absorber fills at
+##                           120_000 and the next one takes over); dead
+##                           particles between them; odd energies and
+##                           solute amounts;
+##   merge_means             pairs at the spawn amount exactly, their
+##                           velocities at both ends of a word and their
+##                           positions at their cell's ends;
+##   split_axes              sixteen cells of one particle above the spawn
+##                           amount, near the cell's low and high ends on
+##                           both axes, of odd amount, energy and solute
+##                           amounts; a cell of two and one of three; one
+##                           at the spawn amount exactly, which stays;
+##   split_pool_short        a pool with three free slots and four splits
+##                           due: the first three of the walk happen;
+##   split_order             the halves' slots follow the cells, not the
+##                           particles' indices;
+##   merge_frees_no_slot     a full pool with a merging cell before a
+##                           splitting one: the merged particles' slots
+##                           are in use until the compaction;
+##   reshape_crowded         a 7x7 grid's centre cell with seven hundred
+##                           particles of five keys and drawn amounts,
+##                           some dead: scans that go on, absorbers that
+##                           fill, keys that do not pair.
+## And whole applies (WHOLE): apply_mixed (edits that kill, spawns that
+## take the slots the first compaction frees, a merge, splits and a
+## spigot event), apply_nothing (no edit, no request, an event that is
+## off) and apply_full (a full pool with dead slots: the entries taken
+## are the slots freed).
+##
+## The crowd (crowd_cases; ruling R120 (5): what each stage costs at 4096
+## particles in one cell): nine more cases in the same form, on a 16x16
+## grid, whose pool is 4096 slots, every particle in cell CROWD_CELL.
+## They are no part of cases(): the twin's merge searches a cell from
+## its first particle after every join, which is a second a state in
+## GDScript, so the windowed parity alone runs them, once a process, and
+## times the device's stage on each beside the comparison.
+
+const L := preload("res://tests/unit/liquid_test_helpers.gd")
+const H := preload("res://tests/unit/cell_test_helpers.gd")
+
+const WHOLE := "whole"
+const SEED := 2111
+const ONE := FixedMath.FRAC_ONE
+const POS_ONE := FixedMath.POS_ONE
+const SPAWN := LiquidConstants.SPAWN_AMOUNT_Q
+const LIQUID := LiquidConstants.KIND_LIQUID
+const GAS := LiquidConstants.KIND_GAS
+const SEDIMENT := LiquidConstants.KIND_SEDIMENT
+const WORDS := LiquidConstants.PARTICLE_WORDS
+## The cell that holds the pool of a crowd's case.
+const CROWD_CELL := 37
+## The amount of a small particle of the crowd: 4096 of them are the
+## spawn amount.
+const CROWD_GRAIN := 32
+## The tick and the run seed past one word of spawn_wide_draws.
+const WIDE_TICK := (3 << 32) + 9
+const WIDE_SEED := (5 << 32) + 42
+## What the cases must show between them, each at least once (tally).
+const MUST_SEE: PackedStringArray = [
+	"a remove that kills a particle", "two removes of one key in a cell", "a remove of nothing", "a scale of a solute",
+	"an add that claims a first slot", "an add that claims a second slot", "an add into a held slot", "an energy past a word",
+	"an energy over a dead particle", "a list of edits past the rows' room", "a total of amounts past a word",
+	"dead particles before the first survivor", "dead particles behind the last survivor", "a dead run longer than a block",
+	"a compaction with no dead particle", "a compaction of dead particles alone", "a compaction of no particle",
+	"a spawn entry refused", "every spawn entry refused", "a request of several entries", "a tick and a seed past a word",
+	"an apply with no request", "a cell that merges", "a crowded cell that does not merge", "a dead particle in a merging cell",
+	"a split forward on x", "a split backward on x", "a split forward on y", "a split backward on y", "an odd amount halved",
+	"a split refused for want of a slot", "a cell that splits twice", "a merge and a refused split in one walk",
+]
+
+
+static func cases() -> Array[Dictionary]:
+	## The cases in the header's order.
+	return [
+		_case("edits_each_kind", LiquidDispatchPlan.APPLY, _each_kind_state(), _each_kind_edits()),
+		_case("edits_removes_kill", LiquidDispatchPlan.APPLY, _kill_state(), _kill_edits()),
+		_case("edits_one_key_twice", LiquidDispatchPlan.APPLY, _twice_state(), _twice_edits()),
+		_case("edits_energy_wide", LiquidDispatchPlan.APPLY, _wide_state(), _wide_edits()),
+		_case("edits_two_batches", LiquidDispatchPlan.APPLY, _batches_state(), _batches_edits()),
+		_case("edits_crowded", LiquidDispatchPlan.APPLY, _crowded_edit_state(), _crowded_edits()),
+		_case("compact_dead_first", LiquidDispatchPlan.COMPACT, _numbered(150, 0, 3, 1)),
+		_case("compact_dead_last", LiquidDispatchPlan.COMPACT, _numbered(150, 147, 150, 1)),
+		_case("compact_dead_run", LiquidDispatchPlan.COMPACT, _numbered(230, 70, 170, 1)),
+		_case("compact_none_dead", LiquidDispatchPlan.COMPACT, _numbered(77, 0, 0, 1)),
+		_case("compact_all_dead", LiquidDispatchPlan.COMPACT, _numbered(130, 0, 130, 1)),
+		_case("compact_alternate", LiquidDispatchPlan.COMPACT, _numbered(256, 1, 256, 2)),
+		_case("compact_empty", LiquidDispatchPlan.COMPACT, blank(4, 4)),
+		_case("spawn_into_empty", LiquidDispatchPlan.SPAWN, blank(4, 4), null, _requests(), 5),
+		_case("spawn_one_slot", LiquidDispatchPlan.SPAWN, _numbered(255, 0, 0, 1), null, _requests(), 6),
+		_case("spawn_full_pool", LiquidDispatchPlan.SPAWN, _numbered(256, 0, 0, 1), null, _requests().slice(2), 7),
+		_case("spawn_wide_draws", LiquidDispatchPlan.SPAWN, _numbered(9, 0, 0, 1), null, _requests(), WIDE_TICK, WIDE_SEED),
+		_case("spawn_none", LiquidDispatchPlan.SPAWN, _numbered(9, 2, 4, 1)),
+		_case("merge_blocked", LiquidDispatchPlan.MERGE_SPLIT, _blocked_state()),
+		_case("merge_cascade", LiquidDispatchPlan.MERGE_SPLIT, _cascade_state()),
+		_case("merge_means", LiquidDispatchPlan.MERGE_SPLIT, _means_state()),
+		_case("split_axes", LiquidDispatchPlan.MERGE_SPLIT, _axes_state(), null, [], 11),
+		_case("split_pool_short", LiquidDispatchPlan.MERGE_SPLIT, _short_state(247), null, [], 12),
+		_case("split_order", LiquidDispatchPlan.MERGE_SPLIT, _order_state(), null, [], 13),
+		_case("merge_frees_no_slot", LiquidDispatchPlan.MERGE_SPLIT, _frees_state(), null, [], 14),
+		_case("reshape_crowded", LiquidDispatchPlan.MERGE_SPLIT, _crowded_state(), null, [], 15),
+		_case("apply_mixed", WHOLE, _mixed_state(), _mixed_edits(), _requests(), 21),
+		_case("apply_nothing", WHOLE, _cascade_state(), null, [], 22),
+		_case("apply_full", WHOLE, _numbered(256, 100, 104, 1), null, _requests(), 23),
+	]
+
+
+static func crowd_cases() -> Array[Dictionary]:
+	## The crowd's cases, a 16x16 grid with its particles in cell
+	## CROWD_CELL. Five hold the pool's whole 4096 slots:
+	##   crowd_edits     water of CROWD_GRAIN each, 131_072 in all, with a
+	##                   remove of 50_000 of it (a share of 12 each, then
+	##                   a remainder of 848 that kills forty-two particles
+	##                   and takes 8 from the next), a scale of its ash,
+	##                   an add of 10_000 of ash and an energy of
+	##                   1_000_000: four rows, each a walk of the run;
+	##   crowd_compact   that pool with every second particle dead;
+	##   crowd_spawn     an empty pool and eight requests of the cell, 512
+	##                   cells of water each (a request's amount is a
+	##                   word): 4096 entries of a cell each;
+	##   crowd_one_key   water of CROWD_GRAIN each: the first absorbs the
+	##                   others, down to MERGE_ABOVE live particles, 4080
+	##                   joins;
+	##   crowd_at_spawn  water at the spawn amount each: every particle is
+	##                   passed over without a scan.
+	## And four hold a crowd in which no particle has a partner and none
+	## is passed over, the merge's longest search, n * (n - 1) / 2 steps
+	## for n particles, at 512 and at 1024 (130_816 and 523_776 steps: the
+	## cost at a count is the square's; at the pool's whole 4096 the
+	## search is 8_386_560 steps, which the device does not finish within
+	## the second the Metal driver waits for it: the report of plan Task
+	## 21b has the run):
+	##   crowd_no_pair_512, crowd_no_pair_1024
+	##                   water of half the spawn amount and a quantum each
+	##                   and, last, a quantum of mercury: no two of the
+	##                   water are within the spawn amount, and the least
+	##                   amount of the cell is 1, so every scan runs to
+	##                   the list's end on the amounts alone;
+	##   crowd_keys_512, crowd_keys_1024
+	##                   a particle of CROWD_GRAIN of each of the first
+	##                   keys the fixture's table gives (eight substances,
+	##                   three kinds, nine ids in either solute slot): no
+	##                   pair by the keys, each step a key compared.
+	var edits := LiquidEdits.new()
+	edits.add_set_energy(CROWD_CELL, 1_000_000)
+	edits.add_add_solute(CROWD_CELL, H.WATER, H.ASH, 10_000)
+	edits.add_scale_solute(CROWD_CELL, H.ASH, 1, 3)
+	edits.add_remove(CROWD_CELL, H.WATER, LIQUID, 50_000, CROWD_GRAIN * 4096)
+	var half_dead := _crowd(CROWD_GRAIN)
+	for i in range(1, half_dead.live, 2):
+		half_dead.particles[i * WORDS + LiquidConstants.W_AMOUNT] = 0
+		half_dead.particles[i * WORDS + LiquidConstants.W_ENERGY] = 0
+	var requests: Array[Dictionary] = []
+	for _n in range(8):
+		requests.append({"cell": CROWD_CELL, "substance": H.WATER, "kind": LIQUID, "amount": 512 * ONE, "energy": 512_000})
+	return [
+		_case("crowd_edits", LiquidDispatchPlan.APPLY, _listed(_crowd(CROWD_GRAIN)), edits),
+		_case("crowd_compact", LiquidDispatchPlan.COMPACT, half_dead),
+		_case("crowd_spawn", LiquidDispatchPlan.SPAWN, blank(16, 16), null, requests),
+		_case("crowd_one_key", LiquidDispatchPlan.MERGE_SPLIT, _listed(_crowd(CROWD_GRAIN))),
+		_case("crowd_at_spawn", LiquidDispatchPlan.MERGE_SPLIT, _listed(_crowd(SPAWN))),
+		_case("crowd_no_pair_512", LiquidDispatchPlan.MERGE_SPLIT, _listed(_no_pair(512))),
+		_case("crowd_no_pair_1024", LiquidDispatchPlan.MERGE_SPLIT, _listed(_no_pair(1024))),
+		_case("crowd_keys_512", LiquidDispatchPlan.MERGE_SPLIT, _listed(_keys_apart(512))),
+		_case("crowd_keys_1024", LiquidDispatchPlan.MERGE_SPLIT, _listed(_keys_apart(1024))),
+	]
+
+
+static func _crowd(amount: int) -> LiquidState:
+	## A 16x16 grid whose whole pool, 4096 particles of water of `amount`
+	## each, stands in cell CROWD_CELL.
+	var s := blank(16, 16)
+	for _n in range(s.capacity):
+		put(s, CROWD_CELL, H.WATER, LIQUID, amount, 10)
+	return s
+
+
+static func _no_pair(count: int) -> LiquidState:
+	## A 16x16 grid with `count` particles in cell CROWD_CELL: water of
+	## half the spawn amount and a quantum each and, last, a quantum of
+	## mercury.
+	var s := blank(16, 16)
+	for _n in range(count - 1):
+		put(s, CROWD_CELL, H.WATER, LIQUID, SPAWN / 2 + 1, 10)
+	put(s, CROWD_CELL, H.MERCURY, LIQUID, 1, 10)
+	return s
+
+
+static func _keys_apart(count: int) -> LiquidState:
+	## A 16x16 grid with `count` particles of CROWD_GRAIN in cell
+	## CROWD_CELL, each of a key of its own: the first `count` of the
+	## 1944 the fixture's table gives, by substance, kind and the two
+	## solute ids.
+	var s := blank(16, 16)
+	var ids := L.props().size()
+	for sub in range(1, ids):
+		for kind in range(LiquidState.MERGE_KINDS):
+			for a in range(ids):
+				for b in range(ids):
+					if s.live < count:
+						put(s, CROWD_CELL, sub, kind, CROWD_GRAIN, 10, [a, mini(a, 1), b, mini(b, 1)])
+	return s
+
+
+static func event_of(row: Dictionary) -> Dictionary:
+	## The spigot event a whole apply of the case hands: on for
+	## apply_mixed, water from the middle of cell (1, 1) at the scenes'
+	## rate, else off.
+	if row["name"] == "apply_mixed":
+		return {"on": true, "x_q": POS_ONE + POS_ONE / 2, "y_q": POS_ONE + POS_ONE / 2, "vel_x_q": 0, "vel_y_q": L.POUR_AIM_Y_Q,
+			"substance": H.WATER, "rate_q": L.POUR_RATE_Q}
+	return CellTick.spigot_off()
+
+
+static func run_twin(row: Dictionary, s: LiquidState) -> Dictionary:
+	## The twin's stage of the case on s (for WHOLE the twin solver's
+	## apply over s, the solver fresh at the case's seed); returns
+	## {"taken": the spawn entries the pool took, 0 for a stage that spawns
+	## nothing, "woken": whether the stage woke the solver}.
+	var stage: String = row["stage"]
+	var edits: LiquidEdits = row["edits"]
+	var spawns: Array[Dictionary] = row["spawns"]
+	var tick: int = row["tick"]
+	var run_seed: int = row["seed"]
+	var taken := 0
+	var woken := false
+	match stage:
+		LiquidDispatchPlan.APPLY:
+			edits.sort()
+			LiqApply.run(s, edits)
+		LiquidDispatchPlan.COMPACT:
+			LiqCompact.run(s)
+		LiquidDispatchPlan.SPAWN:
+			taken = LiqSpawn.run(s, spawns, tick, run_seed)
+		LiquidDispatchPlan.MERGE_SPLIT:
+			woken = LiqMergeSplit.run(s, tick, run_seed)
+		WHOLE:
+			var twin := LiquidParity.twin_over(s, L.props(), run_seed, 0)
+			twin.apply(edits, spawns, event_of(row), tick)
+			taken = twin.get(LiquidParity.TWIN_SPAWNS_TAKEN)
+			woken = twin.get(LiquidParity.TWIN_WOKEN)
+	return {"taken": taken, "woken": woken}
+
+
+static func tally(row: Dictionary, before: LiquidState, after: LiquidState, result: Dictionary, seen: Dictionary) -> void:
+	## Counts in `seen` what the case shows of MUST_SEE: `before` is the
+	## case's state and `after` what the twin's stage made of it, `result`
+	## what run_twin returned.
+	var stage: String = row["stage"]
+	var edits: LiquidEdits = row["edits"]
+	var spawns: Array[Dictionary] = row["spawns"]
+	var tick: int = row["tick"]
+	var run_seed: int = row["seed"]
+	if stage == LiquidDispatchPlan.APPLY:
+		_tally_edits(edits, before, after, seen)
+	elif stage == LiquidDispatchPlan.COMPACT:
+		_tally_compact(before, seen)
+	elif stage == LiquidDispatchPlan.SPAWN:
+		var handed := LiqSpawn.entries_of(spawns)
+		var taken: int = result["taken"]
+		if spawns.is_empty():
+			LiquidParity.count(seen, "an apply with no request")
+		if handed > taken and taken > 0:
+			LiquidParity.count(seen, "a spawn entry refused")
+		if handed > 0 and taken == 0:
+			LiquidParity.count(seen, "every spawn entry refused")
+		for request in spawns:
+			if LiqSpawn.parts_of(int(request["amount"])) > 1:
+				LiquidParity.count(seen, "a request of several entries")
+		if tick > LiquidMath.MASK32 and run_seed > LiquidMath.MASK32:
+			LiquidParity.count(seen, "a tick and a seed past a word")
+	elif stage == LiquidDispatchPlan.MERGE_SPLIT:
+		_tally_reshape(before, after, tick, run_seed, seen)
+
+
+static func _tally_edits(edits: LiquidEdits, before: LiquidState, after: LiquidState, seen: Dictionary) -> void:
+	## The edits' branches: what the list holds and what the particles show
+	## of it.
+	var removes := {}
+	for e in range(edits.size()):
+		var kind := edits.kind[e]
+		if kind == LiquidEdits.REMOVE:
+			if edits.c[e] == 0:
+				LiquidParity.count(seen, "a remove of nothing")
+			var key := "%d %d %d" % [edits.cell[e], edits.a[e], edits.b[e]]
+			if removes.has(key):
+				LiquidParity.count(seen, "two removes of one key in a cell")
+			removes[key] = true
+		elif kind == LiquidEdits.SCALE_SOLUTE:
+			LiquidParity.count(seen, "a scale of a solute")
+		elif kind == LiquidEdits.SET_ENERGY:
+			if edits.a[e] > LiquidMath.MASK32:
+				LiquidParity.count(seen, "an energy past a word")
+			for i in range(before.live):
+				if before.cell_of_particle(i) == edits.cell[e] and before.particle(i, LiquidConstants.W_AMOUNT) == 0:
+					LiquidParity.count(seen, "an energy over a dead particle")
+		elif kind == LiquidEdits.ADD_SOLUTE and edits.c[e] != 0:
+			var total := 0
+			for i in range(before.live):
+				if before.cell_of_particle(i) == edits.cell[e] and before.particle(i, LiquidConstants.W_SUBSTANCE) == edits.a[e]:
+					total += before.particle(i, LiquidConstants.W_AMOUNT)
+			if total > LiquidMath.MASK32:
+				LiquidParity.count(seen, "a total of amounts past a word")
+	if LiquidApplyLayout.pack_edits(edits, before.cell_count).size() > 1:
+		LiquidParity.count(seen, "a list of edits past the rows' room")
+	for i in range(before.live):
+		if before.particle(i, LiquidConstants.W_AMOUNT) > 0 and after.particle(i, LiquidConstants.W_AMOUNT) == 0:
+			LiquidParity.count(seen, "a remove that kills a particle")
+		var a_was := before.particle(i, LiquidConstants.W_SOLUTE_A)
+		var b_was := before.particle(i, LiquidConstants.W_SOLUTE_B)
+		if a_was == 0 and after.particle(i, LiquidConstants.W_SOLUTE_A) != 0:
+			LiquidParity.count(seen, "an add that claims a first slot")
+		if b_was == 0 and after.particle(i, LiquidConstants.W_SOLUTE_B) != 0:
+			LiquidParity.count(seen, "an add that claims a second slot")
+		if a_was != 0 and after.particle(i, LiquidConstants.W_SOLUTE_AMT_A) > before.particle(i, LiquidConstants.W_SOLUTE_AMT_A):
+			LiquidParity.count(seen, "an add into a held slot")
+
+
+static func _tally_compact(before: LiquidState, seen: Dictionary) -> void:
+	## The compaction's shapes: where the dead particles of the state lie.
+	var dead := 0
+	var longest := 0
+	var run := 0
+	var first_live := -1
+	var last_live := -1
+	for i in range(before.live):
+		if before.particle(i, LiquidConstants.W_AMOUNT) == 0:
+			dead += 1
+			run += 1
+			longest = maxi(longest, run)
+		else:
+			run = 0
+			if first_live < 0:
+				first_live = i
+			last_live = i
+	if before.live == 0:
+		LiquidParity.count(seen, "a compaction of no particle")
+	elif dead == 0:
+		LiquidParity.count(seen, "a compaction with no dead particle")
+	elif dead == before.live:
+		LiquidParity.count(seen, "a compaction of dead particles alone")
+	else:
+		if first_live > 0:
+			LiquidParity.count(seen, "dead particles before the first survivor")
+		if last_live < before.live - 1:
+			LiquidParity.count(seen, "dead particles behind the last survivor")
+	if longest > LiquidApplyLayout.COMPACT_BLOCK:
+		LiquidParity.count(seen, "a dead run longer than a block")
+
+
+static func _tally_reshape(before: LiquidState, after: LiquidState, tick: int, run_seed: int, seen: Dictionary) -> void:
+	## The merge's and the split's branches, cell by cell: what the cell
+	## held before and what the twin left.
+	var appended := after.live - before.live
+	var due_all := 0
+	var merged_any := false
+	for cell in range(before.cell_count):
+		var live := 0
+		var dead := 0
+		var large := 0
+		var killed := 0
+		var halved := 0
+		for k in range(before.cell_start[cell], before.cell_start[cell + 1]):
+			var i := before.cell_particles[k]
+			var amount := before.particle(i, LiquidConstants.W_AMOUNT)
+			var left := after.particle(i, LiquidConstants.W_AMOUNT)
+			if amount == 0:
+				dead += 1
+				continue
+			live += 1
+			if amount > SPAWN:
+				large += 1
+			if left == 0:
+				killed += 1
+			elif left < amount:
+				halved += 1
+				if amount % 2 == 1:
+					LiquidParity.count(seen, "an odd amount halved")
+		if live > LiquidConstants.MERGE_ABOVE:
+			if killed > 0:
+				merged_any = true
+				LiquidParity.count(seen, "a cell that merges")
+				if dead > 0:
+					LiquidParity.count(seen, "a dead particle in a merging cell")
+			else:
+				LiquidParity.count(seen, "a crowded cell that does not merge")
+		elif live > 0 and live < LiquidConstants.SPLIT_BELOW:
+			due_all += mini(large, LiquidConstants.SPLIT_BELOW - live)
+			if halved > 1:
+				LiquidParity.count(seen, "a cell that splits twice")
+	if due_all > appended:
+		LiquidParity.count(seen, "a split refused for want of a slot")
+		if merged_any:
+			LiquidParity.count(seen, "a merge and a refused split in one walk")
+	for n in range(appended):
+		var half := before.live + n
+		var cell := after.cell_of_particle(half)
+		var on_y := FixedMath.hash32(run_seed, tick, cell, LiqMergeSplit.SPLIT_AXIS_SALT) & 1 == 1
+		var at := LiquidConstants.W_POS_Y if on_y else LiquidConstants.W_POS_X
+		var from := -1
+		for k in range(before.cell_start[cell], before.cell_start[cell + 1]):
+			var i := before.cell_particles[k]
+			if absi(after.particle(i, at) - after.particle(half, at)) == LiquidConstants.SPLIT_OFFSET_Q and from < 0:
+				from = i
+		if from >= 0:
+			var forward := after.particle(half, at) > after.particle(from, at)
+			LiquidParity.count(seen, "a split %s on %s" % ["forward" if forward else "backward", "y" if on_y else "x"])
+
+
+static func _case(case_name: String, stage: String, s: LiquidState, edits: LiquidEdits = null, spawns: Array = [], tick: int = 3,
+		run_seed: int = SEED) -> Dictionary:
+	## One case; no edits is an empty list, and the requests are typed.
+	var requests: Array[Dictionary] = []
+	requests.assign(spawns)
+	return {"name": case_name, "stage": stage, "state": s, "edits": edits if edits != null else LiquidEdits.new(), "spawns": requests,
+		"tick": tick, "seed": run_seed}
+
+
+static func blank(width: int, height: int) -> LiquidState:
+	## A width by height state with the fixture's substance table, no
+	## obstacle and no particle.
+	var s := LiquidState.new(width, height, L.props().size())
+	s.set_substance_table(L.props())
+	return s
+
+
+static func put(s: LiquidState, cell: int, sub: int, kind: int, amount: int, energy: int, solutes: Array[int] = [0, 0, 0, 0]) -> int:
+	## Appends a particle in `cell`, at a place and a velocity its index
+	## gives it, with its two solute slots [id a, amount a, id b, amount
+	## b]; returns its index.
+	var n := s.live
+	var x := (cell % s.width) * POS_ONE + 2000 + (n * 37) % 60_000
+	var y := (cell / s.width) * POS_ONE + 3000 + (n * 91) % 60_000
+	var i := L.add(s, x, y, 11 * (n % 17) - 80, 70 - 9 * (n % 13), sub, kind, amount, energy)
+	var base := i * WORDS
+	s.particles[base + LiquidConstants.W_SOLUTE_A] = solutes[0]
+	s.particles[base + LiquidConstants.W_SOLUTE_AMT_A] = solutes[1]
+	s.particles[base + LiquidConstants.W_SOLUTE_B] = solutes[2]
+	s.particles[base + LiquidConstants.W_SOLUTE_AMT_B] = solutes[3]
+	return i
+
+
+static func _listed(s: LiquidState) -> LiquidState:
+	## s with the cell lists of its particles built, as the stage before
+	## the edits and before the merge leaves them.
+	LiqCellLists.run(s)
+	return s
+
+
+static func _each_kind_state() -> LiquidState:
+	## edits_each_kind: cell 5 holds three water particles (400_000,
+	## 300_000 and 300_000, a cell's worth) with ash and gravel in their
+	## slots, a steam bubble, a dead particle and a particle of water of
+	## the gas kind (the edits' key is the substance and the kind: neither
+	## the remove nor the add may touch it), and cell 6 a water and a
+	## mercury particle, the two cells' particles laid in turn.
+	var s := blank(4, 4)
+	put(s, 5, H.WATER, LIQUID, 400_000, 4000, [H.ASH, 90, 0, 0])
+	put(s, 6, H.WATER, LIQUID, 200_000, 2000)
+	put(s, 5, H.WATER, LIQUID, 300_000, 3000, [H.GRAVEL, 40, H.ASH, 31])
+	put(s, 5, H.STEAM, GAS, 50_000, 700)
+	put(s, 5, H.WATER, LIQUID, 0, 0, [H.ASH, 0, 0, 0])
+	put(s, 5, H.WATER, LIQUID, 300_000, 3000)
+	put(s, 6, H.MERCURY, LIQUID, 500_000, 900, [H.ASH, 5, H.GRAVEL, 6])
+	put(s, 5, H.WATER, GAS, 123_456, 77)
+	return _listed(s)
+
+
+static func _each_kind_edits() -> LiquidEdits:
+	## The edits of edits_each_kind, queued out of the order they run in.
+	var edits := LiquidEdits.new()
+	edits.add_set_energy(5, 1_000_003)
+	edits.add_add_solute(5, H.WATER, H.GRAVEL, 77)
+	edits.add_set_energy(6, 55)
+	edits.add_remove(5, H.WATER, LIQUID, 250_001, 1_000_000)
+	edits.add_add_solute(6, H.WATER, H.GRAVEL, 5)
+	edits.add_scale_solute(5, H.ASH, 1, 3)
+	edits.add_add_solute(6, H.MERCURY, H.ASH, 10)
+	return edits
+
+
+static func _kill_state() -> LiquidState:
+	## edits_removes_kill: cell 9 holds three sand grains with energies and
+	## solute amounts and two water particles, cell 10 a water particle.
+	var s := blank(4, 4)
+	put(s, 9, H.SAND, SEDIMENT, 100, 11, [H.ASH, 7, H.GRAVEL, 3])
+	put(s, 9, H.WATER, LIQUID, 600_000, 6000)
+	put(s, 9, H.SAND, SEDIMENT, 200, 22, [H.ASH, 9, 0, 0])
+	put(s, 9, H.SAND, SEDIMENT, 300, 33)
+	put(s, 9, H.WATER, LIQUID, 300_000, 3000)
+	put(s, 10, H.WATER, LIQUID, 123_456, 77)
+	return _listed(s)
+
+
+static func _kill_edits() -> LiquidEdits:
+	## The whole of the sand of cell 9, an energy for the cell, and a
+	## remove of nothing in cell 10.
+	var edits := LiquidEdits.new()
+	edits.add_set_energy(9, 5000)
+	edits.add_remove(9, H.SAND, SEDIMENT, 600, 600)
+	edits.add_remove(10, H.WATER, LIQUID, 0, 123_456)
+	return edits
+
+
+static func _twice_state() -> LiquidState:
+	## edits_one_key_twice: cell 5 holds 300_000, 300_000 and 400_000 of
+	## water.
+	var s := blank(4, 4)
+	put(s, 5, H.WATER, LIQUID, 300_000, 3000)
+	put(s, 5, H.WATER, LIQUID, 300_000, 3000)
+	put(s, 5, H.WATER, LIQUID, 400_000, 4000)
+	return _listed(s)
+
+
+static func _twice_edits() -> LiquidEdits:
+	## Two removes of the cell's water, 300_000 and then 500_000 of the
+	## 1_000_000 the merge reported.
+	var edits := LiquidEdits.new()
+	edits.add_remove(5, H.WATER, LIQUID, 300_000, 1_000_000)
+	edits.add_remove(5, H.WATER, LIQUID, 500_000, 1_000_000)
+	return edits
+
+
+static func _wide_state() -> LiquidState:
+	## edits_energy_wide: cell 6 holds six mercury particles of a cell
+	## each, cell 9 three steam particles of one quantum (their fine masses
+	## 0), cell 10 two dead particles.
+	var s := blank(4, 4)
+	for _n in range(6):
+		put(s, 6, H.MERCURY, LIQUID, ONE, 100)
+	for _n in range(3):
+		put(s, 9, H.STEAM, GAS, 1, 5)
+	put(s, 10, H.WATER, LIQUID, 0, 0)
+	put(s, 10, H.WATER, LIQUID, 0, 0)
+	return _listed(s)
+
+
+static func _wide_edits() -> LiquidEdits:
+	## An energy of 2^33 + 12_345 for cell 6, 999 for cell 9 and 0 for
+	## cell 10.
+	var edits := LiquidEdits.new()
+	edits.add_set_energy(6, 2 * LiquidMath.TWO32 + 12_345)
+	edits.add_set_energy(9, 999)
+	edits.add_set_energy(10, 0)
+	return edits
+
+
+static func _batches_state() -> LiquidState:
+	## edits_two_batches: a 2x2 grid, three water particles with ash and
+	## gravel in cell 1 and two in cell 2.
+	var s := blank(2, 2)
+	put(s, 1, H.WATER, LIQUID, 500_000, 5000, [H.ASH, 900, H.GRAVEL, 300])
+	put(s, 1, H.WATER, LIQUID, 300_000, 3000, [H.GRAVEL, 70, 0, 0])
+	put(s, 1, H.WATER, LIQUID, 200_000, 2000)
+	put(s, 2, H.WATER, LIQUID, 250_000, 2500)
+	put(s, 2, H.WATER, LIQUID, 150_000, 1500)
+	return _listed(s)
+
+
+static func _batches_edits() -> LiquidEdits:
+	## Twenty edits: for cell 1 twelve scales (ash and gravel in turn, by
+	## 7 / 3, 2 / 5 and 1 / 1), a remove, an add of gravel (a slot each
+	## particle holds or has free) and four energies; for cell 2 a remove
+	## of all it holds and an energy of 0.
+	var edits := LiquidEdits.new()
+	var ratios: Array[Array] = [[7, 3], [2, 5], [1, 1]]
+	for n in range(12):
+		var ratio: Array = ratios[n % 3]
+		edits.add_scale_solute(1, H.ASH if n % 2 == 0 else H.GRAVEL, ratio[0], ratio[1])
+	for n in range(4):
+		edits.add_set_energy(1, 40_000 + 1000 * n)
+	edits.add_remove(1, H.WATER, LIQUID, 100_000, 1_000_000)
+	edits.add_add_solute(1, H.WATER, H.GRAVEL, 1000)
+	edits.add_remove(2, H.WATER, LIQUID, 400_000, 400_000)
+	edits.add_set_energy(2, 0)
+	return edits
+
+
+static func _crowded_edit_state() -> LiquidState:
+	## edits_crowded: a 16x16 grid whose whole pool, 4096 particles of a
+	## cell of water each, stands in cell 37.
+	var s := blank(16, 16)
+	for _n in range(s.capacity):
+		put(s, 37, H.WATER, LIQUID, ONE, 1000)
+	return _listed(s)
+
+
+static func _crowded_edits() -> LiquidEdits:
+	## An add of 1_000_000 of ash to the water of cell 37 and an energy of
+	## 2^32 + 7 for it: a cell of water has a fine mass of 2^30, so the
+	## twin's product of the energy and a mass stays under 2^63 (the
+	## design's bound: a cell's energy under 2^33).
+	var edits := LiquidEdits.new()
+	edits.add_add_solute(37, H.WATER, H.ASH, 1_000_000)
+	edits.add_set_energy(37, LiquidMath.TWO32 + 7)
+	return edits
+
+
+static func _numbered(count: int, dead_from: int, dead_to: int, step: int) -> LiquidState:
+	## A 4x4 state of `count` water particles, sixteen a cell, each word of
+	## each telling its index (its energy the index, its solute amounts
+	## twice and three times it), the particles dead_from, dead_from + step
+	## and so on under dead_to dead.
+	var s := blank(4, 4)
+	for n in range(count):
+		var dead := n >= dead_from and n < dead_to and (n - dead_from) % step == 0
+		put(s, n / 16, H.WATER, LIQUID, 0 if dead else 2000 + n, n, [H.ASH, 2 * n, H.GRAVEL, 3 * n])
+	return s
+
+
+static func _requests() -> Array:
+	## Four spawn requests sorted by cell: two and a half cells of water
+	## in cell 3 (three entries), a puff of steam there too (its rank goes
+	## on from the water's), a cell of sand as sediment in cell 9 and a
+	## quantum of mercury in cell 15.
+	return [
+		{"cell": 3, "substance": H.WATER, "kind": LIQUID, "amount": 5 * ONE / 2, "energy": 70_001},
+		{"cell": 3, "substance": H.STEAM, "kind": GAS, "amount": 5000, "energy": 9},
+		{"cell": 9, "substance": H.SAND, "kind": SEDIMENT, "amount": ONE, "energy": 0},
+		{"cell": 15, "substance": H.MERCURY, "kind": LIQUID, "amount": 1, "energy": 1},
+	]
+
+
+static func _blocked_state() -> LiquidState:
+	## merge_blocked: cell 5 holds seventeen of 70_000 (no two within the
+	## spawn amount), cell 6 seventeen of 60_000, each with a solute id of
+	## its own slot pattern (no two of one key), and cell 9 fifteen of
+	## 70_000 with one of 65_537 and one of 65_536 (the only pair, one
+	## quantum past the spawn amount) and a quantum of mercury behind
+	## them: with a least amount of 1 in the cell no particle is passed
+	## over, so the pair is weighed, by its amounts, and not skipped.
+	var s := blank(4, 4)
+	for _n in range(17):
+		put(s, 5, H.WATER, LIQUID, 70_000, 700)
+	for n in range(17):
+		put(s, 6, H.WATER, LIQUID, 60_000, 600, [1 + n % 8, 5, 1 + n / 8, 6])
+	for _n in range(15):
+		put(s, 9, H.WATER, LIQUID, 70_000, 700)
+	put(s, 9, H.WATER, LIQUID, 65_537, 655)
+	put(s, 9, H.WATER, LIQUID, 65_536, 655)
+	put(s, 9, H.MERCURY, LIQUID, 1, 1)
+	return _listed(s)
+
+
+static func _cascade_state() -> LiquidState:
+	## merge_cascade: cell 5 holds thirty of 5000 with odd energies and
+	## solute amounts and three dead particles between them; cell 10
+	## twenty-four of 30_000.
+	var s := blank(4, 4)
+	for n in range(30):
+		put(s, 5, H.WATER, LIQUID, 5000, 51 + 2 * n, [H.ASH, 3 + 2 * n, H.GRAVEL, 1 + 2 * n])
+		if n % 10 == 4:
+			put(s, 5, H.WATER, LIQUID, 0, 0, [H.ASH, 0, H.GRAVEL, 0])
+	for _n in range(24):
+		put(s, 10, H.WATER, LIQUID, 30_000, 301)
+	return _listed(s)
+
+
+static func _means_state() -> LiquidState:
+	## merge_means: cell 5 holds fifteen of 70_000 of mercury and three
+	## pairs of water at the spawn amount exactly, 1 with 131_071, 65_536
+	## with 65_536 and 131_071 with 1, each pair of a kind of its own,
+	## their velocities at both ends of a word and their positions at the
+	## cell's first and last quanta.
+	var s := blank(4, 4)
+	for _n in range(15):
+		put(s, 5, H.MERCURY, LIQUID, 70_000, 700)
+	var pairs: Array[Array] = [[1, SPAWN - 1, LIQUID], [SPAWN / 2, SPAWN / 2, SEDIMENT], [SPAWN - 1, 1, GAS]]
+	for pair in pairs:
+		var first := put(s, 5, H.WATER, pair[2], pair[0], 9)
+		var second := put(s, 5, H.WATER, pair[2], pair[1], 11)
+		s.particles[first * WORDS + LiquidConstants.W_POS_X] = POS_ONE
+		s.particles[first * WORDS + LiquidConstants.W_POS_Y] = 2 * POS_ONE - 1
+		s.particles[second * WORDS + LiquidConstants.W_POS_X] = 2 * POS_ONE - 1
+		s.particles[second * WORDS + LiquidConstants.W_POS_Y] = POS_ONE
+		s.particles[first * WORDS + LiquidConstants.W_VEL_X] = LiquidMath.I32_MAX
+		s.particles[first * WORDS + LiquidConstants.W_VEL_Y] = LiquidMath.I32_MIN
+		s.particles[second * WORDS + LiquidConstants.W_VEL_X] = LiquidMath.I32_MIN
+		s.particles[second * WORDS + LiquidConstants.W_VEL_Y] = LiquidMath.I32_MAX
+	return _listed(s)
+
+
+static func _big(s: LiquidState, cell: int, low: bool) -> int:
+	## A water particle of the odd amount 400_001 in `cell`, with odd
+	## energy and solute amounts, at the cell's low end on both axes (1000
+	## quanta in) or at its high end (1000 quanta from the far side).
+	var i := put(s, cell, H.WATER, LIQUID, 400_001, 4001, [H.ASH, 9, H.GRAVEL, 3])
+	var inset := 1000 if low else POS_ONE - 1000
+	s.particles[i * WORDS + LiquidConstants.W_POS_X] = (cell % s.width) * POS_ONE + inset
+	s.particles[i * WORDS + LiquidConstants.W_POS_Y] = (cell / s.width) * POS_ONE + inset
+	return i
+
+
+static func _axes_state() -> LiquidState:
+	## split_axes: a 6x6 grid. Cells 0 to 31 hold one particle above the
+	## spawn amount each, at the low end of the cell in the even ones and
+	## at the high end in the odd ones; cell 32 two of them, cell 33 three,
+	## cell 34 one with a small one, and cell 35 one of the spawn amount
+	## exactly.
+	var s := blank(6, 6)
+	for cell in range(32):
+		_big(s, cell, cell % 2 == 0)
+	_big(s, 32, true)
+	_big(s, 32, false)
+	for _n in range(3):
+		_big(s, 33, true)
+	_big(s, 34, false)
+	put(s, 34, H.WATER, LIQUID, 1000, 10)
+	put(s, 35, H.WATER, LIQUID, SPAWN, 1310)
+	return _listed(s)
+
+
+static func _short_state(crowd: int) -> LiquidState:
+	## split_pool_short: a 4x4 grid whose cell 5 holds `crowd` of 70_000
+	## (above MERGE_ABOVE and nothing to merge), cell 2 one particle above
+	## the spawn amount, cell 9 two and cell 10 three: with 247 in the
+	## crowd 253 slots are in use, three are free and four splits are due.
+	var s := blank(4, 4)
+	for _n in range(crowd):
+		put(s, 5, H.WATER, LIQUID, 70_000, 700)
+	_big(s, 2, true)
+	_big(s, 9, true)
+	_big(s, 9, false)
+	for _n in range(3):
+		_big(s, 10, true)
+	return _listed(s)
+
+
+static func _order_state() -> LiquidState:
+	## split_order: a 4x4 grid with one particle above the spawn amount in
+	## each of cells 14, 9, 3 and 6, laid in that order: the halves are
+	## appended in the cells' order, 3, 6, 9, 14.
+	var s := blank(4, 4)
+	for cell: int in [14, 9, 3, 6]:
+		_big(s, cell, cell % 2 == 0)
+	return _listed(s)
+
+
+static func _frees_state() -> LiquidState:
+	## merge_frees_no_slot: a full 4x4 pool. Cell 1 holds twenty of 5000
+	## (four merge away), cell 5 two hundred and thirty-five of 70_000 and
+	## cell 9 one particle above the spawn amount, whose split finds no
+	## slot.
+	var s := blank(4, 4)
+	for _n in range(20):
+		put(s, 1, H.WATER, LIQUID, 5000, 50)
+	for _n in range(235):
+		put(s, 5, H.WATER, LIQUID, 70_000, 700)
+	_big(s, 9, true)
+	return _listed(s)
+
+
+static func _crowded_state() -> LiquidState:
+	## reshape_crowded: a 7x7 grid whose centre cell 24 holds seven hundred
+	## particles of five keys (water with one of five solute ids), their
+	## amounts drawn from 1 to 40_000 with every tenth one drawn up to the
+	## spawn amount and every twenty-third dead; cells 3 and 40 hold a
+	## particle above the spawn amount each.
+	var s := blank(7, 7)
+	for n in range(700):
+		var amount := 1 + FixedMath.hash32(SEED, n, 1, 0) % 40_000
+		if n % 10 == 3:
+			amount = 1 + FixedMath.hash32(SEED, n, 2, 0) % SPAWN
+		if n % 23 == 7:
+			amount = 0
+		put(s, 24, H.WATER, LIQUID, amount, n, [1 + FixedMath.hash32(SEED, n, 3, 0) % 5, n % 7, 0, 0])
+	_big(s, 3, true)
+	_big(s, 40, false)
+	return _listed(s)
+
+
+static func _mixed_state() -> LiquidState:
+	## apply_mixed: a 4x4 pool of 254 slots in use. Cell 5 holds thirty of
+	## 5000 (a merge), cell 6 a hundred and ninety of 70_000, cell 9 four
+	## sand grains (the edits remove them all) with two water particles,
+	## cell 12 two particles above the spawn amount (splits) and cell 3
+	## twenty-six dead particles (the slots the first compaction frees).
+	var s := blank(4, 4)
+	for n in range(30):
+		put(s, 5, H.WATER, LIQUID, 5000, 51 + n)
+	for _n in range(190):
+		put(s, 6, H.WATER, LIQUID, 70_000, 700)
+	for n in range(4):
+		put(s, 9, H.SAND, SEDIMENT, 100 + n, 10 + n)
+	put(s, 9, H.WATER, LIQUID, 300_000, 3000)
+	put(s, 9, H.WATER, LIQUID, 200_000, 2000)
+	_big(s, 12, true)
+	_big(s, 12, false)
+	for _n in range(26):
+		put(s, 3, H.WATER, LIQUID, 0, 0)
+	return s
+
+
+static func _mixed_edits() -> LiquidEdits:
+	## apply_mixed's edits: the sand of cell 9 removed whole, 100_000 of
+	## its water, an energy for it and one for cell 12.
+	var edits := LiquidEdits.new()
+	edits.add_set_energy(9, 4321)
+	edits.add_remove(9, H.SAND, SEDIMENT, 406, 406)
+	edits.add_remove(9, H.WATER, LIQUID, 100_000, 500_000)
+	edits.add_set_energy(12, 80_000)
+	return edits

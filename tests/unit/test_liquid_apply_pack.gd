@@ -1,0 +1,476 @@
+class_name TestLiquidApplyPack
+extends RefCounted
+## Unit tests for the fixtures of the boundary's apply on the device
+## (liquids design 2026-11-02, sections 3 step 4, 5 and 7.3; exact S1, P3;
+## rulings R108 and R120; plan Task 21b): LiquidApplyStates, the states
+## each stage of the apply is judged on, and LiquidApplyPack, the device's
+## forms of those stages written out in GDScript. Headless there is no
+## device: what is held here is that every state is one the solver takes
+## and the twin runs without stopping, that the cases together show what
+## they were laid for, and that the forms the stages are written in (the
+## rows run as they stand, the two-word sums and their 96-round quotient,
+## the compaction by blocks, the spawns by a count, the merge that scans
+## on, the splits counted, summed and made) equal the twin's apply, in
+## whichever order the cells or the items are taken, and that the crowd's
+## cases, which the windowed parity times, are what their names say. The
+## stages themselves against the twin are the windowed parity's
+## (tests/integration/liquids/test_liquid_parity_apply.gd). Every expected
+## value is an integer, a bool or a string compared by equality, derived
+## in its test's comment (exact T1).
+
+const H := preload("res://tests/unit/cell_test_helpers.gd")
+const L := preload("res://tests/unit/liquid_test_helpers.gd")
+
+const TWO32 := LiquidMath.TWO32
+const ONE := FixedMath.FRAC_ONE
+const SPAWN := LiquidConstants.SPAWN_AMOUNT_Q
+const LIQUID := LiquidConstants.KIND_LIQUID
+## How many states the third test draws, and the seed of their draws.
+const DRAWN := 160
+const DRAW_SEED := 9173
+
+
+static func run_tests() -> Array:
+	return [
+		_test_wide_quotient(),
+		_test_states_run_on_the_twin(),
+		_test_pack_is_the_twins_apply(),
+		_test_pack_on_drawn_states(),
+		_test_crowd_cases_shape(),
+	]
+
+
+static func _wide(a: int, b: int, d: int) -> int:
+	## mul_div_wide on the 64-bit values a and d and the word b.
+	return LiquidApplyPack.mul_div_wide((a >> 32) & LiquidMath.MASK32, a & LiquidMath.MASK32, b, (d >> 32) & LiquidMath.MASK32,
+		d & LiquidMath.MASK32)
+
+
+static func _test_wide_quotient() -> Dictionary:
+	## The quotient of a product of 96 bits by a divisor of 64, the form
+	## liq_apply.glsl takes for the twin's FixedMath.mul_div where a sum
+	## passes a word (LiquidApplyPack.mul_div_wide transcribes it). By
+	## hand:
+	##   - 77 * 299_999 / 749_999 = 23_099_923 / 749_999 = 30 (30 * 749_999
+	##     = 22_499_970, 31 * 749_999 = 23_249_969): an add's share;
+	##   - (2^32 + 7) * 2^30 / 2^42 = 2^20 + 7 / 4096, floored: 1_048_576,
+	##     an energy past a word over a mass sum of two words (the crowded
+	##     cell's share);
+	##   - 3000 * (2^40 + 123) times 2^20, over 2^40 + 123: 3000 * 2^20 =
+	##     3_145_728_000, exactly: a product past 2^64 (2^71) over a
+	##     divisor of two words, and a quotient past 2^31;
+	##   - the same less 1 in the dividend's first operand floors one
+	##     under: 3000 * 2^20 - 1 = 3_145_727_999 (a * b falls short of the
+	##     multiple by 2^20, less than the divisor);
+	##   - (2^64 - 1) * 1 / 2^32 = 2^32 - 1; 0 * 5 / 9 = 0; 5 * 0 / 9 = 0;
+	##     9 * 1 / 9 = 1; 8 * 1 / 9 = 0; (2^63 - 1) * 2 / (2^63 - 1) = 2.
+	## And against the 64-bit quotient itself wherever the product fits 63
+	## bits: 600 triples drawn with operands of every width (a up to 2^40,
+	## b up to 2^22, d from 1 up to 2^62), mul_div_wide equal to a * b / d
+	## whenever that quotient fits a word. Break: drop the carry of the
+	## remainder's shift (a divisor above 2^63 never subtracts), compare
+	## the low words alone, or lose the product's third word.
+	var big := 3000 * ((1 << 40) + 123)
+	var got: Array[int] = [_wide(77, 299_999, 749_999), _wide(TWO32 + 7, 1 << 30, 1 << 42), _wide(big, 1 << 20, (1 << 40) + 123),
+		_wide(big - 1, 1 << 20, (1 << 40) + 123),
+		LiquidApplyPack.mul_div_wide(LiquidMath.MASK32, LiquidMath.MASK32, 1, 1, 0), _wide(0, 5, 9), _wide(5, 0, 9), _wide(9, 1, 9),
+		_wide(8, 1, 9), _wide(LiquidMath.I32_MAX * TWO32 + LiquidMath.MASK32, 2, LiquidMath.I32_MAX * TWO32 + LiquidMath.MASK32)]
+	var expected: Array[int] = [30, 1_048_576, 3_145_728_000, 3_145_727_999, LiquidMath.MASK32, 0, 0, 1, 0, 2]
+	var wrong := PackedStringArray()
+	var compared := 0
+	for n in range(600):
+		var a := FixedMath.hash32(DRAW_SEED, n, 1, 0) >> (n % 32)
+		if n % 3 == 0:
+			a = a * 251 + n
+		var b := FixedMath.hash32(DRAW_SEED, n, 2, 0) >> (10 + n % 22)
+		var d := 1 + (FixedMath.hash32(DRAW_SEED, n, 3, 0) >> (n % 31))
+		if n % 4 == 1:
+			d = d * (FixedMath.hash32(DRAW_SEED, n, 4, 0) >> 2) + 1
+		var quotient := a * b / d
+		if quotient > LiquidMath.MASK32:
+			continue
+		compared += 1
+		if _wide(a, b, d) != quotient:
+			wrong.append("%d * %d / %d: %d, not %d" % [a, b, d, _wide(a, b, d), quotient])
+	var ok := got == expected and wrong.is_empty() and compared > 400
+	var msg := "expected the ten quotients %s and the drawn triples whose quotient fits a word (more than 400 of 600) equal to a * b / d; got %s, %d compared, wrong %s" % [
+		str(expected), str(got), compared, str(wrong.slice(0, 4))]
+	return H.result("apply_pack_wide_quotient", ok, msg)
+
+
+static func _copy(s: LiquidState) -> LiquidState:
+	## A copy of a fixture's state that shares nothing with it.
+	return LiquidParity.copy_of(s)
+
+
+static func _test_states_run_on_the_twin() -> Dictionary:
+	## The apply's fixture proves itself (LiquidApplyStates; the vacuity
+	## guard of the windowed stage parity). Its twenty-nine cases: each
+	## state is one the solver takes (LiquidGpuFrame.upload_refusal reads
+	## "" on a frame of its shape) with every word a stage indexes by in
+	## range (LiquidStateRange.fault reads ""); its edits, its requests and
+	## its event pass the apply's range checks; the twin's stage runs on
+	## it with no line logged (an assert of the twin would log one); and
+	## between them the cases show every branch of MUST_SEE. What the
+	## twin's stage leaves, [live, spawn entries taken, woken] by case, by
+	## hand:
+	##   - the edits change no count: 8, 6, 3, 11, 5 and 4096 particles
+	##     stay, none taken, nothing woken;
+	##   - the compactions leave the survivors: 150 less 3, 150 less 3,
+	##     230 less 100, 77, none of 130, 128 of 256, and none of none;
+	##   - the spawns: six entries into the empty pool (three of the two
+	##     and a half cells, the steam, the sand, the mercury); one of them
+	##     into the one free slot of 255; none of two into the full pool;
+	##     six beside nine; none of none (the state's two dead particles
+	##     stay: a spawn compacts nothing);
+	##   - merge_blocked: 52 stay and nothing wakes; merge_cascade: 57
+	##     slots, some of them dead now, woken; merge_means: 21, woken;
+	##   - split_axes: 40 particles and 32 + 2 + 1 + 1 = 36 halves (a cell
+	##     of one splits once, of two twice, of three once, of one large
+	##     and one small once, and one at the spawn amount not at all),
+	##     76; split_pool_short: 253 and the 3 halves the pool has room
+	##     for; split_order: 4 and 4; merge_frees_no_slot: the full pool
+	##     stays at 256, woken by its merge; reshape_crowded: 702 and the
+	##     2 halves of its two sparse cells;
+	##   - apply_mixed: 254 in use; the edits kill the 4 grains, the first
+	##     compaction drops them with the 26 dead, 224; the 6 entries are
+	##     taken, 230; cell 5 merges 14 away, cell 9 (two of water and the
+	##     spawned sand, all above the spawn amount) splits once and cell
+	##     12 twice, 233; the last compaction drops the 14: 219, woken;
+	##   - apply_nothing: 57, less 3 dead, 54; cell 5 merges 14 and cell
+	##     10 merges 8 (two absorbers fill at 120_000 and the third takes
+	##     two), which the compaction drops: 32, woken by the merge alone;
+	##   - apply_full: 256 less 4 dead, 252; four of the six entries take
+	##     the freed slots, all of cell 3, whose sixteen then merge four
+	##     away: 252 again, woken.
+	## Break: lay a state the twin stops on, hand a case an edit its range
+	## check refuses, or lose a branch the stages are judged on.
+	var counter := ErrorCounter.new()
+	OS.add_logger(counter)
+	var rows := LiquidApplyStates.cases()
+	var names := {}
+	var faults := PackedStringArray()
+	var seen := {}
+	var got: Array[Array] = []
+	for row in rows:
+		var case_name: String = row["name"]
+		var s: LiquidState = row["state"]
+		var edits: LiquidEdits = row["edits"]
+		var spawns: Array[Dictionary] = row["spawns"]
+		names[case_name] = true
+		var frame := LiquidGpuFrame.new()
+		frame.setup(s.width, s.height, s.sub_cap, 1)
+		var refusal := frame.upload_refusal(s)
+		if refusal == "":
+			refusal = LiquidStateRange.fault(s)
+		if refusal == "":
+			refusal = LiquidApplyLayout.edit_fault(edits, s.cell_count)
+		if refusal == "":
+			refusal = LiquidApplyLayout.spawn_fault(spawns, s.cell_count, s.sub_cap)
+		if refusal == "":
+			refusal = LiquidApplyLayout.event_fault(LiquidApplyStates.event_of(row), s.width, s.height, s.sub_cap)
+		if refusal != "":
+			faults.append("%s: %s" % [case_name, refusal])
+		var after := _copy(s)
+		var result := LiquidApplyStates.run_twin(row, after)
+		LiquidApplyStates.tally(row, s, after, result, seen)
+		var woken: bool = result["woken"]
+		got.append([after.live, int(result["taken"]), 1 if woken else 0])
+	var logged := counter.logged()
+	OS.remove_logger(counter)
+	var unmet := PackedStringArray()
+	for what in LiquidApplyStates.MUST_SEE:
+		if int(seen.get(what, 0)) == 0:
+			unmet.append(what)
+	var expected: Array[Array] = [
+		[8, 0, 0], [6, 0, 0], [3, 0, 0], [11, 0, 0], [5, 0, 0], [4096, 0, 0],
+		[147, 0, 0], [147, 0, 0], [130, 0, 0], [77, 0, 0], [0, 0, 0], [128, 0, 0], [0, 0, 0],
+		[6, 6, 0], [256, 1, 0], [256, 0, 0], [15, 6, 0], [9, 0, 0],
+		[52, 0, 0], [57, 0, 1], [21, 0, 1], [76, 0, 1], [256, 0, 1], [8, 0, 1], [256, 0, 1], [704, 0, 1],
+		[219, 6, 1], [32, 0, 1], [252, 4, 1],
+	]
+	var ok := got == expected and names.size() == rows.size() and rows.size() == 29 and faults.is_empty() and unmet.is_empty() and logged.is_empty()
+	var msg := "expected 29 cases with distinct names, none refused, [live, taken, woken] after the twin's stage = %s, every branch of MUST_SEE (%d) met and nothing logged; got %d cases (%d names), refused %s, %s, not met %s, logged %s" % [
+		str(expected), LiquidApplyStates.MUST_SEE.size(), rows.size(), names.size(), str(faults), str(got), str(unmet), str(logged.slice(0, 3))]
+	return H.result("apply_states_run_on_the_twin", ok, msg)
+
+
+static func _pack_of(row: Dictionary, s: LiquidState, ascending: bool) -> Dictionary:
+	## The device's form of the case's stage on s (LiquidApplyPack), the
+	## cells or the items taken ascending or descending; returns {"taken",
+	## "woken"} as LiquidApplyStates.run_twin does.
+	var stage: String = row["stage"]
+	var edits: LiquidEdits = row["edits"]
+	var spawns: Array[Dictionary] = row["spawns"]
+	var tick: int = row["tick"]
+	var run_seed: int = row["seed"]
+	var result := {"taken": 0, "woken": false}
+	match stage:
+		LiquidDispatchPlan.APPLY:
+			for batch in LiquidApplyLayout.pack_edits(edits, s.cell_count):
+				LiquidApplyPack.apply_edits(s, batch, ascending)
+		LiquidDispatchPlan.COMPACT:
+			LiquidApplyPack.compact(s)
+		LiquidDispatchPlan.SPAWN:
+			result["taken"] = LiquidApplyPack.spawn(s, LiqSpawn.expand(spawns), tick, run_seed, ascending)
+		LiquidDispatchPlan.MERGE_SPLIT:
+			result["woken"] = LiquidApplyPack.merge_split(s, tick, run_seed, ascending)
+		LiquidApplyStates.WHOLE:
+			var event := LiquidApplyStates.event_of(row)
+			result = LiquidApplyPack.run(s, edits, spawns, tick, run_seed, ascending)
+			for key in LiquidTwinSolver.EVENT_KEYS:
+				s.spigot[key] = event[key]
+			result["woken"] = result["woken"] or LiquidApplyLayout.wakes(edits, spawns, event)
+	return result
+
+
+static func _test_pack_is_the_twins_apply() -> Dictionary:
+	## The device's forms equal the twin's stages (exact S1, P3; ruling
+	## R120 (5)). On every case of the fixture, the form of its stage
+	## (LiquidApplyPack: the rows of a batch run as they stand, the
+	## compaction by blocks, the spawns by a count, the merge that scans
+	## on from where it stood and passes over a particle too large for a
+	## partner, the splits counted, summed and made) leaves the state the
+	## twin's stage leaves, array for array and scalar for scalar
+	## (LiquidParity.compare), takes the entries the twin takes and wakes
+	## when the twin wakes: 29 cases, each with its cells or items taken
+	## ascending and descending, 58 comparisons. A whole apply's wake is
+	## the stages' or the CPU's three terms (LiquidApplyLayout.wakes), and
+	## its event is copied as the twin copies it. Break: restart the
+	## merge's scan behind the absorber (a partner between it and the last
+	## one taken is found twice), sum the splits in another order than the
+	## cells', count a merged particle's slot as free, or run a cell's
+	## energy before its remove.
+	var counter := ErrorCounter.new()
+	OS.add_logger(counter)
+	var wrong := PackedStringArray()
+	var compared := 0
+	for row in LiquidApplyStates.cases():
+		var case_name: String = row["name"]
+		var s: LiquidState = row["state"]
+		var twin := _copy(s)
+		var expected := LiquidApplyStates.run_twin(row, twin)
+		for ascending: bool in [true, false]:
+			var packed := _copy(s)
+			var result := _pack_of(row, packed, ascending)
+			compared += 1
+			var difference := LiquidParity.compare(twin, packed)
+			if difference != "equal" or result["taken"] != expected["taken"] or result["woken"] != expected["woken"]:
+				wrong.append("%s, %s: %s, taken %s for %s, woken %s for %s" % [case_name, "ascending" if ascending else "descending", difference,
+					str(result["taken"]), str(expected["taken"]), str(result["woken"]), str(expected["woken"])])
+	var logged := counter.logged()
+	OS.remove_logger(counter)
+	var ok := wrong.is_empty() and compared == 58 and logged.is_empty()
+	var msg := "expected the device's form of each case's stage to leave the twin's state, count and wake, 58 comparisons, nothing logged; got %d compared, %d wrong%s%s, logged %s" % [
+		compared, wrong.size(), "" if wrong.is_empty() else ": ", "; ".join(wrong.slice(0, 4)), str(logged.slice(0, 3))]
+	return H.result("apply_pack_is_the_twins_apply", ok, msg)
+
+
+static func _draw(n: int, k: int, modulus: int) -> int:
+	## The k-th draw of the n-th drawn case, 0 to modulus - 1.
+	return FixedMath.hash32(DRAW_SEED, n, k, 7) % modulus
+
+
+static func _drawn(n: int) -> Dictionary:
+	## The n-th drawn case, a whole apply on a 4x4 grid: particles of
+	## water with one of three solute ids, laid a cell at a time, some
+	## cells crowded with small ones (merges), some with one to three
+	## above the spawn amount (splits), every ninth particle dead in two
+	## states of three; edits the twin can run on it, a remove of a drawn
+	## part of the water of up to three cells (each cell once, its total
+	## the water it holds, as the merge would report it, the part short of
+	## the whole so that a particle is left for the energy), a scale of a
+	## solute and an energy for those cells and two more; and up to four
+	## spawn requests. Every third state holds no dead particle and is
+	## filled to within three slots of its pool's bound with particles that
+	## merge with nothing, so that its pool has fewer free slots than the
+	## entries or the splits want.
+	var s := LiquidApplyStates.blank(4, 4)
+	var at := 0
+	for cell in range(16):
+		var shape := _draw(n, 100 + cell, 5)
+		var count := 0
+		if shape == 0:
+			count = 17 + _draw(n, 200 + cell, 12)
+		elif shape == 1:
+			count = 1 + _draw(n, 200 + cell, 3)
+		elif shape == 2:
+			count = 4 + _draw(n, 200 + cell, 12)
+		for k in range(count):
+			at += 1
+			if s.live >= s.capacity - _draw(n, 1, 12):
+				break
+			var amount := 1 + _draw(n, 1000 + at, 30_000 if shape != 1 else 400_000)
+			if at % 9 == 4 and n % 3 != 0:
+				amount = 0
+			LiquidApplyStates.put(s, cell, H.WATER, LIQUID, amount, at % 500, [1 + _draw(n, 2000 + at, 3), at % 11, 0, 0])
+	if n % 3 == 0:
+		# A pool at its bound: particles of 70_000 with a solute id of their own, which merge with nothing, up to a few slots short of the capacity.
+		var crowd := _draw(n, 4, 16)
+		while s.live < s.capacity - _draw(n, 3, 4):
+			LiquidApplyStates.put(s, crowd, H.WATER, LIQUID, 70_000, 7, [8, 1, 0, 0])
+	var edits := LiquidEdits.new()
+	var removed := {}
+	for k in range(5):
+		var cell := _draw(n, 300 + k, 16)
+		var total := 0
+		var solute := 1 + _draw(n, 310 + k, 3)
+		for i in range(s.live):
+			if s.cell_of_particle(i) == cell:
+				total += s.particle(i, LiquidConstants.W_AMOUNT)
+		if k < 3 and total > 1 and total <= LiquidMath.I32_MAX and not removed.has(cell):
+			removed[cell] = true
+			edits.add_remove(cell, H.WATER, LIQUID, 1 + _draw(n, 320 + k, total - 1), total)
+		if _draw(n, 330 + k, 2) == 0:
+			edits.add_scale_solute(cell, solute, _draw(n, 340 + k, 4), 3)
+		if total > 0:
+			edits.add_set_energy(cell, _draw(n, 350 + k, 2_000_000_000))
+	var spawns: Array[Dictionary] = []
+	for k in range(_draw(n, 2, 5)):
+		spawns.append({"cell": _draw(n, 400 + k, 16), "substance": H.WATER, "kind": LIQUID, "amount": 1 + _draw(n, 410 + k, 3 * ONE),
+			"energy": _draw(n, 420 + k, 50_000)})
+	spawns.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["cell"]) < int(b["cell"]))
+	return {"name": "drawn %d" % n, "stage": LiquidApplyStates.WHOLE, "state": s, "edits": edits, "spawns": spawns, "tick": n, "seed": DRAW_SEED + n}
+
+
+static func _test_pack_on_drawn_states() -> Dictionary:
+	## The same equality on whole applies over drawn states (_drawn: 160
+	## of them, each a 4x4 pool with crowded and sparse cells, dead
+	## particles, removes of a part of a key, scales, energies and spawn
+	## requests at a pool that may lack the room): the device's forms,
+	## cells ascending and descending, against the twin's apply, 320
+	## comparisons. The draws must reach what the forms are for: applies
+	## that merge, applies that split, applies whose pool refuses an
+	## entry, and no line logged (the draws lay nothing the twin stops
+	## on). Break: as apply_pack_is_the_twins_apply; a form that is right
+	## on the states laid by hand and wrong on a shape nobody laid shows
+	## here.
+	var counter := ErrorCounter.new()
+	OS.add_logger(counter)
+	var wrong := PackedStringArray()
+	var compared := 0
+	var reshaped := 0
+	var refused := 0
+	for n in range(DRAWN):
+		var row := _drawn(n)
+		var s: LiquidState = row["state"]
+		var spawns: Array[Dictionary] = row["spawns"]
+		var twin := _copy(s)
+		var expected := LiquidApplyStates.run_twin(row, twin)
+		if int(expected["taken"]) < LiqSpawn.entries_of(spawns):
+			refused += 1
+		var plain := LiquidApplyPack.run(_copy(s), row["edits"], spawns, row["tick"], row["seed"], true)
+		if plain["woken"]:
+			reshaped += 1
+		for ascending: bool in [true, false]:
+			var packed := _copy(s)
+			var result := _pack_of(row, packed, ascending)
+			compared += 1
+			var difference := LiquidParity.compare(twin, packed)
+			if difference != "equal" or result["taken"] != expected["taken"] or result["woken"] != expected["woken"]:
+				wrong.append("%s, %s: %s, taken %s for %s, woken %s for %s" % [row["name"], "ascending" if ascending else "descending", difference,
+					str(result["taken"]), str(expected["taken"]), str(result["woken"]), str(expected["woken"])])
+	var logged := counter.logged()
+	OS.remove_logger(counter)
+	var ok := wrong.is_empty() and compared == 2 * DRAWN and reshaped > 20 and refused > 5 and logged.is_empty()
+	var msg := "expected the device's forms to equal the twin's apply on %d drawn states, cells ascending and descending, with more than 20 applies that merge or split and more than 5 whose pool refuses an entry, nothing logged; got %d compared, %d reshaped, %d refusing, %d wrong%s%s, logged %s" % [
+		DRAWN, compared, reshaped, refused, wrong.size(), "" if wrong.is_empty() else ": ", "; ".join(wrong.slice(0, 4)), str(logged.slice(0, 3))]
+	return H.result("apply_pack_on_drawn_states", ok, msg)
+
+
+static func _test_crowd_cases_shape() -> Dictionary:
+	## The crowd's cases are what they are named for (LiquidApplyStates.
+	## crowd_cases; ruling R120 (5): what each stage costs at 4096
+	## particles in one cell). Nine cases on a 16x16 grid, whose pool is
+	## 4096 slots, every particle in cell 37 and every state one the
+	## solver takes, the edits and the requests in range:
+	##   crowd_edits     4096 of water of 32, 131_072 in all, listed, with
+	##                   four edits. The twin's remove of 50_000 takes a
+	##                   share of 32 * 50_000 / 131_072 = 12 of each,
+	##                   49_152, and the remainder 848 from the first
+	##                   particles' 20 each: forty-two die and the next
+	##                   gives 8, so 4054 live on;
+	##   crowd_compact   every second one dead, 2048;
+	##   crowd_spawn     no particle; eight requests of 512 cells, which
+	##                   expand to 4096 entries;
+	##   crowd_one_key   4096 of one key, 32 each, the spawn amount in all;
+	##   crowd_at_spawn  4096 at the spawn amount;
+	##   crowd_no_pair_512 and _1024
+	##                   511 and 1023 of water of 65_537, two of which pass
+	##                   the spawn amount by 2, and one of mercury of 1;
+	##   crowd_keys_512 and _1024
+	##                   512 and 1024 particles of 32, as many keys.
+	## The merge's cases are not run here: the twin takes up to a second
+	## on one (the windowed parity runs them once a process). Break: lay a
+	## crowd in two cells, give two particles of crowd_keys one key, or
+	## let a request's amount pass a word.
+	var rows := LiquidApplyStates.crowd_cases()
+	var names := PackedStringArray()
+	var wrong := PackedStringArray()
+	var by_name := {}
+	for row in rows:
+		var case_name: String = row["name"]
+		var s: LiquidState = row["state"]
+		var edits: LiquidEdits = row["edits"]
+		var spawns: Array[Dictionary] = row["spawns"]
+		names.append(case_name)
+		by_name[case_name] = row
+		if s.width != 16 or s.height != 16 or s.capacity != 4096:
+			wrong.append("%s: not a 16x16 grid of 4096 slots" % case_name)
+		var refusal := LiquidStateRange.fault(s) + LiquidApplyLayout.edit_fault(edits, s.cell_count) + LiquidApplyLayout.spawn_fault(spawns, s.cell_count, s.sub_cap)
+		if refusal != "":
+			wrong.append("%s: %s" % [case_name, refusal])
+		for i in range(s.live):
+			if s.cell_of_particle(i) != LiquidApplyStates.CROWD_CELL:
+				wrong.append("%s: particle %d stands in cell %d" % [case_name, i, s.cell_of_particle(i)])
+				break
+	var expected_names := PackedStringArray(["crowd_edits", "crowd_compact", "crowd_spawn", "crowd_one_key", "crowd_at_spawn", "crowd_no_pair_512",
+		"crowd_no_pair_1024", "crowd_keys_512", "crowd_keys_1024"])
+	var figures: Array[int] = []
+	if names == expected_names and wrong.is_empty():
+		var edited: LiquidState = by_name["crowd_edits"]["state"]
+		var after := _copy(edited)
+		LiquidApplyStates.run_twin(by_name["crowd_edits"], after)
+		var compact: LiquidState = by_name["crowd_compact"]["state"]
+		var spawned: LiquidState = by_name["crowd_spawn"]["state"]
+		var requests: Array[Dictionary] = by_name["crowd_spawn"]["spawns"]
+		var one_key: LiquidState = by_name["crowd_one_key"]["state"]
+		var at_spawn: LiquidState = by_name["crowd_at_spawn"]["state"]
+		figures = [edited.live, _total(edited), _alive(after), compact.live, _alive(compact), spawned.live, LiqSpawn.expand(requests).size(),
+			one_key.live, _total(one_key), at_spawn.live, at_spawn.particle(4095, LiquidConstants.W_AMOUNT),
+			one_key.cell_start[LiquidApplyStates.CROWD_CELL + 1] - one_key.cell_start[LiquidApplyStates.CROWD_CELL]]
+		for count: int in [512, 1024]:
+			var no_pair: LiquidState = by_name["crowd_no_pair_%d" % count]["state"]
+			var keyed: LiquidState = by_name["crowd_keys_%d" % count]["state"]
+			var keys := {}
+			for i in range(keyed.live):
+				keys[[keyed.particle(i, LiquidConstants.W_SUBSTANCE), keyed.particle(i, LiquidConstants.W_KIND), keyed.particle(i, LiquidConstants.W_SOLUTE_A),
+					keyed.particle(i, LiquidConstants.W_SOLUTE_B)]] = true
+			figures.append_array([no_pair.live, no_pair.particle(0, LiquidConstants.W_AMOUNT), no_pair.particle(count - 1, LiquidConstants.W_SUBSTANCE),
+				no_pair.particle(count - 1, LiquidConstants.W_AMOUNT), keyed.live, keys.size(), _total(keyed)])
+	var expected: Array[int] = [4096, 131_072, 4054, 4096, 2048, 0, 4096, 4096, 131_072, 4096, 131_072, 4096,
+		512, 65_537, H.MERCURY, 1, 512, 512, 16_384, 1024, 65_537, H.MERCURY, 1, 1024, 1024, 32_768]
+	var ok := names == expected_names and wrong.is_empty() and figures == expected
+	var msg := ("expected the cases %s, each on a 16x16 grid with its particles in cell 37, a state the solver takes, and [crowd_edits' particles, their "
+		+ "amount, the particles alive after the twin's edits, crowd_compact's particles and those alive, crowd_spawn's particles and its entries, "
+		+ "crowd_one_key's particles and their amount, crowd_at_spawn's particles and its last one's amount, the run of cell 37 in crowd_one_key's lists, "
+		+ "then at 512 and at 1024: crowd_no_pair's particles, its first one's amount, its last one's substance and amount, crowd_keys' particles, "
+		+ "their keys and their amount] = %s; got %s, wrong %s, %s") % [str(expected_names), str(expected), str(names), str(wrong.slice(0, 4)), str(figures)]
+	return H.result("apply_crowd_cases_shape", ok, msg)
+
+
+static func _alive(s: LiquidState) -> int:
+	## The particles of s with an amount above 0.
+	var count := 0
+	for i in range(s.live):
+		if s.particle(i, LiquidConstants.W_AMOUNT) > 0:
+			count += 1
+	return count
+
+
+static func _total(s: LiquidState) -> int:
+	## The sum of the amounts of s's particles.
+	var sum := 0
+	for i in range(s.live):
+		sum += s.particle(i, LiquidConstants.W_AMOUNT)
+	return sum

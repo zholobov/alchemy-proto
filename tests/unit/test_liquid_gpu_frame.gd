@@ -159,27 +159,31 @@ static func _test_buffer_rows_cover_state() -> Dictionary:
 
 
 static func _test_non_state_rows_no_state() -> Dictionary:
-	## The frame's buffers that are no state (plan Tasks 19 and 20; exact
+	## The frame's buffers that are no state (plan Tasks 19 to 21b; exact
 	## S5: sized once; one list since Task 21a's cut):
 	## LiquidGpuFrame.non_state_rows names the buffers that no LiquidState
 	## array stands for: u_src and v_src, the copies of the two lattices
 	## stage 11 takes before it writes a face (the twin's local duplicates
-	## in LiqViscosity.run), driver, the substep driver's words, and
-	## readback, the buffer the boundary's readback is packed into (plan
-	## Task 21a). For a 3x2 grid: u_src (3 + 1) * 2 = 8 words, a word per u
-	## face, and v_src 3 * (2 + 1) = 9, a word per v face, the sizes of the
-	## state's u and v; driver the driver's 8 words
-	## (LiquidSubstepDriver.WORDS) whatever the grid; readback 508, the
-	## layout's words for six cells with two more for the rows
-	## (LiquidReadbackLayout.buffer_words: readback_layout_places derives
-	## it). They are no state: no member of LiquidState has any of
-	## the names, none is a row of buffer_rows (so no state going up or
-	## coming back carries them and nothing compares them) and none is the
-	## scalars' buffer's name; no name is listed twice. Break: size a copy
-	## by the cells (the last column of u faces has no word), name one
-	## after an array of the state (the upload would take it for that
-	## array's buffer), or leave the driver's buffer out of the list (the
-	## frame would make no buffer for the words every stage reads first).
+	## in LiqViscosity.run), driver, the substep driver's words, readback,
+	## the buffer the boundary's readback is packed into (plan Task 21a),
+	## and the five of the boundary's apply (plan Task 21b;
+	## LiquidApplyLayout.rows, whose sizes apply_layout_places derives).
+	## For a 3x2 grid: u_src (3 + 1) * 2 = 8 words, a word per u face, and
+	## v_src 3 * (2 + 1) = 9, a word per v face, the sizes of the state's u
+	## and v; driver the driver's 8 words (LiquidSubstepDriver.WORDS)
+	## whatever the grid; readback 508, the layout's words for six cells
+	## with two more for the rows (LiquidReadbackLayout.buffer_words:
+	## readback_layout_places derives it); and, with 6 cells and 96 slots,
+	## edits 4 + 3 * 6 + 5 * 24 = 142, spawns 4 + 6 * 96 = 580, compaction
+	## 4 + 2 blocks = 6, moved 96 * 16 = 1536 and splits 4 + 6 = 10. They
+	## are no state: no member of LiquidState has any of the names, none is
+	## a row of buffer_rows (so no state going up or coming back carries
+	## them and nothing compares them) and none is the scalars' buffer's
+	## name; no name is listed twice. Break: size a copy by the cells (the
+	## last column of u faces has no word), name one after an array of the
+	## state (the upload would take it for that array's buffer), or leave
+	## the driver's buffer out of the list (the frame would make no buffer
+	## for the words every stage reads first).
 	var s := LiquidState.new(3, 2, 2)
 	var rows := LiquidGpuFrame.non_state_rows(3, 2)
 	var by_name := _rows_by_name(rows)
@@ -188,10 +192,11 @@ static func _test_non_state_rows_no_state() -> Dictionary:
 	for other_name: String in by_name:
 		if state_rows.has(other_name) or s.get(other_name) != null or other_name == LiquidGpuFrame.SCALARS_BUFFER:
 			clash.append(other_name)
-	var ok := (by_name == {"u_src": 8, "v_src": 9, "driver": 8, "readback": 508} and rows.size() == 4 and clash.is_empty()
+	var ok := (by_name == {"u_src": 8, "v_src": 9, "driver": 8, "readback": 508, "edits": 142, "spawns": 580, "compaction": 6, "moved": 1536,
+		"splits": 10} and rows.size() == 9 and clash.is_empty()
 		and s.u.size() == 8 and s.v.size() == 9 and LiquidGpuFrame.DRIVER == "driver" and LiquidSubstepDriver.WORDS == 8
 		and LiquidGpuFrame.READBACK == "readback" and LiquidReadbackLayout.buffer_words(3, 2) == 508)
-	var msg := "expected the rows {u_src: 8, v_src: 9, driver: 8, readback: 508} of a 3x2 grid, the sizes of its u (8) and v (9), the driver's 8 words and the readback buffer's 508, no name twice and none a member of the state, a row of buffer_rows or the scalars' buffer; got %s in %d rows, u %d and v %d, clashing %s" % [
+	var msg := "expected the rows {u_src: 8, v_src: 9, driver: 8, readback: 508, edits: 142, spawns: 580, compaction: 6, moved: 1536, splits: 10} of a 3x2 grid, the sizes of its u (8) and v (9), the driver's 8 words and the readback buffer's 508, no name twice and none a member of the state, a row of buffer_rows or the scalars' buffer; got %s in %d rows, u %d and v %d, clashing %s" % [
 		str(by_name), rows.size(), s.u.size(), s.v.size(), str(clash)]
 	return H.result("gpu_non_state_rows_no_state", ok, msg)
 
@@ -349,21 +354,20 @@ static func _test_no_device_noop() -> Dictionary:
 	## the hash and the counters, an empty save and an empty layer, false
 	## for the verdict, "" for the range's fault, no dispatch recorded, no
 	## word of the driver's and no read counted.
-	## Read on
-	## a solver never set up, which has no device whatever the run, before
-	## and after the calls that return nothing (upload_state, set_obstacles,
-	## load, apply, stand_boundary, run_substeps, run_stage, run_jacobi,
-	## cleanup), and on a
-	## solver set up in this run: available() then equals whether the run
-	## can make a device (false in the headless suite), and without one the
-	## answers are the same neutral ones, the push constant block alone
-	## being there (32 words, 128 bytes: it is the shape's, not the
-	## device's). And nothing is logged: an ErrorCounter registered around
-	## every call keeps no line, so a method that fell through to the base
-	## class's error, or reached for the device and stopped on a null
-	## call, fails here although it returns the same neutral value. Break:
-	## let a method reach the device (a null call, a script error), or
-	## return the base class's error for a method the frame has not built.
+	## Read on a solver never set up, which has no device whatever the run,
+	## before and after the calls that return nothing (upload_state,
+	## set_obstacles, load, apply, run_boundary_stage, run_substeps,
+	## run_stage, run_jacobi, cleanup), and on a solver set up in this run:
+	## available() then equals whether the run can make a device (false in
+	## the headless suite), and without one the answers are the same
+	## neutral ones, the push constant block alone being there (32 words,
+	## 128 bytes: it is the shape's, not the device's). And nothing is
+	## logged: an ErrorCounter registered around every call keeps no line,
+	## so a method that fell through to the base class's error, or reached
+	## for the device and stopped on a null call, fails here although it
+	## returns the same neutral value. Break: let a method reach the device
+	## (a null call, a script error), or return the base class's error for
+	## a method the frame has not built.
 	var s := _fresh(3, 2)
 	var no_spawns: Array[Dictionary] = []
 	var exists := _device_exists()
@@ -375,7 +379,7 @@ static func _test_no_device_noop() -> Dictionary:
 	bare.set_obstacles(s.obstacle)
 	bare.load({})
 	bare.apply(LiquidEdits.new(), no_spawns, {}, 0)
-	bare.stand_boundary(true, 3)
+	bare.run_boundary_stage(LiquidDispatchPlan.COMPACT, LiquidEdits.new(), no_spawns)
 	bare.run_substeps(0, 2)
 	bare.run_stage("liq_jacobi")
 	bare.run_stage("liq_spigot", 3)
@@ -393,7 +397,7 @@ static func _test_no_device_noop() -> Dictionary:
 		g.set_obstacles(s.obstacle)
 		g.load({})
 		g.apply(LiquidEdits.new(), no_spawns, {}, 0)
-		g.stand_boundary(true, 3)
+		g.run_boundary_stage(LiquidDispatchPlan.COMPACT, LiquidEdits.new(), no_spawns)
 		g.run_substeps(0, 2)
 		g.run_stage("liq_jacobi")
 		g.run_jacobi(3)

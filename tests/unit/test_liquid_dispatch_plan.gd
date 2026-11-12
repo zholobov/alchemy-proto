@@ -1,11 +1,11 @@
 class_name TestLiquidDispatchPlan
 extends RefCounted
 ## Unit tests for the GPU solver's dispatch plan (liquids design
-## 2026-11-02, sections 6.1, 6.3, 6.4, 6.7 and 13; exact S1 and S2; plan
-## Tasks 18 to 20): LiquidDispatchPlan, which stages a substep runs, the
-## dispatches each is made of, the uniform set each runs on, the
-## dispatches of a whole substep and the workgroups a dispatch covers.
-## Static, with no device.
+## 2026-11-02, sections 3, 6.1, 6.3, 6.4, 6.7, 7.3 and 13; exact S1 and
+## S2; plan Tasks 18 to 21b): LiquidDispatchPlan, which stages a substep
+## runs, the dispatches each is made of, the uniform set each runs on, the
+## dispatches of a whole substep, of the boundary's readback and of its
+## apply, and the workgroups a dispatch covers. Static, with no device.
 ## The suite was part of test_liquid_gpu_frame.gd until the plan left the
 ## solver's file for its own (Task 18's fix round 1, 2026-11-11). Every
 ## expected value is an integer or a string, compared by equality and
@@ -19,6 +19,7 @@ static func run_tests() -> Array:
 		_test_dispatches_and_groups(),
 		_test_jacobi_rows(),
 		_test_substep_rows(),
+		_test_apply_rows(),
 	]
 
 
@@ -62,8 +63,8 @@ static func _test_dispatches_and_groups() -> Dictionary:
 	## particles), liq_merge_compact and liq_velocity_field over the
 	## cells, and the two parts of liq_merge_escaped over the grid's rows
 	## (a row's entries counted, then written); those four files are
-	## BOUNDARY_FILES. Every dispatch but the solve's
-	## runs on the set its
+	## READBACK_FILES, and with the apply's five (plan_apply_rows) they are
+	## BOUNDARY_FILES. Every dispatch but the solve's runs on the set its
 	## file declares. Every stage file is dispatched and nothing else is,
 	## every part is one the solver has a push block for (under PARTS),
 	## and only a file of EXCHANGED is dispatched on an exchanged set.
@@ -74,11 +75,12 @@ static func _test_dispatches_and_groups() -> Dictionary:
 	## entries of a 16x12 grid's cell_start are four groups, the 64 of a
 	## 9x7 grid one and the 65 of an 8x8 grid two; a serial walk is one
 	## group; the 12 rows of a 16x12 grid are one group of 64, the 72 of
-	## the sandbox's two, 64 rows one and 65 two. Break: run the density before the mass, dispatch the sort
-	## before the scatter, run the viscosity's update before its copy,
-	## give the extrapolation one pass, cover the cells instead of the
-	## nodes (the last row of v faces is never written), or round a group
-	## count down.
+	## the sandbox's two, 64 rows one and 65 two; and a list of 61 items
+	## the CPU handed is one group, of 65 two and of none still one. Break:
+	## run the density before the mass, dispatch the sort before the
+	## scatter, run the viscosity's update before its copy, give the
+	## extrapolation one pass, cover the cells instead of the nodes (the
+	## last row of v faces is never written), or round a group count down.
 	var expected_stages := PackedStringArray(["liq_clear", "liq_cell_lists", "liq_p2g", "liq_normalise", "liq_mass", "liq_density",
 		"liq_wall_zero", "liq_save_vel", "liq_gravity", "liq_divergence", "liq_jacobi", "liq_gradient", "liq_extrapolate", "liq_viscosity",
 		"liq_wall_zero", "liq_g2p", "liq_buoyancy", "liq_advect", "liq_surface"])
@@ -107,6 +109,9 @@ static func _test_dispatches_and_groups() -> Dictionary:
 		"liq_turn": [["liq_turn", 1, one, declared]],
 		"liq_no_such_stage": [], "": [],
 	}
+	# The apply's four stages (plan_apply_rows holds their rows): their files are dispatched too.
+	for stage_name: String in [LiquidDispatchPlan.APPLY, LiquidDispatchPlan.COMPACT, LiquidDispatchPlan.SPAWN, LiquidDispatchPlan.MERGE_SPLIT]:
+		expected_rows[stage_name] = LiquidDispatchPlan.dispatches_of(stage_name)
 	var wrong := PackedStringArray()
 	var files := {}
 	for stage_name: String in expected_rows:
@@ -136,10 +141,10 @@ static func _test_dispatches_and_groups() -> Dictionary:
 			wrong.append("the readback: part %d is not one of the solver's %d push blocks" % [part, LiquidDispatchPlan.PARTS])
 	var boundary_files := PackedStringArray(boundary.keys())
 	boundary_files.sort()
-	var listed_boundary := PackedStringArray(LiquidDispatchPlan.BOUNDARY_FILES)
+	var listed_boundary := PackedStringArray(LiquidDispatchPlan.READBACK_FILES)
 	listed_boundary.sort()
 	if boundary_files != listed_boundary:
-		wrong.append("the boundary's files %s are not the files the readback dispatches, %s" % [str(listed_boundary), str(boundary_files)])
+		wrong.append("the readback's files %s are not the files the readback dispatches, %s" % [str(listed_boundary), str(boundary_files)])
 	var dispatched := PackedStringArray(files.keys())
 	dispatched.sort()
 	var listed := PackedStringArray(LiquidDispatchPlan.STAGE_FILES)
@@ -152,16 +157,19 @@ static func _test_dispatches_and_groups() -> Dictionary:
 		LiquidDispatchPlan.groups_of(one, 16, 12, 61),
 		LiquidDispatchPlan.groups_of(by_rows, 16, 12, 61), LiquidDispatchPlan.groups_of(by_rows, 96, 72, 0),
 		LiquidDispatchPlan.groups_of(by_rows, 3, 64, 0), LiquidDispatchPlan.groups_of(by_rows, 3, 65, 0),
+		LiquidDispatchPlan.groups_of(LiquidDispatchPlan.OVER_ITEMS, 16, 12, 61), LiquidDispatchPlan.groups_of(LiquidDispatchPlan.OVER_ITEMS, 16, 12, 65),
+		LiquidDispatchPlan.groups_of(LiquidDispatchPlan.OVER_ITEMS, 16, 12, 0),
 	]
 	var expected_groups: Array = [PackedInt32Array([2, 1]), PackedInt32Array([7, 5]), PackedInt32Array([1, 1]),
 		PackedInt32Array([1, 1]), PackedInt32Array([1, 1]), PackedInt32Array([2, 1]), PackedInt32Array([1, 1]),
 		PackedInt32Array([4, 1]), PackedInt32Array([1, 1]), PackedInt32Array([2, 1]), PackedInt32Array([1, 1]),
-		PackedInt32Array([1, 1]), PackedInt32Array([2, 1]), PackedInt32Array([1, 1]), PackedInt32Array([2, 1])]
+		PackedInt32Array([1, 1]), PackedInt32Array([2, 1]), PackedInt32Array([1, 1]), PackedInt32Array([2, 1]),
+		PackedInt32Array([1, 1]), PackedInt32Array([2, 1]), PackedInt32Array([1, 1])]
 	var passes := LiquidDispatchPlan.dispatches_of("liq_extrapolate").size()
 	var ok := (LiquidDispatchPlan.SUBSTEP_STAGES == expected_stages and wrong.is_empty() and dispatched == listed and listed.size() > 0
 		and groups == expected_groups and passes == LiqExtrapolate.PASSES and LiqExtrapolate.PASSES == 2
 		and [LiquidDispatchPlan.SPIGOT, LiquidDispatchPlan.OPEN, LiquidDispatchPlan.TURN] == ["liq_spigot", "liq_open", "liq_turn"])
-	var msg := "expected the substep's stages %s, the dispatches of the twenty-five names as written (the driver's three named liq_spigot, liq_open and liq_turn), the readback's eight dispatches over its four boundary files, every stage file dispatched and no other (%s), as many dispatches of the extrapolation as the twin's PASSES = 2, and the groups %s; got the stages %s, wrong %s, dispatched %s, %d passes for the twin's %d, groups %s" % [
+	var msg := "expected the substep's stages %s, the dispatches of the twenty-five names as written (the driver's three named liq_spigot, liq_open and liq_turn) and of the apply's four, the readback's eight dispatches over its four files, every stage file dispatched and no other (%s), as many dispatches of the extrapolation as the twin's PASSES = 2, and the groups %s; got the stages %s, wrong %s, dispatched %s, %d passes for the twin's %d, groups %s" % [
 		str(expected_stages), str(listed), str(expected_groups), str(LiquidDispatchPlan.SUBSTEP_STAGES), str(wrong), str(dispatched), passes,
 		LiqExtrapolate.PASSES, str(groups)]
 	return H.result("plan_dispatches_and_groups", ok, msg)
@@ -268,3 +276,92 @@ static func _test_substep_rows() -> Dictionary:
 		str(expected_tail), str(sizes), str(off[0] if not off.is_empty() else []), str(on[0] if not on.is_empty() else []),
 		str(on.slice(1) == off), str(tail)]
 	return H.result("plan_substep_rows", ok, msg)
+
+
+static func _test_apply_rows() -> Dictionary:
+	## The boundary's apply as dispatches (design 3 step 4, 7.3; rulings
+	## R113 and R120; plan Task 21b), the twin's LiquidTwinSolver.apply as
+	## the solver records it. Its stages by name, each the twin's class it
+	## must equal:
+	##   liq_apply        LiqApply: one dispatch of the file liq_apply over
+	##                    the items of a batch of edits, an edited cell an
+	##                    invocation;
+	##   liq_compact      LiqCompact: the three parts of liq_compact_scan
+	##                    (the blocks' counts zeroed, over the entries,
+	##                    which outnumber the blocks; the survivors counted
+	##                    over the particles; the serial walk, one group)
+	##                    and the two of liq_compact_scatter over the
+	##                    particles (gathered, copied back): five;
+	##   liq_spawn        LiqSpawn: the serial step, one group, then the
+	##                    entries, over the items handed: two;
+	##   liq_merge_split  LiqMergeSplit: a cell an invocation (over the
+	##                    entries), the serial sum of the splits (one
+	##                    group), a cell an invocation again: three.
+	## An apply after its opening check is APPLY_EDITS when it carries an
+	## edit (the cell lists the edits walk, then the edits) and then
+	## APPLY_STAGES, the twin's order: the compaction, the spawns, the cell
+	## lists, the merge and split, the compaction. By hand an apply with no
+	## edit records 1 + 5 + 2 + 5 + 3 + 5 = 21 dispatches, and one with a
+	## batch of edits 5 + 1 = 6 more, 27. The five files are APPLY_FILES;
+	## with the readback's four they are BOUNDARY_FILES, nine, and no file
+	## is in both lists. A serial part stands in a file with parallel
+	## parts in three of them (part 2 of liq_compact_scan, part 0 of
+	## liq_spawn, part 1 of liq_merge_split): the text guard holds each to
+	## the first-invocation test (shaders_stage_texts_agree). Break: spawn
+	## before the compaction (a dead slot stays in use, and an entry the
+	## twin takes is refused), merge before the cell lists are rebuilt
+	## (the spawned particles are in no list), or leave the last
+	## compaction out (the merged particles' dead slots reach the
+	## substeps).
+	var particles := LiquidDispatchPlan.OVER_PARTICLES
+	var entries := LiquidDispatchPlan.OVER_ENTRIES
+	var one := LiquidDispatchPlan.OVER_ONE
+	var items := LiquidDispatchPlan.OVER_ITEMS
+	var declared := LiquidDispatchPlan.SET_DECLARED
+	var expected_rows := {
+		"liq_apply": [["liq_apply", 0, items, declared]],
+		"liq_compact": [["liq_compact_scan", 0, entries, declared], ["liq_compact_scan", 1, particles, declared],
+			["liq_compact_scan", 2, one, declared], ["liq_compact_scatter", 0, particles, declared],
+			["liq_compact_scatter", 1, particles, declared]],
+		"liq_spawn": [["liq_spawn", 0, one, declared], ["liq_spawn", 1, items, declared]],
+		"liq_merge_split": [["liq_merge_split", 0, entries, declared], ["liq_merge_split", 1, one, declared],
+			["liq_merge_split", 2, entries, declared]],
+	}
+	var wrong := PackedStringArray()
+	var files := {}
+	for stage_name: String in expected_rows:
+		var rows := LiquidDispatchPlan.dispatches_of(stage_name)
+		if rows != expected_rows[stage_name]:
+			wrong.append("%s: %s" % [stage_name, str(rows)])
+		for row in rows:
+			files[row[0]] = true
+			var part: int = row[1]
+			if part < 0 or part >= LiquidDispatchPlan.PARTS:
+				wrong.append("%s: part %d is not one of the solver's %d push blocks" % [stage_name, part, LiquidDispatchPlan.PARTS])
+	var dispatched := PackedStringArray(files.keys())
+	dispatched.sort()
+	var listed := PackedStringArray(LiquidDispatchPlan.APPLY_FILES)
+	listed.sort()
+	var both := PackedStringArray()
+	for file_name in LiquidDispatchPlan.APPLY_FILES:
+		if LiquidDispatchPlan.READBACK_FILES.has(file_name):
+			both.append(file_name)
+	var boundary := PackedStringArray(LiquidDispatchPlan.READBACK_FILES)
+	boundary.append_array(LiquidDispatchPlan.APPLY_FILES)
+	var count := LiquidDispatchPlan.dispatches_of(LiquidDispatchPlan.OPEN).size()
+	for stage_name in LiquidDispatchPlan.APPLY_STAGES:
+		count += LiquidDispatchPlan.dispatches_of(stage_name).size()
+	var with_edits := count
+	for stage_name in LiquidDispatchPlan.APPLY_EDITS:
+		with_edits += LiquidDispatchPlan.dispatches_of(stage_name).size()
+	var ok := (wrong.is_empty() and dispatched == listed and listed.size() == 5 and both.is_empty()
+		and LiquidDispatchPlan.BOUNDARY_FILES == boundary and boundary.size() == 9
+		and LiquidDispatchPlan.APPLY_EDITS == PackedStringArray(["liq_cell_lists", "liq_apply"])
+		and LiquidDispatchPlan.APPLY_STAGES == PackedStringArray(["liq_compact", "liq_spawn", "liq_cell_lists", "liq_merge_split", "liq_compact"])
+		and [LiquidDispatchPlan.APPLY, LiquidDispatchPlan.COMPACT, LiquidDispatchPlan.SPAWN, LiquidDispatchPlan.MERGE_SPLIT] == [
+			"liq_apply", "liq_compact", "liq_spawn", "liq_merge_split"]
+		and [count, with_edits] == [21, 27])
+	var msg := "expected the dispatches of liq_apply, liq_compact, liq_spawn and liq_merge_split as written, their files the five of APPLY_FILES and none of them a readback file, BOUNDARY_FILES the readback's four and then these five, the apply's order [liq_cell_lists, liq_apply] and then [liq_compact, liq_spawn, liq_cell_lists, liq_merge_split, liq_compact], and 21 dispatches for an apply with no edit and 27 with one batch; got wrong %s, dispatched %s, in both lists %s, the boundary's %s, the order %s then %s, %d and %d dispatches" % [
+		str(wrong), str(dispatched), str(both), str(LiquidDispatchPlan.BOUNDARY_FILES), str(LiquidDispatchPlan.APPLY_EDITS),
+		str(LiquidDispatchPlan.APPLY_STAGES), count, with_edits]
+	return H.result("plan_apply_rows", ok, msg)

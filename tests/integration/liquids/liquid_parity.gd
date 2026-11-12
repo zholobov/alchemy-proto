@@ -11,15 +11,15 @@ extends RefCounted
 ## upload (plan Task 18); twin_copy is the copy of a twin solver, state
 ## and substep driver, that a test drives beside the device, twin_over a
 ## fresh twin over a state laid by hand, and stand_at puts the device
-## where a twin stands (plan Task 20); stale_fill is a state's copy with
-## words in every particle slot up to the capacity, uploaded before the
-## state so that the device's slots past `live` hold words (Task 20's fix
-## round 1), and stale_words reads those slots back, the shape's own
-## premise (its fix round 2); counts_of and grown read a solver's two
-## counts of substeps, count is the tallies' counter, and text_stage,
-## dispatch_text_stage and free_text_stage run a stage compiled from a
-## text on a device of the test's own (each written once here since Task
-## 20's fix round 1: two tests held a copy of each);
+## where a twin stands (plan Task 20; through the apply since plan Task
+## 21b); stale_fill is a state's copy with words in every particle slot up
+## to the capacity, uploaded before the state so that the device's slots
+## past `live` hold words (Task 20's fix round 1), and stale_words reads
+## those slots back, the shape's own premise (its fix round 2); counts_of
+## and grown read a solver's two counts of substeps, count is the tallies'
+## counter, and text_stage, dispatch_text_stage and free_text_stage run a
+## stage compiled from a text on a device of the test's own (each written
+## once here since Task 20's fix round 1: two tests held a copy of each);
 ## compare_readbacks is compare for two BridgeReadbacks, the twin's and
 ## the device's, over every field the class declares (plan Task 21a);
 ## device_or_skip is the gate of every GPU test, the counted SKIP of a
@@ -46,12 +46,14 @@ const TWIN_TICK := "_tick"
 const TWIN_ASLEEP := "_asleep"
 const TWIN_WOKEN := "_woken"
 ## The two fields of the twin solver that an apply leaves for the next
-## readback (LiquidTwinSolver.apply): whether it carried an edit, a merge
-## or a split, and how many spawn entries it took. The readback's parity
-## sets them by name on the twin where it says the same to the device
-## (LiquidGpuSolver.stand_boundary), until the device has an apply.
-const TWIN_EDITED := "_edited"
+## readback (LiquidTwinSolver.apply): how many spawn entries it took, and
+## whether it carried an edit, a merge or a split. A test that needs a
+## count the scene's own applies do not give sets the first by name on
+## the twin and brings it to the device through a load of the twin's
+## save; the boundary's parity reads the second at a hash point to tell a
+## tick whose apply merged or split from one that did not.
 const TWIN_SPAWNS_TAKEN := "_spawns_taken"
+const TWIN_EDITED := "_edited"
 ## The GPU solver's member that holds its frame (LiquidGpuFrame, whose
 ## read is the door for the words of a buffer): stale_words reads the
 ## particle buffer past the live count through it, which no method of the
@@ -213,13 +215,21 @@ static func twin_over(s: LiquidState, props: CellProps, run_seed: int, tick: int
 
 static func stand_at(gpu: LiquidGpuSolver, twin: LiquidTwinSolver) -> void:
 	## Puts the device where a twin solver stands, for the two to be driven
-	## side by side: the tick (through a load of the twin's save: the
-	## spigot's draws are keyed by it, and the load is the one road by
-	## which the solver takes a tick until plan Task 21's apply), the
-	## skip's switch, then every array and scalar of the twin's state with
-	## the driver's verdict and wake as the twin has them. The run seed is
+	## side by side: the tick, the skip's switch, then every array and
+	## scalar of the twin's state with the driver's verdict and wake as
+	## the twin has them. The tick is taken as a tick takes it, through an
+	## apply (plan Task 21b: the spigot's draws, the spawns' and the
+	## split's are keyed by it): a state of the twin's shape with no
+	## particle goes up, an apply that hands nothing and an event that is
+	## off takes the tick over it, and the twin's state goes up over that.
+	## The count of spawn entries the twin's last apply took is not
+	## carried (the apply stores 0): a test that compares it makes the
+	## applies on both sides or loads the twin's save. The run seed is
 	## setup's: the solver must have been set up at the twin's.
-	gpu.load(twin.save())
+	var none: Array[Dictionary] = []
+	var tick: int = twin.get(TWIN_TICK)
+	gpu.upload_state(LiquidState.new(twin.state.width, twin.state.height, twin.state.sub_cap))
+	gpu.apply(LiquidEdits.new(), none, CellTick.spigot_off(), tick)
 	gpu.skip_enabled = twin.skip_enabled
 	var asleep: bool = twin.get(TWIN_ASLEEP)
 	var woken: bool = twin.get(TWIN_WOKEN)

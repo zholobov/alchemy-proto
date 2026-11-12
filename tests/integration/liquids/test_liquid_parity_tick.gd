@@ -239,17 +239,20 @@ static func end_of_run(gpu: LiquidGpuSolver, twin: LiquidTwinSolver, base_gpu: A
 
 
 static func drive(gpu: LiquidGpuSolver, start: LiquidTwinSolver, sizes: Array, read_between: bool, label: String,
-		failures: PackedStringArray) -> Array[int]:
+		failures: PackedStringArray, recorded_by: Array = []) -> Array[int]:
 	## Clause 3 on one state and one pattern: the device is put where
 	## `start` stands and a copy of the twin is driven beside it by the
 	## same calls, substeps 0 on in calls of the given sizes; with
 	## read_between the device's verdict is read after every call and
 	## compared with the twin's. Then end_of_run. Returns the twin's
-	## growth, [run, skipped].
+	## growth, [run, skipped]; the dispatches the calls themselves
+	## recorded are appended to recorded_by (the stand before them records
+	## an apply's: plan Task 21b).
 	var twin := LiquidParity.twin_copy(start)
 	LiquidParity.stand_at(gpu, twin)
 	var base_twin := LiquidParity.counts_of(twin)
 	var base_gpu := LiquidParity.counts_of(gpu)
+	var recorded := gpu.dispatches_recorded()
 	var first := 0
 	for size: int in sizes:
 		twin.run_substeps(first, size)
@@ -259,6 +262,7 @@ static func drive(gpu: LiquidGpuSolver, start: LiquidTwinSolver, sizes: Array, r
 			var asleep: bool = twin.get(LiquidParity.TWIN_ASLEEP)
 			if gpu.read_verdict() != asleep:
 				failures.append("%s, after substep %d: the verdict: twin asleep %s, gpu %s" % [label, first - 1, str(asleep), str(not asleep)])
+	recorded_by.append(gpu.dispatches_recorded() - recorded)
 	return end_of_run(gpu, twin, base_gpu, base_twin, label, failures)
 
 
@@ -694,13 +698,14 @@ static func check(prepared: Dictionary) -> Dictionary:
 			var what: String = pattern[0]
 			var sizes: Array = pattern[1]
 			var read_between: bool = pattern[2]
-			var recorded := gpu.dispatches_recorded()
-			var counts := drive(gpu, start, sizes, read_between, "%s, %s" % [scene_name, what], failures)
+			var by_calls: Array = []
+			var counts := drive(gpu, start, sizes, read_between, "%s, %s" % [scene_name, what], failures, by_calls)
+			var recorded: int = by_calls[0]
 			pattern_checks += 1
 			# What the pattern exercised: substeps skipped in a call that was dispatched (the device's skip), or with no dispatch at all.
-			if counts[1] > 0 and gpu.dispatches_recorded() > recorded and not skipped_in_call.has(scene_name):
+			if counts[1] > 0 and recorded > 0 and not skipped_in_call.has(scene_name):
 				skipped_in_call.append(scene_name)
-			if counts[1] > 0 and gpu.dispatches_recorded() == recorded and not skipped_by_cpu.has(scene_name):
+			if counts[1] > 0 and recorded == 0 and not skipped_by_cpu.has(scene_name):
 				skipped_by_cpu.append(scene_name)
 		compare_two_substeps(gpu, start, seconds[scene_name], scene_name, failures)
 		if LiquidParityScenes.AT_REST.has(scene_name):

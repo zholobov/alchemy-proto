@@ -42,17 +42,27 @@ extends RefCounted
 ##     M1: until it, every later readback of such a pool cost a read
 ##     and eight dispatches).
 ## `edited` is the twin's _edited: an apply that carried an edit, a merge
-## or a split changed the merge without a substep (the apply is plan Task
-## 21b's; until it is built the harness says it, LiquidGpuSolver.
-## stand_boundary, and an upload, which replaces the state, marks it).
+## or a split changed the merge without a substep. An apply that carried
+## an edit marks it (applied; plan Task 21b); a merge or a split is the
+## device's to know and needs no mark here: its stage sets the wake word,
+## and an apply that was dispatched marks a call recorded, so the next
+## readback goes to the device, where the wake, or the count of the
+## substeps that consumed it, says that the twin builds. An upload, which
+## replaces the state, marks an edit too.
 ## A load drops the held readback and every mark (drop), as the twin's
 ## load does; the solver it leaves is awake, so its next readback is
 ## built whatever is held.
 ## `spawns_taken` is the count of spawn entries the last apply took
 ## (ruling R108) as the solver last knew it: every readback reports it,
-## a held one refreshed.
+## a held one refreshed. An apply that handed no entry took none, and the
+## CPU knows it (applied sets 0); the count an apply with entries took is
+## the device's word in the readback buffer's header, which the next
+## readback reads (such an apply was dispatched and woke the solver, so
+## that readback goes to the device), built or held after the read
+## (read_held takes the count the bytes hold; the review of Task 21a's
+## M9), and until then the count here is left as it stood.
 ## The marks are set here and nowhere else (the review's M8): each event
-## that leaves one has its method, uploaded, recorded, stood, read_held
+## that leaves one has its method, uploaded, recorded, applied, read_held
 ## and loaded, and the solver calls the method of what happened; take
 ## and drop are the two that clear them.
 
@@ -67,7 +77,9 @@ var dispatched := false
 var run_mark := 0
 ## The readbacks built since setup (readbacks_run).
 var built := 0
-## The count of spawn entries the last apply took, as last known.
+## The count of spawn entries the last apply took, as last known: after
+## an apply that handed entries it is the count before that apply until
+## a readback reads the device's word.
 var spawns_taken := 0
 
 
@@ -97,21 +109,31 @@ func recorded() -> void:
 	dispatched = true
 
 
-func stood(carried_edit: bool, taken: int) -> void:
-	## What an apply leaves for the next readback, as its caller says it:
-	## whether it carried an edit, a merge or a split (the twin's _edited)
-	## and how many spawn entries it took (the twin's _spawns_taken).
-	edited = carried_edit
-	spawns_taken = taken
+func applied(carried_edit: bool, entries: int) -> void:
+	## What an apply leaves for the next readback (plan Task 21b; the
+	## twin's `if edits.size() > 0 or reshaped: _edited = true` and its
+	## _spawns_taken): an apply that carried an edit marks it, one that
+	## carried none leaves the mark as it stands (only a readback built
+	## consumes it); and an apply that handed no spawn entry (`entries`
+	## 0) took none. The count one with entries took is the device's
+	## word, which the next readback reads: the count here stays as it
+	## stood until then.
+	if carried_edit:
+		edited = true
+	if entries == 0:
+		spawns_taken = 0
 
 
-func read_held(live: int) -> BridgeReadback:
+func read_held(live: int, taken: int) -> BridgeReadback:
 	## The held readback handed back after a read that held
 	## (holds_after_read): the words just read say that no substep ran
 	## since it was built, so no call is recorded any more, and the next
 	## readback is handed back with nothing dispatched and nothing read
-	## while the driver's words stay as they are.
+	## while the driver's words stay as they are. `taken` is the count of
+	## spawn entries the last apply took as the bytes just read hold it,
+	## the device's word.
 	dispatched = false
+	spawns_taken = taken
 	return again(live)
 
 

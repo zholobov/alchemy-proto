@@ -1,0 +1,1010 @@
+class_name TestLiquidParityApply
+extends RefCounted
+## Integration test, windowed (liquids design 2026-11-02, sections 3 step
+## 4, 5, 6.4 and 7.3; exact P2, P3, P5, S1, S6; rulings R29, R108 and R120;
+## plan Task 21b): the stages of the boundary's apply on the device, each
+## alone against the twin's stage and word for word, whole applies against
+## the twin's apply on states laid by hand, what a fault does to an
+## apply, what the range checks refuse, and the rule under which an apply
+## is not dispatched. Headless there is no device and the test is skipped
+## with a counted SKIP line (LiquidParity.device_or_skip), never a silent
+## pass. No hash and no figure of a law is pinned: every comparison of a
+## state is LiquidParity.compare of the twin's with the one read back.
+## The apply under CellTick, tick after tick, is
+## test_liquid_parity_boundary.gd's.
+##
+## The states are LiquidApplyStates' (its header lists the twenty-nine
+## cases and what each was laid for; tests/unit/test_liquid_apply_pack.gd
+## proves headless that the twin runs each, that together they meet every
+## branch the stages have, and that the forms the stages are written in
+## equal the twin).
+##
+## The quiet part: the engine logs nothing through clauses 1 to 3.
+## 1. Stage by stage (LiquidGpuSolver.run_boundary_stage) and whole apply
+##    by whole apply (apply), over stale slots. For each case a solver of
+##    its shape at its seed takes, first, the case's state with every
+##    particle slot past its live count filled with words that are none
+##    of them 0 (LiquidParity.stale_fill: slots that look alive, as a
+##    compaction leaves them), then the tick and the state itself
+##    (stand_at); the slots past `live` are read back and hold the
+##    filler's words (the premise). The stage runs, the twin's beside it
+##    (LiquidApplyStates.run_twin), and the state read back is the twin's
+##    in every array and scalar; the count of spawn entries taken, read
+##    from the device's word through the save, is the twin's; the
+##    driver's wake word is 1 exactly when the twin's stage woke the
+##    solver (a merge or a split; for a whole apply the CPU's three terms
+##    too); and the solver's live count, read when it is asked, is the
+##    twin's. The slots past the new live count hold what they held (the
+##    range of every dispatch over the particles, and of every append):
+##    after the edits the filler; after a compaction the words the slots
+##    from the survivors' count to the old count held before it, then the
+##    filler (a compaction copies the survivors and writes nothing past
+##    them); after the spawns and after the splits the filler past the
+##    last particle appended, whose every word was written.
+## 2. The rule of ruling R120 (3) on the device, by applies made on both
+##    sides: on three small particles in one cell, a pool with nothing to
+##    merge or split, twelve applies, the dispatches and the reads each
+##    costs the device taken around the call alone:
+##      a  nothing handed, the first apply after the state went up:
+##         dispatched, 21 (LiquidDispatchPlan: the opening check and
+##         APPLY_STAGES);
+##      b  nothing handed, the driver's words read since: none;
+##      c  nothing handed and an event that is off with another nozzle:
+##         none, and the device's spigot words are the event's;
+##      d  an energy edit: 27, with the cell lists and the edits' stage;
+##      e  nothing handed, and nothing read since d: none, by a read of
+##         the apply's own (d left the verdict unknown, so the apply reads
+##         the driver's words first, which is what tells it that the pool
+##         rests: the one read the twelve applies make; a tick's readback
+##         stands there, and its apply reads nothing);
+##      f  nothing handed, the words read: none;
+##      g  one spawn request: 21;
+##      h  nothing handed, the words read, the wake of g standing: 21;
+##      i  nothing handed after the twin's state went up again, not
+##         woken, and the words were read: 21 (the state was replaced);
+##      j  nothing handed and an event that is on, the words read: none,
+##         and the wake word is 1, as the twin is woken;
+##      k  a remove of 700 of the cell's water, 3500 with what g
+##         spawned: 27;
+##      l  nothing handed and the event of j again, after the twin's
+##         state went up with its spigot set off by hand: 21, and the
+##         device's spigot words are the event's (what the device holds
+##         after an upload is the state's spigot, not the last event).
+##    After each the state is the twin's. Then the cover: after g the
+##    solver holds a cover of the live count; live_count() reads the
+##    device once and answers the twin's count, and asked again reads
+##    nothing. And a pool woken by a remove runs (design 6.4): from the
+##    state uploaded asleep once more, its spigot off, and the words
+##    read, a remove of 700 of the 2800 the cell holds is applied on
+##    both, the wake word is 1, and a call of two substeps runs both of
+##    them on the twin and on the device, the states equal after it,
+##    where a solver left asleep would have skipped the call. And a pool
+##    asleep that a split wakes (ruling R29): one particle above the spawn
+##    amount, uploaded asleep, the words read; an apply that hands
+##    nothing splits it on both, the device's stage sets the wake word,
+##    and a call of two substeps runs both on the twin and on the device:
+##    the CPU, which handed nothing that wakes, does not take the pool for
+##    asleep after an apply it dispatched. And the boundary does not sleep
+##    (ruling R120 (4)): a pool uploaded asleep with a dead particle
+##    before three live ones in a cell and no cell lists (a state laid by
+##    hand) takes an energy edit; the apply's 27 dispatches run on a
+##    device whose every substep would be slept through, the cell lists
+##    before the edits (else the edit finds no particle) and the ones
+##    after the compaction (else they name the slots as they were), the
+##    wake word stays 0 (no wake on an energy edit) and the state is the
+##    twin's.
+## 3. A whole apply whose edits pass the buffer's room (the case
+##    edits_two_batches as an apply): two batches, the second written
+##    behind a submit, the state the twin's. And the items of a batch
+##    are the batch's own (the stale-slot shape, in the edits' buffer):
+##    an apply with an energy for each of three cells, then one with a
+##    remove, an add and an energy of the first cell alone. The second
+##    batch has one item and three rows, and the two items the first
+##    left behind it in the buffer would each find a row of it; both
+##    applies leave the twin's state.
+##
+## The loud part: each fault is an error the engine logs (the run prints
+## them: they are the test's own), counted line by line.
+## 4. A fault a call left (ruling R120 (4)). The solver's count is set to
+##    1 behind it over three particles and a call of one substep is
+##    recorded: the opening check halts it. The apply that follows reads
+##    the driver's words first, reports the fault, one line, and clears
+##    it, and then runs whole: the state is the twin's apply on the state
+##    as it went up.
+## 5. The apply's own opening check. With the verdict known and the count
+##    set to 1 behind the solver, an apply is recorded over one slot: its
+##    opening check finds the device holding more and every stage of it
+##    returns at once, so the state comes back as it went up; the read is
+##    one error; the same apply made again runs and equals the twin's.
+##    The state gives every stage something to do, so that one that ran
+##    under the fault would show: a dead particle before three live ones
+##    in a cell (the compaction), a particle above the spawn amount in
+##    another (the split), the cell lists of both built (the edits and
+##    the merge walk them, and the lists' own stages are halted with the
+##    rest), an energy edit and a spawn request.
+## 6. What the range checks refuse: an apply with an edit off the grid,
+##    one with a spawn request of the empty substance and one with an
+##    event that is on with no substance each log one line that names the
+##    fault and apply nothing: no dispatch is recorded, the state and the
+##    tick stay.
+## And the costs, after the faults; nothing is logged through them.
+## 7. The apply at the sandbox's size and the stages in a crowded cell
+##    (ruling R120 (5)), each timed and each held to the twin:
+##    - at 96x72 with the sandbox's state (LiquidParityScenes.
+##      sandbox_state), an apply that hands nothing and an apply with an
+##      energy edit for every cell that holds liquid: 21 and 27
+##      dispatches, the state after each the twin's;
+##    - a tick at rest at that size (design 6.4; ruling R120 (3)): the
+##      sandbox's pool at the apply's fixed point goes up asleep, takes
+##      one apply and one readback, and then four ticks, each an apply
+##      that hands nothing, a call of two substeps and a readback, record
+##      no dispatch and make no read, the state the twin's, which ran the
+##      same calls and slept through its substeps;
+##    - the crowd (LiquidApplyStates.crowd_cases), a 16x16 grid's whole
+##      pool of 4096 particles in one cell: the edits, the compaction,
+##      the spawns, the merge of one key and the merge of particles at
+##      the spawn amount; and the merge's longest search, a crowd with no
+##      pair, by the amounts and by the keys, at 512 and at 1024
+##      particles (the search is the square of the count, and at 4096 it
+##      outlasts the driver's wait for the device); each stage alone and
+##      the state after it the twin's; and the cell lists an apply builds
+##      twice, on the crowd of one key.
+##    The message carries the times, with the load average: figures for
+##    the report and for plan Task 22, not a judgement.
+## Break: run a stage on a slot past `live`, leave a word of an appended
+## slot as it was, write past the survivors, take an entry the pool has no
+## slot for, split when the pool is full, count a merged particle's slot
+## as free, restart the merge's scan, run a cell's energy before its
+## remove, drop an edit past the room, sleep through an apply, run a part
+## of an apply under a fault, dispatch an apply that hands nothing to a
+## pool at rest, or leave one out that hands something.
+
+const L := preload("res://tests/unit/liquid_test_helpers.gd")
+const H := preload("res://tests/unit/cell_test_helpers.gd")
+const TEST_NAME := "liquid_parity_apply"
+
+const WORDS := LiquidConstants.PARTICLE_WORDS
+const LIQUID := LiquidConstants.KIND_LIQUID
+## The seed of the words the cases' stale slots hold (LiquidParity.
+## stale_fill).
+const STALE_SEED := 3023
+## The most differences a message lists.
+const LISTED := 8
+## The applies and the stage runs a cost is taken over, after one that
+## is not timed.
+const TIMED := 4
+## The tick of the costs' applies, and the substeps of a tick at rest's
+## call.
+const COST_TICK := 11
+const SUBSTEPS := 2
+## The solver's member that holds the CPU's side of the driver: clauses 4
+## and 5 reach behind the solver through it, to set what no caller can.
+const DRIVER_MEMBER := "_drv"
+
+
+static func run_test(_tree: SceneTree) -> Dictionary:
+	var skip := LiquidParity.device_or_skip()
+	if not skip.is_empty():
+		skip["name"] = TEST_NAME
+		return skip
+	return check(prepare())
+
+
+static func prepare() -> Dictionary:
+	## The cases and what the twin makes of each, built once (a mutation
+	## run checks many solvers against one preparation): {"cases", "after":
+	## the twin's state after each case's stage, "results": what
+	## run_twin returned for each, "crowds" and "crowds_after": the same
+	## for the crowd's cases, "sandbox": sandbox_facts}.
+	var cases := LiquidApplyStates.cases()
+	var after: Array[LiquidState] = []
+	var results: Array[Dictionary] = []
+	for row in cases:
+		var s: LiquidState = row["state"]
+		var twin := LiquidParity.copy_of(s)
+		results.append(LiquidApplyStates.run_twin(row, twin))
+		after.append(twin)
+	var crowds := LiquidApplyStates.crowd_cases()
+	var crowds_after: Array[LiquidState] = []
+	for row in crowds:
+		var s: LiquidState = row["state"]
+		var twin := LiquidParity.copy_of(s)
+		LiquidApplyStates.run_twin(row, twin)
+		crowds_after.append(twin)
+	return {"cases": cases, "after": after, "results": results, "crowds": crowds, "crowds_after": crowds_after, "sandbox": sandbox_facts()}
+
+
+static func energies(s: LiquidState) -> LiquidEdits:
+	## An energy edit for every cell of s that holds a live particle, of
+	## 50_000 and the cell's index.
+	var held := PackedByteArray()
+	held.resize(s.cell_count)
+	for i in range(s.live):
+		if s.particle(i, LiquidConstants.W_AMOUNT) > 0:
+			held[s.cell_of_particle(i)] = 1
+	var edits := LiquidEdits.new()
+	for cell in range(s.cell_count):
+		if held[cell] == 1:
+			edits.add_set_energy(cell, 50_000 + cell)
+	return edits
+
+
+static func sandbox_facts() -> Dictionary:
+	## Clause 7's states at the sandbox's size, the twin's side of them:
+	## {"start": the sandbox's state, "plain": the twin's state after an
+	## apply that hands nothing at COST_TICK, "edits": an energy edit for
+	## every cell that holds liquid, "heated": the twin's state after an
+	## apply with those edits, "rest": the twin's state at the apply's
+	## fixed point (applies that hand nothing until one changes no word;
+	## null when seven more do not reach one), "rested": the twin's state
+	## after the calls rest_cost makes on the device, from `rest` taken
+	## asleep, "slept": the substeps the twin ran in them, 0}.
+	var start := LiquidParityScenes.sandbox_state()
+	var none: Array[Dictionary] = []
+	var twin := LiquidParity.twin_over(LiquidParity.copy_of(start), L.props(), LiquidApplyStates.SEED, 0)
+	twin.apply(LiquidEdits.new(), none, CellTick.spigot_off(), COST_TICK)
+	var plain := LiquidParity.copy_of(twin.state)
+	var rest: LiquidState = null
+	for n in range(1, 8):
+		var before := LiquidParity.copy_of(twin.state)
+		twin.apply(LiquidEdits.new(), none, CellTick.spigot_off(), COST_TICK + n)
+		if LiquidParity.compare(before, twin.state) == "equal":
+			rest = before
+			break
+	var edits := energies(start)
+	var heated := LiquidParity.twin_over(LiquidParity.copy_of(start), L.props(), LiquidApplyStates.SEED, 0)
+	heated.apply(edits, none, CellTick.spigot_off(), COST_TICK)
+	var facts := {"start": start, "plain": plain, "edits": edits, "heated": heated.state, "rest": rest, "rested": null, "slept": -1}
+	if rest != null:
+		var asleep := LiquidParity.twin_over(LiquidParity.copy_of(rest), L.props(), LiquidApplyStates.SEED, 0)
+		asleep.set(LiquidParity.TWIN_ASLEEP, true)
+		asleep.apply(LiquidEdits.new(), none, CellTick.spigot_off(), COST_TICK)
+		asleep.readback()
+		var base := LiquidParity.counts_of(asleep)
+		for n in range(TIMED):
+			asleep.apply(LiquidEdits.new(), none, CellTick.spigot_off(), COST_TICK + 1 + n)
+			asleep.run_substeps(0, SUBSTEPS)
+			asleep.readback()
+		facts["rested"] = asleep.state
+		facts["slept"] = LiquidParity.grown(asleep, base)[0]
+	return facts
+
+
+static func compare_cases(prepared: Dictionary, failures: PackedStringArray) -> Dictionary:
+	## Clause 1. Returns the cases compared and whether every solver was
+	## released.
+	var cases: Array[Dictionary] = prepared["cases"]
+	var after: Array[LiquidState] = prepared["after"]
+	var results: Array[Dictionary] = prepared["results"]
+	var compared := 0
+	var released := true
+	for n in range(cases.size()):
+		var row := cases[n]
+		var case_name: String = row["name"]
+		var stage: String = row["stage"]
+		var s: LiquidState = row["state"]
+		var edits: LiquidEdits = row["edits"]
+		var spawns: Array[Dictionary] = row["spawns"]
+		var tick: int = row["tick"]
+		var run_seed: int = row["seed"]
+		var expected := after[n]
+		var result := results[n]
+		var gpu := LiquidGpuSolver.new()
+		gpu.setup(s.width, s.height, L.props(), run_seed)
+		if not gpu.available():
+			failures.append("case %s: the solver has no device after setup" % case_name)
+			continue
+		var capacity := LiquidGpuFrame.capacity_of(s.width, s.height)
+		var filler := LiquidParity.stale_fill(s, STALE_SEED)
+		gpu.upload_state(filler)
+		LiquidParity.stand_at(gpu, LiquidParity.twin_over(LiquidParity.copy_of(s), L.props(), run_seed, tick))
+		if LiquidParity.stale_words(gpu, s.live, capacity) != filler.particles.slice(s.live * WORDS):
+			failures.append("case %s: the slots past `live` do not hold the filler's words after the case went up: the shape has lost its premise" % case_name)
+		if stage == LiquidApplyStates.WHOLE:
+			gpu.apply(edits, spawns, LiquidApplyStates.event_of(row), tick)
+		else:
+			gpu.run_boundary_stage(stage, edits, spawns)
+		var counted := gpu.live_count()
+		var words := gpu.driver_words()
+		var back := gpu.download_state()
+		compared += 1
+		var difference := LiquidParity.compare(expected, back)
+		if difference != "equal":
+			failures.append("case %s, %s: %s" % [case_name, stage, difference])
+		if counted != expected.live:
+			failures.append("case %s, %s: live_count() answers %d, the twin holds %d" % [case_name, stage, counted, expected.live])
+		var woken: bool = result["woken"]
+		if words.size() != LiquidSubstepDriver.WORDS or words[LiquidSubstepDriver.D_WOKEN] != (1 if woken else 0):
+			failures.append("case %s, %s: the wake word is %s, the twin's stage woke %s" % [case_name, stage,
+				str(words[LiquidSubstepDriver.D_WOKEN]) if words.size() == LiquidSubstepDriver.WORDS else "not read", str(woken)])
+		if stage == LiquidDispatchPlan.SPAWN or stage == LiquidApplyStates.WHOLE:
+			var saved := gpu.save()
+			var taken: int = saved.get("spawns_taken", -1)
+			if taken != int(result["taken"]):
+				failures.append("case %s, %s: the device took %d spawn entries, the twin %d" % [case_name, stage, taken, int(result["taken"])])
+		if stage != LiquidApplyStates.WHOLE:
+			var past := filler.particles.slice(maxi(s.live, expected.live) * WORDS)
+			if stage == LiquidDispatchPlan.COMPACT:
+				past = s.particles.slice(expected.live * WORDS) + filler.particles.slice(s.live * WORDS)
+			if LiquidParity.stale_words(gpu, expected.live, capacity) != past:
+				failures.append("case %s, %s: the slots past the new live count do not hold what they held" % [case_name, stage])
+		gpu.cleanup()
+		released = released and not gpu.available()
+	return {"compared": compared, "released": released}
+
+
+static func small_pool() -> LiquidState:
+	## Clause 2's and the faults' state: a 4x4 grid with three water
+	## particles of 1000 in cell 5, a pool with nothing to merge or split.
+	var s := LiquidApplyStates.blank(4, 4)
+	for _n in range(3):
+		LiquidApplyStates.put(s, 5, H.WATER, LIQUID, 1000, 10)
+	return s
+
+
+static func busy_pool() -> LiquidState:
+	## Clause 5's state: a 4x4 grid with a dead particle and three water
+	## particles of 1000 in cell 5 and one of 400_001 in cell 9, the cell
+	## lists built: an apply with an energy edit and a spawn request has
+	## an edit to make, a dead slot to drop, an entry to take and a
+	## particle to split.
+	var s := LiquidApplyStates.blank(4, 4)
+	LiquidApplyStates.put(s, 5, H.WATER, LIQUID, 0, 0)
+	for _n in range(3):
+		LiquidApplyStates.put(s, 5, H.WATER, LIQUID, 1000, 10)
+	LiquidApplyStates.put(s, 9, H.WATER, LIQUID, 400_001, 4001)
+	LiqCellLists.run(s)
+	return s
+
+
+static func request() -> Array[Dictionary]:
+	## One spawn request: 500 of water in cell 5.
+	return [{"cell": 5, "substance": H.WATER, "kind": LIQUID, "amount": 500, "energy": 5}]
+
+
+static func heat() -> LiquidEdits:
+	## One energy edit: 9999 for cell 5.
+	var edits := LiquidEdits.new()
+	edits.add_set_energy(5, 9999)
+	return edits
+
+
+static func rest_rule(failures: PackedStringArray) -> Dictionary:
+	## Clause 2. Returns the dispatches each of the twelve applies recorded
+	## ("dispatches"), the reads they made themselves ("reads"), the wake
+	## word after apply j ("woken"), the cover's figures [the count
+	## live_count() answered, the reads it made, the same asked again]
+	## ("cover"), the figures of the pool woken by a remove [the wake word
+	## after the apply, the substeps the call of two ran on the twin, on
+	## the device, and skipped on the device] ("remove") and whether the
+	## solver was released.
+	var s := small_pool()
+	var none: Array[Dictionary] = []
+	var off := CellTick.spigot_off()
+	var moved := CellTick.spigot_off()
+	moved["x_q"] = 70_000
+	moved["y_q"] = 80_000
+	var on := {"on": true, "x_q": 100_000, "y_q": 100_000, "vel_x_q": 0, "vel_y_q": L.POUR_AIM_Y_Q, "substance": H.WATER, "rate_q": 0}
+	var gpu := LiquidGpuSolver.new()
+	gpu.setup(4, 4, L.props(), LiquidApplyStates.SEED)
+	if not gpu.available():
+		failures.append("the rule: the solver has no device after setup")
+		return {"dispatches": [], "reads": -1, "woken": -1, "cover": [], "remove": [], "released": true}
+	var twin := LiquidParity.twin_over(LiquidParity.copy_of(s), L.props(), LiquidApplyStates.SEED, 0)
+	LiquidParity.stand_at(gpu, twin)
+	gpu.read_verdict()
+	# [what, the edits, the requests, the event, what is done before it: "" nothing, "read" the words read, "upload" the twin's state up and the words read]
+	var steps: Array[Array] = [
+		["a", LiquidEdits.new(), none, off, ""], ["b", LiquidEdits.new(), none, off, "read"], ["c", LiquidEdits.new(), none, moved, "read"],
+		["d", heat(), none, moved, "read"], ["e", LiquidEdits.new(), none, moved, ""], ["f", LiquidEdits.new(), none, moved, "read"],
+		["g", LiquidEdits.new(), request(), moved, "read"], ["h", LiquidEdits.new(), none, moved, "read"],
+		["i", LiquidEdits.new(), none, moved, "upload"], ["j", LiquidEdits.new(), none, on, "read"],
+		["k", part(3500), none, on, "read"],
+	]
+	var woken_at_j := -1
+	var dispatches: Array[int] = []
+	var reads := 0
+	var cover: Array[int] = []
+	var tick := 0
+	for step in steps:
+		var what: String = step[0]
+		var edits: LiquidEdits = step[1]
+		var spawns: Array[Dictionary] = step[2]
+		var event: Dictionary = step[3]
+		var before: String = step[4]
+		tick += 1
+		if before == "upload":
+			# The twin's state up again, the wake of g taken off both, as a substep that ran would have left them.
+			var asleep: bool = twin.get(LiquidParity.TWIN_ASLEEP)
+			twin.set(LiquidParity.TWIN_WOKEN, false)
+			gpu.upload_state(twin.state, asleep, false)
+		if before != "":
+			gpu.read_verdict()
+		var recorded := gpu.dispatches_recorded()
+		var read := gpu.device_reads()
+		twin.apply(edits, spawns, event, tick)
+		gpu.apply(edits, spawns, event, tick)
+		dispatches.append(gpu.dispatches_recorded() - recorded)
+		reads += gpu.device_reads() - read
+		if what == "g":
+			read = gpu.device_reads()
+			cover.append(gpu.live_count())
+			cover.append(gpu.device_reads() - read)
+			read = gpu.device_reads()
+			cover.append(gpu.live_count())
+			cover.append(gpu.device_reads() - read)
+		if what != "d":
+			var difference := LiquidParity.compare(twin.state, gpu.download_state())
+			if difference != "equal":
+				failures.append("the rule, apply %s: %s" % [what, difference])
+		if what == "j":
+			woken_at_j = wake_word(gpu)
+			var woken_by_event: bool = twin.get(LiquidParity.TWIN_WOKEN)
+			if not woken_by_event:
+				failures.append("the rule: the twin is not woken by an event that is on")
+	# l: the event after an upload. The twin's state goes up with its spigot set off by hand, and the event that is on is applied again.
+	twin.state.spigot["on"] = false
+	var twin_asleep: bool = twin.get(LiquidParity.TWIN_ASLEEP)
+	var twin_woken: bool = twin.get(LiquidParity.TWIN_WOKEN)
+	gpu.upload_state(twin.state, twin_asleep, twin_woken)
+	gpu.read_verdict()
+	tick += 1
+	var recorded_l := gpu.dispatches_recorded()
+	var read_l := gpu.device_reads()
+	twin.apply(LiquidEdits.new(), none, on, tick)
+	gpu.apply(LiquidEdits.new(), none, on, tick)
+	dispatches.append(gpu.dispatches_recorded() - recorded_l)
+	reads += gpu.device_reads() - read_l
+	var after_upload := LiquidParity.compare(twin.state, gpu.download_state())
+	if after_upload != "equal":
+		failures.append("the rule, apply l: %s" % after_upload)
+	# A pool asleep, woken by a remove: the state up asleep and not woken, the spigot off, then the remove and a call of two substeps.
+	var remove: Array[int] = []
+	twin.state.spigot["on"] = false
+	twin.set(LiquidParity.TWIN_ASLEEP, true)
+	twin.set(LiquidParity.TWIN_WOKEN, false)
+	gpu.upload_state(twin.state, true, false)
+	gpu.read_verdict()
+	twin.apply(part(2800), none, off, tick + 1)
+	gpu.apply(part(2800), none, off, tick + 1)
+	remove.append(wake_word(gpu))
+	var base_twin := LiquidParity.counts_of(twin)
+	var base := LiquidParity.counts_of(gpu)
+	twin.run_substeps(0, 2)
+	gpu.run_substeps(0, 2)
+	remove.append(LiquidParity.grown(twin, base_twin)[0])
+	remove.append_array(LiquidParity.grown(gpu, base))
+	var ran := LiquidParity.compare(twin.state, gpu.download_state())
+	if ran != "equal":
+		failures.append("the rule, a pool woken by a remove, after two substeps: %s" % ran)
+	gpu.cleanup()
+	return {"dispatches": dispatches, "reads": reads, "woken": woken_at_j, "cover": cover, "remove": remove, "released": not gpu.available()}
+
+
+static func split_wakes(failures: PackedStringArray) -> Array[int]:
+	## Clause 2's last part. Returns [the wake word after the apply, the
+	## twin's live count after it, the substeps the call of two ran on the
+	## twin, 1 when the device's call was recorded, the substeps the
+	## device has run since its setup].
+	var s := LiquidApplyStates.blank(4, 4)
+	LiquidApplyStates.put(s, 5, H.WATER, LIQUID, 400_001, 4001)
+	var none: Array[Dictionary] = []
+	var gpu := LiquidGpuSolver.new()
+	gpu.setup(4, 4, L.props(), LiquidApplyStates.SEED)
+	if not gpu.available():
+		failures.append("a split that wakes: the solver has no device after setup")
+		return []
+	var twin := LiquidParity.twin_over(LiquidParity.copy_of(s), L.props(), LiquidApplyStates.SEED, 0)
+	twin.set(LiquidParity.TWIN_ASLEEP, true)
+	LiquidParity.stand_at(gpu, twin)
+	gpu.read_verdict()
+	twin.apply(LiquidEdits.new(), none, CellTick.spigot_off(), 1)
+	gpu.apply(LiquidEdits.new(), none, CellTick.spigot_off(), 1)
+	var got: Array[int] = [wake_word(gpu), twin.live_count()]
+	var base_twin := LiquidParity.counts_of(twin)
+	var recorded := gpu.dispatches_recorded()
+	twin.run_substeps(0, 2)
+	gpu.run_substeps(0, 2)
+	var dispatched := gpu.dispatches_recorded() - recorded
+	got.append(LiquidParity.grown(twin, base_twin)[0])
+	got.append(1 if dispatched > 0 else 0)
+	var difference := LiquidParity.compare(twin.state, gpu.download_state())
+	if difference != "equal":
+		failures.append("a split that wakes, after two substeps: %s" % difference)
+	got.append(gpu.substeps_run())
+	gpu.cleanup()
+	return got
+
+
+static func asleep_lists(failures: PackedStringArray) -> Array[int]:
+	## Clause 2's part on the cell lists of a pool asleep. Returns [the
+	## dispatches of the apply, the wake word after it].
+	var s := LiquidApplyStates.blank(4, 4)
+	LiquidApplyStates.put(s, 5, H.WATER, LIQUID, 0, 0)
+	for _n in range(3):
+		LiquidApplyStates.put(s, 5, H.WATER, LIQUID, 1000, 10)
+	var none: Array[Dictionary] = []
+	var gpu := LiquidGpuSolver.new()
+	gpu.setup(4, 4, L.props(), LiquidApplyStates.SEED)
+	if not gpu.available():
+		failures.append("a pool asleep whose lists are stale: the solver has no device after setup")
+		return []
+	var twin := LiquidParity.twin_over(LiquidParity.copy_of(s), L.props(), LiquidApplyStates.SEED, 0)
+	twin.set(LiquidParity.TWIN_ASLEEP, true)
+	LiquidParity.stand_at(gpu, twin)
+	gpu.read_verdict()
+	var recorded := gpu.dispatches_recorded()
+	twin.apply(heat(), none, CellTick.spigot_off(), 1)
+	gpu.apply(heat(), none, CellTick.spigot_off(), 1)
+	var got: Array[int] = [gpu.dispatches_recorded() - recorded, wake_word(gpu)]
+	var difference := LiquidParity.compare(twin.state, gpu.download_state())
+	if difference != "equal":
+		failures.append("a pool asleep whose lists are stale, after an energy edit: %s" % difference)
+	gpu.cleanup()
+	return got
+
+
+static func wake_word(gpu: LiquidGpuSolver) -> int:
+	## The driver's wake word as the device holds it; -1 when the device
+	## fails the read.
+	var words := gpu.driver_words()
+	return words[LiquidSubstepDriver.D_WOKEN] if words.size() == LiquidSubstepDriver.WORDS else -1
+
+
+static func part(total: int) -> LiquidEdits:
+	## A remove of 700 of the water of cell 5, `total` being the water the
+	## cell holds, as the merge would report it.
+	var edits := LiquidEdits.new()
+	edits.add_remove(5, H.WATER, LIQUID, 700, total)
+	return edits
+
+
+static func two_batches(prepared: Dictionary, failures: PackedStringArray) -> Dictionary:
+	## Clause 3: edits_two_batches as a whole apply. Returns the batches its
+	## edits pack to, the dispatches the apply recorded and whether the
+	## solver was released.
+	var cases: Array[Dictionary] = prepared["cases"]
+	var row := {}
+	for candidate in cases:
+		if candidate["name"] == "edits_two_batches":
+			row = candidate
+	var s: LiquidState = row["state"]
+	var edits: LiquidEdits = row["edits"]
+	var none: Array[Dictionary] = []
+	var gpu := LiquidGpuSolver.new()
+	gpu.setup(s.width, s.height, L.props(), LiquidApplyStates.SEED)
+	if not gpu.available():
+		failures.append("two batches: the solver has no device after setup")
+		return {"batches": 0, "dispatches": 0, "released": true}
+	var twin := LiquidParity.twin_over(LiquidParity.copy_of(s), L.props(), LiquidApplyStates.SEED, 0)
+	LiquidParity.stand_at(gpu, twin)
+	var recorded := gpu.dispatches_recorded()
+	twin.apply(edits, none, CellTick.spigot_off(), 4)
+	gpu.apply(edits, none, CellTick.spigot_off(), 4)
+	var cost := gpu.dispatches_recorded() - recorded
+	var difference := LiquidParity.compare(twin.state, gpu.download_state())
+	if difference != "equal":
+		failures.append("two batches: %s" % difference)
+	gpu.cleanup()
+	return {"batches": LiquidApplyLayout.pack_edits(edits, s.cell_count).size(), "dispatches": cost, "released": not gpu.available()}
+
+
+static func stale_items(failures: PackedStringArray) -> Array[int]:
+	## Clause 3's second part. Returns the dispatches of the two applies.
+	var s := LiquidApplyStates.blank(4, 4)
+	for cell: int in [5, 6, 7]:
+		for _n in range(3):
+			LiquidApplyStates.put(s, cell, H.WATER, LIQUID, 1000, 10)
+	var none: Array[Dictionary] = []
+	var gpu := LiquidGpuSolver.new()
+	gpu.setup(4, 4, L.props(), LiquidApplyStates.SEED)
+	if not gpu.available():
+		failures.append("a batch's items: the solver has no device after setup")
+		return []
+	var twin := LiquidParity.twin_over(LiquidParity.copy_of(s), L.props(), LiquidApplyStates.SEED, 0)
+	LiquidParity.stand_at(gpu, twin)
+	var three := LiquidEdits.new()
+	three.add_set_energy(5, 3000)
+	three.add_set_energy(6, 6000)
+	three.add_set_energy(7, 9000)
+	var one := LiquidEdits.new()
+	one.add_set_energy(5, 1234)
+	one.add_add_solute(5, H.WATER, H.ASH, 90)
+	one.add_remove(5, H.WATER, LIQUID, 700, 3000)
+	var got: Array[int] = []
+	var tick := 0
+	for edits: LiquidEdits in [three, one]:
+		tick += 1
+		var recorded := gpu.dispatches_recorded()
+		twin.apply(edits, none, CellTick.spigot_off(), tick)
+		gpu.apply(edits, none, CellTick.spigot_off(), tick)
+		got.append(gpu.dispatches_recorded() - recorded)
+		var difference := LiquidParity.compare(twin.state, gpu.download_state())
+		if difference != "equal":
+			failures.append("a batch's items, apply %d: %s" % [tick, difference])
+	gpu.cleanup()
+	return got
+
+
+static func fault_of_a_call(counter: ErrorCounter, failures: PackedStringArray) -> Array[int]:
+	## Clause 4. Returns [the lines the halted call logged, the lines the
+	## apply logged, 1 when the state after the apply is the twin's].
+	var s := small_pool()
+	var gpu := LiquidGpuSolver.new()
+	gpu.setup(4, 4, L.props(), LiquidApplyStates.SEED)
+	if not gpu.available():
+		failures.append("a fault a call left: the solver has no device after setup")
+		return []
+	var twin := LiquidParity.twin_over(LiquidParity.copy_of(s), L.props(), LiquidApplyStates.SEED, 0)
+	LiquidParity.stand_at(gpu, twin)
+	var drv: LiquidSubstepDriver = gpu.get(DRIVER_MEMBER)
+	drv.live = 1
+	var lines := counter.count()
+	gpu.run_substeps(0, 1)
+	gpu.settle()
+	var by_call := counter.count() - lines
+	lines = counter.count()
+	twin.apply(heat(), request(), CellTick.spigot_off(), 3)
+	gpu.apply(heat(), request(), CellTick.spigot_off(), 3)
+	gpu.settle()
+	var by_apply := counter.logged(lines)
+	if by_apply.size() != 1 or not by_apply[0].contains("the device holds more particles than the dispatches covered (the solver counted 1 particles, the device holds 3)"):
+		failures.append("a fault a call left: the apply logged %s, not the one fault with both counts" % str(by_apply))
+	var difference := LiquidParity.compare(twin.state, gpu.download_state())
+	if difference != "equal":
+		failures.append("a fault a call left, the apply after it: %s" % difference)
+	gpu.cleanup()
+	return [by_call, by_apply.size(), 1 if difference == "equal" else 0]
+
+
+static func fault_of_the_apply(counter: ErrorCounter, failures: PackedStringArray) -> Array[int]:
+	## Clause 5. Returns [the lines the apply logged, the lines the read
+	## logged, 1 when the state came back as it went up, 1 when the apply
+	## made again equals the twin's, the lines it and its read logged].
+	var s := busy_pool()
+	var gpu := LiquidGpuSolver.new()
+	gpu.setup(4, 4, L.props(), LiquidApplyStates.SEED)
+	if not gpu.available():
+		failures.append("the apply's own fault: the solver has no device after setup")
+		return []
+	var twin := LiquidParity.twin_over(LiquidParity.copy_of(s), L.props(), LiquidApplyStates.SEED, 0)
+	LiquidParity.stand_at(gpu, twin)
+	gpu.read_verdict()
+	var drv: LiquidSubstepDriver = gpu.get(DRIVER_MEMBER)
+	drv.live = 1
+	var lines := counter.count()
+	gpu.apply(heat(), request(), CellTick.spigot_off(), 3)
+	gpu.settle()
+	var by_apply := counter.count() - lines
+	lines = counter.count()
+	var back := gpu.download_state()
+	var by_read := counter.logged(lines)
+	if by_read.size() != 1 or not by_read[0].contains("the device holds more particles than the dispatches covered"):
+		failures.append("the apply's own fault: the read logged %s, not the one fault" % str(by_read))
+	var untouched := LiquidParity.compare(s, back)
+	if untouched != "equal":
+		failures.append("the apply's own fault: the state did not come back as it went up: %s" % untouched)
+	lines = counter.count()
+	twin.apply(heat(), request(), CellTick.spigot_off(), 3)
+	gpu.apply(heat(), request(), CellTick.spigot_off(), 3)
+	var difference := LiquidParity.compare(twin.state, gpu.download_state())
+	if difference != "equal":
+		failures.append("the apply's own fault, the apply made again: %s" % difference)
+	var again := counter.count() - lines
+	gpu.cleanup()
+	return [by_apply, by_read.size(), 1 if untouched == "equal" else 0, 1 if difference == "equal" else 0, again]
+
+
+static func refused(counter: ErrorCounter, failures: PackedStringArray) -> Array[int]:
+	## Clause 6. Returns [the lines the three applies logged, the
+	## dispatches they recorded, 1 when the state stayed, 1 when the tick
+	## stayed].
+	var s := small_pool()
+	var none: Array[Dictionary] = []
+	var gpu := LiquidGpuSolver.new()
+	gpu.setup(4, 4, L.props(), LiquidApplyStates.SEED)
+	if not gpu.available():
+		failures.append("the range checks: the solver has no device after setup")
+		return []
+	LiquidParity.stand_at(gpu, LiquidParity.twin_over(LiquidParity.copy_of(s), L.props(), LiquidApplyStates.SEED, 7))
+	var off_grid := LiquidEdits.new()
+	off_grid.add_set_energy(16, 5)
+	var empty_substance: Array[Dictionary] = [{"cell": 5, "substance": 0, "kind": LIQUID, "amount": 500, "energy": 5}]
+	var no_substance := {"on": true, "x_q": 100_000, "y_q": 100_000, "vel_x_q": 0, "vel_y_q": 0, "substance": 0, "rate_q": 5}
+	var lines := counter.count()
+	var recorded := gpu.dispatches_recorded()
+	gpu.apply(off_grid, none, CellTick.spigot_off(), 9)
+	gpu.apply(LiquidEdits.new(), empty_substance, CellTick.spigot_off(), 9)
+	gpu.apply(LiquidEdits.new(), none, no_substance, 9)
+	var cost := gpu.dispatches_recorded() - recorded
+	var said := counter.logged(lines)
+	var wanted := PackedStringArray([
+		"LiquidGpuSolver.apply: edit 0: its cell 16 is off the grid's 16 cells; nothing is applied",
+		"LiquidGpuSolver.apply: spawn request 0: its substance 0 is no substance of the table's 9; nothing is applied",
+		"LiquidGpuSolver.apply: the spigot is on with the substance 0, no substance of the table's 9; nothing is applied",
+	])
+	for k in range(wanted.size()):
+		if k >= said.size() or not said[k].begins_with(wanted[k]):
+			failures.append("the range checks: line %d is `%s`, not `%s`" % [k, said[k] if k < said.size() else "", wanted[k]])
+	var kept := LiquidParity.compare(s, gpu.download_state())
+	if kept != "equal":
+		failures.append("the range checks: a refused apply changed the state: %s" % kept)
+	var saved := gpu.save()
+	var tick: int = saved.get("tick", -1)
+	gpu.cleanup()
+	return [said.size(), cost, 1 if kept == "equal" else 0, 1 if tick == 7 else 0]
+
+
+static func apply_cost(gpu: LiquidGpuSolver, what: String, start: LiquidState, expected: LiquidState, edits: LiquidEdits,
+		figures: Array[int], failures: PackedStringArray) -> String:
+	## Clause 7: a dispatched apply at the sandbox's size. `start` goes up
+	## and the driver's words are read, as a tick's readback leaves them,
+	## so that the apply makes no read of its own; then the apply at
+	## COST_TICK is timed, the call (the checks, the packing, the writes
+	## and the recording: the main thread's time) and, apart, the wait
+	## for what it submitted (the device's time), TIMED times after one
+	## that is not timed. Appends the dispatches of one apply to `figures`
+	## and returns the line: mean and maximum in microseconds, the reads
+	## the timed applies made, the load average. The state after the last
+	## is the twin's (`expected`).
+	var none: Array[Dictionary] = []
+	var call_sum := 0
+	var call_most := 0
+	var wait_sum := 0
+	var wait_most := 0
+	var dispatched := 0
+	var reads := 0
+	for n in range(TIMED + 1):
+		gpu.upload_state(start)
+		gpu.read_verdict()
+		var recorded := gpu.dispatches_recorded()
+		var read := gpu.device_reads()
+		var began := Time.get_ticks_usec()
+		gpu.apply(edits, none, CellTick.spigot_off(), COST_TICK)
+		var called := Time.get_ticks_usec() - began
+		began = Time.get_ticks_usec()
+		gpu.settle()
+		var waited := Time.get_ticks_usec() - began
+		dispatched = gpu.dispatches_recorded() - recorded
+		if n > 0:
+			call_sum += called
+			call_most = maxi(call_most, called)
+			wait_sum += waited
+			wait_most = maxi(wait_most, waited)
+			reads += gpu.device_reads() - read
+	figures.append(dispatched)
+	var difference := LiquidParity.compare(expected, gpu.download_state())
+	if difference != "equal":
+		failures.append("the costs, %s: %s" % [what, difference])
+	return "%s: %d dispatches, the call mean %d us and max %d us, the wait for the device mean %d us and max %d us over %d applies, %d read(s) by them (load %s)" % [
+		what, dispatched, call_sum / TIMED, call_most, wait_sum / TIMED, wait_most, TIMED, reads, TestLiquidParityTick.load_average()]
+
+
+static func rest_cost(gpu: LiquidGpuSolver, sandbox: Dictionary, figures: Array[int], failures: PackedStringArray) -> String:
+	## Clause 7: a tick at rest at the sandbox's size. The sandbox's pool
+	## at the apply's fixed point goes up asleep and not woken, an apply
+	## that hands nothing is dispatched over it and a readback built, the
+	## one tick more a pool that comes to rest pays; then TIMED ticks,
+	## each an apply that hands nothing, a call of SUBSTEPS substeps and a
+	## readback, are timed, the three calls together. Appends to `figures`
+	## the dispatches and the reads of those ticks and returns the line.
+	## The state after them is the twin's after the same calls.
+	var none: Array[Dictionary] = []
+	var rest: LiquidState = sandbox["rest"]
+	var rested: LiquidState = sandbox["rested"]
+	gpu.upload_state(rest, true, false)
+	gpu.apply(LiquidEdits.new(), none, CellTick.spigot_off(), COST_TICK)
+	gpu.readback()
+	var recorded := gpu.dispatches_recorded()
+	var read := gpu.device_reads()
+	var sum := 0
+	var most := 0
+	for n in range(TIMED):
+		var began := Time.get_ticks_usec()
+		gpu.apply(LiquidEdits.new(), none, CellTick.spigot_off(), COST_TICK + 1 + n)
+		gpu.run_substeps(0, SUBSTEPS)
+		gpu.readback()
+		var took := Time.get_ticks_usec() - began
+		sum += took
+		most = maxi(most, took)
+	var dispatched := gpu.dispatches_recorded() - recorded
+	var reads := gpu.device_reads() - read
+	figures.append(dispatched)
+	figures.append(reads)
+	var difference := LiquidParity.compare(rested, gpu.download_state())
+	if difference != "equal":
+		failures.append("the costs, a tick at rest: %s" % difference)
+	return "96x72, a tick at rest (an apply that hands nothing, a call of %d substeps, a readback): %d dispatches and %d reads over %d ticks, the three calls mean %d us and max %d us (load %s)" % [
+		SUBSTEPS, dispatched, reads, TIMED, sum / TIMED, most, TestLiquidParityTick.load_average()]
+
+
+static func stage_cost(gpu: LiquidGpuSolver, row: Dictionary, expected: LiquidState, failures: PackedStringArray) -> String:
+	## Clause 7: one stage of the apply alone on a crowd's case. The case
+	## goes up at its tick (stand_at), then the stage is timed, recorded,
+	## submitted and waited for (run_boundary_stage), TIMED times after
+	## one that is not timed. Returns the line: the dispatches of the
+	## stage, mean and maximum in microseconds. The state after the last
+	## run is the twin's (`expected`).
+	var case_name: String = row["name"]
+	var stage: String = row["stage"]
+	var s: LiquidState = row["state"]
+	var edits: LiquidEdits = row["edits"]
+	var spawns: Array[Dictionary] = row["spawns"]
+	var tick: int = row["tick"]
+	var run_seed: int = row["seed"]
+	var sum := 0
+	var most := 0
+	var dispatched := 0
+	for n in range(TIMED + 1):
+		LiquidParity.stand_at(gpu, LiquidParity.twin_over(LiquidParity.copy_of(s), L.props(), run_seed, tick))
+		gpu.settle()
+		var recorded := gpu.dispatches_recorded()
+		var began := Time.get_ticks_usec()
+		gpu.run_boundary_stage(stage, edits, spawns)
+		var took := Time.get_ticks_usec() - began
+		dispatched = gpu.dispatches_recorded() - recorded
+		if n > 0:
+			sum += took
+			most = maxi(most, took)
+	var difference := LiquidParity.compare(expected, gpu.download_state())
+	if difference != "equal":
+		failures.append("the costs, %s: %s" % [case_name, difference])
+	return "%s (%s, %d dispatches): mean %d us and max %d us" % [case_name, stage, dispatched, sum / TIMED, most]
+
+
+static func lists_cost(gpu: LiquidGpuSolver, s: LiquidState) -> String:
+	## Clause 7: the cell lists on a crowd's state, the substep's stage as
+	## an apply records it (its block's skip_enabled 0), timed as
+	## stage_cost times a stage. No comparison: the stage is the substep
+	## parity's.
+	var sum := 0
+	var most := 0
+	var dispatched := 0
+	for n in range(TIMED + 1):
+		gpu.upload_state(s)
+		gpu.settle()
+		var recorded := gpu.dispatches_recorded()
+		var began := Time.get_ticks_usec()
+		gpu.run_stage("liq_cell_lists")
+		var took := Time.get_ticks_usec() - began
+		dispatched = gpu.dispatches_recorded() - recorded
+		if n > 0:
+			sum += took
+			most = maxi(most, took)
+	return "the cell lists of %d particles in one cell (%d dispatches): mean %d us and max %d us" % [s.live, dispatched, sum / TIMED, most]
+
+
+static func costs(prepared: Dictionary, figures: Array[int], failures: PackedStringArray) -> PackedStringArray:
+	## Clause 7. Returns its lines and appends to `figures` [the dispatches
+	## of an apply that hands nothing at the sandbox's size, of one with
+	## an energy edit a liquid cell, the dispatches and the reads of the
+	## ticks at rest, the substeps the twin ran in them].
+	var lines := PackedStringArray()
+	var sandbox: Dictionary = prepared["sandbox"]
+	var start: LiquidState = sandbox["start"]
+	var plain: LiquidState = sandbox["plain"]
+	var heated: LiquidState = sandbox["heated"]
+	var edits: LiquidEdits = sandbox["edits"]
+	var big := LiquidGpuSolver.new()
+	big.setup(start.width, start.height, L.props(), LiquidApplyStates.SEED)
+	if not big.available():
+		failures.append("the costs: the solver has no device after setup")
+		return lines
+	lines.append(apply_cost(big, "96x72 with the sandbox's %d particles, an apply that hands nothing" % start.live, start, plain, LiquidEdits.new(),
+		figures, failures))
+	lines.append(apply_cost(big, "the same with an energy edit for each of the %d cells that hold liquid" % edits.size(), start, heated, edits, figures,
+		failures))
+	if sandbox["rest"] == null:
+		failures.append("the costs: the sandbox's pool reached no fixed point of the apply in eight applies of the twin")
+	else:
+		lines.append(rest_cost(big, sandbox, figures, failures))
+		var slept: int = sandbox["slept"]
+		figures.append(slept)
+	big.cleanup()
+	var crowds: Array[Dictionary] = prepared["crowds"]
+	var crowds_after: Array[LiquidState] = prepared["crowds_after"]
+	var small := LiquidGpuSolver.new()
+	small.setup(16, 16, L.props(), LiquidApplyStates.SEED)
+	if not small.available():
+		failures.append("the costs: the crowd's solver has no device after setup")
+		return lines
+	for n in range(crowds.size()):
+		var row := crowds[n]
+		var case_name: String = row["name"]
+		lines.append(stage_cost(small, row, crowds_after[n], failures))
+		if case_name == "crowd_one_key":
+			var listed: LiquidState = row["state"]
+			lines.append(lists_cost(small, listed))
+	small.cleanup()
+	return lines
+
+
+static func check(prepared: Dictionary) -> Dictionary:
+	## The seven clauses against what prepare built. The result carries,
+	## beside the name, the verdict and the message the runner prints,
+	## every difference found, under "differences", for a tool that looks
+	## for one of them.
+	var failures := PackedStringArray()
+	var cases: Array[Dictionary] = prepared["cases"]
+	var counter := ErrorCounter.new()
+	OS.add_logger(counter)
+	var alone := compare_cases(prepared, failures)
+	var rule := rest_rule(failures)
+	var split := split_wakes(failures)
+	var lists := asleep_lists(failures)
+	var batches := two_batches(prepared, failures)
+	var items := stale_items(failures)
+	var quiet := counter.logged()
+	var left := fault_of_a_call(counter, failures)
+	var own := fault_of_the_apply(counter, failures)
+	var range_checks := refused(counter, failures)
+	var loud := counter.count() - quiet.size()
+	var cost_figures: Array[int] = []
+	var times := costs(prepared, cost_figures, failures)
+	var after := counter.count() - quiet.size() - loud
+	OS.remove_logger(counter)
+
+	var with_edits := 27
+	var plain := 21
+	var case_checks: int = alone["compared"]
+	var released: bool = alone["released"] and rule["released"] and batches["released"]
+	var dispatches: Array = rule["dispatches"]
+	var cover: Array = rule["cover"]
+	# [the clause, what its figures are, the figures, the figures expected]
+	var clauses: Array[Array] = [
+		["the rule", "the dispatches of the applies a to l", dispatches, [plain, 0, 0, with_edits, 0, 0, plain, plain, plain, 0, with_edits, plain]],
+		# One read, apply e's own: the verdict was not known after d.
+		["the rule's reads", "[the reads the twelve applies made, the wake word after apply j]", [rule["reads"], rule["woken"]], [1, 1]],
+		# One particle of 400_001 splits in two; the call is recorded and both substeps run: 2 substeps run on the device since its setup.
+		["a pool asleep that a split wakes", "[the wake word after the apply, the twin's live count, the substeps the twin ran, whether the device's call was recorded, the substeps the device ran]",
+			split, [1, 2, 2, 1, 2]],
+		# The remove wakes; the call of two runs both substeps on the twin and on the device and none is skipped.
+		["a pool woken by a remove", "[the wake word after the apply, the substeps run by the twin, by the device, skipped on the device]",
+			rule["remove"], [1, 2, 2, 0]],
+		# The energy edit's apply is dispatched whole on the pool asleep, and an energy edit does not wake.
+		["a pool asleep whose lists are stale", "[the dispatches of an apply with an energy edit, the wake word after it]", lists, [with_edits, 0]],
+		# Three particles and the one of the request the pool took: 4, by one read of the scalars; asked again, the count is held.
+		["the cover", "[live_count() after a spawn, the reads it made, live_count() again, the reads it made]", cover, [4, 1, 4, 0]],
+		# Twenty rows at a room of sixteen: two batches; the apply's 21 dispatches, the five of the cell lists and one of the edits a batch.
+		["two batches", "[the batches of edits_two_batches, the dispatches of its apply]", [batches["batches"], batches["dispatches"]], [2, plain + 5 + 2]],
+		# One batch each, the first of three items and three rows, the second of one item and three rows.
+		["a batch's items", "[the dispatches of an apply with an energy for three cells, of one with three edits of the first]", items,
+			[with_edits, with_edits]],
+		["a fault a call left", "[lines by the halted call, lines by the apply, the state the twin's]", left, [0, 1, 1]],
+		["the apply's own fault", "[lines by the apply, lines by the read, the state as it went up, the apply made again the twin's, the lines it logged]",
+			own, [0, 1, 1, 1, 0]],
+		["the range checks", "[lines by the three applies, dispatches, the state kept, the tick kept]", range_checks, [3, 0, 1, 1]],
+		# At 96x72: the apply's 21 and 27; four ticks at rest record nothing and read nothing, and the twin ran no substep in them.
+		["the costs' counts", "[the dispatches of an apply that hands nothing at 96x72, of one with an energy edit a liquid cell, the dispatches and the reads of four ticks at rest, the substeps the twin ran in them]",
+			cost_figures, [plain, with_edits, 0, 0, 0]],
+	]
+	var expected := PackedStringArray()
+	var got := PackedStringArray()
+	for clause in clauses:
+		var clause_name: String = clause[0]
+		var what: String = clause[1]
+		var figures: Array = clause[2]
+		var wanted: Array = clause[3]
+		expected.append("%s, %s = %s" % [clause_name, what, str(wanted)])
+		got.append(str(figures))
+		if figures != wanted:
+			failures.append("%s: expected %s = %s, got %s" % [clause_name, what, str(wanted), str(figures)])
+	if not quiet.is_empty():
+		failures.append("the quiet part logged %s" % str(quiet.slice(0, 4)))
+	if loud != 5:
+		failures.append("the faults logged %d line(s), not 5" % loud)
+	if case_checks != cases.size():
+		failures.append("%d of the %d cases were compared" % [case_checks, cases.size()])
+	if after != 0:
+		failures.append("the costs logged %d line(s)" % after)
+	# Two applies and a tick at rest at the sandbox's size, the crowd's nine cases and the cell lists.
+	if times.size() != 13:
+		failures.append("the costs gave %d line(s), not 13" % times.size())
+	var ok := failures.is_empty() and released and cases.size() > 0
+	var msg := ("expected each of the %d cases' stages to leave the twin's state over stale slots, with the twin's count taken, wake and live count, and the slots "
+		+ "past the new live count as they were; %s; the sandbox's two applies, its ticks at rest and the crowd's nine stages equal to the twin's; nothing "
+		+ "logged in the quiet part or by the costs, five lines by the faults and every solver released; got %d "
+		+ "compared, %s; logged in the quiet part %s, %d line(s) by the faults, %d by the costs, released %s; %d difference(s)%s%s; the costs: %s") % [
+			cases.size(), "; ".join(expected), case_checks, "; ".join(got), str(quiet.slice(0, 4)), loud, after, str(released), failures.size(),
+			"" if failures.is_empty() else ": ", "; ".join(failures.slice(0, LISTED)), "; ".join(times)]
+	return {"name": TEST_NAME, "pass": ok, "msg": msg, "differences": failures}

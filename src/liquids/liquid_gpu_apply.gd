@@ -1,0 +1,245 @@
+class_name LiquidGpuApply
+extends RefCounted
+## The boundary's apply on the device, the CPU's side of it (liquids design
+## 2026-11-02, sections 3 step 4, 5, 6.4, 6.7 and 7.3; exact P2, P3, P5,
+## S1; rulings R29, R108 and R120; plan Task 21b): what an apply checks,
+## packs, writes and records, which LiquidGpuSolver.apply hands on to it.
+## It holds the solver's frame and reaches the device through the frame's
+## doors alone (a write, a dispatch recorded, a submit), as the solver
+## does. What goes up and where is LiquidApplyLayout's; which stage files
+## run and in what order is LiquidDispatchPlan's; whether an apply is
+## dispatched at all is LiquidApplyRest's.
+##
+## An apply is the twin's (LiquidTwinSolver.apply), in the twin's order:
+##   1. what the CPU hands whether or not anything is dispatched (_hand):
+##      the spigot event's seven words go to the device's spigot words by
+##      a write, when they are not the words it holds, and the solver's
+##      copy of `on` and of the rate is set in the same breath; and the
+##      wake, on a spigot that is on, a spawn request handed, taken or
+##      not, or a REMOVE among the edits (LiquidApplyLayout.wakes), is
+##      written to the driver's word and to the solver's copy. The wake
+##      stands where the device's `on` is written (the re-review of Task
+##      20's third observation): a device whose spigot is on is never left
+##      with a solver that would skip its calls;
+##   2. the rule of ruling R120 (3) (LiquidApplyRest.skips): an apply that
+##      hands no edit and no spawn request to a pool known to rest on an
+##      apply's fixed point changes no word of the state, and records
+##      nothing;
+##   3. else the writes, all before the first dispatch is recorded: the
+##      spawn entries (LiqSpawn.expand on the CPU: the division of a
+##      request is a 64-bit line) and the first batch of the edits;
+##   4. the dispatches, submitted once and not waited for: the opening
+##      check; with edits, the cell lists and the edits' stage, once a
+##      batch (a second batch is written behind a submit, the frame's gate
+##      taking the wait: a list past the buffer's room is rare, and no
+##      edit is dropped); the compaction; the spawns; the cell lists; the
+##      merge and split; the compaction.
+##
+## The covers (ruling R120 (2); LiquidApplyLayout.covers). The device's
+## live count moves four times within an apply, and each dispatch over the
+## particles is sized by a count never below it and ranged on the device
+## by `sc.live`: the opening check, the first cell lists and the first
+## compaction by the count the solver holds as the apply begins; the cell
+## lists after the spawns by that count and the entries handed; the last
+## compaction by that with LiquidApplyLayout.SPLITS_PER_CELL a cell more,
+## which is the cover the solver holds after the apply
+## (LiquidSubstepDriver.cover) until the next readback brings the device's
+## count. The edits' stage is dispatched over the items of its batch and
+## the spawn's second part over the entries handed; the merge and split
+## run a cell an invocation.
+##
+## A fault (ruling R120 (4)). The apply's dispatches carry skip_enabled 0,
+## so no stage of it sleeps; every one of them returns at once while the
+## driver's fault word is set (the apply's stages by halted(), the cell
+## lists by idle()), so an apply runs whole or not at all. The solver
+## reads the driver's words before an apply whenever a call was recorded
+## since its last read, which reports and clears a fault a call left; the
+## fault an apply's own opening check makes (the solver's count below the
+## device's) halts every stage of that apply and is reported at the next
+## read, as a call's is.
+##
+## The marks. An apply that was dispatched leaves the verdict unknown to
+## the CPU (its merge or its split may have woken the device:
+## LiquidSubstepDriver.apply_recorded), marks the readback's hold as a
+## recorded call does and, when it carried an edit, as edited; the count
+## of spawn entries taken is 0 for an apply that handed none and the
+## device's word otherwise, which the next readback reads
+## (LiquidReadbackHold.applied). An apply that was not dispatched leaves
+## the hold's marks and the verdict as they stand, and the count at 0.
+
+## What the CPU knows of whether an apply would change the state.
+var rest := LiquidApplyRest.new()
+
+## The solver's frame: the device's doors.
+var _frame: LiquidGpuFrame = null
+## The seven words of the spigot's event as the device holds them, empty
+## while they are not known (a state went up since the last event).
+var _event := PackedInt32Array()
+## The dispatches of the apply's pieces (LiquidDispatchPlan.dispatches_of).
+var _open_rows: Array[Array] = []
+var _list_rows: Array[Array] = []
+var _edit_rows: Array[Array] = []
+var _compact_rows: Array[Array] = []
+var _spawn_rows: Array[Array] = []
+var _merge_rows: Array[Array] = []
+
+
+func setup(frame: LiquidGpuFrame) -> void:
+	## The apply of the solver whose frame this is: nothing is known of the
+	## device's state yet.
+	_frame = frame
+	_event = PackedInt32Array()
+	rest = LiquidApplyRest.new()
+	_open_rows = LiquidDispatchPlan.dispatches_of(LiquidDispatchPlan.OPEN)
+	_list_rows = LiquidDispatchPlan.dispatches_of("liq_cell_lists")
+	_edit_rows = LiquidDispatchPlan.dispatches_of(LiquidDispatchPlan.APPLY)
+	_compact_rows = LiquidDispatchPlan.dispatches_of(LiquidDispatchPlan.COMPACT)
+	_spawn_rows = LiquidDispatchPlan.dispatches_of(LiquidDispatchPlan.SPAWN)
+	_merge_rows = LiquidDispatchPlan.dispatches_of(LiquidDispatchPlan.MERGE_SPLIT)
+
+
+func fault(edits: LiquidEdits, spawns: Array[Dictionary], spigot: Dictionary) -> String:
+	## "" when the apply can take what it is handed, else the first fault,
+	## in the order the twin's apply would stop on them: the edits, the
+	## spawn requests, the spigot's event (LiquidApplyLayout's three range
+	## checks). A question about the arguments: it needs no device.
+	var cells := _frame.grid_cells()
+	var found := LiquidApplyLayout.edit_fault(edits, cells)
+	if found == "":
+		found = LiquidApplyLayout.spawn_fault(spawns, cells, _frame.substance_ids())
+	if found == "":
+		found = LiquidApplyLayout.event_fault(spigot, _frame.grid_width(), _frame.grid_height(), _frame.substance_ids())
+	return found
+
+
+func replaced() -> void:
+	## A state was uploaded or loaded: its spigot's words went up with it,
+	## so the event's words on the device are not known, and nothing is
+	## known of the state's rest.
+	_event = PackedInt32Array()
+	rest.replaced()
+
+
+func run(edits: LiquidEdits, spawns: Array[Dictionary], spigot: Dictionary, tick: int, drv: LiquidSubstepDriver,
+		hold: LiquidReadbackHold) -> void:
+	## The apply described above, at the tick `tick`, on what the caller
+	## has checked (fault). `drv` and `hold` are the solver's driver and its
+	## readback's hold, which take what the apply leaves them.
+	_hand(edits, spawns, spigot, drv)
+	if rest.skips(edits, spawns):
+		hold.applied(false, 0)
+		return
+	var cells := _frame.grid_cells()
+	var capacity := _frame.particle_slots()
+	var entries := LiqSpawn.expand(spawns)
+	var handed := mini(entries.size(), capacity)
+	var batches := LiquidApplyLayout.pack_edits(edits, cells)
+	var cover := LiquidApplyLayout.covers(drv.live, entries.size(), cells, capacity)
+	_frame.write(LiquidApplyLayout.SPAWNS, LiquidApplyLayout.pack_spawns(entries, capacity))
+	if not batches.is_empty():
+		_write_batch(batches[0])
+	var first := _frame.blocks_of(false, cover[0], 0, tick)
+	_record(_open_rows, first, cover[0], 0)
+	if not batches.is_empty():
+		_record(_list_rows, first, cover[0], 0)
+		for b in range(batches.size()):
+			if b > 0:
+				_frame.submit()
+				_write_batch(batches[b])
+			_record(_edit_rows, first, cover[0], _items_of(batches[b]))
+	_record(_compact_rows, first, cover[0], 0)
+	_record(_spawn_rows, first, cover[0], handed)
+	var spawned := _frame.blocks_of(false, cover[1], 0, tick)
+	_record(_list_rows, spawned, cover[1], 0)
+	_record(_merge_rows, spawned, cover[1], 0)
+	var last := _frame.blocks_of(false, cover[2], 0, tick)
+	_record(_compact_rows, last, cover[2], 0)
+	_frame.submit()
+	drv.cover(cover[2])
+	drv.apply_recorded()
+	hold.recorded()
+	hold.applied(edits.size() > 0, entries.size())
+	rest.applied()
+
+
+func run_stage(stage_name: String, edits: LiquidEdits, spawns: Array[Dictionary], tick: int, drv: LiquidSubstepDriver) -> bool:
+	## One stage of the apply alone, recorded and submitted: the parity
+	## harness's step, a stage of the twin against a stage here on the same
+	## state. The names are LiquidDispatchPlan's APPLY (the edits, every
+	## batch of them, on the cell lists as the state holds them), COMPACT,
+	## SPAWN (the requests expanded and written, then the stage) and
+	## MERGE_SPLIT; the dispatches are sized by the count the solver holds,
+	## which a stage that moves the device's count leaves as a cover (the
+	## spawns by the entries handed, the splits by their reserve). False,
+	## with nothing recorded, for another name.
+	var cells := _frame.grid_cells()
+	var capacity := _frame.particle_slots()
+	var blocks := _frame.blocks_of(false, drv.live, 0, tick)
+	var reached := drv.live
+	match stage_name:
+		LiquidDispatchPlan.APPLY:
+			var batches := LiquidApplyLayout.pack_edits(edits, cells)
+			for b in range(batches.size()):
+				if b > 0:
+					_frame.submit()
+				_write_batch(batches[b])
+				_record(_edit_rows, blocks, drv.live, _items_of(batches[b]))
+		LiquidDispatchPlan.COMPACT:
+			_record(_compact_rows, blocks, drv.live, 0)
+		LiquidDispatchPlan.SPAWN:
+			var entries := LiqSpawn.expand(spawns)
+			_frame.write(LiquidApplyLayout.SPAWNS, LiquidApplyLayout.pack_spawns(entries, capacity))
+			_record(_spawn_rows, blocks, drv.live, mini(entries.size(), capacity))
+			reached = mini(capacity, drv.live + entries.size())
+		LiquidDispatchPlan.MERGE_SPLIT:
+			_record(_merge_rows, blocks, drv.live, 0)
+			reached = mini(capacity, drv.live + LiquidApplyLayout.SPLITS_PER_CELL * cells)
+		_:
+			return false
+	_frame.submit()
+	drv.cover(reached)
+	rest.stage_recorded()
+	return true
+
+
+func _hand(edits: LiquidEdits, spawns: Array[Dictionary], spigot: Dictionary, drv: LiquidSubstepDriver) -> void:
+	## What an apply hands whether or not it is dispatched: the event's
+	## seven words to the device's spigot words (behind the scalars' four,
+	## in the frame's order of the spigot's keys), written when they are not
+	## the words the device is known to hold; the solver's copy of `on` and
+	## of the rate, set with them; and the wake, where the device's `on` is
+	## written.
+	var words := LiquidApplyLayout.event_words(spigot)
+	if words != _event:
+		_frame.write(LiquidGpuFrame.SCALARS_BUFFER, words, LiquidGpuFrame.SCALARS.size())
+		_event = words
+	var on: bool = spigot[LiquidGpuFrame.SPIGOT_ON]
+	var rate: int = spigot["rate_q"]
+	drv.take_event(on, rate)
+	if LiquidApplyLayout.wakes(edits, spawns, spigot):
+		drv.wake()
+		_frame.write(LiquidGpuFrame.DRIVER, PackedInt32Array([1]), LiquidSubstepDriver.D_WOKEN)
+
+
+func _write_batch(batch: Array) -> void:
+	## One batch of edits into the edits' buffer: the header and the items
+	## from its first word, the rows from the rows' base.
+	var head: PackedInt32Array = batch[0]
+	var packed: PackedInt32Array = batch[1]
+	_frame.write(LiquidApplyLayout.EDITS, head)
+	_frame.write(LiquidApplyLayout.EDITS, packed, LiquidApplyLayout.edit_rows_base(_frame.grid_cells()))
+
+
+static func _items_of(batch: Array) -> int:
+	## The items of a batch, its header's count.
+	var head: PackedInt32Array = batch[0]
+	return head[LiquidApplyLayout.ED_ITEMS]
+
+
+func _record(rows: Array[Array], blocks: Array[PackedByteArray], covered: int, items: int) -> void:
+	## Records the dispatches `rows` with the push blocks `blocks`: a row
+	## over a handed list covers `items`, every other row the particle
+	## slots `covered`.
+	for row in rows:
+		var over: int = row[2]
+		_frame.record(row, blocks, items if over == LiquidDispatchPlan.OVER_ITEMS else covered)

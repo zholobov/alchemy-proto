@@ -1,0 +1,145 @@
+// liquid_apply.glslinc: the apply's buffers as the boundary's stages read
+// them (liquids design 2026-11-02, sections 3 step 4, 5 and 7.3; rulings
+// R108 and R120; plan Task 21b): the places of the five buffers the apply
+// brings or keeps beside the state (the edits of a batch, the spawn
+// entries, the compaction's counts, the survivors gathered, the splits'
+// counts), the fault's test every stage of the apply asks first, and a
+// cell's run of the particle lists held to the buffer. Each is written
+// once for the five stages of the apply (liq_apply, liq_compact_scan,
+// liq_compact_scatter, liq_spawn, liq_merge_split). The places are
+// LiquidApplyLayout's (src/liquids/liquid_apply_layout.gd), which the
+// solver packs and sizes the buffers by: every constant here is one of
+// that class's under the same name, and the unit suite holds each value
+// to it.
+//
+// This file is an include, not a stage, like the three beside it: no
+// #[compute] header, no #version line, an extension no Godot importer
+// claims. A stage names it as `#include "liquid_apply.glslinc"` below
+// `#include "liquid_grid.glslinc"` (it reads the block `k` and the
+// driver's words) and carries under that line the hash of this text, `//
+// include-hash liquid_apply.glslinc <md5>` (ruling R92). An include holds
+// no #include of its own.
+//
+// What a stage gets without asking: the constants and the three sizes,
+// which read no buffer. A function that reads a buffer stands in a section
+// a stage turns on by a #define above the #include line, each naming what
+// the stage must have declared, under the solver's names:
+//   LIQUID_APPLY_HALT  `driver`: halted. Every stage of the apply turns it
+//                      on: its main returns at once when halted() holds;
+//   LIQUID_APPLY_RUNS  `cell_start` and `cell_particles`: run_first,
+//                      run_count, run_particle.
+// The guard's fixture (tests/unit/shader_fixtures/routines_only.glsl) turns
+// both on and calls every function here.
+//
+// The boundary does not sleep (design 6.4; ruling R120 (4)): an edit on a
+// pool at rest must land, so no stage of the apply asks sleeps() or
+// idle(), and the cell lists an apply runs are recorded with the push
+// block's skip_enabled at 0. A fault is another matter: it says that the
+// CPU's count of the particles was below the device's, and a dispatch
+// sized by such a count would run on a part of them. So every stage of an
+// apply returns at once while the fault's word is set (halted), as the
+// cell lists it runs do (idle() with skip_enabled at 0 is the same test):
+// an apply runs whole or not at all. The solver reads the driver's words
+// before an apply whenever a call was recorded since its last read, so
+// the one fault an apply's stages can find is the one its own opening
+// check made.
+
+// The edits' buffer, `edits` (LiquidApplyLayout): a header of
+// ED_HEADER_WORDS words, ED_ITEMS the batch's items and ED_ROWS its rows;
+// an item a cell, ED_ITEM_WORDS words, [cell, first row, rows]; then the
+// rows, EDIT_ROW_WORDS words each, the kind first, with room for
+// EDIT_ROWS_PER_CELL a cell.
+const int ED_HEADER_WORDS = 4;
+const int ED_ITEMS = 0;
+const int ED_ROWS = 1;
+const int ED_ITEM_WORDS = 3;
+const int EDIT_ROW_WORDS = 5;
+const int EDIT_ROWS_PER_CELL = 4;
+// The kind of a row, LiquidEdits' values.
+const int EDIT_REMOVE = 0;
+const int EDIT_SET_ENERGY = 1;
+const int EDIT_SCALE_SOLUTE = 2;
+const int EDIT_ADD_SOLUTE = 3;
+// The spawns' buffer, `spawns`: a header of SP_HEADER_WORDS words,
+// SP_COUNT the entries handed, SP_FIRST the slot the first one taken
+// lands in and SP_TAKEN how many the pool took; then SP_ENTRY_WORDS words
+// an entry.
+const int SP_HEADER_WORDS = 4;
+const int SP_COUNT = 0;
+const int SP_FIRST = 1;
+const int SP_TAKEN = 2;
+const int SP_ENTRY_WORDS = 6;
+const int SP_E_CELL = 0;
+const int SP_E_SUBSTANCE = 1;
+const int SP_E_KIND = 2;
+const int SP_E_AMOUNT = 3;
+const int SP_E_ENERGY = 4;
+const int SP_E_RANK = 5;
+// The compaction's buffer, `compaction`: a header of CO_HEADER_WORDS
+// words, CO_OLD the live count the compaction found and CO_NEW the count
+// of the survivors; then a word a block of COMPACT_BLOCK slots, 2 to the
+// COMPACT_SHIFT.
+const int CO_HEADER_WORDS = 4;
+const int CO_OLD = 0;
+const int CO_NEW = 1;
+const int COMPACT_BLOCK = 64;
+const int COMPACT_SHIFT = 6;
+// The splits' buffer, `splits`: a header of SL_HEADER_WORDS words,
+// SL_FIRST the slot the first half is appended at and SL_FREE the slots
+// the pool has free for the halves; then a word a cell.
+const int SL_HEADER_WORDS = 4;
+const int SL_FIRST = 0;
+const int SL_FREE = 1;
+// LiqMergeSplit.SPLIT_AXIS_SALT, the fourth word of the split's axis draw.
+const int SPLIT_AXIS_SALT = 20823;
+
+// LiquidApplyLayout.edit_rows_room: the rows one batch of edits holds.
+int edit_rows_room() {
+    return EDIT_ROWS_PER_CELL * k.width * k.height;
+}
+
+// LiquidApplyLayout.edit_rows_base: the word of `edits` at which the rows
+// begin.
+int edit_rows_base() {
+    return ED_HEADER_WORDS + ED_ITEM_WORDS * k.width * k.height;
+}
+
+// LiquidApplyLayout.block_count: the blocks of COMPACT_BLOCK slots that
+// cover the pool.
+int block_count() {
+    return (k.capacity + COMPACT_BLOCK - 1) / COMPACT_BLOCK;
+}
+
+#ifdef LIQUID_APPLY_HALT
+
+// Whether a fault has halted the solver until the CPU reads it
+// (LiquidSubstepDriver's three): every stage of an apply asks this first
+// and does nothing while it holds.
+bool halted() {
+    return driver[D_FAULT] != 0;
+}
+
+#endif
+
+#ifdef LIQUID_APPLY_RUNS
+
+// The first entry of cell c's run of the particle lists, cell_start[c]
+// held to 0 .. capacity, as the sort holds it: after the lists were built
+// the starts are a prefix sum and the hold changes nothing, and no word
+// the buffer could hold sends a walk outside the lists.
+int run_first(int c) {
+    return clamp(cell_start[c], 0, k.capacity);
+}
+
+// The length of cell c's run, held to what the lists have left after its
+// first entry.
+int run_count(int c) {
+    return clamp(cell_start[c + 1] - cell_start[c], 0, k.capacity - run_first(c));
+}
+
+// The particle at entry `at` of the lists, held to the pool's slots.
+int run_particle(int at) {
+    return clamp(cell_particles[at], 0, k.capacity - 1);
+}
+
+#endif

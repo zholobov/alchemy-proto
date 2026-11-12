@@ -5,18 +5,19 @@
 // guard_liquids_spirv_no_float_type): the stages' shared code compiled on its
 // own, through the stage importer's #include, so that the module it makes is
 // read for a float type whether or not a stage calls each function yet. The
-// three includes of src/shaders/liquids are here: the shared integer routines
+// four includes of src/shaders/liquids are here: the shared integer routines
 // (liquid_math.glslinc), the grid as every stage reads it
-// (liquid_grid.glslinc) and the readback buffer as the boundary's stages
-// write it (liquid_readback.glslinc), with every section of the last two
-// turned on and the buffers their sections read or write declared under the
-// solver's names. The compiler
-// leaves out a function nothing calls, so main calls every function of all three;
-// the guard fails when an include gains one that is not called here, and
-// when the directory gains an include this file does not name. The line
-// under each #include names the include's text by its hash, as every stage's
-// does: when an include changes the guard gives the line to write, and the
-// changed line has Godot import this file again.
+// (liquid_grid.glslinc), the readback buffer as the boundary's stages write
+// it (liquid_readback.glslinc) and the apply's buffers as its stages read
+// them (liquid_apply.glslinc), with every section of the last three turned
+// on and the buffers their sections read or write declared under the
+// solver's names. The compiler leaves out a function nothing calls, so main
+// calls every function of all four; the guard fails when an include gains
+// one that is not called here, and when the directory gains an include this
+// file does not name. The line under each #include names the include's text
+// by its hash, as every stage's does: when an include changes the guard
+// gives the line to write, and the changed line has Godot import this file
+// again.
 
 layout(local_size_x = 1, local_size_y = 1, local_size_z = 1) in;
 layout(set = 0, binding = 0, std430) restrict buffer Out { int rows[]; };
@@ -36,6 +37,8 @@ layout(set = 0, binding = 9, std430) restrict readonly buffer Driver { int drive
 layout(set = 0, binding = 10, std430) restrict readonly buffer MergeSoluteA { int merge_solute_a[]; };
 layout(set = 0, binding = 11, std430) restrict readonly buffer MergeSoluteB { int merge_solute_b[]; };
 layout(set = 0, binding = 12, std430) restrict buffer Readback { int readback[]; };
+layout(set = 0, binding = 13, std430) restrict readonly buffer CellStart { int cell_start[]; };
+layout(set = 0, binding = 14, std430) restrict readonly buffer CellParticles { int cell_particles[]; };
 
 #include "res://src/shaders/liquids/liquid_math.glslinc"
 // include-hash res://src/shaders/liquids/liquid_math.glslinc 419d95e2795ff7615a136e2e45e03ba8
@@ -45,12 +48,16 @@ layout(set = 0, binding = 12, std430) restrict buffer Readback { int readback[];
 #define LIQUID_GRID_DRIVER
 #define LIQUID_GRID_STORE
 #include "res://src/shaders/liquids/liquid_grid.glslinc"
-// include-hash res://src/shaders/liquids/liquid_grid.glslinc 820c02b069c4f7d2faa9506ace8103c3
+// include-hash res://src/shaders/liquids/liquid_grid.glslinc b0d9796443391583faefa03aa9351161
 #define LIQUID_READBACK_PARTICLES
 #define LIQUID_READBACK_CLAIMS
 #define LIQUID_READBACK_BUFFER
 #include "res://src/shaders/liquids/liquid_readback.glslinc"
 // include-hash res://src/shaders/liquids/liquid_readback.glslinc 59d39b04618cfc5929e58a7bf58a9475
+#define LIQUID_APPLY_HALT
+#define LIQUID_APPLY_RUNS
+#include "res://src/shaders/liquids/liquid_apply.glslinc"
+// include-hash res://src/shaders/liquids/liquid_apply.glslinc 1ff9a3f52c81f73b8e8ff01ae93a892c
 
 void main() {
     uint low = uint(rows[1]);
@@ -84,10 +91,12 @@ void main() {
             + escaped_base(rows[3]) + overflow_base() + row_base() + first_of(rows[4]) + other_id(rows[4], first)
             + second_id(merge_entry(rows[4]), first);
     put_pair(slot_base(RB_SLOT_AMOUNT), rows[4], packed, sign_word(packed));
+    int applied = edit_rows_room() + edit_rows_base() + block_count() + (halted() ? 1 : 0) + run_first(rows[2]) + run_count(rows[2])
+            + run_particle(rows[3]);
     rows[0] = int(q + r + udiv64_32(0u, low, 5u) + umod64_32(0u, low, 5u) + mul_div_u(low, 3u, 5u)
             + shr64(0u, low, 3u) + mul_shr(low, 3u, 5u) + low_hi + low_lo + draw
             + thermal_mass_fine(low & 1023u, 3u, 5u))
             + div_oriented(rows[2], 3) + mul_div_oriented(rows[2], rows[3], 5) + div_oriented64(rows[4], uint(rows[5]), 3)
             + sum_hi + int(sum_lo) + prod_hi + int(prod_lo) + carry_of(low, sum_lo)
-            + ambient_energy_of(rows[2] & 1023, 3, 5, k.t_ambient_q) + grid;
+            + ambient_energy_of(rows[2] & 1023, 3, 5, k.t_ambient_q) + grid + applied;
 }

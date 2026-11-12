@@ -64,19 +64,27 @@ extends RefCounted
 ##     whole, the readback and nothing else read (built on both), and
 ##     the next tick records no dispatch and the next readback is held: a
 ##     pool asleep costs the boundary and the tick nothing.
-##  4. What an apply leaves (until plan Task 21b builds it the harness
-##     says it: LiquidGpuSolver.stand_boundary; the twin's fields are set
-##     by name): an edit with three spawn entries taken, read (built, the
-##     count 3 in the readback), read again (held, still 3), an apply
-##     that handed no spawn, read (held, the count refreshed to 0 with
-##     nothing read). A state uploaded over a held readback, asleep: the
-##     upload replaced the state the held readback was the merge of, and
-##     the next readback is built. And the spigot on: every readback is
-##     built.
-##  5. The save and the load: the device's save equals the twin's with
-##     the count of spawn entries taken in it, and after a load of it the
-##     held readback is gone on both (the next is built) and the solver
-##     awake.
+##  4. What an apply leaves, by an apply made on each side (plan Task
+##     21b; until it the harness said it): the scene read (built), an
+##     apply that carries an energy edit of the pool's cell and nothing
+##     else, read (built: the edit changed the merge and woke nothing),
+##     read again (held, nothing dispatched and nothing read). A state
+##     uploaded over a held readback, asleep: the upload replaced the
+##     state the held readback was the merge of, and the next readback is
+##     built. And the spigot on: every readback is built.
+##  5. The save and the load: a save of the twin with three spawn entries
+##     taken (the field set by name: the scene has no room to take three
+##     and rest) is loaded on both; the held readback is gone on both,
+##     the next is built and reports the count, 3, the solver awake, and
+##     the device's save equals the twin's with the count in it. The tick
+##     after the load runs its first substep and sleeps, the readback is
+##     built and still reports 3; an apply that hands nothing is made on
+##     both, and the readback is the held one with the count refreshed to
+##     0 (the device's by a read: its apply was dispatched, the load
+##     having left nothing known of the state's rest; the count is the
+##     word the apply's spawn stage stored, the review's M9); a second
+##     apply that hands nothing is not dispatched, and the readback after
+##     it is handed back with nothing dispatched and nothing read.
 ##  6. A live count the solver holds too small (set behind it): the
 ##     particle dispatches cover fewer slots than the device holds, the
 ##     buffer is not whole, one error says so, and the readback is the
@@ -118,6 +126,9 @@ const TIMED := 12
 ## are given it (the twin's field; the device takes it from the twin's
 ## save).
 const CASE_SPAWNS_TAKEN := 2
+## The energy clause 4's apply sets the pool's cell to: any figure, the
+## partition being the twin's on both sides.
+const APPLY_ENERGY := 654_321
 ## The stage clause 3 runs alone, and the twin's class of it.
 const ALONE := "liq_save_vel"
 ## The solver's member that holds the CPU's side of the driver: clause 6
@@ -262,7 +273,8 @@ static func compare_case(row: Dictionary, failures: PackedStringArray) -> Array[
 	gpu.upload_state(LiquidParity.stale_fill(s, STALE_SEED))
 	var twin := LiquidParity.twin_over(LiquidParity.copy_of(s), L.props(), LiquidParityScenes.HAND_SEED, 0)
 	twin.set(LiquidParity.TWIN_SPAWNS_TAKEN, CASE_SPAWNS_TAKEN)
-	LiquidParity.stand_at(gpu, twin)
+	# The load brings the twin's count of spawn entries taken with its particles, p and spigot; every other array is the filler's, the state's own.
+	gpu.load(twin.save())
 	var first := boundary(gpu, twin, "case %s" % case_name, failures)
 	expect(first, [1, 1, -1 if slow else 1, rows], "case %s" % case_name, failures)
 	var again := boundary(gpu, twin, "case %s, read again" % case_name, failures)
@@ -369,34 +381,46 @@ static func compare_held(scene: Dictionary, failures: PackedStringArray) -> Dict
 	var label_fed := "%s, the tick after a readback that found the pool asleep" % scene_name
 	expect(boundary(gpu, fed, label_fed, failures), [0, 0, 0, 0], label_fed, failures)
 	compared += 2
-	# 4: what an apply leaves, said by the harness on both sides.
+	# 4: what an apply leaves, by an apply on each side.
+	var none: Array[Dictionary] = []
+	var tick: int = start.get(LiquidParity.TWIN_TICK)
 	var edited := LiquidParity.twin_copy(start)
 	LiquidParity.stand_at(gpu, edited)
 	var label_first := "%s, before an apply" % scene_name
 	expect(boundary(gpu, edited, label_first, failures), [1, 1, 1, rows], label_first, failures)
-	edited.set(LiquidParity.TWIN_EDITED, true)
-	edited.set(LiquidParity.TWIN_SPAWNS_TAKEN, 3)
-	gpu.stand_boundary(true, 3)
-	var label_edit := "%s, after an edit with three spawn entries taken" % scene_name
+	var heat := LiquidEdits.new()
+	heat.add_set_energy(TestLiquidParityTick.pool_cell(start.state), APPLY_ENERGY)
+	edited.apply(heat, none, CellTick.spigot_off(), tick)
+	gpu.apply(heat, none, CellTick.spigot_off(), tick)
+	var label_edit := "%s, after an apply that carried an energy edit" % scene_name
 	expect(boundary(gpu, edited, label_edit, failures), [1, 1, 1, rows], label_edit, failures)
 	var label_kept := "%s, after the edit, read again" % scene_name
 	expect(boundary(gpu, edited, label_kept, failures), [0, 0, 0, 0], label_kept, failures)
 	# 5: the save carries the count; a load drops the held readback.
+	edited.set(LiquidParity.TWIN_SPAWNS_TAKEN, 3)
 	var saved_twin := edited.save()
+	edited.load(saved_twin)
+	gpu.load(saved_twin)
+	var label_loaded := "%s, after a load of a save with three spawn entries taken" % scene_name
+	expect(boundary(gpu, edited, label_loaded, failures), [1, 1, 1, rows], label_loaded, failures)
 	var saved_gpu := gpu.save()
-	var saved := saved_gpu == saved_twin and int(saved_gpu.get("spawns_taken", -1)) == 3
+	var saved := saved_gpu == edited.save() and int(saved_gpu.get("spawns_taken", -1)) == 3
 	if not saved:
 		failures.append("%s, the save: the device's is not the twin's with 3 spawn entries taken in it (keys %s against %s, taken %s)" % [
 			scene_name, str(saved_gpu.keys()), str(saved_twin.keys()), str(saved_gpu.get("spawns_taken", "none"))])
-	edited.set(LiquidParity.TWIN_SPAWNS_TAKEN, 0)
-	gpu.stand_boundary(false, 0)
-	var label_none := "%s, after an apply that handed no spawn" % scene_name
-	expect(boundary(gpu, edited, label_none, failures), [0, 0, 0, 0], label_none, failures)
-	edited.load(saved_twin)
-	gpu.load(saved_twin)
-	var label_loaded := "%s, after a load" % scene_name
-	expect(boundary(gpu, edited, label_loaded, failures), [1, 1, 1, rows], label_loaded, failures)
-	compared += 5
+	edited.run_substeps(0, SUBSTEPS)
+	gpu.run_substeps(0, SUBSTEPS)
+	var label_behind := "%s, after the tick behind the load" % scene_name
+	expect(boundary(gpu, edited, label_behind, failures), [1, 1, 1, rows], label_behind, failures)
+	edited.apply(LiquidEdits.new(), none, CellTick.spigot_off(), tick + 1)
+	gpu.apply(LiquidEdits.new(), none, CellTick.spigot_off(), tick + 1)
+	var label_none := "%s, after an apply that handed nothing" % scene_name
+	expect(boundary(gpu, edited, label_none, failures), [0, 0, 1, rows], label_none, failures)
+	edited.apply(LiquidEdits.new(), none, CellTick.spigot_off(), tick + 2)
+	gpu.apply(LiquidEdits.new(), none, CellTick.spigot_off(), tick + 2)
+	var label_rest := "%s, after a second apply that handed nothing" % scene_name
+	expect(boundary(gpu, edited, label_rest, failures), [0, 0, 0, 0], label_rest, failures)
+	compared += 7
 	# 4: a state uploaded over a held readback.
 	var first := LiquidParity.twin_copy(start)
 	LiquidParity.stand_at(gpu, first)
@@ -610,7 +634,7 @@ static func check(prepared: Dictionary) -> Dictionary:
 			unmet.append(fact)
 	var slow_wanted := PackedStringArray(LiquidReadbackStates.NOT_WHOLE)
 	var ok := (failures.is_empty() and unmet.is_empty() and scene_checks == AFTER.size() * scenes.size() and case_checks == 2 * cases.size()
-		and held_checks == 21 * LiquidParityScenes.AT_REST.size() and held.size() == LiquidParityScenes.AT_REST.size() and slow == slow_wanted
+		and held_checks == 23 * LiquidParityScenes.AT_REST.size() and held.size() == LiquidParityScenes.AT_REST.size() and slow == slow_wanted
 		and quiet.is_empty() and short == [0, 1, 11, 0, 1, 11, 0, 0, 11, 0, 1, 11, 1] and loud == 3 and after == 0 and times.size() == 3 and released)
 	var shown := failures.slice(0, LISTED)
 	var msg := ("expected the device's readback to equal the twin's in every field, to leave the twin's state, to count as the twin counts and "
@@ -629,7 +653,7 @@ static func check(prepared: Dictionary) -> Dictionary:
 		+ "tick after the readback, saves equal, moved when woken] %s, the short count %s, logged in the quiet part %s, %d line(s) by the "
 		+ "short count, %d after, released %s; the readback's time: %s") % [
 			LiquidDispatchPlan.readback_rows().size(), scenes.size(), str(AFTER), AFTER.size() * scenes.size(), str(MUST_SEE), cases.size(),
-			2 * cases.size(), str(slow_wanted), LiquidParityScenes.AT_REST.size(), 21 * LiquidParityScenes.AT_REST.size(),
+			2 * cases.size(), str(slow_wanted), LiquidParityScenes.AT_REST.size(), 23 * LiquidParityScenes.AT_REST.size(),
 			failures.size(), "" if failures.is_empty() else ", the first: ", "; ".join(shown), scene_checks, case_checks, held_checks,
 			str(seen), str(unmet), str(slow), str(held), str(short), str(quiet.slice(0, LISTED)), loud, after, str(released),
 			"; ".join(times)]

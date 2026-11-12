@@ -621,23 +621,35 @@ static func _test_hold_marks_by_event() -> Dictionary:
 	##     merge of: edited, [1, 0, 3, 1, 40, 1];
 	##   - recorded(): a call, a stage alone or a solve alone was recorded:
 	##     [0, 1, 3, 1, 40, 1];
-	##   - stood(true, 5): what an apply leaves, an edit and 5 entries
-	##     taken: [1, 0, 5, 1, 40, 1]; stood(false, 0) after it takes the
-	##     edit back as its caller says: [0, 0, 0, 1, 40, 1];
-	##   - read_held(9) after recorded(): the read has shown that nothing
+	##   - applied(true, 5): what an apply leaves (plan Task 21b; the
+	##     twin's `if edits.size() > 0 or reshaped: _edited = true` and its
+	##     _spawns_taken), an edit and five spawn entries handed: the edit
+	##     is marked and the count stays as it stood, 3, the count the
+	##     pool took of the five being the device's word until a readback
+	##     reads it: [1, 0, 3, 1, 40, 1]; applied(false, 0) after it leaves
+	##     the edit, which only a readback built consumes, and takes the
+	##     count of an apply that handed none, 0: [1, 0, 0, 1, 40, 1]; and
+	##     applied(false, 0) alone, an apply that handed nothing: [0, 0, 0,
+	##     1, 40, 1];
+	##   - read_held(9, 4) after recorded(): the read has shown that nothing
 	##     ran, so the mark of a recorded call is cleared and the held
-	##     readback handed back with the live count 9: [0, 0, 3, 1, 40, 1],
-	##     and holds() is true again on a driver known asleep, where it
-	##     was false while the call stood recorded;
+	##     readback handed back with the live count 9 and the count of
+	##     spawn entries the bytes just read hold, 4 (the review of Task
+	##     21a's M9: the device's word, not what the hold last knew): [0,
+	##     0, 4, 1, 40, 1], and holds() is true again on a driver known
+	##     asleep, where it was false while the call stood recorded;
 	##   - loaded(7): none held, nothing marked, the save's count: [0, 0,
 	##     7, 0, 0, 1].
 	## Break: leave the recorded call's mark after a read that held (every
-	## later readback of a pool at rest goes to the device), or let a load
-	## keep the held readback.
+	## later readback of a pool at rest goes to the device), let an apply
+	## that carried no edit take back the mark of one that did (the twin
+	## builds, the device holds), take the count of an apply that handed
+	## entries for none, hand a held readback back with the count the hold
+	## knew before the read, or let a load keep the held readback.
 	var got: Array[Array] = []
 	var asleep := _driver(true, true, false, false)
 	var held_again: Array[bool] = []
-	for event: String in ["uploaded", "recorded", "stood", "stood back", "read_held", "loaded"]:
+	for event: String in ["uploaded", "recorded", "applied", "applied twice", "applied nothing", "read_held", "loaded"]:
 		var r := BridgeReadback.new()
 		r.spawns_taken = 3
 		var hold := LiquidReadbackHold.new()
@@ -647,23 +659,25 @@ static func _test_hold_marks_by_event() -> Dictionary:
 				hold.uploaded()
 			"recorded":
 				hold.recorded()
-			"stood":
-				hold.stood(true, 5)
-			"stood back":
-				hold.stood(true, 5)
-				hold.stood(false, 0)
+			"applied":
+				hold.applied(true, 5)
+			"applied twice":
+				hold.applied(true, 5)
+				hold.applied(false, 0)
+			"applied nothing":
+				hold.applied(false, 0)
 			"read_held":
 				hold.recorded()
 				held_again.append(hold.holds(asleep))
-				var back := hold.read_held(9)
-				held_again.append(hold.holds(asleep) and back == r and back.live == 9)
+				var back := hold.read_held(9, 4)
+				held_again.append(hold.holds(asleep) and back == r and back.live == 9 and back.spawns_taken == 4)
 			"loaded":
 				hold.loaded(7)
 		got.append(_marks(hold))
-	var expected: Array[Array] = [[1, 0, 3, 1, 40, 1], [0, 1, 3, 1, 40, 1], [1, 0, 5, 1, 40, 1], [0, 0, 0, 1, 40, 1], [0, 0, 3, 1, 40, 1],
-		[0, 0, 7, 0, 0, 1]]
+	var expected: Array[Array] = [[1, 0, 3, 1, 40, 1], [0, 1, 3, 1, 40, 1], [1, 0, 3, 1, 40, 1], [1, 0, 0, 1, 40, 1], [0, 0, 0, 1, 40, 1],
+		[0, 0, 4, 1, 40, 1], [0, 0, 7, 0, 0, 1]]
 	var ok := got == expected and held_again == [false, true]
-	var msg := "expected [edited, recorded, spawns taken, held, mark, built] = %s after uploaded, recorded, stood(true, 5), stood(false, 0) after it, read_held(9) after recorded and loaded(7), and holds() false while the call stands recorded and true after the read that held; got %s, %s" % [
+	var msg := "expected [edited, recorded, spawns taken, held, mark, built] = %s after uploaded, recorded, applied(true, 5), applied(false, 0) after it, applied(false, 0) alone, read_held(9, 4) after recorded and loaded(7), and holds() false while the call stands recorded and true after the read that held, which hands back the count read; got %s, %s" % [
 		str(expected), str(got), str(held_again)]
 	return H.result("readback_hold_marks_by_event", ok, msg)
 

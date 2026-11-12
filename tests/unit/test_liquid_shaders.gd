@@ -19,12 +19,14 @@ const H := preload("res://tests/unit/cell_test_helpers.gd")
 const MATH_PATH := "res://src/shaders/liquids/liquid_math.glslinc"
 const GRID_PATH := "res://src/shaders/liquids/liquid_grid.glslinc"
 const READBACK_PATH := "res://src/shaders/liquids/liquid_readback.glslinc"
+const APPLY_PATH := "res://src/shaders/liquids/liquid_apply.glslinc"
 const SHADER_DIR := "res://src/shaders/liquids/"
 ## The includes as a stage names them: the two every stage has, and the
 ## readback buffer's, which the boundary's stages name below them.
 const MATH_NAME := "liquid_math.glslinc"
 const GRID_NAME := "liquid_grid.glslinc"
 const READBACK_NAME := "liquid_readback.glslinc"
+const APPLY_NAME := "liquid_apply.glslinc"
 
 
 static func run_tests() -> Array:
@@ -528,40 +530,61 @@ static func _early_out_fault(text: String, is_turn: bool) -> String:
 	## whose block is empty asks and goes on); for the turn's file, the
 	## driver's own step, no such test and a read of sleeps(). Else what
 	## is wrong, worded to follow the file's name.
-	var tests := text.count("if (idle()) {")
 	if is_turn:
-		if tests != 0:
+		if text.count("if (idle()) {") != 0:
 			return "the turn holds a test `if (idle()) {`: it is the driver's own step and reads the fault and sleeps() itself"
 		return "" if text.contains("sleeps()") else "the turn does not read sleeps()"
+	return _asks_first_fault(text, "if (idle()) {", "the substep driver")
+
+
+static func _halt_fault(text: String) -> String:
+	## "" when an apply stage's text asks the fault first (plan Task 21b;
+	## ruling R120 (4): an apply runs whole or not at all, so every stage
+	## of it returns at once while a fault halts the solver): it holds
+	## the test `if (halted()) {` once, as the first statement of main,
+	## with the return alone in its block. Else what is wrong, worded to
+	## follow the file's name.
+	return _asks_first_fault(text, "if (halted()) {", "the fault")
+
+
+static func _asks_first_fault(text: String, test: String, asked: String) -> String:
+	## "" when a stage's text holds the line `test` once, as the first
+	## statement of main, the first line of code after the line that opens
+	## it, with `return;` and the closing brace as its block and nothing
+	## else; else what is wrong, `asked` being what the test asks (the
+	## shape _early_out_fault and _halt_fault share, each with its own
+	## test).
+	var tests := text.count(test)
 	if tests != 1:
-		return "its main does not ask the substep driver first: it holds %d tests `if (idle()) {`, not one" % tests
+		return "its main does not ask %s first: it holds %d tests `%s`, not one" % [asked, tests, test]
 	var lines := text.split("\n")
 	var main_at := lines.find("void main() {")
-	if main_at < 0 or text.find("if (idle()) {") < text.find("\nvoid main() {"):
-		return "its test `if (idle()) {` stands outside main"
-	if _code_after(lines, main_at) != "if (idle()) {":
-		return "its test `if (idle()) {` is not the first statement of main: `%s` stands before it" % _code_after(lines, main_at)
+	if main_at < 0 or text.find(test) < text.find("\nvoid main() {"):
+		return "its test `%s` stands outside main" % test
+	if _code_after(lines, main_at) != test:
+		return "its test `%s` is not the first statement of main: `%s` stands before it" % [test, _code_after(lines, main_at)]
 	var test_at := _code_index_after(lines, main_at)
 	var return_at := _code_index_after(lines, test_at)
 	if _code_after(lines, test_at) != "return;" or _code_after(lines, return_at) != "}":
-		return "its test `if (idle()) {` does not return at once: its block holds `%s` and then `%s`, not `return;` and the closing brace" % [
-			_code_after(lines, test_at), _code_after(lines, return_at) if return_at >= 0 else ""]
+		return "its test `%s` does not return at once: its block holds `%s` and then `%s`, not `return;` and the closing brace" % [
+			test, _code_after(lines, test_at), _code_after(lines, return_at) if return_at >= 0 else ""]
 	return ""
 
 
-static func _boundary_fault(text: String) -> String:
+static func _boundary_fault(text: String, include_name: String) -> String:
 	## "" when a boundary stage's text asks the substep driver nothing
-	## (plan Task 21a; design 3 step 1: the readback runs whatever the
-	## verdict, and a fault the device holds is what the readback reports,
-	## so it does not halt one): no line of code calls idle() or sleeps().
-	## It includes the readback buffer's include below the grid's. Else
-	## what is wrong, worded to follow the file's name.
+	## (plan Tasks 21a and 21b; design 3 steps 1 and 4: the boundary runs
+	## whatever the verdict): no line of code calls idle() or sleeps(). It
+	## includes its own include, `include_name`, below the grid's: the
+	## readback buffer's for a stage of the readback, the apply's for a
+	## stage of the apply. Else what is wrong, worded to follow the file's
+	## name.
 	for line in TestStaticGuards.glsl_code_lines(text):
 		if line.contains("idle()") or line.contains("sleeps()"):
 			return "a boundary stage asks the substep driver: `%s`" % line.strip_edges()
 	var includes := LiquidShaders.includes_of(text)
-	if includes.find(READBACK_NAME) < 0 or includes.find(READBACK_NAME) < includes.find(GRID_NAME):
-		return "it does not include %s below %s" % [READBACK_NAME, GRID_NAME]
+	if includes.find(include_name) < 0 or includes.find(include_name) < includes.find(GRID_NAME):
+		return "it does not include %s below %s" % [include_name, GRID_NAME]
 	return ""
 
 
@@ -718,30 +741,42 @@ static func _test_shaders_stage_texts_agree() -> Dictionary:
 	## the walk after it, and one with a second walk after the test's
 	## block); and the word a dispatch sets for its part (PUSH_PART_WORD)
 	## is the field named part, 0 in push_words. The boundary's stage files
-	## (plan Task 21a: LiquidDispatchPlan. BOUNDARY_FILES, the readback's
-	## four) are held to the same lines but one: a boundary stage runs
-	## whatever the driver's verdict and is not halted by a fault, so it
-	## asks neither idle() nor sleeps(), and it names the readback buffer's
-	## include (liquid_readback.glslinc) below the grid's (_boundary_fault,
-	## proven on a right text, one that asks idle(), one that asks sleeps()
-	## and one without the include); that include's constants are
-	## LiquidReadbackLayout's, LiquidConstants' and LiquidState's by name
-	## and value, as the grid include's are the solver's. The checkers
-	## prove themselves on texts that are right and on those texts with one
-	## fault at a time: for the include, a member of the push block
-	## renamed, POS_ONE written 65535, a constant the solver does not have
-	## and a constant written as an expression; for a stage, a push block
-	## of its own, the grid's include left out, the two includes in the
-	## other order, the scalars' block cut short, a constant of its own
-	## with another value, the local size of the other shape and k.part
-	## read by a file of one part. Break: declare the push block's words in
-	## another order, give the include another W_AMOUNT, declare the block
-	## again in one stage, dispatch a 16 by 16 stage in rows of 64, give a
-	## serial file a group of 64 invocations, let the prefix sum walk in
-	## every invocation of its group, behind an empty test or with none, or
-	## take the return out of a stage's early-out.
+	## (LiquidDispatchPlan.BOUNDARY_FILES: the readback's four, plan Task
+	## 21a, and the apply's five, plan Task 21b) are held to the same lines
+	## but one: a boundary stage runs whatever the driver's verdict, so it
+	## asks neither idle() nor sleeps(), and it names its own include below
+	## the grid's (_boundary_fault, proven on a right text, one that asks
+	## idle(), one that asks sleeps(), one without the include and one
+	## with the include above the grid's): the readback buffer's
+	## (liquid_readback.glslinc) for a stage of the readback
+	## (READBACK_FILES), which a fault does not halt, and the apply's
+	## (liquid_apply.glslinc) for a stage of the apply (APPLY_FILES), which
+	## asks the fault first: its main opens with `if (halted()) {` and the
+	## return (_halt_fault, proven on a right text, one with no test, one
+	## that stores a word before it asks, one whose test does not return
+	## and one that asks idle() in its place). The two includes' constants
+	## are LiquidReadbackLayout's, LiquidApplyLayout's, LiquidConstants'
+	## and LiquidState's by name and value, as the grid include's are the
+	## solver's. The serial parts in files whose other parts are parallel
+	## are four: the cell lists' prefix sum, the compaction's walk over
+	## the blocks (part 2 of liq_compact_scan), the spawns' count (part 0
+	## of liq_spawn) and the splits' sum over the cells (part 1 of
+	## liq_merge_split). The checkers prove themselves on texts that are
+	## right and on those texts with one fault at a time: for the include,
+	## a member of the push block renamed, POS_ONE written 65535, a
+	## constant the solver does not have and a constant written as an
+	## expression; for a stage, a push block of its own, the grid's include
+	## left out, the two includes in the other order, the scalars' block
+	## cut short, a constant of its own with another value, the local size
+	## of the other shape and k.part read by a file of one part. Break:
+	## declare the push block's words in another order, give the include
+	## another W_AMOUNT, declare the block again in one stage, dispatch a
+	## 16 by 16 stage in rows of 64, give a serial file a group of 64
+	## invocations, let the prefix sum walk in every invocation of its
+	## group, behind an empty test or with none, or take the return out of
+	## a stage's early-out.
 	var known := {}
-	for source: Script in [FixedMath, LiquidConstants, LiqP2g, LiquidMath, LiquidState, LiquidSubstepDriver, LiquidReadbackLayout]:
+	for source: Script in [FixedMath, LiquidConstants, LiqP2g, LiquidMath, LiquidState, LiquidSubstepDriver, LiquidReadbackLayout, LiquidApplyLayout]:
 		var constants := source.get_script_constant_map()
 		for constant_name: String in constants:
 			if constants[constant_name] is int:
@@ -804,6 +839,9 @@ static func _test_shaders_stage_texts_agree() -> Dictionary:
 	plan_rows.append_array(LiquidDispatchPlan.jacobi_rows(1))
 	# The boundary's readback.
 	plan_rows.append_array(LiquidDispatchPlan.readback_rows())
+	# The boundary's apply.
+	for stage_name: String in [LiquidDispatchPlan.APPLY, LiquidDispatchPlan.COMPACT, LiquidDispatchPlan.SPAWN, LiquidDispatchPlan.MERGE_SPLIT]:
+		plan_rows.append_array(LiquidDispatchPlan.dispatches_of(stage_name))
 	var parts := {}
 	var covers := {}
 	var serial_parts := {}
@@ -835,20 +873,31 @@ static func _test_shaders_stage_texts_agree() -> Dictionary:
 	var grid_text := FileAccess.get_file_as_string(GRID_PATH)
 	var math_text := FileAccess.get_file_as_string(MATH_PATH)
 	var readback_text := FileAccess.get_file_as_string(READBACK_PATH)
-	var constants_read := grid_text.count("\nconst int ") + math_text.count("\nconst int ") + readback_text.count("\nconst int ")
+	var apply_text := FileAccess.get_file_as_string(APPLY_PATH)
+	var constants_read := (grid_text.count("\nconst int ") + math_text.count("\nconst int ") + readback_text.count("\nconst int ")
+		+ apply_text.count("\nconst int "))
 	for fault in _grid_text_faults(grid_text, known):
 		wrong.append("%s: %s" % [GRID_NAME, fault])
 	for fault in _constant_faults(math_text, known):
 		wrong.append("%s: %s" % [MATH_NAME, fault])
 	for fault in _constant_faults(readback_text, known):
 		wrong.append("%s: %s" % [READBACK_NAME, fault])
+	for fault in _constant_faults(apply_text, known):
+		wrong.append("%s: %s" % [APPLY_NAME, fault])
 	for file_name in LiquidDispatchPlan.STAGE_FILES:
 		var text := FileAccess.get_file_as_string(SHADER_DIR + file_name + LiquidShaders.STAGE_EXTENSION)
 		constants_read += text.count("\nconst int ")
 		for fault in _stage_text_faults(text, known, str(covers.get(file_name, "no dispatch")), int(parts.get(file_name, 0))):
 			wrong.append("%s: %s" % [file_name, fault])
-		var boundary := LiquidDispatchPlan.BOUNDARY_FILES.has(file_name)
-		var early_out := _boundary_fault(text) if boundary else _early_out_fault(text, file_name == LiquidDispatchPlan.TURN)
+		var early_out := ""
+		if LiquidDispatchPlan.READBACK_FILES.has(file_name):
+			early_out = _boundary_fault(text, READBACK_NAME)
+		elif LiquidDispatchPlan.APPLY_FILES.has(file_name):
+			early_out = _boundary_fault(text, APPLY_NAME)
+			if early_out == "":
+				early_out = _halt_fault(text)
+		else:
+			early_out = _early_out_fault(text, file_name == LiquidDispatchPlan.TURN)
 		if early_out != "":
 			wrong.append("%s: %s" % [file_name, early_out])
 		if parallel.has(file_name):
@@ -907,12 +956,13 @@ static func _test_shaders_stage_texts_agree() -> Dictionary:
 	var packing := ("#include \"liquid_math.glslinc\"\n#include \"liquid_grid.glslinc\"\n#include \"liquid_readback.glslinc\"\n"
 		+ "// a boundary stage does not ask idle()\nvoid main() {\n    readback[RB_LIVE] = sc.live;\n}\n")
 	var boundary_proven: Array[String] = [
-		_boundary_fault(packing),
-		_boundary_fault(packing.replace("void main() {\n", "void main() {\n    if (idle()) {\n        return;\n    }\n")),
-		_boundary_fault(packing.replace("    readback[RB_LIVE] = sc.live;\n", "    readback[RB_LIVE] = sleeps() ? 0 : sc.live;\n")),
-		_boundary_fault(packing.replace("#include \"liquid_readback.glslinc\"\n", "")),
+		_boundary_fault(packing, READBACK_NAME),
+		_boundary_fault(packing.replace("void main() {\n", "void main() {\n    if (idle()) {\n        return;\n    }\n"), READBACK_NAME),
+		_boundary_fault(packing.replace("    readback[RB_LIVE] = sc.live;\n", "    readback[RB_LIVE] = sleeps() ? 0 : sc.live;\n"), READBACK_NAME),
+		_boundary_fault(packing.replace("#include \"liquid_readback.glslinc\"\n", ""), READBACK_NAME),
 		_boundary_fault(packing.replace("#include \"liquid_grid.glslinc\"\n#include \"liquid_readback.glslinc\"\n",
-			"#include \"liquid_readback.glslinc\"\n#include \"liquid_grid.glslinc\"\n")),
+			"#include \"liquid_readback.glslinc\"\n#include \"liquid_grid.glslinc\"\n"), READBACK_NAME),
+		_boundary_fault(packing, APPLY_NAME),
 	]
 	var boundary_expected: Array[String] = [
 		"",
@@ -920,6 +970,22 @@ static func _test_shaders_stage_texts_agree() -> Dictionary:
 		"a boundary stage asks the substep driver: `readback[RB_LIVE] = sleeps() ? 0 : sc.live;`",
 		"it does not include liquid_readback.glslinc below liquid_grid.glslinc",
 		"it does not include liquid_readback.glslinc below liquid_grid.glslinc",
+		"it does not include liquid_apply.glslinc below liquid_grid.glslinc",
+	]
+	var halting := "void work() {\n}\nvoid main() {\n    if (halted()) {\n        return;\n    }\n    work();\n}\n"
+	var halt_proven: Array[String] = [
+		_halt_fault(halting),
+		_halt_fault(halting.replace("    if (halted()) {\n        return;\n    }\n", "")),
+		_halt_fault(halting.replace("void main() {\n", "void main() {\n    splits[0] = 1;\n")),
+		_halt_fault(halting.replace("    if (halted()) {\n        return;\n    }\n", "    if (halted()) {\n    }\n")),
+		_halt_fault(halting.replace("halted()", "idle()")),
+	]
+	var halt_expected: Array[String] = [
+		"",
+		"its main does not ask the fault first: it holds 0 tests `if (halted()) {`, not one",
+		"its test `if (halted()) {` is not the first statement of main: `splits[0] = 1;` stands before it",
+		"its test `if (halted()) {` does not return at once: its block holds `}` and then `work();`, not `return;` and the closing brace",
+		"its main does not ask the fault first: it holds 0 tests `if (halted()) {`, not one",
 	]
 	var boundary_files := PackedStringArray()
 	for file_name in LiquidDispatchPlan.STAGE_FILES:
@@ -927,19 +993,22 @@ static func _test_shaders_stage_texts_agree() -> Dictionary:
 			boundary_files.append(file_name)
 	serial_files.sort()
 	var list_parts: Array = serial_parts.get("liq_cell_lists", [])
+	var apply_parts: Array = [serial_parts.get("liq_compact_scan", []), serial_parts.get("liq_spawn", []), serial_parts.get("liq_merge_split", [])]
 	var part_word := LiquidGpuFrame.PUSH_FIELDS.find("part")
 	var ok := (grid_proven == grid_expected and proven == expected and early_proven == early_expected and serial_proven == serial_expected
-		and boundary_proven == boundary_expected
-		and boundary_files == PackedStringArray(["liq_merge_scatter", "liq_merge_compact", "liq_velocity_field", "liq_merge_escaped"])
-		and serial_files == PackedStringArray(["liq_spigot", "liq_turn"]) and list_parts == [2]
+		and boundary_proven == boundary_expected and halt_proven == halt_expected
+		and boundary_files == PackedStringArray(["liq_merge_scatter", "liq_merge_compact", "liq_velocity_field", "liq_merge_escaped",
+			"liq_apply", "liq_compact_scan", "liq_compact_scatter", "liq_spawn", "liq_merge_split"])
+		and serial_files == PackedStringArray(["liq_spigot", "liq_turn"]) and list_parts == [2] and apply_parts == [[2], [0], [1]]
 		and wrong.is_empty() and constants_read > 0 and known.size() > 0
-		and not grid_text.is_empty() and not math_text.is_empty() and not readback_text.is_empty()
+		and not grid_text.is_empty() and not math_text.is_empty() and not readback_text.is_empty() and not apply_text.is_empty()
 		and LiquidGpuFrame.PUSH_FIELDS.size() == LiquidGpuFrame.push_words(3, 2, 9, 96, 1).size()
 		and part_word == LiquidGpuFrame.PUSH_PART_WORD and LiquidGpuFrame.push_words(3, 2, 9, 96, 1)[part_word] == 0)
-	var msg := "expected the include checker's faults %s on a right text and four wrong ones, the stage checker's %s on a right text and seven wrong ones, the early-out checker's %s on ten texts, the serial part's %s on seven and the boundary checker's %s on five, the files of one group alone [liq_spigot, liq_turn] (local size 1, 1), the serial part [2] of liq_cell_lists and the boundary's four files [liq_merge_scatter, liq_merge_compact, liq_velocity_field, liq_merge_escaped], as many push fields as push words, the field `part` at the word a dispatch sets (%d) and 0 there in push_words, and no fault in the grid's include, the shared routines, the readback buffer's include or the %d stage files of the plan (%d constants read against %d of the twin's); got %s, %s, %s, %s and %s, serial files %s and parts %s, boundary files %s, %d fields for %d words, `part` at %d, wrong %s" % [
+	var msg := "expected the include checker's faults %s on a right text and four wrong ones, the stage checker's %s on a right text and seven wrong ones, the early-out checker's %s on ten texts, the serial part's %s on seven, the boundary checker's %s on six and the halt checker's %s on five, the files of one group alone [liq_spigot, liq_turn] (local size 1, 1), the serial part [2] of liq_cell_lists and [2], [0] and [1] of liq_compact_scan, liq_spawn and liq_merge_split, the boundary's nine files [liq_merge_scatter, liq_merge_compact, liq_velocity_field, liq_merge_escaped, liq_apply, liq_compact_scan, liq_compact_scatter, liq_spawn, liq_merge_split], as many push fields as push words, the field `part` at the word a dispatch sets (%d) and 0 there in push_words, and no fault in the grid's include, the shared routines, the readback buffer's include, the apply's include or the %d stage files of the plan (%d constants read against %d of the twin's); got %s, %s, %s, %s, %s and %s, serial files %s and parts %s and %s, boundary files %s, %d fields for %d words, `part` at %d, wrong %s" % [
 		JSON.stringify(grid_expected), JSON.stringify(expected), JSON.stringify(early_expected), JSON.stringify(serial_expected),
-		JSON.stringify(boundary_expected), LiquidGpuFrame.PUSH_PART_WORD,
+		JSON.stringify(boundary_expected), JSON.stringify(halt_expected), LiquidGpuFrame.PUSH_PART_WORD,
 		LiquidDispatchPlan.STAGE_FILES.size(), constants_read, known.size(), JSON.stringify(grid_proven), JSON.stringify(proven),
-		JSON.stringify(early_proven), JSON.stringify(serial_proven), JSON.stringify(boundary_proven), str(serial_files), str(list_parts),
+		JSON.stringify(early_proven), JSON.stringify(serial_proven), JSON.stringify(boundary_proven), JSON.stringify(halt_proven),
+		str(serial_files), str(list_parts), str(apply_parts),
 		str(boundary_files), LiquidGpuFrame.PUSH_FIELDS.size(), LiquidGpuFrame.push_words(3, 2, 9, 96, 1).size(), part_word, str(wrong)]
 	return H.result("shaders_stage_texts_agree", ok, msg)

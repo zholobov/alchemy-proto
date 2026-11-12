@@ -65,6 +65,25 @@ extends RefCounted
 ## fault is the CPU's to read (take_words returns it in words) and to
 ## clear: the solver clears it on the device once it has reported it, and
 ## an upload clears it.
+##
+## The boundary's apply (plan Task 21b; ruling R120 (2)). An apply moves
+## the device's live count four times, by what its stages find: the two
+## compactions lower it, the spawns the pool takes and the splits raise
+## it. The CPU does not follow them: after an apply it holds a cover, a
+## count never below the device's (cover; LiquidApplyLayout.covers gives
+## it), and knows that it does (live_is_cover). The dispatches of the
+## substeps that follow are sized by it, each stage ranging itself by the
+## device's own count, the spigot's law moves it on as it moves a count,
+## and the next read of the count (take_live: the readback's; take_scalars
+## and take_state) makes it the device's again. The apply's merge and
+## split wake the device by a word of their own stage's, so an apply that
+## was dispatched leaves the verdict unknown here (apply_recorded), as a
+## recorded call does: the next call is recorded, the device deciding.
+## And the apply hands the spigot's event: the two words of it the spawn
+## law reads, `on` and the rate, are set here in the same breath as the
+## device's (take_event; the re-review of Task 20's third observation: a
+## copy that said off over a device that says on would skip the call that
+## makes the fault loud).
 
 ## The words of the device's driver buffer.
 const WORDS := 8
@@ -94,8 +113,10 @@ const FAULT_SPAWN := 2
 const FAULT_UNRECORDED := 4
 
 ## The CPU's copy of the live count: the slots the particle dispatches
-## cover.
+## cover. After an apply it is a cover, never below the device's count,
+## until a read takes the count (live_is_cover).
 var live := 0
+var live_is_cover := false
 ## The CPU's copy of the spigot's on, rate and carry, the three words the
 ## spawn count follows from.
 var spigot_on := false
@@ -133,6 +154,7 @@ func take_state(s: LiquidState, p_asleep: bool, p_woken: bool) -> void:
 	## and woken or not: the live count and the spigot's three words are
 	## the state's, the verdict and the wake the ones given, known.
 	live = s.live
+	live_is_cover = false
 	spigot_on = s.spigot["on"]
 	spigot_rate = s.spigot["rate_q"]
 	spigot_carry = s.spigot["carry"]
@@ -143,11 +165,41 @@ func take_state(s: LiquidState, p_asleep: bool, p_woken: bool) -> void:
 
 func take_scalars(p_live: int, p_on: bool, p_rate: int, p_carry: int) -> void:
 	## The live count and the spigot's three words as read back from the
-	## device's scalars.
+	## device's scalars: the count is the device's, no cover.
 	live = p_live
+	live_is_cover = false
 	spigot_on = p_on
 	spigot_rate = p_rate
 	spigot_carry = p_carry
+
+
+func cover(slots: int) -> void:
+	## The live count after an apply: `slots`, a count never below the
+	## device's, held as a cover until a read takes the device's.
+	live = slots
+	live_is_cover = true
+
+
+func take_live(count: int) -> void:
+	## The live count as a read brought it (the readback's): the device's,
+	## no cover.
+	live = count
+	live_is_cover = false
+
+
+func take_event(on: bool, rate: int) -> void:
+	## The spigot's `on` and rate as the apply's event sets them on the
+	## device, the two words of an event the spawn law reads; the carry is
+	## the solver's own and stays.
+	spigot_on = on
+	spigot_rate = rate
+
+
+func apply_recorded() -> void:
+	## The driver after an apply was dispatched: its merge or its split may
+	## have woken the device, so the verdict is the device's alone until
+	## its words are read; the wake stays as the CPU set it.
+	asleep_known = false
 
 
 func wake() -> void:

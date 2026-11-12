@@ -73,25 +73,42 @@ static func fault(s: LiquidState) -> String:
 static func spigot_fault(s: LiquidState) -> String:
 	## "" when the spigot of s is off or its words are in the ranges the
 	## twin's stage asserts (LiqSpigot.run and _spawn), else the first that
-	## is not: the substance, the nozzle, the rate, the carry. A spigot
-	## that lacks a key is upload_refusal's fault and reads as off here.
+	## is not: the substance, the nozzle, the rate (spigot_words_fault),
+	## then the carry. A spigot that lacks a key is upload_refusal's fault
+	## and reads as off here.
 	for key: String in ["on", "substance", "x_q", "y_q", "rate_q", "carry"]:
 		if not s.spigot.has(key):
 			return ""
+	var found := spigot_words_fault(s.spigot, s.width, s.height, s.sub_cap)
+	if found != "":
+		return found
 	var on: bool = s.spigot["on"]
+	var carry: int = s.spigot["carry"]
+	if on and (carry < 0 or carry >= LiquidConstants.SUBSTEPS_PER_TICK):
+		return "the spigot is on with the carry %d, outside 0 to %d" % [carry, LiquidConstants.SUBSTEPS_PER_TICK - 1]
+	return ""
+
+
+static func spigot_words_fault(spigot: Dictionary, width: int, height: int, sub_cap: int) -> String:
+	## "" when the spigot words an event carries (on, substance, x_q, y_q,
+	## rate_q: the caller has seen that none is missing) are off or in the
+	## ranges the twin's stage asserts on a width by height grid with a
+	## table of sub_cap ids, else the first that is not: the substance, the
+	## nozzle, the rate. The carry is no word of an event: it is the
+	## solver's own, and spigot_fault checks it on a state. The apply's
+	## event goes through here too (LiquidApplyLayout.event_fault; plan
+	## Task 21b), so an event is held to the ranges an uploaded spigot is.
+	var on: bool = spigot["on"]
 	if not on:
 		return ""
-	var sub: int = s.spigot["substance"]
-	if sub <= 0 or sub >= s.sub_cap:
-		return "the spigot is on with the substance %d, no substance of the table's %d" % [sub, s.sub_cap]
-	var x: int = s.spigot["x_q"]
-	var y: int = s.spigot["y_q"]
-	if x < 0 or y < 0 or x >= s.width * FixedMath.POS_ONE or y >= s.height * FixedMath.POS_ONE:
-		return "the spigot is on with its nozzle at (%d, %d), outside the grid's %d by %d cells" % [x, y, s.width, s.height]
-	var rate: int = s.spigot["rate_q"]
+	var sub: int = spigot["substance"]
+	if sub <= 0 or sub >= sub_cap:
+		return "the spigot is on with the substance %d, no substance of the table's %d" % [sub, sub_cap]
+	var x: int = spigot["x_q"]
+	var y: int = spigot["y_q"]
+	if x < 0 or y < 0 or x >= width * FixedMath.POS_ONE or y >= height * FixedMath.POS_ONE:
+		return "the spigot is on with its nozzle at (%d, %d), outside the grid's %d by %d cells" % [x, y, width, height]
+	var rate: int = spigot["rate_q"]
 	if rate < 0:
 		return "the spigot is on with the rate %d, a negative rate" % rate
-	var carry: int = s.spigot["carry"]
-	if carry < 0 or carry >= LiquidConstants.SUBSTEPS_PER_TICK:
-		return "the spigot is on with the carry %d, outside 0 to %d" % [carry, LiquidConstants.SUBSTEPS_PER_TICK - 1]
 	return ""
