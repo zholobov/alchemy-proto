@@ -74,8 +74,8 @@ extends RefCounted
 ##       int live; int substep; int tick_lo; int tick_hi; };
 ## as liquid_grid.glslinc declares it for every stage. The first 26 words
 ## are the frame's for its life; the last six are a dispatch's own
-## (PUSH_PART_WORD to PUSH_TICK_HI_WORD, set by the solver in its copy of
-## the block, LiquidGpuSolver._blocks_of): the part of a stage file it
+## (PUSH_PART_WORD to PUSH_TICK_HI_WORD, set in a copy of the block for
+## the dispatches of one substep, blocks_of): the part of a stage file it
 ## runs, whether its substep may be slept through, the particle slots its
 ## substep's dispatches cover, the substep's index and the tick's two
 ## words (the spigot's draws are keyed by both; design 6.7).
@@ -377,7 +377,7 @@ static func push_words(width: int, height: int, sub_cap: int, capacity: int, run
 	## above: the shape, the run seed's low and high words as 32-bit
 	## patterns (FixedMath.hash32 folds 64-bit words), the substep's laws,
 	## the spigot's, the boundary's, then the six words a dispatch sets in
-	## its own copy of the block (LiquidGpuSolver._blocks_of), 0 here: the part of a stage
+	## its own copy of the block (blocks_of), 0 here: the part of a stage
 	## file, the skip's switch, the slots covered, the substep's index and
 	## the tick's two words. 32 words, 128 bytes.
 	return PackedInt32Array([
@@ -615,7 +615,7 @@ func record(row: Array, blocks: Array[PackedByteArray], covered: int) -> void:
 	## a compute list of its own: the stage file's pipeline, its uniform
 	## set, the declared one or the exchanged one as the row says, the
 	## push block of the row's part among its substep's blocks
-	## (LiquidGpuSolver._blocks_of), and the groups of what the row covers, the particle
+	## (blocks_of), and the groups of what the row covers, the particle
 	## slots being `covered`, the count the blocks were made with. The
 	## gate: a submit that is still out is waited for first (the device
 	## takes no dispatch between a submit and its wait).
@@ -634,6 +634,25 @@ func record(row: Array, blocks: Array[PackedByteArray], covered: int) -> void:
 	_rd.compute_list_dispatch(list, groups[0], groups[1], 1)
 	_rd.compute_list_end()
 	_recorded += 1
+
+
+func blocks_of(may_skip: bool, covered: int, substep: int, tick: int) -> Array[PackedByteArray]:
+	## The push blocks of the dispatches of one substep, one per part of a
+	## stage file (LiquidDispatchPlan.PARTS): the frame's block with the
+	## six words a dispatch sets, the part, whether the substep may be
+	## slept through, the particle slots its dispatches cover, its index
+	## within the tick and the two words of the tick `tick`.
+	var made: Array[PackedByteArray] = []
+	for part in range(LiquidDispatchPlan.PARTS):
+		var block := push_constants()
+		block.encode_s32(PUSH_PART_WORD * WORD_BYTES, part)
+		block.encode_s32(PUSH_SKIP_WORD * WORD_BYTES, 1 if may_skip else 0)
+		block.encode_s32(PUSH_LIVE_WORD * WORD_BYTES, covered)
+		block.encode_s32(PUSH_SUBSTEP_WORD * WORD_BYTES, substep)
+		block.encode_u32(PUSH_TICK_LO_WORD * WORD_BYTES, tick & LiquidMath.MASK32)
+		block.encode_u32(PUSH_TICK_HI_WORD * WORD_BYTES, (tick >> 32) & LiquidMath.MASK32)
+		made.append(block)
+	return made
 
 
 func grid_cells() -> int:

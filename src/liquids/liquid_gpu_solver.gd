@@ -732,22 +732,10 @@ func cleanup() -> void:
 
 
 func _blocks_of(may_skip: bool, covered: int, substep: int) -> Array[PackedByteArray]:
-	## The push blocks of the dispatches of one substep, one per part of a
-	## stage file (LiquidDispatchPlan.PARTS): the frame's block with the
-	## six words a dispatch sets, the part, whether the substep may be
-	## slept through, the particle slots its dispatches cover, its index
-	## within the tick and the tick's two words.
-	var blocks: Array[PackedByteArray] = []
-	for part in range(LiquidDispatchPlan.PARTS):
-		var block := _frame.push_constants()
-		block.encode_s32(LiquidGpuFrame.PUSH_PART_WORD * LiquidGpuFrame.WORD_BYTES, part)
-		block.encode_s32(LiquidGpuFrame.PUSH_SKIP_WORD * LiquidGpuFrame.WORD_BYTES, 1 if may_skip else 0)
-		block.encode_s32(LiquidGpuFrame.PUSH_LIVE_WORD * LiquidGpuFrame.WORD_BYTES, covered)
-		block.encode_s32(LiquidGpuFrame.PUSH_SUBSTEP_WORD * LiquidGpuFrame.WORD_BYTES, substep)
-		block.encode_u32(LiquidGpuFrame.PUSH_TICK_LO_WORD * LiquidGpuFrame.WORD_BYTES, _tick & LiquidMath.MASK32)
-		block.encode_u32(LiquidGpuFrame.PUSH_TICK_HI_WORD * LiquidGpuFrame.WORD_BYTES, (_tick >> 32) & LiquidMath.MASK32)
-		blocks.append(block)
-	return blocks
+	## The push blocks of the dispatches of one substep at the solver's
+	## tick (LiquidGpuFrame.blocks_of: one per part of a stage file, each the
+	## frame's block with the six words a dispatch sets).
+	return _frame.blocks_of(may_skip, covered, substep, _tick)
 
 
 func _wake() -> void:
