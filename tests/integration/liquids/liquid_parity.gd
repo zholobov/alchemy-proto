@@ -19,6 +19,8 @@ extends RefCounted
 ## text_stage, dispatch_text_stage and free_text_stage run a stage
 ## compiled from a text on a device of the test's own (each written once
 ## here since Task 20's fix round 1: two tests held a copy of each);
+## compare_readbacks is compare for two BridgeReadbacks, the twin's and
+## the device's, over every field the class declares (plan Task 21a);
 ## device_or_skip is the gate of every GPU test, the counted SKIP of a
 ## headless run; pattern_state is the fixture that tells every buffer
 ## and every index apart. The first three and the fixture walk the one
@@ -42,6 +44,13 @@ const TWIN_DRIVER: PackedStringArray = ["skip_enabled", "_run_seed", "_tick", "_
 const TWIN_TICK := "_tick"
 const TWIN_ASLEEP := "_asleep"
 const TWIN_WOKEN := "_woken"
+## The two fields of the twin solver that an apply leaves for the next
+## readback (LiquidTwinSolver.apply): whether it carried an edit, a merge
+## or a split, and how many spawn entries it took. The readback's parity
+## sets them by name on the twin where it says the same to the device
+## (LiquidGpuSolver.stand_boundary), until the device has an apply.
+const TWIN_EDITED := "_edited"
+const TWIN_SPAWNS_TAKEN := "_spawns_taken"
 
 
 static func compare(twin: LiquidState, gpu: LiquidState) -> String:
@@ -113,6 +122,41 @@ static func differing(a: LiquidState, b: LiquidState) -> PackedStringArray:
 		if held_a != held_b:
 			names.append(array_name)
 	return names
+
+
+static func compare_readbacks(twin: BridgeReadback, gpu: BridgeReadback) -> String:
+	## "equal" when two readbacks hold the same value in every field, else
+	## the first difference (plan Task 21a: the device's readback against
+	## the twin's, field for field). The fields are the script's own
+	## variables, read from the class itself in the order it declares
+	## them, so a field BridgeReadback gains is compared as soon as it is
+	## there. A difference reads "field: twin a, gpu b" for a scalar,
+	## "field: size twin n, gpu m" for a size and "field[index]: twin a,
+	## gpu b" for an entry of an array or of the overflow list; a readback
+	## that is missing is named.
+	if twin == null:
+		return "twin: no readback"
+	if gpu == null:
+		return "gpu: no readback"
+	for property in twin.get_property_list():
+		var usage: int = property["usage"]
+		if usage & PROPERTY_USAGE_SCRIPT_VARIABLE == 0:
+			continue
+		var field: String = property["name"]
+		var a: Variant = twin.get(field)
+		var b: Variant = gpu.get(field)
+		if a is PackedInt32Array or a is PackedInt64Array or a is Array:
+			if typeof(a) != typeof(b):
+				return "%s: the two are not arrays of one kind" % field
+			if a.size() != b.size():
+				return "%s: size twin %d, gpu %d" % [field, a.size(), b.size()]
+			if a != b:
+				for i in range(a.size()):
+					if a[i] != b[i]:
+						return "%s[%d]: twin %s, gpu %s" % [field, i, str(a[i]), str(b[i])]
+		elif a != b:
+			return "%s: twin %s, gpu %s" % [field, str(a), str(b)]
+	return "equal"
 
 
 static func copy_of(s: LiquidState) -> LiquidState:

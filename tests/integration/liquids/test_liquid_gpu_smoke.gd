@@ -50,9 +50,10 @@ extends RefCounted
 ## The loud part: each failure is an error the engine logs (the run prints
 ## them: they are the test's own) and a neutral return, counted line by
 ## line.
-## 9. The methods that are not built yet (apply, readback, readbacks_run,
-##    layer_bytes) are the base class's error with a device, one line
-##    each, never a silent default.
+## 9. The methods that are not built yet (apply and layer_bytes; the
+##    readback is built since plan Task 21a and has its own parity) are
+##    the base class's error with a device, one line each, never a
+##    silent default.
 ##    And the three that are built refuse loudly what they cannot run
 ##    (plan Tasks 18 to 20): run_stage of a name that is no stage and of
 ##    a substep index that is negative, run_substeps with a negative
@@ -93,9 +94,9 @@ extends RefCounted
 ##    pattern state is a hash draw, so its particles lie outside the grid.
 ##    Uploaded, it comes back equal (the frame takes it), the solver names
 ##    the fault it found (range_fault: a particle's position), and
-##    run_stage, run_substeps and run_jacobi each log one error that names
-##    the method and that fault and run nothing: the state read back after
-##    the three is still the pattern state. A state in range uploaded over
+##    run_stage, run_substeps, run_jacobi and readback each log one error
+##    that names the method and that fault and run nothing: the state read
+##    back after the four is still the pattern state. A state in range uploaded over
 ##    it clears the fault, and a stage then runs in silence. And load: a
 ##    save whose first particle lies at x = -1 logs one error that names
 ##    the particle and changes nothing, the state read back being the one
@@ -178,7 +179,7 @@ const NESTED_INCLUDE := "res://tests/unit/shader_fixtures/nested_include.glslinc
 ## The texts with no source in them: each splices to the empty text.
 const EMPTY_STAGES: PackedStringArray = ["", "#[compute]"]
 ## The methods that are not built yet, in the order the test calls them.
-const UNBUILT: PackedStringArray = ["apply", "readback", "readbacks_run", "layer_bytes"]
+const UNBUILT: PackedStringArray = ["apply", "layer_bytes"]
 ## The solver's member that holds its frame, and the frame's that hold the
 ## device and the buffers: clauses 7 and 11 reach behind the solver
 ## through them.
@@ -333,14 +334,14 @@ static func _good_stage_runs(rd: RenderingDevice) -> String:
 
 
 static func _unbuilt_are_loud(gpu: LiquidGpuSolver, counter: ErrorCounter) -> String:
-	## Clause 9: "ok" when each of the four unbuilt methods, called on a
+	## Clause 9: "ok" when each of the two unbuilt methods, called on a
 	## solver with a device, logs the base class's error, one line each in
 	## the order called, and returns the base's neutral value; else what
 	## was logged.
 	var no_spawns: Array[Dictionary] = []
 	var from := counter.count()
 	gpu.apply(LiquidEdits.new(), no_spawns, {}, 0)
-	var neutral := gpu.readback() == null and gpu.readbacks_run() == 0 and gpu.layer_bytes().is_empty()
+	var neutral := gpu.layer_bytes().is_empty()
 	var said := counter.logged(from)
 	var named := said.size() == UNBUILT.size()
 	for k in range(mini(said.size(), UNBUILT.size())):
@@ -497,8 +498,9 @@ static func _out_of_range_is_loud(data: Dictionary, s: LiquidState, props: CellP
 	## Clause 12: "ok" when a pattern state (5x3, 37 particles, a list of
 	## 41, seed 3) uploaded to a solver of its shape comes back equal, the
 	## solver names a particle's position as its fault, run_stage,
-	## run_substeps and run_jacobi each log exactly one error holding the
-	## method's name, "out of the stages' range" and the fault, the state
+	## run_substeps, run_jacobi and readback each log exactly one error
+	## holding the method's name, "out of the stages' range" and the
+	## fault (the readback handing back no readback), the state
 	## read back after them is still the pattern state, a state in range
 	## uploaded over it clears the fault and a stage then runs with nothing
 	## logged; and a solver of the golden scene's shape that holds its state
@@ -515,7 +517,7 @@ static func _out_of_range_is_loud(data: Dictionary, s: LiquidState, props: CellP
 		wrong.append("the fault of the pattern state is `%s`" % fault)
 	if LiquidParity.compare(pattern, g.download_state()) != "equal":
 		wrong.append("the pattern state did not come back equal")
-	for method: String in ["run_stage", "run_substeps", "run_jacobi"]:
+	for method: String in ["run_stage", "run_substeps", "run_jacobi", "readback"]:
 		var from := counter.count()
 		match method:
 			"run_stage":
@@ -524,6 +526,9 @@ static func _out_of_range_is_loud(data: Dictionary, s: LiquidState, props: CellP
 				g.run_substeps(0, 1)
 			"run_jacobi":
 				g.run_jacobi(1)
+			"readback":
+				if g.readback() != null:
+					wrong.append("a readback was handed out of the pattern state")
 		if not _one_error(counter.logged(from), ["LiquidGpuSolver.%s" % method, "out of the stages' range", fault]):
 			wrong.append("%s on the pattern state (logged %s)" % [method, str(counter.logged(from))])
 	var kept := LiquidParity.compare(pattern, g.download_state())

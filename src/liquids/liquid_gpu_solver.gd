@@ -1,7 +1,7 @@
 class_name LiquidGpuSolver
 extends LiquidSolver
 ## The GPU solver (liquids design 2026-11-02, sections 3, 4, 6.1, 6.4,
-## 6.7, 8 and 13; exact S1 to S6, P5, T8; plan Tasks 17 to 21):
+## 6.7, 7.2, 8 and 13; exact S1 to S6, P5, T8; plan Tasks 17 to 21a):
 ## LiquidSolver over a local RenderingDevice. It is two files since plan
 ## Task 21a (ruling R106; the seam the review of Task 20 named, the device
 ## against what is run on it). The frame, LiquidGpuFrame, is the device
@@ -17,8 +17,9 @@ extends LiquidSolver
 ## counts, and the hash, the save and the load read through the frame.
 ## The stages (plan Task 18: stages 1 to 7 of a substep, with 3b and 3c;
 ## Task 19: stages 8 to 12; Task 20: stages 13 to 15 with 13b, the
-## spigot's stage and the substep's driver; Task 21 adds the boundary) are
-## integer GLSL compute shaders, each bit-equal to its twin class.
+## spigot's stage and the substep's driver; Task 21a: the boundary's
+## readback; Task 21b adds the apply) are integer GLSL compute shaders,
+## each bit-equal to its twin class.
 ##
 ## The device. setup sets the frame up (LiquidGpuFrame.setup makes the
 ## device). A run without one, headless or on a machine with no GPU,
@@ -91,8 +92,9 @@ extends LiquidSolver
 ## call is skipped as the twin skips it; and on the CPU a call is not
 ## dispatched at all when the solver is known to be asleep, not woken and
 ## the spigot off. What the CPU knows of the verdict it has from the last
-## time it read the driver's words (read_verdict; the boundary's readback
-## will feed it, plan Task 21); a call it recorded leaves the verdict
+## time it read the driver's words (the boundary's readback, which
+## brings them with everything else it reads; read_verdict for the
+## harness); a call it recorded leaves the verdict
 ## unknown, and the next call is recorded again, the device deciding.
 ## The words therefore equal the twin's for any call pattern, one call of
 ## twelve, six of two or twelve of one, whether or not the verdict is
@@ -109,9 +111,9 @@ extends LiquidSolver
 ## spigot appends on the device, and the CPU follows it by the twin's own
 ## law, so its count is the device's after every call with no readback.
 ## A call whose spawns would pass the capacity is refused before
-## anything is recorded, with an error, and runs nothing (the twin's
-## buffer grows without bound; what a full pool does is the boundary's
-## ruling, plan Task 21). And should the device ever hold more particles
+## anything is recorded, with an error, and runs nothing: the loud net
+## under the pool's law (ruling R108: the tick cuts the spigot's rate to
+## the pool's room, so a law-abiding tick never reaches it). And should the device ever hold more particles
 ## than a call's dispatches cover, no stage of that call runs: the
 ## opening check sets a fault that every stage reads first, and the next
 ## read of the driver's words reports it as an error, takes the device's
@@ -127,12 +129,67 @@ extends LiquidSolver
 ## the device (plan Task 20, the review of Task 18's M9, closed by the
 ## cut: no method here holds a device to call).
 ##
+## The readback (design 3 step 1, 6.4, 7.2 and 10.3; rulings R9, R29, R31,
+## R88 and R108; plan Task 21a). readback() is the twin's
+## (LiquidTwinSolver.readback), field for field. It records the eight
+## dispatches of LiquidDispatchPlan.readback_rows, the twin's LiqMerge
+## and LiquidState.clear_escaped as four stage files (the scatter with
+## its two solute claims, the compaction, the velocity field, the
+## escaped list with the header), submits them once and reads one buffer
+## with one call after one wait (LiquidGpuFrame.read_bytes of the
+## `readback` buffer; R88): the stages pack into it everything a
+## BridgeReadback holds, in the columns LiquidReadbackLayout names, with
+## the eight words of the substep driver in its header, and clear the
+## escaped and the spigot sums they copied (R9), so no second wait is
+## taken. The driver's words are taken as _sync takes them: the CPU
+## knows the verdict after a readback, so a pool asleep is not
+## dispatched in the tick that follows, and a fault the device holds is
+## reported. The slots, the velocity field and the escaped list are
+## slices of the bytes read (LiquidReadbackLayout.unpack: no pass over
+## the words on the CPU); the overflow list, which the device's threads
+## fill in the order they reserve its entries, is put in the twin's
+## order by the key each entry carries. The lists have room for one entry
+## a cell. A readback whose lists hold more, or whose particle
+## dispatches covered fewer slots than the device holds, is not whole:
+## the stages then clear nothing, and the solver reads the state back,
+## runs the twin's merge over it, clears the sums and writes the state
+## back (the slow road: exact by construction, the twin's own code). A
+## count the solver held too small is an error there, as it is for a
+## call; a count held above the device's, a cover, costs nothing, and the
+## readback brings the solver's count down to the device's (design 5: the
+## CPU knows the live count from the readback). A boundary stage does not ask idle(): the readback runs
+## whatever the verdict, and a fault does not halt it, since the
+## readback is what reports the fault.
+##
+## The held readback (R31; LiquidReadbackHold). The twin hands the
+## readback it holds back, its flows emptied and its live count
+## refreshed, when nothing can have changed the merge since it was
+## built, and counts no readback. Here the same rule is read twice.
+## Before the device is touched: when the solver knows itself asleep, not
+## woken, the spigot off, with no edit applied and no call recorded since
+## the held readback was built, it is handed back with no dispatch and
+## no read, so an asleep solver costs the boundary nothing. And after
+## the read, on the driver's words the buffer brought: when the device's
+## count of substeps run is the count it had when the held readback was
+## built and the words say asleep and not woken, the twin would have
+## held, and the held one is handed back and none counted (the stages
+## ran on a state no substep changed: they cleared sums that were clear).
+## readbacks_run counts the readbacks built, the twin's count. What an
+## apply leaves for the next readback, the edit mark (R29: an edit, a
+## merge or a split) and the count of spawn entries it took (R108: a
+## word of the buffer's header, which the apply's spawn stage will
+## store), reaches the solver through stand_boundary until plan Task 21b
+## builds the apply; an upload replaces the state and so marks an edit,
+## and a load drops the held readback as the twin's does. The count of
+## spawn entries taken is in the save (R108): save reads the device's
+## word and load writes it.
+##
 ## set_obstacles uploads the mask when it differs from the one the device
 ## holds and wakes the solver then (design 6.4, 6.8: the twin's rule; the
 ## same mask again writes nothing and wakes nothing). The solver keeps a
 ## copy of the mask it uploaded, so the comparison reads nothing back.
-## apply, readback, readbacks_run and layer_bytes are not built: with a
-## device each is the base class's error, never a silent default.
+## apply and layer_bytes are not built: with a device each is the base
+## class's error, never a silent default.
 ##
 ## cleanup frees the frame: the stages' uniform sets, pipelines and
 ## shaders, every buffer and the device; a solver deleted without it
@@ -147,16 +204,21 @@ var skip_enabled := true
 ## its doors alone.
 var _frame := LiquidGpuFrame.new()
 ## The dispatches of one substep (LiquidDispatchPlan.substep_rows), with
-## the spigot off and with it on, and of a call's opening check.
+## the spigot off and with it on, of a call's opening check and of the
+## boundary's readback.
 var _substep_rows: Array[Array] = []
 var _substep_rows_on: Array[Array] = []
 var _open_rows: Array[Array] = []
+var _readback_rows: Array[Array] = []
 ## The CPU's side of the substep driver: the live count, the spigot's
 ## three words, the wake and the verdict as last read.
 var _drv := LiquidSubstepDriver.new()
+## The readback held and what decides whether it is handed back (the
+## twin's _held, _edited and _ran_since_readback; ruling R31).
+var _hold := LiquidReadbackHold.new()
 ## The obstacle mask the device holds, as last uploaded.
 var _mask := PackedInt32Array()
-## The tick index the last load set (the apply will set it, plan Task 21):
+## The tick index the last load set (the apply will set it, plan Task 21b):
 ## the spigot's spread draws are keyed by it (design 6.7; ruling R30), so
 ## the save carries it.
 var _tick := 0
@@ -180,11 +242,13 @@ func setup(width: int, height: int, props: CellProps, run_seed: int) -> void:
 	_tick = 0
 	_range_fault = ""
 	_drv = LiquidSubstepDriver.new()
+	_hold = LiquidReadbackHold.new()
 	_mask = PackedInt32Array()
 	_mask.resize(width * height)
 	_substep_rows = LiquidDispatchPlan.substep_rows(false)
 	_substep_rows_on = LiquidDispatchPlan.substep_rows(true)
 	_open_rows = LiquidDispatchPlan.dispatches_of(LiquidDispatchPlan.OPEN)
+	_readback_rows = LiquidDispatchPlan.readback_rows()
 	_frame.setup(width, height, props.size(), run_seed)
 	if not _frame.available():
 		return
@@ -230,7 +294,9 @@ func upload_state(s: LiquidState, asleep: bool = false, woken: bool = false) -> 
 	## which is also what a load leaves (a loaded solver runs its next
 	## substep, P5). A fault the device held is cleared, the counters
 	## stay, and the solver's copies of the live count, the spigot's words
-	## and the obstacle mask become the state's.
+	## and the obstacle mask become the state's. The state is replaced, so
+	## a readback held is no longer its merge: the upload marks an edit,
+	## and the next readback is built.
 	if not _frame.available():
 		return
 	var refusal := _frame.upload_refusal(s)
@@ -242,6 +308,7 @@ func upload_state(s: LiquidState, asleep: bool = false, woken: bool = false) -> 
 	_drv.take_state(s, asleep, woken)
 	_frame.write(LiquidGpuFrame.DRIVER, _drv.upload_words())
 	_mask = s.obstacle.duplicate()
+	_hold.edited = true
 
 
 func download_state() -> LiquidState:
@@ -298,20 +365,28 @@ func state_hash() -> int:
 
 func save() -> Dictionary:
 	## The save of P6 over the state read back, by the twin's own code,
-	## with this solver's tick; empty without a device or when the state
-	## cannot be read back.
+	## with this solver's tick and the count of spawn entries the last
+	## apply took, the device's word (ruling R108: the header of the
+	## readback buffer holds it); empty without a device or when the
+	## state or the word cannot be read back.
 	var s := download_state()
 	if s == null:
 		return {}
+	var head := _frame.read(LiquidGpuFrame.READBACK, LiquidReadbackLayout.RB_SPAWNS_TAKEN + 1)
+	if head.is_empty():
+		return {}
 	var data := _twin_over(s).save()
 	data["tick"] = _tick
+	data["spawns_taken"] = head[LiquidReadbackLayout.RB_SPAWNS_TAKEN]
 	return data
 
 
 func load(data: Dictionary) -> void:
 	## Restores a save (P6): the twin's load over the state read back (its
-	## asserts on the save's shape included), the result uploaded, and the
-	## tick taken. A save that holds more particles than the capacity, or
+	## asserts on the save's shape included), the result uploaded, the
+	## tick taken, the count of spawn entries the last apply took written
+	## to the device's word, and the held readback dropped, as the twin's
+	## load drops its own. A save that holds more particles than the capacity, or
 	## a word a stage indexes by out of its range (LiquidStateRange: a save
 	## is restored to be run), is an error and changes nothing. A no-op
 	## without a device or when the state cannot be read back.
@@ -328,6 +403,10 @@ func load(data: Dictionary) -> void:
 	upload_state(s)
 	var tick: int = data["tick"]
 	_tick = tick
+	var taken: int = data["spawns_taken"]
+	_hold.drop()
+	_hold.spawns_taken = taken
+	_frame.write(LiquidGpuFrame.READBACK, PackedInt32Array([taken]), LiquidReadbackLayout.RB_SPAWNS_TAKEN)
 
 
 func live_count() -> int:
@@ -347,7 +426,7 @@ func range_fault() -> String:
 
 
 func apply(edits: LiquidEdits, spawns: Array[Dictionary], spigot: Dictionary, tick_index: int) -> void:
-	## Not built (plan Task 21): the base's error with a device, a no-op
+	## Not built (plan Task 21b): the base's error with a device, a no-op
 	## without one.
 	if _frame.available():
 		super.apply(edits, spawns, spigot, tick_index)
@@ -395,6 +474,7 @@ func run_substeps(first: int, count: int) -> void:
 		for row in rows:
 			_frame.record(row, blocks, lives[k])
 	_drv.call_recorded(count)
+	_hold.dispatched = true
 	_frame.submit()
 
 
@@ -433,6 +513,7 @@ func run_stage(stage_name: String, substep: int = 0) -> void:
 	var blocks := _blocks_of(false, covered, substep)
 	for row in rows:
 		_frame.record(row, blocks, covered)
+	_hold.dispatched = true
 	_frame.submit()
 	_frame.settle()
 	if stage_name == LiquidDispatchPlan.SPIGOT:
@@ -460,6 +541,7 @@ func run_jacobi(iterations: int) -> void:
 	var blocks := _blocks_of(false, _drv.live, 0)
 	for row in LiquidDispatchPlan.jacobi_rows(iterations):
 		_frame.record(row, blocks, _drv.live)
+	_hold.dispatched = true
 	_frame.submit()
 	_frame.settle()
 
@@ -482,11 +564,81 @@ func settle() -> void:
 
 
 func readback() -> BridgeReadback:
-	## Not built (plan Task 21): the base's error with a device, null
-	## without one.
+	## The boundary's readback, the twin's field for field (the header's
+	## two paragraphs): the held one, its flows emptied and its live count
+	## and its count of spawn entries refreshed (R31), when nothing can
+	## have changed the merge since it was built, with no dispatch and no
+	## read when the CPU knows that, else after the read; else one built
+	## on the device, the eight dispatches of the plan submitted once and
+	## the readback buffer read with one call after one wait, counted and
+	## held. A readback the buffer does not hold whole is built by the
+	## slow road (_readback_slowly). The live count the buffer brings
+	## becomes the solver's (design 5: the CPU knows the live count from
+	## the readback): the dispatches cover the slots the solver counts,
+	## and a count above the device's, a cover, is brought down to it
+	## here; one below it is the slow road's to mend, with its error.
+	## null without a device, on a state out of the stages' range (an
+	## error, as for a stage) and when the device fails a read.
 	if not _frame.available():
 		return null
-	return super.readback()
+	if _refuses_stages("readback"):
+		return null
+	if _hold.holds(_drv):
+		return _hold.again(_drv.live)
+	var covered := _drv.live
+	var blocks := _blocks_of(false, covered, 0)
+	for row in _readback_rows:
+		_frame.record(row, blocks, covered)
+	_frame.submit()
+	var bytes := _frame.read_bytes(LiquidGpuFrame.READBACK, LiquidReadbackLayout.read_words(_frame.grid_cells()))
+	if bytes.is_empty():
+		return null
+	var words := LiquidReadbackLayout.driver_words(bytes)
+	var faulted := _take_driver_words(words)
+	var run := LiquidSubstepDriver.substeps_run(words)
+	var live := LiquidReadbackLayout.word(bytes, LiquidReadbackLayout.RB_LIVE)
+	if live <= covered:
+		_drv.live = live
+	if _hold.holds_after_read(_drv, run):
+		return _hold.again(live)
+	var r: BridgeReadback = null
+	if LiquidReadbackLayout.is_whole(bytes):
+		r = LiquidReadbackLayout.unpack(bytes, _frame.grid_width(), _frame.grid_height(), _frame.particle_slots())
+	else:
+		r = _readback_slowly(bytes, covered, faulted)
+	if r == null:
+		return null
+	_hold.take(r, run)
+	return r
+
+
+func stand_boundary(edited: bool, spawns_taken: int) -> void:
+	## What an apply leaves for the next readback, said by the caller:
+	## whether it carried an edit, a merge or a split (the twin's _edited,
+	## ruling R29) and how many spawn entries it took (the twin's
+	## _spawns_taken, ruling R108), the count written to the device's word
+	## in the readback buffer's header, where the apply's spawn stage will
+	## store it. The parity harness's step until plan Task 21b builds the
+	## apply, which will say both itself. A no-op without a device.
+	if not _frame.available():
+		return
+	_hold.edited = edited
+	_hold.spawns_taken = spawns_taken
+	_frame.write(LiquidGpuFrame.READBACK, PackedInt32Array([spawns_taken]), LiquidReadbackLayout.RB_SPAWNS_TAKEN)
+
+
+func driver_words() -> PackedInt32Array:
+	## The eight words of the substep driver as the device holds them
+	## (LiquidSubstepDriver: the verdict, the wake, the fault, the spigot's
+	## mark and the two counts), read and nothing else: the solver's own
+	## copies are left as they are and a fault is neither reported nor
+	## cleared. For the parity harness, which compares the verdict, the
+	## wake and the fault themselves with the twin's. It waits for what
+	## was submitted. Empty without a device or when the device fails the
+	## read.
+	if not _frame.available():
+		return PackedInt32Array()
+	return _frame.read(LiquidGpuFrame.DRIVER, LiquidSubstepDriver.WORDS)
 
 
 func read_verdict() -> bool:
@@ -495,8 +647,9 @@ func read_verdict() -> bool:
 	## last substep that ran left its flag clear. What it reads becomes
 	## what the solver knows, so that the next call is not dispatched at
 	## all when the solver is asleep, not woken and the spigot off. The
-	## boundary's readback will read the same words (plan Task 21); until
-	## then this is the parity harness's step and the caller's choice. A
+	## boundary's readback brings the same words with everything else it
+	## reads, once a tick (plan Task 21a); this is the parity harness's
+	## step and a caller's choice between two readbacks. A
 	## fault the device holds is reported as an error. False without a
 	## device or when the device fails the read.
 	if not _frame.available():
@@ -543,12 +696,19 @@ func dispatches_recorded() -> int:
 	return _frame.recorded()
 
 
+func device_reads() -> int:
+	## The reads of the device made since setup (LiquidGpuFrame.reads), by
+	## every method that reads a buffer: what a call costs in read calls,
+	## and the proof that a readback built on the device costs one and a
+	## held one none. Counted on the CPU: it reads nothing. 0 without a
+	## device.
+	return _frame.reads()
+
+
 func readbacks_run() -> int:
-	## Not built (plan Task 21): the base's error with a device, 0 without
-	## one.
-	if not _frame.available():
-		return 0
-	return super.readbacks_run()
+	## The readbacks built since setup, the twin's count: a held readback
+	## handed back is not one. 0 without a device.
+	return _hold.built
 
 
 func layer_bytes() -> PackedByteArray:
@@ -567,6 +727,7 @@ func cleanup() -> void:
 		return
 	_frame.cleanup()
 	_drv = LiquidSubstepDriver.new()
+	_hold = LiquidReadbackHold.new()
 	_range_fault = ""
 
 
@@ -598,25 +759,64 @@ func _wake() -> void:
 
 func _sync() -> PackedInt32Array:
 	## Reads the driver's words from the device and makes them what the
-	## solver knows (LiquidSubstepDriver.take_words): the verdict and the
-	## wake. A fault among them is an error that says what halted the
-	## substeps; the solver then takes the device's live count and
-	## spigot's words for its own, which is what the fault says they were
-	## not, and clears the fault on the device, so that the next call
-	## runs. Returns the words, empty when the device fails the read.
+	## solver knows (_take_driver_words): the verdict and the wake. A
+	## fault among them is an error that says what halted the substeps;
+	## the solver then takes the device's live count and spigot's words
+	## for its own, which is what the fault says they were not, and clears
+	## the fault on the device, so that the next call runs. Returns the
+	## words, empty when the device fails the read.
 	var words := _frame.read(LiquidGpuFrame.DRIVER, LiquidSubstepDriver.WORDS)
 	if words.size() != LiquidSubstepDriver.WORDS:
 		return PackedInt32Array()
+	_take_driver_words(words)
+	return words
+
+
+func _take_driver_words(words: PackedInt32Array) -> bool:
+	## Makes the driver's eight words, as a read brought them (_sync's own
+	## read, or the readback buffer's header), what the solver knows: the
+	## verdict and the wake (LiquidSubstepDriver.take_words). A fault among
+	## them is an error that says what halted the substeps; the solver
+	## then takes the device's live count and spigot's words for its own
+	## and clears the fault on the device. Returns whether there was a
+	## fault.
 	var held := _drv.live
 	var fault := _drv.take_words(words)
-	if fault != "":
-		var scalars := _frame.read(LiquidGpuFrame.SCALARS_BUFFER, LiquidGpuFrame.SCALAR_WORDS)
-		if scalars.size() == LiquidGpuFrame.SCALAR_WORDS:
-			_take_scalars(scalars)
-		push_error("LiquidGpuSolver: the substeps were halted: %s (the solver counted %d particles, the device holds %d); no stage ran from the fault on" % [
-			fault, held, _drv.live])
-		_frame.write(LiquidGpuFrame.DRIVER, PackedInt32Array([0, 0]), LiquidSubstepDriver.D_FAULT)
-	return words
+	if fault == "":
+		return false
+	var scalars := _frame.read(LiquidGpuFrame.SCALARS_BUFFER, LiquidGpuFrame.SCALAR_WORDS)
+	if scalars.size() == LiquidGpuFrame.SCALAR_WORDS:
+		_take_scalars(scalars)
+	push_error("LiquidGpuSolver: the substeps were halted: %s (the solver counted %d particles, the device holds %d); no stage ran from the fault on" % [
+		fault, held, _drv.live])
+	_frame.write(LiquidGpuFrame.DRIVER, PackedInt32Array([0, 0]), LiquidSubstepDriver.D_FAULT)
+	return true
+
+
+func _readback_slowly(bytes: PackedByteArray, covered: int, faulted: bool) -> BridgeReadback:
+	## The readback of a buffer that does not hold it whole (its lists
+	## pass their room, or the particle dispatches covered fewer slots
+	## than the device holds; the stages then cleared no sum): the state
+	## read back, the twin's merge run over it (LiqMerge.run: the twin's
+	## own code, exact by construction), the count of spawn entries taken
+	## from the bytes read, the sums the merge copied cleared
+	## (LiquidState.clear_escaped) and the state written back, so that the
+	## device holds what the twin holds after its readback. A live count
+	## the solver held too small is an error here unless the driver's
+	## words already reported it as the fault of a call; the read of the
+	## state mends the count. null when the state cannot be read back.
+	var live := LiquidReadbackLayout.word(bytes, LiquidReadbackLayout.RB_LIVE)
+	if live > covered and not faulted:
+		push_error("LiquidGpuSolver.readback: the device holds %d particles and the readback's dispatches covered %d; the state is read back, the merge run on the CPU and the solver takes the device's count" % [
+			live, covered])
+	var s := download_state()
+	if s == null:
+		return null
+	var r := LiqMerge.run(s)
+	r.spawns_taken = LiquidReadbackLayout.word(bytes, LiquidReadbackLayout.RB_SPAWNS_TAKEN)
+	s.clear_escaped()
+	_frame.write_state(s)
+	return r
 
 
 func _take_scalars(scalars: PackedInt32Array) -> void:

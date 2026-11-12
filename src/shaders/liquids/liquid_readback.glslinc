@@ -1,0 +1,236 @@
+// liquid_readback.glslinc: the readback buffer as the boundary's stages
+// write it (liquids design 2026-11-02, sections 3 step 1, 7.2 and 10.3;
+// rulings R88 and R108; plan Task 21a): the buffer's places, the merge
+// scratch's index and the order-free form of the twin's solute claims,
+// each written once for the four stages of the readback (liq_merge_scatter,
+// liq_merge_compact, liq_velocity_field, liq_merge_escaped). The places are
+// LiquidReadbackLayout's (src/liquids/liquid_readback_layout.gd), which the
+// solver unpacks the buffer by: every constant here is one of that class's,
+// of LiquidConstants' or of LiquidState's under the same name, and the unit
+// suite holds each value to it.
+//
+// This file is an include, not a stage, like the two beside it: no
+// #[compute] header, no #version line, an extension no Godot importer
+// claims. A stage names it as `#include "liquid_readback.glslinc"` below
+// `#include "liquid_grid.glslinc"` (it reads the block `k` and calls
+// cell_of_particle) and carries under that line the hash of this text, `//
+// include-hash liquid_readback.glslinc <md5>` (ruling R92). An include holds
+// no #include of its own.
+//
+// What a stage gets without asking: the constants, merge_index, sign_word
+// and the buffer's places, which read no buffer. A function that reads a
+// buffer stands in a section a stage turns on by a #define above the
+// #include line, each naming what the stage must have declared, under the
+// solver's names:
+//   LIQUID_READBACK_PARTICLES  `particles`, with the grid include's
+//                              LIQUID_GRID_PARTICLES: merge_entry,
+//                              first_of, other_id;
+//   LIQUID_READBACK_CLAIMS     `merge_solute_a` and `merge_solute_b`, with
+//                              LIQUID_READBACK_PARTICLES: first_id,
+//                              second_id;
+//   LIQUID_READBACK_BUFFER     `readback`, writable: put_pair.
+// The guard's fixture (tests/unit/shader_fixtures/routines_only.glsl) turns
+// every section on and calls every function here.
+//
+// The solute claims (LiqMerge._solute_places, in an order-free form; exact
+// S1, P3). The twin walks the particles in index order: an entry's two
+// solute sums are keyed by the first two ids its particles bring, and a
+// particle whose ids fit neither is logged whole. A dispatch has no index
+// order, so the two ids are found as two minima over the particle index,
+// each an atomic min into the entry's id word. The first claim is the
+// lowest-index live particle of the entry that carries a solute id, and the
+// entry's first id is that particle's solute_a, or its solute_b when its
+// solute_a is 0 (first_of). The second claim is the lowest-index live
+// particle that carries exactly one id other than the first (other_id): the
+// first claimer itself when it carries two ids that differ, no particle
+// before it carrying any; a particle that carries two others is logged
+// whole and claims nothing, as in the twin. With both claims known a
+// particle is judged alone: it is scattered when each of its ids is the
+// entry's first or second, else logged. The twin judges a particle on the
+// claims made before it; a particle whose ids are among the final two fits
+// at its turn too (were a sum of its id still free then, it would itself
+// have claimed it), and one that does not fit the final two did not fit at
+// its turn (the claims only grow), so the two judgements agree. Between the
+// scatter's passes the entry's two id words, merge_solute_a and
+// merge_solute_b, hold the claiming particles' indices (RB_NONE where no
+// particle claimed); the compaction stores the ids in their place, which is
+// what the twin's scratch holds.
+
+// A particle's solute words (LiquidConstants) and the kinds a merge entry
+// is keyed by (LiquidState.MERGE_KINDS).
+const int W_SOLUTE_A = 8;
+const int W_SOLUTE_AMT_A = 9;
+const int W_SOLUTE_B = 10;
+const int W_SOLUTE_AMT_B = 11;
+const int MERGE_KINDS = 3;
+// The readback buffer's header (LiquidReadbackLayout): RB_HEADER_WORDS
+// words, the driver's eight from RB_DRIVER on.
+const int RB_HEADER_WORDS = 32;
+const int RB_LIVE = 0;
+const int RB_CHANGED = 1;
+const int RB_SPIGOT_SUBSTANCE = 2;
+const int RB_SPIGOT_AMOUNT = 3;
+const int RB_SPIGOT_ENERGY = 4;
+const int RB_SPAWNS_TAKEN = 5;
+const int RB_OVERFLOW_COUNT = 6;
+const int RB_ESCAPED_COUNT = 7;
+const int RB_WHOLE = 8;
+const int RB_DRIVER = 16;
+// The slot columns, each the region it begins at, a region the grid's
+// cells times MERGE_SLOTS words; a 64-bit column takes two, the low word
+// of a value first.
+const int RB_SLOT_SUBSTANCE = 0;
+const int RB_SLOT_KIND = 1;
+const int RB_SLOT_COUNT = 2;
+const int RB_SLOT_AMOUNT = 3;
+const int RB_SLOT_ENERGY = 5;
+const int RB_SLOT_SOLUTE_A = 7;
+const int RB_SLOT_SOLUTE_AMT_A = 9;
+const int RB_SLOT_SOLUTE_B = 11;
+const int RB_SLOT_SOLUTE_AMT_B = 13;
+const int RB_SLOT_REGIONS = 15;
+// The escaped list's columns, in regions of list_room entries.
+const int RB_ESCAPED_CELL = 0;
+const int RB_ESCAPED_SUBSTANCE = 1;
+const int RB_ESCAPED_AMOUNT = 2;
+const int RB_ESCAPED_ENERGY = 4;
+const int RB_ESCAPED_REGIONS = 6;
+// An overflow entry's words: the key the solver orders the entries by (a
+// logged particle's index; for a fifth key the pool's capacity plus its
+// place in the merge scratch), then the entry.
+const int RB_OVERFLOW_WORDS = 11;
+const int RB_O_KEY = 0;
+const int RB_O_CELL = 1;
+const int RB_O_SUBSTANCE = 2;
+const int RB_O_KIND = 3;
+const int RB_O_AMOUNT = 4;
+const int RB_O_ENERGY_LO = 5;
+const int RB_O_ENERGY_HI = 6;
+const int RB_O_SOLUTE_A = 7;
+const int RB_O_SOLUTE_AMT_A = 8;
+const int RB_O_SOLUTE_B = 9;
+const int RB_O_SOLUTE_AMT_B = 10;
+// The word a solute claim holds while no particle has made it: the largest
+// signed word, above every particle index.
+const int RB_NONE = 2147483647;
+
+// LiquidState.merge_index: the merge scratch's entry of (cell, substance,
+// kind).
+int merge_index(int cell, int substance, int kind) {
+    return (cell * k.sub_cap + substance) * MERGE_KINDS + kind;
+}
+
+// The high word of a signed word widened to two words: -1 for a negative
+// word, else 0 (the shift of a signed word carries its sign).
+int sign_word(int v) {
+    return v >> 31;
+}
+
+// LiquidReadbackLayout.list_room: the entries each of the two lists holds,
+// one a cell.
+int list_room() {
+    return k.width * k.height;
+}
+
+// LiquidReadbackLayout.slot_base: the first word of the slot column that
+// begins at `region`.
+int slot_base(int region) {
+    return RB_HEADER_WORDS + region * k.width * k.height * k.merge_slots;
+}
+
+// LiquidReadbackLayout.vel_base: the first word of vel_x; vel_y begins a
+// word a cell on.
+int vel_base() {
+    return slot_base(RB_SLOT_REGIONS);
+}
+
+// LiquidReadbackLayout.escaped_base: the first word of the escaped list's
+// column that begins at `region`.
+int escaped_base(int region) {
+    return vel_base() + 2 * k.width * k.height + region * list_room();
+}
+
+// LiquidReadbackLayout.overflow_base: the first word of the overflow list.
+int overflow_base() {
+    return escaped_base(RB_ESCAPED_REGIONS);
+}
+
+// LiquidReadbackLayout.row_base: the first word of the stages' scratch, the
+// count of escaped entries of each row of the grid.
+int row_base() {
+    return overflow_base() + RB_OVERFLOW_WORDS * list_room();
+}
+
+#ifdef LIQUID_READBACK_PARTICLES
+
+// The merge scratch's entry of particle i's key in its cell
+// (LiqMerge._scatter's `at`), each word of the key held to its range where
+// it is read, as dominant_of holds a cell's word: an uploaded state is
+// range checked and the stages store ids and kinds of the table, so the
+// holds change nothing, and no word a particle could carry sends a store
+// outside the scratch.
+int merge_entry(int i) {
+    int base = i * PARTICLE_WORDS;
+    int cell = clamp(cell_of_particle(i), 0, k.width * k.height - 1);
+    int substance = clamp(particles[base + W_SUBSTANCE], 0, k.sub_cap - 1);
+    int kind = clamp(particles[base + W_KIND], 0, MERGE_KINDS - 1);
+    return merge_index(cell, substance, kind);
+}
+
+// The id particle i claims first: its solute_a, or its solute_b when its
+// solute_a is 0.
+int first_of(int i) {
+    int id_a = particles[i * PARTICLE_WORDS + W_SOLUTE_A];
+    return (id_a != 0) ? id_a : particles[i * PARTICLE_WORDS + W_SOLUTE_B];
+}
+
+// The one id particle i carries besides `first`; 0 when it carries none or
+// two.
+int other_id(int i, int first) {
+    int id_a = particles[i * PARTICLE_WORDS + W_SOLUTE_A];
+    int id_b = particles[i * PARTICLE_WORDS + W_SOLUTE_B];
+    bool new_a = id_a != 0 && id_a != first;
+    bool new_b = id_b != 0 && id_b != first;
+    if (new_a && new_b) {
+        return (id_a == id_b) ? id_a : 0;
+    }
+    if (new_a) {
+        return id_a;
+    }
+    if (new_b) {
+        return id_b;
+    }
+    return 0;
+}
+
+#endif
+
+#ifdef LIQUID_READBACK_CLAIMS
+
+// The entry's first solute id, by its first claim; 0 when no particle
+// claimed. The claim is a particle index an atomic min stored, held to the
+// pool's slots where it is read.
+int first_id(int at) {
+    int claim = merge_solute_a[at];
+    return (claim == RB_NONE) ? 0 : first_of(clamp(claim, 0, k.capacity - 1));
+}
+
+// The entry's second solute id, the second claimer's id other than
+// `first`; 0 when no particle claimed.
+int second_id(int at, int first) {
+    int claim = merge_solute_b[at];
+    return (claim == RB_NONE) ? 0 : other_id(clamp(claim, 0, k.capacity - 1), first);
+}
+
+#endif
+
+#ifdef LIQUID_READBACK_BUFFER
+
+// The two words of entry n of a 64-bit column that begins at `base`, the
+// low word first.
+void put_pair(int base, int n, int lo, int hi) {
+    readback[base + 2 * n] = lo;
+    readback[base + 2 * n + 1] = hi;
+}
+
+#endif

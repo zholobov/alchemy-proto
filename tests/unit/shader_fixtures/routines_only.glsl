@@ -4,12 +4,14 @@
 // A guard fixture, not a stage of the solver (tests/unit/test_static_guards.gd,
 // guard_liquids_spirv_no_float_type): the stages' shared code compiled on its
 // own, through the stage importer's #include, so that the module it makes is
-// read for a float type whether or not a stage calls each function yet. Both
-// includes of src/shaders/liquids are here: the shared integer routines
-// (liquid_math.glslinc) and the grid as every stage reads it
-// (liquid_grid.glslinc), with every section of the second turned on and the
-// buffers its sections read or write declared under the solver's names. The compiler
-// leaves out a function nothing calls, so main calls every function of both;
+// read for a float type whether or not a stage calls each function yet. The
+// three includes of src/shaders/liquids are here: the shared integer routines
+// (liquid_math.glslinc), the grid as every stage reads it
+// (liquid_grid.glslinc) and the readback buffer as the boundary's stages
+// write it (liquid_readback.glslinc), with every section of the last two
+// turned on and the buffers their sections read or write declared under the
+// solver's names. The compiler
+// leaves out a function nothing calls, so main calls every function of all three;
 // the guard fails when an include gains one that is not called here, and
 // when the directory gains an include this file does not name. The line
 // under each #include names the include's text by its hash, as every stage's
@@ -31,6 +33,9 @@ layout(set = 0, binding = 7, std430) restrict readonly buffer Scalars {
 } sc;
 layout(set = 0, binding = 8, std430) restrict buffer Changed { int changed[]; };
 layout(set = 0, binding = 9, std430) restrict readonly buffer Driver { int driver[]; };
+layout(set = 0, binding = 10, std430) restrict readonly buffer MergeSoluteA { int merge_solute_a[]; };
+layout(set = 0, binding = 11, std430) restrict readonly buffer MergeSoluteB { int merge_solute_b[]; };
+layout(set = 0, binding = 12, std430) restrict buffer Readback { int readback[]; };
 
 #include "res://src/shaders/liquids/liquid_math.glslinc"
 // include-hash res://src/shaders/liquids/liquid_math.glslinc 419d95e2795ff7615a136e2e45e03ba8
@@ -41,6 +46,11 @@ layout(set = 0, binding = 9, std430) restrict readonly buffer Driver { int drive
 #define LIQUID_GRID_STORE
 #include "res://src/shaders/liquids/liquid_grid.glslinc"
 // include-hash res://src/shaders/liquids/liquid_grid.glslinc 90540b98d571b12efeeec27b1fda12df
+#define LIQUID_READBACK_PARTICLES
+#define LIQUID_READBACK_CLAIMS
+#define LIQUID_READBACK_BUFFER
+#include "res://src/shaders/liquids/liquid_readback.glslinc"
+// include-hash res://src/shaders/liquids/liquid_readback.glslinc 59d39b04618cfc5929e58a7bf58a9475
 
 void main() {
     uint low = uint(rows[1]);
@@ -69,6 +79,11 @@ void main() {
             + (supported(rows[4]) ? 1 : 0) + (rests_in_medium(rows[4]) ? 1 : 0) + face[0] + weight[3]
             + flag_word() + (sleeps() ? 1 : 0) + (idle() ? 1 : 0);
     set_particle(rows[4], W_ENERGY, grid);
+    int first = first_id(merge_entry(rows[4]));
+    int packed = merge_index(rows[2], rows[3], rows[4]) + sign_word(rows[5]) + list_room() + slot_base(rows[2]) + vel_base()
+            + escaped_base(rows[3]) + overflow_base() + row_base() + first_of(rows[4]) + other_id(rows[4], first)
+            + second_id(merge_entry(rows[4]), first);
+    put_pair(slot_base(RB_SLOT_AMOUNT), rows[4], packed, sign_word(packed));
     rows[0] = int(q + r + udiv64_32(0u, low, 5u) + umod64_32(0u, low, 5u) + mul_div_u(low, 3u, 5u)
             + shr64(0u, low, 3u) + mul_shr(low, 3u, 5u) + low_hi + low_lo + draw
             + thermal_mass_fine(low & 1023u, 3u, 5u))

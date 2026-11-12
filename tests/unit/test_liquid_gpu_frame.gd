@@ -164,11 +164,15 @@ static func _test_non_state_rows_no_state() -> Dictionary:
 	## LiquidGpuFrame.non_state_rows names the buffers that no LiquidState
 	## array stands for: u_src and v_src, the copies of the two lattices
 	## stage 11 takes before it writes a face (the twin's local duplicates
-	## in LiqViscosity.run), and driver, the substep driver's words. For a
-	## 3x2 grid: u_src (3 + 1) * 2 = 8 words, a word per u face, and v_src
-	## 3 * (2 + 1) = 9, a word per v face, the sizes of the state's u and
-	## v; driver the driver's 8 words (LiquidSubstepDriver.WORDS) whatever
-	## the grid. They are no state: no member of LiquidState has any of
+	## in LiqViscosity.run), driver, the substep driver's words, and
+	## readback, the buffer the boundary's readback is packed into (plan
+	## Task 21a). For a 3x2 grid: u_src (3 + 1) * 2 = 8 words, a word per u
+	## face, and v_src 3 * (2 + 1) = 9, a word per v face, the sizes of the
+	## state's u and v; driver the driver's 8 words
+	## (LiquidSubstepDriver.WORDS) whatever the grid; readback 508, the
+	## layout's words for six cells with two more for the rows
+	## (LiquidReadbackLayout.buffer_words: readback_layout_places derives
+	## it). They are no state: no member of LiquidState has any of
 	## the names, none is a row of buffer_rows (so no state going up or
 	## coming back carries them and nothing compares them) and none is the
 	## scalars' buffer's name; no name is listed twice. Break: size a copy
@@ -184,9 +188,10 @@ static func _test_non_state_rows_no_state() -> Dictionary:
 	for other_name: String in by_name:
 		if state_rows.has(other_name) or s.get(other_name) != null or other_name == LiquidGpuFrame.SCALARS_BUFFER:
 			clash.append(other_name)
-	var ok := (by_name == {"u_src": 8, "v_src": 9, "driver": 8} and rows.size() == 3 and clash.is_empty()
-		and s.u.size() == 8 and s.v.size() == 9 and LiquidGpuFrame.DRIVER == "driver" and LiquidSubstepDriver.WORDS == 8)
-	var msg := "expected the rows {u_src: 8, v_src: 9, driver: 8} of a 3x2 grid, the sizes of its u (8) and v (9) and the driver's 8 words, no name twice and none a member of the state, a row of buffer_rows or the scalars' buffer; got %s in %d rows, u %d and v %d, clashing %s" % [
+	var ok := (by_name == {"u_src": 8, "v_src": 9, "driver": 8, "readback": 508} and rows.size() == 4 and clash.is_empty()
+		and s.u.size() == 8 and s.v.size() == 9 and LiquidGpuFrame.DRIVER == "driver" and LiquidSubstepDriver.WORDS == 8
+		and LiquidGpuFrame.READBACK == "readback" and LiquidReadbackLayout.buffer_words(3, 2) == 508)
+	var msg := "expected the rows {u_src: 8, v_src: 9, driver: 8, readback: 508} of a 3x2 grid, the sizes of its u (8) and v (9), the driver's 8 words and the readback buffer's 508, no name twice and none a member of the state, a row of buffer_rows or the scalars' buffer; got %s in %d rows, u %d and v %d, clashing %s" % [
 		str(by_name), rows.size(), s.u.size(), s.v.size(), str(clash)]
 	return H.result("gpu_non_state_rows_no_state", ok, msg)
 
@@ -329,10 +334,11 @@ static func _neutral(g: LiquidGpuSolver) -> Array[int]:
 	## What a solver without a device answers, as [available, the download
 	## is null, the hash, the save's size, live, the readback is null, the
 	## three counters, the layer's bytes, the verdict, the length of the
-	## range's fault, the dispatches recorded].
+	## range's fault, the dispatches recorded, the driver's words read, the
+	## reads of the device].
 	return [1 if g.available() else 0, 1 if g.download_state() == null else 0, g.state_hash(), g.save().size(), g.live_count(),
 		1 if g.readback() == null else 0, g.substeps_run(), g.substeps_skipped(), g.readbacks_run(), g.layer_bytes().size(),
-		1 if g.read_verdict() else 0, g.range_fault().length(), g.dispatches_recorded()]
+		1 if g.read_verdict() else 0, g.range_fault().length(), g.dispatches_recorded(), g.driver_words().size(), g.device_reads()]
 
 
 static func _test_no_device_noop() -> Dictionary:
@@ -341,11 +347,13 @@ static func _test_no_device_noop() -> Dictionary:
 	## Task 17): nothing is created, nothing errors, and what returns a
 	## value returns the neutral one, null for a state or a readback, 0 for
 	## the hash and the counters, an empty save and an empty layer, false
-	## for the verdict, "" for the range's fault and no dispatch recorded.
+	## for the verdict, "" for the range's fault, no dispatch recorded, no
+	## word of the driver's and no read counted.
 	## Read on
 	## a solver never set up, which has no device whatever the run, before
 	## and after the calls that return nothing (upload_state, set_obstacles,
-	## load, apply, run_substeps, run_stage, run_jacobi, cleanup), and on a
+	## load, apply, stand_boundary, run_substeps, run_stage, run_jacobi,
+	## cleanup), and on a
 	## solver set up in this run: available() then equals whether the run
 	## can make a device (false in the headless suite), and without one the
 	## answers are the same neutral ones, the push constant block alone
@@ -367,6 +375,7 @@ static func _test_no_device_noop() -> Dictionary:
 	bare.set_obstacles(s.obstacle)
 	bare.load({})
 	bare.apply(LiquidEdits.new(), no_spawns, {}, 0)
+	bare.stand_boundary(true, 3)
 	bare.run_substeps(0, 2)
 	bare.run_stage("liq_jacobi")
 	bare.run_stage("liq_spigot", 3)
@@ -384,16 +393,17 @@ static func _test_no_device_noop() -> Dictionary:
 		g.set_obstacles(s.obstacle)
 		g.load({})
 		g.apply(LiquidEdits.new(), no_spawns, {}, 0)
+		g.stand_boundary(true, 3)
 		g.run_substeps(0, 2)
 		g.run_stage("liq_jacobi")
 		g.run_jacobi(3)
 		set_up = _neutral(g)
 	g.cleanup()
 	OS.remove_logger(counter)
-	var neutral: Array[int] = [0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0]
+	var neutral: Array[int] = [0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 	var ok := (before == neutral and after == neutral and bare_push == 0 and available == exists and push == 128
 		and (available or set_up == neutral) and not g.available() and counter.count() == 0)
-	var msg := "expected [available, null download, hash, save size, live, null readback, substeps run, skipped, readbacks, layer bytes, verdict, the range fault's length, dispatches recorded] = %s for a solver never set up, before and after the calls, with no push block; available() equal to whether the run has a device (%s), a push block of 128 bytes and the same answers without one; and nothing logged; got %s and %s, push %d, available %s, push %d, %s, logged %s" % [
+	var msg := "expected [available, null download, hash, save size, live, null readback, substeps run, skipped, readbacks, layer bytes, verdict, the range fault's length, dispatches recorded, driver words read, reads of the device] = %s for a solver never set up, before and after the calls, with no push block; available() equal to whether the run has a device (%s), a push block of 128 bytes and the same answers without one; and nothing logged; got %s and %s, push %d, available %s, push %d, %s, logged %s" % [
 		str(neutral), str(exists), str(before), str(after), bare_push, str(available), push, str(set_up), str(counter.logged())]
 	return H.result("gpu_no_device_noop", ok, msg)
 

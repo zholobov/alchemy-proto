@@ -53,7 +53,16 @@ static func _test_dispatches_and_groups() -> Dictionary:
 	## SUBSTEP_STAGES, are one group each: the spigot's stage (SPIGOT, the
 	## file liq_spigot), the opening check of a call (OPEN, part 0 of the
 	## file liq_turn) and the substep's turn (TURN, its part 1); a name
-	## that is no stage has no dispatch. Every dispatch but the solve's
+	## that is no stage has no dispatch. The boundary's readback (plan
+	## Task 21a) is no stage of a substep and has its own list,
+	## readback_rows, eight dispatches in the twin's order of
+	## LiqMerge.run: the four parts of liq_merge_scatter (the scratch
+	## cleared over the cells, which a stage reaches as the entries of
+	## cell_start; the two solute claims and the scatter over the
+	## particles), liq_merge_compact and liq_velocity_field over the
+	## cells, and the two parts of liq_merge_escaped over the grid's rows
+	## (a row's entries counted, then written); those four files are
+	## BOUNDARY_FILES. Every dispatch but the solve's
 	## runs on the set its
 	## file declares. Every stage file is dispatched and nothing else is,
 	## every part is one the solver has a push block for (under PARTS),
@@ -64,7 +73,8 @@ static func _test_dispatches_and_groups() -> Dictionary:
 	## still one (the device refuses a dispatch of no group); the 193
 	## entries of a 16x12 grid's cell_start are four groups, the 64 of a
 	## 9x7 grid one and the 65 of an 8x8 grid two; a serial walk is one
-	## group. Break: run the density before the mass, dispatch the sort
+	## group; the 12 rows of a 16x12 grid are one group of 64, the 72 of
+	## the sandbox's two, 64 rows one and 65 two. Break: run the density before the mass, dispatch the sort
 	## before the scatter, run the viscosity's update before its copy,
 	## give the extrapolation one pass, cover the cells instead of the
 	## nodes (the last row of v faces is never written), or round a group
@@ -76,6 +86,7 @@ static func _test_dispatches_and_groups() -> Dictionary:
 	var particles := LiquidDispatchPlan.OVER_PARTICLES
 	var entries := LiquidDispatchPlan.OVER_ENTRIES
 	var one := LiquidDispatchPlan.OVER_ONE
+	var by_rows := LiquidDispatchPlan.OVER_ROWS
 	var declared := LiquidDispatchPlan.SET_DECLARED
 	var scatter := [["liq_cell_lists", 0, entries, declared], ["liq_cell_lists", 1, particles, declared], ["liq_cell_lists", 2, one, declared],
 		["liq_cell_lists", 3, particles, declared]]
@@ -109,6 +120,26 @@ static func _test_dispatches_and_groups() -> Dictionary:
 				wrong.append("%s: part %d is not one of the solver's %d push blocks" % [stage_name, part, LiquidDispatchPlan.PARTS])
 			if row[3] != declared and not LiquidDispatchPlan.EXCHANGED.has(row[0]):
 				wrong.append("%s: %s is dispatched on an exchanged set it does not have" % [stage_name, row[0]])
+	var readback := LiquidDispatchPlan.readback_rows()
+	var expected_readback := [["liq_merge_scatter", 0, entries, declared], ["liq_merge_scatter", 1, particles, declared],
+		["liq_merge_scatter", 2, particles, declared], ["liq_merge_scatter", 3, particles, declared],
+		["liq_merge_compact", 0, entries, declared], ["liq_velocity_field", 0, entries, declared],
+		["liq_merge_escaped", 0, by_rows, declared], ["liq_merge_escaped", 1, by_rows, declared]]
+	if readback != expected_readback:
+		wrong.append("the readback: %s" % str(readback))
+	var boundary := {}
+	for row in readback:
+		files[row[0]] = true
+		boundary[row[0]] = true
+		var part: int = row[1]
+		if part < 0 or part >= LiquidDispatchPlan.PARTS:
+			wrong.append("the readback: part %d is not one of the solver's %d push blocks" % [part, LiquidDispatchPlan.PARTS])
+	var boundary_files := PackedStringArray(boundary.keys())
+	boundary_files.sort()
+	var listed_boundary := PackedStringArray(LiquidDispatchPlan.BOUNDARY_FILES)
+	listed_boundary.sort()
+	if boundary_files != listed_boundary:
+		wrong.append("the boundary's files %s are not the files the readback dispatches, %s" % [str(listed_boundary), str(boundary_files)])
 	var dispatched := PackedStringArray(files.keys())
 	dispatched.sort()
 	var listed := PackedStringArray(LiquidDispatchPlan.STAGE_FILES)
@@ -119,15 +150,18 @@ static func _test_dispatches_and_groups() -> Dictionary:
 		LiquidDispatchPlan.groups_of(particles, 16, 12, 65), LiquidDispatchPlan.groups_of(particles, 16, 12, 0),
 		LiquidDispatchPlan.groups_of(entries, 16, 12, 61), LiquidDispatchPlan.groups_of(entries, 9, 7, 0), LiquidDispatchPlan.groups_of(entries, 8, 8, 0),
 		LiquidDispatchPlan.groups_of(one, 16, 12, 61),
+		LiquidDispatchPlan.groups_of(by_rows, 16, 12, 61), LiquidDispatchPlan.groups_of(by_rows, 96, 72, 0),
+		LiquidDispatchPlan.groups_of(by_rows, 3, 64, 0), LiquidDispatchPlan.groups_of(by_rows, 3, 65, 0),
 	]
 	var expected_groups: Array = [PackedInt32Array([2, 1]), PackedInt32Array([7, 5]), PackedInt32Array([1, 1]),
 		PackedInt32Array([1, 1]), PackedInt32Array([1, 1]), PackedInt32Array([2, 1]), PackedInt32Array([1, 1]),
-		PackedInt32Array([4, 1]), PackedInt32Array([1, 1]), PackedInt32Array([2, 1]), PackedInt32Array([1, 1])]
+		PackedInt32Array([4, 1]), PackedInt32Array([1, 1]), PackedInt32Array([2, 1]), PackedInt32Array([1, 1]),
+		PackedInt32Array([1, 1]), PackedInt32Array([2, 1]), PackedInt32Array([1, 1]), PackedInt32Array([2, 1])]
 	var passes := LiquidDispatchPlan.dispatches_of("liq_extrapolate").size()
 	var ok := (LiquidDispatchPlan.SUBSTEP_STAGES == expected_stages and wrong.is_empty() and dispatched == listed and listed.size() > 0
 		and groups == expected_groups and passes == LiqExtrapolate.PASSES and LiqExtrapolate.PASSES == 2
 		and [LiquidDispatchPlan.SPIGOT, LiquidDispatchPlan.OPEN, LiquidDispatchPlan.TURN] == ["liq_spigot", "liq_open", "liq_turn"])
-	var msg := "expected the substep's stages %s, the dispatches of the twenty-five names as written (the driver's three named liq_spigot, liq_open and liq_turn), every stage file dispatched and no other (%s), as many dispatches of the extrapolation as the twin's PASSES = 2, and the groups %s; got the stages %s, wrong %s, dispatched %s, %d passes for the twin's %d, groups %s" % [
+	var msg := "expected the substep's stages %s, the dispatches of the twenty-five names as written (the driver's three named liq_spigot, liq_open and liq_turn), the readback's eight dispatches over its four boundary files, every stage file dispatched and no other (%s), as many dispatches of the extrapolation as the twin's PASSES = 2, and the groups %s; got the stages %s, wrong %s, dispatched %s, %d passes for the twin's %d, groups %s" % [
 		str(expected_stages), str(listed), str(expected_groups), str(LiquidDispatchPlan.SUBSTEP_STAGES), str(wrong), str(dispatched), passes,
 		LiqExtrapolate.PASSES, str(groups)]
 	return H.result("plan_dispatches_and_groups", ok, msg)

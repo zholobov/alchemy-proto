@@ -34,7 +34,7 @@ extends RefCounted
 ##     keeps its wake while the CPU's copy is cleared, harmlessly, since
 ##     the verdict is then unknown until a read takes both words) and the
 ##     verdict from the last time it read the words (take_words; the
-##     boundary's readback will feed it, plan Task 21): a call that was
+##     boundary's readback feeds it once a tick, plan Task 21a): a call that was
 ##     recorded ran substeps whose verdict the CPU has not read, so its
 ##     verdict is unknown and the next call is recorded, the device
 ##     deciding. The substeps of a call skipped here are counted here

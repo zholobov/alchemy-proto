@@ -96,20 +96,25 @@ extends RefCounted
 ## rows (buffer_rows), never every buffer the frame holds.
 ##
 ## The buffers that are no state (non_state_rows; exact S5: sized once).
-## Three buffers beside the state's. u_src and v_src, a word per u face
+## Four buffers beside the state's. u_src and v_src, a word per u face
 ## and per v face: the copies of the two lattices that the twin's
 ## viscosity takes before it writes a face (LiqViscosity.run's
 ## duplicates), which a stage can only keep in a buffer; the stage that
 ## reads them writes every word of them first, in the dispatch before.
-## And `driver`, the eight words of the substep driver
+## `driver`, the eight words of the substep driver
 ## (LiquidSubstepDriver: the twin driver's _asleep and _woken, held on the
 ## device as such, the fault that halts the substeps, the spigot's mark
 ## and the counts of substeps run and skipped), which the solver writes
-## and reads through the doors. No LiquidState array has their names:
-## write_state and read_state do not touch them and the parity harness
-## does not compare them.
+## and reads through the doors. And `readback`, the one buffer the
+## boundary's stages pack the readback into (LiquidReadbackLayout: the
+## header with the driver's words, the merge's slots, the velocity field
+## and the two lists), which the solver reads with one call a tick
+## (read_bytes; ruling R88: a read call costs about as much whatever its
+## size). No LiquidState array has their names: write_state and
+## read_state do not touch them and the parity harness does not compare
+## them.
 ##
-## The stages (plan Tasks 18 to 20). A stage file is
+## The stages (plan Tasks 18 to 21a). A stage file is
 ## res://src/shaders/liquids/<name>.glsl (LiquidDispatchPlan.STAGE_FILES),
 ## compiled at setup by LiquidShaders with one pipeline each and one
 ## uniform set, or two for a file whose dispatches exchange two of its
@@ -145,12 +150,14 @@ extends RefCounted
 ## next needed, and not by each method that needs it: the device takes
 ## nothing between a submit and the wait for it, so the three doors
 ## through which this class touches the device, a write (write), a read
-## (read) and a dispatch recorded (record), each take the wait first when
+## (read_bytes, and read, which is its bytes as words) and a dispatch
+## recorded (record), each take the wait first when
 ## a submit is out (plan Task 20, the review of Task 18's M9). The flag
 ## of a submit that is out, the submit, the wait and the three doors are
 ## one piece, here: a method of the solver reaches the device through a
 ## door and cannot forget the wait. recorded() counts the dispatches
-## recorded since setup, on the CPU.
+## recorded since setup and reads() the reads of the device, both on the
+## CPU.
 ##
 ## cleanup frees the stages' uniform sets, pipelines and shaders, every
 ## buffer and the device; a frame deleted without it, its solver dropped,
@@ -169,6 +176,10 @@ const OBSTACLE := "obstacle"
 ## The buffer of the substep driver's words (LiquidSubstepDriver), under
 ## the name a stage declares it by.
 const DRIVER := "driver"
+## The buffer the boundary's readback is packed into and read from in one
+## call (LiquidReadbackLayout; ruling R88), under the name a stage declares
+## it by.
+const READBACK := "readback"
 ## The word of the push block that selects the part of a stage file a
 ## dispatch runs (LiquidDispatchPlan.dispatches_of names the part), and
 ## the five words after it that a dispatch sets with it (the header's
@@ -218,6 +229,8 @@ var _exchanged_set: Dictionary[String, RID] = {}
 var _submitted := false
 ## The dispatches recorded since setup (recorded).
 var _recorded := 0
+## The reads of the device made since setup (reads).
+var _reads := 0
 ## The shape and the particle capacity, setup's (grid_cells,
 ## particle_slots).
 var _width := 0
@@ -306,13 +319,16 @@ static func non_state_rows(width: int, height: int) -> Array[Array]:
 	## u_src and v_src, a word per u face and per v face, the copies of the
 	## two lattices stage 11 takes before it writes a face (the twin's
 	## local duplicates in LiqViscosity.run), which the stage that reads
-	## them writes every word of first; and the substep driver's words
-	## (LiquidSubstepDriver.WORDS), which the solver writes and reads.
-	## Never part of a state going up or coming back, and never compared.
+	## them writes every word of first; the substep driver's words
+	## (LiquidSubstepDriver.WORDS), which the solver writes and reads; and
+	## the readback buffer (LiquidReadbackLayout.buffer_words), which the
+	## boundary's stages pack and the solver reads once a tick. Never part
+	## of a state going up or coming back, and never compared.
 	return [
 		["u_src", (width + 1) * height],
 		["v_src", width * (height + 1)],
 		[DRIVER, LiquidSubstepDriver.WORDS],
+		[READBACK, LiquidReadbackLayout.buffer_words(width, height)],
 	]
 
 
@@ -404,6 +420,7 @@ func setup(width: int, height: int, sub_cap: int, run_seed: int) -> void:
 	_sub_cap = sub_cap
 	_capacity = capacity_of(width, height)
 	_recorded = 0
+	_reads = 0
 	_rows = buffer_rows(_width, _height, _sub_cap, _capacity)
 	_push = push_words(_width, _height, _sub_cap, _capacity, run_seed).to_byte_array()
 	_rd = RenderingServer.create_local_rendering_device()
@@ -570,15 +587,27 @@ func read(buffer_name: String, words: int) -> PackedInt32Array:
 	## device returns another size: the caller reads a size that is not
 	## the one it asked for as a failed read. The gate: a submit that is
 	## still out is waited for first, so that the words read are the ones
-	## the dispatches left.
+	## the dispatches left (read_bytes, the one read of the device).
+	return read_bytes(buffer_name, words).to_int32_array()
+
+
+func read_bytes(buffer_name: String, words: int) -> PackedByteArray:
+	## The bytes of the buffer's first `words` words, as the device hands
+	## them, for a caller that slices them itself (the readback, which
+	## unpacks a buffer of many columns with no pass over its words: plan
+	## Task 21a); read is this with the bytes turned into words. Empty for
+	## 0 words and, with an error, when the device returns another size.
+	## The gate: a submit that is still out is waited for first. Every
+	## read of the device is this function, and reads() counts them.
 	if words == 0:
-		return PackedInt32Array()
+		return PackedByteArray()
 	settle()
-	var values := _rd.buffer_get_data(_buf[buffer_name], 0, words * WORD_BYTES).to_int32_array()
-	if values.size() != words:
-		push_error("LiquidGpuSolver: reading %d words of %s returned %d" % [words, buffer_name, values.size()])
-		return PackedInt32Array()
-	return values
+	_reads += 1
+	var bytes := _rd.buffer_get_data(_buf[buffer_name], 0, words * WORD_BYTES)
+	if bytes.size() != words * WORD_BYTES:
+		push_error("LiquidGpuSolver: reading %d words of %s returned %d" % [words, buffer_name, bytes.size() / WORD_BYTES])
+		return PackedByteArray()
+	return bytes
 
 
 func record(row: Array, blocks: Array[PackedByteArray], covered: int) -> void:
@@ -612,6 +641,16 @@ func grid_cells() -> int:
 	return _width * _height
 
 
+func grid_width() -> int:
+	## The grid's width in cells; 0 before setup.
+	return _width
+
+
+func grid_height() -> int:
+	## The grid's height in cells; 0 before setup.
+	return _height
+
+
 func particle_slots() -> int:
 	## The particle slots the buffers hold, the capacity (capacity_of the
 	## shape); 0 before setup.
@@ -622,6 +661,14 @@ func recorded() -> int:
 	## The dispatches recorded since setup, by record: counted on the CPU,
 	## it reads nothing. 0 without a device.
 	return _recorded
+
+
+func reads() -> int:
+	## The reads of the device made since setup, by read_bytes: what a
+	## method costs in read calls (a readback built on the device costs
+	## one, a held one none: ruling R88). Counted on the CPU. 0 without a
+	## device.
+	return _reads
 
 
 func cleanup() -> void:
@@ -639,6 +686,7 @@ func cleanup() -> void:
 	_rd = null
 	_submitted = false
 	_recorded = 0
+	_reads = 0
 
 
 func _notification(what: int) -> void:

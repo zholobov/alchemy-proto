@@ -1,12 +1,13 @@
 class_name LiquidDispatchPlan
 extends RefCounted
 ## The GPU solver's dispatch plan (liquids design 2026-11-02, sections 6.1,
-## 6.3, 6.4, 6.7 and 13; exact S1 and S2; plan Tasks 18 to 20, and Task
-## 18's fix round 1 of 2026-11-11, when the plan left liquid_gpu_solver.gd
-## for a file of its own): which stage files there are, which stages a
-## substep runs and in what order, the dispatches each stage is made of,
-## the dispatches of a whole substep and of a call's opening, and the
-## workgroups each dispatch covers. Static and without a
+## 6.3, 6.4, 6.7, 7.2 and 13; exact S1 and S2; plan Tasks 18 to 21a, and
+## Task 18's fix round 1 of 2026-11-11, when the plan left
+## liquid_gpu_solver.gd for a file of its own): which stage files there
+## are, which stages a substep runs and in what order, the dispatches each
+## stage is made of, the dispatches of a whole substep, of a call's
+## opening and of the boundary's readback, and the workgroups each
+## dispatch covers. Static and without a
 ## device: LiquidGpuSolver records what this class lists, and the unit
 ## suite reads it headless (tests/unit/test_liquid_dispatch_plan.gd).
 ##
@@ -76,6 +77,24 @@ extends RefCounted
 ## (part 2 of liq_cell_lists) is dispatched over one group of the file's
 ## 64 and opens with the test that lets the first of them alone walk. The
 ## unit suite holds both (shaders_stage_texts_agree).
+## and four more the boundary's readback (plan Task 21a; BOUNDARY_FILES),
+## the twin's LiqMerge with LiquidState.clear_escaped:
+##   liq_merge_scatter   LiqMerge._scatter, four parts: the scratch
+##                       cleared (a cell an invocation), the first and
+##                       the second solute claim (an atomic min each over
+##                       the particles), the scatter (atomic adds; a
+##                       particle the twin logs writes itself into the
+##                       overflow list);
+##   liq_merge_compact   LiqMerge._compact, a cell an invocation: the
+##                       slots, and the fifth keys into the overflow list;
+##   liq_velocity_field  LiqMerge._velocity, a cell an invocation;
+##   liq_merge_escaped   LiqMerge._escaped, the header and the clearing of
+##                       the sums, two parts over the grid's rows: a row's
+##                       entries counted, then written from the place the
+##                       rows above leave.
+## readback_rows is their eight dispatches. A boundary stage runs whatever
+## the driver's verdict: it does not ask idle(), and the unit suite holds
+## that to the files named here.
 ## A substep is substep_rows: the spigot's dispatch when the spigot is on,
 ## the stages of SUBSTEP_STAGES, the turn. A dispatch covers the nodes of
 ## the grid (OVER_NODES: 16 by 16 per group over (width + 1) by (height +
@@ -83,14 +102,21 @@ extends RefCounted
 ## coordinates where they exist), the particle slots in use
 ## (OVER_PARTICLES: 64 per group over the slots the CPU counts for the
 ## substep), the entries of cell_start (OVER_ENTRIES: 64 per group over
-## cell_count + 1) or is one group (OVER_ONE: a serial walk, by the one
+## cell_count + 1; a stage that works a cell an invocation is dispatched
+## over them too), the rows of the grid (OVER_ROWS: 64 per group over the
+## height) or is one group (OVER_ONE: a serial walk, by the one
 ## invocation of a file whose local size is 1 or by the first of a group
 ## of 64).
 
 ## The stage files, each compiled once at setup.
 const STAGE_FILES: PackedStringArray = ["liq_clear", "liq_cell_lists", "liq_cell_sort", "liq_p2g", "liq_normalise", "liq_wall_zero",
 	"liq_save_vel", "liq_gravity", "liq_divergence", "liq_jacobi", "liq_gradient", "liq_extrapolate", "liq_viscosity",
-	"liq_g2p", "liq_advect", "liq_surface", "liq_spigot", "liq_turn"]
+	"liq_g2p", "liq_advect", "liq_surface", "liq_spigot", "liq_turn",
+	"liq_merge_scatter", "liq_merge_compact", "liq_velocity_field", "liq_merge_escaped"]
+## The stage files of the tick boundary (the readback's: plan Task 21a).
+## A boundary stage runs whatever the driver's words hold: it holds no
+## test of idle(), where every stage of a substep begins with one.
+const BOUNDARY_FILES: PackedStringArray = ["liq_merge_scatter", "liq_merge_compact", "liq_velocity_field", "liq_merge_escaped"]
 ## The stages of a substep, stages 1 to 15 with 3b, 3c and 13b, by the
 ## name of the twin's class each must equal, in the twin's order
 ## (LiquidTwinSolver._run_substep, after the spigot's stage).
@@ -110,12 +136,14 @@ const OPEN := "liq_open"
 ## LINE_GROUP in a row.
 const GRID_GROUP := 16
 const LINE_GROUP := 64
-## What a dispatch covers (dispatches_of): the nodes of the grid, the
-## particle slots in use, the entries of cell_start, or one group.
+## What a dispatch covers (dispatches_of, readback_rows): the nodes of
+## the grid, the particle slots in use, the entries of cell_start, one
+## group, or the rows of the grid.
 const OVER_NODES := 0
 const OVER_PARTICLES := 1
 const OVER_ENTRIES := 2
 const OVER_ONE := 3
+const OVER_ROWS := 4
 ## The most parts a stage file holds.
 const PARTS := 4
 ## Which of a stage file's uniform sets a dispatch runs on: the one the
@@ -209,6 +237,23 @@ static func substep_rows(spigot_on: bool) -> Array[Array]:
 	return rows
 
 
+static func readback_rows() -> Array[Array]:
+	## The dispatches of the boundary's readback in the order they run, the
+	## twin's LiqMerge.run and LiquidState.clear_escaped: the scatter's four
+	## parts (the scratch cleared over the cells, then the two claims and
+	## the scatter over the particles), the compaction and the velocity
+	## field over the cells, and the escaped list's two parts over the
+	## rows, the second of which writes the header and clears the sums.
+	## The solver submits them once and reads the readback buffer after
+	## one wait.
+	return [
+		["liq_merge_scatter", 0, OVER_ENTRIES, SET_DECLARED], ["liq_merge_scatter", 1, OVER_PARTICLES, SET_DECLARED],
+		["liq_merge_scatter", 2, OVER_PARTICLES, SET_DECLARED], ["liq_merge_scatter", 3, OVER_PARTICLES, SET_DECLARED],
+		["liq_merge_compact", 0, OVER_ENTRIES, SET_DECLARED], ["liq_velocity_field", 0, OVER_ENTRIES, SET_DECLARED],
+		["liq_merge_escaped", 0, OVER_ROWS, SET_DECLARED], ["liq_merge_escaped", 1, OVER_ROWS, SET_DECLARED],
+	]
+
+
 static func jacobi_rows(iterations: int) -> Array[Array]:
 	## The dispatches of a pressure solve of `iterations` sweeps, the
 	## twin's LiqJacobi.run(s, iterations): sweep k is part 0 of
@@ -233,11 +278,11 @@ static func groups_of(over: int, width: int, height: int, live: int) -> PackedIn
 	## The workgroups [x, y] of a dispatch that covers `over` on a width by
 	## height grid with `live` particle slots in use: the nodes in groups
 	## of GRID_GROUP by GRID_GROUP over (width + 1) by (height + 1), the
-	## particles and the cells + 1 entries of cell_start in rows of
-	## LINE_GROUP, each count rounded up to whole groups, and one group
-	## for a serial walk. Never fewer than one group (the device refuses a
-	## dispatch of none): a stage's invocations past the last node,
-	## particle or entry return at once.
+	## particles, the cells + 1 entries of cell_start and the rows of the
+	## grid in rows of LINE_GROUP, each count rounded up to whole groups,
+	## and one group for a serial walk. Never fewer than one group (the
+	## device refuses a dispatch of none): a stage's invocations past the
+	## last node, particle, entry or row return at once.
 	match over:
 		OVER_NODES:
 			return PackedInt32Array([(width + GRID_GROUP) / GRID_GROUP, (height + GRID_GROUP) / GRID_GROUP])
@@ -245,4 +290,6 @@ static func groups_of(over: int, width: int, height: int, live: int) -> PackedIn
 			return PackedInt32Array([maxi(1, (live + LINE_GROUP - 1) / LINE_GROUP), 1])
 		OVER_ENTRIES:
 			return PackedInt32Array([(width * height + LINE_GROUP) / LINE_GROUP, 1])
+		OVER_ROWS:
+			return PackedInt32Array([maxi(1, (height + LINE_GROUP - 1) / LINE_GROUP), 1])
 	return PackedInt32Array([1, 1])
