@@ -178,6 +178,17 @@ uint n = uint(particles.length());
 uint m = umod64_32(hi, lo, d) + udiv64_32(hi, lo, d);
 int shifted = (1 << 20) + round_down(a) + floor_div(a, b) + my_sqrt(a) + min(a, b) + abs(a);
 """
+## The seam of the GPU solver (liquids plan Task 21a's fix round 1, the
+## review of the split's S2): the device is the frame's
+## (liquid_gpu_frame.gd) and the shader loader's (liquid_shaders.gd, which
+## compiles on a device it is handed), and nothing of the frame's own
+## state is reached from outside it. SEAM_DEVICE_FILES are the two files
+## whose code may name the device's class; SEAM_FRAME_FILE is the one file
+## that may reach a private member of a frame.
+const SEAM_DEVICE_FILES: PackedStringArray = ["liquid_gpu_frame.gd", "liquid_shaders.gd"]
+const SEAM_FRAME_FILE: PackedStringArray = ["liquid_gpu_frame.gd"]
+const SEAM_DEVICE_PATTERNS: PackedStringArray = ["\\bRenderingDevice\\b"]
+const SEAM_PRIVATE_PATTERNS: PackedStringArray = ["\\b_frame\\._"]
 ## The approximate comparison, the float helpers' tolerance test and the
 ## absolute difference that a tolerance test is built on.
 const TOLERANCE_PATTERNS: PackedStringArray = ["\\bis_equal_approx\\b", "\\bnear\\(", "\\babsf\\("]
@@ -193,6 +204,7 @@ static func run_tests() -> Array:
 		_test_liquids_shaders_integer_only(),
 		_test_liquids_spirv_no_float_type(),
 		_test_liquids_shared_functions_one_text(),
+		_test_liquids_device_seam(),
 		_test_no_tolerances_in_cell_tests(),
 		_test_integer_division_off_no_warning_ignore(),
 	]
@@ -1046,6 +1058,61 @@ static func _test_liquids_shared_functions_one_text() -> Dictionary:
 		cases.size(), files.size(), SHADER_DIR, wrong.size(), "; ".join(wrong), found.size(), "; ".join(found), str(shared),
 		str(in_grid.has("kept")), str(in_math.has("shr64"))]
 	return H.result("guard_liquids_shared_functions_one_text", ok, msg)
+
+
+static func _test_liquids_device_seam() -> Dictionary:
+	## The seam between the device and what is run on it is a law, not an
+	## underscore (liquids plan Task 21a: the solver in two files, ruling
+	## R106; its fix round 1, the review's S2). Until the split every
+	## method of the solver could reach the device; since it, the frame
+	## (LiquidGpuFrame) holds the device and its three doors take the wait
+	## for it, and a class beside it reaches the device through a door or
+	## not at all. Two things are held on the code of every file of
+	## src/liquids and src/liquids/twin (comments and strings left out):
+	## no file but the frame and the shader loader names RenderingDevice
+	## (a class that held a device of its own, or took one as a parameter,
+	## would pass the gate by); and no file but the frame holds `_frame._`,
+	## a private member of a frame reached through the solver's member (the
+	## buffers, the device, the flag of a submit that is out). The scanner
+	## proves itself on fixture lines: a member typed as the device and a
+	## device taken as a parameter are rejected, the class named in a
+	## comment or in a message passes; `_frame._rd.sync()` and
+	## `_frame._buf[name]` are rejected, `_frame.settle()` and a comment
+	## that quotes `_frame._rd` pass. The two files that may name the
+	## device are among those scanned for the other rule, and both rules
+	## read the solver, the substep driver and the readback's two classes.
+	## Break: give the solver a device of its own, or read the frame's
+	## buffers from the solver.
+	var device_found := PackedStringArray()
+	var private_found := PackedStringArray()
+	var scanned := PackedStringArray()
+	for dir_path in LIQUID_DIRS:
+		var label := dir_path.trim_prefix("res://src/")
+		var device_scan := scan_dir(dir_path, "", SEAM_DEVICE_FILES, SEAM_DEVICE_PATTERNS, label)
+		var private_scan := scan_dir(dir_path, "", SEAM_FRAME_FILE, SEAM_PRIVATE_PATTERNS, label)
+		var device_dir: PackedStringArray = device_scan["found"]
+		var private_dir: PackedStringArray = private_scan["found"]
+		var private_scanned: PackedStringArray = private_scan["scanned"]
+		device_found.append_array(device_dir)
+		private_found.append_array(private_dir)
+		scanned.append_array(private_scanned)
+	var rejects: Array[int] = [
+		findings("var _rd: RenderingDevice = null\n", SEAM_DEVICE_PATTERNS, "fixture").size(),
+		findings("func run(rd: RenderingDevice) -> void:\n", SEAM_DEVICE_PATTERNS, "fixture").size(),
+		findings("\t_frame._rd.sync()\n", SEAM_PRIVATE_PATTERNS, "fixture").size(),
+		findings("\tvar held: RID = _frame._buf[buffer_name]\n", SEAM_PRIVATE_PATTERNS, "fixture").size(),
+	]
+	var passes: Array[int] = [
+		findings("## LiquidSolver over a local RenderingDevice.\npush_error(\"no RenderingDevice\")\n", SEAM_DEVICE_PATTERNS, "fixture").size(),
+		findings("\t_frame.settle()\n\t## not _frame._rd\n", SEAM_PRIVATE_PATTERNS, "fixture").size(),
+	]
+	var witnesses := (scanned.has("liquid_gpu_solver.gd") and scanned.has("liquid_substep_driver.gd") and scanned.has("liquid_readback_hold.gd")
+		and scanned.has("liquid_readback_layout.gd") and scanned.has("liquid_shaders.gd") and not scanned.has("liquid_gpu_frame.gd"))
+	var ok := device_found.is_empty() and private_found.is_empty() and rejects == [1, 1, 1, 1] and passes == [0, 0] and witnesses
+	var msg := "expected no code line that names RenderingDevice outside %s and none that holds `_frame._` outside %s in the %d files scanned of src/liquids and src/liquids/twin (the solver, the substep driver and the readback's two classes among them: %s), the four fixture lines rejected once each and the two fixtures of comments, messages and doors passed; got %d and %d finding(s): %s %s; rejects %s, passes %s" % [
+		str(SEAM_DEVICE_FILES), str(SEAM_FRAME_FILE), scanned.size(), str(witnesses), device_found.size(), private_found.size(),
+		"; ".join(device_found), "; ".join(private_found), str(rejects), str(passes)]
+	return H.result("guard_liquids_device_seam", ok, msg)
 
 
 static func _test_no_tolerances_in_cell_tests() -> Dictionary:

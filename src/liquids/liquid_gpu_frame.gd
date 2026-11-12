@@ -165,10 +165,6 @@ extends RefCounted
 
 const WORDS := LiquidConstants.PARTICLE_WORDS
 const WORD_BYTES := 4
-## Particle slots per cell of the grid: the count the boundary's merge
-## holds a cell at or under (design 5), the pool's figure in the state
-## (LiquidState.POOL_SLOTS_PER_CELL; ruling R108).
-const SLOTS_PER_CELL := LiquidState.POOL_SLOTS_PER_CELL
 ## The two arrays whose buffers are sized by the capacity.
 const PARTICLES := "particles"
 const CELL_PARTICLES := "cell_particles"
@@ -241,9 +237,9 @@ var _capacity := 0
 
 static func capacity_of(width: int, height: int) -> int:
 	## The particle slots of a width by height grid, every cell at
-	## SLOTS_PER_CELL: the state's own figure (LiquidState.capacity_of, the
-	## one definition; ruling R108), so the buffer's size is the bound the
-	## twin obeys.
+	## LiquidState.POOL_SLOTS_PER_CELL: the state's own figure
+	## (LiquidState.capacity_of, the one definition; ruling R108), so the
+	## buffer's size is the bound the twin obeys.
 	return LiquidState.capacity_of(width, height)
 
 
@@ -615,9 +611,9 @@ func record(row: Array, blocks: Array[PackedByteArray], covered: int) -> void:
 	## Records one dispatch, a row of LiquidDispatchPlan.dispatches_of, as
 	## a compute list of its own: the stage file's pipeline, its uniform
 	## set, the declared one or the exchanged one as the row says, the
-	## push block of the row's part among its substep's blocks
-	## (blocks_of), and the groups of what the row covers, the particle
-	## slots being `covered`, the count the blocks were made with. The
+	## push block of the row's part among its substep's blocks (blocks_of),
+	## and the groups of what the row covers, the particle slots being
+	## `covered`, the count the blocks were made with. The
 	## gate: a submit that is still out is waited for first (the device
 	## takes no dispatch between a submit and its wait).
 	settle()

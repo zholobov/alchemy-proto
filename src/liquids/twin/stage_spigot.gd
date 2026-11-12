@@ -89,11 +89,23 @@ static func run(s: LiquidState, tick: int, substep: int, run_seed: int) -> void:
 	s.spigot["carry"] = total - amount * SUBSTEPS
 	var full := amount / LiquidConstants.SPAWN_AMOUNT_Q
 	var rest := amount - full * LiquidConstants.SPAWN_AMOUNT_Q
-	assert(full + (1 if rest > 0 else 0) <= s.free_slots(), "LiqSpigot: the substep's particles pass the particle pool; the tick cuts the rate to the pool's room (ruling R108)")
+	assert(fits_pool(full, rest, s.free_slots()), "LiqSpigot: the substep's particles pass the particle pool; the tick cuts the rate to the pool's room (ruling R108)")
 	for k in range(full):
 		_spawn(s, LiquidConstants.SPAWN_AMOUNT_Q, tick, substep, k, run_seed)
 	if rest > 0:
 		_spawn(s, rest, tick, substep, full, run_seed)
+
+
+static func fits_pool(full: int, rest: int, free: int) -> bool:
+	## The guard of a substep's spawn (ruling R108): whether its particles,
+	## `full` of the spawn amount and one more for a remainder `rest` above
+	## 0, fit the pool's `free` slots. run asserts it before it appends
+	## one, the loud net under the tick's cut of the rate
+	## (CellTick._spigot_of_tick); a predicate of its own, as
+	## LiqViscosity.viscosity_fits is, so that its edge is held by rows
+	## (twelve into twelve, a remainder into the last slot) where a failed
+	## assert could only stop a run.
+	return full + (1 if rest > 0 else 0) <= free
 
 
 static func rate_within(slots: int) -> int:

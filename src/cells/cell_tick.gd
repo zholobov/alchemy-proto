@@ -373,16 +373,18 @@ func _paint_applies(e: Dictionary) -> int:
 	## at the event's turn: a second powder event on the same cell in a tick
 	## forms its figure against the room the first left, and logs that. A
 	## liquid event's room is world.room(cell) less what the tick's earlier
-	## requests ask of the cell (_requested; ruling R44). The room the
-	## world shows is this tick's: the build has run (ruling R71), so the
-	## liquid the solver holds now is in the cell, the paint of the tick
-	## before included, and liquid painted into one cell tick after tick
-	## is asked for one cell. What _requested still guards is two events on
-	## one cell in one tick: the world does not change at a liquid paint,
-	## so the room it shows does not shrink within the tick, and the second
-	## would otherwise ask for it again. The figure is then what the event
-	## requests. A powder event's figure does not count those requests: the
-	## powder paint law is as it was.
+	## requests ask of the cell (_requested; ruling R44: the liquid paints
+	## before it in the tick and the entries the pool refused, which the
+	## build handed again as requests of this tick, ruling R108). The room
+	## the world shows is this tick's: the build has run (ruling R71), so
+	## the liquid the solver holds now is in the cell, the paint of the
+	## tick before included, and liquid painted into one cell tick after
+	## tick is asked for one cell. What _requested still guards is two
+	## events on one cell in one tick: the world does not change at a
+	## liquid paint, so the room it shows does not shrink within the tick,
+	## and the second would otherwise ask for it again. The figure is then
+	## what the event requests. A powder event's figure does not count
+	## those requests: the powder paint law is as it was.
 	var cell: int = e["cell"]
 	var amount: int = e["amount"]
 	if e["owner"] == CellWorld.OWNER_POWDER:
@@ -395,7 +397,10 @@ func _paint_applies(e: Dictionary) -> int:
 func _requested(cell: int) -> int:
 	## FRAC_ONE scale: the sum of the amounts the spawn requests made so far
 	## this tick ask of the cell. At the input those are the tick's earlier
-	## liquid paints: begin_tick cleared the list and no pass has run.
+	## liquid paints and the spawn entries the particle pool refused at the
+	## last apply, which the build has just handed again as requests of
+	## this tick (LiquidBridge._hand_refused_again; ruling R108):
+	## begin_tick cleared the list and no pass has run.
 	var total := 0
 	for r in world.spawn_requests:
 		if int(r["cell"]) == cell:

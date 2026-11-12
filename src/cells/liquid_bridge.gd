@@ -365,9 +365,20 @@ func pool_room() -> int:
 	## among them) may take one; and the splits of one boundary append at
 	## most SPLIT_BELOW - 1 a cell, a split raising a cell's count to at
 	## most SPLIT_BELOW from at least 1 (LiqMergeSplit): that is the
-	## reserve. A merge and the compactions only free. So the apply leaves
-	## at most capacity less this figure in use, whatever the particles
-	## are, and what the spigot appends within it never passes the pool.
+	## reserve. It is a bound and not the walk's most (ruling R123 of
+	## 2026-11-11, plan Task 21a's fix round 1): the walk considers each
+	## particle of a cell's list once, so a cell of one, two or three
+	## splits once, twice or once, and the most one boundary appends is 2
+	## a cell; the reserve stays at the simple figure, 3 a cell, which is
+	## also what the GPU solver's cover of its live count adds. A merge
+	## and the compactions only free. So the apply leaves at most capacity
+	## less this figure in use, whatever the particles are, and what the
+	## spigot appends within it never passes the pool. The bound leans on
+	## two premises: no substep runs between the build, whose readback
+	## counted the slots, and the apply; and at most SUBSTEPS_PER_TICK
+	## substeps run after an apply before the next build (the rate is cut
+	## for twelve). Past either, the spigot stage's assert on the twin,
+	## and the GPU solver's refusal of the call, are the loud net.
 	return maxi(0, _capacity - readback.live - LiqSpawn.entries_of(world.spawn_requests)
 		- (LiquidConstants.SPLIT_BELOW - 1) * world.cell_count)
 

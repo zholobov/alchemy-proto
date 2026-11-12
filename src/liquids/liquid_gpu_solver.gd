@@ -706,11 +706,10 @@ func substeps_skipped() -> int:
 func dispatches_recorded() -> int:
 	## The dispatches recorded since setup, by every method that records
 	## one (LiquidGpuFrame.record): 1 for a call's opening check and, for
-	## each of its
-	## substeps, the dispatches of LiquidDispatchPlan.substep_rows, whether
-	## the device then runs the substep or sleeps through it; none for a
-	## call the solver did not dispatch. Counted on the CPU: it reads
-	## nothing. 0 without a device.
+	## each of its substeps, the dispatches of
+	## LiquidDispatchPlan.substep_rows, whether the device then runs the
+	## substep or sleeps through it; none for a call the solver did not
+	## dispatch. Counted on the CPU: it reads nothing. 0 without a device.
 	return _frame.recorded()
 
 

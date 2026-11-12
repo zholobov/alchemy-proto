@@ -55,6 +55,12 @@ static func run_tests() -> Array:
 		_test_pool_refusal_saved_and_loaded(),
 		_test_pool_refusal_hashed_and_repeats(),
 		_test_pool_held_readback_reports_the_last_apply(),
+		_test_pool_dead_slot_is_in_use(),
+		_test_pool_split_once_each(),
+		_test_pool_waiting_entry_keeps_its_kind(),
+		_test_pool_request_above_a_cell_waits_in_parts(),
+		_test_pool_tail_waits_tick_after_tick(),
+		_test_pool_room_floor_at_zero(),
 	]
 
 
@@ -108,6 +114,70 @@ static func _rows(entries: Array[Dictionary]) -> Array:
 	return rows
 
 
+static func _first_word(rows: Array, key: String) -> int:
+	## The word `key` of the first row of a list of waiting rows, -1 when
+	## the list is empty: a regression that empties the list then fails a
+	## test's figure instead of stopping the test on an index (under -d a
+	## script error hangs the suite; Task 21a's fix round 1, the review's
+	## M7).
+	if rows.is_empty():
+		return -1
+	return int((rows[0] as Dictionary)[key])
+
+
+static func _set_first(rows: Array, key: String, value: int) -> void:
+	## Sets the word `key` of the first row of a list of waiting rows, when
+	## it has one.
+	if not rows.is_empty():
+		(rows[0] as Dictionary)[key] = value
+
+
+static func _open_tick() -> CellTick:
+	## A CellTick over an open 4x4 world (no wall and no sky: air ONE at
+	## ambient in all sixteen cells) with a bare vessel and a twin solver,
+	## run seed 42, no particle.
+	var w := CellWorld.new(4, 4)
+	var p := L.props()
+	H.fill_air(w, p)
+	var solver := LiquidTwinSolver.new()
+	solver.setup(4, 4, p, 42)
+	solver.set_obstacles(w.mask)
+	var t := CellTick.new(w, p, Vessel.new())
+	t.solver = solver
+	return t
+
+
+static func _lay_nearly_full(t: CellTick, energy: int) -> void:
+	## 255 water particles of DROP in the open tick's twin, sixteen in each
+	## of cells 0 to 14 and fifteen in cell 15: one slot free, and nothing
+	## for the boundary's merge to join (no cell holds more than
+	## MERGE_ABOVE).
+	var twin := t.solver as LiquidTwinSolver
+	for cell in range(16):
+		_lay(twin.state, cell, 15 if cell == 15 else 16, DROP, energy)
+
+
+static func _build(t: CellTick) -> PackedStringArray:
+	## The first half of a boundary by hand, as run_tick makes it: the
+	## world's begin, the ledger's clear and the bridge's build; returns
+	## the build's messages. A test then appends requests as a pass would
+	## and applies.
+	var messages := PackedStringArray()
+	t.world.begin_tick()
+	t.bridge.ledger.clear()
+	t.bridge.build(t.solver, t.sleep, messages)
+	return messages
+
+
+static func _pool_messages(messages: PackedStringArray) -> int:
+	## The messages that name the pool.
+	var named := 0
+	for line in messages:
+		if line.contains("the particle pool is full"):
+			named += 1
+	return named
+
+
 static func _test_pool_capacity_one_definition() -> Dictionary:
 	## The pool's size is one definition (ruling R108): LiquidState.
 	## capacity_of(width, height) is every cell at MERGE_ABOVE = 16 slots,
@@ -115,19 +185,27 @@ static func _test_pool_capacity_one_definition() -> Dictionary:
 	## which sizes its particle buffer, is that function. 4x4: 16 * 16 =
 	## 256; 3x2: 6 * 16 = 96; the sandbox's 96x72: 6912 * 16 = 110_592.
 	## free_slots is what the pool has left: 256 on an empty 4x4 state, 253
-	## after three particles, and 0, never less, at 256. Break: size the
-	## device's buffer by another count than the twin's bound (the two
-	## capacities part), or count the free slots from the cells.
+	## after three particles, and 0, never less, at 256. A dead slot is not
+	## a free slot (Task 21a's fix round 1, the review's I1): `live` counts
+	## the slots in use, dead particles included until the compaction drops
+	## them, so 255 live particles and one dead one leave 0 free slots, not
+	## 1. Break: size the device's buffer by another count than the twin's
+	## bound (the two capacities part), count the free slots from the
+	## cells, or count them from the particles that hold an amount (a split
+	## then takes a merge's dead slot and the walk ends past the pool).
 	var s := L.state(4, 4)
 	var empty := s.free_slots()
 	_lay(s, 9, 3, DROP, 0)
 	var three := s.free_slots()
 	_lay(s, 9, 253, DROP, 0)
+	var dead := L.state(4, 4)
+	_lay(dead, 9, 255, DROP, 0)
+	_lay(dead, 9, 1, 0, 0)
 	var got: Array[int] = [LiquidState.capacity_of(4, 4), s.capacity, LiquidGpuFrame.capacity_of(4, 4), LiquidState.capacity_of(3, 2),
 		LiquidGpuFrame.capacity_of(3, 2), LiquidState.capacity_of(96, 72), LiquidGpuFrame.capacity_of(96, 72), empty, three, s.live,
-		s.free_slots()]
-	var expected: Array[int] = [POOL, POOL, POOL, 96, 96, 110_592, 110_592, 256, 253, 256, 0]
-	var msg := "expected [the 4x4 capacity by the state's function, the state's member and the GPU solver's function, the 3x2 capacity by both, the 96x72 capacity by both, the free slots of an empty state, with three particles, live and the free slots at 256] = %s; got %s" % [
+		s.free_slots(), dead.live, dead.free_slots()]
+	var expected: Array[int] = [POOL, POOL, POOL, 96, 96, 110_592, 110_592, 256, 253, 256, 0, 256, 0]
+	var msg := "expected [the 4x4 capacity by the state's function, the state's member and the GPU solver's function, the 3x2 capacity by both, the 96x72 capacity by both, the free slots of an empty state, with three particles, live and the free slots at 256, live and the free slots of 255 live particles and one dead] = %s; got %s" % [
 		str(expected), str(got)]
 	return H.result("pool_capacity_one_definition", got == expected, msg)
 
@@ -309,17 +387,25 @@ static func _test_pool_spigot_stage_asserts_its_slots() -> Dictionary:
 	## pool (ruling R108): LiqSpigot.run asserts that the substep's
 	## particles fit the free slots before it appends one, as the device's
 	## stage appends nothing it is not covered for. A failed assert cannot
-	## be caught, so the test reads the asserting line in its place (the
-	## static guards' scanner, comments and messages left out): one line of
-	## LiqSpigot.run asserts on free_slots. And a tick the law cut never
+	## be caught, so the guard is a predicate of its own, fits_pool(full,
+	## rest, free), held at its edge by rows (Task 21a's fix round 1, the
+	## review's M2): twelve full particles fit twelve slots and thirteen do
+	## not; eleven and a remainder fit twelve, the remainder's particle in
+	## the last slot, and twelve and a remainder do not; nothing fits no
+	## slot and a remainder alone does not. And the test reads the
+	## asserting line (the static guards' scanner, comments and messages
+	## left out): one line of LiqSpigot.run asserts fits_pool of its full
+	## particles, its remainder and free_slots. And a tick the law cut never
 	## trips it: on a 4x4 state with 244 particles and the scenes' spigot
 	## (524_288 a tick: one particle a substep) twelve substeps append
 	## twelve, live 256, the pool exactly full. Break: drop the assert (the
 	## twin's buffer grows past the device's), or compare with the capacity
 	## less one.
 	var text := FileAccess.get_file_as_string("res://src/liquids/twin/stage_spigot.gd")
-	var pattern: PackedStringArray = ["\\bassert\\(.*\\bfree_slots\\("]
+	var pattern: PackedStringArray = ["\\bassert\\(fits_pool\\(full, rest, s\\.free_slots\\(\\)\\)"]
 	var asserting := TestStaticGuards.findings(L.body_of(text, "static func run("), pattern, "run").size()
+	var fits: Array[bool] = [LiqSpigot.fits_pool(12, 0, 12), LiqSpigot.fits_pool(13, 0, 12), LiqSpigot.fits_pool(11, 9, 12),
+		LiqSpigot.fits_pool(12, 9, 12), LiqSpigot.fits_pool(0, 0, 0), LiqSpigot.fits_pool(0, 1, 0)]
 	var s := L.state(4, 4)
 	_lay(s, 9, 244, DROP, 0)
 	s.spigot = {"on": true, "x_q": POS_ONE + HALF, "y_q": POS_ONE + HALF, "vel_x_q": 0, "vel_y_q": POS_ONE, "substance": H.WATER,
@@ -328,9 +414,9 @@ static func _test_pool_spigot_stage_asserts_its_slots() -> Dictionary:
 		LiqSpigot.run(s, 0, k, 42)
 	var got: Array[int] = [asserting, s.live, s.free_slots(), s.spigot_amount]
 	var expected: Array[int] = [1, 256, 0, L.POUR_RATE_Q]
-	var msg := "expected [the lines of LiqSpigot.run that assert on free_slots, live, the free slots and the spigot's amount sum after a tick of twelve particles into twelve slots] = %s; got %s" % [
-		str(expected), str(got)]
-	return H.result("pool_spigot_stage_asserts_its_slots", got == expected, msg)
+	var msg := "expected [the lines of LiqSpigot.run that assert fits_pool on free_slots, live, the free slots and the spigot's amount sum after a tick of twelve particles into twelve slots] = %s and fits_pool of (12, 0, 12), (13, 0, 12), (11, 9, 12), (12, 9, 12), (0, 0, 0) and (0, 1, 0) = [true, false, true, false, true, false]; got %s and %s" % [
+		str(expected), str(got), str(fits)]
+	return H.result("pool_spigot_stage_asserts_its_slots", got == expected and fits == [true, false, true, false, true, false], msg)
 
 
 static func _spigot_handed(laid: int, paints: int) -> Array:
@@ -521,14 +607,14 @@ static func _test_pool_refusal_saved_and_loaded() -> Dictionary:
 	unbridged.bridge.load({"carried_over": [], "waiting": [], "waiting_first": 0}, unbridged.solver)
 	var probe: Dictionary = t.bridge.save()
 	var probe_rows: Array = probe["waiting"]
-	(probe_rows[0] as Dictionary)["amount"] = 1
-	var kept_on_bridge: int = t.bridge.waiting[0]["amount"]
+	_set_first(probe_rows, "amount", 1)
+	var kept_on_bridge := _first_word(t.bridge.waiting, "amount")
 	var second_probe: Dictionary = t.bridge.save()
 	var probed := L.loaded(t, "bridge", Vessel.new())
 	probed.bridge.load(second_probe, probed.solver)
 	var second_rows: Array = second_probe["waiting"]
-	(second_rows[0] as Dictionary)["amount"] = 1
-	var kept_on_loaded: int = probed.bridge.waiting[0]["amount"]
+	_set_first(second_rows, "amount", 1)
+	var kept_on_loaded := _first_word(probed.bridge.waiting, "amount")
 	var miscounted := L.loaded(t, "", Vessel.new())
 	var altered := solver_save.duplicate(true)
 	altered["spawns_taken"] = PAINTS
@@ -566,19 +652,24 @@ static func _test_pool_refusal_hashed_and_repeats() -> Dictionary:
 	## moves: the vacuity guard). At tick 0's hash point four entries wait;
 	## CellTick.state_hash folds waiting_first and their five words each
 	## after the solver's hash, so the hash with the waiting list emptied
-	## by hand differs, and the hash with one waiting amount changed
-	## differs too. A bridge with nothing waiting folds nothing: the hash
+	## by hand differs, and so does the hash with any one word of what
+	## waits changed (Task 21a's fix round 1, the review's M1): each of the
+	## first entry's cell, substance, kind, amount and energy raised by 1
+	## in turn, and waiting_first raised by 1, gives a hash that is not
+	## tick 0's, and the six are six different hashes. A bridge with
+	## nothing waiting folds nothing: the hash
 	## of a tick whose pool is not near its bound is the world's folded
 	## with the solver's, as it was (the scene's own tick 2, where nothing
 	## waits, hashes as that fold). Break: leave the waiting list out of
-	## the hash (two states that differ in what waits hash alike), or fold
-	## a count for an empty list (every golden hash moves).
+	## the hash (two states that differ in what waits hash alike), leave
+	## one of an entry's five words or waiting_first out of the fold, or
+	## fold a count for an empty list (every golden hash moves).
 	var first := _refusal_scene()
 	var second := _refusal_scene()
 	var hashes: Array[int] = []
 	var again: Array[int] = []
 	var emptied := 0
-	var altered := 0
+	var folded := {}
 	for k in range(3):
 		first.run_tick()
 		second.run_tick()
@@ -590,33 +681,40 @@ static func _test_pool_refusal_hashed_and_repeats() -> Dictionary:
 			second.bridge.waiting = none
 			emptied = second.state_hash()
 			second.bridge.waiting = kept
-			var amount: int = kept[0]["amount"]
-			kept[0]["amount"] = amount + 1
-			altered = second.state_hash()
-			kept[0]["amount"] = amount
+			for key: String in ["cell", "substance", "kind", "amount", "energy"]:
+				var was := _first_word(kept, key)
+				_set_first(kept, key, was + 1)
+				folded[second.state_hash()] = key
+				_set_first(kept, key, was)
+			second.bridge.waiting_first += 1
+			folded[second.state_hash()] = "waiting_first"
+			second.bridge.waiting_first -= 1
 		first.run_substeps()
 		second.run_substeps()
 	var plain := FixedMath.fnv1a64(first.world.state_hash(), first.solver.state_hash())
 	var distinct := hashes[0] != hashes[1] and hashes[1] != hashes[2] and hashes[0] != hashes[2]
-	var ok := (hashes == again and distinct and emptied != hashes[0] and altered != hashes[0] and emptied != altered
+	var ok := (hashes == again and distinct and emptied != hashes[0] and folded.size() == 6 and not folded.has(hashes[0]) and not folded.has(emptied)
 		and first.bridge.waiting.is_empty() and first.state_hash() == plain)
-	var msg := "expected the two runs' hashes equal at the three hash points and distinct between them, the hash at tick 0 different with the waiting list emptied and with one waiting amount changed, and the hash where nothing waits to be the world's folded with the solver's; got %s and %s, emptied %d, altered %d, waiting at the end %d, the last hash %d against the plain fold %d" % [
-		str(hashes), str(again), emptied, altered, first.bridge.waiting.size(), first.state_hash(), plain]
+	var msg := "expected the two runs' hashes equal at the three hash points and distinct between them, the hash at tick 0 different with the waiting list emptied and six further hashes, none of them tick 0's, with each of the first waiting entry's five words and waiting_first changed in turn, and the hash where nothing waits to be the world's folded with the solver's; got %s and %s, emptied %d, changed %s, waiting at the end %d, the last hash %d against the plain fold %d" % [
+		str(hashes), str(again), emptied, str(folded.values()), first.bridge.waiting.size(), first.state_hash(), plain]
 	return H.result("pool_refusal_hashed_and_repeats", ok, msg)
 
 
 static func _test_pool_held_readback_reports_the_last_apply() -> Dictionary:
 	## The count of spawn entries a readback reports is the last apply's,
-	## on a readback the solver holds too (rulings R108 and R31): the
-	## bridge reads it at every build to hand the refused tail again, and
-	## a held readback handed back with the count it was built with would
-	## name a tail of an apply that is no longer the last. A twin on the
-	## 4x4 ring with one water particle of 2000 at rest on the floor of
-	## cell 9: the mask wakes it, the first substep of the tick runs and
-	## leaves it asleep, and the other eleven are skipped. The last apply
-	## is said to have taken three entries (the solver's field: the scene
-	## has no room to take three and rest). The readback is built and
-	## reports 3, one readback counted. Then an apply that hands no spawn,
+	## on a readback the solver holds too (rulings R108 and R31). This is
+	## the readback's contract, and what the test holds: the bridge reads
+	## the count only while something waits (LiquidBridge.
+	## _hand_refused_again), and a held readback handed back with the
+	## count it was built with would name the tail of an apply that is no
+	## longer the last. A twin on the 4x4 ring with one water particle of
+	## 2000 at rest on the floor of cell 9. The last apply is made to have
+	## taken three entries by the solver's own road for it, a save loaded
+	## with the count at 3 (the scene has no room to take three and rest):
+	## the load leaves the solver awake, the first substep of the tick
+	## runs and leaves it asleep, and the other eleven are skipped. The
+	## readback is built and reports 3, one readback counted. Then an
+	## apply that hands no spawn,
 	## no edit and the spigot off: it takes 0 entries and wakes nothing, so
 	## the next readback is the held one, the same object, none counted,
 	## and it reports 0. Break: leave the count on the held readback as it
@@ -625,8 +723,10 @@ static func _test_pool_held_readback_reports_the_last_apply() -> Dictionary:
 	solver.setup(4, 4, L.props(), 42)
 	solver.set_obstacles(_world().mask)
 	_lay(solver.state, 9, 1, DROP, 1000)
+	var taken_three := solver.save()
+	taken_three["spawns_taken"] = 3
+	solver.load(taken_three)
 	solver.run_substeps(0, SUBSTEPS)
-	solver.set("_spawns_taken", 3)
 	var built := solver.readback()
 	var first: Array[int] = [built.spawns_taken, solver.readbacks_run(), solver.substeps_run(), solver.substeps_skipped()]
 	var no_spawns: Array[Dictionary] = []
@@ -635,6 +735,333 @@ static func _test_pool_held_readback_reports_the_last_apply() -> Dictionary:
 	var held := solver.readback()
 	var second: Array[int] = [held.spawns_taken, solver.readbacks_run(), 1 if held == built else 0, held.live]
 	var ok := first == [3, 1, 1, 11] and second == [0, 1, 1, 1]
-	var msg := "expected [spawns taken, readbacks built, substeps run, skipped] = [3, 1, 1, 11] of the readback built at rest and [spawns taken, readbacks built, the same readback, live] = [0, 1, 1, 1] of the held one after an apply that handed no spawn; got %s and %s" % [
+	var msg := "expected the readback's contract, the count of the last apply on a built readback and on a held one: [spawns taken, readbacks built, substeps run, skipped] = [3, 1, 1, 11] of the readback built at rest after a save loaded with the count at 3 and [spawns taken, readbacks built, the same readback, live] = [0, 1, 1, 1] of the held one after an apply that handed no spawn; got %s and %s" % [
 		str(first), str(second)]
 	return H.result("pool_held_readback_reports_the_last_apply", ok, msg)
+
+
+static func _test_pool_dead_slot_is_in_use() -> Dictionary:
+	## A dead slot is not a free slot (ruling R108; design 5; Task 21a's
+	## fix round 1, the review's I1): a slot a merge of the walk frees is
+	## free only after the compaction that follows the walk, so a split
+	## later in the same walk does not take it. A 4x4 state, the pool
+	## exactly full: cell 5, the lower index, holds 20 water particles of
+	## 2000; cell 6 holds 235 of 70_000; cell 9 holds one of 300_000: 20 +
+	## 235 + 1 = 256.
+	## The walk, cells in index order. Cell 5 is above MERGE_ABOVE: its
+	## lowest particle takes its lowest partner four times (4000, 6000,
+	## 8000, 10_000, each within the spawn amount) until sixteen are left:
+	## four slots are dead, particles 1 to 4. Cell 6 has no pair (140_000
+	## is above 131_072) and stays. Cell 9's particle, index 255, is above
+	## the spawn amount in a cell under SPLIT_BELOW, a split's candidate,
+	## and the pool has no free slot: live is 256, the four dead slots are
+	## still in use. It keeps its 300_000. run returns true (the merges),
+	## live stays 256.
+	## After LiqCompact (252) and the lists again, the next walk finds four
+	## free slots and splits it, once (the walk considers it once): true,
+	## live 253, 150_000 in the particle and 150_000 in its half, the last
+	## slot. Break: count the free slots from the particles that hold an
+	## amount (the first walk splits into a slot the merge freed and ends
+	## with 257 slots in use of 256).
+	var s := L.state(4, 4)
+	_lay(s, 5, 20, DROP, 20)
+	_lay(s, 6, 235, 70_000, 700)
+	_lay(s, 9, 1, 300_000, 3000)
+	LiqCellLists.run(s)
+	var first := LiqMergeSplit.run(s, 3, 42)
+	var dead := 0
+	for i in range(s.live):
+		if s.particle(i, W_AMOUNT) == 0:
+			dead += 1
+	var got: Array[int] = [1 if first else 0, s.live, dead, s.particle(0, W_AMOUNT), s.particle(255, W_AMOUNT)]
+	LiqCompact.run(s)
+	LiqCellLists.run(s)
+	got.append(s.live)
+	var second := LiqMergeSplit.run(s, 3, 42)
+	got.append_array([1 if second else 0, s.live, s.particle(251, W_AMOUNT), s.particle(252, W_AMOUNT), s.cell_of_particle(252)])
+	var expected: Array[int] = [1, 256, 4, 10_000, 300_000, 252, 1, 253, 150_000, 150_000, 9]
+	var msg := "expected [reshaped, live, dead slots, the merged particle's amount and the candidate's after the first walk of a full pool; live after the compaction; reshaped, live, the candidate's amount, its half's and the half's cell after the next walk] = %s; got %s" % [
+		str(expected), str(got)]
+	return H.result("pool_dead_slot_is_in_use", got == expected, msg)
+
+
+static func _test_pool_split_once_each() -> Dictionary:
+	## The splits of one boundary (design 5; ruling R123 of 2026-11-11,
+	## Task 21a's fix round 1, the review's M5): the walk considers each
+	## particle of a cell's list once, so a cell of one particle above the
+	## spawn amount splits once (2 particles), a cell of two splits twice
+	## (4) and a cell of three once (4, where SPLIT_BELOW stops it): one
+	## boundary appends at most 2 a cell. The reserve the bridge keeps for
+	## the splits, and the GPU solver's cover, is SPLIT_BELOW - 1 = 3 a
+	## cell: a bound and not the walk's most. A 4x4 state with 1, 2 or 3
+	## particles of 300_000 in cell 5 appends 1, 2 and 1; with two such
+	## particles in each of its sixteen cells it appends 32, 2 a cell,
+	## within the reserve's 48. Break: split a half again in the same walk
+	## (a cell of one appends 3), or stop a cell of two after its first
+	## split.
+	var appended: Array[int] = []
+	for n: int in [1, 2, 3]:
+		var s := L.state(4, 4)
+		_lay(s, 5, n, 300_000, 3000)
+		LiqCellLists.run(s)
+		LiqMergeSplit.run(s, 3, 42)
+		appended.append(s.live - n)
+	var all := L.state(4, 4)
+	for cell in range(16):
+		_lay(all, cell, 2, 300_000, 3000)
+	LiqCellLists.run(all)
+	LiqMergeSplit.run(all, 3, 42)
+	appended.append(all.live - 32)
+	var reserve := (LiquidConstants.SPLIT_BELOW - 1) * 16
+	var ok := appended == [1, 2, 1, 32] and reserve == 48
+	var msg := "expected the splits of one boundary to append [1, 2, 1] in a cell of one, two and three particles above the spawn amount and 32 on a grid of two such particles in each of sixteen cells, within the reserve of 48; got %s, reserve %d" % [
+		str(appended), reserve]
+	return H.result("pool_split_once_each", ok, msg)
+
+
+static func _test_pool_waiting_entry_keeps_its_kind() -> Dictionary:
+	## An entry that waits is the entry that was handed, its kind too
+	## (ruling R108; Task 21a's fix round 1, the review's M3): the bridge
+	## keeps each waiting entry as a request of its own cell, substance,
+	## kind, amount and energy, and a bubble or a grain that waited comes
+	## back as a bubble or a grain. The open 4x4 tick, 255 particles laid
+	## (one slot free). One boundary by hand: the build (the readback
+	## counts 255), then three requests as a pass would append them, water
+	## as liquid 5000 into cell 5, steam as gas 700 into cell 6 and sand as
+	## sediment 900 into cell 9, then the apply. The first 256 - 255 = 1
+	## entry is sure of a slot; the other two are kept: steam as KIND_GAS
+	## and sand as KIND_SEDIMENT, waiting_first 1. The spawn stage takes
+	## one. The next build reads the count 1 and hands the two again, with
+	## one message: the tick's requests are the steam as gas and the sand
+	## as sediment. Break: keep every waiting entry as a liquid (a bubble
+	## that waited would come back as liquid steam, whose kind disagrees
+	## with its phase).
+	var t := _open_tick()
+	_lay_nearly_full(t, 0)
+	_build(t)
+	t.world.spawn_requests.append({"cell": 5, "substance": H.WATER, "kind": KIND_LIQUID, "amount": 5000, "energy": 50})
+	t.world.spawn_requests.append({"cell": 6, "substance": H.STEAM, "kind": LiquidConstants.KIND_GAS, "amount": 700, "energy": 7})
+	t.world.spawn_requests.append({"cell": 9, "substance": H.SAND, "kind": LiquidConstants.KIND_SEDIMENT, "amount": 900, "energy": 9})
+	t.bridge.apply(t.solver, 0, CellTick.spigot_off())
+	var waiting := _rows(t.bridge.waiting)
+	var first := t.bridge.waiting_first
+	var messages := _build(t)
+	var again := _rows(t.world.spawn_requests)
+	var expected := [[6, H.STEAM, LiquidConstants.KIND_GAS, 700], [9, H.SAND, LiquidConstants.KIND_SEDIMENT, 900]]
+	var ok := (waiting == expected and first == 1 and t.bridge.readback.spawns_taken == 1 and again == expected and _pool_messages(messages) == 1
+		and t.bridge.waiting.is_empty())
+	var msg := "expected the waiting rows [cell, substance, kind, amount] %s from the entry 1 on, the next readback's count 1, the same two rows as the next tick's requests with one message, and nothing waiting after; got %s from %d, count %d, requests %s, %d message(s), %d waiting" % [
+		str(expected), str(waiting), first, t.bridge.readback.spawns_taken, str(again), _pool_messages(messages), t.bridge.waiting.size()]
+	return H.result("pool_waiting_entry_keeps_its_kind", ok, msg)
+
+
+static func _test_pool_request_above_a_cell_waits_in_parts() -> Dictionary:
+	## A request above a cell taken in part (rulings R79 and R108; Task
+	## 21a's fix round 1, the review's M3): what waits is entries, not
+	## requests. The open 4x4 tick, 255 particles laid, one slot free. One
+	## boundary by hand: the build, then one request of 2 * FRAC_ONE + 5 =
+	## 2_097_157 of water at energy 10 into cell 5, then the apply. The
+	## request enters as three parts (2_097_157 = 3 * 699_052 + 1 and 10 =
+	## 3 * 3 + 1: 699_053 at 4, 699_052 at 3, 699_052 at 3). The ledger
+	## books the whole request as handed, 2_097_157 at 10. The first part
+	## is sure of the one slot and is taken; the other two wait, each as a
+	## request of its own, 699_052 at 3, waiting_first 1. The particles
+	## hold 255 * 2000 + 699_053 = 1_209_053; cell 5's seventeen merge one
+	## pair of 2000, so 255 slots are in use. The next build reads the
+	## count 1 and hands the two parts again as two requests of 699_052 at
+	## 3, with one message; nothing waits after. Break: keep the request
+	## whole (2_097_157 would be handed again beside the part that was
+	## taken), or drop the parts that were not taken.
+	var t := _open_tick()
+	_lay_nearly_full(t, 0)
+	_build(t)
+	t.world.spawn_requests.append({"cell": 5, "substance": H.WATER, "kind": KIND_LIQUID, "amount": 2 * ONE + 5, "energy": 10})
+	t.bridge.apply(t.solver, 0, CellTick.spigot_off())
+	var twin := t.solver as LiquidTwinSolver
+	var held := 0
+	for i in range(twin.state.live):
+		held += twin.state.particle(i, W_AMOUNT)
+	var waiting := []
+	for e in t.bridge.waiting:
+		waiting.append([int(e["cell"]), int(e["amount"]), int(e["energy"])])
+	var got: Array[int] = [int(t.bridge.ledger.handed.get(H.WATER, 0)), t.bridge.ledger.handed_energy, t.bridge.waiting_first, held, twin.state.live]
+	var messages := _build(t)
+	var again := []
+	for r in t.world.spawn_requests:
+		again.append([int(r["cell"]), int(r["amount"]), int(r["energy"])])
+	got.append_array([t.bridge.readback.spawns_taken, _pool_messages(messages), t.bridge.waiting.size()])
+	var parts := [[5, 699_052, 3], [5, 699_052, 3]]
+	var expected: Array[int] = [2_097_157, 10, 1, 1_209_053, 255, 1, 1, 0]
+	var ok := got == expected and waiting == parts and again == parts
+	var msg := "expected [the water handed, its energy, waiting_first, the particles' amount, live; then the next readback's count, the messages that name the pool, the entries waiting] = %s with the waiting rows and the next tick's requests [cell, amount, energy] both %s; got %s, waiting %s, requests %s" % [
+		str(expected), str(parts), str(got), str(waiting), str(again)]
+	return H.result("pool_request_above_a_cell_waits_in_parts", ok, msg)
+
+
+static func _tail_scene() -> CellTick:
+	## The waiting tail's scene: the open 4x4 tick with the pool exactly
+	## full of water particles of DROP at their ambient energy, seventeen in
+	## cell 0, sixteen in each of cells 1 to 14 and fifteen in cell 15: 17
+	## + 224 + 15 = 256. Liquid paints: at tick 0, 7000 into cell 15 and
+	## then 4000 into cell 0; at each of ticks 1 to 4, 4000 + k into cell 0.
+	var t := _open_tick()
+	var twin := t.solver as LiquidTwinSolver
+	var energy := t.world.ambient_energy_of(DROP, H.WATER, t.props)
+	for cell in range(16):
+		var n := 16
+		if cell == 0:
+			n = 17
+		elif cell == 15:
+			n = 15
+		_lay(twin.state, cell, n, DROP, energy)
+	var events := [
+		{"tick": 0, "type": "paint", "cell": 15, "substance": H.WATER, "amount": 7000, "owner": CellWorld.OWNER_LIQUID},
+		{"tick": 0, "type": "paint", "cell": 0, "substance": H.WATER, "amount": 4000, "owner": CellWorld.OWNER_LIQUID},
+	]
+	for k in range(1, 5):
+		events.append({"tick": k, "type": "paint", "cell": 0, "substance": H.WATER, "amount": 4000 + k, "owner": CellWorld.OWNER_LIQUID})
+	t.apply_inputs(events)
+	return t
+
+
+static func _test_pool_tail_waits_tick_after_tick() -> Dictionary:
+	## A tail that is refused again and again (ruling R108; Task 21a's fix
+	## round 1, the review's M3): an entry waits tick after tick, behind
+	## newer ones that sort before it, until the pool has room, and the
+	## books hold at every hash point. The tail's scene (_tail_scene): the
+	## pool exactly full, 256 * 2000 = 512_000 of water, and no substep is
+	## run, so the pool stays as each boundary leaves it. Every apply's
+	## merge joins one pair of cell 0's seventeen and its last compaction
+	## frees that one slot, so every apply from tick 1 on finds 255 slots
+	## in use and takes one entry, the first of the canonical order (cell
+	## ascending, then amount).
+	## tick 0. Requests 4000 into cell 0 and 7000 into cell 15, handed
+	##   11_000. The readback counted 256, so no entry is sure of a slot:
+	##   both wait, waiting_first 0, and the spawn stage, at a full pool,
+	##   takes none. World water 512_000.
+	## tick 1. The readback's count is 0: both are handed again (one
+	##   message), with the tick's paint of 4001: handed 15_001. The
+	##   readback counted 255: one entry is sure, the 4000; the 4001 and
+	##   the 7000 wait, waiting_first 1. One is taken.
+	## tick 2. The count is 1, which is waiting_first: none of the waiting
+	##   entries was taken and both are handed again. The 4000 is back
+	##   through the merge: world water 516_000. Handed 4001 + 7000 + 4002 =
+	##   15_003; the 4002 and the 7000 wait.
+	## ticks 3 and 4. The same, a paint later each: world water 520_001
+	##   and 524_003, handed 15_005 and 15_007, the 7000 still behind the
+	##   newer paint of cell 0.
+	## tick 5. No paint: handed 4004 + 7000 = 11_004; the 4004 is sure and
+	##   the 7000 waits alone. World water 528_006.
+	## tick 6. Handed 7000, the one entry, sure of the slot: nothing waits.
+	##   World water 532_010.
+	## tick 7. The 7000 is in the world, 539_010 = 512_000 + 7000 + 4000 +
+	##   4001 + 4002 + 4003 + 4004; nothing handed, no message; the
+	##   readback still reports the last apply's count, 1.
+	## The rows are [the world's water, the water handed, the waiting rows
+	## as [cell, amount], waiting_first, the readback's spawns_taken, the
+	## messages that name the pool]; the books hold at the eight hash
+	## points and the particles hold 539_010 at the end. Break: hand again
+	## only the entries behind the count when the count is waiting_first
+	## (the tail is dropped at tick 2), or let a newer request overtake the
+	## count (the 7000 is taken for the 4001).
+	var t := _tail_scene()
+	var books := PackedStringArray()
+	var point := L.scene_point(t)
+	var rows := []
+	for _k in range(8):
+		point = L.tick_booked(t, point, books)
+		var waiting := []
+		for e in t.bridge.waiting:
+			waiting.append([int(e["cell"]), int(e["amount"])])
+		rows.append([H.total_amount(t.world, H.WATER), int(t.bridge.ledger.handed.get(H.WATER, 0)), waiting, t.bridge.waiting_first,
+			t.bridge.readback.spawns_taken, _pool_messages(t.messages)])
+	var twin := t.solver as LiquidTwinSolver
+	var held := 0
+	for i in range(twin.state.live):
+		held += twin.state.particle(i, W_AMOUNT)
+	var expected := [
+		[512_000, 11_000, [[0, 4000], [15, 7000]], 0, 0, 0],
+		[512_000, 15_001, [[0, 4001], [15, 7000]], 1, 0, 1],
+		[516_000, 15_003, [[0, 4002], [15, 7000]], 1, 1, 1],
+		[520_001, 15_005, [[0, 4003], [15, 7000]], 1, 1, 1],
+		[524_003, 15_007, [[0, 4004], [15, 7000]], 1, 1, 1],
+		[528_006, 11_004, [[15, 7000]], 1, 1, 1],
+		[532_010, 7000, [], 0, 1, 1],
+		[539_010, 0, [], 0, 1, 0],
+	]
+	var ok := rows == expected and books.is_empty() and held == 539_010
+	var msg := "expected the rows [the world's water, the water handed, the waiting rows, waiting_first, the readback's spawns_taken, the messages that name the pool] of ticks 0 to 7 = %s, the books ok at the eight hash points and 539010 in the particles at the end; got %s, books %s, %d in the particles" % [
+		str(expected), str(rows), str(books), held]
+	return H.result("pool_tail_waits_tick_after_tick", ok, msg)
+
+
+static func _mixed_scene() -> CellTick:
+	## The spawns, the splits and the spigot of one tick together at a pool
+	## near its bound: the 4x4 ring tick with 122 water particles of DROP
+	## in cell 9 and 122 in cell 10, two dead particles in cell 9 and two
+	## of 300_000 in cell 6 (a split's candidates), 248 slots in use; ten
+	## liquid paints of PAINT + k into cell 9 at tick 0 and the scenes'
+	## spigot on at tick 0 from the centre of cell 5.
+	var t := _tick()
+	var twin := t.solver as LiquidTwinSolver
+	var energy := t.world.ambient_energy_of(DROP, H.WATER, t.props)
+	_lay(twin.state, 9, 122, DROP, energy)
+	_lay(twin.state, 10, 122, DROP, energy)
+	_lay(twin.state, 9, 2, 0, 0)
+	_lay(twin.state, 6, 2, 300_000, t.world.ambient_energy_of(300_000, H.WATER, t.props))
+	var events := [{"tick": 0, "type": "spigot", "x_q": POS_ONE + HALF, "y_q": POS_ONE + HALF, "vel_x_q": 0, "vel_y_q": POS_ONE,
+		"substance": H.WATER, "rate_q": L.POUR_RATE_Q, "on": true}]
+	for k in range(PAINTS):
+		events.append({"tick": 0, "type": "paint", "cell": 9, "substance": H.WATER, "amount": PAINT + k, "owner": CellWorld.OWNER_LIQUID})
+	t.apply_inputs(events)
+	return t
+
+
+static func _test_pool_room_floor_at_zero() -> Dictionary:
+	## The pool's room is never below 0 (ruling R108; design 6.7; Task
+	## 21a's fix round 1, the review's M4): LiquidBridge.pool_room() is
+	## max(0, capacity - readback.live - the tick's entries - 3 * cells),
+	## and the figure under the max goes below 0 as soon as fewer slots are
+	## free than the reserve. The mixed scene (_mixed_scene), 248 slots in
+	## use. After a build alone, no request yet: 256 - 248 - 0 - 48 = -40,
+	## and pool_room() is 0. Then the scene's ticks.
+	## tick 0. The ten paints are ten entries: 256 - 248 - 10 - 48 = -50,
+	##   the room 0, rate_within(0) = 0: the spigot, on, is handed 0. The
+	##   entries from 256 - 248 = 8 on wait, two of them. The compaction
+	##   drops the two dead particles (246), the spawn stage takes all ten
+	##   (256), the two candidates of cell 6 find no free slot at that walk
+	##   (a merge's dead slot is in use until the compaction) and the
+	##   merge leaves sixteen in each of cells 9 and 10: 2 + 16 + 16 = 34.
+	## tick 1. The readback counts 34 (the spigot appended nothing): the
+	##   room is 256 - 34 - 0 - 48 = 174, twelve slots and more, and the
+	##   spigot is handed the setting's 524_288.
+	## Through six ticks, a substep at a time: the books hold at every hash
+	## point and the slots in use never pass the pool's 256. Break: leave
+	## the floor out (a negative room reaches rate_within, whose assert
+	## stops the tick), or count a merge's dead slot as free (tick 0 ends
+	## past the pool).
+	var bare := _mixed_scene()
+	_build(bare)
+	var floor_alone := bare.bridge.pool_room()
+	var raw_alone := POOL - bare.bridge.readback.live - (LiquidConstants.SPLIT_BELOW - 1) * 16
+	var got: Array[int] = [raw_alone, floor_alone]
+	var books := PackedStringArray()
+	var most := 0
+	if floor_alone == 0:
+		var t := _mixed_scene()
+		var twin := t.solver as LiquidTwinSolver
+		var point := L.scene_point(t)
+		for k in range(6):
+			point = L.tick_booked(t, point, books)
+			if k < 2:
+				var handed: int = twin.state.spigot["rate_q"]
+				got.append_array([t.bridge.readback.live, LiqSpawn.entries_of(t.world.spawn_requests), t.bridge.pool_room(), handed,
+					t.bridge.waiting.size(), t.bridge.waiting_first, twin.live_count()])
+			for sub in range(SUBSTEPS):
+				t.run_substeps(sub, 1)
+				most = maxi(most, twin.live_count())
+	var expected: Array[int] = [-40, 0, 248, 10, 0, 0, 2, 8, 34, 34, 0, 174, L.POUR_RATE_Q, 0, 0]
+	var ok := got.slice(0, expected.size()) == expected and got.size() == expected.size() + 1 and books.is_empty() and most > 34 and most <= POOL
+	var msg := "expected [the figure under the floor and the room after a build alone; then for tick 0 the readback's live count, the tick's entries, the room, the rate handed, the entries waiting, waiting_first and live after the apply; for tick 1 the same but for its live after the apply] = %s, the books ok over six ticks and the most slots in use after any substep above 34 and at most 256; got %s, books %s, most %d" % [
+		str(expected), str(got), str(books), most]
+	return H.result("pool_room_floor_at_zero", ok, msg)
