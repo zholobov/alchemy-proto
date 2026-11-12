@@ -202,13 +202,16 @@ static func golden_scene() -> CellTick:
 	return t
 
 
-static func loaded(t: CellTick, leave_out: String = "", vessel: Vessel = null) -> CellTick:
+static func loaded(t: CellTick, leave_out: String = "", vessel: Vessel = null, fresh: LiquidSolver = null) -> CellTick:
 	## The save of a tick at its hash point, loaded (exact P6; liquids
 	## design 8; rulings R46 and R49), the suites' one loader (Task 16's
-	## review, minor 8): a new CellWorld given the saved world by copy_from;
-	## the vessel given (the bridge suite's bare one over its ring world)
-	## or, by default, a cauldron's, Vessel.build on the copy; a new
-	## CellTick; when the saved tick drives a solver, a new LiquidTwinSolver
+	## review, minor 8; Task 22a's, minor 9: the windowed scenarios load
+	## onto a device by it): a new CellWorld given the saved world by
+	## copy_from; the vessel given (the bridge suite's bare one over its
+	## ring world) or, by default, a cauldron's, Vessel.build on the copy;
+	## a new CellTick; when the saved tick drives a solver, a new solver,
+	## `fresh` (one the caller made and did not set up: a LiquidGpuSolver
+	## for a continuation on a device) or, by default, a LiquidTwinSolver,
 	## set up on the same size, props and run seed and given the solver's
 	## save, and the bridge given its save (which uploads the obstacle mask
 	## to the new solver); and the scalars the loader carries: tick_index,
@@ -225,7 +228,9 @@ static func loaded(t: CellTick, leave_out: String = "", vessel: Vessel = null) -
 	w.copy_from(t.world)
 	var c := CellTick.new(w, t.props, vessel if vessel != null else Vessel.build(w, CellTestHelpers.IRON))
 	if t.solver != null:
-		var solver := LiquidTwinSolver.new()
+		var solver := fresh
+		if solver == null:
+			solver = LiquidTwinSolver.new()
 		solver.setup(w.width, w.height, t.props, t.run_seed)
 		if leave_out != "solver":
 			solver.load(t.solver.save())

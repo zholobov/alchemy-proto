@@ -125,6 +125,7 @@ extends LiquidSolver
 ## and no spigot stage among its dispatches (ruling R112: the solver's
 ## copy of the spigot's `on` was off), each made a fault by that substep's
 ## turn.
+##
 ## The wait for the device is the frame's (LiquidGpuFrame's gate): its
 ## three doors, a write, a read and a dispatch recorded, each take the
 ## wait first when a submit is out, and this class has no other way to

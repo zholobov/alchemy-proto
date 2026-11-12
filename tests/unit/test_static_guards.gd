@@ -190,13 +190,14 @@ int shifted = (1 << 20) + round_down(a) + floor_div(a, b) + my_sqrt(a) + min(a, 
 ## all (SEAM_PRIVATE_PATTERNS: a name, a dot and an underscore, but for
 ## `self`), which holds the frame under whatever name a class keeps it;
 ## and none reaches one by its name as a text (SEAM_NAMED_PATTERNS: get,
-## set or call with a text that begins with an underscore), read on the
-## line with its string literals kept.
+## set or call with a text that begins with an underscore, written as a
+## String or, with an ampersand before the quote, as a StringName
+## literal), read on the line with its string literals kept.
 const SEAM_DIR := "res://src/liquids/"
 const SEAM_DEVICE_FILES: PackedStringArray = ["liquid_gpu_frame.gd", "liquid_shaders.gd"]
 const SEAM_DEVICE_PATTERNS: PackedStringArray = ["\\bRenderingDevice\\b", "\\bcreate_local_rendering_device\\b"]
 const SEAM_PRIVATE_PATTERNS: PackedStringArray = ["\\w(?<!\\bself)\\._[a-z]"]
-const SEAM_NAMED_PATTERNS: PackedStringArray = ["\\.(get|set|call|callv|get_indexed|set_indexed|call_deferred|set_deferred)\\(\\s*[\"']_"]
+const SEAM_NAMED_PATTERNS: PackedStringArray = ["\\.(get|set|call|callv|get_indexed|set_indexed|call_deferred|set_deferred)\\(\\s*&?[\"']_"]
 ## The approximate comparison, the float helpers' tolerance test and the
 ## absolute difference that a tolerance test is built on.
 const TOLERANCE_PATTERNS: PackedStringArray = ["\\bis_equal_approx\\b", "\\bnear\\(", "\\babsf\\("]
@@ -1144,24 +1145,26 @@ static func _test_liquids_device_seam() -> Dictionary:
 	##     := _frame` and then `gate._rd`, are one rule; the frame's own
 	##     file is held to it too, for it reaches no other object's);
 	##   - no file reaches a member by its name as a text that begins with
-	##     an underscore: `_frame.get("_submitted")`, read on the line
-	##     with its string literals kept, since the scanner of code drops
-	##     them.
+	##     an underscore: `_frame.get("_submitted")`, and the same name as
+	##     a StringName literal, `_frame.get(&"_submitted")` (the review of
+	##     Task 22a on the closing minors: one character from the first),
+	##     read on the line with its string literals kept, since the
+	##     scanner of code drops them.
 	## The scanner proves itself on fixture lines: a member typed as the
 	## device, a device taken as a parameter and a device made under an
 	## inferred type are rejected, the class named in a comment or in a
-	## message passes; `_frame._rd.sync()`, `_frame._buf[name]` and the
-	## two lines that reach the frame's members under another name are
-	## rejected, `_frame.settle()`, a member of one's own through `self`
-	## and a comment that quotes `_frame._rd` pass; `get("_submitted")`
-	## and `set("_rd", null)` are rejected, a dictionary's `get("carry")`
-	## passes. The two files that may name the device are among those
-	## scanned for the other rules, the frame among them, and every rule
-	## reads the solver, the substep driver and the readback's two
+	## message passes; `_frame._rd.sync()`, `_frame._buf[name]` and the two
+	## lines that reach the frame's members under another name are rejected,
+	## `_frame.settle()`, a member of one's own through `self` and a comment
+	## that quotes `_frame._rd` pass; `get("_submitted")`, `set('_rd', null)`
+	## and `get(&"_submitted")` are rejected, a dictionary's `get("carry")`
+	## and its `get(&"rate_q")` pass. The two files that may name the device
+	## are among those scanned for the other rules, the frame among them, and
+	## every rule reads the solver, the substep driver and the readback's two
 	## classes; src/liquids and its twin are both among the directories
-	## walked. Break: give the solver a device of its own, read the
-	## frame's buffers from the solver, or keep the frame under another
-	## name and reach its members by that.
+	## walked. Break: give the solver a device of its own, read the frame's
+	## buffers from the solver, or keep the frame under another name and reach
+	## its members by that.
 	var device_found := PackedStringArray()
 	var private_found := PackedStringArray()
 	var named_found := PackedStringArray()
@@ -1188,19 +1191,21 @@ static func _test_liquids_device_seam() -> Dictionary:
 		findings("\tvar held: RID = _frame._buf[buffer_name]\n", SEAM_PRIVATE_PATTERNS, "fixture").size(),
 		findings("\tvar gate := _frame\n\tgate._submitted = false\n\tgate._rd.sync()\n", SEAM_PRIVATE_PATTERNS, "fixture").size(),
 		text_findings("\tvar out: bool = _frame.get(\"_submitted\")\n\t_frame.set('_rd', null)\n", SEAM_NAMED_PATTERNS, "fixture").size(),
+		text_findings("\tvar out: bool = _frame.get(&\"_submitted\")\n", SEAM_NAMED_PATTERNS, "fixture").size(),
 	]
 	var passes: Array[int] = [
 		findings("## LiquidSolver over a local RenderingDevice.\npush_error(\"no RenderingDevice\")\n", SEAM_DEVICE_PATTERNS, "fixture").size(),
 		findings("\t_frame.settle()\n\t## not _frame._rd\n\tself._tick = other.tick_index\n", SEAM_PRIVATE_PATTERNS, "fixture").size(),
-		text_findings("\tvar carry: int = spigot.get(\"carry\")\n\t## not _frame.get(\"_rd\")\n", SEAM_NAMED_PATTERNS, "fixture").size(),
+		text_findings("\tvar carry: int = spigot.get(\"carry\")\n\tvar rate: int = spigot.get(&\"rate_q\")\n\t## not _frame.get(\"_rd\")\n", SEAM_NAMED_PATTERNS,
+			"fixture").size(),
 	]
 	var witnesses := (scanned.has("liquid_gpu_solver.gd") and scanned.has("liquid_substep_driver.gd") and scanned.has("liquid_readback_hold.gd")
 		and scanned.has("liquid_readback_layout.gd") and scanned.has("liquid_shaders.gd") and scanned.has("liquid_gpu_frame.gd")
 		and scanned.has("liquid_gpu_apply.gd") and scanned.has("stage_merge.gd") and dirs.has("res://src/liquids/")
 		and dirs.has("res://src/liquids/twin/"))
-	var ok := (device_found.is_empty() and private_found.is_empty() and named_found.is_empty() and rejects == [1, 1, 1, 1, 1, 2, 2]
+	var ok := (device_found.is_empty() and private_found.is_empty() and named_found.is_empty() and rejects == [1, 1, 1, 1, 1, 2, 2, 1]
 		and passes == [0, 0, 0] and witnesses)
-	var msg := "expected no code line that names RenderingDevice or create_local_rendering_device outside %s, none that reaches a private member of another object and none that reaches a member by a text that begins with an underscore, in the %d files scanned of the %d directories %s (the solver, the frame, the apply, the substep driver, the readback's two classes and a twin stage among them: %s), the seven fixtures rejected (the two that hold two lines twice) and the three fixtures of comments, messages, doors, `self` and a dictionary's key passed; got %d, %d and %d finding(s): %s %s %s; rejects %s, passes %s" % [
+	var msg := "expected no code line that names RenderingDevice or create_local_rendering_device outside %s, none that reaches a private member of another object and none that reaches a member by a text that begins with an underscore, in the %d files scanned of the %d directories %s (the solver, the frame, the apply, the substep driver, the readback's two classes and a twin stage among them: %s), the eight fixtures rejected (the two that hold two lines twice) and the three fixtures of comments, messages, doors, `self` and a dictionary's keys passed; got %d, %d and %d finding(s): %s %s %s; rejects %s, passes %s" % [
 		str(SEAM_DEVICE_FILES), scanned.size(), dirs.size(), str(dirs), str(witnesses), device_found.size(), private_found.size(), named_found.size(),
 		"; ".join(device_found), "; ".join(private_found), "; ".join(named_found), str(rejects), str(passes)]
 	return H.result("guard_liquids_device_seam", ok, msg)

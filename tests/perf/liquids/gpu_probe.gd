@@ -15,7 +15,26 @@ extends SceneTree
 ## hundredth of the sizes, to prove the script and nothing else (no figure
 ## of a dry run is a cost). With `-- --only=<names>` it runs, without the
 ## fill, the named phases among those that lay a state of their own
-## (at_rest, at_bound, slow_road, crowds), each a few seconds.
+## (at_rest, at_bound, slow_road, crowds, kept, place), each a few seconds
+## but the last two, a quarter of a minute each.
+##
+## The two regimes (plan Task 22a's fix round 1, ruling R136). With a
+## tick that holds the main thread for seven frames and more, as the cell
+## world's does with the cauldron half full, the engine runs the frames
+## behind a tick at once: every figure of the fill's phases is taken
+## while the engine catches up, the main thread never idle and the device
+## idle only through a tick's boundary. A game whose tick fits its frame
+## keeps its sixty frames a second and both idle most of every frame, and
+## the same calls then cost several times as much. So two phases drive
+## the solver alone, with no cell world, no bridge and none of the tick's
+## passes (_lone), at a cadence the engine keeps and back to back beside
+## it: `kept`, one state and the same work every frame against the idle
+## gap between two frames, and `place`, the wait before a frame's call by
+## the frame's place in the tick, in the two orders of a tick frame.
+## Every figure of a phase that awaits the engine's frames is printed
+## with the count of frames that began under FRAME_CATCH_UP_US after the
+## one before: a figure "at a kept cadence" means nothing unless that
+## count is 0.
 ##
 ## The scene (fill). The sandbox's 96x72 iron vessel full of air
 ## (LiquidTestHelpers.cauldron) under CellTick with the GPU solver; one
@@ -41,7 +60,12 @@ extends SceneTree
 ## game would wait for. When a frame overruns its sixtieth of a second
 ## the engine runs the next one at once, as it would in the game; the
 ## frames that began under FRAME_CATCH_UP_US after the one before are
-## counted and printed.
+## counted and printed. In a tick frame the apply submits and does not
+## wait, and the first dispatch the frame's substeps record takes the
+## wait (LiquidGpuFrame.record): the tick frame's call waits for the
+## apply's device time whatever the tick took. So the wait before a
+## frame's call is printed by the frame's place in the tick (_by_place):
+## the tick frame, the frame after it and the four others.
 ##
 ## The clocks (TimedGpuSolver and TimedLiquidBridge say where each starts
 ## and stops). GATE 1, the solver's cost on the main thread a frame: the
@@ -59,7 +83,9 @@ extends SceneTree
 ## apply's cover against the exact count; the spigot on; the readback
 ## called right after a frame's submit; the burner under the pool; the
 ## half-full pool at rest, and under the burner; the pool at its bound;
-## the readback's slow road; a crowded cell.
+## the readback's slow road; a crowded cell; the solver alone at a kept
+## cadence against the idle gap; the wait by the frame's place in the
+## tick in both orders.
 
 const C := preload("res://tests/integration/liquids/liquid_scenarios_96.gd")
 const L := preload("res://tests/unit/liquid_test_helpers.gd")
@@ -101,6 +127,23 @@ const BOUND_AMOUNT := LiquidConstants.SPAWN_AMOUNT_Q / 2 + 1
 const BOUND_FREE := 200
 ## The crowds laid in one cell, in particles.
 const CROWDS: Array[int] = [64, 256, 1024]
+## The solver driven alone (_lone_row): the frames kept of a row of `kept`
+## and of `place` and the frames of warm-up before them, whole ticks.
+const KEPT_FRAMES := 120
+const KEPT_WARM := 30
+const PLACE_FRAMES := 180
+const PLACE_WARM := 24
+## The cadences of such a row: one engine physics frame a frame; the
+## frames back to back; and a frame begun a gap after the one before with
+## the main thread asleep until then (OS.delay_usec) or kept busy until
+## then (a loop on the clock), no engine frame between two.
+const BY_ENGINE := 0
+const BACK_TO_BACK := 1
+const ASLEEP := 2
+const BUSY := 3
+## The gaps of `kept` between two frames' starts, in microseconds; the
+## last is a frame of the game.
+const GAPS_US: Array[int] = [4000, 8000, 16_667]
 
 var _started := false
 var _dry := false
@@ -156,6 +199,10 @@ func _run() -> void:
 		_slow_road()
 	if only.is_empty() or only.has("crowds"):
 		_crowds()
+	if only.is_empty() or only.has("kept"):
+		await _kept()
+	if only.is_empty() or only.has("place"):
+		await _place()
 	print("=== done (load %s) ===" % TestLiquidParityTick.load_average())
 	quit(0)
 
@@ -163,9 +210,10 @@ func _run() -> void:
 func _print_env() -> void:
 	## The machine, the engine and the driver, for the report.
 	var version := Engine.get_version_info()
-	print("Godot %s | debug build %s | %s %s | %s | rendering method '%s' driver '%s' | load %s" % [version["string"], str(OS.is_debug_build()),
-		OS.get_name(), OS.get_version(), OS.get_processor_name(), RenderingServer.get_current_rendering_method(),
-		RenderingServer.get_current_rendering_driver_name(), TestLiquidParityTick.load_average()])
+	print("Godot %s | debug build %s | %s %s | %s | rendering method '%s' driver '%s' | screen refresh %.1f Hz, vsync mode %d | load %s" % [version["string"],
+		str(OS.is_debug_build()), OS.get_name(), OS.get_version(), OS.get_processor_name(), RenderingServer.get_current_rendering_method(),
+		RenderingServer.get_current_rendering_driver_name(), DisplayServer.screen_get_refresh_rate(), DisplayServer.window_get_vsync_mode(),
+		TestLiquidParityTick.load_average()])
 
 
 func _frames(wanted: int) -> int:
@@ -299,6 +347,82 @@ static func _added(spans: Dictionary[String, PackedInt64Array], first: String, s
 	return sums
 
 
+static func _least(values: PackedInt64Array) -> int:
+	## The smallest of the values, 0 for none.
+	var least := 0
+	for i in range(values.size()):
+		if i == 0 or values[i] < least:
+			least = values[i]
+	return least
+
+
+static func _spread(values: PackedInt64Array) -> String:
+	## "mean a ms, min b ms, max c ms over n" for spans of microseconds.
+	if values.is_empty():
+		return "no sample"
+	return "mean %.3f ms, min %.3f ms, max %.3f ms over %d" % [_mean_ms(values), _ms(_least(values)), _ms(_most(values)), values.size()]
+
+
+static func _spread_of(spans: Dictionary[String, PackedInt64Array], span: String) -> String:
+	## _spread of the span of that name.
+	var values: PackedInt64Array = spans.get(span, PackedInt64Array())
+	return _spread(values)
+
+
+static func _against(values: PackedInt64Array) -> String:
+	## "mean a ms, max b ms over n: under|over the budget" for spans of
+	## microseconds read as a gate reads them: under when the mean and the
+	## max are both under BUDGET_US.
+	if values.is_empty():
+		return "no sample"
+	var mean_us := float(_sum(values)) / float(values.size())
+	var under := mean_us < float(BUDGET_US) and _most(values) < BUDGET_US
+	return "mean %.3f ms, max %.3f ms over %d: %s the budget of %.3f ms" % [mean_us / 1000.0, _ms(_most(values)), values.size(),
+		"under" if under else "over", _ms(BUDGET_US)]
+
+
+static func _by_place(values: PackedInt64Array, tick_last: bool) -> Array[PackedInt64Array]:
+	## The spans of a phase's frames, one a frame from a frame that opens a
+	## tick on, as three by the frame's place in the tick: [the tick
+	## frames', those of the frames after them, those of the four others].
+	## The tick frame is the one that holds the boundary: the tick's first,
+	## whose substeps follow the boundary, or with tick_last its last,
+	## whose substeps come before it.
+	var tick_frames := PackedInt64Array()
+	var after_frames := PackedInt64Array()
+	var others := PackedInt64Array()
+	var holds := FRAMES_PER_TICK - 1 if tick_last else 0
+	for i in range(values.size()):
+		var after := (i % FRAMES_PER_TICK - holds + FRAMES_PER_TICK) % FRAMES_PER_TICK
+		if after == 0:
+			tick_frames.append(values[i])
+		elif after == 1:
+			after_frames.append(values[i])
+		else:
+			others.append(values[i])
+	var places: Array[PackedInt64Array] = [tick_frames, after_frames, others]
+	return places
+
+
+static func _place_line(spans: Dictionary[String, PackedInt64Array], tick_last: bool) -> String:
+	## The wait before the call of a frame's two substeps by the frame's
+	## place in the tick (_by_place), each place with its share of the mean
+	## wait a frame: its waits summed, over all the phase's frames. In the
+	## probe's order the tick frame's wait is the order's (the apply was
+	## submitted in the same frame, just before); the others' are what the
+	## frame before left out, which a frame at a kept cadence does not find.
+	var waits: PackedInt64Array = spans.get("substeps_wait", PackedInt64Array())
+	if waits.is_empty():
+		return "the wait before the call by the frame's place in the tick: no sample"
+	var places := _by_place(waits, tick_last)
+	var names: PackedStringArray = ["the tick frame", "the frame after it", "the four others"]
+	var parts := PackedStringArray()
+	for k in range(places.size()):
+		parts.append("%s %s, %.3f ms of the mean wait a frame" % [names[k], _spread(places[k]), float(_sum(places[k])) / float(waits.size()) / 1000.0])
+	return "the wait before the call by the frame's place in the tick (%s): %s" % [
+		"the boundary after the tick's last substeps" if tick_last else "the boundary first, then the frame's substeps", "; ".join(parts)]
+
+
 func _load() -> String:
 	return TestLiquidParityTick.load_average()
 
@@ -402,12 +526,37 @@ func _gate(label: String, values: PackedInt64Array) -> void:
 		_ms(BUDGET_US), "PASS" if ok else "FAIL"])
 
 
+func _fill_tick(t: CellTick, seen: Dictionary) -> void:
+	## One tick of the fill back to back (the boundary, then its twelve
+	## substeps in one call), with three of the figures
+	## LiquidScenarios96.note_figures reads of a tick counted into `seen`:
+	## "waited", the spawn entries the pool refused at the apply before and
+	## the tick's build handed again; "overflow", the overflow entries of
+	## the readback the build consumed; "slow_roads", 1 when the tick's own
+	## calls made more than one read of the device (a readback built on the
+	## device is one read; more is the slow road's read of the whole
+	## state), which a dry run on the twin cannot count.
+	var gpu := _gpu(t)
+	var kept := t.bridge.waiting.size()
+	var first := t.bridge.waiting_first
+	var reads := 0 if gpu == null else gpu.device_reads()
+	t.run_tick()
+	t.run_substeps()
+	if kept > 0:
+		seen["waited"] = int(seen["waited"]) + kept - (t.bridge.readback.spawns_taken - first)
+	seen["overflow"] = int(seen["overflow"]) + t.bridge.readback.overflow.size()
+	if gpu != null and gpu.device_reads() - reads > 1:
+		seen["slow_roads"] = int(seen["slow_roads"]) + 1
+
+
 func _fill(t: CellTick) -> void:
 	## The scene (the header). Prints the ticks and the wall time the fill
 	## took, the rate handed, the live count reached, what left by the sky
 	## and, read from every tick's readback as the pour made them, the
 	## largest count of particles of one key in a cell and the largest
-	## portion (a merge slot's amount).
+	## portion (a merge slot's amount); and, counted at every tick of the
+	## fill and of the ticks after it (_fill_tick), the spawn entries that
+	## waited, the overflow entries and the readbacks by the slow road.
 	var target := (C.open_cells(t, C.RIM_ROW) / 2) * ONE
 	if _dry:
 		target = 12 * ONE
@@ -421,10 +570,10 @@ func _fill(t: CellTick) -> void:
 	var portion := 0
 	var messages := 0
 	var cut := 0
+	var seen := {"waited": 0, "overflow": 0, "slow_roads": 0}
 	var slice := Time.get_ticks_msec()
 	while filled < target and t.tick_index < FILL_LIMIT:
-		t.run_tick()
-		t.run_substeps()
+		_fill_tick(t, seen)
 		var ledger := t.bridge.ledger
 		filled += int(ledger.spigot_in.get(H.WATER, 0)) - int(ledger.sky_out.get(H.WATER, 0))
 		sky += int(ledger.sky_out.get(H.WATER, 0))
@@ -443,11 +592,16 @@ func _fill(t: CellTick) -> void:
 			slice = Time.get_ticks_msec()
 	var fill_ticks := t.tick_index
 	t.apply_inputs([_spigot(t.tick_index, false)])
-	await _unpaced(t, SETTLE_TICKS if not _dry else 4)
+	for _n in range(SETTLE_TICKS if not _dry else 4):
+		_fill_tick(t, seen)
+		await process_frame
+	_take(t)
 	var live: int = t.solver.live_count()
 	print("fill: %d ticks in %.1f s, then %d ticks with the spigot off; the world holds %d quanta of water (%d cells and %d quanta), %d of the fill's ticks handed under a cell; live %d particles; %d quanta of water left by the sky; the largest count of one key in a cell %d, the largest portion %d quanta; %d message(s) (load %s)" % [
 		fill_ticks, float(Time.get_ticks_msec() - began) / 1000.0, t.tick_index - fill_ticks, H.total_amount(t.world, H.WATER),
 		H.total_amount(t.world, H.WATER) / ONE, H.total_amount(t.world, H.WATER) % ONE, cut, live, sky, crowd, portion, messages, _load()])
+	print("fill: counted at each of those %d ticks: %d spawn entries waited and were handed again, %d overflow entries, %d readbacks by the slow road%s" % [
+		t.tick_index, int(seen["waited"]), int(seen["overflow"]), int(seen["slow_roads"]), " (the twin makes no read: not counted dry)" if _dry else ""])
 
 
 func _tick_lines(spans: Dictionary[String, PackedInt64Array]) -> void:
@@ -482,6 +636,7 @@ func _gates(t: CellTick) -> void:
 	_gate("G6 solver per frame, main thread", _added(spans, "substeps_wait", "substeps_call"))
 	_gate("G6 readback and build per tick, main thread", spans.get("build", PackedInt64Array()))
 	_frame_lines(spans)
+	print("  %s" % _place_line(spans, false))
 	_tick_lines(spans)
 	print("  (load %s)" % _load())
 	_readback_split(t)
@@ -496,6 +651,13 @@ func _readback_split(t: CellTick) -> void:
 	## what the readback packed, the read alone (the frame's read_bytes of
 	## the same words) and the unpacking alone (LiquidReadbackLayout.
 	## unpack of those bytes). The wait is what is left of the whole.
+	## These nine readbacks are built outside a tick, so each takes the
+	## flows of its two substeps (the escaped and the spigot sums it copies
+	## are cleared on the device) and hands them to no bridge: the pool's
+	## books are open after this function by whatever surfaced in those
+	## eighteen substeps. No figure of the probe depends on it, and the
+	## integers the record calls equal on the two drivers are printed
+	## before it.
 	var gpu := _gpu(t)
 	if gpu == null:
 		return
@@ -589,11 +751,19 @@ func _tick_last(t: CellTick) -> void:
 	## The other order of a tick frame: the boundary after the frame's
 	## substeps, so that the readback is called right after a frame was
 	## submitted and its first wait is that frame's device time. What the
-	## order costs the readback against the gates' phase.
+	## order costs the readback against the gates' phase, and what it
+	## leaves of the wait before a frame's call: the two figures the gates
+	## read, in this order, and the wait by the frame's place in the tick
+	## (the frame after the tick frame opens the next tick: its call finds
+	## the apply out when the engine runs it at once).
 	print("--- the boundary after a frame's substeps: %d frames ---" % _frames(FIGURE_FRAMES))
 	var spans := await _paced(t, _frames(FIGURE_FRAMES), true)
 	print("  the bridge's build (readback and build): %s; of it the wait for the frame just submitted %s, the solver's readback %s (load %s)" % [
 		_time(spans, "build"), _time(spans, "readback_wait"), _time(spans, "readback_call"), _load()])
+	print("  in this order: the call of a frame's two substeps with the wait before it %s; the readback and the build %s" % [
+		_against(_added(spans, "substeps_wait", "substeps_call")), _against(spans.get("build", PackedInt64Array()))])
+	_frame_lines(spans)
+	print("  %s" % _place_line(spans, true))
 
 
 func _burner(t: CellTick) -> void:
@@ -820,3 +990,292 @@ func _crowds() -> void:
 			count, amount, before, _time({"rest": frames.slice(1)} as Dictionary[String, PackedInt64Array], "rest"), _ms(frames[0]) if frames.size() > 0 else 0.0,
 			_time(spans, "apply_device"), _count(spans, "apply_dispatches"), gpu.live_count(), _load()])
 		gpu.cleanup()
+
+
+func _lone(top_row: int, hydrostatic: bool, skip: bool) -> LiquidSolver:
+	## A solver driven alone, with no CellTick, no bridge and none of the
+	## tick's passes, so that a frame costs the main thread the solver's
+	## calls and nothing else and the engine keeps its frames: the vessel
+	## laid full of water at rest from top_row down (LiquidScenarios96.
+	## calm_scene), the pressure at its fixed point or at 0, inside the
+	## vessel's walls (_walled), on a TimedGpuSolver put where that twin
+	## stands; in a dry run the twin itself. `skip` is the solver's
+	## skip_enabled.
+	var t := C.calm_scene(top_row, hydrostatic)
+	var twin := _walled(t)
+	twin.skip_enabled = skip
+	if _dry:
+		return twin
+	var gpu := TimedGpuSolver.new()
+	gpu.setup(t.world.width, t.world.height, t.props, t.run_seed)
+	LiquidParity.stand_at(gpu, twin)
+	gpu.take()
+	return gpu
+
+
+func _lone_top() -> int:
+	## The top row of the pool a solver driven alone is laid with: the
+	## half-full cauldron's, or in a dry run the floor row (two rows of
+	## water: the twin's substeps at this size are slow).
+	return C.FLOOR_ROW if _dry else HALF_TOP_ROW
+
+
+func _release_lone(solver: LiquidSolver) -> void:
+	## Frees the device of a solver driven alone; nothing for a twin.
+	var gpu := solver as TimedGpuSolver
+	if gpu != null:
+		gpu.cleanup()
+
+
+func _lone_boundary(solver: LiquidSolver, tick: int) -> void:
+	## The boundary of a solver driven alone: its readback, then an apply
+	## that hands nothing (no edit, no spawn request, the spigot off) at
+	## the tick `tick`. No bridge takes the readback: the flows it carries
+	## are dropped, as _readback_split's are, and no figure depends on
+	## them.
+	var none: Array[Dictionary] = []
+	solver.readback()
+	solver.apply(LiquidEdits.new(), none, CellTick.spigot_off(), tick)
+
+
+func _lone_split(gpu: TimedGpuSolver) -> void:
+	## The two parts of the readback that are the main thread's alone,
+	## timed as _readback_split times them, the device idle: the read of
+	## the readback buffer ("split_read": LiquidGpuFrame.read_bytes of the
+	## words a readback reads) and the unpacking of those bytes
+	## ("split_unpack": LiquidReadbackLayout.unpack). The buffer holds what
+	## the tick's readback packed; a read costs what its size costs.
+	var frame: LiquidGpuFrame = gpu.get(LiquidParity.SOLVER_FRAME)
+	var words := LiquidReadbackLayout.read_words(frame.grid_cells())
+	var began := Time.get_ticks_usec()
+	var bytes := frame.read_bytes(LiquidGpuFrame.READBACK, words)
+	var got := Time.get_ticks_usec()
+	LiquidReadbackLayout.unpack(bytes, frame.grid_width(), frame.grid_height(), frame.particle_slots())
+	_note("split_read", got - began)
+	_note("split_unpack", Time.get_ticks_usec() - got)
+
+
+func _lone_frame(solver: LiquidSolver, frame: int, tick_last: bool, at_once: bool, split: bool) -> void:
+	## One frame of the game for a solver driven alone, frame `frame` of
+	## its row: the frame's two substeps, and in the tick frame the
+	## boundary (_lone_boundary), before them in the tick's first frame or,
+	## with tick_last, after them in its last. With at_once the wait for
+	## what a call submitted is taken, and timed, right after the call
+	## (TimedGpuSolver.wait_after), but for the tick frame's substeps,
+	## whose wait is left to the frame after: a tick frame that held the
+	## readback, the apply and both waits would near a frame's 16.7 ms on
+	## the main thread, and a frame that overruns is one the engine does
+	## not keep. Without at_once the calls return as the game's do, their
+	## work out, and a wait falls where the frame's gate takes it. With
+	## `split` and at_once, the tick's second frame ends with the
+	## readback's two parts timed alone (_lone_split), the device idle
+	## after that frame's own wait; nothing in a dry run.
+	var gpu := solver as TimedGpuSolver
+	var slot := frame % FRAMES_PER_TICK
+	var holds := slot == (FRAMES_PER_TICK - 1 if tick_last else 0)
+	var tick := frame / FRAMES_PER_TICK + 1
+	if gpu != null:
+		gpu.wait_after = at_once
+	if holds and not tick_last:
+		_lone_boundary(solver, tick)
+	if gpu != null:
+		gpu.wait_after = at_once and not holds
+	solver.run_substeps(slot * SUBSTEPS_PER_FRAME, SUBSTEPS_PER_FRAME)
+	if gpu != null:
+		gpu.wait_after = at_once
+	if holds and tick_last:
+		_lone_boundary(solver, tick)
+	if split and at_once and gpu != null and slot == 1:
+		_lone_split(gpu)
+
+
+func _lone_row(solver: LiquidSolver, warm: int, frames: int, cadence: int, gap_us: int, tick_last: bool, at_once: bool,
+		split: bool) -> Dictionary[String, PackedInt64Array]:
+	## A row of a solver driven alone: `warm` frames that are not kept,
+	## then `frames` frames (_lone_frame), both whole ticks, at the
+	## cadence: BY_ENGINE, each frame an engine physics frame, awaited;
+	## BACK_TO_BACK, the frames one after the other with nothing between;
+	## ASLEEP and BUSY, a frame begun gap_us after the one before began,
+	## the main thread asleep or kept busy until then, and no engine frame
+	## between two. An asleep row sleeps once a gap, so that nothing wakes
+	## the thread in it; the system wakes a sleeper late (by a fifth of
+	## the sleep asked and more, headless), so each sleep is asked shorter
+	## by the mean of how late the sleeps before it woke, and the gap the
+	## row kept is printed, not the gap asked. Returns the spans of the
+	## frames kept: the solver's, the probe's "frame", the frame whole on
+	## the main thread, and "frame_gap", the time from the start of the
+	## frame before to the frame's own; and, one value each, what tells
+	## how the engine paced the row: "engine_frames", the process frames
+	## the engine ran from the first frame kept to the last (none in a row
+	## that awaits no engine frame), and "window_draws" and
+	## "window_focused", 1 when at the row's end the window could draw and
+	## had the focus (an engine whose window cannot draw is paced by a
+	## sleep, not by the display).
+	var gpu := solver as TimedGpuSolver
+	var last := 0
+	var late := 0
+	var engine_from := 0
+	_spans = {}
+	for frame in range(warm + frames):
+		if cadence == BY_ENGINE:
+			await physics_frame
+		var began := Time.get_ticks_usec()
+		if frame == warm:
+			_spans = {}
+			engine_from = Engine.get_process_frames()
+			if gpu != null:
+				gpu.take()
+		if frame >= warm and last > 0:
+			_note("frame_gap", began - last)
+		last = began
+		_lone_frame(solver, frame, tick_last, at_once, split)
+		_note("frame", Time.get_ticks_usec() - began)
+		if cadence == ASLEEP:
+			var left := gap_us - (Time.get_ticks_usec() - began) - late
+			if left > 0:
+				var slept_from := Time.get_ticks_usec()
+				OS.delay_usec(left)
+				late = (late + maxi(0, Time.get_ticks_usec() - slept_from - left)) / 2
+		elif cadence == BUSY:
+			while Time.get_ticks_usec() - began < gap_us:
+				pass
+	_note("engine_frames", Engine.get_process_frames() - engine_from)
+	_note("window_draws", 1 if DisplayServer.window_can_draw() else 0)
+	_note("window_focused", 1 if DisplayServer.window_is_focused() else 0)
+	var spans := _spans
+	_spans = {}
+	if gpu != null:
+		spans.merge(gpu.take())
+	return spans
+
+
+func _gap_line(spans: Dictionary[String, PackedInt64Array]) -> String:
+	## The line every row of a solver driven alone begins with: the gap
+	## between two frames' starts, the frames the engine did not keep, and
+	## how the engine paced the row (_lone_row).
+	var gaps: PackedInt64Array = spans.get("frame_gap", PackedInt64Array())
+	return "the gap between two frames' starts %s; frames begun under %.1f ms after the one before: %d of %d; the engine ran %d process frame(s) meanwhile (at the end the window can draw: %s, has the focus: %s)" % [
+		_spread(gaps), _ms(FRAME_CATCH_UP_US), _catch_ups(spans), gaps.size(), _sum(spans.get("engine_frames", PackedInt64Array())),
+		"yes" if _sum(spans.get("window_draws", PackedInt64Array())) > 0 else "no",
+		"yes" if _sum(spans.get("window_focused", PackedInt64Array())) > 0 else "no"]
+
+
+func _kept_lines(label: String, spans: Dictionary[String, PackedInt64Array], solver: LiquidSolver) -> void:
+	## The lines of one row of `kept`.
+	print("--- %s" % label)
+	print("  %s" % _gap_line(spans))
+	print("  a frame's two substeps: the call on the main thread %s; the device's time %s; dispatches a call %s" % [_spread_of(spans, "substeps_call"),
+		_spread_of(spans, "substeps_device"), _count(spans, "substeps_dispatches")])
+	print("  a built readback, the device idle before it: %s (%s read(s)); the read alone %s; the unpacking alone %s" % [_spread_of(spans, "readback_call"),
+		_count(spans, "readback_reads"), _spread_of(spans, "split_read"), _spread_of(spans, "split_unpack")])
+	print("  an apply that hands nothing: the call %s; the device's time %s; dispatches %s" % [_spread_of(spans, "apply_call"),
+		_spread_of(spans, "apply_device"), _count(spans, "apply_dispatches")])
+	print("  the frame whole on the main thread %s; substeps the device ran %d and slept through %d, readbacks built %d (load %s)" % [_spread_of(spans, "frame"),
+		solver.substeps_run(), solver.substeps_skipped(), solver.readbacks_run(), _load()])
+
+
+func _kept() -> void:
+	## The solver's own cost against the idle gap between two frames: one
+	## state and the same work every frame, at the cadence the engine keeps
+	## and back to back beside it. The state: the cauldron half full laid
+	## at rest with its pressure at the fixed point (rows 38 to 70, 19_016
+	## particles; scenario 3's pool) inside the vessel's walls, the
+	## solver's skip off, so that every substep runs whole on a state it
+	## maps to itself: a frame's two substeps are the same dispatches over
+	## the same words in every frame of every row. Every sixth frame holds
+	## the boundary first: a readback, built (the substeps were counted as
+	## run), then an apply that hands nothing and is dispatched; and the
+	## frame after it ends with the read alone and the unpacking alone of
+	## the buffer the readback left (_lone_split). The wait for what a call
+	## submitted is taken, and timed, right after the call (_lone_frame),
+	## so that the figures are apart: the call on the main thread, the
+	## device's time for it, the readback with the device idle before it.
+	## The rows (_lone_row), each on a solver of its own after
+	## KEPT_WARM frames that are not kept: one engine physics frame a
+	## frame; the frames back to back, as the engine runs them while it
+	## catches up; a frame every GAPS_US with the main thread asleep
+	## between two; a frame of the game apart with the main thread kept
+	## busy between two; then the first two again, to see that the order of
+	## the rows did not make the difference. The asleep and the busy rows
+	## have no engine frame between two frames: against the engine's row
+	## they tell the gap from what the engine does in it, and against each
+	## other the main thread's idleness from the device's. In a dry run the
+	## skip is left on and the twin sleeps through the substeps (a twin's
+	## substep at this size takes a fifth of a second).
+	var frames := _frames(KEPT_FRAMES)
+	var warm := _frames(KEPT_WARM)
+	print("--- kept: the solver alone, one state and the same work a frame, against the idle gap: %d frames a row after %d of warm-up ---" % [frames, warm])
+	var rows: Array[Array] = [["one engine physics frame a frame (the cadence the engine keeps)", BY_ENGINE, 0],
+		["the frames back to back (the engine catching up)", BACK_TO_BACK, 0]]
+	for gap in GAPS_US:
+		rows.append(["a frame every %.1f ms, the main thread asleep between two, no engine frame" % _ms(gap), ASLEEP, gap])
+	rows.append(["a frame every %.1f ms, the main thread kept busy between two, no engine frame" % _ms(GAPS_US[GAPS_US.size() - 1]), BUSY,
+		GAPS_US[GAPS_US.size() - 1]])
+	rows.append(["one engine physics frame a frame, again", BY_ENGINE, 0])
+	rows.append(["the frames back to back, again", BACK_TO_BACK, 0])
+	for row in rows:
+		await process_frame
+		var solver := _lone(_lone_top(), true, _dry)
+		var cadence: int = row[1]
+		var gap: int = row[2]
+		var spans := await _lone_row(solver, warm, frames, cadence, gap, false, true, true)
+		var label: String = row[0]
+		_kept_lines(label, spans, solver)
+		_release_lone(solver)
+
+
+func _place_lines(label: String, spans: Dictionary[String, PackedInt64Array], solver: LiquidSolver, tick_last: bool, at_once: bool) -> void:
+	## The lines of one row of `place`.
+	print("--- %s" % label)
+	print("  %s" % _gap_line(spans))
+	if at_once:
+		print("  the device's time: for a frame's two substeps %s; for an apply that hands nothing %s" % [_spread_of(spans, "substeps_device"),
+			_spread_of(spans, "apply_device")])
+	else:
+		print("  %s" % _place_line(spans, tick_last))
+		print("  against G6's budgets, the solver alone: the call of a frame's two substeps with the wait before it %s; the readback with the wait before it %s (the bridge's build is not run)" % [
+			_against(_added(spans, "substeps_wait", "substeps_call")), _against(_added(spans, "readback_wait", "readback_call"))])
+	print("  every frame: the wait before the call %s; the call %s; dispatches a call %s" % [_spread_of(spans, "substeps_wait"),
+		_spread_of(spans, "substeps_call"), _count(spans, "substeps_dispatches")])
+	print("  the boundary: the wait before the readback %s; the readback %s (%s read(s)); the apply's call %s, its dispatches %s" % [
+		_spread_of(spans, "readback_wait"), _spread_of(spans, "readback_call"), _count(spans, "readback_reads"), _spread_of(spans, "apply_call"),
+		_count(spans, "apply_dispatches")])
+	print("  the frame whole on the main thread %s; live %d particles at the end, substeps the device ran %d and slept through %d (load %s)" % [
+		_spread_of(spans, "frame"), solver.live_count(), solver.substeps_run(), solver.substeps_skipped(), _load()])
+
+
+func _place() -> void:
+	## The wait before the call of a frame's two substeps by the frame's
+	## place in the tick, for a solver driven alone, in the two orders of a
+	## tick frame, at the cadence the engine keeps and back to back beside
+	## it. The state: the cauldron half full laid with its pressure at 0
+	## (19_016 particles: at this depth such a pool is no calm start, it
+	## moves through the whole row) inside the vessel's walls, the skip on
+	## as in the game; the apply hands nothing. Three rows a cadence, each
+	## on a solver of its own after PLACE_WARM frames that are not kept:
+	## the probe's order, the boundary first and then the tick frame's
+	## substeps, whose call finds the apply just submitted; the other
+	## order, the boundary after the tick's last substeps, where the
+	## readback finds that frame's substeps just submitted; and the
+	## probe's order with the wait taken right after each call, for the
+	## device's time of a frame's substeps and of the apply in this scene,
+	## which the waits of the first two rows are read against. The calls
+	## of the first two rows return as the game's do, with their work out.
+	var frames := _frames(PLACE_FRAMES)
+	var warm := _frames(PLACE_WARM)
+	print("--- place: the solver alone, the wait by the frame's place in the tick in both orders of a tick frame: %d frames a row after %d of warm-up ---" % [
+		frames, warm])
+	var cadences: Array[Array] = [["one engine physics frame a frame", BY_ENGINE], ["the frames back to back", BACK_TO_BACK]]
+	var orders: Array[Array] = [["the boundary (readback, apply) first, then the tick frame's substeps", false, false],
+		["the boundary after the tick's last substeps", true, false],
+		["the boundary first, the wait taken right after each call (the device's time)", false, true]]
+	for pace in cadences:
+		for order in orders:
+			await process_frame
+			var solver := _lone(_lone_top(), false, true)
+			var cadence: int = pace[1]
+			var tick_last: bool = order[1]
+			var at_once: bool = order[2]
+			var spans := await _lone_row(solver, warm, frames, cadence, 0, tick_last, at_once, false)
+			_place_lines("%s; %s" % [pace[0], order[0]], spans, solver, tick_last, at_once)
+			_release_lone(solver)
