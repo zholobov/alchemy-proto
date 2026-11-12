@@ -362,35 +362,33 @@ static func _test_states_twin_values() -> Dictionary:
 
 
 static func _test_pack_is_the_twins_merge() -> Dictionary:
-	## The order-free form of the readback, as LiquidReadbackPack writes
-	## it out pass by pass (the clear, the two claims by a minimum over
-	## the particle index, the scatter, the compaction, the velocity
-	## field, the rows' counts and the escaped list with the header), is
-	## the twin's: on every state the buffer holds whole, unpack(the
-	## buffer) equals LiqMerge.run in every field, and the state the form
-	## leaves equals the twin's after LiquidState.clear_escaped, array for
-	## array, the merge's scratch included. What this holds is the form
-	## and not the stages (Task 21a's fix round 1, the review's M6): the
-	## fixture is a second transcription by hand of what the GLSL does,
-	## without the GLSL's holds of an index, and nothing but the windowed
-	## parity ties a stage's text to it; a change of a stage that is not
-	## repeated in the fixture leaves this test as it was. The states: the
-	## twelve whole cases of LiquidReadbackStates, the parity's crowded
-	## state, and its
-	## gas pocket after two substeps of the twin (bubbles have left
-	## through the surface: escaped sums the substeps made, and faces
-	## stage 12 left). Each is run twice, the invocations of every pass in
-	## index order and from the last to the first: the result is the same
-	## (exact S1), which is what lets a dispatch stand for the twin's
-	## loop. The count of spawn entries taken and the driver's words ride
-	## through as given, 3 and DRIVER. And the crowded cell's alive
-	## particles are all accounted for: 4_096 less the 81 dead ones (n %
-	## 50 == 49, from 49 to 4_049) is 4_015, the scratch's counts and the
-	## logged particles together. Break: judge a particle on the claims of
-	## the particles before it in the pass's own order, take the first id
-	## from the lowest-index particle of the key whether it carries one or
-	## not, or let the second claim go to a particle that brings two new
-	## ids.
+	## The order-free form of the readback, as LiquidReadbackPack writes it
+	## out pass by pass (the clear, the two claims by a minimum over the
+	## particle index, the scatter, the compaction, the velocity field, the
+	## rows' counts and the escaped list with the header), is the twin's:
+	## on every state the buffer holds whole, unpack(the buffer) equals
+	## LiqMerge.run in every field, and the state the form leaves equals
+	## the twin's after LiquidState.clear_escaped, array for array, the
+	## merge's scratch included. What this holds is the form and not the
+	## stages (Task 21a's fix round 1, the review's M6): the fixture is a
+	## second transcription by hand of what the GLSL does, without the
+	## GLSL's holds of an index, and nothing but the windowed parity ties a
+	## stage's text to it; a change of a stage that is not repeated in the
+	## fixture leaves this test as it was. The states: the twelve whole
+	## cases of LiquidReadbackStates, the parity's crowded state, and its
+	## gas pocket after two substeps of the twin (bubbles have left through
+	## the surface: escaped sums the substeps made, and faces stage 12
+	## left). Each is run twice, the invocations of every pass in index
+	## order and from the last to the first: the result is the same (exact
+	## S1), which is what lets a dispatch stand for the twin's loop. The
+	## count of spawn entries taken and the driver's words ride through as
+	## given, 3 and DRIVER. And the crowded cell's alive particles are all
+	## accounted for: 4_096 less the 81 dead ones (n % 50 == 49, from 49 to
+	## 4_049) is 4_015, the scratch's counts and the logged particles
+	## together. Break: judge a particle on the claims of the particles
+	## before it in the pass's own order, take the first id from the
+	## lowest-index particle of the key whether it carries one or not, or
+	## let the second claim go to a particle that brings two new ids.
 	var states: Array[Dictionary] = []
 	for row in LiquidReadbackStates.cases():
 		var case_name: String = row["name"]

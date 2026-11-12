@@ -610,12 +610,12 @@ func read_bytes(buffer_name: String, words: int) -> PackedByteArray:
 func record(row: Array, blocks: Array[PackedByteArray], covered: int) -> void:
 	## Records one dispatch, a row of LiquidDispatchPlan.dispatches_of, as
 	## a compute list of its own: the stage file's pipeline, its uniform
-	## set, the declared one or the exchanged one as the row says, the
-	## push block of the row's part among its substep's blocks (blocks_of),
-	## and the groups of what the row covers, the particle slots being
-	## `covered`, the count the blocks were made with. The
-	## gate: a submit that is still out is waited for first (the device
-	## takes no dispatch between a submit and its wait).
+	## set, the declared one or the exchanged one as the row says, the push
+	## block of the row's part among its substep's blocks (blocks_of), and
+	## the groups of what the row covers, the particle slots being
+	## `covered`, the count the blocks were made with. The gate: a submit
+	## that is still out is waited for first (the device takes no dispatch
+	## between a submit and its wait).
 	settle()
 	var file_name: String = row[0]
 	var part: int = row[1]

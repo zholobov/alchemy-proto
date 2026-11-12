@@ -164,37 +164,35 @@ extends LiquidSolver
 ## readback is what reports the fault.
 ##
 ## The held readback (R31; LiquidReadbackHold). The twin hands the
-## readback it holds back, its flows emptied and its live count
-## refreshed, when nothing can have changed the merge since it was
-## built, and counts no readback. Here the same rule is read twice.
-## Before the device is touched: when the solver knows itself asleep, not
-## woken, the spigot off, with no edit applied and no call recorded since
-## the held readback was built, it is handed back with no dispatch and
-## no read, so an asleep solver costs the boundary nothing. And after
-## the read, on the driver's words the buffer brought: when the device's
-## count of substeps run is the count it had when the held readback was
-## built and the words say asleep and not woken, the twin would have
-## held, and the held one is handed back and none counted. The stages
-## then ran on a state no counted substep changed, and they cleared sums
-## that were clear: only a substep the turn counts makes sums, the
-## escaped ones in its stage 15 and the spigot's in its spigot stage. A
-## stage that makes sums, run alone by the harness (liq_surface,
-## liq_spigot), is no counted substep: its sums would be cleared on the
-## device and kept by the twin, which held, so the harness reads back
-## after such a stage only where it builds. The read that held also
-## clears the hold's mark of a recorded call (LiquidReadbackHold.
-## read_held), so the readbacks after it cost nothing again, and a live
-## count the solver held below the device's is taken, with its error,
-## before the held readback is handed back.
-## readbacks_run counts the readbacks built, the twin's count. What an
-## apply leaves for the next readback, the edit mark (R29: an edit, a
-## merge or a split) and the count of spawn entries it took (R108: a
-## word of the buffer's header, which the apply's spawn stage will
-## store), reaches the solver through stand_boundary until plan Task 21b
-## builds the apply; an upload replaces the state and so marks an edit,
-## and a load drops the held readback as the twin's does. The count of
-## spawn entries taken is in the save (R108): save reads the device's
-## word and load writes it.
+## readback it holds back, its flows emptied and its live count refreshed,
+## when nothing can have changed the merge since it was built, and counts
+## no readback. Here the same rule is read twice. Before the device is
+## touched: when the solver knows itself asleep, not woken, the spigot
+## off, with no edit applied and no call recorded since the held readback
+## was built, it is handed back with no dispatch and no read, so an asleep
+## solver costs the boundary nothing. And after the read, on the driver's
+## words the buffer brought: when the device's count of substeps run is
+## the count it had when the held readback was built and the words say
+## asleep and not woken, the twin would have held, and the held one is
+## handed back and none counted. The stages then ran on a state no counted
+## substep changed, and they cleared sums that were clear: only a substep
+## the turn counts makes sums, the escaped ones in its stage 15 and the
+## spigot's in its spigot stage. A stage that makes sums, run alone by the
+## harness (liq_surface, liq_spigot), is no counted substep: its sums
+## would be cleared on the device and kept by the twin, which held, so the
+## harness reads back after such a stage only where it builds. The read
+## that held also clears the hold's mark of a recorded call
+## (LiquidReadbackHold. read_held), so the readbacks after it cost nothing
+## again, and a live count the solver held below the device's is taken,
+## with its error, before the held readback is handed back. readbacks_run
+## counts the readbacks built, the twin's count. What an apply leaves for
+## the next readback, the edit mark (R29: an edit, a merge or a split) and
+## the count of spawn entries it took (R108: a word of the buffer's
+## header, which the apply's spawn stage will store), reaches the solver
+## through stand_boundary until plan Task 21b builds the apply; an upload
+## replaces the state and so marks an edit, and a load drops the held
+## readback as the twin's does. The count of spawn entries taken is in the
+## save (R108): save reads the device's word and load writes it.
 ##
 ## set_obstacles uploads the mask when it differs from the one the device
 ## holds and wakes the solver then (design 6.4, 6.8: the twin's rule; the
@@ -582,23 +580,22 @@ func readback() -> BridgeReadback:
 	## two paragraphs): the held one, its flows emptied and its live count
 	## and its count of spawn entries refreshed (R31), when nothing can
 	## have changed the merge since it was built, with no dispatch and no
-	## read when the CPU knows that, else after the read; else one built
-	## on the device, the eight dispatches of the plan submitted once and
-	## the readback buffer read with one call after one wait, counted and
-	## held. A readback the buffer does not hold whole is built by the
-	## slow road (_readback_slowly). The live count the buffer brings
-	## becomes the solver's (design 5: the CPU knows the live count from
-	## the readback): the dispatches cover the slots the solver counts,
-	## and a count above the device's, a cover, is brought down to it
-	## here; one below it is the slow road's to mend, with its error, or,
-	## when the readback holds, taken with its error before the held one is
-	## handed back (_take_short_count).
-	## null without a device, on a state out of the stages' range (an
-	## error, as for a stage) and when the device fails a read. A read the
-	## device fails after the dispatches loses the tick's flows: the
-	## escaped and the spigot sums were cleared by the invocations that
-	## copied them, which is the price of taking no second wait; a device
-	## that fails a read is lost in any case.
+	## read when the CPU knows that, else after the read; else one built on
+	## the device, the eight dispatches of the plan submitted once and the
+	## readback buffer read with one call after one wait, counted and held.
+	## A readback the buffer does not hold whole is built by the slow road
+	## (_readback_slowly). The live count the buffer brings becomes the
+	## solver's (design 5: the CPU knows the live count from the readback):
+	## the dispatches cover the slots the solver counts, and a count above
+	## the device's, a cover, is brought down to it here; one below it is
+	## the slow road's to mend, with its error, or, when the readback
+	## holds, taken with its error before the held one is handed back
+	## (_take_short_count). null without a device, on a state out of the
+	## stages' range (an error, as for a stage) and when the device fails a
+	## read. A read the device fails after the dispatches loses the tick's
+	## flows: the escaped and the spigot sums were cleared by the
+	## invocations that copied them, which is the price of taking no second
+	## wait; a device that fails a read is lost in any case.
 	if not _frame.available():
 		return null
 	if _refuses_stages("readback"):

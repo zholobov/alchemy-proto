@@ -7,19 +7,18 @@ extends RefCounted
 ## and leave in the state, pass by pass and helper by helper under the
 ## GLSL's names (liquid_readback.glslinc), so that the order-free
 ## formulation the stages are written in can be held to the twin's merge
-## without a device. It holds the form and not the stages (Task 21a's
-## fix round 1, the review's M6): it is a second transcription by hand,
-## it lacks the holds the GLSL puts on an index it forms from a buffer
-## word (merge_entry's clamps, the claims' clamp, the reserved entry's
-## range), and nothing but the windowed parity ties a stage's text to
-## it, so a change of a stage wants the same change here. Not a test and
-## not the solver's code: no test_
-## prefix, and nothing in src reads it. tests/unit/test_liquid_readback.gd
-## holds unpack(run(s)) to LiqMerge.run(s) with
-## LiquidState.clear_escaped, field for field and array for array, on
-## states laid for each law (LiquidReadbackStates); the windowed parity
-## (test_liquid_parity_readback.gd) holds the device to the twin on the
-## same states and more.
+## without a device. It holds the form and not the stages (Task 21a's fix
+## round 1, the review's M6): it is a second transcription by hand, it
+## lacks the holds the GLSL puts on an index it forms from a buffer word
+## (merge_entry's clamps, the claims' clamp, the reserved entry's range),
+## and nothing but the windowed parity ties a stage's text to it, so a
+## change of a stage wants the same change here. Not a test and not the
+## solver's code: no test_ prefix, and nothing in src reads it.
+## tests/unit/test_liquid_readback.gd holds unpack(run(s)) to
+## LiqMerge.run(s) with LiquidState.clear_escaped, field for field and
+## array for array, on states laid for each law (LiquidReadbackStates);
+## the windowed parity (test_liquid_parity_readback.gd) holds the device
+## to the twin on the same states and more.
 ##
 ## The formulation, where it is not the twin's line for line:
 ##   - the scatter. The twin walks the particles in index order and an

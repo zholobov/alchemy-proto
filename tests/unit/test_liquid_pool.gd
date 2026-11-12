@@ -657,13 +657,13 @@ static func _test_pool_refusal_hashed_and_repeats() -> Dictionary:
 	## first entry's cell, substance, kind, amount and energy raised by 1
 	## in turn, and waiting_first raised by 1, gives a hash that is not
 	## tick 0's, and the six are six different hashes. A bridge with
-	## nothing waiting folds nothing: the hash
-	## of a tick whose pool is not near its bound is the world's folded
-	## with the solver's, as it was (the scene's own tick 2, where nothing
-	## waits, hashes as that fold). Break: leave the waiting list out of
-	## the hash (two states that differ in what waits hash alike), leave
-	## one of an entry's five words or waiting_first out of the fold, or
-	## fold a count for an empty list (every golden hash moves).
+	## nothing waiting folds nothing: the hash of a tick whose pool is not
+	## near its bound is the world's folded with the solver's, as it was
+	## (the scene's own tick 2, where nothing waits, hashes as that fold).
+	## Break: leave the waiting list out of the hash (two states that
+	## differ in what waits hash alike), leave one of an entry's five words
+	## or waiting_first out of the fold, or fold a count for an empty list
+	## (every golden hash moves).
 	var first := _refusal_scene()
 	var second := _refusal_scene()
 	var hashes: Array[int] = []
@@ -705,20 +705,20 @@ static func _test_pool_held_readback_reports_the_last_apply() -> Dictionary:
 	## on a readback the solver holds too (rulings R108 and R31). This is
 	## the readback's contract, and what the test holds: the bridge reads
 	## the count only while something waits (LiquidBridge.
-	## _hand_refused_again), and a held readback handed back with the
-	## count it was built with would name the tail of an apply that is no
-	## longer the last. A twin on the 4x4 ring with one water particle of
-	## 2000 at rest on the floor of cell 9. The last apply is made to have
-	## taken three entries by the solver's own road for it, a save loaded
-	## with the count at 3 (the scene has no room to take three and rest):
-	## the load leaves the solver awake, the first substep of the tick
-	## runs and leaves it asleep, and the other eleven are skipped. The
-	## readback is built and reports 3, one readback counted. Then an
-	## apply that hands no spawn,
-	## no edit and the spigot off: it takes 0 entries and wakes nothing, so
-	## the next readback is the held one, the same object, none counted,
-	## and it reports 0. Break: leave the count on the held readback as it
-	## was built (3: the bridge would hand a tail again that was taken).
+	## _hand_refused_again), and a held readback handed back with the count
+	## it was built with would name the tail of an apply that is no longer
+	## the last. A twin on the 4x4 ring with one water particle of 2000 at
+	## rest on the floor of cell 9. The last apply is made to have taken
+	## three entries by the solver's own road for it, a save loaded with
+	## the count at 3 (the scene has no room to take three and rest): the
+	## load leaves the solver awake, the first substep of the tick runs and
+	## leaves it asleep, and the other eleven are skipped. The readback is
+	## built and reports 3, one readback counted. Then an apply that hands
+	## no spawn, no edit and the spigot off: it takes 0 entries and wakes
+	## nothing, so the next readback is the held one, the same object, none
+	## counted, and it reports 0. Break: leave the count on the held
+	## readback as it was built (3: the bridge would hand a tail again that
+	## was taken).
 	var solver := LiquidTwinSolver.new()
 	solver.setup(4, 4, L.props(), 42)
 	solver.set_obstacles(_world().mask)
