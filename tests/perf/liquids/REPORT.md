@@ -3513,6 +3513,19 @@ that make it, with its reproduction as a probe (`tests/perf/liquids/eruption_pro
 and every clause recorded as unmet has a guard in the test. No law and no code line of
 `src/` changed for it either, and no pinned hash moved.
 
+Fix round 2 (2026-11-12, after the re-review of fix round 1; ruling R144) restated it once
+more where a conclusion about the kept regime was carried by frames that were not in it.
+The probe now counts the frames the engine did not keep by what makes them so (run at once
+behind the frame before, or begun early), by the frame's place in the tick, and gives gate
+1's figure apart for the frames the engine kept; the two phases of the solver alone were
+run again on both drivers for it. With the boundary last the solver alone is under gate
+1's budget in the frames the engine kept, and "over both budgets in both orders" is
+withdrawn for it; the wait of the frame after the tick frame is the catch-up's, made by a
+tick frame longer than the display's interval. The eruption's probe prints the cell's type
+(its row with an eighth of air is no `FLUID` cell), and the guard of `fill_10`'s "within
+50 ticks" takes a pin of -1 for what it is. No law and no line of `src/` changed for it,
+and no pin moved.
+
 ### Environment
 
 | Item | Value |
@@ -3522,8 +3535,8 @@ and every clause recorded as unmet has a guard in the test. No law and no code l
 | Metal | Metal 4.0, Forward+, device `Apple M5 Max (Apple9)` |
 | Vulkan | Vulkan 1.2.283 through MoltenVK (`--rendering-driver vulkan`), the same GPU |
 | Substances | the unit fixture `CellTestHelpers.make_props` |
-| Display | 120 Hz, vsync on (the probe's own line; fix round 1) |
-| Date | 2026-11-11; fix round 1 on 2026-11-12 |
+| Display | 120 Hz, vsync on (the probe's own line; fix rounds 1 and 2) |
+| Date | 2026-11-11; fix rounds 1 and 2 on 2026-11-12 |
 
 Commands (each opens a window, but the last):
 
@@ -3551,6 +3564,12 @@ are not of record, because another session's Godot processes ran beside them:
 `fix1-w1-probe-only-metal.log` (the two new phases alone, in their first form, beside
 headless runs), `fix1-w2-probe-metal.log` and `fix1-w3-probe-vulkan.log` (the probe
 whole, beside windowed runs).
+Fix round 2's begin `fix2-`: `fix2-w2-probe-metal.log` and `fix2-w1-probe-vulkan.log` (the
+two phases of the solver alone, `-- --only=kept,place`, with the frames the engine did not
+keep; each run alone on the machine under the lock of ruling R146, with
+`fix2-w2-beside.log` and `fix2-w1-beside.log`, which list every Godot process every 5
+seconds: none but the probe's own), `fix2-eruption-probe.log` (the probe with the cell's
+type) and `fix2-red.log` (the guard of "within 50 ticks" and a pin of -1).
 
 ### The scenarios: method
 
@@ -3596,8 +3615,9 @@ clauses a judge labels UNMET (the rest, the sleep and the flat top of `fill`; "w
 ticks" and the flat top of `fill_10`; the rest and the layering of `laid_scaled` and of
 `poured`) is pinned by replay and has a guard on its pin (`stale_unmet`): a pin that
 would say the clause is met fails the scene, a flat top being read against the open
-width of the pinned row. At 96x72, where the stream falls 57 rows and lands at eight
-cells a tick:
+width of the pinned row, and "within 50 ticks" on a pin that names a hash point at rest
+(a pin of -1, no rest at all, is not met and gives no line: fix round 2, `fix2-red.log`).
+At 96x72, where the stream falls 57 rows and lands at eight cells a tick:
 
 - **Scenario 1, rest and flat top: unmet at the three amounts tried** (the plan's rule: the
   16x12 scene scaled and two more, no hunting).
@@ -3696,14 +3716,23 @@ homed here (headless on the twin, under two seconds, no line of `src/` changed):
 vessel of 5 by 6 cells, six cells of one liquid laid full and run to rest so that the
 pressure is the solver's own, six of the eight particles of the floor row's middle
 cell taken out and one gas particle of air put in, then one substep by the twin's own
-`run_substeps` (`fix1-eruption-probe.log`):
+`run_substeps` (`fix2-eruption-probe.log`; the row prints the cell's type since fix round
+2, the other integers are those of `fix1-eruption-probe.log`):
 
-| the cell (2, 4) after the swap | dominant substance, `rho`, `inv_rho` | the largest speed of a particle after one substep | particles at the cap, 655_360 |
-| --- | --- | --- | --- |
-| a quarter of water and an eighth of air | water, 699_469, 98_245 | 3180 | 0 of 43 |
-| a quarter of water and a quarter of air | air, 1258, 54_625_975 | 264_397 | 0 of 43 |
-| a quarter of mercury and an eighth of air | mercury, 9_437_602, 7281 | 3246 | 0 of 43 |
-| a quarter of mercury and a quarter of air | air, 1258, 54_625_975 | 655_360 | 17 of 43 |
+| the cell (2, 4) after the swap | the cell's type as stage 3 wrote it (its fill; `FLUID` from 524_288) | dominant substance, `rho`, `inv_rho` | the largest speed of a particle after one substep | particles at the cap, 655_360 |
+| --- | --- | --- | --- | --- |
+| a quarter of water and an eighth of air | `AIR`, not `FLUID` (393_216) | water, 699_469, 98_245 | 3180 | 0 of 43 |
+| a quarter of water and a quarter of air | `FLUID` (524_288) | air, 1258, 54_625_975 | 264_397 | 0 of 43 |
+| a quarter of mercury and an eighth of air | `AIR`, not `FLUID` (393_216) | mercury, 9_437_602, 7281 | 3246 | 0 of 43 |
+| a quarter of mercury and a quarter of air | `FLUID` (524_288) | air, 1258, 54_625_975 | 655_360 | 17 of 43 |
+
+The two rows with an eighth of air are a control of the swap and not of the ranking alone:
+their cell holds three eighths, under the half cell that types a cell `FLUID`, so stage 3
+types it `AIR` and the solve does not treat it as fluid. Between such a row and its case
+two things change, the ranking and the cell's type (a quarter of water with no bubble,
+typed `AIR` as well, gives the same 3180: `twin/fix1-eruption-smallest.log`, row 4). The
+control that changes the ranking alone is the last row of the next table: three eighths of
+water beside the quarter of air, the cell `FLUID` as in the case and water first.
 
 Which law is needed was read by the review with one word replaced between two stages
 of the twin's stage list run by hand (a diagnosis, not a proposal:
@@ -3716,7 +3745,7 @@ of the twin's stage list run by hand (a diagnosis, not a proposal:
 | stage 7's pull taken out of the cell's divergence (ruling R26) | the same | [6441, 5399, 5399, 5374] | -434_788, 434_788, -441_943 | 264_721 |
 | the cell's mass summed at each particle's own density (ruling R24's medium density not used) | 524_916, 130_915 | [-5714, -2857, -2857, -2726] | 4282, -4282, 7754 | 6678 |
 | the cell's medium named by its liquids alone (ruling R23's ranking without the gas) | 524_916, 130_915 | [-5714, -2857, -2857, -2726] | 4282, -4282, 7754 | 6678 |
-| control: three eighths of water beside the quarter of air (water the larger sum) | 629_648, 109_139 | [-3036, -583, -583, -1206] | 3269, -3269, 5714 | 4951 |
+| the control that changes the ranking alone: three eighths of water beside the quarter of air (the cell `FLUID`, fill 655_360; water the larger sum) | 629_648, 109_139 | [-3036, -583, -583, -1206] | 3269, -3269, 5714 | 4951 |
 
 The sweeps of the first row are the two-cycle: [5442, 6545, 6545, 6513], [6523, 5444,
 5444, 5418], and so on to [5136, 6201, 6201, 6174] and [6181, 5139, 5139, 5115]. In the
@@ -3801,20 +3830,30 @@ full. Design 9's scenario 3 says both; at depth only the second is a calm start.
   of these integers is the same on Metal and on Vulkan.
 - **The cadence.** One engine physics frame (60 a second) is one frame of the game: two
   substeps a frame, and in every sixth frame the tick's boundary first (`run_tick`: the
-  readback, the build, the inputs, the cell world's passes, the apply), then that
-  frame's substeps 0 and 1. When a frame overruns, the engine runs the next at once, as
-  it would in the game; such frames are counted.
+  readback, the build, the inputs, the cell world's passes, the apply), then that frame's
+  substeps 0 and 1. When a frame overruns, the engine runs the next at once, as it would
+  in the game. The count Task 22a and fix round 1 printed for it is of the frames begun
+  under 8 ms after the one before, and it does not see every such frame: one run at once
+  behind a frame that held the main thread for 8 ms or more begins that long after it.
+  Since fix round 2 the probe counts a frame the engine did not keep by what makes it so
+  (the section of the solver at a kept cadence), and prints the first count beside it over
+  the frames that have a frame before them; the logs before fix round 2 print the phase's
+  frames there, one more ("249 of 300" is 249 of 299).
 - **The two regimes.** With the cauldron half full the tick's boundary holds the main
   thread for 123 ms, seven frames and more, so the engine runs the frames behind it at
-  once: 249 of the 300 frames of the gates' phase began under 8 ms after the one before,
-  in each of the four runs of record (Task 22a's two and fix round 1's two). Every figure
-  taken on the fill's pool is of that regime, **the engine catching up**: the game as it
-  stands. A game whose tick fits its frame keeps its sixty frames a second, and its main
-  thread and its device then idle most of every frame. Task 22a measured no working
-  solver in that regime; since fix round 1 two phases do, on the solver driven alone,
-  with no cell world, no bridge and none of the tick's passes, so that **the engine keeps
-  its frames**: `kept` and `place` ("The solver at a kept cadence" below). Each of their
-  rows prints the count of frames that began under 8 ms after the one before.
+  once: 249 of the 299 frames of the gates' phase that have a frame before them began
+  under 8 ms after it, in each of the four runs of record (Task 22a's two and fix round
+  1's two). The other 50 are the frames after a tick frame: each begins the tick frame's
+  123 ms and more after it, so that count leaves it out however the engine ran it (its
+  call waits 3.5 ms for the tick frame's substeps: the gates, below). Every figure taken
+  on the fill's pool is of that regime, **the engine catching up**: the game as it stands.
+  The frames the engine did not keep were not counted in it (the fill was not run again in
+  fix round 2). A game whose tick fits its frame keeps its sixty frames a second, and its
+  main thread and its device then idle most of every frame. Task 22a measured no working
+  solver in that regime; since fix round 1 two phases do, on the solver driven alone, with
+  no cell world, no bridge and none of the tick's passes, so that **the engine keeps its
+  frames**, all but a few of a row: `kept` and `place` ("The solver at a kept cadence"
+  below). Each of their rows prints the frames the engine did not keep (fix round 2).
 - **The clocks.** Gate 1: the whole call of a frame's two substeps on the main thread,
   the wait for the frame before included (the base class takes that wait at its first
   dispatch; the probe's solver takes it first, apart, so that the clock sees it), over
@@ -3843,8 +3882,9 @@ on the machine: a log beside it lists the load and every Godot process every 20 
 and names none but the probe's own (`fix1-w5-probe-metal.log` with `fix1-w5-beside.log`,
 01:43:53 to 01:50:38, load 1.47 at its gates and 1.03 to 1.47 through its timed phases;
 `fix1-w4-probe-vulkan.log` with `fix1-w4-beside.log`, 01:36:45 to 01:43:27, load 1.05 at
-its gates and 0.93 to 1.29 through its timed phases). They give the gates again, within
-one percent of Task 22a's:
+its gates and 0.93 to 1.29 through its timed phases). They give the gates again: the four
+means and three of the four maxima are within one percent of Task 22a's, and Metal's gate
+1 max within 1.3 percent (8.365 ms against 8.479):
 
 ```
 Metal, fix round 1:  GATE G6 solver per frame, main thread (mean 3.303 ms, max 8.365 ms over 300, budget 2.000 ms): FAIL
@@ -3883,8 +3923,10 @@ What each gate is made of (mean, max; ms):
   of the gate's mean of 3.303 and the whole of its max: 8.077 of 8.365 ms.
 - *The catch-up's.* The other five frames of a tick wait for what the frame before them
   left out, because the engine runs them at once: 3.496 ms in the frame after the tick
-  frame and 1.892 ms in the four others, 1.84 ms of the mean. A frame at a kept cadence
-  finds nothing out (the section after the next).
+  frame and 1.892 ms in the four others, 1.84 ms of the mean. A frame the engine keeps
+  finds nothing out before its call, the tick frame's own wait in the probe's order apart:
+  0.008 ms at the most on Metal and 0.081 on Vulkan in the rows of the solver alone (the
+  section after the next, which also has the frames the engine does not keep there).
 - The call itself is 0.263 ms.
 
 Task 22a's sentence here, that the gate fails by a wait the tick's length forces, is
@@ -3913,11 +3955,12 @@ to `w11`). Mean and max in ms unless said, over the 120 frames and the 20 ticks 
 phase unless the row says; counts are equal on both drivers. Load averages as above for
 every row (each phase printed its own: 1.22 to 1.44 on Metal, 1.07 to 1.21 on Vulkan).
 The phases with a tick of the cell world in them ran while the engine caught up (of the
-phases that print it, 99 of 120 frames began under 8 ms after the one before where the
-pool moves or the burner is on, 49 of 60 at the pool's bound, and 17 of 120 on Metal
-and 21 on Vulkan over the pool at rest), so the device's time below is that of a device
-that idles only through a tick's boundary, and the main thread's that of a thread that
-never idles: the next section has the same calls at a kept cadence.
+phases that print it, 99 of the 119 frames that have a frame before them began under 8 ms
+after it where the pool moves or the burner is on, 49 of 59 at the pool's bound, and 17 of
+119 on Metal and 21 on Vulkan over the pool at rest; the logs print the phase's frames as
+the denominator, one more), so the device's time below is that of a device that idles only
+through a tick's boundary, and the main thread's that of a thread that never idles: the
+next section has the same calls at a kept cadence.
 
 | figure | Metal | Vulkan |
 | --- | --- | --- |
@@ -3982,20 +4025,41 @@ Notes on the rows:
   two to three times the frames after it (4.8, 5.5 and 8.7 ms) and is given apart in the
   probe's output.
 
-### The G6 probe: the solver at a kept cadence (fix round 1)
+### The G6 probe: the solver at a kept cadence (fix rounds 1 and 2)
 
 Two phases drive the solver alone (`-- --only=kept,place`; they also close the probe's
 whole course): no cell world, no bridge and none of the tick's passes, so that a frame
-costs the main thread the solver's calls and nothing else and the engine keeps its frames.
-Every row is a solver of its own, a warm-up that is not kept and then 120 frames (`kept`)
-or 180 (`place`), and prints the gap between two frames' starts, the frames that began
-under 8 ms after the one before, and how the engine paced it. The display runs at 120 Hz
-with vsync on, and the probe's window could draw and did not have the focus: in a row that
-awaits the engine's frames, two process frames of an empty window lie between two physics
-frames (229 and 231 process frames in the 120 physics frames of the two such rows of
-`kept` on Metal, 235 and 235 on Vulkan). The figures are `fix1-w5-probe-metal.log`'s and
-`fix1-w4-probe-vulkan.log`'s, each run alone on the machine (the log beside it), at load
-averages of 1.03 to 1.35 and 0.93 to 1.18 in these two phases.
+costs the main thread the solver's calls and nothing else and the engine can keep its
+frames. Every row is a solver of its own, a warm-up that is not kept and then 120 frames
+(`kept`) or 180 (`place`), and prints the gap between two frames' starts, the frames the
+engine did not keep, and how the engine paced it. The display runs at 120 Hz with vsync
+on, and the probe's window could draw and did not have the focus: in a row that awaits the
+engine's frames, two process frames of an empty window lie between two physics frames (229
+and 231 process frames in the 120 physics frames of the two such rows of `kept` on Metal,
+235 and 235 on Vulkan, in fix round 1's runs).
+
+**A frame the engine did not keep** (fix round 2, ruling R144) is one that began within a
+millisecond of the end of the frame before it on the main thread, *at once* behind it, or
+else under 12.5 ms, three quarters of a frame, after the frame before began, *early*. The
+count fix round 1 printed, the frames begun under 8 ms after the one before, cannot see a
+frame the engine runs at once behind one that held the main thread for 8 ms or more: such
+a frame begins the long frame's length after it. It is printed beside the new count and is
+the only one the logs of fix round 1 have.
+
+The runs. Fix round 1's, the probe whole: `fix1-w5-probe-metal.log` and
+`fix1-w4-probe-vulkan.log`, each alone on the machine (the log beside it), at load
+averages of 1.03 to 1.35 and 0.93 to 1.18 in these two phases, which begin six minutes
+after the process starts. Fix round 2's, the two phases alone, for the frames the engine
+did not keep: `fix2-w2-probe-metal.log` (05:37:39 to 05:38:10, with `fix2-w2-beside.log`)
+and `fix2-w1-probe-vulkan.log` (05:31:01 to 05:31:31, with `fix2-w1-beside.log`), each
+alone on the machine under the lock of ruling R146 (the log beside it lists the load and
+every Godot process every 5 seconds and names none but the probe's own), at load averages
+of 0.93 to 1.10 and 2.03 to 2.66. On Vulkan the load average, 1.32 before the run, read
+2.66 five seconds into it and fell at every sample after, to 2.03 at the end: one burst of
+runnable threads while the probe was starting, by the average's own arithmetic, and none
+to speak of after it; what the burst was is not established. The cost of the calls
+(`kept`) is fix round 1's; the frames the engine did not keep, and every figure of
+`place`, are fix round 2's.
 
 **One state, the same work a frame, against the idle gap (`kept`).** The half-full pool
 laid at rest with its pressure at the fixed point (19_016 particles), the solver's skip
@@ -4004,17 +4068,18 @@ are the same 131 dispatches over the same words in every frame of every row. Eve
 frame holds the boundary first: a readback, built, and an apply that hands nothing and is
 dispatched (21 dispatches). The wait for what a call submitted is taken, and timed, right
 after the call (but for the tick frame's substeps, whose wait is left to the frame after,
-so that the tick frame stays well inside a frame), which sets the figures apart: the call
-on the main thread, the device's time for it, the readback with the device idle before it.
-The read of the readback's 2_184_320 bytes and their unpacking are timed alone in the
-frame after the tick frame. A row with no engine frame between two frames sleeps once a
-gap, or keeps the main thread busy through it. Mean, max in ms: the call over 120 frames,
-the device's time for it over 100, the readback, its two parts and the apply over 20
-ticks.
+so that the tick frame stays inside a frame's 16.7 ms: it holds the main thread 7.1 to 9.5
+ms on average all the same, by the row, which is over the display's interval of 8.33 ms in
+many ticks; below), which sets the figures apart: the call on the main thread, the
+device's time for it, the readback with the device idle before it. The read of the
+readback's 2_184_320 bytes and their unpacking are timed alone in the frame after the tick
+frame. A row with no engine frame between two frames sleeps once a gap, or keeps the main
+thread busy through it. Mean, max in ms: the call over 120 frames, the device's time for
+it over 100, the readback, its two parts and the apply over 20 ticks.
 
 Metal (`fix1-w5-probe-metal.log`):
 
-| the frames | the gap kept: mean (min to max) | frames under 8 ms | the call of a frame's two substeps | the device's time for them | a built readback | of it: the read alone | the unpacking alone | an apply's call | the device's time for it | load |
+| the frames | the gap kept: mean (min to max) | frames begun under 8 ms after the one before | the call of a frame's two substeps | the device's time for them | a built readback | of it: the read alone | the unpacking alone | an apply's call | the device's time for it | load |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | back to back | 1.937 (1.468 to 3.369) | 120 of 120 | 0.241, 0.286 | 1.292, 1.335 | 0.933, 0.976 | 0.375, 0.403 | 0.066, 0.070 | 0.066, 0.078 | 0.941, 0.969 | 1.12 |
 | a frame every 4 ms, the main thread asleep between two | 4.108 (3.762 to 5.949) | 120 of 120 | 0.318, 0.458 | 2.325, 3.323 | 1.409, 2.145 | 0.440, 0.520 | 0.100, 0.144 | 0.101, 0.141 | 1.454, 2.023 | 1.12 |
@@ -4027,7 +4092,7 @@ Metal (`fix1-w5-probe-metal.log`):
 
 Vulkan (`fix1-w4-probe-vulkan.log`):
 
-| the frames | the gap kept: mean (min to max) | frames under 8 ms | the call of a frame's two substeps | the device's time for them | a built readback | of it: the read alone | the unpacking alone | an apply's call | the device's time for it | load |
+| the frames | the gap kept: mean (min to max) | frames begun under 8 ms after the one before | the call of a frame's two substeps | the device's time for them | a built readback | of it: the read alone | the unpacking alone | an apply's call | the device's time for it | load |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | back to back | 1.847 (1.436 to 3.188) | 120 of 120 | 0.207, 0.242 | 1.290, 1.343 | 0.742, 0.771 | 0.221, 0.248 | 0.066, 0.079 | 0.062, 0.070 | 0.965, 1.004 | 1.10 |
 | a frame every 4 ms, the main thread asleep between two | 4.205 (3.679 to 7.884) | 120 of 120 | 0.432, 0.752 | 2.458, 3.736 | 1.321, 1.853 | 0.269, 0.412 | 0.134, 0.211 | 0.140, 0.259 | 1.665, 2.709 | 1.10 |
@@ -4040,19 +4105,22 @@ Vulkan (`fix1-w4-probe-vulkan.log`):
 
 What the rows say:
 
-- **At the cadence the engine keeps, the same calls cost 3.4 to 5.3 times what they cost
-  back to back**, with 0 of 120 frames begun under 8 ms after the one before in each of
-  the four rows. On Metal: the call of a frame's two substeps 0.823 and 0.878 ms against
-  0.241; the device's time for them 4.907 and 5.010 ms against 1.292; a built readback
-  3.620 and 3.737 ms against 0.933; an apply that hands nothing 0.301 and 0.314 ms on the
-  main thread and 4.044 and 3.990 ms of device against 0.066 and 0.941. On Vulkan: the
-  call of a frame's two substeps 0.874 and 0.908 ms against 0.207; the device's time for
-  them 4.742 and 5.185 ms against 1.290; a built readback 3.019 and 3.060 ms against
-  0.742; an apply that hands nothing 0.320 and 0.328 ms on the main thread and 4.139 and
-  4.393 ms of device against 0.062 and 0.965. The back-to-back rows agree with Task 22a's
-  figures (0.25 ms a call and 0.95 ms a readback with the device idle, on Metal), and the
-  engine's rows on Metal with the review's two (0.92 and 0.88 ms a call, 5.2 and 4.9 ms of
-  device, 3.8 and 3.7 ms a readback, 0.33 and 0.34 ms an apply's call).
+- **At the engine's cadence the same calls cost 3.4 to 5.3 times what they cost back to
+  back.** On Metal: the call of a frame's two substeps 0.823 and 0.878 ms against 0.241;
+  the device's time for them 4.907 and 5.010 ms against 1.292; a built readback 3.620 and
+  3.737 ms against 0.933; an apply that hands nothing 0.301 and 0.314 ms on the main
+  thread and 4.044 and 3.990 ms of device against 0.066 and 0.941. On Vulkan: the call of
+  a frame's two substeps 0.874 and 0.908 ms against 0.207; the device's time for them
+  4.742 and 5.185 ms against 1.290; a built readback 3.019 and 3.060 ms against 0.742; an
+  apply that hands nothing 0.320 and 0.328 ms on the main thread and 4.139 and 4.393 ms of
+  device against 0.062 and 0.965. The back-to-back rows agree with Task 22a's figures
+  (0.25 ms a call and 0.95 ms a readback with the device idle, on Metal), and the engine's
+  rows on Metal with the review's two (0.92 and 0.88 ms a call, 5.2 and 4.9 ms of device,
+  3.8 and 3.7 ms a readback, 0.33 and 0.34 ms an apply's call). These four rows are not a
+  kept cadence in every frame: the count they print, frames begun under 8 ms after the one
+  before, is 0 of 120 in each, and each has its least gap at 8.2 to 8.9 ms, a frame begun
+  about one display interval after the one before, which that count cannot see. The same
+  rows with the count that does are below.
 - **The cost grows with the gap.** On Metal, a frame every 4 ms: the call 0.318 ms, the
   device's time 2.325, a built readback 1.409; every 8 ms: the call 0.880 ms, the device's
   time 4.341, a built readback 3.095; every 16.7 ms: the call 0.867 ms, the device's time
@@ -4061,116 +4129,281 @@ What the rows say:
   2.557; the call 0.776 ms, the device's time 5.892, a built readback 3.427. The call has
   all of its growth by 8 ms; the device's time and the readback are at two thirds to three
   quarters of their 16.7 ms figures by then.
-- **Two idlenesses are in it, and the busy row tells them apart.** What the main thread
-  does itself costs its back-to-back figure when the thread is kept busy through the same
-  16.7 ms: on Metal the call 0.220 ms (0.867 asleep), the unpacking 0.067 (0.237), the
-  apply's call 0.070 (0.292); on Vulkan 0.208 (0.776), 0.073 (0.231) and 0.067 (0.283).
-  What the device does grows with the gap whatever the thread does, and more when the
-  thread idles too: the device's time for a frame is 2.825 ms with the thread busy and
-  6.407 with it asleep on Metal, against 1.292 back to back, and 2.784 and 5.892 against
-  1.290 on Vulkan: 2.2 and 2.2 times busy, 5.0 and 4.6 times asleep. A built readback
-  likewise: 2.297 and 4.103 against 0.933 on Metal, 2.304 and 3.427 against 0.742 on
-  Vulkan. The read of its bytes alone costs 1.8 to 4.2 times its back-to-back figure in
-  every row with a gap of 8 ms or more, the busy rows among them.
+- **The busy row tells the main thread's idleness from everything else that idles through
+  the gap.** What the main thread does itself costs its back-to-back figure when the
+  thread is kept busy through the same 16.7 ms: on Metal the call 0.220 ms (0.867 asleep),
+  the unpacking 0.067 (0.237), the apply's call 0.070 (0.292); on Vulkan 0.208 (0.776),
+  0.073 (0.231) and 0.067 (0.283). The device's time and the readback grow with the gap
+  whatever the thread does, and more when the thread idles too: the device's time for a
+  frame is 2.825 ms with the thread busy and 6.407 with it asleep on Metal, against 1.292
+  back to back, and 2.784 and 5.892 against 1.290 on Vulkan: 2.2 and 2.2 times busy, 5.0
+  and 4.6 times asleep. A built readback likewise: 2.297 and 4.103 against 0.933 on Metal,
+  2.304 and 3.427 against 0.742 on Vulkan. So about two thirds of the growth of the
+  device's time, and about half of the readback's, goes with the thread's idleness as
+  well; that what is left is the device's own idleness is not measured (below). The read
+  of the readback's bytes alone costs 1.8 to 4.2 times its back-to-back figure in every
+  row with a gap of 8 ms or more, the busy rows among them.
 - **What the engine does in the gap is not it.** The engine's own rows cost what the
   asleep row of the same gap costs, to within a quarter: on Metal the call 0.823 and 0.878
   ms against 0.867, the device's time 4.907 and 5.010 against 6.407, a built readback
   3.620 and 3.737 against 4.103; on Vulkan 0.874 and 0.908 against 0.776, 4.742 and 5.185
   against 5.892 and 3.019 and 3.060 against 3.427.
-- **A built readback alone is over gate 2's budget at a kept cadence**: 3.620 and 3.737 ms
-  on Metal and 3.019 and 3.060 on Vulkan, against 2 ms for the readback and the build
-  together.
+- **A built readback alone is over gate 2's budget at the engine's cadence**: 3.620 and
+  3.737 ms on Metal and 3.019 and 3.060 on Vulkan, against 2 ms for the readback and the
+  build together.
 
-**The wait by the frame's place in the tick, in both orders of a tick frame (`place`).**
-The half-full pool laid with its pressure at 0 (19_016 particles: at this depth such a
-pool is no calm start, it moves through the whole row), the skip on as in the game, an
-apply that hands nothing. The calls return as the game's do, with their work out, and a
-wait falls where the frame's gate takes it; two rows more take the wait right after each
-call, for the device's time in the same scene. Mean, max in ms, over 180 frames and 30
-ticks: the tick frame's wait and the frame after's over 30, the four others' over 120.
+**The frames the engine did not keep in those rows (fix round 2).** The same eight rows
+run again on each driver, each row with the frames the engine did not keep and, apart, the
+call and the device's time over the frames it kept. Mean, max in ms, the frames in
+brackets; the device's time is taken in the 100 frames that hold no boundary.
 
-Metal (`fix1-w5-probe-metal.log`):
+Metal (`fix2-w2-probe-metal.log`):
 
-| the frames and the order of a tick frame | frames under 8 ms | the wait before the call: the tick frame | the frame after it | the four others | the call | the call with its wait (gate 1's figure) | the wait before the readback | the readback | the readback with its wait (the solver's part of gate 2's figure) | load |
+| the frames | the gap kept: mean (min to max) | frames not kept, of 120: at once, early | of them the frame after a tick frame, run at once | begun under 8 ms after the one before | the tick frame on the main thread: mean (min to max) | tick frames longer than the display's 8.333 ms | the frame before a frame run at once (min to max) | the call: the row's; over the frames kept | the device's time: the row's; over the frames kept | load |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| **one engine frame a frame**, the boundary first | 0 of 180 | 4.125, 4.614 | 0.735, 6.378 | 0.003, 0.007 | 0.882, 1.144 | 1.694, 7.329: over by its max | 0.003, 0.005 | 3.698, 4.203 | 3.700, 4.206: over | 1.35 |
-| **one engine frame a frame**, the boundary last | 0 of 180 | 0.003, 0.007 | 0.192, 3.728 | 0.003, 0.006 | 0.932, 1.094 | 0.966, 4.682: over by its max | 4.635, 5.916 | 3.163, 3.886 | 7.798, 9.140: over | 1.35 |
-| back to back, the boundary first | 180 of 180 | 0.925, 0.965 | 1.302, 1.350 | 1.301, 1.354 | 0.251, 0.305 | 1.490, 1.618: under | 1.301, 1.348 | 0.942, 1.033 | 2.243, 2.374: over | 1.24 |
-| back to back, the boundary last | 180 of 180 | 1.301, 1.349 | 0.918, 0.963 | 1.302, 1.350 | 0.247, 0.284 | 1.484, 1.620: under | 1.299, 1.345 | 0.942, 1.021 | 2.242, 2.309: over | 1.24 |
-| the device's time in this scene, the wait taken right after each call: **one engine frame a frame** | 0 of 180 | a frame's two substeps 5.047, 6.644, over 150 | an apply that hands nothing 4.197, 4.633, over 30 | | | | | | | 1.24 |
-| the same, back to back | 180 of 180 | a frame's two substeps 1.301, 1.351, over 150 | an apply that hands nothing 0.930, 0.970, over 30 | | | | | | | 1.24 |
+| back to back | 1.923 (1.469 to 3.323) | 120: 120, 0 | 20 of 20 | 120 of 120 | 2.176 (2.088 to 2.277) | 0 of 20 | 1.468 to 3.323 | 0.246, 0.309; none kept | 1.278, 1.330; none kept | 1.10 |
+| a frame every 4 ms, the main thread asleep between two | 4.183 (3.798 to 7.352) | 120: 65, 55 | 16 of 20 | 120 of 120 | 3.474 (2.652 to 5.037) | 0 of 20 | 2.920 to 7.350 | 0.398, 0.646; none kept | 2.384, 3.657; none kept | 1.10 |
+| a frame every 8 ms, asleep between two | 8.461 (7.328 to 14.991) | 120: 36, 84 | 14 of 20 | 46 of 120 | 7.551 (4.775 to 9.318) | 5 of 20 | 6.550 to 14.989 | 0.685, 1.013; none kept | 4.646, 6.498; none kept | 1.10 |
+| a frame every 16.7 ms, asleep between two | 16.665 (15.184 to 18.058) | 0: 0, 0 | 0 of 20 | 0 of 120 | 9.430 (6.544 to 10.525) | 18 of 20 | none run at once | 0.855, 1.030; 0.855, 1.030 (120) | 5.121, 6.557; 5.121, 6.557 (100) | 1.01 |
+| a frame every 16.7 ms, the main thread kept busy between two | 16.667 (16.667 to 16.667) | 0: 0, 0 | 0 of 20 | 0 of 120 | 4.954 (3.705 to 7.799) | 0 of 20 | none run at once | 0.222, 0.296; 0.222, 0.296 (120) | 2.962, 5.705; 2.962, 5.705 (100) | 1.01 |
+| **one engine frame a frame** | 16.697 (8.115 to 23.434) | 7: 6, 1 | 6 of 20 | 0 of 120 | 8.666 (5.933 to 10.188) | 13 of 20 | 9.248 to 10.114 | 0.742, 1.118; 0.736, 1.118 (113) | 4.598, 6.698; 4.565, 6.698 (93) | 1.10 |
+| **one engine frame a frame, again** | 16.631 (7.989 to 20.545) | 7: 1, 6 | 1 of 20 | 1 of 120 | 9.478 (7.390 to 10.183) | 17 of 20 | 9.248 | 0.912, 1.106; 0.917, 1.106 (113) | 5.189, 6.570; 5.219, 6.570 (93) | 1.01 |
+| back to back, again | 1.926 (1.469 to 3.342) | 120: 120, 0 | 20 of 20 | 120 of 120 | 2.181 (2.074 to 2.291) | 0 of 20 | 1.469 to 3.341 | 0.245, 0.294; none kept | 1.277, 1.331; none kept | 1.01 |
 
-Vulkan (`fix1-w4-probe-vulkan.log`):
+Vulkan (`fix2-w1-probe-vulkan.log`):
 
-| the frames and the order of a tick frame | frames under 8 ms | the wait before the call: the tick frame | the frame after it | the four others | the call | the call with its wait (gate 1's figure) | the wait before the readback | the readback | the readback with its wait (the solver's part of gate 2's figure) | load |
+| the frames | the gap kept: mean (min to max) | frames not kept, of 120: at once, early | of them the frame after a tick frame, run at once | begun under 8 ms after the one before | the tick frame on the main thread: mean (min to max) | tick frames longer than the display's 8.333 ms | the frame before a frame run at once (min to max) | the call: the row's; over the frames kept | the device's time: the row's; over the frames kept | load |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| **one engine frame a frame**, the boundary first | 0 of 180 | 4.260, 4.597 | 0.365, 5.413 | 0.023, 0.082 | 0.821, 1.021 | 1.607, 6.283: over by its max | 0.025, 0.054 | 3.006, 3.620 | 3.031, 3.645: over | 0.93 |
-| **one engine frame a frame**, the boundary last | 0 of 180 | 0.024, 0.055 | 0.198, 4.188 | 0.027, 0.095 | 0.813, 1.026 | 0.868, 5.080: over by its max | 5.427, 6.270 | 2.439, 2.925 | 7.865, 8.911: over | 1.18 |
-| back to back, the boundary first | 180 of 180 | 0.960, 1.003 | 1.287, 1.343 | 1.297, 1.349 | 0.214, 0.252 | 1.454, 1.561: under | 1.306, 1.346 | 0.738, 0.788 | 2.044, 2.108: over | 1.18 |
-| back to back, the boundary last | 180 of 180 | 1.299, 1.344 | 0.964, 0.999 | 1.301, 1.349 | 0.215, 0.255 | 1.459, 1.565: under | 1.299, 1.352 | 0.746, 0.854 | 2.045, 2.159: over | 1.18 |
-| the device's time in this scene, the wait taken right after each call: **one engine frame a frame** | 0 of 180 | a frame's two substeps 5.359, 6.580, over 150 | an apply that hands nothing 4.435, 4.618, over 30 | | | | | | | 1.18 |
-| the same, back to back | 180 of 180 | a frame's two substeps 1.301, 1.357, over 150 | an apply that hands nothing 0.952, 1.005, over 30 | | | | | | | 1.16 |
+| back to back | 1.827 (1.442 to 3.113) | 120: 120, 0 | 20 of 20 | 120 of 120 | 1.942 (1.871 to 2.012) | 0 of 20 | 1.441 to 3.113 | 0.200, 0.227; none kept | 1.288, 1.340; none kept | 2.66 |
+| a frame every 4 ms, the main thread asleep between two | 4.126 (3.782 to 6.756) | 120: 77, 43 | 18 of 20 | 120 of 120 | 3.365 (2.708 to 4.312) | 0 of 20 | 2.941 to 6.754 | 0.420, 0.601; none kept | 2.393, 3.487; none kept | 2.66 |
+| a frame every 8 ms, asleep between two | 8.282 (7.495 to 14.767) | 120: 31, 89 | 10 of 20 | 52 of 120 | 6.777 (5.080 to 8.465) | 3 of 20 | 6.712 to 14.765 | 0.672, 1.029; none kept | 4.447, 6.478; none kept | 2.66 |
+| a frame every 16.7 ms, asleep between two | 16.673 (14.819 to 17.738) | 0: 0, 0 | 0 of 20 | 0 of 120 | 8.949 (7.723 to 9.601) | 17 of 20 | none run at once | 0.740, 0.992; 0.740, 0.992 (120) | 6.370, 6.658; 6.370, 6.658 (100) | 2.60 |
+| a frame every 16.7 ms, the main thread kept busy between two | 16.667 (16.667 to 16.667) | 0: 0, 0 | 0 of 20 | 0 of 120 | 4.819 (4.157 to 5.343) | 0 of 20 | none run at once | 0.205, 0.248; 0.205, 0.248 (120) | 2.900, 6.205; 2.900, 6.205 (100) | 2.60 |
+| **one engine frame a frame** | 16.676 (8.496 to 18.183) | 1: 0, 1 | 0 of 20 | 0 of 120 | 7.148 (4.143 to 8.618) | 4 of 20 | none run at once | 0.534, 0.731; 0.534, 0.731 (119) | 3.195, 6.110; 3.190, 6.110 (99) | 2.66 |
+| **one engine frame a frame, again** | 16.646 (8.175 to 18.896) | 3: 1, 2 | 1 of 20 | 0 of 120 | 7.945 (5.571 to 9.242) | 10 of 20 | 9.242 | 0.866, 1.003; 0.866, 1.003 (117) | 4.631, 6.567; 4.645, 6.567 (97) | 2.40 |
+| back to back, again | 1.838 (1.434 to 3.157) | 120: 120, 0 | 20 of 20 | 120 of 120 | 1.980 (1.886 to 2.118) | 0 of 20 | 1.433 to 3.157 | 0.209, 0.244; none kept | 1.282, 1.346; none kept | 2.40 |
 
 What the rows say:
 
-- *The probe's order, the boundary first, at a kept cadence.* On Metal the tick frame's
-  call waits 4.125 ms (max 4.614) for the apply submitted just before it, whose device
-  time in this scene is 4.197 ms (max 4.633); the frame after it waits 0.735 ms on average
-  and 6.378 at the most, and the four others 0.003 ms; the call with its wait is 1.694 ms
-  a frame and 7.329 at the most, and the readback, which finds the device idle, is 3.698
-  ms (max 4.203). On Vulkan the tick frame's call waits 4.260 ms (max 4.597) for the apply
-  submitted just before it, whose device time in this scene is 4.435 ms (max 4.618); the
-  frame after it waits 0.365 ms on average and 5.413 at the most, and the four others
-  0.023 ms; the call with its wait is 1.607 ms a frame and 6.283 at the most, and the
-  readback, which finds the device idle, is 3.006 ms (max 3.620).
-- *The other order, the boundary after the tick's last substeps.* On Metal the calls wait
-  0.003, 0.192 and 0.003 ms by the frame's place (3.728 at the most, in the frame after
-  the tick frame) and the call with its wait is 0.966 ms a frame and 4.682 at the most;
-  the readback waits 4.635 ms (max 5.916) for the substeps submitted just before it and
-  then takes 3.163 ms: 7.798 ms a tick, max 9.140. On Vulkan the calls wait 0.024, 0.198
-  and 0.027 ms by the frame's place (4.188 at the most, in the frame after the tick frame)
-  and the call with its wait is 0.868 ms a frame and 5.080 at the most; the readback waits
-  5.427 ms (max 6.270) for the substeps submitted just before it and then takes 2.439 ms:
-  7.865 ms a tick, max 8.911.
-- **Either way a device wait falls on the main thread at a kept cadence**: the order of a
-  tick frame moves it between the tick frame's call and the readback and does not remove
-  it. Read as the gates read them, the call with its wait is over its 2 ms by its max in
-  both orders, and the readback with its wait is over gate 2's 2 ms in both, before any
-  build, on both drivers. The frames that hold no boundary do not wait: the device's time
-  for a frame's substeps there, 5.047 ms on Metal and 5.359 on Vulkan, is inside a frame's
-  16.7 ms.
-- *Back to back* the same solver alone is under gate 1's budget in both orders (1.490 and
-  1.484 ms a frame on Metal, max 1.618 and 1.620; 1.454 and 1.459 on Vulkan, max 1.561 and
-  1.565: every call waits for the frame before, 1.301 ms of device time on Metal, or for
-  the apply, 0.930) and over gate 2's by the readback with its wait (2.243 and 2.242 ms on
-  Metal, 2.044 and 2.045 on Vulkan).
+- **In a row that awaits the engine's frames the engine did not keep 7 and 7 of 120 frames
+  on Metal and 1 and 3 on Vulkan**, where the first count is 0 and 1 of 120 on Metal and 0
+  and 0 on Vulkan. Of them 6 and 1 on Metal and 0 and 1 on Vulkan are the frame after a
+  tick frame, run at once: each began within a millisecond of the end of a tick frame that
+  had held the main thread for 9.2 to 10.1 ms, longer than the display's interval of 8.33
+  ms. The others (1 and 6 on Metal, 1 and 2 on Vulkan) are early: begun under 12.5 ms
+  after the one before began and not at once (the least gap of each of these rows, 8.0 to
+  8.5 ms, is one display interval).
+- **The tick frame is inside a frame's 16.7 ms and often over the display's interval**:
+  8.666 and 9.478 ms on average on Metal, longer than 8.333 ms in 13 and 17 of 20 ticks;
+  7.148 and 7.945 ms on Vulkan, in 4 and 10 of 20. The engine ran the frame after such a
+  tick frame at once in 6 and 1 of those ticks on Metal and 0 and 1 on Vulkan, and kept
+  its cadence behind the others; it ran no frame at once behind a shorter one.
+- **The frames the engine did not keep do not make the rows' figures.** Over the frames it
+  kept the call is 0.736 and 0.917 ms against the rows' 0.742 and 0.912 on Metal, and
+  0.534 and 0.866 against 0.534 and 0.866 on Vulkan; the device's time 4.565 and 5.219
+  against 4.598 and 5.189, and 3.190 and 4.645 against 3.195 and 4.631: within one
+  percent.
+- **Run alone, the phase's first row is taken in the seconds after the process starts, and
+  it is the cheaper of the two**: 0.742 ms a call against 0.912 on Metal and 0.534 against
+  0.866 on Vulkan, 4.598 ms of device against 5.189 and 3.195 against 4.631, a built
+  readback 3.591 against 3.826 and 2.560 against 2.909. In the whole course the phase
+  begins six minutes after the start and its two rows are within 7 percent of each other
+  (fix round 1: 0.823 and 0.878 ms a call on Metal, 0.874 and 0.908 on Vulkan). So fix
+  round 1's rows stay the figures of record for the cost, and these are of record for the
+  counts. Nothing here says why the first seconds are cheaper (on Vulkan they are also the
+  seconds of the load average's burst); it points where the busy rows point.
+- The rows with no engine frame between two frames are what their gaps make them: no frame
+  of the back-to-back, 4 ms and 8 ms rows is kept, and every frame of the two 16.7 ms rows
+  is, asleep or busy.
+
+**The wait by the frame's place in the tick, in both orders of a tick frame (`place`; fix
+round 2's runs).** The half-full pool laid with its pressure at 0 (19_016 particles: at
+this depth such a pool is no calm start, it moves through the whole row), the skip on as
+in the game, an apply that hands nothing. The calls return as the game's do, with their
+work out, and a wait falls where the frame's gate takes it; two rows more take the wait
+right after each call, for the device's time in the same scene. 180 frames and 30 ticks a
+row. A row that awaits the engine's frames is not a kept cadence in every frame, so each
+figure is given apart for the frames the engine kept and for the others. Mean, max in ms,
+the frames in brackets.
+
+How the engine ran the frames (`fix2-w2-probe-metal.log`, `fix2-w1-probe-vulkan.log`):
+
+| the driver, the frames and the order of a tick frame | the gap between two frames' starts: mean (min to max) | frames not kept, of 180: at once, early | at once / early, by the frame's place: the tick frame | the frame after it | the four others | begun under 8 ms after the one before | the tick frame on the main thread: mean (min to max) | tick frames longer than the display's 8.333 ms | the frame before a frame run at once (min to max) | load |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Metal, **one engine frame a frame**, the boundary first | 16.628 (8.677 to 19.728) | 7: 2, 5 | 0 / 1 of 30 | 2 / 0 of 30 | 0 / 4 of 120 | 0 of 180 | 9.209 (7.042 to 10.334) | 24 of 30 | 9.912 to 10.071 | 0.93 |
+| Metal, **one engine frame a frame**, the boundary last | 16.644 (8.613 to 20.515) | 8: 6, 2 | 0 / 0 of 30 | 6 / 0 of 30 | 0 / 2 of 120 | 0 of 180 | 9.429 (5.750 to 11.867) | 24 of 30 | 9.021 to 11.867 | 0.93 |
+| Metal, **one engine frame a frame**, the boundary first, the wait taken right after each call | 16.642 (7.580 to 22.701) | 11: 6, 5 | 0 / 2 of 30 | 6 / 0 of 30 | 0 / 3 of 120 | 1 of 180 | 9.571 (7.306 to 10.359) | 27 of 30 | 9.539 to 10.274 | 0.94 |
+| Vulkan, **one engine frame a frame**, the boundary first | 16.696 (8.726 to 18.946) | 3: 1, 2 | 0 / 0 of 30 | 1 / 0 of 30 | 0 / 2 of 120 | 0 of 180 | 8.218 (5.026 to 9.402) | 18 of 30 | 9.107 | 2.20 |
+| Vulkan, **one engine frame a frame**, the boundary last | 16.639 (8.433 to 19.424) | 5: 1, 4 | 0 / 0 of 30 | 1 / 0 of 30 | 0 / 4 of 120 | 0 of 180 | 8.420 (6.245 to 9.756) | 19 of 30 | 9.471 | 2.20 |
+| Vulkan, **one engine frame a frame**, the boundary first, the wait taken right after each call | 16.728 (8.907 to 19.850) | 3: 2, 1 | 0 / 0 of 30 | 2 / 0 of 30 | 0 / 1 of 120 | 0 of 180 | 8.009 (3.822 to 9.368) | 16 of 30 | 8.521 to 9.244 | 2.03 |
+
+The wait before the call of a frame's two substeps, by the frame's place in the tick and by how the engine ran the frame:
+
+| the driver and the order of a tick frame | the wait before the call: the tick frame, kept | the tick frame, early | the frame after it, kept | the frame after it, run at once | the four others, kept | the four others, early | every frame (180) | the call (180) | the wait before the readback (30) | the readback (30) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Metal, the boundary first | 4.190, 4.619 (29) | 4.571, 4.571 (1) | 0.003, 0.006 (28) | 6.037, 6.253 (2) | 0.003, 0.006 (116) | 0.003, 0.003 (4) | 0.770, 6.253 | 0.868, 1.114 | 0.003, 0.007 | 3.756, 4.313 |
+| Metal, the boundary last | 0.003, 0.007 (30) | none | 0.003, 0.006 (24) | 3.367, 4.294 (6) | 0.003, 0.008 (118) | 0.002, 0.002 (2) | 0.115, 4.294 | 0.754, 1.098 | 5.334, 6.617 | 3.034, 3.892 |
+| Vulkan, the boundary first | 4.076, 4.672 (30) | none | 0.026, 0.043 (29) | 5.510, 5.510 (1) | 0.026, 0.075 (118) | 0.015, 0.015 (2) | 0.731, 5.510 | 0.794, 1.026 | 0.023, 0.047 | 2.961, 3.580 |
+| Vulkan, the boundary last | 0.020, 0.033 (30) | none | 0.008, 0.021 (29) | 1.493, 1.493 (1) | 0.024, 0.081 (116) | 0.025, 0.042 (4) | 0.029, 1.493 | 0.824, 1.021 | 4.850, 6.193 | 2.411, 3.025 |
+
+Gate 1's figure, read against its 2 ms as the gate reads it (under when the mean and the max are both under):
+
+| the driver and the order of a tick frame | gate 1's figure, the call with its wait: over the frames the engine kept | of them the tick frame's | the frame after's | the four others' | over the frames it ran at once (each the frame after a tick frame) | over the early ones | over all 180, as the gate reads it | the readback with its wait (the solver's part of gate 2's figure), over 30 ticks |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Metal, the boundary first | 1.570, 5.572 (173): over by its max | 5.063, 5.572 (29): over | 0.862, 1.092 (28): under | 0.868, 1.117 (116): under | 6.960, 7.147 (2): over | 1.853, 5.496 (5): over by its max | 1.638, 7.147: over by its max | 3.759, 4.320: over |
+| Metal, the boundary last | 0.754, 1.104 (172): under | 0.745, 1.050 (30): under | 0.729, 1.104 (24): under | 0.761, 1.071 (118): under | 4.152, 5.239 (6): over | 0.913, 0.929 (2): under | 0.869, 5.239: over by its max | 8.369, 10.509: over |
+| Vulkan, the boundary first | 1.504, 5.548 (177): over by its max | 4.879, 5.548 (30): over | 0.804, 1.011 (29): under | 0.819, 1.061 (118): under | 6.375, 6.375 (1): over | 0.886, 0.891 (2): under | 1.525, 6.375: over by its max | 2.985, 3.599: over |
+| Vulkan, the boundary last | 0.847, 1.033 (175): under | 0.829, 0.961 (30): under | 0.842, 1.033 (29): under | 0.853, 1.021 (116): under | 2.357, 2.357 (1): over | 0.725, 0.894 (4): under | 0.853, 2.357: over by its max | 7.261, 8.509: over |
+
+The device's time in this scene:
+
+| the driver and the frames, the boundary first, the wait taken right after each call | the device's time for a frame's two substeps (150) | over the frames the engine kept | over those it ran at once | over the early ones | for an apply that hands nothing (30) | load |
+| --- | --- | --- | --- | --- | --- | --- |
+| Metal, **one engine frame a frame** | 5.315, 6.554 | 5.316, 6.554 (141) | 5.294, 6.482 (6) | 5.289, 6.431 (3) | 4.341, 4.666 | 0.94 |
+| Metal, back to back | 1.288, 1.349 | none | 1.288, 1.349 (150) | none | 0.906, 0.963 | 0.94 |
+| Vulkan, **one engine frame a frame** | 4.587, 6.597 | 4.580, 6.597 (147) | 4.188, 4.258 (2) | 6.341, 6.341 (1) | 3.898, 4.608 | 2.03 |
+| Vulkan, back to back | 1.296, 1.351 | none | 1.296, 1.351 (150) | none | 0.958, 1.006 | 2.03 |
+
+The same solver with the frames back to back, where every frame is run at once behind the one before:
+
+| the driver and the order of a tick frame, the frames back to back | the wait before the call: the tick frame | the frame after it | the four others | the call | the call with its wait (gate 1's figure) | the wait before the readback | the readback | the readback with its wait (the solver's part of gate 2's figure) | load |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Metal, the boundary first | 0.904, 0.962 | 1.286, 1.340 | 1.284, 1.336 | 0.256, 0.317 | 1.476, 1.592: under | 1.287, 1.322 | 0.941, 1.033 | 2.228, 2.329: over | 0.94 |
+| Metal, the boundary last | 1.286, 1.343 | 0.903, 0.955 | 1.283, 1.341 | 0.255, 0.298 | 1.476, 1.595: under | 1.284, 1.308 | 0.939, 1.054 | 2.223, 2.339: over | 0.94 |
+| Vulkan, the boundary first | 0.963, 1.003 | 1.280, 1.347 | 1.294, 1.347 | 0.216, 0.254 | 1.453, 1.564: under | 1.288, 1.337 | 0.734, 0.848 | 2.022, 2.105: over | 2.03 |
+| Vulkan, the boundary last | 1.292, 1.352 | 0.946, 1.003 | 1.285, 1.349 | 0.216, 0.255 | 1.446, 1.573: under | 1.282, 1.347 | 0.734, 0.811 | 2.015, 2.074: over | 2.03 |
+
+What the rows say:
+
+- **The engine does not keep every frame of such a row, and the first count sees none of
+  them.** On Metal the tick frame holds the main thread 9.209 ms (7.042 to 10.334) with
+  the boundary first and 9.429 ms (5.750 to 11.867) with it last, longer than the
+  display's interval in 24 and 24 of 30 ticks, and the engine ran the frame after it at
+  once behind 2 and 6 of them (tick frames of 9.912 to 10.071 ms; tick frames of 9.021 to
+  11.867 ms). On Vulkan the tick frame holds the main thread 8.218 ms (5.026 to 9.402)
+  with the boundary first and 8.420 ms (6.245 to 9.756) with it last, longer than the
+  display's interval in 18 and 19 of 30 ticks, and the engine ran the frame after it at
+  once behind 1 and 1 of them (a tick frame of 9.107 ms; a tick frame of 9.471 ms). Every
+  frame run at once in these rows is the frame after a tick frame, begun within a
+  millisecond of the end of a tick frame that had held the main thread longer than the
+  display's interval of 8.33 ms; behind the other tick frames that long the engine kept
+  its cadence. In the two rows of each driver 7 more frames on Metal and 6 on Vulkan are
+  early, begun under 12.5 ms after the one before began and not at once. The count of fix
+  round 1, frames begun under 8 ms after the one before, is 0 of 180 in all four rows: a
+  frame run at once behind a tick frame of 9 ms begins 9 ms after it.
+- *The probe's order, the boundary first.* On Metal the tick frame's call waits 4.203 ms
+  (2.661 to 4.619, over 30) for the apply submitted just before it, whose device time in
+  this scene is 4.341 ms (max 4.666): each tick frame is over gate 1's 2 ms by that wait
+  alone, and with the call the tick frames the engine kept are 5.063 ms, max 5.572. The
+  other frames it kept wait 0.006 ms at the most and are 0.862 ms with the call, max 1.092
+  (the frame after the tick frame) and 0.868, max 1.117 (the four others): under the
+  budget. The 2 frames after a tick frame that the engine ran at once waited 5.822 to
+  6.253 ms for the tick frame's substeps, whose device time here is 5.315 ms (max 6.554),
+  and with the call hold the row's max, 7.147 ms. Read as the gate reads it the row is
+  1.638 ms a frame, max 7.147; the readback, which finds the device idle, is 3.756 ms (max
+  4.313). On Vulkan the tick frame's call waits 4.076 ms (2.617 to 4.672, over 30) for the
+  apply submitted just before it, whose device time in this scene is 3.898 ms (max 4.608):
+  each tick frame is over gate 1's 2 ms by that wait alone, and with the call the tick
+  frames the engine kept are 4.879 ms, max 5.548. The other frames it kept wait 0.075 ms
+  at the most and are 0.804 ms with the call, max 1.011 (the frame after the tick frame)
+  and 0.819, max 1.061 (the four others): under the budget. The one frame after a tick
+  frame that the engine ran at once waited 5.510 ms for the tick frame's substeps, whose
+  device time here is 4.587 ms (max 6.597), and with the call is the row's max, 6.375 ms.
+  Read as the gate reads it the row is 1.525 ms a frame, max 6.375; the readback, which
+  finds the device idle, is 2.961 ms (max 3.580). So the row is over gate 1's budget by
+  the tick frames, which the order makes, and at its max by a frame the engine ran at
+  once, which the catch-up makes.
+- *The other order, the boundary after the tick's last substeps.* On Metal in the 172
+  frames the engine kept the call waits 0.008 ms at the most and gate 1's figure is 0.754
+  ms, max 1.104: under its budget. The 6 frames it ran at once behind a tick frame waited
+  1.574 to 4.294 ms for the apply and are over: 4.152 ms, max 5.239, the row's max. The
+  order's whole wait is the readback's: it waits 5.334 ms (max 6.617) for the substeps
+  submitted just before it and then takes 3.034 ms, 8.369 ms a tick with its wait, max
+  10.509. On Vulkan in the 175 frames the engine kept the call waits 0.081 ms at the most
+  and gate 1's figure is 0.847 ms, max 1.033: under its budget. The one frame it ran at
+  once behind a tick frame waited 1.493 ms for the apply and is over: 2.357 ms, max 2.357,
+  the row's max. The order's whole wait is the readback's: it waits 4.850 ms (max 6.193)
+  for the substeps submitted just before it and then takes 2.411 ms, 7.261 ms a tick with
+  its wait, max 8.509.
+- **A device wait falls on the main thread in either order, and what it does to gate 1
+  differs.** The order of a tick frame moves the wait between the tick frame's call and
+  the readback and does not remove it, and the readback with its wait is over gate 2's 2
+  ms in both orders, before any build, on both drivers. For gate 1: with the boundary
+  first the solver alone is over its budget in every tick frame; with the boundary last it
+  is **under its budget in every frame the engine kept** (172 of 180 on Metal, 175 on
+  Vulkan) and over only in the frames the engine ran at once behind a tick frame (6 and
+  1). Fix round 1's sentence here, that the call with its wait is over its 2 ms by its max
+  in both orders and so the solver alone is over both budgets in both orders, is withdrawn
+  for gate 1 with the boundary last (ruling R144): that max was a frame that was not at
+  the cadence, under a count that said it was.
+- **The wait of the frame after the tick frame is the catch-up's, at the engine's cadence
+  too.** A tick frame that overran the display's interval made it: the engine ran the next
+  physics frame at once behind it, and that frame found the tick frame's work still out
+  (the substeps with the boundary first, the apply with the boundary last). In the frames
+  the engine kept the same frame waits 0.006 ms at the most on Metal and 0.043 on Vulkan.
+  Fix round 1's rows of this phase (`fix1-w5-probe-metal.log`, `fix1-w4-probe-vulkan.log`)
+  had the same frames under a count of 0: their maxima, 7.329 and 6.283 ms with the
+  boundary first and 4.682 and 5.080 with it last, are the frame after's largest wait with
+  a call (6.378 and 5.413 ms; 3.728 and 4.188), which no other frame of those rows could
+  reach.
+- A frame the engine kept finds the frame before done: the device's time for a frame's two
+  substeps in this scene is 5.316 ms on Metal (max 6.554) and 4.580 on Vulkan (max 6.597)
+  in the frames the engine kept, inside a frame's 16.7 ms. A frame run at once behind a
+  tick frame begins within a millisecond of the tick frame's last submit (the frame's
+  substeps with the boundary first, the apply with it last), and waits for it.
+- *Back to back* the same solver alone is under gate 1's budget in both orders (1.476 and
+  1.476 ms a frame on Metal, max 1.592 and 1.595; 1.453 and 1.446 on Vulkan, max 1.564 and
+  1.573: every call waits for the frame before, 1.288 ms of device time on Metal, or for
+  the apply, 0.906) and over gate 2's by the readback with its wait (2.228 and 2.223 ms on
+  Metal, 2.022 and 2.015 on Vulkan).
+- Fix round 1's rows of the same phase (`fix1-w5-probe-metal.log`,
+  `fix1-w4-probe-vulkan.log`) are replaced by these and not repeated here. Read as the
+  gates read them they gave 1.694 ms a frame on Metal and 1.607 on Vulkan with the
+  boundary first and 0.966 and 0.868 with it last, and for the readback with its wait
+  3.700 and 3.031, and 7.798 and 7.865. Against them these rows stand -19 to +15 percent
+  on Metal and -14 to +1 percent on Vulkan in the means the two logs share (the tick
+  frame's wait for the apply, the call, the readback and its wait, the device's time for a
+  frame and for an apply): the figures of this phase follow the machine's idleness as
+  those of `kept` do, and the load average is printed with each row.
 
 What these rows do not establish:
 
 - *Why idleness costs.* The rows read times, not states. A clock or power state of the
   processor's cores and of the GPU that follows their idleness is the reading they
   suggest, and nothing here measures it.
-- *What the solver costs in the game at a kept cadence.* These rows are a solver alone, in
-  a process that does nothing else, on a machine that does nothing else. The sandbox's own
-  frame (the cell renderer, a tick that fits) keeps the main thread and the GPU busier
-  than an empty window does. The busy rows bound what that can change: with the thread
-  busy through the gap its own work is at its back-to-back cost and the device's time is
-  still twice the back-to-back figure. Task 23 takes the figure at the sandbox's own
-  cadence, with its own rendering, before an order of a tick frame is chosen from these.
+- *That what is left of the cost with the thread busy is the device's own idleness.* The
+  busy row tells the main thread's idleness from everything else that idles through the
+  gap. No row keeps the device busy with the thread asleep, and the row with the thread
+  busy is one gap, 16.7 ms.
+- *What the solver costs in the game at the engine's cadence.* These rows are a solver
+  alone, in a process that does nothing else, on a machine that does nothing else. The
+  sandbox's own frame (the cell renderer, a tick that fits) keeps the main thread and the
+  GPU busier than an empty window does. The busy rows bound what that can change: with the
+  thread busy through the gap its own work is at its back-to-back cost and the device's
+  time is still twice the back-to-back figure. Task 23 takes the figure at the sandbox's
+  own cadence, with its own rendering and the display's rate printed beside it.
 - *Whether what else runs on the machine changes them.* It was not measured. The two runs
   of fix round 1 that are not of record were taken beside another session's Godot
   processes, and their rows at the engine's cadence were cheaper than the ones above (in
   `fix1-w3-probe-vulkan.log` the call of a frame's two substeps is 0.226 ms in both such
-  rows, where it is 0.874 and 0.908 ms alone). That was an accident and not a row of the
-  probe; it points where the busy rows point.
+  rows, where it is 0.874 and 0.908 ms alone); and the first row of a run of the two
+  phases alone, taken in the seconds after the process starts, is cheaper than the same
+  row fifteen seconds later (above). Neither is a row of the probe; both point where the
+  busy rows point.
+- *How often the engine runs a frame at once behind a tick frame, and what decides it.* In
+  the six rows of `place` that await the engine's frames it did so behind 18 of the 128
+  tick frames longer than the display's interval, 14 of them on Metal. The engine's own
+  pacing decides, and the probe does not read it. A longer tick frame changes it (the
+  game's holds the cell world's passes), and so does the display: at 60 Hz a tick frame of
+  9 ms should overrun nothing, and that is not measured.
 - *The kept cadence with the cell world in the loop.* No state of the game today has both
   a tick that fits its frame and a solver that works: the pool at rest dispatches nothing
   and its tick is 35 ms.
-- *The game's own apply at a kept cadence.* The apply here hands nothing (21 dispatches).
-  With its SET_ENERGY edits the game's is 27 dispatches and costs the device 7.148 ms
-  behind a boundary of 123 ms (7.286 on Vulkan); what it costs 16.7 ms after the frame
-  before it was not measured.
-- One machine, one display rate.
+- *The game's own apply at the engine's cadence.* The apply here hands nothing (21
+  dispatches). With its SET_ENERGY edits the game's is 27 dispatches and costs the device
+  7.148 ms behind a boundary of 123 ms (7.286 on Vulkan); what it costs 16.7 ms after the
+  frame before it was not measured.
+- One machine, a 120 Hz display, a window that could draw and did not have the focus.
 
 ### What the figures say
 
@@ -4214,29 +4447,47 @@ regime it was measured in.
   entries, and the build behind it would walk the overflow list once a cell in three
   places.
 
-**The engine keeping its frames** (the solver alone; fix round 1,
-`fix1-w5-probe-metal.log` and `fix1-w4-probe-vulkan.log`):
+**The engine's own cadence** (the solver alone, one engine frame a frame: the cost of the
+calls from fix round 1, `fix1-w5-probe-metal.log` and `fix1-w4-probe-vulkan.log`; the
+frames the engine did not keep and the waits from fix round 2, `fix2-w2-probe-metal.log`
+and `fix2-w1-probe-vulkan.log`):
 
 - The same calls cost 3.4 to 5.3 times their back-to-back figures: on Metal a frame's call
   0.823 and 0.878 ms against 0.241, the device's time for it 4.907 and 5.010 against
   1.292, a built readback 3.620 and 3.737 against 0.933; on Vulkan 0.874 and 0.908 against
-  0.207, 4.742 and 5.185 against 1.290 and 3.019 and 3.060 against 0.742.
+  0.207, 4.742 and 5.185 against 1.290 and 3.019 and 3.060 against 0.742. The engine does
+  not keep every frame of such a row (1 to 7 of 120 in the same rows run again), and those
+  frames do not make the figures.
 - A built readback alone is over gate 2's 2 ms, and in either order of a tick frame a
-  device wait falls on the main thread: 4.125 ms before the tick frame's call with the
-  boundary first, 4.635 ms before the readback with the boundary last (Metal; 4.260 and
-  5.427 on Vulkan). Read as the gates read them, the solver alone is over both budgets in
-  both orders.
-- The cost is the cost of idleness: of the main thread for what the thread does itself
-  (all of it there from a gap of 8 ms, none of it when the thread is kept busy through the
-  gap), of the device for the device's time and the readback (2.2 times the back-to-back
-  figure at 16.7 ms with the thread busy, 5.0 with it asleep, on Metal). Why, and what it
-  comes to in the game's own frames, is not established.
+  device wait falls on the main thread: 4.203 ms before the tick frame's call with the
+  boundary first, 5.334 ms before the readback with the boundary last (Metal; 4.076 and
+  4.850 on Vulkan). With its wait the readback is over gate 2's budget in both orders.
+- Gate 1's figure, the call with its wait, depends on the order and on how the engine ran
+  the frame. With the boundary first it is over its 2 ms in every tick frame (5.063 ms,
+  max 5.572, on Metal; 4.879, max 5.548, on Vulkan) and under it in the other frames the
+  engine kept. With the boundary last it is under its 2 ms in every frame the engine kept:
+  0.754 ms, max 1.104, over 172 of 180 frames on Metal and 0.847 ms, max 1.033, over 175
+  on Vulkan. It is over in the frames the engine ran at once behind a tick frame that had
+  held the main thread longer than the display's interval of 8.33 ms: 6 and 1 of 180 with
+  the boundary last (5.239 ms at the most and 2.357), 2 and 1 with it first (7.147 and
+  6.375), each the row's max. That wait is the catch-up's. Fix round 1's "the solver alone
+  is over both budgets in both orders" is withdrawn for gate 1 with the boundary last
+  (ruling R144).
+- The cost is the cost of idleness. What the main thread does itself has all of its growth
+  from a gap of 8 ms and none of it when the thread is kept busy through the gap. The
+  device's time and the readback grow with the gap whatever the thread does (2.2 times the
+  back-to-back figure at 16.7 ms with the thread busy, 5.0 with it asleep, on Metal): the
+  busy row tells the main thread's idleness from everything else that idles through the
+  gap, and that what is left is the device's own is not measured. Why, and what it comes
+  to in the game's own frames, is not established.
 
 So "the solver's own cost on the main thread is small", as this section first had it,
 holds of the engine catching up, where it was measured, and not of the cadence the
 remedies aim for; and "gate 1 fails by a wait the tick's length forces" is withdrawn
 (ruling R136): the tick's length makes the catch-up's part of the wait, and the order of a
-tick frame makes the rest at any tick length.
+tick frame makes the rest at any tick length. At the engine's own cadence the catch-up's
+part does not need a tick longer than a frame: a tick frame longer than the display's
+interval is enough for the engine to run the next frame at once behind it (ruling R144).
 
 ### Facts established
 
@@ -4268,21 +4519,33 @@ tick frame makes the rest at any tick length.
     grid in GDScript and 2.46 ms the solver's readback with its wait.
 47. A cell's fill reaches 7.75 cells and 93 particles of one key under a stream of a
     cell a tick; 3.9 cells and 34 particles under the scenes' half cell a tick.
-48. At a cadence the engine keeps (the solver alone, 0 frames caught up) the same
+48. At the engine's cadence (the solver alone, one engine frame a frame) the same
     calls cost 3.4 to 5.3 times their back-to-back figures: on Metal a frame's call 0.823
     and 0.878 ms against 0.241, the device's time for it 4.907 and 5.010 against 1.292 and
     a built readback 3.620 and 3.737 against 0.933; on Vulkan 0.874 and 0.908 against
     0.207, 4.742 and 5.185 against 1.290 and 3.019 and 3.060 against 0.742. A built
-    readback alone is over gate 2's budget there.
-49. In either order of a tick frame a device wait falls on the main thread at a kept
-    cadence: with the boundary first the tick frame's call waits 4.125 ms for the apply
-    (the call with its wait 1.694 ms a frame, 7.329 at the most); with the boundary last
-    the readback waits 4.635 ms for the frame's substeps (the readback with its wait 7.798
-    ms a tick). Read as the gates read them, the solver alone is over both budgets in both
-    orders, on both drivers.
-50. The cost at a kept cadence is the cost of idleness: the main thread's own work
-    (the call, the unpacking) has all of its growth from a gap of 8 ms and costs its
-    back-to-back figure when the thread is kept busy through the gap, and the device's
-    time grows with the gap whatever the thread does (2.2 times at 16.7 ms with the thread
-    busy, 5.0 with it asleep, on Metal). Why was not established, nor what the cost is in
-    the game's own frames.
+    readback alone is over gate 2's budget there. The engine does not keep every frame of
+    such a row: in the same rows run again it ran 1 to 7 of 120 frames at once behind a
+    tick frame or early, which the count of frames begun under 8 ms after the one before
+    does not see, and over the frames it kept the call and the device's time are the rows'
+    to within one percent.
+49. In either order of a tick frame a device wait falls on the main thread at the
+    engine's cadence: with the boundary first the tick frame's call waits 4.203 ms for the
+    apply (4.076 on Vulkan), and gate 1's figure, the call with its wait, is over its 2 ms
+    in every tick frame; with the boundary last the readback waits 5.334 ms for the
+    frame's substeps (4.850) and is 8.369 ms a tick with its wait (7.261), over gate 2's 2
+    ms before any build, and gate 1's figure is under its budget in every frame the engine
+    kept (0.754 ms, max 1.104, over 172 of 180 frames on Metal; 0.847, max 1.033, over 175
+    on Vulkan). In both orders the row's max is a frame the engine ran at once behind a
+    tick frame that had held the main thread longer than the display's interval of 8.33 ms
+    (6 and 1 of 180 frames with the boundary last, 5.239 and 2.357 ms at the most; 2 and 1
+    with it first, 7.147 and 6.375): the catch-up's wait. Fix round 1's "over both budgets
+    in both orders" is withdrawn for gate 1 with the boundary last (ruling R144).
+50. The cost at the engine's cadence is the cost of idleness: the main thread's own
+    work (the call, the unpacking) has all of its growth from a gap of 8 ms and costs its
+    back-to-back figure when the thread is kept busy through the gap. The device's time
+    grows with the gap whatever the thread does (2.2 times at 16.7 ms with the thread
+    busy, 5.0 with it asleep, on Metal); the busy row tells the main thread's idleness
+    from everything else that idles through the gap, and that what is left is the device's
+    own was not measured. Why was not established, nor what the cost is in the game's own
+    frames.

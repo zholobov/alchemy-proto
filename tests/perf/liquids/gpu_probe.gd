@@ -16,7 +16,11 @@ extends SceneTree
 ## of a dry run is a cost). With `-- --only=<names>` it runs, without the
 ## fill, the named phases among those that lay a state of their own
 ## (at_rest, at_bound, slow_road, crowds, kept, place), each a few seconds
-## but the last two, a quarter of a minute each.
+## but the last two, a quarter of a minute each. The first row of such a
+## run is taken in the seconds after the process starts and reads cheaper
+## than the same row later (`kept`'s first row against its "again":
+## tests/perf/liquids/REPORT.md), so `place` is run behind `kept`,
+## `-- --only=kept,place`, as the record's runs were.
 ##
 ## The two regimes (plan Task 22a's fix round 1, ruling R136). With a
 ## tick that holds the main thread for seven frames and more, as the cell
@@ -32,9 +36,11 @@ extends SceneTree
 ## gap between two frames, and `place`, the wait before a frame's call by
 ## the frame's place in the tick, in the two orders of a tick frame.
 ## Every figure of a phase that awaits the engine's frames is printed
-## with the count of frames that began under FRAME_CATCH_UP_US after the
-## one before: a figure "at a kept cadence" means nothing unless that
-## count is 0.
+## with the count of the frames the engine did not keep (_ran_as; fix
+## round 2, ruling R144): a figure "at a kept cadence" holds of the frames
+## the engine kept, so both phases give theirs apart by how the engine ran
+## the frame (_by_ran), and `place` gate 1's figure by the frame's place
+## in the tick as well.
 ##
 ## The scene (fill). The sandbox's 96x72 iron vessel full of air
 ## (LiquidTestHelpers.cauldron) under CellTick with the GPU solver; one
@@ -57,11 +63,18 @@ extends SceneTree
 ## substeps 0 and 1 after it, the frames behind it calling substeps 2 to
 ## 11. The frames are the engine's own (await physics_frame): between two
 ## of them lies the rest of a real frame, so a wait measures what the
-## game would wait for. When a frame overruns its sixtieth of a second
-## the engine runs the next one at once, as it would in the game; the
-## frames that began under FRAME_CATCH_UP_US after the one before are
-## counted and printed. In a tick frame the apply submits and does not
-## wait, and the first dispatch the frame's substeps record takes the
+## game would wait for. When a frame overruns, the engine runs the next
+## one at once, as it would in the game, and a frame it runs at once finds
+## the work of the one before still out. Such a frame begins as long after
+## the frame before as that frame took, 9 ms behind a tick frame that held
+## the main thread for 9 ms, so a count of the frames begun under
+## FRAME_CATCH_UP_US after the one before cannot see it. The frames the
+## engine did not keep are therefore counted by what makes them so
+## (_ran_as): begun within FRAME_AT_ONCE_US of the end of the frame
+## before, "at once", or else under FRAME_KEPT_US after the frame before
+## began, "early"; the first count is printed beside it, for the logs of
+## record that have it alone. In a tick frame the apply submits and does
+## not wait, and the first dispatch the frame's substeps record takes the
 ## wait (LiquidGpuFrame.record): the tick frame's call waits for the
 ## apply's device time whatever the tick took. So the wait before a
 ## frame's call is printed by the frame's place in the tick (_by_place):
@@ -105,9 +118,27 @@ const BUDGET_US := 2000
 const GATE_FRAMES := 300
 const WARM_FRAMES := 30
 const FIGURE_FRAMES := 120
-## A frame that begins sooner than this after the one before is the
-## engine catching up, in microseconds (a frame is 16_667).
+## How the engine ran a frame, read against the frame before it
+## (_ran_as), in microseconds (a frame is 16_667). A frame is not kept
+## when it began under FRAME_AT_ONCE_US after the frame before ended on
+## the main thread, RAN_AT_ONCE: the engine ran it at once behind
+## another, whatever the gap between their starts; or else under
+## FRAME_KEPT_US, three quarters of a frame, after the frame before
+## began, RAN_EARLY. Every other frame is RAN_KEPT, but a phase's first,
+## which has no frame before it: RAN_FIRST, counted as neither.
+const FRAME_AT_ONCE_US := 1000
+const FRAME_KEPT_US := 12_500
+const RAN_KEPT := 0
+const RAN_EARLY := 1
+const RAN_AT_ONCE := 2
+const RAN_FIRST := 3
+## The first count (Task 22a, fix round 1), printed beside the frames
+## not kept: a frame that began sooner than this after the one before
+## began, in microseconds. A frame the engine ran at once behind one
+## that held the main thread this long is not among them.
 const FRAME_CATCH_UP_US := 8000
+## The three places of a frame in its tick (_by_place).
+const PLACE_NAMES: PackedStringArray = ["the tick frame", "the frame after it", "the four others"]
 ## The fill: the spigot's aim, eight cells a tick, the ticks after which
 ## a fill that has not reached its target is cut off, and the ticks run
 ## after the spigot is switched off.
@@ -149,8 +180,13 @@ var _started := false
 var _dry := false
 ## The spans the probe itself keeps, by name (microseconds or counts).
 var _spans: Dictionary[String, PackedInt64Array] = {}
-## The usec clock at the last frame's start, for the catch-up count.
+## The usec clock at the last frame's start and at its end on the main
+## thread, for how the engine ran the frame after it (_ran_as).
 var _last_frame_us := 0
+var _last_frame_end_us := 0
+## The display's interval in microseconds (8333 at 120 Hz), 0 where the
+## display's rate is unknown, as headless (_print_env).
+var _display_us := 0
 
 
 func _process(_delta: float) -> bool:
@@ -208,12 +244,16 @@ func _run() -> void:
 
 
 func _print_env() -> void:
-	## The machine, the engine and the driver, for the report.
+	## The machine, the engine and the driver, for the report; and the
+	## display's interval kept (_display_us), which a tick frame is read
+	## against (_length_place_line).
 	var version := Engine.get_version_info()
+	var refresh := DisplayServer.screen_get_refresh_rate()
+	if refresh > 0.0:
+		_display_us = int(1_000_000.0 / refresh)
 	print("Godot %s | debug build %s | %s %s | %s | rendering method '%s' driver '%s' | screen refresh %.1f Hz, vsync mode %d | load %s" % [version["string"],
 		str(OS.is_debug_build()), OS.get_name(), OS.get_version(), OS.get_processor_name(), RenderingServer.get_current_rendering_method(),
-		RenderingServer.get_current_rendering_driver_name(), DisplayServer.screen_get_refresh_rate(), DisplayServer.window_get_vsync_mode(),
-		TestLiquidParityTick.load_average()])
+		RenderingServer.get_current_rendering_driver_name(), refresh, DisplayServer.window_get_vsync_mode(), TestLiquidParityTick.load_average()])
 
 
 func _frames(wanted: int) -> int:
@@ -404,21 +444,136 @@ static func _by_place(values: PackedInt64Array, tick_last: bool) -> Array[Packed
 	return places
 
 
+static func _off_tick(values: PackedInt64Array, tick_last: bool) -> PackedInt64Array:
+	## Of values, one a frame from a frame that opens a tick on, those of
+	## the frames that hold no boundary, in the frames' order (the frames
+	## whose device time a row takes right after the call: _lone_frame).
+	var holds := FRAMES_PER_TICK - 1 if tick_last else 0
+	var out := PackedInt64Array()
+	for i in range(values.size()):
+		if i % FRAMES_PER_TICK != holds:
+			out.append(values[i])
+	return out
+
+
+static func _ran_as(gap_us: int, rest_us: int) -> int:
+	## How the engine ran a frame that began gap_us after the frame before
+	## it began and rest_us after that frame ended on the main thread:
+	## RAN_AT_ONCE, RAN_EARLY or RAN_KEPT (the constants' header).
+	if rest_us < FRAME_AT_ONCE_US:
+		return RAN_AT_ONCE
+	if gap_us < FRAME_KEPT_US:
+		return RAN_EARLY
+	return RAN_KEPT
+
+
+static func _picked(values: PackedInt64Array, kinds: PackedInt64Array, kind: int) -> PackedInt64Array:
+	## Of values and kinds, one of each a frame, the values of the frames
+	## the engine ran as `kind` (the "frame_ran" span).
+	var out := PackedInt64Array()
+	for i in range(mini(values.size(), kinds.size())):
+		if kinds[i] == kind:
+			out.append(values[i])
+	return out
+
+
+static func _not_kept(kinds: PackedInt64Array) -> String:
+	## "k of n (a at once, b early)": of the frames that have a frame
+	## before them, those the engine did not keep, and how it ran them.
+	var at_once := _picked(kinds, kinds, RAN_AT_ONCE).size()
+	var early := _picked(kinds, kinds, RAN_EARLY).size()
+	var first := _picked(kinds, kinds, RAN_FIRST).size()
+	return "%d of %d (%d at once, %d early)" % [at_once + early, kinds.size() - first, at_once, early]
+
+
+static func _ran_line(spans: Dictionary[String, PackedInt64Array]) -> String:
+	## What a phase prints of how the engine ran its frames: those it did
+	## not keep (_not_kept) and, beside them, the first count, the frames
+	## begun under FRAME_CATCH_UP_US after the one before; each over the
+	## frames that have a frame before them.
+	var kinds: PackedInt64Array = spans.get("frame_ran", PackedInt64Array())
+	var gaps: PackedInt64Array = spans.get("frame_gap", PackedInt64Array())
+	return "frames not kept: %s; begun under %.1f ms after the one before: %d of %d" % [_not_kept(kinds), _ms(FRAME_CATCH_UP_US), _catch_ups(spans),
+		gaps.size()]
+
+
+static func _by_ran(values: PackedInt64Array, kinds: PackedInt64Array, as_gate: bool) -> String:
+	## "kept a; at once b; early c": the values, one a frame, apart by how
+	## the engine ran the frame (_picked), each as _spread or, with
+	## as_gate, as a gate reads them (_against); "none" where the engine
+	## ran no frame that way. A phase's first frame is in none of the
+	## three; a row of _lone_row has no such frame.
+	var names: PackedStringArray = ["kept", "at once", "early"]
+	var order: Array[int] = [RAN_KEPT, RAN_AT_ONCE, RAN_EARLY]
+	var parts := PackedStringArray()
+	for k in range(order.size()):
+		var picked := _picked(values, kinds, order[k])
+		if picked.is_empty():
+			parts.append("%s none" % names[k])
+		else:
+			parts.append("%s %s" % [names[k], _against(picked) if as_gate else _spread(picked)])
+	return "; ".join(parts)
+
+
+static func _by_place_and_ran(values: PackedInt64Array, kinds: PackedInt64Array, tick_last: bool, as_gate: bool) -> String:
+	## _by_ran of the values of each place of a frame in its tick
+	## (_by_place), the three places apart.
+	var value_places := _by_place(values, tick_last)
+	var kind_places := _by_place(kinds, tick_last)
+	var parts := PackedStringArray()
+	for k in range(PLACE_NAMES.size()):
+		parts.append("%s: %s" % [PLACE_NAMES[k], _by_ran(value_places[k], kind_places[k], as_gate)])
+	return " | ".join(parts)
+
+
+static func _ran_place_line(spans: Dictionary[String, PackedInt64Array], tick_last: bool) -> String:
+	## The frames the engine did not keep by the frame's place in the tick
+	## (_by_place, _not_kept), and how long the frame before each frame it
+	## ran at once had held the main thread ("frame_before"): a frame is
+	## run at once behind one that was long.
+	var kinds: PackedInt64Array = spans.get("frame_ran", PackedInt64Array())
+	var kind_places := _by_place(kinds, tick_last)
+	var counts := PackedStringArray()
+	for k in range(PLACE_NAMES.size()):
+		counts.append("%s %s" % [PLACE_NAMES[k], _not_kept(kind_places[k])])
+	var before := _picked(spans.get("frame_before", PackedInt64Array()), kinds, RAN_AT_ONCE)
+	return "frames not kept by the frame's place in the tick: %s; the frame before a frame run at once held the main thread %s" % [
+		"; ".join(counts), "(no frame was run at once)" if before.is_empty() else _spread(before)]
+
+
+func _length_place_line(spans: Dictionary[String, PackedInt64Array], tick_last: bool) -> String:
+	## The frame whole on the main thread by the frame's place in the tick
+	## (_by_place), and the tick frames that held it longer than the
+	## display's interval (_display_us; not counted where the display's
+	## rate is unknown), which the frames the engine ran at once behind
+	## a tick frame are read against (_ran_place_line).
+	var places := _by_place(spans.get("frame", PackedInt64Array()), tick_last)
+	var parts := PackedStringArray()
+	for k in range(PLACE_NAMES.size()):
+		parts.append("%s %s" % [PLACE_NAMES[k], _spread(places[k])])
+	var over := 0
+	for length in places[0]:
+		if length > _display_us:
+			over += 1
+	return "the frame whole on the main thread by the frame's place in the tick: %s; tick frames longer than the display's interval of %.3f ms: %s" % [
+		"; ".join(parts), _ms(_display_us), "%d of %d" % [over, places[0].size()] if _display_us > 0 else "not counted (the display's rate is unknown)"]
+
+
 static func _place_line(spans: Dictionary[String, PackedInt64Array], tick_last: bool) -> String:
 	## The wait before the call of a frame's two substeps by the frame's
 	## place in the tick (_by_place), each place with its share of the mean
 	## wait a frame: its waits summed, over all the phase's frames. In the
 	## probe's order the tick frame's wait is the order's (the apply was
 	## submitted in the same frame, just before); the others' are what the
-	## frame before left out, which a frame at a kept cadence does not find.
+	## frame before left out, which a frame finds when the engine runs it at
+	## once behind that frame (_by_ran has the waits apart).
 	var waits: PackedInt64Array = spans.get("substeps_wait", PackedInt64Array())
 	if waits.is_empty():
 		return "the wait before the call by the frame's place in the tick: no sample"
 	var places := _by_place(waits, tick_last)
-	var names: PackedStringArray = ["the tick frame", "the frame after it", "the four others"]
 	var parts := PackedStringArray()
 	for k in range(places.size()):
-		parts.append("%s %s, %.3f ms of the mean wait a frame" % [names[k], _spread(places[k]), float(_sum(places[k])) / float(waits.size()) / 1000.0])
+		parts.append("%s %s, %.3f ms of the mean wait a frame" % [PLACE_NAMES[k], _spread(places[k]), float(_sum(places[k])) / float(waits.size()) / 1000.0])
 	return "the wait before the call by the frame's place in the tick (%s): %s" % [
 		"the boundary after the tick's last substeps" if tick_last else "the boundary first, then the frame's substeps", "; ".join(parts)]
 
@@ -458,10 +613,15 @@ func _game_frame(t: CellTick, frame: int, tick_last: bool) -> void:
 	## boundary, then the frame's two substeps; with tick_last the
 	## boundary follows the last frame's substeps instead (the order the
 	## probe's _tick_last measures). "frame" is the whole of it on the
-	## main thread; "frame_gap" the time since the frame before began.
+	## main thread; "frame_gap" the time since the frame before began,
+	## none for a phase's first frame; "frame_ran" how the engine ran the
+	## frame (_ran_as), one a frame.
 	var began := Time.get_ticks_usec()
 	if _last_frame_us > 0:
 		_note("frame_gap", began - _last_frame_us)
+		_note("frame_ran", _ran_as(began - _last_frame_us, began - _last_frame_end_us))
+	else:
+		_note("frame_ran", RAN_FIRST)
 	_last_frame_us = began
 	var slot := frame % FRAMES_PER_TICK
 	if slot == 0 and not tick_last:
@@ -469,7 +629,8 @@ func _game_frame(t: CellTick, frame: int, tick_last: bool) -> void:
 	t.run_substeps(slot * SUBSTEPS_PER_FRAME, SUBSTEPS_PER_FRAME)
 	if slot == FRAMES_PER_TICK - 1 and tick_last:
 		_boundary(t)
-	_note("frame", Time.get_ticks_usec() - began)
+	_last_frame_end_us = Time.get_ticks_usec()
+	_note("frame", _last_frame_end_us - began)
 
 
 func _paced(t: CellTick, frames: int, tick_last: bool = false) -> Dictionary[String, PackedInt64Array]:
@@ -480,6 +641,7 @@ func _paced(t: CellTick, frames: int, tick_last: bool = false) -> Dictionary[Str
 	## ends where it began.
 	_take(t)
 	_last_frame_us = 0
+	_last_frame_end_us = 0
 	if tick_last:
 		t.run_tick()
 		_take(t)
@@ -505,7 +667,8 @@ func _unpaced(t: CellTick, ticks: int) -> void:
 
 
 static func _catch_ups(spans: Dictionary[String, PackedInt64Array]) -> int:
-	## The frames that began under FRAME_CATCH_UP_US after the one before.
+	## The frames that began under FRAME_CATCH_UP_US after the one before
+	## (the first count: _ran_line).
 	var n := 0
 	var gaps: PackedInt64Array = spans.get("frame_gap", PackedInt64Array())
 	for gap in gaps:
@@ -619,11 +782,12 @@ func _tick_lines(spans: Dictionary[String, PackedInt64Array]) -> void:
 
 
 func _frame_lines(spans: Dictionary[String, PackedInt64Array]) -> void:
-	## The lines every phase prints of its frames.
+	## The lines every phase prints of its frames; the counts are over the
+	## frames that have a frame before them, one fewer than the phase's
+	## (_ran_line).
 	print("  the frame's two substeps on the main thread: the call %s; the wait before it %s; dispatches %s" % [_time(spans, "substeps_call"),
 		_time(spans, "substeps_wait"), _count(spans, "substeps_dispatches")])
-	print("  the whole frame on the main thread (a tick frame holds the boundary): %s; frames begun under %.1f ms after the one before: %d of %d" % [
-		_time(spans, "frame"), _ms(FRAME_CATCH_UP_US), _catch_ups(spans), spans.get("frame", PackedInt64Array()).size()])
+	print("  the whole frame on the main thread (a tick frame holds the boundary): %s; %s" % [_time(spans, "frame"), _ran_line(spans)])
 
 
 func _gates(t: CellTick) -> void:
@@ -1065,11 +1229,14 @@ func _lone_frame(solver: LiquidSolver, frame: int, tick_last: bool, at_once: boo
 	## whose wait is left to the frame after: a tick frame that held the
 	## readback, the apply and both waits would near a frame's 16.7 ms on
 	## the main thread, and a frame that overruns is one the engine does
-	## not keep. Without at_once the calls return as the game's do, their
+	## not keep. As it stands the tick frame holds the main thread 7 to 10 ms,
+	## inside a frame and over the interval of a 120 Hz display, and in some
+	## ticks the engine runs the frame after it at once (_ran_place_line
+	## counts them). Without at_once the calls return as the game's do, their
 	## work out, and a wait falls where the frame's gate takes it. With
-	## `split` and at_once, the tick's second frame ends with the
-	## readback's two parts timed alone (_lone_split), the device idle
-	## after that frame's own wait; nothing in a dry run.
+	## `split` and at_once, the tick's second frame ends with the readback's
+	## two parts timed alone (_lone_split), the device idle after that frame's
+	## own wait; nothing in a dry run.
 	var gpu := solver as TimedGpuSolver
 	var slot := frame % FRAMES_PER_TICK
 	var holds := slot == (FRAMES_PER_TICK - 1 if tick_last else 0)
@@ -1103,16 +1270,20 @@ func _lone_row(solver: LiquidSolver, warm: int, frames: int, cadence: int, gap_u
 	## by the mean of how late the sleeps before it woke, and the gap the
 	## row kept is printed, not the gap asked. Returns the spans of the
 	## frames kept: the solver's, the probe's "frame", the frame whole on
-	## the main thread, and "frame_gap", the time from the start of the
-	## frame before to the frame's own; and, one value each, what tells
-	## how the engine paced the row: "engine_frames", the process frames
-	## the engine ran from the first frame kept to the last (none in a row
-	## that awaits no engine frame), and "window_draws" and
-	## "window_focused", 1 when at the row's end the window could draw and
-	## had the focus (an engine whose window cannot draw is paced by a
-	## sleep, not by the display).
+	## the main thread, "frame_gap", the time from the start of the frame
+	## before to the frame's own, "frame_before", how long the frame before
+	## held the main thread, and "frame_ran", how the engine ran the frame
+	## (_ran_as, read on that gap and on the time since the frame before
+	## ended: a sleep or a busy loop behind a frame is not the frame's); and,
+	## one value each, what tells how the engine paced the row:
+	## "engine_frames", the process frames the engine ran from the first frame
+	## kept to the last (none in a row that awaits no engine frame), and
+	## "window_draws" and "window_focused", 1 when at the row's end the window
+	## could draw and had the focus (an engine whose window cannot draw is
+	## paced by a sleep, not by the display).
 	var gpu := solver as TimedGpuSolver
 	var last := 0
+	var ended := 0
 	var late := 0
 	var engine_from := 0
 	_spans = {}
@@ -1125,11 +1296,18 @@ func _lone_row(solver: LiquidSolver, warm: int, frames: int, cadence: int, gap_u
 			engine_from = Engine.get_process_frames()
 			if gpu != null:
 				gpu.take()
-		if frame >= warm and last > 0:
-			_note("frame_gap", began - last)
+		if frame >= warm:
+			if last > 0:
+				_note("frame_gap", began - last)
+				_note("frame_before", ended - last)
+				_note("frame_ran", _ran_as(began - last, began - ended))
+			else:
+				_note("frame_before", 0)
+				_note("frame_ran", RAN_FIRST)
 		last = began
 		_lone_frame(solver, frame, tick_last, at_once, split)
-		_note("frame", Time.get_ticks_usec() - began)
+		ended = Time.get_ticks_usec()
+		_note("frame", ended - began)
 		if cadence == ASLEEP:
 			var left := gap_us - (Time.get_ticks_usec() - began) - late
 			if left > 0:
@@ -1151,21 +1329,29 @@ func _lone_row(solver: LiquidSolver, warm: int, frames: int, cadence: int, gap_u
 
 func _gap_line(spans: Dictionary[String, PackedInt64Array]) -> String:
 	## The line every row of a solver driven alone begins with: the gap
-	## between two frames' starts, the frames the engine did not keep, and
-	## how the engine paced the row (_lone_row).
+	## between two frames' starts, the frames the engine did not keep
+	## (_ran_line), and how the engine paced the row (_lone_row).
 	var gaps: PackedInt64Array = spans.get("frame_gap", PackedInt64Array())
-	return "the gap between two frames' starts %s; frames begun under %.1f ms after the one before: %d of %d; the engine ran %d process frame(s) meanwhile (at the end the window can draw: %s, has the focus: %s)" % [
-		_spread(gaps), _ms(FRAME_CATCH_UP_US), _catch_ups(spans), gaps.size(), _sum(spans.get("engine_frames", PackedInt64Array())),
+	return "the gap between two frames' starts %s; %s; the engine ran %d process frame(s) meanwhile (at the end the window can draw: %s, has the focus: %s)" % [
+		_spread(gaps), _ran_line(spans), _sum(spans.get("engine_frames", PackedInt64Array())),
 		"yes" if _sum(spans.get("window_draws", PackedInt64Array())) > 0 else "no",
 		"yes" if _sum(spans.get("window_focused", PackedInt64Array())) > 0 else "no"]
 
 
 func _kept_lines(label: String, spans: Dictionary[String, PackedInt64Array], solver: LiquidSolver) -> void:
-	## The lines of one row of `kept`.
+	## The lines of one row of `kept`: the row's figures over all its frames,
+	## and the call and the device's time apart by how the engine ran the
+	## frame (_by_ran; the device's time is taken in the frames that hold no
+	## boundary: _off_tick).
+	var kinds: PackedInt64Array = spans.get("frame_ran", PackedInt64Array())
 	print("--- %s" % label)
 	print("  %s" % _gap_line(spans))
+	print("  %s" % _ran_place_line(spans, false))
+	print("  %s" % _length_place_line(spans, false))
 	print("  a frame's two substeps: the call on the main thread %s; the device's time %s; dispatches a call %s" % [_spread_of(spans, "substeps_call"),
 		_spread_of(spans, "substeps_device"), _count(spans, "substeps_dispatches")])
+	print("  by how the engine ran the frame: the call %s | the device's time %s" % [_by_ran(spans.get("substeps_call", PackedInt64Array()), kinds, false),
+		_by_ran(spans.get("substeps_device", PackedInt64Array()), _off_tick(kinds, false), false)])
 	print("  a built readback, the device idle before it: %s (%s read(s)); the read alone %s; the unpacking alone %s" % [_spread_of(spans, "readback_call"),
 		_count(spans, "readback_reads"), _spread_of(spans, "split_read"), _spread_of(spans, "split_unpack")])
 	print("  an apply that hands nothing: the call %s; the device's time %s; dispatches %s" % [_spread_of(spans, "apply_call"),
@@ -1199,9 +1385,14 @@ func _kept() -> void:
 	## the rows did not make the difference. The asleep and the busy rows
 	## have no engine frame between two frames: against the engine's row
 	## they tell the gap from what the engine does in it, and against each
-	## other the main thread's idleness from the device's. In a dry run the
-	## skip is left on and the twin sleeps through the substeps (a twin's
-	## substep at this size takes a fifth of a second).
+	## other the main thread's idleness from everything else that idles
+	## through the gap (no row keeps the device busy with the thread asleep,
+	## so what is left is not shown to be the device's own). A row that awaits
+	## the engine's frames holds a few the engine did not keep (the tick frame
+	## runs over a 120 Hz display's interval): the call and the device's time
+	## are printed apart for them (_kept_lines). In a dry run the skip is left
+	## on and the twin sleeps through the substeps (a twin's substep at this
+	## size takes a fifth of a second).
 	var frames := _frames(KEPT_FRAMES)
 	var warm := _frames(KEPT_WARM)
 	print("--- kept: the solver alone, one state and the same work a frame, against the idle gap: %d frames a row after %d of warm-up ---" % [frames, warm])
@@ -1225,16 +1416,34 @@ func _kept() -> void:
 
 
 func _place_lines(label: String, spans: Dictionary[String, PackedInt64Array], solver: LiquidSolver, tick_last: bool, at_once: bool) -> void:
-	## The lines of one row of `place`.
+	## The lines of one row of `place`: the frames the engine did not keep by
+	## the frame's place in the tick; then, in a row whose calls return with
+	## their work out, the wait before a frame's call and gate 1's figure, the
+	## call with that wait, each by the frame's place, by how the engine ran
+	## the frame (_by_ran) and by both, so that the frames the engine kept and
+	## those it ran at once behind another are read apart; in a row that takes
+	## the wait right after each call, the device's time, for a frame's
+	## substeps by how the engine ran the frame as well.
+	var kinds: PackedInt64Array = spans.get("frame_ran", PackedInt64Array())
 	print("--- %s" % label)
 	print("  %s" % _gap_line(spans))
+	print("  %s" % _ran_place_line(spans, tick_last))
+	print("  %s" % _length_place_line(spans, tick_last))
 	if at_once:
 		print("  the device's time: for a frame's two substeps %s; for an apply that hands nothing %s" % [_spread_of(spans, "substeps_device"),
 			_spread_of(spans, "apply_device")])
+		print("  the device's time for a frame's two substeps by how the engine ran the frame: %s" % _by_ran(
+			spans.get("substeps_device", PackedInt64Array()), _off_tick(kinds, tick_last), false))
 	else:
+		var waits: PackedInt64Array = spans.get("substeps_wait", PackedInt64Array())
+		var gate := _added(spans, "substeps_wait", "substeps_call")
 		print("  %s" % _place_line(spans, tick_last))
+		print("  the wait before the call by how the engine ran the frame: %s" % _by_ran(waits, kinds, false))
+		print("  the same by the frame's place in the tick: %s" % _by_place_and_ran(waits, kinds, tick_last, false))
+		print("  the call with the wait before it (gate 1's figure) by how the engine ran the frame: %s" % _by_ran(gate, kinds, true))
+		print("  the same by the frame's place in the tick: %s" % _by_place_and_ran(gate, kinds, tick_last, true))
 		print("  against G6's budgets, the solver alone: the call of a frame's two substeps with the wait before it %s; the readback with the wait before it %s (the bridge's build is not run)" % [
-			_against(_added(spans, "substeps_wait", "substeps_call")), _against(_added(spans, "readback_wait", "readback_call"))])
+			_against(gate), _against(_added(spans, "readback_wait", "readback_call"))])
 	print("  every frame: the wait before the call %s; the call %s; dispatches a call %s" % [_spread_of(spans, "substeps_wait"),
 		_spread_of(spans, "substeps_call"), _count(spans, "substeps_dispatches")])
 	print("  the boundary: the wait before the readback %s; the readback %s (%s read(s)); the apply's call %s, its dispatches %s" % [
@@ -1261,6 +1470,13 @@ func _place() -> void:
 	## device's time of a frame's substeps and of the apply in this scene,
 	## which the waits of the first two rows are read against. The calls
 	## of the first two rows return as the game's do, with their work out.
+	## A row that awaits the engine's frames is not a kept cadence in every
+	## frame: the tick frame holds the main thread longer than a 120 Hz
+	## display's interval, and in some ticks the engine runs the frame after
+	## it at once, which then finds the tick frame's work out. So each row
+	## counts the frames the engine did not keep by their place in the tick,
+	## and gives the wait and gate 1's figure for the frames it kept and for
+	## the others apart (_place_lines).
 	var frames := _frames(PLACE_FRAMES)
 	var warm := _frames(PLACE_WARM)
 	print("--- place: the solver alone, the wait by the frame's place in the tick in both orders of a tick frame: %d frames a row after %d of warm-up ---" % [

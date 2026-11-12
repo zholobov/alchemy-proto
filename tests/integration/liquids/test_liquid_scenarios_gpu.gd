@@ -663,7 +663,8 @@ static func stale_unmet(scene_name: String) -> PackedStringArray:
 	##   within 50     the first hash point at rest no later than the
 	##                 fiftieth after the spigot's last tick (counted as
 	##                 fill's tick 79 is the fiftieth after tick 29:
-	##                 fill_10's tick 67 is the 58th after tick 9);
+	##                 fill_10's tick 67 is the 58th after tick 9); a
+	##                 pin of -1, no hash point at rest, is not met;
 	##   the flat top  the top liquid row holding FLUID cells over its
 	##                 whole open width (open_width of the pinned row: a
 	##                 pool of fifteen cells lying flat would be the well
@@ -683,7 +684,7 @@ static func stale_unmet(scene_name: String) -> PackedStringArray:
 				stale.append("fill: the pins say the flat clause is met (row %d holds FLUID cells over its whole open width, %d)%s" % [
 					FILL_FLAT[0], FILL_FLAT[1], tail])
 		"fill_10":
-			if FILL_10_STILL - (FILL_10_OFF_TICK - 1) <= 50:
+			if FILL_10_STILL >= 0 and FILL_10_STILL - (FILL_10_OFF_TICK - 1) <= 50:
 				stale.append("fill_10: the pins say the pool rests within 50 ticks of the spigot's last (the hash point of tick %d)%s" % [FILL_10_STILL, tail])
 			if FILL_10_FLAT[1] == open_width(FILL_10_FLAT[0]):
 				stale.append("fill_10: the pins say the flat clause is met (row %d holds FLUID cells over its whole open width, %d)%s" % [
@@ -1039,9 +1040,9 @@ static func judge_wash(f: Dictionary, failures: PackedStringArray) -> void:
 	## cell.
 	##
 	## Pinned by replay: the sediment requests WASH_REQUESTS as [tick,
-	## cell, substance, amount, energy], which are the run's only requests
-	## (a request stands at their hash points and at no other: a gas the
-	## wash trapped would be one more), the landing cell's readback speed
+	## cell, substance, amount, energy], whose hash points are the run's
+	## only ones with a request (a count of hash points: a gas trapped at
+	## another tick would be one more), the landing cell's readback speed
 	## at the first, the most sediment particles alive at a hash point,
 	## the sediment particles counted left of the stream's column summed
 	## over the hash points (downstream), the removes the applies sent

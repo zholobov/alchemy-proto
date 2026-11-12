@@ -22,19 +22,25 @@ extends SceneTree
 ## (amount 0, as a consumed particle: R10) and one gas particle of air is
 ## put in at the cell's centre; then one substep, by the twin's own
 ## run_substeps with the skip off. Four rows: water and mercury, each
-## with an eighth of a cell of air (the control: the liquid's quarter is
-## the larger sum) and with a quarter (a tie, which the lower id wins:
-## air is id 1). A row prints the cell's dominant substance, rho and
-## inv_rho as that substep's stages 3 to 3c left them, the largest speed
-## of a live particle on an axis after the substep and the particles at
-## the cap, VEL_CAP_Q, on an axis.
+## with a quarter of a cell of air (a tie, which the lower id wins: air is
+## id 1) and, before it, with an eighth. The row with the eighth is a
+## control of the swap and not of the ranking alone: the liquid's quarter
+## is the larger sum there, and the cell's fill, three eighths, is under
+## FLUID_FILL_Q, so stage 3 types the cell AIR where the quarter's half
+## cell is FLUID. Two things differ between such a row and its case, the
+## ranking and the cell's type. A row prints the cell's type and fill, its
+## dominant substance, rho and inv_rho as that substep's stages 3 to 3c
+## left them, the largest speed of a live particle on an axis after the
+## substep and the particles at the cap, VEL_CAP_Q, on an axis.
 ##
 ## What it shows (integers; any change of them is a change of a law).
-## With the eighth of air nothing happens: 3180 quanta at the most in the
-## water, 3246 in the mercury. With the quarter the cell's dominant
-## substance is air, its rho air's 1258 and its inv_rho 54_625_975, and
-## the largest speed is 264_397 in the water and the cap, 655_360, in
-## the mercury, where 17 of the 43 live particles stand at the cap.
+## With the eighth of air the cell is typed AIR (fill 393_216, under
+## FLUID_FILL_Q's 524_288) and nothing happens: 3180 quanta at the most in
+## the water, 3246 in the mercury. With the quarter the cell is FLUID
+## (fill 524_288), its dominant substance is air, its rho air's 1258 and
+## its inv_rho 54_625_975, and the largest speed is 264_397 in the water
+## and the cap, 655_360, in the mercury, where 17 of the 43 live particles
+## stand at the cap.
 ##
 ## The chain, each link a law in force:
 ##   1. Stage 3 ranks the cell's substances by amount, the lower id on a
@@ -71,18 +77,20 @@ extends SceneTree
 ## summed at each particle's own density (R24's medium density not
 ## used), or with the medium named by the liquids alone (R23's ranking
 ## without the gas), they are 4282, -4282 and 7754 (either law alone
-## removes it). Three eighths of water beside the quarter of air:
-## dominant water, the faces 3269, -3269 and 5714. The pressure of [the
-## cell, left, right, above] before and after the forty sweeps:
+## removes it). The control that changes the ranking alone is the review's
+## too, three eighths of water beside the quarter of air: the cell FLUID
+## as in the case (fill 655_360) and water its dominant substance, the
+## faces 3269, -3269 and 5714 and the largest speed 4951; and a quarter of
+## water with no bubble, typed AIR, gives the eighth's 3180. The pressure
+## of [the cell, left, right, above] before and after the forty sweeps:
 ## [6545, 6545, 6545, 3270] and [6181, 5139, 5139, 5115]; in the mercury
-## [88_451, 88_451, 88_451, 44_223] and [88_068, 73_394, 73_394,
-## 73_369], the faces -6_116_125, 6_116_125 and -6_123_269. The trace's
-## own cell (a quarter of air, a quarter of water and an eighth of
-## mercury over a full mercury cell): dominant air, rho 1257, the faces
-## 295_239, -295_239, 286_405 and -294_973, the largest speed 179_796.
-## What was not found is a way to it by the tick's own path with one
-## liquid: under a rising bubble the cell it has just left is not full
-## and carries nothing.
+## [88_451, 88_451, 88_451, 44_223] and [88_068, 73_394, 73_394, 73_369],
+## the faces -6_116_125, 6_116_125 and -6_123_269. The trace's own cell (a
+## quarter of air, a quarter of water and an eighth of mercury over a full
+## mercury cell): dominant air, rho 1257, the faces 295_239, -295_239,
+## 286_405 and -294_973, the largest speed 179_796. What was not found is
+## a way to it by the tick's own path with one liquid: under a rising
+## bubble the cell it has just left is not full and carries nothing.
 
 const L := preload("res://tests/unit/liquid_test_helpers.gd")
 const H := preload("res://tests/unit/cell_test_helpers.gd")
@@ -98,6 +106,9 @@ const CELL := 4 * WIDTH + 2
 ## cell that are kept.
 const REST_TICKS := 40
 const KEPT := 2
+## A cell's type as stage 3 writes it (LiquidConstants.TYPE_AIR,
+## TYPE_FLUID, TYPE_WALL), by name.
+const TYPE_NAMES: PackedStringArray = ["AIR", "FLUID", "WALL"]
 
 
 func _init() -> void:
@@ -139,7 +150,8 @@ func _rested(liquid: int) -> LiquidTwinSolver:
 func _row(liquid_name: String, liquid: int, air: int) -> void:
 	## One row: the rested pool (_rested), the cell's particles taken out
 	## but for KEPT, a gas particle of `air` quanta of air put in at the
-	## cell's centre, one substep with the skip off, and the line.
+	## cell's centre, one substep with the skip off, and the line, with the
+	## cell's type and fill as that substep's stage 3 wrote them.
 	var solver := _rested(liquid)
 	var s := solver.state
 	var slept := solver.substeps_skipped()
@@ -164,6 +176,6 @@ func _row(liquid_name: String, liquid: int, air: int) -> void:
 		fastest = maxi(fastest, maxi(vx, vy))
 		if vx == CAP or vy == CAP:
 			capped += 1
-	print("%s on the floor (the pool slept through %d of its %d substeps of rest), %d quanta of it and %d of air in (2, 4): the cell's dominant %d, rho %d, inv_rho %d; after one substep the largest speed %d (the cap is %d), particles at the cap %d of %d" % [
-		liquid_name, slept, REST_TICKS * LiquidConstants.SUBSTEPS_PER_TICK, KEPT * EIGHTH, air, s.dominant[CELL], s.rho[CELL], s.inv_rho[CELL],
-		fastest, CAP, capped, alive])
+	print("%s on the floor (the pool slept through %d of its %d substeps of rest), %d quanta of it and %d of air in (2, 4): the cell's type %s (fill %d, FLUID from %d), dominant %d, rho %d, inv_rho %d; after one substep the largest speed %d (the cap is %d), particles at the cap %d of %d" % [
+		liquid_name, slept, REST_TICKS * LiquidConstants.SUBSTEPS_PER_TICK, KEPT * EIGHTH, air, TYPE_NAMES[s.type[CELL]], s.fill_all[CELL],
+		LiquidConstants.FLUID_FILL_Q, s.dominant[CELL], s.rho[CELL], s.inv_rho[CELL], fastest, CAP, capped, alive])
