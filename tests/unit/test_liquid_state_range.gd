@@ -124,7 +124,11 @@ static func _test_fault_per_word() -> Dictionary:
 	## kind). On the 4x3 pool of nine ids: the flag at 2 and at -1 (changed
 	## has two words); particle 0 at x = 4 * 65_536 = 262_144, one quantum
 	## past the grid's 4 columns, and at x = -1; at y = 3 * 65_536 = 196_608
-	## and at y = -1; its substance at 9, the table's size, and at -1; its
+	## and at y = -1; its substance at 9, the table's size, and at -1, and
+	## at 0, the empty id, while it holds an amount (Task 21a's fix round
+	## 1: the twin's merge stops on a live particle of the empty id, and
+	## the device's would scatter it where no slot reports it), which a
+	## dead particle may hold (no fault: a slot zeroed whole is one); its
 	## kind at 3 and at -1 (the kinds are 0 to MERGE_KINDS - 1 = 2); the
 	## same faults on the last particle, index 2, are named with its index;
 	## a dead particle outside the grid is a fault too, since the cell lists
@@ -151,6 +155,8 @@ static func _test_fault_per_word() -> Dictionary:
 	flag_high.flag = 2
 	var flag_low := _pool()
 	flag_low.flag = -1
+	var dead_empty := _with_word(2, LiquidConstants.W_AMOUNT, 0)
+	dead_empty.particles[2 * LiquidConstants.PARTICLE_WORDS + LiquidConstants.W_SUBSTANCE] = 0
 	var cases: Array[Array] = [
 		[flag_high, "the flag is 2, neither 0 nor 1"],
 		[flag_low, "the flag is -1, neither 0 nor 1"],
@@ -160,6 +166,8 @@ static func _test_fault_per_word() -> Dictionary:
 		[_with_word(0, LiquidConstants.W_POS_Y, -1), where % [0, mid, -1]],
 		[_with_word(0, LiquidConstants.W_SUBSTANCE, 9), "particle 0's substance is 9, no id of the table's 9"],
 		[_with_word(0, LiquidConstants.W_SUBSTANCE, -1), "particle 0's substance is -1, no id of the table's 9"],
+		[_with_word(0, LiquidConstants.W_SUBSTANCE, 0), "particle 0 is live with the substance 0, the empty id"],
+		[dead_empty, ""],
 		[_with_word(0, LiquidConstants.W_KIND, 3), "particle 0's kind is 3, none of the 3 kinds"],
 		[_with_word(0, LiquidConstants.W_KIND, -1), "particle 0's kind is -1, none of the 3 kinds"],
 		[_with_word(2, LiquidConstants.W_POS_X, out_x), where % [2, out_x, 0]],
@@ -176,8 +184,8 @@ static func _test_fault_per_word() -> Dictionary:
 		var got := LiquidStateRange.fault(s)
 		if got != expected:
 			wrong.append("expected `%s`, got `%s`" % [expected, got])
-	var ok := wrong.is_empty() and cases.size() == 16 and LiquidState.MERGE_KINDS == 3
-	var msg := "expected the 16 faults as written (the flag at 2 and -1; particle 0 one quantum past the grid and at -1 on each axis, its substance at 9 and -1, its kind at 3 and -1; the last particle's three; a dead particle outside the grid; and the first of two faults); got %d wrong: %s" % [
+	var ok := wrong.is_empty() and cases.size() == 18 and LiquidState.MERGE_KINDS == 3
+	var msg := "expected the 18 cases as written (the flag at 2 and -1; particle 0 one quantum past the grid and at -1 on each axis, its substance at 9 and -1, and at 0 while it holds an amount, with no fault for a dead particle of the empty id, its kind at 3 and -1; the last particle's three; a dead particle outside the grid; and the first of two faults); got %d wrong: %s" % [
 		wrong.size(), "; ".join(wrong)]
 	return H.result("state_range_fault_per_word", ok, msg)
 

@@ -37,6 +37,7 @@ static func run_tests() -> Array:
 		_test_pack_not_whole_keeps_the_sums(),
 		_test_hold_rule(),
 		_test_hold_hands_back_and_takes(),
+		_test_hold_marks_by_event(),
 		_test_compare_readbacks_first_difference(),
 	]
 
@@ -252,6 +253,25 @@ static func _test_states_twin_values() -> Dictionary:
 	## -1 / 2 = 0, -2^32 / 2 = -2^31; -1 / 2 = 0, -7 / 2 = -3, 4 / 2 = 2;
 	## 3 / 2 = 1, -3 / 2 = -1, -11 / 2 = -5. vel_y holds the same means
 	## down each column: cell (x, y) has column x's y-th mean.
+	## claims_at_their_edges (Task 21a's fix round 1). Cell 4's water: the
+	## first id is 5 with 50; particle 1 carries 7 in both slots, one id
+	## other than the first, so it makes the second claim and both of its
+	## amounts are that sum's, 70 + 71 = 141: 100 + 101 = 201 of 21, (5, 50,
+	## 7, 141). Cell 2's mercury: the dead particle's 7 claims nothing, so
+	## the second id is particle 4's 9 with 90, and nothing is logged: 200
+	## + 202 = 402 of 20 + 22 = 42, (5, 50, 9, 90). Cell 6's steam as gas:
+	## the id of the empty first slot is 0 and its amount word, 9, is added
+	## to no sum; the first id is the second slot's 5 with 50: 300 of 30,
+	## (5, 50, 0, 0). Six particles, none logged.
+	## signs_below_zero. Cell 7's water: -900 + 5 - 3 = -898 of 10 + 11 +
+	## 12 = 33; the first id is -5 (particle 0) with -40 + 12 = -28, the
+	## second -7 (particle 1) with -30 + 4 = -26, and the 99 of particle
+	## 2's empty slot is added nowhere; ranked by id, -7 before -5: (-7,
+	## -26, -5, -28). Its mercury: the first id is 2^31 - 1 with -1 + (2^31
+	## - 1 - 3) = 2^31 - 5, the second -2^31 with -2 + (-2^31 + 5) = -2^31 +
+	## 3; ranked: (-2^31, -2^31 + 3, 2^31 - 1, 2^31 - 5), 41 of 5. Cell 2's
+	## steam: the ids 3 and 8 with sums of 0, the amounts 55 and 66 of the
+	## empty slots added nowhere: 93 of 15, (3, 0, 8, 0).
 	## Break: walk a cell's keys in kind order first, log a fifth key
 	## before the scattered particles, key the two sums by id and not by
 	## the order met, drop the carry of an energy sum, or halve a negative
@@ -320,22 +340,43 @@ static func _test_states_twin_values() -> Dictionary:
 		_logged(1, 4, 54, 9, [8, 81, 0, 0]), _logged(1, 4, 55, 10, [6, 61, 7, 78])]
 	if logged.overflow != logged_overflow or _slot(logged, 4) != [4, 0, 2, 101, 11, 5, 55, 7, 77]:
 		wrong.append("logged_at_the_room: overflow %s, slot %s" % [str(logged.overflow), str(_slot(logged, 4))])
-	var ok := wrong.is_empty() and LiquidReadbackStates.cases().size() == 12
-	var msg := "expected the twin's merge of the nine states derived by hand (the slots and the overflow of the keys past the slots, the escaped list of seven entries and its changed flag, the spigot's sums, the two solute ids' sums ranked in the slot and as claimed in the scratch, the six logged particles and the fifth key after them, the sums past a word, the velocity field's means by orientation, the two lists of four entries each that fill their room, the four logged particles that fill it) and twelve cases in the fixture; got %d cases, wrong %s" % [
+	var edges_state := _case("claims_at_their_edges")
+	var edges := _twin_readback(edges_state)
+	var edge_water := edges_state.merge_index(4, H.WATER, 0)
+	var edge_claimed: Array[int] = [edges_state.merge_solute_a[edge_water], edges_state.merge_solute_amt_a[edge_water],
+		edges_state.merge_solute_b[edge_water], edges_state.merge_solute_amt_b[edge_water]]
+	if (_slot(edges, 16) != [4, 0, 2, 201, 21, 5, 50, 7, 141] or _slot(edges, 8) != [8, 0, 2, 402, 42, 5, 50, 9, 90]
+			or _slot(edges, 24) != [5, 1, 1, 300, 30, 5, 50, 0, 0] or not edges.overflow.is_empty() or edges.live != 6
+			or edge_claimed != [5, 50, 7, 141]):
+		wrong.append("claims_at_their_edges: slots %s %s %s, overflow %s, live %d, the scratch %s" % [str(_slot(edges, 16)), str(_slot(edges, 8)),
+			str(_slot(edges, 24)), str(edges.overflow), edges.live, str(edge_claimed)])
+	var signs := _twin_readback(_case("signs_below_zero"))
+	if (_slot(signs, 28) != [4, 0, 3, -898, 33, -7, -26, -5, -28] or _slot(signs, 29) != [8, 0, 2, 41, 5, I32_MIN, I32_MIN + 3, I32_MAX, I32_MAX - 4]
+			or _slot(signs, 8) != [5, 1, 3, 93, 15, 3, 0, 8, 0] or not signs.overflow.is_empty()):
+		wrong.append("signs_below_zero: slots %s %s %s, overflow %s" % [str(_slot(signs, 28)), str(_slot(signs, 29)), str(_slot(signs, 8)),
+			str(signs.overflow)])
+	var ok := wrong.is_empty() and LiquidReadbackStates.cases().size() == 14
+	var msg := "expected the twin's merge of the eleven states derived by hand (the slots and the overflow of the keys past the slots, the escaped list of seven entries and its changed flag, the spigot's sums, the two solute ids' sums ranked in the slot and as claimed in the scratch, the six logged particles and the fifth key after them, the sums past a word, the velocity field's means by orientation, the two lists of four entries each that fill their room, the four logged particles that fill it, the three keys at the edges of the solute claims, the sums and ids below zero) and fourteen cases in the fixture; got %d cases, wrong %s" % [
 		LiquidReadbackStates.cases().size(), str(wrong)]
 	return H.result("readback_states_twin_values", ok, msg)
 
 
 static func _test_pack_is_the_twins_merge() -> Dictionary:
-	## The device's road through the readback, as LiquidReadbackPack
-	## writes it out pass by pass (the clear, the two claims by a minimum
-	## over the particle index, the scatter, the compaction, the velocity
+	## The order-free form of the readback, as LiquidReadbackPack writes
+	## it out pass by pass (the clear, the two claims by a minimum over
+	## the particle index, the scatter, the compaction, the velocity
 	## field, the rows' counts and the escaped list with the header), is
 	## the twin's: on every state the buffer holds whole, unpack(the
-	## buffer) equals LiqMerge.run in every field, and the state the road
+	## buffer) equals LiqMerge.run in every field, and the state the form
 	## leaves equals the twin's after LiquidState.clear_escaped, array for
-	## array, the merge's scratch included. The states: the ten whole
-	## cases of LiquidReadbackStates, the parity's crowded state, and its
+	## array, the merge's scratch included. What this holds is the form
+	## and not the stages (Task 21a's fix round 1, the review's M6): the
+	## fixture is a second transcription by hand of what the GLSL does,
+	## without the GLSL's holds of an index, and nothing but the windowed
+	## parity ties a stage's text to it; a change of a stage that is not
+	## repeated in the fixture leaves this test as it was. The states: the
+	## twelve whole cases of LiquidReadbackStates, the parity's crowded
+	## state, and its
 	## gas pocket after two substeps of the twin (bubbles have left
 	## through the surface: escaped sums the substeps made, and faces
 	## stage 12 left). Each is run twice, the invocations of every pass in
@@ -387,8 +428,8 @@ static func _test_pack_is_the_twins_merge() -> Dictionary:
 				for entry in got.overflow:
 					if entry.has("solute_a"):
 						crowd_counted += 1
-	var ok := wrong.is_empty() and compared == 24 and escaped_seen > 11 and crowd_counted == 4015
-	var msg := "expected the device's road to equal the twin's merge and to leave the twin's state on 12 states, each run forwards and backwards (24 comparisons), escaped entries beyond the hand states' eleven among them and the crowded cell's 4015 alive particles all counted or logged; got %d comparisons, %d escaped entries, %d counted, wrong %s" % [
+	var ok := wrong.is_empty() and compared == 28 and escaped_seen > 11 and crowd_counted == 4015
+	var msg := "expected the order-free form of the readback (LiquidReadbackPack: the form, not the stages) to equal the twin's merge and to leave the twin's state on 14 states, each run forwards and backwards (28 comparisons), escaped entries beyond the hand states' eleven among them and the crowded cell's 4015 alive particles all counted or logged; got %d comparisons, %d escaped entries, %d counted, wrong %s" % [
 		compared, escaped_seen, crowd_counted, str(wrong)]
 	return H.result("readback_pack_is_the_twins_merge", ok, msg)
 
@@ -562,6 +603,71 @@ static func _test_hold_hands_back_and_takes() -> Dictionary:
 	var msg := "expected [built, edited, dispatched, mark, spawns taken, held] = [1, 0, 0, 40, 3, 1] after a take, [the same readback, live, spawns taken, the four escaped sizes, the spigot sums, its substance, a slot, a velocity, built] = [1, 9, 0, 0, 0, 0, 0, 0, 0, 8, 4, 7, 1] of a held return and [none held, edited, dispatched, mark, built] = [1, 0, 0, 0, 1] after a drop; got %s, %s, %s" % [
 		str(taken), str(again), str(dropped)]
 	return H.result("readback_hold_hands_back_and_takes", ok, msg)
+
+
+static func _marks(hold: LiquidReadbackHold) -> Array[int]:
+	## A hold's marks: [edited, a call recorded, the count of spawn entries
+	## taken, a readback held, the mark of substeps run, readbacks built].
+	return [1 if hold.edited else 0, 1 if hold.dispatched else 0, hold.spawns_taken, 1 if hold.held != null else 0, hold.run_mark, hold.built]
+
+
+static func _test_hold_marks_by_event() -> Dictionary:
+	## The hold's marks are set by the event that leaves them, each through
+	## its method and nowhere else (Task 21a's fix round 1, the review's M8
+	## and M1: the solver set them by assignment from five places, and no
+	## one place said what a read that held leaves). On a hold that has
+	## taken a readback at a count of 40 substeps run with 3 spawn entries,
+	## [edited, recorded, spawns taken, held, mark, built] = [0, 0, 3, 1,
+	## 40, 1], each event alone:
+	##   - uploaded(): a state replaced the one the held readback is the
+	##     merge of: edited, [1, 0, 3, 1, 40, 1];
+	##   - recorded(): a call, a stage alone or a solve alone was recorded:
+	##     [0, 1, 3, 1, 40, 1];
+	##   - stood(true, 5): what an apply leaves, an edit and 5 entries
+	##     taken: [1, 0, 5, 1, 40, 1]; stood(false, 0) after it takes the
+	##     edit back as its caller says: [0, 0, 0, 1, 40, 1];
+	##   - read_held(9) after recorded(): the read has shown that nothing
+	##     ran, so the mark of a recorded call is cleared and the held
+	##     readback handed back with the live count 9: [0, 0, 3, 1, 40, 1],
+	##     and holds() is true again on a driver known asleep, where it
+	##     was false while the call stood recorded;
+	##   - loaded(7): none held, nothing marked, the save's count: [0, 0,
+	##     7, 0, 0, 1].
+	## Break: leave the recorded call's mark after a read that held (every
+	## later readback of a pool at rest goes to the device), or let a load
+	## keep the held readback.
+	var got: Array[Array] = []
+	var asleep := _driver(true, true, false, false)
+	var held_again: Array[bool] = []
+	for event: String in ["uploaded", "recorded", "stood", "stood back", "read_held", "loaded"]:
+		var r := BridgeReadback.new()
+		r.spawns_taken = 3
+		var hold := LiquidReadbackHold.new()
+		hold.take(r, 40)
+		match event:
+			"uploaded":
+				hold.uploaded()
+			"recorded":
+				hold.recorded()
+			"stood":
+				hold.stood(true, 5)
+			"stood back":
+				hold.stood(true, 5)
+				hold.stood(false, 0)
+			"read_held":
+				hold.recorded()
+				held_again.append(hold.holds(asleep))
+				var back := hold.read_held(9)
+				held_again.append(hold.holds(asleep) and back == r and back.live == 9)
+			"loaded":
+				hold.loaded(7)
+		got.append(_marks(hold))
+	var expected: Array[Array] = [[1, 0, 3, 1, 40, 1], [0, 1, 3, 1, 40, 1], [1, 0, 5, 1, 40, 1], [0, 0, 0, 1, 40, 1], [0, 0, 3, 1, 40, 1],
+		[0, 0, 7, 0, 0, 1]]
+	var ok := got == expected and held_again == [false, true]
+	var msg := "expected [edited, recorded, spawns taken, held, mark, built] = %s after uploaded, recorded, stood(true, 5), stood(false, 0) after it, read_held(9) after recorded and loaded(7), and holds() false while the call stands recorded and true after the read that held; got %s, %s" % [
+		str(expected), str(got), str(held_again)]
+	return H.result("readback_hold_marks_by_event", ok, msg)
 
 
 static func _test_compare_readbacks_first_difference() -> Dictionary:

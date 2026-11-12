@@ -594,8 +594,9 @@ func read(buffer_name: String, words: int) -> PackedInt32Array:
 func read_bytes(buffer_name: String, words: int) -> PackedByteArray:
 	## The bytes of the buffer's first `words` words, as the device hands
 	## them, for a caller that slices them itself (the readback, which
-	## unpacks a buffer of many columns with no pass over its words: plan
-	## Task 21a); read is this with the bytes turned into words. Empty for
+	## unpacks a buffer of many columns with no pass over its words but the
+	## sort of its overflow list's entries: plan Task 21a); read is this
+	## with the bytes turned into words. Empty for
 	## 0 words and, with an error, when the device returns another size.
 	## The gate: a submit that is still out is waited for first. Every
 	## read of the device is this function, and reads() counts them.

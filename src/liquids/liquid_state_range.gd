@@ -13,7 +13,12 @@ extends RefCounted
 ##     every slot), every per-cell sum and the fields a stage reads at it;
 ##   - a particle's substance, an id of the table, 0 to sub_cap - 1: it
 ##     indexes the per-substance sums, the escaped sums and the three
-##     substance columns;
+##     substance columns; and above 0 for a live particle (one whose
+##     amount is not 0): the twin's merge stops on a live particle of the
+##     empty id (LiqMerge._scatter), where the device's would scatter it
+##     to an entry of the scratch that neither a slot nor an overflow
+##     entry reports (Task 21a's fix round 1); a dead slot may hold any
+##     id of the table, the empty one too;
 ##   - a particle's kind, 0 to MERGE_KINDS - 1: with the cell and the
 ##     substance it indexes the boundary's merge scratch (plan Task 21);
 ##   - and, while the spigot is on, the words its stage asserts in the
@@ -40,7 +45,8 @@ extends RefCounted
 static func fault(s: LiquidState) -> String:
 	## "" when every word of s that a stage indexes or bounds a loop by is
 	## in range, else the first fault, looked for in this order: the flag,
-	## then slot by slot under `live` the position, the substance and the
+	## then slot by slot under `live` the position, the substance (the
+	## empty id under a live particle after the id's own range) and the
 	## kind, then the spigot's words when it is on.
 	if s.flag != 0 and s.flag != 1:
 		return "the flag is %d, neither 0 nor 1" % s.flag
@@ -56,6 +62,8 @@ static func fault(s: LiquidState) -> String:
 		var sub := s.particles[base + LiquidConstants.W_SUBSTANCE]
 		if sub < 0 or sub >= s.sub_cap:
 			return "particle %d's substance is %d, no id of the table's %d" % [i, sub, s.sub_cap]
+		if sub == 0 and s.particles[base + LiquidConstants.W_AMOUNT] != 0:
+			return "particle %d is live with the substance 0, the empty id" % i
 		var kind := s.particles[base + LiquidConstants.W_KIND]
 		if kind < 0 or kind >= LiquidState.MERGE_KINDS:
 			return "particle %d's kind is %d, none of the %d kinds" % [i, kind, LiquidState.MERGE_KINDS]

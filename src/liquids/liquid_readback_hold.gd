@@ -34,7 +34,13 @@ extends RefCounted
 ##     the held readback is handed back and no readback is counted. A
 ##     call that was recorded on a known verdict runs its first substep,
 ##     so this is reached only when the verdict was not known (a stage
-##     run alone by the harness) or a fault halted the call.
+##     run alone by the harness) or a fault halted the call. The read
+##     has then shown that nothing ran since the held readback was
+##     built, so the mark of a recorded call is cleared with it
+##     (read_held): the next readback of the pool at rest is handed back
+##     before anything is touched (Task 21a's fix round 1, the review's
+##     M1: until it, every later readback of such a pool cost a read
+##     and eight dispatches).
 ## `edited` is the twin's _edited: an apply that carried an edit, a merge
 ## or a split changed the merge without a substep (the apply is plan Task
 ## 21b's; until it is built the harness says it, LiquidGpuSolver.
@@ -45,6 +51,10 @@ extends RefCounted
 ## `spawns_taken` is the count of spawn entries the last apply took
 ## (ruling R108) as the solver last knew it: every readback reports it,
 ## a held one refreshed.
+## The marks are set here and nowhere else (the review's M8): each event
+## that leaves one has its method, uploaded, recorded, stood, read_held
+## and loaded, and the solver calls the method of what happened; take
+## and drop are the two that clear them.
 
 ## The readback held, null until one was built and after a load.
 var held: BridgeReadback = null
@@ -72,6 +82,44 @@ func holds_after_read(drv: LiquidSubstepDriver, run: int) -> bool:
 	## readback just read them (`drv` has taken them) and on the device's
 	## count of substeps run, `run`.
 	return held != null and run == run_mark and drv.asleep and not drv.woken and not edited and not drv.spigot_on
+
+
+func uploaded() -> void:
+	## A state was uploaded: it replaced the state the held readback is the
+	## merge of, so the next readback is built (the mark an edit leaves).
+	edited = true
+
+
+func recorded() -> void:
+	## A call of substeps, a stage alone or a pressure solve alone was
+	## recorded: what ran since the held readback was built is the device's
+	## to say, and the next readback goes to it.
+	dispatched = true
+
+
+func stood(carried_edit: bool, taken: int) -> void:
+	## What an apply leaves for the next readback, as its caller says it:
+	## whether it carried an edit, a merge or a split (the twin's _edited)
+	## and how many spawn entries it took (the twin's _spawns_taken).
+	edited = carried_edit
+	spawns_taken = taken
+
+
+func read_held(live: int) -> BridgeReadback:
+	## The held readback handed back after a read that held
+	## (holds_after_read): the words just read say that no substep ran
+	## since it was built, so no call is recorded any more, and the next
+	## readback is handed back with nothing dispatched and nothing read
+	## while the driver's words stay as they are.
+	dispatched = false
+	return again(live)
+
+
+func loaded(taken: int) -> void:
+	## A load: no readback is held and nothing is marked (drop), and the
+	## count of spawn entries the last apply took is the save's.
+	drop()
+	spawns_taken = taken
 
 
 func again(live: int) -> BridgeReadback:

@@ -53,7 +53,19 @@ extends RefCounted
 ##                           the readback that is not whole;
 ##   a_crowded_cell          the 4_096 particles of a 16 by 16 pool in one
 ##                           cell, of five keys with solutes on some and a
-##                           third id on a few.
+##                           third id on a few;
+##   claims_at_their_edges   three keys, each for one line of the solute
+##                           claims (Task 21a's fix round 1, the review's
+##                           I1): a particle whose two slots carry one id
+##                           other than the first makes the second claim; a
+##                           dead particle that would make it is passed
+##                           over; an empty slot adds nothing whatever its
+##                           amount word holds;
+##   signs_below_zero        amount sums, solute sums and solute ids below
+##                           0 and at a word's ends: the high word of each
+##                           two-word column of a slot is its sign (the
+##                           review's M3; the twin takes such a state, it
+##                           asserts only that a sum fits a word).
 ## Not a test: no test_ prefix. cases() builds them; the unit suite
 ## (tests/unit/test_liquid_readback.gd) derives what the twin makes of
 ## each by hand and holds the device's road, written out in GDScript
@@ -94,6 +106,8 @@ static func cases() -> Array[Dictionary]:
 		{"name": "escaped_past_the_room", "state": escaped_past_the_room()},
 		{"name": "overflow_past_the_room", "state": overflow_past_the_room()},
 		{"name": "a_crowded_cell", "state": a_crowded_cell()},
+		{"name": "claims_at_their_edges", "state": claims_at_their_edges()},
+		{"name": "signs_below_zero", "state": signs_below_zero()},
 	]
 
 
@@ -116,6 +130,15 @@ static func put(s: LiquidState, cell: int, sub: int, kind: int, amount: int, ene
 		s.particles[base + LiquidConstants.W_SOLUTE_AMT_A] = solutes[1]
 		s.particles[base + LiquidConstants.W_SOLUTE_B] = solutes[2]
 		s.particles[base + LiquidConstants.W_SOLUTE_AMT_B] = solutes[3]
+	return i
+
+
+static func raw(s: LiquidState, cell: int, sub: int, kind: int, amount: int, energy: int, solutes: Array[int]) -> int:
+	## A particle as put appends it, with an amount word set behind the
+	## append, whose assert holds an amount to a cell: an uploaded amount
+	## is any word, a negative one too.
+	var i := put(s, cell, sub, kind, 1, energy, solutes)
+	s.particles[i * LiquidConstants.PARTICLE_WORDS + LiquidConstants.W_AMOUNT] = amount
 	return i
 
 
@@ -378,4 +401,45 @@ static func a_crowded_cell() -> LiquidState:
 		if n % 97 == 96:
 			s.particles[base + LiquidConstants.W_SOLUTE_A] = 9
 			s.particles[base + LiquidConstants.W_SOLUTE_AMT_A] = 3
+	return s
+
+
+static func claims_at_their_edges() -> LiquidState:
+	## 3x3, three keys, one for each of three lines of the solute claims.
+	## Cell 4, water as liquid, particles 0 and 1: (5, 0), the first id;
+	## then (7, 7), both slots carrying the one id that is not the first:
+	## it makes the second claim, and both of its amounts go to that sum.
+	## Cell 2, mercury as liquid, particles 2 to 4: (5, 0); a dead particle
+	## with (7, 0), the lowest index that carries one id other than the
+	## first, which is absent and claims nothing; then (9, 0): the second
+	## id is 9, and nothing is logged.
+	## Cell 6, steam as gas, particle 5: (0, 5) with an amount word of 9 in
+	## its empty first slot: the first id is 5 and the 9 is added nowhere.
+	var s := blank(3, 3)
+	put(s, 4, H.WATER, LIQUID, 100, 10, [5, 50, 0, 0])
+	put(s, 4, H.WATER, LIQUID, 101, 11, [7, 70, 7, 71])
+	put(s, 2, H.MERCURY, LIQUID, 200, 20, [5, 50, 0, 0])
+	put(s, 2, H.MERCURY, LIQUID, 0, 21, [7, 70, 0, 0])
+	put(s, 2, H.MERCURY, LIQUID, 202, 22, [9, 90, 0, 0])
+	put(s, 6, H.STEAM, GAS, 300, 30, [0, 9, 5, 50])
+	return s
+
+
+static func signs_below_zero() -> LiquidState:
+	## 5x3 (the state the review of Task 21a's readback called `signs`).
+	## Cell 7, water as liquid, particles 0 to 2: amounts of -900, 5 and -3,
+	## a sum below 0; the ids -5 and -7, with solute amounts of both signs,
+	## and an empty second slot with an amount word. Cell 7, mercury as
+	## liquid, particles 3 and 4: the ids at a word's two ends, met in both
+	## orders, their sums near the ends. Cell 2, steam as gas, particles 5
+	## to 7: ids whose amounts are 0, and empty slots that hold amounts.
+	var s := blank(5, 3)
+	raw(s, 7, H.WATER, LIQUID, -900, 10, [-5, -40, 0, 0])
+	raw(s, 7, H.WATER, LIQUID, 5, 11, [-7, -30, -5, 12])
+	raw(s, 7, H.WATER, LIQUID, -3, 12, [-7, 4, 0, 99])
+	raw(s, 7, H.MERCURY, LIQUID, 20, 2, [I32_MAX, -1, I32_MIN, -2])
+	raw(s, 7, H.MERCURY, LIQUID, 21, 3, [I32_MIN, I32_MIN + 5, I32_MAX, I32_MAX - 3])
+	raw(s, 2, H.STEAM, GAS, 30, 4, [3, 0, 0, 55])
+	raw(s, 2, H.STEAM, GAS, 31, 5, [0, 66, 8, 0])
+	raw(s, 2, H.STEAM, GAS, 32, 6, [8, 0, 3, 0])
 	return s
