@@ -116,31 +116,33 @@ static func _test_in_range_no_fault() -> Dictionary:
 
 
 static func _test_fault_per_word() -> Dictionary:
-	## Each word a stage indexes by, out of range, is a fault of its own
-	## (plan Task 20, the review's M1: the flag in liq_clear and liq_jacobi,
-	## a particle's cell in the cell lists and every cell sum, its substance
-	## in the per-substance sums and the table, and its kind in the
-	## boundary's merge scratch, (cell * sub_cap + substance) * MERGE_KINDS +
-	## kind). On the 4x3 pool of nine ids: the flag at 2 and at -1 (changed
-	## has two words); particle 0 at x = 4 * 65_536 = 262_144, one quantum
-	## past the grid's 4 columns, and at x = -1; at y = 3 * 65_536 = 196_608
-	## and at y = -1; its substance at 9, the table's size, and at -1, and
-	## at 0, the empty id, while it holds an amount (Task 21a's fix round
-	## 1: the twin's merge stops on a live particle of the empty id, and
-	## the device's would scatter it where no slot reports it), which a
-	## dead particle may hold (no fault: a slot zeroed whole is one); its
-	## kind at 3 and at -1 (the kinds are 0 to MERGE_KINDS - 1 = 2); the
-	## same faults on the last particle, index 2, are named with its index;
-	## a dead particle outside the grid is a fault too, since the cell lists
+	## Each word a stage indexes by, out of range, is a fault of its own (plan
+	## Task 20, the review's M1: the flag in liq_clear and liq_jacobi, a
+	## particle's cell in the cell lists and every cell sum, its substance in
+	## the per-substance sums and the table, and its kind in the boundary's
+	## merge scratch, (cell * sub_cap + substance) * MERGE_KINDS + kind). On
+	## the 4x3 pool of nine ids: the flag at 2 and at -1 (changed has two
+	## words); particle 0 at x = 4 * 65_536 = 262_144, one quantum past the
+	## grid's 4 columns, and at x = -1; at y = 3 * 65_536 = 196_608 and at y =
+	## -1; its substance at 9, the table's size, and at -1, and at 0, the
+	## empty id, while it holds an amount (Task 21a's fix round 1: the twin's
+	## merge stops on a live particle of the empty id, and the device's would
+	## scatter it where no slot reports it), an amount above 0 and an amount
+	## of -1 alike (the closing minors' A3: the merge takes any amount but 0
+	## as live, and an uploaded amount is any word), which a dead particle may
+	## hold (no fault: a slot zeroed whole is one); its kind at 3 and at -1
+	## (the kinds are 0 to MERGE_KINDS - 1 = 2); the same faults on the last
+	## particle, index 2, the empty id among them, are named with its index; a
+	## dead particle outside the grid is a fault too, since the cell lists
 	## list every slot under live by its cell. The words are checked in the
-	## order flag, then particle by particle the position, the substance
-	## and the kind, so of two faults the first is named: a flag of 2 with
-	## a particle outside the grid reads the flag's, and particle 0's
-	## substance with particle 1's position reads particle 0's. Break: check
-	## the live particles alone (the dead one outside the grid lists into a
-	## cell that is not there), compare the position with <= (the first
-	## quantum past the grid is taken), or leave a word out (its fault
-	## reads "").
+	## order flag, then particle by particle the position, the substance and
+	## the kind, so of two faults the first is named: a flag of 2 with a
+	## particle outside the grid reads the flag's, and particle 0's substance
+	## with particle 1's position reads particle 0's. Break: check the live
+	## particles alone (the dead one outside the grid lists into a cell that
+	## is not there), compare the position with <= (the first quantum past the
+	## grid is taken), leave a word out (its fault reads ""), or refuse the
+	## empty id for an amount above 0 alone (the row with -1 reads "").
 	var out_x := 4 * POS_ONE
 	var out_y := 3 * POS_ONE
 	var where := "particle %d lies at (%d, %d), outside the grid's 4 by 3 cells"
@@ -157,6 +159,8 @@ static func _test_fault_per_word() -> Dictionary:
 	flag_low.flag = -1
 	var dead_empty := _with_word(2, LiquidConstants.W_AMOUNT, 0)
 	dead_empty.particles[2 * LiquidConstants.PARTICLE_WORDS + LiquidConstants.W_SUBSTANCE] = 0
+	var empty_below := _with_word(0, LiquidConstants.W_SUBSTANCE, 0)
+	empty_below.particles[LiquidConstants.W_AMOUNT] = -1
 	var cases: Array[Array] = [
 		[flag_high, "the flag is 2, neither 0 nor 1"],
 		[flag_low, "the flag is -1, neither 0 nor 1"],
@@ -167,11 +171,13 @@ static func _test_fault_per_word() -> Dictionary:
 		[_with_word(0, LiquidConstants.W_SUBSTANCE, 9), "particle 0's substance is 9, no id of the table's 9"],
 		[_with_word(0, LiquidConstants.W_SUBSTANCE, -1), "particle 0's substance is -1, no id of the table's 9"],
 		[_with_word(0, LiquidConstants.W_SUBSTANCE, 0), "particle 0 is live with the substance 0, the empty id"],
+		[empty_below, "particle 0 is live with the substance 0, the empty id"],
 		[dead_empty, ""],
 		[_with_word(0, LiquidConstants.W_KIND, 3), "particle 0's kind is 3, none of the 3 kinds"],
 		[_with_word(0, LiquidConstants.W_KIND, -1), "particle 0's kind is -1, none of the 3 kinds"],
 		[_with_word(2, LiquidConstants.W_POS_X, out_x), where % [2, out_x, 0]],
 		[_with_word(2, LiquidConstants.W_SUBSTANCE, 9), "particle 2's substance is 9, no id of the table's 9"],
+		[_with_word(2, LiquidConstants.W_SUBSTANCE, 0), "particle 2 is live with the substance 0, the empty id"],
 		[_with_word(2, LiquidConstants.W_KIND, 3), "particle 2's kind is 3, none of the 3 kinds"],
 		[dead_out, where % [2, 0, out_y]],
 		[flag_and_particle, "the flag is 2, neither 0 nor 1"],
@@ -184,8 +190,8 @@ static func _test_fault_per_word() -> Dictionary:
 		var got := LiquidStateRange.fault(s)
 		if got != expected:
 			wrong.append("expected `%s`, got `%s`" % [expected, got])
-	var ok := wrong.is_empty() and cases.size() == 18 and LiquidState.MERGE_KINDS == 3
-	var msg := "expected the 18 cases as written (the flag at 2 and -1; particle 0 one quantum past the grid and at -1 on each axis, its substance at 9 and -1, and at 0 while it holds an amount, with no fault for a dead particle of the empty id, its kind at 3 and -1; the last particle's three; a dead particle outside the grid; and the first of two faults); got %d wrong: %s" % [
+	var ok := wrong.is_empty() and cases.size() == 20 and LiquidState.MERGE_KINDS == 3 and empty_below.particles[LiquidConstants.W_AMOUNT] == -1
+	var msg := "expected the 20 cases as written (the flag at 2 and -1; particle 0 one quantum past the grid and at -1 on each axis, its substance at 9 and -1, and at 0 while it holds an amount, above 0 and at -1, with no fault for a dead particle of the empty id, its kind at 3 and -1; the last particle's four; a dead particle outside the grid; and the first of two faults); got %d wrong: %s" % [
 		wrong.size(), "; ".join(wrong)]
 	return H.result("state_range_fault_per_word", ok, msg)
 

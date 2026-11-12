@@ -596,11 +596,15 @@ static func _serial_part_fault(text: String, part: int) -> String:
 	## the line that opens the part, `if (k.part == N) {` or `} else if
 	## (k.part == N) {`, is followed, as its first line of code, by `if
 	## (gl_GlobalInvocationID.x == 0u) {`, and that test's block is the
-	## whole of the part: after the line that closes it, a brace alone at
-	## the test's own indentation, the next line of code closes the part's
-	## branch (Task 20's fix round 2, the re-review's M2: with the test
-	## kept, its block closed empty and the walk moved after it, every
-	## invocation of the group walks). Else what is wrong, worded to
+	## whole of the part: the first line of code after the test that
+	## stands at the test's own indentation or left of it is a brace alone
+	## at that indentation, the line that closes the test's block, and the
+	## next line of code closes the part's branch (Task 20's fix round 2,
+	## the re-review's M2: with the test kept, its block closed empty and
+	## the walk moved after it, every invocation of the group walks; the
+	## closing minors' C1: an `else` on the test, `} else {`, is no brace
+	## alone, so a walk or a store moved into it, which every invocation
+	## but the first would run, fails here). Else what is wrong, worded to
 	## follow the file's name. A file all of whose dispatches cover one
 	## group has no such line to hold: its local size is 1.
 	var lines := text.split("\n")
@@ -614,11 +618,17 @@ static func _serial_part_fault(text: String, part: int) -> String:
 			var indent := lines[test_at].substr(0, lines[test_at].length() - lines[test_at].strip_edges(true, false).length())
 			var close_at := -1
 			for j in range(test_at + 1, lines.size()):
-				if lines[j].strip_edges() == "}" and lines[j].begins_with(indent + "}"):
+				var stripped := lines[j].strip_edges()
+				if stripped.is_empty() or stripped.begins_with("//"):
+					continue
+				if lines[j].length() - lines[j].strip_edges(true, false).length() <= indent.length():
 					close_at = j
 					break
-			var after := _code_after(lines, close_at) if close_at >= 0 else ""
-			if close_at < 0 or not after.begins_with("}"):
+			var closing := lines[close_at].strip_edges() if close_at >= 0 else ""
+			if closing != "}" or not lines[close_at].begins_with(indent + "}"):
+				return "its part %d's first-invocation test is not closed by a brace alone at its own indentation: `%s` stands there" % [part, closing]
+			var after := _code_after(lines, close_at)
+			if not after.begins_with("}"):
 				return "its part %d holds code after the block of its first-invocation test: `%s` stands there" % [part, after]
 			return ""
 	return "its part %d is a serial walk over one group and has no branch `k.part == %d` to open with the first-invocation test" % [part, part]
@@ -738,43 +748,44 @@ static func _test_shaders_stage_texts_agree() -> Dictionary:
 	## whole part (_serial_part_fault, proven on a right text, a text whose
 	## part walks unguarded, one whose test stands behind a statement, one
 	## with no such part, one whose test is kept with an empty block and
-	## the walk after it, and one with a second walk after the test's
-	## block); and the word a dispatch sets for its part (PUSH_PART_WORD)
-	## is the field named part, 0 in push_words. The boundary's stage files
-	## (LiquidDispatchPlan.BOUNDARY_FILES: the readback's four, plan Task
-	## 21a, and the apply's five, plan Task 21b) are held to the same lines
-	## but one: a boundary stage runs whatever the driver's verdict, so it
-	## asks neither idle() nor sleeps(), and it names its own include below
-	## the grid's (_boundary_fault, proven on a right text, one that asks
-	## idle(), one that asks sleeps(), one without the include and one
-	## with the include above the grid's): the readback buffer's
-	## (liquid_readback.glslinc) for a stage of the readback
-	## (READBACK_FILES), which a fault does not halt, and the apply's
-	## (liquid_apply.glslinc) for a stage of the apply (APPLY_FILES), which
-	## asks the fault first: its main opens with `if (halted()) {` and the
-	## return (_halt_fault, proven on a right text, one with no test, one
-	## that stores a word before it asks, one whose test does not return
-	## and one that asks idle() in its place). The two includes' constants
-	## are LiquidReadbackLayout's, LiquidApplyLayout's, LiquidConstants'
-	## and LiquidState's by name and value, as the grid include's are the
-	## solver's. The serial parts in files whose other parts are parallel
-	## are four: the cell lists' prefix sum, the compaction's walk over
-	## the blocks (part 2 of liq_compact_scan), the spawns' count (part 0
-	## of liq_spawn) and the splits' sum over the cells (part 1 of
-	## liq_merge_split). The checkers prove themselves on texts that are
-	## right and on those texts with one fault at a time: for the include,
-	## a member of the push block renamed, POS_ONE written 65535, a
-	## constant the solver does not have and a constant written as an
-	## expression; for a stage, a push block of its own, the grid's include
-	## left out, the two includes in the other order, the scalars' block
-	## cut short, a constant of its own with another value, the local size
-	## of the other shape and k.part read by a file of one part. Break:
-	## declare the push block's words in another order, give the include
-	## another W_AMOUNT, declare the block again in one stage, dispatch a
-	## 16 by 16 stage in rows of 64, give a serial file a group of 64
-	## invocations, let the prefix sum walk in every invocation of its
-	## group, behind an empty test or with none, or take the return out of
-	## a stage's early-out.
+	## the walk after it, one with a second walk after the test's block,
+	## one whose test is kept with an empty block and the walk in its
+	## `else`, and one with a second walk in an `else` beside the first);
+	## and the word a dispatch sets for its part (PUSH_PART_WORD) is the field
+	## named part, 0 in push_words. The boundary's stage files
+	## (LiquidDispatchPlan.BOUNDARY_FILES: the readback's four, plan Task 21a,
+	## and the apply's five, plan Task 21b) are held to the same lines but
+	## one: a boundary stage runs whatever the driver's verdict, so it asks
+	## neither idle() nor sleeps(), and it names its own include below the
+	## grid's (_boundary_fault, proven on a right text, one that asks idle(),
+	## one that asks sleeps(), one without the include and one with the
+	## include above the grid's): the readback buffer's
+	## (liquid_readback.glslinc) for a stage of the readback (READBACK_FILES),
+	## which a fault does not halt, and the apply's (liquid_apply.glslinc) for
+	## a stage of the apply (APPLY_FILES), which asks the fault first: its
+	## main opens with `if (halted()) {` and the return (_halt_fault, proven
+	## on a right text, one with no test, one that stores a word before it
+	## asks, one whose test does not return and one that asks idle() in its
+	## place). The two includes' constants are LiquidReadbackLayout's,
+	## LiquidApplyLayout's, LiquidConstants' and LiquidState's by name and
+	## value, as the grid include's are the solver's. The serial parts in
+	## files whose other parts are parallel are four: the cell lists' prefix
+	## sum, the compaction's walk over the blocks (part 2 of
+	## liq_compact_scan), the spawns' count (part 0 of liq_spawn) and the
+	## splits' sum over the cells (part 1 of liq_merge_split). The checkers
+	## prove themselves on texts that are right and on those texts with one
+	## fault at a time: for the include, a member of the push block renamed,
+	## POS_ONE written 65535, a constant the solver does not have and a
+	## constant written as an expression; for a stage, a push block of its
+	## own, the grid's include left out, the two includes in the other order,
+	## the scalars' block cut short, a constant of its own with another value,
+	## the local size of the other shape and k.part read by a file of one
+	## part. Break: declare the push block's words in another order, give the
+	## include another W_AMOUNT, declare the block again in one stage,
+	## dispatch a 16 by 16 stage in rows of 64, give a serial file a group of
+	## 64 invocations, let the prefix sum walk in every invocation of its
+	## group, behind an empty test or with none, or take the return out of a
+	## stage's early-out.
 	var known := {}
 	for source: Script in [FixedMath, LiquidConstants, LiqP2g, LiquidMath, LiquidState, LiquidSubstepDriver, LiquidReadbackLayout, LiquidApplyLayout]:
 		var constants := source.get_script_constant_map()
@@ -943,6 +954,9 @@ static func _test_shaders_stage_texts_agree() -> Dictionary:
 		_serial_part_fault(walking.replace("        if (gl_GlobalInvocationID.x == 0u) {\n            walk();\n        }\n",
 			"        if (gl_GlobalInvocationID.x == 0u) {\n        }\n        walk();\n"), 1),
 		_serial_part_fault(walking.replace("            walk();\n        }\n", "            walk();\n        }\n        again();\n"), 1),
+		_serial_part_fault(walking.replace("        if (gl_GlobalInvocationID.x == 0u) {\n            walk();\n        }\n",
+			"        if (gl_GlobalInvocationID.x == 0u) {\n        } else {\n            walk();\n        }\n"), 1),
+		_serial_part_fault(walking.replace("            walk();\n        }\n", "            walk();\n        } else {\n            again();\n        }\n"), 1),
 	]
 	var serial_expected: Array[String] = [
 		"",
@@ -952,6 +966,8 @@ static func _test_shaders_stage_texts_agree() -> Dictionary:
 		"",
 		"its part 1 holds code after the block of its first-invocation test: `walk();` stands there",
 		"its part 1 holds code after the block of its first-invocation test: `again();` stands there",
+		"its part 1's first-invocation test is not closed by a brace alone at its own indentation: `} else {` stands there",
+		"its part 1's first-invocation test is not closed by a brace alone at its own indentation: `} else {` stands there",
 	]
 	var packing := ("#include \"liquid_math.glslinc\"\n#include \"liquid_grid.glslinc\"\n#include \"liquid_readback.glslinc\"\n"
 		+ "// a boundary stage does not ask idle()\nvoid main() {\n    readback[RB_LIVE] = sc.live;\n}\n")
@@ -1004,7 +1020,7 @@ static func _test_shaders_stage_texts_agree() -> Dictionary:
 		and not grid_text.is_empty() and not math_text.is_empty() and not readback_text.is_empty() and not apply_text.is_empty()
 		and LiquidGpuFrame.PUSH_FIELDS.size() == LiquidGpuFrame.push_words(3, 2, 9, 96, 1).size()
 		and part_word == LiquidGpuFrame.PUSH_PART_WORD and LiquidGpuFrame.push_words(3, 2, 9, 96, 1)[part_word] == 0)
-	var msg := "expected the include checker's faults %s on a right text and four wrong ones, the stage checker's %s on a right text and seven wrong ones, the early-out checker's %s on ten texts, the serial part's %s on seven, the boundary checker's %s on six and the halt checker's %s on five, the files of one group alone [liq_spigot, liq_turn] (local size 1, 1), the serial part [2] of liq_cell_lists and [2], [0] and [1] of liq_compact_scan, liq_spawn and liq_merge_split, the boundary's nine files [liq_merge_scatter, liq_merge_compact, liq_velocity_field, liq_merge_escaped, liq_apply, liq_compact_scan, liq_compact_scatter, liq_spawn, liq_merge_split], as many push fields as push words, the field `part` at the word a dispatch sets (%d) and 0 there in push_words, and no fault in the grid's include, the shared routines, the readback buffer's include, the apply's include or the %d stage files of the plan (%d constants read against %d of the twin's); got %s, %s, %s, %s, %s and %s, serial files %s and parts %s and %s, boundary files %s, %d fields for %d words, `part` at %d, wrong %s" % [
+	var msg := "expected the include checker's faults %s on a right text and four wrong ones, the stage checker's %s on a right text and seven wrong ones, the early-out checker's %s on ten texts, the serial part's %s on nine, the boundary checker's %s on six and the halt checker's %s on five, the files of one group alone [liq_spigot, liq_turn] (local size 1, 1), the serial part [2] of liq_cell_lists and [2], [0] and [1] of liq_compact_scan, liq_spawn and liq_merge_split, the boundary's nine files [liq_merge_scatter, liq_merge_compact, liq_velocity_field, liq_merge_escaped, liq_apply, liq_compact_scan, liq_compact_scatter, liq_spawn, liq_merge_split], as many push fields as push words, the field `part` at the word a dispatch sets (%d) and 0 there in push_words, and no fault in the grid's include, the shared routines, the readback buffer's include, the apply's include or the %d stage files of the plan (%d constants read against %d of the twin's); got %s, %s, %s, %s, %s and %s, serial files %s and parts %s and %s, boundary files %s, %d fields for %d words, `part` at %d, wrong %s" % [
 		JSON.stringify(grid_expected), JSON.stringify(expected), JSON.stringify(early_expected), JSON.stringify(serial_expected),
 		JSON.stringify(boundary_expected), JSON.stringify(halt_expected), LiquidGpuFrame.PUSH_PART_WORD,
 		LiquidDispatchPlan.STAGE_FILES.size(), constants_read, known.size(), JSON.stringify(grid_proven), JSON.stringify(proven),

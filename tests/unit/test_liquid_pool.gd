@@ -120,16 +120,28 @@ static func _first_word(rows: Array, key: String) -> int:
 	## test's figure instead of stopping the test on an index (under -d a
 	## script error hangs the suite; Task 21a's fix round 1, the review's
 	## M7).
-	if rows.is_empty():
-		return -1
-	return int((rows[0] as Dictionary)[key])
+	return _word_at(rows, 0, key)
 
 
 static func _set_first(rows: Array, key: String, value: int) -> void:
 	## Sets the word `key` of the first row of a list of waiting rows, when
 	## it has one.
-	if not rows.is_empty():
-		(rows[0] as Dictionary)[key] = value
+	_set_at(rows, 0, key, value)
+
+
+static func _word_at(rows: Array, index: int, key: String) -> int:
+	## The word `key` of the row `index` of a list of waiting rows, -1 when
+	## the list has no such row (_first_word's guard for any row).
+	if index >= rows.size():
+		return -1
+	return int((rows[index] as Dictionary)[key])
+
+
+static func _set_at(rows: Array, index: int, key: String, value: int) -> void:
+	## Sets the word `key` of the row `index` of a list of waiting rows,
+	## when it has one.
+	if index < rows.size():
+		(rows[index] as Dictionary)[key] = value
 
 
 static func _open_tick() -> CellTick:
@@ -659,20 +671,27 @@ static func _test_pool_refusal_hashed_and_repeats() -> Dictionary:
 	## waits changed (Task 21a's fix round 1, the review's M1): each of the
 	## first entry's cell, substance, kind, amount and energy raised by 1
 	## in turn, and waiting_first raised by 1, gives a hash that is not
-	## tick 0's, and the six are six different hashes. A bridge with
-	## nothing waiting folds nothing: the hash of a tick whose pool is not
-	## near its bound is the world's folded with the solver's, as it was
-	## (the scene's own tick 2, where nothing waits, hashes as that fold).
-	## Break: leave the waiting list out of the hash (two states that
-	## differ in what waits hash alike), leave one of an entry's five words
-	## or waiting_first out of the fold, or fold a count for an empty list
-	## (every golden hash moves).
+	## tick 0's, and the six are six different hashes. An entry after the
+	## first is folded as the first is (the closing minors' observation 1:
+	## the fold walks the whole list): each of the second entry's five
+	## words raised by 1 in turn gives five hashes more, none of them tick
+	## 0's and none of the six. A bridge with nothing waiting folds
+	## nothing: the hash of a tick whose pool is not near its bound is the
+	## world's folded with the solver's, as it was (the scene's own tick 2,
+	## where nothing waits, hashes as that fold). Break: leave the waiting
+	## list out of the hash (two states that differ in what waits hash
+	## alike), leave one of an entry's five words or waiting_first out of
+	## the fold, fold the first waiting entry alone (the second entry's
+	## five hashes are tick 0's), or fold a count for an empty list (every
+	## golden hash moves).
 	var first := refusal_scene()
 	var second := refusal_scene()
 	var hashes: Array[int] = []
 	var again: Array[int] = []
 	var emptied := 0
 	var folded := {}
+	var folded_second := {}
+	var waited := 0
 	for k in range(3):
 		first.run_tick()
 		second.run_tick()
@@ -692,14 +711,24 @@ static func _test_pool_refusal_hashed_and_repeats() -> Dictionary:
 			second.bridge.waiting_first += 1
 			folded[second.state_hash()] = "waiting_first"
 			second.bridge.waiting_first -= 1
+			waited = kept.size()
+			for key: String in ["cell", "substance", "kind", "amount", "energy"]:
+				var was := _word_at(kept, 1, key)
+				_set_at(kept, 1, key, was + 1)
+				folded_second[second.state_hash()] = key
+				_set_at(kept, 1, key, was)
 		first.run_substeps()
 		second.run_substeps()
 	var plain := FixedMath.fnv1a64(first.world.state_hash(), first.solver.state_hash())
 	var distinct := hashes[0] != hashes[1] and hashes[1] != hashes[2] and hashes[0] != hashes[2]
+	var apart := true
+	for h: int in folded_second:
+		apart = apart and h != hashes[0] and h != emptied and not folded.has(h)
 	var ok := (hashes == again and distinct and emptied != hashes[0] and folded.size() == 6 and not folded.has(hashes[0]) and not folded.has(emptied)
-		and first.bridge.waiting.is_empty() and first.state_hash() == plain)
-	var msg := "expected the two runs' hashes equal at the three hash points and distinct between them, the hash at tick 0 different with the waiting list emptied and six further hashes, none of them tick 0's, with each of the first waiting entry's five words and waiting_first changed in turn, and the hash where nothing waits to be the world's folded with the solver's; got %s and %s, emptied %d, changed %s, waiting at the end %d, the last hash %d against the plain fold %d" % [
-		str(hashes), str(again), emptied, str(folded.values()), first.bridge.waiting.size(), first.state_hash(), plain]
+		and waited == 4 and folded_second.size() == 5 and apart and first.bridge.waiting.is_empty() and first.state_hash() == plain)
+	var msg := "expected the two runs' hashes equal at the three hash points and distinct between them, the hash at tick 0 different with the waiting list emptied and six further hashes, none of them tick 0's, with each of the first waiting entry's five words and waiting_first changed in turn, five more, none of them tick 0's or of the six, with each of the second of the 4 waiting entries' five words changed in turn, and the hash where nothing waits to be the world's folded with the solver's; got %s and %s, emptied %d, changed %s, %d waiting, the second entry's changed %s (apart from the others: %s), waiting at the end %d, the last hash %d against the plain fold %d" % [
+		str(hashes), str(again), emptied, str(folded.values()), waited, str(folded_second.values()), str(apart), first.bridge.waiting.size(),
+		first.state_hash(), plain]
 	return H.result("pool_refusal_hashed_and_repeats", ok, msg)
 
 
@@ -1033,7 +1062,8 @@ static func _test_pool_room_floor_at_zero() -> Dictionary:
 	##   entries from 256 - 248 = 8 on wait, two of them. The compaction
 	##   drops the two dead particles (246), the spawn stage takes all ten
 	##   (256), the two candidates of cell 6 find no free slot at that walk
-	##   (a merge's dead slot is in use until the compaction) and the
+	##   (cell 6 is walked before cells 9 and 10, the two that merge, so no
+	##   slot is dead yet: the pool is simply full, 256 alive) and the
 	##   merge leaves sixteen in each of cells 9 and 10: 2 + 16 + 16 = 34.
 	## tick 1. The readback counts 34 (the spigot appended nothing): the
 	##   room is 256 - 34 - 0 - 48 = 174, twelve slots and more, and the
@@ -1041,8 +1071,9 @@ static func _test_pool_room_floor_at_zero() -> Dictionary:
 	## Through six ticks, a substep at a time: the books hold at every hash
 	## point and the slots in use never pass the pool's 256. Break: leave
 	## the floor out (a negative room reaches rate_within, whose assert
-	## stops the tick), or count a merge's dead slot as free (tick 0 ends
-	## past the pool).
+	## stops the tick). That a merge's dead slot is in use until the
+	## compaction is not this scene's to show (its splits are tried before
+	## its merges): pool_dead_slot_is_in_use holds that law.
 	var bare := mixed_scene()
 	_build(bare)
 	var floor_alone := bare.bridge.pool_room()

@@ -179,16 +179,24 @@ uint m = umod64_32(hi, lo, d) + udiv64_32(hi, lo, d);
 int shifted = (1 << 20) + round_down(a) + floor_div(a, b) + my_sqrt(a) + min(a, b) + abs(a);
 """
 ## The seam of the GPU solver (liquids plan Task 21a's fix round 1, the
-## review of the split's S2): the device is the frame's
-## (liquid_gpu_frame.gd) and the shader loader's (liquid_shaders.gd, which
-## compiles on a device it is handed), and nothing of the frame's own
-## state is reached from outside it. SEAM_DEVICE_FILES are the two files
-## whose code may name the device's class; SEAM_FRAME_FILE is the one file
-## that may reach a private member of a frame.
+## review of the split's S2; the closing minors' B2): the device is the
+## frame's (liquid_gpu_frame.gd) and the shader loader's
+## (liquid_shaders.gd, which compiles on a device it is handed), and
+## nothing of the frame's own state is reached from outside it. SEAM_DIR
+## is the directory walked, with every directory under it. SEAM_DEVICE_FILES
+## are the two files whose code may name the device: its class, or the
+## call that makes one (a device held under an inferred type names no
+## class). No file's code reaches a private member of another object at
+## all (SEAM_PRIVATE_PATTERNS: a name, a dot and an underscore, but for
+## `self`), which holds the frame under whatever name a class keeps it;
+## and none reaches one by its name as a text (SEAM_NAMED_PATTERNS: get,
+## set or call with a text that begins with an underscore), read on the
+## line with its string literals kept.
+const SEAM_DIR := "res://src/liquids/"
 const SEAM_DEVICE_FILES: PackedStringArray = ["liquid_gpu_frame.gd", "liquid_shaders.gd"]
-const SEAM_FRAME_FILE: PackedStringArray = ["liquid_gpu_frame.gd"]
-const SEAM_DEVICE_PATTERNS: PackedStringArray = ["\\bRenderingDevice\\b"]
-const SEAM_PRIVATE_PATTERNS: PackedStringArray = ["\\b_frame\\._"]
+const SEAM_DEVICE_PATTERNS: PackedStringArray = ["\\bRenderingDevice\\b", "\\bcreate_local_rendering_device\\b"]
+const SEAM_PRIVATE_PATTERNS: PackedStringArray = ["\\w(?<!\\bself)\\._[a-z]"]
+const SEAM_NAMED_PATTERNS: PackedStringArray = ["\\.(get|set|call|callv|get_indexed|set_indexed|call_deferred|set_deferred)\\(\\s*[\"']_"]
 ## The approximate comparison, the float helpers' tolerance test and the
 ## absolute difference that a tolerance test is built on.
 const TOLERANCE_PATTERNS: PackedStringArray = ["\\bis_equal_approx\\b", "\\bnear\\(", "\\babsf\\("]
@@ -234,6 +242,28 @@ static func code_of(line: String) -> String:
 		out += ch
 		i += 1
 	return out
+
+
+static func text_of(line: String) -> String:
+	## The line with its comment dropped and its string literals kept:
+	## everything up to the first # outside a literal ("..." or '...', a
+	## backslash escaping the next character). For the one rule that reads
+	## a literal's text (the seam's SEAM_NAMED_PATTERNS).
+	var i := 0
+	var n := line.length()
+	while i < n:
+		var ch := line[i]
+		if ch == "#":
+			break
+		if ch == "\"" or ch == "'":
+			var quote := ch
+			i += 1
+			while i < n and line[i] != quote:
+				if line[i] == "\\":
+					i += 1
+				i += 1
+		i += 1
+	return line.substr(0, i)
 
 
 static func glsl_code_lines(text: String) -> PackedStringArray:
@@ -290,6 +320,14 @@ static func findings(text: String, patterns: PackedStringArray, label: String) -
 	return _findings_in(codes, patterns, label)
 
 
+static func text_findings(text: String, patterns: PackedStringArray, label: String) -> PackedStringArray:
+	## The same on a GDScript line with its string literals kept (text_of).
+	var kept := PackedStringArray()
+	for line in text.split("\n"):
+		kept.append(text_of(line))
+	return _findings_in(kept, patterns, label)
+
+
 static func glsl_findings(text: String, patterns: PackedStringArray, label: String) -> PackedStringArray:
 	## The same for a GLSL text, whose code is glsl_code_lines'.
 	return _findings_in(glsl_code_lines(text), patterns, label)
@@ -326,10 +364,13 @@ static func _files(dir_path: String, extension: String) -> PackedStringArray:
 	return names
 
 
-static func scan_dir(dir_path: String, prefix: String, skip: PackedStringArray, patterns: PackedStringArray, label_prefix: String = "") -> Dictionary:
+static func scan_dir(dir_path: String, prefix: String, skip: PackedStringArray, patterns: PackedStringArray, label_prefix: String = "",
+		keep_strings: bool = false) -> Dictionary:
 	## Scans every .gd file of the directory whose name starts with prefix
 	## and is not in skip; returns the findings, each labelled label_prefix
-	## and the file's name, and the names scanned.
+	## and the file's name, and the names scanned. The patterns are read
+	## on each line's code (findings), or, with keep_strings, on the line
+	## with its string literals kept (text_findings).
 	var found := PackedStringArray()
 	var scanned := PackedStringArray()
 	for file_name in _files(dir_path, ".gd"):
@@ -337,8 +378,25 @@ static func scan_dir(dir_path: String, prefix: String, skip: PackedStringArray, 
 			continue
 		var text := FileAccess.get_file_as_string(dir_path + file_name)
 		scanned.append(file_name)
-		found.append_array(findings(text, patterns, label_prefix + file_name))
+		var label := label_prefix + file_name
+		found.append_array(text_findings(text, patterns, label) if keep_strings else findings(text, patterns, label))
 	return {"found": found, "scanned": scanned}
+
+
+static func dirs_under(dir_path: String) -> PackedStringArray:
+	## The directory and every directory under it, each with its closing
+	## slash, the directory first and the others in the order a walk by
+	## sorted names finds them; none when the directory cannot be opened.
+	var dirs := PackedStringArray()
+	var dir := DirAccess.open(dir_path)
+	if dir == null:
+		return dirs
+	dirs.append(dir_path)
+	var names := dir.get_directories()
+	names.sort()
+	for sub in names:
+		dirs.append_array(dirs_under(dir_path + sub + "/"))
+	return dirs
 
 
 static func scan_shaders(dir_path: String, patterns: PackedStringArray) -> Dictionary:
@@ -1063,55 +1121,88 @@ static func _test_liquids_shared_functions_one_text() -> Dictionary:
 static func _test_liquids_device_seam() -> Dictionary:
 	## The seam between the device and what is run on it is a law, not an
 	## underscore (liquids plan Task 21a: the solver in two files, ruling
-	## R106; its fix round 1, the review's S2). Until the split every
-	## method of the solver could reach the device; since it, the frame
+	## R106; its fix round 1, the review's S2; the closing minors' B2:
+	## the rule, not one spelling of it). Until the split every method of
+	## the solver could reach the device; since it, the frame
 	## (LiquidGpuFrame) holds the device and its three doors take the wait
 	## for it, and a class beside it reaches the device through a door or
-	## not at all. Two things are held on the code of every file of
-	## src/liquids and src/liquids/twin (comments and strings left out):
-	## no file but the frame and the shader loader names RenderingDevice
-	## (a class that held a device of its own, or took one as a parameter,
-	## would pass the gate by); and no file but the frame holds `_frame._`,
-	## a private member of a frame reached through the solver's member (the
-	## buffers, the device, the flag of a submit that is out). The scanner
-	## proves itself on fixture lines: a member typed as the device and a
-	## device taken as a parameter are rejected, the class named in a
-	## comment or in a message passes; `_frame._rd.sync()` and
-	## `_frame._buf[name]` are rejected, `_frame.settle()` and a comment
-	## that quotes `_frame._rd` pass. The two files that may name the
-	## device are among those scanned for the other rule, and both rules
-	## read the solver, the substep driver and the readback's two classes.
-	## Break: give the solver a device of its own, or read the frame's
-	## buffers from the solver.
+	## not at all. Three things are held on every .gd file of src/liquids
+	## and of every directory under it (dirs_under: the walk is recursive,
+	## so a new directory there is walked as the twin's is; src/cells is
+	## not walked, and neither is it by the float guard: the bridge names
+	## no device today and nothing here would say so if it did):
+	##   - no file but the frame and the shader loader names the device,
+	##     its class RenderingDevice or the call that makes one,
+	##     create_local_rendering_device (a class that held a device of
+	##     its own, or took one as a parameter, would pass the gate by; a
+	##     device held as `var _own := RenderingServer.
+	##     create_local_rendering_device()` names no class);
+	##   - no file's code reaches a private member of another object: a
+	##     name, a dot and an underscore, `self` excepted (the buffers,
+	##     the device and the flag of a submit that is out are the
+	##     frame's; `_frame._rd` and the frame under another name, `gate
+	##     := _frame` and then `gate._rd`, are one rule; the frame's own
+	##     file is held to it too, for it reaches no other object's);
+	##   - no file reaches a member by its name as a text that begins with
+	##     an underscore: `_frame.get("_submitted")`, read on the line
+	##     with its string literals kept, since the scanner of code drops
+	##     them.
+	## The scanner proves itself on fixture lines: a member typed as the
+	## device, a device taken as a parameter and a device made under an
+	## inferred type are rejected, the class named in a comment or in a
+	## message passes; `_frame._rd.sync()`, `_frame._buf[name]` and the
+	## two lines that reach the frame's members under another name are
+	## rejected, `_frame.settle()`, a member of one's own through `self`
+	## and a comment that quotes `_frame._rd` pass; `get("_submitted")`
+	## and `set("_rd", null)` are rejected, a dictionary's `get("carry")`
+	## passes. The two files that may name the device are among those
+	## scanned for the other rules, the frame among them, and every rule
+	## reads the solver, the substep driver and the readback's two
+	## classes; src/liquids and its twin are both among the directories
+	## walked. Break: give the solver a device of its own, read the
+	## frame's buffers from the solver, or keep the frame under another
+	## name and reach its members by that.
 	var device_found := PackedStringArray()
 	var private_found := PackedStringArray()
+	var named_found := PackedStringArray()
 	var scanned := PackedStringArray()
-	for dir_path in LIQUID_DIRS:
+	var dirs := dirs_under(SEAM_DIR)
+	for dir_path in dirs:
 		var label := dir_path.trim_prefix("res://src/")
 		var device_scan := scan_dir(dir_path, "", SEAM_DEVICE_FILES, SEAM_DEVICE_PATTERNS, label)
-		var private_scan := scan_dir(dir_path, "", SEAM_FRAME_FILE, SEAM_PRIVATE_PATTERNS, label)
+		var private_scan := scan_dir(dir_path, "", PackedStringArray(), SEAM_PRIVATE_PATTERNS, label)
+		var named_scan := scan_dir(dir_path, "", PackedStringArray(), SEAM_NAMED_PATTERNS, label, true)
 		var device_dir: PackedStringArray = device_scan["found"]
 		var private_dir: PackedStringArray = private_scan["found"]
+		var named_dir: PackedStringArray = named_scan["found"]
 		var private_scanned: PackedStringArray = private_scan["scanned"]
 		device_found.append_array(device_dir)
 		private_found.append_array(private_dir)
+		named_found.append_array(named_dir)
 		scanned.append_array(private_scanned)
 	var rejects: Array[int] = [
 		findings("var _rd: RenderingDevice = null\n", SEAM_DEVICE_PATTERNS, "fixture").size(),
 		findings("func run(rd: RenderingDevice) -> void:\n", SEAM_DEVICE_PATTERNS, "fixture").size(),
+		findings("var _own := RenderingServer.create_local_rendering_device()\n", SEAM_DEVICE_PATTERNS, "fixture").size(),
 		findings("\t_frame._rd.sync()\n", SEAM_PRIVATE_PATTERNS, "fixture").size(),
 		findings("\tvar held: RID = _frame._buf[buffer_name]\n", SEAM_PRIVATE_PATTERNS, "fixture").size(),
+		findings("\tvar gate := _frame\n\tgate._submitted = false\n\tgate._rd.sync()\n", SEAM_PRIVATE_PATTERNS, "fixture").size(),
+		text_findings("\tvar out: bool = _frame.get(\"_submitted\")\n\t_frame.set('_rd', null)\n", SEAM_NAMED_PATTERNS, "fixture").size(),
 	]
 	var passes: Array[int] = [
 		findings("## LiquidSolver over a local RenderingDevice.\npush_error(\"no RenderingDevice\")\n", SEAM_DEVICE_PATTERNS, "fixture").size(),
-		findings("\t_frame.settle()\n\t## not _frame._rd\n", SEAM_PRIVATE_PATTERNS, "fixture").size(),
+		findings("\t_frame.settle()\n\t## not _frame._rd\n\tself._tick = other.tick_index\n", SEAM_PRIVATE_PATTERNS, "fixture").size(),
+		text_findings("\tvar carry: int = spigot.get(\"carry\")\n\t## not _frame.get(\"_rd\")\n", SEAM_NAMED_PATTERNS, "fixture").size(),
 	]
 	var witnesses := (scanned.has("liquid_gpu_solver.gd") and scanned.has("liquid_substep_driver.gd") and scanned.has("liquid_readback_hold.gd")
-		and scanned.has("liquid_readback_layout.gd") and scanned.has("liquid_shaders.gd") and not scanned.has("liquid_gpu_frame.gd"))
-	var ok := device_found.is_empty() and private_found.is_empty() and rejects == [1, 1, 1, 1] and passes == [0, 0] and witnesses
-	var msg := "expected no code line that names RenderingDevice outside %s and none that holds `_frame._` outside %s in the %d files scanned of src/liquids and src/liquids/twin (the solver, the substep driver and the readback's two classes among them: %s), the four fixture lines rejected once each and the two fixtures of comments, messages and doors passed; got %d and %d finding(s): %s %s; rejects %s, passes %s" % [
-		str(SEAM_DEVICE_FILES), str(SEAM_FRAME_FILE), scanned.size(), str(witnesses), device_found.size(), private_found.size(),
-		"; ".join(device_found), "; ".join(private_found), str(rejects), str(passes)]
+		and scanned.has("liquid_readback_layout.gd") and scanned.has("liquid_shaders.gd") and scanned.has("liquid_gpu_frame.gd")
+		and scanned.has("liquid_gpu_apply.gd") and scanned.has("stage_merge.gd") and dirs.has("res://src/liquids/")
+		and dirs.has("res://src/liquids/twin/"))
+	var ok := (device_found.is_empty() and private_found.is_empty() and named_found.is_empty() and rejects == [1, 1, 1, 1, 1, 2, 2]
+		and passes == [0, 0, 0] and witnesses)
+	var msg := "expected no code line that names RenderingDevice or create_local_rendering_device outside %s, none that reaches a private member of another object and none that reaches a member by a text that begins with an underscore, in the %d files scanned of the %d directories %s (the solver, the frame, the apply, the substep driver, the readback's two classes and a twin stage among them: %s), the seven fixtures rejected (the two that hold two lines twice) and the three fixtures of comments, messages, doors, `self` and a dictionary's key passed; got %d, %d and %d finding(s): %s %s %s; rejects %s, passes %s" % [
+		str(SEAM_DEVICE_FILES), scanned.size(), dirs.size(), str(dirs), str(witnesses), device_found.size(), private_found.size(), named_found.size(),
+		"; ".join(device_found), "; ".join(private_found), "; ".join(named_found), str(rejects), str(passes)]
 	return H.result("guard_liquids_device_seam", ok, msg)
 
 

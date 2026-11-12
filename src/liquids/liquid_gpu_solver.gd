@@ -85,46 +85,46 @@ extends LiquidSolver
 ## call's opening check and then, for each of the `count` substeps, the
 ## dispatches of a substep (LiquidDispatchPlan.substep_rows: the spigot's
 ## stage when the spigot is on, stages 1 to 15, the turn), and submits
-## them once: one submit a call, whatever the count, and no wait. The
-## twin decides at each substep whether it is skipped; here the call is
+## them once: one submit a call, whatever the count, and no wait. The twin
+## decides at each substep whether it is skipped; here the call is
 ## recorded before any substep runs, so the rule is read in two places,
 ## which LiquidSubstepDriver's header sets out: on the device every stage
-## of a substep returns at once when the driver's words say the substep
-## is slept through, and the turn counts it as skipped, so the rest of a
-## call is skipped as the twin skips it; and on the CPU a call is not
+## of a substep returns at once when the driver's words say the substep is
+## slept through, and the turn counts it as skipped, so the rest of a call
+## is skipped as the twin skips it; and on the CPU a call is not
 ## dispatched at all when the solver is known to be asleep, not woken and
 ## the spigot off. What the CPU knows of the verdict it has from the last
-## time it read the driver's words (the boundary's readback, which
-## brings them with everything else it reads; read_verdict for the
-## harness); a call it recorded leaves the verdict
-## unknown, and the next call is recorded again, the device deciding.
-## The words therefore equal the twin's for any call pattern, one call of
-## twelve, six of two or twelve of one, whether or not the verdict is
-## read between them. skip_enabled is the twin's test switch of that
-## name. substeps_run and substeps_skipped read the device's two
-## counters (and wait for it), the second adding the substeps of the
-## calls the CPU did not dispatch; nothing on the per-frame path reads
-## the device. dispatches_recorded counts the dispatches recorded since
-## setup, on the CPU: what a call costs the device in dispatches, and the
-## proof that a call the CPU skipped cost none.
+## time it read the driver's words (the boundary's readback, which brings
+## them with everything else it reads; read_verdict for the harness); a
+## call it recorded leaves the verdict unknown, and the next call is
+## recorded again, the device deciding. The words therefore equal the
+## twin's for any call pattern, one call of twelve, six of two or twelve
+## of one, whether or not the verdict is read between them. skip_enabled
+## is the twin's test switch of that name. substeps_run and
+## substeps_skipped read the device's two counters (and wait for it), the
+## second adding the substeps of the calls the CPU did not dispatch;
+## nothing on the per-frame path reads the device. dispatches_recorded
+## counts the dispatches recorded since setup, on the CPU: what a call
+## costs the device in dispatches, and the proof that a call the CPU
+## skipped cost none.
 ##
 ## The live count (LiquidSubstepDriver's header; the review of Task 18's
-## M2). The particle dispatches cover the slots the CPU counts. The
-## spigot appends on the device, and the CPU follows it by the twin's own
-## law, so its count is the device's after every call with no readback.
-## A call whose spawns would pass the capacity is refused before
-## anything is recorded, with an error, and runs nothing: the loud net
-## under the pool's law (ruling R108: the tick cuts the spigot's rate to
-## the pool's room, so a law-abiding tick never reaches it). And should the device ever hold more particles
-## than a call's dispatches cover, no stage of that call runs: the
-## opening check sets a fault that every stage reads first, and the next
-## read of the driver's words reports it as an error, takes the device's
-## count and clears it. The same read reports the two faults of the
-## spigot: a spawn its stage refused because the dispatches did not cover
-## it, and a substep that ran with the device's spigot on and no spigot
-## stage among its dispatches (ruling R112: the solver's copy of the
-## spigot's `on` was off), each made a fault by that substep's turn.
-##
+## M2). The particle dispatches cover the slots the CPU counts. The spigot
+## appends on the device, and the CPU follows it by the twin's own law, so
+## its count is the device's after every call with no readback. A call
+## whose spawns would pass the capacity is refused before anything is
+## recorded, with an error, and runs nothing: the loud net under the
+## pool's law (ruling R108: the tick cuts the spigot's rate to the pool's
+## room, so a law-abiding tick never reaches it). And should the device
+## ever hold more particles than a call's dispatches cover, no stage of
+## that call runs: the opening check sets a fault that every stage reads
+## first, and the next read of the driver's words reports it as an error,
+## takes the device's count and clears it. The same read reports the two
+## faults of the spigot: a spawn its stage refused because the dispatches
+## did not cover it, and a substep that ran with the device's spigot on
+## and no spigot stage among its dispatches (ruling R112: the solver's
+## copy of the spigot's `on` was off), each made a fault by that substep's
+## turn.
 ## The wait for the device is the frame's (LiquidGpuFrame's gate): its
 ## three doors, a write, a read and a dispatch recorded, each take the
 ## wait first when a submit is out, and this class has no other way to
@@ -134,36 +134,35 @@ extends LiquidSolver
 ## The readback (design 3 step 1, 6.4, 7.2 and 10.3; rulings R9, R29, R31,
 ## R88 and R108; plan Task 21a). readback() is the twin's
 ## (LiquidTwinSolver.readback), field for field. It records the eight
-## dispatches of LiquidDispatchPlan.readback_rows, the twin's LiqMerge
-## and LiquidState.clear_escaped as four stage files (the scatter with
-## its two solute claims, the compaction, the velocity field, the
-## escaped list with the header), submits them once and reads one buffer
-## with one call after one wait (LiquidGpuFrame.read_bytes of the
-## `readback` buffer; R88): the stages pack into it everything a
-## BridgeReadback holds, in the columns LiquidReadbackLayout names, with
-## the eight words of the substep driver in its header, and clear the
-## escaped and the spigot sums they copied (R9), so no second wait is
-## taken. The driver's words are taken as _sync takes them: the CPU
-## knows the verdict after a readback, so a pool asleep is not
-## dispatched in the tick that follows, and a fault the device holds is
-## reported. The slots, the velocity field and the escaped list are
-## slices of the bytes read (LiquidReadbackLayout.unpack: no pass over
-## the words on the CPU, with one exception); the overflow list, which
-## the device's threads fill in the order they reserve its entries, is
-## put in the twin's order by the key each entry carries: that sort is
+## dispatches of LiquidDispatchPlan.readback_rows, the twin's LiqMerge and
+## LiquidState.clear_escaped as four stage files (the scatter with its two
+## solute claims, the compaction, the velocity field, the escaped list
+## with the header), submits them once and reads one buffer with one call
+## after one wait (LiquidGpuFrame.read_bytes of the `readback` buffer;
+## R88): the stages pack into it everything a BridgeReadback holds, in the
+## columns LiquidReadbackLayout names, with the eight words of the substep
+## driver in its header, and clear the escaped and the spigot sums they
+## copied (R9), so no second wait is taken. The driver's words are taken
+## as _sync takes them: the CPU knows the verdict after a readback, so a
+## pool asleep is not dispatched in the tick that follows, and a fault the
+## device holds is reported. The slots, the velocity field and the escaped
+## list are slices of the bytes read (LiquidReadbackLayout.unpack: no pass
+## over the words on the CPU, with one exception); the overflow list,
+## which the device's threads fill in the order they reserve its entries,
+## is put in the twin's order by the key each entry carries: that sort is
 ## the exception, a pass in GDScript over the list's entries, which are
-## none in a pool no cell of which logs an error. The lists have room
-## for one entry a cell. A readback whose lists hold more, or whose particle
-## dispatches covered fewer slots than the device holds, is not whole:
-## the stages then clear nothing, and the solver reads the state back,
-## runs the twin's merge over it, clears the sums and writes the state
-## back (the slow road: exact by construction, the twin's own code). A
-## count the solver held too small is an error there, as it is for a
-## call; a count held above the device's, a cover, costs nothing, and the
-## readback brings the solver's count down to the device's (design 5: the
-## CPU knows the live count from the readback). A boundary stage does not ask idle(): the readback runs
-## whatever the verdict, and a fault does not halt it, since the
-## readback is what reports the fault.
+## none in a pool no cell of which logs an error. The lists have room for
+## one entry a cell. A readback whose lists hold more, or whose particle
+## dispatches covered fewer slots than the device holds, is not whole: the
+## stages then clear nothing, and the solver reads the state back, runs
+## the twin's merge over it, clears the sums and writes the state back
+## (the slow road: exact by construction, the twin's own code). A count
+## the solver held too small is an error there, as it is for a call; a
+## count held above the device's, a cover, costs nothing, and the readback
+## brings the solver's count down to the device's (design 5: the CPU knows
+## the live count from the readback). A boundary stage does not ask
+## idle(): the readback runs whatever the verdict, and a fault does not
+## halt it, since the readback is what reports the fault.
 ##
 ## The held readback (R31; LiquidReadbackHold). The twin hands the
 ## readback it holds back, its flows emptied and its live count refreshed,
@@ -184,7 +183,7 @@ extends LiquidSolver
 ## would be cleared on the device and kept by the twin, which held, so the
 ## harness reads back after such a stage only where it builds. The read
 ## that held also clears the hold's mark of a recorded call
-## (LiquidReadbackHold. read_held), so the readbacks after it cost nothing
+## (LiquidReadbackHold.read_held), so the readbacks after it cost nothing
 ## again, and a live count the solver held below the device's is taken,
 ## with its error, before the held readback is handed back. readbacks_run
 ## counts the readbacks built, the twin's count. What an apply leaves for
@@ -741,14 +740,13 @@ func driver_words() -> PackedInt32Array:
 func read_verdict() -> bool:
 	## Reads the driver's words from the device (it waits for what was
 	## submitted) and returns the verdict, the twin's _asleep: whether the
-	## last substep that ran left its flag clear. What it reads becomes
-	## what the solver knows, so that the next call is not dispatched at
-	## all when the solver is asleep, not woken and the spigot off. The
-	## boundary's readback brings the same words with everything else it
-	## reads, once a tick (plan Task 21a); this is the parity harness's
-	## step and a caller's choice between two readbacks. A
-	## fault the device holds is reported as an error. False without a
-	## device or when the device fails the read.
+	## last substep that ran left its flag clear. What it reads becomes what
+	## the solver knows, so that the next call is not dispatched at all when
+	## the solver is asleep, not woken and the spigot off. The boundary's
+	## readback brings the same words with everything else it reads, once a
+	## tick (plan Task 21a); this is the parity harness's step and a caller's
+	## choice between two readbacks. A fault the device holds is reported as
+	## an error. False without a device or when the device fails the read.
 	if not _frame.available():
 		return false
 	var words := _sync()
@@ -889,7 +887,17 @@ func _take_short_count(live: int, covered: int, faulted: bool) -> void:
 	## words already reported it as the fault of a call. Without it the
 	## count stayed short: a solver that knows itself asleep records no
 	## call, so no opening check would mend it (Task 21a's fix round 1, the
-	## review's M2).
+	## review's M2). The held road mends the count and not the merge's
+	## scratch: a readback that holds reads nothing back and writes
+	## nothing, so the device's scratch (merge_amount and its fellows) is
+	## what this readback's scatter left, the sums of the slots its
+	## dispatches covered, where the twin, which held without a scatter,
+	## keeps the sums of every particle. Within one group of the particle
+	## dispatches the two are equal; with the count held a group short they
+	## are not. Nothing but the merge reads the scratch and the next
+	## readback that is built clears it, so no result depends on it: it is
+	## the one place where the state after a readback is not the twin's
+	## (the readback parity's row across a group's edge names it).
 	if not faulted:
 		push_error("LiquidGpuSolver.readback: the device holds %d particles and the readback's dispatches covered %d; the readback held is handed back and the solver takes the device's count" % [
 			live, covered])

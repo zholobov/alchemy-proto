@@ -61,10 +61,12 @@ extends RefCounted
 ## that readback goes to the device), built or held after the read
 ## (read_held takes the count the bytes hold; the review of Task 21a's
 ## M9), and until then the count here is left as it stood.
-## The marks are set here and nowhere else (the review's M8): each event
-## that leaves one has its method, uploaded, recorded, applied, read_held
-## and loaded, and the solver calls the method of what happened; take
-## and drop are the two that clear them.
+## The marks are set and cleared here and nowhere else (the review's M8):
+## each event has its method and the solver calls the method of what
+## happened. uploaded, recorded and applied leave a mark; read_held, a
+## read that held, clears the mark of a recorded call and takes the count
+## of spawn entries the bytes hold; take, a readback built, clears both
+## marks; and drop, a load's (loaded), clears every one.
 
 ## The readback held, null until one was built and after a load.
 var held: BridgeReadback = null

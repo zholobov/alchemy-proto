@@ -5,18 +5,18 @@ extends RefCounted
 ## Task 17; the frame is a class of its own, LiquidGpuFrame, since plan
 ## Task 21a): the one list of LiquidState's arrays that the frame's
 ## buffers and LiquidParity.compare are both built from, the buffers that
-## are no state, the push constant
-## block, the upload's refusals, the solver without a device, the parity
-## harness proving itself on states it must tell apart, on a copy that
-## must share nothing and on a twin's copy that must drive as its
-## original does (as the static guards prove themselves on fixtures),
-## the tests' error counter and the integration runner's SKIP accounting
-## and its list. The shader loader's tests are test_liquid_shaders.gd and
-## the dispatch plan's test_liquid_dispatch_plan.gd (both were here until
-## Task 18's fix round 1, 2026-11-11). The round trip through a real
-## device is tests/integration/liquids/test_liquid_gpu_smoke.gd, windowed.
-## Every expected value is an integer or a string, compared by equality
-## and derived by hand in its test's comment (exact T1).
+## are no state, the push constant block, the upload's refusals, the
+## solver without a device, the parity harness proving itself on states it
+## must tell apart, on a copy that must share nothing and on a twin's copy
+## that must drive as its original does (as the static guards prove
+## themselves on fixtures), the tests' error counter and the integration
+## runner's SKIP accounting and its list. The shader loader's tests are
+## test_liquid_shaders.gd and the dispatch plan's
+## test_liquid_dispatch_plan.gd (both were here until Task 18's fix round
+## 1, 2026-11-11). The round trip through a real device is
+## tests/integration/liquids/test_liquid_gpu_smoke.gd, windowed. Every
+## expected value is an integer or a string, compared by equality and
+## derived by hand in its test's comment (exact T1).
 
 const H := preload("res://tests/unit/cell_test_helpers.gd")
 const L := preload("res://tests/unit/liquid_test_helpers.gd")
@@ -205,34 +205,32 @@ static func _test_push_words_layout() -> Dictionary:
 	## The push constant block (design 13: the builder's; plan Tasks 17 and
 	## 20): the constants every stage reads as 32 int32 words in a fixed
 	## order, the order of the GLSL block in LiquidGpuSolver's header: the
-	## shape (width,
-	## height, sub_cap, capacity), the run seed as its low and high words
-	## (FixedMath.hash32 folds 64-bit words, a GLSL word holds 32), the
-	## substep's laws (SUBSTEPS_PER_TICK, VEL_CAP_Q, GRAVITY_SUBSTEP_Q,
+	## shape (width, height, sub_cap, capacity), the run seed as its low and
+	## high words (FixedMath.hash32 folds 64-bit words, a GLSL word holds 32),
+	## the substep's laws (SUBSTEPS_PER_TICK, VEL_CAP_Q, GRAVITY_SUBSTEP_Q,
 	## WEIGHT_SHIFT, INV_RHO_SHIFT, FLUID_FILL_Q, DENSITY_STIFFNESS_Q,
 	## P_SETTLE_Q, VISC_RATE_DEN, FLIP_NUM, FLIP_DEN, REST_SPEED_Q and the
 	## cell world's LIQ_MIN_Q), the spigot's (SPAWN_AMOUNT_Q, SPIGOT_SPREAD_Q
 	## and the cell world's T_AMBIENT_Q), the boundary's (MERGE_SLOTS,
-	## MERGE_ABOVE, SPLIT_BELOW, SPLIT_OFFSET_Q) and the six words a
-	## dispatch sets in its own copy (plan Task 20: the part of a stage
-	## file, whether the substep may be slept through, the particle slots
-	## its dispatches cover, the substep's index, and the tick's low and
-	## high words), 0 in the solver's block: 32 words, 128 bytes, a multiple
-	## of 16 and the 128 bytes every Vulkan device grants a push constant
-	## block, so the block is full. The values are LiquidConstants' own
-	## (test_liquid_constants.gd pins each), so a re-pinned constant reaches
-	## the block with no edit here; this test pins the order, and the words
-	## a dispatch sets by the solver's constants: PUSH_PART_WORD 26,
-	## PUSH_SKIP_WORD 27, PUSH_LIVE_WORD 28, PUSH_SUBSTEP_WORD 29,
-	## PUSH_TICK_LO_WORD 30 and PUSH_TICK_HI_WORD 31, the places of the
-	## fields part, skip_enabled, live, substep, tick_lo and tick_hi in
-	## PUSH_FIELDS. For a 3x2 grid of 9 ids, capacity 96, and the seed 2^32
-	## + 2 the first six words are 3, 2, 9, 96, 2, 1; the seed -2 (all ones
-	## but the lowest bit) gives the words -2 and -1, and 2^31 the pattern
-	## of 2^31 in a signed word, -2147483648, over 0. Break: swap two
-	## constants, drop a word (31 words, 124 bytes, not a multiple of 16),
-	## pass the seed's low word twice, or set the substep's index where
-	## the stages read the slots covered.
+	## MERGE_ABOVE, SPLIT_BELOW, SPLIT_OFFSET_Q) and the six words a dispatch
+	## sets in its own copy (plan Task 20: the part of a stage file, whether
+	## the substep may be slept through, the particle slots its dispatches
+	## cover, the substep's index, and the tick's low and high words), 0 in
+	## the solver's block: 32 words, 128 bytes, a multiple of 16 and the 128
+	## bytes every Vulkan device grants a push constant block, so the block is
+	## full. The values are LiquidConstants' own (test_liquid_constants.gd
+	## pins each), so a re-pinned constant reaches the block with no edit
+	## here; this test pins the order, and the words a dispatch sets by the
+	## solver's constants: PUSH_PART_WORD 26, PUSH_SKIP_WORD 27,
+	## PUSH_LIVE_WORD 28, PUSH_SUBSTEP_WORD 29, PUSH_TICK_LO_WORD 30 and
+	## PUSH_TICK_HI_WORD 31, the places of the fields part, skip_enabled,
+	## live, substep, tick_lo and tick_hi in PUSH_FIELDS. For a 3x2 grid of 9
+	## ids, capacity 96, and the seed 2^32 + 2 the first six words are 3, 2,
+	## 9, 96, 2, 1; the seed -2 (all ones but the lowest bit) gives the words
+	## -2 and -1, and 2^31 the pattern of 2^31 in a signed word, -2147483648,
+	## over 0. Break: swap two constants, drop a word (31 words, 124 bytes,
+	## not a multiple of 16), pass the seed's low word twice, or set the
+	## substep's index where the stages read the slots covered.
 	var words := LiquidGpuFrame.push_words(3, 2, 9, 96, (1 << 32) + 2)
 	var expected := PackedInt32Array([3, 2, 9, 96, 2, 1,
 		LiquidConstants.SUBSTEPS_PER_TICK, LiquidConstants.VEL_CAP_Q, LiquidConstants.GRAVITY_SUBSTEP_Q,
@@ -453,19 +451,18 @@ static func _test_parity_pattern_state_distinct() -> Dictionary:
 	## The harness's fixture (plan Task 17): LiquidParity.pattern_state fills
 	## every array of the one list with FixedMath.hash32(seed, the array's
 	## place in the list, the index, 0) stored as its 32-bit pattern, so a
-	## word says which buffer and which index it belongs to, a round trip
-	## that swaps two buffers, shifts one or drops its tail is seen, and
-	## both signs occur. A 3x2 state of 2 ids with 5 particles and 7 listed
-	## (a list length that is not the live count, as after a compaction):
-	## the particle buffer holds 5 * 16 = 80 words and cell_particles 7;
-	## every listed array is non-empty and no two are equal; the particle
-	## words hold negative and positive values; live is 5, flag 1, the
-	## spigot on, and its seven integers and the two spigot sums are not 0;
-	## the same call again builds an equal state and another seed a
-	## different one. Break: fill every array from index
-	## alone (two arrays of one size are equal), leave the scalars at their
-	## defaults, or draw from an engine random source (the second call
-	## differs).
+	## word says which buffer and which index it belongs to, a round trip that
+	## swaps two buffers, shifts one or drops its tail is seen, and both signs
+	## occur. A 3x2 state of 2 ids with 5 particles and 7 listed (a list
+	## length that is not the live count, as after a compaction): the particle
+	## buffer holds 5 * 16 = 80 words and cell_particles 7; every listed array
+	## is non-empty and no two are equal; the particle words hold negative and
+	## positive values; live is 5, flag 1, the spigot on, and its seven
+	## integers and the two spigot sums are not 0; the same call again builds
+	## an equal state and another seed a different one. Break: fill every
+	## array from index alone (two arrays of one size are equal), leave the
+	## scalars at their defaults, or draw from an engine random source (the
+	## second call differs).
 	var a := LiquidParity.pattern_state(3, 2, 2, 5, 7, 11)
 	var b := LiquidParity.pattern_state(3, 2, 2, 5, 7, 11)
 	var c := LiquidParity.pattern_state(3, 2, 2, 5, 7, 12)
@@ -885,17 +882,16 @@ static func _integration_tests(dir_path: String) -> PackedStringArray:
 
 
 static func _test_integration_runner_lists_every_test() -> Dictionary:
-	## The integration runner runs every integration test there is (ruling
-	## R88 of the liquids plan's ledger, Task 17's fix round 1): "a runner
-	## that leaves out a failing test reports a pass that is not one". Its
-	## list, TEST_SCRIPTS, holds each test_*.gd file under
-	## tests/integration, its subdirectories included, once, and names no
-	## file that is not there; the legacy float scene's
-	## test_rb_obstacle_mask.gd is among them, and
-	## so is the liquids smoke test. A test added without its line, or a
-	## line taken out to make a run pass, fails here, headless. Break:
-	## take the legacy test out of the list, list a test twice, or add a
-	## test file and leave it unlisted.
+	## The integration runner runs every integration test there is (ruling R88
+	## of the liquids plan's ledger, Task 17's fix round 1): "a runner that
+	## leaves out a failing test reports a pass that is not one". Its list,
+	## TEST_SCRIPTS, holds each test_*.gd file under tests/integration, its
+	## subdirectories included, once, and names no file that is not there; the
+	## legacy float scene's test_rb_obstacle_mask.gd is among them, and so is
+	## the liquids smoke test. A test added without its line, or a line taken
+	## out to make a run pass, fails here, headless. Break: take the legacy
+	## test out of the list, list a test twice, or add a test file and leave
+	## it unlisted.
 	var on_disk := _integration_tests(INTEGRATION_DIR)
 	var listed := PackedStringArray(RUNNER.TEST_SCRIPTS)
 	listed.sort()

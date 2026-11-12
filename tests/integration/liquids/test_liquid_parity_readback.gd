@@ -100,7 +100,19 @@ extends RefCounted
 ##     a stage run alone, then the count set one short): the device's
 ##     count is taken before the held readback is handed back, with one
 ##     error and one read, where it once stayed short (the fix round's
-##     M2).
+##     M2). And the two roads to that hold the row above does not walk
+##     (the closing minors' A1 and A2). After a fault
+##     (compare_held_after_fault): the pool stood asleep and read, the
+##     count one short and a call recorded, which its opening check
+##     halts; the readback reads the fault with the driver's words, one
+##     error, the fault's, and takes the count with no second error;
+##     the readback after it is handed back with nothing dispatched and
+##     nothing read. Across a group's edge (compare_held_across_groups):
+##     70 particles with the count held at 64, one group of the particle
+##     dispatches' 64, so that the scatter of the readback that holds
+##     covers 64 of the 70: one read, one error, the count 70, the
+##     readback the twin's; the state the device is left with is the
+##     twin's but for the merge's scratch, which is named and left out.
 ##  7. The cost, printed (figures for plan Task 22's gate against the
 ##     design's 2 ms, not a judgement here): at 96 by 72 with the
 ##     sandbox's state, the main thread's time around readback(), the
@@ -134,6 +146,11 @@ const ALONE := "liq_save_vel"
 ## The solver's member that holds the CPU's side of the driver: clause 6
 ## reaches behind the solver through it.
 const DRIVER_MEMBER := "_drv"
+## The merge's scratch among the state's arrays (LiquidState: the sums the
+## readback's scatter leaves by (cell, substance, kind)), which the row
+## across a group's edge leaves out of what it compares.
+const SCRATCH_OF_THE_MERGE: PackedStringArray = ["merge_amount", "merge_energy_lo", "merge_energy_hi", "merge_count", "merge_solute_a",
+	"merge_solute_amt_a", "merge_solute_b", "merge_solute_amt_b"]
 ## What the scenes' readbacks must show between them.
 const MUST_SEE: PackedStringArray = ["an escaped entry", "the spigot's sums", "changed", "not changed", "a gas slot", "a sediment slot",
 	"no particle", "two keys in a cell"]
@@ -528,6 +545,186 @@ static func compare_short_count(counter: ErrorCounter, failures: PackedStringArr
 	return figures
 
 
+static func short_pool(count: int) -> LiquidState:
+	## A 4x4 state with no obstacle and `count` water particles at rest,
+	## laid in turn in the cells 5, 6, 9 and 10, particle i of 100 + i at
+	## an energy of 10 + i (the re-review's probe state).
+	var s := LiquidReadbackStates.blank(4, 4)
+	var cells: Array[int] = [5, 6, 9, 10]
+	for i in range(count):
+		LiquidReadbackStates.put(s, cells[i % 4], H.WATER, LiquidConstants.KIND_LIQUID, 100 + i, 10 + i)
+	return s
+
+
+static func stood_asleep(s: LiquidState, gpu: LiquidGpuSolver, label: String, failures: PackedStringArray) -> LiquidTwinSolver:
+	## A twin over a copy of s, asleep, the device stood where it stands,
+	## and a readback built and held on both, equal, the states equal
+	## after it. Returns the twin.
+	var twin := LiquidParity.twin_over(LiquidParity.copy_of(s), L.props(), LiquidParityScenes.HAND_SEED, 0)
+	twin.set(LiquidParity.TWIN_ASLEEP, true)
+	LiquidParity.stand_at(gpu, twin)
+	var first := LiquidParity.compare_readbacks(twin.readback(), gpu.readback())
+	if first != "equal":
+		failures.append("%s, the readback built first: %s" % [label, first])
+	var left := LiquidParity.compare(twin.state, gpu.download_state())
+	if left != "equal":
+		failures.append("%s, the state after the readback built first: %s" % [label, left])
+	return twin
+
+
+static func compare_held_after_fault(counter: ErrorCounter, failures: PackedStringArray) -> Array[int]:
+	## Clause 6, the hold after the read by way of a fault (the closing
+	## minors' A1: the half of _take_short_count's `faulted` that no row
+	## reached). The pool of eleven particles (short_pool) stood asleep and
+	## read: a readback built and held on both. Behind the solver the
+	## count is set one short, 10, and the verdict made unknown, so that
+	## a call of two substeps is recorded where a solver that knows itself
+	## asleep records none. Derived:
+	##   the call  logs nothing (0) and records its dispatches (1): the
+	##             opening check finds the device's 11 above the 10 the
+	##             dispatches cover and sets the fault, which halts every
+	##             stage; nothing reads it yet.
+	##   the readback  reads the buffer (one read), whose header brings
+	##             the driver's words with the fault: the fault is
+	##             reported, one error, with the device's scalars read
+	##             for the count (a second read: 2 reads), and cleared.
+	##             No substep was counted since the held readback was
+	##             built and the words say asleep and not woken, so the
+	##             readback holds: none is built on the twin (0) or on
+	##             the device (0). The buffer's count, 11, is above the
+	##             10 covered: _take_short_count takes it, and because
+	##             the fault already said so it logs no second error (1
+	##             line in all). The solver's count after it is 11.
+	##   the readback after it  is handed back with nothing read (0) and
+	##             nothing dispatched (0), logs nothing (0) and is the
+	##             same object (1): the read that held cleared the mark
+	##             of the recorded call.
+	## Returns [lines by the call, 1 when the call recorded dispatches,
+	## lines by the readback, its reads, readbacks built by the twin, by
+	## the device, the solver's count after, then the next readback's
+	## reads, dispatches, lines and 1 when it is the same object], then 1
+	## when the solver was released. Break: log the short count though a
+	## fault reported it (two lines for one).
+	var label := "a live count too small after a fault, the readback held"
+	var gpu := LiquidGpuSolver.new()
+	gpu.setup(4, 4, L.props(), LiquidParityScenes.HAND_SEED)
+	if not gpu.available():
+		failures.append("%s: the solver has no device after setup" % label)
+		return []
+	var s := short_pool(11)
+	var twin := stood_asleep(s, gpu, label, failures)
+	var built_twin := twin.readbacks_run()
+	var built_gpu := gpu.readbacks_run()
+	var drv: LiquidSubstepDriver = gpu.get(DRIVER_MEMBER)
+	drv.live = s.live - 1
+	drv.asleep_known = false
+	var lines := counter.count()
+	var recorded := gpu.dispatches_recorded()
+	gpu.run_substeps(0, 2)
+	gpu.settle()
+	var by_call := counter.count() - lines
+	var call_recorded := 1 if gpu.dispatches_recorded() > recorded else 0
+	lines = counter.count()
+	var reads := gpu.device_reads()
+	var got := gpu.readback()
+	var by_readback := counter.logged(lines)
+	var cost := gpu.device_reads() - reads
+	var live_after := gpu.live_count()
+	var difference := LiquidParity.compare_readbacks(twin.readback(), got)
+	if difference != "equal":
+		failures.append("%s: %s" % [label, difference])
+	var said := "the substeps were halted: the device holds more particles than the dispatches covered (the solver counted 10 particles, the device holds 11)"
+	if by_readback.size() != 1 or not by_readback[0].contains(said):
+		failures.append("%s: the readback logged %s, not the fault's one error `%s`" % [label, str(by_readback), said])
+	var left := LiquidParity.compare(twin.state, gpu.download_state())
+	if left != "equal":
+		failures.append("%s, the state after the readback: %s" % [label, left])
+	var figures: Array[int] = [by_call, call_recorded, by_readback.size(), cost, twin.readbacks_run() - built_twin, gpu.readbacks_run() - built_gpu,
+		live_after]
+	lines = counter.count()
+	reads = gpu.device_reads()
+	recorded = gpu.dispatches_recorded()
+	var again := gpu.readback()
+	figures.append_array([gpu.device_reads() - reads, gpu.dispatches_recorded() - recorded, counter.count() - lines, 1 if again == got else 0])
+	var again_difference := LiquidParity.compare_readbacks(twin.readback(), again)
+	if again_difference != "equal":
+		failures.append("%s, the readback after the read that held: %s" % [label, again_difference])
+	gpu.cleanup()
+	figures.append(0 if gpu.available() else 1)
+	return figures
+
+
+static func compare_held_across_groups(counter: ErrorCounter, failures: PackedStringArray) -> Array[int]:
+	## Clause 6, the held road across a group's edge (the closing minors'
+	## A2). The pool of 70 particles (short_pool: 18, 18, 17 and 17 in the
+	## cells 5, 6, 9 and 10) stood asleep and read, a stage run alone on
+	## both so that the next readback goes to the device and holds after
+	## its read, and the count set behind the solver to 64, one group of
+	## the particle dispatches' LINE_GROUP: the readback's scatter then
+	## covers the slots 0 to 63 and the particles 64 to 69 are in no
+	## invocation. As in the row within one group: one read, none built
+	## on either side, one error that names the held road, the solver's
+	## count 70 after it, and the readback handed back the twin's (it is
+	## the held one: the scatter's result is not read).
+	## What the comparison of the states leaves out, and why. A readback
+	## that holds reads nothing back and writes nothing, so the merge's
+	## scratch on the device is what this readback's scatter left, the
+	## sums of the 64 slots covered, where the twin, which held without
+	## a scatter, keeps the sums of all 70 from the readback built first.
+	## Derived for cell 5's water, merge_index (5 * 9 + 4) * 3 = 147: the
+	## twin's amount is the eighteen particles 0, 4, ..., 68, 18 * 100 + 4
+	## * (0 + 1 + ... + 17) = 1800 + 612 = 2412, and the device's the
+	## sixteen under slot 64, 16 * 100 + 4 * (0 + ... + 15) = 1600 + 480 =
+	## 2080. Nothing but the merge reads the scratch, and the next
+	## readback that is built clears it before it scatters, so no result
+	## depends on it: it is the one place where the state after a readback
+	## is not the twin's (LiquidGpuSolver._take_short_count says so). The
+	## row therefore holds the first difference to be exactly that word,
+	## and every array that differs to be one of the merge's scratch
+	## (SCRATCH_OF_THE_MERGE): a difference anywhere else fails it.
+	## Returns [the readback's reads, readbacks built by the twin, by the
+	## device, lines logged, the solver's count after], then 1 when the
+	## solver was released.
+	var label := "a live count a group short, the readback held"
+	var gpu := LiquidGpuSolver.new()
+	gpu.setup(4, 4, L.props(), LiquidParityScenes.HAND_SEED)
+	if not gpu.available():
+		failures.append("%s: the solver has no device after setup" % label)
+		return []
+	var s := short_pool(70)
+	var twin := stood_asleep(s, gpu, label, failures)
+	LiqSaveVel.run(twin.state)
+	gpu.run_stage(ALONE)
+	var built_twin := twin.readbacks_run()
+	var built_gpu := gpu.readbacks_run()
+	var drv: LiquidSubstepDriver = gpu.get(DRIVER_MEMBER)
+	drv.live = LiquidDispatchPlan.LINE_GROUP
+	var lines := counter.count()
+	var reads := gpu.device_reads()
+	var got := gpu.readback()
+	var by_readback := counter.logged(lines)
+	var cost := gpu.device_reads() - reads
+	var live_after := gpu.live_count()
+	var difference := LiquidParity.compare_readbacks(twin.readback(), got)
+	if difference != "equal":
+		failures.append("%s: %s" % [label, difference])
+	var said := "the device holds 70 particles and the readback's dispatches covered 64; the readback held is handed back and the solver takes the device's count"
+	if by_readback.size() != 1 or not by_readback[0].contains(said):
+		failures.append("%s: the readback logged %s, not the one error `%s`" % [label, str(by_readback), said])
+	var after := gpu.download_state()
+	var first := LiquidParity.compare(twin.state, after)
+	if first != "merge_amount[147]: twin 2412, gpu 2080":
+		failures.append("%s, the state after the readback: the first difference is `%s`, not the scratch's `merge_amount[147]: twin 2412, gpu 2080`" % [label, first])
+	if after != null:
+		for array_name in LiquidParity.differing(twin.state, after):
+			if not SCRATCH_OF_THE_MERGE.has(array_name):
+				failures.append("%s, the state after the readback: `%s` differs, which is no scratch of the merge" % [label, array_name])
+	var figures: Array[int] = [cost, twin.readbacks_run() - built_twin, gpu.readbacks_run() - built_gpu, by_readback.size(), live_after]
+	gpu.cleanup()
+	figures.append(0 if gpu.available() else 1)
+	return figures
+
+
 static func readback_time(gpu: LiquidGpuSolver, what: String, held: bool, cells: int) -> String:
 	## The main thread's time around readback(), the wait for the device
 	## included, over TIMED readbacks after one that is not timed: mean and
@@ -623,6 +820,8 @@ static func check(prepared: Dictionary) -> Dictionary:
 				scene_name, str(facts["slept"]), str(facts["fed"]), str(facts["moved"])])
 	var quiet := counter.logged()
 	var short := compare_short_count(counter, failures)
+	var faulted := compare_held_after_fault(counter, failures)
+	var across := compare_held_across_groups(counter, failures)
 	var loud := counter.count() - quiet.size()
 	var times := costs(failures)
 	var after := counter.count() - quiet.size() - loud
@@ -635,7 +834,8 @@ static func check(prepared: Dictionary) -> Dictionary:
 	var slow_wanted := PackedStringArray(LiquidReadbackStates.NOT_WHOLE)
 	var ok := (failures.is_empty() and unmet.is_empty() and scene_checks == AFTER.size() * scenes.size() and case_checks == 2 * cases.size()
 		and held_checks == 23 * LiquidParityScenes.AT_REST.size() and held.size() == LiquidParityScenes.AT_REST.size() and slow == slow_wanted
-		and quiet.is_empty() and short == [0, 1, 11, 0, 1, 11, 0, 0, 11, 0, 1, 11, 1] and loud == 3 and after == 0 and times.size() == 3 and released)
+		and quiet.is_empty() and short == [0, 1, 11, 0, 1, 11, 0, 0, 11, 0, 1, 11, 1] and faulted == [0, 1, 1, 2, 0, 0, 11, 0, 0, 0, 1, 1]
+		and across == [1, 0, 0, 1, 70, 1] and loud == 5 and after == 0 and times.size() == 3 and released)
 	var shown := failures.slice(0, LISTED)
 	var msg := ("expected the device's readback to equal the twin's in every field, to leave the twin's state, to count as the twin counts and "
 		+ "to cost one read and %d dispatches when it is built: on the %d scenes after %s substeps (%d readbacks), which between them show %s; "
@@ -647,14 +847,19 @@ static func check(prepared: Dictionary) -> Dictionary:
 		+ "spawn, a load, a state uploaded over a held readback, the spigot on); a live count held too small "
 		+ "to be one error, with nothing run and with a substep halted first, a count held above it to be none, and a count held too "
 		+ "small under a readback that holds to be one error with the count taken, [lines by the call, "
-		+ "lines by the readback, the solver's count after it] four times and released = [0, 1, 11, 0, 1, 11, 0, 0, 11, 0, 1, 11, 1]; nothing else "
+		+ "lines by the readback, the solver's count after it] four times and released = [0, 1, 11, 0, 1, 11, 0, 0, 11, 0, 1, 11, 1]; the "
+		+ "hold after a fault to be the fault's one error, [lines by the call, the call recorded, lines by the readback, its reads, built by "
+		+ "the twin, by the device, the count after, the next readback's reads, dispatches, lines, the same object, released] = [0, 1, 1, 2, "
+		+ "0, 0, 11, 0, 0, 0, 1, 1]; the hold with the count a group short, [reads, built by the twin, by the device, lines, the count "
+		+ "after, released] = [1, 0, 0, 1, 70, 1] with the state the twin's but for the merge's scratch; nothing else "
 		+ "logged and every solver released; got %d difference(s)%s%s, %d scene, "
 		+ "%d case and %d held readbacks, seen %s, not seen %s, by the slow road %s, at rest [dispatches of the tick slept through, of the "
-		+ "tick after the readback, saves equal, moved when woken] %s, the short count %s, logged in the quiet part %s, %d line(s) by the "
-		+ "short count, %d after, released %s; the readback's time: %s") % [
+		+ "tick after the readback, saves equal, moved when woken] %s, the short count %s, after a fault %s, across a group's edge %s, "
+		+ "logged in the quiet part %s, %d line(s) by the short counts, %d after, released %s; the readback's time: %s") % [
 			LiquidDispatchPlan.readback_rows().size(), scenes.size(), str(AFTER), AFTER.size() * scenes.size(), str(MUST_SEE), cases.size(),
 			2 * cases.size(), str(slow_wanted), LiquidParityScenes.AT_REST.size(), 23 * LiquidParityScenes.AT_REST.size(),
 			failures.size(), "" if failures.is_empty() else ", the first: ", "; ".join(shown), scene_checks, case_checks, held_checks,
-			str(seen), str(unmet), str(slow), str(held), str(short), str(quiet.slice(0, LISTED)), loud, after, str(released),
+			str(seen), str(unmet), str(slow), str(held), str(short), str(faulted), str(across), str(quiet.slice(0, LISTED)), loud, after,
+			str(released),
 			"; ".join(times)]
 	return {"name": TEST_NAME, "pass": ok, "msg": msg, "differences": failures}

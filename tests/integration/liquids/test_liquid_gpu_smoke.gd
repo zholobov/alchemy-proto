@@ -457,15 +457,14 @@ static func _loader_is_loud(rd: RenderingDevice, counter: ErrorCounter) -> Strin
 
 
 static func _failed_read_is_loud(s: LiquidState, props: CellProps, counter: ErrorCounter) -> String:
-	## Clause 11: "ok" when, with the pressure buffer of a set-up solver
-	## freed behind its back (the device and the buffers are read by the
-	## members' names, the solver's _frame and the frame's _rd and _buf),
-	## download_state returns no
-	## state, state_hash 0 and save an empty save, the solver's own error
-	## names the buffer, and no script error is logged; else what was
-	## seen. The solver is cleaned up after (the device logs the freed
-	## buffer once more, and once each the uniform sets of the stages that
-	## bind the pressure, which it freed with the buffer: part of the
+	## Clause 11: "ok" when, with the pressure buffer of a set-up solver freed
+	## behind its back (the device and the buffers are read by the members'
+	## names, the solver's _frame and the frame's _rd and _buf),
+	## download_state returns no state, state_hash 0 and save an empty save,
+	## the solver's own error names the buffer, and no script error is logged;
+	## else what was seen. The solver is cleaned up after (the device logs the
+	## freed buffer once more, and once each the uniform sets of the stages
+	## that bind the pressure, which it freed with the buffer: part of the
 	## fault).
 	var broken := LiquidGpuSolver.new()
 	broken.setup(s.width, s.height, props, 1)
@@ -492,18 +491,17 @@ static func _failed_read_is_loud(s: LiquidState, props: CellProps, counter: Erro
 
 
 static func _out_of_range_is_loud(data: Dictionary, s: LiquidState, props: CellProps, counter: ErrorCounter) -> String:
-	## Clause 12: "ok" when a pattern state (5x3, 37 particles, a list of
-	## 41, seed 3) uploaded to a solver of its shape comes back equal, the
-	## solver names a particle's position as its fault, run_stage,
-	## run_substeps, run_jacobi and readback each log exactly one error
-	## holding the method's name, "out of the stages' range" and the
-	## fault (the readback handing back no readback), the state
-	## read back after them is still the pattern state, a state in range
-	## uploaded over it clears the fault and a stage then runs with nothing
-	## logged; and a solver of the golden scene's shape that holds its state
-	## s, asked to load the scene's save `data` with its first particle
-	## moved to x = -1, logs one error naming that particle and holds s
-	## still; else what was seen.
+	## Clause 12: "ok" when a pattern state (5x3, 37 particles, a list of 41,
+	## seed 3) uploaded to a solver of its shape comes back equal, the solver
+	## names a particle's position as its fault, run_stage, run_substeps,
+	## run_jacobi and readback each log exactly one error holding the method's
+	## name, "out of the stages' range" and the fault (the readback handing
+	## back no readback), the state read back after them is still the pattern
+	## state, a state in range uploaded over it clears the fault and a stage
+	## then runs with nothing logged; and a solver of the golden scene's shape
+	## that holds its state s, asked to load the scene's save `data` with its
+	## first particle moved to x = -1, logs one error naming that particle and
+	## holds s still; else what was seen.
 	var wrong := PackedStringArray()
 	var pattern := LiquidParity.pattern_state(5, 3, props.size(), 37, 41, 3)
 	var g := LiquidGpuSolver.new()

@@ -154,13 +154,12 @@ extends RefCounted
 ## nothing between a submit and the wait for it, so the three doors
 ## through which this class touches the device, a write (write), a read
 ## (read_bytes, and read, which is its bytes as words) and a dispatch
-## recorded (record), each take the wait first when
-## a submit is out (plan Task 20, the review of Task 18's M9). The flag
-## of a submit that is out, the submit, the wait and the three doors are
-## one piece, here: a method of the solver reaches the device through a
-## door and cannot forget the wait. recorded() counts the dispatches
-## recorded since setup and reads() the reads of the device, both on the
-## CPU.
+## recorded (record), each take the wait first when a submit is out (plan
+## Task 20, the review of Task 18's M9). The flag of a submit that is out,
+## the submit, the wait and the three doors are one piece, here: a method
+## of the solver reaches the device through a door and cannot forget the
+## wait. recorded() counts the dispatches recorded since setup and reads()
+## the reads of the device, both on the CPU.
 ##
 ## cleanup frees the stages' uniform sets, pipelines and shaders, every
 ## buffer and the device; a frame deleted without it, its solver dropped,
@@ -600,10 +599,10 @@ func read_bytes(buffer_name: String, words: int) -> PackedByteArray:
 	## them, for a caller that slices them itself (the readback, which
 	## unpacks a buffer of many columns with no pass over its words but the
 	## sort of its overflow list's entries: plan Task 21a); read is this
-	## with the bytes turned into words. Empty for
-	## 0 words and, with an error, when the device returns another size.
-	## The gate: a submit that is still out is waited for first. Every
-	## read of the device is this function, and reads() counts them.
+	## with the bytes turned into words. Empty for 0 words and, with an
+	## error, when the device returns another size. The gate: a submit that
+	## is still out is waited for first. Every read of the device is this
+	## function, and reads() counts them.
 	if words == 0:
 		return PackedByteArray()
 	settle()
