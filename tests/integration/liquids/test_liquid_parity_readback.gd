@@ -71,7 +71,20 @@ extends RefCounted
 ##     read again (held, nothing dispatched and nothing read). A state
 ##     uploaded over a held readback, asleep: the upload replaced the
 ##     state the held readback was the merge of, and the next readback is
-##     built. And the spigot on: every readback is built.
+##     built. And the spigot on: every readback is built. And the mark an
+##     apply leaves on the hold (plan Task 21b's fix round 1, the tests
+##     review's Important 2; compare_hold_mark): a pool of a dead particle and
+##     three live ones stood asleep and read (built on both); an apply
+##     that hands nothing, dispatched since the state just went up (21),
+##     which drops the dead slot, 4 particles to 3; the driver's words
+##     read (read_verdict), after which the solver knows the pool asleep
+##     and not woken again; then the readback. The twin hands its held
+##     one back with the live count refreshed to 3 and builds none. The
+##     device's is the same by a read: the apply marked the hold as a
+##     recorded call does, so the readback goes to the device, eight
+##     dispatches and one read, holds after it and builds none. Without
+##     the mark the held readback would be handed back from the CPU with
+##     the solver's cover of the live count, 4 + 3 * 16 = 52, in it.
 ##  5. The save and the load: a save of the twin with three spawn entries
 ##     taken (the field set by name: the scene has no room to take three
 ##     and rest) is loaded on both; the held readback is gone on both,
@@ -466,6 +479,37 @@ static func compare_held(scene: Dictionary, failures: PackedStringArray) -> Dict
 	return {"compared": compared, "released": not gpu.available(), "slept": slept, "saved": saved, "moved": moved, "fed": fed_dispatches}
 
 
+static func compare_hold_mark(failures: PackedStringArray) -> Array[int]:
+	## Clause 4, the mark an apply leaves on the readback's hold (the
+	## header's last lines of the clause). Returns [the dispatches of the
+	## apply that hands nothing, then the readback behind it and a read of
+	## the driver's words: readbacks the twin built, the device built, its
+	## reads, its dispatches], then 1 when the solver was released. Break:
+	## leave the hold unmarked by an apply that was dispatched (the
+	## readback is the held one with a cover for its live count).
+	var label := "the hold's mark after an apply and a read of the words"
+	var gpu := LiquidGpuSolver.new()
+	gpu.setup(4, 4, L.props(), LiquidParityScenes.HAND_SEED)
+	if not gpu.available():
+		failures.append("%s: the solver has no device after setup" % label)
+		return []
+	var s := LiquidReadbackStates.blank(4, 4)
+	LiquidReadbackStates.put(s, 5, H.WATER, LiquidConstants.KIND_LIQUID, 0, 0)
+	for _n in range(3):
+		LiquidReadbackStates.put(s, 5, H.WATER, LiquidConstants.KIND_LIQUID, 1000, 10)
+	var twin := stood_asleep(s, gpu, label, failures)
+	var none: Array[Dictionary] = []
+	var recorded := gpu.dispatches_recorded()
+	twin.apply(LiquidEdits.new(), none, CellTick.spigot_off(), 1)
+	gpu.apply(LiquidEdits.new(), none, CellTick.spigot_off(), 1)
+	var figures: Array[int] = [gpu.dispatches_recorded() - recorded]
+	gpu.read_verdict()
+	figures.append_array(boundary(gpu, twin, label, failures))
+	gpu.cleanup()
+	figures.append(0 if gpu.available() else 1)
+	return figures
+
+
 static func compare_short_count(counter: ErrorCounter, failures: PackedStringArray) -> Array[int]:
 	## Clause 6. Returns, for the count set too small with nothing run,
 	## then with a call of one substep made first, then set five above the
@@ -818,6 +862,7 @@ static func check(prepared: Dictionary) -> Dictionary:
 		if facts["slept"] != 0 or facts["fed"] != 0 or not facts["moved"]:
 			failures.append("%s, held: the tick slept through recorded %s dispatch(es) and the tick after the readback that found the pool asleep %s, not 0 and 0, or the pool woken by the mask did not move on the twin (%s)" % [
 				scene_name, str(facts["slept"]), str(facts["fed"]), str(facts["moved"])])
+	var mark := compare_hold_mark(failures)
 	var quiet := counter.logged()
 	var short := compare_short_count(counter, failures)
 	var faulted := compare_held_after_fault(counter, failures)
@@ -835,7 +880,8 @@ static func check(prepared: Dictionary) -> Dictionary:
 	var ok := (failures.is_empty() and unmet.is_empty() and scene_checks == AFTER.size() * scenes.size() and case_checks == 2 * cases.size()
 		and held_checks == 23 * LiquidParityScenes.AT_REST.size() and held.size() == LiquidParityScenes.AT_REST.size() and slow == slow_wanted
 		and quiet.is_empty() and short == [0, 1, 11, 0, 1, 11, 0, 0, 11, 0, 1, 11, 1] and faulted == [0, 1, 1, 2, 0, 0, 11, 0, 0, 0, 1, 1]
-		and across == [1, 0, 0, 1, 70, 1] and loud == 5 and after == 0 and times.size() == 3 and released)
+		and across == [1, 0, 0, 1, 70, 1] and loud == 5 and after == 0 and times.size() == 3 and released
+		and mark == [21, 0, 0, 1, LiquidDispatchPlan.readback_rows().size(), 1])
 	var shown := failures.slice(0, LISTED)
 	var msg := ("expected the device's readback to equal the twin's in every field, to leave the twin's state, to count as the twin counts and "
 		+ "to cost one read and %d dispatches when it is built: on the %d scenes after %s substeps (%d readbacks), which between them show %s; "
@@ -844,7 +890,9 @@ static func check(prepared: Dictionary) -> Dictionary:
 		+ "slept through with no dispatch, a stage alone, read again with nothing touched, a pressure solve alone, woken by a mask on a "
 		+ "pool cell, a substep run since the held one with the verdict "
 		+ "read, the tick after a readback that alone found the pool asleep, an edit with spawn entries taken, the save, an apply with no "
-		+ "spawn, a load, a state uploaded over a held readback, the spigot on); a live count held too small "
+		+ "spawn, a load, a state uploaded over a held readback, the spigot on); the readback behind an apply that handed nothing and a read "
+		+ "of the driver's words to go to the device and hold, [the apply's dispatches, built by the twin, by the device, reads, dispatches, "
+		+ "released] = [21, 0, 0, 1, %d, 1]; a live count held too small "
 		+ "to be one error, with nothing run and with a substep halted first, a count held above it to be none, and a count held too "
 		+ "small under a readback that holds to be one error with the count taken, [lines by the call, "
 		+ "lines by the readback, the solver's count after it] four times and released = [0, 1, 11, 0, 1, 11, 0, 0, 11, 0, 1, 11, 1]; the "
@@ -854,12 +902,13 @@ static func check(prepared: Dictionary) -> Dictionary:
 		+ "after, released] = [1, 0, 0, 1, 70, 1] with the state the twin's but for the merge's scratch; nothing else "
 		+ "logged and every solver released; got %d difference(s)%s%s, %d scene, "
 		+ "%d case and %d held readbacks, seen %s, not seen %s, by the slow road %s, at rest [dispatches of the tick slept through, of the "
-		+ "tick after the readback, saves equal, moved when woken] %s, the short count %s, after a fault %s, across a group's edge %s, "
+		+ "tick after the readback, saves equal, moved when woken] %s, the hold's mark %s, the short count %s, after a fault %s, across a group's edge %s, "
 		+ "logged in the quiet part %s, %d line(s) by the short counts, %d after, released %s; the readback's time: %s") % [
 			LiquidDispatchPlan.readback_rows().size(), scenes.size(), str(AFTER), AFTER.size() * scenes.size(), str(MUST_SEE), cases.size(),
 			2 * cases.size(), str(slow_wanted), LiquidParityScenes.AT_REST.size(), 23 * LiquidParityScenes.AT_REST.size(),
+			LiquidDispatchPlan.readback_rows().size(),
 			failures.size(), "" if failures.is_empty() else ", the first: ", "; ".join(shown), scene_checks, case_checks, held_checks,
-			str(seen), str(unmet), str(slow), str(held), str(short), str(faulted), str(across), str(quiet.slice(0, LISTED)), loud, after,
+			str(seen), str(unmet), str(slow), str(held), str(mark), str(short), str(faulted), str(across), str(quiet.slice(0, LISTED)), loud, after,
 			str(released),
 			"; ".join(times)]
 	return {"name": TEST_NAME, "pass": ok, "msg": msg, "differences": failures}

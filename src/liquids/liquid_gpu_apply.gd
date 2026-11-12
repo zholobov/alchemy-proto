@@ -170,8 +170,13 @@ func run_stage(stage_name: String, edits: LiquidEdits, spawns: Array[Dictionary]
 	## SPAWN (the requests expanded and written, then the stage) and
 	## MERGE_SPLIT; the dispatches are sized by the count the solver holds,
 	## which a stage that moves the device's count leaves as a cover (the
-	## spawns by the entries handed, the splits by their reserve). False,
-	## with nothing recorded, for another name.
+	## spawns by the entries handed, the splits by their reserve). The
+	## driver is marked as an apply marks it (LiquidSubstepDriver.
+	## apply_recorded; plan Task 21b's fix round 1, the source review's
+	## M3): a merge or a split wakes the device by its stage's own word,
+	## so the verdict is the device's alone until its words are read, and
+	## a solver that knew the pool asleep does not skip the call behind
+	## the stage. False, with nothing recorded, for another name.
 	var cells := _frame.grid_cells()
 	var capacity := _frame.particle_slots()
 	var blocks := _frame.blocks_of(false, drv.live, 0, tick)
@@ -198,6 +203,7 @@ func run_stage(stage_name: String, edits: LiquidEdits, spawns: Array[Dictionary]
 			return false
 	_frame.submit()
 	drv.cover(reached)
+	drv.apply_recorded()
 	rest.stage_recorded()
 	return true
 
@@ -217,8 +223,18 @@ func _hand(edits: LiquidEdits, spawns: Array[Dictionary], spigot: Dictionary, dr
 	var rate: int = spigot["rate_q"]
 	drv.take_event(on, rate)
 	if LiquidApplyLayout.wakes(edits, spawns, spigot):
-		drv.wake()
-		_frame.write(LiquidGpuFrame.DRIVER, PackedInt32Array([1]), LiquidSubstepDriver.D_WOKEN)
+		wake(drv)
+
+
+func wake(drv: LiquidSubstepDriver) -> void:
+	## The twin's _woken = true, on the CPU's side (`drv`, the solver's
+	## driver) and on the device's, the driver's wake word: the next
+	## substep runs whatever the verdict. The one place the wake is
+	## written by the CPU: an apply's (_hand) and the solver's on a changed
+	## obstacle mask (LiquidGpuSolver.set_obstacles) are this function
+	## (plan Task 21b's fix round 1, the source review's M5).
+	drv.wake()
+	_frame.write(LiquidGpuFrame.DRIVER, PackedInt32Array([1]), LiquidSubstepDriver.D_WOKEN)
 
 
 func _write_batch(batch: Array) -> void:

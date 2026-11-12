@@ -39,10 +39,21 @@ extends RefCounted
 ##     them.
 ## The stores are the device's: a word is stored when it differs, the
 ## changed flag set for a motion word, with no assert of a range, each
-## value held to a signed word as a buffer holds it. `order` is the order
-## the invocations of a part over the cells or the items are run in: a
-## result that is the same for the cells ascending and descending is the
-## order-freedom a dispatch needs (exact S1).
+## value held to a signed word as a buffer holds it. Of the holds by which
+## a stage keeps a word a buffer could hold inside its buffer, the form
+## repeats one, fine_of's substance held to the table's ids; it does not
+## repeat the others, and nothing here says anything of them: the bounds
+## of a cell's run and a particle's index (run_first, run_count,
+## run_particle), an item's cell and its rows, the count of the spawn
+## entries (SP_COUNT) and the slot an entry or a half lands in, a cell's
+## count of splits due, and the ranges of the particle dispatches by
+## `sc.live`. Every word they hold was packed by the CPU's checked side or
+## written by a stage of the same apply, so no state reaches them through
+## the solver's doors; the stale-slot shape of the windowed parity is what
+## holds the ranges. `order` is the order the invocations of a part over
+## the cells or the items are run in: a result that is the same for the
+## cells ascending and descending is the order-freedom a dispatch needs
+## (exact S1).
 
 const WORDS := LiquidConstants.PARTICLE_WORDS
 const W_AMOUNT := LiquidConstants.W_AMOUNT
@@ -112,11 +123,16 @@ static func umul(a: int, b: int) -> PackedInt64Array:
 static func mul_div_wide(a_hi: int, a_lo: int, b: int, d_hi: int, d_lo: int) -> int:
 	## liq_apply.glsl's mul_div_wide on unsigned words: the low word of
 	## floor(a * b / d), the product three words, the quotient by 96 rounds
-	## of restoring division with a remainder of two words.
+	## of restoring division with a remainder of two words. The carry into
+	## the product's third word and the carry of the remainder's shift are
+	## holds, as in the stage (its comment): no state the CPU's side packs
+	## reaches either, and tests/unit/test_liquid_apply_pack.gd holds each
+	## by a value of its own (apply_pack_wide_quotient).
 	var low := umul(a_lo, b)
 	var high := umul(a_hi, b)
 	var p0 := low[1]
 	var p1 := (high[1] + low[0]) & MASK32
+	# A hold: the carry into the product's third word.
 	var p2 := (high[0] + (1 if p1 < low[0] else 0)) & MASK32
 	var r_hi := 0
 	var r_lo := 0
@@ -129,6 +145,7 @@ static func mul_div_wide(a_hi: int, a_lo: int, b: int, d_hi: int, d_lo: int) -> 
 		p1 = ((p1 << 1) | (p0 >> 31)) & MASK32
 		p0 = (p0 << 1) & MASK32
 		q = (q << 1) & MASK32
+		# `carry` is a hold too: the carry of the remainder's shift.
 		if carry != 0 or r_hi > d_hi or (r_hi == d_hi and r_lo >= d_lo):
 			var borrow := 1 if r_lo < d_lo else 0
 			r_lo = (r_lo - d_lo) & MASK32

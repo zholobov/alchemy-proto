@@ -29,8 +29,15 @@ extends RefCounted
 ##                           two substances and two kinds with a dead one
 ##                           in the run, and a particle of the remove's
 ##                           substance and another kind, which the remove
-##                           and the add pass over; a second cell with two
-##                           adds and an energy;
+##                           and the add pass over; a quantum of the
+##                           solvent with two empty slots, whose share of
+##                           the add floors to nothing and claims none of
+##                           them; the dead one holds an energy and solute
+##                           amounts, words no law leaves on a dead
+##                           particle, so that an edit that touched it
+##                           would show (R10: the energy stores 0 there
+##                           and the scale passes it over); a second cell
+##                           with two adds and an energy;
 ##   edits_removes_kill      a remove of a key's whole amount (three
 ##                           sediment grains die, their energy and solute
 ##                           amounts with them), an energy for what is
@@ -66,10 +73,13 @@ extends RefCounted
 ##   merge_blocked           a cell of seventeen with no pair by amount
 ##                           (two of 70_000 pass the spawn amount), one of
 ##                           seventeen with no pair by key (each its own
-##                           solute id), and one where the only pair is
-##                           one quantum past the spawn amount and is
-##                           weighed (a quantum of another key keeps the
-##                           cell's least amount at 1);
+##                           solute id), one where the only pair is one
+##                           quantum past the spawn amount and is weighed
+##                           (a quantum of another key keeps the cell's
+##                           least amount at 1), and one of seventeen
+##                           whose only pairs within the spawn amount
+##                           share substance and solute ids and differ in
+##                           kind (the key's kind alone keeps them apart);
 ##   merge_cascade           thirty of 5000 (the first absorbs fourteen);
 ##                           twenty-four of 30_000 (an absorber fills at
 ##                           120_000 and the next one takes over); dead
@@ -83,6 +93,10 @@ extends RefCounted
 ##                           both axes, of odd amount, energy and solute
 ##                           amounts; a cell of two and one of three; one
 ##                           at the spawn amount exactly, which stays;
+##   split_axes_wide         the same state at a tick and a run seed past
+##                           a word: the axis draws read both words of
+##                           each (in most of its cells the draw of the
+##                           low words alone chooses the other axis);
 ##   split_pool_short        a pool with three free slots and four splits
 ##                           due: the first three of the walk happen;
 ##   split_order             the halves' slots follow the cells, not the
@@ -125,7 +139,8 @@ const CROWD_CELL := 37
 ## The amount of a small particle of the crowd: 4096 of them are the
 ## spawn amount.
 const CROWD_GRAIN := 32
-## The tick and the run seed past one word of spawn_wide_draws.
+## The tick and the run seed past one word of spawn_wide_draws and of
+## split_axes_wide.
 const WIDE_TICK := (3 << 32) + 9
 const WIDE_SEED := (5 << 32) + 42
 ## What the cases must show between them, each at least once (tally).
@@ -139,6 +154,9 @@ const MUST_SEE: PackedStringArray = [
 	"an apply with no request", "a cell that merges", "a crowded cell that does not merge", "a dead particle in a merging cell",
 	"a split forward on x", "a split backward on x", "a split forward on y", "a split backward on y", "an odd amount halved",
 	"a split refused for want of a slot", "a cell that splits twice", "a merge and a refused split in one walk",
+	"an add whose share of nothing claims no slot", "an energy over a dead particle that holds energy",
+	"a scale over a dead particle that holds the solute", "a pair within the spawn amount that the kind alone keeps apart",
+	"a split whose axis the high words of the tick and the seed choose",
 ]
 
 
@@ -167,6 +185,7 @@ static func cases() -> Array[Dictionary]:
 		_case("merge_cascade", LiquidDispatchPlan.MERGE_SPLIT, _cascade_state()),
 		_case("merge_means", LiquidDispatchPlan.MERGE_SPLIT, _means_state()),
 		_case("split_axes", LiquidDispatchPlan.MERGE_SPLIT, _axes_state(), null, [], 11),
+		_case("split_axes_wide", LiquidDispatchPlan.MERGE_SPLIT, _axes_state(), null, [], WIDE_TICK, WIDE_SEED),
 		_case("split_pool_short", LiquidDispatchPlan.MERGE_SPLIT, _short_state(247), null, [], 12),
 		_case("split_order", LiquidDispatchPlan.MERGE_SPLIT, _order_state(), null, [], 13),
 		_case("merge_frees_no_slot", LiquidDispatchPlan.MERGE_SPLIT, _frees_state(), null, [], 14),
@@ -360,12 +379,23 @@ static func _tally_edits(edits: LiquidEdits, before: LiquidState, after: LiquidS
 			removes[key] = true
 		elif kind == LiquidEdits.SCALE_SOLUTE:
 			LiquidParity.count(seen, "a scale of a solute")
+			for i in range(before.live):
+				if before.cell_of_particle(i) != edits.cell[e] or before.particle(i, LiquidConstants.W_AMOUNT) != 0:
+					continue
+				# A dead particle of the cell that holds the id with an amount the ratio would change: a scale that touched it would show.
+				for slot: PackedInt32Array in [PackedInt32Array([LiquidConstants.W_SOLUTE_A, LiquidConstants.W_SOLUTE_AMT_A]),
+						PackedInt32Array([LiquidConstants.W_SOLUTE_B, LiquidConstants.W_SOLUTE_AMT_B])]:
+					var solute_amount := before.particle(i, slot[1])
+					if before.particle(i, slot[0]) == edits.a[e] and FixedMath.mul_div(solute_amount, edits.b[e], edits.c[e]) != solute_amount:
+						LiquidParity.count(seen, "a scale over a dead particle that holds the solute")
 		elif kind == LiquidEdits.SET_ENERGY:
 			if edits.a[e] > LiquidMath.MASK32:
 				LiquidParity.count(seen, "an energy past a word")
 			for i in range(before.live):
 				if before.cell_of_particle(i) == edits.cell[e] and before.particle(i, LiquidConstants.W_AMOUNT) == 0:
 					LiquidParity.count(seen, "an energy over a dead particle")
+					if before.particle(i, LiquidConstants.W_ENERGY) != 0:
+						LiquidParity.count(seen, "an energy over a dead particle that holds energy")
 		elif kind == LiquidEdits.ADD_SOLUTE and edits.c[e] != 0:
 			var total := 0
 			for i in range(before.live):
@@ -373,6 +403,7 @@ static func _tally_edits(edits: LiquidEdits, before: LiquidState, after: LiquidS
 					total += before.particle(i, LiquidConstants.W_AMOUNT)
 			if total > LiquidMath.MASK32:
 				LiquidParity.count(seen, "a total of amounts past a word")
+			_tally_empty_share(edits, e, after, seen)
 	if LiquidApplyLayout.pack_edits(edits, before.cell_count).size() > 1:
 		LiquidParity.count(seen, "a list of edits past the rows' room")
 	for i in range(before.live):
@@ -386,6 +417,37 @@ static func _tally_edits(edits: LiquidEdits, before: LiquidState, after: LiquidS
 			LiquidParity.count(seen, "an add that claims a second slot")
 		if a_was != 0 and after.particle(i, LiquidConstants.W_SOLUTE_AMT_A) > before.particle(i, LiquidConstants.W_SOLUTE_AMT_A):
 			LiquidParity.count(seen, "an add into a held slot")
+
+
+static func _tally_empty_share(edits: LiquidEdits, e: int, after: LiquidState, seen: Dictionary) -> void:
+	## The add_solute e, whose amount is above 0: counts a particle of the
+	## solvent whose share of it floors to 0 and which would show a slot
+	## claimed for nothing. The shares are formed on the amounts the cell's
+	## removes left, which `after` holds (the removes run before the adds,
+	## and neither an add nor an energy changes an amount): floor(c * a_i /
+	## A) over the cell's live liquid particles of the solvent, A their
+	## sum. The particle counted is not the lowest of them (the remainder's
+	## taker), holds the solute in neither slot and has an empty one, which
+	## is empty still.
+	var cell := edits.cell[e]
+	var solvent := edits.a[e]
+	var solute := edits.b[e]
+	var total := 0
+	var lowest := -1
+	var members := PackedInt32Array()
+	for i in range(after.live):
+		if (after.cell_of_particle(i) == cell and after.particle(i, LiquidConstants.W_AMOUNT) > 0
+				and after.particle(i, LiquidConstants.W_SUBSTANCE) == solvent and after.particle(i, LiquidConstants.W_KIND) == LIQUID):
+			members.append(i)
+			total += after.particle(i, LiquidConstants.W_AMOUNT)
+			if lowest < 0:
+				lowest = i
+	for i in members:
+		var slot_a := after.particle(i, LiquidConstants.W_SOLUTE_A)
+		var slot_b := after.particle(i, LiquidConstants.W_SOLUTE_B)
+		if (i != lowest and FixedMath.mul_div(edits.c[e], after.particle(i, LiquidConstants.W_AMOUNT), total) == 0
+				and slot_a != solute and slot_b != solute and (slot_a == 0 or slot_b == 0)):
+			LiquidParity.count(seen, "an add whose share of nothing claims no slot")
 
 
 static func _tally_compact(before: LiquidState, seen: Dictionary) -> void:
@@ -456,6 +518,8 @@ static func _tally_reshape(before: LiquidState, after: LiquidState, tick: int, r
 					LiquidParity.count(seen, "a dead particle in a merging cell")
 			else:
 				LiquidParity.count(seen, "a crowded cell that does not merge")
+				if _kind_alone_parts(before, cell):
+					LiquidParity.count(seen, "a pair within the spawn amount that the kind alone keeps apart")
 		elif live > 0 and live < LiquidConstants.SPLIT_BELOW:
 			due_all += mini(large, LiquidConstants.SPLIT_BELOW - live)
 			if halved > 1:
@@ -468,6 +532,10 @@ static func _tally_reshape(before: LiquidState, after: LiquidState, tick: int, r
 		var half := before.live + n
 		var cell := after.cell_of_particle(half)
 		var on_y := FixedMath.hash32(run_seed, tick, cell, LiqMergeSplit.SPLIT_AXIS_SALT) & 1 == 1
+		# The draw of the low words alone, the axis a stage that dropped the high words of the seed and of the tick would choose.
+		var low_on_y := FixedMath.hash32(run_seed & LiquidMath.MASK32, tick & LiquidMath.MASK32, cell, LiqMergeSplit.SPLIT_AXIS_SALT) & 1 == 1
+		if low_on_y != on_y:
+			LiquidParity.count(seen, "a split whose axis the high words of the tick and the seed choose")
 		var at := LiquidConstants.W_POS_Y if on_y else LiquidConstants.W_POS_X
 		var from := -1
 		for k in range(before.cell_start[cell], before.cell_start[cell + 1]):
@@ -477,6 +545,28 @@ static func _tally_reshape(before: LiquidState, after: LiquidState, tick: int, r
 		if from >= 0:
 			var forward := after.particle(half, at) > after.particle(from, at)
 			LiquidParity.count(seen, "a split %s on %s" % ["forward" if forward else "backward", "y" if on_y else "x"])
+
+
+static func _kind_alone_parts(s: LiquidState, cell: int) -> bool:
+	## Whether the run of `cell` in the lists of s holds two live particles
+	## whose amounts together are within the spawn amount and which share
+	## substance and both solute ids and differ in kind: a pair the merge
+	## key's kind alone keeps apart.
+	for ki in range(s.cell_start[cell], s.cell_start[cell + 1]):
+		var i := s.cell_particles[ki]
+		var a_i := s.particle(i, LiquidConstants.W_AMOUNT)
+		if a_i == 0:
+			continue
+		for kj in range(ki + 1, s.cell_start[cell + 1]):
+			var j := s.cell_particles[kj]
+			var a_j := s.particle(j, LiquidConstants.W_AMOUNT)
+			if a_j == 0 or a_i + a_j > SPAWN or s.particle(i, LiquidConstants.W_KIND) == s.particle(j, LiquidConstants.W_KIND):
+				continue
+			if (s.particle(i, LiquidConstants.W_SUBSTANCE) == s.particle(j, LiquidConstants.W_SUBSTANCE)
+					and s.particle(i, LiquidConstants.W_SOLUTE_A) == s.particle(j, LiquidConstants.W_SOLUTE_A)
+					and s.particle(i, LiquidConstants.W_SOLUTE_B) == s.particle(j, LiquidConstants.W_SOLUTE_B)):
+				return true
+	return false
 
 
 static func _case(case_name: String, stage: String, s: LiquidState, edits: LiquidEdits = null, spawns: Array = [], tick: int = 3,
@@ -522,19 +612,31 @@ static func _listed(s: LiquidState) -> LiquidState:
 static func _each_kind_state() -> LiquidState:
 	## edits_each_kind: cell 5 holds three water particles (400_000,
 	## 300_000 and 300_000, a cell's worth) with ash and gravel in their
-	## slots, a steam bubble, a dead particle and a particle of water of
-	## the gas kind (the edits' key is the substance and the kind: neither
-	## the remove nor the add may touch it), and cell 6 a water and a
-	## mercury particle, the two cells' particles laid in turn.
+	## slots, a steam bubble, a dead particle, a particle of water of the
+	## gas kind (the edits' key is the substance and the kind: neither the
+	## remove nor the add may touch it) and, last, a quantum of water with
+	## two empty slots; and cell 6 a water and a mercury particle, the two
+	## cells' particles laid in turn. The dead particle holds an energy of
+	## 555, 21 of ash and 8 of gravel (plan Task 21b's fix round 1, the
+	## tests review's Minor 3): the cell's energy stores 0 over the 555,
+	## and its scale of the ash by 1 / 3, which would make the 21 a 7,
+	## passes the particle over (R10). The quantum (the review's Important
+	## 3 (b)): the remove's share of it is floor(1 * 250_001 / 1_000_000)
+	## = 0 and the remainder is the first particle's, so it stays 1; the
+	## add of 77 of gravel then shares over 299_999 + 225_000 + 225_000 +
+	## 1 = 750_000 of water: 30, 23, 23 and, for the quantum, floor(77 * 1
+	## / 750_000) = 0, which claims neither of its empty slots; the 1 left
+	## of the 77 goes to the first particle.
 	var s := blank(4, 4)
 	put(s, 5, H.WATER, LIQUID, 400_000, 4000, [H.ASH, 90, 0, 0])
 	put(s, 6, H.WATER, LIQUID, 200_000, 2000)
 	put(s, 5, H.WATER, LIQUID, 300_000, 3000, [H.GRAVEL, 40, H.ASH, 31])
 	put(s, 5, H.STEAM, GAS, 50_000, 700)
-	put(s, 5, H.WATER, LIQUID, 0, 0, [H.ASH, 0, 0, 0])
+	put(s, 5, H.WATER, LIQUID, 0, 555, [H.ASH, 21, H.GRAVEL, 8])
 	put(s, 5, H.WATER, LIQUID, 300_000, 3000)
 	put(s, 6, H.MERCURY, LIQUID, 500_000, 900, [H.ASH, 5, H.GRAVEL, 6])
 	put(s, 5, H.WATER, GAS, 123_456, 77)
+	put(s, 5, H.WATER, LIQUID, 1, 3)
 	return _listed(s)
 
 
@@ -700,7 +802,14 @@ static func _blocked_state() -> LiquidState:
 	## 70_000 with one of 65_537 and one of 65_536 (the only pair, one
 	## quantum past the spawn amount) and a quantum of mercury behind
 	## them: with a least amount of 1 in the cell no particle is passed
-	## over, so the pair is weighed, by its amounts, and not skipped.
+	## over, so the pair is weighed, by its amounts, and not skipped. And
+	## cell 10 holds sixteen of 70_000 and, last, one of 60_000 of water
+	## of the gas kind (plan Task 21b's fix round 1, the tests review's
+	## Important 3 (c)): two of 70_000 pass the spawn amount, and 70_000
+	## with the 60_000 are 130_000, within it (the least amount, 60_000,
+	## lets none of the sixteen be passed over: 70_000 is under 131_072 -
+	## 60_000), so each of the sixteen is a pair with the last by amount,
+	## by substance and by solute ids, and the kind alone says no.
 	var s := blank(4, 4)
 	for _n in range(17):
 		put(s, 5, H.WATER, LIQUID, 70_000, 700)
@@ -711,6 +820,9 @@ static func _blocked_state() -> LiquidState:
 	put(s, 9, H.WATER, LIQUID, 65_537, 655)
 	put(s, 9, H.WATER, LIQUID, 65_536, 655)
 	put(s, 9, H.MERCURY, LIQUID, 1, 1)
+	for _n in range(16):
+		put(s, 10, H.WATER, LIQUID, 70_000, 700)
+	put(s, 10, H.WATER, GAS, 60_000, 600)
 	return _listed(s)
 
 

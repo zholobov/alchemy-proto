@@ -113,7 +113,21 @@ layout(set = 0, binding = 8, std430) restrict readonly buffer Edits { int edits[
 // wrapped words read (the carry test of udivmod64_32); the wrapped
 // difference is exact because the true difference is under d. The caller
 // keeps d above 0 and the quotient under 2^32, as the twin's stores
-// assert.
+// assert. Two of its lines are holds that no state the CPU's side packs
+// reaches (plan Task 21b's fix round 1, the tests review's Minor 2), kept
+// so that the function is the quotient for any operands; the form's unit
+// test (apply_pack_wide_quotient) holds each by a value of its own, and no
+// parity can:
+//   - the carry into the product's third word. An add's first operand is
+//     one word (a_hi is 0, so the sum that could carry adds to 0), and an
+//     energy's product with a fine mass is one the twin forms in 64 signed
+//     bits (LiqApply: a cell's energy under 2^33 by a fine mass under
+//     2^30), so the product is under 2^63 and its third word is 0;
+//   - the carry of the remainder's shift. It arises when the remainder's
+//     top bit is set before a shift, which wants a divisor above 2^63; the
+//     divisors are a cell's sum of amounts and its sum of fine masses,
+//     which the twin holds in 64 signed bits: under 2^47 with every
+//     particle of the sandbox's pool in one cell.
 uint mul_div_wide(uint a_hi, uint a_lo, uint b, uint d_hi, uint d_lo) {
     uint p0;
     uint up;
@@ -122,6 +136,7 @@ uint mul_div_wide(uint a_hi, uint a_lo, uint b, uint d_hi, uint d_lo) {
     uint p2;
     umulExtended(a_hi, b, p2, p1);
     p1 = p1 + up;
+    // A hold (the comment above): the carry into the third word.
     p2 = p2 + ((p1 < up) ? 1u : 0u);
     uint r_hi = 0u;
     uint r_lo = 0u;
@@ -134,6 +149,7 @@ uint mul_div_wide(uint a_hi, uint a_lo, uint b, uint d_hi, uint d_lo) {
         p1 = (p1 << 1) | (p0 >> 31);
         p0 = p0 << 1;
         q = q << 1;
+        // `carry` is a hold too: the carry of the remainder's shift.
         if (carry != 0u || r_hi > d_hi || (r_hi == d_hi && r_lo >= d_lo)) {
             uint borrow = (r_lo < d_lo) ? 1u : 0u;
             r_lo = r_lo - d_lo;

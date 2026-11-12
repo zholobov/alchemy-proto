@@ -396,7 +396,7 @@ func set_obstacles(mask: PackedInt32Array) -> void:
 		return
 	_frame.write(LiquidGpuFrame.OBSTACLE, mask)
 	_mask = mask.duplicate()
-	_wake()
+	_apply.wake(_drv)
 
 
 func state_hash() -> int:
@@ -511,15 +511,16 @@ func run_boundary_stage(stage_name: String, edits: LiquidEdits, spawns: Array[Di
 	## MERGE_SPLIT), at the solver's tick, on the edits or the spawn
 	## requests given (the others take neither). The edits' stage walks
 	## the cell lists the state holds: the harness uploads them built. The
-	## solver's count is a cover after it, and the hold and the rest are
-	## marked as for a stage alone. A name that is none of the four, and
-	## edits or requests out of range, are errors and run nothing. A no-op
-	## without a device.
+	## solver's count is a cover after it and the verdict the device's
+	## alone, as after an apply (a merge or a split wakes the device), and
+	## the hold and the rest are marked as for a stage alone. A name that
+	## is none of the four, and edits or requests out of range, are errors
+	## and run nothing. A no-op without a device.
 	if not _frame.available():
 		return
 	if _refuses_stages("run_boundary_stage"):
 		return
-	var fault := _apply.fault(edits, spawns, CellTick.spigot_off())
+	var fault := _apply.fault(edits, spawns, LiquidApplyLayout.event_off())
 	if fault != "":
 		push_error("LiquidGpuSolver.run_boundary_stage: %s; nothing is run" % fault)
 		return
@@ -831,13 +832,6 @@ func _blocks_of(may_skip: bool, covered: int, substep: int) -> Array[PackedByteA
 	## tick (LiquidGpuFrame.blocks_of: one per part of a stage file, each the
 	## frame's block with the six words a dispatch sets).
 	return _frame.blocks_of(may_skip, covered, substep, _tick)
-
-
-func _wake() -> void:
-	## The twin's _woken = true, on the CPU's side and on the device's: the
-	## next substep runs whatever the verdict.
-	_drv.wake()
-	_frame.write(LiquidGpuFrame.DRIVER, PackedInt32Array([1]), LiquidSubstepDriver.D_WOKEN)
 
 
 func _sync() -> PackedInt32Array:

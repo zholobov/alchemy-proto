@@ -109,7 +109,8 @@ static func _test_dispatches_and_groups() -> Dictionary:
 		"liq_turn": [["liq_turn", 1, one, declared]],
 		"liq_no_such_stage": [], "": [],
 	}
-	# The apply's four stages (plan_apply_rows holds their rows): their files are dispatched too.
+	# The apply's four stages: no row is held here (the expected rows are the plan's own, a thing compared with itself; plan_apply_rows
+	# holds them by hand). The loop below takes their files for the list of the files dispatched and checks their parts.
 	for stage_name: String in [LiquidDispatchPlan.APPLY, LiquidDispatchPlan.COMPACT, LiquidDispatchPlan.SPAWN, LiquidDispatchPlan.MERGE_SPLIT]:
 		expected_rows[stage_name] = LiquidDispatchPlan.dispatches_of(stage_name)
 	var wrong := PackedStringArray()
@@ -169,7 +170,7 @@ static func _test_dispatches_and_groups() -> Dictionary:
 	var ok := (LiquidDispatchPlan.SUBSTEP_STAGES == expected_stages and wrong.is_empty() and dispatched == listed and listed.size() > 0
 		and groups == expected_groups and passes == LiqExtrapolate.PASSES and LiqExtrapolate.PASSES == 2
 		and [LiquidDispatchPlan.SPIGOT, LiquidDispatchPlan.OPEN, LiquidDispatchPlan.TURN] == ["liq_spigot", "liq_open", "liq_turn"])
-	var msg := "expected the substep's stages %s, the dispatches of the twenty-five names as written (the driver's three named liq_spigot, liq_open and liq_turn) and of the apply's four, the readback's eight dispatches over its four files, every stage file dispatched and no other (%s), as many dispatches of the extrapolation as the twin's PASSES = 2, and the groups %s; got the stages %s, wrong %s, dispatched %s, %d passes for the twin's %d, groups %s" % [
+	var msg := "expected the substep's stages %s, the dispatches of the twenty-five names as written (the driver's three named liq_spigot, liq_open and liq_turn), the files of the apply's four stages among the files dispatched (their rows are plan_apply_rows' to hold), the readback's eight dispatches over its four files, every stage file dispatched and no other (%s), as many dispatches of the extrapolation as the twin's PASSES = 2, and the groups %s; got the stages %s, wrong %s, dispatched %s, %d passes for the twin's %d, groups %s" % [
 		str(expected_stages), str(listed), str(expected_groups), str(LiquidDispatchPlan.SUBSTEP_STAGES), str(wrong), str(dispatched), passes,
 		LiqExtrapolate.PASSES, str(groups)]
 	return H.result("plan_dispatches_and_groups", ok, msg)

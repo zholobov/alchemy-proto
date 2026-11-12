@@ -15,7 +15,8 @@ extends RefCounted
 ## 21b); stale_fill is a state's copy with words in every particle slot up
 ## to the capacity, uploaded before the state so that the device's slots
 ## past `live` hold words (Task 20's fix round 1), and stale_words reads
-## those slots back, the shape's own premise (its fix round 2); counts_of
+## those slots back, the shape's own premise (its fix round 2), and
+## gathered_words the compaction's scratch (Task 21b's fix round 1); counts_of
 ## and grown read a solver's two counts of substeps, count is the tallies'
 ## counter, and text_stage, dispatch_text_stage and free_text_stage run a
 ## stage compiled from a text on a device of the test's own (each written
@@ -272,6 +273,20 @@ static func stale_words(gpu: LiquidGpuSolver, from: int, to: int) -> PackedInt32
 	## above `from` or the device fails the read.
 	var frame: LiquidGpuFrame = gpu.get(SOLVER_FRAME)
 	var words := frame.read(LiquidGpuFrame.PARTICLES, to * LiquidConstants.PARTICLE_WORDS)
+	return words.slice(from * LiquidConstants.PARTICLE_WORDS)
+
+
+static func gathered_words(gpu: LiquidGpuSolver, from: int, to: int) -> PackedInt32Array:
+	## The words the device holds in the slots `from` to `to - 1` of
+	## `moved`, the buffer the boundary's compaction gathers its survivors
+	## in before it copies them back (LiquidApplyLayout.MOVED: a particle a
+	## slot of the pool), read behind the solver as stale_words reads the
+	## particle buffer. No state holds them: a test reads them to hold
+	## that a compaction gathers its survivors and nothing else (plan Task
+	## 21b's fix round 1, the source review's M2). Empty when `to` is not
+	## above `from` or the device fails the read.
+	var frame: LiquidGpuFrame = gpu.get(SOLVER_FRAME)
+	var words := frame.read(LiquidApplyLayout.MOVED, to * LiquidConstants.PARTICLE_WORDS)
 	return words.slice(from * LiquidConstants.PARTICLE_WORDS)
 
 

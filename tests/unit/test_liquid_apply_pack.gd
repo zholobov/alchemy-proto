@@ -63,19 +63,39 @@ static func _test_wide_quotient() -> Dictionary:
 	##     under: 3000 * 2^20 - 1 = 3_145_727_999 (a * b falls short of the
 	##     multiple by 2^20, less than the divisor);
 	##   - (2^64 - 1) * 1 / 2^32 = 2^32 - 1; 0 * 5 / 9 = 0; 5 * 0 / 9 = 0;
-	##     9 * 1 / 9 = 1; 8 * 1 / 9 = 0; (2^63 - 1) * 2 / (2^63 - 1) = 2.
+	##     9 * 1 / 9 = 1; 8 * 1 / 9 = 0; (2^63 - 1) * 2 / (2^63 - 1) = 2;
+	##   - the two carries, each by a value of its own (plan Task 21b's fix
+	##     round 1, the tests review's Minor 2: no other value here, and no
+	##     state the CPU's side packs, reaches either). The carry of the
+	##     remainder's shift: 2^63 * 2 / (2^63 + 1), given as words, since
+	##     neither fits a signed 64-bit integer. The product is 2^64 and
+	##     twice the divisor is 2^64 + 2, so the quotient is 1. In the
+	##     division the product's one bit comes into the remainder, 63
+	##     shifts make it 2^63, one short of the divisor, and the last
+	##     shift carries its top bit out of the two words, which then read
+	##     0: the divisor is subtracted on the carry, or never. The carry
+	##     into the product's third word: (2^33 - 1) * (2^32 - 1) / (2^33 -
+	##     1) = 2^32 - 1 = 4_294_967_295, exactly. The first operand's low
+	##     word times the second is (2^32 - 1)^2 = 2^64 - 2^33 + 1, whose
+	##     high word is 2^32 - 2; its high word, 1, times the second is 2^32
+	##     - 1; their sum, 2^33 - 3, passes a word, and the 1 it carries is
+	##     the product's third word: without it the product reads 2^64
+	##     less.
 	## And against the 64-bit quotient itself wherever the product fits 63
 	## bits: 600 triples drawn with operands of every width (a up to 2^40,
 	## b up to 2^22, d from 1 up to 2^62), mul_div_wide equal to a * b / d
 	## whenever that quotient fits a word. Break: drop the carry of the
-	## remainder's shift (a divisor above 2^63 never subtracts), compare
-	## the low words alone, or lose the product's third word.
+	## remainder's shift (the divisor above 2^63 never subtracts), drop the
+	## carry into the product's third word, compare the low words alone,
+	## or lose the product's third word.
 	var big := 3000 * ((1 << 40) + 123)
 	var got: Array[int] = [_wide(77, 299_999, 749_999), _wide(TWO32 + 7, 1 << 30, 1 << 42), _wide(big, 1 << 20, (1 << 40) + 123),
 		_wide(big - 1, 1 << 20, (1 << 40) + 123),
 		LiquidApplyPack.mul_div_wide(LiquidMath.MASK32, LiquidMath.MASK32, 1, 1, 0), _wide(0, 5, 9), _wide(5, 0, 9), _wide(9, 1, 9),
-		_wide(8, 1, 9), _wide(LiquidMath.I32_MAX * TWO32 + LiquidMath.MASK32, 2, LiquidMath.I32_MAX * TWO32 + LiquidMath.MASK32)]
-	var expected: Array[int] = [30, 1_048_576, 3_145_728_000, 3_145_727_999, LiquidMath.MASK32, 0, 0, 1, 0, 2]
+		_wide(8, 1, 9), _wide(LiquidMath.I32_MAX * TWO32 + LiquidMath.MASK32, 2, LiquidMath.I32_MAX * TWO32 + LiquidMath.MASK32),
+		LiquidApplyPack.mul_div_wide(LiquidMath.I32_MAX + 1, 0, 2, LiquidMath.I32_MAX + 1, 1),
+		_wide(2 * TWO32 - 1, LiquidMath.MASK32, 2 * TWO32 - 1)]
+	var expected: Array[int] = [30, 1_048_576, 3_145_728_000, 3_145_727_999, LiquidMath.MASK32, 0, 0, 1, 0, 2, 1, 4_294_967_295]
 	var wrong := PackedStringArray()
 	var compared := 0
 	for n in range(600):
@@ -93,7 +113,7 @@ static func _test_wide_quotient() -> Dictionary:
 		if _wide(a, b, d) != quotient:
 			wrong.append("%d * %d / %d: %d, not %d" % [a, b, d, _wide(a, b, d), quotient])
 	var ok := got == expected and wrong.is_empty() and compared > 400
-	var msg := "expected the ten quotients %s and the drawn triples whose quotient fits a word (more than 400 of 600) equal to a * b / d; got %s, %d compared, wrong %s" % [
+	var msg := "expected the twelve quotients %s and the drawn triples whose quotient fits a word (more than 400 of 600) equal to a * b / d; got %s, %d compared, wrong %s" % [
 		str(expected), str(got), compared, str(wrong.slice(0, 4))]
 	return H.result("apply_pack_wide_quotient", ok, msg)
 
@@ -105,16 +125,18 @@ static func _copy(s: LiquidState) -> LiquidState:
 
 static func _test_states_run_on_the_twin() -> Dictionary:
 	## The apply's fixture proves itself (LiquidApplyStates; the vacuity
-	## guard of the windowed stage parity). Its twenty-nine cases: each
+	## guard of the windowed stage parity). Its thirty cases: each
 	## state is one the solver takes (LiquidGpuFrame.upload_refusal reads
 	## "" on a frame of its shape) with every word a stage indexes by in
 	## range (LiquidStateRange.fault reads ""); its edits, its requests and
 	## its event pass the apply's range checks; the twin's stage runs on
 	## it with no line logged (an assert of the twin would log one); and
-	## between them the cases show every branch of MUST_SEE. What the
+	## between them the cases show everything MUST_SEE names, the things
+	## they were laid for (not every branch of the stages: a branch no
+	## case meets is found by a mutant that survives the parity). What the
 	## twin's stage leaves, [live, spawn entries taken, woken] by case, by
 	## hand:
-	##   - the edits change no count: 8, 6, 3, 11, 5 and 4096 particles
+	##   - the edits change no count: 9, 6, 3, 11, 5 and 4096 particles
 	##     stay, none taken, nothing woken;
 	##   - the compactions leave the survivors: 150 less 3, 150 less 3,
 	##     230 less 100, 77, none of 130, 128 of 256, and none of none;
@@ -123,15 +145,18 @@ static func _test_states_run_on_the_twin() -> Dictionary:
 	##     into the one free slot of 255; none of two into the full pool;
 	##     six beside nine; none of none (the state's two dead particles
 	##     stay: a spawn compacts nothing);
-	##   - merge_blocked: 52 stay and nothing wakes; merge_cascade: 57
-	##     slots, some of them dead now, woken; merge_means: 21, woken;
+	##   - merge_blocked: 17 + 17 + 18 + 17 = 69 stay and nothing wakes;
+	##     merge_cascade: 57 slots, some of them dead now, woken;
+	##     merge_means: 21, woken;
 	##   - split_axes: 40 particles and 32 + 2 + 1 + 1 = 36 halves (a cell
 	##     of one splits once, of two twice, of three once, of one large
-	##     and one small once, and one at the spawn amount not at all),
-	##     76; split_pool_short: 253 and the 3 halves the pool has room
-	##     for; split_order: 4 and 4; merge_frees_no_slot: the full pool
-	##     stays at 256, woken by its merge; reshape_crowded: 702 and the
-	##     2 halves of its two sparse cells;
+	##     and one small once, and one at the spawn amount not at all), 76,
+	##     and the same at the tick and the seed past a word (the draws
+	##     choose the axes, not the count); split_pool_short: 253 and the 3
+	##     halves the pool has room for; split_order: 4 and 4;
+	##     merge_frees_no_slot: the full pool stays at 256, woken by its
+	##     merge; reshape_crowded: 702 and the 2 halves of its two sparse
+	##     cells;
 	##   - apply_mixed: 254 in use; the edits kill the 4 grains, the first
 	##     compaction drops them with the 26 dead, 224; the 6 entries are
 	##     taken, 230; cell 5 merges 14 away, cell 9 (two of water and the
@@ -183,14 +208,14 @@ static func _test_states_run_on_the_twin() -> Dictionary:
 		if int(seen.get(what, 0)) == 0:
 			unmet.append(what)
 	var expected: Array[Array] = [
-		[8, 0, 0], [6, 0, 0], [3, 0, 0], [11, 0, 0], [5, 0, 0], [4096, 0, 0],
+		[9, 0, 0], [6, 0, 0], [3, 0, 0], [11, 0, 0], [5, 0, 0], [4096, 0, 0],
 		[147, 0, 0], [147, 0, 0], [130, 0, 0], [77, 0, 0], [0, 0, 0], [128, 0, 0], [0, 0, 0],
 		[6, 6, 0], [256, 1, 0], [256, 0, 0], [15, 6, 0], [9, 0, 0],
-		[52, 0, 0], [57, 0, 1], [21, 0, 1], [76, 0, 1], [256, 0, 1], [8, 0, 1], [256, 0, 1], [704, 0, 1],
+		[69, 0, 0], [57, 0, 1], [21, 0, 1], [76, 0, 1], [76, 0, 1], [256, 0, 1], [8, 0, 1], [256, 0, 1], [704, 0, 1],
 		[219, 6, 1], [32, 0, 1], [252, 4, 1],
 	]
-	var ok := got == expected and names.size() == rows.size() and rows.size() == 29 and faults.is_empty() and unmet.is_empty() and logged.is_empty()
-	var msg := "expected 29 cases with distinct names, none refused, [live, taken, woken] after the twin's stage = %s, every branch of MUST_SEE (%d) met and nothing logged; got %d cases (%d names), refused %s, %s, not met %s, logged %s" % [
+	var ok := got == expected and names.size() == rows.size() and rows.size() == 30 and faults.is_empty() and unmet.is_empty() and logged.is_empty()
+	var msg := "expected 30 cases with distinct names, none refused, [live, taken, woken] after the twin's stage = %s, everything MUST_SEE names (%d) shown and nothing logged; got %d cases (%d names), refused %s, %s, not met %s, logged %s" % [
 		str(expected), LiquidApplyStates.MUST_SEE.size(), rows.size(), names.size(), str(faults), str(got), str(unmet), str(logged.slice(0, 3))]
 	return H.result("apply_states_run_on_the_twin", ok, msg)
 
@@ -233,14 +258,17 @@ static func _test_pack_is_the_twins_apply() -> Dictionary:
 	## partner, the splits counted, summed and made) leaves the state the
 	## twin's stage leaves, array for array and scalar for scalar
 	## (LiquidParity.compare), takes the entries the twin takes and wakes
-	## when the twin wakes: 29 cases, each with its cells or items taken
-	## ascending and descending, 58 comparisons. A whole apply's wake is
+	## when the twin wakes: 30 cases, each with its cells or items taken
+	## ascending and descending, 60 comparisons. A whole apply's wake is
 	## the stages' or the CPU's three terms (LiquidApplyLayout.wakes), and
 	## its event is copied as the twin copies it. Break: restart the
 	## merge's scan behind the absorber (a partner between it and the last
 	## one taken is found twice), sum the splits in another order than the
-	## cells', count a merged particle's slot as free, or run a cell's
-	## energy before its remove.
+	## cells', count a merged particle's slot as free, run a cell's energy
+	## before its remove, leave the kind out of the merge's key, draw a
+	## split's axis from the low words of the seed and the tick alone,
+	## claim a slot for an add's share of nothing, or let an energy or a
+	## scale touch a dead particle as it touches a live one.
 	var counter := ErrorCounter.new()
 	OS.add_logger(counter)
 	var wrong := PackedStringArray()
@@ -260,8 +288,8 @@ static func _test_pack_is_the_twins_apply() -> Dictionary:
 					str(result["taken"]), str(expected["taken"]), str(result["woken"]), str(expected["woken"])])
 	var logged := counter.logged()
 	OS.remove_logger(counter)
-	var ok := wrong.is_empty() and compared == 58 and logged.is_empty()
-	var msg := "expected the device's form of each case's stage to leave the twin's state, count and wake, 58 comparisons, nothing logged; got %d compared, %d wrong%s%s, logged %s" % [
+	var ok := wrong.is_empty() and compared == 60 and logged.is_empty()
+	var msg := "expected the device's form of each case's stage to leave the twin's state, count and wake, 60 comparisons, nothing logged; got %d compared, %d wrong%s%s, logged %s" % [
 		compared, wrong.size(), "" if wrong.is_empty() else ": ", "; ".join(wrong.slice(0, 4)), str(logged.slice(0, 3))]
 	return H.result("apply_pack_is_the_twins_apply", ok, msg)
 
@@ -437,7 +465,7 @@ static func _test_crowd_cases_shape() -> Dictionary:
 		var one_key: LiquidState = by_name["crowd_one_key"]["state"]
 		var at_spawn: LiquidState = by_name["crowd_at_spawn"]["state"]
 		figures = [edited.live, _total(edited), _alive(after), compact.live, _alive(compact), spawned.live, LiqSpawn.expand(requests).size(),
-			one_key.live, _total(one_key), at_spawn.live, at_spawn.particle(4095, LiquidConstants.W_AMOUNT),
+			one_key.live, _total(one_key), at_spawn.live, _word_of(at_spawn, 4095, LiquidConstants.W_AMOUNT),
 			one_key.cell_start[LiquidApplyStates.CROWD_CELL + 1] - one_key.cell_start[LiquidApplyStates.CROWD_CELL]]
 		for count: int in [512, 1024]:
 			var no_pair: LiquidState = by_name["crowd_no_pair_%d" % count]["state"]
@@ -446,8 +474,8 @@ static func _test_crowd_cases_shape() -> Dictionary:
 			for i in range(keyed.live):
 				keys[[keyed.particle(i, LiquidConstants.W_SUBSTANCE), keyed.particle(i, LiquidConstants.W_KIND), keyed.particle(i, LiquidConstants.W_SOLUTE_A),
 					keyed.particle(i, LiquidConstants.W_SOLUTE_B)]] = true
-			figures.append_array([no_pair.live, no_pair.particle(0, LiquidConstants.W_AMOUNT), no_pair.particle(count - 1, LiquidConstants.W_SUBSTANCE),
-				no_pair.particle(count - 1, LiquidConstants.W_AMOUNT), keyed.live, keys.size(), _total(keyed)])
+			figures.append_array([no_pair.live, _word_of(no_pair, 0, LiquidConstants.W_AMOUNT), _word_of(no_pair, count - 1, LiquidConstants.W_SUBSTANCE),
+				_word_of(no_pair, count - 1, LiquidConstants.W_AMOUNT), keyed.live, keys.size(), _total(keyed)])
 	var expected: Array[int] = [4096, 131_072, 4054, 4096, 2048, 0, 4096, 4096, 131_072, 4096, 131_072, 4096,
 		512, 65_537, H.MERCURY, 1, 512, 512, 16_384, 1024, 65_537, H.MERCURY, 1, 1024, 1024, 32_768]
 	var ok := names == expected_names and wrong.is_empty() and figures == expected
@@ -457,6 +485,14 @@ static func _test_crowd_cases_shape() -> Dictionary:
 		+ "then at 512 and at 1024: crowd_no_pair's particles, its first one's amount, its last one's substance and amount, crowd_keys' particles, "
 		+ "their keys and their amount] = %s; got %s, wrong %s, %s") % [str(expected_names), str(expected), str(names), str(wrong.slice(0, 4)), str(figures)]
 	return H.result("apply_crowd_cases_shape", ok, msg)
+
+
+static func _word_of(s: LiquidState, i: int, word: int) -> int:
+	## The word `word` of particle i of s, -1 when s holds no particle i: a
+	## figure of a state that came out short is a figure that fails, not an
+	## index past the particle buffer, which stops the test with a script
+	## error and, under -d, the suite with it (the tests review's Minor 5).
+	return s.particle(i, word) if i >= 0 and i < s.live else -1
 
 
 static func _alive(s: LiquidState) -> int:

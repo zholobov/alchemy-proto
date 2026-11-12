@@ -4,13 +4,13 @@ extends RefCounted
 ## brings it in (liquids design 2026-11-02, sections 3 step 4, 5 and 7.3;
 ## exact P3, S1, S5; rulings R29, R79, R108 and R120; plan Task 21b): the
 ## places of the apply's five buffers, the edits packed in the order the
-## twin's walk runs them, the spawn entries, the spigot event's words, the
-## range check of every word of the three, the covers of the live count
-## and the wake as the CPU knows it. Static and without a device:
-## LiquidGpuApply writes and records what this class forms, the frame
-## sizes the buffers by it, the stages read the places through
-## liquid_apply.glslinc, whose constants are this class's by name and
-## value (the unit suite holds each), and
+## twin's walk runs them, the spawn entries, the spigot event's words and
+## the event that is off, the range check of every word of the three, the
+## covers of the live count and the wake as the CPU knows it. Static and
+## without a device: LiquidGpuApply writes and records what this class
+## forms, the frame sizes the buffers by it, the stages read the places
+## through liquid_apply.glslinc, whose constants are this class's by name
+## and value (the unit suite holds each), and
 ## tests/unit/test_liquid_apply_layout.gd reads it headless.
 ##
 ## The buffers, none of them state (exact S5: sized once, at setup). The
@@ -400,6 +400,22 @@ static func event_keys() -> PackedStringArray:
 	## carry, in the order the scalars' buffer holds their words
 	## (LiquidGpuFrame.SPIGOT_KEYS); the twin's EVENT_KEYS.
 	return LiquidGpuFrame.SPIGOT_KEYS.slice(0, EVENT_KEY_COUNT)
+
+
+static func event_off() -> Dictionary:
+	## A spigot event that is off: every key of event_keys at 0, `on`
+	## false. What a caller with no event of its own hands where one is
+	## asked for (a stage of the apply run alone is range checked against
+	## it: LiquidGpuSolver.run_boundary_stage). It is the cell tick's
+	## CellTick.spigot_off() by value, and the unit suite holds the two
+	## equal; the solver's side forms its own so that nothing of
+	## src/liquids names the class that holds a solver (plan Task 21b's fix
+	## round 1, the source review's M4).
+	var event := {}
+	for key in event_keys():
+		event[key] = 0
+	event[LiquidGpuFrame.SPIGOT_ON] = false
+	return event
 
 
 static func event_fault(event: Dictionary, width: int, height: int, sub_cap: int) -> String:

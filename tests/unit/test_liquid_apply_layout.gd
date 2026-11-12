@@ -128,7 +128,10 @@ static func _test_pack_edits_execution_order() -> Dictionary:
 		2, 4, 1, 3, 0])
 	var wide := LiquidEdits.new()
 	wide.add_set_energy(0, TWO32 - 1)
-	var wide_rows: PackedInt32Array = A.pack_edits(wide, 16)[0][1]
+	var wide_batches := A.pack_edits(wide, 16)
+	var wide_rows := PackedInt32Array()
+	if wide_batches.size() == 1:
+		wide_rows = wide_batches[0][1]
 	var sorted_cells := edits.cell == PackedInt32Array([3, 5, 5, 5, 5, 9])
 	var ok := (batches.size() == 1 and head == expected_head and rows == expected_rows and wide_rows == PackedInt32Array([1, -1, 0, 0, 0])
 		and A.pack_edits(LiquidEdits.new(), 16).is_empty() and sorted_cells)
@@ -222,13 +225,13 @@ static func _test_edit_fault_per_word() -> Dictionary:
 	##   - SET_ENERGY (a energy): 0, 2^33 + 5 and 2^62 are taken (the
 	##     energy goes up as two words), -1 is refused;
 	##   - SCALE_SOLUTE (a substance, b num, c den): 0 / 1 and 7 / 3 are
-	##     taken; a negative numerator, a denominator of 0, a numerator or
-	##     a denominator past a word and a substance past a word are
-	##     refused;
+	##     taken; a negative numerator, a denominator of 0 and one below 0,
+	##     a numerator or a denominator past a word and a substance past a
+	##     word are refused;
 	##   - ADD_SOLUTE (a solvent, b substance, c amount): an amount of 0 is
 	##     taken whatever the rest holds, 50 of substance 4 is taken; a
-	##     negative amount, a substance of 0, and an amount, a substance or
-	##     a solvent past a word are refused.
+	##     negative amount, a substance of 0 and one below 0, and an
+	##     amount, a substance or a solvent past a word are refused.
 	## The fault names the edit's place in the list, so of two edits the
 	## second's is "edit 1". Break: leave a word unchecked (its row here is
 	## taken), or check a remove of nothing (the build's remove for an
@@ -259,6 +262,7 @@ static func _test_edit_fault_per_word() -> Dictionary:
 		["scale 7 / 3", _edit(0, LiquidEdits.SCALE_SOLUTE, 4, 7, 3, 0), ""],
 		["scale -1 / 3", _edit(0, LiquidEdits.SCALE_SOLUTE, 4, -1, 3, 0), "edit 0: a scale_solute's rational -1 / 3 is not non-negative over positive"],
 		["scale 1 / 0", _edit(0, LiquidEdits.SCALE_SOLUTE, 4, 1, 0, 0), "edit 0: a scale_solute's rational 1 / 0 is not non-negative over positive"],
+		["scale 1 / -3", _edit(0, LiquidEdits.SCALE_SOLUTE, 4, 1, -3, 0), "edit 0: a scale_solute's rational 1 / -3 is not non-negative over positive"],
 		["scale of a numerator past a word", _edit(0, LiquidEdits.SCALE_SOLUTE, 4, big, 3, 0), "edit 0: a scale_solute's substance 4, numerator 2147483648 or denominator 3 does not fit int32"],
 		["scale of a denominator past a word", _edit(0, LiquidEdits.SCALE_SOLUTE, 4, 1, big, 0), "edit 0: a scale_solute's substance 4, numerator 1 or denominator 2147483648 does not fit int32"],
 		["scale of a substance past a word", _edit(0, LiquidEdits.SCALE_SOLUTE, big, 1, 3, 0), "edit 0: a scale_solute's substance 2147483648, numerator 1 or denominator 3 does not fit int32"],
@@ -266,6 +270,7 @@ static func _test_edit_fault_per_word() -> Dictionary:
 		["add of 50", _edit(0, LiquidEdits.ADD_SOLUTE, 2, 4, 50, 0), ""],
 		["add of a negative amount", _edit(0, LiquidEdits.ADD_SOLUTE, 2, 4, -1, 0), "edit 0: an add_solute's amount -1 is negative"],
 		["add of substance 0", _edit(0, LiquidEdits.ADD_SOLUTE, 2, 0, 50, 0), "edit 0: an add_solute's substance 0 is not above 0"],
+		["add of substance -1", _edit(0, LiquidEdits.ADD_SOLUTE, 2, -1, 50, 0), "edit 0: an add_solute's substance -1 is not above 0"],
 		["add of an amount past a word", _edit(0, LiquidEdits.ADD_SOLUTE, 2, 4, big, 0), "edit 0: an add_solute's solvent 2, substance 4 or amount 2147483648 does not fit int32"],
 		["add of a substance past a word", _edit(0, LiquidEdits.ADD_SOLUTE, 2, big, 50, 0), "edit 0: an add_solute's solvent 2, substance 2147483648 or amount 50 does not fit int32"],
 		["add of a solvent past a word", _edit(0, LiquidEdits.ADD_SOLUTE, big, 4, 50, 0), "edit 0: an add_solute's solvent 2147483648, substance 4 or amount 50 does not fit int32"],
@@ -299,8 +304,8 @@ static func _test_spawn_fault_per_word() -> Dictionary:
 	## spawn_fault, on a grid of 16 cells and a table of 9 ids: the list
 	## must be sorted by cell (the ranks depend on it); a request must hold
 	## its five keys; its cell lies on the grid (0 and 15 do, -1 and 16 do
-	## not); its substance is an id of the table above 0 (1 and 8 are, 0
-	## and 9 are not); its kind is one of the three (0 and 2 are, -1 and 3
+	## not); its substance is an id of the table above 0 (1 and 8 are, 0,
+	## -1 and 9 are not); its kind is one of the three (0 and 2 are, -1 and 3
 	## are not); its amount is above 0 (1 is, 0 and -1 are not); its
 	## energy is at least 0 (0 is, -1 is not) and each part of it fits a
 	## word: 2^31 for an amount of one cell is one part of 2^31, refused,
@@ -328,6 +333,7 @@ static func _test_spawn_fault_per_word() -> Dictionary:
 		["cell 16", [_request(16, water, LIQUID, 7, 2)], "spawn request 0: its cell 16 is off the grid's 16 cells"],
 		["cells 0 and 15", [_request(0, water, LIQUID, 7, 2), _request(15, water, LIQUID, 7, 2)], ""],
 		["substance 0", [_request(5, 0, LIQUID, 7, 2)], "spawn request 0: its substance 0 is no substance of the table's 9"],
+		["substance -1", [_request(5, -1, LIQUID, 7, 2)], "spawn request 0: its substance -1 is no substance of the table's 9"],
 		["substance 9", [_request(5, 9, LIQUID, 7, 2)], "spawn request 0: its substance 9 is no substance of the table's 9"],
 		["substances 1 and 8", [_request(5, 1, LIQUID, 7, 2), _request(5, 8, LIQUID, 7, 2)], ""],
 		["kind -1", [_request(5, water, -1, 7, 2)], "spawn request 0: its kind -1 is none of the 3 kinds"],
@@ -386,8 +392,16 @@ static func _test_event_fault_per_word() -> Dictionary:
 	## and its words. An event that is off is taken with any words that
 	## fit: its stage reads none of them. event_words gives the seven
 	## words the scalars' buffer holds from its word 4 on, on as 1 or 0.
-	## Break: leave a word unchecked, read the nozzle's span as the cells,
-	## or refuse an event that is off for a word its stage never reads.
+	## event_off is the event that is off with every word at 0 (plan Task
+	## 21b's fix round 1, the source review's M4): it has no fault, its
+	## words are seven zeros, and it is the cell tick's
+	## CellTick.spigot_off() by value. The solver's side forms its own so
+	## that it does not name the class that holds a solver: no line of
+	## code of src/liquids names CellTick (TestStaticGuards.scan_liquids
+	## over the solver's scripts, more than twenty of them). Break: leave
+	## a word unchecked, read the nozzle's span as the cells, refuse an
+	## event that is off for a word its stage never reads, hand a stage
+	## run alone an event that is on, or name the cell tick in the solver.
 	var water := H.WATER
 	var span := 4 * FixedMath.POS_ONE
 	var good := _event(true, 100_000, 163_840, water, 524_288)
@@ -426,11 +440,18 @@ static func _test_event_fault_per_word() -> Dictionary:
 			wrong.append("%s: `%s`" % [row[0], fault])
 	var words := A.event_words(good)
 	var off_words := A.event_words(_event(false, -5, span, 0, -1))
+	var off := A.event_off()
+	var naming: Dictionary = TestStaticGuards.scan_liquids(PackedStringArray(["\\bCellTick\\b"]))
+	var named: PackedStringArray = naming["found"]
+	var scanned: PackedStringArray = naming["scanned"]
 	var ok := (wrong.is_empty() and keys == PackedStringArray(LiquidTwinSolver.EVENT_KEYS) and keys.size() == 7
 		and words == PackedInt32Array([1, 100_000, 163_840, 0, 65_536, water, 524_288])
-		and off_words == PackedInt32Array([0, -5, span, 0, 65_536, 0, -1]))
-	var msg := "expected the event's keys to be the twin's %s, an event that lacks one or holds a word past int32 to be refused by name, the %d events to be taken or refused as written, and the words [1, 100000, 163840, 0, 65536, %d, 524288] and [0, -5, 262144, 0, 65536, 0, -1]; got keys %s, wrong %s, words %s and %s" % [
-		str(LiquidTwinSolver.EVENT_KEYS), rows.size(), water, str(keys), str(wrong), str(words), str(off_words)]
+		and off_words == PackedInt32Array([0, -5, span, 0, 65_536, 0, -1])
+		and off == CellTick.spigot_off() and A.event_fault(off, 4, 4, 9) == "" and A.event_words(off) == PackedInt32Array([0, 0, 0, 0, 0, 0, 0])
+		and named.is_empty() and scanned.size() > 20)
+	var msg := "expected the event's keys to be the twin's %s, an event that lacks one or holds a word past int32 to be refused by name, the %d events to be taken or refused as written, the words [1, 100000, 163840, 0, 65536, %d, 524288] and [0, -5, 262144, 0, 65536, 0, -1], the event that is off to be the cell tick's %s, with no fault and seven words of 0, and no line of code of the solver's scripts (more than 20) to name CellTick; got keys %s, wrong %s, words %s and %s, the event that is off %s with the fault `%s` and the words %s, naming lines %s in %d scripts" % [
+		str(LiquidTwinSolver.EVENT_KEYS), rows.size(), water, str(CellTick.spigot_off()), str(keys), str(wrong), str(words), str(off_words),
+		str(off), A.event_fault(off, 4, 4, 9), str(A.event_words(off)), str(named), scanned.size()]
 	return H.result("apply_event_fault_per_word", ok, msg)
 
 
@@ -454,17 +475,27 @@ static func _test_covers() -> Dictionary:
 	## By hand on a 4x4 grid (16 cells, 256 slots): 100 particles and 10
 	## entries give [100, 110, 158]; 200 and 10 give [200, 210, 256] (258
 	## held to the pool); 250 and 10 give [250, 256, 256]; none of either
-	## gives [0, 0, 48]. And with a base of 100 and 10 entries the bridge's
-	## room is 256 - 100 - 10 - 48 = 98: the cover and the room are the
-	## capacity together. Break: leave the splits' reserve out (a split
-	## appends past what the last compaction covers), or hold the cover to
-	## the base (the spawned particles are in no dispatch).
+	## gives [0, 0, 48]. And the room is the bridge's own answer, not a
+	## formula written again here (the tests review's Minor 7): a
+	## LiquidBridge over a 4x4 world, given a readback that counted 100
+	## particles and ten spawn requests of 7, an entry each, answers
+	## pool_room() = 256 - 100 - 10 - 48 = 98, and the last cover of (100,
+	## 10) with it is the capacity. Break: leave the splits' reserve out
+	## of the cover or of the room (a split appends past what the last
+	## compaction covers, or the two no longer make the capacity), or hold
+	## the cover to the base (the spawned particles are in no dispatch).
 	var got: Array = [A.covers(100, 10, 16, 256), A.covers(200, 10, 16, 256), A.covers(250, 10, 16, 256), A.covers(0, 0, 16, 256)]
 	var expected: Array = [PackedInt32Array([100, 110, 158]), PackedInt32Array([200, 210, 256]), PackedInt32Array([250, 256, 256]),
 		PackedInt32Array([0, 0, 48])]
-	var room := 256 - 100 - 10 - (LiquidConstants.SPLIT_BELOW - 1) * 16
+	var world := CellWorld.new(4, 4)
+	var bridge := LiquidBridge.new(world, L.props())
+	bridge.readback = BridgeReadback.new()
+	bridge.readback.live = 100
+	for _n in range(10):
+		world.spawn_requests.append(_request(5, H.WATER, LIQUID, 7, 2))
+	var room := bridge.pool_room()
 	var ok := got == expected and room == 98 and A.covers(100, 10, 16, 256)[2] + room == 256
-	var msg := "expected the covers %s of (100, 10), (200, 10), (250, 10) and (0, 0) on 16 cells and 256 slots, and the last cover of the first with the bridge's room of 98 to be the capacity; got %s, room %d" % [
+	var msg := "expected the covers %s of (100, 10), (200, 10), (250, 10) and (0, 0) on 16 cells and 256 slots, and the last cover of the first with the room the bridge answers for 100 particles and ten entries, 98, to be the capacity; got %s, room %d" % [
 		str(expected), str(got), room]
 	return H.result("apply_covers", ok, msg)
 

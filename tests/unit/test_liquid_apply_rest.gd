@@ -84,9 +84,13 @@ static func _test_rest_by_event() -> Dictionary:
 	##   3. the same with the wake set at the read: false (the apply
 	##      merged or split, or the CPU woke the device);
 	##   4. the same with the count at 41: false (a substep ran);
-	##   5. the same with a fault at the read: false; the words read again
-	##      with the fault cleared, 40 run: true (the call a fault halted
-	##      ran nothing);
+	##   5. the same with a fault at the read: false, and the candidate is
+	##      dropped: the words read again with the fault cleared, 40 run:
+	##      false still (a call of substeps that a fault halted ran nothing,
+	##      but an apply that its own opening check halted ran not at all,
+	##      and the words cannot tell the two apart: no fixed point stands
+	##      behind a fault); a new apply dispatched: false until the words
+	##      are read; read not woken, no fault, 40 run: true;
 	##   6. an apply dispatched when the count is not current (a call of
 	##      substeps was recorded after the last read): false at the read
 	##      that follows, whatever the words; an apply dispatched after
@@ -102,8 +106,10 @@ static func _test_rest_by_event() -> Dictionary:
 	##   10. a rest that holds, then an apply dispatched: false until the
 	##      words are read again.
 	## Break: take the rest from the words without an apply before them,
-	## keep it through a recorded call, an upload or a stage alone, or
-	## take it while the wake is set.
+	## keep it through a recorded call, an upload or a stage alone, take it
+	## while the wake is set, or keep the candidate through the read of a
+	## fault (the next read rests the pool on an apply that never ran, and
+	## every apply that hands nothing is skipped from then on).
 	var got: Array[bool] = []
 	var rest := LiquidApplyRest.new()
 	got.append(rest.rested)
@@ -123,6 +129,10 @@ static func _test_rest_by_event() -> Dictionary:
 	rest.words_read(_words(0, 0, 40))
 	rest.applied()
 	rest.words_read(_words(0, LiquidSubstepDriver.FAULT_LIVE, 40))
+	got.append(rest.rested)
+	rest.words_read(_words(0, 0, 40))
+	got.append(rest.rested)
+	rest.applied()
 	got.append(rest.rested)
 	rest.words_read(_words(0, 0, 40))
 	got.append(rest.rested)
@@ -158,8 +168,8 @@ static func _test_rest_by_event() -> Dictionary:
 	got.append(rest.rested)
 	rest.words_read(_words(0, 0, 40))
 	got.append(rest.rested)
-	var expected: Array[bool] = [false, false, false, true, false, false, false, true, false, true, false, true, false, false, false, false,
-		false, false, true]
+	var expected: Array[bool] = [false, false, false, true, false, false, false, false, false, true, false, true, false, true, false, false,
+		false, false, false, false, true]
 	var ok := got == expected
 	var msg := "expected rested after each event of the ten lines = %s; got %s" % [str(expected), str(got)]
 	return H.result("apply_rest_by_event", ok, msg)

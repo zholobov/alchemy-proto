@@ -77,7 +77,7 @@ extends RefCounted
 ## (part 2 of liq_cell_lists) is dispatched over one group of the file's
 ## 64 and opens with the test that lets the first of them alone walk. The
 ## unit suite holds both (shaders_stage_texts_agree).
-## and four more the boundary's readback (plan Task 21a; BOUNDARY_FILES),
+## Four more are the boundary's readback (plan Task 21a; READBACK_FILES),
 ## the twin's LiqMerge with LiquidState.clear_escaped:
 ##   liq_merge_scatter   LiqMerge._scatter, four parts: the scratch
 ##                       cleared (a cell an invocation), the first and
@@ -92,9 +92,9 @@ extends RefCounted
 ##                       the sums, two parts over the grid's rows: a row's
 ##                       entries counted, then written from the place the
 ##                       rows above leave.
-## readback_rows is their eight dispatches (READBACK_FILES).
-## and five more the boundary's apply (plan Task 21b; APPLY_FILES), the
-## twin's LiqApply, LiqCompact, LiqSpawn and LiqMergeSplit:
+## readback_rows is their eight dispatches. And five more are the
+## boundary's apply (plan Task 21b; APPLY_FILES), the twin's LiqApply,
+## LiqCompact, LiqSpawn and LiqMergeSplit:
 ##   liq_apply            LiqApply, the edits of one batch: an edited cell
 ##                        an invocation, which walks the cell's rows in the
 ##                        order they run (LiquidApplyLayout.pack_edits);

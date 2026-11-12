@@ -57,14 +57,25 @@ extends RefCounted
 ## the readback's read stands just before the apply). words_read, at
 ## every later read of the driver's words, takes the rest when the count
 ## of substeps run is still that count, the wake word is clear and no
-## fault stands:
+## fault was read since the apply:
 ##   - had A merged or split, its stage set the wake word, which only a
 ##     substep's turn clears (the count then moved) or an upload
 ##     (replaced);
 ##   - had a substep run since A, the count moved;
-##   - a fault means a call was halted and the CPU's count of the
-##     particles was wrong: the read that reports it does not take the
-##     rest, and the next one may (a halted call ran nothing).
+##   - a fault means that the opening check of a call or of an apply
+##     found the CPU's count of the particles below the device's and
+##     halted every stage behind it. The read that reports it does not
+##     take the rest and drops the candidate, so that no later read
+##     takes it either (plan Task 21b's fix round 1; ruling R130). A
+##     halted call of substeps ran nothing, and an apply before it would
+##     stand as it stood. But an apply that its own opening check halted
+##     ran not at all: A is then no apply, the dead slots and the due
+##     merges and splits it would have dealt with are still there, and
+##     the words read after the fault is cleared look as a fixed point's
+##     do (the count where it was, the wake clear). The words cannot
+##     tell the two apart, so neither is taken: only a new apply and a
+##     read after it give the rest back, at the price of one apply
+##     dispatched after a fault.
 ## A call of substeps that is recorded ends the rest until the words are
 ## read again (substeps_recorded): the device may run it. A read that
 ## finds the count where it was restores it, the device having slept
@@ -83,7 +94,8 @@ extends RefCounted
 ## Whether the pool is known to rest on an apply's fixed point.
 var rested := false
 ## Whether an apply was dispatched at a count of substeps run the CPU
-## knew, and nothing uncounted touched the state since.
+## knew, and since then nothing uncounted touched the state and no fault
+## was read.
 var _candidate := false
 ## The device's count of substeps run at that apply.
 var _run_at_apply := 0
@@ -133,9 +145,11 @@ func stage_recorded() -> void:
 func words_read(words: PackedInt32Array) -> void:
 	## The driver's words were read from the device: the count of substeps
 	## run is known again, and the rest holds exactly when an apply stands
-	## at this count with the wake clear and no fault (the header's
-	## paragraph).
+	## at this count with the wake clear (the header's paragraph). A fault
+	## among the words drops the candidate: the apply it stands on may be
+	## the one the fault halted, which never ran.
 	_run_seen = LiquidSubstepDriver.substeps_run(words)
 	_run_current = true
-	rested = (_candidate and _run_seen == _run_at_apply and words[LiquidSubstepDriver.D_WOKEN] == 0
-		and words[LiquidSubstepDriver.D_FAULT] == 0)
+	if words[LiquidSubstepDriver.D_FAULT] != 0:
+		_candidate = false
+	rested = _candidate and _run_seen == _run_at_apply and words[LiquidSubstepDriver.D_WOKEN] == 0

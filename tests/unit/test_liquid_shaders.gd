@@ -634,6 +634,44 @@ static func _serial_part_fault(text: String, part: int) -> String:
 	return "its part %d is a serial walk over one group and has no branch `k.part == %d` to open with the first-invocation test" % [part, part]
 
 
+static func _used_after_store_fault(text: String, opening: String, store: String, values: PackedStringArray) -> String:
+	## "" when, in the function of a stage's text that the line `opening`
+	## opens (its body runs to the first line that is a closing brace
+	## alone at the left edge), no line of code behind the first line that
+	## matches the pattern `store`, a store to a buffer's word, direct or
+	## through a call, names one of `values`, locals that hold what was
+	## read from that buffer before it (ruling R131 of 2026-11-11; plan
+	## Task 21b's fix round 1, the source review's M1). On the Vulkan path
+	## of this machine a value the source reads once from a buffer into a
+	## local is read again from the buffer where the local is used, so a
+	## use behind the store reads what the store left: right GLSL, wrong
+	## there. The line of the store itself may name them, its operands
+	## being read before it stores. Else what is wrong, worded to follow
+	## the file's name.
+	var lines := TestStaticGuards.glsl_code_lines(text)
+	var from := lines.find(opening)
+	if from < 0:
+		return "it has no function `%s`" % opening
+	var storing := RegEx.create_from_string(store)
+	var naming := RegEx.create_from_string("\\b(%s)\\b" % "|".join(values))
+	var stored := ""
+	for k in range(from + 1, lines.size()):
+		if lines[k] == "}":
+			break
+		var stripped := lines[k].strip_edges()
+		if stored == "":
+			if storing.search(stripped) != null:
+				stored = stripped
+			continue
+		var named := naming.search(stripped)
+		if named != null:
+			return "its function `%s` uses `%s`, read from the buffer before the store `%s`, behind it: `%s`" % [
+				opening, named.get_string(1), stored, stripped]
+	if stored == "":
+		return "its function `%s` holds no store `%s`" % [opening, store]
+	return ""
+
+
 static func _dominant_read_faults(text: String) -> PackedStringArray:
 	## The lines of a GLSL text that read the cell's dominant substance
 	## past its helper (Task 20's fix round 1, the source review's M2): a
@@ -772,9 +810,19 @@ static func _test_shaders_stage_texts_agree() -> Dictionary:
 	## files whose other parts are parallel are four: the cell lists' prefix
 	## sum, the compaction's walk over the blocks (part 2 of
 	## liq_compact_scan), the spawns' count (part 0 of liq_spawn) and the
-	## splits' sum over the cells (part 1 of liq_merge_split). The checkers
-	## prove themselves on texts that are right and on those texts with one
-	## fault at a time: for the include, a member of the push block renamed,
+	## splits' sum over the cells (part 1 of liq_merge_split). And no value
+	## read from the particle buffer is used behind a store to its word in
+	## the merge (ruling R131; plan Task 21b's fix round 1, the source
+	## review's M1: on the Vulkan path of this machine such a use reads
+	## what the store left): in liq_merge_split's join the two amounts,
+	## a_i and a_j, are named by no line behind the first store of an
+	## amount, and in its scan, merge_run, by no line behind the call of
+	## join (_used_after_store_fault, proven on a right text, on the join
+	## with its amounts stored before its means, on the scan that adds the
+	## partner's amount to its local behind the join, on a text without the
+	## function and on one without the store). The checkers prove
+	## themselves on texts that are right and on those texts with one fault
+	## at a time: for the include, a member of the push block renamed,
 	## POS_ONE written 65535, a constant the solver does not have and a
 	## constant written as an expression; for a stage, a push block of its
 	## own, the grid's include left out, the two includes in the other order,
@@ -784,8 +832,9 @@ static func _test_shaders_stage_texts_agree() -> Dictionary:
 	## include another W_AMOUNT, declare the block again in one stage,
 	## dispatch a 16 by 16 stage in rows of 64, give a serial file a group of
 	## 64 invocations, let the prefix sum walk in every invocation of its
-	## group, behind an empty test or with none, or take the return out of a
-	## stage's early-out.
+	## group, behind an empty test or with none, take the return out of a
+	## stage's early-out, or use a merged pair's amount behind the store
+	## that changed it.
 	var known := {}
 	for source: Script in [FixedMath, LiquidConstants, LiqP2g, LiquidMath, LiquidState, LiquidSubstepDriver, LiquidReadbackLayout, LiquidApplyLayout]:
 		var constants := source.get_script_constant_map()
@@ -1003,6 +1052,40 @@ static func _test_shaders_stage_texts_agree() -> Dictionary:
 		"its test `if (halted()) {` does not return at once: its block holds `}` and then `work();`, not `return;` and the closing brace",
 		"its main does not ask the fault first: it holds 0 tests `if (halted()) {`, not one",
 	]
+	var join_opening := "void join(int i, int j) {"
+	var join_store := "^set_particle\\((i|j), W_AMOUNT, "
+	var scan_opening := "bool merge_run(int first, int n, int count, int least) {"
+	var scan_store := "^join\\(i, j\\);$"
+	var amounts := PackedStringArray(["a_i", "a_j"])
+	var joining := ("void join(int i, int j) {\n    int a = i * PARTICLE_WORDS;\n    int a_i = particles[a + W_AMOUNT];\n    int a_j = particles[j * PARTICLE_WORDS + W_AMOUNT];\n"
+		+ "    // a_i and a_j are read above the stores\n    set_particle(i, W_POS_X, mean_of(particles[a + W_POS_X], a_i, 7, a_j));\n"
+		+ "    set_particle(i, W_AMOUNT, a_i + a_j);\n    set_particle(j, W_AMOUNT, 0);\n    set_particle(j, W_ENERGY, 0);\n}\n"
+		+ "bool merge_run(int first, int n, int count, int least) {\n    for (int kj = 0; kj < n; kj++) {\n        int a_i = particles[first];\n"
+		+ "        int a_j = particles[kj];\n        if (a_j > a_i) {\n            continue;\n        }\n        join(i, j);\n        count--;\n    }\n"
+		+ "    return count > 0;\n}\nvoid other() {\n    int a_i = 0;\n}\n")
+	var order_proven: Array[String] = [
+		_used_after_store_fault(joining, join_opening, join_store, amounts),
+		_used_after_store_fault(joining, scan_opening, scan_store, amounts),
+		_used_after_store_fault(joining.replace("    set_particle(i, W_POS_X, mean_of(particles[a + W_POS_X], a_i, 7, a_j));\n    set_particle(i, W_AMOUNT, a_i + a_j);\n    set_particle(j, W_AMOUNT, 0);\n",
+			"    set_particle(i, W_AMOUNT, a_i + a_j);\n    set_particle(j, W_AMOUNT, 0);\n    set_particle(i, W_POS_X, mean_of(particles[a + W_POS_X], a_i, 7, a_j));\n"),
+			join_opening, join_store, amounts),
+		_used_after_store_fault(joining.replace("        join(i, j);\n", "        join(i, j);\n        a_i += a_j;\n"), scan_opening, scan_store, amounts),
+		_used_after_store_fault(joining, "void absent() {", join_store, amounts),
+		_used_after_store_fault(joining, "void other() {", join_store, amounts),
+	]
+	var order_expected: Array[String] = [
+		"",
+		"",
+		"its function `void join(int i, int j) {` uses `a_i`, read from the buffer before the store `set_particle(i, W_AMOUNT, a_i + a_j);`, behind it: `set_particle(i, W_POS_X, mean_of(particles[a + W_POS_X], a_i, 7, a_j));`",
+		"its function `bool merge_run(int first, int n, int count, int least) {` uses `a_i`, read from the buffer before the store `join(i, j);`, behind it: `a_i += a_j;`",
+		"it has no function `void absent() {`",
+		"its function `void other() {` holds no store `^set_particle\\((i|j), W_AMOUNT, `",
+	]
+	var merge_text := FileAccess.get_file_as_string(SHADER_DIR + LiquidDispatchPlan.MERGE_SPLIT + LiquidShaders.STAGE_EXTENSION)
+	for order_fault: String in [_used_after_store_fault(merge_text, join_opening, join_store, amounts),
+			_used_after_store_fault(merge_text, scan_opening, scan_store, amounts)]:
+		if order_fault != "":
+			wrong.append("%s: %s" % [LiquidDispatchPlan.MERGE_SPLIT, order_fault])
 	var boundary_files := PackedStringArray()
 	for file_name in LiquidDispatchPlan.STAGE_FILES:
 		if LiquidDispatchPlan.BOUNDARY_FILES.has(file_name):
@@ -1012,7 +1095,7 @@ static func _test_shaders_stage_texts_agree() -> Dictionary:
 	var apply_parts: Array = [serial_parts.get("liq_compact_scan", []), serial_parts.get("liq_spawn", []), serial_parts.get("liq_merge_split", [])]
 	var part_word := LiquidGpuFrame.PUSH_FIELDS.find("part")
 	var ok := (grid_proven == grid_expected and proven == expected and early_proven == early_expected and serial_proven == serial_expected
-		and boundary_proven == boundary_expected and halt_proven == halt_expected
+		and boundary_proven == boundary_expected and halt_proven == halt_expected and order_proven == order_expected
 		and boundary_files == PackedStringArray(["liq_merge_scatter", "liq_merge_compact", "liq_velocity_field", "liq_merge_escaped",
 			"liq_apply", "liq_compact_scan", "liq_compact_scatter", "liq_spawn", "liq_merge_split"])
 		and serial_files == PackedStringArray(["liq_spigot", "liq_turn"]) and list_parts == [2] and apply_parts == [[2], [0], [1]]
@@ -1020,11 +1103,12 @@ static func _test_shaders_stage_texts_agree() -> Dictionary:
 		and not grid_text.is_empty() and not math_text.is_empty() and not readback_text.is_empty() and not apply_text.is_empty()
 		and LiquidGpuFrame.PUSH_FIELDS.size() == LiquidGpuFrame.push_words(3, 2, 9, 96, 1).size()
 		and part_word == LiquidGpuFrame.PUSH_PART_WORD and LiquidGpuFrame.push_words(3, 2, 9, 96, 1)[part_word] == 0)
-	var msg := "expected the include checker's faults %s on a right text and four wrong ones, the stage checker's %s on a right text and seven wrong ones, the early-out checker's %s on ten texts, the serial part's %s on nine, the boundary checker's %s on six and the halt checker's %s on five, the files of one group alone [liq_spigot, liq_turn] (local size 1, 1), the serial part [2] of liq_cell_lists and [2], [0] and [1] of liq_compact_scan, liq_spawn and liq_merge_split, the boundary's nine files [liq_merge_scatter, liq_merge_compact, liq_velocity_field, liq_merge_escaped, liq_apply, liq_compact_scan, liq_compact_scatter, liq_spawn, liq_merge_split], as many push fields as push words, the field `part` at the word a dispatch sets (%d) and 0 there in push_words, and no fault in the grid's include, the shared routines, the readback buffer's include, the apply's include or the %d stage files of the plan (%d constants read against %d of the twin's); got %s, %s, %s, %s, %s and %s, serial files %s and parts %s and %s, boundary files %s, %d fields for %d words, `part` at %d, wrong %s" % [
+	var msg := "expected the include checker's faults %s on a right text and four wrong ones, the stage checker's %s on a right text and seven wrong ones, the early-out checker's %s on ten texts, the serial part's %s on nine, the boundary checker's %s on six, the halt checker's %s on five and the checker of a use behind a store's %s on six, the files of one group alone [liq_spigot, liq_turn] (local size 1, 1), the serial part [2] of liq_cell_lists and [2], [0] and [1] of liq_compact_scan, liq_spawn and liq_merge_split, the boundary's nine files [liq_merge_scatter, liq_merge_compact, liq_velocity_field, liq_merge_escaped, liq_apply, liq_compact_scan, liq_compact_scatter, liq_spawn, liq_merge_split], as many push fields as push words, the field `part` at the word a dispatch sets (%d) and 0 there in push_words, and no fault in the grid's include, the shared routines, the readback buffer's include, the apply's include or the %d stage files of the plan (%d constants read against %d of the twin's); got %s, %s, %s, %s, %s, %s and %s, serial files %s and parts %s and %s, boundary files %s, %d fields for %d words, `part` at %d, wrong %s" % [
 		JSON.stringify(grid_expected), JSON.stringify(expected), JSON.stringify(early_expected), JSON.stringify(serial_expected),
-		JSON.stringify(boundary_expected), JSON.stringify(halt_expected), LiquidGpuFrame.PUSH_PART_WORD,
+		JSON.stringify(boundary_expected), JSON.stringify(halt_expected), JSON.stringify(order_expected), LiquidGpuFrame.PUSH_PART_WORD,
 		LiquidDispatchPlan.STAGE_FILES.size(), constants_read, known.size(), JSON.stringify(grid_proven), JSON.stringify(proven),
 		JSON.stringify(early_proven), JSON.stringify(serial_proven), JSON.stringify(boundary_proven), JSON.stringify(halt_proven),
+		JSON.stringify(order_proven),
 		str(serial_files), str(list_parts), str(apply_parts),
 		str(boundary_files), LiquidGpuFrame.PUSH_FIELDS.size(), LiquidGpuFrame.push_words(3, 2, 9, 96, 1).size(), part_word, str(wrong)]
 	return H.result("shaders_stage_texts_agree", ok, msg)

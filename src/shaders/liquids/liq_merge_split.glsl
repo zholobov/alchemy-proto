@@ -74,20 +74,35 @@
 // A particle that with the least live amount of the cell would pass the
 // spawn amount has no partner, and is passed over without a scan: the
 // least amount the count pass found stays a lower bound, since a join
-// only grows an amount or kills its particle. The absorber's amount is
-// read from the particle buffer at every step of its scan, where the join
-// stored it, and is not carried in a local from one step to the next:
-// with the amount carried in a local and added to after each join (right
-// GLSL, and right on Metal; declared in the outer loop's body or at the
-// function's top alike) the stage on Vulkan went on absorbing past the
-// spawn amount, as if the local had kept its first value, while the
-// buffer held the grown amount (the parity on that driver found it; the
-// report of plan Task 21b has the runs). The joins are the twin's
-// _join: the amount-weighted means of the position and the velocity, each
-// a sum of two products of a word and an amount (mul64, add64) divided by
-// the summed amount by orientation (div_oriented64), the sums of the
-// amount, the energy and the two solute amounts in the lower index, the
-// higher one dead.
+// only grows an amount or kills its particle.
+//
+// A value read from a buffer is not used behind a store to its word
+// (ruling R131 of 2026-11-11; the source review of plan Task 21b, which
+// measured 21 forms of this scan and of join on both drivers). On the
+// Vulkan path of this machine a value that the source reads once from a
+// buffer into a local is read again from the buffer wherever the local is
+// used, behind a call that stores to that word too, and a read made before
+// a loop is repeated at each of its turns. A use behind the store is right
+// GLSL, right on Metal, and wrong there: it reads what the store left. The
+// first form of this scan held one. It kept the absorber's amount in a
+// local and added the partner's to it behind the join, `a_i += a_j`; on
+// Vulkan that added the 0 the join had just stored in the partner, so the
+// local stood still while the buffer held the grown amount, and the
+// absorber went on absorbing past the spawn amount (the parity on that
+// driver found it; the report of plan Task 21b has the runs). It is not
+// the carrying of a local from step to step that fails: the form that adds
+// to the local before the join is right on both drivers. So the scan reads
+// both amounts from the buffer at every step, where the last join stored
+// them, and names neither behind the call of join; and join's two stores of
+// an amount stand behind every use of the two amounts it read (its own
+// comment). The unit suite holds both orders on this text
+// (shaders_stage_texts_agree).
+//
+// The joins are the twin's _join: the amount-weighted means of the
+// position and the velocity, each a sum of two products of a word and an
+// amount (mul64, add64) divided by the summed amount by orientation
+// (div_oriented64), the sums of the amount, the energy and the two solute
+// amounts in the lower index, the higher one dead.
 //
 // The split (split_run): the half is a copy of the particle's words with
 // its amount, energy and solute amounts halved by orientation
@@ -179,7 +194,15 @@ int mean_of(int p_i, int a_i, int p_j, int a_j) {
 }
 
 // LiqMergeSplit._join: particle j merged into particle i, the weighted
-// means, the sums, j dead.
+// means, the sums, j dead. The order of its statements is a requirement
+// (the header's rule of a value read from a buffer): a_i and a_j are read
+// from the particle buffer, the two stores of an amount below are the
+// first stores to those two words, and every use of a_i and of a_j stands
+// before them: the four means, then the operands of the store of the sum
+// itself, read before it stores. No statement behind them names either.
+// With the amounts stored before the means, which is right GLSL, the means
+// on the Vulkan path are formed from the amounts the stores left, the sum
+// and 0.
 void join(int i, int j) {
     int a = i * PARTICLE_WORDS;
     int b = j * PARTICLE_WORDS;
@@ -201,7 +224,10 @@ void join(int i, int j) {
 
 // LiqMergeSplit._merge on the run of n entries from `first`, which holds
 // `count` live particles, the least of them of amount `least`, in the
-// order-equal form of the header; returns whether any pair merged.
+// order-equal form of the header; returns whether any pair merged. The
+// two amounts of a step, a_i and a_j, are read from the particle buffer in
+// that step and named by no statement behind the call of join, which
+// stores to both words (the header's rule of a value read from a buffer).
 bool merge_run(int first, int n, int count, int least) {
     bool merged = false;
     for (int ki = 0; ki < k.capacity; ki++) {

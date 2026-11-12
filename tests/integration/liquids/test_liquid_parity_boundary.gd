@@ -29,7 +29,10 @@ extends RefCounted
 ##     the counts of substeps run and skipped and of readbacks built are
 ##     equal; live_count() is the twin's;
 ##   - the bridge's waiting entries and their first index are equal, and
-##     the tick's messages.
+##     the tick's messages;
+##   - the two solvers' saves are equal (plan Task 21b's fix round 1, the
+##     tests review's Important 1): the tick the last apply took and the
+##     count of spawn entries it took are in the save and in no hash.
 ## The scenes, each chosen for what its applies carry (shown by the
 ## twin's own figures, the vacuity guard: MUST_SEE over what the twin's
 ## ticks held):
@@ -65,6 +68,41 @@ extends RefCounted
 ##               (TestLiquidPool's): spawn entries the pool refuses, the
 ##               count taken, the entries that wait in the bridge and are
 ##               handed again, and the spigot cut to the pool's room;
+##   spigot_over_rest, spigot_over_rest_unread
+##               the calm pool, at rest from its first tick's substeps on,
+##               and the spigot turned on over it at tick 5 and off at
+##               tick 8, 11 ticks (fix round 1, the tests review's scene).
+##               The apply of tick 5 hands the event and nothing else to a
+##               pool the solver knows at rest: it is not dispatched, and
+##               what is left of the twin's apply is the CPU's to do with
+##               no dispatch (LiquidApplyRest's header): the tick taken
+##               (the spigot's draws in tick 5's substeps are keyed by
+##               it), the event's words written, the solver's copy of
+##               `on` and of the rate set (the next call's dispatches hold
+##               the spigot's stage and its covers follow the law), the
+##               wake written. Read at every hash point and unread: unread
+##               the solver's copy of the event is its own from the apply
+##               to the next readback;
+##   calm_two_removes, calm_two_removes_unread
+##               the calm pool, asleep, takes two removes of one key at
+##               tick 4, 14 ticks (the tests review's Minor 1). They are
+##               queued on the bridge's edits before the tick, on both
+##               sides alike: no pass of the world removes liquid from a
+##               pool at rest at 16x12, and the bridge's queue is the road
+##               every remove takes to the apply. The cell, (8, 9), the
+##               cell above the well, holds eight particles of 131_072,
+##               the pool's 24 to 31. The first remove, 524_288 of
+##               1_048_576, takes floor(131_072 * 524_288 / 1_048_576) =
+##               65_536 of each and leaves no remainder; the second,
+##               400_000 of 1_048_576, takes floor(65_536 * 400_000 /
+##               1_048_576) = 25_000 of each, 200_000, and its remainder
+##               of 200_000 goes in index order: four particles of 40_536
+##               die and the fifth gives 37_856. (The edits' sort is
+##               stable, so the two run in the order they were queued.) So
+##               the pool is asleep when the removes come and they wake
+##               it; the compaction moves survivors down in the middle of
+##               the pool, 64 particles to 60; and the pool flows and
+##               rests again;
 ##   rest        the calm pool, 8 ticks with nothing read between them:
 ##               the rule of ruling R120 (3). The pool rests from its
 ##               first tick's substeps on. What the device records and
@@ -108,15 +146,27 @@ const LISTED := 8
 const SCENES: Array[Array] = [
 	["golden", L.GOLDEN_TICKS, true], ["golden_unread", L.GOLDEN_TICKS, false], ["wash", 22, true], ["laid", 16, true],
 	["laid_unread", 16, false], ["bubble", 12, true], ["sky", 10, true], ["burner", 9, true], ["refusal", 6, true], ["tail", 8, true],
-	["mixed", 6, true], ["rest", 8, false],
+	["mixed", 6, true], ["spigot_over_rest", 11, true], ["spigot_over_rest_unread", 11, false], ["calm_two_removes", 14, true],
+	["calm_two_removes_unread", 14, false], ["rest", 8, false],
 ]
 ## The sky cell the sky scene paints: (8, 0) of the 16x12 cauldron.
 const SKY_CELL := 8
+## The ticks at which spigot_over_rest turns the spigot on and off.
+const SPIGOT_ON_TICK := 5
+const SPIGOT_OFF_TICK := 8
+## calm_two_removes: the tick before which the two removes are queued, the
+## cell they take from, (8, 9) of the 16x12 cauldron, and their amounts,
+## each of the cell's whole ONE as the merge would report it.
+const REMOVE_TICK := 4
+const REMOVE_CELL := 152
+const REMOVE_AMOUNTS: Array[int] = [ONE / 2, 400_000]
 ## What the scenes must show between them (seen), each at least once.
 const MUST_SEE: PackedStringArray = [
 	"a tick the spigot is on", "a tick the spigot is off after it was on", "an energy edit", "a remove among a tick's edits",
 	"a spawn request", "a tick whose live count fell", "a tick the twin slept through", "an energy edit of a pool asleep",
 	"entries that wait in the bridge", "a readback that reports entries refused", "a tick whose apply merged or split and carried no edit",
+	"a spigot turned on over a pool asleep with nothing else handed", "a remove on a pool asleep", "a split refused at a full pool",
+	"splits that pass the groups of the cover before them",
 ]
 
 
@@ -167,9 +217,21 @@ static func scene_tick(scene_name: String) -> CellTick:
 			t = P.tail_scene()
 		"mixed":
 			t = P.mixed_scene()
-		"rest":
+		"spigot_over_rest", "spigot_over_rest_unread":
+			t = S.calm_pool(16)
+			t.apply_inputs([L.pour(SPIGOT_ON_TICK, L.GOLDEN_NOZZLE_X, true), L.pour(SPIGOT_OFF_TICK, L.GOLDEN_NOZZLE_X, false)])
+		"calm_two_removes", "calm_two_removes_unread", "rest":
 			t = S.calm_pool(16)
 	return t
+
+
+static func queue_edits(scene_name: String, tick: int, t: CellTick) -> void:
+	## What a scene queues on the bridge's edits before the tick `tick`,
+	## beside its events: the two removes of calm_two_removes (the header's
+	## paragraph), before REMOVE_TICK.
+	if scene_name.begins_with("calm_two_removes") and tick == REMOVE_TICK:
+		for amount in REMOVE_AMOUNTS:
+			t.bridge.edits.add_remove(REMOVE_CELL, H.WATER, LiquidConstants.KIND_LIQUID, amount, ONE)
 
 
 static func on_device(t: CellTick) -> LiquidGpuSolver:
@@ -207,6 +269,9 @@ static func seen_in(t: CellTick, twin: LiquidTwinSolver, was: Dictionary, seen: 
 	var energies := edits.kind.has(LiquidEdits.SET_ENERGY)
 	if on:
 		LiquidParity.count(seen, "a tick the spigot is on")
+		if not bool(was.get("on", false)) and asleep and edits.size() == 0 and t.world.spawn_requests.is_empty():
+			# The verdict at the hash point is the last substep's, which ran before the apply: the pool was asleep when the event came.
+			LiquidParity.count(seen, "a spigot turned on over a pool asleep with nothing else handed")
 	elif bool(was.get("on", false)):
 		LiquidParity.count(seen, "a tick the spigot is off after it was on")
 	if energies:
@@ -231,10 +296,91 @@ static func seen_in(t: CellTick, twin: LiquidTwinSolver, was: Dictionary, seen: 
 		LiquidParity.count(seen, "entries that wait in the bridge")
 	if t.bridge.readback.spawns_taken < int(was.get("handed", 0)):
 		LiquidParity.count(seen, "a readback that reports entries refused")
+	if split_refused(twin.state):
+		LiquidParity.count(seen, "a split refused at a full pool")
+	if splits_pass_cover(t, twin.state):
+		LiquidParity.count(seen, "splits that pass the groups of the cover before them")
 	was["live"] = twin.live_count()
 	was["on"] = on
 	was["run"] = twin.substeps_run()
 	was["handed"] = LiqSpawn.entries_of(t.world.spawn_requests)
+
+
+static func split_refused(s: LiquidState) -> bool:
+	## Whether the walk of the twin's last apply refused a split for want
+	## of a slot, read off the state s the apply left, where the pool was
+	## full when the walk began. The cell lists in s are the ones the
+	## apply built after its spawns, just before the walk, and its last
+	## compaction does not rebuild them: their length, cell_start's last
+	## entry, is the count of the particles the walk found. At the pool's
+	## capacity the walk has no free slot from its first cell to its last
+	## (a slot a merge empties is in use until the compaction behind the
+	## walk), so it splits nothing, and a cell under SPLIT_BELOW stands as
+	## it stood (the merges are other cells', above MERGE_ABOVE): a
+	## particle above the spawn amount in such a cell is a split that was
+	## due and refused. A walk that began with a slot or more free and
+	## ran out of them is not seen here: the row is the full pool's.
+	if s.cell_start[s.cell_count] < s.capacity:
+		return false
+	var alive := PackedInt32Array()
+	alive.resize(s.cell_count)
+	var large := PackedInt32Array()
+	large.resize(s.cell_count)
+	for i in range(s.live):
+		var amount := s.particle(i, LiquidConstants.W_AMOUNT)
+		if amount > 0:
+			alive[s.cell_of_particle(i)] += 1
+		if amount > LiquidConstants.SPAWN_AMOUNT_Q:
+			large[s.cell_of_particle(i)] += 1
+	for cell in range(s.cell_count):
+		if alive[cell] > 0 and alive[cell] < LiquidConstants.SPLIT_BELOW and large[cell] > 0:
+			return true
+	return false
+
+
+static func splits_pass_cover(t: CellTick, s: LiquidState) -> bool:
+	## Whether the splits of the tick's apply carried the particles past
+	## the last group of the cover that stands before them (the tests
+	## review's Minor 6: what makes a tick the judge of the last
+	## compaction's cover), read off the twin's state s after the apply.
+	## The device sizes the cell lists after the spawns by the count it
+	## held and the entries handed, the readback's live count and the
+	## requests' entries here, and the last compaction by that with the
+	## splits' reserve (LiquidApplyLayout.covers). The lists in s are the
+	## ones the walk found (split_refused), so their length is the count
+	## before the splits; where no run of them is above MERGE_ABOVE the
+	## walk merged nothing, the compaction behind it dropped nothing, and
+	## live less that length is the splits made. They pass the cover's
+	## groups when the particles then stand past the last slot the groups
+	## of LINE_GROUP that hold the cover reach: a last compaction sized by
+	## the cover without the reserve would count the survivors short.
+	var listed := s.cell_start[s.cell_count]
+	for cell in range(s.cell_count):
+		if s.cell_start[cell + 1] - s.cell_start[cell] > LiquidConstants.MERGE_ABOVE:
+			return false
+	if s.live <= listed:
+		return false
+	var cover := mini(s.capacity, t.bridge.readback.live + LiqSpawn.entries_of(t.world.spawn_requests))
+	var reach := LiquidDispatchPlan.groups_of(LiquidDispatchPlan.OVER_PARTICLES, s.width, s.height, cover)[0] * LiquidDispatchPlan.LINE_GROUP
+	return s.live > reach
+
+
+static func save_difference(twin: Dictionary, gpu: Dictionary) -> String:
+	## "equal" when the two saves hold the same keys and values, else the
+	## first key of the twin's save, in its order, that the device's lacks
+	## or holds another value under, with the two values when they are
+	## scalars, or the first key the device's holds beside them.
+	for key: String in twin:
+		if not gpu.has(key):
+			return "%s: missing from the device's" % key
+		if twin[key] != gpu[key]:
+			if twin[key] is int:
+				return "%s: twin %s, gpu %s" % [key, str(twin[key]), str(gpu[key])]
+			return "%s differs" % key
+	for key: String in gpu:
+		if not twin.has(key):
+			return "%s: in the device's alone" % key
+	return "equal"
 
 
 static func compare_point(scene_name: String, tick: int, t_twin: CellTick, t_gpu: CellTick, twin: LiquidTwinSolver, gpu: LiquidGpuSolver,
@@ -268,6 +414,9 @@ static func compare_point(scene_name: String, tick: int, t_twin: CellTick, t_gpu
 			t_gpu.bridge.waiting.size(), t_gpu.bridge.waiting_first])
 	if t_twin.messages != t_gpu.messages:
 		failures.append("%s: the tick's messages: twin %s, gpu %s" % [label, str(t_twin.messages), str(t_gpu.messages)])
+	var saves := save_difference(twin.save(), gpu.save())
+	if saves != "equal":
+		failures.append("%s, the save: %s" % [label, saves])
 
 
 static func run_scene(scene_name: String, ticks: int, read: bool, failures: PackedStringArray, seen: Dictionary) -> Dictionary:
@@ -287,6 +436,8 @@ static func run_scene(scene_name: String, ticks: int, read: bool, failures: Pack
 	var costs: Array[int] = []
 	var was := {}
 	for tick in range(ticks):
+		queue_edits(scene_name, tick, t_twin)
+		queue_edits(scene_name, tick, t_gpu)
 		var recorded := gpu.dispatches_recorded()
 		var reads := gpu.device_reads()
 		step(t_twin)
@@ -359,8 +510,8 @@ static func check() -> Dictionary:
 	if [rows, readback, apply] != [65, 8, 21]:
 		failures.append("a substep is %d dispatches, a readback %d and an apply with no edit %d, not 65, 8 and 21" % [rows, readback, apply])
 	var ok := failures.is_empty() and unseen.is_empty() and logged.is_empty() and released and points == expected_points and points > 0
-	var msg := ("expected the %d scenes equal at their hash points (the hash, the readback, the state, the driver's words, the counts, what waits and "
-		+ "the messages; %d points), the golden scene's hash %d on the twin and on the device, read at every tick and unread, the scene at rest to cost "
+	var msg := ("expected the %d scenes equal at their hash points (the hash, the readback, the state, the driver's words, the counts, what waits, "
+		+ "the messages and the save; %d points), the golden scene's hash %d on the twin and on the device, read at every tick and unread, the scene at rest to cost "
 		+ "[dispatches, reads] = %s over its eight ticks, every branch of MUST_SEE (%d) met, nothing logged and every solver released; got %d points, "
 		+ "the golden hashes %s, the costs %s, not met %s, logged %s, released %s; %d difference(s)%s%s") % [
 			SCENES.size(), expected_points, S.GOLDEN_LIQUIDS, str(expected_costs), MUST_SEE.size(), points, str(golden), str(rest_costs),
