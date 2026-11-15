@@ -49,18 +49,20 @@ extends RefCounted
 ## request's amount (the gas pass's trap hands a closed cell's gas whole,
 ## the powder pass a portion whole), so no caller forms the entries of a
 ## request list whole. expand takes a limit and forms the first `limit`
-## entries and no more: the pool's free slots here (run: an entry is taken
-## only while a slot is free, so no entry past them can be), the pool's
-## capacity on the GPU solver's CPU side and in the bridge (an entry
-## behind as many as the pool has slots is refused whatever the pool
-## holds). What lies behind the limit is not lost and not formed: rest_of
-## gives it as the rest of each request, a row a request, which the
-## bridge keeps waiting (LiquidBridge._keep_waiting) and hands again; a
-## rest expands into the very parts it was the sum of. A request the pool
-## takes whole is formed as it always was. The limit is a parameter no
-## caller can leave out (ruling R149 of 2026-11-12); the law's whole
-## expansion is asked for by name, NO_LIMIT, which the tests that hold the
-## law do and no source under src does.
+## entries and no more: the pool's free slots here (entries_for, which run
+## iterates: an entry is taken only while a slot is free, so no entry past
+## them can be), the pool's capacity on the GPU solver's CPU side and in
+## the bridge (an entry behind as many as the pool has slots is refused
+## whatever the pool holds). What lies behind the limit is not lost and
+## not formed: rest_of gives it as the rest of each request, a row a
+## request, which the bridge keeps waiting (LiquidBridge._keep_waiting)
+## and hands again; a rest expands into the very parts it was the sum of.
+## A request the pool takes whole is formed as it always was. The limit is
+## a parameter no caller can leave out (ruling R149 of 2026-11-12); the
+## law's whole expansion is asked for by name, NO_LIMIT, which the tests
+## that hold the law do and no source under src does (the static guards
+## hold that: the name stands in no code line under src but its
+## definition, ruling R152).
 
 ## The limit that is none: expand forms every entry and rest_of, past no
 ## limit, gives no row (the two read it in one sense; any limit below 0
@@ -171,15 +173,26 @@ static func sum_of_parts(whole: int, parts: int, count: int) -> int:
 	return count * (whole / parts) + mini(count, whole % parts)
 
 
+static func entries_for(s: LiquidState, spawns: Array[Dictionary]) -> Array[Dictionary]:
+	## The entries run forms for the state: the first free_slots of the
+	## requests' expansion and no more (ruling R137: each entry taken
+	## fills a slot, so none past them could be taken, and a request of
+	## very many cells costs the pool's room and no more). A function of
+	## its own so that the limit is held from above, by its length (ruling
+	## R152 of 2026-11-12): a larger limit changes no result of run, which
+	## takes an entry only while a slot is free, so nothing run returns or
+	## writes could show it.
+	return expand(spawns, s.free_slots())
+
+
 static func run(s: LiquidState, spawns: Array[Dictionary], tick: int, run_seed: int) -> int:
 	## Appends the requests' particles in order while the pool has a free
 	## slot (ruling R108) and returns how many it appended: the entries
-	## from that count on are refused. The entries formed are the first
-	## free_slots of the expansion (ruling R137): each one taken fills a
-	## slot, so none past them could be taken, and a request of very many
-	## cells costs the pool's room and no more.
+	## from that count on are refused. The entries are entries_for's, the
+	## first free_slots of the expansion (ruling R137), and run expands
+	## nothing itself.
 	var taken := 0
-	for entry in expand(spawns, s.free_slots()):
+	for entry in entries_for(s, spawns):
 		if s.free_slots() == 0:
 			break
 		var cell: int = entry["cell"]

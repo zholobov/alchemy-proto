@@ -68,6 +68,7 @@ static func run_tests() -> Array:
 		_test_pool_request_past_the_pool_waits_unformed(),
 		_test_pool_limited_expansion_packs_as_the_whole(),
 		_test_pool_count_taken_lies_among_the_entry_rows(),
+		_test_pool_spawn_stage_forms_what_the_pool_can_take(),
 		_test_pool_tail_waits_tick_after_tick(),
 		_test_pool_room_floor_at_zero(),
 	]
@@ -1191,6 +1192,48 @@ static func _test_pool_count_taken_lies_among_the_entry_rows() -> Dictionary:
 	var msg := "expected taken_among of (1, 1, 256, 256), (256, 1, 256, 256), (257, 1, 256, 256), (0, 1, 256, 256), (2, 0, 2, 256), (3, 0, 2, 256), (4, 2, 3, 4), (5, 2, 3, 4) = [true, true, false, false, true, false, true, false] and one line of _hand_refused_again that asserts it; got %s and %d" % [
 		str(got), asserting]
 	return H.result("pool_count_taken_lies_among_the_entry_rows", ok, msg)
+
+
+static func _test_pool_spawn_stage_forms_what_the_pool_can_take() -> Dictionary:
+	## The twin's spawn stage forms as many entries as the pool has free
+	## slots and no more (rulings R137 and R152 of 2026-11-12; the tests'
+	## re-review of the safety item's fix round, Minor 1). LiqSpawn.run
+	## takes its particles from LiqSpawn.entries_for(s, spawns), the first
+	## free_slots of the expansion, so that a request of very many cells
+	## costs the pool's room and no more. A limit too high changes no
+	## result (the stage takes an entry only while a slot is free), so the
+	## length of that list is what is held. A request of 300 cells and 7
+	## quanta of steam at 3001, 301 parts (the first 115 of 1_045_093, the
+	## first 292 at 10), on 4x4 states: with two slots free (254 laid) two
+	## entries, the ranks 0 and 1, each 1_045_093 at 10; with the pool full
+	## none; with the pool empty 256 of the 301; and a request of three
+	## parts into the empty pool its three. run iterates that list and
+	## expands nothing itself: its body holds the one line `for entry in
+	## entries_for(s, spawns):` and no call of expand. Break: form more
+	## than the free slots (free_slots() + 1000 gives 301, 301, 301 and 3),
+	## or let run expand for itself.
+	var steam: Array[Dictionary] = [{"cell": 5, "substance": H.STEAM, "kind": LiquidConstants.KIND_GAS, "amount": 300 * ONE + 7, "energy": 3001}]
+	var small: Array[Dictionary] = [{"cell": 5, "substance": H.WATER, "kind": KIND_LIQUID, "amount": 2 * ONE + 6, "energy": 11}]
+	var two_free := L.state(4, 4)
+	_lay(two_free, 9, 254, DROP, 0)
+	var full := L.state(4, 4)
+	_lay(full, 9, 256, DROP, 0)
+	var empty := L.state(4, 4)
+	var two := LiqSpawn.entries_for(two_free, steam)
+	var sizes: Array[int] = [two.size(), LiqSpawn.entries_for(full, steam).size(), LiqSpawn.entries_for(empty, steam).size(),
+		LiqSpawn.entries_for(empty, small).size(), two_free.free_slots(), full.free_slots(), empty.free_slots()]
+	var first: Array[int] = []
+	for e in two.slice(0, 3):
+		first.append_array([int(e["amount"]), int(e["energy"]), int(e["rank"])])
+	var text := FileAccess.get_file_as_string("res://src/liquids/twin/stage_spawn.gd")
+	var body := L.body_of(text, "static func run(")
+	var reading: Array[int] = [
+		TestStaticGuards.findings(body, PackedStringArray(["\\bfor entry in entries_for\\(s, spawns\\):"]), "run").size(),
+		TestStaticGuards.findings(body, PackedStringArray(["\\bexpand\\("]), "run").size()]
+	var ok := sizes == [2, 0, 256, 3, 2, 0, 256] and first == [1_045_093, 10, 0, 1_045_093, 10, 1] and reading == [1, 0]
+	var msg := "expected entries_for to form [2, 0, 256, 3] entries for the request of 301 parts into pools with [2, 0, 256] free slots and for one of three parts into the empty pool, the two entries [amount, energy, rank] = [1045093, 10, 0, 1045093, 10, 1], and run's body to hold one line that iterates entries_for and no call of expand; got %s, %s and %s" % [
+		str(sizes), str(first), str(reading)]
+	return H.result("pool_spawn_stage_forms_what_the_pool_can_take", ok, msg)
 
 
 static func tail_scene() -> CellTick:

@@ -2,9 +2,9 @@ class_name LiquidTableRange
 extends RefCounted
 ## The range check of a substance table for the liquid solvers (liquids
 ## design 2026-11-02, section 4; exact arithmetic design 2026-10-20, 4.3
-## and 4.5; rulings R65, R109, R135, R147 and R148 of the plan's ledger,
-## 2026-11-12): whether the solver's stages and the arithmetic of a
-## liquid portion can carry every substance of a CellProps table. A table
+## and 4.5; rulings R65, R109, R135, R147, R148 and R152 of the plan's
+## ledger, 2026-11-12): whether the solver's stages and the arithmetic of
+## a liquid portion can carry every substance of a CellProps table. A table
 ## they cannot carry is refused where a solver takes it by setup, on the
 ## twin and on the GPU solver alike (their setup asks fault and takes no
 ## table that has one), and the registry's data is held to the same check
@@ -15,7 +15,9 @@ extends RefCounted
 ## assigned to a twin by hand carries its own three columns and is not
 ## asked; that road is the test harness's (the parity suites, and the GPU
 ## solver's own twin over a state it read back), and no production
-## caller hands a solver a table by it.
+## caller hands a solver a table by it. And the check reads one substance
+## at a time: what two make together, a light gas under a dense liquid,
+## no term states (the density's term says what it does not hold).
 ##
 ## What is read, in this order, the first fault of a substance being the
 ## one named.
@@ -40,14 +42,14 @@ extends RefCounted
 ##     (LiqBuoyancy._quantum) for a particle of any kind; at a density of
 ##     0 the twin stopped on an assert in the middle of a run and the
 ##     device stored a quotient of its own (ruling R109).
-##   - density_q at least DENSITY_MIN_Q = 131, the least the stages that
-##     invert a density can carry (ruling R148; the arithmetic's own
-##     edge, not the lightest of today's data, steam's 629). A cell's
+##   - density_q at least DENSITY_MIN_Q = 131, the edge of the words one
+##     substance alone can pass: stage 3c's inverse density and stage 8's
+##     divisor and products (rulings R148 and R152). A cell's
 ##     density is rho = floor(m * 2^20 / fill) with m = (sum of amount *
 ##     the density loaded) >> 20, the one floor of stage 3c: for a cell of
 ##     particles of density d it is as low as about d / 2 where m is 1,
 ##     and d - 2 at the least in a FLUID cell (fill at least 2^19). Two
-##     stages lean on it. Stage 3c stores inv_rho = 2^36 / rho in a
+##     words lean on it. Stage 3c stores inv_rho = 2^36 / rho in a
 ##     signed word, which wants rho at least 33 (2^36 / 32 is 2^31): d =
 ##     65 reads 32 (a particle of 31_776 quanta) and d = 66 never under
 ##     33, so that edge is 66. Stage 8 divides by the sum of a FLUID
@@ -62,6 +64,34 @@ extends RefCounted
 ##     edge stands: 131 (125 ppm of density). The same edge keeps the
 ##     solve's four products of a weight and a pressure word inside 64
 ##     signed bits (4 * 2^29 * 2^31 is 2^62).
+##     What the edge does not hold (ruling R152; R148's reason, that
+##     steam's weight is only today's data, is withdrawn). Stage 9 takes
+##     from a face its weight times the difference of two pressures over
+##     2^16, and stage 11 sums five faces into its Laplacian; each is a
+##     signed word, and both lean on the lightest weight carried times
+##     the pool's pressure (liquids design B4). A FLUID cell at rho 129
+##     beside an AIR cell may hold a pressure of 264_192 at the most
+##     before the face's change passes its word, about the hydrostatic
+##     pressure under six rows of mercury (44_230 a row); at steam's
+##     weight, 109_600_441, it is 1_284_096, about 29 rows, and a full
+##     vessel is 72 deep. That is a condition on the lightest gas and
+##     the densest liquid together, the pool's depth and the cells'
+##     fill, which no term of one substance states. Seen on the twin
+##     (the source review of the safety item's fix round): the fixture's
+##     mercury, six wide and 6 or 10 rows deep in a walled box, at rest,
+##     then one or two of its cells made a gas where they are and 240
+##     substeps run, 16 runs a gas. A gas at density_q 131 stops 6 runs
+##     (the earliest 16 substeps after the pocket was made; the largest
+##     face 55 percent of a word), at 262 it stops 7 (81 percent), at
+##     419 it stops 1 (32 percent), and the fixture's steam, 629, none
+##     (18 percent). The stops are stage 11's Laplacian past its word,
+##     on the faces stage 9 left; in water the same pockets run. From
+##     pools laid cold, 24 runs each, the gas at 131 stops 7 and steam
+##     itself 1. Nothing holds that condition today: the twin stops on
+##     its assert, and the device, which forms that sum in one word,
+##     keeps the low word. So 131 is not the least a gas may weigh to be
+##     carried under a dense liquid, and lowering the edge would move it
+##     the wrong way; the condition is the settling redesign's to state.
 ##   - heat_capacity_q not negative (a negative capacity would pass as a
 ##     small product). A heat capacity of 0 is in range (such a substance
 ##     carries no energy and divides nothing).
@@ -71,6 +101,44 @@ extends RefCounted
 ##     where the twin stopped on a liquid authored below 0. A powder's or
 ##     a gas's viscosity is read by no stage (ruling R6) and is held to
 ##     its word alone.
+##   - a liquid's viscosity_q at most VISCOSITY_MAX_Q = 3 * FRAC_ONE =
+##     3_145_728, the stability edge of stage 11's explicit scheme
+##     (ruling R152 of 2026-11-12). The stage adds visc_face * laplacian
+##     / (VISC_RATE_DEN * FRAC_ONE) to a face, the divisor 12_582_912
+##     and visc_face the amount-weighted mean of the liquids'
+##     viscosity_q on the face's two sides, so at most the largest in
+##     the table: the coefficient a substep is visc_face / 12_582_912,
+##     and the five-point scheme is stable while it is at most 1 /
+##     4. The edge itself is carried: at exactly a quarter a face's new
+##     value is the mean of its four neighbours, the last coefficient at
+##     which it stays within the range of the faces around it, and the
+##     scheme's most contrary mode, a face of u among four of -u, turns
+##     over to -u at its own size; one quantum past the edge that mode
+##     grows. What the term keeps out is the stage's own quotient past
+##     its word. Seen on the twin (the same review): pools of a liquid
+##     of water's density and heat capacity, six wide in a walled box 8
+##     by 10 or 14, with one or two cells of packed steam, 24 runs a
+##     viscosity, 120 substeps. None stops at water's own viscosity, at
+##     3 or at 12 FRAC_ONE; 1 stops at 100 (the earliest in substep 17,
+##     counted from 0), 16 at 700 and 16 at 1000 (substep 2), 4 at the
+##     word's top; every one of the 435 asserts is the quotient's own,
+##     div_oriented_i64(visc * laplacian, RATE_DEN) in LiqViscosity.run,
+##     where the device would go on with a wrong word in silence. The
+##     arithmetic's own figure is 12 FRAC_ONE and not this edge: at or
+##     under it the quotient is at most the Laplacian, itself a word,
+##     whatever the faces are; past it the quotient passes a word from a
+##     Laplacian of 12 * 2^31 / v, v the viscosity in FRAC_ONE (at 700
+##     it holds to 36_814_005 and is passed from 36_814_006), which the
+##     faces beside a steam pocket reach in an ordinary pool at an
+##     ordinary fill. A pool of one liquid alone does not: the golden
+##     pour ran without an error line at every viscosity up to the
+##     word's top, and the fix round before this one took that scene for
+##     the stage's range (its reading under ruling R148 c). Between 3
+##     and 12 the words hold and the scheme does not, and a liquid the
+##     scheme cannot carry stably is refused by name rather than run
+##     wrong in silence. The registry's liquids stand at 157_286 to
+##     734_003, under 0.75 FRAC_ONE. A liquid more viscous than the edge
+##     wants a law (an implicit step): the settling redesign's list.
 ##   - a portion at the bound weighs inside a signed word: (PORTION_MAX_Q
 ##     * density_q) >> FRAC_SHIFT, 32 * density_q, at most 2^31 - 1, so
 ##     density_q at most 67_108_863, 64 waters less a quantum. This is
@@ -89,10 +157,10 @@ extends RefCounted
 ##     fill and says so, at the tick's boundary; between two boundaries
 ##     nothing measures a cell, the twin stops on the store's assert and
 ##     the device keeps the low word. With the registry as it stands the
-##     word is passed at 159_072_862 quanta of fill, 151.7 cells, in a
-##     mercury-dominant cell. The physical bound on a cell's fill is the
-##     settling redesign's. CellWorld.mass_of is the same chain for one
-##     portion.
+##     word holds to 159_072_862 quanta of fill, 151.7 cells, in a
+##     mercury-dominant cell and is passed from 159_072_863. The physical
+##     bound on a cell's fill is the settling redesign's.
+##     CellWorld.mass_of is the same chain for one portion.
 ##   - density_q * heat_capacity_q under PRODUCT_LIMIT, 2^42 (exact design
 ##     4.3). A particle of one cell forms amount * density_q *
 ##     heat_capacity_q in words, under 2^62, so that its fine thermal mass
@@ -104,23 +172,15 @@ extends RefCounted
 ##     and under 2^27 of thermal mass (CellWorld.thermal_mass_fine_of,
 ##     thermal_mass_of).
 ##
-## What is not a term. The explicit scheme of stage 11 is stable while a
-## liquid's viscosity_q is at most 3 * FRAC_ONE (its header). Past that
-## edge the stage stays inside its words and no assert trips, so no term
-## holds it (ruling R148 c). Seen on the twin, the golden pour (the 16x12
-## cauldron, the spigot on for eight ticks, twenty ticks run) with the
-## water's viscosity_q at 3 * FRAC_ONE less and more a quantum, at 4, 6,
-## 12, 100 and 1000 times FRAC_ONE and at the word's 2^31 - 1: no error
-## line in any run; the largest face a substep leaves is 65_756 at the
-## edge, 136_532 at 12 times, 42_117_181 at 1000 times and 219_450_336 at
-## the word's top, a tenth of a word, and the particles' velocities stand
-## at their cap. The faces are rebuilt from the capped particles every
-## substep, so the overshoot does not compound; the stage's own store
-## holds while the faces that enter it are under 2^31 * 12 / (12 + 8 * v),
-## v the viscosity in FRAC_ONE: about 1_571_000 at the word's top, which a
-## face reaches only beside a cell far above the bound's fill. Past the
-## edge the liquid is unstable as physics, not as arithmetic: that is the
-## settling redesign's to weigh.
+## What is not a term: the pair. No term reads two substances together,
+## so the condition under the density's edge above, the lightest weight
+## carried times the pool's pressure, is held by nothing, and a table
+## this check takes can still stop the twin in the middle of a run: a
+## gas between 131 and steam's 629 under mercury, and steam itself from
+## a pool laid cold. A pair term derived for the game's size would
+## refuse the game's own registry or be a figure of today's data (ruling
+## R152), so none is built: it is the settling redesign's, with the
+## pressure's own bound and the bound on a cell's fill.
 ##
 ## The registry's own rule for a gas, a density-capacity product under
 ## 2^32 for the 2048 cells of atmosphere a cell may hold, is the cell
@@ -128,8 +188,14 @@ extends RefCounted
 
 ## The least density_q of a substance a solver may hold as a particle
 ## (the header's derivation): what stage 8's weight sum, a positive
-## signed word, can carry in a FLUID cell.
+## signed word, can carry in a FLUID cell. It is the edge of one
+## substance's own words and not of what a pool of two can carry.
 const DENSITY_MIN_Q := 131
+## The most a liquid's viscosity_q may be (ruling R152 of 2026-11-12):
+## the stability edge of stage 11's explicit scheme, a quarter of its
+## rate's divisor (LiqViscosity.RATE_DEN = VISC_RATE_DEN * FRAC_ONE =
+## 12_582_912); the edge itself is carried.
+const VISCOSITY_MAX_Q := 3 * FixedMath.FRAC_ONE
 ## The bound of the density-capacity product (exact design 4.3): 2^42.
 const PRODUCT_LIMIT := 1 << 42
 
@@ -165,6 +231,8 @@ static func fault_of(props: CellProps, id: int) -> String:
 		return "%s: heat_capacity_q %d is negative" % [who, capacity]
 	if props.phase[id] == SubstanceDef.Phase.LIQUID and viscosity < 0:
 		return "%s: viscosity_q %d is negative (a liquid's viscosity sum)" % [who, viscosity]
+	if props.phase[id] == SubstanceDef.Phase.LIQUID and viscosity > VISCOSITY_MAX_Q:
+		return "%s: viscosity_q %d is past %d (the stability edge of the explicit viscosity, 3 * FRAC_ONE)" % [who, viscosity, VISCOSITY_MAX_Q]
 	var mass := (CellWorld.PORTION_MAX_Q * density) >> FixedMath.FRAC_SHIFT
 	if mass > LiquidMath.I32_MAX:
 		return "%s: a portion at the bound, %d quanta, weighs %d at density_q %d, past a signed word (a cell's mass)" % [

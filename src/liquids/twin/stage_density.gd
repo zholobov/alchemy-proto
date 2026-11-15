@@ -22,8 +22,9 @@ extends RefCounted
 ## that fits the word stored below, whatever its mix; a cell above it
 ## may not, with every portion under the bound (five registry portions
 ## at the bound in a mercury-dominant cell weigh 2_264_924_106; with the
-## registry as it stands the word is passed at 159_072_862 quanta of
-## fill, 151.7 cells). The bridge's build measures each open cell's fill
+## registry as it stands the word holds to 159_072_862 quanta of fill,
+## 151.7 cells, and is passed from 159_072_863). The bridge's build
+## measures each open cell's fill, every merge portion handed to it,
 ## at the tick's boundary and says so; between two boundaries nothing
 ## measures a cell: past the word the store's assert stands here and the
 ## device keeps the low word. The physical bound on a cell's fill is the
@@ -42,8 +43,10 @@ extends RefCounted
 ## mean of the densities loaded, the sum is under (m + 1) << 20, so rho
 ## is at least floor(m * d / (m + 1)), half the lightest density_q
 ## loaded at the least. The lightest a table may hold is 131
-## (LiquidTableRange.DENSITY_MIN_Q, ruling R148 of 2026-11-12: the edge
-## is the stages' own, not today's lightest substance, steam's 629): rho
+## (LiquidTableRange.DENSITY_MIN_Q, rulings R148 and R152 of 2026-11-12:
+## the edge of this stage's word and of stage 8's divisor, the words one
+## substance alone can pass, and not of what a light gas under a dense
+## liquid asks of stages 9 and 11, LiquidTableRange's header): rho
 ## is at least 65 and inv_rho at most 1_057_222_719; a FLUID cell
 ## (fill_all >= 2^19) keeps rho >= d - 2, at least 129, an inv_rho of at
 ## most 532_709_121, which is what stage 8's weight sum asks; a full

@@ -74,11 +74,13 @@ const FINE_MASK := (1 << FINE_SHIFT) - 1
 ## particle at the cell's dominant density, LiqMass): a cell whose whole
 ## fill is at or under this bound weighs inside the word whatever its mix
 ## (LiquidTableRange's mass term), and the build measures each open
-## cell's fill against it as well and says so, at the tick's boundary;
-## between two boundaries nothing measures a cell (the twin stops on the
-## store's assert, the device keeps the low word). With the registry as
-## it stands the word is passed at 159_072_862 quanta of fill, 151.7
-## cells, in a mercury-dominant cell.
+## cell's fill against it as well, every merge portion handed to the
+## cell, the ones it refused among them, and says so, at the tick's
+## boundary; between two boundaries nothing measures a cell (the twin
+## stops on the store's assert, the device keeps the low word). With the
+## registry as it stands the word holds to 159_072_862 quanta of fill,
+## 151.7 cells, in a mercury-dominant cell and is passed from
+## 159_072_863.
 const PORTION_MAX_Q := 32 * FixedMath.FRAC_ONE
 
 var width: int

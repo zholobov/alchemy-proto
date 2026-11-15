@@ -307,9 +307,12 @@ static func _test_energy_ceiling() -> Dictionary:
 	## to what a liquid portion at its bound needs before any solver sees
 	## it; and the same check refuses a table of one synthetic liquid
 	## authored at 0 ppm of density, by its name and figure, refuses it
-	## still at 124 ppm (the quantum 130, one under the least density the
-	## solver's stages can carry: ruling R148 of 2026-11-12) and takes it
-	## at 125 ppm (the quantum 131). Break: set a
+	## still at 124 ppm (the quantum 130, one under the check's edge, the
+	## least at which one substance alone passes no word of a stage:
+	## rulings R148 and R152 of 2026-11-12) and takes it at 125 ppm (the
+	## quantum 131); a liquid of the registry more viscous than the
+	## stability edge, 3 * FRAC_ONE, would fail here as data too (ruling
+	## R152; its liquids stand under a quarter of it). Break: set a
 	## substance's latent_heat_vaporisation_milli to 40_000_000, author a
 	## gas at density 100_000 ppm with heat capacity 100_000_000 ppm, or
 	## set a liquid's density_ppm to 0 in its resource.

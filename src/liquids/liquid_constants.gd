@@ -104,10 +104,12 @@ const FLUID_FILL_Q := 524_288
 ## VISCOSITY_SCALE), 10 per second; over TICK_HZ * SUBSTEPS_PER_TICK =
 ## 120 substeps per second that is 10 / 120 = 1 / 12 per substep, so 12.
 ## The explicit-diffusion stability bound, a coefficient per substep
-## under 1 / 4, admits a visc_face up to 3 * FRAC_ONE (3 cells), far above
-## any authored value (water's 314_572 gives 314_572 / 12_582_912, a
-## 1 / 40 per substep); the raw fraction the plan first had, a shift by
-## 20, would have applied 0.3 per substep for water, past the bound.
+## of at most 1 / 4, admits a visc_face up to 3 * FRAC_ONE (3 cells), far
+## above any authored value (water's 314_572 gives 314_572 / 12_582_912,
+## a 1 / 40 per substep), and LiquidTableRange holds every liquid of a
+## solver's table to it (VISCOSITY_MAX_Q, ruling R152 of 2026-11-12); the
+## raw fraction the plan first had, a shift by 20, would have applied 0.3
+## per substep for water, past the bound.
 const VISC_RATE_DEN := 12
 
 ## The PIC/FLIP blend (design 6.1 stage 13): 19 / 20, the float solver's

@@ -25,12 +25,28 @@ extends RefCounted
 ## Bounds and the GLSL's road: the difference of two pressures is a
 ## signed word (B4's bound), the weight a positive word, their product
 ## one signed product (imulExtended; natively on the twin, ruling R7,
-## under 2.6e7 * 1.1e8, so under 2^52), and the shift is the oriented
-## division by 65_536 (B5: LiquidMath.div_oriented_i64 here, the GLSL's
-## div_oriented64 on the two words), since a shift would floor a negative
-## product and a mirrored scene would not mirror; the quotient is
-## asserted to fit a signed word there and the new face value through
-## LiquidState.store (B1).
+## under 2^32 * 2^29 for any two pressure words: a face's weight is at
+## most 532_709_121, a FLUID cell at rho 129, the least the table's
+## check leaves, LiquidTableRange.DENSITY_MIN_Q), and the shift is the
+## oriented division by 65_536 (B5: LiquidMath.div_oriented_i64 here,
+## the GLSL's div_oriented64 on the two words), since a shift would
+## floor a negative product and a mirrored scene would not mirror; the
+## quotient is asserted to fit a signed word there and the new face
+## value through LiquidState.store (B1). That quotient is a word only
+## while the two pressures differ by less than 2^47 over the weight:
+## 1_284_096 at steam's weight (109_600_441, a FLUID cell of steam at
+## rho 627), 264_192 at the weight the check's edge leaves. No check
+## holds a pool to that (ruling R152 of 2026-11-12): it is a condition
+## on the lightest weight carried and the pool's pressure together, the
+## densest liquid's over the pool's depth, which no term of one
+## substance states. With the fixture's steam in the fixture's mercury
+## the faces this stage left stood at 18 percent of a word from pools at
+## rest, 6 and 10 rows deep, and stopped the twin in 1 of 24 pools laid
+## cold, on stage 11's Laplacian; a gas at the check's edge, 131,
+## stopped 6 of 16 from rest. Past the word the twin stops on an assert
+## and the device goes on with a wrong word in silence
+## (LiquidTableRange's header has the rows; the condition is the
+## settling redesign's).
 
 const SCALE := 1 << LiquidConstants.INV_RHO_SHIFT
 

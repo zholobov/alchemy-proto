@@ -28,11 +28,25 @@ extends RefCounted
 ## float solver's visc * 10 * dt (pflip_viscosity.glsl), and
 ## VISC_RATE_DEN = 12 is its share per substep (LiquidConstants: 10 per
 ## second over 120 substeps per second); the explicit scheme is stable
-## while the coefficient per substep is under 1 / 4, which admits
-## visc_face up to 3 * FRAC_ONE (no check holds a liquid's viscosity to
-## that: past it the stage stays inside its words and is unstable as
-## physics alone; LiquidTableRange's header says what was seen, ruling
-## R148 of 2026-11-12). A face with a wall side is left alone,
+## while the coefficient per substep is at most 1 / 4 (no face then
+## leaves the range of the faces around it), which admits visc_face up to
+## 3 * FRAC_ONE, the edge itself among them: at a quarter a face's new
+## value is the mean of its four neighbours and the most contrary mode,
+## a face of u among four of -u, turns over at its own size, where a
+## quantum past the edge that mode grows. LiquidTableRange
+## holds every liquid's viscosity_q to that edge where a solver takes its
+## table (VISCOSITY_MAX_Q, ruling R152 of 2026-11-12), and visc_face, a
+## weighted mean of them, with it. Past the edge the quotient below
+## passes its word: at or under 12 * FRAC_ONE it is at most the
+## Laplacian, a word, whatever the faces are, and past that it passes a
+## word from a Laplacian of 12 * 2^31 / v (v the viscosity in FRAC_ONE),
+## which the faces beside a steam pocket reach. On the twin, pools with a
+## steam pocket stopped on that assert in 1 of 24 runs at 100 FRAC_ONE
+## (the earliest in substep 17) and in 16 of 24 at 700 (substep 2), in
+## none at 3 or at 12 (LiquidTableRange's header has the rows; the fix
+## round before this one read no assert there, from a pool of water
+## alone). Sums that no table set up (a state made by hand, or written
+## up) the check does not hold. A face with a wall side is left alone,
 ## and stage 12, LiqWallZero.run again (the driver's, plan Task 8), zeroes
 ## it after this stage, with every face stage 10 wrote between two AIR
 ## cells: the extrapolation serves this stage alone (ruling R27's
@@ -63,7 +77,12 @@ extends RefCounted
 ## words), since a shift or a floor of a negative product would damp a
 ## leftward flow by one quantum more than a rightward one; the quotient
 ## is asserted to fit a signed word there and the new face through
-## LiquidState.store (B1).
+## LiquidState.store (B1). For a table a solver took by setup visc_face
+## is at most 3 * FRAC_ONE, a quarter of the divisor, so the quotient is
+## at most a quarter of the Laplacian and the new face lies within the
+## range of the five faces read: of this stage's asserts the Laplacian's
+## alone can then trip, on faces the gradient left too large
+## (LiquidTableRange's header: what the density's edge does not hold).
 
 const RATE_DEN := LiquidConstants.VISC_RATE_DEN * FixedMath.FRAC_ONE
 const DX: Array[int] = [-1, 1, 0, 0]

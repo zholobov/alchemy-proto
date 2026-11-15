@@ -62,13 +62,17 @@ extends RefCounted
 ##   8. The interface's own table_fault, lost and unusable (LiquidSolver,
 ##      the base no solver is) each log that they are not implemented and
 ##      return "".
-##   9. The edges of ruling R148, each refused by the twin's setup with
-##      one error that names the fault, no state built and no script
-##      error, where the twin stopped on an assert before: a liquid at 124
-##      ppm of density (density_q 130, one under the stages' edge; its
-##      inverse density and the pressure solve's weights), a liquid
-##      authored at a viscosity of -1 ppm (stage 11's sum), and a solid
-##      whose density_q is 2^31 (the store of the table itself).
+##   9. The edges of rulings R148 and R152, each refused by the twin's
+##      setup with one error that names the fault, no state built and no
+##      script error, where the twin stopped on an assert before: a liquid
+##      at 124 ppm of density (density_q 130, one under the check's edge;
+##      its inverse density and the pressure solve's weights), a liquid
+##      authored at a viscosity of -1 ppm (stage 11's sum), a solid
+##      whose density_q is 2^31 (the store of the table itself), and, by
+##      ruling R152, a liquid authored at a viscosity of 3_000_001 ppm
+##      (viscosity_q 3_145_729, one past the stability edge of stage 11's
+##      explicit scheme, whose own quotient passes a word in a pool with a
+##      steam pocket from 100 FRAC_ONE on).
 ##  10. A tick whose solver refused its table does not run (ruling R140;
 ##      CellTick.run_tick): the 8x8 cauldron with a sand paint queued for
 ##      tick 0, its solver a twin, and then a GPU solver, set up on the
@@ -248,7 +252,7 @@ static func run_test(_tree: SceneTree) -> Dictionary:
 		failures.append("8: expected the base's table_fault, lost and unusable each to log that it is not implemented and return \"\", got %s and %s" % [
 			str(lines), str(base_said)])
 
-	# 9: the edges of ruling R148 at the twin's setup.
+	# 9: the edges of rulings R148 and R152 at the twin's setup.
 	var thin := L.props()
 	thin.add_ppm("Thin", SubstanceDef.Phase.LIQUID, 124, 1_000_000, 600_000, 1_000_000, Color.WHITE, 1_000_000, 300_000)
 	var sour := L.props()
@@ -256,10 +260,13 @@ static func run_test(_tree: SceneTree) -> Dictionary:
 	var slab := L.props()
 	slab.add_ppm("Slab", SubstanceDef.Phase.SOLID, 1_000_000, 1_000_000, 600_000, 1_000_000, Color.WHITE, 1_000_000)
 	slab.density_q[9] = 1 << 31
+	var thick := L.props()
+	thick.add_ppm("Thick", SubstanceDef.Phase.LIQUID, 1_000_000, 1_000_000, 600_000, 1_000_000, Color.WHITE, 1_000_000, 3_000_001)
 	var edges: Array = [
 		[thin, "Thin (id 9): density_q 130 is under 131 (a cell's inverse density and the pressure solve's weights)"],
 		[sour, "Sour (id 9): viscosity_q -1 is negative (a liquid's viscosity sum)"],
 		[slab, "Slab (id 9): density_q 2147483648 does not fit a signed word"],
+		[thick, "Thick (id 9): viscosity_q 3145729 is past 3145728 (the stability edge of the explicit viscosity, 3 * FRAC_ONE)"],
 	]
 	for edge: Array in edges:
 		before = counter.count()
@@ -297,7 +304,7 @@ static func run_test(_tree: SceneTree) -> Dictionary:
 
 	OS.remove_logger(counter)
 	var ok := failures.is_empty()
-	var msg := "expected both solvers to refuse the table with Void loudly (`%s`), the methods of both to refuse aloud after it, both to take the fixture's table silently, both to be refused again at a later setup on the table with Void, a twin never set up and the base's table_fault, lost and unusable to say so, the twin's setup to refuse a density of 130, a negative viscosity and a solid past a word, and a tick with either refused solver not to run; %d failure(s): %s" % [
+	var msg := "expected both solvers to refuse the table with Void loudly (`%s`), the methods of both to refuse aloud after it, both to take the fixture's table silently, both to be refused again at a later setup on the table with Void, a twin never set up and the base's table_fault, lost and unusable to say so, the twin's setup to refuse a density of 130, a negative viscosity, a solid past a word and a viscosity past the stability edge, and a tick with either refused solver not to run; %d failure(s): %s" % [
 		FAULT, failures.size(), "; ".join(failures)]
 	return {"name": TEST_NAME, "pass": ok, "msg": msg, "differences": failures}
 

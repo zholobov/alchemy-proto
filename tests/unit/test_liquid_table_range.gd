@@ -4,10 +4,14 @@ extends RefCounted
 ## exact arithmetic design 2026-10-20, 4.3 and 4.5; liquids design
 ## 2026-11-02, section 4; rulings R65, R109 and R135 of the plan's ledger):
 ## what a liquid solver's arithmetic cannot carry at the portion's bound,
-## and what its stages cannot carry at all (a density under the edge the
-## pressure solve's weights set, a liquid of negative viscosity, a figure
-## of any row past the word it is stored in: ruling R148), is refused
-## where the solver takes its table, by name and by figure. The
+## and what one substance alone would take past a word of a stage (a
+## density under the edge the pressure solve's weights set, a liquid of
+## negative viscosity or of one past the explicit scheme's stability
+## edge, a figure of any row past the word it is stored in: rulings R148
+## and R152), is refused where the solver takes its table, by name and
+## by figure. What two substances make together no term states and no
+## test here pins (table_range_density_at_the_stages_edge says what it
+## cannot see). The
 ## check is a pure question over CellProps, so every term is held here by
 ## a pair on its edge, silently; that a solver asks it at setup and takes
 ## no table it refuses is held where loud paths are, in the integration
@@ -32,6 +36,7 @@ static func run_tests() -> Array:
 		_test_table_range_words(),
 		_test_table_range_every_stored_word(),
 		_test_table_range_viscosity(),
+		_test_table_range_viscosity_at_the_stability_edge(),
 		_test_table_range_names_the_first_fault(),
 		_test_table_range_mass_at_the_bound(),
 		_test_table_range_product(),
@@ -104,15 +109,20 @@ static func _test_table_range_fixture_and_registry_fit() -> Dictionary:
 	## pinned, so that a new substance in range cannot fail this test (the
 	## rule substance_energy_ceiling follows): the registry's counts by
 	## phase, its largest density_q and density-capacity product among the
-	## carried, and what one portion at the bound of every carried
-	## substance would weigh together in one cell. Break: a term of the
-	## check that refuses a substance of the tree.
+	## carried, the largest viscosity_q among its liquids (734_003 as it
+	## stands, under a quarter of the stability edge's 3_145_728), and
+	## what one portion at the bound of every carried substance would
+	## weigh together in one cell. Break: a term of the check that
+	## refuses a substance of the tree.
 	var fixture := L.props()
 	var registry := _registry_props()
 	var together := 0
 	var densest := 0
 	var product := 0
+	var viscous := 0
 	for id in range(1, registry.size()):
+		if registry.phase[id] == LIQUID:
+			viscous = maxi(viscous, registry.viscosity_q[id])
 		if LiquidTableRange.carried(registry.phase[id]):
 			together += (CellWorld.PORTION_MAX_Q * registry.density_q[id]) >> FixedMath.FRAC_SHIFT
 			densest = maxi(densest, registry.density_q[id])
@@ -122,9 +132,9 @@ static func _test_table_range_fixture_and_registry_fit() -> Dictionary:
 	var ok := (_carried(fixture) == [2, 3, 2, 1] and counts[0] > 0 and counts[1] > 0 and counts[2] > 0
 		and faults == [PackedStringArray(), PackedStringArray()]
 		and LiquidTableRange.fault(fixture) == "" and LiquidTableRange.fault(registry) == "")
-	var msg := "expected [liquids, powders, gases, solids] [2, 3, 2, 1] in the fixture, a substance of each carried phase in the registry and no fault in either; got %s, faults %s, fault texts `%s` and `%s`; the registry (information): by phase %s, the largest carried density_q %d and product %d, every carried substance at the bound together %d of a word's %d" % [
+	var msg := "expected [liquids, powders, gases, solids] [2, 3, 2, 1] in the fixture, a substance of each carried phase in the registry and no fault in either; got %s, faults %s, fault texts `%s` and `%s`; the registry (information): by phase %s, the largest carried density_q %d and product %d, the largest viscosity_q of a liquid %d of the edge's %d, every carried substance at the bound together %d of a word's %d" % [
 		str(_carried(fixture)), str(faults), LiquidTableRange.fault(fixture), LiquidTableRange.fault(registry), str(counts), densest, product,
-		together, LiquidMath.I32_MAX]
+		viscous, LiquidTableRange.VISCOSITY_MAX_Q, together, LiquidMath.I32_MAX]
 	return H.result("table_range_fixture_and_registry_fit", ok, msg)
 
 
@@ -212,9 +222,10 @@ static func _thin_after_a_substep(amount: int) -> Array[int]:
 
 
 static func _test_table_range_density_at_the_stages_edge() -> Dictionary:
-	## A carried substance's density has a lower bound, the least the
-	## solver's stages can carry (ruling R148 of 2026-11-12):
-	## LiquidTableRange.DENSITY_MIN_Q = 131, the largest of three edges.
+	## A carried substance's density has a lower bound, the edge of the
+	## words one substance alone can pass (rulings R148 and R152 of
+	## 2026-11-12): LiquidTableRange.DENSITY_MIN_Q = 131, the largest of
+	## three edges.
 	## Stage 13b divides by a density: above 0. Stage 3c stores inv_rho =
 	## 2^36 / rho in a signed word, which wants rho at least 33 (2^36 / 32
 	## is 2^31), and a cell's rho is floor(m * 2^20 / fill) with m = (fill
@@ -244,10 +255,22 @@ static func _test_table_range_density_at_the_stages_edge() -> Dictionary:
 	## equation); one of 524_289 (which the apply's split halves: two
 	## particles in the cell, the fill the same) a FLUID cell of rho 129,
 	## inv_rho 532_709_121 and, among four AIR neighbours, a weight sum of
-	## 2_130_836_484; twelve substeps of each log nothing. Break: any
-	## other edge (at 130 the weight sum reaches 2^31 and the solve's
-	## division stops the twin; at 65 the store of inv_rho does), or hold
-	## the liquids alone.
+	## 2_130_836_484; twelve substeps of each log nothing.
+	## What this test cannot see (ruling R152; the source review of the
+	## fix round): its two states, one cell among air, are the right ones
+	## for the two words one substance alone can pass, and 131 is the
+	## edge of those two and of no more. Stage 9's face change and stage
+	## 11's Laplacian lean on the lightest carried weight times the
+	## pool's pressure, a condition on the lightest gas and the densest
+	## liquid together, the pool's depth and the cells' fill: a pocket of
+	## a gas at 131 made in a resting pool of the fixture's mercury stops
+	## the twin in 6 of the review's 16 runs and steam's 629 in none, and
+	## from pools laid cold steam itself stops 1 of 24. No term of one
+	## substance states that condition, no test pins it (it would pin a
+	## stop), and it is the settling redesign's. Break: any other edge
+	## (at 130 the weight sum reaches 2^31 and the solve's division stops
+	## the twin; at 65 the store of inv_rho does), or hold the liquids
+	## alone.
 	var under := "Odd (id 9): density_q 130 is under 131 (a cell's inverse density and the pressure solve's weights)"
 	var rows: Array[Array] = [
 		[LIQUID, 131, ""], [LIQUID, 130, under], [POWDER, 131, ""], [POWDER, 130, under], [GAS, 131, ""], [GAS, 130, under], [SOLID, 130, ""],
@@ -369,18 +392,19 @@ static func _test_table_range_viscosity() -> Dictionary:
 	## particles and stage 11 asserts the sum is not negative
 	## (LiqViscosity.face_viscosity), where the twin stopped four times in
 	## the first substep on a liquid authored below 0. A liquid at
-	## viscosity_q -1 is refused by name and figure; at 0 and at the
-	## word's 2^31 - 1 it is taken (no term holds the explicit scheme's
-	## stability edge, 3 * FRAC_ONE = 3_145_728: past it the stage stays
-	## inside its words, LiquidTableRange's header); a powder and a gas at
-	## -1 are taken, since no stage reads a non-liquid's viscosity (ruling
-	## R6), and so is a solid. And -1 ppm authors the quantum -1 (it
-	## truncates toward zero from -1.048576). Break: admit a negative
-	## viscosity, or hold every phase to it.
+	## viscosity_q -1 is refused by name and figure; at 0 and at 3 *
+	## FRAC_ONE = 3_145_728 it is taken (what stands above that is the
+	## next term's, the scheme's stability edge:
+	## table_range_viscosity_at_the_stability_edge); a powder and a gas at
+	## -1 and at the word's 2^31 - 1 are taken, since no stage reads a
+	## non-liquid's viscosity (ruling R6), and so is a solid. And -1 ppm
+	## authors the quantum -1 (it truncates toward zero from -1.048576).
+	## Break: admit a negative viscosity, or hold every phase to it.
 	var negative := "Odd (id 9): viscosity_q -1 is negative (a liquid's viscosity sum)"
+	var top := (1 << 31) - 1
 	var rows: Array[Array] = [
-		[LIQUID, -1, negative], [LIQUID, 0, ""], [LIQUID, (1 << 31) - 1, ""], [LIQUID, 3 * FixedMath.FRAC_ONE + 1, ""],
-		[POWDER, -1, ""], [GAS, -1, ""], [SOLID, -1, ""],
+		[LIQUID, -1, negative], [LIQUID, 0, ""], [LIQUID, 3 * FixedMath.FRAC_ONE, ""],
+		[POWDER, -1, ""], [GAS, -1, ""], [SOLID, -1, ""], [POWDER, top, ""], [GAS, top, ""], [SOLID, top, ""],
 	]
 	var wrong := PackedStringArray()
 	for row in rows:
@@ -396,14 +420,162 @@ static func _test_table_range_viscosity() -> Dictionary:
 	return H.result("table_range_viscosity", ok, msg)
 
 
+static func _thick_pool(viscosity_q: int, height: int, pockets: Array[int], laying: int) -> Array[int]:
+	## The pool of the source review's probe of stage 11 (the safety
+	## item's fix round 1, f14): Thick (id 9), a liquid of water's density
+	## and heat capacity and of the given viscosity_q, six wide in a walled
+	## box 8 by `height`, the rows 3 to height - 2, eight particles of
+	## FRAC_ONE / 8 a cell at the positions the laying gives, the cells of
+	## `pockets` holding packed steam as bubbles in its place; the twin set
+	## up on that table by setup, 120 substeps. [the table's fault as 0 or
+	## 1, the particles laid, the live count at the end, the errors logged,
+	## the largest face a substep left]; a twin that refused the table
+	## runs nothing and reads [1, 0, 0, the errors logged, 0].
+	var p := L.props()
+	var thick := p.add_ppm("Thick", LIQUID, 1_000_000, 1_000_000, 600_000, 1_000_000, Color.WHITE, 1_000_000, 300_000)
+	p.viscosity_q[thick] = viscosity_q
+	var counter := ErrorCounter.new()
+	OS.add_logger(counter)
+	var twin := LiquidTwinSolver.new()
+	twin.setup(8, height, p, 7)
+	if twin.state == null:
+		OS.remove_logger(counter)
+		return [1, 0, 0, counter.count(), 0]
+	var s := twin.state
+	var mask := PackedInt32Array()
+	mask.resize(8 * height)
+	for c in range(8 * height):
+		var x := c % 8
+		var y := c / 8
+		mask[c] = 1 if x == 0 or x == 7 or y == 0 or y == height - 1 else 0
+	twin.set_obstacles(mask)
+	var n := 0
+	for y in range(3, height - 1):
+		for x in range(1, 7):
+			var steam := pockets.has(y * 8 + x)
+			for _k in range(8):
+				var px := x * FixedMath.POS_ONE + 4000 + ((n + laying * 31) * 7919) % 57_000
+				var py := y * FixedMath.POS_ONE + 4000 + ((n + laying * 17) * 104_729) % 57_000
+				L.add(s, px, py, 0, 0, H.STEAM if steam else thick, LiquidConstants.KIND_GAS if steam else LiquidConstants.KIND_LIQUID,
+					FixedMath.FRAC_ONE / 8, 0)
+				n += 1
+	var largest := 0
+	for k in range(120):
+		twin.run_substeps(k, 1)
+		for f in s.u:
+			largest = maxi(largest, absi(f))
+		for f in s.v:
+			largest = maxi(largest, absi(f))
+	OS.remove_logger(counter)
+	return [0 if twin.table_fault() == "" else 1, n, s.live, counter.count(), largest]
+
+
+static func _contrary_face(viscosity_q: int) -> int:
+	## Stage 11 on its scheme's most contrary mode: a 4x3 typed state,
+	## the two interior cells 5 and 6 FLUID and full of a liquid of the
+	## given viscosity_q (stage 2's sums as it writes them: cell_visc the
+	## two words of 2^20 * viscosity_q and cell_visc_w 2^20, so the
+	## face's viscosity is viscosity_q itself), the one kept face u(2, 1)
+	## = 7 at 100_000_000 and its four neighbours u 6, u 8, u 2 and u 12
+	## at -100_000_000 (wall-sided faces, read as words whatever their
+	## keeping); the face after LiqViscosity.run.
+	var s := L.typed_state(4, 3)
+	for cell: int in [5, 6]:
+		s.type[cell] = LiquidConstants.TYPE_FLUID
+		var words := LiquidMath.from_i64(FixedMath.FRAC_ONE * viscosity_q)
+		s.cell_visc_hi[cell] = words[0]
+		s.cell_visc_lo[cell] = words[1]
+		s.cell_visc_w[cell] = FixedMath.FRAC_ONE
+	s.u[7] = 100_000_000
+	for face: int in [6, 8, 2, 12]:
+		s.u[face] = -100_000_000
+	LiqViscosity.run(s)
+	return s.u[7]
+
+
+static func _test_table_range_viscosity_at_the_stability_edge() -> Dictionary:
+	## A liquid's viscosity is at most the explicit scheme's stability
+	## edge (ruling R152 of 2026-11-12): LiquidTableRange.VISCOSITY_MAX_Q
+	## = 3 * FRAC_ONE = 3_145_728. Stage 11 adds div_oriented(visc_face *
+	## laplacian, 12 * 2^20) to a face, so the coefficient a substep is
+	## visc_face / 12_582_912 and the edge is a quarter of the stage's
+	## divisor (LiqViscosity.RATE_DEN), where the five-point scheme stops
+	## being a mean. The edge itself is carried, read on the stage
+	## (_contrary_face: the one kept face of a 4x3 state at 100_000_000
+	## among four neighbours at -100_000_000, the scheme's most contrary
+	## mode, the Laplacian -800_000_000): at 3_145_728 the quotient is
+	## -200_000_000 exactly and the face turns over to -100_000_000, its
+	## own size; a quantum under the edge it shrinks (3_145_727 *
+	## 800_000_000 / 12_582_912 = 199_999_936.4, the face -99_999_936)
+	## and a quantum past it it grows (3_145_729 * 800_000_000 /
+	## 12_582_912 = 200_000_063.6, the face -100_000_063). So a liquid at
+	## 3_145_728 is taken (3_000_000 ppm is that quantum) and at
+	## 3_145_729 refused by name and figure (3_000_001 ppm), as it is at
+	## the word's 2^31 - 1; a powder, a gas and a solid past the edge are
+	## not held (no stage reads their viscosity). And at the edge the
+	## twin runs: the source review's pools with a steam pocket
+	## (_thick_pool: six wide and six rows deep in a box 8 by 10 with one
+	## pocket, 288 particles; ten rows deep in a box 8 by 14 with two,
+	## 480), 120 substeps of each, log nothing and keep every particle,
+	## where the same two pools stop in their fifth substep at 700 *
+	## FRAC_ONE (seen by hand; a stop is not pinned). What the term keeps
+	## out is the stage's own quotient past its word, and the
+	## arithmetic's own figure for that is 12 * FRAC_ONE, not this edge:
+	## at 12 * FRAC_ONE the quotient is the Laplacian, a word at the
+	## Laplacian's largest (12_582_912 * (2^31 - 1) / 12_582_912), and a
+	## quantum past it is not (2^31 - 1 + 170 = 2_147_483_817); at 700 *
+	## FRAC_ONE it holds to a Laplacian of 36_814_005 (2_147_483_625) and
+	## is passed from 36_814_006 (2_147_483_683). Between 3 and 12 the
+	## words hold and the scheme does not. Break: any other edge, refuse
+	## the edge itself (>=), hold another phase to it, or ask the term
+	## before the heat capacity's or behind the mass's
+	## (table_range_names_the_first_fault holds its place).
+	var one := FixedMath.FRAC_ONE
+	var edge := 3 * one
+	var den := LiqViscosity.RATE_DEN
+	var top := (1 << 31) - 1
+	var past := "Odd (id 9): viscosity_q 3145729 is past 3145728 (the stability edge of the explicit viscosity, 3 * FRAC_ONE)"
+	var rows: Array[Array] = [
+		[LIQUID, edge, ""], [LIQUID, edge + 1, past],
+		[LIQUID, top, "Odd (id 9): viscosity_q 2147483647 is past 3145728 (the stability edge of the explicit viscosity, 3 * FRAC_ONE)"],
+		[POWDER, edge + 1, ""], [GAS, edge + 1, ""], [SOLID, edge + 1, ""],
+	]
+	var wrong := PackedStringArray()
+	for row in rows:
+		var got := LiquidTableRange.fault(_with_all(int(row[0]), 1_048_576, int(row[1]), 1_048_576))
+		if got != String(row[2]):
+			wrong.append("phase %d at viscosity_q %d: expected `%s`, got `%s`" % [int(row[0]), int(row[1]), String(row[2]), got])
+	var by_ppm := []
+	for ppm: int in [3_000_000, 3_000_001]:
+		var p := L.props()
+		p.add_ppm("Odd", LIQUID, 1_000_000, 1_000_000, 300_000, 1_000_000, Color.WHITE, 1_000_000, ppm)
+		by_ppm.append([p.viscosity_q[9], LiquidTableRange.fault(p)])
+	var mode: Array[int] = [_contrary_face(edge - 1), _contrary_face(edge), _contrary_face(edge + 1)]
+	var quotients: Array[int] = [(12 * one * top) / den, ((12 * one + 1) * top) / den, (700 * one * 36_814_005) / den,
+		(700 * one * 36_814_006) / den]
+	var ran := [_thick_pool(edge, 10, [59], 0), _thick_pool(edge, 14, [91, 85], 3)]
+	var kept: Array = []
+	for row: Array in ran:
+		kept.append([row[0], row[1], row[2], row[3], 1 if int(row[4]) > 0 else 0])
+	var ok := (LiquidTableRange.VISCOSITY_MAX_Q == 3_145_728 and den == 12_582_912 and 4 * LiquidTableRange.VISCOSITY_MAX_Q == den
+		and wrong.is_empty() and by_ppm == [[3_145_728, ""], [3_145_729, past]] and mode == [-99_999_936, -100_000_000, -100_000_063]
+		and quotients == [top, 2_147_483_817, 2_147_483_625, 2_147_483_683] and kept == [[0, 288, 288, 0, 1], [0, 480, 480, 0, 1]])
+	var msg := "expected VISCOSITY_MAX_Q 3145728, a quarter of the stage's divisor 12582912, the %d rows [phase, viscosity_q, fault] as written, 3000000 and 3000001 ppm as the quanta 3145728 taken and 3145729 refused, the contrary face after the stage [-99999936, -100000000, -100000063] a quantum under the edge, at it and a quantum past it, the stage's quotient [2147483647, 2147483817, 2147483625, 2147483683] at 12 FRAC_ONE, a quantum past it and at 700 FRAC_ONE on each side of a word, and the twin at the edge [fault, laid, live, errors, a face moved] = [[0, 288, 288, 0, 1], [0, 480, 480, 0, 1]]; got %d and %d, %d wrong: %s; by ppm %s; mode %s; quotients %s; ran %s (the last figure the largest face)" % [
+		rows.size(), LiquidTableRange.VISCOSITY_MAX_Q, den, wrong.size(), "; ".join(wrong), str(by_ppm), str(mode), str(quotients), str(ran)]
+	return H.result("table_range_viscosity_at_the_stability_edge", ok, msg)
+
+
 static func _test_table_range_names_the_first_fault() -> Dictionary:
 	## The terms are asked in the header's order and the first fault of a
 	## substance is the one named (the tests' review of the safety item,
 	## Minor 5): a row with two faults for each pair of neighbouring
 	## terms. The order: the three stored words (density, viscosity, heat
 	## capacity), then for a carried substance the density above 0, the
-	## density at the stages' edge, the heat capacity not negative, a
-	## liquid's viscosity not negative, the mass at the bound, the product.
+	## density at its edge, the heat capacity not negative, a
+	## liquid's viscosity not negative, a liquid's viscosity at most the
+	## stability edge (ruling R152; the two viscosity terms cannot fail
+	## together, so the edge's place is held against the term before the
+	## pair and the term behind it), the mass at the bound, the product.
 	##   density and viscosity past a word           the density's word
 	##   viscosity and heat capacity past a word     the viscosity's word
 	##   heat capacity past a word, density 0        the heat capacity's word
@@ -411,6 +583,8 @@ static func _test_table_range_names_the_first_fault() -> Dictionary:
 	##   density 130, heat capacity -1               the density's edge
 	##   heat capacity -1, viscosity -1              the heat capacity
 	##   viscosity -1, density 67_108_864            the viscosity
+	##   heat capacity -1, viscosity 3_145_729       the heat capacity
+	##   viscosity 3_145_729, density 67_108_864     the viscosity's edge
 	##   density 67_108_864, heat capacity 65_536    the mass (the product
 	##                                               is 2^42, refused too)
 	## Break: ask any two neighbouring terms the other way round.
@@ -423,6 +597,8 @@ static func _test_table_range_names_the_first_fault() -> Dictionary:
 		[130, 314_572, -1, "Odd (id 9): density_q 130 is under 131 (a cell's inverse density and the pressure solve's weights)"],
 		[1_048_576, -1, -1, "Odd (id 9): heat_capacity_q -1 is negative"],
 		[67_108_864, -1, 62_914, "Odd (id 9): viscosity_q -1 is negative (a liquid's viscosity sum)"],
+		[1_048_576, 3_145_729, -1, "Odd (id 9): heat_capacity_q -1 is negative"],
+		[67_108_864, 3_145_729, 62_914, "Odd (id 9): viscosity_q 3145729 is past 3145728 (the stability edge of the explicit viscosity, 3 * FRAC_ONE)"],
 		[67_108_864, 314_572, 65_536, "Odd (id 9): a portion at the bound, 33554432 quanta, weighs 2147483648 at density_q 67108864, past a signed word (a cell's mass)"],
 	]
 	var wrong := PackedStringArray()

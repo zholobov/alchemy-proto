@@ -216,6 +216,7 @@ static func run_tests() -> Array:
 		_test_liquids_device_seam(),
 		_test_no_tolerances_in_cell_tests(),
 		_test_integer_division_off_no_warning_ignore(),
+		_test_spawn_no_limit_named_by_no_source(),
 	]
 
 
@@ -1235,6 +1236,43 @@ static func _test_no_tolerances_in_cell_tests() -> Dictionary:
 	var msg := "expected no finding in %d scanned suites (test_cell_props.gd among them), the fixtures rejected (%s) and the message fixture passed (%s); got %d finding(s): %s" % [
 		scanned.size(), str(rejects), str(passes), found.size(), "; ".join(found)]
 	return H.result("guard_no_tolerances_in_cell_tests", ok, msg)
+
+
+static func _test_spawn_no_limit_named_by_no_source() -> Dictionary:
+	## LiqSpawn.NO_LIMIT, the limit that is none, stands in no code line
+	## under src but its own definition (rulings R137, R149 and R152 of the
+	## liquids plan's ledger; the tests' re-review of the safety item's
+	## fix round, Minor 1): the whole expansion of a request list is asked
+	## for by that name by the tests that hold the law, and a source that
+	## named it would form a request of very many cells whole. The limit
+	## is a required parameter, so no call can leave it out; this line
+	## holds that none passes the one value that undoes it
+	## (stage_spawn.gd's header says no source does). Every .gd file of
+	## res://src and of every directory under it is read, a line's code
+	## alone (comments and string literals removed): the one finding is
+	## `const NO_LIMIT := -1` in stage_spawn.gd. The scanner proves itself:
+	## a call that names it through the class and a bare use are found, a
+	## comment that names it is not. What a guard of a name cannot see: a
+	## negative literal passed in its place (expand takes any limit below
+	## 0 as none); the name is what a caller that means it writes. Break:
+	## ask for the whole expansion in a source.
+	var patterns: PackedStringArray = ["\\bNO_LIMIT\\b"]
+	var found := PackedStringArray()
+	var scanned := 0
+	for dir in dirs_under("res://src/"):
+		var here := scan_dir(dir, "", PackedStringArray(), patterns, dir)
+		var here_found: PackedStringArray = here["found"]
+		var here_scanned: PackedStringArray = here["scanned"]
+		found.append_array(here_found)
+		scanned += here_scanned.size()
+	var defined := (found.size() == 1 and found[0].begins_with("res://src/liquids/twin/stage_spawn.gd:")
+		and found[0].ends_with("`const NO_LIMIT := -1`"))
+	var rejects := findings("\tvar all := LiqSpawn.expand(spawns, LiqSpawn.NO_LIMIT)\n\tvar limit := NO_LIMIT\n", patterns, "fixture").size()
+	var passes := findings("## the whole expansion, NO_LIMIT, is the tests'\n\tvar limit := s.free_slots()\n", patterns, "fixture").size()
+	var ok := defined and rejects == 2 and passes == 0 and scanned > 20
+	var msg := "expected NO_LIMIT in one code line of the %d sources under res://src, its definition in stage_spawn.gd, the two fixture lines that name it found and the comment passed; got %d finding(s): %s; fixture %d and %d" % [
+		scanned, found.size(), "; ".join(found), rejects, passes]
+	return H.result("guard_spawn_no_limit_named_by_no_source", ok, msg)
 
 
 static func _test_integer_division_off_no_warning_ignore() -> Dictionary:
