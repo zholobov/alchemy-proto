@@ -19,6 +19,7 @@ static func run_tests() -> Array:
 	return [
 		_test_rule_terms(),
 		_test_rest_by_event(),
+		_test_rest_ends_at_a_failed_read(),
 	]
 
 
@@ -173,3 +174,69 @@ static func _test_rest_by_event() -> Dictionary:
 	var ok := got == expected
 	var msg := "expected rested after each event of the ten lines = %s; got %s" % [str(expected), str(got)]
 	return H.result("apply_rest_by_event", ok, msg)
+
+
+static func _test_rest_ends_at_a_failed_read() -> Dictionary:
+	## A read the device failed ends the rest and confirms nothing (ruling
+	## R140 of 2026-11-12; the re-review of Task 21b's fix round, its
+	## second observation). The words of such a read are never handed to
+	## words_read: the solver is lost and tells the rest so (lost). By
+	## event, `rested` after it:
+	##   1. a rest that holds, then lost: false, and an apply that hands
+	##      nothing is not skipped (skips false);
+	##   2. the words then read as they stood, asleep, no wake, no fault,
+	##      40 run: false still. No candidate is left for a later read to
+	##      confirm: the solver runs nothing until a state goes up, and
+	##      what the device then holds is another state;
+	##   3. a candidate (the words read at 40, an apply dispatched), then
+	##      lost before the read that would have taken the rest, then that
+	##      read: false. This is the apply a fault halted whose fault the
+	##      failed read would have brought: as zeros the read said "no
+	##      fault" at a count of 0;
+	##   4. lost, then an apply dispatched at once, then the words read:
+	##      false, the count the apply was noted at being no longer the
+	##      device's (a read must stand between the loss and the apply);
+	##   5. lost, the words read, an apply dispatched, the words read:
+	##      true, the rest taken anew as any rest is.
+	## And what the zeros of a failed read would say, were they handed on:
+	## a rest whose apply was noted at a count of 0 (a pool no substep ran
+	## on yet) reads them as its fixed point (true). The solver hands no
+	## such read on; the line is here to say why. Break: keep the rest
+	## through the loss, or keep the candidate (the read behind the loss
+	## rests the pool on an apply that never ran).
+	var got: Array[bool] = []
+	var none: Array[Dictionary] = []
+	var rest := _rested()
+	rest.lost()
+	got.append_array([rest.rested, rest.skips(LiquidEdits.new(), none)])
+	rest.words_read(_words(0, 0, 40))
+	got.append(rest.rested)
+	rest = LiquidApplyRest.new()
+	rest.words_read(_words(0, 0, 40))
+	rest.applied()
+	rest.lost()
+	rest.words_read(_words(0, 0, 40))
+	got.append(rest.rested)
+	rest = _rested()
+	rest.lost()
+	rest.applied()
+	rest.words_read(_words(0, 0, 40))
+	got.append(rest.rested)
+	rest = _rested()
+	rest.lost()
+	rest.words_read(_words(0, 0, 40))
+	rest.applied()
+	rest.words_read(_words(0, 0, 40))
+	got.append(rest.rested)
+	var zeros := PackedInt32Array()
+	zeros.resize(LiquidSubstepDriver.WORDS)
+	rest = LiquidApplyRest.new()
+	rest.words_read(_words(0, 0, 0))
+	rest.applied()
+	rest.words_read(zeros)
+	got.append(rest.rested)
+	var expected: Array[bool] = [false, false, false, false, false, true, true]
+	var ok := got == expected
+	var msg := "expected rested (and skips, second) after each event of the five lines and after a read of zeros at a count of 0 = %s; got %s" % [
+		str(expected), str(got)]
+	return H.result("apply_rest_ends_at_a_failed_read", ok, msg)

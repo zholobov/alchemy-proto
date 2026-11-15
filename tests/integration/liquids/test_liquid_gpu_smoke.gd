@@ -86,9 +86,13 @@ extends RefCounted
 ##    and a missing device each give no shader and one error.
 ## 11. A read that fails. A buffer of a set-up solver is freed behind its
 ##    back: download_state hands out no state, state_hash answers 0 and
-##    save an empty save, the solver names the buffer it could not read,
-##    and nothing stops on a script error (a state with an empty array
-##    would stop the hash's fold).
+##    save an empty save, the solver names the method that read and the
+##    buffer it could not read (the device returned no word of it: the
+##    frame's check of a read, ruling R140 of 2026-11-12, by which the
+##    solver is lost from that read on; test_liquid_lost_read.gd holds a
+##    read that comes back whole and is not the device's answer), and
+##    nothing stops on a script error (a state with an empty array would
+##    stop the hash's fold).
 ## 12. A state out of the stages' range (plan Task 20; the review of Task
 ##    18's M1). The round trip's own fixture is one: every word of a
 ##    pattern state is a hash draw, so its particles lie outside the grid.
@@ -482,7 +486,7 @@ static func _failed_read_is_loud(s: LiquidState, props: CellProps, counter: Erro
 	stops = counter.script_errors() - stops
 	var named := false
 	for line in said:
-		named = named or (line.begins_with("LiquidGpuSolver: reading") and line.contains(" of p "))
+		named = named or (line.begins_with("LiquidGpuSolver.download_state: the read of") and line.contains(" of `p` returned 0 words"))
 	broken.cleanup()
 	if state == null and folded == 0 and saved.is_empty() and named and stops == 0:
 		return "ok"

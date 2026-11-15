@@ -38,6 +38,8 @@ static func run_tests() -> Array:
 		_test_hold_rule(),
 		_test_hold_hands_back_and_takes(),
 		_test_hold_marks_by_event(),
+		_test_hold_holds_nothing_behind_a_failed_read(),
+		_test_seal_enters_no_readback(),
 		_test_compare_readbacks_first_difference(),
 	]
 
@@ -83,11 +85,13 @@ static func _test_layout_places() -> Dictionary:
 	## the buffer is 508 words. At the sandbox's 96 by 72: 6912 cells,
 	## 27_648 slots: 32 + 15 * 27_648 + 2 * 6912 + 6 * 6912 + 11 * 6912 =
 	## 32 + 414_720 + 13_824 + 41_472 + 76_032 = 546_080 words read,
-	## 2_184_320 bytes, and 72 more words of scratch. The header's nine
-	## named words are distinct and under RB_DRIVER, 16, and the driver's
-	## eight end inside the header. Break: let a two-word column take one
-	## region (the energy's high words land in the next column), or read
-	## the rows' scratch with the rest.
+	## 2_184_320 bytes, and 72 more words of scratch. The header's ten
+	## named words are distinct and under RB_DRIVER, 16, the word of the
+	## seal among them (RB_NONCE, 9: ruling R140 of 2026-11-12; the read's
+	## size is as it was), and the driver's eight end inside the header.
+	## Break: let a two-word column take one region (the energy's high
+	## words land in the next column), or read the rows' scratch with the
+	## rest.
 	var cells := 6
 	var got: Array[int] = [B.slots_of(cells), B.list_room(cells), B.slot_base(cells, B.RB_SLOT_SUBSTANCE), B.slot_base(cells, B.RB_SLOT_KIND),
 		B.slot_base(cells, B.RB_SLOT_COUNT), B.slot_base(cells, B.RB_SLOT_AMOUNT), B.slot_base(cells, B.RB_SLOT_ENERGY),
@@ -97,15 +101,15 @@ static func _test_layout_places() -> Dictionary:
 		B.overflow_base(cells), B.read_words(cells), B.row_base(cells), B.buffer_words(3, 2), B.read_words(96 * 72), B.buffer_words(96, 72)]
 	var expected: Array[int] = [24, 6, 32, 56, 80, 104, 152, 200, 248, 296, 344, 392, 404, 410, 416, 428, 440, 506, 506, 508, 546_080, 546_152]
 	var head: Array[int] = [B.RB_LIVE, B.RB_CHANGED, B.RB_SPIGOT_SUBSTANCE, B.RB_SPIGOT_AMOUNT, B.RB_SPIGOT_ENERGY, B.RB_SPAWNS_TAKEN,
-		B.RB_OVERFLOW_COUNT, B.RB_ESCAPED_COUNT, B.RB_WHOLE]
+		B.RB_OVERFLOW_COUNT, B.RB_ESCAPED_COUNT, B.RB_WHOLE, B.RB_NONCE]
 	var distinct := {}
 	for word in head:
 		distinct[word] = true
 	var last: int = head.max()
-	var ok := (got == expected and distinct.size() == 9 and last < B.RB_DRIVER and B.RB_DRIVER + LiquidSubstepDriver.WORDS <= B.RB_HEADER_WORDS
+	var ok := (got == expected and distinct.size() == 10 and last < B.RB_DRIVER and B.RB_DRIVER + LiquidSubstepDriver.WORDS <= B.RB_HEADER_WORDS
 		and B.RB_HEADER_WORDS == 32 and B.RB_SLOT_REGIONS == 15 and B.RB_ESCAPED_REGIONS == 6 and B.RB_OVERFLOW_WORDS == 11
 		and B.RB_NONE == I32_MAX and B.read_words(96 * 72) * B.WORD_BYTES == 2_184_320)
-	var msg := "expected [slots, list room, the nine slot columns, vel_x, the escaped list's four columns, the overflow list, the words read, the rows' scratch, the buffer's words of a 3x2 grid; the words read and the buffer's words at 96x72] = %s, nine distinct header words under the driver's 16 and the driver's eight inside the header's 32; got %s, header words %s" % [
+	var msg := "expected [slots, list room, the nine slot columns, vel_x, the escaped list's four columns, the overflow list, the words read, the rows' scratch, the buffer's words of a 3x2 grid; the words read and the buffer's words at 96x72] = %s, ten distinct header words under the driver's 16 and the driver's eight inside the header's 32; got %s, header words %s" % [
 		str(expected), str(got), str(head)]
 	return H.result("readback_layout_places", ok, msg)
 
@@ -680,6 +684,90 @@ static func _test_hold_marks_by_event() -> Dictionary:
 	var msg := "expected [edited, recorded, spawns taken, held, mark, built] = %s after uploaded, recorded, applied(true, 5), applied(false, 0) after it, applied(false, 0) alone, read_held(9, 4) after recorded and loaded(7), and holds() false while the call stands recorded and true after the read that held, which hands back the count read; got %s, %s" % [
 		str(expected), str(got), str(held_again)]
 	return H.result("readback_hold_marks_by_event", ok, msg)
+
+
+static func _test_hold_holds_nothing_behind_a_failed_read() -> Dictionary:
+	## A read the device failed leaves no readback held (ruling R140 of
+	## 2026-11-12: nothing a failed read brought is held, and nothing held
+	## before it is handed back behind it). A hold that has taken a
+	## readback at 40 substeps run with 3 spawn entries, on a driver known
+	## asleep, not woken, the spigot off: holds() is true and
+	## holds_after_read at the mark is true. lost(): both are false, the
+	## readback is no longer held, and the marks that are not the held
+	## readback stay, [edited, recorded, spawns taken, held, mark, built] =
+	## [0, 0, 3, 0, 40, 1] (the solver runs nothing until a state goes up,
+	## which marks an edit, or a load, which drops everything). A hold with
+	## a call recorded and an edit marked keeps both through the loss: [1,
+	## 1, 3, 0, 40, 1]. And the hold takes a readback again as it always
+	## did: take(r, 52) holds it, counted, [0, 0, 5, 1, 52, 2]. Break: keep
+	## the readback through the loss (a solver that knows the pool asleep
+	## hands it back with no read, behind a device it could not read).
+	var asleep := _driver(true, true, false, false)
+	var r := BridgeReadback.new()
+	r.spawns_taken = 3
+	var hold := LiquidReadbackHold.new()
+	hold.take(r, 40)
+	var before: Array[bool] = [hold.holds(asleep), hold.holds_after_read(asleep, 40)]
+	hold.lost()
+	var after: Array[bool] = [hold.holds(asleep), hold.holds_after_read(asleep, 40)]
+	var marks := _marks(hold)
+	var marked := LiquidReadbackHold.new()
+	marked.take(r, 40)
+	marked.recorded()
+	marked.uploaded()
+	marked.lost()
+	var kept := _marks(marked)
+	var next := BridgeReadback.new()
+	next.spawns_taken = 5
+	hold.take(next, 52)
+	var again := _marks(hold)
+	var ok := (before == [true, true] and after == [false, false] and marks == [0, 0, 3, 0, 40, 1] and kept == [1, 1, 3, 0, 40, 1]
+		and again == [0, 0, 5, 1, 52, 2] and hold.holds(asleep))
+	var msg := "expected [holds, holds_after_read] = [true, true] before the loss and [false, false] after it, the marks [edited, recorded, spawns taken, held, mark, built] = [0, 0, 3, 0, 40, 1] after it, [1, 1, 3, 0, 40, 1] for a hold with a call recorded and an edit marked, and [0, 0, 5, 1, 52, 2] with holds() true after the next take; got %s, %s, %s, %s, %s" % [
+		str(before), str(after), str(marks), str(kept), str(again)]
+	return H.result("readback_hold_holds_nothing_behind_a_failed_read", ok, msg)
+
+
+static func _test_seal_enters_no_readback() -> Dictionary:
+	## The seal's word is the frame's alone (ruling R140; constraint: it
+	## enters no BridgeReadback), and the count of spawn entries taken is
+	## read through the word a halted apply leaves. The buffer of the case
+	## two_solute_ids packed by the device's road (LiquidReadbackPack.run)
+	## with the word 5 stamped and again with 6: the header's word RB_NONCE
+	## is 5 and then 6, every other word of the two buffers is the same,
+	## and the two unpack to readbacks equal in every field
+	## (LiquidParity.compare_readbacks): no field of BridgeReadback holds
+	## the word. And LiquidReadbackLayout.taken_of, the count a word of
+	## RB_SPAWNS_TAKEN stands for: 0 is 0, 5 is 5, and RB_NOT_TAKEN, -1,
+	## the word an apply that hands spawn entries writes before its
+	## dispatches and that stands when a fault halted it, is 0: that apply
+	## took none; spawns_taken reads it off the bytes, and unpack hands it
+	## on (the buffer with -1 laid in the word unpacks to a count of 0,
+	## with 4 laid to 4). Break: read the stamp into a field (the two
+	## readbacks differ), or hand the word on as a count (the bridge is
+	## told -1 entries were taken).
+	var first := LiquidReadbackPack.run(_case("two_solute_ids"), PackedInt32Array(DRIVER), 2, 4096, false, 5)
+	var second := LiquidReadbackPack.run(_case("two_solute_ids"), PackedInt32Array(DRIVER), 2, 4096, false, 6)
+	var stamps: Array[int] = [first[B.RB_NONCE], second[B.RB_NONCE]]
+	var differing := 0
+	for at in range(first.size()):
+		if first[at] != second[at]:
+			differing += 1
+	var s := _case("two_solute_ids")
+	var capacity := LiquidState.capacity_of(s.width, s.height)
+	var unpacked := LiquidParity.compare_readbacks(B.unpack(first.to_byte_array(), s.width, s.height, capacity),
+		B.unpack(second.to_byte_array(), s.width, s.height, capacity))
+	var counts: Array[int] = [B.taken_of(0), B.taken_of(5), B.taken_of(B.RB_NOT_TAKEN), B.RB_NOT_TAKEN]
+	var halted := first.duplicate()
+	halted[B.RB_SPAWNS_TAKEN] = B.RB_NOT_TAKEN
+	var ran := first.duplicate()
+	ran[B.RB_SPAWNS_TAKEN] = 4
+	var read: Array[int] = [B.spawns_taken(halted.to_byte_array()), B.unpack(halted.to_byte_array(), s.width, s.height, capacity).spawns_taken,
+		B.spawns_taken(ran.to_byte_array()), B.unpack(ran.to_byte_array(), s.width, s.height, capacity).spawns_taken]
+	var ok := stamps == [5, 6] and differing == 1 and unpacked == "equal" and counts == [0, 5, 0, -1] and read == [0, 0, 4, 4]
+	var msg := "expected the stamps [5, 6] in the header's word RB_NONCE, one word differing between the two buffers, the two unpacked readbacks equal, taken_of of 0, 5 and RB_NOT_TAKEN = [0, 5, 0] with RB_NOT_TAKEN -1, and [spawns_taken, unpack's count] of a buffer a halted apply left and of one with 4 = [0, 0, 4, 4]; got %s, %d, %s, %s, %s" % [
+		str(stamps), differing, unpacked, str(counts), str(read)]
+	return H.result("readback_seal_enters_no_readback", ok, msg)
 
 
 static func _test_compare_readbacks_first_difference() -> Dictionary:

@@ -60,11 +60,13 @@ const KINDS := LiquidState.MERGE_KINDS
 const SLOTS := LiquidConstants.MERGE_SLOTS
 
 
-static func run(s: LiquidState, driver: PackedInt32Array, spawns_taken: int, covered: int, backwards: bool = false) -> PackedInt32Array:
+static func run(s: LiquidState, driver: PackedInt32Array, spawns_taken: int, covered: int, backwards: bool = false, nonce: int = 0) -> PackedInt32Array:
 	## The readback buffer's words after the boundary's dispatches on the
 	## state s, whose particle dispatches cover `covered` slots, with the
 	## driver's eight words and the count of spawn entries the last apply
-	## took as the device holds them; s is left as the device's state is.
+	## took as the device holds them, and with the word the build's push
+	## blocks carry, `nonce`, stamped in the header (RB_NONCE: the seal;
+	## ruling R140); s is left as the device's state is.
 	## Within a dispatch the invocations run in index order, or from the
 	## last to the first when `backwards` is set: a dispatch's result does
 	## not depend on the order its invocations run in (exact S1), which
@@ -89,7 +91,7 @@ static func run(s: LiquidState, driver: PackedInt32Array, spawns_taken: int, cov
 	for y in _order(s.height, backwards):
 		_count_row(s, rb, y)
 	for y in _order(s.height, backwards):
-		_write_row(s, rb, driver, y, covered)
+		_write_row(s, rb, driver, y, covered, nonce)
 	return rb
 
 
@@ -363,14 +365,15 @@ static func _is_whole(s: LiquidState, rb: PackedInt32Array, covered: int) -> boo
 	return s.live <= covered and escaped <= B.list_room(cells) and rb[B.RB_OVERFLOW_COUNT] <= B.list_room(cells)
 
 
-static func _write_row(s: LiquidState, rb: PackedInt32Array, driver: PackedInt32Array, y: int, covered: int) -> void:
-	## Part 1, one invocation a row: the first row writes the header; and
+static func _write_row(s: LiquidState, rb: PackedInt32Array, driver: PackedInt32Array, y: int, covered: int, nonce: int) -> void:
+	## Part 1, one invocation a row: the first row writes the header, with
+	## the word the build's push blocks carry (`nonce`); and
 	## when the readback is whole, the row's escaped entries are written
 	## from the place the rows above leave, cell ascending then substance
 	## ascending, and the sums it copied cleared.
 	var whole := _is_whole(s, rb, covered)
 	if y == 0:
-		_head(s, rb, driver, whole)
+		_head(s, rb, driver, whole, nonce)
 	if not whole:
 		return
 	var cells := s.cell_count
@@ -393,10 +396,11 @@ static func _write_row(s: LiquidState, rb: PackedInt32Array, driver: PackedInt32
 			n += 1
 
 
-static func _head(s: LiquidState, rb: PackedInt32Array, driver: PackedInt32Array, whole: bool) -> void:
-	## The header's words, the first row's to write, and the spigot sums
-	## cleared when the readback is whole. The count of spawn entries
-	## taken is left as it stands.
+static func _head(s: LiquidState, rb: PackedInt32Array, driver: PackedInt32Array, whole: bool, nonce: int) -> void:
+	## The header's words, the first row's to write, the word chosen for
+	## the build among them (build_nonce), and the spigot sums cleared when
+	## the readback is whole. The count of spawn entries taken is left as
+	## it stands.
 	var cells := s.cell_count
 	var escaped := 0
 	for y in range(s.height):
@@ -408,6 +412,7 @@ static func _head(s: LiquidState, rb: PackedInt32Array, driver: PackedInt32Array
 	rb[B.RB_SPIGOT_ENERGY] = s.spigot_energy
 	rb[B.RB_ESCAPED_COUNT] = escaped
 	rb[B.RB_WHOLE] = 1 if whole else 0
+	rb[B.RB_NONCE] = nonce
 	for k in range(LiquidSubstepDriver.WORDS):
 		rb[B.RB_DRIVER + k] = driver[k]
 	if whole:

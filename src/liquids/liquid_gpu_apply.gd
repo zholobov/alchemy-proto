@@ -32,7 +32,9 @@ extends RefCounted
 ##      is refused whatever the pool holds, so it is not formed, and the
 ##      entries' count stands for the whole list wherever it is read: a
 ##      cover is held to the capacity and the hold asks only whether any
-##      was handed) and the first batch of the edits;
+##      was handed), with them, when any was handed, the word that says
+##      no entry of this list was taken yet (the count's word, below),
+##      and the first batch of the edits;
 ##   4. the dispatches, submitted once and not waited for: the opening
 ##      check; with edits, the cell lists and the edits' stage, once a
 ##      batch (a second batch is written behind a submit, the frame's gate
@@ -61,7 +63,23 @@ extends RefCounted
 ## since its last read, which reports and clears a fault a call left; the
 ## fault an apply's own opening check makes (the solver's count below the
 ## device's) halts every stage of that apply and is reported at the next
-## read, as a call's is.
+## read, as a call's is (the driver is told of the check and of the count
+## it was sized by: LiquidSubstepDriver.opening_recorded, for the error's
+## line).
+##
+## The count's word (ruling R140 of 2026-11-12). The spawn stage stores
+## how many entries it took in the readback buffer's header
+## (LiquidReadbackLayout.RB_SPAWNS_TAKEN), and the bridge reads the count
+## at the next build to hand the refused tail again. An apply that a
+## fault halted never ran that stage, and the word then held the count of
+## the apply before, of another list: the bridge would have cut this
+## list's waiting rows by it. So an apply that hands entries writes
+## LiquidReadbackLayout.RB_NOT_TAKEN there with them, a word no count is:
+## the stage stores its count over it, and when it stands at the next
+## read the apply ran not at all and is read as having taken none
+## (LiquidReadbackLayout.spawns_taken), which is what it took. An apply
+## that hands no entry writes nothing there: the bridge keeps no row of
+## it to cut.
 ##
 ## The marks. An apply that was dispatched leaves the verdict unknown to
 ## the CPU (its merge or its split may have woken the device:
@@ -141,10 +159,13 @@ func run(edits: LiquidEdits, spawns: Array[Dictionary], spigot: Dictionary, tick
 	var batches := LiquidApplyLayout.pack_edits(edits, cells)
 	var cover := LiquidApplyLayout.covers(drv.live, entries.size(), cells, capacity)
 	_frame.write(LiquidApplyLayout.SPAWNS, LiquidApplyLayout.pack_spawns(entries, capacity))
+	if handed > 0:
+		_frame.write(LiquidGpuFrame.READBACK, PackedInt32Array([LiquidReadbackLayout.RB_NOT_TAKEN]), LiquidReadbackLayout.RB_SPAWNS_TAKEN)
 	if not batches.is_empty():
 		_write_batch(batches[0])
 	var first := _frame.blocks_of(false, cover[0], 0, tick)
 	_record(_open_rows, first, cover[0], 0)
+	drv.opening_recorded(cover[0], LiquidSubstepDriver.OPENED_APPLY)
 	if not batches.is_empty():
 		_record(_list_rows, first, cover[0], 0)
 		for b in range(batches.size()):

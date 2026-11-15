@@ -48,12 +48,12 @@ layout(set = 0, binding = 14, std430) restrict readonly buffer CellParticles { i
 #define LIQUID_GRID_DRIVER
 #define LIQUID_GRID_STORE
 #include "res://src/shaders/liquids/liquid_grid.glslinc"
-// include-hash res://src/shaders/liquids/liquid_grid.glslinc b0d9796443391583faefa03aa9351161
+// include-hash res://src/shaders/liquids/liquid_grid.glslinc e989b0c58d48c300577467534eb00985
 #define LIQUID_READBACK_PARTICLES
 #define LIQUID_READBACK_CLAIMS
 #define LIQUID_READBACK_BUFFER
 #include "res://src/shaders/liquids/liquid_readback.glslinc"
-// include-hash res://src/shaders/liquids/liquid_readback.glslinc 59d39b04618cfc5929e58a7bf58a9475
+// include-hash res://src/shaders/liquids/liquid_readback.glslinc 733a8f4062588a8acd931063a84685c6
 #define LIQUID_APPLY_HALT
 #define LIQUID_APPLY_RUNS
 #include "res://src/shaders/liquids/liquid_apply.glslinc"
@@ -87,7 +87,7 @@ void main() {
             + flag_word() + (sleeps() ? 1 : 0) + (idle() ? 1 : 0);
     set_particle(rows[4], W_ENERGY, grid);
     int first = first_id(merge_entry(rows[4]));
-    int packed = merge_index(rows[2], rows[3], rows[4]) + sign_word(rows[5]) + list_room() + slot_base(rows[2]) + vel_base()
+    int packed = merge_index(rows[2], rows[3], rows[4]) + sign_word(rows[5]) + build_nonce() + list_room() + slot_base(rows[2]) + vel_base()
             + escaped_base(rows[3]) + overflow_base() + row_base() + first_of(rows[4]) + other_id(rows[4], first)
             + second_id(merge_entry(rows[4]), first);
     put_pair(slot_base(RB_SLOT_AMOUNT), rows[4], packed, sign_word(packed));

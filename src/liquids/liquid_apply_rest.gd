@@ -82,7 +82,10 @@ extends RefCounted
 ## through the call. A state uploaded or loaded ends it for good, and so
 ## does a stage or a solve run alone by the harness, which changes the
 ## state with no turn to count it (replaced, stage_recorded): only a new
-## apply and a read after it give the rest back.
+## apply and a read after it give the rest back. And a read the device
+## failed ends it (lost; ruling R140 of 2026-11-12): what such a read
+## brought is taken for nothing, here as everywhere, and the solver runs
+## nothing until a state goes up.
 ##
 ## So a pool that comes to rest pays for one tick more, the tick whose
 ## apply was dispatched while its substeps were slept through, and for
@@ -139,6 +142,19 @@ func stage_recorded() -> void:
 	## state changed with no turn to count it, or a turn alone counted a
 	## substep.
 	replaced()
+	_run_current = false
+
+
+func lost() -> void:
+	## A read of the device failed (ruling R140 of 2026-11-12; the solver
+	## is lost: LiquidGpuSolver's header): nothing is known of the pool's
+	## rest any more. The rest is not held, no candidate stands for a later
+	## read to confirm and the count last read is no longer taken for the
+	## device's, until a state goes up and an apply is dispatched on it.
+	## The words of a failed read are never handed to words_read: as zeros
+	## they would say "no fault" and "no wake" at a count of 0.
+	rested = false
+	_candidate = false
 	_run_current = false
 
 

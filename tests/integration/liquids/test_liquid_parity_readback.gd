@@ -527,7 +527,7 @@ static func compare_short_count(counter: ErrorCounter, failures: PackedStringArr
 	# [what, the count the solver is given less the device's, what comes first ("" nothing, "call" a call of one substep, "held" a readback held and a stage alone), what the one error says]
 	var rows: Array[Array] = [
 		["a live count too small", -1, "", "the device holds 11 particles and the readback's dispatches covered 10"],
-		["a live count too small, a substep halted first", -1, "call", "the device holds more particles than the dispatches covered (the solver counted 10 particles, the device holds 11)"],
+		["a live count too small, a substep halted first", -1, "call", "a call of substeps was halted: the device holds more particles than the dispatches covered (its opening check covered 10 particles, the device holds 11)"],
 		["a live count above the device's", 5, "", ""],
 		["a live count too small, the readback held", -1, "held", "the device holds 11 particles and the readback's dispatches covered 10; the readback held is handed back and the solver takes the device's count"],
 	]
@@ -677,7 +677,7 @@ static func compare_held_after_fault(counter: ErrorCounter, failures: PackedStri
 	var difference := LiquidParity.compare_readbacks(twin.readback(), got)
 	if difference != "equal":
 		failures.append("%s: %s" % [label, difference])
-	var said := "the substeps were halted: the device holds more particles than the dispatches covered (the solver counted 10 particles, the device holds 11)"
+	var said := "a call of substeps was halted: the device holds more particles than the dispatches covered (its opening check covered 10 particles, the device holds 11)"
 	if by_readback.size() != 1 or not by_readback[0].contains(said):
 		failures.append("%s: the readback logged %s, not the fault's one error `%s`" % [label, str(by_readback), said])
 	var left := LiquidParity.compare(twin.state, gpu.download_state())

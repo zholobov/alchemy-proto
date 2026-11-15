@@ -1158,7 +1158,12 @@ static func _test_liquids_device_seam() -> Dictionary:
 	## `_frame.settle()`, a member of one's own through `self` and a comment
 	## that quotes `_frame._rd` pass; `get("_submitted")`, `set('_rd', null)`
 	## and `get(&"_submitted")` are rejected, a dictionary's `get("carry")`
-	## and its `get(&"rate_q")` pass. The two files that may name the device
+	## and its `get(&"rate_q")` pass; and the frame's members that put a
+	## failed read at a read of the solver, a test's alone (ruling R140 of
+	## 2026-11-12: _spared, _failing and _stale), are rejected like any
+	## other, by a dot (`_frame._failing = 1`, `frame._stale = 2`) and by
+	## name (`set("_failing", 1)`, `set(&"_stale", 2)`, `set("_spared",
+	## 3)`). The two files that may name the device
 	## are among those scanned for the other rules, the frame among them, and
 	## every rule reads the solver, the substep driver and the readback's two
 	## classes; src/liquids and its twin are both among the directories
@@ -1192,6 +1197,8 @@ static func _test_liquids_device_seam() -> Dictionary:
 		findings("\tvar gate := _frame\n\tgate._submitted = false\n\tgate._rd.sync()\n", SEAM_PRIVATE_PATTERNS, "fixture").size(),
 		text_findings("\tvar out: bool = _frame.get(\"_submitted\")\n\t_frame.set('_rd', null)\n", SEAM_NAMED_PATTERNS, "fixture").size(),
 		text_findings("\tvar out: bool = _frame.get(&\"_submitted\")\n", SEAM_NAMED_PATTERNS, "fixture").size(),
+		findings("\t_frame._failing = 1\n\tframe._stale = 2\n", SEAM_PRIVATE_PATTERNS, "fixture").size(),
+		text_findings("\t_frame.set(\"_failing\", 1)\n\t_frame.set(&\"_stale\", 2)\n\t_frame.set(\"_spared\", 3)\n", SEAM_NAMED_PATTERNS, "fixture").size(),
 	]
 	var passes: Array[int] = [
 		findings("## LiquidSolver over a local RenderingDevice.\npush_error(\"no RenderingDevice\")\n", SEAM_DEVICE_PATTERNS, "fixture").size(),
@@ -1203,9 +1210,9 @@ static func _test_liquids_device_seam() -> Dictionary:
 		and scanned.has("liquid_readback_layout.gd") and scanned.has("liquid_shaders.gd") and scanned.has("liquid_gpu_frame.gd")
 		and scanned.has("liquid_gpu_apply.gd") and scanned.has("stage_merge.gd") and dirs.has("res://src/liquids/")
 		and dirs.has("res://src/liquids/twin/"))
-	var ok := (device_found.is_empty() and private_found.is_empty() and named_found.is_empty() and rejects == [1, 1, 1, 1, 1, 2, 2, 1]
+	var ok := (device_found.is_empty() and private_found.is_empty() and named_found.is_empty() and rejects == [1, 1, 1, 1, 1, 2, 2, 1, 2, 3]
 		and passes == [0, 0, 0] and witnesses)
-	var msg := "expected no code line that names RenderingDevice or create_local_rendering_device outside %s, none that reaches a private member of another object and none that reaches a member by a text that begins with an underscore, in the %d files scanned of the %d directories %s (the solver, the frame, the apply, the substep driver, the readback's two classes and a twin stage among them: %s), the eight fixtures rejected (the two that hold two lines twice) and the three fixtures of comments, messages, doors, `self` and a dictionary's keys passed; got %d, %d and %d finding(s): %s %s %s; rejects %s, passes %s" % [
+	var msg := "expected no code line that names RenderingDevice or create_local_rendering_device outside %s, none that reaches a private member of another object and none that reaches a member by a text that begins with an underscore, in the %d files scanned of the %d directories %s (the solver, the frame, the apply, the substep driver, the readback's two classes and a twin stage among them: %s), the ten fixtures rejected (the three that hold two lines twice, the one that holds three thrice) and the three fixtures of comments, messages, doors, `self` and a dictionary's keys passed; got %d, %d and %d finding(s): %s %s %s; rejects %s, passes %s" % [
 		str(SEAM_DEVICE_FILES), scanned.size(), dirs.size(), str(dirs), str(witnesses), device_found.size(), private_found.size(), named_found.size(),
 		"; ".join(device_found), "; ".join(private_found), "; ".join(named_found), str(rejects), str(passes)]
 	return H.result("guard_liquids_device_seam", ok, msg)

@@ -1,7 +1,8 @@
 # Twin probes: measured facts (liquids design 10, probes 1 and 2)
 
-Date: 2026-11-08 (the last section, the 96x72 scenarios on the device and the G6 probe
-of plan Task 22a, is of 2026-11-11 and has its own environment table); the reruns with
+Date: 2026-11-08 (the section of the 96x72 scenarios on the device and the G6 probe of
+plan Task 22a is of 2026-11-11, and the last section, a device that fails a wait, of
+2026-11-12 and 2026-11-15; each has its own environment table); the reruns with
 stage 13b, with its support rule, with its medium rule and with the mass rule (plan
 Task 9b and its three fix rounds, 2026-11-09), and the
 disturbed-pool probe of Task 9c (probe 2b, `settle_probe.gd`, 2026-11-09), and the
@@ -4549,3 +4550,290 @@ interval is enough for the engine to run the next frame at once behind it (rulin
     from everything else that idles through the gap, and that what is left is the device's
     own was not measured. Why was not established, nor what the cost is in the game's own
     frames.
+
+## A device that fails a wait (the safety item's part 2, 2026-11-12 and 2026-11-15)
+
+What the graphics device hands back for a buffer when a dispatch outlasts the driver's
+wait, and what the GPU liquid solver makes of it, on Metal and on Vulkan
+(`tests/perf/liquids/device_stall/stall_probe.gd`: run by hand and in no suite, it stalls
+the device for seconds). Task 21b saw it once by accident (a merge's search over 4096
+particles of one cell, about a second a dispatch: the engine logged `timeout waiting for
+fence` and the state read back with no particle); nobody had reproduced it. The record
+was taken twice: first on the solver of `065b225`, which believed a read by its size, and
+again, three times on Metal and once on Vulkan, with the seal in (ruling R140: every read
+of the device must bring a word chosen for it, a failed read is taken for nothing, the
+solver is lost and the tick does not run: `LiquidGpuFrame`'s and `LiquidGpuSolver`'s
+headers). The record is why the seal is a word chosen for each read and not a constant:
+the two drivers fail a read differently, and on Metal a read behind a failed wait is not
+always a failed read.
+
+### Environment
+
+| Item | Value |
+| --- | --- |
+| Godot | 4.6.2.stable.official (71f334935), `OS.is_debug_build()` true (the editor binary) |
+| CPU / OS | Apple M5 Max, arm64, macOS 27.2.1 (Darwin 27.2.0) |
+| Metal | Metal 4.0, Forward+, device `Apple M5 Max (Apple9)` |
+| Vulkan | Vulkan 1.2.283 through MoltenVK (`--rendering-driver vulkan`), the same GPU |
+| Substances | the unit fixture `CellTestHelpers.make_props` |
+| Date | 2026-11-12 (the solver of `065b225`; the cost runs) and 2026-11-15 (the runs with the seal in) |
+
+Commands (each opens a window; about half a minute):
+
+```
+godot --path . --script tests/perf/liquids/device_stall/stall_probe.gd -- --refused
+godot --path . --rendering-driver vulkan --script tests/perf/liquids/device_stall/stall_probe.gd -- --refused
+```
+
+Logs, in the plan's ledger
+(`.superpowers/sdd/2026-11-02-liquids-integer-solver/task-22t-logs/`, not in git). The
+solver of `065b225`: `w2-stall-before-metal.log` and
+`w3-stall-before-vulkan.log` (the probe in its first form, kept beside them as
+`stall_probe-as-run-before.gd.txt`: parts 1 and 2). With the seal in, each with `--
+--refused`: `w11-stall-after-metal.log` (the probe before it marked the readback buffer),
+`w12-stall-after-vulkan.log` and `w13-stall-after-metal-marked.log` (the mark written in
+the stalled submit itself; that probe is kept as `stall_probe-as-run-w12-w13.gd.txt`) and
+`w14-stall-after-metal-final.log` (the probe as committed: the mark in a submit of its
+own). Each was run under the lock of ruling R146, with a log of every Godot process on the
+machine every 5 seconds (`-beside.log`): no other windowed one ran beside any of them;
+`w12` and `w13` ran beside another project's headless test processes.
+
+### The stall
+
+A stage of the probe's own, compiled on the solver's device: one invocation that walks a
+count of steps of an integer chain it cannot fold. A pass is calibrated at the start of
+every run (4_194_304 steps, 57.1 or 57.2 ms in each of the six runs) and the stall is as
+many passes as its length asks, a compute list each, recorded in front of the solver's own
+dispatches and sent in the one submit the solver then makes: 102 passes, 5.8 s, in front
+of a call of twelve substeps (part 1), and 81 passes, 4.6 s, in front of a tick's boundary
+(part 2). No single dispatch is long: the driver's wait is for the submit, whatever it
+holds. It does not lean on the merge; any work that outlasts the wait does.
+
+The scene is the golden scene (the 16x12 cauldron under the spigot) run to the hash point
+of tick 5 on the twin and loaded onto the device, then one tick on both with no stall:
+the hashes are equal (-5135391965502309296), 60 particles.
+
+### Part 1: the wait, and every read behind it
+
+The reads are taken from the device itself (`RenderingDevice.buffer_get_data` on the
+frame's buffers), so that the bytes are the device's whatever the frame would make of
+them. Times are from the submit. On Metal [`w2-stall-before-metal.log`;
+the runs with the seal in differ from it in one line, below the table]:
+
+| at | what | returned after | what it brought | the engine's line |
+| --- | --- | --- | --- | --- |
+| 0 ms | the wait for the submit (`LiquidGpuFrame.settle`, the device's `sync`) | 1002 ms | nothing: `sync` returns no value | `timeout waiting for fence (wait, drivers/metal/rendering_device_driver_metal.h:209)` |
+| 1002 ms | a read of the readback buffer, 60_800 bytes | 1002 ms | 60_800 bytes, every byte 0 | the same line |
+| 2004 ms | a read of the scalars, 64 bytes | 1002 ms | 64 bytes, every byte 0 | the same line |
+| 3007 ms | a read of the driver's words, 32 bytes | 1002 ms | 32 bytes, every byte 0 | the same line |
+| 4009 ms | a read of the particle buffer, 196_608 bytes | 1002 ms | 196_608 bytes, every byte 0 | the same line |
+| 5011 ms | a `buffer_update` of one word of the probe's own buffer | 0 ms | `OK`; the word read back later: it took | none |
+| 5011 ms | a read of the probe's own 16 bytes | 812 ms | the stall's last words (104 passes done): the device is back at 5823 ms | none |
+| 5823 ms | a submit of nothing and its wait | 0.0 ms | | none |
+| 5824 ms | the four reads, twice | under 1 ms each | each buffer's words, the same twice | none |
+
+The device's state then equals the twin's after the same twelve substeps, word for word:
+the work behind the failed wait was done whole. So on Metal the driver gives a wait up
+after one second and says so in the engine's log alone; in this run every read made while
+the device was still out waited its own second and came back **at its full size, every
+byte 0**; a read in flight when the device comes back is the buffer's words; and nothing
+is lost on the device.
+
+The three Metal runs with the seal in repeat the table to within 10 ms in every line;
+what the second line's read brought differs between them. A call of substeps does not
+write the readback buffer, and the read of it behind the failed wait, zeros in the first
+run, came back in `w11` as the buffer's words. The probe could
+not then tell the device's answer from the bytes of the read made of that buffer before
+the stall (the stalled work leaves it as it was), so it was made to mark a free word of
+the buffer's header before the stall. With the mark written in the stalled submit itself
+(`w13`) the read was zeros again, as every read of a buffer that submit writes; with the
+mark written in a submit of its own, waited for, so that the stalled submit does not
+touch the buffer (`w14`), the read came back **with the mark: the device's answer**,
+after its full second and with the engine's timeout line all the same. So on Metal a read
+behind a failed wait is zeros for a buffer the stalled submit uses (the scalars, the
+driver's words and the particles in all four runs; the readback buffer in `w13`; the
+readback's own read behind its build in every tick of part 2; the probe's own words
+behind that tick), and may be answered rightly for a buffer the stalled submit leaves
+alone (the readback buffer in `w11` and `w14`, not in `w2`). The engine's line and the
+second's wait do not tell the two apart; the bytes do.
+
+On Vulkan [`w3-stall-before-vulkan.log`; `w12-stall-after-vulkan.log`, the same but for
+6 ms] no wait fails: the wait for the submit returned after 5821 ms with nothing logged
+(MoltenVK's wait has no limit), and every read behind it brought the buffer's words, the
+readback buffer's with its mark; the state equals the twin's. The main thread stands
+still for the whole stall instead.
+
+### Part 2: a tick whose readback meets the failed wait
+
+`CellTick.run_tick` on the device with the stall recorded in front of it: the readback's
+eight dispatches go into the one submit behind the stall, and the readback's read meets
+the failed wait.
+
+| | Metal, the solver of `065b225` | Metal, with the seal | Vulkan, `065b225` | Vulkan, with the seal |
+| --- | --- | --- | --- | --- |
+| the tick held the main thread | 4626 ms | 2002 to 2003 ms | 4619 ms | 4623 ms |
+| reads of the device it made | 50 | 1 | 1 | 1 |
+| the engine's lines | 4 (`timeout waiting for fence`) | 2 (`timeout waiting for fence`) | none | none |
+| the solver's lines | none | **1**, the failed read's | none | none |
+| the tick's messages | none | **1**: `tick 6 did not run: ...` | none | none |
+| `tick_index` | 6 to 7 | **6 to 6** | 6 to 7 | 6 to 7 |
+| the world's water, quanta (2_621_440 before; the twin's after its tick 3_145_728) | **0** | **2_621_440**, the world's hash unchanged | 3_145_728 | 3_145_728 |
+| the device's particles, once it is back (the twin: 72 after the readback alone, 66 after the whole tick) | **0** | **72** | 66 | 66 |
+| the solver's word on itself (`LiquidSolver.lost`) | no such word | the failed read's text | no such word | "" (not lost) |
+
+[`w2-stall-before-metal.log`; `w11`, `w13` and `w14`, the same in the three;
+`w3-stall-before-vulkan.log`; `w12-stall-after-vulkan.log`]
+
+On the solver of `065b225` the liquid was erased with no line of the solver's logged. By
+its code: the readback's read came back as zeros and was taken as the buffer's words: a
+live count of 0, the pool awake, no fault, and a readback that is not whole; the slow
+road then read the state back, the driver's words and the scalars as zeros (a second
+each), ran the twin's merge on a state with no particle, handed the bridge a pool with no
+liquid and wrote that state back to the device, which by then was answering again. The
+world's water went from 2_621_440 quanta to 0 and the device's 72 particles to 0.
+
+With the seal in, on Metal, the same tick returned after 2003 ms (the wait's second and
+the read's own) with the engine's two lines and one line of the solver's:
+`LiquidGpuSolver.readback: the read of 15200 words of `readback` brought 0 in its word 9
+where 204 was chosen for this read (zeros: the device did not complete the read); nothing
+of it is believed`. The tick did not run: `messages` holds `tick 6 did not run: the solver
+is lost: in readback, the read of 15200 words of `readback` brought 0 in its word 9 where
+204 was chosen for this read (zeros: the device did not complete the read)`, `tick_index`
+is still 6, the world's hash is unchanged and its water is the 2_621_440 quanta it was;
+the solver's `lost()` is that text, and from there on it runs nothing until a state is
+loaded. On Vulkan no wait failed, the tick is the twin's as before, and the solver is not
+lost.
+
+The readback behind the failed wait was built all the same. Once the device was back the
+readback buffer held a whole readback in every run (the header's first words `[72, 1, 4,
+524288, 2400248, 0, 0, 0, 1]`: 72 particles, changed, the spigot's substance 4 with
+524_288 quanta at an energy of 2_400_248, whole), and unpacked it equals the readback the
+twin built at that boundary, field for field. With the seal in, the header's word 9
+holds the word the frame chose for that build (204) and the frame still awaits it: a read
+of the buffer through the frame, made by the probe once the device was back, was believed
+by that word and brought the device's own bytes; and the device's state then equals the
+twin's after its readback alone, word for word (72 particles): the build ran, nothing was
+written back, and the tick's flows stand in that buffer and nowhere else. (On Vulkan,
+where the tick ran and took its readback, no build is awaited: a read through the frame
+is then a plain read, for which the frame writes a word of its own to the header's word
+9; `w12` printed the difference as "NOT the device's own": by the code it is that one
+word, and the probe's line was reworded after the run to say so.)
+
+### Part 3: a read the driver refuses
+
+The probe's first run on Vulkan made, by its own fault, a read of the device between a
+submit and its wait, which the device's own rule forbids and no door of `LiquidGpuFrame`
+allows. MoltenVK logged `VK_NOT_READY: Command buffer cannot accept commands before
+vkBeginCommandBuffer() is called` (142 lines), the engine `Condition "err != VK_SUCCESS"
+is true. Returning: FAILED (command_queue_execute_and_present,
+drivers/vulkan/rendering_device_driver_vulkan.cpp:2975)`, and the read, of the probe's own
+16 bytes, came back after 1 ms **at its full size as `[72, 1, 4, 524288]`**: the first
+four words of the read made before it, of another buffer (the tick's read of the readback
+buffer). The next read was the buffer's own words. A failed read on Vulkan is therefore
+not zeros: it is whatever the read before left [`w3-stall-before-vulkan.log`].
+
+The part makes that read on purpose (`-- --refused`), as the frame makes a read: a word
+written to the buffer's last word, then the buffer read through it.
+
+On Vulkan [`w12-stall-after-vulkan.log`] the driver refused it again (MoltenVK's
+`VK_NOT_READY` lines, the engine's `Condition "err != VK_SUCCESS"` line): `buffer_update`
+returned `OK` and the write **did not take**, and the 16 bytes came back as `[72, 1, 4,
+524288]`, the first words of the read made before it, where the buffer held `[4194304,
+834744080, 185, 20261112]`. The frame's check of those bytes (`LiquidGpuFrame.seal_fault`
+with the word written, 7777): `REFUSED: brought 524288 in its word 3 where 7777 was chosen
+for this read (the word of an earlier read or build: the device did not do this one)`. A
+check that asked only for a word that is not 0 would have believed it. On Metal [`w11`,
+`w13`, `w14`] the same read is answered: the write takes, the bytes are the buffer's with
+the word written, nothing is logged, and the check believes it.
+
+### The seal's cost
+
+The G6 probe's two phases of the solver alone (`gpu_probe.gd -- --only=kept,place`), on
+Metal, before any change and on the tree of the commit, each under the lock of ruling
+R146 [`w1-cost-before-metal.log`, `w9-cost-after-metal.log` and
+`w10-cost-after-metal-again.log`, each with its `-beside.log`].
+
+Milliseconds, means. "Back to back" is the frames run with no gap, where a figure is
+steadiest; its five rows are the two of `kept` and the three of `place`.
+
+| Run | What ran beside | The first `kept` row and its "again": a built readback; the apply's call | Back to back: a built readback | Back to back: the apply's call |
+| --- | --- | --- | --- | --- |
+| before, `cff6803`: Task 22a's record [`task-22a-logs/fix2-w2-probe-metal.log`], the same solver code on these paths | no Godot process | 3.591 and 3.826; 0.299 and 0.322 | 0.936, 0.946, 0.941, 0.939, 0.932 | 0.064, 0.065, 0.065, 0.064, 0.063 |
+| before, `065b225` [`w1-cost-before-metal.log`] | no Godot process (load 1.4) | 3.708 and 3.694; 0.322 and 0.321 | 0.927, 0.916, 0.932, 0.918, 0.925 | 0.064, 0.066, 0.065, 0.066, 0.064 |
+| after [`w9-cost-after-metal.log`] | no Godot process; the machine busier (load 4.2) | 2.763 and 3.831; 0.111 and 0.322 | 0.913, 0.938, 0.929, 0.927, 0.898 | 0.068, 0.068, 0.065, 0.073, 0.065 |
+| after, again [`w10-cost-after-metal-again.log`] | no Godot process until its last 5 seconds (load 2.7) | 3.855 and 3.726; 0.331 and 0.318 | 0.943, 0.953, 0.947, (0.947), (0.960) | 0.065, 0.066, 0.066, (0.085), (0.081) |
+
+`w9` fails the check of ruling R150 (its first `kept` row is far under its "again": the
+main thread's work at its back-to-back cost, as when the machine is kept busy) and was
+taken again; `w10` passes it for the readback and the apply (3.5 and 4 percent apart). The
+two rows of `w10` in brackets ran while another project's Godot process started.
+
+On the unchanged code the two before-runs' back-to-back readbacks lie between 0.916 and
+0.946 ms over ten rows, their means 0.924 and 0.939, 1.6 percent apart. After, the eight
+rows that ran alone lie between 0.898 and 0.953, the means 0.921 (`w9`) and 0.948 (`w10`).
+The apply's call is 0.063 to 0.066 before and 0.065 to 0.073 after. At the engine's
+cadence the same row of the unchanged code differs by 17 percent between the two
+before-runs (the boundary-first row's readback, 3.205 and 3.756 ms); the after-runs read
+3.804 and 3.839 there. No figure is beyond the spread between two runs of the unchanged
+code; two runs each on a machine other work shares carry no finer statement.
+
+By the code the readback's own road gained the word's choice and one comparison: its read
+is the same one read of the same size and no write is made for it, the word riding in the
+push block. A plain read (the driver's words before an apply, a live count, a download)
+makes one 4-byte write and reads one word more; an apply that hands spawn entries makes
+one 4-byte write more (the probe's applies hand none). The probe's split of the readback
+("the read alone") is such a plain read since this change: it reads the buffer through
+the frame with no build awaited, so it is the readback's read and one 4-byte write. Its
+figures do not show the write (0.366 and 0.362 ms in `w1`, 0.379 and 0.380 in the earlier
+record; 0.381 and 0.378 in `w10`, 0.356 and 0.383 in `w9`).
+
+### What the figures say
+
+- **A wait that fails is silent to the caller.** `RenderingDevice.sync` returns nothing;
+  the only trace is the engine's own error line. What tells a failed read from a good
+  one is in the bytes or nowhere.
+- **The two drivers fail a read differently.** Metal: full size, a second a read for as
+  long as the device is out; zeros for a buffer the stalled work uses, and sometimes the
+  true words for one it leaves alone. Vulkan (MoltenVK): no wait gives up, and the failed
+  read on record (twice, by a read the frame never makes) came back at its full size as
+  the words of the read before it. None of it can be told by a read's size, by the
+  engine's line or by how long the read took, and a word that is merely not 0 would be
+  believed in the Vulkan case. A word chosen for each read, written to the buffer just
+  before a plain read and carried to the readback's last stage in its push block, tells
+  all three: zeros and an earlier read's words are refused, and a read the device did
+  answer is believed, rightly, whatever the wait before it said.
+- **The device loses nothing.** Behind a failed wait the work is done whole and the
+  buffers hold it; only the reads made meanwhile were not answers.
+- **Believing such a read erased the liquid**, in one tick and with no line of the
+  solver's; with the seal the same tick does not run, says why in one line and in
+  `messages`, and the world and the device hold what they held.
+
+### Facts established
+
+51. A wait the device fails is silent to the caller: `RenderingDevice.sync` returns
+    nothing. On Metal the driver gives a wait up after one second and the engine logs
+    `timeout waiting for fence`; on Vulkan (MoltenVK) no wait gives up, and the main thread
+    stands still for as long as the work takes (5.8 s here).
+52. On Metal every read made while the device is out takes its own second, logs the same
+    line and comes back at its full size: every byte 0 when the stalled submit uses the
+    buffer (every such read on record), and, in two runs of three, the buffer's true words
+    when the stalled submit leaves the buffer alone (in the last run a mark shows them to
+    be the device's answer and not an earlier read's bytes). The device loses nothing: the
+    work is done whole, a `buffer_update` made meanwhile takes, and the reads are right
+    once it is back.
+53. On Vulkan a read made between a submit and its wait, which no door of the frame
+    allows, is refused by the driver and comes back at its full size as the words of the
+    read made before it, of another buffer; a `buffer_update` made there returns `OK` and
+    does not take. On Metal the same write and read are answered.
+54. The solver of `065b225` believed a read by its size: a tick behind a stall of 4.6 s on
+    Metal erased the liquid (the world's 2_621_440 quanta of water and the device's 72
+    particles to 0) with four lines of the engine's and none of its own.
+55. With the seal (ruling R140) the same tick does not run: 2.0 s, one line of the
+    solver's, one message, the world and `tick_index` as they were, the solver lost until
+    a state is loaded. The readback built behind the failed wait is whole in its buffer
+    once the device is back, carries the word the frame still awaits, is believed by that
+    word when read then and equals the twin's; the device's state is the twin's after its
+    readback alone. A late read could take the tick exactly; none is built.
+56. The seal's cost is inside the spread between two runs: a built readback back to back
+    is 0.916 to 0.946 ms in two runs of the unchanged code (means 0.924 and 0.939) and
+    0.898 to 0.953 ms in two runs after (means 0.921 and 0.948).

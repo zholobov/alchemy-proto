@@ -53,7 +53,9 @@
 // the cover it holds for a part of an apply; `substep` is the substep's
 // index within the tick and `tick_lo`, `tick_hi` the two words of the tick
 // index, which the spigot's, the spawns' and the split's draws are keyed
-// by.
+// by. In the dispatches of the boundary's readback, which belong to no
+// substep, `substep` carries the word chosen for the build (the block is
+// full; liquid_readback.glslinc: build_nonce).
 layout(push_constant, std430) uniform Constants {
     int width; int height; int sub_cap; int capacity;
     int run_seed_lo; int run_seed_hi;

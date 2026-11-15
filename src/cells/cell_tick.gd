@@ -15,10 +15,12 @@ extends RefCounted
 ##
 ## With a liquid solver attached (solver, null by default) the tick is the
 ## boundary of the liquids design (2026-11-02, section 3; plan Tasks 13
-## and 15): the messages' clear, the world's begin, the bridge ledger's
-## clear (the ledger is per tick, ruling R34: a tick's paint and spigot
-## figures are its own), the bridge's build (step 2: the readback's merge
-## enters the world, LiquidBridge.build), then the inputs, the sleep
+## and 15): the messages' clear, the solver's readback taken (step 1,
+## LiquidBridge.take_readback: the tick's first act, below), the world's
+## begin, the bridge ledger's clear (the ledger is per tick, ruling R34:
+## a tick's paint and spigot figures are its own), the bridge's build
+## (step 2: the readback's merge enters the world, LiquidBridge.build),
+## then the inputs, the sleep
 ## flags, heat, powder, gas and the handoff pass (step 3), then the
 ## bridge's apply (step 4: the edits, the spawn requests, the obstacle
 ## mask and the spigot state go to the solver, LiquidBridge.apply), so the
@@ -40,6 +42,27 @@ extends RefCounted
 ## reported as having no taker, and the two liquid inputs below are
 ## neither applied nor logged (ruling R45: a request with no taker would
 ## leave every book).
+##
+## A tick that does not run (ruling R140 of 2026-11-12). The readback is
+## the tick's first act, before the world's begin, so that a tick whose
+## solver hands none changes nothing. A solver hands none when it cannot
+## be used (LiquidSolver.unusable: its setup refused its substance table,
+## it has no device, or a read of its device failed and it is lost), or
+## when a read fails in the readback's own call. The tick then does not
+## run: the world, the bridge with its readback, its ledger and the rows
+## that wait, the queued events and tick_index are as they were before
+## the call, so the state hash and a save are too; the timings are the
+## last tick's that ran; and messages holds one line, "tick N did not
+## run: " and why, in the solver's words. Nothing is retried: the next
+## call asks again, and a solver that is lost says so until a state is
+## loaded into it. The substeps of such a tick do not run either: the
+## solver refuses the call (run_substeps). Until the ruling the build
+## took the readback behind the world's begin and read the width of
+## whatever came back: a null readback stopped the tick in the middle,
+## and the zeros a failed read of the device brought were built into the
+## world as a pool with no liquid. Taking the readback first moves no
+## result: the solver's readback reads nothing of the world, and the
+## world's begin and the ledger's clear touch nothing of the solver.
 ##
 ## The liquid inputs (liquids design 6.7 and 7.3; plan Task 15; rulings
 ## R42 to R44 and R74). A spigot event replaces pending_spigot, the
@@ -107,12 +130,13 @@ var tick_index := 0
 ## FixedMath.hash32(run_seed, tick, cell, draw) (P2); nothing in this plan's
 ## passes is random, so no pass reads it yet.
 var run_seed := 42
-## Microseconds per pass from the last tick: sleep, heat, powder, gas,
-## total, as integers (the display code divides for milliseconds), and
-## with a solver attached bridge, the build plus the apply, and handoffs,
-## the handoff pass. The inputs' time is in none of them, total included:
-## total is the build, the sleep flags, the passes, the handoffs and the
-## apply, as it was when the inputs came before the build.
+## Microseconds per pass from the last tick that ran: sleep, heat, powder,
+## gas, total, as integers (the display code divides for milliseconds),
+## and with a solver attached bridge, the readback and the build plus the
+## apply, and handoffs, the handoff pass. The inputs' time is in none of
+## them, total included: total is the readback, the build, the sleep
+## flags, the passes, the handoffs and the apply, as it was when the
+## inputs came before the build and the build took the readback.
 var timings_us: Dictionary = {}
 ## Warnings produced by the last tick, for the game log.
 var messages := PackedStringArray()
@@ -177,23 +201,34 @@ func apply_inputs(events: Array) -> void:
 
 
 func run_tick() -> void:
-	## One tick: the world's begin, the bridge ledger's clear, the bridge's
-	## build when a solver is attached, this tick's input events (after the
-	## build, ruling R71: see the class header), the sleep flags, heat,
-	## powder, gas, then with a solver the handoffs and the bridge's apply,
-	## which is handed the spigot event of the tick, formed just before it
-	## on the world as the passes left it (_spigot_of_tick, ruling R74);
-	## then the timings and the messages of the tick. Without a solver
-	## there is no build and the inputs are the tick's first act, as
-	## before. The same state and events give the same arrays. The time of
-	## the inputs is kept out of every figure of timings_us: total is the
+	## One tick: with a solver attached its readback taken first (the
+	## class header: a tick whose solver hands none does not run, changes
+	## nothing and says why in messages); then the world's begin, the
+	## bridge ledger's clear, the bridge's build on that readback, this
+	## tick's input events (after the build, ruling R71: see the class
+	## header), the sleep flags, heat, powder, gas, then with a solver the
+	## handoffs and the bridge's apply, which is handed the spigot event of
+	## the tick, formed just before it on the world as the passes left it
+	## (_spigot_of_tick, ruling R74); then the timings and the messages of
+	## the tick. Without a solver there is no readback and no build and
+	## the inputs are the tick's first act, as before. The same state and
+	## events give the same arrays. The time of the inputs is kept out of
+	## every figure of timings_us: total is the readback's span and the
 	## span from the build's start to the apply's end less the inputs'.
 	messages.clear()
+	var took := 0
+	if solver != null:
+		var began := Time.get_ticks_usec()
+		var why := bridge.take_readback(solver)
+		if why != "":
+			messages.append("tick %d did not run: %s" % [tick_index, why])
+			return
+		took = Time.get_ticks_usec() - began
 	world.begin_tick()
 	bridge.ledger.clear()
 	var t0 := Time.get_ticks_usec()
 	if solver != null:
-		bridge.build(solver, sleep, messages)
+		bridge.build(sleep, messages)
 	var t1 := Time.get_ticks_usec()
 	_apply_due()
 	var t_inputs := Time.get_ticks_usec()
@@ -216,10 +251,10 @@ func run_tick() -> void:
 		"heat": t3 - t2,
 		"powder": t4 - t3,
 		"gas": t5 - t4,
-		"total": (t7 - t0) - (t_inputs - t1),
+		"total": took + (t7 - t0) - (t_inputs - t1),
 	}
 	if solver != null:
-		timings_us["bridge"] = (t1 - t0) + (t7 - t6)
+		timings_us["bridge"] = took + (t1 - t0) + (t7 - t6)
 		timings_us["handoffs"] = t6 - t5
 	if world.overflow_count > 0:
 		messages.append("tick %d: %d portion overflows" % [tick_index, world.overflow_count])

@@ -13,8 +13,9 @@
 // the live count, the changed word behind the flag (changed[1 - flag], the
 // verdict of the last substep run), the spigot's substance and its two
 // sums, the count of the list's entries, whether the buffer holds the
-// whole readback, and the eight words of the substep driver. Two parts,
-// selected by the push block's `part`:
+// whole readback, the word chosen for this build (RB_NONCE: the seal of
+// LiquidGpuFrame's header; ruling R140) and the eight words of the substep
+// driver. Two parts, selected by the push block's `part`:
 //   part 0  one invocation per row of the grid: the row's escaped entries
 //           counted into the row's word of the buffer's scratch;
 //   part 1  one invocation per row: the entries of the rows above are
@@ -76,10 +77,10 @@ layout(set = 0, binding = 6, std430) restrict buffer Readback { int readback[]; 
 // include-hash liquid_math.glslinc 419d95e2795ff7615a136e2e45e03ba8
 #define LIQUID_GRID_DRIVER
 #include "liquid_grid.glslinc"
-// include-hash liquid_grid.glslinc b0d9796443391583faefa03aa9351161
+// include-hash liquid_grid.glslinc e989b0c58d48c300577467534eb00985
 #define LIQUID_READBACK_BUFFER
 #include "liquid_readback.glslinc"
-// include-hash liquid_readback.glslinc 59d39b04618cfc5929e58a7bf58a9475
+// include-hash liquid_readback.glslinc 733a8f4062588a8acd931063a84685c6
 
 // LiqMerge._escaped's test: whether the escaped sums hold anything for the
 // entry
@@ -110,6 +111,7 @@ void head(int escaped, bool whole) {
     readback[RB_SPIGOT_ENERGY] = sc.spigot_energy;
     readback[RB_ESCAPED_COUNT] = escaped;
     readback[RB_WHOLE] = whole ? 1 : 0;
+    readback[RB_NONCE] = build_nonce();
     for (int n = 0; n <= D_SKIPPED_HI; n++) {
         readback[RB_DRIVER + n] = driver[n];
     }

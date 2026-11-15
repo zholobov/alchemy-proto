@@ -66,7 +66,10 @@ extends RefCounted
 ## happened. uploaded, recorded and applied leave a mark; read_held, a
 ## read that held, clears the mark of a recorded call and takes the count
 ## of spawn entries the bytes hold; take, a readback built, clears both
-## marks; and drop, a load's (loaded), clears every one.
+## marks; and drop, a load's (loaded), clears every one. lost, a read the
+## device failed (ruling R140 of 2026-11-12), holds no readback from then
+## on: nothing a failed read brought is held, and nothing held before it
+## is handed back behind it.
 
 ## The readback held, null until one was built and after a load.
 var held: BridgeReadback = null
@@ -174,3 +177,14 @@ func drop() -> void:
 	edited = false
 	dispatched = false
 	run_mark = 0
+
+
+func lost() -> void:
+	## A read of the device failed (ruling R140 of 2026-11-12; the solver
+	## is lost: LiquidGpuSolver's header): no readback is held any more,
+	## so none is handed back on what the CPU knew before the read. The
+	## marks, the count of readbacks built and the count of spawn entries
+	## last known stay as they are: a state must go up before the solver
+	## runs again, and that marks an edit (uploaded) or drops everything
+	## (loaded).
+	held = null

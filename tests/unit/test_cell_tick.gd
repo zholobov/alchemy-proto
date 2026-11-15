@@ -1452,7 +1452,8 @@ static func _hand_tick(t: CellTick, order: PackedStringArray) -> void:
 	for part in order:
 		match part:
 			"build":
-				t.bridge.build(t.solver, t.sleep, t.messages)
+				t.bridge.take_readback(t.solver)
+				t.bridge.build(t.sleep, t.messages)
 			"inputs":
 				t._apply_due()
 			"sleep":

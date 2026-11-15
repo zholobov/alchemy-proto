@@ -66,6 +66,31 @@ extends RefCounted
 ## clear: the solver clears it on the device once it has reported it, and
 ## an upload clears it.
 ##
+## The fault's line (halted_line; ruling R140 of 2026-11-12). The error
+## that reports a fault says what was halted and by which figures. The
+## fault of the live count is an opening check's: the count its dispatches
+## were sized by was below the device's. Several checks may be recorded
+## between two reads of the words (a tick's apply and its calls), and the
+## device keeps a bit, not the check: the driver keeps the first opening
+## check recorded since the device's fault word was last known clear
+## (opening_recorded; clear at an upload and at every read of the words,
+## which reports and clears a fault it finds: checks_clean), the count it
+## was recorded with and what it opened, a call of substeps, an apply or
+## a stage run alone. That is the check the fault is the mark of whenever
+## the count was short when it was recorded, since a check that fails
+## halts every stage behind it and the checks behind it then compare a
+## count that is no longer the device's to move: a tick's apply halted by
+## its own check is named as that apply, with the count it compared, and
+## not as the tick's last call with the cover the apply left (until this
+## ruling the line named the solver's count at the read, a cover after an
+## apply, as "the solver counted", and said "the substeps were halted" of
+## an apply). A count that goes short between two checks of one span, by
+## a word written behind the solver's back, is named by the span's first
+## check all the same: the driver does not know which check the device
+## failed. The two faults a substep's turn makes are named as the
+## substeps' own, with the solver's count as it stands at the read, said
+## as a cover while it is one.
+##
 ## The boundary's apply (plan Task 21b; ruling R120 (2)). An apply moves
 ## the device's live count four times, by what its stages find: the two
 ## compactions lower it, the spawns the pool takes and the splits raise
@@ -111,6 +136,16 @@ const MARK_REFUSED := 2
 const FAULT_LIVE := 1
 const FAULT_SPAWN := 2
 const FAULT_UNRECORDED := 4
+## What an opening check that was recorded opened (opening_recorded): a
+## call of substeps, the boundary's apply, or nothing but itself, the
+## stage run alone by the harness; OPENED_NOTHING while no check was
+## recorded since the device's fault word was last known clear. And what
+## the fault's line calls each (halted_line).
+const OPENED_NOTHING := 0
+const OPENED_CALL := 1
+const OPENED_APPLY := 2
+const OPENED_ALONE := 3
+const OPENED_NAMES: PackedStringArray = ["a dispatch", "a call of substeps", "an apply", "an opening check run alone"]
 
 ## The CPU's copy of the live count: the slots the particle dispatches
 ## cover. After an apply it is a cover, never below the device's count,
@@ -133,6 +168,12 @@ var asleep := false
 var asleep_known := true
 ## The substeps of the calls the CPU skipped without a dispatch.
 var skipped_here := 0
+## The first opening check recorded since the device's fault word was
+## last known clear (the header's last paragraph): what it opened
+## (OPENED_NOTHING while none was recorded) and the count it was recorded
+## with, the slots its dispatches cover.
+var opened := OPENED_NOTHING
+var opened_live := 0
 
 
 static func spawned(rate: int, carry: int) -> PackedInt32Array:
@@ -152,7 +193,9 @@ static func spawned(rate: int, carry: int) -> PackedInt32Array:
 func take_state(s: LiquidState, p_asleep: bool, p_woken: bool) -> void:
 	## The driver after an upload of s whose twin's driver is asleep or not
 	## and woken or not: the live count and the spigot's three words are
-	## the state's, the verdict and the wake the ones given, known.
+	## the state's, the verdict and the wake the ones given, known; and no
+	## opening check stands recorded, the upload having cleared the
+	## device's fault word (checks_clean).
 	live = s.live
 	live_is_cover = false
 	spigot_on = s.spigot["on"]
@@ -161,6 +204,7 @@ func take_state(s: LiquidState, p_asleep: bool, p_woken: bool) -> void:
 	asleep = p_asleep
 	asleep_known = true
 	woken = p_woken
+	checks_clean()
 
 
 func take_scalars(p_live: int, p_on: bool, p_rate: int, p_carry: int) -> void:
@@ -293,17 +337,65 @@ func upload_words() -> PackedInt32Array:
 func take_words(words: PackedInt32Array) -> String:
 	## Takes the device's driver words as read back: the verdict and the
 	## wake become the driver's, known. Returns "" when the device holds no
-	## fault, else the fault in words, its sentences joined by "; ".
+	## fault, else the fault in words, its sentences joined by "; "
+	## (fault_text).
 	take_verdict(words[D_ASLEEP] != 0)
 	woken = words[D_WOKEN] != 0
+	return fault_text(words[D_FAULT])
+
+
+static func fault_text(fault: int) -> String:
+	## The fault word in words, a sentence a bit, joined by "; "; "" for no
+	## fault.
 	var faults := PackedStringArray()
-	if words[D_FAULT] & FAULT_LIVE != 0:
+	if fault & FAULT_LIVE != 0:
 		faults.append("the device holds more particles than the dispatches covered")
-	if words[D_FAULT] & FAULT_SPAWN != 0:
+	if fault & FAULT_SPAWN != 0:
 		faults.append("the spigot would have appended more particles than the dispatches covered")
-	if words[D_FAULT] & FAULT_UNRECORDED != 0:
+	if fault & FAULT_UNRECORDED != 0:
 		faults.append("the device's spigot is on and the substep's dispatches held no spigot stage")
 	return "; ".join(faults)
+
+
+func opening_recorded(count: int, what: int) -> void:
+	## An opening check was recorded for `count` particle slots, opening
+	## `what` (OPENED_CALL, OPENED_APPLY or OPENED_ALONE): kept when it is
+	## the first since the device's fault word was last known clear (the
+	## header's last paragraph), else the first stands.
+	if opened == OPENED_NOTHING:
+		opened = what
+		opened_live = count
+
+
+func checks_clean() -> void:
+	## The device's fault word is known clear: an upload cleared it, or the
+	## driver's words were read (a fault among them is reported and cleared
+	## by that read). The next opening check recorded is the first a fault
+	## of the live count can be the mark of.
+	opened = OPENED_NOTHING
+	opened_live = 0
+
+
+static func halted_line(fault: int, what: int, covered: int, counted: int, counted_is_cover: bool, device_live: int) -> String:
+	## The error line of the fault word `fault` read from the device (the
+	## header's last paragraph): what was halted, the fault in words
+	## (fault_text) and the figures it is about, then that no stage ran
+	## from the fault on. `what` and `covered` are the first opening check
+	## recorded since the fault word was last clear (opened, opened_live);
+	## `counted` is the solver's count as it stands at the read and
+	## `counted_is_cover` whether that is a cover; `device_live` is the
+	## device's count as the scalars read for the fault brought it, below 0
+	## when that read failed. A fault of the live count alone is the
+	## opening check's: "<what> was halted", with the count the check
+	## covered. A fault a substep's turn made, alone or with the other, is
+	## the substeps': "the substeps were halted", with the solver's count,
+	## said as a cover when it is one.
+	var device := "the device's count was not read" if device_live < 0 else "the device holds %d" % device_live
+	if fault & (FAULT_SPAWN | FAULT_UNRECORDED) != 0:
+		return "LiquidGpuSolver: the substeps were halted: %s (the solver %s %d particles, %s); no stage ran from the fault on" % [
+			fault_text(fault), "covers" if counted_is_cover else "counts", counted, device]
+	return "LiquidGpuSolver: %s was halted: %s (its opening check covered %d particles, %s); no stage ran from the fault on" % [
+		OPENED_NAMES[what], fault_text(fault), covered, device]
 
 
 static func substeps_run(words: PackedInt32Array) -> int:

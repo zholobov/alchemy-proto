@@ -183,6 +183,21 @@ func table_fault() -> String:
 	return _table_fault
 
 
+func lost() -> String:
+	## "" always: the twin reads no device, so no read of one can fail
+	## (ruling R140 of 2026-11-12).
+	return ""
+
+
+func unusable() -> String:
+	## "" when the twin holds a state; else that it is not set up, with
+	## the table's fault when its setup refused its table (the interface's
+	## one answer: the tick and the twin's own refusals read it).
+	if state != null:
+		return ""
+	return "the solver is not set up" + ("" if _table_fault == "" else ": its substance table was refused: " + _table_fault)
+
+
 func set_obstacles(mask: PackedInt32Array) -> void:
 	## Copies the mask cell by cell (1 per wall cell, design 6.8) and wakes
 	## the solver when any cell changed; the same mask again wakes nothing.
@@ -347,12 +362,13 @@ func _not_set_up(method: String) -> bool:
 	## Whether the twin holds no state, which is how a setup that refused
 	## its substance table leaves it (and a twin never set up): the
 	## refusal of every method that reads the state, an error that names
-	## the method and the table's fault. A twin given a state by hand (the
-	## GPU solver's hash, save and load go through one) is set up.
-	if state != null:
+	## the method and why the twin cannot be used (unusable: the table's
+	## fault among it). A twin given a state by hand (the GPU solver's
+	## hash, save and load go through one) is set up.
+	var why := unusable()
+	if why == "":
 		return false
-	push_error("LiquidTwinSolver.%s: the solver is not set up%s; nothing is run" % [
-		method, "" if _table_fault == "" else ": its substance table was refused: " + _table_fault])
+	push_error("LiquidTwinSolver.%s: %s; nothing is run" % [method, why])
 	return true
 
 

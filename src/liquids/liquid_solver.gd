@@ -39,6 +39,30 @@ func table_fault() -> String:
 	return ""
 
 
+func lost() -> String:
+	## "" while the solver believes what it holds; else why it is lost
+	## (ruling R140 of 2026-11-12): a read of its graphics device failed,
+	## by the buffer, the word the read was to bring and the word it
+	## brought, and the method that made it. Nothing was taken from that
+	## read and nothing written back from it, and a lost solver runs
+	## nothing and hands out no readback until a whole state goes up to it
+	## (a load). The twin reads no device and is never lost.
+	push_error("LiquidSolver.lost: not implemented")
+	return ""
+
+
+func unusable() -> String:
+	## "" when the solver can be used; else why not, in words: it was not
+	## set up (its substance table was refused at setup, by the fault's
+	## text: table_fault; or it has no device), or it is lost (lost). The
+	## one answer to "can this solver be used": the tick asks it before it
+	## takes the readback, and a tick whose solver cannot be used does not
+	## run and says why by these words (CellTick.run_tick); each solver's
+	## own refusals are worded by it.
+	push_error("LiquidSolver.unusable: not implemented")
+	return ""
+
+
 func set_obstacles(_mask: PackedInt32Array) -> void:
 	## Uploads the obstacle mask, 1 per wall cell (design 6.8); a change
 	## wakes the solver (6.4).
@@ -61,7 +85,9 @@ func run_substeps(_first: int, _count: int) -> void:
 
 
 func readback() -> BridgeReadback:
-	## The readback of design 7.2 after the tick's substeps.
+	## The readback of design 7.2 after the tick's substeps; null from a
+	## solver that cannot be used (unusable), and from one that is lost by
+	## this very call: a read of the device failed in it.
 	push_error("LiquidSolver.readback: not implemented")
 	return null
 

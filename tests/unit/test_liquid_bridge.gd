@@ -319,7 +319,8 @@ static func _test_build_mirror() -> Dictionary:
 	var bridge := LiquidBridge.new(w, p)
 	var sleep := H.awake(w)
 	var messages := PackedStringArray()
-	bridge.build(solver, sleep, messages)
+	bridge.take_readback(solver)
+	bridge.build(sleep, messages)
 	var mirror := true
 	var first_off := -1
 	for cell in range(w.cell_count):
@@ -378,7 +379,8 @@ static func _test_build_share_leaves() -> Dictionary:
 	_particle(solver, w, cell, H.WATER, KIND_LIQUID, ONE / 2, 1_000_000)
 	var bridge := LiquidBridge.new(w, p)
 	var sleep := H.awake(w)
-	bridge.build(solver, sleep, PackedStringArray())
+	bridge.take_readback(solver)
+	bridge.build(sleep, PackedStringArray())
 	var ok := (before == 2_459_010 and share == 2_457_594 and w.energy[cell] == 1_001_416
 		and w.energy[cell] == before - share + 1_000_000
 		and H.gas_of(w, 2, 2, H.AIR) == ONE and L.liquid_portions(w, cell) == [H.WATER, ONE / 2]
@@ -422,7 +424,8 @@ static func _test_build_displaces_to_open_neighbour() -> Dictionary:
 	var t := _tick(w, p, solver)
 	var bridge := t.bridge
 	var sleep := H.awake(w)
-	bridge.build(solver, sleep, PackedStringArray())
+	bridge.take_readback(solver)
+	bridge.build(sleep, PackedStringArray())
 	var books := L.books_hold(t, start, start_e)
 	var after_build: Array[int] = [H.gas_of(w, 1, 2, H.AIR), w.energy[below], w.count[cell], w.gas_quantity(cell), w.room(cell),
 		w.energy[cell]]
@@ -473,7 +476,8 @@ static func _test_build_closing_cell_leaves_no_gas() -> Dictionary:
 	var t := _tick(w, p, solver)
 	var bridge := t.bridge
 	var sleep := H.awake(w)
-	bridge.build(solver, sleep, PackedStringArray())
+	bridge.take_readback(solver)
+	bridge.build(sleep, PackedStringArray())
 	var books := L.books_hold(t, start, start_e)
 	var after_build: Array[int] = [H.gas_of(w, 1, 2, H.AIR), w.energy[below], H.gas_of(w, 2, 1, H.AIR), w.energy[right],
 		w.count[cell], w.gas_quantity(cell), w.room(cell), w.energy[cell]]
@@ -530,7 +534,8 @@ static func _test_build_no_way_out_traps() -> Dictionary:
 	var t := _tick(w, p, solver)
 	var bridge := t.bridge
 	var sleep := H.awake(w)
-	bridge.build(solver, sleep, PackedStringArray())
+	bridge.take_readback(solver)
+	bridge.build(sleep, PackedStringArray())
 	var after_build: Array[int] = [H.gas_of(w, 1, 1, H.AIR), w.energy[cell], w.room(cell), w.count[cell],
 		w.count[below], w.energy[below]]
 	var portions: Array[int] = []
@@ -602,7 +607,8 @@ static func _test_build_overflow_logged_nothing_dropped() -> Dictionary:
 	var bridge := t.bridge
 	var sleep := H.awake(w)
 	var messages := PackedStringArray()
-	bridge.build(solver, sleep, messages)
+	bridge.take_readback(solver)
+	bridge.build(sleep, messages)
 	var first: Array[int] = [w.count[cell], w.energy[cell], w.overflow_count, int(bridge.ledger.handed.get(H.WATER, 0)),
 		int(bridge.ledger.handed.get(H.STEAM, 0)), bridge.ledger.handed_energy, bridge.carried_over.size()]
 	var unchanged := w.state_hash() == hash_before and sleep.changed == PackedInt32Array([0])
@@ -615,7 +621,8 @@ static func _test_build_overflow_logged_nothing_dropped() -> Dictionary:
 	var start_2 := _start(w, p, bridge.ledger.handed)
 	var start_e_2 := H.total_energy(w) + bridge.ledger.handed_energy
 	var messages_2 := PackedStringArray()
-	bridge.build(solver, sleep, messages_2)
+	bridge.take_readback(solver)
+	bridge.build(sleep, messages_2)
 	var second: Array[int] = [w.count[cell], w.energy[cell], H.gas_of(w, 2, 2, H.STEAM), H.total_amount(w, H.WATER),
 		bridge.ledger.handed.size(), bridge.ledger.handed_energy, bridge.carried_over.size(), messages_2.size()]
 	var books_2 := L.books_hold(t, start_2, start_e_2)
@@ -677,7 +684,8 @@ static func _test_build_escaped_credited() -> Dictionary:
 	var bridge := t.bridge
 	bridge.ledger.book_paint(H.WATER, 1000, 2000)
 	var sleep := H.awake(w)
-	bridge.build(solver, sleep, PackedStringArray())
+	bridge.take_readback(solver)
+	bridge.build(sleep, PackedStringArray())
 	var first: Array[int] = [H.gas_of(w, 3, 3, H.STEAM), H.gas_of(w, 3, 3, H.AIR), w.energy[steam_cell], w.gas_quantity(steam_cell),
 		w.room(steam_cell), H.gas_of(w, 4, 3, H.AIR), w.energy[air_cell], w.count[air_cell],
 		w.energy[stream_cell], w.energy[paint_cell], int(bridge.ledger.spigot_in.get(H.WATER, 0)), bridge.ledger.spigot_energy_in,
@@ -686,7 +694,8 @@ static func _test_build_escaped_credited() -> Dictionary:
 	portions.append_array(L.liquid_portions(w, stream_cell))
 	portions.append_array(L.liquid_portions(w, paint_cell))
 	var books := L.books_hold(t, start, start_e)
-	bridge.build(solver, sleep, PackedStringArray())
+	bridge.take_readback(solver)
+	bridge.build(sleep, PackedStringArray())
 	var second: Array[int] = [H.gas_of(w, 3, 3, H.STEAM), w.energy[steam_cell], H.gas_of(w, 4, 3, H.AIR), w.energy[air_cell],
 		int(bridge.ledger.spigot_in.get(H.WATER, 0)), bridge.ledger.spigot_energy_in, H.total_amount(w, H.STEAM)]
 	var ok := (first == [ONE / 8, ONE, 6378, 9 * ONE / 8, ONE, 17 * ONE / 16, 1478, 1, 888 + E_AIR, 2000 + E_AIR, 777, 888, 1000, 2000]
@@ -737,7 +746,9 @@ static func _test_build_marks_changed_cells() -> Dictionary:
 	_particle(solver, w, same, H.WATER, KIND_LIQUID, ONE / 2, 2_400_251)
 	_particle(solver, w, other, H.WATER, KIND_LIQUID, ONE / 4, 2_400_251)
 	var sleep := H.awake(w)
-	LiquidBridge.new(w, p).build(solver, sleep, PackedStringArray())
+	var bridge := LiquidBridge.new(w, p)
+	bridge.take_readback(solver)
+	bridge.build(sleep, PackedStringArray())
 	var order_after: Array[int] = [w.substance[same * CellWorld.SLOTS], w.substance[same * CellWorld.SLOTS + 1]]
 	var first: Array[int] = [w.energy[same], w.count[same], w.energy[other]]
 	var first_changed := sleep.changed.duplicate()
@@ -747,7 +758,9 @@ static func _test_build_marks_changed_cells() -> Dictionary:
 	var solver_v := _solver(v, p)
 	_particle(solver_v, v, same, H.WATER, KIND_LIQUID, ONE / 2, 2_400_252)
 	var sleep_v := H.awake(v)
-	LiquidBridge.new(v, p).build(solver_v, sleep_v, PackedStringArray())
+	var bridge_v := LiquidBridge.new(v, p)
+	bridge_v.take_readback(solver_v)
+	bridge_v.build(sleep_v, PackedStringArray())
 	var ok := (order_before == [H.WATER, H.AIR] and order_after == [H.AIR, H.WATER] and first == [2_401_634, 2, 2_401_634]
 		and L.liquid_portions(w, same) == [H.WATER, ONE / 2] and L.liquid_portions(w, other) == [H.WATER, ONE / 4]
 		and first_changed == PackedInt32Array([0, 1])
@@ -790,7 +803,8 @@ static func _test_build_marks_escaped_gas_of_no_energy() -> Dictionary:
 	var t := _tick(w, p, solver)
 	var sleep := H.awake(w)
 	var messages := PackedStringArray()
-	t.bridge.build(solver, sleep, messages)
+	t.bridge.take_readback(solver)
+	t.bridge.build(sleep, messages)
 	var got: Array[int] = [cell, H.gas_of(w, 3, 3, H.STEAM), H.gas_of(w, 3, 3, H.AIR), w.energy[cell], L.liquid_portions(w, cell).size()]
 	var books := L.books_hold(t, start, start_e)
 	var ok := got == [27, 5, ONE, E_AIR, 0] and sleep.changed == PackedInt32Array([1]) and messages.is_empty() and books == "ok"
@@ -912,10 +926,12 @@ static func _test_apply_heated_cell_set_energy() -> Dictionary:
 		_particle(solver, w, cell, H.WATER, KIND_LIQUID, ONE / 8, e)
 	var t := _tick(w, p, solver)
 	var sleep := H.awake(w)
-	t.bridge.build(solver, sleep, PackedStringArray())
+	t.bridge.take_readback(solver)
+	t.bridge.build(sleep, PackedStringArray())
 	t.bridge.apply(solver, 0, CellTick.spigot_off())
 	var guard: Array[int] = [w.energy[cell], w.liquid_energy_share(cell, p), t.bridge.sent.size()]
-	t.bridge.build(solver, sleep, PackedStringArray())
+	t.bridge.take_readback(solver)
+	t.bridge.build(sleep, PackedStringArray())
 	var rebuilt := w.energy[cell]
 	w.energy[cell] += 1000
 	var share := w.liquid_energy_share(cell, p)
@@ -971,7 +987,8 @@ static func _test_apply_amount_edit_forces_set_energy() -> Dictionary:
 		_particle(solver, w, cell, H.WATER, KIND_LIQUID, ONE / 4, 1_200_128)
 	_particle(solver, w, cell, H.STEAM, KIND_GAS, ONE / 8, 5000)
 	var t := _tick(w, p, solver)
-	t.bridge.build(solver, H.awake(w), PackedStringArray())
+	t.bridge.take_readback(solver)
+	t.bridge.build(H.awake(w), PackedStringArray())
 	var before: Array[int] = [w.energy[cell], w.liquid_energy_share(cell, p), t.bridge.readback.cell_energy(cell)]
 	var removed := t.bridge.edits.add_remove(cell, H.STEAM, KIND_GAS, 1, ONE / 8)
 	var leaving := w.energy_share(cell, w.thermal_mass_fine_of(1, H.STEAM, p), p)
@@ -1035,7 +1052,8 @@ static func _test_apply_targets_merge_particles() -> Dictionary:
 	for _i in range(4):
 		_particle(solver, w, cell, H.WATER, KIND_LIQUID, ONE / 4, 1_200_128)
 	var t := _tick(w, p, solver)
-	t.bridge.build(solver, H.awake(w), PackedStringArray())
+	t.bridge.take_readback(solver)
+	t.bridge.build(H.awake(w), PackedStringArray())
 	var r := t.bridge.readback
 	var before: Array[int] = [w.count[cell], w.energy[cell], r.slot_count[r.slot_index(cell, H.WATER, KIND_LIQUID)], solver.live_count()]
 	var removed := t.bridge.edits.add_remove(cell, H.WATER, KIND_LIQUID, ONE - 1, ONE)
@@ -1552,7 +1570,8 @@ static func _test_build_sky_slot_leaves_the_world() -> Dictionary:
 	var t := _tick(w, p, solver)
 	var bridge := t.bridge
 	var messages := PackedStringArray()
-	bridge.build(solver, H.awake(w), messages)
+	bridge.take_readback(solver)
+	bridge.build(H.awake(w), messages)
 	var r := bridge.readback
 	var slot := r.slot_index(sky, H.WATER, KIND_LIQUID)
 	var merged: Array[int] = []
@@ -1650,7 +1669,8 @@ static func _test_build_sky_cell_every_kind_leaves() -> Dictionary:
 	var bridge := t.bridge
 	var sleep := H.awake(w)
 	var messages := PackedStringArray()
-	bridge.build(solver, sleep, messages)
+	bridge.take_readback(solver)
+	bridge.build(sleep, messages)
 	var ledger := bridge.ledger
 	var left: Array[int] = [int(ledger.sky_out.get(H.SAND, 0)), int(ledger.sky_out.get(H.ASH, 0)),
 		int(ledger.sky_out.get(H.WATER, 0)), int(ledger.sky_out.get(H.STEAM, 0)), int(ledger.sky_out.get(H.MERCURY, 0)),
@@ -1726,7 +1746,8 @@ static func _sky_key_scene(waters: int) -> Dictionary:
 	var t := _tick(w, p, solver)
 	var bridge := t.bridge
 	var messages := PackedStringArray()
-	bridge.build(solver, H.awake(w), messages)
+	bridge.take_readback(solver)
+	bridge.build(H.awake(w), messages)
 	var r := bridge.readback
 	var slot := r.slot_index(sky, H.WATER, KIND_LIQUID)
 	var merged: Array[int] = []
@@ -1888,7 +1909,8 @@ static func _test_build_sky_fifth_key_in_two_entries_leaves_whole() -> Dictionar
 	var t := _tick(w, p, solver)
 	var bridge := t.bridge
 	var messages := PackedStringArray()
-	bridge.build(solver, H.awake(w), messages)
+	bridge.take_readback(solver)
+	bridge.build(H.awake(w), messages)
 	var r := bridge.readback
 	var slots: Array[int] = []
 	for k in range(LiquidConstants.MERGE_SLOTS):
@@ -1977,7 +1999,8 @@ static func _test_build_sky_cell_is_not_displaced() -> Dictionary:
 	var t := _tick(w, p, solver)
 	var bridge := t.bridge
 	var sleep := H.awake(w)
-	bridge.build(solver, sleep, PackedStringArray())
+	bridge.take_readback(solver)
+	bridge.build(sleep, PackedStringArray())
 	var built: Array[int] = [H.gas_of(w, 2, 0, H.AIR), w.energy[lone], w.count[lone],
 		H.gas_of(w, 1, 0, H.AIR), H.gas_of(w, 3, 0, H.AIR), H.gas_of(w, 2, 1, H.AIR),
 		H.gas_of(w, 5, 0, H.AIR), w.energy[above], w.count[above],
@@ -2358,7 +2381,8 @@ static func _test_save_load_assert_the_hash_point() -> Dictionary:
 	var t := _tick(w, p, solver)
 	var bridge := t.bridge
 	var flags: Array[bool] = [bridge._built]
-	bridge.build(solver, H.awake(w), PackedStringArray())
+	bridge.take_readback(solver)
+	bridge.build(H.awake(w), PackedStringArray())
 	flags.append(bridge._built)
 	bridge.apply(solver, 0, CellTick.spigot_off())
 	flags.append(bridge._built)

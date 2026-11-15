@@ -14,6 +14,7 @@ extends RefCounted
 
 const H := preload("res://tests/unit/cell_test_helpers.gd")
 const L := preload("res://tests/unit/liquid_test_helpers.gd")
+const D := preload("res://src/liquids/liquid_substep_driver.gd")
 
 const SUBSTEPS := LiquidConstants.SUBSTEPS_PER_TICK
 const SPAWN := LiquidConstants.SPAWN_AMOUNT_Q
@@ -27,6 +28,8 @@ static func run_tests() -> Array:
 		_test_skips_call_only_when_known_asleep(),
 		_test_words_up_and_back(),
 		_test_cover_and_event(),
+		_test_first_opening_check_is_kept(),
+		_test_halted_line_figures(),
 	]
 
 
@@ -393,3 +396,122 @@ static func _test_cover_and_event() -> Dictionary:
 	var msg := "expected [live, a cover] at the state's count, after cover(109), a call of two, take_live(70), the scalars read back and an upload = [61, 0, 109, 1, 111, 1, 70, 0, 64, 0, 61, 0]; skips_call on a driver known asleep, then after a wake and an apply recorded [skips, the verdict known, woken], then with the verdict read again = [true, false, false, true, true]; and [on, rate, carry] after an event off at 7, the two counts of a call of two, and after an event on at 524288 = [0, 7, 8, 0, 0, 1, 524288, 8]; got %s, %s, %s" % [
 		str(got), str(verdicts), str(words)]
 	return H.result("driver_cover_and_event", ok, msg)
+
+
+static func _test_first_opening_check_is_kept() -> Dictionary:
+	## The opening check a fault of the live count is the mark of (ruling
+	## R140 of 2026-11-12; LiquidSubstepDriver's header): the driver keeps
+	## the first check recorded since the device's fault word was last
+	## known clear, the count it was recorded with and what it opened. As
+	## [opened, opened_live]:
+	##   1. a fresh driver: [OPENED_NOTHING, 0];
+	##   2. a tick's own calls behind a read: the apply's check at a count
+	##      of 1, then six calls' checks at the cover the apply left, 49:
+	##      [OPENED_APPLY, 1]. The apply's check is the one that failed
+	##      (every check behind it compares a cover), and until the ruling
+	##      the error named the last figure, 49, as "the solver counted";
+	##   3. the words read (checks_clean): [OPENED_NOTHING, 0]; then a
+	##      call at 49: [OPENED_CALL, 49];
+	##   4. the words taken (take_words) do not clear the record by
+	##      themselves, so that the solver forms the fault's line from it
+	##      first: [OPENED_CALL, 49] still;
+	##   5. an upload (take_state) clears it, the fault word being cleared
+	##      on the device with it: [OPENED_NOTHING, 0]; an opening check
+	##      run alone at 7: [OPENED_ALONE, 7].
+	## Break: keep the last check (the apply's fault is named as the last
+	## call's, with the cover), or keep the record through a read (a fault
+	## of the next span is named by a check of this one).
+	var got: Array = []
+	var drv := LiquidSubstepDriver.new()
+	got.append([drv.opened, drv.opened_live])
+	drv.opening_recorded(1, LiquidSubstepDriver.OPENED_APPLY)
+	for _k in range(6):
+		drv.opening_recorded(49, LiquidSubstepDriver.OPENED_CALL)
+	got.append([drv.opened, drv.opened_live])
+	drv.checks_clean()
+	got.append([drv.opened, drv.opened_live])
+	drv.opening_recorded(49, LiquidSubstepDriver.OPENED_CALL)
+	got.append([drv.opened, drv.opened_live])
+	var words := PackedInt32Array()
+	words.resize(LiquidSubstepDriver.WORDS)
+	words[LiquidSubstepDriver.D_FAULT] = LiquidSubstepDriver.FAULT_LIVE
+	var fault := drv.take_words(words)
+	got.append([drv.opened, drv.opened_live])
+	drv.take_state(_pouring(0, 0), false, false)
+	got.append([drv.opened, drv.opened_live])
+	drv.opening_recorded(7, LiquidSubstepDriver.OPENED_ALONE)
+	got.append([drv.opened, drv.opened_live])
+	var expected := [[0, 0], [2, 1], [0, 0], [1, 49], [1, 49], [0, 0], [3, 7]]
+	var ok := (got == expected and fault == "the device holds more particles than the dispatches covered"
+		and [LiquidSubstepDriver.OPENED_NOTHING, LiquidSubstepDriver.OPENED_CALL, LiquidSubstepDriver.OPENED_APPLY, LiquidSubstepDriver.OPENED_ALONE] == [0, 1, 2, 3])
+	var msg := "expected [opened, opened_live] after each event of the five lines = %s (OPENED_NOTHING 0, OPENED_CALL 1, OPENED_APPLY 2, OPENED_ALONE 3) and the fault's sentence; got %s and `%s`" % [
+		str(expected), str(got), fault]
+	return H.result("driver_first_opening_check_is_kept", ok, msg)
+
+
+static func _test_halted_line_figures() -> Dictionary:
+	## The fault's error line, its figures and what it says was halted
+	## (ruling R140; LiquidSubstepDriver.halted_line(fault, what, covered,
+	## counted, counted_is_cover, device_live)). A fault of the live count
+	## alone is an opening check's: the line names what the check opened
+	## and the count it covered beside the device's. A fault a substep's
+	## turn made, alone or with the other, is the substeps': the line names
+	## the solver's count as it stands, as a cover when it is one. The
+	## device's count is left out, in words, when its read failed (-1).
+	##   1. an apply's check at 1 over a device that holds 4, the solver's
+	##      count by then the cover 49: "an apply was halted ... (its
+	##      opening check covered 1 particles, the device holds 4)"; the
+	##      line the reviewer of Task 21b's fix round read as "the
+	##      substeps were halted ... (the solver counted 49 particles, the
+	##      device holds 4)";
+	##   2. a call's check at 10 over 11: "a call of substeps was halted
+	##      ... (its opening check covered 10 particles, the device holds
+	##      11)";
+	##   3. an opening check run alone at 2 over 5;
+	##   4. a spawn the spigot's stage refused (FAULT_SPAWN), the solver's
+	##      count 5, the device's 3: "the substeps were halted ... (the
+	##      solver counts 5 particles, the device holds 3)";
+	##   5. a spawn no dispatch recorded (FAULT_UNRECORDED) behind an
+	##      apply, the solver's count the cover 55, the device's 9: "(the
+	##      solver covers 55 particles, the device holds 9)";
+	##   6. both a turn's fault and the live count's: the substeps', with
+	##      the two sentences joined by "; ";
+	##   7. the apply's check of line 1 with the device's count not read:
+	##      "(its opening check covered 1 particles, the device's count was
+	##      not read)";
+	##   8. no check recorded (a fault laid behind the solver's back): "a
+	##      dispatch was halted".
+	## Break: name the solver's count for an opening check's fault (49
+	## over 4, a figure the check never compared), say the substeps were
+	## halted of an apply, or name a cover as a count.
+	var live := "the device holds more particles than the dispatches covered"
+	var spawn := "the spigot would have appended more particles than the dispatches covered"
+	var unrecorded := "the device's spigot is on and the substep's dispatches held no spigot stage"
+	var tail := "; no stage ran from the fault on"
+	var got := PackedStringArray([
+		D.halted_line(D.FAULT_LIVE, D.OPENED_APPLY, 1, 49, true, 4),
+		D.halted_line(D.FAULT_LIVE, D.OPENED_CALL, 10, 10, false, 11),
+		D.halted_line(D.FAULT_LIVE, D.OPENED_ALONE, 2, 2, false, 5),
+		D.halted_line(D.FAULT_SPAWN, D.OPENED_CALL, 3, 5, false, 3),
+		D.halted_line(D.FAULT_UNRECORDED, D.OPENED_APPLY, 7, 55, true, 9),
+		D.halted_line(D.FAULT_LIVE | D.FAULT_SPAWN, D.OPENED_CALL, 3, 5, false, 6),
+		D.halted_line(D.FAULT_LIVE, D.OPENED_APPLY, 1, 49, true, -1),
+		D.halted_line(D.FAULT_LIVE, D.OPENED_NOTHING, 0, 4, false, 6),
+	])
+	var expected := PackedStringArray([
+		"LiquidGpuSolver: an apply was halted: " + live + " (its opening check covered 1 particles, the device holds 4)" + tail,
+		"LiquidGpuSolver: a call of substeps was halted: " + live + " (its opening check covered 10 particles, the device holds 11)" + tail,
+		"LiquidGpuSolver: an opening check run alone was halted: " + live + " (its opening check covered 2 particles, the device holds 5)" + tail,
+		"LiquidGpuSolver: the substeps were halted: " + spawn + " (the solver counts 5 particles, the device holds 3)" + tail,
+		"LiquidGpuSolver: the substeps were halted: " + unrecorded + " (the solver covers 55 particles, the device holds 9)" + tail,
+		"LiquidGpuSolver: the substeps were halted: " + live + "; " + spawn + " (the solver counts 5 particles, the device holds 6)" + tail,
+		"LiquidGpuSolver: an apply was halted: " + live + " (its opening check covered 1 particles, the device's count was not read)" + tail,
+		"LiquidGpuSolver: a dispatch was halted: " + live + " (its opening check covered 0 particles, the device holds 6)" + tail,
+	])
+	var wrong := PackedStringArray()
+	for k in range(expected.size()):
+		if k >= got.size() or got[k] != expected[k]:
+			wrong.append("line %d: `%s`, not `%s`" % [k + 1, got[k] if k < got.size() else "", expected[k]])
+	var ok := wrong.is_empty() and got.size() == expected.size()
+	var msg := "expected the eight lines of halted_line as derived; got %d wrong: %s" % [wrong.size(), "; ".join(wrong)]
+	return H.result("driver_halted_line_figures", ok, msg)

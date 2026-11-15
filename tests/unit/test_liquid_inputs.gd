@@ -1250,7 +1250,8 @@ static func _test_liquid_paint_world_untouched_at_input() -> Dictionary:
 	t.messages.clear()
 	t.world.begin_tick()
 	t.bridge.ledger.clear()
-	t.bridge.build(t.solver, t.sleep, t.messages)
+	t.bridge.take_readback(t.solver)
+	t.bridge.build(t.sleep, t.messages)
 	var built := _slots(t.world, WELL)
 	var above := _slots(t.world, OVER_WELL)
 	var ok := (asleep and worlds_agree and marks_agree and at_input == [1, E_AIR, H.AIR, ONE, GAS] and gas_at_input == ONE
@@ -1793,7 +1794,8 @@ static func _test_displaced_gas_into_liquid_cell_books_hold() -> Dictionary:
 	t.messages.clear()
 	t.world.begin_tick()
 	t.bridge.ledger.clear()
-	t.bridge.build(t.solver, t.sleep, t.messages)
+	t.bridge.take_readback(t.solver)
+	t.bridge.build(t.sleep, t.messages)
 	t._apply_due()
 	var pushed: Array[int] = [_held(t.world, WELL, H.WATER, LIQUID), H.gas_of(t.world, 4, 6, H.AIR), H.gas_of(t.world, 4, 5, H.AIR)]
 	var ok := wrong.is_empty() and pushed == [ONE / 2, 773_325, 52_428]

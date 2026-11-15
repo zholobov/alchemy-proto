@@ -28,7 +28,13 @@ extends RefCounted
 ##                         (ruling R108). No stage of the readback writes
 ##                         it: the apply's spawn stage stores it there
 ##                         (plan Task 21b) and it stands until the next
-##                         apply, as the twin's count does;
+##                         apply, as the twin's count does. An apply that
+##                         hands entries first writes RB_NOT_TAKEN there,
+##                         a word no count is: it stands when a fault
+##                         halted that apply before its spawn stage, and
+##                         is then read as no entry taken (spawns_taken;
+##                         ruling R140: the count the apply before left
+##                         belongs to another list);
 ##     RB_OVERFLOW_COUNT   the overflow entries the merge logged, counted
 ##                         by atomic adds; more than the list's room when
 ##                         the list did not hold them all;
@@ -38,6 +44,14 @@ extends RefCounted
 ##                         every particle slot the device holds. Only then
 ##                         is the escaped list written and were the
 ##                         escaped and the spigot sums cleared;
+##     RB_NONCE            the word chosen for the build (the seal of
+##                         LiquidGpuFrame's header; ruling R140): the
+##                         stage that writes the header stores there the
+##                         word its push block carries, and the frame
+##                         believes a read of the buffer only when it
+##                         brings the word chosen for it. It is the
+##                         frame's alone: unpack does not read it and no
+##                         BridgeReadback holds it;
 ##     RB_DRIVER           the eight words of the substep driver's buffer
 ##                         (LiquidSubstepDriver) from here on;
 ##   the slots, RB_SLOT_REGIONS regions of `slots` words, a column of
@@ -81,7 +95,11 @@ const RB_SPAWNS_TAKEN := 5
 const RB_OVERFLOW_COUNT := 6
 const RB_ESCAPED_COUNT := 7
 const RB_WHOLE := 8
+const RB_NONCE := 9
 const RB_DRIVER := 16
+## The word an apply that hands spawn entries writes to RB_SPAWNS_TAKEN
+## before its dispatches: no count of entries taken, which is 0 or more.
+const RB_NOT_TAKEN := -1
 ## The slot columns, each the region it begins at, in regions of `slots`
 ## words; a 64-bit column takes two.
 const RB_SLOT_SUBSTANCE := 0
@@ -175,6 +193,20 @@ static func is_whole(bytes: PackedByteArray) -> bool:
 	return word(bytes, RB_WHOLE) != 0
 
 
+static func spawns_taken(bytes: PackedByteArray) -> int:
+	## How many spawn entries the last apply took, as the bytes read hold
+	## it (RB_SPAWNS_TAKEN): the count its spawn stage stored, and 0 for
+	## RB_NOT_TAKEN, the word an apply that handed entries wrote before a
+	## fault halted it: that apply ran not at all and took none.
+	return taken_of(word(bytes, RB_SPAWNS_TAKEN))
+
+
+static func taken_of(held: int) -> int:
+	## The count of spawn entries taken that the word of RB_SPAWNS_TAKEN
+	## stands for: the word itself, and 0 for RB_NOT_TAKEN (spawns_taken).
+	return 0 if held == RB_NOT_TAKEN else held
+
+
 static func driver_words(bytes: PackedByteArray) -> PackedInt32Array:
 	## The eight words of the substep driver as the readback read them.
 	return _words(bytes, RB_DRIVER, LiquidSubstepDriver.WORDS)
@@ -196,7 +228,7 @@ static func unpack(bytes: PackedByteArray, width: int, height: int, capacity: in
 	r.spigot_substance = word(bytes, RB_SPIGOT_SUBSTANCE)
 	r.spigot_amount = word(bytes, RB_SPIGOT_AMOUNT)
 	r.spigot_energy = word(bytes, RB_SPIGOT_ENERGY)
-	r.spawns_taken = word(bytes, RB_SPAWNS_TAKEN)
+	r.spawns_taken = spawns_taken(bytes)
 	r.slot_substance = _words(bytes, slot_base(cells, RB_SLOT_SUBSTANCE), slots)
 	r.slot_kind = _words(bytes, slot_base(cells, RB_SLOT_KIND), slots)
 	r.slot_count = _words(bytes, slot_base(cells, RB_SLOT_COUNT), slots)

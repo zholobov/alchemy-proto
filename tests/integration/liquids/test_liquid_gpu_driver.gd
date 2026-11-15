@@ -547,7 +547,7 @@ static func stale_small_live(gpu: LiquidGpuSolver, counter: ErrorCounter, failur
 	var untouched := LiquidParity.compare(s, back)
 	if untouched != "equal":
 		failures.append("a live count that is too small: the state did not come back as it went up: %s" % untouched)
-	if by_read.size() != 1 or not by_read[0].contains("the device holds more particles than the dispatches covered (the solver counted 1 particles, the device holds 3)"):
+	if by_read.size() != 1 or not by_read[0].contains("a call of substeps was halted: the device holds more particles than the dispatches covered (its opening check covered 1 particles, the device holds 3)"):
 		failures.append("a live count that is too small: the read logged %s, not the one fault with both counts" % str(by_read))
 	var got: Array[int] = [by_call, by_read.size()]
 	got.append_array(LiquidParity.grown(gpu, base))

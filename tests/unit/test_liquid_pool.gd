@@ -1173,16 +1173,19 @@ static func _test_pool_count_taken_lies_among_the_entry_rows() -> Dictionary:
 	## of 256 (every entry row) lie among them, 257 (the rest row) and 0
 	## (under the first) do not; two rows from the place 0 take 2 and not
 	## 3; and at a capacity of 4 with 3 rows from the place 2, two entry
-	## rows, 4 is among them and 5 is not. The build asserts it once:
-	## _hand_refused_again's body holds the one line that asserts
-	## taken_among(taken, waiting_first, waiting.size(), _capacity).
-	## Break: hold the count to the rows that waited (257 passes), or drop
-	## the assert.
+	## rows, 4 is among them and 5 is not. The build asserts it once, for
+	## every count that is not under the first place (ruling R140 of
+	## 2026-11-12: a count under it is an apply that ran not at all, which
+	## the build handles and says; lost_halted_apply_hands_the_waiting_
+	## rows_again): _hand_refused_again's body holds the one line that
+	## asserts `lost > 0 or taken_among(taken, waiting_first,
+	## waiting.size(), _capacity)`. Break: hold the count to the rows that
+	## waited (257 passes), or drop the assert.
 	var got: Array[bool] = [LiquidBridge.taken_among(1, 1, 256, 256), LiquidBridge.taken_among(256, 1, 256, 256),
 		LiquidBridge.taken_among(257, 1, 256, 256), LiquidBridge.taken_among(0, 1, 256, 256), LiquidBridge.taken_among(2, 0, 2, 256),
 		LiquidBridge.taken_among(3, 0, 2, 256), LiquidBridge.taken_among(4, 2, 3, 4), LiquidBridge.taken_among(5, 2, 3, 4)]
 	var text := FileAccess.get_file_as_string("res://src/cells/liquid_bridge.gd")
-	var pattern: PackedStringArray = ["\\bassert\\(taken_among\\(taken, waiting_first, waiting\\.size\\(\\), _capacity\\)"]
+	var pattern: PackedStringArray = ["\\bassert\\(lost > 0 or taken_among\\(taken, waiting_first, waiting\\.size\\(\\), _capacity\\)"]
 	var asserting := TestStaticGuards.findings(L.body_of(text, "func _hand_refused_again("), pattern, "_hand_refused_again").size()
 	var ok := got == [true, true, false, false, true, false, true, false] and asserting == 1
 	var msg := "expected taken_among of (1, 1, 256, 256), (256, 1, 256, 256), (257, 1, 256, 256), (0, 1, 256, 256), (2, 0, 2, 256), (3, 0, 2, 256), (4, 2, 3, 4), (5, 2, 3, 4) = [true, true, false, false, true, false, true, false] and one line of _hand_refused_again that asserts it; got %s and %d" % [

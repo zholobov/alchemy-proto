@@ -18,7 +18,10 @@ extends RefCounted
 ## "Void (id 9): density_q 0 is not above 0 (a particle's buoyancy divides
 ## by it)". The clauses, each counted by an ErrorCounter:
 ##   1. LiquidTwinSolver.setup logs one error that names the method and
-##      the fault; the twin holds no state and table_fault() is the fault.
+##      the fault; the twin holds no state, table_fault() is the fault,
+##      unusable() says so in the words a tick repeats ("the solver is not
+##      set up: its substance table was refused: " and the fault) and
+##      lost() is "" (the twin is never lost; ruling R140 of 2026-11-12).
 ##   2. Each of its eight methods that reads the state (set_obstacles,
 ##      apply, run_substeps, readback, save, load, state_hash, live_count)
 ##      logs one error that names the method and the fault, changes
@@ -32,8 +35,16 @@ extends RefCounted
 ##      and table_fault() is the fault; its frame was never set up (its
 ##      push constant block is still empty, which a frame holds from its
 ##      setup on whether or not the run has a device: so no device was
-##      asked for and no table went up, headless or windowed); its
-##      methods are the unavailable solver's silent no-ops.
+##      asked for and no table went up, headless or windowed). And it
+##      refuses aloud, as the twin does (ruling R140: until it its methods
+##      were the silent no-ops of a solver without a device, its hash a
+##      silent 0): each of the eight methods of clause 2 and of the seven
+##      the harness alone calls (upload_state, download_state, run_stage,
+##      run_jacobi, run_boundary_stage, driver_words, read_verdict) logs
+##      one error that names the method and the fault, does nothing and
+##      returns the neutral value; nothing is recorded and nothing read;
+##      its counters read 0 and log nothing; unusable() is the twin's
+##      words and lost() is "".
 ##   5. A GPU solver set up on the fixture's table logs nothing, reads ""
 ##      for its fault and holds its push constant block, whether or not
 ##      this run has a device.
@@ -48,8 +59,9 @@ extends RefCounted
 ##      same way without a fault to name: its live_count and its readback
 ##      each log "the solver is not set up; nothing is run" and return 0
 ##      and null, with no script error.
-##   8. The interface's own table_fault (LiquidSolver, the base no solver
-##      is) logs that it is not implemented and returns "".
+##   8. The interface's own table_fault, lost and unusable (LiquidSolver,
+##      the base no solver is) each log that they are not implemented and
+##      return "".
 ##   9. The edges of ruling R148, each refused by the twin's setup with
 ##      one error that names the fault, no state built and no script
 ##      error, where the twin stopped on an assert before: a liquid at 124
@@ -57,6 +69,17 @@ extends RefCounted
 ##      inverse density and the pressure solve's weights), a liquid
 ##      authored at a viscosity of -1 ppm (stage 11's sum), and a solid
 ##      whose density_q is 2^31 (the store of the table itself).
+##  10. A tick whose solver refused its table does not run (ruling R140;
+##      CellTick.run_tick): the 8x8 cauldron with a sand paint queued for
+##      tick 0, its solver a twin, and then a GPU solver, set up on the
+##      table with Void. Three ticks are asked for, each with its
+##      substeps: the world's hash, tick_index (0) and the queued event
+##      are as they were, messages holds the one line "tick 0 did not
+##      run: the solver is not set up: its substance table was refused: "
+##      and the fault, and the tick itself logs nothing: the only errors
+##      are the solver's own, one for each call of the substeps, naming
+##      run_substeps and the fault. No script error: the tick takes no
+##      readback from such a solver and builds nothing.
 
 const H := preload("res://tests/unit/cell_test_helpers.gd")
 const L := preload("res://tests/unit/liquid_test_helpers.gd")
@@ -64,6 +87,14 @@ const L := preload("res://tests/unit/liquid_test_helpers.gd")
 const TEST_NAME := "liquid_table_refused"
 const FAULT := "Void (id 9): density_q 0 is not above 0 (a particle's buoyancy divides by it)"
 const TWIN_METHODS: PackedStringArray = ["set_obstacles", "apply", "run_substeps", "readback", "save", "load", "state_hash", "live_count"]
+## The methods of the GPU solver that the parity harness alone calls, in
+## the order clause 4 calls them.
+const HARNESS_METHODS: PackedStringArray = ["upload_state", "download_state", "run_stage", "run_jacobi", "run_boundary_stage", "driver_words",
+	"read_verdict"]
+## What a solver whose table held Void says of itself (LiquidSolver.
+## unusable), and what a tick then says.
+const UNUSABLE := "the solver is not set up: its substance table was refused: " + FAULT
+const TICK_LINE := "tick 0 did not run: " + UNUSABLE
 
 
 static func bad_props() -> CellProps:
@@ -87,6 +118,9 @@ static func run_test(_tree: SceneTree) -> Dictionary:
 		failures.append("1: expected one error naming LiquidTwinSolver.setup and the fault, got %s" % str(setup_lines))
 	if twin.state != null or twin.table_fault() != FAULT:
 		failures.append("1: expected no state and the fault `%s`, got a state %s and `%s`" % [FAULT, str(twin.state != null), twin.table_fault()])
+	if twin.unusable() != UNUSABLE or twin.lost() != "" or counter.count() != 1:
+		failures.append("1: expected unusable `%s`, lost \"\" and no error for asking, got `%s`, `%s` and %d error(s) more" % [
+			UNUSABLE, twin.unusable(), twin.lost(), counter.count() - 1])
 
 	# 2: every method of the twin that was not set up.
 	var mask := PackedInt32Array()
@@ -139,10 +173,31 @@ static func run_test(_tree: SceneTree) -> Dictionary:
 	gpu.set_obstacles(mask)
 	gpu.apply(LiquidEdits.new(), none, CellTick.spigot_off(), 0)
 	gpu.run_substeps(0, 12)
-	var quiet: Array = [gpu.readback() == null, gpu.save().is_empty(), gpu.state_hash(), gpu.live_count(), gpu.dispatches_recorded(), gpu.device_reads()]
-	if quiet != [true, true, 0, 0, 0, 0] or counter.count() != before:
-		failures.append("4: expected the refused solver's methods to be the unavailable solver's no-ops, [true, true, 0, 0, 0, 0] and no error, got %s and %d error(s)" % [
+	var gpu_readback := gpu.readback()
+	var gpu_saved := gpu.save()
+	gpu.load({"particles": PackedInt32Array(), "live": 0, "p": mask, "spigot": {}, "tick": 0, "spawns_taken": 0})
+	var gpu_hash := gpu.state_hash()
+	var gpu_live := gpu.live_count()
+	lines = counter.logged(before)
+	_named(lines, "LiquidGpuSolver", TWIN_METHODS, "4", failures)
+	before = counter.count()
+	gpu.upload_state(LiquidState.new(4, 4, bad.size()))
+	var gpu_state := gpu.download_state()
+	gpu.run_stage("liq_clear")
+	gpu.run_jacobi(3)
+	gpu.run_boundary_stage(LiquidDispatchPlan.COMPACT, LiquidEdits.new(), none)
+	var gpu_words := gpu.driver_words()
+	var gpu_verdict := gpu.read_verdict()
+	_named(counter.logged(before), "LiquidGpuSolver", HARNESS_METHODS, "4, the harness's methods", failures)
+	before = counter.count()
+	var quiet: Array = [gpu_readback == null, gpu_saved.is_empty(), gpu_hash, gpu_live, gpu_state == null, gpu_words.size(), gpu_verdict,
+		gpu.dispatches_recorded(), gpu.device_reads(), gpu.substeps_run(), gpu.substeps_skipped(), gpu.readbacks_run()]
+	if quiet != [true, true, 0, 0, true, 0, false, 0, 0, 0, 0, 0] or counter.count() != before:
+		failures.append("4: expected the refused solver's methods to return [no readback, an empty save, hash 0, live 0, no state, no word, verdict false], nothing recorded, nothing read and the three counters 0 with no error for the counts, got %s and %d error(s)" % [
 			str(quiet), counter.count() - before])
+	if gpu.unusable() != UNUSABLE or gpu.lost() != "" or counter.count() != before:
+		failures.append("4: expected unusable `%s`, lost \"\" and no error for asking, got `%s`, `%s` and %d error(s)" % [
+			UNUSABLE, gpu.unusable(), gpu.lost(), counter.count() - before])
 
 	# 5: a GPU solver on a table in range.
 	before = counter.count()
@@ -183,12 +238,15 @@ static func run_test(_tree: SceneTree) -> Dictionary:
 		failures.append("7: expected a twin never set up to refuse live_count and readback without a fault to name (two errors, 0, null, no fault), got %s, %d, %s, `%s`" % [
 			str(lines), bare_live, str(bare_readback == null), bare.table_fault()])
 
-	# 8: the interface's own table_fault.
+	# 8: the interface's own table_fault, lost and unusable.
 	before = counter.count()
-	var base_fault := LiquidSolver.new().table_fault()
+	var base := LiquidSolver.new()
+	var base_said := PackedStringArray([base.table_fault(), base.lost(), base.unusable()])
 	lines = counter.logged(before)
-	if lines.size() != 1 or not lines[0].contains("LiquidSolver.table_fault: not implemented") or base_fault != "":
-		failures.append("8: expected the base's table_fault to log that it is not implemented and return \"\", got %s and `%s`" % [str(lines), base_fault])
+	if (lines.size() != 3 or not lines[0].contains("LiquidSolver.table_fault: not implemented") or not lines[1].contains("LiquidSolver.lost: not implemented")
+			or not lines[2].contains("LiquidSolver.unusable: not implemented") or base_said != PackedStringArray(["", "", ""])):
+		failures.append("8: expected the base's table_fault, lost and unusable each to log that it is not implemented and return \"\", got %s and %s" % [
+			str(lines), str(base_said)])
 
 	# 9: the edges of ruling R148 at the twin's setup.
 	var thin := L.props()
@@ -214,8 +272,43 @@ static func run_test(_tree: SceneTree) -> Dictionary:
 	if counter.script_errors() != 0:
 		failures.append("7 to 9: expected no script error, got %d" % counter.script_errors())
 
+	# 10: a tick whose solver refused its table does not run.
+	for solver: LiquidSolver in [LiquidTwinSolver.new(), LiquidGpuSolver.new()]:
+		var solver_name := "LiquidTwinSolver" if solver is LiquidTwinSolver else "LiquidGpuSolver"
+		var t := L.cauldron(8, 8)
+		solver.setup(8, 8, bad, 42)
+		t.solver = solver
+		t.apply_inputs([{"tick": 0, "type": "paint", "cell": 2 * 8 + 3, "substance": H.SAND, "amount": FixedMath.FRAC_ONE / 4, "owner": CellWorld.OWNER_POWDER}])
+		var world_before := t.world.state_hash()
+		before = counter.count()
+		var said := PackedStringArray()
+		for _k in range(3):
+			t.run_tick()
+			said.append_array(t.messages)
+			t.run_substeps()
+		lines = counter.logged(before)
+		var stood: Array[int] = [1 if t.world.state_hash() == world_before else 0, t.tick_index, t.pending.size(), t.inputs.size()]
+		if stood != [1, 0, 1, 0] or said != PackedStringArray([TICK_LINE, TICK_LINE, TICK_LINE]):
+			failures.append("10, %s: expected [the world's hash unmoved, tick_index, events queued, events logged] = [1, 0, 1, 0] over three ticks and the line `%s` at each, got %s and %s" % [
+				solver_name, TICK_LINE, str(stood), str(said)])
+		_named(lines, solver_name, PackedStringArray(["run_substeps", "run_substeps", "run_substeps"]), "10, %s" % solver_name, failures)
+	if counter.script_errors() != 0:
+		failures.append("10: expected no script error, got %d" % counter.script_errors())
+
 	OS.remove_logger(counter)
 	var ok := failures.is_empty()
-	var msg := "expected both solvers to refuse the table with Void loudly (`%s`), the twin's eight methods to refuse after it, both to take the fixture's table silently, both to be refused again at a later setup on the table with Void, a twin never set up and the base's table_fault to say so, and the twin's setup to refuse a density of 130, a negative viscosity and a solid past a word; %d failure(s): %s" % [
+	var msg := "expected both solvers to refuse the table with Void loudly (`%s`), the methods of both to refuse aloud after it, both to take the fixture's table silently, both to be refused again at a later setup on the table with Void, a twin never set up and the base's table_fault, lost and unusable to say so, the twin's setup to refuse a density of 130, a negative viscosity and a solid past a word, and a tick with either refused solver not to run; %d failure(s): %s" % [
 		FAULT, failures.size(), "; ".join(failures)]
-	return {"name": TEST_NAME, "pass": ok, "msg": msg}
+	return {"name": TEST_NAME, "pass": ok, "msg": msg, "differences": failures}
+
+
+static func _named(lines: PackedStringArray, solver_name: String, methods: PackedStringArray, clause: String, failures: PackedStringArray) -> void:
+	## Holds the lines to one error a method, in the methods' order, each
+	## naming the solver's method and the fault; a difference is appended
+	## under the clause's name.
+	if lines.size() != methods.size():
+		failures.append("%s: expected %d errors, one a method, got %d: %s" % [clause, methods.size(), lines.size(), str(lines)])
+		return
+	for k in range(methods.size()):
+		if not lines[k].contains("%s.%s:" % [solver_name, methods[k]]) or not lines[k].contains(FAULT):
+			failures.append("%s: expected the error %d to name %s.%s and the fault, got `%s`" % [clause, k, solver_name, methods[k], lines[k]])

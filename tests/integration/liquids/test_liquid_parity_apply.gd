@@ -155,8 +155,12 @@ extends RefCounted
 ##    (the call's opening check finds the count short again, the cover
 ##    being 1 + 3 * 16 = 49: halted; the twin, asleep, skips its call);
 ##    the readback, which reads the fault with the driver's words, one
-##    error, and, the buffer not being whole, reads the state back and
-##    with it the words again; then an apply that hands nothing:
+##    error, which names the apply and the count its opening check
+##    covered, 1, beside the device's 67 (ruling R140 of 2026-11-12: the
+##    first check since the words were last read, not the tick's call
+##    behind it with the cover the apply left), and, the buffer not being
+##    whole, reads the state back and with it the words again; then an
+##    apply that hands nothing:
 ##    dispatched, 21. The tick after it records its substeps and its
 ##    readback, 1 + 12 * 65 + 8 = 789 dispatches and one read (the device
 ##    sleeps through the substeps, the read shows the pool at rest on the
@@ -743,7 +747,7 @@ static func fault_of_a_call(counter: ErrorCounter, failures: PackedStringArray) 
 	gpu.apply(heat(), request(), CellTick.spigot_off(), 3)
 	gpu.settle()
 	var by_apply := counter.logged(lines)
-	if by_apply.size() != 1 or not by_apply[0].contains("the device holds more particles than the dispatches covered (the solver counted 1 particles, the device holds 3)"):
+	if by_apply.size() != 1 or not by_apply[0].contains("a call of substeps was halted: the device holds more particles than the dispatches covered (its opening check covered 1 particles, the device holds 3)"):
 		failures.append("a fault a call left: the apply logged %s, not the one fault with both counts" % str(by_apply))
 	var difference := LiquidParity.compare(twin.state, gpu.download_state())
 	if difference != "equal":
@@ -774,8 +778,8 @@ static func fault_of_the_apply(counter: ErrorCounter, failures: PackedStringArra
 	lines = counter.count()
 	var back := gpu.download_state()
 	var by_read := counter.logged(lines)
-	if by_read.size() != 1 or not by_read[0].contains("the device holds more particles than the dispatches covered"):
-		failures.append("the apply's own fault: the read logged %s, not the one fault" % str(by_read))
+	if by_read.size() != 1 or not by_read[0].contains("an apply was halted: the device holds more particles than the dispatches covered (its opening check covered 1 particles, the device holds 5)"):
+		failures.append("the apply's own fault: the read logged %s, not the one fault of the apply with the count its check covered and the device's" % str(by_read))
 	var untouched := LiquidParity.compare(s, back)
 	if untouched != "equal":
 		failures.append("the apply's own fault: the state did not come back as it went up: %s" % untouched)
@@ -819,8 +823,8 @@ static func fault_then_nothing(counter: ErrorCounter, failures: PackedStringArra
 		for _n in range(reads):
 			gpu.read_verdict()
 		var by_reads := counter.logged(lines)
-		if by_reads.size() != 1 or not by_reads[0].contains("the device holds more particles than the dispatches covered"):
-			failures.append("%s: the read(s) logged %s, not the one fault" % [label, str(by_reads)])
+		if by_reads.size() != 1 or not by_reads[0].contains("an apply was halted: the device holds more particles than the dispatches covered (its opening check covered 1 particles, the device holds 5)"):
+			failures.append("%s: the read(s) logged %s, not the one fault of the apply" % [label, str(by_reads)])
 		# The halted apply is lost (ruling R127): the twin makes the one apply the device runs, on the state as it went up.
 		var twin := LiquidParity.twin_over(LiquidParity.copy_of(s), L.props(), LiquidApplyStates.SEED, 0)
 		recorded = gpu.dispatches_recorded()
@@ -886,8 +890,8 @@ static func fault_in_a_tick(counter: ErrorCounter, failures: PackedStringArray) 
 	var back := gpu.readback()
 	var slow := 1 if gpu.device_reads() - reads > 1 else 0
 	var said := counter.logged(lines)
-	if said.size() != 1 or not said[0].contains("the device holds more particles than the dispatches covered"):
-		failures.append("%s: the halted apply, the halted call and the readback behind them logged %s, not the one fault" % [label, str(said)])
+	if said.size() != 1 or not said[0].contains("an apply was halted: the device holds more particles than the dispatches covered (its opening check covered 1 particles, the device holds 67)"):
+		failures.append("%s: the halted apply, the halted call and the readback behind them logged %s, not the one fault, the apply's with the count its check covered" % [label, str(said)])
 	var behind := LiquidParity.compare_readbacks(twin.readback(), back)
 	if behind != "equal":
 		failures.append("%s, the readback behind the fault: %s" % [label, behind])

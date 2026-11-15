@@ -153,13 +153,14 @@ static func tick_over(w: CellWorld, p: CellProps) -> CellTick:
 
 static func build(t: CellTick) -> PackedStringArray:
 	## The first half of a boundary by hand, as run_tick makes it: the
-	## world's begin, the ledger's clear and the bridge's build; returns
-	## the build's messages. A test then appends requests as a pass would
-	## and applies.
+	## solver's readback taken, the world's begin, the ledger's clear and
+	## the bridge's build; returns the build's messages. A test then
+	## appends requests as a pass would and applies.
 	var messages := PackedStringArray()
+	t.bridge.take_readback(t.solver)
 	t.world.begin_tick()
 	t.bridge.ledger.clear()
-	t.bridge.build(t.solver, t.sleep, messages)
+	t.bridge.build(t.sleep, messages)
 	return messages
 
 

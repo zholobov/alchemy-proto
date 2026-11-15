@@ -12,10 +12,22 @@ extends RefCounted
 ## shares by the fine chain of CellWorld (R2) and sums of them, and the
 ## one division is the displacement law's.
 ##
-## build(solver, sleep, messages), design 7.4, the boundary's step 2:
-## solver.readback() is taken (held or built; a held one carries no flow,
-## ruling R31), the previous tick's handed figures are cleared (what was
-## handed is in this merge, or refused again and booked again below),
+## take_readback(solver), design 3 step 1, the boundary's first act
+## (ruling R140 of 2026-11-12): solver.readback() is taken (held or
+## built; a held one carries no flow, ruling R31), before anything of the
+## tick has changed the world. A solver that cannot be used
+## (LiquidSolver.unusable: its substance table was refused at setup, or a
+## read of its device failed and it is lost) hands none, and neither does
+## one a read fails in that very call: the bridge then says why and
+## changes nothing, the readback of the build before stays with the rows
+## that wait and the books, and the tick does not run (CellTick.run_tick).
+## Until the ruling the build took the readback itself, behind the
+## world's begin, and read its width off whatever came back.
+##
+## build(sleep, messages), design 7.4, the boundary's step 2, on the
+## readback just taken: the previous tick's handed figures are cleared
+## (what was handed is in this merge, or refused again and booked again
+## below),
 ## the spawn entries the particle pool refused at the last apply are
 ## handed again as requests of this tick (the pool's bound, below) and
 ## the spigot sums are booked; then
@@ -198,6 +210,20 @@ extends RefCounted
 ##     handed again. An entry waits this way, tick after tick, until the
 ##     pool has room, as an escaped portion a full cell refused waits in
 ##     carried_over;
+##   - a count under the entries that were sure of a slot is no count of
+##     an apply that ran: the spawn stage finds at least the slots the
+##     readback left free. It is what a solver whose apply ran not at all
+##     reports (the GPU solver's, when a fault halted the apply: it took
+##     none, LiquidGpuApply's header; ruling R140 of 2026-11-12; the twin
+##     has no fault to halt on and never reports one, which the pool's
+##     tests hold). Entries are taken in their order, so every row that
+##     waited was refused and is handed again, by the same arithmetic;
+##     and the entries between the count and the first that waited, which
+##     were sure of a slot and so not kept, are in no book: the build says
+##     how many are lost (lost_before), in a message of its own. Until the
+##     ruling the device's count was then the apply before's, of another
+##     list, and the rows were cut by it or the build stopped on its
+##     assert;
 ##   - the entries kept one by one are only those the pool could take at
 ##     all, the ones before the capacity's place in the list handed
 ##     (ruling R137 of 2026-11-12: a request is as many entries as it
@@ -339,6 +365,9 @@ var _fill_largest_cell := -1
 ## it, the apply asserts it and clears it, its figures being formed on
 ## that build's readback and refused energies.
 var _built := false
+## Whether a readback was taken that no build has consumed yet
+## (take_readback sets it, the build asserts it and clears it).
+var _taken := false
 ## The solver's particle pool (LiquidState.capacity_of over the world's
 ## grid; ruling R108).
 var _capacity := 0
@@ -359,17 +388,38 @@ func _init(p_world: CellWorld, p_props: CellProps) -> void:
 	_mask_next.resize(world.cell_count)
 
 
-func build(solver: LiquidSolver, sleep: ChunkSleep, messages: PackedStringArray) -> void:
-	## The build described above: the readback, the spawn entries the pool
-	## refused handed again (ruling R108), the books, step 1 over every
-	## cell, the displacement, step 3 over every cell with the marking;
-	## the refused portions are booked once at the end. In step 3
+func take_readback(solver: LiquidSolver) -> String:
+	## The boundary's first act, described above: "" when the solver handed
+	## its readback, which is the bridge's from here on and the build's to
+	## consume; else why it handed none, in words: the solver cannot be
+	## used (LiquidSolver.unusable, asked before the readback and again
+	## behind a null one: a read of the device may have failed in that
+	## very call), or, from a solver that says it can be, that it handed
+	## no readback. Nothing of the bridge changes when none is taken.
+	var why := solver.unusable()
+	if why == "":
+		var taken := solver.readback()
+		if taken != null:
+			readback = taken
+			_taken = true
+			return ""
+		why = solver.unusable()
+	return why if why != "" else "the solver handed no readback"
+
+
+func build(sleep: ChunkSleep, messages: PackedStringArray) -> void:
+	## The build described above, on the readback just taken
+	## (take_readback, asserted): the spawn entries the pool refused handed
+	## again (ruling R108), the books, step 1 over every cell, the
+	## displacement, step 3 over every cell with the marking; the refused
+	## portions are booked once at the end. In step 3
 	## a sky cell's merge portions leave the world, booked in the ledger's
 	## sky figures with a remove queued for the tick's apply (ruling R76),
 	## and step 2 passes a sky cell over. Last, one message when a portion
 	## handed on stands above the portion's bound (rulings R65 and R135)
 	## and one when an open cell's whole fill does (ruling R147).
-	readback = solver.readback()
+	assert(_taken, "LiquidBridge.build: no readback was taken for this build")
+	_taken = false
 	assert(readback.width == world.width and readback.height == world.height, "LiquidBridge.build: the readback is not the world's size")
 	_built = true
 	ledger.clear_handed()
@@ -530,18 +580,26 @@ func _hand_refused_again(messages: PackedStringArray) -> void:
 	## that apply's spawn stage took, the waiting rows from that count on
 	## were refused and are appended to the tick's spawn requests, with
 	## one message that counts the entries they stand for; then nothing
-	## waits. The count is asserted to lie among the entries that waited
-	## one by one (taken_among), so a rest row is always among the refused
-	## and never cut.
+	## waits. A count under the entries that were sure of a slot (ruling
+	## R140; the class header: the apply ran not at all) refuses every
+	## waiting row by the same arithmetic, and the entries between, which
+	## nothing kept, are named lost in a message of their own
+	## (lost_before). Any other count is asserted to lie among the entries
+	## that waited one by one (taken_among), so a rest row is always among
+	## the refused and never cut.
 	if waiting.is_empty():
 		return
 	var taken := readback.spawns_taken
-	assert(taken_among(taken, waiting_first, waiting.size(), _capacity),
+	var lost := lost_before(taken, waiting_first)
+	assert(lost > 0 or taken_among(taken, waiting_first, waiting.size(), _capacity),
 		"LiquidBridge.build: the readback's count of spawn entries taken is outside the entries that waited")
-	var refused := waiting.slice(taken - waiting_first)
+	var refused := waiting.slice(maxi(0, taken - waiting_first))
 	for entry in refused:
 		world.spawn_requests.append(entry)
-	if not refused.is_empty():
+	if lost > 0:
+		messages.append("tick build: the solver's last apply took %d spawn(s) where %d were sure of a slot: it did not run; %d spawn(s) it was handed are in no book and lost, the %d that waited are handed again" % [
+			taken, waiting_first, lost, LiqSpawn.entries_of(refused)])
+	elif not refused.is_empty():
 		messages.append("tick build: the particle pool is full, %d spawn(s) wait for room" % LiqSpawn.entries_of(refused))
 	waiting = []
 	waiting_first = 0
@@ -900,6 +958,16 @@ static func taken_among(taken: int, first: int, rows: int, capacity: int) -> boo
 	## LiqSpigot.fits_pool is, so that its edges are held by rows where a
 	## failed assert could only stop a run.
 	return taken >= first and taken <= first + mini(rows, capacity - first)
+
+
+static func lost_before(taken: int, first: int) -> int:
+	## How many spawn entries the last apply was handed that are in no
+	## book (ruling R140; the class header): those from the count the
+	## solver took up to `first`, the first that waited, max(0, first -
+	## taken). They were sure of a slot, so the bridge kept none of them,
+	## and an apply that ran took them all: the figure is above 0 only
+	## behind an apply that ran not at all.
+	return maxi(0, first - taken)
 
 
 static func kind_agrees(p_props: CellProps, sub: int, kind: int) -> bool:

@@ -88,12 +88,14 @@ extends RefCounted
 ## array of another size than its buffer, a scalar that fits no signed
 ## word: design B1), and the solver writes nothing of a state it names a
 ## fault in. read_state reads every buffer into a new LiquidState: the
-## scalars first, then the particle buffer by the live count and
-## cell_particles by its length, every other array whole; a read the
-## device fails is an error and no state at all, never a state with an
-## array missing. Both are the parity harness's and the hash's; neither
-## runs per tick (design 8, P7). A readback or a save walks the state's
-## rows (buffer_rows), never every buffer the frame holds.
+## scalars first, then the particle buffer's words under the live count
+## and cell_particles' under its length, every other array whole; a read
+## the device fails is an error and no state at all, never a state with
+## an array missing or one of words the device did not hand (the seal,
+## below: every one of its reads is checked by itself). Both are the
+## parity harness's and the hash's; neither runs per tick (design 8, P7).
+## A readback or a save walks the state's rows (buffer_rows), never every
+## buffer the frame holds.
 ##
 ## The buffers that are no state (non_state_rows; exact S5: sized once).
 ## Nine buffers beside the state's. u_src and v_src, a word per u face
@@ -161,6 +163,59 @@ extends RefCounted
 ## wait. recorded() counts the dispatches recorded since setup and reads()
 ## the reads of the device, both on the CPU.
 ##
+## The seal (ruling R140 of 2026-11-12; the safety item's part 2). The
+## wait can fail and the device says nothing: its sync returns no result,
+## and a read behind a failed wait comes back at its full size all the
+## same. What it then holds was put on record by a probe that stalls the
+## device (tests/perf/liquids/device_stall/stall_probe.gd; REPORT.md
+## beside it): on Metal, whose driver gives a wait up after a second,
+## every byte 0 for a buffer the stalled work writes, until that work is
+## done; and on Vulkan, where no wait gave up, a read the driver refused
+## came back as the words of an earlier read. Neither can be told from a
+## buffer's own words by its size, all a read was checked by until then. So
+## no read is believed by its size: every read must bring one word that
+## was chosen for it and that the device could only hand back by doing
+## the read, and it is checked here, in read_bytes, the one read of the
+## device, before a byte is handed on (seal_fault). The word is a nonce
+## (nonce_after: never 0 and never the word before it; the frames of a
+## process count their reads and builds in one row, 1 to 2^31 - 1 and
+## round again), so that zeros and the words of an earlier read are both
+## told from the read asked for. Where it stands (the seal's word of a
+## buffer, _seal_at) and who writes it:
+##   - every buffer but the readback's is made one word longer than its
+##     row says, and that last word is the seal's: no stage addresses it
+##     (a stage indexes a buffer by the cells, the faces, the slots or the
+##     words its row counts) and no state holds it. Before such a buffer
+##     is read the frame writes a fresh word there, and reads the buffer
+##     through that word, whatever part of it was asked for: the two
+##     capacity buffers are read whole for the words under a live count;
+##   - the readback buffer is read once a tick and nothing may be added to
+##     that read, so its word is a word of its header that its last stage
+##     stores (LiquidReadbackLayout.RB_NONCE): readback_blocks chooses the
+##     word for a build and hands it to the build's dispatches in their
+##     push blocks, the stage that writes the header stamps it, and the
+##     read behind the build must bring it (_awaited). A buffer the build
+##     did not reach holds the stamp of the build before, or the frame's
+##     own word. The word stays awaited until a read brings it or a state
+##     goes up, so a build that a failed read lost is still told, late,
+##     from one that never ran. A read of the readback buffer with no
+##     build awaited (the save's, of the header's first words) is answered
+##     by a word the frame writes, as any other buffer's.
+## A read that fails the check is an error that names the buffer, the
+## word chosen and the word found, and comes back empty, as one of a
+## wrong size does (failed_read hands its text to the solver, which
+## takes nothing from it and is lost: LiquidGpuSolver's header). The word
+## enters no LiquidState, no hash, no save and no BridgeReadback: read
+## hands out the words asked for and the unpacking reads the header's
+## named words alone. Three members are a test's alone (_spared,
+## _failing, _stale): the reads to come that are handed on as they are,
+## then those that are handed on as a device that failed its wait hands
+## them, and as one that did not run them does, so that a test puts a
+## failed read at any read of the solver without stalling the device. No
+## file of src/liquids sets them: the seam guard (tests/unit/
+## test_static_guards.gd) lets none reach a private member of another
+## object, by a dot or by name.
+##
 ## cleanup frees the stages' uniform sets, pipelines and shaders, every
 ## buffer and the device; a frame deleted without it, its solver dropped,
 ## frees them too.
@@ -190,6 +245,11 @@ const PUSH_LIVE_WORD := 28
 const PUSH_SUBSTEP_WORD := 29
 const PUSH_TICK_LO_WORD := 30
 const PUSH_TICK_HI_WORD := 31
+## The word of the push block that carries, in the dispatches of a
+## readback, the word chosen for the build (readback_blocks; the seal):
+## the substep's word, which a boundary's dispatches, belonging to no
+## substep, leave free; the block is full.
+const PUSH_NONCE_WORD := PUSH_SUBSTEP_WORD
 ## The scalars' buffer, under the name the loader reads a stage's Scalars
 ## block as (one definition, LiquidShaders'), and its words.
 const SCALARS_BUFFER := LiquidShaders.SCALARS_NAME
@@ -229,6 +289,29 @@ var _submitted := false
 var _recorded := 0
 ## The reads of the device made since setup (reads).
 var _reads := 0
+## The word chosen last for a read or a build, by any frame of the
+## process (nonce_after): one row for all of them, so that the words of a
+## read another frame made are no answer either.
+static var _nonce := 0
+## The seal's word of each buffer, by name: the word a read of the buffer
+## must bring.
+var _seal_at: Dictionary[String, int] = {}
+## The word the readback's last stage was told to stamp for the build
+## recorded last, while no read has brought it; 0 when no build awaits
+## its read.
+var _awaited := 0
+## What the last read of the device said when it failed its check
+## (failed_read); "" when the last read was believed, and before any.
+var _failed := ""
+## A test's alone (the header's last lines), read in this order at every
+## read: the reads to come that are handed on as the device hands them;
+## then those that are handed on with every byte 0, as a device that
+## failed its wait hands them; then those that are handed on under a
+## word one later than the one they bring, as a device that did not run
+## them hands the words of an earlier read.
+var _spared := 0
+var _failing := 0
+var _stale := 0
 ## The shape and the particle capacity, setup's (grid_cells,
 ## particle_slots).
 var _width := 0
@@ -410,13 +493,40 @@ static func exchanged_names(names: PackedStringArray, first: String, second: Str
 	return exchanged
 
 
+static func nonce_after(word: int) -> int:
+	## The word chosen for a read after the word `word` was chosen for the
+	## one before (the seal): the next of 1 to 2^31 - 1, and 1 again behind
+	## the last, so never 0, which a read the device did not complete
+	## brings, and never `word`, which the words of the read before bring;
+	## 1 after any word outside that range (0 before the first read).
+	return 1 if word < 1 or word >= LiquidMath.I32_MAX else word + 1
+
+
+static func seal_fault(bytes: PackedByteArray, words: int, at: int, wanted: int) -> String:
+	## "" when the bytes of a read are the device's answer to it: they are
+	## `words` words and their word `at`, the seal's, is `wanted`, the word
+	## chosen for this read (the seal; `at` is under `words`: a buffer is
+	## read through its seal). Else what is wrong, worded to follow the
+	## buffer's name in an error: another size; or the seal's word with the
+	## word chosen and the word found, 0 the mark of a read the device did
+	## not complete and any other word that of an earlier read or build.
+	if bytes.size() != words * WORD_BYTES:
+		return "returned %d words" % (bytes.size() / WORD_BYTES)
+	var found := bytes.decode_s32(at * WORD_BYTES)
+	if found == wanted:
+		return ""
+	return "brought %d in its word %d where %d was chosen for this read (%s)" % [found, at, wanted,
+		"zeros: the device did not complete the read" if found == 0 else "the word of an earlier read or build: the device did not do this one"]
+
+
 func setup(width: int, height: int, sub_cap: int, run_seed: int) -> void:
 	## The shape, the list and the constants of a width by height grid of
 	## sub_cap substance ids with the run seed; then the device and, when
-	## there is one, every buffer at zero, those that are no state too, and
-	## the stages compiled, each with its pipeline and its uniform set, or
-	## its two. A buffer or a stage that cannot be made is an error and
-	## leaves the frame without a device. A second setup starts over.
+	## there is one, every buffer at zero, those that are no state too,
+	## each with its seal's word (_make_buffer), and the stages compiled,
+	## each with its pipeline and its uniform set, or its two. A buffer or
+	## a stage that cannot be made is an error and leaves the frame without
+	## a device. A second setup starts over.
 	cleanup()
 	_width = width
 	_height = height
@@ -424,6 +534,11 @@ func setup(width: int, height: int, sub_cap: int, run_seed: int) -> void:
 	_capacity = capacity_of(width, height)
 	_recorded = 0
 	_reads = 0
+	_awaited = 0
+	_failed = ""
+	_spared = 0
+	_failing = 0
+	_stale = 0
 	_rows = buffer_rows(_width, _height, _sub_cap, _capacity)
 	_push = push_words(_width, _height, _sub_cap, _capacity, run_seed).to_byte_array()
 	_rd = RenderingServer.create_local_rendering_device()
@@ -433,15 +548,12 @@ func setup(width: int, height: int, sub_cap: int, run_seed: int) -> void:
 	for row in _rows:
 		var array_name: String = row[0]
 		var words: int = row[1]
-		_buf[array_name] = _zero_buffer(words)
-		made = made and _buf[array_name].is_valid()
-	_buf[SCALARS_BUFFER] = _zero_buffer(SCALAR_WORDS)
-	made = made and _buf[SCALARS_BUFFER].is_valid()
+		made = _make_buffer(array_name, words) and made
+	made = _make_buffer(SCALARS_BUFFER, SCALAR_WORDS) and made
 	for row in non_state_rows(_width, _height):
 		var other_name: String = row[0]
 		var words: int = row[1]
-		_buf[other_name] = _zero_buffer(words)
-		made = made and _buf[other_name].is_valid()
+		made = _make_buffer(other_name, words) and made
 	if not made:
 		push_error("LiquidGpuSolver.setup: the device made no buffer for an array of a %dx%d grid; the solver is not available" % [_width, _height])
 		cleanup()
@@ -509,15 +621,18 @@ func write_state(s: LiquidState) -> void:
 	## word (the particle buffer and cell_particles as far as the state
 	## fills them; what lies beyond is not state) and the scalars buffer
 	## (scalar_words). The solver has asked upload_refusal first: a state
-	## it names a fault in is not written.
+	## it names a fault in is not written. A build of the readback that no
+	## read has brought is awaited no longer (the seal): it was built of
+	## the state this one replaces.
 	for row in _rows:
 		var array_name: String = row[0]
 		var values: PackedInt32Array = s.get(array_name)
 		write(array_name, values)
 	write(SCALARS_BUFFER, scalar_words(s))
+	_awaited = 0
 
 
-func read_state() -> LiquidState:
+func read_state(reader: String = "") -> LiquidState:
 	## Reads the buffers into a new LiquidState of the frame's shape: the
 	## scalars first (live, flag, the spigot sums, the spigot's fields, on
 	## as a bool, and the lists' length), then every array of the list,
@@ -525,8 +640,11 @@ func read_state() -> LiquidState:
 	## listed words and every other array whole. null with an error when
 	## the scalars read back name more particles than the buffers hold or
 	## when the device fails a read: a state is whole or it is not handed
-	## out.
-	var scalars := read(SCALARS_BUFFER, SCALAR_WORDS)
+	## out. Every read of it is believed by its own seal (read_bytes), so
+	## no array of the state handed out is a read the device failed,
+	## whichever of them it failed and whether or not it was back for the
+	## next. `reader` is the solver's method that asked, for an error.
+	var scalars := read(SCALARS_BUFFER, SCALAR_WORDS, reader)
 	if scalars.size() != SCALAR_WORDS:
 		return null
 	var s := LiquidState.new(_width, _height, _sub_cap)
@@ -549,7 +667,7 @@ func read_state() -> LiquidState:
 		var array_name: String = row[0]
 		var words: int = row[1]
 		var used := used_words(array_name, words, s.live, listed)
-		var values := read(array_name, used)
+		var values := read(array_name, used, reader)
 		if values.size() != used:
 			return null
 		s.set(array_name, values)
@@ -584,34 +702,84 @@ func write(buffer_name: String, values: PackedInt32Array, at_word: int = 0) -> v
 		push_error("LiquidGpuSolver: writing %d words to %s failed: %s" % [values.size(), buffer_name, error_string(err)])
 
 
-func read(buffer_name: String, words: int) -> PackedInt32Array:
-	## The buffer's first `words` words; an empty array for 0 (the device
-	## reads a size of 0 as the whole buffer) and, with an error, when the
-	## device returns another size: the caller reads a size that is not
-	## the one it asked for as a failed read. The gate: a submit that is
-	## still out is waited for first, so that the words read are the ones
-	## the dispatches left (read_bytes, the one read of the device).
-	return read_bytes(buffer_name, words).to_int32_array()
+func read(buffer_name: String, words: int, reader: String = "") -> PackedInt32Array:
+	## The buffer's first `words` words; an empty array for 0 (nothing is
+	## read) and, with an error, when the device fails the read: the caller
+	## reads a size that is not the one it asked for as a failed read. The
+	## gate: a submit that is still out is waited for first, so that the
+	## words read are the ones the dispatches left (read_bytes, the one
+	## read of the device, where the read is checked: the seal).
+	return read_bytes(buffer_name, words, reader).to_int32_array()
 
 
-func read_bytes(buffer_name: String, words: int) -> PackedByteArray:
+func read_bytes(buffer_name: String, words: int, reader: String = "") -> PackedByteArray:
 	## The bytes of the buffer's first `words` words, as the device hands
 	## them, for a caller that slices them itself (the readback, which
 	## unpacks a buffer of many columns with no pass over its words but the
 	## sort of its overflow list's entries: plan Task 21a); read is this
-	## with the bytes turned into words. Empty for 0 words and, with an
-	## error, when the device returns another size. The gate: a submit that
-	## is still out is waited for first. Every read of the device is this
-	## function, and reads() counts them.
+	## with the bytes turned into words. Empty for 0 words, with nothing
+	## read. The gate: a submit that is still out is waited for first.
+	## Every read of the device is this function, and reads() counts them.
+	##
+	## The seal (the header's paragraph): the buffer is read through its
+	## seal's word, however few words were asked for, and the bytes are
+	## handed on only when they are the size read and bring the word chosen
+	## for this read (seal_fault): the word a build of the readback was
+	## told to stamp, while one is awaited, else a fresh word that is
+	## written to the seal's word first (_word_for). A read that fails is
+	## an error that names the solver's method that asked (`reader`, when
+	## given), the buffer, the word chosen and the word found, keeps its
+	## text (failed_read) and comes back empty: nothing of it is believed.
+	## A read that brings the awaited word ends the wait for it.
 	if words == 0:
 		return PackedByteArray()
 	settle()
+	var at: int = _seal_at[buffer_name]
+	var through := maxi(words, at + 1)
+	var wanted := _word_for(buffer_name, at)
 	_reads += 1
-	var bytes := _rd.buffer_get_data(_buf[buffer_name], 0, words * WORD_BYTES)
-	if bytes.size() != words * WORD_BYTES:
-		push_error("LiquidGpuSolver: reading %d words of %s returned %d" % [words, buffer_name, bytes.size() / WORD_BYTES])
+	var bytes := _rd.buffer_get_data(_buf[buffer_name], 0, through * WORD_BYTES)
+	if _spared > 0:
+		_spared -= 1
+	elif _failing > 0:
+		_failing -= 1
+		bytes.fill(0)
+	elif _stale > 0:
+		_stale -= 1
+		wanted = nonce_after(wanted)
+	var fault := seal_fault(bytes, through, at, wanted)
+	_failed = "" if fault == "" else "the read of %d words of `%s` %s" % [words, buffer_name, fault]
+	if fault != "":
+		push_error("LiquidGpuSolver%s: %s; nothing of it is believed" % ["" if reader == "" else "." + reader, _failed])
 		return PackedByteArray()
+	if buffer_name == READBACK:
+		_awaited = 0
+	if through > words:
+		bytes.resize(words * WORD_BYTES)
 	return bytes
+
+
+func failed_read() -> String:
+	## What the last read of the device said when it failed its check: the
+	## words asked for, the buffer, and the size returned or the seal's
+	## word with the word found and the word chosen (read_bytes' error
+	## without the caller's name); "" when the last read was believed, and
+	## before any read.
+	return _failed
+
+
+func readback_blocks(covered: int, tick: int) -> Array[PackedByteArray]:
+	## The push blocks of the dispatches of one build of the readback
+	## (blocks_of: no substep of theirs may be slept through, `covered`
+	## the particle slots they cover, the tick `tick`), with the word
+	## chosen for the build in the substep's word (PUSH_NONCE_WORD), which
+	## the stage that writes the readback's header stamps into it
+	## (LiquidReadbackLayout.RB_NONCE). From here on the read of the
+	## readback buffer must bring that word (the seal): the caller records
+	## the build with these blocks and reads behind it.
+	_nonce = nonce_after(_nonce)
+	_awaited = _nonce
+	return blocks_of(false, covered, _awaited, tick)
 
 
 func record(row: Array, blocks: Array[PackedByteArray], covered: int) -> void:
@@ -712,10 +880,12 @@ func cleanup() -> void:
 	_pipeline.clear()
 	_shader.clear()
 	_buf.clear()
+	_seal_at.clear()
 	_rd = null
 	_submitted = false
 	_recorded = 0
 	_reads = 0
+	_awaited = 0
 
 
 func _notification(what: int) -> void:
@@ -815,6 +985,30 @@ func _uniforms_of(names: PackedStringArray) -> Array[RDUniform]:
 		uniform.add_id(_buf[names[binding]])
 		uniforms.append(uniform)
 	return uniforms
+
+
+func _make_buffer(buffer_name: String, words: int) -> bool:
+	## Makes the buffer of the name, all zero, with its seal's word (the
+	## header's paragraph): `words` words and one more, the last, for
+	## every buffer but the readback's, whose seal is the word of its
+	## header that its last stage stamps. False when the device made none.
+	var sealed_in_place := buffer_name == READBACK
+	_seal_at[buffer_name] = LiquidReadbackLayout.RB_NONCE if sealed_in_place else words
+	_buf[buffer_name] = _zero_buffer(words if sealed_in_place else words + 1)
+	return _buf[buffer_name].is_valid()
+
+
+func _word_for(buffer_name: String, at: int) -> int:
+	## The word the read of the buffer that follows must bring in its word
+	## `at` (the seal): the word a build of the readback was told to stamp,
+	## while one is awaited and the buffer is the readback's; else the next
+	## word (nonce_after), written to the buffer's word `at` here, so that
+	## only a read the device does after this write can bring it.
+	if buffer_name == READBACK and _awaited != 0:
+		return _awaited
+	_nonce = nonce_after(_nonce)
+	_rd.buffer_update(_buf[buffer_name], at * WORD_BYTES, WORD_BYTES, PackedInt32Array([_nonce]).to_byte_array())
+	return _nonce
 
 
 func _zero_buffer(words: int) -> RID:
