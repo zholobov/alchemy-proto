@@ -227,10 +227,14 @@ extends RefCounted
 ##     (6) of 2026-11-15): the count of entries that were sure of a slot
 ##     is kept at every apply (_sure; waiting_first is that count only
 ##     while a row waits), so far from the pool's bound, where nothing
-##     waits, a count under it is said too. That count is no state: a
-##     tick's result does not depend on it, the save does not hold it,
-##     and a load takes it from waiting_first, so behind a load the loss
-##     is said when a row waited;
+##     waits, a count under it is said too. That count is state at the
+##     hash point (ruling R159 of 2026-11-15): no array of the world and
+##     no hash depends on it, but the line a build says does, and a run
+##     loaded from a save says what the run it was saved from says; so
+##     the save holds it and the load restores it (a save made before
+##     the ruling has no such key, and its load takes the count from
+##     waiting_first, as every load did: behind such a load the loss is
+##     said when a row waited);
 ##   - the entries kept one by one are only those the pool could take at
 ##     all, the ones before the capacity's place in the list handed
 ##     (ruling R137 of 2026-11-12: a request is as many entries as it
@@ -260,14 +264,18 @@ extends RefCounted
 ## save() and load(data, solver), exact P6 and liquids design 8 (rulings
 ## R46 of 2026-11-09, plan Task 16, and R108): the bridge's part of a
 ## save taken at the hash point, after the apply and before any substep.
-## Its state there is carried_over and what waits. The escaped portions
+## Its state there is carried_over, what waits and the count of entries
+## the last apply held sure of a slot. The escaped portions
 ## a full cell refused at the last build are in neither the world (the
 ## add was refused) nor the solver (the particle died at the surface and
 ## the sums were cleared at the readback), so a save without them loses
 ## that gas; and the spawn entries the pool may have refused are in
-## neither until the next build hands them again. save() returns
-## {"carried_over": a deep copy, "waiting": a deep copy, "waiting_first":
-## the int} and load restores deep copies of them.
+## neither until the next build hands them again; and the count of
+## entries sure of a slot is what the next build's line on an apply that
+## ran not at all is said from (ruling R159: the pool's bound, above).
+## save() returns {"carried_over": a deep copy, "waiting": a deep copy,
+## "waiting_first": the int, "sure": the int} and load restores deep
+## copies of them.
 ## Nothing else of the bridge outlives the hash point: the readback is
 ## replaced at the next build, the edit queue is empty after the apply and
 ## the batch sent is kept for readers alone, the ledger is the tick's own
@@ -335,7 +343,8 @@ var waiting_first := 0
 ## How many entries of the list the last apply handed were sure of a slot
 ## (the class header: the pool's bound), whether or not a row waited
 ## behind them: every apply sets it (_keep_waiting), and the build behind
-## that apply reads it, to say what an apply that ran not at all lost.
+## that apply reads it, to say what an apply that ran not at all lost. In
+## the save (ruling R159): the build behind a load says the same.
 var _sure := 0
 
 ## Scratch sized once for the world (S5): per cell its energy before step 1
@@ -548,23 +557,29 @@ func fold_waiting(h: int) -> int:
 
 func save() -> Dictionary:
 	## The bridge's part of a save taken at the hash point (exact P6;
-	## liquids design 8; rulings R46 and R108): {"carried_over": a deep
-	## copy of the carried rows, "waiting": a deep copy of the waiting
-	## entries, "waiting_first": its int} and nothing else. See the class
-	## header for why nothing else of the bridge is state there. The hash
-	## point is asserted: no build stands without its apply (Task 16's
-	## review, minor 9).
+	## liquids design 8; rulings R46, R108 and R159): {"carried_over": a
+	## deep copy of the carried rows, "waiting": a deep copy of the
+	## waiting entries, "waiting_first": its int, "sure": the count of
+	## entries the last apply held sure of a slot} and nothing else. See
+	## the class header for why nothing else of the bridge is state
+	## there. The hash point is asserted: no build stands without its
+	## apply (Task 16's review, minor 9).
 	assert(not _built, "LiquidBridge.save: a build stands without its apply, the bridge is not at a hash point")
-	return {"carried_over": carried_over.duplicate(true), "waiting": waiting.duplicate(true), "waiting_first": waiting_first}
+	return {"carried_over": carried_over.duplicate(true), "waiting": waiting.duplicate(true), "waiting_first": waiting_first, "sure": _sure}
 
 
 func load(data: Dictionary, solver: LiquidSolver) -> void:
-	## Restores a save (rulings R46 and R108): carried_over and what waits
-	## from deep copies of the data's rows (the keys asserted), so the
-	## bridge and the save share nothing; then the obstacle mask, formed
-	## from the world by the apply's rule (_form_mask) and uploaded to the
-	## solver (_send_mask), which leaves the bridge as if its last apply
-	## had uploaded that mask.
+	## Restores a save (rulings R46, R108 and R159): carried_over and what
+	## waits from deep copies of the data's rows (the keys asserted), so
+	## the bridge and the save share nothing, and the count of entries the
+	## saved apply held sure of a slot ("sure"), so that the next build
+	## says of that apply what the saved run's would; a save without the
+	## key, one made before ruling R159, loads the count from
+	## waiting_first, as every load did until then (the loss of an apply
+	## that ran not at all is then said when a row waited). Then the
+	## obstacle mask, formed from the world by the apply's rule
+	## (_form_mask) and uploaded to the solver (_send_mask), which leaves
+	## the bridge as if its last apply had uploaded that mask.
 	## The world must be the saved one (the caller loads it first) and the
 	## solver the one the tick will drive: a freshly set-up solver holds no
 	## obstacle, and the save tick's substeps run before the next apply.
@@ -582,7 +597,7 @@ func load(data: Dictionary, solver: LiquidSolver) -> void:
 	for entry: Dictionary in entries:
 		waiting.append(entry.duplicate(true))
 	waiting_first = data["waiting_first"]
-	_sure = waiting_first
+	_sure = int(data["sure"]) if data.has("sure") else waiting_first
 	_form_mask()
 	_send_mask(solver)
 

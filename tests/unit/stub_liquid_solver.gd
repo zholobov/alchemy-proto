@@ -19,7 +19,17 @@ extends LiquidSolver
 ## LiquidGpuSolver's are ("the solver is lost: " and the loss; "the
 ## solver is not set up: its substance table was refused: " and the
 ## fault), so a stub told it is lost says so by lost() too; the two are
-## counted with the rest.
+## counted with the rest. And the two answers a solver that cannot be
+## read refuses are refused here (the tests re-review's Minor 6 of that
+## item's fix round; rulings R153 (2) and R154 (3)): a stub told it is
+## lost, or that its table was refused, answers state_hash() with 0,
+## which is no hash, and save() with an empty save, which is no save, as
+## LiquidGpuSolver does, and both calls are counted. What the stub does
+## not say is the error line a production solver says with each of the
+## two (one a method since the loss; at every call behind a refused
+## table): the unit suite prints no error line, and that line is held
+## where a device is (tests/integration/liquids/test_liquid_lost_read.gd)
+## and headless by test_liquid_table_refused.gd.
 ##
 ## The readbacks laid. A stub told nothing (why "") with readbacks laid
 ## answers lost(), unusable() and table_fault() as a healthy solver does,
@@ -47,7 +57,8 @@ var why := ""
 ## What unusable() answers from the readback's call on, when not "": the
 ## solver that a read of its device loses in that very call.
 var why_behind_readback := ""
-## The word state_hash() answers, any fixed word: a stub holds no state.
+## The word state_hash() answers from a stub that can be used, any fixed
+## word: a stub holds no state.
 var hash_word := 77
 ## The methods called since the stub was made, by name, in order.
 var calls := PackedStringArray()
@@ -112,10 +123,17 @@ func readback() -> BridgeReadback:
 
 
 func state_hash() -> int:
-	return hash_word
+	## hash_word from a stub that can be used; 0, which is no hash, from
+	## one told it cannot be (the header). Counted.
+	calls.append("state_hash")
+	return hash_word if why == "" else 0
 
 
 func save() -> Dictionary:
+	## An empty save, which is no save: a stub told it cannot be used
+	## refuses one as a solver does, and a stub that can be used holds no
+	## state to save. Counted.
+	calls.append("save")
 	return {}
 
 

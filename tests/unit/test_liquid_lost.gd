@@ -57,6 +57,7 @@ static func run_tests() -> Array:
 		_test_twin_is_never_lost(),
 		_test_halted_apply_hands_the_waiting_rows_again(),
 		_test_halted_apply_far_from_the_bound_says_the_loss(),
+		_test_halted_apply_said_behind_a_load(),
 		_test_count_under_the_sure_entries(),
 		_test_build_consumes_the_readback_taken(),
 		_test_stub_says_what_it_was_told(),
@@ -138,8 +139,10 @@ static func _changed(before: Dictionary, after: Dictionary) -> PackedStringArray
 static func _test_tick_without_a_readback_changes_nothing() -> Dictionary:
 	## A tick whose solver hands no readback does not run (ruling R140):
 	## the world, the bridge, the ledger, the waiting rows, the queued
-	## events and tick_index are as before the call, the state hash and the
-	## bridge's save with them, and messages holds the one line "tick 3 did
+	## events and tick_index are as before the call, the bridge's save
+	## with them and the state hash too wherever the solver answers its
+	## own hash as it did before the call (the fourth case is the one
+	## where it does not), and messages holds the one line "tick 3 did
 	## not run: " and why. The standing tick (_standing_tick) with its twin
 	## replaced by a stub, four times:
 	##   - lost: the solver says it is lost. The tick asks it once
@@ -151,10 +154,23 @@ static func _test_tick_without_a_readback_changes_nothing() -> Dictionary:
 	##     readback";
 	##   - lost in the call: the solver can be used until its readback,
 	##     which loses it (a read of the device failed in it). The tick
-	##     asks, takes, asks again and has the loss's words.
-	## After each, nothing of _standing differs, the timings included (the
+	##     asks, takes, asks again and has the loss's words. Here one
+	##     thing reads otherwise behind the call, and it is the solver's,
+	##     not the tick's: the tick's hash folds the solver's hash, which
+	##     was the solver's word before the loss and is 0, no hash, behind
+	##     it (the stub answers as a lost solver does); the world's hash
+	##     and every other reading are as they were.
+	## In every case the tick's hash behind the call is the world's hash
+	## folded with what the solver then answers, 0 from a solver that
+	## cannot be read and the stub's word from one that hands null, and
+	## with what waits (CellTick.state_hash).
+	## After each, nothing of _standing differs but that hash in the fourth
+	## case, the timings included (the
 	## tick that did not run kept none), and the stub was called for
-	## nothing else: no apply, no mask. Then the tick's substeps are asked
+	## nothing else: no apply, no mask (the calls are the tick's own: the
+	## scene's reading asks the stub for its hash, which it counts since
+	## the stub answers a hash as a solver does, and those are left out).
+	## Then the tick's substeps are asked
 	## for (run_substeps): the call is the solver's to refuse, the tick
 	## hands it on and changes nothing. And nothing is logged through any
 	## of it (an ErrorCounter listens): a tick that read the width of a
@@ -164,10 +180,10 @@ static func _test_tick_without_a_readback_changes_nothing() -> Dictionary:
 	## tick stops on it), or run the passes all the same.
 	var refused_line := "the solver is not set up: its substance table was refused: Void (id 9): density_q 0 is not above 0 (a particle's buoyancy divides by it)"
 	var cases: Array = [
-		["lost", LOST_LINE, "", "tick 3 did not run: " + LOST_LINE, ["unusable"]],
-		["refused", refused_line, "", "tick 3 did not run: " + refused_line, ["unusable"]],
-		["null", "", "", "tick 3 did not run: the solver handed no readback", ["unusable", "readback", "unusable"]],
-		["lost in the call", "", LOST_LINE, "tick 3 did not run: " + LOST_LINE, ["unusable", "readback", "unusable"]],
+		["lost", LOST_LINE, "", "tick 3 did not run: " + LOST_LINE, ["unusable"], [], 0],
+		["refused", refused_line, "", "tick 3 did not run: " + refused_line, ["unusable"], [], 0],
+		["null", "", "", "tick 3 did not run: the solver handed no readback", ["unusable", "readback", "unusable"], [], 77],
+		["lost in the call", "", LOST_LINE, "tick 3 did not run: " + LOST_LINE, ["unusable", "readback", "unusable"], ["hash"], 0],
 	]
 	var wrong := PackedStringArray()
 	var counter := ErrorCounter.new()
@@ -179,19 +195,27 @@ static func _test_tick_without_a_readback_changes_nothing() -> Dictionary:
 		stub.why_behind_readback = row[2]
 		t.solver = stub
 		var before := _standing(t)
+		var from := stub.calls.size()
 		t.run_tick()
+		var asked := stub.calls.slice(from)
 		var after := _standing(t)
 		var said := t.messages.duplicate()
-		var asked := stub.calls.duplicate()
+		from = stub.calls.size()
 		t.run_substeps()
+		var behind := stub.calls.slice(from)
 		var differing := _changed(before, after)
-		differing.append_array(_changed(before, _standing(t)))
+		var later := _changed(after, _standing(t))
 		var calls: Array = row[4]
-		if not differing.is_empty() or said != PackedStringArray([String(row[3])]) or asked != PackedStringArray(calls) or stub.calls.slice(asked.size()) != PackedStringArray(["run_substeps"]):
-			wrong.append("%s: changed %s, messages %s, calls %s then %s" % [String(row[0]), str(differing), str(said), str(asked), str(stub.calls.slice(asked.size()))])
+		var reads_otherwise: Array = row[5]
+		var solver_word: int = row[6]
+		var hash_behind := t.bridge.fold_waiting(FixedMath.fnv1a64(t.world.state_hash(), solver_word))
+		if (differing != PackedStringArray(reads_otherwise) or not later.is_empty() or int(after["hash"]) != hash_behind
+				or said != PackedStringArray([String(row[3])]) or asked != PackedStringArray(calls) or behind != PackedStringArray(["run_substeps"])):
+			wrong.append("%s: changed %s and then %s, hash %d against %d, messages %s, calls %s then %s" % [String(row[0]), str(differing), str(later),
+				int(after["hash"]), hash_behind, str(said), str(asked), str(behind)])
 	OS.remove_logger(counter)
 	var ok := wrong.is_empty() and counter.count() == 0
-	var msg := "expected, for a solver that is lost, one whose table was refused, one that hands null and one its readback loses, nothing of the standing tick changed by run_tick or by run_substeps behind it, the one message `tick 3 did not run: <why>`, the solver asked [unusable] or [unusable, readback, unusable] and then for the substeps alone, and nothing logged; got %d wrong: %s; logged %s" % [
+	var msg := "expected, for a solver that is lost, one whose table was refused, one that hands null and one its readback loses, nothing of the standing tick changed by run_tick (but the tick's hash where the readback lost the solver: the solver's part of it reads 0 from then on) nor by run_substeps behind it, the hash behind the call the world's folded with the solver's answer and what waits, the one message `tick 3 did not run: <why>`, the solver asked [unusable] or [unusable, readback, unusable] and then for the substeps alone, and nothing logged; got %d wrong: %s; logged %s" % [
 		wrong.size(), "; ".join(wrong), str(counter.logged().slice(0, 3))]
 	return H.result("lost_tick_without_a_readback_changes_nothing", ok, msg)
 
@@ -393,11 +417,14 @@ static func _test_halted_apply_far_from_the_bound_says_the_loss() -> Dictionary:
 	## waits. The build behind that one (an apply that hands nothing in
 	## between) says nothing: every apply sets the count of entries sure
 	## of a slot anew, and that apply handed none.
-	## And the count is not carried over a load: a third pool, its
-	## bridge's save taken before the boundary, the boundary made with its
-	## apply told not to run, and the save loaded (LiquidBridge.load takes
-	## the count from waiting_first, 0 here): the next build says nothing
-	## of an apply the load replaced. Nothing is logged by any of it.
+	## And a load brings the count of its save and no other: a third pool,
+	## its bridge's save taken before the boundary, the boundary made with
+	## its apply told not to run, and the save loaded (LiquidBridge.load
+	## takes the count the save holds, 0 here: no apply had been made): the
+	## next build says nothing of an apply the load replaced. Nothing is
+	## logged by any of it. (A save taken behind the halted apply holds its
+	## count, and the build behind its load says the loss:
+	## lost_halted_apply_said_behind_a_load.)
 	## Break: return from the build before the count is read when no row
 	## waits (the halted apply's ten are lost in silence), keep the count
 	## of the apply before at an apply (the loss is said again behind an
@@ -435,6 +462,69 @@ static func _test_halted_apply_far_from_the_bound_says_the_loss() -> Dictionary:
 		lost_line, str(ran_figures), str(ran_messages), ran_count, str(halted_figures), str(halted_messages), str(halted_after),
 		str(behind_messages), str(loaded_messages), str(counter.logged().slice(0, 3))]
 	return H.result("lost_halted_apply_far_from_the_bound_says_the_loss", ok, msg)
+
+
+static func _test_halted_apply_said_behind_a_load() -> Dictionary:
+	## A run loaded from a save says what the run it was saved from says
+	## (ruling R159 of 2026-11-15, the tests review's Minor 5 of the safety
+	## item's part 2): the bridge's count of entries sure of a slot is in
+	## its save. The pool far from its bound (_pool_tick with LAID_FAR =
+	## 100 of 256 slots in use), on a halting twin, twice. One boundary
+	## each: the build, ten requests of 3000 to 3009, the apply told not to
+	## run. All ten entries were sure of a slot (156 free), so nothing
+	## waits and waiting_first is 0; the twin reports a count of 0.
+	## - The run that goes on: its next build says "tick build: the
+	##   solver's last apply took 0 spawn(s) where 10 were sure of a slot:
+	##   it did not run; 10 spawn(s) it was handed are in no book and lost,
+	##   and none waited to be handed again".
+	## - The run saved at that hash point and loaded (LiquidTestHelpers.
+	##   loaded over a bare vessel: the world's copy, the solver's save,
+	##   which holds the count of 0 taken, and the bridge's): the save
+	##   holds "sure": 10 beside "waiting_first": 0, and the loaded tick's
+	##   next build says the same line, entry for entry. Until the ruling
+	##   the save held no count, the load took it from waiting_first, 0,
+	##   and the loaded run said nothing: ten spawns gone in silence across
+	##   a save.
+	## And a save without the key, one made before the ruling, loads as
+	## every save did: the same save with "sure" taken out, loaded into a
+	## third bridge, leaves the count at its waiting_first, 0, and the
+	## build behind it says nothing; with rows waiting the count is their
+	## first place (a bridge loaded from {"waiting_first": 2, one waiting
+	## row} holds 2). Nothing is logged by any of it. Break: leave the
+	## count out of the save, or load it from waiting_first whatever the
+	## save holds.
+	var counter := ErrorCounter.new()
+	OS.add_logger(counter)
+	var going := HaltingTwinSolver.new()
+	var on := _pool_tick(going, LAID_FAR)
+	going.halt_next = true
+	_boundary_with_paints(on)
+	var on_messages := L.build(on)
+	var halting := HaltingTwinSolver.new()
+	var saved_tick := _pool_tick(halting, LAID_FAR)
+	halting.halt_next = true
+	_boundary_with_paints(saved_tick)
+	var save := saved_tick.bridge.save()
+	var loaded := L.loaded(saved_tick, "", Vessel.new())
+	var loaded_sure: int = loaded.bridge.get("_sure")
+	var loaded_messages := L.build(loaded)
+	var old_save := save.duplicate(true)
+	old_save.erase("sure")
+	var old := L.loaded(saved_tick, "bridge", Vessel.new())
+	old.bridge.load(old_save, old.solver)
+	var old_sure: int = old.bridge.get("_sure")
+	var old_messages := L.build(old)
+	var waited := L.loaded(saved_tick, "bridge", Vessel.new())
+	waited.bridge.load({"carried_over": [], "waiting": [_row(3002, 32)], "waiting_first": 2}, waited.solver)
+	var waited_sure: int = waited.bridge.get("_sure")
+	OS.remove_logger(counter)
+	var lost_line := "tick build: the solver's last apply took 0 spawn(s) where 10 were sure of a slot: it did not run; 10 spawn(s) it was handed are in no book and lost, and none waited to be handed again"
+	var figures: Array[int] = [int(save.get("sure", -1)), int(save["waiting_first"]), loaded_sure, old_sure, waited_sure]
+	var ok := (on_messages == PackedStringArray([lost_line]) and loaded_messages == on_messages and figures == [10, 0, 10, 0, 2]
+		and old_messages.is_empty() and counter.count() == 0)
+	var msg := "expected the run that goes on behind a halted apply far from the bound to say `%s`, the run loaded from a save taken at that hash point to say the same, [the save's sure, its waiting_first, the loaded bridge's count, that of a bridge loaded from the save without the key, that of one loaded from a save without the key whose row waits from the place 2] = [10, 0, 10, 0, 2], no message behind the load without the key and nothing logged; got %s and %s, %s, %s, logged %s" % [
+		lost_line, str(on_messages), str(loaded_messages), str(figures), str(old_messages), str(counter.logged().slice(0, 3))]
+	return H.result("lost_halted_apply_said_behind_a_load", ok, msg)
 
 
 static func _test_count_under_the_sure_entries() -> Dictionary:
@@ -512,23 +602,39 @@ static func _test_stub_says_what_it_was_told() -> Dictionary:
 	## opening and table_fault() ""; told a refused table, table_fault()
 	## is "Void (id 9): density_q 0 is not above 0" and lost() ""; told
 	## nothing, both are "". Each answer is a call counted by its name, in
-	## order, with unusable()'s: [lost, table_fault, unusable]. Break:
+	## order, with unusable()'s: [lost, table_fault, unusable]. And the two
+	## answers a solver that cannot be read refuses (the tests re-review's
+	## Minor 6 of that item's fix round; ruling R154 (3)): state_hash() is
+	## 0, which is no hash, and save() is empty, which is no save, from a
+	## stub told it is lost and from one told its table was refused, as
+	## LiquidGpuSolver answers both; a stub told nothing answers its
+	## hash_word, 77, and an empty save (it holds no state to save). Both
+	## calls are counted, [state_hash, save] behind the three. Until plan
+	## Task 22b the stub answered 77 whatever it was told, and counted
+	## neither: a tick over a lost stub hashed as no lost solver does.
+	## The error line a production solver says with each refusal is not
+	## the stub's to say (the unit suite prints no error line): it is held
+	## on a device by tests/integration/liquids/test_liquid_lost_read.gd
+	## and headless by test_liquid_table_refused.gd. Break:
 	## answer "" for a stub told it is lost (a caller's test of lost()
-	## written on the stub is told the opposite of production).
+	## written on the stub is told the opposite of production), or answer
+	## the hash word from a stub told it is lost.
 	var loss := "in readback, the read of 15200 words of `readback` brought 0 in its word 9 where 37 was chosen for this read (zeros: the device did not complete the read)"
 	var fault := "Void (id 9): density_q 0 is not above 0"
 	var told: Array[String] = [LOST_LINE, "the solver is not set up: its substance table was refused: " + fault, ""]
 	var got: Array = []
+	var refusals: Array = []
 	var counted := true
 	for why in told:
 		var stub := StubLiquidSolver.new()
 		stub.why = why
 		got.append([stub.lost(), stub.table_fault(), stub.unusable()])
-		counted = counted and stub.calls == PackedStringArray(["lost", "table_fault", "unusable"])
+		refusals.append([stub.state_hash(), stub.save().size()])
+		counted = counted and stub.calls == PackedStringArray(["lost", "table_fault", "unusable", "state_hash", "save"])
 	var expected := [[loss, "", told[0]], ["", fault, told[1]], ["", "", ""]]
-	var ok := got == expected and counted and LOST_LINE == StubLiquidSolver.LOST_OPENING + loss
-	var msg := "expected [lost, table_fault, unusable] of a stub told it is lost, told its table was refused and told nothing = %s, each call counted by its name; got %s, counted %s" % [
-		str(expected), str(got), str(counted)]
+	var ok := (got == expected and refusals == [[0, 0], [0, 0], [77, 0]] and counted and LOST_LINE == StubLiquidSolver.LOST_OPENING + loss)
+	var msg := "expected [lost, table_fault, unusable] of a stub told it is lost, told its table was refused and told nothing = %s, [state_hash, the save's size] of the three = [[0, 0], [0, 0], [77, 0]], each call counted by its name; got %s, %s, counted %s" % [
+		str(expected), str(got), str(refusals), str(counted)]
 	return H.result("lost_stub_says_what_it_was_told", ok, msg)
 
 

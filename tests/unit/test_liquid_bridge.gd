@@ -2303,11 +2303,13 @@ static func _test_save_is_a_copy() -> Dictionary:
 	## carried rows} with what waits for the particle pool (ruling R108 of
 	## 2026-11-11: "waiting", the spawn entries the pool may have refused,
 	## and "waiting_first"; none here, and test_liquid_pool.gd holds them)
-	## and nothing else, and the load takes a deep copy of the
+	## and the count of entries the last apply held sure of a slot (ruling
+	## R159 of 2026-11-15: "sure"; test_liquid_lost.gd holds what it is
+	## for) and nothing else, and the load takes a deep copy of the
 	## data, so a save, the bridge it was taken from and a bridge loaded
 	## from it share nothing. The carried scene after tick 0 (one carried
 	## row, [50, steam, KIND_GAS, 131_072, 5000]). The save's keys are
-	## ["carried_over", "waiting", "waiting_first"] and its one carried
+	## ["carried_over", "waiting", "waiting_first", "sure"] and its one carried
 	## entry holds the row's five fields. (a)
 	## The save is changed, its row's amount set to 7 and a second row
 	## appended: the bridge still carries the one row. (b) A second save is
@@ -2345,9 +2347,9 @@ static func _test_save_is_a_copy() -> Dictionary:
 	c.bridge.load(second, c.solver)
 	_set_first_amount(kept, 11)
 	var after_c := _carried_rows(c.bridge)
-	var ok := (books.is_empty() and keys == ["carried_over", "waiting", "waiting_first"] and shape and after_a == row and after_b == row
+	var ok := (books.is_empty() and keys == ["carried_over", "waiting", "waiting_first", "sure"] and shape and after_a == row and after_b == row
 		and after_c == row)
-	var msg := ("expected the save's keys [\"carried_over\", \"waiting\", \"waiting_first\"] with one carried entry of five fields, and the row %s still (a) on the "
+	var msg := ("expected the save's keys [\"carried_over\", \"waiting\", \"waiting_first\", \"sure\"] with one carried entry of five fields, and the row %s still (a) on the "
 		+ "bridge after the save was changed, (b) in a second save after the bridge was changed and (c) on a bridge loaded "
 		+ "from that save after it was changed; got keys %s, shape %s, (a) %s, (b) %s, (c) %s, books %s") % [
 			str(row), str(keys), str(shape), str(after_a), str(after_b), str(after_c), str(books)]
@@ -2368,7 +2370,8 @@ static func _test_save_load_assert_the_hash_point() -> Dictionary:
 	## clear on a new bridge, set after a build and clear again after the
 	## apply, where a save is taken and loaded with no assert tripped (the
 	## save's keys, carried_over with no row and, since ruling R108, what
-	## waits for the particle pool, nothing). Fails before the change
+	## waits for the particle pool, nothing, and since ruling R159 the
+	## count of entries sure of a slot). Fails before the change
 	## (neither function asserts the flag). Break: drop the assert from
 	## either function, or let the apply leave the flag set.
 	var text := FileAccess.get_file_as_string("res://src/cells/liquid_bridge.gd")
@@ -2390,9 +2393,9 @@ static func _test_save_load_assert_the_hash_point() -> Dictionary:
 	bridge.load(saved, solver)
 	var rows: Array = saved["carried_over"]
 	var waits: Array = saved["waiting"]
-	var ok := (in_save == 1 and in_load == 1 and flags == [false, true, false] and saved.keys() == ["carried_over", "waiting", "waiting_first"]
+	var ok := (in_save == 1 and in_load == 1 and flags == [false, true, false] and saved.keys() == ["carried_over", "waiting", "waiting_first", "sure"]
 		and rows.is_empty() and waits.is_empty() and int(saved["waiting_first"]) == 0)
 	var msg := ("expected one line asserting `not _built` in save and one in load, the flag [new, after the build, after the "
-		+ "apply] = [false, true, false] and the save's keys [\"carried_over\", \"waiting\", \"waiting_first\"] with no row, nothing waiting and 0; got %d and %d, %s, keys %s, rows %s, waiting %s") % [
+		+ "apply] = [false, true, false] and the save's keys [\"carried_over\", \"waiting\", \"waiting_first\", \"sure\"] with no row, nothing waiting and 0; got %d and %d, %s, keys %s, rows %s, waiting %s") % [
 			in_save, in_load, str(flags), str(saved.keys()), str(rows), str(waits)]
 	return H.result("bridge_save_load_assert_the_hash_point", ok, msg)
