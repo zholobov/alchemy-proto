@@ -66,15 +66,21 @@ const DENSE_MASS_SUM := 137_438_851_071
 ## particle of FRAC_ONE, of the half, of the last, the remainder index 0
 ## takes], each floor floor(figure * m / DENSE_MASS_SUM): the last figure
 ## whose product with a full particle's mass fits 63 bits, the first past
-## it, a cell at the bound at 2000 degrees and 12_345 more, and the cell at
-## the 10_000-degree ceiling (a figure of two words). The tests that read
-## them derive them (apply_set_energy_past_63_bits,
-## apply_pack_set_energy_past_63_bits).
+## it, a cell at the bound at 2000 degrees and 12_345 more, the cell at
+## the 10_000-degree ceiling (a figure of two words), and two figures near
+## the top of what a particle's energy word can then hold (products of 68
+## bits: index 0 of the last holds 2_147_468_303, 15_345 under 2^31). The
+## tests that read them derive them (apply_set_energy_past_63_bits the
+## first three, apply_pack_set_energy_past_63_bits all six); the apply
+## parity's dense cases take the six figures from here
+## (LiquidApplyStates.dense_figures).
 const DENSE_PARTITIONS: Array[Array] = [
 	[2_147_485_696, 67_108_914, 33_554_457, 33_554_904, 1],
 	[2_147_485_697, 67_108_914, 33_554_457, 33_554_905, 1],
 	[4_194_312_345, 131_072_233, 65_536_116, 65_536_991, 15],
 	[20_971_500_000, 655_359_238, 327_679_619, 327_683_993, 10],
+	[68_000_000_000, 2_124_999_556, 1_062_499_778, 1_062_513_963, 23],
+	[68_719_000_000, 2_147_468_302, 1_073_734_151, 1_073_748_486, 1],
 ]
 
 
@@ -117,15 +123,23 @@ static func dense_cell() -> LiquidState:
 	var p := dense_props()
 	var s := LiquidState.new(5, 4, p.size())
 	s.set_substance_table(p)
-	var amounts: Array[int] = []
-	for _k in range(31):
-		amounts.append(FixedMath.FRAC_ONE)
-	amounts.append_array([FixedMath.FRAC_ONE / 2, FixedMath.FRAC_ONE / 2 + 7])
-	for amount in amounts:
+	for amount in dense_amounts():
 		add(s, FixedMath.POS_ONE + FixedMath.POS_ONE / 2, FixedMath.POS_ONE + FixedMath.POS_ONE / 2, 0, 0, DENSE,
 			LiquidConstants.KIND_LIQUID, amount, 0)
 	LiqCellLists.run(s)
 	return s
+
+
+static func dense_amounts() -> Array[int]:
+	## The amounts of dense_cell's crowd, in index order: thirty-one of
+	## FRAC_ONE, one of FRAC_ONE / 2 and one of FRAC_ONE / 2 + 7 (the one
+	## list: the apply parity's dense state lays the same crowd in six
+	## cells, LiquidApplyStates).
+	var amounts: Array[int] = []
+	for _k in range(31):
+		amounts.append(FixedMath.FRAC_ONE)
+	amounts.append_array([FixedMath.FRAC_ONE / 2, FixedMath.FRAC_ONE / 2 + 7])
+	return amounts
 
 
 static func ring_world(width: int, height: int, p: CellProps, sky_row: bool = false) -> CellWorld:

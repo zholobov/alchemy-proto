@@ -34,25 +34,26 @@
 //
 // The roads (B1): a weight is a non-negative word; the mean of two is
 // formed unsigned, so the sum needs no bound. w_n * p_n is one signed
-// product (mul64, imulExtended), and the products with div * -2^INV_RHO_SHIFT
-// (one more: the twin subtracts div * 2^INV_RHO_SHIFT) sum in two words
-// through add64, the chain the twin forms in one 64-bit int. The quotient
-// by the weight sum fits a signed word, and the weight sum is a positive
-// signed word (the twin asserts both). The sum is one because the table
-// check refuses a carried substance under density_q 131
-// (LiquidTableRange.DENSITY_MIN_Q, rulings R148 and R152 of 2026-11-12):
-// a FLUID cell's rho is then at least 129, a weight at most 532_709_121
-// and four of them at most 2_130_836_484 (the tick parity's edge scenes
-// run that sum, and a quotient by it, on a device); it does not lean on
-// the lightest substance of the data, steam, whose weight is at most
-// 109_600_441 (ruling R11's premise). Past the edge the twin stops on its
-// assert, and this stage, which forms the sum in a word and divides by it
-// unsigned, gives the right quotient while four weights that are each
-// under 2^31 sum under 2^32, and a wrong word from there on. The
-// difference of the new pressure and the current one can pass a word, so
-// their gap is formed unsigned, from the larger down, and compared with
-// P_SETTLE_Q: the twin's -P_SETTLE_Q <= p_new - cur <= P_SETTLE_Q on its
-// 64 bits.
+// product (mul64, imulExtended), and the products with div *
+// -2^INV_RHO_SHIFT (one more: the twin subtracts div * 2^INV_RHO_SHIFT)
+// sum in two words through add64, the chain the twin forms in one 64-bit
+// int. The quotient by the weight sum fits a signed word, and the weight
+// sum is a positive signed word (the twin asserts both). For a table a
+// solver took by setup the sum is one, because the table check refuses a
+// carried substance under density_q 131 (LiquidTableRange.DENSITY_MIN_Q,
+// rulings R148 and R152 of 2026-11-12; a state that is uploaded carries
+// its own columns and is not asked): a FLUID cell's rho is then at least
+// 129, a weight at most 532_709_121 and four of them at most 2_130_836_484
+// (the tick parity's edge scenes run that sum, and a quotient by it, on a
+// device); it does not lean on the lightest substance of the data, steam,
+// whose weight is at most 109_600_441 (ruling R11's premise). Past the
+// edge the twin stops on its assert, and this stage, which forms the sum
+// in a word and divides by it unsigned, gives the right quotient while
+// four weights that are each under 2^31 sum under 2^32, and a wrong word
+// from there on. The difference of the new pressure and the current one
+// can pass a word, so their gap is formed unsigned, from the larger down,
+// and compared with P_SETTLE_Q: the twin's -P_SETTLE_Q <= p_new - cur <=
+// P_SETTLE_Q on its 64 bits.
 //
 // A substep the solver sleeps through runs no stage (design 6.4): every
 // invocation returns first when idle() holds (liquid_grid.glslinc), before

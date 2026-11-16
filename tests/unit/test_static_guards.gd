@@ -24,25 +24,42 @@ extends RefCounted
 ## includes.
 ##
 ## What no guard here, nor any text check of tests/unit/
-## test_liquid_shaders.gd, holds: the stages' rule of a value read from a
-## buffer and a store to its word (rulings R126 and R131 of 2026-11-11:
-## on the Vulkan path of this machine a local that the source assigns
-## once from a buffer read is read again from the buffer where it is
-## used, so a use behind a call that stores to the word reads what the
-## store left). It is a rule of data flow, by word and across calls, and
-## a text walk that named a few locals would read as if it held it: the
-## one that did (two names of liq_merge_split's join and of its scan;
-## plan Task 21b's fix round 1) passed the same order under other names,
-## a store of another spelling and any other value, refused a right
-## text, and was removed (the safety item's part 3, 2026-11-15). What
-## holds the rule: the windowed parities on both drivers at every change
-## of a stage's text, Vulkan first (ruling R126; tests/integration/
-## liquids), on whose states a value read before a store differs from the
-## word behind it at every place that item's reading found; that
-## reading's table, every local of every stage beside the stores to the
-## word it was read from (the item's report); and each stage's header,
-## which says which locals live across which stores and why each is
-## right.
+## test_liquid_shaders.gd, holds: the stages' rule of a value formed from
+## a buffer read (rulings R126 and R131 of 2026-11-11 as R161 and R162 of
+## 2026-11-15 restate it; the header of src/shaders/liquids/
+## liq_merge_split.glsl has it whole). No value formed from a buffer
+## read, directly, by an expression or through a function, is used
+## behind a store to its word; the one exception, only where no order of
+## statements removes the use, is a plain store of the function's own
+## text standing between the read and the use in the text, named in the
+## stage's header (liq_cell_sort's two values stand so). It is a rule of
+## data flow, by word and across calls, and a text walk that named a few
+## locals would read as if it held it: the one that did (two names of
+## liq_merge_split's join and of its scan; plan Task 21b's fix round 1)
+## passed the same order under other names, a store of another spelling
+## and any other value, refused a right text, and was removed (the
+## safety item's part 3, 2026-11-15). No headless test can see a wrong
+## form: it is right GLSL and right on Metal. What holds the rule:
+##   - the windowed tests (tests/integration/liquids), run on both
+##     drivers at every change of a stage's text, Vulkan first (ruling
+##     R126). The Vulkan run alone fails on a wrong form: the Metal run
+##     and the two-command gate pass it. And it is never run with
+##     --generate-spirv-debug-info, which hides every such form. Each of
+##     the twelve places the reading of 2026-11-15 found has a row there
+##     on which the value before the store differs from the word behind
+##     it: eleven a parity's, and count_one's the driver test's
+##     (liquid_gpu_driver, "the counts pass a word");
+##   - the forms probe, tests/perf/exact_arith/gpu_reread_forms.gd, run
+##     by hand on a new machine or engine version: what a path makes of
+##     each form of such a use, with a gate over the forms the stages
+##     lean on (this machine's rows: tests/perf/exact_arith/REPORT.md,
+##     probe 5);
+##   - the reading of every function of every stage and include against
+##     the rule, a record dated by the commit it was read at:
+##     tests/perf/exact_arith/STAGES_REREAD.md;
+##   - the headers of the stages that hold a value across a store (ten of
+##     the 28 speak of the rule), which say which values and why each is
+##     right.
 
 const H := preload("res://tests/unit/cell_test_helpers.gd")
 

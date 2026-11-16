@@ -23,14 +23,18 @@
 // too: after this stage the scratch is the twin's, word for word. The two
 // ids are read from the claims' words, so the two stores stand at the end
 // of an entry's turn, behind its slot or its logged key, and the second
-// id's first, which is formed from both claims (ruling R131 of
-// 2026-11-11: a value read from a buffer is not used behind a store to
-// its word; liq_merge_split's header has the rule and what the Vulkan
-// path of this machine makes of a use behind a store). (Until the safety
+// id's first, which is formed from both claims (the rule of a value
+// formed from a buffer read, ruling R131 of 2026-11-11 as R162 of
+// 2026-11-15 restates it: liq_merge_split's header has it whole and what
+// the Vulkan path of this machine makes of each form). (Until the safety
 // item's part 3, 2026-11-15, the ids were stored at the head of the turn
 // and named behind the stores. That form was right on both drivers of
-// this machine, where a function's result is kept; it is not kept,
-// because the rule does not lean on what a translator keeps.)
+// this machine: each id was named more than once, and the stores of the
+// claims, plain stores of compact's own text, stood between the ids'
+// forming and their uses. A function's result named once behind a call
+// that stores is evaluated there: form F02 of tests/perf/exact_arith/
+// REPORT.md, probe 5. It is not kept, because the rule does not lean on
+// what a translator keeps.)
 //
 // One invocation per cell. Order-free (exact S1): an invocation reads the
 // particles, which no stage of the readback writes, and reads and writes

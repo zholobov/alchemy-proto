@@ -15,9 +15,10 @@ extends RefCounted
 ## the device's state against the state it was given, the skip's
 ## exactness, which reads the device's hash with the skip on against its
 ## hash with the skip off, and the density's edge, whose three states are
-## held to the figures that make them the edge (clause 9). Each stage alone is test_liquid_parity_stages.
-## gd's; the driver's rules on fixtures with counts known by hand and the
-## faults are test_liquid_gpu_driver.gd's.
+## held to the figures that make them the edge (clause 9). Each stage
+## alone is test_liquid_parity_stages.gd's; the driver's rules on fixtures
+## with counts known by hand and the faults are test_liquid_gpu_driver.
+## gd's.
 ##
 ## The states are LiquidParityScenes' (its header lists them): eight
 ## scenes at a hash point, each with its twin as it stands there, tick,
@@ -134,8 +135,8 @@ extends RefCounted
 ##    clause 2 (the tick's twelve substeps, one a call) from where the
 ##    twin stands. The states are the edge by the twin's own figures
 ##    after its first substep, [rho, inv_rho, the solve's weight sum, the
-##    pressure] of the cell, the first three derived in
-##    tests/unit/test_liquid_table_range.gd
+##    pressure] of the cell, which tests/unit/test_liquid_table_range.gd
+##    derives and holds headless on the same scenes
 ##    (table_range_density_at_the_stages_edge): for 15_888 quanta the
 ##    mass word is (15_888 * 131) >> 20 = 1, rho floor(2^20 / 15_888) =
 ##    65 and inv_rho floor(2^36 / 65) = 1_057_222_719, the cell not FLUID
@@ -145,16 +146,20 @@ extends RefCounted
 ##    weight sum 4 * 532_709_121 = 2_130_836_484, which a signed word
 ##    still holds; the cell is at rest, its divergence 0 and its pressure
 ##    0, whatever the divisor. So the third state, the same fill laid as
-##    two particles that move apart at 400_000: the cell's left face
-##    reads (-400_000 * 49_152 + 400_000 * 16_384) / 65_536 = -200_000
-##    and its right face 200_000, gravity adds its quantum to the face
-##    above and to the face below alike, the cell is at a free surface
-##    (no correction), so its divergence is 400_000 and the solve gives
-##    it -(400_000 * 65_536) / 2_130_836_484 by orientation, 26_214_400_000
-##    / 2_130_836_484 = 12.3: -12, at every sweep (its neighbours are
-##    AIR, p = 0): a pressure that another divisor, or a cell given no
-##    equation there, would not leave. No state past the edge is put on
-##    the device: the twin stops there.
+##    two particles, of 262_145 and 262_144 quanta, that move apart at
+##    400_000. Stage 2's weights are positional and carry no amount, so
+##    the two halves weigh alike though they differ by a quantum: the
+##    cell's left face reads (-400_000 * 49_152 + 400_000 * 16_384) /
+##    65_536 = -200_000 and its right face 200_000. Gravity adds its
+##    quantum to the face above and to the face below alike and the cell
+##    is at a free surface (no correction), so its divergence is 400_000,
+##    and the solve gives it -(400_000 * 65_536) / 2_130_836_484 by
+##    orientation, 26_214_400_000 / 2_130_836_484 = 12.3: -12. The sweep
+##    writes it because the settle band, P_SETTLE_Q, is 1 (a band of 12
+##    would keep the 0 it found), and every later sweep finds it again
+##    (its neighbours are AIR, p = 0): a pressure that another divisor,
+##    or a cell given no equation there, would not leave. No state past
+##    the edge is put on the device: the twin stops there.
 ## Break: record one substep of a call of two, drop the turn, turn the
 ## flag in a skipped substep, read the verdict from a word of the state,
 ## skip on the device without the wake or with the spigot on, count a

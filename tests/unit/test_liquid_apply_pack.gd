@@ -14,11 +14,14 @@ extends RefCounted
 ## whichever order the cells or the items are taken, SET_ENERGY's
 ## quotient past 63 bits among them (a cell at the portion's bound;
 ## rulings R65 and R135 of 2026-11-12), and that the crowd's cases,
-## which the windowed parity times, are what their names say. The
-## stages themselves against the twin are the windowed parity's
-## (tests/integration/liquids/test_liquid_parity_apply.gd). Every expected
-## value is an integer, a bool or a string compared by equality, derived
-## in its test's comment (exact T1).
+## which the windowed parity times, are what their names say; and the
+## twin's half of that parity's clause of a list longer than the pool,
+## whose tail is handed again in the bridge's order (the safety item's
+## part 3, fix round 1). The stages themselves against the twin are the
+## windowed parity's (tests/integration/liquids/
+## test_liquid_parity_apply.gd). Every expected value is an integer, a
+## bool or a string compared by equality, derived in its test's comment
+## (exact T1).
 
 const H := preload("res://tests/unit/cell_test_helpers.gd")
 const L := preload("res://tests/unit/liquid_test_helpers.gd")
@@ -40,6 +43,7 @@ static func run_tests() -> Array:
 		_test_pack_set_energy_past_63_bits(),
 		_test_pack_on_drawn_states(),
 		_test_crowd_cases_shape(),
+		_test_tail_in_the_bridges_order(),
 	]
 
 
@@ -339,9 +343,10 @@ static func _test_pack_set_energy_past_63_bits() -> Dictionary:
 	## of LiquidTestHelpers.dense_cell: a full particle's fine mass is 4_294_963_200 (an
 	## unsigned word, 4096 under 2^32), the half's 2_147_481_600, the
 	## last's 2_147_510_271, their sum over the thirty-three
-	## 137_438_851_071 (31 * 2^32 + 4_294_864_895, two words). Four
-	## figures, each with [the energy of index 0, which takes the
-	## remainder, of a full particle, of the half, of the last]:
+	## 137_438_851_071 (31 * 2^32 + 4_294_864_895, two words). Six
+	## figures (LiquidTestHelpers.DENSE_PARTITIONS; the apply parity's dense
+	## cases take the same six), each with [the energy of index 0, which
+	## takes the remainder, of a full particle, of the half, of the last]:
 	##   2_147_485_696   the last whose product with a full particle's
 	##                   mass fits 63 bits: 67_108_915, 67_108_914,
 	##                   33_554_457, 33_554_904 (remainder 1)
@@ -357,13 +362,35 @@ static func _test_pack_set_energy_past_63_bits() -> Dictionary:
 	##                   655_359_238, 327_679_619 and 327_683_993, which
 	##                   with thirty-one of the first leave 10, so
 	##                   655_359_248, 655_359_238, 327_679_619, 327_683_993
+	##   68_000_000_000  two words (15 * 2^32 + 3_575_490_560), a product
+	##                   of 68 bits with a full particle's mass:
+	##                   292_057_497_600_000_000_000 = 2_124_999_556 * M +
+	##                   96_974_875_524 (M the mass sum), the half's
+	##                   146_028_748_800_000_000_000 = 1_062_499_778 * M +
+	##                   48_487_437_762, the last's
+	##                   146_030_698_428_000_000_000 = 1_062_513_963 * M +
+	##                   106_384_995_627, each remainder under M; thirty-one
+	##                   of the first with the two leave 23, so
+	##                   2_124_999_579, 2_124_999_556, 1_062_499_778,
+	##                   1_062_513_963
+	##   68_719_000_000  (15 * 2^32 + 4_294_490_560) near the top of what a
+	##                   particle's energy word can then hold:
+	##                   295_145_576_140_800_000_000 = 2_147_468_302 * M +
+	##                   2_528_748_558, the half's
+	##                   147_572_788_070_400_000_000 = 1_073_734_151 * M +
+	##                   1_264_374_279, the last's
+	##                   147_574_758_312_849_000_000 = 1_073_748_486 * M +
+	##                   57_783_271_494; the remainder is 1, so
+	##                   2_147_468_303 (15_345 under 2^31), 2_147_468_302,
+	##                   1_073_734_151, 1_073_748_486
 	## The first three rows are apply_set_energy_past_63_bits' by hand;
-	## the fourth's floors are put to the independent big-number model
-	## (BigIntHelpers.floors_to). For each figure the form's energies
+	## the floors of the last three are put to the independent big-number
+	## model (BigIntHelpers.floors_to). For each figure the form's energies
 	## equal the twin's, particle for particle, both sum to the figure,
 	## and nothing is logged. Break: FixedMath.mul_div in the twin's share
-	## (the three figures past 63 bits part from the form), or a form
-	## that drops the product's third word (the fourth).
+	## (the five figures past 63 bits part from the form), a form that
+	## drops the product's third word (the last three), or a share that
+	## loses the bits a product of 68 bits has above 67 (the last two).
 	var rows: Array[Array] = []
 	for row: Array in L.DENSE_PARTITIONS:
 		rows.append([row[0], int(row[1]) + int(row[4]), row[1], row[2], row[3]])
@@ -395,12 +422,17 @@ static func _test_pack_set_energy_past_63_bits() -> Dictionary:
 				figure, str(row.slice(1)), str(read), sum_twin, sum_form])
 	var logged := counter.logged()
 	OS.remove_logger(counter)
-	var modelled := (BigIntHelpers.floors_to([20_971_500_000, masses[0]], total, 655_359_238)
-		and BigIntHelpers.floors_to([20_971_500_000, masses[1]], total, 327_679_619)
-		and BigIntHelpers.floors_to([20_971_500_000, masses[2]], total, 327_683_993))
-	var ok := wrong.is_empty() and logged.is_empty() and modelled and total == 137_438_851_071 and L.dense_cell().live == 33
-	var msg := "expected the device's form of SET_ENERGY and the twin's partition to leave the same energies over the 33 particles for the four figures [figure, index 0, a full particle, the half, the last] = %s, each summing to its figure, the fourth's floors held by the big-number model, nothing logged; got %d wrong: %s; modelled %s; logged %s" % [
-		str(rows), wrong.size(), "; ".join(wrong), str(modelled), str(logged.slice(0, 3))]
+	var modelled := 0
+	for row: Array in L.DENSE_PARTITIONS.slice(3):
+		var figure: int = row[0]
+		for k in range(3):
+			var floor_k: int = row[1 + k]
+			if BigIntHelpers.floors_to([figure, masses[k]], total, floor_k):
+				modelled += 1
+	var ok := (wrong.is_empty() and logged.is_empty() and modelled == 9 and rows.size() == 6 and total == 137_438_851_071
+		and L.dense_cell().live == 33)
+	var msg := "expected the device's form of SET_ENERGY and the twin's partition to leave the same energies over the 33 particles for the six figures [figure, index 0, a full particle, the half, the last] = %s, each summing to its figure, the nine floors of the last three held by the big-number model, nothing logged; got %d wrong: %s; modelled %d of 9; logged %s" % [
+		str(rows), wrong.size(), "; ".join(wrong), modelled, str(logged.slice(0, 3))]
 	return H.result("apply_pack_set_energy_past_63_bits", ok, msg)
 
 
@@ -621,3 +653,68 @@ static func _total(s: LiquidState) -> int:
 	for i in range(s.live):
 		sum += s.particle(i, LiquidConstants.W_AMOUNT)
 	return sum
+
+
+static func _test_tail_in_the_bridges_order() -> Dictionary:
+	## The apply parity's clause of a list longer than the pool, the twin's
+	## half, with no device (TestLiquidParityApply.tail_twin; the windowed
+	## clause runs a device beside the same twin and holds it to the same
+	## figures). The pool: 4x4, 256 slots, 250 water particles of 600_000
+	## laid (cells 0 to 9 hold sixteen, cells 10 to 15 fifteen), six slots
+	## free; no two particles of this test are within the spawn amount
+	## together and no cell that holds one holds fewer than SPLIT_BELOW, so
+	## nothing merges and nothing splits. The first apply removes cell 0's
+	## sixteen and hands two requests of water: 29 * FRAC_ONE + 5 =
+	## 30_408_709 at 99_999 into cell 3, 30 parts (30 * 1_013_623 + 19:
+	## the ranks 0 to 18 hold 1_013_624, the rest 1_013_623; 30 * 3333 +
+	## 9: the ranks 0 to 8 hold 3334, the rest 3333), and 270 * FRAC_ONE +
+	## 7 = 283_115_527 at 1_000_003 into cell 5, 271 parts (271 *
+	## 1_044_706 + 201: the ranks 0 to 200 hold 1_044_707, the rest
+	## 1_044_706; 271 * 3690 + 13: the ranks 0 to 12 hold 3691, the rest
+	## 3690). 301 entries; 6 + 16 = 22 slots are free behind the
+	## compaction, so 22 are taken, cell 3's ranks 0 to 21. What the
+	## bridge then hands (TestLiquidParityApply.tail_of: the rows it
+	## keeps waiting, by LiqSpawn.expand_from and LiqSpawn.rest_of, from
+	## the count on, in the order of CellWorld.sort_spawn_requests): of
+	## the 256 entries within the pool's capacity the 250 from the sixth
+	## on wait a row each, and behind them the rest of cell 5's request,
+	## its ranks 226 to 270, 45 parts of 1_044_706 at 3690, one row of
+	## 47_011_770 at 166_050; the count 22 takes the first 16 off: 235
+	## rows. Sorted by cell, then amount, then energy (one substance, one
+	## kind), as runs of equal rows [cell, amount, energy, rows]:
+	##   [3, 1_013_623, 3333, 8]      cell 3's ranks 22 to 29
+	##   [5, 1_044_706, 3690, 25]     cell 5's ranks 201 to 225
+	##   [5, 1_044_707, 3690, 188]    its ranks 13 to 200
+	##   [5, 1_044_707, 3691, 13]     its ranks 0 to 12
+	##   [5, 47_011_770, 166_050, 1]  the rest row
+	## The second apply removes cell 1's sixteen and takes 16 of that
+	## list: cell 3's eight and the first eight of cell 5. They are the
+	## state's last sixteen particles: 8 in cell 3, 8 * 1_013_623 =
+	## 8_108_984 at 8 * 3333 = 26_664, and 8 in cell 5, 8 * 1_044_706 =
+	## 8_357_648 at 8 * 3690 = 29_520 (TestLiquidParityApply.TAIL_SECOND);
+	## the pool is full again, 256. Break: hand the tail in the order its
+	## entries were formed (the runs come out as cell 3's, then cell 5's
+	## 13, 188 and 25, and cell 5's eight are its ranks 0 to 7, 8_357_656
+	## at 29_528), sort by amount downward, leave the rest of a request
+	## out of what waits (234 rows), or form the waiting rows from the
+	## first entry on (241 rows: the count then cuts them at cell 3's rank
+	## 16, and the second apply takes fourteen of cell 3 and two of cell
+	## 5).
+	var counter := ErrorCounter.new()
+	OS.add_logger(counter)
+	var got := TestLiquidParityApply.tail_twin()
+	var logged := counter.logged()
+	OS.remove_logger(counter)
+	var figures: Array = got["figures"]
+	var runs: Array = got["runs"]
+	var spawned: Array = got["spawned"]
+	var want_runs := [[3, 1_013_623, 3333, 8], [5, 1_044_706, 3690, 25], [5, 1_044_707, 3690, 188], [5, 1_044_707, 3691, 13],
+		[5, 47_011_770, 166_050, 1]]
+	var by_hand := (29 * ONE + 5 == 30 * 1_013_623 + 19 and 99_999 == 30 * 3333 + 9 and 270 * ONE + 7 == 271 * 1_044_706 + 201
+		and 1_000_003 == 271 * 3690 + 13 and 45 * 1_044_706 == 47_011_770 and 45 * 3690 == 166_050 and 8 + 25 + 188 + 13 + 1 == 235
+		and 8 * 1_013_623 == 8_108_984 and 8 * 3333 == 26_664 and 8 * 1_044_706 == 8_357_648 and 8 * 3690 == 29_520)
+	var ok := (figures == [22, 235, 16, 256] and runs == want_runs and spawned == TestLiquidParityApply.TAIL_SECOND and by_hand
+		and logged.is_empty())
+	var msg := "expected the twin's half of the tail's clause: [the entries the first apply took, the rows handed again, the entries the second apply took, the live count] = [22, 235, 16, 256], the list handed again as runs [cell, amount, energy, rows] = %s, the second apply's sixteen [in cell 3, their amounts, their energies, in cell 5, their amounts, their energies] = %s, the figures' arithmetic by hand and nothing logged; got %s, %s, %s, by hand %s, logged %s" % [
+		str(want_runs), str(TestLiquidParityApply.TAIL_SECOND), str(figures), str(runs), str(spawned), str(by_hand), str(logged.slice(0, 3))]
+	return H.result("apply_tail_in_the_bridges_order", ok, msg)

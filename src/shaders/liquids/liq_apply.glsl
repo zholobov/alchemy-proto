@@ -70,11 +70,12 @@
 // could hold sends a read or a store outside a buffer. mul_div_wide runs
 // 96 rounds whatever its operands.
 //
-// A value read from a buffer is not used behind a store to its word
-// (ruling R131 of 2026-11-11; liq_merge_split's header has the rule and
-// what the Vulkan path of this machine makes of a use behind a store).
-// Every store here is made through set_particle, a call, so no local that
-// holds what was read from a particle's word is named behind a call that
+// No value formed from a buffer read is used behind a store to its word
+// (ruling R131 of 2026-11-11 as R162 of 2026-11-15 restates it;
+// liq_merge_split's header has the rule whole and what the Vulkan path
+// of this machine makes of each form). Every store here is made through
+// set_particle, a call, so no value formed from a read of a particle's
+// word, a local or a function's result, is named behind a call that
 // stores to that word:
 //   - leave stores the amount last. The amount it is handed is formed
 //     from the amount its caller read, and the test of a dead particle
@@ -85,17 +86,23 @@
 //     formed from the amount read. `taken` and `remainder` are carried
 //     from particle to particle: sums of shares and parts, each formed
 //     before its particle's store, which name no word to read again;
-//   - scale_solute_edit and add_to_slot read each word in the statement
-//     that stores to it. add_solute_edit's and set_energy_edit's shares
-//     are formed from amounts and the substance table, which neither
-//     edit stores, and their sums (the totals, `given`) are carried.
+//   - scale_solute_edit reads each word in the statement that stores to
+//     it, and so does add_to_slot where the solute's slot is held; where
+//     it claims an empty slot it stores the solute's id behind the test
+//     that found the slot empty and the amount unread, and no local holds
+//     either word. add_solute_edit's and set_energy_edit's shares are
+//     formed from amounts and the substance table, which neither edit
+//     stores, and their sums (the totals, `given`) are carried.
 //     set_energy_edit's last statement reads the lowest particle's
 //     energy again behind the walk's stores: it means the share the walk
 //     stored there, to which the twin adds the remainder.
 // (Until the safety item's part 3, 2026-11-15, leave tested its amount
 // behind the store and remove_edit summed behind the call. Both forms
-// were right on both drivers of this machine, where a parameter, a
-// function's result and a value used twice are kept; they are not kept,
+// were right on both drivers of this machine: leave's amount is a
+// parameter, and the share and the part were each named more than once.
+// A function's result or an expression named once behind the call would
+// have been evaluated there, on the amount the store left: forms F02 and
+// F08 of tests/perf/exact_arith/REPORT.md, probe 5. They are not kept,
 // because the rule does not lean on what a translator keeps.)
 //
 // The boundary does not sleep: the stage asks the fault alone (halted).

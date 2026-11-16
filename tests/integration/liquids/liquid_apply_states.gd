@@ -18,9 +18,9 @@ extends RefCounted
 ## whole apply, "state": the state it starts from, "edits", "spawns",
 ## "tick", "seed", "props": the substance table its solvers are set up
 ## on, the fixture's for every case but the two of the dense cell}. The
-## edits' and the merge and split's cases hold the
-## cell lists of their particles (LiqCellLists, the stage that runs just
-## before each in an apply). The edits (design 7.3):
+## edits' and the merge and split's cases hold the cell lists of their
+## particles (LiqCellLists, the stage that runs just before each in an
+## apply). The edits (design 7.3):
 ##   edits_each_kind         a cell with every kind of edit, queued out of
 ##                           order: a remove whose shares leave a
 ##                           remainder of one quantum, a scale of a solute
@@ -171,19 +171,19 @@ const CROWD_GRAIN := 32
 const WIDE_TICK := (3 << 32) + 9
 const WIDE_SEED := (5 << 32) + 42
 ## edits_dense and apply_dense: the six open cells of the 5x4 state that
-## hold the dense crowd, and the energy each takes, in the cells' order.
-## The first four are LiquidTestHelpers.DENSE_PARTITIONS' figures, whose
-## shares tests/unit/test_liquid_boundary.gd and test_liquid_apply_pack.gd
-## derive (2_147_485_696 times a full particle's mass, 4_294_963_200, is
-## the last product under 2^63; one quantum more passes it; 4_194_312_345
-## is a cell at the bound at 2000 degrees and 12_345 more; 20_971_500_000,
-## two words, the cell at the 10_000-degree ceiling, whose product has 67
-## bits). The last two stand near the top of what a particle's energy
-## word can then hold: a full particle's share of 68_719_000_000 is
-## floor(68_719_000_000 * 4_294_963_200 / 137_438_851_071) =
-## 2_147_468_302, under 2^31 = 2_147_483_648.
+## hold the dense crowd. The energy each takes, in the cells' order, is
+## the figure of a row of LiquidTestHelpers.DENSE_PARTITIONS (the one
+## list of the six: dense_figures), whose shares
+## tests/unit/test_liquid_apply_pack.gd holds by hand
+## (apply_pack_set_energy_past_63_bits): 2_147_485_696 times a full
+## particle's mass, 4_294_963_200, is the last product under 2^63; one
+## quantum more passes it; 4_194_312_345 is a cell at the bound at 2000
+## degrees and 12_345 more; 20_971_500_000, two words, the cell at the
+## 10_000-degree ceiling, whose product has 67 bits; and 68_000_000_000
+## and 68_719_000_000 stand near the top of what a particle's energy word
+## can then hold (products of 68 bits: a full particle's share of the
+## last is 2_147_468_302, under 2^31 = 2_147_483_648).
 const DENSE_CELLS: Array[int] = [6, 7, 8, 11, 12, 13]
-const DENSE_FIGURES: Array[int] = [2_147_485_696, 2_147_485_697, 4_194_312_345, 20_971_500_000, 68_000_000_000, 68_719_000_000]
 ## What the cases must show between them, each at least once (tally).
 const MUST_SEE: PackedStringArray = [
 	"a remove that kills a particle", "two removes of one key in a cell", "a remove of nothing", "a scale of a solute",
@@ -862,21 +862,28 @@ static func _dense_state() -> LiquidState:
 	var s := LiquidState.new(5, 4, p.size())
 	s.set_substance_table(p)
 	for cell in DENSE_CELLS:
-		var amounts: Array[int] = []
-		for _k in range(31):
-			amounts.append(ONE)
-		amounts.append_array([ONE / 2, ONE / 2 + 7])
-		for amount in amounts:
+		for amount in L.dense_amounts():
 			L.add(s, (cell % s.width) * POS_ONE + POS_ONE / 2, (cell / s.width) * POS_ONE + POS_ONE / 2, 0, 0, L.DENSE, LIQUID, amount, 0)
 	return _listed(s)
 
 
+static func dense_figures() -> Array[int]:
+	## The energies of the dense cases, one a cell of DENSE_CELLS: the
+	## figures of LiquidTestHelpers.DENSE_PARTITIONS' rows, in their order.
+	var figures: Array[int] = []
+	for row: Array in L.DENSE_PARTITIONS:
+		var figure: int = row[0]
+		figures.append(figure)
+	return figures
+
+
 static func _dense_edits() -> LiquidEdits:
-	## An energy for each of the six cells of _dense_state, DENSE_FIGURES in
-	## the cells' order, queued from the last cell to the first.
+	## An energy for each of the six cells of _dense_state, dense_figures
+	## in the cells' order, queued from the last cell to the first.
+	var figures := dense_figures()
 	var edits := LiquidEdits.new()
 	for k in range(DENSE_CELLS.size() - 1, -1, -1):
-		edits.add_set_energy(DENSE_CELLS[k], DENSE_FIGURES[k])
+		edits.add_set_energy(DENSE_CELLS[k], figures[k])
 	return edits
 
 

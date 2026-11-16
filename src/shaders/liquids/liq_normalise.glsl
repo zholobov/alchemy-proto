@@ -134,17 +134,18 @@ void density(int x, int y) {
         r = mul_div_u(m, uint(FRAC_ONE), uint(all_fill));
     }
     rho[c] = int(r);
-    // inv_rho, 2^36 / rho, is a signed word for rho above 32. The table
-    // check refuses a carried substance under density_q 131
-    // (LiquidTableRange.DENSITY_MIN_Q, rulings R148 and R152 of
-    // 2026-11-12; until them the premise was the lightest substance of
-    // the data, steam, ruling R11), which keeps a cell's rho at 65 or
-    // more, an inv_rho of at most 1_057_222_719, and a FLUID cell's at
-    // 129 or more, at most 532_709_121: what stage 8's weight sum asks.
-    // The tick parity runs both on a device (its edge scenes). Under the
-    // edge the twin's store stops on its assert; this stage stores the
-    // quotient's unsigned word for rho from 17 to 32, and under 17 a
-    // word the division's rounds leave that is not the quotient's.
+    // inv_rho, 2^36 / rho, is a signed word for rho above 32. For a table a
+    // solver took by setup, the table check refuses a carried substance
+    // under density_q 131 (LiquidTableRange.DENSITY_MIN_Q, rulings R148 and
+    // R152 of 2026-11-12; until them the premise was the lightest substance
+    // of the data, steam, ruling R11; a state that is uploaded carries its
+    // own columns and is not asked), which keeps a cell's rho at 65 or
+    // more, an inv_rho of at most 1_057_222_719, and a FLUID cell's at 129
+    // or more, at most 532_709_121: what stage 8's weight sum asks. The
+    // tick parity runs both on a device (its edge scenes). Under the edge
+    // the twin's store stops on its assert; this stage stores the
+    // quotient's unsigned word for rho from 17 to 32, and under 17 a word
+    // the division's rounds leave that is not the quotient's.
     uint inv = 0u;
     if (r > 0u) {
         uint one_hi;

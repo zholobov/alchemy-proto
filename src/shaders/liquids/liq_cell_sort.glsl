@@ -42,31 +42,43 @@
 // and the length to what the buffer has left after it, which changes
 // nothing for a run the scatter made.
 //
-// Two values here live across a store to their own word, and the rule
-// that a value read from a buffer is not used behind a store to its word
-// (ruling R131 of 2026-11-11; liq_merge_split's header) cannot hold for
-// them by the order of the statements: an exchange in place keeps one
-// entry while its word is overwritten. sift_down keeps the sinking entry
-// (`value`, read from the root before the walk, whose first step stores a
-// child over the root) and stores it at the walk's end; main keeps the
-// heap's largest entry (`largest`) across the store of the last one over
-// it. Both are right GLSL and right on Metal. On the Vulkan path of this
-// machine they are right because every store here is a statement of the
-// function that made the read: the translator under that path keeps a
-// value in a temporary where the function's own text stores to the
-// buffer between the read and a use, and writes the read out again only
-// behind a store made in a called function (the safety item's part 3
-// read the translated stage, 2026-11-15: both values are temporaries
-// there). sift_down stores nothing through a call, and main's call of
-// sift_down stands behind the last use of `largest`. What holds the two
-// is the parity of the lists on both drivers (the stage parity and every
-// parity that walks a run): with `largest` read again behind its store
-// any run of two entries comes out with one index twice, and with
-// `value` read again a run of two that stands in rising order does (the
-// heap's build lifts the larger entry over the root). A sort that kept
-// no entry across a store would be another sort (an exchange by three
-// stores of an exclusive or, at three times the stores of a step; a
-// merge into a second buffer); none is built here.
+// Two values here live across a store to their own word: the one
+// exception of the rule of a value read from a buffer (rulings R161 and
+// R162 of 2026-11-15; liq_merge_split's header has the rule and what the
+// Vulkan path of this machine makes of each form). No order of the
+// statements removes either use: an exchange in place keeps one entry
+// while its word is overwritten.
+//   - main keeps the heap's largest entry (`largest`) across the store of
+//     the last one over it: a plain store of main's own text, standing
+//     between the read and the use (form F19 of the record; F04 is the
+//     same with one store). Its call of sift_down, which stores, stands
+//     behind the last use.
+//   - sift_down keeps the sinking entry (`value`), read from the root
+//     before the walk, whose first step stores a child over the root. Its
+//     last use, the store at the walk's end, stands behind the walk's
+//     store in the text. Its other use, the walk's test, stands before
+//     that store in the text and behind it in the run from the second
+//     turn on: a form which by itself this path reads again (F05). Here
+//     the last use makes the translator keep the entry in a temporary
+//     from its read on, and the test reads the temporary (F20, which is
+//     this walk; in the translated stage both values are temporaries
+//     declared at their reads). The store that keeps it is to an index
+//     the walk moves: the keeping is by buffer, whichever word a plain
+//     store of the function's own text names (F26).
+// Both are right GLSL and right on Metal, and right on the Vulkan path of
+// this machine by those measured forms: tests/perf/exact_arith/
+// gpu_reread_forms.gd holds F04, F19, F20 and F26 to their source on
+// whatever path it is run on and fails when one differs (the record of
+// this machine: tests/perf/exact_arith/REPORT.md, probe 5). The parity
+// row that holds the two is the lists' own, on both drivers:
+// liquid_parity_stages, "stage liq_cell_lists" (with `largest` read again
+// behind its store any run of two entries comes out with one index
+// twice, and with `value` read again a run of two that stands in rising
+// order does, the heap's build lifting the larger entry over the root).
+// A sort that kept no entry across a store would be another sort (an
+// exchange by three stores of an exclusive or, at three times the stores
+// of a step; a merge into a second buffer): ruling R161 (b) lets the two
+// stand, and none is built here.
 //
 // A substep the solver sleeps through runs no stage (design 6.4): every
 // invocation returns first when idle() holds (liquid_grid.glslinc), before

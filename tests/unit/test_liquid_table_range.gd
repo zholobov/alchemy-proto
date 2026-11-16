@@ -196,29 +196,32 @@ static func _least_rho(density_q: int, first: int, last: int) -> Array[int]:
 	return [least, at]
 
 
-static func _thin_after_a_substep(amount: int) -> Array[int]:
-	## A twin over the fixture and a ninth substance, Thin, a liquid at 125
-	## ppm of density (density_q 131, the edge: LiquidTestHelpers.
-	## thin_props), 4x4 with no obstacle, one
-	## request of `amount` of it spawned into cell 5 and twelve substeps
-	## run: [the table's fault as 0 or 1, rho and inv_rho of cell 5 after
-	## the first substep, the Jacobi's weight sum of that cell after it (0
-	## for a cell that is not FLUID and has no equation), the errors logged
-	## over the twelve, the live count at the end].
-	var p := L.thin_props()
-	var counter := ErrorCounter.new()
-	OS.add_logger(counter)
-	var twin := LiquidTwinSolver.new()
-	twin.setup(4, 4, p, 7)
-	var spawns: Array[Dictionary] = [{"cell": 5, "substance": 9, "kind": LiquidConstants.KIND_LIQUID, "amount": amount, "energy": 0}]
-	twin.apply(LiquidEdits.new(), spawns, CellTick.spigot_off(), 0)
+static func _edge_after_a_substep(scene: Dictionary, counter: ErrorCounter) -> Array[int]:
+	## The twin on one of the three states at the density's lower edge
+	## (LiquidParityScenes.edge_scenes, the one laying of them: the tick
+	## parity runs the same scenes on a device; LiquidTestHelpers.
+	## thin_props' table, whose ninth substance, Thin, is a liquid at 125
+	## ppm of density, density_q 131; 4x4 with no obstacle; the cell
+	## LiquidParityScenes.EDGE_CELL). On a copy of the scene's twin, twelve
+	## substeps run: [the table's fault as 0 or 1; after the first substep
+	## the cell's rho, its inv_rho, the Jacobi's weight sum for it (0 for a
+	## cell that is not FLUID and has no equation), its pressure, the face
+	## of u on its left and the one on its right as stage 5 saved them,
+	## its divergence; the errors `counter` took over the twelve, the live
+	## count at the end].
+	var start: LiquidTwinSolver = scene["start"]
+	var cell := LiquidParityScenes.EDGE_CELL
+	var before := counter.count()
+	var twin := LiquidParity.twin_copy(start)
 	twin.run_substeps(0, 1)
 	var s := twin.state
-	var weights := LiqJacobi.terms(s, s.p, 1, 1)[1] if s.type[5] == LiquidConstants.TYPE_FLUID else 0
-	var out: Array[int] = [0 if twin.table_fault() == "" else 1, s.rho[5], s.inv_rho[5], weights]
+	var x := cell % s.width
+	var y := cell / s.width
+	var weights := LiqJacobi.terms(s, s.p, x, y)[1] if s.type[cell] == LiquidConstants.TYPE_FLUID else 0
+	var out: Array[int] = [0 if twin.table_fault() == "" else 1, s.rho[cell], s.inv_rho[cell], weights, s.p[cell],
+		s.u_old[s.u_index(x, y)], s.u_old[s.u_index(x + 1, y)], s.div[cell]]
 	twin.run_substeps(1, 11)
-	OS.remove_logger(counter)
-	out.append_array([counter.count(), twin.live_count()])
+	out.append_array([counter.count() - before, twin.live_count()])
 	return out
 
 
@@ -250,15 +253,36 @@ static func _test_table_range_density_at_the_stages_edge() -> Dictionary:
 	## = 131 reads 65 at the least (at 15_888). So 131 is the edge: a
 	## liquid, a powder and a gas at density_q 131 are taken (125 ppm is
 	## the quantum 131) and at 130 refused by name and figure (124 ppm is
-	## 130); a solid is not read. And at the edge the twin runs: a
+	## 130); a solid is not read. And at the edge the twin runs, on the
+	## three states the tick parity puts on a device
+	## (LiquidParityScenes.edge_scenes, the one laying of them): a
 	## particle of 15_888 quanta of Thin gives its cell rho 65 and inv_rho
 	## floor(2^36 / 65) = 1_057_222_719 (the cell is not FLUID and has no
 	## equation); one of 524_289 (which the apply's split halves: two
 	## particles in the cell, the fill the same) a FLUID cell of rho 129,
 	## inv_rho 532_709_121 and, among four AIR neighbours, a weight sum of
-	## 2_130_836_484; twelve substeps of each log nothing.
+	## 2_130_836_484, at rest: its faces, its divergence and its pressure
+	## are 0, whatever the divisor. The third state is that fill laid as
+	## two particles, of 262_145 and 262_144 quanta, a quarter cell left
+	## and right of the cell's centre, moving apart at 400_000, and its
+	## pressure is the quotient by that weight sum. Stage 2's weights are
+	## positional and carry no amount, so the two halves weigh alike
+	## though they differ by a quantum: a particle a quarter cell from the
+	## centre gives the near face 49_152 of 65_536 and the far one 16_384,
+	## the left face reads (-400_000 * 49_152 + 400_000 * 16_384) / 65_536
+	## = -200_000 and the right one 200_000. Gravity adds its quantum to
+	## the face above and to the face below alike, and the cell, under an
+	## open and empty one, is at a free surface and takes no correction,
+	## so its divergence is 200_000 - -200_000 = 400_000. Its four
+	## neighbours are AIR, p = 0, so the solve's numerator is the right
+	## side alone, -(400_000 * 65_536) = -26_214_400_000, and by
+	## orientation -26_214_400_000 / 2_130_836_484 = -12 (12 *
+	## 2_130_836_484 = 25_570_037_808, the remainder 644_362_192). The
+	## sweep writes it because P_SETTLE_Q is 1 (a settle band of 12 would
+	## keep the 0 it found), and every later sweep finds it again. Twelve
+	## substeps of each state log nothing.
 	## What this test cannot see (ruling R152; the source review of the
-	## fix round): its two states, one cell among air, are the right ones
+	## fix round): its states, one cell among air, are the right ones
 	## for the two words one substance alone can pass, and 131 is the
 	## edge of those two and of no more. Stage 9's face change and stage
 	## 11's Laplacian lean on the lightest carried weight times the
@@ -270,8 +294,9 @@ static func _test_table_range_density_at_the_stages_edge() -> Dictionary:
 	## substance states that condition, no test pins it (it would pin a
 	## stop), and it is the settling redesign's. Break: any other edge
 	## (at 130 the weight sum reaches 2^31 and the solve's division stops
-	## the twin; at 65 the store of inv_rho does), or hold the liquids
-	## alone.
+	## the twin; at 65 the store of inv_rho does), hold the liquids alone,
+	## give a FLUID cell no equation where its weight sum is large or
+	## widen the settle band (the third state's pressure reads 0).
 	var under := "Odd (id 9): density_q 130 is under 131 (a cell's inverse density and the pressure solve's weights)"
 	var rows: Array[Array] = [
 		[LIQUID, 131, ""], [LIQUID, 130, under], [POWDER, 131, ""], [POWDER, 130, under], [GAS, 131, ""], [GAS, 130, under], [SOLID, 130, ""],
@@ -289,13 +314,31 @@ static func _test_table_range_density_at_the_stages_edge() -> Dictionary:
 	var least := [_least_rho(65, 1, 1 << 21), _least_rho(66, 1, 1 << 21), _least_rho(131, 1, 1 << 21),
 		_least_rho(130, 1 << 19, 1 << 21), _least_rho(131, 1 << 19, 1 << 21)]
 	var want_least := [[32, 31_776], [33, 30_841], [65, 15_888], [128, 528_353], [129, 524_289]]
-	var ran := [_thin_after_a_substep(15_888), _thin_after_a_substep(524_289)]
-	var want_ran := [[0, 65, 1_057_222_719, 0, 0, 1], [0, 129, 532_709_121, 2_130_836_484, 0, 2]]
+	var counter := ErrorCounter.new()
+	OS.add_logger(counter)
+	var scenes := LiquidParityScenes.edge_scenes()
+	var laid := counter.count()
+	var names := PackedStringArray()
+	var ran := []
+	for scene in scenes:
+		var scene_name: String = scene["name"]
+		names.append(scene_name)
+		ran.append(_edge_after_a_substep(scene, counter))
+	OS.remove_logger(counter)
+	var want_names := PackedStringArray(["thin_light", "thin_fluid", "thin_pressed"])
+	var want_ran := [
+		[0, 65, 1_057_222_719, 0, 0, 0, 0, 0, 0, 1],
+		[0, 129, 532_709_121, 2_130_836_484, 0, 0, 0, 0, 0, 2],
+		[0, 129, 532_709_121, 2_130_836_484, -12, -200_000, 200_000, 400_000, 0, 2],
+	]
+	var by_hand := ((-400_000 * 49_152 + 400_000 * 16_384) / 65_536 == -200_000 and 12 * 2_130_836_484 + 644_362_192 == 400_000 * 65_536
+		and 644_362_192 < 2_130_836_484 and LiquidConstants.P_SETTLE_Q == 1)
 	var ok := (LiquidTableRange.DENSITY_MIN_Q == 131 and wrong.is_empty() and authored == [131, 130] and by_ppm == ["", under]
-		and least == want_least and ran == want_ran and 4 * 532_709_121 == 2_130_836_484 and 4 * 536_870_912 == 1 << 31)
-	var msg := "expected DENSITY_MIN_Q 131, the %d rows [phase, density_q, fault] as written, 125 and 124 ppm as the quanta [131, 130] taken and refused, the least rho [rho, at the fill] of densities 65, 66 and 131 over every fill and of 130 and 131 over the FLUID fills = %s, and the twin at the edge [fault, rho, inv_rho, the weight sum, errors over twelve substeps, live] for 15888 and 524289 quanta = %s; got %d, %d wrong: %s; quanta %s, by ppm %s; least %s; ran %s" % [
-		rows.size(), str(want_least), str(want_ran), LiquidTableRange.DENSITY_MIN_Q, wrong.size(), "; ".join(wrong), str(authored), str(by_ppm),
-		str(least), str(ran)]
+		and least == want_least and names == want_names and laid == 0 and ran == want_ran and by_hand
+		and 4 * 532_709_121 == 2_130_836_484 and 4 * 536_870_912 == 1 << 31)
+	var msg := "expected DENSITY_MIN_Q 131, the %d rows [phase, density_q, fault] as written, 125 and 124 ppm as the quanta [131, 130] taken and refused, the least rho [rho, at the fill] of densities 65, 66 and 131 over every fill and of 130 and 131 over the FLUID fills = %s, and the twin on the edge scenes %s, laid with nothing logged, [fault, rho, inv_rho, the weight sum, the pressure, the left face, the right face, the divergence, errors over twelve substeps, live] = %s, the third's figures as derived by hand with P_SETTLE_Q 1; got %d, %d wrong: %s; quanta %s, by ppm %s; least %s; scenes %s, %d logged while they were laid; ran %s; by hand %s" % [
+		rows.size(), str(want_least), str(want_names), str(want_ran), LiquidTableRange.DENSITY_MIN_Q, wrong.size(), "; ".join(wrong), str(authored),
+		str(by_ppm), str(least), str(names), laid, str(ran), str(by_hand)]
 	return H.result("table_range_density_at_the_stages_edge", ok, msg)
 
 

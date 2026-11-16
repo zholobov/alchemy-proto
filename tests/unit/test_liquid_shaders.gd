@@ -852,15 +852,18 @@ static func _test_shaders_stage_texts_agree() -> Dictionary:
 	## sum, the compaction's walk over the blocks (part 2 of
 	## liq_compact_scan), the spawns' count (part 0 of liq_spawn) and the
 	## splits' sum over the cells (part 1 of liq_merge_split). The rule of
-	## a value read from a buffer and a store to its word (ruling R131) is
-	## held by no text here (the safety item's part 3, 2026-11-15): until
-	## it a check held two names, a_i and a_j, behind two stores of
-	## liq_merge_split's join and of its scan, which the same order under
-	## other names, a store of another spelling and any other value
-	## passed, and which refused a right text (the fix re-review of plan
-	## Task 21b); the rule is one of data flow, by word and across calls,
-	## and what holds it is said in tests/unit/test_static_guards.gd's
-	## header. And the stamp of a plain
+	## a value formed from a buffer read and a store to its word (ruling
+	## R131 as R162 restates it) is held by no text here (the safety
+	## item's part 3, 2026-11-15): until it a check held two names, a_i
+	## and a_j, behind two stores of liq_merge_split's join and of its
+	## scan, which the same order under other names, a store of another
+	## spelling and any other value passed, and which refused a right
+	## text (the fix re-review of plan Task 21b). The rule is one of data
+	## flow, by word and across calls, and no headless test can see a
+	## wrong form; what holds it (the windowed runs, the Vulkan one alone
+	## failing on such a form, and two records under
+	## tests/perf/exact_arith) is said in tests/unit/
+	## test_static_guards.gd's header. And the stamp of a plain
 	## read (ruling R154 (1) of 2026-11-15: LiquidDispatchPlan.seal_row,
 	## liq_seal) is held to its own line in place of an early-out: it is
 	## one invocation (the local size 1, 1 of a file of one group alone),

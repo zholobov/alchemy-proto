@@ -23,10 +23,14 @@ measured fact once. Nothing outside this directory was modified.
 Files: `cpu_throughput.gd`, `cpu_overflow.gd`, `gpu_integer.gd`, `int32_ops.glsl`,
 `int64_ops_ext.glsl`, `int64_ops_arb.glsl`, `diffuse_int32.glsl`; probe 4 (2026-11-02):
 `gpu_liquid_math.gd`, whose routines are `src/shaders/liquids/liquid_math.glslinc` (named
-`liquid_math.glsl` until 2026-11-11, see probe 4). The import step
+`liquid_math.glsl` until 2026-11-11, see probe 4); probe 5 (2026-11-16):
+`gpu_reread_forms.gd`, whose forms are held in the script, and beside it
+`STAGES_REREAD.md`, a record and no probe (the liquid stages read against the
+rule probe 5 measures the ground of). The import step
 created `.uid` files next to the scripts and `.import` files next to the GLSL
 (the latter are git-ignored). All three scripts run under `-d` with no WARNING
-and no SCRIPT ERROR line; no script uses `@warning_ignore`.
+and no SCRIPT ERROR line, as do the scripts of probes 4 and 5; no script uses
+`@warning_ignore`.
 
 One structural note that affects every probe: typed `int / int` in GDScript emits
 the INTEGER_DIVISION analyzer warning, so every integer division in these scripts
@@ -403,6 +407,149 @@ RESULT liquid_math: 29475 of 29475 equal | driver vulkan
 
 Both runs under `-d` printed no WARNING and no ERROR line and exited 0.
 
+## Probe 5: a value formed from a buffer read, used behind a store (`gpu_reread_forms.gd`, windowed)
+
+Date: 2026-11-16 (the liquids plan's safety item, part 3, fix round 1; ruling R162),
+the same machine and build, macOS 27.2.1. The 24 forms are the ones that item's
+source review put on a device on 2026-11-15; its rows were the rows below.
+
+What it measures. A liquid stage is integer GLSL that must equal its GDScript twin
+word for word on both drivers. Plan Task 21b found a stage that was right GLSL,
+right on Metal and wrong on Vulkan: it read an amount from a buffer into a local,
+called a function that stored to that word, and used the local behind the call;
+on Vulkan the local read what the store had left. The stages' rule since (R162):
+no value formed from a buffer read, directly, by an expression or through a
+function, is used behind a store to its word; the one exception, only where no
+order of statements removes the use, is a plain store of the function's own text
+standing between the read and the use in the text, named in the stage's header.
+This probe measures the rule's ground: what a driver path makes of each form of
+such a use. Each form is a compute shader of one invocation over buffers of
+eight words (`a` and `b` declared `restrict`, `c` not; `a` starts as 5, 9, 8, 0...),
+compiled from its text by `LiquidShaders.compile_stage` as a stage is, dispatched
+once and read back; what its source says `b` holds is worked by hand in the
+script. No form holds a float and no loop runs more than two turns.
+
+Two sets. **LEAN**, 16 forms the stages lean on: each must equal its source on
+every driver, the probe's GATE line reads FAIL and its exit code is 1 when one
+does not. **NEVER**, 8 forms no stage may hold: reported as equal or differing,
+never a failure.
+
+| Run | Command (from the project's directory) | Forms that differ from their source | GATE |
+| --- | --- | --- | --- |
+| Metal | `godot --path . -d --script tests/perf/exact_arith/gpu_reread_forms.gd` | 0 of 24 | PASS, 16 of 16 |
+| Vulkan (MoltenVK) | `godot --path . -d --rendering-driver vulkan --script tests/perf/exact_arith/gpu_reread_forms.gd` | 8 of 24: F01, F02, F02b, F05, F06, F08, F10, F12, the whole NEVER set | PASS, 16 of 16 |
+| Vulkan, the engine's step off | `godot --path . -d --rendering-driver vulkan --generate-spirv-debug-info --script tests/perf/exact_arith/gpu_reread_forms.gd` | 0 of 24 | PASS, 16 of 16 |
+
+Each run printed no WARNING and no ERROR line and exited 0.
+
+The rows. "By the source" is what `b` holds from its first word on; 7 is what a
+store through `put` leaves in `a[0]`, so a 7 where the source says 5 is the word
+read again behind the store. `put(v)` stores `a[0] = v`, `put1(v)` stores
+`a[1] = v`, `get()` returns `a[0]`, `amount_of(p)` returns `a[p]`, `take()` stores
+`b[3] = 1` and returns `a[0]`, `putc` and `getc` are `put` and `get` on `c`, and
+`use(v)` is `put(7); b[0] = v;`.
+
+| Form | Set | main's body | By the source | Metal | Vulkan | Vulkan, step off |
+| --- | --- | --- | --- | --- | --- | --- |
+| F01 | NEVER | `int x = a[0]; put(7); b[0] = x;` | 5 | = | **7** | = |
+| F02 | NEVER | `int x = get(); put(7); b[0] = x;` | 5 | = | **7** | = |
+| F02b | NEVER | `int x = amount_of(0); put(7); b[0] = x;` | 5 | = | **7** | = |
+| F03 | LEAN | `int x = get(); put(7); b[0] = x; b[1] = x;` | 5, 5 | = | = | = |
+| F04 | LEAN | `int x = a[0]; a[0] = 7; b[0] = x;` | 5 | = | = | = |
+| F05 | NEVER | `int x = a[0]; for (int n = 0; n < 2; n++) { b[n] = x; a[0] = 7; }` | 5, 5 | = | **5, 7** | = |
+| F06 | NEVER | `int x = a[0]; atomicAdd(a[0], 2); b[0] = x;` | 5 | = | **7** | = |
+| F07 | LEAN | `use(a[0]);` | 5 | = | = | = |
+| F08 | NEVER | `int x = a[0] + 1; put(7); b[0] = x;` | 6 | = | **8** | = |
+| F09 | LEAN | `int x = a[0] + 1; put(7); b[0] = x; b[1] = x;` | 6, 6 | = | = | = |
+| F10 | NEVER | `int x = a[0]; put(7); b[0] = x; b[1] = x;` | 5, 5 | = | **7, 7** | = |
+| F11 | LEAN | `int x = a[0] + 1; for (int n = 0; n < 2; n++) { b[n] = x; put(7); }` | 6, 6 | = | = | = |
+| F12 | NEVER | `int x = a[0]; for (int n = 0; n < 2; n++) { b[n] = x; put(7); }` | 5, 5 | = | **5, 7** | = |
+| F13 | LEAN | `int x = get(); a[0] = 7; b[0] = x;` | 5 | = | = | = |
+| F14 | LEAN | `int x = get(); for (int n = 0; n < 2; n++) { b[n] = x; put(7); }` | 5, 5 | = | = | = |
+| F15 | LEAN | `int x = take(); put(7); b[0] = x;` | 5 (and `b[3]` = 1) | = | = | = |
+| F16 | LEAN | `int x = a[0]; x += 0; put(7); b[0] = x;` | 5 | = | = | = |
+| F17 | LEAN | `int x = a[0]; put1(7); b[0] = x;` | 5 | = | = | = |
+| F19 | LEAN | `int largest = a[0]; a[0] = a[1]; a[1] = largest; b[0] = a[0]; b[1] = a[1];` | 9, 5 | = | = | = |
+| F20 | LEAN | `int value = a[0]; int at = 0; for (int n = 1; n < 3; n++) { if (a[n] <= value) { break; } a[at] = a[n]; at = n; } a[at] = value; b[0] = a[0]; b[1] = a[1]; b[2] = a[2];` | 9, 8, 5 | = | = | = |
+| F23 | LEAN | `int x = c[0]; putc(7); b[0] = x;` (`c` is not `restrict`) | 5 | = | = | = |
+| F24 | LEAN | `int x = getc(); putc(7); b[0] = x;` (`c` is not `restrict`) | 5 | = | = | = |
+| F26 | LEAN | `int x = a[0]; a[1] = 3; put(7); b[0] = x;` | 5 | = | = | = |
+| F27 | LEAN | `int first = a[0]; for (int n = 0; n < 2; n++) { put1(first + n); } a[0] = first + 2; b[0] = a[0]; b[1] = a[1];` | 7, 6 | = | = | = |
+
+What the Vulkan path of this machine does with a value formed from a buffer read,
+as the rows show it:
+
+- **Evaluated where it is used**: a bare read, however often it is used (F01,
+  F10) and at any loop depth (F12); an expression over reads (F08), or the result
+  of a function that stores nothing (F02, F02b), used once at the depth where it
+  was formed.
+- **Not seen as a store**: a store in a called function to a `restrict` buffer
+  (F01, F02, F08, F10, F12; without `restrict` the call is taken for a store, F23
+  and F24); an atomic of the function's own text (F06); a plain store that stands
+  behind the use in the text, which a loop's next turn runs before it (F05).
+- **Kept**: a parameter by value (F07); a local assigned more than once (F16); an
+  expression or a function's result used twice (F09, F03), or formed before a
+  loop and used in it (F11, F14); a value behind a plain store of the function's
+  own text, for the uses behind it in the text (F04, F13, F19), whichever word of
+  the buffer that store names (F26); the result of a function that itself stores
+  (F15). F20 is the sort's walk: the entry's last use stands behind the walk's
+  store in the text, the entry is kept from its read on, and the walk's test,
+  which stands before that store in the text, reads the kept entry.
+
+What each row means for a stage's text:
+
+- F01, F10, F12: a local read from a buffer is not named behind a call that
+  stores to its word, once or often, in a loop or out of one. Use it before the
+  call, or read the word again behind the call and say so.
+- F02, F02b: a function that reads the word is no shelter: its result named once
+  behind the call is the call made there.
+- F08: nor is arithmetic over the read.
+- F05: a read made before a loop is not kept by the loop's own store. Read the
+  word in the turn, before the turn's store.
+- F06: an atomic counts as a store for the rule and keeps nothing.
+- F03, F09, F11, F14, F15: forms that are right on this path because of how
+  often or where a value is named. The stages hold their shapes with a store to
+  another word or another buffer between (`liq_spigot`'s energy is F14's shape,
+  a solute's share F03's), which is right by word whatever a path keeps; the
+  gate holds them so that a change of the path is seen before a stage comes to
+  lean on one for its own word.
+- F07, F16: a parameter by value and a local assigned more than once are kept:
+  what a stage carries across a store, it carries in one of these (the merge's
+  least amount, a running sum, a counter, `liq_advect`'s six).
+- F17, F27: a store, through a call too, to another word of the buffer changes
+  nothing a read again would read: the stages are read by word (`liq_spigot`'s
+  order is F27).
+- F04, F19, F20, F26: the rule's one exception, `liq_cell_sort`'s two values (an
+  exchange in place keeps an entry while its word is overwritten). They are right
+  on this path by these four rows and by no other reason.
+- F23, F24: no stage declares a buffer without `restrict`; the rows say what the
+  qualifier changes, and that dropping it is no cure the rule allows.
+
+Where the wrong step is. The engine's Vulkan driver optimizes a module before it
+creates a shader of it, unless the container holds debug info, which is what
+`--generate-spirv-debug-info` sets (the engine's source at its tag `4.6.2-stable`,
+`drivers/vulkan/rendering_device_driver_vulkan.cpp`: `RESPV_ENABLED`, and
+`respv::Optimizer::run` at a shader's creation; `thirdparty/re-spirv`'s "single
+store load elimination": a variable stored to once has its loads replaced by the
+value stored; the Metal driver names no such step). Measured on 2026-11-15 from
+MoltenVK's own dump of what it was handed: over the 28 liquid stages the modules
+as compiled hold 2004 function variables and the modules as received 1487, one
+store less for each variable less. So a local assigned once reaches the
+translator as the load itself. That module is right by SPIR-V's own reading: the
+load is executed where it stands, whatever is stored behind it. The translator
+under the driver here (MoltenVK's, to Metal's shading language) then writes the
+load out where it is used, and keeps it in a temporary only where it sees a store
+between. So the wrong step is the translator's, and the third run says the same
+from the other side: with the engine's step off every local is a declared local
+and every form equals its source. A driver that takes the module as it is should
+compute every form as its source says. That last sentence is by reading: no
+native Vulkan driver ran this probe.
+
+No parity of record is run with `--generate-spirv-debug-info`. A windowed run on
+Vulkan with the switch passes every form of the NEVER set, and so every stage
+that held one: the liquids' windowed runner is run on Vulkan without it, first,
+and then on Metal, at every change of a stage's text.
+
 ## Commands run
 
 ```
@@ -414,6 +561,9 @@ godot --path . -d --script tests/perf/exact_arith/gpu_integer.gd
 godot --path . --rendering-driver vulkan --script tests/perf/exact_arith/gpu_integer.gd
 godot --path . -d --script tests/perf/exact_arith/gpu_liquid_math.gd
 godot --path . -d --rendering-driver vulkan --script tests/perf/exact_arith/gpu_liquid_math.gd
+godot --path . -d --script tests/perf/exact_arith/gpu_reread_forms.gd
+godot --path . -d --rendering-driver vulkan --script tests/perf/exact_arith/gpu_reread_forms.gd
+godot --path . -d --rendering-driver vulkan --generate-spirv-debug-info --script tests/perf/exact_arith/gpu_reread_forms.gd
 ```
 
 Run from `/Users/zholobov/src/gd-alchemy-proto`. The `-d` runs are the
@@ -425,7 +575,9 @@ record. The GPU probes open a window and quit themselves (exit 0); the two
 Metal, none on Vulkan, the determinism hashes equal); the `-d` run printed no
 WARNING and no SCRIPT ERROR line. The first `gpu_liquid_math.gd` line was run
 again the same day after the include's rename, and both again for sections
-(i) and (j) and then for (g), (k) and (l) (probe 4's last paragraphs).
+(i) and (j) and then for (g), (k) and (l) (probe 4's last paragraphs). The three
+`gpu_reread_forms.gd` lines are probe 5's, run on 2026-11-16; run headless the
+script prints one SKIP line and exits 0.
 
 ## Facts established
 
@@ -459,6 +611,11 @@ this build (Godot 4.6.2.stable.official editor binary, a debug build).
 25. (Probe 3, section (e), 2026-11-11, liquids plan Task 17; macOS 27.2.1, the machine at a load average of 2.) `buffer_get_data` of a whole storage buffer on an idle local device costs, mean of 20 reads, 0.20 ms at 256 KB, 0.27 ms at 1 MB and 0.49 ms at 4 MB on Metal (max 0.21, 0.31 and 0.68) and 0.19, 0.22 and 0.28 ms on Vulkan/MoltenVK (max 0.30, 0.27 and 0.47); a 256 KB range of the 4 MB buffer reads in 0.27 ms (Metal) and 0.17 ms (Vulkan); every read returned the bytes written.
 26. (The same section.) The cost of a read is mostly the call: one megabyte read as 16 buffers of 64 KB costs 2.36 ms on Metal and 2.21 ms on Vulkan for the 16 reads, 0.147 and 0.138 ms a read, 8.7 and 10.2 times the megabyte read as one buffer (8.2 to 12.7 times across the three pairs of runs).
 27. (Probe 4, sections (g), (k) and (l), 2026-11-11, liquids plan Task 20.) `hash32`, SplitMix64 as two-word arithmetic with `umulExtended` (a 64-bit add with its carry, logical shifts across the words, the multiply modulo 2^64), gave `FixedMath.hash32`'s word in 1034 of 1034 rows of four 64-bit values under both drivers, its parts `umul64_low` and `hash_fold` their twins' words in 4114 of 4114; `thermal_mass_fine` and `ambient_energy_of` matched their twins in 4764 of 4764 words, a full cell's fine mass above 2^31 among them, and `carry_of` in 1032 of 1032; the whole probe 29475 of 29475.
+28. (Probe 5, 2026-11-16, the liquids plan's safety item, part 3; macOS 27.2.1.) Of 24 forms of a value formed from a buffer read and used behind a store, each a one-invocation compute shader compiled from text, all 24 computed what their GLSL source says on Metal; on Vulkan/MoltenVK 8 did not (F01, F02, F02b, F05, F06, F08, F10, F12: the use read what the store had left) and 16 did; on Vulkan with `--generate-spirv-debug-info` all 24 did.
+29. (The same probe.) On the Vulkan path a value is evaluated where it is used, behind the store, when it is a bare buffer read (used once or twice, in a loop or out of one), or an expression over a read or the result of a function that stores nothing, used once at the depth where it was formed.
+30. (The same probe.) The path does not take for a store: a store in a called function to a buffer declared `restrict` (to one that is not `restrict`, it does), an atomic of the function's own text, or a plain store that stands behind the use in the text and runs before it at a loop's next turn.
+31. (The same probe.) The path keeps: a parameter by value; a local assigned more than once; an expression or a function's result used twice, or formed before a loop and used in it; a value behind a plain store of the function's own text standing between the read and the use in the text, whichever word of the buffer the store names; the result of a function that itself stores.
+32. (The same probe.) The engine hands a `--script` none of its own switches: `OS.get_cmdline_args()` held `--script` and the script's path alone in runs started with `--path`, `-d`, `--rendering-driver` and `--generate-spirv-debug-info`; the probe reads whether the last was given from the system's record of its command line (`ps`).
 
 ## Not measured (stated for scope only)
 
@@ -469,3 +626,9 @@ this build (Godot 4.6.2.stable.official editor binary, a debug build).
   was not measured; facts 8, 9 and 11 are arm64 results.
 - The `GL_ARB_gpu_shader_int64` shader file exists but was not exercised because
   the EXT form compiled.
+- Probe 5 on a native Vulkan driver (Windows, Linux): no such machine ran it.
+  By reading, a driver that takes the module as the engine hands it computes
+  every form as its source says; the 8 forms that differ here differ by the
+  translator MoltenVK puts under the engine's Vulkan driver on macOS.
+- Probe 5 on another engine or MoltenVK version: its rows are this build's
+  (facts 28 to 31), which is why the probe is kept to be run again.

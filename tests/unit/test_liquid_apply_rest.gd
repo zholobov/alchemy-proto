@@ -79,8 +79,7 @@ static func _test_rest_by_event() -> Dictionary:
 	## clear (a merge or a split sets it, and only a substep's turn or an
 	## upload clears it) and no fault was read since the apply (line 5: a
 	## fault that was read and cleared ends the candidate too). By event,
-	## each from the state
-	## the line names, `rested` after it:
+	## each from the state the line names, `rested` after it:
 	##   1. a fresh rest: false; the words read alone: false (no apply);
 	##   2. read at 40, an apply dispatched: false until the words are
 	##      read; read not woken, no fault, 40 run: true;

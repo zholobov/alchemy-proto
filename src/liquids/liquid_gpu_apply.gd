@@ -298,9 +298,10 @@ func wake(drv: LiquidSubstepDriver) -> void:
 	## apply's wake (_hand) and the solver's on a changed obstacle mask
 	## (LiquidGpuSolver.set_obstacles) are this function (plan Task 21b's
 	## fix round 1, the source review's M5). It is not the one place the
-	## word is written by the CPU: an upload writes the driver's words
-	## whole, the wake as its caller gives it (LiquidGpuSolver.
-	## upload_state).
+	## word is written by the CPU: an upload writes the driver's first
+	## four words of eight, the verdict, the wake as its caller gives it,
+	## no fault and no mark (LiquidGpuSolver.upload_state;
+	## LiquidSubstepDriver.upload_words: the counters behind them stay).
 	drv.wake()
 	_frame.write(LiquidGpuFrame.DRIVER, PackedInt32Array([1]), LiquidSubstepDriver.D_WOKEN)
 

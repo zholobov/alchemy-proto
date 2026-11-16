@@ -121,22 +121,50 @@ extends RefCounted
 ##    batch has one item and three rows, and the two items the first
 ##    left behind it in the buffer would each find a row of it; both
 ##    applies leave the twin's state. And a list longer than the pool,
-##    its tail handed again (rulings R108 and R137; the safety item's
-##    part 3): a 4x4 pool of 256 slots with 250 particles laid, six slots
-##    free, takes on both sides an apply with a remove of cell 0's whole
-##    water, sixteen particles, and one request of 300 cells and 7 quanta
-##    into cell 5, 301 entries, of which the CPU's side forms the first
-##    256 and no more: the compaction frees sixteen slots and the pool
-##    takes 22, the request's ranks 0 to 21. Each side then reads its
-##    readback, takes the count of entries taken from it and forms from
-##    its own count what the bridge would hand again (tail_of: the entries
-##    from the sixth on of the first 256, a row each, the six before them
-##    having been sure of a slot, then the rest of the request as one row
-##    of 45 parts, less the 22 - 6 = 16 rows the count says were taken:
-##    235 rows), and a second apply hands that list with a remove of cell
-##    1's sixteen: 16 more are taken. The states are equal after each
-##    apply and the readbacks between them: a device whose count were
-##    another would be handed another tail.
+##    its tail handed again in the bridge's order (rulings R108 and R137;
+##    the safety item's part 3 and its fix round). A 4x4 pool of 256
+##    slots with 250 particles laid, six slots free, takes on both sides
+##    an apply with a remove of cell 0's whole water, sixteen particles,
+##    and two requests of water (tail_requests): 29 cells and 5 quanta
+##    into cell 3, 30 entries (30_408_709 = 30 * 1_013_623 + 19, so the
+##    ranks 0 to 18 hold 1_013_624 and the rest 1_013_623; the energy
+##    99_999 = 30 * 3333 + 9, so the ranks 0 to 8 hold 3334 and the rest
+##    3333), and 270 cells and 7 quanta into cell 5, 271 entries
+##    (283_115_527 = 271 * 1_044_706 + 201, so the ranks 0 to 200 hold
+##    1_044_707 and the rest 1_044_706; the energy 1_000_003 = 271 * 3690
+##    + 13, so the ranks 0 to 12 hold 3691 and the rest 3690). Of the 301
+##    entries the CPU's side forms the first 256 and no more, cell 3's
+##    thirty and cell 5's ranks 0 to 225. The compaction frees sixteen
+##    slots and the pool takes 22, cell 3's ranks 0 to 21. Each side then
+##    reads its readback, takes the count of entries taken from it and
+##    forms from its own count what the bridge hands at its next apply
+##    (tail_of). The rows are the ones the bridge keeps waiting, formed
+##    by the functions it forms them with: the entries from the sixth on
+##    of the first 256, a row each, the six before them having been sure
+##    of a slot, then the rest of cell 5's request as one row, its ranks
+##    226 to 270, 45 parts of 1_044_706 at 3690, 47_011_770 at 166_050;
+##    less the 22 - 6 = 16 rows the count says were taken: 235 rows. And
+##    they stand in the order the bridge's apply hands a world's requests
+##    in, by the world's own sort (CellWorld.sort_spawn_requests: cell,
+##    substance, kind, amount, energy): cell 3's ranks 22 to 29, eight
+##    rows of 1_013_623 at 3333; then of cell 5 the 25 rows of 1_044_706
+##    at 3690 (its ranks 201 to 225), the 188 of 1_044_707 at 3690 (ranks
+##    13 to 200), the 13 of 1_044_707 at 3691 (ranks 0 to 12) and the
+##    rest row. A second apply hands that list with a remove of cell 1's
+##    sixteen: 16 more are taken, the eight of cell 3 and the first eight
+##    of cell 5, and the last sixteen particles of each side's state are
+##    read for them (TAIL_SECOND): 8 in cell 3, 8 * 1_013_623 = 8_108_984
+##    at 8 * 3333 = 26_664, and 8 in cell 5, 8 * 1_044_706 = 8_357_648 at
+##    8 * 3690 = 29_520. The states are equal after each apply and the
+##    readbacks between them. What each figure holds by itself: the rows
+##    handed again are the bridge's functions' arithmetic (a rest row
+##    left out reads 234 with every other figure as it is); the second
+##    apply's sixteen tell the order (in the order the entries were
+##    formed, cell 5's eight would be its ranks 0 to 7, 8_357_656 at
+##    29_528) and the count (a device whose count were 23 is handed seven
+##    rows of cell 3 and spawns seven and nine, another state). The
+##    twin's half is held headless by tests/unit/test_liquid_apply_pack.
+##    gd (apply_tail_in_the_bridges_order: tail_twin).
 ##
 ## The loud part: each fault is an error the engine logs (the run prints
 ## them: they are the test's own), counted line by line.
@@ -229,12 +257,13 @@ extends RefCounted
 ## as free, restart the merge's scan, run a cell's energy before its
 ## remove, drop the third word of an energy's product with a fine mass,
 ## form one entry fewer than the pool has slots, take another count of
-## entries than the pool took, drop an edit past the room, sleep through
-## an apply, run a part
-## of an apply under a fault, dispatch an apply that hands nothing to a
-## pool at rest, leave one out that hands something, rest a pool on an
-## apply that a fault halted, leave the verdict known after a stage of
-## the apply run alone, or let a slot past the live count gather words.
+## entries than the pool took, hand a tail in another order than the
+## world's sort, leave the rest of a request out of what waits, drop an
+## edit past the room, sleep through an apply, run a part of an apply
+## under a fault, dispatch an apply that hands nothing to a pool at rest,
+## leave one out that hands something, rest a pool on an apply that a
+## fault halted, leave the verdict known after a stage of the apply run
+## alone, or let a slot past the live count gather words.
 
 const L := preload("res://tests/unit/liquid_test_helpers.gd")
 const H := preload("res://tests/unit/cell_test_helpers.gd")
@@ -257,10 +286,16 @@ const SUBSTEPS := 2
 ## The solver's member that holds the CPU's side of the driver: clauses 4
 ## and 5 reach behind the solver through it, to set what no caller can.
 const DRIVER_MEMBER := "_drv"
-## The tail's clause (tail_again): the particles laid in its 4x4 pool and
-## the amount of each.
+## The tail's clause (tail_again, tail_twin): the particles laid in its
+## 4x4 pool, the amount of each, its two requests of water as [cell,
+## amount, energy] and, by hand (the header's clause 3), what its second
+## apply spawns: [the particles it spawns into the first request's cell,
+## the sum of their amounts, of their energies, the same three of the
+## second request's cell].
 const TAIL_LAID := 250
 const TAIL_DROP := 600_000
+const TAIL_REQUESTS: Array[Array] = [[3, 29 * FixedMath.FRAC_ONE + 5, 99_999], [5, 270 * FixedMath.FRAC_ONE + 7, 1_000_003]]
+const TAIL_SECOND: Array[int] = [8, 8_108_984, 26_664, 8, 8_357_648, 29_520]
 
 
 static func run_test(_tree: SceneTree) -> Dictionary:
@@ -780,32 +815,110 @@ static func emptied(cell: int) -> LiquidEdits:
 	return edits
 
 
+static func tail_requests() -> Array[Dictionary]:
+	## The tail's two requests of water, sorted by cell (TAIL_REQUESTS).
+	var spawns: Array[Dictionary] = []
+	for row in TAIL_REQUESTS:
+		var cell: int = row[0]
+		var amount: int = row[1]
+		var energy: int = row[2]
+		spawns.append({"cell": cell, "substance": H.WATER, "kind": LIQUID, "amount": amount, "energy": energy})
+	return spawns
+
+
 static func tail_of(spawns: Array[Dictionary], capacity: int, sure: int, taken: int) -> Array[Dictionary]:
-	## What the bridge hands again of a request list whose first `sure`
-	## entries were sure of a slot and of which the pool took `taken`
-	## (LiquidBridge._keep_waiting and _hand_refused_again, restated for a
-	## test with no cell world): the entries from `sure` on of the list's
-	## first `capacity` (LiqSpawn.expand), a row each, then the rest of
-	## each request behind them (LiqSpawn.rest_of), less the rows the count
-	## says were taken.
-	var rows: Array[Dictionary] = []
-	for entry in LiqSpawn.expand(spawns, capacity).slice(sure):
-		rows.append({"cell": entry["cell"], "substance": entry["substance"], "kind": entry["kind"], "amount": entry["amount"],
+	## What the bridge hands the solver at its next apply of a request
+	## list whose first `sure` entries were sure of a slot and of which
+	## the pool took `taken`, nothing else being requested. The rows are
+	## the ones the bridge keeps waiting, formed by the functions it forms
+	## them with (LiquidBridge._keep_waiting: LiqSpawn.expand_from from
+	## `sure` on within the capacity, a row each without its rank, then
+	## LiqSpawn.rest_of); the ones from the count on are handed again
+	## (_hand_refused_again: the same slice); and their order is the one
+	## the bridge's apply hands a world's requests in, by the world's own
+	## sort (CellWorld.sort_spawn_requests, on a world made for its list
+	## alone), not by a second implementation of that order.
+	var waiting: Array[Dictionary] = []
+	for entry in LiqSpawn.expand_from(spawns, sure, capacity):
+		waiting.append({"cell": entry["cell"], "substance": entry["substance"], "kind": entry["kind"], "amount": entry["amount"],
 			"energy": entry["energy"]})
-	rows.append_array(LiqSpawn.rest_of(spawns, capacity))
-	return rows.slice(maxi(0, taken - sure))
+	waiting.append_array(LiqSpawn.rest_of(spawns, capacity))
+	var world := CellWorld.new(4, 4)
+	for row in waiting.slice(maxi(0, taken - sure)):
+		world.spawn_requests.append(row)
+	world.sort_spawn_requests()
+	var handed: Array[Dictionary] = []
+	handed.assign(world.spawn_requests)
+	return handed
+
+
+static func runs_of(rows: Array[Dictionary]) -> Array[Array]:
+	## A list of requests as its runs of equal rows, in the list's order:
+	## [cell, amount, energy, the rows of the run] each.
+	var runs: Array[Array] = []
+	for row in rows:
+		var cell: int = row["cell"]
+		var amount: int = row["amount"]
+		var energy: int = row["energy"]
+		var last: Array = runs[runs.size() - 1] if not runs.is_empty() else []
+		if not last.is_empty() and last[0] == cell and last[1] == amount and last[2] == energy:
+			last[3] = int(last[3]) + 1
+		else:
+			runs.append([cell, amount, energy, 1])
+	return runs
+
+
+static func spawned_last(s: LiquidState, count: int) -> Array[int]:
+	## Of the last `count` live particles of a state, the ones an apply's
+	## spawn stage appended behind its compaction: [those in the first
+	## request's cell, the sum of their amounts, of their energies, the
+	## same three of the second request's cell] (TAIL_REQUESTS' cells).
+	var figures: Array[int] = [0, 0, 0, 0, 0, 0]
+	for i in range(maxi(0, s.live - count), s.live):
+		var cell := s.cell_of_particle(i)
+		for k in range(TAIL_REQUESTS.size()):
+			var of_request: int = TAIL_REQUESTS[k][0]
+			if cell == of_request:
+				figures[3 * k] += 1
+				figures[3 * k + 1] += s.particle(i, LiquidConstants.W_AMOUNT)
+				figures[3 * k + 2] += s.particle(i, LiquidConstants.W_ENERGY)
+	return figures
+
+
+static func tail_twin() -> Dictionary:
+	## The twin's half of the tail's clause, with no device (the unit
+	## suite holds it headless: apply_tail_in_the_bridges_order):
+	## {"figures": [the entries the first apply took, the rows handed
+	## again, the entries the second apply took, the live count after it],
+	## "runs": the list handed again as its runs of equal rows (runs_of),
+	## "spawned": what the second apply spawned (spawned_last)}.
+	var s := crowded_pool()
+	var spawns := tail_requests()
+	var capacity := LiquidGpuFrame.capacity_of(4, 4)
+	var sure := capacity - s.live
+	var twin := LiquidParity.twin_over(LiquidParity.copy_of(s), L.props(), LiquidApplyStates.SEED, 0)
+	twin.apply(emptied(0), spawns, CellTick.spigot_off(), 3)
+	var first := twin.readback().spawns_taken
+	var again := tail_of(spawns, capacity, sure, first)
+	var handed: Array[Dictionary] = []
+	handed.assign(again)
+	twin.apply(emptied(1), handed, CellTick.spigot_off(), 4)
+	var second := twin.readback().spawns_taken
+	var figures: Array[int] = [first, again.size(), second, twin.live_count()]
+	return {"figures": figures, "runs": runs_of(again), "spawned": spawned_last(twin.state, second)}
 
 
 static func tail_again(failures: PackedStringArray) -> Array[int]:
 	## Clause 3's last part: a list longer than the pool, its tail handed
-	## again (the header's paragraph). Returns [the entries the first apply
-	## took on the twin, on the device, the rows each side hands again when
-	## the two lists are equal (else -1), the entries the second apply took
-	## on the twin, on the device, the twin's live count after it].
+	## again in the bridge's order (the header's paragraph). Returns [the
+	## entries the first apply took on the twin, on the device, the rows
+	## each side hands again when the two lists are equal (else -1), the
+	## entries the second apply took on the twin, on the device, the
+	## twin's live count after it, then what the second apply spawned on
+	## the twin (spawned_last, six figures) and on the device (six)].
 	var label := "a list longer than the pool"
 	var s := crowded_pool()
-	var spawns: Array[Dictionary] = [{"cell": 5, "substance": H.WATER, "kind": LIQUID, "amount": 300 * FixedMath.FRAC_ONE + 7,
-		"energy": 1_000_003}]
+	var spawns := tail_requests()
 	var gpu := LiquidGpuSolver.new()
 	gpu.setup(4, 4, L.props(), LiquidApplyStates.SEED)
 	if not gpu.available():
@@ -817,6 +930,7 @@ static func tail_again(failures: PackedStringArray) -> Array[int]:
 	var sure := capacity - s.live
 	var lists: Array[Array] = [spawns, spawns]
 	var figures: Array[int] = []
+	var spawned: Array[int] = []
 	for step in range(2):
 		var of_twin: Array[Dictionary] = []
 		of_twin.assign(lists[0])
@@ -824,7 +938,8 @@ static func tail_again(failures: PackedStringArray) -> Array[int]:
 		of_gpu.assign(lists[1])
 		twin.apply(emptied(step), of_twin, CellTick.spigot_off(), 3 + step)
 		gpu.apply(emptied(step), of_gpu, CellTick.spigot_off(), 3 + step)
-		var difference := LiquidParity.compare(twin.state, gpu.download_state())
+		var on_device := gpu.download_state()
+		var difference := LiquidParity.compare(twin.state, on_device)
 		if difference != "equal":
 			failures.append("%s, apply %d: %s" % [label, step + 1, difference])
 		var twin_back := twin.readback()
@@ -832,12 +947,19 @@ static func tail_again(failures: PackedStringArray) -> Array[int]:
 		var readbacks := LiquidParity.compare_readbacks(twin_back, gpu_back)
 		if readbacks != "equal":
 			failures.append("%s, the readback behind apply %d: %s" % [label, step + 1, readbacks])
-		figures.append_array([twin_back.spawns_taken, gpu_back.spawns_taken if gpu_back != null else -1])
+		var taken_gpu := gpu_back.spawns_taken if gpu_back != null else -1
+		figures.append_array([twin_back.spawns_taken, taken_gpu])
 		if step == 0:
-			lists = [tail_of(spawns, capacity, sure, twin_back.spawns_taken),
-				tail_of(spawns, capacity, sure, gpu_back.spawns_taken if gpu_back != null else 0)]
+			lists = [tail_of(spawns, capacity, sure, twin_back.spawns_taken), tail_of(spawns, capacity, sure, maxi(taken_gpu, 0))]
 			figures.append(lists[0].size() if lists[0] == lists[1] else -1)
+		else:
+			var on_gpu: Array[int] = [-1, -1, -1, -1, -1, -1]
+			if on_device != null:
+				on_gpu = spawned_last(on_device, maxi(taken_gpu, 0))
+			spawned.append_array(spawned_last(twin.state, twin_back.spawns_taken))
+			spawned.append_array(on_gpu)
 	figures.append(twin.live_count())
+	figures.append_array(spawned)
 	gpu.cleanup()
 	return figures
 
@@ -1292,6 +1414,9 @@ static func check(prepared: Dictionary) -> Dictionary:
 
 	var with_edits := 27
 	var plain := 21
+	var tail_wanted: Array[int] = [22, 22, 235, 16, 16, 256]
+	tail_wanted.append_array(TAIL_SECOND)
+	tail_wanted.append_array(TAIL_SECOND)
 	var case_checks: int = alone["compared"]
 	var released: bool = alone["released"] and rule["released"] and batches["released"]
 	var dispatches: Array = rule["dispatches"]
@@ -1320,9 +1445,10 @@ static func check(prepared: Dictionary) -> Dictionary:
 		["a batch's items", "[the dispatches of an apply with an energy for three cells, of one with three edits of the first]", items,
 			[with_edits, with_edits]],
 		# 250 laid, six free; the first apply's remove frees sixteen and 22 of the 301 entries are taken; 250 + 1 rows wait and the count takes 16 of
-		# them off: 235 handed again; the second apply's remove frees sixteen and 16 are taken; the pool is full, 256.
-		["a list longer than the pool, its tail handed again", "[the entries the first apply took on the twin, on the device, the rows handed again, the entries the second apply took on the twin, on the device, the live count]",
-			tail, [22, 22, 235, 16, 16, 256]],
+		# them off: 235 handed again; the second apply's remove frees sixteen and 16 are taken, eight of cell 3 and eight of cell 5 (TAIL_SECOND, on
+		# each side); the pool is full, 256.
+		["a list longer than the pool, its tail handed again in the bridge's order", "[the entries the first apply took on the twin, on the device, the rows handed again, the entries the second apply took on the twin, on the device, the live count; then of the second apply's sixteen, on the twin and on the device: those in cell 3, their amounts, their energies, those in cell 5, their amounts, their energies]",
+			tail, tail_wanted],
 		["a fault a call left", "[lines by the halted call, lines by the apply, the state the twin's]", left, [0, 1, 1]],
 		["the apply's own fault", "[lines by the apply, lines by the read, the state as it went up, the apply made again the twin's, the lines it logged]",
 			own, [0, 1, 1, 1, 0]],

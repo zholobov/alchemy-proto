@@ -104,7 +104,8 @@ extends RefCounted
 ## safety item's part 3), three states at the lower edge of a carried
 ## density, on a table of their own (LiquidTestHelpers.thin_props: a
 ## ninth substance, Thin, a liquid whose density_q is
-## LiquidTableRange.DENSITY_MIN_Q, 131), which the tick parity alone runs:
+## LiquidTableRange.DENSITY_MIN_Q, 131), which the tick parity alone runs
+## on a device and the table check's unit test on the twin:
 ##   thin_light         one particle of 15_888 quanta of Thin: its cell
 ##                      reads the least density a cell of one substance
 ##                      can, and is not FLUID;
@@ -478,27 +479,31 @@ static func faults(rows: Array[Dictionary]) -> PackedStringArray:
 
 
 static func edge_scenes() -> Array[Dictionary]:
-	## The two states at the lower edge of a carried density (the header's
-	## last paragraph), as tests/unit/test_liquid_table_range.gd lays them
-	## for the twin (table_range_density_at_the_stages_edge, which derives
-	## their figures): a twin set up on thin_props' table at 4x4 with no
-	## obstacle and the edge's seed, and one request of Thin, EDGE_ROWS'
-	## amount at no energy, spawned into EDGE_CELL by its apply at tick 0
-	## (the apply's split halves the larger one: two particles in the
-	## cell, the fill the same). And thin_pressed, laid by hand with no
-	## request: the two halves, EDGE_HALVES, at the cell's mid height, a
-	## quarter cell left and right of its centre, the left one moving left
-	## and the right one right at EDGE_SPEED, so that stage 2 gives the
-	## cell's left face -EDGE_SPEED / 2 and its right face EDGE_SPEED / 2
-	## (each face takes three quarters of the near particle and a quarter
-	## of the far one) and the cell a divergence of EDGE_SPEED. A scene is
-	## {"name", "hand": true, "props", "run_seed", "spawns": the request,
-	## empty for the state laid by hand, "start": the twin as it stands
-	## after its apply, or over the state laid (a test drives copies of
-	## it), "edge": what makes the state the edge, read from a copy of the
-	## twin after its first substep: [the cell's rho, its inv_rho, the
-	## pressure solve's weight sum for it, 0 for a cell that is not FLUID
-	## and has no equation, the pressure the solve left in it]}.
+	## The three states at the lower edge of a carried density (the
+	## header's last paragraph), the one laying of them: the tick parity
+	## runs them on a device and tests/unit/test_liquid_table_range.gd
+	## runs the twin on them headless and derives their figures
+	## (table_range_density_at_the_stages_edge). Two are spawned: a twin
+	## set up on thin_props' table at 4x4 with no obstacle and the edge's
+	## seed, and one request of Thin, EDGE_ROWS' amount at no energy,
+	## spawned into EDGE_CELL by its apply at tick 0 (the apply's split
+	## halves the larger one: two particles in the cell, the fill the
+	## same). And thin_pressed is laid by hand with no request: the two
+	## halves, EDGE_HALVES, at the cell's mid height, a quarter cell left
+	## and right of its centre, the left one moving left and the right
+	## one right at EDGE_SPEED, so that stage 2 gives the cell's left face
+	## -EDGE_SPEED / 2 and its right face EDGE_SPEED / 2 (each face takes
+	## three quarters of the near particle and a quarter of the far one,
+	## by position alone) and the cell a divergence of EDGE_SPEED. A scene
+	## is {"name", "hand": whether the state was laid by hand (the third)
+	## or by an apply of its request (the first two), "props", "run_seed",
+	## "spawns": the request, empty for the state laid by hand, "start":
+	## the twin as it stands after its apply, or over the state laid (a
+	## test drives copies of it), "edge": what makes the state the edge,
+	## read from a copy of the twin after its first substep: [the cell's
+	## rho, its inv_rho, the pressure solve's weight sum for it, 0 for a
+	## cell that is not FLUID and has no equation, the pressure the solve
+	## left in it]}.
 	var rows: Array[Dictionary] = []
 	for row in EDGE_ROWS:
 		var scene_name: String = row[0]
@@ -509,7 +514,7 @@ static func edge_scenes() -> Array[Dictionary]:
 		var spawns: Array[Dictionary] = [{"cell": EDGE_CELL, "substance": props.size() - 1, "kind": LiquidConstants.KIND_LIQUID, "amount": amount,
 			"energy": 0}]
 		twin.apply(LiquidEdits.new(), spawns, CellTick.spigot_off(), 0)
-		rows.append({"name": scene_name, "hand": true, "props": props, "run_seed": EDGE_SEED, "spawns": spawns, "start": twin,
+		rows.append({"name": scene_name, "hand": false, "props": props, "run_seed": EDGE_SEED, "spawns": spawns, "start": twin,
 			"edge": _edge_of(twin)})
 	var thin := L.thin_props()
 	var pressed := LiquidState.new(4, 4, thin.size())

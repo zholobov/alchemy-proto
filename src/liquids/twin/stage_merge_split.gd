@@ -52,19 +52,26 @@ extends RefCounted
 ## (fifteen of one key with no pair and one each of two others).
 ##
 ## What the search costs (ruling R124 of 2026-11-11; the safety item's
-## part 3, 2026-11-15). When no live particle of a cell has a partner
-## the search weighs every pair once and ends: n * (n - 1) / 2 steps for
-## the cell's n particles, here in _lowest_pair and on the device in one
-## invocation of liq_merge_split's scan (which passes over, without a
-## scan, a particle too large to pair with the cell's least; keys that
-## are all different, or amounts that with the least stay within the
-## spawn amount, pass nothing over). Measured on the device: 93
-## particles of one key in a cell, the most the sandbox's size showed
-## under a stream of a cell a tick, are 4278 steps and 0.5 to 0.75 ms;
-## 1024 in a cell are 523_776 steps and 65 to 98 ms; and 4096, 8_386_560
-## steps, outlast the second the Metal driver waits for a dispatch, which
-## since the safety item's part 2 is a loud loss of the solver
-## (LiquidGpuSolver.lost) and no longer a pool read back empty. Nothing
+## part 3 of 2026-11-15 and its fix round). When no live particle of a
+## cell has a partner the search here weighs every pair once and ends:
+## n * (n - 1) / 2 steps for the cell's n particles (_lowest_pair passes
+## nothing over). On the device one invocation of liq_merge_split's scan
+## makes the same joins and passes over, without a scan, a particle too
+## large to pair with the cell's least: its search is n * (n - 1) / 2
+## steps too where nothing is passed over and nothing pairs, and at most
+## 2n - 1 in a cell of one key alone with no pair (every particle but
+## the least is passed over there). Measured on the device (plan Task
+## 21b), on water of half the spawn amount and a quantum each beside a
+## quantum of mercury: 1024 in a cell, 523_776 steps, took 65 to 98 ms,
+## and 4096, 8_386_560 steps, outlasted the second the Metal driver
+## waits for a dispatch, which since the safety item's part 2 is a loud
+## loss of the solver (LiquidGpuSolver.lost) and no longer a pool read
+## back empty. Measured too (plan Task 22a): the most particles of one
+## key the sandbox's size showed in a cell, under a stream of a cell a
+## tick, is 93. Task 22a's figure for that cell, 4278 steps and about
+## 0.5 to 0.75 ms, is an estimate and no measurement: n * (n - 1) / 2 at
+## 93, timed by the figure at 1024. It is this function's search on such
+## a cell; the device's on 93 of one key is at most 185 steps. Nothing
 ## here bounds a cell's count: what does is the settling redesign's to
 ## give, and no law of the merge changes for the cost.
 ##
