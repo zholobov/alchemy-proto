@@ -43,18 +43,19 @@
 // checked (LiquidStateRange) and this stage, the one that moves a
 // particle, clamps what it stores.
 //
-// The six locals that live across the stores (the rule of a value formed
-// from a buffer read, ruling R131 of 2026-11-11 as R162 of 2026-11-15
-// restates it: liq_merge_split's header has it). The position, the
-// velocity and the two carries are read before anything is stored and
-// stored at the end, a word each, through set_particle; each of the six is
-// assigned on more than one path (the wall's clamp, the push-out), so each
-// is a variable the source carries and no one read that could be made
-// again, and its last use is the store to its own word. A carry and a
-// position are formed from their axis's velocity as well: on the paths
-// where the velocity is stored changed (a wall, the push-out: 0) the carry
-// is the constant 0 too, and on the y axis the velocity stored is the one
-// the carry was formed from, gravity's quantum in it.
+// The six locals that live across the stores stand outside the rule of a
+// value read from a buffer by its subject (ruling R131 of 2026-11-11 as
+// R165 of 2026-11-16 words it: liq_merge_split's header has it whole). The
+// position, the velocity and the two carries are read before anything is
+// stored and stored at the end, a word each, through set_particle; each of
+// the six is assigned on more than one path (the wall's clamp, the
+// push-out), so each is a variable in every translation (the record's form
+// F16) and no one read that could be made again, and its last use is the
+// store to its own word. A carry and a position are formed from their
+// axis's velocity as well: on the paths where the velocity is stored
+// changed (a wall, the push-out: 0) the carry is the constant 0 too, and
+// on the y axis the velocity stored is the one the carry was formed from,
+// gravity's quantum in it.
 //
 // A substep the solver sleeps through runs no stage (design 6.4): every
 // invocation returns first when idle() holds (liquid_grid.glslinc), before

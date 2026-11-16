@@ -162,9 +162,19 @@ extends RefCounted
 ##    apply's sixteen tell the order (in the order the entries were
 ##    formed, cell 5's eight would be its ranks 0 to 7, 8_357_656 at
 ##    29_528) and the count (a device whose count were 23 is handed seven
-##    rows of cell 3 and spawns seven and nine, another state). The
-##    twin's half is held headless by tests/unit/test_liquid_apply_pack.
-##    gd (apply_tail_in_the_bridges_order: tail_twin).
+##    rows of cell 3 and spawns seven and nine, another state). What the
+##    clause does not tell apart: a world's sort that ordered a cell's
+##    requests by amount downward, which the unit test's runs alone see
+##    (the rest row then stands first of cell 5's, and its first eight
+##    entries carry the amounts and the energies of the smallest rows',
+##    47_011_770 being 45 times 1_044_706 and 166_050 45 times 3690, so
+##    the figures of the second apply's sixteen do not move), and a sort
+##    that ignored the cell, which leaves this list as it is (its runs
+##    rise in amount with their cells); the world's order itself is the
+##    cell passes' tests' to hold (tests/unit/test_handoff_pass.gd), and
+##    this clause holds that the tail goes in it. The twin's half is held
+##    headless by tests/unit/test_liquid_apply_pack.gd
+##    (apply_tail_in_the_bridges_order: tail_twin).
 ##
 ## The loud part: each fault is an error the engine logs (the run prints
 ## them: they are the test's own), counted line by line.

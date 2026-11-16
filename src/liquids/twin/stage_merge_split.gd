@@ -60,7 +60,9 @@ extends RefCounted
 ## large to pair with the cell's least: its search is n * (n - 1) / 2
 ## steps too where nothing is passed over and nothing pairs, and at most
 ## 2n - 1 in a cell of one key alone with no pair (every particle but
-## the least is passed over there). Measured on the device (plan Task
+## the least is passed over there). That bound is by reading the stage's
+## merge_run (n steps of its outer walk and at most n - 1 of the least's
+## one scan); it was not measured. Measured on the device (plan Task
 ## 21b), on water of half the spawn amount and a quantum each beside a
 ## quantum of mercury: 1024 in a cell, 523_776 steps, took 65 to 98 ms,
 ## and 4096, 8_386_560 steps, outlasted the second the Metal driver

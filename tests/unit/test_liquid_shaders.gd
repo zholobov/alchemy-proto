@@ -853,7 +853,7 @@ static func _test_shaders_stage_texts_agree() -> Dictionary:
 	## liq_compact_scan), the spawns' count (part 0 of liq_spawn) and the
 	## splits' sum over the cells (part 1 of liq_merge_split). The rule of
 	## a value formed from a buffer read and a store to its word (ruling
-	## R131 as R162 restates it) is held by no text here (the safety
+	## R131 as R165 words it) is held by no text here (the safety
 	## item's part 3, 2026-11-15): until it a check held two names, a_i
 	## and a_j, behind two stores of liq_merge_split's join and of its
 	## scan, which the same order under other names, a store of another

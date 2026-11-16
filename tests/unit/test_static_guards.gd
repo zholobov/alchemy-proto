@@ -23,23 +23,32 @@ extends RefCounted
 ## stage names, in one line, the hash of the text of each file it
 ## includes.
 ##
-## What no guard here, nor any text check of tests/unit/
-## test_liquid_shaders.gd, holds: the stages' rule of a value formed from
-## a buffer read (rulings R126 and R131 of 2026-11-11 as R161 and R162 of
-## 2026-11-15 restate it; the header of src/shaders/liquids/
-## liq_merge_split.glsl has it whole). No value formed from a buffer
-## read, directly, by an expression or through a function, is used
-## behind a store to its word; the one exception, only where no order of
-## statements removes the use, is a plain store of the function's own
-## text standing between the read and the use in the text, named in the
-## stage's header (liq_cell_sort's two values stand so). It is a rule of
-## data flow, by word and across calls, and a text walk that named a few
-## locals would read as if it held it: the one that did (two names of
+## What no guard here, nor any text check of
+## tests/unit/test_liquid_shaders.gd, holds: the stages' rule of a value
+## formed from a buffer read (rulings R126 and R131 of 2026-11-11 as R165
+## of 2026-11-16 words it, after R161 and R162 of 2026-11-15; the header
+## of src/shaders/liquids/liq_merge_split.glsl has it whole, and the
+## forms named here are those of tests/perf/exact_arith/REPORT.md, probe
+## 5). A value formed from a buffer read, directly, by an expression or
+## through a function that stores nothing, that the source assigns once
+## is not used behind a store to its word. Outside the rule: a local
+## assigned more than once (F16), a parameter passed by value (F07), the
+## result of a function that itself stores (F15). The one exception, only
+## where no order of statements removes the use: one of the value's uses
+## stands, in the text, behind a plain store of the function's own text
+## to that buffer (the path then keeps the value for every use, a loop's
+## next turn among them: F04, F19, F20, F26), named in the stage's header
+## with the parity row that holds it (liq_cell_sort's two values stand
+## so). Never an exception: a value none of whose uses stands behind such
+## a store in the text (F05), a store through a call (F01, F02, F02b,
+## F08, F10, F12), a store by an atomic (F06). It is a rule of data flow,
+## by word and across calls, and a text walk that named a few locals
+## would read as if it held it: the one that did (two names of
 ## liq_merge_split's join and of its scan; plan Task 21b's fix round 1)
 ## passed the same order under other names, a store of another spelling
-## and any other value, refused a right text, and was removed (the
-## safety item's part 3, 2026-11-15). No headless test can see a wrong
-## form: it is right GLSL and right on Metal. What holds the rule:
+## and any other value, refused a right text, and was removed (the safety
+## item's part 3, 2026-11-15). No headless test can see a wrong form: it
+## is right GLSL and right on Metal. What holds the rule:
 ##   - the windowed tests (tests/integration/liquids), run on both
 ##     drivers at every change of a stage's text, Vulkan first (ruling
 ##     R126). The Vulkan run alone fails on a wrong form: the Metal run

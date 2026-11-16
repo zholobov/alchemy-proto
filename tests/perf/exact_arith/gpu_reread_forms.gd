@@ -1,12 +1,13 @@
 extends SceneTree
 ## Exact-arithmetic probe 5: what a driver path makes of a value formed
-## from a buffer read and used behind a store to its word (liquids ruling
-## R162 of 2026-11-15; the safety item's part 3, fix round 1; after the
-## forms the source review of that item put on a device). A local
-## RenderingDevice needs a real driver, so this probe is NOT headless: it
-## opens a window briefly and quits itself. Headless it prints one SKIP
-## line. Not a unit test and in no runner: run it by hand on a new machine
-## or a new engine version, on each driver:
+## from a buffer read and used behind a store to its word (liquids
+## rulings R162 of 2026-11-15 and R165 of 2026-11-16; the safety item's
+## part 3, fix rounds 1 and 1b; after the forms the source review of
+## that item put on a device). A local RenderingDevice needs a real
+## driver, so this probe is NOT headless: it opens a window briefly and
+## quits itself. Headless it prints one SKIP line. Not a unit test and
+## in no runner: run it by hand on a new machine or a new engine
+## version, on each driver:
 ##   godot --path . -d --script tests/perf/exact_arith/gpu_reread_forms.gd
 ##   godot --path . -d --rendering-driver vulkan --script tests/perf/exact_arith/gpu_reread_forms.gd
 ## and, for the record alone, the second line with
@@ -14,15 +15,19 @@ extends SceneTree
 ## engine's Vulkan driver from optimizing a module, every form then equals
 ## its source, and so no parity of record is ever run with it.
 ##
-## A liquid stage is right GLSL on every driver. On the Vulkan path of the
-## machine the liquids were built on (Godot 4.6.2 over the MoltenVK it
-## carries) a value the source reads once from a buffer can be read again
-## where it is used, behind a store the translator to Metal's language
-## does not see: the value is then what the store left. The stages' rule
-## (R162; src/shaders/liquids/liq_merge_split.glsl's header) asks that no
-## value formed from a buffer read be used behind a store to its word.
-## This probe says what a path does with each form of such a use, so that
-## the rule's ground can be measured again where the path changes.
+## A liquid stage is right GLSL on every driver. On the Vulkan path of
+## the machine the liquids were built on (Godot 4.6.2 over the MoltenVK
+## it carries) a value the source reads once from a buffer can be read
+## again where it is used, behind a store the translator to Metal's
+## language does not see: the value is then what the store left. The
+## stages' rule (R165; src/shaders/liquids/liq_merge_split.glsl's
+## header) asks that a value the source assigns once from a buffer read,
+## directly, by an expression or through a function that stores nothing,
+## not be used behind a store to its word; its one exception is a value
+## one of whose uses stands, in the text, behind a plain store of the
+## function's own text to the buffer. This probe says what a path does
+## with each form of such a use, so that the rule's ground can be
+## measured again where the path changes.
 ##
 ## Each form is a compute shader of one invocation over buffers of eight
 ## words, a and b declared `restrict` and c not, compiled from its text by
@@ -39,8 +44,9 @@ extends SceneTree
 ## stages' own reading is tests/perf/exact_arith/STAGES_REREAD.md):
 ##   LEAN   the forms the stages lean on. Each must equal its source on
 ##          every driver: the GATE line reads FAIL and the exit code is 1
-##          when one differs. F04, F19, F20 and F26 are what
-##          liq_cell_sort's two standing values lean on.
+##          when one differs. F04, F19, F20 and F26 are the rule's
+##          exception, what liq_cell_sort's two standing values lean on;
+##          F07, F15 and F16 are what stands outside the rule.
 ##   NEVER  the forms no stage may hold. Each is reported as equal or
 ##          differing and is never a failure: a driver that takes the
 ##          module as it is should compute it as the source says, and the

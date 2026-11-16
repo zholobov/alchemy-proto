@@ -70,13 +70,17 @@
 // could hold sends a read or a store outside a buffer. mul_div_wide runs
 // 96 rounds whatever its operands.
 //
-// No value formed from a buffer read is used behind a store to its word
-// (ruling R131 of 2026-11-11 as R162 of 2026-11-15 restates it;
-// liq_merge_split's header has the rule whole and what the Vulkan path
-// of this machine makes of each form). Every store here is made through
-// set_particle, a call, so no value formed from a read of a particle's
-// word, a local or a function's result, is named behind a call that
-// stores to that word:
+// No value the source assigns once from a buffer read, directly, by an
+// expression or through a function that stores nothing, is used behind a
+// store to its word (ruling R131 of 2026-11-11 as R165 of 2026-11-16
+// words it; liq_merge_split's header has the rule whole, what stands
+// outside it, its one exception, and what the Vulkan path of this
+// machine makes of each form). Every store here is made through
+// set_particle, a call, which is never an exception, so no value formed
+// from a read of a particle's word, a local or a function's result, is
+// named behind a call that stores to that word; what stands outside the
+// rule here, leave's parameter and the sums carried from particle to
+// particle, is ordered the same:
 //   - leave stores the amount last. The amount it is handed is formed
 //     from the amount its caller read, and the test of a dead particle
 //     stands before the store (the energy and the two solute amounts it

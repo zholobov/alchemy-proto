@@ -409,22 +409,36 @@ Both runs under `-d` printed no WARNING and no ERROR line and exited 0.
 
 ## Probe 5: a value formed from a buffer read, used behind a store (`gpu_reread_forms.gd`, windowed)
 
-Date: 2026-11-16 (the liquids plan's safety item, part 3, fix round 1; ruling R162),
-the same machine and build, macOS 27.2.1. The 24 forms are the ones that item's
-source review put on a device on 2026-11-15; its rows were the rows below.
+Date: 2026-11-16 (the liquids plan's safety item, part 3, fix rounds 1 and 1b;
+rulings R162 and R165), the same machine and build, macOS 27.2.1. The 24 forms are
+the ones that item's source review put on a device on 2026-11-15; its rows were
+the rows below.
 
 What it measures. A liquid stage is integer GLSL that must equal its GDScript twin
 word for word on both drivers. Plan Task 21b found a stage that was right GLSL,
 right on Metal and wrong on Vulkan: it read an amount from a buffer into a local,
-called a function that stored to that word, and used the local behind the call;
-on Vulkan the local read what the store had left. The stages' rule since (R162):
-no value formed from a buffer read, directly, by an expression or through a
-function, is used behind a store to its word; the one exception, only where no
-order of statements removes the use, is a plain store of the function's own text
-standing between the read and the use in the text, named in the stage's header.
+called a function that stored to that word, and used the local behind the call; on
+Vulkan the local read what the store had left. The stages' rule since, as ruling
+R165 words it to the rows below:
+
+- **Subject**: a value formed from a buffer read, directly, by an expression or
+  through a function that stores nothing, that the source assigns once. Outside
+  the rule: a local assigned more than once (a running sum, a counter, a value
+  assigned on several paths: a variable in every translation, F16), a parameter
+  passed by value (F07), the result of a function that itself stores (F15).
+- **Rule**: such a value is not used behind a store to its word.
+- **Exception**, only where no order of statements removes the use: one of the
+  value's uses stands, in the text, behind a plain store of the function's own
+  text to that buffer (the path then keeps the value for every use, a loop's next
+  turn among them: F04, F19, F20, F26); named in the stage's header with the
+  parity row that holds it.
+- **Never an exception**: a value none of whose uses stands behind such a store in
+  the text (F05); a store through a call (F01, F02, F02b, F08, F10, F12); a store
+  by an atomic (F06).
+
 This probe measures the rule's ground: what a driver path makes of each form of
-such a use. Each form is a compute shader of one invocation over buffers of
-eight words (`a` and `b` declared `restrict`, `c` not; `a` starts as 5, 9, 8, 0...),
+such a use. Each form is a compute shader of one invocation over buffers of eight
+words (`a` and `b` declared `restrict`, `c` not; `a` starts as 5, 9, 8, 0...),
 compiled from its text by `LiquidShaders.compile_stage` as a stage is, dispatched
 once and read back; what its source says `b` holds is worked by hand in the
 script. No form holds a float and no loop runs more than two turns.
@@ -476,25 +490,30 @@ read again behind the store. `put(v)` stores `a[0] = v`, `put1(v)` stores
 | F26 | LEAN | `int x = a[0]; a[1] = 3; put(7); b[0] = x;` | 5 | = | = | = |
 | F27 | LEAN | `int first = a[0]; for (int n = 0; n < 2; n++) { put1(first + n); } a[0] = first + 2; b[0] = a[0]; b[1] = a[1];` | 7, 6 | = | = | = |
 
-What the Vulkan path of this machine does with a value formed from a buffer read,
-as the rows show it:
+What the Vulkan path of this machine does with a value that the source assigns
+once from a buffer read, as the rows show it:
 
-- **Evaluated where it is used**: a bare read, however often it is used (F01,
-  F10) and at any loop depth (F12); an expression over reads (F08), or the result
-  of a function that stores nothing (F02, F02b), used once at the depth where it
-  was formed.
+- **Evaluated where it is used**, unless the third list keeps it: a bare read,
+  however often it is used (F01, F10) and at any loop depth (F12, F05), behind an
+  atomic too (F06); an expression over reads (F08), or the result of a function
+  that stores nothing (F02, F02b), used once at the depth where it was formed.
 - **Not seen as a store**: a store in a called function to a `restrict` buffer
-  (F01, F02, F08, F10, F12; without `restrict` the call is taken for a store, F23
-  and F24); an atomic of the function's own text (F06); a plain store that stands
-  behind the use in the text, which a loop's next turn runs before it (F05).
-- **Kept**: a parameter by value (F07); a local assigned more than once (F16); an
-  expression or a function's result used twice (F09, F03), or formed before a
-  loop and used in it (F11, F14); a value behind a plain store of the function's
-  own text, for the uses behind it in the text (F04, F13, F19), whichever word of
-  the buffer that store names (F26); the result of a function that itself stores
-  (F15). F20 is the sort's walk: the entry's last use stands behind the walk's
-  store in the text, the entry is kept from its read on, and the walk's test,
-  which stands before that store in the text, reads the kept entry.
+  (F01, F02, F02b, F08, F10, F12; without `restrict` the call is taken for a
+  store, F23 and F24); an atomic of the function's own text (F06); a plain store
+  of the function's own text behind which, in the text, none of the value's uses
+  stands, so that a loop's next turn reads the word it left (F05).
+- **Kept**: a value one of whose uses stands, in the text, behind a plain store of
+  the function's own text to its buffer, whichever word of the buffer that store
+  names (F04, F13, F19, F26), and then for every use, a loop's next turn among
+  them: F20 is the sort's walk, where the entry's last use stands behind the
+  walk's store in the text, and the walk's test, which stands before that store in
+  the text and runs behind it from the second turn on, reads the kept entry (the
+  form's three words come out as its source's only so). Kept as well, and no
+  ground of the rule: an expression or a function's result used twice (F09, F03),
+  or formed before a loop and used in it (F11, F14).
+- **Outside the rule, and kept by what they are in the source**: a local assigned
+  more than once (F16); a parameter by value (F07); the result of a function that
+  itself stores (F15).
 
 What each row means for a stage's text:
 
@@ -504,24 +523,30 @@ What each row means for a stage's text:
 - F02, F02b: a function that reads the word is no shelter: its result named once
   behind the call is the call made there.
 - F08: nor is arithmetic over the read.
-- F05: a read made before a loop is not kept by the loop's own store. Read the
-  word in the turn, before the turn's store.
+- F05: a value none of whose uses stands behind the loop's own store in the text
+  is not kept by that store: the next turn reads the word it left. Read the word
+  in the turn, before the turn's store.
 - F06: an atomic counts as a store for the rule and keeps nothing.
-- F03, F09, F11, F14, F15: forms that are right on this path because of how
-  often or where a value is named. The stages hold their shapes with a store to
-  another word or another buffer between (`liq_spigot`'s energy is F14's shape,
-  a solute's share F03's), which is right by word whatever a path keeps; the
-  gate holds them so that a change of the path is seen before a stage comes to
-  lean on one for its own word.
-- F07, F16: a parameter by value and a local assigned more than once are kept:
-  what a stage carries across a store, it carries in one of these (the merge's
-  least amount, a running sum, a counter, `liq_advect`'s six).
+- F03, F09, F11, F14: values of the rule's subject that this path keeps because of
+  how often or where they are named. The rule does not except them, and the stages
+  hold their shapes only with a store to another word or another buffer between
+  (`liq_spigot`'s energy is F14's shape, a solute's share F03's), which is right
+  by word whatever a path keeps; the gate holds them so that a change of the path
+  is seen before a stage comes to lean on one for its own word.
+- F07, F16, F15: outside the rule by its subject: a parameter by value, a local
+  assigned more than once and the result of a function that itself stores are kept
+  by what they are in the source. What a stage carries across a store, it carries
+  in one of the first two (the merge's count and least amount, a running sum, a
+  counter, `liq_advect`'s six).
 - F17, F27: a store, through a call too, to another word of the buffer changes
   nothing a read again would read: the stages are read by word (`liq_spigot`'s
   order is F27).
 - F04, F19, F20, F26: the rule's one exception, `liq_cell_sort`'s two values (an
-  exchange in place keeps an entry while its word is overwritten). They are right
-  on this path by these four rows and by no other reason.
+  exchange in place keeps an entry while its word is overwritten): each has a use
+  that stands, in the text, behind a plain store of its function's own text to the
+  buffer, and the path then keeps it for every use, the walk's test at the next
+  turn among them (F20). They are right on this path by these four rows and by no
+  other reason.
 - F23, F24: no stage declares a buffer without `restrict`; the rows say what the
   qualifier changes, and that dropping it is no cure the rule allows.
 
@@ -612,9 +637,9 @@ this build (Godot 4.6.2.stable.official editor binary, a debug build).
 26. (The same section.) The cost of a read is mostly the call: one megabyte read as 16 buffers of 64 KB costs 2.36 ms on Metal and 2.21 ms on Vulkan for the 16 reads, 0.147 and 0.138 ms a read, 8.7 and 10.2 times the megabyte read as one buffer (8.2 to 12.7 times across the three pairs of runs).
 27. (Probe 4, sections (g), (k) and (l), 2026-11-11, liquids plan Task 20.) `hash32`, SplitMix64 as two-word arithmetic with `umulExtended` (a 64-bit add with its carry, logical shifts across the words, the multiply modulo 2^64), gave `FixedMath.hash32`'s word in 1034 of 1034 rows of four 64-bit values under both drivers, its parts `umul64_low` and `hash_fold` their twins' words in 4114 of 4114; `thermal_mass_fine` and `ambient_energy_of` matched their twins in 4764 of 4764 words, a full cell's fine mass above 2^31 among them, and `carry_of` in 1032 of 1032; the whole probe 29475 of 29475.
 28. (Probe 5, 2026-11-16, the liquids plan's safety item, part 3; macOS 27.2.1.) Of 24 forms of a value formed from a buffer read and used behind a store, each a one-invocation compute shader compiled from text, all 24 computed what their GLSL source says on Metal; on Vulkan/MoltenVK 8 did not (F01, F02, F02b, F05, F06, F08, F10, F12: the use read what the store had left) and 16 did; on Vulkan with `--generate-spirv-debug-info` all 24 did.
-29. (The same probe.) On the Vulkan path a value is evaluated where it is used, behind the store, when it is a bare buffer read (used once or twice, in a loop or out of one), or an expression over a read or the result of a function that stores nothing, used once at the depth where it was formed.
-30. (The same probe.) The path does not take for a store: a store in a called function to a buffer declared `restrict` (to one that is not `restrict`, it does), an atomic of the function's own text, or a plain store that stands behind the use in the text and runs before it at a loop's next turn.
-31. (The same probe.) The path keeps: a parameter by value; a local assigned more than once; an expression or a function's result used twice, or formed before a loop and used in it; a value behind a plain store of the function's own text standing between the read and the use in the text, whichever word of the buffer the store names; the result of a function that itself stores.
+29. (The same probe.) On the Vulkan path a value that the source assigns once from a buffer read is evaluated where it is used, behind the store, unless fact 31's first clause keeps it, when it is a bare read (used once or twice, in a loop or out of one), or an expression over a read or the result of a function that stores nothing, used once at the depth where it was formed.
+30. (The same probe.) The path does not take for a store: a store in a called function to a buffer declared `restrict` (to one that is not `restrict`, it does), an atomic of the function's own text, or a plain store of the function's own text behind which, in the text, none of the value's uses stands (a loop's next turn then reads the word that store left).
+31. (The same probe.) The path keeps: a value one of whose uses stands, in the text, behind a plain store of the function's own text to its buffer, whichever word of the buffer the store names, and then for every use, a loop's next turn among them; an expression or a function's result used twice, or formed before a loop and used in it; a parameter by value; a local assigned more than once; the result of a function that itself stores.
 32. (The same probe.) The engine hands a `--script` none of its own switches: `OS.get_cmdline_args()` held `--script` and the script's path alone in runs started with `--path`, `-d`, `--rendering-driver` and `--generate-spirv-debug-info`; the probe reads whether the last was given from the system's record of its command line (`ps`).
 
 ## Not measured (stated for scope only)

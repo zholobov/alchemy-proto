@@ -42,29 +42,38 @@
 // and the length to what the buffer has left after it, which changes
 // nothing for a run the scatter made.
 //
-// Two values here live across a store to their own word: the one
-// exception of the rule of a value read from a buffer (rulings R161 and
-// R162 of 2026-11-15; liq_merge_split's header has the rule and what the
-// Vulkan path of this machine makes of each form). No order of the
-// statements removes either use: an exchange in place keeps one entry
-// while its word is overwritten.
-//   - main keeps the heap's largest entry (`largest`) across the store of
-//     the last one over it: a plain store of main's own text, standing
-//     between the read and the use (form F19 of the record; F04 is the
-//     same with one store). Its call of sift_down, which stores, stands
-//     behind the last use.
-//   - sift_down keeps the sinking entry (`value`), read from the root
-//     before the walk, whose first step stores a child over the root. Its
-//     last use, the store at the walk's end, stands behind the walk's
-//     store in the text. Its other use, the walk's test, stands before
-//     that store in the text and behind it in the run from the second
-//     turn on: a form which by itself this path reads again (F05). Here
-//     the last use makes the translator keep the entry in a temporary
-//     from its read on, and the test reads the temporary (F20, which is
-//     this walk; in the translated stage both values are temporaries
-//     declared at their reads). The store that keeps it is to an index
-//     the walk moves: the keeping is by buffer, whichever word a plain
-//     store of the function's own text names (F26).
+// Two values here are used behind a store to their own word: the one
+// exception of the rule of a value read from a buffer (ruling R165 of
+// 2026-11-16, after rulings R161 and R162 of 2026-11-15;
+// liq_merge_split's header has the rule whole and what the Vulkan path of
+// this machine makes of each form). No order of the statements removes
+// either use: an exchange in place keeps one entry while its word is
+// overwritten. And each value has a use that stands, in the text, behind
+// a plain store of its function's own text to the buffer, which is what
+// the exception asks and what makes that path keep the value for every
+// use.
+//   - main's `largest` is the heap's largest entry, read from the run's
+//     first word. Its one use, the store of it at the end of the part
+//     still unsorted, stands in the text behind main's plain store of the
+//     last entry over the first word (form F19 of the record; F04 is the
+//     same with one store). The call of sift_down, which stores, stands
+//     behind that use.
+//   - sift_down's `value` is the sinking entry, read from the root before
+//     the walk, whose first turn stores a child over the root. Its last
+//     use, the store at the walk's end, stands in the text behind the
+//     walk's plain store: by that use the value stands under the
+//     exception, and the path keeps it from its read on. Its other use,
+//     the walk's test, stands before the walk's store in the text and,
+//     from the second turn on, behind it in the run: it reads the kept
+//     value, the path keeping a value for every use, a loop's next turn
+//     among them (F20, which is this walk, and whose words come out as
+//     its source's only when the second turn's test reads the kept entry;
+//     in the translated stage both values are temporaries declared at
+//     their reads). A value none of whose uses stood behind the store in
+//     the text would be read again at that turn (F05) and is never an
+//     exception. The walk's store is to an index the walk moves: the
+//     keeping is by buffer, whichever word a plain store of the
+//     function's own text names (F26).
 // Both are right GLSL and right on Metal, and right on the Vulkan path of
 // this machine by those measured forms: tests/perf/exact_arith/
 // gpu_reread_forms.gd holds F04, F19, F20 and F26 to their source on

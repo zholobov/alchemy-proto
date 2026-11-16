@@ -77,45 +77,69 @@
 // only grows an amount or kills its particle.
 //
 // The rule of a value read from a buffer (ruling R131 of 2026-11-11 as
-// rulings R161 and R162 of 2026-11-15 restate it; this header is the one
-// every other stage's header points to). No value formed from a buffer
-// read, directly, by an expression or through a function, is used behind a
-// store to its word. The one exception, only where no order of statements
-// removes the use: a plain store of the function's own text to that buffer
-// stands between the read and the use in the text; such a use is named in
-// the stage's header with the parity row that holds it (liq_cell_sort's
-// two are the only ones). A store through a call, a store by an atomic,
-// and a loop's own store that stands behind the use in the text are never
-// an exception.
+// ruling R165 of 2026-11-16 words it, after rulings R161 and R162 of
+// 2026-11-15; this header is the one every other stage's header points to,
+// and the forms it names are the record's, below).
 //
-// Why. A use behind such a store is right GLSL and right on Metal, and
-// on the Vulkan path of this machine (Godot 4.6.2 over the MoltenVK it
-// carries) it can read what the store left. The engine's Vulkan driver
-// hands a local that is assigned once to its uses as the value itself,
-// and the translator to Metal's language under it decides where that
-// value is evaluated. What it does was measured on 24 small forms (the
-// source review of the safety item's part 3, 2026-11-15; plan Task 21b's
-// source review had measured 21 forms of this scan and of join on that
-// path and eight of them on Metal): none differs from its source on
-// Metal, eight do on Vulkan, none does on Vulkan with the engine's step
-// turned off.
-//   - Evaluated where it is used: a bare read, however often it is used
-//     and at any loop depth; an expression over reads, or the result of a
-//     function that stores nothing, used once at the depth where it was
-//     formed.
+// Its subject: a value formed from a buffer read, directly, by an
+// expression or through a function that stores nothing, that the source
+// assigns once. Outside the rule: a local assigned more than once (a
+// running sum, a counter, a value assigned on several paths: a variable in
+// every translation, F16), a parameter passed by value (F07), the result
+// of a function that itself stores (F15).
+//
+// The rule: such a value is not used behind a store to its word.
+//
+// The one exception, only where no order of statements removes the use:
+// one of the value's uses stands, in the text, behind a plain store of the
+// function's own text to that buffer (the path then keeps the value for
+// every use, a loop's next turn among them: F04, F19, F20, F26). Such a
+// value is named in its stage's header with the parity row that holds it;
+// liq_cell_sort's two are the only ones.
+//
+// Never an exception: a value none of whose uses stands behind such a
+// store in the text (F05); a store through a call (F01, F02, F02b, F08,
+// F10, F12); a store by an atomic (F06).
+//
+// Why. A use behind a store is right GLSL and right on Metal, and on the
+// Vulkan path of this machine (Godot 4.6.2 over the MoltenVK it carries)
+// it can read what the store left. The engine's Vulkan driver hands a
+// local that is assigned once to its uses as the value itself, and the
+// translator to Metal's language under it decides where that value is
+// evaluated. What it does was measured on 24 small forms (the source
+// review of the safety item's part 3, 2026-11-15; plan Task 21b's source
+// review had measured 21 forms of this scan and of join on that path and
+// eight of them on Metal): none differs from its source on Metal, eight do
+// on Vulkan, none does on Vulkan with the engine's step turned off. On the
+// Vulkan path:
+//   - Evaluated where it is used, unless the third list keeps it: a bare
+//     read, however often it is used and at any loop depth (F01, F10, F12;
+//     F05; F06); an expression over reads (F08), or the result of a
+//     function that stores nothing (F02, F02b), used once at the depth
+//     where it was formed.
 //   - Not seen as a store: a store in a called function to a `restrict`
-//     buffer; an atomic of the function's own text; a plain store that
-//     stands behind the use in the text (a loop's next turn).
-//   - Kept: a parameter by value; a local assigned more than once; an
-//     expression or a function's result used twice; a value behind a
-//     plain store of the function's own text, for the uses behind it in
-//     the text; the result of a function that itself stores.
-// The rule leans on none of what is kept but the exception's one clause:
-// it asks that no use stand behind the store at all. The forms are kept
-// as a probe to be run by hand on a new machine or engine version,
-// tests/perf/exact_arith/gpu_reread_forms.gd, with this machine's rows in
-// tests/perf/exact_arith/REPORT.md (probe 5); the reading of every
-// function of every stage against the rule is
+//     buffer, which every buffer of the stages is (F01, F02, F02b, F08,
+//     F10, F12; without `restrict` the call is taken for one, F23 and
+//     F24); an atomic of the function's own text (F06); a plain store of
+//     the function's own text behind which, in the text, none of the
+//     value's uses stands, so that a loop's next turn reads the word it
+//     left (F05).
+//   - Kept: a value one of whose uses stands, in the text, behind a plain
+//     store of the function's own text to its buffer, whichever word that
+//     store names, and then for every use (F04, F13, F19, F26), a loop's
+//     next turn among them (F20); an expression or a function's result
+//     used twice (F09, F03) or formed before a loop and used in it (F11,
+//     F14); and what stands outside the rule, a local assigned more than
+//     once (F16), a parameter by value (F07), the result of a function
+//     that itself stores (F15).
+// A store to another word of the buffer, through a call too, changes
+// nothing a read made again would read (F17, F27): the rule is by word.
+// For a value of its subject the rule leans on none of this keeping but
+// the exception's one clause: it asks that no use stand behind the store
+// at all. The forms are kept as a probe to be run by hand on a new machine
+// or engine version, tests/perf/exact_arith/gpu_reread_forms.gd, with this
+// machine's rows in tests/perf/exact_arith/REPORT.md (probe 5); the
+// reading of every function of every stage against the rule is
 // tests/perf/exact_arith/STAGES_REREAD.md.
 //
 // The first form of this scan held such a use. It kept the absorber's
@@ -144,22 +168,23 @@
 //
 // The other locals of this file that live across a store, and why each
 // is right:
-//   - merge_run's `count` and `least` come from the count pass, before
-//     any join. `count` is a counter, one less at each join, which is
-//     what a count taken again would read (a join kills one particle and
-//     no more). `least` is used as a bound alone: the least live amount
-//     the count pass found stays under every live amount behind the
-//     joins, and a least taken again behind them, which could only be
-//     larger, would pass over no particle that has a partner (the
-//     paragraph on the merge above), so the joins are the same for
-//     either;
-//   - split_run's `count` is the cell's live particles before its
-//     splits. A split kills no particle of the list (an amount above the
-//     spawn amount halves to two amounts above 0), so a count taken
-//     again behind a split reads the same; `made` counts the halves
-//     beside it. `before` and `free_slots` are words of `splits`, which
-//     part 2 does not store. Each use of `place` is an operand of the
-//     one store to its word;
+//   - merge_run's `count` and `least` are parameters by value, outside
+//     the rule by its subject (F07), and each is right by a law as well.
+//     They come from the count pass, before any join. `count` is a
+//     counter, one less at each join, which is what a count taken again
+//     would read (a join kills one particle and no more). `least` is used
+//     as a bound alone: the least live amount the count pass found stays
+//     under every live amount behind the joins, and a least taken again
+//     behind them, which could only be larger, would pass over no
+//     particle that has a partner (the paragraph on the merge above), so
+//     the joins are the same for either;
+//   - split_run's `count`, a parameter by value too, is the cell's live
+//     particles before its splits. A split kills no particle of the list
+//     (an amount above the spawn amount halves to two amounts above 0),
+//     so a count taken again behind a split reads the same; `made` counts
+//     the halves beside it. `before` and `free_slots` are words of
+//     `splits`, which part 2 does not store. Each use of `place` is an
+//     operand of the one store to its word;
 //   - halve reads `whole`, stores the half to the half's slot and then
 //     the rest to the particle's own word, its last use. The half's slot
 //     is another word: it lies at or past SL_FIRST, the live count the
@@ -170,9 +195,10 @@
 //     this machine, the plain store standing in sum_splits' own text
 //     between the read and that use, and not kept, because the rule does
 //     not lean on what a translator keeps). The running sum is carried
-//     from cell to cell and names no word to read again; the live count
-//     is read once and stored last, behind the two words of the header
-//     formed from it.
+//     from cell to cell, a local assigned at every cell and so outside
+//     the rule by its subject (F16), and names no word to read again; the
+//     live count is read once and stored last, behind the two words of
+//     the header formed from it.
 //
 // The joins are the twin's _join: the amount-weighted means of the
 // position and the velocity, each a sum of two products of a word and an
@@ -230,16 +256,18 @@
 // (LiquidGpuSolver.lost) and no longer a pool read back empty. A cell of
 // one key alone with no pair costs far less here: every particle but the
 // least is passed over (one that is not would be within the spawn amount
-// of the least, and so its partner) and the least scans the list once,
-// at most 2n - 1 steps. Measured too (plan Task 22a): the most particles
-// of one key the sandbox's size showed in a cell, under a stream of a
-// cell a tick, is 93; this search on them is at most 185 steps. Task
-// 22a's figure for that cell, 4278 steps and about 0.5 to 0.75 ms, is an
-// estimate and no measurement: n * (n - 1) / 2 at 93, timed by the figure
-// at 1024. It is the twin's search on such a cell, which passes nothing
-// over, and this one's on 93 particles of which no two share a key.
-// Nothing in this stage bounds a cell's count: what does is the settling
-// redesign's to give, and no law of the merge changes for the cost.
+// of the least, and so its partner) and the least scans the list once, at
+// most 2n - 1 steps. That bound is by reading merge_run (n steps of its
+// outer walk and at most n - 1 of the least's one scan); it was not
+// measured. Measured too (plan Task 22a): the most particles of one key
+// the sandbox's size showed in a cell, under a stream of a cell a tick,
+// is 93; this search on them is at most 185 steps. Task 22a's figure for
+// that cell, 4278 steps and about 0.5 to 0.75 ms, is an estimate and no
+// measurement: n * (n - 1) / 2 at 93, timed by the figure at 1024. It is
+// the twin's search on such a cell, which passes nothing over, and this
+// one's on 93 particles of which no two share a key. Nothing in this
+// stage bounds a cell's count: what does is the settling redesign's to
+// give, and no law of the merge changes for the cost.
 //
 // The boundary does not sleep: the stage asks the fault alone (halted).
 

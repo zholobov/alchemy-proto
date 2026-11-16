@@ -3,16 +3,21 @@
 A record, not a test: every function of every file of `src/shaders/liquids/` (the 28 stages and the 4 includes) read against the stages' rule, for the liquids plan's safety item, part 3. It is one of the things that hold the rule now that no text guard does (`tests/unit/test_static_guards.gd`'s header lists them); beside it stands the forms probe, `gpu_reread_forms.gd`, with its record in `REPORT.md` (probe 5), which says what a driver path makes of each form of such a use.
 
 - **Read at** commit `e6d1eae` (2026-11-15; its base was `cd57344`) by the item's implementer, and **read again** at that commit by the item's source reviewer: 156 functions over 32 files (54 in the four includes, 102 in the 28 stages), by function and a second time mechanically by buffer; no row missing, no verdict wrong, no place.
-- **Line numbers** (`L`) are those of the commit that added this file, the item's fix round 1 of 2026-11-16, which changed comments alone in the stages since the reading (`git diff e6d1eae <that commit> -- src/shaders/liquids` holds no statement). A line of the tree before the reading's ten reorders is written `cd57344:file:line`.
+- **Line numbers** (`L`) are the tree's at the commit that last changed this file, the item's fix round 1b of 2026-11-16. Since the reading the stages have changed in comments alone (`git diff e6d1eae <that commit> -- src/shaders/liquids` holds no statement). A line of the tree before the reading's ten reorders is written `cd57344:file:line`.
 - **It is a snapshot.** A stage whose statements change wants the changed function read again and its rows here replaced. What fails for a wrong form is the windowed runner on Vulkan, never run with `--generate-spirv-debug-info`; no headless test can see one.
 
-## The rule (ruling R162 of the liquids plan, 2026-11-15)
+## The rule (ruling R165 of the liquids plan, 2026-11-16)
 
-No value formed from a buffer read, directly, by an expression or through a function, is used behind a store to its word. The one exception, only where no order of statements removes the use: a plain store of the function's own text to that buffer stands between the read and the use in the text; such a use is named in the stage's header with the parity row that holds it. A store through a call, a store by an atomic, and a loop's own store that stands behind the use in the text are never an exception.
+- **Subject**: a value formed from a buffer read, directly, by an expression or through a function that stores nothing, that the source assigns once. Outside the rule: a local assigned more than once (a running sum, a counter, a value assigned on several paths: a variable in every translation, F16), a parameter passed by value (F07), the result of a function that itself stores (F15).
+- **Rule**: such a value is not used behind a store to its word.
+- **Exception**, only where no order of statements removes the use: one of the value's uses stands, in the text, behind a plain store of the function's own text to that buffer (the path then keeps the value for every use, a loop's next turn among them: F04, F19, F20, F26); named in the stage's header with the parity row that holds it.
+- **Never an exception**: a value none of whose uses stands behind such a store in the text (F05); a store through a call (F01, F02, F02b, F08, F10, F12); a store by an atomic (F06).
+
+The forms (`F01` to `F27`) are the rows of `REPORT.md`, probe 5.
 
 Why, in short (`src/shaders/liquids/liq_merge_split.glsl`'s header and `REPORT.md`, probe 5, have it whole): a use behind such a store is right GLSL and right on Metal, and on the Vulkan path of the machine the liquids were built on it can read what the store left.
 
-The reading was made against the rule's first wording (ruling R131 of 2026-11-11: no value read from a buffer before a store to its word, direct or through a call, may be used after the store) and its verdicts are by that letter, which asks the same of a plain store as of any other. "What the table holds", at the end, says how the rows stand under R162.
+The reading was made against the rule's first wording (ruling R131 of 2026-11-11: no value read from a buffer before a store to its word, direct or through a call, may be used after the store) and its verdicts are by that letter, which knows no subject and asks the same of a plain store as of any other: a row here may be a parameter passed by value, the locals assigned more than once are named apart as carried, and a use behind a plain store of the function's own text is a place. "What the table holds", at the end, says how the rows stand under R165.
 
 ## How a row is read
 
@@ -25,7 +30,7 @@ A **row** is a local assigned once, or a parameter passed by value, whose value 
 
 Two kinds of local are not rows, and are named where they stand:
 
-- **carried**: a local assigned at more than one place (a running sum, a counter, a value updated on several paths). A sum carried across a walk that stores over the words it summed is used behind those stores by its nature, and no order of statements changes that. It is not what the rule is about: it is a variable in every translation (the compiler emits a function variable with several stores, and the engine's optimizing step turns only a local with one store into a value: over the 28 stages 2004 function variables as compiled and 1487 as the Vulkan path's translator received them, with the same calls, functions and `OpPhi`; the record's form F16 holds it), so there is no read to make again;
+- **carried**: a local assigned at more than one place (a running sum, a counter, a value updated on several paths). A sum carried across a walk that stores over the words it summed is used behind those stores by its nature, and no order of statements changes that. It is not what the rule is about, and ruling R165 puts it outside the rule by its subject: it is a variable in every translation (the compiler emits a function variable with several stores, and the engine's optimizing step turns only a local with one store into a value: over the 28 stages 2004 function variables as compiled and 1487 as the Vulkan path's translator received them, with the same calls, functions and `OpPhi`; the record's form F16 holds it), so there is no read to make again;
 - **an atomic's own result** (`was`, `slot`, `n`): the value the atomic returned, formed by the store itself.
 
 Push-block words (`k.*`), loop indexes and the invocation's id are not buffer reads and are not listed.
@@ -67,35 +72,35 @@ The buffers a stage stores are named after its file; every other buffer it binds
 
 | function | local or parameter | formed from | uses | stores between | verdict |
 |---|---|---|---|---|---|
-| `blocked` L90, `open_cell` L99 | none | `obstacle` | | none | clear |
-| `advect` L109 | `px`, `py`, `vx`, `vy`, `carry_x`, `carry_y` (L116–121; each assigned again at L125–178) | the particle's six motion words | to the six stores, L181–186, each to its own word | **carried**. Two of them stand behind a store to a word they were formed from: `carry_x` (L129, from `vx + carry_x`) is stored at L185 behind the store of W_VEL_X (L183), `carry_y` (L142, from `vy + carry_y`) at L186 behind the store of W_VEL_Y (L184) | **held by a law**: where the velocity stored on an axis differs from the one the carry was formed from (a wall, L134 and L147; the push-out, L175–176) the carry is the constant 0 (L135, L148, L177–178); elsewhere the velocity stored is the one the carry was formed from (on x the word read, which `set_particle` then does not store; on y the word read with gravity's quantum added at L125, before L140). A carry formed again from the stored velocity is the same carry. Nothing mended; the header says it (L46–57) |
-| | `cx`, `cy` (L122–123, again L155–156) | the position | L124–173 | carried; before the first store | clear |
-| | `total_x`, `step_x`, `new_x`, `total_y`, `step_y`, `new_y` (L127–144), `nx`, `ny`, `found` (L158–170) | the velocity, the carries, the position | L128–176 | the first store is L181 | held by order |
-| `main` L190 | none | `sc.live`, read in its test | | | clear |
+| `blocked` L91, `open_cell` L100 | none | `obstacle` | | none | clear |
+| `advect` L110 | `px`, `py`, `vx`, `vy`, `carry_x`, `carry_y` (L117–122; each assigned again at L126–179) | the particle's six motion words | to the six stores, L182–187, each to its own word | **carried**. Two of them stand behind a store to a word they were formed from: `carry_x` (L130, from `vx + carry_x`) is stored at L186 behind the store of W_VEL_X (L184), `carry_y` (L143, from `vy + carry_y`) at L187 behind the store of W_VEL_Y (L185) | **held by a law**: where the velocity stored on an axis differs from the one the carry was formed from (a wall, L135 and L148; the push-out, L176–177) the carry is the constant 0 (L136, L149, L178–179); elsewhere the velocity stored is the one the carry was formed from (on x the word read, which `set_particle` then does not store; on y the word read with gravity's quantum added at L126, before L141). A carry formed again from the stored velocity is the same carry. Nothing mended; the header says it (L46–58) |
+| | `cx`, `cy` (L123–124, again L156–157) | the position | L125–174 | carried; before the first store | clear |
+| | `total_x`, `step_x`, `new_x`, `total_y`, `step_y`, `new_y` (L128–145), `nx`, `ny`, `found` (L159–171) | the velocity, the carries, the position | L129–177 | the first store is L182 | held by order |
+| `main` L191 | none | `sc.live`, read in its test | | | clear |
 
 **`liq_apply.glsl`** (stores `particles` through `set_particle`)
 
 | function | local or parameter | formed from | uses | stores between | verdict |
 |---|---|---|---|---|---|
-| `mul_div_wide` L176 | no buffer | | | | clear |
-| `matches` L211 | none | reads in the returning statement | | | clear |
-| `leave` L220 | `amount` (by value) | the caller's read of W_AMOUNT, less a share | the test L221; the store L226 | W_ENERGY and the two solute amounts (L222–224), other words; W_AMOUNT at L226, the store itself | **a place at the base, mended**: at `cd57344:liq_apply.glsl:173–174` the store stood first and the test `amount == 0` behind it. Now held by order |
-| `remove_edit` L233 | `first`, `n`, `substance`, `kind`, `c`, `d` (by value) | `cell_start`, `edits` (read-only) | | | clear |
-| | `i` (L242, L258) | `cell_particles` (read-only) | | | clear |
-| | `amount` (L246), `share` (L247) | W_AMOUNT of `i` (and `c`, `d`) | L248, L249 (`taken += share`), L250 (the operands of `leave`, which stores W_AMOUNT) | W_AMOUNT through `leave` at L250 | **a place at the base, mended**: at `cd57344:liq_apply.glsl:199–200` `taken += share` stood behind the call of `leave`. Now held by order |
-| | `amount` (L262), `part` (L263) | W_AMOUNT of `i`, `remainder` | L264 (`remainder -= part`), L265 (the operands of `leave`) | W_AMOUNT through `leave` at L265 | **a place at the base, mended**: at `cd57344:liq_apply.glsl:214–215` `remainder -= part` stood behind the call. Now held by order |
-| | `taken` (L237, L249), `remainder` (L253, L264) | sums of shares and parts | | carried | |
-| `scale_solute_edit` L271 | `i` | `cell_particles` | | each word is read in the statement that stores it (L282, L285) | clear |
-| `add_to_slot` L294 | `share` (by value) | W_AMOUNT words and `edits` | an operand of a store (L297, L299), or L302/L305 behind the store of the solute's id (L301, L304) | W_SOLUTE_A/B, words it was not formed from | clear |
-| `add_solute_edit` L311 | `sum` (L326) | W_AMOUNT | L327–328 | none in the first walk | clear |
-| | `share` (L345) | `amount` (`edits`), W_AMOUNT of `i`, the totals | L346, L347 (`add_to_slot`), L348 (`given += share`, behind that call) | the solute words of `i` through `add_to_slot`; no amount is stored by this edit | clear |
+| `mul_div_wide` L180 | no buffer | | | | clear |
+| `matches` L215 | none | reads in the returning statement | | | clear |
+| `leave` L224 | `amount` (by value) | the caller's read of W_AMOUNT, less a share | the test L225; the store L230 | W_ENERGY and the two solute amounts (L226–228), other words; W_AMOUNT at L230, the store itself | **a place at the base, mended**: at `cd57344:liq_apply.glsl:173–174` the store stood first and the test `amount == 0` behind it. Now held by order |
+| `remove_edit` L237 | `first`, `n`, `substance`, `kind`, `c`, `d` (by value) | `cell_start`, `edits` (read-only) | | | clear |
+| | `i` (L246, L262) | `cell_particles` (read-only) | | | clear |
+| | `amount` (L250), `share` (L251) | W_AMOUNT of `i` (and `c`, `d`) | L252, L253 (`taken += share`), L254 (the operands of `leave`, which stores W_AMOUNT) | W_AMOUNT through `leave` at L254 | **a place at the base, mended**: at `cd57344:liq_apply.glsl:199–200` `taken += share` stood behind the call of `leave`. Now held by order |
+| | `amount` (L266), `part` (L267) | W_AMOUNT of `i`, `remainder` | L268 (`remainder -= part`), L269 (the operands of `leave`) | W_AMOUNT through `leave` at L269 | **a place at the base, mended**: at `cd57344:liq_apply.glsl:214–215` `remainder -= part` stood behind the call. Now held by order |
+| | `taken` (L241, L253), `remainder` (L257, L268) | sums of shares and parts | | carried | |
+| `scale_solute_edit` L275 | `i` | `cell_particles` | | each word is read in the statement that stores it (L286, L289) | clear |
+| `add_to_slot` L298 | `share` (by value) | W_AMOUNT words and `edits` | an operand of a store (L301, L303), or L306/L309 behind the store of the solute's id (L305, L308) | W_SOLUTE_A/B, words it was not formed from | clear |
+| `add_solute_edit` L315 | `sum` (L330) | W_AMOUNT | L331–332 | none in the first walk | clear |
+| | `share` (L349) | `amount` (`edits`), W_AMOUNT of `i`, the totals | L350, L351 (`add_to_slot`), L352 (`given += share`, behind that call) | the solute words of `i` through `add_to_slot`; no amount is stored by this edit | clear |
 | | `total_hi`, `total_lo`, `lowest`, `given` | sums of W_AMOUNT; an index | | carried; the edit stores no amount | |
-| `fine_of` L358 | `sub` | W_SUBSTANCE | L361 | none | clear |
-| `set_energy_edit` L369 | `sum` (L381) | fine masses | L382–383 | none in the first walk | clear |
-| | `massive` (L388) | the fine masses (W_AMOUNT, W_SUBSTANCE, the table) | L396, in a walk whose turns store W_ENERGY | W_ENERGY, a word it was not formed from | clear |
-| | `mass_hi`, `mass_lo`, `lowest`, `given`, `share` (L395, L397) | | `share`: the store L399, then L400 | carried; `share` is formed from fine masses, not from W_ENERGY. L403 reads the lowest particle's W_ENERGY again behind the walk's stores and means the stored share | |
-| `walk_item` L410 | `first`, `n`, `kind` | `cell_start`, `edits` (read-only) | | | clear |
-| `main` L432 | `rows`, `cell`, `row_first`, `row_count` | `edits` (read-only) | | | clear |
+| `fine_of` L362 | `sub` | W_SUBSTANCE | L365 | none | clear |
+| `set_energy_edit` L373 | `sum` (L385) | fine masses | L386–387 | none in the first walk | clear |
+| | `massive` (L392) | the fine masses (W_AMOUNT, W_SUBSTANCE, the table) | L400, in a walk whose turns store W_ENERGY | W_ENERGY, a word it was not formed from | clear |
+| | `mass_hi`, `mass_lo`, `lowest`, `given`, `share` (L399, L401) | | `share`: the store L403, then L404 | carried; `share` is formed from fine masses, not from W_ENERGY. L407 reads the lowest particle's W_ENERGY again behind the walk's stores and means the stored share | |
+| `walk_item` L414 | `first`, `n`, `kind` | `cell_start`, `edits` (read-only) | | | clear |
+| `main` L436 | `rows`, `cell`, `row_first`, `row_count` | `edits` (read-only) | | | clear |
 
 **`liq_cell_lists.glsl`** (stores `cell_start`, `cell_particles`, `sc.listed`)
 
@@ -109,10 +114,10 @@ The buffers a stage stores are named after its file; every other buffer it binds
 
 | function | local or parameter | formed from | uses | stores between | verdict |
 |---|---|---|---|---|---|
-| `sift_down` L108 | `first`, `n` (by value) | `cell_start` (read-only) | | | clear |
-| | `value` (L109) | `cell_particles[first + root]` | the test L119 at each turn; the store L125 | L122, `cell_particles[first + at] = cell_particles[first + child]`: at the walk's first turn `at` is the root, the word `value` was read from | **a place, standing**: no order of statements removes the use; the rule's one exception, named in the stage's header |
-| `main` L129 | `first`, `n` (L139–140) | `cell_start` (read-only) | | | clear |
-| | `largest` (L145) | `cell_particles[first]` | L147 | L146, the store to `cell_particles[first]` | **a place, standing**: no order of statements removes the use; the rule's one exception, named in the stage's header |
+| `sift_down` L117 | `first`, `n` (by value) | `cell_start` (read-only) | | | clear |
+| | `value` (L118) | `cell_particles[first + root]` | the test L128 at each turn; the store L134 | L131, `cell_particles[first + at] = cell_particles[first + child]`: at the walk's first turn `at` is the root, the word `value` was read from | **a place, standing**: no order of statements removes the use; the rule's one exception, named in the stage's header |
+| `main` L138 | `first`, `n` (L148–149) | `cell_start` (read-only) | | | clear |
+| | `largest` (L154) | `cell_particles[first]` | L156 | L155, the store to `cell_particles[first]` | **a place, standing**: no order of statements removes the use; the rule's one exception, named in the stage's header |
 
 **`liq_clear.glsl`** (stores the accumulators and the changed flag): `main` L57 stores constants; `flag_word()` is read in the statement. No row. **clear**.
 
@@ -120,10 +125,10 @@ The buffers a stage stores are named after its file; every other buffer it binds
 
 | function | local or parameter | formed from | uses | stores between | verdict |
 |---|---|---|---|---|---|
-| `sum_blocks` L85 | (at the base) `count` | `compaction[CO_HEADER_WORDS + b]` | `running += count` behind the store of the running sum to that word | | **a place at the base, mended**: `cd57344:liq_compact_scan.glsl:74–76`. Now the count is read at L89 in the statement that adds it, before the store of its word (L90) |
-| | `running` (L86, L89), `before` (L88, a copy of it) | the blocks' counts | L90, L93–94 | carried | |
-| | none | `sc.live` is read once (L92, for CO_OLD) and stored at L94 | | | held by order |
-| `main` L98 | none | reads in its tests; an atomic add (part 1) | | | clear |
+| `sum_blocks` L88 | (at the base) `count` | `compaction[CO_HEADER_WORDS + b]` | `running += count` behind the store of the running sum to that word | | **a place at the base, mended**: `cd57344:liq_compact_scan.glsl:74–76`. Now the count is read at L92 in the statement that adds it, before the store of its word (L93) |
+| | `running` (L89, L92), `before` (L91, a copy of it) | the blocks' counts | L93, L96–97 | carried | |
+| | none | `sc.live` is read once (L95, for CO_OLD) and stored at L97 | | | held by order |
+| `main` L101 | none | reads in its tests; an atomic add (part 1) | | | clear |
 
 **`liq_compact_scatter.glsl`** (stores `moved` in part 0, `particles` in part 1)
 
@@ -227,28 +232,28 @@ The buffers a stage stores are named after its file; every other buffer it binds
 
 | function | local or parameter | formed from | uses | stores between | verdict |
 |---|---|---|---|---|---|
-| `same_key` L275 | none | reads in the returning statement | | | clear |
-| `mean_of` L285 | no buffer | | | | clear |
-| `join` L308 | `a_i`, `a_j` (L311–312) | W_AMOUNT of `i` and of `j` | L313–317 | the position and the velocity of `i` (L313–316), other words; W_AMOUNT at L317 (its operands) and L318, behind every use | held by order (the reviewer's reading, checked) |
-| | none | L319–324: each sum reads its two words in the statement that stores | | | clear |
-| `merge_run` L333 | `first`, `n` (by value) | `cell_start` (read-only) | | | clear |
-| | `least` (by value) | the least live W_AMOUNT of the run, found by the count pass | L341, L346, in turns behind joins | W_AMOUNT of the run's particles, through `join` (L354) | **held by a law**: `least` is used as a bound alone. A join only grows an amount or kills its particle, so the least found stays under every live amount; a least taken again behind the joins could only be larger, and passes over no particle that has a partner (the header's paragraph on the merge, L74–77). The joins are the same for either; the header says it (L147–155) |
-| | `count` (by value; `count--` L355) | a counter of the count pass | L336, L346 | carried: one less at each join, which is what a count taken again would read | |
-| | `i`, `j` (L339, L349) | `cell_particles` (read-only) | | | clear |
-| | `a_i` (L345), `a_j` (L350) | W_AMOUNT of `i`, of `j`, read at each step | L346, L351 | `join` at L354, behind every use; neither is named behind it | held by order (the worked case) |
-| `halve` L365 | `whole` (L366), `part` (L367) | the particle's word | L368 (the store of the half), L369 (the store of the rest, to the particle's own word) | `particles[to + word]` at L368: the half's slot, another word (it lies at or past SL_FIRST, the live count the lists were built under, and a listed particle lies under it) | clear |
-| `split_run` L376 | `before` (L377), `free_slots` (L378), `to` (L392) | `splits`, which part 2 does not store | L384–402 | `particles` | clear |
-| | `count` (by value) | the count pass | L384, at each turn behind the turn's stores (the half's slot; the halved words of `i`) | W_AMOUNT of the list's particles through `halve` | **held by a law**: a split kills no particle of the list (an amount above the spawn amount halves to two amounts above 0) and the halves stand in no list, so a count taken again reads the same; the header says it (L156–162) |
-| | `i` (L387) | `cell_particles` (read-only) | | | clear |
-| | `place` (L400), `forward` (L401) | the half's position word | operands of the one store to that word (L402) | | held by order |
+| `same_key` L303 | none | reads in the returning statement | | | clear |
+| `mean_of` L313 | no buffer | | | | clear |
+| `join` L336 | `a_i`, `a_j` (L339–340) | W_AMOUNT of `i` and of `j` | L341–345 | the position and the velocity of `i` (L341–344), other words; W_AMOUNT at L345 (its operands) and L346, behind every use | held by order (the reviewer's reading, checked) |
+| | none | L347–352: each sum reads its two words in the statement that stores | | | clear |
+| `merge_run` L361 | `first`, `n` (by value) | `cell_start` (read-only) | | | clear |
+| | `least` (by value) | the least live W_AMOUNT of the run, found by the count pass | L369, L374, in turns behind joins | W_AMOUNT of the run's particles, through `join` (L382) | **held by a law**: `least` is used as a bound alone. A join only grows an amount or kills its particle, so the least found stays under every live amount; a least taken again behind the joins could only be larger, and passes over no particle that has a partner (the header's paragraph on the merge, L74–77). The joins are the same for either; the header says it (L171–180) |
+| | `count` (by value; `count--` L383) | a counter of the count pass | L364, L374 | carried: one less at each join, which is what a count taken again would read | |
+| | `i`, `j` (L367, L377) | `cell_particles` (read-only) | | | clear |
+| | `a_i` (L373), `a_j` (L378) | W_AMOUNT of `i`, of `j`, read at each step | L374, L379 | `join` at L382, behind every use; neither is named behind it | held by order (the worked case) |
+| `halve` L393 | `whole` (L394), `part` (L395) | the particle's word | L396 (the store of the half), L397 (the store of the rest, to the particle's own word) | `particles[to + word]` at L396: the half's slot, another word (it lies at or past SL_FIRST, the live count the lists were built under, and a listed particle lies under it) | clear |
+| `split_run` L404 | `before` (L405), `free_slots` (L406), `to` (L420) | `splits`, which part 2 does not store | L412–430 | `particles` | clear |
+| | `count` (by value) | the count pass | L412, at each turn behind the turn's stores (the half's slot; the halved words of `i`) | W_AMOUNT of the list's particles through `halve` | **held by a law**: a split kills no particle of the list (an amount above the spawn amount halves to two amounts above 0) and the halves stand in no list, so a count taken again reads the same; the header says it (L181–187) |
+| | `i` (L415) | `cell_particles` (read-only) | | | clear |
+| | `place` (L428), `forward` (L429) | the half's position word | operands of the one store to that word (L430) | | held by order |
 | | `made` | a counter | | carried | |
-| `sum_splits` L412 | (at the base) `due` | `splits[SL_HEADER_WORDS + c]` | `running += due` behind the store of the running sum to that word | | **a place at the base, mended**: `cd57344:liq_merge_split.glsl:313–315`. Now the count is read at L416 in the statement that adds it, before the store of its word (L417) |
-| | `running` (L413, L416), `before` (L415) | the cells' counts | L417, L423 | carried | |
-| | `first` (L419), `free_slots` (L420) | `sc.live` | L420–423 | `splits` (L421–422); `sc.live` is stored last (L423) | held by order |
-| `reshape_cell` L428 | `first`, `n` | `cell_start` (read-only) | | | clear |
-| | `amount` (L438) | W_AMOUNT | L439–444 | none in the count pass | clear |
-| | `count`, `least`, `large`, `due`; `sparse` (L447) | the count pass | L448–459 | carried; they reach `merge_run` and `split_run` by value (above). `sparse` is used at L454 and L458 on paths that made no store | clear |
-| `main` L464 | none | | | | clear |
+| `sum_splits` L440 | (at the base) `due` | `splits[SL_HEADER_WORDS + c]` | `running += due` behind the store of the running sum to that word | | **a place at the base, mended**: `cd57344:liq_merge_split.glsl:313–315`. Now the count is read at L444 in the statement that adds it, before the store of its word (L445) |
+| | `running` (L441, L444), `before` (L443) | the cells' counts | L445, L451 | carried | |
+| | `first` (L447), `free_slots` (L448) | `sc.live` | L448–451 | `splits` (L449–450); `sc.live` is stored last (L451) | held by order |
+| `reshape_cell` L456 | `first`, `n` | `cell_start` (read-only) | | | clear |
+| | `amount` (L466) | W_AMOUNT | L467–472 | none in the count pass | clear |
+| | `count`, `least`, `large`, `due`; `sparse` (L475) | the count pass | L476–487 | carried; they reach `merge_run` and `split_run` by value (above). `sparse` is used at L482 and L486 on paths that made no store | clear |
+| `main` L492 | none | | | | clear |
 
 **`liq_normalise.glsl`** (part 0 stores `u`, `v`, `fill_liquid`, `fill_all`, `dominant`; part 1 `mass`, `rho`, `inv_rho`, `type`)
 
@@ -278,20 +283,20 @@ The buffers a stage stores are named after its file; every other buffer it binds
 
 | function | local or parameter | formed from | uses | stores between | verdict |
 |---|---|---|---|---|---|
-| `open_spawns` L97 | `count` (L98) | `spawns[SP_COUNT]` | L100 | none | clear |
-| | `first` (L99), `taken` (L100) | `sc.live`; `sc.live` and `spawns[SP_COUNT]` | L101, L102, L103, the test L104, L107 (the operands of the store of `sc.live`) | `spawns[SP_FIRST]`, `spawns[SP_TAKEN]`, `readback` (L101–103): none a word they were formed from; `sc.live` at L107, last | **a place at the base, mended**: at `cd57344:liq_spawn.glsl:88–89` `sc.live` was stored before the readback's word and the test of `taken`. Now held by order |
-| `spawn_entry` L111 | `cell` (L113), `draw` (L114), `base` (L116) | the entry, `spawns[SP_FIRST]` | L117–125 | `particles`, which part 1 does not read; `spawns` is not stored by part 1 | clear |
-| `main` L129 | none | | | | clear |
+| `open_spawns` L99 | `count` (L100) | `spawns[SP_COUNT]` | L102 | none | clear |
+| | `first` (L101), `taken` (L102) | `sc.live`; `sc.live` and `spawns[SP_COUNT]` | L103, L104, L105, the test L106, L109 (the operands of the store of `sc.live`) | `spawns[SP_FIRST]`, `spawns[SP_TAKEN]`, `readback` (L103–105): none a word they were formed from; `sc.live` at L109, last | **a place at the base, mended**: at `cd57344:liq_spawn.glsl:88–89` `sc.live` was stored before the readback's word and the test of `taken`. Now held by order |
+| `spawn_entry` L113 | `cell` (L115), `draw` (L116), `base` (L118) | the entry, `spawns[SP_FIRST]` | L119–127 | `particles`, which part 1 does not read; `spawns` is not stored by part 1 | clear |
+| `main` L131 | none | | | | clear |
 
 **`liq_spigot.glsl`** (stores the mark in `driver`, `particles`, and four words of `sc`: the two sums, the live count, the carry)
 
 | function | local or parameter | formed from | uses | stores between | verdict |
 |---|---|---|---|---|---|
-| `spawn` L120 | `slot`, `amount`, `energy` (by value); `base` (L131) | `sc.live`; the rate and the carry; the substance and the table | L131–144 | the slot's words (L133–142) and, at L143, `sc.spigot_amount`, before the use of `energy` at L144: none a word they were formed from | clear |
-| | `aim_x`, `aim_y` (L123–124), `vx`, `vy` (L128, L130) | `sc.spigot_vel_x_q`, `sc.spigot_vel_y_q` | L127–138 | the slot's words | clear |
-| `main` L148 | `total` (L155), `share`, `amount`, `full`, `rest`, `count` (L156–160) | `sc.spigot_rate_q`, `sc.spigot_carry` | to L178 | the mark (L166: `driver`, read by `idle()` alone); `spawn`'s stores (`particles`; `sc.spigot_amount`, `sc.spigot_energy`); `sc.live` (L177); the carry, last (L178) | **a place at the base, mended**: at `cd57344:liq_spigot.glsl:147` the carry was stored before the spawns (`:152`, `:156`) and the live count (`:158`), whose count and amounts are formed from it. Now held by order |
-| | `first` (L161) | `sc.live` | L162–177 | `sc.live` at L177, its last use | held by order |
-| | `sub` (L167), `energy` (L169) | `sc.spigot_substance`, the table | L169–175 | `spawn`'s stores, to words they were not formed from | clear |
+| `spawn` L121 | `slot`, `amount`, `energy` (by value); `base` (L132) | `sc.live`; the rate and the carry; the substance and the table | L132–145 | the slot's words (L134–143) and, at L144, `sc.spigot_amount`, before the use of `energy` at L145: none a word they were formed from | clear |
+| | `aim_x`, `aim_y` (L124–125), `vx`, `vy` (L129, L131) | `sc.spigot_vel_x_q`, `sc.spigot_vel_y_q` | L128–139 | the slot's words | clear |
+| `main` L149 | `total` (L156), `share`, `amount`, `full`, `rest`, `count` (L157–161) | `sc.spigot_rate_q`, `sc.spigot_carry` | to L179 | the mark (L167: `driver`, read by `idle()` alone); `spawn`'s stores (`particles`; `sc.spigot_amount`, `sc.spigot_energy`); `sc.live` (L178); the carry, last (L179) | **a place at the base, mended**: at `cd57344:liq_spigot.glsl:147` the carry was stored before the spawns (`:152`, `:156`) and the live count (`:158`), whose count and amounts are formed from it. Now held by order |
+| | `first` (L162) | `sc.live` | L163–178 | `sc.live` at L178, its last use | held by order |
+| | `sub` (L168), `energy` (L170) | `sc.spigot_substance`, the table | L170–176 | `spawn`'s stores, to words they were not formed from | clear |
 
 **`liq_surface.glsl`** (stores `particles` through `set_particle`; adds atomically to `escaped_*`)
 
@@ -307,11 +312,11 @@ The buffers a stage stores are named after its file; every other buffer it binds
 
 | function | local or parameter | formed from | uses | stores between | verdict |
 |---|---|---|---|---|---|
-| `count_one` L85 | `hi`, `lo` (the `out` of `add64`, L88) | `hi`: both of the counter's words (the low word's carry); `lo`: the low word alone | the stores L89 (`hi`, to the high word), L90 (`lo`, to the low word) | the high word at L89, from which `lo` was not formed | **a place at the base, mended**: at `cd57344:liq_turn.glsl:72–73` the low word was stored first and `hi` used behind it. Now held by order |
-| `open_call` L94 | none | D_FAULT is read in the statement that stores it | | | clear |
-| `turn` L102 | `mark` (L110) | `driver[D_SPIGOT_MARK]` | the tests L111, L113 | cleared at L116, behind both (the fault set at L112 or L114 is another word) | **a place at the base, mended**: at `cd57344:liq_turn.glsl:94–95` the mark was cleared before its tests. Now held by order |
-| | `f` (L117) | `sc.flag` | L118, L120 (the operand of the flag's store) | `driver` (L118–119) | held by order |
-| `main` L124 | none | | | | clear |
+| `count_one` L87 | `hi`, `lo` (the `out` of `add64`, L90) | `hi`: both of the counter's words (the low word's carry); `lo`: the low word alone | the stores L91 (`hi`, to the high word), L92 (`lo`, to the low word) | the high word at L91, from which `lo` was not formed | **a place at the base, mended**: at `cd57344:liq_turn.glsl:72–73` the low word was stored first and `hi` used behind it. Now held by order |
+| `open_call` L96 | none | D_FAULT is read in the statement that stores it | | | clear |
+| `turn` L104 | `mark` (L112) | `driver[D_SPIGOT_MARK]` | the tests L113, L115 | cleared at L118, behind both (the fault set at L114 or L116 is another word) | **a place at the base, mended**: at `cd57344:liq_turn.glsl:94–95` the mark was cleared before its tests. Now held by order |
+| | `f` (L119) | `sc.flag` | L120, L122 (the operand of the flag's store) | `driver` (L120–121) | held by order |
+| `main` L126 | none | | | | clear |
 
 **`liq_velocity_field.glsl`** (stores `readback`): `half_sum` L43 names no buffer; `main` L51 reads two faces in each storing statement (L61, L62). No row. **clear**.
 
@@ -328,9 +333,10 @@ The buffers a stage stores are named after its file; every other buffer it binds
 
 ## What the table holds
 
-- **Twelve places by the letter of R131**, in eleven functions of eight stages: `sum_blocks` (`count`), `sum_splits` (`due`), `turn` (`mark`), `count_one` (`hi`), the spigot's `main` (the values formed from the carry), `open_spawns` (`first` and `taken`), `leave` (`amount`), `remove_edit` (`share`; `part`), `compact` (`first` and `second`, counted once), and `liq_cell_sort`'s `sift_down` (`value`) and `main` (`largest`). Ten were put in order at `e6d1eae`, each a reorder of independent statements (ruling R161 a). The sort's two stand, and are the rule's one exception as R162 words it: no order of statements removes either use, a plain store of the function's own text stands between the read and the use in the text, and the stage's header names them with the row that holds them (`liquid_parity_stages`, "stage liq_cell_lists"). `sift_down`'s other use of `value`, the walk's test, stands before the walk's store in the text and behind it in the run from the second turn on; the use at the walk's end keeps the entry for it too (the record's form F20 is this walk).
-- **Four values held by a law**: `advect`'s two carries, `merge_run`'s `least`, `split_run`'s `count`. (`halve`'s `whole` is clear by word, on the law that the half's slot is another word.)
-- **None of the twelve was computed wrongly on either driver.** At the base each was a form the Vulkan path of that machine keeps: seven sat behind a plain store of the function's own text standing between the read and the use (`count`, `due`, `mark`, the spigot's values, `first` and `taken`, `value`, `largest`); `leave`'s `amount` is a parameter; `count_one`'s `hi` is the out value of a call, a local of its own; `share`, `part`, and `compact`'s `first` and `second` were each named more than once. Each place has a row in the windowed tests on which the value before the store differs from the word behind it (eleven in a parity, `count_one`'s in `liquid_gpu_driver`).
-- **No stage holds a form the path gets wrong** (the record's F01, F02, F02b, F05, F06, F08, F10 and F12): no local assigned once from a buffer read, directly, by an expression or through a function, is used behind a call that stores to its word, once or often, in a loop or out of one; none is used behind an atomic on its word (of the 36 atomics, 35 in the stages and one in the grid's include, none stands between a read of its word and a use of what was read); none is read before a loop and used in it before the loop's own store to its word with no use behind that store. The scan of `liq_merge_split` held the first of these until plan Task 21b mended it.
+- **Twelve places by the letter of R131**, in eleven functions of eight stages: `sum_blocks` (`count`), `sum_splits` (`due`), `turn` (`mark`), `count_one` (`hi`), the spigot's `main` (the values formed from the carry), `open_spawns` (`first` and `taken`), `leave` (`amount`), `remove_edit` (`share`; `part`), `compact` (`first` and `second`, counted once), and `liq_cell_sort`'s `sift_down` (`value`) and `main` (`largest`). Ten were put in order at `e6d1eae`, each a reorder of independent statements (ruling R161 a); one of the ten, `leave`'s `amount`, is a parameter passed by value and stands outside the rule as R165 words it, and its reorder stands. The sort's two stand, and are the rule's one exception as R165 words it: no order of statements removes either use; one of each value's uses stands, in the text, behind a plain store of its function's own text to the buffer (`largest`'s one use, behind `main`'s store of the last entry over the first word: F19; `value`'s last use, the store at the walk's end, behind the walk's store: F20); and the stage's header names them with the row that holds them (`liquid_parity_stages`, "stage liq_cell_lists"). `sift_down`'s other use of `value`, the walk's test, stands before the walk's store in the text and behind it in the run from the second turn on: the path keeps such a value for every use, a loop's next turn among them, so the test reads the kept entry (F20 is this walk).
+- **Four values held by a law**: `advect`'s two carries, `merge_run`'s `least`, `split_run`'s `count`. As R165 words the rule all four stand outside it by its subject: the carries are assigned on several paths (F16), `least` and `count` are parameters passed by value (F07); the law is why each is right on any path. (`halve`'s `whole` is clear by word, on the law that the half's slot is another word.)
+- **None of the twelve was computed wrongly on either driver.** At the base each was a form the Vulkan path of that machine keeps: seven had a use standing, in the text, behind a plain store of the function's own text to the buffer (`count`, `due`, `mark`, the spigot's values, `first` and `taken`, `value`, `largest`); `leave`'s `amount` is a parameter; `count_one`'s `hi` is the out value of a call, a local of its own; `share`, `part`, and `compact`'s `first` and `second` were each named more than once. Each place has a row in the windowed tests on which the value before the store differs from the word behind it (eleven in a parity, `count_one`'s in `liquid_gpu_driver`).
+- **No stage holds a form the path gets wrong** (the record's F01, F02, F02b, F05, F06, F08, F10 and F12): no local assigned once from a buffer read, directly, by an expression or through a function, is used behind a call that stores to its word, once or often, in a loop or out of one; none is used behind an atomic on its word (of the 36 atomics, 35 in the stages and one in the grid's include, none stands between a read of its word and a use of what was read); none is read before a loop and used in it before the loop's own store to its word with no use behind that store. These are the three that R165 says are never an exception. The scan of `liq_merge_split` held the first of them until plan Task 21b mended it.
+- **How the table stands under R165.** The rows that are parameters passed by value and the locals named carried are outside the rule by its subject (F07, F16). Of the values of its subject, none is used behind a store to its word but `liq_cell_sort`'s two, which are its exception.
 - **No store by another invocation to a word this one read** was seen in any stage.
 - **The source reviewer's confirmation** (2026-11-15): 156 functions over 32 files read again; no place.

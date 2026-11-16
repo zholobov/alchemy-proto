@@ -72,25 +72,26 @@
 // it could not cover. The mark is a word idle() does not read: no stage
 // of the substep changes what another stage's early-out reads.
 //
-// No value formed from a buffer read is used behind a store to its word
-// (ruling R131 of 2026-11-11 as R162 of 2026-11-15 restates it;
-// liq_merge_split's header has the rule whole and what the Vulkan path of
-// this machine makes of each form). The share, the count and the amounts
-// are formed from the rate and the carry, and the first slot is the live
-// count, all read before anything is stored; the live count and the carry
-// are stored last, the live count first (the carry's new value is formed
-// from the rate and the carry alone), each behind every use of what was
-// formed from its word. Between the reads and those two stores stand the
-// mark (nothing is read from the driver's buffer but idle()'s test),
-// spawn's stores to the particle buffer, from which this stage reads
-// nothing, and its two sums, each a word read in the statement that stores
-// to it: the order the record's form F27 holds to its source
-// (tests/perf/exact_arith/REPORT.md, probe 5). (Until the safety item's
-// part 3, 2026-11-15, the carry was stored before the spawns, whose count
-// and amounts are formed from it. That form was right on both drivers of
-// this machine, the carry's plain store standing in main's own text
-// between the reads and those uses; it is not kept, because the rule does
-// not lean on what a translator keeps.)
+// No value the source assigns once from a buffer read, directly, by an
+// expression or through a function that stores nothing, is used behind a
+// store to its word (ruling R131 of 2026-11-11 as R165 of 2026-11-16 words
+// it; liq_merge_split's header has the rule whole, what stands outside it,
+// its one exception, and what the Vulkan path of this machine makes of
+// each form). The share, the count and the amounts are formed from the
+// rate and the carry, and the first slot is the live count, all read
+// before anything is stored; the live count and the carry are stored last,
+// the live count first (the carry's new value is formed from the rate and
+// the carry alone), each behind every use of what was formed from its
+// word. Between the reads and those two stores stand the mark (nothing is
+// read from the driver's buffer but idle()'s test), spawn's stores to the
+// particle buffer, from which this stage reads nothing, and its two sums,
+// each a word read in the statement that stores to it: the order the
+// record's form F27 holds to its source (tests/perf/exact_arith/REPORT.md,
+// probe 5). (Until the safety item's part 3, 2026-11-15, the carry was
+// stored before the spawns, whose count and amounts are formed from it.
+// That form was right on both drivers of this machine, the carry's plain
+// store standing in main's own text between the reads and those uses; it
+// is not kept, because the rule does not lean on what a translator keeps.)
 //
 // A substep the solver sleeps through runs no stage (design 6.4): the
 // stage returns first when idle() holds (liquid_grid.glslinc), before it

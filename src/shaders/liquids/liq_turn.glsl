@@ -47,22 +47,24 @@
 // stage, and by the CPU between calls, never by a stage. The flag it
 // stores is 0 or 1 whatever it read.
 //
-// No value formed from a buffer read is used behind a store to its word
-// (ruling R131 of 2026-11-11 as R162 of 2026-11-15 restates it;
-// liq_merge_split's header has the rule whole and what the Vulkan path of
-// this machine makes of each form). The turn reads the spigot's mark,
-// tests it twice and clears it behind both tests (the fault it sets
-// between them is another word); it reads the flag's index once and uses
-// it before the flag's store. count_one stores a counter's high word
-// first, which is formed from both words read (the low word's carry), and
-// the low word behind it, which is formed from the low word alone. (Until
-// the safety item's part 3, 2026-11-15, the mark was cleared before its
-// tests and the low word stored first. Both forms were right on both
-// drivers of this machine: the mark's clearing was a plain store of turn's
-// own text standing between its read and its tests, and the counter's two
-// words are the out values of add64, which the translated stage holds in
-// locals of their own. They are not kept, because the rule does not lean
-// on what a translator keeps.)
+// No value the source assigns once from a buffer read, directly, by an
+// expression or through a function that stores nothing, is used behind a
+// store to its word (ruling R131 of 2026-11-11 as R165 of 2026-11-16 words
+// it; liq_merge_split's header has the rule whole, what stands outside it,
+// its one exception, and what the Vulkan path of this machine makes of
+// each form). The turn reads the spigot's mark, tests it twice and clears
+// it behind both tests (the fault it sets between them is another word);
+// it reads the flag's index once and uses it before the flag's store.
+// count_one stores a counter's high word first, which is formed from both
+// words read (the low word's carry), and the low word behind it, which is
+// formed from the low word alone. (Until the safety item's part 3,
+// 2026-11-15, the mark was cleared before its tests and the low word
+// stored first. Both forms were right on both drivers of this machine: the
+// mark's clearing was a plain store of turn's own text standing between
+// its read and its tests, and the counter's two words are the out values
+// of add64, which the translated stage holds in locals of their own. They
+// are not kept, because the rule does not lean on what a translator
+// keeps.)
 
 layout(local_size_x = 1, local_size_y = 1, local_size_z = 1) in;
 

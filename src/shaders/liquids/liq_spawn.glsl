@@ -44,20 +44,22 @@
 // writes the slot SP_FIRST + n alone, and reads the header and its own
 // entry, which no invocation of the part writes.
 //
-// No value formed from a buffer read is used behind a store to its word
-// (ruling R131 of 2026-11-11 as R162 of 2026-11-15 restates it;
-// liq_merge_split's header has the rule whole and what the Vulkan path of
-// this machine makes of each form). Part 0 forms the count taken from the
-// entries handed and the live count, and stores the live count last,
-// behind every other use of the first slot and of the count taken: the
-// header's two words, the readback's word and the flag's test. Part 1
-// reads the header and its own entry, which no invocation of the part
-// stores, and nothing from the particle buffer it writes. (Until the
-// safety item's part 3, 2026-11-15, the live count was stored before the
-// readback's word and the flag. That form was right on both drivers of
-// this machine, the live count's plain store standing in open_spawns' own
-// text between the reads and those uses; it is not kept, because the rule
-// does not lean on what a translator keeps.)
+// No value the source assigns once from a buffer read, directly, by an
+// expression or through a function that stores nothing, is used behind a
+// store to its word (ruling R131 of 2026-11-11 as R165 of 2026-11-16 words
+// it; liq_merge_split's header has the rule whole, what stands outside it,
+// its one exception, and what the Vulkan path of this machine makes of
+// each form). Part 0 forms the count taken from the entries handed and the
+// live count, and stores the live count last, behind every other use of
+// the first slot and of the count taken: the header's two words, the
+// readback's word and the flag's test. Part 1 reads the header and its own
+// entry, which no invocation of the part stores, and nothing from the
+// particle buffer it writes. (Until the safety item's part 3, 2026-11-15,
+// the live count was stored before the readback's word and the flag. That
+// form was right on both drivers of this machine, the live count's plain
+// store standing in open_spawns' own text between the reads and those
+// uses; it is not kept, because the rule does not lean on what a
+// translator keeps.)
 //
 // The roads (B1). The entries handed and the live count are held to the
 // pool where they are read, so the count taken is at most the free slots
