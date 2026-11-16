@@ -5187,3 +5187,92 @@ handoffs 2.552), under the burner 102.342 (build alone 24.418, heat 11.517, powd
 15.662, gas 34.006, apply 11.904), settling 40.749 (build alone 24.177, apply 7.598,
 handoffs 2.498). A phase reads cheaper in the seconds after a process starts than
 behind the fill's seven minutes, as the kept-cadence rows did.
+
+### Probe 6: the idle cost of a pool in the passes (design 10 item 6)
+
+`tests/perf/liquids/idle_probe.gd`, headless (plan Task 24 step 1, pulled forward into
+Task 22b): the sandbox's 96x72 vessel with water ONE painted as `OWNER_LIQUID` into every
+open cell of rows 40 to 70 (2193 cells, their air gone), no solver, so no readback, build,
+handoff or apply; before every tick every painted cell's chunk is marked changed, the
+plan's premise of a build that touches the pool at every tick; 5 ticks not kept, then 100.
+Beside it the same pool with no chunk marked. The gate is the whole tick under 2 ms.
+
+```
+godot --path . --headless --script tests/perf/liquids/idle_probe.gd -- --parts
+```
+
+Mean (max) in ms. The three runs: on `e6d1eae` before the change (`h2-idle-before.log`,
+20:54:55, load 4.3; beside it two headless test runs of `gd-experiment-tetrorpg` and a
+windowed probe of `gd-wfc-fps`); on the last commit before the change again, in a mirror
+of `30a83f9`, in the session of the run after (`h6-idle-before-again-mirror.log`,
+22:51:34, load 2.2); and after, on `dcabe8e` (`h4-idle-after.log`, 22:51:41, load 2.1;
+beside the last two one headless test run of `gd-experiment-tetrorpg`). The task changed
+no pass, and the three agree:
+
+| run | the pool's chunks marked: whole tick | heat | powder | gas | chunks active | no chunk marked: whole tick |
+| --- | --- | --- | --- | --- | --- | --- |
+| before, `e6d1eae` | 28.227 (30.064) | 6.465 | 10.867 | 10.813 | 60 of 108 | 0.611 (0.942) |
+| before again, `30a83f9` | 26.829 (27.338) | 6.147 | 10.296 | 10.306 | 60 | 0.569 (0.594) |
+| after, `dcabe8e` | 27.202 (27.599) | 6.274 | 10.399 | 10.450 | 60 | 0.563 (0.592) |
+
+```
+after: GATE probe 6, the whole tick with the pool's chunks marked changed (mean 27.202 ms, max 27.599 ms over 100, budget 2.000 ms): FAIL
+after: GATE the same pool, no chunk marked (mean 0.563 ms, max 0.592 ms over 100, budget 2.000 ms): PASS
+```
+
+The state hash after the last tick is -2122350584984973696 in every run and in both
+rows: the passes change nothing in the pool, marked or not. Where the 27 ms are (the
+timed passes; the run before, the run after within 5 percent of it in every part):
+
+| pass | part | ms | what it walked |
+| --- | --- | --- | --- |
+| heat | the pairs' walk | 6.343 | 60 chunks, 3936 cells prepared: 1.61 us a cell; 0 cells changed |
+| powder | the vertical / the diagonal phase | 3.736 / 5.722 | the cells of 60 active chunks, 0 of which hold powder |
+| powder | the rest rule / settle | 0.687 / 0.861 | 2.87 us a cell of an active chunk a tick, the three substeps together |
+| gas | the snapshot | 5.411 | 3840 cells refreshed: 1.41 us a cell |
+| gas | links / advection / diffusion | 0.732 / 1.247 / 1.887 | |
+| gas | the trap / pooling | 0.605 / 0.879 | 2193 closed cells read by the trap |
+
+**The outcome.** The probe fails its gate as it is stated, and no change to the bridge
+can make it pass: it has no bridge. What it times is every pass's walk over the cells of
+an active chunk, a chunk at a time, which finds nothing to do where the cells hold liquid
+alone: no cell changes its energy, no chunk holds powder, every cell is closed to gas.
+
+The fallback of the design's item, "the passes skip liquid-only chunks whose merge did
+not change", is in force without a rule in any pass. A pass skips a chunk the sleeper
+holds asleep, and what marks a pool's chunks is the bridge's build: it marks a cell only
+when the cell's portions or energy changed (design 7.4), and since this task it is not
+made at all where it would be the identity. A merge that did not change therefore leaves
+the pool's chunks unmarked, which is the probe's second row, 0.56 ms.
+`passes_skip_unchanged_liquid_chunks` (`tests/unit/test_liquid_idle.gd`) holds it on the
+probe's pool under a tick with a solver asleep: from the second tick on no chunk is
+active in the passes and none of the 42 liquid-only chunks is visited, and the same scene
+with every chunk marked before each tick, all 108 visited by all three passes, reaches
+the same state hash at each of six hash points (P5).
+
+What the probe's first row still describes is a pool whose merge does change: in its
+amounts at every tick (the poured pool, which never rests) or in its energy alone (a
+pool at rest over a burner, whose cells the heat pass marks). There the passes walk the
+pool's chunks at the probe's cost and more. What a skip by content would have to hold
+for each pass, none of it built or proved here:
+
+- **Powder.** A chunk that holds no powder-owned portion has no grain to move, to settle
+  or to rest; a grain of the chunk beside enters it through that chunk's own walk. To be
+  proved: that the pass keeps no scratch a chunk passed by would leave stale (its moved
+  flags), and how the pass knows a chunk holds no powder for less than the walk costs (a
+  search of the owners' array, as the handoff pass now makes for liquid). In probe 6 it
+  would take powder's 10.4 ms to the search; in the poured pool, where no chunk holds
+  powder either, most of 20 ms.
+- **Gas.** A chunk whose every cell is a wall or closed (no room and liquid at or above
+  `LIQ_MIN_Q`) and holds no gas has none to move and nothing for the trap. To be proved:
+  that the cells of the chunks beside read the kinds of this chunk's border cells from a
+  field that is still current, and that the bodies and the pooling leave such a chunk
+  out. In probe 6 it would take the gas pass's 10.5 ms; in the poured pool nearly half
+  of the pool's cells hold gas beside their liquid, so few chunks qualify.
+- **Heat.** None. A liquid conducts; the pass's own rule (exact R5: a chunk is visited
+  while a pair in it moved a quantum, or while transport marked it) is the skip it has,
+  and a chunk of liquid at one temperature costs it the walk once and then nothing.
+
+The figures of the two pools whose merge changes are in the tables above and below; what
+is done about the passes there is the owner's decision, with the gas pass's gates
+(accepted unmet on 2026-10-20 and 2026-11-02).
