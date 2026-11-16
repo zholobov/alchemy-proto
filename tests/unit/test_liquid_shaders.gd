@@ -36,6 +36,7 @@ static func run_tests() -> Array:
 		_test_shaders_compile_fault(),
 		_test_shaders_nested_include_refused(),
 		_test_shaders_bindings_of(),
+		_test_shaders_every_submit_binds_the_driver_or_the_scalars(),
 		_test_shaders_dominant_read_through_its_helper(),
 		_test_shaders_stage_texts_agree(),
 	]
@@ -408,6 +409,59 @@ static func _test_shaders_bindings_of() -> Dictionary:
 	return H.result("shaders_bindings_of", ok, msg)
 
 
+static func _test_shaders_every_submit_binds_the_driver_or_the_scalars() -> Dictionary:
+	## The ground of the first two reads of the frame's proof (ruling R154
+	## (2) of 2026-11-15; LiquidGpuFrame._prove): before a write behind a
+	## wait in doubt the frame reads the seal of the driver's buffer and of
+	## the scalars', each behind a stamp, and a read that brings its word
+	## shows that the device ran everything submitted that uses that
+	## buffer. That says something of every submit only if every submit of
+	## the solver's holds a stage that binds one of the two. Held on the
+	## stages' own declarations (LiquidShaders.bindings_of) and the plan's
+	## rows: the dispatches of each name a stage or a call is recorded by
+	## (the substep's eighteen names, the wall's stage standing twice
+	## among its nineteen, the cell lists' two parts, the driver's three
+	## and the apply's four, 27 names; a call of substeps and an apply
+	## are made of them), the readback's eight as one submit, the
+	## pressure solve at one sweep and the stamp's own row, 30 lists:
+	## each holds a file that binds `driver` or `scalars`. By hand, from the files: every stage
+	## file binds the driver's buffer (idle(), sleeps() and halted() read
+	## it) but three of the readback's, liq_merge_scatter, which binds the
+	## scalars, and liq_merge_compact and liq_velocity_field, which bind
+	## neither and are never submitted without the readback's other two.
+	## Break: submit a stage that binds neither alone (a write staged in
+	## its frame would be proved by reads that say nothing of it).
+	var lists := {}
+	var names := PackedStringArray(LiquidDispatchPlan.SUBSTEP_STAGES)
+	names.append_array(PackedStringArray(["liq_cell_scatter", "liq_cell_sort", LiquidDispatchPlan.SPIGOT, LiquidDispatchPlan.OPEN,
+		LiquidDispatchPlan.TURN, LiquidDispatchPlan.APPLY, LiquidDispatchPlan.COMPACT, LiquidDispatchPlan.SPAWN, LiquidDispatchPlan.MERGE_SPLIT]))
+	for stage_name in names:
+		lists[stage_name] = LiquidDispatchPlan.dispatches_of(stage_name)
+	lists["the readback"] = LiquidDispatchPlan.readback_rows()
+	lists["the pressure solve"] = LiquidDispatchPlan.jacobi_rows(1)
+	lists["the stamp"] = [LiquidDispatchPlan.seal_row()]
+	var neither := PackedStringArray()
+	var binds := {}
+	for file_name in LiquidDispatchPlan.STAGE_FILES:
+		var bound := LiquidShaders.bindings_of(FileAccess.get_file_as_string(SHADER_DIR + file_name + LiquidShaders.STAGE_EXTENSION))
+		binds[file_name] = bound.has(LiquidGpuFrame.DRIVER) or bound.has(LiquidGpuFrame.SCALARS_BUFFER)
+		if not binds[file_name]:
+			neither.append(file_name)
+	neither.sort()
+	var wrong := PackedStringArray()
+	for list_name: String in lists:
+		var rows: Array = lists[list_name]
+		var held := false
+		for row: Array in rows:
+			held = held or bool(binds.get(row[0], false))
+		if rows.is_empty() or not held:
+			wrong.append(list_name)
+	var ok := wrong.is_empty() and neither == PackedStringArray(["liq_merge_compact", "liq_velocity_field"]) and lists.size() == 30
+	var msg := "expected each of the 30 lists of dispatches the solver submits (27 names, the readback, the pressure solve, the stamp) to hold a stage that binds `driver` or `scalars`, and the stage files that bind neither to be [liq_merge_compact, liq_velocity_field]; got %d lists, without one %s, binding neither %s" % [
+		lists.size(), str(wrong), str(neither)]
+	return H.result("shaders_every_submit_binds_the_driver_or_the_scalars", ok, msg)
+
+
 static func _block_names(text: String, opening: String, closing: String) -> PackedStringArray:
 	## The `int name;` members between the line that begins with `opening`
 	## (blanks aside) and the line that begins with `closing`, in order;
@@ -585,6 +639,31 @@ static func _boundary_fault(text: String, include_name: String) -> String:
 	var includes := LiquidShaders.includes_of(text)
 	if includes.find(include_name) < 0 or includes.find(include_name) < includes.find(GRID_NAME):
 		return "it does not include %s below %s" % [include_name, GRID_NAME]
+	return ""
+
+
+static func _stamp_fault(text: String) -> String:
+	## "" when the stamp's text (liq_seal; ruling R154 (1) of 2026-11-15:
+	## the word of a plain read is stored by a dispatch, not written by the
+	## CPU) is the one store it must be. It asks nothing: no line of code
+	## calls idle(), sleeps() or halted(), since a read is stamped whatever
+	## the driver holds, a fault too. And its main is one statement, the
+	## store of the push block's word for a read at the place the block
+	## carries, `driver[k.live] = k.substep;`, so that nothing is read from
+	## the buffer and no value read before a store can be used behind it
+	## (ruling R131: the Vulkan path's rule holds by there being one store
+	## and no read). Else what is wrong, worded to follow the file's name.
+	for line in TestStaticGuards.glsl_code_lines(text):
+		if line.contains("idle()") or line.contains("sleeps()") or line.contains("halted()"):
+			return "the stamp asks the driver: `%s`" % line.strip_edges()
+	var lines := text.split("\n")
+	var main_at := lines.find("void main() {")
+	if main_at < 0:
+		return "the stamp has no main"
+	var store_at := _code_index_after(lines, main_at)
+	if _code_after(lines, main_at) != "driver[k.live] = k.substep;" or _code_after(lines, store_at) != "}":
+		return "the stamp's main is not the one store `driver[k.live] = k.substep;`: it holds `%s` and then `%s`" % [
+			_code_after(lines, main_at), _code_after(lines, store_at) if store_at >= 0 else ""]
 	return ""
 
 
@@ -780,7 +859,7 @@ static func _test_shaders_stage_texts_agree() -> Dictionary:
 	## (ruling R113 of 2026-11-11; Task 20's fix round 1): a file all of
 	## whose dispatches cover one group has the local size 1, 1, so that
 	## its one group is one invocation and no line that could be forgotten
-	## makes it so (the spigot's file and the turn's), and a serial part in
+	## makes it so (the spigot's file, the turn's and the stamp's), and a serial part in
 	## a file whose other parts are parallel (the prefix sum of the cell
 	## lists) opens with the first-invocation test, whose block is the
 	## whole part (_serial_part_fault, proven on a right text, a text whose
@@ -820,7 +899,15 @@ static func _test_shaders_stage_texts_agree() -> Dictionary:
 	## join (_used_after_store_fault, proven on a right text, on the join
 	## with its amounts stored before its means, on the scan that adds the
 	## partner's amount to its local behind the join, on a text without the
-	## function and on one without the store). The checkers prove
+	## function and on one without the store). And the stamp of a plain
+	## read (ruling R154 (1) of 2026-11-15: LiquidDispatchPlan.seal_row,
+	## liq_seal) is held to its own line in place of an early-out: it is
+	## one invocation (the local size 1, 1 of a file of one group alone),
+	## asks neither idle() nor sleeps() nor halted(), and its main is the
+	## one store `driver[k.live] = k.substep;` (_stamp_fault, proven on a
+	## right text, one that asks idle() first, one that asks halted(), one
+	## with a second store, one whose store is of another word and one
+	## that copies a word it read from the buffer). The checkers prove
 	## themselves on texts that are right and on those texts with one fault
 	## at a time: for the include, a member of the push block renamed,
 	## POS_ONE written 65535, a constant the solver does not have and a
@@ -833,8 +920,8 @@ static func _test_shaders_stage_texts_agree() -> Dictionary:
 	## dispatch a 16 by 16 stage in rows of 64, give a serial file a group of
 	## 64 invocations, let the prefix sum walk in every invocation of its
 	## group, behind an empty test or with none, take the return out of a
-	## stage's early-out, or use a merged pair's amount behind the store
-	## that changed it.
+	## stage's early-out, use a merged pair's amount behind the store
+	## that changed it, or let the stamp ask the driver before it stores.
 	var known := {}
 	for source: Script in [FixedMath, LiquidConstants, LiqP2g, LiquidMath, LiquidState, LiquidSubstepDriver, LiquidReadbackLayout, LiquidApplyLayout]:
 		var constants := source.get_script_constant_map()
@@ -902,6 +989,8 @@ static func _test_shaders_stage_texts_agree() -> Dictionary:
 	# The boundary's apply.
 	for stage_name: String in [LiquidDispatchPlan.APPLY, LiquidDispatchPlan.COMPACT, LiquidDispatchPlan.SPAWN, LiquidDispatchPlan.MERGE_SPLIT]:
 		plan_rows.append_array(LiquidDispatchPlan.dispatches_of(stage_name))
+	# The stamp of a plain read, the frame's own dispatch.
+	plan_rows.append(LiquidDispatchPlan.seal_row())
 	var parts := {}
 	var covers := {}
 	var serial_parts := {}
@@ -950,7 +1039,9 @@ static func _test_shaders_stage_texts_agree() -> Dictionary:
 		for fault in _stage_text_faults(text, known, str(covers.get(file_name, "no dispatch")), int(parts.get(file_name, 0))):
 			wrong.append("%s: %s" % [file_name, fault])
 		var early_out := ""
-		if LiquidDispatchPlan.READBACK_FILES.has(file_name):
+		if file_name == LiquidDispatchPlan.SEAL_FILE:
+			early_out = _stamp_fault(text)
+		elif LiquidDispatchPlan.READBACK_FILES.has(file_name):
 			early_out = _boundary_fault(text, READBACK_NAME)
 		elif LiquidDispatchPlan.APPLY_FILES.has(file_name):
 			early_out = _boundary_fault(text, APPLY_NAME)
@@ -1081,6 +1172,23 @@ static func _test_shaders_stage_texts_agree() -> Dictionary:
 		"it has no function `void absent() {`",
 		"its function `void other() {` holds no store `^set_particle\\((i|j), W_AMOUNT, `",
 	]
+	var stamping := "// the stamp asks nothing: neither idle() nor halted()\nvoid main() {\n    driver[k.live] = k.substep;\n}\n"
+	var stamp_proven: Array[String] = [
+		_stamp_fault(stamping),
+		_stamp_fault(stamping.replace("void main() {\n", "void main() {\n    if (idle()) {\n        return;\n    }\n")),
+		_stamp_fault(stamping.replace("void main() {\n", "void main() {\n    if (halted()) {\n        return;\n    }\n")),
+		_stamp_fault(stamping.replace("    driver[k.live] = k.substep;\n", "    driver[k.live] = k.substep;\n    driver[0] = 1;\n")),
+		_stamp_fault(stamping.replace("k.substep;", "k.tick_lo;")),
+		_stamp_fault(stamping.replace("    driver[k.live] = k.substep;\n", "    int held = driver[0];\n    driver[k.live] = held;\n")),
+	]
+	var stamp_expected: Array[String] = [
+		"",
+		"the stamp asks the driver: `if (idle()) {`",
+		"the stamp asks the driver: `if (halted()) {`",
+		"the stamp's main is not the one store `driver[k.live] = k.substep;`: it holds `driver[k.live] = k.substep;` and then `driver[0] = 1;`",
+		"the stamp's main is not the one store `driver[k.live] = k.substep;`: it holds `driver[k.live] = k.tick_lo;` and then `}`",
+		"the stamp's main is not the one store `driver[k.live] = k.substep;`: it holds `int held = driver[0];` and then `driver[k.live] = held;`",
+	]
 	var merge_text := FileAccess.get_file_as_string(SHADER_DIR + LiquidDispatchPlan.MERGE_SPLIT + LiquidShaders.STAGE_EXTENSION)
 	for order_fault: String in [_used_after_store_fault(merge_text, join_opening, join_store, amounts),
 			_used_after_store_fault(merge_text, scan_opening, scan_store, amounts)]:
@@ -1096,19 +1204,21 @@ static func _test_shaders_stage_texts_agree() -> Dictionary:
 	var part_word := LiquidGpuFrame.PUSH_FIELDS.find("part")
 	var ok := (grid_proven == grid_expected and proven == expected and early_proven == early_expected and serial_proven == serial_expected
 		and boundary_proven == boundary_expected and halt_proven == halt_expected and order_proven == order_expected
+		and stamp_proven == stamp_expected
 		and boundary_files == PackedStringArray(["liq_merge_scatter", "liq_merge_compact", "liq_velocity_field", "liq_merge_escaped",
 			"liq_apply", "liq_compact_scan", "liq_compact_scatter", "liq_spawn", "liq_merge_split"])
-		and serial_files == PackedStringArray(["liq_spigot", "liq_turn"]) and list_parts == [2] and apply_parts == [[2], [0], [1]]
+		and serial_files == PackedStringArray(["liq_seal", "liq_spigot", "liq_turn"]) and list_parts == [2] and apply_parts == [[2], [0], [1]]
 		and wrong.is_empty() and constants_read > 0 and known.size() > 0
 		and not grid_text.is_empty() and not math_text.is_empty() and not readback_text.is_empty() and not apply_text.is_empty()
 		and LiquidGpuFrame.PUSH_FIELDS.size() == LiquidGpuFrame.push_words(3, 2, 9, 96, 1).size()
 		and part_word == LiquidGpuFrame.PUSH_PART_WORD and LiquidGpuFrame.push_words(3, 2, 9, 96, 1)[part_word] == 0)
-	var msg := "expected the include checker's faults %s on a right text and four wrong ones, the stage checker's %s on a right text and seven wrong ones, the early-out checker's %s on ten texts, the serial part's %s on nine, the boundary checker's %s on six, the halt checker's %s on five and the checker of a use behind a store's %s on six, the files of one group alone [liq_spigot, liq_turn] (local size 1, 1), the serial part [2] of liq_cell_lists and [2], [0] and [1] of liq_compact_scan, liq_spawn and liq_merge_split, the boundary's nine files [liq_merge_scatter, liq_merge_compact, liq_velocity_field, liq_merge_escaped, liq_apply, liq_compact_scan, liq_compact_scatter, liq_spawn, liq_merge_split], as many push fields as push words, the field `part` at the word a dispatch sets (%d) and 0 there in push_words, and no fault in the grid's include, the shared routines, the readback buffer's include, the apply's include or the %d stage files of the plan (%d constants read against %d of the twin's); got %s, %s, %s, %s, %s, %s and %s, serial files %s and parts %s and %s, boundary files %s, %d fields for %d words, `part` at %d, wrong %s" % [
+	var msg := "expected the include checker's faults %s on a right text and four wrong ones, the stage checker's %s on a right text and seven wrong ones, the early-out checker's %s on ten texts, the serial part's %s on nine, the boundary checker's %s on six, the halt checker's %s on five the checker of a use behind a store's %s on six and the stamp checker's %s on six, the files of one group alone [liq_seal, liq_spigot, liq_turn] (local size 1, 1), the serial part [2] of liq_cell_lists and [2], [0] and [1] of liq_compact_scan, liq_spawn and liq_merge_split, the boundary's nine files [liq_merge_scatter, liq_merge_compact, liq_velocity_field, liq_merge_escaped, liq_apply, liq_compact_scan, liq_compact_scatter, liq_spawn, liq_merge_split], as many push fields as push words, the field `part` at the word a dispatch sets (%d) and 0 there in push_words, and no fault in the grid's include, the shared routines, the readback buffer's include, the apply's include or the %d stage files of the plan (%d constants read against %d of the twin's); got %s, %s, %s, %s, %s, %s, %s and %s, serial files %s and parts %s and %s, boundary files %s, %d fields for %d words, `part` at %d, wrong %s" % [
 		JSON.stringify(grid_expected), JSON.stringify(expected), JSON.stringify(early_expected), JSON.stringify(serial_expected),
-		JSON.stringify(boundary_expected), JSON.stringify(halt_expected), JSON.stringify(order_expected), LiquidGpuFrame.PUSH_PART_WORD,
+		JSON.stringify(boundary_expected), JSON.stringify(halt_expected), JSON.stringify(order_expected), JSON.stringify(stamp_expected),
+		LiquidGpuFrame.PUSH_PART_WORD,
 		LiquidDispatchPlan.STAGE_FILES.size(), constants_read, known.size(), JSON.stringify(grid_proven), JSON.stringify(proven),
 		JSON.stringify(early_proven), JSON.stringify(serial_proven), JSON.stringify(boundary_proven), JSON.stringify(halt_proven),
-		JSON.stringify(order_proven),
+		JSON.stringify(order_proven), JSON.stringify(stamp_proven),
 		str(serial_files), str(list_parts), str(apply_parts),
 		str(boundary_files), LiquidGpuFrame.PUSH_FIELDS.size(), LiquidGpuFrame.push_words(3, 2, 9, 96, 1).size(), part_word, str(wrong)]
 	return H.result("shaders_stage_texts_agree", ok, msg)

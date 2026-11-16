@@ -223,7 +223,14 @@ extends RefCounted
 ##     how many are lost (lost_before), in a message of its own. Until the
 ##     ruling the device's count was then the apply before's, of another
 ##     list, and the rows were cut by it or the build stopped on its
-##     assert;
+##     assert. The loss is said whether or not a row waited (ruling R154
+##     (6) of 2026-11-15): the count of entries that were sure of a slot
+##     is kept at every apply (_sure; waiting_first is that count only
+##     while a row waits), so far from the pool's bound, where nothing
+##     waits, a count under it is said too. That count is no state: a
+##     tick's result does not depend on it, the save does not hold it,
+##     and a load takes it from waiting_first, so behind a load the loss
+##     is said when a row waited;
 ##   - the entries kept one by one are only those the pool could take at
 ##     all, the ones before the capacity's place in the list handed
 ##     (ruling R137 of 2026-11-12: a request is as many entries as it
@@ -325,6 +332,11 @@ var waiting: Array[Dictionary] = []
 ## The place of waiting's first entry in the list the last apply handed;
 ## 0 while nothing waits.
 var waiting_first := 0
+## How many entries of the list the last apply handed were sure of a slot
+## (the class header: the pool's bound), whether or not a row waited
+## behind them: every apply sets it (_keep_waiting), and the build behind
+## that apply reads it, to say what an apply that ran not at all lost.
+var _sure := 0
 
 ## Scratch sized once for the world (S5): per cell its energy before step 1
 ## and its dropped room-taking OWNER_LIQUID portions (substance and amount
@@ -570,6 +582,7 @@ func load(data: Dictionary, solver: LiquidSolver) -> void:
 	for entry: Dictionary in entries:
 		waiting.append(entry.duplicate(true))
 	waiting_first = data["waiting_first"]
+	_sure = waiting_first
 	_form_mask()
 	_send_mask(solver)
 
@@ -586,10 +599,17 @@ func _hand_refused_again(messages: PackedStringArray) -> void:
 	## nothing kept, are named lost in a message of their own
 	## (lost_before). Any other count is asserted to lie among the entries
 	## that waited one by one (taken_among), so a rest row is always among
-	## the refused and never cut.
-	if waiting.is_empty():
-		return
+	## the refused and never cut. With no row waiting, a count under the
+	## entries that were sure of a slot (_sure, kept at every apply) is
+	## said by the same message, with none handed again (ruling R154 (6)).
+	var sure := _sure
 	var taken := readback.spawns_taken
+	if waiting.is_empty():
+		var gone := lost_before(taken, sure)
+		if gone > 0:
+			messages.append("tick build: the solver's last apply took %d spawn(s) where %d were sure of a slot: it did not run; %d spawn(s) it was handed are in no book and lost, and none waited to be handed again" % [
+				taken, sure, gone])
+		return
 	var lost := lost_before(taken, waiting_first)
 	assert(lost > 0 or taken_among(taken, waiting_first, waiting.size(), _capacity),
 		"LiquidBridge.build: the readback's count of spawn entries taken is outside the entries that waited")
@@ -615,11 +635,14 @@ func _keep_waiting() -> void:
 	## capacity's place in the list and no further (ruling R137): what lies
 	## behind it can be taken by no pool at this apply, and waits as the
 	## rest of its request, a row a request (LiqSpawn.rest_of), so a
-	## request of very many cells costs the pool's slots and no more.
+	## request of very many cells costs the pool's slots and no more. The
+	## count of entries sure of a slot is kept either way (_sure), for the
+	## next build's word on an apply that ran not at all.
 	waiting = []
 	waiting_first = 0
 	var handed := LiqSpawn.entries_of(world.spawn_requests)
 	var sure := clampi(_capacity - readback.live, 0, handed)
+	_sure = sure
 	if sure == handed:
 		return
 	var entries := LiqSpawn.expand(world.spawn_requests, _capacity)

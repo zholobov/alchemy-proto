@@ -97,7 +97,9 @@ extends RefCounted
 ##    18's M1). The round trip's own fixture is one: every word of a
 ##    pattern state is a hash draw, so its particles lie outside the grid.
 ##    Uploaded, it comes back equal (the frame takes it), the solver names
-##    the fault it found (range_fault: a particle's position), and
+##    the fault it found (range_fault: a particle's position) and says by
+##    it that it cannot be used (unusable: ruling R154 (5) of 2026-11-15,
+##    so that a tick over it does not run), and
 ##    run_stage, run_substeps, run_jacobi and readback each log one error
 ##    that names the method and that fault and run nothing: the state read
 ##    back after the four is still the pattern state. A state in range uploaded over
@@ -497,7 +499,9 @@ static func _failed_read_is_loud(s: LiquidState, props: CellProps, counter: Erro
 static func _out_of_range_is_loud(data: Dictionary, s: LiquidState, props: CellProps, counter: ErrorCounter) -> String:
 	## Clause 12: "ok" when a pattern state (5x3, 37 particles, a list of 41,
 	## seed 3) uploaded to a solver of its shape comes back equal, the solver
-	## names a particle's position as its fault, run_stage, run_substeps,
+	## names a particle's position as its fault and unusable() is that
+	## fault behind "the state uploaded is out of the stages' range: " (and
+	## "" again once a state in range is up), run_stage, run_substeps,
 	## run_jacobi and readback each log exactly one error holding the method's
 	## name, "out of the stages' range" and the fault (the readback handing
 	## back no readback), the state read back after them is still the pattern
@@ -514,6 +518,8 @@ static func _out_of_range_is_loud(data: Dictionary, s: LiquidState, props: CellP
 	var fault := g.range_fault()
 	if not fault.begins_with("particle 0 lies at ("):
 		wrong.append("the fault of the pattern state is `%s`" % fault)
+	if g.unusable() != "the state uploaded is out of the stages' range: " + fault or g.lost() != "":
+		wrong.append("the solver that holds the pattern state says `%s` of itself and is lost `%s`" % [g.unusable(), g.lost()])
 	if LiquidParity.compare(pattern, g.download_state()) != "equal":
 		wrong.append("the pattern state did not come back equal")
 	for method: String in ["run_stage", "run_substeps", "run_jacobi", "readback"]:
@@ -538,8 +544,8 @@ static func _out_of_range_is_loud(data: Dictionary, s: LiquidState, props: CellP
 	g.upload_state(fresh)
 	var before := counter.count()
 	g.run_stage("liq_clear")
-	if g.range_fault() != "" or counter.count() != before:
-		wrong.append("a state in range after it: fault `%s`, logged %s" % [g.range_fault(), str(counter.logged(before))])
+	if g.range_fault() != "" or counter.count() != before or g.unusable() != "":
+		wrong.append("a state in range after it: fault `%s`, unusable `%s`, logged %s" % [g.range_fault(), g.unusable(), str(counter.logged(before))])
 	g.cleanup()
 	var holder := LiquidGpuSolver.new()
 	holder.setup(s.width, s.height, props, 1)

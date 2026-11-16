@@ -29,6 +29,7 @@ static func run_tests() -> Array:
 		_test_words_up_and_back(),
 		_test_cover_and_event(),
 		_test_first_opening_check_is_kept(),
+		_test_failed_check_of_a_span(),
 		_test_halted_line_figures(),
 	]
 
@@ -447,6 +448,92 @@ static func _test_first_opening_check_is_kept() -> Dictionary:
 	var msg := "expected [opened, opened_live] after each event of the five lines = %s (OPENED_NOTHING 0, OPENED_CALL 1, OPENED_APPLY 2, OPENED_ALONE 3) and the fault's sentence; got %s and `%s`" % [
 		str(expected), str(got), fault]
 	return H.result("driver_first_opening_check_is_kept", ok, msg)
+
+
+static func _test_failed_check_of_a_span() -> Dictionary:
+	## The check a fault of the live count is the mark of, among the
+	## checks of a span (ruling R154 (5) of 2026-11-15; the source
+	## review's Minor 3; LiquidSubstepDriver's header on the fault's
+	## line). A check fails when the device holds more than its count, and
+	## nothing runs behind it, so the device's count read with the fault
+	## is the count that check met: a check whose count is not under it
+	## passed, and failed_check(device_live, apply_ran) is the first of
+	## the span whose count is under it, as [what it opened, its count].
+	## Where several are, a count stored by the span's last apply (the
+	## readback's header brings it: apply_ran) says that apply and every
+	## check before it passed, and the search starts behind it. By hand:
+	##   1. no check recorded: [OPENED_NOTHING, 0];
+	##   2. the review's span, an apply recorded at 100 and six calls at
+	##      the cover it left, 140:
+	##      a. the device at 104, read with the driver's words alone: the
+	##         apply's check, [OPENED_APPLY, 100] (the calls' 140 is not
+	##         under 104);
+	##      b. the device at 150, the same read: the apply's and the
+	##         calls' counts are both under it and nothing tells them
+	##         apart: the first, [OPENED_APPLY, 100];
+	##      c. the device at 150 and the apply known to have run: the
+	##         first check behind it, [OPENED_CALL, 140]: the apply left
+	##         more than its cover and the first call's check failed;
+	##      d. the device at 104 and the apply known to have run: no check
+	##         behind it is under 104, and the span's first stands,
+	##         [OPENED_APPLY, 100];
+	##      e. the device's count not read (-1): the span's first;
+	##      and the line of c names the call: "a call of substeps was
+	##      halted ... (its opening check covered 140 particles, the
+	##      device holds 150)", where the span's first gave "an apply ...
+	##      covered 100";
+	##   3. a span whose counts go down (the solver's count read between
+	##      two calls: live_count does not read the driver's words): calls
+	##      at 200, 120 and 120; the device at 150: the second, [OPENED_CALL,
+	##      120], since the first, at 200, passed; at 250: the first,
+	##      [OPENED_CALL, 200]; and at 200 the second again: a check
+	##      passes a device that holds as many as it covered, and fails
+	##      one that holds more;
+	##   4. two applies in one span (the harness's): an apply at 10, a
+	##      call at 20, an apply at 30, a call at 40; the device at 45:
+	##      [OPENED_APPLY, 10] by the words alone, and [OPENED_CALL, 40]
+	##      with the last apply known to have run;
+	##   5. the words read clean (checks_clean): the record is empty, 0
+	##      checks, and the answer [OPENED_NOTHING, 0] again.
+	## Break: name the span's first whatever its count (3 names a check
+	## that covered 200 beside a device of 150), or start behind the last
+	## apply without knowing that it ran (2a names a call for an apply
+	## that was halted).
+	var got: Array = []
+	var drv := LiquidSubstepDriver.new()
+	got.append(Array(drv.failed_check(5, false)))
+	drv.opening_recorded(100, LiquidSubstepDriver.OPENED_APPLY)
+	for _k in range(6):
+		drv.opening_recorded(140, LiquidSubstepDriver.OPENED_CALL)
+	got.append(Array(drv.failed_check(104, false)))
+	got.append(Array(drv.failed_check(150, false)))
+	var behind := drv.failed_check(150, true)
+	got.append(Array(behind))
+	got.append(Array(drv.failed_check(104, true)))
+	got.append(Array(drv.failed_check(-1, true)))
+	var line := LiquidSubstepDriver.halted_line(LiquidSubstepDriver.FAULT_LIVE, behind[0], behind[1], 140, true, 150)
+	drv.checks_clean()
+	for count: int in [200, 120, 120]:
+		drv.opening_recorded(count, LiquidSubstepDriver.OPENED_CALL)
+	got.append(Array(drv.failed_check(150, false)))
+	got.append(Array(drv.failed_check(250, false)))
+	got.append(Array(drv.failed_check(200, false)))
+	drv.checks_clean()
+	drv.opening_recorded(10, LiquidSubstepDriver.OPENED_APPLY)
+	drv.opening_recorded(20, LiquidSubstepDriver.OPENED_CALL)
+	drv.opening_recorded(30, LiquidSubstepDriver.OPENED_APPLY)
+	drv.opening_recorded(40, LiquidSubstepDriver.OPENED_CALL)
+	got.append(Array(drv.failed_check(45, false)))
+	got.append(Array(drv.failed_check(45, true)))
+	var kept := drv.span_live.size()
+	drv.checks_clean()
+	got.append(Array(drv.failed_check(45, true)))
+	var expected := [[0, 0], [2, 100], [2, 100], [1, 140], [2, 100], [2, 100], [1, 120], [1, 200], [1, 120], [2, 10], [1, 40], [0, 0]]
+	var wanted := "LiquidGpuSolver: a call of substeps was halted: the device holds more particles than the dispatches covered (its opening check covered 140 particles, the device holds 150); no stage ran from the fault on"
+	var ok := got == expected and line == wanted and kept == 4 and drv.span_live.size() == 0 and drv.span_opened.size() == 0
+	var msg := "expected failed_check of the twelve rows = %s, the line of row 2c `%s`, four checks kept in the last span and none behind a clean read; got %s, `%s`, %d kept and %d behind the read" % [
+		str(expected), wanted, str(got), line, kept, drv.span_live.size()]
+	return H.result("driver_failed_check_of_a_span", ok, msg)
 
 
 static func _test_halted_line_figures() -> Dictionary:

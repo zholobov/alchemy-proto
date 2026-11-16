@@ -470,6 +470,8 @@ static func facts(scene_name: String, t: CellTick, run: Dictionary, ticks: int, 
 	f["steam"] = [H.total_amount(t.world, H.STEAM), C.amount_of(last, H.STEAM)]
 	f["layers"] = C.layers(t, last)
 	f["run"] = [t.solver.substeps_run(), t.solver.substeps_skipped(), t.solver.readbacks_run()]
+	var on_device := t.solver as LiquidGpuSolver
+	f["slow"] = -1 if on_device == null else on_device.readbacks_slow()
 	match scene_name:
 		"bubble":
 			f["own"]["owned"] = C.owned(t, H.STEAM, GAS)
@@ -712,13 +714,18 @@ static func expect(failures: PackedStringArray, label: String, what: String, got
 static func judge_common(scene_name: String, f: Dictionary, failures: PackedStringArray) -> void:
 	## What every scene holds: the books closed at every tick, the mirror
 	## law at every hash point, no particle in a wall cell at any, the
-	## readers' hash equal to CellTick.state_hash at the last tick, and no
-	## message from any tick.
+	## readers' hash equal to CellTick.state_hash at the last tick, no
+	## message from any tick, and no readback that took the slow road
+	## (rulings R153 (7) and R154 (7) of the plan's ledger: a readback the
+	## buffer does not hold whole reads the whole state back, a read of
+	## the capacity; none of the twelve scenes makes one, and a scene that
+	## came to make one would pay it at a tick).
 	expect(failures, scene_name, "the T2 identities that failed", f["books"], PackedStringArray())
 	expect(failures, scene_name, "the hash points at which the mirror law was off", f["mirror"], PackedStringArray())
 	expect(failures, scene_name, "particles in wall cells, summed over the hash points", f["in_walls"], 0)
 	expect(failures, scene_name, "the hash formed from the state read equals CellTick.state_hash", f["hash_agrees"], true)
 	expect(failures, scene_name, "the ticks' messages", f["messages"], PackedStringArray())
+	expect(failures, scene_name, "the readbacks that took the slow road", f["slow"], 0)
 
 
 static func judge_fill(f: Dictionary, failures: PackedStringArray) -> void:

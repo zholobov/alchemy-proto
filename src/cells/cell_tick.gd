@@ -282,6 +282,15 @@ func state_hash() -> int:
 	## solver, and are folded after the solver's hash
 	## (LiquidBridge.fold_waiting, ruling R108); nothing is folded while
 	## nothing waits, which is every tick whose pool is not near its bound.
+	## Over a solver that cannot hash (LiquidSolver.state_hash: one that
+	## is lost, was refused its table or failed the read, each with its
+	## error line; one with no device, in silence) the number is the
+	## world's hash folded with 0 and with what waits: the signature of
+	## no state, equal from tick to tick while the tick does not run and
+	## equal to no hash a solver that could be read gives but by chance.
+	## A caller that compares hashes asks solver.unusable() first (ruling
+	## R154 (3) of 2026-11-15; what the sandbox shows of it is the plan's
+	## Task 23).
 	if solver == null:
 		return world.state_hash()
 	return bridge.fold_waiting(FixedMath.fnv1a64(world.state_hash(), solver.state_hash()))

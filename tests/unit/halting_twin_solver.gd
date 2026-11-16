@@ -10,21 +10,17 @@ extends LiquidTwinSolver
 ## particle changed; the CPU's side of the apply happened all the same,
 ## the tick taken, the event's seven words written to the spigot's and the
 ## wake set where the apply wakes; and the count of spawn entries taken is
-## what the device's word then reads as. The windowed test of the lost
-## read (tests/integration/liquids/test_liquid_lost_read.gd) holds the
-## device to this model, state for state and count for count.
-
-## What halted_count holds for the device until ruling R140: the count of
-## spawn entries taken was not written at all by a halted apply.
-const NOT_WRITTEN := -1
+## 0, which is what the device's word reads as behind every apply that
+## was dispatched and halted, whether or not it handed an entry (rulings
+## R140 and R154 (6): the apply writes the not-taken word before its
+## dispatches). The windowed test of the lost read
+## (tests/integration/liquids/test_liquid_lost_read.gd, clause 11) holds
+## the device to this model in the two cases it names, an apply that
+## handed entries and one that handed none: the state, the count the
+## readback reports and the count a save holds.
 
 ## Whether the next apply runs not at all; it clears itself.
 var halt_next := false
-## What the count of spawn entries taken is behind a halted apply: 0, the
-## device's since ruling R140 (the word the apply wrote before its
-## dispatches is read as no entry taken), or NOT_WRITTEN, the device's
-## until then: the count the apply before left, of another list.
-var halted_count := 0
 
 
 func apply(edits: LiquidEdits, spawns: Array[Dictionary], spigot: Dictionary, tick_index: int) -> void:
@@ -41,5 +37,4 @@ func apply(edits: LiquidEdits, spawns: Array[Dictionary], spigot: Dictionary, ti
 		_woken = true
 	if edits.size() > 0:
 		_edited = true
-	if halted_count != NOT_WRITTEN:
-		_spawns_taken = halted_count
+	_spawns_taken = 0

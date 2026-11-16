@@ -71,7 +71,17 @@ extends LiquidSolver
 ## run_jacobi) refuses with an error that names the fault, and runs
 ## nothing. load refuses a save whose state is out of range and changes
 ## nothing. It is not upload_refusal's question, which is about sizes and
-## stays what it was.
+## stays what it was. And a state the device itself holds can be out of
+## range where no upload put it: scalars read back that name more
+## particles or longer lists than the buffers hold (LiquidGpuFrame.
+## read_state hands out no state of them). That read was the device's
+## answer and is no loss, and the solver keeps what it said
+## (_scalars_fault) until a state goes up: no stage runs on such a
+## device either. Both faults are reasons the solver cannot be used
+## (unusable; ruling R154 (5) of 2026-11-15): a readback that cannot be
+## built on a state out of range is then no tick's to wait for, and the
+## substeps of a tick that did not run do not run (CellTick.run_tick
+## stops at unusable(), and run_substeps refuses here).
 ##
 ## state_hash, save and load go through the frame and through the twin's
 ## own code: a LiquidTwinSolver set over the state read back folds the
@@ -168,22 +178,75 @@ extends LiquidSolver
 ## solver is then lost (lost: the failed read's text and the method;
 ## _lose), and stays lost until a whole state goes up (upload_state,
 ## load). While it is, apply, run_substeps, readback, run_stage,
-## run_jacobi, run_boundary_stage, set_obstacles, live_count and the
-## three reads that take the driver's words (read_verdict, substeps_run,
-## substeps_skipped) record nothing and read nothing and return the
-## neutral value, each with one error line since the loss (_refuses_lost:
-## a lost solver is asked every frame, and the lines behind a method's
-## first would say nothing new); what the CPU held of the device, the
-## readback held and the apply's rest, is dropped at the loss.
-## download_state, state_hash, save and driver_words still read and take
+## run_jacobi, run_boundary_stage, set_obstacles, live_count, state_hash,
+## save and the three reads that take the driver's words (read_verdict,
+## substeps_run, substeps_skipped) record nothing and read nothing and
+## return the neutral value, each with one error line since the loss
+## (_refuses_lost: a lost solver is asked every frame, and the lines
+## behind a method's first would say nothing new); what the CPU held of
+## the device, the readback held and the apply's rest, is dropped at the
+## loss. A lost solver saves nothing and hashes nothing (rulings R153 (2)
+## and R154 (3)): its state is not persisted as if it were whole (what a
+## save made then lacks stands in the readback buffer alone, the flows
+## of the tick whose read failed), and a save's read of that buffer's
+## header ended the frame's wait for the lost build. What it still
+## allows: lost, unusable and table_fault, which touch nothing; an
+## upload and a load, which end the loss; cleanup; and the parity
+## harness's download_state and driver_words, which read and take
 ## nothing into the solver: they say what the device holds once it
 ## answers again, each read believed by its own word, and a load goes
-## through them. The tick does not run on a lost solver and changes
+## through the first. None of them reads the readback buffer or stamps
+## its header, and none but an upload, which ends the wait with the loss,
+## moves the word the frame awaits: a read stages nothing (ruling R154
+## (1): its word is stamped by a dispatch of the frame's own), so
+## whatever a lost solver is asked, the device is left as the failed
+## read left it. The tick does not run on a lost solver and changes
 ## nothing (CellTick.run_tick). A retry is not built: the build of a
 ## readback whose read failed stays awaited by the frame, so a read of
 ## the buffer once the device is back would tell it from one that never
 ## ran (the record: the readback built behind a failed wait was whole in
 ## its buffer), but nothing here reads it late.
+##
+## No write behind a wait that gave up (ruling R154 (2); LiquidGpuFrame's
+## header has the mechanism). The engine keeps a write's bytes on a
+## staging block until the device copies them, and reuses the block from
+## its first byte once a wait returns, given up or not: a write staged
+## behind a wait that gave up lies on the bytes of a write the device has
+## yet to take. The frame takes a wait of half a second or more as in
+## doubt and then asks a proof, stamped reads that stage nothing, before
+## it stages anything. Every method here that writes asks it once,
+## behind the gate's wait and before its first write (_proved: apply,
+## run_boundary_stage, set_obstacles and the fault's clearing in
+## _take_driver_words; the slow road's write-back through the frame's
+## door for a state written back, LiquidGpuFrame.write_state), and no
+## wait stands between that and the method's writes; an apply's later
+## batch of edits, written behind a submit of its own, asks again
+## (LiquidGpuApply). A proof that fails stages nothing, is one error
+## line and loses the solver in that method. The one write that asks no
+## proof is an upload's (upload_state, and a load's, which is one): it
+## is the road out of a loss, and it rewrites every word a write still
+## waiting for the device could have left spoiled. By the buffers the
+## CPU writes: the state's arrays (the particles, the lists, the mask
+## and the rest: the slow road's write-back, set_obstacles' mask, an
+## upload before) and the scalars (an apply's event) go up whole; the
+## driver's first four words (the wake, the fault's clearing) are the
+## upload's own four; the count's word of the readback buffer (an
+## apply's not-taken word, a load's count) is written again, as the CPU
+## last wrote it, when a write to it is not known taken (_count_word;
+## LiquidGpuFrame.waits_on); and the edits' and the spawns' buffers are
+## written by every apply before a stage of it reads them, as far as
+## that stage reads. What the list does not cover is an upload staged
+## while an earlier upload still waits: an upload asks no proof, so its
+## bytes can lie on those of one the device has yet to take. The device
+## then takes the earlier one as the later one's bytes, and what was
+## recorded between the two (a call of substeps writes nothing and asks
+## no proof) runs on those words, which no range check has seen as a
+## state, before the later upload replaces them. No road under src leads
+## there: an upload is setup's, on a device just made, or a load's, and a
+## load reads the whole state back first, each read by its own word,
+## which the device can only answer once it has taken what was staged to
+## those buffers. A bare upload_state behind a device that is out is a
+## harness's.
 ##
 ## The readback (design 3 step 1, 6.4, 7.2 and 10.3; rulings R9, R29, R31,
 ## R88 and R108; plan Task 21a). readback() is the twin's
@@ -253,8 +316,8 @@ extends LiquidSolver
 ## entries taken is in the save (R108): save reads the device's word and
 ## load writes it.
 ##
-## The apply (design 3 step 4, 6.4, 7.3; rulings R29, R108 and R120; plan
-## Task 21b). apply(edits, spawns, spigot, tick_index) is the twin's
+## The apply (design 3 step 4, 6.4, 7.3; rulings R29, R108, R120 and R154;
+## plan Task 21b). apply(edits, spawns, spigot, tick_index) is the twin's
 ## (LiquidTwinSolver.apply), array for array: the edits, the compaction,
 ## the spawns, the merge and split, the compaction, the spigot's event,
 ## the tick and the wake. LiquidGpuApply's header sets out what goes up
@@ -323,9 +386,23 @@ var _range_fault := ""
 ## Why the last setup refused its substance table (LiquidTableRange.fault),
 ## "" when it took it and before any setup.
 var _table_fault := ""
+## The readbacks that took the slow road since setup (readbacks_slow).
+var _slow := 0
+## What a read of the device's scalars found out of range (LiquidGpuFrame.
+## out_of_range: more particles or longer lists than the buffers hold),
+## "" when no read found any since a state last went up: while there is
+## one no stage runs.
+var _scalars_fault := ""
+## The word the CPU last wrote at the count's place in the readback
+## buffer's header (LiquidReadbackLayout.RB_SPAWNS_TAKEN): the not-taken
+## word of the last apply dispatched, or the count a load restored; 0
+## after setup, as the buffer is made. An upload writes it again when a
+## write to that word is not known taken (the header's paragraph).
+var _count_word := 0
 ## Why the solver is lost (lost): the method that made the first read
-## the device failed and what the frame said of the read; "" while no
-## read failed since a state last went up.
+## the device failed, or asked the first proof it did not give, and
+## what the frame said of the read; "" while none failed since a state
+## last went up.
 var _lost := ""
 ## The methods that have said, since the loss, that they refuse
 ## (_refuses_lost: one error line a method).
@@ -349,6 +426,9 @@ func setup(width: int, height: int, props: CellProps, run_seed: int) -> void:
 	cleanup()
 	_tick = 0
 	_range_fault = ""
+	_scalars_fault = ""
+	_count_word = 0
+	_slow = 0
 	_lost = ""
 	_refusals = PackedStringArray()
 	_drv = LiquidSubstepDriver.new()
@@ -389,20 +469,29 @@ func lost() -> String:
 	## went up; else why the solver is lost (the header's paragraph): the
 	## method that made the first read the device failed and what the
 	## frame said of it, the buffer, the word chosen for the read and the
-	## word it brought.
+	## word it brought; for a proof the device did not give before a
+	## write, the wait that was in doubt before it too.
 	return _lost
 
 
 func unusable() -> String:
 	## "" when the solver can be used; else why not (the interface's one
 	## answer): its setup refused its substance table, by the fault's
-	## text; or it has no device; or it is lost, by the loss's text.
+	## text; or it has no device; or it is lost, by the loss's text; or
+	## the state it holds is out of the stages' range, the one uploaded
+	## (range_fault) or the device's own as its scalars were read back
+	## (the header's paragraph on the range): no stage runs on it and no
+	## readback is built of it.
 	if _table_fault != "":
 		return "the solver is not set up: its substance table was refused: " + _table_fault
 	if not _frame.available():
 		return "the solver has no device"
 	if _lost != "":
 		return "the solver is lost: " + _lost
+	if _range_fault != "":
+		return "the state uploaded is out of the stages' range: " + _range_fault
+	if _scalars_fault != "":
+		return "the device's state is out of the stages' range: " + _scalars_fault
 	return ""
 
 
@@ -445,6 +534,15 @@ func upload_state(s: LiquidState, asleep: bool = false, woken: bool = false) -> 
 	## lost solver is lost no longer (the header's paragraph): a whole
 	## state has gone up, every word the solver holds of the device is the
 	## upload's, and the frame awaits no build of the state it replaced.
+	## An upload is the one write that asks no proof (the header: no write
+	## behind a wait that gave up): its writes go through the frame's door
+	## for it (write_state_over, write_over), and it leaves no word a
+	## waiting write could have spoiled: the state's arrays and the
+	## scalars whole, the driver's first four words, and the count's word
+	## of the readback buffer, as the CPU last wrote it, when a write to
+	## it is not known taken. A fault the device's scalars were read with
+	## (the header's paragraph on the range) ends with the state it was
+	## of.
 	if _not_set_up("upload_state"):
 		return
 	var refusal := _frame.upload_refusal(s)
@@ -452,9 +550,13 @@ func upload_state(s: LiquidState, asleep: bool = false, woken: bool = false) -> 
 		push_error("LiquidGpuSolver.upload_state: " + refusal)
 		return
 	_range_fault = LiquidStateRange.fault(s)
-	_frame.write_state(s)
+	_scalars_fault = ""
+	var count_waits := _frame.waits_on(LiquidGpuFrame.READBACK)
+	_frame.write_state_over(s)
 	_drv.take_state(s, asleep, woken)
-	_frame.write(LiquidGpuFrame.DRIVER, _drv.upload_words())
+	_frame.write_over(LiquidGpuFrame.DRIVER, _drv.upload_words())
+	if count_waits:
+		_frame.write_over(LiquidGpuFrame.READBACK, PackedInt32Array([_count_word]), LiquidReadbackLayout.RB_SPAWNS_TAKEN)
 	_mask = s.obstacle.duplicate()
 	_hold.uploaded()
 	_apply.replaced()
@@ -490,13 +592,18 @@ func set_obstacles(mask: PackedInt32Array) -> void:
 	## writes nothing). The comparison is with the solver's own copy of
 	## the mask it last uploaded: nothing is read back. A mask that is not
 	## cell_count long is an error and nothing is written; a lost solver
-	## writes nothing.
+	## writes nothing; and behind a wait in doubt the proof is asked
+	## before the mask is written (_proved): when the device does not give
+	## it the solver is lost, nothing is written and the mask the solver
+	## holds stays the device's.
 	if _not_set_up("set_obstacles") or _refuses_lost("set_obstacles"):
 		return
 	if mask.size() != _frame.grid_cells():
 		push_error("LiquidGpuSolver.set_obstacles: the mask holds %d cells, the grid %d" % [mask.size(), _frame.grid_cells()])
 		return
 	if mask == _mask:
+		return
+	if not _proved("set_obstacles"):
 		return
 	_frame.write(LiquidGpuFrame.OBSTACLE, mask)
 	_mask = mask.duplicate()
@@ -507,7 +614,12 @@ func state_hash() -> int:
 	## The fold of P7 over the state read back, by the twin's own code; 0
 	## without a device or when the state cannot be read back (a read the
 	## device fails is an error and loses the solver), and 0 with an error
-	## from a solver whose setup refused its table.
+	## from a solver whose setup refused its table and from a lost solver
+	## (the header's paragraph: a lost solver hashes nothing and reads
+	## nothing; one line since the loss). The 0 is no hash: a caller that
+	## folds it (CellTick.state_hash) says what its number then is.
+	if _not_set_up("state_hash") or _refuses_lost("state_hash"):
+		return 0
 	var s := _download("state_hash")
 	if s == null:
 		return 0
@@ -522,7 +634,12 @@ func save() -> Dictionary:
 	## reads it); empty without a device or when the state or the word
 	## cannot be read back (a read the device fails is an error and loses
 	## the solver), and empty with an error from a solver whose setup
-	## refused its table.
+	## refused its table and from a lost solver (rulings R153 (2) and
+	## R154 (3); the header's paragraph: a lost solver saves nothing and
+	## reads nothing; one line since the loss). An empty save is no save:
+	## load refuses it.
+	if _not_set_up("save") or _refuses_lost("save"):
+		return {}
 	var s := _download("save")
 	if s == null:
 		return {}
@@ -542,10 +659,19 @@ func load(data: Dictionary) -> void:
 	## to the device's word, and the held readback dropped, as the twin's
 	## load drops its own. A save that holds more particles than the capacity, or
 	## a word a stage indexes by out of its range (LiquidStateRange: a save
-	## is restored to be run), is an error and changes nothing. A no-op
-	## without a device or when the state cannot be read back, and an
-	## error from a solver whose setup refused its table. A lost solver is
-	## loaded like any other, and the upload ends the loss.
+	## is restored to be run), is an error and changes nothing. An empty
+	## save, what a solver that could not save hands out, is an error and
+	## changes nothing. A no-op without a device or when the state cannot
+	## be read back, and an error from a solver whose setup refused its
+	## table. A lost solver is loaded like any other, and the upload ends
+	## the loss: the state is read back first, every read by its own word
+	## and nothing taken, so a load made while the device is still out
+	## fails at its first read and writes nothing.
+	if _not_set_up("load"):
+		return
+	if data.is_empty():
+		push_error("LiquidGpuSolver.load: the save is empty (a solver that could not save handed it out); nothing is loaded")
+		return
 	var s := _download("load")
 	if s == null:
 		return
@@ -561,7 +687,8 @@ func load(data: Dictionary) -> void:
 	_tick = tick
 	var taken: int = data["spawns_taken"]
 	_hold.loaded(taken)
-	_frame.write(LiquidGpuFrame.READBACK, PackedInt32Array([taken]), LiquidReadbackLayout.RB_SPAWNS_TAKEN)
+	_count_word = taken
+	_frame.write_over(LiquidGpuFrame.READBACK, PackedInt32Array([taken]), LiquidReadbackLayout.RB_SPAWNS_TAKEN)
 
 
 func live_count() -> int:
@@ -588,7 +715,7 @@ func range_fault() -> String:
 	## The fault LiquidStateRange found in the state last uploaded, "" when
 	## its words are in range (and before any upload, and without a
 	## device): while it is not "", run_substeps, run_stage and run_jacobi
-	## refuse.
+	## refuse, and unusable() says it.
 	return _range_fault
 
 
@@ -603,8 +730,14 @@ func apply(edits: LiquidEdits, spawns: Array[Dictionary], spigot: Dictionary, ti
 	## since their last read, so a fault a call left is reported and
 	## cleared before anything is recorded; when the device fails that
 	## read the solver is lost and nothing is applied: no word of the
-	## event is written, no tick taken and nothing recorded. A no-op
-	## without a device.
+	## event is written, no tick taken and nothing recorded. And the proof
+	## is asked before the apply's first write (_proved; the header: no
+	## write behind a wait that gave up): when the device does not give
+	## it, the solver is lost and nothing is applied in the same way. An
+	## apply whose later batch of edits is refused the proof behind its
+	## own submit (LiquidGpuApply.run: REFUSED) loses the solver there:
+	## that batch is not written and nothing more of the apply is
+	## recorded. A no-op without a device.
 	if _not_set_up("apply"):
 		return
 	if _refuses_stages("apply"):
@@ -615,8 +748,14 @@ func apply(edits: LiquidEdits, spawns: Array[Dictionary], spigot: Dictionary, ti
 		return
 	if not _drv.asleep_known and _sync("apply").is_empty():
 		return
+	if not _proved("apply"):
+		return
 	_tick = tick_index
-	_apply.run(edits, spawns, spigot, _tick, _drv, _hold)
+	var went := _apply.run(edits, spawns, spigot, _tick, _drv, _hold)
+	if went == LiquidGpuApply.REFUSED:
+		_lose("apply")
+	elif went == LiquidGpuApply.DISPATCHED:
+		_count_word = LiquidReadbackLayout.RB_NOT_TAKEN
 
 
 func run_boundary_stage(stage_name: String, edits: LiquidEdits, spawns: Array[Dictionary]) -> void:
@@ -631,7 +770,9 @@ func run_boundary_stage(stage_name: String, edits: LiquidEdits, spawns: Array[Di
 	## alone, as after an apply (a merge or a split wakes the device), and
 	## the hold and the rest are marked as for a stage alone. A name that
 	## is none of the four, and edits or requests out of range, are errors
-	## and run nothing. A no-op without a device.
+	## and run nothing. The proof is asked before the stage's first write,
+	## as an apply asks it, and a later batch of edits refused it loses
+	## the solver there. A no-op without a device.
 	if _not_set_up("run_boundary_stage"):
 		return
 	if _refuses_stages("run_boundary_stage"):
@@ -640,7 +781,13 @@ func run_boundary_stage(stage_name: String, edits: LiquidEdits, spawns: Array[Di
 	if fault != "":
 		push_error("LiquidGpuSolver.run_boundary_stage: %s; nothing is run" % fault)
 		return
-	if not _apply.run_stage(stage_name, edits, spawns, _tick, _drv):
+	if not _proved("run_boundary_stage"):
+		return
+	var went := _apply.run_stage(stage_name, edits, spawns, _tick, _drv)
+	if went == LiquidGpuApply.REFUSED:
+		_lose("run_boundary_stage")
+		return
+	if went == LiquidGpuApply.SKIPPED:
 		push_error("LiquidGpuSolver.run_boundary_stage: `%s` is no stage of the apply" % stage_name)
 		return
 	_hold.recorded()
@@ -799,26 +946,44 @@ func _refuses_lost(method: String) -> bool:
 func _refuses_stages(method: String) -> bool:
 	## Whether no stage may run: the solver is lost (_refuses_lost), or the
 	## state last uploaded has a word a stage indexes by out of range
-	## (range_fault). The refusal is an error that names the method and
+	## (range_fault), or the device's scalars were read back out of range
+	## (_scalars_fault). The refusal is an error that names the method and
 	## the loss or the fault.
 	if _refuses_lost(method):
 		return true
-	if _range_fault == "":
-		return false
-	push_error("LiquidGpuSolver.%s: the state uploaded is out of the stages' range (%s); no stage runs on it" % [method, _range_fault])
-	return true
+	if _range_fault != "":
+		push_error("LiquidGpuSolver.%s: the state uploaded is out of the stages' range (%s); no stage runs on it" % [method, _range_fault])
+		return true
+	if _scalars_fault != "":
+		push_error("LiquidGpuSolver.%s: the device's state is out of the stages' range (%s); no stage runs on it" % [method, _scalars_fault])
+		return true
+	return false
 
 
 func _lose(method: String) -> void:
-	## A read of the device failed in `method` (the frame has said so, in
-	## the one error line of the loss): the solver is lost from here on
-	## (the header's paragraph). The first loss's text is kept until a
-	## state goes up; the readback held and the apply's rest are dropped
-	## with what the CPU knew of the device.
+	## A read of the device failed in `method`, or the device did not give
+	## the proof a write of `method` asked (the frame has said so, in the
+	## one error line of the loss): the solver is lost from here on (the
+	## header's paragraph). The first loss's text is kept until a state
+	## goes up; the readback held and the apply's rest are dropped with
+	## what the CPU knew of the device.
 	if _lost == "":
 		_lost = "in %s, %s" % [method, _frame.failed_read()]
 	_hold.lost()
 	_apply.rest.lost()
+
+
+func _proved(method: String) -> bool:
+	## Whether `method` may write to the device (LiquidGpuFrame.proved;
+	## the header: no write behind a wait that gave up), asked behind the
+	## gate's wait and before the method's first write: true while no
+	## wait is in doubt, and when the device gives the proof. A proof it
+	## does not give is the frame's one error line and loses the solver
+	## in `method`: nothing is staged.
+	if _frame.proved(method):
+		return true
+	_lose(method)
+	return false
 
 
 func _read(buffer_name: String, words: int, method: String) -> PackedInt32Array:
@@ -840,7 +1005,10 @@ func _download(method: String) -> LiquidState:
 	## solver the state alone, with nothing taken. A read the device fails
 	## loses the solver and hands out no state; scalars that name more
 	## particles than the pool holds are the frame's error and no state,
-	## and no loss: that read was the device's.
+	## and no loss: that read was the device's. What it said is kept
+	## (_scalars_fault; the header's paragraph on the range): no stage runs
+	## on such a device and the solver cannot be used until a state goes
+	## up.
 	if _not_set_up(method):
 		return null
 	if _lost == "" and _sync(method).is_empty():
@@ -849,6 +1017,8 @@ func _download(method: String) -> LiquidState:
 	if s == null:
 		if _frame.failed_read() != "":
 			_lose(method)
+		elif _frame.out_of_range() != "":
+			_scalars_fault = _frame.out_of_range()
 		return null
 	if _lost == "":
 		_take_scalars(LiquidGpuFrame.scalar_words(s))
@@ -882,7 +1052,10 @@ func readback() -> BridgeReadback:
 	## when the device fails a read, which loses the solver (the header's
 	## paragraph): nothing is taken from a read that failed, no count, no
 	## verdict, no wake, no fault and no readback to hold, and the slow
-	## road writes nothing back behind one. The build behind a failed read
+	## road writes nothing back behind one; and null, with the solver
+	## lost, when the device does not give the proof the fault's clearing
+	## or the slow road's write-back asks behind a wait in doubt. The
+	## build behind a failed read
 	## may have run all the same: the escaped and the spigot sums were
 	## then cleared by the invocations that copied them, which is the
 	## price of taking no second wait, and the tick's flows stand in the
@@ -905,7 +1078,8 @@ func readback() -> BridgeReadback:
 		_lose("readback")
 		return null
 	var words := LiquidReadbackLayout.driver_words(bytes)
-	var faulted := _take_driver_words(words, "readback")
+	var apply_ran := LiquidReadbackLayout.word(bytes, LiquidReadbackLayout.RB_SPAWNS_TAKEN) != LiquidReadbackLayout.RB_NOT_TAKEN
+	var faulted := _take_driver_words(words, "readback", apply_ran)
 	if _lost != "":
 		return null
 	var run := LiquidSubstepDriver.substeps_run(words)
@@ -1011,6 +1185,16 @@ func readbacks_run() -> int:
 	return _hold.built
 
 
+func readbacks_slow() -> int:
+	## The readbacks since setup that the buffer did not hold whole and
+	## that took the slow road (_readback_slowly: the state read back,
+	## the merge run on the CPU, the state written back), whether or not
+	## one was handed out at its end. A read of a whole state is what such
+	## a readback costs, so the count is what a scene pins at 0 (rulings
+	## R153 (7) and R154 (7)). Counted on the CPU. 0 without a device.
+	return _slow
+
+
 func layer_bytes() -> PackedByteArray:
 	## Not built (plan Task 23): the base's error with a device, empty
 	## without one.
@@ -1030,6 +1214,9 @@ func cleanup() -> void:
 	_hold = LiquidReadbackHold.new()
 	_apply = LiquidGpuApply.new()
 	_range_fault = ""
+	_scalars_fault = ""
+	_count_word = 0
+	_slow = 0
 	_lost = ""
 	_refusals = PackedStringArray()
 
@@ -1049,30 +1236,37 @@ func _sync(method: String) -> PackedInt32Array:
 	## for its own, which is what the fault says they were not, and clears
 	## the fault on the device, so that the next call runs. Returns the
 	## words; empty when the device fails the read of them or, behind a
-	## fault, the read of the scalars: the solver is then lost and has
-	## taken nothing from the read that failed.
+	## fault, the read of the scalars, or does not give the proof the
+	## fault's clearing asks: the solver is then lost and has taken
+	## nothing from the read that failed.
 	var words := _read(LiquidGpuFrame.DRIVER, LiquidSubstepDriver.WORDS, method)
 	if words.is_empty():
 		return words
-	_take_driver_words(words, method)
+	_take_driver_words(words, method, false)
 	return PackedInt32Array() if _lost != "" else words
 
 
-func _take_driver_words(words: PackedInt32Array, method: String) -> bool:
+func _take_driver_words(words: PackedInt32Array, method: String, apply_ran: bool) -> bool:
 	## Makes the driver's eight words, as a read the frame believed brought
 	## them (_sync's own read, or the readback buffer's header), what the
 	## solver knows: the verdict and the wake (LiquidSubstepDriver.
 	## take_words), and whether the pool rests on the last apply's fixed
 	## point (LiquidApplyRest.words_read). A fault among them is an error
 	## that says what was halted and by which figures (LiquidSubstepDriver.
-	## halted_line: the first opening check recorded since the fault word
-	## was last clear, or the substeps for a fault a turn made); the solver
-	## then takes the device's live count and spigot's words for its own
-	## and clears the fault on the device. When the device fails the read
-	## of the scalars that brings that count, the solver is lost (_lose,
-	## for `method`): the fault is reported without the device's count,
-	## the solver's copies stay as they are and the fault is not cleared
-	## on the device. Returns whether there was a fault.
+	## halted_line, with the opening check that failed: failed_check, the
+	## first of the span whose count is under the device's; `apply_ran`
+	## says that the read also brought the count the last apply's spawn
+	## stage stored, which only the readback's header does, so that the
+	## apply's own check is known to have passed; the substeps for a fault
+	## a turn made); the solver then takes the device's live count and
+	## spigot's words for its own and clears the fault on the device. When
+	## the device fails the read of the scalars that brings that count,
+	## the solver is lost (_lose, for `method`): the fault is reported
+	## without the device's count, the solver's copies stay as they are
+	## and the fault is not cleared on the device. And when the device
+	## does not give the proof the clearing asks behind a wait in doubt
+	## (_proved), the solver is lost with the fault reported and not
+	## cleared: nothing is written. Returns whether there was a fault.
 	var counted := _drv.live
 	var counted_is_cover := _drv.live_is_cover
 	var fault := _drv.take_words(words)
@@ -1083,10 +1277,14 @@ func _take_driver_words(words: PackedInt32Array, method: String) -> bool:
 	var bits := words[LiquidSubstepDriver.D_FAULT]
 	var scalars := _read(LiquidGpuFrame.SCALARS_BUFFER, LiquidGpuFrame.SCALAR_WORDS, method)
 	if scalars.is_empty():
-		push_error(LiquidSubstepDriver.halted_line(bits, _drv.opened, _drv.opened_live, counted, counted_is_cover, -1))
+		var first := _drv.failed_check(-1, false)
+		push_error(LiquidSubstepDriver.halted_line(bits, first[0], first[1], counted, counted_is_cover, -1))
 		return true
 	_take_scalars(scalars)
-	push_error(LiquidSubstepDriver.halted_line(bits, _drv.opened, _drv.opened_live, counted, counted_is_cover, _drv.live))
+	var failed := _drv.failed_check(_drv.live, apply_ran)
+	push_error(LiquidSubstepDriver.halted_line(bits, failed[0], failed[1], counted, counted_is_cover, _drv.live))
+	if not _proved(method):
+		return true
 	_frame.write(LiquidGpuFrame.DRIVER, PackedInt32Array([0, 0]), LiquidSubstepDriver.D_FAULT)
 	_drv.checks_clean()
 	return true
@@ -1133,6 +1331,11 @@ func _readback_slowly(bytes: PackedByteArray, covered: int, faulted: bool) -> Br
 	## read the device fails loses the solver, no merge is run on a state
 	## that was not handed out and nothing is written back (the header's
 	## paragraph: until ruling R140 a state of zeros went back up here).
+	## null too, with the solver lost, when the device does not give the
+	## proof the write-back asks behind a wait in doubt
+	## (LiquidGpuFrame.write_state): nothing is written, the device keeps
+	## the sums the merge copied, and no readback is handed out of them.
+	_slow += 1
 	var live := LiquidReadbackLayout.word(bytes, LiquidReadbackLayout.RB_LIVE)
 	if live > covered and not faulted:
 		push_error("LiquidGpuSolver.readback: the device holds %d particles and the readback's dispatches covered %d; the state is read back, the merge run on the CPU and the solver takes the device's count" % [
@@ -1143,7 +1346,9 @@ func _readback_slowly(bytes: PackedByteArray, covered: int, faulted: bool) -> Br
 	var r := LiqMerge.run(s)
 	r.spawns_taken = LiquidReadbackLayout.spawns_taken(bytes)
 	s.clear_escaped()
-	_frame.write_state(s)
+	if not _frame.write_state(s, "readback"):
+		_lose("readback")
+		return null
 	return r
 
 

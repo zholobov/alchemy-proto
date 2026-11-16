@@ -65,7 +65,12 @@ static func _test_dispatches_and_groups() -> Dictionary:
 	## (a row's entries counted, then written); those four files are
 	## READBACK_FILES, and with the apply's five (plan_apply_rows) they are
 	## BOUNDARY_FILES. Every dispatch but the solve's runs on the set its
-	## file declares. Every stage file is dispatched and nothing else is,
+	## file declares. And one dispatch is the frame's own, of no substep
+	## and no boundary (ruling R154 (1) of 2026-11-15): seal_row, the stamp
+	## of a plain read, part 0 of liq_seal (SEAL_FILE) over one group; no
+	## name of dispatches_of gives it (a stage run alone by a name is
+	## never the stamp), so dispatches_of("liq_seal") is empty. Every stage
+	## file is dispatched and nothing else is,
 	## every part is one the solver has a push block for (under PARTS),
 	## and only a file of EXCHANGED is dispatched on an exchanged set.
 	## groups_of: the nodes of a 16x12 grid are 17 by 13, two groups of 16
@@ -107,7 +112,7 @@ static func _test_dispatches_and_groups() -> Dictionary:
 		"liq_advect": [["liq_advect", 0, particles, declared]], "liq_surface": [["liq_surface", 0, particles, declared]],
 		"liq_spigot": [["liq_spigot", 0, one, declared]], "liq_open": [["liq_turn", 0, one, declared]],
 		"liq_turn": [["liq_turn", 1, one, declared]],
-		"liq_no_such_stage": [], "": [],
+		"liq_no_such_stage": [], "": [], "liq_seal": [],
 	}
 	# The apply's four stages: no row is held here (the expected rows are the plan's own, a thing compared with itself; plan_apply_rows
 	# holds them by hand). The loop below takes their files for the list of the files dispatched and checks their parts.
@@ -140,6 +145,10 @@ static func _test_dispatches_and_groups() -> Dictionary:
 		var part: int = row[1]
 		if part < 0 or part >= LiquidDispatchPlan.PARTS:
 			wrong.append("the readback: part %d is not one of the solver's %d push blocks" % [part, LiquidDispatchPlan.PARTS])
+	var seal := LiquidDispatchPlan.seal_row()
+	if seal != ["liq_seal", 0, one, declared] or LiquidDispatchPlan.SEAL_FILE != "liq_seal":
+		wrong.append("the stamp's row: %s of the file %s" % [str(seal), LiquidDispatchPlan.SEAL_FILE])
+	files[seal[0]] = true
 	var boundary_files := PackedStringArray(boundary.keys())
 	boundary_files.sort()
 	var listed_boundary := PackedStringArray(LiquidDispatchPlan.READBACK_FILES)
@@ -170,7 +179,7 @@ static func _test_dispatches_and_groups() -> Dictionary:
 	var ok := (LiquidDispatchPlan.SUBSTEP_STAGES == expected_stages and wrong.is_empty() and dispatched == listed and listed.size() > 0
 		and groups == expected_groups and passes == LiqExtrapolate.PASSES and LiqExtrapolate.PASSES == 2
 		and [LiquidDispatchPlan.SPIGOT, LiquidDispatchPlan.OPEN, LiquidDispatchPlan.TURN] == ["liq_spigot", "liq_open", "liq_turn"])
-	var msg := "expected the substep's stages %s, the dispatches of the twenty-five names as written (the driver's three named liq_spigot, liq_open and liq_turn), the files of the apply's four stages among the files dispatched (their rows are plan_apply_rows' to hold), the readback's eight dispatches over its four files, every stage file dispatched and no other (%s), as many dispatches of the extrapolation as the twin's PASSES = 2, and the groups %s; got the stages %s, wrong %s, dispatched %s, %d passes for the twin's %d, groups %s" % [
+	var msg := "expected the substep's stages %s, the dispatches of the twenty-six names as written (the driver's three named liq_spigot, liq_open and liq_turn; none for liq_seal), the files of the apply's four stages among the files dispatched (their rows are plan_apply_rows' to hold), the readback's eight dispatches over its four files, the stamp's one row [liq_seal, 0, one group, the declared set], every stage file dispatched and no other (%s), as many dispatches of the extrapolation as the twin's PASSES = 2, and the groups %s; got the stages %s, wrong %s, dispatched %s, %d passes for the twin's %d, groups %s" % [
 		str(expected_stages), str(listed), str(expected_groups), str(LiquidDispatchPlan.SUBSTEP_STAGES), str(wrong), str(dispatched), passes,
 		LiqExtrapolate.PASSES, str(groups)]
 	return H.result("plan_dispatches_and_groups", ok, msg)

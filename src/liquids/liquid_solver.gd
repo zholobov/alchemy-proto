@@ -54,11 +54,14 @@ func lost() -> String:
 func unusable() -> String:
 	## "" when the solver can be used; else why not, in words: it was not
 	## set up (its substance table was refused at setup, by the fault's
-	## text: table_fault; or it has no device), or it is lost (lost). The
-	## one answer to "can this solver be used": the tick asks it before it
-	## takes the readback, and a tick whose solver cannot be used does not
-	## run and says why by these words (CellTick.run_tick); each solver's
-	## own refusals are worded by it.
+	## text: table_fault; or it has no device), or it is lost (lost), or
+	## the state it holds is out of the range its stages index by (the GPU
+	## solver's: a state uploaded so, or one its device's own scalars name;
+	## ruling R154 (5) of 2026-11-15). The one answer to "can this solver
+	## be used": the tick asks it before it takes the readback and again
+	## behind a readback that was not handed out, and a tick whose solver
+	## cannot be used does not run and says why by these words
+	## (CellTick.run_tick); each solver's own refusals are worded by it.
 	push_error("LiquidSolver.unusable: not implemented")
 	return ""
 
@@ -94,19 +97,29 @@ func readback() -> BridgeReadback:
 
 func state_hash() -> int:
 	## The replay signature of P7: the particle buffer, the pressure and
-	## the spigot state folded by FixedMath.fnv1a64.
+	## the spigot state folded by FixedMath.fnv1a64. 0, which is no hash,
+	## from a solver that cannot be read: one that is lost or was refused
+	## its table (with an error line), one with no device (in silence).
 	push_error("LiquidSolver.state_hash: not implemented")
 	return 0
 
 
 func save() -> Dictionary:
-	## The save of P6: integer arrays and ints alone.
+	## The save of P6: integer arrays and ints alone. Empty, which is no
+	## save, from a solver that cannot be read: one that is lost (rulings
+	## R153 (2) and R154 (3): its state is not persisted as if it were
+	## whole) or was refused its table, each with an error line, and one
+	## with no device, in silence. A caller that persists a save asks
+	## unusable() first and writes nothing for an empty one.
 	push_error("LiquidSolver.save: not implemented")
 	return {}
 
 
 func load(_data: Dictionary) -> void:
-	## Restores a save (P6) and marks the solver awake.
+	## Restores a save (P6) and marks the solver awake. A load is the road
+	## out of a loss: a lost solver takes one, and it ends the loss. An
+	## empty save, what a solver that could not save hands out, is refused
+	## with an error by the GPU solver and loads nothing.
 	push_error("LiquidSolver.load: not implemented")
 
 

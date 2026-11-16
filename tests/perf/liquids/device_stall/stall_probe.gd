@@ -7,13 +7,13 @@ extends SceneTree
 ## seconds, for every process on the machine. It quits 0 whatever it
 ## finds: what it prints is a record (tests/perf/liquids/REPORT.md, the
 ## section "A device that fails a wait"), not a verdict.
-## Usage (a window opens; about half a minute):
+## Usage (a window opens; about three quarters of a minute):
 ##   godot --path . --script tests/perf/liquids/device_stall/stall_probe.gd
 ##   godot --path . --rendering-driver vulkan --script tests/perf/liquids/device_stall/stall_probe.gd
-## With `-- --only=raw` or `-- --only=tick` one of the two parts runs;
-## with `-- --refused` a third part runs behind them (below: it breaks
-## the device's own rule on purpose). Headless there is no device and
-## the probe prints one SKIP line.
+## With `-- --only=raw`, `-- --only=tick` or `-- --only=waiting` one of
+## the parts 1, 2 and 4 runs; with `-- --refused` part 3 runs behind the
+## first two (below: it breaks the device's own rule on purpose).
+## Headless there is no device and the probe prints one SKIP line.
 ##
 ## The stall (_record_spin). A stage of the probe's own (SPIN_STAGE), one
 ## invocation that walks a count of steps of an integer chain it cannot
@@ -50,6 +50,10 @@ extends SceneTree
 ##     make of them): the size, and whether the bytes are all zeros, the
 ##     words the buffer held before the stalled submit (what a read made
 ##     before it brought), the words it holds after it, or a part of each;
+##   - the scalars read through the frame (LiquidGpuFrame.read: the
+##     frame's own plain read, with the word chosen for it), still while
+##     the device is out: whether the frame believes it, and what it
+##     says of it when it does not (failed_read);
 ##   - a buffer_update of a word of the probe's own buffer;
 ##   - reads of the probe's own words until they are the stall's last
 ##     (the device is back), then a submit and a wait of nothing, the four
@@ -69,9 +73,9 @@ extends SceneTree
 ## behind a failed wait is still there to be read late), whether the
 ## frame believes a read of it made now (LiquidGpuFrame.read_bytes: the
 ## word of the build is awaited until a read brings it; when the tick
-## ran and took its readback no build is awaited, and the frame writes a
-## word of its own to the header for the read, the one word by which the
-## bytes then differ from the device's), and the device's state against
+## ran and took its readback no build is awaited, and a dispatch of the
+## frame's own stamps a word in the header for the read, the one word by
+## which the bytes then differ from the device's), and the device's state against
 ## the twin's, after the readback alone and after the whole tick. Until
 ## ruling R140 the solver believed what it read: this part's first
 ## record (REPORT.md) is a world whose water went from 2_621_440 quanta
@@ -86,10 +90,58 @@ extends SceneTree
 ## read that is not zeros. The part makes it on purpose: a read of the
 ## readback buffer's first words, a submit with no wait, then a word
 ## written to the probe's own buffer and that buffer read, as the frame
-## reads (the word first, then the read through it); printed, what the
-## read brought beside the words of the read before and the buffer's
-## own, what the engine logged, and what the frame's check says of it
-## (LiquidGpuFrame.seal_fault with the word written).
+## read until ruling R154 (the word written first, then the read through
+## it; the frame's word is now stamped by a dispatch, and the part keeps
+## the write: what it records is the driver's answer to a read it
+## refuses); printed, what the read brought beside the words of the read
+## before and the buffer's own, what the engine logged, and what the
+## frame's check says of it (LiquidGpuFrame.seal_fault with the word
+## written).
+##
+## Part 4, a write that waits (_waiting; ruling R154 of 2026-11-15; the
+## source review of the safety item's part 2, its Important 1). The engine
+## keeps the bytes of a write on a staging block until the device copies
+## them, and takes a wait that gave up for a frame that ended: the next
+## write staged then lies on the block's first bytes again. Three stalls,
+## each on a device of its own:
+##   a. the device alone (_waiting_raw): the stall's passes on a buffer A
+##      and, behind them in the same submit, a write of A's word 3; the
+##      wait; then a word written to a buffer B that nothing uses, and B
+##      read; the device back: what A's word 3 holds, the word written
+##      for it or the word written for B after the wait gave up;
+##   b. the one write allowed behind what is out, and the reads made
+##      meanwhile (_waiting_upload): on an 8x8 pool a stall that binds
+##      the scalars' buffer, so that the solver's work waits behind it,
+##      submitted by itself; then a state with three particles goes up
+##      (LiquidGpuSolver.upload_state: its writes are staged behind the
+##      wait that gave up, which an upload may); then the solver's plain
+##      read of the driver's words, twice, while the device is out; the
+##      device back: the particle buffer's first words against the words
+##      uploaded, and the device's state against the state uploaded;
+##   c. a write behind a wait that gave up (_waiting_apply): the same
+##      stall submitted by itself, then an apply whose spigot event is
+##      on, and the same two reads: whether the apply staged anything
+##      (the proofs the frame asked, the dispatches recorded), the
+##      solver's word on itself, the event's seven words as the device
+##      holds them against the words the apply would write, and the
+##      device's state against the twin's after the same apply and
+##      before it.
+## Until ruling R154 a plain read wrote the word chosen for it to the
+## buffer before it read (a staged write), and an apply staged its
+## writes whatever the wait before them had said: this part's first
+## record (REPORT.md), taken on the frame as it then was, is a word of a
+## read standing where the upload's first word, and the event's first
+## word, were written. Since the ruling a read's word is stamped by a
+## dispatch and stages nothing, so b's upload arrives as written
+## whatever is read meanwhile; and a write behind a wait of half a
+## second or more asks a proof first, so c's apply, refused it, stages
+## nothing and loses the solver. A write staged in the stall's own
+## submit does not wait on Metal (the part's first two runs: an apply
+## recorded behind a stall that bound the scalars, read only and then
+## as a writer, in one submit, had its event taken at once): what waits
+## is a submit behind a submit. On a driver whose waits do not give up
+## (Vulkan here) the stall is waited out in full: the upload and the
+## apply both go up behind it, each as written.
 
 const L := preload("res://tests/unit/liquid_test_helpers.gd")
 const H := preload("res://tests/unit/cell_test_helpers.gd")
@@ -119,6 +171,28 @@ const SPIN_WORDS := 4
 const T_STEPS := 0
 const T_DONE := 2
 const T_MARK := 3
+## The same spin with a second buffer bound read only and read once, so
+## that the binding is kept: the solver's scalars in part 4, by which a
+## submit of the solver's is held behind the stall's.
+const SPIN_OVER := """#[compute]
+#version 450
+
+layout(local_size_x = 1, local_size_y = 1, local_size_z = 1) in;
+
+layout(set = 0, binding = 0, std430) restrict buffer Turns { int turns[]; };
+layout(set = 0, binding = 1, std430) restrict readonly buffer Other { int other[]; };
+
+void main() {
+    uint n = uint(turns[0]);
+    uint x = uint(turns[1]) + uint(other[1] & 1);
+    for (uint i = 0u; i < n; i++) {
+        x = x * 1664525u + 1013904223u;
+        x ^= x >> 15;
+    }
+    turns[1] = int(x);
+    turns[2] = turns[2] + 1;
+}
+"""
 ## The word the buffer_update writes.
 const MARK := 20261112
 ## The free word of the readback buffer's header that part 1 marks in
@@ -137,13 +211,33 @@ const MOST_STEPS := 1 << 30
 ## passes, so that no pass of the calibration is itself a stall.
 const STEP_FACTOR := 16.0
 const CALIBRATION_ROUNDS := 8
-## The stall of part 1: the wait and four reads, a second each on a driver
-## whose wait gives up after one, and a margin. The stall of part 2: the
-## wait, the readback's read, the driver's words and the scalars, and a
-## margin: long enough that a solver which believes what it reads takes a
-## live count of 0 from the scalars.
-const RAW_STALL_MS := 5800.0
+## The stall of part 1: the wait and five reads (the four taken from the
+## device and the frame's own), a second each on a driver whose wait gives
+## up after one, and a margin. The stall of part 2: the wait, the
+## readback's read, the driver's words and the scalars, and a margin: long
+## enough that a solver which believes what it reads takes a live count of
+## 0 from the scalars. The stalls of part 4: the wait and a read for a;
+## the upload's wait and two reads for b; the wait, the proofs an apply
+## may ask for and two reads for c; and a margin each.
+const RAW_STALL_MS := 6800.0
 const TICK_STALL_MS := 4600.0
+const WAITING_RAW_STALL_MS := 3500.0
+const WAITING_UPLOAD_STALL_MS := 4500.0
+const WAITING_BEHIND_STALL_MS := 6500.0
+## Part 4a's two words: the one written behind the stall and the one
+## written after the wait gave up.
+const WAITING_MARK := 286331153
+const WAITING_LATER := 7001
+## Part 4b's particles: three of water in one open cell of the 8x8 pool.
+const WAITING_CELL := 10
+const WAITING_PARTICLES := 3
+## Part 4c's spigot event, on, at a place and a rate of its own: the
+## seven words an apply writes to the device's scalars, from the scalars'
+## word LiquidGpuFrame.SCALARS.size() on.
+const WAITING_X_Q := 100_000
+const WAITING_Y_Q := 100_000
+const WAITING_VEL_Y_Q := 1000
+const WAITING_RATE_Q := 4096
 ## The ticks the scene is run before the device takes it over.
 const START_TICKS := 5
 ## The reads of the probe's own words while it waits for the device, at
@@ -152,7 +246,9 @@ const POLLS := 40
 const FRAME_MEMBER := "_frame"
 const DEVICE_MEMBER := "_rd"
 const BUFFERS_MEMBER := "_buf"
-## The word part 3 writes before its read, as the frame chooses one.
+## The word part 3 writes before its read: the probe's own, any word the
+## buffer does not hold (the frame's own words are the spread row's,
+## LiquidGpuFrame.nonce_after).
 const REFUSED_WORD := 7777
 ## The bytes part 3 reads of the readback buffer first.
 const REFUSED_FIRST_BYTES := 64
@@ -222,6 +318,8 @@ func _run() -> void:
 			_tick(t, g, gpu)
 		if OS.get_cmdline_user_args().has("--refused"):
 			_refused(frame)
+		if only == "" or only == "waiting":
+			_waiting()
 	if not _spin.is_empty():
 		LiquidParity.free_text_stage(_rd, _spin)
 	gpu.cleanup()
@@ -423,6 +521,11 @@ func _raw(t: CellTick, g: CellTick, gpu: LiquidGpuSolver, frame: LiquidGpuFrame)
 	var during := _device_reads(sizes)
 	from = _counter.count()
 	var began := _ms()
+	var through := frame.read(LiquidGpuFrame.SCALARS_BUFFER, LiquidGpuFrame.SCALAR_WORDS)
+	print("  %8.0f ms  the scalars read through the frame (LiquidGpuFrame.read, its own plain read): returned after %.0f ms with %d word(s): %s; failed_read() `%s`; %s" % [
+		began, _ms() - began, through.size(), "BELIEVED" if through.size() == LiquidGpuFrame.SCALAR_WORDS else "refused", frame.failed_read(), _said(from)])
+	from = _counter.count()
+	began = _ms()
 	var buffers: Array[RID] = _spin["buffers"]
 	var err := _rd.buffer_update(buffers[0], T_MARK * 4, 4, PackedInt32Array([MARK]).to_byte_array())
 	print("  %8.0f ms  buffer_update of one word of the probe's own buffer: returned %s after %.0f ms; %s" % [began, error_string(err), _ms() - began, _said(from)])
@@ -449,6 +552,10 @@ func _raw(t: CellTick, g: CellTick, gpu: LiquidGpuSolver, frame: LiquidGpuFrame)
 		print("  `%s`: the read behind the failed wait: %s; the device back: %s; the two reads then are %s" % [buffer_name,
 			_kind(held_during, held_before, held_after), _kind(held_after, held_before, held_after),
 			"equal" if held_after == held_again else "DIFFERENT"])
+	if through.size() == LiquidGpuFrame.SCALAR_WORDS:
+		var scalars_after: PackedByteArray = after[LiquidGpuFrame.SCALARS_BUFFER]
+		var scalars_before: PackedByteArray = before[LiquidGpuFrame.SCALARS_BUFFER]
+		print("  the scalars the frame believed behind the failed wait: %s" % _kind(through.to_byte_array(), scalars_before, scalars_after))
 	var marked: PackedByteArray = after[LiquidGpuFrame.READBACK]
 	print("  the readback buffer's mark, the device back: its word %d reads %d (%s)" % [READBACK_MARK_WORD, marked.decode_s32(READBACK_MARK_WORD * 4),
 		"the mark took" if marked.decode_s32(READBACK_MARK_WORD * 4) == READBACK_MARK else "THE MARK DID NOT TAKE"])
@@ -518,7 +625,7 @@ func _tick(t: CellTick, g: CellTick, gpu: LiquidGpuSolver) -> void:
 		var but_seal := again.duplicate()
 		but_seal.encode_s32(LiquidReadbackLayout.RB_NONCE * 4, bytes.decode_s32(LiquidReadbackLayout.RB_NONCE * 4))
 		if but_seal == bytes:
-			held = "the device's own but for the seal's word, which the frame wrote for this read (no build is awaited: the tick took its readback)"
+			held = "the device's own but for the seal's word, which the frame's own dispatch stamped for this read (no build is awaited: the tick took its readback)"
 	print("  the same buffer read through the frame (LiquidGpuFrame.read_bytes): %d bytes believed, %s; %s" % [again.size(), held, _said(from)])
 	var state := gpu.download_state()
 	print("  the device's state against the twin's after the readback alone (nothing written back, no apply): %s" % LiquidParity.compare(alone.state, state))
@@ -556,3 +663,317 @@ func _refused(frame: LiquidGpuFrame) -> void:
 	print("  the frame's check of that read (seal_fault, the word %d chosen): %s" % [REFUSED_WORD, "believed" if fault == "" else "REFUSED: " + fault])
 	from = _counter.count()
 	print("  the wait taken, the buffer read again: %s; %s" % [str(_spin_words()), _said(from)])
+
+
+func _buffer_of(rd: RenderingDevice, words: int) -> RID:
+	## A storage buffer of `words` int32 words on rd, all zero.
+	var zeros := PackedByteArray()
+	zeros.resize(words * 4)
+	zeros.fill(0)
+	return rd.storage_buffer_create(zeros.size(), zeros)
+
+
+func _stage_over(rd: RenderingDevice, stage_name: String, text: String, buffers: Array[RID]) -> Dictionary:
+	## A stage compiled from its text on rd with the buffers given bound
+	## at the bindings of set 0 in their order: {"shader", "pipeline",
+	## "uniform_set"}; {} when the text does not compile.
+	var shader := LiquidShaders.compile_stage(rd, stage_name, text)
+	if not shader.is_valid():
+		return {}
+	var uniforms: Array[RDUniform] = []
+	for binding in range(buffers.size()):
+		var uniform := RDUniform.new()
+		uniform.uniform_type = RenderingDevice.UNIFORM_TYPE_STORAGE_BUFFER
+		uniform.binding = binding
+		uniform.add_id(buffers[binding])
+		uniforms.append(uniform)
+	return {"shader": shader, "pipeline": rd.compute_pipeline_create(shader), "uniform_set": rd.uniform_set_create(uniforms, shader, 0)}
+
+
+func _free_stage(rd: RenderingDevice, stage: Dictionary) -> void:
+	## Frees what _stage_over made.
+	rd.free_rid(stage["uniform_set"])
+	rd.free_rid(stage["pipeline"])
+	rd.free_rid(stage["shader"])
+
+
+func _record_passes(rd: RenderingDevice, stage: Dictionary, passes: int) -> void:
+	## Records `passes` dispatches of one group of the stage on rd, a
+	## compute list each; the next submit sends them.
+	for _n in range(passes):
+		var list := rd.compute_list_begin()
+		rd.compute_list_bind_compute_pipeline(list, stage["pipeline"])
+		rd.compute_list_bind_uniform_set(list, stage["uniform_set"], 0)
+		rd.compute_list_dispatch(list, 1, 1, 1)
+		rd.compute_list_end()
+
+
+func _words_of(rd: RenderingDevice, buffer: RID, words: int) -> PackedInt32Array:
+	## The buffer's first `words` words as rd hands them.
+	return rd.buffer_get_data(buffer, 0, words * 4).to_int32_array()
+
+
+func _put(rd: RenderingDevice, buffer: RID, at: int, values: PackedInt32Array) -> Error:
+	## Writes the words to the buffer from its word `at` on (a
+	## buffer_update: the engine stages the bytes).
+	return rd.buffer_update(buffer, at * 4, values.size() * 4, values.to_byte_array())
+
+
+func _calibrate_on(rd: RenderingDevice, stage: Dictionary, own: RID) -> Array:
+	## Brings one pass of the stage, whose steps are the first word of its
+	## own buffer `own`, to about PASS_MS on rd, as _calibrate does: [the
+	## steps, the milliseconds of a pass, the passes run]; the steps are 0
+	## when no two passes in a row lay between the bounds.
+	var steps := FIRST_STEPS
+	var good := 0
+	var ran := 0
+	var pass_ms := 0.0
+	for attempt in range(CALIBRATION_ROUNDS):
+		_put(rd, own, T_STEPS, PackedInt32Array([steps]))
+		_record_passes(rd, stage, 1)
+		var began := Time.get_ticks_usec()
+		rd.submit()
+		rd.sync()
+		ran += 1
+		pass_ms = float(Time.get_ticks_usec() - began) / 1000.0
+		print("  calibration %d: a pass of %d steps took %.1f ms" % [attempt, steps, pass_ms])
+		if pass_ms >= PASS_MIN_MS and pass_ms <= PASS_MAX_MS:
+			good += 1
+			if good == 2:
+				return [steps, pass_ms, ran]
+			continue
+		good = 0
+		steps = clampi(int(float(steps) * clampf(PASS_MS / maxf(pass_ms, 0.05), 1.0 / STEP_FACTOR, STEP_FACTOR)), 1 << 12, MOST_STEPS)
+	return [0, pass_ms, ran]
+
+
+func _await_back(rd: RenderingDevice, own: RID, asked: int) -> bool:
+	## Reads the stall's own words (taken from the device itself: nothing
+	## is written for the read) until the passes asked for are done: the
+	## device is back. Each read is printed. False when POLLS reads did not
+	## see it.
+	for poll in range(POLLS):
+		var from := _counter.count()
+		var began := _ms()
+		var words := _words_of(rd, own, SPIN_WORDS)
+		var back := words.size() == SPIN_WORDS and words[T_DONE] == asked
+		print("  %8.0f ms  read %d of the stall's own words: returned after %.0f ms with %s (%d pass(es) asked)%s; %s" % [began, poll, _ms() - began,
+			str(words), asked, ": THE DEVICE IS BACK" if back else "", _said(from)])
+		if back:
+			return true
+	return false
+
+
+func _waiting() -> void:
+	## Part 4 (the header).
+	_waiting_raw()
+	_waiting_upload()
+	_waiting_apply()
+
+
+func _waiting_raw() -> void:
+	## Part 4a (the header): a device of the probe's own.
+	print("--- 4a: a write that waits behind a stall, and a write staged after the wait for it; a device of the probe's own ---")
+	var rd := RenderingServer.create_local_rendering_device()
+	if rd == null:
+		print("  no device: the part is not run")
+		return
+	var a := _buffer_of(rd, SPIN_WORDS)
+	var b := _buffer_of(rd, SPIN_WORDS)
+	var bound: Array[RID] = [a]
+	var spin := _stage_over(rd, "stall_spin_raw", SPIN_STAGE, bound)
+	if spin.is_empty():
+		print("  the stall's stage did not compile: the part is not run")
+		rd.free()
+		return
+	var calibrated := _calibrate_on(rd, spin, a)
+	var steps: int = calibrated[0]
+	var pass_ms: float = calibrated[1]
+	var ran: int = calibrated[2]
+	if steps == 0:
+		print("  the stall could not be calibrated: the part is not run")
+	else:
+		var passes := ceili(WAITING_RAW_STALL_MS / pass_ms)
+		print("  before: A %s, B %s; the stall is %d passes of %.1f ms, about %.0f ms" % [str(_words_of(rd, a, SPIN_WORDS)), str(_words_of(rd, b, SPIN_WORDS)),
+			passes, pass_ms, float(passes) * pass_ms])
+		_record_passes(rd, spin, passes)
+		var staged := _put(rd, a, T_MARK, PackedInt32Array([WAITING_MARK]))
+		var from := _counter.count()
+		_t0 = Time.get_ticks_usec()
+		rd.submit()
+		rd.sync()
+		print("  %8.0f ms  one submit: the stall's passes on A and, behind them, A's word %d written %d (buffer_update %s); the wait for it returned; %s" % [
+			_ms(), T_MARK, WAITING_MARK, error_string(staged), _said(from)])
+		from = _counter.count()
+		var began := _ms()
+		var later := _put(rd, b, T_MARK, PackedInt32Array([WAITING_LATER]))
+		var read := _words_of(rd, b, SPIN_WORDS)
+		print("  %8.0f ms  B's word %d written %d (buffer_update %s) and B read: returned after %.0f ms with %s; %s" % [began, T_MARK, WAITING_LATER,
+			error_string(later), _ms() - began, str(read), _said(from)])
+		if not _await_back(rd, a, ran + passes):
+			print("  the device did not come back within %d reads" % POLLS)
+		var held_a := _words_of(rd, a, SPIN_WORDS)
+		var held_b := _words_of(rd, b, SPIN_WORDS)
+		var verdict := "something else"
+		if held_a.size() == SPIN_WORDS and held_a[T_MARK] == WAITING_MARK:
+			verdict = "the write arrived as written"
+		elif held_a.size() == SPIN_WORDS and held_a[T_MARK] == WAITING_LATER:
+			verdict = "NOT what was written: THE WORD WRITTEN FOR B AFTER THE WAIT (the bytes staged for A were replaced before the device took them)"
+		print("  the device back: A %s, B %s" % [str(held_a), str(held_b)])
+		print("  A's word %d, written %d behind the stall: reads %d: %s" % [T_MARK, WAITING_MARK, held_a[T_MARK] if held_a.size() == SPIN_WORDS else 0, verdict])
+	_free_stage(rd, spin)
+	rd.free_rid(a)
+	rd.free_rid(b)
+	rd.free()
+
+
+func _event_on() -> Dictionary:
+	## Part 4c's spigot event (WAITING_X_Q and its fellows).
+	return {"on": true, "x_q": WAITING_X_Q, "y_q": WAITING_Y_Q, "vel_x_q": 0, "vel_y_q": WAITING_VEL_Y_Q, "substance": H.WATER, "rate_q": WAITING_RATE_Q}
+
+
+func _stalled_pool(stall_ms: float) -> Dictionary:
+	## An 8x8 pool for parts 4b and 4c: a solver stood where a fresh twin
+	## stands, a stall's stage that binds its scalars compiled on its
+	## device and calibrated, the stall's passes recorded and not yet
+	## submitted. {"gpu", "twin", "frame", "rd", "own", "spin", "asked",
+	## "scalars", "particles"}; {} when the part cannot run (it says why).
+	var t := L.cauldron(8, 8)
+	var twin := t.solver as LiquidTwinSolver
+	var gpu := LiquidGpuSolver.new()
+	gpu.setup(8, 8, t.props, t.run_seed)
+	if not gpu.available():
+		print("  the solver has no device after setup: the part is not run")
+		return {}
+	LiquidParity.stand_at(gpu, twin)
+	gpu.settle()
+	var frame: LiquidGpuFrame = gpu.get(FRAME_MEMBER)
+	var rd: RenderingDevice = frame.get(DEVICE_MEMBER)
+	var buffers: Dictionary = frame.get(BUFFERS_MEMBER)
+	var scalars: RID = buffers[LiquidGpuFrame.SCALARS_BUFFER]
+	var own := _buffer_of(rd, SPIN_WORDS)
+	var bound: Array[RID] = [own, scalars]
+	var spin := _stage_over(rd, "stall_spin_over", SPIN_OVER, bound)
+	if spin.is_empty():
+		print("  the stall's stage did not compile: the part is not run")
+		rd.free_rid(own)
+		gpu.cleanup()
+		return {}
+	var calibrated := _calibrate_on(rd, spin, own)
+	var steps: int = calibrated[0]
+	var pass_ms: float = calibrated[1]
+	var ran: int = calibrated[2]
+	if steps == 0:
+		print("  the stall could not be calibrated: the part is not run")
+		_free_stage(rd, spin)
+		rd.free_rid(own)
+		gpu.cleanup()
+		return {}
+	var passes := ceili(stall_ms / pass_ms)
+	print("  the stall is %d passes of %.1f ms, about %.0f ms" % [passes, pass_ms, float(passes) * pass_ms])
+	_record_passes(rd, spin, passes)
+	return {"gpu": gpu, "twin": twin, "frame": frame, "rd": rd, "own": own, "spin": spin, "asked": ran + passes, "scalars": scalars,
+		"particles": buffers[LiquidGpuFrame.PARTICLES]}
+
+
+func _reads_while_out(gpu: LiquidGpuSolver) -> void:
+	## The solver's plain read of the driver's words, twice, each printed.
+	for n in range(2):
+		var from := _counter.count()
+		var began := _ms()
+		var words := gpu.driver_words()
+		print("  %8.0f ms  driver_words() %d (the solver's plain read, its word stamped by a dispatch) returned after %.0f ms with %s; lost `%s`; %s" % [began, n,
+			_ms() - began, str(words), gpu.lost(), _said(from)])
+
+
+func _end_stalled_pool(pool: Dictionary) -> void:
+	## Frees what _stalled_pool made.
+	var rd: RenderingDevice = pool["rd"]
+	var gpu: LiquidGpuSolver = pool["gpu"]
+	_free_stage(rd, pool["spin"])
+	rd.free_rid(pool["own"])
+	gpu.cleanup()
+
+
+func _waiting_upload() -> void:
+	## Part 4b (the header).
+	print("--- 4b: the one write allowed behind what is out: the stall submitted, then a state uploaded, then the solver's plain read twice; an 8x8 pool ---")
+	var pool := _stalled_pool(WAITING_UPLOAD_STALL_MS)
+	if pool.is_empty():
+		return
+	var gpu: LiquidGpuSolver = pool["gpu"]
+	var frame: LiquidGpuFrame = pool["frame"]
+	var rd: RenderingDevice = pool["rd"]
+	var up := LiquidApplyStates.blank(8, 8)
+	for _n in range(WAITING_PARTICLES):
+		LiquidApplyStates.put(up, WAITING_CELL, H.WATER, LiquidConstants.KIND_LIQUID, 1000, 10)
+	var first := up.particles.slice(0, SPIN_WORDS)
+	print("  the state to upload holds %d particles; its particle buffer's first words: %s" % [up.live, str(first)])
+	var from := _counter.count()
+	_t0 = Time.get_ticks_usec()
+	frame.submit()
+	var began := _ms()
+	gpu.upload_state(up)
+	print("  %8.0f ms  upload_state returned after %.0f ms; the frame asked %d proof(s); lost `%s`; %s" % [began, _ms() - began, frame.proofs(), gpu.lost(), _said(from)])
+	_reads_while_out(gpu)
+	frame.settle()
+	if not _await_back(rd, pool["own"], pool["asked"]):
+		print("  the device did not come back within %d reads" % POLLS)
+	var held := _words_of(rd, pool["particles"], SPIN_WORDS)
+	print("  the device back: its particle buffer's first words %s: %s" % [str(held),
+		"as uploaded: the waiting write arrived as written" if held == first else "NOT what was uploaded: a word nobody handed the device for that place"])
+	from = _counter.count()
+	var s := gpu.download_state()
+	if s == null:
+		print("  download_state() handed out no state; %s" % _said(from))
+	else:
+		print("  the device's state against the state uploaded: %s; %s" % [LiquidParity.compare(up, s), _said(from)])
+	_end_stalled_pool(pool)
+
+
+func _waiting_apply() -> void:
+	## Part 4c (the header).
+	print("--- 4c: a write behind a wait that gave up: the stall submitted, then an apply, then the solver's plain read twice; an 8x8 pool ---")
+	var pool := _stalled_pool(WAITING_BEHIND_STALL_MS)
+	if pool.is_empty():
+		return
+	var gpu: LiquidGpuSolver = pool["gpu"]
+	var twin: LiquidTwinSolver = pool["twin"]
+	var frame: LiquidGpuFrame = pool["frame"]
+	var rd: RenderingDevice = pool["rd"]
+	var none: Array[Dictionary] = []
+	var event := _event_on()
+	var written := LiquidApplyLayout.event_words(event)
+	var at := LiquidGpuFrame.SCALARS.size()
+	var before := LiquidParity.copy_of(twin.state)
+	twin.apply(LiquidEdits.new(), none, event, 7)
+	print("  the event's seven words an apply writes from the scalars' word %d on: %s" % [at, str(written)])
+	var from := _counter.count()
+	var recorded := gpu.dispatches_recorded()
+	_t0 = Time.get_ticks_usec()
+	frame.submit()
+	var began := _ms()
+	gpu.apply(LiquidEdits.new(), none, event, 7)
+	print("  %8.0f ms  apply(no edit, no spawn request, the event on, tick 7) returned after %.0f ms; it recorded %d dispatch(es), the frame asked %d proof(s); lost `%s`; %s" % [
+		began, _ms() - began, gpu.dispatches_recorded() - recorded, frame.proofs(), gpu.lost(), _said(from)])
+	_reads_while_out(gpu)
+	frame.settle()
+	if not _await_back(rd, pool["own"], pool["asked"]):
+		print("  the device did not come back within %d reads" % POLLS)
+	var held := _words_of(rd, pool["scalars"], LiquidGpuFrame.SCALAR_WORDS)
+	var event_held := held.slice(at, at + written.size())
+	var verdict := "NEITHER what the apply wrote nor what stood before it: a word nobody handed the device for that place"
+	if event_held == written:
+		verdict = "as the apply wrote them: the write arrived as written"
+	elif event_held == LiquidGpuFrame.scalar_words(before).slice(at, at + written.size()):
+		verdict = "as they stood before the apply: nothing of the apply was staged"
+	print("  the device back: its scalars %s" % str(held))
+	print("  the event's seven words on the device: %s: %s" % [str(event_held), verdict])
+	from = _counter.count()
+	var s := gpu.download_state()
+	if s == null:
+		print("  download_state() handed out no state; %s" % _said(from))
+	else:
+		print("  the device's state against the twin's after the same apply: %s; against the twin's before it: %s; %s" % [LiquidParity.compare(twin.state, s),
+			LiquidParity.compare(before, s), _said(from)])
+	_end_stalled_pool(pool)

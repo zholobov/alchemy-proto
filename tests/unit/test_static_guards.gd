@@ -198,6 +198,17 @@ const SEAM_DEVICE_FILES: PackedStringArray = ["liquid_gpu_frame.gd", "liquid_sha
 const SEAM_DEVICE_PATTERNS: PackedStringArray = ["\\bRenderingDevice\\b", "\\bcreate_local_rendering_device\\b"]
 const SEAM_PRIVATE_PATTERNS: PackedStringArray = ["\\w(?<!\\bself)\\._[a-z]"]
 const SEAM_NAMED_PATTERNS: PackedStringArray = ["\\.(get|set|call|callv|get_indexed|set_indexed|call_deferred|set_deferred)\\(\\s*&?[\"']_"]
+## The frame's seam for a test (LiquidGpuFrame's header: the reads to come
+## that are spared, failed or stale, and the waits to come that are taken
+## for waits that gave up), by its members' names as whole words: they
+## stand in no line of src but in the frame's own file, read on the line
+## with its string literals kept (the tests review's Minor 10 of the
+## safety item's part 2). SEAM_SRC is the directory walked, with every
+## directory under it; SEAM_FRAME_FILE the one file of SEAM_DIR that may
+## hold them.
+const SEAM_SRC := "res://src/"
+const SEAM_FRAME_FILE := "liquid_gpu_frame.gd"
+const SEAM_TEST_NAMES_PATTERNS: PackedStringArray = ["\\b_(spared|failing|stale|giving_up)\\b"]
 ## The approximate comparison, the float helpers' tolerance test and the
 ## absolute difference that a tolerance test is built on.
 const TOLERANCE_PATTERNS: PackedStringArray = ["\\bis_equal_approx\\b", "\\bnear\\(", "\\babsf\\("]
@@ -214,6 +225,7 @@ static func run_tests() -> Array:
 		_test_liquids_spirv_no_float_type(),
 		_test_liquids_shared_functions_one_text(),
 		_test_liquids_device_seam(),
+		_test_liquids_seam_names_in_the_frame_alone(),
 		_test_no_tolerances_in_cell_tests(),
 		_test_integer_division_off_no_warning_ignore(),
 		_test_spawn_no_limit_named_by_no_source(),
@@ -1161,10 +1173,12 @@ static func _test_liquids_device_seam() -> Dictionary:
 	## and `get(&"_submitted")` are rejected, a dictionary's `get("carry")`
 	## and its `get(&"rate_q")` pass; and the frame's members that put a
 	## failed read at a read of the solver, a test's alone (ruling R140 of
-	## 2026-11-12: _spared, _failing and _stale), are rejected like any
-	## other, by a dot (`_frame._failing = 1`, `frame._stale = 2`) and by
-	## name (`set("_failing", 1)`, `set(&"_stale", 2)`, `set("_spared",
-	## 3)`). The two files that may name the device
+	## 2026-11-12: _spared, _failing and _stale; and _giving_up, ruling
+	## R154: the test below holds the four names in all of src), are
+	## rejected like any other, by a dot (`_frame._failing = 1`,
+	## `frame._stale = 2`) and by name (`set("_failing", 1)`,
+	## `set(&"_stale", 2)`, `set("_spared", 3)`). The two files that may
+	## name the device
 	## are among those scanned for the other rules, the frame among them, and
 	## every rule reads the solver, the substep driver and the readback's two
 	## classes; src/liquids and its twin are both among the directories
@@ -1217,6 +1231,60 @@ static func _test_liquids_device_seam() -> Dictionary:
 		str(SEAM_DEVICE_FILES), scanned.size(), dirs.size(), str(dirs), str(witnesses), device_found.size(), private_found.size(), named_found.size(),
 		"; ".join(device_found), "; ".join(private_found), "; ".join(named_found), str(rejects), str(passes)]
 	return H.result("guard_liquids_device_seam", ok, msg)
+
+
+static func _test_liquids_seam_names_in_the_frame_alone() -> Dictionary:
+	## The frame's seam for a test is the frame's alone, in all of src (the
+	## tests review's Minor 10 of the safety item's part 2). The seam guard
+	## above walks src/liquids and holds two spellings, a dot and a name
+	## given to get, set or call as a literal; a line elsewhere under src
+	## passed it (the sandbox will hold a solver outside src/liquids), and
+	## so did a subscript, `_frame["_failing"] = 1`, and a name kept in a
+	## variable. One rule closes all of them, as R152 (d) did for the
+	## spawn's NO_LIMIT: the four names, _spared, _failing, _stale and
+	## _giving_up, stand as whole words in no line of any .gd file under
+	## res://src/, comments dropped and string literals kept, but in
+	## liquid_gpu_frame.gd of src/liquids. The scanner proves itself on
+	## fixture lines: the subscript, the name kept in a variable, the name
+	## given to a call on another object and the dot are rejected, a line
+	## each; a comment that names them, a local of another name
+	## (`failing`, `stale_fill`, `my_failing`) and a longer name
+	## (`_stale_count`) pass. Witnesses: the walk reads src/cells'
+	## cell_tick.gd and src/liquids' solver, and the frame's own file does
+	## hold the four names. Break: set the seam from the tick, or from the
+	## solver by a subscript (a read of the device fails where no test
+	## asked for it).
+	var found := PackedStringArray()
+	var scanned := PackedStringArray()
+	var dirs := dirs_under(SEAM_SRC)
+	for dir_path in dirs:
+		var skip := PackedStringArray([SEAM_FRAME_FILE]) if dir_path == SEAM_DIR else PackedStringArray()
+		var scan := scan_dir(dir_path, "", skip, SEAM_TEST_NAMES_PATTERNS, dir_path.trim_prefix(SEAM_SRC), true)
+		var found_dir: PackedStringArray = scan["found"]
+		var scanned_dir: PackedStringArray = scan["scanned"]
+		found.append_array(found_dir)
+		for file_name in scanned_dir:
+			scanned.append(dir_path.trim_prefix(SEAM_SRC) + file_name)
+	var rejects: Array[int] = [
+		text_findings("\t_frame[\"_failing\"] = 1\n", SEAM_TEST_NAMES_PATTERNS, "fixture").size(),
+		text_findings("\tvar seam := \"_stale\"\n\tframe.set(seam, 2)\n", SEAM_TEST_NAMES_PATTERNS, "fixture").size(),
+		text_findings("\tsolver.get(frame_member).set(&\"_giving_up\", 1)\n", SEAM_TEST_NAMES_PATTERNS, "fixture").size(),
+		text_findings("\tframe._spared = 3\n", SEAM_TEST_NAMES_PATTERNS, "fixture").size(),
+	]
+	var passes := text_findings("\tvar failing := 3\n\t## _failing is the frame's\n\tvar stale_fill := my_failing + _stale_count\n", SEAM_TEST_NAMES_PATTERNS,
+		"fixture").size()
+	var frame_text := FileAccess.get_file_as_string(SEAM_DIR + SEAM_FRAME_FILE)
+	var in_frame: Array[int] = []
+	for seam_name: String in ["_spared", "_failing", "_stale", "_giving_up"]:
+		var pattern := PackedStringArray(["\\b%s\\b" % seam_name])
+		in_frame.append(1 if text_findings(frame_text, pattern, "frame").size() > 0 else 0)
+	var witnesses := (scanned.has("cells/cell_tick.gd") and scanned.has("cells/liquid_bridge.gd") and scanned.has("liquids/liquid_gpu_solver.gd")
+		and scanned.has("liquids/liquid_gpu_apply.gd") and scanned.has("liquids/twin/liquid_twin_solver.gd") and not scanned.has("liquids/" + SEAM_FRAME_FILE))
+	var ok := found.is_empty() and rejects == [1, 1, 1, 1] and passes == 0 and in_frame == [1, 1, 1, 1] and witnesses
+	var msg := "expected no line under %s but in %s%s that names _spared, _failing, _stale or _giving_up, in the %d files scanned of %d directories (the tick, the bridge, the solver, the apply and the twin among them: %s), the four fixtures rejected, the fixture of a comment and other names passed and the frame to hold the four names %s; got %d finding(s): %s; rejects %s, passes %d, the frame %s" % [
+		SEAM_SRC, SEAM_DIR, SEAM_FRAME_FILE, scanned.size(), dirs.size(), str(witnesses), str([1, 1, 1, 1]), found.size(), "; ".join(found), str(rejects), passes,
+		str(in_frame)]
+	return H.result("guard_liquids_seam_names_in_the_frame_alone", ok, msg)
 
 
 static func _test_no_tolerances_in_cell_tests() -> Dictionary:

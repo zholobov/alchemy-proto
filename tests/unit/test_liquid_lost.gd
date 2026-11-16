@@ -6,10 +6,13 @@ extends RefCounted
 ## item's part 2): CellTick.run_tick with a solver that hands no readback
 ## changes nothing and says so; the twin is never lost; and behind an
 ## apply that did not run the bridge hands every waiting spawn entry again
-## and names the ones that are lost. No device: the solvers here are the
-## twin, a stub that cannot be used (StubLiquidSolver) and a twin one of
+## and names the ones that are lost, whether or not a row waited (ruling
+## R154 (6) of 2026-11-15); and a GPU solver with no device cannot be
+## used and says so in silence. No device: the solvers here are the
+## twin, a stub that cannot be used (StubLiquidSolver), a twin one of
 ## whose applies is told not to run (HaltingTwinSolver, the twin's words
-## for the device's apply that a fault halted). The device itself, a read
+## for the device's apply that a fault halted) and a GPU solver that was
+## never set up. The device itself, a read
 ## of it failed at every read the GPU solver makes, is the windowed
 ## tests/integration/liquids/test_liquid_lost_read.gd, and the refusals
 ## that are errors are the headless integration test's
@@ -41,6 +44,9 @@ const DROP := 2000
 const LAID := 254
 const PAINT := 3000
 const PAINTS := 10
+## The pool far from its bound (the source review's probe H4): 100 of the
+## 256 slots in use, 156 free.
+const LAID_FAR := 100
 const LOST_LINE := "the solver is lost: in readback, the read of 15200 words of `readback` brought 0 in its word 9 where 37 was chosen for this read (zeros: the device did not complete the read)"
 
 
@@ -50,8 +56,11 @@ static func run_tests() -> Array:
 		_test_tick_runs_once_its_solver_can_be_used(),
 		_test_twin_is_never_lost(),
 		_test_halted_apply_hands_the_waiting_rows_again(),
+		_test_halted_apply_far_from_the_bound_says_the_loss(),
 		_test_count_under_the_sure_entries(),
 		_test_build_consumes_the_readback_taken(),
+		_test_stub_says_what_it_was_told(),
+		_test_tick_over_a_solver_with_no_device(),
 	]
 
 
@@ -257,20 +266,23 @@ static func _test_twin_is_never_lost() -> Dictionary:
 	return H.result("lost_twin_is_never_lost", ok, msg)
 
 
-static func _pool_tick(solver: LiquidTwinSolver) -> CellTick:
+static func _pool_tick(solver: LiquidTwinSolver, laid: int = LAID) -> CellTick:
 	## A CellTick over an open 4x4 world (no wall, no sky, air ONE at
 	## ambient in all sixteen cells: 256 slots) with a bare vessel and the
-	## solver given, set up on it at the seed 42 with LAID = 254 water
-	## particles of DROP at rest laid, sixteen in each of cells 0 to 14 and
-	## fourteen in cell 15: two slots free, and no cell above MERGE_ABOVE.
+	## solver given, set up on it at the seed 42 with `laid` water
+	## particles of DROP at rest laid, sixteen a cell from cell 0 on and
+	## the rest in the cell behind the last full one: by default LAID =
+	## 254, sixteen in each of cells 0 to 14 and fourteen in cell 15, two
+	## slots free; with LAID_FAR = 100, sixteen in each of cells 0 to 5 and
+	## four in cell 6. No cell is above MERGE_ABOVE.
 	var w := CellWorld.new(4, 4)
 	var p := L.props()
 	H.fill_air(w, p)
 	solver.setup(4, 4, p, 42)
 	solver.set_obstacles(w.mask)
-	for cell in range(16):
-		for _k in range(LAID - 240 if cell == 15 else 16):
-			L.add(solver.state, (cell % 4) * POS_ONE + POS_ONE / 2, (cell / 4 + 1) * POS_ONE - 1, 0, 0, H.WATER, KIND_LIQUID, DROP, 0)
+	for slot in range(laid):
+		var cell := slot / 16
+		L.add(solver.state, (cell % 4) * POS_ONE + POS_ONE / 2, (cell / 4 + 1) * POS_ONE - 1, 0, 0, H.WATER, KIND_LIQUID, DROP, 0)
 	var t := CellTick.new(w, p, Vessel.new())
 	t.solver = solver
 	return t
@@ -357,6 +369,73 @@ static func _test_halted_apply_hands_the_waiting_rows_again() -> Dictionary:
 	return H.result("lost_halted_apply_hands_the_waiting_rows_again", ok, msg)
 
 
+static func _test_halted_apply_far_from_the_bound_says_the_loss() -> Dictionary:
+	## The loss of an apply that ran not at all is said whether or not a
+	## row waited (ruling R154 (6) of 2026-11-15; the source review's Minor
+	## 1 and its probe H4). Far from the pool's bound nothing waits, which
+	## is every tick of the twelve scenes: the pool tick with LAID_FAR =
+	## 100 of its 256 slots in use. One boundary: the build (the readback
+	## counts 100), ten requests of 3000 to 3009, the apply. 256 - 100 =
+	## 156 slots are free, so all ten entries are sure of one: none is
+	## kept, nothing waits, the first place stays 0, and the ledger books
+	## the ten, 10 * 3000 + 45 = 30_045.
+	## The apply that runs (the twin's own): the next build reads a count
+	## of 10 and says nothing.
+	## The apply that ran not at all (the halting twin): 100 particles
+	## still, and the next build reads 0 where ten were sure: "tick build:
+	## the solver's last apply took 0 spawn(s) where 10 were sure of a
+	## slot: it did not run; 10 spawn(s) it was handed are in no book and
+	## lost, and none waited to be handed again". Until the ruling the
+	## build returned before it looked at the count when no row waited,
+	## and said nothing: the loss was loud by the solver's fault line
+	## alone, which names no entry. No request is handed again and nothing
+	## waits. The build behind that one (an apply that hands nothing in
+	## between) says nothing: every apply sets the count of entries sure
+	## of a slot anew, and that apply handed none.
+	## And the count is not carried over a load: a third pool, its
+	## bridge's save taken before the boundary, the boundary made with its
+	## apply told not to run, and the save loaded (LiquidBridge.load takes
+	## the count from waiting_first, 0 here): the next build says nothing
+	## of an apply the load replaced. Nothing is logged by any of it.
+	## Break: return from the build before the count is read when no row
+	## waits (the halted apply's ten are lost in silence), keep the count
+	## of the apply before at an apply (the loss is said again behind an
+	## apply that handed nothing), or keep it through a load (a loaded
+	## tick says the loss of an apply it never made).
+	var counter := ErrorCounter.new()
+	OS.add_logger(counter)
+	var ran := _pool_tick(LiquidTwinSolver.new(), LAID_FAR)
+	_boundary_with_paints(ran)
+	var ran_figures: Array[int] = [ran.bridge.waiting.size(), ran.bridge.waiting_first, int(ran.bridge.ledger.handed.get(H.WATER, 0))]
+	var ran_messages := L.build(ran)
+	var ran_count := ran.bridge.readback.spawns_taken
+	var halting := HaltingTwinSolver.new()
+	var halted := _pool_tick(halting, LAID_FAR)
+	halting.halt_next = true
+	_boundary_with_paints(halted)
+	var halted_figures: Array[int] = [halted.bridge.waiting.size(), halted.bridge.waiting_first, int(halted.bridge.ledger.handed.get(H.WATER, 0))]
+	var halted_messages := L.build(halted)
+	var halted_after: Array[int] = [halted.bridge.readback.spawns_taken, halting.state.live, halted.world.spawn_requests.size(), halted.bridge.waiting.size()]
+	halted.bridge.apply(halting, 1, CellTick.spigot_off())
+	var behind_messages := L.build(halted)
+	var loading := HaltingTwinSolver.new()
+	var loaded := _pool_tick(loading, LAID_FAR)
+	var saved := loaded.bridge.save()
+	loading.halt_next = true
+	_boundary_with_paints(loaded)
+	loaded.bridge.load(saved, loading)
+	var loaded_messages := L.build(loaded)
+	OS.remove_logger(counter)
+	var lost_line := "tick build: the solver's last apply took 0 spawn(s) where 10 were sure of a slot: it did not run; 10 spawn(s) it was handed are in no book and lost, and none waited to be handed again"
+	var ok := (ran_figures == [0, 0, 30_045] and ran_messages.is_empty() and ran_count == PAINTS
+		and halted_figures == [0, 0, 30_045] and halted_messages == PackedStringArray([lost_line]) and halted_after == [0, LAID_FAR, 0, 0]
+		and behind_messages.is_empty() and loaded_messages.is_empty() and counter.count() == 0)
+	var msg := "expected, 100 of 256 slots in use and ten entries handed, nothing waiting from the place 0 and 30045 handed behind both applies; the apply that ran: a count of 10 and no message; the apply that did not: `%s`, then [count, live, requests handed again, waiting] = [0, 100, 0, 0], no message from the build behind it and none behind a load; nothing logged; got %s, %s and a count of %d; %s, %s, %s, then %s and %s; logged %s" % [
+		lost_line, str(ran_figures), str(ran_messages), ran_count, str(halted_figures), str(halted_messages), str(halted_after),
+		str(behind_messages), str(loaded_messages), str(counter.logged().slice(0, 3))]
+	return H.result("lost_halted_apply_far_from_the_bound_says_the_loss", ok, msg)
+
+
 static func _test_count_under_the_sure_entries() -> Dictionary:
 	## The arithmetic of a count under the entries that were sure of a
 	## slot (ruling R140): LiquidBridge.lost_before(taken, first), the
@@ -417,3 +496,80 @@ static func _test_build_consumes_the_readback_taken() -> Dictionary:
 	var msg := "expected one line each that sets _taken behind `if taken != null:`, asserts it in the build and clears it there = [1, 1, 1, 1], a refusal `the solver handed no readback` that keeps the bridge's readback and a taking \"\" that replaces it; got %s, `%s`, kept %s, `%s`, another %s" % [
 		str(lines), refused, str(kept), taken, str(other)]
 	return H.result("lost_build_consumes_the_readback_taken", ok, msg)
+
+
+static func _test_stub_says_what_it_was_told() -> Dictionary:
+	## The stub answers lost() and table_fault() as a solver does (the
+	## tests review's Minor 11 of the safety item's part 2): each is the
+	## part of unusable()'s text that names it, as on LiquidGpuSolver,
+	## whose unusable() is "the solver is lost: " and lost(), or "the
+	## solver is not set up: its substance table was refused: " and
+	## table_fault(). Until the fix round the two answered members no test
+	## set: a stub told it was lost said lost() == "", the opposite of the
+	## solver it stands for, and neither call was counted. Three stubs:
+	## told the loss's line (LOST_LINE), lost() is the line behind its
+	## opening and table_fault() ""; told a refused table, table_fault()
+	## is "Void (id 9): density_q 0 is not above 0" and lost() ""; told
+	## nothing, both are "". Each answer is a call counted by its name, in
+	## order, with unusable()'s: [lost, table_fault, unusable]. Break:
+	## answer "" for a stub told it is lost (a caller's test of lost()
+	## written on the stub is told the opposite of production).
+	var loss := "in readback, the read of 15200 words of `readback` brought 0 in its word 9 where 37 was chosen for this read (zeros: the device did not complete the read)"
+	var fault := "Void (id 9): density_q 0 is not above 0"
+	var told: Array[String] = [LOST_LINE, "the solver is not set up: its substance table was refused: " + fault, ""]
+	var got: Array = []
+	var counted := true
+	for why in told:
+		var stub := StubLiquidSolver.new()
+		stub.why = why
+		got.append([stub.lost(), stub.table_fault(), stub.unusable()])
+		counted = counted and stub.calls == PackedStringArray(["lost", "table_fault", "unusable"])
+	var expected := [[loss, "", told[0]], ["", fault, told[1]], ["", "", ""]]
+	var ok := got == expected and counted and LOST_LINE == StubLiquidSolver.LOST_OPENING + loss
+	var msg := "expected [lost, table_fault, unusable] of a stub told it is lost, told its table was refused and told nothing = %s, each call counted by its name; got %s, counted %s" % [
+		str(expected), str(got), str(counted)]
+	return H.result("lost_stub_says_what_it_was_told", ok, msg)
+
+
+static func _test_tick_over_a_solver_with_no_device() -> Dictionary:
+	## The third of the reasons a solver cannot be used, on the real
+	## solver and in silence (the tests review's Minor 8 of the safety
+	## item's part 2): a LiquidGpuSolver with no device, which is the
+	## headless run and the machine without a GPU. One never set up has
+	## none whatever the run: unusable() is "the solver has no device",
+	## lost() and table_fault() are "", and nothing is logged by asking.
+	## The standing tick (_standing_tick) with that solver in the twin's
+	## place, run twice: each time messages is the one line "tick 3 did
+	## not run: the solver has no device", and nothing of the standing
+	## scene differs after either (the world, the index, the events, the
+	## requests, the waiting and the carried rows, the books, the burner,
+	## the readback held, the bridge's save and the timings; the tick's
+	## hash, which folds the 0 a solver with no device answers, is the
+	## same number before and after); the substeps asked for behind it
+	## change nothing; and nothing is logged through any of it (an
+	## ErrorCounter listens): a solver without a device is no error, the
+	## caller reports it by these words. Break: let unusable() answer ""
+	## for a solver with no device (the tick takes a null readback and
+	## says "the solver handed no readback", or stops on it).
+	var counter := ErrorCounter.new()
+	OS.add_logger(counter)
+	var bare := LiquidGpuSolver.new()
+	var answers: Array[String] = [bare.unusable(), bare.lost(), bare.table_fault()]
+	var t := _standing_tick()
+	t.solver = bare
+	var before := _standing(t)
+	var said: Array[PackedStringArray] = []
+	var differing := PackedStringArray()
+	for _round in range(2):
+		t.run_tick()
+		said.append(t.messages.duplicate())
+		differing.append_array(_changed(before, _standing(t)))
+		t.run_substeps()
+		differing.append_array(_changed(before, _standing(t)))
+	OS.remove_logger(counter)
+	var line := PackedStringArray(["tick 3 did not run: the solver has no device"])
+	var ok := (answers == ["the solver has no device", "", ""] and said == [line, line] and differing.is_empty() and not bare.available()
+		and counter.count() == 0)
+	var msg := "expected [unusable, lost, table_fault] of a GPU solver never set up = [the solver has no device, , ], the standing tick over it to say %s at each of two calls and to change nothing, its substeps neither, and nothing logged; got %s, messages %s, changed %s, logged %s" % [
+		str(line), str(answers), str(said), str(differing), str(counter.logged().slice(0, 3))]
+	return H.result("lost_tick_over_a_solver_with_no_device", ok, msg)

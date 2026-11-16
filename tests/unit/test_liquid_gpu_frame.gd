@@ -35,6 +35,7 @@ static func run_tests() -> Array:
 		_test_upload_refusals(),
 		_test_seal_tells_a_failed_read(),
 		_test_nonce_never_repeats(),
+		_test_frame_one_read_one_write(),
 		_test_no_device_noop(),
 		_test_error_counter_reads_under_lock(),
 		_test_parity_pattern_state_distinct(),
@@ -366,10 +367,25 @@ static func _test_seal_tells_a_failed_read() -> Dictionary:
 	##   6. a negative word found, [7, 8, 9, 10, -1]: named as it is.
 	## And the readback's, whose seal is a word of its header: twelve
 	## words with 77 in the word 9 (LiquidReadbackLayout.RB_NONCE) answer a
-	## build told 77, and not one told 78. Break: check the size alone (2
-	## and 3 pass: the liquid is gone, as before the ruling), take any word
-	## but 0 for an answer (3 passes), or read the seal from the first
-	## word.
+	## build told 77, and not one told 78. Three rows more (the safety
+	## item's part 2, fix round 1; the tests review's Minor 7 and its item
+	## 2):
+	##   7. a read of one word, the seal's alone (a proof's read: _fetch
+	##      with seal_alone), chosen 399_268_537: [399_268_537] is the
+	##      device's answer, [0] is zeros "in its word 0", and no word at
+	##      all "returned 0 words";
+	##   8. the seal as the first word of what is read, [41, 8, 9]: "" for
+	##      41 at the word 0, and a fault for 41 at the word 2, where 9
+	##      stands;
+	##   9. the word found a small count, the word chosen a spread word
+	##      (ruling R154 (4): the word is no small count, so a data word
+	##      that stood at the seal's place answers no read by being one):
+	##      [7, 8, 9, 10, 3] against 1_573_301_349: "brought 3 in its word
+	##      4 where 1573301349 was chosen for this read (the word of an
+	##      earlier read or build: the device did not do this one)".
+	## Break: check the size alone (2 and 3 pass: the liquid is gone, as
+	## before the ruling), take any word but 0 for an answer (3 passes),
+	## or read the seal from the first word.
 	var right: Array[int] = [7, 8, 9, 10, 41]
 	var zeros: Array[int] = [0, 0, 0, 0, 0]
 	var stale: Array[int] = [7, 8, 9, 10, 40]
@@ -378,6 +394,10 @@ static func _test_seal_tells_a_failed_read() -> Dictionary:
 	var elsewhere: Array[int] = [41, 8, 9, 10, 0]
 	var negative: Array[int] = [7, 8, 9, 10, -1]
 	var header: Array[int] = [5, 1, 4, 0, 0, 0, 0, 0, 1, 77, 0, 0]
+	var alone: Array[int] = [399_268_537]
+	var alone_zero: Array[int] = [0]
+	var front: Array[int] = [41, 8, 9]
+	var count: Array[int] = [7, 8, 9, 10, 3]
 	var got := PackedStringArray([
 		LiquidGpuFrame.seal_fault(_words_as_bytes(right), 5, 4, 41),
 		LiquidGpuFrame.seal_fault(_words_as_bytes(zeros), 5, 4, 41),
@@ -389,6 +409,12 @@ static func _test_seal_tells_a_failed_read() -> Dictionary:
 		LiquidGpuFrame.seal_fault(_words_as_bytes(negative), 5, 4, 41),
 		LiquidGpuFrame.seal_fault(_words_as_bytes(header), 12, LiquidReadbackLayout.RB_NONCE, 77),
 		LiquidGpuFrame.seal_fault(_words_as_bytes(header), 12, LiquidReadbackLayout.RB_NONCE, 78),
+		LiquidGpuFrame.seal_fault(_words_as_bytes(alone), 1, 0, 399_268_537),
+		LiquidGpuFrame.seal_fault(_words_as_bytes(alone_zero), 1, 0, 399_268_537),
+		LiquidGpuFrame.seal_fault(PackedByteArray(), 1, 0, 399_268_537),
+		LiquidGpuFrame.seal_fault(_words_as_bytes(front), 3, 0, 41),
+		LiquidGpuFrame.seal_fault(_words_as_bytes(front), 3, 2, 41),
+		LiquidGpuFrame.seal_fault(_words_as_bytes(count), 5, 4, 1_573_301_349),
 	])
 	var did_not_complete := "brought 0 in its word 4 where 41 was chosen for this read (zeros: the device did not complete the read)"
 	var expected := PackedStringArray([
@@ -402,45 +428,149 @@ static func _test_seal_tells_a_failed_read() -> Dictionary:
 		"brought -1 in its word 4 where 41 was chosen for this read (the word of an earlier read or build: the device did not do this one)",
 		"",
 		"brought 77 in its word 9 where 78 was chosen for this read (the word of an earlier read or build: the device did not do this one)",
+		"",
+		"brought 0 in its word 0 where 399268537 was chosen for this read (zeros: the device did not complete the read)",
+		"returned 0 words",
+		"",
+		"brought 9 in its word 2 where 41 was chosen for this read (the word of an earlier read or build: the device did not do this one)",
+		"brought 3 in its word 4 where 1573301349 was chosen for this read (the word of an earlier read or build: the device did not do this one)",
 	])
 	var wrong := PackedStringArray()
 	for k in range(expected.size()):
 		if got[k] != expected[k]:
 			wrong.append("row %d: `%s`, not `%s`" % [k, got[k], expected[k]])
 	var ok := wrong.is_empty() and LiquidReadbackLayout.RB_NONCE == 9
-	var msg := "expected seal_fault of the ten reads as derived (the device's answer and the readback's \"\", zeros, the read before's words, three wrong sizes, the word in another place, a negative word, a build told another word) with the readback's seal in its header's word 9; got %d wrong: %s" % [
+	var msg := "expected seal_fault of the sixteen reads as derived (the device's answer and the readback's \"\", zeros, the read before's words, three wrong sizes, the word in another place, a negative word, a build told another word; a read of the seal's word alone answered, as zeros and with no word; the seal as the first word and not; a small count found where a spread word was chosen) with the readback's seal in its header's word 9; got %d wrong: %s" % [
 		wrong.size(), "; ".join(wrong)]
 	return H.result("gpu_seal_tells_a_failed_read", ok, msg)
 
 
 static func _test_nonce_never_repeats() -> Dictionary:
-	## The word chosen for a read (LiquidGpuFrame.nonce_after; ruling
-	## R140): the next of 1 to 2^31 - 1 behind the one before, 1 again
-	## behind the last, so it is never 0, what a read the device did not
-	## complete brings, and never the word before it, what the words of
-	## the read before bring. 0 (before the first read) gives 1, 1 gives 2,
-	## 41 gives 42, 2^31 - 2 gives 2^31 - 1 = 2_147_483_647, and that gives
-	## 1; a word outside the range, -5 or 2^31, gives 1. Over those seven
-	## and the words 2, 3 and 1000 none is answered by 0 or by itself, and
-	## every answer fits a signed word: a push block's word carries it to
-	## the readback's stage (PUSH_NONCE_WORD, the substep's word, 29, the
-	## block being full). Break: let the word wrap to 0 behind 2^31 - 1
-	## (a read of zeros answers it), or hand out a constant (the words of
-	## the read before answer every read).
-	var asked: Array[int] = [0, 1, 41, (1 << 31) - 2, (1 << 31) - 1, -5, 1 << 31, 2, 3, 1000]
+	## The word chosen for a read (LiquidGpuFrame.nonce_after; rulings
+	## R140 and R154 (4) of 2026-11-15): the step of the minimal standard
+	## generator, w * 48_271 modulo the prime 2^31 - 1 = 2_147_483_647, for
+	## a word of 1 to 2^31 - 2. The modulus is prime and 48_271 a primitive
+	## root of it, so the answer is never 0, what a read the device did not
+	## complete brings, never the word before it, what the words of the
+	## read before bring, and no word comes twice before every word of the
+	## range has come; and the words are spread over the range, where a
+	## count is small (until the ruling the word was a counter: 1, 2, 3,
+	## the size of a live count or a flag). By hand:
+	##   1 gives 48_271; 2 gives 96_542; 3 gives 144_813;
+	##   41 gives 41 * 48_271 = 1_979_111; 1000 gives 48_271_000;
+	##   2^31 - 2 is -1 modulo the prime, so it gives the prime less
+	##   48_271, 2_147_483_647 - 48_271 = 2_147_435_376;
+	##   the ten-thousandth word from 1 is 399_268_537, the generator's
+	##   published check value, walked here step by step, and the next,
+	##   399_268_537 * 48_271 = 19_273_091_549_527 less 8974 times the
+	##   prime (19_271_518_248_178), is 1_573_301_349;
+	##   the largest product, (2^31 - 2) * 48_271 =
+	##   103_661_183_076_066, is under 2^47 = 140_737_488_355_328, so no
+	##   step leaves a signed 64-bit word.
+	## A word outside the range, 0 (before the first read), -5, the prime
+	## itself and 2^31, gives the row's first word, NONCE_FIRST =
+	## 399_268_537: no small count either. Over the walk of ten thousand
+	## no word is 0, 2^31 - 1 or the one before it, and every one fits a
+	## signed word: a push block's word carries it to the stage that
+	## stamps it (PUSH_NONCE_WORD, the substep's word, 29, the block being
+	## full; in the stamp of a plain read the slots' word, 28, carries the
+	## place, PUSH_SEAL_AT_WORD). Break: let the word wrap to 0 (a read of
+	## zeros answers it), hand out a constant (the words of the read
+	## before answer every read), or count up from 1 (a live count of 3
+	## answers the third read).
+	var asked: Array[int] = [1, 2, 3, 41, 1000, (1 << 31) - 2, 399_268_537, 0, -5, (1 << 31) - 1, 1 << 31]
 	var got: Array[int] = []
-	var sound := true
 	for word in asked:
-		var next := LiquidGpuFrame.nonce_after(word)
-		got.append(next)
-		if next == 0 or next == word or not LiquidState.fits_word(next) or next < 1:
+		got.append(LiquidGpuFrame.nonce_after(word))
+	var expected: Array[int] = [48_271, 96_542, 144_813, 1_979_111, 48_271_000, 2_147_435_376, 1_573_301_349,
+		399_268_537, 399_268_537, 399_268_537, 399_268_537]
+	var sound := true
+	var walked := 1
+	for _n in range(10_000):
+		var next := LiquidGpuFrame.nonce_after(walked)
+		if next == 0 or next == walked or next < 1 or next > (1 << 31) - 2 or not LiquidState.fits_word(next):
 			sound = false
-	var expected: Array[int] = [1, 2, 42, 2_147_483_647, 1, 1, 1, 3, 4, 1001]
-	var ok := (got == expected and sound and LiquidGpuFrame.PUSH_NONCE_WORD == 29 and LiquidGpuFrame.PUSH_NONCE_WORD == LiquidGpuFrame.PUSH_SUBSTEP_WORD
-		and LiquidGpuFrame.PUSH_FIELDS[LiquidGpuFrame.PUSH_NONCE_WORD] == "substep")
-	var msg := "expected nonce_after of %s = %s, none 0, none its own argument, each a positive signed word, carried in the push block's word 29, the substep's; got %s, sound %s, word %d" % [
-		str(asked), str(expected), str(got), str(sound), LiquidGpuFrame.PUSH_NONCE_WORD]
+		walked = next
+	var largest := ((1 << 31) - 2) * LiquidGpuFrame.NONCE_STEP
+	var ok := (got == expected and sound and walked == 399_268_537 and largest == 103_661_183_076_066 and largest < (1 << 47)
+		and [LiquidGpuFrame.NONCE_STEP, LiquidGpuFrame.NONCE_MODULUS, LiquidGpuFrame.NONCE_FIRST] == [48_271, 2_147_483_647, 399_268_537]
+		and LiquidGpuFrame.PUSH_NONCE_WORD == 29 and LiquidGpuFrame.PUSH_NONCE_WORD == LiquidGpuFrame.PUSH_SUBSTEP_WORD
+		and LiquidGpuFrame.PUSH_FIELDS[LiquidGpuFrame.PUSH_NONCE_WORD] == "substep"
+		and LiquidGpuFrame.PUSH_SEAL_AT_WORD == 28 and LiquidGpuFrame.PUSH_FIELDS[LiquidGpuFrame.PUSH_SEAL_AT_WORD] == "live")
+	var msg := "expected nonce_after of %s = %s, the ten-thousandth word from 1 = 399268537 with no word of the walk 0, its own argument or outside 1 to 2^31 - 2, the largest product 103661183076066 under 2^47, the step, the modulus and the first word [48271, 2147483647, 399268537], the word carried in the push block's word 29, the substep's, and the seal's place in its word 28, the slots'; got %s, the walk's last %d, sound %s, the product %d, [%d, %d, %d], words %d and %d" % [
+		str(asked), str(expected), str(got), walked, str(sound), largest, LiquidGpuFrame.NONCE_STEP, LiquidGpuFrame.NONCE_MODULUS,
+		LiquidGpuFrame.NONCE_FIRST, LiquidGpuFrame.PUSH_NONCE_WORD, LiquidGpuFrame.PUSH_SEAL_AT_WORD]
 	return H.result("gpu_nonce_never_repeats", ok, msg)
+
+
+static func _test_frame_one_read_one_write() -> Dictionary:
+	## A read stages nothing, and every write passes one door (ruling R154
+	## (1) and (2) of 2026-11-15; LiquidGpuFrame's header). Until the
+	## ruling the frame wrote the word of a plain read by the device's
+	## buffer_update, and a write is staged: behind a wait that gave up it
+	## lay on the bytes of a write the device had yet to take (the record:
+	## tests/perf/liquids/REPORT.md, the stall probe's part 4). What the
+	## device shows of it is the probe's and the windowed test's
+	## (test_liquid_lost_read.gd); no run can hold that no line writes, so
+	## the lines are read, on the frame's own text:
+	##   - the device's read, buffer_get_data, stands in one line of code,
+	##     in _fetch, and its write, buffer_update, in one, in _stage;
+	##   - _stage is called from two lines, write's and write_over's, one
+	##     each; write asks the proof first (its body holds `if not
+	##     proved(writer):` above the call), and write_over does not;
+	##   - no function on a read's road holds a write of any spelling:
+	##     read, read_bytes, read_state, _fetch, _word_for, _stamp, _prove,
+	##     proved, waits_on and settle name neither _stage nor write,
+	##     write_over, write_state, write_state_over, _put_state nor
+	##     buffer_update;
+	##   - _word_for records the stamp (one call of _stamp);
+	##   - and no other file of src/liquids, its directories or src/cells
+	##     names buffer_update or buffer_get_data at all.
+	## And the bound from which a wait is in doubt, DOUBT_USEC, is
+	## 500_000 microseconds: half the second the driver on record takes to
+	## give a wait up (REPORT.md, "A device that fails a wait": 1000 to
+	## 1002 ms in every line), so that such a wait is seen with half its
+	## length to spare and a frame's own waits, milliseconds, are not.
+	## Break: write the read's word by the device again, in _word_for or
+	## by a second door.
+	var text := FileAccess.get_file_as_string("res://src/liquids/liquid_gpu_frame.gd")
+	var read_call: PackedStringArray = ["\\bbuffer_get_data\\("]
+	var write_call: PackedStringArray = ["\\bbuffer_update\\("]
+	var stage_call: PackedStringArray = ["^\\t+_stage\\("]
+	var any_write: PackedStringArray = ["\\b_stage\\(", "\\bwrite\\(", "\\bwrite_over\\(", "\\bwrite_state\\(", "\\bwrite_state_over\\(",
+		"\\b_put_state\\(", "\\bbuffer_update\\("]
+	var lines: Array[int] = [
+		TestStaticGuards.findings(text, read_call, "frame").size(),
+		TestStaticGuards.findings(L.body_of(text, "func _fetch("), read_call, "_fetch").size(),
+		TestStaticGuards.findings(text, write_call, "frame").size(),
+		TestStaticGuards.findings(L.body_of(text, "func _stage("), write_call, "_stage").size(),
+		TestStaticGuards.findings(text, stage_call, "frame").size(),
+		TestStaticGuards.findings(L.body_of(text, "func write("), stage_call, "write").size(),
+		TestStaticGuards.findings(L.body_of(text, "func write_over("), stage_call, "write_over").size(),
+		TestStaticGuards.findings(L.body_of(text, "func write("), PackedStringArray(["^\\tif not proved\\(writer\\):$"]), "write").size(),
+		TestStaticGuards.findings(L.body_of(text, "func write_over("), PackedStringArray(["\\bproved\\(", "\\b_prove\\("]), "write_over").size(),
+		TestStaticGuards.findings(L.body_of(text, "func _word_for("), PackedStringArray(["^\\t_stamp\\(buffer_name, at, _nonce\\)$"]), "_word_for").size(),
+	]
+	var on_a_read := PackedStringArray()
+	for head: String in ["func read(", "func read_bytes(", "func read_state(", "func _fetch(", "func _word_for(", "func _stamp(", "func _prove(",
+			"func proved(", "func waits_on(", "func settle("]:
+		var body := L.body_of(text, head)
+		if body.is_empty():
+			on_a_read.append("%s: no such function" % head)
+		on_a_read.append_array(TestStaticGuards.findings(body, any_write, head))
+	var elsewhere := PackedStringArray()
+	var both := PackedStringArray(["\\bbuffer_update\\b", "\\bbuffer_get_data\\b"])
+	var dirs := TestStaticGuards.dirs_under(TestStaticGuards.SEAM_DIR)
+	dirs.append("res://src/cells/")
+	for dir_path in dirs:
+		var skip := PackedStringArray([TestStaticGuards.SEAM_FRAME_FILE]) if dir_path == TestStaticGuards.SEAM_DIR else PackedStringArray()
+		var found: PackedStringArray = TestStaticGuards.scan_dir(dir_path, "", skip, both, dir_path.trim_prefix("res://src/"))["found"]
+		elsewhere.append_array(found)
+	var ok := (lines == [1, 1, 1, 1, 2, 1, 1, 1, 0, 1] and on_a_read.is_empty() and elsewhere.is_empty() and dirs.size() >= 3
+		and LiquidGpuFrame.DOUBT_USEC == 500_000)
+	var msg := "expected [lines of the frame that read the device, of them in _fetch, lines that write to it, of them in _stage, calls of _stage, of them in write, in write_over, write's proof above it, a proof in write_over, the stamp recorded by _word_for] = [1, 1, 1, 1, 2, 1, 1, 1, 0, 1], no write on a read's road, neither call in another file of src/liquids or src/cells, and a wait in doubt from 500000 microseconds on; got %s, on a read's road %s, elsewhere %s, the bound %d" % [
+		str(lines), str(on_a_read), str(elsewhere), LiquidGpuFrame.DOUBT_USEC]
+	return H.result("gpu_frame_one_read_one_write", ok, msg)
 
 
 static func _neutral(g: LiquidGpuSolver) -> Array[int]:

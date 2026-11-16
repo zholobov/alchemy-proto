@@ -154,67 +154,134 @@ extends RefCounted
 ## The gate. The wait for the device (settle) is taken when the device is
 ## next needed, and not by each method that needs it: the device takes
 ## nothing between a submit and the wait for it, so the three doors
-## through which this class touches the device, a write (write), a read
-## (read_bytes, and read, which is its bytes as words) and a dispatch
-## recorded (record), each take the wait first when a submit is out (plan
-## Task 20, the review of Task 18's M9). The flag of a submit that is out,
-## the submit, the wait and the three doors are one piece, here: a method
-## of the solver reaches the device through a door and cannot forget the
-## wait. recorded() counts the dispatches recorded since setup and reads()
-## the reads of the device, both on the CPU.
+## through which this class touches the device, a write (write, and an
+## upload's write_over), a read (read_bytes, and read, which is its bytes
+## as words) and a dispatch recorded (record), each take the wait first
+## when a submit is out (plan Task 20, the review of Task 18's M9). The
+## flag of a submit that is out, the submit, the wait and the three doors
+## are one piece, here: a method of the solver reaches the device through
+## a door and cannot forget the wait. recorded() counts the dispatches of
+## the plan recorded since setup, reads() the reads of the device a
+## method asked for, stamped() the dispatches that stamped a plain read,
+## proofs() the proofs asked before a write and proof_reads() the reads
+## they made, all on the CPU. The last three are counted apart from the
+## first two: what a method costs in dispatches and reads does not move
+## with the length of a wait.
 ##
-## The seal (ruling R140 of 2026-11-12; the safety item's part 2). The
-## wait can fail and the device says nothing: its sync returns no result,
-## and a read behind a failed wait comes back at its full size all the
-## same. What it then holds was put on record by a probe that stalls the
-## device (tests/perf/liquids/device_stall/stall_probe.gd; REPORT.md
-## beside it): on Metal, whose driver gives a wait up after a second,
-## every byte 0 for a buffer the stalled work writes, until that work is
-## done; and on Vulkan, where no wait gave up, a read the driver refused
-## came back as the words of an earlier read. Neither can be told from a
-## buffer's own words by its size, all a read was checked by until then. So
-## no read is believed by its size: every read must bring one word that
-## was chosen for it and that the device could only hand back by doing
-## the read, and it is checked here, in read_bytes, the one read of the
-## device, before a byte is handed on (seal_fault). The word is a nonce
-## (nonce_after: never 0 and never the word before it; the frames of a
-## process count their reads and builds in one row, 1 to 2^31 - 1 and
-## round again), so that zeros and the words of an earlier read are both
-## told from the read asked for. Where it stands (the seal's word of a
-## buffer, _seal_at) and who writes it:
+## The seal (rulings R140 of 2026-11-12 and R154 of 2026-11-15; the safety
+## item's part 2). The wait can fail and the device says nothing: its sync
+## returns no result, and a read behind a failed wait comes back at its
+## full size all the same. What it then holds was put on record by a probe
+## that stalls the device (tests/perf/liquids/device_stall/stall_probe.gd;
+## REPORT.md beside it): on Metal, whose driver gives a wait up after a
+## second, every byte 0 in most reads and the buffer's true words in some
+## (a read of a buffer the stalled work leaves alone may be answered all
+## the same); and on Vulkan, where no wait gave up, a read the driver
+## refused came back as the words of an earlier read. The engine's own
+## word of a failed wait is a line of its editor binary: an exported game
+## logs nothing. None of it can be told from a buffer's own words by a
+## read's size, all a read was checked by until then. So no read is
+## believed by its size: every read must bring one word that was chosen
+## for it and that the device could only hand back by doing the read, and
+## it is checked here, in the one read of the device (_fetch), before a
+## byte is handed on (seal_fault). The word is a spread word (nonce_after:
+## the minimal standard generator's row over 1 to 2^31 - 2, never 0 and no
+## word twice in its whole period; the frames of a process share the row),
+## so that zeros and the words of an earlier read are both told from the
+## read asked for, and a stale data word equals it by chance and not by
+## being a small count. Where it stands (the seal's word of a buffer,
+## _seal_at) and who stamps it:
 ##   - every buffer but the readback's is made one word longer than its
-##     row says, and that last word is the seal's: no stage addresses it
-##     (a stage indexes a buffer by the cells, the faces, the slots or the
-##     words its row counts) and no state holds it. Before such a buffer
-##     is read the frame writes a fresh word there, and reads the buffer
-##     through that word, whatever part of it was asked for: the two
-##     capacity buffers are read whole for the words under a live count;
+##     row says, and that last word is the seal's: no stage of the solver
+##     addresses it (a stage indexes a buffer by the cells, the faces, the
+##     slots or the words its row counts) and no state holds it. Before
+##     such a buffer is read the frame records one dispatch of one
+##     invocation that stores a fresh word there (_stamp: the stage
+##     liq_seal on a uniform set of its own for the buffer, the word and
+##     its place in the push block), behind whatever is out, and reads the
+##     buffer through that word, whatever part of it was asked for: the
+##     two capacity buffers are read whole for the words under a live
+##     count;
 ##   - the readback buffer is read once a tick and nothing may be added to
 ##     that read, so its word is a word of its header that its last stage
 ##     stores (LiquidReadbackLayout.RB_NONCE): readback_blocks chooses the
 ##     word for a build and hands it to the build's dispatches in their
 ##     push blocks, the stage that writes the header stamps it, and the
 ##     read behind the build must bring it (_awaited). A buffer the build
-##     did not reach holds the stamp of the build before, or the frame's
-##     own word. The word stays awaited until a read brings it or a state
-##     goes up, so a build that a failed read lost is still told, late,
-##     from one that never ran. A read of the readback buffer with no
-##     build awaited (the save's, of the header's first words) is answered
-##     by a word the frame writes, as any other buffer's.
+##     did not reach holds the stamp of the build before, or the word of a
+##     plain read. The word stays awaited until a read brings it or a
+##     state goes up, so a build that a failed read lost is still told,
+##     late, from one that never ran. A read of the readback buffer with
+##     no build awaited (the save's, of the header's first words) is
+##     stamped by the frame's own dispatch, at the header's word, as any
+##     other buffer's.
+## A read stages nothing (ruling R154 (1)): until it the frame wrote the
+## word of a plain read itself, and a write is staged (the next
+## paragraph); the read that finds a loss is made before the loss is
+## known, and its word then lay on the bytes of a write the device had
+## yet to take.
 ## A read that fails the check is an error that names the buffer, the
 ## word chosen and the word found, and comes back empty, as one of a
 ## wrong size does (failed_read hands its text to the solver, which
 ## takes nothing from it and is lost: LiquidGpuSolver's header). The word
 ## enters no LiquidState, no hash, no save and no BridgeReadback: read
 ## hands out the words asked for and the unpacking reads the header's
-## named words alone. Three members are a test's alone (_spared,
-## _failing, _stale): the reads to come that are handed on as they are,
-## then those that are handed on as a device that failed its wait hands
-## them, and as one that did not run them does, so that a test puts a
-## failed read at any read of the solver without stalling the device. No
-## file of src/liquids sets them: the seam guard (tests/unit/
-## test_static_guards.gd) lets none reach a private member of another
-## object, by a dot or by name.
+## named words alone.
+## What a read that brings its word proves, and what it does not. It
+## proves that the device ran the stamp's dispatch and, behind it, the
+## read's copy; and since the device orders its work by the buffers each
+## step uses, that every step submitted before them and using that
+## buffer has run. It does not prove more. The readback's stamp is the
+## first store of the build's last dispatch and not its last act: it
+## tells a build the device never reached from one it did, and not a
+## last dispatch that ended midway (a submit that ended in an error
+## would carry the stamp; no record shows such an end). And the engine
+## hands a read's bytes on when its own wait returns, given up or not, so
+## a copy still in flight at that instant could be read in part with the
+## word already there (the readback's word stands near the front of what
+## is read, every other buffer's at its end): the window is the copy's
+## length, and no run on record met it.
+##
+## No write behind a wait that gave up (ruling R154 (2)). The engine keeps
+## the bytes of a write on a staging block until the device copies them,
+## and takes a wait that gave up for a frame that ended: the next write
+## staged then lies on the block's first bytes again, where the bytes of a
+## write the device has not taken yet may still lie (the record:
+## REPORT.md, part 4). The device does not say that a wait gave up. The
+## sign taken is the wait's length: on the driver on record a wait that
+## gave up took the engine's whole second, 1000 to 1002 ms each time, and
+## on the other none gives up. A wait of DOUBT_USEC, half a second, or
+## more, a submit's (settle) or a read's own (_fetch), puts every write
+## staged before it in doubt, and the doubt stands until a proof; a
+## shorter wait, with no doubt standing, says the device took them all.
+## In doubt nothing is staged before a proof (_prove): stamped reads,
+## which stage nothing, of the driver's seal and the scalars' first (every
+## submit of the solver's holds a stage that binds one of the two, so a
+## device that is still out with one fails at one of them) and then of
+## the seal of every buffer a write was staged to; each proves that the
+## device ran everything submitted that uses its buffer, the staged write
+## among it, and no more: a read of a buffer the work that is out leaves
+## alone may be answered (the record's 4 c: the driver's seal was read
+## rightly behind a stall that bound the scalars, whose seal was not), so
+## one seal is no proof. A proof that fails stages nothing, says why
+## (failed_read) and is the solver's loss. write and write_state are the
+## doors that prove; write_over and write_state_over are an upload's, the
+## one write that may go up behind what is out, since it rewrites every
+## buffer a waiting write could have spoiled (LiquidGpuSolver.upload_state
+## lists them). What the sign cannot see: a driver whose wait gives up in
+## under half a second, and a wait that returns before its work is done
+## for another reason than giving up. Neither is on record.
+##
+## A test's alone. Four members (_spared, _failing, _stale, _giving_up):
+## the reads to come that are handed on as they are, then those handed on
+## as a device that failed its wait hands them, and as one that did not
+## run them does; and the waits to come that are taken for waits that
+## gave up; so that a test puts a failed read at any read of the solver,
+## and a doubt before any write, without stalling the device. No file of
+## src sets them but this one's own resets: the seam guard
+## (tests/unit/test_static_guards.gd) lets none reach a private member of
+## another object, by a dot or by name, and holds the four names to this
+## file.
 ##
 ## cleanup frees the stages' uniform sets, pipelines and shaders, every
 ## buffer and the device; a frame deleted without it, its solver dropped,
@@ -245,11 +312,28 @@ const PUSH_LIVE_WORD := 28
 const PUSH_SUBSTEP_WORD := 29
 const PUSH_TICK_LO_WORD := 30
 const PUSH_TICK_HI_WORD := 31
-## The word of the push block that carries, in the dispatches of a
-## readback, the word chosen for the build (readback_blocks; the seal):
-## the substep's word, which a boundary's dispatches, belonging to no
-## substep, leave free; the block is full.
+## The word of the push block that carries the word chosen for a read
+## (the seal): in the dispatches of a readback the word chosen for the
+## build (readback_blocks), in the dispatch that stamps a plain read the
+## word chosen for that read (_stamp). It is the substep's word, which
+## those dispatches, belonging to no substep, leave free; the block is
+## full. And the word that carries the place of the buffer's seal in the
+## stamp's dispatch: the slots' word, free there for the same reason.
 const PUSH_NONCE_WORD := PUSH_SUBSTEP_WORD
+const PUSH_SEAL_AT_WORD := PUSH_LIVE_WORD
+## The row of words chosen for the reads (nonce_after): the minimal
+## standard generator's step and modulus (a word times 48_271 modulo the
+## prime 2^31 - 1: every word of 1 to 2^31 - 2 once in a period), and the
+## word the row starts from, the generator's ten-thousandth from 1 (its
+## published check value), so that the first words of a process are no
+## small counts either.
+const NONCE_STEP := 48_271
+const NONCE_MODULUS := 2_147_483_647
+const NONCE_FIRST := 399_268_537
+## The length of a wait, in microseconds, from which it is in doubt (the
+## header: no write behind a wait that gave up): half the second the
+## driver on record takes to give a wait up.
+const DOUBT_USEC := 500_000
 ## The scalars' buffer, under the name the loader reads a stage's Scalars
 ## block as (one definition, LiquidShaders'), and its words.
 const SCALARS_BUFFER := LiquidShaders.SCALARS_NAME
@@ -303,15 +387,38 @@ var _awaited := 0
 ## What the last read of the device said when it failed its check
 ## (failed_read); "" when the last read was believed, and before any.
 var _failed := ""
-## A test's alone (the header's last lines), read in this order at every
-## read: the reads to come that are handed on as the device hands them;
-## then those that are handed on with every byte 0, as a device that
-## failed its wait hands them; then those that are handed on under a
-## word one later than the one they bring, as a device that did not run
-## them hands the words of an earlier read.
+## The stamps recorded since setup (stamped): the dispatches that store
+## the word of a plain read.
+var _stamps := 0
+## The proofs asked since setup (proofs): the times a write found a wait
+## in doubt before it; and the reads they made (proof_reads).
+var _proofs := 0
+var _proof_reads := 0
+## Whether a wait since the last proof took DOUBT_USEC or more (the
+## header: no write behind a wait that gave up), and the longest such
+## wait, in microseconds, for the line of a proof that fails.
+var _doubt := false
+var _doubt_usec := 0
+## The buffers a write was staged to and is not yet known taken, by name.
+var _staged: Dictionary[String, bool] = {}
+## The uniform set of the stamp's stage for each buffer, by the buffer's
+## name: that buffer bound where the stage declares its one array.
+var _seal_set: Dictionary[String, RID] = {}
+## What the last read_state said when the scalars it read named more
+## particles or longer lists than the buffers hold (out_of_range); ""
+## otherwise.
+var _unranged := ""
+## A test's alone (the header's paragraph). The first three are read in
+## this order at every read: the reads to come that are handed on as the
+## device hands them; then those that are handed on with every byte 0, as
+## a device that failed its wait hands them; then those that are handed
+## on under a word one later than the one they bring, as a device that
+## did not run them hands the words of an earlier read. And the waits to
+## come (of a submit that is out) that are taken for waits that gave up.
 var _spared := 0
 var _failing := 0
 var _stale := 0
+var _giving_up := 0
 ## The shape and the particle capacity, setup's (grid_cells,
 ## particle_slots).
 var _width := 0
@@ -495,11 +602,18 @@ static func exchanged_names(names: PackedStringArray, first: String, second: Str
 
 static func nonce_after(word: int) -> int:
 	## The word chosen for a read after the word `word` was chosen for the
-	## one before (the seal): the next of 1 to 2^31 - 1, and 1 again behind
-	## the last, so never 0, which a read the device did not complete
-	## brings, and never `word`, which the words of the read before bring;
-	## 1 after any word outside that range (0 before the first read).
-	return 1 if word < 1 or word >= LiquidMath.I32_MAX else word + 1
+	## one before (the seal): word * NONCE_STEP modulo NONCE_MODULUS, the
+	## minimal standard generator's step, for a word of 1 to 2^31 - 2. The
+	## modulus is prime and the step a primitive root of it, so the row
+	## never holds 0, which a read the device did not complete brings,
+	## never holds `word` again before every other word of the range was
+	## chosen, so that the words of no earlier read answer a read, and
+	## never 2^31 - 1; and its words are spread over the range, where a
+	## count is small. The product stays under 2^47. After any word outside
+	## the range (0 before the first read) the row starts at NONCE_FIRST.
+	if word < 1 or word >= NONCE_MODULUS:
+		return NONCE_FIRST
+	return word * NONCE_STEP % NONCE_MODULUS
 
 
 static func seal_fault(bytes: PackedByteArray, words: int, at: int, wanted: int) -> String:
@@ -534,11 +648,19 @@ func setup(width: int, height: int, sub_cap: int, run_seed: int) -> void:
 	_capacity = capacity_of(width, height)
 	_recorded = 0
 	_reads = 0
+	_stamps = 0
+	_proofs = 0
+	_proof_reads = 0
 	_awaited = 0
 	_failed = ""
+	_unranged = ""
+	_doubt = false
+	_doubt_usec = 0
+	_staged.clear()
 	_spared = 0
 	_failing = 0
 	_stale = 0
+	_giving_up = 0
 	_rows = buffer_rows(_width, _height, _sub_cap, _capacity)
 	_push = push_words(_width, _height, _sub_cap, _capacity, run_seed).to_byte_array()
 	_rd = RenderingServer.create_local_rendering_device()
@@ -616,19 +738,41 @@ func upload_refusal(s: LiquidState) -> String:
 	return ""
 
 
-func write_state(s: LiquidState) -> void:
+func write_state(s: LiquidState, writer: String = "") -> bool:
 	## Writes s to the buffers: every array of the list from its first
 	## word (the particle buffer and cell_particles as far as the state
 	## fills them; what lies beyond is not state) and the scalars buffer
 	## (scalar_words). The solver has asked upload_refusal first: a state
 	## it names a fault in is not written. A build of the readback that no
 	## read has brought is awaited no longer (the seal): it was built of
-	## the state this one replaces.
+	## the state this one replaces. The door of a state written back (the
+	## slow road's): behind a wait in doubt it asks the proof first
+	## (proved, for `writer`), and writes nothing and returns false when
+	## the proof fails.
+	if not proved(writer):
+		return false
+	_put_state(s)
+	return true
+
+
+func write_state_over(s: LiquidState) -> void:
+	## write_state for an upload, the one write that goes up behind what
+	## is out (the header: no write behind a wait that gave up): no proof
+	## is asked. It rewrites every word of the state's buffers that a
+	## state fills and the scalars' sixteen, so whatever a write still
+	## waiting for the device left in those words, spoiled or not, is
+	## replaced once the device takes this one behind it.
+	_put_state(s)
+
+
+func _put_state(s: LiquidState) -> void:
+	## The writes of a state going up, for both doors: every array of the
+	## list, then the scalars; the wait for a build ends.
 	for row in _rows:
 		var array_name: String = row[0]
 		var values: PackedInt32Array = s.get(array_name)
-		write(array_name, values)
-	write(SCALARS_BUFFER, scalar_words(s))
+		write_over(array_name, values)
+	write_over(SCALARS_BUFFER, scalar_words(s))
 	_awaited = 0
 
 
@@ -638,12 +782,15 @@ func read_state(reader: String = "") -> LiquidState:
 	## as a bool, and the lists' length), then every array of the list,
 	## the particle buffer's live * PARTICLE_WORDS words, cell_particles'
 	## listed words and every other array whole. null with an error when
-	## the scalars read back name more particles than the buffers hold or
-	## when the device fails a read: a state is whole or it is not handed
-	## out. Every read of it is believed by its own seal (read_bytes), so
-	## no array of the state handed out is a read the device failed,
-	## whichever of them it failed and whether or not it was back for the
-	## next. `reader` is the solver's method that asked, for an error.
+	## the scalars read back name more particles or longer lists than the
+	## buffers hold (out_of_range keeps what was said: that read was the
+	## device's answer, and no failed read) or when the device fails a
+	## read: a state is whole or it is not handed out. Every read of it is
+	## believed by its own seal (read_bytes), so no array of the state
+	## handed out is a read the device failed, whichever of them it failed
+	## and whether or not it was back for the next. `reader` is the
+	## solver's method that asked, for an error.
+	_unranged = ""
 	var scalars := read(SCALARS_BUFFER, SCALAR_WORDS, reader)
 	if scalars.size() != SCALAR_WORDS:
 		return null
@@ -660,8 +807,8 @@ func read_state(reader: String = "") -> LiquidState:
 		at += 1
 	var listed := scalars[at]
 	if s.live < 0 or s.live > _capacity or listed < 0 or listed > _capacity:
-		push_error("LiquidGpuSolver.download_state: the scalars buffer names %d particles and lists of %d, outside 0 to the capacity %d" % [
-			s.live, listed, _capacity])
+		_unranged = "the scalars buffer names %d particles and lists of %d, outside 0 to the capacity %d" % [s.live, listed, _capacity]
+		push_error("LiquidGpuSolver%s: %s" % ["" if reader == "" else "." + reader, _unranged])
 		return null
 	for row in _rows:
 		var array_name: String = row[0]
@@ -674,13 +821,30 @@ func read_state(reader: String = "") -> LiquidState:
 	return s
 
 
+func out_of_range() -> String:
+	## What the last read_state found when the scalars it read named more
+	## particles or longer lists than the buffers hold: the figures and the
+	## capacity; "" when it found none, and before any.
+	return _unranged
+
+
 func settle() -> void:
 	## Waits for the dispatches submitted and not yet waited for, if any
 	## (the device's sync). The gate takes it (write, read, record); a
 	## caller needs it only to time the device. A no-op without a device.
-	if _rd != null and _submitted:
-		_rd.sync()
-		_submitted = false
+	## The wait is timed (_waited): the device does not say when a wait
+	## gave up, and one of DOUBT_USEC or more puts what was staged before
+	## it in doubt (the header: no write behind a wait that gave up).
+	if _rd == null or not _submitted:
+		return
+	var began := Time.get_ticks_usec()
+	_rd.sync()
+	_submitted = false
+	var took := Time.get_ticks_usec() - began
+	if _giving_up > 0:
+		_giving_up -= 1
+		took = maxi(took, DOUBT_USEC)
+	_waited(took)
 
 
 func submit() -> void:
@@ -690,16 +854,58 @@ func submit() -> void:
 	_submitted = true
 
 
-func write(buffer_name: String, values: PackedInt32Array, at_word: int = 0) -> void:
+func write(buffer_name: String, values: PackedInt32Array, at_word: int = 0, writer: String = "") -> bool:
 	## Writes the words to the buffer from its word `at_word` on, the first
 	## by default; nothing for no words. The gate: a submit that is still
-	## out is waited for first.
+	## out is waited for first. And no write behind a wait that gave up
+	## (the header's paragraph): when a wait since the last proof is in
+	## doubt, the proof is asked first (proved, for `writer`, the solver's
+	## method that writes), and when it fails nothing is staged and false
+	## comes back: the solver is then lost. True otherwise.
+	if values.is_empty():
+		return true
+	if not proved(writer):
+		return false
+	_stage(buffer_name, values, at_word)
+	return true
+
+
+func write_over(buffer_name: String, values: PackedInt32Array, at_word: int = 0) -> void:
+	## write for an upload, the one write that goes up behind what is out:
+	## the gate's wait and no proof. What makes that sound is the
+	## caller's to show: it rewrites every word a write still waiting for
+	## the device could have left spoiled (write_state_over;
+	## LiquidGpuSolver.upload_state lists the buffers).
 	if values.is_empty():
 		return
 	settle()
-	var err := _rd.buffer_update(_buf[buffer_name], at_word * WORD_BYTES, values.size() * WORD_BYTES, values.to_byte_array())
-	if err != OK:
-		push_error("LiquidGpuSolver: writing %d words to %s failed: %s" % [values.size(), buffer_name, error_string(err)])
+	_stage(buffer_name, values, at_word)
+
+
+func proved(writer: String = "") -> bool:
+	## Whether a write may be staged now (the header: no write behind a
+	## wait that gave up), asked behind the gate's wait: true when no wait
+	## since the last proof is in doubt; else the proof (_prove), whose
+	## failure is one error line that names `writer`, the wait and the
+	## read that was not answered, is kept (failed_read) and returns
+	## false: nothing may be staged.
+	settle()
+	if not _doubt:
+		return true
+	if _prove():
+		return true
+	push_error("LiquidGpuSolver%s: %s; nothing is written" % ["" if writer == "" else "." + writer, _failed])
+	return false
+
+
+func waits_on(buffer_name: String) -> bool:
+	## Whether a write to the buffer was staged and is not known taken by
+	## the device, asked behind the gate's wait: one made since the last
+	## wait, or before a wait that is in doubt. What an upload asks of the
+	## one word it does not rewrite by itself (LiquidGpuSolver.
+	## upload_state: the count's word of the readback buffer).
+	settle()
+	return _staged.has(buffer_name)
 
 
 func read(buffer_name: String, words: int, reader: String = "") -> PackedInt32Array:
@@ -707,8 +913,8 @@ func read(buffer_name: String, words: int, reader: String = "") -> PackedInt32Ar
 	## read) and, with an error, when the device fails the read: the caller
 	## reads a size that is not the one it asked for as a failed read. The
 	## gate: a submit that is still out is waited for first, so that the
-	## words read are the ones the dispatches left (read_bytes, the one
-	## read of the device, where the read is checked: the seal).
+	## words read are the ones the dispatches left (read_bytes; the read
+	## is checked in the one read of the device, _fetch: the seal).
 	return read_bytes(buffer_name, words, reader).to_int32_array()
 
 
@@ -719,43 +925,24 @@ func read_bytes(buffer_name: String, words: int, reader: String = "") -> PackedB
 	## sort of its overflow list's entries: plan Task 21a); read is this
 	## with the bytes turned into words. Empty for 0 words, with nothing
 	## read. The gate: a submit that is still out is waited for first.
-	## Every read of the device is this function, and reads() counts them.
 	##
 	## The seal (the header's paragraph): the buffer is read through its
 	## seal's word, however few words were asked for, and the bytes are
 	## handed on only when they are the size read and bring the word chosen
-	## for this read (seal_fault): the word a build of the readback was
-	## told to stamp, while one is awaited, else a fresh word that is
-	## written to the seal's word first (_word_for). A read that fails is
-	## an error that names the solver's method that asked (`reader`, when
-	## given), the buffer, the word chosen and the word found, keeps its
-	## text (failed_read) and comes back empty: nothing of it is believed.
-	## A read that brings the awaited word ends the wait for it.
+	## for this read (_fetch): the word a build of the readback was told
+	## to stamp, while one is awaited, else a fresh word that one dispatch
+	## recorded in front of the read stores at the seal (_word_for). The
+	## read stages nothing. A read that fails is an error that names the
+	## solver's method that asked (`reader`, when given), the buffer, the
+	## word chosen and the word found, keeps its text (failed_read) and
+	## comes back empty: nothing of it is believed. A read that brings the
+	## awaited word ends the wait for it.
 	if words == 0:
 		return PackedByteArray()
-	settle()
-	var at: int = _seal_at[buffer_name]
-	var through := maxi(words, at + 1)
-	var wanted := _word_for(buffer_name, at)
 	_reads += 1
-	var bytes := _rd.buffer_get_data(_buf[buffer_name], 0, through * WORD_BYTES)
-	if _spared > 0:
-		_spared -= 1
-	elif _failing > 0:
-		_failing -= 1
-		bytes.fill(0)
-	elif _stale > 0:
-		_stale -= 1
-		wanted = nonce_after(wanted)
-	var fault := seal_fault(bytes, through, at, wanted)
-	_failed = "" if fault == "" else "the read of %d words of `%s` %s" % [words, buffer_name, fault]
-	if fault != "":
+	var bytes := _fetch(buffer_name, words, false)
+	if _failed != "":
 		push_error("LiquidGpuSolver%s: %s; nothing of it is believed" % ["" if reader == "" else "." + reader, _failed])
-		return PackedByteArray()
-	if buffer_name == READBACK:
-		_awaited = 0
-	if through > words:
-		bytes.resize(words * WORD_BYTES)
 	return bytes
 
 
@@ -763,8 +950,10 @@ func failed_read() -> String:
 	## What the last read of the device said when it failed its check: the
 	## words asked for, the buffer, and the size returned or the seal's
 	## word with the word found and the word chosen (read_bytes' error
-	## without the caller's name); "" when the last read was believed, and
-	## before any read.
+	## without the caller's name); for a proof that failed, the wait that
+	## was in doubt and the read of a seal that was not answered (proved's
+	## error without the caller's name). "" when the last read was
+	## believed, and before any read.
 	return _failed
 
 
@@ -772,14 +961,20 @@ func readback_blocks(covered: int, tick: int) -> Array[PackedByteArray]:
 	## The push blocks of the dispatches of one build of the readback
 	## (blocks_of: no substep of theirs may be slept through, `covered`
 	## the particle slots they cover, the tick `tick`), with the word
-	## chosen for the build in the substep's word (PUSH_NONCE_WORD), which
+	## chosen for the build in the word a read's word rides in
+	## (PUSH_NONCE_WORD: the substep's, 0 as blocks_of forms it here), which
 	## the stage that writes the readback's header stamps into it
 	## (LiquidReadbackLayout.RB_NONCE). From here on the read of the
 	## readback buffer must bring that word (the seal): the caller records
 	## the build with these blocks and reads behind it.
 	_nonce = nonce_after(_nonce)
 	_awaited = _nonce
-	return blocks_of(false, covered, _awaited, tick)
+	var blocks := blocks_of(false, covered, 0, tick)
+	for part in range(blocks.size()):
+		var block := blocks[part]
+		block.encode_s32(PUSH_NONCE_WORD * WORD_BYTES, _awaited)
+		blocks[part] = block
+	return blocks
 
 
 func record(row: Array, blocks: Array[PackedByteArray], covered: int) -> void:
@@ -856,14 +1051,38 @@ func particle_slots() -> int:
 
 func recorded() -> int:
 	## The dispatches recorded since setup, by record: counted on the CPU,
-	## it reads nothing. 0 without a device.
+	## it reads nothing. 0 without a device. The dispatch that stamps a
+	## plain read is not among them (stamped): a read costs the plan no
+	## dispatch.
 	return _recorded
 
 
+func stamped() -> int:
+	## The dispatches recorded since setup that stamped a plain read
+	## (_stamp), one a read that was not a build's: counted on the CPU. 0
+	## without a device.
+	return _stamps
+
+
+func proofs() -> int:
+	## The proofs asked since setup (_prove): the times a write found a
+	## wait in doubt before it. Counted on the CPU. 0 without a device.
+	return _proofs
+
+
+func proof_reads() -> int:
+	## The reads of the device the proofs made since setup (_prove: a
+	## seal's one word each), counted apart from the reads a method asked
+	## for (reads). Counted on the CPU. 0 without a device.
+	return _proof_reads
+
+
 func reads() -> int:
-	## The reads of the device made since setup, by read_bytes: what a
+	## The reads of the device made since setup by read_bytes: what a
 	## method costs in read calls (a readback built on the device costs
-	## one, a held one none: ruling R88). Counted on the CPU. 0 without a
+	## one, a held one none: ruling R88). The reads of a proof asked
+	## behind a wait in doubt are counted apart (proof_reads): they are
+	## the wait's cost, not the method's. Counted on the CPU. 0 without a
 	## device.
 	return _reads
 
@@ -874,18 +1093,25 @@ func cleanup() -> void:
 	## without a device.
 	if _rd == null:
 		return
-	_release(_rd, _uniform_set, _exchanged_set, _pipeline, _shader, _buf, _submitted)
+	_release(_rd, [_seal_set, _uniform_set, _exchanged_set, _pipeline, _shader, _buf], _submitted)
+	_seal_set.clear()
 	_uniform_set.clear()
 	_exchanged_set.clear()
 	_pipeline.clear()
 	_shader.clear()
 	_buf.clear()
 	_seal_at.clear()
+	_staged.clear()
 	_rd = null
 	_submitted = false
 	_recorded = 0
 	_reads = 0
+	_stamps = 0
+	_proofs = 0
+	_proof_reads = 0
 	_awaited = 0
+	_doubt = false
+	_doubt_usec = 0
 
 
 func _notification(what: int) -> void:
@@ -895,29 +1121,27 @@ func _notification(what: int) -> void:
 	## (it is no longer a reference anything can hold), so the release is
 	## a static function both paths share.
 	if what == NOTIFICATION_PREDELETE and _rd != null:
-		_release(_rd, _uniform_set, _exchanged_set, _pipeline, _shader, _buf, _submitted)
+		_release(_rd, [_seal_set, _uniform_set, _exchanged_set, _pipeline, _shader, _buf], _submitted)
 
 
-static func _release(rd: RenderingDevice, uniform_sets: Dictionary[String, RID], exchanged_sets: Dictionary[String, RID],
-		pipelines: Dictionary[String, RID], shaders: Dictionary[String, RID], buffers: Dictionary[String, RID], submitted: bool) -> void:
+static func _release(rd: RenderingDevice, made: Array[Dictionary], submitted: bool) -> void:
 	## Waits for a submit that is still out, then frees what was made on
-	## the device in the order of what depends on what, the uniform sets
-	## of both kinds, the pipelines, the shaders, the buffers, and then
-	## the device.
+	## the device, the dictionaries of `made` in their order, which is the
+	## order of what depends on what: the uniform sets of the three kinds
+	## (the stamp's, the declared, the exchanged), the pipelines, the
+	## shaders, the buffers; and then the device.
 	if submitted:
 		rd.sync()
-	_free_all(rd, uniform_sets)
-	_free_all(rd, exchanged_sets)
-	_free_all(rd, pipelines)
-	_free_all(rd, shaders)
-	_free_all(rd, buffers)
+	for group in made:
+		_free_all(rd, group)
 	rd.free()
 
 
-static func _free_all(rd: RenderingDevice, made: Dictionary[String, RID]) -> void:
+static func _free_all(rd: RenderingDevice, made: Dictionary) -> void:
 	## Frees every RID of the dictionary on rd.
 	for key in made:
-		rd.free_rid(made[key])
+		var rid: RID = made[key]
+		rd.free_rid(rid)
 
 
 func _make_stages() -> bool:
@@ -971,6 +1195,22 @@ func _make_stages() -> bool:
 				push_error("LiquidGpuSolver: the device made no exchanged uniform set of the stage %s" % file_name)
 				return false
 			_exchanged_set[file_name] = exchanged_set
+	return _make_seal_sets()
+
+
+func _make_seal_sets() -> bool:
+	## The uniform sets of the stamp's stage (LiquidDispatchPlan.SEAL_FILE),
+	## one a buffer of the frame: the buffer bound where the stage
+	## declares its one array, so that the one text stores a read's word
+	## at the seal of whichever buffer is read (_stamp). False, with an
+	## error, when the device makes none for a buffer.
+	var shader := _shader[LiquidDispatchPlan.SEAL_FILE]
+	for buffer_name in _buf:
+		var seal_set := _rd.uniform_set_create(_uniforms_of(PackedStringArray([buffer_name])), shader, 0)
+		if not seal_set.is_valid():
+			push_error("LiquidGpuSolver: the device made no uniform set of the stamp's stage for the buffer `%s`" % buffer_name)
+			return false
+		_seal_set[buffer_name] = seal_set
 	return true
 
 
@@ -1002,13 +1242,136 @@ func _word_for(buffer_name: String, at: int) -> int:
 	## The word the read of the buffer that follows must bring in its word
 	## `at` (the seal): the word a build of the readback was told to stamp,
 	## while one is awaited and the buffer is the readback's; else the next
-	## word (nonce_after), written to the buffer's word `at` here, so that
-	## only a read the device does after this write can bring it.
+	## word of the row (nonce_after), which one dispatch recorded here
+	## stores at the buffer's word `at` (_stamp), so that only a read the
+	## device does behind that dispatch can bring it. Nothing is written
+	## by the CPU: a read stages nothing (ruling R154 (1)).
 	if buffer_name == READBACK and _awaited != 0:
 		return _awaited
 	_nonce = nonce_after(_nonce)
-	_rd.buffer_update(_buf[buffer_name], at * WORD_BYTES, WORD_BYTES, PackedInt32Array([_nonce]).to_byte_array())
+	_stamp(buffer_name, at, _nonce)
 	return _nonce
+
+
+func _stamp(buffer_name: String, at: int, word: int) -> void:
+	## Records the one dispatch that stores `word` at the buffer's word
+	## `at`: the plan's row for it (LiquidDispatchPlan.seal_row: the
+	## stamp's stage, liq_seal, one invocation and one store) on the
+	## frame's uniform set of that stage for the buffer, the place and the
+	## word in its push block (PUSH_SEAL_AT_WORD, PUSH_NONCE_WORD). A
+	## compute list of its own, behind whatever was recorded and whatever
+	## is out; counted apart from the plan's dispatches (stamped).
+	var row := LiquidDispatchPlan.seal_row()
+	var file_name: String = row[0]
+	var part: int = row[1]
+	var over: int = row[2]
+	var groups := LiquidDispatchPlan.groups_of(over, _width, _height, 0)
+	var block := push_constants()
+	block.encode_s32(PUSH_PART_WORD * WORD_BYTES, part)
+	block.encode_s32(PUSH_SEAL_AT_WORD * WORD_BYTES, at)
+	block.encode_s32(PUSH_NONCE_WORD * WORD_BYTES, word)
+	var list := _rd.compute_list_begin()
+	_rd.compute_list_bind_compute_pipeline(list, _pipeline[file_name])
+	_rd.compute_list_bind_uniform_set(list, _seal_set[buffer_name], 0)
+	_rd.compute_list_set_push_constant(list, block, block.size())
+	_rd.compute_list_dispatch(list, groups[0], groups[1], 1)
+	_rd.compute_list_end()
+	_stamps += 1
+
+
+func _fetch(buffer_name: String, words: int, seal_alone: bool) -> PackedByteArray:
+	## The one read of the device, for a method's read (read_bytes) and
+	## for a proof's (_prove), checked by its seal before a byte is handed
+	## on (the header's paragraph): the gate's wait, the word chosen and,
+	## unless a build is awaited, its stamp
+	## recorded (_word_for), then the buffer read through its seal's word,
+	## the first `words` words and as far as the seal; or, with
+	## `seal_alone`, the seal's word and nothing else (a proof's read).
+	## The read's own wait is timed as a submit's is (_waited). The bytes
+	## come back only when they are the size read and bring the word
+	## chosen (seal_fault), cut to the words asked for; else empty, with
+	## what was wrong kept (failed_read): the caller says the error. A
+	## read of the readback buffer that brings the awaited word ends the
+	## wait for it. Here stands the seam of a test for a read (the
+	## header): the read is spared, or handed on as zeros, or under the
+	## word after the one it brings.
+	settle()
+	var at: int = _seal_at[buffer_name]
+	var from := at if seal_alone else 0
+	var through := at + 1 if seal_alone else maxi(words, at + 1)
+	var wanted := _word_for(buffer_name, at)
+	var began := Time.get_ticks_usec()
+	var bytes := _rd.buffer_get_data(_buf[buffer_name], from * WORD_BYTES, (through - from) * WORD_BYTES)
+	_waited(Time.get_ticks_usec() - began)
+	if _spared > 0:
+		_spared -= 1
+	elif _failing > 0:
+		_failing -= 1
+		bytes.fill(0)
+	elif _stale > 0:
+		_stale -= 1
+		wanted = nonce_after(wanted)
+	var fault := seal_fault(bytes, through - from, at - from, wanted)
+	if fault != "":
+		_failed = ("the read of the one word at `%s`'s seal %s" % [buffer_name, fault] if seal_alone
+			else "the read of %d words of `%s` %s" % [words, buffer_name, fault])
+		return PackedByteArray()
+	_failed = ""
+	if buffer_name == READBACK:
+		_awaited = 0
+	if through - from > words:
+		bytes.resize(words * WORD_BYTES)
+	return bytes
+
+
+func _waited(usec: int) -> void:
+	## Takes the length of a wait for the device, a submit's (settle) or a
+	## read's own (_fetch): one of DOUBT_USEC or more is in doubt, and
+	## every write staged before it with it, until a proof; a shorter one,
+	## while no doubt stands, says the device took all that was staged.
+	if usec >= DOUBT_USEC:
+		_doubt = true
+		_doubt_usec = maxi(_doubt_usec, usec)
+	elif not _doubt:
+		_staged.clear()
+
+
+func _prove() -> bool:
+	## The proof asked before a write behind a wait in doubt (the header's
+	## paragraph): the seal of the driver's buffer and of the scalars'
+	## read first, then that of every buffer a write was staged to and is
+	## not known taken, each by a stamped read of the one word, which
+	## stages nothing. All believed: the device has run everything
+	## submitted that uses those buffers, the staged writes among it; the
+	## doubt ends and nothing staged waits. One not believed: false at
+	## that read, with the wait and the read kept for the caller's line
+	## (failed_read); the doubt stands and nothing may be staged.
+	_proofs += 1
+	var names := PackedStringArray([DRIVER, SCALARS_BUFFER])
+	for staged_name in _staged:
+		if not names.has(staged_name):
+			names.append(staged_name)
+	for buffer_name in names:
+		_proof_reads += 1
+		_fetch(buffer_name, 1, true)
+		if _failed != "":
+			_failed = "a wait for the device took %d ms, and %s: it has not shown that it took what was submitted" % [_doubt_usec / 1000, _failed]
+			return false
+	_doubt = false
+	_doubt_usec = 0
+	_staged.clear()
+	return true
+
+
+func _stage(buffer_name: String, values: PackedInt32Array, at_word: int) -> void:
+	## The one write to the device, behind the gate's wait and, but for an
+	## upload, behind the proof (write, write_over): the words staged for
+	## the buffer from its word `at_word` on, and the buffer kept as one
+	## whose write is not known taken (_staged) until a wait says so.
+	var err := _rd.buffer_update(_buf[buffer_name], at_word * WORD_BYTES, values.size() * WORD_BYTES, values.to_byte_array())
+	if err != OK:
+		push_error("LiquidGpuSolver: writing %d words to %s failed: %s" % [values.size(), buffer_name, error_string(err)])
+	_staged[buffer_name] = true
 
 
 func _zero_buffer(words: int) -> RID:

@@ -7,16 +7,26 @@ extends LiquidSolver
 ## holds no state and runs nothing; each method the tick or the bridge may
 ## call is overridden, so that none falls through to the interface's
 ## error, and the ones that would change something are counted by name
-## (calls), so that a test can hold that none of them was made.
+## (calls), so that a test can hold that none of them was made. What it
+## says of itself it says as a solver does (the tests review's Minor 11
+## of the safety item's part 2): unusable() is the text it was told, and
+## lost() and table_fault() are that text's own parts, as
+## LiquidGpuSolver's are ("the solver is lost: " and the loss; "the
+## solver is not set up: its substance table was refused: " and the
+## fault), so a stub told it is lost says so by lost() too; the two are
+## counted with the rest.
+
+## The two openings of unusable()'s text behind which a solver's own
+## words stand (LiquidGpuSolver.unusable; LiquidTwinSolver's for the
+## second).
+const LOST_OPENING := "the solver is lost: "
+const REFUSED_OPENING := "the solver is not set up: its substance table was refused: "
 
 ## What unusable() answers: "" for a solver that says it can be used.
 var why := ""
 ## What unusable() answers from the readback's call on, when not "": the
 ## solver that a read of its device loses in that very call.
 var why_behind_readback := ""
-## What lost() and table_fault() answer.
-var loss := ""
-var fault := ""
 ## The word state_hash() answers, any fixed word: a stub holds no state.
 var hash_word := 77
 ## The methods called since the stub was made, by name, in order.
@@ -28,11 +38,15 @@ func setup(_width: int, _height: int, _props: CellProps, _run_seed: int) -> void
 
 
 func table_fault() -> String:
-	return fault
+	## The fault unusable()'s text names, "" when it names none.
+	calls.append("table_fault")
+	return why.trim_prefix(REFUSED_OPENING) if why.begins_with(REFUSED_OPENING) else ""
 
 
 func lost() -> String:
-	return loss
+	## The loss unusable()'s text names, "" when it names none.
+	calls.append("lost")
+	return why.trim_prefix(LOST_OPENING) if why.begins_with(LOST_OPENING) else ""
 
 
 func unusable() -> String:

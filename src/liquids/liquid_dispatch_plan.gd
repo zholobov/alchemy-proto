@@ -127,6 +127,15 @@ extends RefCounted
 ## cell lists an apply runs are the substep's own two files, recorded with
 ## the push block's skip_enabled at 0, as the parity harness's single
 ## stages are: a dispatch that may not be slept through.
+## And one more is no stage of the twin's and of no substep and no
+## boundary (ruling R154 of 2026-11-15): liq_seal, the stamp of a plain
+## read (SEAL_FILE, seal_row), one invocation that stores the word chosen
+## for the read at the seal of the buffer about to be read. The frame
+## records it itself, in front of the read, on a uniform set of its own
+## for that buffer (LiquidGpuFrame, the seal); the set the file declares
+## is the driver's. No name of dispatches_of reaches it: a stage run
+## alone by a name (LiquidGpuSolver.run_stage) is never the stamp, whose
+## place and word are the frame's to choose.
 ## A substep is substep_rows: the spigot's dispatch when the spigot is on,
 ## the stages of SUBSTEP_STAGES, the turn. A dispatch covers the nodes of
 ## the grid (OVER_NODES: 16 by 16 per group over (width + 1) by (height +
@@ -148,7 +157,8 @@ const STAGE_FILES: PackedStringArray = ["liq_clear", "liq_cell_lists", "liq_cell
 	"liq_save_vel", "liq_gravity", "liq_divergence", "liq_jacobi", "liq_gradient", "liq_extrapolate", "liq_viscosity",
 	"liq_g2p", "liq_advect", "liq_surface", "liq_spigot", "liq_turn",
 	"liq_merge_scatter", "liq_merge_compact", "liq_velocity_field", "liq_merge_escaped",
-	"liq_apply", "liq_compact_scan", "liq_compact_scatter", "liq_spawn", "liq_merge_split"]
+	"liq_apply", "liq_compact_scan", "liq_compact_scatter", "liq_spawn", "liq_merge_split",
+	"liq_seal"]
 ## The stage files of the boundary's readback (plan Task 21a) and of its
 ## apply (plan Task 21b), and the two together, the stage files of the
 ## tick boundary. A boundary stage runs whatever the driver's verdict: it
@@ -174,6 +184,9 @@ const SUBSTEP_STAGES: PackedStringArray = ["liq_clear", "liq_cell_lists", "liq_p
 const SPIGOT := "liq_spigot"
 const TURN := "liq_turn"
 const OPEN := "liq_open"
+## The stage file of the stamp of a plain read, the frame's own step (the
+## header's last paragraph; seal_row).
+const SEAL_FILE := "liq_seal"
 ## The stages of the boundary's apply by the names dispatches_of takes,
 ## each the twin's class it must equal: the edits of one batch (LiqApply),
 ## the compaction (LiqCompact), the spawns (LiqSpawn) and the merge and
@@ -310,6 +323,14 @@ static func substep_rows(spigot_on: bool) -> Array[Array]:
 		rows.append_array(dispatches_of(stage_name))
 	rows.append_array(dispatches_of(TURN))
 	return rows
+
+
+static func seal_row() -> Array:
+	## The one dispatch that stamps a plain read (the header's last
+	## paragraph; LiquidGpuFrame._stamp): the stamp's file, its one part,
+	## one group. The frame binds its own uniform set for the buffer read,
+	## so the row's set is the declared one only by name.
+	return [SEAL_FILE, 0, OVER_ONE, SET_DECLARED]
 
 
 static func readback_rows() -> Array[Array]:

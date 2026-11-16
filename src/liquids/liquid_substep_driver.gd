@@ -84,12 +84,29 @@ extends RefCounted
 ## not as the tick's last call with the cover the apply left (until this
 ## ruling the line named the solver's count at the read, a cover after an
 ## apply, as "the solver counted", and said "the substeps were halted" of
-## an apply). A count that goes short between two checks of one span, by
-## a word written behind the solver's back, is named by the span's first
-## check all the same: the driver does not know which check the device
-## failed. The two faults a substep's turn makes are named as the
-## substeps' own, with the solver's count as it stands at the read, said
-## as a cover while it is one.
+## an apply). And a count that goes short between two checks of one span
+## (an apply that ran and left more particles than its cover, a word
+## written behind the solver's back) is named by the check that failed
+## (ruling R154 (5) of 2026-11-15): nothing runs from the fault on, so
+## the device's count read with the fault is the count the failing check
+## met, and that check is one whose count is under it: a check whose
+## count is not under it passed. So the driver keeps every check of the
+## span in its order (span_opened, span_live), and failed_check picks
+## the first whose count is under the device's. Where several are, the
+## counts alone do not tell them apart (an apply recorded at 100 with
+## the device at 150 before it, or an apply that ran and left 150 over
+## its cover of 140: the same record, the same count), and one more
+## fact does when the read brings it: the count's word of the readback
+## buffer's header, which a dispatched apply writes as not taken and
+## its spawn stage stores a count over. A count there says that the
+## span's last apply ran, so its check and every check before it
+## passed, and the search starts behind it (`apply_ran`: the readback's
+## read brings the word; a read of the driver's words alone does not,
+## and names the first). With the device's count not read, or when no
+## check searched is under it, the line names the span's first. The two
+## faults a substep's turn makes are named as the substeps' own, with
+## the solver's count as it stands at the read, said as a cover while
+## it is one.
 ##
 ## The boundary's apply (plan Task 21b; ruling R120 (2)). An apply moves
 ## the device's live count four times, by what its stages find: the two
@@ -174,6 +191,13 @@ var skipped_here := 0
 ## with, the slots its dispatches cover.
 var opened := OPENED_NOTHING
 var opened_live := 0
+## Every opening check recorded since the device's fault word was last
+## known clear, in the order recorded (the header's paragraph on the
+## fault's line): what each opened and the count it was recorded with.
+## The first is (opened, opened_live). A span is a tick's apply and its
+## calls, seven checks, between two reads of the words.
+var span_opened := PackedInt32Array()
+var span_live := PackedInt32Array()
 
 
 static func spawned(rate: int, carry: int) -> PackedInt32Array:
@@ -361,27 +385,56 @@ func opening_recorded(count: int, what: int) -> void:
 	## An opening check was recorded for `count` particle slots, opening
 	## `what` (OPENED_CALL, OPENED_APPLY or OPENED_ALONE): kept when it is
 	## the first since the device's fault word was last known clear (the
-	## header's last paragraph), else the first stands.
+	## header's last paragraph), else the first stands; and kept in the
+	## span's record either way (failed_check).
 	if opened == OPENED_NOTHING:
 		opened = what
 		opened_live = count
+	span_opened.append(what)
+	span_live.append(count)
 
 
 func checks_clean() -> void:
 	## The device's fault word is known clear: an upload cleared it, or the
 	## driver's words were read (a fault among them is reported and cleared
 	## by that read). The next opening check recorded is the first a fault
-	## of the live count can be the mark of.
+	## of the live count can be the mark of, and the span's record starts
+	## empty.
 	opened = OPENED_NOTHING
 	opened_live = 0
+	span_opened = PackedInt32Array()
+	span_live = PackedInt32Array()
+
+
+func failed_check(device_live: int, apply_ran: bool) -> PackedInt32Array:
+	## [what it opened, the count it was recorded with] of the opening
+	## check a fault of the live count is the mark of (the header's
+	## paragraph on the fault's line): the first check of the span whose
+	## count is under `device_live`, the device's count as the read behind
+	## the fault brought it, searched from the span's first check or,
+	## with `apply_ran` (the read brought a count the span's last apply
+	## stored: that apply ran), from the check behind the span's last
+	## apply; the span's first check (opened, opened_live) when the
+	## device's count was not read (below 0) or no check searched is
+	## under it.
+	var from := 0
+	if apply_ran:
+		for k in range(span_opened.size()):
+			if span_opened[k] == OPENED_APPLY:
+				from = k + 1
+	if device_live >= 0:
+		for k in range(from, span_live.size()):
+			if span_live[k] < device_live:
+				return PackedInt32Array([span_opened[k], span_live[k]])
+	return PackedInt32Array([opened, opened_live])
 
 
 static func halted_line(fault: int, what: int, covered: int, counted: int, counted_is_cover: bool, device_live: int) -> String:
 	## The error line of the fault word `fault` read from the device (the
 	## header's last paragraph): what was halted, the fault in words
 	## (fault_text) and the figures it is about, then that no stage ran
-	## from the fault on. `what` and `covered` are the first opening check
-	## recorded since the fault word was last clear (opened, opened_live);
+	## from the fault on. `what` and `covered` are the opening check that
+	## failed (failed_check);
 	## `counted` is the solver's count as it stands at the read and
 	## `counted_is_cover` whether that is a cover; `device_live` is the
 	## device's count as the scalars read for the fault brought it, below 0

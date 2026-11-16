@@ -32,15 +32,27 @@ extends RefCounted
 ##      is refused whatever the pool holds, so it is not formed, and the
 ##      entries' count stands for the whole list wherever it is read: a
 ##      cover is held to the capacity and the hold asks only whether any
-##      was handed), with them, when any was handed, the word that says
-##      no entry of this list was taken yet (the count's word, below),
-##      and the first batch of the edits;
+##      was handed), with them the word that says no entry of this list
+##      was taken yet (the count's word, below), and the first batch of
+##      the edits;
 ##   4. the dispatches, submitted once and not waited for: the opening
 ##      check; with edits, the cell lists and the edits' stage, once a
 ##      batch (a second batch is written behind a submit, the frame's gate
 ##      taking the wait: a list past the buffer's room is rare, and no
 ##      edit is dropped); the compaction; the spawns; the cell lists; the
 ##      merge and split; the compaction.
+##
+## The proof (ruling R154 (2) of 2026-11-15; LiquidGpuFrame's header: no
+## write behind a wait that gave up). The solver asks the frame's proof
+## before it hands an apply on (LiquidGpuSolver._proved), behind the
+## gate's wait; from there to the apply's first submit no wait is taken,
+## so none of the writes of 1 and 3 can be refused. A later batch of
+## edits is written behind a submit of the apply's own, and the wait for
+## it may be in doubt: its write asks the proof again, and when the
+## device does not give it the batch is not written, nothing more is
+## recorded and run says REFUSED. The solver is then lost: the batches
+## before it were submitted and are the device's to run, the rest of the
+## apply is not, and what the CPU held of the device is dropped.
 ##
 ## The covers (ruling R120 (2); LiquidApplyLayout.covers). The device's
 ## live count moves four times within an apply, and each dispatch over the
@@ -73,13 +85,17 @@ extends RefCounted
 ## at the next build to hand the refused tail again. An apply that a
 ## fault halted never ran that stage, and the word then held the count of
 ## the apply before, of another list: the bridge would have cut this
-## list's waiting rows by it. So an apply that hands entries writes
-## LiquidReadbackLayout.RB_NOT_TAKEN there with them, a word no count is:
-## the stage stores its count over it, and when it stands at the next
-## read the apply ran not at all and is read as having taken none
-## (LiquidReadbackLayout.spawns_taken), which is what it took. An apply
-## that hands no entry writes nothing there: the bridge keeps no row of
-## it to cut.
+## list's waiting rows by it. So an apply that is dispatched writes
+## LiquidReadbackLayout.RB_NOT_TAKEN there with its entries, a word no
+## count is: the stage stores its count over it, and when it stands at
+## the next read the apply ran not at all and is read as having taken
+## none (LiquidReadbackLayout.spawns_taken), which is what it took. It
+## is written whether or not an entry was handed (ruling R154 (6) of
+## 2026-11-15): until it an apply that handed none wrote nothing there,
+## and behind one a fault halted the device said the count of the apply
+## before, in a save too, where the twin told not to run says 0. And the
+## word tells one thing more to the read that brings it: a count there
+## says that the apply ran (LiquidSubstepDriver.failed_check).
 ##
 ## The marks. An apply that was dispatched leaves the verdict unknown to
 ## the CPU (its merge or its split may have woken the device:
@@ -89,6 +105,18 @@ extends RefCounted
 ## device's word otherwise, which the next readback reads
 ## (LiquidReadbackHold.applied). An apply that was not dispatched leaves
 ## the hold's marks and the verdict as they stand, and the count at 0.
+## An apply cut at a batch that was refused the proof leaves the driver
+## without its cover and the hold without its marks: the solver is lost
+## with it, and what it held of the device is dropped.
+
+## What run and run_stage say of an apply or a stage of it: nothing was
+## dispatched (an apply at rest; a name that is no stage of the apply),
+## it was dispatched whole, or a later batch of edits was refused the
+## frame's proof and the rest was not written or recorded (the header's
+## paragraph on the proof).
+const SKIPPED := 0
+const DISPATCHED := 1
+const REFUSED := 2
 
 ## What the CPU knows of whether an apply would change the state.
 var rest := LiquidApplyRest.new()
@@ -144,14 +172,19 @@ func replaced() -> void:
 
 
 func run(edits: LiquidEdits, spawns: Array[Dictionary], spigot: Dictionary, tick: int, drv: LiquidSubstepDriver,
-		hold: LiquidReadbackHold) -> void:
+		hold: LiquidReadbackHold) -> int:
 	## The apply described above, at the tick `tick`, on what the caller
-	## has checked (fault). `drv` and `hold` are the solver's driver and its
-	## readback's hold, which take what the apply leaves them.
+	## has checked (fault) and behind the proof it has asked (the header's
+	## paragraph). `drv` and `hold` are the solver's driver and its
+	## readback's hold, which take what the apply leaves them. SKIPPED for
+	## an apply that was not dispatched, DISPATCHED for one that was, and
+	## REFUSED when a later batch of edits was refused the proof: the
+	## batch is not written, nothing behind it is recorded, the driver is
+	## told of no cover and of no apply recorded, and the hold of nothing.
 	_hand(edits, spawns, spigot, drv)
 	if rest.skips(edits, spawns):
 		hold.applied(false, 0)
-		return
+		return SKIPPED
 	var cells := _frame.grid_cells()
 	var capacity := _frame.particle_slots()
 	var entries := LiqSpawn.expand(spawns, capacity)
@@ -159,8 +192,7 @@ func run(edits: LiquidEdits, spawns: Array[Dictionary], spigot: Dictionary, tick
 	var batches := LiquidApplyLayout.pack_edits(edits, cells)
 	var cover := LiquidApplyLayout.covers(drv.live, entries.size(), cells, capacity)
 	_frame.write(LiquidApplyLayout.SPAWNS, LiquidApplyLayout.pack_spawns(entries, capacity))
-	if handed > 0:
-		_frame.write(LiquidGpuFrame.READBACK, PackedInt32Array([LiquidReadbackLayout.RB_NOT_TAKEN]), LiquidReadbackLayout.RB_SPAWNS_TAKEN)
+	_frame.write(LiquidGpuFrame.READBACK, PackedInt32Array([LiquidReadbackLayout.RB_NOT_TAKEN]), LiquidReadbackLayout.RB_SPAWNS_TAKEN)
 	if not batches.is_empty():
 		_write_batch(batches[0])
 	var first := _frame.blocks_of(false, cover[0], 0, tick)
@@ -171,7 +203,8 @@ func run(edits: LiquidEdits, spawns: Array[Dictionary], spigot: Dictionary, tick
 		for b in range(batches.size()):
 			if b > 0:
 				_frame.submit()
-				_write_batch(batches[b])
+				if not _write_batch(batches[b]):
+					return REFUSED
 			_record(_edit_rows, first, cover[0], _items_of(batches[b]))
 	_record(_compact_rows, first, cover[0], 0)
 	_record(_spawn_rows, first, cover[0], handed)
@@ -186,9 +219,10 @@ func run(edits: LiquidEdits, spawns: Array[Dictionary], spigot: Dictionary, tick
 	hold.recorded()
 	hold.applied(edits.size() > 0, entries.size())
 	rest.applied()
+	return DISPATCHED
 
 
-func run_stage(stage_name: String, edits: LiquidEdits, spawns: Array[Dictionary], tick: int, drv: LiquidSubstepDriver) -> bool:
+func run_stage(stage_name: String, edits: LiquidEdits, spawns: Array[Dictionary], tick: int, drv: LiquidSubstepDriver) -> int:
 	## One stage of the apply alone, recorded and submitted: the parity
 	## harness's step, a stage of the twin against a stage here on the same
 	## state. The names are LiquidDispatchPlan's APPLY (the edits, every
@@ -202,7 +236,11 @@ func run_stage(stage_name: String, edits: LiquidEdits, spawns: Array[Dictionary]
 	## M3): a merge or a split wakes the device by its stage's own word,
 	## so the verdict is the device's alone until its words are read, and
 	## a solver that knew the pool asleep does not skip the call behind
-	## the stage. False, with nothing recorded, for another name.
+	## the stage. DISPATCHED for a stage that ran; SKIPPED, with nothing
+	## recorded, for another name; REFUSED when a later batch of the
+	## edits was refused the frame's proof behind the submit before it
+	## (the header's paragraph): that batch is not written and nothing
+	## more is recorded.
 	var cells := _frame.grid_cells()
 	var capacity := _frame.particle_slots()
 	var blocks := _frame.blocks_of(false, drv.live, 0, tick)
@@ -213,7 +251,8 @@ func run_stage(stage_name: String, edits: LiquidEdits, spawns: Array[Dictionary]
 			for b in range(batches.size()):
 				if b > 0:
 					_frame.submit()
-				_write_batch(batches[b])
+				if not _write_batch(batches[b]):
+					return REFUSED
 				_record(_edit_rows, blocks, drv.live, _items_of(batches[b]))
 		LiquidDispatchPlan.COMPACT:
 			_record(_compact_rows, blocks, drv.live, 0)
@@ -226,12 +265,12 @@ func run_stage(stage_name: String, edits: LiquidEdits, spawns: Array[Dictionary]
 			_record(_merge_rows, blocks, drv.live, 0)
 			reached = mini(capacity, drv.live + LiquidApplyLayout.SPLITS_PER_CELL * cells)
 		_:
-			return false
+			return SKIPPED
 	_frame.submit()
 	drv.cover(reached)
 	drv.apply_recorded()
 	rest.stage_recorded()
-	return true
+	return DISPATCHED
 
 
 func _hand(edits: LiquidEdits, spawns: Array[Dictionary], spigot: Dictionary, drv: LiquidSubstepDriver) -> void:
@@ -263,13 +302,18 @@ func wake(drv: LiquidSubstepDriver) -> void:
 	_frame.write(LiquidGpuFrame.DRIVER, PackedInt32Array([1]), LiquidSubstepDriver.D_WOKEN)
 
 
-func _write_batch(batch: Array) -> void:
+func _write_batch(batch: Array) -> bool:
 	## One batch of edits into the edits' buffer: the header and the items
-	## from its first word, the rows from the rows' base.
+	## from its first word, the rows from the rows' base. False, with
+	## nothing written, when the frame's proof is refused before the
+	## first of the two (a batch behind a submit whose wait is in doubt:
+	## LiquidGpuFrame.write); no wait stands between the two.
 	var head: PackedInt32Array = batch[0]
 	var packed: PackedInt32Array = batch[1]
-	_frame.write(LiquidApplyLayout.EDITS, head)
+	if not _frame.write(LiquidApplyLayout.EDITS, head, 0, "apply"):
+		return false
 	_frame.write(LiquidApplyLayout.EDITS, packed, LiquidApplyLayout.edit_rows_base(_frame.grid_cells()))
+	return true
 
 
 static func _items_of(batch: Array) -> int:
