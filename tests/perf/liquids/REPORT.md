@@ -5022,8 +5022,8 @@ Task 22a measured that the cell world's tick with the cauldron half full holds t
 thread for 123 ms, 30 of them the bridge's build, and that a pool at rest still costs 35 ms
 a tick with no dispatch and no read. This section is the record of the remedy on the
 bridge's side (ruling R132): what was measured before a line of `src/` changed, here, and
-what the same instruments read after (below, once the change is in). The solver's side is
-plan Task 22c's.
+what the same instruments read after (below, behind probe 6). The solver's side is plan
+Task 22c's.
 
 ### Environment
 
@@ -5034,6 +5034,7 @@ plan Task 22c's.
 | Metal | Metal 4.0, Forward+, device `Apple M5 Max (Apple9)`; 120 Hz, vsync on |
 | Substances | the unit fixture `CellTestHelpers.make_props` |
 | Sources, before | `e6d1eae` (the base of the task; the probes are files under `tests/perf`) |
+| Sources, after | `dcabe8e` (the bridge's change) and `4db8554` (probe 6 and its test; no source changed) |
 | Date | 2026-11-15 |
 
 The machine was not idle on the day: Godot processes of other projects ran on it through
@@ -5276,3 +5277,217 @@ for each pass, none of it built or proved here:
 The figures of the two pools whose merge changes are in the tables above and below; what
 is done about the passes there is the owner's decision, with the gas pass's gates
 (accepted unmet on 2026-10-20 and 2026-11-02).
+
+### After: the headless probe (`dcabe8e`)
+
+`h3-bridge-after.log` with its beside-log: 22:50:14 to 22:51:12, load 1.9 to 2.5. A
+minute before it, in the same session, the base was taken again from a scratch mirror of
+`30a83f9` (the last commit before the change; it differs from `e6d1eae` in the save's
+fourth key alone): `h5-bridge-before-again-mirror.log`, 22:48:38 to 22:49:59, load 1.9.
+Beside both, one headless test run of `gd-experiment-tetrorpg`. Mean (max) in ms over 100
+ticks:
+
+| scene | run | whole tick | build | apply | handoffs | heat | powder | gas |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `rest` | before `e6d1eae` | 32.084 (34.759) | 24.679 (26.786) | 4.311 (5.326) | 2.484 (2.848) | 0.162 | 0.356 | 0.003 |
+| `rest` | before again `30a83f9` | 29.938 (30.405) | 22.974 (23.362) | 4.042 (4.153) | 2.340 (2.422) | 0.153 | 0.344 | 0.002 |
+| `rest` | after `dcabe8e` | 0.600 (0.628) | 0.009 (0.010) | 0.017 (0.024) | 0.010 (0.012) | 0.149 | 0.335 | 0.002 |
+| `moving` | before `e6d1eae` | 132.974 (150.893) | 30.558 (35.166) | 5.172 (5.744) | 2.520 (2.844) | 12.575 | 19.942 | 62.107 |
+| `moving` | before again `30a83f9` | 123.885 (140.067) | 28.270 (28.745) | 4.822 (5.076) | 2.365 (2.623) | 11.822 | 18.653 | 57.865 |
+| `moving` | after `dcabe8e` | 118.154 (147.140) | 16.416 (18.504) | 4.272 (5.121) | 0.701 (0.882) | 12.934 | 20.543 | 63.198 |
+| `layered` | before `e6d1eae` | 32.596 (34.279) | 25.081 (26.515) | 4.369 (4.969) | 2.524 (2.999) | 0.166 | 0.362 | 0.003 |
+| `layered` | before again `30a83f9` | 30.333 (30.921) | 23.256 (23.687) | 4.119 (4.263) | 2.370 (2.471) | 0.155 | 0.349 | 0.002 |
+| `layered` | after `dcabe8e` | 0.622 (0.763) | 0.009 (0.011) | 0.017 (0.020) | 0.011 (0.012) | 0.157 | 0.349 | 0.002 |
+| `layered_moving` | before `e6d1eae` | 133.702 (153.515) | 30.606 (33.200) | 5.229 (6.506) | 2.511 (3.018) | 12.713 | 20.060 | 62.483 |
+| `layered_moving` | before again `30a83f9` | 125.283 (140.346) | 28.469 (29.192) | 4.874 (5.379) | 2.398 (2.941) | 11.919 | 18.819 | 58.715 |
+| `layered_moving` | after `dcabe8e` | 117.987 (136.176) | 16.440 (19.092) | 4.272 (5.016) | 0.686 (0.868) | 12.942 | 20.677 | 62.878 |
+| `empty` | before `e6d1eae` | 25.872 (28.128) | 20.885 (22.574) | 1.887 (2.892) | 2.484 (3.499) | 0.163 | 0.362 | 0.003 |
+| `empty` | before again `30a83f9` | 24.206 (24.550) | 19.494 (19.777) | 1.781 (1.823) | 2.345 (2.432) | 0.154 | 0.348 | 0.002 |
+| `empty` | after `dcabe8e` | 0.610 (0.702) | 0.005 (0.010) | 0.014 (0.024) | 0.007 (0.008) | 0.159 | 0.345 | 0.002 |
+
+The state hash after the last tick is the same number in the three runs, in each of the
+five scenes (above, under the first table): no result moved. The bridge's own counts: at
+rest, layered at rest and empty, 2 builds ran and 118 were not made; moving, 120 ran.
+
+The three passes are the same code in the three runs. Their figures in the `moving`
+scenes read 88.3 ms on the base taken again and 96.7 ms after, a tenth apart with no
+line of theirs changed: that is the spread of one run against another on this machine
+(the gas pass's max is 74 ms in one and 87 in the other), and it is larger than what the
+whole tick of the moving pool gained. So the moving pool is read part by part: the
+bridge's three parts were 35.5 ms and are 21.4.
+
+What a build that runs costs by what it walks (`h7-walk-probe-after.log`, a scratch
+probe kept beside the logs, the same world and stub): on two readbacks that name nothing,
+handed in turn, 0.236 ms, which is the scan of the readback's 6912 first slots and what
+a list of named cells handed by the solver could save; on the pool at rest with the
+build made at every tick (the tests' seam), 5.683 ms, 2.39 us a cell of liquid alone,
+with the apply at 1.240 ms and the handoffs at 0.585 ms. The moving pool's 6.9 us a
+cell is that walk over cells of which 1429 hold gas beside their liquid and go by the
+general functions.
+
+### After: the windowed probe on Metal and on Vulkan (`4db8554`)
+
+The probe whole on Metal, `w4-probe-after-metal.log` with its beside-log: 23:03:46 to
+23:09:44, no other Godot process on the machine from its first tick to its last, load 6.1
+falling to 1.0 (the minute's average behind another project's batch that had ended). The
+fill is the record's and the run before's to the quantum (2392 ticks, 2385 cells of
+water, 28_966 live particles, 7_165_277 quanta left by the sky, 0 messages, the same
+counts of the merge from tick to tick), and its 2392 ticks took 292.7 s where they took
+338.2. The probe whole on Vulkan, `w5-probe-after-vulkan.log`: 23:09:59 to 23:16:12
+(headless runs of `gd-endless-drive` beside parts of it; load 1.5 to 2.9), the same fill
+to the quantum in 307.6 s. Mean (max) in ms; before is `w1-probe-before-metal.log`:
+
+| phase | run | whole tick | readback taken | build alone | apply | handoffs | heat | powder | gas |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `gates`: the cauldron half full, moving | before, Metal | 126.844 (144.038) | 3.140 (5.010) | 29.392 (32.181) | 5.806 (6.070) | 2.403 | 12.468 | 18.823 | 54.713 |
+| `gates`: the cauldron half full, moving | after, Metal | 107.405 (124.595) | 2.443 (3.117) | 14.705 (17.736) | 4.486 (4.720) | 0.618 | 12.362 | 18.616 | 54.087 |
+| `gates`: the cauldron half full, moving | after, Vulkan | 113.605 (129.725) | 2.251 (2.758) | 15.226 (17.978) | 4.788 (5.868) | 0.675 | 12.905 | 20.125 | 57.543 |
+| the same under the burner | before, Metal | 145.995 (162.649) | 1.913 (16.098) | 28.833 (29.806) | 13.784 (15.399) | 2.398 | 14.084 | 18.753 | 66.128 |
+| the same under the burner | after, Metal | 128.151 (137.261) | 1.013 (1.963) | 14.170 (14.848) | 13.685 (14.133) | 0.627 | 13.989 | 18.570 | 66.004 |
+| the same under the burner | after, Vulkan | 135.377 (148.234) | 0.775 (0.889) | 14.931 (16.451) | 14.121 (14.980) | 0.677 | 14.750 | 20.168 | 69.857 |
+| `at_rest`: the pool at rest | before, Metal | 36.315 (38.061) | 0.023 (0.042) | 28.469 (29.989) | 4.500 (4.652) | 2.655 | 0.176 | 0.386 | 0.005 |
+| `at_rest`: the pool at rest | after, Metal | 1.694 (2.768) | 0.022 (0.043) | 0.031 (0.051) | 0.094 (0.163) | 0.030 | 0.412 | 0.883 | 0.008 |
+| `at_rest`: the pool at rest | after, Vulkan | 2.419 (2.801) | 0.027 (0.040) | 0.043 (0.052) | 0.120 (0.188) | 0.039 | 0.602 | 1.275 | 0.010 |
+| the same under the burner | before, Metal | 98.159 (104.103) | 2.652 (8.514) | 23.304 (23.848) | 11.673 (12.354) | 2.384 | 10.913 | 14.869 | 32.265 |
+| the same under the burner | after, Metal | 75.853 (82.072) | 1.646 (2.166) | 5.741 (6.133) | 9.853 (10.095) | 0.600 | 11.081 | 14.906 | 31.936 |
+| the same under the burner | after, Vulkan | 78.380 (84.124) | 1.359 (1.982) | 5.992 (6.620) | 10.005 (10.570) | 0.614 | 11.498 | 15.530 | 33.289 |
+| `settling`: the pool laid with its pressure at 0 | before, Metal | 45.830 (54.487) | 2.973 (15.266) | 27.602 (29.340) | 7.668 (10.738) | 2.567 | 0.929 | 1.649 | 2.339 |
+| `settling`: the pool laid with its pressure at 0 | after, Metal | 27.314 (39.898) | 3.036 (4.095) | 10.530 (14.531) | 6.389 (8.191) | 0.897 | 1.251 | 2.156 | 2.917 |
+| `settling`: the pool laid with its pressure at 0 | after, Vulkan | 27.178 (37.947) | 2.462 (3.545) | 10.691 (13.754) | 6.278 (8.588) | 0.910 | 1.315 | 2.275 | 3.104 |
+
+```
+Metal, before:  GATE G6 readback and build per tick, main thread (mean 32.532 ms, max 35.973 ms over 50, budget 2.000 ms): FAIL
+Metal, after:   GATE G6 readback and build per tick, main thread (mean 17.148 ms, max 20.195 ms over 50, budget 2.000 ms): FAIL
+Metal, after:   GATE G6 solver per frame, main thread (mean 3.302 ms, max 8.473 ms over 300, budget 2.000 ms): FAIL
+Vulkan, after:  GATE G6 solver per frame, main thread (mean 3.302 ms, max 8.443 ms over 300, budget 2.000 ms): FAIL
+Vulkan, after:  GATE G6 readback and build per tick, main thread (mean 17.477 ms, max 20.261 ms over 50, budget 2.000 ms): FAIL
+```
+
+Every solver driven said how many proofs its frame asked: 0 in each run.
+
+The two phases that lay a state of their own, alone in a process of their own (`--
+--only=at_rest,settling`), before `w2-only-before-metal.log` (load 4.1) and after
+`w3b-only-after-metal.log` (23:16:22; no other Godot process on the machine; load 1.6 to
+2.1; the first take of it, `w3-only-after-metal.log` at 23:00, had seventeen headless
+processes of `gd-experiment-tetrorpg` at full load beside it, load 24, and is kept as not
+of record):
+
+| phase | run | whole tick | readback taken | build alone | apply | handoffs | heat | powder | gas |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `at_rest`: the pool at rest | before | 31.804 (33.803) | 0.011 (0.016) | 24.236 (26.100) | 4.385 (4.833) | 2.552 | 0.167 | 0.357 | 0.004 |
+| `at_rest`: the pool at rest | after | 2.226 (2.790) | 0.027 (0.052) | 0.040 (0.058) | 0.111 (0.165) | 0.037 | 0.551 | 1.167 | 0.010 |
+| the same under the burner | before | 102.342 (108.342) | 2.237 (2.618) | 24.418 (25.917) | 11.904 (12.311) | 2.500 | 11.517 | 15.662 | 34.006 |
+| the same under the burner | after | 74.834 (81.374) | 1.578 (1.860) | 5.767 (6.201) | 9.788 (10.054) | 0.588 | 11.030 | 14.756 | 31.237 |
+| `settling`: the pool laid with its pressure at 0 | before | 40.749 (48.360) | 1.539 (3.049) | 24.177 (25.615) | 7.598 (10.367) | 2.498 | 0.898 | 1.610 | 2.337 |
+| `settling`: the pool laid with its pressure at 0 | after | 28.190 (40.201) | 3.076 (4.368) | 10.931 (14.722) | 6.581 (8.154) | 0.899 | 1.281 | 2.244 | 3.036 |
+
+The pool at rest on the device reads its passes at two to four times the headless
+probe's figures for the same code, in each of the three runs after (heat 0.41 to 0.60
+ms against 0.15, powder 0.88 to 1.28 against 0.34, the sleep flags 0.19 to 0.28 against
+0.08), where before the change, with the tick at 36 ms, it read them as the headless
+probe does (0.18, 0.39, 0.09). The windowed probe's main thread now sleeps through
+nearly all of a frame at rest, and the machine was otherwise idle in two of the three
+runs; a thread that is mostly idle reading slower when it does run is the likeliest
+reason, and it is not proved here. The tick at rest is 0.60 ms where the thread is kept
+busy (the headless probe, its ticks back to back) and 1.7 to 2.4 ms as the windowed
+probe reads it; the bridge's part of it is 0.18 to 0.23 ms in every run.
+
+### Before and after, part by part
+
+The cauldron half full, at the game's size, on Metal, in ms a tick:
+
+| part of the tick | moving, before | moving, after | at rest, before | at rest, after |
+| --- | --- | --- | --- | --- |
+| the readback taken | 3.140 | 2.443 | 0.023 | 0.022 |
+| the build | 29.392 | 14.705 | 28.469 | 0.031 |
+| the apply | 5.806 | 4.486 | 4.500 | 0.094 |
+| the handoffs | 2.403 | 0.618 | 2.655 | 0.030 |
+| heat | 12.468 | 12.362 | 0.176 | 0.412 |
+| powder | 18.823 | 18.616 | 0.386 | 0.883 |
+| gas | 54.713 | 54.087 | 0.005 | 0.008 |
+| the sleep flags | 0.082 | 0.080 | 0.085 | 0.193 |
+| **the whole tick** | 126.844 | 107.405 | 36.315 | 1.694 |
+
+### What the figures say
+
+**A pool at rest costs the tick nothing of the bridge.** The readback is the held one
+(0.02 ms: the solver's call, no dispatch and no read), the build is not made (0.03 ms
+for asking), the apply forms no edit and finds no chunk to look at for the mask (0.09
+ms), the handoff pass makes no rest walk (0.03 ms): 0.18 ms where they were 35.6 (the
+probe whole on Metal; 0.22 and 0.23 in the other two runs). What is left of the tick is
+the three passes over a world asleep and the sleeper's flags: 0.6 ms with the thread
+busy, the windowed readings above. G6's second gate, the readback and the build under
+2 ms, is met by a pool at rest: 0.05 to 0.07 ms.
+
+**The same pool is not at rest for the tick once something keeps writing it.** Over a
+burner the merge's amounts stand and its energies move: the solver is asleep, but the
+readback is built at every tick, the build runs, and the heat pass's marks wake the
+pool's chunks for the powder and the gas pass, which find nothing to do there: 75.9 ms
+a tick (98.2 before), of which the bridge is 16.2 (build 5.7, apply 9.9, handoffs 0.6)
+and the three passes 57.9. And a pool that moves within its cells (`settling`: 5.6 of
+2377 cells change a tick) is built whole at every tick: 27.3 ms (45.8 before), the
+build 10.5.
+
+**The poured pool, which never rests, costs 107 ms a tick where it cost 127**, and the
+bridge is no longer the largest part of it:
+
+- the bridge, 22.3 ms where it was 40.7: the readback taken 2.4 (the wait for the frame
+  before and the solver's readback; the solver's side, plan Task 22c), the build 14.7
+  (29.4), the apply 4.5 (5.8), the handoffs 0.6 (2.4);
+- the three passes, 85.1 ms, as before and untouched: gas 54.1, powder 18.6, heat 12.4.
+
+G6's second gate is not met there: 17.1 ms against 2.
+
+**What of the remainder is a walk of cells in GDScript.** The figures a cell:
+
+| walk | us a cell | cells a tick, the poured pool | ms |
+| --- | --- | --- | --- |
+| the build, a cell of liquid (the poured pool: half its cells hold gas beside) | 6.9 headless, 6.1 on the device | about 2400 | 14.7 to 16.4 |
+| the build, a cell of liquid alone (the pool at rest, built) | 2.4 | 2377 | 5.7 |
+| the build's scan of the readback's first slots | 0.034 a cell of the grid | 6912 | 0.24 |
+| the apply (SET_ENERGY over the liquid's cells, the edits' sort, the mask) | 1.8 | about 2400, 700 to 950 edits | 4.3 to 4.5 |
+| the handoff pass's rest walk | 0.26 to 0.29 | about 2400 | 0.6 to 0.7 |
+| heat, a cell prepared (the pairs' walk) | 1.84 | 6520 | 12.0 |
+| powder, a cell of an active chunk (three substeps), none holding powder | 2.93 | 6374 | 18.7 |
+| gas, the snapshot, a cell refreshed | 1.93 | 6374 | 12.3 |
+
+Each is a loop over cells whose body is a few tens of typed reads, compares and stores
+on packed arrays, with no allocation in the build's direct paths. Native code would
+make the same statements at a fraction of these figures; what fraction was not measured
+here, and one measure of the engine's own speed is in the tables: the handoff pass's
+search of the owners' 41_472 words by `PackedInt32Array.find`, cell after cell of the
+pool, with the rule's work on each, is 0.26 us a cell, where the same walk by the
+script's loop over every cell was 2.4 ms a tick.
+
+**What is not a walk's cost but an algorithm's, and is paid whatever the language:**
+
+- the powder pass walks every cell of every active chunk in three substeps to find no
+  powder: 18.6 ms of nothing in the poured pool, 10.4 in probe 6. A test of "this chunk
+  holds no powder" before the walk is a rule, not a language (probe 6's section says
+  what its proof would need);
+- the gas pass rebuilds its bodies at nine ticks of ten in the poured pool, because a
+  cell's kind changes somewhere at nearly every tick (a full cell of that pool is four
+  quanta short of closed), and refreshes every cell of the active chunks for it: the
+  snapshot is 12.3 ms; advection, 21.7 ms, and diffusion, 7.6, sweep the cells of the
+  hundred active chunks, the pool's among them, 1086 of which hold gas beside their
+  liquid;
+- the build of a pool that moves within its cells (`settling`) enters 2377 cells to
+  change 6: a build that left a cell alone whose merge slots are its portions would
+  cost the comparison and save the rest; in the poured pool four cells of five change
+  and it would save a fifth;
+- the readback's 6912-slot scan, 0.24 ms, which a list of named cells from the solver
+  would take away, and no more than that.
+
+### Facts established
+
+- A build on the held readback is the identity exactly when five things hold
+  (`LiquidBridge._build_is_identity`), and the held readback alone is not enough: the
+  tick's inputs and passes write liquid cells without the solver hearing of it.
+- No result moved: the five headless scenes' state hashes, the fill's counts on the
+  device to the quantum, the three unit goldens and the twelve `GOLDEN_96_*` on Vulkan
+  and on Metal.
+- At rest the bridge costs 0.18 ms a tick on the device (35.6 before); the tick whole is
+  0.6 ms with the thread busy.
+- The poured pool's tick is 107 ms (127 before): the bridge 22 (41), the passes 85.
+- A pool at rest over a burner is 76 ms a tick (98), the passes 58 of it.
+- Probe 6 fails its gate as stated, 27 ms against 2, before and after alike.
