@@ -15,8 +15,8 @@ extends SceneTree
 ## hundredth of the sizes, to prove the script and nothing else (no figure
 ## of a dry run is a cost). With `-- --only=<names>` it runs, without the
 ## fill, the named phases among those that lay a state of their own
-## (at_rest, at_bound, slow_road, crowds, kept, place), each a few seconds
-## but the last two, a quarter of a minute each. The first row of such a
+## (at_rest, settling, at_bound, slow_road, crowds, kept, place), each a few
+## seconds but the last two, a quarter of a minute each. The first row of such a
 ## run is taken in the seconds after the process starts and reads cheaper
 ## than the same row later (`kept`'s first row against its "again":
 ## tests/perf/liquids/REPORT.md), so `place` is run behind `kept`,
@@ -95,10 +95,40 @@ extends SceneTree
 ## for a frame's substeps and for an apply; the substeps sized by the
 ## apply's cover against the exact count; the spigot on; the readback
 ## called right after a frame's submit; the burner under the pool; the
-## half-full pool at rest, and under the burner; the pool at its bound;
+## half-full pool at rest, and under the burner; the half-full pool laid
+## with its pressure at 0, which settles (plan Task 22b: a readback built
+## at every tick over a pool whose cells stay as they are); the passes of
+## the fill's pool by their parts; the pool at its bound;
 ## the readback's slow road; a crowded cell; the solver alone at a kept
 ## cadence against the idle gap; the wait by the frame's place in the
 ## tick in both orders.
+##
+## What plan Task 22b added (the bridge's cost at the tick's boundary).
+## Every line of a tick's parts gives the readback and the build apart
+## (TimedLiquidBridge's "bridge_readback" and "bridge_build") beside
+## their sum, the gate's figure, and what the bridge's build did: the
+## builds it ran and the builds it skipped as the identity (the bridge's
+## own counts; "not counted" on a bridge that keeps none). The ticks
+## after the fill and the phase `settling` count, at every tick, the
+## cells whose merge differs from the tick before's (_merge_figures): the
+## measure of how much of a pool a build has to rewrite, which the
+## headless probe of the tick's CPU side lays its moving pool by
+## (tests/perf/liquids/bridge_probe.gd). The two pools are two regimes:
+## the fill's never rests and four of five of its cells hold another
+## amount at every tick; the pool laid with its pressure at 0 moves
+## within its cells, and its merge stays almost as it was (a handful of
+## its 2377 cells differ a tick) while the solver runs every substep and
+## builds a readback at every tick. Behind the gates the fill's pool is
+## run for PARTS_FRAMES frames with the three passes timed by their
+## parts (TimedHeatPass, TimedPowderPass, TimedGasPass; ProbeLines):
+## where the passes' time is with a moving pool in the world. That phase
+## was added behind Task 22b's first run of the probe, so the phases
+## behind it start PARTS_FRAMES / 6 ticks later than in that run. And
+## every solver the probe
+## drives says, where it is released, how many proofs its frame asked
+## before a write (LiquidGpuFrame.proofs: a write that found a wait in
+## doubt; ruling R154 (2)): a proof costs a read of the device, so a run
+## of record says that none was asked, or how many.
 
 const C := preload("res://tests/integration/liquids/liquid_scenarios_96.gd")
 const L := preload("res://tests/unit/liquid_test_helpers.gd")
@@ -150,6 +180,12 @@ const SETTLE_TICKS := 60
 const HALF_TOP_ROW := 38
 ## The ticks run under the burner before its figures are taken.
 const BURNER_WARM_TICKS := 20
+## The phase `settling`: the ticks run back to back, each counted
+## (_merge_figures), before its frames.
+const SETTLING_WARM_TICKS := 20
+## The frames of the fill's pool run with the passes timed by their
+## parts (_parts), whole ticks.
+const PARTS_FRAMES := 60
 ## The pool at its bound: the particles a cell under the rim is laid with
 ## and their amount, one quantum over half the spawn amount, so that no
 ## two of them merge; and the slots left free of the pool's 110_592.
@@ -187,6 +223,13 @@ var _last_frame_end_us := 0
 ## The display's interval in microseconds (8333 at 120 Hz), 0 where the
 ## display's rate is unknown, as headless (_print_env).
 var _display_us := 0
+## The proofs the frames of the solvers released so far asked (_proofs).
+var _proofs_asked := 0
+## The merge of the tick before, for the count of the cells that differ
+## (_merge_figures): the slots' substances, amounts and energies.
+var _merge_substance := PackedInt32Array()
+var _merge_amount := PackedInt64Array()
+var _merge_energy := PackedInt64Array()
 
 
 func _process(_delta: float) -> bool:
@@ -221,6 +264,7 @@ func _run() -> void:
 		var t := _new_tick(-1)
 		await _fill(t)
 		await _gates(t)
+		await _parts(t)
 		await _device_times(t)
 		await _exact_count(t)
 		await _spigot_on(t)
@@ -229,6 +273,8 @@ func _run() -> void:
 		_release(t)
 	if only.is_empty() or only.has("at_rest"):
 		await _at_rest()
+	if only.is_empty() or only.has("settling"):
+		await _settling()
 	if only.is_empty() or only.has("at_bound"):
 		await _at_bound()
 	if only.is_empty() or only.has("slow_road"):
@@ -239,7 +285,7 @@ func _run() -> void:
 		await _kept()
 	if only.is_empty() or only.has("place"):
 		await _place()
-	print("=== done (load %s) ===" % TestLiquidParityTick.load_average())
+	print("=== done: the frames of the solvers driven asked %d proof(s) in all (load %s) ===" % [_proofs_asked, TestLiquidParityTick.load_average()])
 	quit(0)
 
 
@@ -264,14 +310,14 @@ func _frames(wanted: int) -> int:
 	return maxi(FRAMES_PER_TICK, (wanted / 10 / FRAMES_PER_TICK) * FRAMES_PER_TICK)
 
 
-func _new_tick(laid_top_row: int) -> CellTick:
+func _new_tick(laid_top_row: int, hydrostatic: bool = true) -> CellTick:
 	## A fresh 96x72 cauldron under a CellTick whose bridge is timed and
 	## whose solver is a TimedGpuSolver put where the fixture's twin stands
 	## (LiquidParity.stand_at), or that twin itself in a dry run. With
 	## laid_top_row at 0 or more the open cells from that row down are
-	## laid full of water at rest with the pressure at its fixed point
-	## (LiquidScenarios96.calm_scene).
-	var t: CellTick = C.cauldron() if laid_top_row < 0 else C.calm_scene(laid_top_row, true)
+	## laid full of water at rest with the pressure at its fixed point,
+	## or with `hydrostatic` false at 0 (LiquidScenarios96.calm_scene).
+	var t: CellTick = C.cauldron() if laid_top_row < 0 else C.calm_scene(laid_top_row, hydrostatic)
 	t.bridge = TimedLiquidBridge.new(t.world, t.props)
 	_on_device(t)
 	return t
@@ -308,10 +354,110 @@ func _gpu(t: CellTick) -> TimedGpuSolver:
 
 
 func _release(t: CellTick) -> void:
-	## Frees the tick's device.
+	## Frees the tick's device, its frame's proofs said first (_proofs).
 	var gpu := _gpu(t)
 	if gpu != null:
+		_proofs(gpu)
 		gpu.cleanup()
+
+
+func _proofs(gpu: LiquidGpuSolver) -> void:
+	## One line for a solver about to be released: the proofs its frame
+	## asked before a write since its setup (LiquidGpuFrame.proofs: a
+	## write that found a wait in doubt asks one, a read of the device)
+	## and the reads they made. A run of record reads none here.
+	var frame: LiquidGpuFrame = gpu.get(LiquidParity.SOLVER_FRAME)
+	_proofs_asked += frame.proofs()
+	print("  (this solver's frame asked %d proof(s) before a write, %d read(s) of the device by them)" % [frame.proofs(), frame.proof_reads()])
+
+
+func _bridge_counts(t: CellTick) -> String:
+	## "ran a, skipped b" for the builds of the tick's bridge since it was
+	## made (the bridge's own counts, plan Task 22b), or "not counted" on
+	## a bridge that keeps none.
+	var ran: Variant = t.bridge.get("builds_run")
+	var skipped: Variant = t.bridge.get("builds_skipped")
+	if ran == null or skipped == null:
+		return "not counted (this bridge keeps no count)"
+	return "ran %d, skipped %d as the identity" % [int(ran), int(skipped)]
+
+
+func _merge_figures(t: CellTick) -> void:
+	## Counts, for the tick just run, how the merge its build consumed
+	## differs from the tick before's, cell by cell over the slots'
+	## substances, amounts and energies (the first tick counted has
+	## nothing to differ from and notes nothing): "merge_cells", the cells
+	## the merge names (a slot in use); "merge_moved", those whose
+	## substances or amounts differ from the tick before's, a cell that
+	## gained or lost its liquid among them; "merge_warmed", those whose
+	## amounts are the same and whose energies differ; "merge_partial",
+	## the cells whose slots hold under seven eighths of a cell together;
+	## "merge_moved_chunks", the chunks that hold a cell of merge_moved;
+	## and "world_gas", the cells of the world that hold liquid and gas
+	## both after the tick. Not timed: the probe's own walk, made between
+	## two ticks that are run back to back.
+	var r := t.bridge.readback
+	var slots := LiquidConstants.MERGE_SLOTS
+	var cells := r.width * r.height
+	var known := _merge_substance.size() == cells * slots
+	var named := 0
+	var moved := 0
+	var warmed := 0
+	var partial := 0
+	var chunks := {}
+	for at in range(cells):
+		var base := at * slots
+		var fill := 0
+		var differs := false
+		var warmer := false
+		for k in range(slots):
+			if r.slot_substance[base + k] != 0:
+				fill += r.slot_amount[base + k]
+			if known:
+				if r.slot_substance[base + k] != _merge_substance[base + k] or r.slot_amount[base + k] != _merge_amount[base + k]:
+					differs = true
+				elif r.slot_energy[base + k] != _merge_energy[base + k]:
+					warmer = true
+		if r.slot_substance[base] != 0:
+			named += 1
+			if fill < 7 * (ONE / 8):
+				partial += 1
+		if differs:
+			moved += 1
+			chunks[t.sleep.chunk_of(at)] = true
+		elif warmer:
+			warmed += 1
+	var shared := 0
+	for at in range(cells):
+		if t.world.gas_quantity(at) > 0 and t.world.liquid_amount(at, t.props) > 0:
+			shared += 1
+	if known:
+		_note("merge_cells", named)
+		_note("merge_moved", moved)
+		_note("merge_warmed", warmed)
+		_note("merge_partial", partial)
+		_note("merge_moved_chunks", chunks.size())
+		_note("world_gas", shared)
+		_note("merge_active_chunks", t.sleep.active_count())
+	_merge_substance = r.slot_substance.duplicate()
+	_merge_amount = r.slot_amount.duplicate()
+	_merge_energy = r.slot_energy.duplicate()
+
+
+func _merge_line(spans: Dictionary[String, PackedInt64Array]) -> String:
+	## The line of _merge_figures' counts over the ticks counted.
+	return "a tick's merge against the tick before's: cells the merge names %s; of them moved (substances or amounts differ) %s, in chunks %s; warmed alone (amounts equal, energies differ) %s; under seven eighths of a cell %s; cells of the world with liquid and gas both %s; chunks active in the tick's passes %s" % [
+		_spread_counts(spans, "merge_cells"), _spread_counts(spans, "merge_moved"), _spread_counts(spans, "merge_moved_chunks"),
+		_spread_counts(spans, "merge_warmed"), _spread_counts(spans, "merge_partial"), _spread_counts(spans, "world_gas"),
+		_spread_counts(spans, "merge_active_chunks")]
+
+
+static func _spread_counts(spans: Dictionary[String, PackedInt64Array], span: String) -> String:
+	## "mean a, min b, max c over n" for a span of counts.
+	var values: PackedInt64Array = spans.get(span, PackedInt64Array())
+	if values.is_empty():
+		return "no sample"
+	return "mean %.1f, min %d, max %d over %d" % [float(_sum(values)) / float(values.size()), _least(values), _most(values), values.size()]
 
 
 func _note(span: String, value: int) -> void:
@@ -603,6 +749,12 @@ func _boundary(t: CellTick) -> void:
 		_note("tick_" + key, int(t.timings_us[key]))
 	_note("tick_messages", t.messages.size())
 	_note("tick_sent", t.bridge.sent.size())
+	_note("tick_requests", t.world.spawn_requests.size())
+	var timed_heat := t.heat as TimedHeatPass
+	if timed_heat != null:
+		timed_heat.count()
+		(t.powder as TimedPowderPass).census(t.world, t.sleep)
+		(t.gas as TimedGasPass).count()
 	if gpu != null:
 		_note("tick_dispatches", gpu.dispatches_recorded() - recorded)
 		_note("tick_reads", gpu.device_reads() - reads)
@@ -755,16 +907,20 @@ func _fill(t: CellTick) -> void:
 			slice = Time.get_ticks_msec()
 	var fill_ticks := t.tick_index
 	t.apply_inputs([_spigot(t.tick_index, false)])
+	_merge_substance = PackedInt32Array()
 	for _n in range(SETTLE_TICKS if not _dry else 4):
 		_fill_tick(t, seen)
+		_merge_figures(t)
 		await process_frame
-	_take(t)
+	var settled := _take(t)
 	var live: int = t.solver.live_count()
 	print("fill: %d ticks in %.1f s, then %d ticks with the spigot off; the world holds %d quanta of water (%d cells and %d quanta), %d of the fill's ticks handed under a cell; live %d particles; %d quanta of water left by the sky; the largest count of one key in a cell %d, the largest portion %d quanta; %d message(s) (load %s)" % [
 		fill_ticks, float(Time.get_ticks_msec() - began) / 1000.0, t.tick_index - fill_ticks, H.total_amount(t.world, H.WATER),
 		H.total_amount(t.world, H.WATER) / ONE, H.total_amount(t.world, H.WATER) % ONE, cut, live, sky, crowd, portion, messages, _load()])
 	print("fill: counted at each of those %d ticks: %d spawn entries waited and were handed again, %d overflow entries, %d readbacks by the slow road%s" % [
 		t.tick_index, int(seen["waited"]), int(seen["overflow"]), int(seen["slow_roads"]), " (the twin makes no read: not counted dry)" if _dry else ""])
+	print("fill: over the ticks with the spigot off, %s" % _merge_line(settled))
+	print("fill: the bridge's builds so far: %s" % _bridge_counts(t))
 
 
 func _tick_lines(spans: Dictionary[String, PackedInt64Array]) -> void:
@@ -773,12 +929,14 @@ func _tick_lines(spans: Dictionary[String, PackedInt64Array]) -> void:
 	print("  the whole tick on the main thread (readback, build, inputs, passes, apply): %s" % _time(spans, "tick"))
 	print("    the bridge's build (readback and build): %s; of it the wait for what was out %s, the solver's readback %s (%s read(s))" % [
 		_time(spans, "build"), _time(spans, "readback_wait"), _time(spans, "readback_call"), _count(spans, "readback_reads")])
+	print("    apart: the readback taken (LiquidBridge.take_readback, the solver's call and its wait in it) %s; the build alone (LiquidBridge.build, the world's side) %s" % [
+		_time(spans, "bridge_readback"), _time(spans, "bridge_build")])
 	print("    the passes: heat %s; powder %s; gas %s; handoffs %s; sleep flags %s" % [_time(spans, "tick_heat"), _time(spans, "tick_powder"),
 		_time(spans, "tick_gas"), _time(spans, "tick_handoffs"), _time(spans, "tick_sleep")])
 	print("    the bridge's apply: %s; of it the solver's apply %s; edits sent %s; dispatches of an apply %s" % [_time(spans, "apply"),
 		_time(spans, "apply_call"), _count(spans, "tick_sent"), _count(spans, "apply_dispatches")])
-	print("    a tick's dispatches %s, its reads %s, its messages %s" % [_count(spans, "tick_dispatches"), _count(spans, "tick_reads"),
-		_count(spans, "tick_messages")])
+	print("    a tick's dispatches %s, its reads %s, its messages %s, its spawn requests %s" % [_count(spans, "tick_dispatches"), _count(spans, "tick_reads"),
+		_count(spans, "tick_messages"), _count(spans, "tick_requests")])
 
 
 func _frame_lines(spans: Dictionary[String, PackedInt64Array]) -> void:
@@ -804,6 +962,43 @@ func _gates(t: CellTick) -> void:
 	_tick_lines(spans)
 	print("  (load %s)" % _load())
 	_readback_split(t)
+
+
+func _parts(t: CellTick) -> void:
+	## Where the three passes' time is with the fill's pool in the world
+	## (plan Task 22b): PARTS_FRAMES frames of the game with the tick's
+	## heat, powder and gas passes replaced by the timed ones
+	## (TimedHeatPass, TimedPowderPass, TimedGasPass: the passes' own
+	## methods with the clock read between their parts), then passes of
+	## the plain kind again. Every pass put in is a new one: the heat
+	## pass's dials and its switch are handed on, the powder pass keeps
+	## nothing between ticks, and a gas pass that meets the world for the
+	## first time builds its field afresh, in the first of these ticks
+	## and again in the first tick behind them (a refresh of every cell:
+	## the field is a cache of the world, and a loaded tick starts the
+	## same way). The counts the timed passes read behind a tick
+	## (_boundary) are outside every span of the tick.
+	print("--- the passes by their parts: %d frames of the game, the cauldron half full, the spigot off ---" % _frames(PARTS_FRAMES))
+	var heat := TimedHeatPass.new()
+	heat.substeps = t.heat.substeps
+	heat.burner_on = t.heat.burner_on
+	heat.burner_temperature_q = t.heat.burner_temperature_q
+	var powder := TimedPowderPass.new()
+	var gas := TimedGasPass.new()
+	t.heat = heat
+	t.powder = powder
+	t.gas = gas
+	var spans := await _paced(t, _frames(PARTS_FRAMES))
+	_tick_lines(spans)
+	ProbeLines.print_parts(heat.take(), powder.take(), gas.take())
+	print("  (load %s)" % _load())
+	var again := HeatPass.new()
+	again.substeps = heat.substeps
+	again.burner_on = heat.burner_on
+	again.burner_temperature_q = heat.burner_temperature_q
+	t.heat = again
+	t.powder = PowderPass.new()
+	t.gas = GasPass.new()
 
 
 func _readback_split(t: CellTick) -> void:
@@ -965,7 +1160,7 @@ func _at_rest() -> void:
 	var t := _new_tick(HALF_TOP_ROW)
 	await _unpaced(t, 4)
 	var spans := await _paced(t, _frames(FIGURE_FRAMES))
-	print("  live %d particles" % t.solver.live_count())
+	print("  live %d particles; the bridge's builds since the scene was laid: %s" % [t.solver.live_count(), _bridge_counts(t)])
 	_frame_lines(spans)
 	_tick_lines(spans)
 	print("  (load %s)" % _load())
@@ -978,7 +1173,48 @@ func _at_rest() -> void:
 	spans = await _paced(t, _frames(FIGURE_FRAMES))
 	if gpu != null:
 		gpu.wait_after = false
-	print("  the frame's device time (every substep slept through): %s; the apply's: %s" % [_time(spans, "substeps_device"), _time(spans, "apply_device")])
+	print("  the frame's device time (every substep slept through): %s; the apply's: %s; the bridge's builds since the scene was laid: %s" % [
+		_time(spans, "substeps_device"), _time(spans, "apply_device"), _bridge_counts(t)])
+	_frame_lines(spans)
+	_tick_lines(spans)
+	print("  (load %s)" % _load())
+	_release(t)
+
+
+func _settling() -> void:
+	## A pool that settles, in seconds (plan Task 22b): the half-full pool
+	## laid with its pressure at 0 (rows 38 to 70, 19_016 particles: at
+	## this depth such a pool is no calm start, its particles move
+	## through the whole row; the scene of `place`, under a CellTick
+	## here), SETTLING_WARM_TICKS ticks back to back, each counted
+	## (_merge_figures: how many cells of the merge differ from the tick
+	## before's), then the game's frames with the device waited for at
+	## once: what a tick costs the main thread by its parts. The solver
+	## runs every substep and builds a readback at every tick, and the
+	## merge stays almost as it was: the particles move within their
+	## cells. It is the regime between a pool at rest and the fill's
+	## pool, whose cells change at every tick, and no stand-in for that
+	## one: the counts printed here and beside the fill tell the two
+	## apart.
+	print("--- settling: the cauldron half full laid with its pressure at 0, %d ticks of warm-up, then %d frames ---" % [
+		SETTLING_WARM_TICKS if not _dry else 2, _frames(FIGURE_FRAMES)])
+	var t := _new_tick(HALF_TOP_ROW if not _dry else C.FLOOR_ROW, false)
+	_merge_substance = PackedInt32Array()
+	for _n in range(SETTLING_WARM_TICKS if not _dry else 2):
+		t.run_tick()
+		t.run_substeps()
+		_merge_figures(t)
+		await process_frame
+	var warm := _take(t)
+	print("  over the warm-up's ticks, %s" % _merge_line(warm))
+	var gpu := _gpu(t)
+	if gpu != null:
+		gpu.wait_after = true
+	var spans := await _paced(t, _frames(FIGURE_FRAMES))
+	if gpu != null:
+		gpu.wait_after = false
+	print("  live %d particles; the device's time for a frame's two substeps: %s; for an apply: %s; the bridge's builds since the scene was laid: %s" % [
+		t.solver.live_count(), _time(spans, "substeps_device"), _time(spans, "apply_device"), _bridge_counts(t)])
 	_frame_lines(spans)
 	_tick_lines(spans)
 	print("  (load %s)" % _load())
@@ -1111,6 +1347,7 @@ func _slow_road() -> void:
 			entries = r.overflow.size()
 	print("  readback() by the slow road: mean %.3f ms, max %.3f ms over %d, %d reads each, %d overflow entries against a room of %d (load %s)" % [
 		_mean_ms(spent), _ms(_most(spent)), spent.size(), reads / maxi(1, spent.size()), entries, LiquidReadbackLayout.list_room(s.cell_count), _load()])
+	_proofs(gpu)
 	gpu.cleanup()
 
 
@@ -1153,6 +1390,7 @@ func _crowds() -> void:
 		print("  a crowd of %d (%d quanta each), live %d: the device's time for a frame's two substeps %s after the first's %.3f ms; the apply's (the merge) %s, %s dispatches; live %d after it (load %s)" % [
 			count, amount, before, _time({"rest": frames.slice(1)} as Dictionary[String, PackedInt64Array], "rest"), _ms(frames[0]) if frames.size() > 0 else 0.0,
 			_time(spans, "apply_device"), _count(spans, "apply_dispatches"), gpu.live_count(), _load()])
+		_proofs(gpu)
 		gpu.cleanup()
 
 
@@ -1185,9 +1423,11 @@ func _lone_top() -> int:
 
 
 func _release_lone(solver: LiquidSolver) -> void:
-	## Frees the device of a solver driven alone; nothing for a twin.
+	## Frees the device of a solver driven alone, its frame's proofs said
+	## first (_proofs); nothing for a twin.
 	var gpu := solver as TimedGpuSolver
 	if gpu != null:
+		_proofs(gpu)
 		gpu.cleanup()
 
 

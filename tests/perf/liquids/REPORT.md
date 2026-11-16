@@ -5015,3 +5015,175 @@ call or a readback in the run is 6.1 ms; the frame takes a wait for one in doubt
     the unchanged code reads 0.063 to 0.066: about 0.01 ms more an apply, one 4-byte write
     at every dispatched apply. The longest wait in the run is 6.1 ms, against the 500 ms
     from which a wait is in doubt.
+
+## The tick's CPU side with liquid in the world (plan Task 22b, 2026-11-15)
+
+Task 22a measured that the cell world's tick with the cauldron half full holds the main
+thread for 123 ms, 30 of them the bridge's build, and that a pool at rest still costs 35 ms
+a tick with no dispatch and no read. This section is the record of the remedy on the
+bridge's side (ruling R132): what was measured before a line of `src/` changed, here, and
+what the same instruments read after (below, once the change is in). The solver's side is
+plan Task 22c's.
+
+### Environment
+
+| Item | Value |
+| --- | --- |
+| Godot | 4.6.2.stable.official (71f334935), `OS.is_debug_build()` true (the editor binary) |
+| CPU / OS | Apple M5 Max, arm64, macOS 27.2.1 (Darwin 27.2.0) |
+| Metal | Metal 4.0, Forward+, device `Apple M5 Max (Apple9)`; 120 Hz, vsync on |
+| Substances | the unit fixture `CellTestHelpers.make_props` |
+| Sources, before | `e6d1eae` (the base of the task; the probes are files under `tests/perf`) |
+| Date | 2026-11-15 |
+
+The machine was not idle on the day: Godot processes of other projects ran on it through
+the afternoon (headless test runs and two windowed probes, of `gd-endless-drive`,
+`gd-experiment-tetrorpg` and `gd-wfc-fps`), and the load average stood between 2.3 and 5.4
+through the runs below. No Godot process of this project ran beside a run of record
+(the lock of ruling R146). Every run has a log beside it of the load and of every Godot
+process on the machine with the directory it ran in; what ran beside each is said with
+its figures. Logs: `.superpowers/sdd/2026-11-02-liquids-integer-solver/task-22b-logs/`
+(the ledger is not in git).
+
+Commands:
+
+```
+godot --path . --headless --script tests/perf/liquids/bridge_probe.gd -- --parts
+godot --path . --script tests/perf/liquids/gpu_probe.gd
+godot --path . --script tests/perf/liquids/gpu_probe.gd -- --only=at_rest,settling
+```
+
+### The instruments
+
+- **`bridge_probe.gd`, headless.** The twin takes seconds a tick at 96x72 and a device is
+  not headless, so no solver is run: the bridge's cost is a function of the world and of
+  the readback, and a stub (`StubLiquidSolver`, the unit suite's double, which hands the
+  readbacks a caller lays) hands readbacks laid by `LaidPools`. One laid: the same object
+  at every tick with its flows emptied, the held readback of a solver asleep. Two laid:
+  each in turn, a built readback at every tick. The stub answers `lost()`, `unusable()` and
+  `table_fault()` as a healthy solver, takes the apply and the mask and follows no edit;
+  the solver's own cost is in no figure of this probe. The world is the sandbox's 96x72
+  iron vessel full of air; the pool is the cauldron half full, the 2377 open cells of rows
+  38 to 70. Every scene runs 20 ticks that are not kept and then 100; the whole tick, the
+  readback taken, the build, the apply, the handoffs and the three passes are
+  `CellTick.timings_us` and `TimedLiquidBridge`'s spans (the inputs are in none). A scene
+  is a pure function of what is laid, so the world's state hash after its last tick is the
+  same number before and after a change that moves no result; the probe prints it.
+- **The passes by their parts.** `TimedHeatPass`, `TimedPowderPass` and `TimedGasPass` are
+  the passes' own `run` with the clock read between its parts and nothing else in the run
+  (the counts are read behind a tick). With `-- --parts` every scene is run once more with
+  them, and that run's state hash is held to the scene's own (equal in every scene).
+- **`gpu_probe.gd`, windowed.** Task 22a's probe, with three additions: the readback taken
+  and the build alone are printed apart beside their sum; the ticks behind the fill count
+  how the tick's merge differs from the tick before's; and a phase `settling` (the
+  half-full pool laid with its pressure at 0) runs with the `--only` phases. Every solver
+  the probe drives says how many proofs its frame asked before a write
+  (`LiquidGpuFrame.proofs`): 0 in every run below.
+
+### What the half-full cauldron's merge does from one tick to the next
+
+Read off the device, at each of the 59 ticks behind the first with the spigot off, in the
+run of the probe whole (`w1-probe-before-metal.log`); mean (least to most):
+
+| count a tick | the fill's pool | the pool laid with its pressure at 0 (`settling`) |
+| --- | --- | --- |
+| cells the merge names | 2397.9 (2380 to 2416) | 2377 |
+| of them, cells whose substances or amounts differ from the tick before's | 1908.7 (1725 to 2087) | 5.6 (0 to 34) |
+| the chunks those lie in | 54.5 (53 to 59) | 1.4 (0 to 6) |
+| cells with the same amounts at other energies | 187.5 (135 to 242) | 0.2 (0 to 4) |
+| cells under seven eighths of a cell | 442.8 (324 to 545) | 0.9 (0 to 17) |
+| cells of the world that hold gas beside their liquid | 1086.3 (1041 to 1134) | 0.9 (0 to 17) |
+| chunks active in the tick's passes, of 108 | 101.0 (96 to 104) | 14.7 (0 to 46) |
+
+Two regimes, then, and neither is a pool at rest. The poured pool never rests (section
+6.4 of the design, as amended): four of five of its cells hold another amount at every
+tick, and nearly half of its cells hold gas beside their liquid, because twelve particles
+of 87_381 quanta are a cell less four quanta: a "full" cell of that pool is open to the
+gas pass. The pool laid with its pressure at 0 moves within its cells: the solver runs
+every substep and builds a readback at every tick, and the merge stays almost as it was.
+The first is what `gates` and its phases measure and what the headless probe's `moving`
+scene is laid to; the second is the phase `settling`.
+
+**The headless `moving` scene** is two readbacks of the same matter handed in turn
+(`LaidPools.moving`): the pool's cells in pairs, a pair in ten still (twelve twelfths of a
+cell each), one warmed alone (thirteen each, at another energy in each readback), four
+open and moving (ten and eleven twelfths, exchanged), two closed and open in turn (twelve
+and thirteen) and two closed and moving (thirteen and fourteen). Against the fill's pool:
+1900 cells of 2377 hold another amount at every tick (1909 of 2398), 238 the same amount
+at another energy (188), 476 stand under seven eighths of a cell (443), 1429 hold gas
+beside their liquid at the scene's end (1086), 99.6 chunks are active in a tick's passes
+(101.0) and 950 edits are sent a tick (692). Its tick is the real pool's to within a
+tenth in every part but the gas pass, which reads a seventh higher (the table below
+against the windowed figures): a fair picture, and the windowed run is the measure.
+
+### Before: the headless probe (`e6d1eae`)
+
+`h1-bridge-before.log`, with `h1-bridge-before-beside.log`: 20:52:07 to 20:53:33, load 4.5
+to 5.4; beside it three Godot processes of other projects (two headless test runs of
+`gd-experiment-tetrorpg`, a windowed probe of `gd-wfc-fps`), none of this project. Mean
+(max) in ms over 100 ticks:
+
+| scene | whole tick | build | apply | handoffs | heat | powder | gas | sleep flags |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `rest`: the pool at rest, the held readback | 32.084 (34.759) | 24.679 (26.786) | 4.311 (5.326) | 2.484 (2.848) | 0.162 | 0.356 | 0.003 | 0.080 |
+| `moving`: two readbacks in turn | 132.974 (150.893) | 30.558 (35.166) | 5.172 (5.744) | 2.520 (2.844) | 12.575 | 19.942 | 62.107 | 0.086 |
+| `layered`: water on mercury at rest | 32.596 (34.279) | 25.081 (26.515) | 4.369 (4.969) | 2.524 (2.999) | 0.166 | 0.362 | 0.003 | 0.081 |
+| `layered_moving` | 133.702 (153.515) | 30.606 (33.200) | 5.229 (6.506) | 2.511 (3.018) | 12.713 | 20.060 | 62.483 | 0.086 |
+| `empty`: no liquid, the held readback | 25.872 (28.128) | 20.885 (22.574) | 1.887 (2.892) | 2.484 (3.499) | 0.163 | 0.362 | 0.003 | 0.081 |
+
+The readback taken is the stub's call, 0.004 ms. The build costs 20.9 ms with no liquid in
+the world at all: it walks the grid's 6912 cells several times whatever the readback
+holds. With the pool at rest it is 10.4 us a cell of liquid for writing back what is
+there. The state hashes after the last tick: `rest` -5445726393865922208, `moving`
+3357900841158740455, `layered` -2226457793012063214, `layered_moving`
+974940593262287895, `empty` 4583966146953827430.
+
+Where the passes' time is with the pool moving (the same run, the `moving` scene with the
+timed passes; mean ms a tick):
+
+| pass | part | ms | what it walked |
+| --- | --- | --- | --- |
+| heat | the pairs' walk (`_conduct_chunk`, with every cell's snapshot) | 12.207 | 99.6 chunks, 6514 cells prepared: 1.87 us a cell; 927 cells changed |
+| heat | the fluxes applied / the boundary | 0.335 / 0.145 | |
+| powder | the vertical phase | 7.124 | 99.6 active chunks, of whose cells 0 hold powder |
+| powder | the diagonal phase | 10.358 | the same cells |
+| powder | the rest rule / settle | 1.144 / 1.493 | 3.16 us a cell of an active chunk a tick, the three substeps together |
+| gas | the snapshot (`_snapshot`) | 13.747 | 6372 cells refreshed: 2.16 us a cell; a kind changed and the bodies were rebuilt in 100 ticks of 100 |
+| gas | links | 3.477 | 6372 cells listed |
+| gas | advection | 28.561 | |
+| gas | diffusion | 9.293 | |
+| gas | the trap / the touched cells' refresh / pooling / the sky | 0.460 / 2.669 / 3.967 / 0.142 | 948 closed cells read by the trap |
+
+### Before: the windowed probe on Metal (`e6d1eae`)
+
+The probe whole, `w1-probe-before-metal.log` with `w1-probe-before-metal-beside.log`
+(20:22:33 to 20:29:50; load 1.4 at its start and 2.3 to 2.6 through its timed phases).
+Headless test runs of `gd-endless-drive` ran beside the fill, between 20:23:34 and
+20:26:56; none of its timed phases had a Godot process beside it. The fill is the
+record's: 2392 ticks, 2385 cells of water, 28_966 live particles, 7_165_277 quanta left
+by the sky, 0 messages. Mean (max) in ms, over the 50 ticks of the gates' phase and the
+20 of each other:
+
+| phase | whole tick | readback taken | build alone | apply | handoffs | heat | powder | gas |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `gates`: the cauldron half full, moving (692 edits a tick) | 126.844 (144.038) | 3.140 (5.010) | 29.392 (32.181) | 5.806 (6.070) | 2.403 | 12.468 | 18.823 | 54.713 |
+| the same under the burner (1569 edits) | 145.995 (162.649) | 1.913 | 28.833 | 13.784 | 2.398 | 14.084 | 18.753 | 66.128 |
+| `at_rest`: the pool at rest (0 dispatches, 0 reads) | 36.315 (38.061) | 0.023 | 28.469 (29.989) | 4.500 (4.652) | 2.655 | 0.176 | 0.386 | 0.005 |
+| the same under the burner (1075 edits) | 98.159 (104.103) | 2.652 | 23.304 | 11.673 | 2.384 | 10.913 | 14.869 | 32.265 |
+| the pool laid with its pressure at 0 (`settling`) | 45.830 (54.487) | 2.973 | 27.602 | 7.668 | 2.567 | 0.929 | 1.649 | 2.339 |
+
+```
+Metal, before: GATE G6 solver per frame, main thread (mean 3.649 ms, max 8.424 ms over 300, budget 2.000 ms): FAIL
+Metal, before: GATE G6 readback and build per tick, main thread (mean 32.532 ms, max 35.973 ms over 50, budget 2.000 ms): FAIL
+```
+
+The readback taken holds the wait for the frame before (1.793 ms in the gates' phase)
+and the solver's readback (1.340 ms); under a burner the bridge's apply holds the wait
+for the device (the phase takes it at once). The two phases that lay a state of their
+own, run alone in a process of their own (`-- --only=at_rest,settling`,
+`w2-only-before-metal.log` with its beside-log; load 4.1; the same three processes of
+other projects beside it): at rest 31.804 ms a tick (build alone 24.236, apply 4.385,
+handoffs 2.552), under the burner 102.342 (build alone 24.418, heat 11.517, powder
+15.662, gas 34.006, apply 11.904), settling 40.749 (build alone 24.177, apply 7.598,
+handoffs 2.498). A phase reads cheaper in the seconds after a process starts than
+behind the fill's seven minutes, as the kept-cadence rows did.

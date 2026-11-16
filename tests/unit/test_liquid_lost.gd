@@ -60,6 +60,7 @@ static func run_tests() -> Array:
 		_test_count_under_the_sure_entries(),
 		_test_build_consumes_the_readback_taken(),
 		_test_stub_says_what_it_was_told(),
+		_test_stub_hands_the_readbacks_laid(),
 		_test_tick_over_a_solver_with_no_device(),
 	]
 
@@ -529,6 +530,107 @@ static func _test_stub_says_what_it_was_told() -> Dictionary:
 	var msg := "expected [lost, table_fault, unusable] of a stub told it is lost, told its table was refused and told nothing = %s, each call counted by its name; got %s, counted %s" % [
 		str(expected), str(got), str(counted)]
 	return H.result("lost_stub_says_what_it_was_told", ok, msg)
+
+
+static func _laid_readback(w: CellWorld, cell: int, amount: int, energy: int) -> BridgeReadback:
+	## A readback of the world's size with one merge slot, water as liquid
+	## in `cell` (one particle of `amount` at `energy`), and flows: an
+	## escaped entry of steam in the cell, 7 quanta at 3, and spigot sums
+	## of 11 quanta of water at 5.
+	var r := BridgeReadback.new()
+	r.width = w.width
+	r.height = w.height
+	r.live = 1
+	var n := w.cell_count * LiquidConstants.MERGE_SLOTS
+	r.slot_substance.resize(n)
+	r.slot_kind.resize(n)
+	r.slot_count.resize(n)
+	r.slot_amount.resize(n)
+	r.slot_energy.resize(n)
+	r.slot_solute_a.resize(n)
+	r.slot_solute_amt_a.resize(n)
+	r.slot_solute_b.resize(n)
+	r.slot_solute_amt_b.resize(n)
+	r.vel_x.resize(w.cell_count)
+	r.vel_y.resize(w.cell_count)
+	var at := cell * LiquidConstants.MERGE_SLOTS
+	r.slot_substance[at] = H.WATER
+	r.slot_kind[at] = KIND_LIQUID
+	r.slot_count[at] = 1
+	r.slot_amount[at] = amount
+	r.slot_energy[at] = energy
+	r.escaped_cell.append(cell)
+	r.escaped_substance.append(H.STEAM)
+	r.escaped_amount.append(7)
+	r.escaped_energy.append(3)
+	r.spigot_substance = H.WATER
+	r.spigot_amount = 11
+	r.spigot_energy = 5
+	return r
+
+
+static func _test_stub_hands_the_readbacks_laid() -> Dictionary:
+	## The stub with readbacks laid (plan Task 22b: the solver of the
+	## probe of the tick's CPU side, tests/perf/liquids/bridge_probe.gd)
+	## promises of a readback what the twin does and no more. Told nothing,
+	## it answers [lost, table_fault, unusable] as a healthy solver, three
+	## empty texts. One readback laid (water ONE / 4 at 1000 in cell 5 of
+	## an open 4x4 world, with an escaped entry and spigot sums): the first
+	## call hands that object as laid, its flows on it ([1 escaped entry,
+	## 11, 5]); the second and the third hand the same object, the held
+	## readback, with its flows emptied ([0, 0, 0]) and its merge as laid
+	## (R31: the twin's rule, LiquidTwinSolver.readback). Two laid: the
+	## calls hand the first, the second, the first, each another object
+	## than the call before handed, and each as laid, a built readback
+	## with its flows. None laid: null, as before. A stub told it is lost
+	## hands null whatever is laid. And a tick runs over it: the 4x4 world
+	## under a CellTick whose solver is the stub with the one readback
+	## laid: run_tick says nothing, tick_index is 1, the cell holds the
+	## water as OWNER_LIQUID and the calls are [unusable, readback,
+	## set_obstacles, apply]: the first apply's mask and the apply, no
+	## substep. Break: hand the held readback with its flows left on it
+	## (the bridge books the spigot's 11 quanta at every tick), or hand a
+	## copy at each call (no readback is ever the held one).
+	var w := CellWorld.new(4, 4)
+	var p := L.props()
+	H.fill_air(w, p)
+	var healthy := StubLiquidSolver.new()
+	var answers: Array[String] = [healthy.lost(), healthy.table_fault(), healthy.unusable()]
+	var one := _laid_readback(w, 5, ONE / 4, 1000)
+	healthy.laid = [one]
+	var handed: Array = []
+	var flows: Array = []
+	for _call in range(3):
+		var r := healthy.readback()
+		handed.append(r == one)
+		flows.append([r.escaped_cell.size(), r.spigot_amount, r.spigot_energy])
+	var merge_kept := one.slot_amount[5 * LiquidConstants.MERGE_SLOTS] == ONE / 4 and one.slot_energy[5 * LiquidConstants.MERGE_SLOTS] == 1000
+	var first := _laid_readback(w, 5, ONE / 4, 1000)
+	var second := _laid_readback(w, 6, ONE / 8, 500)
+	var two := StubLiquidSolver.new()
+	two.laid = [first, second]
+	var turns: Array = []
+	for _call in range(3):
+		var r := two.readback()
+		turns.append([1 if r == first else 2, r.escaped_cell.size(), r.spigot_amount])
+	var none := StubLiquidSolver.new().readback() == null
+	var lost := StubLiquidSolver.new()
+	lost.why = LOST_LINE
+	lost.laid = [_laid_readback(w, 5, ONE / 4, 1000)]
+	var refused := lost.readback() == null
+	var t := CellTick.new(w, p, Vessel.new())
+	var driven := StubLiquidSolver.new()
+	driven.laid = [_laid_readback(w, 5, ONE / 4, 1000)]
+	t.solver = driven
+	t.run_tick()
+	var ok := (answers == ["", "", ""] and handed == [true, true, true] and flows == [[1, 11, 5], [0, 0, 0], [0, 0, 0]] and merge_kept
+		and turns == [[1, 1, 11], [2, 1, 11], [1, 1, 11]] and none and refused and t.messages.is_empty() and t.tick_index == 1
+		and L.liquid_portions(w, 5) == [H.WATER, ONE / 4]
+		and driven.calls == PackedStringArray(["unusable", "readback", "set_obstacles", "apply"]))
+	var msg := "expected a stub told nothing to answer [lost, table_fault, unusable] = three empty texts; one readback laid handed three times as the same object with [escaped entries, spigot amount, spigot energy] = [1, 11, 5] then [0, 0, 0] twice and its merge kept; two laid handed [1, 2, 1], each with its flows; none laid and a lost stub null; and a tick over the stub to say nothing, reach tick 1, hold [water, ONE / 4] in cell 5 and call [unusable, readback, set_obstacles, apply]; got %s, same object %s, flows %s, merge kept %s, turns %s, null %s and %s, messages %s, tick %d, portions %s, calls %s" % [
+		str(answers), str(handed), str(flows), str(merge_kept), str(turns), str(none), str(refused), str(t.messages), t.tick_index,
+		str(L.liquid_portions(w, 5)), str(driven.calls)]
+	return H.result("lost_stub_hands_the_readbacks_laid", ok, msg)
 
 
 static func _test_tick_over_a_solver_with_no_device() -> Dictionary:
