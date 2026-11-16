@@ -16,10 +16,11 @@ extends RefCounted
 ## (ruling R140 of 2026-11-12): solver.readback() is taken (held or
 ## built; a held one carries no flow, ruling R31), before anything of the
 ## tick has changed the world. A solver that cannot be used
-## (LiquidSolver.unusable: its substance table was refused at setup, or a
-## read of its device failed and it is lost) hands none, and neither does
-## one a read fails in that very call: the bridge then says why and
-## changes nothing, the readback of the build before stays with the rows
+## (LiquidSolver.unusable: its substance table was refused at setup, it
+## has no device, a read of its device failed and it is lost, or the
+## state it holds is out of the range its stages index by) hands none,
+## and neither does one a read fails in that very call: the bridge then
+## says why and changes nothing, the readback of the build before stays with the rows
 ## that wait and the books, and the tick does not run (CellTick.run_tick).
 ## Until the ruling the build took the readback itself, behind the
 ## world's begin, and read its width off whatever came back.
@@ -30,7 +31,9 @@ extends RefCounted
 ## below),
 ## the spawn entries the particle pool refused at the last apply are
 ## handed again as requests of this tick (the pool's bound, below) and
-## the spigot sums are booked; then
+## the spigot sums are booked; then (where the build is not the identity,
+## and over the cells that can differ: the two paragraphs behind this
+## list)
 ## 1. in cell order, the liquid's share leaves: the cell's energy drops by
 ##    liquid_energy_share (energy_share of the fine thermal mass of its
 ##    OWNER_LIQUID portions, formed on the cell as it stands, the function
@@ -151,7 +154,44 @@ extends RefCounted
 ## nothing (design 6.4); the displacement marks the cells it moved gas
 ## between, and a credited escaped portion marks its cell.
 ##
-## apply(solver, tick_index, spigot), design 3 step 4 and 7.3, the
+## Where the build is the identity (plan Task 22b of 2026-11-15, ruling
+## R132; design 6.4: a pool at rest costs nothing). A solver asleep hands
+## back the readback it holds, the same object (the interface's word:
+## LiquidSolver.readback), and the world then holds what the build would
+## write. The build then does only what does not read the merge (the
+## handed books' clear and the waiting spawn entries handed again),
+## counts itself in builds_skipped and says so in `rested`; a build that
+## runs is counted in builds_run. The condition is one function,
+## _build_is_identity, with its proof clause by clause. The differential
+## tests (tests/unit/test_liquid_bridge_rest.gd) hold the bridge, tick
+## for tick, to one that never rests (_never_rests, a test's seam) and
+## to the bridge as it was before the task (ReferenceLiquidBridge).
+##
+## The cells a build walks (the same task). Step 1 walks the cells the
+## last build left liquid in (_liquid_cells: nothing else enters a
+## liquid-owned portion, see the member), or every cell while the bridge
+## does not know them (the first build, and the first behind a load).
+## Steps 2 and 3 walk, ascending, the cells step 1 dropped and the cells
+## the readback or a carried row names: a cell with a merge slot (found
+## by its first slot: a cell's slots are taken from the first on,
+## BridgeReadback), an overflow entry, an escaped entry or a carried
+## row. No other cell can change: step 1 drops nothing where no liquid
+## is, the merge closes no cell it does not name, and step 3 enters
+## nothing where nothing is named; a cell outside the walk into which
+## the displacement moves gas is marked by the displacement. Until the
+## task every step walked every cell and step 3 compacted each: a cell
+## no step touched has no empty slot to drop (exact R3: the pass that
+## empties a slot drops it). The order of every effect is as it was:
+## cells ascending within a step, and within a cell the carried rows,
+## the slots, the escaped entries, the overflow entries. The overflow
+## list is read through an index by cell, made once a build
+## (_index_overflow), where three functions walked the whole list for
+## every cell. Two kinds of cell skip the general functions, to the same
+## words: a cell that holds nothing but undissolved liquid is dropped
+## whole (_drop_liquid), and an open cell that step 1 left empty takes
+## its slots directly (_enter_alone).
+##
+## apply(solver, tick_index, spigot, sleep), design 3 step 4 and 7.3, the
 ## boundary's step 4 after the passes and the handoff pass: the edits the
 ## tick queued on edits (the build's removes for the merge portions of a
 ## sky cell, each already booked out by the sky, ruling R76, and the
@@ -174,7 +214,7 @@ extends RefCounted
 ## additively to the carried figures the build booked, and go to the
 ## solver as its spawns; the obstacle mask (design 6.8: 1 on a wall cell
 ## and on a cell whose settled powder, as the powder pass leaves the flag,
-## is at or above PowderPass.POWDER_SOLID_Q) is rebuilt and uploaded
+## is at or above PowderPass.POWDER_SOLID_Q) is formed and uploaded
 ## through set_obstacles on the first apply and whenever it changed (a
 ## change wakes the solver); then solver.apply takes the edits, the
 ## spawns, the spigot event and the tick index, and the bridge's two
@@ -182,6 +222,18 @@ extends RefCounted
 ## and the tests until the next apply, and the object that was sent until
 ## then becomes edits, cleared (S5: none is made per tick; a solver reads
 ## the edits within its apply and keeps no reference to them).
+## The apply's walks (plan Task 22b). The SET_ENERGY walk visits the
+## cells the tick's build left liquid in (_liquid_cells: no other cell
+## holds a liquid-owned portion), and no cell at all while the liquid
+## rests (rests: the tick's build was the identity and no chunk that
+## holds liquid was written since, so each such cell's figure is the one
+## the last apply compared and found equal). The obstacle mask is formed
+## over the chunks that were active in the tick or are marked changed
+## (_form_mask: a cell's entry follows its settled flag and its powder,
+## which are written in an active chunk or with a mark), and over every
+## cell on the first apply, behind a load and for a caller that hands
+## no sleeper; the mask is one array, written in place where an entry
+## changed, where two were swapped until the task.
 ##
 ## The pool's bound (ruling R108 of 2026-11-11, plan Task 21a). The
 ## solver's particle pool holds LiquidState.capacity_of slots and nothing
@@ -279,7 +331,12 @@ extends RefCounted
 ## Nothing else of the bridge outlives the hash point: the readback is
 ## replaced at the next build, the edit queue is empty after the apply and
 ## the batch sent is kept for readers alone, the ledger is the tick's own
-## and the scratch is rebuilt by every build and apply. The obstacle mask
+## and the scratch is rebuilt by every build and apply. What the bridge
+## keeps of its last build to know the next one for the identity (the
+## readback's object, the cells left liquid, whether it said something)
+## is not state: a loaded bridge knows none of it and builds, which is
+## exact whatever the saved bridge would have done (a build that is not
+## made is the identity). The obstacle mask
 ## is not saved either: nothing changes the world between the apply and
 ## the hash point, so the mask the apply uploaded is is_obstacle over the
 ## saved world, and load forms it again by that rule and uploads it. It
@@ -347,6 +404,61 @@ var waiting_first := 0
 ## the save (ruling R159): the build behind a load says the same.
 var _sure := 0
 
+## Whether the tick's build was the identity and was not made (the class
+## header; _build_is_identity): every build sets it. The handoff pass and
+## the apply read it through rests().
+var rested := false
+## The clauses of _build_is_identity that failed at the last build, as
+## bits: 1 the readback is not the object the last build was made on, 2
+## it brings a flow or the bridge carries a row, 4 the last build that
+## ran said something, 8 the last apply stirred the solver, 16 a chunk
+## that holds liquid is awake or one beside it is marked; 0 when the
+## build was the identity. Why a build was made, for the tests, the
+## probes and the inspector.
+var denied := 0
+## The builds that ran and the builds that were not made, since the
+## bridge was made: counts for the tests, the probes and the inspector.
+var builds_run := 0
+var builds_skipped := 0
+## The cells the last build that ran left a liquid-owned portion in,
+## ascending (plan Task 22b): the cells step 1 of the next build drops,
+## the cells the apply forms its SET_ENERGY figures for and the cells
+## whose chunks must sleep for the liquid to rest. It is every cell of
+## the world that holds an OWNER_LIQUID portion, for as long as nothing
+## but the build enters one: the build's _add_liquid and _enter_alone
+## hold the only lines under src that write that owner (the static guard
+## guard_liquid_portions_entered_by_the_build_alone); the handoff pass
+## re-owns sediment at rest as powder, which leaves a cell of the list
+## without liquid (it then drops nothing and forms no figure); a paint
+## of liquid is a spawn request and enters nothing; and no pass moves a
+## liquid-owned portion (each asks the owner of what it moves). A world
+## that holds liquid the bridge did not enter is a loaded one or a
+## test's: _liquid_known is false until the first build and behind a
+## load, and that build finds the liquid by walking every cell.
+var _liquid_cells := PackedInt32Array()
+var _liquid_known := false
+## The readback the last build was made on, whether it ran or was the
+## identity; null until the first build and behind a load.
+var _built_on: BridgeReadback = null
+## Whether the last build that ran logged a message of its own (a
+## refused add, an overflow entry, a portion or a cell above the bound):
+## a build repeats each at every tick, so behind one the build runs.
+var _said := false
+## Whether the last apply sent the solver an edit or uploaded a mask.
+var _stirred := false
+## Per chunk of the sleeper 1 where the chunk holds a cell of
+## _liquid_cells, and 1 where it is such a chunk or beside one; formed
+## when first asked behind a build that ran (_chunks_known).
+var _liquid_chunk := PackedInt32Array()
+var _liquid_reach := PackedInt32Array()
+var _chunks_known := false
+## The seam of the differential tests (tests/unit/
+## test_liquid_bridge_rest.gd): true, the build is made at every tick and
+## rested is never true, so the apply and the handoff pass make their
+## walks. No line under src sets it (the static guard
+## guard_bridge_seam_in_the_bridge_alone).
+var _never_rests := false
+
 ## Scratch sized once for the world (S5): per cell its energy before step 1
 ## and its dropped room-taking OWNER_LIQUID portions (substance and amount
 ## per slot, and how many), read by the marking.
@@ -357,10 +469,16 @@ var _dropped_n := PackedInt32Array()
 ## Per cell the energy of the merge portions the last build refused (in
 ## the solver, not in the world), read by the apply's figure.
 var _refused_energy := PackedInt64Array()
-## Per cell 1 where the tick's edits hold an amount edit, and the mask the
-## apply rebuilds before comparing it with the uploaded one.
+## Per cell 1 where the tick's edits hold an amount edit.
 var _amount_edited := PackedInt32Array()
-var _mask_next := PackedInt32Array()
+## Per cell the number of the build that listed it for steps 2 and 3
+## (_drop_and_list), and that number, which every build that runs raises.
+var _listed := PackedInt64Array()
+var _build_number := 0
+## The readback's overflow entries by cell: cell -> the entries' places
+## in readback.overflow, in the list's order; made by every build that
+## runs (_index_overflow), read by key alone (P3).
+var _overflow_of: Dictionary[int, PackedInt32Array] = {}
 ## Whether any apply uploaded the mask: the first always does.
 var _mask_uploaded := false
 ## The build's measure of the portions it handed on against
@@ -406,7 +524,7 @@ func _init(p_world: CellWorld, p_props: CellProps) -> void:
 	_dropped_n.resize(world.cell_count)
 	_refused_energy.resize(world.cell_count)
 	_amount_edited.resize(world.cell_count)
-	_mask_next.resize(world.cell_count)
+	_listed.resize(world.cell_count)
 
 
 func take_readback(solver: LiquidSolver) -> String:
@@ -431,24 +549,36 @@ func take_readback(solver: LiquidSolver) -> String:
 func build(sleep: ChunkSleep, messages: PackedStringArray) -> void:
 	## The build described above, on the readback just taken
 	## (take_readback, asserted): the spawn entries the pool refused handed
-	## again (ruling R108), the books, step 1 over every cell, the
-	## displacement, step 3 over every cell with the marking; the refused
-	## portions are booked once at the end. In step 3
+	## again (ruling R108) and the handed books cleared; then, unless the
+	## build is the identity (_build_is_identity: it is then not made, and
+	## rested says so), the books, step 1 over the cells that hold liquid,
+	## the displacement and step 3 over the cells that can differ
+	## (_drop_and_list), with the marking; the refused portions are booked
+	## once at the end. In step 3
 	## a sky cell's merge portions leave the world, booked in the ledger's
 	## sky figures with a remove queued for the tick's apply (ruling R76),
 	## and step 2 passes a sky cell over. Last, one message when a portion
 	## handed on stands above the portion's bound (rulings R65 and R135)
-	## and one when an open cell's whole fill does (ruling R147).
+	## and one when an open cell's whole fill does (ruling R147); and what
+	## the next build needs to know this one by: the readback, the cells
+	## left liquid and whether a message of its own was said.
 	assert(_taken, "LiquidBridge.build: no readback was taken for this build")
 	_taken = false
 	assert(readback.width == world.width and readback.height == world.height, "LiquidBridge.build: the readback is not the world's size")
 	_built = true
 	ledger.clear_handed()
 	_hand_refused_again(messages)
+	var identity := _build_is_identity(sleep)
+	rested = identity and not _never_rests
+	if rested:
+		builds_skipped += 1
+		return
+	builds_run += 1
+	var said_from := messages.size()
 	_refused_energy.fill(0)
 	if readback.spigot_amount != 0 or readback.spigot_energy != 0:
 		ledger.book_spigot(readback.spigot_substance, readback.spigot_amount, readback.spigot_energy)
-	var carried := carried_over
+	var carried := in_cell_order(carried_over)
 	carried_over = []
 	var refused: Array[Dictionary] = []
 	_over_count = 0
@@ -456,20 +586,28 @@ func build(sleep: ChunkSleep, messages: PackedStringArray) -> void:
 	_fill_cell = -1
 	_fill_count = 0
 	_fill_largest = 0
-	for cell in range(world.cell_count):
-		_drop_liquid(cell)
-	_displace(sleep)
+	_index_overflow()
+	var cells := _drop_and_list(carried)
+	_displace(sleep, cells)
 	var escaped_at := 0
-	for cell in range(world.cell_count):
-		for e in carried:
-			if int(e["cell"]) == cell:
-				_add_gas(cell, int(e["substance"]), int(e["amount"]), int(e["energy"]), refused, sleep, messages)
-		_enter_slots(cell, refused, messages)
-		escaped_at = _enter_escaped(cell, escaped_at, refused, sleep, messages)
-		_enter_overflow(cell, refused, messages)
-		world.compact(cell)
-		if _changed(cell):
-			sleep.mark_cell(cell)
+	var carried_at := 0
+	var liquid := PackedInt32Array()
+	for cell in cells:
+		while carried_at < carried.size() and int(carried[carried_at]["cell"]) == cell:
+			var e := carried[carried_at]
+			_add_gas(cell, int(e["substance"]), int(e["amount"]), int(e["energy"]), refused, sleep, messages)
+			carried_at += 1
+		var entered := _enter_alone(cell, escaped_at, sleep)
+		if entered < 0:
+			_enter_slots(cell, refused, messages)
+			escaped_at = _enter_escaped(cell, escaped_at, refused, sleep, messages)
+			_enter_overflow(cell, refused, messages)
+			world.compact(cell)
+			if _changed(cell):
+				sleep.mark_cell(cell)
+			entered = 1 if _holds_liquid(cell) else 0
+		if entered > 0:
+			liquid.append(cell)
 	assert(escaped_at == readback.escaped_cell.size(), "LiquidBridge.build: the escaped list is not cell-ascending")
 	ledger.book_handed(refused)
 	if _over_count > 0:
@@ -478,36 +616,247 @@ func build(sleep: ChunkSleep, messages: PackedStringArray) -> void:
 	if _fill_count > 0:
 		messages.append("tick build: %d cell(s) hold more liquid than the bound of %d quanta, every key together, the fullest %d in cell %d" % [
 			_fill_count, CellWorld.PORTION_MAX_Q, _fill_largest, _fill_largest_cell])
+	_liquid_cells = liquid
+	_liquid_known = true
+	_chunks_known = false
+	_built_on = readback
+	_said = messages.size() != said_from
 
 
-func apply(solver: LiquidSolver, tick_index: int, spigot: Dictionary) -> void:
+func _build_is_identity(sleep: ChunkSleep) -> bool:
+	## Whether the build on the readback just taken would leave the world,
+	## the sleeper's marks, the queued edits, the ledger, the carried rows,
+	## the refused energies and the messages as they are (plan Task 22b,
+	## ruling R132): the build is then not made. What a build does before
+	## it reads the merge is done either way: the handed books cleared and
+	## the waiting spawn entries handed again (_hand_refused_again, with
+	## its messages), which read the readback's count alone. Five clauses,
+	## each of them needed (tests/unit/test_liquid_bridge_rest.gd names,
+	## for each, the scene that fails without it):
+	##
+	## 1. The readback is the object the last build was made on
+	##    (_built_on). A solver hands a readback back only as the one it
+	##    holds, with the merge and the velocity field it was built with
+	##    (LiquidSolver.readback: a readback that was built is another
+	##    object). So this build would read the merge R the last one
+	##    read, of the size asserted then. Not so before the first build
+	##    and behind a load, which forgets the object.
+	## 2. It brings nothing the merge does not hold: no escaped entry and
+	##    no spigot sum (a held readback's flows are emptied, ruling R31),
+	##    and the bridge carries no row over. So step 3 would enter the
+	##    merge's portions and nothing else, and no spigot is booked.
+	## 3. The last build that ran said nothing of its own (_said). Every
+	##    refused add is logged, so that build refused nothing:
+	##    _refused_energy is 0 everywhere, as a build leaves it without a
+	##    refusal, nothing would be booked as handed, and every merge
+	##    portion of an open cell stands in the world. Every overflow
+	##    entry is logged, so R holds none. And both of the bound's
+	##    measures are logged, so no portion and no cell's fill stands
+	##    above the bound. A build repeats each of these lines at every
+	##    tick, so behind one of them the build is made.
+	## 4. The last apply stirred nothing (_stirred): it sent the solver no
+	##    edit and uploaded no mask. No edit: the build before it queued
+	##    no remove, so R names nothing in a sky cell; the handoff pass
+	##    queued none, so no sediment rested; and the apply formed no
+	##    SET_ENERGY, so for every cell c that held a liquid-owned portion
+	##    then, liquid_energy_share(c) + _refused_energy[c] ==
+	##    R.cell_energy(c) on the world as the tick's passes left it,
+	##    which is the world this build finds (nothing writes the world
+	##    between an apply and the next build: CellTick). The mask is no
+	##    part of a build; it stands here for rests(), which the handoff
+	##    pass and the apply ask.
+	## 5. Every chunk that holds liquid has slept since before the last
+	##    build, and no chunk beside one is marked (_liquid_sleeps). At
+	##    this point of a tick the sleeper's `active` spreads, to a chunk
+	##    and its eight neighbours, the marks made between the last two
+	##    begin_tick, those of the passes two ticks ago, of the last
+	##    build and of the last tick's inputs; and `changed` holds the
+	##    marks of the last tick's passes and handoffs. Every pass and
+	##    every input marks the cell it writes (ChunkSleep's contract, on
+	##    which the passes' own sleeping stands), and a build marks every
+	##    cell whose energy or liquid it changed, every cell it moved gas
+	##    out of or into and every cell it credited an escaped or a
+	##    carried portion to. So, with T the cells that hold liquid and
+	##    their four neighbours: the last build marked nothing in T, and
+	##    nothing wrote a cell of T since it ended.
+	##
+	## Then this build is the identity. Let B be the last build; it was
+	## made on R too (1).
+	## - If B was not made, it would have been the identity, and the
+	##   world in T is as it was then (5): this build reads what B would
+	##   have read. The chain of builds that were not made ends at one
+	##   that ran, since clause 1 fails before any.
+	## - If B ran: it dropped every liquid-owned portion of the world and
+	##   entered R's, in each cell behind the portions the cell kept (3:
+	##   none was refused; 5: no gas was credited behind them, which
+	##   would have marked the cell). So a cell of _liquid_cells holds the
+	##   portions it kept and then R's portions in R's order,
+	##   undissolved, and no other cell holds a liquid-owned portion
+	##   (nothing but a build enters one: _liquid_cells). Step 1 of this
+	##   build would drop, from each such cell, the share the last apply
+	##   compared, which is R's energy for the cell (4, with 3), and R's
+	##   portions, and its compaction would leave the kept portions in
+	##   their order. Step 2: a cell that holds gas and that R closes,
+	##   and its neighbours, are in T and stand as B's own step 2 left
+	##   them (B's step 3 entered liquid, which step 1 has just dropped
+	##   again, and credited no gas there); B's displacement moved
+	##   nothing in T, since it marks what it moves, and the displacement
+	##   is a function of those cells and of R: it would move nothing.
+	##   Step 3 would enter R's portions behind the kept ones with R's
+	##   energy, so every cell would hold the slots and the energy it
+	##   holds, _changed would be false and nothing marked; nothing would
+	##   be refused (each cell has the slots it gave), so nothing logged,
+	##   booked, carried or noted for the apply; R names no sky cell (4),
+	##   so no remove would be queued; and no measure would fire (3).
+	## The scratch a build fills (the energies before, the dropped
+	## portions, the measures, the overflow's index) is read by that
+	## build alone, and every build that runs fills it first;
+	## _liquid_cells, _built_on and _said stay the last run's, which is
+	## what this build would leave.
+	## Every clause is read, and the ones that failed are kept as bits of
+	## `denied`, in the clauses' order.
+	denied = 0
+	if readback != _built_on:
+		denied |= 1
+	if not (readback.escaped_cell.is_empty() and readback.spigot_amount == 0 and readback.spigot_energy == 0 and carried_over.is_empty()):
+		denied |= 2
+	if _said:
+		denied |= 4
+	if _stirred:
+		denied |= 8
+	if not _liquid_sleeps(sleep):
+		denied |= 16
+	return denied == 0
+
+
+func rests(sleep: ChunkSleep) -> bool:
+	## Whether the liquid rests at this point of the tick (plan Task 22b):
+	## the tick's build was the identity (rested) and no chunk that holds
+	## liquid was awake in the tick, nor is one of them or a chunk beside
+	## one marked (_liquid_sleeps: the tick's inputs wake a chunk for the
+	## tick, the tick's passes mark it changed). The handoff pass asks it
+	## before its rest walk and the apply before its SET_ENERGY walk, and
+	## each walk is then the identity:
+	## - the rest walk. The last tick's rested nothing: it queues a
+	##   remove for what it rests, and the last apply sent no edit
+	##   (_build_is_identity's clause 4; a rest walk that was not made
+	##   would have rested nothing, by this proof). What the walk reads
+	##   of a cell is its slots, the readback's velocity (the same
+	##   readback) and the obstacle mask (the same mask: the last apply
+	##   uploaded none). No cell that holds liquid was written since, so
+	##   the walk would rest nothing;
+	## - the SET_ENERGY walk. At the build, every cell that holds liquid
+	##   had the figure the last apply compared with the merge's energy
+	##   and found equal, and no amount edit. No such cell was written
+	##   since, and no edit is queued on one (the handoff pass marks the
+	##   cell it queues a remove for): the walk would form no edit.
+	return rested and _liquid_sleeps(sleep)
+
+
+func _liquid_sleeps(sleep: ChunkSleep) -> bool:
+	## Whether no chunk that holds a cell of _liquid_cells is active and
+	## no such chunk nor one beside it is marked changed, on the sleeper's
+	## flags as they stand. The two per-chunk arrays are formed from the
+	## list when first asked behind a build that ran.
+	if not _chunks_known or _liquid_chunk.size() != sleep.chunk_count:
+		_note_liquid_chunks(sleep)
+	for chunk in range(sleep.chunk_count):
+		if (_liquid_chunk[chunk] == 1 and sleep.active[chunk] == 1) or (_liquid_reach[chunk] == 1 and sleep.changed[chunk] == 1):
+			return false
+	return true
+
+
+func _note_liquid_chunks(sleep: ChunkSleep) -> void:
+	## Forms _liquid_chunk, 1 for a chunk that holds a cell of
+	## _liquid_cells, and _liquid_reach, 1 for such a chunk and for its
+	## eight neighbours.
+	_liquid_chunk.resize(sleep.chunk_count)
+	_liquid_chunk.fill(0)
+	_liquid_reach.resize(sleep.chunk_count)
+	_liquid_reach.fill(0)
+	for cell in _liquid_cells:
+		_liquid_chunk[sleep.chunk_of(cell)] = 1
+	for chunk in range(sleep.chunk_count):
+		if _liquid_chunk[chunk] == 0:
+			continue
+		var cx := chunk % sleep.chunks_x
+		var cy := chunk / sleep.chunks_x
+		for ny in range(maxi(0, cy - 1), mini(sleep.chunks_y, cy + 2)):
+			for nx in range(maxi(0, cx - 1), mini(sleep.chunks_x, cx + 2)):
+				_liquid_reach[ny * sleep.chunks_x + nx] = 1
+	_chunks_known = true
+
+
+func apply(solver: LiquidSolver, tick_index: int, spigot: Dictionary, sleep: ChunkSleep = null) -> void:
 	## The apply described above: the SET_ENERGY edits formed over the
-	## queued ones, the edits sorted, the requests booked and handed, the
-	## entries the pool may refuse kept (ruling R108), the mask, the
-	## solver's apply, then the swap that keeps the batch as sent and
-	## leaves the other object, cleared, as the queue.
+	## queued ones (_form_set_energy; not while the liquid rests), the
+	## edits sorted, the requests booked and handed, the entries the pool
+	## may refuse kept (ruling R108), the mask, the solver's apply, then
+	## the swap that keeps the batch as sent and leaves the other object,
+	## cleared, as the queue. `sleep` is the tick's sleeper, by which the
+	## apply knows the chunks written in the tick (the class header: the
+	## apply's walks); a caller that hands none gets every walk whole.
 	assert(_built, "LiquidBridge.apply: no build preceded the apply")
 	_built = false
-	_amount_edited.fill(0)
-	for i in range(edits.size()):
-		if edits.kind[i] != LiquidEdits.SET_ENERGY:
-			_amount_edited[edits.cell[i]] = 1
-	for cell in range(world.cell_count):
-		if not _holds_liquid(cell):
-			continue
-		var figure := world.liquid_energy_share(cell, props) + _refused_energy[cell]
-		if _amount_edited[cell] == 1 or figure != readback.cell_energy(cell):
-			edits.add_set_energy(cell, figure)
+	if sleep == null or not rests(sleep):
+		_form_set_energy()
 	edits.sort()
 	world.sort_spawn_requests()
 	ledger.book_handed(world.spawn_requests)
 	_keep_waiting()
-	_upload_mask(solver)
+	var uploaded := _upload_mask(solver, sleep)
+	_stirred = uploaded or edits.size() > 0
 	solver.apply(edits, world.spawn_requests, spigot, tick_index)
 	var previous := sent
 	sent = edits
 	edits = previous
 	edits.clear()
+
+
+func _form_set_energy() -> void:
+	## The apply's SET_ENERGY edits (the class header): for every cell
+	## that holds a liquid-owned portion, cells ascending, the figure
+	## liquid_energy_share on the cell as it stands plus the energy of the
+	## merge portions the build refused for it, queued when it differs
+	## from the merge's energy for the cell or an amount edit touched the
+	## cell this tick. The cells are _liquid_cells', those the tick's
+	## build left liquid in: no other cell holds such a portion, and one
+	## of them that lost its liquid since (sediment at rest) forms none.
+	## A cell that holds nothing but undissolved liquid and is no wall
+	## gives all of its energy as its share, or none when its portions
+	## have no fine thermal mass (CellWorld.energy_share: the mass moved
+	## is the cell's whole mass), which is read here without the walk of
+	## the cell's portions that liquid_energy_share makes twice.
+	_amount_edited.fill(0)
+	for i in range(edits.size()):
+		if edits.kind[i] != LiquidEdits.SET_ENERGY:
+			_amount_edited[edits.cell[i]] = 1
+	for cell in _liquid_cells:
+		var base := cell * CellWorld.SLOTS
+		var holds := false
+		var alone := world.mask[cell] != CellWorld.MASK_WALL
+		var massive := false
+		for s in range(world.count[cell]):
+			var i := base + s
+			if world.owner[i] != CellWorld.OWNER_LIQUID:
+				alone = false
+				continue
+			holds = true
+			if world.solvent[i] != -1:
+				alone = false
+			elif alone and not massive and world.thermal_mass_fine_of(world.amount[i], world.substance[i], props) > 0:
+				massive = true
+		if not holds:
+			continue
+		var figure := _refused_energy[cell]
+		if not alone:
+			figure += world.liquid_energy_share(cell, props)
+		elif massive:
+			figure += world.energy[cell]
+		var at := cell * LiquidConstants.MERGE_SLOTS
+		if _amount_edited[cell] == 1 or figure != (readback.slot_energy[at] + readback.slot_energy[at + 1] + readback.slot_energy[at + 2]
+				+ readback.slot_energy[at + 3]):
+			edits.add_set_energy(cell, figure)
 
 
 func pool_room() -> int:
@@ -577,9 +926,13 @@ func load(data: Dictionary, solver: LiquidSolver) -> void:
 	## key, one made before ruling R159, loads the count from
 	## waiting_first, as every load did until then (the loss of an apply
 	## that ran not at all is then said when a row waited). Then the
-	## obstacle mask, formed from the world by the apply's rule
-	## (_form_mask) and uploaded to the solver (_send_mask), which leaves
-	## the bridge as if its last apply had uploaded that mask.
+	## obstacle mask, formed from the world by the apply's rule over every
+	## cell (_form_mask) and uploaded to the solver (_send_mask), which
+	## leaves the bridge as if its last apply had uploaded that mask. And
+	## the bridge forgets what it knew of its last build (the readback's
+	## object, the cells left liquid, what was said and stirred; plan Task
+	## 22b): the world is another, so the next build is made and finds
+	## the liquid by walking every cell.
 	## The world must be the saved one (the caller loads it first) and the
 	## solver the one the tick will drive: a freshly set-up solver holds no
 	## obstacle, and the save tick's substeps run before the next apply.
@@ -598,7 +951,14 @@ func load(data: Dictionary, solver: LiquidSolver) -> void:
 		waiting.append(entry.duplicate(true))
 	waiting_first = data["waiting_first"]
 	_sure = int(data["sure"]) if data.has("sure") else waiting_first
-	_form_mask()
+	_built_on = null
+	_liquid_cells = PackedInt32Array()
+	_liquid_known = false
+	_chunks_known = false
+	_said = false
+	_stirred = false
+	rested = false
+	_form_mask(null)
 	_send_mask(solver)
 
 
@@ -650,7 +1010,9 @@ func _keep_waiting() -> void:
 	## capacity's place in the list and no further (ruling R137): what lies
 	## behind it can be taken by no pool at this apply, and waits as the
 	## rest of its request, a row a request (LiqSpawn.rest_of), so a
-	## request of very many cells costs the pool's slots and no more. The
+	## request of very many cells costs the pool's slots and no more; and
+	## from the first that waits on (LiqSpawn.expand_from, plan Task 22b):
+	## the entries sure of a slot are not formed to be dropped. The
 	## count of entries sure of a slot is kept either way (_sure), for the
 	## next build's word on an apply that ran not at all.
 	waiting = []
@@ -660,9 +1022,7 @@ func _keep_waiting() -> void:
 	_sure = sure
 	if sure == handed:
 		return
-	var entries := LiqSpawn.expand(world.spawn_requests, _capacity)
-	for k in range(sure, entries.size()):
-		var entry := entries[k]
+	for entry in LiqSpawn.expand_from(world.spawn_requests, sure, _capacity):
 		waiting.append(_portion(int(entry["cell"]), int(entry["substance"]), int(entry["kind"]), int(entry["amount"]), int(entry["energy"])))
 	for rest in LiqSpawn.rest_of(world.spawn_requests, _capacity):
 		waiting.append(_portion(int(rest["cell"]), int(rest["substance"]), int(rest["kind"]), int(rest["amount"]), int(rest["energy"])))
@@ -684,51 +1044,161 @@ func is_obstacle(cell: int) -> bool:
 	## the world as it stands: a wall, or a cell whose settled powder, as
 	## the powder pass leaves the flag, is at or above
 	## PowderPass.POWDER_SOLID_Q. The mask the apply uploads is this
-	## predicate over every cell (_upload_mask), and the tick reads it for
+	## predicate over every cell (_form_mask), and the tick reads it for
 	## the spigot's nozzle just before the apply (ruling R74), on the same
 	## world, so the two agree.
 	return (world.mask[cell] == CellWorld.MASK_WALL
 		or (world.settled[cell] == 1 and world.powder_amount(cell) >= PowderPass.POWDER_SOLID_Q))
 
 
-func _upload_mask(solver: LiquidSolver) -> void:
-	## The obstacle mask of design 6.8 rebuilt cell by cell (_form_mask)
-	## and uploaded (_send_mask) when it differs from the one uploaded
-	## last, or on the first apply.
-	_form_mask()
-	if _mask_uploaded and _mask_next == obstacle_mask:
-		return
+func _upload_mask(solver: LiquidSolver, sleep: ChunkSleep) -> bool:
+	## The obstacle mask of design 6.8 formed over the cells whose entry
+	## can have changed (_form_mask) and uploaded (_send_mask) when an
+	## entry changed, or on the first apply; returns whether it was
+	## uploaded.
+	var differs := _form_mask(sleep)
+	if _mask_uploaded and not differs:
+		return false
 	_send_mask(solver)
+	return true
 
 
-func _form_mask() -> void:
-	## The mask's rule, written once for the apply and the load: is_obstacle
-	## over every cell of the world as it stands, into _mask_next.
-	for cell in range(world.cell_count):
-		_mask_next[cell] = 1 if is_obstacle(cell) else 0
+func _form_mask(sleep: ChunkSleep) -> bool:
+	## The mask's rule, written once for the apply and the load:
+	## is_obstacle over the world as it stands, into obstacle_mask; returns
+	## whether an entry changed. With a sleeper, once a mask is uploaded,
+	## the cells of the chunks that are active or marked changed alone
+	## (plan Task 22b): a cell's entry is its wall, which never changes,
+	## or its settled flag with its powder, and between two applies those
+	## are written by the powder pass's settling, which walks the active
+	## chunks, or by a writer that marks the cell (a paint, a grain's
+	## move, the handoff pass's rest and erosion), whose chunk is then
+	## active in the tick or marked changed at the apply. Else every cell
+	## (the first apply, a load, a caller without a sleeper).
+	var differs := false
+	if sleep == null or not _mask_uploaded:
+		for cell in range(world.cell_count):
+			var entry := 1 if is_obstacle(cell) else 0
+			if obstacle_mask[cell] != entry:
+				obstacle_mask[cell] = entry
+				differs = true
+		return differs
+	for chunk in range(sleep.chunk_count):
+		if sleep.active[chunk] == 0 and sleep.changed[chunk] == 0:
+			continue
+		var x0 := (chunk % sleep.chunks_x) * CellWorld.CHUNK
+		var y0 := (chunk / sleep.chunks_x) * CellWorld.CHUNK
+		for y in range(y0, mini(y0 + CellWorld.CHUNK, world.height)):
+			for x in range(x0, mini(x0 + CellWorld.CHUNK, world.width)):
+				var cell := y * world.width + x
+				var entry := 1 if is_obstacle(cell) else 0
+				if obstacle_mask[cell] != entry:
+					obstacle_mask[cell] = entry
+					differs = true
+	return differs
 
 
 func _send_mask(solver: LiquidSolver) -> void:
-	## Makes the mask just formed the bridge's (the two arrays swap, S5:
-	## none is made per tick), uploads it and notes that a mask is
-	## uploaded.
-	var previous := obstacle_mask
-	obstacle_mask = _mask_next
-	_mask_next = previous
+	## Uploads the mask just formed and notes that a mask is uploaded.
 	solver.set_obstacles(obstacle_mask)
 	_mask_uploaded = true
+
+
+func _drop_and_list(carried: Array[Dictionary]) -> PackedInt32Array:
+	## Step 1 over the cells that hold liquid, and the cells of steps 2
+	## and 3, ascending (the class header: the cells a build walks). The
+	## cells of _liquid_cells are dropped (_drop_liquid), or, while the
+	## bridge does not know the world's liquid, every cell that holds a
+	## liquid-owned portion. Then the cells the build may enter something
+	## in are listed with them: a cell whose first merge slot is in use
+	## (one walk of the readback's first slots, a word a cell), the cells
+	## of the overflow entries, of the escaped entries and of the carried
+	## rows. For a cell step 1 did not drop the marking's scratch is laid
+	## here, before the displacement can change the cell: its energy, and
+	## no dropped portion.
+	_build_number += 1
+	var cells := PackedInt32Array()
+	if _liquid_known:
+		cells = _liquid_cells
+		for cell in cells:
+			_drop_liquid(cell)
+			_listed[cell] = _build_number
+	else:
+		for cell in range(world.cell_count):
+			if _holds_liquid(cell):
+				_drop_liquid(cell)
+				_listed[cell] = _build_number
+				cells.append(cell)
+	var named := PackedInt32Array()
+	var at := 0
+	for cell in range(world.cell_count):
+		if readback.slot_substance[at] != 0 and _listed[cell] != _build_number:
+			_listed[cell] = _build_number
+			named.append(cell)
+		at += LiquidConstants.MERGE_SLOTS
+	for cell: int in _overflow_of:
+		if _listed[cell] != _build_number:
+			_listed[cell] = _build_number
+			named.append(cell)
+	for cell in readback.escaped_cell:
+		if _listed[cell] != _build_number:
+			_listed[cell] = _build_number
+			named.append(cell)
+	for e in carried:
+		var cell: int = e["cell"]
+		if _listed[cell] != _build_number:
+			_listed[cell] = _build_number
+			named.append(cell)
+	if named.is_empty():
+		return cells
+	for cell in named:
+		_energy_before[cell] = world.energy[cell]
+		_dropped_n[cell] = 0
+	cells.append_array(named)
+	cells.sort()
+	return cells
 
 
 func _drop_liquid(cell: int) -> void:
 	## Step 1 on one cell, recording its energy and its room-taking liquid
 	## portions for the marking: the share leaves, the OWNER_LIQUID amounts
-	## are zeroed, the cell is compacted.
+	## are zeroed, the cell is compacted. A cell that is no wall and holds
+	## nothing but undissolved liquid-owned portions is dropped whole,
+	## without the general walk and to the same words: its share is all
+	## of its energy, the fine thermal mass moved being the cell's whole
+	## (CellWorld.energy_share), or none when no portion of it has a fine
+	## thermal mass; every slot is recorded and emptied as the compaction
+	## leaves an emptied slot, and the cell holds no portion.
 	_energy_before[cell] = world.energy[cell]
-	var share := world.liquid_energy_share(cell, props)
 	var base := cell * CellWorld.SLOTS
-	var n := 0
-	for s in range(world.count[cell]):
+	var held := world.count[cell]
+	var alone := world.mask[cell] != CellWorld.MASK_WALL
+	var massive := false
+	var s := 0
+	while alone and s < held:
 		var i := base + s
+		if world.owner[i] != CellWorld.OWNER_LIQUID or world.solvent[i] != -1:
+			alone = false
+		elif not massive and world.thermal_mass_fine_of(world.amount[i], world.substance[i], props) > 0:
+			massive = true
+		s += 1
+	if alone:
+		for k in range(held):
+			var i := base + k
+			_dropped_sub[i] = world.substance[i]
+			_dropped_amt[i] = world.amount[i]
+			world.substance[i] = 0
+			world.amount[i] = 0
+			world.owner[i] = CellWorld.OWNER_NONE
+		_dropped_n[cell] = held
+		world.count[cell] = 0
+		if massive:
+			world.energy[cell] = 0
+		return
+	var share := world.liquid_energy_share(cell, props)
+	var n := 0
+	for k in range(held):
+		var i := base + k
 		if world.owner[i] != CellWorld.OWNER_LIQUID:
 			continue
 		if world.solvent[i] == -1:
@@ -741,12 +1211,14 @@ func _drop_liquid(cell: int) -> void:
 	world.compact(cell)
 
 
-func _displace(sleep: ChunkSleep) -> void:
+func _displace(sleep: ChunkSleep, cells: PackedInt32Array) -> void:
 	## Step 2: the blob, ascending, and the displacement law over it with
-	## keep 0 and the exits the merge does not close.
+	## keep 0 and the exits the merge does not close. The blob's cells are
+	## among `cells`, the cells of steps 2 and 3: the merge closes no cell
+	## it does not name.
 	var blob := PackedInt32Array()
-	for cell in range(world.cell_count):
-		if world.mask[cell] != CellWorld.MASK_WALL and world.gas_quantity(cell) > 0 and _closes(cell):
+	for cell in cells:
+		if world.count[cell] != 0 and world.mask[cell] != CellWorld.MASK_WALL and world.gas_quantity(cell) > 0 and _closes(cell):
 			blob.append(cell)
 	if blob.is_empty():
 		return
@@ -773,9 +1245,9 @@ func _merge_room_taking(cell: int) -> int:
 		var at := cell * LiquidConstants.MERGE_SLOTS + k
 		if readback.slot_substance[at] != 0:
 			sum += readback.slot_amount[at]
-	for e in readback.overflow:
-		if int(e["cell"]) == cell:
-			sum += int(e["amount"])
+	if not _overflow_of.is_empty():
+		for place in _overflow_of.get(cell, PackedInt32Array()):
+			sum += int(readback.overflow[place]["amount"])
 	return sum
 
 
@@ -783,10 +1255,92 @@ func _merge_liquid(cell: int) -> int:
 	## FRAC: the liquid and sediment among them (cell_fill_liquid and the
 	## overflow entries that are not of KIND_GAS).
 	var sum := readback.cell_fill_liquid(cell)
-	for e in readback.overflow:
-		if int(e["cell"]) == cell and int(e["kind"]) != LiquidConstants.KIND_GAS:
-			sum += int(e["amount"])
+	if not _overflow_of.is_empty():
+		for place in _overflow_of.get(cell, PackedInt32Array()):
+			var e := readback.overflow[place]
+			if int(e["kind"]) != LiquidConstants.KIND_GAS:
+				sum += int(e["amount"])
 	return sum
+
+
+func _index_overflow() -> void:
+	## Forms _overflow_of for the readback's overflow list: per cell the
+	## places of its entries in the list, in the list's order (the order
+	## step 3 enters them in). An empty list, every readback of a pool
+	## that holds no fifth key in a cell, leaves an empty index.
+	_overflow_of.clear()
+	for place in range(readback.overflow.size()):
+		var cell: int = readback.overflow[place]["cell"]
+		var places: PackedInt32Array = _overflow_of.get(cell, PackedInt32Array())
+		places.append(place)
+		_overflow_of[cell] = places
+
+
+func _enter_alone(cell: int, escaped_at: int, sleep: ChunkSleep) -> int:
+	## Step 3 on a cell that takes its merge slots and nothing else into
+	## no portion of its own: an open cell (neither wall nor sky) that
+	## holds no portion as step 3 reaches it, with no escaped entry (the
+	## cursor's next entry is another cell's) and no overflow entry, whose
+	## slots hold an amount above 0 each and no more than the portion's
+	## bound together. Returns the liquid-owned portions the cell then
+	## holds, or -1 when the cell is not such a one and nothing was done:
+	## the build then enters it by the general functions. To the words of
+	## those: each slot in slot order is a portion behind the ones before
+	## it, or joins the earlier portion of its substance (add_portion's
+	## rule), its kind asserted to agree with its substance's phase and
+	## its energy added to the cell's; nothing can be refused (an empty
+	## cell has a slot for each of four); no measure fires (a cell's fill
+	## at or under the bound holds no portion above it); no slot is left
+	## empty for the compaction; and the cell is marked when it changed,
+	## which is read on the scratch directly where the portions stand as
+	## they were dropped, in their order, and by _changed otherwise.
+	if world.count[cell] != 0 or world.mask[cell] != CellWorld.MASK_OPEN:
+		return -1
+	if escaped_at < readback.escaped_cell.size() and readback.escaped_cell[escaped_at] == cell:
+		return -1
+	if not _overflow_of.is_empty() and _overflow_of.has(cell):
+		return -1
+	var at := cell * LiquidConstants.MERGE_SLOTS
+	var fill := 0
+	for k in range(LiquidConstants.MERGE_SLOTS):
+		if readback.slot_substance[at + k] != 0:
+			if readback.slot_amount[at + k] <= 0:
+				return -1
+			fill += readback.slot_amount[at + k]
+	if fill > CellWorld.PORTION_MAX_Q:
+		return -1
+	var base := cell * CellWorld.SLOTS
+	var n := 0
+	var energy := world.energy[cell]
+	for k in range(LiquidConstants.MERGE_SLOTS):
+		var sub := readback.slot_substance[at + k]
+		if sub == 0:
+			continue
+		assert(kind_agrees(props, sub, readback.slot_kind[at + k]),
+			"LiquidBridge: a merge slot's kind disagrees with its substance's phase")
+		var into := 0
+		while into < n and world.substance[base + into] != sub:
+			into += 1
+		if into < n:
+			world.amount[base + into] += readback.slot_amount[at + k]
+		else:
+			world.substance[base + n] = sub
+			world.amount[base + n] = readback.slot_amount[at + k]
+			world.owner[base + n] = CellWorld.OWNER_LIQUID
+			world.solvent[base + n] = -1
+			n += 1
+		energy += readback.slot_energy[at + k]
+	world.count[cell] = n
+	world.energy[cell] = energy
+	var changed := energy != _energy_before[cell] or n != _dropped_n[cell]
+	if not changed:
+		for k in range(n):
+			if _dropped_sub[base + k] != world.substance[base + k] or _dropped_amt[base + k] != world.amount[base + k]:
+				changed = _changed(cell)
+				break
+	if changed:
+		sleep.mark_cell(cell)
+	return n
 
 
 func _enter_slots(cell: int, refused: Array[Dictionary], messages: PackedStringArray) -> void:
@@ -821,9 +1375,10 @@ func _enter_overflow(cell: int, refused: Array[Dictionary], messages: PackedStri
 	## The readback's overflow entries for the cell, each logged and handed
 	## on by _take as a merge slot is. Each entry's kind agrees with its
 	## substance's phase (R51, kind_agrees), as a merge slot's does.
-	for e in readback.overflow:
-		if int(e["cell"]) != cell:
-			continue
+	if _overflow_of.is_empty():
+		return
+	for place in _overflow_of.get(cell, PackedInt32Array()):
+		var e := readback.overflow[place]
 		assert(kind_agrees(props, int(e["substance"]), int(e["kind"])),
 			"LiquidBridge: an overflow entry's kind disagrees with its substance's phase")
 		messages.append("tick build: cell %d holds a fifth substance, raise MERGE_SLOTS" % cell)
@@ -922,9 +1477,11 @@ func _merge_key_amount(cell: int, sub: int, kind: int) -> int:
 	var at := readback.slot_index(cell, sub, kind)
 	if at >= 0:
 		sum += readback.slot_amount[at]
-	for e in readback.overflow:
-		if int(e["cell"]) == cell and int(e["substance"]) == sub and int(e["kind"]) == kind:
-			sum += int(e["amount"])
+	if not _overflow_of.is_empty():
+		for place in _overflow_of.get(cell, PackedInt32Array()):
+			var e := readback.overflow[place]
+			if int(e["substance"]) == sub and int(e["kind"]) == kind:
+				sum += int(e["amount"])
 	return sum
 
 
@@ -982,6 +1539,32 @@ func _changed(cell: int) -> bool:
 		if s < 0 or world.amount[base + s] != _dropped_amt[base + k]:
 			return true
 	return false
+
+
+static func in_cell_order(rows: Array[Dictionary]) -> Array[Dictionary]:
+	## The rows in the order of their cells, the rows of one cell in the
+	## order they stand in: the order step 3 enters the carried rows in,
+	## cells ascending and a cell's rows as the list has them. A list a
+	## build left is in that order already (it is filled cells ascending)
+	## and is handed back as it is; another (a test's, laid by hand) is
+	## copied and put in order by a stable insertion.
+	var ordered := true
+	for k in range(1, rows.size()):
+		if int(rows[k]["cell"]) < int(rows[k - 1]["cell"]):
+			ordered = false
+			break
+	if ordered:
+		return rows
+	var sorted: Array[Dictionary] = []
+	sorted.append_array(rows)
+	for k in range(1, sorted.size()):
+		var row := sorted[k]
+		var at := k
+		while at > 0 and int(sorted[at - 1]["cell"]) > int(row["cell"]):
+			sorted[at] = sorted[at - 1]
+			at -= 1
+		sorted[at] = row
+	return sorted
 
 
 static func taken_among(taken: int, first: int, rows: int, capacity: int) -> bool:

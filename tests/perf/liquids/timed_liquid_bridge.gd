@@ -4,7 +4,8 @@ extends LiquidBridge
 ## G6 and T7; plan Task 22a): the instrument of
 ## tests/perf/liquids/gpu_probe.gd beside TimedGpuSolver, not a test and
 ## not a bridge of its own. take_readback, build and apply are the base
-## class's, unchanged (super); each keeps the microseconds it took on the
+## class's, unchanged (super, the apply with the tick's sleeper as the
+## tick hands it, plan Task 22b); each keeps the microseconds it took on the
 ## main thread, the solver's calls inside it included: "build" is the
 ## tick's readback and build (design 3 steps 1 and 2: the solver's
 ## readback, with whatever wait it takes, then the world's side; the two
@@ -51,9 +52,9 @@ func build(sleep: ChunkSleep, messages: PackedStringArray) -> void:
 	_take_us = 0
 
 
-func apply(solver: LiquidSolver, tick_index: int, spigot: Dictionary) -> void:
+func apply(solver: LiquidSolver, tick_index: int, spigot: Dictionary, sleep: ChunkSleep = null) -> void:
 	var entered := Time.get_ticks_usec()
-	super(solver, tick_index, spigot)
+	super(solver, tick_index, spigot, sleep)
 	apply_us.append(Time.get_ticks_usec() - entered)
 
 

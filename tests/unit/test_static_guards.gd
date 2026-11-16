@@ -230,6 +230,31 @@ const SEAM_NAMED_PATTERNS: PackedStringArray = ["\\.(get|set|call|callv|get_inde
 const SEAM_SRC := "res://src/"
 const SEAM_FRAME_FILE := "liquid_gpu_frame.gd"
 const SEAM_TEST_NAMES_PATTERNS: PackedStringArray = ["\\b_(spared|failing|stale|giving_up)\\b"]
+## The bridge's seam for a test (LiquidBridge._never_rests: the build
+## made at every tick, the reference of the differential tests of the
+## bridge at rest; plan Task 22b of 2026-11-15), by its name as a whole
+## word: it stands in no line of src but in the bridge's own file, read
+## on the line with its string literals kept, and there in two lines
+## alone, its declaration, false, and the build's one read of it.
+## BRIDGE_FILE is that file, under SOURCE_DIR.
+const BRIDGE_FILE := "liquid_bridge.gd"
+const BRIDGE_SEAM_PATTERNS: PackedStringArray = ["\\b_never_rests\\b"]
+const BRIDGE_SEAM_LINES: PackedStringArray = ["var _never_rests := false", "rested = identity and not _never_rests"]
+## The writes of the liquid owner (the same task: the bridge knows the
+## cells that hold liquid because nothing but its build enters a
+## liquid-owned portion): an assignment of OWNER_LIQUID to a slot's
+## owner, and a call of one of the world's writers that names it.
+## LIQUID_WRITE_LINES are the two lines of src that may, and
+## LIQUID_WRITE_HEADS the functions of the bridge that hold them.
+const LIQUID_WRITE_PATTERNS: PackedStringArray = [
+	"\\bowner\\[[^\\]]*\\]\\s*=\\s*(CellWorld\\.)?OWNER_LIQUID\\b",
+	"\\b(add_portion|add_with_energy|move_owner)\\(.*\\bOWNER_LIQUID\\b",
+]
+const LIQUID_WRITE_LINES: PackedStringArray = [
+	"world.owner[base + n] = CellWorld.OWNER_LIQUID",
+	"var slot := world.add_with_energy(cell, sub, amount, CellWorld.OWNER_LIQUID, energy)",
+]
+const LIQUID_WRITE_HEADS: PackedStringArray = ["func _enter_alone(", "func _add_liquid("]
 ## The approximate comparison, the float helpers' tolerance test and the
 ## absolute difference that a tolerance test is built on.
 const TOLERANCE_PATTERNS: PackedStringArray = ["\\bis_equal_approx\\b", "\\bnear\\(", "\\babsf\\("]
@@ -247,6 +272,8 @@ static func run_tests() -> Array:
 		_test_liquids_shared_functions_one_text(),
 		_test_liquids_device_seam(),
 		_test_liquids_seam_names_in_the_frame_alone(),
+		_test_bridge_seam_in_the_bridge_alone(),
+		_test_liquid_portions_entered_by_the_build_alone(),
 		_test_no_tolerances_in_cell_tests(),
 		_test_integer_division_off_no_warning_ignore(),
 		_test_spawn_no_limit_named_by_no_source(),
@@ -1306,6 +1333,109 @@ static func _test_liquids_seam_names_in_the_frame_alone() -> Dictionary:
 		SEAM_SRC, SEAM_DIR, SEAM_FRAME_FILE, scanned.size(), dirs.size(), str(witnesses), str([1, 1, 1, 1]), found.size(), "; ".join(found), str(rejects), passes,
 		str(in_frame)]
 	return H.result("guard_liquids_seam_names_in_the_frame_alone", ok, msg)
+
+
+static func code_in(finding: String) -> String:
+	## The code a finding quotes between its backticks ("label:line:
+	## pattern in `code`").
+	return finding.substr(finding.find("`") + 1).trim_suffix("`")
+
+
+static func _test_bridge_seam_in_the_bridge_alone() -> Dictionary:
+	## Plan Task 22b (ruling R132): LiquidBridge._never_rests, the seam by
+	## which a test makes the bridge build at every tick, is set by no
+	## source. The name stands as a whole word in no line of any .gd file
+	## under res://src/, comments dropped and string literals kept, but
+	## in liquid_bridge.gd of src/cells; and in that file in two lines
+	## alone (BRIDGE_SEAM_LINES): its declaration, false, and the build's
+	## one read of it, so the bridge itself does not assign it. The
+	## scanner proves itself on fixture lines: an assignment through
+	## another object, a set by the name as a text and as a StringName,
+	## and the name kept in a variable are rejected, a line each; a
+	## comment that names it, a local of another name and a longer name
+	## pass. Witnesses: the walk reads the tick, the handoff pass and the
+	## sandbox, and not the bridge's file. Break: set the seam from the
+	## tick or from the sandbox (a pool at rest is then built at every
+	## tick, the cost the task removed), or assign it in the bridge.
+	var found := PackedStringArray()
+	var scanned := PackedStringArray()
+	var dirs := dirs_under(SEAM_SRC)
+	for dir_path in dirs:
+		var skip := PackedStringArray([BRIDGE_FILE]) if dir_path == SOURCE_DIR else PackedStringArray()
+		var scan := scan_dir(dir_path, "", skip, BRIDGE_SEAM_PATTERNS, dir_path.trim_prefix(SEAM_SRC), true)
+		var found_dir: PackedStringArray = scan["found"]
+		var scanned_dir: PackedStringArray = scan["scanned"]
+		found.append_array(found_dir)
+		for file_name in scanned_dir:
+			scanned.append(dir_path.trim_prefix(SEAM_SRC) + file_name)
+	var in_bridge := PackedStringArray()
+	for finding in text_findings(FileAccess.get_file_as_string(SOURCE_DIR + BRIDGE_FILE), BRIDGE_SEAM_PATTERNS, BRIDGE_FILE):
+		in_bridge.append(code_in(finding))
+	var rejects: Array[int] = [
+		text_findings("\tt.bridge._never_rests = true\n", BRIDGE_SEAM_PATTERNS, "fixture").size(),
+		text_findings("\tbridge.set(\"_never_rests\", true)\n", BRIDGE_SEAM_PATTERNS, "fixture").size(),
+		text_findings("\tbridge.set(&\"_never_rests\", true)\n", BRIDGE_SEAM_PATTERNS, "fixture").size(),
+		text_findings("\tvar seam := \"_never_rests\"\n", BRIDGE_SEAM_PATTERNS, "fixture").size(),
+	]
+	var passes := text_findings("\t## _never_rests is a test's\n\tvar never_rests := _never_rests_count\n", BRIDGE_SEAM_PATTERNS, "fixture").size()
+	var witnesses := (scanned.has("cells/cell_tick.gd") and scanned.has("cells/handoff_pass.gd") and scanned.has("cells/cells_sandbox.gd")
+		and scanned.has("liquids/liquid_gpu_solver.gd") and not scanned.has("cells/" + BRIDGE_FILE))
+	var ok := found.is_empty() and in_bridge == BRIDGE_SEAM_LINES and rejects == [1, 1, 1, 1] and passes == 0 and witnesses
+	var msg := "expected no line under %s but in cells/%s that names _never_rests, in the %d files scanned of %d directories (the tick, the handoff pass, the sandbox and the GPU solver among them: %s), the bridge to name it in the two lines %s alone, the four fixtures rejected and the fixture of a comment and other names passed; got %d finding(s): %s; the bridge's lines %s; rejects %s, passes %d" % [
+		SEAM_SRC, BRIDGE_FILE, scanned.size(), dirs.size(), str(witnesses), str(BRIDGE_SEAM_LINES), found.size(), "; ".join(found), str(in_bridge),
+		str(rejects), passes]
+	return H.result("guard_bridge_seam_in_the_bridge_alone", ok, msg)
+
+
+static func _test_liquid_portions_entered_by_the_build_alone() -> Dictionary:
+	## Plan Task 22b: the bridge's build walks the cells its last build
+	## left liquid in (LiquidBridge._liquid_cells) where it walked every
+	## cell, which is complete only while nothing but the build enters a
+	## liquid-owned portion. Every .gd file of res://src and of every
+	## directory under it is read, a line's code alone: an assignment of
+	## OWNER_LIQUID to a slot's owner and a call of add_portion,
+	## add_with_energy or move_owner that names OWNER_LIQUID stand in two
+	## lines of src (LIQUID_WRITE_LINES), both in liquid_bridge.gd, the
+	## one in the body of _enter_alone and the other in the body of
+	## _add_liquid. The scanner proves itself: an assignment, with and
+	## without the class's name, and a call of each of the three writers,
+	## one of them with a call among its arguments, are found; a
+	## comparison of an owner with OWNER_LIQUID, a find_portion that
+	## names it and a comment are not. What a guard of a name cannot see:
+	## a writer handed the owner in a variable (the paint's
+	## add_with_energy, which CellTick reaches for the powder and the gas
+	## owners alone: a liquid paint is a spawn request) and move_amount,
+	## which keeps the owner of what it moves (each pass asks the owner
+	## of a portion before it moves it); the differential tests of the
+	## bridge at rest (test_liquid_bridge_rest.gd) hold the whole against
+	## the bridge that walks every cell. Break: enter a liquid-owned
+	## portion from a pass (the next build leaves it in the world, where
+	## the bridge as it was dropped it).
+	var found := PackedStringArray()
+	var scanned := 0
+	for dir in dirs_under(SEAM_SRC):
+		var here := scan_dir(dir, "", PackedStringArray(), LIQUID_WRITE_PATTERNS, dir.trim_prefix(SEAM_SRC))
+		var here_found: PackedStringArray = here["found"]
+		var here_scanned: PackedStringArray = here["scanned"]
+		found.append_array(here_found)
+		scanned += here_scanned.size()
+	var lines := PackedStringArray()
+	var in_bridge := true
+	for finding in found:
+		lines.append(code_in(finding))
+		in_bridge = in_bridge and finding.begins_with("cells/" + BRIDGE_FILE + ":")
+	var bridge_text := FileAccess.get_file_as_string(SOURCE_DIR + BRIDGE_FILE)
+	var in_bodies: Array[int] = []
+	for k in range(LIQUID_WRITE_HEADS.size()):
+		in_bodies.append(1 if LiquidTestHelpers.body_of(bridge_text, LIQUID_WRITE_HEADS[k]).contains(LIQUID_WRITE_LINES[k]) else 0)
+	var rejects := findings("\tworld.owner[i] = CellWorld.OWNER_LIQUID\n\towner[base + s] = OWNER_LIQUID\n\tw.add_portion(w.idx(x, y), sub, q, CellWorld.OWNER_LIQUID)\n"
+		+ "\tvar s := world.add_with_energy(dst, sub, m, OWNER_LIQUID, e)\n\tworld.move_owner(cell, s, CellWorld.OWNER_LIQUID)\n", LIQUID_WRITE_PATTERNS, "fixture").size()
+	var passes := findings("\tif world.owner[i] == CellWorld.OWNER_LIQUID or owner[i] != OWNER_LIQUID:\n\tvar s := world.find_portion(cell, sub, CellWorld.OWNER_LIQUID)\n"
+		+ "\t## add_portion(cell, sub, q, OWNER_LIQUID) is the build's\n", LIQUID_WRITE_PATTERNS, "fixture").size()
+	var ok := lines == LIQUID_WRITE_LINES and in_bridge and in_bodies == [1, 1] and rejects == 5 and passes == 0 and scanned > 20
+	var msg := "expected the liquid owner written in two code lines of the %d sources under %s, %s, both in cells/%s, in the bodies of _enter_alone and _add_liquid ([1, 1]), the five fixture lines that write it found and the three that read or name it passed; got %d finding(s): %s; in the bodies %s; fixture %d and %d" % [
+		scanned, SEAM_SRC, str(LIQUID_WRITE_LINES), BRIDGE_FILE, found.size(), "; ".join(found), str(in_bodies), rejects, passes]
+	return H.result("guard_liquid_portions_entered_by_the_build_alone", ok, msg)
 
 
 static func _test_no_tolerances_in_cell_tests() -> Dictionary:

@@ -7,7 +7,10 @@ extends RefCounted
 ## class's readback() names this type before the boundary exists, so the
 ## file came first and this task filled it). The slots: MERGE_SLOTS per
 ## cell at cell * MERGE_SLOTS + k, keyed by (substance, kind) in
-## substance-id order then kind order, an empty slot's substance 0, each
+## substance-id order then kind order, taken from the cell's first slot
+## on, so that a cell whose first slot is empty has none in use (the
+## bridge's build finds the cells the merge names by their first slot,
+## plan Task 22b), an empty slot's substance 0, each
 ## with its amount sum (FRAC_ONE), energy sum (ENERGY_ONE, joined from
 ## the scratch's two words), particle count and solute sums (two ids with
 ## their amounts); a fifth key in a cell goes to overflow as {cell,

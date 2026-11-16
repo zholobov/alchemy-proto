@@ -84,10 +84,26 @@ static func expand(spawns: Array[Dictionary], limit: int) -> Array[Dictionary]:
 	## Asserted, since the ranks and the parts depend on them, for every
 	## request of the list whether or not an entry of it is formed: the
 	## list's order by cell, and each request's amount above 0 and energy
-	## at least 0.
+	## at least 0. It is expand_from from the expansion's first entry.
+	return expand_from(spawns, 0, limit)
+
+
+static func expand_from(spawns: Array[Dictionary], first: int, limit: int) -> Array[Dictionary]:
+	## The entries of expand(spawns, limit) from the place `first` on, the
+	## ones before it not formed (plan Task 22b: the bridge keeps the
+	## entries the pool may refuse, those behind the ones sure of a slot,
+	## and formed the sure ones only to drop them, up to the pool's
+	## capacity in dictionaries). Entry k of the result is entry first + k
+	## of expand's, with the rank it has there: the ranks and the places
+	## are counted over the entries passed by as over the ones formed,
+	## and every request is asserted as expand asserts it. A `first` at
+	## or past the entries the limit leaves gives none; `first` is at
+	## least 0.
+	assert(first >= 0, "LiqSpawn.expand_from: a negative first place")
 	var entries: Array[Dictionary] = []
 	var previous := -1
 	var rank := 0
+	var place := 0
 	for request in spawns:
 		var cell: int = request["cell"]
 		var amount: int = request["amount"]
@@ -98,13 +114,17 @@ static func expand(spawns: Array[Dictionary], limit: int) -> Array[Dictionary]:
 			rank = 0
 		previous = cell
 		var parts := parts_of(amount)
-		var formed := parts if limit < 0 else mini(parts, limit - entries.size())
-		for k in range(formed):
+		var within := parts if limit < 0 else mini(parts, limit - place)
+		var passed := clampi(first - place, 0, within)
+		rank += passed
+		place += passed
+		for k in range(passed, within):
 			entries.append({
 				"cell": cell, "substance": request["substance"], "kind": request["kind"],
 				"amount": part_of(amount, parts, k), "energy": part_of(energy, parts, k), "rank": rank,
 			})
 			rank += 1
+			place += 1
 	return entries
 
 

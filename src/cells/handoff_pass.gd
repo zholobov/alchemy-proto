@@ -4,10 +4,11 @@ extends RefCounted
 ## (liquids design 2026-11-02, 7.5; core 6.3 in quanta; plan Task 14;
 ## rulings R37, R39, R50 to R60, R62 and R64), run after the gas pass and before the
 ## bridge's apply, which takes the removes the pass queues on the bridge
-## and the spawn requests it makes. Two rules, each one walk over every
-## cell in index order, the rest walk first (R39). The pass is not gated
-## on chunk sleep: its inputs are the world and the solver's readback, and
-## it marks every cell it changes. The settled flag is the powder pass's
+## and the spawn requests it makes. Two rules, each one walk in index
+## order over the cells its rule can act in, the rest walk first (R39;
+## the walks: run). The pass is not gated on chunk sleep: its inputs are
+## the world and the solver's readback, and it marks every cell it
+## changes. The settled flag is the powder pass's
 ## reading of a cell, and the pass writes it in one case only: erosion
 ## clears it when it leaves the cell with no powder (R52). Sediment that
 ## rests this tick is judged by erosion with the flag as the powder pass
@@ -125,16 +126,37 @@ const NEIGHBOUR_UP := 3
 
 
 func run(world: CellWorld, props: CellProps, bridge: LiquidBridge, sleep: ChunkSleep) -> void:
-	## One tick's handoffs: the rest walk over every cell in index order,
-	## then the erosion walk (R39), then the spawn requests' sort (P3). The
-	## readback must be the one this tick's build left on the bridge.
+	## One tick's handoffs: the rest walk in index order, then the erosion
+	## walk (R39), then the spawn requests' sort (P3). The readback must be
+	## the one this tick's build left on the bridge.
+	## The walks (plan Task 22b of 2026-11-15; until it each rule was
+	## asked of every cell of the world). The rest rule acts on a cell's
+	## sediment, a liquid-owned portion, and returns from any other cell
+	## with nothing done, so the walk visits the cells that hold a
+	## liquid-owned portion: the owners' array is searched for the next
+	## such slot (a search the engine makes, not the script) and the walk
+	## goes on behind that slot's cell; the rule writes its own cell
+	## alone, so no cell ahead gains or loses its liquid by it. And the
+	## walk is not made while the liquid rests (LiquidBridge.rests, where
+	## the proof is: the last tick's walk rested nothing and no cell that
+	## holds liquid was written since). The erosion rule acts on a
+	## settled cell and returns from any other, so that walk visits the
+	## cells whose settled flag is 1, found the same way; the rule clears
+	## no flag but its own cell's. The order of the cells and of every
+	## effect is the old one.
 	var readback := bridge.readback
 	assert(readback != null and readback.vel_x.size() == world.cell_count and readback.vel_y.size() == world.cell_count,
 		"HandoffPass.run: no readback of the world's size (the bridge's build runs before the pass)")
-	for cell in range(world.cell_count):
-		_rest(world, props, bridge, readback, sleep, cell)
-	for cell in range(world.cell_count):
-		_erode(world, props, readback, sleep, cell)
+	if not bridge.rests(sleep):
+		var slot := world.owner.find(CellWorld.OWNER_LIQUID)
+		while slot >= 0:
+			var cell := slot / CellWorld.SLOTS
+			_rest(world, props, bridge, readback, sleep, cell)
+			slot = world.owner.find(CellWorld.OWNER_LIQUID, (cell + 1) * CellWorld.SLOTS)
+	var settled := world.settled.find(1)
+	while settled >= 0:
+		_erode(world, props, readback, sleep, settled)
+		settled = world.settled.find(1, settled + 1)
 	world.sort_spawn_requests()
 
 

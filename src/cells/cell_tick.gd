@@ -27,6 +27,14 @@ extends RefCounted
 ## state hash after run_tick is the design's hash point: the world after
 ## its passes, the solver after its edits and before any substep. The
 ## substeps of the tick then run through run_substeps between boundaries.
+## A solver asleep hands back the readback it holds, and the bridge then
+## makes no build where the build would be the identity, and neither the
+## handoff pass's rest walk nor the apply's SET_ENERGY walk while the
+## liquid rests (plan Task 22b of 2026-11-15; LiquidBridge's header and
+## its _build_is_identity and rests have the conditions and the proofs):
+## a pool nobody touches costs the tick's boundary a walk of the chunks'
+## flags. The apply is handed the sleeper for that, and for the chunks
+## whose obstacle mask can have changed.
 ## The build comes before the inputs (ruling R71): it exchanges the
 ## world's liquid for the solver's before anything else touches a cell,
 ## so the liquid's share it drops from a cell is the share the last apply
@@ -47,7 +55,8 @@ extends RefCounted
 ## the tick's first act, before the world's begin, so that a tick whose
 ## solver hands none changes nothing. A solver hands none when it cannot
 ## be used (LiquidSolver.unusable: its setup refused its substance table,
-## it has no device, or a read of its device failed and it is lost), or
+## it has no device, a read of its device failed and it is lost, or the
+## state it holds is out of the range its stages index by), or
 ## when a read fails in the readback's own call. The tick then does not
 ## run: the world, the bridge with its readback, its ledger and the rows
 ## that wait, the queued events and tick_index are as they were before
@@ -244,7 +253,7 @@ func run_tick() -> void:
 		handoffs.run(world, props, bridge, sleep)
 	var t6 := Time.get_ticks_usec()
 	if solver != null:
-		bridge.apply(solver, tick_index, _spigot_of_tick())
+		bridge.apply(solver, tick_index, _spigot_of_tick(), sleep)
 	var t7 := Time.get_ticks_usec()
 	timings_us = {
 		"sleep": t2 - t_inputs,

@@ -90,7 +90,16 @@ func run_substeps(_first: int, _count: int) -> void:
 func readback() -> BridgeReadback:
 	## The readback of design 7.2 after the tick's substeps; null from a
 	## solver that cannot be used (unusable), and from one that is lost by
-	## this very call: a read of the device failed in it.
+	## this very call: a read of the device failed in it. A readback that
+	## is built is a new object. The same object handed again is the held
+	## readback of design 6.4 (the solver did nothing since it was built,
+	## so it is not built again): its merge, its overflow list and its
+	## velocity field are as they were built, word for word, its flows are
+	## emptied (ruling R31) and its live count and its count of spawn
+	## entries taken are refreshed. The bridge leans on that word: on a
+	## readback it is handed twice it makes no build where the world
+	## already holds the merge (LiquidBridge._build_is_identity; plan Task
+	## 22b). Both solvers keep it, each by its hold's rule.
 	push_error("LiquidSolver.readback: not implemented")
 	return null
 
