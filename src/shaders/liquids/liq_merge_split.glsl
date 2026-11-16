@@ -78,13 +78,25 @@
 //
 // A value read from a buffer is not used behind a store to its word
 // (ruling R131 of 2026-11-11; the source review of plan Task 21b, which
-// measured 21 forms of this scan and of join on both drivers). On the
-// Vulkan path of this machine a value that the source reads once from a
-// buffer into a local is read again from the buffer wherever the local is
-// used, behind a call that stores to that word too, and a read made before
-// a loop is repeated at each of its turns. A use behind the store is right
-// GLSL, right on Metal, and wrong there: it reads what the store left. The
-// first form of this scan held one. It kept the absorber's amount in a
+// measured 21 forms of this scan and of join on the Vulkan path and eight
+// of them on Metal). On the Vulkan path of this machine a value that the
+// source reads once from a buffer into a local is read again from the
+// buffer wherever the local is used, behind a call that stores to that
+// word too, and a read made before a loop is repeated at each of its
+// turns. A use behind the store is right GLSL, right on Metal, and wrong
+// there: it reads what the store left. What makes it so was read off the
+// stages as that path translates them (the safety item's part 3,
+// 2026-11-15; Godot 4.6.2 over the MoltenVK it carries): the engine's
+// Vulkan driver hands a local that is assigned once to its uses as the
+// read itself, and the translator to Metal's language under it writes
+// that read out again at each use, keeping the value in a temporary only
+// where the function's own text stores to the buffer between the read and
+// a use. A store made in a called function it does not see, the buffers
+// being `restrict`. A function's result, a parameter, a local assigned
+// more than once and an expression used twice are kept; a bare read is
+// written out again however often it is used. The rule leans on none of
+// that: it asks that no use stand behind the store at all. The first form
+// of this scan held one. It kept the absorber's amount in a
 // local and added the partner's to it behind the join, `a_i += a_j`; on
 // Vulkan that added the 0 the join had just stored in the partner, so the
 // local stood still while the buffer held the grown amount, and the
@@ -95,8 +107,41 @@
 // both amounts from the buffer at every step, where the last join stored
 // them, and names neither behind the call of join; and join's two stores of
 // an amount stand behind every use of the two amounts it read (its own
-// comment). The unit suite holds both orders on this text
-// (shaders_stage_texts_agree).
+// comment). No check of a text holds the rule: the one that named a_i and
+// a_j behind two stores was no guard of it and is gone (the header of
+// tests/unit/test_static_guards.gd says what holds it: the parities on
+// both drivers, the reading of every stage, the headers).
+//
+// The other locals of this file that live across a store, and why each
+// is right:
+//   - merge_run's `count` and `least` come from the count pass, before
+//     any join. `count` is a counter, one less at each join, which is
+//     what a count taken again would read (a join kills one particle and
+//     no more). `least` is used as a bound alone: the least live amount
+//     the count pass found stays under every live amount behind the
+//     joins, and a least taken again behind them, which could only be
+//     larger, would pass over no particle that has a partner (the
+//     paragraph on the merge above), so the joins are the same for
+//     either;
+//   - split_run's `count` is the cell's live particles before its
+//     splits. A split kills no particle of the list (an amount above the
+//     spawn amount halves to two amounts above 0), so a count taken
+//     again behind a split reads the same; `made` counts the halves
+//     beside it. `before` and `free_slots` are words of `splits`, which
+//     part 2 does not store. Each use of `place` is an operand of the
+//     one store to its word;
+//   - halve reads `whole`, stores the half to the half's slot and then
+//     the rest to the particle's own word, its last use. The half's slot
+//     is another word: it lies at or past SL_FIRST, the live count the
+//     lists were built under, and the list's particles lie under it;
+//   - sum_splits adds a cell's count of splits to the running sum before
+//     it stores the sum in the count's place (until the safety item's
+//     part 3 it added a local behind the store: right on both drivers of
+//     this machine, the store being a statement of the function that
+//     made the read, and not kept, because the rule does not lean on what
+//     a translator keeps). The running sum is carried from cell to cell
+//     and names no word to read again; the live count is read once and
+//     stored last, behind the two words of the header formed from it.
 //
 // The joins are the twin's _join: the amount-weighted means of the
 // position and the velocity, each a sum of two products of a word and an
@@ -138,6 +183,18 @@
 // finds a partner (keys that are all different), each a read of an amount
 // and a comparison, and about n when every particle is too large for a
 // partner (a crowded cell of spawned particles).
+//
+// What the search costs, measured (ruling R124 of 2026-11-11; the safety
+// item's part 3, 2026-11-15). With no pair in a cell and no particle
+// passed over, the search is n * (n - 1) / 2 steps in one invocation. 93
+// particles of one key in a cell, the most the sandbox's size showed
+// under a stream of a cell a tick, are 4278 steps and 0.5 to 0.75 ms;
+// 1024 in a cell are 523_776 steps and 65 to 98 ms; 4096, 8_386_560
+// steps, outlast the second the Metal driver waits for a dispatch, which
+// since the safety item's part 2 is a loud loss of the solver
+// (LiquidGpuSolver.lost) and no longer a pool read back empty. Nothing in
+// this stage bounds a cell's count: what does is the settling redesign's
+// to give, and no law of the merge changes for the cost.
 //
 // The boundary does not sleep: the stage asks the fault alone (halted).
 
@@ -310,9 +367,9 @@ void split_run(int cell, int first, int n, int count) {
 void sum_splits() {
     int running = 0;
     for (int c = 0; c < k.width * k.height; c++) {
-        int due = clamp(splits[SL_HEADER_WORDS + c], 0, k.split_below);
-        splits[SL_HEADER_WORDS + c] = running;
-        running += due;
+        int before = running;
+        running += clamp(splits[SL_HEADER_WORDS + c], 0, k.split_below);
+        splits[SL_HEADER_WORDS + c] = before;
     }
     int first = clamp(sc.live, 0, k.capacity);
     int free_slots = k.capacity - first;

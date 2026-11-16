@@ -84,6 +84,21 @@ extends RefCounted
 ##      are the solver's own, one for each call of the substeps, naming
 ##      run_substeps and the fault. No script error: the tick takes no
 ##      readback from such a solver and builds nothing.
+##  11. The GPU solver at the viscosity's edge (ruling R155; the safety
+##      item's part 3: until it the edge was held on the twin alone,
+##      clause 9, both solvers asking the one check). A GPU solver set up
+##      on a table whose ninth substance is a liquid authored at
+##      3_000_000 ppm of viscosity, viscosity_q 3_000_000 * 2^20 / 10^6 =
+##      3_145_728 = LiquidTableRange.VISCOSITY_MAX_Q, the edge itself,
+##      takes it silently, with a device when the run can make one
+##      (LiquidParity.device_or_skip: the windowed run does, and the
+##      solver must then hold it). Set up again on clause 9's table whose
+##      liquid stands one quantum past the edge (3_000_001 ppm, 3_145_729)
+##      it is refused by name and figure, one error that names the
+##      method, and keeps no device: not available, table_fault() the
+##      fault and unusable() the words a tick repeats. And a fresh GPU
+##      solver on that table is refused the same way before its frame is
+##      set up (no push constant block: no device was asked for).
 
 const H := preload("res://tests/unit/cell_test_helpers.gd")
 const L := preload("res://tests/unit/liquid_test_helpers.gd")
@@ -302,10 +317,43 @@ static func run_test(_tree: SceneTree) -> Dictionary:
 	if counter.script_errors() != 0:
 		failures.append("10: expected no script error, got %d" % counter.script_errors())
 
+	# 11: the GPU solver at the viscosity's edge, with a device where the run can make one.
+	var can_make := LiquidParity.device_or_skip().is_empty()
+	var at_edge := L.props()
+	at_edge.add_ppm("Thickest", SubstanceDef.Phase.LIQUID, 1_000_000, 1_000_000, 600_000, 1_000_000, Color.WHITE, 1_000_000, 3_000_000)
+	var past: String = edges[3][1]
+	before = counter.count()
+	var edged := LiquidGpuSolver.new()
+	edged.setup(4, 4, at_edge, 42)
+	var held := edged.available()
+	if (counter.count() != before or edged.table_fault() != "" or held != can_make or at_edge.viscosity_q[9] != LiquidTableRange.VISCOSITY_MAX_Q
+			or thick.viscosity_q[9] != LiquidTableRange.VISCOSITY_MAX_Q + 1):
+		failures.append("11: expected a GPU solver to take a liquid at the viscosity's edge (viscosity_q %d) silently, with a device exactly when the run can make one (%s), and the refused table's liquid to stand one quantum past it; got %d error(s), `%s`, a device %s, viscosity_q %d and %d" % [
+			LiquidTableRange.VISCOSITY_MAX_Q, str(can_make), counter.count() - before, edged.table_fault(), str(held), at_edge.viscosity_q[9],
+			thick.viscosity_q[9]])
+	before = counter.count()
+	edged.setup(4, 4, thick, 42)
+	lines = counter.logged(before)
+	if (lines.size() != 1 or not lines[0].contains("LiquidGpuSolver.setup") or not lines[0].contains(past) or edged.available()
+			or edged.table_fault() != past or edged.unusable() != "the solver is not set up: its substance table was refused: " + past):
+		failures.append("11: expected the GPU solver that held the edge's table to be refused one quantum past it by one error naming LiquidGpuSolver.setup and `%s`, and to keep no device; got %s, available %s, `%s`, `%s`" % [
+			past, str(lines), str(edged.available()), edged.table_fault(), edged.unusable()])
+	edged.cleanup()
+	before = counter.count()
+	var unmade := LiquidGpuSolver.new()
+	unmade.setup(4, 4, thick, 42)
+	lines = counter.logged(before)
+	if (lines.size() != 1 or not lines[0].contains("LiquidGpuSolver.setup") or not lines[0].contains(past) or unmade.available()
+			or unmade.table_fault() != past or not unmade.push_constants().is_empty()):
+		failures.append("11: expected a fresh GPU solver to be refused one quantum past the viscosity's edge by one error naming LiquidGpuSolver.setup and `%s`, with no frame set up; got %s, available %s, `%s`, a block of %d bytes" % [
+			past, str(lines), str(unmade.available()), unmade.table_fault(), unmade.push_constants().size()])
+	if counter.script_errors() != 0:
+		failures.append("11: expected no script error, got %d" % counter.script_errors())
+
 	OS.remove_logger(counter)
 	var ok := failures.is_empty()
-	var msg := "expected both solvers to refuse the table with Void loudly (`%s`), the methods of both to refuse aloud after it, both to take the fixture's table silently, both to be refused again at a later setup on the table with Void, a twin never set up and the base's table_fault, lost and unusable to say so, the twin's setup to refuse a density of 130, a negative viscosity, a solid past a word and a viscosity past the stability edge, and a tick with either refused solver not to run; %d failure(s): %s" % [
-		FAULT, failures.size(), "; ".join(failures)]
+	var msg := "expected both solvers to refuse the table with Void loudly (`%s`), the methods of both to refuse aloud after it, both to take the fixture's table silently, both to be refused again at a later setup on the table with Void, a twin never set up and the base's table_fault, lost and unusable to say so, the twin's setup to refuse a density of 130, a negative viscosity, a solid past a word and a viscosity past the stability edge, a tick with either refused solver not to run, and the GPU solver to take a liquid at the viscosity's edge and to be refused one quantum past it, keeping no device (this run can make a device: %s); %d failure(s): %s" % [
+		FAULT, str(can_make), failures.size(), "; ".join(failures)]
 	return {"name": TEST_NAME, "pass": ok, "msg": msg, "differences": failures}
 
 

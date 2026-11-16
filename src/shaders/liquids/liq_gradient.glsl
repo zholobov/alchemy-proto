@@ -26,8 +26,20 @@
 // product (p_here - p_there) * weight is formed as p_here * weight plus
 // p_there * -weight, two signed products (mul64, imulExtended) summed in
 // two words (add64): the same value for any two pressures. Its quotient by
-// 2^INV_RHO_SHIFT fits a signed word (the twin asserts it), and so does the
-// face it is taken from.
+// 2^INV_RHO_SHIFT, and the face it is taken from, are signed words where
+// the twin runs: the twin asserts both, and nothing holds a pool to them
+// (LiqGradient's header and LiquidTableRange's; ruling R152 of
+// 2026-11-12). The quotient is a word only while the two pressures differ
+// by less than 2^47 over the weight: 264_192 at the largest weight the
+// table check leaves (532_709_121, a FLUID cell at rho 129, the check's
+// edge of density_q 131), 1_284_096 at steam's (109_600_441). That is a
+// condition on the lightest weight carried and the pool's pressure
+// together, the densest liquid's over the pool's depth, which no term of
+// one substance states; it is the settling redesign's. Past it the twin
+// stops on its assert and this stage does not: the division leaves the
+// quotient's low word while its magnitude is under 2^32 and a word that
+// is not the quotient's from there on, and the store takes the low word
+// of the difference.
 //
 // A substep the solver sleeps through runs no stage (design 6.4): every
 // invocation returns first when idle() holds (liquid_grid.glslinc), before

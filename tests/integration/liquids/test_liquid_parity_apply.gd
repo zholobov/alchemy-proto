@@ -13,8 +13,8 @@ extends RefCounted
 ## The apply under CellTick, tick after tick, is
 ## test_liquid_parity_boundary.gd's.
 ##
-## The states are LiquidApplyStates' (its header lists the thirty cases
-## and what each was laid for; tests/unit/test_liquid_apply_pack.gd proves
+## The states are LiquidApplyStates' (its header lists the thirty-four
+## cases and what each was laid for; tests/unit/test_liquid_apply_pack.gd proves
 ## headless that the twin runs each, that together they show the things
 ## LiquidApplyStates.MUST_SEE names, which is what they were laid for and
 ## not every branch the stages have (a branch no case meets is found by a
@@ -47,7 +47,11 @@ extends RefCounted
 ##    nothing past them (the source review's M2): a slot past the old
 ##    live count that looks alive gathers nothing, so the words there are
 ##    the zeros a solver's setup left. Four of the cases have such slots
-##    under a compaction that drops a particle.
+##    under a compaction that drops a particle. A case's solvers are set
+##    up on the case's own substance table (LiquidApplyStates: the
+##    fixture's, and for the dense cell's two cases a table with a liquid
+##    at the registry's ceiling, whose energies' products with a fine
+##    mass pass 63 bits: the safety item's part 1 on a device).
 ## 2. The rule of ruling R120 (3) on the device, by applies made on both
 ##    sides: on three small particles in one cell, a pool with nothing to
 ##    merge or split, twelve applies, the dispatches and the reads each
@@ -116,7 +120,23 @@ extends RefCounted
 ##    remove, an add and an energy of the first cell alone. The second
 ##    batch has one item and three rows, and the two items the first
 ##    left behind it in the buffer would each find a row of it; both
-##    applies leave the twin's state.
+##    applies leave the twin's state. And a list longer than the pool,
+##    its tail handed again (rulings R108 and R137; the safety item's
+##    part 3): a 4x4 pool of 256 slots with 250 particles laid, six slots
+##    free, takes on both sides an apply with a remove of cell 0's whole
+##    water, sixteen particles, and one request of 300 cells and 7 quanta
+##    into cell 5, 301 entries, of which the CPU's side forms the first
+##    256 and no more: the compaction frees sixteen slots and the pool
+##    takes 22, the request's ranks 0 to 21. Each side then reads its
+##    readback, takes the count of entries taken from it and forms from
+##    its own count what the bridge would hand again (tail_of: the entries
+##    from the sixth on of the first 256, a row each, the six before them
+##    having been sure of a slot, then the rest of the request as one row
+##    of 45 parts, less the 22 - 6 = 16 rows the count says were taken:
+##    235 rows), and a second apply hands that list with a remove of cell
+##    1's sixteen: 16 more are taken. The states are equal after each
+##    apply and the readbacks between them: a device whose count were
+##    another would be handed another tail.
 ##
 ## The loud part: each fault is an error the engine logs (the run prints
 ## them: they are the test's own), counted line by line.
@@ -159,7 +179,13 @@ extends RefCounted
 ##    covered, 1, beside the device's 67 (ruling R140 of 2026-11-12: the
 ##    first check since the words were last read, not the tick's call
 ##    behind it with the cover the apply left), and, the buffer not being
-##    whole, reads the state back and with it the words again; then an
+##    whole, reads the state back and with it the words again: the slow
+##    road, told by the solver's own count of the readbacks that took it
+##    (LiquidGpuSolver.readbacks_slow grows by one; the reads do not tell
+##    the roads apart, since a readback behind a fault reads the scalars
+##    beside the buffer whichever road it then takes, and with an apply
+##    that handed nothing in the halted one's place the readback is the
+##    held one and the count stands: the safety item's part 3); then an
 ##    apply that hands nothing:
 ##    dispatched, 21. The tick after it records its substeps and its
 ##    readback, 1 + 12 * 65 + 8 = 789 dispatches and one read (the device
@@ -201,7 +227,10 @@ extends RefCounted
 ## slot as it was, write past the survivors, take an entry the pool has no
 ## slot for, split when the pool is full, count a merged particle's slot
 ## as free, restart the merge's scan, run a cell's energy before its
-## remove, drop an edit past the room, sleep through an apply, run a part
+## remove, drop the third word of an energy's product with a fine mass,
+## form one entry fewer than the pool has slots, take another count of
+## entries than the pool took, drop an edit past the room, sleep through
+## an apply, run a part
 ## of an apply under a fault, dispatch an apply that hands nothing to a
 ## pool at rest, leave one out that hands something, rest a pool on an
 ## apply that a fault halted, leave the verdict known after a stage of
@@ -228,6 +257,10 @@ const SUBSTEPS := 2
 ## The solver's member that holds the CPU's side of the driver: clauses 4
 ## and 5 reach behind the solver through it, to set what no caller can.
 const DRIVER_MEMBER := "_drv"
+## The tail's clause (tail_again): the particles laid in its 4x4 pool and
+## the amount of each.
+const TAIL_LAID := 250
+const TAIL_DROP := 600_000
 
 
 static func run_test(_tree: SceneTree) -> Dictionary:
@@ -338,17 +371,18 @@ static func compare_cases(prepared: Dictionary, failures: PackedStringArray) -> 
 		var spawns: Array[Dictionary] = row["spawns"]
 		var tick: int = row["tick"]
 		var run_seed: int = row["seed"]
+		var props: CellProps = row["props"]
 		var expected := after[n]
 		var result := results[n]
 		var gpu := LiquidGpuSolver.new()
-		gpu.setup(s.width, s.height, L.props(), run_seed)
+		gpu.setup(s.width, s.height, props, run_seed)
 		if not gpu.available():
 			failures.append("case %s: the solver has no device after setup" % case_name)
 			continue
 		var capacity := LiquidGpuFrame.capacity_of(s.width, s.height)
 		var filler := LiquidParity.stale_fill(s, STALE_SEED)
 		gpu.upload_state(filler)
-		LiquidParity.stand_at(gpu, LiquidParity.twin_over(LiquidParity.copy_of(s), L.props(), run_seed, tick))
+		LiquidParity.stand_at(gpu, LiquidParity.twin_over(LiquidParity.copy_of(s), props, run_seed, tick))
 		if LiquidParity.stale_words(gpu, s.live, capacity) != filler.particles.slice(s.live * WORDS):
 			failures.append("case %s: the slots past `live` do not hold the filler's words after the case went up: the shape has lost its premise" % case_name)
 		if stage == LiquidApplyStates.WHOLE:
@@ -725,6 +759,89 @@ static func stale_items(failures: PackedStringArray) -> Array[int]:
 	return got
 
 
+static func crowded_pool() -> LiquidState:
+	## The tail's state: a 4x4 grid, 256 slots, with 250 water particles of
+	## 600_000 laid over its sixteen cells in turn (cells 0 to 9 hold
+	## sixteen, cells 10 to 15 fifteen): no two are within the spawn amount
+	## together, so nothing merges, and no cell is under SPLIT_BELOW; six
+	## slots are free.
+	var s := LiquidApplyStates.blank(4, 4)
+	for n in range(TAIL_LAID):
+		LiquidApplyStates.put(s, n % 16, H.WATER, LIQUID, TAIL_DROP, 1000 + n)
+	return s
+
+
+static func emptied(cell: int) -> LiquidEdits:
+	## A remove of the whole water of a cell of crowded_pool that holds
+	## sixteen: each particle gives floor(600_000 * 9_600_000 / 9_600_000),
+	## all it holds, and dies.
+	var edits := LiquidEdits.new()
+	edits.add_remove(cell, H.WATER, LIQUID, 16 * TAIL_DROP, 16 * TAIL_DROP)
+	return edits
+
+
+static func tail_of(spawns: Array[Dictionary], capacity: int, sure: int, taken: int) -> Array[Dictionary]:
+	## What the bridge hands again of a request list whose first `sure`
+	## entries were sure of a slot and of which the pool took `taken`
+	## (LiquidBridge._keep_waiting and _hand_refused_again, restated for a
+	## test with no cell world): the entries from `sure` on of the list's
+	## first `capacity` (LiqSpawn.expand), a row each, then the rest of
+	## each request behind them (LiqSpawn.rest_of), less the rows the count
+	## says were taken.
+	var rows: Array[Dictionary] = []
+	for entry in LiqSpawn.expand(spawns, capacity).slice(sure):
+		rows.append({"cell": entry["cell"], "substance": entry["substance"], "kind": entry["kind"], "amount": entry["amount"],
+			"energy": entry["energy"]})
+	rows.append_array(LiqSpawn.rest_of(spawns, capacity))
+	return rows.slice(maxi(0, taken - sure))
+
+
+static func tail_again(failures: PackedStringArray) -> Array[int]:
+	## Clause 3's last part: a list longer than the pool, its tail handed
+	## again (the header's paragraph). Returns [the entries the first apply
+	## took on the twin, on the device, the rows each side hands again when
+	## the two lists are equal (else -1), the entries the second apply took
+	## on the twin, on the device, the twin's live count after it].
+	var label := "a list longer than the pool"
+	var s := crowded_pool()
+	var spawns: Array[Dictionary] = [{"cell": 5, "substance": H.WATER, "kind": LIQUID, "amount": 300 * FixedMath.FRAC_ONE + 7,
+		"energy": 1_000_003}]
+	var gpu := LiquidGpuSolver.new()
+	gpu.setup(4, 4, L.props(), LiquidApplyStates.SEED)
+	if not gpu.available():
+		failures.append("%s: the solver has no device after setup" % label)
+		return []
+	var twin := LiquidParity.twin_over(LiquidParity.copy_of(s), L.props(), LiquidApplyStates.SEED, 0)
+	LiquidParity.stand_at(gpu, twin)
+	var capacity := LiquidGpuFrame.capacity_of(4, 4)
+	var sure := capacity - s.live
+	var lists: Array[Array] = [spawns, spawns]
+	var figures: Array[int] = []
+	for step in range(2):
+		var of_twin: Array[Dictionary] = []
+		of_twin.assign(lists[0])
+		var of_gpu: Array[Dictionary] = []
+		of_gpu.assign(lists[1])
+		twin.apply(emptied(step), of_twin, CellTick.spigot_off(), 3 + step)
+		gpu.apply(emptied(step), of_gpu, CellTick.spigot_off(), 3 + step)
+		var difference := LiquidParity.compare(twin.state, gpu.download_state())
+		if difference != "equal":
+			failures.append("%s, apply %d: %s" % [label, step + 1, difference])
+		var twin_back := twin.readback()
+		var gpu_back := gpu.readback()
+		var readbacks := LiquidParity.compare_readbacks(twin_back, gpu_back)
+		if readbacks != "equal":
+			failures.append("%s, the readback behind apply %d: %s" % [label, step + 1, readbacks])
+		figures.append_array([twin_back.spawns_taken, gpu_back.spawns_taken if gpu_back != null else -1])
+		if step == 0:
+			lists = [tail_of(spawns, capacity, sure, twin_back.spawns_taken),
+				tail_of(spawns, capacity, sure, gpu_back.spawns_taken if gpu_back != null else 0)]
+			figures.append(lists[0].size() if lists[0] == lists[1] else -1)
+	figures.append(twin.live_count())
+	gpu.cleanup()
+	return figures
+
+
 static func fault_of_a_call(counter: ErrorCounter, failures: PackedStringArray) -> Array[int]:
 	## Clause 4. Returns [the lines the halted call logged, the lines the
 	## apply logged, 1 when the state after the apply is the twin's].
@@ -861,10 +978,12 @@ static func fault_in_a_tick(counter: ErrorCounter, failures: PackedStringArray) 
 	## Clause 5, the same in a tick's own calls, the second read being the
 	## readback's slow road's (the header's paragraph). Returns [the lines
 	## the halted apply, the halted call and the readback behind them
-	## logged, 1 when that readback made more than one read (the slow
-	## road), the dispatches of the apply that hands nothing after it, the
-	## dispatches and the reads of the tick after it, those of the tick
-	## after that, 1 when the state at the end is the twin's].
+	## logged, the readbacks that took the slow road among them, 1 (the
+	## solver's count, LiquidGpuSolver.readbacks_slow, around that
+	## readback: 0 says it was the held one handed back), the dispatches of
+	## the apply that hands nothing after it, the dispatches and the reads
+	## of the tick after it, those of the tick after that, 1 when the state
+	## at the end is the twin's].
 	var label := "the apply's own fault in a tick's calls"
 	var none: Array[Dictionary] = []
 	var s := dead_slot_pool()
@@ -886,9 +1005,9 @@ static func fault_in_a_tick(counter: ErrorCounter, failures: PackedStringArray) 
 	gpu.apply(heat(), none, CellTick.spigot_off(), 3)
 	twin.run_substeps(0, LiquidConstants.SUBSTEPS_PER_TICK)
 	gpu.run_substeps(0, LiquidConstants.SUBSTEPS_PER_TICK)
-	var reads := gpu.device_reads()
+	var slowly := gpu.readbacks_slow()
 	var back := gpu.readback()
-	var slow := 1 if gpu.device_reads() - reads > 1 else 0
+	var slow := gpu.readbacks_slow() - slowly
 	var said := counter.logged(lines)
 	if said.size() != 1 or not said[0].contains("an apply was halted: the device holds more particles than the dispatches covered (its opening check covered 1 particles, the device holds 67)"):
 		failures.append("%s: the halted apply, the halted call and the readback behind them logged %s, not the one fault, the apply's with the count its check covered" % [label, str(said)])
@@ -901,7 +1020,7 @@ static func fault_in_a_tick(counter: ErrorCounter, failures: PackedStringArray) 
 	var figures: Array[int] = [said.size(), slow, gpu.dispatches_recorded() - recorded]
 	for tick: int in [5, 6]:
 		recorded = gpu.dispatches_recorded()
-		reads = gpu.device_reads()
+		var reads := gpu.device_reads()
 		twin.run_substeps(0, LiquidConstants.SUBSTEPS_PER_TICK)
 		gpu.run_substeps(0, LiquidConstants.SUBSTEPS_PER_TICK)
 		var readbacks := LiquidParity.compare_readbacks(twin.readback(), gpu.readback())
@@ -1158,6 +1277,7 @@ static func check(prepared: Dictionary) -> Dictionary:
 	var lists := asleep_lists(failures)
 	var batches := two_batches(prepared, failures)
 	var items := stale_items(failures)
+	var tail := tail_again(failures)
 	var quiet := counter.logged()
 	var left := fault_of_a_call(counter, failures)
 	var own := fault_of_the_apply(counter, failures)
@@ -1199,6 +1319,10 @@ static func check(prepared: Dictionary) -> Dictionary:
 		# One batch each, the first of three items and three rows, the second of one item and three rows.
 		["a batch's items", "[the dispatches of an apply with an energy for three cells, of one with three edits of the first]", items,
 			[with_edits, with_edits]],
+		# 250 laid, six free; the first apply's remove frees sixteen and 22 of the 301 entries are taken; 250 + 1 rows wait and the count takes 16 of
+		# them off: 235 handed again; the second apply's remove frees sixteen and 16 are taken; the pool is full, 256.
+		["a list longer than the pool, its tail handed again", "[the entries the first apply took on the twin, on the device, the rows handed again, the entries the second apply took on the twin, on the device, the live count]",
+			tail, [22, 22, 235, 16, 16, 256]],
 		["a fault a call left", "[lines by the halted call, lines by the apply, the state the twin's]", left, [0, 1, 1]],
 		["the apply's own fault", "[lines by the apply, lines by the read, the state as it went up, the apply made again the twin's, the lines it logged]",
 			own, [0, 1, 1, 1, 0]],
@@ -1206,7 +1330,7 @@ static func check(prepared: Dictionary) -> Dictionary:
 		["the rule after the apply's own fault", "[the halted apply's dispatches, lines by the read(s), the dispatches of the apply that hands nothing after them, the state the twin's] after one read and after two",
 			after_fault, [plain, 1, plain, 1, plain, 1, plain, 1]],
 		# One error; the readback behind the fault by the slow road; the apply after it dispatched; then 1 + 12 * 65 + 8 = 789 dispatches and one read, then nothing.
-		["the apply's own fault in a tick", "[lines by the halted calls and the readback behind them, whether that readback took the slow road, the dispatches of the apply after it, the dispatches and the reads of the next tick, of the one after it, the state the twin's]",
+		["the apply's own fault in a tick", "[lines by the halted calls and the readback behind them, the readbacks that took the slow road among them, the dispatches of the apply after it, the dispatches and the reads of the next tick, of the one after it, the state the twin's]",
 			in_tick, [1, 1, plain, 789, 1, 0, 0, 1]],
 		["the range checks", "[lines by the three applies, dispatches, the state kept, the tick kept]", range_checks, [3, 0, 1, 1]],
 		# At 96x72: the apply's 21 and 27; four ticks at rest record nothing and read nothing, and the twin ran no substep in them.

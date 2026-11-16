@@ -37,10 +37,19 @@
 // by unsigned; the two cells' sums are joined by add64 and the quotient, a
 // weighted mean of viscosity_q words, goes through udiv64_32 (the sum's
 // high word is under the weight). The Laplacian is five words summed in
-// one (the twin asserts that it fits a signed word); visc_face * laplacian
-// is one signed product (mul64, imulExtended) and its quotient by
-// VISC_RATE_DEN * FRAC_ONE, by orientation (div_oriented64), fits a signed
-// word, as does the face it is added to (asserted by the twin).
+// one; visc_face * laplacian is one signed product (mul64, imulExtended),
+// divided by VISC_RATE_DEN * FRAC_ONE by orientation (div_oriented64).
+// For a table a solver took by setup, wherever the Laplacian is a word
+// the quotient and the face it is added to are words too: the table check
+// holds every liquid's viscosity_q, and so visc_face, to 3 * FRAC_ONE
+// (LiquidTableRange.VISCOSITY_MAX_Q, ruling R152 of 2026-11-12), a
+// quarter of the divisor, so the quotient is at most a quarter of the
+// Laplacian and the new face lies within the range of the five faces
+// read. The Laplacian itself is a word only for faces the gradient left
+// small enough, which nothing holds (LiqViscosity's header and
+// LiquidTableRange's: the lightest weight carried times the pool's
+// pressure, the settling redesign's): there the twin stops on its assert,
+// and this stage sums on in one word and keeps what the sum wraps to.
 //
 // A substep the solver sleeps through runs no stage (design 6.4): every
 // invocation returns first when idle() holds (liquid_grid.glslinc), before

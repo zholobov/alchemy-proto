@@ -134,7 +134,15 @@ extends RefCounted
 ##     pour ran without an error line at every viscosity up to the
 ##     word's top, and the fix round before this one took that scene for
 ##     the stage's range (its reading under ruling R148 c). Between 3
-##     and 12 the words hold and the scheme does not, and a liquid the
+##     and 12 the quotient's word holds and the scheme does not, and the
+##     store of the new face can pass a word (ruling R155 of 2026-11-15,
+##     the re-review of that round: a kept face at -1_500_000_000 among
+##     four at -1_750_000_000 has a Laplacian of -1_000_000_000 and at 9
+##     FRAC_ONE a quotient of -750_000_000, both words, and its new
+##     value, -2_250_000_000, is none: past a quarter the face's own
+##     weight is negative, so the sum can leave the range of the faces
+##     read). 3 is the one edge at which the quotient and the new face
+##     are both words wherever the Laplacian is one, and a liquid the
 ##     scheme cannot carry stably is refused by name rather than run
 ##     wrong in silence. The registry's liquids stand at 157_286 to
 ##     734_003, under 0.75 FRAC_ONE. A liquid more viscous than the edge

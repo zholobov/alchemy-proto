@@ -16,7 +16,9 @@ extends RefCounted
 ## A case is {"name", "stage": the stage of the apply it runs
 ## (LiquidDispatchPlan's APPLY, COMPACT, SPAWN, MERGE_SPLIT) or WHOLE for a
 ## whole apply, "state": the state it starts from, "edits", "spawns",
-## "tick", "seed"}. The edits' and the merge and split's cases hold the
+## "tick", "seed", "props": the substance table its solvers are set up
+## on, the fixture's for every case but the two of the dense cell}. The
+## edits' and the merge and split's cases hold the
 ## cell lists of their particles (LiqCellLists, the stage that runs just
 ## before each in an apply). The edits (design 7.3):
 ##   edits_each_kind         a cell with every kind of edit, queued out of
@@ -58,7 +60,23 @@ extends RefCounted
 ##   edits_crowded           a cell that holds a 16x16 grid's whole pool,
 ##                           4096 particles of a cell each: an add whose
 ##                           total of amounts is 2^32 and an energy past a
-##                           word whose total of fine masses is 2^42.
+##                           word whose total of fine masses is 2^42;
+##   edits_dense             six cells of LiquidTestHelpers.dense_cell's
+##                           crowd, thirty-three particles of the liquid at
+##                           the registry's ceiling (its own table,
+##                           dense_props: the case's "props"), each cell
+##                           with an energy whose product with a
+##                           particle's fine mass passes 63 bits or stands
+##                           one quantum under it (the safety item's part
+##                           1, rulings R65 and R135: the twin's share is a
+##                           wide quotient there, and the stage's is its
+##                           96-round one): the last figure the 64-bit
+##                           product held, the first past it, a cell at
+##                           the bound at 2000 degrees, the cell at the
+##                           10_000-degree ceiling (the product's third
+##                           word in use, with the carry into it) and two
+##                           figures near the top of what a particle's
+##                           word can then hold.
 ## The compaction, each on 4x4 with particles whose every word tells its
 ## index: compact_dead_first, compact_dead_last, compact_dead_run (a
 ## hundred dead in a row, across a block and a half), compact_none_dead,
@@ -68,7 +86,13 @@ extends RefCounted
 ## entries; a second request of its cell, whose rank goes on; a sediment
 ## grain of a cell; a quantum of mercury), spawn_one_slot (three entries
 ## at a pool with one free slot), spawn_full_pool (two at none),
-## spawn_wide_draws (a tick and a run seed past a word) and spawn_none.
+## spawn_wide_draws (a tick and a run seed past a word), spawn_none and
+## spawn_past_the_pool (an empty pool of 256 slots and a list of 301
+## entries, two hundred cells of water in one cell and a hundred cells
+## and seven quanta of mercury in another: the pool takes the first 256,
+## the cut inside the second request, and the tail is refused; the CPU's
+## side forms no entry past the pool's slots, ruling R137, and on an
+## empty pool one entry fewer than the slots shows as a slot left free).
 ## The merge and split:
 ##   merge_blocked           a cell of seventeen with no pair by amount
 ##                           (two of 70_000 pass the spawn amount), one of
@@ -111,8 +135,11 @@ extends RefCounted
 ## And whole applies (WHOLE): apply_mixed (edits that kill, spawns that
 ## take the slots the first compaction frees, a merge, splits and a
 ## spigot event), apply_nothing (no edit, no request, an event that is
-## off) and apply_full (a full pool with dead slots: the entries taken
-## are the slots freed).
+## off), apply_full (a full pool with dead slots: the entries taken
+## are the slots freed), apply_dense (edits_dense's state and energies
+## through a whole apply: the edits' two-word rows as the apply packs
+## them) and apply_past_the_pool (spawn_past_the_pool's list through a
+## whole apply on the empty pool).
 ##
 ## The crowd (crowd_cases; ruling R120 (5): what each stage costs at 4096
 ## particles in one cell): nine more cases in the same form, on a 16x16
@@ -143,6 +170,20 @@ const CROWD_GRAIN := 32
 ## split_axes_wide.
 const WIDE_TICK := (3 << 32) + 9
 const WIDE_SEED := (5 << 32) + 42
+## edits_dense and apply_dense: the six open cells of the 5x4 state that
+## hold the dense crowd, and the energy each takes, in the cells' order.
+## The first four are LiquidTestHelpers.DENSE_PARTITIONS' figures, whose
+## shares tests/unit/test_liquid_boundary.gd and test_liquid_apply_pack.gd
+## derive (2_147_485_696 times a full particle's mass, 4_294_963_200, is
+## the last product under 2^63; one quantum more passes it; 4_194_312_345
+## is a cell at the bound at 2000 degrees and 12_345 more; 20_971_500_000,
+## two words, the cell at the 10_000-degree ceiling, whose product has 67
+## bits). The last two stand near the top of what a particle's energy
+## word can then hold: a full particle's share of 68_719_000_000 is
+## floor(68_719_000_000 * 4_294_963_200 / 137_438_851_071) =
+## 2_147_468_302, under 2^31 = 2_147_483_648.
+const DENSE_CELLS: Array[int] = [6, 7, 8, 11, 12, 13]
+const DENSE_FIGURES: Array[int] = [2_147_485_696, 2_147_485_697, 4_194_312_345, 20_971_500_000, 68_000_000_000, 68_719_000_000]
 ## What the cases must show between them, each at least once (tally).
 const MUST_SEE: PackedStringArray = [
 	"a remove that kills a particle", "two removes of one key in a cell", "a remove of nothing", "a scale of a solute",
@@ -157,6 +198,8 @@ const MUST_SEE: PackedStringArray = [
 	"an add whose share of nothing claims no slot", "an energy over a dead particle that holds energy",
 	"a scale over a dead particle that holds the solute", "a pair within the spawn amount that the kind alone keeps apart",
 	"a split whose axis the high words of the tick and the seed choose",
+	"an energy whose product with a fine mass passes 63 bits", "an energy whose product with a fine mass carries into a third word",
+	"a spawn list longer than the pool", "a pool that takes a part of a request",
 ]
 
 
@@ -169,6 +212,7 @@ static func cases() -> Array[Dictionary]:
 		_case("edits_energy_wide", LiquidDispatchPlan.APPLY, _wide_state(), _wide_edits()),
 		_case("edits_two_batches", LiquidDispatchPlan.APPLY, _batches_state(), _batches_edits()),
 		_case("edits_crowded", LiquidDispatchPlan.APPLY, _crowded_edit_state(), _crowded_edits()),
+		_case("edits_dense", LiquidDispatchPlan.APPLY, _dense_state(), _dense_edits(), [], 3, SEED, L.dense_props()),
 		_case("compact_dead_first", LiquidDispatchPlan.COMPACT, _numbered(150, 0, 3, 1)),
 		_case("compact_dead_last", LiquidDispatchPlan.COMPACT, _numbered(150, 147, 150, 1)),
 		_case("compact_dead_run", LiquidDispatchPlan.COMPACT, _numbered(230, 70, 170, 1)),
@@ -181,6 +225,7 @@ static func cases() -> Array[Dictionary]:
 		_case("spawn_full_pool", LiquidDispatchPlan.SPAWN, _numbered(256, 0, 0, 1), null, _requests().slice(2), 7),
 		_case("spawn_wide_draws", LiquidDispatchPlan.SPAWN, _numbered(9, 0, 0, 1), null, _requests(), WIDE_TICK, WIDE_SEED),
 		_case("spawn_none", LiquidDispatchPlan.SPAWN, _numbered(9, 2, 4, 1)),
+		_case("spawn_past_the_pool", LiquidDispatchPlan.SPAWN, blank(4, 4), null, _long_requests(), 8),
 		_case("merge_blocked", LiquidDispatchPlan.MERGE_SPLIT, _blocked_state()),
 		_case("merge_cascade", LiquidDispatchPlan.MERGE_SPLIT, _cascade_state()),
 		_case("merge_means", LiquidDispatchPlan.MERGE_SPLIT, _means_state()),
@@ -193,6 +238,8 @@ static func cases() -> Array[Dictionary]:
 		_case("apply_mixed", WHOLE, _mixed_state(), _mixed_edits(), _requests(), 21),
 		_case("apply_nothing", WHOLE, _cascade_state(), null, [], 22),
 		_case("apply_full", WHOLE, _numbered(256, 100, 104, 1), null, _requests(), 23),
+		_case("apply_dense", WHOLE, _dense_state(), _dense_edits(), [], 24, SEED, L.dense_props()),
+		_case("apply_past_the_pool", WHOLE, blank(4, 4), null, _long_requests(), 25),
 	]
 
 
@@ -326,7 +373,8 @@ static func run_twin(row: Dictionary, s: LiquidState) -> Dictionary:
 		LiquidDispatchPlan.MERGE_SPLIT:
 			woken = LiqMergeSplit.run(s, tick, run_seed)
 		WHOLE:
-			var twin := LiquidParity.twin_over(s, L.props(), run_seed, 0)
+			var props: CellProps = row["props"]
+			var twin := LiquidParity.twin_over(s, props, run_seed, 0)
 			twin.apply(edits, spawns, event_of(row), tick)
 			taken = twin.get(LiquidParity.TWIN_SPAWNS_TAKEN)
 			woken = twin.get(LiquidParity.TWIN_WOKEN)
@@ -355,9 +403,16 @@ static func tally(row: Dictionary, before: LiquidState, after: LiquidState, resu
 			LiquidParity.count(seen, "a spawn entry refused")
 		if handed > 0 and taken == 0:
 			LiquidParity.count(seen, "every spawn entry refused")
+		if handed > before.capacity:
+			LiquidParity.count(seen, "a spawn list longer than the pool")
+		var place := 0
 		for request in spawns:
-			if LiqSpawn.parts_of(int(request["amount"])) > 1:
+			var parts := LiqSpawn.parts_of(int(request["amount"]))
+			if parts > 1:
 				LiquidParity.count(seen, "a request of several entries")
+			if taken > place and taken < place + parts:
+				LiquidParity.count(seen, "a pool that takes a part of a request")
+			place += parts
 		if tick > LiquidMath.MASK32 and run_seed > LiquidMath.MASK32:
 			LiquidParity.count(seen, "a tick and a seed past a word")
 	elif stage == LiquidDispatchPlan.MERGE_SPLIT:
@@ -392,6 +447,8 @@ static func _tally_edits(edits: LiquidEdits, before: LiquidState, after: LiquidS
 			if edits.a[e] > LiquidMath.MASK32:
 				LiquidParity.count(seen, "an energy past a word")
 			for i in range(before.live):
+				if before.cell_of_particle(i) == edits.cell[e] and before.particle(i, LiquidConstants.W_AMOUNT) > 0:
+					_tally_product(edits.a[e], before, i, seen)
 				if before.cell_of_particle(i) == edits.cell[e] and before.particle(i, LiquidConstants.W_AMOUNT) == 0:
 					LiquidParity.count(seen, "an energy over a dead particle")
 					if before.particle(i, LiquidConstants.W_ENERGY) != 0:
@@ -417,6 +474,28 @@ static func _tally_edits(edits: LiquidEdits, before: LiquidState, after: LiquidS
 			LiquidParity.count(seen, "an add that claims a second slot")
 		if a_was != 0 and after.particle(i, LiquidConstants.W_SOLUTE_AMT_A) > before.particle(i, LiquidConstants.W_SOLUTE_AMT_A):
 			LiquidParity.count(seen, "an add into a held slot")
+
+
+static func _tally_product(energy: int, before: LiquidState, i: int, seen: Dictionary) -> void:
+	## The product of a SET_ENERGY's figure and the fine thermal mass of
+	## live particle i, as the stage forms it (liq_apply.glsl's
+	## mul_div_wide: three words, the figure's low word times the mass with
+	## the figure's high word times it a word up): counted when it passes 63
+	## bits, where the twin's 64-bit product wrapped until the safety item's
+	## part 1 (the third word in use, or the second word's top bit set), and
+	## when the sum that forms the second word carries into the third, the
+	## stage's first hold.
+	var sub := before.particle(i, LiquidConstants.W_SUBSTANCE)
+	var fine := LiquidMath.thermal_mass_fine(before.particle(i, LiquidConstants.W_AMOUNT), before.substance_density[sub],
+		before.substance_capacity[sub]) & LiquidMath.MASK32
+	var low := LiquidApplyPack.umul(energy & LiquidMath.MASK32, fine)
+	var high := LiquidApplyPack.umul((energy >> 32) & LiquidMath.MASK32, fine)
+	var second := high[1] + low[0]
+	var third := high[0] + (second >> 32)
+	if third != 0 or (second & LiquidMath.MASK32) > LiquidMath.I32_MAX:
+		LiquidParity.count(seen, "an energy whose product with a fine mass passes 63 bits")
+	if second > LiquidMath.MASK32:
+		LiquidParity.count(seen, "an energy whose product with a fine mass carries into a third word")
 
 
 static func _tally_empty_share(edits: LiquidEdits, e: int, after: LiquidState, seen: Dictionary) -> void:
@@ -570,12 +649,13 @@ static func _kind_alone_parts(s: LiquidState, cell: int) -> bool:
 
 
 static func _case(case_name: String, stage: String, s: LiquidState, edits: LiquidEdits = null, spawns: Array = [], tick: int = 3,
-		run_seed: int = SEED) -> Dictionary:
-	## One case; no edits is an empty list, and the requests are typed.
+		run_seed: int = SEED, props: CellProps = null) -> Dictionary:
+	## One case; no edits is an empty list, the requests are typed, and no
+	## table is the fixture's.
 	var requests: Array[Dictionary] = []
 	requests.assign(spawns)
 	return {"name": case_name, "stage": stage, "state": s, "edits": edits if edits != null else LiquidEdits.new(), "spawns": requests,
-		"tick": tick, "seed": run_seed}
+		"tick": tick, "seed": run_seed, "props": props if props != null else L.props()}
 
 
 static func blank(width: int, height: int) -> LiquidState:
@@ -768,6 +848,52 @@ static func _crowded_edits() -> LiquidEdits:
 	edits.add_add_solute(37, H.WATER, H.ASH, 1_000_000)
 	edits.add_set_energy(37, LiquidMath.TWO32 + 7)
 	return edits
+
+
+static func _dense_state() -> LiquidState:
+	## edits_dense and apply_dense: a 5x4 state over LiquidTestHelpers.
+	## dense_props' table with dense_cell's crowd in each of the six cells
+	## DENSE_CELLS, laid a cell at a time: thirty-one particles of FRAC_ONE
+	## of Dense, one of FRAC_ONE / 2 and one of FRAC_ONE / 2 + 7, at rest at
+	## the cell's centre, energy 0; 198 particles of the grid's 320 slots,
+	## the cell lists built. A full particle's fine thermal mass is
+	## 4_294_963_200, 4096 under 2^32 (LiquidTestHelpers.DENSE_MASSES).
+	var p := L.dense_props()
+	var s := LiquidState.new(5, 4, p.size())
+	s.set_substance_table(p)
+	for cell in DENSE_CELLS:
+		var amounts: Array[int] = []
+		for _k in range(31):
+			amounts.append(ONE)
+		amounts.append_array([ONE / 2, ONE / 2 + 7])
+		for amount in amounts:
+			L.add(s, (cell % s.width) * POS_ONE + POS_ONE / 2, (cell / s.width) * POS_ONE + POS_ONE / 2, 0, 0, L.DENSE, LIQUID, amount, 0)
+	return _listed(s)
+
+
+static func _dense_edits() -> LiquidEdits:
+	## An energy for each of the six cells of _dense_state, DENSE_FIGURES in
+	## the cells' order, queued from the last cell to the first.
+	var edits := LiquidEdits.new()
+	for k in range(DENSE_CELLS.size() - 1, -1, -1):
+		edits.add_set_energy(DENSE_CELLS[k], DENSE_FIGURES[k])
+	return edits
+
+
+static func _long_requests() -> Array:
+	## spawn_past_the_pool and apply_past_the_pool: two requests sorted by
+	## cell, 301 entries for a pool of 256 slots. Two hundred cells of water
+	## in cell 3, 200 entries of FRAC_ONE at an energy of 1000 each; and a
+	## hundred cells and seven quanta of mercury in cell 9 at an energy of
+	## 1_000_003, 101 entries: 104_857_607 = 101 * 1_038_194 + 13, so the
+	## ranks 0 to 12 hold 1_038_195 and the rest 1_038_194, and 1_000_003 =
+	## 101 * 9901 + 2, so the ranks 0 and 1 hold 9902 and the rest 9901. An
+	## empty pool takes the 200 of water and the mercury's ranks 0 to 55;
+	## its ranks 56 to 100 are the tail.
+	return [
+		{"cell": 3, "substance": H.WATER, "kind": LIQUID, "amount": 200 * ONE, "energy": 200_000},
+		{"cell": 9, "substance": H.MERCURY, "kind": LIQUID, "amount": 100 * ONE + 7, "energy": 1_000_003},
+	]
 
 
 static func _numbered(count: int, dead_from: int, dead_to: int, step: int) -> LiquidState:

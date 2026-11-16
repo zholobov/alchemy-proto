@@ -46,6 +46,21 @@
 // first test reads (idle) are written here, after the substep's last
 // stage, and by the CPU between calls, never by a stage. The flag it
 // stores is 0 or 1 whatever it read.
+//
+// A value read from a buffer is not used behind a store to its word
+// (ruling R131 of 2026-11-11; liq_merge_split's header has the rule and
+// what the Vulkan path of this machine makes of a use behind a store).
+// The turn reads the spigot's mark, tests it twice and clears it behind
+// both tests (the fault it sets between them is another word); it reads
+// the flag's index once and uses it before the flag's store. count_one
+// stores a counter's high word first, which is formed from both words
+// read (the low word's carry), and the low word behind it, which is
+// formed from the low word alone. (Until the safety item's part 3,
+// 2026-11-15, the mark was cleared before its tests and the low word
+// stored first. Both forms were right on both drivers of this machine,
+// the stores being statements of the function that made the read; they
+// are not kept, because the rule does not lean on what a translator
+// keeps.)
 
 layout(local_size_x = 1, local_size_y = 1, local_size_z = 1) in;
 
@@ -69,8 +84,8 @@ void count_one(int lo_at) {
     int hi;
     uint lo;
     add64(driver[lo_at + 1], uint(driver[lo_at]), 0, 1u, hi, lo);
-    driver[lo_at] = int(lo);
     driver[lo_at + 1] = hi;
+    driver[lo_at] = int(lo);
 }
 
 // The opening check of a call
@@ -91,12 +106,12 @@ void turn() {
         return;
     }
     int mark = driver[D_SPIGOT_MARK];
-    driver[D_SPIGOT_MARK] = 0;
     if (mark == MARK_REFUSED) {
         driver[D_FAULT] = driver[D_FAULT] | FAULT_SPAWN;
     } else if (mark == 0 && sc.spigot_on != 0) {
         driver[D_FAULT] = driver[D_FAULT] | FAULT_UNRECORDED;
     }
+    driver[D_SPIGOT_MARK] = 0;
     int f = flag_word();
     driver[D_ASLEEP] = (changed[f] == 0) ? 1 : 0;
     driver[D_WOKEN] = 0;

@@ -294,10 +294,13 @@ func _hand(edits: LiquidEdits, spawns: Array[Dictionary], spigot: Dictionary, dr
 func wake(drv: LiquidSubstepDriver) -> void:
 	## The twin's _woken = true, on the CPU's side (`drv`, the solver's
 	## driver) and on the device's, the driver's wake word: the next
-	## substep runs whatever the verdict. The one place the wake is
-	## written by the CPU: an apply's (_hand) and the solver's on a changed
-	## obstacle mask (LiquidGpuSolver.set_obstacles) are this function
-	## (plan Task 21b's fix round 1, the source review's M5).
+	## substep runs whatever the verdict. The one place the CPU wakes: an
+	## apply's wake (_hand) and the solver's on a changed obstacle mask
+	## (LiquidGpuSolver.set_obstacles) are this function (plan Task 21b's
+	## fix round 1, the source review's M5). It is not the one place the
+	## word is written by the CPU: an upload writes the driver's words
+	## whole, the wake as its caller gives it (LiquidGpuSolver.
+	## upload_state).
 	drv.wake()
 	_frame.write(LiquidGpuFrame.DRIVER, PackedInt32Array([1]), LiquidSubstepDriver.D_WOKEN)
 

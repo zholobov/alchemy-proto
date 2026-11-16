@@ -264,9 +264,10 @@ func take_event(on: bool, rate: int) -> void:
 
 
 func apply_recorded() -> void:
-	## The driver after an apply was dispatched: its merge or its split may
-	## have woken the device, so the verdict is the device's alone until
-	## its words are read; the wake stays as the CPU set it.
+	## The driver after an apply was dispatched, or a stage of the apply
+	## run alone (LiquidGpuApply.run and run_stage): its merge or its split
+	## may have woken the device, so the verdict is the device's alone
+	## until its words are read; the wake stays as the CPU set it.
 	asleep_known = false
 
 

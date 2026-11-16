@@ -42,6 +42,32 @@
 // and the length to what the buffer has left after it, which changes
 // nothing for a run the scatter made.
 //
+// Two values here live across a store to their own word, and the rule
+// that a value read from a buffer is not used behind a store to its word
+// (ruling R131 of 2026-11-11; liq_merge_split's header) cannot hold for
+// them by the order of the statements: an exchange in place keeps one
+// entry while its word is overwritten. sift_down keeps the sinking entry
+// (`value`, read from the root before the walk, whose first step stores a
+// child over the root) and stores it at the walk's end; main keeps the
+// heap's largest entry (`largest`) across the store of the last one over
+// it. Both are right GLSL and right on Metal. On the Vulkan path of this
+// machine they are right because every store here is a statement of the
+// function that made the read: the translator under that path keeps a
+// value in a temporary where the function's own text stores to the
+// buffer between the read and a use, and writes the read out again only
+// behind a store made in a called function (the safety item's part 3
+// read the translated stage, 2026-11-15: both values are temporaries
+// there). sift_down stores nothing through a call, and main's call of
+// sift_down stands behind the last use of `largest`. What holds the two
+// is the parity of the lists on both drivers (the stage parity and every
+// parity that walks a run): with `largest` read again behind its store
+// any run of two entries comes out with one index twice, and with
+// `value` read again a run of two that stands in rising order does (the
+// heap's build lifts the larger entry over the root). A sort that kept
+// no entry across a store would be another sort (an exchange by three
+// stores of an exclusive or, at three times the stores of a step; a
+// merge into a second buffer); none is built here.
+//
 // A substep the solver sleeps through runs no stage (design 6.4): every
 // invocation returns first when idle() holds (liquid_grid.glslinc), before
 // it reads or writes a word of the state.

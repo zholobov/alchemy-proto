@@ -44,6 +44,19 @@
 // 96x72). The live count the scalars hold is held to the pool where it is
 // read.
 //
+// A value read from a buffer is not used behind a store to its word
+// (ruling R131 of 2026-11-11; liq_merge_split's header has the rule and
+// what the Vulkan path of this machine makes of a use behind a store).
+// The walk of part 2 reads a block's count and stores the running sum in
+// its place: the count is added to the sum before the store. The running
+// sum is carried from block to block, a sum of counts each read before
+// its word was stored, and names no word to read again; the live count is
+// read once, for CO_OLD, before its own store. (Until the safety item's
+// part 3, 2026-11-15, the count was kept in a local and added behind the
+// store. That form was right on both drivers of this machine, the store
+// being a statement of the function that made the read; it is not kept,
+// because the rule does not lean on what a translator keeps.)
+//
 // The boundary does not sleep: the stage asks the fault alone (halted).
 
 layout(local_size_x = 64, local_size_y = 1, local_size_z = 1) in;
@@ -71,9 +84,9 @@ layout(set = 0, binding = 3, std430) restrict buffer Compaction { int compaction
 void sum_blocks() {
     int running = 0;
     for (int b = 0; b < block_count(); b++) {
-        int count = compaction[CO_HEADER_WORDS + b];
-        compaction[CO_HEADER_WORDS + b] = running;
-        running += count;
+        int before = running;
+        running += compaction[CO_HEADER_WORDS + b];
+        compaction[CO_HEADER_WORDS + b] = before;
     }
     compaction[CO_OLD] = clamp(sc.live, 0, k.capacity);
     compaction[CO_NEW] = running;

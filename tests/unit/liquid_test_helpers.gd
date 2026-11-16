@@ -25,7 +25,10 @@ extends RefCounted
 ## thirty-three of its particles), ring_world and tick_over a walled
 ## world with a twin over it, and build the first half of a boundary by
 ## hand (moved here from the suites that each held a copy; the safety
-## item's fix round 1). Every value is an integer at its design scale.
+## item's fix round 1); thin_props is the table of the density's lower
+## edge (the safety item's part 3: the table check's unit test and the
+## tick parity's edge scenes read the one definition). Every value is an
+## integer at its design scale.
 
 ## The scenes' spigot (pour; plan Task 16): water from the centre of a
 ## cell of the rim row, y = 2 in the 16x12 cauldron (Vessel.RIM_DIVISOR:
@@ -91,6 +94,17 @@ static func dense_props() -> CellProps:
 	## 4_398_046_511_104; conductivity 600_000 ppm, 629_145, water's.
 	var p := props()
 	p.add_ppm("Dense", SubstanceDef.Phase.LIQUID, 1_999_999, 2_000_000, 600_000, 1_000_000, Color.WHITE, 1_000_000, 300_000)
+	return p
+
+
+static func thin_props() -> CellProps:
+	## The fixture's substances and a ninth, Thin (id 9), a liquid at the
+	## lower edge of a carried density (rulings R148, R151 and R152):
+	## authored at 125 ppm, density_q floor(125 * 2^20 / 10^6) =
+	## floor(131.072) = 131, LiquidTableRange.DENSITY_MIN_Q; heat capacity
+	## 1_000_000 ppm, 2^20; viscosity 300_000 ppm, water's.
+	var p := props()
+	p.add_ppm("Thin", SubstanceDef.Phase.LIQUID, 125, 1_000_000, 300_000, 1_000_000, Color.WHITE, 1_000_000, 300_000)
 	return p
 
 

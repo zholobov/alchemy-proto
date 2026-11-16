@@ -12,9 +12,10 @@ extends RefCounted
 ## counted SKIP line (LiquidParity.device_or_skip), never a silent pass.
 ## No hash and no figure of any scene is pinned: every comparison is with
 ## the twin driven beside the device, but for the fixed point, which reads
-## the device's state against the state it was given, and the skip's
+## the device's state against the state it was given, the skip's
 ## exactness, which reads the device's hash with the skip on against its
-## hash with the skip off. Each stage alone is test_liquid_parity_stages.
+## hash with the skip off, and the density's edge, whose three states are
+## held to the figures that make them the edge (clause 9). Each stage alone is test_liquid_parity_stages.
 ## gd's; the driver's rules on fixtures with counts known by hand and the
 ## faults are test_liquid_gpu_driver.gd's.
 ##
@@ -120,12 +121,48 @@ extends RefCounted
 ##    must record no dispatch.
 ## 8. Nothing is logged by the engine from the first setup to the last
 ##    cleanup, and every solver made is released.
+## 9. The density's lower edge (rulings R151 and R152 of 2026-11-12; the
+##    safety item's part 3): the table check refuses a carried substance
+##    under density_q 131 (LiquidTableRange.DENSITY_MIN_Q), the edge of
+##    the two words one substance alone can pass, stage 3c's inv_rho and
+##    stage 8's divisor, and the device was never run there. On the
+##    three states of LiquidParityScenes.edge_scenes, a table whose ninth
+##    substance stands at that edge and a cell of it among air: where
+##    the state is a request spawned into the cell (two of them), the
+##    device's own apply of the request leaves the twin's state; then
+##    clause 1 (the first substep's stages one by one and its turn) and
+##    clause 2 (the tick's twelve substeps, one a call) from where the
+##    twin stands. The states are the edge by the twin's own figures
+##    after its first substep, [rho, inv_rho, the solve's weight sum, the
+##    pressure] of the cell, the first three derived in
+##    tests/unit/test_liquid_table_range.gd
+##    (table_range_density_at_the_stages_edge): for 15_888 quanta the
+##    mass word is (15_888 * 131) >> 20 = 1, rho floor(2^20 / 15_888) =
+##    65 and inv_rho floor(2^36 / 65) = 1_057_222_719, the cell not FLUID
+##    (no equation: 0 and 0); for 524_289 the mass word is (524_289 *
+##    131) >> 20 = 65, rho floor(65 * 2^20 / 524_289) = 129, inv_rho
+##    floor(2^36 / 129) = 532_709_121 and, among four AIR neighbours, the
+##    weight sum 4 * 532_709_121 = 2_130_836_484, which a signed word
+##    still holds; the cell is at rest, its divergence 0 and its pressure
+##    0, whatever the divisor. So the third state, the same fill laid as
+##    two particles that move apart at 400_000: the cell's left face
+##    reads (-400_000 * 49_152 + 400_000 * 16_384) / 65_536 = -200_000
+##    and its right face 200_000, gravity adds its quantum to the face
+##    above and to the face below alike, the cell is at a free surface
+##    (no correction), so its divergence is 400_000 and the solve gives
+##    it -(400_000 * 65_536) / 2_130_836_484 by orientation, 26_214_400_000
+##    / 2_130_836_484 = 12.3: -12, at every sweep (its neighbours are
+##    AIR, p = 0): a pressure that another divisor, or a cell given no
+##    equation there, would not leave. No state past the edge is put on
+##    the device: the twin stops there.
 ## Break: record one substep of a call of two, drop the turn, turn the
 ## flag in a skipped substep, read the verdict from a word of the state,
 ## skip on the device without the wake or with the spigot on, count a
 ## skipped substep as run, let the CPU skip a call whose verdict it has
 ## not read, keep the live count as it was through a call that spawns, or
-## key the spigot's draws by another tick or substep.
+## key the spigot's draws by another tick or substep, or form a FLUID
+## cell's weight sum or its inverse density in a way that is right from
+## steam's density up and wrong at the edge.
 
 const L := preload("res://tests/unit/liquid_test_helpers.gd")
 const H := preload("res://tests/unit/cell_test_helpers.gd")
@@ -152,6 +189,11 @@ const TIMED_FRAMES := 40
 ## The sandbox's spigot for the timed frame with the spigot on: the
 ## scenes' rate from the centre of an open cell above the pool.
 const SANDBOX_NOZZLE := Vector2i(48, 12)
+## Clause 9: what makes each of the three edge scenes the edge, [rho,
+## inv_rho, the pressure solve's weight sum, the pressure] of the cell
+## after the twin's first substep, in LiquidParityScenes.edge_scenes'
+## order.
+const EDGE_FIGURES: Array[Array] = [[65, 1_057_222_719, 0, 0], [129, 532_709_121, 2_130_836_484, 0], [129, 532_709_121, 2_130_836_484, -12]]
 
 
 static func run_test(_tree: SceneTree) -> Dictionary:
@@ -212,7 +254,8 @@ static func prepare() -> Dictionary:
 	var sandbox := LiquidParityScenes.sandbox_state()
 	LiquidParityScenes.stale_scratch(sandbox)
 	var sandbox_start := LiquidParity.twin_over(sandbox, L.props(), LiquidParityScenes.HAND_SEED, 0)
-	return {"scenes": scenes, "seconds": seconds, "sandbox": sandbox_start, "sandbox_second": second_substep(sandbox_start)}
+	return {"scenes": scenes, "seconds": seconds, "sandbox": sandbox_start, "sandbox_second": second_substep(sandbox_start),
+		"edges": LiquidParityScenes.edge_scenes()}
 
 
 static func end_of_run(gpu: LiquidGpuSolver, twin: LiquidTwinSolver, base_gpu: Array[int], base_twin: Array[int], label: String,
@@ -380,6 +423,24 @@ static func compare_two_substeps(gpu: LiquidGpuSolver, start: LiquidTwinSolver, 
 		var missing := tells and got != null and got.particles == once.particles
 		failures.append("%s, %s: %s%s" % [label, how, difference,
 			"; the second substep did not run: the particle words are those after one substep" if missing else ""])
+
+
+static func compare_at_the_edge(gpu: LiquidGpuSolver, scene: Dictionary, failures: PackedStringArray) -> int:
+	## Clause 9 on one edge scene: where the scene is a request, the
+	## device's own apply of it, at tick 0 on the state setup left, against
+	## the twin's state after its apply; then clauses 1 and 2 from where
+	## the twin stands. Returns the comparisons made.
+	var scene_name: String = scene["name"]
+	var start: LiquidTwinSolver = scene["start"]
+	var spawns: Array[Dictionary] = scene["spawns"]
+	var compared := 0
+	if not spawns.is_empty():
+		gpu.apply(LiquidEdits.new(), spawns, CellTick.spigot_off(), 0)
+		var applied := LiquidParity.compare(start.state, gpu.download_state())
+		compared += 1
+		if applied != "equal":
+			failures.append("%s, the apply of its request: %s" % [scene_name, applied])
+	return compared + compare_staged_substep(gpu, scene, failures) + compare_tick_by_substep(gpu, scene, failures)
 
 
 static func free_cell(s: LiquidState) -> int:
@@ -638,7 +699,7 @@ static func sandbox_frames(gpu: LiquidGpuSolver, start: LiquidTwinSolver, failur
 
 
 static func check(prepared: Dictionary) -> Dictionary:
-	## The eight clauses against what prepare built. The result carries,
+	## The nine clauses against what prepare built. The result carries,
 	## beside the name, the verdict and the message the runner prints
 	## (which lists the first differences), every difference found, under
 	## "differences", for a tool that looks for one of them.
@@ -717,6 +778,27 @@ static func check(prepared: Dictionary) -> Dictionary:
 		gpu.cleanup()
 		released = released and not gpu.available()
 
+	# 9: the density's lower edge.
+	var edges: Array[Dictionary] = prepared["edges"]
+	var edge_figures: Array[Array] = []
+	var edge_checks := 0
+	# Two comparisons of clause 1 and twelve of clause 2 a scene, and one more for each scene that is a request.
+	var edge_wanted := 0
+	for scene in edges:
+		var edge: Array[int] = scene["edge"]
+		edge_figures.append(edge)
+		var requested: Array[Dictionary] = scene["spawns"]
+		edge_wanted += 2 + SUBSTEPS + (0 if requested.is_empty() else 1)
+		var start: LiquidTwinSolver = scene["start"]
+		var thin := LiquidGpuSolver.new()
+		thin.setup(start.state.width, start.state.height, scene["props"], scene["run_seed"])
+		if not thin.available():
+			failures.append("%s: the solver has no device after setup" % String(scene["name"]))
+			continue
+		edge_checks += compare_at_the_edge(thin, scene, failures)
+		thin.cleanup()
+		released = released and not thin.available()
+
 	# 7: the sandbox's size, and the frame's times there.
 	var big := LiquidGpuSolver.new()
 	big.setup(sandbox_start.state.width, sandbox_start.state.height, L.props(), LiquidParityScenes.HAND_SEED)
@@ -737,7 +819,8 @@ static func check(prepared: Dictionary) -> Dictionary:
 	var ok := (failures.is_empty() and scene_gaps.is_empty() and drivers.is_empty() and untold.is_empty() and not tellers.is_empty()
 		and substep_checks == SUBSTEPS * scenes.size() and pattern_checks == PATTERNS.size() * scenes.size() and staged_checks > 0
 		and rest.size() == LiquidParityScenes.AT_REST.size() and stale_shown and not skipped_in_call.is_empty()
-		and not skipped_by_cpu.is_empty() and times.size() == 4 and logged.is_empty() and released)
+		and not skipped_by_cpu.is_empty() and times.size() == 4 and logged.is_empty() and released
+		and edge_figures == EDGE_FIGURES and edge_checks == edge_wanted and edges.size() == EDGE_FIGURES.size())
 	var shown := failures.slice(0, LISTED)
 	var msg := ("expected every scene to show what it was chosen for and the twin's stage list to give the driver's states; no difference "
 		+ "after the spigot's stage, the stages one by one and the turn of a substep, after any substep of the tick, or after the tick in "
@@ -747,13 +830,16 @@ static func check(prepared: Dictionary) -> Dictionary:
 		+ "particles and their pressure back from twelve substeps with the skip off, to stay asleep at the same mask with no dispatch "
 		+ "recorded, to wake at a changed mask as the twin does, on a dry cell and on a pool cell whose particles then move, to hash the same with the skip on and off and to run every substep "
 		+ "once their spigot is on; stale changed words to decide nothing (%s awake with them clear runs %d, %s asleep with them set skips %d); substeps skipped on the device within a "
-		+ "call and by the CPU with no dispatch in some state; two substeps of the sandbox's %d particles to equal the twin's; nothing "
-		+ "logged and every solver released; got scene gaps %s, driver %s, %d difference(s)%s%s, %d staged, %d substep and %d pattern "
+		+ "call and by the CPU with no dispatch in some state; two substeps of the sandbox's %d particles to equal the twin's; the three states "
+		+ "at the density's lower edge, [rho, inv_rho, the solve's weight sum, the pressure] = %s after the twin's first substep, equal to the twin's after "
+		+ "the apply of their request, after the first substep's stages and its turn and after each of the tick's substeps (%d comparisons); nothing "
+		+ "logged and every solver released; got the edge's figures %s and %d comparisons, scene gaps %s, driver %s, %d difference(s)%s%s, %d staged, %d substep and %d pattern "
 		+ "comparisons; a second substep tells by the particle words in %s; it cannot in: %s; it should and does not in %s; skipped on "
 		+ "the device within a dispatched call in %s, by the CPU with no dispatch in %s; at rest %s; the twin's [run, skipped] under "
 		+ "stale words %s; logged %s, released %s; the two-substep frame at 96x72 with %d particles, %d frames each: %s") % [
 			PATTERNS.size(), str(PATTERNS.map(func(p: Array) -> String: return p[0])), scenes.size(), LiquidParityScenes.AT_REST.size(),
 			STALE_AWAKE, SUBSTEPS, STALE_ASLEEP, SUBSTEPS, sandbox_start.state.live,
+			str(EDGE_FIGURES), edge_wanted, str(edge_figures), edge_checks,
 			str(scene_gaps), str(drivers), failures.size(), "" if failures.is_empty() else ", the first: ", "; ".join(shown),
 			staged_checks, substep_checks, pattern_checks, str(tellers), "; ".join(silent), str(untold), str(skipped_in_call),
 			str(skipped_by_cpu), str(rest), str(stale), str(logged.slice(0, LISTED)), str(released),

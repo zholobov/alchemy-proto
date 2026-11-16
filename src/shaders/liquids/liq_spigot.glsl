@@ -72,6 +72,24 @@
 // it could not cover. The mark is a word idle() does not read: no stage
 // of the substep changes what another stage's early-out reads.
 //
+// A value read from a buffer is not used behind a store to its word
+// (ruling R131 of 2026-11-11; liq_merge_split's header has the rule and
+// what the Vulkan path of this machine makes of a use behind a store).
+// The share, the count and the amounts are formed from the rate and the
+// carry, and the first slot is the live count, all read before anything
+// is stored; the live count and the carry are stored last, the live count
+// first (the carry's new value is formed from the rate and the carry
+// alone), each behind every use of what was formed from its word. Between
+// the reads and those two stores stand the mark (nothing is read from
+// the driver's buffer but idle()'s test), spawn's stores to the particle
+// buffer, from which this stage reads nothing, and its two sums, each a
+// word read in the statement that stores to it. (Until the safety item's
+// part 3, 2026-11-15, the carry was stored before the spawns, whose
+// count and amounts are formed from it. That form was right on both
+// drivers of this machine, the store being a statement of the function
+// that made the read; it is not kept, because the rule does not lean on
+// what a translator keeps.)
+//
 // A substep the solver sleeps through runs no stage (design 6.4): the
 // stage returns first when idle() holds (liquid_grid.glslinc), before it
 // reads or writes a word of the state. While the spigot is on no substep
@@ -144,7 +162,6 @@ void main() {
         return;
     }
     driver[D_SPIGOT_MARK] = MARK_RAN;
-    sc.spigot_carry = int(total - share * uint(k.substeps_per_tick));
     int sub = sc.spigot_substance;
     if (full > 0) {
         int energy = ambient_energy_of(k.spawn_amount_q, substance_density[sub], substance_capacity[sub], k.t_ambient_q);
@@ -156,4 +173,5 @@ void main() {
         spawn(first + full, rest, ambient_energy_of(rest, substance_density[sub], substance_capacity[sub], k.t_ambient_q), full);
     }
     sc.live = first + count;
+    sc.spigot_carry = int(total - share * uint(k.substeps_per_tick));
 }

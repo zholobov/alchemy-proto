@@ -100,6 +100,23 @@ extends RefCounted
 ##                      size the solver runs at.
 ## faults says what a scene fails to show of what it was chosen for; both
 ## tests require none.
+## And, apart again (edge_scenes; rulings R151 and R152 of 2026-11-12, the
+## safety item's part 3), three states at the lower edge of a carried
+## density, on a table of their own (LiquidTestHelpers.thin_props: a
+## ninth substance, Thin, a liquid whose density_q is
+## LiquidTableRange.DENSITY_MIN_Q, 131), which the tick parity alone runs:
+##   thin_light         one particle of 15_888 quanta of Thin: its cell
+##                      reads the least density a cell of one substance
+##                      can, and is not FLUID;
+##   thin_fluid         524_289 quanta of it: a FLUID cell of the least
+##                      density a FLUID cell can read, among four AIR
+##                      neighbours, the largest weight sum the pressure
+##                      solve divides by; at rest, so the quotient is 0;
+##   thin_pressed       the same fill laid by hand as two particles a
+##                      quarter cell left and right of the cell's centre
+##                      that move apart: the cell's divergence is not 0
+##                      and the solve's quotient by that weight sum is a
+##                      pressure the divisor decides.
 
 const L := preload("res://tests/unit/liquid_test_helpers.gd")
 const H := preload("res://tests/unit/cell_test_helpers.gd")
@@ -163,6 +180,15 @@ const POCKET_SPEED := 20_000
 ## The scenes at rest: every substep of their tick maps the state to
 ## itself.
 const AT_REST: PackedStringArray = ["calm_at_rest", "layered_at_rest"]
+## The edge scenes (edge_scenes): their run seed, the cell that takes
+## the request and, by scene, its name and the request's amount.
+const EDGE_SEED := 7
+const EDGE_CELL := 5
+const EDGE_ROWS: Array[Array] = [["thin_light", 15_888], ["thin_fluid", 524_289]]
+## thin_pressed: the speed at which its two particles move apart on x, in
+## POS_ONE a tick (under VEL_CAP_Q), and their amounts, 524_289 together.
+const EDGE_SPEED := 400_000
+const EDGE_HALVES: Array[int] = [262_145, 262_144]
 
 
 static func twin_stages() -> Array[Array]:
@@ -449,6 +475,66 @@ static func faults(rows: Array[Dictionary]) -> PackedStringArray:
 			if not held:
 				found.append("%s: no %s" % [scene_name, want])
 	return found
+
+
+static func edge_scenes() -> Array[Dictionary]:
+	## The two states at the lower edge of a carried density (the header's
+	## last paragraph), as tests/unit/test_liquid_table_range.gd lays them
+	## for the twin (table_range_density_at_the_stages_edge, which derives
+	## their figures): a twin set up on thin_props' table at 4x4 with no
+	## obstacle and the edge's seed, and one request of Thin, EDGE_ROWS'
+	## amount at no energy, spawned into EDGE_CELL by its apply at tick 0
+	## (the apply's split halves the larger one: two particles in the
+	## cell, the fill the same). And thin_pressed, laid by hand with no
+	## request: the two halves, EDGE_HALVES, at the cell's mid height, a
+	## quarter cell left and right of its centre, the left one moving left
+	## and the right one right at EDGE_SPEED, so that stage 2 gives the
+	## cell's left face -EDGE_SPEED / 2 and its right face EDGE_SPEED / 2
+	## (each face takes three quarters of the near particle and a quarter
+	## of the far one) and the cell a divergence of EDGE_SPEED. A scene is
+	## {"name", "hand": true, "props", "run_seed", "spawns": the request,
+	## empty for the state laid by hand, "start": the twin as it stands
+	## after its apply, or over the state laid (a test drives copies of
+	## it), "edge": what makes the state the edge, read from a copy of the
+	## twin after its first substep: [the cell's rho, its inv_rho, the
+	## pressure solve's weight sum for it, 0 for a cell that is not FLUID
+	## and has no equation, the pressure the solve left in it]}.
+	var rows: Array[Dictionary] = []
+	for row in EDGE_ROWS:
+		var scene_name: String = row[0]
+		var amount: int = row[1]
+		var props := L.thin_props()
+		var twin := LiquidTwinSolver.new()
+		twin.setup(4, 4, props, EDGE_SEED)
+		var spawns: Array[Dictionary] = [{"cell": EDGE_CELL, "substance": props.size() - 1, "kind": LiquidConstants.KIND_LIQUID, "amount": amount,
+			"energy": 0}]
+		twin.apply(LiquidEdits.new(), spawns, CellTick.spigot_off(), 0)
+		rows.append({"name": scene_name, "hand": true, "props": props, "run_seed": EDGE_SEED, "spawns": spawns, "start": twin,
+			"edge": _edge_of(twin)})
+	var thin := L.thin_props()
+	var pressed := LiquidState.new(4, 4, thin.size())
+	pressed.set_substance_table(thin)
+	var mid_x := (EDGE_CELL % pressed.width) * POS_ONE + POS_ONE / 2
+	var mid_y := (EDGE_CELL / pressed.width) * POS_ONE + POS_ONE / 2
+	L.add(pressed, mid_x - POS_ONE / 4, mid_y, -EDGE_SPEED, 0, thin.size() - 1, LiquidConstants.KIND_LIQUID, EDGE_HALVES[0], 0)
+	L.add(pressed, mid_x + POS_ONE / 4, mid_y, EDGE_SPEED, 0, thin.size() - 1, LiquidConstants.KIND_LIQUID, EDGE_HALVES[1], 0)
+	var none: Array[Dictionary] = []
+	var over := LiquidParity.twin_over(pressed, thin, EDGE_SEED, 0)
+	rows.append({"name": "thin_pressed", "hand": true, "props": thin, "run_seed": EDGE_SEED, "spawns": none, "start": over, "edge": _edge_of(over)})
+	return rows
+
+
+static func _edge_of(twin: LiquidTwinSolver) -> Array[int]:
+	## What makes an edge scene the edge: [rho, inv_rho, the pressure
+	## solve's weight sum, the pressure] of EDGE_CELL after one substep of
+	## a copy of the twin (the weight sum 0 for a cell that is not FLUID).
+	var probe := LiquidParity.twin_copy(twin)
+	probe.run_substeps(0, 1)
+	var s := probe.state
+	var weights := 0
+	if s.type[EDGE_CELL] == LiquidConstants.TYPE_FLUID:
+		weights = LiqJacobi.terms(s, s.p, EDGE_CELL % s.width, EDGE_CELL / s.width)[1]
+	return [s.rho[EDGE_CELL], s.inv_rho[EDGE_CELL], weights, s.p[EDGE_CELL]]
 
 
 static func draw(a: int, b: int, modulus: int) -> int:

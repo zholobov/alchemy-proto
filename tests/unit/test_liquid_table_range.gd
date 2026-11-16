@@ -198,13 +198,14 @@ static func _least_rho(density_q: int, first: int, last: int) -> Array[int]:
 
 static func _thin_after_a_substep(amount: int) -> Array[int]:
 	## A twin over the fixture and a ninth substance, Thin, a liquid at 125
-	## ppm of density (density_q 131, the edge), 4x4 with no obstacle, one
+	## ppm of density (density_q 131, the edge: LiquidTestHelpers.
+	## thin_props), 4x4 with no obstacle, one
 	## request of `amount` of it spawned into cell 5 and twelve substeps
 	## run: [the table's fault as 0 or 1, rho and inv_rho of cell 5 after
 	## the first substep, the Jacobi's weight sum of that cell after it (0
 	## for a cell that is not FLUID and has no equation), the errors logged
 	## over the twelve, the live count at the end].
-	var p := _with(LIQUID, 125, 1_000_000, "Thin")
+	var p := L.thin_props()
 	var counter := ErrorCounter.new()
 	OS.add_logger(counter)
 	var twin := LiquidTwinSolver.new()
@@ -526,7 +527,12 @@ static func _test_table_range_viscosity_at_the_stability_edge() -> Dictionary:
 	## quantum past it is not (2^31 - 1 + 170 = 2_147_483_817); at 700 *
 	## FRAC_ONE it holds to a Laplacian of 36_814_005 (2_147_483_625) and
 	## is passed from 36_814_006 (2_147_483_683). Between 3 and 12 the
-	## words hold and the scheme does not. Break: any other edge, refuse
+	## quotient's word holds and the scheme does not, and the store of
+	## the new face can pass a word (ruling R155 of 2026-11-15: a kept
+	## face at -1_500_000_000 among four at -1_750_000_000, a Laplacian
+	## of -1_000_000_000, has at 9 * FRAC_ONE the quotient -750_000_000
+	## and would store -2_250_000_000; seen by the re-review's probe, not
+	## pinned: nothing runs past the edge). Break: any other edge, refuse
 	## the edge itself (>=), hold another phase to it, or ask the term
 	## before the heat capacity's or behind the mass's
 	## (table_range_names_the_first_fault holds its place).

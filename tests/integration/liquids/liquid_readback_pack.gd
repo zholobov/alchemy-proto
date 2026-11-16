@@ -251,11 +251,12 @@ static func _add_solute(s: LiquidState, at: int, id: int, amount: int, first: in
 
 
 static func _compact(s: LiquidState, rb: PackedInt32Array, c: int) -> void:
-	## liq_merge_compact, one invocation a cell: the claims of each of the
-	## cell's entries replaced by the ids they stand for, then the keys
-	## with a count above 0 in id order then kind order into the cell's
-	## slots, the fifth and later into the overflow list, and the slots
-	## left over zeroed.
+	## liq_merge_compact, one invocation a cell: the keys with a count
+	## above 0 in id order then kind order into the cell's slots, the fifth
+	## and later into the overflow list, the claims of each of the cell's
+	## entries replaced by the ids they stand for, behind the entry's slot
+	## or key as the stage stores them (the ids are read from the claims'
+	## words: the stage's header), and the slots left over zeroed.
 	var cells := s.cell_count
 	var n := 0
 	for sub in range(s.sub_cap):
@@ -263,49 +264,48 @@ static func _compact(s: LiquidState, rb: PackedInt32Array, c: int) -> void:
 			var at := s.merge_index(c, sub, kind)
 			var first := _first_id(s, at)
 			var second := _second_id(s, at, first)
-			s.merge_solute_a[at] = first
+			if sub != 0 and s.merge_count[at] != 0:
+				if n >= SLOTS:
+					var k := rb[B.RB_OVERFLOW_COUNT]
+					rb[B.RB_OVERFLOW_COUNT] = k + 1
+					if k < B.list_room(cells):
+						var o := B.overflow_base(cells) + k * B.RB_OVERFLOW_WORDS
+						rb[o + B.RB_O_KEY] = s.capacity + at
+						rb[o + B.RB_O_CELL] = c
+						rb[o + B.RB_O_SUBSTANCE] = sub
+						rb[o + B.RB_O_KIND] = kind
+						rb[o + B.RB_O_AMOUNT] = s.merge_amount[at]
+						rb[o + B.RB_O_ENERGY_LO] = s.merge_energy_lo[at]
+						rb[o + B.RB_O_ENERGY_HI] = s.merge_energy_hi[at]
+						rb[o + B.RB_O_SOLUTE_A] = 0
+						rb[o + B.RB_O_SOLUTE_AMT_A] = 0
+						rb[o + B.RB_O_SOLUTE_B] = 0
+						rb[o + B.RB_O_SOLUTE_AMT_B] = 0
+				else:
+					var slot := c * SLOTS + n
+					var id_a := first
+					var amt_a := s.merge_solute_amt_a[at]
+					var id_b := second
+					var amt_b := s.merge_solute_amt_b[at]
+					if id_b != 0 and (id_a == 0 or id_b < id_a):
+						var id_low := id_b
+						var amt_low := amt_b
+						id_b = id_a
+						amt_b = amt_a
+						id_a = id_low
+						amt_a = amt_low
+					rb[B.slot_base(cells, B.RB_SLOT_SUBSTANCE) + slot] = sub
+					rb[B.slot_base(cells, B.RB_SLOT_KIND) + slot] = kind
+					rb[B.slot_base(cells, B.RB_SLOT_COUNT) + slot] = s.merge_count[at]
+					_put_pair(rb, B.slot_base(cells, B.RB_SLOT_AMOUNT), slot, s.merge_amount[at], sign_word(s.merge_amount[at]))
+					_put_pair(rb, B.slot_base(cells, B.RB_SLOT_ENERGY), slot, s.merge_energy_lo[at], s.merge_energy_hi[at])
+					_put_pair(rb, B.slot_base(cells, B.RB_SLOT_SOLUTE_A), slot, id_a, sign_word(id_a))
+					_put_pair(rb, B.slot_base(cells, B.RB_SLOT_SOLUTE_AMT_A), slot, amt_a, sign_word(amt_a))
+					_put_pair(rb, B.slot_base(cells, B.RB_SLOT_SOLUTE_B), slot, id_b, sign_word(id_b))
+					_put_pair(rb, B.slot_base(cells, B.RB_SLOT_SOLUTE_AMT_B), slot, amt_b, sign_word(amt_b))
+					n += 1
 			s.merge_solute_b[at] = second
-			if sub == 0 or s.merge_count[at] == 0:
-				continue
-			if n >= SLOTS:
-				var k := rb[B.RB_OVERFLOW_COUNT]
-				rb[B.RB_OVERFLOW_COUNT] = k + 1
-				if k < B.list_room(cells):
-					var o := B.overflow_base(cells) + k * B.RB_OVERFLOW_WORDS
-					rb[o + B.RB_O_KEY] = s.capacity + at
-					rb[o + B.RB_O_CELL] = c
-					rb[o + B.RB_O_SUBSTANCE] = sub
-					rb[o + B.RB_O_KIND] = kind
-					rb[o + B.RB_O_AMOUNT] = s.merge_amount[at]
-					rb[o + B.RB_O_ENERGY_LO] = s.merge_energy_lo[at]
-					rb[o + B.RB_O_ENERGY_HI] = s.merge_energy_hi[at]
-					rb[o + B.RB_O_SOLUTE_A] = 0
-					rb[o + B.RB_O_SOLUTE_AMT_A] = 0
-					rb[o + B.RB_O_SOLUTE_B] = 0
-					rb[o + B.RB_O_SOLUTE_AMT_B] = 0
-				continue
-			var slot := c * SLOTS + n
-			var id_a := first
-			var amt_a := s.merge_solute_amt_a[at]
-			var id_b := second
-			var amt_b := s.merge_solute_amt_b[at]
-			if id_b != 0 and (id_a == 0 or id_b < id_a):
-				var id_low := id_b
-				var amt_low := amt_b
-				id_b = id_a
-				amt_b = amt_a
-				id_a = id_low
-				amt_a = amt_low
-			rb[B.slot_base(cells, B.RB_SLOT_SUBSTANCE) + slot] = sub
-			rb[B.slot_base(cells, B.RB_SLOT_KIND) + slot] = kind
-			rb[B.slot_base(cells, B.RB_SLOT_COUNT) + slot] = s.merge_count[at]
-			_put_pair(rb, B.slot_base(cells, B.RB_SLOT_AMOUNT), slot, s.merge_amount[at], sign_word(s.merge_amount[at]))
-			_put_pair(rb, B.slot_base(cells, B.RB_SLOT_ENERGY), slot, s.merge_energy_lo[at], s.merge_energy_hi[at])
-			_put_pair(rb, B.slot_base(cells, B.RB_SLOT_SOLUTE_A), slot, id_a, sign_word(id_a))
-			_put_pair(rb, B.slot_base(cells, B.RB_SLOT_SOLUTE_AMT_A), slot, amt_a, sign_word(amt_a))
-			_put_pair(rb, B.slot_base(cells, B.RB_SLOT_SOLUTE_B), slot, id_b, sign_word(id_b))
-			_put_pair(rb, B.slot_base(cells, B.RB_SLOT_SOLUTE_AMT_B), slot, amt_b, sign_word(amt_b))
-			n += 1
+			s.merge_solute_a[at] = first
 	for k in range(n, SLOTS):
 		var slot := c * SLOTS + k
 		rb[B.slot_base(cells, B.RB_SLOT_SUBSTANCE) + slot] = 0

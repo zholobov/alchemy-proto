@@ -68,8 +68,10 @@ static func _test_wide_quotient() -> Dictionary:
 	##   - (2^64 - 1) * 1 / 2^32 = 2^32 - 1; 0 * 5 / 9 = 0; 5 * 0 / 9 = 0;
 	##     9 * 1 / 9 = 1; 8 * 1 / 9 = 0; (2^63 - 1) * 2 / (2^63 - 1) = 2;
 	##   - the two carries, each by a value of its own (plan Task 21b's fix
-	##     round 1, the tests review's Minor 2: no other value here, and no
-	##     state the CPU's side packs, reaches either). The carry of the
+	##     round 1, the tests review's Minor 2: no other value here reaches
+	##     either; of the states the CPU's side packs none reaches the
+	##     first carry below, and the dense cell's reach the second, the
+	##     safety item's parts 1 and 3). The carry of the
 	##     remainder's shift: 2^63 * 2 / (2^63 + 1), given as words, since
 	##     neither fits a signed 64-bit integer. The product is 2^64 and
 	##     twice the divisor is 2^64 + 2, so the quotient is 1. In the
@@ -128,10 +130,13 @@ static func _copy(s: LiquidState) -> LiquidState:
 
 static func _test_states_run_on_the_twin() -> Dictionary:
 	## The apply's fixture proves itself (LiquidApplyStates; the vacuity
-	## guard of the windowed stage parity). Its thirty cases: each
+	## guard of the windowed stage parity). Its thirty-four cases: each
 	## state is one the solver takes (LiquidGpuFrame.upload_refusal reads
 	## "" on a frame of its shape) with every word a stage indexes by in
-	## range (LiquidStateRange.fault reads ""); its edits, its requests and
+	## range (LiquidStateRange.fault reads ""); its table is one both
+	## solvers take (LiquidTableRange.fault reads "": the fixture's, and
+	## for the two cases of the dense cell LiquidTestHelpers.dense_props');
+	## its edits, its requests and
 	## its event pass the apply's range checks; the twin's stage runs on
 	## it with no line logged (an assert of the twin would log one); and
 	## between them the cases show everything MUST_SEE names, the things
@@ -140,14 +145,17 @@ static func _test_states_run_on_the_twin() -> Dictionary:
 	## twin's stage leaves, [live, spawn entries taken, woken] by case, by
 	## hand:
 	##   - the edits change no count: 9, 6, 3, 11, 5 and 4096 particles
-	##     stay, none taken, nothing woken;
+	##     stay, and edits_dense's 198 (six cells of thirty-three), none
+	##     taken, nothing woken;
 	##   - the compactions leave the survivors: 150 less 3, 150 less 3,
 	##     230 less 100, 77, none of 130, 128 of 256, and none of none;
 	##   - the spawns: six entries into the empty pool (three of the two
 	##     and a half cells, the steam, the sand, the mercury); one of them
 	##     into the one free slot of 255; none of two into the full pool;
 	##     six beside nine; none of none (the state's two dead particles
-	##     stay: a spawn compacts nothing);
+	##     stay: a spawn compacts nothing); and of spawn_past_the_pool's
+	##     301 entries the empty pool's 256, the two hundred of water and
+	##     the first fifty-six of the mercury's hundred and one;
 	##   - merge_blocked: 17 + 17 + 18 + 17 = 69 stay and nothing wakes;
 	##     merge_cascade: 57 slots, some of them dead now, woken;
 	##     merge_means: 21, woken;
@@ -170,7 +178,17 @@ static func _test_states_run_on_the_twin() -> Dictionary:
 	##     two), which the compaction drops: 32, woken by the merge alone;
 	##   - apply_full: 256 less 4 dead, 252; four of the six entries take
 	##     the freed slots, all of cell 3, whose sixteen then merge four
-	##     away: 252 again, woken.
+	##     away: 252 again, woken;
+	##   - apply_dense: no particle is dead; each cell holds thirty-three,
+	##     above MERGE_ABOVE, and no two of them are within the spawn
+	##     amount together (the least is FRAC_ONE / 2, four spawn amounts),
+	##     so nothing merges, and a cell above MERGE_ABOVE is due no
+	##     split: 198, none taken, and an energy wakes nothing;
+	##   - apply_past_the_pool: the empty pool takes 256 of the 301; cell
+	##     3's two hundred of FRAC_ONE and cell 9's fifty-six of 1_038_194
+	##     or 1_038_195 are each above the spawn amount alone, so nothing
+	##     merges, and neither cell is under SPLIT_BELOW: 256, 256 taken,
+	##     woken by the request handed (LiquidApplyLayout.wakes).
 	## Break: lay a state the twin stops on, hand a case an edit its range
 	## check refuses, or lose a branch the stages are judged on.
 	var counter := ErrorCounter.new()
@@ -186,9 +204,14 @@ static func _test_states_run_on_the_twin() -> Dictionary:
 		var edits: LiquidEdits = row["edits"]
 		var spawns: Array[Dictionary] = row["spawns"]
 		names[case_name] = true
+		var props: CellProps = row["props"]
 		var frame := LiquidGpuFrame.new()
 		frame.setup(s.width, s.height, s.sub_cap, 1)
 		var refusal := frame.upload_refusal(s)
+		if refusal == "" and props.size() != s.sub_cap:
+			refusal = "its table holds %d ids and its state %d" % [props.size(), s.sub_cap]
+		if refusal == "":
+			refusal = LiquidTableRange.fault(props)
 		if refusal == "":
 			refusal = LiquidStateRange.fault(s)
 		if refusal == "":
@@ -211,14 +234,14 @@ static func _test_states_run_on_the_twin() -> Dictionary:
 		if int(seen.get(what, 0)) == 0:
 			unmet.append(what)
 	var expected: Array[Array] = [
-		[9, 0, 0], [6, 0, 0], [3, 0, 0], [11, 0, 0], [5, 0, 0], [4096, 0, 0],
+		[9, 0, 0], [6, 0, 0], [3, 0, 0], [11, 0, 0], [5, 0, 0], [4096, 0, 0], [198, 0, 0],
 		[147, 0, 0], [147, 0, 0], [130, 0, 0], [77, 0, 0], [0, 0, 0], [128, 0, 0], [0, 0, 0],
-		[6, 6, 0], [256, 1, 0], [256, 0, 0], [15, 6, 0], [9, 0, 0],
+		[6, 6, 0], [256, 1, 0], [256, 0, 0], [15, 6, 0], [9, 0, 0], [256, 256, 0],
 		[69, 0, 0], [57, 0, 1], [21, 0, 1], [76, 0, 1], [76, 0, 1], [256, 0, 1], [8, 0, 1], [256, 0, 1], [704, 0, 1],
-		[219, 6, 1], [32, 0, 1], [252, 4, 1],
+		[219, 6, 1], [32, 0, 1], [252, 4, 1], [198, 0, 0], [256, 256, 1],
 	]
-	var ok := got == expected and names.size() == rows.size() and rows.size() == 30 and faults.is_empty() and unmet.is_empty() and logged.is_empty()
-	var msg := "expected 30 cases with distinct names, none refused, [live, taken, woken] after the twin's stage = %s, everything MUST_SEE names (%d) shown and nothing logged; got %d cases (%d names), refused %s, %s, not met %s, logged %s" % [
+	var ok := got == expected and names.size() == rows.size() and rows.size() == 34 and faults.is_empty() and unmet.is_empty() and logged.is_empty()
+	var msg := "expected 34 cases with distinct names, none refused, [live, taken, woken] after the twin's stage = %s, everything MUST_SEE names (%d) shown and nothing logged; got %d cases (%d names), refused %s, %s, not met %s, logged %s" % [
 		str(expected), LiquidApplyStates.MUST_SEE.size(), rows.size(), names.size(), str(faults), str(got), str(unmet), str(logged.slice(0, 3))]
 	return H.result("apply_states_run_on_the_twin", ok, msg)
 
@@ -261,8 +284,8 @@ static func _test_pack_is_the_twins_apply() -> Dictionary:
 	## partner, the splits counted, summed and made) leaves the state the
 	## twin's stage leaves, array for array and scalar for scalar
 	## (LiquidParity.compare), takes the entries the twin takes and wakes
-	## when the twin wakes: 30 cases, each with its cells or items taken
-	## ascending and descending, 60 comparisons. A whole apply's wake is
+	## when the twin wakes: 34 cases, each with its cells or items taken
+	## ascending and descending, 68 comparisons. A whole apply's wake is
 	## the stages' or the CPU's three terms (LiquidApplyLayout.wakes), and
 	## its event is copied as the twin copies it. Break: restart the
 	## merge's scan behind the absorber (a partner between it and the last
@@ -291,8 +314,8 @@ static func _test_pack_is_the_twins_apply() -> Dictionary:
 					str(result["taken"]), str(expected["taken"]), str(result["woken"]), str(expected["woken"])])
 	var logged := counter.logged()
 	OS.remove_logger(counter)
-	var ok := wrong.is_empty() and compared == 60 and logged.is_empty()
-	var msg := "expected the device's form of each case's stage to leave the twin's state, count and wake, 60 comparisons, nothing logged; got %d compared, %d wrong%s%s, logged %s" % [
+	var ok := wrong.is_empty() and compared == 68 and logged.is_empty()
+	var msg := "expected the device's form of each case's stage to leave the twin's state, count and wake, 68 comparisons, nothing logged; got %d compared, %d wrong%s%s, logged %s" % [
 		compared, wrong.size(), "" if wrong.is_empty() else ": ", "; ".join(wrong.slice(0, 4)), str(logged.slice(0, 3))]
 	return H.result("apply_pack_is_the_twins_apply", ok, msg)
 
@@ -445,7 +468,8 @@ static func _drawn(n: int) -> Dictionary:
 		spawns.append({"cell": _draw(n, 400 + k, 16), "substance": H.WATER, "kind": LIQUID, "amount": 1 + _draw(n, 410 + k, 3 * ONE),
 			"energy": _draw(n, 420 + k, 50_000)})
 	spawns.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["cell"]) < int(b["cell"]))
-	return {"name": "drawn %d" % n, "stage": LiquidApplyStates.WHOLE, "state": s, "edits": edits, "spawns": spawns, "tick": n, "seed": DRAW_SEED + n}
+	return {"name": "drawn %d" % n, "stage": LiquidApplyStates.WHOLE, "state": s, "edits": edits, "spawns": spawns, "tick": n, "seed": DRAW_SEED + n,
+		"props": L.props()}
 
 
 static func _test_pack_on_drawn_states() -> Dictionary:

@@ -117,6 +117,16 @@ void density(int x, int y) {
     }
     int c = y * k.width + x;
     int all_fill = fill_all[c];
+    // The mass word (LiqDensity; ruling R147 of 2026-11-12): the two-word
+    // sum of stage 3b shifted once, of which the low word is kept. It
+    // leans on the cell's whole fill, every key together, times the
+    // largest density loaded in the cell. What holds it a word: the table
+    // check's term on a portion at the bound (LiquidTableRange: 32 *
+    // density_q inside a signed word), for a cell whose whole fill is at
+    // or under that bound; above the bound the bridge's build says so at
+    // the tick's boundary and nothing holds the word, and between two
+    // boundaries nothing measures a cell. Where the twin's store stops on
+    // its assert this stage stores the low word.
     uint m = shr64(uint(cell_mass_hi[c]), uint(cell_mass_lo[c]), uint(FRAC_SHIFT));
     mass[c] = int(m);
     uint r = 0u;
@@ -124,6 +134,17 @@ void density(int x, int y) {
         r = mul_div_u(m, uint(FRAC_ONE), uint(all_fill));
     }
     rho[c] = int(r);
+    // inv_rho, 2^36 / rho, is a signed word for rho above 32. The table
+    // check refuses a carried substance under density_q 131
+    // (LiquidTableRange.DENSITY_MIN_Q, rulings R148 and R152 of
+    // 2026-11-12; until them the premise was the lightest substance of
+    // the data, steam, ruling R11), which keeps a cell's rho at 65 or
+    // more, an inv_rho of at most 1_057_222_719, and a FLUID cell's at
+    // 129 or more, at most 532_709_121: what stage 8's weight sum asks.
+    // The tick parity runs both on a device (its edge scenes). Under the
+    // edge the twin's store stops on its assert; this stage stores the
+    // quotient's unsigned word for rho from 17 to 32, and under 17 a
+    // word the division's rounds leave that is not the quotient's.
     uint inv = 0u;
     if (r > 0u) {
         uint one_hi;

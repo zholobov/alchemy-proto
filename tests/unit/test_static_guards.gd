@@ -22,6 +22,27 @@ extends RefCounted
 ## 2026-11-11): the import recorded the md5 of the text it compiled, and a
 ## stage names, in one line, the hash of the text of each file it
 ## includes.
+##
+## What no guard here, nor any text check of tests/unit/
+## test_liquid_shaders.gd, holds: the stages' rule of a value read from a
+## buffer and a store to its word (rulings R126 and R131 of 2026-11-11:
+## on the Vulkan path of this machine a local that the source assigns
+## once from a buffer read is read again from the buffer where it is
+## used, so a use behind a call that stores to the word reads what the
+## store left). It is a rule of data flow, by word and across calls, and
+## a text walk that named a few locals would read as if it held it: the
+## one that did (two names of liq_merge_split's join and of its scan;
+## plan Task 21b's fix round 1) passed the same order under other names,
+## a store of another spelling and any other value, refused a right
+## text, and was removed (the safety item's part 3, 2026-11-15). What
+## holds the rule: the windowed parities on both drivers at every change
+## of a stage's text, Vulkan first (ruling R126; tests/integration/
+## liquids), on whose states a value read before a store differs from the
+## word behind it at every place that item's reading found; that
+## reading's table, every local of every stage beside the stores to the
+## word it was read from (the item's report); and each stage's header,
+## which says which locals live across which stores and why each is
+## right.
 
 const H := preload("res://tests/unit/cell_test_helpers.gd")
 

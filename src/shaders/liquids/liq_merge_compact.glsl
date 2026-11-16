@@ -17,10 +17,20 @@
 // are one signed word widened: the high word is its sign, sign_word; the
 // energy is the scratch's two words).
 //
-// Before it walks the keys an invocation stores, in each entry of its
-// cell, the two solute ids in place of the two claims the scatter left
-// there (first_id, second_id: liquid_readback.glslinc), substance 0's
-// entries too: after this stage the scratch is the twin's, word for word.
+// As it walks the keys an invocation stores, in each entry of its cell,
+// the two solute ids in place of the two claims the scatter left there
+// (first_id, second_id: liquid_readback.glslinc), substance 0's entries
+// too: after this stage the scratch is the twin's, word for word. The two
+// ids are read from the claims' words, so the two stores stand at the end
+// of an entry's turn, behind its slot or its logged key, and the second
+// id's first, which is formed from both claims (ruling R131 of
+// 2026-11-11: a value read from a buffer is not used behind a store to
+// its word; liq_merge_split's header has the rule and what the Vulkan
+// path of this machine makes of a use behind a store). (Until the safety
+// item's part 3, 2026-11-15, the ids were stored at the head of the turn
+// and named behind the stores. That form was right on both drivers of
+// this machine, where a function's result is kept; it is not kept,
+// because the rule does not lean on what a translator keeps.)
 //
 // One invocation per cell. Order-free (exact S1): an invocation reads the
 // particles, which no stage of the readback writes, and reads and writes
@@ -121,21 +131,20 @@ void compact(int c) {
             int at = merge_index(c, sub, kind);
             int first = first_id(at);
             int second = second_id(at, first);
-            merge_solute_a[at] = first;
+            if (sub != 0 && merge_count[at] != 0) {
+                if (n >= k.merge_slots) {
+                    log_key(c, sub, kind, at);
+                } else {
+                    if (second != 0 && (first == 0 || second < first)) {
+                        put_slot(c * k.merge_slots + n, sub, kind, at, second, merge_solute_amt_b[at], first, merge_solute_amt_a[at]);
+                    } else {
+                        put_slot(c * k.merge_slots + n, sub, kind, at, first, merge_solute_amt_a[at], second, merge_solute_amt_b[at]);
+                    }
+                    n++;
+                }
+            }
             merge_solute_b[at] = second;
-            if (sub == 0 || merge_count[at] == 0) {
-                continue;
-            }
-            if (n >= k.merge_slots) {
-                log_key(c, sub, kind, at);
-                continue;
-            }
-            if (second != 0 && (first == 0 || second < first)) {
-                put_slot(c * k.merge_slots + n, sub, kind, at, second, merge_solute_amt_b[at], first, merge_solute_amt_a[at]);
-            } else {
-                put_slot(c * k.merge_slots + n, sub, kind, at, first, merge_solute_amt_a[at], second, merge_solute_amt_b[at]);
-            }
-            n++;
+            merge_solute_a[at] = first;
         }
     }
     for (int rest = n; rest < k.merge_slots; rest++) {

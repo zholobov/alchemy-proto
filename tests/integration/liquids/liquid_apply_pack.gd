@@ -123,16 +123,18 @@ static func umul(a: int, b: int) -> PackedInt64Array:
 static func mul_div_wide(a_hi: int, a_lo: int, b: int, d_hi: int, d_lo: int) -> int:
 	## liq_apply.glsl's mul_div_wide on unsigned words: the low word of
 	## floor(a * b / d), the product three words, the quotient by 96 rounds
-	## of restoring division with a remainder of two words. The carry into
-	## the product's third word and the carry of the remainder's shift are
-	## holds, as in the stage (its comment): no state the CPU's side packs
-	## reaches either, and tests/unit/test_liquid_apply_pack.gd holds each
-	## by a value of its own (apply_pack_wide_quotient).
+	## of restoring division with a remainder of two words. The carry of
+	## the remainder's shift is a hold, as in the stage (its comment): no
+	## state the CPU's side packs reaches it. The carry into the product's
+	## third word was taken for one and is none: a cell at the portion's
+	## bound reaches it (the dense cell: apply_pack_set_energy_past_63_bits
+	## and the fixture's edits_dense). tests/unit/test_liquid_apply_pack.gd
+	## holds each by a value of its own too (apply_pack_wide_quotient).
 	var low := umul(a_lo, b)
 	var high := umul(a_hi, b)
 	var p0 := low[1]
 	var p1 := (high[1] + low[0]) & MASK32
-	# A hold: the carry into the product's third word.
+	# The carry into the product's third word.
 	var p2 := (high[0] + (1 if p1 < low[0] else 0)) & MASK32
 	var r_hi := 0
 	var r_lo := 0
@@ -145,7 +147,7 @@ static func mul_div_wide(a_hi: int, a_lo: int, b: int, d_hi: int, d_lo: int) -> 
 		p1 = ((p1 << 1) | (p0 >> 31)) & MASK32
 		p0 = (p0 << 1) & MASK32
 		q = (q << 1) & MASK32
-		# `carry` is a hold too: the carry of the remainder's shift.
+		# `carry` is a hold: the carry of the remainder's shift.
 		if carry != 0 or r_hi > d_hi or (r_hi == d_hi and r_lo >= d_lo):
 			var borrow := 1 if r_lo < d_lo else 0
 			r_lo = (r_lo - d_lo) & MASK32
@@ -196,12 +198,12 @@ static func matches(s: LiquidState, i: int, substance: int, kind: int) -> bool:
 
 static func leave(s: LiquidState, i: int, amount: int) -> void:
 	## leave: the amount after a remove; at 0 the energy and the solute
-	## amounts are 0 too.
-	set_particle(s, i, W_AMOUNT, amount)
+	## amounts are 0 too; the amount stored last, as the stage stores it.
 	if amount == 0:
 		set_particle(s, i, W_ENERGY, 0)
 		set_particle(s, i, W_SOLUTE_AMT_A, 0)
 		set_particle(s, i, W_SOLUTE_AMT_B, 0)
+	set_particle(s, i, W_AMOUNT, amount)
 
 
 static func remove_edit(s: LiquidState, members: PackedInt32Array, substance: int, kind: int, c: int, d: int) -> void:
@@ -216,8 +218,8 @@ static func remove_edit(s: LiquidState, members: PackedInt32Array, substance: in
 		var amount := s.particle(i, W_AMOUNT)
 		var share := LiquidMath.mul_div_u(amount, c, d)
 		if share > 0:
-			leave(s, i, amount - share)
 			taken += share
+			leave(s, i, amount - share)
 	var remainder := c - taken
 	for i in members:
 		if remainder == 0:
@@ -226,8 +228,8 @@ static func remove_edit(s: LiquidState, members: PackedInt32Array, substance: in
 			continue
 		var amount := s.particle(i, W_AMOUNT)
 		var part := mini(remainder, amount)
-		leave(s, i, amount - part)
 		remainder -= part
+		leave(s, i, amount - part)
 
 
 static func scale_solute_edit(s: LiquidState, members: PackedInt32Array, substance: int, num: int, den: int) -> void:
@@ -335,9 +337,9 @@ static func compact(s: LiquidState) -> void:
 			counts[i / BLOCK] += 1
 	var running := 0
 	for b in range(blocks):
-		var count := counts[b]
-		counts[b] = running
-		running += count
+		var before := running
+		running += counts[b]
+		counts[b] = before
 	if running == s.live:
 		return
 	var moved := PackedInt32Array()
@@ -401,9 +403,9 @@ static func merge_split(s: LiquidState, tick: int, run_seed: int, ascending: boo
 			due[c] = mini(figures[2], LiquidConstants.SPLIT_BELOW - figures[0])
 	var running := 0
 	for c in range(cells):
-		var count := due[c]
-		due[c] = running
-		running += count
+		var before := running
+		running += due[c]
+		due[c] = before
 	var first := s.live
 	var free_slots := s.capacity - first
 	s.live = first + mini(running, free_slots)

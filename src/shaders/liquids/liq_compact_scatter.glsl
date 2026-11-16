@@ -38,7 +38,10 @@
 // where nothing reads them, and two such slots of different blocks could
 // form one index). Part 1 copies the slots under the survivors' count and
 // no other, so the slots past it hold after the compaction what they held
-// before it, and `moved` holds the survivors and nothing past them.
+// before it. And the scatter stores nothing in `moved` past the
+// survivors: what the buffer holds there is what an earlier compaction
+// that kept more left (the first of an apply before its second), words
+// that nothing reads.
 //
 // Order-free (exact S1, P3). A survivor's new index is the count of the
 // survivors before it, which is one index per survivor; part 0 reads the

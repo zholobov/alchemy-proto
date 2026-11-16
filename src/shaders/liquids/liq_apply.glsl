@@ -70,6 +70,34 @@
 // could hold sends a read or a store outside a buffer. mul_div_wide runs
 // 96 rounds whatever its operands.
 //
+// A value read from a buffer is not used behind a store to its word
+// (ruling R131 of 2026-11-11; liq_merge_split's header has the rule and
+// what the Vulkan path of this machine makes of a use behind a store).
+// Every store here is made through set_particle, a call, so no local that
+// holds what was read from a particle's word is named behind a call that
+// stores to that word:
+//   - leave stores the amount last. The amount it is handed is formed
+//     from the amount its caller read, and the test of a dead particle
+//     stands before the store (the energy and the two solute amounts it
+//     zeroes are other words);
+//   - remove_edit adds a share to `taken`, and takes a part off
+//     `remainder`, before it calls leave: the share and the part are
+//     formed from the amount read. `taken` and `remainder` are carried
+//     from particle to particle: sums of shares and parts, each formed
+//     before its particle's store, which name no word to read again;
+//   - scale_solute_edit and add_to_slot read each word in the statement
+//     that stores to it. add_solute_edit's and set_energy_edit's shares
+//     are formed from amounts and the substance table, which neither
+//     edit stores, and their sums (the totals, `given`) are carried.
+//     set_energy_edit's last statement reads the lowest particle's
+//     energy again behind the walk's stores: it means the share the walk
+//     stored there, to which the twin adds the remainder.
+// (Until the safety item's part 3, 2026-11-15, leave tested its amount
+// behind the store and remove_edit summed behind the call. Both forms
+// were right on both drivers of this machine, where a parameter, a
+// function's result and a value used twice are kept; they are not kept,
+// because the rule does not lean on what a translator keeps.)
+//
 // The boundary does not sleep: the stage asks the fault alone (halted).
 
 layout(local_size_x = 64, local_size_y = 1, local_size_z = 1) in;
@@ -113,21 +141,31 @@ layout(set = 0, binding = 8, std430) restrict readonly buffer Edits { int edits[
 // wrapped words read (the carry test of udivmod64_32); the wrapped
 // difference is exact because the true difference is under d. The caller
 // keeps d above 0 and the quotient under 2^32, as the twin's stores
-// assert. Two of its lines are holds that no state the CPU's side packs
-// reaches (plan Task 21b's fix round 1, the tests review's Minor 2), kept
-// so that the function is the quotient for any operands; the form's unit
-// test (apply_pack_wide_quotient) holds each by a value of its own, and no
-// parity can:
+// assert. Two of its lines are carries, which plan Task 21b's fix round 1
+// (the tests review's Minor 2) took for holds that no state the CPU's
+// side packs reaches; one is none:
 //   - the carry into the product's third word. An add's first operand is
-//     one word (a_hi is 0, so the sum that could carry adds to 0), and an
-//     energy's product with a fine mass is one the twin forms in 64 signed
-//     bits (LiqApply: a cell's energy under 2^33 by a fine mass under
-//     2^30), so the product is under 2^63 and its third word is 0;
-//   - the carry of the remainder's shift. It arises when the remainder's
-//     top bit is set before a shift, which wants a divisor above 2^63; the
-//     divisors are a cell's sum of amounts and its sum of fine masses,
-//     which the twin holds in 64 signed bits: under 2^47 with every
-//     particle of the sandbox's pool in one cell.
+//     one word (a_hi is 0, so the sum that could carry adds to 0). An
+//     energy's product with a fine mass was taken to stay under 2^63, the
+//     twin forming it in 64 signed bits; that premise is withdrawn (the
+//     safety item's part 1, rulings R65 and R135 of 2026-11-12): a cell
+//     at the portion's bound holds an energy whose product with a
+//     particle's fine mass passes 63 bits, and the twin's share there is
+//     a wide quotient (FixedMath.mul_div_wide). In the dense cell's cases
+//     of the apply parity (LiquidApplyStates' edits_dense and
+//     apply_dense, the safety item's part 3) the energies from
+//     20_971_500_000 on are two words, the product's third word is in
+//     use and the sum that forms the second word carries into it: the
+//     parity reaches this line on both drivers, and without the carry
+//     the shares are not the twin's;
+//   - the carry of the remainder's shift, which is a hold, kept so that
+//     the function is the quotient for any operands. It arises when the
+//     remainder's top bit is set before a shift, which wants a divisor
+//     above 2^63; the divisors are a cell's sum of amounts and its sum of
+//     fine masses, which the twin holds in 64 signed bits: under 2^47
+//     with every particle of the sandbox's pool in one cell. No parity
+//     can reach it; the form's unit test (apply_pack_wide_quotient) holds
+//     it by a value of its own, as it holds the first.
 uint mul_div_wide(uint a_hi, uint a_lo, uint b, uint d_hi, uint d_lo) {
     uint p0;
     uint up;
@@ -136,7 +174,7 @@ uint mul_div_wide(uint a_hi, uint a_lo, uint b, uint d_hi, uint d_lo) {
     uint p2;
     umulExtended(a_hi, b, p2, p1);
     p1 = p1 + up;
-    // A hold (the comment above): the carry into the third word.
+    // The carry into the third word (the comment above).
     p2 = p2 + ((p1 < up) ? 1u : 0u);
     uint r_hi = 0u;
     uint r_lo = 0u;
@@ -149,7 +187,8 @@ uint mul_div_wide(uint a_hi, uint a_lo, uint b, uint d_hi, uint d_lo) {
         p1 = (p1 << 1) | (p0 >> 31);
         p0 = p0 << 1;
         q = q << 1;
-        // `carry` is a hold too: the carry of the remainder's shift.
+        // `carry` is a hold (the comment above): the carry of the
+        // remainder's shift.
         if (carry != 0u || r_hi > d_hi || (r_hi == d_hi && r_lo >= d_lo)) {
             uint borrow = (r_lo < d_lo) ? 1u : 0u;
             r_lo = r_lo - d_lo;
@@ -168,18 +207,22 @@ bool matches(int i, int substance, int kind) {
 }
 
 // LiqApply._leave: particle i's amount after a remove; at 0 it is dead and
-// its energy and solute amounts are 0 too.
+// its energy and solute amounts are 0 too. The amount is stored last: it
+// is formed from the amount the caller read, and no statement behind the
+// store names it (the header's rule of a value read from a buffer).
 void leave(int i, int amount) {
-    set_particle(i, W_AMOUNT, amount);
     if (amount == 0) {
         set_particle(i, W_ENERGY, 0);
         set_particle(i, W_SOLUTE_AMT_A, 0);
         set_particle(i, W_SOLUTE_AMT_B, 0);
     }
+    set_particle(i, W_AMOUNT, amount);
 }
 
 // LiqApply._remove on the run of n entries from `first`: the shares, then
-// the remainder in index order.
+// the remainder in index order. A share is added, and a part taken off
+// the remainder, before leave stores the amount each was formed from (the
+// header's rule of a value read from a buffer).
 void remove_edit(int first, int n, int substance, int kind, int c, int d) {
     if (c == 0) {
         return;
@@ -196,8 +239,8 @@ void remove_edit(int first, int n, int substance, int kind, int c, int d) {
         int amount = particles[i * PARTICLE_WORDS + W_AMOUNT];
         int share = int(mul_div_u(uint(amount), uint(c), uint(d)));
         if (share > 0) {
-            leave(i, amount - share);
             taken += share;
+            leave(i, amount - share);
         }
     }
     int remainder = c - taken;
@@ -211,8 +254,8 @@ void remove_edit(int first, int n, int substance, int kind, int c, int d) {
         }
         int amount = particles[i * PARTICLE_WORDS + W_AMOUNT];
         int part = min(remainder, amount);
-        leave(i, amount - part);
         remainder -= part;
+        leave(i, amount - part);
     }
 }
 
