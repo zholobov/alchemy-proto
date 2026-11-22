@@ -1,0 +1,70 @@
+class_name TestTickMessageFilter
+extends RefCounted
+## Unit tests for the sandbox's filter of the tick's messages (plan Task
+## 23): a line that repeats but for its figures is logged once and then at
+## most once every REPEAT_MS = 5000 ms; "tick N did not run: ..." is
+## logged once, followed once by the stopped line. The times are given.
+
+const H := preload("res://tests/unit/cell_test_helpers.gd")
+
+
+static func run_tests() -> Array:
+	return [
+		_test_message_filter_repeats(),
+		_test_message_filter_stopped(),
+	]
+
+
+static func _test_message_filter_repeats() -> Dictionary:
+	## shape_of puts "#" for each run of digits: "tick 12: 3 portion
+	## overflows" -> "tick #: # portion overflows". At 0 ms "tick 3: 2
+	## portion overflows" is logged; at 100 "tick 4: 5 portion overflows"
+	## (its shape) is not; at 200 a line of another shape is; at 4_999 the
+	## first shape is not (4_999 ms since it was logged); at 5_000 it is
+	## (5_000 >= REPEAT_MS), and at 9_999 not again (4_999 since). Two
+	## lines in one call are judged in turn: the second of one shape is
+	## dropped. Break: key the lines by their text, or restart the window
+	## at a dropped line.
+	var f := TickMessageFilter.new()
+	var shape := TickMessageFilter.shape_of("tick 12: 3 portion overflows")
+	var got := [
+		f.lines_of(PackedStringArray(["tick 3: 2 portion overflows"]), 0),
+		f.lines_of(PackedStringArray(["tick 4: 5 portion overflows"]), 100),
+		f.lines_of(PackedStringArray(["tick 5: 1 spawn requests and no solver to take them"]), 200),
+		f.lines_of(PackedStringArray(["tick 9: 2 portion overflows"]), 4_999),
+		f.lines_of(PackedStringArray(["tick 60: 7 portion overflows", "tick 60: 8 portion overflows"]), 5_000),
+		f.lines_of(PackedStringArray(["tick 99: 1 portion overflows"]), 9_999),
+	]
+	var want := [
+		PackedStringArray(["tick 3: 2 portion overflows"]), PackedStringArray(),
+		PackedStringArray(["tick 5: 1 spawn requests and no solver to take them"]), PackedStringArray(),
+		PackedStringArray(["tick 60: 7 portion overflows"]), PackedStringArray(),
+	]
+	var ok := shape == "tick #: # portion overflows" and got == want and not f.stopped
+	var msg := "expected shape \"tick #: # portion overflows\", lines %s, not stopped; got \"%s\", %s, stopped %s" % [
+		str(want), shape, str(got), str(f.stopped)]
+	return H.result("message_filter_repeats", ok, msg)
+
+
+static func _test_message_filter_stopped() -> Dictionary:
+	## The first "tick 7 did not run: the solver is lost: ..." is logged
+	## with STOPPED_LINE behind it, "liquids stopped: press R to reset",
+	## and stopped turns true; the same line at the next tick, and at
+	## 60_000 ms (past any window), is not logged again; a line of another
+	## shape is still judged by the window (logged at 61_000). Break:
+	## window the line instead of saying it once.
+	var f := TickMessageFilter.new()
+	var line := "tick 7 did not run: the solver is lost: a read failed"
+	var got := [
+		f.lines_of(PackedStringArray([line]), 1_000),
+		f.lines_of(PackedStringArray([line]), 1_100),
+		f.lines_of(PackedStringArray([line]), 60_000),
+		f.lines_of(PackedStringArray(["tick 7: 1 portion overflows"]), 61_000),
+	]
+	var want := [
+		PackedStringArray([line, "liquids stopped: press R to reset"]), PackedStringArray(), PackedStringArray(),
+		PackedStringArray(["tick 7: 1 portion overflows"]),
+	]
+	var ok := got == want and f.stopped and TickMessageFilter.STOPPED_LINE == "liquids stopped: press R to reset"
+	var msg := "expected %s and stopped; got %s, stopped %s" % [str(want), str(got), str(f.stopped)]
+	return H.result("message_filter_stopped", ok, msg)

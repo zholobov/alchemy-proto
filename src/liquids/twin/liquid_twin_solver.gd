@@ -90,7 +90,12 @@ extends LiquidSolver
 ## readback
 ## and marks the solver awake (the changed flag is not state: a loaded
 ## solver runs its next substep, which maps a resting state to itself,
-## P5). layer_bytes is Task 23's.
+## P5). layer_bytes (plan Task 23a, ruling R167) is LiquidLayer.bytes_of
+## over a merge of the state as it stands (LiqMerge.run, the readback's
+## own stage, so the layer is the one encode gives on the readback the
+## next boundary would take): it counts no readback, holds nothing and
+## changes no word the hash, the save or a readback reads (the merge
+## writes only its scratch, which every merge zeroes at its start).
 ## state_hash (P7): FNV-1a 64 from FixedMath.FNV_OFFSET over the particle
 ## buffer's live * PARTICLE_WORDS words in index order, then p cell by
 ## cell, then the spigot's on (0 or 1), x_q, y_q, vel_x_q, vel_y_q,
@@ -356,6 +361,14 @@ func substeps_skipped() -> int:
 
 func readbacks_run() -> int:
 	return _readbacks_run
+
+
+func layer_bytes() -> PackedByteArray:
+	## The liquid layer described above; empty, with its error, from a
+	## twin that was not set up.
+	if _not_set_up("layer_bytes"):
+		return PackedByteArray()
+	return LiquidLayer.bytes_of(LiqMerge.run(state))
 
 
 func _not_set_up(method: String) -> bool:

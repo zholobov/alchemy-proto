@@ -16,6 +16,7 @@ static func run_tests() -> Array:
 		_test_pressure_line(),
 		_test_dissolved_suffix(),
 		_test_pinned_cell(),
+		_test_inspector_liquid_lines(),
 	]
 
 
@@ -167,3 +168,59 @@ static func _test_pinned_cell() -> Dictionary:
 		+ "then -1; got %d, %d with \"%s\", \"%s\", %d") % [
 			w.idx(1, 2), initial, kept, _one_line(shown), _one_line(shown_pinned), cleared]
 	return H.result("inspector_pinned_cell", ok, msg)
+
+
+static func _test_inspector_liquid_lines() -> Dictionary:
+	## For a cell with liquid portions, the bridge's readback adds "liquid v
+	## (vel_x, vel_y) particles n": the cell's velocity words as they are
+	## (POS_ONE per tick) and the sum of its slots' counts, and under it the
+	## readback's live, with the spawn entries waiting in the bridge when
+	## there are any. A 4x4 world: cell (1, 2) = 9 holds water ONE / 2 as
+	## liquid; the readback's slots of cell 9 are water 6 particles and a
+	## steam bubble of 1, vel (-1234, 5678), live 7: "liquid v (-1234, 5678)
+	## particles 7" and "live 7", or "live 7  waiting 3" with 3 waiting.
+	## Cell (2, 2) = 10 holds only sand: no liquid line, readback or not;
+	## cell 9 without a readback: none either. Break: read the counts of
+	## another cell, or print the waiting count when it is 0.
+	var w := CellWorld.new(4, 4)
+	var p := H.make_props()
+	var c := w.idx(1, 2)
+	var dry := w.idx(2, 2)
+	w.add_portion(c, H.WATER, ONE / 2, CellWorld.OWNER_LIQUID)
+	w.add_portion(dry, H.SAND, ONE / 2, CellWorld.OWNER_POWDER)
+	var rb := BridgeReadback.new()
+	rb.width = 4
+	rb.height = 4
+	var n := 16 * BridgeReadback.SLOTS
+	rb.slot_substance.resize(n)
+	rb.slot_kind.resize(n)
+	rb.slot_count.resize(n)
+	rb.slot_amount.resize(n)
+	rb.vel_x.resize(16)
+	rb.vel_y.resize(16)
+	var at := c * BridgeReadback.SLOTS
+	rb.slot_substance[at] = H.WATER
+	rb.slot_kind[at] = LiquidConstants.KIND_LIQUID
+	rb.slot_count[at] = 6
+	rb.slot_amount[at] = 786_432
+	rb.slot_substance[at + 1] = H.STEAM
+	rb.slot_kind[at + 1] = LiquidConstants.KIND_GAS
+	rb.slot_count[at + 1] = 1
+	rb.slot_amount[at + 1] = 131_072
+	rb.slot_count[dry * BridgeReadback.SLOTS] = 9
+	rb.vel_x[c] = -1234
+	rb.vel_y[c] = 5678
+	rb.live = 7
+	var s := H.all_active(w)
+	var wet := CellInspector.describe(w, p, s, c, rb, 0)
+	var wet_waiting := CellInspector.describe(w, p, s, c, rb, 3)
+	var dry_text := CellInspector.describe(w, p, s, dry, rb, 3)
+	var bare := CellInspector.describe(w, p, s, c)
+	var ok := (wet.contains("\nliquid v (-1234, 5678) particles 7\nlive 7") and not wet.contains("waiting")
+		and wet_waiting.contains("\nliquid v (-1234, 5678) particles 7\nlive 7  waiting 3")
+		and not dry_text.contains("liquid v") and not dry_text.contains("live ")
+		and not bare.contains("liquid v") and bare.contains("Water 0.50 liquid"))
+	var msg := ("expected \"liquid v (-1234, 5678) particles 7\" then \"live 7\" (\"live 7  waiting 3\" with 3 "
+		+ "waiting), no liquid line for the sand cell nor without a readback; got \"%s\", \"%s\", \"%s\", \"%s\"") % [
+		_one_line(wet), _one_line(wet_waiting), _one_line(dry_text), _one_line(bare)]
+	return H.result("inspector_liquid_lines", ok, msg)

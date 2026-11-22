@@ -32,3 +32,29 @@ The list of 2026-10-18 was run on the float build up to item 6, where the FPS co
 16. **Game log (F2).** Only the cyan help line, yellow `burner on` / `burner off` / `reset`. Any orange line is a bug: `portion overflows`, `spawn requests`, or `input events for a tick already run`.
 17. **Reset (R).** The vessel empties, the burner turns off, the log says `reset`. A pinned cell stays pinned by design; the panel shows the new empty world.
 18. **Edges.** Sand painted in the open sky beside the vessel above the rim falls and rests on the wall top at row 12 instead of vanishing; sand painted inside the sky over the bowl falls in. Painting outside the grid or on the side column does nothing.
+
+## Liquids (2026-11)
+
+Run: `godot --path . src/cells/cells_sandbox.tscn` on `feature/liquids` at the commit `feat(sandbox): spigot, liquid layer and inspector lines` or later, on a machine with a GPU (Metal on this Mac). The liquid solver runs on the GPU; on a machine without one the log says `no GPU: liquids off` and everything below is absent.
+
+19. **Keys.** The cyan help line names them all: B burner, H heat, P pin, R reset, W spigot (aimed with the mouse), M next liquid, L held with the left drag paints the chosen liquid, left drag alone sand, right drag steam, F2 log, F3 perf. Under it a cyan `display refresh rate ... Hz` line and a yellow `liquid: Water`. M steps the liquid in id order, Water, Hot Water, Mercury, Oil, Acid, then Water again, and the log names each (`liquid: Mercury`). The choice serves both the spigot and the L paint.
+20. **Spigot on and off.** W: `spigot on`. A stream leaves the rim's centre, cell (48, 12), toward the pointer at four cells a tick, a cell of liquid a tick. Moving the pointer swings the stream. W again: `spigot off` and the stream stops at once. Pressing M while it pours changes the liquid from the next tick.
+21. **The pour calming.** Pour water for a few seconds, then switch the spigot off: the pool should slosh, then calm, and its chunks should go to `chunk asleep` in the inspector. `tick total` should drop back toward the idle figure.
+22. **Water on mercury.** M to Mercury. Pour, or hold L and left-drag on the bowl's floor, to lay a layer of mercury (silver-grey). M to Water (three presses from Mercury), then pour water onto it. The water should stay on top of the mercury. Hover the interface: the portions read `Mercury ... liquid` below and `Water ... liquid` above.
+23. **Steam bubbled under a pool.** Right-drag steam on the floor under a standing water pool. The bubbles should rise through the water and leave as gas at the surface, where the gas tint fades as in item 7.
+24. **A sand pile washed by a stream.** Pour a sand pile on the floor, then aim the water stream at it. The stream should flow around and over the pile and wash grains away (erosion), and the pile should not stand in the air.
+25. **The inspector's liquid lines.** Hover a cell holding liquid. Under the portions: `liquid v (vx, vy) particles n`, the cell's velocity in raw quanta (65_536 is a cell a tick) and its particle count. Under that, `live n`, the solver's particle count. When the particle pool nears its bound it reads `live n  waiting m`, with m the spawn entries waiting for room. A dry cell shows neither line.
+26. **Perf lines (F3).** Beside `tick heat`, `tick powder`, `tick gas`, `tick total` and `render`, three new lines: `tick bridge` (the readback, the build and the apply, ms), `tick handoffs` (ms) and `solver frame` (the frame's call that submits two substeps to the GPU, ms). Note for me `tick total` and `tick bridge` while a pour falls, and again at rest.
+27. **The log while liquid moves (F2).** An orange line that repeats tick after tick is shown once, then at most once every five seconds. If a line `tick N did not run: ...` appears, it is followed once by `liquids stopped: press R to reset`: the world then stands still until R. Report that line's text in full; it should not happen.
+
+**Known and not yet mended: expect these.**
+- Poured pools of two liquids do not come to rest.
+- A layered pool rests when painted in place.
+- Liquid can be thrown at the speed cap when a bubble becomes a mixed cell's medium.
+- A fast stream loses water over the rim.
+- While liquid moves a tick takes about 107 ms, so the picture runs at roughly nine frames a second and in slow motion, and it is smooth again at rest (the build's first driven run measured 83 ms in one tick, of which the gas pass took 50).
+- Liquid is drawn at the tick's rate, so it moves in steps of a tenth of a second.
+- A spigot aimed slowly is cut by its own tail in the nozzle's cell.
+- Liquids are unproven on Windows and Linux graphics cards.
+- A thin spray of under a quarter of a cell draws nothing, so a stream can look broken where it thins. The inspector still lists the liquid in those cells.
+- Liquid in a cell that also holds settled powder draws as the powder, so water soaking a sand pile is hidden by the sand.

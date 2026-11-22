@@ -2,9 +2,16 @@ class_name CellRenderer
 extends TextureRect
 ## Draws the integer cell world through one composition shader (spec 11.1).
 ## The cell layer and temperature textures are rewritten per tick; the
-## liquid and body layers are empty until plans 2 and 3 fill them. The
-## display boundary: amounts are compared as quanta and the temperature
-## texture is the one place the world's integers become float32 degrees.
+## body layer is empty until plan 3 fills it. The liquid layer
+## (LiquidLayer's RGBA8 a cell: R the dominant substance, G the fill, B
+## the dominant gas or sediment, A the particle count) is written by
+## update_liquid, which the sandbox calls once a tick, after run_tick,
+## with the layer encoded from the bridge's readback (plan Task 23a,
+## ruling R167): liquid is therefore drawn at the tick's rate, 10 Hz, and
+## moves in steps of a tick between frames; the per-frame layer from the
+## device is plan Task 23b's. The display boundary: amounts are compared
+## as quanta and the temperature texture is the one place the world's
+## integers become float32 degrees.
 
 const SHADER := preload("res://src/cells/cell_compose.gdshader")
 ## Powder amount (FRAC) from which a cell draws as solid, a quarter of a
@@ -44,8 +51,11 @@ var _cell_img: Image
 var _cell_tex: ImageTexture
 var _temp_img: Image
 var _temp_tex: ImageTexture
-## Empty until plan 2 supplies the liquid layer.
+## The liquid layer's texture, its image and its staging bytes: zeros
+## (no liquid) from setup until update_liquid writes a layer.
 var _liquid_tex: ImageTexture
+var _liquid_bytes := PackedByteArray()
+var _liquid_img: Image
 ## Empty until plan 3 writes the body ids.
 var _body_img: Image
 var _body_tex: ImageTexture
@@ -69,9 +79,10 @@ func setup(world: CellWorld, props: CellProps) -> void:
 	_cell_tex = ImageTexture.create_from_image(_cell_img)
 	_temp_img = Image.create_from_data(_w, _h, false, Image.FORMAT_RF, _temperature_bytes(world))
 	_temp_tex = ImageTexture.create_from_image(_temp_img)
-	var empty_rgba := PackedByteArray()
-	empty_rgba.resize(_w * _h * 4)
-	_liquid_tex = ImageTexture.create_from_image(Image.create_from_data(_w, _h, false, Image.FORMAT_RGBA8, empty_rgba))
+	_liquid_bytes = PackedByteArray()
+	_liquid_bytes.resize(_w * _h * 4)
+	_liquid_img = Image.create_from_data(_w, _h, false, Image.FORMAT_RGBA8, _liquid_bytes)
+	_liquid_tex = ImageTexture.create_from_image(_liquid_img)
 	var empty_r := PackedByteArray()
 	empty_r.resize(_w * _h)
 	_body_img = Image.create_from_data(_w, _h, false, Image.FORMAT_R8, empty_r)
@@ -99,6 +110,18 @@ func update_cells(world: CellWorld) -> void:
 	_cell_tex.update(_cell_img)
 	_temp_img.set_data(_w, _h, false, Image.FORMAT_RF, _temperature_bytes(world))
 	_temp_tex.update(_temp_img)
+
+
+func update_liquid(bytes: PackedByteArray) -> void:
+	## Rewrites the liquid texture from a layer of width * height * 4
+	## bytes (LiquidLayer.encode's); a layer of another size is an error
+	## and changes nothing. Called once per tick (the class header).
+	if bytes.size() != _w * _h * 4:
+		push_error("CellRenderer.update_liquid: %d bytes for a %d by %d grid" % [bytes.size(), _w, _h])
+		return
+	_liquid_bytes = bytes.duplicate()
+	_liquid_img.set_data(_w, _h, false, Image.FORMAT_RGBA8, _liquid_bytes)
+	_liquid_tex.update(_liquid_img)
 
 
 func _temperature_bytes(world: CellWorld) -> PackedByteArray:

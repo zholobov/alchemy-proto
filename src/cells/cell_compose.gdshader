@@ -11,7 +11,7 @@ const float HEAT_T0 = 20.0;
 const float HEAT_SPAN = 200.0;
 
 uniform sampler2D cell_tex : filter_nearest, repeat_disable;    // R solid id, G flags, B gas id, A gas quantity
-uniform sampler2D liquid_tex : filter_nearest, repeat_disable;  // R substance id, G density, B kind (plan 2)
+uniform sampler2D liquid_tex : filter_nearest, repeat_disable;  // R dominant id, G fill, B gas or sediment id, A particles (LiquidLayer)
 uniform sampler2D body_tex : filter_nearest, repeat_disable;    // R substance id (plan 3)
 uniform sampler2D palette_tex : filter_nearest, repeat_disable; // 256 x 2: full tone, partial tone
 uniform sampler2D temp_tex : filter_nearest, repeat_disable;    // R temperature

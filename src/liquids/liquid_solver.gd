@@ -159,6 +159,8 @@ func readbacks_run() -> int:
 
 
 func layer_bytes() -> PackedByteArray:
-	## The liquid layer of design 7.6 for the renderer (plan Task 23).
+	## The liquid layer of design 7.6 for the renderer (plan Task 23:
+	## LiquidLayer's bytes; the twin's since 23a, the GPU solver's is
+	## 23b's).
 	push_error("LiquidSolver.layer_bytes: not implemented")
 	return PackedByteArray()

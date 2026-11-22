@@ -17,6 +17,7 @@ static func run_tests() -> Array:
 		_test_encode_thresholds(),
 		_test_palette_tone(),
 		_test_setup_and_overlay(),
+		_test_update_liquid(),
 	]
 
 
@@ -209,3 +210,34 @@ static func _test_setup_and_overlay() -> Dictionary:
 			H.SAND, str(expected_temp[0]), str(sized), str(bound), str(overlay_default), str(overlay_on), before, after,
 			str(empty_temp), str(sand_temp), str(scale_ok)]
 	return H.result("renderer_setup_and_overlay", ok, msg)
+
+
+static func _test_update_liquid() -> Dictionary:
+	## update_liquid takes the liquid layer (LiquidLayer's RGBA8 a cell) into
+	## the staging bytes and the image of the texture the shader samples as
+	## liquid_tex: a 4x2 world, 32 bytes of which cell 5 reads [4, 191, 5,
+	## 7]; before any call the layer is 32 zero bytes. The staging array is
+	## read directly: the headless runner has no rendering device. Break:
+	## leave the texture's image unwritten.
+	var w := CellWorld.new(4, 2)
+	var p := H.make_props()
+	var r := CellRenderer.new()
+	r.setup(w, p)
+	var zero := PackedByteArray()
+	zero.resize(32)
+	var before: PackedByteArray = r._liquid_bytes.duplicate()
+	var bytes := zero.duplicate()
+	bytes[20] = 4
+	bytes[21] = 191
+	bytes[22] = 5
+	bytes[23] = 7
+	r.update_liquid(bytes)
+	var mat := r.material as ShaderMaterial
+	var bound: bool = mat != null and mat.get_shader_parameter("liquid_tex") == r._liquid_tex
+	var image_bytes: PackedByteArray = r._liquid_img.get_data() if r._liquid_img != null else PackedByteArray()
+	var staged: PackedByteArray = r._liquid_bytes
+	r.free()
+	var ok := before == zero and staged == bytes and image_bytes == bytes and bound
+	var msg := "expected 32 zero bytes, then the layer in the staging bytes and the image, liquid_tex bound; got %s, %s, %s, bound %s" % [
+		str(before), str(staged), str(image_bytes), str(bound)]
+	return H.result("renderer_update_liquid", ok, msg)

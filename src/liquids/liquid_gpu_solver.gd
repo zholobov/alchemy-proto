@@ -343,8 +343,9 @@ extends LiquidSolver
 ## holds and wakes the solver then (design 6.4, 6.8: the twin's rule; the
 ## same mask again writes nothing and wakes nothing). The solver keeps a
 ## copy of the mask it uploaded, so the comparison reads nothing back.
-## layer_bytes is not built: with a device it is the base class's error,
-## never a silent default.
+## layer_bytes is not built (plan Task 23b, ruling R167: the sandbox of
+## 23a draws the layer from the bridge's readback and does not call it):
+## with a device it is the base class's error, never a silent default.
 ##
 ## cleanup frees the frame: the stages' uniform sets, pipelines and
 ## shaders, every buffer and the device; a solver deleted without it
@@ -1196,7 +1197,7 @@ func readbacks_slow() -> int:
 
 
 func layer_bytes() -> PackedByteArray:
-	## Not built (plan Task 23): the base's error with a device, empty
+	## Not built (plan Task 23b): the base's error with a device, empty
 	## without one.
 	if not _frame.available():
 		return PackedByteArray()
