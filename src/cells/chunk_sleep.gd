@@ -19,6 +19,15 @@ var changed := PackedInt32Array()
 var active := PackedInt32Array()
 ## 1 where the heat pass must visit. The heat pass owns it; mark_all() sets it.
 var heat_active := PackedInt32Array()
+## How many ticks the sleeper has begun: begin_tick() counts itself. The
+## flags hold the marks of one tick (changed) and of the tick before it
+## (active), so a reader that leans on them to know that nothing was
+## written since it last looked must have looked one tick ago, and knows
+## that by this count (the liquid bridge's build: a tick run with no
+## solver attached steps the sleeper and calls no bridge; liquids plan
+## Task 22b, ruling R164). Not state: nothing hashes or saves it, and a
+## loaded tick has a new sleeper.
+var ticks := 0
 
 ## World width in cells, for chunk_of.
 var _width: int
@@ -60,7 +69,7 @@ func mark_all() -> void:
 
 
 func begin_tick() -> void:
-	## Computes active from changed and clears changed.
+	## Computes active from changed, clears changed and counts the tick.
 	for c in range(chunk_count):
 		var cx := c % chunks_x
 		var cy := c / chunks_x
@@ -75,6 +84,7 @@ func begin_tick() -> void:
 					a = 1
 		active[c] = a
 	changed.fill(0)
+	ticks += 1
 
 
 func is_active(cell: int) -> bool:

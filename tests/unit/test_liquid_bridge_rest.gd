@@ -33,7 +33,9 @@ extends RefCounted
 ## bits of `denied` (1 the readback is another object, 2 it brings a flow
 ## or a row is carried, 4 the last build said something, 8 the last apply
 ## stirred the solver, 16 a chunk that holds liquid is awake or one beside
-## it is marked), 0 when the build was not made. A scene pins the fast
+## it is marked, 32 the sleeper is another than the last build's or has
+## not begun one tick since), 0 when the build was not made. A scene pins
+## the fast
 ## run's row of those figures, one a tick, with its counts of builds run
 ## and builds not made; the built run reads the same row and makes every
 ## build. The rows are pinned by replay; what each stands for is said in
@@ -42,6 +44,16 @@ extends RefCounted
 ## and the build that is then made differs from none: the mutant that
 ## drops the clause makes the fast run rest there and the differential
 ## red (the task's mutation log has each).
+##
+## What a build does before it reads the merge (the waiting spawn entries
+## handed again, the line of an apply that ran not at all) is held at a
+## tick whose build is not made by two scenes on the stub, since a solver
+## of production wakes on an apply that hands it spawns and builds its
+## readback anew (fix round 1, 2026-11-22: the tests review's Important
+## 1). The same round's clause 6 has its scenes in ticks run with no
+## solver attached, and a merge slot of no amount, which the build now
+## says at every tick and the bridge as it was did not, has a scene in
+## which the was run is held to differ in its messages alone.
 ##
 ## Every scene is small (the twin's cost is the suite's): the golden
 ## scene and three of the scenario suite's on the 16x12 cauldron, ring
@@ -74,6 +86,7 @@ const BRINGS := 2
 const SAID := 4
 const STIRRED := 8
 const AWAKE := 16
+const GAP := 32
 ## The line a lost solver says of itself (TestLiquidLost.LOST_LINE's).
 const LOST_LINE := "the solver is lost: in readback, the read of 15200 words of `readback` brought 0 in its word 9 where 37 was chosen for this read (zeros: the device did not complete the read)"
 const REFUSED_LINE := "the solver is not set up: its substance table was refused: Void (id 9): density_q 0 is not above 0 (a particle's buoyancy divides by it)"
@@ -91,14 +104,21 @@ static func run_tests() -> Array:
 		_test_refused_portion_is_built_at_every_tick(),
 		_test_carried_portion_is_built_until_it_enters(),
 		_test_fifth_substance_three_ways(),
+		_test_slot_of_no_amount_is_said_at_every_tick(),
 		_test_sky_slot_three_ways(),
 		_test_entries_waiting_for_the_pool(),
+		_test_waiting_entries_are_handed_again_at_a_tick_of_no_build(),
+		_test_lost_spawns_are_said_at_a_tick_of_no_build(),
 		_test_gas_painted_into_a_resting_cell(),
 		_test_painted_air_is_answered_in_the_tick_of_no_build(),
 		_test_burner_under_a_resting_pool(),
 		_test_load_in_the_middle(),
 		_test_load_into_a_bridge_that_built(),
 		_test_tick_that_does_not_run_stands_still(),
+		_test_ticks_without_a_solver_force_a_build(),
+		_test_mask_is_formed_whole_behind_ticks_without_a_solver(),
+		_test_another_sleeper_forces_a_build(),
+		_test_rests_is_asked_of_the_builds_sleeper_in_its_tick(),
 		_test_halted_apply_and_a_load_behind_it(),
 		_test_far_activity_leaves_the_pool_at_rest(),
 		_test_activity_beside_the_pool_builds(),
@@ -114,6 +134,8 @@ static func run_tests() -> Array:
 		_test_readback_slots_are_taken_from_the_first(),
 		_test_spawn_expansion_from_a_place(),
 		_test_carried_rows_in_cell_order(),
+		_test_direct_paths_write_the_worlds_own_words(),
+		_test_premises_of_the_walks_are_asserted(),
 	]
 
 
@@ -494,17 +516,17 @@ const UNEVEN_HELD := 38
 ## readbacks; the two cells with no free slot, (3, 9) and (12, 5); the
 ## floor wall cell the readbacks name, (8, 15); the cell named by an
 ## overflow entry alone, (10, 10), and the cell whose water stands in two
-## slots, (5, 10); the sky cell that holds no air, (5, 0), and the open
-## cell that holds none and is laid a slot of no amount, (9, 10); the two
-## floor cells of settled sand, (5, 14) and (6, 14), and the fast cells
-## beside them, (4, 14) and (7, 14).
+## slots, (5, 10); the sky cell that holds no air, (5, 0); the two floor
+## cells of settled sand, (5, 14) and (6, 14), and the fast cells beside
+## them, (4, 14) and (7, 14). The crowd lays no slot of no amount: no
+## merge holds one, and the build says one at every tick, which the
+## bridge as it was did not (slot_of_no_amount_is_said_at_every_tick).
 const CROWD_SEEDS: Array[int] = [20_261_115, 7, 424_242]
 const CROWD_FULL: Array[int] = [9 * 16 + 3, 5 * 16 + 12]
 const CROWD_WALL := 15 * 16 + 8
 const CROWD_LONE := 10 * 16 + 10
 const CROWD_TWICE := 10 * 16 + 5
 const CROWD_SKY := 5
-const CROWD_NIL := 10 * 16 + 9
 const CROWD_SAND: Array[int] = [14 * 16 + 5, 14 * 16 + 6]
 const CROWD_FAST: Array[int] = [14 * 16 + 4, 14 * 16 + 7]
 ## What the crowd's run must have met, by name (the test says each).
@@ -544,10 +566,7 @@ static func _crowd_readback(w: CellWorld, p: CellProps, seed_word: int, turn: in
 	## quarter of one, which the world keeps as one portion (neither is a
 	## merge's form, and the build as it was took both); the sky cell
 	## CROWD_SKY, which the room holds empty, is laid water (a cell with
-	## no portion that is no open cell: its water leaves by the sky);
-	## CROWD_NIL, an open cell the room holds empty, is laid a slot of
-	## water of amount 0 at an energy of 7 (no merge's form: the build as
-	## it was added the energy and dropped the empty portion); the
+	## no portion that is no open cell: its water leaves by the sky); the
 	## cells beside the settled sand (CROWD_FAST) are laid water over
 	## half a cell at 90_000 across, above the sand's critical speed of
 	## 64_210.
@@ -597,11 +616,6 @@ static func _crowd_readback(w: CellWorld, p: CellProps, seed_word: int, turn: in
 		elif cell == CROWD_SKY:
 			_lay(w, p, r, cell, H.WATER, KIND_LIQUID, a, warm)
 			escapes = false
-		elif cell == CROWD_NIL:
-			_lay(w, p, r, cell, H.WATER, KIND_LIQUID, 1)
-			r.slot_amount[cell * LiquidConstants.MERGE_SLOTS] = 0
-			r.slot_energy[cell * LiquidConstants.MERGE_SLOTS] = 7
-			escapes = false
 		else:
 			match lot:
 				3:
@@ -642,20 +656,17 @@ static func _crowd_readback(w: CellWorld, p: CellProps, seed_word: int, turn: in
 static func _crowd(mode: int) -> CellTick:
 	## The crowd's room under a tick: a ring world of 16 by 16 (two chunks
 	## by two) with its top row open to the sky, the sky cell CROWD_SKY
-	## and the open cell CROWD_NIL
-	## emptied of their air, the two cells of CROWD_FULL holding their air
+	## emptied of its air, the two cells of CROWD_FULL holding their air
 	## and iron ONE / 8 under five bodies' owners (six portions: no free
 	## slot), a stub solver that hands the
 	## three readbacks of CROWD_SEEDS in turn (_crowd_readback), and sand
 	## ONE painted as powder into the two cells of CROWD_SAND at tick 0.
 	var p := L.props()
 	var w := L.ring_world(16, 16, p, true)
-	var emptied: Array[int] = [CROWD_SKY, CROWD_NIL]
-	for cell in emptied:
-		for s in range(w.count[cell]):
-			w.amount[cell * CellWorld.SLOTS + s] = 0
-		w.compact(cell)
-		w.set_ambient(cell, p)
+	for s in range(w.count[CROWD_SKY]):
+		w.amount[CROWD_SKY * CellWorld.SLOTS + s] = 0
+	w.compact(CROWD_SKY)
+	w.set_ambient(CROWD_SKY, p)
 	for cell in CROWD_FULL:
 		for k in range(5):
 			w.add_portion(cell, H.IRON, ONE / 8, CellWorld.OWNER_BODY_BASE + k)
@@ -1128,6 +1139,77 @@ static func _test_fifth_substance_three_ways() -> Dictionary:
 const FIFTH: Array[int] = [1, 29, 29, 13, 13, 13]
 
 
+## slot_of_no_amount_is_said_at_every_tick: the sealed cell (3, 3) of a
+## room 8 cells wide.
+const NIL_CELL := 3 * 8 + 3
+
+
+static func _nil_room(mode: int) -> CellTick:
+	## A merge slot in use that holds no amount: the 8x8 ring world with
+	## the cell (3, 3) sealed by four walls and emptied of its air, and a
+	## stub solver that hands one readback at every tick, whose one slot
+	## in use is water of amount 0 at an energy of 7 in that cell. No
+	## solver hands such a slot (a merge passes a dead particle by and
+	## takes a slot for a key that counts a particle: BridgeReadback's
+	## header has the stages' lines).
+	var p := L.props()
+	var w := L.ring_world(8, 8, p)
+	_wall_up(w, p, [NIL_CELL - 1, NIL_CELL + 1, NIL_CELL - 8, NIL_CELL + 8])
+	for s in range(w.count[NIL_CELL]):
+		w.amount[NIL_CELL * CellWorld.SLOTS + s] = 0
+	w.compact(NIL_CELL)
+	w.set_ambient(NIL_CELL, p)
+	var t := CellTick.new(w, p, Vessel.new())
+	var r := _blank(w)
+	_lay(w, p, r, NIL_CELL, H.WATER, KIND_LIQUID, 1)
+	r.slot_amount[NIL_CELL * LiquidConstants.MERGE_SLOTS] = 0
+	r.slot_energy[NIL_CELL * LiquidConstants.MERGE_SLOTS] = 7
+	var stub := StubLiquidSolver.new()
+	stub.laid = [r]
+	t.solver = stub
+	return dress(t, mode)
+
+
+static func _test_slot_of_no_amount_is_said_at_every_tick() -> Dictionary:
+	## The condition's premise that a slot in use holds an amount above 0,
+	## made loud and held (plan Task 22b, fix round 1; ruling R164). A
+	## merge portion of no amount leaves its energy in the cell and no
+	## portion (the compaction drops it), so a build that hands one on is
+	## not the identity, marks only a cell that holds no liquid, and on
+	## the readback handed again would be taken for one. The build says
+	## every such portion, "tick build: cell 27 holds a merge portion of
+	## Water with no amount", and a build that said something is built
+	## behind (clause 3). The nil room (_nil_room), six ticks: the line
+	## at every tick; the row is NIL_ROW, 4 and nothing else from tick 2
+	## on, every build made; the cell holds no portion and 7 more of
+	## energy a tick, 42 at the end (an empty sealed cell has no thermal
+	## mass and exchanges none). The fast and the built runs stand alike.
+	## The bridge as it was did the same to the world and said nothing:
+	## the was run differs at every tick in its messages, and in nothing
+	## else. Break: say nothing of a portion of no amount (the fast run
+	## rests from tick 2 on and the cell's energy stays at 14), or take
+	## such a slot by the direct path (an empty portion stays in the
+	## cell).
+	var result := run_alike(_nil_room, [6])
+	var differ: PackedStringArray = result["differ"]
+	var only_the_line := differ.size() == 6
+	for line in differ:
+		only_the_line = only_the_line and line.ends_with(", was: messages")
+	var ticks: Array[CellTick] = result["ticks"]
+	var said := PackedStringArray(["tick build: cell 27 holds a merge portion of Water with no amount"])
+	var cell: Array[int] = [ticks[FAST].world.count[NIL_CELL], ticks[FAST].world.energy[NIL_CELL], ticks[WAS].world.energy[NIL_CELL]]
+	var ok: bool = (only_the_line and result["denied"] == NIL_ROW and result["denied"] == result["built_denied"] and result["counts"] == [6, 0, 0]
+		and ticks[FAST].messages == said and ticks[BUILT].messages == said and ticks[WAS].messages.is_empty() and cell == [0, 42, 42] and NIL_CELL == 27)
+	var msg := "expected the fast and the built runs alike over 6 ticks, each tick saying %s, the clauses denied %s with every build made, the was run differing in its messages alone at each of the 6 ticks, and the cell's [portions, energy, the was run's energy] = [0, 42, 42]; got %s, messages %s and %s, the was run's %s, %s" % [
+		str(said), str(NIL_ROW), _said(result), str(ticks[FAST].messages), str(ticks[BUILT].messages), str(ticks[WAS].messages), str(cell)]
+	return H.result("rest_slot_of_no_amount_is_said_at_every_tick", ok, msg)
+
+
+## slot_of_no_amount_is_said_at_every_tick's row, pinned by replay: tick
+## 1 the first apply's mask (8) and the line (4), then the line alone.
+const NIL_ROW: Array[int] = [1, 12, 4, 4, 4, 4]
+
+
 static func _sky_drop(mode: int) -> CellTick:
 	## Liquid in a sky cell: the 8x8 ring world with its top row open to
 	## the sky and one particle of water ONE / 8 in the sky cell (3, 0) =
@@ -1185,19 +1267,23 @@ static func _full_pool(mode: int) -> CellTick:
 
 static func _test_entries_waiting_for_the_pool() -> Dictionary:
 	## Spawn entries the particle pool refuses wait in the bridge and are
-	## handed again at the next build, with one message (ruling R108): the
-	## part of a build that is made whether or not the build is. The pool
-	## near its bound (_full_pool), six ticks: tick 0's apply hands ten
-	## entries to a pool with two slots free, eight wait; the builds
-	## behind it hand the waiting ones again and say "tick build: the
-	## particle pool is full, N spawn(s) wait for room" while any do. The
-	## three runs stand alike at every tick: the waiting rows, their first
-	## place, the count sure of a slot, the messages and the requests
-	## handed again, with the entries the bridge keeps formed from the
-	## first that waits (LiqSpawn.expand_from) where the bridge as it was
-	## formed the whole expansion. A build behind an apply that handed
-	## spawns is made (the readback is built anew). Break: form the
-	## waiting entries from another place than the count sure of a slot.
+	## handed again at the next build, with one message (ruling R108),
+	## and the entries the bridge keeps are formed from the first that
+	## waits (LiqSpawn.expand_from) where the bridge as it was formed the
+	## whole expansion. The pool near its bound (_full_pool), six ticks:
+	## tick 0's apply hands ten entries to a pool with two slots free,
+	## eight wait; the builds behind it hand the waiting ones again and
+	## say "tick build: the particle pool is full, N spawn(s) wait for
+	## room" while any do. The three runs stand alike at every tick: the
+	## waiting rows, their first place, the count sure of a slot, the
+	## messages and the requests handed again. Every build is made in
+	## this scene (WAITING_ROW, pinned by replay, and the counts [6, 0,
+	## 0]): a twin wakes on an apply that hands it spawns and builds its
+	## readback anew. That the rows are handed again at a tick whose
+	## build is not made is another scene's
+	## (waiting_entries_are_handed_again_at_a_tick_of_no_build). Break:
+	## form the waiting entries from another place than the count sure
+	## of a slot.
 	var said: Array = []
 	var note_waiting := func(state: Dictionary, mode: int) -> void:
 		var t: CellTick = state["tick"]
@@ -1209,10 +1295,125 @@ static func _test_entries_waiting_for_the_pool() -> Dictionary:
 			said.append(t.messages.duplicate())
 	var result := run_alike(_full_pool, [1, note_waiting, 1, note_messages, 4])
 	var ok: bool = (_alike(result) and said.size() == 2 and said[0] == [8, 2, 2]
-		and said[1] == PackedStringArray(["tick build: the particle pool is full, 8 spawn(s) wait for room"]))
-	var msg := "expected the three runs of a pool near its bound alike over 6 ticks, [entries waiting, their first place, the count sure of a slot] behind tick 0 = [8, 2, 2] and tick 1's messages the pool's line of 8; got %s, %s" % [
-		str(said), _said(result)]
+		and said[1] == PackedStringArray(["tick build: the particle pool is full, 8 spawn(s) wait for room"])
+		and result["denied"] == WAITING_ROW and result["counts"] == [6, 0, 0])
+	var msg := "expected the three runs of a pool near its bound alike over 6 ticks, [entries waiting, their first place, the count sure of a slot] behind tick 0 = [8, 2, 2], tick 1's messages the pool's line of 8, and every build made, the clauses denied %s ([6, 0, 0]); got %s, %s" % [
+		str(WAITING_ROW), str(said), _said(result)]
 	return H.result("rest_entries_waiting_for_the_pool", ok, msg)
+
+
+## entries_waiting_for_the_pool's row, pinned by replay.
+const WAITING_ROW: Array[int] = [1, 25, 25, 25, 25, 25]
+
+
+## The two scenes of a build's first acts at a tick of no build: the
+## pool's cell (3, 6) and the cell the paints are aimed at, (36, 2), four
+## chunks away, in a room 40 cells wide.
+const HAND_POOL := 6 * 40 + 3
+const HAND_PAINTED := 2 * 40 + 36
+## Their row, pinned by replay: the first build (1); the first apply's
+## mask and the new sleeper's chunks (24); the chunks once more (16);
+## then no build, at the tick of the paints (6) and at the tick behind
+## them (7) as at every other.
+const HAND_ROW: Array[int] = [1, 24, 16, 0, 0, 0, 0, 0, 0, 0]
+
+
+static func _hand_room(mode: int, near_bound: bool) -> CellTick:
+	## A pool at rest far from where spawns are asked: a ring world of 40
+	## by 8 (five chunks in a row) under a stub solver that hands one
+	## readback at every tick, water ONE in (3, 6); ten liquid paints of
+	## water into (36, 2) queued for tick 6, 3000 quanta and k more (one
+	## spawn entry each). A liquid paint writes nothing in the world and
+	## marks nothing. With `near_bound` the readback says the pool is two
+	## slots under its capacity and that the last apply took two entries;
+	## else that it holds one particle and took none. A stub takes no
+	## spawn and hands its held readback behind an apply that handed it
+	## some: what no solver of production does (the twin and the device's
+	## solver wake on an apply that hands spawns and build the readback
+	## anew), so that the build's first acts are seen at a tick whose
+	## build is not made.
+	var p := L.props()
+	var w := L.ring_world(40, 8, p)
+	var t := CellTick.new(w, p, Vessel.new())
+	var r := _blank(w)
+	_lay(w, p, r, HAND_POOL, H.WATER, KIND_LIQUID, ONE)
+	if near_bound:
+		r.live = LiquidState.capacity_of(w.width, w.height) - 2
+		r.spawns_taken = 2
+	var stub := StubLiquidSolver.new()
+	stub.laid = [r]
+	t.solver = stub
+	var events := []
+	for k in range(10):
+		events.append(_paint(6, HAND_PAINTED, H.WATER, 3000 + k, LIQUID))
+	t.apply_inputs(events)
+	return dress(t, mode)
+
+
+static func _hand_seen(seen: Array) -> Callable:
+	## A hand that notes, of the fast run, [the tick's messages, the spawn
+	## requests, the entries waiting, their first place, the count sure of
+	## a slot, the clauses denied, whether the build was not made, water
+	## handed in the tick's ledger].
+	return func(state: Dictionary, mode: int) -> void:
+		var t: CellTick = state["tick"]
+		if mode == FAST:
+			seen.append([t.messages.duplicate(), t.world.spawn_requests.size(), t.bridge.waiting.size(), t.bridge.waiting_first,
+				int(t.bridge.get("_sure")), int(t.bridge.denied), t.bridge.rested, int(t.bridge.ledger.handed.get(H.WATER, 0))])
+
+
+static func _test_waiting_entries_are_handed_again_at_a_tick_of_no_build() -> Dictionary:
+	## What a build does before it reads the merge is done whether or not
+	## the build is made (LiquidBridge.build: the handed books' clear and
+	## _hand_refused_again stand before the identity is asked; the tests
+	## review's Important 1 of plan Task 22b): the spawn entries the pool
+	## refused are handed again as requests of the tick, with their line.
+	## The hand's room near its bound (_hand_room), ten ticks. Tick 6:
+	## no build (the paints are inputs, behind it); its apply hands ten
+	## entries where two are sure of a slot and keeps eight. Tick 7: the
+	## readback is the held one, nothing was stirred (a spawn is no edit)
+	## and no chunk woke, so the build is not made, the figure 0; and the
+	## eight are handed again: "tick build: the particle pool is full, 8
+	## spawn(s) wait for room", eight requests, booked as handed (their
+	## 24_044 quanta: 3002 to 3009), and behind that tick's apply six
+	## wait. The row is HAND_ROW and the counts [3, 7, 0]; the three
+	## runs stand alike at every tick. Break: hand the waiting entries
+	## again only where the build is made (at tick 7 the eight are in no
+	## request and no book, with no line).
+	var seen: Array = []
+	var note := _hand_seen(seen)
+	var result := run_alike(func(mode: int) -> CellTick: return _hand_room(mode, true), [7, note, 1, note, 2])
+	var kept: Array = [PackedStringArray(), 10, 8, 2, 2, 0, true, 30_045]
+	var again: Array = [PackedStringArray(["tick build: the particle pool is full, 8 spawn(s) wait for room"]), 8, 6, 2, 2, 0, true, 24_044]
+	var ok: bool = _alike(result) and result["denied"] == HAND_ROW and result["counts"] == [3, 7, 0] and seen == [kept, again]
+	var msg := "expected the three runs alike over 10 ticks, the clauses denied %s ([3, 7, 0]), and of the fast run [messages, requests, waiting, their first place, sure, denied, not built, water handed] = %s behind tick 6 and %s behind tick 7; got %s, %s" % [
+		str(HAND_ROW), str(kept), str(again), str(seen), _said(result)]
+	return H.result("rest_waiting_entries_are_handed_again_at_a_tick_of_no_build", ok, msg)
+
+
+static func _test_lost_spawns_are_said_at_a_tick_of_no_build() -> Dictionary:
+	## The other of a build's first acts: the line that names the spawn
+	## entries an apply that ran not at all lost (rulings R140 and R154
+	## (6)) is said at a tick whose build is not made. The hand's room far
+	## from its bound (_hand_room), ten ticks. Tick 6: no build; its apply
+	## hands ten entries, all sure of a slot, and keeps none. The stub
+	## took none and its readback says so. Tick 7: the build is not made,
+	## the figure 0, and its messages hold "tick build: the solver's last
+	## apply took 0 spawn(s) where 10 were sure of a slot: it did not run;
+	## 10 spawn(s) it was handed are in no book and lost, and none waited
+	## to be handed again". The row is HAND_ROW and the counts [3, 7, 0];
+	## the three runs stand alike at every tick. Break: leave the line to
+	## a build that is made (tick 7 says nothing of the ten).
+	var seen: Array = []
+	var note := _hand_seen(seen)
+	var result := run_alike(func(mode: int) -> CellTick: return _hand_room(mode, false), [7, note, 1, note, 2])
+	var lost_line := PackedStringArray(["tick build: the solver's last apply took 0 spawn(s) where 10 were sure of a slot: it did not run; 10 spawn(s) it was handed are in no book and lost, and none waited to be handed again"])
+	var handed: Array = [PackedStringArray(), 10, 0, 0, 10, 0, true, 30_045]
+	var lost: Array = [lost_line, 0, 0, 0, 0, 0, true, 0]
+	var ok: bool = _alike(result) and result["denied"] == HAND_ROW and result["counts"] == [3, 7, 0] and seen == [handed, lost]
+	var msg := "expected the three runs alike over 10 ticks, the clauses denied %s ([3, 7, 0]), and of the fast run [messages, requests, waiting, their first place, sure, denied, not built, water handed] = %s behind tick 6 and %s behind tick 7; got %s, %s" % [
+		str(HAND_ROW), str(handed), str(lost), str(seen), _said(result)]
+	return H.result("rest_lost_spawns_are_said_at_a_tick_of_no_build", ok, msg)
 
 
 static func _painted(mode: int) -> CellTick:
@@ -1346,9 +1547,12 @@ static func _test_load_in_the_middle() -> Dictionary:
 	## behind the load; the three runs stand alike at every tick, the
 	## bridge as it was building all along. And the run that was not
 	## loaded goes on resting: the same scene run fourteen ticks straight
-	## ends at the loaded runs' state hash. Break: keep the readback's
-	## object or the cells left liquid through a load (the loaded bridge
-	## rests on a world it never built).
+	## ends at the loaded runs' state hash. Break: take the first
+	## readback a bridge is handed for the one its last build was made on
+	## (the loaded bridge, which made none, rests on a world it never
+	## built), or rest while the loaded tick's new sleeper has every
+	## chunk awake. What a load into a bridge that had built must forget
+	## is another scene's (load_into_a_bridge_that_built).
 	var result := run_alike(_calm, [6, _load, 8])
 	var denied: Array[int] = result["denied"]
 	var straight := _calm(FAST)
@@ -1448,6 +1652,205 @@ static func _test_tick_that_does_not_run_stands_still() -> Dictionary:
 	return H.result("rest_tick_that_does_not_run_stands_still", ok, msg)
 
 
+static func _away(state: Dictionary, ticks: int, event: Dictionary) -> void:
+	## A hand of a script: `ticks` ticks of the run's CellTick with no
+	## solver attached (CellTick.solver set to null and put back), the
+	## event applied in the first of them. The substeps the last tick
+	## that ran owes are run first, on the solver. A tick with no solver
+	## runs the inputs and the passes and steps the sleeper, and makes
+	## neither a build nor an apply.
+	var t: CellTick = state["tick"]
+	if state["owes"]:
+		t.run_substeps()
+		state["owes"] = false
+	var own := t.solver
+	t.solver = null
+	event["tick"] = t.tick_index
+	t.apply_inputs([event])
+	for _n in range(ticks):
+		t.run_tick()
+	t.solver = own
+
+
+static func _aged_like(sleep: ChunkSleep, w: CellWorld) -> ChunkSleep:
+	## Another sleeper of the world's size that has begun as many ticks as
+	## the given one (two at the least), with no chunk marked, active or
+	## heat-active: a sleeper that says nothing was written.
+	var aged := ChunkSleep.new(w.width, w.height)
+	var count: Variant = sleep.get("ticks")
+	for _n in range(maxi(2, 0 if count == null else int(count))):
+		aged.begin_tick()
+	aged.heat_active.fill(0)
+	return aged
+
+
+static func _test_ticks_without_a_solver_force_a_build() -> Dictionary:
+	## Clause 6 of the condition (plan Task 22b, fix round 1; ruling
+	## R164): the sleeper's flags hold the marks of one tick and of the
+	## tick before, so a build may lean on them only when the sleeper has
+	## begun one tick since the bridge's last build. The film at rest in
+	## its pocket (_film_room, the twin); behind tick 6 the solver is
+	## taken off the tick for three ticks (_away) and two quanta of steam
+	## are painted as gas into the film's cell in the first of them, then
+	## the solver is put back. The paint marked the cell, and the two
+	## ticks behind it aged the mark out of both flags: at the re-attach
+	## no chunk is active or marked, the twin (which ran no substep) hands
+	## the readback it holds and nothing was said or stirred, yet the
+	## cell's slots are [air, water, steam]. Tick 10's figure is 32 and
+	## nothing else: the sleeper began four ticks since the last build
+	## where one is asked. The build is made and puts the water behind
+	## the steam, in the three runs alike. Break: ask nothing of the
+	## sleeper's count (the build is not made and the slots stay as the
+	## paint left them).
+	var seen: Array = []
+	var away := func(state: Dictionary, mode: int) -> void:
+		var t: CellTick = state["tick"]
+		_away(state, 3, _paint(0, t.world.idx(1, 6), H.STEAM, 2, GAS))
+		if mode == FAST:
+			seen.append([_slots_of(t, t.world.idx(1, 6)), t.sleep.active_count(), t.sleep.changed[0], t.tick_index])
+	var note := func(state: Dictionary, mode: int) -> void:
+		var t: CellTick = state["tick"]
+		if mode == FAST:
+			seen.append(_slots_of(t, t.world.idx(1, 6)))
+	var result := run_alike(_film_room, [7, away, 1, note, 2])
+	var denied: Array[int] = result["denied"]
+	var painted: Array[int] = [H.AIR, GAS, ONE, H.WATER, LIQUID, ONE / 4, H.STEAM, GAS, 2]
+	var built: Array[int] = [H.AIR, GAS, ONE, H.STEAM, GAS, 2, H.WATER, LIQUID, ONE / 4]
+	var ok: bool = _alike(result) and denied[6] == 0 and denied[7] == GAP and seen == [[painted, 0, 0, 10], built]
+	var msg := "expected the three runs alike through three ticks with no solver attached, [the film's slots, chunks active, the chunk marked, the tick's index] = %s at the re-attach, the build behind it denied by clause 6 alone (32), and the film's slots %s behind it; got %s, %s" % [
+		str([painted, 0, 0, 10]), str(built), str(seen), _said(result)]
+	return H.result("rest_ticks_without_a_solver_force_a_build", ok, msg)
+
+
+static func _test_mask_is_formed_whole_behind_ticks_without_a_solver() -> Dictionary:
+	## The apply's walk of the obstacle mask over the chunks written leans
+	## on the sleeper's flags as the build does, so behind ticks the
+	## bridge did not build in the mask is formed over every cell
+	## (LiquidBridge._form_mask; plan Task 22b, fix round 1). The pit's
+	## room without its far paint (_pit_room): sediment over an open pit,
+	## at rest. Behind tick 6 the solver is taken off the tick for three
+	## ticks (_away) and sand ONE is painted as powder into the pit in
+	## the first of them: the powder pass settles it there, and the two
+	## ticks behind age every flag out. At the re-attach the pit holds
+	## settled sand, the mask does not know it, and no chunk is active or
+	## marked: [0, 1, 0, 0]. Tick 10 is built by clause 6 alone (32); its
+	## rest walk reads the mask of the last apply, as it does by design,
+	## and rests nothing; its apply forms the mask whole, finds the pit
+	## and uploads it. Tick 11 is built behind that upload (8 and nothing
+	## else) and rests the sediment over what is now an obstacle: the
+	## remove and the SET_ENERGY of mask_changed_under_sediment_is_
+	## answered (4_200_447, derived there), in the three runs alike.
+	## Break: form the mask over the chunks the flags name at the tick
+	## behind a gap (the pit never enters the mask and the sediment stays
+	## the solver's over a floor).
+	var seen: Array = []
+	var away := func(state: Dictionary, mode: int) -> void:
+		var t: CellTick = state["tick"]
+		_away(state, 3, _paint(0, PIT, H.SAND, ONE, POWDER))
+		if mode == FAST:
+			seen.append([t.bridge.obstacle_mask[PIT], t.world.settled[PIT], t.sleep.active_count(),
+				t.sleep.changed[0] + t.sleep.changed[1] + t.sleep.changed[2]])
+	var note := func(state: Dictionary, mode: int) -> void:
+		var t: CellTick = state["tick"]
+		if mode == FAST:
+			seen.append([t.bridge.obstacle_mask[PIT], t.world.powder_amount(PIT_OVER), _edit_rows(t.bridge.sent)])
+	var result := run_alike(func(mode: int) -> CellTick: return _pit_room(mode, false), [7, away, 1, note, 1, note])
+	var denied: Array[int] = result["denied"]
+	var no_edit: Array[int] = []
+	var rested: Array[int] = [PIT_OVER, LiquidEdits.REMOVE, H.SAND, KIND_SEDIMENT, ONE / 8, ONE / 8, PIT_OVER, LiquidEdits.SET_ENERGY, 4_200_447, 0, 0, 0]
+	var ok: bool = (_alike(result) and denied[6] == 0 and denied[7] == GAP and denied[8] == STIRRED
+		and seen == [[0, 1, 0, 0], [1, 0, no_edit], [1, ONE / 8, rested]])
+	var msg := "expected the three runs alike through three ticks with no solver attached, [the pit's mask entry, its settled flag, chunks active, chunks marked] = [0, 1, 0, 0] at the re-attach, the build behind it denied by clause 6 alone (32) and ending with [the pit's mask entry, powder in the liquid's cell, edits sent] = [1, 0, []], the next by clause 4 alone (8) and ending with [1, %d, %s]; got %s, %s" % [
+		ONE / 8, str(rested), str(seen), _said(result)]
+	return H.result("rest_mask_is_formed_whole_behind_ticks_without_a_solver", ok, msg)
+
+
+static func _test_another_sleeper_forces_a_build() -> Dictionary:
+	## Clause 6's other term: the flags a build leans on are those of the
+	## sleeper its last build was handed; another sleeper's say nothing
+	## of what was marked on that one. The film at rest in its pocket;
+	## behind tick 6 a hand writes two quanta of steam as gas behind the
+	## film's water and marks the cell, as a pass does, and then gives
+	## the tick another sleeper that has begun as many ticks and holds no
+	## flag (_aged_like): the mark is on a sleeper nobody reads. Tick 7's
+	## figure is 32 and nothing else; the build is made and puts the
+	## water behind the steam, in the three runs alike. No source
+	## replaces a tick's sleeper (CellTick makes it once): the state is a
+	## test's, and the clause holds the bridge's word for any caller.
+	## Break: ask the sleeper's count alone (the build is not made and
+	## the slots stay as the write left them).
+	var seen: Array = []
+	var swap := func(state: Dictionary, mode: int) -> void:
+		var t: CellTick = state["tick"]
+		var cell := t.world.idx(1, 6)
+		t.world.add_portion(cell, H.STEAM, 2, GAS)
+		t.sleep.mark_cell(cell)
+		t.sleep = _aged_like(t.sleep, t.world)
+		if mode == FAST:
+			seen.append([_slots_of(t, cell), t.sleep.active_count(), t.sleep.changed[0]])
+	var note := func(state: Dictionary, mode: int) -> void:
+		var t: CellTick = state["tick"]
+		if mode == FAST:
+			seen.append(_slots_of(t, t.world.idx(1, 6)))
+	var result := run_alike(_film_room, [7, swap, 1, note, 2])
+	var denied: Array[int] = result["denied"]
+	var written: Array[int] = [H.AIR, GAS, ONE, H.WATER, LIQUID, ONE / 4, H.STEAM, GAS, 2]
+	var built: Array[int] = [H.AIR, GAS, ONE, H.STEAM, GAS, 2, H.WATER, LIQUID, ONE / 4]
+	var ok: bool = _alike(result) and denied[6] == 0 and denied[7] == GAP and seen == [[written, 0, 0], built]
+	var msg := "expected the three runs alike, [the film's slots, chunks active, the chunk marked] = %s on the sleeper the tick is given behind tick 6, the build of tick 7 denied by clause 6 alone (32), and the film's slots %s behind it; got %s, %s" % [
+		str([written, 0, 0]), str(built), str(seen), _said(result)]
+	return H.result("rest_another_sleeper_forces_a_build", ok, msg)
+
+
+static func _test_rests_is_asked_of_the_builds_sleeper_in_its_tick() -> Dictionary:
+	## LiquidBridge.rests, the word the handoff pass and the apply ask,
+	## holds for the sleeper the tick's build was handed, until that
+	## sleeper begins a second tick behind the build; of another sleeper,
+	## or later, the flags do not cover what was written since the build
+	## and the answer is no. The stub's room at rest (_stub_room: water
+	## ONE in cell 51), eight ticks; then, at the hash point of a tick
+	## whose build was not made: rests(the tick's sleeper) is true;
+	## rests(another sleeper that has begun as many ticks and holds no
+	## flag) is false; and once the tick's sleeper has begun a tick the
+	## bridge did not build in, rests(it) is false, with no flag set on
+	## it. The apply's walk of the mask over the chunks written asks the
+	## same (_form_mask): a second room of the same kind at the same
+	## point, a grain of sand ONE written settled into the floor cell (5,
+	## 6) = 53 with no mark, so that no flag holds it, and one boundary
+	## made by hand as the tick makes it (the readback taken, the build,
+	## which is not made, the apply): handed another sleeper of the same
+	## count and no flag, the apply forms the mask over every cell and
+	## finds the grain, 1; handed the tick's own, in a third room, it
+	## walks the chunks the flags name and passes the unmarked grain by,
+	## 0. Break: ask the flags of whatever sleeper is handed (the second
+	## answer is true and the mask's first entry 0), or of the build's
+	## sleeper however many ticks it has begun since (the third answer
+	## is true).
+	var masks: Array[int] = []
+	for other: bool in [true, false]:
+		var m := _stub_room(FAST, false, 51, ONE)
+		L.run_to_hash_point(m, 8)
+		m.world.add_portion(53, H.SAND, ONE, POWDER)
+		m.world.settled[53] = 1
+		m.world.begin_tick()
+		m.bridge.ledger.clear()
+		m.bridge.take_readback(m.solver)
+		var lines := PackedStringArray()
+		m.bridge.build(m.sleep, lines)
+		m.bridge.apply(m.solver, m.tick_index, CellTick.spigot_off(), _aged_like(m.sleep, m.world) if other else m.sleep)
+		masks.append_array([m.bridge.obstacle_mask[53], int(m.bridge.denied)])
+	var t := _stub_room(FAST, false, 51, ONE)
+	L.run_to_hash_point(t, 8)
+	var answers: Array[int] = [1 if t.bridge.rested else 0, 1 if t.bridge.rests(t.sleep) else 0,
+		1 if t.bridge.rests(_aged_like(t.sleep, t.world)) else 0]
+	t.sleep.begin_tick()
+	answers.append_array([1 if t.bridge.rests(t.sleep) else 0, t.sleep.active_count(), t.sleep.changed[0]])
+	var ok: bool = answers == [1, 1, 0, 0, 0, 0] and masks == [1, 0, 0, 0]
+	var msg := "expected [the last build not made, rests of the tick's sleeper, rests of another sleeper of the same count and no flag, rests of the tick's sleeper once it began a tick with no build, its chunks active, its chunk marked] = [1, 1, 0, 0, 0, 0], and [the unmarked grain's mask entry, the clauses denied] behind an apply handed another sleeper and behind one handed the tick's own = [1, 0, 0, 0]; got %s and %s" % [
+		str(answers), str(masks)]
+	return H.result("rest_rests_is_asked_of_the_builds_sleeper_in_its_tick", ok, msg)
+
+
 static func _halted(mode: int) -> CellTick:
 	## The pool suite's pool far from its bound (100 of 256 slots in use)
 	## on a twin whose first apply runs not at all, with ten liquid paints
@@ -1463,19 +1866,24 @@ static func _halted(mode: int) -> CellTick:
 
 
 static func _test_halted_apply_and_a_load_behind_it() -> Dictionary:
-	## The line that names the spawn entries an apply that ran not at all
-	## lost is the build's first act, made whether or not the build is,
-	## and behind a load too (rulings R140, R154 (6) and R159). The pool
-	## far from its bound with ten liquid paints at tick 0 and that tick's
-	## apply halted (_halted). Twice: run three ticks straight, and run
-	## one tick, saved and loaded (_load), then two. In both, and in each
-	## of the three runs alike, tick 1's messages hold "tick build: the
-	## solver's last apply took 0 spawn(s) where 10 were sure of a slot:
-	## it did not run; 10 spawn(s) it was handed are in no book and lost,
-	## and none waited to be handed again", and tick 2's hold nothing. So
-	## the loaded run says what the run it was saved from says, entry for
-	## entry. Break: leave the line to a build that is made, or leave the
-	## count out of the save.
+	## Item G three ways (rulings R140, R154 (6) and R159): the line that
+	## names the spawn entries an apply that ran not at all lost is said
+	## by the run that goes on and by a run loaded behind that apply
+	## alike. The pool far from its bound with ten liquid paints at tick
+	## 0 and that tick's apply halted (_halted). Twice: run three ticks
+	## straight, and run one tick, saved and loaded (_load), then two. In
+	## both, and in each of the three runs alike, tick 1's messages hold
+	## "tick build: the solver's last apply took 0 spawn(s) where 10 were
+	## sure of a slot: it did not run; 10 spawn(s) it was handed are in no
+	## book and lost, and none waited to be handed again", and tick 2's
+	## hold nothing. Every build is made in this scene (the rows [1, 25,
+	## 25] straight and [1, 1, 25] through the load, pinned by replay,
+	## and the counts [3, 0, 0] of each): the halting twin wakes on the
+	## apply it was handed, as a twin does. That the line is said at a
+	## tick whose build is not made is another scene's
+	## (lost_spawns_are_said_at_a_tick_of_no_build). Break: leave the
+	## count of entries sure of a slot out of the save (the loaded run
+	## says nothing at tick 1).
 	var lost_line := PackedStringArray(["tick build: the solver's last apply took 0 spawn(s) where 10 were sure of a slot: it did not run; 10 spawn(s) it was handed are in no book and lost, and none waited to be handed again"])
 	var said: Array = []
 	var note := func(state: Dictionary, mode: int) -> void:
@@ -1487,9 +1895,12 @@ static func _test_halted_apply_and_a_load_behind_it() -> Dictionary:
 		_load(state, mode)
 	var straight := run_alike(_halted, [2, note, 1, note])
 	var loaded := run_alike(_halted, [1, bare_load, 1, note, 1, note])
-	var ok: bool = _alike(straight) and _alike(loaded) and said == [lost_line, PackedStringArray(), lost_line, PackedStringArray()]
-	var msg := "expected the three runs alike behind a halted apply, straight and through a load, tick 1 saying %s and tick 2 nothing in both; got %s; straight: %s; loaded: %s" % [
-		str(lost_line), str(said), _said(straight), _said(loaded)]
+	var straight_row: Array[int] = [1, 25, 25]
+	var loaded_row: Array[int] = [1, 1, 25]
+	var ok: bool = (_alike(straight) and _alike(loaded) and said == [lost_line, PackedStringArray(), lost_line, PackedStringArray()]
+		and straight["denied"] == straight_row and loaded["denied"] == loaded_row and straight["counts"] == [3, 0, 0] and loaded["counts"] == [3, 0, 0])
+	var msg := "expected the three runs alike behind a halted apply, straight and through a load, tick 1 saying %s and tick 2 nothing in both, every build made (the clauses denied %s and %s, [3, 0, 0] each); got %s; straight: %s; loaded: %s" % [
+		str(lost_line), str(straight_row), str(loaded_row), str(said), _said(straight), _said(loaded)]
 	return H.result("rest_halted_apply_and_a_load_behind_it", ok, msg)
 
 
@@ -1519,9 +1930,12 @@ static func _test_stream_washes_sand_three_ways() -> Dictionary:
 	## sand, 2 * ONE, is powder at the end (the rest walk). The scene's
 	## hash at its 40 ticks is the scenario suite's pin, which the tick as
 	## it is still meets (liquids_scenario_5_stream_washes_sand). Break:
-	## start the next search of the rest walk a cell late (a cell of
-	## sediment beside one that rested is passed over), or the erosion's
-	## a cell early (a cell erodes twice in a tick).
+	## make no rest walk at all (the sediment never returns to powder),
+	## or leave a slot's energy out of a cell the build enters by itself
+	## (the runs part at the first tick of the stream). A search that
+	## starts a cell late is not this scene's to find (its sediment
+	## stands in no two cells side by side): the crowd's and the
+	## erosion room's are.
 	var result := run_alike(_washed, [24])
 	var ticks: Array[CellTick] = result["ticks"]
 	var figures: Array = []
@@ -1709,7 +2123,7 @@ const PIT := 8 * 8 + 3
 const PIT_FAR := 20 * 8 + 3
 
 
-static func _pit_room(mode: int) -> CellTick:
+static func _pit_room(mode: int, far_paint: bool = true) -> CellTick:
 	## Sediment over a pit: a ring world of 8 by 24 (three chunks, one
 	## over the other; the liquid's cell is in the first chunk's bottom
 	## row) with walls laid so that (3, 8), the cell under the liquid's,
@@ -1718,8 +2132,8 @@ static func _pit_room(mode: int) -> CellTick:
 	## three cells are emptied of their air. The solver is a stub that
 	## hands one readback at every tick: sand ONE / 8 as sediment and
 	## water seven eighths in (3, 7), which the merge closes, at rest.
-	## One input is queued: sand ONE / 4 painted as powder into the
-	## sealed cell at tick 7.
+	## One input is queued, with `far_paint`: sand ONE / 4 painted as
+	## powder into the sealed cell at tick 7.
 	var p := L.props()
 	var w := L.ring_world(8, 24, p)
 	_wall_up(w, p, [w.idx(2, 8), w.idx(4, 8), w.idx(2, 9), w.idx(3, 9), w.idx(4, 9), w.idx(3, 19), w.idx(2, 20), w.idx(4, 20), w.idx(2, 21),
@@ -1737,7 +2151,8 @@ static func _pit_room(mode: int) -> CellTick:
 	var stub := StubLiquidSolver.new()
 	stub.laid = [r]
 	t.solver = stub
-	t.apply_inputs([_paint(7, PIT_FAR, H.SAND, ONE / 4, POWDER)])
+	if far_paint:
+		t.apply_inputs([_paint(7, PIT_FAR, H.SAND, ONE / 4, POWDER)])
 	return dress(t, mode)
 
 
@@ -2035,39 +2450,63 @@ static func _stub_room(mode: int, sky: bool, cell: int, amount: int) -> CellTick
 
 
 static func _test_flow_on_a_readback_handed_again_builds() -> Dictionary:
-	## Clause 2's first half: a readback that brings a flow is built on,
-	## though it is the object the last build was made on. No solver that
-	## keeps its word hands one (a held readback's flows are emptied,
-	## ruling R31), so the solver here is the stub that hands a readback a
-	## test lays: an empty cell (3, 6) = 51 of a ring world, laid water
-	## ONE (its air is displaced at the first build), the same object at
-	## every tick. The scene rests from tick STUB_FROM. Behind tick 6 a
-	## hand lays spigot sums on the readback of each run, 11 quanta of
-	## water at 5, and makes the stub forget that it handed the object,
-	## so that the stub hands it as laid: what no solver does with a
-	## readback it hands again. Tick 7's figure is 2 and nothing else; the
-	## build is made and the tick's ledger holds the spigot's 11 quanta
-	## at 5, in the three runs alike; the stub then hands the object as
-	## the held one again and tick 8's build is not made. Break: take the
-	## object for proof that nothing is brought (the spigot's quanta are
-	## in no book).
-	var lay := func(state: Dictionary, _mode: int) -> void:
+	## Clause 2's first half, term by term: a readback that brings a flow
+	## is built on, though it is the object the last build was made on.
+	## No solver that keeps its word hands one (a held readback's flows
+	## are emptied, ruling R31), so the solver here is the stub that
+	## hands a readback a test lays: an empty cell (3, 6) = 51 of a ring
+	## world, laid water ONE (its air is displaced at the first build),
+	## the same object at every tick. The scene rests from tick
+	## STUB_FROM. Three hands, each in each run, each laying one flow
+	## alone on the readback and making the stub forget that it handed
+	## the object, so that the stub hands it as laid (what no solver does
+	## with a readback it hands again):
+	##   behind tick 6   a spigot amount, 11 quanta of water, at no
+	##                   energy: tick 7's figure is 2 and nothing else,
+	##                   and its ledger books [11, 0];
+	##   behind tick 9   a spigot energy, 5, of no amount: tick 10's
+	##                   figure is 2, and its ledger books [0, 5];
+	##   behind tick 12  an escaped entry, steam ONE / 8 at its ambient
+	##                   energy for the air cell (5, 3) = 29: tick 13's
+	##                   figure is 2, and the steam stands in the world
+	##                   as gas.
+	## The three runs stand alike at every tick, and the tick behind each
+	## spigot hand is not built (the stub hands the object as the held
+	## one again). Break: leave any one of the three terms out of the
+	## clause (the amount is in no book, the energy is in no book, or the
+	## steam is in no cell).
+	var forget := func(t: CellTick) -> void:
+		t.solver.set("_handed", null)
+	var lay_amount := func(state: Dictionary, _mode: int) -> void:
+		var t: CellTick = state["tick"]
+		t.bridge.readback.spigot_substance = H.WATER
+		t.bridge.readback.spigot_amount = 11
+		forget.call(t)
+	var lay_energy := func(state: Dictionary, _mode: int) -> void:
+		var t: CellTick = state["tick"]
+		t.bridge.readback.spigot_substance = H.WATER
+		t.bridge.readback.spigot_energy = 5
+		forget.call(t)
+	var lay_escaped := func(state: Dictionary, _mode: int) -> void:
 		var t: CellTick = state["tick"]
 		var r := t.bridge.readback
-		r.spigot_substance = H.WATER
-		r.spigot_amount = 11
-		r.spigot_energy = 5
-		t.solver.set("_handed", null)
-	var booked: Array[int] = []
+		r.escaped_cell.append(29)
+		r.escaped_substance.append(H.STEAM)
+		r.escaped_amount.append(ONE / 8)
+		r.escaped_energy.append(t.world.ambient_energy_of(ONE / 8, H.STEAM, t.props))
+		forget.call(t)
+	var booked: Array = []
 	var note := func(state: Dictionary, mode: int) -> void:
 		var t: CellTick = state["tick"]
 		if mode == FAST:
-			booked.append_array([int(t.bridge.ledger.spigot_in.get(H.WATER, 0)), t.bridge.ledger.spigot_energy_in])
-	var result := run_alike(func(mode: int) -> CellTick: return _stub_room(mode, false, 51, ONE), [7, lay, 1, note, 2])
+			booked.append([int(t.bridge.ledger.spigot_in.get(H.WATER, 0)), t.bridge.ledger.spigot_energy_in, H.total_amount(t.world, H.STEAM)])
+	var result := run_alike(func(mode: int) -> CellTick: return _stub_room(mode, false, 51, ONE),
+		[7, lay_amount, 1, note, 2, lay_energy, 1, note, 2, lay_escaped, 1, note, 2])
 	var denied: Array[int] = result["denied"]
-	var ok: bool = _alike(result) and denied.find(0) == STUB_FROM and denied[6] == 0 and denied[7] == BRINGS and booked == [11, 5] and denied[8] == 0
-	var msg := "expected the three runs over a stub alike, no build from tick %d, the build behind spigot sums laid on the readback handed again denied by clause 2 alone (2) and booking [11, 5], and none behind it; got %s, booked %s" % [
-		STUB_FROM, _said(result), str(booked)]
+	var ok: bool = (_alike(result) and denied.find(0) == STUB_FROM and denied.slice(STUB_FROM, 7).count(0) == 7 - STUB_FROM
+		and denied.slice(7, 14) == [BRINGS, 0, 0, BRINGS, 0, 0, BRINGS] and booked == [[11, 0, 0], [0, 5, 0], [0, 0, ONE / 8]])
+	var msg := "expected the three runs over a stub alike, no build from tick %d to tick 6, the clauses denied [2, 0, 0, 2, 0, 0, 2] at ticks 7 to 13 (each build behind a flow laid alone denied by clause 2 alone), and [spigot amount booked, spigot energy booked, steam in the world] = [11, 0, 0], [0, 5, 0] and [0, 0, %d] behind ticks 7, 10 and 13; got %s, booked %s" % [
+		STUB_FROM, ONE / 8, _said(result), str(booked)]
 	return H.result("rest_flow_on_a_readback_handed_again_builds", ok, msg)
 
 
@@ -2290,3 +2729,222 @@ static func _test_carried_rows_in_cell_order() -> Dictionary:
 	var msg := "expected the rows [9a, 4b, 9c, 4d, 2e] in cell order [2e, 4b, 4d, 9a, 9c] as another list, the given one kept, an ordered list handed back as itself, and three rows laid out of order credited alike in the three runs ([0 carried, 1500 of steam]); got %s, kept %s, same %s, %s, credited %s" % [
 		str(tags), str(kept), str(is_same(again, ordered)), _said(result), str(credited)]
 	return H.result("rest_carried_rows_in_cell_order", ok, msg)
+
+
+static func _slot_words(w: CellWorld, cell: int) -> Array:
+	## Every word of a cell: its six slots' substances, amounts, owners
+	## and solvents, its count and its energy.
+	var base := cell * CellWorld.SLOTS
+	return [w.substance.slice(base, base + CellWorld.SLOTS), w.amount.slice(base, base + CellWorld.SLOTS), w.owner.slice(base, base + CellWorld.SLOTS),
+		w.solvent.slice(base, base + CellWorld.SLOTS), w.count[cell], w.energy[cell]]
+
+
+static func _dropped_by_the_world(w: CellWorld, p: CellProps, cell: int) -> void:
+	## The liquid of a cell dropped by CellWorld's own functions, as the
+	## bridge's general walk drops it: its share of the cell's energy
+	## leaves (liquid_energy_share), its amounts are zeroed and the cell
+	## is compacted.
+	var share := w.liquid_energy_share(cell, p)
+	for s in range(w.count[cell]):
+		if w.owner[cell * CellWorld.SLOTS + s] == LIQUID:
+			w.amount[cell * CellWorld.SLOTS + s] = 0
+	w.energy[cell] -= share
+	w.compact(cell)
+
+
+static func _test_direct_paths_write_the_worlds_own_words() -> Dictionary:
+	## The build's two direct paths write a cell's words themselves where
+	## the general functions call CellWorld's (LiquidBridge._enter_alone
+	## for add_with_energy; _drop_liquid's whole-cell drop for
+	## liquid_energy_share and compact). Today the differential's run on
+	## the bridge as it was is their guard against CellWorld's laws
+	## moving under them; this test holds them to those laws by itself
+	## and stays if that reference is retired (the source review's note
+	## on the report's concern 7). An 8x8 ring world and a second like
+	## it, a readback laid by hand, no tick.
+	## What the paths take: seven cells, each emptied: water ONE; water
+	## and mercury; sand as sediment and water; water and a bubble of two
+	## quanta of steam; sand, ash, water and gravel; water in two slots;
+	## and two quanta of steam alone at an energy of 9, a portion with no
+	## fine thermal mass. For each: (enter) _enter_alone on the bridge's
+	## world against add_with_energy, slot by slot, on the second world:
+	## every word of the cell equal (_slot_words), the portions the
+	## direct path says it left equal to the cell's count; (drop)
+	## _drop_liquid on the first world against the second world's own
+	## functions (_dropped_by_the_world): every word equal again, and
+	## the bridge's scratch holds the portions as they stood. By hand:
+	## the first cell entered is one slot [water, liquid, ONE] at
+	## 4_800_512, and dropped it holds no slot and energy 0; the cell of
+	## steam, dropped, holds no slot and the 9 it held (no share leaves
+	## with a portion that has no thermal mass).
+	## What the paths leave to the general functions: a wall cell that
+	## holds water (laid by add_with_energy in both worlds: no direct
+	## path enters a wall) is dropped to the world's own words, the wall
+	## keeping its share of the cell's energy (WALL_KEPT, pinned by
+	## replay: not 0, which a whole-cell drop would leave); and
+	## _enter_alone answers -1 and writes no word for each of six cells:
+	## a sky cell, a cell that kept its air, a cell with an escaped entry
+	## at the cursor, a cell with an overflow entry, a cell with a slot of
+	## no amount, and a cell whose slots sum to one quantum above the
+	## portion's bound. Not held here: which cells the entry marks for
+	## the sleeper, a law of the bridge's own and no word of CellWorld's
+	## (rest_cells_entered_alone_are_marked_as_before holds it).
+	## Break: let either path leave a word CellWorld's functions write
+	## (the owner of an emptied slot, a slot's energy, the join of a key
+	## laid twice); take the energy of a cell whose liquid has no thermal
+	## mass; drop a wall cell whole; or take any of the six cells the
+	## entry must refuse.
+	var p := L.props()
+	var cases: Array = [
+		[[H.WATER, KIND_LIQUID, ONE]],
+		[[H.WATER, KIND_LIQUID, ONE / 2], [H.MERCURY, KIND_LIQUID, ONE / 4]],
+		[[H.SAND, KIND_SEDIMENT, ONE / 8], [H.WATER, KIND_LIQUID, 7 * (ONE / 8)]],
+		[[H.WATER, KIND_LIQUID, ONE / 4], [H.STEAM, KIND_GAS, 2]],
+		[[H.SAND, KIND_SEDIMENT, ONE / 16], [H.ASH, KIND_SEDIMENT, ONE / 16], [H.WATER, KIND_LIQUID, ONE / 2], [H.GRAVEL, KIND_SEDIMENT, ONE / 16]],
+		[[H.WATER, KIND_LIQUID, ONE], [H.WATER, KIND_LIQUID, ONE / 4]],
+		[[H.STEAM, KIND_GAS, 2]],
+	]
+	var a := L.ring_world(8, 8, p)
+	var b := L.ring_world(8, 8, p)
+	var bridge := LiquidBridge.new(a, p)
+	var sleep := ChunkSleep.new(8, 8)
+	var r := _blank(a)
+	var cells: Array[int] = []
+	for k in range(cases.size()):
+		var cell := a.idx(1 + k % 6, 3 + k / 6)
+		cells.append(cell)
+		for w: CellWorld in [a, b]:
+			for s in range(w.count[cell]):
+				w.amount[cell * CellWorld.SLOTS + s] = 0
+			w.compact(cell)
+			w.set_ambient(cell, p)
+		for slot: Array in cases[k]:
+			var sub: int = slot[0]
+			var kind: int = slot[1]
+			var amount: int = slot[2]
+			_lay(a, p, r, cell, sub, kind, amount, k)
+	var massless := cells[6]
+	r.slot_energy[massless * LiquidConstants.MERGE_SLOTS] = 9
+	# The six cells the entry must refuse, each laid on the same readback.
+	var sky := a.idx(2, 4)
+	var aired := a.idx(3, 4)
+	var escaping := a.idx(4, 4)
+	var fifth := a.idx(5, 4)
+	var nil := a.idx(6, 4)
+	var over := a.idx(1, 5)
+	var refused_cells: Array[int] = [sky, aired, escaping, fifth, nil, over]
+	for cell in refused_cells:
+		if cell == aired:
+			continue
+		for s in range(a.count[cell]):
+			a.amount[cell * CellWorld.SLOTS + s] = 0
+		a.compact(cell)
+		a.set_ambient(cell, p)
+	a.mask[sky] = CellWorld.MASK_SKY
+	for cell in refused_cells:
+		_lay(a, p, r, cell, H.WATER, KIND_LIQUID, CellWorld.PORTION_MAX_Q if cell == over else ONE / 2)
+	_lay(a, p, r, over, H.MERCURY, KIND_LIQUID, 1)
+	r.slot_amount[nil * LiquidConstants.MERGE_SLOTS] = 0
+	r.escaped_cell.append(escaping)
+	r.escaped_substance.append(H.STEAM)
+	r.escaped_amount.append(4)
+	r.escaped_energy.append(a.ambient_energy_of(4, H.STEAM, p))
+	r.overflow = [{"cell": fifth, "substance": H.MERCURY, "kind": KIND_LIQUID, "amount": ONE / 8, "energy": a.ambient_energy_of(ONE / 8, H.MERCURY, p)}]
+	bridge.readback = r
+	bridge.call("_index_overflow")
+	var wrong := PackedStringArray()
+	var first: Array = []
+	for k in range(cases.size()):
+		var cell := cells[k]
+		var entered: int = bridge.call("_enter_alone", cell, 0, sleep)
+		for n in range(LiquidConstants.MERGE_SLOTS):
+			var at := cell * LiquidConstants.MERGE_SLOTS + n
+			if r.slot_substance[at] != 0:
+				b.add_with_energy(cell, r.slot_substance[at], r.slot_amount[at], LIQUID, r.slot_energy[at])
+		if _slot_words(a, cell) != _slot_words(b, cell) or entered != b.count[cell] or entered < 1:
+			wrong.append("case %d entered: %s against %s (the direct path said %d)" % [k, str(_slot_words(a, cell)), str(_slot_words(b, cell)), entered])
+		if k == 0:
+			first.append(_slot_words(a, cell))
+		var stood := L.liquid_portions(a, cell)
+		var energy_before := a.energy[cell]
+		bridge.call("_drop_liquid", cell)
+		_dropped_by_the_world(b, p, cell)
+		var dropped_n: PackedInt32Array = bridge.get("_dropped_n")
+		var dropped_sub: PackedInt32Array = bridge.get("_dropped_sub")
+		var dropped_amt: PackedInt64Array = bridge.get("_dropped_amt")
+		var before: PackedInt64Array = bridge.get("_energy_before")
+		var noted: Array[int] = []
+		for n in range(dropped_n[cell]):
+			noted.append_array([dropped_sub[cell * CellWorld.SLOTS + n], dropped_amt[cell * CellWorld.SLOTS + n]])
+		if _slot_words(a, cell) != _slot_words(b, cell) or noted != stood or before[cell] != energy_before:
+			wrong.append("case %d dropped: %s against %s; noted %s of %s, energy before %d of %d" % [k, str(_slot_words(a, cell)), str(_slot_words(b, cell)),
+				str(noted), str(stood), before[cell], energy_before])
+		if k == 0:
+			first.append(_slot_words(a, cell))
+	var steam_left: Array[int] = [a.count[massless], a.energy[massless]]
+	# The wall: water laid by the world's own function in both worlds, then dropped by each road.
+	var wall := a.idx(0, 3)
+	for w: CellWorld in [a, b]:
+		w.add_with_energy(wall, H.WATER, ONE, LIQUID, w.ambient_energy_of(ONE, H.WATER, p))
+	var wall_held := a.energy[wall]
+	bridge.call("_drop_liquid", wall)
+	_dropped_by_the_world(b, p, wall)
+	if _slot_words(a, wall) != _slot_words(b, wall):
+		wrong.append("the wall dropped: %s against %s" % [str(_slot_words(a, wall)), str(_slot_words(b, wall))])
+	var wall_left: Array[int] = [a.count[wall], a.energy[wall], wall_held]
+	# The refusals: -1 and no word written.
+	var answers: Array[int] = []
+	var untouched: Array[int] = []
+	for cell in refused_cells:
+		var words := _slot_words(a, cell)
+		answers.append(int(bridge.call("_enter_alone", cell, 0, sleep)))
+		untouched.append(1 if _slot_words(a, cell) == words else 0)
+	var none := PackedInt32Array([0, 0, 0, 0, 0, 0])
+	var entered_by_hand: Array = [PackedInt32Array([H.WATER, 0, 0, 0, 0, 0]), PackedInt64Array([ONE, 0, 0, 0, 0, 0]), PackedInt32Array([LIQUID, 0, 0, 0, 0, 0]),
+		PackedInt32Array([-1, -1, -1, -1, -1, -1]), 1, 4_800_512]
+	var dropped_by_hand: Array = [none, PackedInt64Array([0, 0, 0, 0, 0, 0]), none, PackedInt32Array([-1, -1, -1, -1, -1, -1]), 0, 0]
+	var ok: bool = (wrong.is_empty() and first == [entered_by_hand, dropped_by_hand] and steam_left == [0, 9] and wall_left == WALL_KEPT
+		and answers == [-1, -1, -1, -1, -1, -1] and untouched == [1, 1, 1, 1, 1, 1])
+	var msg := "expected each of seven cells entered by the direct path and dropped by it to hold the words CellWorld's own functions leave, the first cell's words entered %s and dropped %s, the cell of steam without thermal mass left [no portion, energy] = [0, 9], the wall dropped to the world's words and left [no portion, its energy, of what it held] = %s, and the entry to answer -1 and write no word for [a sky cell, a cell with its air, an escaped entry, an overflow entry, a slot of no amount, a fill above the bound]; got %d wrong: %s; the first cell %s; the steam's %s; the wall %s; the entry's answers %s, untouched %s" % [
+		str(entered_by_hand), str(dropped_by_hand), str(WALL_KEPT), wrong.size(), "; ".join(wrong.slice(0, 2)), str(first), str(steam_left), str(wall_left), str(answers), str(untouched)]
+	return H.result("rest_direct_paths_write_the_worlds_own_words", ok, msg)
+
+
+## [portions, energy] a wall cell of iron is left with when the water ONE
+## it held at ambient is dropped from it, and the energy it held with
+## the water (rest_direct_paths_write_the_worlds_own_words; pinned by
+## replay). Of the 8_956_300 held, 4_800_512 came with the water and
+## 4_155_788 are the wall's own at ambient; the share that leaves with
+## the water is 4_800_510 (CellWorld.liquid_energy_share: the liquid's
+## part of the cell's fine thermal mass), and the wall keeps the rest.
+const WALL_KEPT: Array[int] = [0, 4_155_790, 8_956_300]
+
+
+static func _test_premises_of_the_walks_are_asserted() -> Dictionary:
+	## What the build's walks lean on is asserted where a breach costs a
+	## debug build one engine call (plan Task 22b, fix round 1; the source
+	## review's Minors 3 and 4). No run can trip these lines without
+	## stopping (a failed assert stops a run), so they are read as text
+	## (LiquidTestHelpers.body_of, TestStaticGuards.findings), each in
+	## the body that must hold it: in build, behind step 1, that no
+	## liquid-owned portion is left in the world (the list of the cells
+	## that hold liquid is complete), and at its end that the merge
+	## slots handed on are the readback's slots in use (a cell with a
+	## slot in use has its first in use); in _form_set_energy, that the
+	## readback holds four slots a cell (the sum there is written for
+	## four); in _init, that a cell of the world has a slot for each
+	## merge slot (_enter_alone writes one portion a merge slot into an
+	## empty cell). Break: take any of the four lines out.
+	var text := FileAccess.get_file_as_string("res://src/cells/liquid_bridge.gd")
+	var rows: Array = [
+		["func build(", "assert\\(world\\.owner\\.find\\(CellWorld\\.OWNER_LIQUID\\) < 0,"],
+		["func build(", "assert\\(_slots_handed == readback\\.slot_substance\\.size\\(\\) - readback\\.slot_substance\\.count\\(0\\),"],
+		["func _form_set_energy(", "assert\\(readback\\.slot_energy\\.size\\(\\) == world\\.cell_count \\* 4,"],
+		["func _init(", "assert\\(world\\.substance\\.size\\(\\) >= world\\.cell_count \\* LiquidConstants\\.MERGE_SLOTS,"],
+	]
+	var found: Array[int] = []
+	for row: Array in rows:
+		found.append(TestStaticGuards.findings(L.body_of(text, row[0]), PackedStringArray([row[1]]), "bridge").size())
+	var ok: bool = found == [1, 1, 1, 1]
+	var msg := "expected one asserting line each in build (no liquid-owned portion left behind step 1; the slots handed on are the slots in use), in _form_set_energy (four slots a cell) and in _init (a slot for each merge slot); got %s" % str(found)
+	return H.result("rest_premises_of_the_walks_are_asserted", ok, msg)

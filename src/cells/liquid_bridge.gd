@@ -147,6 +147,14 @@ extends RefCounted
 ##    device keeps the low word). No law holds a cell's fill under the
 ##    bound; what does is the redesign of the settling laws' to say, and
 ##    the two messages are how a run that needs it is seen.
+##    A merge portion of no amount (a slot in use or an overflow entry
+##    that holds none; no solver hands one: BridgeReadback's header has
+##    the stages' lines) is handed on as any other, which leaves its
+##    energy in the cell and no portion (the compaction drops it), and
+##    is said at every tick: "tick build: cell %d holds a merge portion
+##    of %s with no amount" (plan Task 22b's fix round 1, ruling R164: a
+##    build that hands one on is not the identity, and the line is what
+##    makes the next one be made).
 ## Then every cell whose portions or energy changed is marked for the
 ## chunk sleeper (sleep.mark_cell): a cell whose merge returns the portions
 ## it gave, substance for substance and amount for amount, the order of its
@@ -331,12 +339,18 @@ extends RefCounted
 ## Nothing else of the bridge outlives the hash point: the readback is
 ## replaced at the next build, the edit queue is empty after the apply and
 ## the batch sent is kept for readers alone, the ledger is the tick's own
-## and the scratch is rebuilt by every build and apply. What the bridge
-## keeps of its last build to know the next one for the identity (the
-## readback's object, the cells left liquid, whether it said something)
-## is not state: a loaded bridge knows none of it and builds, which is
-## exact whatever the saved bridge would have done (a build that is not
-## made is the identity). The obstacle mask
+## and the scratch is rebuilt by every build that runs and by every
+## apply that makes its walk (a build that is not made leaves the
+## refused energies as the last build that ran left them, zeros by the
+## condition's clause 3, and an apply at rest refills no mark of an
+## amount edit). What the bridge keeps of its last build and its last
+## apply to know the next build for the identity (the readback's
+## object, the cells left liquid, whether the build said something and
+## the apply stirred the solver, the sleeper the build was handed and
+## that sleeper's count of ticks) is not state: a loaded bridge takes
+## none of it for the loaded world's and builds, which is exact whatever
+## the saved bridge would have done (a build that is not made is the
+## identity). The obstacle mask
 ## is not saved either: nothing changes the world between the apply and
 ## the hash point, so the mask the apply uploaded is is_obstacle over the
 ## saved world, and load forms it again by that rule and uploads it. It
@@ -363,7 +377,9 @@ var ledger := BridgeLedger.new()
 ## The readback the last build consumed; replaced at every build and
 ## valid until the next one: the handoff pass and the apply read it within
 ## the tick and the inspector after it (the apply leaves it in place,
-## ruling R36). Nobody keeps it past the next build, where the solver
+## ruling R36). The bridge keeps the object the last build was made on
+## (_built_on) to know the held readback by, and reads nothing of it
+## there; nobody else keeps it past the next build, where the solver
 ## hands the held object back and mutates it.
 var readback: BridgeReadback = null
 ## The edits queued during the tick, consumed by apply, which leaves an
@@ -412,9 +428,10 @@ var rested := false
 ## bits: 1 the readback is not the object the last build was made on, 2
 ## it brings a flow or the bridge carries a row, 4 the last build that
 ## ran said something, 8 the last apply stirred the solver, 16 a chunk
-## that holds liquid is awake or one beside it is marked; 0 when the
-## build was the identity. Why a build was made, for the tests, the
-## probes and the inspector.
+## that holds liquid is awake or one beside it is marked, 32 the sleeper
+## is another than the last build's or has not begun one tick since; 0
+## when the build was the identity. Why a build was made, for the
+## tests, the probes and the inspector.
 var denied := 0
 ## The builds that ran and the builds that were not made, since the
 ## bridge was made: counts for the tests, the probes and the inspector.
@@ -446,6 +463,18 @@ var _built_on: BridgeReadback = null
 var _said := false
 ## Whether the last apply sent the solver an edit or uploaded a mask.
 var _stirred := false
+## The sleeper the last build was handed, whether it ran or was the
+## identity, and how many ticks that sleeper had begun then
+## (ChunkSleep.ticks): what the next build knows the flags' reach by
+## (the condition's clause 6); null until the first build and behind a
+## load.
+var _built_sleep: ChunkSleep = null
+var _built_ticks := 0
+## Whether the tick's build found the sleeper another than the last
+## build's, or not one tick on (clause 6 failed): the flags then do not
+## cover what was written since the last apply either, and the tick's
+## apply forms the obstacle mask over every cell (_form_mask).
+var _gapped := false
 ## Per chunk of the sleeper 1 where the chunk holds a cell of
 ## _liquid_cells, and 1 where it is such a chunk or beside one; formed
 ## when first asked behind a build that ran (_chunks_known).
@@ -481,6 +510,11 @@ var _build_number := 0
 var _overflow_of: Dictionary[int, PackedInt32Array] = {}
 ## Whether any apply uploaded the mask: the first always does.
 var _mask_uploaded := false
+## The merge slots in use that the build has handed on, counted by the
+## two walks that enter a cell's slots (_enter_slots, _enter_alone) and
+## held at the build's end to the readback's own count of slots in use
+## (an assert: a slot in use in a cell the build did not find).
+var _slots_handed := 0
 ## The build's measure of the portions it handed on against
 ## CellWorld.PORTION_MAX_Q (the class header's step 3): how many are
 ## above the bound, and the cell, the substance, the kind and the amount
@@ -525,6 +559,7 @@ func _init(p_world: CellWorld, p_props: CellProps) -> void:
 	_refused_energy.resize(world.cell_count)
 	_amount_edited.resize(world.cell_count)
 	_listed.resize(world.cell_count)
+	assert(world.substance.size() >= world.cell_count * LiquidConstants.MERGE_SLOTS, "LiquidBridge: a cell of the world has fewer slots than a cell of the merge (_enter_alone writes a portion a merge slot into an empty cell)")
 
 
 func take_readback(solver: LiquidSolver) -> String:
@@ -569,6 +604,9 @@ func build(sleep: ChunkSleep, messages: PackedStringArray) -> void:
 	ledger.clear_handed()
 	_hand_refused_again(messages)
 	var identity := _build_is_identity(sleep)
+	_gapped = (denied & 32) != 0
+	_built_sleep = sleep
+	_built_ticks = sleep.ticks
 	rested = identity and not _never_rests
 	if rested:
 		builds_skipped += 1
@@ -586,8 +624,10 @@ func build(sleep: ChunkSleep, messages: PackedStringArray) -> void:
 	_fill_cell = -1
 	_fill_count = 0
 	_fill_largest = 0
+	_slots_handed = 0
 	_index_overflow()
 	var cells := _drop_and_list(carried)
+	assert(world.owner.find(CellWorld.OWNER_LIQUID) < 0, "LiquidBridge.build: a liquid-owned portion stands in a cell step 1 did not drop (the list of the cells that hold liquid is not complete)")
 	_displace(sleep, cells)
 	var escaped_at := 0
 	var carried_at := 0
@@ -609,6 +649,7 @@ func build(sleep: ChunkSleep, messages: PackedStringArray) -> void:
 		if entered > 0:
 			liquid.append(cell)
 	assert(escaped_at == readback.escaped_cell.size(), "LiquidBridge.build: the escaped list is not cell-ascending")
+	assert(_slots_handed == readback.slot_substance.size() - readback.slot_substance.count(0), "LiquidBridge.build: a merge slot is in use in a cell the build did not enter (a cell's slots are taken from its first on, by which the build finds the cell)")
 	ledger.book_handed(refused)
 	if _over_count > 0:
 		messages.append("tick build: %d liquid portion(s) above the bound of %d quanta, the largest %d of %s (kind %d) in cell %d" % [
@@ -630,7 +671,7 @@ func _build_is_identity(sleep: ChunkSleep) -> bool:
 	## ruling R132): the build is then not made. What a build does before
 	## it reads the merge is done either way: the handed books cleared and
 	## the waiting spawn entries handed again (_hand_refused_again, with
-	## its messages), which read the readback's count alone. Five clauses,
+	## its messages), which read the readback's count alone. Six clauses,
 	## each of them needed (tests/unit/test_liquid_bridge_rest.gd names,
 	## for each, the scene that fails without it):
 	##
@@ -650,10 +691,19 @@ func _build_is_identity(sleep: ChunkSleep) -> bool:
 	##    _refused_energy is 0 everywhere, as a build leaves it without a
 	##    refusal, nothing would be booked as handed, and every merge
 	##    portion of an open cell stands in the world. Every overflow
-	##    entry is logged, so R holds none. And both of the bound's
-	##    measures are logged, so no portion and no cell's fill stands
-	##    above the bound. A build repeats each of these lines at every
-	##    tick, so behind one of them the build is made.
+	##    entry is logged, so R holds none. Both of the bound's measures
+	##    are logged, so no portion and no cell's fill stands above the
+	##    bound. And every merge portion of no amount is logged (_take),
+	##    so every slot of R that is in use holds an amount above 0 and
+	##    the portion it entered stands in the world: one of no amount
+	##    would have left its energy in its cell and no portion there, a
+	##    build that is not the identity in a cell that then holds no
+	##    liquid, which no other clause asks about. No solver hands such
+	##    a slot (BridgeReadback's header has the lines of both merges);
+	##    the line makes the function exact for every readback the type
+	##    admits, and not only for a solver's. A build repeats each of
+	##    these lines at every tick, so behind one of them the build is
+	##    made.
 	## 4. The last apply stirred nothing (_stirred): it sent the solver no
 	##    edit and uploaded no mask. No edit: the build before it queued
 	##    no remove, so R names nothing in a sky cell; the handoff pass
@@ -678,7 +728,28 @@ func _build_is_identity(sleep: ChunkSleep) -> bool:
 	##    out of or into and every cell it credited an escaped or a
 	##    carried portion to. So, with T the cells that hold liquid and
 	##    their four neighbours: the last build marked nothing in T, and
-	##    nothing wrote a cell of T since it ended.
+	##    nothing wrote a cell of T since it ended, provided the flags
+	##    are the ones clause 6 asks for.
+	## 6. The sleeper is the one the last build was handed, and it has
+	##    begun one tick since that build (ChunkSleep.ticks against the
+	##    count kept then; _built_sleep, _built_ticks). Clause 5 reads
+	##    the flags of exactly that tick: begin_tick turns the marks made
+	##    since the begin_tick before it into `active` and forgets the
+	##    older ones, so `active` holds the last build's marks and the
+	##    inputs' behind it only while one begin_tick lies between that
+	##    build and this one. A tick the sleeper began with no build of
+	##    this bridge (CellTick runs one when no solver is attached: the
+	##    inputs and the passes write and mark, the flags age, and
+	##    neither the build nor the apply is called) leaves marks that no
+	##    flag holds by the time a solver is attached again; and another
+	##    sleeper's flags say nothing of what was marked on this one. A
+	##    sleeper that has begun no tick since the last build (a caller
+	##    that builds twice in a tick) fails the clause too: the build is
+	##    made, which is always exact. Behind a failed clause 6 the
+	##    tick's apply forms the obstacle mask over every cell (_gapped):
+	##    its walk over the chunks written leans on the same flags.
+	##    Before the first build and behind a load there is no build to
+	##    count from, and clause 1 has failed.
 	##
 	## Then this build is the identity. Let B be the last build; it was
 	## made on R too (1).
@@ -726,6 +797,8 @@ func _build_is_identity(sleep: ChunkSleep) -> bool:
 		denied |= 8
 	if not _liquid_sleeps(sleep):
 		denied |= 16
+	if _built_sleep != null and (sleep != _built_sleep or sleep.ticks != _built_ticks + 1):
+		denied |= 32
 	return denied == 0
 
 
@@ -750,7 +823,22 @@ func rests(sleep: ChunkSleep) -> bool:
 	##   and found equal, and no amount edit. No such cell was written
 	##   since, and no edit is queued on one (the handoff pass marks the
 	##   cell it queues a remove for): the walk would form no edit.
-	return rested and _liquid_sleeps(sleep)
+	## The flags are read as the build read them: of the sleeper the
+	## tick's build was handed, before that sleeper begins a second tick
+	## behind the build (_flags_cover; the handoff pass and the apply ask
+	## in the build's own tick, behind its one begin_tick). Of another
+	## sleeper, or later, the flags do not cover what was written since
+	## the build, and the answer is no.
+	return rested and _flags_cover(sleep) and _liquid_sleeps(sleep)
+
+
+func _flags_cover(sleep: ChunkSleep) -> bool:
+	## Whether the sleeper's flags hold every mark made since the tick's
+	## build began: it is the sleeper that build was handed, and it has
+	## begun at most one tick since, the build's own (marks made before
+	## that begin_tick are spread in `active`, marks made behind it stand
+	## in `changed`; a second begin_tick would have dropped the first).
+	return sleep == _built_sleep and sleep.ticks <= _built_ticks + 1
 
 
 func _liquid_sleeps(sleep: ChunkSleep) -> bool:
@@ -827,6 +915,7 @@ func _form_set_energy() -> void:
 	## have no fine thermal mass (CellWorld.energy_share: the mass moved
 	## is the cell's whole mass), which is read here without the walk of
 	## the cell's portions that liquid_energy_share makes twice.
+	assert(readback.slot_energy.size() == world.cell_count * 4, "LiquidBridge.apply: the merge's energy of a cell is summed over four slots below, and the readback holds another count a cell (MERGE_SLOTS)")
 	_amount_edited.fill(0)
 	for i in range(edits.size()):
 		if edits.kind[i] != LiquidEdits.SET_ENERGY:
@@ -952,6 +1041,8 @@ func load(data: Dictionary, solver: LiquidSolver) -> void:
 	waiting_first = data["waiting_first"]
 	_sure = int(data["sure"]) if data.has("sure") else waiting_first
 	_built_on = null
+	_built_sleep = null
+	_gapped = false
 	_liquid_cells = PackedInt32Array()
 	_liquid_known = false
 	_chunks_known = false
@@ -1073,10 +1164,15 @@ func _form_mask(sleep: ChunkSleep) -> bool:
 	## are written by the powder pass's settling, which walks the active
 	## chunks, or by a writer that marks the cell (a paint, a grain's
 	## move, the handoff pass's rest and erosion), whose chunk is then
-	## active in the tick or marked changed at the apply. Else every cell
-	## (the first apply, a load, a caller without a sleeper).
+	## active in the tick or marked changed at the apply. Else every cell:
+	## the first apply, a load, a caller without a sleeper, and an apply
+	## whose sleeper's flags do not cover what was written since the last
+	## apply: the tick's build found the sleeper another or not one tick
+	## on (_gapped: ticks were run with no solver attached, and a grain
+	## may have settled in them), or the sleeper handed here is not that
+	## build's in its tick (_flags_cover).
 	var differs := false
-	if sleep == null or not _mask_uploaded:
+	if sleep == null or not _mask_uploaded or _gapped or not _flags_cover(sleep):
 		for cell in range(world.cell_count):
 			var entry := 1 if is_obstacle(cell) else 0
 			if obstacle_mask[cell] != entry:
@@ -1168,7 +1264,14 @@ func _drop_liquid(cell: int) -> void:
 	## of its energy, the fine thermal mass moved being the cell's whole
 	## (CellWorld.energy_share), or none when no portion of it has a fine
 	## thermal mass; every slot is recorded and emptied as the compaction
-	## leaves an emptied slot, and the cell holds no portion.
+	## leaves an emptied slot, and the cell holds no portion. These are
+	## CellWorld's words written a second time (liquid_energy_share,
+	## compact): what holds the copy to them is the differential's run
+	## on the bridge as it was (tests/unit/reference_liquid_bridge.gd,
+	## which calls CellWorld's functions), and, should that reference be
+	## retired, rest_direct_paths_write_the_worlds_own_words, which holds
+	## this path and _enter_alone to those functions cell by cell. A law
+	## of CellWorld that changes must change here.
 	_energy_before[cell] = world.energy[cell]
 	var base := cell * CellWorld.SLOTS
 	var held := world.count[cell]
@@ -1293,7 +1396,10 @@ func _enter_alone(cell: int, escaped_at: int, sleep: ChunkSleep) -> int:
 	## at or under the bound holds no portion above it); no slot is left
 	## empty for the compaction; and the cell is marked when it changed,
 	## which is read on the scratch directly where the portions stand as
-	## they were dropped, in their order, and by _changed otherwise.
+	## they were dropped, in their order, and by _changed otherwise. The
+	## words are add_portion's and add_with_energy's written a second
+	## time; _drop_liquid says what holds the copy to them. The slots in
+	## use are counted for the build's closing assert (_slots_handed).
 	if world.count[cell] != 0 or world.mask[cell] != CellWorld.MASK_OPEN:
 		return -1
 	if escaped_at < readback.escaped_cell.size() and readback.escaped_cell[escaped_at] == cell:
@@ -1302,13 +1408,16 @@ func _enter_alone(cell: int, escaped_at: int, sleep: ChunkSleep) -> int:
 		return -1
 	var at := cell * LiquidConstants.MERGE_SLOTS
 	var fill := 0
+	var used := 0
 	for k in range(LiquidConstants.MERGE_SLOTS):
 		if readback.slot_substance[at + k] != 0:
 			if readback.slot_amount[at + k] <= 0:
 				return -1
 			fill += readback.slot_amount[at + k]
+			used += 1
 	if fill > CellWorld.PORTION_MAX_Q:
 		return -1
+	_slots_handed += used
 	var base := cell * CellWorld.SLOTS
 	var n := 0
 	var energy := world.energy[cell]
@@ -1354,6 +1463,7 @@ func _enter_slots(cell: int, refused: Array[Dictionary], messages: PackedStringA
 		if sub != 0:
 			assert(kind_agrees(props, sub, readback.slot_kind[at]),
 				"LiquidBridge: a merge slot's kind disagrees with its substance's phase")
+			_slots_handed += 1
 			_take(cell, sub, readback.slot_kind[at], readback.slot_amount[at], readback.slot_energy[at], refused, messages)
 
 
@@ -1395,7 +1505,14 @@ func _take(cell: int, sub: int, kind: int, amount: int, energy: int, refused: Ar
 	## the one place a portion is measured against its bound
 	## (_note_portion): by the cell's portion it joined where it entered,
 	## by its own amount where it left or was refused; and the one place
-	## an open cell's whole fill is summed (_note_fill).
+	## an open cell's whole fill is summed (_note_fill). And the one place
+	## a portion of no amount is said (plan Task 22b's fix round 1, ruling
+	## R164): it is handed on as any other, which leaves its energy in
+	## the cell and no portion, or books it out by the sky; the line is
+	## the build's own, so the build behind it is made (the condition's
+	## clause 3), where a build not made would have left that energy out.
+	if amount <= 0:
+		messages.append("tick build: cell %d holds a merge portion of %s with no amount" % [cell, props.names[sub]])
 	var figure := amount
 	if world.mask[cell] == CellWorld.MASK_SKY:
 		_leave_by_sky(cell, sub, kind, amount, energy)

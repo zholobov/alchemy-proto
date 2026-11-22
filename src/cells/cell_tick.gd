@@ -34,7 +34,13 @@ extends RefCounted
 ## its _build_is_identity and rests have the conditions and the proofs):
 ## a pool nobody touches costs the tick's boundary a walk of the chunks'
 ## flags. The apply is handed the sleeper for that, and for the chunks
-## whose obstacle mask can have changed.
+## whose obstacle mask can have changed. A tick run with no solver
+## attached runs the inputs and the passes and steps the sleeper, and
+## calls neither the build nor the apply: the sleeper's flags then no
+## longer cover what was written since the bridge's last build, the
+## bridge knows it by the sleeper's count of ticks (ChunkSleep.ticks),
+## and the first tick with a solver again makes its build and forms its
+## mask over every cell (the condition's clause 6; ruling R164).
 ## The build comes before the inputs (ruling R71): it exchanges the
 ## world's liquid for the solver's before anything else touches a cell,
 ## so the liquid's share it drops from a cell is the share the last apply

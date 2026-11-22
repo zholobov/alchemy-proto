@@ -6,9 +6,12 @@ extends RefCounted
 ## bridge's apply, which takes the removes the pass queues on the bridge
 ## and the spawn requests it makes. Two rules, each one walk in index
 ## order over the cells its rule can act in, the rest walk first (R39;
-## the walks: run). The pass is not gated on chunk sleep: its inputs are
-## the world and the solver's readback, and it marks every cell it
-## changes. The settled flag is the powder pass's
+## the walks: run). The erosion walk is not gated on chunk sleep: its
+## inputs are the world and the solver's readback, whose velocities move
+## where no chunk is marked. The rest walk is left out while the liquid
+## rests (LiquidBridge.rests, which reads the sleeper's flags; run says
+## why that is the identity). The pass marks every cell it changes. The
+## settled flag is the powder pass's
 ## reading of a cell, and the pass writes it in one case only: erosion
 ## clears it when it leaves the cell with no powder (R52). Sediment that
 ## rests this tick is judged by erosion with the flag as the powder pass

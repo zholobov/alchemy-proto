@@ -10,7 +10,17 @@ extends RefCounted
 ## substance-id order then kind order, taken from the cell's first slot
 ## on, so that a cell whose first slot is empty has none in use (the
 ## bridge's build finds the cells the merge names by their first slot,
-## plan Task 22b), an empty slot's substance 0, each
+## plan Task 22b), an empty slot's substance 0, and a slot in use holds
+## an amount above 0, as an overflow entry does: a merge passes a dead
+## particle by (the twin's LiqMerge._scatter, stage_merge.gd:119, `if
+## amount == 0: continue`; the device's liq_merge_scatter.glsl:155 to
+## 158, the same test) and takes a slot or an entry only for a key that
+## counts a particle (stage_merge.gd:194, `if s.merge_count[at] == 0:
+## continue`; liq_merge_compact.glsl:138, `merge_count[at] != 0`), and
+## an amount is never below 0, so the sum of a key that counts one is
+## above 0 (the bridge's build says a portion of no amount at every
+## tick it is handed one, and builds behind it: plan Task 22b's fix
+## round 1, ruling R164), each
 ## with its amount sum (FRAC_ONE), energy sum (ENERGY_ONE, joined from
 ## the scratch's two words), particle count and solute sums (two ids with
 ## their amounts); a fifth key in a cell goes to overflow as {cell,
