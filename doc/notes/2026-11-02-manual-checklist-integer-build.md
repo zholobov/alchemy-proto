@@ -56,5 +56,6 @@ Run: `godot --path . src/cells/cells_sandbox.tscn` on `feature/liquids` at the c
 - Liquid is drawn at the tick's rate, so it moves in steps of a tenth of a second.
 - A spigot aimed slowly is cut by its own tail in the nozzle's cell.
 - Liquids are unproven on Windows and Linux graphics cards.
-- A thin spray of under a quarter of a cell draws nothing, so a stream can look broken where it thins. The inspector still lists the liquid in those cells.
+- A cell holding under a sixteenth of a cell of liquid draws nothing, and a cell under three quarters draws in the darker tone, so the thinnest spray can look broken. The inspector still lists the liquid in those cells.
+- A cell whose largest share is a bubble draws in the gas's colour (steam's for a steam bubble), not the liquid's.
 - Liquid in a cell that also holds settled powder draws as the powder, so water soaking a sand pile is hidden by the sand.

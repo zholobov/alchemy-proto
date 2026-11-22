@@ -58,56 +58,70 @@ static func _cell_bytes(out: PackedByteArray, cell: int) -> Array:
 
 
 static func _test_layer_encoding_bytes() -> Dictionary:
-	## The plan's three cases, a 3x1 readback, the arrays given by hand.
-	## Cell 0: water of fill_all 786_432 in 6 particles: R the dominant 4
-	## (786_432 >= RENDER_SOLID_Q 262_144), G floor(786_432 * 255 /
-	## 1_048_576) = floor(191.25) = 191, B 0 (no gas, no sediment), A 6:
-	## [4, 191, 0, 6]. Cell 1: water 200_000 in 2 particles, under
-	## RENDER_SOLID_Q: R 0, G floor(51_000_000 / 1_048_576) = floor(48.6) =
-	## 48, B 0, A 2: [0, 48, 0, 2]. Cell 2: the water of cell 0 and a steam
-	## bubble of 131_072 in 1 particle: fill_all 917_504, G
-	## floor(233_963_520 / 1_048_576) = floor(223.125) = 223, R 4, B the
-	## bubble's 5, A 7: [4, 223, 5, 7]. Break: drop the RENDER_SOLID_Q test,
-	## or read B from the liquid slots.
-	var rb := _readback(3, 1)
+	## The plan's three cases and a thin cell, a 4x1 readback, the arrays
+	## given by hand; R's threshold is LiquidLayer.DRAW_FROM_Q = FRAC_ONE /
+	## 16 = 65_536 (ruling R168). Cell 0: water of fill_all 786_432 in 6
+	## particles: R the dominant 4, G floor(786_432 * 255 / 1_048_576) =
+	## floor(191.25) = 191, B 0 (no gas, no sediment), A 6: [4, 191, 0, 6].
+	## Cell 1: water 200_000 in 2 particles, between a sixteenth and a
+	## quarter of a cell: R 4 (it drew 0 under the powder's quarter), G
+	## floor(51_000_000 / 1_048_576) = floor(48.6) = 48, A 2: [4, 48, 0, 2].
+	## Cell 2: the water of cell 0 and a steam bubble of 131_072 in 1
+	## particle: fill_all 917_504, G floor(233_963_520 / 1_048_576) =
+	## floor(223.125) = 223, R 4, B the bubble's 5, A 7: [4, 223, 5, 7].
+	## Cell 3, the plan's case under the threshold: water 60_000 in 1
+	## particle: R 0, G floor(15_300_000 / 1_048_576) = floor(14.59) = 14,
+	## A 1: [0, 14, 0, 1]. Break: drop the threshold, or take it at the
+	## powder's quarter, or read B from the liquid slots.
+	var rb := _readback(4, 1)
 	_slot(rb, 0, 0, H.WATER, LiquidConstants.KIND_LIQUID, 6, 786_432)
 	_slot(rb, 1, 0, H.WATER, LiquidConstants.KIND_LIQUID, 2, 200_000)
 	_slot(rb, 2, 0, H.WATER, LiquidConstants.KIND_LIQUID, 6, 786_432)
 	_slot(rb, 2, 1, H.STEAM, LiquidConstants.KIND_GAS, 1, 131_072)
-	var fill := PackedInt32Array([786_432, 200_000, 917_504])
-	var dom := PackedInt32Array([H.WATER, H.WATER, H.WATER])
+	_slot(rb, 3, 0, H.WATER, LiquidConstants.KIND_LIQUID, 1, 60_000)
+	var fill := PackedInt32Array([786_432, 200_000, 917_504, 60_000])
+	var dom := PackedInt32Array([H.WATER, H.WATER, H.WATER, H.WATER])
 	var out := PackedByteArray()
-	out.resize(12)
+	out.resize(16)
 	LiquidLayer.encode(rb, fill, dom, out)
-	var got := [_cell_bytes(out, 0), _cell_bytes(out, 1), _cell_bytes(out, 2)]
-	var want := [[4, 191, 0, 6], [0, 48, 0, 2], [4, 223, 5, 7]]
+	var got := [_cell_bytes(out, 0), _cell_bytes(out, 1), _cell_bytes(out, 2), _cell_bytes(out, 3)]
+	var want := [[4, 191, 0, 6], [4, 48, 0, 2], [4, 223, 5, 7], [0, 14, 0, 1]]
 	return H.result("layer_encoding_bytes", got == want, "expected %s; got %s" % [str(want), str(got)])
 
 
 static func _test_layer_encoding_clamps() -> Dictionary:
-	## The bytes' bounds and the blue channel's tie, a 3x1 readback. Cell 0:
-	## a crowded cell, water 3 * ONE = 3_145_728 in 300 particles: G
-	## floor(3 * 255) = 765 clamped to 255, A 300 clamped to 255, R 4:
-	## [4, 255, 0, 255] (a byte stored unclamped would wrap to 253 and 44).
-	## Cell 1: no slot in use, fill 0, dominant 0: [0, 0, 0, 0]. Cell 2:
-	## ash sediment 131_072 in 1 particle (slot 0, id order), water 524_288
-	## in 4 (slot 1), steam 131_072 in 1 (slot 2): fill 786_432, G 191, R
-	## 4, B the tie of ash and steam at 131_072 to the lower id, 3, A 6:
-	## [4, 191, 3, 6]. Break: drop either clamp, or let a later equal slot
-	## win B.
-	var rb := _readback(3, 1)
+	## The bytes' bounds, R's threshold at its edge and the blue channel's
+	## tie, a 5x1 readback. Cell 0: a crowded cell, water 3 * ONE =
+	## 3_145_728 in 300 particles: G floor(3 * 255) = 765 clamped to 255, A
+	## 300 clamped to 255, R 4: [4, 255, 0, 255] (a byte stored unclamped
+	## would wrap to 253 and 44). Cell 1: no slot in use, fill 0, dominant
+	## 0: [0, 0, 0, 0]. Cell 2: ash sediment 131_072 in 1 particle (slot 0,
+	## id order), water 524_288 in 4 (slot 1), steam 131_072 in 1 (slot
+	## 2): fill 786_432, G 191, R 4, B the tie of ash and steam at 131_072
+	## to the lower id, 3, A 6: [4, 191, 3, 6]. Cell 3: water at the
+	## threshold, DRAW_FROM_Q = 65_536 in 1 particle: R 4, G floor(16_711_680
+	## / 1_048_576) = floor(15.94) = 15: [4, 15, 0, 1]. Cell 4: one quantum
+	## under it, 65_535: R 0, G floor(16_711_425 / 1_048_576) = 15: [0, 15,
+	## 0, 1]. Break: drop either clamp, compare the threshold with > , or
+	## let a later equal slot win B.
+	var rb := _readback(5, 1)
 	_slot(rb, 0, 0, H.WATER, LiquidConstants.KIND_LIQUID, 300, 3 * ONE)
 	_slot(rb, 2, 0, H.ASH, LiquidConstants.KIND_SEDIMENT, 1, 131_072)
 	_slot(rb, 2, 1, H.WATER, LiquidConstants.KIND_LIQUID, 4, 524_288)
 	_slot(rb, 2, 2, H.STEAM, LiquidConstants.KIND_GAS, 1, 131_072)
-	var fill := PackedInt32Array([3 * ONE, 0, 786_432])
-	var dom := PackedInt32Array([H.WATER, 0, H.WATER])
+	_slot(rb, 3, 0, H.WATER, LiquidConstants.KIND_LIQUID, 1, 65_536)
+	_slot(rb, 4, 0, H.WATER, LiquidConstants.KIND_LIQUID, 1, 65_535)
+	var fill := PackedInt32Array([3 * ONE, 0, 786_432, 65_536, 65_535])
+	var dom := PackedInt32Array([H.WATER, 0, H.WATER, H.WATER, H.WATER])
 	var out := PackedByteArray()
-	out.resize(12)
+	out.resize(20)
 	LiquidLayer.encode(rb, fill, dom, out)
-	var got := [_cell_bytes(out, 0), _cell_bytes(out, 1), _cell_bytes(out, 2)]
-	var want := [[4, 255, 0, 255], [0, 0, 0, 0], [4, 191, 3, 6]]
-	return H.result("layer_encoding_clamps", got == want, "expected %s; got %s" % [str(want), str(got)])
+	var got := [_cell_bytes(out, 0), _cell_bytes(out, 1), _cell_bytes(out, 2), _cell_bytes(out, 3),
+		_cell_bytes(out, 4)]
+	var want := [[4, 255, 0, 255], [0, 0, 0, 0], [4, 191, 3, 6], [4, 15, 0, 1], [0, 15, 0, 1]]
+	var ok := got == want and LiquidLayer.DRAW_FROM_Q == 65_536
+	return H.result("layer_encoding_clamps", ok, "expected %s and DRAW_FROM_Q 65536; got %s and %d" % [
+		str(want), str(got), LiquidLayer.DRAW_FROM_Q])
 
 
 static func _test_layer_arrays_from_readback() -> Dictionary:
