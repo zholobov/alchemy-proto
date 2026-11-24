@@ -61,6 +61,24 @@ extends RefCounted
 ## whole-pass counts (the tracer's, the pass cap's) say why where they
 ## stand.
 ##
+## The exchange with change (6.8's S17; plan Task 8; its own laws are
+## held in test_liquid_settle_change.gd) is formed inside the exchanges'
+## walk, after the tries of a particle and a class whose walk's sum
+## passed the particle's amount, and only where the best so far leaves
+## compression as it is and the remainder has a receiver; it is counted
+## with the tries, where its value is formed, and _exchanges names it
+## by its kind when it stands. In most of this suite's scenes none is
+## formed: the walk reaches the amount exactly (eighths for eighths) or
+## falls short, or it passes at its first particle (m = 1) with no
+## particle of that particle's key in the source cell, so there is no
+## receiver. Where one is valued it is derived where it stands: it
+## loses to a try in exchange_three_tries and in
+## exchange_needs_two_classes, and it stands in one scene of
+## swap_exchange_ties_to_the_first. The scenes of
+## settle_stage_writes_particles_only and settle_reversed_walk_equal
+## value some and take none (their pins are of the words, the hash and
+## the tallies).
+##
 ## The figure most of the vertical scenes lean on. Cell a, the upper
 ## one, holds t of mercury under u of water, cell b holds W of water
 ## alone, and a candidate carries the t of mercury down and g of water
@@ -299,14 +317,15 @@ static func _swaps(s: LiquidState, horizontal: bool, plain: bool = false) -> Arr
 
 
 static func _exchanges(s: LiquidState, horizontal: bool, plain: bool = false) -> Array:
-	## The best of S8's exchanges over the fixture's pair as the state
-	## stands: [kind, i, dir, klass, m, dcomp, dgrav, the tries valued].
-	## As the stage does, no exchange is asked of a pass the guard of N5
-	## closed.
+	## The best of the exchanges' builder, S8's tries and S17's exchanges
+	## with change, over the fixture's pair as the state stands: [kind, i,
+	## dir, klass, m, dcomp, dgrav, the tries and the exchanges with
+	## change valued], the kind EXCHANGE or CHANGE. The builder is handed
+	## the guard as the stage reads it and forms nothing in a pass the
+	## guard of N5 closed (ruling R182).
 	var pair := _pair(s, horizontal)
 	var best := LiqSettleChoice.new()
-	if LiqSettle.gravity_open(pair):
-		LiqSettleWhole.exchanges(pair, best, plain)
+	LiqSettleWhole.exchanges(pair, best, LiqSettle.gravity_open(pair), plain)
 	return [best.kind, best.i, best.dir, best.klass, best.m, best.dcomp, best.dgrav, best.valued]
 
 
@@ -1031,7 +1050,8 @@ static func _test_pass_cap() -> Dictionary:
 	## second run of the pair takes the other eight and is not capped.
 	## The valuations (risk 12's count, the moves': the swaps and the
 	## exchanges value nothing in a pair of one class, as
-	## swap_not_within_a_class and exchange_needs_two_classes hold, and
+	## swap_not_within_a_class and exchange_needs_two_classes hold, nor
+	## is an exchange with change formed outside the exchanges' walk, and
 	## the shares none here: with n in b, 1 to 39, the key is held in both
 	## cells and the optimum is t_g = (64 * q + (40 - n) * q - n * q) / 2 =
 	## (52 - n) * q, at least 13 * q and within the interval, so it
@@ -1592,7 +1612,11 @@ static func _test_swap_first_of_a_sinking_tracer() -> Dictionary:
 	## formed; the mercury's key is held in a alone. The exchange shares
 	## add none either (derived again with the plan's Task 7): an
 	## exchange share needs both its keys in both cells, and the mercury
-	## is one particle, in a before the swap and in b after it. A swap
+	## is one particle, in a before the swap and in b after it. Nor does
+	## the exchange with change (derived again with the plan's Task 8):
+	## every particle of the pair is an eighth, so each walk reaches its
+	## particle's amount exactly at its first particle and none passes
+	## it. A swap
 	## exchanges the two particles' places, both words, and seats both
 	## (S9): the mercury, laid at (81_920, 73_728) moving at
 	## (100, 200) with carries (3, 4), stands where the eighth stood,
@@ -1952,7 +1976,18 @@ static func _test_exchange_three_tries() -> Dictionary:
 	## 93_216 q goes up into the full a, dcomp = 93_216 * 93_216 =
 	## 8_689_222_656 > 0, refused. So the try of m - 1 stands; four tries
 	## valued (those two; b to a, an eighth and the 93_216 q each for the
-	## mercury, which put b over), 2 + 8 = 10 under PLAIN. No move stands
+	## mercury, which put b over), 2 + 8 = 10 under PLAIN. After the two
+	## tries the walk's exchange with change is valued (the plan's Task 8;
+	## the sum passed the mercury, and the try that stands leaves
+	## compression as it is): need = 300_000 - 262_144 = 37_856 of the
+	## third eighth, to a's smallest water, the 93_216 q; equal amounts
+	## cross, so by the header's figure with g = t it is worth -2 * F *
+	## 300_000 * 204_800 = -128_849_018_880_000_000, which is not under the
+	## try of m - 1: that try lifts 37_856 q less water and b had the room
+	## for the difference. So five are valued, and 11 under PLAIN, the try
+	## still standing. (From below the eighth's and the 93_216 q's walks
+	## pass at a's one mercury particle, m = 1, and b holds no mercury:
+	## no receiver, nothing valued.) No move stands
 	## (b has room for 37_856 q and no particle is that small: five
 	## valued), nor a swap (the mercury for an eighth or for the 93_216 q
 	## puts b over: two valued, eight under PLAIN). The stage takes the
@@ -1967,7 +2002,10 @@ static func _test_exchange_three_tries() -> Dictionary:
 	## 6_442_450_944) - 2 * 16_384 * 93_216 * 93_216 =
 	## -125_646_141_508_288_512 - 284_728_447_991_808 =
 	## -125_930_869_956_280_320. The first two up put b further over
-	## (dcomp 8_490_646_528 > 0). The lone move up of the 93_216 q ties on
+	## (dcomp 8_490_646_528 > 0). No exchange with change is formed behind
+	## the try of three: it lowers compression, and an exchange with
+	## change is a candidate only when the best so far does not (four
+	## valued still). The lone move up of the 93_216 q ties on
 	## compression, -8_689_222_656, both cells exactly full, and is the
 	## best move (an eighth up leaves a 37_856 q over: -7_256_145_920); its
 	## dgrav rises, 93_216 * 16_384 * (4_101_088 - 2_190_368) =
@@ -1984,7 +2022,8 @@ static func _test_exchange_three_tries() -> Dictionary:
 	## m - rho_w * 5 * m) = -16 * (8 * rho_m - 5 * rho_w) * m * m = -16 *
 	## 1_687_552 * 2^34 = -463_870_761_619_161_088. The mercury's move
 	## down puts b five eighths over and its swap for an eighth four. All
-	## five cross.
+	## five cross. (The walk's sum never passes the mercury, so there is
+	## no exchange with change.)
 	## Break: try the first m alone or the first m - 1 alone, try m - 1
 	## when the sum only reaches the amount, drop the try when every
 	## particle falls short, or gate an exchange on leaving compression as
@@ -1999,7 +2038,7 @@ static func _test_exchange_three_tries() -> Dictionary:
 	var expected: Array = [
 		[
 			[FRAC_ONE, 1_010_720],
-			[[NONE, -1, 0, 0, 5], [NONE, -1, -1, 0, 0, 2], [EXCHANGE, 0, 0, 1, 2, 0, -130_149_741_135_659_008, 4], [8, 10, true]],
+			[[NONE, -1, 0, 0, 5], [NONE, -1, -1, 0, 0, 2], [EXCHANGE, 0, 0, 1, 2, 0, -130_149_741_135_659_008, 5], [8, 11, true]],
 			[[7, 4, 4, 4, 4, 4, 4, 4, 4, 7, 7, 7, 7, 7, 7], 0, 0, 1, [1_010_720, FRAC_ONE]], true,
 		],
 		8_689_222_656,
@@ -2290,8 +2329,19 @@ static func _test_exchange_needs_two_classes() -> Dictionary:
 	## the 150_000 each for a's first mercury are the first try again and
 	## its mirror image (a with 150_000 of water, b with 200_000: the same
 	## sum): four tries deduplicated (a's second mercury is the first's
-	## equal), six under PLAIN, the first standing, m = 1. Break: walk the
-	## particle's own class, or ask for two keys in place of two classes.
+	## equal), six under PLAIN, the first standing, m = 1. After the
+	## mercury's two tries its exchange with change is valued (the plan's
+	## Task 8): need = 300_000 - 200_000 = 100_000 of b's 150_000 q, to the
+	## 200_000 q that crosses (a holds no water). Equal amounts cross: a
+	## is left with 300_000 of mercury under 300_000 of water and b with
+	## 300_000 under 50_000, 180_000 * rho_m + (270_000 + 32_500) * rho_w:
+	## -180_000 * rho_m + 180_000 * rho_w = -36_864_000_000 * 10^6, which is
+	## not under the try of m - 1 (it lifts 100_000 q more water onto a's
+	## mercury). From below the two waters' walks pass at a's first
+	## mercury, m = 1, and b holds no mercury: no receiver. So five are
+	## valued deduplicated and 6 + 2 = 8 under PLAIN, the try still
+	## standing. Break: walk the particle's own class, or ask for two keys
+	## in place of two classes.
 	var rows := _one_class_rows()
 	var s := _stand(true, rows[0], rows[1])
 	var pair := _pair(s, true)
@@ -2308,7 +2358,7 @@ static func _test_exchange_needs_two_classes() -> Dictionary:
 	var got: Array = [pair.rho.size(), worth, tries, ran[3], keyed_tries, keyed_ran[3], two_tries]
 	var expected: Array = [
 		1, -491_520_000_000_000, [none, none], 0, [none, none], 0,
-		[[221_184, 16_384], [EXCHANGE, 0, 0, 1, 1, 0, -37_355_520_000_000_000, 4], [EXCHANGE, 0, 0, 1, 1, 0, -37_355_520_000_000_000, 6]],
+		[[221_184, 16_384], [EXCHANGE, 0, 0, 1, 1, 0, -37_355_520_000_000_000, 5], [EXCHANGE, 0, 0, 1, 1, 0, -37_355_520_000_000_000, 8]],
 	]
 	var ok := got == expected
 	var msg := "expected, for the pair of water alone, [its classes, the worth of 100_000 q a to b, the best exchange [kind, i, dir, klass, m, dcomp, dgrav, valued] deduplicated and PLAIN, the exchanges the run takes, the same two with a solute in b, and with a's particles of mercury [rho, the best exchange deduplicated and PLAIN]] %s; got %s" % [
@@ -2503,9 +2553,29 @@ static func _test_swap_exchange_ties_to_the_first() -> Dictionary:
 	## of 2 * U for a mercury of 2 * U: -24 * rho_m + 24 * rho_w). So the
 	## best exchange is the mercury of 4 * U, particle 4, from below, for
 	## the first one of a's waters, m = 1: six tries valued (the equal
-	## particles of each side once), 5 + 4 = 9 under PLAIN. Break: offer
-	## the swaps before the moves, or try the first m before the first m
-	## - 1.
+	## particles of each side once), 5 + 4 = 9 under PLAIN. That is read
+	## with a's water of 2 * U carrying ash, another key than the other
+	## waters' (the tries are by class and are what they were). With all
+	## three waters plain the walk's exchange with change (the plan's Task
+	## 8) is under both tries and stands in their place: need = 4 * U - 3
+	## * U = U of the 2 * U, to the 3 * U that crosses (b holds no water),
+	## so 4 * U of each class crosses and each cell is left with 4 * U of
+	## mercury under 4 * U of water, 2 * (16 * rho_m + 48 * rho_w): -32 *
+	## rho_m + 32 * rho_w = -6_553_600 * 2^32 = -28_147_497_671_065_600;
+	## it names the mercury, particle 4, from below, one water crossing
+	## back whole (m 1). With the 2 * U salted, j_m is of a key that b
+	## does not hold and the 3 * U that crosses is not of: no receiver,
+	## and the try of m - 1 stands. One exchange with change is valued
+	## beside the tries in either scene, a to b: a water of 3 * U for
+	## mercury, whose walk sums 2 * U and then 6 * U; need = U of b's 4 *
+	## U, to the 2 * U that crosses; 3 * U of each class crossing leaves a
+	## with 3 * U of mercury under 5 * U of water and b with 5 * U under 3
+	## * U, 34 * rho_m + 94 * rho_w: -30 * rho_m + 30 * rho_w, which stands
+	## until the mercury's tries are valued. So 6 + 1 = 7 are valued with
+	## the 2 * U salted (9 + 2 = 11 under PLAIN, each of a's two waters of
+	## 3 * U having one) and 6 + 2 = 8 with it plain (9 + 3 = 12). Break:
+	## offer the swaps before the moves, or try the first m before the
+	## first m - 1.
 	var unit := 65_536
 	var s := _stand(true, [[H.WATER, LIQUID, [3 * unit, 2 * unit]]], [[H.MERCURY, LIQUID, [2 * unit]]])
 	var first := LiqSettle.choose(_pair(s, true), s, false)
@@ -2513,19 +2583,23 @@ static func _test_swap_exchange_ties_to_the_first() -> Dictionary:
 	var tied_expected: Array = [
 		[MOVE_AB, 1, 0, -281_474_976_710_656, 3], [SWAP, 0, 2, 0, -281_474_976_710_656, 2], [MOVE_AB, 1, 0, -281_474_976_710_656],
 	]
-	var t := _stand(true, [[H.WATER, LIQUID, [3 * unit, 2 * unit, 3 * unit]]], [[H.MERCURY, LIQUID, [2 * unit, 4 * unit, 2 * unit]]])
+	var waters: Array = [[H.WATER, LIQUID, [3 * unit, 2 * unit, 3 * unit]]]
+	var mercuries: Array = [[H.MERCURY, LIQUID, [2 * unit, 4 * unit, 2 * unit]]]
+	var t := _stand(true, waters, mercuries, [[1, W_SOLUTE_A, H.ASH]])
 	var pair := _pair(t, true)
+	var plain_waters := _stand(true, waters, mercuries)
 	var tries: Array = [
 		LiqSettlePotential.transfer_pair(pair.rho, pair.sums_a, pair.sums_b, 0, -4 * unit, 1, 3 * unit, pair.hh_a),
 		LiqSettlePotential.transfer_pair(pair.rho, pair.sums_a, pair.sums_b, 0, -4 * unit, 1, 5 * unit, pair.hh_a),
-		_exchanges(t, true), _exchanges(t, true, true),
+		_exchanges(t, true), _exchanges(t, true, true), _exchanges(plain_waters, true), _exchanges(plain_waters, true, true),
 	]
 	var tries_expected: Array = [
-		-28_006_760_182_710_272, -28_006_760_182_710_272, [EXCHANGE, 4, 1, 1, 1, 0, -28_006_760_182_710_272, 6],
-		[EXCHANGE, 4, 1, 1, 1, 0, -28_006_760_182_710_272, 9],
+		-28_006_760_182_710_272, -28_006_760_182_710_272, [EXCHANGE, 4, 1, 1, 1, 0, -28_006_760_182_710_272, 7],
+		[EXCHANGE, 4, 1, 1, 1, 0, -28_006_760_182_710_272, 11], [LiqSettleChoice.CHANGE, 4, 1, 1, 1, 0, -28_147_497_671_065_600, 8],
+		[LiqSettleChoice.CHANGE, 4, 1, 1, 1, 0, -28_147_497_671_065_600, 12],
 	]
 	var ok := tied == tied_expected and tries == tries_expected
-	var msg := "expected, for water of 196_608 and 131_072 q beside mercury of 131_072 q, [the best move, the best swap, the pass's choice [kind, i, dcomp, dgrav]] %s, and for three waters beside three mercuries [the dgrav of the mercury of 262_144 q for 196_608 q of water, for 327_680 q, the best exchange [kind, i, dir, klass, m, dcomp, dgrav, valued] deduplicated and PLAIN] %s; got %s, %s" % [
+	var msg := "expected, for water of 196_608 and 131_072 q beside mercury of 131_072 q, [the best move, the best swap, the pass's choice [kind, i, dcomp, dgrav]] %s, and for three waters beside three mercuries [the dgrav of the mercury of 262_144 q for 196_608 q of water, for 327_680 q, the best exchange [kind, i, dir, klass, m, dcomp, dgrav, valued] deduplicated and PLAIN with the 131_072 q of water of another key, and with it plain] %s; got %s, %s" % [
 		str(tied_expected), str(tries_expected), str(tied), str(tries)]
 	return H.result("swap_exchange_ties_to_the_first", ok, msg)
 
@@ -2661,8 +2735,8 @@ static func _test_asserting_lines() -> Dictionary:
 	## group is under two particles); a try's net transfer at most a
 	## particle (N2's premise); and group's count, the m particles the
 	## try was valued on. In LiqSettle: apply asserts that a kind this
-	## build offers stands (the moves to the exchange share, since the
-	## plan's Task 7), that a move's particle is in the cell its kind
+	## build offers stands (the moves to the exchange with change, since
+	## the plan's Task 8), that a move's particle is in the cell its kind
 	## crosses from,
 	## that a swap's two are in a and in b, and that an
 	## exchange's direction is one of the two and its single particle in
@@ -2677,7 +2751,7 @@ static func _test_asserting_lines() -> Dictionary:
 		_lines("static func _exchanges_from(", "\\bassert\\(before < amount\\b", WHOLE_SOURCE),
 		_lines("static func _try(", "\\bassert\\(LiqSettlePotential\\.net_fits\\(net\\)", WHOLE_SOURCE),
 		_lines("static func group(", "\\bassert\\(found\\.size\\(\\) == m\\b", WHOLE_SOURCE),
-		_lines("static func apply(", "\\bassert\\(kind >= LiqSettleChoice\\.MOVE_AB and kind <= LiqSettleChoice\\.XSHARE\\b"),
+		_lines("static func apply(", "\\bassert\\(kind >= LiqSettleChoice\\.MOVE_AB and kind <= LiqSettleChoice\\.CHANGE\\b"),
 		_lines("static func apply(", "\\bassert\\(pair\\.side_of\\(best\\.i\\) == \\(0 if kind == LiqSettleChoice\\.MOVE_AB else 1\\)"),
 		_lines("static func apply(", "\\bassert\\(pair\\.side_of\\(best\\.i\\) == 0 and pair\\.side_of\\(best\\.j\\) == 1\\b"),
 		_lines("static func apply(", "\\bassert\\(\\(best\\.dir == 0 or best\\.dir == 1\\) and pair\\.side_of\\(best\\.i\\) == best\\.dir\\b"),

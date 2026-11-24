@@ -29,10 +29,16 @@ extends RefCounted
 ## An exchange share (S15; plan Task 7) names its two shares of one
 ## amount: giver, in a, and receiver, in b, of its first key, and
 ## giver_back, in b, and receiver_back, in a, of its second, with amount
-## the quanta that pass each way. The last kind, the exchange with
-## change, is declared here for the whole stage and is named by its
-## builder (plan Task 8); until it is built nothing offers that kind and
-## LiqSettle.apply does not take it.
+## the quanta that pass each way. An exchange with change (S17; plan
+## Task 8) names i, the particle that crosses whole, dir, the side i
+## leaves, klass, the other class as its index into the pair's classes,
+## and m, the count of that class's particles that cross back whole:
+## the first m taking-part particles of the class in the other cell
+## (the walk's count less one; 0 when the walk passed i's amount at its
+## first particle); and its one share: giver, the walk's next particle,
+## which stays in the other cell, receiver, the particle of its key that
+## is in the cell i left once the crossings are made, and amount, the
+## remainder that passes, 1 or more.
 ##
 ## valued counts the candidates a pass valued, raised by whoever forms a
 ## candidate's value, whether it then stands or not; offer does not count.
@@ -56,11 +62,14 @@ var kind := NONE
 var dcomp := 0
 var dgrav := 0
 ## What the standing candidate's kind applies (the header): i is a
-## move's particle, a swap's particle of a and an exchange's single
-## particle; j a swap's particle of b; dir, klass and m an exchange's
-## direction, group class and group count; giver, receiver and amount a
-## share's two particles and the quanta that pass, and an exchange
-## share's first two, with giver_back and receiver_back its second two.
+## move's particle, a swap's particle of a and the single particle of an
+## exchange or of an exchange with change; j a swap's particle of b;
+## dir, klass and m the direction, group class and count that cross
+## whole of an exchange or of an exchange with change; giver, receiver
+## and amount a share's two particles and the quanta that pass, an
+## exchange share's first two, and the two particles and the remainder
+## of an exchange with change's one share, with giver_back and
+## receiver_back an exchange share's second two.
 var i := -1
 var j := -1
 var dir := 0

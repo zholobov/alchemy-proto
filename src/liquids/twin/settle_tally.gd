@@ -17,8 +17,10 @@ extends RefCounted
 ##                    their SETTLE_PASS_CAP passes in a phase (S7; no
 ##                    pair reached the cap in the design's evidence);
 ##   waits            the pairs in which a paced candidate waited (S18);
-##   no_receiver      the exchanges with change that found no receiver
-##                    (S17, risk 16);
+##   no_receiver      the passages an exchange with change was refused
+##                    for want of a receiver: those that found none and
+##                    whose value would have stood under the best so far
+##                    (S17, risk 16; LiqSettleWhole's header);
 ##   valuations_most  the most candidates one pair valued in one phase,
 ##                    over all its passes (risk 12);
 ##   books_bad        the runs of the stage after which the books
