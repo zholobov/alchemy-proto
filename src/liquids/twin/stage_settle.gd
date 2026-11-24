@@ -1,0 +1,256 @@
+class_name LiqSettle
+extends RefCounted
+## The settle stage, stage 14b (settling design 2026-11-23, 6.1's S1,
+## 6.2's S2, 6.5's S7, 7.3's N5 and the call C11; plan Task 4): the
+## phases, their pairs and the passes of a pair, static and without
+## state. Whole particles move between neighbouring cells by the descent
+## of one potential (LiqSettlePotential) on pairs of cells that share no
+## cell, so that a pool poured into a vessel comes to rest in a right
+## state by generic laws on fills, densities and pressures, with no rule
+## for a situation. It stands alone for now: its law tests call it and
+## no substep does (the plan's Task 14 wires it in between advection and
+## the free-surface conversion).
+##
+## What it reads and writes (S1). It reads the particles as advection
+## left them, this substep's stage 3 fields (type, fill_all, dominant,
+## formed before advection and written by no phase), this substep's
+## stage 8 pressure p, the obstacle mask and the substance table. It
+## writes particle words, through LiquidState.set_particle, so a changed
+## motion word sets the changed flag and exact P5 stands, and the
+## per-cell lists it rebuilds before each phase; nothing else. The lists
+## it leaves are those of its last phase's start.
+##
+## Phases and pairs (S2). Four phases a run, in this order, the per-cell
+## lists rebuilt before each (LiqCellLists.run: the phase before may have
+## moved particles between cells):
+##   phase 0  horizontal pairs, cell (x, y) with (x + 1, y), x even;
+##   phase 1  the same, x odd;
+##   phase 2  vertical pairs, cell (x, y) with (x, y + 1), y even;
+##   phase 3  the same, y odd.
+## a is the left cell of a horizontal pair and the upper cell of a
+## vertical one, b the other; x runs to width - 2 and y to height - 2,
+## so no pair leaves the grid or wraps a row. A pair is skipped when
+## either cell is an obstacle or when neither holds a live particle
+## (pair_runs), and the skip comes before the pair is asked anything: a
+## pair of no live particle would read as gas alone and loud and has no
+## class for the guard. The walk (pairs_of) and run_pair both take the
+## skip from the one predicate.
+##
+## The pairs of a phase share no cell, and a pair reads and writes only
+## its own two cells' particles and reads fields no phase writes, so a
+## phase's result does not depend on the order its pairs are taken in
+## (exact S1; the gate H6). REVERSED walks every phase's pairs in the
+## opposite order and must leave the same words: it is the switch of
+## that test and nothing else.
+##
+## The passes of a pair (S7). A pair makes up to SETTLE_PASS_CAP = 32
+## passes in a phase. Each pass (choose) reads the gravity guard, values
+## every candidate on the pair as it stands (LiqSettlePair keeps the
+## fills and the class sums current) and offers them to one
+## LiqSettleChoice in S7's order; the least value stands, if it is
+## strictly under (0, 0), ties with the first, and is applied (apply). A
+## pass that finds none ends the pair. The candidates of this build are
+## the whole moves (LiqSettleWhole.moves); a move is applied by
+## LiqSettlePair.cross, the particle landing at its mirror across the
+## shared face, seated (S9). Every candidate taken lowers the pair's
+## potential strictly, so a pair's passes end with or without the cap.
+##
+## The gravity guard (N5), read at the start of each pass (gravity_open)
+## from the largest live amount in the pair, the out particles among
+## them, the pair's densest class and the larger of its two fills
+## (LiqSettlePotential.guard_open). An open pass forms gravity changes,
+## each then under 2^62. A closed pass runs as a loud pair whose gravity
+## changes read 0: only a candidate that lowers compression strictly is
+## taken, least dcomp first, ties to the first. Relief is never guarded;
+## sorting and levelling in that pair wait until the crowding has gone.
+##
+## Gas (S4, C11). Gas beside anything but gas is out of the pair and a
+## bubble rises by stage 13b and the projection; a pair of gas alone
+## takes part and is loud, so a cell over-full by gas alone is relieved
+## and nothing else is done to it. Both are the pair's readings
+## (LiqSettlePair.takes_part, loud); the candidates' builders gate on
+## them.
+##
+## PLAIN values every candidate, without the deduplication of equal
+## candidates that the builders otherwise make (the plan's decision 2):
+## the two walks take the same candidates. A tally (LiqSettleTally)
+## counts for a probe and feeds no law: a stage handed none counts
+## nothing and leaves the same words.
+
+## run's flags: REVERSED walks each phase's pairs in the opposite order
+## (S2's order test); PLAIN values every candidate (no deduplication).
+const REVERSED := 1
+const PLAIN := 2
+## The phases of a run, and the first of the two vertical ones.
+const PHASES := 4
+const VERTICAL_FROM := 2
+## The runs of books: a substance's amount, its energy, and the amount of
+## it held as a solute.
+const BOOK_RUNS := 3
+
+
+static func run(s: LiquidState, flags: int = 0, tally: LiqSettleTally = null) -> void:
+	## S2: the four phases in order, the per-cell lists rebuilt before
+	## each. With a tally, the books are taken before and after and a
+	## difference is counted in books_bad.
+	var before := books(s) if tally != null else PackedInt64Array()
+	for phase in range(PHASES):
+		LiqCellLists.run(s)
+		run_phase(s, phase, flags, tally)
+	if tally != null and books(s) != before:
+		tally.books_bad += 1
+
+
+static func run_phase(s: LiquidState, phase: int, flags: int = 0, tally: LiqSettleTally = null) -> void:
+	## One phase: each of its pairs that runs, in walk order, or in the
+	## opposite order under REVERSED. The per-cell lists must be current.
+	## The pairs share no cell, so the list taken at the phase's start is
+	## the list of the pairs that run whatever an earlier pair did.
+	assert((flags & ~(REVERSED | PLAIN)) == 0, "LiqSettle.run_phase: a flag that is neither REVERSED nor PLAIN")
+	var pairs := pairs_of(s, phase, (flags & REVERSED) != 0)
+	for at in range(0, pairs.size(), 2):
+		run_pair(s, pairs[at], pairs[at + 1], phase < VERTICAL_FROM, flags, tally)
+
+
+static func run_pair(s: LiquidState, a: int, b: int, horizontal: bool, flags: int = 0, tally: LiqSettleTally = null) -> void:
+	## The passes of one pair, a and its right neighbour b (horizontal) or
+	## its lower one, both on the grid (LiqSettlePair asserts the
+	## adjacency), the per-cell lists current. A pair S2 skips is left as
+	## it is, before anything is read of it. Else up to SETTLE_PASS_CAP
+	## passes: each chooses the least candidate on the pair as it stands
+	## and applies it, and a pass that finds none ends the pair. With a
+	## tally: the candidates taken by kind, the pair counted capped when
+	## it took one in every pass, and the pair's valuations over all its
+	## passes held against the most so far.
+	if not pair_runs(s, a, b):
+		return
+	var pair := LiqSettlePair.new(s, a, b, horizontal)
+	var plain := (flags & PLAIN) != 0
+	var taken := 0
+	var valued := 0
+	while taken < LiquidConstants.SETTLE_PASS_CAP:
+		var best := choose(pair, plain, tally)
+		valued += best.valued
+		if best.kind == LiqSettleChoice.NONE:
+			break
+		apply(pair, best)
+		if tally != null:
+			tally.taken[best.kind] += 1
+		taken += 1
+	if tally != null:
+		if taken == LiquidConstants.SETTLE_PASS_CAP:
+			tally.pairs_capped += 1
+		tally.valuations_most = maxi(tally.valuations_most, valued)
+
+
+static func pairs_of(s: LiquidState, phase: int, reversed: bool) -> PackedInt32Array:
+	## The pairs of the phase that run, [a, b, a, b, ...], in walk order:
+	## a horizontal phase row by row and in a row by x, a vertical one row
+	## by row and in a row by x; reversed, the same pairs in the opposite
+	## order, each still [a, b]. The per-cell lists must be current: a
+	## pair is in the list when neither cell is an obstacle and one of
+	## them holds a live particle (pair_runs).
+	assert(phase >= 0 and phase < PHASES, "LiqSettle.pairs_of: the phase is not 0 to 3")
+	var parity := phase & 1
+	var forward := PackedInt32Array()
+	if phase < VERTICAL_FROM:
+		for y in range(s.height):
+			for x in range(parity, s.width - 1, 2):
+				var a := y * s.width + x
+				if pair_runs(s, a, a + 1):
+					forward.append(a)
+					forward.append(a + 1)
+	else:
+		for y in range(parity, s.height - 1, 2):
+			for x in range(s.width):
+				var a := y * s.width + x
+				if pair_runs(s, a, a + s.width):
+					forward.append(a)
+					forward.append(a + s.width)
+	if not reversed:
+		return forward
+	var backward := PackedInt32Array()
+	for at in range(forward.size() - 2, -1, -2):
+		backward.append(forward[at])
+		backward.append(forward[at + 1])
+	return backward
+
+
+static func pair_runs(s: LiquidState, a: int, b: int) -> bool:
+	## S2's skip, the one predicate of the walk and of run_pair: a pair
+	## runs when neither of its cells is an obstacle and at least one
+	## holds a live particle (amount above 0; a dead particle is listed
+	## until the boundary's compaction and is absent to the stage). The
+	## per-cell lists must be current.
+	if s.obstacle[a] == 1 or s.obstacle[b] == 1:
+		return false
+	return _holds_live(s, a) or _holds_live(s, b)
+
+
+static func gravity_open(pair: LiqSettlePair) -> bool:
+	## N5's guard for the pass about to run on the pair as it stands:
+	## LiqSettlePotential.guard_open of the largest live amount in the
+	## pair's two cells (the out particles among them: they stand in the
+	## fills), the pair's densest class and the larger of the two fills.
+	## The pair holds a live particle (S2's skip came first), so it has a
+	## class.
+	assert(not pair.rho.is_empty(), "LiqSettle.gravity_open: a pair of no live particle is asked its guard (S2's skip comes first)")
+	var x_hi := 0
+	for side in range(2):
+		for i in pair.members(side):
+			x_hi = maxi(x_hi, pair.amount_of(i))
+	return LiqSettlePotential.guard_open(x_hi, pair.rho[0], maxi(pair.fill_a, pair.fill_b))
+
+
+static func choose(pair: LiqSettlePair, plain: bool, tally: LiqSettleTally = null) -> LiqSettleChoice:
+	## One pass's valuing (S7): the guard read, every candidate valued on
+	## the pair as it stands and offered in S7's order; returns the
+	## choice, its kind NONE when no candidate is strictly under (0, 0).
+	## Nothing is applied. With a tally, a pass the guard closed is
+	## counted.
+	var gravity := gravity_open(pair)
+	if tally != null and not gravity:
+		tally.passes_closed += 1
+	var best := LiqSettleChoice.new()
+	LiqSettleWhole.moves(pair, best, gravity, plain)
+	return best
+
+
+static func apply(pair: LiqSettlePair, best: LiqSettleChoice) -> void:
+	## Applies the candidate that stands in best to the pair; one stands
+	## (asserted), and its kind is one this build offers: a move, whose
+	## particle crosses (S9, LiqSettlePair.cross). The builder offered it
+	## live, taking part and on the side its kind names, which is asserted
+	## here against the pair as it stands.
+	assert(best.kind == LiqSettleChoice.MOVE_AB or best.kind == LiqSettleChoice.MOVE_BA,
+		"LiqSettle.apply: a kind no candidate of the stage offers")
+	assert(pair.side_of(best.i) == (0 if best.kind == LiqSettleChoice.MOVE_AB else 1),
+		"LiqSettle.apply: a move's particle is not in the cell it crosses from")
+	pair.cross(best.i)
+
+
+static func books(s: LiquidState) -> PackedInt64Array:
+	## The books of a state, for a probe and the tally (the gate G3's
+	## measure): for each substance id of the table its amount over every
+	## particle, its energy over every particle, and the amount of it held
+	## as a solute in either solute slot; three runs of sub_cap entries,
+	## [amount by substance, energy by substance, solute amount by solute
+	## id]. The stage moves matter and never makes or loses any, so a run
+	## leaves them as they were.
+	var sums := PackedInt64Array()
+	sums.resize(BOOK_RUNS * s.sub_cap)
+	for i in range(s.live):
+		var substance := s.particle(i, LiquidConstants.W_SUBSTANCE)
+		sums[substance] += s.particle(i, LiquidConstants.W_AMOUNT)
+		sums[s.sub_cap + substance] += s.particle(i, LiquidConstants.W_ENERGY)
+		sums[2 * s.sub_cap + s.particle(i, LiquidConstants.W_SOLUTE_A)] += s.particle(i, LiquidConstants.W_SOLUTE_AMT_A)
+		sums[2 * s.sub_cap + s.particle(i, LiquidConstants.W_SOLUTE_B)] += s.particle(i, LiquidConstants.W_SOLUTE_AMT_B)
+	return sums
+
+
+static func _holds_live(s: LiquidState, cell: int) -> bool:
+	## Whether the cell's list holds a particle with an amount above 0.
+	for at in range(s.cell_start[cell], s.cell_start[cell + 1]):
+		if s.particle(s.cell_particles[at], LiquidConstants.W_AMOUNT) > 0:
+			return true
+	return false

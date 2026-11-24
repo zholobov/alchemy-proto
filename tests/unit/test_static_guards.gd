@@ -799,8 +799,10 @@ static func _test_no_floats_in_update_path() -> Dictionary:
 	## maxf, minf, absf, lerpf, floorf, ceilf, roundf); cell_props.gd is
 	## scanned like any other file now that its float columns are gone, and
 	## liquid_state.gd, liquid_gpu_solver.gd, liquid_shaders.gd,
-	## liquid_twin_solver.gd and stage_jacobi.gd are among the liquid files
-	## scanned. The scanner proves itself: `var x := a * 0.5` is rejected,
+	## liquid_twin_solver.gd, stage_jacobi.gd and the settle stage's
+	## stage_settle.gd and settle_potential.gd (settling design 2026-11-23,
+	## 10.4's last line) are among the liquid files scanned. The scanner
+	## proves itself: `var x := a * 0.5` is rejected,
 	## as are a float cast, the engine hash and `sqrt(a)`, while a comment,
 	## a message string, state_hash(, fnv1a64( and isqrt( pass. Break:
 	## divide by 1000.0 in the tick, take ceil( of a chunk count, or scale a
@@ -820,9 +822,10 @@ static func _test_no_floats_in_update_path() -> Dictionary:
 		"var s := \"0.5 float(\"  ## float( 1.5\nh = w.state_hash()\nh = FixedMath.fnv1a64(h, 2)\nvar q := FixedMath.isqrt(n)\n",
 		FLOAT_PATTERNS, "fixture").is_empty()
 	var witnesses := (scanned.has("cell_props.gd") and liquid_scanned.has("liquid_state.gd") and liquid_scanned.has("liquid_gpu_solver.gd")
-		and liquid_scanned.has("liquid_shaders.gd") and liquid_scanned.has("liquid_twin_solver.gd") and liquid_scanned.has("stage_jacobi.gd"))
+		and liquid_scanned.has("liquid_shaders.gd") and liquid_scanned.has("liquid_twin_solver.gd") and liquid_scanned.has("stage_jacobi.gd")
+		and liquid_scanned.has("stage_settle.gd") and liquid_scanned.has("settle_potential.gd"))
 	var ok := found.is_empty() and rejects and passes and witnesses and scanned.size() > 0
-	var msg := "expected no finding in %d scanned files of src/cells (cell_props.gd among them) and %d of src/liquids and src/liquids/twin (liquid_state.gd, liquid_gpu_solver.gd, liquid_shaders.gd, liquid_twin_solver.gd and stage_jacobi.gd among them: %s), the fixtures rejected (%s) and the clean fixture passed (%s); got %d finding(s): %s" % [
+	var msg := "expected no finding in %d scanned files of src/cells (cell_props.gd among them) and %d of src/liquids and src/liquids/twin (liquid_state.gd, liquid_gpu_solver.gd, liquid_shaders.gd, liquid_twin_solver.gd, stage_jacobi.gd, stage_settle.gd and settle_potential.gd among them: %s), the fixtures rejected (%s) and the clean fixture passed (%s); got %d finding(s): %s" % [
 		scanned.size(), liquid_scanned.size(), str(witnesses), str(rejects), str(passes), found.size(), "; ".join(found)]
 	return H.result("guard_no_floats_in_update_path", ok, msg)
 
