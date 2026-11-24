@@ -1,15 +1,16 @@
 class_name LiqSettle
 extends RefCounted
 ## The settle stage, stage 14b (settling design 2026-11-23, 6.1's S1,
-## 6.2's S2, 6.5's S7 to S9, 7.3's N5 and the call C11; plan Tasks 4 and
-## 5): the phases, their pairs and the passes of a pair, static and
-## without state. Whole particles move between neighbouring cells by the
+## 6.2's S2, 6.5's S7 to S9, 6.6's S10 to S14, 7.3's N5 and the call C11;
+## plan Tasks 4 to 6): the phases, their pairs and the passes of a pair,
+## static and without state. Whole particles move between neighbouring
+## cells, and the remainder under one particle passes as a share, by the
 ## descent of one potential (LiqSettlePotential) on pairs of cells that
 ## share no cell, so that a pool poured into a vessel comes to rest in a
-## right state by generic laws on fills, densities and pressures, with
-## no rule for a situation. It stands alone for now: its law tests call
-## it and no substep does (the plan's Task 14 wires it in between
-## advection and the free-surface conversion).
+## right state by generic laws on fills, densities, pressures and
+## viscosities, with no rule for a situation. It stands alone for now:
+## its law tests call it and no substep does (the plan's Task 14 wires
+## it in between advection and the free-surface conversion).
 ##
 ## What it reads and writes (S1). It reads the particles as advection
 ## left them, this substep's stage 3 fields (type, fill_all, dominant,
@@ -51,25 +52,31 @@ extends RefCounted
 ## strictly under (0, 0), ties with the first, and is applied (apply). A
 ## pass that finds none ends the pair. The candidates of this build,
 ## in S7's order: the whole moves (LiqSettleWhole.moves), the swaps
-## (swaps) and S8's exchanges of one for many (exchanges). A move is
-## applied by LiqSettlePair.cross, the particle landing at its mirror
-## across the shared face, seated (S9); a swap by LiqSettlePair.swap,
-## the two particles exchanging their places, both seated; an exchange
-## as crossings, its single particle one way and each particle of its
-## group the other, each to its own mirror. Every candidate taken
-## lowers the pair's potential strictly, so a pair's passes end with or
-## without the cap.
+## (swaps), S8's exchanges of one for many (exchanges) and S10's shares
+## (LiqSettleShare.shares). A move is applied by LiqSettlePair.cross,
+## the particle landing at its mirror across the shared face, seated
+## (S9); a swap by LiqSettlePair.swap, the two particles exchanging
+## their places, both seated; an exchange as crossings, its single
+## particle one way and each particle of its group the other, each to
+## its own mirror; a share by LiqSettleShare.take, an amount passing
+## from one particle to another of its key with no particle moved
+## (S14), its key marked paced in the pair when its liquid is thicker
+## than SHARE_PACE_Q (S12). Every candidate taken lowers the pair's
+## potential strictly, so a pair's passes end with or without the cap.
 ##
 ## The gravity guard (N5), read at the start of each pass (gravity_open)
 ## from the largest live amount in the pair, the out particles among
 ## them, the pair's densest class and the larger of its two fills
-## (LiqSettlePotential.guard_open). An open pass forms gravity changes,
-## each then under 2^62. A closed pass runs as a loud pair whose gravity
-## changes read 0: only a candidate that lowers compression strictly is
-## taken, least dcomp first, ties to the first, and there are no
-## exchanges: choose asks for none (a try's gravity is what the guard
-## bounds). Relief is never guarded; sorting and levelling in that pair
-## wait until the crowding has gone.
+## (LiqSettlePotential.guard_open), each as the pair stands at that
+## pass (the classes: ruling R183, LiqSettlePair's header). An open
+## pass forms gravity changes, each then under 2^62. A closed pass runs
+## as a loud pair whose gravity changes read 0: only a candidate that
+## lowers compression strictly is taken, least dcomp first, ties to the
+## first; a share's gravity point reads 0 (the shares' builder gates
+## itself, ruling R182); and there are no exchanges: choose asks for
+## none (a try's gravity is what the guard bounds). Relief is never
+## guarded; sorting and levelling in that pair wait until the crowding
+## has gone.
 ##
 ## Gas (S4, C11). Gas beside anything but gas is out of the pair and a
 ## bubble rises by stage 13b and the projection; a pair of gas alone
@@ -136,11 +143,11 @@ static func run_pair(s: LiquidState, a: int, b: int, horizontal: bool, flags: in
 	var taken := 0
 	var valued := 0
 	while taken < LiquidConstants.SETTLE_PASS_CAP:
-		var best := choose(pair, plain, tally)
+		var best := choose(pair, s, plain, tally)
 		valued += best.valued
 		if best.kind == LiqSettleChoice.NONE:
 			break
-		apply(pair, best)
+		apply(pair, s, best)
 		if tally != null:
 			tally.taken[best.kind] += 1
 		taken += 1
@@ -200,7 +207,10 @@ static func gravity_open(pair: LiqSettlePair) -> bool:
 	## pair's two cells (the out particles among them: they stand in the
 	## fills), the pair's densest class and the larger of the two fills.
 	## The pair holds a live particle (S2's skip came first), so it has a
-	## class.
+	## class. The densest class is the pair's as it stands (ruling R183):
+	## rho's first, which holds a live amount in one of the two cells at
+	## every pass (LiqSettlePair asserts it wherever it forms the sums), so
+	## a pair formed anew on the state reads the same guard.
 	assert(not pair.rho.is_empty(), "LiqSettle.gravity_open: a pair of no live particle is asked its guard (S2's skip comes first)")
 	var x_hi := 0
 	for side in range(2):
@@ -209,13 +219,14 @@ static func gravity_open(pair: LiqSettlePair) -> bool:
 	return LiqSettlePotential.guard_open(x_hi, pair.rho[0], maxi(pair.fill_a, pair.fill_b))
 
 
-static func choose(pair: LiqSettlePair, plain: bool, tally: LiqSettleTally = null) -> LiqSettleChoice:
+static func choose(pair: LiqSettlePair, s: LiquidState, plain: bool, tally: LiqSettleTally = null) -> LiqSettleChoice:
 	## One pass's valuing (S7): the guard read, every candidate valued on
 	## the pair as it stands and offered in S7's order, the moves, the
-	## swaps and then the exchanges, which a pass the guard closed has
-	## none of (N5); returns the choice, its kind NONE when no candidate
-	## is strictly under (0, 0). Nothing is applied. With a tally, a pass
-	## the guard closed is counted.
+	## swaps, the exchanges, which a pass the guard closed has none of
+	## (N5), and then the shares, which read the liquid's viscosity from
+	## the table of s, the pair's state; returns the choice, its kind NONE
+	## when no candidate is strictly under (0, 0). Nothing is applied.
+	## With a tally, a pass the guard closed is counted.
 	var gravity := gravity_open(pair)
 	if tally != null and not gravity:
 		tally.passes_closed += 1
@@ -224,24 +235,30 @@ static func choose(pair: LiqSettlePair, plain: bool, tally: LiqSettleTally = nul
 	LiqSettleWhole.swaps(pair, best, gravity, plain)
 	if gravity:
 		LiqSettleWhole.exchanges(pair, best, plain)
+	LiqSettleShare.shares(pair, s, best, gravity)
 	return best
 
 
-static func apply(pair: LiqSettlePair, best: LiqSettleChoice) -> void:
-	## Applies the candidate that stands in best to the pair; one stands
-	## (asserted), of a kind this build offers. A move's particle crosses
-	## (S9, LiqSettlePair.cross). A swap's two exchange their places
-	## (LiqSettlePair.swap). An exchange's single particle crosses out of
-	## the cell its direction names and the group, the first m
-	## taking-part particles of its class in the other cell as the pair
-	## stands (LiqSettleWhole.group, read before anything crosses), cross
-	## into it, each to its own mirror. The builders offered every
-	## particle live, taking part and on the side its candidate names;
-	## the sides are asserted here against the pair as it stands, the
-	## rest by the pair's appliers.
+static func apply(pair: LiqSettlePair, s: LiquidState, best: LiqSettleChoice) -> void:
+	## Applies the candidate that stands in best to the pair, whose state
+	## is s; one stands (asserted), of a kind this build offers. A move's
+	## particle crosses (S9, LiqSettlePair.cross). A swap's two exchange
+	## their places (LiqSettlePair.swap). An exchange's single particle
+	## crosses out of the cell its direction names and the group, the
+	## first m taking-part particles of its class in the other cell as
+	## the pair stands (LiqSettleWhole.group, read before anything
+	## crosses), cross into it, each to its own mirror. A share's amount
+	## passes from its giver to its receiver and its key is marked paced
+	## when its liquid is (LiqSettleShare.take, which reads the viscosity
+	## from the table of s). The builders offered every particle live,
+	## taking part and on the side its candidate names; the sides are
+	## asserted here and in take against the pair as it stands, the rest
+	## by the pair's appliers.
 	var kind := best.kind
-	assert(kind >= LiqSettleChoice.MOVE_AB and kind <= LiqSettleChoice.EXCHANGE, "LiqSettle.apply: a kind no candidate of the stage offers")
-	if kind == LiqSettleChoice.SWAP:
+	assert(kind >= LiqSettleChoice.MOVE_AB and kind <= LiqSettleChoice.SHARE, "LiqSettle.apply: a kind no candidate of the stage offers")
+	if kind == LiqSettleChoice.SHARE:
+		LiqSettleShare.take(pair, s, best)
+	elif kind == LiqSettleChoice.SWAP:
 		assert(pair.side_of(best.i) == 0 and pair.side_of(best.j) == 1, "LiqSettle.apply: a swap's particles are not one in a and one in b")
 		pair.swap(best.i, best.j)
 	elif kind == LiqSettleChoice.EXCHANGE:

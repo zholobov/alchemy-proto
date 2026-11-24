@@ -1,11 +1,12 @@
 class_name LiqSettlePair
 extends RefCounted
 ## One pair's view of its two cells in the settle stage, stage 14b
-## (settling design 2026-11-23, 6.2, 6.3's S3 to S5, 6.5's S9, 6.6's S14
-## and 7.3's N1; plan Task 3), and the three ways of applying a
-## candidate. The stage's working state lives here, in the pair being
-## run; LiquidState gains no array. The later classes of the stage build
-## their candidates on this view and value them by LiqSettlePotential.
+## (settling design 2026-11-23, 6.2, 6.3's S3 to S5, 6.5's S9, 6.6's S12
+## and S14 and 7.3's N1; plan Tasks 3 and 6), and the three ways of
+## applying a candidate. The stage's working state lives here, in the
+## pair being run; LiquidState gains no array. The later classes of the
+## stage build their candidates on this view and value them by
+## LiqSettlePotential.
 ##
 ## The pair (S2). Cell a is the left cell of a horizontal pair or the
 ## upper cell of a vertical one and b the other, a's right or lower
@@ -61,6 +62,28 @@ extends RefCounted
 ##     together its fill (sums_fit), so each is a word. _hold asserts
 ##     both cells wherever the sums are formed: at the pair's start and
 ##     at the end of each way of applying.
+##   - The classes as the pair stands (ruling R183). rho is formed once
+##     and is still the pair's classes whatever was applied since: no
+##     way of applying takes a class's last live particle out of the
+##     pair. A crossing and a swap land their particles in the pair's
+##     other cell; a share may leave its giver dead, but its receiver is
+##     live, of the giver's key and so of its class. So every class of
+##     rho holds a live amount in one of the two cells at every pass,
+##     and a reader of the pair's classes (the guard's densest class,
+##     "more than one class") reads what a pair formed anew on the
+##     state would read, which is how a device that re-forms the
+##     classes by scans reads them. _hold asserts it with the sums
+##     (classes_live): were a later way of applying to empty a class,
+##     the twin stops there and does not read a class the device would
+##     not.
+##
+## The paced keys (S12; design 7.2: the mark lives for one pair in one
+## phase). paced holds the key of every share the stage took in this
+## pair whose substance is thicker than SHARE_PACE_Q (LiqSettleShare.
+## take marks it): such a key shares no more in this pair in this phase,
+## else the pass loop would take its fraction again and again, to the
+## whole optimum. A pair lives for one run of its passes, so the mark
+## dies with it.
 ##
 ## The three ways of applying, each asserting that its particles take
 ## part and are live, each leaving the sums and the fills as the state
@@ -126,6 +149,9 @@ var w_b: int
 ## S5's gate and C11's reading, read once at the pair's start.
 var loud := false
 var gas_alone := true
+## S12's paced keys: the keys (key_of) marked in this pair in this phase,
+## each mapped to true. A marked key shares no more in the pair.
+var paced := {}
 
 var _s: LiquidState
 ## The pair's particles, ascending index, and for each, at its place in
@@ -337,6 +363,17 @@ static func sums_fit(sums: PackedInt64Array, fill: int) -> bool:
 	return total == fill
 
 
+static func classes_live(of_a: PackedInt64Array, of_b: PackedInt64Array) -> bool:
+	## Whether every class of a pair holds a live amount in one of its two
+	## cells, by the two cells' class sums (ruling R183: the pair's classes
+	## are read as the pair stands, and a class with no live particle left
+	## in the two cells would be no class of the pair).
+	for k in range(of_a.size()):
+		if of_a[k] + of_b[k] <= 0:
+			return false
+	return true
+
+
 static func densest_first(densities: PackedInt64Array) -> bool:
 	## Whether the class densities are strictly decreasing: the order
 	## LiqSettlePotential.slope reads a cell's classes in (N4's premise),
@@ -408,6 +445,9 @@ func _carry(k: int, from: int, amount: int) -> void:
 
 func _hold() -> void:
 	## Asserts the bounds of both cells' sums and fills where they were
-	## just formed (N1): non-negative class sums that total a word fill.
+	## just formed (N1): non-negative class sums that total a word fill;
+	## and that every class of rho is a class of the pair as it stands
+	## (ruling R183; the header).
 	assert(sums_fit(sums_a, fill_a), "LiqSettlePair: cell a's class sums are not non-negative words that total a word fill (N1)")
 	assert(sums_fit(sums_b, fill_b), "LiqSettlePair: cell b's class sums are not non-negative words that total a word fill (N1)")
+	assert(classes_live(sums_a, sums_b), "LiqSettlePair: a class of the pair holds no live particle in its two cells (R183)")

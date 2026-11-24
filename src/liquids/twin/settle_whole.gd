@@ -185,7 +185,10 @@ static func exchanges(pair: LiqSettlePair, best: LiqSettleChoice, plain: bool) -
 	## pair of one class and none in a loud pair. The pass's guard of N5
 	## must be open: the caller asks for no exchange in a closed pass (a
 	## try forms gravity, and LiqSettlePotential asserts its bound). plain
-	## as for moves.
+	## as for moves. "More than one class" is read on the pair as it
+	## stands (ruling R183): the classes of rho, each of which holds a
+	## live amount in one of the two cells at every pass (LiqSettlePair
+	## asserts it wherever it forms the sums).
 	if pair.loud or pair.rho.size() < 2:
 		return
 	_exchanges_from(pair, best, 0, plain)
@@ -211,7 +214,8 @@ static func upper_alone(pair: LiqSettlePair) -> bool:
 	## Whether the particle of the upper cell in a swap or an exchange is
 	## valued on its own, outside the deduplication (the plan's decision
 	## 2): in a vertical pair of more than one class, where the pace of
-	## S18 holds each such particle its own credit.
+	## S18 holds each such particle its own credit. The classes are the
+	## pair's as it stands (ruling R183; LiqSettlePair's header).
 	return not pair.horizontal and pair.rho.size() > 1
 
 
