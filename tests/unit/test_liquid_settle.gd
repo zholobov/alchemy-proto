@@ -35,8 +35,22 @@ extends RefCounted
 ## to the cells, the fills and the swaps and exchanges taken, on scenes
 ## where no later pass has a candidate. In a vertical scene every
 ## particle of the upper cell is laid with its sink credit, word 14, at
-## POS_ONE (_stand): nothing reads the word yet, and under the pace of
-## S18 (plan Task 9) the passage is then due at once.
+## POS_ONE (_stand), so that under the pace of S18 (6.9; plan Task 9;
+## its own laws are held in test_liquid_settle_sink.gd) a passage that
+## leaves compression and descends is due at once and stands as it
+## stood before the pace: a holder accrues its gain on the 65_536 laid,
+## and a second pass of the pair finds it due still. No figure of the
+## swaps' and the exchanges' tests moved with the pace: a paced
+## candidate is valued and counted whether it then waits or not, and
+## these tests hold cells, fills, values and counts, not credits.
+##
+## The walk's two exactness tests (plan Task 9) run on
+## LiquidTestHelpers.every_kind_scene, on which twelve runs of the
+## stage take every kind of candidate, paced ones among them
+## (settle_every_kind_scene_vacuity holds that): the order pairs are
+## taken in shows in no word (settle_reversed_walk_every_kind: S2, the
+## gate H6 at unit scale), and the deduplicated walk is the plain one
+## (settle_plain_walk_equal, on that scene and on 256 drawn pairs).
 ##
 ## The shares (6.6's S10 to S14; plan Task 6; their own laws are held in
 ## test_liquid_settle_share.gd) pass amounts and move no particle, so
@@ -142,6 +156,10 @@ const MOVED: Array[int] = [W_POS_X, W_POS_Y, W_VEL_X, W_VEL_Y, W_CARRY_X, W_CARR
 ## two arrays of the per-cell lists it rebuilds, and the changed flags a
 ## store of a motion word sets.
 const WRITTEN: PackedStringArray = ["particles", "cell_start", "cell_particles", "changed"]
+## The drawn pairs of settle_plain_walk_equal: their count and the first
+## argument of every FixedMath.hash32 that draws them.
+const DRAWN_PAIRS := 256
+const DRAWN_SEED := 29
 
 
 static func run_tests() -> Array:
@@ -165,6 +183,9 @@ static func run_tests() -> Array:
 		_test_open_grid_edges(),
 		_test_stage_writes_particles_only(),
 		_test_reversed_walk_equal(),
+		_test_every_kind_scene_vacuity(),
+		_test_reversed_walk_every_kind(),
+		_test_plain_walk_equal(),
 		_test_swap_first_of_a_sinking_tracer(),
 		_test_swap_not_within_a_class(),
 		_test_swap_levels_an_interface(),
@@ -279,9 +300,9 @@ static func _stand(horizontal: bool, rows_a: Array, rows_b: Array, words: Array 
 	## and then b's, the particle indices in the order laid; then each of
 	## words, [particle, word, value], stored. In a vertical fixture every
 	## particle of the upper cell a has its sink credit, word 14, at
-	## POS_ONE (the plan's Task 5: nothing reads it yet, and under the
-	## pace of S18 a passage is then due at once). The fields are formed
-	## and the changed flags cleared.
+	## POS_ONE (the plan's Tasks 5 and 9: under the pace of S18 a passage
+	## is then due at once). The fields are formed and the changed flags
+	## cleared.
 	var s := L.settle_pair(horizontal)
 	var sides: Array = [rows_a, rows_b]
 	for side in range(2):
@@ -1568,6 +1589,217 @@ static func _test_reversed_walk_equal() -> Dictionary:
 	return H.result("settle_reversed_walk_equal", ok, msg)
 
 
+static func _every_kind(flags: int) -> Array:
+	## The scene of LiquidTestHelpers.every_kind_scene run for twelve
+	## substeps of the stage alone, a tick's worth (the fields formed,
+	## then LiqSettle.run under flags, with one tally). Returns [the fold
+	## of the particle buffer, the buffer, the tally's row].
+	var s := L.every_kind_scene()
+	var tally := LiqSettleTally.new()
+	for _substep in range(LiquidConstants.SUBSTEPS_PER_TICK):
+		L.settle_fields(s)
+		LiqSettle.run(s, flags, tally)
+	return [_fold(s), s.particles.duplicate(), _tally_row(tally)]
+
+
+static func _test_every_kind_scene_vacuity() -> Dictionary:
+	## The scene the walk's two exactness tests run on is not idle (plan
+	## Task 9): on LiquidTestHelpers.every_kind_scene twelve runs of the
+	## stage alone take every kind of candidate S7 names, so an equality
+	## of two walks over it is an equality over moves both ways, swaps,
+	## exchanges, shares, exchange shares and exchanges with change, in
+	## horizontal pairs and in vertical ones, paced and not. Where each
+	## comes from, by the scene's rooms: the pool to level gives the moves
+	## both ways and the shares; four mercury eighths beside four of water
+	## a swap; two mercury quarters beside four water eighths the exchange
+	## of one for two (it leaves the fills and descends by -2 * 2 * m *
+	## 204_800 * (4 * m - 2 * m), under the quarter's own move and its
+	## swap for one eighth); the full cells of 600_000 q of mercury beside
+	## 400_000 q an exchange share; two mercury particles of 300_000 q
+	## beside eight water eighths an exchange with change; and the four
+	## columns the pace's candidates: a tracer and a grain laid due, a
+	## water eighth that rises through mercury at 10_112 a substep and is
+	## due at the seventh run (7 * 10_112 = 70_784), and a capped exchange
+	## share a run. Pairs wait meanwhile (the mercury over that water for
+	## six runs, and others), the guard closes no pass and the books
+	## stand. The counts by kind are the replay's and are not pinned;
+	## what is held is that none is 0. Break: lay a room at rest, or run
+	## the scene for fewer substeps than the rising water needs.
+	var row: Array = _every_kind(0)[2]
+	var taken: Array = row[0]
+	var kinds: Array = []
+	for kind in range(MOVE_AB, LiqSettleChoice.KINDS):
+		var count: int = taken[kind]
+		kinds.append(count > 0)
+	var waits: int = row[3]
+	var got: Array = [kinds, taken[NONE], waits > 0, row[1], row[6]]
+	var expected: Array = [[true, true, true, true, true, true, true], 0, true, 0, 0]
+	var ok := got == expected
+	var msg := "expected, over twelve runs of the stage on the every-kind scene, [each kind taken (the move a to b, the move b to a, the swap, the exchange, the share, the exchange share, the exchange with change), the count at NONE, a pair waited, passes_closed, books_bad] %s; got %s (the tally [taken by kind, passes_closed, pairs_capped, waits, no_receiver, valuations_most, books_bad] %s)" % [
+		str(expected), str(got), str(row)]
+	return H.result("settle_every_kind_scene_vacuity", ok, msg)
+
+
+static func _test_reversed_walk_every_kind() -> Dictionary:
+	## S2's law of order on every kind of candidate (design 6.2; exact
+	## S1; the gate H6 at unit scale; plan Task 9): the pairs of a phase
+	## share no cell and a pair reads and writes only its own two cells'
+	## particles and fields no phase writes, so a phase's result does not
+	## depend on the order its pairs are taken in. The every-kind scene,
+	## twelve substeps of the stage alone: under REVERSED, which walks
+	## every phase's pairs in the opposite order, the particle buffer
+	## hashes alike and is word for word the same, the sink credits among
+	## its words (a holder's gain, its payment and the reset are its
+	## pair's own), and so is every count of the tally. The flag is not
+	## idle: the two walks of each of the four phases differ on the scene.
+	## An equality with no pinned figure; settle_every_kind_scene_vacuity
+	## holds that every kind is taken in it. Break: keep the pace's
+	## working state across pairs (a holder's credit would then follow
+	## the walk), read a credit another pair of the phase stored, pair
+	## every x in a horizontal phase, or walk forward whatever the flag.
+	var forward := _every_kind(0)
+	var backward := _every_kind(LiqSettle.REVERSED)
+	var scene := L.every_kind_scene()
+	L.settle_fields(scene)
+	var differ: Array = []
+	for phase in range(LiqSettle.PHASES):
+		differ.append(LiqSettle.pairs_of(scene, phase, false) != LiqSettle.pairs_of(scene, phase, true))
+	var forward_buffer: PackedInt32Array = forward[1]
+	var backward_buffer: PackedInt32Array = backward[1]
+	var got: Array = [forward[0] == backward[0], forward_buffer == backward_buffer, forward[2] == backward[2], differ]
+	var expected: Array = [true, true, true, [true, true, true, true]]
+	var ok := got == expected
+	var msg := "expected [the hash equal under REVERSED, the particle words equal, the tally equal, the two walks of each phase different] %s; got %s (hashes %d and %d, tallies %s and %s)" % [
+		str(expected), str(got), forward[0], backward[0], str(forward[2]), str(backward[2])]
+	return H.result("settle_reversed_walk_every_kind", ok, msg)
+
+
+static func _drawn(n: int) -> LiquidState:
+	## Pair n of the drawn pairs of settle_plain_walk_equal, drawn by
+	## FixedMath.hash32 under DRAWN_SEED: the fixture's pair, horizontal
+	## or vertical, each cell laid with 2 to 7 particles of mercury, water
+	## (one in three carrying ash, a second key of its class) and sand
+	## that together fill it (in one draw of eight the cells are part
+	## full, 600_000 to 1_299_999 q, in one a quantum off a cell), in
+	## irregular amounts or, one cell in three, in eighths, which are the
+	## equal particles the deduplication acts on. Every particle is laid
+	## with a sink credit: 0, POS_ONE, or a figure from -POS_ONE to
+	## POS_ONE. The fields are formed.
+	var subs: Array = [[H.MERCURY, LIQUID], [H.WATER, LIQUID], [H.SAND, SEDIMENT]]
+	var horizontal := FixedMath.hash32(DRAWN_SEED, n, 0, 0) % 2 == 0
+	var s := L.settle_pair(horizontal)
+	var shape := FixedMath.hash32(DRAWN_SEED, n, 1, 0) % 8
+	for side in range(2):
+		var cell := _a(s) if side == 0 else _b(s, horizontal)
+		var room := FRAC_ONE
+		if shape == 0:
+			room = 600_000 + FixedMath.hash32(DRAWN_SEED, n, 2, side) % 700_000
+		elif shape == 1:
+			room = FRAC_ONE + FixedMath.hash32(DRAWN_SEED, n, 2, side) % 3 - 1
+		var eighths := FixedMath.hash32(DRAWN_SEED, n, 8, side) % 3 == 0
+		var count := 2 + FixedMath.hash32(DRAWN_SEED, n, 3, side) % 6
+		for j in range(count):
+			var at := side * 16 + j
+			var sub: Array = subs[FixedMath.hash32(DRAWN_SEED, n, 4, at) % 3]
+			var amount := room
+			if j < count - 1:
+				amount = mini(room, 1 + FixedMath.hash32(DRAWN_SEED, n, 5, at) % (2 * room / count))
+				if eighths and room >= EIGHTH:
+					amount = EIGHTH
+			amount = mini(amount, FRAC_ONE)
+			if amount <= 0:
+				continue
+			room -= amount
+			var substance: int = sub[0]
+			var kind: int = sub[1]
+			var laid := L.lay(s, cell, substance, kind, [amount])
+			if substance == H.WATER and FixedMath.hash32(DRAWN_SEED, n, 6, at) % 3 == 0:
+				s.set_particle(laid[0], W_SOLUTE_A, H.ASH)
+			var credit := 0
+			var sort := FixedMath.hash32(DRAWN_SEED, n, 7, at) % 4
+			if sort == 1:
+				credit = POS_ONE
+			elif sort > 1:
+				credit = FixedMath.hash32(DRAWN_SEED, n, 9, at) % (2 * POS_ONE + 1) - POS_ONE
+			s.set_particle(laid[0], W_SINK_CREDIT, credit)
+	L.settle_fields(s)
+	return s
+
+
+static func _test_plain_walk_equal() -> Dictionary:
+	## The deduplication is exact (the plan's decision 2 and Task 9;
+	## design 9.1's equivalent form): the twin skips a candidate whose
+	## class, amount and gates equal an earlier one's of the same kind
+	## and direction, except the upper particle of a swap, an exchange
+	## or an exchange with change in a pair the pace acts in; PLAIN values
+	## every candidate, as the device's form does. The two walks take the
+	## same candidates and leave the same words, the sink credits among
+	## them: a skipped candidate has an earlier one's value and loses the
+	## tie to it, and under the pace it has that one's holder and classes,
+	## so the pace was asked the same question and no credit accrues by
+	## it that had not already.
+	## On the every-kind scene, twelve substeps: the particle buffer is
+	## word for word the same and hashes alike, the candidates taken and
+	## the pairs that waited are the same, and PLAIN's most valuations in
+	## a pair are more, so the deduplication was not idle.
+	## And on 256 drawn pairs (_drawn), one run of the pair each way: the
+	## words, the candidates taken by kind and the waits are equal in
+	## every one. The draws are held not to be idle or of one sort: over
+	## the 256 every kind of candidate is taken, pairs wait, both
+	## orientations are drawn, and in some pairs PLAIN values more than
+	## the deduplicated walk (it never values fewer). The counts are the
+	## replay's and are not pinned. Break: deduplicate the upper cell's
+	## equal particles under the pace (each holds its own credit: one
+	## would gain and pass where two should), deduplicate across classes
+	## or across directions, skip a candidate before its amount is read,
+	## or hand a builder the walk's flag turned.
+	var forward := _every_kind(0)
+	var plain := _every_kind(LiqSettle.PLAIN)
+	var forward_buffer: PackedInt32Array = forward[1]
+	var plain_buffer: PackedInt32Array = plain[1]
+	var forward_tally: Array = forward[2]
+	var plain_tally: Array = plain[2]
+	var scene: Array = [
+		forward[0] == plain[0], forward_buffer == plain_buffer, forward_tally[0] == plain_tally[0], forward_tally[3] == plain_tally[3],
+		plain_tally[5] > forward_tally[5],
+	]
+	var scene_expected: Array = [true, true, true, true, true]
+	var equal := 0
+	var fewer := 0
+	var more := 0
+	var waited := 0
+	var sorts := {}
+	var taken := PackedInt64Array()
+	taken.resize(LiqSettleChoice.KINDS)
+	for n in range(DRAWN_PAIRS):
+		var s := _drawn(n)
+		var t := _drawn(n)
+		var horizontal := s.width > s.height
+		var s_tally := LiqSettleTally.new()
+		var t_tally := LiqSettleTally.new()
+		LiqSettle.run_pair(s, _a(s), _b(s, horizontal), horizontal, 0, s_tally)
+		LiqSettle.run_pair(t, _a(t), _b(t, horizontal), horizontal, LiqSettle.PLAIN, t_tally)
+		if s.particles == t.particles and s_tally.taken == t_tally.taken and s_tally.waits == t_tally.waits:
+			equal += 1
+		if t_tally.valuations_most < s_tally.valuations_most:
+			fewer += 1
+		if t_tally.valuations_most > s_tally.valuations_most:
+			more += 1
+		waited += s_tally.waits
+		sorts["level" if horizontal else "upright"] = true
+		for kind in range(LiqSettleChoice.KINDS):
+			taken[kind] += s_tally.taken[kind]
+	var kinds: Array = []
+	for kind in range(MOVE_AB, LiqSettleChoice.KINDS):
+		kinds.append(taken[kind] > 0)
+	var drawn: Array = [equal, fewer, more > 0, waited > 0, sorts.size(), kinds]
+	var drawn_expected: Array = [DRAWN_PAIRS, 0, true, true, 2, [true, true, true, true, true, true, true]]
+	var ok := scene == scene_expected and drawn == drawn_expected
+	var msg := "expected on the every-kind scene [the hash equal under PLAIN, the particle words equal, the candidates taken equal, the waits equal, more valuations in a pair under PLAIN] %s, and of %d drawn pairs [those with equal words, candidates and waits, those PLAIN valued fewer in, some it valued more in, some that waited, the orientations drawn, each kind taken] %s; got %s, %s (taken by kind over the draws %s, %d waits, PLAIN valued more in %d; the scene's tallies %s and %s)" % [
+		str(scene_expected), DRAWN_PAIRS, str(drawn_expected), str(scene), str(drawn), str(Array(taken)), waited, more, str(forward_tally), str(plain_tally)]
+	return H.result("settle_plain_walk_equal", ok, msg)
+
+
 static func _tracer_rows() -> Array:
 	## Design 6.10's pair of the first swap of a sinking tracer, as rows
 	## of _stand: a holds a mercury eighth (index 0) and seven water
@@ -1591,8 +1823,8 @@ static func _test_swap_first_of_a_sinking_tracer() -> Dictionary:
 	## for the mercury, 8_725_724_278_030_336 and -4_785_074_604_081_152
 	## for the water on the sums so left). The swaps valued: in a vertical
 	## pair of more than one class each particle of the upper cell is
-	## valued on its own (the plan's decision 2: S18's pace will hold each
-	## its own credit), and for each the equal particles of b are one
+	## valued on its own (the plan's decision 2: S18's pace holds each its
+	## own credit), and for each the equal particles of b are one
 	## valuation: the mercury against b's eight equal eighths is one; a's
 	## seven waters meet no other class in b; so 1, and 8 under PLAIN. The
 	## one-for-one exchange is the same two transfers and ties: a to b,

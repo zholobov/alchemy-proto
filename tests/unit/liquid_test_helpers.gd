@@ -32,7 +32,10 @@ extends RefCounted
 ## (settling design 2026-11-23; the settling plan's Task 3): a walled
 ## state of one pair of open cells on a floor, particles laid a cell at a
 ## time in the cell's sub-cell slots, and this substep's stage 3 fields
-## formed from them. Every value is an integer at its design scale.
+## formed from them; every_kind_scene is a scene on which twelve runs of
+## the settle stage take every kind of candidate (the settling plan's
+## Task 9: the walk's two exactness tests run on it). Every value is an
+## integer at its design scale.
 
 ## The scenes' spigot (pour; plan Task 16): water from the centre of a
 ## cell of the rim row, y = 2 in the 16x12 cauldron (Vessel.RIM_DIVISOR:
@@ -279,6 +282,102 @@ static func settle_fields(s: LiquidState) -> void:
 	LiqNormalise.run(s)
 	LiqMass.run(s)
 	LiqDensity.run(s)
+
+
+static func every_kind_scene() -> LiquidState:
+	## A scene on which twelve runs of the settle stage alone
+	## (settle_fields, then LiqSettle.run) take every kind of candidate
+	## (settling design 6.5's S7 and 6.9's S18; the settling plan's Task
+	## 9: TestLiquidSettle's settle_every_kind_scene_vacuity holds that,
+	## and its two tests of the walk run on the scene). A 26x5 walled
+	## state: open cells x 1 to 24, y 1 to 3, on a floor, cut into nine
+	## rooms by walls in the columns 5, 8, 11, 14, 17, 19, 21 and 23;
+	## pressures 37 * (cell mod 7), differing from cell to cell. No field
+	## is formed. The rooms, an eighth being 131_072 q:
+	##   - x 1 to 4, a pool to level (the stage suite's scene of the whole
+	##     moves and the shares): on the floor water of 5, 1 and 9 eighths
+	##     and 2 eighths of mercury under 1 of water; over them 4 eighths
+	##     of water, 3 of water with 1 of mercury, and 2; over those 1
+	##     eighth, three particles of 16_384 q with two of 300_000 q, an
+	##     empty cell and a steam particle (gas);
+	##   - x 6 and 7, side by side on the floor, four mercury eighths and
+	##     four water eighths: a swap levels the interface;
+	##   - x 9 and 10, two mercury particles of a quarter of a cell beside
+	##     four water eighths: an exchange of one for two;
+	##   - x 12 and 13, mercury of 600_000 q with water of 448_576 q
+	##     beside 400_000 q with 648_576 q, both cells full: an exchange
+	##     share levels the interface;
+	##   - x 15 and 16, two mercury particles of 300_000 q with water of
+	##     448_576 q beside eight water eighths: an exchange with change;
+	##   - x 18, a mercury eighth, laid with a sink credit of POS_ONE, and
+	##     seven water eighths over eight water eighths, the upper cell in
+	##     the even row 2: a paced swap, due at once;
+	##   - x 20, eight mercury eighths over a water eighth and seven of
+	##     mercury, every credit 0: the water rises through mercury at
+	##     10_112 a substep, so a swap is due at the seventh run;
+	##   - x 22, a sand grain of 16_573 q, laid with a credit of POS_ONE,
+	##     water of 114_499 q and seven water eighths over eight water
+	##     eighths: a paced exchange with change;
+	##   - x 24, mercury of 200_000 q that carries ash, plain mercury of
+	##     180_000 q and water of 668_576 q over water of 500_000 q that
+	##     carries ash, plain water of 190_000 q and mercury of 358_576 q:
+	##     a capped vertical exchange share a run, while it lasts.
+	var s := state(26, 5)
+	var w := s.width
+	for x: int in [5, 8, 11, 14, 17, 19, 21, 23]:
+		for y in range(1, 4):
+			s.obstacle[y * w + x] = 1
+	var eighth := LiquidConstants.SPAWN_AMOUNT_Q
+	var liquid := LiquidConstants.KIND_LIQUID
+	var water := CellTestHelpers.WATER
+	var mercury := CellTestHelpers.MERCURY
+	## Each row is [x, y, substance, kind, amounts]; eighths(n) below is n
+	## amounts of an eighth.
+	var rows: Array = [
+		[1, 3, water, liquid, _eighths(5)], [2, 3, water, liquid, _eighths(1)], [3, 3, water, liquid, _eighths(9)], [4, 3, mercury, liquid, _eighths(2)],
+		[4, 3, water, liquid, _eighths(1)], [1, 2, water, liquid, _eighths(4)], [2, 2, water, liquid, _eighths(3)], [2, 2, mercury, liquid, _eighths(1)],
+		[3, 2, water, liquid, _eighths(2)], [1, 1, water, liquid, _eighths(1)], [2, 1, water, liquid, [16_384, 16_384, 16_384, 300_000, 300_000]],
+		[4, 1, CellTestHelpers.STEAM, LiquidConstants.KIND_GAS, _eighths(1)],
+		[6, 3, mercury, liquid, _eighths(4)], [7, 3, water, liquid, _eighths(4)],
+		[9, 3, mercury, liquid, [2 * eighth, 2 * eighth]], [10, 3, water, liquid, _eighths(4)],
+		[12, 3, mercury, liquid, [600_000]], [12, 3, water, liquid, [448_576]], [13, 3, mercury, liquid, [400_000]], [13, 3, water, liquid, [648_576]],
+		[15, 3, mercury, liquid, [300_000, 300_000]], [15, 3, water, liquid, [448_576]], [16, 3, water, liquid, _eighths(8)],
+		[20, 2, mercury, liquid, _eighths(8)], [20, 3, water, liquid, _eighths(1)], [20, 3, mercury, liquid, _eighths(7)],
+	]
+	for row: Array in rows:
+		var x: int = row[0]
+		var y: int = row[1]
+		var sub: int = row[2]
+		var kind: int = row[3]
+		var amounts: Array[int] = []
+		amounts.assign(row[4])
+		lay(s, y * w + x, sub, kind, amounts)
+	var tracer := lay(s, 2 * w + 18, mercury, liquid, [eighth])
+	lay(s, 2 * w + 18, water, liquid, _eighths(7))
+	lay(s, 3 * w + 18, water, liquid, _eighths(8))
+	s.set_particle(tracer[0], LiquidConstants.W_SINK_CREDIT, FixedMath.POS_ONE)
+	var grain := lay(s, 2 * w + 22, CellTestHelpers.SAND, LiquidConstants.KIND_SEDIMENT, [16_573])
+	lay(s, 2 * w + 22, water, liquid, [114_499])
+	lay(s, 2 * w + 22, water, liquid, _eighths(7))
+	lay(s, 3 * w + 22, water, liquid, _eighths(8))
+	s.set_particle(grain[0], LiquidConstants.W_SINK_CREDIT, FixedMath.POS_ONE)
+	var salted_mercury := lay(s, 2 * w + 24, mercury, liquid, [200_000, 180_000])
+	lay(s, 2 * w + 24, water, liquid, [668_576])
+	var salted_water := lay(s, 3 * w + 24, water, liquid, [500_000, 190_000])
+	lay(s, 3 * w + 24, mercury, liquid, [358_576])
+	s.set_particle(salted_mercury[0], LiquidConstants.W_SOLUTE_A, CellTestHelpers.ASH)
+	s.set_particle(salted_water[0], LiquidConstants.W_SOLUTE_A, CellTestHelpers.ASH)
+	for c in range(s.cell_count):
+		s.p[c] = 37 * (c % 7)
+	return s
+
+
+static func _eighths(n: int) -> Array[int]:
+	## n amounts of an eighth of a cell, SPAWN_AMOUNT_Q.
+	var amounts: Array[int] = []
+	for _k in range(n):
+		amounts.append(LiquidConstants.SPAWN_AMOUNT_Q)
+	return amounts
 
 
 static func sum_of(a: PackedInt32Array) -> int:

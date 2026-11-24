@@ -2,8 +2,8 @@ class_name LiqSettlePair
 extends RefCounted
 ## One pair's view of its two cells in the settle stage, stage 14b
 ## (settling design 2026-11-23, 6.2, 6.3's S3 to S5, 6.5's S9, 6.6's S12
-## and S14 and 7.3's N1; plan Tasks 3, 6 and 7), and the three ways of
-## applying a candidate. The stage's working state lives here, in the
+## and S14, 6.9's S18 and 7.3's N1; plan Tasks 3, 6, 7 and 9), and the
+## three ways of applying a candidate. The stage's working state lives here, in the
 ## pair being run; LiquidState gains no array. The later classes of the
 ## stage build their candidates on this view and value them by
 ## LiqSettlePotential.
@@ -63,6 +63,15 @@ extends RefCounted
 ##     its fill (sums_fit), so each is a word. _hold asserts both cells
 ##     wherever the sums are formed: at the pair's start and at the end
 ##     of each way of applying.
+##   - The classes' amounts over the pair (plan Task 9). Every way of
+##     applying passes an amount between the pair's two cells or between
+##     two particles of one key, so of one class: a class's amount over
+##     the two cells together is what it was at the pair's start, at
+##     every pass. _hold asserts it with the sums (totals_stand). The
+##     medium of S18's pace, "the class with the larger amount in the
+##     pair's two cells as they stand", is therefore read once, at the
+##     pair's start (LiqSettleSink), and is the medium as the pair
+##     stands.
 ##   - The classes as the pair stands (ruling R183). rho is formed once
 ##     and is still the pair's classes whatever was applied since: no
 ##     way of applying takes a class's last live particle out of the
@@ -89,6 +98,19 @@ extends RefCounted
 ## phase, else the pass loop would take its fraction again and again, to
 ## the whole optimum. A pair lives for one run of its passes, so the
 ## mark dies with it.
+##
+## The pace (S18; plan Task 9). sink is the pair's LiqSettleSink, made
+## at the pair's start, once the lists, the classes and the sums are
+## formed, for a vertical pair that holds more than one class, and null
+## for every other pair: sink != null is the stage's one predicate of
+## "a vertical pair of more than one class", where the pace acts. The
+## classes stand for the pair's life (ruling R183, above), so the
+## predicate does. The pace's working state (each holder's credit as
+## accrued and its gain) lives in it, for one pair in one phase, as the
+## paced keys do here; the stage pays through it when it takes a paced
+## candidate and ends it at the pair's end (LiqSettle.run_pair), which
+## is where the credits are stored. No way of applying reads or writes
+## a sink credit.
 ##
 ## The three ways of applying, each asserting that its particles take
 ## part and are live, each leaving the sums and the fills as the state
@@ -157,6 +179,9 @@ var gas_alone := true
 ## S12's paced keys: the keys (key_of) marked in this pair in this phase,
 ## each mapped to true. A marked key shares no more in the pair.
 var paced := {}
+## S18's pace (the header): made at the pair's start for a vertical pair
+## of more than one class, null for every other pair.
+var sink: LiqSettleSink = null
 
 var _s: LiquidState
 ## The pair's particles, ascending index, and for each, at its place in
@@ -165,13 +190,17 @@ var _all := PackedInt32Array()
 var _class := PackedInt32Array()
 var _key := PackedInt64Array()
 var _out := PackedInt32Array()
+## The amount of each class over the two cells together, as read at the
+## pair's start; no way of applying changes it (the header).
+var _total := PackedInt64Array()
 
 
 func _init(s: LiquidState, p_a: int, p_b: int, p_horizontal: bool) -> void:
 	## Reads the pair at its start: the live particles of the two cells'
 	## lists in index order, their classes and keys, the class sums and
 	## the fills, the weights, the quiet gate, gas alone and who takes
-	## part.
+	## part; and, for a vertical pair of more than one class, makes its
+	## pace (sink, S18), which reads the pair so formed.
 	assert(p_a >= 0 and p_b < s.cell_count, "LiqSettlePair: a cell of the pair is off the grid")
 	assert(p_b == p_a + (1 if p_horizontal else s.width) and (not p_horizontal or p_b % s.width != 0),
 		"LiqSettlePair: b is not a's right neighbour (horizontal) or its lower one (vertical)")
@@ -221,7 +250,11 @@ func _init(s: LiquidState, p_a: int, p_b: int, p_horizontal: bool) -> void:
 			fill_b += amount
 		var gas_beside := s.particle(i, LiquidConstants.W_KIND) == LiquidConstants.KIND_GAS and not gas_alone
 		_out.append(1 if gas_beside or in_flight(s, i) else 0)
+	for k in range(rho.size()):
+		_total.append(sums_a[k] + sums_b[k])
 	_hold()
+	if not horizontal and rho.size() > 1:
+		sink = LiqSettleSink.new(self, s)
 
 
 func members(side: int) -> PackedInt32Array:
@@ -374,6 +407,17 @@ static func classes_live(of_a: PackedInt64Array, of_b: PackedInt64Array) -> bool
 	return true
 
 
+static func totals_stand(of_a: PackedInt64Array, of_b: PackedInt64Array, totals: PackedInt64Array) -> bool:
+	## Whether each class's amount over a pair's two cells, by the two
+	## cells' class sums, is the given total: what the pair read at its
+	## start (the header: no way of applying changes a class's amount
+	## over the pair, which is what lets S18's medium be read once).
+	for k in range(totals.size()):
+		if of_a[k] + of_b[k] != totals[k]:
+			return false
+	return true
+
+
 static func densest_first(densities: PackedInt64Array) -> bool:
 	## Whether the class densities are strictly decreasing: the order
 	## LiqSettlePotential.slope reads a cell's classes in (N4's premise),
@@ -446,8 +490,10 @@ func _carry(k: int, from: int, amount: int) -> void:
 func _hold() -> void:
 	## Asserts the bounds of both cells' sums and fills where they were
 	## just formed (N1): non-negative class sums that total a word fill;
-	## and that every class of rho is a class of the pair as it stands
-	## (ruling R183; the header).
+	## that every class of rho is a class of the pair as it stands
+	## (ruling R183; the header); and that each class's amount over the
+	## two cells is what it was at the pair's start (the header).
 	assert(sums_fit(sums_a, fill_a), "LiqSettlePair: cell a's class sums are not non-negative words that total a word fill (N1)")
 	assert(sums_fit(sums_b, fill_b), "LiqSettlePair: cell b's class sums are not non-negative words that total a word fill (N1)")
 	assert(classes_live(sums_a, sums_b), "LiqSettlePair: a class of the pair holds no live particle in its two cells (R183)")
+	assert(totals_stand(sums_a, sums_b, _total), "LiqSettlePair: a class's amount over the pair's two cells changed in the pair's life (S18's medium is read at its start)")

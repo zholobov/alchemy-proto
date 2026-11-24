@@ -32,11 +32,14 @@ extends RefCounted
 ## (S17; their own laws are held in test_liquid_settle_change.gd): one
 ## carries a particle's whole amount of one class one way and as much of
 ## another back, an exchange share's two transfers at t = the particle's
-## amount, so its worth is this suite's g * t + h * t * t at that t. In
-## a vertical pair it is under any exchange share wherever it has a
-## receiver, and the stage's pass then takes it and sorts by whole
-## particles; in a horizontal pair it carries past the level (t above
-## -g / h) and rises, and the exchange share stands. So on the vertical
+## amount, so its worth is this suite's g * t + h * t * t at that t. On
+## this suite's vertical scenes it is under the exchange share wherever
+## it has a receiver, and on its horizontal scenes it carries past the
+## level (t above -g / h) and rises, so that the exchange share stands
+## there. (Neither holds of every pair: a vertical exchange share may
+## be worth more than an exchange with change that has a receiver, and
+## a horizontal exchange with change may level an interface, as
+## change_horizontal_levels_an_interface holds.) So on the vertical
 ## scenes an exchange share is read from its builder and taken by
 ## _xtake, the builder alone on a fresh choice, its best applied by
 ## LiqSettle.apply: [[kind, i, giver, receiver, giver_back,
@@ -45,6 +48,20 @@ extends RefCounted
 ## it, each derived where it stands. A paced key (S12) is no key of a
 ## share or an exchange share again in its pair; an exchange with
 ## change is not held by the mark.
+## Since the plan's Task 9 the pace of S18 (its own laws are held in
+## test_liquid_settle_sink.gd) acts in every vertical pair of more than
+## one class. This suite lays no sink credit but where a test's words
+## name one, so on its vertical scenes a passage by a whole particle
+## (a swap, an exchange, an exchange with change that leaves
+## compression and descends) is not due and waits, and the stage's own
+## pass takes the exchange share; and a vertical exchange share's
+## amount, after S12's pace, is held to S18's cap, FRAC_ONE * g /
+## POS_ONE with g the two classes' gain: 80_896 q for mercury through
+## water in water (g = 5056), 142_384 q through sand or with sand in
+## mercury (g = 8899) and 161_792 q through water in mercury (g =
+## 10_112); both its keys are then marked, whatever S12 says of the two
+## liquids. A horizontal pair has no pace and no cap. Each vertical
+## figure the cap moved is derived again where it stands.
 ## Their figure: when t of class k1 passes a to b and t of class k2 b to
 ## a, grav2 changes by exactly g * t + h * t * t, with g = (D_b(k1) -
 ## D_a(k1)) - (D_b(k2) - D_a(k2)) on the slopes as the pair stands and h =
@@ -159,6 +176,7 @@ static func run_tests() -> Array:
 		_test_xshare_not_in_loud_pair(),
 		_test_xshare_range_quotient(),
 		_test_xshare_keys_order_and_ties(),
+		_test_xshare_keys_nesting(),
 		_test_xshare_dead_giver_absent(),
 		_test_xshare_out_particles_absent(),
 		_test_xshare_asserting_lines(),
@@ -1525,10 +1543,11 @@ static func _test_out_particles_absent() -> Dictionary:
 static func _standing(pair: LiqSettlePair) -> Array:
 	## What the stage's readers of a pair's classes read of it: [rho,
 	## sums_a, sums_b, fill_a, fill_b, members of a, of b, the guard open,
-	## the upper particle valued alone, the classes all live].
+	## the pace of S18 acting in it (a vertical pair of more than one
+	## class: its sink made), the classes all live].
 	return [
 		Array(pair.rho), Array(pair.sums_a), Array(pair.sums_b), pair.fill_a, pair.fill_b, Array(pair.members(0)), Array(pair.members(1)),
-		LiqSettle.gravity_open(pair), LiqSettleWhole.upper_alone(pair), LiqSettlePair.classes_live(pair.sums_a, pair.sums_b),
+		LiqSettle.gravity_open(pair), pair.sink != null, LiqSettlePair.classes_live(pair.sums_a, pair.sums_b),
 	]
 
 
@@ -1610,7 +1629,7 @@ static func _test_whole_amount_ties_and_classes_stand() -> Dictionary:
 	]
 	var live_expected: Array = [true, false, true, false, 1]
 	var ok := read == read_expected and ran == ran_expected and stood == stood_expected and live == live_expected
-	var msg := "expected [rho, loud, the mercury takes part, the steam takes part, the optimum, the best move, the builder's share [kind, giver, receiver, amount, dcomp, dgrav, valued], the pass's choice [kind, i, giver, receiver, amount, dcomp, dgrav], its valuations] %s, the run [cells, amounts, [moves, swaps and exchanges, shares], capped] %s, with the builder's share applied [the giver's amount, the receiver's, the pair as it stands [rho, sums_a, sums_b, fill_a, fill_b, members of a, of b, the guard open, the upper particle alone, the classes live], the same as a pair formed anew, the next pass's choice, the same as the new pair's, the same valuations] %s, and classes_live of [0, 5] with [3, 0], of [0, 5] with [0, 2], of [4] with [0], of [0] with [0] and its one asserting line in _hold %s; got %s, %s, %s, %s" % [
+	var msg := "expected [rho, loud, the mercury takes part, the steam takes part, the optimum, the best move, the builder's share [kind, giver, receiver, amount, dcomp, dgrav, valued], the pass's choice [kind, i, giver, receiver, amount, dcomp, dgrav], its valuations] %s, the run [cells, amounts, [moves, swaps and exchanges, shares], capped] %s, with the builder's share applied [the giver's amount, the receiver's, the pair as it stands [rho, sums_a, sums_b, fill_a, fill_b, members of a, of b, the guard open, the pair paced by S18, the classes live], the same as a pair formed anew, the next pass's choice, the same as the new pair's, the same valuations] %s, and classes_live of [0, 5] with [3, 0], of [0, 5] with [0, 2], of [4] with [0], of [0] with [0] and its one asserting line in _hold %s; got %s, %s, %s, %s" % [
 		str(read_expected), str(ran_expected), str(stood_expected), str(live_expected), str(read), str(ran), str(stood), str(live)]
 	return H.result("share_whole_amount_ties_and_classes_stand", ok, msg)
 
@@ -1936,19 +1955,25 @@ static func _test_xshare_amount_and_bands() -> Dictionary:
 	## A receiver's room binds only in a crowded cell (in a cell that is
 	## not over, a key's smallest particle has at least the room the
 	## other key's giver fills), so these two are a over b with one cell
-	## over, read at the builder (in a pass relief would come first):
+	## over, read at the builder (in a pass relief would come first). They
+	## are vertical pairs of two classes, so S18's cap holds the amount
+	## too, 142_384 q for mercury and sand (derived again with the plan's
+	## Task 9: the rooms were 148_576 q, past the cap, and are laid at
+	## 98_576 q, under it, so that the room is what binds):
 	##   - k1's receiver: a holds 300_000 (0) and 748_576 q (1), b
-	##     900_000 (2) and 400_000 q (3). g = -2 * 180_224 * (1_048_576 +
-	##     300_000 - 900_000) = -161_688_322_048, the quotient 224_288;
-	##     t_max = min(300_000, 400_000, FRAC_ONE - 900_000, FRAC_ONE -
-	##     748_576) = 148_576, the room of b's mercury, worth 148_576 *
-	##     (-161_688_322_048 + 53_553_922_048) = -16_066_176_614_400_000.
-	##   - k2's receiver: a holds 300_000 and 900_000 q, b 500_000 and
+	##     950_000 (2) and 400_000 q (3). g = -2 * 180_224 * (1_048_576 +
+	##     300_000 - 950_000) = -360_448 * 398_576 = -143_665_922_048, the
+	##     quotient 199_288; t_max = min(300_000, 400_000, FRAC_ONE -
+	##     950_000, FRAC_ONE - 748_576) = 98_576, the room of b's mercury,
+	##     worth 98_576 * (-143_665_922_048 + 360_448 * 98_576) = 98_576 *
+	##     (-143_665_922_048 + 35_531_522_048) = 98_576 * -108_134_400_000
+	##     = -10_659_456_614_400_000.
+	##   - k2's receiver: a holds 300_000 and 950_000 q, b 500_000 and
 	##     548_576 q. g = -2 * 180_224 * 848_576 = -305_867_522_048, the
 	##     quotient 424_288; t_max = min(300_000, 548_576, FRAC_ONE -
-	##     500_000, FRAC_ONE - 900_000) = 148_576, the room of a's sand,
-	##     worth 148_576 * (-305_867_522_048 + 53_553_922_048) =
-	##     -37_487_745_433_600_000.
+	##     500_000, FRAC_ONE - 950_000) = 98_576, the room of a's sand,
+	##     worth 98_576 * (-305_867_522_048 + 35_531_522_048) = 98_576 *
+	##     -270_336_000_000 = -26_648_641_536_000_000.
 	## The bands. t_max: a over b, a holding 1023 q of mercury and
 	## 1_047_553 q of sand, b 500_000 and 548_576 q: t_max = 1023, none,
 	## though the quotient is 274_799; with 1024 and 1_047_552 q, g = -2 *
@@ -1975,16 +2000,16 @@ static func _test_xshare_amount_and_bands() -> Dictionary:
 		_xscene(true, [200_000, 250_000, 250_000], [348_576], [100_000], [948_576]),
 		_xscene(true, [700_000], [348_576], [100_000], [228_576, 240_000, 240_000, 240_000]),
 		_xscene(true, [150_000, 250_000, 250_000, 50_000], [100_000, 100_000, 148_576], [60_000, 20_000, 20_000], [300_000, 348_576, 300_000]),
-		_xscene(false, [300_000], [748_576], [900_000], [400_000]),
-		_xscene(false, [300_000], [900_000], [500_000], [548_576]),
+		_xscene(false, [300_000], [748_576], [950_000], [400_000]),
+		_xscene(false, [300_000], [950_000], [500_000], [548_576]),
 	]
 	var one_quotient_expected: Array = [
 		[XSHARE, 0, 2, 3, 1, 300_000, 0, -32_440_320_000_000_000, 1],
 		[XSHARE, 1, 4, 5, 3, 250_000, 0, -31_539_200_000_000_000, 1],
 		[XSHARE, 0, 2, 4, 1, 240_000, 0, -31_142_707_200_000_000, 1],
 		[XSHARE, 1, 8, 11, 4, 250_000, 0, -31_539_200_000_000_000, 1],
-		[XSHARE, 0, 2, 3, 1, 148_576, 0, -16_066_176_614_400_000, 1],
-		[XSHARE, 0, 2, 3, 1, 148_576, 0, -37_487_745_433_600_000, 1],
+		[XSHARE, 0, 2, 3, 1, 98_576, 0, -10_659_456_614_400_000, 1],
+		[XSHARE, 0, 2, 3, 1, 98_576, 0, -26_648_641_536_000_000, 1],
 	]
 	var bands: Array = [
 		_xscene(false, [1023], [1_047_553], [500_000], [548_576]), _xscene(false, [1024], [1_047_552], [500_000], [548_576]),
@@ -2028,45 +2053,64 @@ static func _test_xshare_vertical_sorts() -> Dictionary:
 	## 548_576, FRAC_ONE - 500_000, FRAC_ONE - 748_576) = 300_000; by the
 	## header's exchange figure g = -2 * 204_800 * (1_048_576 + 300_000 -
 	## 500_000) = -347_576_729_600 and h = 409_600, so the quotient is
-	## 424_288 and t = t_max = 300_000; water being the more viscous, half
-	## of it passes, 150_000 q, worth 150_000 * (-347_576_729_600 + 409_600
-	## * 150_000) = 150_000 * -286_136_729_600 = -42_920_509_440_000_000.
+	## 424_288 and t = t_max = 300_000; water being the more viscous, S12
+	## passes half of it, 150_000 q; and the pair being vertical, S18's
+	## cap holds that to 80_896 q (water is the medium, 1_297_152 q to the
+	## mercury's 800_000, so g = 5056), worth 80_896 * (-347_576_729_600 +
+	## 409_600 * 80_896) = 80_896 * -314_441_728_000 =
+	## -25_437_078_028_288_000 (derived again with the plan's Task 9: it
+	## was the 150_000 q, worth -42_920_509_440_000_000).
 	## The other order, water down and mercury up, has g > 0. It is the
 	## one exchange share the builder values, and taken (_xtake) it
-	## leaves a holding 150_000 and 898_576 q, b 650_000 and 398_576 q,
+	## leaves a holding 219_104 and 829_472 q, b 580_896 and 467_680 q,
 	## both fills FRAC_ONE as before, so the changed flag is set by the
 	## amounts alone. It is applied as two
-	## shares (S14): with the mercury, 900 * 150_000 / 300_000 = 450 of its
-	## giver's energy 900 (the receiver's 7 becomes 457); with the water,
-	## 1000 * 150_000 / 548_576 = 273 (273.4) of its giver's 1000, 727
-	## staying (the receiver's 11 becomes 284); and no other word of the
-	## four changes: no particle moves, and the sink credits stand (design
-	## 6.9). Both keys are then paced: the builder values none on that
-	## pair. A pair formed anew (the next phase's) passes half of what is
-	## left above: t_max = 150_000, g = -2 * 204_800 * (1_048_576 + 150_000
-	## - 650_000) = -224_696_729_600, 75_000 q, worth 75_000 *
-	## (-224_696_729_600 + 30_720_000_000) =
-	## -14_548_254_720_000_000, leaving 75_000 and 973_576 q over 725_000
-	## and 323_576 q.
-	## What the stage's own pass takes on this pair (since the plan's Task
-	## 8): the exchange with change that is under the exchange share. The
+	## shares (S14): with the mercury, 900 * 80_896 / 300_000 = 242
+	## (242.7) of its giver's energy 900, 658 staying (the receiver's 7
+	## becomes 249); with the water, 1000 * 80_896 / 548_576 = 147 (147.5)
+	## of its giver's 1000, 853 staying (the receiver's 11 becomes 158);
+	## and no other word of the four changes: no particle moves, and the
+	## sink credits stand (design 6.9; they are read after the applying
+	## and before the pair's end). Both keys are then paced: the builder
+	## values none on that pair. A pair formed anew (the next phase's)
+	## passes the cap again: t_max = 219_104, g = -2 * 204_800 *
+	## (1_048_576 + 219_104 - 580_896) = -281_306_726_400, the quotient
+	## 343_392, half of t_max 109_552, held to 80_896 q, worth 80_896 *
+	## (-281_306_726_400 + 33_135_001_600) = 80_896 * -248_171_724_800 =
+	## -20_076_099_849_420_800, leaving 138_208 and 910_368 q over 661_792
+	## and 386_784 q.
+	## What the stage's own pass takes on this pair. The exchange with
+	## change is under the exchange share (the plan's Task 8): the
 	## mercury's walk of b's water passes it at the one particle, m = 1:
 	## need = 300_000 of b's 548_576 q, to a's water, which holds 748_576 q
 	## and has the room to the quantum. It carries the exchange share's
 	## two transfers at t = 300_000 whole: 300_000 * (-347_576_729_600 +
 	## 409_600 * 300_000) = 300_000 * -224_696_729_600 =
-	## -67_409_018_880_000_000, strictly under the paced 150_000 q's. The
-	## pass values thirteen candidates (four moves, two swaps, four
-	## exchanges, that exchange with change and b's mercury's, 500_000 q
-	## up for as much of a's water, a rise, and the exchange share) and
-	## takes it: the mercury particle in b, a one water particle of
-	## FRAC_ONE, b's water 248_576 q: the pair sorted whole. The second
-	## pass values eleven (four moves, two swaps, three exchanges and two
-	## exchanges with change, each mercury of b up for as much of a's
-	## water) and ends the pair: one exchange with change, no exchange
-	## share. Break: pass one key and not the other (a cell is over),
-	## value the share at t before the pace, pass the lighter down, move
-	## or seat a particle, or carry the energy by the receiver's amount.
+	## -67_409_018_880_000_000, strictly under the exchange share's. It
+	## leaves compression and descends, so it is paced (the plan's Task
+	## 9), and its holder is the mercury.
+	##   - With no credit laid the mercury gains 5056, is not due, and the
+	##     exchange with change waits: the pass values thirteen candidates
+	##     (four moves, two swaps, four exchanges, that exchange with
+	##     change and b's mercury's, 500_000 q up for as much of a's water,
+	##     a rise, and the exchange share) and takes the exchange share of
+	##     80_896 q. The second pass values twelve (four moves, two swaps,
+	##     four exchanges, each carrying a net, and two exchanges with
+	##     change: the mercury's 219_104 q down for as much of b's water,
+	##     which waits, and b's mercury up, a rise; both keys are paced,
+	##     so no exchange share) and ends the pair: one exchange share.
+	##   - With the mercury laid at a credit of 65_536 it is due and the
+	##     exchange with change stands, as before the pace: the pass
+	##     values the thirteen and takes it: the mercury particle in b, a
+	##     one water particle of FRAC_ONE, b's water 248_576 q: the pair
+	##     sorted whole. The second pass values eleven (four moves, two
+	##     swaps, three exchanges and two exchanges with change, each
+	##     mercury of b up for as much of a's water) and ends the pair:
+	##     one exchange with change, no exchange share.
+	## Break: pass one key and not the other (a cell is over), value the
+	## share at t before the pace or before the cap, pass the lighter
+	## down, move or seat a particle, carry the energy by the receiver's
+	## amount, or let the exchange with change stand without its credit.
 	var rows := _sorting_rows([H.WATER, LIQUID])
 	var words: Array = [
 		[0, W_ENERGY, 900], [1, W_ENERGY, 11], [2, W_ENERGY, 7], [3, W_ENERGY, 1000], [0, W_VEL_X, 100], [0, W_VEL_Y, -200], [0, W_CARRY_X, 3],
@@ -2080,9 +2124,9 @@ static func _test_xshare_vertical_sorts() -> Dictionary:
 	var books := LiqSettle.books(s)
 	var pair := _pair(s, false)
 	var read: Array = [s.type[_a(s)], LiqSettlePair.in_flight(s, 0), _shares(s, false), _xbuilt(pair, s)]
-	var read_expected: Array = [FLUID, false, NO_SHARE, [XSHARE, 0, 2, 3, 1, 150_000, 0, -42_920_509_440_000_000, 1]]
+	var read_expected: Array = [FLUID, false, NO_SHARE, [XSHARE, 0, 2, 3, 1, 80_896, 0, -25_437_078_028_288_000, 1]]
 	var passes: Array = [_xtake(pair, s), _xbuilt(pair, s)]
-	var passes_expected: Array = [[[XSHARE, -1, 0, 2, 3, 1, 150_000, 0, -42_920_509_440_000_000], 1], NO_XSHARE]
+	var passes_expected: Array = [[[XSHARE, -1, 0, 2, 3, 1, 80_896, 0, -25_437_078_028_288_000], 1], NO_XSHARE]
 	var after_kept: Array = []
 	var energies: Array = []
 	for i in range(4):
@@ -2092,24 +2136,33 @@ static func _test_xshare_vertical_sorts() -> Dictionary:
 		_cells(s), _amounts(s), _fills(s, false), energies, after_kept == before_kept, LiqSettle.books(s) == books, s.changed[s.flag],
 		pair.paced.size(),
 	]
-	var after_expected: Array = [[4, 4, 7, 7], [150_000, 898_576, 650_000, 398_576], [FRAC_ONE, FRAC_ONE], [450, 284, 457, 727], true, true, 1, 2]
+	var after_expected: Array = [[4, 4, 7, 7], [219_104, 829_472, 580_896, 467_680], [FRAC_ONE, FRAC_ONE], [658, 158, 249, 853], true, true, 1, 2]
 	var anew := _pair(s, false)
 	var runs: Array = [_xbuilt(anew, s), _xtake(anew, s)[0], _amounts(s), _cells(s)]
 	var runs_expected: Array = [
-		[XSHARE, 0, 2, 3, 1, 75_000, 0, -14_548_254_720_000_000, 1], [XSHARE, -1, 0, 2, 3, 1, 75_000, 0, -14_548_254_720_000_000],
-		[75_000, 973_576, 725_000, 323_576], [4, 4, 7, 7],
+		[XSHARE, 0, 2, 3, 1, 80_896, 0, -20_076_099_849_420_800, 1], [XSHARE, -1, 0, 2, 3, 1, 80_896, 0, -20_076_099_849_420_800],
+		[138_208, 910_368, 661_792, 386_784], [4, 4, 7, 7],
 	]
 	var t := _stand(false, rows[0], rows[1])
 	var t_pair := _pair(t, false)
 	var staged: Array = [_xpass(t_pair, t), _xpass(t_pair, t), _xran(_stand(false, rows[0], rows[1]), false)]
 	var staged_expected: Array = [
+		[[XSHARE, -1, 0, 2, 3, 1, 80_896, 0, -25_437_078_028_288_000], 13], [NO_XCHOICE, 12],
+		[[4, 4, 7, 7], [219_104, 829_472, 580_896, 467_680], [0, 0, 0, 1], 0],
+	]
+	var due_words: Array = [[0, W_SINK_CREDIT, POS_ONE]]
+	var d := _stand(false, rows[0], rows[1], due_words)
+	var d_pair := _pair(d, false)
+	var due: Array = [_xpass(d_pair, d), _xpass(d_pair, d), _xran(_stand(false, rows[0], rows[1], due_words), false)]
+	var due_expected: Array = [
 		[[LiqSettleChoice.CHANGE, 0, 3, 1, -1, -1, 300_000, 0, -67_409_018_880_000_000], 13], [NO_XCHOICE, 11],
 		[[7, 4, 7, 7], [300_000, FRAC_ONE, 500_000, 248_576], [0, 0, 0, 0], 0],
 	]
-	var ok := read == read_expected and passes == passes_expected and after == after_expected and runs == runs_expected and staged == staged_expected
-	var msg := "expected, for mercury of 300_000 q and water of 748_576 q over mercury of 500_000 q and water of 548_576 q, [a's type, the mercury in flight, the builder's share, the builder's exchange share [kind, giver, receiver, giver_back, receiver_back, amount, dcomp, dgrav, valued]] %s, [the builder's exchange share, taken [[kind, i, giver, receiver, giver_back, receiver_back, amount, dcomp, dgrav], the exchange shares valued], the builder on that pair after] %s, then [the cells, the amounts, the fills, the energies, every other word of the four kept, the books kept, the changed flag, the keys paced] %s, on a pair formed anew [the builder's exchange share, the same taken, the amounts, the cells] %s, and on a fresh scene the stage's [first pass [[kind, i, giver, receiver, giver_back, receiver_back, amount, dcomp, dgrav], valuations], second pass, run [cells, amounts, [moves, swaps and exchanges, shares, exchange shares], capped]] %s; got %s, %s, %s, %s, %s" % [
-		str(read_expected), str(passes_expected), str(after_expected), str(runs_expected), str(staged_expected), str(read), str(passes), str(after), str(runs),
-		str(staged)]
+	var ok := (read == read_expected and passes == passes_expected and after == after_expected and runs == runs_expected and staged == staged_expected
+		and due == due_expected)
+	var msg := "expected, for mercury of 300_000 q and water of 748_576 q over mercury of 500_000 q and water of 548_576 q, [a's type, the mercury in flight, the builder's share, the builder's exchange share [kind, giver, receiver, giver_back, receiver_back, amount, dcomp, dgrav, valued]] %s, [the builder's exchange share, taken [[kind, i, giver, receiver, giver_back, receiver_back, amount, dcomp, dgrav], the exchange shares valued], the builder on that pair after] %s, then [the cells, the amounts, the fills, the energies, every other word of the four kept, the books kept, the changed flag, the keys paced] %s, on a pair formed anew [the builder's exchange share, the same taken, the amounts, the cells] %s, and on a fresh scene the stage's [first pass [[kind, i, giver, receiver, giver_back, receiver_back, amount, dcomp, dgrav], valuations], second pass, run [cells, amounts, [moves, swaps and exchanges, shares, exchange shares], capped]] with no credit laid %s and with the mercury's at 65_536 %s; got %s, %s, %s, %s, %s, %s" % [
+		str(read_expected), str(passes_expected), str(after_expected), str(runs_expected), str(staged_expected), str(due_expected), str(read), str(passes),
+		str(after), str(runs), str(staged), str(due)]
 	return H.result("xshare_vertical_sorts", ok, msg)
 
 
@@ -2204,16 +2257,19 @@ static func _test_xshare_paced_by_the_more_viscous() -> Dictionary:
 	## viscous of its two substances, by S12's law on the amount, and both
 	## keys are then marked paced, so that neither shares again in this
 	## pair in this phase. Each exchange share is read from its builder
-	## and taken (_xtake): in the two vertical scenes the stage's own pass
-	## takes an exchange with change before it (the header).
-	## Mercury with water, the mercury k1: the sorting scene (a over b:
-	## mercury 300_000 q and water 748_576 q over 500_000 and 548_576 q). t
-	## = 300_000; mercury's viscosity_q, 157_286, is not over SHARE_PACE_Q,
-	## water's, 314_572, is: the more viscous paces, 300_000 * 157_286 /
-	## 314_572 = 150_000, half of t, worth -42_920_509_440_000_000
-	## (xshare_vertical_sorts). Both keys are marked: the builder then
-	## values none on that pair, though a pair formed anew (the next
-	## phase's) would pass 75_000 q.
+	## and taken (_xtake). S12's own law is read side by side, where S18
+	## does not act (derived again with the plan's Task 9: the mercury's
+	## two scenes were the vertical sorting scene, whose amount the cap
+	## now holds; they are the last two rows here).
+	## Mercury with water, the mercury k1: side by side, a holding mercury
+	## of 600_000 q (index 0) and water of 448_576 q (1), b mercury of
+	## 400_000 q (2) and water of 648_576 q (3). t = (600_000 - 400_000) /
+	## 2 = 100_000; mercury's viscosity_q, 157_286, is not over
+	## SHARE_PACE_Q, water's, 314_572, is: the more viscous paces, 100_000
+	## * 157_286 / 314_572 = 50_000, half of t, worth
+	## -3_072_000_000_000_000 (xshare_horizontal_levels_an_interface).
+	## Both keys are marked: the builder then values none on that pair,
+	## though a pair formed anew (the next phase's) would pass 25_000 q.
 	## Water with mercury, the water k1: side by side, a holding water of
 	## 648_576 q (index 0) and mercury of 400_000 q (1), b water of 448_576
 	## q (2) and mercury of 600_000 q (3). The water passes to b and the
@@ -2221,11 +2277,12 @@ static func _test_xshare_paced_by_the_more_viscous() -> Dictionary:
 	## passes, 50_000 q, worth -3_072_000_000_000_000: the pace is the more
 	## viscous substance's whichever key is the first. A new pair would
 	## pass 25_000 q.
-	## Mercury with sand: neither is paced (sand's viscosity_q is 0,
-	## shielded to 1): the whole t = 300_000 passes, g = -2 * 180_224 *
-	## 848_576 = -305_867_522_048, worth 300_000 * (-305_867_522_048 +
-	## 108_134_400_000) = -59_319_936_614_400_000, and no key is marked; a
-	## new pair finds no mercury left in a to give.
+	## Mercury with sand, side by side with the first row's amounts:
+	## neither is paced (sand's viscosity_q is 0, shielded to 1): the
+	## whole t = 100_000 passes, worth -3_604_480_000_000_000
+	## (xshare_horizontal_levels_an_interface), and no key is marked; the
+	## interface is then level, so neither that pair nor a new one values
+	## another.
 	## Two paced liquids, on the registry's table: water (class 16_384,
 	## viscosity_q 314_572) of 600_000 q (index 0) and oil (class 13_107,
 	## viscosity_q 734_003) of 448_576 q (1) beside water of 400_000 q (2)
@@ -2235,14 +2292,31 @@ static func _test_xshare_paced_by_the_more_viscous() -> Dictionary:
 	## (-1_310_800_000 + 6554 * 21_428) = 21_428 * -1_170_360_888 =
 	## -25_078_493_108_064 (the water's own fraction would pass 50_000).
 	## Both keys are marked; a new pair's t is (578_572 - 421_428) / 2 =
-	## 78_572, and 78_572 * 157_286 / 734_003 = 16_836 (16_836.8). Break:
-	## pace by k1's substance, by the less viscous, or by the denser; mark
-	## one key; or mark where the pace is the whole.
-	var sorting := _sorting_rows([H.WATER, LIQUID])
-	var m := _stand(false, sorting[0], sorting[1])
+	## 78_572, and 78_572 * 157_286 / 734_003 = 16_836 (16_836.8).
+	## In a vertical pair S12's amount is then held to S18's cap, and
+	## both keys are marked whatever S12 says. The sorting scene (a over
+	## b: mercury 300_000 q and 748_576 q of the lighter over 500_000 and
+	## 548_576 q), t = 300_000:
+	##   - over water: S12's half, 150_000 q, held to 80_896 q, worth
+	##     -25_437_078_028_288_000 (xshare_vertical_sorts); a new pair
+	##     passes 80_896 q again;
+	##   - over sand: S12 leaves the 300_000 q whole and the cap holds it
+	##     to 142_384 q (sand is the medium, viscosity_q 0: g = 8899): g =
+	##     -2 * 180_224 * 848_576 = -305_867_522_048, worth 142_384 *
+	##     (-305_867_522_048 + 360_448 * 142_384) = 142_384 *
+	##     -254_545_494_016 = -36_243_205_619_974_144; both keys are
+	##     marked though neither liquid is paced by S12, and a new pair
+	##     (157_616 q of mercury left above) passes 142_384 q again.
+	## Break: pace by k1's substance, by the less viscous, or by the
+	## denser; mark one key; mark where the pace is the whole in a
+	## horizontal pair; or cap before S12's pace.
+	var m := _stand(true, [_liquid(H.MERCURY, [600_000]), _liquid(H.WATER, [448_576])], [_liquid(H.MERCURY, [400_000]), _liquid(H.WATER, [648_576])])
 	var w := _stand(true, [_liquid(H.WATER, [648_576]), _liquid(H.MERCURY, [400_000])], [_liquid(H.WATER, [448_576]), _liquid(H.MERCURY, [600_000])])
-	var unpaced := _sorting_rows([H.SAND, SEDIMENT])
-	var u := _stand(false, unpaced[0], unpaced[1])
+	var u := _stand(true, [_liquid(H.MERCURY, [600_000]), _sand([448_576])], [_liquid(H.MERCURY, [400_000]), _sand([648_576])])
+	var sorting := _sorting_rows([H.WATER, LIQUID])
+	var upright := _stand(false, sorting[0], sorting[1])
+	var sorting_sand := _sorting_rows([H.SAND, SEDIMENT])
+	var upright_sand := _stand(false, sorting_sand[0], sorting_sand[1])
 	var p := _registry_props()
 	var water := p.id_of("Water")
 	var oil := p.id_of("Oil")
@@ -2257,15 +2331,20 @@ static func _test_xshare_paced_by_the_more_viscous() -> Dictionary:
 		LiqSettlePotential.class_of(p.density_q[water]), LiqSettlePotential.class_of(p.density_q[oil]),
 	]
 	var table_expected: Array = [157_286, 314_572, 0, 314_572, 734_003, 16_384, 13_107]
-	var got: Array = [_paced_row(m, false, 0, 1), _paced_row(w, true, 0, 1), _paced_row(u, false, 0, 1), _paced_row(r, true, 0, 1)]
+	var got: Array = [
+		_paced_row(m, true, 0, 1), _paced_row(w, true, 0, 1), _paced_row(u, true, 0, 1), _paced_row(r, true, 0, 1), _paced_row(upright, false, 0, 1),
+		_paced_row(upright_sand, false, 0, 1),
+	]
 	var expected: Array = [
-		[[XSHARE, -1, 0, 2, 3, 1, 150_000, 0, -42_920_509_440_000_000], 2, true, true, 0, XSHARE, 75_000],
 		[[XSHARE, -1, 0, 2, 3, 1, 50_000, 0, -3_072_000_000_000_000], 2, true, true, 0, XSHARE, 25_000],
-		[[XSHARE, -1, 0, 2, 3, 1, 300_000, 0, -59_319_936_614_400_000], 0, false, false, 0, NONE, 0],
+		[[XSHARE, -1, 0, 2, 3, 1, 50_000, 0, -3_072_000_000_000_000], 2, true, true, 0, XSHARE, 25_000],
+		[[XSHARE, -1, 0, 2, 3, 1, 100_000, 0, -3_604_480_000_000_000], 0, false, false, 0, NONE, 0],
 		[[XSHARE, -1, 0, 2, 3, 1, 21_428, 0, -25_078_493_108_064], 2, true, true, 0, XSHARE, 16_836],
+		[[XSHARE, -1, 0, 2, 3, 1, 80_896, 0, -25_437_078_028_288_000], 2, true, true, 0, XSHARE, 80_896],
+		[[XSHARE, -1, 0, 2, 3, 1, 142_384, 0, -36_243_205_619_974_144], 2, true, true, 0, XSHARE, 142_384],
 	]
 	var ok := table == table_expected and got == expected
-	var msg := "expected [viscosity_q of the fixture's mercury, water and sand and of the registry's water and oil, the registry's classes of water and oil] %s and, for mercury with water, water with mercury, mercury with sand and the registry's water with oil, [the builder's exchange share, taken [kind, i, giver, receiver, giver_back, receiver_back, amount, dcomp, dgrav], the keys paced, k1's key paced, k2's key paced, the exchange shares valued on that pair after, a new pair's exchange share's kind and amount] %s; got %s, %s" % [
+	var msg := "expected [viscosity_q of the fixture's mercury, water and sand and of the registry's water and oil, the registry's classes of water and oil] %s and, for mercury with water, water with mercury, mercury with sand and the registry's water with oil side by side, and for mercury over water and over sand in a vertical pair, [the builder's exchange share, taken [kind, i, giver, receiver, giver_back, receiver_back, amount, dcomp, dgrav], the keys paced, k1's key paced, k2's key paced, the exchange shares valued on that pair after, a new pair's exchange share's kind and amount] %s; got %s, %s" % [
 		str(table_expected), str(expected), str(table), str(got)]
 	return H.result("xshare_paced_by_the_more_viscous", ok, msg)
 
@@ -2354,9 +2433,10 @@ static func _test_xshare_not_in_loud_pair() -> Dictionary:
 	## the pass values six candidates, the four moves and the two swaps
 	## (no exchange in a loud pair), none of which relieves: nothing is
 	## taken. One quantum slower the pair is quiet: the builder forms the
-	## exchange share of 150_000 q, and the run of the pair sorts it whole
-	## by the exchange with change that is under it (xshare_vertical_sorts:
-	## the mercury in b, a's water a whole cell).
+	## exchange share of 80_896 q, and the run of the pair takes it (the
+	## exchange with change that is under it waits for its pace, no credit
+	## being laid: xshare_vertical_sorts; derived again with the plan's
+	## Task 9, before which the run took that exchange with change).
 	## Closed. Heavy (class 2^20 - 1 = 1_048_575, viscosity_q mercury's;
 	## _heavy_pair; the fields left 0, the lists alone built: on the floor
 	## no particle is in flight) of 600_000 q (index 0) and water of
@@ -2384,8 +2464,8 @@ static func _test_xshare_not_in_loud_pair() -> Dictionary:
 	]
 	var still: Array = [[4, 4, 7, 7], [300_000, 748_576, 500_000, 548_576], [0, 0, 0, 0], 0]
 	var speeds_expected: Array = [
-		true, NO_XSHARE, [NO_XCHOICE, 6], still, false, [XSHARE, 0, 2, 3, 1, 150_000, 0, -42_920_509_440_000_000, 1],
-		[[7, 4, 7, 7], [300_000, FRAC_ONE, 500_000, 248_576], [0, 0, 0, 0], 0],
+		true, NO_XSHARE, [NO_XCHOICE, 6], still, false, [XSHARE, 0, 2, 3, 1, 80_896, 0, -25_437_078_028_288_000, 1],
+		[[4, 4, 7, 7], [219_104, 829_472, 580_896, 467_680], [0, 0, 0, 1], 0],
 	]
 	var h := _heavy_pair()
 	var heavy := h.sub_cap - 1
@@ -2566,6 +2646,67 @@ static func _test_xshare_keys_order_and_ties() -> Dictionary:
 	return H.result("xshare_keys_order_and_ties", ok, msg)
 
 
+static func _test_xshare_keys_nesting() -> Dictionary:
+	## S15's nesting of the two walks (design 6.7: k1 in the order of its
+	## first particle in a, "and for each k1", k2 in the order of its
+	## first particle in b), held by a scene (the scene of the review of
+	## the plan's Task 7; the plan's Task 9). The nesting shows in a tie
+	## between two exchange shares that differ in both keys, which takes
+	## three classes. A horizontal pair, both cells exactly full, so S18's
+	## pace does not touch it; the builder alone is read (the stage's
+	## first pass takes an exchange with change on this pair). a holds
+	## three sand particles of 8800 q (indices 0 to 2), mercury of 500_000
+	## q (3), plain water of 261_088 q (4) and water that carries ash of
+	## 261_088 q (5); b sand of 150 q (6), mercury of 494_350 q (7), plain
+	## water of 5000 q (8) and water that carries ash of 549_076 q (9);
+	## rho = [221_184, 40_960, 16_384]. The mercury stands 5650 q higher in
+	## a and the sand 26_250 q, and the water's slopes are equal (each
+	## cell is full to the water's top).
+	##   - Mercury for either water: g = -(409_600 * 5650 + 49_152 *
+	##     26_250) = -(2_314_240_000 + 1_290_240_000) = -3_604_480_000 (the
+	##     mercury's slope falls by twice its own 5650 q at 221_184, by
+	##     twice the sand's 26_250 q at 40_960 and rises by twice the
+	##     water's 31_900 q at 16_384), h = 409_600, the quotient 4400; with
+	##     the plain water t_max is 5000 (b's giver), with the salted
+	##     500_000: 4400 either way, water's half of it 2200 q, worth 2200
+	##     * (-3_604_480_000 + 409_600 * 2200) = 2200 * -2_703_360_000 =
+	##     -5_947_392_000_000.
+	##   - Sand for water: g = -3_604_480_000 + 360_448 * 5650 =
+	##     -1_567_948_800, h = 49_152, the quotient 15_950. With the plain
+	##     water t_max is 5000 (b's giver): 2500 q pass, worth 2500 *
+	##     (-1_567_948_800 + 122_880_000) = -3_612_672_000_000. With the
+	##     salted water t_max is 8800 (a's sand): 4400 q pass, worth 4400 *
+	##     (-1_567_948_800 + 49_152 * 4400) = 4400 * -1_351_680_000 =
+	##     -5_947_392_000_000, the mercury's figure to the quantum.
+	##   - Mercury for sand has t_max 150 (b's sand): none. Every other
+	##     order has g > 0.
+	## With k1 outer the sand's two are valued first (a's first key), the
+	## second of them standing, and the mercury's two tie with it and do
+	## not stand: sand for salted water, giver 0 (the first of a's equal
+	## sands) to b's sand 6, and b's salted water 9 to a's 5, four valued.
+	## With k2 outer the plain water's two would be valued first and the
+	## mercury for plain water stand, 3 to 7 and 8 to 4, 2200 q. Break:
+	## nest the walks the other way, or walk b's keys in a's order.
+	var sand: Array[int] = [8800, 8800, 8800]
+	var rows_a: Array = [_sand(sand), _liquid(H.MERCURY, [500_000]), _liquid(H.WATER, [261_088, 261_088])]
+	var rows_b: Array = [_sand([150]), _liquid(H.MERCURY, [494_350]), _liquid(H.WATER, [5000, 549_076])]
+	var s := _stand(true, rows_a, rows_b, [[5, W_SOLUTE_A, H.ASH], [9, W_SOLUTE_A, H.ASH]])
+	var pair := _pair(s, true)
+	var got: Array = [
+		Array(pair.rho), _fills(s, true), pair.sink == null, pair.key_of(4) == pair.key_of(8), pair.key_of(5) == pair.key_of(9),
+		pair.key_of(4) != pair.key_of(5), Array(LiqSettlePotential.xshare_gh(pair.rho, pair.sums_a, pair.sums_b, 0, 2, 0)),
+		Array(LiqSettlePotential.xshare_gh(pair.rho, pair.sums_a, pair.sums_b, 1, 2, 0)), _xbuilt(pair, s),
+	]
+	var expected: Array = [
+		[221_184, 40_960, 16_384], [FRAC_ONE, FRAC_ONE], true, true, true, true, [-3_604_480_000, 409_600], [-1_567_948_800, 49_152],
+		[XSHARE, 0, 6, 9, 5, 4400, 0, -5_947_392_000_000, 4],
+	]
+	var ok := got == expected
+	var msg := "expected, for sand, mercury and two keys of water side by side, [rho, the fills, no pace, the plain key in 4 and 8, the salted in 5 and 9, the two keys differ, [g, h] of mercury for water, of sand for water, the builder's exchange share [kind, giver, receiver, giver_back, receiver_back, amount, dcomp, dgrav, valued]] %s; got %s" % [
+		str(expected), str(got)]
+	return H.result("xshare_keys_nesting", ok, msg)
+
+
 static func _test_xshare_dead_giver_absent() -> Dictionary:
 	## An exchange share may leave a giver dead, and a dead particle is
 	## absent from every later pass (design 6.6's S14, 6.7; the plan's
@@ -2574,37 +2715,49 @@ static func _test_xshare_dead_giver_absent() -> Dictionary:
 	## amount ties with the whole move and loses to it, an exchange share
 	## of t_max equal to a giver's whole amount has no move, swap or
 	## exchange beside it where the cells are full.
-	## The sorting scene over sand, neither substance paced: a over b, a
-	## holding mercury of 300_000 q (index 0, energy 900) and sand of
-	## 748_576 q (1), b mercury of 500_000 q (2) and sand of 548_576 q (3).
-	## t = t_max = 300_000, the mercury giver's whole amount
-	## (xshare_paced_by_the_more_viscous), worth -59_319_936_614_400_000.
-	## It is read from the builder and taken (_xtake; one valued): since
-	## the plan's Task 8 the stage's pass gives this pair to the exchange
-	## with change, which carries the same 300_000 q of each class and
-	## crosses the mercury particle alive (at -2 * 300_000 * 180_224 *
-	## 548_576, the same value: the exchange share of a giver's whole
-	## amount and the exchange with change of that particle are the same
-	## two transfers, and the earlier in S7's order stands), so an exchange
-	## share leaves a giver dead only where no exchange with change stands
-	## before it. Applied, particle 0 holds 0 q and nothing else of its own
+	## Over sand, neither substance paced: a over b, a holding mercury of
+	## 100_000 q (index 0, energy 900) and sand of 948_576 q (1), b
+	## mercury of 500_000 q (2) and sand of 548_576 q (3), both exactly
+	## full. t_max = min(100_000, 548_576, FRAC_ONE - 500_000, FRAC_ONE -
+	## 948_576) = 100_000, the mercury giver's whole amount; g = -2 *
+	## 180_224 * (1_048_576 + 100_000 - 500_000) = -360_448 * 648_576 =
+	## -233_777_922_048 and the quotient is 324_288; S12 leaves the amount
+	## whole and S18's cap for mercury and sand, 142_384 q, is past it, so
+	## t = 100_000, worth 100_000 * (-233_777_922_048 + 36_044_800_000) =
+	## -19_773_312_204_800_000. (Derived again with the plan's Task 9: the
+	## scene was the sorting scene, whose mercury of 300_000 q the cap no
+	## longer lets pass whole; in a vertical pair an exchange share leaves
+	## a giver dead only when the giver holds no more than the cap.)
+	## It is read from the builder and taken (_xtake; one valued). The
+	## exchange with change of that particle is the same two transfers at
+	## the same value, the mercury crossing alive, and stands before the
+	## exchange share in S7's order when it is due; here the mercury's
+	## credit is 300, it gains 8899 and is not due, so the stage's own
+	## pass takes the exchange share as well (thirteen valued: four
+	## moves, two swaps, four exchanges, the two exchanges with change,
+	## the mercury's waiting and b's mercury's a rise, and the exchange
+	## share). Applied, particle 0 holds 0 q and nothing else of its own
 	## (all its energy passes with its whole amount), a's sand holds
-	## FRAC_ONE, b 800_000 and 248_576 q. The dead giver is absent: a's
+	## FRAC_ONE, b 600_000 and 448_576 q. The dead giver is absent: a's
 	## order is its sand alone; the classes of the pair are both live still
 	## (the mercury in b: the pair's classes cannot change, R184), sums_a =
-	## [0, 1_048_576] and sums_b = [800_000, 248_576]; and the pair that
+	## [0, 1_048_576] and sums_b = [600_000, 448_576]; and the pair that
 	## stood through the exchange share reads what a pair formed anew on
-	## the state reads. The second pass values seven candidates (a's sand
+	## the state reads. Both keys are marked (the pair is vertical: S18).
+	## The second pass values seven candidates (a's sand
 	## down; b's two up; the one swap, sand for mercury; two exchanges, a's
 	## sand for b's mercury and b's mercury for a's sand, b's sand finding
 	## no mercury in a; and the exchange with change of b's mercury,
-	## 800_000 q up for as much of a's sand, which b's 248_576 q has the
-	## room for to the quantum: a rise), no share (a's sand is at the
-	## ceiling and the fills are level) and no exchange share (the mercury
+	## 600_000 q up for as much of a's sand, which b's 448_576 q has the
+	## room for to the quantum: a rise), no share (the sand's key is
+	## paced; on a pair formed anew a's sand is at the ceiling and the
+	## fills are level) and no exchange share (the mercury
 	## is held in b alone), and takes none: each carries a net into a full
 	## cell. A stage that still read the dead particle would find mercury's
 	## key in both cells. The next run takes nothing, and every word of the
-	## dead particle but its amount and its energy is as it was laid.
+	## dead particle but its amount and its energy is as it was laid, its
+	## credit among them: a dead particle is no particle of the upper
+	## cell, so S18's reset at that run's end passes it by.
 	## A dead particle is no receiver. Side by side, a holding a dead
 	## mercury particle (index 0), mercury of 400_000 q (1) and sand of
 	## 648_576 q (2), b mercury of 600_000 q (3) and sand of 448_576 q (4).
@@ -2616,9 +2769,12 @@ static func _test_xshare_dead_giver_absent() -> Dictionary:
 	## presence over a cell's list without the test of the amount, or let
 	## a class with a dead giver leave one reader of the pair's classes
 	## and not another.
-	var rows := _sorting_rows([H.SAND, SEDIMENT])
-	var s := _stand(false, rows[0], rows[1], [[0, W_ENERGY, 900], [0, W_VEL_X, 50], [0, W_SINK_CREDIT, 300]])
+	var rows: Array = [[_liquid(H.MERCURY, [100_000]), _sand([948_576])], [_liquid(H.MERCURY, [500_000]), _sand([548_576])]]
+	var laid: Array = [[0, W_ENERGY, 900], [0, W_VEL_X, 50], [0, W_SINK_CREDIT, 300]]
+	var s := _stand(false, rows[0], rows[1], laid)
 	var kept_before := _words(s, 0, KEPT)
+	var fresh := _stand(false, rows[0], rows[1], laid)
+	var staged := _xpass(_pair(fresh, false), fresh)
 	var pair := _pair(s, false)
 	var first := _xtake(pair, s)
 	var anew := _pair(s, false)
@@ -2632,10 +2788,14 @@ static func _test_xshare_dead_giver_absent() -> Dictionary:
 	stood.append([second_anew.kind, second_anew.valued])
 	stood.append(_xran(s, false))
 	stood.append(_words(s, 0, KEPT) == kept_before)
+	stood.append(staged)
+	stood.append(_amounts(fresh))
+	var taken: Array = [XSHARE, -1, 0, 2, 3, 1, 100_000, 0, -19_773_312_204_800_000]
 	var stood_expected: Array = [
-		[[XSHARE, -1, 0, 2, 3, 1, 300_000, 0, -59_319_936_614_400_000], 1], [0, FRAC_ONE, 800_000, 248_576], 0, 900,
-		[[221_184, 40_960], [0, FRAC_ONE], [800_000, 248_576], FRAC_ONE, FRAC_ONE, [1], [2, 3], true, true, true], true, 0, NO_SHARE, NO_XSHARE,
-		[NO_XCHOICE, 7], [NONE, 7], [[4, 4, 7, 7], [0, FRAC_ONE, 800_000, 248_576], [0, 0, 0, 0], 0], true,
+		[taken, 1], [0, FRAC_ONE, 600_000, 448_576], 0, 900,
+		[[221_184, 40_960], [0, FRAC_ONE], [600_000, 448_576], FRAC_ONE, FRAC_ONE, [1], [2, 3], true, true, true], true, 2, NO_SHARE, NO_XSHARE,
+		[NO_XCHOICE, 7], [NONE, 7], [[4, 4, 7, 7], [0, FRAC_ONE, 600_000, 448_576], [0, 0, 0, 0], 0], true, [taken, 13],
+		[0, FRAC_ONE, 600_000, 448_576],
 	]
 	var d := _stand(true, [_liquid(H.MERCURY, [0, 400_000]), _sand([648_576])], [_liquid(H.MERCURY, [600_000]), _sand([448_576])])
 	var dead_before := d.particles.slice(0, LiquidConstants.PARTICLE_WORDS)
@@ -2644,7 +2804,7 @@ static func _test_xshare_dead_giver_absent() -> Dictionary:
 		[XSHARE, 2, 4, 3, 1, 100_000, 0, -3_604_480_000_000_000, 1], [[5, 5, 5, 6, 6], [0, 500_000, 548_576, 500_000, 548_576], [0, 0, 0, 1], 0], true,
 	]
 	var ok := stood == stood_expected and receiver == receiver_expected
-	var msg := "expected, for mercury of 300_000 q and sand over mercury of 500_000 q and sand, [the builder's exchange share, taken [[kind, i, giver, receiver, giver_back, receiver_back, amount, dcomp, dgrav], the exchange shares valued], the amounts, the dead giver's energy, its receiver's, the pair as it stands [rho, sums_a, sums_b, fill_a, fill_b, members of a, of b, the guard open, the upper particle alone, the classes live], the same as a pair formed anew, the keys paced, the builder's share, the builder's exchange share, the second pass, a new pair's pass [kind, valuations], the next run [cells, amounts, [moves, swaps and exchanges, shares, exchange shares], capped], the dead giver's other words kept] %s, and with a dead mercury particle first in a [the builder's exchange share, the run, the dead particle's words kept] %s; got %s, %s" % [
+	var msg := "expected, for mercury of 100_000 q and sand over mercury of 500_000 q and sand, [the builder's exchange share, taken [[kind, i, giver, receiver, giver_back, receiver_back, amount, dcomp, dgrav], the exchange shares valued], the amounts, the dead giver's energy, its receiver's, the pair as it stands [rho, sums_a, sums_b, fill_a, fill_b, members of a, of b, the guard open, the pair paced by S18, the classes live], the same as a pair formed anew, the keys paced, the builder's share, the builder's exchange share, the second pass, a new pair's pass [kind, valuations], the next run [cells, amounts, [moves, swaps and exchanges, shares, exchange shares], capped], the dead giver's other words kept, the stage's own first pass on a fresh scene [the choice, valuations], the amounts after it] %s, and with a dead mercury particle first in a [the builder's exchange share, the run, the dead particle's words kept] %s; got %s, %s" % [
 		str(stood_expected), str(receiver_expected), str(stood), str(receiver)]
 	return H.result("xshare_dead_giver_absent", ok, msg)
 
@@ -2683,8 +2843,15 @@ static func _test_xshare_out_particles_absent() -> Dictionary:
 	## so g = -2 * 204_800 * (1_048_576 + 1_450_000 - 400_000) =
 	## -859_576_729_600 and the quotient is 1_049_288; t_max = min(700_000,
 	## 600_000, FRAC_ONE - 200_000, FRAC_ONE - 700_000) = 348_576, the room
-	## of a's water; half of it, 174_288 q, worth 174_288 *
-	## (-859_576_729_600 + 71_388_364_800) = -137_371_773_724_262_400. The
+	## of a's water; S12's half of it is 174_288 q, and S18's cap holds
+	## that to 161_792 q: the pair is vertical and mercury its medium
+	## (1_850_000 q, the flying particle's among them, to the water's
+	## 1_300_000), so g = 10_112 and the cap is 1_048_576 * 10_112 /
+	## 65_536. Worth 161_792 * (-859_576_729_600 + 409_600 * 161_792) =
+	## 161_792 * (-859_576_729_600 + 66_270_003_200) = 161_792 *
+	## -793_306_726_400 = -128_350_681_877_708_800 (derived again with the
+	## plan's Task 9: it was the 174_288 q, worth
+	## -137_371_773_724_262_400). The
 	## two keys tie (two valued) and the first stands: the plain key's,
 	## whose first particle in a's order is the flying particle 0, though
 	## the salted key's taking-part particle, 3, comes before the plain
@@ -2720,7 +2887,7 @@ static func _test_xshare_out_particles_absent() -> Dictionary:
 		LiqSettle.gravity_open(order_pair), _xbuilt(order_pair, t),
 	]
 	var order_expected: Array = [
-		true, true, false, [true, true, true, true], true, true, true, true, [XSHARE, 4, 1, 6, 5, 174_288, 0, -137_371_773_724_262_400, 2],
+		true, true, false, [true, true, true, true], true, true, true, true, [XSHARE, 4, 1, 6, 5, 161_792, 0, -128_350_681_877_708_800, 2],
 	]
 	var ok := got == expected and order == order_expected
 	var msg := "expected, for water and steam beside water and steam, [rho, the water takes part, a's steam, b's steam, the steam's key in both cells, [g, h] of water for steam, the builder's exchange share [kind, giver, receiver, giver_back, receiver_back, amount, dcomp, dgrav, valued], the pass, the run [cells, amounts, [moves, swaps and exchanges, shares, exchange shares], capped], every word kept, the changed flag] %s, and for two keys of mercury over them with a flying particle first in a [neither cell FLUID, particle 0 in flight, takes_part of 0, of 3 to 6, the plain key in 0 and 4, the salted in 3 and 2, the two keys differ, the guard open, the builder's exchange share] %s; got %s, %s" % [
@@ -2743,13 +2910,12 @@ static func _test_xshare_asserting_lines() -> Dictionary:
 	## assert of the kinds this build offers is read in
 	## settle_asserting_lines and change_asserting_lines, since the
 	## plan's Task 8); choose asks the exchange shares after the shares,
-	## S7's order, handing them the guard it read; and the builder walks k1 in the
-	## outer loop, over a's keys, and k2 in the inner, over b's (S15's
-	## order: the nesting shows only in a tie between two exchange shares
-	## that differ in both keys while the one of the first's k1 and the
-	## second's k2 does not stand before them, which two classes cannot
-	## make and three make only by a coincidence of figures, so it is
-	## read here). The bounds' one statement each
+	## S7's order, handing them the guard it read; and the builder walks
+	## k1 in the outer loop, over a's keys, and k2 in the inner, over b's
+	## (S15's order, which xshare_keys_nesting holds by a scene of three
+	## classes in which the two nestings name different exchange shares;
+	## the two lines are read here beside it). The bounds' one statement
+	## each
 	## (rulings R181 and the note carried from Task 6's review): N1's
 	## fill_fits is LiqSettlePotential's, read by the guard and by the
 	## pair's sums, and LiqSettlePair and LiqSettleShare state no bound of

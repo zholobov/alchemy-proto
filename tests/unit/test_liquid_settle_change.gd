@@ -64,8 +64,16 @@ extends RefCounted
 ##
 ## In a vertical scene every particle of the upper cell is laid with
 ## its sink credit, word 14, at POS_ONE (_stand and _credit, the plan's
-## Tasks 5 and 8): nothing reads the word yet, and under the pace of
-## S18 (plan Task 9) each passage is then due at once.
+## Tasks 5 and 8), so that under the pace of S18 (plan Task 9; its own
+## laws are held in test_liquid_settle_sink.gd) each passage is due at
+## once: a paced candidate's holder accrues its gain on the 65_536 laid
+## and stands as it stood before the pace. What the pace adds to these
+## scenes is the pair's end, which a run of the pair makes (_ran) and a
+## pass read by choose and apply (_pass, _first) does not: the holder
+## that passed has paid, and every other particle that was in the upper
+## cell at the pair's start is stored a credit of 0, a changed motion
+## word, so a run that takes nothing still stores those credits and
+## sets the changed flag (_upper_reset reads it).
 
 const H := preload("res://tests/unit/cell_test_helpers.gd")
 const L := preload("res://tests/unit/liquid_test_helpers.gd")
@@ -272,6 +280,20 @@ static func _words(s: LiquidState, i: int, words: Array[int]) -> Array:
 static func _all_words(s: LiquidState, i: int) -> Array:
 	## Every word of particle i.
 	return Array(s.particles.slice(i * LiquidConstants.PARTICLE_WORDS, (i + 1) * LiquidConstants.PARTICLE_WORDS))
+
+
+static func _upper_reset(s: LiquidState, before: PackedInt32Array) -> bool:
+	## Whether the particle buffer is `before` word for word but for the
+	## sink credit, word 14, of each particle in the fixture's cell a,
+	## which is 0: what a run of a vertical pair of more than one class
+	## leaves when it takes nothing and no particle of the upper cell held
+	## a paced candidate (S18's reset at the pair's end, design 6.9; plan
+	## Task 9).
+	var want := before.duplicate()
+	for i in range(s.live):
+		if s.cell_of_particle(i) == _a(s):
+			want[i * LiquidConstants.PARTICLE_WORDS + W_SINK_CREDIT] = 0
+	return s.particles == want
 
 
 static func _fills(s: LiquidState, horizontal: bool) -> Array:
@@ -600,7 +622,13 @@ static func _test_ceiling_refuses_a_receiver() -> Dictionary:
 	## -42_949_672_960_000_000 and stood. The builder values the 2 tries
 	## and names nothing; the pass values 3 moves (the mercury and the
 	## water down, an eighth up), 1 swap and those 2, six, and takes
-	## nothing: every particle where it was, no word changed.
+	## nothing: every particle where it was. The changed flag is set all
+	## the same, by the pace's end of the pair (derived again with the
+	## plan's Task 9; it was 0): neither particle of a held a paced
+	## candidate (the swap and the tries raise compression, and an
+	## exchange with change that finds no receiver asks nothing of the
+	## pace), so S18 stores a credit of 0 on both in place of the 65_536
+	## laid, and a changed credit is a changed motion word.
 	## At the ceiling. The water is 948_576 q, a exactly full: 948_576 +
 	## 100_000 = FRAC_ONE, a receiver. The exchange with change stands at
 	## that value (the builder values 3, the pass 3 + 1 + 3 = 7) and is
@@ -619,7 +647,7 @@ static func _test_ceiling_refuses_a_receiver() -> Dictionary:
 	var still: Array = [4, 4, 7, 7, 7, 7, 7, 7, 7, 7]
 	var over_expected: Array = [
 		[FRAC_ONE + 1, FRAC_ONE], NO_NAMED + [2, 1], [NO_NAMED, 6, 1],
-		[still, [100_000, 948_577, EIGHTH, EIGHTH, EIGHTH, EIGHTH, EIGHTH, EIGHTH, EIGHTH, EIGHTH], [FRAC_ONE + 1, FRAC_ONE], NONE_TAKEN, 1, 6], 0,
+		[still, [100_000, 948_577, EIGHTH, EIGHTH, EIGHTH, EIGHTH, EIGHTH, EIGHTH, EIGHTH, EIGHTH], [FRAC_ONE + 1, FRAC_ONE], NONE_TAKEN, 1, 6], 1,
 	]
 	var change: Array = [CHANGE, 0, 0, 1, 0, 2, 1, 100_000, 0, x]
 	var met_expected: Array = [
@@ -666,8 +694,12 @@ static func _test_no_receiver_no_candidate() -> Dictionary:
 	## 16_573; b holds no oil): it is valued, the one exchange with
 	## change, and rises by 2 * 3277 * 131_072 * (16_573 + 131_072) =
 	## 126_833_830_133_760. So the pass values 4 + 9 + 12 + 1 = 26 and
-	## takes nothing: the grain stays, no word changes, no flag is set,
-	## and no_receiver is 1.
+	## takes nothing: the grain stays and no_receiver is 1. No particle of
+	## a held a paced candidate (nothing that leaves compression
+	## descends), so at the pair's end S18 stores a credit of 0 on each of
+	## a's nine in place of the 65_536 laid: no other word changes, and
+	## those stores set the flag (derived again with the plan's Task 9;
+	## before the pace no word changed and no flag was set).
 	## The contrast: the same pair with a's 114_499 q of plain water in
 	## place of that oil. The grain's exchange with change has its
 	## receiver, particle 1, stands at the same figure (the water it
@@ -702,7 +734,7 @@ static func _test_no_receiver_no_candidate() -> Dictionary:
 	var before := s.particles.duplicate()
 	var first := _first(s, false)
 	var ran := _ran(s, false)
-	var kept: Array = [s.particles == before, s.changed[s.flag]]
+	var kept: Array = [_upper_reset(s, before), s.changed[s.flag]]
 	var plain := _ran(_laid(_column(p), false, rows_a, rows_b), false, LiqSettle.PLAIN)
 	var with_water: Array = [[sand, SEDIMENT, [16_573]], [water, LIQUID, [114_499]], [oil, LIQUID, _run([], 7)]]
 	var t := _laid(_column(p), false, with_water, rows_b)
@@ -715,9 +747,9 @@ static func _test_no_receiver_no_candidate() -> Dictionary:
 	var change: Array = [CHANGE, 0, 0, 1, 0, 9, 1, 16_573, 0, GRAIN_DGRAV]
 	var passed: Array = [7, 4, 4, 4, 4, 4, 4, 4, 4, 7, 7, 7, 7, 7, 7, 7, 7]
 	var passed_amounts: Array = [16_573, EIGHTH, EIGHTH, EIGHTH, EIGHTH, EIGHTH, EIGHTH, EIGHTH, EIGHTH, 114_499, EIGHTH, EIGHTH, EIGHTH, EIGHTH, EIGHTH, EIGHTH, EIGHTH]
-	var ok := (classes == [40_960, 16_384, 13_107] and would == would_expected and first == [NO_NAMED, 26, 1] and ran == ran_expected and kept == [true, 0]
+	var ok := (classes == [40_960, 16_384, 13_107] and would == would_expected and first == [NO_NAMED, 26, 1] and ran == ran_expected and kept == [true, 1]
 		and plain.slice(0, 5) == ran_expected.slice(0, 5) and t_first == [change, 23, 0] and t_ran.slice(0, 5) == [passed, passed_amounts, [FRAC_ONE, FRAC_ONE], ONE_CHANGE, 0])
-	var msg := "expected the registry's classes of sand, water and oil [40960, 16384, 13107], [rho, the grain takes part, what the grain's passage would be worth, the oil's, the valued one] %s, the pass [the choice, valued, no_receiver] %s, the run [cells, amounts, fills, taken by kind, no_receiver, valuations_most] %s, deduplicated and (its first five) PLAIN, [every word kept, the changed flag] [true, 0], and with 114_499 q of water in a the pass %s and the run's first five %s; got %s, %s, %s, %s, PLAIN %s, %s, %s, %s" % [
+	var msg := "expected the registry's classes of sand, water and oil [40960, 16384, 13107], [rho, the grain takes part, what the grain's passage would be worth, the oil's, the valued one] %s, the pass [the choice, valued, no_receiver] %s, the run [cells, amounts, fills, taken by kind, no_receiver, valuations_most] %s, deduplicated and (its first five) PLAIN, [every word kept but the credits of a's nine, stored 0, the changed flag] [true, 1], and with 114_499 q of water in a the pass %s and the run's first five %s; got %s, %s, %s, %s, PLAIN %s, %s, %s, %s" % [
 		str(would_expected), str([NO_NAMED, 26, 1]), str(ran_expected), str([change, 23, 0]), str([passed, passed_amounts, [FRAC_ONE, FRAC_ONE], ONE_CHANGE, 0]),
 		str(classes), str(would), str(first), str(ran), str(plain), str(kept), str(t_first), str(t_ran)]
 	return H.result("change_no_receiver_no_candidate", ok, msg)
@@ -832,7 +864,11 @@ static func _test_remainder_carries_energy_and_solutes() -> Dictionary:
 	## and the receiver holds 131_072 q, 126_942, 672 and 9. Every other
 	## word of the two is as it was: their places, their velocities (-50,
 	## 60) and (70, -80), their carries, their keys, and their credits,
-	## laid at -4321 and 1234. The books stand (LiqSettle.books: each
+	## laid at -4321 and 1234 (the pass is read by choose and apply; the
+	## receiver is an upper particle that holds no candidate, and S18's
+	## store of 0 on it is the pair's end's, which this pass does not
+	## make: sink_shares_leave_credits and sink_reset_of_a_non_holder
+	## hold the two apart). The books stand (LiqSettle.books: each
 	## substance's amount and energy, each solute's amount), and the
 	## grain, which crossed, keeps its own energy, 77. Break: pass the
 	## amount alone, round a part up or to the nearest, pass the receiver's
@@ -881,7 +917,10 @@ static func _test_nothing_in_loud_pair() -> Dictionary:
 	## pair is loud, the exchanges' builder values nothing and counts no
 	## receiver missed, deduplicated or PLAIN, and the pass values the 4
 	## moves and the 1 swap alone, none of which lowers compression: the
-	## run takes nothing, every word as it was. One quantum slower,
+	## run takes nothing, and every word is as it was but the credits of
+	## a's nine particles, which S18 stores 0 at the pair's end (a loud
+	## pair has no paced candidate, so no particle is a holder; derived
+	## again with the plan's Task 9). One quantum slower,
 	## -16_383, the pair is quiet and the grain passes by its exchange
 	## with change. Break: form the exchange with change in a loud pair,
 	## or gate it as the moves and the swaps are gated (on dcomp < 0: it
@@ -895,10 +934,10 @@ static func _test_nothing_in_loud_pair() -> Dictionary:
 	var quiet := _stand(false, rows[0], rows[1], [[10, W_VEL_Y, 1 - QUIET]])
 	var quiet_loud := _pair(quiet, false).loud
 	var quiet_ran := _ran(quiet, false)
-	var got: Array = [read, ran[3], ran[4], loud.particles == before, quiet_loud, quiet_ran[3], quiet.cell_of_particle(0)]
+	var got: Array = [read, ran[3], ran[4], _upper_reset(loud, before), quiet_loud, quiet_ran[3], quiet.cell_of_particle(0)]
 	var expected: Array = [[true, NOT_BUILT, NOT_BUILT, [NO_NAMED, 5, 0]], NONE_TAKEN, 0, true, false, ONE_CHANGE, 7]
 	var ok := got == expected
-	var msg := "expected, for the grain's pair with a particle at the quiet speed, [[loud, the builder deduplicated and PLAIN, the pass [the choice, valued, no_receiver]], the run's taken by kind, its no_receiver, every word kept, loud one quantum slower, the run's taken then, the grain's cell] %s; got %s" % [
+	var msg := "expected, for the grain's pair with a particle at the quiet speed, [[loud, the builder deduplicated and PLAIN, the pass [the choice, valued, no_receiver]], the run's taken by kind, its no_receiver, every word kept but the credits of a's nine, stored 0, loud one quantum slower, the run's taken then, the grain's cell] %s; got %s" % [
 		str(expected), str(got)]
 	return H.result("change_nothing_in_loud_pair", ok, msg)
 
@@ -1224,7 +1263,8 @@ static func _test_horizontal_levels_an_interface() -> Dictionary:
 	## cells has g = 0: no exchange share): 26. The run takes the one
 	## exchange with change, 8 + 26 = 34 valued.
 	## The same particles in a vertical pair value each upper particle on
-	## its own (upper_alone: S18's pace will hold each its own credit): 2
+	## its own (the pair has a pace, pair.sink: S18 holds each its own
+	## credit, and both are due on the 65_536 laid): 2
 	## tries and 1 exchange with change for each mercury of a and the 1
 	## try from below, 7, and 14 under PLAIN; the best is the first
 	## mercury's, at -2 * 300_000 * 204_800 * (1_048_576 + 600_000 -
@@ -1285,10 +1325,13 @@ static func _test_not_in_closed_pass() -> Dictionary:
 	## figures of a, two of b) and 12 swaps (the upper particles each on
 	## its own: the grain against b's two figures, each of a's eight
 	## waters and its two mercuries against one), 18, and takes nothing,
-	## one pass counted closed. Break: form the exchanges or the exchange
-	## with change whatever the guard (the try's transfer is what N5
-	## bounds), or leave the gate to the stage (a builder called with a
-	## closed guard would then form gravity).
+	## one pass counted closed; the run leaves every word but the credits
+	## of a's eleven particles, which S18 stores 0 at the pair's end (a
+	## closed pass reads no gravity, so nothing descends and no particle
+	## is a holder; derived again with the plan's Task 9). Break: form the
+	## exchanges or the exchange with change whatever the guard (the
+	## try's transfer is what N5 bounds), or leave the gate to the stage
+	## (a builder called with a closed guard would then form gravity).
 	var rows := _grain_rows()
 	var s := _stand(false, rows[0], rows[1])
 	var pair := _pair(s, false)
@@ -1307,7 +1350,7 @@ static func _test_not_in_closed_pass() -> Dictionary:
 	var first := LiqSettle.choose(crowded_pair, crowded, false, tally)
 	var closed: Array = [
 		_fills(crowded, false), LiqSettle.gravity_open(crowded_pair), would, _built(crowded, false), _named(first), first.valued, tally.passes_closed,
-		tally.no_receiver, _ran(crowded, false)[3], crowded.particles == before,
+		tally.no_receiver, _ran(crowded, false)[3], _upper_reset(crowded, before),
 		_lines("static func exchanges(", "\\bif pair\\.loud or not gravity or pair\\.rho\\.size\\(\\) < 2:"),
 		_lines("static func choose(", "\\bLiqSettleWhole\\.exchanges\\(pair, best, gravity, plain, tally\\)", STAGE_SOURCE),
 		_lines("static func choose(", "\\bif gravity\\b", STAGE_SOURCE),
@@ -1315,7 +1358,7 @@ static func _test_not_in_closed_pass() -> Dictionary:
 	var handed_expected: Array = [true, NOT_BUILT, [CHANGE, 0]]
 	var closed_expected: Array = [[3 * FRAC_ONE, 3 * FRAC_ONE], false, 2 * EIGHTH * EIGHTH, NOT_BUILT, NO_NAMED, 18, 1, 0, NONE_TAKEN, true, 1, 1, 0]
 	var ok := handed == handed_expected and closed == closed_expected
-	var msg := "expected, for the grain's pair, [the guard open, the builder handed a closed guard [kind, i, dir, klass, m, giver, receiver, amount, dcomp, dgrav, valued, no_receiver], the builder's kind and particle with the guard as read] %s, and crowded past the guard [the fills, the guard open, the dcomp of an eighth passing, the builder, the pass's choice, its valuations, passes_closed, no_receiver, the run's taken by kind, every word kept, the builder's one gate line, the stage's one unconditional call, its lines gating on the guard] %s; got %s, %s" % [
+	var msg := "expected, for the grain's pair, [the guard open, the builder handed a closed guard [kind, i, dir, klass, m, giver, receiver, amount, dcomp, dgrav, valued, no_receiver], the builder's kind and particle with the guard as read] %s, and crowded past the guard [the fills, the guard open, the dcomp of an eighth passing, the builder, the pass's choice, its valuations, passes_closed, no_receiver, the run's taken by kind, every word kept but the credits of a's eleven, stored 0, the builder's one gate line, the stage's one unconditional call, its lines gating on the guard] %s; got %s, %s" % [
 		str(handed_expected), str(closed_expected), str(handed), str(closed)]
 	return H.result("change_not_in_closed_pass", ok, msg)
 
@@ -1455,8 +1498,8 @@ static func _test_asserting_lines() -> Dictionary:
 	## each way). Break: drop any of them, or ask for the exchange with
 	## change before a try.
 	var body := L.body_of(FileAccess.get_file_as_string(WHOLE_SOURCE), "static func _exchanges_from(")
-	var last_try := body.rfind("_try(pair, best, side, i, kc, m, reached)")
-	var asked := body.find("_change(pair, best, side, i, kc, walked, before, tally)")
+	var last_try := body.rfind("_try(pair, best, side, i, kc, m, reached, holder)")
+	var asked := body.find("_change(pair, best, side, i, kc, walked, before, holder, tally)")
 	var got: Array = [
 		_lines("static func _change(", "\\bassert\\(pair\\.class_at\\(i\\) != kc\\b"),
 		_lines("static func _change(", "\\bassert\\(need > 0 and need < pair\\.amount_of\\(giver\\)"),

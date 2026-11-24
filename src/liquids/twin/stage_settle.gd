@@ -2,8 +2,8 @@ class_name LiqSettle
 extends RefCounted
 ## The settle stage, stage 14b (settling design 2026-11-23, 6.1's S1,
 ## 6.2's S2, 6.5's S7 to S9, 6.6's S10 to S14, 6.7's S15, 6.8's S17,
-## 7.3's N5 and the call C11; plan Tasks 4 to 8): the phases, their
-## pairs and the passes of a pair, static and without state. Whole
+## 6.9's S18, 7.3's N5 and the call C11; plan Tasks 4 to 9): the phases,
+## their pairs and the passes of a pair, static and without state. Whole
 ## particles move between neighbouring cells, the remainder under one
 ## particle passes as a share, two classes pass through each other
 ## between full cells as an exchange share, and an irregular amount
@@ -79,6 +79,24 @@ extends RefCounted
 ## candidate taken lowers the pair's potential strictly, so a pair's
 ## passes end with or without the cap.
 ##
+## The sink pace (S18; LiqSettleSink, held by the pair it acts in as its
+## sink: a vertical pair of more than one class). There a swap, a try of
+## an exchange or an exchange with change that leaves compression as it
+## is and descends is a candidate only when its holder, the upper cell's
+## particle in it, holds a credit of a cell; the builders ask the pace
+## where they value such a candidate and do not offer one that waits,
+## and an exchange share's amount is held to the pace's cap. What the
+## stage does of it is in run_pair: when the candidate it takes is paced
+## (LiqSettleSink.holder_of names its holder on the pair as it stands,
+## so it is read before the candidate is applied), the holder pays; and
+## at the pair's end, whatever was taken, the pace is finished: each
+## holder's credit is stored and every other particle that was in the
+## upper cell at the pair's start is stored 0 (LiqSettleSink.finish).
+## The stores are of particle words through LiquidState.set_particle,
+## and the credit is a motion word, so a pair in which a passage waits
+## sets the changed flag by its grown credit and a pool with a passage
+## pending stays awake (design 6.1, 6.9), with no flag set by hand.
+##
 ## The gravity guard (N5), read at the start of each pass (gravity_open)
 ## from the largest live amount in the pair, the out particles among
 ## them, the pair's densest class and the larger of its two fills
@@ -103,9 +121,10 @@ extends RefCounted
 ##
 ## PLAIN values every candidate, without the deduplication of equal
 ## candidates that the builders otherwise make (the plan's decision 2):
-## the two walks take the same candidates. A tally (LiqSettleTally)
-## counts for a probe and feeds no law: a stage handed none counts
-## nothing and leaves the same words.
+## the two walks take the same candidates and leave the same words, the
+## sink credits among them. A tally (LiqSettleTally) counts for a probe
+## and feeds no law: a stage handed none counts nothing and leaves the
+## same words.
 
 ## run's flags: REVERSED walks each phase's pairs in the opposite order
 ## (S2's order test); PLAIN values every candidate (no deduplication).
@@ -148,10 +167,16 @@ static func run_pair(s: LiquidState, a: int, b: int, horizontal: bool, flags: in
 	## adjacency), the per-cell lists current. A pair S2 skips is left as
 	## it is, before anything is read of it. Else up to SETTLE_PASS_CAP
 	## passes: each chooses the least candidate on the pair as it stands
-	## and applies it, and a pass that finds none ends the pair. With a
-	## tally: the candidates taken by kind, the pair counted capped when
-	## it took one in every pass, and the pair's valuations over all its
-	## passes held against the most so far.
+	## and applies it, and a pass that finds none ends the pair. In a
+	## pair the sink pace acts in (pair.sink != null, S18): the holder of
+	## a paced candidate that is taken pays, read on the pair as it
+	## stands before the candidate is applied (LiqSettleSink.holder_of;
+	## -1 for a candidate that is not paced), and when the passes have
+	## ended the pace is finished, which stores the credits (the header).
+	## With a tally: the candidates taken by kind, the pair counted
+	## capped when it took one in every pass, the pair counted waiting
+	## when a paced candidate waited in it, and the pair's valuations
+	## over all its passes held against the most so far.
 	if not pair_runs(s, a, b):
 		return
 	var pair := LiqSettlePair.new(s, a, b, horizontal)
@@ -163,10 +188,17 @@ static func run_pair(s: LiquidState, a: int, b: int, horizontal: bool, flags: in
 		valued += best.valued
 		if best.kind == LiqSettleChoice.NONE:
 			break
+		var holder := LiqSettleSink.holder_of(pair, best)
+		if holder >= 0:
+			pair.sink.pay(holder)
 		apply(pair, s, best)
 		if tally != null:
 			tally.taken[best.kind] += 1
 		taken += 1
+	if pair.sink != null:
+		pair.sink.finish()
+		if tally != null and pair.sink.waited:
+			tally.waits += 1
 	if tally != null:
 		if taken == LiquidConstants.SETTLE_PASS_CAP:
 			tally.pairs_capped += 1

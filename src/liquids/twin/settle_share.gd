@@ -1,9 +1,9 @@
 class_name LiqSettleShare
 extends RefCounted
 ## The shares and the exchange shares of the settle stage, stage 14b
-## (settling design 2026-11-23, 6.6's S10 to S14, 6.7's S15, 6.10's
-## worked figures and 7.3's N6 and N7; plan Tasks 6 and 7): static and
-## without state. A share passes part of a particle's amount to a
+## (settling design 2026-11-23, 6.6's S10 to S14, 6.7's S15, 6.9's cap
+## on the exchange share, 6.10's worked figures and 7.3's N6 and N7;
+## plan Tasks 6, 7 and 9): static and without state. A share passes part of a particle's amount to a
 ## particle of the same key in the pair's other cell and moves no
 ## particle; it is the candidate for the remainder under one particle,
 ## which no whole move can carry, so that one liquid's surface levels to
@@ -89,6 +89,14 @@ extends RefCounted
 ##     on the amount before the pace).
 ##   - The pace, S12's law by the more viscous of the two substances
 ##     (paced_amount of the larger viscosity_q).
+##   - The cap of S18 (design 6.9), in a vertical pair of more than one
+##     class (pair.sink != null, the pair the sink pace acts in): the
+##     amount, after S12's pace, is held to max(1, min(t, FRAC_ONE * g /
+##     POS_ONE)), g the gain of the two classes (LiqSettleSink.
+##     share_cap): what a full cell passes in a substep at the pace,
+##     80_896 q for mercury in water. A horizontal pair has no cap. The
+##     capped amount is at least 1 and at most the amount before, so the
+##     premises below stand.
 ##   - Its value: dcomp is 0, since both fills stand, and dgrav is the
 ##     two transfers', td(k1, t) and then td(k2, -t) (LiqSettlePotential.
 ##     transfer_pair, N5), g * t + h * t * t, negative for every t from 1
@@ -138,8 +146,12 @@ extends RefCounted
 ## pass loop would take the fraction again and again, to the whole
 ## optimum (spike 3's pace fault, 4.6). take_exchange applies an
 ## exchange share as its two shares, each by pass_amount, and marks both
-## keys when the more viscous of the two substances is paced; a marked
+## keys when the more viscous of the two substances is paced, and in a
+## pair the sink pace acts in whatever S12 says of the two liquids
+## (S18: "both keys are then marked paced for the pair and phase"; else
+## the pass loop would take the capped amount again and again); a marked
 ## key is in no share and no exchange share of the pair from then on.
+## A share within a class is not paced by S18 and is not capped.
 ##
 ## Every share offered meets the premises the pair's applier asserts:
 ## giver and receiver are live (members lists the live alone), take part
@@ -286,9 +298,12 @@ static func exchange_shares(pair: LiqSettlePair, s: LiquidState, best: LiqSettle
 	## (false: closed). The builder forms no candidate in a loud pair, in
 	## a pair of one class, in a closed pass, or behind a choice that
 	## lowers compression (best is the pass's choice so far: the builder
-	## is asked last). An exchange share offered names its two givers,
-	## their receivers and the one amount that passes each way, 1 or more:
-	## the premises of LiqSettlePair.pass_amount, twice (the header).
+	## is asked last). In a pair the sink pace acts in (pair.sink != null)
+	## the amount, after S12's pace, is held to S18's cap for its two
+	## classes and at least 1. An exchange share offered names its two
+	## givers, their receivers and the one amount that passes each way, 1
+	## or more: the premises of LiqSettlePair.pass_amount, twice (the
+	## header).
 	if pair.loud or not gravity or pair.rho.size() < 2 or best.dcomp != 0:
 		return
 	var in_a := pair.members(0)
@@ -308,6 +323,8 @@ static func exchange_shares(pair: LiqSettlePair, s: LiquidState, best: LiqSettle
 			if held < LiquidConstants.SHARE_MIN_Q:
 				continue
 			var t := paced_amount(held, _thicker(s, forth[GIVER], leg[GIVER]))
+			if pair.sink != null:
+				t = maxi(1, mini(t, pair.sink.share_cap(k_1, k_2)))
 			best.valued += 1
 			var dgrav := LiqSettlePotential.transfer_pair(pair.rho, pair.sums_a, pair.sums_b, k_1, t, k_2, -t, pair.hh_a)
 			if best.offer(LiqSettleChoice.XSHARE, 0, dgrav):
@@ -326,9 +343,10 @@ static func take_exchange(pair: LiqSettlePair, s: LiquidState, best: LiqSettleCh
 	## LiqSettlePair.pass_amount, which asserts for each that both take
 	## part, are of one key, that the receiver is live and that the amount
 	## is 1 to the giver's. Both fills stand (asserted). When the more
-	## viscous of the two givers' substances is paced, both keys are
-	## marked (S15); a paced key is offered no exchange share, so neither
-	## is marked yet (asserted).
+	## viscous of the two givers' substances is paced (S15), and in every
+	## pair the sink pace acts in (S18: the capped exchange share is taken
+	## once a pair), both keys are marked; a paced key is offered no
+	## exchange share, so neither is marked yet (asserted).
 	assert(best.kind == LiqSettleChoice.XSHARE, "LiqSettleShare.take_exchange: no exchange share stands in the choice")
 	assert(pair.side_of(best.giver) == 0 and pair.side_of(best.receiver) == 1, "LiqSettleShare.take_exchange: the first share is not from a to b")
 	assert(pair.side_of(best.giver_back) == 1 and pair.side_of(best.receiver_back) == 0,
@@ -343,7 +361,7 @@ static func take_exchange(pair: LiqSettlePair, s: LiquidState, best: LiqSettleCh
 	pair.pass_amount(best.giver, best.receiver, best.amount)
 	pair.pass_amount(best.giver_back, best.receiver_back, best.amount)
 	assert(pair.fill_a == fill_a and pair.fill_b == fill_b, "LiqSettleShare.take_exchange: a fill did not stand (S15)")
-	if paces(viscosity):
+	if paces(viscosity) or pair.sink != null:
 		pair.paced[key_1] = true
 		pair.paced[key_2] = true
 
