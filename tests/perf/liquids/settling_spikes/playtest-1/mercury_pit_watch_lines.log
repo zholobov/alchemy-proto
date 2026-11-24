@@ -1,0 +1,23 @@
+exit 0
+    watch (48, 69) open: layer fill 0.083; particles 0 holding 0.000 cells, top speed 0; 
+    watch (48, 70) open: layer fill 0.000; particles 1 holding 0.083 cells, top speed 767; at (0.69, 1.00) v (767, 0) 0.083
+    watch (48, 69) open: layer fill 0.077; particles 6 holding 0.462 cells, top speed 556991; at (0.71, 0.00) v (9866, 79678) 0.077; at (0.67, 0.77) v (106762, -56558) 0.077; at (0.38, 0.87) v (105672, -38688) 0.077; at (0.61, 0.06) v (-46943, -49283) 0.077; at (0.93, 0.66) v (78940, -56426) 0.077; at (0.16, 0.85) v (24178, 556991) 0.077
+    watch (48, 70) open: layer fill 1.544; particles 20 holding 1.544 cells, top speed 8440; at (0.70, 1.00) v (0, 0) 0.083; at (0.02, 1.00) v (0, 0) 0.076; at (0.78, 1.00) v (0, 0) 0.077; at (0.56, 1.00) v (0, 0) 0.077; at (0.24, 1.00) v (0, 0) 0.077; at (1.00, 1.00) v (0, 0) 0.077
+    watch (48, 69) open: layer fill 0.384; particles 3 holding 0.231 cells, top speed 76769; at (0.53, 0.02) v (28223, -6896) 0.077; at (0.30, 0.05) v (54420, -76769) 0.077; at (0.52, 0.06) v (27345, -651) 0.077
+    watch (48, 70) open: layer fill 3.083; particles 42 holding 3.237 cells, top speed 46353; at (0.70, 1.00) v (0, 0) 0.083; at (0.02, 1.00) v (0, 0) 0.076; at (0.78, 1.00) v (0, 0) 0.077; at (0.56, 1.00) v (0, 0) 0.077; at (0.24, 1.00) v (0, 0) 0.077; at (1.00, 1.00) v (0, 0) 0.077
+    watch (48, 69) open: layer fill 0.077; particles 3 holding 0.231 cells, top speed 45135; at (0.63, 0.06) v (43954, 26205) 0.077; at (0.50, 0.01) v (45135, 25108) 0.077; at (0.99, 0.17) v (40087, 40079) 0.077
+    watch (48, 70) open: layer fill 4.160; particles 55 holding 4.237 cells, top speed 19931; at (0.70, 1.00) v (0, 0) 0.083; at (0.02, 1.00) v (0, 0) 0.076; at (0.78, 1.00) v (0, 0) 0.077; at (0.56, 1.00) v (0, 0) 0.077; at (0.24, 1.00) v (0, 0) 0.077; at (1.00, 1.00) v (0, 0) 0.077
+    watch (48, 69) open: layer fill 0.076; particles 2 holding 0.154 cells, top speed 536681; at (0.29, 0.42) v (-14642, -341955) 0.077; at (0.77, 0.03) v (-6802, 536681) 0.077
+    watch (48, 70) open: layer fill 4.852; particles 64 holding 4.929 cells, top speed 65541; at (0.70, 1.00) v (0, 0) 0.083; at (0.02, 1.00) v (0, 0) 0.076; at (0.78, 1.00) v (0, 0) 0.077; at (0.56, 1.00) v (0, 0) 0.077; at (0.24, 1.00) v (0, 0) 0.077; at (1.00, 1.00) v (0, 0) 0.077
+    watch (48, 69) open: layer fill 0.154; particles 5 holding 0.385 cells, top speed 456139; at (0.58, 0.01) v (-23614, -40530) 0.077; at (0.46, 0.08) v (-26624, -62923) 0.077; at (0.09, 0.12) v (7137, -162478) 0.077; at (0.70, 0.29) v (3338, -240512) 0.077; at (0.26, 0.54) v (-30772, 456139) 0.077
+    watch (48, 70) open: layer fill 5.237; particles 68 holding 5.237 cells, top speed 7446; at (0.70, 1.00) v (0, 0) 0.083; at (0.02, 1.00) v (0, 0) 0.076; at (0.78, 1.00) v (0, 0) 0.077; at (0.56, 1.00) v (0, 0) 0.077; at (0.24, 1.00) v (0, 0) 0.077; at (1.00, 1.00) v (0, 0) 0.077
+    watch (48, 69) open: layer fill 0.077; particles 1 holding 0.077 cells, top speed 29077; at (0.03, 0.23) v (21460, 29077) 0.077
+    watch (48, 70) open: layer fill 5.467; particles 71 holding 5.467 cells, top speed 4015; at (0.70, 1.00) v (0, 0) 0.083; at (0.02, 1.00) v (0, 0) 0.076; at (0.78, 1.00) v (0, 0) 0.077; at (0.56, 1.00) v (0, 0) 0.077; at (0.24, 1.00) v (0, 0) 0.077; at (1.00, 1.00) v (0, 0) 0.077
+    watch (48, 69) open: layer fill 0.385; particles 0 holding 0.000 cells, top speed 0; 
+    watch (48, 70) open: layer fill 5.467; particles 71 holding 5.467 cells, top speed 0; at (0.70, 1.00) v (0, 0) 0.083; at (0.02, 1.00) v (0, 0) 0.076; at (0.78, 1.00) v (0, 0) 0.077; at (0.56, 1.00) v (0, 0) 0.077; at (0.24, 1.00) v (0, 0) 0.077; at (1.00, 1.00) v (0, 0) 0.077
+    watch (48, 69) open: layer fill 0.308; particles 0 holding 0.000 cells, top speed 0; 
+    watch (48, 70) open: layer fill 5.467; particles 71 holding 5.467 cells, top speed 0; at (0.70, 1.00) v (0, 0) 0.083; at (0.02, 1.00) v (0, 0) 0.076; at (0.78, 1.00) v (0, 0) 0.077; at (0.56, 1.00) v (0, 0) 0.077; at (0.24, 1.00) v (0, 0) 0.077; at (1.00, 1.00) v (0, 0) 0.077
+    watch (48, 69) open: layer fill 0.231; particles 0 holding 0.000 cells, top speed 0; 
+    watch (48, 70) open: layer fill 5.467; particles 71 holding 5.467 cells, top speed 0; at (0.70, 1.00) v (0, 0) 0.083; at (0.02, 1.00) v (0, 0) 0.076; at (0.78, 1.00) v (0, 0) 0.077; at (0.56, 1.00) v (0, 0) 0.077; at (0.24, 1.00) v (0, 0) 0.077; at (1.00, 1.00) v (0, 0) 0.077
+
+[exited with code 0]

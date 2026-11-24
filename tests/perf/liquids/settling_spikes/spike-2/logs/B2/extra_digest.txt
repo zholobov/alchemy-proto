@@ -1,0 +1,10 @@
+  lay:2:m        rest   26 (+16) mov   0 max      0 | worst 1.000 over 0 (0.00p) holes 0 short 0 | surface spread 2.00p beads 0.00 | unsorted 0 (>p 0) mixed 0 | settle 42/12/15 | ###00002024466## | not flat
+  lay:4:m        rest   16 (+6) mov   0 max      0 | worst 1.000 over 0 (0.00p) holes 0 short 0 | surface spread 4.00p beads 0.00 | unsorted 0 (>p 0) mixed 0 | settle 20/0/3 | ###024468accef## | not flat
+  lay:6:m        rest   16 (+6) mov   0 max      0 | worst 1.000 over 0 (0.00p) holes 0 short 0 | surface spread 2.50p beads 0.00 | unsorted 0 (>p 0) mixed 0 | settle 13/0/4 | ###000024468aa## | not flat
+  t3:1           rest   16 (+6) mov   0 max      0 | worst 1.000 over 0 (0.00p) holes 0 short 0 | surface spread 3.50p beads 0.00 | unsorted 0 (>p 0) mixed 0 | settle 21/0/2 | ###001346779aa## | not flat
+  a1w            rest   28 (+15) mov   0 max      0 | worst 1.000 over 0 (0.00p) holes 0 short 0 | surface spread 0.67p beads 0.00 | unsorted 0 (>p 0) mixed 0 | settle 570/335/211 | ###00100000100## | PASS
+  thin:2:m       rest   12 (+2) mov   0 max      0 | worst 1.000 over 0 (0.00p) holes 0 short 0 | surface spread 0.00p beads 0.00 | unsorted 0 (>p 0) mixed 0 | settle 0/0/0 | ###00000000000## | PASS
+  thin:4:m       rest   13 (+3) mov   0 max      0 | worst 1.000 over 0 (0.00p) holes 0 short 0 | surface spread 0.00p beads 0.00 | unsorted 0 (>p 0) mixed 0 | settle 0/0/0 | ###00000000000## | PASS
+  thin:6:m       rest   13 (+3) mov   0 max      0 | worst 1.000 over 0 (0.00p) holes 0 short 0 | surface spread 0.00p beads 0.00 | unsorted 0 (>p 0) mixed 0 | settle 0/0/0 | ###00000000000## | PASS
+  CLASS step 1's two-liquid scenes                         n  8 | rest  8 (within 50:  8) | not over  8 | no hole  8 | flat  4 | sorted  8 (to a particle  8) | PASS  4 (sorting to a particle:  4)
+  TOTAL                                                    n  8 | rest  8 (within 50:  8) | not over  8 | no hole  8 | flat  4 | sorted  8 (to a particle  8) | PASS  4 (sorting to a particle:  4)

@@ -1,0 +1,1380 @@
+tick 1 (-59 after the stop): moving 12, unsorted amount of the worst column 0 q
+  60                                         
+  61                                         
+  62                                         
+  63                                         
+  64                                         
+  65                                         
+  66                                         
+  67 #                                       
+  68 ####mmmmmmmMMMMMMMMMMMMMMMMMMMMMMMMMM###
+  69 #########MMMMMMMMMMMMMMMMMMMMMMM########
+  70 ####################M###################
+tick 2 (-58 after the stop): moving 24, unsorted amount of the worst column 0 q
+  60                                         
+  61                                         
+  62                                         
+  63                                         
+  64                                         
+  65                                         
+  66                                         
+  67 #                                       
+  68 ####mmmmmmmMMMMMMMMMMMMMMMMMMMMMMMMMM###
+  69 #########MMMMMMMMMMMMMMMMMMMMMMM########
+  70 ####################M###################
+tick 3 (-57 after the stop): moving 36, unsorted amount of the worst column 0 q
+  60                                         
+  61                                         
+  62                                         
+  63                                         
+  64                                         
+  65                                         
+  66                                         
+  67 #                                       
+  68 ####mmmmmmmMMMMMMMMMMMMMMMMMMMMMMMMMM###
+  69 #########MMMMMMMMMMMMMMMMMMMMMMM########
+  70 ####################M###################
+tick 4 (-56 after the stop): moving 48, unsorted amount of the worst column 0 q
+  60                                         
+  61                                         
+  62                                         
+  63                                         
+  64                                         
+  65                                         
+  66                                         
+  67 #                                       
+  68 ####mmmmmmmMMMMMMMMMMMMMMMMMMMMMMMMMM###
+  69 #########MMMMMMMMMMMMMMMMMMMMMMM########
+  70 ####################M###################
+tick 5 (-55 after the stop): moving 60, unsorted amount of the worst column 0 q
+  60                                         
+  61                                         
+  62                                         
+  63                                         
+  64                                         
+  65                                         
+  66                                         
+  67 #                                       
+  68 ####mmmmmmmMMMMMMMMMMMMMMMMMMMMMMMMMM###
+  69 #########MMMMMMMMMMMMMMMMMMMMMMM########
+  70 ####################M###################
+tick 6 (-54 after the stop): moving 72, unsorted amount of the worst column 0 q
+  60                                         
+  61                                         
+  62                                         
+  63                                         
+  64                                         
+  65                                         
+  66                                         
+  67 #                                       
+  68 ####mmmmmmmMMMMMMMMMMMMMMMMMMMMMMMMMM###
+  69 #########MMMMMMMMMMMMMMMMMMMMMMM########
+  70 ####################M###################
+tick 7 (-53 after the stop): moving 84, unsorted amount of the worst column 0 q
+  60                                         
+  61                                         
+  62                                         
+  63                                         
+  64                                         
+  65                                         
+  66                                         
+  67 #                                       
+  68 ####mmmmmmmMMMMMMMMMMMMMMMMMMMMMMMMMM###
+  69 #########MMMMMMMMMMMMMMMMMMMMMMM########
+  70 ####################M###################
+tick 8 (-52 after the stop): moving 96, unsorted amount of the worst column 0 q
+  60                   w    w                
+  61                        w                
+  62                  w                      
+  63                   ww                    
+  64                                         
+  65                                         
+  66                                         
+  67 #                                       
+  68 ####mmmmmmmMMMMMMMMMMMMMMMMMMMMMMMMMM###
+  69 #########MMMMMMMMMMMMMMMMMMMMMMM########
+  70 ####################M###################
+tick 9 (-51 after the stop): moving 460, unsorted amount of the worst column 1074223 q
+  60                   w  w                  
+  61                    w                    
+  62                        w                
+  63                   ww                    
+  64                    w                    
+  65                       w                 
+  66                    w w                  
+  67 #              ..m ..xxm.  .            
+  68 ####mmmmmmmmmmMMMmMMMMMmmmMMmMMMMMMMM###
+  69 #########MMMMMMMMMMMMMMMMMMMMMMM########
+  70 ####################M###################
+tick 10 (-50 after the stop): moving 459, unsorted amount of the worst column 1135708 q
+  60                       w                 
+  61                   w                     
+  62                      w                  
+  63                   w  w                  
+  64                   w                     
+  65                  w                      
+  66                  w     w                
+  67 #             w mxmmmmxx ..             
+  68 ####mmmmmmmMMMMMmMMMMMMMMMMMMMMMMMMMM###
+  69 #########MMMMMMMMMMmMMMMMMMMMMMM########
+  70 ####################M###################
+tick 11 (-49 after the stop): moving 440, unsorted amount of the worst column 1180951 q
+  60                      w                  
+  61                       w                 
+  62                        w                
+  63                    w w                  
+  64                       w                 
+  65                      w                  
+  66                    ww                   
+  67 #            ..xxwxxxxxwxw              
+  68 ####mmmmmMMMMMMMMMMMMMMMMMMMMMMMMMMMM###
+  69 #########MMMMMMMMMXMMMMMMMMMMMMM########
+  70 ####################m###################
+tick 12 (-48 after the stop): moving 506, unsorted amount of the worst column 1285994 q
+  60                      ww                 
+  61                    w                    
+  62                      w                  
+  63                    ww                   
+  64                       w                 
+  65                       w                 
+  66                     w w                 
+  67 #          x.mmmmxxmm.xmmw ..           
+  68 ####MMMMMMMMMMMmxmMMMMMMmMMMMMMMMMMMM###
+  69 #########MMMMMMMMMxXXXmMMMMMMMMM########
+  70 ####################M###################
+tick 13 (-47 after the stop): moving 583, unsorted amount of the worst column 1328252 q
+  60                     w w                 
+  61                      w                  
+  62                   w                     
+  63                    w                    
+  64                     w                   
+  65                    w                    
+  66                   w w  ww               
+  67 #        ..mm.mMxmmmmxx mmm..mmmm       
+  68 ####MMMMMMMMMMmmmmMMMmmMmmmMMMMMMMMMM###
+  69 #########MMMMMMMxmXxXXXmmMMMMMMM########
+  70 ####################M###################
+tick 14 (-46 after the stop): moving 585, unsorted amount of the worst column 1324861 q
+  60                   w  w                  
+  61                       w                 
+  62                       w                 
+  63                   w   w                 
+  64                    w                    
+  65                      w                  
+  66                    ww                   
+  67 #       mmmmmmxmmmxmmxmmxmmmmmmmmm      
+  68 ####MMMMMMMMMMMmmMMMxMmmMMmMMMMMMMMMM###
+  69 #########MMMMMMMMXxXXxwXMMMMMMMM########
+  70 ####################M###################
+tick 15 (-45 after the stop): moving 639, unsorted amount of the worst column 1305651 q
+  60                   w                     
+  61                      w                  
+  62                    w                    
+  63                     w w                 
+  64                    w                    
+  65                    w                    
+  66                    w  mx                
+  67 #      mmmmxmmmmmxmmmmmmmxmmmmmmmmm     
+  68 ####MMMMMMMMMmmmmMMMmMxMMMMMMMMMMMMMM###
+  69 #########MMMMMMMxxxxXXXxMMMMMMMM########
+  70 ####################M###################
+tick 16 (-44 after the stop): moving 596, unsorted amount of the worst column 1767830 q
+  60                  w     w                
+  61                      w                  
+  62                    w                    
+  63                   w   w                 
+  64                   w                     
+  65                   w                     
+  66                     w mxm               
+  67 #     mmmmmmmxmmmxmmxmxxmwwxxmmmmmmm    
+  68 ####MMMMMMMMMMmMMMmxmmMMMMMMMMMMMMMMM###
+  69 #########MMMMMmMxxxWWXXMMMMMMMMM########
+  70 ####################m###################
+tick 17 (-43 after the stop): moving 603, unsorted amount of the worst column 1954521 q
+  60                   w                     
+  61                  w                      
+  62                  w                      
+  63                    ww                   
+  64                     w                   
+  65                       w                 
+  66                    ww.m                 
+  67 #    mmmmmmxm.x..mxXMXmxmwwwwmmmmmmmm   
+  68 ####MMMMMMMMMMMMMXmmxxMMmMMMMMMMMMMMM###
+  69 #########MMMMMMMMxwXWXxXMMMMMMMM########
+  70 ####################X###################
+tick 18 (-42 after the stop): moving 595, unsorted amount of the worst column 1883891 q
+  60                     ww                  
+  61                       w                 
+  62                       w                 
+  63                     ww                  
+  64                       w                 
+  65                    .w w                 
+  66                  w  xmmm                
+  67 #   mmmmmmx.w mwxxxmmXxxmxwwxxxxmmmmm   
+  68 ####MMMMMMMMMMMMMXMMXmmMMmMMMMMMMMMMM###
+  69 #########MMMMMMMMxWXxWXMMMMMMMMM########
+  70 ####################x###################
+tick 19 (-41 after the stop): moving 592, unsorted amount of the worst column 1510293 q
+  60                    w  w                 
+  61                  w                      
+  62                        w                
+  63                      ww                 
+  64                    w                    
+  65                    .w                   
+  66                   w.xwm                 
+  67 #   mmmmmmmxxxwwwmxxXXmxxxxxxxxxxmmmm   
+  68 ####MMMMMMMMMMMMMMmMxMXMmmMMMMMMMMMMM###
+  69 #########MMMMMMMMxXXWXxXMMMMMMMM########
+  70 ####################X###################
+tick 20 (-40 after the stop): moving 632, unsorted amount of the worst column 1608467 q
+  60                   w   w                 
+  61                        w                
+  62                       w                 
+  63                   w    w                
+  64                        w                
+  65                  w w w                  
+  66                 mxmxxwmm                
+  67 #   mmmmmmmxxwwwxxmmxmmmxmmxxxxxxmmmm   
+  68 ####MMMMMMMMMMMMmmmxXxxmMxmMMMMMMMMMM###
+  69 #########MMMMMMMmXXXXXXXxMMMMMMM########
+  70 ####################X###################
+tick 21 (-39 after the stop): moving 665, unsorted amount of the worst column 1431033 q
+  60                   w    w                
+  61                      w                  
+  62                     w                   
+  63                  w    w                 
+  64                     w                   
+  65                    m w w                
+  66                m w xx mw                
+  67 #   mmmmmmxxxxxmmwwmXXmmxxmxxxxxxmmmmm  
+  68 ####MMMMMMMMMMmmmMMxxmXMmmmMMMMMMMMMM###
+  69 #########MMMMMMMxxxxXXxxMMMMMMMM########
+  70 ####################X###################
+tick 22 (-38 after the stop): moving 673, unsorted amount of the worst column 1649102 q
+  60                    w   w                
+  61                       w                 
+  62                    w                    
+  63                  w   w                  
+  64                      w                  
+  65                    m w                  
+  66                   w.x w                 
+  67 #   mmmmmmxmxmxMmxxxxXwxmxxxxxxxxmmmmm  
+  68 ####MMMMMMMMMmmxmMxxXxmmmMMMMMMMMMMMM###
+  69 #########MMMMMMmXxXXXWxxXMMMMMMM########
+  70 ####################x###################
+tick 23 (-37 after the stop): moving 699, unsorted amount of the worst column 1688689 q
+  60                     w  w                
+  61                       w                 
+  62                     w                   
+  63                   w w                   
+  64                     w                   
+  65                   w                     
+  66                . wmxxx mm               
+  67 #  mmmmmmmxxxmxmmxxxmxxxmxMXxxxxxmmmmmm 
+  68 ####MMMMMMMmmmmmmxxxXxmxMmmmMMMMMMMMM###
+  69 #########MMMMMMMXXXWXXXxXMMMMMMM########
+  70 ####################w###################
+tick 24 (-36 after the stop): moving 751, unsorted amount of the worst column 1571207 q
+  60                    w  w                 
+  61                   w                     
+  62                        w                
+  63                      ww                 
+  64                        w                
+  65                        w                
+  66                .  wxmmmm m              
+  67 # mmmmmmmxxxxmxmmxmxmXxxmxmxxXwxxmmmmmmm
+  68 ####MMMMMMMMmmxmmxxXXxxxMmmMmmMMMMMMM###
+  69 #########MMMMMMMXXXwWwxXMMMMMMMM########
+  70 ####################X###################
+tick 25 (-35 after the stop): moving 793, unsorted amount of the worst column 1441192 q
+  60                   w w                   
+  61                       w                 
+  62                     w                   
+  63                  w  w                   
+  64                   w                     
+  65                    w   m                
+  66                 mmwmm.xx                
+  67 #mmmmmmmmmmMxmxwxxxxxxxwwmxmxxxxxxmmmmmm
+  68 ####MMMMMmmmMXXMMXxxxxxXMmmmMMMMMMMMM###
+  69 #########MMMMMMMXXWXWWxxmMMMMMMM########
+  70 ####################X###################
+tick 26 (-34 after the stop): moving 823, unsorted amount of the worst column 1296920 q
+  60                   w w                   
+  61                      w                  
+  62                  w                      
+  63                    ww                   
+  64                   w                     
+  65                    x                    
+  66                 .wxxx.xmm               
+  67 #mmmmmmmxxxxmmxxxmxWxxxm xxxxxxxxxmmmmmm
+  68 ####MMMMMMMMMMmxxXxxwxXxMMMMMmmMMMMMM###
+  69 #########MMMMMMMMXXWXXxxmMMMMMMM########
+  70 ####################W###################
+tick 27 (-33 after the stop): moving 783, unsorted amount of the worst column 1322131 q
+  60                   w                     
+  61                    w                    
+  62                   w                     
+  63                  w   w                  
+  64                        w                
+  65                  mwx   w                
+  66                   xxxxmmm               
+  67 #mmmmmmxxxxxxmxxxxxxxxxxxwwwwwxxxxxxmmmm
+  68 ####MMMMMMMMMMMMmxxxxxXMMMMMMMmMMMMMM###
+  69 #########MMMMMMMXXxWWWXMMMMMMMMM########
+  70 ####################W###################
+tick 28 (-32 after the stop): moving 732, unsorted amount of the worst column 1383550 q
+  60                   w                     
+  61                        w                
+  62                      w                  
+  63                    w   w                
+  64                  x   w                  
+  65                  w  m                   
+  66                   xxwxxm                
+  67 #mmmmmmxxxxxxwxXmm XXXwxxwwwwwxxxxxxmmmm
+  68 ####MMMMMMMMMMMmXXxXxxXXMMMMMMMMMMMMM###
+  69 #########MMMMMMMxxMwWWXMMMMMMMMM########
+  70 ####################W###################
+tick 29 (-31 after the stop): moving 739, unsorted amount of the worst column 1369085 q
+  60                   w   w                 
+  61                  w                      
+  62                      w                  
+  63                  w w   w                
+  64                  m  w                   
+  65                   ww w  w               
+  66                  wxxxw   x              
+  67 #mmmmmmxxxxxxxxxxxmXXxxxxxxxwxxxxxxxmmmm
+  68 ####MMMMMMMMMmMMxXxXXxxxMmmmMMMMMMMMM###
+  69 #########MMMMMMMxwXXWXxxMMMMMMMM########
+  70 ####################w###################
+tick 30 (-30 after the stop): moving 804, unsorted amount of the worst column 1107765 q
+  60                    w                    
+  61                  w                      
+  62                    w                    
+  63                    w   w                
+  64                  x                      
+  65                   www  w w              
+  66                  mmxwww   x.w           
+  67 #mmmmmxxxxxxxxxxxxxwxXxxmxXXXwwwxxxxmmmm
+  68 ####MMMMMMMMMmmXXxxXxxxxXmmmmMMMMMMMM###
+  69 #########MMMMMMMXXxxXXXxxmMMMMMM########
+  70 ####################w###################
+tick 31 (-29 after the stop): moving 883, unsorted amount of the worst column 1325795 q
+  60                  w    w                 
+  61                      w                  
+  62                   w                     
+  63                  w     w                
+  64                  m    w                 
+  65                 w w w  w                
+  66                  wwxxww   xw w          
+  67 #mmmmmxxxxxxxxxxxxmxXXxwmxXxxxwwwwwxmmmm
+  68 ####MMMMMMMMmMmxXxxXxmxXxMMMmMMMMMMMM###
+  69 #########MMMMMMMMXWxXWXxXMMMMMMM########
+  70 ####################W###################
+tick 32 (-28 after the stop): moving 884, unsorted amount of the worst column 1193073 q
+  60                    w   w                
+  61                       w                 
+  62                       w                 
+  63                    ww                   
+  64                  w  w                   
+  65                    w ww                 
+  66                 wmxwwxxx   w w          
+  67 #mmmmmxxxxxwxwxxx.mxXXXXxwwxxxXwwxxxxmmm
+  68 ####MMMMMMMMmMMMXXXxxxxxMMMMmmmMMMMMM###
+  69 #########MMMMMMMMxXXxWxXMMMMMMMM########
+  70 ####################w###################
+tick 33 (-27 after the stop): moving 856, unsorted amount of the worst column 2062871 q
+  60                   w    w                
+  61                      w                  
+  62                  w                      
+  63                   w w                   
+  64                   .w                    
+  65                    wwwxw                
+  66                  w wwxwxxwx  w          
+  67 #mmmmxxxxxxwxxxwxxxxXXXxxxXXxxxxxxxxxxmm
+  68 ####MMMMMMMMMMMMXXxxxxxxxmmMMMMMMMMMM###
+  69 #########MMMMMMMMxxWWWXXXMMMMMMM########
+  70 ####################w###################
+tick 34 (-26 after the stop): moving 842, unsorted amount of the worst column 1698870 q
+  60                   w                     
+  61                    w                    
+  62                   .    w                
+  63                   ww                    
+  64                  w                      
+  65                     wxww                
+  66                   mxwxwxxwxww           
+  67 #mmmxxxxxxxxxxxXx.xxxXxxxxxxxxxxwxxxxxmm
+  68 ####MMMMMMMMMMMmXXxxXxxXmxmMMmMMMMMMM###
+  69 #########MMMMMMmmXXWwWxXMMMMMMMM########
+  70 ####################w###################
+tick 35 (-25 after the stop): moving 866, unsorted amount of the worst column 1234851 q
+  60                   w                     
+  61                        w                
+  62                   .  w                  
+  63                  w w                    
+  64                   w                     
+  65                    w ww                 
+  66                   xwxxwxx xwm           
+  67 #mmmxxxxxxxxxwwxm.wxXXxxxxXXxxxxxxxxxxmm
+  68 ####MMMMMMMMMMMmxxxXxxxxXXMmMMMMMMMMM###
+  69 #########MMMMMMmMxxwwWXxMMMMMMMM########
+  70 ####################W###################
+tick 36 (-24 after the stop): moving 854, unsorted amount of the worst column 1510227 q
+  60                    w w                  
+  61                   . w                   
+  62                        w                
+  63                    w  w                 
+  64                       w                 
+  65                     www                 
+  66                  wxxxXwwxwxw.           
+  67 #mmmxxxxxxxxxwwwxwwxwxxXxXxxXxXxwxxxxxxx
+  68 ####MMMMMMMMMMMmXxXXxxxxXMmMmMmmMMMMM###
+  69 #########MMMMMMMMMwxWWWMMMMMMMMM########
+  70 ####################W###################
+tick 37 (-23 after the stop): moving 905, unsorted amount of the worst column 1221527 q
+  60                       ww                
+  61                       w                 
+  62                   . w                   
+  63                  w w                    
+  64                      w w                
+  65                    wwww                 
+  66                  wwmxxxwwxwxwxw         
+  67 #mmmxxxxxxxxxwxxxwxwXxWxxxxXXxXxxxxxxxxx
+  68 ####MMMMMMMMMMMmXMXXxxmxXMMMMmmMMMMMM###
+  69 #########MMMMMMmmmwwWWWMMMMMMMMM########
+  70 ####################W###################
+tick 38 (-22 after the stop): moving 887, unsorted amount of the worst column 1346208 q
+  60                       w                 
+  61                   w                     
+  62                        w                
+  63                   .w w                  
+  64                    w w                  
+  65                    wwxww                
+  66                www wxxxxwxww. w         
+  67 #mmxxxxxxxxxxxxxwxxmwxwxwxXxXxxXxxxxxxxx
+  68 ####MMMMMMMMMMMMXXWWxwxxxXMMMMMMMMMMM###
+  69 #########MMMMMMMmmXwwWWXMMMMMMMM########
+  70 ####################W###################
+tick 39 (-21 after the stop): moving 882, unsorted amount of the worst column 1249611 q
+  60                  w     w                
+  61                        w                
+  62                    w                    
+  63                   ww                    
+  64                   .  w                  
+  65                   w  ww w               
+  66               www  xwxxwxwXxwww         
+  67 #mmxxxxxxxxxxwxxxxwxWXwxmxXXxxxxxxxxxxxx
+  68 ####MMMMMMMMMMmmxXXXxxxwXXMMMMMMMMMMM###
+  69 #########MMMMMMMMmXXWWwxMMMMMMMM########
+  70 ####################w###################
+tick 40 (-20 after the stop): moving 941, unsorted amount of the worst column 1301396 q
+  60                  w w                    
+  61                       w                 
+  62                      w                  
+  63                  w   w                  
+  64                  w                      
+  65                  w      w               
+  66                 ww. wxxxxwXwwmw  w      
+  67 #mmxxxxxxxwXxXxxwxwxwwwwxXXmxXxxxxxxxxxx
+  68 ####MMMMMMMMMmmXXXxxwxwwXxmMMMMMMMMMM###
+  69 #########MMMMMMMMMXXWWwXMMMMMMMM########
+  70 ####################W###################
+tick 41 (-19 after the stop): moving 960, unsorted amount of the worst column 1152211 q
+  60                      w                  
+  61                   w                     
+  62                       w                 
+  63                   w  w                  
+  64                     w                   
+  65                   w      w              
+  66            w   www  wxwwxxwwwwww        
+  67 #mxxmxxxxxxxwxwwwxxxwxwxXXMXXxXxXxxxxxxx
+  68 ####MMMMMMMMMMMMXXxXwxxxmxmmMMMMMMMMM###
+  69 #########MMMMMMMMXXXWWwxxMMMMMMM########
+  70 ####################W###################
+tick 42 (-18 after the stop): moving 991, unsorted amount of the worst column 1220760 q
+  60                    w w                  
+  61                    w                    
+  62                    w                    
+  63                  w   w                  
+  64                      w                  
+  65                    w                    
+  66            w  www.xww wwwwWXwwww        
+  67 #mxxmxxxxxxxxwxwwwxXwwwwXMXMXxxxxxxxxxxx
+  68 ####MMMMMMMMMMMMXXxwxxXxxxxmMMMMMMMMM###
+  69 #########MMMMMMMMMXwWWwxxMMMMMMM########
+  70 ####################w###################
+tick 43 (-17 after the stop): moving 973, unsorted amount of the worst column 1394309 q
+  60                  ww                     
+  61                    w                    
+  62                   w                     
+  63                    w   w                
+  64                     w                   
+  65                       w   w             
+  66               wwwwwwww wxxxwwww         
+  67 #mxmmxwxxxXxxxxwxXxXwwxxxxXWwxxxxxxxxxxx
+  68 ####MMMMMMMMMMmmMxxwxwXxXxMMMmMMMMMMM###
+  69 #########MMMMMMMMMXwWWwmMMMMMMMM########
+  70 ####################W###################
+tick 44 (-16 after the stop): moving 1008, unsorted amount of the worst column 976961 q
+  60                  ww                     
+  61                      w                  
+  62                      w                  
+  63                     ww                  
+  64                      w                  
+  65                    w       w            
+  66           ww.wwxxwxw xwwmwxwxxw         
+  67 #mxmmxxxxxxxXXWxwXxxwXxwwwxwxxxxxxxxxxxx
+  68 ####MMMMMMMmMmmmXxwwxwxXXXMmmMMMMMMMM###
+  69 #########MMMMMMMMMWWwwXMMMMMMMMM########
+  70 ####################W###################
+tick 45 (-15 after the stop): moving 1018, unsorted amount of the worst column 1080093 q
+  60                   w   w                 
+  61                       w                 
+  62                      w                  
+  63                   w                     
+  64                   w                     
+  65                      w                  
+  66           w  wxwwxwwwxww wxwwxwxw       
+  67 #mxxxxxxxxxxXXwxwxxWxwwXxwWwXXxxxxxxxxxx
+  68 ####MMMMMMMMmmMMXxxwxxwwXMMMMMMMMMMMM###
+  69 #########MMMMMMMMXXwwwxxMMMMMMMM########
+  70 ####################w###################
+tick 46 (-14 after the stop): moving 1035, unsorted amount of the worst column 1350468 q
+  60                     w                   
+  61                    w                    
+  62                        w                
+  63                     ww                  
+  64                   w                     
+  65                     w. w                
+  66          wxwwxwww wwwwwwwwwxwwww        
+  67 #xxxxxxxxxXXXXxXxwXWwxwxxWxxWXxxxxxxxxxx
+  68 ####MMMMMMMMmmmMXXxxXxxWXMMMMMMMMMMMM###
+  69 #########MMMMMMMmXXWwxwxMMMMMMMM########
+  70 ####################w###################
+tick 47 (-13 after the stop): moving 1027, unsorted amount of the worst column 1285747 q
+  60                     ww                  
+  61                       w                 
+  62                    w                    
+  63                  w w                    
+  64                     w                   
+  65                   wwww                  
+  66        .wwwxwwww .wwxw  wwxwwwwww       
+  67 #xxxxxxxxXXXxxXXwxwwwxwmxxXxXXXXXxxxxxxx
+  68 ####MMMMMmMmmmmxxXxxXxXXXXmMMMMMMMMMM###
+  69 #########MMMMMMMMXXWxxxxmMMMMMMM########
+  70 ####################w###################
+tick 48 (-12 after the stop): moving 1030, unsorted amount of the worst column 1205415 q
+  60                       w                 
+  61                    w                    
+  62                      w                  
+  63                     w ww                
+  64                    www                  
+  65                  wwwww                  
+  66     xwxwwmw wwwx wwwxw w w.wwwwww       
+  67 #xxxxXxXxXXxxxXXxwWwxwwwXxWWXXxXXxXxxxxx
+  68 ####MMMMmmmmmMMXxXxwwxxxXmmmmMMMMMMMM###
+  69 #########MMMMMMMMxWwxxXMMMMMMMMM########
+  70 ####################w###################
+tick 49 (-11 after the stop): moving 1003, unsorted amount of the worst column 1798495 q
+  60                   ww                    
+  61                     w                   
+  62                       w                 
+  63                  w  w w                 
+  64                    w w                  
+  65                  wwwww                  
+  66     mw    wwwwwwwwwwxw. w ww            
+  67 #xxxxXxxxwwxxXxxxwwwxwwwxwXWwWWXxxxxxxxx
+  68 ####MMMMMMMmmxxXxXxWWXwxMMMMMMMMMMMMM###
+  69 #########MMMMMMMMMWwxxxmMMMMMMMM########
+  70 ####################W###################
+tick 50 (-10 after the stop): moving 1007, unsorted amount of the worst column 990022 q
+  60                      w w                
+  61                       w                 
+  62                    w                    
+  63                       w                 
+  64                    ww                   
+  65                 wwww w                  
+  66       w ww wwwxwwwWWmwwww               
+  67 #xxxXXxxXxwxxxxwxxwwwxwwxwwwwWwwWxXxxxxx
+  68 ####MMMMmMmMMMMmXXxwxWWXXMMMMMMMMMMMM###
+  69 #########MMMMMMMMxWxXXXMMMMMMMMM########
+  70 ####################W###################
+tick 51 (-9 after the stop): moving 1001, unsorted amount of the worst column 872195 q
+  60                  w w                    
+  61                    w                    
+  62                    w                    
+  63                   ww                    
+  64                    w                    
+  65                 wwwww                   
+  66      xww   wwwwwwwww wwwwww.w  .        
+  67 #xxxxxXxxwwxWWwwxxWWxwwwWxWWWwWWWxxxxxxx
+  68 ####mMMMMMMMMMMMMxmxXXXxxmMMMMMMMMMMM###
+  69 #########MMMMMMMMxxWxxXXMMMMMMMM########
+  70 ####################W###################
+tick 52 (-8 after the stop): moving 999, unsorted amount of the worst column 1131311 q
+  60                    ww                   
+  61                    w                    
+  62                    w                    
+  63                     w w                 
+  64                      w                  
+  65                 w www w                 
+  66        w   .wwwwwwwww ww wwwwmw..       
+  67 #xxxxXXxWwwWwwWWwxXXxwxxxxXxxwWXXxxxxxxx
+  68 ####MMMMMMMMMMMMmXxmWxWWxmMMMMMMMMMMM###
+  69 #########MMMMMMMmXxwWXXxMMMMMMMM########
+  70 ####################W###################
+tick 53 (-7 after the stop): moving 995, unsorted amount of the worst column 1089248 q
+  60                    ww                   
+  61                  w                      
+  62                    w                    
+  63                   ww                    
+  64                        w                
+  65                 ww w.wm                 
+  66            wwwwWwwwww w  wwwwxww.       
+  67 #xxxxxXXwWwwwxXWXXxXwwwwXxXxXxXWWxxxxxxx
+  68 ####MMMMMMMMMMMMmwxXwXXXxMmMMMMMMMMMM###
+  69 #########MMMMMMMMXXWWxXwMMMMMMMM########
+  70 ####################w###################
+tick 54 (-6 after the stop): moving 977, unsorted amount of the worst column 1141373 q
+  60                   w   w                 
+  61                    w                    
+  62                      w                  
+  63                       w                 
+  64                     w m                 
+  65                www                      
+  66          .wwwwxwWwwwwwwwwwwwwxwwx..     
+  67 #xxxxxXxxWwxwxXXXwXwwwwxWXXXxxXXxXXXXxxx
+  68 ####MMMMMMMMMMMmxwmXxwXXxxmMMMMMMMMMM###
+  69 #########MMMMMMMMMWXwxxxXMMMMMMM########
+  70 ####################w###################
+tick 55 (-5 after the stop): moving 999, unsorted amount of the worst column 1067791 q
+  60                       w                 
+  61                    w                    
+  62                  w                      
+  63                    w   w                
+  64                      wm                 
+  65                www                      
+  66       ..wxwxwwxwWwwwwxwwwwwwwxwxw....   
+  67 #xxxxxXXXwwWXxxWxwXXwwwxXXXxXXxxXXXXXXXx
+  68 ####MMMMMMMMmmmxxWxxXXxwxmmmmMMMMMMMM###
+  69 #########MMMMMMMMmWwxwxxXMMMMMMM########
+  70 ####################W###################
+tick 56 (-4 after the stop): moving 1027, unsorted amount of the worst column 961586 q
+  60                      w                  
+  61                      w                  
+  62                  w                      
+  63                   w   w                 
+  64                    w  m                 
+  65                w  xw                    
+  66       .xwxwwwwwwwx w wwwwwwwwwwwwwwww.  
+  67 #xxxXxXxXXWxxXxXxxwxwxWXXXxWxXxxXXXXXXXX
+  68 ####MMMMMMmMmmxxxXXXXxxWwxmMMmmmMMMMM###
+  69 #########MMMMMMMMXxwwwXXXXMMMMMM########
+  70 ####################W###################
+tick 57 (-3 after the stop): moving 1054, unsorted amount of the worst column 1262042 q
+  60                   w    w                
+  61                      w                  
+  62                       w                 
+  63                   ww                    
+  64                  mw   w                 
+  65                 w w   mw                
+  66     wwwwxwxwwwwWwwwwwwwwwwxwwwwwwxwwwww.
+  67 #xxxXXXxXXxxxxxxxwwwxxxXXXXXxxxxxxXXXXXX
+  68 ####MMMMMmMmmmmxxxXxwxXxwxmmMMMmMMMMM###
+  69 #########MMMMMMMMMxwWxwxMMMMMMMM########
+  70 ####################w###################
+tick 58 (-2 after the stop): moving 1115, unsorted amount of the worst column 960679 q
+  60                  w w                    
+  61                    w                    
+  62                     w                   
+  63                  m  w w                 
+  64                   w w  w                
+  65                 . w  wwww               
+  66    w  wwxwwwwwwWwwwwwwxwwwwxwwwwwwxwwwww
+  67 #XXXxXXXXXXXXXwxxxxwxxxxxXWwwWXwxxwXXXXX
+  68 ####MMMMmMMmmmmxxXXxxxWWxxMMMMMMMMMMM###
+  69 #########MMMMMMmMxxxXwwxxMMMMMMM########
+  70 ####################W###################
+tick 59 (-1 after the stop): moving 1152, unsorted amount of the worst column 1279897 q
+  60                   w   w                 
+  61                       w                 
+  62                  w                      
+  63                   w w                   
+  64                  x     w                
+  65            w   x  w   www               
+  66 wwwwwwwww wWwWwwx w xwwwwwwwwwww xxwwwww
+  67 #XXXxXmxxXwXXxXWwxwXxWwxWwxxXxxxwxXXXXXX
+  68 ####MMmMmmMmmmmxXXxXXxXWXMmmmMMMMMMMM###
+  69 #########MMMMMMMMXXWwwxxMMMMMMMM########
+  70 ####################w###################
+tick 60 (0 after the stop): moving 1177, unsorted amount of the worst column 879190 q
+  60                  w   w                  
+  61                     w                   
+  62                    w                    
+  63                  w w                    
+  64                  m     w                
+  65            w  .  ww wm ww               
+  66 wwwwxwww wwwwwwwwxw wwwwwwwwwwwxwwwwwwww
+  67 #xXXxXmxXXxwWwwxxxwxwxXwwWXxxxwwXXXXXXXX
+  68 ####MMMMmMMMMMMMXXXxxXwXXXmmMMMMMMMMM###
+  69 #########MMMMMMMXxxWwwXXmXMMMMMM########
+  70 ####################w###################
+tick 61 (1 after the stop): moving 1128, unsorted amount of the worst column 958655 q
+  60                     w                   
+  61                  w                      
+  62                      w                  
+  63                   w                     
+  64                      w                  
+  65               w  w  wmw w               
+  66 wwxwwwwwwwxwwwwwxxww wxwxwwwWwwwwwwwwwww
+  67 #XXxxxXXXxWWWWWXwwxwwxwxxxxxxxwwXXXXXXXX
+  68 ####MMMMMMMMMmmmXxXXxwWwxxMmmMMMMMMMM###
+  69 #########MMMMMMMXXMwwWxXXMMMMMMM########
+  70 ####################w###################
+tick 62 (2 after the stop): moving 1118, unsorted amount of the worst column 907186 q
+  60                  w   w                  
+  61                   w                     
+  62                  w                      
+  63                   ww                    
+  64                   w                     
+  65                  mw w w                 
+  66 wwwwwwwwwwwwwwwxwxww xxwxWwwwwwwwwwwwwww
+  67 #XXXXXXXXXWWWxWWwwxxxwXxxXXXwwwxxXXXXXXX
+  68 ####MMMMMMMMmMMmXWXXwxxwxxMMMMMMMMMMM###
+  69 #########MMMMMMMMXxwWWxxXXMMMMMM########
+  70 ####################W###################
+tick 63 (3 after the stop): moving 1092, unsorted amount of the worst column 1059080 q
+  60                  w                      
+  61                      w                  
+  62                       w                 
+  63                     w  w                
+  64                  m    w                 
+  65                   w ww                  
+  66 wwwwwwwwwwwwwwwxwwww wxwxxwwwwwwwwwwwwww
+  67 #XXXXXXXXWXXwwWwwxxwxxwxxwxxxxxxXXXXXXXX
+  68 ####MMMMMMMMMMxMWWXXwxxXxxmmmMMMMMMMM###
+  69 #########MMMMMMMMXxwWWXMMMMMMMMM########
+  70 ####################W###################
+tick 64 (4 after the stop): moving 1122, unsorted amount of the worst column 1191342 q
+  60                   w w                   
+  61                    w                    
+  62                   w                     
+  63                    w w                  
+  64                  m   w                  
+  65            w     ww       w w           
+  66 wwwwwwwwwwwwwwwxwwxwwxxwxxwwWWwwwWwwwwww
+  67 #XXXXXXXXXXXXwxWwxXxxxxmxxWXXxxxxxxXXXXX
+  68 ####MMMMMMMMmMxmXxxxWwXwxxxxMMMMMMMMM###
+  69 #########MMMMMMMXxxxwWxxXMMMMMMM########
+  70 ####################w###################
+tick 65 (5 after the stop): moving 1146, unsorted amount of the worst column 1164875 q
+  60                      ww                 
+  61                   w                     
+  62                     w                   
+  63                    w  w                 
+  64                  mw                     
+  65          ww.    w m    w     w          
+  66 wwwwwwwwxwxwwwxxwww wx wxxwWwxwwwwwwwwww
+  67 #XXXXXXXxXXXxxwWxwxxxxwxxxXwXXxXxxxXxXXX
+  68 ####MMMMMMMMmmxXXXwxwWXXXxxxmmmmmmmmM###
+  69 #########MMMMmMmXXXXwWxXXMMMMMMM########
+  70 ####################w###################
+tick 66 (6 after the stop): moving 1168, unsorted amount of the worst column 1235954 q
+  60                  w w                    
+  61                        w                
+  62                     w                   
+  63                   w   w                 
+  64                    w                    
+  65          w      wxmw         w          
+  66 wwwwwxwWxwwWwwWWxwwwwww mmwwWWwwWWWxwwww
+  67 #XXXxxXxXXXxWxxwxwxxxwwwxXwxXXxxxxXXxxXX
+  68 ####MMMmmmmmmmxmWxWXWWXXxxXxMmMMMMMmm###
+  69 #########MMMMMMMXXXXwWXXXMMMMMMM########
+  70 ####################w###################
+tick 67 (7 after the stop): moving 1159, unsorted amount of the worst column 994000 q
+  60                  w  w                   
+  61                     w                   
+  62                  w                      
+  63                    w   w                
+  64                    w                    
+  65          w      xwm    w    ww          
+  66 wwwwwwWwwwwwwwwWwww  wwmmxwwWWWWwwwwxwww
+  67 #XxXXXxXxxxXWWxXxxmxwwxwxwxxxXxxxxxxxXXX
+  68 ####mMMMMmmmxxxxxXXXxxXwxxxxMmMMMMMMM###
+  69 #########MMMMMMMXXxwwXXXMMMMMMMM########
+  70 ####################w###################
+tick 68 (8 after the stop): moving 1141, unsorted amount of the worst column 1007814 q
+  60                                         
+  61                                         
+  62                                         
+  63                                         
+  64                        w                
+  65 m              wx     w    w  .         
+  66 wwWwwwWwwwwwwxwwwxwww w  xwWwWwwwwwwwwww
+  67 #XxXxxxXXxXXxXXwwwxwwwxxxwxxwXxxXXxxXXXX
+  68 ####mmMmmmmmxxxxXxxxxxWWXxxmMMMMMMMMM###
+  69 #########MMMMMMMXXwWXXxXMMMMMMMM########
+  70 ####################w###################
+tick 69 (9 after the stop): moving 1099, unsorted amount of the worst column 1471784 q
+  60                                         
+  61                                         
+  62                                         
+  63                                         
+  64                                         
+  65                w    w                   
+  66 wwwwwwwWwwwwwwwwwwm  ww  wwwwwwwwwwwwwww
+  67 #XXXxxXxXXXXWWxxxwwwxWxwxxWWWWWXXXXXXXXX
+  68 ####MMMMMMMMMxmxxxXxXXWXXMMMMMMMMMMMM###
+  69 #########MMMMMMMXXwWXwxXMMMMMMMM########
+  70 ####################w###################
+tick 70 (10 after the stop): moving 1015, unsorted amount of the worst column 764180 q
+  60                                         
+  61                                         
+  62                                         
+  63                                         
+  64                                         
+  65                                         
+  66 wwwwwwwwwwwwwwwwx  www   wwwwwwwwwwwwwww
+  67 #XXXXXXXXWWWWWWWxxxXxWxwwwWWWWWXXXXXXXXX
+  68 ####MMMMMMMMMMMMxxXxxxwWxMMMMMMMMMMMM###
+  69 #########MMMMMMMMMWWWXMxMMMMMMMM########
+  70 ####################W###################
+tick 71 (11 after the stop): moving 921, unsorted amount of the worst column 1267889 q
+  60                                         
+  61                                         
+  62                                         
+  63                                         
+  64                                         
+  65                    w                    
+  66 wwwwwwwwwwwwwwwww . w ww wwwwwwwwwwwwwww
+  67 #XXXXXXXXWWWWWWWWwxxwWwxwwwWWWWWXXXXXXXX
+  68 ####MMMMMMMMMMMMXXXXmWWxXmMMMMMMMMMMM###
+  69 #########MMMMMMMMMwwXXXMMMMMMMMM########
+  70 ####################W###################
+tick 72 (12 after the stop): moving 796, unsorted amount of the worst column 1285877 q
+  60                                         
+  61                                         
+  62                                         
+  63                                         
+  64                                         
+  65                                         
+  66 wwwwwwwwwwwwwwwwww  wwww .wwwwwwwwwwwwww
+  67 #XXXXXXWWWWWWWWWwwwwWWWWwwWWWWWWWXXXXXXX
+  68 ####MMMMMMMMMMMMXXXXwwxXXXXMMMMMMMMMM###
+  69 #########MMMMMMMMMMMMXXMMMMMMMMM########
+  70 ####################W###################
+tick 73 (13 after the stop): moving 728, unsorted amount of the worst column 1281193 q
+  60                                         
+  61                                         
+  62                                         
+  63                                         
+  64                                         
+  65                                         
+  66 wwwwwwwwwwwwwwwwwww w .wwwwwwwwwwwwwwwww
+  67 #XXXXXXXWWWWWWWWWWwWwwWWWWWWWWWWWXXXXXXX
+  68 ####MMMMMMMMMMMMXwwXXwxXXXXMMMMMMMMMM###
+  69 #########MMMMMMMMMMMMMMMMMMMMMMM########
+  70 ####################W###################
+tick 74 (14 after the stop): moving 614, unsorted amount of the worst column 1332237 q
+  60                                         
+  61                                         
+  62                                         
+  63                                         
+  64                                         
+  65                                         
+  66 wwwwwwwwwwwwwwwwwww w .wwwwwwwwwwwwwwwww
+  67 #XXXXXXWWWWWWWWWWWxWWWwWWWWWWWWWWWXXXXXX
+  68 ####MMMMMMMMMXXXXXXXWXXXXXXMMMMMMMMMM###
+  69 #########MMMMMMMMMMMMMMMMMMMMMMM########
+  70 ####################X###################
+tick 75 (15 after the stop): moving 507, unsorted amount of the worst column 3023651 q
+  60                                         
+  61                                         
+  62                                         
+  63                                         
+  64                                         
+  65                                         
+  66 wwwwwwwwwwwwwwwwwww.www.wwwwwwwwwwwwwwww
+  67 #XXXXXWWWWWWWWWWWWWWWWWWWWWWWWWWWWWXXXXX
+  68 ####MMMMMMMMMMXXXXXXXXXXXXXMMMMMMMMMM###
+  69 #########MMMMMMMMMMMMMMMMMMMMMMM########
+  70 ####################X###################
+tick 76 (16 after the stop): moving 395, unsorted amount of the worst column 3126807 q
+  60                                         
+  61                                         
+  62                                         
+  63                                         
+  64                                         
+  65                                         
+  66 wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+  67 #XXXXWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWXXXXX
+  68 ####MMMMMMMMMMMXXXXXXXXXXXXMMMMMMMMMM###
+  69 #########MMMMMMMMMMMMMMMMMMMMMMM########
+  70 ####################X###################
+tick 77 (17 after the stop): moving 290, unsorted amount of the worst column 2532186 q
+  60                                         
+  61                                         
+  62                                         
+  63                                         
+  64                                         
+  65                                         
+  66 wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+  67 #XXXWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWXXXX
+  68 ####MMMMMMMMMMMXXXXXXXXXXXMMMMMMMMMMM###
+  69 #########MMMMMMMMMMMmMMMMMMMMMMM########
+  70 ####################X###################
+tick 78 (18 after the stop): moving 203, unsorted amount of the worst column 2433442 q
+  60                                         
+  61                                         
+  62                                         
+  63                                         
+  64                                         
+  65                                         
+  66 wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+  67 #XXWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWXXX
+  68 ####MMMMMMMMMMMXXXXXXXXXXMMMMMMMMMMMM###
+  69 #########MMMMMMMMMMMMMMMMMMMMMMM########
+  70 ####################X###################
+tick 79 (19 after the stop): moving 113, unsorted amount of the worst column 1456124 q
+  60                                         
+  61                                         
+  62                                         
+  63                                         
+  64                                         
+  65                                         
+  66 wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+  67 #WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW
+  68 ####MMMMMMMMMMMMMXXXXXXXXMMMMMMMMMMMM###
+  69 #########MMMMMMMMMMMMMMMMMMMMMMM########
+  70 ####################M###################
+tick 80 (20 after the stop): moving 48, unsorted amount of the worst column 843359 q
+  60                                         
+  61                                         
+  62                                         
+  63                                         
+  64                                         
+  65                                         
+  66 wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+  67 #WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW
+  68 ####MMMMMMMMMMMMMXXXXXXXXMMMMMMMMMMMM###
+  69 #########MMMMMMMMMMMMMMMMMMMMMMM########
+  70 ####################M###################
+tick 81 (21 after the stop): moving 25, unsorted amount of the worst column 530206 q
+  60                                         
+  61                                         
+  62                                         
+  63                                         
+  64                                         
+  65                                         
+  66 wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+  67 #WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW
+  68 ####MMMMMMMMMMMMMXXXXXXXMMMMMMMMMMMMM###
+  69 #########MMMMMMMMMMMMMMMMMMMMMMM########
+  70 ####################M###################
+tick 82 (22 after the stop): moving 10, unsorted amount of the worst column 362761 q
+  60                                         
+  61                                         
+  62                                         
+  63                                         
+  64                                         
+  65                                         
+  66 wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+  67 #WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW
+  68 ####MMMMMMMMMMMMMMXXXXXMMMMMMMMMMMMMM###
+  69 #########MMMMMMMMMMMMMMMMMMMMMMM########
+  70 ####################M###################
+tick 83 (23 after the stop): moving 0, unsorted amount of the worst column 194815 q
+  60                                         
+  61                                         
+  62                                         
+  63                                         
+  64                                         
+  65                                         
+  66 wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+  67 #WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW
+  68 ####MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM###
+  69 #########MMMMMMMMMMMMMMMMMMMMMMM########
+  70 ####################M###################
+tick 84 (24 after the stop): moving 0, unsorted amount of the worst column 122595 q
+  60                                         
+  61                                         
+  62                                         
+  63                                         
+  64                                         
+  65                                         
+  66 wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+  67 #WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW
+  68 ####MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM###
+  69 #########MMMMMMMMMMMMMMMMMMMMMMM########
+  70 ####################M###################
+tick 85 (25 after the stop): moving 0, unsorted amount of the worst column 122595 q
+  60                                         
+  61                                         
+  62                                         
+  63                                         
+  64                                         
+  65                                         
+  66 wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+  67 #WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW
+  68 ####MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM###
+  69 #########MMMMMMMMMMMMMMMMMMMMMMM########
+  70 ####################M###################
+tick 86 (26 after the stop): moving 0, unsorted amount of the worst column 122595 q
+  60                                         
+  61                                         
+  62                                         
+  63                                         
+  64                                         
+  65                                         
+  66 wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+  67 #WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW
+  68 ####MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM###
+  69 #########MMMMMMMMMMMMMMMMMMMMMMM########
+  70 ####################M###################
+tick 87 (27 after the stop): moving 0, unsorted amount of the worst column 122595 q
+  60                                         
+  61                                         
+  62                                         
+  63                                         
+  64                                         
+  65                                         
+  66 wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+  67 #WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW
+  68 ####MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM###
+  69 #########MMMMMMMMMMMMMMMMMMMMMMM########
+  70 ####################M###################
+tick 88 (28 after the stop): moving 0, unsorted amount of the worst column 122595 q
+  60                                         
+  61                                         
+  62                                         
+  63                                         
+  64                                         
+  65                                         
+  66 wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+  67 #WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW
+  68 ####MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM###
+  69 #########MMMMMMMMMMMMMMMMMMMMMMM########
+  70 ####################M###################
+tick 89 (29 after the stop): moving 0, unsorted amount of the worst column 122595 q
+  60                                         
+  61                                         
+  62                                         
+  63                                         
+  64                                         
+  65                                         
+  66 wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+  67 #WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW
+  68 ####MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM###
+  69 #########MMMMMMMMMMMMMMMMMMMMMMM########
+  70 ####################M###################
+tick 90 (30 after the stop): moving 0, unsorted amount of the worst column 122595 q
+  60                                         
+  61                                         
+  62                                         
+  63                                         
+  64                                         
+  65                                         
+  66 wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+  67 #WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW
+  68 ####MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM###
+  69 #########MMMMMMMMMMMMMMMMMMMMMMM########
+  70 ####################M###################
+tick 91 (31 after the stop): moving 0, unsorted amount of the worst column 122595 q
+  60                                         
+  61                                         
+  62                                         
+  63                                         
+  64                                         
+  65                                         
+  66 wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+  67 #WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW
+  68 ####MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM###
+  69 #########MMMMMMMMMMMMMMMMMMMMMMM########
+  70 ####################M###################
+tick 92 (32 after the stop): moving 0, unsorted amount of the worst column 122595 q
+  60                                         
+  61                                         
+  62                                         
+  63                                         
+  64                                         
+  65                                         
+  66 wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+  67 #WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW
+  68 ####MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM###
+  69 #########MMMMMMMMMMMMMMMMMMMMMMM########
+  70 ####################M###################
+tick 93 (33 after the stop): moving 0, unsorted amount of the worst column 122595 q
+  60                                         
+  61                                         
+  62                                         
+  63                                         
+  64                                         
+  65                                         
+  66 wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+  67 #WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW
+  68 ####MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM###
+  69 #########MMMMMMMMMMMMMMMMMMMMMMM########
+  70 ####################M###################
+tick 94 (34 after the stop): moving 0, unsorted amount of the worst column 122595 q
+  60                                         
+  61                                         
+  62                                         
+  63                                         
+  64                                         
+  65                                         
+  66 wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+  67 #WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW
+  68 ####MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM###
+  69 #########MMMMMMMMMMMMMMMMMMMMMMM########
+  70 ####################M###################
+tick 95 (35 after the stop): moving 0, unsorted amount of the worst column 122595 q
+  60                                         
+  61                                         
+  62                                         
+  63                                         
+  64                                         
+  65                                         
+  66 wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+  67 #WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW
+  68 ####MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM###
+  69 #########MMMMMMMMMMMMMMMMMMMMMMM########
+  70 ####################M###################
+tick 96 (36 after the stop): moving 0, unsorted amount of the worst column 122595 q
+  60                                         
+  61                                         
+  62                                         
+  63                                         
+  64                                         
+  65                                         
+  66 wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+  67 #WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW
+  68 ####MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM###
+  69 #########MMMMMMMMMMMMMMMMMMMMMMM########
+  70 ####################M###################
+tick 97 (37 after the stop): moving 0, unsorted amount of the worst column 122595 q
+  60                                         
+  61                                         
+  62                                         
+  63                                         
+  64                                         
+  65                                         
+  66 wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+  67 #WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW
+  68 ####MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM###
+  69 #########MMMMMMMMMMMMMMMMMMMMMMM########
+  70 ####################M###################
+tick 98 (38 after the stop): moving 0, unsorted amount of the worst column 122595 q
+  60                                         
+  61                                         
+  62                                         
+  63                                         
+  64                                         
+  65                                         
+  66 wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+  67 #WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW
+  68 ####MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM###
+  69 #########MMMMMMMMMMMMMMMMMMMMMMM########
+  70 ####################M###################
+tick 99 (39 after the stop): moving 0, unsorted amount of the worst column 122595 q
+  60                                         
+  61                                         
+  62                                         
+  63                                         
+  64                                         
+  65                                         
+  66 wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+  67 #WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW
+  68 ####MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM###
+  69 #########MMMMMMMMMMMMMMMMMMMMMMM########
+  70 ####################M###################
+tick 100 (40 after the stop): moving 0, unsorted amount of the worst column 122595 q
+  60                                         
+  61                                         
+  62                                         
+  63                                         
+  64                                         
+  65                                         
+  66 wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+  67 #WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW
+  68 ####MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM###
+  69 #########MMMMMMMMMMMMMMMMMMMMMMM########
+  70 ####################M###################
+tick 101 (41 after the stop): moving 0, unsorted amount of the worst column 122595 q
+  60                                         
+  61                                         
+  62                                         
+  63                                         
+  64                                         
+  65                                         
+  66 wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+  67 #WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW
+  68 ####MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM###
+  69 #########MMMMMMMMMMMMMMMMMMMMMMM########
+  70 ####################M###################
+tick 102 (42 after the stop): moving 0, unsorted amount of the worst column 122595 q
+  60                                         
+  61                                         
+  62                                         
+  63                                         
+  64                                         
+  65                                         
+  66 wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+  67 #WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW
+  68 ####MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM###
+  69 #########MMMMMMMMMMMMMMMMMMMMMMM########
+  70 ####################M###################
+tick 103 (43 after the stop): moving 0, unsorted amount of the worst column 122595 q
+  60                                         
+  61                                         
+  62                                         
+  63                                         
+  64                                         
+  65                                         
+  66 wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+  67 #WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW
+  68 ####MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM###
+  69 #########MMMMMMMMMMMMMMMMMMMMMMM########
+  70 ####################M###################
+tick 104 (44 after the stop): moving 0, unsorted amount of the worst column 122595 q
+  60                                         
+  61                                         
+  62                                         
+  63                                         
+  64                                         
+  65                                         
+  66 wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+  67 #WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW
+  68 ####MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM###
+  69 #########MMMMMMMMMMMMMMMMMMMMMMM########
+  70 ####################M###################
+tick 105 (45 after the stop): moving 0, unsorted amount of the worst column 122595 q
+  60                                         
+  61                                         
+  62                                         
+  63                                         
+  64                                         
+  65                                         
+  66 wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+  67 #WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW
+  68 ####MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM###
+  69 #########MMMMMMMMMMMMMMMMMMMMMMM########
+  70 ####################M###################
+tick 106 (46 after the stop): moving 0, unsorted amount of the worst column 122595 q
+  60                                         
+  61                                         
+  62                                         
+  63                                         
+  64                                         
+  65                                         
+  66 wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+  67 #WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW
+  68 ####MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM###
+  69 #########MMMMMMMMMMMMMMMMMMMMMMM########
+  70 ####################M###################
+tick 107 (47 after the stop): moving 0, unsorted amount of the worst column 122595 q
+  60                                         
+  61                                         
+  62                                         
+  63                                         
+  64                                         
+  65                                         
+  66 wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+  67 #WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW
+  68 ####MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM###
+  69 #########MMMMMMMMMMMMMMMMMMMMMMM########
+  70 ####################M###################
+tick 108 (48 after the stop): moving 0, unsorted amount of the worst column 122595 q
+  60                                         
+  61                                         
+  62                                         
+  63                                         
+  64                                         
+  65                                         
+  66 wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+  67 #WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW
+  68 ####MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM###
+  69 #########MMMMMMMMMMMMMMMMMMMMMMM########
+  70 ####################M###################
+tick 109 (49 after the stop): moving 0, unsorted amount of the worst column 122595 q
+  60                                         
+  61                                         
+  62                                         
+  63                                         
+  64                                         
+  65                                         
+  66 wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+  67 #WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW
+  68 ####MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM###
+  69 #########MMMMMMMMMMMMMMMMMMMMMMM########
+  70 ####################M###################
+tick 110 (50 after the stop): moving 0, unsorted amount of the worst column 122595 q
+  60                                         
+  61                                         
+  62                                         
+  63                                         
+  64                                         
+  65                                         
+  66 wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+  67 #WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW
+  68 ####MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM###
+  69 #########MMMMMMMMMMMMMMMMMMMMMMM########
+  70 ####################M###################
+tick 111 (51 after the stop): moving 0, unsorted amount of the worst column 122595 q
+  60                                         
+  61                                         
+  62                                         
+  63                                         
+  64                                         
+  65                                         
+  66 wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+  67 #WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW
+  68 ####MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM###
+  69 #########MMMMMMMMMMMMMMMMMMMMMMM########
+  70 ####################M###################
+tick 112 (52 after the stop): moving 0, unsorted amount of the worst column 122595 q
+  60                                         
+  61                                         
+  62                                         
+  63                                         
+  64                                         
+  65                                         
+  66 wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+  67 #WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW
+  68 ####MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM###
+  69 #########MMMMMMMMMMMMMMMMMMMMMMM########
+  70 ####################M###################
+tick 113 (53 after the stop): moving 0, unsorted amount of the worst column 122595 q
+  60                                         
+  61                                         
+  62                                         
+  63                                         
+  64                                         
+  65                                         
+  66 wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+  67 #WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW
+  68 ####MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM###
+  69 #########MMMMMMMMMMMMMMMMMMMMMMM########
+  70 ####################M###################
+tick 114 (54 after the stop): moving 0, unsorted amount of the worst column 122595 q, asleep
+  60                                         
+  61                                         
+  62                                         
+  63                                         
+  64                                         
+  65                                         
+  66 wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+  67 #WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW
+  68 ####MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM###
+  69 #########MMMMMMMMMMMMMMMMMMMMMMM########
+  70 ####################M###################
+tick 115 (55 after the stop): moving 0, unsorted amount of the worst column 122595 q, asleep
+  60                                         
+  61                                         
+  62                                         
+  63                                         
+  64                                         
+  65                                         
+  66 wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+  67 #WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW
+  68 ####MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM###
+  69 #########MMMMMMMMMMMMMMMMMMMMMMM########
+  70 ####################M###################

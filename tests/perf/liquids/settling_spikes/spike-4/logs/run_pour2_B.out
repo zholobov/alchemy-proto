@@ -1,0 +1,4 @@
+FIRST Water poured 100 ticks; pool asleep after 146 ticks (asleep 3 ticks), live 1171, surface spread 72723 q
+POUR2 Water then Mercury | second stop at tick 40 | sorted to a 64th (held to the end) from never ticks after the stop | asleep from 63 ticks after the stop | fixed point ok | at the end: unsorted amount 22891 q, unsorted columns 10, surface spread 56329 q, live 1520 | sink passes 0 waits 0, exchanges with change 0 | books_bad 0
+FIRST Mercury poured 60 ticks; pool asleep after 83 ticks (asleep 3 ticks), live 714, surface spread 51672 q
+POUR2 Mercury then Water | second stop at tick 60 | sorted to a 64th (held to the end) from never ticks after the stop | asleep from 57 ticks after the stop | fixed point ok | at the end: unsorted amount 16627 q, unsorted columns 12, surface spread 53393 q, live 1404 | sink passes 0 waits 0, exchanges with change 0 | books_bad 0

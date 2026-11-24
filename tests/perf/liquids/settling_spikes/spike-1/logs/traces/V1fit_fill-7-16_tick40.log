@@ -1,0 +1,32 @@
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+SPIKE settle true corr 0 buoy true zero true fit true noflight true depth false rot false cap 32 surf false head false xch false lat false stride 0/32 own false | fill:7/16 at tick 40
+   9 ## ## ## ## ## 11/0  11/0  11/0  12/0  11/0  12/0  11/0  ## ## ## ##   #####aaaFaFa####
+  10 ## ## ## ## ## ## ## ## 23/0  ## ## ## ## ## ## ##   ########F#######
+0: moving 19 nonzero 19 top 6318 asleep false | 
+1: moving 19 nonzero 19 top 6351 asleep false | 
+2: moving 18 nonzero 18 top 6372 asleep false | 
+3: moving 17 nonzero 17 top 6382 asleep false | 
+4: moving 16 nonzero 16 top 6383 asleep false | 
+5: moving 16 nonzero 16 top 6375 asleep false | 
+6: moving 16 nonzero 16 top 6359 asleep false | 
+7: moving 16 nonzero 16 top 6336 asleep false | 
+8: moving 16 nonzero 16 top 6306 asleep false | 
+9: moving 16 nonzero 16 top 6366 asleep false | 
+10: moving 16 nonzero 16 top 6433 asleep false | A-cross p63 sub4 amt2 (8,9)>(7,9) v(-6433,60)
+11: moving 20 nonzero 20 top 5512 asleep false | 
+12: moving 20 nonzero 20 top 4898 asleep false | 
+13: moving 20 nonzero 20 top 4367 asleep false | 
+14: moving 20 nonzero 20 top 3900 asleep false | 
+15: moving 20 nonzero 20 top 3487 asleep false | 
+16: moving 19 nonzero 19 top 3243 asleep false | 
+17: moving 19 nonzero 19 top 3228 asleep false | 
+18: moving 18 nonzero 18 top 3351 asleep false | 
+19: moving 18 nonzero 18 top 3516 asleep false | 
+20: moving 18 nonzero 18 top 3665 asleep false | 
+21: moving 18 nonzero 18 top 3799 asleep false | 
+22: moving 18 nonzero 18 top 3921 asleep false | 
+23: moving 18 nonzero 18 top 4032 asleep false | 
+   9 ## ## ## ## ## 11/0  11/0  12/0  11/0  11/0  12/0  11/0  ## ## ## ##   #####aaFaaFa####
+  10 ## ## ## ## ## ## ## ## 23/0  ## ## ## ## ## ## ##   ########F#######
+Loaded 19 substances

@@ -1,0 +1,9 @@
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+SPIKE settle true corr 0 buoy false zero true fit true noflight true depth true rot false cap 32 surf false head false xch true lat false stride 0/32 own false | k15 true(mass true)/8 rest 655 push 0(x only false, hyst false) band false hgrav true conn 0 visc 0 pv false jacobi 40 pscale 1 | heap of Water: 216 particles, viscosity_q 314572, density_q 1048576
+T 0 spread 4.00 p moving 0 nonzero 0 top 0 skipped 0 | settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0 | profile ###++eeccaa888##
+T 1 spread 4.00 p moving 0 nonzero 0 top 0 skipped 9 | settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0 | profile ###++eeccaa888##
+T 2 spread 4.00 p moving 0 nonzero 0 top 0 skipped 12 | settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0 | profile ###++eeccaa888##
+SERIES tick:spread/nonzero/top 0:4.00/0/0 2:4.00/0/0 5:4.00/0/0 10:4.00/0/0
+HEAP Water: flat (spread within a particle, held to the end) from tick never; asleep from tick 2; final spread 4.00 p; fixed point ok; books_bad 0 | row 7 in eighths-of-a-cell sixteenths profile ###++eeccaa888##
+Loaded 19 substances

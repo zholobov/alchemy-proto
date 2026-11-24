@@ -1,0 +1,45 @@
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+SPIKE settle true corr 0 buoy false zero true fit true noflight true depth false rot false cap 32 surf false head false xch true lat false stride 0/32 own false | k15 false(mass false)/8 rest 655 push 0(x only false, hyst false) band false hgrav true conn 0 visc 0 pv true jacobi 40 pscale 1 | share 2 cap 1048576 visc 0 min 256 omega 16/16 sweeps 0 still 655 gas_out false(never false) buoy_gas false rem true quiet 16384
+T 0 sediment  | landing speed 0 | skipped 0 | moving 0 | floor row x 5 to 9, type and fill in 24ths (the last substep's): a0 a0 a0 a0 a0 | settle h 0 far 0 v 0
+T 1 sediment  | landing speed 0 | skipped 0 | moving 12 | floor row x 5 to 9, type and fill in 24ths (the last substep's): a0 a0 a0 a0 a0 | settle h 0 far 0 v 0
+T 2 sediment  | landing speed 0 | skipped 0 | moving 24 | floor row x 5 to 9, type and fill in 24ths (the last substep's): a0 a0 a0 a0 a0 | settle h 0 far 0 v 0
+T 3 sediment  | landing speed 0 | skipped 0 | moving 36 | floor row x 5 to 9, type and fill in 24ths (the last substep's): a0 a0 a0 a0 a0 | settle h 0 far 0 v 0
+T 4 sediment  | landing speed 0 | skipped 0 | moving 48 | floor row x 5 to 9, type and fill in 24ths (the last substep's): a0 a0 a0 a0 a7 | settle h 0 far 0 v 0
+T 5 sediment  | landing speed 0 | skipped 0 | moving 59 | floor row x 5 to 9, type and fill in 24ths (the last substep's): a0 a0 a0 a4 a7 | settle h 0 far 0 v 0
+T 6 sediment (9,9) a17177 v(0,0) | landing speed 85248 | skipped 0 | moving 67 | floor row x 5 to 9, type and fill in 24ths (the last substep's): a0 a1 a0 a6 F12 | settle h 0 far 0 v 0
+T 7 sediment  | landing speed 0 | skipped 0 | moving 78 | floor row x 5 to 9, type and fill in 24ths (the last substep's): a1 a3 a7 a8 a11 | settle h 0 far 0 v 0
+T 8 sediment (9,9) a6803 v(0,0) (8,10) a17177 v(0,0) | landing speed 72543 | skipped 0 | moving 90 | floor row x 5 to 9, type and fill in 24ths (the last substep's): a4 a3 F15 a6 F12 | settle h 0 far 0 v 0
+T 9 sediment (8,8) a6803 v(-20032,10339) | landing speed 0 | skipped 0 | moving 92 | floor row x 5 to 9, type and fill in 24ths (the last substep's): a4 a8 F19 a7 a11 | settle h 0 far 0 v 0
+T 10 sediment (8,9) a6803 v(-12351,23532) | landing speed 0 | skipped 0 | moving 98 | floor row x 5 to 9, type and fill in 24ths (the last substep's): a6 F13 F19 a9 a10 | settle h 0 far 0 v 0
+T 11 sediment (8,9) a6803 v(-7198,36490) (8,9) a2619 v(0,0) (9,9) a5289 v(0,0) | landing speed 70688 | skipped 0 | moving 97 | floor row x 5 to 9, type and fill in 24ths (the last substep's): a10 F20 F19 a5 F14 | settle h 0 far 0 v 0
+T 12 sediment (7,9) a2619 v(-6364,9498) (8,9) a5289 v(-20610,-29202) | landing speed 59935 | skipped 0 | moving 86 | floor row x 5 to 9, type and fill in 24ths (the last substep's): F13 F24 F23 a8 F12 | settle h 2 far 0 v 0
+T 13 sediment (7,9) a2619 v(-26589,-8021) (8,8) a5289 v(-10452,1267) (8,9) a11379 v(0,0) (9,9) a4854 v(0,0) | landing speed 70156 | skipped 0 | moving 80 | floor row x 5 to 9, type and fill in 24ths (the last substep's): F18 F24 F23 a11 F14 | settle h 4 far 0 v 0
+T 14 sediment (7,9) a2619 v(-4981,-1191) (8,9) a5289 v(-6074,27605) (8,9) a11379 v(-13403,14316) (9,9) a4854 v(-8770,-2786) | landing speed 8160 | skipped 0 | moving 74 | floor row x 5 to 9, type and fill in 24ths (the last substep's): F23 F23 F23 F18 a7 | settle h 6 far 0 v 1
+T 15 sediment (7,9) a2619 v(-582,4463) (8,9) a5289 v(4495,17875) (8,9) a11379 v(-1452,12910) | landing speed 1220 | skipped 0 | moving 65 | floor row x 5 to 9, type and fill in 24ths (the last substep's): F23 F21 F23 F19 a6 | settle h 4 far 0 v 0
+T 16 sediment (8,9) a5289 v(13228,10748) (8,9) a11379 v(9126,11913) (8,10) a4854 v(0,0) | landing speed 4482 | skipped 0 | moving 60 | floor row x 5 to 9, type and fill in 24ths (the last substep's): F22 F22 F21 F22 a6 | settle h 5 far 0 v 1
+T 17 sediment (8,9) a5289 v(16865,5875) (8,9) a11379 v(18516,10665) (8,10) a2619 v(0,0) | landing speed 6719 | skipped 0 | moving 61 | floor row x 5 to 9, type and fill in 24ths (the last substep's): F23 F22 F22 F18 a9 | settle h 1 far 0 v 0
+T 18 sediment  | landing speed 2234 | skipped 0 | moving 53 | floor row x 5 to 9, type and fill in 24ths (the last substep's): F23 F22 F20 F16 F13 | settle h 3 far 0 v 1
+T 19 sediment (8,10) a16668 v(0,0) | landing speed 821 | skipped 0 | moving 51 | floor row x 5 to 9, type and fill in 24ths (the last substep's): F21 F20 F20 F16 F17 | settle h 14 far 0 v 0
+T 20 sediment  | landing speed 406 | skipped 0 | moving 40 | floor row x 5 to 9, type and fill in 24ths (the last substep's): F20 F20 F19 F18 F18 | settle h 7 far 0 v 0
+T 21 sediment  | landing speed 164 | skipped 0 | moving 21 | floor row x 5 to 9, type and fill in 24ths (the last substep's): F19 F19 F19 F18 F18 | settle h 3 far 0 v 0
+T 22 sediment  | landing speed 24 | skipped 0 | moving 2 | floor row x 5 to 9, type and fill in 24ths (the last substep's): F19 F19 F19 F19 F18 | settle h 0 far 0 v 0
+T 23 sediment  | landing speed 1 | skipped 0 | moving 1 | floor row x 5 to 9, type and fill in 24ths (the last substep's): F19 F19 F19 F19 F19 | settle h 0 far 0 v 0
+T 24 sediment  | landing speed 1 | skipped 6 | moving 0 | floor row x 5 to 9, type and fill in 24ths (the last substep's): F19 F19 F19 F19 F19 | settle h 0 far 0 v 0
+T 25 sediment  | landing speed 1 | skipped 12 | moving 0 | floor row x 5 to 9, type and fill in 24ths (the last substep's): F19 F19 F19 F19 F19 | settle h 0 far 0 v 0
+T 26 sediment  | landing speed 1 | skipped 12 | moving 0 | floor row x 5 to 9, type and fill in 24ths (the last substep's): F19 F19 F19 F19 F19 | settle h 0 far 0 v 0
+T 27 sediment  | landing speed 1 | skipped 12 | moving 0 | floor row x 5 to 9, type and fill in 24ths (the last substep's): F19 F19 F19 F19 F19 | settle h 0 far 0 v 0
+T 28 sediment  | landing speed 1 | skipped 12 | moving 0 | floor row x 5 to 9, type and fill in 24ths (the last substep's): F19 F19 F19 F19 F19 | settle h 0 far 0 v 0
+T 29 sediment  | landing speed 1 | skipped 12 | moving 0 | floor row x 5 to 9, type and fill in 24ths (the last substep's): F19 F19 F19 F19 F19 | settle h 0 far 0 v 0
+T 30 sediment  | landing speed 1 | skipped 12 | moving 0 | floor row x 5 to 9, type and fill in 24ths (the last substep's): F19 F19 F19 F19 F19 | settle h 0 far 0 v 0
+T 31 sediment  | landing speed 1 | skipped 12 | moving 0 | floor row x 5 to 9, type and fill in 24ths (the last substep's): F19 F19 F19 F19 F19 | settle h 0 far 0 v 0
+T 32 sediment  | landing speed 1 | skipped 12 | moving 0 | floor row x 5 to 9, type and fill in 24ths (the last substep's): F19 F19 F19 F19 F19 | settle h 0 far 0 v 0
+T 33 sediment  | landing speed 1 | skipped 12 | moving 0 | floor row x 5 to 9, type and fill in 24ths (the last substep's): F19 F19 F19 F19 F19 | settle h 0 far 0 v 0
+T 34 sediment  | landing speed 1 | skipped 12 | moving 0 | floor row x 5 to 9, type and fill in 24ths (the last substep's): F19 F19 F19 F19 F19 | settle h 0 far 0 v 0
+T 35 sediment  | landing speed 1 | skipped 12 | moving 0 | floor row x 5 to 9, type and fill in 24ths (the last substep's): F19 F19 F19 F19 F19 | settle h 0 far 0 v 0
+T 36 sediment  | landing speed 1 | skipped 12 | moving 0 | floor row x 5 to 9, type and fill in 24ths (the last substep's): F19 F19 F19 F19 F19 | settle h 0 far 0 v 0
+T 37 sediment  | landing speed 1 | skipped 12 | moving 0 | floor row x 5 to 9, type and fill in 24ths (the last substep's): F19 F19 F19 F19 F19 | settle h 0 far 0 v 0
+T 38 sediment  | landing speed 1 | skipped 12 | moving 0 | floor row x 5 to 9, type and fill in 24ths (the last substep's): F19 F19 F19 F19 F19 | settle h 0 far 0 v 0
+T 39 sediment  | landing speed 1 | skipped 12 | moving 0 | floor row x 5 to 9, type and fill in 24ths (the last substep's): F19 F19 F19 F19 F19 | settle h 0 far 0 v 0
+WASH physical PASS | requests [[6, 153, 17177], [8, 153, 6803], [8, 168, 17177], [11, 152, 2619], [11, 153, 5289], [13, 152, 11379], [13, 153, 4854], [16, 168, 4854], [17, 168, 2619], [19, 168, 16668]] (pinned [[6, 153, 16573], [7, 153, 11348], [9, 153, 7901], [10, 153, 9001], [13, 153, 2695], [16, 168, 2695]]) | offers agree true | first speed 85248 (pinned 84508) | eroded 34123 | conserved at 40 of 40 ticks | sand [2097152, 2097152, 1014453, 1048576] | water [5242880, 5242880] | peak 4 (pinned 4) | downstream 23 (pinned 19) | removes 9 (pinned 6) | all powder from tick 20 (pinned 17) | sky 0 | books [] | hash 7509440864828868421 (pinned -7788543490623829174: differs) | pool asleep from tick 25 | settle books_bad 0
+Loaded 19 substances

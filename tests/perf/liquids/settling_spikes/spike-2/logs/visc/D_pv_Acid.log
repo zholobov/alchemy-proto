@@ -1,0 +1,21 @@
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+SPIKE settle true corr 0 buoy false zero true fit true noflight true depth true rot false cap 32 surf false head false xch true lat false stride 0/32 own false | k15 true(mass true)/64 rest 655 push 64(x only true, hyst true) band true hgrav true conn 0 visc 0 pv true jacobi 40 pscale 1 | heap of Acid: 216 particles, viscosity_q 419430, density_q 1468006
+T 0 spread 4.00 p moving 0 nonzero 0 top 0 skipped 0 | settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0 | profile ###++eeccaa888##
+T 1 spread 4.00 p moving 72 nonzero 97 top 1069 skipped 0 | settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0 | profile ###++eeccaa888##
+T 2 spread 4.00 p moving 93 nonzero 100 top 2336 skipped 0 | settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0 | profile ###++eeccaa888##
+T 20 spread 2.00 p moving 42 nonzero 42 top 2043 skipped 0 | settle moves h 84 (far 0) v 33 swaps 0 capped 0 books_bad 0 | profile ###ecccccaacac##
+T 40 spread 2.00 p moving 11 nonzero 11 top 1108 skipped 0 | settle moves h 9 (far 0) v 2 swaps 0 capped 0 books_bad 0 | profile ###ecccaacccac##
+T 60 spread 2.00 p moving 7 nonzero 9 top 1586 skipped 0 | settle moves h 10 (far 0) v 2 swaps 0 capped 0 books_bad 0 | profile ###ecacaccccac##
+T 80 spread 1.00 p moving 3 nonzero 3 top 1338 skipped 0 | settle moves h 6 (far 0) v 3 swaps 0 capped 0 books_bad 0 | profile ###ccccaccccac##
+T 100 spread 1.00 p moving 4 nonzero 4 top 1812 skipped 0 | settle moves h 9 (far 0) v 3 swaps 0 capped 0 books_bad 0 | profile ###ccccaccaccc##
+T 120 spread 1.00 p moving 3 nonzero 4 top 1330 skipped 0 | settle moves h 15 (far 0) v 0 swaps 0 capped 0 books_bad 0 | profile ###ccccaccaccc##
+T 140 spread 1.00 p moving 4 nonzero 4 top 1826 skipped 0 | settle moves h 37 (far 0) v 1 swaps 0 capped 0 books_bad 0 | profile ###ccccaccaccc##
+T 160 spread 1.00 p moving 4 nonzero 4 top 1524 skipped 0 | settle moves h 296 (far 0) v 1 swaps 0 capped 0 books_bad 0 | profile ###cccacccaccc##
+T 180 spread 1.00 p moving 2 nonzero 2 top 787 skipped 0 | settle moves h 1 (far 0) v 1 swaps 0 capped 0 books_bad 0 | profile ###cccaccccacc##
+T 200 spread 1.00 p moving 1 nonzero 2 top 676 skipped 0 | settle moves h 1 (far 0) v 0 swaps 0 capped 0 books_bad 0 | profile ###cccaccccacc##
+T 220 spread 1.00 p moving 0 nonzero 2 top 260 skipped 0 | settle moves h 2 (far 0) v 0 swaps 0 capped 0 books_bad 0 | profile ###cccaccccacc##
+T 240 spread 1.00 p moving 0 nonzero 0 top 0 skipped 12 | settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0 | profile ###cccaccccacc##
+SERIES tick:spread/nonzero/top 0:4.00/0/0 5:4.00/102/6469 10:3.00/88/3779 15:2.00/92/2850 20:2.00/42/2043 25:2.00/22/2518 30:2.00/20/1926 35:2.00/14/1176 40:2.00/11/1108 45:2.00/9/1067 50:2.00/9/1200 55:2.00/8/1409 60:2.00/9/1586 65:2.00/7/1938 70:1.00/3/1026 75:1.00/3/1226 80:1.00/3/1338 85:1.00/3/1390 90:1.00/4/1441 95:1.00/4/1757 100:1.00/4/1812 105:1.00/5/1622 110:1.00/3/1213 115:1.00/6/1133 120:1.00/4/1330 125:1.00/5/1447 130:1.00/6/1797 135:1.00/5/2146 140:1.00/4/1826 145:1.00/5/1468 150:1.00/5/1289 155:1.00/4/1215 160:1.00/4/1524 165:1.00/6/1931 170:1.00/6/2236 175:1.00/2/797 180:1.00/2/787 185:1.00/2/752 190:1.00/2/734 195:1.00/2/707 200:1.00/2/676 205:1.00/2/659 210:1.00/1/655 215:1.00/1/660 220:1.00/2/260 225:1.00/4/227 230:1.00/4/65 235:1.00/1/335 238:1.00/0/0 240:1.00/0/0 245:1.00/0/0
+HEAP Acid: flat (spread within a particle, held to the end) from tick 68; asleep from tick 238; final spread 1.00 p; fixed point ok; books_bad 0 | row 7 in eighths-of-a-cell sixteenths profile ###cccaccccacc##
+Loaded 19 substances

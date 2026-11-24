@@ -1,0 +1,110 @@
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+SPIKE settle true corr 0 buoy true zero true fit true noflight true depth false rot false cap 32 surf false head false xch true lat false stride 0/32 own false | k15 false(mass false)/8 rest 655 push 0(x only false, hyst false) band false hgrav true conn 0 visc 0 pv true jacobi 40 pscale 1 | share 2 cap 1048576 visc 157286 min 1024 omega 16/16 sweeps 0 still 0 gas_out true(never true) buoy_gas true rem true quiet 16384 xshare true dust 0 | sink 1 q 10922
+MEDIUM Acid density_q 1468006 viscosity_q 419430 | TRACER Mercury density_q 14155776 viscosity_q 157286 | moving at placement 0
+SCENE deep:Acid:Mercury:liquid:top | grid 96 by 72 | pool rows 29 to 70 | rested at substep 1 (placed in a pool asleep) | tracer Mercury kind 0, particles [16], each [131072] q, at ["(48,29) pos_y 1908736"] | target row 70
+SUB 1 | tracer p16 row 29 pos_y 1908807 vel_y 862 (before the substep 0) amount 131072 | 
+SUB 2 | tracer p16 row 29 pos_y 1908937 vel_y 1550 (before the substep 862) amount 131072 | 
+SUB 3 | tracer p16 row 29 pos_y 1909111 vel_y 2098 (before the substep 1550) amount 131072 | 
+SUB 4 | tracer p16 row 29 pos_y 1909322 vel_y 2531 (before the substep 2098) amount 131072 | 
+SUB 5 | tracer p16 row 29 pos_y 1909562 vel_y 2872 (before the substep 2531) amount 131072 | 
+SUB 6 | tracer p16 row 29 pos_y 1909823 vel_y 3137 (before the substep 2872) amount 131072 | 
+SUB 7 | tracer p16 row 29 pos_y 1910102 vel_y 3342 (before the substep 3137) amount 131072 | 
+SUB 8 | tracer p16 row 29 pos_y 1910395 vel_y 3524 (before the substep 3342) amount 131072 | 
+SUB 9 | tracer p16 row 29 pos_y 1910703 vel_y 3694 (before the substep 3524) amount 131072 | 
+SUB 10 | tracer p16 row 29 pos_y 1911024 vel_y 3853 (before the substep 3694) amount 131072 | 
+SUB 11 | tracer p16 row 29 pos_y 1911358 vel_y 4003 (before the substep 3853) amount 131072 | 
+SUB 12 | tracer p16 row 29 pos_y 1911703 vel_y 4144 (before the substep 4003) amount 131072 | 
+TICK 1 | lead row 29 | tracer p16 row 29 pos_y 1911703 vel_y 4144 | by row (row:q) 29:131072 | particles 1, least 131072, largest 131072 | moving 8 | substeps run 12
+SUB 13 | tracer p16 row 29 pos_y 1912060 vel_y 4280 (before the substep 4144) amount 131072 | 
+SUB 14 | tracer p16 row 29 pos_y 1912427 vel_y 4412 (before the substep 4280) amount 131072 | 
+SUB 15 | tracer p16 row 29 pos_y 1912806 vel_y 4538 (before the substep 4412) amount 131072 | 
+SUB 16 | tracer p16 row 29 pos_y 1913194 vel_y 4660 (before the substep 4538) amount 131072 | 
+SUB 17 | tracer p16 row 29 pos_y 1913592 vel_y 4779 (before the substep 4660) amount 131072 | 
+SUB 18 | tracer p16 row 30 pos_y 1974272 vel_y 0 (before the substep 4779) amount 131072 | S-swap p16 sub7 amt131072 (48,29)>(48,30) v(-2149,4895)
+SUB 19 | tracer p16 row 30 pos_y 1974278 vel_y 74 (before the substep 0) amount 131072 | 
+SUB 20 | tracer p16 row 30 pos_y 1974291 vel_y 165 (before the substep 74) amount 131072 | 
+SUB 21 | tracer p16 row 30 pos_y 1974313 vel_y 264 (before the substep 165) amount 131072 | 
+SUB 22 | tracer p16 row 30 pos_y 1974344 vel_y 365 (before the substep 264) amount 131072 | 
+SUB 23 | tracer p16 row 30 pos_y 1974383 vel_y 466 (before the substep 365) amount 131072 | 
+SUB 24 | tracer p16 row 30 pos_y 1974430 vel_y 564 (before the substep 466) amount 131072 | 
+TICK 2 | lead row 30 | tracer p16 row 30 pos_y 1974430 vel_y 564 | by row (row:q) 30:131072 | particles 1, least 131072, largest 131072 | moving 8 | substeps run 12
+SUB 25 | tracer p16 row 30 pos_y 1974485 vel_y 661 (before the substep 564) amount 131072 | 
+SUB 26 | tracer p16 row 30 pos_y 1974548 vel_y 755 (before the substep 661) amount 131072 | 
+SUB 27 | tracer p16 row 30 pos_y 1974619 vel_y 850 (before the substep 755) amount 131072 | 
+SUB 28 | tracer p16 row 30 pos_y 1974697 vel_y 941 (before the substep 850) amount 131072 | 
+SUB 29 | tracer p16 row 30 pos_y 1974783 vel_y 1030 (before the substep 941) amount 131072 | 
+SUB 30 | tracer p16 row 30 pos_y 1974876 vel_y 1118 (before the substep 1030) amount 131072 | 
+SUB 31 | tracer p16 row 30 pos_y 1974976 vel_y 1204 (before the substep 1118) amount 131072 | 
+SUB 32 | tracer p16 row 30 pos_y 1975084 vel_y 1287 (before the substep 1204) amount 131072 | 
+SUB 33 | tracer p16 row 30 pos_y 1975197 vel_y 1367 (before the substep 1287) amount 131072 | 
+SUB 34 | tracer p16 row 30 pos_y 1975318 vel_y 1444 (before the substep 1367) amount 131072 | 
+SUB 35 | tracer p16 row 30 pos_y 1975444 vel_y 1520 (before the substep 1444) amount 131072 | 
+SUB 36 | tracer p16 row 31 pos_y 2039808 vel_y 0 (before the substep 1520) amount 131072 | S-swap p16 sub7 amt131072 (48,30)>(48,31) v(-1092,1594)
+TICK 3 | lead row 31 | tracer p16 row 31 pos_y 2039808 vel_y 0 | by row (row:q) 31:131072 | particles 1, least 131072, largest 131072 | moving 8 | substeps run 12
+TICK 4 | lead row 31 | tracer p16 row 31 pos_y 2041736 vel_y 3038 | by row (row:q) 31:131072 | particles 1, least 131072, largest 131072 | moving 8 | substeps run 12
+TICK 5 | lead row 32 | tracer p16 row 32 pos_y 2105344 vel_y 0 | by row (row:q) 32:131072 | particles 1, least 131072, largest 131072 | moving 1 | substeps run 12
+TICK 6 | lead row 33 | tracer p16 row 33 pos_y 2170880 vel_y 0 | by row (row:q) 33:131072 | particles 1, least 131072, largest 131072 | moving 0 | substeps run 12
+TICK 7 | lead row 33 | tracer p16 row 33 pos_y 2170880 vel_y 0 | by row (row:q) 33:131072 | particles 1, least 131072, largest 131072 | moving 0 | substeps run 12
+TICK 8 | lead row 34 | tracer p16 row 34 pos_y 2236416 vel_y 0 | by row (row:q) 34:131072 | particles 1, least 131072, largest 131072 | moving 0 | substeps run 12
+TICK 9 | lead row 35 | tracer p16 row 35 pos_y 2301952 vel_y 0 | by row (row:q) 35:131072 | particles 1, least 131072, largest 131072 | moving 0 | substeps run 12
+TICK 10 | lead row 35 | tracer p16 row 35 pos_y 2301952 vel_y 0 | by row (row:q) 35:131072 | particles 1, least 131072, largest 131072 | moving 0 | substeps run 12
+TICK 11 | lead row 36 | tracer p16 row 36 pos_y 2367488 vel_y 0 | by row (row:q) 36:131072 | particles 1, least 131072, largest 131072 | moving 0 | substeps run 12
+TICK 12 | lead row 37 | tracer p16 row 37 pos_y 2433024 vel_y 0 | by row (row:q) 37:131072 | particles 1, least 131072, largest 131072 | moving 0 | substeps run 12
+TICK 13 | lead row 37 | tracer p16 row 37 pos_y 2433024 vel_y 0 | by row (row:q) 37:131072 | particles 1, least 131072, largest 131072 | moving 0 | substeps run 12
+TICK 14 | lead row 38 | tracer p16 row 38 pos_y 2498560 vel_y 0 | by row (row:q) 38:131072 | particles 1, least 131072, largest 131072 | moving 0 | substeps run 12
+TICK 15 | lead row 39 | tracer p16 row 39 pos_y 2564096 vel_y 0 | by row (row:q) 39:131072 | particles 1, least 131072, largest 131072 | moving 0 | substeps run 12
+TICK 16 | lead row 39 | tracer p16 row 39 pos_y 2564096 vel_y 0 | by row (row:q) 39:131072 | particles 1, least 131072, largest 131072 | moving 0 | substeps run 12
+TICK 17 | lead row 40 | tracer p16 row 40 pos_y 2629632 vel_y 0 | by row (row:q) 40:131072 | particles 1, least 131072, largest 131072 | moving 0 | substeps run 12
+TICK 18 | lead row 41 | tracer p16 row 41 pos_y 2695168 vel_y 0 | by row (row:q) 41:131072 | particles 1, least 131072, largest 131072 | moving 0 | substeps run 12
+TICK 19 | lead row 41 | tracer p16 row 41 pos_y 2695168 vel_y 0 | by row (row:q) 41:131072 | particles 1, least 131072, largest 131072 | moving 0 | substeps run 12
+TICK 20 | lead row 42 | tracer p16 row 42 pos_y 2760704 vel_y 0 | by row (row:q) 42:131072 | particles 1, least 131072, largest 131072 | moving 0 | substeps run 12
+TICK 21 | lead row 43 | tracer p16 row 43 pos_y 2826240 vel_y 0 | by row (row:q) 43:131072 | particles 1, least 131072, largest 131072 | moving 0 | substeps run 12
+TICK 22 | lead row 43 | tracer p16 row 43 pos_y 2826240 vel_y 0 | by row (row:q) 43:131072 | particles 1, least 131072, largest 131072 | moving 0 | substeps run 12
+TICK 23 | lead row 44 | tracer p16 row 44 pos_y 2891776 vel_y 0 | by row (row:q) 44:131072 | particles 1, least 131072, largest 131072 | moving 0 | substeps run 12
+TICK 24 | lead row 45 | tracer p16 row 45 pos_y 2957312 vel_y 0 | by row (row:q) 45:131072 | particles 1, least 131072, largest 131072 | moving 0 | substeps run 12
+TICK 25 | lead row 45 | tracer p16 row 45 pos_y 2957312 vel_y 0 | by row (row:q) 45:131072 | particles 1, least 131072, largest 131072 | moving 0 | substeps run 12
+TICK 26 | lead row 46 | tracer p16 row 46 pos_y 3022848 vel_y 0 | by row (row:q) 46:131072 | particles 1, least 131072, largest 131072 | moving 0 | substeps run 12
+TICK 27 | lead row 47 | tracer p16 row 47 pos_y 3088384 vel_y 0 | by row (row:q) 47:131072 | particles 1, least 131072, largest 131072 | moving 0 | substeps run 12
+TICK 28 | lead row 47 | tracer p16 row 47 pos_y 3088384 vel_y 0 | by row (row:q) 47:131072 | particles 1, least 131072, largest 131072 | moving 0 | substeps run 12
+TICK 29 | lead row 48 | tracer p16 row 48 pos_y 3153920 vel_y 0 | by row (row:q) 48:131072 | particles 1, least 131072, largest 131072 | moving 0 | substeps run 12
+TICK 30 | lead row 49 | tracer p16 row 49 pos_y 3219456 vel_y 0 | by row (row:q) 49:131072 | particles 1, least 131072, largest 131072 | moving 0 | substeps run 12
+TICK 31 | lead row 49 | tracer p16 row 49 pos_y 3219456 vel_y 0 | by row (row:q) 49:131072 | particles 1, least 131072, largest 131072 | moving 0 | substeps run 12
+TICK 32 | lead row 50 | tracer p16 row 50 pos_y 3284992 vel_y 0 | by row (row:q) 50:131072 | particles 1, least 131072, largest 131072 | moving 0 | substeps run 12
+TICK 33 | lead row 51 | tracer p16 row 51 pos_y 3350528 vel_y 0 | by row (row:q) 51:131072 | particles 1, least 131072, largest 131072 | moving 0 | substeps run 12
+TICK 34 | lead row 51 | tracer p16 row 51 pos_y 3350528 vel_y 0 | by row (row:q) 51:131072 | particles 1, least 131072, largest 131072 | moving 0 | substeps run 12
+TICK 35 | lead row 52 | tracer p16 row 52 pos_y 3416064 vel_y 0 | by row (row:q) 52:131072 | particles 1, least 131072, largest 131072 | moving 0 | substeps run 12
+TICK 36 | lead row 53 | tracer p16 row 53 pos_y 3481600 vel_y 0 | by row (row:q) 53:131072 | particles 1, least 131072, largest 131072 | moving 0 | substeps run 12
+TICK 37 | lead row 53 | tracer p16 row 53 pos_y 3481600 vel_y 0 | by row (row:q) 53:131072 | particles 1, least 131072, largest 131072 | moving 0 | substeps run 12
+TICK 38 | lead row 54 | tracer p16 row 54 pos_y 3547136 vel_y 0 | by row (row:q) 54:131072 | particles 1, least 131072, largest 131072 | moving 0 | substeps run 12
+TICK 39 | lead row 55 | tracer p16 row 55 pos_y 3612672 vel_y 0 | by row (row:q) 55:131072 | particles 1, least 131072, largest 131072 | moving 0 | substeps run 12
+TICK 40 | lead row 55 | tracer p16 row 55 pos_y 3612672 vel_y 0 | by row (row:q) 55:131072 | particles 1, least 131072, largest 131072 | moving 0 | substeps run 12
+TICK 41 | lead row 56 | tracer p16 row 56 pos_y 3678208 vel_y 0 | by row (row:q) 56:131072 | particles 1, least 131072, largest 131072 | moving 0 | substeps run 12
+TICK 42 | lead row 57 | tracer p16 row 57 pos_y 3743744 vel_y 0 | by row (row:q) 57:131072 | particles 1, least 131072, largest 131072 | moving 0 | substeps run 12
+TICK 43 | lead row 57 | tracer p16 row 57 pos_y 3743744 vel_y 0 | by row (row:q) 57:131072 | particles 1, least 131072, largest 131072 | moving 0 | substeps run 12
+TICK 44 | lead row 58 | tracer p16 row 58 pos_y 3809280 vel_y 0 | by row (row:q) 58:131072 | particles 1, least 131072, largest 131072 | moving 0 | substeps run 12
+TICK 45 | lead row 59 | tracer p16 row 59 pos_y 3874816 vel_y 0 | by row (row:q) 59:131072 | particles 1, least 131072, largest 131072 | moving 0 | substeps run 12
+TICK 46 | lead row 59 | tracer p16 row 59 pos_y 3874816 vel_y 0 | by row (row:q) 59:131072 | particles 1, least 131072, largest 131072 | moving 0 | substeps run 12
+TICK 47 | lead row 60 | tracer p16 row 60 pos_y 3940352 vel_y 0 | by row (row:q) 60:131072 | particles 1, least 131072, largest 131072 | moving 0 | substeps run 12
+TICK 48 | lead row 61 | tracer p16 row 61 pos_y 4005888 vel_y 0 | by row (row:q) 61:131072 | particles 1, least 131072, largest 131072 | moving 0 | substeps run 12
+TICK 49 | lead row 61 | tracer p16 row 61 pos_y 4005888 vel_y 0 | by row (row:q) 61:131072 | particles 1, least 131072, largest 131072 | moving 0 | substeps run 12
+TICK 50 | lead row 62 | tracer p16 row 62 pos_y 4071424 vel_y 0 | by row (row:q) 62:131072 | particles 1, least 131072, largest 131072 | moving 0 | substeps run 12
+TICK 51 | lead row 63 | tracer p16 row 63 pos_y 4136960 vel_y 0 | by row (row:q) 63:131072 | particles 1, least 131072, largest 131072 | moving 0 | substeps run 12
+TICK 52 | lead row 63 | tracer p16 row 63 pos_y 4136960 vel_y 0 | by row (row:q) 63:131072 | particles 1, least 131072, largest 131072 | moving 0 | substeps run 12
+TICK 53 | lead row 64 | tracer p16 row 64 pos_y 4202496 vel_y 0 | by row (row:q) 64:131072 | particles 1, least 131072, largest 131072 | moving 0 | substeps run 12
+TICK 54 | lead row 65 | tracer p16 row 65 pos_y 4268032 vel_y 0 | by row (row:q) 65:131072 | particles 1, least 131072, largest 131072 | moving 0 | substeps run 12
+TICK 55 | lead row 65 | tracer p16 row 65 pos_y 4268032 vel_y 0 | by row (row:q) 65:131072 | particles 1, least 131072, largest 131072 | moving 0 | substeps run 12
+TICK 56 | lead row 66 | tracer p16 row 66 pos_y 4333568 vel_y 0 | by row (row:q) 66:131072 | particles 1, least 131072, largest 131072 | moving 0 | substeps run 12
+TICK 57 | lead row 67 | tracer p16 row 67 pos_y 4399104 vel_y 0 | by row (row:q) 67:131072 | particles 1, least 131072, largest 131072 | moving 0 | substeps run 12
+TICK 58 | lead row 67 | tracer p16 row 67 pos_y 4399104 vel_y 0 | by row (row:q) 67:131072 | particles 1, least 131072, largest 131072 | moving 0 | substeps run 12
+TICK 59 | lead row 68 | tracer p16 row 68 pos_y 4464640 vel_y 0 | by row (row:q) 68:131072 | particles 1, least 131072, largest 131072 | moving 0 | substeps run 12
+TICK 60 | lead row 69 | tracer p16 row 69 pos_y 4530176 vel_y 0 | by row (row:q) 69:131072 | particles 1, least 131072, largest 131072 | moving 0 | substeps run 12
+TICK 61 | lead row 69 | tracer p16 row 69 pos_y 4530176 vel_y 0 | by row (row:q) 69:131072 | particles 1, least 131072, largest 131072 | moving 0 | substeps run 12
+TICK 62 | lead row 70 | tracer p16 row 70 pos_y 4595712 vel_y 0 | by row (row:q) 70:131072 | particles 1, least 131072, largest 131072 | moving 0 | substeps run 5
+TICK 63 | lead row 70 | tracer p16 row 70 pos_y 4595712 vel_y 0 | by row (row:q) 70:131072 | particles 1, least 131072, largest 131072 | moving 0 | substeps run 0
+LAWS { "S-swap": 41 } | sink passes 41, waits 712
+CROSSINGS substep 18 S-swap p16 sub7 amt131072 (48,29)>(48,30) v(-2149,4895) // substep 36 S-swap p16 sub7 amt131072 (48,30)>(48,31) v(-1092,1594) // substep 54 S-swap p16 sub7 amt131072 (48,31)>(48,32) v(-187,3704) // substep 72 S-swap p16 sub7 amt131072 (48,32)>(48,33) v(0,0) // substep 90 S-swap p16 sub7 amt131072 (48,33)>(48,34) v(0,0) // substep 108 S-swap p16 sub7 amt131072 (48,34)>(48,35) v(0,0) // substep 126 S-swap p16 sub7 amt131072 (48,35)>(48,36) v(0,0) // substep 143 S-swap p16 sub7 amt131072 (48,36)>(48,37) v(0,0) // substep 161 S-swap p16 sub7 amt131072 (48,37)>(48,38) v(0,0) // substep 179 S-swap p16 sub7 amt131072 (48,38)>(48,39) v(0,0) // substep 197 S-swap p16 sub7 amt131072 (48,39)>(48,40) v(0,0) // substep 215 S-swap p16 sub7 amt131072 (48,40)>(48,41) v(0,0) // substep 233 S-swap p16 sub7 amt131072 (48,41)>(48,42) v(0,0) // substep 251 S-swap p16 sub7 amt131072 (48,42)>(48,43) v(0,0) // substep 268 S-swap p16 sub7 amt131072 (48,43)>(48,44) v(0,0) // substep 286 S-swap p16 sub7 amt131072 (48,44)>(48,45) v(0,0) // substep 304 S-swap p16 sub7 amt131072 (48,45)>(48,46) v(0,0) // substep 322 S-swap p16 sub7 amt131072 (48,46)>(48,47) v(0,0) // substep 340 S-swap p16 sub7 amt131072 (48,47)>(48,48) v(0,0) // substep 358 S-swap p16 sub7 amt131072 (48,48)>(48,49) v(0,0) // substep 376 S-swap p16 sub7 amt131072 (48,49)>(48,50) v(0,0) // substep 393 S-swap p16 sub7 amt131072 (48,50)>(48,51) v(0,0) // substep 411 S-swap p16 sub7 amt131072 (48,51)>(48,52) v(0,0) // substep 429 S-swap p16 sub7 amt131072 (48,52)>(48,53) v(0,0) // substep 447 S-swap p16 sub7 amt131072 (48,53)>(48,54) v(0,0) // substep 465 S-swap p16 sub7 amt131072 (48,54)>(48,55) v(0,0) // substep 483 S-swap p16 sub7 amt131072 (48,55)>(48,56) v(0,0) // substep 501 S-swap p16 sub7 amt131072 (48,56)>(48,57) v(0,0) // substep 518 S-swap p16 sub7 amt131072 (48,57)>(48,58) v(0,0) // substep 536 S-swap p16 sub7 amt131072 (48,58)>(48,59) v(0,0) // substep 554 S-swap p16 sub7 amt131072 (48,59)>(48,60) v(0,0) // substep 572 S-swap p16 sub7 amt131072 (48,60)>(48,61) v(0,0) // substep 590 S-swap p16 sub7 amt131072 (48,61)>(48,62) v(0,0) // substep 608 S-swap p16 sub7 amt131072 (48,62)>(48,63) v(0,0) // substep 626 S-swap p16 sub7 amt131072 (48,63)>(48,64) v(0,0) // substep 643 S-swap p16 sub7 amt131072 (48,64)>(48,65) v(0,0) // substep 661 S-swap p16 sub7 amt131072 (48,65)>(48,66) v(0,0) // substep 679 S-swap p16 sub7 amt131072 (48,66)>(48,67) v(0,0) // substep 697 S-swap p16 sub7 amt131072 (48,67)>(48,68) v(0,0) // substep 715 S-swap p16 sub7 amt131072 (48,68)>(48,69) v(0,0) // substep 733 S-swap p16 sub7 amt131072 (48,69)>(48,70) v(0,0)
+FIRSTTAKE substep 18: S-take kind 3 dcomp 0 dgrav -54493720417927168 | pair (48,29)|(48,30) fill_a 1048576 fill_b 1048576 class sums a [131072, 917504] b [0, 1048576] rho [221184, 22937] hh_a 1048576 w_a 1742336 w_b 3010048 || S-swap p16 sub7 amt131072 (48,29)>(48,30) v(-2149,4895)
+PIN first move at substep 18 (pinned 22), row at substep 60: 32 (pinned 7), hash at 60 -7333340813715120498 (pinned -8701386112011760305: differs)
+RESULT deep:Acid:Mercury:liquid:top | start row 29, target row 70 (41 rows) | first move at substep 18 | first of it in the target row at substep 733 (61.08 ticks; 0.67 cells a tick) | all of it there at substep 733 (61.08 ticks) | at the end 70:131072 | particles 1, least 131072, largest 131072 | books_bad 0
+Loaded 19 substances

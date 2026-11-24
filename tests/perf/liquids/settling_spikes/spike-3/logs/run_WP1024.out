@@ -1,0 +1,6 @@
+FIXED ok: 24 substeps run with the skip off, flag set in 0, hash equal; at rest the largest push on a particle (0, 1)
+REST asleep from tick 80 (pour stopped at 60: 20 ticks after), books_bad 0, top potential 130293434285309952
+FLAT from tick 73 (held to the end); asleep from tick 80
+FIXED ok: 24 substeps run with the skip off, flag set in 0, hash equal; at rest the largest push on a particle (2, 3)
+REST asleep from tick 90 (pour stopped at 60: 30 ticks after), books_bad 0, top potential 5778861316898816
+FLAT from tick 79 (held to the end); asleep from tick 90

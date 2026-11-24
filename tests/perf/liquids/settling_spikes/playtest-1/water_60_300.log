@@ -1,0 +1,141 @@
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+=== pour probe: Water, pour 60 ticks, run 300, aim (0, 262144), nozzle cell (48, 12), rim_y 12 ===
+--- tick 30: particles 360 (liquid 360, gas 0, sediment 0), moving 326, top speed 593020 (rest 655), asleep false, liquid in particles 27.763 cells ---
+  holes under drawn liquid: 152; cells over 1.25 of a cell: 1; the fullest cell 2.775
+    hole (45, 57): layer fill 0.000 dominant - | solver [] | world [Air owner 2 0.997]
+    hole (45, 58): layer fill 0.000 dominant - | solver [] | world [Air owner 2 0.997]
+    hole (45, 59): layer fill 0.000 dominant - | solver [] | world [Air owner 2 1.000]
+    hole (45, 60): layer fill 0.000 dominant - | solver [] | world [Air owner 2 0.997]
+    hole (45, 61): layer fill 0.000 dominant - | solver [] | world [Air owner 2 0.997]
+    hole (45, 62): layer fill 0.000 dominant - | solver [] | world [Air owner 2 0.997]
+    hole (45, 64): layer fill 0.000 dominant - | solver [] | world [Air owner 2 0.999]
+    hole (45, 66): layer fill 0.000 dominant - | solver [] | world [Air owner 2 0.997]
+  (61.0 s so far)
+--- tick 60: particles 720 (liquid 720, gas 0, sediment 0), moving 631, top speed 596296 (rest 655), asleep false, liquid in particles 55.456 cells ---
+  holes under drawn liquid: 137; cells over 1.25 of a cell: 10; the fullest cell 5.006
+    hole (44, 65): layer fill 0.000 dominant - | solver [] | world [Air owner 2 1.000]
+    hole (44, 66): layer fill 0.000 dominant - | solver [] | world [Air owner 2 0.997]
+    hole (45, 60): layer fill 0.000 dominant - | solver [] | world [Air owner 2 0.998]
+    hole (45, 61): layer fill 0.000 dominant - | solver [] | world [Air owner 2 0.997]
+    hole (45, 62): layer fill 0.000 dominant - | solver [] | world [Air owner 2 0.997]
+    hole (45, 63): layer fill 0.000 dominant - | solver [] | world [Air owner 2 0.996]
+    hole (45, 64): layer fill 0.000 dominant - | solver [] | world [Air owner 2 0.999]
+    hole (45, 65): layer fill 0.000 dominant - | solver [] | world [Air owner 2 0.997]
+  11                                                                                                 
+  12 ##                                              m                                             ##
+  13 ##                                              m                                             ##
+  14 ##                                              m                                             ##
+  15 ##                                              m                                             ##
+  16 ##                                              m                                             ##
+  17 ##                                              m                                             ##
+  18 ##                                              mm                                            ##
+  19 ##                                              mm                                            ##
+  20 ##                                              m                                             ##
+  21 ##                                             mm                                             ##
+  22 ##                                             mm                                             ##
+  23 ##                                              m                                             ##
+  24 ##                                               m                                            ##
+  25 ##                                              m                                             ##
+  26 ##                                             m m                                            ##
+  27 ##                                             mm                                             ##
+  28 ##                                             mm                                             ##
+  29 ##                                              mm                                            ##
+  30 ##                                             mm                                             ##
+  31 ##                                              mm                                            ##
+  32 ##                                             mm                                             ##
+  33 ##                                             m                                              ##
+  34 ##                                              m                                             ##
+  35 ##                                              m                                             ##
+  36 ##                                             m                                              ##
+  37 ##                                             m m                                            ##
+  38 ##                                             mm                                             ##
+  39 ##                                               m                                            ##
+  40 ###                                              m                                            ##
+  41 ###                                           mm                                              ##
+  42 ###                                            m                                              ##
+  43 ###                                           mm                                              ##
+  44 ###                                           m  m                                            ##
+  45 ###                                             m                                             ##
+  46 ####                                           m                                             ###
+  47 ####                                              m                                          ###
+  48 ####                                          m  m                                           ###
+  49 #####                                             m                                         ####
+  50 #####                                         m                                             ####
+  51 ######                                        m   m                                        #####
+  52 #######                                        m                                          ######
+  53 #######                                          m                                        ######
+  54 ########                                       mm  m                                     #######
+  55 #########                                     m                                         ########
+  56 ##########                                    m m                                      #########
+  57 ###########                                      m                                    ##########
+  58 ############                                     mm                                  ###########
+  59 #############                                m                                      ############
+  60 ###############                                 m m                               ##############
+  61 ################                               m m                               ###############
+  62 ##################                             m                               #################
+  63 ###################                            m m                            ##################
+  64 #####################                       m     m                         ####################
+  65 #######################                         m m                       ######################
+  66 ##########################                   mm mm                     #########################
+  67 #############################         m  m  m mmmm m      m         ############################
+  68 ################################  m  mmmmmmmMMMm%MmMmMMmmMmm   m ###############################
+  69 #####################################%%%%%MMMmMMmMMMmMMM%M%%####################################
+  70 ################################################%###############################################
+  71 ################################################################################################
+  (142.1 s so far)
+--- tick 90: particles 721 (liquid 720, gas 1, sediment 0), moving 553, top speed 79486 (rest 655), asleep false, liquid in particles 55.456 cells ---
+  holes under drawn liquid: 0; cells over 1.25 of a cell: 3; the fullest cell 5.544
+  (210.2 s so far)
+--- tick 120: particles 721 (liquid 720, gas 1, sediment 0), moving 413, top speed 92199 (rest 655), asleep false, liquid in particles 55.456 cells ---
+  holes under drawn liquid: 1; cells over 1.25 of a cell: 1; the fullest cell 5.544
+    hole (48, 69): layer fill 0.000 dominant - | solver [] | world [Air owner 2 0.969]
+  66 ##########################                                             #########################
+  67 #############################         m      m mMMm mm     m        ############################
+  68 ################################mmmmmmmmmmMMmMMMMMMMMMMMmmMmmmmmm###############################
+  69 #####################################MMMMMMMMMMM MMMMMMMMMMM####################################
+  70 ################################################%###############################################
+  71 ################################################################################################
+  (274.6 s so far)
+--- tick 150: particles 720 (liquid 720, gas 0, sediment 0), moving 345, top speed 60572 (rest 655), asleep false, liquid in particles 55.456 cells ---
+  holes under drawn liquid: 1; cells over 1.25 of a cell: 2; the fullest cell 5.544
+    hole (48, 69): layer fill 0.000 dominant - | solver [] | world [Air owner 2 0.997]
+  (347.8 s so far)
+--- tick 180: particles 721 (liquid 720, gas 1, sediment 0), moving 296, top speed 82758 (rest 655), asleep false, liquid in particles 55.456 cells ---
+  holes under drawn liquid: 1; cells over 1.25 of a cell: 1; the fullest cell 5.544
+    hole (48, 69): layer fill 0.000 dominant - | solver [] | world [Air owner 2 1.221]
+  66 ##########################                                             #########################
+  67 #############################                 mMMMmm  mm            ############################
+  68 ################################mmmmmmmmmMmMMMmMMMmMMMMMMmmMmmmmm###############################
+  69 #####################################MMMMMMMMMMM MMMMMMMMMMM####################################
+  70 ################################################%###############################################
+  71 ################################################################################################
+  (428.3 s so far)
+--- tick 210: particles 720 (liquid 720, gas 0, sediment 0), moving 369, top speed 70331 (rest 655), asleep false, liquid in particles 55.456 cells ---
+  holes under drawn liquid: 1; cells over 1.25 of a cell: 1; the fullest cell 5.544
+    hole (48, 69): layer fill 0.000 dominant - | solver [] | world [Air owner 2 0.997]
+  (504.7 s so far)
+--- tick 240: particles 720 (liquid 720, gas 0, sediment 0), moving 279, top speed 40994 (rest 655), asleep false, liquid in particles 55.456 cells ---
+  holes under drawn liquid: 1; cells over 1.25 of a cell: 2; the fullest cell 5.544
+    hole (48, 69): layer fill 0.000 dominant - | solver [] | world [Air owner 2 0.998]
+  66 ##########################                                             #########################
+  67 #############################             mm   MmMm   m             ############################
+  68 ################################mmmmmMmmmMMMmmMMM%MmMMMMMMMmmmmmm###############################
+  69 #####################################MMMMMMMMMMM mMMMMMMMMMM####################################
+  70 ################################################%###############################################
+  71 ################################################################################################
+  (568.2 s so far)
+--- tick 270: particles 720 (liquid 720, gas 0, sediment 0), moving 306, top speed 94457 (rest 655), asleep false, liquid in particles 55.456 cells ---
+  holes under drawn liquid: 1; cells over 1.25 of a cell: 1; the fullest cell 5.544
+    hole (48, 69): layer fill 0.000 dominant - | solver [] | world [Air owner 2 1.028]
+  (643.3 s so far)
+--- tick 300: particles 720 (liquid 720, gas 0, sediment 0), moving 248, top speed 32241 (rest 655), asleep false, liquid in particles 55.456 cells ---
+  holes under drawn liquid: 0; cells over 1.25 of a cell: 2; the fullest cell 5.544
+  66 ##########################                                             #########################
+  67 #############################                  mMMmm                ############################
+  68 ################################mmmmmMmmMMmMMmMMMMMmMMMMMMMmmmmmm###############################
+  69 #####################################MMMMMMMMMMMmMMMm%MMMMMM####################################
+  70 ################################################%###############################################
+  71 ################################################################################################
+  (732.9 s so far)
+Loaded 19 substances

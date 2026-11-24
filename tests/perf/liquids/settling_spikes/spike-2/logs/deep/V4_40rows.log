@@ -1,0 +1,65 @@
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+SPIKE settle true corr 0 buoy false zero true fit true noflight true depth true rot false cap 32 surf false head false xch true lat false stride 0/32 own false | k15 false(mass false)/8 rest 655 push 0(x only false, hyst false) band false hgrav true conn 0 visc 0 pv false jacobi 40 pscale 1 | deep pool 16x40, rows 8 to the floor, 331 cells
+T 0 moving 0 nonzero 0 top 0 skipped 0 | slow 0 kept 0 max push (0,0) | settle settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0
+T 1 moving 2570 nonzero 2570 top 16501 skipped 0 | slow 78 kept 0 max push (186,163) | settle settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0
+T 2 moving 2508 nonzero 2512 top 17953 skipped 0 | slow 136 kept 0 max push (93,462) | settle settle moves h 89 (far 0) v 941 swaps 0 capped 0 books_bad 0
+T 3 moving 1924 nonzero 1924 top 10388 skipped 0 | slow 724 kept 0 max push (411,2009) | settle settle moves h 1 (far 0) v 15 swaps 0 capped 0 books_bad 0
+T 4 moving 2406 nonzero 2407 top 10702 skipped 0 | slow 241 kept 0 max push (383,1006) | settle settle moves h 6 (far 0) v 54 swaps 0 capped 0 books_bad 0
+T 5 moving 2347 nonzero 2353 top 9741 skipped 0 | slow 295 kept 0 max push (234,561) | settle settle moves h 5 (far 0) v 78 swaps 0 capped 0 books_bad 0
+T 6 moving 1404 nonzero 1408 top 4338 skipped 0 | slow 1240 kept 0 max push (289,1031) | settle settle moves h 3 (far 0) v 25 swaps 0 capped 0 books_bad 0
+T 7 moving 2174 nonzero 2179 top 4973 skipped 0 | slow 469 kept 0 max push (175,456) | settle settle moves h 1 (far 0) v 29 swaps 0 capped 0 books_bad 0
+T 8 moving 1510 nonzero 1511 top 3890 skipped 0 | slow 1137 kept 0 max push (243,655) | settle settle moves h 1 (far 0) v 9 swaps 0 capped 0 books_bad 0
+T 9 moving 826 nonzero 829 top 3364 skipped 0 | slow 1819 kept 0 max push (102,407) | settle settle moves h 0 (far 0) v 27 swaps 0 capped 0 books_bad 0
+T 10 moving 6 nonzero 6 top 1976 skipped 0 | slow 2642 kept 0 max push (76,289) | settle settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0
+T 11 moving 6 nonzero 6 top 2374 skipped 0 | slow 2642 kept 0 max push (75,233) | settle settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0
+T 12 moving 6 nonzero 6 top 2095 skipped 0 | slow 2642 kept 0 max push (59,188) | settle settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0
+T 13 moving 6 nonzero 6 top 1744 skipped 0 | slow 2642 kept 0 max push (48,162) | settle settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0
+T 14 moving 6 nonzero 6 top 1524 skipped 0 | slow 2642 kept 0 max push (42,153) | settle settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0
+T 15 moving 6 nonzero 6 top 1405 skipped 0 | slow 2642 kept 0 max push (40,150) | settle settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0
+T 16 moving 4 nonzero 4 top 1337 skipped 0 | slow 2644 kept 0 max push (33,124) | settle settle moves h 0 (far 0) v 7 swaps 0 capped 0 books_bad 0
+T 17 moving 4 nonzero 4 top 1297 skipped 0 | slow 2644 kept 0 max push (33,126) | settle settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0
+T 18 moving 4 nonzero 4 top 1265 skipped 0 | slow 2644 kept 0 max push (32,126) | settle settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0
+T 19 moving 4 nonzero 4 top 1240 skipped 0 | slow 2644 kept 0 max push (32,126) | settle settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0
+T 20 moving 4 nonzero 4 top 1216 skipped 0 | slow 2644 kept 0 max push (32,126) | settle settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0
+T 21 moving 4 nonzero 4 top 1203 skipped 0 | slow 2644 kept 0 max push (31,124) | settle settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0
+T 22 moving 4 nonzero 4 top 1212 skipped 0 | slow 2644 kept 0 max push (30,124) | settle settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0
+T 23 moving 4 nonzero 4 top 1219 skipped 0 | slow 2644 kept 0 max push (30,124) | settle settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0
+T 24 moving 4 nonzero 4 top 1223 skipped 0 | slow 2644 kept 0 max push (28,121) | settle settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0
+T 25 moving 4 nonzero 4 top 1229 skipped 0 | slow 2644 kept 0 max push (28,121) | settle settle moves h 0 (far 0) v 3 swaps 0 capped 0 books_bad 0
+T 26 moving 4 nonzero 4 top 1224 skipped 0 | slow 2644 kept 0 max push (28,119) | settle settle moves h 0 (far 0) v 1 swaps 0 capped 0 books_bad 0
+T 27 moving 3 nonzero 3 top 1254 skipped 0 | slow 2645 kept 0 max push (26,113) | settle settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0
+T 28 moving 3 nonzero 3 top 1288 skipped 0 | slow 2645 kept 0 max push (26,113) | settle settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0
+T 29 moving 3 nonzero 3 top 1293 skipped 0 | slow 2645 kept 0 max push (26,113) | settle settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0
+T 30 moving 3 nonzero 3 top 1293 skipped 0 | slow 2645 kept 0 max push (26,113) | settle settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0
+T 31 moving 3 nonzero 3 top 1272 skipped 0 | slow 2645 kept 0 max push (26,113) | settle settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0
+T 32 moving 3 nonzero 3 top 1247 skipped 0 | slow 2645 kept 0 max push (26,113) | settle settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0
+T 33 moving 3 nonzero 3 top 1255 skipped 0 | slow 2645 kept 0 max push (26,113) | settle settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0
+T 34 moving 3 nonzero 3 top 1273 skipped 0 | slow 2645 kept 0 max push (26,113) | settle settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0
+T 35 moving 3 nonzero 3 top 1285 skipped 0 | slow 2645 kept 0 max push (26,113) | settle settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0
+T 36 moving 3 nonzero 3 top 1316 skipped 0 | slow 2645 kept 0 max push (26,113) | settle settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0
+T 37 moving 3 nonzero 3 top 1333 skipped 0 | slow 2645 kept 0 max push (26,114) | settle settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0
+T 38 moving 3 nonzero 3 top 1345 skipped 0 | slow 2645 kept 0 max push (26,114) | settle settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0
+T 39 moving 3 nonzero 3 top 1361 skipped 0 | slow 2645 kept 0 max push (26,114) | settle settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0
+T 40 moving 3 nonzero 3 top 1386 skipped 0 | slow 2645 kept 0 max push (26,114) | settle settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0
+T 41 moving 3 nonzero 3 top 1401 skipped 0 | slow 2645 kept 0 max push (26,114) | settle settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0
+T 42 moving 3 nonzero 3 top 1415 skipped 0 | slow 2645 kept 0 max push (26,114) | settle settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0
+T 43 moving 3 nonzero 3 top 1428 skipped 0 | slow 2645 kept 0 max push (26,114) | settle settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0
+T 44 moving 3 nonzero 3 top 1439 skipped 0 | slow 2645 kept 0 max push (26,114) | settle settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0
+T 45 moving 3 nonzero 3 top 1450 skipped 0 | slow 2645 kept 0 max push (26,114) | settle settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0
+T 46 moving 2 nonzero 2 top 1460 skipped 0 | slow 2646 kept 0 max push (26,114) | settle settle moves h 0 (far 0) v 1 swaps 0 capped 0 books_bad 0
+T 47 moving 2 nonzero 2 top 1469 skipped 0 | slow 2646 kept 0 max push (26,114) | settle settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0
+T 48 moving 2 nonzero 2 top 1470 skipped 0 | slow 2646 kept 0 max push (26,113) | settle settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0
+T 49 moving 2 nonzero 2 top 1491 skipped 0 | slow 2646 kept 0 max push (26,113) | settle settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0
+T 50 moving 2 nonzero 2 top 1506 skipped 0 | slow 2646 kept 0 max push (26,113) | settle settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0
+T 51 moving 2 nonzero 2 top 1518 skipped 0 | slow 2646 kept 0 max push (26,113) | settle settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0
+T 52 moving 2 nonzero 2 top 1523 skipped 0 | slow 2646 kept 0 max push (26,113) | settle settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0
+T 53 moving 2 nonzero 2 top 1525 skipped 0 | slow 2646 kept 0 max push (26,113) | settle settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0
+T 54 moving 2 nonzero 2 top 1520 skipped 0 | slow 2646 kept 0 max push (26,113) | settle settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0
+T 55 moving 2 nonzero 2 top 1520 skipped 0 | slow 2646 kept 0 max push (26,113) | settle settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0
+T 56 moving 2 nonzero 2 top 1511 skipped 0 | slow 2646 kept 0 max push (26,111) | settle settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0
+T 57 moving 2 nonzero 2 top 1500 skipped 0 | slow 2646 kept 0 max push (26,111) | settle settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0
+T 58 moving 2 nonzero 2 top 1483 skipped 0 | slow 2646 kept 0 max push (26,111) | settle settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0
+T 59 moving 2 nonzero 2 top 1470 skipped 0 | slow 2646 kept 0 max push (26,111) | settle settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0
+DEEP asleep from tick -1 | largest push of a slow particle after tick 10 while awake (75,233) | max p 103044 | books_bad 0
+Loaded 19 substances

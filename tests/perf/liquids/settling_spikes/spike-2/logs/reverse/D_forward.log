@@ -1,0 +1,14 @@
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+--- the laws in force --- SPIKE settle true corr 0 buoy false zero true fit true noflight true depth true rot false cap 32 surf false head false xch true lat false stride 0/32 own false | k15 true(mass true)/64 rest 655 push 64(x only true, hyst true) band true hgrav true conn 0 visc 0 pv false jacobi 40 pscale 1
+a1 | rest 25 (ran 46) | moving 0 max 0 | unsorted columns 0, most mixed rows in a column 1, heavy top spread 1 (rows 8 to 9) | largest fill 1048576, cells above a cell and a particle 0 | gas 0 | books bad 0 | phi 18844760064 | top layer row 8: 80/16 cells of 11 | layer row 8: min 26 max 31 spread 5 (64ths), stray above 0
+  FIXED a1 ok: 24 substeps run with the skip off (24 run), flag set in 0, hash equal
+  GOAL live 162 p 43690..262144 | worst fill 1.000 (most over one cell: 0.00 of the cell's largest particle), cells over a cell and a particle 0 | holes 0, cells a particle above would fit 0 | layer row 8 of 11 cells: level spread 0.33 p (top row fills 0.417 to 0.500), stray above 0.000 | surface spread 0.17 p, beads 0.000, depth under the pool's top in sixteenths ###00000000000## | unsorted columns 0 (by over a particle 0), mixed cells 11 | profile ###76767777777## | stop 13 rest 25 | settle h 715 v 438 swaps 364 books_bad 0
+  SERIES a1 0:0/0 5:24/144160 10:108/180196 15:108/180196 20:35/5934 25:0/0 30:0/0 35:0/0 40:0/0 45:0/0
+  HASH a1 258691473259679035 (top potential 47392313327616)
+gen:2:6:13:2 | rest 37 (ran 58) | moving 0 max 0 | unsorted columns 0, most mixed rows in a column 1, heavy top spread 1 (rows 7 to 8) | largest fill 1048576, cells above a cell and a particle 0 | gas 0 | books bad 0 | phi 53133656064 | top layer row 7: 96/16 cells of 11 | layer row 7: min 34 max 37 spread 2 (64ths), stray above 0
+  FIXED gen:2:6:13:2 ok: 24 substeps run with the skip off (24 run), flag set in 0, hash equal
+  GOAL live 221 p 43690..262144 | worst fill 1.000 (most over one cell: 0.00 of the cell's largest particle), cells over a cell and a particle 0 | holes 0, cells a particle above would fit 0 | layer row 7 of 11 cells: level spread 0.17 p (top row fills 0.542 to 0.583), stray above 0.000 | surface spread 0.17 p, beads 0.000, depth under the pool's top in sixteenths ###00000000000## | unsorted columns 0 (by over a particle 0), mixed cells 5 | profile ###88888888889## | stop 15 rest 37 | settle h 1368 v 699 swaps 330 books_bad 0
+  SERIES gen:2:6:13:2 0:0/0 5:24/144160 10:117/167092 15:145/147436 20:138/9138 25:60/4347 30:110/7052 35:7/1123 40:0/0 45:0/0 50:0/0 55:0/0
+  HASH gen:2:6:13:2 7401266706582208244 (top potential 66033112645632)
+Loaded 19 substances

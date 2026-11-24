@@ -1,0 +1,50 @@
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+SPIKE settle true corr 0 buoy true zero true fit true noflight true depth false rot false cap 32 surf false head false xch true lat false stride 0/32 own false | k15 false(mass false)/8 rest 655 push 0(x only false, hyst false) band false hgrav true conn 0 visc 0 pv true jacobi 40 pscale 1 | share 2 cap 1048576 visc 157286 min 1024 omega 16/16 sweeps 0 still 0 gas_out true(never true) buoy_gas true rem true quiet 16384 xshare true dust 0 | sink 3 q 10922
+MEDIUM Acid density_q 1468006 viscosity_q 419430 | TRACER Mercury density_q 14155776 viscosity_q 157286 | moving at placement 0
+SCENE deep:Acid:Mercury:liquid:top | grid 96 by 72 | pool rows 29 to 70 | rested at substep 1 (placed in a pool asleep) | tracer Mercury kind 0, particles [16], each [131072] q, at ["(48,29) pos_y 1908736"] | target row 70
+SUB 1 | tracer p16 row 30 pos_y 1974272 vel_y 0 (before the substep 0) amount 131072 | S-swap p16 sub7 amt131072 (48,29)>(48,30) v(-77,862)
+SUB 2 | tracer p16 row 32 pos_y 2105344 vel_y 0 (before the substep 0) amount 131072 | S-swap p16 sub7 amt131072 (48,30)>(48,31) v(0,0) ; S-swap p16 sub7 amt131072 (48,31)>(48,32) v(0,0)
+SUB 3 | tracer p16 row 34 pos_y 2236416 vel_y 0 (before the substep 0) amount 131072 | S-swap p16 sub7 amt131072 (48,32)>(48,33) v(0,0) ; S-swap p16 sub7 amt131072 (48,33)>(48,34) v(0,0)
+SUB 4 | tracer p16 row 36 pos_y 2367488 vel_y 0 (before the substep 0) amount 131072 | S-swap p16 sub7 amt131072 (48,34)>(48,35) v(0,0) ; S-swap p16 sub7 amt131072 (48,35)>(48,36) v(0,0)
+SUB 5 | tracer p16 row 38 pos_y 2498560 vel_y 0 (before the substep 0) amount 131072 | S-swap p16 sub7 amt131072 (48,36)>(48,37) v(0,0) ; S-swap p16 sub7 amt131072 (48,37)>(48,38) v(0,0)
+SUB 6 | tracer p16 row 40 pos_y 2629632 vel_y 0 (before the substep 0) amount 131072 | S-swap p16 sub7 amt131072 (48,38)>(48,39) v(0,0) ; S-swap p16 sub7 amt131072 (48,39)>(48,40) v(0,0)
+SUB 7 | tracer p16 row 42 pos_y 2760704 vel_y 0 (before the substep 0) amount 131072 | S-swap p16 sub7 amt131072 (48,40)>(48,41) v(0,0) ; S-swap p16 sub7 amt131072 (48,41)>(48,42) v(0,0)
+SUB 8 | tracer p16 row 44 pos_y 2891776 vel_y 0 (before the substep 0) amount 131072 | S-swap p16 sub7 amt131072 (48,42)>(48,43) v(0,0) ; S-swap p16 sub7 amt131072 (48,43)>(48,44) v(0,0)
+SUB 9 | tracer p16 row 46 pos_y 3022848 vel_y 0 (before the substep 0) amount 131072 | S-swap p16 sub7 amt131072 (48,44)>(48,45) v(0,0) ; S-swap p16 sub7 amt131072 (48,45)>(48,46) v(0,0)
+SUB 10 | tracer p16 row 48 pos_y 3153920 vel_y 0 (before the substep 0) amount 131072 | S-swap p16 sub7 amt131072 (48,46)>(48,47) v(0,0) ; S-swap p16 sub7 amt131072 (48,47)>(48,48) v(0,0)
+SUB 11 | tracer p16 row 50 pos_y 3284992 vel_y 0 (before the substep 0) amount 131072 | S-swap p16 sub7 amt131072 (48,48)>(48,49) v(0,0) ; S-swap p16 sub7 amt131072 (48,49)>(48,50) v(0,0)
+SUB 12 | tracer p16 row 52 pos_y 3416064 vel_y 0 (before the substep 0) amount 131072 | S-swap p16 sub7 amt131072 (48,50)>(48,51) v(0,0) ; S-swap p16 sub7 amt131072 (48,51)>(48,52) v(0,0)
+TICK 1 | lead row 52 | tracer p16 row 52 pos_y 3416064 vel_y 0 | by row (row:q) 52:131072 | particles 1, least 131072, largest 131072 | moving 0 | substeps run 12
+SUB 13 | tracer p16 row 54 pos_y 3547136 vel_y 0 (before the substep 0) amount 131072 | S-swap p16 sub7 amt131072 (48,52)>(48,53) v(0,0) ; S-swap p16 sub7 amt131072 (48,53)>(48,54) v(0,0)
+SUB 14 | tracer p16 row 56 pos_y 3678208 vel_y 0 (before the substep 0) amount 131072 | S-swap p16 sub7 amt131072 (48,54)>(48,55) v(0,0) ; S-swap p16 sub7 amt131072 (48,55)>(48,56) v(0,0)
+SUB 15 | tracer p16 row 58 pos_y 3809280 vel_y 0 (before the substep 0) amount 131072 | S-swap p16 sub7 amt131072 (48,56)>(48,57) v(0,0) ; S-swap p16 sub7 amt131072 (48,57)>(48,58) v(0,0)
+SUB 16 | tracer p16 row 60 pos_y 3940352 vel_y 0 (before the substep 0) amount 131072 | S-swap p16 sub7 amt131072 (48,58)>(48,59) v(0,0) ; S-swap p16 sub7 amt131072 (48,59)>(48,60) v(0,0)
+SUB 17 | tracer p16 row 62 pos_y 4071424 vel_y 0 (before the substep 0) amount 131072 | S-swap p16 sub7 amt131072 (48,60)>(48,61) v(0,0) ; S-swap p16 sub7 amt131072 (48,61)>(48,62) v(0,0)
+SUB 18 | tracer p16 row 64 pos_y 4202496 vel_y 0 (before the substep 0) amount 131072 | S-swap p16 sub7 amt131072 (48,62)>(48,63) v(0,0) ; S-swap p16 sub7 amt131072 (48,63)>(48,64) v(0,0)
+SUB 19 | tracer p16 row 66 pos_y 4333568 vel_y 0 (before the substep 0) amount 131072 | S-swap p16 sub7 amt131072 (48,64)>(48,65) v(0,0) ; S-swap p16 sub7 amt131072 (48,65)>(48,66) v(0,0)
+SUB 20 | tracer p16 row 68 pos_y 4464640 vel_y 0 (before the substep 0) amount 131072 | S-swap p16 sub7 amt131072 (48,66)>(48,67) v(0,0) ; S-swap p16 sub7 amt131072 (48,67)>(48,68) v(0,0)
+SUB 21 | tracer p16 row 70 pos_y 4595712 vel_y 0 (before the substep 0) amount 131072 | S-swap p16 sub7 amt131072 (48,68)>(48,69) v(0,0) ; S-swap p16 sub7 amt131072 (48,69)>(48,70) v(0,0)
+SUB 22 | tracer p16 row 70 pos_y 4595712 vel_y 0 (before the substep 0) amount 131072 | 
+SUB 23 | tracer p16 row 70 pos_y 4595712 vel_y 0 (before the substep 0) amount 131072 | 
+SUB 24 | tracer p16 row 70 pos_y 4595712 vel_y 0 (before the substep 0) amount 131072 | 
+TICK 2 | lead row 70 | tracer p16 row 70 pos_y 4595712 vel_y 0 | by row (row:q) 70:131072 | particles 1, least 131072, largest 131072 | moving 0 | substeps run 12
+SUB 25 | tracer p16 row 70 pos_y 4595712 vel_y 0 (before the substep 0) amount 131072 | 
+SUB 26 | tracer p16 row 70 pos_y 4595712 vel_y 0 (before the substep 0) amount 131072 | 
+SUB 27 | tracer p16 row 70 pos_y 4595712 vel_y 0 (before the substep 0) amount 131072 | 
+SUB 28 | tracer p16 row 70 pos_y 4595712 vel_y 0 (before the substep 0) amount 131072 | 
+SUB 29 | tracer p16 row 70 pos_y 4595712 vel_y 0 (before the substep 0) amount 131072 | 
+SUB 30 | tracer p16 row 70 pos_y 4595712 vel_y 0 (before the substep 0) amount 131072 | 
+SUB 31 | tracer p16 row 70 pos_y 4595712 vel_y 0 (before the substep 0) amount 131072 | 
+SUB 32 | tracer p16 row 70 pos_y 4595712 vel_y 0 (before the substep 0) amount 131072 | 
+SUB 33 | tracer p16 row 70 pos_y 4595712 vel_y 0 (before the substep 0) amount 131072 | 
+SUB 34 | tracer p16 row 70 pos_y 4595712 vel_y 0 (before the substep 0) amount 131072 | 
+SUB 35 | tracer p16 row 70 pos_y 4595712 vel_y 0 (before the substep 0) amount 131072 | 
+SUB 36 | tracer p16 row 70 pos_y 4595712 vel_y 0 (before the substep 0) amount 131072 | 
+TICK 3 | lead row 70 | tracer p16 row 70 pos_y 4595712 vel_y 0 | by row (row:q) 70:131072 | particles 1, least 131072, largest 131072 | moving 0 | substeps run 12
+TICK 4 | lead row 70 | tracer p16 row 70 pos_y 4595712 vel_y 0 | by row (row:q) 70:131072 | particles 1, least 131072, largest 131072 | moving 0 | substeps run 0
+LAWS { "S-swap": 41 } | sink passes 0, waits 0
+CROSSINGS substep 1 S-swap p16 sub7 amt131072 (48,29)>(48,30) v(-77,862) // substep 2 S-swap p16 sub7 amt131072 (48,30)>(48,31) v(0,0) // substep 2 S-swap p16 sub7 amt131072 (48,31)>(48,32) v(0,0) // substep 3 S-swap p16 sub7 amt131072 (48,32)>(48,33) v(0,0) // substep 3 S-swap p16 sub7 amt131072 (48,33)>(48,34) v(0,0) // substep 4 S-swap p16 sub7 amt131072 (48,34)>(48,35) v(0,0) // substep 4 S-swap p16 sub7 amt131072 (48,35)>(48,36) v(0,0) // substep 5 S-swap p16 sub7 amt131072 (48,36)>(48,37) v(0,0) // substep 5 S-swap p16 sub7 amt131072 (48,37)>(48,38) v(0,0) // substep 6 S-swap p16 sub7 amt131072 (48,38)>(48,39) v(0,0) // substep 6 S-swap p16 sub7 amt131072 (48,39)>(48,40) v(0,0) // substep 7 S-swap p16 sub7 amt131072 (48,40)>(48,41) v(0,0) // substep 7 S-swap p16 sub7 amt131072 (48,41)>(48,42) v(0,0) // substep 8 S-swap p16 sub7 amt131072 (48,42)>(48,43) v(0,0) // substep 8 S-swap p16 sub7 amt131072 (48,43)>(48,44) v(0,0) // substep 9 S-swap p16 sub7 amt131072 (48,44)>(48,45) v(0,0) // substep 9 S-swap p16 sub7 amt131072 (48,45)>(48,46) v(0,0) // substep 10 S-swap p16 sub7 amt131072 (48,46)>(48,47) v(0,0) // substep 10 S-swap p16 sub7 amt131072 (48,47)>(48,48) v(0,0) // substep 11 S-swap p16 sub7 amt131072 (48,48)>(48,49) v(0,0) // substep 11 S-swap p16 sub7 amt131072 (48,49)>(48,50) v(0,0) // substep 12 S-swap p16 sub7 amt131072 (48,50)>(48,51) v(0,0) // substep 12 S-swap p16 sub7 amt131072 (48,51)>(48,52) v(0,0) // substep 13 S-swap p16 sub7 amt131072 (48,52)>(48,53) v(0,0) // substep 13 S-swap p16 sub7 amt131072 (48,53)>(48,54) v(0,0) // substep 14 S-swap p16 sub7 amt131072 (48,54)>(48,55) v(0,0) // substep 14 S-swap p16 sub7 amt131072 (48,55)>(48,56) v(0,0) // substep 15 S-swap p16 sub7 amt131072 (48,56)>(48,57) v(0,0) // substep 15 S-swap p16 sub7 amt131072 (48,57)>(48,58) v(0,0) // substep 16 S-swap p16 sub7 amt131072 (48,58)>(48,59) v(0,0) // substep 16 S-swap p16 sub7 amt131072 (48,59)>(48,60) v(0,0) // substep 17 S-swap p16 sub7 amt131072 (48,60)>(48,61) v(0,0) // substep 17 S-swap p16 sub7 amt131072 (48,61)>(48,62) v(0,0) // substep 18 S-swap p16 sub7 amt131072 (48,62)>(48,63) v(0,0) // substep 18 S-swap p16 sub7 amt131072 (48,63)>(48,64) v(0,0) // substep 19 S-swap p16 sub7 amt131072 (48,64)>(48,65) v(0,0) // substep 19 S-swap p16 sub7 amt131072 (48,65)>(48,66) v(0,0) // substep 20 S-swap p16 sub7 amt131072 (48,66)>(48,67) v(0,0) // substep 20 S-swap p16 sub7 amt131072 (48,67)>(48,68) v(0,0) // substep 21 S-swap p16 sub7 amt131072 (48,68)>(48,69) v(0,0) // substep 21 S-swap p16 sub7 amt131072 (48,69)>(48,70) v(0,0)
+FIRSTTAKE substep 1: S-take kind 3 dcomp 0 dgrav -54493720417927168 | pair (48,29)|(48,30) fill_a 1048576 fill_b 1048576 class sums a [131072, 917504] b [0, 1048576] rho [221184, 22937] hh_a 1048576 w_a 1403392 w_b 2580224 || S-swap p16 sub7 amt131072 (48,29)>(48,30) v(-77,862)
+RESULT deep:Acid:Mercury:liquid:top | start row 29, target row 70 (41 rows) | first move at substep 1 | first of it in the target row at substep 21 (1.75 ticks; 23.43 cells a tick) | all of it there at substep 21 (1.75 ticks) | at the end 70:131072 | particles 1, least 131072, largest 131072 | books_bad 0
+Loaded 19 substances

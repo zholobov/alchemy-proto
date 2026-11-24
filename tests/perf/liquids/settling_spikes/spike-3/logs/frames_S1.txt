@@ -1,0 +1,488 @@
+tick 60 (0 after the stop): moving 371, top speed 589744, surface spread 10.17 p
+  64                  1                      
+  65                     1                   
+  66                      2                  
+  67 #                                       
+  68 ####aaabbbbbcacecdddddeddccbbaa999999###
+  69 #########fffffffffffffffffffffff########
+  70 ####################f###################
+tick 61 (1 after the stop): moving 359, top speed 589744, surface spread 7.71 p
+  64                       1                 
+  65                  1                      
+  66                   1    1                
+  67 #                                       
+  68 ####bbbbbbbcccecddfeeccdbeebbbbaaaa99###
+  69 #########fffffffffffffffffffffff########
+  70 ####################f###################
+tick 62 (2 after the stop): moving 353, top speed 589744, surface spread 10.23 p
+  64                      1                  
+  65                  1                      
+  66                   2                     
+  67 #                                       
+  68 ####bbbbbcccceedefeeeeeddbddbdbaaaaaa###
+  69 #########fffffffffffffffffffffff########
+  70 ####################f###################
+tick 63 (3 after the stop): moving 354, top speed 593020, surface spread 7.08 p
+  64                    1                    
+  65                      1                  
+  66                     11                  
+  67 #                  1                    
+  68 ####bbbbbceddcfffeeeeeefedfccccbbbbaa###
+  69 #########fffffffffffffffffffffff########
+  70 ####################f###################
+tick 64 (4 after the stop): moving 419, top speed 593020, surface spread 6.38 p
+  64                   1                     
+  65                    1                    
+  66                  1     1                
+  67 #                   1   2               
+  68 ####cccccfcfceefffffeefddeeddccbbbbbb###
+  69 #########eefffffffff+fffffffffff########
+  70 ####################f###################
+tick 65 (5 after the stop): moving 417, top speed 593020, surface spread 3.69 p
+  64                   1                     
+  65                   1                     
+  66                   1  1                  
+  67 #            2      1 1                 
+  68 ####cccdddddfddeeffffefffffffccccbbbb###
+  69 #########fffffffffffffefffffffff########
+  70 ####################f###################
+tick 66 (6 after the stop): moving 410, top speed 589744, surface spread 4.19 p
+  64                    1                    
+  65                     1                   
+  66                       2                 
+  67 #          2  2   011 2 2               
+  68 ####dddddddddeeefffffeefeffeeeccccccc###
+  69 #########ffffffffffffff+ffffffff########
+  70 ####################f###################
+tick 67 (7 after the stop): moving 406, top speed 593020, surface spread 4.91 p
+  64                        1                
+  65                       1                 
+  66                  1  1                   
+  67 #             11 111102                 
+  68 ####dddddeeffeeeeffeefffffffffcddcccc###
+  69 #########ffffffffffff+ffffffffff########
+  70 ####################f###################
+tick 68 (8 after the stop): moving 404, top speed 593020, surface spread 2.46 p
+  64                        1                
+  65                      1                  
+  66                    1 1                  
+  67 #            212122222222122            
+  68 ####ddddddfffefefffffffddfdddeedddddd###
+  69 #########fffffffffffffffffffffff########
+  70 ####################f###################
+tick 69 (9 after the stop): moving 401, top speed 15619, surface spread 1.31 p
+  64                                         
+  65                                         
+  66                                         
+  67 #          212211111111111111           
+  68 ####dddddeeefeeffffffffeeeeeeeedddddd###
+  69 #########fffffffffffffffffffffff########
+  70 ####################f###################
+tick 70 (10 after the stop): moving 372, top speed 8871, surface spread 1.09 p
+  64                                         
+  65                                         
+  66                                         
+  67 #          2222222 111111111 2          
+  68 ####deeeeeeeeeeeeedffeeeeeeeeeeeedddd###
+  69 #########fffffffffffffffffffffff########
+  70 ####################f###################
+tick 71 (11 after the stop): moving 345, top speed 5096, surface spread 1.23 p
+  64                                         
+  65                                         
+  66                                         
+  67 #          1122121111111111112          
+  68 ####eeeeeeeeeeefeeeeeeeeeeeeeeeeeeeee###
+  69 #########fffffffffffffffffffffff########
+  70 ####################f###################
+tick 72 (12 after the stop): moving 328, top speed 2929, surface spread 1.03 p
+  64                                         
+  65                                         
+  66                                         
+  67 #            202211111111111 2          
+  68 ####eeeeeffffefeeeeeeeeeeeeeeeeeeeeee###
+  69 #########fffffffffffffffffffffff########
+  70 ####################f###################
+tick 73 (13 after the stop): moving 231, top speed 3695, surface spread 1.14 p
+  64                                         
+  65                                         
+  66                                         
+  67 #            111111  1122222            
+  68 ####eeeffffeeeeeeeeeeeeeeeeeeeeeeeeee###
+  69 #########fffffffffffffffffffffff########
+  70 ####################f###################
+tick 74 (14 after the stop): moving 177, top speed 3171, surface spread 1.00 p
+  64                                         
+  65                                         
+  66                                         
+  67 #        2 1 11 111  111 11             
+  68 ####eeeeeeeeeeeffffffffffffffeeeeeeee###
+  69 #########fffffffffffffffffffffff########
+  70 ####################f###################
+tick 75 (15 after the stop): moving 147, top speed 3498, surface spread 1.10 p
+  64                                         
+  65                                         
+  66                                         
+  67 #        1 1 11 111  111 1111           
+  68 ####eeeeeeeeeeeeeffffffeeeeeeeeeeeeee###
+  69 #########fffffffffffffffffffffff########
+  70 ####################f###################
+tick 76 (16 after the stop): moving 123, top speed 3079, surface spread 1.05 p
+  64                                         
+  65                                         
+  66                                         
+  67 #        1 1 111111  111 11  2          
+  68 ####eeeeeeeeeeeeeeeeeeeffffffeeeeeeee###
+  69 #########fffffffffffffffffffffff########
+  70 ####################f###################
+tick 77 (17 after the stop): moving 107, top speed 3102, surface spread 1.00 p
+  64                                         
+  65                                         
+  66                                         
+  67 #        1 1 111111  11  11  3          
+  68 ####eeeeeeeeeeeeeeeeeffeeffeeeeeeeeee###
+  69 #########fffffffffffffffffffffff########
+  70 ####################f###################
+tick 78 (18 after the stop): moving 84, top speed 3431, surface spread 1.05 p
+  64                                         
+  65                                         
+  66                                         
+  67 #        1 1 111111  11  11111          
+  68 ####eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee###
+  69 #########fffffffffffffffffffffff########
+  70 ####################f###################
+tick 79 (19 after the stop): moving 76, top speed 3664, surface spread 1.07 p
+  64                                         
+  65                                         
+  66                                         
+  67 #        1 1 111111      11111          
+  68 ####eeeeeeeeeeeeeeeffffffeeeeeeeeeeee###
+  69 #########fffffffffffffffffffffff########
+  70 ####################f###################
+tick 80 (20 after the stop): moving 50, top speed 2930, surface spread 1.03 p
+  64                                         
+  65                                         
+  66                                         
+  67 #        1 11 11111      11111          
+  68 ####eeeeeeeeeeeeeeeffffffeeeeeeeeeeee###
+  69 #########fffffffffffffffffffffff########
+  70 ####################f###################
+tick 81 (21 after the stop): moving 38, top speed 2665, surface spread 1.02 p
+  64                                         
+  65                                         
+  66                                         
+  67 #        1 11 11111      11111          
+  68 ####eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee###
+  69 #########fffffffffffffffffffffff########
+  70 ####################f###################
+tick 82 (22 after the stop): moving 31, top speed 2681, surface spread 1.02 p
+  64                                         
+  65                                         
+  66                                         
+  67 #        1 1 111111     111  1          
+  68 ####eeeeeeeeeeeeeeeeeeeeeeeffffffffee###
+  69 #########fffffffffffffffffffffff########
+  70 ####################f###################
+tick 83 (23 after the stop): moving 31, top speed 2702, surface spread 1.05 p
+  64                                         
+  65                                         
+  66                                         
+  67 #        1 11 11111     111  1          
+  68 ####eeeeeeeeeeeeeeeeeffeeeeffffffffff###
+  69 #########fffffffffffffffffffffff########
+  70 ####################f###################
+tick 84 (24 after the stop): moving 31, top speed 1697, surface spread 1.02 p
+  64                                         
+  65                                         
+  66                                         
+  67 #         11 1111111    111             
+  68 ####eeeeeeeeeeeeeeeeeffeeeeffffffffff###
+  69 #########fffffffffffffffffffffff########
+  70 ####################f###################
+tick 85 (25 after the stop): moving 27, top speed 1602, surface spread 1.00 p
+  64                                         
+  65                                         
+  66                                         
+  67 #         111 111111     11             
+  68 ####eeeeeeeeeeeeeeeeeffffffffffffffff###
+  69 #########fffffffffffffffffffffff########
+  70 ####################f###################
+tick 86 (26 after the stop): moving 25, top speed 1559, surface spread 1.11 p
+  64                                         
+  65                                         
+  66                                         
+  67 #         111 11111      11             
+  68 ####eeeeeeeeeeeeeffffffffffffffffffff###
+  69 #########fffffffffffffffffffffff########
+  70 ####################f###################
+tick 87 (27 after the stop): moving 21, top speed 1552, surface spread 1.11 p
+  64                                         
+  65                                         
+  66                                         
+  67 #         111111111     111             
+  68 ####eeeeeeeeeeeeeeeffffeeeeffffffffff###
+  69 #########fffffffffffffffffffffff########
+  70 ####################f###################
+tick 88 (28 after the stop): moving 20, top speed 1725, surface spread 1.02 p
+  64                                         
+  65                                         
+  66                                         
+  67 #         1111111111     11             
+  68 ####eeeeeeeeeeeeeeeeeffffffffffffffff###
+  69 #########fffffffffffffffffffffff########
+  70 ####################f###################
+tick 89 (29 after the stop): moving 19, top speed 1288, surface spread 1.05 p
+  64                                         
+  65                                         
+  66                                         
+  67 #         1111111111    111             
+  68 ####eeeeeeeeeeeeeeeeeeeeeeeffffffffff###
+  69 #########fffffffffffffffffffffff########
+  70 ####################f###################
+tick 90 (30 after the stop): moving 17, top speed 1554, surface spread 1.12 p
+  64                                         
+  65                                         
+  66                                         
+  67 #         1111111111    111             
+  68 ####eeeeeeeeeeeeeeeeeffeeeeffffffffff###
+  69 #########fffffffffffffffffffffff########
+  70 ####################f###################
+tick 91 (31 after the stop): moving 16, top speed 1446, surface spread 1.18 p
+  64                                         
+  65                                         
+  66                                         
+  67 #         111111111      11             
+  68 ####eeeeeeeeeeeeeffffffffffffffffffff###
+  69 #########fffffffffffffffffffffff########
+  70 ####################f###################
+tick 92 (32 after the stop): moving 15, top speed 1423, surface spread 1.07 p
+  64                                         
+  65                                         
+  66                                         
+  67 #         111111111                     
+  68 ####eeeeeeeeeeeeeeeffffffffffffffffff###
+  69 #########fffffffffffffffffffffff########
+  70 ####################f###################
+tick 93 (33 after the stop): moving 5, top speed 1354, surface spread 1.01 p
+  64                                         
+  65                                         
+  66                                         
+  67 #         1111111111                    
+  68 ####eeeeeeeeeeeeeeeffffffffffffffffff###
+  69 #########fffffffffffffffffffffff########
+  70 ####################f###################
+tick 94 (34 after the stop): moving 5, top speed 1570, surface spread 1.09 p
+  64                                         
+  65                                         
+  66                                         
+  67 #         1111111111                    
+  68 ####eeeeeeeeeeeeeffffffffffffffffffff###
+  69 #########fffffffffffffffffffffff########
+  70 ####################f###################
+tick 95 (35 after the stop): moving 4, top speed 1862, surface spread 1.14 p
+  64                                         
+  65                                         
+  66                                         
+  67 #         111111111 11                  
+  68 ####eeeeeeeeeeeeeffeeeeffffffffffffff###
+  69 #########fffffffffffffffffffffff########
+  70 ####################f###################
+tick 96 (36 after the stop): moving 3, top speed 1048, surface spread 1.02 p
+  64                                         
+  65                                         
+  66                                         
+  67 #         111111111 11                  
+  68 ####eeeeeeeeeeeeeeeeeffffffffffffffff###
+  69 #########fffffffffffffffffffffff########
+  70 ####################f###################
+tick 97 (37 after the stop): moving 3, top speed 1218, surface spread 1.03 p
+  64                                         
+  65                                         
+  66                                         
+  67 #         111111111 11                  
+  68 ####eeeeeeeeeeeeeeeeeffffffffffffffff###
+  69 #########fffffffffffffffffffffff########
+  70 ####################f###################
+tick 98 (38 after the stop): moving 3, top speed 1396, surface spread 1.03 p
+  64                                         
+  65                                         
+  66                                         
+  67 #         111111111 11                  
+  68 ####eeeeeeeeeeeeeeeffffffffffffffffff###
+  69 #########fffffffffffffffffffffff########
+  70 ####################f###################
+tick 99 (39 after the stop): moving 3, top speed 1537, surface spread 1.03 p
+  64                                         
+  65                                         
+  66                                         
+  67 #         111111111 11                  
+  68 ####eeeeeeeeeeeeeeeffffffffffffffffff###
+  69 #########fffffffffffffffffffffff########
+  70 ####################f###################
+tick 100 (40 after the stop): moving 3, top speed 1621, surface spread 1.03 p
+  64                                         
+  65                                         
+  66                                         
+  67 #         111111111 11                  
+  68 ####eeeeeeeeeeeeeeeffffffffffffffffff###
+  69 #########fffffffffffffffffffffff########
+  70 ####################f###################
+tick 101 (41 after the stop): moving 3, top speed 1678, surface spread 1.03 p
+  64                                         
+  65                                         
+  66                                         
+  67 #         111111111 11                  
+  68 ####eeeeeeeeeeeeeffffffffffffffffffff###
+  69 #########fffffffffffffffffffffff########
+  70 ####################f###################
+tick 102 (42 after the stop): moving 3, top speed 1722, surface spread 1.03 p
+  64                                         
+  65                                         
+  66                                         
+  67 #         111111111 11                  
+  68 ####eeeeeeeeeeeeeffffffffffffffffffff###
+  69 #########fffffffffffffffffffffff########
+  70 ####################f###################
+tick 103 (43 after the stop): moving 3, top speed 1759, surface spread 1.02 p
+  64                                         
+  65                                         
+  66                                         
+  67 #         111111111 11                  
+  68 ####eeeeeeeeeeeeeeeeeffffffffffffffff###
+  69 #########fffffffffffffffffffffff########
+  70 ####################f###################
+tick 104 (44 after the stop): moving 3, top speed 1753, surface spread 1.02 p
+  64                                         
+  65                                         
+  66                                         
+  67 #         111111111 11                  
+  68 ####eeeeeeeeeeeeeeeffffffffffffffffff###
+  69 #########fffffffffffffffffffffff########
+  70 ####################f###################
+tick 105 (45 after the stop): moving 3, top speed 1752, surface spread 1.02 p
+  64                                         
+  65                                         
+  66                                         
+  67 #         111111111 11                  
+  68 ####eeeeeeeeeeeeeffffffffffffffffffff###
+  69 #########fffffffffffffffffffffff########
+  70 ####################f###################
+tick 106 (46 after the stop): moving 3, top speed 1740, surface spread 1.02 p
+  64                                         
+  65                                         
+  66                                         
+  67 #         111111111 11                  
+  68 ####eeeeeeeeeeeeeffffffffffffffffffff###
+  69 #########fffffffffffffffffffffff########
+  70 ####################f###################
+tick 107 (47 after the stop): moving 3, top speed 1722, surface spread 1.02 p
+  64                                         
+  65                                         
+  66                                         
+  67 #         111111111 11                  
+  68 ####eeeeeeeeeeeeeffffffffffffffffffff###
+  69 #########fffffffffffffffffffffff########
+  70 ####################f###################
+tick 108 (48 after the stop): moving 3, top speed 1701, surface spread 1.01 p
+  64                                         
+  65                                         
+  66                                         
+  67 #         111111111 11                  
+  68 ####eeeeeeeeeeeffffffffffffffffffffff###
+  69 #########fffffffffffffffffffffff########
+  70 ####################f###################
+tick 109 (49 after the stop): moving 3, top speed 1674, surface spread 1.01 p
+  64                                         
+  65                                         
+  66                                         
+  67 #         111111111 11                  
+  68 ####eeeeeeeeeeeffffffffffffffffffffff###
+  69 #########fffffffffffffffffffffff########
+  70 ####################f###################
+tick 110 (50 after the stop): moving 3, top speed 1644, surface spread 1.01 p
+  64                                         
+  65                                         
+  66                                         
+  67 #         111111111 11                  
+  68 ####eeeeeeeeeeeffffffffffffffffffffff###
+  69 #########fffffffffffffffffffffff########
+  70 ####################f###################
+tick 111 (51 after the stop): moving 2, top speed 1418, surface spread 1.04 p
+  64                                         
+  65                                         
+  66                                         
+  67 #         111111111  1                  
+  68 ####eeeeeeeeeffeeffffffffffffffffffff###
+  69 #########fffffffffffffffffffffff########
+  70 ####################f###################
+tick 112 (52 after the stop): moving 2, top speed 1560, surface spread 1.06 p
+  64                                         
+  65                                         
+  66                                         
+  67 #         111111111  1                  
+  68 ####eeeeeffffffffffffffffffffffffffff###
+  69 #########fffffffffffffffffffffff########
+  70 ####################f###################
+tick 113 (53 after the stop): moving 2, top speed 1679, surface spread 1.21 p
+  64                                         
+  65                                         
+  66                                         
+  67 #         1111111111 1                  
+  68 ####fffffffffffffeeeeffffffffffffffff###
+  69 #########fffffffffffffffffffffff########
+  70 ####################f###################
+tick 114 (54 after the stop): moving 1, top speed 1291, surface spread 1.04 p
+  64                                         
+  65                                         
+  66                                         
+  67 #         1111111111 1                  
+  68 ####fffffffffeeeeeeeeffffffffffffffff###
+  69 #########fffffffffffffffffffffff########
+  70 ####################f###################
+tick 115 (55 after the stop): moving 1, top speed 1133, surface spread 1.03 p
+  64                                         
+  65                                         
+  66                                         
+  67 #         1111111111 1                  
+  68 ####fffffffffffefffffffffffffffffffff###
+  69 #########fffffffffffffffffffffff########
+  70 ####################f###################
+tick 116 (56 after the stop): moving 1, top speed 1077, surface spread 1.03 p
+  64                                         
+  65                                         
+  66                                         
+  67 #         1111111111 1                  
+  68 ####fffffffffffffffffffffffffffffffff###
+  69 #########fffffffffffffffffffffff########
+  70 ####################f###################
+tick 117 (57 after the stop): moving 1, top speed 1075, surface spread 1.03 p
+  64                                         
+  65                                         
+  66                                         
+  67 #         1111111111 1                  
+  68 ####fffffffffffffffffffffffffffffffff###
+  69 #########fffffffffffffffffffffff########
+  70 ####################f###################
+tick 118 (58 after the stop): moving 1, top speed 1086, surface spread 1.03 p
+  64                                         
+  65                                         
+  66                                         
+  67 #         1111111111 1                  
+  68 ####fffffffffffffffffffffffffffffffff###
+  69 #########fffffffffffffffffffffff########
+  70 ####################f###################
+tick 119 (59 after the stop): moving 1, top speed 1110, surface spread 1.03 p
+  64                                         
+  65                                         
+  66                                         
+  67 #         1111111111 1                  
+  68 ####fffffffffffffffffffffffffffffffff###
+  69 #########fffffffffffffffffffffff########
+  70 ####################f###################
+tick 120 (60 after the stop): moving 1, top speed 1132, surface spread 1.03 p
+  64                                         
+  65                                         
+  66                                         
+  67 #         1111111111 1                  
+  68 ####fffffffffffffffffffffffffffffffff###
+  69 #########fffffffffffffffffffffff########
+  70 ####################f###################

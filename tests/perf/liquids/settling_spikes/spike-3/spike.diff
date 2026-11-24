@@ -1,0 +1,4567 @@
+diff --git a/src/liquids/liq_knobs.gd b/src/liquids/liq_knobs.gd
+new file mode 100644
+index 0000000..95e0996
+--- /dev/null
++++ b/src/liquids/liq_knobs.gd
+@@ -0,0 +1,181 @@
++class_name LiqKnobs
++extends RefCounted
++## Scratch (Task 16b, the mirror only): the candidate laws as switches, all off for the laws in force.
++
++## K1: stage 7 draws an under-full cell below the surface closed only when a particle fits into the hole, its deficit
++## at least SPAWN_AMOUNT_Q.
++static var pull_fit := false
++## K2: stage 13b's afloat clause for a rising particle that is not gas holds under any cell whose medium is not
++## heavier than the particle (today: under an AIR cell, or under a full cell of such a medium).
++static var afloat_under_own := false
++## K3: a spawn request enters as particles of at most SPAWN_AMOUNT_Q (today: of at most a cell).
++static var spawn_parts := false
++## K4: a cell carries (supports) a particle that does not fit into it, fill + amount > FRAC_ONE (today: a full cell).
++static var carry_fit := false
++## K5: K2 for a particle whose own cell is not over a cell: a rising particle that is not gas, in a cell holding at
++## most FRAC_ONE, is afloat under any cell whose medium is not heavier than it.
++static var afloat_in_room := false
++## K6: stage 7 pushes an over-full cell only when a particle is in excess, its fill at least FRAC_ONE + SPAWN_AMOUNT_Q.
++static var push_fit := false
++## K7: a rising particle that is not gas rises only out of a cell over a cell or into a cell that holds liquid heavier
++## than itself (it is afloat otherwise).
++static var rise_exchange := false
++## K8: a particle its layer holds (carried in an AIR cell, or a sinking minority the cell below holds) that has a
++## lower place beside it takes gravity's quantum toward that side.
++static var level := false
++## K9: a cell holds up a particle that does not fit into it only when it holds no liquid lighter than the particle.
++static var sink_exchange := false
++## K10: a particle's amount (and its mass) is shared among the four cells nearest it by its bilinear weights to
++## their centres, a share bound for an obstacle or for a cell off the grid staying in its own cell (today: all of it
++## in the cell that holds its centre).
++static var smooth_fill := false
++## K11: stage 7's correction alone reads a fill in which each particle's amount is shared among the four cells
++## nearest it by its bilinear weights (K10's shares); every other law keeps the fill of the cell that holds the centre.
++static var smooth_correction := false
++## K12: stage 7's correction is solved for on its own (zero velocities, its own pressure) and the field it gives
++## displaces the particles in stage 14 without entering their velocities; the velocity path runs without it.
++static var displace := false
++## K13: in stage 3b every particle weighs as itself (today, R24: a particle that rests in its medium weighs as
++## its cell's majority).
++static var own_weight := false
++## K14: a particle that takes stage 13b's push (in a FLUID cell, not of its majority, not supported) leaves stage
++## 13 with the grid's velocity at its place alone, none of its own kept (today: the 19/20 blend, as for every particle).
++static var drift_pic := false
++## K15: the pressure's free surface over a FLUID cell under an AIR cell lies where the column's liquid reaches
++## (the cell's fill above its centre plus the fill of the cell above, held between the spawn amount and a cell),
++## in stages 8 and 9 (today: at the centre of the AIR cell, a whole cell above the FLUID cell's centre).
++static var surface_head := false
++## K16: a particle lighter than its medium rises when it fits into the cell above or that cell holds liquid heavier
++## than it, whatever the cell's type (no afloat clause), and a FLUID cell holds up a particle lighter than its majority.
++static var float_rise := false
++## K17: K1's and K6's bands are strict: no pull at a deficit of exactly the spawn amount, no push at an excess of it.
++static var strict_band := false
++## K18: K8's levelling sets the particle's sideways velocity to gravity's quantum toward the lower place (K8 adds
++## the quantum to the velocity it has, substep after substep).
++static var level_drift := false
++## K19: K8's levelling moves the particle's place by gravity's quantum toward the side and stores no velocity.
++static var level_slide := false
++## K20: a held particle at the free surface also slides toward a side cell at the free surface that would still not
++## stand above its own cell after taking it (the side cell's fill + twice its amount <= its own cell's fill).
++static var repose := false
++## K21: of a cell's particles that would slide toward one side only the one nearest that face moves, and it moves
++## in one displacement to just across the face, no velocity stored (the lower index wins a tie).
++static var repose_one := false
++## Not a candidate: the switch K12's velocity path sets while it writes the divergence.
++static var correction_off := false
++
++
++static func set_from(spec: String) -> void:
++	## "1,2,4" switches K1, K2 and K4 on; "" or "0" none.
++	pull_fit = false
++	afloat_under_own = false
++	spawn_parts = false
++	carry_fit = false
++	afloat_in_room = false
++	push_fit = false
++	rise_exchange = false
++	level = false
++	sink_exchange = false
++	smooth_fill = false
++	smooth_correction = false
++	displace = false
++	own_weight = false
++	drift_pic = false
++	surface_head = false
++	float_rise = false
++	strict_band = false
++	level_drift = false
++	level_slide = false
++	repose = false
++	repose_one = false
++	for k in spec.split(",", false):
++		match k:
++			"1":
++				pull_fit = true
++			"2":
++				afloat_under_own = true
++			"3":
++				spawn_parts = true
++			"4":
++				carry_fit = true
++			"5":
++				afloat_in_room = true
++			"6":
++				push_fit = true
++			"7":
++				rise_exchange = true
++			"8":
++				level = true
++			"9":
++				sink_exchange = true
++			"10":
++				smooth_fill = true
++			"11":
++				smooth_correction = true
++			"12":
++				displace = true
++			"13":
++				own_weight = true
++			"14":
++				drift_pic = true
++			"15":
++				surface_head = true
++			"16":
++				float_rise = true
++			"17":
++				strict_band = true
++			"18":
++				level_drift = true
++			"19":
++				level_slide = true
++			"20":
++				repose = true
++			"21":
++				repose_one = true
++
++
++static func name() -> String:
++	var on := PackedStringArray()
++	if pull_fit:
++		on.append("K1")
++	if afloat_under_own:
++		on.append("K2")
++	if spawn_parts:
++		on.append("K3")
++	if carry_fit:
++		on.append("K4")
++	if afloat_in_room:
++		on.append("K5")
++	if push_fit:
++		on.append("K6")
++	if rise_exchange:
++		on.append("K7")
++	if level:
++		on.append("K8")
++	if sink_exchange:
++		on.append("K9")
++	if smooth_fill:
++		on.append("K10")
++	if smooth_correction:
++		on.append("K11")
++	if displace:
++		on.append("K12")
++	if own_weight:
++		on.append("K13")
++	if drift_pic:
++		on.append("K14")
++	if surface_head:
++		on.append("K15")
++	if float_rise:
++		on.append("K16")
++	if strict_band:
++		on.append("K17")
++	if level_drift:
++		on.append("K18")
++	if level_slide:
++		on.append("K19")
++	if repose:
++		on.append("K20")
++	if repose_one:
++		on.append("K21")
++	return "the laws in force" if on.is_empty() else "+".join(on)
+diff --git a/src/liquids/liq_knobs.gd.uid b/src/liquids/liq_knobs.gd.uid
+new file mode 100644
+index 0000000..e3d330f
+--- /dev/null
++++ b/src/liquids/liq_knobs.gd.uid
+@@ -0,0 +1 @@
++uid://msn16b1r3sau
+diff --git a/src/liquids/liq_spike.gd b/src/liquids/liq_spike.gd
+new file mode 100644
+index 0000000..6126d1a
+--- /dev/null
++++ b/src/liquids/liq_spike.gd
+@@ -0,0 +1,142 @@
++class_name LiqSpike
++extends RefCounted
++## THROWAWAY (spike 1, 2026-11-22): the spike's switches, read once from the
++## environment so one tree runs every variant. All off = the laws in force.
++##   SPIKE_SETTLE=1   the settle stage runs after stage 14
++##   SPIKE_CORR=0|1|2|3   stage 7's correction: none, both sides (in force), push only, pull only
++##   SPIKE_BUOY=0|1   stage 13b on (in force) or off
++##   SPIKE_ZERO=1     a settle move zeroes the moved particle's velocity and carry on the axis across the face
++##   SPIKE_FIT=1      carried_below / supported hold a particle that does not fit the cell (fill + amount > a cell)
++##   SPIKE_NOFLIGHT=1 the settle stage moves no particle in free flight (AIR cell, not carried: stage 14's own test)
++##   SPIKE_DEPTH=1    the compression term is weighted by depth: an excess of a particle or more always passes up
++##   SPIKE_ROT=1      one pair phase a substep, rotating (else all four)
++##   SPIKE_CAP=n      moves a pair a pass (32)
++##   SPIKE_SURF=1     a free-surface cell (no liquid above) is typed AIR whatever its fill
++##   SPIKE_HEAD=1     the head law: see stage_density.gd / stage_jacobi.gd edits
++
++static var settle := OS.get_environment("SPIKE_SETTLE") == "1"
++static var corr := _int("SPIKE_CORR", 1)
++static var buoy := _int("SPIKE_BUOY", 1) >= 1
++## SPIKE 3. SPIKE_BUOY=2: stage 13b runs for gas particles alone.
++static var buoy_gas := _int("SPIKE_BUOY", 1) == 2
++## SPIKE_SHARE=1: the settle stage's horizontal pairs may pass part of a particle's amount to a particle of the same
++## merge key in the paired cell (stage_settle.gd); 2: the vertical pairs too.
++static var share := _int("SPIKE_SHARE", 0)
++## SPIKE_SHARE_CAP=q: a share never raises its receiver above q (FRAC_ONE: design 4, R75; first built at the spawn amount, FRAC_ONE / 8).
++static var share_cap := _int("SPIKE_SHARE_CAP", 1048576)
++## SPIKE_SHARE_VISC=n: the pace. A share is at most n / viscosity_q of the optimum a phase (0: unpaced).
++static var share_visc := _int("SPIKE_SHARE_VISC", 0)
++## SPIKE_SHARE_MIN=q: a share under q quanta is not taken (1).
++static var share_min := _int("SPIKE_SHARE_MIN", 1)
++## SPIKE_SHARE_OMEGA=n: the gravity optimum is taken n / 16 times over (16: the optimum; over 16 and under 32: over-relaxed).
++static var share_omega := _int("SPIKE_SHARE_OMEGA", 16)
++## SPIKE_SHARE_SWEEPS=n: n more sweeps of the share alone after the four phases, each substep.
++static var share_sweeps := _int("SPIKE_SHARE_SWEEPS", 0)
++## SPIKE_SHARE_REM=1: a share is for the remainder under one particle: it is no candidate when the optimum reaches the
++## amount of the giver cell's smallest particle of the key that a whole move could take (that move is the candidate).
++static var share_rem := OS.get_environment("SPIKE_SHARE_REM") == "1"
++## SPIKE_SHARE_X=1: exchange shares: equal amounts of two keys of different classes pass opposite ways across a face.
++static var share_x := OS.get_environment("SPIKE_SHARE_X") == "1"
++## SPIKE_SHARE_DUST=q: a giver a share would leave under q (and under the share itself) gives its whole amount (0: off).
++static var share_dust := _int("SPIKE_SHARE_DUST", 0)
++## SPIKE_STILL=v: a particle at speed v or more on either axis takes part only in candidates that lower the compression term (0: off).
++static var still := _int("SPIKE_STILL", 0)
++## SPIKE_GAS_OUT=1: a gas particle takes part only in candidates that lower the compression term.
++## SPIKE_GAS_OUT=2: a gas particle is no candidate of the stage at all (it still counts in its cell's fill).
++static var gas_out := _int("SPIKE_GAS_OUT", 0) >= 1
++static var gas_never := _int("SPIKE_GAS_OUT", 0) == 2
++## SPIKE_QUIET=v: a pair holding any particle at speed v or more on either axis takes only candidates that lower the
++## compression term (0: off).
++static var quiet := _int("SPIKE_QUIET", 0)
++static var zero := OS.get_environment("SPIKE_ZERO") == "1"
++static var fit := OS.get_environment("SPIKE_FIT") == "1"
++static var noflight := OS.get_environment("SPIKE_NOFLIGHT") == "1"
++static var noflight_all := OS.get_environment("SPIKE_NOFLIGHT_ALL") == "1"
++static var depth := OS.get_environment("SPIKE_DEPTH") == "1"
++static var rot := OS.get_environment("SPIKE_ROT") == "1"
++static var cap := _int("SPIKE_CAP", 32)
++static var surf := OS.get_environment("SPIKE_SURF") == "1"
++static var head := OS.get_environment("SPIKE_HEAD") == "1"
++## SPIKE_XCH=1: the settle stage's compound exchange (one particle for several of another class).
++static var xch := OS.get_environment("SPIKE_XCH") == "1"
++## SPIKE_LAT=1: the lateral free-surface law (stage_jacobi.gd / stage_gradient.gd edits).
++static var lat := OS.get_environment("SPIKE_LAT") == "1"
++## SPIKE_STRIDE=n: the settle stage's far pairs, strides 2, 4, ... up to n (0: none); SPIKE_STRIDE_CAP moves a pair a pass.
++## SPIKE_OWN=1: stage 3b weighs every particle as itself (ruling R24's medium weight off).
++static var own := OS.get_environment("SPIKE_OWN") == "1"
++## SPIKE_REVERSE=1: the pairs of every phase are walked in the opposite order (the order-free check).
++static var reverse := OS.get_environment("SPIKE_REVERSE") == "1"
++static var stride := _int("SPIKE_STRIDE", 0)
++## --- spike 2 ---
++## SPIKE_K15=1: 16b's K15 ported by hand: the pressure's free surface over a FLUID cell under an AIR cell lies where
++## the column's liquid reaches (stage_jacobi.gd air_weight, read by stages 8 and 9). SPIKE_K15_FLOOR=n: theta's floor
++## as FRAC_ONE / n (8: 16b's, the spawn amount).
++static var k15 := _int("SPIKE_K15", 0) > 0
++## SPIKE_K15=2: the mass form (spike 2's): the film in the AIR cell above weighs as itself, not as the cell below.
++static var k15_mass := _int("SPIKE_K15", 0) == 2
++static var k15_floor := _int("SPIKE_K15_FLOOR", 8)
++## SPIKE_REST=n: the rest rule's speed (655 in force). D1.
++static var rest := _int("SPIKE_REST", 655)
++## SPIKE_PUSH=b: D2. A slow particle is zeroed only when the push it took this substep (the grid's change at its
++## place across stages 6 to 12, per axis) is under b in both axes (0: the rule in force).
++static var push := _int("SPIKE_PUSH", 0)
++## SPIKE_PUSH_X=1: D4. The push rule reads the horizontal axis alone: a slow particle's vertical velocity is always
++## zeroed, its horizontal one unless the horizontal push reaches the bound.
++static var push_x := OS.get_environment("SPIKE_PUSH_X") == "1"
++## SPIKE_HYST=1: D5. The push bound has two values: a particle at rest (its stored velocity 0 on the axis read) is
++## started by a push of SPIKE_PUSH or more, one already moving is kept by a push of half that or more.
++static var hyst := OS.get_environment("SPIKE_HYST") == "1"
++## SPIKE_BAND=1: D3. A u face between two surface cells of one row (LiqWallZero.band_closed) takes no pressure while
++## the surface heights on its two sides differ by at most one particle of the higher side.
++static var band := OS.get_environment("SPIKE_BAND") == "1"
++## SPIKE_HGRAV=0: the settle stage's horizontal pairs compare compression alone (no horizontal gravity term).
++static var hgrav := _int("SPIKE_HGRAV", 1) == 1
++## SPIKE_CONN=1: arm A. A far pair (x, x + d) of row y is run only when every cell of row y + 1 from x to x + d is FLUID.
++## SPIKE_CONN=2: or when every cell strictly between x and x + d in row y itself is FLUID (the pool's own top row carries the chain).
++static var conn := _int("SPIKE_CONN", 0)
++## SPIKE_VISC=n: arm A. A far move waits for its particle's credit (W_RESERVED_0) to reach CREDIT_ONE; each far phase
++## in which the particle is the pair's chosen mover adds CREDIT_ONE * n / (d * viscosity_q) (0: no wait).
++static var visc := _int("SPIKE_VISC", 0)
++## SPIKE_PV=1: the compression term is e^2 + e * p_c (this substep's pressure at the cell, clamped at 0) in place of the depth weight.
++static var pv := OS.get_environment("SPIKE_PV") == "1"
++## SPIKE_JACOBI=n: sweeps a substep (40 in force).
++static var jacobi := _int("SPIKE_JACOBI", 40)
++## SPIKE_PSCALE=k: the pressure word holds k times the pressure in force (1), so the stopping rule's one quantum
++## (P_SETTLE_Q) is a k-th of today's: the solve's stopping rule tightened without a fractional quantum.
++static var pscale := _int("SPIKE_PSCALE", 1)
++
++
++static func set_switch(key: String, value: String) -> void:
++	## Sets one switch at run time (the viscosity scene builds its heap under one set and levels it under another).
++	match key:
++		"SPIKE_K15":
++			k15 = int(value) > 0
++			k15_mass = int(value) == 2
++		"SPIKE_K15_FLOOR": k15_floor = int(value)
++		"SPIKE_REST": rest = int(value)
++		"SPIKE_PUSH": push = int(value)
++		"SPIKE_PUSH_X": push_x = value == "1"
++		"SPIKE_HYST": hyst = value == "1"
++		"SPIKE_BAND": band = value == "1"
++		"SPIKE_HGRAV": hgrav = value == "1"
++		"SPIKE_CONN": conn = int(value)
++		"SPIKE_VISC": visc = int(value)
++		"SPIKE_PV": pv = value == "1"
++		"SPIKE_STRIDE": stride = int(value)
++		"SPIKE_DEPTH": depth = value == "1"
++		"SPIKE_OWN": own = value == "1"
++		"SPIKE_JACOBI": jacobi = int(value)
++		"SPIKE_PSCALE": pscale = int(value)
++		_: push_error("LiqSpike.set_switch: unknown switch " + key)
++static var stride_cap := _int("SPIKE_STRIDE_CAP", 32)
++
++
++static func _int(key: String, fallback: int) -> int:
++	var v := OS.get_environment(key)
++	return fallback if v == "" else int(v)
++
++
++static func name() -> String:
++	return "settle %s corr %d buoy %s zero %s fit %s noflight %s depth %s rot %s cap %d surf %s head %s xch %s lat %s stride %d/%d own %s | k15 %s(mass %s)/%d rest %d push %d(x only %s, hyst %s) band %s hgrav %s conn %d visc %d pv %s jacobi %d pscale %d | share %d cap %d visc %d min %d omega %d/16 sweeps %d still %d gas_out %s(never %s) buoy_gas %s rem %s quiet %d xshare %s dust %d" % [
++		settle, corr, buoy, zero, fit, noflight, depth, rot, cap, surf, head, xch, lat, stride, stride_cap, own, k15, k15_mass, k15_floor, rest, push, push_x, hyst, band, hgrav, conn, visc, pv, jacobi, pscale,
++			share, share_cap, share_visc, share_min, share_omega, share_sweeps, still, gas_out, gas_never, buoy_gas, share_rem, quiet, share_x, share_dust]
+diff --git a/src/liquids/liq_spike.gd.uid b/src/liquids/liq_spike.gd.uid
+new file mode 100644
+index 0000000..7586501
+--- /dev/null
++++ b/src/liquids/liq_spike.gd.uid
+@@ -0,0 +1 @@
++uid://foflrrwjyy5d
+diff --git a/src/liquids/twin/liquid_twin_solver.gd b/src/liquids/twin/liquid_twin_solver.gd
+index c512362..8e3373f 100644
+--- a/src/liquids/twin/liquid_twin_solver.gd
++++ b/src/liquids/twin/liquid_twin_solver.gd
+@@ -135,6 +135,7 @@ var skip_enabled := true
+ var _run_seed := 0
+ var _tick := 0
+ var _asleep := false
++var _quiet := 0
+ var _woken := false
+ var _substeps_run := 0
+ var _substeps_skipped := 0
+@@ -394,6 +395,8 @@ func _run_substep(index: int) -> void:
+ 		LiqSpigot.run(s, _tick, index, _run_seed)
+ 	LiqClear.run(s)
+ 	LiqCellLists.run(s)
++	if LiqSpike.band:
++		LiqWallZero.band_build(s)
+ 	LiqP2g.run(s)
+ 	LiqNormalise.run(s)
+ 	LiqMass.run(s)
+@@ -402,16 +405,32 @@ func _run_substep(index: int) -> void:
+ 	LiqSaveVel.run(s)
+ 	LiqGravity.run(s)
+ 	LiqDivergence.run(s)
+-	LiqJacobi.run(s, LiquidConstants.JACOBI_ITERATIONS)
++	LiqJacobi.run(s, LiqSpike.jacobi)
+ 	LiqGradient.run(s)
+ 	LiqExtrapolate.run(s)
+ 	LiqViscosity.run(s)
+ 	LiqWallZero.run(s)
+ 	LiqG2p.run(s)
+-	LiqBuoyancy.run(s)
++	if LiqSpike.buoy:
++		LiqBuoyancy.run(s)
++	var cells_before := PackedInt32Array()
++	if LiqSettle.log_on:
++		for i in range(s.live):
++			cells_before.append(s.cell_of_particle(i))
+ 	LiqAdvect.run(s)
++	if LiqSettle.log_on:
++		for i in range(mini(s.live, cells_before.size())):
++			if s.particle(i, LiquidConstants.W_AMOUNT) > 0 and s.cell_of_particle(i) != cells_before[i]:
++				LiqSettle.note(s, "A-cross", i, cells_before[i], s.cell_of_particle(i))
++	if LiqSpike.settle:
++		LiqSettle.run(s, _substeps_run)
+ 	LiqSurface.run(s)
+-	_asleep = s.changed[s.flag] == 0
++	if LiqSpike.settle and LiqSpike.rot:
++		# One phase a substep: asleep only after four quiet substeps in a row.
++		_quiet = _quiet + 1 if s.changed[s.flag] == 0 else 0
++		_asleep = _quiet >= 4
++	else:
++		_asleep = s.changed[s.flag] == 0
+ 	_woken = false
+ 	s.flag = 1 - s.flag
+ 	_substeps_run += 1
+diff --git a/src/liquids/twin/stage_buoyancy.gd b/src/liquids/twin/stage_buoyancy.gd
+index 7a1551f..7f63252 100644
+--- a/src/liquids/twin/stage_buoyancy.gd
++++ b/src/liquids/twin/stage_buoyancy.gd
+@@ -179,6 +179,8 @@ static func run(s: LiquidState) -> void:
+ 	for i in range(s.live):
+ 		if s.particle(i, LiquidConstants.W_AMOUNT) == 0:
+ 			continue
++		if LiqSpike.buoy_gas and s.particle(i, LiquidConstants.W_KIND) != LiquidConstants.KIND_GAS:
++			continue
+ 		var c := s.cell_of_particle(i)
+ 		if s.type[c] != LiquidConstants.TYPE_FLUID or rests_in_medium(s, i):
+ 			continue
+@@ -222,7 +224,7 @@ static func supported(s: LiquidState, i: int) -> bool:
+ 		return true
+ 	if s.particle(i, LiquidConstants.W_KIND) != LiquidConstants.KIND_GAS and s.fill_all[dest] < LiquidConstants.FLUID_FILL_Q:
+ 		return true
+-	if s.fill_all[dest] < FixedMath.FRAC_ONE:
++	if not _holds(s, dest, i):
+ 		return false
+ 	return s.substance_density[s.dominant[dest]] <= rho_self
+ 
+@@ -251,11 +253,20 @@ static func carried_below(s: LiquidState, i: int) -> bool:
+ 	var below := s.cell_of_particle(i) + s.width
+ 	if below >= s.cell_count or s.obstacle[below] == 1:
+ 		return true
+-	if s.fill_all[below] < FixedMath.FRAC_ONE:
++	if not _holds(s, below, i):
+ 		return false
+ 	return s.substance_density[s.dominant[below]] >= s.substance_density[s.particle(i, LiquidConstants.W_SUBSTANCE)]
+ 
+ 
++static func _holds(s: LiquidState, dest: int, i: int) -> bool:
++	## SPIKE: whether cell dest is full to particle i: a full cell (in
++	## force), or under LiqSpike.fit a cell the particle does not fit into
++	## (fill_all + amount > a cell: the settle stage's own acceptance test).
++	if LiqSpike.fit:
++		return s.fill_all[dest] + s.particle(i, LiquidConstants.W_AMOUNT) > FixedMath.FRAC_ONE
++	return s.fill_all[dest] >= FixedMath.FRAC_ONE
++
++
+ static func rests_in_medium(s: LiquidState, i: int) -> bool:
+ 	## Whether live particle i is at rest in its medium (R24): of its
+ 	## cell's majority substance, or supported by the layer it pushes
+diff --git a/src/liquids/twin/stage_divergence.gd b/src/liquids/twin/stage_divergence.gd
+index d51f23e..25abd61 100644
+--- a/src/liquids/twin/stage_divergence.gd
++++ b/src/liquids/twin/stage_divergence.gd
+@@ -73,9 +73,11 @@ static func correction(s: LiquidState, c: int, stiffness: int) -> int:
+ 	## cell under it. Both products are of non-negative words and the
+ 	## shifts floors (B5).
+ 	var excess := s.fill_all[c] - FixedMath.FRAC_ONE
+-	if excess > 0:
++	if LiqSpike.corr == 0:
++		return 0
++	if excess > 0 and LiqSpike.corr != 3:
+ 		return -((excess * stiffness) >> FixedMath.FRAC_SHIFT)
+-	if excess < 0 and not at_free_surface(s, c):
++	if excess < 0 and LiqSpike.corr != 2 and not at_free_surface(s, c):
+ 		return ((-excess) * stiffness) >> FixedMath.FRAC_SHIFT
+ 	return 0
+ 
+diff --git a/src/liquids/twin/stage_g2p.gd b/src/liquids/twin/stage_g2p.gd
+index e07fa57..071ad16 100644
+--- a/src/liquids/twin/stage_g2p.gd
++++ b/src/liquids/twin/stage_g2p.gd
+@@ -66,6 +66,14 @@ extends RefCounted
+ ## LiquidState.set_particle (B1), inside a word by the cap in any case.
+ 
+ const HALF := FixedMath.POS_ONE / 2
++## SPIKE 2: probe counters over the slow particles of the last run: how many, the largest push they took per axis,
++## how many the push rule kept moving (and who, when dbg_log).
++static var dbg_slow := 0
++static var dbg_push_x := 0
++static var dbg_push_y := 0
++static var dbg_kept := 0
++static var dbg_log := false
++static var dbg_lines := PackedStringArray()
+ ## The PIC share of the blend, FLIP_DEN - FLIP_NUM = 1 of 20.
+ const PIC_NUM := LiquidConstants.FLIP_DEN - LiquidConstants.FLIP_NUM
+ 
+@@ -75,20 +83,43 @@ static func run(s: LiquidState) -> void:
+ 	## carried particle in an AIR cell.
+ 	var w := s.width
+ 	var h := s.height
++	dbg_slow = 0
++	dbg_push_x = 0
++	dbg_push_y = 0
++	dbg_kept = 0
++	dbg_lines.clear()
+ 	for i in range(s.live):
+ 		if s.particle(i, LiquidConstants.W_AMOUNT) == 0 or not blends(s, i):
+ 			continue
+ 		var px := s.particle(i, LiquidConstants.W_POS_X)
+ 		var py := s.particle(i, LiquidConstants.W_POS_Y)
+-		var vx := _blend(s.particle(i, LiquidConstants.W_VEL_X),
+-			sample(s.u, px, py - HALF, w, h - 1, w + 1),
+-			sample(s.u_old, px, py - HALF, w, h - 1, w + 1))
+-		var vy := _blend(s.particle(i, LiquidConstants.W_VEL_Y),
+-			sample(s.v, px - HALF, py, w - 1, h, w),
+-			sample(s.v_old, px - HALF, py, w - 1, h, w))
+-		if absi(vx) < LiquidConstants.REST_SPEED_Q and absi(vy) < LiquidConstants.REST_SPEED_Q:
+-			vx = 0
+-			vy = 0
++		var pic_x := sample(s.u, px, py - HALF, w, h - 1, w + 1)
++		var old_x := sample(s.u_old, px, py - HALF, w, h - 1, w + 1)
++		var pic_y := sample(s.v, px - HALF, py, w - 1, h, w)
++		var old_y := sample(s.v_old, px - HALF, py, w - 1, h, w)
++		var vx := _blend(s.particle(i, LiquidConstants.W_VEL_X), pic_x, old_x)
++		var vy := _blend(s.particle(i, LiquidConstants.W_VEL_Y), pic_y, old_y)
++		# SPIKE 2: the rest speed is a switch (D1), and under LiqSpike.push
++		# (D2) a slow particle is zeroed only when the push it took this
++		# substep is under the bound in both axes.
++		if absi(vx) < LiqSpike.rest and absi(vy) < LiqSpike.rest:
++			dbg_slow += 1
++			dbg_push_x = maxi(dbg_push_x, absi(pic_x - old_x))
++			dbg_push_y = maxi(dbg_push_y, absi(pic_y - old_y))
++			var bound := LiqSpike.push
++			if LiqSpike.hyst and (s.particle(i, LiquidConstants.W_VEL_X) != 0 or (not LiqSpike.push_x and s.particle(i, LiquidConstants.W_VEL_Y) != 0)):
++				bound = LiqSpike.push / 2
++			if LiqSpike.push == 0 or (absi(pic_x - old_x) < bound and (LiqSpike.push_x or absi(pic_y - old_y) < bound)):
++				vx = 0
++				vy = 0
++			else:
++				if LiqSpike.push_x:
++					vy = 0
++				dbg_kept += 1
++				if dbg_log:
++					dbg_lines.append("p%d (%d,%d) push(%d,%d) v(%d,%d)" % [i, px >> 16, py >> 16, pic_x - old_x, pic_y - old_y, vx, vy])
++		if dbg_log and (absi(vx) >= LiqSpike.rest or absi(vy) >= LiqSpike.rest):
++			dbg_lines.append("FAST p%d (%d,%d)+(%d,%d)/16 push(%d,%d) v(%d,%d)" % [i, px >> 16, py >> 16, (px & 65535) >> 12, (py & 65535) >> 12, pic_x - old_x, pic_y - old_y, vx, vy])
+ 		s.set_particle(i, LiquidConstants.W_VEL_X, clampi(vx, -LiquidConstants.VEL_CAP_Q, LiquidConstants.VEL_CAP_Q))
+ 		s.set_particle(i, LiquidConstants.W_VEL_Y, clampi(vy, -LiquidConstants.VEL_CAP_Q, LiquidConstants.VEL_CAP_Q))
+ 
+diff --git a/src/liquids/twin/stage_gradient.gd b/src/liquids/twin/stage_gradient.gd
+index 8b16972..f6f812f 100644
+--- a/src/liquids/twin/stage_gradient.gd
++++ b/src/liquids/twin/stage_gradient.gd
+@@ -77,6 +77,11 @@ static func _loss(s: LiquidState, tx: int, ty: int, hx: int, hy: int) -> int:
+ 	var here := hy * s.width + hx
+ 	var there_fluid := s.type[there] == LiquidConstants.TYPE_FLUID
+ 	var here_fluid := s.type[here] == LiquidConstants.TYPE_FLUID
++	if ty == hy and LiqWallZero.band_closed(s, tx, ty):
++		return 0
++	if ty == hy and there_fluid != here_fluid:
++		if (not there_fluid and LiqWallZero.lat_closed(s, tx, ty)) or (not here_fluid and LiqWallZero.lat_closed(s, hx, hy)):
++			return 0
+ 	var p_there := s.p[there] if there_fluid else 0
+ 	var p_here := s.p[here] if here_fluid else 0
+ 	var weight := s.inv_rho[here]
+@@ -84,4 +89,6 @@ static func _loss(s: LiquidState, tx: int, ty: int, hx: int, hy: int) -> int:
+ 		weight = (s.inv_rho[there] + s.inv_rho[here]) / 2
+ 	elif there_fluid:
+ 		weight = s.inv_rho[there]
+-	return LiquidMath.div_oriented_i64((p_here - p_there) * weight, SCALE)
++	elif LiqSpike.k15 and here_fluid and tx == hx and s.type[there] == LiquidConstants.TYPE_AIR:
++		weight = LiqJacobi.air_weight(s, here)
++	return LiquidMath.div_oriented_i64((p_here - p_there) * weight, SCALE * LiqSpike.pscale)
+diff --git a/src/liquids/twin/stage_jacobi.gd b/src/liquids/twin/stage_jacobi.gd
+index b8c3a97..711db00 100644
+--- a/src/liquids/twin/stage_jacobi.gd
++++ b/src/liquids/twin/stage_jacobi.gd
+@@ -59,6 +59,9 @@ extends RefCounted
+ ## compared, never shifted, so no signed value is shifted or floored.
+ 
+ const SCALE := 1 << LiquidConstants.INV_RHO_SHIFT
++## SPIKE 2: the cells whose pressure the last run changed (the trace's).
++static var dbg_on := false
++static var dbg_cells := PackedStringArray()
+ const DX: Array[int] = [-1, 1, 0, 0]
+ const DY: Array[int] = [0, 0, -1, 1]
+ 
+@@ -66,6 +69,7 @@ const DY: Array[int] = [0, 0, -1, 1]
+ static func run(s: LiquidState, iterations: int) -> void:
+ 	## iterations sweeps from p, alternating the two buffers; p holds the
+ 	## result.
++	var before := s.p.duplicate() if dbg_on else PackedInt32Array()
+ 	var src := s.p
+ 	var dst := s.p_next
+ 	for _k in range(iterations):
+@@ -76,6 +80,11 @@ static func run(s: LiquidState, iterations: int) -> void:
+ 	if iterations % 2 == 1:
+ 		for c in range(s.cell_count):
+ 			s.p[c] = s.p_next[c]
++	if dbg_on:
++		dbg_cells.clear()
++		for c in range(s.cell_count):
++			if before[c] != s.p[c]:
++				dbg_cells.append("(%d,%d) %d>%d" % [c % s.width, c / s.width, before[c], s.p[c]])
+ 
+ 
+ static func terms(s: LiquidState, src: PackedInt32Array, x: int, y: int) -> PackedInt64Array:
+@@ -93,17 +102,46 @@ static func terms(s: LiquidState, src: PackedInt32Array, x: int, y: int) -> Pack
+ 		var t := LiqWallZero.side_type(s, nx, ny)
+ 		if t == LiquidConstants.TYPE_WALL:
+ 			continue
++		if ny == y and LiqWallZero.band_closed(s, mini(x, nx), y):
++			continue
+ 		if t == LiquidConstants.TYPE_FLUID:
+ 			var n := ny * s.width + nx
+ 			var w := (inv_c + s.inv_rho[n]) / 2
+ 			wsum += w
+ 			wp += w * src[n]
++		elif LiqSpike.k15 and DY[k] == -1 and ny >= 0:
++			wsum += air_weight(s, c)
+ 		else:
++			if ny == y and LiqWallZero.lat_closed(s, nx, ny):
++				continue
+ 			wsum += inv_c
+ 		count += 1
+ 	return PackedInt64Array([count, wsum, wp])
+ 
+ 
++static func air_theta(s: LiquidState, c: int) -> int:
++	## SPIKE 2 (16b's K15 by hand): the height, in FRAC_ONE of a cell, that
++	## the liquid of FLUID cell c's column reaches above c's centre when the
++	## cell above is AIR: fill_all[c] less half a cell plus the fill of the
++	## cell above, held between FRAC_ONE / k15_floor and a cell.
++	var theta := s.fill_all[c] - FixedMath.FRAC_ONE / 2 + s.fill_all[c - s.width]
++	return clampi(theta, FixedMath.FRAC_ONE / LiqSpike.k15_floor, FixedMath.FRAC_ONE)
++
++
++static func air_weight(s: LiquidState, c: int) -> int:
++	## The weight of FLUID cell c's face to the AIR cell above it, inv_rho[c]
++	## over theta (a cell: the weight in force, inv_rho[c]).
++	if LiqSpike.k15_mass:
++		# The mass form: the liquid above c's centre plane, in density_q cells:
++		# c's own above its centre (mass[c] - rho[c] / 2) plus the mass of the
++		# AIR cell above, each at its own weight; held at rho[c] / k15_floor or
++		# more. The weight is 2^36 over it (inv_rho[c] is 2^36 / rho[c]).
++		var m := s.mass[c] - s.rho[c] / 2 + s.mass[c - s.width]
++		m = maxi(m, maxi(1, s.rho[c] / LiqSpike.k15_floor))
++		return (FixedMath.FRAC_ONE << LiquidConstants.INV_RHO_SHIFT) / m
++	return (s.inv_rho[c] * FixedMath.FRAC_ONE) / air_theta(s, c)
++
++
+ static func _sweep(s: LiquidState, src: PackedInt32Array, dst: PackedInt32Array) -> void:
+ 	## One sweep: every cell of dst written from src by the rule above; a
+ 	## write that differs from the current value sets the changed flag.
+@@ -116,7 +154,7 @@ static func _sweep(s: LiquidState, src: PackedInt32Array, dst: PackedInt32Array)
+ 				var t := terms(s, src, x, y)
+ 				var wsum := t[1]
+ 				if wsum != 0:
+-					var p_new := LiquidMath.div_oriented_i64(t[2] - s.div[c] * SCALE, wsum)
++					var p_new := LiquidMath.div_oriented_i64(t[2] - s.div[c] * SCALE * LiqSpike.pscale, wsum)
+ 					var delta := p_new - cur
+ 					if delta >= -LiquidConstants.P_SETTLE_Q and delta <= LiquidConstants.P_SETTLE_Q:
+ 						out = cur
+diff --git a/src/liquids/twin/stage_mass.gd b/src/liquids/twin/stage_mass.gd
+index c6e5765..eb4b4a7 100644
+--- a/src/liquids/twin/stage_mass.gd
++++ b/src/liquids/twin/stage_mass.gd
+@@ -41,7 +41,9 @@ static func run(s: LiquidState) -> void:
+ 		if amount == 0:
+ 			continue
+ 		var c := s.cell_of_particle(i)
+-		var sub := s.dominant[c] if LiqBuoyancy.rests_in_medium(s, i) else s.particle(i, LiquidConstants.W_SUBSTANCE)
++		# SPIKE (LiqSpike.own): every particle weighs as itself (R24's
++		# medium weight was the partner of stage 13b's push, which is off).
++		var sub := s.dominant[c] if (not LiqSpike.own and LiqBuoyancy.rests_in_medium(s, i)) else s.particle(i, LiquidConstants.W_SUBSTANCE)
+ 		var mass := LiquidMath.mul64(amount, s.substance_density[sub])
+ 		var m := LiquidMath.add64(s.cell_mass_hi[c], s.cell_mass_lo[c], mass[0], mass[1])
+ 		s.cell_mass_hi[c] = m[0]
+diff --git a/src/liquids/twin/stage_settle.gd b/src/liquids/twin/stage_settle.gd
+new file mode 100644
+index 0000000..25426a2
+--- /dev/null
++++ b/src/liquids/twin/stage_settle.gd
+@@ -0,0 +1,965 @@
++class_name LiqSettle
++extends RefCounted
++## THROWAWAY (spike 1, 2026-11-22): the settle stage. Whole particles move
++## between neighbouring cells by discrete descent of one potential, on
++## disjoint pairs of cells, so the result cannot depend on the order the
++## pairs are processed in.
++##
++## Phases: 0 horizontal pairs (x even, x + 1), 1 horizontal (x odd, x + 1),
++## 2 vertical (y even, y + 1), 3 vertical (y odd, y + 1). A pair with an
++## obstacle cell is skipped. The per-cell lists are rebuilt before every
++## phase (LiqCellLists.run).
++##
++## SPIKE 3 (2026-11-23): the potential on exact fills, and shares.
++##
++## Potential of a pair. Per cell, its particles' amounts summed per density
++## class (the substance's density_q >> RHO_SHIFT; gas and sediment as
++## liquids), exact (FRAC_ONE a cell), stacked densest first, class k from
++## b_k to b_k + s_k, hh the cell's height over the pair's lower cell (0, or
++## FRAC_ONE for the upper cell of a vertical pair):
++##   grav2 = sum_k rho_k * s_k * (2 * hh + 2 * b_k + s_k)
++## (twice the gravity potential, g left out), and
++##   comp = e^2 + e * weight, e = max(0, fill - FRAC_ONE),
++## weight PV_W * max(0, p) under LiqSpike.pv. The pair's potential is
++## (comp_a + comp_b, grav2_a + grav2_b), compared lexicographically. grav2
++## is never formed: a candidate is a chain of transfers of one class's
++## amount across the face, and the change each makes is exact and small
++## (_dg: x * (D + rho_k * x), _slope gives D).
++##
++## Candidates, in this order, ties to the first: moves a -> b, moves b -> a,
++## swaps, exchanges (LiqSpike.xch), shares (LiqSpike.share), exchange shares
++## (LiqSpike.share_x). Up to LiqSpike.cap a pair a pass, each the candidate
++## of the lowest potential strictly under the current one. A moved particle
++## lands at its mirror across the shared face; a share moves no particle.
++## The share, the exchange share, the dead band, the pace, the remainder
++## rule and the gates (still, quiet, gas) are described where they are
++## built in _pair, and in W/spike-3/report.md.
++
++## SPIKE 3: fills are exact (FRAC_ONE a cell; spikes 1 and 2 floored them by
++## 2^8). PV_W and DEPTH_W keep the weights' old ratio to e^2 (e is 2^8 finer).
++const ONE := FixedMath.FRAC_ONE
++const RHO_SHIFT := 6
++const PV_W := 1 << 8
++const DEPTH_W := 1 << 28
++const LIMIT := 1 << 62
++## The words a share carries in proportion to the amount.
++const SHARE_WORDS: Array[int] = [LiquidConstants.W_ENERGY, LiquidConstants.W_SOLUTE_AMT_A, LiquidConstants.W_SOLUTE_AMT_B]
++
++## Counters for the probes (reset by them).
++static var moves_h := 0
++static var moves_v := 0
++static var swaps := 0
++static var capped := 0
++static var books_bad := 0
++static var runs := 0
++static var top_grav := 0
++static var moves_far := 0
++static var _far := 0
++static var _pa := 0
++static var _pb := 0
++static var _nograv := false
++static var waits := 0
++## SPIKE 3: shares taken in horizontal and vertical pairs, the amount they
++## moved, givers left dead, evaluations that reached 2^62, the largest
++## compression term met (top_grav: the largest change of grav2 evaluated).
++static var shares_h := 0
++static var shares_v := 0
++static var share_q := 0
++static var share_dead := 0
++static var shares_x := 0
++static var overflow := 0
++static var top_comp := 0
++static var _dens: Array[int] = []
++static var _sa: Array[int] = []
++static var _sb: Array[int] = []
++static var _n := 0
++static var _ha := 0
++static var _wa := 0
++static var _wb := 0
++static var _share_only := false
++const CREDIT_ONE := 1 << 16
++## The trace (spike_trace.gd): events as [text], when log_on.
++static var log_on := false
++static var log := PackedStringArray()
++
++
++static func cell_name(s: LiquidState, c: int) -> String:
++	return "(%d,%d)" % [c % s.width, c / s.width]
++
++
++static func note(s: LiquidState, what: String, i: int, from: int, to: int) -> void:
++	log.append("%s p%d sub%d amt%d %s>%s v(%d,%d)" % [what, i, s.particle(i, LiquidConstants.W_SUBSTANCE),
++		s.particle(i, LiquidConstants.W_AMOUNT), cell_name(s, from), cell_name(s, to),
++		s.particle(i, LiquidConstants.W_VEL_X), s.particle(i, LiquidConstants.W_VEL_Y)])
++
++
++static func run(s: LiquidState, substep_counter: int) -> void:
++	var before := _books(s)
++	if LiqSpike.rot:
++		LiqCellLists.run(s)
++		_phase(s, substep_counter % 4)
++	else:
++		for ph in range(4):
++			LiqCellLists.run(s)
++			_phase(s, ph)
++		# LiqSpike.stride: the far pairs. For each stride d = 2, 4, ... up to
++		# LiqSpike.stride, two phases of horizontal pairs (x, x + d) in one
++		# row: x with (x / d) even, then odd, so every cell is in at most one
++		# pair; a pair is skipped unless every cell from x to x + d is open
++		# (the mask alone is read between the two). The same potential and
++		# candidates; a moved particle keeps its place inside its cell, d
++		# cells over; at most LiqSpike.stride_cap moves a pair a pass.
++		var d := 2
++		while d <= LiqSpike.stride:
++			for parity in range(2):
++				LiqCellLists.run(s)
++				_far_phase(s, d, parity)
++			d *= 2
++	# SPIKE 3 (LiqSpike.share_sweeps): more sweeps of the share alone over the
++	# horizontal phases (and the vertical ones under share 2). A share moves no
++	# particle, so the lists stand.
++	if LiqSpike.share > 0 and LiqSpike.share_sweeps > 0 and not LiqSpike.rot:
++		_share_only = true
++		LiqCellLists.run(s)
++		for _k in range(LiqSpike.share_sweeps):
++			for ph in range(4 if LiqSpike.share >= 2 else 2):
++				_phase(s, ph)
++		_share_only = false
++	var after := _books(s)
++	if before != after:
++		books_bad += 1
++	runs += 1
++
++
++static func _books(s: LiquidState) -> PackedInt64Array:
++	## Per substance: the amount, the energy, and the amount held as a solute
++	## (both solute slots), over every particle.
++	var sums := PackedInt64Array()
++	sums.resize(3 * s.sub_cap)
++	for i in range(s.live):
++		var o := i * LiquidConstants.PARTICLE_WORDS
++		var sub := s.particles[o + LiquidConstants.W_SUBSTANCE]
++		sums[sub] += s.particles[o + LiquidConstants.W_AMOUNT]
++		sums[s.sub_cap + sub] += s.particles[o + LiquidConstants.W_ENERGY]
++		sums[2 * s.sub_cap + s.particles[o + LiquidConstants.W_SOLUTE_A]] += s.particles[o + LiquidConstants.W_SOLUTE_AMT_A]
++		sums[2 * s.sub_cap + s.particles[o + LiquidConstants.W_SOLUTE_B]] += s.particles[o + LiquidConstants.W_SOLUTE_AMT_B]
++	return sums
++
++
++static func _phase(s: LiquidState, ph: int) -> void:
++	var w := s.width
++	var h := s.height
++	var parity := ph & 1
++	var cs := s.cell_start
++	# LiqSpike.reverse walks the pairs of a phase in the opposite order: the
++	# order-free check (the state hash must not change).
++	var rev := LiqSpike.reverse
++	if ph < 2:
++		for yy in range(h):
++			var y := h - 1 - yy if rev else yy
++			var xs := range(parity, w - 1, 2)
++			if rev:
++				xs.reverse()
++			for x: int in xs:
++				var a := y * w + x
++				if cs[a + 2] == cs[a]:
++					continue
++				if s.obstacle[a] == 1 or s.obstacle[a + 1] == 1:
++					continue
++				_pair(s, a, a + 1, true)
++	else:
++		var ys := range(parity, h - 1, 2)
++		if rev:
++			ys.reverse()
++		for y: int in ys:
++			for xx in range(w):
++				var x := w - 1 - xx if rev else xx
++				var a := y * w + x
++				var b := a + w
++				if cs[a + 1] == cs[a] and cs[b + 1] == cs[b]:
++					continue
++				if s.obstacle[a] == 1 or s.obstacle[b] == 1:
++					continue
++				_pair(s, a, b, false)
++
++
++static func _far_phase(s: LiquidState, d: int, parity: int) -> void:
++	var w := s.width
++	var cs := s.cell_start
++	for yy in range(s.height):
++		var y := s.height - 1 - yy if LiqSpike.reverse else yy
++		for xx in range(0, w - d):
++			var x := w - d - 1 - xx if LiqSpike.reverse else xx
++			if (x / d) % 2 != parity:
++				continue
++			var a := y * w + x
++			var b := a + d
++			if cs[a + 1] == cs[a] and cs[b + 1] == cs[b]:
++				continue
++			var open := true
++			for k in range(d + 1):
++				if s.obstacle[a + k] == 1:
++					open = false
++					break
++			# SPIKE 2 (arm A, connected): the row below is FLUID from x to x + d,
++			# or (conn 2) the row itself is FLUID strictly between the two.
++			if open and LiqSpike.conn > 0:
++				var below_ok := y + 1 < s.height
++				var own_ok := LiqSpike.conn == 2
++				for k in range(d + 1):
++					if below_ok and s.type[a + k + w] != LiquidConstants.TYPE_FLUID:
++						below_ok = false
++					if own_ok and k > 0 and k < d and s.type[a + k] != LiquidConstants.TYPE_FLUID:
++						own_ok = false
++				open = below_ok or own_ok
++			if open:
++				_pair(s, a, b, true, d)
++
++
++static func _in_flight(s: LiquidState, i: int, c: int) -> bool:
++	## Stage 14's own test of free flight, on this substep's stage 3 fields
++	## and the particle's cell as it is now.
++	if s.type[c] != LiquidConstants.TYPE_AIR or LiqBuoyancy.carried_below(s, i):
++		return false
++	# First form (explored, e1/e2): every such particle. Kept form: only over
++	# a cell that is not FLUID, so a film particle over a pool cell with room
++	# is seated by the stage and not dropped in free fall.
++	var below := c + s.width
++	return LiqSpike.noflight_all or below >= s.cell_count or s.type[below] != LiquidConstants.TYPE_FLUID
++
++
++static func _pair(s: LiquidState, a: int, b: int, horizontal: bool, far: int = 0) -> void:
++	## SPIKE 3: the pair's descent on exact fills. The potential is not formed
++	## as an absolute value: the compression term is (comp below), the gravity
++	## term enters as the change a candidate makes (_td), a candidate being a
++	## chain of transfers of one class's amount across the face.
++	var w := s.width
++	var pw := LiquidConstants.PARTICLE_WORDS
++	var parts := s.particles
++	# The two lists (live particles), each particle's class, amount, merge key.
++	var la: Array[int] = []
++	var lb: Array[int] = []
++	var dens: Array[int] = []
++	var cls := {}
++	var amt := {}
++	var fly := {}
++	var gok := {}
++	var key := {}
++	var still := LiqSpike.still
++	var loud := false
++	for side in range(2):
++		var c := a if side == 0 else b
++		for q in range(s.cell_start[c], s.cell_start[c + 1]):
++			var i := s.cell_particles[q]
++			var o := i * pw
++			var am := parts[o + LiquidConstants.W_AMOUNT]
++			if am == 0:
++				continue
++			var d := s.substance_density[parts[o + LiquidConstants.W_SUBSTANCE]] >> RHO_SHIFT
++			if not dens.has(d):
++				dens.append(d)
++			cls[i] = d
++			amt[i] = am
++			fly[i] = (LiqSpike.noflight and _in_flight(s, i, c)) or (LiqSpike.gas_never and parts[o + LiquidConstants.W_KIND] == LiquidConstants.KIND_GAS)
++			if LiqSpike.quiet > 0 and (absi(parts[o + LiquidConstants.W_VEL_X]) >= LiqSpike.quiet or absi(parts[o + LiquidConstants.W_VEL_Y]) >= LiqSpike.quiet):
++				loud = true
++			# gok: whether the particle may take part in a candidate that does not
++			# lower the compression term (a "gravity candidate"): LiqSpike.still, a
++			# particle at or above that speed on either axis may not; LiqSpike.gas_out,
++			# a gas particle may not.
++			var ok := true
++			if still > 0 and (absi(parts[o + LiquidConstants.W_VEL_X]) >= still or absi(parts[o + LiquidConstants.W_VEL_Y]) >= still):
++				ok = false
++			if LiqSpike.gas_out and parts[o + LiquidConstants.W_KIND] == LiquidConstants.KIND_GAS:
++				ok = false
++			gok[i] = ok
++			key[i] = parts[o + LiquidConstants.W_SUBSTANCE] + 4096 * (parts[o + LiquidConstants.W_KIND]
++				+ 4 * (parts[o + LiquidConstants.W_SOLUTE_A] + 4096 * parts[o + LiquidConstants.W_SOLUTE_B]))
++			if side == 0:
++				la.append(i)
++			else:
++				lb.append(i)
++	if la.is_empty() and lb.is_empty():
++		return
++	if loud:
++		# LiqSpike.quiet: a fast particle in the pair, so no gravity candidate.
++		for i: int in la:
++			gok[i] = false
++		for i: int in lb:
++			gok[i] = false
++	dens.sort()
++	dens.reverse()
++	var n := dens.size()
++	_dens = dens
++	_n = n
++	_sa.resize(n)
++	_sb.resize(n)
++	_sa.fill(0)
++	_sb.fill(0)
++	var sa := _sa
++	var sb := _sb
++	var fa := 0
++	var fb := 0
++	for i: int in la:
++		cls[i] = dens.find(cls[i])
++		sa[cls[i]] += amt[i]
++		fa += amt[i]
++	for i: int in lb:
++		cls[i] = dens.find(cls[i])
++		sb[cls[i]] += amt[i]
++		fb += amt[i]
++	var ya := a / w
++	var yb := b / w
++	# Heights relative to the pair's lower cell: in a vertical pair a is the
++	# upper cell, one cell above b; in a horizontal pair both are level.
++	_ha = 0 if horizontal else ONE
++	var done := 0
++	var pass_cap := LiqSpike.cap if far == 0 else LiqSpike.stride_cap
++	_far = far
++	_pa = maxi(0, s.p[a]) / LiqSpike.pscale
++	_pb = maxi(0, s.p[b]) / LiqSpike.pscale
++	_wa = 0
++	_wb = 0
++	if LiqSpike.pv:
++		_wa = _pa * PV_W
++		_wb = _pb * PV_W
++	elif LiqSpike.depth:
++		_wa = DEPTH_W * (ya + 1)
++		_wb = DEPTH_W * (yb + 1)
++	_nograv = horizontal and not LiqSpike.hgrav
++	var do_share := LiqSpike.share > 0 and far == 0 and (horizontal or LiqSpike.share >= 2)
++	# The keys a paced share has passed in this pair this phase: a key whose
++	# pace is under the whole optimum shares once a pair a phase (else the
++	# pass loop would take the fraction again and again, to the optimum).
++	var paced := {}
++	var cap_q := LiqSpike.share_cap
++	while done < pass_cap:
++		var c0 := _comp(fa, fb)
++		var best_c := c0
++		var best_g := 0
++		var kind := 0
++		var pick_i := -1
++		var pick_j := -1
++		var pick_dir := 0
++		var pick_k := -1
++		var pick_m := 0
++		if not _share_only:
++			# Moves a -> b.
++			var seen := {}
++			for i: int in la:
++				if fly[i]:
++					continue
++				var k: int = cls[i]
++				var am: int = amt[i]
++				var sk: int = (k << 22) | (am << 1) | (1 if gok[i] else 0)
++				if seen.has(sk):
++					continue
++				seen[sk] = true
++				var cc := _comp(fa - am, fb + am)
++				if cc > best_c or (cc >= c0 and not gok[i]):
++					continue
++				var gg := _td(k, am)
++				if cc < best_c or gg < best_g:
++					best_c = cc
++					best_g = gg
++					kind = 1
++					pick_i = i
++			# Moves b -> a.
++			seen = {}
++			for j: int in lb:
++				if fly[j]:
++					continue
++				var k: int = cls[j]
++				var am: int = amt[j]
++				var sk: int = (k << 22) | (am << 1) | (1 if gok[j] else 0)
++				if seen.has(sk):
++					continue
++				seen[sk] = true
++				var cc := _comp(fa + am, fb - am)
++				if cc > best_c or (cc >= c0 and not gok[j]):
++					continue
++				var gg := _td(k, -am)
++				if cc < best_c or gg < best_g:
++					best_c = cc
++					best_g = gg
++					kind = 2
++					pick_i = j
++			# Swaps. With shares on, a swap inside one class is left out (it is a
++			# transfer of the two amounts' difference, which the share finds exactly).
++			var seen_a := {}
++			for i: int in la:
++				if fly[i]:
++					continue
++				var ki: int = cls[i]
++				var ai: int = amt[i]
++				var key_a: int = (ki << 22) | (ai << 1) | (1 if gok[i] else 0)
++				if seen_a.has(key_a):
++					continue
++				seen_a[key_a] = true
++				var seen_b := {}
++				for j: int in lb:
++					if fly[j]:
++						continue
++					var kj: int = cls[j]
++					var aj: int = amt[j]
++					if ki == kj and (ai == aj or LiqSpike.share > 0):
++						continue
++					var key_b: int = (kj << 22) | (aj << 1) | (1 if gok[j] else 0)
++					if seen_b.has(key_b):
++						continue
++					seen_b[key_b] = true
++					var cc := _comp(fa - ai + aj, fb + ai - aj)
++					if cc > best_c or (cc >= c0 and not (gok[i] and gok[j])):
++						continue
++					var gg := _td(ki, ai)
++					sa[ki] -= ai
++					sb[ki] += ai
++					gg += _td(kj, -aj)
++					sa[ki] += ai
++					sb[ki] -= ai
++					if cc < best_c or gg < best_g:
++						best_c = cc
++						best_g = gg
++						kind = 3
++						pick_i = i
++						pick_j = j
++			# Exchanges (LiqSpike.xch): one particle of one cell for the first m
++			# particles, in list order, of one other density class of the other
++			# cell, m the least count whose amounts reach the particle's (and the
++			# count one under it when that sum passes it; every one when all of
++			# them fall short). A gravity candidate: every particle in it is gok.
++			if LiqSpike.xch and n > 1:
++				for dir in range(2):
++					var src := la if dir == 0 else lb
++					var grp := lb if dir == 0 else la
++					var sgn := 1 if dir == 0 else -1
++					var seen_x := {}
++					for i: int in src:
++						if fly[i] or not gok[i]:
++							continue
++						var ki: int = cls[i]
++						var ai: int = amt[i]
++						var key_x: int = (ki << 22) | (ai << 1)
++						if seen_x.has(key_x):
++							continue
++						seen_x[key_x] = true
++						for kc in range(n):
++							if kc == ki:
++								continue
++							var cum := 0
++							var m := 0
++							var tries: Array[int] = []
++							var cums: Array[int] = []
++							for j: int in grp:
++								if fly[j] or not gok[j] or cls[j] != kc:
++									continue
++								var prev := cum
++								cum += amt[j]
++								m += 1
++								if cum >= ai:
++									if cum > ai and m > 1:
++										tries.append(m - 1)
++										cums.append(prev)
++									tries.append(m)
++									cums.append(cum)
++									break
++							if tries.is_empty() and m > 0:
++								tries.append(m)
++								cums.append(cum)
++							for q in range(tries.size()):
++								var cq := cums[q]
++								var cc := _comp(fa - sgn * (ai - cq), fb + sgn * (ai - cq))
++								if cc > best_c:
++									continue
++								var gg := _td(ki, sgn * ai)
++								sa[ki] -= sgn * ai
++								sb[ki] += sgn * ai
++								gg += _td(kc, -sgn * cq)
++								sa[ki] += sgn * ai
++								sb[ki] -= sgn * ai
++								if cc < best_c or gg < best_g:
++									best_c = cc
++									best_g = gg
++									kind = 4
++									pick_i = i
++									pick_dir = dir
++									pick_k = kc
++									pick_m = tries[q]
++		# Shares (SPIKE 3): for each merge key held on both sides, one transfer of
++		# amount between the giver cell's largest particle of the key and the
++		# receiver cell's smallest one under the ceiling (ties: first in list order).
++		var sh_g := -1
++		var sh_r := -1
++		var sh_t := 0
++		var sh_paced := false
++		if do_share:
++			var seen_k := {}
++			for i: int in la:
++				var kk: int = key[i]
++				if seen_k.has(kk) or paced.has(kk):
++					continue
++				seen_k[kk] = true
++				var ga := -1
++				var ra := -1
++				var gb := -1
++				var rb := -1
++				# The least amount among the key's particles a whole move could take
++				# (not in flight, gok), each side (LiqSpike.share_rem).
++				var ma := ONE + 1
++				var mb := ONE + 1
++				for x: int in la:
++					if key[x] != kk or fly[x]:
++						continue
++					if ga < 0 or amt[x] > amt[ga]:
++						ga = x
++					if amt[x] < cap_q and (ra < 0 or amt[x] < amt[ra]):
++						ra = x
++					if gok[x] and amt[x] < ma:
++						ma = amt[x]
++				if ga < 0:
++					continue
++				for x: int in lb:
++					if key[x] != kk or fly[x]:
++						continue
++					if gb < 0 or amt[x] > amt[gb]:
++						gb = x
++					if amt[x] < cap_q and (rb < 0 or amt[x] < amt[rb]):
++						rb = x
++					if gok[x] and amt[x] < mb:
++						mb = amt[x]
++				if gb < 0:
++					continue
++				var t_hi := 0
++				if rb >= 0:
++					t_hi = mini(amt[ga], cap_q - amt[rb])
++				var t_lo := 0
++				if ra >= 0:
++					t_lo = -mini(amt[gb], cap_q - amt[ra])
++				if t_hi == 0 and t_lo == 0:
++					continue
++				var k: int = cls[i]
++				var t := _share_opt(k, fa, fb)
++				if LiqSpike.share_rem and ((t > 0 and t >= ma) or (t < 0 and -t >= mb)):
++					continue
++				t = clampi(t, t_lo, t_hi)
++				# The dead band (LiqSpike.share_min): an optimum under it is no share,
++				# whatever the pace, so every liquid has the same rest states.
++				if absi(t) < LiqSpike.share_min:
++					continue
++				var is_paced := false
++				if LiqSpike.share_visc > 0:
++					# The pace: at most share_visc / viscosity_q of the optimum a phase
++					# (the giver's viscosity; the two share one key), floored, never
++					# under one quantum.
++					var vq := maxi(1, s.substance_viscosity[parts[i * pw + LiquidConstants.W_SUBSTANCE]])
++					if vq > LiqSpike.share_visc:
++						var mag := maxi(1, absi(t) * LiqSpike.share_visc / vq)
++						t = mag if t > 0 else -mag
++						is_paced = true
++				var g := ga if t > 0 else gb
++				var r := rb if t > 0 else ra
++				var cc := _comp(fa - t, fb + t)
++				var gg := _td(k, t)
++				# The dust rule (LiqSpike.share_dust): a giver that would be left with
++				# less than the share itself and less than share_dust gives its whole
++				# amount instead, when the receiver takes it and that too lowers the
++				# pair's potential strictly; it is then dead.
++				var left: int = amt[g] - absi(t)
++				if LiqSpike.share_dust > 0 and left > 0 and left < absi(t) and left < LiqSpike.share_dust and amt[g] <= (t_hi if t > 0 else -t_lo):
++					var tf: int = amt[g] if t > 0 else -amt[g]
++					var cf := _comp(fa - tf, fb + tf)
++					var gf := _td(k, tf)
++					if cf < c0 or (cf == c0 and gf < 0):
++						t = tf
++						cc = cf
++						gg = gf
++				if cc > best_c or (cc >= c0 and not (gok[g] and gok[r])):
++					continue
++				if cc < best_c or gg < best_g:
++					best_c = cc
++					best_g = gg
++					kind = 5
++					sh_g = g
++					sh_r = r
++					sh_t = t
++					sh_paced = is_paced
++		# Exchange shares (SPIKE 3, LiqSpike.share_x): for two merge keys of
++		# different classes held on both sides, t of the one passes a -> b and t
++		# of the other b -> a (the fills stand, so the compression term does):
++		# giver the cell's largest particle of the key, receiver its smallest,
++		# all four gok. The change of grav2 is g * t + h * t^2 exactly, g and h
++		# from its values at t = 1 and t = 2; the share is t = -g / (2 * h)
++		# (truncated; every t when h is 0), at most what the two givers hold and
++		# the receivers take, paced by the more viscous of the two.
++		var x_g1 := -1
++		var x_r1 := -1
++		var x_g2 := -1
++		var x_r2 := -1
++		var x_t := 0
++		var x_paced := false
++		if do_share and LiqSpike.share_x and n > 1 and not _nograv:
++			var ka := {}
++			var kb := {}
++			for side in range(2):
++				var lst := la if side == 0 else lb
++				var kd := ka if side == 0 else kb
++				for x: int in lst:
++					if fly[x] or not gok[x]:
++						continue
++					var kk: int = key[x]
++					if not kd.has(kk):
++						kd[kk] = [x, x]
++					else:
++						var gr: Array = kd[kk]
++						if amt[x] > amt[gr[0]]:
++							gr[0] = x
++						if amt[x] < amt[gr[1]]:
++							gr[1] = x
++			for k1: int in ka:
++				if not kb.has(k1) or paced.has(k1):
++					continue
++				for k2: int in kb:
++					if k2 == k1 or not ka.has(k2) or paced.has(k2):
++						continue
++					var g1: int = ka[k1][0]
++					var r1: int = kb[k1][1]
++					var g2: int = kb[k2][0]
++					var r2: int = ka[k2][1]
++					var c1: int = cls[g1]
++					var c2: int = cls[g2]
++					if c1 == c2:
++						continue
++					var tmax := mini(mini(amt[g1], amt[g2]), mini(cap_q - amt[r1], cap_q - amt[r2]))
++					if tmax < maxi(2, LiqSpike.share_min):
++						continue
++					var e1 := _xd(c1, c2, 1)
++					var e2 := _xd(c1, c2, 2)
++					var hq := (e2 - 2 * e1) / 2
++					var gq := e1 - hq
++					if gq >= 0:
++						continue
++					var t := tmax
++					if hq > 0:
++						t = mini(tmax, -gq / (2 * hq))
++					if t < LiqSpike.share_min:
++						continue
++					var x_is_paced := false
++					if LiqSpike.share_visc > 0:
++						var vq := maxi(1, maxi(s.substance_viscosity[parts[g1 * pw + LiquidConstants.W_SUBSTANCE]], s.substance_viscosity[parts[g2 * pw + LiquidConstants.W_SUBSTANCE]]))
++						if vq > LiqSpike.share_visc:
++							t = maxi(1, t * LiqSpike.share_visc / vq)
++							x_is_paced = true
++					var gg := _xd(c1, c2, t)
++					# The dust rule, for either giver.
++					if LiqSpike.share_dust > 0:
++						for gv: int in [g1, g2]:
++							var left: int = amt[gv] - t
++							if left > 0 and left < t and left < LiqSpike.share_dust and amt[gv] <= tmax:
++								var gf := _xd(c1, c2, amt[gv])
++								if gf < 0:
++									t = amt[gv]
++									gg = gf
++					if best_c == c0 and gg < best_g:
++						best_g = gg
++						kind = 6
++						x_g1 = g1
++						x_r1 = r1
++						x_g2 = g2
++						x_r2 = r2
++						x_t = t
++						x_paced = x_is_paced
++		if kind == 0:
++			break
++		if kind == 6:
++			if log_on:
++				log.append("S-xshare p%d>p%d and p%d>p%d %d q %s|%s" % [x_g1, x_r1, x_g2, x_r2, x_t, cell_name(s, a), cell_name(s, b)])
++			_share(s, x_g1, x_r1, x_t)
++			_share(s, x_g2, x_r2, x_t)
++			if x_paced:
++				paced[key[x_g1]] = true
++				paced[key[x_g2]] = true
++			amt[x_g1] -= x_t
++			amt[x_r1] += x_t
++			amt[x_g2] -= x_t
++			amt[x_r2] += x_t
++			sa[cls[x_g1]] -= x_t
++			sb[cls[x_g1]] += x_t
++			sb[cls[x_g2]] -= x_t
++			sa[cls[x_g2]] += x_t
++			if amt[x_g1] == 0:
++				la.erase(x_g1)
++				share_dead += 1
++			if amt[x_g2] == 0:
++				lb.erase(x_g2)
++				share_dead += 1
++			shares_x += 1
++			share_q += 2 * x_t
++			done += 1
++			continue
++		# SPIKE 2 (arm A, viscosity): a far move waits for its mover's credit.
++		if far > 0 and LiqSpike.visc > 0 and not _due(s, pick_i, far):
++			waits += 1
++			break
++		if kind == 5:
++			var d := absi(sh_t)
++			if log_on:
++				log.append("S-share p%d>p%d %d q %s>%s" % [sh_g, sh_r, d, cell_name(s, a if sh_t > 0 else b), cell_name(s, b if sh_t > 0 else a)])
++			_share(s, sh_g, sh_r, d)
++			if sh_paced:
++				paced[key[sh_g]] = true
++			amt[sh_g] -= d
++			amt[sh_r] += d
++			var k: int = cls[sh_g]
++			sa[k] -= sh_t
++			sb[k] += sh_t
++			fa -= sh_t
++			fb += sh_t
++			if amt[sh_g] == 0:
++				if sh_t > 0:
++					la.erase(sh_g)
++				else:
++					lb.erase(sh_g)
++				share_dead += 1
++			if horizontal:
++				shares_h += 1
++			else:
++				shares_v += 1
++			share_q += d
++			done += 1
++			continue
++		if kind == 4:
++			var src := la if pick_dir == 0 else lb
++			var grp := lb if pick_dir == 0 else la
++			var sgn := 1 if pick_dir == 0 else -1
++			var members: Array[int] = []
++			for j: int in grp:
++				if members.size() < pick_m and not fly[j] and gok[j] and cls[j] == pick_k:
++					members.append(j)
++			if log_on:
++				note(s, "S-xch", pick_i, a if pick_dir == 0 else b, b if pick_dir == 0 else a)
++			_mirror(s, pick_i, a, b, horizontal)
++			src.erase(pick_i)
++			grp.append(pick_i)
++			sa[cls[pick_i]] -= sgn * amt[pick_i]
++			sb[cls[pick_i]] += sgn * amt[pick_i]
++			fa -= sgn * amt[pick_i]
++			fb += sgn * amt[pick_i]
++			for j: int in members:
++				if log_on:
++					note(s, "S-xch", j, b if pick_dir == 0 else a, a if pick_dir == 0 else b)
++				_mirror(s, j, a, b, horizontal)
++				grp.erase(j)
++				src.append(j)
++				sa[cls[j]] += sgn * amt[j]
++				sb[cls[j]] -= sgn * amt[j]
++				fa += sgn * amt[j]
++				fb -= sgn * amt[j]
++			swaps += 1
++			done += 1
++			continue
++		if log_on:
++			if kind == 1:
++				note(s, "S-move", pick_i, a, b)
++			elif kind == 2:
++				note(s, "S-move", pick_i, b, a)
++			else:
++				note(s, "S-swap", pick_i, a, b)
++				note(s, "S-swap", pick_j, b, a)
++		if kind == 1:
++			_mirror(s, pick_i, a, b, horizontal)
++			la.erase(pick_i)
++			lb.append(pick_i)
++			sa[cls[pick_i]] -= amt[pick_i]
++			sb[cls[pick_i]] += amt[pick_i]
++			fa -= amt[pick_i]
++			fb += amt[pick_i]
++		elif kind == 2:
++			_mirror(s, pick_i, a, b, horizontal)
++			lb.erase(pick_i)
++			la.append(pick_i)
++			sb[cls[pick_i]] -= amt[pick_i]
++			sa[cls[pick_i]] += amt[pick_i]
++			fa += amt[pick_i]
++			fb -= amt[pick_i]
++		else:
++			_swap(s, pick_i, pick_j, horizontal)
++			la.erase(pick_i)
++			lb.erase(pick_j)
++			la.append(pick_j)
++			lb.append(pick_i)
++			sa[cls[pick_i]] -= amt[pick_i]
++			sb[cls[pick_i]] += amt[pick_i]
++			sb[cls[pick_j]] -= amt[pick_j]
++			sa[cls[pick_j]] += amt[pick_j]
++			fa += amt[pick_j] - amt[pick_i]
++			fb += amt[pick_i] - amt[pick_j]
++			swaps += 1
++		if kind != 3:
++			if horizontal:
++				moves_h += 1
++			else:
++				moves_v += 1
++		done += 1
++	if done == pass_cap:
++		capped += 1
++
++
++static func _comp(fa: int, fb: int) -> int:
++	## The pair's compression term on exact fills (FRAC_ONE a cell):
++	## e^2 + e * weight per cell, e = max(0, fill - FRAC_ONE); the weight is
++	## PV_W times this substep's pressure at the cell (LiqSpike.pv), or
++	## DEPTH_W * (y + 1) (LiqSpike.depth), or 0.
++	var ea := maxi(0, fa - ONE)
++	var eb := maxi(0, fb - ONE)
++	var c := ea * ea + eb * eb + ea * _wa + eb * _wb
++	if c >= LIMIT or c < 0:
++		overflow += 1
++	if c > top_comp:
++		top_comp = c
++	return c
++
++
++static func _slope(sums: Array[int], k: int, hh: int) -> int:
++	## The derivative of a cell's grav2 by class k's amount: with the classes
++	## stacked densest first, b_k the fill under class k and L_k the weight of
++	## the lighter classes above it (sum of rho_j * s_j, j > k),
++	##   D = rho_k * (2 * hh + 2 * b_k + 2 * s_k) + 2 * L_k,
++	## hh the cell's height over the pair's lower cell (0 or FRAC_ONE).
++	var base := 0
++	for j in range(k):
++		base += sums[j]
++	var lighter := 0
++	for j in range(k + 1, _n):
++		lighter += _dens[j] * sums[j]
++	return _dens[k] * (2 * hh + 2 * base + 2 * sums[k]) + 2 * lighter
++
++
++static func _dg(sums: Array[int], k: int, x: int, hh: int) -> int:
++	## The change of a cell's grav2 when class k's amount changes by x:
++	## x * (D + rho_k * x), exactly (grav2 is quadratic in s_k with second
++	## derivative 2 * rho_k).
++	var d := _slope(sums, k, hh) + _dens[k] * x
++	if x != 0 and absi(d) >= LIMIT / absi(x):
++		overflow += 1
++	return x * d
++
++
++static func _td(k: int, t: int) -> int:
++	## The change of the pair's grav2 when t of class k passes from a to b
++	## (t < 0: from b to a), on the class sums as they stand.
++	if _nograv:
++		return 0
++	var g := _dg(_sa, k, -t, _ha) + _dg(_sb, k, t, 0)
++	if absi(g) > top_grav:
++		top_grav = absi(g)
++	return g
++
++
++static func _xd(c1: int, c2: int, t: int) -> int:
++	## The change of the pair's grav2 when t of class c1 passes a -> b and t of
++	## class c2 passes b -> a.
++	var g := _td(c1, t)
++	_sa[c1] -= t
++	_sb[c1] += t
++	g += _td(c2, -t)
++	_sa[c1] += t
++	_sb[c1] -= t
++	return g
++
++
++static func _share_opt(k: int, fa: int, fb: int) -> int:
++	## The share of class k that minimises the pair's potential, signed (a to b
++	## positive), before the particles' own limits. Compression first: with
++	## A = fa - ONE and B = fb - ONE, when A + B <= 0 every t in [A, -B] leaves
++	## no cell over a cell (the term is 0 there); else the term's minimum is at
++	## t_c = (2 * (A - B) + w_a - w_b) / 4 held in [-B, A] (both cells over
++	## between the two ends). Gravity second: grav2's change is
++	## t * (D_b - D_a) + 2 * rho_k * t^2, least at t_g = (D_a - D_b) / (4 * rho_k),
++	## times share_omega / 16 (16: the optimum itself), held in the compression
++	## term's interval. Every division truncates toward 0, toward the giver.
++	var ea := fa - ONE
++	var eb := fb - ONE
++	var lo := ea
++	var hi := -eb
++	if ea + eb > 0:
++		var tc := clampi((2 * (ea - eb) + _wa - _wb) / 4, -eb, ea)
++		lo = tc
++		hi = tc
++	var tg := 0
++	if not _nograv:
++		tg = (_slope(_sa, k, _ha) - _slope(_sb, k, 0)) / (4 * maxi(1, _dens[k]))
++		if LiqSpike.share_omega != 16:
++			tg = tg * LiqSpike.share_omega / 16
++	return clampi(tg, lo, hi)
++
++
++static func _share(s: LiquidState, g: int, r: int, d: int) -> void:
++	## Passes d of particle g's amount to particle r (one merge key), with
++	## E * d / A of its energy and of each solute amount (truncated: the
++	## remainder stays with the giver; all of it when d is the whole amount).
++	## Positions, velocities and carries are untouched. A giver left at 0 is
++	## dead (absent to every stage) and compacts at the boundary.
++	var am := s.particle(g, LiquidConstants.W_AMOUNT)
++	assert(d > 0 and d <= am, "LiqSettle: a share of more than the giver holds")
++	for word: int in SHARE_WORDS:
++		var whole := s.particle(g, word)
++		var part := whole * d / am
++		s.set_particle(g, word, whole - part)
++		s.set_particle(r, word, s.particle(r, word) + part)
++	s.set_particle(g, LiquidConstants.W_AMOUNT, am - d)
++	s.set_particle(r, LiquidConstants.W_AMOUNT, s.particle(r, LiquidConstants.W_AMOUNT) + d)
++
++
++static func _due(s: LiquidState, i: int, d: int) -> bool:
++	## SPIKE 2 (arm A, viscosity): particle i, the chosen mover of a far pair
++	## of stride d, earns CREDIT_ONE * LiqSpike.visc / (d * viscosity_q) in
++	## W_RESERVED_0 and moves, the credit spent, once it holds CREDIT_ONE.
++	## The credit is state: a store sets the changed flag by hand (the word
++	## is not a motion word), so a pool with a far move pending is awake and
++	## a quiet substep is still a fixed point.
++	var visc := maxi(1, s.substance_viscosity[s.particle(i, LiquidConstants.W_SUBSTANCE)])
++	var credit := s.particle(i, LiquidConstants.W_RESERVED_0) + maxi(1, (CREDIT_ONE * LiqSpike.visc) / (d * visc))
++	s.changed[s.flag] = 1
++	if credit >= CREDIT_ONE:
++		s.set_particle(i, LiquidConstants.W_RESERVED_0, 0)
++		return true
++	s.set_particle(i, LiquidConstants.W_RESERVED_0, credit)
++	return false
++
++
++static func _mirror(s: LiquidState, i: int, a: int, b: int, horizontal: bool) -> void:
++	## Particle i crosses the pair's shared face to its mirror place.
++	if _far > 0:
++		var shift := _far * FixedMath.POS_ONE
++		s.set_particle(i, LiquidConstants.W_POS_X, s.particle(i, LiquidConstants.W_POS_X) + (shift if s.cell_of_particle(i) == a else -shift))
++		moves_far += 1
++	elif horizontal:
++		var face := (b % s.width) * FixedMath.POS_ONE
++		s.set_particle(i, LiquidConstants.W_POS_X, 2 * face - 1 - s.particle(i, LiquidConstants.W_POS_X))
++	else:
++		var face := (b / s.width) * FixedMath.POS_ONE
++		s.set_particle(i, LiquidConstants.W_POS_Y, 2 * face - 1 - s.particle(i, LiquidConstants.W_POS_Y))
++	assert(s.cell_of_particle(i) == a or s.cell_of_particle(i) == b, "LiqSettle: a mirror left the pair")
++	if LiqSpike.zero:
++		_zero_axis(s, i, horizontal)
++
++
++static func _swap(s: LiquidState, i: int, j: int, horizontal: bool) -> void:
++	var ix := s.particle(i, LiquidConstants.W_POS_X)
++	var iy := s.particle(i, LiquidConstants.W_POS_Y)
++	s.set_particle(i, LiquidConstants.W_POS_X, s.particle(j, LiquidConstants.W_POS_X))
++	s.set_particle(i, LiquidConstants.W_POS_Y, s.particle(j, LiquidConstants.W_POS_Y))
++	s.set_particle(j, LiquidConstants.W_POS_X, ix)
++	s.set_particle(j, LiquidConstants.W_POS_Y, iy)
++	if LiqSpike.zero:
++		_zero_axis(s, i, horizontal)
++		_zero_axis(s, j, horizontal)
++
++
++static func _zero_axis(s: LiquidState, i: int, horizontal: bool) -> void:
++	if horizontal:
++		s.set_particle(i, LiquidConstants.W_VEL_X, 0)
++		s.set_particle(i, LiquidConstants.W_CARRY_X, 0)
++	else:
++		s.set_particle(i, LiquidConstants.W_VEL_Y, 0)
++		s.set_particle(i, LiquidConstants.W_CARRY_Y, 0)
+diff --git a/src/liquids/twin/stage_settle.gd.uid b/src/liquids/twin/stage_settle.gd.uid
+new file mode 100644
+index 0000000..f5568d8
+--- /dev/null
++++ b/src/liquids/twin/stage_settle.gd.uid
+@@ -0,0 +1 @@
++uid://bga86hfunj147
+diff --git a/src/liquids/twin/stage_wall_zero.gd b/src/liquids/twin/stage_wall_zero.gd
+index 9f92921..6a2d462 100644
+--- a/src/liquids/twin/stage_wall_zero.gd
++++ b/src/liquids/twin/stage_wall_zero.gd
+@@ -78,3 +78,78 @@ static func v_kept(s: LiquidState, x: int, y: int) -> bool:
+ 	## Whether the v face v_index(x, y), between (x, y - 1) and (x, y), is
+ 	## kept; y runs 0 to height.
+ 	return kept(side_type(s, x, y - 1), side_type(s, x, y))
++
++
++static func lat_closed(s: LiquidState, ax: int, ay: int) -> bool:
++	## SPIKE (LiqSpike.lat): whether the AIR cell (ax, ay), as the far side
++	## of a u face whose other side is FLUID, is seated: the cell below it is
++	## off the grid, a WALL or FLUID, so liquid in it rests on something and
++	## the face is the pool's surface seen sideways. Such a face takes no
++	## pressure (the Jacobi skips it as it skips a wall, the gradient gives
++	## it no loss): the level across it is the settle stage's.
++	if not LiqSpike.lat:
++		return false
++	var t := side_type(s, ax, ay + 1)
++	return t == LiquidConstants.TYPE_WALL or t == LiquidConstants.TYPE_FLUID
++
++
++## SPIKE 2 (D3): per cell, the least amount of a live particle in it (0: none), built once a substep after the lists.
++static var band_pmin := PackedInt32Array()
++static var band_hits := 0
++
++
++static func band_build(s: LiquidState) -> void:
++	band_pmin.resize(s.cell_count)
++	band_pmin.fill(0)
++	for i in range(s.live):
++		var a := s.particle(i, LiquidConstants.W_AMOUNT)
++		if a == 0:
++			continue
++		var c := s.cell_of_particle(i)
++		if band_pmin[c] == 0 or a < band_pmin[c]:
++			band_pmin[c] = a
++
++
++static func surf_height(s: LiquidState, x: int, y: int) -> int:
++	## SPIKE 2 (D3): the height (FRAC_ONE, from the bottom of row y) that the
++	## liquid of column x reaches when cell (x, y) is a surface cell of its
++	## row, else -1. A surface cell: a FLUID cell under an AIR cell (its fill
++	## plus the fill of the cell above), or an AIR cell seated on a wall, the
++	## grid's floor or a FLUID cell (its own fill).
++	if x < 0 or x >= s.width:
++		return -1
++	var c := y * s.width + x
++	if s.type[c] == LiquidConstants.TYPE_FLUID:
++		if y == 0 or s.type[c - s.width] != LiquidConstants.TYPE_AIR:
++			return -1
++		return s.fill_all[c] + s.fill_all[c - s.width]
++	if s.type[c] == LiquidConstants.TYPE_AIR:
++		var below := side_type(s, x, y + 1)
++		if below == LiquidConstants.TYPE_WALL or below == LiquidConstants.TYPE_FLUID:
++			return s.fill_all[c]
++	return -1
++
++
++static func band_closed(s: LiquidState, lx: int, y: int) -> bool:
++	## SPIKE 2 (D3): whether the u face between (lx, y) and (lx + 1, y) lies in
++	## the dead band: both sides are surface cells of row y and their heights
++	## differ by at most the least particle of the higher column's top (the
++	## AIR cell above it when that holds a particle, else the cell itself):
++	## moving that particle across would not lower the potential, the settle
++	## stage's strict-descent test read on the face. Such a face takes no
++	## pressure: stage 8 skips it as it skips a wall, stage 9 gives it no loss.
++	if not LiqSpike.band:
++		return false
++	var hl := surf_height(s, lx, y)
++	if hl < 0:
++		return false
++	var hr := surf_height(s, lx + 1, y)
++	if hr < 0:
++		return false
++	if hl == hr:
++		return true
++	var hi := y * s.width + (lx if hl > hr else lx + 1)
++	var m := band_pmin[hi]
++	if s.type[hi] == LiquidConstants.TYPE_FLUID and band_pmin[hi - s.width] > 0:
++		m = band_pmin[hi - s.width]
++	return absi(hl - hr) <= m
+diff --git a/tests/probes/b1.gd b/tests/probes/b1.gd
+new file mode 100644
+index 0000000..d6a62f5
+--- /dev/null
++++ b/tests/probes/b1.gd
+@@ -0,0 +1,97 @@
++extends SceneTree
++## Scratch (Task 16b) probe b1: solver or tick? A scene is run through the whole pipeline to <tick>; its solver state
++## and obstacle mask are then run in the twin alone (no cell world, no bridge; mode "alone": no boundary at all, mode
++## "merge": the solver's own apply with no edit, spawn or spigot every 12 substeps, so the merge and the split run).
++## Then the pipeline itself is run on for <watch> ticks and what its boundary did to the solver is counted.
++## Usage: run.sh b1.gd <scene> <tick> <substeps> <watch ticks>
++
++const P := preload("res://tests/probes/probe_lib.gd")
++const SC := preload("res://tests/probes/scenes.gd")
++const Trace := preload("res://tests/probes/trace.gd")
++
++
++func alone(t: CellTick, substeps: int, merge: bool) -> String:
++	var src := P.twin(t)
++	var twin := LiquidTwinSolver.new()
++	twin.setup(t.world.width, t.world.height, t.props, t.run_seed)
++	twin.load(src.save())
++	twin.set_obstacles(t.bridge.obstacle_mask)
++	var tr := Trace.new(twin.state)
++	var rest_at := -1
++	var clear_run := 0
++	var seen := {}
++	var period := ""
++	var reshapes := 0
++	for k in range(substeps):
++		if merge and k > 0 and k % 12 == 0:
++			var live := twin.state.live
++			var before := twin.state.particles.duplicate()
++			twin.apply(LiquidEdits.new(), [] as Array[Dictionary], CellTick.spigot_off(), 1000 + k / 12)
++			if twin.state.live != live or twin.state.particles != before:
++				reshapes += 1
++		tr.step()
++		if tr.verdict == 0:
++			clear_run += 1
++			if rest_at < 0:
++				rest_at = k
++		else:
++			clear_run = 0
++			rest_at = -1
++		if period == "":
++			var h := twin.state_hash()
++			if seen.has(h):
++				period = "the state of substep %d recurs at substep %d (period %d)" % [int(seen[h]), k, k - int(seen[h])]
++			seen[h] = k
++	var mv := tr.moving()
++	return "%s: rest (a clear verdict held to the end) from substep %d; moving at the end %d; %s; boundary reshapes %d" % [
++		"merge" if merge else "alone", rest_at, mv.size(), period if period != "" else "no state recurs", reshapes]
++
++
++func _init() -> void:
++	var args := OS.get_cmdline_user_args()
++	var scene := args[0]
++	var tick := int(args[1])
++	var substeps := int(args[2])
++	var watch := int(args[3])
++	var t: CellTick = SC.by_name(scene)
++	P.L.run_to_hash_point(t, tick)
++	var tw := P.twin(t)
++	print("%s at tick %d: live %d, moving %d, max speed %d, substeps run %d skipped %d" % [scene, tick, tw.live_count(), P.moving(t), P.max_speed(t),
++		tw.substeps_run(), tw.substeps_skipped()])
++	print("  " + alone(t, substeps, false))
++	print("  " + alone(t, substeps, true))
++	# the pipeline run on: what the boundary does to the solver
++	var removes := 0
++	var requests := {0: 0, 1: 0, 2: 0}
++	var mask_changes := 0
++	var reshapes := 0
++	var woke_asleep := 0
++	var set_energy := 0
++	var skipped_ticks := 0
++	var prev_mask := t.bridge.obstacle_mask.duplicate()
++	var prev_skipped := tw.substeps_skipped()
++	for k in range(watch):
++		t.run_substeps()
++		if tw.substeps_skipped() - prev_skipped == 12:
++			skipped_ticks += 1
++		prev_skipped = tw.substeps_skipped()
++		var asleep_before: bool = tw._asleep
++		# what the apply's merge and split do is seen as a change of the particle buffer across run_tick beyond the edits
++		t.run_tick()
++		for i in range(t.bridge.sent.size()):
++			if t.bridge.sent.kind[i] == LiquidEdits.REMOVE:
++				removes += 1
++			elif t.bridge.sent.kind[i] == LiquidEdits.SET_ENERGY:
++				set_energy += 1
++		for r: Dictionary in t.world.spawn_requests:
++			requests[int(r["kind"])] = int(requests[int(r["kind"])]) + 1
++		if t.bridge.obstacle_mask != prev_mask:
++			mask_changes += 1
++			prev_mask = t.bridge.obstacle_mask.duplicate()
++		if tw._woken:
++			reshapes += 1
++			if asleep_before:
++				woke_asleep += 1
++	print("  the pipeline, ticks %d to %d: ticks whose apply woke the solver %d (of them from a clear verdict %d), removes %d, requests liquid %d gas %d sediment %d, mask changes %d, SET_ENERGY %d, whole ticks skipped %d; moving at the end %d" % [
++		tick, tick + watch - 1, reshapes, woke_asleep, removes, int(requests[0]), int(requests[1]), int(requests[2]), mask_changes, set_energy, skipped_ticks, P.moving(t)])
++	quit(0)
+diff --git a/tests/probes/b1.gd.uid b/tests/probes/b1.gd.uid
+new file mode 100644
+index 0000000..eebc698
+--- /dev/null
++++ b/tests/probes/b1.gd.uid
+@@ -0,0 +1 @@
++uid://de6ms7dswm5tt
+diff --git a/tests/probes/b2.gd b/tests/probes/b2.gd
+new file mode 100644
+index 0000000..0bcafe3
+--- /dev/null
++++ b/tests/probes/b2.gd
+@@ -0,0 +1,102 @@
++extends SceneTree
++## Scratch (Task 16b) probe b2: the cycle. A scene is run through the pipeline to <tick>; its solver state then runs in
++## the twin alone for <substeps> instrumented substeps (trace.gd). Printed: every particle that crosses a cell boundary,
++## every cell whose type flips, every change of a cell's correction (stage 7's push, negative, or pull, positive), and
++## per <window> substeps the stores by stage. Usage: run16b.sh b2.gd <scene> <tick> <substeps> <window> [max events]
++
++const P := preload("res://tests/probes/probe_lib.gd")
++const SC := preload("res://tests/probes/scenes.gd")
++const Trace := preload("res://tests/probes/trace.gd")
++const STAGE: Array[String] = ["-", "13 g2p", "13b buoyancy", "14 advect"]
++const TYPES: Array[String] = ["AIR", "FLUID", "WALL"]
++
++
++func _init() -> void:
++	var args := OS.get_cmdline_user_args()
++	var scene := args[0]
++	var tick := int(args[1])
++	var substeps := int(args[2])
++	var window := int(args[3])
++	var max_events := int(args[4]) if args.size() > 4 else 200
++	LiqKnobs.set_from(OS.get_environment("KNOBS"))
++	var t: CellTick = SC.by_name(scene)
++	P.L.run_to_hash_point(t, tick)
++	var twin := LiquidTwinSolver.new()
++	twin.setup(t.world.width, t.world.height, t.props, t.run_seed)
++	twin.load(P.twin(t).save())
++	twin.set_obstacles(t.bridge.obstacle_mask)
++	var s := twin.state
++	var w := s.width
++	var tr := Trace.new(s)
++	print("%s, the solver alone from the hash point of tick %d (%d live particles):" % [scene, tick, s.live])
++	var events := 0
++	var corr_of := {}
++	var sums := [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
++	var crossing_count := {}
++	var over_time := {}
++	var under_time := {}
++	for k in range(substeps):
++		tr.step()
++		var now := {}
++		for row: Array in tr.corrections:
++			now[row[0]] = row
++			if int(row[2]) < 0:
++				over_time[row[0]] = int(over_time.get(row[0], 0)) + 1
++			else:
++				under_time[row[0]] = int(under_time.get(row[0], 0)) + 1
++		for c: int in now:
++			var row: Array = now[c]
++			var sign := 1 if int(row[2]) > 0 else -1
++			if (not corr_of.has(c) or int(corr_of[c]) != int(row[1])) and events < max_events:
++				print("  substep %d: cell %s %s: fill %d (%s%d), correction %d" % [k, Trace.cell_name(w, c), "pulled" if sign > 0 else "pushed",
++					int(row[1]) + FixedMath.FRAC_ONE, "+" if int(row[1]) > 0 else "", int(row[1]), int(row[2])])
++				events += 1
++			corr_of[c] = int(row[1])
++		for c: int in corr_of.keys():
++			if not now.has(c):
++				if events < max_events:
++					print("  substep %d: cell %s no longer corrected (fill %d, type %s)" % [k, Trace.cell_name(w, c), s.fill_all[c], TYPES[s.type[c]]])
++					events += 1
++				corr_of.erase(c)
++		for f: Array in tr.flips:
++			if events < max_events:
++				print("  substep %d: cell %s %s -> %s (fill %d)" % [k, Trace.cell_name(w, int(f[0])), TYPES[int(f[1])], TYPES[int(f[2])], s.fill_all[int(f[0])]])
++				events += 1
++		for x: Array in tr.crossings:
++			var key := "%s -> %s" % [Trace.cell_name(w, int(x[3])), Trace.cell_name(w, int(x[4]))]
++			var staged := "%s by %s" % [key, STAGE[tr.last_stage[int(x[0])]]]
++			crossing_count[staged] = int(crossing_count.get(staged, 0)) + 1
++			if events < max_events:
++				print("  substep %d: particle %d (substance %d, amount %d) crosses %s at velocity (%d, %d), last changed by stage %s" % [k, int(x[0]), int(x[1]), int(x[2]), key,
++					int(x[5]), int(x[6]), STAGE[tr.last_stage[int(x[0])]]])
++				events += 1
++		var add := [tr.vel_g2p, tr.vel_buoy, tr.vel_adv, tr.pos_adv, tr.carry_adv, tr.amount_surf, tr.p_changed, tr.faces_changed, tr.fills_changed, tr.verdict]
++		for j in range(10):
++			sums[j] = int(sums[j]) + int(add[j])
++		if (k + 1) % window == 0:
++			print("  substeps %d to %d: stores: velocity by g2p %d, by buoyancy %d, by advect %d; positions %d, carries %d, amounts (surface) %d; pressures %d, faces %d, fills %d; substeps with the flag set %d; moving now %d" % [
++				k + 1 - window, k, int(sums[0]), int(sums[1]), int(sums[2]), int(sums[3]), int(sums[4]), int(sums[5]), int(sums[6]), int(sums[7]), int(sums[8]), int(sums[9]), tr.moving().size()])
++			sums = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
++	print("  crossings in all: %s" % str(crossing_count))
++	var times := PackedStringArray()
++	for c: int in over_time:
++		times.append("%s pushed %d" % [Trace.cell_name(w, c), int(over_time[c])])
++	for c: int in under_time:
++		times.append("%s pulled %d" % [Trace.cell_name(w, c), int(under_time[c])])
++	print("  substeps each cell was corrected, of %d: %s" % [substeps, ", ".join(times)])
++	if OS.get_environment("KNOBS") != "":
++		print("  (run under %s)" % LiqKnobs.name())
++	var shown := 0
++	for row: Array in tr.moving():
++		shown += 1
++		if shown > 12:
++			break
++		print("  moving at the end: particle %d substance %d amount %d in %s (%s, fill %d) velocity (%d, %d), last changed by stage %s" % [int(row[0]), int(row[1]), int(row[2]),
++			Trace.cell_name(w, int(row[3])), TYPES[int(row[7])], int(row[8]), int(row[4]), int(row[5]), STAGE[int(row[6])]])
++	# the pool's cells at the end
++	var line := "  fills at the end (tenths of a cell beyond the digit: cell fill in quanta):"
++	for c in range(s.cell_count):
++		if s.fill_all[c] > 0:
++			line += " %s %d%s" % [Trace.cell_name(w, c), s.fill_all[c], "F" if s.type[c] == LiquidConstants.TYPE_FLUID else "a"]
++	print(line)
++	quit(0)
+diff --git a/tests/probes/b2.gd.uid b/tests/probes/b2.gd.uid
+new file mode 100644
+index 0000000..725f9c8
+--- /dev/null
++++ b/tests/probes/b2.gd.uid
+@@ -0,0 +1 @@
++uid://cdtbj2k532o8s
+diff --git a/tests/probes/b3.gd b/tests/probes/b3.gd
+new file mode 100644
+index 0000000..aa0e7d2
+--- /dev/null
++++ b/tests/probes/b3.gd
+@@ -0,0 +1,98 @@
++extends SceneTree
++## Scratch (Task 16b) probe b3: the scenes under a set of candidate laws. Usage: run16b.sh b3.gd <knobs: "" or "1,2,4"> <scene>=<ticks> ...
++## Per scene: the first tick from which every tick's twelve substeps are skipped to the end ("asleep from", -1 none),
++## the particles moving and the largest speed at the end, the cells over a cell beyond the rest rule's band at the end
++## (fill above FRAC_ONE + 20960) and the largest fill, for two liquids the columns with water under mercury and the rows
++## holding both, the gas requests, the identities that failed.
++
++const P := preload("res://tests/probes/probe_lib.gd")
++const SC := preload("res://tests/probes/scenes.gd")
++const QUIET := 30
++
++
++func _init() -> void:
++	var args := OS.get_cmdline_user_args()
++	LiqKnobs.set_from(args[0])
++	print("--- %s ---" % LiqKnobs.name())
++	for k in range(1, args.size()):
++		var parts := args[k].split("=")
++		var scene := parts[0]
++		var ticks := int(parts[1])
++		var t: CellTick = SC.by_name(scene)
++		var tw := P.twin(t)
++		var s := tw.state
++		var stop := SC.stop_tick(scene)
++		var books := PackedStringArray()
++		var point := P.L.hash_point(t)
++		var prev_skipped := 0
++		var asleep_from := -1
++		var gas := 0
++		var gas_sizes := PackedStringArray()
++		var ran := 0
++		for tick in range(ticks):
++			if tick > 0:
++				t.run_substeps()
++			var sk := tw.substeps_skipped() - prev_skipped
++			prev_skipped = tw.substeps_skipped()
++			point = P.L.tick_booked(t, point, books)
++			ran = tick + 1
++			for r: Dictionary in t.world.spawn_requests:
++				if int(r["kind"]) == LiquidConstants.KIND_GAS:
++					gas += 1
++					if gas_sizes.size() < 6:
++						gas_sizes.append("t%d:%d" % [tick, int(r["amount"])])
++			if tick > stop and sk == 12:
++				if asleep_from < 0:
++					asleep_from = tick
++			else:
++				asleep_from = -1
++			if asleep_from >= 0 and tick - asleep_from >= QUIET:
++				break
++		var over := 0
++		var top_fill := 0
++		for c in range(t.world.cell_count):
++			var fill := 0
++			for q in range(t.world.count[c]):
++				var i := c * CellWorld.SLOTS + q
++				if t.world.is_room_taking(i):
++					fill += t.world.amount[i]
++			top_fill = maxi(top_fill, fill)
++			if fill > P.ONE + 20960:
++				over += 1
++		var unsorted := 0
++		var mixed := {}
++		var has_mercury := false
++		for x in range(s.width):
++			var m_top := 99
++			var w_bot := -1
++			var rows_m := {}
++			var rows_w := {}
++			for i in range(s.live):
++				if s.particle(i, LiquidConstants.W_AMOUNT) == 0:
++					continue
++				var c := s.cell_of_particle(i)
++				if c % s.width != x:
++					continue
++				var y := c / s.width
++				if s.particle(i, LiquidConstants.W_SUBSTANCE) == P.H.MERCURY:
++					m_top = mini(m_top, y)
++					rows_m[y] = true
++					has_mercury = true
++				elif s.particle(i, LiquidConstants.W_SUBSTANCE) == P.H.WATER:
++					w_bot = maxi(w_bot, y)
++					rows_w[y] = true
++			if w_bot > m_top:
++				unsorted += 1
++			for y: int in rows_m:
++				if rows_w.has(y):
++					mixed[y] = true
++		var layers := ", water under mercury in %d columns, rows holding both %s" % [unsorted, str(mixed.keys())] if has_mercury else ""
++		print("%s (%d ticks): asleep from tick %d; moving %d, max speed %d; live %d, FLUID %d; cells over the band %d, largest fill %d%s; gas requests %d %s; books bad %d" % [
++			scene, ran, asleep_from, P.moving(t), P.max_speed(t), tw.live_count(), P.fluid_count(t), over, top_fill, layers, gas, str(gas_sizes), books.size()])
++		if OS.get_environment("MAPS") != "":
++			if has_mercury:
++				print("water"); print(P.fill_map(t, P.H.WATER)); print("mercury"); print(P.fill_map(t, P.H.MERCURY))
++			else:
++				print(P.fill_map(t))
++			print(P.type_map(t))
++	quit(0)
+diff --git a/tests/probes/b3.gd.uid b/tests/probes/b3.gd.uid
+new file mode 100644
+index 0000000..cf217d4
+--- /dev/null
++++ b/tests/probes/b3.gd.uid
+@@ -0,0 +1 @@
++uid://uecmq3ithxtk
+diff --git a/tests/probes/b4.gd b/tests/probes/b4.gd
+new file mode 100644
+index 0000000..023abf9
+--- /dev/null
++++ b/tests/probes/b4.gd
+@@ -0,0 +1,42 @@
++extends SceneTree
++## Scratch (Task 16b) probe b4: the film that does not flow. The twin alone on the 16x12 cauldron's obstacle mask: <n>
++## water particles of ONE / 8 at rest in the floor cell (5, 9), beside the empty floor cell (6, 9), over the floor wall.
++## Per substep: the cell's type, whether its particles are carried, the faces around it and what moved.
++## Usage: run16b.sh b4.gd <n particles> <substeps>
++
++const P := preload("res://tests/probes/probe_lib.gd")
++const Trace := preload("res://tests/probes/trace.gd")
++
++
++func _init() -> void:
++	var args := OS.get_cmdline_user_args()
++	var n := int(args[0])
++	var substeps := int(args[1])
++	var t := P.L.cauldron(16, 12)
++	t.run_tick()
++	var twin := P.twin(t)
++	var s := twin.state
++	for k in range(n):
++		P.L.add(s, 5 * P.POS_ONE + P.POS_ONE * (2 * (k % 4) + 1) / 8, 9 * P.POS_ONE + P.POS_ONE * (2 * (k / 4) + 1) / 4, 0, 0, P.H.WATER, LiquidConstants.KIND_LIQUID, P.ONE / 8, 600_064)
++	var tr := Trace.new(s)
++	var c := 9 * 16 + 5
++	var first_clear := -1
++	for k in range(substeps):
++		tr.step()
++		if tr.verdict == 0 and first_clear < 0:
++			first_clear = k
++		if k < 2 or k == substeps - 1:
++			var carried := 0
++			for i in range(s.live):
++				if LiqBuoyancy.carried_below(s, i):
++					carried += 1
++			print("  substep %d: cell (5,9) type %s fill %d, carried particles %d of %d; faces u left %d right %d, v top %d bottom %d; velocity stores %d, positions %d, crossings %d, verdict %d" % [
++				k, ["AIR", "FLUID", "WALL"][s.type[c]], s.fill_all[c], carried, s.live, s.u[s.u_index(5, 9)], s.u[s.u_index(6, 9)], s.v[s.v_index(5, 9)], s.v[s.v_index(5, 10)],
++				tr.vel_g2p + tr.vel_buoy + tr.vel_adv, tr.pos_adv, tr.crossings.size(), tr.verdict])
++	var x_min := 99
++	var x_max := -1
++	for i in range(s.live):
++		x_min = mini(x_min, s.cell_of_particle(i) % 16)
++		x_max = maxi(x_max, s.cell_of_particle(i) % 16)
++	print("%d particles (%d eighths of a cell) laid in (5,9): the flag first clear at substep %d; after %d substeps they span columns %d to %d" % [n, n, first_clear, substeps, x_min, x_max])
++	quit(0)
+diff --git a/tests/probes/b4.gd.uid b/tests/probes/b4.gd.uid
+new file mode 100644
+index 0000000..8da4039
+--- /dev/null
++++ b/tests/probes/b4.gd.uid
+@@ -0,0 +1 @@
++uid://cfybymeiu64h2
+diff --git a/tests/probes/b5.gd b/tests/probes/b5.gd
+new file mode 100644
+index 0000000..9d7e61f
+--- /dev/null
++++ b/tests/probes/b5.gd
+@@ -0,0 +1,65 @@
++extends SceneTree
++## Scratch (Task 16b) probe b5: the suite's own rest scenes of the light powder under a set of candidate laws: the bed
++## of n ash piles under a pool (test_cell_tick.gd _bed_scene), the rise scene, the film, pool and onto scenes. Per scene
++## the tick from which the state hash no longer changes (to the end of the run), the gas requests and the books.
++## Usage: run16b.sh b5.gd <knobs> <ticks> <scene> ...   scenes: bed:1..6 rise film pool onto:4 onto:8
++
++const P := preload("res://tests/probes/probe_lib.gd")
++const TC := preload("res://tests/unit/test_cell_tick.gd")
++
++
++func _init() -> void:
++	var args := OS.get_cmdline_user_args()
++	LiqKnobs.set_from(args[0])
++	var ticks := int(args[1])
++	print("--- %s ---" % LiqKnobs.name())
++	for k in range(2, args.size()):
++		var parts := args[k].split(":")
++		var t: CellTick
++		match parts[0]:
++			"bed":
++				t = TC._bed_scene(int(parts[1]))
++			"rise":
++				t = TC._rise_scene()
++			"film":
++				t = TC._film_scene()
++			"pool":
++				t = TC._pool_scene(8)
++			"onto":
++				t = TC._onto_scene(int(parts[1]))
++		var point: Dictionary = TC._scene_point(t)
++		var books := PackedStringArray()
++		var last_change := -1
++		var prev := t.state_hash()
++		var gas := 0
++		var crumbs := 0
++		var ran := 0
++		for tick in range(ticks):
++			if tick > 0:
++				t.run_substeps()
++				if t.state_hash() != prev:
++					last_change = tick
++				prev = t.state_hash()
++			point = P.L.tick_booked(t, point, books)
++			if t.state_hash() != prev:
++				last_change = tick
++			prev = t.state_hash()
++			for r: Dictionary in t.world.spawn_requests:
++				if int(r["kind"]) == LiquidConstants.KIND_GAS:
++					gas += 1
++					if int(r["amount"]) < 10:
++						crumbs += 1
++			ran = tick + 1
++			if tick - last_change >= 100:
++				break
++		var ash_powder := 0
++		var ash_liquid := 0
++		for i in range(t.world.cell_count * CellWorld.SLOTS):
++			if t.world.substance[i] == P.H.ASH and t.world.amount[i] > 0:
++				if t.world.owner[i] == CellWorld.OWNER_POWDER:
++					ash_powder += t.world.amount[i]
++				else:
++					ash_liquid += t.world.amount[i]
++		print("%s (%d ticks): the state last changes in tick %d; gas requests %d (%d under ten quanta); ash as powder %d, liquid-owned %d; moving %d; books bad %d" % [
++			args[k], ran, last_change, gas, crumbs, ash_powder, ash_liquid, P.moving(t), books.size()])
++	quit(0)
+diff --git a/tests/probes/b5.gd.uid b/tests/probes/b5.gd.uid
+new file mode 100644
+index 0000000..d566d3a
+--- /dev/null
++++ b/tests/probes/b5.gd.uid
+@@ -0,0 +1 @@
++uid://bxm8ytwcjl7hr
+diff --git a/tests/probes/c2.gd b/tests/probes/c2.gd
+new file mode 100644
+index 0000000..fe35346
+--- /dev/null
++++ b/tests/probes/c2.gd
+@@ -0,0 +1,79 @@
++extends SceneTree
++## Scratch (Task 16b step 2) probe c2: the potential's account. A scene through the pipeline to <tick> under a set of
++## candidate laws, then <substeps> instrumented substeps of the solver alone: the potential raised, by the stage that
++## last stored the raised particle's velocity, and lowered; the commonest crossings; the cells corrected.
++## Usage: KNOBS=<set> run16b.sh c2.gd <scene> <tick> <substeps> [top crossings]
++
++const P := preload("res://tests/probes/probe_lib.gd")
++const SC := preload("res://tests/probes/scenes.gd")
++const Trace := preload("res://tests/probes/trace.gd")
++const STAGE: Array[String] = ["none", "13 g2p", "13b buoyancy", "14 advect", "13b level"]
++
++
++func _init() -> void:
++	var args := OS.get_cmdline_user_args()
++	LiqKnobs.set_from(OS.get_environment("KNOBS"))
++	var scene := args[0]
++	var tick := int(args[1])
++	var substeps := int(args[2])
++	var top := int(args[3]) if args.size() > 3 else 10
++	var t: CellTick = SC.by_name(scene)
++	P.L.run_to_hash_point(t, tick)
++	var twin := LiquidTwinSolver.new()
++	twin.setup(t.world.width, t.world.height, t.props, t.run_seed)
++	twin.load(P.twin(t).save())
++	twin.set_obstacles(t.bridge.obstacle_mask)
++	var s := twin.state
++	var w := s.width
++	var tr := Trace.new(s)
++	var up := 0
++	var down := 0
++	var raised := [0, 0, 0, 0, 0]
++	var raises := [0, 0, 0, 0, 0]
++	var crossing := {}
++	var pushed := {}
++	var pulled := {}
++	var flagged := 0
++	var flips := 0
++	for k in range(substeps):
++		tr.step()
++		up += tr.phi_up
++		down += tr.phi_down
++		flagged += tr.verdict
++		flips += tr.flips.size()
++		for j in range(5):
++			raised[j] = int(raised[j]) + tr.raised_by[j]
++			raises[j] = int(raises[j]) + tr.raises_by[j]
++		for x: Array in tr.crossings:
++			var key := "%s>%s sub%d by %s" % [Trace.cell_name(w, int(x[3])), Trace.cell_name(w, int(x[4])), int(x[1]), STAGE[tr.last_stage[int(x[0])]]]
++			crossing[key] = int(crossing.get(key, 0)) + 1
++		for row: Array in tr.corrections:
++			if int(row[2]) < 0:
++				pushed[row[0]] = int(pushed.get(row[0], 0)) + 1
++			else:
++				pulled[row[0]] = int(pulled.get(row[0], 0)) + 1
++	print("%s from tick %d under %s, %d substeps: flag set in %d; type flips %d; potential raised %d, lowered %d (net %d)" % [scene, tick, LiqKnobs.name(), substeps, flagged, flips, up, down, up - down])
++	var line := "  raised by stage:"
++	for j in range(1, 5):
++		line += " %s %d moves, %d;" % [STAGE[j], int(raises[j]), int(raised[j])]
++	print(line)
++	var keys := crossing.keys()
++	keys.sort_custom(func(a: String, b: String) -> bool: return int(crossing[a]) > int(crossing[b]))
++	line = "  commonest crossings:"
++	for k in range(mini(top, keys.size())):
++		line += " %s %d;" % [keys[k], int(crossing[keys[k]])]
++	print(line)
++	line = "  cells pushed (substeps):"
++	for c: int in pushed:
++		line += " %s %d" % [Trace.cell_name(w, c), int(pushed[c])]
++	print(line)
++	line = "  cells pulled (substeps):"
++	for c: int in pulled:
++		line += " %s %d" % [Trace.cell_name(w, c), int(pulled[c])]
++	print(line)
++	line = "  fills at the end:"
++	for c in range(s.cell_count):
++		if s.fill_all[c] > 0:
++			line += " %s %d%s" % [Trace.cell_name(w, c), s.fill_all[c] * 100 / FixedMath.FRAC_ONE, "F" if s.type[c] == LiquidConstants.TYPE_FLUID else "a"]
++	print(line)
++	quit(0)
+diff --git a/tests/probes/c2.gd.uid b/tests/probes/c2.gd.uid
+new file mode 100644
+index 0000000..e1a1dd8
+--- /dev/null
++++ b/tests/probes/c2.gd.uid
+@@ -0,0 +1 @@
++uid://by1hlm6pfpypm
+diff --git a/tests/probes/c3.gd b/tests/probes/c3.gd
+new file mode 100644
+index 0000000..132f536
+--- /dev/null
++++ b/tests/probes/c3.gd
+@@ -0,0 +1,195 @@
++extends SceneTree
++## Scratch (Task 16b step 2) probe c3: the family's criteria per scene under a set of candidate laws.
++## Usage: run16b.sh c3.gd <knobs> <scene>=<ticks> ...   (a rested scene is watched <QUIET> ticks more)
++## Per scene one line: rest (the first tick from which every tick's substeps are skipped to the end, -1 none), moving
++## and max speed at the end, unsorted columns (a lighter liquid's particle in a row below a heavier one's), the most
++## rows of one column holding both liquids in one cell, the spread of the heavy layer's top row over its columns, the
++## largest fill and the cells above a cell plus a particle, for one liquid the top row holding a particle with its
++## FLUID cells and open width, the gas requests, the failed identities, the potential at the end.
++
++const P := preload("res://tests/probes/probe_lib.gd")
++const SC := preload("res://tests/probes/scenes.gd")
++const M := preload("res://tests/probes/spike_measure.gd")
++const QUIET := 20
++
++
++func _init() -> void:
++	var args := OS.get_cmdline_user_args()
++	LiqKnobs.set_from(args[0])
++	print("--- %s --- SPIKE %s" % [LiqKnobs.name(), LiqSpike.name()])
++	for k in range(1, args.size()):
++		var parts := args[k].split("=")
++		var scene := parts[0]
++		var ticks := int(parts[1])
++		var t: CellTick = SC.by_name(scene)
++		var tw := P.twin(t)
++		var s := tw.state
++		var stop := SC.stop_tick(scene)
++		var books := PackedStringArray()
++		var point := P.L.hash_point(t)
++		var prev_skipped := 0
++		var asleep_from := -1
++		var gas := 0
++		var ran := 0
++		var series := PackedStringArray()
++		LiqSettle.books_bad = 0
++		LiqSettle.shares_h = 0
++		LiqSettle.shares_v = 0
++		LiqSettle.share_q = 0
++		LiqSettle.share_dead = 0
++		LiqSettle.shares_x = 0
++		M.settle_counters()
++		var mv_h := 0
++		var mv_v := 0
++		var mv_s := 0
++		for tick in range(ticks):
++			if tick > 0:
++				t.run_substeps()
++			var sk := tw.substeps_skipped() - prev_skipped
++			prev_skipped = tw.substeps_skipped()
++			point = P.L.tick_booked(t, point, books)
++			ran = tick + 1
++			for r: Dictionary in t.world.spawn_requests:
++				if int(r["kind"]) == LiquidConstants.KIND_GAS:
++					gas += 1
++			mv_h += LiqSettle.moves_h
++			mv_v += LiqSettle.moves_v
++			mv_s += LiqSettle.swaps
++			LiqSettle.moves_h = 0
++			LiqSettle.moves_v = 0
++			LiqSettle.swaps = 0
++			if tick <= stop + 60 and tick % 5 == 0:
++				series.append("%d:%d/%d" % [tick, P.moving(t), P.max_speed(t)])
++			if tick > stop and sk == 12:
++				if asleep_from < 0:
++					asleep_from = tick
++			else:
++				asleep_from = -1
++			if asleep_from >= 0 and tick - asleep_from >= QUIET:
++				break
++		var over := 0
++		var top_fill := 0
++		for c in range(t.world.cell_count):
++			var fill := 0
++			for q in range(t.world.count[c]):
++				var i := c * CellWorld.SLOTS + q
++				if t.world.is_room_taking(i):
++					fill += t.world.amount[i]
++			top_fill = maxi(top_fill, fill)
++			if fill > P.ONE + LiquidConstants.SPAWN_AMOUNT_Q:
++				over += 1
++		var unsorted := 0
++		var most_mixed := 0
++		var heavy_top_min := 99
++		var heavy_top_max := -1
++		var has_mercury := false
++		var top_row := 99
++		var phi := 0
++		for i in range(s.live):
++			var a := s.particle(i, LiquidConstants.W_AMOUNT)
++			if a > 0:
++				top_row = mini(top_row, s.cell_of_particle(i) / s.width)
++				phi += (a / 1024) * (s.substance_density[s.particle(i, LiquidConstants.W_SUBSTANCE)] / 1024) * ((s.height * P.POS_ONE - s.particle(i, LiquidConstants.W_POS_Y)) / 1024)
++		for x in range(s.width):
++			var m_top := 99
++			var w_bot := -1
++			var rows_m := {}
++			var rows_w := {}
++			for i in range(s.live):
++				if s.particle(i, LiquidConstants.W_AMOUNT) == 0:
++					continue
++				var c := s.cell_of_particle(i)
++				if c % s.width != x:
++					continue
++				var y := c / s.width
++				if s.particle(i, LiquidConstants.W_SUBSTANCE) == P.H.MERCURY:
++					m_top = mini(m_top, y)
++					rows_m[y] = true
++					has_mercury = true
++				elif s.particle(i, LiquidConstants.W_SUBSTANCE) == P.H.WATER:
++					w_bot = maxi(w_bot, y)
++					rows_w[y] = true
++			if w_bot > m_top:
++				unsorted += 1
++			var mixed := 0
++			for y: int in rows_m:
++				if rows_w.has(y):
++					mixed += 1
++			most_mixed = maxi(most_mixed, mixed)
++			if m_top < 99:
++				heavy_top_min = mini(heavy_top_min, m_top)
++				heavy_top_max = maxi(heavy_top_max, m_top)
++		var extra := ""
++		if has_mercury:
++			extra = "unsorted columns %d, most mixed rows in a column %d, heavy top spread %d (rows %d to %d)" % [unsorted, most_mixed, heavy_top_max - heavy_top_min, heavy_top_min, heavy_top_max]
++		else:
++			var fluid_top := 0
++			var width := 0
++			for x in range(s.width):
++				var c := top_row * s.width + x
++				if top_row < 99 and s.type[c] == LiquidConstants.TYPE_FLUID:
++					fluid_top += 1
++				if top_row < 99 and t.world.mask[c] != CellWorld.MASK_WALL:
++					width += 1
++			extra = "top row %d: FLUID %d of width %d" % [top_row, fluid_top, width]
++		var top_amount := 0
++		var top_width := 0
++		for i in range(s.live):
++			if s.particle(i, LiquidConstants.W_AMOUNT) > 0 and s.cell_of_particle(i) / s.width == top_row:
++				top_amount += s.particle(i, LiquidConstants.W_AMOUNT)
++		for x in range(s.width):
++			if top_row < 99 and t.world.mask[top_row * s.width + x] != CellWorld.MASK_WALL:
++				top_width += 1
++		var cell_amount := PackedInt64Array()
++		cell_amount.resize(s.cell_count)
++		var row_amount := PackedInt64Array()
++		row_amount.resize(s.height)
++		for i in range(s.live):
++			var pa := s.particle(i, LiquidConstants.W_AMOUNT)
++			if pa > 0:
++				cell_amount[s.cell_of_particle(i)] += pa
++				row_amount[s.cell_of_particle(i) / s.width] += pa
++		var layer_row := -1
++		for y in range(s.height):
++			if row_amount[y] >= P.ONE / 2:
++				layer_row = y
++				break
++		var lay_min := 1 << 40
++		var lay_max := 0
++		var stray := 0
++		if layer_row >= 0:
++			for x in range(s.width):
++				if t.world.mask[layer_row * s.width + x] != CellWorld.MASK_WALL:
++					lay_min = mini(lay_min, cell_amount[layer_row * s.width + x])
++					lay_max = maxi(lay_max, cell_amount[layer_row * s.width + x])
++			for y in range(layer_row):
++				stray += row_amount[y]
++		print("%s | rest %d (ran %d) | moving %d max %d | %s | largest fill %d, cells above a cell and a particle %d | gas %d | books bad %d | phi %d | top layer row %d: %d/16 cells of %d | layer row %d: min %d max %d spread %d (64ths), stray above %d" % [
++			scene, asleep_from, ran, P.moving(t), P.max_speed(t), extra, top_fill, over, gas, books.size(), phi, top_row, top_amount / (P.ONE / 16), top_width,
++			layer_row, lay_min * 64 / P.ONE, lay_max * 64 / P.ONE, (lay_max - lay_min) * 64 / P.ONE, stray * 64 / P.ONE])
++		# SPIKE 2: the fixed-point check. A scene at rest is run 24 substeps more with the skip off: the state hash
++		# must not move and no substep may set the changed flag (asleep is a fixed point, not a decaying motion).
++		if asleep_from >= 0:
++			var h0 := tw.state_hash()
++			var run0 := tw.substeps_run()
++			tw.skip_enabled = false
++			var flagged := 0
++			for fx in range(24):
++				tw.run_substeps(fx % 12, 1)
++				if not tw._asleep:
++					flagged += 1
++			tw.skip_enabled = true
++			print("  FIXED %s %s: 24 substeps run with the skip off (%d run), flag set in %d, hash %s; at rest the largest push on a particle (%d, %d)" % [scene, "ok" if (flagged == 0 and tw.state_hash() == h0) else "BROKEN",
++				tw.substeps_run() - run0, flagged, "equal" if tw.state_hash() == h0 else "moved", LiqG2p.dbg_push_x, LiqG2p.dbg_push_y])
++		var gm := M.measure(s)
++		print("  %s | stop %d rest %d | settle h %d v %d swaps %d books_bad %d" % [M.line(gm), stop, asleep_from, mv_h, mv_v, mv_s, LiqSettle.books_bad])
++		print("  %s" % M.sizes(gm))
++		print("  SERIES %s %s" % [scene, " ".join(series)])
++		print("  HASH %s %d (top potential %d)" % [scene, tw.state_hash(), LiqSettle.top_grav])
++		if OS.get_environment("MAPS") != "":
++			if has_mercury:
++				print("water"); print(P.fill_map(t, P.H.WATER)); print("mercury"); print(P.fill_map(t, P.H.MERCURY))
++			else:
++				print(P.fill_map(t))
++			print(P.type_map(t))
++	quit(0)
+diff --git a/tests/probes/c3.gd.uid b/tests/probes/c3.gd.uid
+new file mode 100644
+index 0000000..4fa16a6
+--- /dev/null
++++ b/tests/probes/c3.gd.uid
+@@ -0,0 +1 @@
++uid://bfimkgds6p0ox
+diff --git a/tests/probes/c4.gd b/tests/probes/c4.gd
+new file mode 100644
+index 0000000..ec2e3a6
+--- /dev/null
++++ b/tests/probes/c4.gd
+@@ -0,0 +1,65 @@
++extends SceneTree
++## Scratch (Task 16b step 2) probe c4: one particle's life. A scene to <tick> under KNOBS, then the solver alone: the
++## first particle of <substance> that crosses upward out of row <row> is followed for <n> substeps.
++## Usage: KNOBS=<set> run16b.sh c4.gd <scene> <tick> <substance> <row> <n> [skip crossings]
++
++const P := preload("res://tests/probes/probe_lib.gd")
++const SC := preload("res://tests/probes/scenes.gd")
++const Trace := preload("res://tests/probes/trace.gd")
++const STAGE: Array[String] = ["none", "g2p", "buoy", "advect", "level"]
++
++
++func _init() -> void:
++	var args := OS.get_cmdline_user_args()
++	LiqKnobs.set_from(OS.get_environment("KNOBS"))
++	var t: CellTick = SC.by_name(args[0])
++	P.L.run_to_hash_point(t, int(args[1]))
++	var sub := int(args[2])
++	var row := int(args[3])
++	var n := int(args[4])
++	var skip := int(args[5]) if args.size() > 5 else 0
++	var twin := LiquidTwinSolver.new()
++	twin.setup(t.world.width, t.world.height, t.props, t.run_seed)
++	twin.load(P.twin(t).save())
++	twin.set_obstacles(t.bridge.obstacle_mask)
++	var s := twin.state
++	var w := s.width
++	var tr := Trace.new(s)
++	var who := -1
++	var left := 0
++	for k in range(4000):
++		tr.step()
++		if who < 0:
++			for x: Array in tr.crossings:
++				if int(x[1]) == sub and int(x[3]) / w == row and int(x[4]) / w == row - 1:
++					if skip > 0:
++						skip -= 1
++					else:
++						who = int(x[0])
++						left = n
++						print("%s under %s: particle %d (substance %d, amount %d) leaves %s upward at substep %d" % [args[0], LiqKnobs.name(), who, sub, int(x[2]), Trace.cell_name(w, int(x[3])), k])
++						break
++		if who >= 0:
++			var c := s.cell_of_particle(who)
++			var below := c + w
++			var rho := s.substance_density[sub]
++			var a := s.particle(who, LiquidConstants.W_AMOUNT)
++			var side := ""
++			for d: int in [-1, 1]:
++				var under := c + d + w
++				if s.obstacle[c + d] == 1 or under >= s.cell_count or s.obstacle[under] == 1:
++					side += " %s:wall" % ("L" if d < 0 else "R")
++				else:
++					side += " %s:under %d%%%s%s" % ["L" if d < 0 else "R", s.fill_all[under] * 100 / FixedMath.FRAC_ONE,
++						" fits" if s.fill_all[under] + a <= FixedMath.FRAC_ONE else "", " lighter" if LiqBuoyancy.holds_lighter(s, under, rho) else ""]
++			print("  %d: %s y.%02d %s fill %d%% dom %d | v(%d,%d) last %s | below %d%%%s%s carried %s%s" % [k, Trace.cell_name(w, c), (s.particle(who, LiquidConstants.W_POS_Y) & 0xFFFF) * 100 / 65536,
++				"F" if s.type[c] == LiquidConstants.TYPE_FLUID else "a", s.fill_all[c] * 100 / FixedMath.FRAC_ONE, s.dominant[c],
++				s.particle(who, LiquidConstants.W_VEL_X), s.particle(who, LiquidConstants.W_VEL_Y), STAGE[tr.last_stage[who]],
++				s.fill_all[below] * 100 / FixedMath.FRAC_ONE if below < s.cell_count else -1,
++				" fits" if below < s.cell_count and s.fill_all[below] + a <= FixedMath.FRAC_ONE else "",
++				" lighter" if below < s.cell_count and LiqBuoyancy.holds_lighter(s, below, rho) else "",
++				str(LiqBuoyancy.carried_below(s, who)), side])
++			left -= 1
++			if left == 0:
++				break
++	quit(0)
+diff --git a/tests/probes/c4.gd.uid b/tests/probes/c4.gd.uid
+new file mode 100644
+index 0000000..669a2d2
+--- /dev/null
++++ b/tests/probes/c4.gd.uid
+@@ -0,0 +1 @@
++uid://qom6jcgmrhqr
+diff --git a/tests/probes/c5.gd b/tests/probes/c5.gd
+new file mode 100644
+index 0000000..5a0a899
+--- /dev/null
++++ b/tests/probes/c5.gd
+@@ -0,0 +1,49 @@
++extends SceneTree
++## Scratch (Task 16b step 2) probe c5: who moves, tick by tick. Usage: run16b.sh c5.gd <knobs> <scene> <from> <to>
++## Per tick from <from>: the moving particles in FLUID cells and in AIR cells, the particles above the pool's rows,
++## and the four fastest as [speed, particle, substance, x, y, cell type, vx, vy].
++
++const P := preload("res://tests/probes/probe_lib.gd")
++const SC := preload("res://tests/probes/scenes.gd")
++
++
++func _init() -> void:
++	var args := OS.get_cmdline_user_args()
++	LiqKnobs.set_from(args[0])
++	var scene := args[1]
++	var from := int(args[2])
++	var to := int(args[3])
++	var t: CellTick = SC.by_name(scene)
++	var tw := P.twin(t)
++	var s := tw.state
++	var books := PackedStringArray()
++	var point := P.L.hash_point(t)
++	print("--- %s, %s ---" % [LiqKnobs.name(), scene])
++	for tick in range(to):
++		if tick > 0:
++			t.run_substeps()
++		point = P.L.tick_booked(t, point, books)
++		if tick < from:
++			continue
++		var rows: Array = []
++		var air_moving := 0
++		var fluid_moving := 0
++		var by_row := {}
++		for i in range(s.live):
++			if s.particle(i, LiquidConstants.W_AMOUNT) == 0:
++				continue
++			var c := s.cell_of_particle(i)
++			var y := c / s.width
++			by_row[y] = int(by_row.get(y, 0)) + 1
++			var vx := s.particle(i, LiquidConstants.W_VEL_X)
++			var vy := s.particle(i, LiquidConstants.W_VEL_Y)
++			if vx == 0 and vy == 0:
++				continue
++			if s.type[c] == LiquidConstants.TYPE_FLUID:
++				fluid_moving += 1
++			else:
++				air_moving += 1
++			rows.append([maxi(absi(vx), absi(vy)), i, s.particle(i, LiquidConstants.W_SUBSTANCE), c % s.width, y, s.type[c], vx, vy])
++		rows.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
++		print("tick %d: moving in FLUID %d, in AIR %d; particles by row %s; fastest %s" % [tick, fluid_moving, air_moving, str(by_row), str(rows.slice(0, 4))])
++	quit()
+diff --git a/tests/probes/c5.gd.uid b/tests/probes/c5.gd.uid
+new file mode 100644
+index 0000000..170877d
+--- /dev/null
++++ b/tests/probes/c5.gd.uid
+@@ -0,0 +1 @@
++uid://cospwjf5vany5
+diff --git a/tests/probes/d1.gd b/tests/probes/d1.gd
+new file mode 100644
+index 0000000..58e10a0
+--- /dev/null
++++ b/tests/probes/d1.gd
+@@ -0,0 +1,99 @@
++extends SceneTree
++## Scratch (Task 16b step 3) probe d1: the stroke in one row.
++## Usage: KNOBS=<set> run16b.sh d1.gd <scene> <tick> <substeps> <row>
++## Per cell of the row: the share of substeps it is FLUID, its flips to FLUID and to AIR, its least and largest fill
++## (64ths of a cell). Then the sideways crossings inside the row by the stage that last wrote the particle and by the
++## types of the cell left and the cell entered (F FLUID, a AIR), how many of them fall within AFTER substeps of a
++## flip of either cell, and the crossings into and out of the row.
++
++const P := preload("res://tests/probes/probe_lib.gd")
++const SC := preload("res://tests/probes/scenes.gd")
++const Trace := preload("res://tests/probes/trace.gd")
++const STAGE: Array[String] = ["none", "13 g2p", "13b buoyancy", "14 advect", "13b level"]
++const AFTER := 12
++
++
++func _init() -> void:
++	var args := OS.get_cmdline_user_args()
++	LiqKnobs.set_from(OS.get_environment("KNOBS"))
++	var scene := args[0]
++	var tick := int(args[1])
++	var substeps := int(args[2])
++	var row := int(args[3])
++	var t: CellTick = SC.by_name(scene)
++	P.L.run_to_hash_point(t, tick)
++	var twin := LiquidTwinSolver.new()
++	twin.setup(t.world.width, t.world.height, t.props, t.run_seed)
++	twin.load(P.twin(t).save())
++	twin.set_obstacles(t.bridge.obstacle_mask)
++	var s := twin.state
++	var w := s.width
++	var tr := Trace.new(s)
++	var to_fluid := PackedInt32Array()
++	var to_air := PackedInt32Array()
++	var fluid_time := PackedInt32Array()
++	var fill_min := PackedInt32Array()
++	var fill_max := PackedInt32Array()
++	var last_flip := PackedInt32Array()
++	for arr: PackedInt32Array in [to_fluid, to_air, fluid_time, fill_min, fill_max, last_flip]:
++		arr.resize(w)
++	fill_min.fill(1 << 30)
++	last_flip.fill(-100000)
++	var side := {}
++	var total := {}
++	var after := {}
++	var vertical := {}
++	var flagged := 0
++	for k in range(substeps):
++		tr.step()
++		flagged += tr.verdict
++		for f: Array in tr.flips:
++			var fc: int = f[0]
++			if fc / w == row:
++				if int(f[2]) == LiquidConstants.TYPE_FLUID:
++					to_fluid[fc % w] += 1
++				else:
++					to_air[fc % w] += 1
++				last_flip[fc % w] = k
++		for x in range(w):
++			var c := row * w + x
++			if s.type[c] == LiquidConstants.TYPE_FLUID:
++				fluid_time[x] += 1
++			fill_min[x] = mini(fill_min[x], s.fill_all[c])
++			fill_max[x] = maxi(fill_max[x], s.fill_all[c])
++		for cr: Array in tr.crossings:
++			var from: int = cr[3]
++			var to: int = cr[4]
++			var stage := STAGE[tr.last_stage[int(cr[0])]]
++			if from / w == row and to / w == row:
++				var key := "%s %s>%s" % [stage, "F" if s.type[from] == LiquidConstants.TYPE_FLUID else "a", "F" if s.type[to] == LiquidConstants.TYPE_FLUID else "a"]
++				side[key] = int(side.get(key, 0)) + 1
++				total[stage] = int(total.get(stage, 0)) + 1
++				if k - last_flip[from % w] <= AFTER or k - last_flip[to % w] <= AFTER:
++					after[stage] = int(after.get(stage, 0)) + 1
++			elif from / w == row or to / w == row:
++				var vkey := "%s %s" % [stage, "out of the row" if from / w == row else "into the row"]
++				vertical[vkey] = int(vertical.get(vkey, 0)) + 1
++	print("%s from tick %d under %s, %d substeps, row %d: flag set in %d" % [scene, tick, LiqKnobs.name(), substeps, row, flagged])
++	var line := "  cells x: FLUID%/to FLUID/to AIR/fill min-max:"
++	var flips := 0
++	for x in range(w):
++		if fill_max[x] > 0:
++			line += " %d: %d/%d/%d/%d-%d" % [x, fluid_time[x] * 100 / substeps, to_fluid[x], to_air[x], fill_min[x] * 64 / FixedMath.FRAC_ONE, fill_max[x] * 64 / FixedMath.FRAC_ONE]
++			flips += to_fluid[x] + to_air[x]
++	print(line)
++	line = "  flips %d; sideways crossings:" % flips
++	var keys := side.keys()
++	keys.sort()
++	for key: String in keys:
++		line += " %s %d;" % [key, int(side[key])]
++	print(line)
++	line = "  of them within %d substeps of a flip of either cell:" % AFTER
++	for stage: String in total:
++		line += " %s %d of %d;" % [stage, int(after.get(stage, 0)), int(total[stage])]
++	print(line)
++	line = "  crossings of the row's faces up or down:"
++	for key: String in vertical:
++		line += " %s %d;" % [key, int(vertical[key])]
++	print(line)
++	quit(0)
+diff --git a/tests/probes/d1.gd.uid b/tests/probes/d1.gd.uid
+new file mode 100644
+index 0000000..bcd84bd
+--- /dev/null
++++ b/tests/probes/d1.gd.uid
+@@ -0,0 +1 @@
++uid://bhtaclsxr0k6e
+diff --git a/tests/probes/d2.gd b/tests/probes/d2.gd
+new file mode 100644
+index 0000000..3e11d7a
+--- /dev/null
++++ b/tests/probes/d2.gd
+@@ -0,0 +1,83 @@
++extends SceneTree
++## Scratch (Task 16b step 3) probe d2: the suite's lone tracer scene (a water pool, one mercury particle at the top).
++## Usage: KNOBS=<set> run16b.sh d2.gd <substeps> <tail>
++## Prints the tracer's cell changes, the substep the flag first clears, and over the last <tail> substeps: the
++## moving particles, the stores a substep (velocities by stage 13, 13b, the levelling, 14; places; pressure cells),
++## the cells stage 7 corrects, and every crossing as particle substance from>to by the stage that last wrote it.
++
++const T := preload("res://tests/unit/test_liquid_probes.gd")
++const Trace := preload("res://tests/probes/trace.gd")
++const STAGE: Array[String] = ["none", "13 g2p", "13b buoyancy", "14 advect", "13b level"]
++
++
++func _init() -> void:
++	var args := OS.get_cmdline_user_args()
++	LiqKnobs.set_from(OS.get_environment("KNOBS"))
++	var substeps := int(args[0])
++	var tail := int(args[1])
++	var built: Dictionary = T._scene(T.SCENE_SINK, true)
++	var solver: LiquidTwinSolver = built["solver"]
++	var tracer: int = built["tracer"]
++	var s := solver.state
++	var w := s.width
++	var tr := Trace.new(s)
++	var line := "tracer %d (%s) cells:" % [tracer, Trace.cell_name(w, s.cell_of_particle(tracer))]
++	var cell := s.cell_of_particle(tracer)
++	var first_clear := -1
++	var stores := [0, 0, 0, 0, 0, 0]
++	var moving_min := 1 << 30
++	var moving_max := 0
++	var crossing := {}
++	var corrected := {}
++	var tracer_moves := 0
++	for k in range(substeps):
++		tr.step()
++		if s.cell_of_particle(tracer) != cell:
++			cell = s.cell_of_particle(tracer)
++			line += " %d:%s" % [k, Trace.cell_name(w, cell)]
++		if tr.verdict == 0 and first_clear < 0:
++			first_clear = k
++		if k >= substeps - tail:
++			var m := tr.moving().size()
++			moving_min = mini(moving_min, m)
++			moving_max = maxi(moving_max, m)
++			stores[0] = int(stores[0]) + tr.vel_g2p
++			stores[1] = int(stores[1]) + tr.vel_buoy
++			stores[2] = int(stores[2]) + tr.vel_level
++			stores[3] = int(stores[3]) + tr.vel_adv
++			stores[4] = int(stores[4]) + tr.pos_adv
++			stores[5] = int(stores[5]) + tr.p_changed
++			if s.particle(tracer, LiquidConstants.W_VEL_X) != 0 or s.particle(tracer, LiquidConstants.W_VEL_Y) != 0:
++				tracer_moves += 1
++			for x: Array in tr.crossings:
++				var key := "%d sub%d %s>%s by %s" % [int(x[0]), int(x[1]), Trace.cell_name(w, int(x[3])), Trace.cell_name(w, int(x[4])), STAGE[tr.last_stage[int(x[0])]]]
++				crossing[key] = int(crossing.get(key, 0)) + 1
++			for row: Array in tr.corrections:
++				var ckey := "%s %s" % [Trace.cell_name(w, int(row[0])), "push" if int(row[2]) < 0 else "pull"]
++				corrected[ckey] = int(corrected.get(ckey, 0)) + 1
++	print("lone tracer under %s, %d substeps: flag first clear at %d" % [LiqKnobs.name(), substeps, first_clear])
++	print("  " + line)
++	print("  last %d substeps: moving %d to %d; the tracer moving in %d; stores: velocities by 13 %d, 13b %d, the levelling %d, 14 %d; places %d; pressure cells %d" % [
++		tail, moving_min, moving_max, tracer_moves, int(stores[0]), int(stores[1]), int(stores[2]), int(stores[3]), int(stores[4]), int(stores[5])])
++	print("  corrections: %s" % str(corrected))
++	var keys := crossing.keys()
++	keys.sort_custom(func(a: String, b: String) -> bool: return int(crossing[a]) > int(crossing[b]))
++	var cl := "  crossings (%d kinds):" % keys.size()
++	for k in range(mini(12, keys.size())):
++		cl += " %s x%d;" % [keys[k], int(crossing[keys[k]])]
++	print(cl)
++	var mv := tr.moving()
++	var ml := "  moving at the end [particle, substance, amount, cell, vx, vy, stage, type, fill]:"
++	for k in range(mini(6, mv.size())):
++		var r: Array = mv[k]
++		ml += " [%d, %d, %d, %s, %d, %d, %s, %d, %d]" % [int(r[0]), int(r[1]), int(r[2]), Trace.cell_name(w, int(r[3])), int(r[4]), int(r[5]), STAGE[int(r[6])], int(r[7]), int(r[8])]
++	print(ml)
++	var t := s.cell_of_particle(tracer)
++	var fl := "  fills around the tracer (row above, its row, row below; x-1, x, x+1):"
++	for dy: int in [-1, 0, 1]:
++		for dx: int in [-1, 0, 1]:
++			var c := t + dy * w + dx
++			if c >= 0 and c < s.cell_count:
++				fl += " %s %d%s" % [Trace.cell_name(w, c), s.fill_all[c], "#" if s.obstacle[c] == 1 else ("F" if s.type[c] == LiquidConstants.TYPE_FLUID else "a")]
++	print(fl)
++	quit(0)
+diff --git a/tests/probes/d2.gd.uid b/tests/probes/d2.gd.uid
+new file mode 100644
+index 0000000..486ed68
+--- /dev/null
++++ b/tests/probes/d2.gd.uid
+@@ -0,0 +1 @@
++uid://ct467rmf6tqnd
+diff --git a/tests/probes/d3.gd b/tests/probes/d3.gd
+new file mode 100644
+index 0000000..66aae8b
+--- /dev/null
++++ b/tests/probes/d3.gd
+@@ -0,0 +1,54 @@
++extends SceneTree
++## Scratch (Task 16b step 3) probe d3: one column's two cells, substep by substep.
++## Usage: KNOBS=<set> run16b.sh d3.gd <scene> <tick> <substeps> <x> <y of the upper cell>
++## Per substep: the upper cell's fill in 64ths, its type, its mercury and water; the lower cell's the same and stage
++## 7's correction on it; the pressures; the velocity of the face between them after stage 12 (positive downward);
++## then every crossing between the two cells as particle, substance, direction, the stage that last wrote it, vy.
++
++const P := preload("res://tests/probes/probe_lib.gd")
++const SC := preload("res://tests/probes/scenes.gd")
++const Trace := preload("res://tests/probes/trace.gd")
++const STAGE: Array[String] = ["none", "g2p", "13b", "advect", "level"]
++
++
++func _init() -> void:
++	var args := OS.get_cmdline_user_args()
++	LiqKnobs.set_from(OS.get_environment("KNOBS"))
++	var scene := args[0]
++	var tick := int(args[1])
++	var substeps := int(args[2])
++	var x := int(args[3])
++	var y := int(args[4])
++	var t: CellTick = SC.by_name(scene)
++	P.L.run_to_hash_point(t, tick)
++	var twin := LiquidTwinSolver.new()
++	twin.setup(t.world.width, t.world.height, t.props, t.run_seed)
++	twin.load(P.twin(t).save())
++	twin.set_obstacles(t.bridge.obstacle_mask)
++	var s := twin.state
++	var w := s.width
++	var top := y * w + x
++	var bot := top + w
++	var tr := Trace.new(s)
++	print("%s from tick %d under %s: cells %s over %s" % [scene, tick, LiqKnobs.name(), Trace.cell_name(w, top), Trace.cell_name(w, bot)])
++	for k in range(substeps):
++		tr.step()
++		var corr := 0
++		for row: Array in tr.corrections:
++			if int(row[0]) == bot:
++				corr = int(row[2])
++		var line := "%d: up %d%s Hg%d W%d | low %d%s Hg%d W%d corr %d | p %d %d v %d |" % [k,
++			s.fill_all[top] * 64 / FixedMath.FRAC_ONE, "F" if s.type[top] == LiquidConstants.TYPE_FLUID else "a",
++			s.cell_sub_amount[top * s.sub_cap + P.H.MERCURY] * 64 / FixedMath.FRAC_ONE, s.cell_sub_amount[top * s.sub_cap + P.H.WATER] * 64 / FixedMath.FRAC_ONE,
++			s.fill_all[bot] * 64 / FixedMath.FRAC_ONE, "F" if s.type[bot] == LiquidConstants.TYPE_FLUID else "a",
++			s.cell_sub_amount[bot * s.sub_cap + P.H.MERCURY] * 64 / FixedMath.FRAC_ONE, s.cell_sub_amount[bot * s.sub_cap + P.H.WATER] * 64 / FixedMath.FRAC_ONE,
++			corr, s.p[top], s.p[bot], s.v[s.v_index(x, y + 1)]]
++		for cr: Array in tr.crossings:
++			var from: int = cr[3]
++			var to: int = cr[4]
++			if (from == top or from == bot or to == top or to == bot):
++				var i: int = cr[0]
++				var where := "up" if (from == bot and to == top) else ("down" if (from == top and to == bot) else "%s>%s" % [Trace.cell_name(w, from), Trace.cell_name(w, to)])
++				line += " %d %s %s by %s vy %d;" % [i, "Hg" if int(cr[1]) == P.H.MERCURY else "W", where, STAGE[tr.last_stage[i]], s.particle(i, LiquidConstants.W_VEL_Y)]
++		print(line)
++	quit(0)
+diff --git a/tests/probes/d3.gd.uid b/tests/probes/d3.gd.uid
+new file mode 100644
+index 0000000..6128ca6
+--- /dev/null
++++ b/tests/probes/d3.gd.uid
+@@ -0,0 +1 @@
++uid://8era3cije70g
+diff --git a/tests/probes/probe_lib.gd b/tests/probes/probe_lib.gd
+new file mode 100644
+index 0000000..1e90973
+--- /dev/null
++++ b/tests/probes/probe_lib.gd
+@@ -0,0 +1,120 @@
++extends RefCounted
++## Scratch (Task 16): shared probe helpers. Not part of the project.
++
++const H := preload("res://tests/unit/cell_test_helpers.gd")
++const L := preload("res://tests/unit/liquid_test_helpers.gd")
++const ONE := FixedMath.FRAC_ONE
++const POS_ONE := FixedMath.POS_ONE
++
++
++static func spigot(tick: int, x: int, y: int, vx: int, vy: int, sub: int, rate: int, on: bool) -> Dictionary:
++	return {"tick": tick, "type": "spigot", "x_q": x * POS_ONE + POS_ONE / 2, "y_q": y * POS_ONE + POS_ONE / 2,
++		"vel_x_q": vx, "vel_y_q": vy, "substance": sub, "rate_q": rate, "on": on}
++
++
++static func paint(tick: int, cell: int, sub: int, amount: int, own: int) -> Dictionary:
++	return {"tick": tick, "type": "paint", "cell": cell, "substance": sub, "amount": amount, "owner": own}
++
++
++static func twin(t: CellTick) -> LiquidTwinSolver:
++	return t.solver as LiquidTwinSolver
++
++
++static func run_to_hash_point(t: CellTick, ticks: int) -> void:
++	for _i in range(ticks):
++		if t.tick_index > 0:
++			t.run_substeps()
++		t.run_tick()
++
++
++static func fluid_count(t: CellTick) -> int:
++	var s := twin(t).state
++	var n := 0
++	for c in range(s.cell_count):
++		if s.type[c] == LiquidConstants.TYPE_FLUID:
++			n += 1
++	return n
++
++
++static func kind_count(t: CellTick, kind: int) -> int:
++	var s := twin(t).state
++	var n := 0
++	for i in range(s.live):
++		if s.particle(i, LiquidConstants.W_AMOUNT) > 0 and s.particle(i, LiquidConstants.W_KIND) == kind:
++			n += 1
++	return n
++
++
++static func moving(t: CellTick) -> int:
++	var s := twin(t).state
++	var n := 0
++	for i in range(s.live):
++		if s.particle(i, LiquidConstants.W_AMOUNT) > 0 and (s.particle(i, LiquidConstants.W_VEL_X) != 0 or s.particle(i, LiquidConstants.W_VEL_Y) != 0):
++			n += 1
++	return n
++
++
++static func max_speed(t: CellTick) -> int:
++	var s := twin(t).state
++	var m := 0
++	for i in range(s.live):
++		if s.particle(i, LiquidConstants.W_AMOUNT) > 0:
++			m = maxi(m, maxi(absi(s.particle(i, LiquidConstants.W_VEL_X)), absi(s.particle(i, LiquidConstants.W_VEL_Y))))
++	return m
++
++
++static func fill_map(t: CellTick, sub: int = -1) -> String:
++	## One char per cell: '#' wall, '~' sky, '.' no liquid-owned, else the tenths of a cell of room-taking liquid-owned
++	## amount (0-9, '+' for a cell or more); powder cells 'p' (settled 'P').
++	var w := t.world
++	var out := ""
++	for y in range(w.height):
++		var line := ""
++		for x in range(w.width):
++			var cell := w.idx(x, y)
++			if w.mask[cell] == CellWorld.MASK_WALL:
++				line += "#"
++				continue
++			var liq := 0
++			var pow := 0
++			for s in range(w.count[cell]):
++				var i := cell * CellWorld.SLOTS + s
++				if w.owner[i] == CellWorld.OWNER_LIQUID and w.solvent[i] == -1 and (sub < 0 or w.substance[i] == sub):
++					liq += w.amount[i]
++				if w.owner[i] == CellWorld.OWNER_POWDER:
++					pow += w.amount[i]
++			if liq == 0 and pow > 0:
++				line += "P" if w.settled[cell] == 1 else "p"
++			elif liq == 0:
++				line += "~" if w.mask[cell] == CellWorld.MASK_SKY else "."
++			elif liq >= ONE:
++				line += "+"
++			else:
++				line += str(liq * 10 / ONE)
++		out += line + "\n"
++	return out
++
++
++static func type_map(t: CellTick) -> String:
++	var s := twin(t).state
++	var out := ""
++	for y in range(s.height):
++		var line := ""
++		for x in range(s.width):
++			var c := y * s.width + x
++			match s.type[c]:
++				LiquidConstants.TYPE_WALL:
++					line += "#"
++				LiquidConstants.TYPE_FLUID:
++					line += "F"
++				_:
++					line += "a" if s.fill_all[c] > 0 else "."
++		out += line + "\n"
++	return out
++
++
++static func requests_text(t: CellTick) -> String:
++	var parts := PackedStringArray()
++	for r: Dictionary in t.world.spawn_requests:
++		parts.append("[c%d s%d k%d a%d e%d]" % [int(r["cell"]), int(r["substance"]), int(r["kind"]), int(r["amount"]), int(r["energy"])])
++	return " ".join(parts)
+diff --git a/tests/probes/probe_lib.gd.uid b/tests/probes/probe_lib.gd.uid
+new file mode 100644
+index 0000000..eee679c
+--- /dev/null
++++ b/tests/probes/probe_lib.gd.uid
+@@ -0,0 +1 @@
++uid://cmq8rdwn4o48w
+diff --git a/tests/probes/scenes.gd b/tests/probes/scenes.gd
+new file mode 100644
+index 0000000..609206c
+--- /dev/null
++++ b/tests/probes/scenes.gd
+@@ -0,0 +1,253 @@
++extends RefCounted
++## Scratch (Task 16b): the scenes of the investigation, each a CellTick with its events queued.
++
++const P := preload("res://tests/probes/probe_lib.gd")
++
++
++static func fill(num: int, den: int, on_ticks: int = 10) -> CellTick:
++	## S1: scenario 1's fill at num/den of a cell a tick for on_ticks ticks.
++	var t := P.L.cauldron(16, 12)
++	var rate := P.ONE * num / den
++	t.apply_inputs([P.spigot(0, 8, 2, 0, 65536, P.H.WATER, rate, true), P.spigot(on_ticks, 8, 2, 0, 65536, P.H.WATER, rate, false)])
++	return t
++
++
++static func mercury_floor(t: CellTick, rows: int = 2) -> Array:
++	var w := t.world
++	var events := [P.paint(0, w.idx(8, 10), P.H.MERCURY, P.ONE, CellWorld.OWNER_LIQUID)]
++	for x in range(5, 12):
++		events.append(P.paint(0, w.idx(x, 9), P.H.MERCURY, P.ONE, CellWorld.OWNER_LIQUID))
++	if rows >= 3:
++		for x in range(3, 14):
++			events.append(P.paint(0, w.idx(x, 8), P.H.MERCURY, P.ONE, CellWorld.OWNER_LIQUID))
++	return events
++
++
++static func a1() -> CellTick:
++	## A1: mercury in the well and the floor row, water at 1/2 for ticks 3 to 12.
++	var t := P.L.cauldron(16, 12)
++	var events := mercury_floor(t)
++	events.append(P.spigot(3, 8, 2, 0, 65536, P.H.WATER, P.ONE / 2, true))
++	events.append(P.spigot(13, 8, 2, 0, 65536, P.H.WATER, P.ONE / 2, false))
++	t.apply_inputs(events)
++	return t
++
++
++static func a3(k: int) -> CellTick:
++	## A3's six variants, k from 0.
++	var t := P.L.cauldron(16, 12)
++	var events := mercury_floor(t)
++	var cfg: Array = [[P.ONE / 2, 3, 13, 6, 65536], [P.ONE / 8, 3, 43, 2, 65536], [P.ONE / 8, 3, 43, 7, 0], [P.ONE / 2, 3, 19, 2, 65536],
++		[P.ONE / 2, 3, 25, 2, 65536], [P.ONE / 2, 3, 13, 2, 65536]][k]
++	if k == 5:
++		events = [P.paint(0, t.world.idx(8, 10), P.H.MERCURY, P.ONE, CellWorld.OWNER_LIQUID)]
++		for x in range(5, 12):
++			events.append(P.paint(0, t.world.idx(x, 9), P.H.MERCURY, P.ONE / 2, CellWorld.OWNER_LIQUID))
++	events.append(P.spigot(cfg[1], 8, cfg[3], 0, cfg[4], P.H.WATER, cfg[0], true))
++	events.append(P.spigot(cfg[2], 8, cfg[3], 0, cfg[4], P.H.WATER, cfg[0], false))
++	t.apply_inputs(events)
++	return t
++
++
++static func a5() -> CellTick:
++	## A5: mercury in three rows, water for 16 ticks.
++	var t := P.L.cauldron(16, 12)
++	var events := mercury_floor(t, 3)
++	events.append(P.spigot(3, 8, 2, 0, 65536, P.H.WATER, P.ONE / 2, true))
++	events.append(P.spigot(19, 8, 2, 0, 65536, P.H.WATER, P.ONE / 2, false))
++	t.apply_inputs(events)
++	return t
++
++
++static func a6() -> CellTick:
++	## A6: mercury poured for 16 ticks, water poured at tick 120 for 10 ticks.
++	var t := P.L.cauldron(16, 12)
++	t.apply_inputs([P.spigot(0, 8, 2, 0, 65536, P.H.MERCURY, P.ONE / 2, true), P.spigot(16, 8, 2, 0, 65536, P.H.MERCURY, P.ONE / 2, false),
++		P.spigot(120, 8, 2, 0, 65536, P.H.WATER, P.ONE / 2, true), P.spigot(130, 8, 2, 0, 65536, P.H.WATER, P.ONE / 2, false)])
++	return t
++
++
++static func a8(drop: bool = true) -> CellTick:
++	## A7 (drop false) and A8: mercury painted, water painted in row 8 at tick 10, then one tick of the stream at tick 40.
++	var t := P.L.cauldron(16, 12)
++	var events := mercury_floor(t)
++	for x in range(3, 14):
++		events.append(P.paint(10, t.world.idx(x, 8), P.H.WATER, P.ONE, CellWorld.OWNER_LIQUID))
++	if drop:
++		events.append(P.spigot(40, 8, 2, 0, 65536, P.H.WATER, P.ONE / 2, true))
++		events.append(P.spigot(41, 8, 2, 0, 65536, P.H.WATER, P.ONE / 2, false))
++	t.apply_inputs(events)
++	return t
++
++
++static func thin(eighths: int, heavy_below: bool) -> CellTick:
++	## Step 2's control: the well and the floor row painted full (mercury, or water when heavy_below is false) and,
++	## at tick 10, every cell of row 8 painted with eighths / 8 of a cell of water. No stream.
++	var t := P.L.cauldron(16, 12)
++	var w := t.world
++	var sub: int = P.H.MERCURY if heavy_below else P.H.WATER
++	var events := [P.paint(0, w.idx(8, 10), sub, P.ONE, CellWorld.OWNER_LIQUID)]
++	for x in range(5, 12):
++		events.append(P.paint(0, w.idx(x, 9), sub, P.ONE, CellWorld.OWNER_LIQUID))
++	for x in range(3, 14):
++		events.append(P.paint(10, w.idx(x, 8), P.H.WATER, P.ONE * eighths / 8, CellWorld.OWNER_LIQUID))
++	t.apply_inputs(events)
++	return t
++
++
++static func a1_one(heavy_below: bool) -> CellTick:
++	## Step 2's control: A1's stream (water at 1/2 for ticks 3 to 12) onto the well and the floor row painted full
++	## of mercury (A1 itself) or of water.
++	var t := P.L.cauldron(16, 12)
++	var w := t.world
++	var sub: int = P.H.MERCURY if heavy_below else P.H.WATER
++	var events := [P.paint(0, w.idx(8, 10), sub, P.ONE, CellWorld.OWNER_LIQUID)]
++	for x in range(5, 12):
++		events.append(P.paint(0, w.idx(x, 9), sub, P.ONE, CellWorld.OWNER_LIQUID))
++	events.append(P.spigot(3, 8, 2, 0, 65536, P.H.WATER, P.ONE / 2, true))
++	events.append(P.spigot(13, 8, 2, 0, 65536, P.H.WATER, P.ONE / 2, false))
++	t.apply_inputs(events)
++	return t
++
++
++static func lay(eighths: int, heavy_below: bool) -> CellTick:
++	## Step 3: the well and the floor row painted full (water, or mercury when heavy_below) and, at tick 10, a layer
++	## of eighths / 8 of row 8 laid unevenly: whole cells from the left ledge until the amount is spent.
++	var t := P.L.cauldron(16, 12)
++	var w := t.world
++	var sub: int = P.H.MERCURY if heavy_below else P.H.WATER
++	var events := [P.paint(0, w.idx(8, 10), sub, P.ONE, CellWorld.OWNER_LIQUID)]
++	for x in range(5, 12):
++		events.append(P.paint(0, w.idx(x, 9), sub, P.ONE, CellWorld.OWNER_LIQUID))
++	var left := 11 * eighths
++	for x in range(3, 14):
++		var part := mini(8, left)
++		left -= part
++		if part > 0:
++			events.append(P.paint(10, w.idx(x, 8), P.H.WATER, P.ONE * part / 8, CellWorld.OWNER_LIQUID))
++	t.apply_inputs(events)
++	return t
++
++
++static func pour_on(nozzle_x: int, cells: int, heavy_below: bool) -> CellTick:
++	## Step 3: the well and the floor row painted full (water, or mercury) and cells cells of water poured from
++	## (nozzle_x, 2) at 1/2 a tick from tick 3.
++	var t := P.L.cauldron(16, 12)
++	var w := t.world
++	var sub: int = P.H.MERCURY if heavy_below else P.H.WATER
++	var events := [P.paint(0, w.idx(8, 10), sub, P.ONE, CellWorld.OWNER_LIQUID)]
++	for x in range(5, 12):
++		events.append(P.paint(0, w.idx(x, 9), sub, P.ONE, CellWorld.OWNER_LIQUID))
++	events.append(P.spigot(3, nozzle_x, 2, 0, 65536, P.H.WATER, P.ONE / 2, true))
++	events.append(P.spigot(3 + 2 * cells, nozzle_x, 2, 0, 65536, P.H.WATER, P.ONE / 2, false))
++	t.apply_inputs(events)
++	return t
++
++
++static func built_down(k: int) -> CellTick:
++	## Step 3, trace 3: the well and the floor row full of mercury at tick 0 and, at tick 10, over it:
++	## 1: water at 6 eighths in the six cells x = 3 to 8 of row 8, the other five empty;
++	## 2: water at 4 eighths in every cell of row 8, one mercury particle (an eighth) in (9,8), and (6,9) painted
++	##    with 7 eighths of mercury (the particle lifted out of it);
++	## 3: water at 4 eighths in every cell of row 8, (6,9) painted with 7 eighths of mercury and an eighth of
++	##    water, and the eighth of mercury it displaces in (6,8).
++	var t := P.L.cauldron(16, 12)
++	var w := t.world
++	var events := [P.paint(0, w.idx(8, 10), P.H.MERCURY, P.ONE, CellWorld.OWNER_LIQUID)]
++	for x in range(5, 12):
++		var part := P.ONE if (k == 1 or x != 6) else P.ONE * 7 / 8
++		events.append(P.paint(0, w.idx(x, 9), P.H.MERCURY, part, CellWorld.OWNER_LIQUID))
++	if k == 3:
++		events.append(P.paint(0, w.idx(6, 9), P.H.WATER, P.ONE / 8, CellWorld.OWNER_LIQUID))
++	for x in range(3, 14):
++		if k == 1:
++			if x <= 8:
++				events.append(P.paint(10, w.idx(x, 8), P.H.WATER, P.ONE * 6 / 8, CellWorld.OWNER_LIQUID))
++		else:
++			events.append(P.paint(10, w.idx(x, 8), P.H.WATER, P.ONE * 4 / 8, CellWorld.OWNER_LIQUID))
++	if k == 2:
++		events.append(P.paint(10, w.idx(9, 8), P.H.MERCURY, P.ONE / 8, CellWorld.OWNER_LIQUID))
++	if k == 3:
++		events.append(P.paint(10, w.idx(6, 8), P.H.MERCURY, P.ONE / 8, CellWorld.OWNER_LIQUID))
++	t.apply_inputs(events)
++	return t
++
++
++static func by_name(name: String) -> CellTick:
++	## "fill:11/16", "a1", "a3:0".."a3:5", "a5", "a6", "a7", "a8".
++	var parts := name.split(":")
++	match parts[0]:
++		"fill":
++			var r := parts[1].split("/")
++			return fill(int(r[0]), int(r[1]))
++		"a1":
++			return a1()
++		"a3":
++			return a3(int(parts[1]))
++		"a5":
++			return a5()
++		"a6":
++			return a6()
++		"a7":
++			return a8(false)
++		"a8":
++			return a8()
++		"gen":
++			return gen(int(parts[1]), int(parts[2]), int(parts[3]), int(parts[4]))
++		"thin":
++			return thin(int(parts[1]), parts[2] == "m")
++		"lay":
++			return lay(int(parts[1]), parts.size() > 2 and parts[2] == "m")
++		"t3":
++			return built_down(int(parts[1]))
++		"pw":
++			return pour_on(int(parts[1]), int(parts[2]), parts.size() > 3 and parts[3] == "m")
++		"a1w":
++			return a1_one(false)
++	return null
++
++
++static func stop_tick(name: String) -> int:
++	## The tick after which the scene's inputs are over.
++	var parts := name.split(":")
++	match parts[0]:
++		"fill":
++			return 10
++		"a1":
++			return 13
++		"a3":
++			return [13, 43, 43, 19, 25, 13][int(parts[1])]
++		"a5":
++			return 19
++		"a6":
++			return 130
++		"a7":
++			return 10
++		"a8":
++			return 41
++		"gen":
++			return 3 + int(parts[2]) * int(parts[4])
++		"thin":
++			return 10
++		"lay":
++			return 10
++		"t3":
++			return 10
++		"pw":
++			return 3 + 2 * int(parts[2])
++		"a1w":
++			return 13
++	return 0
++
++
++static func gen(depth: int, cells: int, nozzle_x: int, rate_den: int) -> CellTick:
++	## The generated two-liquid pour: mercury painted ONE a cell in the well and the floor row (depth 1) or those and
++	## row 8 (depth 2) at tick 0; from tick 3 water at 1 / rate_den of a cell a tick from (nozzle_x, 2) until `cells`
++	## cells are delivered.
++	var t := P.L.cauldron(16, 12)
++	var events := mercury_floor(t, 3 if depth == 2 else 2)
++	var rate := P.ONE / rate_den
++	events.append(P.spigot(3, nozzle_x, 2, 0, 65536, P.H.WATER, rate, true))
++	events.append(P.spigot(3 + cells * rate_den, nozzle_x, 2, 0, 65536, P.H.WATER, rate, false))
++	t.apply_inputs(events)
++	return t
+diff --git a/tests/probes/scenes.gd.uid b/tests/probes/scenes.gd.uid
+new file mode 100644
+index 0000000..fd3b130
+--- /dev/null
++++ b/tests/probes/scenes.gd.uid
+@@ -0,0 +1 @@
++uid://cvngukcwfdtai
+diff --git a/tests/probes/spike_cell.gd b/tests/probes/spike_cell.gd
+new file mode 100644
+index 0000000..83be899
+--- /dev/null
++++ b/tests/probes/spike_cell.gd
+@@ -0,0 +1,31 @@
++extends SceneTree
++## THROWAWAY (spike 2): one cell's exact figures. Args: scene tick x y   (the cell (x, y) and the cell above it)
++
++const P := preload("res://tests/probes/probe_lib.gd")
++const SC := preload("res://tests/probes/scenes.gd")
++
++
++func _init() -> void:
++	var a := OS.get_cmdline_user_args()
++	var t: CellTick = SC.by_name(a[0])
++	P.L.run_to_hash_point(t, int(a[1]))
++	var s := P.twin(t).state
++	P.twin(t).run_substeps(0, 1)
++	for dy: int in [-1, 0]:
++		var c := (int(a[3]) + dy) * s.width + int(a[2])
++		var sum := 0
++		var shifted := {}
++		var parts := PackedStringArray()
++		for i in range(s.live):
++			if s.particle(i, LiquidConstants.W_AMOUNT) > 0 and s.cell_of_particle(i) == c:
++				var am := s.particle(i, LiquidConstants.W_AMOUNT)
++				var sub := s.particle(i, LiquidConstants.W_SUBSTANCE)
++				sum += am
++				shifted[sub] = int(shifted.get(sub, 0)) + am
++				parts.append("p%d sub%d %d y+%d v(%d,%d)" % [i, sub, am, s.particle(i, LiquidConstants.W_POS_Y) & 65535, s.particle(i, LiquidConstants.W_VEL_X), s.particle(i, LiquidConstants.W_VEL_Y)])
++		var f12 := 0
++		for sub: int in shifted:
++			f12 += int(shifted[sub]) >> 8
++		print("cell (%s,%d): exact amount %d (a cell is %d: %s by %d), stage 3's fill_all %d, type %d; the settle stage's fill at 2^12 a cell: %d (%s) | %s" % [a[2], int(a[3]) + dy, sum, FixedMath.FRAC_ONE,
++			"over" if sum > FixedMath.FRAC_ONE else "under", absi(sum - FixedMath.FRAC_ONE), s.fill_all[c], s.type[c], f12, "over" if f12 > 4096 else "not over", "; ".join(parts)])
++	quit(0)
+diff --git a/tests/probes/spike_deep.gd b/tests/probes/spike_deep.gd
+new file mode 100644
+index 0000000..1c818e4
+--- /dev/null
++++ b/tests/probes/spike_deep.gd
+@@ -0,0 +1,53 @@
++extends SceneTree
++## THROWAWAY (spike 2): the slack probe. A 16 by H cauldron laid full of water at rest (eight particles of an eighth a
++## cell, as the calm pool of the scenario suite) in every open cell from row TOP down, the pressure starting at 0.
++## Per tick: moving, top speed, the largest push a slow particle took per axis in the tick's last substep run, how many
++## the push rule kept. Args: height top_row ticks
++
++const S := preload("res://tests/unit/test_liquid_scenarios.gd")
++const L := preload("res://tests/unit/liquid_test_helpers.gd")
++const M := preload("res://tests/probes/spike_measure.gd")
++
++
++func _init() -> void:
++	var a := OS.get_cmdline_user_args()
++	var height := int(a[0])
++	var top := int(a[1])
++	var ticks := int(a[2])
++	var t: CellTick = L.cauldron(16, height)
++	var cells := 0
++	for y in range(top, height):
++		for x in range(16):
++			if t.world.mask[t.world.idx(x, y)] == CellWorld.MASK_OPEN:
++				S._lay_full(t, x, y)
++				cells += 1
++	var twin: LiquidTwinSolver = S._twin(t)
++	print("SPIKE %s | deep pool 16x%d, rows %d to the floor, %d cells" % [LiqSpike.name(), height, top, cells])
++	var prev_skipped := 0
++	var asleep_from := -1
++	var worst_x := 0
++	var worst_y := 0
++	for tick in range(ticks):
++		if tick > 0:
++			t.run_substeps()
++		var sk := twin.substeps_skipped() - prev_skipped
++		prev_skipped = twin.substeps_skipped()
++		t.run_tick()
++		var m := M.measure(twin.state)
++		if sk == 12:
++			if asleep_from < 0:
++				asleep_from = tick
++		else:
++			asleep_from = -1
++			if tick > 10:
++				worst_x = maxi(worst_x, LiqG2p.dbg_push_x)
++				worst_y = maxi(worst_y, LiqG2p.dbg_push_y)
++		print("T %d moving %d nonzero %d top %d skipped %d | slow %d kept %d max push (%d,%d) | settle %s" % [tick, m["moving"], m["nonzero"], m["top_speed"], sk,
++			LiqG2p.dbg_slow, LiqG2p.dbg_kept, LiqG2p.dbg_push_x, LiqG2p.dbg_push_y, M.settle_counters()])
++		if asleep_from >= 0 and tick - asleep_from >= 5:
++			break
++	var pmax := 0
++	for c in range(twin.state.cell_count):
++		pmax = maxi(pmax, twin.state.p[c])
++	print("DEEP asleep from tick %d | largest push of a slow particle after tick 10 while awake (%d,%d) | max p %d | books_bad %d" % [asleep_from, worst_x, worst_y, pmax, LiqSettle.books_bad])
++	quit(0)
+diff --git a/tests/probes/spike_deep.gd.uid b/tests/probes/spike_deep.gd.uid
+new file mode 100644
+index 0000000..316f3d5
+--- /dev/null
++++ b/tests/probes/spike_deep.gd.uid
+@@ -0,0 +1 @@
++uid://ctbtabt6lqvbl
+diff --git a/tests/probes/spike_heap.gd b/tests/probes/spike_heap.gd
+new file mode 100644
+index 0000000..ff5faf1
+--- /dev/null
++++ b/tests/probes/spike_heap.gd
+@@ -0,0 +1,116 @@
++extends SceneTree
++## THROWAWAY (spike 2): the viscosity scene. A 16 by 12 vessel with the registry's substances; the well, the floor row
++## (row 9) and row 8 laid full of one liquid at rest (eight particles of an eighth a cell), and on row 7 (eleven cells,
++## x 3 to 13) a built heap: 8, 8, 7, 7, 6, 6, 5, 5, 4, 4, 4 particles from the left, a staircase of one particle every
++## two cells, 64 particles in all (5.8 a cell when level), every cell at half a cell or more. Prints, per tick, the
++## surface spread in particles and the motion; at the end the ticks to flat (spread within a particle, held) and to
++## asleep. Args: liquid ticks
++
++const L := preload("res://tests/unit/liquid_test_helpers.gd")
++const M := preload("res://tests/probes/spike_measure.gd")
++const ONE := FixedMath.FRAC_ONE
++const POS := FixedMath.POS_ONE
++const HEAP: Array[int] = [8, 8, 7, 7, 6, 6, 5, 5, 4, 4, 4]
++
++
++func _init() -> void:
++	var a := OS.get_cmdline_user_args()
++	var liquid_name: String = a[0]
++	var ticks := int(a[1])
++	var registry := load("res://src/substance/substance_registry.gd")
++	var defs: Array = [null]
++	for path: String in registry.SUBSTANCE_PATHS:
++		defs.append(load(path) as SubstanceDef)
++	var props := CellProps.from_substances(defs)
++	var world := CellWorld.new(16, 12)
++	var vessel := Vessel.build(world, props.id_of("Iron Ingot"))
++	for cell in range(world.cell_count):
++		if world.mask[cell] != CellWorld.MASK_WALL:
++			world.add_portion(cell, props.air_id, ONE, CellWorld.OWNER_GAS)
++	world.reset_energy_ambient(props)
++	var tick := CellTick.new(world, props, vessel)
++	var solver := LiquidTwinSolver.new()
++	solver.setup(16, 12, props, tick.run_seed)
++	tick.solver = solver
++	var liquid := props.id_of(liquid_name)
++	var laid := 0
++	for y in range(7, 11):
++		for x in range(16):
++			var cell := world.idx(x, y)
++			if world.mask[cell] != CellWorld.MASK_OPEN:
++				continue
++			var n := 8
++			if y == 7:
++				n = HEAP[x - 3] if x >= 3 and x <= 13 else 0
++			if n == 0:
++				continue
++			world.amount[cell * CellWorld.SLOTS] = 0
++			world.compact(cell)
++			world.set_ambient(cell, props)
++			for k in range(n):
++				L.add(solver.state, x * POS + POS * (2 * (k % 4) + 1) / 8, y * POS + POS * (3 - 2 * (k / 4)) / 4, 0, 0, liquid, LiquidConstants.KIND_LIQUID,
++					ONE / 8, world.ambient_energy_of(ONE / 8, liquid, props))
++				laid += 1
++	print("SPIKE %s | heap of %s: %d particles, viscosity_q %d, density_q %d" % [LiqSpike.name(), liquid_name, laid, props.viscosity_q[liquid], props.density_q[liquid]])
++	var prev_skipped := 0
++	var asleep_from := -1
++	var flat_from := -1
++	var series := PackedStringArray()
++	var trace_from := int(OS.get_environment("TRACE_FROM")) if OS.get_environment("TRACE_FROM") != "" else -1
++	var trace_ticks := int(OS.get_environment("TRACE_TICKS")) if OS.get_environment("TRACE_TICKS") != "" else 1
++	for n in range(ticks):
++		if n > 0 and trace_from >= 0 and n >= trace_from and n < trace_from + trace_ticks:
++			# The substep trace: every crossing (A-cross by advection; S-move, S-swap by the settle stage), the
++			# particles the push rule kept, the fast ones, the cells whose pressure changed.
++			LiqSettle.log_on = true
++			LiqG2p.dbg_log = true
++			LiqJacobi.dbg_on = true
++			for k in range(12):
++				LiqSettle.log.clear()
++				tick.run_substeps(k, 1)
++				var tm := M.measure(solver.state)
++				print("  tick %d substep %d: nonzero %d top %d | kept %d max push (%d,%d) %s | p changed in %d cells | %s | row 7 %s" % [n, k, tm["nonzero"], tm["top_speed"],
++					LiqG2p.dbg_kept, LiqG2p.dbg_push_x, LiqG2p.dbg_push_y, " ".join(LiqG2p.dbg_lines), LiqJacobi.dbg_cells.size(), "; ".join(LiqSettle.log), tm["profile"]])
++			LiqSettle.log_on = false
++			LiqG2p.dbg_log = false
++			LiqJacobi.dbg_on = false
++		elif n > 0:
++			tick.run_substeps()
++		var sk := solver.substeps_skipped() - prev_skipped
++		prev_skipped = solver.substeps_skipped()
++		tick.run_tick()
++		var m := M.measure(solver.state)
++		var spread := float(m["surf_spread"]) / float(maxi(1, m["p_top"]))
++		if spread <= 1.0:
++			if flat_from < 0:
++				flat_from = n
++		else:
++			flat_from = -1
++		if n > 0 and sk == 12:
++			if asleep_from < 0:
++				asleep_from = n
++		else:
++			asleep_from = -1
++		if n % 5 == 0 or (asleep_from == n):
++			series.append("%d:%.2f/%d/%d" % [n, spread, m["nonzero"], m["top_speed"]])
++		if n < 3 or n % 20 == 0:
++			print("T %d spread %.2f p moving %d nonzero %d top %d skipped %d | %s | profile %s" % [n, spread, m["moving"], m["nonzero"], m["top_speed"], sk, M.settle_counters(), m["profile"]])
++		if asleep_from >= 0 and n - asleep_from >= 10:
++			break
++	var fm := M.measure(solver.state)
++	var h0 := solver.state_hash()
++	var fixed := "not asleep"
++	if asleep_from >= 0:
++		solver.skip_enabled = false
++		var flagged := 0
++		for k in range(24):
++			solver.run_substeps(k % 12, 1)
++			if not solver._asleep:
++				flagged += 1
++		fixed = "fixed point ok" if (flagged == 0 and solver.state_hash() == h0) else "fixed point BROKEN"
++	print("SERIES tick:spread/nonzero/top %s" % " ".join(series))
++	print(M.sizes(fm))
++	print("HEAP %s: flat (spread within a particle, held to the end) from tick %s; asleep from tick %s; final spread %.2f p; %s; books_bad %d | row 7 in eighths-of-a-cell sixteenths profile %s" % [
++		liquid_name, str(flat_from) if flat_from >= 0 else "never", str(asleep_from) if asleep_from >= 0 else "never",
++		float(fm["surf_spread"]) / float(maxi(1, fm["p_top"])), fixed, LiqSettle.books_bad, fm["profile"]])
++	quit(0)
+diff --git a/tests/probes/spike_heap.gd.uid b/tests/probes/spike_heap.gd.uid
+new file mode 100644
+index 0000000..c467338
+--- /dev/null
++++ b/tests/probes/spike_heap.gd.uid
+@@ -0,0 +1 @@
++uid://b1a0uvfcj5w5i
+diff --git a/tests/probes/spike_measure.gd b/tests/probes/spike_measure.gd
+new file mode 100644
+index 0000000..5cf0aa4
+--- /dev/null
++++ b/tests/probes/spike_measure.gd
+@@ -0,0 +1,247 @@
++extends RefCounted
++## THROWAWAY (spike 1): the goal's measures from the twin's particles.
++## All amounts FRAC_ONE; "p" below is the largest live particle's amount
++## ("one particle's amount").
++
++const ONE := FixedMath.FRAC_ONE
++const ROUND := 256
++
++
++static func measure(s: LiquidState) -> Dictionary:
++	var w := s.width
++	var h := s.height
++	var amount := PackedInt64Array()
++	amount.resize(s.cell_count)
++	var row_amount := PackedInt64Array()
++	row_amount.resize(h)
++	var dmax := PackedInt64Array()
++	dmax.resize(s.cell_count)
++	var dmin := PackedInt64Array()
++	dmin.resize(s.cell_count)
++	var subs := PackedInt32Array()
++	subs.resize(s.cell_count)
++	var maxp := 0
++	var minp := ONE
++	var cell_maxp := PackedInt64Array()
++	cell_maxp.resize(s.cell_count)
++	var cell_minp := PackedInt64Array()
++	cell_minp.resize(s.cell_count)
++	var live := 0
++	var under64 := 0
++	var moving := 0
++	var nonzero := 0
++	var top_speed := 0
++	for i in range(s.live):
++		var a := s.particle(i, LiquidConstants.W_AMOUNT)
++		if a == 0:
++			continue
++		live += 1
++		maxp = maxi(maxp, a)
++		minp = mini(minp, a)
++		if a < ONE / 64:
++			under64 += 1
++		var c := s.cell_of_particle(i)
++		amount[c] += a
++		row_amount[c / w] += a
++		cell_maxp[c] = maxi(cell_maxp[c], a)
++		cell_minp[c] = a if cell_minp[c] == 0 else mini(cell_minp[c], a)
++		var d := s.substance_density[s.particle(i, LiquidConstants.W_SUBSTANCE)]
++		if dmax[c] == 0 or d > dmax[c]:
++			dmax[c] = d
++		if dmin[c] == 0 or d < dmin[c]:
++			dmin[c] = d
++		var vx := absi(s.particle(i, LiquidConstants.W_VEL_X))
++		var vy := absi(s.particle(i, LiquidConstants.W_VEL_Y))
++		if vx > LiquidConstants.REST_SPEED_Q or vy > LiquidConstants.REST_SPEED_Q:
++			moving += 1
++		if vx != 0 or vy != 0:
++			nonzero += 1
++		top_speed = maxi(top_speed, maxi(vx, vy))
++	var over := 0
++	var worst_over_p := 0.0
++	var worst := 0
++	var holes := 0
++	var deficit := 0
++	var unsorted := 0
++	var mixed := 0
++	for x in range(w):
++		var seen := false
++		var heavy_above := 0
++		for y in range(h):
++			var c := y * w + x
++			if s.obstacle[c] == 1:
++				continue
++			var f := amount[c]
++			worst = maxi(worst, f)
++			# Over: past a cell by more than its own largest particle. Short: the
++			# smallest particle of the cell above would fit (it should have dropped).
++			# (ROUND: twelve spigot particles of 87_381 or 87_382 make a cell to
++			# within a few quanta, so the tests allow 256 quanta, 1/4096 of a cell.)
++			if f > ONE + cell_maxp[c] + ROUND:
++				over += 1
++			worst_over_p = maxf(worst_over_p, float(f - ONE) / float(maxi(1, cell_maxp[c])))
++			if seen and f < ONE / 16:
++				holes += 1
++			elif seen and y > 0 and s.obstacle[c - w] == 0 and cell_minp[c - w] > 0 and f + cell_minp[c - w] <= ONE - ROUND:
++				deficit += 1
++			if f >= ONE / 16:
++				seen = true
++		var col_unsorted := false
++		for y in range(h):
++			var c := y * w + x
++			if amount[c] == 0:
++				continue
++			if dmin[c] < heavy_above:
++				col_unsorted = true
++			if dmin[c] != dmax[c]:
++				mixed += 1
++			heavy_above = maxi(heavy_above, dmax[c])
++		if col_unsorted:
++			unsorted += 1
++	# Unsorted by more than a particle: a column holding a particle with more
++	# lighter liquid in the rows strictly below it than its own amount.
++	var unsorted_p := 0
++	var col_parts: Array = []
++	for x in range(w):
++		col_parts.append([])
++	var densities := {}
++	for i in range(s.live):
++		var a := s.particle(i, LiquidConstants.W_AMOUNT)
++		if a == 0:
++			continue
++		var c := s.cell_of_particle(i)
++		var d := s.substance_density[s.particle(i, LiquidConstants.W_SUBSTANCE)]
++		densities[d] = true
++		col_parts[c % w].append([c / w, d, a])
++	# SPIKE 3: the unsorted amount of a column: over its particles, the lesser of
++	# the particle's amount and the lighter liquid in the rows strictly below it
++	# (how much heavier liquid lies out of place); the worst column's is kept.
++	var unsorted_q := 0
++	if densities.size() > 1:
++		for x in range(w):
++			var bad := false
++			var defect := 0
++			for q: Array in col_parts[x]:
++				var lighter_below := 0
++				for r: Array in col_parts[x]:
++					if r[0] > q[0] and r[1] < q[1]:
++						lighter_below += r[2]
++				if lighter_below > q[2] + ROUND:
++					bad = true
++				defect += mini(q[2], lighter_below)
++			if bad:
++				unsorted_p += 1
++			unsorted_q = maxi(unsorted_q, defect)
++	# The layer row: the highest row holding half a cell or more in all.
++	var layer_row := -1
++	for y in range(h):
++		if row_amount[y] >= ONE / 2:
++			layer_row = y
++			break
++	var lvl_min := 1 << 40
++	var lvl_max := 0
++	var top_min := 1 << 40
++	var top_max := 0
++	var stray := 0
++	var profile := ""
++	var top_cells := 0
++	var p_top := 0
++	if layer_row >= 0:
++		for y in range(layer_row):
++			stray += row_amount[y]
++		for y in range(layer_row + 1):
++			for x in range(w):
++				p_top = maxi(p_top, cell_maxp[y * w + x])
++		for x in range(w):
++			var c := layer_row * w + x
++			if s.obstacle[c] == 1:
++				profile += "#"
++				continue
++			var lvl := 0
++			for y in range(layer_row + 1):
++				if s.obstacle[y * w + x] == 0:
++					lvl += amount[y * w + x]
++			lvl_min = mini(lvl_min, lvl)
++			lvl_max = maxi(lvl_max, lvl)
++			top_min = mini(top_min, amount[c])
++			top_max = maxi(top_max, amount[c])
++			top_cells += 1
++			var sixteenths := lvl * 16 / ONE
++			profile += "+" if sixteenths > 15 else "0123456789abcdef"[sixteenths]
++	else:
++		lvl_min = 0
++		top_min = 0
++	# The surface: per column, its floor (the lowest open cell) and the height
++	# its liquid reaches, stacked from the floor: S = floor height + amount.
++	# The pool's top is the highest S among the columns holding half a cell
++	# or more (every wet column when none does); the surface spread is that
++	# top less the lowest S among the columns whose floor lies under it by
++	# more than a particle (a dry one counts at its floor). Beads: the amount
++	# in columns whose floor is above the pool's top (drops left on steps).
++	var col_floor := PackedInt64Array()
++	col_floor.resize(w)
++	var col_amount := PackedInt64Array()
++	col_amount.resize(w)
++	var s_top := -1
++	var any_half := false
++	for x in range(w):
++		col_floor[x] = -1
++		for y in range(h - 1, -1, -1):
++			if s.obstacle[y * w + x] == 0:
++				col_floor[x] = (h - 1 - y) * ONE
++				break
++		for y in range(h):
++			col_amount[x] += amount[y * w + x]
++		if col_amount[x] >= ONE / 2:
++			any_half = true
++	for x in range(w):
++		if col_floor[x] >= 0 and col_amount[x] > 0 and (col_amount[x] >= ONE / 2 or not any_half):
++			s_top = maxi(s_top, col_floor[x] + col_amount[x])
++	var s_low := s_top
++	var beads := 0
++	var surface := ""
++	for x in range(w):
++		if col_floor[x] < 0:
++			surface += "#"
++			continue
++		if col_floor[x] >= s_top:
++			beads += col_amount[x]
++			surface += "^" if col_amount[x] > 0 else "#"
++			continue
++		if col_floor[x] < s_top - p_top:
++			s_low = mini(s_low, col_floor[x] + col_amount[x])
++		var under := (s_top - col_floor[x] - col_amount[x]) * 16 / ONE
++		surface += "0123456789abcdef"[clampi(under, 0, 15)]
++	return {"surf_spread": maxi(0, s_top - s_low), "beads": beads, "surface": surface, "under64": under64, "live": live, "maxp": maxp, "minp": minp, "moving": moving, "nonzero": nonzero, "top_speed": top_speed,
++		"over": over, "worst": worst, "holes": holes, "deficit": deficit, "unsorted": unsorted, "unsorted_p": unsorted_p, "unsorted_q": unsorted_q, "mixed": mixed,
++		"layer_row": layer_row, "lvl_spread": lvl_max - lvl_min, "top_min": top_min, "top_max": top_max,
++		"stray": stray, "p_top": p_top, "worst_over_p": worst_over_p, "profile": profile, "top_cells": top_cells, "amount": amount}
++
++
++static func line(m: Dictionary) -> String:
++	## One line of the goal's measures; spreads and the excess in particles (p).
++	var p: int = maxi(1, m["p_top"])
++	return "GOAL live %d p %d..%d | worst fill %.3f (most over one cell: %.2f of the cell's largest particle), cells over a cell and a particle %d | holes %d, cells a particle above would fit %d | layer row %d of %d cells: level spread %.2f p (top row fills %.3f to %.3f), stray above %.3f | surface spread %.2f p, beads %.3f, depth under the pool's top in sixteenths %s | unsorted columns %d (by over a particle %d), mixed cells %d | profile %s" % [
++		m["live"], m["minp"], m["maxp"], float(m["worst"]) / float(ONE), maxf(0.0, m["worst_over_p"]), m["over"],
++		m["holes"], m["deficit"], m["layer_row"], m["top_cells"], float(m["lvl_spread"]) / float(p),
++		float(m["top_min"]) / float(ONE), float(m["top_max"]) / float(ONE), float(m["stray"]) / float(ONE),
++		float(m["surf_spread"]) / float(p), float(m["beads"]) / float(ONE), m["surface"],
++		m["unsorted"], m["unsorted_p"], m["mixed"], m["profile"]]
++
++
++static func sizes(m: Dictionary) -> String:
++	## SPIKE 3: the size-drift figures and the surface spread in quanta of a cell.
++	return "SIZE live %d least %d largest %d under a 64th %d | surface spread %d q (%.5f of a cell) | shares h %d v %d moved %d q dead %d | exchange shares %d | overflow %d top comp %d top dgrav %d | unsorted amount, worst column %d q" % [
++		m["live"], m["minp"], m["maxp"], m["under64"], m["surf_spread"], float(m["surf_spread"]) / float(ONE),
++		LiqSettle.shares_h, LiqSettle.shares_v, LiqSettle.share_q, LiqSettle.share_dead, LiqSettle.shares_x, LiqSettle.overflow, LiqSettle.top_comp, LiqSettle.top_grav, m["unsorted_q"]]
++
++
++static func settle_counters() -> String:
++	var out := "settle moves h %d (far %d) v %d swaps %d capped %d books_bad %d" % [LiqSettle.moves_h, LiqSettle.moves_far, LiqSettle.moves_v, LiqSettle.swaps,
++		LiqSettle.capped, LiqSettle.books_bad]
++	LiqSettle.moves_far = 0
++	LiqSettle.moves_h = 0
++	LiqSettle.moves_v = 0
++	LiqSettle.swaps = 0
++	LiqSettle.capped = 0
++	return out
+diff --git a/tests/probes/spike_measure.gd.uid b/tests/probes/spike_measure.gd.uid
+new file mode 100644
+index 0000000..020ebf7
+--- /dev/null
++++ b/tests/probes/spike_measure.gd.uid
+@@ -0,0 +1 @@
++uid://p7f3drm7384w
+diff --git a/tests/probes/spike_pour.gd b/tests/probes/spike_pour.gd
+new file mode 100644
+index 0000000..db77d06
+--- /dev/null
++++ b/tests/probes/spike_pour.gd
+@@ -0,0 +1,320 @@
++extends SceneTree
++## Scratch probe (not of the tree): the sandbox's world with the CPU twin
++## attached, the spigot pouring one liquid for some ticks, then left alone.
++## Prints the liquid layer as the sandbox draws it, the solver's motion and
++## what the cells that draw empty under the pool's surface hold.
++## Args after "--": liquid pour_ticks total_ticks every aim_dx_cells
++
++const M := preload("res://tests/probes/spike_measure.gd")
++const ONE := FixedMath.FRAC_ONE
++const POS := FixedMath.POS_ONE
++
++var props: CellProps
++var world: CellWorld
++var vessel: Vessel
++var tick: CellTick
++var solver: LiquidTwinSolver
++
++
++func _init() -> void:
++	var a := OS.get_cmdline_user_args()
++	var liquid_name: String = a[0] if a.size() > 0 else "Mercury"
++	var pour := int(a[1]) if a.size() > 1 else 60
++	var total := int(a[2]) if a.size() > 2 else 200
++	var every := int(a[3]) if a.size() > 3 else 50
++	var aim_dx := int(a[4]) if a.size() > 4 else 0
++	var no_pit := a.size() > 5 and a[5] == "nopit"
++	var registry := load("res://src/substance/substance_registry.gd")
++	var defs: Array = [null]
++	for path: String in registry.SUBSTANCE_PATHS:
++		defs.append(load(path) as SubstanceDef)
++	props = CellProps.from_substances(defs)
++	world = CellWorld.new()
++	vessel = Vessel.build(world, props.id_of("Iron Ingot"))
++	if no_pit:
++		var pit := world.idx(world.width / 2, world.height - 2)
++		world.mask[pit] = CellWorld.MASK_WALL
++		world.wall_substance[pit] = props.id_of("Iron Ingot")
++		print("the pit cell (%d, %d) is walled off" % [world.width / 2, world.height - 2])
++	for cell in range(world.cell_count):
++		if world.mask[cell] != CellWorld.MASK_WALL:
++			world.add_portion(cell, props.air_id, ONE, CellWorld.OWNER_GAS)
++	world.reset_energy_ambient(props)
++	tick = CellTick.new(world, props, vessel)
++	solver = LiquidTwinSolver.new()
++	solver.setup(world.width, world.height, props, tick.run_seed)
++	tick.solver = solver
++	var liquid := props.id_of(liquid_name)
++	var nozzle := SandboxSpigot.nozzle_of(world, vessel)
++	var aim := SandboxSpigot.aim_of(nozzle, nozzle + Vector2i(aim_dx * POS, 30 * POS))
++	print("=== pour probe: %s, pour %d ticks, run %d, aim %s, nozzle cell (%d, %d), rim_y %d ===" % [
++		liquid_name, pour, total, aim, nozzle.x / POS, nozzle.y / POS, vessel.rim_y])
++	print("SPIKE %s" % LiqSpike.name())
++	var t0 := Time.get_ticks_msec()
++	var asleep_from := -1
++	var prev_skipped := 0
++	var flat_from := -1
++	var then := OS.get_environment("THEN")
++	var then_at := -1
++	var frames_path := OS.get_environment("FRAMES")
++	var frames := PackedStringArray()
++	for n in range(total):
++		var events: Array = []
++		if n < pour:
++			events.append(SandboxSpigot.event(tick.tick_index, nozzle, aim, liquid, true))
++		elif n == pour:
++			events.append(SandboxSpigot.event(tick.tick_index, nozzle, aim, liquid, false))
++		tick.apply_inputs(events)
++		tick.run_tick()
++		tick.run_substeps(0, LiquidConstants.SUBSTEPS_PER_TICK)
++		for line in tick.messages:
++			print("  message at tick %d: %s" % [n, line])
++		var sk := solver.substeps_skipped() - prev_skipped
++		prev_skipped = solver.substeps_skipped()
++		if n > pour and sk == LiquidConstants.SUBSTEPS_PER_TICK:
++			if asleep_from < 0:
++				asleep_from = n
++		else:
++			asleep_from = -1
++		var mm := M.measure(solver.state)
++		print("T %d live %d moving %d nonzero %d top %d asleep %s skipped %d | %s | worst %.3f over %d holes %d short %d spread %.2f" % [
++			n + 1, mm["live"], mm["moving"], mm["nonzero"], mm["top_speed"], solver._asleep, sk, M.settle_counters(),
++			float(mm["worst"]) / float(ONE), mm["over"], mm["holes"], mm["deficit"], float(mm["surf_spread"]) / float(maxi(1, mm["p_top"]))]
++			+ " (%d q) shares %d/%d" % [mm["surf_spread"], LiqSettle.shares_h, LiqSettle.shares_v])
++		var spread_p := float(mm["surf_spread"]) / float(maxi(1, mm["p_top"]))
++		if flat_from < 0 and n >= pour and spread_p <= 1.0:
++			flat_from = n
++		elif spread_p > 1.0:
++			flat_from = -1
++		if frames_path != "" and n + 1 >= pour and n + 1 <= pour + 60 and (asleep_from < 0 or n - asleep_from < 2):
++			frames.append("tick %d (%d after the stop): moving %d, top speed %d, surface spread %.2f p%s" % [n + 1, n + 1 - pour, mm["moving"], mm["top_speed"],
++				spread_p, ", asleep" if asleep_from >= 0 else ""])
++			frames.append_array(_fill_rows(mm))
++			# Written every tick, so a run stopped by hand leaves its frames.
++			var ff := FileAccess.open(frames_path, FileAccess.WRITE)
++			ff.store_string("\n".join(frames) + "\n")
++			ff.close()
++		if asleep_from >= 0 and n - asleep_from >= 20 and n + 1 < total:
++			if then != "" and then_at < 0:
++				# The viscosity scene: the heap this set rested is handed to another set of switches.
++				print("THEN heap at rest from tick %d, surface spread %.2f p: switching to %s" % [asleep_from, spread_p, then])
++				_fills(mm)
++				for kv in then.split(" ", false):
++					LiqSpike.set_switch(kv.split("=")[0], kv.split("=")[1])
++				print("SPIKE %s" % LiqSpike.name())
++				solver._asleep = false
++				then_at = n + 1
++				asleep_from = -1
++				flat_from = -1
++				continue
++			var h0 := solver.state_hash()
++			solver.skip_enabled = false
++			var flagged := 0
++			for k in range(24):
++				solver.run_substeps(k % 12, 1)
++				if not solver._asleep:
++					flagged += 1
++			solver.skip_enabled = true
++			print("FIXED %s: 24 substeps run with the skip off, flag set in %d, hash %s; at rest the largest push on a particle (%d, %d)" % ["ok" if (flagged == 0 and solver.state_hash() == h0) else "BROKEN", flagged,
++				"equal" if solver.state_hash() == h0 else "moved", LiqG2p.dbg_push_x, LiqG2p.dbg_push_y])
++			print("asleep for 20 ticks: stopping at tick %d" % (n + 1))
++			_snapshot(n + 1, liquid, true)
++			break
++		if (n + 1) % every == 0 or n == total - 1:
++			_snapshot(n + 1, liquid, (n + 1) % (every * 2) == 0 or n == total - 1)
++			print("  (%.1f s so far)" % (float(Time.get_ticks_msec() - t0) / 1000.0))
++	var fm := M.measure(solver.state)
++	print("REST asleep from tick %d (pour stopped at %d: %s ticks after), books_bad %d, top potential %d" % [asleep_from, pour,
++		str(asleep_from - pour) if asleep_from >= 0 else "never", LiqSettle.books_bad, LiqSettle.top_grav])
++	print(M.line(fm))
++	print(M.sizes(fm))
++	_fills(fm)
++	if then_at >= 0:
++		print("THENREST %s: switched at tick %d; flat (surface spread within a particle, held to the end) from %s ticks after; asleep from %s ticks after; final spread %.2f p" % [
++			liquid_name, then_at, str(flat_from - then_at + 1) if flat_from >= 0 else "never", str(asleep_from - then_at + 1) if asleep_from >= 0 else "never",
++			float(fm["surf_spread"]) / float(maxi(1, fm["p_top"]))])
++	else:
++		print("FLAT from tick %s (held to the end); asleep from tick %d" % [str(flat_from + 1) if flat_from >= 0 else "never", asleep_from])
++	if frames_path != "":
++		var f := FileAccess.open(frames_path, FileAccess.WRITE)
++		f.store_string("\n".join(frames) + "\n")
++		f.close()
++	quit(0)
++
++
++func _fill_rows(fm: Dictionary) -> PackedStringArray:
++	## The pool's rows 64 to 70 (the vessel's floor rows), each open cell's fill in sixteenths ('+' over 15/16,
++	## '%' over a cell and a particle), as _fills prints them.
++	var amount: PackedInt64Array = fm["amount"]
++	var out_rows := PackedStringArray()
++	for y in range(world.height - 8, world.height - 1):
++		var out := ""
++		for x in range(28, 68):
++			var cell := world.idx(x, y)
++			if world.mask[cell] == CellWorld.MASK_WALL:
++				out += "#"
++				continue
++			var f := amount[cell]
++			if f == 0:
++				out += " "
++			elif f > ONE + int(fm["maxp"]):
++				out += "%"
++			elif f * 16 / ONE > 15:
++				out += "+"
++			else:
++				out += "0123456789abcdef"[f * 16 / ONE]
++		out_rows.append("  %2d %s" % [y, out])
++	return out_rows
++
++
++func _fills(fm: Dictionary) -> void:
++	## The rows from the layer row down, each open cell's fill in sixteenths
++	## of a cell ('+' over 15/16 to a cell and a particle, '%' above that).
++	var amount: PackedInt64Array = fm["amount"]
++	var row: int = fm["layer_row"]
++	if row < 0:
++		return
++	for y in range(maxi(0, row - 2), world.height):
++		var out := ""
++		var any := false
++		for x in range(world.width):
++			var cell := world.idx(x, y)
++			if world.mask[cell] == CellWorld.MASK_WALL:
++				out += "#"
++				continue
++			var f := amount[cell]
++			any = any or f > 0
++			if f == 0:
++				out += " "
++			elif f > ONE + int(fm["maxp"]):
++				out += "%"
++			elif f * 16 / ONE > 15:
++				out += "+"
++			else:
++				out += "0123456789abcdef"[f * 16 / ONE]
++		if any:
++			print("  F %2d %s" % [y, out])
++
++
++func _snapshot(n: int, liquid: int, with_map: bool) -> void:
++	var rb: BridgeReadback = tick.bridge.readback
++	if rb == null:
++		print("tick %d: no readback" % n)
++		return
++	var fill := PackedInt32Array()
++	var dom := PackedInt32Array()
++	LiquidLayer.sums_of(rb, fill, dom)
++	var st := solver.state
++	var moving := 0
++	var top_speed := 0
++	var by_kind := [0, 0, 0]
++	var liquid_sum := 0
++	for i in range(st.live):
++		var o := i * LiquidConstants.PARTICLE_WORDS
++		var vx := absi(st.particles[o + LiquidConstants.W_VEL_X])
++		var vy := absi(st.particles[o + LiquidConstants.W_VEL_Y])
++		by_kind[st.particles[o + LiquidConstants.W_KIND]] += 1
++		if st.particles[o + LiquidConstants.W_SUBSTANCE] == liquid:
++			liquid_sum += st.particles[o + LiquidConstants.W_AMOUNT]
++		if vx > LiquidConstants.REST_SPEED_Q or vy > LiquidConstants.REST_SPEED_Q:
++			moving += 1
++		top_speed = maxi(top_speed, maxi(vx, vy))
++	print("--- tick %d: particles %d (liquid %d, gas %d, sediment %d), moving %d, top speed %d (rest %d), asleep %s, liquid in particles %.3f cells ---" % [
++		n, st.live, by_kind[0], by_kind[1], by_kind[2], moving, top_speed, LiquidConstants.REST_SPEED_Q, solver._asleep, float(liquid_sum) / float(ONE)])
++	# The cells that draw empty, or as a gas, with drawn liquid above them in
++	# their column: what the player sees as holes under the surface.
++	var holes := PackedInt32Array()
++	var crowded := 0
++	var worst := 0
++	for x in range(world.width):
++		var seen_liquid := false
++		for y in range(world.height):
++			var cell := world.idx(x, y)
++			if world.mask[cell] == CellWorld.MASK_WALL:
++				continue
++			var drawn := fill[cell] >= LiquidLayer.DRAW_FROM_Q
++			var is_liquid := drawn and dom[cell] == liquid
++			if fill[cell] > ONE + ONE / 4:
++				crowded += 1
++			worst = maxi(worst, fill[cell])
++			if is_liquid:
++				seen_liquid = true
++			elif seen_liquid:
++				holes.append(cell)
++	print("  holes under drawn liquid: %d; cells over 1.25 of a cell: %d; the fullest cell %.3f" % [holes.size(), crowded, float(worst) / float(ONE)])
++	for k in range(mini(holes.size(), 8)):
++		_describe(holes[k], rb, fill, dom)
++	for wy: int in [world.height - 4, world.height - 3, world.height - 2]:
++		_watch(world.width / 2, wy, fill)
++	if with_map:
++		_map(rb, fill, dom, liquid)
++
++
++func _describe(cell: int, rb: BridgeReadback, fill: PackedInt32Array, dom: PackedInt32Array) -> void:
++	var parts := PackedStringArray()
++	for k in range(LiquidConstants.MERGE_SLOTS):
++		var at := cell * LiquidConstants.MERGE_SLOTS + k
++		if rb.slot_substance[at] != 0:
++			parts.append("%s kind %d x%d %.3f" % [props.names[rb.slot_substance[at]], rb.slot_kind[at], rb.slot_count[at],
++				float(rb.slot_amount[at]) / float(ONE)])
++	var held := PackedStringArray()
++	for s in range(world.count[cell]):
++		var i := cell * CellWorld.SLOTS + s
++		held.append("%s owner %d %.3f" % [props.names[world.substance[i]], world.owner[i], float(world.amount[i]) / float(ONE)])
++	print("    hole (%d, %d): layer fill %.3f dominant %s | solver [%s] | world [%s]" % [world.cell_x(cell), world.cell_y(cell),
++		float(fill[cell]) / float(ONE), props.names[dom[cell]] if dom[cell] > 0 else "-", ", ".join(parts), ", ".join(held)])
++
++
++func _map(_rb: BridgeReadback, fill: PackedInt32Array, dom: PackedInt32Array, liquid: int) -> void:
++	## '#' wall; ' ' nothing; '.' under a sixteenth (not drawn); the liquid:
++	## 'M' from three quarters, 'm' under, '%' over 1.25 cells; 'o' a cell
++	## whose dominant is a gas; '?' another substance.
++	var first := world.height
++	var last := 0
++	for cell in range(world.cell_count):
++		if fill[cell] > 0:
++			first = mini(first, world.cell_y(cell))
++			last = maxi(last, world.cell_y(cell))
++	for y in range(maxi(0, first - 1), mini(world.height, last + 2)):
++		var row := ""
++		for x in range(world.width):
++			var cell := world.idx(x, y)
++			if world.mask[cell] == CellWorld.MASK_WALL:
++				row += "#"
++			elif fill[cell] == 0:
++				row += " "
++			elif fill[cell] < LiquidLayer.DRAW_FROM_Q:
++				row += "."
++			elif dom[cell] == liquid:
++				row += "%" if fill[cell] > ONE + ONE / 4 else ("M" if fill[cell] >= ONE * 3 / 4 else "m")
++			elif props.phase[dom[cell]] == SubstanceDef.Phase.GAS:
++				row += "o"
++			else:
++				row += "?"
++		print("  %2d %s" % [y, row])
++
++
++func _watch(x: int, y: int, fill: PackedInt32Array) -> void:
++	## The particles of one cell: count, amount, largest speed, and the first few.
++	var st := solver.state
++	var cell := world.idx(x, y)
++	var n := 0
++	var total := 0
++	var top := 0
++	var some := PackedStringArray()
++	for i in range(st.live):
++		var o := i * LiquidConstants.PARTICLE_WORDS
++		var px := st.particles[o + LiquidConstants.W_POS_X]
++		var py := st.particles[o + LiquidConstants.W_POS_Y]
++		if px / POS != x or py / POS != y:
++			continue
++		n += 1
++		total += st.particles[o + LiquidConstants.W_AMOUNT]
++		var vx := st.particles[o + LiquidConstants.W_VEL_X]
++		var vy := st.particles[o + LiquidConstants.W_VEL_Y]
++		top = maxi(top, maxi(absi(vx), absi(vy)))
++		if some.size() < 6:
++			some.append("at (%.2f, %.2f) v (%d, %d) %.3f" % [float(px % POS) / float(POS), float(py % POS) / float(POS), vx, vy,
++				float(st.particles[o + LiquidConstants.W_AMOUNT]) / float(ONE)])
++	print("    watch (%d, %d) %s: layer fill %.3f; particles %d holding %.3f cells, top speed %d; %s" % [x, y,
++		"WALL" if world.mask[cell] == CellWorld.MASK_WALL else "open", float(fill[cell]) / float(ONE), n, float(total) / float(ONE), top, "; ".join(some)])
+diff --git a/tests/probes/spike_pour.gd.uid b/tests/probes/spike_pour.gd.uid
+new file mode 100644
+index 0000000..9f401ba
+--- /dev/null
++++ b/tests/probes/spike_pour.gd.uid
+@@ -0,0 +1 @@
++uid://thv7gv0j3vfq
+diff --git a/tests/probes/spike_scn.gd b/tests/probes/spike_scn.gd
+new file mode 100644
+index 0000000..e6625a4
+--- /dev/null
++++ b/tests/probes/spike_scn.gd
+@@ -0,0 +1,161 @@
++extends SceneTree
++## THROWAWAY (spike 2): the acceptance scenarios 4 (bubble) and 5 (sand) of tests/unit/test_liquid_scenarios.gd as
++## probes: the scene and the pass conditions lifted from the tests, the pinned replay figures printed beside what the
++## run gave (they are V0's by construction), and the physical conditions judged on their own.
++## Args: bubble|wash [ticks]
++
++const S := preload("res://tests/unit/test_liquid_scenarios.gd")
++const L := preload("res://tests/unit/liquid_test_helpers.gd")
++const H := preload("res://tests/unit/cell_test_helpers.gd")
++const ONE := FixedMath.FRAC_ONE
++
++
++func _init() -> void:
++	var a := OS.get_cmdline_user_args()
++	print("SPIKE %s" % LiqSpike.name())
++	if a[0] == "bubble":
++		_bubble(int(a[1]) if a.size() > 1 else S.BUBBLE_TICKS)
++	else:
++		_wash(int(a[1]) if a.size() > 1 else S.WASH_TICKS)
++	quit(0)
++
++
++func _bubble(ticks: int) -> void:
++	var t: CellTick = S.calm_pool(16)
++	t.apply_inputs([S._paint(S.BUBBLE_TICK, S.WELL, H.STEAM, S.BUBBLE_AMOUNT, S.GAS)])
++	var twin: LiquidTwinSolver = S._twin(t)
++	var s := twin.state
++	var books := PackedStringArray()
++	var point: Dictionary = L.scene_point(t)
++	var cells: Array[int] = []
++	var carried := []
++	var credits := []
++	var net := 0
++	var sky := 0
++	var last_gas_tick := -1
++	var asleep_from := -1
++	var prev_skipped := 0
++	for tick in range(ticks):
++		if tick > 0:
++			t.run_substeps()
++		var sk := twin.substeps_skipped() - prev_skipped
++		prev_skipped = twin.substeps_skipped()
++		point = L.tick_booked(t, point, books)
++		net += t.gas.ledger.net(H.STEAM)
++		sky += S._sky_out(t)
++		var where := PackedStringArray()
++		for i in range(s.live):
++			if s.particle(i, S.W_AMOUNT) > 0 and s.particle(i, S.W_KIND) == S.KIND_GAS:
++				last_gas_tick = tick
++				cells.append(s.cell_of_particle(i))
++				carried.append([s.particle(i, LiquidConstants.W_SUBSTANCE), s.particle(i, S.W_AMOUNT), s.particle(i, S.W_ENERGY)])
++				where.append("(%d,%d) v(%d,%d)" % [s.cell_of_particle(i) % s.width, s.cell_of_particle(i) / s.width,
++					s.particle(i, S.W_VEL_X), s.particle(i, S.W_VEL_Y)])
++		var readback := t.bridge.readback
++		for k in range(readback.escaped_cell.size()):
++			credits.append([tick, readback.escaped_cell[k], readback.escaped_substance[k], int(readback.escaped_amount[k]),
++				int(readback.escaped_energy[k])])
++		if tick > S.BUBBLE_TICK and sk == 12:
++			if asleep_from < 0:
++				asleep_from = tick
++		else:
++			asleep_from = -1
++		print("T %d gas %s | skipped %d | world steam %d | credits so far %d" % [tick, " ".join(where), sk, H.total_amount(t.world, H.STEAM), credits.size()])
++	var end: Array[int] = [S._owned(t.world, H.STEAM, S.GAS), net, S._twin_amount(t, H.STEAM), int(t.bridge.ledger.handed.get(H.STEAM, 0)),
++		H.total_amount(t.world, H.STEAM), S._live_of_kind(t, S.KIND_GAS)]
++	var want_credits := [[S.BUBBLE_TICK + 4, S.ABOVE_POOL, H.STEAM, S.BUBBLE_AMOUNT, S.BUBBLE_ENERGY]]
++	# The physical conditions: the bubble is credited once, in an air cell of the surface row over the pool, with its
++	# amount and energy; no gas particle is left; all the steam left through the sky's ledger; the books close.
++	var physical: bool = (credits.size() == 1 and credits[0][1] / 16 == 8 and credits[0][2] == H.STEAM and credits[0][3] == S.BUBBLE_AMOUNT
++		and credits[0][4] == S.BUBBLE_ENERGY and end[2] == 0 and end[5] == 0 and end[0] + end[1] == S.BUBBLE_AMOUNT and sky == 0 and books.is_empty())
++	print("BUBBLE physical %s | credits %s (pinned %s) | cells %s (pinned %s) | last gas tick %d (pinned %d) | end %s (pinned [0, %d, 0, 0, 0, 0]) | sky %d | books %s | hash %d (pinned %d: %s) | pool asleep from tick %d | settle books_bad %d" % [
++		"PASS" if physical else "FAIL", str(credits), str(want_credits), str(cells), str(S.BUBBLE_CELLS), last_gas_tick, S.BUBBLE_TICK + 3,
++		str(end), S.BUBBLE_AMOUNT, sky, str(books), t.state_hash(), S.BUBBLE_HASH, "equal" if t.state_hash() == S.BUBBLE_HASH else "differs",
++		asleep_from, LiqSettle.books_bad])
++
++
++func _wash(ticks: int) -> void:
++	var t: CellTick = L.cauldron(16, 12)
++	t.apply_inputs([S._paint(0, S.PILE_EDGE, H.SAND, ONE, S.POWDER), S._paint(0, S.PILE_BACK, H.SAND, ONE, S.POWDER),
++		L.pour(0, S.WASH_NOZZLE_X, true), L.pour(S.WASH_OFF_TICK, S.WASH_NOZZLE_X, false)])
++	var twin: LiquidTwinSolver = S._twin(t)
++	var s := twin.state
++	var books := PackedStringArray()
++	var point: Dictionary = L.hash_point(t)
++	var requests := []
++	var offers_agree := true
++	var eroded := 0
++	var first_speed := 0
++	var conserved := 0
++	var peak := 0
++	var downstream := 0
++	var removes := 0
++	var last_afloat := -1
++	var sky := 0
++	var asleep_from := -1
++	var prev_skipped := 0
++	for tick in range(ticks):
++		if tick > 0:
++			t.run_substeps()
++		var sk := twin.substeps_skipped() - prev_skipped
++		prev_skipped = twin.substeps_skipped()
++		point = L.tick_booked(t, point, books)
++		sky += S._sky_out(t)
++		var amounts: Dictionary = point["amounts"]
++		if int(amounts[H.SAND]) == 2 * ONE:
++			conserved += 1
++		for r: Array in S._requests_of_kind(t.world, S.KIND_SEDIMENT):
++			requests.append([tick, r[0], r[2]])
++			if r[0] == S.WASH_LANDING:
++				if first_speed == 0:
++					first_speed = S._speed(t.bridge.readback, S.WASH_LANDING)
++				offers_agree = offers_agree and r[1] == H.SAND and r[2] == S._erosion_offer(t, S.WASH_LANDING)
++				eroded += int(r[2])
++		var sediment := 0
++		var where := PackedStringArray()
++		for i in range(s.live):
++			if s.particle(i, S.W_AMOUNT) > 0 and s.particle(i, S.W_KIND) == S.KIND_SEDIMENT:
++				sediment += 1
++				if s.cell_of_particle(i) % s.width < S.WASH_NOZZLE_X:
++					downstream += 1
++				where.append("(%d,%d) a%d v(%d,%d)" % [s.cell_of_particle(i) % s.width, s.cell_of_particle(i) / s.width,
++					s.particle(i, S.W_AMOUNT), s.particle(i, S.W_VEL_X), s.particle(i, S.W_VEL_Y)])
++		peak = maxi(peak, sediment)
++		for i in range(t.bridge.sent.size()):
++			if t.bridge.sent.kind[i] == LiquidEdits.REMOVE:
++				removes += 1
++		if sediment > 0 or S._owned(t.world, H.SAND, S.LIQUID) > 0 or int(t.bridge.ledger.handed.get(H.SAND, 0)) > 0:
++			last_afloat = tick
++		if tick > S.WASH_OFF_TICK and sk == 12:
++			if asleep_from < 0:
++				asleep_from = tick
++		else:
++			asleep_from = -1
++		var row := ""
++		for x in range(5, 10):
++			var c := 9 * 16 + x
++			row += "%s%d " % ["F" if s.type[c] == LiquidConstants.TYPE_FLUID else "a", s.fill_all[c] * 24 / ONE]
++		print("T %d sediment %s | landing speed %d | skipped %d | moving %d | floor row x 5 to 9, type and fill in 24ths (the last substep's): %s| settle h %d far %d v %d" % [tick, " ".join(where), S._speed(t.bridge.readback, S.WASH_LANDING), sk,
++			_moving(s), row, LiqSettle.moves_h, LiqSettle.moves_far, LiqSettle.moves_v])
++		LiqSettle.moves_h = 0
++		LiqSettle.moves_far = 0
++		LiqSettle.moves_v = 0
++	var sand: Array[int] = [S._owned(t.world, H.SAND, S.POWDER), H.total_amount(t.world, H.SAND), t.world.powder_amount(S.PILE_EDGE),
++		t.world.powder_amount(S.PILE_BACK)]
++	var water: Array[int] = [H.total_amount(t.world, H.WATER), S._twin_amount(t, H.WATER)]
++	# The physical conditions: grains were washed off (eroded > 0), sediment travelled downstream, the sand is conserved
++	# at every tick, and at the end all of it is powder again (none afloat after the stream stopped), the water whole.
++	var physical: bool = (eroded > 0 and downstream > 0 and conserved == ticks and sand[0] == 2 * ONE and sand[1] == 2 * ONE
++		and last_afloat >= S.WASH_OFF_TICK and last_afloat < ticks - 1 and water == [10 * S.RATE, 10 * S.RATE] and sky == 0 and books.is_empty())
++	print("WASH physical %s | requests %s (pinned %s) | offers agree %s | first speed %d (pinned %d) | eroded %d | conserved at %d of %d ticks | sand %s | water %s | peak %d (pinned %d) | downstream %d (pinned %d) | removes %d (pinned %d) | all powder from tick %d (pinned %d) | sky %d | books %s | hash %d (pinned %d: %s) | pool asleep from tick %d | settle books_bad %d" % [
++		"PASS" if physical else "FAIL", str(requests), str(S.WASH_REQUESTS), str(offers_agree), first_speed, S.WASH_FIRST_SPEED, eroded, conserved, ticks,
++		str(sand), str(water), peak, S.WASH_SEDIMENT_PEAK, downstream, S.WASH_DOWNSTREAM, removes, S.WASH_REMOVES, last_afloat + 1, S.WASH_BACK_TICK,
++		sky, str(books), t.state_hash(), S.WASH_HASH, "equal" if t.state_hash() == S.WASH_HASH else "differs", asleep_from, LiqSettle.books_bad])
++
++
++func _moving(s: LiquidState) -> int:
++	var n := 0
++	for i in range(s.live):
++		if s.particle(i, S.W_AMOUNT) > 0 and (s.particle(i, S.W_VEL_X) != 0 or s.particle(i, S.W_VEL_Y) != 0):
++			n += 1
++	return n
+diff --git a/tests/probes/spike_scn.gd.uid b/tests/probes/spike_scn.gd.uid
+new file mode 100644
+index 0000000..bbc9e5e
+--- /dev/null
++++ b/tests/probes/spike_scn.gd.uid
+@@ -0,0 +1 @@
++uid://4hgdnq7vowkh
+diff --git a/tests/probes/spike_trace.gd b/tests/probes/spike_trace.gd
+new file mode 100644
+index 0000000..a530e28
+--- /dev/null
++++ b/tests/probes/spike_trace.gd
+@@ -0,0 +1,62 @@
++extends SceneTree
++## THROWAWAY (spike 1): substep trace. Args: scene tick substeps [x0 x1]
++## Runs the scene to the hash point of `tick`, then substep by substep prints every crossing (A-cross: advection;
++## S-move, S-swap: the settle stage), the moving count, and at the start and the end the fill maps.
++
++const P := preload("res://tests/probes/probe_lib.gd")
++const SC := preload("res://tests/probes/scenes.gd")
++const M := preload("res://tests/probes/spike_measure.gd")
++
++
++func _init() -> void:
++	var args := OS.get_cmdline_user_args()
++	var scene := args[0]
++	var tick := int(args[1])
++	var substeps := int(args[2])
++	var t: CellTick = SC.by_name(scene)
++	P.L.run_to_hash_point(t, tick)
++	var tw := P.twin(t)
++	var s := tw.state
++	print("SPIKE %s | %s at tick %d" % [LiqSpike.name(), scene, tick])
++	_maps(s)
++	LiqSettle.log_on = true
++	LiqG2p.dbg_log = true
++	LiqJacobi.dbg_on = true
++	for k in range(substeps):
++		LiqSettle.log.clear()
++		tw.run_substeps(k % 12, 1)
++		var m := M.measure(s)
++		print("%d: moving %d nonzero %d top %d asleep %s | slow %d kept %d max push (%d,%d) %s | p changed in %d cells %s | %s" % [k, m["moving"], m["nonzero"], m["top_speed"], tw._asleep,
++			LiqG2p.dbg_slow, LiqG2p.dbg_kept, LiqG2p.dbg_push_x, LiqG2p.dbg_push_y, " ".join(LiqG2p.dbg_lines), LiqJacobi.dbg_cells.size(), " ".join(LiqJacobi.dbg_cells.slice(0, 8)), "; ".join(LiqSettle.log)])
++		if k % 12 == 11:
++			t.run_tick()
++	_maps(s)
++	quit(0)
++
++
++func _maps(s: LiquidState) -> void:
++	## Per cell: water then mercury in eighths (two digits), '..' empty, '##' wall; then the type.
++	for y in range(s.height):
++		var line := ""
++		var types := ""
++		var any := false
++		for x in range(s.width):
++			var c := y * s.width + x
++			if s.obstacle[c] == 1:
++				line += "## "
++				types += "#"
++				continue
++			var wq := 0
++			var mq := 0
++			for i in range(s.live):
++				if s.particle(i, LiquidConstants.W_AMOUNT) > 0 and s.cell_of_particle(i) == c:
++					if s.particle(i, LiquidConstants.W_SUBSTANCE) == P.H.MERCURY:
++						mq += s.particle(i, LiquidConstants.W_AMOUNT)
++					else:
++						wq += s.particle(i, LiquidConstants.W_AMOUNT)
++			if wq + mq > 0:
++				any = true
++			line += "%2d/%-2d " % [wq * 24 / P.ONE, mq * 24 / P.ONE] if wq + mq > 0 else "  .   "
++			types += "F" if s.type[c] == LiquidConstants.TYPE_FLUID else ("a" if s.fill_all[c] > 0 else ".")
++		if any:
++			print("  %2d %s  %s" % [y, line, types])
+diff --git a/tests/probes/spike_trace.gd.uid b/tests/probes/spike_trace.gd.uid
+new file mode 100644
+index 0000000..f6d5118
+--- /dev/null
++++ b/tests/probes/spike_trace.gd.uid
+@@ -0,0 +1 @@
++uid://bc3tyvm22emum
+diff --git a/tests/probes/trace.gd b/tests/probes/trace.gd
+new file mode 100644
+index 0000000..58c44d7
+--- /dev/null
++++ b/tests/probes/trace.gd
+@@ -0,0 +1,167 @@
++extends RefCounted
++## Scratch (Task 16b): the instrumented substep. Runs the twin's stages in the driver's order on a LiquidState (the
++## spigot off) and records what each stage stored. Not a solver: no skip, no counters.
++
++var s: LiquidState
++var substep := 0
++## Per substep totals of the last call.
++var vel_g2p := 0
++var vel_buoy := 0
++var vel_adv := 0
++var vel_level := 0
++## Potential (amount * density * height, the height in POS_ONE above the grid's bottom) raised and lowered by this
++## substep's moves, and the raising moves by the stage that last stored the particle's velocity (index 0 to 4).
++var phi_up := 0
++var phi_down := 0
++var raised_by := PackedInt64Array([0, 0, 0, 0, 0])
++var raises_by := PackedInt32Array([0, 0, 0, 0, 0])
++var pos_adv := 0
++var carry_adv := 0
++var amount_surf := 0
++var p_changed := 0
++var faces_changed := 0
++var fills_changed := 0
++var flips: Array = []
++var crossings: Array = []
++var corrections: Array = []
++var verdict := 0
++## The stage that last changed each particle's velocity: 1 g2p, 2 buoyancy, 3 advect.
++var last_stage := PackedInt32Array()
++var _prev_u := PackedInt32Array()
++var _prev_v := PackedInt32Array()
++var _prev_fill := PackedInt32Array()
++var _prev_type := PackedInt32Array()
++
++
++func _init(state: LiquidState) -> void:
++	s = state
++
++
++func _vel_diff(before: PackedInt32Array, stage: int) -> int:
++	var n := 0
++	for i in range(s.live):
++		var b := i * LiquidConstants.PARTICLE_WORDS
++		if before[b + LiquidConstants.W_VEL_X] != s.particles[b + LiquidConstants.W_VEL_X] or before[b + LiquidConstants.W_VEL_Y] != s.particles[b + LiquidConstants.W_VEL_Y]:
++			n += 1
++			last_stage[i] = stage
++	return n
++
++
++func step() -> void:
++	if last_stage.size() < s.live:
++		last_stage.resize(s.live)
++	LiqClear.run(s)
++	LiqCellLists.run(s)
++	LiqP2g.run(s)
++	LiqNormalise.run(s)
++	LiqMass.run(s)
++	LiqDensity.run(s)
++	LiqWallZero.run(s)
++	LiqSaveVel.run(s)
++	LiqGravity.run(s)
++	LiqDivergence.run(s)
++	corrections = []
++	for c in range(s.cell_count):
++		if s.type[c] == LiquidConstants.TYPE_FLUID:
++			var corr := LiqDivergence.correction(s, c, LiquidConstants.DENSITY_STIFFNESS_Q)
++			if corr != 0:
++				corrections.append([c, s.fill_all[c] - FixedMath.FRAC_ONE, corr])
++	var p_before := s.p.duplicate()
++	LiqJacobi.run(s, LiquidConstants.JACOBI_ITERATIONS)
++	p_changed = 0
++	for c in range(s.cell_count):
++		if p_before[c] != s.p[c]:
++			p_changed += 1
++	LiqGradient.run(s)
++	LiqExtrapolate.run(s)
++	LiqViscosity.run(s)
++	LiqWallZero.run(s)
++	faces_changed = 0
++	if _prev_u.size() == s.u.size():
++		for k in range(s.u.size()):
++			if _prev_u[k] != s.u[k]:
++				faces_changed += 1
++		for k in range(s.v.size()):
++			if _prev_v[k] != s.v[k]:
++				faces_changed += 1
++	_prev_u = s.u.duplicate()
++	_prev_v = s.v.duplicate()
++	fills_changed = 0
++	flips = []
++	if _prev_fill.size() == s.cell_count:
++		for c in range(s.cell_count):
++			if _prev_fill[c] != s.fill_all[c]:
++				fills_changed += 1
++			if _prev_type[c] != s.type[c]:
++				flips.append([c, _prev_type[c], s.type[c]])
++	_prev_fill = s.fill_all.duplicate()
++	_prev_type = s.type.duplicate()
++	var before := s.particles.duplicate()
++	LiqG2p.run(s)
++	vel_g2p = _vel_diff(before, 1)
++	before = s.particles.duplicate()
++	LiqBuoyancy.run(s)
++	vel_buoy = _vel_diff(before, 2)
++	var placed := s.particles.duplicate()
++	if LiqKnobs.level:
++		LiqBuoyancy.level(s)
++		vel_level = _vel_diff(placed, 4)
++		for i in range(s.live):
++			if placed[i * LiquidConstants.PARTICLE_WORDS + LiquidConstants.W_POS_X] != s.particles[i * LiquidConstants.PARTICLE_WORDS + LiquidConstants.W_POS_X]:
++				last_stage[i] = 4
++				vel_level += 1
++	before = s.particles.duplicate()
++	LiqAdvect.run(s)
++	vel_adv = _vel_diff(before, 3)
++	before = placed
++	pos_adv = 0
++	carry_adv = 0
++	phi_up = 0
++	phi_down = 0
++	raised_by.fill(0)
++	raises_by.fill(0)
++	crossings = []
++	for i in range(s.live):
++		var b := i * LiquidConstants.PARTICLE_WORDS
++		if before[b + LiquidConstants.W_POS_X] != s.particles[b + LiquidConstants.W_POS_X] or before[b + LiquidConstants.W_POS_Y] != s.particles[b + LiquidConstants.W_POS_Y]:
++			pos_adv += 1
++			var dy := before[b + LiquidConstants.W_POS_Y] - s.particles[b + LiquidConstants.W_POS_Y]
++			if dy != 0:
++				var dphi: int = (dy * s.particles[b + LiquidConstants.W_AMOUNT] / 1024) * (s.substance_density[s.particles[b + LiquidConstants.W_SUBSTANCE]] / 1024)
++				if dphi > 0:
++					phi_up += dphi
++					raised_by[last_stage[i]] += dphi
++					raises_by[last_stage[i]] += 1
++				else:
++					phi_down -= dphi
++			var from := (before[b + LiquidConstants.W_POS_Y] >> 16) * s.width + (before[b + LiquidConstants.W_POS_X] >> 16)
++			var to := s.cell_of_particle(i)
++			if from != to:
++				crossings.append([i, s.particles[b + LiquidConstants.W_SUBSTANCE], s.particles[b + LiquidConstants.W_AMOUNT], from, to, s.particles[b + LiquidConstants.W_VEL_X], s.particles[b + LiquidConstants.W_VEL_Y]])
++		if before[b + LiquidConstants.W_CARRY_X] != s.particles[b + LiquidConstants.W_CARRY_X] or before[b + LiquidConstants.W_CARRY_Y] != s.particles[b + LiquidConstants.W_CARRY_Y]:
++			carry_adv += 1
++	before = s.particles.duplicate()
++	LiqSurface.run(s)
++	amount_surf = 0
++	for i in range(s.live):
++		if before[i * LiquidConstants.PARTICLE_WORDS + LiquidConstants.W_AMOUNT] != s.particles[i * LiquidConstants.PARTICLE_WORDS + LiquidConstants.W_AMOUNT]:
++			amount_surf += 1
++	verdict = s.changed[s.flag]
++	s.flag = 1 - s.flag
++	substep += 1
++
++
++func moving() -> Array:
++	## [i, substance, amount, cell, vx, vy, last stage, cell type, fill of the cell] of every particle with a velocity.
++	var rows := []
++	for i in range(s.live):
++		var vx := s.particle(i, LiquidConstants.W_VEL_X)
++		var vy := s.particle(i, LiquidConstants.W_VEL_Y)
++		if s.particle(i, LiquidConstants.W_AMOUNT) > 0 and (vx != 0 or vy != 0):
++			var c := s.cell_of_particle(i)
++			rows.append([i, s.particle(i, LiquidConstants.W_SUBSTANCE), s.particle(i, LiquidConstants.W_AMOUNT), c, vx, vy, last_stage[i], s.type[c], s.fill_all[c]])
++	return rows
++
++
++static func cell_name(width: int, c: int) -> String:
++	return "(%d,%d)" % [c % width, c / width]
+diff --git a/tests/probes/trace.gd.uid b/tests/probes/trace.gd.uid
+new file mode 100644
+index 0000000..421fb06
+--- /dev/null
++++ b/tests/probes/trace.gd.uid
+@@ -0,0 +1 @@
++uid://dqibq45drdn8r

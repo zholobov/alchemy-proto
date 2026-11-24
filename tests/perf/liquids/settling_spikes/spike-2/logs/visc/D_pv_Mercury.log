@@ -1,0 +1,23 @@
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+SPIKE settle true corr 0 buoy false zero true fit true noflight true depth true rot false cap 32 surf false head false xch true lat false stride 0/32 own false | k15 true(mass true)/64 rest 655 push 64(x only true, hyst true) band true hgrav true conn 0 visc 0 pv true jacobi 40 pscale 1 | heap of Mercury: 216 particles, viscosity_q 157286, density_q 14155776
+T 0 spread 4.00 p moving 0 nonzero 0 top 0 skipped 0 | settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0 | profile ###++eeccaa888##
+T 1 spread 4.00 p moving 77 nonzero 101 top 1220 skipped 0 | settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0 | profile ###++eeccaa888##
+T 2 spread 4.00 p moving 101 nonzero 104 top 2738 skipped 0 | settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0 | profile ###++eeccaa888##
+T 20 spread 2.00 p moving 30 nonzero 30 top 2663 skipped 0 | settle moves h 87 (far 0) v 45 swaps 0 capped 0 books_bad 0 | profile ###ecaaccacccc##
+T 40 spread 1.00 p moving 8 nonzero 8 top 1510 skipped 0 | settle moves h 75 (far 0) v 2 swaps 0 capped 0 books_bad 0 | profile ###ccaccaccccc##
+T 60 spread 1.00 p moving 2 nonzero 2 top 1102 skipped 0 | settle moves h 1 (far 0) v 0 swaps 0 capped 0 books_bad 0 | profile ###cacccaccccc##
+T 80 spread 1.00 p moving 6 nonzero 6 top 1947 skipped 0 | settle moves h 2 (far 0) v 0 swaps 0 capped 0 books_bad 0 | profile ###cacccaccccc##
+T 100 spread 1.00 p moving 8 nonzero 10 top 1742 skipped 0 | settle moves h 2 (far 0) v 1 swaps 0 capped 0 books_bad 0 | profile ###cacccaccccc##
+T 120 spread 1.00 p moving 4 nonzero 5 top 1859 skipped 0 | settle moves h 3 (far 0) v 4 swaps 0 capped 0 books_bad 0 | profile ###cacccccaccc##
+T 140 spread 1.00 p moving 7 nonzero 7 top 1552 skipped 0 | settle moves h 2 (far 0) v 0 swaps 0 capped 0 books_bad 0 | profile ###cacccccaccc##
+T 160 spread 1.00 p moving 6 nonzero 6 top 1680 skipped 0 | settle moves h 1 (far 0) v 1 swaps 0 capped 0 books_bad 0 | profile ###ccaccccaccc##
+T 180 spread 1.00 p moving 12 nonzero 12 top 1961 skipped 0 | settle moves h 2 (far 0) v 2 swaps 0 capped 0 books_bad 0 | profile ###ccaccccaccc##
+T 200 spread 1.00 p moving 6 nonzero 6 top 1345 skipped 0 | settle moves h 1 (far 0) v 3 swaps 0 capped 0 books_bad 0 | profile ###ccaccccaccc##
+T 220 spread 1.00 p moving 5 nonzero 6 top 1765 skipped 0 | settle moves h 146 (far 0) v 0 swaps 0 capped 0 books_bad 0 | profile ###ccaccccaccc##
+T 240 spread 1.00 p moving 5 nonzero 5 top 1738 skipped 0 | settle moves h 0 (far 0) v 2 swaps 0 capped 0 books_bad 0 | profile ###ccaccccaccc##
+T 260 spread 1.00 p moving 7 nonzero 7 top 2003 skipped 0 | settle moves h 1 (far 0) v 0 swaps 0 capped 0 books_bad 0 | profile ###ccaccccaccc##
+T 280 spread 1.00 p moving 1 nonzero 1 top 759 skipped 0 | settle moves h 16 (far 0) v 3 swaps 0 capped 0 books_bad 0 | profile ###cacccccaccc##
+SERIES tick:spread/nonzero/top 0:4.00/0/0 5:4.00/131/8571 10:2.00/96/3152 15:2.00/86/3037 20:2.00/30/2663 25:2.00/27/2775 30:2.00/28/1604 35:1.00/8/1198 40:1.00/8/1510 45:1.00/7/1767 50:1.00/3/827 55:1.00/3/846 60:1.00/2/1102 65:1.00/3/1411 70:1.00/4/1670 75:1.00/5/1877 80:1.00/6/1947 85:1.00/6/2247 90:1.00/8/2369 95:1.00/8/1971 100:1.00/10/1742 105:1.00/6/1689 110:1.00/5/2189 115:1.00/5/2337 120:1.00/5/1859 125:1.00/5/1502 130:1.00/5/1333 135:1.00/7/1214 140:1.00/7/1552 145:1.00/7/1678 150:1.00/3/1178 155:1.00/4/1439 160:1.00/6/1680 165:1.00/6/1680 170:1.00/7/1837 175:1.00/12/1985 180:1.00/12/1961 185:1.00/12/1775 190:1.00/8/1991 195:1.00/9/2291 200:1.00/6/1345 205:1.00/6/1100 210:1.00/6/1159 215:1.00/6/1405 220:1.00/6/1765 225:1.00/3/1214 230:1.00/3/1323 235:1.00/5/1432 240:1.00/5/1738 245:1.00/6/2174 250:1.00/6/2542 255:1.00/7/2163 260:1.00/7/2003 265:1.00/7/2063 270:1.00/9/2115 275:1.00/6/2040 280:1.00/1/759 285:1.00/1/812 290:1.00/1/947 295:1.00/2/1075
+HEAP Mercury: flat (spread within a particle, held to the end) from tick 33; asleep from tick never; final spread 1.00 p; not asleep; books_bad 0 | row 7 in eighths-of-a-cell sixteenths profile ###cacccccaccc##
+Loaded 19 substances

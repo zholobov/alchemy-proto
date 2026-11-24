@@ -1,0 +1,247 @@
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+SPIKE settle true corr 0 buoy true zero true fit true noflight true depth false rot false cap 32 surf false head false xch true lat false stride 0/32 own false | k15 false(mass false)/8 rest 655 push 0(x only false, hyst false) band false hgrav true conn 0 visc 0 pv true jacobi 40 pscale 1 | share 2 cap 1048576 visc 157286 min 1024 omega 16/16 sweeps 0 still 0 gas_out true(never true) buoy_gas true rem true quiet 16384 xshare true dust 0
+MEDIUM Water density_q 1048576 viscosity_q 314572 | TRACER Sand density_q 2621440 viscosity_q 1048576 | moving at placement 0
+SCENE deep:Water:Sand:sediment:top:grain:16573 | grid 96 by 72 | pool rows 29 to 70 | rested at substep 1 (placed in a pool asleep) | tracer Sand kind 2, particles [1680], each [16573] q, at ["(48,29) pos_y 1908736"] | target row 70
+SUB 1 | tracer p1680 row 29 pos_y 1908736 vel_y 0 (before the substep 0) amount 16573 | 
+SUB 2 | tracer p1680 row 29 pos_y 1908736 vel_y 0 (before the substep 0) amount 16573 | 
+SUB 3 | tracer p1680 row 29 pos_y 1908736 vel_y 0 (before the substep 0) amount 16573 | 
+SUB 4 | tracer p1680 row 29 pos_y 1908736 vel_y 0 (before the substep 0) amount 16573 | 
+SUB 5 | tracer p1680 row 29 pos_y 1908736 vel_y 0 (before the substep 0) amount 16573 | 
+SUB 6 | tracer p1680 row 29 pos_y 1908736 vel_y 0 (before the substep 0) amount 16573 | 
+SUB 7 | tracer p1680 row 29 pos_y 1908736 vel_y 0 (before the substep 0) amount 16573 | 
+SUB 8 | tracer p1680 row 29 pos_y 1908736 vel_y 0 (before the substep 0) amount 16573 | 
+SUB 9 | tracer p1680 row 29 pos_y 1908736 vel_y 0 (before the substep 0) amount 16573 | 
+SUB 10 | tracer p1680 row 29 pos_y 1908736 vel_y 0 (before the substep 0) amount 16573 | 
+SUB 11 | tracer p1680 row 29 pos_y 1908736 vel_y 0 (before the substep 0) amount 16573 | 
+SUB 12 | tracer p1680 row 29 pos_y 1908736 vel_y 0 (before the substep 0) amount 16573 | 
+TICK 1 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 12
+SUB 13 | tracer p1680 row 29 pos_y 1908736 vel_y 0 (before the substep 0) amount 16573 | 
+SUB 14 | tracer p1680 row 29 pos_y 1908736 vel_y 0 (before the substep 0) amount 16573 | 
+SUB 15 | tracer p1680 row 29 pos_y 1908736 vel_y 0 (before the substep 0) amount 16573 | 
+SUB 16 | tracer p1680 row 29 pos_y 1908736 vel_y 0 (before the substep 0) amount 16573 | 
+SUB 17 | tracer p1680 row 29 pos_y 1908736 vel_y 0 (before the substep 0) amount 16573 | 
+SUB 18 | tracer p1680 row 29 pos_y 1908736 vel_y 0 (before the substep 0) amount 16573 | 
+SUB 19 | tracer p1680 row 29 pos_y 1908736 vel_y 0 (before the substep 0) amount 16573 | 
+SUB 20 | tracer p1680 row 29 pos_y 1908736 vel_y 0 (before the substep 0) amount 16573 | 
+SUB 21 | tracer p1680 row 29 pos_y 1908736 vel_y 0 (before the substep 0) amount 16573 | 
+SUB 22 | tracer p1680 row 29 pos_y 1908736 vel_y 0 (before the substep 0) amount 16573 | 
+SUB 23 | tracer p1680 row 29 pos_y 1908736 vel_y 0 (before the substep 0) amount 16573 | 
+SUB 24 | tracer p1680 row 29 pos_y 1908736 vel_y 0 (before the substep 0) amount 16573 | 
+TICK 2 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 12
+SUB 25 | tracer p1680 row 29 pos_y 1908736 vel_y 0 (before the substep 0) amount 16573 | 
+SUB 26 | tracer p1680 row 29 pos_y 1908736 vel_y 0 (before the substep 0) amount 16573 | 
+SUB 27 | tracer p1680 row 29 pos_y 1908736 vel_y 0 (before the substep 0) amount 16573 | 
+SUB 28 | tracer p1680 row 29 pos_y 1908736 vel_y 0 (before the substep 0) amount 16573 | 
+SUB 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 (before the substep 0) amount 16573 | 
+SUB 30 | tracer p1680 row 29 pos_y 1908736 vel_y 0 (before the substep 0) amount 16573 | 
+SUB 31 | tracer p1680 row 29 pos_y 1908736 vel_y 0 (before the substep 0) amount 16573 | 
+SUB 32 | tracer p1680 row 29 pos_y 1908736 vel_y 0 (before the substep 0) amount 16573 | 
+SUB 33 | tracer p1680 row 29 pos_y 1908736 vel_y 0 (before the substep 0) amount 16573 | 
+SUB 34 | tracer p1680 row 29 pos_y 1908736 vel_y 0 (before the substep 0) amount 16573 | 
+SUB 35 | tracer p1680 row 29 pos_y 1908736 vel_y 0 (before the substep 0) amount 16573 | 
+SUB 36 | tracer p1680 row 29 pos_y 1908736 vel_y 0 (before the substep 0) amount 16573 | 
+TICK 3 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 12
+TICK 4 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 5 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 6 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 7 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 8 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 9 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 10 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 11 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 12 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 13 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 14 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 15 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 16 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 17 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 18 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 19 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 20 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 21 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 22 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 23 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 24 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 25 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 26 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 27 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 28 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 29 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 30 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 31 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 32 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 33 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 34 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 35 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 36 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 37 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 38 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 39 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 40 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 41 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 42 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 43 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 44 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 45 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 46 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 47 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 48 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 49 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 50 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 51 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 52 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 53 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 54 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 55 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 56 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 57 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 58 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 59 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 60 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 61 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 62 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 63 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 64 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 65 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 66 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 67 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 68 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 69 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 70 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 71 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 72 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 73 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 74 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 75 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 76 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 77 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 78 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 79 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 80 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 81 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 82 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 83 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 84 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 85 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 86 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 87 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 88 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 89 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 90 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 91 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 92 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 93 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 94 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 95 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 96 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 97 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 98 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 99 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 100 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 101 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 102 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 103 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 104 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 105 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 106 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 107 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 108 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 109 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 110 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 111 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 112 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 113 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 114 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 115 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 116 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 117 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 118 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 119 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 120 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 121 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 122 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 123 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 124 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 125 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 126 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 127 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 128 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 129 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 130 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 131 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 132 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 133 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 134 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 135 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 136 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 137 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 138 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 139 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 140 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 141 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 142 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 143 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 144 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 145 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 146 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 147 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 148 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 149 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 150 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 151 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 152 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 153 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 154 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 155 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 156 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 157 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 158 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 159 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 160 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 161 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 162 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 163 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 164 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 165 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 166 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 167 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 168 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 169 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 170 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 171 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 172 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 173 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 174 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 175 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 176 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 177 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 178 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 179 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 180 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 181 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 182 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 183 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 184 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 185 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 186 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 187 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 188 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 189 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 190 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 191 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 192 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 193 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 194 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 195 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 196 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 197 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 198 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 199 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+TICK 200 | lead row 29 | tracer p1680 row 29 pos_y 1908736 vel_y 0 | by row (row:q) 29:16573 | particles 1, least 16573, largest 16573 | moving 0 | substeps run 0
+LAWS {  }
+CROSSINGS 
+FIRSTTAKE 
+PIN first move at substep -1 (pinned 22), row at substep 60: 29 (pinned 7), hash at 60 8502201964474545041 (pinned -8701386112011760305: differs)
+RESULT deep:Water:Sand:sediment:top:grain:16573 | start row 29, target row 70 (41 rows) | first move at substep -1 | first of it in the target row at substep never (- ticks; - cells a tick) | all of it there at substep never (- ticks) | at the end 29:16573 | particles 1, least 16573, largest 16573 | books_bad 0
+Loaded 19 substances

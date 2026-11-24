@@ -1,0 +1,16 @@
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+SPIKE settle true corr 0 buoy false zero true fit true noflight true depth true rot false cap 32 surf false head false xch true lat false stride 0/32 own false | k15 true(mass true)/64 rest 655 push 64(x only true, hyst true) band true hgrav true conn 0 visc 0 pv false jacobi 40 pscale 1 | gen:1:6:11:4 at tick 250
+   8 ## ## ## 11/0  11/0   9/3  13/0  12/0  13/0   7/6  13/0  13/0  11/3  13/0  ## ##   ###aaFFFFFFFFF##
+   9 ## ## ## ## ##  0/24  0/24  3/21  0/24  2/21  2/21  2/21 ## ## ## ##   #####FFFFFFF####
+  10 ## ## ## ## ## ## ## ##  0/24 ## ## ## ## ## ## ##   ########F#######
+0: moving 0 nonzero 0 top 0 asleep false | slow 198 kept 1 max push (148,221) p106 (12,8) push(148,32) v(147,0) | p changed in 0 cells  | A-cross p106 sub4 amt1 (12,8)>(13,8) v(147,0); S-move p106 sub4 amt1 (13,8)>(12,8) v(147,0)
+1: moving 0 nonzero 0 top 0 asleep false | slow 198 kept 1 max push (148,221) p106 (12,8) push(148,32) v(147,0) | p changed in 0 cells  | A-cross p106 sub4 amt1 (12,8)>(13,8) v(147,0); S-move p106 sub4 amt1 (13,8)>(12,8) v(147,0)
+2: moving 0 nonzero 0 top 0 asleep false | slow 198 kept 1 max push (148,221) p106 (12,8) push(148,32) v(147,0) | p changed in 0 cells  | A-cross p106 sub4 amt1 (12,8)>(13,8) v(147,0); S-move p106 sub4 amt1 (13,8)>(12,8) v(147,0)
+3: moving 0 nonzero 0 top 0 asleep false | slow 198 kept 1 max push (148,221) p106 (12,8) push(148,32) v(147,0) | p changed in 0 cells  | A-cross p106 sub4 amt1 (12,8)>(13,8) v(147,0); S-move p106 sub4 amt1 (13,8)>(12,8) v(147,0)
+4: moving 0 nonzero 0 top 0 asleep false | slow 198 kept 1 max push (148,221) p106 (12,8) push(148,32) v(147,0) | p changed in 0 cells  | A-cross p106 sub4 amt1 (12,8)>(13,8) v(147,0); S-move p106 sub4 amt1 (13,8)>(12,8) v(147,0)
+5: moving 0 nonzero 0 top 0 asleep false | slow 198 kept 1 max push (148,221) p106 (12,8) push(148,32) v(147,0) | p changed in 0 cells  | A-cross p106 sub4 amt1 (12,8)>(13,8) v(147,0); S-move p106 sub4 amt1 (13,8)>(12,8) v(147,0)
+   8 ## ## ## 11/0  11/0   9/3  13/0  12/0  13/0   7/6  13/0  13/0  11/3  13/0  ## ##   ###aaFFFFFFFFF##
+   9 ## ## ## ## ##  0/24  0/24  3/21  0/24  2/21  2/21  2/21 ## ## ## ##   #####FFFFFFF####
+  10 ## ## ## ## ## ## ## ##  0/24 ## ## ## ## ## ## ##   ########F#######
+Loaded 19 substances

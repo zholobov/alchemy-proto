@@ -1,0 +1,18 @@
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+SPIKE settle true corr 0 buoy false zero true fit true noflight true depth true rot false cap 32 surf false head false xch true lat false stride 32/32 own false | a3:5 at tick 200
+   8 ## ## ##  0/3   2/0   3/0   3/0   3/0   2/0   3/0   3/0   3/0   2/0   3/0  ## ##   ###aaaaaaaaaaa##
+   9 ## ## ## ## ## 11/12 15/9  11/12 14/9  11/12 13/12  8/15 ## ## ## ##   #####FFFFFFF####
+  10 ## ## ## ## ## ## ## ##  0/24 ## ## ## ## ## ## ##   ########F#######
+0: moving 55 nonzero 55 top 15135 asleep false | S-move p46 sub4 amt2 (10,9)>(10,8) v(0,0)
+1: moving 53 nonzero 53 top 15016 asleep false | A-cross p34 sub4 amt8 (7,9)>(6,9) v(-3584,0); S-move p34 sub4 amt8 (6,9)>(7,9) v(-3584,0)
+2: moving 53 nonzero 53 top 14957 asleep false | 
+3: moving 52 nonzero 52 top 14816 asleep false | A-cross p34 sub4 amt8 (7,9)>(6,9) v(-1438,0); A-cross p103 sub4 amt2 (8,9)>(8,10) v(-2378,252); S-move p34 sub4 amt8 (6,9)>(7,9) v(-1438,0); S-move p74 sub4 amt2 (8,8)>(8,9) v(0,0); S-move p103 sub4 amt2 (8,10)>(8,9) v(-2378,252); S-move p46 sub4 amt2 (10,8)>(8,8) v(0,0); S-move p70 sub4 amt2 (8,9)>(10,9) v(0,0)
+4: moving 50 nonzero 51 top 14660 asleep false | A-cross p64 sub4 amt2 (6,9)>(6,8) v(162,-5946); S-move p64 sub4 amt2 (6,8)>(6,9) v(162,-5946); S-move p70 sub4 amt2 (10,9)>(10,8) v(0,0)
+5: moving 51 nonzero 51 top 13991 asleep false | A-cross p22 sub8 amt8 (7,9)>(6,9) v(-12455,-2); A-cross p34 sub4 amt8 (7,9)>(6,9) v(-897,0); A-cross p103 sub4 amt2 (8,9)>(8,10) v(-3233,142); S-move p17 sub8 amt8 (6,9)>(7,9) v(0,0); S-move p34 sub4 amt8 (6,9)>(7,9) v(-897,0); S-move p46 sub4 amt2 (8,8)>(8,9) v(0,0); S-move p103 sub4 amt2 (8,10)>(8,9) v(-3233,142); S-move p70 sub4 amt2 (10,8)>(8,8) v(0,0); S-move p46 sub4 amt2 (8,9)>(10,9) v(0,0)
+6: moving 50 nonzero 50 top 13641 asleep false | A-cross p56 sub4 amt2 (7,9)>(8,9) v(5446,5606); A-cross p64 sub4 amt2 (6,9)>(6,8) v(1093,-3540); S-move p56 sub4 amt2 (8,9)>(7,9) v(5446,5606); S-move p64 sub4 amt2 (6,8)>(6,9) v(1093,-3540); S-swap p36 sub4 amt5 (8,8)>(8,9) v(0,0); S-swap p60 sub4 amt5 (8,9)>(8,8) v(2068,-6607); S-move p46 sub4 amt2 (10,9)>(10,8) v(0,0)
+7: moving 52 nonzero 52 top 13315 asleep false | A-cross p64 sub4 amt2 (6,9)>(6,8) v(1415,-2261); A-cross p103 sub4 amt2 (8,9)>(8,10) v(-3826,75); S-move p64 sub4 amt2 (6,8)>(6,9) v(1415,-2261); S-move p70 sub4 amt2 (8,8)>(8,9) v(0,0); S-move p103 sub4 amt2 (8,10)>(8,9) v(-3826,75); S-move p46 sub4 amt2 (10,8)>(8,8) v(0,0); S-move p70 sub4 amt2 (8,9)>(10,9) v(0,0)
+   8 ## ## ##  0/3   2/0   3/0   3/0   3/0   2/0   3/0   3/0   3/0   2/0   3/0  ## ##   ###aaaaaaaaaaa##
+   9 ## ## ## ## ## 11/12 15/9  11/12 14/9  11/12 13/12  8/15 ## ## ## ##   #####FFFFFFF####
+  10 ## ## ## ## ## ## ## ##  0/24 ## ## ## ## ## ## ##   ########F#######
+Loaded 19 substances

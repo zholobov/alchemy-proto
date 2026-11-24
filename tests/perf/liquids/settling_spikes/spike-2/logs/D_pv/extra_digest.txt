@@ -1,0 +1,10 @@
+  lay:2:m        rest   18 (+8) mov   0 max      0 | worst 1.000 over 0 (0.00p) holes 0 short 0 | surface spread 2.12p beads 0.00 | unsorted 0 (>p 0) mixed 0 | settle 32/0/8 | ###00233346888## | not flat
+  lay:4:m        rest  101 (+91) mov   0 max      0 | worst 1.000 over 0 (0.00p) holes 0 short 0 | surface spread 1.00p beads 0.00 | unsorted 0 (>p 0) mixed 6 | settle 1275/920/80 | ###00222222244## | rest late
+  lay:6:m        rest   17 (+7) mov   0 max      0 | worst 1.000 over 0 (0.00p) holes 0 short 0 | surface spread 2.50p beads 0.00 | unsorted 0 (>p 0) mixed 0 | settle 23/0/4 | ###000024468aa## | not flat
+  t3:1           rest   37 (+27) mov   0 max      0 | worst 1.000 over 0 (0.00p) holes 0 short 0 | surface spread 1.67p beads 0.00 | unsorted 0 (>p 0) mixed 2 | settle 208/96/42 | ###00010020235## | not flat
+  a1w            rest   28 (+15) mov   0 max      0 | worst 1.000 over 0 (0.00p) holes 0 short 0 | surface spread 0.33p beads 0.00 | unsorted 0 (>p 0) mixed 0 | settle 599/262/154 | ###11100100000## | PASS
+  thin:2:m       rest   12 (+2) mov   0 max      0 | worst 1.000 over 0 (0.00p) holes 0 short 0 | surface spread 0.00p beads 0.00 | unsorted 0 (>p 0) mixed 0 | settle 0/0/0 | ###00000000000## | PASS
+  thin:4:m       rest   13 (+3) mov   0 max      0 | worst 1.000 over 0 (0.00p) holes 0 short 0 | surface spread 0.00p beads 0.00 | unsorted 0 (>p 0) mixed 0 | settle 0/0/0 | ###00000000000## | PASS
+  thin:6:m       rest   13 (+3) mov   0 max      0 | worst 1.000 over 0 (0.00p) holes 0 short 0 | surface spread 0.00p beads 0.00 | unsorted 0 (>p 0) mixed 0 | settle 0/0/0 | ###00000000000## | PASS
+  CLASS step 1's two-liquid scenes                         n  8 | rest  8 (within 50:  7) | not over  8 | no hole  8 | flat  5 | sorted  8 (to a particle  8) | PASS  4 (sorting to a particle:  4)
+  TOTAL                                                    n  8 | rest  8 (within 50:  7) | not over  8 | no hole  8 | flat  5 | sorted  8 (to a particle  8) | PASS  4 (sorting to a particle:  4)

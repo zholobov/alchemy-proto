@@ -1,0 +1,8 @@
+  TOTAL                                                    n 58 | rest 58 (within 50: 51) | not over 58 | no hole 58 | flat 57 | sorted 23 (to a particle 43) | PASS 22 (sorting to a particle: 39)
+  TOTAL                                                    n  8 | rest  8 (within 50:  8) | not over  8 | no hole  8 | flat  8 | sorted  8 (to a particle  8) | PASS  8 (sorting to a particle:  8)
+FIXED ok: 24 substeps run with the skip off, flag set in 0, hash equal; at rest the largest push on a particle (0, 1)
+REST asleep from tick 98 (pour stopped at 60: 38 ticks after), books_bad 0, top potential 143450395857911808
+FLAT from tick 74 (held to the end); asleep from tick 98
+FIXED ok: 24 substeps run with the skip off, flag set in 0, hash equal; at rest the largest push on a particle (2, 4)
+REST asleep from tick 102 (pour stopped at 60: 42 ticks after), books_bad 0, top potential 8928378014924800
+FLAT from tick 74 (held to the end); asleep from tick 102

@@ -1,0 +1,136 @@
+tick 60 (0 after the stop): moving 274, top speed 589744, surface spread 37.85 p
+  64                  1                      
+  65                     1                   
+  66                      2                  
+  67 #                                       
+  68 ####bbbbbbcbcbccbccbcccbbbcbbbbcbbbbb###
+  69 #########ff+ffffffffffffffffffff########
+  70 ####################f###################
+tick 61 (1 after the stop): moving 190, top speed 589744, surface spread 29.54 p
+  64                       1                 
+  65                  1                      
+  66                   1    1                
+  67 #                                       
+  68 ####bbcbbccbcbcbccdccccccccccbccbccbb###
+  69 #########ff+fffffffffffffffff+ff########
+  70 ####################f###################
+tick 62 (2 after the stop): moving 174, top speed 589744, surface spread 23.92 p
+  64                      1                  
+  65                  1                      
+  66                   2                     
+  67 #                                       
+  68 ####bccccccccccccddccdcccdccccccccccb###
+  69 #########ff+fffffffffffffffff+ff########
+  70 ####################f###################
+tick 63 (3 after the stop): moving 160, top speed 589744, surface spread 20.31 p
+  64                    1                    
+  65                      1                  
+  66                     11                  
+  67 #                                       
+  68 ####ccddcccddcdccdddcdddcdcccddcccccc###
+  69 #########ff+fffffffffffffffff+ff########
+  70 ####################f###################
+tick 64 (4 after the stop): moving 144, top speed 589744, surface spread 15.70 p
+  64                   1                     
+  65                    1                    
+  66                  1     1                
+  67 #                                       
+  68 ####dcddddcdddddcdddddddddcdcddddddcc###
+  69 #########ff+fffffffffffffffff+ff########
+  70 ####################f###################
+tick 65 (5 after the stop): moving 133, top speed 589744, surface spread 11.08 p
+  64                   1                     
+  65                   1                     
+  66                   1  1                  
+  67 #                                       
+  68 ####ddddddedddddedddedeeddddddddddddd###
+  69 #########ff+fffffffffffffffff+ff########
+  70 ####################f###################
+tick 66 (6 after the stop): moving 122, top speed 589744, surface spread 5.54 p
+  64                    1                    
+  65                     1                   
+  66                       2                 
+  67 #                                       
+  68 ####eddddeedededeeeeeeeeeedddedddddde###
+  69 #########ff+fffffffffffffffff+ff########
+  70 ####################f###################
+tick 67 (7 after the stop): moving 207, top speed 589744, surface spread 4.54 p
+  64                        1                
+  65                       1                 
+  66                  1  1                   
+  67 #                                       
+  68 ####eeeeeeeeeeefeeeeeeeeeedeeeeedeedd###
+  69 #########ff+ffffffffff+ffffff+ff########
+  70 ####################f###################
+tick 68 (8 after the stop): moving 253, top speed 593020, surface spread 2.76 p
+  64                        1                
+  65                      1                  
+  66                    1 1                  
+  67 #               11 11                   
+  68 ####eeeeeeeeeeefeffefeefeefeeeeedeefe###
+  69 #########f++fff+fffffffffffff+ff########
+  70 ####################f###################
+tick 69 (9 after the stop): moving 282, top speed 12790, surface spread 1.84 p
+  64                                         
+  65                                         
+  66                                         
+  67 #                11 1 1                 
+  68 ####efeeeefeeefffeeffffeeeeeeeeeeeeee###
+  69 #########f++ffffffffff+ffffff+ff########
+  70 ####################f###################
+tick 70 (10 after the stop): moving 210, top speed 8908, surface spread 1.84 p
+  64                                         
+  65                                         
+  66                                         
+  67 #                 1 1                   
+  68 ####efeeeefefeeffffffefefeeefeeeeeeee###
+  69 #########f++ffffffffff+ffffff+ff########
+  70 ####################f###################
+tick 71 (11 after the stop): moving 118, top speed 4600, surface spread 1.83 p
+  64                                         
+  65                                         
+  66                                         
+  67 #                 1   1                 
+  68 ####efeeeefefeeffffffefefeeefeeeeeeee###
+  69 #########f++ffffffffff+ffffff+ff########
+  70 ####################f###################
+tick 72 (12 after the stop): moving 66, top speed 2198, surface spread 1.83 p
+  64                                         
+  65                                         
+  66                                         
+  67 #                 1                     
+  68 ####efeeeefefeeffffffeffefeefeeeeeeee###
+  69 #########f++ffffffffff+ffffff+ff########
+  70 ####################f###################
+tick 73 (13 after the stop): moving 9, top speed 993, surface spread 1.83 p
+  64                                         
+  65                                         
+  66                                         
+  67 #                 1                     
+  68 ####efeeeefefeeffffffeffefeefeeeeeeee###
+  69 #########f++ffffffffff+ffffff+ff########
+  70 ####################f###################
+tick 74 (14 after the stop): moving 0, top speed 0, surface spread 1.83 p
+  64                                         
+  65                                         
+  66                                         
+  67 #                 1                     
+  68 ####efeeeefefeeffffffeffefeefeeeeeeee###
+  69 #########f++ffffffffff+ffffff+ff########
+  70 ####################f###################
+tick 75 (15 after the stop): moving 0, top speed 0, surface spread 1.83 p, asleep
+  64                                         
+  65                                         
+  66                                         
+  67 #                 1                     
+  68 ####efeeeefefeeffffffeffefeefeeeeeeee###
+  69 #########f++ffffffffff+ffffff+ff########
+  70 ####################f###################
+tick 76 (16 after the stop): moving 0, top speed 0, surface spread 1.83 p, asleep
+  64                                         
+  65                                         
+  66                                         
+  67 #                 1                     
+  68 ####efeeeefefeeffffffeffefeefeeeeeeee###
+  69 #########f++ffffffffff+ffffff+ff########
+  70 ####################f###################

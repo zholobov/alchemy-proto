@@ -1,0 +1,11 @@
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+SPIKE settle true corr 0 buoy false zero true fit true noflight true depth false rot false cap 32 surf false head false xch false lat false stride 0/32 own false | a1 at tick 60
+   8 ## ## ##  3/6   1/9   5/6   8/3   5/6   4/6   5/6   1/9   5/6   5/6   4/6  ## ##   ###aaaaaaaaaaa##
+   9 ## ## ## ## ##  9/15  8/15  8/15 11/12  8/15  8/15  5/18 ## ## ## ##   #####FFFFFFF####
+  10 ## ## ## ## ## ## ## ##  5/18 ## ## ## ## ## ## ##   ########F#######
+0: moving 0 nonzero 0 top 0 asleep true | 
+   8 ## ## ##  3/6   1/9   5/6   8/3   5/6   4/6   5/6   1/9   5/6   5/6   4/6  ## ##   ###aaaaaaaaaaa##
+   9 ## ## ## ## ##  9/15  8/15  8/15 11/12  8/15  8/15  5/18 ## ## ## ##   #####FFFFFFF####
+  10 ## ## ## ## ## ## ## ##  5/18 ## ## ## ## ## ## ##   ########F#######
+Loaded 19 substances

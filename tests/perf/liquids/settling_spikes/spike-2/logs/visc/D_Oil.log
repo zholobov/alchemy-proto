@@ -1,0 +1,28 @@
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+SPIKE settle true corr 0 buoy false zero true fit true noflight true depth true rot false cap 32 surf false head false xch true lat false stride 0/32 own false | k15 true(mass true)/64 rest 655 push 64(x only true, hyst true) band true hgrav true conn 0 visc 0 pv false jacobi 40 pscale 1 | heap of Oil: 216 particles, viscosity_q 734003, density_q 838860
+T 0 spread 4.00 p moving 0 nonzero 0 top 0 skipped 0 | settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0 | profile ###++eeccaa888##
+T 1 spread 4.00 p moving 60 nonzero 87 top 876 skipped 0 | settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0 | profile ###++eeccaa888##
+T 2 spread 4.00 p moving 79 nonzero 96 top 1854 skipped 0 | settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0 | profile ###++eeccaa888##
+T 20 spread 3.00 p moving 71 nonzero 71 top 1556 skipped 0 | settle moves h 52 (far 0) v 27 swaps 0 capped 0 books_bad 0 | profile ###+eccccaaaaa##
+T 40 spread 3.00 p moving 22 nonzero 22 top 1694 skipped 0 | settle moves h 14 (far 0) v 7 swaps 0 capped 0 books_bad 0 | profile ###+ecaccacaaa##
+T 60 spread 2.00 p moving 18 nonzero 19 top 1653 skipped 0 | settle moves h 31 (far 0) v 50 swaps 0 capped 0 books_bad 0 | profile ###eeccccacaaa##
+T 80 spread 2.00 p moving 20 nonzero 20 top 1420 skipped 0 | settle moves h 56 (far 0) v 1 swaps 0 capped 0 books_bad 0 | profile ###eeccccacaaa##
+T 100 spread 2.00 p moving 17 nonzero 20 top 1340 skipped 0 | settle moves h 138 (far 0) v 16 swaps 0 capped 0 books_bad 0 | profile ###ecceccacaaa##
+T 120 spread 2.00 p moving 14 nonzero 15 top 1915 skipped 0 | settle moves h 109 (far 0) v 37 swaps 0 capped 0 books_bad 0 | profile ###eccecaaccaa##
+T 140 spread 2.00 p moving 10 nonzero 10 top 1697 skipped 0 | settle moves h 2 (far 0) v 3 swaps 0 capped 0 books_bad 0 | profile ###eccecacacaa##
+T 160 spread 2.00 p moving 10 nonzero 10 top 1999 skipped 0 | settle moves h 15 (far 0) v 2 swaps 0 capped 0 books_bad 0 | profile ###eccecacacaa##
+T 180 spread 2.00 p moving 5 nonzero 7 top 1458 skipped 0 | settle moves h 63 (far 0) v 25 swaps 0 capped 0 books_bad 0 | profile ###ecccccaacca##
+T 200 spread 2.00 p moving 6 nonzero 6 top 1599 skipped 0 | settle moves h 1 (far 0) v 1 swaps 0 capped 0 books_bad 0 | profile ###ecccccaacca##
+T 220 spread 2.00 p moving 9 nonzero 10 top 1485 skipped 0 | settle moves h 15 (far 0) v 0 swaps 0 capped 0 books_bad 0 | profile ###ecccccaacca##
+T 240 spread 2.00 p moving 3 nonzero 3 top 849 skipped 0 | settle moves h 4 (far 0) v 2 swaps 0 capped 0 books_bad 0 | profile ###ecccccaacca##
+T 260 spread 2.00 p moving 3 nonzero 3 top 958 skipped 0 | settle moves h 260 (far 0) v 0 swaps 0 capped 0 books_bad 0 | profile ###ecccccaacca##
+T 280 spread 2.00 p moving 2 nonzero 3 top 1356 skipped 0 | settle moves h 945 (far 0) v 0 swaps 0 capped 0 books_bad 0 | profile ###ecccccaacca##
+T 300 spread 2.00 p moving 3 nonzero 3 top 1415 skipped 0 | settle moves h 798 (far 0) v 1 swaps 0 capped 0 books_bad 0 | profile ###ecccccaacca##
+T 320 spread 2.00 p moving 5 nonzero 5 top 1364 skipped 0 | settle moves h 333 (far 0) v 1 swaps 0 capped 0 books_bad 0 | profile ###eccccacacca##
+T 340 spread 2.00 p moving 8 nonzero 8 top 1760 skipped 0 | settle moves h 193 (far 0) v 2 swaps 0 capped 0 books_bad 0 | profile ###eccccacacca##
+T 360 spread 2.00 p moving 7 nonzero 8 top 1216 skipped 0 | settle moves h 2 (far 0) v 1 swaps 0 capped 0 books_bad 0 | profile ###eccccacacca##
+T 380 spread 2.00 p moving 6 nonzero 6 top 1139 skipped 0 | settle moves h 1 (far 0) v 0 swaps 0 capped 0 books_bad 0 | profile ###eccccacacca##
+SERIES tick:spread/nonzero/top 0:4.00/0/0 5:4.00/90/2575 10:4.00/77/4485 15:3.00/73/1859 20:3.00/71/1556 25:3.00/30/1632 30:3.00/28/2428 35:3.00/25/1954 40:3.00/22/1694 45:3.00/23/1943 50:3.00/22/2331 55:3.00/24/2261 60:2.00/19/1653 65:2.00/19/1702 70:2.00/21/1550 75:2.00/23/1474 80:2.00/20/1420 85:2.00/25/1523 90:2.00/22/1469 95:2.00/20/1452 100:2.00/20/1340 105:2.00/19/1246 110:2.00/22/1428 115:2.00/17/1281 120:2.00/15/1915 125:2.00/14/1977 130:2.00/11/1010 135:2.00/11/1434 140:2.00/10/1697 145:2.00/11/1781 150:2.00/9/1874 155:2.00/13/1764 160:2.00/10/1999 165:2.00/10/1967 170:2.00/11/1604 175:2.00/6/1432 180:2.00/7/1458 185:2.00/5/1420 190:2.00/5/1363 195:2.00/6/1588 200:2.00/6/1599 205:2.00/7/1359 210:2.00/7/1190 215:2.00/7/1336 220:2.00/10/1485 225:2.00/10/1569 230:2.00/10/2041 235:2.00/10/2126 240:2.00/3/849 245:2.00/3/789 250:2.00/2/738 255:2.00/3/714 260:2.00/3/958 265:2.00/3/975 270:2.00/3/1022 275:2.00/3/1215 280:2.00/3/1356 285:2.00/4/1422 290:2.00/4/1523 295:2.00/3/1599 300:2.00/3/1415 305:2.00/5/1210 310:2.00/4/1087 315:2.00/5/1363 320:2.00/5/1364 325:2.00/5/1331 330:2.00/6/1302 335:2.00/9/1530 340:2.00/8/1760 345:2.00/8/1631 350:2.00/8/1407 355:2.00/8/1259 360:2.00/8/1216 365:2.00/7/1698 370:2.00/7/1669 375:2.00/6/1406 380:2.00/6/1139 385:2.00/6/978 390:2.00/7/850 395:2.00/6/1038
+HEAP Oil: flat (spread within a particle, held to the end) from tick never; asleep from tick never; final spread 2.00 p; not asleep; books_bad 0 | row 7 in eighths-of-a-cell sixteenths profile ###eccccacacca##
+Loaded 19 substances

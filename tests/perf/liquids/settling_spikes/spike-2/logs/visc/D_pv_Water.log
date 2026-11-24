@@ -1,0 +1,16 @@
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+SPIKE settle true corr 0 buoy false zero true fit true noflight true depth true rot false cap 32 surf false head false xch true lat false stride 0/32 own false | k15 true(mass true)/64 rest 655 push 64(x only true, hyst true) band true hgrav true conn 0 visc 0 pv true jacobi 40 pscale 1 | heap of Water: 216 particles, viscosity_q 314572, density_q 1048576
+T 0 spread 4.00 p moving 0 nonzero 0 top 0 skipped 0 | settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0 | profile ###++eeccaa888##
+T 1 spread 4.00 p moving 75 nonzero 98 top 1142 skipped 0 | settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0 | profile ###++eeccaa888##
+T 2 spread 4.00 p moving 99 nonzero 100 top 2493 skipped 0 | settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0 | profile ###++eeccaa888##
+T 20 spread 2.00 p moving 11 nonzero 11 top 1527 skipped 0 | settle moves h 103 (far 0) v 47 swaps 0 capped 0 books_bad 0 | profile ###ecacacacccc##
+T 40 spread 1.00 p moving 8 nonzero 8 top 2355 skipped 0 | settle moves h 40 (far 0) v 2 swaps 0 capped 0 books_bad 0 | profile ###ccccacacccc##
+T 60 spread 1.00 p moving 6 nonzero 6 top 1899 skipped 0 | settle moves h 2 (far 0) v 2 swaps 0 capped 0 books_bad 0 | profile ###cccaccacccc##
+T 80 spread 1.00 p moving 6 nonzero 6 top 1950 skipped 0 | settle moves h 83 (far 0) v 1 swaps 0 capped 0 books_bad 0 | profile ###cccaccacccc##
+T 100 spread 1.00 p moving 4 nonzero 4 top 1288 skipped 0 | settle moves h 101 (far 0) v 1 swaps 0 capped 0 books_bad 0 | profile ###cccacaccccc##
+T 120 spread 1.00 p moving 5 nonzero 5 top 1578 skipped 0 | settle moves h 1 (far 0) v 1 swaps 0 capped 0 books_bad 0 | profile ###cccacaccccc##
+T 140 spread 1.00 p moving 0 nonzero 1 top 498 skipped 0 | settle moves h 20 (far 0) v 5 swaps 0 capped 0 books_bad 0 | profile ###ccacccacccc##
+SERIES tick:spread/nonzero/top 0:4.00/0/0 5:4.00/106/7595 10:2.00/100/5846 15:2.00/64/2178 20:2.00/11/1527 25:1.00/11/1843 30:1.00/6/2099 35:1.00/6/2122 40:1.00/8/2355 45:1.00/8/2337 50:1.00/5/1861 55:1.00/5/1595 60:1.00/6/1899 65:1.00/7/2126 70:1.00/8/2136 75:1.00/7/2268 80:1.00/6/1950 85:1.00/7/1636 90:1.00/4/775 95:1.00/3/985 100:1.00/4/1288 105:1.00/4/1428 110:1.00/4/1440 115:1.00/5/1458 120:1.00/5/1578 125:1.00/6/1926 130:1.00/8/1915 135:1.00/8/1667 140:1.00/1/498 145:1.00/1/221 148:1.00/0/0 150:1.00/0/0 155:1.00/0/0
+HEAP Water: flat (spread within a particle, held to the end) from tick 25; asleep from tick 148; final spread 1.00 p; fixed point ok; books_bad 0 | row 7 in eighths-of-a-cell sixteenths profile ###ccacccacccc##
+Loaded 19 substances

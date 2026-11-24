@@ -1,0 +1,8 @@
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+--- the laws in force --- SPIKE settle true corr 0 buoy true zero false fit true noflight false depth false rot false cap 32 surf false head false xch false lat false stride 0/32 own false | k15 true(mass true)/8 rest 655 push 0(x only false, hyst false) band false hgrav true conn 0 visc 0 pv false jacobi 40 pscale 1
+gen:2:6:8:2 | rest -1 (ran 300) | moving 209 max 50023 | unsorted columns 5, most mixed rows in a column 2, heavy top spread 1 (rows 7 to 8) | largest fill 1310720, cells above a cell and a particle 1 | gas 1 | books bad 0 | phi 50344938216 | top layer row 6: 0/16 cells of 12 | layer row 7: min 26 max 40 spread 14 (64ths), stray above 2
+  GOAL live 245 p 13107..262144 | worst fill 1.250 (most over one cell: 1.00 of the cell's largest particle), cells over a cell and a particle 0 | holes 0, cells a particle above would fit 0 | layer row 7 of 11 cells: level spread 1.77 p (top row fills 0.417 to 0.638), stray above 0.042 | surface spread 3.33 p, beads 0.042, depth under the pool's top in sixteenths ##^45321066656## | unsorted columns 5 (by over a particle 1), mixed cells 15 | profile ###878a9876676## | stop 15 rest -1 | settle h 28692 v 49750 swaps 9344 books_bad 0
+  SERIES gen:2:6:8:2 0:0/0 5:93/75364 10:156/75364 15:220/75364 20:200/44246 25:214/41876 30:201/45158 35:194/29906 40:204/32735 45:218/42478 50:197/37993 55:199/40724 60:192/28446 65:197/34255 70:215/40007 75:209/39298
+  HASH gen:2:6:8:2 -3071859470072000655 (top potential 67723044323328)
+(stopped by hand at this point to free the machine)

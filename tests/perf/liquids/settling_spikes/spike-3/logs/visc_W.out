@@ -1,0 +1,4 @@
+HEAP Acid: flat (spread within a particle, held to the end) from tick 2; asleep from tick 9; final spread 0.02 p; fixed point ok; books_bad 0 | row 7 in eighths-of-a-cell sixteenths profile ###bbbbbbb
+HEAP Mercury: flat (spread within a particle, held to the end) from tick 2; asleep from tick 7; final spread 0.02 p; fixed point ok; books_bad 0 | row 7 in eighths-of-a-cell sixteenths profile ###bbbb
+HEAP Oil: flat (spread within a particle, held to the end) from tick 2; asleep from tick 9; final spread 0.03 p; fixed point ok; books_bad 0 | row 7 in eighths-of-a-cell sixteenths profile ###bbbbbbbb
+HEAP Water: flat (spread within a particle, held to the end) from tick 2; asleep from tick 8; final spread 0.02 p; fixed point ok; books_bad 0 | row 7 in eighths-of-a-cell sixteenths profile ###bbbbbb

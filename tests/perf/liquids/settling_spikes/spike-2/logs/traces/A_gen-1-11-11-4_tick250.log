@@ -1,0 +1,18 @@
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+SPIKE settle true corr 0 buoy false zero true fit true noflight true depth true rot false cap 32 surf false head false xch true lat false stride 32/32 own false | k15 true(mass true)/8 rest 1311 push 0(x only false, hyst false) band false hgrav true conn 2 visc 104858 pv false jacobi 40 pscale 1 | gen:1:11:11:4 at tick 250
+   7 ## ## ##   .     .     .    0/0   0/0   0/0   0/0    .     .    0/0   1/0  ## ##   ###...aaaa..aa##
+   8 ## ## ## 22/0  23/0  19/3  20/3  23/0  23/0  23/0  23/0  23/0  17/6  20/3  ## ##   ###FFFFFFFFFFF##
+   9 ## ## ## ## ##  0/24  0/24  0/24  3/21  3/21  2/21  5/18 ## ## ## ##   #####FFFFFFF####
+  10 ## ## ## ## ## ## ## ##  0/24 ## ## ## ## ## ## ##   ########F#######
+0: moving 0 nonzero 0 top 0 asleep false | slow 223 kept 0 max push (113,118)  | p changed in 0 cells  | A-cross p88 sub4 amt1 (7,7)>(7,8) v(0,3276); S-move p88 sub4 amt1 (7,8)>(7,7) v(0,3276)
+1: moving 0 nonzero 0 top 0 asleep false | slow 223 kept 0 max push (113,118)  | p changed in 0 cells  | A-cross p88 sub4 amt1 (7,7)>(7,8) v(0,3276); S-move p88 sub4 amt1 (7,8)>(7,7) v(0,3276)
+2: moving 0 nonzero 0 top 0 asleep false | slow 223 kept 0 max push (113,118)  | p changed in 0 cells  | A-cross p88 sub4 amt1 (7,7)>(7,8) v(0,3276); S-move p88 sub4 amt1 (7,8)>(7,7) v(0,3276)
+3: moving 0 nonzero 0 top 0 asleep false | slow 223 kept 0 max push (113,118)  | p changed in 0 cells  | A-cross p88 sub4 amt1 (7,7)>(7,8) v(0,3276); S-move p88 sub4 amt1 (7,8)>(7,7) v(0,3276)
+4: moving 0 nonzero 0 top 0 asleep false | slow 223 kept 0 max push (113,118)  | p changed in 0 cells  | A-cross p88 sub4 amt1 (7,7)>(7,8) v(0,3276); S-move p88 sub4 amt1 (7,8)>(7,7) v(0,3276)
+5: moving 0 nonzero 0 top 0 asleep false | slow 223 kept 0 max push (113,118)  | p changed in 0 cells  | A-cross p88 sub4 amt1 (7,7)>(7,8) v(0,3276); S-move p88 sub4 amt1 (7,8)>(7,7) v(0,3276)
+   7 ## ## ##   .     .     .    0/0   0/0   0/0   0/0    .     .    0/0   1/0  ## ##   ###...aaaa..aa##
+   8 ## ## ## 22/0  23/0  19/3  20/3  23/0  23/0  23/0  23/0  23/0  17/6  20/3  ## ##   ###FFFFFFFFFFF##
+   9 ## ## ## ## ##  0/24  0/24  0/24  3/21  3/21  2/21  5/18 ## ## ## ##   #####FFFFFFF####
+  10 ## ## ## ## ## ## ## ##  0/24 ## ## ## ## ## ## ##   ########F#######
+Loaded 19 substances

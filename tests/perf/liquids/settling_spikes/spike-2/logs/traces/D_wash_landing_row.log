@@ -1,0 +1,18 @@
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+SPIKE settle true corr 0 buoy false zero true fit true noflight true depth true rot false cap 32 surf false head false xch true lat false stride 0/32 own false | k15 true(mass true)/64 rest 655 push 64(x only true, hyst true) band true hgrav true conn 0 visc 0 pv false jacobi 40 pscale 1
+T 0 sediment  | landing speed 0 | skipped 0 | moving 0 | floor row x 5 to 9, type and fill in 24ths (the last substep's): a0 a0 a0 a0 a0 | settle h 0 far 0 v 0
+T 1 sediment  | landing speed 0 | skipped 0 | moving 12 | floor row x 5 to 9, type and fill in 24ths (the last substep's): a0 a0 a0 a0 a0 | settle h 0 far 0 v 0
+T 2 sediment  | landing speed 0 | skipped 0 | moving 24 | floor row x 5 to 9, type and fill in 24ths (the last substep's): a0 a0 a0 a0 a0 | settle h 0 far 0 v 0
+T 3 sediment  | landing speed 0 | skipped 0 | moving 36 | floor row x 5 to 9, type and fill in 24ths (the last substep's): a0 a0 a0 a0 a0 | settle h 0 far 0 v 0
+T 4 sediment  | landing speed 0 | skipped 0 | moving 47 | floor row x 5 to 9, type and fill in 24ths (the last substep's): a0 a0 a0 a2 a1 | settle h 7 far 0 v 0
+T 5 sediment  | landing speed 0 | skipped 0 | moving 47 | floor row x 5 to 9, type and fill in 24ths (the last substep's): a0 a0 a1 a0 a1 | settle h 13 far 0 v 5
+T 6 sediment  | landing speed 0 | skipped 0 | moving 57 | floor row x 5 to 9, type and fill in 24ths (the last substep's): a0 a0 a2 a2 a3 | settle h 14 far 0 v 11
+T 7 sediment  | landing speed 0 | skipped 0 | moving 63 | floor row x 5 to 9, type and fill in 24ths (the last substep's): a3 a4 a5 a0 a7 | settle h 30 far 0 v 29
+T 8 sediment  | landing speed 0 | skipped 0 | moving 72 | floor row x 5 to 9, type and fill in 24ths (the last substep's): a5 a5 a6 a7 a7 | settle h 20 far 0 v 13
+T 9 sediment  | landing speed 0 | skipped 0 | moving 83 | floor row x 5 to 9, type and fill in 24ths (the last substep's): a8 a8 a9 a9 a8 | settle h 31 far 0 v 9
+T 10 sediment  | landing speed 25605 | skipped 0 | moving 94 | floor row x 5 to 9, type and fill in 24ths (the last substep's): a10 a9 a11 a11 F12 | settle h 21 far 0 v 8
+T 11 sediment  | landing speed 1419 | skipped 0 | moving 93 | floor row x 5 to 9, type and fill in 24ths (the last substep's): F13 F13 F14 F14 F15 | settle h 30 far 0 v 29
+T 12 sediment  | landing speed 599 | skipped 0 | moving 72 | floor row x 5 to 9, type and fill in 24ths (the last substep's): F16 F14 F17 F16 F18 | settle h 26 far 0 v 14
+WASH physical FAIL | requests [] (pinned [[6, 153, 16573], [7, 153, 11348], [9, 153, 7901], [10, 153, 9001], [13, 153, 2695], [16, 168, 2695]]) | offers agree true | first speed 0 (pinned 84508) | eroded 0 | conserved at 13 of 13 ticks | sand [2097152, 2097152, 1048576, 1048576] | water [5242880, 5242880] | peak 0 (pinned 4) | downstream 0 (pinned 19) | removes 0 (pinned 6) | all powder from tick 0 (pinned 17) | sky 0 | books [] | hash -304502956545968751 (pinned -7788543490623829174: differs) | pool asleep from tick -1 | settle books_bad 0
+Loaded 19 substances

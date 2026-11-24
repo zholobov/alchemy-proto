@@ -1,0 +1,45 @@
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+SPIKE settle false corr 1 buoy true zero false fit false noflight false depth false rot false cap 32 surf false head false xch false lat false stride 0/32 own false | k15 false(mass false)/8 rest 655 push 0 band false hgrav true conn false visc 0 pv false jacobi 40
+T 0 sediment  | landing speed 0 | skipped 0 | moving 0
+T 1 sediment  | landing speed 0 | skipped 0 | moving 12
+T 2 sediment  | landing speed 0 | skipped 0 | moving 24
+T 3 sediment  | landing speed 0 | skipped 0 | moving 36
+T 4 sediment  | landing speed 0 | skipped 0 | moving 48
+T 5 sediment  | landing speed 0 | skipped 0 | moving 60
+T 6 sediment (9,9) a16573 v(0,0) | landing speed 84508 | skipped 0 | moving 67
+T 7 sediment (9,9) a16573 v(-13662,-25349) (9,9) a11348 v(0,0) | landing speed 78109 | skipped 0 | moving 77
+T 8 sediment (9,9) a16573 v(-41899,-76738) (9,9) a11348 v(-57542,-18767) | landing speed 61331 | skipped 0 | moving 87
+T 9 sediment (8,7) a16573 v(-57864,-95139) (7,9) a11348 v(-90613,-9872) (9,9) a7901 v(0,0) | landing speed 73887 | skipped 0 | moving 97
+T 10 sediment (7,6) a16573 v(-57864,-55827) (6,9) a11348 v(-46897,-691) (7,8) a7901 v(-102569,-62371) (9,9) a9001 v(0,0) | landing speed 75234 | skipped 0 | moving 105
+T 11 sediment (7,5) a16573 v(-57864,-16515) (6,9) a11348 v(-31211,-176) (6,7) a7901 v(-102569,-23059) (9,8) a9001 v(-19171,-46770) | landing speed 0 | skipped 0 | moving 98
+T 12 sediment (6,6) a16573 v(-57864,22797) (5,9) a11348 v(-8213,-17110) (4,7) a7901 v(-102569,16253) (9,8) a9001 v(-19171,-7458) | landing speed 0 | skipped 0 | moving 92
+T 13 sediment (5,6) a16573 v(-57864,62109) (5,9) a11348 v(-3955,-26257) (8,8) a9001 v(-19171,31854) (9,9) a2695 v(0,0) | landing speed 67511 | skipped 0 | moving 81
+T 14 sediment (4,7) a16573 v(-57864,101421) (5,8) a11348 v(-4876,4783) (8,9) a9001 v(-19171,71166) (8,9) a2695 v(-71977,-11654) | landing speed 0 | skipped 0 | moving 71
+T 15 sediment  | landing speed 4757 | skipped 0 | moving 65
+T 16 sediment (8,10) a2695 v(0,0) | landing speed 3650 | skipped 0 | moving 61
+T 17 sediment  | landing speed 6152 | skipped 0 | moving 48
+T 18 sediment  | landing speed 7501 | skipped 0 | moving 42
+T 19 sediment  | landing speed 2165 | skipped 0 | moving 45
+T 20 sediment  | landing speed 801 | skipped 0 | moving 24
+T 21 sediment  | landing speed 381 | skipped 0 | moving 17
+T 22 sediment  | landing speed 118 | skipped 0 | moving 9
+T 23 sediment  | landing speed 13 | skipped 0 | moving 1
+T 24 sediment  | landing speed 0 | skipped 6 | moving 0
+T 25 sediment  | landing speed 0 | skipped 12 | moving 0
+T 26 sediment  | landing speed 0 | skipped 12 | moving 0
+T 27 sediment  | landing speed 0 | skipped 12 | moving 0
+T 28 sediment  | landing speed 0 | skipped 12 | moving 0
+T 29 sediment  | landing speed 0 | skipped 12 | moving 0
+T 30 sediment  | landing speed 0 | skipped 12 | moving 0
+T 31 sediment  | landing speed 0 | skipped 12 | moving 0
+T 32 sediment  | landing speed 0 | skipped 12 | moving 0
+T 33 sediment  | landing speed 0 | skipped 12 | moving 0
+T 34 sediment  | landing speed 0 | skipped 12 | moving 0
+T 35 sediment  | landing speed 0 | skipped 12 | moving 0
+T 36 sediment  | landing speed 0 | skipped 12 | moving 0
+T 37 sediment  | landing speed 0 | skipped 12 | moving 0
+T 38 sediment  | landing speed 0 | skipped 12 | moving 0
+T 39 sediment  | landing speed 0 | skipped 12 | moving 0
+WASH physical PASS | requests [[6, 153, 16573], [7, 153, 11348], [9, 153, 7901], [10, 153, 9001], [13, 153, 2695], [16, 168, 2695]] (pinned [[6, 153, 16573], [7, 153, 11348], [9, 153, 7901], [10, 153, 9001], [13, 153, 2695], [16, 168, 2695]]) | offers agree true | first speed 84508 (pinned 84508) | eroded 47518 | conserved at 40 of 40 ticks | sand [2097152, 2097152, 1001058, 1048576] | water [5242880, 5242880] | peak 4 (pinned 4) | downstream 19 (pinned 19) | removes 6 (pinned 6) | all powder from tick 17 (pinned 17) | sky 0 | books [] | hash -7788543490623829174 (pinned -7788543490623829174: equal) | pool asleep from tick 25 | settle books_bad 0
+Loaded 19 substances

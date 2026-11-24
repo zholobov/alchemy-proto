@@ -1,0 +1,315 @@
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+=== pour probe: Water, pour 60 ticks, run 260, aim (0, 262144), nozzle cell (48, 12), rim_y 12 ===
+SPIKE settle true corr 0 buoy false zero true fit true noflight true depth true rot false cap 32 surf false head false xch true lat false stride 32/32 own false | k15 true(mass true)/8 rest 1311 push 0(x only false, hyst false) band false hgrav true conn 2 visc 104858 pv false jacobi 40 pscale 1
+T 1 live 12 moving 12 nonzero 12 top 301456 asleep false skipped 0 | settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0 | worst 0.250 over 0 holes 54 short 4 spread 0.00
+T 2 live 24 moving 24 nonzero 24 top 340768 asleep false skipped 0 | settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0 | worst 0.250 over 0 holes 99 short 9 spread 786431.00
+T 3 live 36 moving 36 nonzero 36 top 380080 asleep false skipped 0 | settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0 | worst 0.231 over 0 holes 137 short 16 spread 1084982.00
+T 4 live 48 moving 48 nonzero 48 top 419392 asleep false skipped 0 | settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0 | worst 0.231 over 0 holes 164 short 18 spread 1724564.00
+T 5 live 60 moving 60 nonzero 60 top 458704 asleep false skipped 0 | settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0 | worst 0.231 over 0 holes 179 short 24 spread 2444298.00
+T 6 live 72 moving 72 nonzero 72 top 498016 asleep false skipped 0 | settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0 | worst 0.231 over 0 holes 167 short 35 spread 2269932.00
+T 7 live 84 moving 84 nonzero 84 top 537328 asleep false skipped 0 | settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0 | worst 0.231 over 0 holes 175 short 33 spread 2343783.00
+T 8 live 96 moving 96 nonzero 96 top 576640 asleep false skipped 0 | settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0 | worst 0.231 over 0 holes 172 short 31 spread 2424348.00
+T 9 live 108 moving 107 nonzero 107 top 602848 asleep false skipped 0 | settle moves h 1 (far 0) v 0 swaps 0 capped 0 books_bad 0 | worst 0.231 over 0 holes 169 short 36 spread 31.44
+T 10 live 120 moving 114 nonzero 114 top 599572 asleep false skipped 0 | settle moves h 12 (far 0) v 0 swaps 0 capped 0 books_bad 0 | worst 0.417 over 0 holes 134 short 45 spread 37.30
+T 11 live 132 moving 121 nonzero 121 top 599572 asleep false skipped 0 | settle moves h 19 (far 0) v 2 swaps 2 capped 0 books_bad 0 | worst 0.480 over 0 holes 150 short 41 spread 44.59
+T 12 live 144 moving 119 nonzero 119 top 599572 asleep false skipped 0 | settle moves h 17 (far 0) v 9 swaps 20 capped 0 books_bad 0 | worst 0.948 over 0 holes 156 short 33 spread 47.36
+T 13 live 156 moving 131 nonzero 131 top 599572 asleep false skipped 0 | settle moves h 37 (far 0) v 11 swaps 23 capped 0 books_bad 0 | worst 0.936 over 0 holes 139 short 34 spread 42.60
+T 14 live 168 moving 133 nonzero 133 top 599572 asleep false skipped 0 | settle moves h 33 (far 0) v 2 swaps 27 capped 0 books_bad 0 | worst 0.955 over 0 holes 136 short 30 spread 44.69
+T 15 live 180 moving 138 nonzero 138 top 599572 asleep false skipped 0 | settle moves h 46 (far 0) v 9 swaps 17 capped 0 books_bad 0 | worst 0.955 over 0 holes 143 short 35 spread 45.61
+T 16 live 192 moving 143 nonzero 143 top 599572 asleep false skipped 0 | settle moves h 35 (far 0) v 4 swaps 20 capped 0 books_bad 0 | worst 0.955 over 0 holes 143 short 42 spread 47.39
+T 17 live 204 moving 155 nonzero 155 top 599572 asleep false skipped 0 | settle moves h 33 (far 0) v 11 swaps 24 capped 0 books_bad 0 | worst 0.955 over 0 holes 162 short 37 spread 44.69
+T 18 live 216 moving 159 nonzero 160 top 593020 asleep false skipped 0 | settle moves h 71 (far 1) v 23 swaps 15 capped 0 books_bad 0 | worst 0.962 over 0 holes 164 short 35 spread 47.53
+T 19 live 228 moving 157 nonzero 157 top 593020 asleep false skipped 0 | settle moves h 75 (far 4) v 15 swaps 12 capped 0 books_bad 0 | worst 0.962 over 0 holes 154 short 31 spread 45.62
+T 20 live 240 moving 160 nonzero 160 top 593020 asleep false skipped 0 | settle moves h 55 (far 5) v 14 swaps 11 capped 0 books_bad 0 | worst 0.962 over 0 holes 158 short 35 spread 46.55
+--- tick 20: particles 240 (liquid 240, gas 0, sediment 0), moving 160, top speed 593020 (rest 655), asleep false, liquid in particles 18.533 cells ---
+  holes under drawn liquid: 154; cells over 1.25 of a cell: 0; the fullest cell 0.962
+    hole (45, 68): layer fill 0.000 dominant - | solver [] | world [Air owner 2 1.000]
+    hole (46, 39): layer fill 0.000 dominant - | solver [] | world [Air owner 2 0.997]
+    hole (46, 42): layer fill 0.000 dominant - | solver [] | world [Air owner 2 0.999]
+    hole (46, 43): layer fill 0.000 dominant - | solver [] | world [Air owner 2 0.997]
+    hole (46, 44): layer fill 0.000 dominant - | solver [] | world [Air owner 2 0.997]
+    hole (46, 45): layer fill 0.000 dominant - | solver [] | world [Air owner 2 0.997]
+    hole (46, 47): layer fill 0.000 dominant - | solver [] | world [Air owner 2 1.000]
+    hole (46, 49): layer fill 0.000 dominant - | solver [] | world [Air owner 2 0.997]
+    watch (48, 68) open: layer fill 0.000; particles 0 holding 0.000 cells, top speed 0; 
+    watch (48, 69) open: layer fill 0.615; particles 9 holding 0.692 cells, top speed 7377; at (0.31, 0.34) v (0, 0) 0.077; at (0.73, 1.00) v (0, 0) 0.077; at (0.27, 0.35) v (-145, 7377) 0.077; at (0.06, 0.21) v (0, 0) 0.077; at (0.43, 0.87) v (-17, -3547) 0.077; at (0.94, 0.60) v (1123, 1969) 0.077
+    watch (48, 70) open: layer fill 0.962; particles 12 holding 0.962 cells, top speed 0; at (0.77, 1.00) v (0, 0) 0.083; at (0.97, 1.00) v (0, 0) 0.083; at (0.68, 1.00) v (0, 0) 0.083; at (0.79, 0.40) v (0, 0) 0.083; at (0.84, 1.00) v (0, 0) 0.083; at (0.81, 1.00) v (0, 0) 0.083
+  (196.2 s so far)
+T 21 live 252 moving 164 nonzero 164 top 593020 asleep false skipped 0 | settle moves h 35 (far 5) v 19 swaps 5 capped 0 books_bad 0 | worst 0.962 over 0 holes 156 short 31 spread 45.62
+T 22 live 264 moving 168 nonzero 168 top 593020 asleep false skipped 0 | settle moves h 38 (far 7) v 12 swaps 7 capped 0 books_bad 0 | worst 0.962 over 0 holes 159 short 29 spread 44.62
+T 23 live 276 moving 169 nonzero 169 top 593020 asleep false skipped 0 | settle moves h 54 (far 10) v 15 swaps 13 capped 0 books_bad 0 | worst 0.962 over 0 holes 147 short 29 spread 47.38
+T 24 live 288 moving 168 nonzero 168 top 593020 asleep false skipped 0 | settle moves h 36 (far 13) v 14 swaps 16 capped 0 books_bad 0 | worst 0.962 over 0 holes 156 short 27 spread 45.71
+T 25 live 300 moving 167 nonzero 167 top 593020 asleep false skipped 0 | settle moves h 34 (far 16) v 13 swaps 10 capped 0 books_bad 0 | worst 0.962 over 0 holes 157 short 29 spread 45.64
+T 26 live 312 moving 166 nonzero 166 top 593020 asleep false skipped 0 | settle moves h 27 (far 14) v 14 swaps 11 capped 0 books_bad 0 | worst 0.962 over 0 holes 164 short 33 spread 43.80
+T 27 live 324 moving 164 nonzero 164 top 593020 asleep false skipped 0 | settle moves h 25 (far 10) v 15 swaps 18 capped 0 books_bad 0 | worst 0.962 over 0 holes 155 short 34 spread 41.08
+T 28 live 336 moving 164 nonzero 164 top 593020 asleep false skipped 0 | settle moves h 15 (far 10) v 14 swaps 17 capped 0 books_bad 0 | worst 0.962 over 0 holes 161 short 39 spread 42.92
+T 29 live 348 moving 167 nonzero 167 top 593020 asleep false skipped 0 | settle moves h 22 (far 10) v 12 swaps 9 capped 0 books_bad 0 | worst 0.962 over 0 holes 163 short 35 spread 38.31
+T 30 live 360 moving 168 nonzero 168 top 593020 asleep false skipped 0 | settle moves h 20 (far 12) v 14 swaps 7 capped 0 books_bad 0 | worst 0.962 over 0 holes 158 short 30 spread 42.92
+T 31 live 372 moving 165 nonzero 165 top 593020 asleep false skipped 0 | settle moves h 20 (far 9) v 12 swaps 11 capped 0 books_bad 0 | worst 1.000 over 0 holes 151 short 37 spread 41.93
+T 32 live 384 moving 196 nonzero 196 top 593020 asleep false skipped 0 | settle moves h 29 (far 9) v 13 swaps 0 capped 0 books_bad 0 | worst 1.000 over 0 holes 151 short 29 spread 39.12
+T 33 live 396 moving 236 nonzero 238 top 596296 asleep false skipped 0 | settle moves h 46 (far 10) v 23 swaps 8 capped 0 books_bad 0 | worst 1.000 over 0 holes 152 short 33 spread 40.15
+T 34 live 408 moving 249 nonzero 250 top 596296 asleep false skipped 0 | settle moves h 50 (far 4) v 39 swaps 18 capped 0 books_bad 0 | worst 1.000 over 0 holes 162 short 37 spread 43.33
+T 35 live 420 moving 251 nonzero 251 top 596296 asleep false skipped 0 | settle moves h 67 (far 7) v 38 swaps 33 capped 0 books_bad 0 | worst 1.000 over 0 holes 149 short 41 spread 40.97
+T 36 live 432 moving 257 nonzero 257 top 596296 asleep false skipped 0 | settle moves h 62 (far 3) v 42 swaps 11 capped 0 books_bad 0 | worst 1.000 over 0 holes 162 short 36 spread 44.54
+T 37 live 444 moving 268 nonzero 271 top 596296 asleep false skipped 0 | settle moves h 94 (far 8) v 53 swaps 28 capped 0 books_bad 0 | worst 1.000 over 0 holes 140 short 36 spread 47.08
+T 38 live 456 moving 278 nonzero 279 top 596296 asleep false skipped 0 | settle moves h 101 (far 11) v 60 swaps 5 capped 0 books_bad 0 | worst 1.000 over 0 holes 143 short 39 spread 46.31
+T 39 live 468 moving 289 nonzero 289 top 596296 asleep false skipped 0 | settle moves h 96 (far 8) v 52 swaps 6 capped 0 books_bad 0 | worst 1.000 over 0 holes 151 short 37 spread 47.08
+T 40 live 480 moving 314 nonzero 315 top 596296 asleep false skipped 0 | settle moves h 121 (far 11) v 57 swaps 6 capped 0 books_bad 0 | worst 1.000 over 0 holes 137 short 42 spread 47.23
+--- tick 40: particles 480 (liquid 480, gas 0, sediment 0), moving 314, top speed 596296 (rest 655), asleep false, liquid in particles 36.994 cells ---
+  holes under drawn liquid: 151; cells over 1.25 of a cell: 0; the fullest cell 1.000
+    hole (44, 67): layer fill 0.000 dominant - | solver [] | world [Air owner 2 0.998]
+    hole (45, 62): layer fill 0.000 dominant - | solver [] | world [Air owner 2 0.999]
+    hole (45, 63): layer fill 0.000 dominant - | solver [] | world [Air owner 2 0.997]
+    hole (45, 65): layer fill 0.000 dominant - | solver [] | world [Air owner 2 0.997]
+    hole (45, 66): layer fill 0.000 dominant - | solver [] | world [Air owner 2 1.001]
+    hole (46, 37): layer fill 0.000 dominant - | solver [] | world [Air owner 2 0.997]
+    hole (46, 38): layer fill 0.000 dominant - | solver [] | world [Air owner 2 0.997]
+    hole (46, 39): layer fill 0.000 dominant - | solver [] | world [Air owner 2 0.997]
+    watch (48, 68) open: layer fill 0.231; particles 4 holding 0.308 cells, top speed 18774; at (0.11, 0.81) v (4715, -15899) 0.077; at (0.57, 0.77) v (3631, -18774) 0.077; at (0.98, 0.33) v (-1288, 6198) 0.077; at (0.84, 1.00) v (-5932, -7367) 0.077
+    watch (48, 69) open: layer fill 1.000; particles 12 holding 0.936 cells, top speed 35571; at (0.76, 0.23) v (-8854, -2339) 0.083; at (0.55, 0.78) v (-7513, -4522) 0.083; at (0.77, 0.35) v (0, -9863) 0.077; at (0.35, 0.00) v (3441, 65) 0.077; at (0.79, 0.01) v (-7786, -5809) 0.077; at (0.29, 0.09) v (0, 19589) 0.077
+    watch (48, 70) open: layer fill 1.000; particles 13 holding 1.000 cells, top speed 6118; at (0.41, 1.00) v (0, 0) 0.077; at (0.97, 1.00) v (0, 0) 0.077; at (1.00, 1.00) v (0, 0) 0.077; at (0.82, 1.00) v (0, 0) 0.077; at (0.84, 1.00) v (0, 0) 0.077; at (0.10, 1.00) v (0, 0) 0.077
+  11                                                                                                 
+  12 ##                                              m                                             ##
+  13 ##                                              m                                             ##
+  14 ##                                              m                                             ##
+  15 ##                                              m                                             ##
+  16 ##                                              m                                             ##
+  17 ##                                              m                                             ##
+  18 ##                                             mm                                             ##
+  19 ##                                              mm                                            ##
+  20 ##                                              m                                             ##
+  21 ##                                              m                                             ##
+  22 ##                                              mm                                            ##
+  23 ##                                             mmm                                            ##
+  24 ##                                             mm                                             ##
+  25 ##                                              mm                                            ##
+  26 ##                                             m m                                            ##
+  27 ##                                              m                                             ##
+  28 ##                                              m                                             ##
+  29 ##                                             mm                                             ##
+  30 ##                                              mm                                            ##
+  31 ##                                             m m                                            ##
+  32 ##                                             mm                                             ##
+  33 ##                                             mm                                             ##
+  34 ##                                              m                                             ##
+  35 ##                                            mm                                              ##
+  36 ##                                            m  m                                            ##
+  37 ##                                              m                                             ##
+  38 ##                                              m m                                           ##
+  39 ##                                             m                                              ##
+  40 ###                                             m                                             ##
+  41 ###                                            m                                              ##
+  42 ###                                              m                                            ##
+  43 ###                                             m                                             ##
+  44 ###                                           m  m                                            ##
+  45 ###                                              m                                            ##
+  46 ####                                          mm                                             ###
+  47 ####                                            m                                            ###
+  48 ####                                          m m                                            ###
+  49 #####                                         m                                             ####
+  50 #####                                            m                                          ####
+  51 ######                                          m                                          #####
+  52 #######                                       m                                           ######
+  53 #######                                       m                                           ######
+  54 ########                                       m  m                                      #######
+  55 #########                                         m                                     ########
+  56 ##########                                    m m                                      #########
+  57 ###########                                       m                                   ##########
+  58 ############                                     mm                                  ###########
+  59 #############                                  m                                    ############
+  60 ###############                                  m m                              ##############
+  61 ################                             m                                   ###############
+  62 ##################                            m                                #################
+  63 ###################                           mm                              ##################
+  64 #####################                        m                              ####################
+  65 #######################                        m                          ######################
+  66 ##########################                  m  mm                      #########################
+  67 #############################                mm    m                ############################
+  68 ################################     mmmmmmmmmmmmmmmmmmmmmmm     ###############################
+  69 #####################################MMMMMMMMMMMMMMMMMMMMMMM####################################
+  70 ################################################M###############################################
+  71 ################################################################################################
+  (414.5 s so far)
+T 41 live 492 moving 322 nonzero 322 top 596296 asleep false skipped 0 | settle moves h 101 (far 12) v 43 swaps 5 capped 0 books_bad 0 | worst 1.000 over 0 holes 133 short 35 spread 48.92
+T 42 live 504 moving 326 nonzero 327 top 596296 asleep false skipped 0 | settle moves h 106 (far 11) v 56 swaps 6 capped 0 books_bad 0 | worst 1.000 over 0 holes 157 short 44 spread 56.00
+T 43 live 516 moving 330 nonzero 332 top 596296 asleep false skipped 0 | settle moves h 60 (far 8) v 28 swaps 19 capped 0 books_bad 0 | worst 1.000 over 0 holes 142 short 48 spread 54.00
+T 44 live 528 moving 352 nonzero 354 top 596296 asleep false skipped 0 | settle moves h 92 (far 12) v 51 swaps 13 capped 0 books_bad 0 | worst 1.000 over 0 holes 143 short 42 spread 46.15
+T 45 live 540 moving 351 nonzero 352 top 596296 asleep false skipped 0 | settle moves h 95 (far 13) v 50 swaps 10 capped 0 books_bad 0 | worst 1.000 over 0 holes 145 short 40 spread 52.00
+T 46 live 552 moving 361 nonzero 362 top 596296 asleep false skipped 0 | settle moves h 86 (far 14) v 36 swaps 8 capped 0 books_bad 0 | worst 1.000 over 0 holes 134 short 46 spread 45.23
+T 47 live 564 moving 362 nonzero 362 top 589744 asleep false skipped 0 | settle moves h 83 (far 18) v 48 swaps 15 capped 0 books_bad 0 | worst 1.000 over 0 holes 150 short 35 spread 46.15
+T 48 live 576 moving 353 nonzero 353 top 596296 asleep false skipped 0 | settle moves h 103 (far 16) v 31 swaps 9 capped 0 books_bad 0 | worst 1.000 over 0 holes 157 short 25 spread 43.39
+T 49 live 588 moving 347 nonzero 347 top 589744 asleep false skipped 0 | settle moves h 91 (far 13) v 45 swaps 16 capped 0 books_bad 0 | worst 1.000 over 0 holes 145 short 31 spread 38.78
+T 50 live 600 moving 313 nonzero 313 top 589744 asleep false skipped 0 | settle moves h 83 (far 22) v 31 swaps 4 capped 0 books_bad 0 | worst 1.000 over 0 holes 137 short 39 spread 41.54
+T 51 live 612 moving 307 nonzero 307 top 589744 asleep false skipped 0 | settle moves h 59 (far 11) v 33 swaps 3 capped 0 books_bad 0 | worst 1.000 over 0 holes 169 short 29 spread 38.78
+T 52 live 624 moving 267 nonzero 269 top 589744 asleep false skipped 0 | settle moves h 50 (far 9) v 49 swaps 2 capped 0 books_bad 0 | worst 1.000 over 0 holes 144 short 36 spread 42.47
+T 53 live 636 moving 251 nonzero 252 top 589744 asleep false skipped 0 | settle moves h 69 (far 16) v 47 swaps 10 capped 0 books_bad 0 | worst 1.000 over 0 holes 145 short 30 spread 41.54
+T 54 live 648 moving 231 nonzero 231 top 589744 asleep false skipped 0 | settle moves h 54 (far 10) v 42 swaps 8 capped 0 books_bad 0 | worst 1.000 over 0 holes 163 short 32 spread 43.38
+T 55 live 660 moving 228 nonzero 228 top 589744 asleep false skipped 0 | settle moves h 51 (far 16) v 34 swaps 4 capped 0 books_bad 0 | worst 1.000 over 0 holes 140 short 32 spread 43.38
+T 56 live 672 moving 219 nonzero 219 top 589744 asleep false skipped 0 | settle moves h 56 (far 18) v 31 swaps 1 capped 0 books_bad 0 | worst 1.000 over 0 holes 152 short 32 spread 42.47
+T 57 live 684 moving 208 nonzero 208 top 589744 asleep false skipped 0 | settle moves h 48 (far 23) v 34 swaps 5 capped 0 books_bad 0 | worst 1.000 over 0 holes 145 short 37 spread 43.38
+T 58 live 696 moving 206 nonzero 206 top 589744 asleep false skipped 0 | settle moves h 42 (far 16) v 41 swaps 1 capped 0 books_bad 0 | worst 1.000 over 0 holes 140 short 41 spread 45.25
+T 59 live 708 moving 209 nonzero 209 top 589744 asleep false skipped 0 | settle moves h 24 (far 14) v 30 swaps 2 capped 0 books_bad 0 | worst 1.000 over 0 holes 132 short 34 spread 41.46
+T 60 live 720 moving 203 nonzero 203 top 589744 asleep false skipped 0 | settle moves h 35 (far 17) v 22 swaps 5 capped 0 books_bad 0 | worst 1.000 over 0 holes 143 short 36 spread 39.62
+--- tick 60: particles 720 (liquid 720, gas 0, sediment 0), moving 203, top speed 589744 (rest 655), asleep false, liquid in particles 55.456 cells ---
+  holes under drawn liquid: 132; cells over 1.25 of a cell: 0; the fullest cell 1.000
+    hole (45, 60): layer fill 0.000 dominant - | solver [] | world [Air owner 2 0.997]
+    hole (45, 61): layer fill 0.000 dominant - | solver [] | world [Air owner 2 0.997]
+    hole (45, 62): layer fill 0.000 dominant - | solver [] | world [Air owner 2 0.997]
+    hole (45, 63): layer fill 0.000 dominant - | solver [] | world [Air owner 2 0.996]
+    hole (45, 64): layer fill 0.000 dominant - | solver [] | world [Air owner 2 0.999]
+    hole (45, 65): layer fill 0.000 dominant - | solver [] | world [Air owner 2 0.997]
+    hole (45, 67): layer fill 0.000 dominant - | solver [] | world [Air owner 2 0.999]
+    hole (46, 42): layer fill 0.000 dominant - | solver [] | world [Air owner 2 0.997]
+    watch (48, 68) open: layer fill 0.769; particles 11 holding 0.846 cells, top speed 3589; at (0.38, 0.38) v (0, 0) 0.077; at (0.16, 0.68) v (0, 0) 0.077; at (0.37, 0.38) v (0, 0) 0.077; at (0.47, 0.38) v (0, 0) 0.077; at (0.37, 0.66) v (0, 0) 0.077; at (0.88, 0.60) v (519, 3104) 0.077
+    watch (48, 69) open: layer fill 1.000; particles 13 holding 1.000 cells, top speed 3331; at (0.22, 0.04) v (0, 0) 0.077; at (0.73, 0.00) v (0, 0) 0.077; at (0.38, 0.04) v (0, 0) 0.077; at (0.75, 0.12) v (1634, -2877) 0.077; at (0.28, 0.17) v (0, 0) 0.077; at (0.61, 0.15) v (0, 0) 0.077
+    watch (48, 70) open: layer fill 1.000; particles 13 holding 1.000 cells, top speed 0; at (0.45, 0.50) v (0, 0) 0.077; at (0.00, 1.00) v (0, 0) 0.077; at (0.73, 1.00) v (0, 0) 0.077; at (0.90, 1.00) v (0, 0) 0.077; at (0.01, 1.00) v (0, 0) 0.077; at (0.34, 1.00) v (0, 0) 0.077
+  (664.1 s so far)
+T 61 live 720 moving 179 nonzero 179 top 589744 asleep false skipped 0 | settle moves h 26 (far 12) v 25 swaps 4 capped 0 books_bad 0 | worst 1.000 over 0 holes 147 short 31 spread 31.31
+T 62 live 720 moving 150 nonzero 150 top 589744 asleep false skipped 0 | settle moves h 38 (far 12) v 34 swaps 3 capped 0 books_bad 0 | worst 1.000 over 0 holes 141 short 21 spread 24.85
+T 63 live 720 moving 136 nonzero 136 top 589744 asleep false skipped 0 | settle moves h 24 (far 10) v 30 swaps 6 capped 0 books_bad 0 | worst 1.000 over 0 holes 135 short 18 spread 22.15
+T 64 live 720 moving 116 nonzero 116 top 589744 asleep false skipped 0 | settle moves h 24 (far 14) v 29 swaps 4 capped 0 books_bad 0 | worst 1.000 over 0 holes 128 short 14 spread 18.23
+T 65 live 720 moving 133 nonzero 133 top 589744 asleep false skipped 0 | settle moves h 72 (far 13) v 44 swaps 4 capped 0 books_bad 0 | worst 1.000 over 0 holes 120 short 10 spread 12.00
+T 66 live 720 moving 211 nonzero 211 top 593020 asleep false skipped 0 | settle moves h 41 (far 6) v 41 swaps 12 capped 0 books_bad 0 | worst 1.077 over 0 holes 85 short 6 spread 7.38
+T 67 live 720 moving 293 nonzero 294 top 593020 asleep false skipped 0 | settle moves h 81 (far 9) v 79 swaps 5 capped 0 books_bad 0 | worst 1.000 over 0 holes 41 short 4 spread 6.46
+T 68 live 720 moving 321 nonzero 324 top 589744 asleep false skipped 0 | settle moves h 117 (far 9) v 80 swaps 5 capped 0 books_bad 0 | worst 1.000 over 0 holes 4 short 2 spread 5.00
+T 69 live 720 moving 275 nonzero 275 top 28285 asleep false skipped 0 | settle moves h 70 (far 9) v 68 swaps 2 capped 0 books_bad 0 | worst 1.000 over 0 holes 0 short 0 spread 3.00
+T 70 live 720 moving 226 nonzero 226 top 14378 asleep false skipped 0 | settle moves h 35 (far 3) v 23 swaps 3 capped 0 books_bad 0 | worst 1.000 over 0 holes 0 short 0 spread 2.73
+T 71 live 720 moving 171 nonzero 171 top 7196 asleep false skipped 0 | settle moves h 23 (far 5) v 18 swaps 4 capped 0 books_bad 0 | worst 1.000 over 0 holes 0 short 0 spread 2.61
+T 72 live 720 moving 98 nonzero 98 top 3755 asleep false skipped 0 | settle moves h 11 (far 1) v 9 swaps 5 capped 0 books_bad 0 | worst 1.000 over 0 holes 0 short 0 spread 2.54
+T 73 live 720 moving 36 nonzero 37 top 2770 asleep false skipped 0 | settle moves h 7 (far 1) v 4 swaps 3 capped 0 books_bad 0 | worst 1.000 over 0 holes 0 short 0 spread 2.54
+T 74 live 720 moving 14 nonzero 14 top 2839 asleep false skipped 0 | settle moves h 2 (far 0) v 4 swaps 0 capped 0 books_bad 0 | worst 1.000 over 0 holes 0 short 0 spread 2.54
+T 75 live 720 moving 8 nonzero 8 top 2842 asleep false skipped 0 | settle moves h 0 (far 0) v 0 swaps 2 capped 0 books_bad 0 | worst 1.000 over 0 holes 0 short 0 spread 2.54
+T 76 live 720 moving 5 nonzero 5 top 2953 asleep false skipped 0 | settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0 | worst 1.000 over 0 holes 0 short 0 spread 2.54
+T 77 live 720 moving 4 nonzero 4 top 3054 asleep false skipped 0 | settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0 | worst 1.000 over 0 holes 0 short 0 spread 2.54
+T 78 live 720 moving 4 nonzero 4 top 3062 asleep false skipped 0 | settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0 | worst 1.000 over 0 holes 0 short 0 spread 2.54
+T 79 live 720 moving 4 nonzero 4 top 3009 asleep false skipped 0 | settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0 | worst 1.000 over 0 holes 0 short 0 spread 2.54
+T 80 live 720 moving 4 nonzero 4 top 2946 asleep false skipped 0 | settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0 | worst 1.000 over 0 holes 0 short 0 spread 2.54
+--- tick 80: particles 720 (liquid 720, gas 0, sediment 0), moving 4, top speed 2946 (rest 655), asleep false, liquid in particles 55.456 cells ---
+  holes under drawn liquid: 0; cells over 1.25 of a cell: 0; the fullest cell 1.000
+    watch (48, 68) open: layer fill 0.999; particles 13 holding 0.999 cells, top speed 0; at (0.56, 0.76) v (0, 0) 0.076; at (0.24, 0.88) v (0, 0) 0.077; at (0.52, 0.92) v (0, 0) 0.077; at (0.04, 0.82) v (0, 0) 0.077; at (0.53, 0.59) v (0, 0) 0.077; at (0.24, 0.08) v (0, 0) 0.077
+    watch (48, 69) open: layer fill 1.000; particles 13 holding 1.000 cells, top speed 0; at (0.72, 0.50) v (0, 0) 0.077; at (0.93, 0.11) v (0, 0) 0.077; at (0.58, 0.04) v (0, 0) 0.077; at (0.33, 0.08) v (0, 0) 0.077; at (0.57, 0.04) v (0, 0) 0.077; at (0.37, 0.04) v (0, 0) 0.077
+    watch (48, 70) open: layer fill 1.000; particles 13 holding 1.000 cells, top speed 0; at (0.50, 1.00) v (0, 0) 0.077; at (0.84, 1.00) v (0, 0) 0.077; at (0.06, 1.00) v (0, 0) 0.077; at (0.67, 1.00) v (0, 0) 0.077; at (0.14, 1.00) v (0, 0) 0.077; at (0.48, 1.00) v (0, 0) 0.077
+  66 ##########################                                             #########################
+  67 #############################               m                       ############################
+  68 ################################MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM###############################
+  69 #####################################MMMMMMMMMMMMMMMMMMMMMMM####################################
+  70 ################################################M###############################################
+  71 ################################################################################################
+  (853.7 s so far)
+T 81 live 720 moving 3 nonzero 3 top 2866 asleep false skipped 0 | settle moves h 3 (far 0) v 1 swaps 1 capped 0 books_bad 0 | worst 1.000 over 0 holes 0 short 0 spread 2.54
+T 82 live 720 moving 2 nonzero 2 top 1867 asleep false skipped 0 | settle moves h 2 (far 0) v 1 swaps 0 capped 0 books_bad 0 | worst 1.000 over 0 holes 0 short 0 spread 2.54
+T 83 live 720 moving 2 nonzero 2 top 1709 asleep false skipped 0 | settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0 | worst 1.000 over 0 holes 0 short 0 spread 2.54
+T 84 live 720 moving 1 nonzero 1 top 1657 asleep false skipped 0 | settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0 | worst 1.000 over 0 holes 0 short 0 spread 2.54
+T 85 live 720 moving 1 nonzero 1 top 1649 asleep false skipped 0 | settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0 | worst 1.000 over 0 holes 0 short 0 spread 2.54
+T 86 live 720 moving 1 nonzero 1 top 1648 asleep false skipped 0 | settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0 | worst 1.000 over 0 holes 0 short 0 spread 2.54
+T 87 live 720 moving 1 nonzero 1 top 1659 asleep false skipped 0 | settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0 | worst 1.000 over 0 holes 0 short 0 spread 2.54
+T 88 live 720 moving 1 nonzero 1 top 1660 asleep false skipped 0 | settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0 | worst 1.000 over 0 holes 0 short 0 spread 2.54
+T 89 live 720 moving 1 nonzero 1 top 1672 asleep false skipped 0 | settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0 | worst 1.000 over 0 holes 0 short 0 spread 2.54
+T 90 live 720 moving 1 nonzero 1 top 1676 asleep false skipped 0 | settle moves h 1 (far 0) v 0 swaps 0 capped 0 books_bad 0 | worst 1.000 over 0 holes 0 short 0 spread 2.54
+T 91 live 720 moving 1 nonzero 1 top 1665 asleep false skipped 0 | settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0 | worst 1.000 over 0 holes 0 short 0 spread 2.54
+T 92 live 720 moving 1 nonzero 1 top 1662 asleep false skipped 0 | settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0 | worst 1.000 over 0 holes 0 short 0 spread 2.54
+T 93 live 720 moving 1 nonzero 1 top 1659 asleep false skipped 0 | settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0 | worst 1.000 over 0 holes 0 short 0 spread 2.54
+T 94 live 720 moving 1 nonzero 1 top 1660 asleep false skipped 0 | settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0 | worst 1.000 over 0 holes 0 short 0 spread 2.54
+T 95 live 720 moving 1 nonzero 1 top 1657 asleep false skipped 0 | settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0 | worst 1.000 over 0 holes 0 short 0 spread 2.54
+T 96 live 720 moving 1 nonzero 1 top 1643 asleep false skipped 0 | settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0 | worst 1.000 over 0 holes 0 short 0 spread 2.54
+T 97 live 720 moving 1 nonzero 1 top 1640 asleep false skipped 0 | settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0 | worst 1.000 over 0 holes 0 short 0 spread 2.54
+T 98 live 720 moving 1 nonzero 1 top 1627 asleep false skipped 0 | settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0 | worst 1.000 over 0 holes 0 short 0 spread 2.54
+T 99 live 720 moving 1 nonzero 1 top 1608 asleep false skipped 0 | settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0 | worst 1.000 over 0 holes 0 short 0 spread 2.54
+T 100 live 720 moving 1 nonzero 1 top 1594 asleep false skipped 0 | settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0 | worst 1.000 over 0 holes 0 short 0 spread 2.54
+--- tick 100: particles 720 (liquid 720, gas 0, sediment 0), moving 1, top speed 1594 (rest 655), asleep false, liquid in particles 55.456 cells ---
+  holes under drawn liquid: 0; cells over 1.25 of a cell: 0; the fullest cell 1.000
+    watch (48, 68) open: layer fill 0.999; particles 13 holding 0.999 cells, top speed 0; at (0.56, 0.76) v (0, 0) 0.076; at (0.24, 0.88) v (0, 0) 0.077; at (0.52, 0.92) v (0, 0) 0.077; at (0.04, 0.82) v (0, 0) 0.077; at (0.53, 0.59) v (0, 0) 0.077; at (0.24, 0.08) v (0, 0) 0.077
+    watch (48, 69) open: layer fill 1.000; particles 13 holding 1.000 cells, top speed 0; at (0.72, 0.50) v (0, 0) 0.077; at (0.93, 0.11) v (0, 0) 0.077; at (0.58, 0.04) v (0, 0) 0.077; at (0.33, 0.08) v (0, 0) 0.077; at (0.57, 0.04) v (0, 0) 0.077; at (0.37, 0.04) v (0, 0) 0.077
+    watch (48, 70) open: layer fill 1.000; particles 13 holding 1.000 cells, top speed 0; at (0.50, 1.00) v (0, 0) 0.077; at (0.84, 1.00) v (0, 0) 0.077; at (0.06, 1.00) v (0, 0) 0.077; at (0.67, 1.00) v (0, 0) 0.077; at (0.14, 1.00) v (0, 0) 0.077; at (0.48, 1.00) v (0, 0) 0.077
+  (951.7 s so far)
+T 101 live 720 moving 1 nonzero 1 top 1568 asleep false skipped 0 | settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0 | worst 1.000 over 0 holes 0 short 0 spread 2.54
+T 102 live 720 moving 1 nonzero 1 top 1544 asleep false skipped 0 | settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0 | worst 1.000 over 0 holes 0 short 0 spread 2.54
+T 103 live 720 moving 1 nonzero 1 top 1519 asleep false skipped 0 | settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0 | worst 1.000 over 0 holes 0 short 0 spread 2.54
+T 104 live 720 moving 1 nonzero 1 top 1495 asleep false skipped 0 | settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0 | worst 1.000 over 0 holes 0 short 0 spread 2.54
+T 105 live 720 moving 1 nonzero 1 top 1463 asleep false skipped 0 | settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0 | worst 1.000 over 0 holes 0 short 0 spread 2.54
+T 106 live 720 moving 1 nonzero 1 top 1431 asleep false skipped 0 | settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0 | worst 1.000 over 0 holes 0 short 0 spread 2.54
+T 107 live 720 moving 1 nonzero 1 top 1392 asleep false skipped 0 | settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0 | worst 1.000 over 0 holes 0 short 0 spread 2.54
+T 108 live 720 moving 1 nonzero 1 top 1352 asleep false skipped 0 | settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0 | worst 1.000 over 0 holes 0 short 0 spread 2.54
+T 109 live 720 moving 1 nonzero 1 top 1328 asleep false skipped 0 | settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0 | worst 1.000 over 0 holes 0 short 0 spread 2.54
+T 110 live 720 moving 1 nonzero 1 top 1464 asleep false skipped 0 | settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0 | worst 1.000 over 0 holes 0 short 0 spread 2.54
+T 111 live 720 moving 1 nonzero 1 top 1598 asleep false skipped 0 | settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0 | worst 1.000 over 0 holes 0 short 0 spread 2.54
+T 112 live 720 moving 1 nonzero 1 top 1728 asleep false skipped 0 | settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0 | worst 1.000 over 0 holes 0 short 0 spread 2.54
+T 113 live 720 moving 1 nonzero 1 top 1817 asleep false skipped 0 | settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0 | worst 1.000 over 0 holes 0 short 0 spread 2.54
+T 114 live 720 moving 1 nonzero 1 top 1872 asleep false skipped 0 | settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0 | worst 1.000 over 0 holes 0 short 0 spread 2.54
+T 115 live 720 moving 1 nonzero 1 top 1917 asleep false skipped 0 | settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0 | worst 1.000 over 0 holes 0 short 0 spread 2.54
+T 116 live 720 moving 1 nonzero 1 top 1962 asleep false skipped 0 | settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0 | worst 1.000 over 0 holes 0 short 0 spread 2.54
+T 117 live 720 moving 1 nonzero 1 top 1995 asleep false skipped 0 | settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0 | worst 1.000 over 0 holes 0 short 0 spread 2.54
+T 118 live 720 moving 1 nonzero 1 top 2014 asleep false skipped 0 | settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0 | worst 1.000 over 0 holes 0 short 0 spread 2.54
+T 119 live 720 moving 1 nonzero 1 top 2026 asleep false skipped 0 | settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0 | worst 1.000 over 0 holes 0 short 0 spread 2.54
+T 120 live 720 moving 1 nonzero 1 top 2024 asleep false skipped 0 | settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0 | worst 1.000 over 0 holes 0 short 0 spread 2.54
+--- tick 120: particles 720 (liquid 720, gas 0, sediment 0), moving 1, top speed 2024 (rest 655), asleep false, liquid in particles 55.456 cells ---
+  holes under drawn liquid: 0; cells over 1.25 of a cell: 0; the fullest cell 1.000
+    watch (48, 68) open: layer fill 0.999; particles 13 holding 0.999 cells, top speed 0; at (0.56, 0.76) v (0, 0) 0.076; at (0.24, 0.88) v (0, 0) 0.077; at (0.52, 0.92) v (0, 0) 0.077; at (0.04, 0.82) v (0, 0) 0.077; at (0.53, 0.59) v (0, 0) 0.077; at (0.24, 0.08) v (0, 0) 0.077
+    watch (48, 69) open: layer fill 1.000; particles 13 holding 1.000 cells, top speed 0; at (0.72, 0.50) v (0, 0) 0.077; at (0.93, 0.11) v (0, 0) 0.077; at (0.58, 0.04) v (0, 0) 0.077; at (0.33, 0.08) v (0, 0) 0.077; at (0.57, 0.04) v (0, 0) 0.077; at (0.37, 0.04) v (0, 0) 0.077
+    watch (48, 70) open: layer fill 1.000; particles 13 holding 1.000 cells, top speed 0; at (0.50, 1.00) v (0, 0) 0.077; at (0.84, 1.00) v (0, 0) 0.077; at (0.06, 1.00) v (0, 0) 0.077; at (0.67, 1.00) v (0, 0) 0.077; at (0.14, 1.00) v (0, 0) 0.077; at (0.48, 1.00) v (0, 0) 0.077
+  66 ##########################                                             #########################
+  67 #############################               m                       ############################
+  68 ################################MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM###############################
+  69 #####################################MMMMMMMMMMMMMMMMMMMMMMM####################################
+  70 ################################################M###############################################
+  71 ################################################################################################
+  (1095.3 s so far)
+T 121 live 720 moving 1 nonzero 1 top 2014 asleep false skipped 0 | settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0 | worst 1.000 over 0 holes 0 short 0 spread 2.54
+T 122 live 720 moving 1 nonzero 1 top 2003 asleep false skipped 0 | settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0 | worst 1.000 over 0 holes 0 short 0 spread 2.54
+T 123 live 720 moving 1 nonzero 1 top 1989 asleep false skipped 0 | settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0 | worst 1.000 over 0 holes 0 short 0 spread 2.54
+T 124 live 720 moving 1 nonzero 1 top 1962 asleep false skipped 0 | settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0 | worst 1.000 over 0 holes 0 short 0 spread 2.54
+T 125 live 720 moving 1 nonzero 1 top 1930 asleep false skipped 0 | settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0 | worst 1.000 over 0 holes 0 short 0 spread 2.54
+T 126 live 720 moving 1 nonzero 1 top 1889 asleep false skipped 0 | settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0 | worst 1.000 over 0 holes 0 short 0 spread 2.54
+T 127 live 720 moving 1 nonzero 1 top 1845 asleep false skipped 0 | settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0 | worst 1.000 over 0 holes 0 short 0 spread 2.54
+T 128 live 720 moving 1 nonzero 1 top 1811 asleep false skipped 0 | settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0 | worst 1.000 over 0 holes 0 short 0 spread 2.54
+T 129 live 720 moving 1 nonzero 1 top 1768 asleep false skipped 0 | settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0 | worst 1.000 over 0 holes 0 short 0 spread 2.54
+T 130 live 720 moving 0 nonzero 0 top 0 asleep true skipped 1 | settle moves h 2 (far 0) v 1 swaps 0 capped 0 books_bad 0 | worst 1.000 over 0 holes 0 short 0 spread 2.54
+T 131 live 720 moving 0 nonzero 0 top 0 asleep true skipped 12 | settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0 | worst 1.000 over 0 holes 0 short 0 spread 2.54
+T 132 live 720 moving 0 nonzero 0 top 0 asleep true skipped 12 | settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0 | worst 1.000 over 0 holes 0 short 0 spread 2.54
+T 133 live 720 moving 0 nonzero 0 top 0 asleep true skipped 12 | settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0 | worst 1.000 over 0 holes 0 short 0 spread 2.54
+T 134 live 720 moving 0 nonzero 0 top 0 asleep true skipped 12 | settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0 | worst 1.000 over 0 holes 0 short 0 spread 2.54
+T 135 live 720 moving 0 nonzero 0 top 0 asleep true skipped 12 | settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0 | worst 1.000 over 0 holes 0 short 0 spread 2.54
+T 136 live 720 moving 0 nonzero 0 top 0 asleep true skipped 12 | settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0 | worst 1.000 over 0 holes 0 short 0 spread 2.54
+T 137 live 720 moving 0 nonzero 0 top 0 asleep true skipped 12 | settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0 | worst 1.000 over 0 holes 0 short 0 spread 2.54
+T 138 live 720 moving 0 nonzero 0 top 0 asleep true skipped 12 | settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0 | worst 1.000 over 0 holes 0 short 0 spread 2.54
+T 139 live 720 moving 0 nonzero 0 top 0 asleep true skipped 12 | settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0 | worst 1.000 over 0 holes 0 short 0 spread 2.54
+T 140 live 720 moving 0 nonzero 0 top 0 asleep true skipped 12 | settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0 | worst 1.000 over 0 holes 0 short 0 spread 2.54
+--- tick 140: particles 720 (liquid 720, gas 0, sediment 0), moving 0, top speed 0 (rest 655), asleep true, liquid in particles 55.456 cells ---
+  holes under drawn liquid: 0; cells over 1.25 of a cell: 0; the fullest cell 1.000
+    watch (48, 68) open: layer fill 0.999; particles 13 holding 0.999 cells, top speed 0; at (0.56, 0.76) v (0, 0) 0.076; at (0.24, 0.88) v (0, 0) 0.077; at (0.52, 0.92) v (0, 0) 0.077; at (0.04, 0.82) v (0, 0) 0.077; at (0.53, 0.59) v (0, 0) 0.077; at (0.24, 0.08) v (0, 0) 0.077
+    watch (48, 69) open: layer fill 1.000; particles 13 holding 1.000 cells, top speed 0; at (0.72, 0.50) v (0, 0) 0.077; at (0.93, 0.11) v (0, 0) 0.077; at (0.58, 0.04) v (0, 0) 0.077; at (0.33, 0.08) v (0, 0) 0.077; at (0.57, 0.04) v (0, 0) 0.077; at (0.37, 0.04) v (0, 0) 0.077
+    watch (48, 70) open: layer fill 1.000; particles 13 holding 1.000 cells, top speed 0; at (0.50, 1.00) v (0, 0) 0.077; at (0.84, 1.00) v (0, 0) 0.077; at (0.06, 1.00) v (0, 0) 0.077; at (0.67, 1.00) v (0, 0) 0.077; at (0.14, 1.00) v (0, 0) 0.077; at (0.48, 1.00) v (0, 0) 0.077
+  (1136.7 s so far)
+T 141 live 720 moving 0 nonzero 0 top 0 asleep true skipped 12 | settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0 | worst 1.000 over 0 holes 0 short 0 spread 2.54
+T 142 live 720 moving 0 nonzero 0 top 0 asleep true skipped 12 | settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0 | worst 1.000 over 0 holes 0 short 0 spread 2.54
+T 143 live 720 moving 0 nonzero 0 top 0 asleep true skipped 12 | settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0 | worst 1.000 over 0 holes 0 short 0 spread 2.54
+T 144 live 720 moving 0 nonzero 0 top 0 asleep true skipped 12 | settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0 | worst 1.000 over 0 holes 0 short 0 spread 2.54
+T 145 live 720 moving 0 nonzero 0 top 0 asleep true skipped 12 | settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0 | worst 1.000 over 0 holes 0 short 0 spread 2.54
+T 146 live 720 moving 0 nonzero 0 top 0 asleep true skipped 12 | settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0 | worst 1.000 over 0 holes 0 short 0 spread 2.54
+T 147 live 720 moving 0 nonzero 0 top 0 asleep true skipped 12 | settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0 | worst 1.000 over 0 holes 0 short 0 spread 2.54
+T 148 live 720 moving 0 nonzero 0 top 0 asleep true skipped 12 | settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0 | worst 1.000 over 0 holes 0 short 0 spread 2.54
+T 149 live 720 moving 0 nonzero 0 top 0 asleep true skipped 12 | settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0 | worst 1.000 over 0 holes 0 short 0 spread 2.54
+T 150 live 720 moving 0 nonzero 0 top 0 asleep true skipped 12 | settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0 | worst 1.000 over 0 holes 0 short 0 spread 2.54
+T 151 live 720 moving 0 nonzero 0 top 0 asleep true skipped 12 | settle moves h 0 (far 0) v 0 swaps 0 capped 0 books_bad 0 | worst 1.000 over 0 holes 0 short 0 spread 2.54
+FIXED ok: 24 substeps run with the skip off, flag set in 0, hash equal
+asleep for 20 ticks: stopping at tick 151
+--- tick 151: particles 720 (liquid 720, gas 0, sediment 0), moving 0, top speed 0 (rest 655), asleep true, liquid in particles 55.456 cells ---
+  holes under drawn liquid: 0; cells over 1.25 of a cell: 0; the fullest cell 1.000
+    watch (48, 68) open: layer fill 0.999; particles 13 holding 0.999 cells, top speed 0; at (0.56, 0.76) v (0, 0) 0.076; at (0.24, 0.88) v (0, 0) 0.077; at (0.52, 0.92) v (0, 0) 0.077; at (0.04, 0.82) v (0, 0) 0.077; at (0.53, 0.59) v (0, 0) 0.077; at (0.24, 0.08) v (0, 0) 0.077
+    watch (48, 69) open: layer fill 1.000; particles 13 holding 1.000 cells, top speed 0; at (0.72, 0.50) v (0, 0) 0.077; at (0.93, 0.11) v (0, 0) 0.077; at (0.58, 0.04) v (0, 0) 0.077; at (0.33, 0.08) v (0, 0) 0.077; at (0.57, 0.04) v (0, 0) 0.077; at (0.37, 0.04) v (0, 0) 0.077
+    watch (48, 70) open: layer fill 1.000; particles 13 holding 1.000 cells, top speed 0; at (0.50, 1.00) v (0, 0) 0.077; at (0.84, 1.00) v (0, 0) 0.077; at (0.06, 1.00) v (0, 0) 0.077; at (0.67, 1.00) v (0, 0) 0.077; at (0.14, 1.00) v (0, 0) 0.077; at (0.48, 1.00) v (0, 0) 0.077
+  66 ##########################                                             #########################
+  67 #############################               m                       ############################
+  68 ################################MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM###############################
+  69 #####################################MMMMMMMMMMMMMMMMMMMMMMM####################################
+  70 ################################################M###############################################
+  71 ################################################################################################
+REST asleep from tick 130 (pour stopped at 60: 70 ticks after), books_bad 0, top potential 15839839387648
+GOAL live 720 p 80099..87382 | worst fill 1.000 (most over one cell: 0.00 of the cell's largest particle), cells over a cell and a particle 0 | holes 0, cells a particle above would fit 0 | layer row 68 of 33 cells: level spread 1.85 p (top row fills 0.923 to 1.000), stray above 0.077 | surface spread 2.54 p, beads 0.000, depth under the pool's top in sixteenths #############################111222123322212011111211221121222222111############################ | unsorted columns 0 (by over a particle 0), mixed cells 0 | profile ################################eeefeeeeeefe+fffffeffeefffffeeeee###############################
+  F 67 #############################               1                       ############################
+  F 68 ################################eeefeeeeeefeffffffeffeefffffeeeee###############################
+  F 69 #####################################ffffffffffffffffffffefe####################################
+  F 70 ################################################f###############################################
+FLAT from tick never (held to the end); asleep from tick 130
+Loaded 19 substances

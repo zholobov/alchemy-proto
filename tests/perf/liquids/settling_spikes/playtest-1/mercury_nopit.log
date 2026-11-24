@@ -1,0 +1,162 @@
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+the pit cell (48, 70) is walled off
+=== pour probe: Mercury, pour 60 ticks, run 240, aim (0, 262144), nozzle cell (48, 12), rim_y 12 ===
+--- tick 30: particles 360 (liquid 360, gas 0, sediment 0), moving 328, top speed 599572 (rest 655), asleep false, liquid in particles 27.763 cells ---
+  holes under drawn liquid: 162; cells over 1.25 of a cell: 4; the fullest cell 1.461
+    hole (45, 57): layer fill 0.000 dominant - | solver [] | world [Air owner 2 0.997]
+    hole (45, 58): layer fill 0.000 dominant - | solver [] | world [Air owner 2 0.998]
+    hole (45, 59): layer fill 0.000 dominant - | solver [] | world [Air owner 2 1.000]
+    hole (45, 60): layer fill 0.000 dominant - | solver [] | world [Air owner 2 0.997]
+    hole (45, 61): layer fill 0.000 dominant - | solver [] | world [Air owner 2 0.997]
+    hole (45, 62): layer fill 0.000 dominant - | solver [] | world [Air owner 2 0.997]
+    hole (45, 64): layer fill 0.000 dominant - | solver [] | world [Air owner 2 0.999]
+    hole (45, 66): layer fill 0.000 dominant - | solver [] | world [Air owner 2 0.997]
+    watch (48, 68) open: layer fill 0.000; particles 1 holding 0.077 cells, top speed 596296; at (0.85, 0.38) v (2674, 596296) 0.077
+    watch (48, 69) open: layer fill 0.538; particles 6 holding 0.462 cells, top speed 64910; at (0.95, 1.00) v (64910, 0) 0.077; at (0.13, 1.00) v (12817, 0) 0.077; at (0.16, 1.00) v (17450, 0) 0.077; at (0.39, 1.00) v (3993, 0) 0.077; at (0.79, 1.00) v (59568, 0) 0.077; at (0.12, 1.00) v (8459, 0) 0.077
+    watch (48, 70) WALL: layer fill 0.000; particles 0 holding 0.000 cells, top speed 0; 
+  (96.4 s so far)
+--- tick 60: particles 720 (liquid 720, gas 0, sediment 0), moving 668, top speed 599572 (rest 655), asleep false, liquid in particles 55.456 cells ---
+  holes under drawn liquid: 137; cells over 1.25 of a cell: 15; the fullest cell 3.615
+    hole (45, 60): layer fill 0.000 dominant - | solver [] | world [Air owner 2 0.997]
+    hole (45, 61): layer fill 0.000 dominant - | solver [] | world [Air owner 2 0.997]
+    hole (45, 62): layer fill 0.000 dominant - | solver [] | world [Air owner 2 0.997]
+    hole (45, 63): layer fill 0.000 dominant - | solver [] | world [Air owner 2 0.996]
+    hole (45, 64): layer fill 0.000 dominant - | solver [] | world [Air owner 2 0.999]
+    hole (45, 65): layer fill 0.000 dominant - | solver [] | world [Air owner 2 0.997]
+    hole (45, 67): layer fill 0.000 dominant - | solver [] | world [Air owner 2 0.997]
+    hole (45, 68): layer fill 0.000 dominant - | solver [] | world [Air owner 2 0.997]
+    watch (48, 68) open: layer fill 0.000; particles 0 holding 0.000 cells, top speed 0; 
+    watch (48, 69) open: layer fill 0.308; particles 5 holding 0.385 cells, top speed 569594; at (0.80, 1.00) v (41433, 0) 0.077; at (0.11, 1.00) v (-27722, 0) 0.077; at (0.41, 1.00) v (-3536, 0) 0.077; at (0.38, 1.00) v (17106, 0) 0.077; at (0.34, 0.87) v (-663, 569594) 0.077
+    watch (48, 70) WALL: layer fill 0.000; particles 0 holding 0.000 cells, top speed 0; 
+  11                                                                                                 
+  12 ##                                              m                                             ##
+  13 ##                                              m                                             ##
+  14 ##                                              m                                             ##
+  15 ##                                              m                                             ##
+  16 ##                                              m                                             ##
+  17 ##                                              m                                             ##
+  18 ##                                              mm                                            ##
+  19 ##                                              mm                                            ##
+  20 ##                                              m                                             ##
+  21 ##                                             mm                                             ##
+  22 ##                                             mm                                             ##
+  23 ##                                              m                                             ##
+  24 ##                                               m                                            ##
+  25 ##                                              m                                             ##
+  26 ##                                             m m                                            ##
+  27 ##                                             mm                                             ##
+  28 ##                                             mm                                             ##
+  29 ##                                              mm                                            ##
+  30 ##                                             mm                                             ##
+  31 ##                                              mm                                            ##
+  32 ##                                             mm                                             ##
+  33 ##                                             m                                              ##
+  34 ##                                              m                                             ##
+  35 ##                                              m                                             ##
+  36 ##                                             m                                              ##
+  37 ##                                             m m                                            ##
+  38 ##                                             mm                                             ##
+  39 ##                                               m                                            ##
+  40 ###                                              m                                            ##
+  41 ###                                           mm                                              ##
+  42 ###                                            m                                              ##
+  43 ###                                           mm                                              ##
+  44 ###                                           m  m                                            ##
+  45 ###                                             m                                             ##
+  46 ####                                           m                                             ###
+  47 ####                                              m                                          ###
+  48 ####                                          m  m                                           ###
+  49 #####                                             m                                         ####
+  50 #####                                         m                                             ####
+  51 ######                                        m   m                                        #####
+  52 #######                                        m                                          ######
+  53 #######                                          m                                        ######
+  54 ########                                        m                                        #######
+  55 #########                                     m                                         ########
+  56 ##########                                    m m                                      #########
+  57 ###########                                      m                                    ##########
+  58 ############                                     mm                                  ###########
+  59 #############                                m                                      ############
+  60 ###############                                 m m                               ##############
+  61 ################                               m                                 ###############
+  62 ##################                             m                               #################
+  63 ###################                            m m                            ##################
+  64 #####################                             m                         ####################
+  65 #######################                           m                       ######################
+  66 ##########################                   mm                        #########################
+  67 #############################                  m      m             ############################
+  68 ################################              m                  ###############################
+  69 #####################################%%%%%%%%mmmmmmmM%%%%%%%####################################
+  70 ################################################################################################
+  (188.8 s so far)
+--- tick 90: particles 720 (liquid 720, gas 0, sediment 0), moving 89, top speed 9425 (rest 655), asleep false, liquid in particles 55.456 cells ---
+  holes under drawn liquid: 0; cells over 1.25 of a cell: 23; the fullest cell 2.479
+    watch (48, 68) open: layer fill 0.000; particles 0 holding 0.000 cells, top speed 0; 
+    watch (48, 69) open: layer fill 2.385; particles 31 holding 2.385 cells, top speed 0; at (0.10, 1.00) v (0, 0) 0.077; at (0.95, 1.00) v (0, 0) 0.077; at (0.85, 1.00) v (0, 0) 0.077; at (0.96, 1.00) v (0, 0) 0.077; at (0.70, 1.00) v (0, 0) 0.077; at (0.59, 1.00) v (0, 0) 0.077
+    watch (48, 70) WALL: layer fill 0.000; particles 0 holding 0.000 cells, top speed 0; 
+  (277.3 s so far)
+--- tick 120: particles 720 (liquid 720, gas 0, sediment 0), moving 0, top speed 0 (rest 655), asleep true, liquid in particles 55.456 cells ---
+  holes under drawn liquid: 0; cells over 1.25 of a cell: 23; the fullest cell 2.467
+    watch (48, 68) open: layer fill 0.000; particles 0 holding 0.000 cells, top speed 0; 
+    watch (48, 69) open: layer fill 2.385; particles 31 holding 2.385 cells, top speed 0; at (0.10, 1.00) v (0, 0) 0.077; at (0.95, 1.00) v (0, 0) 0.077; at (0.85, 1.00) v (0, 0) 0.077; at (0.96, 1.00) v (0, 0) 0.077; at (0.70, 1.00) v (0, 0) 0.077; at (0.59, 1.00) v (0, 0) 0.077
+    watch (48, 70) WALL: layer fill 0.000; particles 0 holding 0.000 cells, top speed 0; 
+  60 ###############                                                                   ##############
+  61 ################                                                                m###############
+  62 ##################                                                             #################
+  63 ###################                                                           ##################
+  64 #####################                                                       ####################
+  65 #######################                                                  m######################
+  66 ##########################                                             #########################
+  67 #############################                                       ############################
+  68 ################################              m          mm      ###############################
+  69 #####################################%%%%%%%%%%%%%%%%%%%%%%%####################################
+  70 ################################################################################################
+  (340.3 s so far)
+--- tick 150: particles 720 (liquid 720, gas 0, sediment 0), moving 0, top speed 0 (rest 655), asleep true, liquid in particles 55.456 cells ---
+  holes under drawn liquid: 0; cells over 1.25 of a cell: 23; the fullest cell 2.467
+    watch (48, 68) open: layer fill 0.000; particles 0 holding 0.000 cells, top speed 0; 
+    watch (48, 69) open: layer fill 2.385; particles 31 holding 2.385 cells, top speed 0; at (0.10, 1.00) v (0, 0) 0.077; at (0.95, 1.00) v (0, 0) 0.077; at (0.85, 1.00) v (0, 0) 0.077; at (0.96, 1.00) v (0, 0) 0.077; at (0.70, 1.00) v (0, 0) 0.077; at (0.59, 1.00) v (0, 0) 0.077
+    watch (48, 70) WALL: layer fill 0.000; particles 0 holding 0.000 cells, top speed 0; 
+  (340.5 s so far)
+--- tick 180: particles 720 (liquid 720, gas 0, sediment 0), moving 0, top speed 0 (rest 655), asleep true, liquid in particles 55.456 cells ---
+  holes under drawn liquid: 0; cells over 1.25 of a cell: 23; the fullest cell 2.467
+    watch (48, 68) open: layer fill 0.000; particles 0 holding 0.000 cells, top speed 0; 
+    watch (48, 69) open: layer fill 2.385; particles 31 holding 2.385 cells, top speed 0; at (0.10, 1.00) v (0, 0) 0.077; at (0.95, 1.00) v (0, 0) 0.077; at (0.85, 1.00) v (0, 0) 0.077; at (0.96, 1.00) v (0, 0) 0.077; at (0.70, 1.00) v (0, 0) 0.077; at (0.59, 1.00) v (0, 0) 0.077
+    watch (48, 70) WALL: layer fill 0.000; particles 0 holding 0.000 cells, top speed 0; 
+  60 ###############                                                                   ##############
+  61 ################                                                                m###############
+  62 ##################                                                             #################
+  63 ###################                                                           ##################
+  64 #####################                                                       ####################
+  65 #######################                                                  m######################
+  66 ##########################                                             #########################
+  67 #############################                                       ############################
+  68 ################################              m          mm      ###############################
+  69 #####################################%%%%%%%%%%%%%%%%%%%%%%%####################################
+  70 ################################################################################################
+  (340.7 s so far)
+--- tick 210: particles 720 (liquid 720, gas 0, sediment 0), moving 0, top speed 0 (rest 655), asleep true, liquid in particles 55.456 cells ---
+  holes under drawn liquid: 0; cells over 1.25 of a cell: 23; the fullest cell 2.467
+    watch (48, 68) open: layer fill 0.000; particles 0 holding 0.000 cells, top speed 0; 
+    watch (48, 69) open: layer fill 2.385; particles 31 holding 2.385 cells, top speed 0; at (0.10, 1.00) v (0, 0) 0.077; at (0.95, 1.00) v (0, 0) 0.077; at (0.85, 1.00) v (0, 0) 0.077; at (0.96, 1.00) v (0, 0) 0.077; at (0.70, 1.00) v (0, 0) 0.077; at (0.59, 1.00) v (0, 0) 0.077
+    watch (48, 70) WALL: layer fill 0.000; particles 0 holding 0.000 cells, top speed 0; 
+  (340.9 s so far)
+--- tick 240: particles 720 (liquid 720, gas 0, sediment 0), moving 0, top speed 0 (rest 655), asleep true, liquid in particles 55.456 cells ---
+  holes under drawn liquid: 0; cells over 1.25 of a cell: 23; the fullest cell 2.467
+    watch (48, 68) open: layer fill 0.000; particles 0 holding 0.000 cells, top speed 0; 
+    watch (48, 69) open: layer fill 2.385; particles 31 holding 2.385 cells, top speed 0; at (0.10, 1.00) v (0, 0) 0.077; at (0.95, 1.00) v (0, 0) 0.077; at (0.85, 1.00) v (0, 0) 0.077; at (0.96, 1.00) v (0, 0) 0.077; at (0.70, 1.00) v (0, 0) 0.077; at (0.59, 1.00) v (0, 0) 0.077
+    watch (48, 70) WALL: layer fill 0.000; particles 0 holding 0.000 cells, top speed 0; 
+  60 ###############                                                                   ##############
+  61 ################                                                                m###############
+  62 ##################                                                             #################
+  63 ###################                                                           ##################
+  64 #####################                                                       ####################
+  65 #######################                                                  m######################
+  66 ##########################                                             #########################
+  67 #############################                                       ############################
+  68 ################################              m          mm      ###############################
+  69 #####################################%%%%%%%%%%%%%%%%%%%%%%%####################################
+  70 ################################################################################################
+  (341.1 s so far)
+Loaded 19 substances

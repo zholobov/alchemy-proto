@@ -1,0 +1,36 @@
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+SPIKE settle true corr 0 buoy false zero true fit true noflight true depth true rot false cap 32 surf false head false xch true lat false stride 0/32 own false | k15 true(mass true)/64 rest 655 push 64 band true hgrav true conn false visc 0 pv false jacobi 40 | gen:2:6:8:4 at tick 100
+   7 ## ## ##  6/6  13/0  13/0  12/0  13/0  12/0  13/0   7/6   6/6  12/0  12/0  ## ##   ###FFFFFFFFFFF##
+   8 ## ## ##  0/24  0/24  0/24  3/21  3/21  2/21  0/24  2/21  3/21  3/21  0/24 ## ##   ###FFFFFFFFFFF##
+   9 ## ## ## ## ##  0/24  0/24  0/24  0/24  0/24  0/24  0/24 ## ## ## ##   #####FFFFFFF####
+  10 ## ## ## ## ## ## ## ##  0/24 ## ## ## ## ## ## ##   ########F#######
+0: moving 1 nonzero 6 top 827 asleep false | slow 248 kept 5 max push (40,80) p77 (5,7) push(0,65) v(0,64) p86 (5,7) push(0,65) v(0,64) p99 (9,8) push(-2,80) v(-1,80) p186 (5,7) push(0,64) v(0,63) p187 (5,7) push(0,64) v(0,63) | 
+1: moving 1 nonzero 5 top 835 asleep false | slow 248 kept 4 max push (39,75) p5 (9,8) push(0,69) v(0,69) p99 (9,8) push(-2,75) v(-2,151) p214 (9,7) push(0,68) v(0,68) p231 (9,7) push(0,67) v(0,67) | 
+2: moving 1 nonzero 8 top 842 asleep false | slow 248 kept 7 max push (38,66) p5 (9,8) push(0,64) v(0,130) p77 (5,7) push(0,65) v(0,64) p86 (5,7) push(0,65) v(0,64) p99 (9,8) push(-2,66) v(-3,211) p186 (5,7) push(0,64) v(0,63) p187 (5,7) push(0,64) v(0,63) p214 (9,7) push(0,64) v(0,129) | 
+3: moving 1 nonzero 4 top 849 asleep false | slow 248 kept 3 max push (37,66) p5 (9,8) push(0,64) v(0,189) p214 (9,7) push(0,66) v(0,191) p231 (9,7) push(0,64) v(0,65) | 
+4: moving 1 nonzero 6 top 829 asleep false | slow 248 kept 5 max push (39,76) p77 (5,7) push(0,65) v(0,64) p86 (5,7) push(0,65) v(0,64) p99 (9,8) push(-2,76) v(-1,76) p186 (5,7) push(0,64) v(0,63) p187 (5,7) push(0,64) v(0,63) | 
+5: moving 1 nonzero 5 top 836 asleep false | slow 248 kept 4 max push (39,75) p5 (9,8) push(0,68) v(0,68) p99 (9,8) push(-2,75) v(-2,147) p214 (9,7) push(0,68) v(0,68) p231 (9,7) push(0,66) v(0,66) | 
+6: moving 1 nonzero 8 top 843 asleep false | slow 248 kept 7 max push (38,66) p5 (9,8) push(0,64) v(0,129) p77 (5,7) push(0,65) v(0,64) p86 (5,7) push(0,65) v(0,64) p99 (9,8) push(-2,66) v(-3,207) p186 (5,7) push(0,64) v(0,63) p187 (5,7) push(0,64) v(0,63) p214 (9,7) push(0,64) v(0,129) | 
+7: moving 1 nonzero 2 top 850 asleep false | slow 248 kept 1 max push (37,65) p214 (9,7) push(0,65) v(0,190) | 
+8: moving 1 nonzero 6 top 833 asleep false | slow 248 kept 5 max push (40,80) p77 (5,7) push(0,65) v(0,64) p86 (5,7) push(0,65) v(0,64) p99 (9,8) push(-2,80) v(-1,80) p186 (5,7) push(0,64) v(0,63) p187 (5,7) push(0,64) v(0,63) | 
+9: moving 1 nonzero 5 top 841 asleep false | slow 248 kept 4 max push (39,75) p5 (9,8) push(0,68) v(0,68) p99 (9,8) push(-2,75) v(-2,151) p214 (9,7) push(0,67) v(0,67) p231 (9,7) push(0,66) v(0,66) | 
+10: moving 1 nonzero 8 top 848 asleep false | slow 248 kept 7 max push (38,66) p5 (9,8) push(0,64) v(0,129) p77 (5,7) push(0,65) v(0,64) p86 (5,7) push(0,65) v(0,64) p99 (9,8) push(-2,66) v(-3,211) p186 (5,7) push(0,64) v(0,63) p187 (5,7) push(0,64) v(0,63) p214 (9,7) push(0,64) v(0,128) | 
+11: moving 1 nonzero 4 top 855 asleep false | slow 248 kept 3 max push (37,66) p5 (9,8) push(0,64) v(0,188) p214 (9,7) push(0,66) v(0,190) p231 (9,7) push(0,64) v(0,65) | 
+12: moving 1 nonzero 6 top 835 asleep false | slow 248 kept 5 max push (39,76) p77 (5,7) push(0,65) v(0,64) p86 (5,7) push(0,65) v(0,64) p99 (9,8) push(-2,76) v(-1,76) p186 (5,7) push(0,64) v(0,63) p187 (5,7) push(0,64) v(0,63) | 
+13: moving 1 nonzero 5 top 843 asleep false | slow 248 kept 4 max push (39,75) p5 (9,8) push(0,68) v(0,68) p99 (9,8) push(-2,75) v(-2,147) p214 (9,7) push(0,68) v(0,68) p231 (9,7) push(0,66) v(0,66) | 
+14: moving 1 nonzero 6 top 849 asleep false | slow 248 kept 5 max push (38,66) p77 (5,7) push(0,65) v(0,64) p86 (5,7) push(0,65) v(0,64) p99 (9,8) push(-2,66) v(-3,207) p186 (5,7) push(0,64) v(0,63) p187 (5,7) push(0,64) v(0,63) | 
+15: moving 1 nonzero 6 top 861 asleep false | slow 248 kept 5 max push (37,78) p5 (9,8) push(0,75) v(0,76) p33 (9,8) push(1,64) v(0,64) p214 (9,7) push(0,78) v(0,79) p223 (9,7) push(0,69) v(0,70) p231 (9,7) push(0,75) v(0,76) | 
+16: moving 1 nonzero 6 top 860 asleep false | slow 248 kept 5 max push (39,77) p77 (5,7) push(0,65) v(0,64) p86 (5,7) push(0,65) v(0,64) p99 (9,8) push(-2,77) v(-1,77) p186 (5,7) push(0,64) v(0,63) p187 (5,7) push(0,64) v(0,63) | 
+17: moving 1 nonzero 5 top 866 asleep false | slow 248 kept 4 max push (39,74) p5 (9,8) push(0,66) v(0,66) p99 (9,8) push(-2,74) v(-2,147) p214 (9,7) push(0,66) v(0,66) p231 (9,7) push(0,64) v(0,64) | 
+18: moving 1 nonzero 6 top 870 asleep false | slow 248 kept 5 max push (38,66) p77 (5,7) push(0,65) v(0,64) p86 (5,7) push(0,65) v(0,64) p99 (9,8) push(-2,66) v(-3,207) p186 (5,7) push(0,64) v(0,63) p187 (5,7) push(0,64) v(0,63) | 
+19: moving 1 nonzero 6 top 881 asleep false | slow 248 kept 5 max push (37,77) p5 (9,8) push(0,74) v(0,75) p33 (9,8) push(1,64) v(0,64) p214 (9,7) push(0,77) v(0,78) p223 (9,7) push(0,68) v(0,69) p231 (9,7) push(0,74) v(0,75) | 
+20: moving 1 nonzero 6 top 861 asleep false | slow 248 kept 5 max push (39,77) p77 (5,7) push(0,65) v(0,64) p86 (5,7) push(0,65) v(0,64) p99 (9,8) push(-2,77) v(-1,77) p186 (5,7) push(0,64) v(0,63) p187 (5,7) push(0,64) v(0,63) | 
+21: moving 1 nonzero 5 top 867 asleep false | slow 248 kept 4 max push (39,75) p5 (9,8) push(0,67) v(0,67) p99 (9,8) push(-2,75) v(-2,148) p214 (9,7) push(0,66) v(0,66) p231 (9,7) push(0,64) v(0,64) | 
+22: moving 1 nonzero 6 top 872 asleep false | slow 248 kept 5 max push (38,67) p77 (5,7) push(0,65) v(0,64) p86 (5,7) push(0,65) v(0,64) p99 (9,8) push(-2,67) v(-3,209) p186 (5,7) push(0,64) v(0,63) p187 (5,7) push(0,64) v(0,63) | 
+23: moving 1 nonzero 5 top 882 asleep false | slow 248 kept 4 max push (37,77) p5 (9,8) push(0,74) v(0,75) p214 (9,7) push(0,77) v(0,78) p223 (9,7) push(0,68) v(0,69) p231 (9,7) push(0,73) v(0,74) | 
+   7 ## ## ##  6/6  13/0  13/0  12/0  13/0  12/0  13/0   7/6   6/6  12/0  12/0  ## ##   ###FFFFFFFFFFF##
+   8 ## ## ##  0/24  0/24  0/24  3/21  3/21  2/21  0/24  2/21  3/21  3/21  0/24 ## ##   ###FFFFFFFFFFF##
+   9 ## ## ## ## ##  0/24  0/24  0/24  0/24  0/24  0/24  0/24 ## ## ## ##   #####FFFFFFF####
+  10 ## ## ## ## ## ## ## ##  0/24 ## ## ## ## ## ## ##   ########F#######
+Loaded 19 substances
