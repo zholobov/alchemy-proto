@@ -49,6 +49,18 @@ extends RefCounted
 ## formed, and a key that the limits, the remainder rule or the dead
 ## band leaves without a share counts none.
 ##
+## The exchange shares (6.7's S15; plan Task 7; their own laws are held
+## in test_liquid_settle_share.gd) need two keys of different classes,
+## each held by taking-part particles in both cells, and a best so far
+## that leaves compression as it is. Of this suite's scenes one meets
+## that, in the passes after its first swap
+## (exchange_out_particles_absent, where each exchange share valued is
+## derived and loses to the swap); in every other scene a class stands
+## in one cell alone, or the pair is of one class, loud or closed, so
+## no exchange share's value is formed and no figure here moved: the
+## whole-pass counts (the tracer's, the pass cap's) say why where they
+## stand.
+##
 ## The figure most of the vertical scenes lean on. Cell a, the upper
 ## one, holds t of mercury under u of water, cell b holds W of water
 ## alone, and a candidate carries the t of mercury down and g of water
@@ -383,7 +395,10 @@ static func _test_choice_offer() -> Dictionary:
 	## false; (0, -5) as MOVE_AB true (the builder then names its particle,
 	## i = 3); (0, -5) as MOVE_BA false, the tie staying with the first,
 	## kind MOVE_AB and i 3 still; (0, -6) as MOVE_BA true, and what the
-	## kind before applied is cleared with it (i reads -1); (-1, 1000) true
+	## kind before applied is cleared with it (i reads -1; so do the four
+	## particles and the amount an exchange share names, which a builder
+	## set on its standing candidate: a later candidate of another kind
+	## never reads an earlier one's); (-1, 1000) true
 	## (compression is compared first, whatever the gravity); (-1, 1000)
 	## false; (1, -10^18) false; (-1, 999) true. offer counts nothing:
 	## valued stays 0 (a builder counts its valuations). The kinds are 0 to
@@ -392,21 +407,28 @@ static func _test_choice_offer() -> Dictionary:
 	## the sum of the two terms or gravity first, start the best anywhere
 	## but (0, 0), or keep the earlier candidate's particle.
 	var c := LiqSettleChoice.new()
-	var fresh: Array = [c.kind, c.dcomp, c.dgrav, c.i, c.j, c.dir, c.klass, c.m, c.giver, c.receiver, c.amount, c.valued]
-	var fresh_expected: Array = [NONE, 0, 0, -1, -1, 0, -1, 0, -1, -1, 0, 0]
+	var fresh: Array = [
+		c.kind, c.dcomp, c.dgrav, c.i, c.j, c.dir, c.klass, c.m, c.giver, c.receiver, c.giver_back, c.receiver_back, c.amount, c.valued,
+	]
+	var fresh_expected: Array = [NONE, 0, 0, -1, -1, 0, -1, 0, -1, -1, -1, -1, 0, 0]
 	var got: Array = []
 	got.append([c.offer(MOVE_AB, 0, 0), c.kind])
 	got.append([c.offer(MOVE_AB, 0, -5), c.kind])
 	c.i = 3
-	got.append([c.offer(MOVE_BA, 0, -5), c.kind, c.i])
-	got.append([c.offer(MOVE_BA, 0, -6), c.kind, c.i, c.dgrav])
+	c.giver = 4
+	c.receiver = 5
+	c.giver_back = 6
+	c.receiver_back = 7
+	c.amount = 8
+	got.append([c.offer(MOVE_BA, 0, -5), c.kind, c.i, [c.giver, c.receiver, c.giver_back, c.receiver_back, c.amount]])
+	got.append([c.offer(MOVE_BA, 0, -6), c.kind, c.i, c.dgrav, [c.giver, c.receiver, c.giver_back, c.receiver_back, c.amount]])
 	got.append([c.offer(MOVE_AB, -1, 1000), c.kind, c.dcomp, c.dgrav])
 	got.append([c.offer(MOVE_BA, -1, 1000), c.kind])
 	got.append([c.offer(MOVE_BA, 1, -1_000_000_000_000_000_000), c.kind])
 	got.append([c.offer(MOVE_BA, -1, 999), c.kind, c.dcomp, c.dgrav, c.valued])
 	var expected: Array = [
-		[false, NONE], [true, MOVE_AB], [false, MOVE_AB, 3], [true, MOVE_BA, -1, -6], [true, MOVE_AB, -1, 1000], [false, MOVE_AB], [false, MOVE_AB],
-		[true, MOVE_BA, -1, 999, 0],
+		[false, NONE], [true, MOVE_AB], [false, MOVE_AB, 3, [4, 5, 6, 7, 8]], [true, MOVE_BA, -1, -6, [-1, -1, -1, -1, 0]], [true, MOVE_AB, -1, 1000],
+		[false, MOVE_AB], [false, MOVE_AB], [true, MOVE_BA, -1, 999, 0],
 	]
 	var kinds: Array = [
 		LiqSettleChoice.NONE, LiqSettleChoice.MOVE_AB, LiqSettleChoice.MOVE_BA, LiqSettleChoice.SWAP, LiqSettleChoice.EXCHANGE, LiqSettleChoice.SHARE,
@@ -416,7 +438,7 @@ static func _test_choice_offer() -> Dictionary:
 	var tally := _tally_row(LiqSettleTally.new())
 	var tally_expected: Array = [[0, 0, 0, 0, 0, 0, 0, 0], 0, 0, 0, 0, 0, 0]
 	var ok := fresh == fresh_expected and got == expected and kinds == kinds_expected and tally == tally_expected
-	var msg := "expected a fresh choice [kind, dcomp, dgrav, i, j, dir, klass, m, giver, receiver, amount, valued] %s, the eight offers %s, the kinds and their count %s and a fresh tally %s; got %s, %s, %s, %s" % [
+	var msg := "expected a fresh choice [kind, dcomp, dgrav, i, j, dir, klass, m, giver, receiver, giver_back, receiver_back, amount, valued] %s, the eight offers (the third and the fourth with [giver, receiver, giver_back, receiver_back, amount]) %s, the kinds and their count %s and a fresh tally %s; got %s, %s, %s, %s" % [
 		str(fresh_expected), str(expected), str(kinds_expected), str(tally_expected), str(fresh), str(got), str(kinds), str(tally)]
 	return H.result("settle_choice_offer", ok, msg)
 
@@ -1015,7 +1037,8 @@ static func _test_pass_cap() -> Dictionary:
 	## (52 - n) * q, at least 13 * q and within the interval, so it
 	## reaches a's least particle, q, in every pass and the remainder rule
 	## leaves the whole move; a key left without a share counts no
-	## valuation): deduplicated, the first pass values one move (forty
+	## valuation; and the exchange shares none, a pair of one class
+	## having no two keys of different classes): deduplicated, the first pass values one move (forty
 	## equal particles in a, none in b) and each of the 31 after it two
 	## (one a to b, one b to a), 1 + 62 = 63 in the first run, and 8 * 2 +
 	## 1 = 17 in the second, so the most in a pair is 63; under PLAIN every
@@ -1566,8 +1589,12 @@ static func _test_swap_first_of_a_sinking_tracer() -> Dictionary:
 	## again with the plan's Task 6): the water's key is held in both
 	## cells, but both are exactly full, so S13's interval is the one
 	## point 0, t* = 0, under the dead band, and no share's value is
-	## formed; the mercury's key is held in a alone. A swap exchanges the two particles' places, both words, and
-	## seats both (S9): the mercury, laid at (81_920, 73_728) moving at
+	## formed; the mercury's key is held in a alone. The exchange shares
+	## add none either (derived again with the plan's Task 7): an
+	## exchange share needs both its keys in both cells, and the mercury
+	## is one particle, in a before the swap and in b after it. A swap
+	## exchanges the two particles' places, both words, and seats both
+	## (S9): the mercury, laid at (81_920, 73_728) moving at
 	## (100, 200) with carries (3, 4), stands where the eighth stood,
 	## (81_920, 139_264), its y velocity and y carry zeroed and those of x
 	## kept, and the eighth where the mercury stood (a mirror would land
@@ -2326,7 +2353,20 @@ static func _test_exchange_out_particles_absent() -> Dictionary:
 	## waters), 7 * 8 = 56 under PLAIN; the exchanges value two tries, the
 	## water for a mercury and the mercury for a water, the first
 	## standing; and after a run of the pair the steam is in a with every
-	## word it had. Break: walk a group over every live particle of the
+	## word it had. That run takes four swaps (swap_levels_an_interface's
+	## figures, the steam's layer staying above a's water either way),
+	## and from its second pass the water and the mercury are both held
+	## in both cells, so an exchange share is valued beside each swap
+	## (the plan's Task 7) and loses to it: with k eighths swapped, water
+	## to b and mercury back has g = -2 * 204_800 * (8 - 2 * k) * m, t_max
+	## one eighth (every particle is one) and, water pacing, t = 65_536,
+	## worth 65_536 * (g + 409_600 * 65_536): -19_351_404_648_857_600,
+	## -12_314_530_231_091_200 and -5_277_655_813_324_800 for k = 1, 2 and
+	## 3, against the swaps' -35_184_372_088_832_000,
+	## -21_110_623_253_299_200 and -7_036_874_417_766_400; at k = 4 the
+	## interface is level and g = 0. The steam's key is in a alone and
+	## is no key of an exchange share. Break: walk a group over every
+	## live particle of the
 	## class, let an out particle be swapped from either cell, or drop
 	## the out particles from the class sums.
 	var rows_a: Array = [[H.MERCURY, LIQUID, [2 * EIGHTH]], [H.WATER, LIQUID, _eighths(6)]]
@@ -2621,8 +2661,9 @@ static func _test_asserting_lines() -> Dictionary:
 	## group is under two particles); a try's net transfer at most a
 	## particle (N2's premise); and group's count, the m particles the
 	## try was valued on. In LiqSettle: apply asserts that a kind this
-	## build offers stands (the moves to the share, since the plan's Task
-	## 6), that a move's particle is in the cell its kind crosses from,
+	## build offers stands (the moves to the exchange share, since the
+	## plan's Task 7), that a move's particle is in the cell its kind
+	## crosses from,
 	## that a swap's two are in a and in b, and that an
 	## exchange's direction is one of the two and its single particle in
 	## the cell it names (the premises the builders stated); gravity_open
@@ -2636,7 +2677,7 @@ static func _test_asserting_lines() -> Dictionary:
 		_lines("static func _exchanges_from(", "\\bassert\\(before < amount\\b", WHOLE_SOURCE),
 		_lines("static func _try(", "\\bassert\\(LiqSettlePotential\\.net_fits\\(net\\)", WHOLE_SOURCE),
 		_lines("static func group(", "\\bassert\\(found\\.size\\(\\) == m\\b", WHOLE_SOURCE),
-		_lines("static func apply(", "\\bassert\\(kind >= LiqSettleChoice\\.MOVE_AB and kind <= LiqSettleChoice\\.SHARE\\b"),
+		_lines("static func apply(", "\\bassert\\(kind >= LiqSettleChoice\\.MOVE_AB and kind <= LiqSettleChoice\\.XSHARE\\b"),
 		_lines("static func apply(", "\\bassert\\(pair\\.side_of\\(best\\.i\\) == \\(0 if kind == LiqSettleChoice\\.MOVE_AB else 1\\)"),
 		_lines("static func apply(", "\\bassert\\(pair\\.side_of\\(best\\.i\\) == 0 and pair\\.side_of\\(best\\.j\\) == 1\\b"),
 		_lines("static func apply(", "\\bassert\\(\\(best\\.dir == 0 or best\\.dir == 1\\) and pair\\.side_of\\(best\\.i\\) == best\\.dir\\b"),

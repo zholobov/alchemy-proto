@@ -1,10 +1,11 @@
 class_name LiqSettlePotential
 extends RefCounted
 ## The arithmetic of the settle stage, stage 14b (settling design
-## 2026-11-23, 6.4's S6, 6.5's S13, the scales of 7.2 and the bounds N2 to
-## N5 and N8 of 7.3; plan Task 2): static and without state, functions of
-## a few integers and of two cells' class sums. Every later class of the
-## stage values its candidates by these and by nothing else.
+## 2026-11-23, 6.4's S6, 6.5's S13, 6.7's S15, the scales of 7.2 and the
+## bounds of 7.3; plan Tasks 2 and 7): static and without state,
+## functions of a few integers and of two cells' class sums. Every later
+## class of the stage values its candidates by these and by nothing
+## else.
 ##
 ## The potential (S6). A pair of neighbouring cells, a and b (a the left
 ## cell of a horizontal pair or the upper cell of a vertical one), has one
@@ -53,6 +54,17 @@ extends RefCounted
 ## orientation (liquids B5, LiquidMath.div_oriented_i64): less passes and
 ## the remainder stays with the giver.
 ##
+## The exchange share (6.7's S15; plan Task 7). When t of class k1 passes
+## a to b and t of another class k2 passes b to a, both fills stand and
+## grav2 changes by g * t + h * t * t exactly. xshare_gh forms g and h
+## from the exact changes at t = 1 and t = 2, as measured;
+## xshare_gh_closed from the slopes as the pair stands, g = (D_b(k1) -
+## D_a(k1)) - (D_b(k2) - D_a(k2)) and h = 2 * |rho(k1) - rho(k2)|, the
+## form the device takes; a unit test holds the two equal. xshare_amount
+## is the amount that leaves the change least, held to what the
+## particles allow: 0 when g >= 0, else min(t_max, -g / (2 * h)),
+## truncated.
+##
 ## Bounds (7.3). The GPU forms every intermediate as one product of two
 ## words held in two words or as a 64-by-32 division, and the stage's
 ## values stay under 2^62 in magnitude so that a sum of two fits a signed
@@ -86,6 +98,18 @@ extends RefCounted
 ##   N8  class_of: a class density is 2 to 2^20 - 1 for every density_q
 ##       the table check admits (class_fits), so no division by one
 ##       needs a shield.
+## And the predicates of the bounds whose values other classes of the
+## stage form (the plan's decision 4: one statement a bound, here):
+##   N1  fill_fits: a fill is a positive signed word; LiqSettlePair
+##       asserts it of every fill it forms, and guard_open of the fill
+##       it is handed (ruling R181);
+##   N6  pace_product_fits: the share's pace forms |t| * SHARE_PACE_Q
+##       under 2^39 (LiqSettleShare.paced_amount asserts it);
+##   N7  the exchange share: E(1), E(2) and g are under 2^55 (fits_55)
+##       and h is 1 to 2^21 - 1 (xshare_h_fits), asserted where each is
+##       formed; the quotient -g / (2 * h) is compared with t_max as |g|
+##       >= 2 * h * t_max, a product under 2^42, before it is formed, so
+##       that what is divided has a quotient under t_max, a word.
 ## The fills, class sums and amounts handed in are those the stage forms
 ## over its lists and asserts as words (N1). Nothing here reads or writes
 ## a state, and nothing writes an argument but transfer_pair, which works
@@ -102,6 +126,11 @@ const RHO_END := 1 << 20
 const TWO_40 := 1 << 40
 const TWO_53 := 1 << 53
 const TWO_62 := 1 << 62
+## N6's bound on the pace's product, N7's on an exchange share's h and on
+## its gravity figures.
+const TWO_39 := 1 << 39
+const TWO_21 := 1 << 21
+const TWO_55 := 1 << 55
 ## N5's guard: ((P >> GUARD_SHIFT) + 1) * m < GUARD_LIMIT. A gravity
 ## change is under 4 * P * m, and 4 * 2^20 * 2^40 = 2^62.
 const GUARD_SHIFT := 20
@@ -288,7 +317,7 @@ static func guard_open(x_hi: int, rho_hi: int, f_hi: int) -> bool:
 	## cells, a quarter-cell one from 17.7.
 	assert(x_hi >= 0 and x_hi <= FRAC_ONE, "LiqSettlePotential.guard_open: the largest amount is not 0 to FRAC_ONE")
 	assert(class_fits(rho_hi), "LiqSettlePotential.guard_open: the class density is not 2 to 2^20 - 1 (N8)")
-	assert(f_hi >= 0 and LiquidMath.fits_i32(f_hi), "LiqSettlePotential.guard_open: the fill is not a positive signed word (N1)")
+	assert(fill_fits(f_hi), "LiqSettlePotential.guard_open: the fill is not a positive signed word (N1)")
 	var p := rho_hi * x_hi
 	var m := FRAC_ONE + f_hi + x_hi
 	return ((p >> GUARD_SHIFT) + 1) * m < GUARD_LIMIT
@@ -306,3 +335,95 @@ static func fits_62(v: int) -> bool:
 	## The guard of a value of the stage (7.3): a magnitude under 2^62, so
 	## that a sum of two fits a signed two-word value.
 	return v > -TWO_62 and v < TWO_62
+
+
+static func fill_fits(fill: int) -> bool:
+	## The guard of a fill (N1): a positive signed word, 0 to 2^31 - 1.
+	## N1's one statement (ruling R181): guard_open asserts it of the fill
+	## it is handed, and LiqSettlePair of every fill it forms.
+	return fill >= 0 and LiquidMath.fits_i32(fill)
+
+
+static func pace_product_fits(product: int) -> bool:
+	## The guard of the pace's product, |t| * SHARE_PACE_Q (N6): 0 to 2^39
+	## - 1. LiqSettleShare.paced_amount asserts it where it forms the
+	## product.
+	return product >= 0 and product < TWO_39
+
+
+static func xshare_gh(rho: PackedInt64Array, sums_a: PackedInt64Array, sums_b: PackedInt64Array, k1: int, k2: int,
+		hh_a: int) -> PackedInt64Array:
+	## S15's [g, h] as built: the change of the pair's grav2 when t of
+	## class k1 passes a to b and t of class k2 passes b to a is g * t + h
+	## * t * t exactly, and g and h are taken from its exact values at t =
+	## 1 and t = 2, E(t) = transfer_pair(k1, t, k2, -t): h = (E(2) - 2 *
+	## E(1)) / 2 and g = E(1) - h (E(2) - 2 * E(1) is 2 * h, so the
+	## division is exact). The two classes differ (asserted), a holds two
+	## quanta of class k1 and b two of class k2 (cell_change asserts that
+	## no more leaves a cell than it holds: the caller's t_max is at least
+	## 2), and the guard of N5 is open. Bounds (N7): g is a difference of
+	## two differences of slopes (the closed form), and a slope is at most
+	## 2 * rho * (hh + F) for a word fill F (N4, N1), under 2^52 + 2^41, so
+	## |g| is under 2^54; E(1) = g + h and E(2) = 2 * g + 4 * h are then
+	## under 2^55 (asserted, as g is), and h is positive and under 2^21
+	## (asserted). The arrays come back as they were handed in.
+	assert(k1 != k2, "LiqSettlePotential.xshare_gh: an exchange share of one class")
+	var e1 := transfer_pair(rho, sums_a, sums_b, k1, 1, k2, -1, hh_a)
+	var e2 := transfer_pair(rho, sums_a, sums_b, k1, 2, k2, -2, hh_a)
+	assert(fits_55(e1) and fits_55(e2), "LiqSettlePotential.xshare_gh: E(1) or E(2) is not under 2^55 (N7)")
+	var h := (e2 - 2 * e1) / 2
+	var g := e1 - h
+	assert(fits_55(g) and xshare_h_fits(h), "LiqSettlePotential.xshare_gh: g is not under 2^55 or h is not 1 to 2^21 - 1 (N7)")
+	return PackedInt64Array([g, h])
+
+
+static func xshare_gh_closed(rho: PackedInt64Array, sums_a: PackedInt64Array, sums_b: PackedInt64Array, k1: int, k2: int,
+		hh_a: int) -> PackedInt64Array:
+	## S15's [g, h] in closed form, the form the device takes (the plan's
+	## decision 3; a unit test holds the two forms equal): with D the
+	## slopes as the pair stands, g = (D_b(k1) - D_a(k1)) - (D_b(k2) -
+	## D_a(k2)) and h = 2 * |rho(k1) - rho(k2)|, positive whenever the
+	## classes differ (asserted). Why: td(k, t) = t * (D_b(k) - D_a(k)) + 2
+	## * rho_k * t * t; the second transfer is valued on the sums the first
+	## left, where D_b(k2) - D_a(k2) has grown by 4 * t times the lighter
+	## of the two classes' densities (class k1 stands under k2 in both
+	## cells, or is lifted by it), which leaves t * t times 2 * rho_k1 + 2
+	## * rho_k2 - 4 * min(rho_k1, rho_k2). Each slope is 0 to 2^53 - 1
+	## (N4), so g is under 2^55 (asserted with h's range, N7).
+	assert(k1 != k2, "LiqSettlePotential.xshare_gh_closed: an exchange share of one class")
+	var g := (slope(rho, sums_b, k1, 0) - slope(rho, sums_a, k1, hh_a)) - (slope(rho, sums_b, k2, 0) - slope(rho, sums_a, k2, hh_a))
+	var h := 2 * absi(rho[k1] - rho[k2])
+	assert(fits_55(g) and xshare_h_fits(h), "LiqSettlePotential.xshare_gh_closed: g is not under 2^55 or h is not 1 to 2^21 - 1 (N7)")
+	return PackedInt64Array([g, h])
+
+
+static func xshare_amount(g: int, h: int, t_max: int) -> int:
+	## S15's amount for an exchange share of the given g and h whose
+	## particles allow t_max at most: 0 when g >= 0 (the exchange lowers
+	## nothing at any amount, h being positive), else min(t_max, -g / (2 *
+	## h)), the amount that leaves g * t + h * t * t least, truncated (B5:
+	## less passes). The quotient is compared with t_max as |g| >= 2 * h *
+	## t_max before it is formed (N7): 2 * h is under 2^22 and t_max at
+	## most a particle, 2^20, so the product is under 2^42, and the
+	## quotient that is formed is under t_max, a word, whatever g is.
+	assert(fits_55(g) and xshare_h_fits(h), "LiqSettlePotential.xshare_amount: g is not under 2^55 or h is not 1 to 2^21 - 1 (N7)")
+	assert(t_max >= 0 and t_max <= FRAC_ONE, "LiqSettlePotential.xshare_amount: t_max is not 0 to FRAC_ONE")
+	if g >= 0:
+		return 0
+	var twice := 2 * h
+	if -g >= twice * t_max:
+		return t_max
+	return -g / twice
+
+
+static func fits_55(v: int) -> bool:
+	## The guard of an exchange share's gravity figures, E(1), E(2) and g
+	## (N7): a magnitude under 2^55.
+	return v > -TWO_55 and v < TWO_55
+
+
+static func xshare_h_fits(h: int) -> bool:
+	## The guard of an exchange share's h (N7): positive, so that 2 * h
+	## divides, and under 2^21, so that 2 * h is under 2^22. The table's
+	## classes give at most 2 * (2^20 - 1 - 2).
+	return h > 0 and h < TWO_21

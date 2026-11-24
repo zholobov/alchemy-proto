@@ -26,10 +26,13 @@ extends RefCounted
 ## of that class in the other cell. A share (S10; plan Task 6) names
 ## giver, the particle that gives, receiver, the particle of its key in
 ## the pair's other cell, and amount, the quanta that pass, 1 or more.
-## The kinds past the share are declared here for the whole stage and
-## are named by the builders of the exchange share and of the exchange
-## with change (plan Tasks 7 and 8); until those are built nothing
-## offers such a kind and LiqSettle.apply takes none.
+## An exchange share (S15; plan Task 7) names its two shares of one
+## amount: giver, in a, and receiver, in b, of its first key, and
+## giver_back, in b, and receiver_back, in a, of its second, with amount
+## the quanta that pass each way. The last kind, the exchange with
+## change, is declared here for the whole stage and is named by its
+## builder (plan Task 8); until it is built nothing offers that kind and
+## LiqSettle.apply does not take it.
 ##
 ## valued counts the candidates a pass valued, raised by whoever forms a
 ## candidate's value, whether it then stands or not; offer does not count.
@@ -56,7 +59,8 @@ var dgrav := 0
 ## move's particle, a swap's particle of a and an exchange's single
 ## particle; j a swap's particle of b; dir, klass and m an exchange's
 ## direction, group class and group count; giver, receiver and amount a
-## share's two particles and the quanta that pass.
+## share's two particles and the quanta that pass, and an exchange
+## share's first two, with giver_back and receiver_back its second two.
 var i := -1
 var j := -1
 var dir := 0
@@ -64,6 +68,8 @@ var klass := -1
 var m := 0
 var giver := -1
 var receiver := -1
+var giver_back := -1
+var receiver_back := -1
 var amount := 0
 ## The candidates valued in this pass; a probe's count, no law's.
 var valued := 0
@@ -87,5 +93,7 @@ func offer(p_kind: int, p_dcomp: int, p_dgrav: int) -> bool:
 	m = 0
 	giver = -1
 	receiver = -1
+	giver_back = -1
+	receiver_back = -1
 	amount = 0
 	return true

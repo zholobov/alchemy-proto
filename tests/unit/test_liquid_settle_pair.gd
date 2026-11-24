@@ -871,8 +871,10 @@ static func _test_pass_amount_proportion() -> Dictionary:
 static func _test_fill_is_a_word() -> Dictionary:
 	## The range row of N1 (design 7.3; exact T3): a cell's fill, summed by
 	## the stage over its list, fits a positive signed word, and the stage
-	## asserts its own sums as stage 3 asserts fill_all. fill_fits is the
-	## predicate: 0 and 2^31 - 1 = 2_147_483_647 fit, 2^31 and -1 do not.
+	## asserts its own sums as stage 3 asserts fill_all. LiqSettlePotential.
+	## fill_fits is the predicate, N1's one statement (ruling R181: the
+	## gravity guard reads it too): 0 and 2^31 - 1 = 2_147_483_647 fit, 2^31
+	## and -1 do not.
 	## sums_fit holds a cell's class sums to it: each sum is 0 or more and
 	## together they are the fill, a word, so each is a word (the premise
 	## LiqSettlePotential.slope's bound N4 stands on); densest_first holds
@@ -889,7 +891,7 @@ static func _test_fill_is_a_word() -> Dictionary:
 	## let fill_fits take 2^31, sum a fill into a word that wraps, or drop
 	## an assert.
 	var fits: Array[bool] = [
-		LiqSettlePair.fill_fits(0), LiqSettlePair.fill_fits(WORD_MAX), LiqSettlePair.fill_fits(WORD_MAX + 1), LiqSettlePair.fill_fits(-1),
+		LiqSettlePotential.fill_fits(0), LiqSettlePotential.fill_fits(WORD_MAX), LiqSettlePotential.fill_fits(WORD_MAX + 1), LiqSettlePotential.fill_fits(-1),
 		LiqSettlePair.sums_fit(PackedInt64Array([1, 2]), 3), LiqSettlePair.sums_fit(PackedInt64Array([1, 2]), 4),
 		LiqSettlePair.sums_fit(PackedInt64Array([-1, 4]), 3), LiqSettlePair.sums_fit(PackedInt64Array([WORD_MAX]), WORD_MAX),
 		LiqSettlePair.sums_fit(PackedInt64Array([WORD_MAX, 1]), WORD_MAX + 1), LiqSettlePair.sums_fit(PackedInt64Array(), 0),
@@ -907,7 +909,7 @@ static func _test_fill_is_a_word() -> Dictionary:
 	var edge: Array = [pair.fill_a, Array(pair.sums_a), pair.fill_b, pair.members(0).size(), pair.takes_part(0)]
 	var edge_expected: Array = [WORD_MAX, [WORD_MAX], 1, 2048, true]
 	var asserting: Array[int] = [
-		_lines("func _hold(", "\\bassert\\(.*\\bsums_fit\\("), _lines("static func sums_fit(", "\\bfill_fits\\("),
+		_lines("func _hold(", "\\bassert\\(.*\\bsums_fit\\("), _lines("static func sums_fit(", "\\bLiqSettlePotential\\.fill_fits\\("),
 		_lines("func _init(", "\\b_hold\\(\\)"), _lines("func cross(", "\\b_hold\\(\\)"), _lines("func swap(", "\\b_hold\\(\\)"),
 		_lines("func pass_amount(", "\\b_hold\\(\\)"), _lines("func _init(", "\\bassert\\(.*\\bdensest_first\\("),
 	]

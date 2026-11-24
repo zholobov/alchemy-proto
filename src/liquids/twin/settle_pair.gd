@@ -2,7 +2,7 @@ class_name LiqSettlePair
 extends RefCounted
 ## One pair's view of its two cells in the settle stage, stage 14b
 ## (settling design 2026-11-23, 6.2, 6.3's S3 to S5, 6.5's S9, 6.6's S12
-## and S14 and 7.3's N1; plan Tasks 3 and 6), and the three ways of
+## and S14 and 7.3's N1; plan Tasks 3, 6 and 7), and the three ways of
 ## applying a candidate. The stage's working state lives here, in the
 ## pair being run; LiquidState gains no array. The later classes of the
 ## stage build their candidates on this view and value them by
@@ -58,32 +58,37 @@ extends RefCounted
 ##     thread forms it with no storage. No arrival log is kept, so a
 ##     particle that crossed takes its index's place in its new cell.
 ##   - The bounds (N1; the premise of N4). A fill is a positive signed
-##     word (fill_fits), and a cell's class sums are each 0 or more and
-##     together its fill (sums_fit), so each is a word. _hold asserts
-##     both cells wherever the sums are formed: at the pair's start and
-##     at the end of each way of applying.
+##     word (LiqSettlePotential.fill_fits, N1's one statement: ruling
+##     R181), and a cell's class sums are each 0 or more and together
+##     its fill (sums_fit), so each is a word. _hold asserts both cells
+##     wherever the sums are formed: at the pair's start and at the end
+##     of each way of applying.
 ##   - The classes as the pair stands (ruling R183). rho is formed once
 ##     and is still the pair's classes whatever was applied since: no
 ##     way of applying takes a class's last live particle out of the
 ##     pair. A crossing and a swap land their particles in the pair's
 ##     other cell; a share may leave its giver dead, but its receiver is
-##     live, of the giver's key and so of its class. So every class of
-##     rho holds a live amount in one of the two cells at every pass,
-##     and a reader of the pair's classes (the guard's densest class,
-##     "more than one class") reads what a pair formed anew on the
-##     state would read, which is how a device that re-forms the
+##     live, of the giver's key and so of its class, and an exchange
+##     share is two such shares (it is the one candidate a pass takes
+##     that does leave a giver dead: LiqSettleShare's header). So every
+##     class of rho holds a live amount in one of the two cells at every
+##     pass, and a reader of the pair's classes (the guard's densest
+##     class, "more than one class") reads what a pair formed anew on
+##     the state would read, which is how a device that re-forms the
 ##     classes by scans reads them. _hold asserts it with the sums
 ##     (classes_live): were a later way of applying to empty a class,
 ##     the twin stops there and does not read a class the device would
 ##     not.
 ##
-## The paced keys (S12; design 7.2: the mark lives for one pair in one
-## phase). paced holds the key of every share the stage took in this
-## pair whose substance is thicker than SHARE_PACE_Q (LiqSettleShare.
-## take marks it): such a key shares no more in this pair in this phase,
-## else the pass loop would take its fraction again and again, to the
-## whole optimum. A pair lives for one run of its passes, so the mark
-## dies with it.
+## The paced keys (S12 and S15; design 7.2: the mark lives for one pair
+## in one phase). paced holds the key of every share the stage took in
+## this pair whose substance is thicker than SHARE_PACE_Q (LiqSettleShare.
+## take marks it), and both keys of every exchange share it took that
+## the thicker of its two substances paced (take_exchange): such a key
+## is in no share and no exchange share of this pair again in this
+## phase, else the pass loop would take its fraction again and again, to
+## the whole optimum. A pair lives for one run of its passes, so the
+## mark dies with it.
 ##
 ## The three ways of applying, each asserting that its particles take
 ## part and are live, each leaving the sums and the fills as the state
@@ -345,15 +350,10 @@ static func in_flight(s: LiquidState, i: int) -> bool:
 	return s.type[cell + s.width] != LiquidConstants.TYPE_FLUID
 
 
-static func fill_fits(fill: int) -> bool:
-	## The guard of a fill (N1): a positive signed word, 0 to 2^31 - 1.
-	return fill >= 0 and LiquidMath.fits_i32(fill)
-
-
 static func sums_fit(sums: PackedInt64Array, fill: int) -> bool:
 	## The guard of a cell's class sums (N1; the premise of N4): each is 0
 	## or more and together they are the fill, a word, so each is a word.
-	if not fill_fits(fill):
+	if not LiqSettlePotential.fill_fits(fill):
 		return false
 	var total := 0
 	for sum in sums:

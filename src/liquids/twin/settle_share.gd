@@ -1,16 +1,21 @@
 class_name LiqSettleShare
 extends RefCounted
-## The shares of the settle stage, stage 14b (settling design 2026-11-23,
-## 6.6's S10 to S14, 6.10's worked figures and 7.3's N6; plan Task 6):
-## static and without state. A share passes part of a particle's amount
-## to a particle of the same key in the pair's other cell and moves no
+## The shares and the exchange shares of the settle stage, stage 14b
+## (settling design 2026-11-23, 6.6's S10 to S14, 6.7's S15, 6.10's
+## worked figures and 7.3's N6 and N7; plan Tasks 6 and 7): static and
+## without state. A share passes part of a particle's amount to a
+## particle of the same key in the pair's other cell and moves no
 ## particle; it is the candidate for the remainder under one particle,
 ## which no whole move can carry, so that one liquid's surface levels to
-## the dead band and a film tops its cell up to the quantum. The builder
-## values its candidates on the pair as it stands (LiqSettlePair's fills,
-## class sums and weights) by LiqSettlePotential and offers them to the
-## pass's choice, S7's fifth candidates, after the exchanges; it applies
-## nothing.
+## the dead band and a film tops its cell up to the quantum. An exchange
+## share is two shares of one amount, of two keys of different classes,
+## one each way, so that both fills stand: it sorts two classes between
+## two full cells, and levels their interface, where the particles'
+## amounts let no whole swap or exchange fit. Each builder values its
+## candidates on the pair as it stands (LiqSettlePair's fills, class
+## sums and weights) by LiqSettlePotential and offers them to the pass's
+## choice, the shares S7's fifth candidates, after the exchanges, and
+## the exchange shares its sixth; a builder applies nothing.
 ##
 ## shares is S10, in every pair, horizontal and vertical. For each key
 ## that taking-part particles hold in both cells, in the order of the
@@ -61,15 +66,68 @@ extends RefCounted
 ##     0 (no slope is formed), the least amounts read FRAC_ONE + 1, a
 ##     share is a candidate only when dcomp < 0 and its dgrav reads 0.
 ##
-## What a share never does. In a quiet pair t* is under the key's least
-## particle of the giving cell, so the giver keeps a remainder. In a
-## loud pair or a closed pass a share may be formed of a giver's whole
-## amount; it is then the transfer of that particle's whole move, valued
-## alike, and the move is offered first (S7), so the share does not stand
-## (design 6.6: "a share of a whole particle ties with the whole move,
-## which comes first"). A paced share is a fraction. So no share the
-## stage takes leaves a giver dead; LiqSettlePair.pass_amount holds the
-## law of a whole amount all the same.
+## exchange_shares is S15, only in a pair of more than one class. For
+## two keys k1 and k2 of different classes, each held by taking-part
+## particles in both cells and neither marked paced in this pair (k1 in
+## the order of its first particle in a and, for each k1, k2 in the
+## order of its first particle in b; the first particle of a key is read
+## in the cell's order whether it takes part or not, as for the shares):
+## t of k1 passes a to b and t of k2 passes b to a.
+##   - Givers and receivers. a's largest taking-part particle of k1
+##     gives to b's smallest of k1, and b's largest of k2 to a's smallest
+##     of k2; ties to the first in the cell's order. (The smallest is
+##     read under the ceiling, as a share's receiver is: where a key's
+##     every particle of the receiving cell stands at FRAC_ONE the
+##     smallest has no room and there is no receiver; either way there
+##     is no exchange share.)
+##   - t_max is the least of the two givers' amounts and the two
+##     receivers' room under FRAC_ONE. t_max < max(2, SHARE_MIN_Q): none
+##     (the 2: g and h are read at one and at two quanta).
+##   - g and h (LiqSettlePotential.xshare_gh): the change of grav2 is g *
+##     t + h * t * t exactly. g >= 0: none. Else t = min(t_max, -g / (2 *
+##     h)), truncated (xshare_amount). t < SHARE_MIN_Q: none (S11's band,
+##     on the amount before the pace).
+##   - The pace, S12's law by the more viscous of the two substances
+##     (paced_amount of the larger viscosity_q).
+##   - Its value: dcomp is 0, since both fills stand, and dgrav is the
+##     two transfers', td(k1, t) and then td(k2, -t) (LiqSettlePotential.
+##     transfer_pair, N5), g * t + h * t * t, negative for every t from 1
+##     to the quotient. It stands only by S7's rule.
+## A vertical exchange share sorts, heavier down and lighter up; a
+## horizontal one levels an interface. Why: with irregular amounts no
+## whole swap or exchange fits two exactly full cells, and without
+## exchange shares mercury stays out of place in a column (spike 3,
+## 4.5).
+##
+## The exchange shares' gates (S5, S7, N5; ruling R182):
+##   - none in a loud pair, none in a pair of one class;
+##   - none in a pass the guard of N5 closed (gravity false): the
+##     builder forms no candidate and no gravity then;
+##   - none behind a choice that lowers compression: an exchange share
+##     is taken only when no candidate of the pass does (the best so far
+##     has dcomp = 0; with its own dcomp 0 it could not stand under such
+##     a choice in any case, so the gate states S7's law, values nothing
+##     that cannot stand, and changes no choice).
+##
+## What a share may leave. In a quiet pair a share's t* is under the
+## key's least particle of the giving cell, so its giver keeps a
+## remainder; in a loud pair or a closed pass a share may be formed of a
+## giver's whole amount, but it is then the transfer of that particle's
+## whole move, valued alike, and the move is offered first (S7), so the
+## share does not stand (design 6.6: "a share of a whole particle ties
+## with the whole move, which comes first"); a paced share is a
+## fraction. So no share of S10 that the stage takes leaves a giver
+## dead. An exchange share can: its t_max may be a giver's whole amount,
+## and where the quotient reaches it and neither substance is paced the
+## giver passes everything, with no whole candidate tying beside it
+## (the cells being full, the particle's move does not fit). The giver
+## is then dead: absent from its cell's order, from every later pass of
+## the pair and from every stage until the boundary compacts it
+## (LiqSettlePair.pass_amount holds the law of a whole amount). The
+## pair's classes stand all the same (ruling R184): each share of the
+## two passes within one key, so its receiver, live in the pair's other
+## cell, is of the dead giver's class, which LiqSettlePair asserts
+## wherever it forms the sums (classes_live).
 ##
 ## take is S14 with S12's mark: the share that stands in a choice is
 ## applied by LiqSettlePair.pass_amount, d of the amount and E * d / A of
@@ -78,7 +136,10 @@ extends RefCounted
 ## when the key's substance is paced (paces) the key is marked in the
 ## pair, so that it shares no more in this pair in this phase; else the
 ## pass loop would take the fraction again and again, to the whole
-## optimum (spike 3's pace fault, 4.6).
+## optimum (spike 3's pace fault, 4.6). take_exchange applies an
+## exchange share as its two shares, each by pass_amount, and marks both
+## keys when the more viscous of the two substances is paced; a marked
+## key is in no share and no exchange share of the pair from then on.
 ##
 ## Every share offered meets the premises the pair's applier asserts:
 ## giver and receiver are live (members lists the live alone), take part
@@ -87,23 +148,33 @@ extends RefCounted
 ## giver's amount (|t| is at most the limit, at least the band, and its
 ## paced part at least 1); and the receiver's amount after is at most
 ## FRAC_ONE (the limit is its room under the ceiling), which the store
-## asserts (R75).
+## asserts (R75). Every exchange share offered meets them twice: each of
+## its two shares has a live, taking-part giver and receiver of one key,
+## the first's giver in a and its receiver in b, the second's the other
+## way about; the amount is 1 to t_max, which is at most each giver's
+## amount and each receiver's room; and the four particles are four (two
+## keys, two cells), so the first share leaves the second's premises as
+## they were read.
 ##
-## Bounds (7.3's N6). |t| is at most a particle, 2^20 (LiqSettlePotential.
-## net_fits), so |t| * SHARE_PACE_Q is under 2^39 (product_fits, asserted
-## where the product is formed) and is divided by a positive word.
-## dcomp is two changes under 2^60 (N2), their sum asserted under 2^62.
-## E * d / A is the pair's (pass_amount: a word by at most 2^20 over at
-## most 2^20, through two words). A valuation is counted in the choice's
-## valued where a share's value is formed: a key the limits, the
-## remainder rule or the band leaves without a share is no candidate and
-## counts none.
+## Bounds (7.3's N6 and N7; the predicates are LiqSettlePotential's). |t|
+## is at most a particle, 2^20 (net_fits), so |t| * SHARE_PACE_Q is
+## under 2^39 (pace_product_fits, asserted where the product is formed)
+## and is divided by a positive word. dcomp is two changes under 2^60
+## (N2), their sum asserted under 2^62. E * d / A is the pair's
+## (pass_amount: a word by at most 2^20 over at most 2^20, through two
+## words). An exchange share's g, h and quotient are formed and asserted
+## by LiqSettlePotential (xshare_gh, xshare_amount: N7), and its value
+## is two transfers of at most a particle each, inside N5's guard. A
+## valuation is counted in the choice's valued where a candidate's value
+## is formed: a key the limits, the remainder rule or the band leaves
+## without a share is no candidate and counts none, and neither does a
+## pair of keys that t_max, g or the band leaves without an exchange
+## share.
 
 const FRAC_ONE := FixedMath.FRAC_ONE
-## N6's bound on the pace's product, |t| * SHARE_PACE_Q.
-const TWO_39 := 1 << 39
 ## What _read returns of one cell for one key: the giver, the receiver
-## and the least amount.
+## and the least amount; a leg of an exchange share (_legs) is its first
+## two, the giver in one cell and the receiver in the other.
 const GIVER := 0
 const RECEIVER := 1
 const LEAST := 2
@@ -129,13 +200,8 @@ static func paced_amount(t: int, viscosity_q: int) -> int:
 		return t
 	assert(LiqSettlePotential.net_fits(t), "LiqSettleShare.paced_amount: a share is more than a particle, 2^20 (N6)")
 	var product := absi(t) * LiquidConstants.SHARE_PACE_Q
-	assert(product_fits(product), "LiqSettleShare.paced_amount: |t| * SHARE_PACE_Q is not under 2^39 (N6)")
+	assert(LiqSettlePotential.pace_product_fits(product), "LiqSettleShare.paced_amount: |t| * SHARE_PACE_Q is not under 2^39 (N6)")
 	return signi(t) * maxi(1, product / maxi(1, viscosity_q))
-
-
-static func product_fits(product: int) -> bool:
-	## The guard of the pace's product (N6): 0 to 2^39 - 1.
-	return product >= 0 and product < TWO_39
 
 
 static func shares(pair: LiqSettlePair, s: LiquidState, best: LiqSettleChoice, gravity: bool) -> void:
@@ -209,6 +275,113 @@ static func take(pair: LiqSettlePair, s: LiquidState, best: LiqSettleChoice) -> 
 		pair.paced[key] = true
 
 
+static func exchange_shares(pair: LiqSettlePair, s: LiquidState, best: LiqSettleChoice, gravity: bool) -> void:
+	## S15's candidates, offered to best in order: one exchange share at
+	## most for each key k1 of a and each key k2 of b of another class,
+	## both held by taking-part particles in both cells and neither paced
+	## in the pair, k1 in the order of its first particle in a and for
+	## each k1, k2 in the order of its first particle in b (the header). s
+	## is the pair's state: the two substances' viscosities are read from
+	## its table. gravity is the guard of N5 as read at the pass's start
+	## (false: closed). The builder forms no candidate in a loud pair, in
+	## a pair of one class, in a closed pass, or behind a choice that
+	## lowers compression (best is the pass's choice so far: the builder
+	## is asked last). An exchange share offered names its two givers,
+	## their receivers and the one amount that passes each way, 1 or more:
+	## the premises of LiqSettlePair.pass_amount, twice (the header).
+	if pair.loud or not gravity or pair.rho.size() < 2 or best.dcomp != 0:
+		return
+	var in_a := pair.members(0)
+	var in_b := pair.members(1)
+	var back := _legs(pair, in_b, in_a)
+	for forth in _legs(pair, in_a, in_b):
+		var k_1 := pair.class_at(forth[GIVER])
+		for leg in back:
+			var k_2 := pair.class_at(leg[GIVER])
+			if k_2 == k_1:
+				continue
+			var t_max := mini(_limit(pair, forth[GIVER], forth[RECEIVER]), _limit(pair, leg[GIVER], leg[RECEIVER]))
+			if t_max < maxi(2, LiquidConstants.SHARE_MIN_Q):
+				continue
+			var gh := LiqSettlePotential.xshare_gh(pair.rho, pair.sums_a, pair.sums_b, k_1, k_2, pair.hh_a)
+			var held := LiqSettlePotential.xshare_amount(gh[0], gh[1], t_max)
+			if held < LiquidConstants.SHARE_MIN_Q:
+				continue
+			var t := paced_amount(held, _thicker(s, forth[GIVER], leg[GIVER]))
+			best.valued += 1
+			var dgrav := LiqSettlePotential.transfer_pair(pair.rho, pair.sums_a, pair.sums_b, k_1, t, k_2, -t, pair.hh_a)
+			if best.offer(LiqSettleChoice.XSHARE, 0, dgrav):
+				best.giver = forth[GIVER]
+				best.receiver = forth[RECEIVER]
+				best.giver_back = leg[GIVER]
+				best.receiver_back = leg[RECEIVER]
+				best.amount = t
+
+
+static func take_exchange(pair: LiqSettlePair, s: LiquidState, best: LiqSettleChoice) -> void:
+	## Applies the exchange share that stands in best to the pair, whose
+	## state is s, as two shares of its one amount (S14): from giver, in
+	## a, to receiver, in b, and from giver_back, in b, to receiver_back,
+	## in a (asserted, with the two classes differing), each by
+	## LiqSettlePair.pass_amount, which asserts for each that both take
+	## part, are of one key, that the receiver is live and that the amount
+	## is 1 to the giver's. Both fills stand (asserted). When the more
+	## viscous of the two givers' substances is paced, both keys are
+	## marked (S15); a paced key is offered no exchange share, so neither
+	## is marked yet (asserted).
+	assert(best.kind == LiqSettleChoice.XSHARE, "LiqSettleShare.take_exchange: no exchange share stands in the choice")
+	assert(pair.side_of(best.giver) == 0 and pair.side_of(best.receiver) == 1, "LiqSettleShare.take_exchange: the first share is not from a to b")
+	assert(pair.side_of(best.giver_back) == 1 and pair.side_of(best.receiver_back) == 0,
+		"LiqSettleShare.take_exchange: the second share is not from b to a")
+	assert(pair.class_at(best.giver) != pair.class_at(best.giver_back), "LiqSettleShare.take_exchange: an exchange share of one class (S15)")
+	var key_1 := pair.key_of(best.giver)
+	var key_2 := pair.key_of(best.giver_back)
+	assert(not pair.paced.has(key_1) and not pair.paced.has(key_2), "LiqSettleShare.take_exchange: a paced key shares again in its pair (S12)")
+	var viscosity := _thicker(s, best.giver, best.giver_back)
+	var fill_a := pair.fill_a
+	var fill_b := pair.fill_b
+	pair.pass_amount(best.giver, best.receiver, best.amount)
+	pair.pass_amount(best.giver_back, best.receiver_back, best.amount)
+	assert(pair.fill_a == fill_a and pair.fill_b == fill_b, "LiqSettleShare.take_exchange: a fill did not stand (S15)")
+	if paces(viscosity):
+		pair.paced[key_1] = true
+		pair.paced[key_2] = true
+
+
+static func _legs(pair: LiqSettlePair, from: PackedInt32Array, to: PackedInt32Array) -> Array[PackedInt32Array]:
+	## The legs an exchange share may be made of out of the cell whose
+	## order is `from` into the cell whose order is `to`: for each key in
+	## the order of its first particle in `from` (read in the cell's
+	## order, whether that particle takes part or not), not paced in the
+	## pair and held by taking-part particles in both cells, [the giver,
+	## `from`'s largest taking-part particle of the key; the receiver,
+	## `to`'s smallest under the ceiling, -1 when every one of them
+	## stands at it] (_read: ties to the first).
+	var legs: Array[PackedInt32Array] = []
+	var seen := {}
+	for first in from:
+		var key := pair.key_of(first)
+		if seen.has(key):
+			continue
+		seen[key] = true
+		if pair.paced.has(key):
+			continue
+		var giver := _read(pair, from, key)[GIVER]
+		var of_to := _read(pair, to, key)
+		if giver < 0 or of_to[GIVER] < 0:
+			continue
+		legs.append(PackedInt32Array([giver, of_to[RECEIVER]]))
+	return legs
+
+
+static func _thicker(s: LiquidState, i: int, j: int) -> int:
+	## The larger viscosity_q of the substances of particles i and j: S15
+	## paces an exchange share by the more viscous of its two substances.
+	var of_i := s.substance_viscosity[s.particle(i, LiquidConstants.W_SUBSTANCE)]
+	var of_j := s.substance_viscosity[s.particle(j, LiquidConstants.W_SUBSTANCE)]
+	return maxi(of_i, of_j)
+
+
 static func _read(pair: LiqSettlePair, cell: PackedInt32Array, key: int) -> PackedInt32Array:
 	## One cell's reading for one key, over the cell's order (its live
 	## particles, ascending index) and the taking-part particles of the
@@ -255,3 +428,4 @@ static func _compression(pair: LiqSettlePair, t: int) -> int:
 		+ LiqSettlePotential.comp_change(pair.fill_b, pair.fill_b + t, pair.w_b))
 	assert(LiqSettlePotential.fits_62(dcomp), "LiqSettleShare: dcomp is not under 2^62 (N2)")
 	return dcomp
+
