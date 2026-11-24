@@ -241,7 +241,8 @@ static func sparse(n: int, at: Dictionary) -> PackedInt32Array:
 static func add(s: LiquidState, x_q: int, y_q: int, vx: int, vy: int, sub: int, kind: int, amount: int, energy: int) -> int:
 	## Appends a particle at (x_q, y_q) (POS_ONE) with velocity (vx, vy)
 	## (POS_ONE per tick), substance sub, kind, amount (FRAC_ONE) and
-	## energy (ENERGY_ONE), its solutes, carries and reserved words 0, and
+	## energy (ENERGY_ONE), its solutes, carries, sink credit and reserved
+	## word 0, and
 	## returns its index. Each given value is asserted to fit a signed word
 	## before it is packed (design B1), since the packing would wrap it in
 	## silence.

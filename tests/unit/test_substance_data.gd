@@ -16,6 +16,7 @@ static func run_tests() -> Array:
 		_test_defaults_integer(),
 		_test_energy_ceiling(),
 		_test_viscosity_loaded(),
+		_test_share_pace_is_mercury(),
 	]
 
 
@@ -421,3 +422,30 @@ static func _test_viscosity_loaded() -> Dictionary:
 		+ "got Water %d, Mercury %d, Sand %d, size %d, %s") % [
 			p.size(), expected, water, mercury, sand, p.viscosity_q.size(), got]
 	return {"name": "substance_data_viscosity_loaded", "pass": ok, "msg": msg}
+
+
+static func _test_share_pace_is_mercury() -> Dictionary:
+	## The settle stage's pace constant K is mercury's viscosity (the
+	## settling design 2026-11-23, 6.6 and 7.1; the controller's call C2):
+	## LiquidConstants.SHARE_PACE_Q is 157_286, and the registry's mercury,
+	## read from mercury.tres through from_substances at the id the
+	## registry's order gives (as substance_data_viscosity_loaded builds
+	## it), carries viscosity_q floor(150_000 * 2^20 / 10^6) = 157_286, the
+	## same. The constant is the solver's and is not read from the data, so
+	## a retuned mercury is seen here, not followed in silence. Break: edit
+	## viscosity_ppm in mercury.tres, or change SHARE_PACE_Q.
+	var registry := load("res://src/substance/substance_registry.gd")
+	var paths: Array = registry.SUBSTANCE_PATHS
+	var defs: Array = [null]
+	for path in paths:
+		defs.append(load(path) as SubstanceDef)
+	var p := CellProps.from_substances(defs)
+	var mercury := p.id_of("Mercury")
+	var listed := mercury > 0 and p.viscosity_q.size() == p.size()
+	var got := -1
+	if listed:
+		got = p.viscosity_q[mercury]
+	var ok := listed and got == LiquidConstants.SHARE_PACE_Q and got == 157_286
+	var msg := "expected Mercury listed with viscosity_q SHARE_PACE_Q %d = 157286; got Mercury %d, viscosity_q %d" % [
+		LiquidConstants.SHARE_PACE_Q, mercury, got]
+	return {"name": "substance_data_share_pace_is_mercury", "pass": ok, "msg": msg}

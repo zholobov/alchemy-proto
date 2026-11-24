@@ -47,8 +47,15 @@ const W_SOLUTE_AMT_B := 11
 ## their carries.
 const W_CARRY_X := 12
 const W_CARRY_Y := 13
-## Two reserved words, zero; the hash covers them.
-const W_RESERVED_0 := 14
+## The sink credit of the settle stage (settling design 2026-11-23, S18 of
+## 6.9 and 7.2; the owner's choice of the pace, the credit's form as spike
+## 4 built it): word 14, reserved and zero until that design, in POS_ONE
+## quanta from -POS_ONE to POS_ONE (LiquidState.credit_in_range, which
+## set_particle asserts). A motion word (LiquidState.MOTION_WORD_MASK): it
+## crosses substeps and feeds the stage. Saved and hashed with the
+## particle buffer; never across the bridge.
+const W_SINK_CREDIT := 14
+## One reserved word, zero; the hash covers it.
 const W_RESERVED_1 := 15
 
 ## The speed cap (design 4): 10 cells per tick in each axis, 10 * POS_ONE =
@@ -201,7 +208,11 @@ const REST_SPEED_Q := 655
 ## it at 3800 to 6000 quanta and max |p| within 10 percent of the
 ## hydrostatic; at 8192 it still holds twelve at substep 24; at 131_072 it
 ## is under nine at substep 6 but overshoots to six and swings between
-## seven and nine with the faces at a quarter of a cell per tick.
+## seven and nine with the faces at a quarter of a cell per tick. The
+## settling design (2026-11-23, 6.1 and 7.1) removes the correction and
+## this constant with it: the twin's stage 7 stops reading it at the
+## settling plan's wire-in (Task 14), and it stays until that plan's Task
+## 16, which removes it with the device's stage 7, its last reader.
 const DENSITY_STIFFNESS_Q := 32_768
 
 ## The spigot's cone (design 6.7; the builder's, design 13): the
@@ -221,3 +232,62 @@ const SPIGOT_SPREAD_Q := 104_858
 ## of 130_000) and tuned by eye in the sandbox.
 const EROSION_K_Q := 52_428
 const EROSION_RATE_TICK_Q := 52_428
+
+## The settle stage, stage 14b (settling design 2026-11-23, sections 6 and
+## 7.1): ten constants, each with whose it is. Nothing reads them until the
+## stage is built (the settling plan's Tasks 2 to 11).
+##
+## The passes a pair makes in a phase (S7; as built, spike 1): 32. No pair
+## of spike 3's winner logs reached it; the device's paced keys are a fixed
+## array of 64 that this bounds exactly (two keys marked a pass at most).
+const SETTLE_PASS_CAP := 32
+## A particle's class is its substance's density_q >> SETTLE_RHO_SHIFT (S3;
+## as built, spike 1): mercury 14_155_776 >> 6 = 221_184, water 1_048_576
+## >> 6 = 16_384, steam 629 >> 6 = 9, and the table's floor 131 gives 2,
+## so no division by a class density needs a shield (N8); the table's
+## ceiling 67_108_863 gives 1_048_575, under 2^20.
+const SETTLE_RHO_SHIFT := 6
+## The pressure's weight in the compression term (S6; as built, spike 2's
+## ratio on exact fills): w = SETTLE_PV_W * max(0, p), at most 256 * 2^31
+## = 2^39, so an excess passes toward the cell at the lower pressure.
+const SETTLE_PV_W := 256
+## The quiet gate (S5; as built, spike 3): a pair is loud when a particle
+## of its two cells moves at a quarter of a cell a tick or more in either
+## axis, POS_ONE / 4 = 65_536 / 4 = 16_384.
+const QUIET_SPEED_Q := 16_384
+## A share's receiver ceiling (S10; as built, spike 3): a receiver holds
+## under a cell, FRAC_ONE, since a particle never holds more than a cell
+## (liquids 4, ruling R75; spike 3's first ceiling, the spawn amount, left
+## steps of an eighth).
+const SHARE_CEIL_Q := FixedMath.FRAC_ONE
+## The dead band (S11; the controller's call C1): a share under 1024 q, a
+## 1024th of a cell (2^20 / 2^10), is none, whatever the pace, so every
+## liquid has the same rest states; spike 3's 256 left sleep waiting on the
+## diffusion tail.
+const SHARE_MIN_Q := 1024
+## The pace constant K (S12, S18; the controller's call C2): mercury's
+## viscosity_q, 150_000 ppm, floor(150_000 * 2^20 / 10^6) = 157_286, so the
+## registry's fastest liquid shares its whole optimum and a thicker one the
+## fraction K / viscosity_q (water 1/2, acid 3/8, oil 3/14). A number of
+## the solver's, not read from the table; substance_data_share_pace_is_mercury
+## holds it equal to the registry's mercury, so that a retuned mercury is
+## seen.
+const SHARE_PACE_Q := 157_286
+## The sink pace at full density contrast (S18; the controller's call C9,
+## ruling R171): two cells a tick in POS_ONE quanta a substep, floor(2 *
+## 65_536 / SUBSTEPS_PER_TICK) = floor(131_072 / 12) = 10_922. Aimed, with
+## S12's fraction, at stage 13b's terminal figure for mercury in water, 20
+## * 3033 = 60_660 quanta a tick: g = 10_922 * (221_184 - 16_384) /
+## 221_184 = 10_112, floored, then 10_112 * 157_286 / 314_572 = 5056 a
+## substep, 5056 * 12 = 60_672 a tick.
+const SINK_Q := 10_922
+## The size rule at the tick boundary (settling design 6.11; the author's
+## figures under the controller's call C4). The division: a particle above
+## a quarter of a cell, FRAC_ONE / 4 = 262_144 (two spawned particles, 2 *
+## SPAWN_AMOUNT_Q, the size paint lays), splits; at a quarter the guard of
+## N5 stays open to 17.7 cells of mercury. A sliver: a live particle under
+## a 64th of a cell, FRAC_ONE / 64 = 16_384 (C3's sorting tolerance), is
+## mended into a partner of its key; two slivers joined are under a 32nd,
+## far under SIZE_MAX_Q, and no half is one.
+const SIZE_MAX_Q := 262_144
+const SIZE_MIN_Q := 16_384

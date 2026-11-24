@@ -89,9 +89,10 @@ const int W_ENERGY = 7;
 const int W_CARRY_X = 12;
 const int W_CARRY_Y = 13;
 // LiquidState.MOTION_WORD_MASK: a bit per offset of a particle's motion
-// words, the position, the velocity, the substance, the kind, the amount
-// and the two carries (0x307F).
-const int MOTION_WORD_MASK = 12415;
+// words, the position, the velocity, the substance, the kind, the amount,
+// the two carries and the sink credit, word 14 (0x707F; the settling
+// design 2026-11-23, 6.1; ruling R177).
+const int MOTION_WORD_MASK = 28799;
 const int KIND_LIQUID = 0;
 const int KIND_GAS = 1;
 const int TYPE_AIR = 0;

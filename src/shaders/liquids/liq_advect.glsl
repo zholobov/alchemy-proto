@@ -84,7 +84,7 @@ layout(set = 0, binding = 8, std430) restrict readonly buffer Driver { int drive
 #define LIQUID_GRID_DRIVER
 #define LIQUID_GRID_STORE
 #include "liquid_grid.glslinc"
-// include-hash liquid_grid.glslinc 1064bc475722aabbe2cef586e52a6d65
+// include-hash liquid_grid.glslinc 3fa9d0dc56d78da04ed36ea95095b4f7
 
 // LiqAdvect._blocked: whether the position (x, y) is off the grid or
 // inside a cell the obstacle mask marks.

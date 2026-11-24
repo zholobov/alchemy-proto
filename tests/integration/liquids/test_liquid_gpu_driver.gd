@@ -81,9 +81,11 @@ extends RefCounted
 ##    and sets no changed word; a store of another value changes that
 ##    word alone and sets changed[flag], and only that word of the two,
 ##    exactly when the word is a motion word (the position, the velocity,
-##    the substance, the kind, the amount and the two carries: nine of the
-##    sixteen; the energy, the solutes and the reserved words ride on the
-##    particle and set nothing).
+##    the substance, the kind, the amount, the two carries and the sink
+##    credit, word 14, W_SINK_CREDIT: ten of the sixteen, the mask 0x707F
+##    of the settling design 6.1 and rulings R177 and R178; the energy, the
+##    solutes and the reserved word 15 ride on the particle and set
+##    nothing).
 ##
 ## The loud part: each fault is an error the engine logs (the run prints
 ## them: they are the test's own), counted line by line.
@@ -881,8 +883,10 @@ static func check() -> Dictionary:
 		["a stage run alone never sleeps", "the particle's six words after stage 14 alone on the fixture asleep, [run, skipped, dispatches] of a call on it asleep and its six words, [run, skipped] after a substep by its stages with the turn and a call of one",
 			alone, [POS_ONE + HALF, 98_577, 0, 3276, 0, 0, 0, 1, 0, POS_ONE + HALF, POS_ONE + HALF, 0, 0, 0, 0, 2, 0]],
 		["the counts pass a word", "the counts of substeps run and skipped after one more each from 2^32 - 1", passed, [LiquidMath.TWO32, LiquidMath.TWO32]],
-		# Sixteen words at two flags with two values each; nine of the sixteen are motion words.
-		["the store's rule", "[cases, stores of another value that set a changed word, stores of the held value that set one]", stored, [64, 18, 0]],
+		# Sixteen words at two flags with two values each, 16 * 2 * 2 = 64 cases. A store of another value sets a changed
+		# word exactly at a motion word: MOTION_WORD_MASK 0x707F has 10 set bits (words 0 to 6, 12, 13 and 14, the sink
+		# credit; rulings R177 and R178), each met at both flags, so 10 * 2 = 20; a store of the held value sets none, 0.
+		["the store's rule", "[cases, stores of another value that set a changed word, stores of the held value that set one]", stored, [64, 20, 0]],
 		["a live count that is too small", "[lines by the call, lines by the read, run, skipped, the solver's live after the read, lines by the call made again]",
 			small, [0, 1, 0, 0, 3, 0]],
 		["a spawn the dispatches do not cover", "[lines by the read, run, skipped, the device's live, the solver's after the read, live after one more substep]",

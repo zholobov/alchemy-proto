@@ -34,7 +34,8 @@ static func run_tests() -> Array:
 	return [
 		_test_state_layout_sizes(),
 		_test_state_set_particle_rejects_wrap(),
-		_test_set_particle_energy_word_no_flag(),
+		_test_state_motion_word_mask(),
+		_test_state_credit_range(),
 		_test_cell_lists_index_ordered(),
 		_test_p2g_weights_exact(),
 		_test_p2g_accumulator_32_at_cap(),
@@ -169,22 +170,27 @@ static func _test_state_set_particle_rejects_wrap() -> Dictionary:
 	return H.result("state_set_particle_rejects_wrap", failed.is_empty(), msg)
 
 
-static func _test_set_particle_energy_word_no_flag() -> Dictionary:
-	## Ruling R18 of 2026-11-09 (amending R17; design 6.4): the changed flag
-	## is a motion flag. set_particle sets changed[flag] when the stored
-	## word differs and the word is one of the nine motion words, the
+static func _test_state_motion_word_mask() -> Dictionary:
+	## Ruling R18 of 2026-11-09 (amending R17; design 6.4), with the
+	## settling design's sink credit (2026-11-23, 6.1 and 6.9): the changed
+	## flag is a motion flag. set_particle sets changed[flag] when the
+	## stored word differs and the word is one of the ten motion words, the
 	## position (0, 1), the velocity (2, 3), the substance (4), the kind
-	## (5), the amount (6) and the carries (12, 13); a differing energy
-	## (7), solute (8 to 11) or reserved (14, 15) word is stored and sets
-	## nothing, since energy and solutes feed nothing in the motion, so the
-	## boundary's energy and solute edits leave a resting pool asleep. One
-	## water particle on a 4x4 state; for each of the sixteen offsets the
-	## flag is cleared, the word set to a value it does not hold (its
-	## current value plus 1) and the flag read: [1, 1, 1, 1, 1, 1, 1, 0, 0,
-	## 0, 0, 0, 1, 1, 0, 0], each word reading back the new value; the
-	## mask LiquidState.MOTION_WORD_MASK is 0x307F = 12_415. Break: set the
-	## flag on every differing word (the energy reads 1), or leave the
-	## amount out of the mask (6 reads 0).
+	## (5), the amount (6), the carries (12, 13) and the sink credit (14,
+	## W_SINK_CREDIT: it crosses substeps and feeds the settle stage, R18's
+	## own test of a motion word); a differing energy (7), solute (8 to 11)
+	## or reserved (15) word is stored and sets nothing, since energy and
+	## solutes feed nothing in the motion, so the boundary's energy and
+	## solute edits leave a resting pool asleep. One water particle on a
+	## 4x4 state; for each of the sixteen offsets the flag is cleared, the
+	## word set to a value it does not hold (its current value plus 1; the
+	## credit 0 to 1, inside its range) and the flag read: [1, 1, 1, 1, 1,
+	## 1, 1, 0, 0, 0, 0, 0, 1, 1, 1, 0], each word reading back the new
+	## value; the mask LiquidState.MOTION_WORD_MASK is 0x307F | 1 << 14 =
+	## 12_415 + 16_384 = 0x707F = 28_799. Break: set the flag on every
+	## differing word (the energy reads 1), leave the amount out of the mask
+	## (6 reads 0), or leave the credit out of it (14 reads 0, the mask
+	## 12_415).
 	var s := L.state(4, 4)
 	L.add(s, POS_ONE + HALF, POS_ONE + HALF, 0, 0, H.WATER, LIQUID, SPAWN, 1234)
 	var flags: Array[int] = []
@@ -195,11 +201,43 @@ static func _test_set_particle_energy_word_no_flag() -> Dictionary:
 		s.set_particle(0, word, value)
 		flags.append(s.changed[s.flag])
 		stored = stored and s.particle(0, word) == value
-	var expected: Array[int] = [1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 1, 1, 0, 0]
-	var ok := flags == expected and stored and LiquidState.MOTION_WORD_MASK == 12_415
-	var msg := "expected the flag per word %s with every word stored and the mask 12415; got %s, stored %s, mask %d" % [
+	var expected: Array[int] = [1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 1, 1, 1, 0]
+	var ok := flags == expected and stored and LiquidState.MOTION_WORD_MASK == 28_799 and 28_799 == 0x707F
+	var msg := "expected the flag per word %s with every word stored and the mask 28799 (0x707F); got %s, stored %s, mask %d" % [
 		str(expected), str(flags), str(stored), LiquidState.MOTION_WORD_MASK]
-	return H.result("set_particle_energy_word_no_flag", ok, msg)
+	return H.result("state_motion_word_mask", ok, msg)
+
+
+static func _test_state_credit_range() -> Dictionary:
+	## The sink credit's range (settling design 2026-11-23, 6.9 and N9;
+	## ruling R174: one predicate, LiquidState.credit_in_range, which
+	## set_particle asserts for word 14 as it asserts amount_in_range for
+	## the amount): a credit is -POS_ONE to POS_ONE, both ends in, so
+	## 65_536 and -65_536 are in, 0 is in, and 65_537 and -65_537, one past
+	## each end, are out. A stored credit in the range is read back as
+	## stored (the edges and 0 through set_particle on one water particle;
+	## the assert's failing side stops a debug run and is not exercised
+	## here, as amount_in_range's is not). Break: make the range
+	## half-open (65_536 out), or check only the upper end (-65_537 in).
+	var in_range: Array[bool] = [
+		LiquidState.credit_in_range(FixedMath.POS_ONE), LiquidState.credit_in_range(-FixedMath.POS_ONE),
+		LiquidState.credit_in_range(0),
+		LiquidState.credit_in_range(65_536), LiquidState.credit_in_range(-65_536),
+	]
+	var out_of_range: Array[bool] = [
+		LiquidState.credit_in_range(65_537), LiquidState.credit_in_range(-65_537),
+	]
+	var s := L.state(4, 4)
+	L.add(s, POS_ONE + HALF, POS_ONE + HALF, 0, 0, H.WATER, LIQUID, SPAWN, 1234)
+	var read: Array[int] = []
+	for value: int in [POS_ONE, -POS_ONE, 0]:
+		s.set_particle(0, LiquidConstants.W_SINK_CREDIT, value)
+		read.append(s.particle(0, LiquidConstants.W_SINK_CREDIT))
+	var ok := (in_range == [true, true, true, true, true] and out_of_range == [false, false]
+		and read == [65_536, -65_536, 0])
+	var msg := "expected POS_ONE, -POS_ONE, 0, 65536 and -65536 in, 65537 and -65537 out, and the stored credits read back [65536, -65536, 0]; got in %s, out %s, read %s" % [
+		str(in_range), str(out_of_range), str(read)]
+	return H.result("state_credit_range", ok, msg)
 
 
 static func _test_cell_lists_index_ordered() -> Dictionary:

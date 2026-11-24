@@ -21,7 +21,10 @@ extends RefCounted
 ## 2026-11-10): set_particle asserts amount_in_range when the word is
 ## W_AMOUNT and append_particle asserts it on the particle it appends,
 ## the two places a stage stores an amount (compaction and the solver's
-## load move words that were stored under it).
+## load move words that were stored under it). So has a particle's sink
+## credit, word W_SINK_CREDIT (settling design 2026-11-23, S18 and N9:
+## -POS_ONE to POS_ONE; ruling R174): set_particle asserts
+## credit_in_range when the word is W_SINK_CREDIT.
 
 const PARTICLE_WORDS := LiquidConstants.PARTICLE_WORDS
 
@@ -143,14 +146,14 @@ var cell_particles := PackedInt32Array()
 ## previous substep's verdict. The flag is a motion flag, set where motion
 ## state that crosses substeps changes, and nowhere else: by set_particle
 ## when a new motion word (MOTION_WORD_MASK: the position, the velocity,
-## the substance, the kind, the amount and the carries) differs from the
-## stored one, never for the energy or the solute words (R18: energy and
-## solutes ride on the particles and feed nothing in the motion, a
-## liquid's density being its data value at every temperature, design 2,
-## so the boundary's SET_ENERGY, SCALE_SOLUTE and ADD_SOLUTE edits leave
-## the flag clear by construction and a heated pool at rest stays asleep,
-## while REMOVE changes an amount and sets it), and by LiqJacobi's store of
-## p when the kept value differs from the current. The scratch arrays (the
+## the substance, the kind, the amount, the carries and the sink credit)
+## differs from the stored one, never for the energy or the solute words
+## (R18: energy and solutes ride on the particles and feed nothing in the
+## motion, a liquid's density being its data value at every temperature,
+## design 2, so the boundary's SET_ENERGY, SCALE_SOLUTE and ADD_SOLUTE
+## edits leave the flag clear by construction and a heated pool at rest
+## stays asleep, while REMOVE changes an amount and sets it), and by
+## LiqJacobi's store of p when the kept value differs from the current. The scratch arrays (the
 ## faces and their accumulators, u_old and v_old, the cell sums,
 ## cell_sub_amount, the merge scratch, the fills, mass, rho, inv_rho, type,
 ## dominant, div, p_next) never set it: they are recomputed from the
@@ -164,13 +167,17 @@ var changed := PackedInt32Array([0, 0])
 var flag := 0
 
 ## The motion words of ruling R18 as a bit per W_* offset: bits 0 to 6 (the
-## position, the velocity, the substance, the kind, the amount) and 12 and
-## 13 (the carries), 0x307F; the energy (7), the four solute words (8 to
-## 11) and the two reserved words (14, 15) are not motion.
+## position, the velocity, the substance, the kind, the amount), 12 and 13
+## (the carries) and 14 (the sink credit: it crosses substeps and feeds the
+## settle stage, R18's own test of a motion word; settling design
+## 2026-11-23, 6.1), 0x707F = 28_799; the energy (7), the four solute words
+## (8 to 11) and the reserved word (15) are not motion. The grid include's
+## copy (liquid_grid.glslinc) moved with this one (ruling R177), which
+## test_liquid_shaders.gd's shaders_stage_texts_agree holds.
 const MOTION_WORD_MASK := ((1 << LiquidConstants.W_POS_X) | (1 << LiquidConstants.W_POS_Y)
 	| (1 << LiquidConstants.W_VEL_X) | (1 << LiquidConstants.W_VEL_Y)
 	| (1 << LiquidConstants.W_SUBSTANCE) | (1 << LiquidConstants.W_KIND) | (1 << LiquidConstants.W_AMOUNT)
-	| (1 << LiquidConstants.W_CARRY_X) | (1 << LiquidConstants.W_CARRY_Y))
+	| (1 << LiquidConstants.W_CARRY_X) | (1 << LiquidConstants.W_CARRY_Y) | (1 << LiquidConstants.W_SINK_CREDIT))
 
 ## The substance table the GPU uploads, sub_cap entries indexed by id:
 ## density_q, viscosity_q and heat_capacity_q (FRAC_ONE), CellProps'
@@ -339,6 +346,15 @@ static func amount_in_range(value: int) -> bool:
 	return value >= 0 and value <= FixedMath.FRAC_ONE
 
 
+static func credit_in_range(value: int) -> bool:
+	## The guard of a particle's sink credit (word W_SINK_CREDIT; settling
+	## design 2026-11-23, S18 and N9; ruling R174, the range's one
+	## predicate): whether value is -POS_ONE to POS_ONE, both ends in.
+	## set_particle asserts it where word 14 is stored, as it asserts
+	## amount_in_range for the amount.
+	return value >= -FixedMath.POS_ONE and value <= FixedMath.POS_ONE
+
+
 static func store(arr: PackedInt32Array, i: int, value: int) -> void:
 	## A grid store with the guard of B1: arr[i] = value after the assert
 	## that value fits a signed word. The stages store every derived value
@@ -362,10 +378,14 @@ func set_particle(i: int, word: int, value: int) -> void:
 	## changed substep; a store of the word already there is not, and
 	## neither is a store of the energy or a solute word, which the motion
 	## never reads. An amount (word W_AMOUNT) is asserted to be 0 to
-	## FRAC_ONE as well (amount_in_range, ruling R75).
+	## FRAC_ONE as well (amount_in_range, ruling R75), and a sink credit
+	## (word W_SINK_CREDIT) -POS_ONE to POS_ONE (credit_in_range, ruling
+	## R174).
 	assert(fits_word(value), "LiquidState.set_particle: the value does not fit int32")
 	assert(word != LiquidConstants.W_AMOUNT or amount_in_range(value),
 		"LiquidState.set_particle: the amount is outside its range, 0 to FRAC_ONE")
+	assert(word != LiquidConstants.W_SINK_CREDIT or credit_in_range(value),
+		"LiquidState.set_particle: the sink credit is outside its range, -POS_ONE to POS_ONE")
 	var at := i * PARTICLE_WORDS + word
 	if particles[at] != value:
 		particles[at] = value

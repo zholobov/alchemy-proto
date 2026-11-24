@@ -286,6 +286,16 @@ const LIQUID_WRITE_HEADS: PackedStringArray = ["func _enter_alone(", "func _add_
 const TOLERANCE_PATTERNS: PackedStringArray = ["\\bis_equal_approx\\b", "\\bnear\\(", "\\babsf\\("]
 ## The warning suppression CLAUDE.md forbids and design D5 keeps forbidden.
 const IGNORE_PATTERNS: PackedStringArray = ["@warning_ignore\\b"]
+## The stateless guard (settling plan Task 1): a stage is a function of the
+## state, so no source of the liquid solver keeps a static variable but the
+## frame's nonce (STATIC_VAR_ALLOWED, a finding's label and code), and no
+## source of the solver or of the cell world reads the
+## process environment. STATELESS_DIRS are walked with every directory
+## under them.
+const STATIC_VAR_PATTERNS: PackedStringArray = ["\\bstatic\\s+var\\b"]
+const ENVIRONMENT_PATTERNS: PackedStringArray = ["\\bOS\\s*\\.\\s*(get|has)_environment\\b"]
+const STATIC_VAR_ALLOWED: PackedStringArray = ["liquids/liquid_gpu_frame.gd", "static var _nonce := 0"]
+const STATELESS_DIRS: PackedStringArray = ["res://src/liquids/", "res://src/cells/"]
 ## The project setting of D5: 0 is Ignore for a GDScript warning.
 const INTEGER_DIVISION_SETTING := "debug/gdscript/warnings/integer_division"
 
@@ -303,6 +313,7 @@ static func run_tests() -> Array:
 		_test_no_tolerances_in_cell_tests(),
 		_test_integer_division_off_no_warning_ignore(),
 		_test_spawn_no_limit_named_by_no_source(),
+		_test_liquids_hold_no_static_state(),
 	]
 
 
@@ -1551,3 +1562,67 @@ static func _test_integer_division_off_no_warning_ignore() -> Dictionary:
 	var msg := "expected the setting at 0, no @warning_ignore in %d scanned files (%d of the liquid solver, liquid_state.gd and stage_jacobi.gd among them), the fixture rejected (%s) and the comment fixture passed (%s); got setting %d, %d finding(s): %s" % [
 		scanned, scanned_liquids.size(), str(rejects), str(passes), setting, found.size(), "; ".join(found)]
 	return H.result("guard_integer_division_off_no_warning_ignore", ok, msg)
+
+
+static func _test_liquids_hold_no_static_state() -> Dictionary:
+	## The stateless guard (settling plan Task 1; liquids design 6.4's
+	## premise of exact P5, a substep a pure function of the state): no
+	## source of the liquid solver holds state outside the state. Every .gd
+	## file of src/liquids and of every directory under it (src/liquids/twin
+	## among them) is read, a line's code alone (comments and string
+	## literals removed): `static var` stands in one code line, `static var
+	## _nonce := 0` in liquids/liquid_gpu_frame.gd (the word chosen last for
+	## a read or a build by any frame of the process, so that the words of
+	## a read another frame made are no answer; it feeds no stage); so none
+	## stands in a file of src/liquids/twin. And no code line under src/liquids, src/liquids/twin
+	## or src/cells reads the process environment (OS.get_environment or
+	## OS.has_environment): a switch set from outside the state would make a
+	## stage a function of something no hash or save covers. The scanner
+	## proves itself on two fixture strings: one with a static var, a
+	## spaced `static  var`, a get_environment and a has_environment call,
+	## each found; one with the names in a comment and in a message, a
+	## plain var and a static func, none found. This guard is also what
+	## cannot pass while a temporary switch of the settling plan's Task 14
+	## (a static var set by the probe) stands. Break: keep a static var in a
+	## twin stage, or read an environment variable in a pass.
+	var found_static := PackedStringArray()
+	var found_env := PackedStringArray()
+	var scanned_liquids := PackedStringArray()
+	var scanned_cells := 0
+	for root in STATELESS_DIRS:
+		for dir in dirs_under(root):
+			var label := dir.trim_prefix("res://src/")
+			var env := scan_dir(dir, "", PackedStringArray(), ENVIRONMENT_PATTERNS, label)
+			var env_found: PackedStringArray = env["found"]
+			var env_scanned: PackedStringArray = env["scanned"]
+			found_env.append_array(env_found)
+			if root == STATELESS_DIRS[0]:
+				var statics := scan_dir(dir, "", PackedStringArray(), STATIC_VAR_PATTERNS, label)
+				var statics_found: PackedStringArray = statics["found"]
+				found_static.append_array(statics_found)
+				for file_name in env_scanned:
+					scanned_liquids.append(label + file_name)
+			else:
+				scanned_cells += env_scanned.size()
+	var allowed := (found_static.size() == 1 and found_static[0].begins_with(STATIC_VAR_ALLOWED[0] + ":")
+		and found_static[0].ends_with("`" + STATIC_VAR_ALLOWED[1] + "`"))
+	var in_twin := 0
+	for finding in found_static:
+		if finding.begins_with("liquids/twin/"):
+			in_twin += 1
+	var witnesses := (scanned_liquids.has("liquids/liquid_state.gd") and scanned_liquids.has("liquids/liquid_gpu_frame.gd")
+		and scanned_liquids.has("liquids/twin/stage_jacobi.gd") and scanned_cells > 20)
+	var fixture_rejected := "\tstatic var _switch := false\n\tstatic  var on := 1\n\tvar r := OS.get_environment(\"R24\")\n\tif OS.has_environment(\"SIZE\"):\n"
+	var fixture_passed := "\t## a static var or OS.get_environment(\"X\") here is refused\n\tvar m := \"static var OS.has_environment\"\n\tvar staticky := 0\n\tstatic func run(s: LiquidState) -> void:\n"
+	var rejects := (findings(fixture_rejected, STATIC_VAR_PATTERNS, "fixture").size()
+		+ findings(fixture_rejected, ENVIRONMENT_PATTERNS, "fixture").size())
+	var passes := (findings(fixture_passed, STATIC_VAR_PATTERNS, "fixture").size()
+		+ findings(fixture_passed, ENVIRONMENT_PATTERNS, "fixture").size())
+	var ok := allowed and in_twin == 0 and found_env.is_empty() and witnesses and rejects == 4 and passes == 0
+	var msg := ("expected one static var in the %d sources of src/liquids and src/liquids/twin, `%s` in %s, none in the "
+		+ "twin, no environment read there or in the %d sources of src/cells (liquid_state.gd, liquid_gpu_frame.gd and "
+		+ "twin/stage_jacobi.gd among the scanned: %s), the four fixture lines found and the passing fixture clean; got "
+		+ "%d static var finding(s): %s; %d in the twin; %d environment finding(s): %s; fixture %d and %d") % [
+			scanned_liquids.size(), STATIC_VAR_ALLOWED[1], STATIC_VAR_ALLOWED[0], scanned_cells, str(witnesses),
+			found_static.size(), "; ".join(found_static), in_twin, found_env.size(), "; ".join(found_env), rejects, passes]
+	return H.result("guard_liquids_hold_no_static_state", ok, msg)

@@ -10,28 +10,34 @@ const H := preload("res://tests/unit/cell_test_helpers.gd")
 static func run_tests() -> Array:
 	return [
 		_test_pinned(),
+		_test_settle_constants_derived(),
 		_test_range_pressure_bound(),
 	]
 
 
 static func _test_pinned() -> Dictionary:
 	## Every constant at its pinned value, by equality, in the order of
-	## liquid_constants.gd: the substep count, the particle layout, the caps
-	## and quanta, the cell types, the kinds (which must also be CellWorld's,
-	## so the solver and the cell world name one set) and the builder's
-	## starting values, which their probes (plan Tasks 9, 8 and 14) re-pin
-	## here when they change. Break: change any value, or re-export a kind
-	## from a different set.
+	## liquid_constants.gd: the substep count, the particle layout (word 14
+	## the sink credit, W_SINK_CREDIT, since the settling design 6.9 and
+	## 7.1; word 15 still reserved), the caps and quanta, the cell types,
+	## the kinds (which must also be CellWorld's, so the solver and the cell
+	## world name one set), the builder's starting values, which their
+	## probes (plan Tasks 9, 8 and 14) re-pin here when they change, and the
+	## settle stage's ten constants of the settling design 7.1, whose
+	## derivations settle_constants_derived holds. Break: change any value,
+	## or re-export a kind from a different set.
 	var names: PackedStringArray = [
 		"SUBSTEPS_PER_TICK", "PARTICLE_WORDS",
 		"W_POS_X", "W_POS_Y", "W_VEL_X", "W_VEL_Y", "W_SUBSTANCE", "W_KIND", "W_AMOUNT", "W_ENERGY",
 		"W_SOLUTE_A", "W_SOLUTE_AMT_A", "W_SOLUTE_B", "W_SOLUTE_AMT_B", "W_CARRY_X", "W_CARRY_Y",
-		"W_RESERVED_0", "W_RESERVED_1",
+		"W_SINK_CREDIT", "W_RESERVED_1",
 		"VEL_CAP_Q", "GRAVITY_SUBSTEP_Q", "WEIGHT_SHIFT", "WEIGHT_ONE", "INV_RHO_SHIFT", "FLUID_FILL_Q",
 		"VISC_RATE_DEN", "FLIP_NUM", "FLIP_DEN", "P_SETTLE_Q", "MERGE_SLOTS", "MERGE_ABOVE", "SPLIT_BELOW", "SPLIT_OFFSET_Q",
 		"SPAWN_AMOUNT_Q", "TYPE_AIR", "TYPE_FLUID", "TYPE_WALL", "KIND_LIQUID", "KIND_GAS", "KIND_SEDIMENT",
 		"JACOBI_ITERATIONS", "REST_SPEED_Q", "DENSITY_STIFFNESS_Q", "SPIGOT_SPREAD_Q", "EROSION_K_Q",
 		"EROSION_RATE_TICK_Q",
+		"SETTLE_PASS_CAP", "SETTLE_RHO_SHIFT", "SETTLE_PV_W", "QUIET_SPEED_Q", "SHARE_CEIL_Q", "SHARE_MIN_Q",
+		"SHARE_PACE_Q", "SINK_Q", "SIZE_MAX_Q", "SIZE_MIN_Q",
 	]
 	var expected: Array[int] = [
 		12, 16,
@@ -43,6 +49,8 @@ static func _test_pinned() -> Dictionary:
 		131_072, 0, 1, 2, 0, 1, 2,
 		40, 655, 32_768, 104_858, 52_428,
 		52_428,
+		32, 6, 256, 16_384, 1_048_576, 1024,
+		157_286, 10_922, 262_144, 16_384,
 	]
 	var got: Array[int] = [
 		LiquidConstants.SUBSTEPS_PER_TICK, LiquidConstants.PARTICLE_WORDS,
@@ -50,7 +58,7 @@ static func _test_pinned() -> Dictionary:
 		LiquidConstants.W_SUBSTANCE, LiquidConstants.W_KIND, LiquidConstants.W_AMOUNT, LiquidConstants.W_ENERGY,
 		LiquidConstants.W_SOLUTE_A, LiquidConstants.W_SOLUTE_AMT_A, LiquidConstants.W_SOLUTE_B,
 		LiquidConstants.W_SOLUTE_AMT_B, LiquidConstants.W_CARRY_X, LiquidConstants.W_CARRY_Y,
-		LiquidConstants.W_RESERVED_0, LiquidConstants.W_RESERVED_1,
+		LiquidConstants.W_SINK_CREDIT, LiquidConstants.W_RESERVED_1,
 		LiquidConstants.VEL_CAP_Q, LiquidConstants.GRAVITY_SUBSTEP_Q, LiquidConstants.WEIGHT_SHIFT,
 		LiquidConstants.WEIGHT_ONE, LiquidConstants.INV_RHO_SHIFT, LiquidConstants.FLUID_FILL_Q,
 		LiquidConstants.VISC_RATE_DEN, LiquidConstants.FLIP_NUM, LiquidConstants.FLIP_DEN, LiquidConstants.P_SETTLE_Q, LiquidConstants.MERGE_SLOTS,
@@ -61,6 +69,9 @@ static func _test_pinned() -> Dictionary:
 		LiquidConstants.JACOBI_ITERATIONS, LiquidConstants.REST_SPEED_Q, LiquidConstants.DENSITY_STIFFNESS_Q,
 		LiquidConstants.SPIGOT_SPREAD_Q, LiquidConstants.EROSION_K_Q,
 		LiquidConstants.EROSION_RATE_TICK_Q,
+		LiquidConstants.SETTLE_PASS_CAP, LiquidConstants.SETTLE_RHO_SHIFT, LiquidConstants.SETTLE_PV_W,
+		LiquidConstants.QUIET_SPEED_Q, LiquidConstants.SHARE_CEIL_Q, LiquidConstants.SHARE_MIN_Q,
+		LiquidConstants.SHARE_PACE_Q, LiquidConstants.SINK_Q, LiquidConstants.SIZE_MAX_Q, LiquidConstants.SIZE_MIN_Q,
 	]
 	var kinds_shared := (LiquidConstants.KIND_LIQUID == CellWorld.KIND_LIQUID
 		and LiquidConstants.KIND_GAS == CellWorld.KIND_GAS
@@ -76,6 +87,62 @@ static func _test_pinned() -> Dictionary:
 		+ "%d expected, %d read, mismatches [%s], kinds shared %s") % [
 			names.size(), names.size(), expected.size(), got.size(), ", ".join(wrong), str(kinds_shared)]
 	return H.result("liquid_constants_pinned", ok, msg)
+
+
+static func _test_settle_constants_derived() -> Dictionary:
+	## The settle stage's constants against their derivations (settling
+	## design 2026-11-23, 6.9 and 7.1; plan Task 1), each formed here from
+	## the scales and the fixture rather than read back as a literal.
+	## SHARE_PACE_Q is mercury's viscosity_q (the controller's call C2):
+	## 150_000 ppm, floor(150_000 * 2^20 / 10^6) = floor(157_286.4) =
+	## 157_286, the fixture's viscosity_q[MERCURY]. SINK_Q (C9, ruling R171)
+	## is two cells a tick in POS_ONE quanta a substep, floor(2 * 65_536 /
+	## 12) = floor(10_922.67) = 10_922. Its aim at stage 13b's terminal
+	## figure for mercury in water, 20 * 3033 = 60_660 a tick: the class
+	## densities are density_q >> SETTLE_RHO_SHIFT, mercury 14_155_776 >> 6
+	## = 221_184 and water 1_048_576 >> 6 = 16_384, a contrast of 204_800;
+	## g = 10_922 * 204_800 / 221_184 = 2_236_825_600 / 221_184 =
+	## 10_112.96, floor 10_112; through water, viscosity_q 314_572 (above
+	## SHARE_PACE_Q), g = 10_112 * 157_286 / 314_572 = 1_590_476_032 /
+	## 314_572 = 5056 exactly (157_286 * 2 = 314_572); over
+	## SUBSTEPS_PER_TICK, 5056 * 12 = 60_672 a tick, 12 over the aim.
+	## SIZE_MAX_Q is a quarter of a cell, 2^20 / 4 = 262_144, two spawned
+	## particles (2 * 131_072); SIZE_MIN_Q a 64th, 2^20 / 64 = 16_384; and
+	## QUIET_SPEED_Q a quarter of a cell a tick, 65_536 / 4 = 16_384.
+	## Break: set SINK_Q to a cell a tick (5461; the aim reads 30_336), or
+	## SHARE_PACE_Q to water's viscosity_q (the pace reads 10_112).
+	var p := H.make_props()
+	var rho_hg: int = p.density_q[H.MERCURY] >> LiquidConstants.SETTLE_RHO_SHIFT
+	var rho_water: int = p.density_q[H.WATER] >> LiquidConstants.SETTLE_RHO_SHIFT
+	var visc_water: int = p.viscosity_q[H.WATER]
+	var g_contrast := LiquidConstants.SINK_Q * (rho_hg - rho_water) / rho_hg
+	var g_paced := g_contrast * LiquidConstants.SHARE_PACE_Q / visc_water
+	var per_tick := g_paced * LiquidConstants.SUBSTEPS_PER_TICK
+	var checks: Array[bool] = [
+		LiquidConstants.SHARE_PACE_Q == p.viscosity_q[H.MERCURY],
+		LiquidConstants.SINK_Q == (2 * 65_536) / 12,
+		LiquidConstants.SINK_Q == (2 * FixedMath.POS_ONE) / LiquidConstants.SUBSTEPS_PER_TICK,
+		rho_hg == 221_184 and rho_water == 16_384 and rho_hg - rho_water == 204_800 and visc_water == 314_572,
+		LiquidConstants.SINK_Q * 204_800 / 221_184 == 10_112 and g_contrast == 10_112,
+		10_112 * 157_286 / 314_572 == 5056 and g_paced == 5056,
+		5056 * 12 == 60_672 and per_tick == 60_672,
+		LiquidConstants.SIZE_MAX_Q == FixedMath.FRAC_ONE / 4 and FixedMath.FRAC_ONE / 4 == 2 * LiquidConstants.SPAWN_AMOUNT_Q,
+		LiquidConstants.SIZE_MIN_Q == FixedMath.FRAC_ONE / 64,
+		LiquidConstants.QUIET_SPEED_Q == FixedMath.POS_ONE / 4,
+	]
+	var failed: Array[int] = []
+	for k in range(checks.size()):
+		if not checks[k]:
+			failed.append(k)
+	var ok := failed.is_empty()
+	var msg := ("expected SHARE_PACE_Q the fixture's mercury viscosity_q, SINK_Q floor(2 * 65_536 / 12), the classes "
+		+ "221_184 and 16_384 (contrast 204_800, water's viscosity_q 314_572), g 10_112 then 5056 a substep and "
+		+ "60_672 a tick, SIZE_MAX_Q a quarter cell and two spawns, SIZE_MIN_Q a 64th, QUIET_SPEED_Q a quarter of "
+		+ "POS_ONE; got failed checks %s with SHARE_PACE_Q %d, SINK_Q %d, classes %d and %d, g %d then %d, a tick %d, "
+		+ "SIZE_MAX_Q %d, SIZE_MIN_Q %d, QUIET_SPEED_Q %d") % [
+			str(failed), LiquidConstants.SHARE_PACE_Q, LiquidConstants.SINK_Q, rho_hg, rho_water, g_contrast, g_paced,
+			per_tick, LiquidConstants.SIZE_MAX_Q, LiquidConstants.SIZE_MIN_Q, LiquidConstants.QUIET_SPEED_Q]
+	return H.result("settle_constants_derived", ok, msg)
 
 
 static func _test_range_pressure_bound() -> Dictionary:
