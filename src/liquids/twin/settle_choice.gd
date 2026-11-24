@@ -18,12 +18,16 @@ extends RefCounted
 ##
 ## What the kind applies is named by the builder after its offer was
 ## taken; offer clears those fields, so they are always the standing
-## candidate's own. A move names i, the particle that crosses. The kinds
-## past the moves and the other fields (j, dir, klass, m, giver,
-## receiver, amount) are declared here for the whole stage and are named
-## by the builders of the swaps, the exchanges and the shares (plan Tasks
-## 5 to 8); until those are built nothing offers such a kind and
-## LiqSettle.apply takes none.
+## candidate's own. A move names i, the particle that crosses. A swap
+## names i, its particle of a, and j, its particle of b. An exchange
+## (S8) names i, its single particle, dir, the side i leaves (0: a to b,
+## 1: b to a), klass, the group's class as its index into the pair's
+## classes, and m, the group's count: the first m taking-part particles
+## of that class in the other cell. The kinds past the exchange and the
+## other fields (giver, receiver, amount) are declared here for the
+## whole stage and are named by the builders of the shares and of the
+## exchange with change (plan Tasks 6 to 8); until those are built
+## nothing offers such a kind and LiqSettle.apply takes none.
 ##
 ## valued counts the candidates a pass valued, raised by whoever forms a
 ## candidate's value, whether it then stands or not; offer does not count.
@@ -47,7 +51,9 @@ var kind := NONE
 var dcomp := 0
 var dgrav := 0
 ## What the standing candidate's kind applies (the header): i is a
-## move's particle.
+## move's particle, a swap's particle of a and an exchange's single
+## particle; j a swap's particle of b; dir, klass and m an exchange's
+## direction, group class and group count.
 var i := -1
 var j := -1
 var dir := 0

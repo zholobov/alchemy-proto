@@ -1,11 +1,11 @@
 class_name LiqSettleWhole
 extends RefCounted
 ## The whole-particle candidates of the settle stage, stage 14b (settling
-## design 2026-11-23, 6.5's S7 and 6.10's S16; plan Task 4): static and
-## without state. Each builder values its candidates on the pair as it
-## stands (LiqSettlePair's fills, class sums and weights) by
-## LiqSettlePotential and offers them to the pass's choice in S7's order;
-## it applies nothing.
+## design 2026-11-23, 6.5's S7 and S8 and 6.10's S16; plan Tasks 4 and
+## 5): static and without state. Each builder values its candidates on
+## the pair as it stands (LiqSettlePair's fills, class sums and weights)
+## by LiqSettlePotential and offers them to the pass's choice in S7's
+## order; it applies nothing.
 ##
 ## moves is S7's candidates 1 and 2: each taking-part particle of a, in
 ## a's order (ascending index, S3), crosses to b with its whole amount,
@@ -16,7 +16,8 @@ extends RefCounted
 ##   dgrav = td(k, t) = LiqSettlePotential.transfer              (N5)
 ## Each compression change is under 2^60 (N2: |e' - e| is at most the
 ## particle, e' + e + w under 2^40) and their sum is asserted under 2^62
-## where it is formed; td is asserted under 2^62 by transfer.
+## where it is formed (_compression); td is asserted under 2^62 by
+## transfer.
 ##
 ## What S16 then gives, with no rule written for it: the move down of a
 ## particle of m over a cell at F_b has dcomp = 0 exactly when F_b + m <=
@@ -27,34 +28,95 @@ extends RefCounted
 ## rho * m * (F_b - F_a + m): a particle crosses from the fuller cell
 ## when m < F_a - F_b, and a change of 0 is not a descent.
 ##
+## swaps is S7's candidate 3: a taking-part particle i of a for a
+## taking-part particle j of b, of different classes, i in a's order and
+## for each i, j in b's order. (A swap inside one class is a transfer of
+## the difference, which the share finds exactly: it is no candidate
+## here, whatever the two particles' keys.) With a_i and a_j their
+## amounts, the swap is two transfers, a_i of i's class a to b and then
+## a_j of j's class b to a:
+##   dcomp = the compression change of the net, t = a_i - a_j      (N2)
+##   dgrav = td(k_i, a_i) and then td(k_j, -a_j) on the class sums
+##           as the first left them = transfer_pair               (N5)
+## The net is under a particle, so N2 holds as for a move; each td is
+## under 2^62 and their sum under 2^63, which is compared and never
+## summed further.
+##
+## exchanges is S7's candidate 4, S8's exchange of one for many: only in
+## a pair of more than one class, never in a loud pair, and never in a
+## pass the guard of N5 closed (the stage asks for none then: a try is
+## a gravity candidate and its group's transfer is what N5 bounds). For
+## the direction a to b and then b to a: for each taking-part particle
+## i of the source cell in its order, of class k_i and amount a_i, and
+## for each other class kc of the pair in class order, densest first:
+## the walk of the taking-part particles of class kc in the other cell,
+## in its order, sums their amounts to the first count m whose sum
+## reaches a_i. The tries, in this order:
+##   - the first m - 1 of them, when the sum at m passes a_i and m > 1;
+##   - the first m;
+##   - all of them, when every one falls short (the walk then ends at
+##     the cell's last such particle, and that count is m).
+## In a try particle i crosses one way and the group the other; with g
+## the group's sum and the signs reversed for b to a:
+##   dcomp = the compression change of the net, t = a_i - g        (N2)
+##   dgrav = td(k_i, a_i) and then td(kc, -g) = transfer_pair      (N5)
+## The sum before the walk's last particle is short of a_i (asserted),
+## so g is under a_i and one particle more: the net is under a particle
+## either way (asserted: N2's premise) and the group's transfer is at
+## most twice the pair's largest amount, which is the transfer N5's
+## guard was formed for. A try is valued as any candidate: it may lower
+## compression, and one that raises it does not stand. A one-for-one
+## try is a swap's two transfers and ties with it; the swap comes
+## first. Why exchanges: paint lays particles of a quarter of a cell and
+## the spigot twenty-fourths, and a one-for-one swap of unequal
+## particles puts one cell over a cell, which compression refuses
+## (spike 1, 4.5).
+##
 ## The gates, read on the pair and on the pass:
 ##   - a particle that does not take part is no candidate (S4: in flight,
-##     or gas beside anything but gas); it is not valued;
-##   - in a loud pair (S5; a pair of gas alone is one, C11) a move is a
-##     candidate only when dcomp < 0;
+##     or gas beside anything but gas): it is no particle of a move or a
+##     swap, no single particle of an exchange and no particle of a
+##     group; it is not valued;
+##   - in a loud pair (S5; a pair of gas alone is one, C11) a move or a
+##     swap is a candidate only when dcomp < 0, and there is no exchange;
 ##   - gravity false is a pass the guard of N5 closed: no gravity change
-##     is formed, dgrav reads 0 and, as in a loud pair, a move is a
-##     candidate only when dcomp < 0, so the least dcomp is taken and a
-##     tie stays with the first. (With dgrav 0 a move of dcomp 0 or more
-##     could not stand under (0, 0) in any case: the gate states N5's
-##     law and changes no choice.)
+##     is formed, dgrav reads 0 and, as in a loud pair, a move or a swap
+##     is a candidate only when dcomp < 0, so the least dcomp is taken
+##     and a tie stays with the first. (With dgrav 0 a candidate of
+##     dcomp 0 or more could not stand under (0, 0) in any case: the
+##     gate states N5's law and changes no choice.)
 ##
 ## Deduplication (the plan's decision 2; design 9.1's equivalent form). A
-## later particle of the same side whose class and amount equal an
-## earlier taking-part one's is the same transfer under the same gates:
-## it has the same value and would lose the tie to the first, so it is
-## not valued. plain values every one; the two walks take the same
-## candidate. Two particles of different classes are never one figure,
-## whatever their values.
+## later particle whose class and amount equal an earlier taking-part
+## one's of the same builder, side and direction is the same transfer
+## under the same gates: every candidate it makes has the value of the
+## earlier one's and would lose the tie to it, so it is not valued. For
+## the moves that is each side's particle; for the swaps the particle of
+## a and, for each of them, the particle of b; for the exchanges the
+## single particle of each direction (the group's walk depends on its
+## class and amount alone). One exception (upper_alone): in a vertical
+## pair of more than one class the particle of the upper cell in a swap
+## (the particle of a) or in an exchange (the single particle a to b)
+## is valued on its own, since the pace of S18 holds each such particle
+## its own credit, so two equal ones are not one candidate there (the
+## plan's Task 9 builds the pace; a move is never paced). plain values
+## every one; the two walks take the same candidate. Two particles of
+## different classes are never one figure, whatever their values.
 ##
-## Every candidate offered meets the premises LiqSettlePair.cross
-## asserts: the particle is live (members lists the live alone), takes
-## part (read before it is valued) and stands on the side it crosses
-## from; its mirror is in the pair's other cell (S9, asserted there).
+## Every candidate offered meets the premises the pair's appliers
+## assert. A move's particle is live (members lists the live alone),
+## takes part (read before it is valued) and stands on the side it
+## crosses from; its mirror is in the pair's other cell (S9, asserted by
+## LiqSettlePair.cross). A swap's two particles are live, take part and
+## stand one in a and one in b (LiqSettlePair.swap asserts all three).
+## An exchange's single particle and each particle of its group are
+## live, take part and stand in opposite cells; the stage applies it as
+## crossings, the group read by group on the pair as it stands before
+## any of them, which is the pair the try was valued on.
 
 const FRAC_ONE := FixedMath.FRAC_ONE
-## The radix of a move's deduplication figure, class * AMOUNT_RADIX +
-## amount: an amount is 1 to FRAC_ONE (R75).
+## The radix of a deduplication figure, class * AMOUNT_RADIX + amount: an
+## amount is 1 to FRAC_ONE (R75).
 const AMOUNT_RADIX := FRAC_ONE + 1
 
 
@@ -66,6 +128,91 @@ static func moves(pair: LiqSettlePair, best: LiqSettleChoice, gravity: bool, pla
 	## deduplication.
 	_moves_from(pair, best, 0, gravity, plain)
 	_moves_from(pair, best, 1, gravity, plain)
+
+
+static func swaps(pair: LiqSettlePair, best: LiqSettleChoice, gravity: bool, plain: bool) -> void:
+	## S7's candidate 3, offered to best in order: each taking-part
+	## particle i of a, in a's order, for each taking-part particle j of b
+	## of another class, in b's order, valued as the net transfer's
+	## compression change and the two transfers' gravity change (the
+	## header). gravity and plain as for moves. A swap offered names i, in
+	## a, and j, in b, both live and taking part: LiqSettlePair.swap's
+	## premises.
+	var relief_only := pair.loud or not gravity
+	var alone := upper_alone(pair)
+	var lower := pair.members(1)
+	var seen_a := {}
+	for i in pair.members(0):
+		if not pair.takes_part(i):
+			continue
+		var k_i := pair.class_at(i)
+		var a_i := pair.amount_of(i)
+		var figure_i := _figure(k_i, a_i)
+		if not plain and not alone:
+			if seen_a.has(figure_i):
+				continue
+			seen_a[figure_i] = true
+		var seen_b := {}
+		for j in lower:
+			if not pair.takes_part(j):
+				continue
+			var k_j := pair.class_at(j)
+			if k_j == k_i:
+				continue
+			var a_j := pair.amount_of(j)
+			var figure_j := _figure(k_j, a_j)
+			if not plain:
+				if seen_b.has(figure_j):
+					continue
+				seen_b[figure_j] = true
+			best.valued += 1
+			var dcomp := _compression(pair, a_i - a_j)
+			if relief_only and dcomp >= 0:
+				continue
+			var dgrav := 0
+			if gravity:
+				dgrav = LiqSettlePotential.transfer_pair(pair.rho, pair.sums_a, pair.sums_b, k_i, a_i, k_j, -a_j, pair.hh_a)
+			if best.offer(LiqSettleChoice.SWAP, dcomp, dgrav):
+				best.i = i
+				best.j = j
+
+
+static func exchanges(pair: LiqSettlePair, best: LiqSettleChoice, plain: bool) -> void:
+	## S7's candidate 4, S8's exchanges, offered to best in order: the
+	## direction a to b and then b to a, and in a direction each
+	## taking-part particle of the source cell in its order, each other
+	## class in class order and that class's tries (the header). None in a
+	## pair of one class and none in a loud pair. The pass's guard of N5
+	## must be open: the caller asks for no exchange in a closed pass (a
+	## try forms gravity, and LiqSettlePotential asserts its bound). plain
+	## as for moves.
+	if pair.loud or pair.rho.size() < 2:
+		return
+	_exchanges_from(pair, best, 0, plain)
+	_exchanges_from(pair, best, 1, plain)
+
+
+static func group(pair: LiqSettlePair, side: int, kc: int, m: int) -> PackedInt32Array:
+	## The group of an exchange: the first m taking-part particles of
+	## class kc in the cell of `side` (0: a, 1: b), in the cell's order, on
+	## the pair as it stands. The cell holds that many (asserted): a try
+	## names the count its walk reached on this pair.
+	var found := PackedInt32Array()
+	for j in pair.members(side):
+		if found.size() == m:
+			break
+		if pair.takes_part(j) and pair.class_at(j) == kc:
+			found.append(j)
+	assert(found.size() == m, "LiqSettleWhole.group: the cell holds fewer taking-part particles of the class than the exchange's count")
+	return found
+
+
+static func upper_alone(pair: LiqSettlePair) -> bool:
+	## Whether the particle of the upper cell in a swap or an exchange is
+	## valued on its own, outside the deduplication (the plan's decision
+	## 2): in a vertical pair of more than one class, where the pace of
+	## S18 holds each such particle its own credit.
+	return not pair.horizontal and pair.rho.size() > 1
 
 
 static func _moves_from(pair: LiqSettlePair, best: LiqSettleChoice, side: int, gravity: bool, plain: bool) -> void:
@@ -81,17 +228,14 @@ static func _moves_from(pair: LiqSettlePair, best: LiqSettleChoice, side: int, g
 			continue
 		var k := pair.class_at(i)
 		var amount := pair.amount_of(i)
-		assert(amount > 0 and LiquidState.amount_in_range(amount), "LiqSettleWhole.moves: a live amount is not 1 to FRAC_ONE (R75)")
+		var figure := _figure(k, amount)
 		if not plain:
-			var figure := k * AMOUNT_RADIX + amount
 			if seen.has(figure):
 				continue
 			seen[figure] = true
 		var t := amount if side == 0 else -amount
 		best.valued += 1
-		var dcomp := (LiqSettlePotential.comp_change(pair.fill_a, pair.fill_a - t, pair.w_a)
-			+ LiqSettlePotential.comp_change(pair.fill_b, pair.fill_b + t, pair.w_b))
-		assert(LiqSettlePotential.fits_62(dcomp), "LiqSettleWhole.moves: dcomp is not under 2^62 (N2)")
+		var dcomp := _compression(pair, t)
 		if relief_only and dcomp >= 0:
 			continue
 		var dgrav := 0
@@ -99,3 +243,88 @@ static func _moves_from(pair: LiqSettlePair, best: LiqSettleChoice, side: int, g
 			dgrav = LiqSettlePotential.transfer(pair.rho, pair.sums_a, pair.sums_b, k, t, pair.hh_a)
 		if best.offer(kind, dcomp, dgrav):
 			best.i = i
+
+
+static func _exchanges_from(pair: LiqSettlePair, best: LiqSettleChoice, side: int, plain: bool) -> void:
+	## The exchanges whose single particle leaves the cell of `side` (0: a
+	## to b, 1: b to a) and whose group leaves the other: for each
+	## taking-part particle of the cell in its order and each other class
+	## in class order, the walk of that class in the other cell and its
+	## tries (the header). The pair is quiet and holds more than one
+	## class (exchanges). In a vertical pair the particle of a is valued
+	## on its own (upper_alone); every other single particle is
+	## deduplicated by its class and amount.
+	var alone := side == 0 and upper_alone(pair)
+	var across := pair.members(1 - side)
+	var seen := {}
+	for i in pair.members(side):
+		if not pair.takes_part(i):
+			continue
+		var k := pair.class_at(i)
+		var amount := pair.amount_of(i)
+		var figure := _figure(k, amount)
+		if not plain and not alone:
+			if seen.has(figure):
+				continue
+			seen[figure] = true
+		for kc in range(pair.rho.size()):
+			if kc == k:
+				continue
+			var reached := 0
+			var before := 0
+			var m := 0
+			for j in across:
+				if not pair.takes_part(j) or pair.class_at(j) != kc:
+					continue
+				before = reached
+				reached += pair.amount_of(j)
+				m += 1
+				if reached >= amount:
+					break
+			if m == 0:
+				continue
+			assert(before < amount, "LiqSettleWhole.exchanges: the walk went past the first count that reaches the particle's amount (N5: a group is under two particles)")
+			if reached > amount and m > 1:
+				_try(pair, best, side, i, kc, m - 1, before)
+			_try(pair, best, side, i, kc, m, reached)
+
+
+static func _try(pair: LiqSettlePair, best: LiqSettleChoice, side: int, i: int, kc: int, m: int, sum_group: int) -> void:
+	## One try of an exchange, valued and offered to best: particle i
+	## crosses out of the cell of `side` and the first m taking-part
+	## particles of class kc of the other cell, sum_group together, cross
+	## into it. An exchange offered names i, the side it leaves (dir), kc
+	## and m: the stage applies it as crossings (the header).
+	var way := 1 if side == 0 else -1
+	var amount := pair.amount_of(i)
+	var net := way * (amount - sum_group)
+	assert(LiqSettlePotential.net_fits(net), "LiqSettleWhole.exchanges: a try's net transfer is more than a particle (N2)")
+	best.valued += 1
+	var dcomp := _compression(pair, net)
+	var dgrav := LiqSettlePotential.transfer_pair(pair.rho, pair.sums_a, pair.sums_b, pair.class_at(i), way * amount, kc, -way * sum_group, pair.hh_a)
+	if best.offer(LiqSettleChoice.EXCHANGE, dcomp, dgrav):
+		best.i = i
+		best.dir = side
+		best.klass = kc
+		best.m = m
+
+
+static func _figure(k: int, amount: int) -> int:
+	## The deduplication figure of a particle of class index k and the
+	## given live amount, class * AMOUNT_RADIX + amount: one figure for one
+	## class and amount, the amount asserted in its range (R75) so that no
+	## two can share one.
+	assert(amount > 0 and LiquidState.amount_in_range(amount), "LiqSettleWhole: a live amount is not 1 to FRAC_ONE (R75)")
+	return k * AMOUNT_RADIX + amount
+
+
+static func _compression(pair: LiqSettlePair, t: int) -> int:
+	## The change of the pair's compression term when a net t passes from
+	## a to b (negative: b to a), on the fills and the weights as they
+	## stand: the two cells' changes, each under 2^60 (N2: comp_change
+	## asserts its factors, the net at most a particle), their sum
+	## asserted under 2^62.
+	var dcomp := (LiqSettlePotential.comp_change(pair.fill_a, pair.fill_a - t, pair.w_a)
+		+ LiqSettlePotential.comp_change(pair.fill_b, pair.fill_b + t, pair.w_b))
+	assert(LiqSettlePotential.fits_62(dcomp), "LiqSettleWhole: dcomp is not under 2^62 (N2)")
+	return dcomp

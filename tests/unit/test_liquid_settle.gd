@@ -26,6 +26,37 @@ extends RefCounted
 ## Through the suite m is an eighth of a cell, 131_072 = 2^17, so m * m =
 ## 2^34 = 17_179_869_184; water's class is 16_384 = 2^14, so rho_w * m *
 ## m = 2^48 = 281_474_976_710_656; mercury's is 221_184 and steam's 9.
+##
+## The swaps and the exchanges (6.5's S7, candidates 3 and 4, and S8;
+## plan Task 5) are held the same way: the value of the best swap and of
+## the best exchange is read from LiqSettleWhole.swaps and exchanges on
+## the pair as it stands (_swaps, _exchanges, with the candidates each
+## valued, deduplicated and under PLAIN), and a run of the pair is held
+## to the cells, the fills and the swaps and exchanges taken, on scenes
+## where no later pass has a candidate. In a vertical scene every
+## particle of the upper cell is laid with its sink credit, word 14, at
+## POS_ONE (_stand): nothing reads the word yet, and under the pace of
+## S18 (plan Task 9) the passage is then due at once.
+##
+## The figure most of the vertical scenes lean on. Cell a, the upper
+## one, holds t of mercury under u of water, cell b holds W of water
+## alone, and a candidate carries the t of mercury down and g of water
+## up (a swap: g one particle; an exchange: g a group). With F =
+## FRAC_ONE, a's height, twice the potential is, before, rho_m * t * (2
+## * F + t) + rho_w * u * (2 * F + 2 * t + u) in a and rho_w * W * W in
+## b, and after, rho_w * (u + g) * (2 * F + u + g) in a and rho_m * t *
+## t + rho_w * (W - g) * (2 * t + W - g) in b. The mercury's terms
+## differ by -2 * F * rho_m * t. The water's differ by rho_w times 2 * F
+## * g + (u + g)^2 - u^2 - 2 * t * u + 2 * t * (W - g) + (W - g)^2 - W^2
+## = 2 * F * g + 2 * (u * g + g * g - t * u + t * W - t * g - W * g) = 2
+## * F * g + 2 * (g - t) * (u + g - W). So
+##   dgrav = -2 * F * (rho_m * t - rho_w * g)
+##           + 2 * rho_w * (g - t) * (u + g - W)             (the figure)
+## whose first term is the mercury a cell down and the water a cell up,
+## and whose second is 0 when equal amounts cross (g = t) or when a's
+## water after is b's water before (u + g = W). The law forms the same
+## number by its changes (LiqSettlePotential.transfer_pair), which is
+## what each equality below holds it to.
 
 const H := preload("res://tests/unit/cell_test_helpers.gd")
 const L := preload("res://tests/unit/liquid_test_helpers.gd")
@@ -39,6 +70,7 @@ const POS_ONE := FixedMath.POS_ONE
 const EIGHTH := LiquidConstants.SPAWN_AMOUNT_Q
 const LIQUID := LiquidConstants.KIND_LIQUID
 const GAS := LiquidConstants.KIND_GAS
+const SEDIMENT := LiquidConstants.KIND_SEDIMENT
 const AIR := LiquidConstants.TYPE_AIR
 const FLUID := LiquidConstants.TYPE_FLUID
 const W_POS_X := LiquidConstants.W_POS_X
@@ -53,9 +85,14 @@ const W_SOLUTE_B := LiquidConstants.W_SOLUTE_B
 const W_SOLUTE_AMT_B := LiquidConstants.W_SOLUTE_AMT_B
 const W_CARRY_X := LiquidConstants.W_CARRY_X
 const W_CARRY_Y := LiquidConstants.W_CARRY_Y
+const W_SINK_CREDIT := LiquidConstants.W_SINK_CREDIT
 const NONE := LiqSettleChoice.NONE
 const MOVE_AB := LiqSettleChoice.MOVE_AB
 const MOVE_BA := LiqSettleChoice.MOVE_BA
+const SWAP := LiqSettleChoice.SWAP
+const EXCHANGE := LiqSettleChoice.EXCHANGE
+## S5's quiet speed, 16_384: a pair with a particle at it is loud.
+const QUIET := LiquidConstants.QUIET_SPEED_Q
 ## The six motion words a crossing may touch, in the order the tests
 ## print them.
 const MOVED: Array[int] = [W_POS_X, W_POS_Y, W_VEL_X, W_VEL_Y, W_CARRY_X, W_CARRY_Y]
@@ -86,6 +123,22 @@ static func run_tests() -> Array:
 		_test_open_grid_edges(),
 		_test_stage_writes_particles_only(),
 		_test_reversed_walk_equal(),
+		_test_swap_first_of_a_sinking_tracer(),
+		_test_swap_not_within_a_class(),
+		_test_swap_levels_an_interface(),
+		_test_swap_loud_pair_takes_only_relief(),
+		_test_swap_closed_pass_reads_no_gravity(),
+		_test_exchange_one_for_two(),
+		_test_exchange_three_tries(),
+		_test_exchange_three_classes_order(),
+		_test_exchange_from_below(),
+		_test_exchange_not_in_loud_pair(),
+		_test_exchange_not_in_closed_pass(),
+		_test_exchange_needs_two_classes(),
+		_test_exchange_out_particles_absent(),
+		_test_exchange_group_passes_over_out_particles(),
+		_test_swap_exchange_ties_to_the_first(),
+		_test_swap_exchange_valuations(),
 		_test_books(),
 		_test_asserting_lines(),
 	]
@@ -177,6 +230,99 @@ static func _run(s: LiquidState, horizontal: bool, flags: int = 0) -> Array:
 	var tally := LiqSettleTally.new()
 	LiqSettle.run_pair(s, _a(s), _b(s, horizontal), horizontal, flags, tally)
 	return [_cells(s), tally.taken[MOVE_AB], tally.taken[MOVE_BA], tally.pairs_capped, tally.passes_closed]
+
+
+static func _stand(horizontal: bool, rows_a: Array, rows_b: Array, words: Array = []) -> LiquidState:
+	## The fixture laid from rows of [substance, kind, amounts], a's rows
+	## and then b's, the particle indices in the order laid; then each of
+	## words, [particle, word, value], stored. In a vertical fixture every
+	## particle of the upper cell a has its sink credit, word 14, at
+	## POS_ONE (the plan's Task 5: nothing reads it yet, and under the
+	## pace of S18 a passage is then due at once). The fields are formed
+	## and the changed flags cleared.
+	var s := L.settle_pair(horizontal)
+	var sides: Array = [rows_a, rows_b]
+	for side in range(2):
+		var cell := _a(s) if side == 0 else _b(s, horizontal)
+		var rows: Array = sides[side]
+		for row: Array in rows:
+			var sub: int = row[0]
+			var kind: int = row[1]
+			var amounts: Array[int] = []
+			amounts.assign(row[2])
+			L.lay(s, cell, sub, kind, amounts)
+	for row: Array in words:
+		var i: int = row[0]
+		var word: int = row[1]
+		var value: int = row[2]
+		s.set_particle(i, word, value)
+	if not horizontal:
+		for i in range(s.live):
+			if s.cell_of_particle(i) == _a(s):
+				s.set_particle(i, W_SINK_CREDIT, POS_ONE)
+	_form(s)
+	return s
+
+
+static func _swaps(s: LiquidState, horizontal: bool, plain: bool = false) -> Array:
+	## The best of S7's third candidates, the swaps, over the fixture's
+	## pair as the state stands, valued with the guard as the stage reads
+	## it: [kind, i, j, dcomp, dgrav, the candidates valued].
+	var pair := _pair(s, horizontal)
+	var best := LiqSettleChoice.new()
+	LiqSettleWhole.swaps(pair, best, LiqSettle.gravity_open(pair), plain)
+	return [best.kind, best.i, best.j, best.dcomp, best.dgrav, best.valued]
+
+
+static func _exchanges(s: LiquidState, horizontal: bool, plain: bool = false) -> Array:
+	## The best of S8's exchanges over the fixture's pair as the state
+	## stands: [kind, i, dir, klass, m, dcomp, dgrav, the tries valued].
+	## As the stage does, no exchange is asked of a pass the guard of N5
+	## closed.
+	var pair := _pair(s, horizontal)
+	var best := LiqSettleChoice.new()
+	if LiqSettle.gravity_open(pair):
+		LiqSettleWhole.exchanges(pair, best, plain)
+	return [best.kind, best.i, best.dir, best.klass, best.m, best.dcomp, best.dgrav, best.valued]
+
+
+static func _built(s: LiquidState, horizontal: bool) -> Array:
+	## The three builders of the whole candidates over the fixture's pair
+	## as the state stands: [the best move (_moves), the best swap
+	## (_swaps), the best exchange (_exchanges), [the swaps valued under
+	## PLAIN, the tries valued under PLAIN, whether each builder's best is
+	## the same candidate at the same value under PLAIN]].
+	var moves := _moves(s, horizontal)
+	var swaps := _swaps(s, horizontal)
+	var exchanges := _exchanges(s, horizontal)
+	var plain_moves := _moves(s, horizontal, true)
+	var plain_swaps := _swaps(s, horizontal, true)
+	var plain_exchanges := _exchanges(s, horizontal, true)
+	var same := (plain_moves.slice(0, 4) == moves.slice(0, 4) and plain_swaps.slice(0, 5) == swaps.slice(0, 5)
+		and plain_exchanges.slice(0, 7) == exchanges.slice(0, 7))
+	return [moves, swaps, exchanges, [plain_swaps[5], plain_exchanges[7], same]]
+
+
+static func _fills(s: LiquidState, horizontal: bool) -> Array:
+	## The sum of the particles' amounts in the fixture's cell a and in
+	## its cell b, as the state stands.
+	var fills: Array = [0, 0]
+	for i in range(s.live):
+		var cell := s.cell_of_particle(i)
+		if cell == _a(s):
+			fills[0] += s.particle(i, W_AMOUNT)
+		elif cell == _b(s, horizontal):
+			fills[1] += s.particle(i, W_AMOUNT)
+	return fills
+
+
+static func _ran(s: LiquidState, horizontal: bool, flags: int = 0) -> Array:
+	## Runs the fixture's pair once with a tally and returns [the cells of
+	## the particles, the moves taken (both ways), the swaps taken, the
+	## exchanges taken, the two fills after].
+	var tally := LiqSettleTally.new()
+	LiqSettle.run_pair(s, _a(s), _b(s, horizontal), horizontal, flags, tally)
+	return [_cells(s), tally.taken[MOVE_AB] + tally.taken[MOVE_BA], tally.taken[SWAP], tally.taken[EXCHANGE], _fills(s, horizontal)]
 
 
 static func _tally_row(t: LiqSettleTally) -> Array:
@@ -805,8 +951,10 @@ static func _test_pass_cap() -> Dictionary:
 	## once: pairs_capped is the pairs that took a candidate in every one
 	## of their 32 passes. The cap ends the pair and not the descent: a
 	## second run of the pair takes the other eight and is not capped.
-	## The valuations (risk 12's count, the moves', the only candidates of
-	## this pair): deduplicated, the first pass values one move (forty
+	## The valuations (risk 12's count, the moves': the swaps and the
+	## exchanges value nothing in a pair of one class, as
+	## swap_not_within_a_class and exchange_needs_two_classes hold):
+	## deduplicated, the first pass values one move (forty
 	## equal particles in a, none in b) and each of the 31 after it two
 	## (one a to b, one b to a), 1 + 62 = 63 in the first run, and 8 * 2 +
 	## 1 = 17 in the second, so the most in a pair is 63; under PLAIN every
@@ -1290,6 +1438,1005 @@ static func _test_reversed_walk_equal() -> Dictionary:
 	return H.result("settle_reversed_walk_equal", ok, msg)
 
 
+static func _tracer_rows() -> Array:
+	## Design 6.10's pair of the first swap of a sinking tracer, as rows
+	## of _stand: a holds a mercury eighth (index 0) and seven water
+	## eighths (1 to 7), b eight water eighths (8 to 15).
+	return [[[H.MERCURY, LIQUID, [EIGHTH]], [H.WATER, LIQUID, _eighths(7)]], [[H.WATER, LIQUID, _eighths(8)]]]
+
+
+static func _test_swap_first_of_a_sinking_tracer() -> Dictionary:
+	## S7's third candidate (design 6.5) on design 6.10's pair, "the first
+	## swap of a sinking tracer": a vertical pair, a holding mercury 131_072
+	## q (index 0) and water 917_504 q (seven eighths, 1 to 7) over b's
+	## water 1_048_576 q (eight eighths, 8 to 15); rho = [221_184, 16_384].
+	## Both cells are exactly full, so each move puts a cell an eighth over
+	## a cell, dcomp = m * m = 17_179_869_184, and is refused: the
+	## mercury's and a water eighth's down, a water eighth's up, three
+	## valued, none standing. The swap of the mercury for b's first eighth
+	## leaves both fills, dcomp = 0, and by the header's figure with t = g
+	## = m its dgrav is -2 * F * m * (rho_m - rho_w) = -2 * 1_048_576 *
+	## 131_072 * 204_800 = -56_294_995_342_131_200, the design's figure
+	## (its four changes: -68_539_156_829_044_736 and 8_303_511_812_964_352
+	## for the mercury, 8_725_724_278_030_336 and -4_785_074_604_081_152
+	## for the water on the sums so left). The swaps valued: in a vertical
+	## pair of more than one class each particle of the upper cell is
+	## valued on its own (the plan's decision 2: S18's pace will hold each
+	## its own credit), and for each the equal particles of b are one
+	## valuation: the mercury against b's eight equal eighths is one; a's
+	## seven waters meet no other class in b; so 1, and 8 under PLAIN. The
+	## one-for-one exchange is the same two transfers and ties: a to b,
+	## the mercury for the first eighth (m = 1), and b to a, an eighth for
+	## the mercury, two tries deduplicated (a's waters find no mercury in
+	## b), 1 + 8 = 9 under PLAIN; the first stands among the exchanges, and
+	## in the pass the swap, which S7 orders before them. So the stage
+	## takes one swap and nothing else: the mercury in b, b's first eighth
+	## in a, both fills FRAC_ONE; after it every candidate raises the
+	## mercury or puts a cell over, and the pair ends. The pass's own
+	## count is the three builders' together, the walk's flag reaching
+	## each: 3 + 1 + 2 = 6 valuations, and under PLAIN (8 + 8 moves) + 8 +
+	## 9 = 33. A swap exchanges the two particles' places, both words, and
+	## seats both (S9): the mercury, laid at (81_920, 73_728) moving at
+	## (100, 200) with carries (3, 4), stands where the eighth stood,
+	## (81_920, 139_264), its y velocity and y carry zeroed and those of x
+	## kept, and the eighth where the mercury stood (a mirror would land
+	## them at y = 188_415 and 122_879). The PLAIN walk leaves the same.
+	## Break: value a swap on its net transfer alone (dgrav 0), value the
+	## second transfer on the sums of the pair's start
+	## (-55_169_095_435_288_576), offer the exchanges before the swaps,
+	## apply a swap as two mirrored crossings, deduplicate the upper
+	## cell's particles of a vertical pair, or hand a builder the walk's
+	## flag turned.
+	var rows := _tracer_rows()
+	var rows_a: Array = rows[0]
+	var rows_b: Array = rows[1]
+	var motion: Array = [
+		[0, W_VEL_X, 100], [0, W_VEL_Y, 200], [0, W_CARRY_X, 3], [0, W_CARRY_Y, 4], [8, W_VEL_X, 100], [8, W_VEL_Y, 200], [8, W_CARRY_X, 3],
+		[8, W_CARRY_Y, 4],
+	]
+	var s := _stand(false, rows_a, rows_b, motion)
+	var credits: Array = [s.particle(0, W_SINK_CREDIT), s.particle(7, W_SINK_CREDIT), s.particle(8, W_SINK_CREDIT)]
+	var built := _built(s, false)
+	var passes: Array = [LiqSettle.choose(_pair(s, false), false).valued, LiqSettle.choose(_pair(s, false), true).valued]
+	var ran := _ran(s, false)
+	var places: Array = [_words(s, 0, MOVED), _words(s, 8, MOVED)]
+	var plain := _ran(_stand(false, rows_a, rows_b, motion), false, LiqSettle.PLAIN)
+	var built_expected: Array = [
+		[NONE, -1, 0, 0, 3], [SWAP, 0, 8, 0, -56_294_995_342_131_200, 1], [EXCHANGE, 0, 0, 1, 1, 0, -56_294_995_342_131_200, 2], [8, 9, true],
+	]
+	var ran_expected: Array = [[7, 4, 4, 4, 4, 4, 4, 4, 4, 7, 7, 7, 7, 7, 7, 7], 0, 1, 0, [FRAC_ONE, FRAC_ONE]]
+	var places_expected: Array = [[81_920, 139_264, 100, 0, 3, 0], [81_920, 73_728, 100, 0, 3, 0]]
+	var credits_expected: Array = [POS_ONE, POS_ONE, 0]
+	var passes_expected: Array = [6, 33]
+	var ok := (credits == credits_expected and built == built_expected and passes == passes_expected and ran == ran_expected
+		and places == places_expected and plain == ran_expected)
+	var msg := "expected the credits laid on particles 0, 7 and 8 %s, [the best move [kind, i, dcomp, dgrav, valued], the best swap [kind, i, j, dcomp, dgrav, valued], the best exchange [kind, i, dir, klass, m, dcomp, dgrav, valued], [swaps valued under PLAIN, tries valued under PLAIN, the same bests]] %s, the first pass's valuations deduplicated and PLAIN %s, the run [cells, moves, swaps, exchanges, fills] %s, deduplicated and PLAIN, and the (pos, vel, carry) of the mercury and of the eighth it was swapped for %s; got %s, %s, %s, %s and PLAIN %s, %s" % [
+		str(credits_expected), str(built_expected), str(passes_expected), str(ran_expected), str(places_expected), str(credits), str(built),
+		str(passes), str(ran), str(plain), str(places)]
+	return H.result("swap_first_of_a_sinking_tracer", ok, msg)
+
+
+static func _one_class_rows() -> Array:
+	## Rows of _stand for a horizontal pair of water alone in which a swap
+	## or an exchange within the class would descend were it valued: two
+	## particles of 300_000 q in a (indices 0, 1) beside 200_000 q (2) and
+	## 150_000 q (3) in b.
+	return [[[H.WATER, LIQUID, [300_000, 300_000]]], [[H.WATER, LIQUID, [200_000, 150_000]]]]
+
+
+static func _test_swap_not_within_a_class() -> Dictionary:
+	## S7 (design 6.5): a swap is between particles of different classes;
+	## a swap inside one class is a transfer of the difference, which the
+	## share finds exactly. A horizontal pair of water alone on a floor, a
+	## holding two particles of 300_000 q (F_a = 600_000) beside b's 200_000
+	## and 150_000 q (F_b = 350_000). No whole move descends: a particle of
+	## m crossing a to b changes grav2 by 2 * rho * m * (F_b - F_a + m) =
+	## 2 * rho * 300_000 * 50_000 > 0, and b to a by 2 * rho * m * (F_a -
+	## F_b + m) > 0; three moves valued (a's two are one figure). Were the
+	## swap of a's 300_000 for b's 200_000 valued, it is the transfer of
+	## 100_000 q a to b, worth 2 * 16_384 * 100_000 * (350_000 - 600_000 +
+	## 100_000) = -491_520_000_000_000, a descent, and it would be taken
+	## (and the swap for b's 150_000 the same figure, 150_000 * -100_000).
+	## The builder values no swap in the pair, deduplicated or PLAIN, and
+	## the stage takes none. The class decides and not the key: with b's
+	## two particles carrying a solute (ash, 1000 q) the pair holds two
+	## keys of one class, and still no swap is valued (the plan's Review
+	## Focus: two keys of one class never swap). Break: swap any two
+	## particles of unequal amounts, or tell particles apart by their key
+	## or their substance in place of their class.
+	var rows := _one_class_rows()
+	var rows_a: Array = rows[0]
+	var rows_b: Array = rows[1]
+	var s := _stand(true, rows_a, rows_b)
+	var pair := _pair(s, true)
+	var worth := LiqSettlePotential.transfer(pair.rho, pair.sums_a, pair.sums_b, 0, 100_000, pair.hh_a)
+	var built := _built(s, true)
+	var ran := _ran(s, true)
+	var solute: Array = [[2, W_SOLUTE_A, H.ASH], [2, W_SOLUTE_AMT_A, 1000], [3, W_SOLUTE_A, H.ASH], [3, W_SOLUTE_AMT_A, 1000]]
+	var keyed := _stand(true, rows_a, rows_b, solute)
+	var keyed_pair := _pair(keyed, true)
+	var keys: Array = [keyed_pair.key_of(0) != keyed_pair.key_of(2), keyed_pair.rho.size()]
+	var keyed_swaps: Array = [_swaps(keyed, true), _swaps(keyed, true, true)]
+	var keyed_ran := _ran(keyed, true)
+	var got: Array = [
+		Array(pair.rho), worth, built[0], built[1], built[3], ran[2], keys, keyed_swaps, keyed_ran[2],
+	]
+	var none: Array = [NONE, -1, -1, 0, 0, 0]
+	var expected: Array = [[16_384], -491_520_000_000_000, [NONE, -1, 0, 0, 3], none, [0, 0, true], 0, [true, 1], [none, none], 0]
+	var ok := got == expected
+	var msg := "expected [rho, the worth of 100_000 q a to b, the best move, the best swap [kind, i, j, dcomp, dgrav, valued], [swaps and tries valued under PLAIN, the same bests], the swaps the run takes, with a solute in b [the keys differ, the classes], the best swap deduplicated and PLAIN, the swaps the run takes] %s; got %s" % [
+		str(expected), str(got)]
+	return H.result("swap_not_within_a_class", ok, msg)
+
+
+static func _test_swap_levels_an_interface() -> Dictionary:
+	## S7's swaps in a horizontal pair (design 6.5; S9's applying): on a
+	## floor, a full of mercury (eight eighths, indices 0 to 7) beside b
+	## full of water (8 to 15). Every move puts a cell over. With k eighths
+	## swapped a holds (8 - k) * m of mercury under k * m of water and b
+	## k * m of mercury under (8 - k) * m of water, and twice the
+	## potential, in m * m, is rho_m * ((8 - k)^2 + k^2) + rho_w * (k * (16
+	## - k) + (8 - k) * (8 + k)) = 64 * (rho_m + rho_w) - (16 * k - 2 * k
+	## * k) * (rho_m - rho_w): the swap from k to k + 1 changes it by -(14
+	## - 4 * k) * (rho_m - rho_w) * m * m, with (rho_m - rho_w) * m * m =
+	## 204_800 * 2^34 = 3_518_437_208_883_200: -49_258_120_924_364_800,
+	## -35_184_372_088_832_000, -21_110_623_253_299_200 and
+	## -7_036_874_417_766_400 for the first four, and +7_036_874_417_766_400
+	## for a fifth, as for the swap back, so four are taken and the
+	## interface stands level, four eighths of each in each cell. Read
+	## pass by pass from the builder and applied by LiqSettle.apply: the
+	## first mercury of a's order for the first water of b's order each
+	## time, (0, 8), (1, 9), (2, 10), (3, 11), b's mercury being passed
+	## over as of the swapper's own class; a horizontal pair deduplicates
+	## both sides, so the first pass values one swap and each later one
+	## two (a mercury for a water, a water for a mercury). After the first
+	## swap particle 0 stands at the eighth's place in b, (147_456, 73_728),
+	## and the eighth at (81_920, 73_728). Break: walk a's or b's order
+	## from the last particle, swap a particle for one of its own class,
+	## leave the pair's class sums as they were after a swap, or stop
+	## after the first swap.
+	var s := _stand(true, [[H.MERCURY, LIQUID, _eighths(8)]], [[H.WATER, LIQUID, _eighths(8)]])
+	var pair := _pair(s, true)
+	var got: Array = []
+	for swap_pass in range(5):
+		var best := LiqSettleChoice.new()
+		LiqSettleWhole.swaps(pair, best, LiqSettle.gravity_open(pair), false)
+		got.append([best.kind, best.i, best.j, best.dcomp, best.dgrav, best.valued])
+		if best.kind != NONE:
+			LiqSettle.apply(pair, best)
+		if swap_pass == 0:
+			got.append([_words(s, 0, [W_POS_X, W_POS_Y]), _words(s, 8, [W_POS_X, W_POS_Y])])
+	got.append([Array(pair.sums_a), Array(pair.sums_b), pair.fill_a, pair.fill_b, Array(pair.members(0)), Array(pair.members(1))])
+	var expected: Array = [
+		[SWAP, 0, 8, 0, -49_258_120_924_364_800, 1], [[147_456, 73_728], [81_920, 73_728]], [SWAP, 1, 9, 0, -35_184_372_088_832_000, 2],
+		[SWAP, 2, 10, 0, -21_110_623_253_299_200, 2], [SWAP, 3, 11, 0, -7_036_874_417_766_400, 2], [NONE, -1, -1, 0, 0, 2],
+		[[524_288, 524_288], [524_288, 524_288], FRAC_ONE, FRAC_ONE, [4, 5, 6, 7, 8, 9, 10, 11], [0, 1, 2, 3, 12, 13, 14, 15]],
+	]
+	var ok := got == expected
+	var msg := "expected, pass by pass, the best swap [kind, i, j, dcomp, dgrav, valued] (after the first, the places of particles 0 and 8) and at the end [sums_a, sums_b, fill_a, fill_b, members of a, of b] %s; got %s" % [
+		str(expected), str(got)]
+	return H.result("swap_levels_an_interface", ok, msg)
+
+
+static func _test_swap_loud_pair_takes_only_relief() -> Dictionary:
+	## S7 with S5 (design 6.3, 6.5): in a loud pair a swap is a candidate
+	## only when dcomp < 0. The tracer's pair (_tracer_rows) with one of
+	## a's water eighths at vel_x = 16_384, QUIET_SPEED_Q: the pair is
+	## loud, the swap of the mercury is valued (one) and, leaving
+	## compression as it is, is no candidate; no particle changes cell. At
+	## 16_383 the pair is quiet and the swap is taken. And a swap that
+	## relieves is taken in a loud pair: a holding mercury 300_000 q
+	## (index 0) and six water eighths (1 to 6), 1_086_432 q, 37_856 q over
+	## a cell, above b's water of 262_144 q (7), five eighths (8 to 12)
+	## and 93_216 q (13), 1_010_720 q, 37_856 q under. Every move puts b
+	## over by more than it relieves a (the least, an eighth down: -37_856^2
+	## + 93_216^2 > 0) or adds to a, so none stands (five valued). The
+	## swap of the mercury for b's 262_144 q carries a net 37_856 q down
+	## and leaves both cells exactly full: dcomp = (0 - 37_856) * (0 +
+	## 37_856) = -1_433_076_736, and by the header's figure with t =
+	## 300_000, g = 262_144, u = 786_432, W = 1_010_720 (g - t = -37_856, u
+	## + g - W = 37_856): dgrav = -2 * 1_048_576 * (221_184 * 300_000 -
+	## 16_384 * 262_144) - 2 * 16_384 * 37_856 * 37_856 = -2_097_152 *
+	## 62_060_232_704 - 46_959_058_485_248 = -130_196_700_194_144_256 (a
+	## loud pair forms gravity; it only takes nothing that does not
+	## relieve). The swaps for an eighth and for the 93_216 q put b over
+	## (dcomp 15_746_792_448 and 27_103_592_448) and are no candidates:
+	## three valued for the mercury on its own, seven under PLAIN. The
+	## stage takes the one swap, mercury in b and the 262_144 q in a, both
+	## fills FRAC_ONE, and no exchange (a loud pair has none). Break: gate
+	## a loud pair's swaps on dcomp <= 0, or leave the gate to the moves
+	## alone.
+	var rows := _tracer_rows()
+	var loud := _stand(false, rows[0], rows[1], [[1, W_VEL_X, QUIET]])
+	var loud_swaps := _swaps(loud, false)
+	var loud_ran := _ran(loud, false)
+	var quiet := _stand(false, rows[0], rows[1], [[1, W_VEL_X, QUIET - 1]])
+	var quiet_ran := _ran(quiet, false)
+	var tracer: Array = [_pair(_stand(false, rows[0], rows[1], [[1, W_VEL_X, QUIET]]), false).loud, loud_swaps, loud_ran, quiet_ran[2]]
+	var still: Array = [4, 4, 4, 4, 4, 4, 4, 4, 7, 7, 7, 7, 7, 7, 7, 7]
+	var tracer_expected: Array = [true, [NONE, -1, -1, 0, 0, 1], [still, 0, 0, 0, [FRAC_ONE, FRAC_ONE]], 1]
+	var rows_a: Array = [[H.MERCURY, LIQUID, [300_000]], [H.WATER, LIQUID, _eighths(6)]]
+	var rows_b: Array = [[H.WATER, LIQUID, [262_144, EIGHTH, EIGHTH, EIGHTH, EIGHTH, EIGHTH, 93_216]]]
+	var fast: Array = [[1, W_VEL_X, QUIET]]
+	var s := _stand(false, rows_a, rows_b, fast)
+	var fills := _fills(s, false)
+	var built := _built(s, false)
+	var ran := _ran(s, false)
+	var plain := _ran(_stand(false, rows_a, rows_b, fast), false, LiqSettle.PLAIN)
+	var got: Array = [fills, built, ran, plain == ran]
+	var expected: Array = [
+		[1_086_432, 1_010_720],
+		[[NONE, -1, 0, 0, 5], [SWAP, 0, 7, -1_433_076_736, -130_196_700_194_144_256, 3], [NONE, -1, 0, -1, 0, 0, 0, 0], [7, 0, true]],
+		[[7, 4, 4, 4, 4, 4, 4, 4, 7, 7, 7, 7, 7, 7], 0, 1, 0, [FRAC_ONE, FRAC_ONE]], true,
+	]
+	var ok := tracer == tracer_expected and got == expected
+	var msg := "expected, for the tracer's pair with a particle at the quiet speed, [loud, the best swap, the run [cells, moves, swaps, exchanges, fills], the swaps taken one quantum slower] %s, and for the loud pair a swap relieves [the fills, [the best move, the best swap, the best exchange, [swaps and tries valued under PLAIN, the same bests]], the run, the PLAIN run equal] %s; got %s, %s" % [
+		str(tracer_expected), str(expected), str(tracer), str(got)]
+	return H.result("swap_loud_pair_takes_only_relief", ok, msg)
+
+
+static func _test_swap_closed_pass_reads_no_gravity() -> Dictionary:
+	## N5 (design 7.3) on the swaps: in a pass the gravity guard closed a
+	## swap's gravity change reads 0 and it is a candidate only when it
+	## lowers compression, the least dcomp taken. The crowded pair of
+	## exchange_not_in_closed_pass with b's 224_288 q of mercury: a holds
+	## mercury 300_000 q (index 0), five water eighths (1 to 5) and two
+	## whole-cell particles of mercury (6, 7), 3_052_512 q; b seven water
+	## eighths (8 to 14), mercury 224_288 q (15) and two whole-cell
+	## particles of mercury (16, 17), 3_238_944 q; p 0. The guard is closed
+	## as there (221_185 * 5_336_096 >= 2^40), and a net t passing a to b
+	## changes compression by 2 * t * (t + 186_432). The best move is a
+	## water eighth up, 2 * -131_072 * 55_360 = -14_512_291_840 (the
+	## 224_288 q up overshoots; six valued). The swap of a's first water
+	## eighth for b's mercury of 224_288 q carries a net 93_216 q up, 2 *
+	## -93_216 * 93_216 = -17_378_445_312, the least of the pass; every
+	## other swap carries a net down or more than 186_432 q up (a water
+	## eighth for a whole-cell mercury, 917_504 q up) and is no candidate.
+	## So the swap of particle 1 for particle 15 stands, with dgrav 0: no
+	## gravity is formed. The swaps valued, the upper particles each on
+	## its own: the 300_000 q against b's water, one; each of a's five
+	## waters against b's two mercury figures, ten; each whole-cell
+	## mercury against b's water, two: 13, and 7 + 5 * 3 + 2 * 7 = 36 under
+	## PLAIN. The pass's choice is that swap at (-17_378_445_312, 0): the
+	## stage hands the swaps the guard it read. The stage takes the one
+	## swap, the fills then both 3_145_728 q, where no net either way
+	## relieves (2 * t * t > 0). Break: form a swap's gravity whatever the
+	## guard, in the builder or by handing it an open guard, or take the
+	## first candidate that relieves in a closed pass.
+	var crowd: Array = [H.MERCURY, LIQUID, [FRAC_ONE, FRAC_ONE]]
+	var rows_a: Array = [[H.MERCURY, LIQUID, [300_000]], [H.WATER, LIQUID, _eighths(5)], crowd]
+	var rows_b: Array = [[H.WATER, LIQUID, _eighths(7)], [H.MERCURY, LIQUID, [224_288]], crowd]
+	var s := _stand(false, rows_a, rows_b)
+	var open := LiqSettle.gravity_open(_pair(s, false))
+	var fills := _fills(s, false)
+	var built := _built(s, false)
+	var first := LiqSettle.choose(_pair(s, false), false)
+	var chosen: Array = [first.kind, first.i, first.j, first.dcomp, first.dgrav]
+	var ran := _ran(s, false)
+	var plain := _ran(_stand(false, rows_a, rows_b), false, LiqSettle.PLAIN)
+	var got: Array = [open, fills, built, chosen, ran, plain == ran]
+	var expected: Array = [
+		false, [3_052_512, 3_238_944],
+		[[MOVE_BA, 8, -14_512_291_840, 0, 6], [SWAP, 1, 15, -17_378_445_312, 0, 13], [NONE, -1, 0, -1, 0, 0, 0, 0], [36, 0, true]],
+		[SWAP, 1, 15, -17_378_445_312, 0],
+		[[4, 7, 4, 4, 4, 4, 4, 4, 7, 7, 7, 7, 7, 7, 7, 4, 7, 7], 0, 1, 0, [3_145_728, 3_145_728]], true,
+	]
+	var ok := got == expected
+	var msg := "expected [the guard open, the fills, [the best move, the best swap [kind, i, j, dcomp, dgrav, valued], the best exchange, [swaps and tries valued under PLAIN, the same bests]], the pass's choice [kind, i, j, dcomp, dgrav], the run [cells, moves, swaps, exchanges, fills], the PLAIN run equal] %s; got %s" % [
+		str(expected), str(got)]
+	return H.result("swap_closed_pass_reads_no_gravity", ok, msg)
+
+
+static func _one_for_two_rows() -> Array:
+	## Rows of _stand for the exchange of one for two: a holds a mercury
+	## particle of a quarter of a cell, 262_144 q (index 0), and six water
+	## eighths (1 to 6), b eight water eighths (7 to 14); both cells are
+	## exactly full.
+	return [[[H.MERCURY, LIQUID, [2 * EIGHTH]], [H.WATER, LIQUID, _eighths(6)]], [[H.WATER, LIQUID, _eighths(8)]]]
+
+
+static func _test_exchange_one_for_two() -> Dictionary:
+	## S8 (design 6.5): the exchange, one for many. A vertical pair, a
+	## holding a mercury particle of 262_144 q = 2 * m (index 0) and six
+	## water eighths (1 to 6), full, over b's eight water eighths (7 to
+	## 14), full. Each move puts a cell over (three valued, none
+	## standing), and the one swap valued, the mercury for an eighth,
+	## carries a net eighth down and puts b over, dcomp = m * m > 0. The
+	## exchange: for the mercury and the other class, water, the walk of
+	## b's water in b's order sums 131_072, then 262_144, which reaches the
+	## particle's amount at m = 2 and does not pass it: one try, the
+	## mercury down for the first two eighths up. Both fills stand, dcomp
+	## = 0, and by the header's figure with t = g = 2 * m: dgrav = -2 * F *
+	## 2 * m * (rho_m - rho_w) = -2 * 1_048_576 * 262_144 * 204_800 =
+	## -112_589_990_684_262_400. By the law's changes, in m * m: the
+	## mercury down, in a D = rho_m * 20 + rho_w * 12 and the change -2 *
+	## (D - 2 * rho_m) = -(36 * rho_m + 24 * rho_w), in b D = 16 * rho_w
+	## and the change 2 * (D + 2 * rho_m) = 4 * rho_m + 32 * rho_w; the
+	## water up on the sums so left, in a D = 28 * rho_w and the change 2
+	## * 30 * rho_w = 60 * rho_w, in b D = 20 * rho_w and the change -2 *
+	## 18 * rho_w = -36 * rho_w; together -32 * rho_m + 32 * rho_w = -32 *
+	## 204_800 * 2^34, the same number. The other try valued, b to a: a
+	## water eighth up for the mercury down (the walk of a's mercury
+	## passes the eighth at its first particle, m = 1, so there is no try
+	## of m - 1), which puts b an eighth over; a's waters find no mercury
+	## in b: two tries deduplicated, 1 + 8 = 9 under PLAIN. The stage takes
+	## the one exchange: the mercury lands at its mirror across the face y
+	## = 131_072, 262_143 - 73_728 = 188_415, seated (laid moving at (100,
+	## 200) with carries (3, 4): its y velocity and carry zeroed, those of
+	## x kept), and b's first two eighths at theirs, 262_143 - 139_264 =
+	## 122_879, their x kept (81_920 and 114_688): each particle of an
+	## exchange crosses by its own mirror, where a swap exchanges places.
+	## Both cells are exactly full after, and no candidate is left: the
+	## pair ends. Break: stop the walk at the first particle (one for one
+	## alone), value the try on the particle's transfer alone, carry the
+	## group the same way as the particle, cross the last m of the class
+	## in place of the first, or apply the exchange as a swap of places.
+	var rows := _one_for_two_rows()
+	var motion: Array = [
+		[0, W_VEL_X, 100], [0, W_VEL_Y, 200], [0, W_CARRY_X, 3], [0, W_CARRY_Y, 4], [7, W_VEL_X, 100], [7, W_VEL_Y, 200], [7, W_CARRY_X, 3],
+		[7, W_CARRY_Y, 4],
+	]
+	var s := _stand(false, rows[0], rows[1], motion)
+	var built := _built(s, false)
+	var ran := _ran(s, false)
+	var places: Array = [_words(s, 0, MOVED), _words(s, 7, MOVED), _words(s, 8, [W_POS_X, W_POS_Y])]
+	var plain := _ran(_stand(false, rows[0], rows[1], motion), false, LiqSettle.PLAIN)
+	var built_expected: Array = [
+		[NONE, -1, 0, 0, 3], [NONE, -1, -1, 0, 0, 1], [EXCHANGE, 0, 0, 1, 2, 0, -112_589_990_684_262_400, 2], [8, 9, true],
+	]
+	var ran_expected: Array = [[7, 4, 4, 4, 4, 4, 4, 4, 4, 7, 7, 7, 7, 7, 7], 0, 0, 1, [FRAC_ONE, FRAC_ONE]]
+	var places_expected: Array = [[81_920, 188_415, 100, 0, 3, 0], [81_920, 122_879, 100, 0, 3, 0], [114_688, 122_879]]
+	var ok := built == built_expected and ran == ran_expected and places == places_expected and plain == ran_expected
+	var msg := "expected [the best move, the best swap, the best exchange [kind, i, dir, klass, m, dcomp, dgrav, valued], [swaps and tries valued under PLAIN, the same bests]] %s, the run [cells, moves, swaps, exchanges, fills] %s, deduplicated and PLAIN, and [the mercury's (pos, vel, carry), the first eighth's, the second eighth's place] %s; got %s, %s and PLAIN %s, %s" % [
+		str(built_expected), str(ran_expected), str(places_expected), str(built), str(ran), str(plain), str(places)]
+	return H.result("exchange_one_for_two", ok, msg)
+
+
+static func _tried(rows_a: Array, rows_b: Array) -> Array:
+	## A vertical scene of _stand read and run: [the fills before, the
+	## builders (_built), the run (_ran), whether the PLAIN run of a second
+	## copy is equal].
+	var s := _stand(false, rows_a, rows_b)
+	var fills := _fills(s, false)
+	var built := _built(s, false)
+	var ran := _ran(s, false)
+	var plain := _ran(_stand(false, rows_a, rows_b), false, LiqSettle.PLAIN)
+	return [fills, built, ran, plain == ran]
+
+
+static func _test_exchange_three_tries() -> Dictionary:
+	## S8's tries (design 6.5): the walk of the other class sums amounts to
+	## the first count m whose sum reaches the particle's amount, and the
+	## tries are the first m - 1 when the sum at m passes the amount and m
+	## > 1, the first m, and all of them when every one falls short. Three
+	## vertical pairs, each read by the header's figure, dgrav = -2 * F *
+	## (rho_m * t - rho_w * g) + 2 * rho_w * (g - t) * (u + g - W).
+	## The try of m - 1. a holds mercury 300_000 q (index 0), five water
+	## eighths (1 to 5) and water 93_216 q (6), exactly full; b seven water
+	## eighths (7 to 13) and 93_216 q, last in order (14): 1_010_720 q,
+	## 37_856 q under. The walk of b's water sums 131_072, 262_144 and
+	## 393_216, which passes 300_000 at m = 3: two tries. The first two
+	## eighths up, g = 262_144: a net 37_856 q goes down, b ends exactly
+	## full and a 37_856 q under, dcomp = 0, and with u = 748_576, W =
+	## 1_010_720, u + g - W = 0: dgrav = -2_097_152 * (221_184 * 300_000 -
+	## 16_384 * 262_144) = -2_097_152 * 62_060_232_704 =
+	## -130_149_741_135_659_008. The first three up, g = 393_216: a net
+	## 93_216 q goes up into the full a, dcomp = 93_216 * 93_216 =
+	## 8_689_222_656 > 0, refused. So the try of m - 1 stands; four tries
+	## valued (those two; b to a, an eighth and the 93_216 q each for the
+	## mercury, which put b over), 2 + 8 = 10 under PLAIN. No move stands
+	## (b has room for 37_856 q and no particle is that small: five
+	## valued), nor a swap (the mercury for an eighth or for the 93_216 q
+	## puts b over: two valued, eight under PLAIN). The stage takes the
+	## one exchange: the mercury in b, b's first two eighths in a.
+	## The try of m. a holds the mercury and five water eighths (1 to 5),
+	## 955_360 q, 93_216 q under a cell; b eight eighths (6 to 13) and the
+	## 93_216 q (14), 1_141_792 q, 93_216 q over; p 0. The same walk and
+	## the same two tries. The first three up carry a net 93_216 q up and
+	## leave both cells exactly full: dcomp = (0 - 93_216) * (0 + 93_216) =
+	## -8_689_222_656, and with u = 655_360, W = 1_141_792, g - t = 93_216,
+	## u + g - W = -93_216: dgrav = -2_097_152 * (66_355_200_000 -
+	## 6_442_450_944) - 2 * 16_384 * 93_216 * 93_216 =
+	## -125_646_141_508_288_512 - 284_728_447_991_808 =
+	## -125_930_869_956_280_320. The first two up put b further over
+	## (dcomp 8_490_646_528 > 0). The lone move up of the 93_216 q ties on
+	## compression, -8_689_222_656, both cells exactly full, and is the
+	## best move (an eighth up leaves a 37_856 q over: -7_256_145_920); its
+	## dgrav rises, 93_216 * 16_384 * (4_101_088 - 2_190_368) =
+	## 2_918_148_923_719_680 (in a D = rho_w * 2 * (1_048_576 + 955_360),
+	## in b D = rho_w * 2 * 1_141_792), so the exchange, later in S7's
+	## order, is strictly under it and stands: the stage takes the
+	## exchange and no move, the mercury in b, b's first three eighths in
+	## a, both cells exactly full.
+	## All of them. A whole-cell particle of mercury (index 0) over five
+	## water eighths (1 to 5): the walk sums to 655_360 and every count
+	## falls short, so the one try is all five up for the mercury down: a
+	## net 393_216 q down, b exactly full, dcomp = 0, and with t = F, g = 5
+	## * m, u = 0, W = 5 * m, u + g - W = 0: dgrav = -2 * F * (rho_m * 8 *
+	## m - rho_w * 5 * m) = -16 * (8 * rho_m - 5 * rho_w) * m * m = -16 *
+	## 1_687_552 * 2^34 = -463_870_761_619_161_088. The mercury's move
+	## down puts b five eighths over and its swap for an eighth four. All
+	## five cross.
+	## Break: try the first m alone or the first m - 1 alone, try m - 1
+	## when the sum only reaches the amount, drop the try when every
+	## particle falls short, or gate an exchange on leaving compression as
+	## it is.
+	var mercury: Array = [H.MERCURY, LIQUID, [300_000]]
+	var short: Array[int] = [EIGHTH, EIGHTH, EIGHTH, EIGHTH, EIGHTH, 93_216]
+	var under := _tried([mercury, [H.WATER, LIQUID, short]], [[H.WATER, LIQUID, _eighths(8, 93_216)]])
+	var third_try := LiqSettlePotential.comp_change(FRAC_ONE, FRAC_ONE + 93_216, 0) + LiqSettlePotential.comp_change(1_010_720, 1_010_720 - 93_216, 0)
+	var over := _tried([mercury, [H.WATER, LIQUID, _eighths(5)]], [[H.WATER, LIQUID, _eighths(9, 93_216)]])
+	var whole := _tried([[H.MERCURY, LIQUID, [FRAC_ONE]]], [[H.WATER, LIQUID, _eighths(5)]])
+	var got: Array = [under, third_try, over, whole]
+	var expected: Array = [
+		[
+			[FRAC_ONE, 1_010_720],
+			[[NONE, -1, 0, 0, 5], [NONE, -1, -1, 0, 0, 2], [EXCHANGE, 0, 0, 1, 2, 0, -130_149_741_135_659_008, 4], [8, 10, true]],
+			[[7, 4, 4, 4, 4, 4, 4, 4, 4, 7, 7, 7, 7, 7, 7], 0, 0, 1, [1_010_720, FRAC_ONE]], true,
+		],
+		8_689_222_656,
+		[
+			[955_360, 1_141_792],
+			[
+				[MOVE_BA, 14, -8_689_222_656, 2_918_148_923_719_680, 4], [NONE, -1, -1, 0, 0, 2],
+				[EXCHANGE, 0, 0, 1, 3, -8_689_222_656, -125_930_869_956_280_320, 4], [9, 11, true],
+			],
+			[[7, 4, 4, 4, 4, 4, 4, 4, 4, 7, 7, 7, 7, 7, 7], 0, 0, 1, [FRAC_ONE, FRAC_ONE]], true,
+		],
+		[
+			[FRAC_ONE, 655_360],
+			[[NONE, -1, 0, 0, 2], [NONE, -1, -1, 0, 0, 1], [EXCHANGE, 0, 0, 1, 5, 0, -463_870_761_619_161_088, 2], [5, 6, true]],
+			[[7, 4, 4, 4, 4, 4], 0, 0, 1, [655_360, FRAC_ONE]], true,
+		],
+	]
+	var ok := got == expected
+	var msg := "expected, for the mercury of 300_000 q in a full cell over 1_010_720 q, then the dcomp of its try of three, then for it 93_216 q under a cell over a cell 93_216 q over, then for a whole-cell particle over five eighths, each [the fills, [the best move, the best swap, the best exchange [kind, i, dir, klass, m, dcomp, dgrav, valued], [swaps and tries valued under PLAIN, the same bests]], the run [cells, moves, swaps, exchanges, fills], the PLAIN run equal] %s; got %s" % [
+		str(expected), str(got)]
+	return H.result("exchange_three_tries", ok, msg)
+
+
+static func _test_exchange_three_classes_order() -> Dictionary:
+	## S8 in a pair of three classes (design 6.5; the plan's Review Focus):
+	## for a particle the other classes are tried in class order, densest
+	## first, and of all the tries the least stands. rho = [221_184,
+	## 40_960, 16_384]: mercury, sand, water; sand's class is 2.5 times
+	## water's.
+	## The order, on a tie. a holds a mercury particle of 2 * m (index 0)
+	## over b's sand particle of 2 * m (1, sediment) and water particle of
+	## 5 * m (2); b is FLUID, so the mercury above it is not in flight. For
+	## the mercury the sand is walked first: its one particle reaches 2 *
+	## m, the try is one for one, and in m * m the potential goes from 36
+	## * rho_m (a) + 4 * rho_s + 45 * rho_w (b) to 36 * rho_s (a) + 4 *
+	## rho_m + 45 * rho_w (b): -32 * (rho_m - rho_s) = -32 * 180_224 * 2^34
+	## = -99_079_191_802_150_912. Then the water: its one particle passes
+	## 2 * m at m = 1, the try is the mercury for the 5 * m, and the
+	## potential goes to 105 * rho_w (a) + 4 * rho_m + 12 * rho_s (b): -32
+	## * rho_m + 8 * rho_s + 60 * rho_w, which with 8 * rho_s = 20 * rho_w
+	## and 32 * rho_s = 80 * rho_w is the same number (the two tries lift
+	## equal masses, rho_s * 2 * m = rho_w * 5 * m, by the same height).
+	## Neither puts a cell over. The tie goes to the first valued: the
+	## sand's, klass 1. The two tries b to a are the same two exchanges
+	## and tie as well: four valued, the first standing, a to b.
+	## The least. a holds the mercury of 2 * m (index 0) and six water
+	## eighths (1 to 6), b sand and water eighths laid in turn (sand 7, 9,
+	## 11, 13; water 8, 10, 12, 14); both cells full. The mercury for b's
+	## first two sand eighths: from 36 * rho_m + 156 * rho_w (a) + 16 *
+	## rho_s + 48 * rho_w (b) to 36 * rho_s + 156 * rho_w (a) + 4 * rho_m +
+	## 12 * rho_s + 48 * rho_w (b), -32 * (rho_m - rho_s), the figure
+	## above. The mercury for b's first two water eighths, 8 and 10, the
+	## sand between them passed over: to 192 * rho_w (a) + 4 * rho_m + 32
+	## * rho_s + 28 * rho_w (b), -32 * rho_m + 16 * rho_s + 16 * rho_w =
+	## -16 * 385_024 * 2^34 = -105_834_591_243_206_656, the less: the sand
+	## stays low. It stands though the sand's try was valued first, klass
+	## 2, m 2. The tries valued: a to b, the upper particles each on its
+	## own, the mercury two and each of a's six waters one (for a sand
+	## eighth; there is no mercury in b), eight; b to a deduplicated, a
+	## sand eighth for the mercury and for a water eighth, a water eighth
+	## for the mercury, three: 11, and 8 + 4 * 2 + 4 = 20 under PLAIN. No
+	## move stands (four valued), and of the swaps (the mercury for an
+	## eighth puts b over; a's water for b's sand lifts the sand,
+	## 5_910_974_510_923_776 > 0) none: eight valued, 8 + 6 * 4 = 32 under
+	## PLAIN. The stage takes the one exchange: the mercury in b, water 8
+	## and 10 in a, every sand eighth still in b.
+	## Break: walk the classes lightest first (the tie then stands with
+	## the water), take the first try under (0, 0) and not the least, or
+	## count the other classes' particles into a class's walk.
+	var tie := _stand(false, [[H.MERCURY, LIQUID, [2 * EIGHTH]]], [[H.SAND, SEDIMENT, [2 * EIGHTH]], [H.WATER, LIQUID, [5 * EIGHTH]]])
+	var pair := _pair(tie, false)
+	var tied: Array = [
+		Array(pair.rho), pair.takes_part(0),
+		LiqSettlePotential.transfer_pair(pair.rho, pair.sums_a, pair.sums_b, 0, 2 * EIGHTH, 1, -2 * EIGHTH, pair.hh_a),
+		LiqSettlePotential.transfer_pair(pair.rho, pair.sums_a, pair.sums_b, 0, 2 * EIGHTH, 2, -5 * EIGHTH, pair.hh_a),
+		_exchanges(tie, false), _exchanges(tie, false, true),
+	]
+	var tied_best: Array = [EXCHANGE, 0, 0, 1, 1, 0, -99_079_191_802_150_912, 4]
+	var tied_expected: Array = [[221_184, 40_960, 16_384], true, -99_079_191_802_150_912, -99_079_191_802_150_912, tied_best, tied_best]
+	var rows_a: Array = [[H.MERCURY, LIQUID, [2 * EIGHTH]], [H.WATER, LIQUID, _eighths(6)]]
+	var rows_b: Array = []
+	for _k in range(4):
+		rows_b.append([H.SAND, SEDIMENT, [EIGHTH]])
+		rows_b.append([H.WATER, LIQUID, [EIGHTH]])
+	var least := _tried(rows_a, rows_b)
+	var least_pair := _pair(_stand(false, rows_a, rows_b), false)
+	var sand_try := LiqSettlePotential.transfer_pair(least_pair.rho, least_pair.sums_a, least_pair.sums_b, 0, 2 * EIGHTH, 1, -2 * EIGHTH, least_pair.hh_a)
+	var least_expected: Array = [
+		[FRAC_ONE, FRAC_ONE],
+		[[NONE, -1, 0, 0, 4], [NONE, -1, -1, 0, 0, 8], [EXCHANGE, 0, 0, 2, 2, 0, -105_834_591_243_206_656, 11], [32, 20, true]],
+		[[7, 4, 4, 4, 4, 4, 4, 7, 4, 7, 4, 7, 7, 7, 7], 0, 0, 1, [FRAC_ONE, FRAC_ONE]], true,
+	]
+	var ok := tied == tied_expected and least == least_expected and sand_try == -99_079_191_802_150_912
+	var msg := "expected, for mercury over one sand and one water particle of equal mass, [rho, the mercury takes part, the sand try's dgrav, the water try's, the best exchange [kind, i, dir, klass, m, dcomp, dgrav, valued] deduplicated and PLAIN] %s, and for mercury over sand and water eighths [the fills, [the best move, the best swap, the best exchange, [swaps and tries valued under PLAIN, the same bests]], the run [cells, moves, swaps, exchanges, fills], the PLAIN run equal] %s with the sand try's dgrav -99_079_191_802_150_912; got %s, %s, %d" % [
+		str(tied_expected), str(least_expected), str(tied), str(least), sand_try]
+	return H.result("exchange_three_classes_order", ok, msg)
+
+
+static func _test_exchange_from_below() -> Dictionary:
+	## S8's second direction (design 6.5): after a to b the exchanges b to
+	## a, the single particle from the lower cell and the group from the
+	## upper, valued with the signs reversed. A vertical pair, a full of
+	## mercury eighths (indices 0 to 7) over b's water particle of 2 * m
+	## (8) and six water eighths (9 to 14), full. a to b, each mercury
+	## eighth on its own: the walk of b's water passes the eighth at its
+	## first particle, the 2 * m, m = 1, so the one try is the eighth down
+	## for 2 * m up, which puts a an eighth over: eight tries, none
+	## standing. b to a: the water of 2 * m for a's first two mercury
+	## eighths, the walk reaching 2 * m at m = 2: both fills stand, and in
+	## m * m twice the potential goes from 192 * rho_m (a) + 64 * rho_w (b)
+	## to 132 * rho_m + 60 * rho_w (a: six eighths of mercury under the
+	## water) + 4 * rho_m + 60 * rho_w (b), -56 * (rho_m - rho_w) = -56 *
+	## 204_800 * 2^34 = -197_032_483_697_459_200; then a water eighth for
+	## one mercury eighth, to 161 * rho_m + 31 * rho_w (a) + rho_m + 63 *
+	## rho_w (b), -30 * (rho_m - rho_w) = -105_553_116_266_496_000, not
+	## less. Ten tries (b's six equal eighths are one), 8 + 7 = 15 under
+	## PLAIN. The best swap is that last exchange's equal, mercury 0 for
+	## water eighth 9 (the 2 * m is first in b's order and puts a over):
+	## sixteen valued, each of a's eight against b's two figures, 8 * 7 =
+	## 56 under PLAIN. The pass's choice is the exchange from below, dir 1,
+	## the single particle 8, klass 0, m 2: applied, the water lands at its
+	## mirror in a, (81_920, 262_143 - 139_264 = 122_879), and mercury 0
+	## and 1 at theirs in b, y = 262_143 - 73_728 = 188_415, x kept; a
+	## then holds six eighths of mercury and the 2 * m of water, b two of
+	## mercury and six of water. Break: value b to a with the signs of a
+	## to b (the mercury would be drawn from b, which holds none), take
+	## the group from the single particle's own cell, cross the group
+	## alone, or skip the second direction.
+	var s := _stand(false, [[H.MERCURY, LIQUID, _eighths(8)]], [[H.WATER, LIQUID, [2 * EIGHTH]], [H.WATER, LIQUID, _eighths(6)]])
+	var built := _built(s, false)
+	var pair := _pair(s, false)
+	var best := LiqSettle.choose(pair, false)
+	var chosen: Array = [best.kind, best.i, best.dir, best.klass, best.m, best.dcomp, best.dgrav]
+	if best.kind != NONE:
+		LiqSettle.apply(pair, best)
+	var after: Array = [
+		Array(pair.sums_a), Array(pair.sums_b), pair.fill_a, pair.fill_b, Array(pair.members(0)), Array(pair.members(1)),
+		_words(s, 8, [W_POS_X, W_POS_Y]), _words(s, 0, [W_POS_X, W_POS_Y]), _words(s, 1, [W_POS_X, W_POS_Y]),
+	]
+	var built_expected: Array = [
+		[NONE, -1, 0, 0, 3], [SWAP, 0, 9, 0, -105_553_116_266_496_000, 16], [EXCHANGE, 8, 1, 0, 2, 0, -197_032_483_697_459_200, 10], [56, 15, true],
+	]
+	var chosen_expected: Array = [EXCHANGE, 8, 1, 0, 2, 0, -197_032_483_697_459_200]
+	var after_expected: Array = [
+		[786_432, 262_144], [262_144, 786_432], FRAC_ONE, FRAC_ONE, [2, 3, 4, 5, 6, 7, 8], [0, 1, 9, 10, 11, 12, 13, 14],
+		[81_920, 122_879], [81_920, 188_415], [114_688, 188_415],
+	]
+	var ok := built == built_expected and chosen == chosen_expected and after == after_expected
+	var msg := "expected [the best move, the best swap, the best exchange [kind, i, dir, klass, m, dcomp, dgrav, valued], [swaps and tries valued under PLAIN, the same bests]] %s, the pass's choice [kind, i, dir, klass, m, dcomp, dgrav] %s and after it [sums_a, sums_b, fill_a, fill_b, members of a, of b, the places of particles 8, 0 and 1] %s; got %s, %s, %s" % [
+		str(built_expected), str(chosen_expected), str(after_expected), str(built), str(chosen), str(after)]
+	return H.result("exchange_from_below", ok, msg)
+
+
+static func _test_exchange_not_in_loud_pair() -> Dictionary:
+	## S8 with S5 (design 6.3, 6.5): an exchange is never a candidate of a
+	## loud pair. The pair of exchange_one_for_two (_one_for_two_rows) with
+	## one of a's water eighths at vel_y = -16_384, QUIET_SPEED_Q in
+	## magnitude: the pair is loud, no try is valued, deduplicated or
+	## PLAIN, and the run of the pair takes nothing: every particle in its
+	## cell, both fills FRAC_ONE. One quantum slower, -16_383, the pair is
+	## quiet and the exchange of one for two is taken. Break: value the
+	## exchanges of a loud pair, or gate them on dcomp < 0 as the moves
+	## and the swaps are gated (the exchange here leaves compression as it
+	## is, but one that relieves would then pass).
+	var rows := _one_for_two_rows()
+	var fast: Array = [[1, W_VEL_Y, -QUIET]]
+	var loud := _stand(false, rows[0], rows[1], fast)
+	var is_loud := _pair(loud, false).loud
+	var tries: Array = [_exchanges(loud, false), _exchanges(loud, false, true)]
+	var ran := _ran(loud, false)
+	var slow: Array = [[1, W_VEL_Y, 1 - QUIET]]
+	var quiet := _stand(false, rows[0], rows[1], slow)
+	var is_quiet := not _pair(quiet, false).loud
+	var quiet_ran := _ran(quiet, false)
+	var got: Array = [is_loud, tries, ran, is_quiet, quiet_ran[3]]
+	var none: Array = [NONE, -1, 0, -1, 0, 0, 0, 0]
+	var expected: Array = [true, [none, none], [[4, 4, 4, 4, 4, 4, 4, 7, 7, 7, 7, 7, 7, 7, 7], 0, 0, 0, [FRAC_ONE, FRAC_ONE]], true, 1]
+	var ok := got == expected
+	var msg := "expected, for the pair of one for two with a particle at the quiet speed, [loud, the best exchange deduplicated and PLAIN, the run [cells, moves, swaps, exchanges, fills], quiet one quantum slower, the exchanges then taken] %s; got %s" % [
+		str(expected), str(got)]
+	return H.result("exchange_not_in_loud_pair", ok, msg)
+
+
+static func _test_exchange_not_in_closed_pass() -> Dictionary:
+	## N5 (design 7.3): when the gravity guard is closed there are no
+	## exchanges; the pass takes only what lowers compression, among the
+	## moves and the swaps (and, when they are built, the shares). A
+	## vertical pair crowded past the guard: a holds mercury 300_000 q
+	## (index 0), five water eighths (1 to 5) and two whole-cell particles
+	## of mercury (6, 7), 3_052_512 q; b seven water eighths (8 to 14),
+	## water 224_288 q (15) and two whole-cell particles of mercury (16,
+	## 17), 3_238_944 q; p 0. The guard: (221_184 + 1) * (1_048_576 +
+	## 3_238_944 + 1_048_576) = 221_185 * 5_336_096 = 1_180_264_393_760, at
+	## least 2^40 = 1_099_511_627_776: closed. Both cells are over before
+	## and after any candidate, so with A = 2_003_936 and B = 2_190_368
+	## their excesses, a net t passing a to b changes compression by (-t) *
+	## (2 * A - t) + t * (2 * B + t) = 2 * t * (t + 186_432): under 0 only
+	## for a net of less than 186_432 q going up. The moves: a water
+	## eighth up, 2 * -131_072 * 55_360 = -14_512_291_840, the first of
+	## b's order, particle 8; the 224_288 q up overshoots (2 * -224_288 *
+	## -37_856 > 0); everything else carries more than that or goes down.
+	## Six moves valued; the best reads dgrav 0, the pass being closed.
+	## The swaps (the upper particles each on its own: the 300_000 q
+	## against an eighth and the 224_288 q, each water eighth against a
+	## whole-cell mercury, each whole-cell mercury against the two waters'
+	## figures, 2 + 5 + 4 = 11 valued): each carries a net down or more
+	## than 186_432 q up, none relieves, none stands. Were the exchanges
+	## valued, the mercury of 300_000 q for b's first three eighths (the
+	## walk passes it at m = 3) carries a net 93_216 q up, 2 * -93_216 *
+	## 93_216 = -17_378_445_312, under the best move: it would stand. By
+	## the law it is no candidate: the pass's choice is not an exchange
+	## and the run of the pair takes none, with a pass counted closed. The
+	## scene is not idle: the same particles without the four whole-cell
+	## ones (a 955_360 q, b 1_141_792 q, the guard open) take that
+	## exchange, m = 3, both cells then exactly full, dcomp -8_689_222_656
+	## under the best move's -7_256_145_920 (an eighth up, which rises by
+	## 131_072 * 16_384 * (4_138_944 - 2_152_512) = 4_265_830_237_863_936)
+	## and dgrav -125_930_869_956_280_320 (exchange_three_tries' second
+	## pair has these class sums). Break: value the exchanges whatever the
+	## guard, or read the guard for the moves alone.
+	var mercury: Array = [H.MERCURY, LIQUID, [300_000]]
+	var crowd: Array = [H.MERCURY, LIQUID, [FRAC_ONE, FRAC_ONE]]
+	var rows_a: Array = [mercury, [H.WATER, LIQUID, _eighths(5)]]
+	var rows_b: Array = [[H.WATER, LIQUID, _eighths(8, 224_288)]]
+	var s := _stand(false, rows_a + [crowd], rows_b + [crowd])
+	var fills := _fills(s, false)
+	var open := LiqSettle.gravity_open(_pair(s, false))
+	var would := LiqSettlePotential.comp_change(fills[0], fills[0] + 93_216, 0) + LiqSettlePotential.comp_change(fills[1], fills[1] - 93_216, 0)
+	var moves := _moves(s, false)
+	var swaps := _swaps(s, false)
+	var first := LiqSettle.choose(_pair(s, false), false)
+	var tally := LiqSettleTally.new()
+	LiqSettle.run_pair(s, 4, 7, false, 0, tally)
+	var got: Array = [fills, open, would, moves, swaps, first.kind == EXCHANGE, tally.taken[EXCHANGE], tally.passes_closed > 0]
+	var expected: Array = [
+		[3_052_512, 3_238_944], false, -17_378_445_312, [MOVE_BA, 8, -14_512_291_840, 0, 6], [NONE, -1, -1, 0, 0, 11], false, 0, true,
+	]
+	var bare := _stand(false, rows_a, rows_b)
+	var bare_open := LiqSettle.gravity_open(_pair(bare, false))
+	var bare_built := _built(bare, false)
+	var bare_ran := _ran(bare, false)
+	var bare_got: Array = [bare_open, bare_built[0], bare_built[2], bare_ran]
+	var bare_expected: Array = [
+		true, [MOVE_BA, 6, -7_256_145_920, 4_265_830_237_863_936, 4], [EXCHANGE, 0, 0, 1, 3, -8_689_222_656, -125_930_869_956_280_320, 4],
+		[[7, 4, 4, 4, 4, 4, 4, 4, 4, 7, 7, 7, 7, 7], 0, 0, 1, [FRAC_ONE, FRAC_ONE]],
+	]
+	var ok := got == expected and bare_got == bare_expected
+	var msg := "expected, for the crowded pair, [the fills, the guard open, the dcomp the exchange of three would have, the best move, the best swap, the pass's choice an exchange, the exchanges the run takes, a pass counted closed] %s, and without the crowd [the guard open, the best move, the best exchange, the run [cells, moves, swaps, exchanges, fills]] %s; got %s, %s" % [
+		str(expected), str(bare_expected), str(got), str(bare_got)]
+	return H.result("exchange_not_in_closed_pass", ok, msg)
+
+
+static func _test_exchange_needs_two_classes() -> Dictionary:
+	## S8 (design 6.5): the exchange is only in a pair of more than one
+	## class, and a particle's group is of another class. The horizontal
+	## pair of water alone of swap_not_within_a_class (_one_class_rows): a
+	## holds two particles of 300_000 q beside b's 200_000 and 150_000 q.
+	## Were the class not asked, the walk of b for a's first particle
+	## passes 300_000 at its second, m = 2, and the try of m - 1, 300_000
+	## for 200_000, is the transfer of 100_000 q, worth
+	## -491_520_000_000_000, a descent that would stand. No try is valued,
+	## deduplicated or PLAIN, and the stage takes no exchange; nor with a
+	## solute in b's particles, two keys of one class. The same amounts
+	## with a's two particles of mercury are a pair of two classes, and
+	## the tries are valued. No cell is over a cell before or after (the
+	## fills are 600_000 and 350_000 q). In 10^6 q * q, twice the potential
+	## is 360_000 * rho_m + 122_500 * rho_w before. The mercury's walk of
+	## b's water passes it at m = 2: the try of m - 1, 300_000 for 200_000,
+	## leaves a with 300_000 of mercury under 200_000 of water and b with
+	## 300_000 under 150_000, 180_000 * rho_m + (160_000 + 112_500) *
+	## rho_w: -180_000 * rho_m + 150_000 * rho_w = -37_355_520_000 * 10^6;
+	## the try of m, 300_000 for 350_000, leaves 180_000 * rho_m + 332_500
+	## * rho_w: -36_372_480_000 * 10^6, the more. b to a, the 200_000 and
+	## the 150_000 each for a's first mercury are the first try again and
+	## its mirror image (a with 150_000 of water, b with 200_000: the same
+	## sum): four tries deduplicated (a's second mercury is the first's
+	## equal), six under PLAIN, the first standing, m = 1. Break: walk the
+	## particle's own class, or ask for two keys in place of two classes.
+	var rows := _one_class_rows()
+	var s := _stand(true, rows[0], rows[1])
+	var pair := _pair(s, true)
+	var worth := LiqSettlePotential.transfer(pair.rho, pair.sums_a, pair.sums_b, 0, 100_000, pair.hh_a)
+	var tries: Array = [_exchanges(s, true), _exchanges(s, true, true)]
+	var ran := _ran(s, true)
+	var solute: Array = [[2, W_SOLUTE_A, H.ASH], [2, W_SOLUTE_AMT_A, 1000], [3, W_SOLUTE_A, H.ASH], [3, W_SOLUTE_AMT_A, 1000]]
+	var keyed := _stand(true, rows[0], rows[1], solute)
+	var keyed_tries: Array = [_exchanges(keyed, true), _exchanges(keyed, true, true)]
+	var keyed_ran := _ran(keyed, true)
+	var two := _stand(true, [[H.MERCURY, LIQUID, [300_000, 300_000]]], rows[1])
+	var two_tries: Array = [Array(_pair(two, true).rho), _exchanges(two, true), _exchanges(two, true, true)]
+	var none: Array = [NONE, -1, 0, -1, 0, 0, 0, 0]
+	var got: Array = [pair.rho.size(), worth, tries, ran[3], keyed_tries, keyed_ran[3], two_tries]
+	var expected: Array = [
+		1, -491_520_000_000_000, [none, none], 0, [none, none], 0,
+		[[221_184, 16_384], [EXCHANGE, 0, 0, 1, 1, 0, -37_355_520_000_000_000, 4], [EXCHANGE, 0, 0, 1, 1, 0, -37_355_520_000_000_000, 6]],
+	]
+	var ok := got == expected
+	var msg := "expected, for the pair of water alone, [its classes, the worth of 100_000 q a to b, the best exchange [kind, i, dir, klass, m, dcomp, dgrav, valued] deduplicated and PLAIN, the exchanges the run takes, the same two with a solute in b, and with a's particles of mercury [rho, the best exchange deduplicated and PLAIN]] %s; got %s" % [
+		str(expected), str(got)]
+	return H.result("exchange_needs_two_classes", ok, msg)
+
+
+static func _test_exchange_out_particles_absent() -> Dictionary:
+	## S4 (design 6.3) on the swaps and the exchanges: an out particle is
+	## no candidate of any kind, neither the particle that crosses nor one
+	## of a group, though it stands in its cell's fill and class sums. The
+	## pair of exchange_one_for_two with b's first particle a steam eighth
+	## (index 7, gas beside liquid: out) and seven water eighths after it
+	## (8 to 14): rho = [221_184, 16_384, 9], both cells full. The swaps:
+	## the mercury meets the steam first in b's order and passes it over;
+	## one swap is valued, the mercury for a water eighth, which puts b
+	## over; a's waters have no partner (the steam is out, the water their
+	## own class): none stands. The exchanges: the mercury's walk of b's
+	## water starts at particle 8, reaches 2 * m at m = 2 and is the one
+	## try, the steam's layer staying where it is above the water, so the
+	## value is exchange_one_for_two's, -112_589_990_684_262_400; its walk
+	## of the third class finds no particle that takes part and makes no
+	## try; the steam is no single particle of an exchange from below; a
+	## water eighth of b for the mercury is the second try valued (it
+	## puts b over). Two tries, 1 + 7 = 8 under PLAIN; one swap, seven
+	## under PLAIN. The stage takes the one exchange, water 8 and 9
+	## crossing, and then nothing: the steam stays in b with every word it
+	## had (were it a candidate, the second pass would lift it into a for
+	## a water eighth, a descent).
+	## And an out particle of a is no swap's particle. A horizontal pair
+	## on a floor, a holding a steam eighth (index 0, out) and seven water
+	## eighths (1 to 7) beside b's eight mercury eighths (8 to 15), both
+	## full; in a the steam's layer lies over the water. The first water
+	## for the first mercury: in m * m twice the potential goes from (49 *
+	## rho_w + 135) + 64 * rho_m to (rho_m + 48 * rho_w + 135) + (49 *
+	## rho_m + 15 * rho_w), -14 * (rho_m - rho_w) = -49_258_120_924_364_800
+	## (135 = 9 * 15, the steam's eighth over seven eighths either way).
+	## The steam for the first mercury would be worth the same (a to rho_m
+	## + 63 * rho_w, b to 49 * rho_m + 135) and comes first in a's order:
+	## were it a candidate it would stand. The best swap is particle 1 for
+	## particle 8, one valued (a horizontal pair deduplicates a's seven
+	## waters), 7 * 8 = 56 under PLAIN; the exchanges value two tries, the
+	## water for a mercury and the mercury for a water, the first
+	## standing; and after a run of the pair the steam is in a with every
+	## word it had. Break: walk a group over every live particle of the
+	## class, let an out particle be swapped from either cell, or drop
+	## the out particles from the class sums.
+	var rows_a: Array = [[H.MERCURY, LIQUID, [2 * EIGHTH]], [H.WATER, LIQUID, _eighths(6)]]
+	var rows_b: Array = [[H.STEAM, GAS, [EIGHTH]], [H.WATER, LIQUID, _eighths(7)]]
+	var s := _stand(false, rows_a, rows_b)
+	var pair := _pair(s, false)
+	var read: Array = [Array(pair.rho), pair.takes_part(7), Array(pair.sums_b)]
+	var steam_before := s.particles.slice(7 * LiquidConstants.PARTICLE_WORDS, 8 * LiquidConstants.PARTICLE_WORDS)
+	var built := _built(s, false)
+	var ran := _ran(s, false)
+	var steam_kept := s.particles.slice(7 * LiquidConstants.PARTICLE_WORDS, 8 * LiquidConstants.PARTICLE_WORDS) == steam_before
+	var plain := _ran(_stand(false, rows_a, rows_b), false, LiqSettle.PLAIN)
+	var got: Array = [read, built, ran, steam_kept, plain == ran]
+	var expected: Array = [
+		[[221_184, 16_384, 9], false, [0, 917_504, 131_072]],
+		[[NONE, -1, 0, 0, 3], [NONE, -1, -1, 0, 0, 1], [EXCHANGE, 0, 0, 1, 2, 0, -112_589_990_684_262_400, 2], [7, 8, true]],
+		[[7, 4, 4, 4, 4, 4, 4, 7, 4, 4, 7, 7, 7, 7, 7], 0, 0, 1, [FRAC_ONE, FRAC_ONE]], true, true,
+	]
+	var beside := _stand(true, [[H.STEAM, GAS, [EIGHTH]], [H.WATER, LIQUID, _eighths(7)]], [[H.MERCURY, LIQUID, _eighths(8)]])
+	var beside_pair := _pair(beside, true)
+	var steam_swap := LiqSettlePotential.transfer_pair(beside_pair.rho, beside_pair.sums_a, beside_pair.sums_b, 2, EIGHTH, 0, -EIGHTH, beside_pair.hh_a)
+	var beside_steam := beside.particles.slice(0, LiquidConstants.PARTICLE_WORDS)
+	var beside_built := _built(beside, true)
+	LiqSettle.run_pair(beside, 5, 6, true)
+	var beside_got: Array = [
+		beside_pair.takes_part(0), steam_swap, beside_built, beside.cell_of_particle(0), beside.particles.slice(0, LiquidConstants.PARTICLE_WORDS) == beside_steam,
+	]
+	var beside_expected: Array = [
+		false, -49_258_120_924_364_800,
+		[[NONE, -1, 0, 0, 2], [SWAP, 1, 8, 0, -49_258_120_924_364_800, 1], [EXCHANGE, 1, 0, 0, 1, 0, -49_258_120_924_364_800, 2], [56, 15, true]],
+		5, true,
+	]
+	var ok := got == expected and beside_got == beside_expected
+	var msg := "expected [[rho, the steam takes part, sums_b], [the best move, the best swap, the best exchange [kind, i, dir, klass, m, dcomp, dgrav, valued], [swaps and tries valued under PLAIN, the same bests]], the run [cells, moves, swaps, exchanges, fills], the steam's words kept, the PLAIN run equal] %s, and for steam and water beside mercury [the steam takes part, what its swap would be worth, the builders, the steam's cell after a run, its words kept] %s; got %s, %s" % [
+		str(expected), str(beside_expected), str(got), str(beside_got)]
+	return H.result("exchange_out_particles_absent", ok, msg)
+
+
+static func _light_column() -> LiquidState:
+	## The vertical fixture's shape (3x4, walled, a = 4 over b = 7) over
+	## the fixture's table and a tenth substance, Light (id 9), a liquid
+	## authored at 600 ppm, steam's density: density_q floor(600 * 2^20 /
+	## 10^6) = floor(629.1456) = 629, so its class is 629 >> 6 = 9, steam's
+	## class. No particle.
+	var p := L.props()
+	p.add_ppm("Light", SubstanceDef.Phase.LIQUID, 600, 1_000_000, 300_000, 1_000_000, Color.WHITE, 1_000_000, 300_000)
+	var s := LiquidState.new(3, 4, p.size())
+	s.set_substance_table(p)
+	for y in range(s.height):
+		for x in range(s.width):
+			if x == 0 or y == 0 or x == s.width - 1 or y == s.height - 1:
+				s.obstacle[y * s.width + x] = 1
+	return s
+
+
+static func _test_exchange_group_passes_over_out_particles() -> Dictionary:
+	## S8 with S4 (design 6.3, 6.5): a group is the first m taking-part
+	## particles of its class, where it is valued and where it is applied;
+	## an out particle of the same class standing before them in the
+	## cell's order is passed over both times. A class can hold both: a
+	## class is a density, not a kind, and a liquid as light as a gas
+	## shares the gas's class. The table's tenth substance here, Light, is
+	## a liquid of steam's density, class 9 (_light_column). A vertical
+	## pair, rho = [16_384, 9]: a holds a water particle of 2 * m (index 0)
+	## and six Light eighths (1 to 6), full; b a steam eighth (7, gas
+	## beside liquid: out) and seven Light eighths (8 to 14), full, its
+	## class sum of 9 the whole cell. The water's walk of class 9 in b
+	## passes the steam over, sums Light 8 and 9 to 2 * m and is the one
+	## try: the pair of exchange_one_for_two with water for the mercury
+	## and class 9 for the water, dcomp 0 and dgrav = -32 * (16_384 - 9) *
+	## 2^34 = -9_002_251_452_416_000. Two tries valued (b to a, a Light
+	## eighth for the water puts b over), eight under PLAIN; one swap
+	## valued, the water for a Light eighth, the steam passed over, seven
+	## under PLAIN. The stage takes the exchange and crosses Light 8 and
+	## 9, the steam staying in b with every word it had; the fills stand.
+	## Break: take the group's particles at the apply from every live
+	## particle of the class (the steam would cross, which the pair's
+	## applier stops), or tell a group's particles by their kind.
+	var s := _light_column()
+	var light := s.sub_cap - 1
+	var quarter: Array[int] = [2 * EIGHTH]
+	var eighth: Array[int] = [EIGHTH]
+	L.lay(s, 4, H.WATER, LIQUID, quarter)
+	L.lay(s, 4, light, LIQUID, _eighths(6))
+	L.lay(s, 7, H.STEAM, GAS, eighth)
+	L.lay(s, 7, light, LIQUID, _eighths(7))
+	for i in range(7):
+		s.set_particle(i, W_SINK_CREDIT, POS_ONE)
+	_form(s)
+	var pair := _pair(s, false)
+	var read: Array = [light, Array(pair.rho), pair.class_at(7) == pair.class_at(8), pair.takes_part(7), pair.takes_part(8), Array(pair.sums_b)]
+	var steam_before := s.particles.slice(7 * LiquidConstants.PARTICLE_WORDS, 8 * LiquidConstants.PARTICLE_WORDS)
+	var built := _built(s, false)
+	var ran := _ran(s, false)
+	var steam_kept := s.particles.slice(7 * LiquidConstants.PARTICLE_WORDS, 8 * LiquidConstants.PARTICLE_WORDS) == steam_before
+	var got: Array = [read, built, ran, steam_kept]
+	var expected: Array = [
+		[9, [16_384, 9], true, false, true, [0, FRAC_ONE]],
+		[[NONE, -1, 0, 0, 3], [NONE, -1, -1, 0, 0, 1], [EXCHANGE, 0, 0, 1, 2, 0, -9_002_251_452_416_000, 2], [7, 8, true]],
+		[[7, 4, 4, 4, 4, 4, 4, 7, 4, 4, 7, 7, 7, 7, 7], 0, 0, 1, [FRAC_ONE, FRAC_ONE]], true,
+	]
+	var ok := got == expected
+	var msg := "expected [[Light's id, rho, the steam and a Light eighth of one class, the steam takes part, the Light eighth takes part, sums_b], [the best move, the best swap, the best exchange [kind, i, dir, klass, m, dcomp, dgrav, valued], [swaps and tries valued under PLAIN, the same bests]], the run [cells, moves, swaps, exchanges, fills], the steam's words kept] %s; got %s" % [
+		str(expected), str(got)]
+	return H.result("exchange_group_passes_over_out_particles", ok, msg)
+
+
+static func _test_swap_exchange_ties_to_the_first() -> Dictionary:
+	## S7's order on a tie (design 6.5), for the candidates of this task:
+	## the moves come before the swaps, and of a walk's tries the first m
+	## - 1 before the first m (S8). Two horizontal pairs on a floor, in
+	## which a candidate and its mirror image tie; U = 65_536, half an
+	## eighth, U * U = 2^32, and no cell is over a cell before or after.
+	## A move and a swap. a holds water of 3 * U (index 0) and of 2 * U
+	## (1) beside b's mercury of 2 * U (2): twice the potential, in U * U,
+	## is 25 * rho_w + 4 * rho_m. The move of the water of 2 * U leaves 9 *
+	## rho_w in a and 4 * rho_m + 12 * rho_w in b: -4 * rho_w = -2^48 =
+	## -281_474_976_710_656 (the 3 * U would change it by 0, the mercury's
+	## move by +20 * rho_w). The swap of the water of 3 * U for the mercury
+	## leaves 4 * rho_m + 12 * rho_w in a and 9 * rho_w in b, the move's
+	## result turned about the face: the same -2^48 (the other swap, 0).
+	## The pass's choice is the move, particle 1, S7's first.
+	## Two tries of one walk. a holds water of 3 * U, 2 * U and 3 * U
+	## (indices 0 to 2) beside b's mercury of 2 * U, 4 * U and 2 * U (3 to
+	## 5), half a cell each: 64 * rho_w + 64 * rho_m. For the mercury of 4
+	## * U, b to a, the walk of a's water sums 3 * U and then 5 * U, which
+	## passes it at m = 2. The try of m - 1, the mercury for 3 * U of
+	## water, leaves 16 * rho_m + 65 * rho_w in a and 16 * rho_m + 33 *
+	## rho_w in b; the try of m, for 5 * U, leaves the same two the other
+	## way about: both -32 * rho_m + 34 * rho_w = -6_520_832 * 2^32 =
+	## -28_006_760_182_710_272. The other tries are less of a descent (a
+	## water of 3 * U for the mercury of 2 * U, either way: -24 * rho_m +
+	## 26 * rho_w; for b's first two, -24 * rho_m + 42 * rho_w; the water
+	## of 2 * U for a mercury of 2 * U: -24 * rho_m + 24 * rho_w). So the
+	## best exchange is the mercury of 4 * U, particle 4, from below, for
+	## the first one of a's waters, m = 1: six tries valued (the equal
+	## particles of each side once), 5 + 4 = 9 under PLAIN. Break: offer
+	## the swaps before the moves, or try the first m before the first m
+	## - 1.
+	var unit := 65_536
+	var s := _stand(true, [[H.WATER, LIQUID, [3 * unit, 2 * unit]]], [[H.MERCURY, LIQUID, [2 * unit]]])
+	var first := LiqSettle.choose(_pair(s, true), false)
+	var tied: Array = [_moves(s, true), _swaps(s, true), [first.kind, first.i, first.dcomp, first.dgrav]]
+	var tied_expected: Array = [
+		[MOVE_AB, 1, 0, -281_474_976_710_656, 3], [SWAP, 0, 2, 0, -281_474_976_710_656, 2], [MOVE_AB, 1, 0, -281_474_976_710_656],
+	]
+	var t := _stand(true, [[H.WATER, LIQUID, [3 * unit, 2 * unit, 3 * unit]]], [[H.MERCURY, LIQUID, [2 * unit, 4 * unit, 2 * unit]]])
+	var pair := _pair(t, true)
+	var tries: Array = [
+		LiqSettlePotential.transfer_pair(pair.rho, pair.sums_a, pair.sums_b, 0, -4 * unit, 1, 3 * unit, pair.hh_a),
+		LiqSettlePotential.transfer_pair(pair.rho, pair.sums_a, pair.sums_b, 0, -4 * unit, 1, 5 * unit, pair.hh_a),
+		_exchanges(t, true), _exchanges(t, true, true),
+	]
+	var tries_expected: Array = [
+		-28_006_760_182_710_272, -28_006_760_182_710_272, [EXCHANGE, 4, 1, 1, 1, 0, -28_006_760_182_710_272, 6],
+		[EXCHANGE, 4, 1, 1, 1, 0, -28_006_760_182_710_272, 9],
+	]
+	var ok := tied == tied_expected and tries == tries_expected
+	var msg := "expected, for water of 196_608 and 131_072 q beside mercury of 131_072 q, [the best move, the best swap, the pass's choice [kind, i, dcomp, dgrav]] %s, and for three waters beside three mercuries [the dgrav of the mercury of 262_144 q for 196_608 q of water, for 327_680 q, the best exchange [kind, i, dir, klass, m, dcomp, dgrav, valued] deduplicated and PLAIN] %s; got %s, %s" % [
+		str(tied_expected), str(tries_expected), str(tied), str(tries)]
+	return H.result("swap_exchange_ties_to_the_first", ok, msg)
+
+
+static func _valued(horizontal: bool) -> Array:
+	## The fixture with two mercury eighths (indices 0, 1) and a water
+	## eighth (2) in a, four water eighths (3 to 6) and a mercury eighth
+	## (7) in b, read by the builders: [the best swap, the swaps valued
+	## under PLAIN, the best exchange, the tries valued under PLAIN, the
+	## same bests under PLAIN].
+	var s := _stand(horizontal, [[H.MERCURY, LIQUID, _eighths(2)], [H.WATER, LIQUID, _eighths(1)]],
+		[[H.WATER, LIQUID, _eighths(4)], [H.MERCURY, LIQUID, _eighths(1)]])
+	var built := _built(s, horizontal)
+	var plain: Array = built[3]
+	return [built[1], plain[0], built[2], plain[1], plain[2]]
+
+
+static func _test_swap_exchange_valuations() -> Dictionary:
+	## The deduplication of the swaps and the exchanges (the plan's
+	## decision 2) and their counts (design risk 12; the builders raise
+	## the choice's valued where they form a value). A candidate whose
+	## class and amount equal an earlier one's of the same kind and
+	## direction has its value and loses the tie, so it is not valued:
+	## for a swap the particle of a and, for each, the particle of b; for
+	## an exchange the single particle. One exception: in a vertical pair
+	## of more than one class the particle of the upper cell (a swap's
+	## particle of a, an exchange's single particle a to b) is valued on
+	## its own, since S18's pace will hold each its own credit. PLAIN
+	## values every one and the same candidate stands. The pair: a holds
+	## two mercury eighths (indices 0, 1) and a water eighth (2), b four
+	## water eighths (3 to 6) and a mercury eighth (7).
+	## Horizontal, on a floor. Swaps: a's figures are the mercury (0; 1
+	## is its equal) and the water (2); the mercury against b's waters is
+	## one valuation, the water against b's mercury one: 2, and under
+	## PLAIN 4 + 4 + 1 = 9. Exchanges: a to b, the mercury for b's first
+	## water and the water for b's mercury, each a walk of one; b to a, a
+	## water for a's first mercury and the mercury for a's water: 4, and
+	## under PLAIN 3 + 5 = 8. No cell is over, and none descends: a
+	## mercury eighth for a water eighth leaves twice the potential, in m
+	## * m, at (rho_m + 8 * rho_w) + (4 * rho_m + 21 * rho_w) from (4 *
+	## rho_m + 5 * rho_w) + (rho_m + 24 * rho_w), a change of 0, and the
+	## water for b's mercury raises it by 4 * (rho_m - rho_w).
+	## Vertical (b is FLUID, so a's particles are not in flight). Swaps:
+	## each of a's three on its own, one valuation each: 3, and 9 under
+	## PLAIN. Exchanges: a to b three, b to a two: 5, and 8 under PLAIN.
+	## The mercury down for a water eighth up: from (36 * rho_m + 21 *
+	## rho_w) + (rho_m + 24 * rho_w) to (17 * rho_m + 40 * rho_w) + (4 *
+	## rho_m + 21 * rho_w), -16 * (rho_m - rho_w) * m * m =
+	## -56_294_995_342_131_200, an eighth of mercury a cell down for an
+	## eighth of water; particle 0 for particle 3 stands among the swaps,
+	## and the same exchange, m = 1, among the tries. Break: deduplicate
+	## the upper particle of a vertical pair, deduplicate nothing or under
+	## PLAIN too, deduplicate b's particles across the particles of a,
+	## form the figure from the amount alone, or count a valuation only
+	## when it is offered.
+	var got: Array = [_valued(true), _valued(false)]
+	var expected: Array = [
+		[[NONE, -1, -1, 0, 0, 2], 9, [NONE, -1, 0, -1, 0, 0, 0, 4], 8, true],
+		[[SWAP, 0, 3, 0, -56_294_995_342_131_200, 3], 9, [EXCHANGE, 0, 0, 1, 1, 0, -56_294_995_342_131_200, 5], 8, true],
+	]
+	var ok := got == expected
+	var msg := "expected, horizontal and then vertical, [the best swap [kind, i, j, dcomp, dgrav, valued], the swaps valued under PLAIN, the best exchange [kind, i, dir, klass, m, dcomp, dgrav, valued], the tries valued under PLAIN, the same bests under PLAIN] %s; got %s" % [
+		str(expected), str(got)]
+	return H.result("swap_exchange_valuations", ok, msg)
+
+
 static func _test_books() -> Dictionary:
 	## The stage's books (plan Task 4; the gate G3's measure): books(s) is,
 	## for each substance id of the table, its amount over every particle,
@@ -1346,28 +2493,41 @@ static func _test_books() -> Dictionary:
 static func _test_asserting_lines() -> Dictionary:
 	## The stage's asserts that no run of a right stage can trip, each
 	## read where it stands (a failed assert cannot be caught; the manner
-	## of the potential's and the pair's range rows). In LiqSettleWhole's
-	## walk of a side: the live amount's range before the deduplication
-	## figure is formed from it (R75), and dcomp under 2^62 where the two
-	## compression changes are summed (N2). In LiqSettle: apply asserts
-	## that a kind this build offers stands and that the move's particle
-	## is in the cell its kind crosses from (the premise the builder
-	## stated); gravity_open that the pair has a class (S2's skip came
-	## first); run_phase that no flag but REVERSED and PLAIN is set;
-	## pairs_of the phase's range. In LiqSettleChoice.offer: the kind is
-	## a candidate's, 1 to 7. Break: drop any of them.
+	## of the potential's and the pair's range rows). In LiqSettleWhole:
+	## the live amount's range where the deduplication figure is formed
+	## from it (R75, _figure, which every builder calls for every particle
+	## it values); dcomp under 2^62 where the two compression changes are
+	## summed (N2, _compression, the one place the builders form it); the
+	## walk of an exchange's group stopped at the first count that reaches
+	## the particle's amount, the sum before it short (N5's premise: a
+	## group is under two particles); a try's net transfer at most a
+	## particle (N2's premise); and group's count, the m particles the
+	## try was valued on. In LiqSettle: apply asserts that a kind this
+	## build offers stands, that a move's particle is in the cell its kind
+	## crosses from, that a swap's two are in a and in b, and that an
+	## exchange's direction is one of the two and its single particle in
+	## the cell it names (the premises the builders stated); gravity_open
+	## that the pair has a class (S2's skip came first); run_phase that no
+	## flag but REVERSED and PLAIN is set; pairs_of the phase's range. In
+	## LiqSettleChoice.offer: the kind is a candidate's, 1 to 7. Break:
+	## drop any of them.
 	var got: Array = [
-		_lines("static func _moves_from(", "\\bassert\\(amount > 0 and LiquidState\\.amount_in_range\\(amount\\)", WHOLE_SOURCE),
-		_lines("static func _moves_from(", "\\bassert\\(LiqSettlePotential\\.fits_62\\(dcomp\\)", WHOLE_SOURCE),
-		_lines("static func apply(", "\\bassert\\(best\\.kind == LiqSettleChoice\\.MOVE_AB or best\\.kind == LiqSettleChoice\\.MOVE_BA\\b"),
-		_lines("static func apply(", "\\bassert\\(pair\\.side_of\\(best\\.i\\) == \\(0 if best\\.kind == LiqSettleChoice\\.MOVE_AB else 1\\)"),
+		_lines("static func _figure(", "\\bassert\\(amount > 0 and LiquidState\\.amount_in_range\\(amount\\)", WHOLE_SOURCE),
+		_lines("static func _compression(", "\\bassert\\(LiqSettlePotential\\.fits_62\\(dcomp\\)", WHOLE_SOURCE),
+		_lines("static func _exchanges_from(", "\\bassert\\(before < amount\\b", WHOLE_SOURCE),
+		_lines("static func _try(", "\\bassert\\(LiqSettlePotential\\.net_fits\\(net\\)", WHOLE_SOURCE),
+		_lines("static func group(", "\\bassert\\(found\\.size\\(\\) == m\\b", WHOLE_SOURCE),
+		_lines("static func apply(", "\\bassert\\(kind >= LiqSettleChoice\\.MOVE_AB and kind <= LiqSettleChoice\\.EXCHANGE\\b"),
+		_lines("static func apply(", "\\bassert\\(pair\\.side_of\\(best\\.i\\) == \\(0 if kind == LiqSettleChoice\\.MOVE_AB else 1\\)"),
+		_lines("static func apply(", "\\bassert\\(pair\\.side_of\\(best\\.i\\) == 0 and pair\\.side_of\\(best\\.j\\) == 1\\b"),
+		_lines("static func apply(", "\\bassert\\(\\(best\\.dir == 0 or best\\.dir == 1\\) and pair\\.side_of\\(best\\.i\\) == best\\.dir\\b"),
 		_lines("static func gravity_open(", "\\bassert\\(not pair\\.rho\\.is_empty\\(\\)"),
 		_lines("static func run_phase(", "\\bassert\\(\\(flags & ~\\(REVERSED \\| PLAIN\\)\\) == 0"),
 		_lines("static func pairs_of(", "\\bassert\\(phase >= 0 and phase < PHASES\\b"),
 		_lines("func offer(", "\\bassert\\(p_kind > NONE and p_kind < KINDS\\b", CHOICE_SOURCE),
 	]
-	var expected: Array = [1, 1, 1, 1, 1, 1, 1, 1]
+	var expected: Array = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
 	var ok := got == expected
-	var msg := "expected one asserting line each for [a live amount's range and dcomp's bound in the moves' walk, apply's kind and its particle's side, the guard's class, run_phase's flags, pairs_of's phase, offer's kind] %s; got %s" % [
+	var msg := "expected one asserting line each for [a live amount's range, dcomp's bound, the walk's stop, a try's net and the group's count in LiqSettleWhole, apply's kind, its move's side, its swap's sides and its exchange's direction and side, the guard's class, run_phase's flags, pairs_of's phase, offer's kind] %s; got %s" % [
 		str(expected), str(got)]
 	return H.result("settle_asserting_lines", ok, msg)
