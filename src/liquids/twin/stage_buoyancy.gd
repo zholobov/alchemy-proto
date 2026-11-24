@@ -256,6 +256,36 @@ static func carried_below(s: LiquidState, i: int) -> bool:
 	return s.substance_density[s.dominant[below]] >= s.substance_density[s.particle(i, LiquidConstants.W_SUBSTANCE)]
 
 
+static func carried_fit(s: LiquidState, i: int) -> bool:
+	## carried_below on the fit test (settling design 2026-11-23, 6.1, "the
+	## fit test is the support test", and S16 of 6.10): whether the cell
+	## below live particle i's cell carries it, with "the particle does not
+	## fit the cell below", fill_all[below] + amount > FRAC_ONE, in place of
+	## "the cell below is full", fill_all[below] >= FRAC_ONE; the other
+	## clauses as they stand in carried_below (off the grid, an obstacle,
+	## a majority not lighter than the particle). Why: the settle stage
+	## fills a cell until the next particle would not fit and no further,
+	## so a resting pool's cells lie a fraction under a cell, and under the
+	## full test every film particle on such a cell is in free fall (spike
+	## 1, 4.1); with the fit test the stage's acceptance (a particle moves
+	## down exactly when it fits) and the support agree to the quantum.
+	## The comparison is formed as fill_all[below] > FRAC_ONE - amount, the
+	## same one with every value a word: an amount is 0 to FRAC_ONE (R75),
+	## so the difference is too, where the sum of a word fill and an amount
+	## could pass a signed word. A cell the particle does not fit holds
+	## some amount (the particle alone always fits), so its dominant
+	## substance is one a particle carries. Its one reader until the
+	## settling plan's wire-in is the settle stage's flight gate
+	## (LiqSettlePair.in_flight, S4); that task (Task 14) folds the two
+	## predicates into one, and carried_below is untouched until then.
+	var below := s.cell_of_particle(i) + s.width
+	if below >= s.cell_count or s.obstacle[below] == 1:
+		return true
+	if s.fill_all[below] <= FixedMath.FRAC_ONE - s.particle(i, LiquidConstants.W_AMOUNT):
+		return false
+	return s.substance_density[s.dominant[below]] >= s.substance_density[s.particle(i, LiquidConstants.W_SUBSTANCE)]
+
+
 static func rests_in_medium(s: LiquidState, i: int) -> bool:
 	## Whether live particle i is at rest in its medium (R24): of its
 	## cell's majority substance, or supported by the layer it pushes

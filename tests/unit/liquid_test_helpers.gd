@@ -27,8 +27,12 @@ extends RefCounted
 ## hand (moved here from the suites that each held a copy; the safety
 ## item's fix round 1); thin_props is the table of the density's lower
 ## edge (the safety item's part 3: the table check's unit test and the
-## tick parity's edge scenes read the one definition). Every value is an
-## integer at its design scale.
+## tick parity's edge scenes read the one definition); settle_pair, lay
+## and settle_fields are the fixture of the settle stage's law tests
+## (settling design 2026-11-23; the settling plan's Task 3): a walled
+## state of one pair of open cells on a floor, particles laid a cell at a
+## time in the cell's sub-cell slots, and this substep's stage 3 fields
+## formed from them. Every value is an integer at its design scale.
 
 ## The scenes' spigot (pour; plan Task 16): water from the centre of a
 ## cell of the rim row, y = 2 in the 16x12 cauldron (Vessel.RIM_DIVISOR:
@@ -62,6 +66,12 @@ const DENSE := 9
 const DENSE_CELL := 6
 const DENSE_MASSES: Array[int] = [4_294_963_200, 2_147_481_600, 2_147_510_271]
 const DENSE_MASS_SUM := 137_438_851_071
+## The sub-cell slots of lay: the 2x4 sub-lattice of a cell's eight
+## particles, slot k at (SLOT_X[k % 2], SLOT_Y[k / 2]), the sub-cell
+## centres the probe suites lay their pools at (TestLiquidProbes.SUB_X,
+## SUB_Y), sub-row by sub-row.
+const SLOT_X: Array[int] = [FixedMath.POS_ONE / 4, 3 * FixedMath.POS_ONE / 4]
+const SLOT_Y: Array[int] = [FixedMath.POS_ONE / 8, 3 * FixedMath.POS_ONE / 8, 5 * FixedMath.POS_ONE / 8, 7 * FixedMath.POS_ONE / 8]
 ## SET_ENERGY's partitions of that cell, [the figure, the floor of a
 ## particle of FRAC_ONE, of the half, of the last, the remainder index 0
 ## takes], each floor floor(figure * m / DENSE_MASS_SUM): the last figure
@@ -217,6 +227,58 @@ static func typed_state(w: int, h: int) -> LiquidState:
 		if s.obstacle[c] == 1:
 			s.type[c] = LiquidConstants.TYPE_WALL
 	return s
+
+
+static func settle_pair(horizontal: bool) -> LiquidState:
+	## The settle stage's pair fixture (settling design 6.2; the settling
+	## plan's Task 3): a walled state (state) whose only open cells are
+	## the two of one pair, a = width + 1 and b its right neighbour a + 1
+	## (horizontal: a 4x3 state, a = 5 at (1, 1), b = 6 at (2, 1)) or its
+	## lower neighbour a + width (vertical: a 3x4 state, a = 4 at (1, 1),
+	## b = 7 at (1, 2)), with the ring's last row a floor under them. No
+	## particle, every field 0: a test lays its particles (lay), forms the
+	## fields (settle_fields) and sets p itself.
+	return state(4, 3) if horizontal else state(3, 4)
+
+
+static func lay(s: LiquidState, cell: int, sub: int, kind: int, amounts: Array[int]) -> PackedInt32Array:
+	## Lays one particle an amount in the cell, in the cell's sub-cell
+	## slots in order (SLOT_X, SLOT_Y), and returns their indices in the
+	## order laid. The first lands in the slot after the particles the
+	## cell holds already (counted over every particle in it, a dead one
+	## too), so two lays into one cell share no place until the cell
+	## holds eight; past the eighth the slots are taken again from the
+	## first. Each particle is of substance sub and the given kind, at
+	## velocity 0 and energy 0, its other words 0 (add). An amount of 0
+	## lays a dead particle, which holds its slot.
+	var held := 0
+	for i in range(s.live):
+		if s.cell_of_particle(i) == cell:
+			held += 1
+	var x_q := (cell % s.width) * FixedMath.POS_ONE
+	var y_q := (cell / s.width) * FixedMath.POS_ONE
+	var laid := PackedInt32Array()
+	for amount in amounts:
+		var slot := held % (SLOT_X.size() * SLOT_Y.size())
+		laid.append(add(s, x_q + SLOT_X[slot % SLOT_X.size()], y_q + SLOT_Y[slot / SLOT_X.size()], 0, 0, sub, kind, amount, 0))
+		held += 1
+	return laid
+
+
+static func settle_fields(s: LiquidState) -> void:
+	## This substep's fields as the settle stage reads them (settling
+	## design 6.1, S1): stages 1 to 3c of the substep in the driver's
+	## order, LiqClear, LiqCellLists, LiqP2g, LiqNormalise, LiqMass and
+	## LiqDensity, so that the per-cell lists, fill_all, dominant and type
+	## are formed from the particles as they lie. The pressure p is stage
+	## 8's and is not formed here: it stays what the state holds (0 in a
+	## fresh one), the test's to set.
+	LiqClear.run(s)
+	LiqCellLists.run(s)
+	LiqP2g.run(s)
+	LiqNormalise.run(s)
+	LiqMass.run(s)
+	LiqDensity.run(s)
 
 
 static func sum_of(a: PackedInt32Array) -> int:
