@@ -71,6 +71,7 @@ static func run_tests() -> Array:
 		_test_cap_of_three(),
 		_test_whole_cell_in_two_boundaries(),
 		_test_mend_merge_split_in_one_cell(),
+		_test_clause_in_force_counts_after_the_mend(),
 		_test_moves_nothing_between_cells(),
 		_test_walk_in_force_within(),
 		_test_walk_in_force_departs(),
@@ -154,7 +155,7 @@ static func _next_boundary(s: LiquidState) -> void:
 	LiqCellLists.run(s)
 
 
-static func _laid_mend() -> LiquidState:
+static func laid_mend() -> LiquidState:
 	## The scene of size_mend_partner_and_ceiling, the lists built: a 6x4
 	## state with 47 particles in eight cells, as that test's comment
 	## places them.
@@ -272,7 +273,7 @@ static func _test_mend_partner_and_ceiling() -> Dictionary:
 	## the sum), mend one sliver a cell (H's 43 stays), take the slivers
 	## from the last (H's 41 holds 257_000 and 42 stays), or floor the
 	## velocity's mean (-2).
-	var s := _laid_mend()
+	var s := laid_mend()
 	var before := s.particles.duplicate()
 	s.changed[s.flag] = 0
 	var mended := LiqMergeSplit.run_sized(s, 0, 1)
@@ -287,7 +288,7 @@ static func _test_mend_partner_and_ceiling() -> Dictionary:
 	for i: int in [1, 5, 9, 34, 42, 43]:
 		rows.append_array(_dead(i, i))
 	var expected := _patched(before, rows)
-	var in_force := _laid_mend()
+	var in_force := laid_mend()
 	var merged := LiqMergeSplit.run(in_force, 0, 1)
 	var control := _patched(before, [[8, W_AMOUNT, 86_383], [8, W_ENERGY, 4]] + _dead(9, 9))
 	var facts: Array[int] = [s.live, s.changed[s.flag], SIZE_MIN - SLIVER, SEVEN - 7 * SLIVER, SEVEN + SLIVER]
@@ -310,7 +311,7 @@ static func _amounts_of(buffer: PackedInt32Array) -> Array[int]:
 	return a
 
 
-static func _laid_edge() -> LiquidState:
+static func laid_edge() -> LiquidState:
 	## The scene of size_division_edge, the lists built: a 5x4 state whose
 	## cell (1, 1) = 6 holds four waters, as that test's comment places
 	## them.
@@ -352,7 +353,7 @@ static func _test_division_edge() -> Dictionary:
 	## splits), split from 262_144 (index 0 splits), give the half the odd
 	## quantum (131_072 and 131_073), or split a half again where the
 	## cell holds four or more.
-	var s := _laid_edge()
+	var s := laid_edge()
 	var before := s.particles.duplicate()
 	var split := LiqMergeSplit.run_sized(s, 2, 1)
 	var axis := FixedMath.hash32(1, 2, 6, SALT) & 1
@@ -365,7 +366,7 @@ static func _test_division_edge() -> Dictionary:
 	var got := _amounts(s)
 	_next_boundary(s)
 	var again := LiqMergeSplit.run_sized(s, 3, 1)
-	var in_force := _laid_edge()
+	var in_force := laid_edge()
 	var in_force_split := LiqMergeSplit.run(in_force, 2, 1)
 	var ok := first_ok and not again and s.particles == expected and not in_force_split and in_force.particles == before
 	var msg := ("expected run_sized to return true and leave the amounts [262144, 131073, 70000, 70000, 131072] with the "
@@ -375,6 +376,22 @@ static func _test_division_edge() -> Dictionary:
 			str(expected.slice(4 * WORDS)), str(split), str(got), str(first_ok), str(_words_of(s, 4)), str(again),
 			str(s.particles == expected), str(in_force_split), str(in_force.particles == before)]
 	return H.result("size_division_edge", ok, msg)
+
+
+static func laid_cap() -> LiquidState:
+	## The scene of size_cap_of_three, the lists built: a 5x4 state with
+	## twelve waters in three cells, as that test's comment places them.
+	var s := L.state(5, 4)
+	for k in range(5):
+		_at(s, 1, 1, H.WATER, 300_000, 10 * (k + 1))
+	_at(s, 2, 1, H.WATER, 300_000, 60)
+	for _k in range(3):
+		_at(s, 2, 1, H.WATER, 70_000, 1)
+	_at(s, 3, 1, H.WATER, 300_000, 70)
+	for _k in range(2):
+		_at(s, 3, 1, H.WATER, 140_000, 1)
+	LiqCellLists.run(s)
+	return s
 
 
 static func _test_cap_of_three() -> Dictionary:
@@ -410,16 +427,7 @@ static func _test_cap_of_three() -> Dictionary:
 	## carry the cap into the next boundary, or leave a size split out of
 	## the count the clause in force reads (C's index 10 splits: 70_000
 	## and a half of 70_000).
-	var s := L.state(5, 4)
-	for k in range(5):
-		_at(s, 1, 1, H.WATER, 300_000, 10 * (k + 1))
-	_at(s, 2, 1, H.WATER, 300_000, 60)
-	for _k in range(3):
-		_at(s, 2, 1, H.WATER, 70_000, 1)
-	_at(s, 3, 1, H.WATER, 300_000, 70)
-	for _k in range(2):
-		_at(s, 3, 1, H.WATER, 140_000, 1)
-	LiqCellLists.run(s)
+	var s := laid_cap()
 	var first := LiqMergeSplit.run_sized(s, 2, 1)
 	var first_amounts := _amounts(s)
 	var first_energies := _energies(s)
@@ -449,7 +457,7 @@ static func _test_cap_of_three() -> Dictionary:
 	return H.result("size_cap_of_three", ok, msg)
 
 
-static func _laid_whole() -> LiquidState:
+static func laid_whole() -> LiquidState:
 	## The scene of size_whole_cell_in_two_boundaries, the lists built: a
 	## 5x4 state with a water of FRAC_ONE at energy 1003 alone at the
 	## centre of cell (1, 1) = 6 and, in cell (2, 1) = 7, a water of
@@ -493,7 +501,7 @@ static func _test_whole_cell_in_two_boundaries() -> Dictionary:
 	## gate the size clause by SPLIT_BELOW (B keeps a particle of a
 	## cell), or split a half again in the walk that made it (A holds
 	## four after the first walk).
-	var s := _laid_whole()
+	var s := laid_whole()
 	var first := LiqMergeSplit.run_sized(s, 2, 1)
 	var first_amounts := _amounts(s)
 	_next_boundary(s)
@@ -503,7 +511,7 @@ static func _test_whole_cell_in_two_boundaries() -> Dictionary:
 	var second_cells := _cells(s)
 	_next_boundary(s)
 	var third := LiqMergeSplit.run_sized(s, 4, 1)
-	var in_force := _laid_whole()
+	var in_force := laid_whole()
 	LiqMergeSplit.run(in_force, 2, 1)
 	_next_boundary(in_force)
 	LiqMergeSplit.run(in_force, 3, 1)
@@ -526,7 +534,7 @@ static func _test_whole_cell_in_two_boundaries() -> Dictionary:
 	return H.result("size_whole_cell_in_two_boundaries", ok, msg)
 
 
-static func _laid_three_acts() -> LiquidState:
+static func laid_three_acts() -> LiquidState:
 	## The scene of size_mend_merge_split_in_one_cell, the lists built: a
 	## 5x4 state whose cell (1, 1) = 6 holds nineteen waters at rest at
 	## its centre, as that test's comment places them.
@@ -575,7 +583,7 @@ static func _test_mend_merge_split_in_one_cell() -> Dictionary:
 	## so neither clause takes it, and a half joins no list of this walk.
 	## Break: merge before the mend, split before the mend, or leave any
 	## of the three out.
-	var s := _laid_three_acts()
+	var s := laid_three_acts()
 	var before := s.particles.duplicate()
 	var reshaped := LiqMergeSplit.run_sized(s, 2, 1)
 	var axis := FixedMath.hash32(1, 2, 6, SALT) & 1
@@ -590,7 +598,7 @@ static func _test_mend_merge_split_in_one_cell() -> Dictionary:
 		POS_ONE + HALF + (OFFSET if axis == 0 else 0), POS_ONE + HALF + (OFFSET if axis == 1 else 0),
 		0, 0, H.WATER, LIQUID, 150_000, 500, 0, 0, 0, 0, 0, 0, 0, 0,
 	]))
-	var in_force := _laid_three_acts()
+	var in_force := laid_three_acts()
 	var merged := LiqMergeSplit.run(in_force, 2, 1)
 	var control := _patched(before, [[1, W_AMOUNT, 70_000], [1, W_ENERGY, 1 + 3 + 4 + 5]] + _dead(3, 5))
 	var counts: Array[int] = [s.live, _live_in(s, 6), in_force.live, _live_in(in_force, 6)]
@@ -601,6 +609,90 @@ static func _test_mend_merge_split_in_one_cell() -> Dictionary:
 			str(_amounts_of(expected)), str(_amounts_of(control)), str(reshaped), str(_amounts(s)), str(s.particles == expected),
 			str(merged), str(_amounts(in_force)), str(in_force.particles == control), str(counts)]
 	return H.result("size_mend_merge_split_in_one_cell", ok, msg)
+
+
+static func laid_count_after_mend() -> LiquidState:
+	## The scene of size_clause_in_force_counts_after_the_mend, the lists
+	## built: a 5x4 state whose cell (1, 1) = 6 holds a water of 10_000 at
+	## energy 1, a water of 125_000 at energy 20 and two mercuries of
+	## 70_000 at energy 1, and whose cell (2, 1) = 7 holds the same and a
+	## third mercury, each at rest at its cell's centre.
+	var s := L.state(5, 4)
+	for k in range(2):
+		_at(s, 1 + k, 1, H.WATER, 10_000, 1)
+		_at(s, 1 + k, 1, H.WATER, 125_000, 20)
+		for _n in range(2 + k):
+			_at(s, 1 + k, 1, H.MERCURY, 70_000, 1)
+	LiqCellLists.run(s)
+	return s
+
+
+static func _test_clause_in_force_counts_after_the_mend() -> Dictionary:
+	## The count the clause in force reads (ruling R190, the reading of
+	## design 6.11's "a mended particle ... the clause in force may halve
+	## it in a cell under SPLIT_BELOW"): a particle above SPAWN_AMOUNT_Q
+	## = 131_072 splits in a cell under SPLIT_BELOW = 4, and the cell's
+	## count is its live particles after the mend and after the merge,
+	## with the splits this pass made. Pinned where the mend takes a cell
+	## of sixteen or fewer from four to three. A 5x4 state, run seed 1 at
+	## tick 2, every particle at rest at its cell's centre, so a join's
+	## means are that place and 0.
+	##   A = (1, 1) = 6, four live: index 0, a water of 10_000, a sliver,
+	##     at energy 1; index 1, a water of 125_000 at energy 20; indices
+	##     2 and 3, mercuries of 70_000 at energy 1. The mend: the
+	##     sliver's lowest-index partner is index 1 (135_000 together,
+	##     within 262_144); they join into index 0, the lower: 135_000 at
+	##     energy 21, and index 1 is dead. Three are left. Nothing
+	##     merges. The split pass: index 0 holds 135_000, above the spawn
+	##     amount and not above the size, in a cell of three, under
+	##     SPLIT_BELOW: it splits by the clause in force. It keeps
+	##     135_000 - 67_500 = 67_500 at energy 21 - 10 = 11; the half,
+	##     index 9, holds 67_500 at energy 10, 8192 forward of the centre
+	##     on the axis FixedMath.hash32(1, 2, 6, 0x5157) & 1. The cell
+	##     then holds four, and the mercuries are within the spawn amount
+	##     anyway.
+	##   B = (2, 1) = 7, the same with a third mercury, five live:
+	##     indices 4 (the sliver), 5 (the water of 125_000) and 6 to 8.
+	##     The mend leaves index 4 at 135_000 and energy 21 and index 5
+	##     dead: four are left, which is not under SPLIT_BELOW, and
+	##     135_000 is not above the size. Nothing splits: the control.
+	## run_sized returns true; live 10; the buffer is as derived, word
+	## for word. The walk in force returns false on the same state and
+	## changes nothing (cells of four and of five, neither above
+	## MERGE_ABOVE nor under SPLIT_BELOW). The count after the merge
+	## cannot part from the count before it for this clause, and no cell
+	## can show it: the merge leaves at least MERGE_ABOVE = 16, which is
+	## not under SPLIT_BELOW either; the splits of this pass in the count
+	## are size_cap_of_three's cell C. Break: read the cell's count
+	## before the mend (A held four: index 0 keeps 135_000 at energy 21
+	## and live stays 9), count the list's entries, the dead one among
+	## them (the same), or halve a mended particle above the spawn amount
+	## whatever its cell holds (B's index 4 splits too: live 11).
+	var s := laid_count_after_mend()
+	var before := s.particles.duplicate()
+	var reshaped := LiqMergeSplit.run_sized(s, 2, 1)
+	var axis := FixedMath.hash32(1, 2, 6, SALT) & 1
+	var rows: Array = [
+		[0, W_AMOUNT, 67_500], [0, W_ENERGY, 11], [4, W_AMOUNT, 135_000], [4, W_ENERGY, 21],
+	]
+	rows.append_array(_dead(1, 1))
+	rows.append_array(_dead(5, 5))
+	var expected := _patched(before, rows)
+	expected.append_array(PackedInt32Array([
+		POS_ONE + HALF + (OFFSET if axis == 0 else 0), POS_ONE + HALF + (OFFSET if axis == 1 else 0),
+		0, 0, H.WATER, LIQUID, 67_500, 10, 0, 0, 0, 0, 0, 0, 0, 0,
+	]))
+	var in_force := laid_count_after_mend()
+	var in_force_reshaped := LiqMergeSplit.run(in_force, 2, 1)
+	var counts: Array[int] = [s.live, _live_in(s, 6), _live_in(s, 7), in_force.live]
+	var ok := (reshaped and s.particles == expected and counts == [10, 4, 4, 9]
+		and not in_force_reshaped and in_force.particles == before)
+	var msg := ("expected run_sized to return true and leave the amounts %s with the buffer as derived, [live, the two cells' "
+		+ "live counts, live under the walk in force] = [10, 4, 4, 9], and the walk in force to return false and change "
+		+ "nothing; got returned %s, the amounts %s, as derived %s, %s, the walk in force returned %s and unchanged %s") % [
+			str(_amounts_of(expected)), str(reshaped), str(_amounts(s)), str(s.particles == expected), str(counts),
+			str(in_force_reshaped), str(in_force.particles == before)]
+	return H.result("size_clause_in_force_counts_after_the_mend", ok, msg)
 
 
 static func _key_sums(s: LiquidState) -> Array:
@@ -628,6 +720,22 @@ static func _key_sums(s: LiquidState) -> Array:
 			held[5] += amount
 			held[6] += s.particle(i, W_ENERGY)
 	return rows
+
+
+static func laid_border() -> LiquidState:
+	## The scene of size_moves_nothing_between_cells, the lists built: a
+	## 6x4 state with seven particles in two cells side by side, as that
+	## test's comment places them.
+	var s := L.state(6, 4)
+	L.add(s, 2 * POS_ONE - 1, POS_ONE + HALF, 0, 0, H.WATER, LIQUID, 5000, 5)
+	L.add(s, POS_ONE + 65_000, POS_ONE + 65_000, 0, 0, H.MERCURY, LIQUID, 300_000, 900)
+	_at(s, 1, 1, H.MERCURY, 40_000, 4)
+	_at(s, 1, 1, H.MERCURY, 9000, 9)
+	L.add(s, 2 * POS_ONE, POS_ONE + HALF, 0, 0, H.WATER, LIQUID, 100_000, 50)
+	_at(s, 2, 1, H.WATER, 7000, 7)
+	L.add(s, 2 * POS_ONE + 100, POS_ONE + 100, 0, 0, H.WATER, LIQUID, 600_000, 600)
+	LiqCellLists.run(s)
+	return s
 
 
 static func _test_moves_nothing_between_cells() -> Dictionary:
@@ -670,15 +778,7 @@ static func _test_moves_nothing_between_cells() -> Dictionary:
 	## particle (A's water goes to B: the rows read 0 and 712_000), place
 	## a half forward whatever its cell (A's half stands in the cell to
 	## the right or below), or drop a remainder of the halving.
-	var s := L.state(6, 4)
-	L.add(s, 2 * POS_ONE - 1, POS_ONE + HALF, 0, 0, H.WATER, LIQUID, 5000, 5)
-	L.add(s, POS_ONE + 65_000, POS_ONE + 65_000, 0, 0, H.MERCURY, LIQUID, 300_000, 900)
-	_at(s, 1, 1, H.MERCURY, 40_000, 4)
-	_at(s, 1, 1, H.MERCURY, 9000, 9)
-	L.add(s, 2 * POS_ONE, POS_ONE + HALF, 0, 0, H.WATER, LIQUID, 100_000, 50)
-	_at(s, 2, 1, H.WATER, 7000, 7)
-	L.add(s, 2 * POS_ONE + 100, POS_ONE + 100, 0, 0, H.WATER, LIQUID, 600_000, 600)
-	LiqCellLists.run(s)
+	var s := laid_border()
 	var rows_before := _key_sums(s)
 	var cells_before := _cells(s)
 	var reshaped := LiqMergeSplit.run_sized(s, 2, 1)
@@ -723,7 +823,7 @@ static func _freed() -> LiquidState:
 	return s
 
 
-static func _within_states() -> Array:
+static func within_states() -> Array:
 	## The states of size_walk_in_force_within as rows [name, state, the
 	## ticks of its walks, run seed], each state from its own test's
 	## builder with the lists built, and each row's ticks and seed that
@@ -787,8 +887,8 @@ static func _test_walk_in_force_within() -> Dictionary:
 	## the walks part, and size_walk_in_force_departs pins what each
 	## leaves. Break: mend or divide where the rule is silent, change a
 	## word of the merge or of the clause in force, or miss a wake.
-	var in_force := _within_states()
-	var sized := _within_states()
+	var in_force := within_states()
+	var sized := within_states()
 	var returns: Array = []
 	var differing := PackedStringArray()
 	for k in range(in_force.size()):
@@ -1091,7 +1191,7 @@ static func _test_returns_reshaped() -> Dictionary:
 	var in_force: Array = []
 	for build in range(4):
 		for walk in range(2):
-			var s := _reshaped_state(build)
+			var s := reshaped_state(build)
 			var before := s.particles.duplicate()
 			s.changed[s.flag] = 0
 			var returned := LiqMergeSplit.run_sized(s, 2, 1) if walk == 0 else LiqMergeSplit.run(s, 2, 1)
@@ -1109,7 +1209,7 @@ static func _test_returns_reshaped() -> Dictionary:
 	return H.result("size_returns_reshaped", ok, msg)
 
 
-static func _reshaped_state(build: int) -> LiquidState:
+static func reshaped_state(build: int) -> LiquidState:
 	## The four cells of size_returns_reshaped, by their order there.
 	if build == 0:
 		return _one_cell([10_000, 50_000])

@@ -2132,7 +2132,7 @@ static func _credits(s: LiquidState) -> Array[int]:
 	return a
 
 
-static func _laid_credit_means() -> LiquidState:
+static func laid_credit_means() -> LiquidState:
 	## The scene of credit_merge_and_mend_mean, the lists built: a 6x4
 	## state with three cells of seventeen waters and two of two, the
 	## credits as that test's comment gives them.
@@ -2161,7 +2161,7 @@ static func _laid_credit_means() -> LiquidState:
 
 static func _credit_means_pins(s: LiquidState) -> Array[int]:
 	## [amount, credit] of the particles 0, 17, 34, 51 and 53 of
-	## _laid_credit_means, ten ints.
+	## laid_credit_means, ten ints.
 	var pins: Array[int] = []
 	for i: int in [0, 17, 34, 51, 53]:
 		pins.append_array([s.particle(i, W_AMOUNT), s.particle(i, W_SINK_CREDIT)])
@@ -2210,9 +2210,9 @@ static func _test_credit_merge_and_mend_mean() -> Dictionary:
 	## Break: leave the credit out of the means (0 keeps 60_000; 53
 	## keeps 0), sum it as the amounts are summed (C reads 30_000), take
 	## the larger particle's, or floor the mean (-45_777; -9309).
-	var in_force := _laid_credit_means()
+	var in_force := laid_credit_means()
 	LiqMergeSplit.run(in_force, 0, 1)
-	var sized := _laid_credit_means()
+	var sized := laid_credit_means()
 	LiqMergeSplit.run_sized(sized, 0, 1)
 	var pins := _credit_means_pins(in_force)
 	var pins_sized := _credit_means_pins(sized)
@@ -2231,7 +2231,7 @@ static func _test_credit_merge_and_mend_mean() -> Dictionary:
 	return H.result("credit_merge_and_mend_mean", ok, msg)
 
 
-static func _laid_credit_split() -> LiquidState:
+static func laid_credit_split() -> LiquidState:
 	## The scene of credit_split_copies, the lists built: a 5x4 state
 	## with a water of 300_001 at the credit 12_345 alone in cell (1, 1)
 	## = 6 and, in cell (2, 1) = 7, a water of 300_000 at the credit
@@ -2249,7 +2249,7 @@ static func _laid_credit_split() -> LiquidState:
 
 static func _credit_split_pins(s: LiquidState) -> Array[int]:
 	## [live; amount and credit of index 0, of index 5 (its half), of
-	## index 1 and of the last particle] of _laid_credit_split after a
+	## index 1 and of the last particle] of laid_credit_split after a
 	## walk, nine ints.
 	var pins: Array[int] = [s.live]
 	for i: int in [0, 5, 1, s.live - 1]:
@@ -2276,9 +2276,9 @@ static func _test_credit_split_copies() -> Dictionary:
 	## 150_000, -65_536; 150_000, -65_536]. Break: halve the credit with
 	## the sums (6173 and 6172; -32_768 twice), or leave the half's at
 	## 0.
-	var in_force := _laid_credit_split()
+	var in_force := laid_credit_split()
 	LiqMergeSplit.run(in_force, 2, 1)
-	var sized := _laid_credit_split()
+	var sized := laid_credit_split()
 	LiqMergeSplit.run_sized(sized, 2, 1)
 	var pins := _credit_split_pins(in_force)
 	var pins_sized := _credit_split_pins(sized)
@@ -2444,6 +2444,27 @@ static func _test_credit_hashed_and_saved() -> Dictionary:
 	return H.result("credit_hashed_and_saved", ok, msg)
 
 
+static func laid_credit_edges() -> LiquidState:
+	## The scene of credit_range_merge_products, the lists built: a 6x4
+	## state with three cells of a water of 262_143, a water of one
+	## quantum and three mercuries, the credits as that test's comment
+	## gives them.
+	var s := L.state(6, 4)
+	var pairs: Array = [[POS_ONE, -POS_ONE], [-POS_ONE, POS_ONE], [POS_ONE, POS_ONE]]
+	for k in range(3):
+		var pair: Array = pairs[k]
+		var of_large: int = pair[0]
+		var of_quantum: int = pair[1]
+		var large := _add_at(s, 1 + k, 1, H.WATER, LIQUID, LiquidConstants.SIZE_MAX_Q - 1, 0)
+		var quantum := _add_at(s, 1 + k, 1, H.WATER, LIQUID, 1, 0)
+		s.set_particle(large, W_SINK_CREDIT, of_large)
+		s.set_particle(quantum, W_SINK_CREDIT, of_quantum)
+		for _n in range(3):
+			_add_at(s, 1 + k, 1, H.MERCURY, LIQUID, 30_000, 0)
+	LiqCellLists.run(s)
+	return s
+
+
 static func _test_credit_range_merge_products() -> Dictionary:
 	## The range row of N9's merge (settling design 7.3; exact T3): the
 	## merged credit's two products, a credit by an amount, are under
@@ -2493,19 +2514,7 @@ static func _test_credit_range_merge_products() -> Dictionary:
 			"\\bassert\\(LiqSettleSink\\.credit_fits\\(s\\.particle\\(i, LiquidConstants\\.W_SINK_CREDIT\\)\\) and LiqSettleSink\\.credit_fits\\(s\\.particle\\(j, LiquidConstants\\.W_SINK_CREDIT\\)\\)",
 		]), "_join").size(),
 	]
-	var s := L.state(6, 4)
-	var pairs: Array = [[POS_ONE, -POS_ONE], [-POS_ONE, POS_ONE], [POS_ONE, POS_ONE]]
-	for k in range(3):
-		var pair: Array = pairs[k]
-		var of_large: int = pair[0]
-		var of_quantum: int = pair[1]
-		var large := _add_at(s, 1 + k, 1, H.WATER, LIQUID, LiquidConstants.SIZE_MAX_Q - 1, 0)
-		var quantum := _add_at(s, 1 + k, 1, H.WATER, LIQUID, 1, 0)
-		s.set_particle(large, W_SINK_CREDIT, of_large)
-		s.set_particle(quantum, W_SINK_CREDIT, of_quantum)
-		for _n in range(3):
-			_add_at(s, 1 + k, 1, H.MERCURY, LIQUID, 30_000, 0)
-	LiqCellLists.run(s)
+	var s := laid_credit_edges()
 	LiqMergeSplit.run_sized(s, 0, 1)
 	var got: Array[int] = [edge, s.live]
 	for k in range(3):

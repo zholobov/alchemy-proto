@@ -148,11 +148,80 @@ extends RefCounted
 ## its first particle after every join, which is a second a state in
 ## GDScript, so the windowed parity alone runs them, once a process, and
 ## times the device's stage on each beside the comparison.
+##
+## The size rule (sized_cases; settling design 2026-11-23, 6.11 and 6.9;
+## the settling plan's Task 11; rulings R188 and R190): the states the
+## boundary's walk with the size rule is judged on, LiqMergeSplit.
+## run_sized against the device's form of it, LiquidApplyPack.
+## merge_split_sized. Their stage is SIZED, the sized walk, which stands
+## beside the walk in force until the plan's Task 14 folds the two; until
+## the stage's text takes the rule (Task 17) no device runs them, so they
+## are no part of cases(), which the windowed parity runs on the stage in
+## force. Each state is laid by the builder of the unit test that derives
+## its figures by hand (TestLiquidSizeRule's tests and builders, the
+## three credit tests of TestLiquidBoundary, and the states of the tests
+## in force TestLiquidSizeRule walks, TestLiquidBoundary's and
+## TestLiquidPool's): no state is laid twice and no figure of a law is
+## pinned again here. The last case alone is laid here (laid_ceiling):
+## the device's form of the mend finds a partner by two scans where the
+## twin has one search, and each scan has its own edge at the size. A
+## test of several walks gives a case a walk, the
+## later ones' states being what the twin's sized walk, the compaction
+## and the cell lists leave of the case before (_walks):
+##   size_mend_partner_and_ceiling        the mend's partner, its index
+##                                        and its ceiling, eight cells;
+##   size_division_edge                   262_144 and 262_145 in a cell
+##                                        of four, and the next boundary;
+##   size_cap_of_three                    five above the size in a cell,
+##                                        and a size split that closes
+##                                        the clause in force; three
+##                                        boundaries;
+##   size_whole_cell_in_two_boundaries    a particle of a cell, alone
+##                                        and among four; three
+##                                        boundaries;
+##   size_mend_merge_split_in_one_cell    nineteen in a cell: a mend, a
+##                                        merge and a split;
+##   size_clause_in_force_counts_after_the_mend
+##                                        a cell of four the mend takes
+##                                        to three, which then splits
+##                                        (R190), and its control;
+##   size_moves_nothing_between_cells     two cells with their matter at
+##                                        the border between them;
+##   size_walk_in_force_within            the fifteen states of seven
+##                                        tests in force on which the
+##                                        two walks agree, each at its
+##                                        test's ticks and seed;
+##   size_walk_in_force_departs           the states of three tests in
+##                                        force on which they part: the
+##                                        cells of slivers beside
+##                                        partners, the full pool with
+##                                        twenty slivers and its next
+##                                        boundary, and the cells of one,
+##                                        two and three above the size
+##                                        with the grid of two a cell;
+##   size_returns_reshaped                a mend alone, a division alone,
+##                                        neither, and a sliver with no
+##                                        partner;
+##   credit_merge_and_mend_mean, credit_split_copies and
+##   credit_range_merge_products          credits of both signs and at
+##                                        both ends of their range
+##                                        through a merge, a mend and a
+##                                        split;
+##   sized_ceiling_on_either_side         a sliver whose amount with a
+##                                        particle of its key is the
+##                                        size, and a quantum past it,
+##                                        the particle behind it and
+##                                        before it: four cells.
+## What they must show between them is SIZED_MUST_SEE (tally_sized).
 
 const L := preload("res://tests/unit/liquid_test_helpers.gd")
 const H := preload("res://tests/unit/cell_test_helpers.gd")
 
 const WHOLE := "whole"
+## The stage of a case of sized_cases: the boundary's walk with the size
+## rule (LiqMergeSplit.run_sized), until the plan's Task 14 folds it into
+## LiquidDispatchPlan.MERGE_SPLIT.
+const SIZED := "merge_split_sized"
 const SEED := 2111
 const ONE := FixedMath.FRAC_ONE
 const POS_ONE := FixedMath.POS_ONE
@@ -200,6 +269,18 @@ const MUST_SEE: PackedStringArray = [
 	"a split whose axis the high words of the tick and the seed choose",
 	"an energy whose product with a fine mass passes 63 bits", "an energy whose product with a fine mass carries into a third word",
 	"a spawn list longer than the pool", "a pool that takes a part of a request",
+]
+
+## What the size rule's cases must show between them, each at least once
+## (tally_sized, whose comment says by what each is known).
+const SIZED_MUST_SEE: PackedStringArray = [
+	"a sliver joined into a particle before it", "a sliver that takes a partner behind it",
+	"a sliver that stays beside a particle of its key", "a sliver alone of its key",
+	"a crowded cell the mend takes under MERGE_ABOVE", "a cell that mends, merges and splits",
+	"a split by the size in a cell not under SPLIT_BELOW", "a cell the mend takes under SPLIT_BELOW, which then splits",
+	"a cell that stops at three splits", "a particle the clause in force leaves once the pass's splits fill the cell",
+	"a particle above the size left for want of a slot", "a join whose credit product passes a word",
+	"a join of a negative credit", "a half that copies a credit",
 ]
 
 
@@ -340,6 +421,213 @@ static func _keys_apart(count: int) -> LiquidState:
 	return s
 
 
+static func sized_cases() -> Array[Dictionary]:
+	## The size rule's cases in the header's order, forty-five: each
+	## state but the last from its test's own builder, at that test's
+	## ticks and seed.
+	var rows: Array[Dictionary] = []
+	_walks(rows, "size_mend_partner_and_ceiling", TestLiquidSizeRule.laid_mend(), [0], 1)
+	_walks(rows, "size_division_edge", TestLiquidSizeRule.laid_edge(), [2, 3], 1)
+	_walks(rows, "size_cap_of_three", TestLiquidSizeRule.laid_cap(), [2, 3, 4], 1)
+	_walks(rows, "size_whole_cell_in_two_boundaries", TestLiquidSizeRule.laid_whole(), [2, 3, 4], 1)
+	_walks(rows, "size_mend_merge_split_in_one_cell", TestLiquidSizeRule.laid_three_acts(), [2], 1)
+	_walks(rows, "size_clause_in_force_counts_after_the_mend", TestLiquidSizeRule.laid_count_after_mend(), [2], 1)
+	_walks(rows, "size_moves_nothing_between_cells", TestLiquidSizeRule.laid_border(), [2], 1)
+	for row: Array in TestLiquidSizeRule.within_states():
+		_walks(rows, "size_walk_in_force_within: %s" % str(row[0]), row[1], row[2], row[3])
+	_walks(rows, "size_walk_in_force_departs: the mended cells", _listed(TestLiquidBoundary.laid_merge_mends()), [0], 1)
+	_walks(rows, "size_walk_in_force_departs: the dead slot", TestLiquidPool.laid_dead_slot(), [3, 3], 42)
+	for n: int in [1, 2, 3]:
+		_walks(rows, "size_walk_in_force_departs: %d above the size" % n, TestLiquidPool.laid_once_each(n), [3], 42)
+	_walks(rows, "size_walk_in_force_departs: the grid of two a cell", TestLiquidPool.laid_once_each_grid(), [3], 42)
+	for build in range(4):
+		_walks(rows, "size_returns_reshaped: %d" % build, TestLiquidSizeRule.reshaped_state(build), [2], 1)
+	_walks(rows, "credit_merge_and_mend_mean", TestLiquidBoundary.laid_credit_means(), [0], 1)
+	_walks(rows, "credit_split_copies", TestLiquidBoundary.laid_credit_split(), [2], 1)
+	_walks(rows, "credit_range_merge_products", TestLiquidBoundary.laid_credit_edges(), [0], 1)
+	_walks(rows, "sized_ceiling_on_either_side", laid_ceiling(), [2], 1)
+	return rows
+
+
+static func laid_ceiling() -> LiquidState:
+	## The state of sized_ceiling_on_either_side, the lists built: a 4x4
+	## state of 24 particles, six in each of the cells 5, 6, 9 and 10. A
+	## cell holds a water sliver of 10_000 with energy 1, a water
+	## particle with energy 2 and four mercuries of 70_000 with energy 1,
+	## which share no key with the water, are no slivers and keep the
+	## cell at SPLIT_BELOW or more. In cells 5 and 6 the sliver comes
+	## first (indices 0 and 6) and the particle behind it (1 and 7); in
+	## cells 9 and 10 the particle first (12 and 18) and the sliver
+	## behind it (13 and 19). The particle holds SIZE_MAX_Q - 10_000 =
+	## 252_144 in cells 5 and 9, the sliver's last partner by the amount,
+	## and 252_145 in cells 6 and 10, the first amount that is none.
+	var s := blank(4, 4)
+	var cells: Array[int] = [5, 6, 9, 10]
+	for n in range(4):
+		var large := LiquidConstants.SIZE_MAX_Q - 10_000 + n % 2
+		if n >= 2:
+			put(s, cells[n], H.WATER, LiquidConstants.KIND_LIQUID, large, 2)
+		put(s, cells[n], H.WATER, LiquidConstants.KIND_LIQUID, 10_000, 1)
+		if n < 2:
+			put(s, cells[n], H.WATER, LiquidConstants.KIND_LIQUID, large, 2)
+		for _k in range(4):
+			put(s, cells[n], H.MERCURY, LiquidConstants.KIND_LIQUID, 70_000, 1)
+	return _listed(s)
+
+
+static func _walks(rows: Array[Dictionary], case_name: String, s: LiquidState, ticks: Array, run_seed: int) -> void:
+	## Appends a case of the sized walk for each tick of a test's walks:
+	## the state as laid (its lists built) at the first, and at each
+	## later one the state the twin's sized walk at the tick before, the
+	## compaction that follows a walk and the next boundary's lists leave
+	## of the case before, named "<name>, walk k".
+	for k in range(ticks.size()):
+		var tick: int = ticks[k]
+		if k > 0:
+			var earlier: int = ticks[k - 1]
+			s = LiquidParity.copy_of(s)
+			LiqMergeSplit.run_sized(s, earlier, run_seed)
+			LiqCompact.run(s)
+			LiqCellLists.run(s)
+		rows.append(_case(case_name if k == 0 else "%s, walk %d" % [case_name, k + 1], SIZED, s, null, [], tick, run_seed))
+
+
+static func tally_sized(before: LiquidState, after: LiquidState, seen: Dictionary) -> void:
+	## Counts in `seen` what a sized walk shows of SIZED_MUST_SEE: `before`
+	## is a state with its lists and `after` what the twin's sized walk
+	## made of it. Each is known from the two states alone, cell by cell,
+	## by a sign that only it leaves (a walk may show a thing and leave no
+	## such sign: the count is of the cases known to show it). In a cell's
+	## run, with b a particle's amount before and a its amount after, the
+	## halves the particles the walk appended that stand in the cell:
+	##   - in a cell of MERGE_ABOVE or fewer live particles nothing
+	##     merges, so a particle that died there joined in the mend, as
+	##     the higher index of a sliver and its partner. A sliver that
+	##     died with no sliver of its key before it in the run was no
+	##     partner of an earlier sliver: it joined a particle before it;
+	##   - a sliver grows first at its own turn, by a partner behind it
+	##     (before its turn a join can only kill it); where the cell has
+	##     no half its amount after tells that it grew;
+	##   - a sliver whose amount stands was touched by nothing (one that
+	##     grew is halved only from above the spawn amount, and half of
+	##     that is no sliver's amount): it found no partner, beside a
+	##     live particle of its key or alone of it;
+	##   - the merge stops at MERGE_ABOVE: a cell above it before and
+	##     under it after was taken there by the mend;
+	##   - the merge leaves no particle above the spawn amount, so a
+	##     particle that grew and stands above it was mended; and a
+	##     sliver takes at most one particle that is no sliver, being
+	##     none itself from then on, so a key with more dead particles
+	##     that were no slivers than slivers lost one to the merge;
+	##   - the clause in force is silent in a cell that holds SPLIT_BELOW
+	##     or more: a half there is the size clause's; and in a cell that
+	##     held no particle above the size a half is the clause in
+	##     force's, which the mend opened where the cell held SPLIT_BELOW
+	##     or more before;
+	##   - while the pool has a slot left at the walk's end no split
+	##     waited for one: a particle that stands as it was above the
+	##     size beside three halves waits for the cap, and one that
+	##     stands as it was above the spawn amount in a cell under
+	##     SPLIT_BELOW was left when the pass's splits filled the cell;
+	##     in a full pool a particle that stands as it was above the size
+	##     beside fewer than three halves waits for a slot;
+	##   - a dead particle keeps the credit it died with, and died
+	##     holding at least its amount before: the two bound one of its
+	##     join's two products from below.
+	var roomy := after.live < after.capacity
+	var halves_in := PackedInt32Array()
+	halves_in.resize(before.cell_count)
+	halves_in.fill(0)
+	for half in range(before.live, after.live):
+		halves_in[after.cell_of_particle(half)] += 1
+		if after.particle(half, LiquidConstants.W_SINK_CREDIT) != 0:
+			LiquidParity.count(seen, "a half that copies a credit")
+	for cell in range(before.cell_count):
+		var run := before.cell_particles.slice(before.cell_start[cell], before.cell_start[cell + 1])
+		var halves := halves_in[cell]
+		# By key: [the run's place of its first sliver, its slivers, its dead particles that were no slivers, its particles left].
+		var keys := {}
+		var live := 0
+		var left := 0
+		var above_before := 0
+		var above_waiting := 0
+		var mended := false
+		for k in range(run.size()):
+			var i := run[k]
+			var b := before.particle(i, LiquidConstants.W_AMOUNT)
+			var a := after.particle(i, LiquidConstants.W_AMOUNT)
+			if b == 0:
+				continue
+			live += 1
+			var key := _key_of(before, i)
+			if not keys.has(key):
+				keys[key] = [-1, 0, 0, 0]
+			var of_key: Array = keys[key]
+			if b < LiquidConstants.SIZE_MIN_Q:
+				of_key[1] += 1
+				if of_key[0] < 0:
+					of_key[0] = k
+			elif a == 0:
+				of_key[2] += 1
+			if a > 0:
+				left += 1
+				of_key[3] += 1
+			if b > LiquidConstants.SIZE_MAX_Q:
+				above_before += 1
+				if a == b:
+					above_waiting += 1
+			if a > b and a > SPAWN:
+				mended = true
+		var merged := false
+		for key: Array in keys:
+			var of_key: Array = keys[key]
+			if of_key[2] > of_key[1]:
+				merged = true
+		for k in range(run.size()):
+			var i := run[k]
+			var b := before.particle(i, LiquidConstants.W_AMOUNT)
+			var a := after.particle(i, LiquidConstants.W_AMOUNT)
+			if b == 0:
+				continue
+			var of_key: Array = keys[_key_of(before, i)]
+			var sliver := b < LiquidConstants.SIZE_MIN_Q
+			if sliver and a == 0 and live <= LiquidConstants.MERGE_ABOVE and of_key[0] == k:
+				LiquidParity.count(seen, "a sliver joined into a particle before it")
+			if sliver and a > b and live <= LiquidConstants.MERGE_ABOVE and halves == 0:
+				LiquidParity.count(seen, "a sliver that takes a partner behind it")
+			if sliver and a == b:
+				LiquidParity.count(seen, "a sliver that stays beside a particle of its key" if of_key[3] > 1 else "a sliver alone of its key")
+			if a == 0:
+				var credit := after.particle(i, LiquidConstants.W_SINK_CREDIT)
+				if absi(credit) * b > LiquidMath.I32_MAX:
+					LiquidParity.count(seen, "a join whose credit product passes a word")
+				if credit < 0:
+					LiquidParity.count(seen, "a join of a negative credit")
+			if (roomy and a == b and b > SPAWN and b <= LiquidConstants.SIZE_MAX_Q and left < LiquidConstants.SPLIT_BELOW
+					and halves > 0):
+				LiquidParity.count(seen, "a particle the clause in force leaves once the pass's splits fill the cell")
+		if live > LiquidConstants.MERGE_ABOVE and left < LiquidConstants.MERGE_ABOVE:
+			LiquidParity.count(seen, "a crowded cell the mend takes under MERGE_ABOVE")
+		if mended and merged and halves > 0:
+			LiquidParity.count(seen, "a cell that mends, merges and splits")
+		if halves > 0 and left >= LiquidConstants.SPLIT_BELOW:
+			LiquidParity.count(seen, "a split by the size in a cell not under SPLIT_BELOW")
+		if halves > 0 and above_before == 0 and live >= LiquidConstants.SPLIT_BELOW and live <= LiquidConstants.MERGE_ABOVE:
+			LiquidParity.count(seen, "a cell the mend takes under SPLIT_BELOW, which then splits")
+		if roomy and halves == LiquidApplyLayout.SPLITS_PER_CELL and above_waiting > 0:
+			LiquidParity.count(seen, "a cell that stops at three splits")
+		if not roomy and halves < LiquidApplyLayout.SPLITS_PER_CELL and above_waiting > 0:
+			LiquidParity.count(seen, "a particle above the size left for want of a slot")
+
+
+static func _key_of(s: LiquidState, i: int) -> Array:
+	## Particle i's merge key: its substance, kind and two solute ids.
+	var key: Array = []
+	for at: int in LiqMergeSplit.KEY_WORDS:
+		key.append(s.particle(i, at))
+	return key
+
+
 static func event_of(row: Dictionary) -> Dictionary:
 	## The spigot event a whole apply of the case hands: on for
 	## apply_mixed, water from the middle of cell (1, 1) at the scenes'
@@ -372,6 +660,8 @@ static func run_twin(row: Dictionary, s: LiquidState) -> Dictionary:
 			taken = LiqSpawn.run(s, spawns, tick, run_seed)
 		LiquidDispatchPlan.MERGE_SPLIT:
 			woken = LiqMergeSplit.run(s, tick, run_seed)
+		SIZED:
+			woken = LiqMergeSplit.run_sized(s, tick, run_seed)
 		WHOLE:
 			var props: CellProps = row["props"]
 			var twin := LiquidParity.twin_over(s, props, run_seed, 0)
