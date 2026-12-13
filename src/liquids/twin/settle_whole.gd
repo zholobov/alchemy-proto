@@ -168,15 +168,29 @@ extends RefCounted
 ## dgrav < 0, is paced: once its value is formed and before it is
 ## offered, the pair's pace is asked whether its holder is due (_waits),
 ## and a candidate whose holder is not waits: it is not offered in this
-## pass. The asking is itself the law's accrual: the first valuation of
-## a holder in the pair adds that candidate's gain to its credit
-## (LiqSettleSink.due), so the pace is asked of every paced candidate
-## valued, whether it could stand against the best so far or not, and
-## in S7's order. The holder is the upper cell's particle in the
-## candidate: the swap's particle of a; an exchange's or an exchange
-## with change's single particle when it leaves a; the first particle
-## of the group's walk when the single particle leaves b, which for an
-## exchange with change whose walk passed at its first particle is j_m.
+## pass. The asking is itself the law's accrual: the first asking of a
+## holder in the pair adds that candidate's gain to its credit
+## (LiqSettleSink.due). So where it is asked is law (ruling R186, spike
+## 4's order; S18's "the first time a paced candidate of a holder is
+## valued" is read as valued as a contender): a paced candidate is
+## asked only while the best so far of its pass leaves compression as
+## it is (best.dcomp == 0), one rule for the swap, the try and the
+## exchange with change (which is not formed at all behind a relief,
+## S7). Behind a relief nothing is asked: the candidate could not stand
+## there, its upper particle is no holder by it in that pass, gains
+## nothing, and falls under the pair's reset unless another pass of the
+## pair asks for it. Without the rule a particle that goes down by a
+## relief in the phase of even rows would gain there and again in the
+## phase of odd rows, twice in a substep, against S18's "gains g a
+## substep". While the best so far leaves compression as it is the
+## candidate is asked whether or not it could stand against that best
+## (a swap behind its own particle's fitting move is asked, and the
+## particle keeps the gain), in S7's order. The holder is the upper
+## cell's particle in the candidate: the swap's particle of a; an
+## exchange's or an exchange with change's single particle when it
+## leaves a; the first particle of the group's walk when the single
+## particle leaves b, which for an exchange with change whose walk
+## passed at its first particle is j_m.
 ## A candidate that lowers compression is not paced and asks nothing; in
 ## a loud pair or a closed pass no candidate has dcomp = 0 and dgrav < 0
 ## (relief alone is offered; dgrav reads 0), so nothing is asked there.
@@ -189,13 +203,16 @@ extends RefCounted
 ## cell as the pair stands (asserted there): a swap's i is of a's order;
 ## an exchange's single particle that leaves a is of a's order; and
 ## when it leaves b the walk is over a's order, so its first particle
-## is. And a paced candidate that is offered was answered due at this
-## valuation, so when the stage takes it and its holder pays
-## (LiqSettleSink.pay asserts a holder that is due), the holder the
-## stage reads from the standing candidate (LiqSettleSink.holder_of) is
-## that particle: the group it reads by group is the walk's first m,
-## whose first is the walk's first, and with nothing crossing back the
-## walk's first particle is the giver, j_m.
+## is. And a paced candidate that stands was answered due at this
+## valuation: it stands at dcomp = 0 only under a best so far that
+## leaves compression as it is, which is when it is asked (one valued
+## behind a relief is offered unasked and cannot stand). So when the
+## stage takes it and its holder pays (LiqSettleSink.pay asserts a
+## holder that is due), the holder the stage reads from the standing
+## candidate (LiqSettleSink.holder_of) is that particle: the group it
+## reads by group is the walk's first m, whose first is the walk's
+## first, and with nothing crossing back the walk's first particle is
+## the giver, j_m.
 ##
 ## Every candidate offered meets the premises the pair's appliers
 ## assert. A move's particle is live (members lists the live alone),
@@ -249,8 +266,9 @@ static func swaps(pair: LiqSettlePair, best: LiqSettleChoice, gravity: bool, pla
 	## a, and j, in b, both live and taking part: LiqSettlePair.swap's
 	## premises. In a pair the pace acts in (pair.sink != null) each
 	## particle of a is valued on its own, and a swap that leaves
-	## compression and descends waits unless its holder, i, is due
-	## (_waits, S18).
+	## compression and descends, valued while the best so far leaves
+	## compression as it is, waits unless its holder, i, is due (_waits,
+	## S18, ruling R186).
 	var relief_only := pair.loud or not gravity
 	var alone := pair.sink != null
 	var lower := pair.members(1)
@@ -285,7 +303,7 @@ static func swaps(pair: LiqSettlePair, best: LiqSettleChoice, gravity: bool, pla
 			var dgrav := 0
 			if gravity:
 				dgrav = LiqSettlePotential.transfer_pair(pair.rho, pair.sums_a, pair.sums_b, k_i, a_i, k_j, -a_j, pair.hh_a)
-			if _waits(pair, dcomp, dgrav, i, k_i, k_j):
+			if _waits(pair, best, dcomp, dgrav, i, k_i, k_j):
 				continue
 			if best.offer(LiqSettleChoice.SWAP, dcomp, dgrav):
 				best.i = i
@@ -444,7 +462,9 @@ static func _try(pair: LiqSettlePair, best: LiqSettleChoice, side: int, i: int, 
 	## into it. An exchange offered names i, the side it leaves (dir), kc
 	## and m: the stage applies it as crossings (the header). holder is
 	## the upper cell's particle in it, for the pace: a try that leaves
-	## compression and descends waits unless it is due (_waits, S18).
+	## compression and descends, valued while the best so far leaves
+	## compression as it is, waits unless it is due (_waits, S18, ruling
+	## R186).
 	var way := 1 if side == 0 else -1
 	var amount := pair.amount_of(i)
 	var net := way * (amount - sum_group)
@@ -452,7 +472,7 @@ static func _try(pair: LiqSettlePair, best: LiqSettleChoice, side: int, i: int, 
 	best.valued += 1
 	var dcomp := _compression(pair, net)
 	var dgrav := LiqSettlePotential.transfer_pair(pair.rho, pair.sums_a, pair.sums_b, pair.class_at(i), way * amount, kc, -way * sum_group, pair.hh_a)
-	if _waits(pair, dcomp, dgrav, holder, pair.class_at(i), kc):
+	if _waits(pair, best, dcomp, dgrav, holder, pair.class_at(i), kc):
 		return
 	if best.offer(LiqSettleChoice.EXCHANGE, dcomp, dgrav):
 		best.i = i
@@ -477,7 +497,9 @@ static func _change(pair: LiqSettlePair, best: LiqSettleChoice, side: int, i: in
 	## counted as valued; a tally then counts the passage refused when
 	## its value would have stood (the header). holder is the upper
 	## cell's particle in it, for the pace: one that descends waits
-	## unless it is due (_waits, S18; its dcomp is 0).
+	## unless it is due (_waits, S18; its dcomp is 0, and it is formed
+	## only while the best so far leaves compression as it is, which is
+	## the one rule of where the pace is asked, ruling R186).
 	if best.dcomp != 0:
 		return
 	assert(pair.class_at(i) != kc, "LiqSettleWhole.exchanges: the single particle is of the walk's class, so it could be of j_m's key (S17: the receiver is another than i)")
@@ -492,7 +514,7 @@ static func _change(pair: LiqSettlePair, best: LiqSettleChoice, side: int, i: in
 		return
 	best.valued += 1
 	var dgrav := _change_gravity(pair, side, i, kc)
-	if _waits(pair, 0, dgrav, holder, pair.class_at(i), kc):
+	if _waits(pair, best, 0, dgrav, holder, pair.class_at(i), kc):
 		return
 	if best.offer(LiqSettleChoice.CHANGE, 0, dgrav):
 		best.i = i
@@ -517,16 +539,20 @@ static func _change_gravity(pair: LiqSettlePair, side: int, i: int, kc: int) -> 
 	return LiqSettlePotential.transfer_pair(pair.rho, pair.sums_a, pair.sums_b, pair.class_at(i), way * amount, kc, -way * amount, pair.hh_a)
 
 
-static func _waits(pair: LiqSettlePair, dcomp: int, dgrav: int, holder: int, k1: int, k2: int) -> bool:
+static func _waits(pair: LiqSettlePair, best: LiqSettleChoice, dcomp: int, dgrav: int, holder: int, k1: int, k2: int) -> bool:
 	## S18: whether a swap, a try or an exchange with change valued
-	## (dcomp, dgrav), of the classes k1 and k2, waits for its pace. It is
-	## paced when the pace acts in the pair (pair.sink != null: a vertical
-	## pair of more than one class) and it leaves compression as it is
-	## and descends; the pace is then asked whether its holder, the upper
-	## cell's particle in it, is due (LiqSettleSink.due, which accrues the
-	## holder's credit at its first valuation in the pair). A candidate
-	## that is not paced never waits and asks nothing.
-	return pair.sink != null and dcomp == 0 and dgrav < 0 and not pair.sink.due(holder, k1, k2)
+	## (dcomp, dgrav), of the classes k1 and k2, waits for its pace, best
+	## being the pass's choice so far. It is paced when the pace acts in
+	## the pair (pair.sink != null: a vertical pair of more than one
+	## class) and it leaves compression as it is and descends. The pace
+	## is asked whether its holder, the upper cell's particle in it, is
+	## due (LiqSettleSink.due, which accrues the holder's credit at its
+	## first asking in the pair) only while the best so far leaves
+	## compression as it is (ruling R186: the one rule for the three
+	## kinds). A candidate that is not paced, and a paced one valued
+	## behind a relief, never waits and asks nothing; the second cannot
+	## stand against the relief.
+	return pair.sink != null and best.dcomp == 0 and dcomp == 0 and dgrav < 0 and not pair.sink.due(holder, k1, k2)
 
 
 static func _figure(k: int, amount: int) -> int:

@@ -57,7 +57,10 @@ extends RefCounted
 ##     candidate; holder_of reads it again from the candidate that
 ##     stands, for the paying.
 ##   - due(holder, k1, k2): the first time in the pair that a paced
-##     candidate of a holder is valued, the holder's credit as accrued
+##     candidate of a holder is asked, which the builders do where it is
+##     valued as a contender, while the best so far of its pass leaves
+##     compression as it is (ruling R186, LiqSettleWhole._waits: behind
+##     a relief nothing is asked), the holder's credit as accrued
 ##     is its stored credit plus that candidate's g, and that g is the
 ##     holder's gain for the pair; later valuations of any of its
 ##     candidates read the accrued figure. The candidate is one only

@@ -84,8 +84,10 @@ extends RefCounted
 ## an exchange or an exchange with change that leaves compression as it
 ## is and descends is a candidate only when its holder, the upper cell's
 ## particle in it, holds a credit of a cell; the builders ask the pace
-## where they value such a candidate and do not offer one that waits,
-## and an exchange share's amount is held to the pace's cap. What the
+## where they value such a candidate while the best so far leaves
+## compression as it is (ruling R186: behind a relief nothing is asked)
+## and do not offer one that waits, and an exchange share's amount is
+## held to the pace's cap. What the
 ## stage does of it is in run_pair: when the candidate it takes is paced
 ## (LiqSettleSink.holder_of names its holder on the pair as it stands,
 ## so it is read before the candidate is applied), the holder pays; and

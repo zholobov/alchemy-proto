@@ -17,7 +17,9 @@ extends RefCounted
 ## is and descends (dcomp = 0, dgrav < 0) is paced: it is a candidate
 ## only when its holder, the upper cell's particle in it, holds a credit
 ## of a cell, POS_ONE = 65_536. The first time a paced candidate of a
-## holder is valued in a pair, the holder's credit as accrued is its
+## holder is valued as a contender in a pair, which is while the best
+## so far of its pass leaves compression as it is (ruling R186: behind
+## a relief nothing is asked), the holder's credit as accrued is its
 ## stored credit, word 14, plus that candidate's gain g; a candidate
 ## taken pays POS_ONE, and g as well when the pair's upper row is even;
 ## at the pair's end each holder's accrued credit is stored, held to
@@ -78,6 +80,7 @@ const CHANGE := LiqSettleChoice.CHANGE
 ## The candidates taken by kind when nothing was, and when one of a kind
 ## was and nothing else.
 const NONE_TAKEN: Array = [0, 0, 0, 0, 0, 0, 0, 0]
+const ONE_MOVE: Array = [0, 1, 0, 0, 0, 0, 0, 0]
 const ONE_SWAP: Array = [0, 0, 0, 1, 0, 0, 0, 0]
 const ONE_EXCHANGE: Array = [0, 0, 0, 0, 1, 0, 0, 0]
 const ONE_SHARE: Array = [0, 0, 0, 0, 0, 1, 0, 0]
@@ -101,6 +104,7 @@ static func run_tests() -> Array:
 		_test_medium_by_amount_and_tie(),
 		_test_holders(),
 		_test_gain_of_the_first_valuation(),
+		_test_not_asked_behind_a_relief(),
 		_test_column_passages(),
 		_test_reset_of_a_non_holder(),
 		_test_stored_range(),
@@ -649,29 +653,11 @@ static func _test_gain_of_the_first_valuation() -> Dictionary:
 	## b's first two eighths leaves the fills and descends, and is each
 	## quarter's first paced candidate: both gain 5056 (water is the
 	## medium) and wait.
-	## A paced candidate is valued, and its holder gains, whatever stands
-	## in the pass (S7 values every candidate; the builders ask the pace
-	## where a value is formed and not where it could stand). Mercury of a
-	## quarter of a cell (index 0) and seven water eighths, a an eighth
-	## over, above seven water eighths: the swap of the mercury for one
-	## eighth relieves a and is taken, unpaced; the mercury's exchange for
-	## b's first two eighths leaves compression as it is and descends, so
-	## it is a paced candidate of the same pass: the mercury is a holder,
-	## gains 5056, is not due, and the pair is counted waiting though the
-	## mercury passed by the relief. It keeps the 5056 in the lower cell.
-	## The same of a swap that no try repeats: a mercury quarter (0), a
-	## mercury eighth (1) and six water eighths, a an eighth over, above a
-	## water quarter (8) and a water eighth (9). The quarter's move down
-	## relieves a and stands; its swap for b's quarter leaves compression
-	## and descends, and so does the eighth's swap for b's eighth, which
-	## no exchange repeats (the eighth's walk of b's water passes at the
-	## quarter, and from below b's eighth meets a's quarter first). Both
-	## mercuries gain 5056 by those swaps and wait; the quarter moves
-	## down, then the eighth (its move into the room below descends
-	## further than its swap), then two water eighths, and b is full:
-	## four moves, and both mercuries hold 5056.
-	## And of a swap that is its holder's only paced candidate and stands
-	## behind that particle's own move. a, exactly full: a mercury quarter
+	## A paced candidate is asked wherever it is valued as a contender,
+	## which is while the best so far leaves compression as it is (ruling
+	## R186), whether or not it could stand against that best: a swap that
+	## is its holder's only paced candidate and is valued behind that
+	## particle's own move. a, exactly full: a mercury quarter
 	## (0), a mercury eighth (1) and five water eighths; b, an eighth
 	## short of full: a water quarter that carries ash (7) and five plain
 	## water eighths (8 to 12). The eighth's move down fits and is the
@@ -693,36 +679,137 @@ static func _test_gain_of_the_first_valuation() -> Dictionary:
 	## last candidate's gain, deduplicate the upper cell's equal sands in
 	## the swaps (one would hold 6553 and six 0) or its equal quarters in
 	## the exchanges (one would hold 5056 and one 0), or ask the pace
-	## only of a candidate that would stand (the relieved mercury would
-	## hold 0, and so would the eighth beside the quarter, and the
-	## eighth that moves down by its own move).
+	## only of a candidate that would stand (the eighth that moves down
+	## by its own move would hold 0).
 	var a_rows: Array = [_liquid(H.MERCURY, [EIGHTH]), _sand(_eighths(7))]
 	var water_first := _stand(false, a_rows, [_liquid(H.WATER, [EIGHTH]), _sand(_eighths(7))])
 	var sand_first := _stand(false, a_rows, [_sand(_eighths(7)), _liquid(H.WATER, [EIGHTH])])
 	var rho: Array = Array(_pair(water_first, false).rho)
-	var relieved := _stand(false, [_liquid(H.MERCURY, [2 * EIGHTH]), _liquid(H.WATER, _eighths(7))], [_liquid(H.WATER, _eighths(7))])
 	var quarters := _stand(false, [_liquid(H.MERCURY, [2 * EIGHTH, 2 * EIGHTH]), _liquid(H.WATER, _eighths(4))], [_liquid(H.WATER, _eighths(8))])
-	var beside := _stand(false, [_liquid(H.MERCURY, [2 * EIGHTH, EIGHTH]), _liquid(H.WATER, _eighths(6))], [_liquid(H.WATER, [2 * EIGHTH, EIGHTH])])
 	var own_b: Array = [_liquid(H.WATER, [2 * EIGHTH]), _liquid(H.WATER, _eighths(5))]
 	var own := _stand(false, [_liquid(H.MERCURY, [2 * EIGHTH, EIGHTH]), _liquid(H.WATER, _eighths(5))], own_b, [[7, W_SOLUTE_A, H.ASH]])
 	var got: Array = [
-		rho, _ran(water_first, false), water_first.changed[water_first.flag], _ran(sand_first, false), _ran(relieved, false), _ran(quarters, false),
-		_ran(beside, false), _ran(own, false), _amounts(own),
+		rho, _ran(water_first, false), water_first.changed[water_first.flag], _ran(sand_first, false), _ran(quarters, false), _ran(own, false),
+		_amounts(own),
 	]
 	var cells: Array = [4, 4, 4, 4, 4, 4, 4, 4, 7, 7, 7, 7, 7, 7, 7, 7]
 	var sands: Array = [G_SAND_WATER, G_SAND_WATER, G_SAND_WATER, G_SAND_WATER, G_SAND_WATER, G_SAND_WATER, G_SAND_WATER, 0, 0, 0, 0, 0, 0, 0, 0]
 	var expected: Array = [
 		[221_184, 40_960, 16_384], [cells, NONE_TAKEN, 1, [G_WATER] + sands], 1, [cells, NONE_TAKEN, 1, [G_MERCURY_SAND] + sands],
-		[[7, 4, 4, 4, 4, 4, 4, 4, 4, 7, 7, 7, 7, 7, 7], ONE_SWAP, 1, [G_WATER, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]],
 		[[4, 4, 4, 4, 4, 4, 7, 7, 7, 7, 7, 7, 7, 7], NONE_TAKEN, 1, [G_WATER, G_WATER, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]],
-		[[7, 7, 7, 7, 4, 4, 4, 4, 7, 7], [0, 4, 0, 0, 0, 0, 0, 0], 1, [G_WATER, G_WATER, 0, 0, 0, 0, 0, 0, 0, 0]],
 		[[4, 7, 4, 4, 4, 4, 4, 7, 7, 7, 7, 7, 7], [0, 1, 0, 0, 0, 0, 1, 0], 1, [G_WATER, G_WATER, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]],
 		[196_608, 196_608, 196_608, EIGHTH, EIGHTH, EIGHTH, EIGHTH, 2 * EIGHTH, 65_536, EIGHTH, EIGHTH, EIGHTH, EIGHTH],
 	]
 	var ok := got == expected
-	var msg := "expected [rho, the run [cells, taken by kind, waits, credits] with b's water first, its changed flag, the run with b's sands first, the run of a mercury quarter relieved by a swap, the run of two equal mercury quarters, the run of a quarter and an eighth of mercury relieved by moves, the run of an eighth that moves down behind its own swap, the amounts after it] %s; got %s" % [
+	var msg := "expected [rho, the run [cells, taken by kind, waits, credits] with b's water first, its changed flag, the run with b's sands first, the run of two equal mercury quarters, the run of an eighth that moves down behind its own swap, the amounts after it] %s; got %s" % [
 		str(expected), str(got)]
 	return H.result("sink_gain_of_the_first_valuation", ok, msg)
+
+
+static func _test_not_asked_behind_a_relief() -> Dictionary:
+	## Where the pace is asked (ruling R186, on design 6.9's "the first
+	## time a paced candidate of a holder is valued", read as valued as a
+	## contender; spike 4's order): a swap, a try of an exchange and an
+	## exchange with change are asked only while the best so far of the
+	## pass leaves compression as it is. Behind a relief none is asked:
+	## its upper particle is no holder in that pass, gains nothing, and,
+	## if no later pass of the pair asks for it, is stored 0 at the pair's
+	## end. One rule for the three kinds, and no gain twice in a substep.
+	## Each tracer below is laid with a credit of 40_000.
+	##   - A swap. A mercury eighth (index 0) and eight water eighths, a
+	##     an eighth over, above seven water eighths. The mercury's move
+	##     down relieves a, dcomp = -m * m = -17_179_869_184, and stands;
+	##     its swap for an eighth of b leaves the fills (a stays an
+	##     eighth over) and descends, but is valued behind that relief
+	##     and asks nothing. The mercury moves down; no pair waited; it
+	##     was an upper particle and no holder: 0 (asked whatever stood
+	##     it would hold 40_000 + 5056 = 45_056).
+	##   - A try. A mercury quarter (0) and seven water eighths, a an
+	##     eighth over, above seven water eighths. The swap of the
+	##     quarter for one eighth carries a net eighth down and relieves
+	##     a; the quarter's exchange for b's first two eighths leaves
+	##     compression and descends, behind the relief: not asked. The
+	##     swap is taken, unpaced, and the quarter is stored 0.
+	##   - An exchange with change. Design 6.8's grain, 16_573 q of sand
+	##     (0), with water of 114_499 q, seven eighths and a sliver of
+	##     16_573 q, a 16_573 q over, above water of 114_499 q and seven
+	##     eighths, b 16_573 q short. The grain's move relieves a, dcomp
+	##     = -16_573 * 16_573 = -274_664_329; its only paced candidate is
+	##     its exchange with change, which is not formed behind a relief
+	##     (S7). The grain moves down and is stored 0.
+	##     With no relief (the grain's pair of sink_holders, both cells
+	##     exactly full) the exchange with change is asked: the grain
+	##     gains 3276 on its 40_000, 43_276, under a cell, and waits.
+	##   - Asked in a later pass of the pair. A mercury quarter (0) and a
+	##     mercury eighth (1), both laid at 40_000, and six water
+	##     eighths, a an eighth over, above a water quarter and a water
+	##     eighth. First pass: the quarter's move relieves a and stands;
+	##     nothing is asked. Second pass: a is an eighth short, the
+	##     eighth's own move fits and leaves compression as it is, and
+	##     its swap for b's water quarter (a net eighth into a's room)
+	##     is valued behind that move: asked, 40_000 + 5056 = 45_056, not
+	##     due. The eighth goes down by its move and keeps the 45_056 (a
+	##     particle that falls by a fitting move after it was asked keeps
+	##     its gain); two water eighths follow. The quarter held no
+	##     candidate while it was above: 0. Four moves; the pair waited.
+	##   - No gain twice in a substep. The first scene with its upper
+	##     cell in the even row 2 and a full cell of water under b, one
+	##     run of the whole stage. Even phase: the mercury goes down by
+	##     its relieving move, unasked, and is stored 0. Odd phase: it is
+	##     the upper particle of the pair of rows 3 and 4, both full; its
+	##     swap is asked and it gains once: 5056 (asked whatever stood it
+	##     would hold 40_000 + 2 * 5056 = 50_112 after one substep, a row
+	##     down and unpaid).
+	## Break: ask a swap or a try whatever stands (the first, second and
+	## last rows), form or ask the exchange with change behind a relief,
+	## never ask again once a relief was taken in the pair (the eighth
+	## beside the quarter would hold 0), or reset a holder that left by
+	## a move.
+	var laid := 40_000
+	var swap := _stand(false, [_liquid(H.MERCURY, [EIGHTH]), _liquid(H.WATER, _eighths(8))], [_liquid(H.WATER, _eighths(7))], _credits_at(0, [laid]))
+	var swap_first := LiqSettle.choose(_pair(swap, false), swap, false)
+	var swapped: Array = [swap_first.kind, swap_first.i, swap_first.dcomp, _ran(swap, false)]
+	var swapped_expected: Array = [
+		MOVE_AB, 0, -17_179_869_184, [[7, 4, 4, 4, 4, 4, 4, 4, 4, 7, 7, 7, 7, 7, 7, 7], ONE_MOVE, 0, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]],
+	]
+	var tried := _ran(_stand(false, [_liquid(H.MERCURY, [2 * EIGHTH]), _liquid(H.WATER, _eighths(7))], [_liquid(H.WATER, _eighths(7))], _credits_at(0, [laid])), false)
+	var tried_expected: Array = [[7, 4, 4, 4, 4, 4, 4, 4, 4, 7, 7, 7, 7, 7, 7], ONE_SWAP, 0, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]]
+	var over_a: Array = [_sand([16_573]), _liquid(H.WATER, [114_499]), _liquid(H.WATER, _eighths(7)), _liquid(H.WATER, [16_573])]
+	var grain := _stand(false, over_a, [_liquid(H.WATER, [114_499]), _liquid(H.WATER, _eighths(7))], _credits_at(0, [laid]))
+	var grain_first := LiqSettle.choose(_pair(grain, false), grain, false)
+	var full_a: Array = [_sand([16_573]), _liquid(H.WATER, [114_499]), _liquid(H.WATER, _eighths(7))]
+	var waiting := _stand(false, full_a, [_liquid(H.WATER, _eighths(8))], _credits_at(0, [laid]))
+	var changed: Array = [grain_first.kind, grain_first.i, grain_first.dcomp, _ran(grain, false), _ran(waiting, false)]
+	var changed_expected: Array = [
+		MOVE_AB, 0, -274_664_329,
+		[[7, 4, 4, 4, 4, 4, 4, 4, 4, 4, 7, 7, 7, 7, 7, 7, 7, 7], ONE_MOVE, 0, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]],
+		[[4, 4, 4, 4, 4, 4, 4, 4, 4, 7, 7, 7, 7, 7, 7, 7, 7], NONE_TAKEN, 1, [laid + 3276, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]],
+	]
+	var beside := _stand(false, [_liquid(H.MERCURY, [2 * EIGHTH, EIGHTH]), _liquid(H.WATER, _eighths(6))], [_liquid(H.WATER, [2 * EIGHTH, EIGHTH])],
+		_credits_at(0, [laid, laid]))
+	var later := _ran(beside, false)
+	var later_expected: Array = [[7, 7, 7, 7, 4, 4, 4, 4, 7, 7], [0, 4, 0, 0, 0, 0, 0, 0], 1, [0, laid + G_WATER, 0, 0, 0, 0, 0, 0, 0, 0]]
+	var column := L.state(3, 6)
+	column.obstacle[4] = 1
+	L.lay(column, 7, H.MERCURY, LIQUID, [EIGHTH])
+	L.lay(column, 7, H.WATER, LIQUID, _eighths(8))
+	L.lay(column, 10, H.WATER, LIQUID, _eighths(7))
+	L.lay(column, 13, H.WATER, LIQUID, _eighths(8))
+	column.set_particle(0, W_SINK_CREDIT, laid)
+	_form(column)
+	var tally := LiqSettleTally.new()
+	LiqSettle.run(column, 0, tally)
+	var others := 0
+	for i in range(1, column.live):
+		others += absi(column.particle(i, W_SINK_CREDIT))
+	var substep: Array = [column.cell_of_particle(0), Array(tally.taken), tally.waits, column.particle(0, W_SINK_CREDIT), others]
+	var substep_expected: Array = [10, ONE_MOVE, 1, G_WATER, 0]
+	var ok := (swapped == swapped_expected and tried == tried_expected and changed == changed_expected and later == later_expected
+		and substep == substep_expected)
+	var msg := "expected, each tracer laid at 40_000, a swap behind its particle's relieving move [the first pass's kind, particle and dcomp, the run [cells, taken by kind, waits, credits]] %s, a try behind a relieving swap [the run] %s, the grain's exchange with change behind its relieving move [the first pass's kind, particle and dcomp, the run, the run of the grain's pair with no relief] %s, a quarter and an eighth of mercury relieved by a move [the run] %s, and the first scene on an even upper row after one run of the stage [the mercury's cell, taken by kind, waits, its credit, the other credits summed] %s; got %s, %s, %s, %s, %s" % [
+		str(swapped_expected), str(tried_expected), str(changed_expected), str(later_expected), str(substep_expected), str(swapped), str(tried),
+		str(changed), str(later), str(substep)]
+	return H.result("sink_not_asked_behind_a_relief", ok, msg)
 
 
 static func _column(top: int) -> LiquidState:
@@ -1410,12 +1497,14 @@ static func _test_asserting_lines() -> Dictionary:
 	## ask the one line of the pace, _waits, with their holder (the
 	## swap's particle of a; the single particle a to b or the walk's
 	## first b to a); _waits asks due only of a candidate that leaves
-	## compression and descends; the upper particle is valued on its own
-	## by the pair's pace (pair.sink != null), and the predicate of the
-	## plan's Task 5, upper_alone, is gone (one predicate for "a vertical
-	## pair of more than one class"). In LiqSettleShare: the exchange
-	## share's amount is capped in one line and take_exchange marks both
-	## keys in a paced pair. In LiqSettle.run_pair: the holder is read
+	## compression and descends, and only while the best so far leaves
+	## compression as it is (ruling R186); the upper particle is valued
+	## on its own by the pair's pace (pair.sink != null), and the
+	## predicate of the plan's Task 5, upper_alone, is gone (one predicate
+	## for "a vertical pair of more than one class"). In LiqSettleShare:
+	## the exchange share's amount is capped in one line and
+	## take_exchange marks both keys in a paced pair. In
+	## LiqSettle.run_pair: the holder is read
 	## before the candidate is applied and pays, the pace is finished at
 	## the pair's end and a pair that waited is counted. Break: drop any
 	## of them, pay after the crossings (the group is then read on a pair
@@ -1430,11 +1519,12 @@ static func _test_asserting_lines() -> Dictionary:
 		_lines("static func holder_of(", "\\bassert\\(best\\.kind == LiqSettleChoice\\.CHANGE\\b"),
 		_lines("func _init(", "\\bsink = LiqSettleSink\\.new\\(self, s\\)", PAIR_SOURCE),
 		_lines("func _init(", "\\bif not horizontal and rho\\.size\\(\\) > 1:", PAIR_SOURCE),
-		_lines("static func swaps(", "\\bif _waits\\(pair, dcomp, dgrav, i, k_i, k_j\\):", WHOLE_SOURCE),
-		_lines("static func _try(", "\\bif _waits\\(pair, dcomp, dgrav, holder, pair\\.class_at\\(i\\), kc\\):", WHOLE_SOURCE),
-		_lines("static func _change(", "\\bif _waits\\(pair, 0, dgrav, holder, pair\\.class_at\\(i\\), kc\\):", WHOLE_SOURCE),
+		_lines("static func swaps(", "\\bif _waits\\(pair, best, dcomp, dgrav, i, k_i, k_j\\):", WHOLE_SOURCE),
+		_lines("static func _try(", "\\bif _waits\\(pair, best, dcomp, dgrav, holder, pair\\.class_at\\(i\\), kc\\):", WHOLE_SOURCE),
+		_lines("static func _change(", "\\bif _waits\\(pair, best, 0, dgrav, holder, pair\\.class_at\\(i\\), kc\\):", WHOLE_SOURCE),
 		_lines("static func _exchanges_from(", "\\bvar holder := i if side == 0 else walked\\[0\\]", WHOLE_SOURCE),
-		_lines("static func _waits(", "\\breturn pair\\.sink != null and dcomp == 0 and dgrav < 0 and not pair\\.sink\\.due\\(holder, k1, k2\\)", WHOLE_SOURCE),
+		_lines("static func _waits(",
+			"\\breturn pair\\.sink != null and best\\.dcomp == 0 and dcomp == 0 and dgrav < 0 and not pair\\.sink\\.due\\(holder, k1, k2\\)", WHOLE_SOURCE),
 		whole_text.find("upper_alone") < 0,
 		_lines("static func exchange_shares(", "\\bt = maxi\\(1, mini\\(t, pair\\.sink\\.share_cap\\(k_1, k_2\\)\\)\\)", SHARE_SOURCE),
 		_lines("static func take_exchange(", "\\bif paces\\(viscosity\\) or pair\\.sink != null:", SHARE_SOURCE),
