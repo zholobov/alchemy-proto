@@ -251,23 +251,34 @@ static func fixed_point(t: CellTick) -> bool:
 
 
 static func fixed_point_of(solver: LiquidTwinSolver) -> bool:
-	## Design 10.2's fixed point: a scene at rest runs FIXED_SUBSTEPS more
-	## substeps with the skip off (substep indices 0 to 11 twice); no
-	## substep sets the changed flag and the state hash does not move. The
-	## flag a substep wrote is changed[1 - flag] once the driver has
-	## flipped it (LiquidTwinSolver's header: LiqClear zeroes the word at
-	## the next substep's start). The skip is put back as it was.
+	## Design 10.2's fixed point, checked on a copy (ruling R197): a scene
+	## at rest runs FIXED_SUBSTEPS more substeps with the skip off
+	## (substep indices 0 to 11 twice); no substep sets the changed flag
+	## and the state hash does not move. The substeps run on a fresh twin
+	## whose state is a copy of this one's (_copy: every word the substeps
+	## read, the obstacles, the substance table, p, the verdict words and
+	## flag), so the twin asked about is left as it was: its state, its
+	## counters, its held readback and its wake. The flag a substep wrote
+	## is changed[1 - flag] once the driver has flipped it (LiquidTwinSolver's
+	## header: LiqClear zeroes the word at the next substep's start). A
+	## spigot that is on is no rest (the skip rule never sleeps with it
+	## on) and reads false unrun: the copy holds neither the twin's tick
+	## nor its run seed, which only the spigot's stage reads.
 	var s := solver.state
-	var h0 := solver.state_hash()
-	var skip := solver.skip_enabled
-	solver.skip_enabled = false
+	var on: bool = s.spigot["on"]
+	if on:
+		return false
+	var copy := LiquidTwinSolver.new()
+	copy.state = _copy(s)
+	copy.skip_enabled = false
+	var c := copy.state
+	var h0 := copy.state_hash()
 	var flagged := 0
 	for k in range(FIXED_SUBSTEPS):
-		solver.run_substeps(k % LiquidConstants.SUBSTEPS_PER_TICK, 1)
-		if s.changed[1 - s.flag] != 0:
+		copy.run_substeps(k % LiquidConstants.SUBSTEPS_PER_TICK, 1)
+		if c.changed[1 - c.flag] != 0:
 			flagged += 1
-	solver.skip_enabled = skip
-	return flagged == 0 and solver.state_hash() == h0
+	return flagged == 0 and copy.state_hash() == h0
 
 
 static func rest_tick(asleep: Array[bool], hold: int = REST_HOLD) -> int:

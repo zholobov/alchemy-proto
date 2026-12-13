@@ -70,11 +70,17 @@ extends RefCounted
 ##              bubble's credits and the first landing speed (K7).
 ##   eruption   the eruption probe's two rows with a quarter of a cell of
 ##              air, water and mercury (H7).
-##   trap       C11: a corridor under a plate, 1.5 cells of air entered as
-##              an R79 request leaves it (LiqSpawn.run: two particles of
-##              786_432) in its middle cell beside open cells, under the
-##              obstacle that keeps stage 15 from converting a packed
-##              cell; 60 ticks.
+##   trap       C11 (rulings R193 and R196): a corridor under a plate, a
+##              9x3 ring whose open row 1 (x 1 to 7) lies under its top
+##              wall; 1.5 cells of air entered in its middle cell as an R79
+##              request leaves it (LiqSpawn.run: two particles of 786_432)
+##              and one gas particle of air of FLUID_FILL_Q (524_288) in
+##              each other corridor cell, no liquid: 4.5 cells of gas in 7,
+##              every cell of it fluid under the plate, so stage 15
+##              converts nothing there and only C11 can relieve the
+##              over-full cell; 60 ticks. The probe checks at its end:
+##              escaped 0, the gas conserved, over 0; Task 14 runs it once
+##              with the gas-alone clause off.
 ##   order      H6's four for the reversed walk: a1 and gen:2:6:13:2 for
 ##              60 ticks, a3:5 for 120, fill:11/16 for 40 (named with
 ##              `order:` before the family's name, since their ticks are
@@ -192,11 +198,15 @@ const BUBBLE_TICKS := 64
 const WASH_TICKS := 80
 
 ## The trap: a 9x3 ring, one open row under the ring's top (the plate),
-## the request in its middle cell (4, 1).
+## the request in its middle cell (4, 1), half a cell of gas in each of
+## the others.
 const TRAP_WIDTH := 9
 const TRAP_HEIGHT := 3
 const TRAP_CELL := TRAP_WIDTH + 4
 const TRAP_AMOUNT := 3 * FixedMath.FRAC_ONE / 2
+## The gas laid in each other corridor cell (R196): half a cell, the
+## fill at which stage 15 keeps gas under an obstacle.
+const TRAP_SIDE_Q := LiquidConstants.FLUID_FILL_Q
 const TRAP_TICKS := 60
 
 ## The width boxes (R194) and the vessel's run after its stop.
@@ -917,16 +927,23 @@ static func _make(s: LiquidState, i: int, sub: int, kind: int, energy: int) -> v
 
 
 static func _trap() -> LiquidTwinSolver:
-	## The trap (C11, R193): a TRAP_WIDTH x TRAP_HEIGHT ring, one open row
-	## under its top wall (the plate); one request of TRAP_AMOUNT of air as
-	## gas into its middle cell entered as LiqSpawn enters it (R79: n =
+	## The trap (C11, R193, R196): a TRAP_WIDTH x TRAP_HEIGHT ring, one open
+	## row under its top wall (the plate); one request of TRAP_AMOUNT of air
+	## as gas into its middle cell entered as LiqSpawn enters it (R79: n =
 	## ceil(1.5) = 2 particles of 786_432, at ranked hashed places in the
-	## cell), at the air's ambient energy for the amount.
+	## cell), at the air's ambient energy for the amount; then, in each
+	## other corridor cell, one gas particle of TRAP_SIDE_Q of air at the
+	## cell's centre, at rest, at its ambient energy.
 	var props := L.props()
 	var solver := _twin(TRAP_WIDTH, TRAP_HEIGHT, props, _ring(TRAP_WIDTH, TRAP_HEIGHT))
-	var energy := CellWorld.new(1, 1).ambient_energy_of(TRAP_AMOUNT, H.AIR, props)
-	var spawns: Array[Dictionary] = [{"cell": TRAP_CELL, "substance": H.AIR, "kind": GAS, "amount": TRAP_AMOUNT, "energy": energy}]
+	var world := CellWorld.new(1, 1)
+	var spawns: Array[Dictionary] = [{"cell": TRAP_CELL, "substance": H.AIR, "kind": GAS, "amount": TRAP_AMOUNT,
+		"energy": world.ambient_energy_of(TRAP_AMOUNT, H.AIR, props)}]
 	LiqSpawn.run(solver.state, spawns, 0, TWIN_SEED)
+	var side_energy := world.ambient_energy_of(TRAP_SIDE_Q, H.AIR, props)
+	for x in range(1, TRAP_WIDTH - 1):
+		if TRAP_WIDTH + x != TRAP_CELL:
+			L.add(solver.state, x * POS + POS / 2, POS + POS / 2, 0, 0, H.AIR, GAS, TRAP_SIDE_Q, side_energy)
 	return solver
 
 

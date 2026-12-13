@@ -23,17 +23,20 @@ const GAS := LiquidConstants.KIND_GAS
 ## comment).
 const SET_COUNTS := {"pours": 2, "pours2": 2, "family": 58, "outside": 8, "heap": 4, "slack": 1, "sink": 9, "game": 6,
 	"motion": 2, "eruption": 2, "trap": 1, "order": 4, "width": 17, "deep": 2, "odd": 4, "flips": 4, "sliver": 12}
-## The sliver's row of eight with a 1 q sliver (ruling R185), run by the
-## stage alone to SLIVER_SUBSTEPS, and its figures, pinned by replay at
-## the commit of the settling plan's Task 12 (the test's comment): each
+## The sliver's row of eight with a 50 q sliver (rulings R185 and R197:
+## the short row; the 1 q row's 326 substeps are the probe's, Task 13),
+## run by the stage alone to SLIVER_SUBSTEPS, and its figures, pinned by
+## replay at the settling plan's Task 12 (the test's comment): each
 ## walk's [ran, taking, last_take, taken by kind (NONE, MOVE_AB, MOVE_BA,
 ## SWAP, EXCHANGE, SHARE, XSHARE, CHANGE), pairs_capped, valuations_most,
 ## passes_closed, waits, no_receiver, books_bad, fixed].
-const SLIVER_SCENE := "sliver:8:1"
+const SLIVER_SCENE := "sliver:8:50"
 const SLIVER_SUBSTEPS := 600
-const SLIVER_WALK := {"ran": 326, "taking": 326, "last_take": 326, "taken": [0, 0, 0, 0, 0, 0, 39, 18_961], "pairs_capped": 537,
-	"valuations_most": 673, "passes_closed": 0, "waits": 0, "no_receiver": 0, "books_bad": 0, "fixed": 1}
+const SLIVER_WALK := {"ran": 6, "taking": 6, "last_take": 6, "taken": [0, 0, 0, 0, 0, 0, 17, 116], "pairs_capped": 1,
+	"valuations_most": 672, "passes_closed": 0, "waits": 0, "no_receiver": 0, "books_bad": 0, "fixed": 1}
 const SLIVER_PIN := {"walk": SLIVER_WALK, "plain": SLIVER_WALK, "equal": true}
+## The ticks the fixed point's rested pool is given to fall asleep.
+const POOL_REST_TICKS := 100
 
 
 static func run_tests() -> Array:
@@ -44,7 +47,9 @@ static func run_tests() -> Array:
 		_test_measure_unsorted_amount(),
 		_test_measure_sizes(),
 		_test_measure_rest_tick_and_sorted_from(),
+		_test_fixed_point_on_a_copy(),
 		_test_scenes_sets_are_whole(),
+		_test_trap_keeps_its_corridor(),
 		_test_settle_sliver_row_of_eight(),
 	]
 
@@ -281,24 +286,136 @@ static func _built(scene: String) -> String:
 	return ""
 
 
+static func _pool(stepped: bool) -> LiquidTwinSolver:
+	## A bare twin, an 8x6 wall ring (interior 6 by 4), the registry's
+	## water laid full and at rest in its two bottom rows (3 and 4, x 1 to
+	## 6: SettlingScenes' eighths, eight a cell); with stepped, four eighths
+	## more on (1, 2), a step that must flow.
+	var props := SettlingScenes._registry()
+	var water := props.id_of("Water")
+	var solver := SettlingScenes._twin(8, 6, props, SettlingScenes._ring(8, 6))
+	for y in [3, 4]:
+		for x in range(1, 7):
+			SettlingScenes._lay_eighths(solver, props, x, y, water, LIQUID, 8)
+	if stepped:
+		SettlingScenes._lay_eighths(solver, props, 1, 2, water, LIQUID, 4)
+	return solver
+
+
+static func _to_rest(solver: LiquidTwinSolver) -> bool:
+	## Runs ticks of SUBSTEPS_PER_TICK substeps until one is skipped whole
+	## (the twin asleep), at most POOL_REST_TICKS; whether it slept.
+	for tick in range(POOL_REST_TICKS):
+		var skipped := solver.substeps_skipped()
+		solver.run_substeps(0, LiquidConstants.SUBSTEPS_PER_TICK)
+		if solver.substeps_skipped() - skipped == LiquidConstants.SUBSTEPS_PER_TICK:
+			return true
+	return false
+
+
+static func _view(solver: LiquidTwinSolver) -> Array:
+	## What the solver exposes of itself: its state hash, its substeps run
+	## and skipped, its readbacks run, its skip switch, its live count, and
+	## its state's verdict words and flag.
+	var s := solver.state
+	return [solver.state_hash(), solver.substeps_run(), solver.substeps_skipped(), solver.readbacks_run(), solver.skip_enabled,
+		solver.live_count(), s.flag, s.changed[0], s.changed[1]]
+
+
+static func _test_fixed_point_on_a_copy() -> Dictionary:
+	## Design 10.2's fixed point, checked on a copy (ruling R197): a pool
+	## at rest reads true, a pool with a step of four eighths reads false,
+	## and in both the twin asked about is afterwards what it was. Two
+	## twins are built alike, `asked` and `beside`, each brought to the
+	## same point (the rested pool run to its first tick skipped whole; the
+	## stepped pool fresh) and read back once; only `asked` is asked. Then
+	## `asked`'s view (_view: hash, substeps run and skipped, readbacks run,
+	## skip switch, live, verdict words and flag) is what it was before;
+	## at rest its readback is the one it held (the same object, no
+	## readback run: the held readback kept, no substep run since, asleep
+	## and not woken); and a tick more on both leaves `asked` and `beside`
+	## with equal views (at rest, both skip its 12 substeps: the wake flag
+	## kept). Break: the check run on the twin itself (its substeps run
+	## rise by 24, its readback is dropped, a stepped pool is left 24
+	## substeps on), a copy that drops the obstacles (the rested pool falls
+	## through its ring and reads false), the skip left off.
+	var got := []
+	var wrong := PackedStringArray()
+	for stepped in [false, true]:
+		var asked := _pool(stepped)
+		var beside := _pool(stepped)
+		if not stepped and not (_to_rest(asked) and _to_rest(beside)):
+			wrong.append("the pool did not rest in %d ticks" % POOL_REST_TICKS)
+			continue
+		var held := asked.readback()
+		beside.readback()
+		var before := _view(asked)
+		got.append(SettlingMeasure.fixed_point_of(asked))
+		if _view(asked) != before:
+			wrong.append("stepped %s: the view moved %s -> %s" % [str(stepped), str(before), str(_view(asked))])
+		var again := asked.readback()
+		beside.readback()
+		if not stepped and not is_same(again, held):
+			wrong.append("the held readback was dropped")
+		asked.run_substeps(0, LiquidConstants.SUBSTEPS_PER_TICK)
+		beside.run_substeps(0, LiquidConstants.SUBSTEPS_PER_TICK)
+		if _view(asked) != _view(beside):
+			wrong.append("stepped %s: a tick on, %s against %s" % [str(stepped), str(_view(asked)), str(_view(beside))])
+	var ok := got == [true, false] and wrong.is_empty()
+	return H.result("fixed_point_on_a_copy", ok, "expected [true, false] and each twin as it was; got %s, %s" % [str(got), str(wrong)])
+
+
 static func _trap_wrong(s: LiquidState) -> String:
-	## "" when the trap's cell (SettlingScenes.TRAP_CELL) holds more than a
-	## cell of gas and no liquid or sediment and both its neighbours are
-	## open, with an obstacle over it.
+	## "" when the trap (SettlingScenes' header; ruling R196) is laid as
+	## C11's gate: the corridor, row 1's cells x 1 to 7, open under the
+	## ring's top wall; its trap cell (SettlingScenes.TRAP_CELL) holding
+	## more than a cell of gas; no liquid or sediment in the corridor; and
+	## no corridor cell one stage 15 would convert a gas particle in, read
+	## from the stage on the fields as a substep forms them
+	## (LiquidTestHelpers.settle_fields on a copy, then LiqSurface's own
+	## test: fill_liquid at LIQ_MIN_Q or more, or _covered, which under an
+	## obstacle is fill_all at FLUID_FILL_Q or more).
+	var f := SettlingMeasure._copy(s)
+	L.settle_fields(f)
 	var gas := 0
 	var other := 0
-	for i in range(s.live):
-		if s.cell_of_particle(i) != SettlingScenes.TRAP_CELL:
+	for i in range(f.live):
+		var c := f.cell_of_particle(i)
+		if f.particle(i, LiquidConstants.W_AMOUNT) == 0 or c / f.width != 1:
 			continue
-		if s.particle(i, LiquidConstants.W_KIND) == GAS:
-			gas += s.particle(i, LiquidConstants.W_AMOUNT)
-		else:
-			other += s.particle(i, LiquidConstants.W_AMOUNT)
-	var c := SettlingScenes.TRAP_CELL
-	var open_beside := s.obstacle[c - 1] == 0 and s.obstacle[c + 1] == 0 and s.obstacle[c - s.width] == 1
-	if gas > ONE and other == 0 and open_beside:
-		return ""
-	return "trap cell: gas %d, other %d, open beside %s" % [gas, other, str(open_beside)]
+		if f.particle(i, LiquidConstants.W_KIND) != GAS:
+			other += f.particle(i, LiquidConstants.W_AMOUNT)
+		elif c == SettlingScenes.TRAP_CELL:
+			gas += f.particle(i, LiquidConstants.W_AMOUNT)
+	var why := PackedStringArray()
+	if gas <= ONE:
+		why.append("trap cell's gas %d" % gas)
+	if other != 0:
+		why.append("liquid or sediment %d in the corridor" % other)
+	for x in range(1, SettlingScenes.TRAP_WIDTH - 1):
+		var c := f.width + x
+		if f.obstacle[c] != 0 or f.obstacle[c - f.width] != 1:
+			why.append("cell %d not open under the plate" % c)
+		elif f.fill_liquid[c] < CellWorld.LIQ_MIN_Q and not LiqSurface._covered(f, c):
+			why.append("cell %d converts (fill_all %d)" % [c, f.fill_all[c]])
+	return ", ".join(why)
+
+
+static func _test_trap_keeps_its_corridor() -> Dictionary:
+	## The trap as built (ruling R196): a 9x3 ring, the corridor row 1's x
+	## 1 to 7 under the ring's top wall (the plate); in its middle cell (4,
+	## 1), cell 13, LiqSpawn's two particles of 786_432 (R79: 1.5 cells =
+	## 1_572_864 > FRAC_ONE as ceil(1.5) = 2 particles); in each of the six
+	## other cells one gas particle of air of FLUID_FILL_Q = 524_288. So
+	## every corridor cell holds fill_all >= 524_288 under an obstacle,
+	## which stage 15 keeps (_covered), and the corridor holds 1_572_864 +
+	## 6 * 524_288 = 4_718_592 = 4.5 cells of gas in 7, no liquid.
+	## Break: the corridor laid without its gas (R193's first lay: every
+	## cell beside the trap one stage 15 converts), a cell's gas under
+	## FLUID_FILL_Q, the trap cell at a cell or less, liquid laid in the
+	## corridor.
+	var why := _trap_wrong(SettlingScenes.build_twin("trap").state)
+	return H.result("trap_keeps_its_corridor", why == "", "expected the corridor under the plate, the trap cell over a cell of gas, no liquid, no cell stage 15 converts; got: %s" % why)
 
 
 static func _test_scenes_sets_are_whole() -> Dictionary:
@@ -314,8 +431,8 @@ static func _test_scenes_sets_are_whole() -> Dictionary:
 	## vessel, 17; deep 2; odd 4; flips 4; sliver 3 widths by 4 slivers, 12.
 	## The test's time is in its message (R176: over 10 s, the build check
 	## moves to the probe). Break: a scene left out of its set or named
-	## twice, a builder that runs a tick or returns null, the trap laid
-	## under a cell of gas or beside walls.
+	## twice, a builder that runs a tick or returns null, the trap laid as
+	## it must not be (_trap_wrong; its own test names the breaks).
 	var began := Time.get_ticks_msec()
 	var counts := {}
 	var wrong := PackedStringArray()
@@ -337,28 +454,28 @@ static func _test_scenes_sets_are_whole() -> Dictionary:
 
 
 static func _test_settle_sliver_row_of_eight() -> Dictionary:
-	## The sliver's row of eight (ruling R185; the Task 8 review's
-	## Important 1 and its model row.py): a 10x3 walled state whose one
-	## open row holds eight cells, each exactly full: mercury 500_000 +
-	## 2000 * x and water ONE less that in cell x (x 0 to 7), and in cell 0
-	## one sand sliver of 1 q as sediment, the water 1 q less. Run by the
-	## stage alone (settle_fields, then LiqSettle.run) a substep at a time
-	## to its fixed point or SLIVER_SUBSTEPS, with the deduplicating walk
-	## and PLAIN. Pinned by replay at this task's commit (exact T4): the
-	## substeps that took anything, the substep of the last take, the
-	## candidates taken by kind, the pairs capped, the most valuations of a
-	## pair in a phase, and the fixed point; the two walks equal in every
-	## figure (the most valuations too, 673 in both) and in the words they
-	## leave. Replayed: 326 substeps, every
-	## one taking (27 ticks and 2 substeps), the last take at 326, 18_961
-	## changes (CHANGE) and 39 exchange shares (XSHARE), 537 pair-phases at the
-	## pass cap, 673 valuations at the most, no pass closed, no wait, no
-	## change refused, the books whole, a fixed point at the end. The
-	## review's model (row.log: 326 substeps with a take, 27 ticks; 18_961
-	## changes, 39 exchange shares; 537 capped; 673 valuations) gave the
-	## same figures, every one. Break: a change to any law the row
-	## exercises (S11, S12, S15, S17), to the walk or to its deduplication's
-	## equality with PLAIN.
+	## The sliver's row of eight (rulings R185 and R197; the Task 8
+	## review's Important 1 and its model row.py): a 10x3 walled state
+	## whose one open row holds eight cells, each exactly full: mercury
+	## 500_000 + 2000 * x and water ONE less that in cell x (x 0 to 7), and
+	## in cell 0 one sand sliver of 50 q as sediment, the water 50 q less.
+	## Run by the stage alone (settle_fields, then LiqSettle.run) a substep
+	## at a time to its fixed point or SLIVER_SUBSTEPS, with the
+	## deduplicating walk and PLAIN. Pinned by replay at Task 12 (exact
+	## T4): the substeps that took anything, the substep of the last take,
+	## the candidates taken by kind, the pairs capped, the most valuations
+	## of a pair in a phase, and the fixed point; the two walks equal in
+	## every figure and in the words they leave. Replayed: 6 substeps, each
+	## taking, the last take at 6, 116 changes (CHANGE) and 17 exchange
+	## shares (XSHARE), 1 pair-phase at the pass cap, 672 valuations at the
+	## most, no pass closed, no wait, no change refused, the books whole, a
+	## fixed point at the 7th. The review's model (row.log: 5 substeps; 116
+	## changes, 17 exchange shares; 1 capped; 672 valuations) agrees in
+	## every take; its 5 substeps against 6 are its phase alignment (the
+	## twin's phase 0 pairs grid x even, and the row's cell 0 is grid x 1:
+	## row_phases.py, the model in the twin's order, gives 6). Break: a
+	## change to any law the row exercises (S11, S12, S15, S17), to the walk
+	## or to its deduplication's equality with PLAIN.
 	var r := SettlingMeasure.settle_alone(SettlingScenes.build_sliver(SLIVER_SCENE), SLIVER_SUBSTEPS)
 	var got := {"walk": r["walk"], "plain": r["plain"], "equal": r["equal"]}
 	return H.result("settle_sliver_row_of_eight", got == SLIVER_PIN, "pinned by replay %s; got %s" % [str(SLIVER_PIN), str(got)])
