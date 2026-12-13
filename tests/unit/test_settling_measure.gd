@@ -46,8 +46,13 @@ static func run_tests() -> Array:
 		_test_measure_spread_and_beads(),
 		_test_measure_unsorted_amount(),
 		_test_measure_sizes(),
+		_test_measure_velocity_nonzero(),
+		_test_measure_top_leaves_gas_out(),
+		_test_measure_departures_from_the_spike(),
 		_test_measure_rest_tick_and_sorted_from(),
 		_test_fixed_point_on_a_copy(),
+		_test_fixed_point_spigot_on(),
+		_test_step_second_pour(),
 		_test_scenes_sets_are_whole(),
 		_test_trap_keeps_its_corridor(),
 		_test_settle_sliver_row_of_eight(),
@@ -216,6 +221,88 @@ static func _test_measure_sizes() -> Dictionary:
 	return H.result("measure_sizes", got == expected, "expected [live, dead, least, largest, under min, above max, moving, gas] %s; got %s" % [str(expected), str(got)])
 
 
+static func _test_measure_velocity_nonzero() -> Dictionary:
+	## The velocity count of design 10.1's rest clause ("every particle
+	## velocity is 0", ruling R198e (1)): "nonzero", the live particles
+	## whose velocity is not (0, 0), beside "moving" (over REST_SPEED_Q on
+	## an axis). A 4x3 walled state, in (1, 1): water of 131_072 at (1, 0),
+	## at (0, -655), at (0, 0), and a dead particle (amount 0) at (900, 0);
+	## in (2, 1): water at (-656, 0). nonzero 3 (the dead one is no
+	## particle), moving 1 (-656 alone is over 655). Break: the dead one
+	## counted (4), one axis read alone (vy's -655 lost: 2), the rest
+	## speed for 0 (1).
+	var s := L.state(4, 3)
+	var y := POS + POS / 2
+	L.add(s, POS + POS / 8, y, 1, 0, H.WATER, LIQUID, EIGHTH, 0)
+	L.add(s, POS + 3 * POS / 8, y, 0, -655, H.WATER, LIQUID, EIGHTH, 0)
+	L.add(s, POS + 5 * POS / 8, y, 0, 0, H.WATER, LIQUID, EIGHTH, 0)
+	L.add(s, POS + 7 * POS / 8, y, 900, 0, H.WATER, LIQUID, 0, 0)
+	L.add(s, 2 * POS + POS / 2, y, -656, 0, H.WATER, LIQUID, EIGHTH, 0)
+	var m := SettlingMeasure.measure_state(s)
+	var got: Array = [m["nonzero"], m["moving"]]
+	return H.result("measure_velocity_nonzero", got == [3, 1], "expected [nonzero, moving] [3, 1]; got %s" % str(got))
+
+
+static func _test_measure_top_leaves_gas_out() -> Dictionary:
+	## top_row and top_largest_q read the kinds that are not gas, as the
+	## surface does (ruling R198e (2)). A 4x5 walled state: in (1, 1) a gas
+	## particle of steam of 600_000 (over half a cell); in (1, 3) water of
+	## 524_288 (half a cell); in (2, 3) water of 300_000. The highest row
+	## holding half a cell of liquid is 3, and the largest liquid particle
+	## of rows 0 to 3 is 524_288. Break: gas counted (top row 1, the top
+	## rows' largest 600_000).
+	var s := L.state(4, 5)
+	L.lay(s, 5, H.STEAM, GAS, [600_000])
+	L.lay(s, 13, H.WATER, LIQUID, [ONE / 2])
+	L.lay(s, 14, H.WATER, LIQUID, [300_000])
+	var m := SettlingMeasure.measure_state(s)
+	var got: Array = [m["top_row"], m["top_largest_q"]]
+	return H.result("measure_top_leaves_gas_out", got == [3, 524_288], "expected [top row, the top rows' largest] [3, 524_288]; got %s" % str(got))
+
+
+static func _departure_state(with_gas: bool) -> LiquidState:
+	## A 5x5 walled state, open x 1 to 3 by y 1 to 3, with (3, 2) and (3, 3)
+	## walled: columns 1 and 2 stand on floor y 3, at (5 - 1 - 3) * ONE =
+	## ONE, column 3 on y 1, at 3 * ONE = 3_145_728, a ledge. Columns 1 and
+	## 2 each hold five halves of water (two in y 3, two in y 2, one in y
+	## 1): 2.5 cells, reaching ONE + 2_621_440 = 3_670_016. Column 3 is dry.
+	## With with_gas, 200_000 of steam as gas in (2, 1).
+	var s := L.state(5, 5)
+	s.obstacle[2 * 5 + 3] = 1
+	s.obstacle[3 * 5 + 3] = 1
+	for x in [1, 2]:
+		L.lay(s, 3 * 5 + x, H.WATER, LIQUID, [ONE / 2, ONE / 2])
+		L.lay(s, 2 * 5 + x, H.WATER, LIQUID, [ONE / 2, ONE / 2])
+		L.lay(s, 1 * 5 + x, H.WATER, LIQUID, [ONE / 2])
+	if with_gas:
+		L.lay(s, 1 * 5 + 2, H.STEAM, GAS, [200_000])
+	return s
+
+
+static func _test_measure_departures_from_the_spike() -> Dictionary:
+	## Two of the three places where the measure takes design 10.2's words
+	## over the spike's spike_measure.gd (the header; the third, short's
+	## slack, is pinned in measure_hole_and_short), and the pool's columns
+	## K2 and the flat clause read. _departure_state: the top is 3_670_016
+	## (columns 1 and 2); column 3's floor, 3_145_728, lies under it, so it
+	## is a pool column, dry at its floor: spread 3_670_016 - 3_145_728 =
+	## 524_288. The spike left out of the low the columns whose floor lies
+	## within the top rows' largest particle (524_288) of the top: column 3
+	## (3_145_728 is not under 3_670_016 - 524_288), spread 0. The same
+	## state with 200_000 of steam in (2, 1): the steam is no liquid, the
+	## spread stays 524_288 (the spike's 724_288). pool_columns 3 (every
+	## column's floor under the top) and top_reached 2 (the top row, 1,
+	## holds liquid in columns 1 and 2, not in 3), in both. Break: the
+	## spike's margin (spread 0), gas in the surface (724_288), a dry pool
+	## column read as reached (3).
+	var got: Array = []
+	for with_gas in [false, true]:
+		var m := SettlingMeasure.measure_state(_departure_state(with_gas))
+		got.append([m["spread_q"], m["pool_columns"], m["top_reached"]])
+	var want: Array = [[524_288, 3, 2], [524_288, 3, 2]]
+	return H.result("measure_departures_from_the_spike", got == want, "expected [spread, pool columns, reached] %s; got %s" % [str(want), str(got)])
+
+
 static func _bools(text: String) -> Array[bool]:
 	## A series of ticks asleep from a string of T and F.
 	var out: Array[bool] = []
@@ -363,6 +450,73 @@ static func _test_fixed_point_on_a_copy() -> Dictionary:
 			wrong.append("stepped %s: a tick on, %s against %s" % [str(stepped), str(_view(asked)), str(_view(beside))])
 	var ok := got == [true, false] and wrong.is_empty()
 	return H.result("fixed_point_on_a_copy", ok, "expected [true, false] and each twin as it was; got %s, %s" % [str(got), str(wrong)])
+
+
+static func _test_fixed_point_spigot_on() -> Dictionary:
+	## fixed_point_of's early return: a twin whose spigot is on is no rest
+	## (the skip rule never sleeps with it on) and reads false unrun. The
+	## rested pool of _pool brought to sleep, its state's spigot then set
+	## on: false, and its substeps run, skipped and hash as before (no copy
+	## was run: a copy run would read true, the spigot's stage aside, or
+	## move the counts were the twin itself run). Break: the early return
+	## left out (true, as the pool is at rest), the check run on the twin
+	## (its substeps run rise).
+	var solver := _pool(false)
+	if not _to_rest(solver):
+		return H.result("fixed_point_spigot_on", false, "the pool did not rest in %d ticks" % POOL_REST_TICKS)
+	solver.state.spigot["on"] = true
+	var before := [solver.substeps_run(), solver.substeps_skipped(), solver.state_hash()]
+	var got := SettlingMeasure.fixed_point_of(solver)
+	var after := [solver.substeps_run(), solver.substeps_skipped(), solver.state_hash()]
+	return H.result("fixed_point_spigot_on", got == false and after == before, "expected false and %s unmoved; got %s and %s" % [str(before), str(got), str(after)])
+
+
+static func _second_pour(scene: String, skipped_by_tick: Dictionary, last: int) -> Array:
+	## SettlingScenes.step on the two-liquid pour `scene`, called at ticks
+	## 0 to `last` with the run's "skipped" set before each call so the
+	## tick's twelve substeps read as skipped where skipped_by_tick says so
+	## (the twin's count stays 0, so a value of -12 reads 12 skipped and 0
+	## none). Returns [second_start, second_stop, the last two events
+	## queued as [tick, substance, on]], -1 for a key not set.
+	var t := SettlingScenes.build(scene)
+	var run := {}
+	for tick in range(last + 1):
+		if tick > 0:
+			run["skipped"] = -LiquidConstants.SUBSTEPS_PER_TICK if skipped_by_tick.get(tick, false) else 0
+		SettlingScenes.step(t, scene, tick, run)
+	var queued := []
+	for e: Dictionary in t.pending.slice(t.pending.size() - 2):
+		queued.append([int(e["tick"]), int(e["substance"]), bool(e["on"])])
+	return [int(run.get("second_start", -1)), int(run.get("second_stop", -1)), queued]
+
+
+static func _test_step_second_pour() -> Dictionary:
+	## step's two branches (SettlingScenes' header; ruling R193): the
+	## second pour of a two-liquid pour is queued once the first has
+	## stopped and slept POURS2_ASLEEP (3) ticks in a row, or at the first
+	## stop + POURS2_REST_CAP (150). pour2:wm pours mercury for 60 ticks
+	## and then water for 60. (a) Ticks 61 to 64 read asleep: the call at
+	## tick 61 does not count (61 - 1 = 60 is the stop, not after it), 62,
+	## 63 and 64 do, so the call at 64 queues water on at 64 and off at
+	## 124: [64, 124]. (b) Ticks 62 and 63 asleep and 64 not: the count
+	## restarts, nothing is queued (the last two events are still the
+	## mercury's, on at 0 and off at 60). (c) Never asleep: nothing to 209, water on at 210 = 60 + 150 and
+	## off at 270. The queued events are the scene's water (the registry's
+	## id) on, then off. Break: the stop's tick counted as asleep (queued
+	## at 63 in (a)), the count not reset (b), the cap off by one (209 or
+	## 211), the second liquid's ticks taken from the first's.
+	var t := SettlingScenes.build("pour2:wm")
+	var water := t.props.id_of("Water")
+	var asleep_61_64 := {61: true, 62: true, 63: true, 64: true}
+	var got := [
+		_second_pour("pour2:wm", asleep_61_64, 64),
+		_second_pour("pour2:wm", {62: true, 63: true}, 64),
+		_second_pour("pour2:wm", {}, 209)[0],
+		_second_pour("pour2:wm", {}, 210),
+	]
+	var want := [[64, 124, [[64, water, true], [124, water, false]]], [-1, -1, [[0, SettlingScenes._registry().id_of("Mercury"), true],
+		[60, SettlingScenes._registry().id_of("Mercury"), false]]], -1, [210, 270, [[210, water, true], [270, water, false]]]]
+	return H.result("step_second_pour", got == want, "expected %s; got %s" % [str(want), str(got)])
 
 
 static func _trap_wrong(s: LiquidState) -> String:

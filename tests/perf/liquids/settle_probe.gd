@@ -15,7 +15,7 @@ extends SceneTree
 ## 14 and rows TOP_ROW to BOTTOM_ROW, eight particles of SPAWN_AMOUNT_Q per
 ## cell at the sub-cell centres, velocity 0, the hand-set hydrostatic p,
 ## the calm start), run on TwinProbeSolver (LiquidTwinSolver's substep with
-## REST_SPEED_Q and DENSITY_STIFFNESS_Q as knobs; the water's viscosity_q
+## REST_SPEED_Q as a knob; the water's viscosity_q
 ## is scaled in the substance table the solver is set up with, data and not
 ## a law, design 6.5) with the skip enabled, one substep at a time to
 ## RUN_LIMIT substeps (ten seconds), the figures printed every PRINT_EVERY
@@ -61,10 +61,14 @@ extends SceneTree
 ## the water's viscosity over SWEEP_VISC (1, 3 and 10 times its 300_000
 ## ppm; the explicit diffusion of stage 11 is stable up to a coefficient
 ## of 1 / 4 per substep, a viscosity_q of 3 * FRAC_ONE, which the tenfold
-## 3_145_720 just meets) and DENSITY_STIFFNESS_Q over SWEEP_STIFFNESS,
-## each combination run to SWEEP_LIMIT substeps, the resting substep or
-## "none" per combination as a line with the end state and as a matrix
-## row. The first GATE runs the probe's solver against LiquidTwinSolver
+## 3_145_720 just meets), each combination run to
+## SWEEP_LIMIT substeps, the resting substep or "none" per combination as
+## a line with the end state and as a matrix row. The sweep also ran the
+## stiffness of stage 7's density correction (DENSITY_STIFFNESS_Q, 8192
+## and 32_768) as a third knob; the settling plan's Task 13 retired that
+## knob, so that the probe still loads when Task 14 removes the
+## correction, and the record of the sweep with it stands in
+## tests/perf/liquids/REPORT.md. The first GATE runs the probe's solver against LiquidTwinSolver
 ## over CHECK_SUBSTEPS substeps of A at the constants in force (the knobs
 ## and the table at x1 stand for the base). Every GATE prints its figure
 ## beside the verdict and the script quits 0 whatever they say (a FAIL is
@@ -74,9 +78,10 @@ extends SceneTree
 ## Not a unit test: the runner discovers test_*.gd under tests/unit/ only.
 ##
 ## Parts: a substep of the 16x16 pool costs about 50 ms on the twin, so the
-## three scenes take about three minutes and the 48 sweep runs up to 24,
-## and GDScript threads give no speedup (the VM serialises them), so the
-## probe takes its part from the user arguments after "--" and the parts
+## three scenes take about three minutes and the 24 sweep runs up to 12
+## (48 runs up to 24 while the stiffness was a knob), and GDScript
+## threads give no speedup (the VM serialises them), so the probe takes
+## its part from the user arguments after "--" and the parts
 ## run as parallel processes: "scenes" runs the check and the three gated
 ## scenes; "sweep A 655" (or B, or another SWEEP_REST value, or no value
 ## for all four) runs that scene's sweep row(s); no part runs everything
@@ -136,7 +141,6 @@ const SWEEP_LIMIT := 600
 const TRACE_SUBSTEPS := 20
 const SWEEP_REST: Array[int] = [655, 1311, 2621, 5242]
 const SWEEP_VISC: Array[int] = [1, 3, 10]
-const SWEEP_STIFFNESS: Array[int] = [8192, 32_768]
 ## The smoke run's limits (-- quick).
 const QUICK_WINDOW := 20
 const QUICK_LIMIT := 40
@@ -172,9 +176,9 @@ func _init() -> void:
 		" (quick)" if quick else ""])
 	print("Godot %s | debug build %s | arch %s | cpu %s" % [
 		v["string"], OS.is_debug_build(), Engine.get_architecture_name(), OS.get_processor_name()])
-	print("pool %dx%d, water rows %d to %d in columns 1 to %d, 8 particles of %d per cell, the hand-set hydrostatic p; constants in force: JACOBI_ITERATIONS %d, REST_SPEED_Q %d, DENSITY_STIFFNESS_Q %d, P_SETTLE_Q %d, FLIP %d/%d, VISC_RATE_DEN %d; water viscosity_q %d, mercury %d" % [
+	print("pool %dx%d, water rows %d to %d in columns 1 to %d, 8 particles of %d per cell, the hand-set hydrostatic p; constants in force: JACOBI_ITERATIONS %d, REST_SPEED_Q %d, P_SETTLE_Q %d, FLIP %d/%d, VISC_RATE_DEN %d; water viscosity_q %d, mercury %d" % [
 		GRID, GRID, TOP_ROW, BOTTOM_ROW, GRID - 2, SPAWN, LiquidConstants.JACOBI_ITERATIONS,
-		LiquidConstants.REST_SPEED_Q, LiquidConstants.DENSITY_STIFFNESS_Q, LiquidConstants.P_SETTLE_Q,
+		LiquidConstants.REST_SPEED_Q, LiquidConstants.P_SETTLE_Q,
 		LiquidConstants.FLIP_NUM, LiquidConstants.FLIP_DEN, LiquidConstants.VISC_RATE_DEN,
 		L.props().viscosity_q[H.WATER], L.props().viscosity_q[H.MERCURY]])
 	print("scenes: A one water particle of %d at rest at (%d.50, %d.50) falling in; B the spigot at that point aimed (0, %d) at rate_q %d for %d tick, then off; C a mercury particle of %d in the first slot of cell (%d, %d); REST_WINDOW %d, RUN_LIMIT %d, SWEEP_LIMIT %d, PRINT_EVERY %d, the skip on" % [
@@ -193,9 +197,9 @@ func _scenes(limit: int, window: int) -> void:
 	## completes, with its GATE.
 	var t0 := Time.get_ticks_usec()
 	for scene in range(SCENE_NAMES.size()):
-		print("--- %s: %d substeps from the calm pool at REST_SPEED_Q %d, the water's viscosity x1, DENSITY_STIFFNESS_Q %d ---" % [
-			SCENE_NAMES[scene], limit, LiquidConstants.REST_SPEED_Q, LiquidConstants.DENSITY_STIFFNESS_Q])
-		var r := _job(_spec(scene, LiquidConstants.REST_SPEED_Q, 1, LiquidConstants.DENSITY_STIFFNESS_Q, limit, window, PRINT_EVERY, true))
+		print("--- %s: %d substeps from the calm pool at REST_SPEED_Q %d, the water's viscosity x1 ---" % [
+			SCENE_NAMES[scene], limit, LiquidConstants.REST_SPEED_Q])
+		var r := _job(_spec(scene, LiquidConstants.REST_SPEED_Q, 1, limit, window, PRINT_EVERY, true))
 		var lines: PackedStringArray = r["lines"]
 		for line in lines:
 			print(line)
@@ -205,18 +209,17 @@ func _scenes(limit: int, window: int) -> void:
 	print("the gated scenes took %d ms of wall time" % _ms(Time.get_ticks_usec() - t0))
 
 
-func _solver(rest_q: int, visc: int, stiffness: int) -> TwinProbeSolver:
+func _solver(rest_q: int, visc: int) -> TwinProbeSolver:
 	## A GRID by GRID probe solver over the fixture's substances, the
 	## water's viscosity_q scaled by visc in the table it is set up with
 	## (L.props() builds a fresh CellProps each call), with the wall ring as
-	## its mask and the two knobs set.
+	## its mask and the rest speed set.
 	var pr := L.props()
 	pr.viscosity_q[H.WATER] = pr.viscosity_q[H.WATER] * visc
 	var solver := TwinProbeSolver.new()
 	solver.setup(GRID, GRID, pr, RUN_SEED)
 	solver.set_obstacles(L.state(GRID, GRID).obstacle)
 	solver.rest_speed_q = rest_q
-	solver.density_stiffness_q = stiffness
 	return solver
 
 
@@ -526,9 +529,9 @@ func _trace(solver: TwinProbeSolver, scene: int, first: int, lines: PackedString
 				_pos_text(before_y[t]), _pos_text(s.particle(i, W_POS_Y)), fills[1], _in_air(s)])
 
 
-func _spec(scene: int, rest_q: int, visc: int, stiffness: int, limit: int, window: int, print_every: int, gated: bool) -> Dictionary:
+func _spec(scene: int, rest_q: int, visc: int, limit: int, window: int, print_every: int, gated: bool) -> Dictionary:
 	## A job for _job.
-	return {"scene": scene, "rest_q": rest_q, "visc": visc, "stiffness": stiffness,
+	return {"scene": scene, "rest_q": rest_q, "visc": visc,
 		"limit": limit, "window": window, "print_every": print_every, "gated": gated}
 
 
@@ -547,13 +550,12 @@ func _job(job: Dictionary) -> Dictionary:
 	var scene: int = job["scene"]
 	var rest_q: int = job["rest_q"]
 	var visc: int = job["visc"]
-	var stiffness: int = job["stiffness"]
 	var limit: int = job["limit"]
 	var window: int = job["window"]
 	var print_every: int = job["print_every"]
 	var gated: bool = job["gated"]
 	var lines := PackedStringArray()
-	var solver := _solver(rest_q, visc, stiffness)
+	var solver := _solver(rest_q, visc)
 	var s := solver.state
 	var mercury := _fill_pool(s, scene == SCENE_SINK)
 	_set_hydrostatic(s)
@@ -646,7 +648,7 @@ func _check() -> void:
 	_fill_pool(base.state, false)
 	_set_hydrostatic(base.state)
 	_add_drop(base.state)
-	var probe := _solver(LiquidConstants.REST_SPEED_Q, 1, LiquidConstants.DENSITY_STIFFNESS_Q)
+	var probe := _solver(LiquidConstants.REST_SPEED_Q, 1)
 	_fill_pool(probe.state, false)
 	_set_hydrostatic(probe.state)
 	_add_drop(probe.state)
@@ -670,10 +672,10 @@ func _check() -> void:
 
 func _sweep(only_scene: int, only_rest: int, sweep_limit: int) -> void:
 	## The knob sweep on A and B (or the one scene given): every
-	## combination of SWEEP_REST (or the one value given), SWEEP_VISC and
-	## SWEEP_STIFFNESS to sweep_limit substeps, one line per combination
-	## as it completes, then the matrix rows of resting substeps per scene
-	## (a row per REST_SPEED_Q, a column per viscosity by stiffness).
+	## combination of SWEEP_REST (or the one value given) and SWEEP_VISC to
+	## sweep_limit substeps, one line per combination as it completes, then
+	## the matrix rows of resting substeps per scene (a row per
+	## REST_SPEED_Q, a column per viscosity).
 	var scenes: Array[int] = [SCENE_SPLASH, SCENE_POUR]
 	if only_scene >= 0:
 		scenes = [only_scene]
@@ -682,29 +684,27 @@ func _sweep(only_scene: int, only_rest: int, sweep_limit: int) -> void:
 		rests = [only_rest]
 	var header := "REST_SPEED_Q"
 	for visc in SWEEP_VISC:
-		for stiffness in SWEEP_STIFFNESS:
-			header += " | x%d @ %d" % [visc, stiffness]
+		header += " | x%d" % visc
 	for scene in scenes:
 		var t0 := Time.get_ticks_usec()
-		print("--- the knob sweep on %s: REST_SPEED_Q %s, the water's viscosity x%s, DENSITY_STIFFNESS_Q %s, each combination to %d substeps ---" % [
-			SCENE_NAMES[scene], str(rests), str(SWEEP_VISC), str(SWEEP_STIFFNESS), sweep_limit])
+		print("--- the knob sweep on %s: REST_SPEED_Q %s, the water's viscosity x%s, each combination to %d substeps ---" % [
+			SCENE_NAMES[scene], str(rests), str(SWEEP_VISC), sweep_limit])
 		var matrix := PackedStringArray()
 		matrix.append(header)
 		for rest_q in rests:
 			var row := "%12d" % rest_q
 			for visc in SWEEP_VISC:
-				for stiffness in SWEEP_STIFFNESS:
-					var r := _job(_spec(scene, rest_q, visc, stiffness, sweep_limit, sweep_limit, 0, false))
-					var rest: int = r["rest"]
-					var cell := "none"
-					if rest > 0:
-						cell = str(rest)
-						print("%s: REST_SPEED_Q %4d, the water's viscosity x%2d, DENSITY_STIFFNESS_Q %6d: rests at substep %d (%s), %d ms" % [
-							SCENE_NAMES[scene], rest_q, visc, stiffness, rest, _short_text(r["at_end"]), r["ms"]])
-					else:
-						print("%s: REST_SPEED_Q %4d, the water's viscosity x%2d, DENSITY_STIFFNESS_Q %6d: none within %d (%s), %d ms" % [
-							SCENE_NAMES[scene], rest_q, visc, stiffness, sweep_limit, _short_text(r["at_end"]), r["ms"]])
-					row += " | %s" % cell.lpad(("x%d @ %d" % [visc, stiffness]).length())
+				var r := _job(_spec(scene, rest_q, visc, sweep_limit, sweep_limit, 0, false))
+				var rest: int = r["rest"]
+				var cell := "none"
+				if rest > 0:
+					cell = str(rest)
+					print("%s: REST_SPEED_Q %4d, the water's viscosity x%2d: rests at substep %d (%s), %d ms" % [
+						SCENE_NAMES[scene], rest_q, visc, rest, _short_text(r["at_end"]), r["ms"]])
+				else:
+					print("%s: REST_SPEED_Q %4d, the water's viscosity x%2d: none within %d (%s), %d ms" % [
+						SCENE_NAMES[scene], rest_q, visc, sweep_limit, _short_text(r["at_end"]), r["ms"]])
+				row += " | %s" % cell.lpad(("x%d" % visc).length())
 			matrix.append(row)
 		print("resting substep per combination, %s (none: no rest within %d):" % [SCENE_NAMES[scene], sweep_limit])
 		for line in matrix:

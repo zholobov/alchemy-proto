@@ -1,9 +1,9 @@
 extends SceneTree
 ## Headless twin probe (liquids design 2026-11-02, section 10 probes 1 and 2,
-## sections 6.3, 6.4 and 6.6; plan Tasks 9 and 9b): three sections on a
+## sections 6.3, 6.4 and 6.6; plan Tasks 9 and 9b): two sections on a
 ## 16x16 pool of the fixture's water, eleven rows of eight particles per
 ## cell inside the wall ring, run on the twin through TwinProbeSolver
-## (LiquidTwinSolver's substep with the three builder's constants as knobs;
+## (LiquidTwinSolver's substep with two of the builder's constants as knobs;
 ## the first GATE proves it equal to the base at the constants in force by
 ## hash and array). (a) Probe 1 as the plan states it: one steam particle at
 ## the pool's bottom centre and one mercury particle at its top centre, each
@@ -41,11 +41,11 @@ extends SceneTree
 ## interior cell's four neighbours average to its own p; the bottom row's
 ## three give (3p - 3276 + 3276) / 3; the surface row's AIR neighbour at p =
 ## 0 gives (3 * 3276 + 3276) / 4), so the first substep stores nothing and
-## the flag is clear. (c) The density correction: the pool with one cell
-## overfilled to 12 particles, from the hand-set p, at every
-## DENSITY_STIFFNESS_Q candidate, counting substeps until the cell holds
-## under 9; GATE: under 9 within 24 substeps at the constant in force. Every
-## GATE prints its figure beside the verdict; the script quits 0 whatever
+## the flag is clear. A third section, (c), swept the stiffness of stage 7's
+## density correction over an overfilled cell; the settling plan's Task 13
+## retired it with the knob, so that the probe still loads when Task 14
+## removes the correction, and its record stands in
+## tests/perf/liquids/REPORT.md. Every GATE prints its figure beside the verdict; the script quits 0 whatever
 ## they say (a FAIL is data for REPORT.md). Timings are wall-clock
 ## microseconds divided here for printing; the probe is outside any pass.
 ## Not a unit test: the runner discovers test_*.gd under tests/unit/ only.
@@ -70,13 +70,9 @@ const GRID := 16
 const TOP_ROW := 4
 const BOTTOM_ROW := 14
 const CENTRE_COL := 8
-## The 2x4 sub-lattice of a cell's eight particles, the sub-cell centres, and
-## the 3x4 one of the overfilled cell's twelve.
+## The 2x4 sub-lattice of a cell's eight particles, the sub-cell centres.
 const SUB_X: Array[int] = [POS_ONE / 4, 3 * POS_ONE / 4]
 const SUB_Y: Array[int] = [POS_ONE / 8, 3 * POS_ONE / 8, 5 * POS_ONE / 8, 7 * POS_ONE / 8]
-const SUB_X_12: Array[int] = [POS_ONE / 6, POS_ONE / 2, 5 * POS_ONE / 6]
-const OVERFILL_X := 8
-const OVERFILL_Y := 9
 ## What the two centre cells hold: water alone, one tracer particle each in
 ## the first slot (the plan's probe 1), or steam and mercury in all eight
 ## slots (design 10's one gas cell and one mercury cell).
@@ -90,9 +86,6 @@ const PRINT_EVERY := 10
 const JACOBI_RERUN := 80
 const REST_LIMIT := 240
 const REST_CANDIDATES: Array[int] = [164, 328, 655, 1311, 2621]
-const STIFFNESS_CANDIDATES: Array[int] = [8192, 32_768, 131_072]
-const SPREAD_LIMIT := 24
-const SPREAD_UNDER := 9
 
 
 func _init() -> void:
@@ -103,9 +96,9 @@ func _init() -> void:
 	var v: Dictionary = Engine.get_version_info()
 	print("=== twin probe: probes 1 and 2 on the twin (liquids design 10; plan Tasks 9 and 9b) ===")
 	print("Godot %s | debug build %s | arch %s | cpu %s" % [v["string"], OS.is_debug_build(), Engine.get_architecture_name(), OS.get_processor_name()])
-	print("pool %dx%d, water rows %d to %d in columns 1 to %d, 8 particles of %d per cell; constants in force: JACOBI_ITERATIONS %d, REST_SPEED_Q %d, DENSITY_STIFFNESS_Q %d, P_SETTLE_Q %d" % [
+	print("pool %dx%d, water rows %d to %d in columns 1 to %d, 8 particles of %d per cell; constants in force: JACOBI_ITERATIONS %d, REST_SPEED_Q %d, P_SETTLE_Q %d" % [
 		GRID, GRID, TOP_ROW, BOTTOM_ROW, GRID - 2, SPAWN, LiquidConstants.JACOBI_ITERATIONS,
-		LiquidConstants.REST_SPEED_Q, LiquidConstants.DENSITY_STIFFNESS_Q, LiquidConstants.P_SETTLE_Q])
+		LiquidConstants.REST_SPEED_Q, LiquidConstants.P_SETTLE_Q])
 	_check()
 	var passed := _probe_a(LiquidConstants.JACOBI_ITERATIONS, LiquidConstants.REST_SPEED_Q, FILL_TRACERS, true)
 	if not passed:
@@ -113,9 +106,8 @@ func _init() -> void:
 		_probe_a(LiquidConstants.JACOBI_ITERATIONS, 0, FILL_TRACERS, false)
 	_probe_a(LiquidConstants.JACOBI_ITERATIONS, LiquidConstants.REST_SPEED_Q, FILL_CELLS, false)
 	_probe_b()
-	_probe_c()
-	print("chosen values: JACOBI_ITERATIONS %d, REST_SPEED_Q %d, DENSITY_STIFFNESS_Q %d" % [
-		LiquidConstants.JACOBI_ITERATIONS, LiquidConstants.REST_SPEED_Q, LiquidConstants.DENSITY_STIFFNESS_Q])
+	print("chosen values: JACOBI_ITERATIONS %d, REST_SPEED_Q %d" % [
+		LiquidConstants.JACOBI_ITERATIONS, LiquidConstants.REST_SPEED_Q])
 	quit(0)
 
 
@@ -126,7 +118,7 @@ func _setup(solver: LiquidTwinSolver) -> void:
 	solver.set_obstacles(L.state(GRID, GRID).obstacle)
 
 
-func _fill_pool(s: LiquidState, fill: int, overfill: bool) -> Dictionary:
+func _fill_pool(s: LiquidState, fill: int) -> Dictionary:
 	## The pool: eight water particles of SPAWN_AMOUNT_Q per cell over
 	## columns 1 to GRID - 2 and rows TOP_ROW to BOTTOM_ROW at the sub-cell
 	## centres of the 2x4 sub-lattice (SUB_X by SUB_Y), velocity 0, carries
@@ -137,9 +129,7 @@ func _fill_pool(s: LiquidState, fill: int, overfill: bool) -> Dictionary:
 	## (CENTRE_COL, BOTTOM_ROW) holds a steam particle (KIND_GAS) and that
 	## of the top centre cell (CENTRE_COL, TOP_ROW) a mercury particle, each
 	## of SPAWN_AMOUNT_Q at its own ambient energy, in place of the water;
-	## with FILL_CELLS, all eight slots of those two cells do. With
-	## overfill, the cell (OVERFILL_X, OVERFILL_Y) holds twelve on the 3x4
-	## sub-lattice SUB_X_12 by SUB_Y instead of eight. Returns the indices
+	## with FILL_CELLS, all eight slots of those two cells do. Returns the indices
 	## of the steam particles and of the mercury particles as "steam" and
 	## "mercury" (empty with FILL_PLAIN).
 	var props := L.props()
@@ -151,10 +141,9 @@ func _fill_pool(s: LiquidState, fill: int, overfill: bool) -> Dictionary:
 	var mercury: Array[int] = []
 	for y in range(TOP_ROW, BOTTOM_ROW + 1):
 		for x in range(1, GRID - 1):
-			var xs: Array[int] = SUB_X_12 if overfill and x == OVERFILL_X and y == OVERFILL_Y else SUB_X
 			var slot := 0
 			for sy in SUB_Y:
-				for sx in xs:
+				for sx in SUB_X:
 					var px := x * POS_ONE + sx
 					var py := y * POS_ONE + sy
 					var special := fill == FILL_CELLS or (fill == FILL_TRACERS and slot == 0)
@@ -243,15 +232,6 @@ func _fill_counts(s: LiquidState) -> Array[int]:
 	return [over, under]
 
 
-func _count_in_cell(s: LiquidState, cell: int) -> int:
-	## The live particles whose cell is cell.
-	var n := 0
-	for i in range(s.live):
-		if s.particle(i, W_AMOUNT) != 0 and s.cell_of_particle(i) == cell:
-			n += 1
-	return n
-
-
 func _verdict(s: LiquidState) -> int:
 	## The changed flag of the last substep run, read after the driver's
 	## flip: 1 when it stored a particle word or a pressure, 0 at rest.
@@ -275,10 +255,10 @@ func _check() -> void:
 	print("--- check: TwinProbeSolver against LiquidTwinSolver, %d substeps of (a)'s scene ---" % CHECK_SUBSTEPS)
 	var base := LiquidTwinSolver.new()
 	_setup(base)
-	_fill_pool(base.state, FILL_TRACERS, false)
+	_fill_pool(base.state, FILL_TRACERS)
 	var probe := TwinProbeSolver.new()
 	_setup(probe)
-	_fill_pool(probe.state, FILL_TRACERS, false)
+	_fill_pool(probe.state, FILL_TRACERS)
 	var t0 := Time.get_ticks_usec()
 	base.run_substeps(0, CHECK_SUBSTEPS)
 	var t1 := Time.get_ticks_usec()
@@ -316,7 +296,7 @@ func _probe_a(jacobi: int, rest_q: int, fill: int, gated: bool) -> bool:
 	solver.jacobi_iterations = jacobi
 	solver.rest_speed_q = rest_q
 	var s := solver.state
-	var groups := _fill_pool(s, fill, false)
+	var groups := _fill_pool(s, fill)
 	var steam: Array[int] = groups["steam"]
 	var mercury: Array[int] = groups["mercury"]
 	solver.tracked = [steam[0], mercury[0]]
@@ -381,7 +361,7 @@ func _rest_run(rest_q: int, hydrostatic: bool) -> Dictionary:
 	_setup(solver)
 	solver.rest_speed_q = rest_q
 	var s := solver.state
-	_fill_pool(s, FILL_PLAIN, false)
+	_fill_pool(s, FILL_PLAIN)
 	if hydrostatic:
 		_set_hydrostatic(s)
 	var start := s.particles.duplicate()
@@ -447,48 +427,3 @@ func _probe_b() -> void:
 	_gate("pool rests within %d substeps at REST_SPEED_Q %d from the hand-set p" % [REST_LIMIT, LiquidConstants.REST_SPEED_Q],
 		gate_rest > 0 and gate_rest <= REST_LIMIT, "%d substeps" % gate_rest)
 
-
-func _probe_c() -> void:
-	## Section (c): the pool with the cell (OVERFILL_X, OVERFILL_Y) at
-	## twelve particles, from the hand-set p, at every DENSITY_STIFFNESS_Q
-	## candidate, the count in the cell every two substeps, the substep at
-	## which it first reads under SPREAD_UNDER, the RESULT line and the
-	## GATE at the constant in force.
-	print("--- (c) the density correction: cell (%d, %d) at 12 particles (fill_all 3 * FRAC_ONE / 2), from the hand-set p, %d substeps ---" % [
-		OVERFILL_X, OVERFILL_Y, SPREAD_LIMIT])
-	var cell := OVERFILL_Y * GRID + OVERFILL_X
-	var under: Array[int] = []
-	var finals: Array[int] = []
-	var gate_under := -1
-	for stiffness in STIFFNESS_CANDIDATES:
-		var solver := TwinProbeSolver.new()
-		_setup(solver)
-		solver.density_stiffness_q = stiffness
-		var s := solver.state
-		_fill_pool(s, FILL_PLAIN, true)
-		_set_hydrostatic(s)
-		var under_at := -1
-		var least := _count_in_cell(s, cell)
-		var t0 := Time.get_ticks_usec()
-		print("DENSITY_STIFFNESS_Q %d: start %d particles in the cell" % [stiffness, least])
-		for k in range(SPREAD_LIMIT):
-			solver.run_substeps(k, 1)
-			var n := _count_in_cell(s, cell)
-			least = mini(least, n)
-			if under_at < 0 and n < SPREAD_UNDER:
-				under_at = k + 1
-			if (k + 1) % 2 == 0:
-				print("  substep %2d: %2d particles, fill_all %d, max |p| %d, residual %d, max |face| %d, verdict %d" % [
-					k + 1, n, s.fill_all[cell], solver.max_abs_p, solver.residual_div, solver.max_abs_face, _verdict(s)])
-		var final := _count_in_cell(s, cell)
-		under.append(under_at)
-		finals.append(final)
-		if stiffness == LiquidConstants.DENSITY_STIFFNESS_Q:
-			gate_under = under_at
-		print("DENSITY_STIFFNESS_Q %d: %s, least %d, %d at substep %d, %d ms" % [
-			stiffness, "under %d at substep %d" % [SPREAD_UNDER, under_at] if under_at > 0 else "not under %d within %d substeps" % [SPREAD_UNDER, SPREAD_LIMIT],
-			least, final, SPREAD_LIMIT, _ms(Time.get_ticks_usec() - t0)])
-	print("RESULT (c): the overfilled cell first holds under %d at substep %s for DENSITY_STIFFNESS_Q %s (-1 is not within %d), holding %s at substep %d" % [
-		SPREAD_UNDER, str(under), str(STIFFNESS_CANDIDATES), SPREAD_LIMIT, str(finals), SPREAD_LIMIT])
-	_gate("overfilled cell under %d particles within %d substeps at DENSITY_STIFFNESS_Q %d" % [SPREAD_UNDER, SPREAD_LIMIT, LiquidConstants.DENSITY_STIFFNESS_Q],
-		gate_under > 0 and gate_under <= SPREAD_LIMIT, "substep %d" % gate_under)

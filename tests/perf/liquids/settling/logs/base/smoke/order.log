@@ -1,0 +1,17 @@
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+=== settling probe: set order, 1 scenes ===
+SCENE order:fill:11/16 | stop 10 | at rest -1 | sorted from 0 | over 0 holes 0 short 1 | spread 240297 q over 7 columns (7 reached), top row 9, top largest 120150 q | beads 420522 q | unsorted 0 q in 0 columns | live 109 dead 0 least 60074 largest 120150 under 0 above 0 | moving 7 nonzero 7 gas 0 | hash -583849292441006302 | fixed point -1 | books 0 | waiting 0, valuations most 0, passes closed 0, changes refused 0, stage books 0 | wakes after the first sleep 0 | 7410 ms | twin_hash 2089599304724543600 | ticks_run 40 | over_ticks 9 | pit [0, 0] | flat_from -1 | hash_reversed -583849292441006302
+ROW { "books": 0, "books_bad": 0, "first_sleep": -1, "fixed": -1, "flags": 0, "flat_from": -1, "form": 0, "hash": -583849292441006302, "hash_reversed": -583849292441006302, "m": { "above_max": 0, "beads_q": 420522, "dead": 0, "fill_most": 1081343, "gas": 0, "holes": 0, "largest_q": 120150, "least_q": 60074, "live": 109, "moving": 7, "nonzero": 7, "over": 0, "pool_columns": 7, "short": 1, "spread_q": 240297, "top_largest_q": 120150, "top_reached": 7, "top_row": 9, "top_speed": 2589, "under_min": 0, "unsorted_columns": 0, "unsorted_q": 0 }, "ms": 7410, "no_receiver": 0, "over_ticks": 9, "pairs_capped": 0, "passes_closed": 0, "pit": [0, 0], "rest": -1, "scene": "order:fill:11/16", "set": "order", "sorted_from": 0, "stop": 10, "ticks_run": 40, "twin_hash": 2089599304724543600, "valuations_most": 0, "waits": 0, "wakes": 0 }
+TABLE order
+| scene | stop | at rest | +ticks | sorted from | over | holes | short | spread q | n | beads q | unsorted q (columns) | live | nonzero | fixed | books | wakes | s |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| order:fill:11/16 | 10 | -1 | - | 0 | 0 | 0 | 1 | 240297 | 7 | 420522 | 0 (0) | 109 | 7 | -1 | 0 | 0 | 7 |
+GATE H1 order: PASS (scenes with a failed identity or books moved: none)
+GATE H2 order: PASS (scenes with a pass closed: none)
+GATE H3 order: PASS (0 at rest, fixed point broken in: none)
+GATE H4 order: PASS (0 at rest, over in: none)
+GATE H5 order: PASS (0 at rest, a hole or a short cell in: none)
+GATE H6 order: PASS (1 scenes, the hashes differ in: none)
+=== set order: 1 scenes in 7 s ===
+Loaded 19 substances

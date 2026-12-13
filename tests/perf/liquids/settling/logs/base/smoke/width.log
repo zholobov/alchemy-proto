@@ -1,0 +1,16 @@
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+=== settling probe: set width, 1 scenes ===
+SCENE width:16:Water | stop 0 | at rest 49 | sorted from 0 | over 0 holes 0 short 0 | spread 0 q over 16 columns (16 reached), top row 3, top largest 131072 q | beads 0 q | unsorted 0 q in 0 columns | live 192 dead 0 least 131072 largest 131072 under 0 above 0 | moving 0 nonzero 0 gas 0 | hash 6749228250692569893 | fixed point 1 | books 0 | waiting 0, valuations most 0, passes closed 0, changes refused 0, stage books 0 | wakes after the first sleep 0 | 6120 ms | ticks_run 69 | flat_from 47
+ROW { "books": 0, "books_bad": 0, "first_sleep": 49, "fixed": 1, "flags": 0, "flat_from": 47, "form": 1, "hash": 6749228250692569893, "m": { "above_max": 0, "beads_q": 0, "dead": 0, "fill_most": 1048576, "gas": 0, "holes": 0, "largest_q": 131072, "least_q": 131072, "live": 192, "moving": 0, "nonzero": 0, "over": 0, "pool_columns": 16, "short": 0, "spread_q": 0, "top_largest_q": 131072, "top_reached": 16, "top_row": 3, "top_speed": 0, "under_min": 0, "unsorted_columns": 0, "unsorted_q": 0 }, "ms": 6120, "no_receiver": 0, "pairs_capped": 0, "passes_closed": 0, "rest": 49, "scene": "width:16:Water", "set": "width", "sorted_from": 0, "stop": 0, "ticks_run": 69, "valuations_most": 0, "waits": 0, "wakes": 0 }
+TABLE width
+| scene | stop | at rest | +ticks | sorted from | over | holes | short | spread q | n | beads q | unsorted q (columns) | live | nonzero | fixed | books | wakes | s |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| width:16:Water | 0 | 49 | 49 | 0 | 0 | 0 | 0 | 0 | 16 | 0 | 0 (0) | 192 | 0 | 1 | 0 | 0 | 6 |
+GATE H1 width: PASS (scenes with a failed identity or books moved: none)
+GATE H2 width: PASS (scenes with a pass closed: none)
+GATE H3 width: PASS (1 at rest, fixed point broken in: none)
+GATE H4 width: PASS (1 at rest, over in: none)
+GATE H5 width: PASS (1 at rest, a hole or a short cell in: none)
+=== set width: 1 scenes in 6 s ===
+Loaded 19 substances

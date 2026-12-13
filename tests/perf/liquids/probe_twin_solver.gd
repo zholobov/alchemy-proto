@@ -4,19 +4,19 @@ extends LiquidTwinSolver
 ## 2026-11-02, section 10 probes 1 and 2 and section 13; plan Task 9):
 ## LiquidTwinSolver with its substep overridden to run the same nineteen
 ## stages in the same order (stages 3b, 3c and 13b, LiqMass, LiqDensity
-## and LiqBuoyancy, among them since plan Task 9b), the three builder's
-## constants the probe pins
-## (JACOBI_ITERATIONS, REST_SPEED_Q, DENSITY_STIFFNESS_Q) read from fields
-## instead of LiquidConstants so that one run of the probe sweeps their
-## candidates, and the readings the probe prints taken between the stages.
+## and LiqBuoyancy, among them since plan Task 9b), two of the builder's
+## constants the probe pins (JACOBI_ITERATIONS, REST_SPEED_Q) read from
+## fields instead of LiquidConstants so that one run of the probe sweeps
+## their candidates, and the readings the probe prints taken between the
+## stages. A third knob, the stiffness of stage 7's density correction
+## (DENSITY_STIFFNESS_Q), was retired by the settling plan's Task 13, so
+## that this file still loads when Task 14 removes the correction: its
+## sweep's record stands in tests/perf/liquids/REPORT.md.
 ## The fields start at the constants in force, and at those values the
 ## substep is the base's bit for bit: the probe's first GATE runs both over
 ## the same scene and compares their hashes and arrays. Nothing in
 ## src/liquids changes for this. The Jacobi count is the stage's own
-## parameter (LiqJacobi.run(s, n)); the stiffness is applied after stage 7
-## as a correction to the stage's own divergence (the stage's term at the
-## constant added back and the candidate's taken, exact, a no-op at the
-## constant); stage 13 is the stage's law restated with the rest speed as a
+## parameter (LiqJacobi.run(s, n)); stage 13 is the stage's law restated with the rest speed as a
 ## parameter (LiqG2p.sample, HALF and PIC_NUM are the stage's; the blend is
 ## its three lines), the one duplication here, which that GATE guards. Not
 ## a unit test and not part of the solver: the runner discovers test_*.gd
@@ -28,16 +28,19 @@ const CAP := LiquidConstants.VEL_CAP_Q
 ## The knobs, at the constants in force until the probe sets them.
 var jacobi_iterations := LiquidConstants.JACOBI_ITERATIONS
 var rest_speed_q := LiquidConstants.REST_SPEED_Q
-var density_stiffness_q := LiquidConstants.DENSITY_STIFFNESS_Q
 
 ## Readings of the last substep run: the max |p| after stage 8, the residual
-## of the solve after stage 9 (fluid_residual_max: the divergence the solve
-## did not remove), and the max |face| after stage 12 (the field the
+## of the solve after stage 9 (the divergence the solve did not remove:
+## fluid_residual_max over the source stage 7 left, _source), and the max |face| after stage 12 (the field the
 ## particles sample, so for a pool whose particles are at rest the velocity
 ## the rest rule has to absorb).
 var max_abs_p := 0
 var residual_div := 0
 var max_abs_face := 0
+## Per cell, what stage 7 stored beyond the faces' outflow (the
+## correction's term while the stage has one, 0 once it has none), read
+## after the stage and before the solve.
+var _source := PackedInt32Array()
 
 ## Particles the probe follows through stage 13: tracked holds their indices
 ## and tracked_vy, per index, the blended vy before the rest rule in the
@@ -49,7 +52,7 @@ var tracked_vy: Array[int] = []
 
 func _run_substep(index: int) -> void:
 	## The base's substep (LiquidTwinSolver._run_substep) with the knobs in
-	## place of the three constants and the readings taken between stages.
+	## place of the two constants and the readings taken between stages.
 	var s := state
 	var on: bool = s.spigot["on"]
 	if on:
@@ -64,11 +67,11 @@ func _run_substep(index: int) -> void:
 	LiqSaveVel.run(s)
 	LiqGravity.run(s)
 	LiqDivergence.run(s)
-	_restiffen(s)
+	_source = source_of(s)
 	LiqJacobi.run(s, jacobi_iterations)
 	max_abs_p = max_abs(s.p)
 	LiqGradient.run(s)
-	residual_div = fluid_residual_max(s, density_stiffness_q)
+	residual_div = fluid_residual_max(s, _source)
 	LiqExtrapolate.run(s)
 	LiqViscosity.run(s)
 	LiqWallZero.run(s)
@@ -91,41 +94,42 @@ static func max_abs(a: PackedInt32Array) -> int:
 	return m
 
 
-static func fluid_residual_max(s: LiquidState, stiffness: int) -> int:
-	## The largest |outflow + correction| over the TYPE_FLUID cells of the
-	## current faces: outflow the divergence stage 7 forms, u[x + 1, y] -
-	## u[x, y] + v[x, y + 1] - v[x, y], and correction the density
-	## correction's term at the given stiffness (LiqDivergence.correction:
-	## the excess pushed, an interior deficit pulled since ruling R26, 0
-	## otherwise). The solve makes outflow + correction 0 in every FLUID
-	## cell, so after the gradient this is the divergence it did not
-	## remove, the stopping rule's quanta for a converged solve.
+static func outflow(s: LiquidState, x: int, y: int) -> int:
+	## The outflow of cell (x, y) over the current faces, u[x + 1, y] -
+	## u[x, y] + v[x, y + 1] - v[x, y].
+	return (s.u[s.u_index(x + 1, y)] - s.u[s.u_index(x, y)]
+		+ s.v[s.v_index(x, y + 1)] - s.v[s.v_index(x, y)])
+
+
+static func source_of(s: LiquidState) -> PackedInt32Array:
+	## Per cell, the divergence stage 7 stored less the faces' outflow, read
+	## right after the stage (TYPE_FLUID cells; 0 elsewhere): the term the
+	## stage adds beyond the outflow, read from its result and not
+	## recomputed, so the reading needs no knowledge of the stage's law.
+	var source := PackedInt32Array()
+	source.resize(s.cell_count)
+	for y in range(s.height):
+		for x in range(s.width):
+			var c := y * s.width + x
+			if s.type[c] == FLUID:
+				source[c] = s.div[c] - outflow(s, x, y)
+	return source
+
+
+static func fluid_residual_max(s: LiquidState, source: PackedInt32Array) -> int:
+	## The largest |outflow + source| over the TYPE_FLUID cells of the
+	## current faces, source what stage 7 stored beyond the outflow
+	## (source_of). The solve makes outflow + source 0 in every FLUID cell,
+	## so after the gradient this is the divergence it did not remove, the
+	## stopping rule's quanta for a converged solve.
 	var m := 0
 	for y in range(s.height):
 		for x in range(s.width):
 			var c := y * s.width + x
 			if s.type[c] != FLUID:
 				continue
-			var d := (s.u[s.u_index(x + 1, y)] - s.u[s.u_index(x, y)]
-				+ s.v[s.v_index(x, y + 1)] - s.v[s.v_index(x, y)]
-				+ LiqDivergence.correction(s, c, stiffness))
-			m = maxi(m, absi(d))
+			m = maxi(m, absi(outflow(s, x, y) + source[c]))
 	return m
-
-
-func _restiffen(s: LiquidState) -> void:
-	## Stage 7's density correction at density_stiffness_q in place of the
-	## constant: LiqDivergence added its term at DENSITY_STIFFNESS_Q to
-	## every TYPE_FLUID cell's divergence (LiqDivergence.correction, both
-	## sides of the target); this takes that term out and adds the
-	## candidate's, so at the constant it changes nothing.
-	if density_stiffness_q == LiquidConstants.DENSITY_STIFFNESS_Q:
-		return
-	for c in range(s.cell_count):
-		if s.type[c] != FLUID:
-			continue
-		LiquidState.store(s.div, c, s.div[c] - LiqDivergence.correction(s, c, LiquidConstants.DENSITY_STIFFNESS_Q)
-			+ LiqDivergence.correction(s, c, density_stiffness_q))
 
 
 func _g2p(s: LiquidState) -> void:

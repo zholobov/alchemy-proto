@@ -380,7 +380,10 @@ static func ticks(scene: String) -> int:
 
 static func build(scene: String) -> CellTick:
 	## A FORM_TICK scene before its first tick: a twin attached, its events
-	## queued and its hand-laid particles in the twin's state.
+	## queued and its hand-laid particles in the twin's state. A name of
+	## another form is an error that names it (ruling R198e (3); the probe
+	## checks a name against names() before it builds).
+	assert(form(scene) == FORM_TICK, "SettlingScenes.build: %s is not a FORM_TICK scene (its form is %d)" % [scene, form(scene)])
 	var p := scene.split(":")
 	match p[0]:
 		"pour":
@@ -463,7 +466,9 @@ static func eruption_row(scene: String) -> Dictionary:
 
 
 static func build_twin(scene: String) -> LiquidTwinSolver:
-	## A FORM_TWIN scene before its first substep.
+	## A FORM_TWIN scene before its first substep. A name of another form
+	## is an error that names it (ruling R198e (3)).
+	assert(form(scene) == FORM_TWIN, "SettlingScenes.build_twin: %s is not a FORM_TWIN scene (its form is %d)" % [scene, form(scene)])
 	if scene == "sink:1":
 		var pin := TestLiquidProbes._fresh()
 		TestLiquidProbes._fill(pin, H.MERCURY, LIQUID, TestLiquidProbes.TOP_ROW)
@@ -537,7 +542,9 @@ static func build_sliver(scene: String) -> LiquidState:
 	## laid in that order, and in cell 0 the water q less and a sand sliver
 	## of q as sediment laid after them: every cell exactly full. No
 	## vertical pair runs (the ring's rows), as in the model's horizontal
-	## phases; the pressure is 0.
+	## phases; the pressure is 0. A name of another form is an error that
+	## names it (ruling R198e (3)).
+	assert(form(scene) == FORM_STATE, "SettlingScenes.build_sliver: %s is not a FORM_STATE scene (its form is %d)" % [scene, form(scene)])
 	var p := scene.split(":")
 	var n := int(p[1])
 	var q := int(p[2])

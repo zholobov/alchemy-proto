@@ -18,12 +18,21 @@ extends RefCounted
 ##   spread  the low is over every column whose floor lies under the top;
 ##           the spike left out the columns within the top rows' largest
 ##           particle of it;
-##   liquid  the surface and the unsorted amount read the kinds that are
-##           not gas (liquid and sediment, the solver's fill_liquid); the
-##           spike read every live particle, a bubble among them.
+##   liquid  the surface, the top row, the top rows' largest particle and
+##           the unsorted amount read the kinds that are not gas (liquid
+##           and sediment, the solver's fill_liquid); the spike read every
+##           live particle, a bubble among them (the top row and its
+##           largest particle since the settling plan's Task 13, ruling
+##           R198e (2): "the largest particle of the top rows" bounds the
+##           surface's spread, which reads no gas).
 ## The spike's own choices that the design's words leave open are kept:
 ## the pool's top over every wet column when none holds half a cell, the
-## top row (its layer row) and the moving count over REST_SPEED_Q.
+## top row (its layer row) and the moving count over REST_SPEED_Q. Added
+## by Task 13: nonzero (design 10.1's "every particle velocity is 0",
+## R198e (1)), the pool's columns and those its top layer reaches (10.1's
+## "(n - 1) * (2 * SHARE_MIN_Q - 1) over the pool's n columns where the
+## top layer reaches every one of them", read by K2 and the flat clause),
+## and two readings of the probe's lines, top_speed and fill_most.
 ##
 ## measure and fixed_point take the scene as the probe builds it: a
 ## CellTick (its twin's state and its twin), and measure_state and
@@ -67,11 +76,16 @@ static func measure_state(s: LiquidState) -> Dictionary:
 	##                    lies under it (surface's comment);
 	##   beads_q          the liquid of the columns whose floor is at or
 	##                    above the top;
-	##   top_row          the highest row holding half a cell or more in
-	##                    all, -1 for none (the spike's layer row);
-	##   top_largest_q    the largest live particle of the rows from 0 to
-	##                    top_row (design 10.1's "the largest particle of
-	##                    the top rows"), 0 for none;
+	##   top_row          the highest row holding half a cell or more of
+	##                    liquid (no gas), -1 for none (the spike's layer
+	##                    row);
+	##   top_largest_q    the largest live particle that is not gas of the
+	##                    rows from 0 to top_row (design 10.1's "the
+	##                    largest particle of the top rows"), 0 for none;
+	##   pool_columns     the columns whose floor lies under the pool's top
+	##                    (the spread's low reads them: design 10.1's n);
+	##   top_reached      those of them whose cell in top_row is open and
+	##                    holds liquid (the top layer reaches them);
 	##   unsorted_q       the worst column's unsorted amount (unsorted);
 	##   unsorted_columns the columns whose unsorted amount is above 0;
 	##   live, dead       the slots holding a particle above 0 and at 0
@@ -79,6 +93,11 @@ static func measure_state(s: LiquidState) -> Dictionary:
 	##   least_q, largest_q  the least and largest live amount (0 for none);
 	##   under_min, above_max  the live under SIZE_MIN_Q, above SIZE_MAX_Q;
 	##   moving           the live faster than REST_SPEED_Q on an axis;
+	##   nonzero          the live whose velocity is not (0, 0) (design
+	##                    10.1's rest: every particle velocity 0);
+	##   top_speed        the largest velocity component of a live
+	##                    particle, as a magnitude;
+	##   fill_most        the largest fill of an open cell;
 	##   gas              the live gas particles.
 	var fill := PackedInt64Array()
 	fill.resize(s.cell_count)
@@ -88,7 +107,10 @@ static func measure_state(s: LiquidState) -> Dictionary:
 	smallest.resize(s.cell_count)
 	var row_amount := PackedInt64Array()
 	row_amount.resize(s.height)
-	var m := {"live": 0, "dead": 0, "least_q": 0, "largest_q": 0, "under_min": 0, "above_max": 0, "moving": 0, "gas": 0}
+	var liquid_fill := PackedInt64Array()
+	liquid_fill.resize(s.cell_count)
+	var m := {"live": 0, "dead": 0, "least_q": 0, "largest_q": 0, "under_min": 0, "above_max": 0, "moving": 0, "nonzero": 0, "top_speed": 0,
+		"gas": 0}
 	for i in range(s.live):
 		var a := s.particle(i, LiquidConstants.W_AMOUNT)
 		if a == 0:
@@ -97,17 +119,23 @@ static func measure_state(s: LiquidState) -> Dictionary:
 		_count_particle(s, i, a, m)
 		var c := s.cell_of_particle(i)
 		fill[c] += a
-		row_amount[c / s.width] += a
+		if s.particle(i, LiquidConstants.W_KIND) != LiquidConstants.KIND_GAS:
+			row_amount[c / s.width] += a
+			liquid_fill[c] += a
 		largest[c] = maxi(largest[c], a)
 		smallest[c] = a if smallest[c] == 0 else mini(smallest[c], a)
 	var over := 0
+	var fill_most := 0
 	for c in range(s.cell_count):
-		if s.obstacle[c] == 0 and fill[c] > ONE + largest[c] + OVER_Q:
-			over += 1
+		if s.obstacle[c] == 0:
+			fill_most = maxi(fill_most, fill[c])
+			if fill[c] > ONE + largest[c] + OVER_Q:
+				over += 1
 	m["over"] = over
+	m["fill_most"] = fill_most
 	_holes_and_short(s, fill, smallest, m)
 	_top(s, row_amount, m)
-	_surface(s, m)
+	_surface(s, liquid_fill, m)
 	_unsorted(s, m)
 	return m
 
@@ -125,6 +153,9 @@ static func _count_particle(s: LiquidState, i: int, a: int, m: Dictionary) -> vo
 	var vy := absi(s.particle(i, LiquidConstants.W_VEL_Y))
 	if vx > LiquidConstants.REST_SPEED_Q or vy > LiquidConstants.REST_SPEED_Q:
 		m["moving"] += 1
+	if vx != 0 or vy != 0:
+		m["nonzero"] += 1
+	m["top_speed"] = maxi(m["top_speed"], maxi(vx, vy))
 	if s.particle(i, LiquidConstants.W_KIND) == LiquidConstants.KIND_GAS:
 		m["gas"] += 1
 
@@ -151,7 +182,8 @@ static func _holes_and_short(s: LiquidState, fill: PackedInt64Array, smallest: P
 
 
 static func _top(s: LiquidState, row_amount: PackedInt64Array, m: Dictionary) -> void:
-	## top_row and top_largest_q.
+	## top_row and top_largest_q, over the particles that are not gas
+	## (row_amount holds their amounts alone).
 	var top_row := -1
 	for y in range(s.height):
 		if row_amount[y] >= HALF_Q:
@@ -161,13 +193,13 @@ static func _top(s: LiquidState, row_amount: PackedInt64Array, m: Dictionary) ->
 	if top_row >= 0:
 		for i in range(s.live):
 			var a := s.particle(i, LiquidConstants.W_AMOUNT)
-			if a > 0 and s.cell_of_particle(i) / s.width <= top_row:
+			if a > 0 and s.particle(i, LiquidConstants.W_KIND) != LiquidConstants.KIND_GAS and s.cell_of_particle(i) / s.width <= top_row:
 				top_largest = maxi(top_largest, a)
 	m["top_row"] = top_row
 	m["top_largest_q"] = top_largest
 
 
-static func _surface(s: LiquidState, m: Dictionary) -> void:
+static func _surface(s: LiquidState, liquid_fill: PackedInt64Array, m: Dictionary) -> void:
 	## The surface (design 10.2): per column its floor, the lowest open
 	## cell, at height (height - 1 - y) * ONE, and its liquid (the live
 	## particles that are not gas, in any of its cells); it reaches its
@@ -176,7 +208,10 @@ static func _surface(s: LiquidState, m: Dictionary) -> void:
 	## when none does: the spike's); the spread is the top less the lowest
 	## reach among the columns whose floor lies under the top (a dry one at
 	## its floor); the liquid of the columns whose floor is at or above the
-	## top is beads. A column with no open cell takes no part.
+	## top is beads. A column with no open cell takes no part. The columns
+	## whose floor lies under the top are the pool's (pool_columns), and
+	## those whose cell in top_row is open and holds liquid (liquid_fill,
+	## no gas) are the ones the top layer reaches (top_reached).
 	var floor_q := PackedInt64Array()
 	floor_q.resize(s.width)
 	floor_q.fill(-1)
@@ -201,6 +236,9 @@ static func _surface(s: LiquidState, m: Dictionary) -> void:
 			top = maxi(top, floor_q[x] + liquid[x])
 	var low := top
 	var beads := 0
+	var columns := 0
+	var reached := 0
+	var top_row: int = m["top_row"]
 	for x in range(s.width):
 		if floor_q[x] < 0:
 			continue
@@ -208,8 +246,14 @@ static func _surface(s: LiquidState, m: Dictionary) -> void:
 			beads += liquid[x]
 		else:
 			low = mini(low, floor_q[x] + liquid[x])
+			columns += 1
+			var c := top_row * s.width + x
+			if top_row >= 0 and s.obstacle[c] == 0 and liquid_fill[c] > 0:
+				reached += 1
 	m["spread_q"] = maxi(0, top - low)
 	m["beads_q"] = beads
+	m["pool_columns"] = columns
+	m["top_reached"] = reached
 
 
 static func _unsorted(s: LiquidState, m: Dictionary) -> void:

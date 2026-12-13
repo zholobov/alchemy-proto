@@ -1,0 +1,539 @@
+extends SceneTree
+## The settling probe (settling design 2026-11-23, 10.2 and 10.3; the
+## settling plan's Tasks 12 and 13; rulings R185, R192, R193, R196 and
+## R198): runs a scene set of SettlingScenes on the tree's own twin and
+## prints, per scene, its line and a ROW line (the row the gates read, as
+## var_to_str), per set a table and its gates (SettlingGates), each as
+## "GATE <name> <set>: PASS|FAIL (...)". Not part of the unit suite (the
+## twin at 96x72 takes seconds a tick); its record is
+## tests/perf/liquids/settling/REPORT.md, its logs beside it.
+##
+## Usage (no -d: a run of record carries no debugger):
+##   timeout 3600 godot --path . --headless --script
+##     tests/perf/liquids/settling/settling_probe.gd -- --set=<name>
+##     [--scene=<name>] [--ticks=<n>] < /dev/null > logs/<run>/<set>.log
+##   ... -- --gates=<dir>   the gates over every ROW line of the logs in
+##     <dir> (a path under the project), K3 among them when the family's
+##     and the outside's logs are both there.
+## A set or a scene that is not SettlingScenes' is refused with one line
+## and exit status 2. --ticks cuts every scene to that many ticks (a
+## trace's or a smoke run's; a run of record leaves it off). A set that
+## outlasts its timeout is run scene by scene with --scene.
+##
+## How a scene is run, by its form (SettlingScenes' header):
+##   FORM_TICK  as the sandbox runs a tick and as the spikes' c3.gd ran
+##              it: at tick i (from 0) the substeps the tick before owed,
+##              a substep at a time (none at tick 0), then SettlingScenes.
+##              step, then the boundary with the T2 identity read
+##              (LiquidTestHelpers.tick_booked, chained from scene_point).
+##              Tick i is asleep when its twelve substeps were all skipped
+##              and i is after the stop; the tick's end is the state after
+##              its substeps (the per-tick series and the pours' over at
+##              every tick's end), the run's end the last hash point (the
+##              end measure, the hashes, the fixed point). A scene stops at
+##              a rest held REST_HOLD ticks (SettlingMeasure.rest_tick),
+##              but for the game set, which runs its judges' ticks whole.
+##   FORM_TWIN  a bare twin a substep at a time, a tick being twelve of
+##              them; the escaped sums read and cleared every substep (no
+##              readback clears them). The well's sink scenes first run
+##              to their first sleep (at most SINK_REST_CAP substeps),
+##              then the tracer is made and the substeps are counted from
+##              it, the first SINK_DETAIL with the skip off (spike_sink.
+##              gd); a sink run ends six ticks after the tracer arrived
+##              whole, or at a tick that ran nothing after it.
+##   FORM_STATE the settle stage alone, both walks (SettlingMeasure.
+##              settle_alone) to SLIVER_TICKS * 12 substeps.
+##   FORM_ROW   EruptionScene.row (SettlingScenes.eruption_row).
+## The order set runs each scene twice, with the walk in force and
+## reversed, and compares the hashes (H6).
+##
+## The stage's counts (the waiting count, the most valuations of a pair
+## in a phase, the passes closed, the exchanges with change refused, the
+## stage's books) are a LiqSettleTally's. Until the settling plan's Task
+## 14 the twin's substep does not run the stage and has no tally or walk
+## flags to be handed (ruling R192), so they read 0 for every set but the
+## sliver; the one place they are handed is _hand_off.
+##
+## The boundary wakes after the first sleep: the ticks after the first
+## tick asleep past the stop that ran a substep after a tick asleep
+## (design 12, risk 5).
+
+const L := preload("res://tests/unit/liquid_test_helpers.gd")
+const C := preload("res://tests/integration/liquids/liquid_scenarios_96.gd")
+
+const ONE := FixedMath.FRAC_ONE
+const SUBSTEPS := LiquidConstants.SUBSTEPS_PER_TICK
+## The pours' pit cell, (48, 70), and the cell above it (K5).
+const PIT_X := 48
+const PIT_Y := 70
+## The ticks a T line is printed every, for a scene at the sandbox's
+## width; none for the smaller grids.
+const WIDE := 96
+## The sink's tracer crossings printed at most.
+const CROSSINGS := 400
+## The candidates' kinds by LiqSettleChoice's index, for the sliver's
+## table.
+const KIND_NAMES: PackedStringArray = ["NONE", "MOVE_AB", "MOVE_BA", "SWAP", "EXCHANGE", "SHARE", "XSHARE", "CHANGE"]
+
+
+func _init() -> void:
+	if EngineDebugger.is_active() and OS.get_environment("GODOT_SAFE") != "1":
+		print("REFUSED: run this through tests/godot_safe.sh (CLAUDE.md, Key Commands): under a debugger (-d) a script error with no terminal aborts the engine.")
+		quit(2)
+		return
+	var opts := {}
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--") and arg.contains("="):
+			opts[arg.substr(2, arg.find("=") - 2)] = arg.substr(arg.find("=") + 1)
+	if opts.has("gates"):
+		quit(_gates_of_logs(str(opts["gates"])))
+		return
+	var set_name := str(opts.get("set", ""))
+	if not SettlingScenes.SETS.has(set_name):
+		print("settling_probe: no set '%s' (the sets: %s)" % [set_name, ", ".join(SettlingScenes.SETS)])
+		quit(2)
+		return
+	var scenes := SettlingScenes.names(set_name)
+	if opts.has("scene"):
+		var only := str(opts["scene"])
+		if not scenes.has(only):
+			print("settling_probe: no scene '%s' in the set %s" % [only, set_name])
+			quit(2)
+			return
+		scenes = PackedStringArray([only])
+	var cut := int(opts.get("ticks", "0"))
+	print("=== settling probe: set %s, %d scenes%s ===" % [set_name, scenes.size(), (", cut to %d ticks" % cut) if cut > 0 else ""])
+	var began := Time.get_ticks_msec()
+	var rows := []
+	for scene in scenes:
+		var started := Time.get_ticks_msec()
+		var row := _run(set_name, scene, cut)
+		row["ms"] = Time.get_ticks_msec() - started
+		print(_line(row))
+		print("ROW " + var_to_str(row).replace("\n", " "))
+		rows.append(row)
+	_table(set_name, rows)
+	for text in SettlingGates.gates_of(set_name, rows):
+		print(text)
+	if set_name == "family" or set_name == "outside":
+		print("K3 reads the family and the outside together: run --gates on the run's logs")
+	print("=== set %s: %d scenes in %d s ===" % [set_name, rows.size(), (Time.get_ticks_msec() - began) / 1000])
+	quit(0)
+
+
+func _gates_of_logs(dir_path: String) -> int:
+	## The gates over every ROW line of the .log files in dir_path.
+	var path := dir_path if dir_path.begins_with("res://") else "res://" + dir_path.trim_prefix("./")
+	var dir := DirAccess.open(path)
+	if dir == null:
+		print("settling_probe: no directory %s" % path)
+		return 2
+	var files := dir.get_files()
+	files.sort()
+	var rows := []
+	for file_name in files:
+		if not file_name.ends_with(".log"):
+			continue
+		var text := FileAccess.get_file_as_string(path.path_join(file_name))
+		for text_line in text.split("\n"):
+			if text_line.begins_with("ROW "):
+				var row: Variant = str_to_var(text_line.substr(4))
+				if row is Dictionary:
+					rows.append(row)
+	print("=== settling probe: the gates over %d rows of %s ===" % [rows.size(), path])
+	for text in SettlingGates.gates_of_run(rows):
+		print(text)
+	return 0
+
+
+func _run(set_name: String, scene: String, cut: int) -> Dictionary:
+	## One scene by its form; the row the gates read.
+	var ticks := cut if cut > 0 else SettlingScenes.ticks(scene)
+	var row: Dictionary
+	match SettlingScenes.form(scene):
+		SettlingScenes.FORM_TICK:
+			row = _run_tick(scene, ticks, 0)
+			if set_name == "order":
+				var reversed := _run_tick(scene, ticks, LiqSettle.REVERSED)
+				row["hash_reversed"] = reversed["hash"]
+		SettlingScenes.FORM_TWIN:
+			row = _run_twin(scene, ticks)
+		SettlingScenes.FORM_STATE:
+			row = _run_sliver(scene, ticks)
+		_:
+			row = _run_row(scene)
+	row["set"] = set_name
+	row["scene"] = scene
+	return row
+
+
+func _hand_off(tally: LiqSettleTally, flags: int) -> Dictionary:
+	## THE HAND-OFF (settling plan Task 14): the twin is to be handed the
+	## tally and the walk's flags here, once its substep runs the settle
+	## stage; until then it has no such input and the counts read 0
+	## (ruling R192). Returns the counts the row carries.
+	return {"flags": flags, "waits": tally.waits, "valuations_most": tally.valuations_most, "passes_closed": tally.passes_closed,
+		"no_receiver": tally.no_receiver, "books_bad": tally.books_bad, "pairs_capped": tally.pairs_capped}
+
+
+func _run_tick(scene: String, ticks: int, flags: int) -> Dictionary:
+	## A FORM_TICK scene (the header).
+	var t := SettlingScenes.build(scene)
+	var twin := t.solver as LiquidTwinSolver
+	var tally := LiqSettleTally.new()
+	var game := scene.begins_with("game:")
+	var wide := t.world.width >= WIDE
+	var run := {}
+	var books := PackedStringArray()
+	var point := L.scene_point(t)
+	var asleep: Array[bool] = [false]
+	var first := SettlingMeasure.measure(t)
+	var unsorted := PackedInt64Array([first["unsorted_q"]])
+	var flat: Array[bool] = [first["spread_q"] <= first["top_largest_q"]]
+	var over_ticks := 0
+	var first_sleep := -1
+	var wakes := 0
+	var f := {"rows": [], "moving": [], "handed": [], "gas": []}
+	var credit := -1
+	var landing := 0
+	var ran_ticks := 0
+	for tick in range(ticks):
+		var sk := 0
+		var ran := 0
+		if tick > 0:
+			var run0 := twin.substeps_run()
+			var skip0 := twin.substeps_skipped()
+			for k in range(SUBSTEPS):
+				t.run_substeps(k, 1)
+			ran = twin.substeps_run() - run0
+			sk = twin.substeps_skipped() - skip0
+			var m := SettlingMeasure.measure(t)
+			unsorted.append(m["unsorted_q"])
+			flat.append(m["spread_q"] <= m["top_largest_q"])
+			if m["over"] > 0:
+				over_ticks += 1
+			var stop := _stop(scene, run)
+			var slept := stop >= 0 and tick > stop and sk == SUBSTEPS
+			if first_sleep >= 0 and ran > 0 and asleep[tick - 1]:
+				wakes += 1
+			if slept and first_sleep < 0:
+				first_sleep = tick
+			asleep.append(slept)
+			if wide:
+				print("T %d live %d moving %d nonzero %d top %d skipped %d | fill_most %d over %d holes %d short %d spread %d unsorted %d | pit %d" % [
+					tick, m["live"], m["moving"], m["nonzero"], m["top_speed"], sk, m["fill_most"], m["over"], m["holes"], m["short"],
+					m["spread_q"], m["unsorted_q"], _pit(twin.state)[0]])
+		SettlingScenes.step(t, scene, tick, run)
+		point = L.tick_booked(t, point, books)
+		ran_ticks = tick + 1
+		if game:
+			var s := twin.state
+			var hm := SettlingMeasure.measure_state(s)
+			f["rows"].append([ran, sk])
+			f["moving"].append(hm["nonzero"])
+			var on: bool = s.spigot["on"]
+			f["handed"].append(int(s.spigot["rate_q"]) if on else 0)
+			f["gas"].append(hm["gas"])
+		if scene.begins_with("motion:"):
+			var reading := SettlingScenes.motion_reading(t, scene)
+			if scene == "motion:bubble" and reading > 0 and credit < 0:
+				credit = tick
+			if scene == "motion:wash" and reading > 0 and landing == 0:
+				landing = reading
+		if not game and SettlingMeasure.rest_tick(asleep) >= 0:
+			break
+	var rest := SettlingMeasure.rest_tick(asleep)
+	var row := _hand_off(tally, flags)
+	row.merge({"form": SettlingScenes.FORM_TICK, "stop": _stop(scene, run), "ticks_run": ran_ticks, "rest": rest,
+		"sorted_from": SettlingMeasure.sorted_from(unsorted), "flat_from": _from(flat), "m": SettlingMeasure.measure(t),
+		"hash": t.state_hash(), "twin_hash": twin.state_hash(), "fixed": (1 if SettlingMeasure.fixed_point(t) else 0) if rest >= 0 else -1, "books": books.size(),
+		"over_ticks": over_ticks, "wakes": wakes, "first_sleep": first_sleep, "pit": _pit(twin.state)})
+	if not books.is_empty():
+		row["books_first"] = books[0]
+	if scene.begins_with("pour2:"):
+		row["second_start"] = int(run.get("second_start", -1))
+	if game:
+		var judged := scene.substr(5)
+		f["readings"] = C.rest_readings(twin.state)
+		row["readings"] = f["readings"]
+		if judged in ["fill", "fill_10", "laid_scaled", "poured"]:
+			row["clauses"] = C.rest_clauses(judged, f)
+	if scene == "motion:bubble":
+		row["credit_tick"] = credit
+	if scene == "motion:wash":
+		row["landing_speed"] = landing
+	return row
+
+
+func _stop(scene: String, run: Dictionary) -> int:
+	## The scene's stop; the two-liquid pours' once the second pour is
+	## queued (-1 before).
+	var stop := SettlingScenes.stop_tick(scene)
+	if stop < 0 and scene.begins_with("pour2:"):
+		return int(run.get("second_stop", -1))
+	return stop
+
+
+func _from(series: Array[bool]) -> int:
+	## The first index from which every entry is true to the end; -1 when
+	## the last is false.
+	var from := series.size()
+	while from > 0 and series[from - 1]:
+		from -= 1
+	return from if from < series.size() else -1
+
+
+func _pit(s: LiquidState) -> Array:
+	## [the pit cell's fill, 1 when the cell above it is a hole] (K5;
+	## SettlingMeasure's hole: under a sixteenth with a cell of a sixteenth
+	## or more above it in the column); [0, 0] on a grid without the pit.
+	if s.width <= PIT_X or s.height <= PIT_Y:
+		return [0, 0]
+	var column := PackedInt64Array()
+	column.resize(s.height)
+	for i in range(s.live):
+		var a := s.particle(i, LiquidConstants.W_AMOUNT)
+		var c := s.cell_of_particle(i)
+		if a > 0 and c % s.width == PIT_X:
+			column[c / s.width] += a
+	var above := 0
+	var seen := false
+	for y in range(PIT_Y - 1):
+		if s.obstacle[y * s.width + PIT_X] == 0 and column[y] >= SettlingMeasure.SIXTEENTH_Q:
+			seen = true
+	if seen and column[PIT_Y - 1] < SettlingMeasure.SIXTEENTH_Q:
+		above = 1
+	return [column[PIT_Y], above]
+
+
+func _gas_amount(s: LiquidState) -> int:
+	var n := 0
+	for i in range(s.live):
+		if s.particle(i, LiquidConstants.W_KIND) == LiquidConstants.KIND_GAS:
+			n += s.particle(i, LiquidConstants.W_AMOUNT)
+	return n
+
+
+func _rest_twin(solver: LiquidTwinSolver) -> int:
+	## The well's pool run to its first substep whose verdict is asleep (at
+	## most SINK_REST_CAP substeps); that substep's count, -1 at the cap.
+	for k in range(SettlingScenes.SINK_REST_CAP):
+		var skipped := solver.substeps_skipped()
+		solver.run_substeps(k % SUBSTEPS, 1)
+		if solver.substeps_skipped() == skipped and solver.state.changed[1 - solver.state.flag] == 0:
+			return k + 1
+	return -1
+
+
+func _tracer_rows(s: LiquidState, sub: int, kind: int) -> Dictionary:
+	## The tracer's substance and kind by row: {row: amount}, and "count",
+	## "total".
+	var by_row := {}
+	var count := 0
+	var total := 0
+	for i in range(s.live):
+		var a := s.particle(i, LiquidConstants.W_AMOUNT)
+		if a == 0 or s.particle(i, LiquidConstants.W_SUBSTANCE) != sub or s.particle(i, LiquidConstants.W_KIND) != kind:
+			continue
+		var y := s.cell_of_particle(i) / s.width
+		by_row[y] = int(by_row.get(y, 0)) + a
+		count += 1
+		total += a
+	return {"rows": by_row, "count": count, "total": total}
+
+
+func _run_twin(scene: String, ticks: int) -> Dictionary:
+	## A FORM_TWIN scene (the header).
+	var solver := SettlingScenes.build_twin(scene)
+	var s := solver.state
+	var tally := LiqSettleTally.new()
+	var sink := scene.begins_with("sink:")
+	var rested := -1
+	var tracer := {}
+	if sink:
+		if scene != "sink:1":
+			rested = _rest_twin(solver)
+		tracer = SettlingScenes.tracer(solver, scene)
+	var gas_start := _gas_amount(s)
+	var escaped := 0
+	var asleep: Array[bool] = [false]
+	var first := SettlingMeasure.measure_state(s)
+	var unsorted := PackedInt64Array([first["unsorted_q"]])
+	var flat: Array[bool] = [first["spread_q"] <= first["top_largest_q"]]
+	var first_sleep := -1
+	var wakes := 0
+	var row := _hand_off(tally, 0)
+	var sub := int(tracer.get("substance", 0))
+	var kind := int(tracer.get("kind", 0))
+	var target := int(tracer.get("target_row", -1))
+	var placed := 0
+	var start_row := -1
+	var prev := {}
+	if sink:
+		var at_start := _tracer_rows(s, sub, kind)
+		placed = at_start["total"]
+		var made: Array = tracer["particles"]
+		start_row = s.cell_of_particle(int(made[0])) / s.width
+		for i: int in made:
+			prev[i] = s.cell_of_particle(i) / s.width
+	var first_move := -1
+	var all_at := -1
+	var done_ticks := 0
+	var crossings := 0
+	var ran_ticks := 0
+	var tick_run := solver.substeps_run()
+	var tick_skipped := solver.substeps_skipped()
+	for n in range(ticks * SUBSTEPS):
+		if sink:
+			solver.skip_enabled = n >= SettlingScenes.SINK_DETAIL
+		solver.run_substeps(n % SUBSTEPS, 1)
+		for e in s.escaped_amount:
+			escaped += e
+		s.clear_escaped()
+		var k := n + 1
+		if sink:
+			for i: int in prev:
+				var r := s.cell_of_particle(i) / s.width
+				if r != int(prev[i]):
+					if first_move < 0:
+						first_move = k
+					if crossings < CROSSINGS:
+						print("CROSS %s substep %d p%d row %d -> %d" % [scene, k, i, prev[i], r])
+					crossings += 1
+				prev[i] = r
+			if all_at < 0:
+				var now := _tracer_rows(s, sub, kind)
+				var by_row: Dictionary = now["rows"]
+				if by_row.size() == 1 and by_row.has(target):
+					all_at = k
+		if k % SUBSTEPS != 0:
+			continue
+		var tick := k / SUBSTEPS
+		var ran := solver.substeps_run() - tick_run
+		var sk := solver.substeps_skipped() - tick_skipped
+		tick_run = solver.substeps_run()
+		tick_skipped = solver.substeps_skipped()
+		ran_ticks = tick
+		var m := SettlingMeasure.measure_state(s)
+		unsorted.append(m["unsorted_q"])
+		flat.append(m["spread_q"] <= m["top_largest_q"])
+		var slept := sk == SUBSTEPS
+		if first_sleep >= 0 and ran > 0 and asleep[tick - 1]:
+			wakes += 1
+		if slept and first_sleep < 0:
+			first_sleep = tick
+		asleep.append(slept)
+		if sink:
+			var rows_now: Dictionary = _tracer_rows(s, sub, kind)["rows"]
+			if s.width >= WIDE or tick % 10 == 0:
+				print("TICK %s %d | the tracer by row %s | substeps run %d" % [scene, tick, str(rows_now), ran])
+			if all_at >= 0:
+				done_ticks += 1
+				if n >= SettlingScenes.SINK_DETAIL and (done_ticks >= 6 or ran == 0):
+					break
+		elif SettlingMeasure.rest_tick(asleep) >= 0:
+			break
+	var rest := SettlingMeasure.rest_tick(asleep)
+	row.merge({"form": SettlingScenes.FORM_TWIN, "stop": 0, "ticks_run": ran_ticks, "rest": rest, "sorted_from": SettlingMeasure.sorted_from(unsorted),
+		"flat_from": _from(flat), "m": SettlingMeasure.measure_state(s), "hash": solver.state_hash(),
+		"fixed": (1 if SettlingMeasure.fixed_point_of(solver) else 0) if rest >= 0 else -1, "books": 0, "wakes": wakes, "first_sleep": first_sleep})
+	if scene == "trap":
+		var gas_end := _gas_amount(s)
+		row.merge({"escaped": escaped, "gas_start": gas_start, "gas_end": gas_end, "conserved": gas_end + escaped == gas_start,
+			"gas_particles": SettlingMeasure.measure_state(s)["gas"]})
+	if sink:
+		var end := _tracer_rows(s, sub, kind)
+		var by_row: Dictionary = end["rows"]
+		var lead := -1
+		for y: int in by_row:
+			if lead < 0 or absi(y - target) < absi(lead - target):
+				lead = y
+		var whole: bool = int(end["count"]) == 1 and int(end["total"]) == placed
+		if scene == "sink:cell_of_mercury_in_water":
+			whole = by_row.size() == 1 and int(by_row.get(target, 0)) == placed
+		row.merge({"rested": rested, "start_row": start_row, "target_row": target, "placed": placed, "first_move": first_move, "arrived": all_at,
+			"whole": whole and all_at >= 0, "risen": absi(lead - start_row) if lead >= 0 else 0, "tracer_end": str(by_row), "tracer_count": end["count"],
+			"crossings": crossings})
+	return row
+
+
+func _run_sliver(scene: String, ticks: int) -> Dictionary:
+	## A FORM_STATE scene: the stage alone, both walks (R185).
+	var s := SettlingScenes.build_sliver(scene)
+	var r := SettlingMeasure.settle_alone(s, ticks * SUBSTEPS)
+	var walk: Dictionary = r["walk"]
+	var fixed: int = walk["fixed"]
+	return {"form": SettlingScenes.FORM_STATE, "stop": 0, "rest": 0 if fixed == 1 else -1, "fixed": fixed, "books": 0,
+		"books_bad": walk["books_bad"], "passes_closed": walk["passes_closed"], "waits": walk["waits"], "valuations_most": walk["valuations_most"],
+		"no_receiver": walk["no_receiver"], "pairs_capped": walk["pairs_capped"], "m": SettlingMeasure.measure_state(s), "walk": walk,
+		"plain": r["plain"], "equal": r["equal"]}
+
+
+func _run_row(scene: String) -> Dictionary:
+	## A FORM_ROW scene: the eruption's row (H7).
+	var r := SettlingScenes.eruption_row(scene)
+	var row := {"form": SettlingScenes.FORM_ROW, "stop": 0, "rest": -1, "fixed": -1, "books": 0}
+	for key in ["slept", "rest_substeps", "kept_q", "air_q", "type", "fill", "dominant", "rho", "inv_rho", "fastest", "capped", "alive"]:
+		row[key] = r[key]
+	return row
+
+
+func _line(row: Dictionary) -> String:
+	## The scene's line.
+	var m: Dictionary = row.get("m", {})
+	var head := "SCENE %s | stop %d | at rest %d | sorted from %d" % [row["scene"], int(row.get("stop", 0)), int(row.get("rest", -1)),
+		int(row.get("sorted_from", -1))]
+	var body := ""
+	if not m.is_empty():
+		body = " | over %d holes %d short %d | spread %d q over %d columns (%d reached), top row %d, top largest %d q | beads %d q | unsorted %d q in %d columns | live %d dead %d least %d largest %d under %d above %d | moving %d nonzero %d gas %d" % [
+			m["over"], m["holes"], m["short"], m["spread_q"], m["pool_columns"], m["top_reached"], m["top_row"], m["top_largest_q"], m["beads_q"],
+			m["unsorted_q"], m["unsorted_columns"], m["live"], m["dead"], m["least_q"], m["largest_q"], m["under_min"], m["above_max"],
+			m["moving"], m["nonzero"], m["gas"]]
+	var tail := " | hash %d | fixed point %d | books %d | waiting %d, valuations most %d, passes closed %d, changes refused %d, stage books %d | wakes after the first sleep %d | %d ms" % [
+		int(row.get("hash", 0)), int(row.get("fixed", -1)), int(row.get("books", 0)), int(row.get("waits", 0)), int(row.get("valuations_most", 0)),
+		int(row.get("passes_closed", 0)), int(row.get("no_receiver", 0)), int(row.get("books_bad", 0)), int(row.get("wakes", 0)), int(row.get("ms", 0))]
+	var extra := PackedStringArray()
+	for key in ["twin_hash", "ticks_run", "over_ticks", "pit", "flat_from", "second_start", "clauses", "credit_tick", "landing_speed", "escaped", "gas_start",
+			"gas_end", "conserved", "gas_particles", "rested", "first_move", "arrived", "whole", "risen", "tracer_end", "hash_reversed", "capped", "fastest", "walk", "equal", "books_first"]:
+		if row.has(key):
+			extra.append("%s %s" % [key, str(row[key])])
+	return head + body + tail + ((" | " + " | ".join(extra)) if not extra.is_empty() else "")
+
+
+func _sliver_table(rows: Array) -> void:
+	## The sliver's own table (ruling R198d), the walk's figures and
+	## whether PLAIN left the same words: the substeps with a take, the
+	## takes by kind, the last take's substep (and as the whole ticks of 12
+	## before it and the substeps past them), the pair-phases at the pass
+	## cap, the most valuations of a pair in a phase, the fixed point.
+	print("SLIVER TABLE")
+	print("| scene | substeps with a take | takes by kind | last take: substep (whole ticks + substeps) | pairs capped | valuations most | fixed point | PLAIN equal |")
+	print("| --- | --- | --- | --- | --- | --- | --- | --- |")
+	for row: Dictionary in rows:
+		var walk: Dictionary = row["walk"]
+		var kinds := PackedStringArray()
+		var taken: Array = walk["taken"]
+		for k in range(taken.size()):
+			if int(taken[k]) > 0:
+				kinds.append("%s %d" % [KIND_NAMES[k], int(taken[k])])
+		var last := int(walk["last_take"])
+		print("| %s | %d | %s | %d (%d, %d) | %d | %d | %d | %s |" % [row["scene"], int(walk["taking"]), ", ".join(kinds), last, (last - 1) / SUBSTEPS,
+			(last - 1) % SUBSTEPS + 1, int(walk["pairs_capped"]), int(walk["valuations_most"]), int(walk["fixed"]),
+			str(row["equal"] and row["plain"] == walk)])
+
+
+func _table(set_name: String, rows: Array) -> void:
+	## The set's table, a row a scene, in Markdown.
+	if set_name == "sliver":
+		_sliver_table(rows)
+	print("TABLE %s" % set_name)
+	print("| scene | stop | at rest | +ticks | sorted from | over | holes | short | spread q | n | beads q | unsorted q (columns) | live | nonzero | fixed | books | wakes | s |")
+	print("| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |")
+	for row: Dictionary in rows:
+		var m: Dictionary = row.get("m", {})
+		var rest := int(row.get("rest", -1))
+		print("| %s | %d | %d | %s | %d | %s | %s | %s | %s | %s | %s | %s | %s | %s | %d | %d | %d | %d |" % [row["scene"], int(row.get("stop", 0)), rest,
+			str(rest - int(row.get("stop", 0))) if rest >= 0 else "-", int(row.get("sorted_from", -1)), m.get("over", "-"), m.get("holes", "-"),
+			m.get("short", "-"), m.get("spread_q", "-"), m.get("pool_columns", "-"), m.get("beads_q", "-"),
+			("%d (%d)" % [m["unsorted_q"], m["unsorted_columns"]]) if m.has("unsorted_q") else "-", m.get("live", "-"), m.get("nonzero", "-"),
+			int(row.get("fixed", -1)), int(row.get("books", 0)), int(row.get("wakes", 0)), int(row.get("ms", 0)) / 1000])

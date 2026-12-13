@@ -593,3 +593,143 @@ static func advance(t: CellTick, run: Dictionary, calls: int = 1) -> Dictionary:
 		run["mirror"] = lines
 	note_figures(run["figures"], t, s, refused, reads)
 	return facts
+
+
+## The rest clauses of the settling design (2026-11-23, 10.1 and the gate
+## H8; the settling plan's Task 13): the clauses the judges of fill,
+## fill_10, laid_scaled and poured label UNMET, read from a run's facts
+## with no pin in them, and the flat clause and the layering clause in
+## 10.1's words (the judges' own, a top row of FLUID cells and "no cell
+## holding both", are the old wording). The settling probe reads them on
+## the twin (H8); the windowed judges take them in the plan's Task 20.
+##
+## The facts are TestLiquidScenariosGpu.facts' per hash point, "rows"
+## ([substeps the tick before ran, skipped]), "moving" (the live
+## particles with a velocity other than (0, 0): moving here and
+## SettlingMeasure's nonzero, the same count), "handed" (the rate the
+## tick's apply handed, 0 with the spigot off) and "gas" (the live gas
+## particles), and "readings", rest_readings of the state at the run's
+## last hash point.
+##
+## The clauses, each a line "<name>: <what was read>" when unmet:
+##   rest      fill and fill_10 (scenario 1): a hash point no later than
+##             the SETTLE_WITHIN-th after the spigot's last tick (counted
+##             as the judges count: fill's tick 79 is the fiftieth after
+##             tick 29) from which every velocity is 0 and the solver
+##             asleep to the run's end (rest_index); laid_scaled and
+##             poured: the run ends so (no window: their runs end 50 and
+##             90 ticks after their stops, the judges' own reading);
+##   gas       scenario 1: no gas particle at the end;
+##   over      scenario 1: no cell over a cell and a particle (the
+##             measure's over);
+##   hole      scenario 1: no cell under liquid empty (the measure's
+##             holes);
+##   flat      scenario 1: the spread at most the largest particle of the
+##             top rows, and at most (n - 1) * (2 * SHARE_MIN_Q - 1) over
+##             the pool's n columns where the top layer reaches every one
+##             of them (the measure's pool_columns and top_reached);
+##   layering  laid_scaled and poured (scenario 2): a row r such that no
+##             cell above it holds a 64th of a cell or more of mercury and
+##             no cell below it a 64th or more of water: the lowest row
+##             holding a 64th of water at or above the highest holding a
+##             64th of mercury.
+
+## Scenario 1's window, ticks after the spigot's last tick.
+const SETTLE_WITHIN := 50
+## The layering clause's amount, a 64th of a cell.
+const LAYER_Q := FixedMath.FRAC_ONE / 64
+
+
+static func rest_readings(s: LiquidState) -> Dictionary:
+	## The readings of a state the rest clauses take (the class's note
+	## above): from SettlingMeasure.measure_state "over", "holes",
+	## "spread_q", "top_largest_q", "pool_columns", "top_reached" and
+	## "nonzero"; and the layering's two rows, "mercury_top", the least y
+	## of a cell holding LAYER_Q or more of mercury (the grid's height for
+	## none), and "water_low", the greatest y of a cell holding LAYER_Q or
+	## more of water (-1 for none).
+	var m := SettlingMeasure.measure_state(s)
+	var mercury := PackedInt64Array()
+	mercury.resize(s.cell_count)
+	var water := PackedInt64Array()
+	water.resize(s.cell_count)
+	for i in range(s.live):
+		var a := s.particle(i, W_AMOUNT)
+		if a == 0:
+			continue
+		var sub := s.particle(i, W_SUBSTANCE)
+		if sub == H.MERCURY:
+			mercury[s.cell_of_particle(i)] += a
+		elif sub == H.WATER:
+			water[s.cell_of_particle(i)] += a
+	var mercury_top := s.height
+	var water_low := -1
+	for c in range(s.cell_count):
+		if mercury[c] >= LAYER_Q:
+			mercury_top = mini(mercury_top, c / s.width)
+		if water[c] >= LAYER_Q:
+			water_low = maxi(water_low, c / s.width)
+	var r := {"mercury_top": mercury_top, "water_low": water_low}
+	for key in ["over", "holes", "spread_q", "top_largest_q", "pool_columns", "top_reached", "nonzero"]:
+		r[key] = m[key]
+	return r
+
+
+static func rest_index(f: Dictionary) -> int:
+	## The first hash point from which every velocity is 0 (f["moving"]) and
+	## the solver asleep to the run's end: every later tick's twelve
+	## substeps skipped, and the solver asleep at the point itself (its
+	## next tick's substeps all skipped, or, at the last hash point, some
+	## of the substeps before it skipped: it fell asleep within the tick).
+	## -1 when there is none.
+	var rows: Array = f["rows"]
+	var velocities: Array = f["moving"]
+	var last := rows.size() - 1
+	var from := -1
+	for i in range(last, -1, -1):
+		if int(velocities[i]) != 0:
+			break
+		if i < last and rows[i + 1] != [0, SUBSTEPS]:
+			break
+		if i < last or int(rows[i][1]) > 0:
+			from = i
+	return from
+
+
+static func rest_clauses(scene_name: String, f: Dictionary) -> PackedStringArray:
+	## The unmet rest clauses of the scene (fill, fill_10, laid_scaled or
+	## poured) on the run's facts f (the note above), each a line; empty
+	## when every clause is met.
+	assert(scene_name in ["fill", "fill_10", "laid_scaled", "poured"], "LiquidScenarios96.rest_clauses: no rest clauses for " + scene_name)
+	var out := PackedStringArray()
+	var r: Dictionary = f["readings"]
+	var end: int = f["rows"].size() - 1
+	var rest := rest_index(f)
+	if scene_name == "laid_scaled" or scene_name == "poured":
+		if rest < 0:
+			out.append("rest: the run does not end at rest (particles moving at the end %d)" % int(f["moving"][end]))
+		if int(r["water_low"]) > int(r["mercury_top"]):
+			out.append("layering: a 64th of water in row %d under a 64th of mercury in row %d" % [int(r["water_low"]), int(r["mercury_top"])])
+		return out
+	var handed: Array = f["handed"]
+	var last_on := -1
+	for i in range(handed.size()):
+		if int(handed[i]) > 0:
+			last_on = i
+	if rest < 0 or rest > last_on + SETTLE_WITHIN:
+		out.append("rest: at rest from hash point %d, against %d (the spigot's last tick %d + %d); moving at the end %d" % [rest,
+			last_on + SETTLE_WITHIN, last_on, SETTLE_WITHIN, int(f["moving"][end])])
+	if int(f["gas"][end]) != 0:
+		out.append("gas: %d gas particles at the end" % int(f["gas"][end]))
+	if int(r["over"]) != 0:
+		out.append("over: %d cells over a cell and a particle" % int(r["over"]))
+	if int(r["holes"]) != 0:
+		out.append("hole: %d cells under liquid empty" % int(r["holes"]))
+	var spread := int(r["spread_q"])
+	var n := int(r["pool_columns"])
+	var reached := int(r["top_reached"]) == n and n > 0
+	var bound := (n - 1) * (2 * LiquidConstants.SHARE_MIN_Q - 1)
+	if spread > int(r["top_largest_q"]) or (reached and spread > bound):
+		out.append("flat: spread %d q against the top rows' largest particle %d q and, the layer reaching %d of %d columns, %d q" % [spread,
+			int(r["top_largest_q"]), int(r["top_reached"]), n, bound])
+	return out

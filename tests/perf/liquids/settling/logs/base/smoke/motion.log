@@ -1,0 +1,17 @@
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+=== settling probe: set motion, 1 scenes ===
+SCENE motion:bubble | stop 3 | at rest 9 | sorted from 0 | over 0 holes 0 short 0 | spread 0 q over 7 columns (7 reached), top row 9, top largest 131072 q | beads 0 q | unsorted 0 q in 0 columns | live 64 dead 0 least 131072 largest 131072 under 0 above 0 | moving 0 nonzero 0 gas 0 | hash 5590028004013507922 | fixed point 1 | books 0 | waiting 0, valuations most 0, passes closed 0, changes refused 0, stage books 0 | wakes after the first sleep 0 | 606 ms | twin_hash -2220446900283871506 | ticks_run 30 | over_ticks 0 | pit [0, 0] | flat_from 1 | credit_tick 7
+ROW { "books": 0, "books_bad": 0, "credit_tick": 7, "first_sleep": 9, "fixed": 1, "flags": 0, "flat_from": 1, "form": 0, "hash": 5590028004013507922, "m": { "above_max": 0, "beads_q": 0, "dead": 0, "fill_most": 1048576, "gas": 0, "holes": 0, "largest_q": 131072, "least_q": 131072, "live": 64, "moving": 0, "nonzero": 0, "over": 0, "pool_columns": 7, "short": 0, "spread_q": 0, "top_largest_q": 131072, "top_reached": 7, "top_row": 9, "top_speed": 0, "under_min": 0, "unsorted_columns": 0, "unsorted_q": 0 }, "ms": 606, "no_receiver": 0, "over_ticks": 0, "pairs_capped": 0, "passes_closed": 0, "pit": [0, 0], "rest": 9, "scene": "motion:bubble", "set": "motion", "sorted_from": 0, "stop": 3, "ticks_run": 30, "twin_hash": -2220446900283871506, "valuations_most": 0, "waits": 0, "wakes": 0 }
+TABLE motion
+| scene | stop | at rest | +ticks | sorted from | over | holes | short | spread q | n | beads q | unsorted q (columns) | live | nonzero | fixed | books | wakes | s |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| motion:bubble | 3 | 9 | 6 | 0 | 0 | 0 | 0 | 0 | 7 | 0 | 0 (0) | 64 | 0 | 1 | 0 | 0 | 0 |
+GATE H1 motion: PASS (scenes with a failed identity or books moved: none)
+GATE H2 motion: PASS (scenes with a pass closed: none)
+GATE H3 motion: PASS (1 at rest, fixed point broken in: none)
+GATE H4 motion: PASS (1 at rest, over in: none)
+GATE H5 motion: PASS (1 at rest, a hole or a short cell in: none)
+GATE K7 motion: FAIL (the bubble credited at tick 7 (no earlier than 7), the first landing speed 0 (above 64210))
+=== set motion: 1 scenes in 0 s ===
+Loaded 19 substances
