@@ -1,0 +1,370 @@
+class_name SettlingMeasure
+extends RefCounted
+## The settling probe's measures (settling design 2026-11-23, 10.2; the
+## settling plan's Task 12; rulings R176, R185 and R193): what a scene's
+## state reads at a tick, the two readers of a run's series, the fixed
+## point and the settle stage run alone on a state. Not a test; a library
+## of the probe (tests/perf/liquids/settling/), with no entry point. All
+## integers, every amount in FRAC_ONE = 2^20 a cell.
+##
+## Ported from the spike's spike_measure.gd (tests/perf/liquids/
+## settling_spikes/spike-4/spike.diff) and re-read against the design's
+## words; where the two differ the design's words are taken, and each
+## such place says so below (the task's report lists them):
+##   short   the cell above's smallest live particle fits, fill + it <=
+##           FRAC_ONE, S16's fit; the spike allowed 256 q of slack, asked
+##           for a cell of a sixteenth somewhere above, and did not count
+##           a hole as short;
+##   spread  the low is over every column whose floor lies under the top;
+##           the spike left out the columns within the top rows' largest
+##           particle of it;
+##   liquid  the surface and the unsorted amount read the kinds that are
+##           not gas (liquid and sediment, the solver's fill_liquid); the
+##           spike read every live particle, a bubble among them.
+## The spike's own choices that the design's words leave open are kept:
+## the pool's top over every wet column when none holds half a cell, the
+## top row (its layer row) and the moving count over REST_SPEED_Q.
+##
+## measure and fixed_point take the scene as the probe builds it: a
+## CellTick (its twin's state and its twin), and measure_state and
+## fixed_point_of the state or the bare twin of the sets that have no
+## world (SettlingScenes' header, ruling R193).
+
+const L := preload("res://tests/unit/liquid_test_helpers.gd")
+
+const ONE := FixedMath.FRAC_ONE
+## over's allowance above a cell and its largest particle: twelve spigot
+## particles of 87_381 or 87_382 make a cell to within a few quanta
+## (the spike's ROUND, the design's 256 q).
+const OVER_Q := 256
+## hole's and the layer's thresholds: a sixteenth and half a cell.
+const SIXTEENTH_Q := FixedMath.FRAC_ONE / 16
+const HALF_Q := FixedMath.FRAC_ONE / 2
+## Sorted from: a column's unsorted amount at most a 64th of a cell.
+const SORTED_Q := FixedMath.FRAC_ONE / 64
+## The fixed point's substeps, and the ticks a rest is held.
+const FIXED_SUBSTEPS := 24
+const REST_HOLD := 20
+
+
+static func measure(t: CellTick) -> Dictionary:
+	## The measures of the tick's twin's state (measure_state).
+	return measure_state((t.solver as LiquidTwinSolver).state)
+
+
+static func measure_state(s: LiquidState) -> Dictionary:
+	## The design's measures of the state as it lies, every value an
+	## integer:
+	##   over             open cells whose fill (every live particle) is
+	##                    above FRAC_ONE + their own largest live particle
+	##                    + OVER_Q;
+	##   holes            open cells under a sixteenth with a cell of a
+	##                    sixteenth or more above them in their column;
+	##   short            open cells into which the smallest live particle
+	##                    of the open cell above fits (fill + it <=
+	##                    FRAC_ONE);
+	##   spread_q         the pool's top less the lowest column whose floor
+	##                    lies under it (surface's comment);
+	##   beads_q          the liquid of the columns whose floor is at or
+	##                    above the top;
+	##   top_row          the highest row holding half a cell or more in
+	##                    all, -1 for none (the spike's layer row);
+	##   top_largest_q    the largest live particle of the rows from 0 to
+	##                    top_row (design 10.1's "the largest particle of
+	##                    the top rows"), 0 for none;
+	##   unsorted_q       the worst column's unsorted amount (unsorted);
+	##   unsorted_columns the columns whose unsorted amount is above 0;
+	##   live, dead       the slots holding a particle above 0 and at 0
+	##                    (a dead one waits for the boundary's compaction);
+	##   least_q, largest_q  the least and largest live amount (0 for none);
+	##   under_min, above_max  the live under SIZE_MIN_Q, above SIZE_MAX_Q;
+	##   moving           the live faster than REST_SPEED_Q on an axis;
+	##   gas              the live gas particles.
+	var fill := PackedInt64Array()
+	fill.resize(s.cell_count)
+	var largest := PackedInt64Array()
+	largest.resize(s.cell_count)
+	var smallest := PackedInt64Array()
+	smallest.resize(s.cell_count)
+	var row_amount := PackedInt64Array()
+	row_amount.resize(s.height)
+	var m := {"live": 0, "dead": 0, "least_q": 0, "largest_q": 0, "under_min": 0, "above_max": 0, "moving": 0, "gas": 0}
+	for i in range(s.live):
+		var a := s.particle(i, LiquidConstants.W_AMOUNT)
+		if a == 0:
+			m["dead"] += 1
+			continue
+		_count_particle(s, i, a, m)
+		var c := s.cell_of_particle(i)
+		fill[c] += a
+		row_amount[c / s.width] += a
+		largest[c] = maxi(largest[c], a)
+		smallest[c] = a if smallest[c] == 0 else mini(smallest[c], a)
+	var over := 0
+	for c in range(s.cell_count):
+		if s.obstacle[c] == 0 and fill[c] > ONE + largest[c] + OVER_Q:
+			over += 1
+	m["over"] = over
+	_holes_and_short(s, fill, smallest, m)
+	_top(s, row_amount, m)
+	_surface(s, m)
+	_unsorted(s, m)
+	return m
+
+
+static func _count_particle(s: LiquidState, i: int, a: int, m: Dictionary) -> void:
+	## One live particle's part of the size and motion counts.
+	m["live"] += 1
+	m["largest_q"] = maxi(m["largest_q"], a)
+	m["least_q"] = a if m["live"] == 1 else mini(m["least_q"], a)
+	if a < LiquidConstants.SIZE_MIN_Q:
+		m["under_min"] += 1
+	if a > LiquidConstants.SIZE_MAX_Q:
+		m["above_max"] += 1
+	var vx := absi(s.particle(i, LiquidConstants.W_VEL_X))
+	var vy := absi(s.particle(i, LiquidConstants.W_VEL_Y))
+	if vx > LiquidConstants.REST_SPEED_Q or vy > LiquidConstants.REST_SPEED_Q:
+		m["moving"] += 1
+	if s.particle(i, LiquidConstants.W_KIND) == LiquidConstants.KIND_GAS:
+		m["gas"] += 1
+
+
+static func _holes_and_short(s: LiquidState, fill: PackedInt64Array, smallest: PackedInt64Array, m: Dictionary) -> void:
+	## holes and short, column by column from the top; an obstacle does not
+	## end what lies above it (a cell under a plate under liquid is a hole).
+	var holes := 0
+	var short := 0
+	for x in range(s.width):
+		var seen := false
+		for y in range(s.height):
+			var c := y * s.width + x
+			if s.obstacle[c] == 1:
+				continue
+			if seen and fill[c] < SIXTEENTH_Q:
+				holes += 1
+			if y > 0 and s.obstacle[c - s.width] == 0 and smallest[c - s.width] > 0 and fill[c] + smallest[c - s.width] <= ONE:
+				short += 1
+			if fill[c] >= SIXTEENTH_Q:
+				seen = true
+	m["holes"] = holes
+	m["short"] = short
+
+
+static func _top(s: LiquidState, row_amount: PackedInt64Array, m: Dictionary) -> void:
+	## top_row and top_largest_q.
+	var top_row := -1
+	for y in range(s.height):
+		if row_amount[y] >= HALF_Q:
+			top_row = y
+			break
+	var top_largest := 0
+	if top_row >= 0:
+		for i in range(s.live):
+			var a := s.particle(i, LiquidConstants.W_AMOUNT)
+			if a > 0 and s.cell_of_particle(i) / s.width <= top_row:
+				top_largest = maxi(top_largest, a)
+	m["top_row"] = top_row
+	m["top_largest_q"] = top_largest
+
+
+static func _surface(s: LiquidState, m: Dictionary) -> void:
+	## The surface (design 10.2): per column its floor, the lowest open
+	## cell, at height (height - 1 - y) * ONE, and its liquid (the live
+	## particles that are not gas, in any of its cells); it reaches its
+	## floor plus its liquid. The pool's top is the highest reach among the
+	## columns holding half a cell or more (among every column holding any
+	## when none does: the spike's); the spread is the top less the lowest
+	## reach among the columns whose floor lies under the top (a dry one at
+	## its floor); the liquid of the columns whose floor is at or above the
+	## top is beads. A column with no open cell takes no part.
+	var floor_q := PackedInt64Array()
+	floor_q.resize(s.width)
+	floor_q.fill(-1)
+	var liquid := PackedInt64Array()
+	liquid.resize(s.width)
+	for x in range(s.width):
+		for y in range(s.height - 1, -1, -1):
+			if s.obstacle[y * s.width + x] == 0:
+				floor_q[x] = (s.height - 1 - y) * ONE
+				break
+	for i in range(s.live):
+		var a := s.particle(i, LiquidConstants.W_AMOUNT)
+		if a > 0 and s.particle(i, LiquidConstants.W_KIND) != LiquidConstants.KIND_GAS:
+			liquid[s.cell_of_particle(i) % s.width] += a
+	var any_half := false
+	for x in range(s.width):
+		if floor_q[x] >= 0 and liquid[x] >= HALF_Q:
+			any_half = true
+	var top := -1
+	for x in range(s.width):
+		if floor_q[x] >= 0 and liquid[x] > 0 and (liquid[x] >= HALF_Q or not any_half):
+			top = maxi(top, floor_q[x] + liquid[x])
+	var low := top
+	var beads := 0
+	for x in range(s.width):
+		if floor_q[x] < 0:
+			continue
+		if floor_q[x] >= top:
+			beads += liquid[x]
+		else:
+			low = mini(low, floor_q[x] + liquid[x])
+	m["spread_q"] = maxi(0, top - low)
+	m["beads_q"] = beads
+
+
+static func _unsorted(s: LiquidState, m: Dictionary) -> void:
+	## The unsorted amount of a column (design 10.2): over its live
+	## particles that are not gas, the lesser of the particle's amount and
+	## the lighter such particles' amount in the rows strictly below it
+	## (lighter: a smaller substance_density), summed; the worst column's
+	## kept and the columns above 0 counted.
+	var columns: Array[Array] = []
+	for x in range(s.width):
+		columns.append([])
+	for i in range(s.live):
+		var a := s.particle(i, LiquidConstants.W_AMOUNT)
+		if a == 0 or s.particle(i, LiquidConstants.W_KIND) == LiquidConstants.KIND_GAS:
+			continue
+		var c := s.cell_of_particle(i)
+		var d := s.substance_density[s.particle(i, LiquidConstants.W_SUBSTANCE)]
+		columns[c % s.width].append([c / s.width, d, a])
+	var worst := 0
+	var unsorted_columns := 0
+	for parts: Array in columns:
+		var amount := 0
+		for q: Array in parts:
+			var lighter_below := 0
+			for r: Array in parts:
+				if r[0] > q[0] and r[1] < q[1]:
+					lighter_below += r[2]
+			amount += mini(q[2], lighter_below)
+		worst = maxi(worst, amount)
+		if amount > 0:
+			unsorted_columns += 1
+	m["unsorted_q"] = worst
+	m["unsorted_columns"] = unsorted_columns
+
+
+static func fixed_point(t: CellTick) -> bool:
+	## The fixed point of the tick's twin (fixed_point_of).
+	return fixed_point_of(t.solver as LiquidTwinSolver)
+
+
+static func fixed_point_of(solver: LiquidTwinSolver) -> bool:
+	## Design 10.2's fixed point: a scene at rest runs FIXED_SUBSTEPS more
+	## substeps with the skip off (substep indices 0 to 11 twice); no
+	## substep sets the changed flag and the state hash does not move. The
+	## flag a substep wrote is changed[1 - flag] once the driver has
+	## flipped it (LiquidTwinSolver's header: LiqClear zeroes the word at
+	## the next substep's start). The skip is put back as it was.
+	var s := solver.state
+	var h0 := solver.state_hash()
+	var skip := solver.skip_enabled
+	solver.skip_enabled = false
+	var flagged := 0
+	for k in range(FIXED_SUBSTEPS):
+		solver.run_substeps(k % LiquidConstants.SUBSTEPS_PER_TICK, 1)
+		if s.changed[1 - s.flag] != 0:
+			flagged += 1
+	solver.skip_enabled = skip
+	return flagged == 0 and solver.state_hash() == h0
+
+
+static func rest_tick(asleep: Array[bool], hold: int = REST_HOLD) -> int:
+	## At rest (design 10.2): the first tick from which every tick's twelve
+	## substeps are skipped, held `hold` ticks: the first index i with
+	## asleep[i] to asleep[i + hold] all true (the spikes stopped a run at
+	## the tick i + hold, tick - asleep_from >= 20); -1 when none. The
+	## series is the run's from its first tick; a tick at or before the
+	## scene's stop is the caller's to give as false.
+	var run := 0
+	for k in range(asleep.size()):
+		run = run + 1 if asleep[k] else 0
+		if run == hold + 1:
+			return k - hold
+	return -1
+
+
+static func sorted_from(unsorted: PackedInt64Array) -> int:
+	## Sorted from (design 10.2): the first index from which every entry
+	## (the worst column's unsorted amount at a tick) is at most SORTED_Q
+	## to the series' end; -1 when the last is over it, or for no series.
+	var from := unsorted.size()
+	while from > 0 and unsorted[from - 1] <= SORTED_Q:
+		from -= 1
+	return from if from < unsorted.size() else -1
+
+
+static func settle_alone(s: LiquidState, substeps: int) -> Dictionary:
+	## The settle stage run alone on the state (ruling R185; the stage's
+	## law suites' form): a substep is LiquidTestHelpers.settle_fields and
+	## then LiqSettle.run with a tally, repeated to the first substep that
+	## takes nothing and leaves every particle word as it was (a fixed
+	## point) or to `substeps`. Run once with the deduplicating walk on the
+	## state and once PLAIN on a copy made first. Returns "walk" and
+	## "plain" (settle_walk's figures) and "equal": whether the two left
+	## the same particle words.
+	var copy := _copy(s)
+	var walk := settle_walk(s, substeps, 0)
+	var plain := settle_walk(copy, substeps, LiqSettle.PLAIN)
+	return {"walk": walk, "plain": plain, "equal": s.particles == copy.particles and s.live == copy.live}
+
+
+static func settle_walk(s: LiquidState, substeps: int, flags: int) -> Dictionary:
+	## One walk of settle_alone, integers: "ran" (the substeps run),
+	## "taking" (those that took a candidate), "last_take" (the last of
+	## them, counted from 1; 0 for none), "taken" (by kind, the tally's,
+	## over the run), "pairs_capped", "valuations_most", "passes_closed",
+	## "waits", "no_receiver", "books_bad" (the tally's), and "fixed": 1
+	## when the run ended at a fixed point (a substep that took nothing and
+	## moved no word; when the cap came first, one more substep is run to
+	## ask, and its takes are in the counts), else 0.
+	var tally := LiqSettleTally.new()
+	var ran := 0
+	var taking := 0
+	var last_take := 0
+	var fixed := 0
+	while ran <= substeps:
+		var before := s.particles.duplicate()
+		var taken_before := _sum(tally.taken)
+		L.settle_fields(s)
+		LiqSettle.run(s, flags, tally)
+		var took := _sum(tally.taken) > taken_before
+		if not took and s.particles == before:
+			fixed = 1
+			break
+		if ran == substeps:
+			break
+		ran += 1
+		if took:
+			taking += 1
+			last_take = ran
+	return {"ran": ran, "taking": taking, "last_take": last_take, "taken": Array(tally.taken), "pairs_capped": tally.pairs_capped,
+		"valuations_most": tally.valuations_most, "passes_closed": tally.passes_closed, "waits": tally.waits,
+		"no_receiver": tally.no_receiver, "books_bad": tally.books_bad, "fixed": fixed}
+
+
+static func _sum(a: PackedInt64Array) -> int:
+	var n := 0
+	for v in a:
+		n += v
+	return n
+
+
+static func _copy(s: LiquidState) -> LiquidState:
+	## A copy of the state: every script variable, arrays duplicated.
+	var c := LiquidState.new(s.width, s.height, s.sub_cap)
+	for prop in s.get_property_list():
+		var usage: int = prop["usage"]
+		if usage & PROPERTY_USAGE_SCRIPT_VARIABLE == 0:
+			continue
+		var member: String = prop["name"]
+		var value: Variant = s.get(member)
+		if value is Dictionary:
+			c.set(member, (value as Dictionary).duplicate(true))
+		elif value is PackedInt32Array:
+			c.set(member, (value as PackedInt32Array).duplicate())
+		else:
+			c.set(member, value)
+	return c
+

@@ -92,20 +92,13 @@ extends SceneTree
 ## a way to it by the tick's own path with one liquid: under a rising
 ## bubble the cell it has just left is not full and carries nothing.
 
+## The scene is built by EruptionScene (tests/perf/liquids/eruption_scene.gd),
+## which the settling probe's set `eruption` shares (settling plan Task
+## 12); this file prints its rows, and its output is what it was.
+
 const L := preload("res://tests/unit/liquid_test_helpers.gd")
 const H := preload("res://tests/unit/cell_test_helpers.gd")
 
-const POS := FixedMath.POS_ONE
-const EIGHTH := FixedMath.FRAC_ONE / 8
-const CAP := LiquidConstants.VEL_CAP_Q
-## The vessel and the cell whose content is replaced, (2, 4).
-const WIDTH := 5
-const HEIGHT := 6
-const CELL := 4 * WIDTH + 2
-## The ticks the laid pool is given to rest, and the particles of the
-## cell that are kept.
-const REST_TICKS := 40
-const KEPT := 2
 ## A cell's type as stage 3 writes it (LiquidConstants.TYPE_AIR,
 ## TYPE_FLUID, TYPE_WALL), by name.
 const TYPE_NAMES: PackedStringArray = ["AIR", "FLUID", "WALL"]
@@ -119,67 +112,19 @@ func _init() -> void:
 	var pr := L.props()
 	print("=== liquids eruption probe: eruption_probe ===")
 	print("density_q: air %d, water %d, mercury %d; VEL_CAP_Q %d; JACOBI_ITERATIONS %d" % [pr.density_q[H.AIR], pr.density_q[H.WATER],
-		pr.density_q[H.MERCURY], CAP, LiquidConstants.JACOBI_ITERATIONS])
-	_row("water", H.WATER, EIGHTH)
-	_row("water", H.WATER, 2 * EIGHTH)
-	_row("mercury", H.MERCURY, EIGHTH)
-	_row("mercury", H.MERCURY, 2 * EIGHTH)
+		pr.density_q[H.MERCURY], EruptionScene.CAP, LiquidConstants.JACOBI_ITERATIONS])
+	_row("water", H.WATER, 1)
+	_row("water", H.WATER, 2)
+	_row("mercury", H.MERCURY, 1)
+	_row("mercury", H.MERCURY, 2)
 	print("=== done ===")
 	quit(0)
 
 
-func _rested(liquid: int) -> LiquidTwinSolver:
-	## The vessel with rows 3 and 4 of its three open columns laid full of
-	## the liquid at rest, eight particles of an eighth a cell on the
-	## cell's grid of four columns and two rows, the lower row first, run
-	## for REST_TICKS ticks.
-	var solver := LiquidTwinSolver.new()
-	solver.setup(WIDTH, HEIGHT, L.props(), 42)
-	var mask := PackedInt32Array()
-	mask.resize(WIDTH * HEIGHT)
-	for c in range(WIDTH * HEIGHT):
-		mask[c] = 1 if (c % WIDTH == 0 or c % WIDTH == WIDTH - 1 or c / WIDTH == HEIGHT - 1) else 0
-	solver.set_obstacles(mask)
-	var rows: Array[int] = [4, 3]
-	for y in rows:
-		for x in range(1, WIDTH - 1):
-			for k in range(8):
-				L.add(solver.state, x * POS + POS * (2 * (k % 4) + 1) / 8, y * POS + POS * (3 - 2 * (k / 4)) / 4, 0, 0, liquid,
-					LiquidConstants.KIND_LIQUID, EIGHTH, 1000)
-	for _n in range(REST_TICKS):
-		solver.run_substeps(0, LiquidConstants.SUBSTEPS_PER_TICK)
-	return solver
-
-
-func _row(liquid_name: String, liquid: int, air: int) -> void:
-	## One row: the rested pool (_rested), the cell's particles taken out
-	## but for KEPT, a gas particle of `air` quanta of air put in at the
-	## cell's centre, one substep with the skip off, and the line, with the
-	## cell's type and fill as that substep's stage 3 wrote them.
-	var solver := _rested(liquid)
-	var s := solver.state
-	var slept := solver.substeps_skipped()
-	var kept := 0
-	for i in range(s.live):
-		if s.cell_of_particle(i) == CELL:
-			kept += 1
-			if kept > KEPT:
-				s.particles[i * LiquidConstants.PARTICLE_WORDS + LiquidConstants.W_AMOUNT] = 0
-	L.add(s, 2 * POS + POS / 2, 4 * POS + POS / 2, 0, 0, H.AIR, LiquidConstants.KIND_GAS, air, 100)
-	solver.skip_enabled = false
-	solver.run_substeps(0, 1)
-	var fastest := 0
-	var capped := 0
-	var alive := 0
-	for i in range(s.live):
-		if s.particle(i, LiquidConstants.W_AMOUNT) == 0:
-			continue
-		alive += 1
-		var vx := absi(s.particle(i, LiquidConstants.W_VEL_X))
-		var vy := absi(s.particle(i, LiquidConstants.W_VEL_Y))
-		fastest = maxi(fastest, maxi(vx, vy))
-		if vx == CAP or vy == CAP:
-			capped += 1
+func _row(liquid_name: String, liquid: int, air_eighths: int) -> void:
+	## One row (EruptionScene.row) and its line, with the cell's type and
+	## fill as that substep's stage 3 wrote them.
+	var r := EruptionScene.row(liquid, air_eighths)
 	print("%s on the floor (the pool slept through %d of its %d substeps of rest), %d quanta of it and %d of air in (2, 4): the cell's type %s (fill %d, FLUID from %d), dominant %d, rho %d, inv_rho %d; after one substep the largest speed %d (the cap is %d), particles at the cap %d of %d" % [
-		liquid_name, slept, REST_TICKS * LiquidConstants.SUBSTEPS_PER_TICK, KEPT * EIGHTH, air, TYPE_NAMES[s.type[CELL]], s.fill_all[CELL],
-		LiquidConstants.FLUID_FILL_Q, s.dominant[CELL], s.rho[CELL], s.inv_rho[CELL], fastest, CAP, capped, alive])
+		liquid_name, r["slept"], r["rest_substeps"], r["kept_q"], r["air_q"], TYPE_NAMES[r["type"]], r["fill"],
+		LiquidConstants.FLUID_FILL_Q, r["dominant"], r["rho"], r["inv_rho"], r["fastest"], EruptionScene.CAP, r["capped"], r["alive"]])
