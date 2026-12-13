@@ -41,6 +41,10 @@ var _failed := false
 
 
 func _init() -> void:
+	if EngineDebugger.is_active() and OS.get_environment("GODOT_SAFE") != "1":
+		print("REFUSED: run this through tests/godot_safe.sh (CLAUDE.md, Key Commands): under a debugger (-d) a script error with no terminal aborts the engine.")
+		quit(2)
+		return
 	for path in REGISTRY.SUBSTANCE_PATHS:
 		_convert_file(path)
 	quit(1 if _failed else 0)

@@ -96,6 +96,10 @@ const SPREAD_UNDER := 9
 
 
 func _init() -> void:
+	if EngineDebugger.is_active() and OS.get_environment("GODOT_SAFE") != "1":
+		print("REFUSED: run this through tests/godot_safe.sh (CLAUDE.md, Key Commands): under a debugger (-d) a script error with no terminal aborts the engine.")
+		quit(2)
+		return
 	var v: Dictionary = Engine.get_version_info()
 	print("=== twin probe: probes 1 and 2 on the twin (liquids design 10; plan Tasks 9 and 9b) ===")
 	print("Godot %s | debug build %s | arch %s | cpu %s" % [v["string"], OS.is_debug_build(), Engine.get_architecture_name(), OS.get_processor_name()])

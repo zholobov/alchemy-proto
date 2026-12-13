@@ -1,9 +1,14 @@
 extends SceneTree
 ## Headless unit-test runner.
-## Usage: godot --path . --headless --script tests/unit/run_unit_tests.gd
+## Usage: tests/godot_safe.sh --path . --headless -d --script tests/unit/run_unit_tests.gd
+## (under -d the entry points run through the wrapper alone: see its header).
 
 
 func _init() -> void:
+	if EngineDebugger.is_active() and OS.get_environment("GODOT_SAFE") != "1":
+		print("REFUSED: run this through tests/godot_safe.sh (CLAUDE.md, Key Commands): under a debugger (-d) a script error with no terminal aborts the engine.")
+		quit(2)
+		return
 	var total := 0
 	var passed := 0
 	var failed := 0

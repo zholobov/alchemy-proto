@@ -60,6 +60,10 @@ func _init() -> void:
 
 
 func _process(_delta: float) -> bool:
+	if EngineDebugger.is_active() and OS.get_environment("GODOT_SAFE") != "1":
+		print("REFUSED: run this through tests/godot_safe.sh (CLAUDE.md, Key Commands): under a debugger (-d) a script error with no terminal aborts the engine.")
+		quit(2)
+		return true
 	if _started:
 		return false
 	_started = true

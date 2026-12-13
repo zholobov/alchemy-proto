@@ -39,6 +39,10 @@ const STEAM_GONE_Q := 1048
 
 
 func _init() -> void:
+	if EngineDebugger.is_active() and OS.get_environment("GODOT_SAFE") != "1":
+		print("REFUSED: run this through tests/godot_safe.sh (CLAUDE.md, Key Commands): under a debugger (-d) a script error with no terminal aborts the engine.")
+		quit(2)
+		return
 	_idle()
 	_pour()
 	_puff()

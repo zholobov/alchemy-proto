@@ -75,6 +75,10 @@ const SCENES: PackedStringArray = ["rest", "moving", "layered", "layered_moving"
 
 
 func _init() -> void:
+	if EngineDebugger.is_active() and OS.get_environment("GODOT_SAFE") != "1":
+		print("REFUSED: run this through tests/godot_safe.sh (CLAUDE.md, Key Commands): under a debugger (-d) a script error with no terminal aborts the engine.")
+		quit(2)
+		return
 	var parts := OS.get_cmdline_user_args().has("--parts")
 	var only := PackedStringArray()
 	for arg in OS.get_cmdline_user_args():

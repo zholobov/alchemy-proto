@@ -112,6 +112,10 @@ const TYPE_NAMES: PackedStringArray = ["AIR", "FLUID", "WALL"]
 
 
 func _init() -> void:
+	if EngineDebugger.is_active() and OS.get_environment("GODOT_SAFE") != "1":
+		print("REFUSED: run this through tests/godot_safe.sh (CLAUDE.md, Key Commands): under a debugger (-d) a script error with no terminal aborts the engine.")
+		quit(2)
+		return
 	var pr := L.props()
 	print("=== liquids eruption probe: eruption_probe ===")
 	print("density_q: air %d, water %d, mercury %d; VEL_CAP_Q %d; JACOBI_ITERATIONS %d" % [pr.density_q[H.AIR], pr.density_q[H.WATER],
