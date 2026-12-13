@@ -47,8 +47,17 @@ static func row(liquid: int, air_eighths: int) -> Dictionary:
 	## "dominant", "rho", "inv_rho" (the cell's, as stages 3 to 3c left
 	## them), "fastest" (the largest speed of a live particle on an axis
 	## after the substep), "capped" (the live particles at VEL_CAP_Q on an
-	## axis) and "alive" (the live particles).
-	var solver := _rested(liquid)
+	## axis) and "alive" (the live particles). And its books (the settling
+	## probe's H1, ruling R200; LiquidTestHelpers.books_off): each
+	## substance's live amount plus what escaped less what was poured,
+	## against the laid pool at the end of each tick of rest, and against
+	## the state as edited (the particles taken out and the air put in are
+	## the scene's inputs) after the substep: "books" (the checks that
+	## failed), "books_ticks" (the checks made, REST_TICKS + 1) and
+	## "books_checked" (true). The sums are read, never cleared, so the
+	## probe's integers are those of a run without the books.
+	var ledger := {"ticks": 0, "off": 0}
+	var solver := _rested(liquid, ledger)
 	var s := solver.state
 	var slept := solver.substeps_skipped()
 	var kept := 0
@@ -59,8 +68,15 @@ static func row(liquid: int, air_eighths: int) -> Dictionary:
 				s.particles[i * LiquidConstants.PARTICLE_WORDS + LiquidConstants.W_AMOUNT] = 0
 	var air := air_eighths * EIGHTH
 	L.add(s, 2 * POS + POS / 2, 4 * POS + POS / 2, 0, 0, H.AIR, LiquidConstants.KIND_GAS, air, 100)
+	var start := L.amounts_by_substance(s)
+	var carried := L.outflow_by_substance(s)
+	for k in range(carried.size()):
+		carried[k] = -carried[k]
 	solver.skip_enabled = false
 	solver.run_substeps(0, 1)
+	ledger["ticks"] += 1
+	if L.books_off(s, carried, start) >= 0:
+		ledger["off"] += 1
 	var fastest := 0
 	var capped := 0
 	var alive := 0
@@ -75,14 +91,16 @@ static func row(liquid: int, air_eighths: int) -> Dictionary:
 			capped += 1
 	return {"solver": solver, "slept": slept, "rest_substeps": REST_TICKS * LiquidConstants.SUBSTEPS_PER_TICK, "kept_q": KEPT * EIGHTH,
 		"air_q": air, "type": s.type[CELL], "fill": s.fill_all[CELL], "dominant": s.dominant[CELL], "rho": s.rho[CELL],
-		"inv_rho": s.inv_rho[CELL], "fastest": fastest, "capped": capped, "alive": alive}
+		"inv_rho": s.inv_rho[CELL], "fastest": fastest, "capped": capped, "alive": alive, "books": ledger["off"], "books_ticks": ledger["ticks"],
+		"books_checked": true}
 
 
-static func _rested(liquid: int) -> LiquidTwinSolver:
+static func _rested(liquid: int, ledger: Dictionary) -> LiquidTwinSolver:
 	## The vessel with rows 3 and 4 of its three open columns laid full of
 	## the liquid at rest, eight particles of an eighth a cell on the
 	## cell's grid of four columns and two rows, the lower row first, run
-	## for REST_TICKS ticks.
+	## for REST_TICKS ticks; at each tick's end the books against the laid
+	## pool, counted in ledger's "ticks" and, failed, "off" (row).
 	var solver := LiquidTwinSolver.new()
 	solver.setup(WIDTH, HEIGHT, L.props(), 42)
 	var mask := PackedInt32Array()
@@ -96,6 +114,12 @@ static func _rested(liquid: int) -> LiquidTwinSolver:
 			for k in range(8):
 				L.add(solver.state, x * POS + POS * (2 * (k % 4) + 1) / 8, y * POS + POS * (3 - 2 * (k / 4)) / 4, 0, 0, liquid,
 					LiquidConstants.KIND_LIQUID, EIGHTH, 1000)
+	var start := L.amounts_by_substance(solver.state)
+	var none := PackedInt64Array()
+	none.resize(solver.state.sub_cap)
 	for _n in range(REST_TICKS):
 		solver.run_substeps(0, LiquidConstants.SUBSTEPS_PER_TICK)
+		ledger["ticks"] += 1
+		if L.books_off(solver.state, none, start) >= 0:
+			ledger["off"] += 1
 	return solver

@@ -176,6 +176,10 @@ static func _covered(gate: String, label: String, set_names: Array, rows: Array,
 	## "incomplete: <k> of <n> scenes missing: <names>" when a scene is
 	## missing, then what the rows given read on their own ("the rows
 	## given read PASS" or FAIL) and the detail.
+	for set_name: String in set_names:
+		if SettlingScenes.names(set_name).is_empty():
+			return line(gate, label, false, "incomplete: the set %s is unknown to SettlingScenes, no scene of it can be seen whole; the rows given read %s; %s" % [
+				set_name, "PASS" if ok else "FAIL", detail])
 	var gone := missing(set_names, rows)
 	if gone.is_empty():
 		return line(gate, label, ok, detail)
@@ -211,14 +215,15 @@ static func _h1(rows: Array) -> Array:
 	if not unchecked.is_empty():
 		detail += "; %d of %d rows not checked (%s: %s)" % [unchecked.size(), rows.size(), _names(unchecked),
 			str(unchecked[0].get("books_why", "no identity formed"))]
-	return [bad.is_empty(), detail]
+	return [bad.is_empty() and unchecked.is_empty(), detail]
 
 
 static func h1(set_name: String, rows: Array) -> String:
 	## H1 Books: no run of the stage whose books moved (books_bad, the
 	## PLAIN walk's too) and no failed conservation identity (books), in
-	## any scene; the rows that could not be checked are not counted as
-	## checked, and the line says how many and why.
+	## any scene; a row that could not be checked is never counted as
+	## checked: the line says how many and why, and H1 fails (ruling R200:
+	## it does not pass on rows it did not check).
 	var r := _h1(rows)
 	return _covered("H1", set_name, [set_name], rows, r[0], r[1])
 
@@ -607,7 +612,8 @@ static func gates_of(set_name: String, rows: Array) -> PackedStringArray:
 
 static func gates_of_run(rows: Array) -> PackedStringArray:
 	## Every gate over a run's rows of any sets: each set's own
-	## (gates_of), then K3 when the family and the outside are both there.
+	## (gates_of), then K3 when the family or the outside is there (with
+	## one of them absent it reads FAIL, incomplete: ruling R200).
 	var sets := PackedStringArray()
 	for row: Dictionary in rows:
 		var set_name := str(row.get("set", ""))
@@ -616,6 +622,6 @@ static func gates_of_run(rows: Array) -> PackedStringArray:
 	var out := PackedStringArray()
 	for set_name in sets:
 		out.append_array(gates_of(set_name, _of_set(rows, set_name)))
-	if sets.has("family") and sets.has("outside"):
+	if sets.has("family") or sets.has("outside"):
 		out.append(k3(rows))
 	return out

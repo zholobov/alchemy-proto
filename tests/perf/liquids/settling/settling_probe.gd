@@ -14,7 +14,8 @@ extends SceneTree
 ##     [--scene=<name>] [--ticks=<n>] < /dev/null > logs/<run>/<set>.log
 ##   ... -- --gates=<dir>   the gates over every ROW line of the logs in
 ##     <dir> (a path under the project), K3 among them when the family's
-##     and the outside's logs are both there; each row carries the count
+##     or the outside's log is there (FAIL, incomplete, without the
+##     other); each row carries the count
 ##     of lines of its log that begin with Godot's script error mark (H2's
 ##     assert half: an assert of 7.3 that fires is a script error).
 ## A gate passes only over its sets seen whole (SettlingGates, ruling
@@ -61,16 +62,20 @@ extends SceneTree
 ## The books (H1): FORM_TICK reads the tick's ledger identity at every
 ## tick (tick_booked); FORM_TWIN each substance's live amount plus what
 ## escaped less what the spigot made, against the start, at every tick's
-## end (from the tracer's placement in the sink); FORM_STATE the stage's
-## own books (amount, energy and solute by substance) before and after
-## every run, books_bad, both walks; FORM_ROW is not checked and its row
-## says why (books_checked false, books_why).
+## end (from the tracer's placement in the sink; LiquidTestHelpers.
+## books_off); FORM_STATE the stage's own books (amount, energy and
+## solute by substance) before and after every run, books_bad, both
+## walks; FORM_ROW the same identity as FORM_TWIN, formed inside
+## EruptionScene.row at each tick's end of its rest and after its
+## substep (ruling R200). A row whose books could not be formed says so
+## (books_checked false, books_why), and H1 fails it.
 ##
 ## The boundary wakes after the first sleep: the ticks after the first
 ## tick asleep past the stop that ran a substep after a tick asleep
 ## (design 12, risk 5).
 
 const L := preload("res://tests/unit/liquid_test_helpers.gd")
+const H := preload("res://tests/unit/cell_test_helpers.gd")
 const C := preload("res://tests/integration/liquids/liquid_scenarios_96.gd")
 
 const ONE := FixedMath.FRAC_ONE
@@ -331,17 +336,6 @@ func _gas_amount(s: LiquidState) -> int:
 	return n
 
 
-func _amounts(s: LiquidState) -> PackedInt64Array:
-	## Each substance's amount over the live particles, by id.
-	var out := PackedInt64Array()
-	out.resize(s.sub_cap)
-	for i in range(s.live):
-		var a := s.particle(i, LiquidConstants.W_AMOUNT)
-		if a != 0:
-			out[s.particle(i, LiquidConstants.W_SUBSTANCE)] += a
-	return out
-
-
 func _rest_twin(solver: LiquidTwinSolver) -> int:
 	## The well's pool run to its first substep whose verdict is asleep (at
 	## most SINK_REST_CAP substeps); that substep's count, -1 at the cap.
@@ -388,11 +382,9 @@ func _run_twin(scene: String, ticks: int) -> Dictionary:
 	# particle of the pool into another substance, an input); the sums the
 	# rest phase left are cleared first (no stage reads them).
 	s.clear_escaped()
-	var books_start := _amounts(s)
-	var escaped_by := PackedInt64Array()
-	escaped_by.resize(s.sub_cap)
-	var poured_by := PackedInt64Array()
-	poured_by.resize(s.sub_cap)
+	var books_start := L.amounts_by_substance(s)
+	var carried := PackedInt64Array()
+	carried.resize(s.sub_cap)
 	var books := 0
 	var books_first := ""
 	var gas_start := _gas_amount(s)
@@ -428,13 +420,11 @@ func _run_twin(scene: String, ticks: int) -> Dictionary:
 		if sink:
 			solver.skip_enabled = n >= SettlingScenes.SINK_DETAIL
 		solver.run_substeps(n % SUBSTEPS, 1)
-		var sums := s.escaped_amount
-		for j in range(sums.size()):
-			if sums[j] != 0:
-				escaped += sums[j]
-				escaped_by[j % s.sub_cap] += sums[j]
-		if s.spigot_amount != 0:
-			poured_by[int(s.spigot["substance"])] += s.spigot_amount
+		for e in s.escaped_amount:
+			escaped += e
+		var out := L.outflow_by_substance(s)
+		for k in range(s.sub_cap):
+			carried[k] += out[k]
 		s.clear_escaped()
 		var k := n + 1
 		if sink:
@@ -460,14 +450,12 @@ func _run_twin(scene: String, ticks: int) -> Dictionary:
 		tick_run = solver.substeps_run()
 		tick_skipped = solver.substeps_skipped()
 		ran_ticks = tick
-		var now := _amounts(s)
-		for sub_id in range(s.sub_cap):
-			if now[sub_id] + escaped_by[sub_id] - poured_by[sub_id] != books_start[sub_id]:
-				if books_first.is_empty():
-					books_first = "tick %d substance %d: live %d + escaped %d - poured %d against %d at the start" % [tick, sub_id, now[sub_id],
-						escaped_by[sub_id], poured_by[sub_id], books_start[sub_id]]
-				books += 1
-				break
+		var off := L.books_off(s, carried, books_start)
+		if off >= 0:
+			if books_first.is_empty():
+				books_first = "tick %d substance %d: live %d + escaped less poured %d against %d at the start" % [tick, off,
+					L.amounts_by_substance(s)[off], carried[off], books_start[off]]
+			books += 1
 		var m := SettlingMeasure.measure_state(s)
 		unsorted.append(m["unsorted_q"])
 		flat.append(m["spread_q"] <= m["top_largest_q"])
@@ -516,22 +504,52 @@ func _run_twin(scene: String, ticks: int) -> Dictionary:
 
 func _run_sliver(scene: String, ticks: int) -> Dictionary:
 	## A FORM_STATE scene: the stage alone, both walks (R185).
+	## Beside the stage's figures, the row's own (ruling R200), read from
+	## the state at the start and the end and, for the grain's trail,
+	## after every substep of the walk in force: grain_end, the grain's
+	## place in the row at the end (0 the leftmost cell, where it is laid,
+	## n - 1 the rightmost); grain_trail, [place, substep] for each place
+	## the grain enters for the first time (its start at substep 0);
+	## grain_places, how many places it entered; and the mercury by place,
+	## SettlingMeasure.row_steps: mercury_spread_start and _end (the
+	## largest place less the smallest), mercury_step_least_end and
+	## _most_end (between neighbours), mercury_steps_changed (of the n - 1
+	## faces) and mercury_steps_end (the n - 1 signed steps at the end,
+	## face x between places x and x + 1).
 	var s := SettlingScenes.build_sliver(scene)
-	var r := SettlingMeasure.settle_alone(s, ticks * SUBSTEPS)
+	var start := SettlingMeasure.column_amounts(s, H.MERCURY)
+	var trail := [[_grain_place(s), 0]]
+	var seen := {trail[0][0]: true}
+	var follow := func(state: LiquidState, k: int) -> void:
+		var place := _grain_place(state)
+		if not seen.has(place):
+			seen[place] = true
+			trail.append([place, k])
+	var r := SettlingMeasure.settle_alone(s, ticks * SUBSTEPS, follow)
 	var walk: Dictionary = r["walk"]
 	var fixed: int = walk["fixed"]
+	var steps := SettlingMeasure.row_steps(start, SettlingMeasure.column_amounts(s, H.MERCURY))
 	return {"form": SettlingScenes.FORM_STATE, "stop": 0, "rest": 0 if fixed == 1 else -1, "fixed": fixed, "books": 0,
 		"books_bad": walk["books_bad"], "passes_closed": walk["passes_closed"], "waits": walk["waits"], "valuations_most": walk["valuations_most"],
 		"no_receiver": walk["no_receiver"], "pairs_capped": walk["pairs_capped"], "m": SettlingMeasure.measure_state(s), "walk": walk,
-		"plain": r["plain"], "equal": r["equal"]}
+		"plain": r["plain"], "equal": r["equal"], "grain_end": _grain_place(s), "grain_trail": trail, "grain_places": trail.size(),
+		"mercury_spread_start": steps["spread_start"], "mercury_spread_end": steps["spread_end"], "mercury_step_least_end": steps["step_least_end"],
+		"mercury_step_most_end": steps["step_most_end"], "mercury_steps_changed": steps["steps_changed"], "mercury_steps_end": Array(steps["steps_end"])}
+
+
+func _grain_place(s: LiquidState) -> int:
+	## The sliver's grain's place in the row (SettlingMeasure.cells_of the
+	## sand), -1 unless exactly one live sand particle holds an amount.
+	var places := SettlingMeasure.cells_of(s, H.SAND)
+	return places[0] if places.size() == 1 else -1
 
 
 func _run_row(scene: String) -> Dictionary:
 	## A FORM_ROW scene: the eruption's row (H7).
 	var r := SettlingScenes.eruption_row(scene)
-	var row := {"form": SettlingScenes.FORM_ROW, "stop": 0, "rest": -1, "fixed": -1, "books": 0, "books_checked": false,
-		"books_why": "EruptionScene.row makes, edits and runs its state inside and returns it only after its substep: no amount before to set against"}
-	for key in ["slept", "rest_substeps", "kept_q", "air_q", "type", "fill", "dominant", "rho", "inv_rho", "fastest", "capped", "alive"]:
+	var row := {"form": SettlingScenes.FORM_ROW, "stop": 0, "rest": -1, "fixed": -1}
+	for key in ["slept", "rest_substeps", "kept_q", "air_q", "type", "fill", "dominant", "rho", "inv_rho", "fastest", "capped", "alive", "books",
+			"books_ticks", "books_checked"]:
 		row[key] = r[key]
 	return row
 
@@ -553,7 +571,9 @@ func _line(row: Dictionary) -> String:
 		int(row.get("passes_closed", 0)), int(row.get("no_receiver", 0)), int(row.get("books_bad", 0)), int(row.get("wakes", 0)), int(row.get("ms", 0))]
 	var extra := PackedStringArray()
 	for key in ["twin_hash", "ticks_run", "over_ticks", "pit", "flat_from", "second_start", "clauses", "credit_tick", "landing_speed", "escaped", "gas_start",
-			"gas_end", "conserved", "gas_particles", "rested", "first_move", "arrived", "whole", "risen", "tracer_end", "hash_reversed", "capped", "fastest", "walk", "equal", "books_first", "books_why"]:
+			"gas_end", "conserved", "gas_particles", "rested", "first_move", "arrived", "whole", "risen", "tracer_end", "hash_reversed", "capped", "fastest", "walk", "equal", "books_first", "books_why",
+			"grain_end", "grain_places", "grain_trail", "mercury_spread_start", "mercury_spread_end", "mercury_step_least_end", "mercury_step_most_end",
+			"mercury_steps_changed", "mercury_steps_end"]:
 		if row.has(key):
 			extra.append("%s %s" % [key, str(row[key])])
 	return head + body + tail + ((" | " + " | ".join(extra)) if not extra.is_empty() else "")
@@ -579,6 +599,26 @@ func _sliver_table(rows: Array) -> void:
 		print("| %s | %d | %s | %d (%d, %d) | %d | %d | %d | %s |" % [row["scene"], int(walk["taking"]), ", ".join(kinds), last, (last - 1) / SUBSTEPS,
 			(last - 1) % SUBSTEPS + 1, int(walk["pairs_capped"]), int(walk["valuations_most"]), int(walk["fixed"]),
 			str(row["equal"] and row["plain"] == walk)])
+	_sliver_row_table(rows)
+
+
+func _sliver_row_table(rows: Array) -> void:
+	## The sliver row's own readings (ruling R200; _run_sliver's header):
+	## where the grain went (each place it entered first, with the substep,
+	## place 0 the leftmost) and where it ended, and the mercury across the
+	## row at the start and the end.
+	print("SLIVER ROW TABLE")
+	print("| scene | the grain: place @ substep first entered | the grain's place at the end (of 0 to n - 1) | mercury spread: start, end (q) "
+		+ "| step between neighbours at the end: least, most (q) | faces whose step changed (of n - 1) |")
+	print("| --- | --- | --- | --- | --- | --- |")
+	for row: Dictionary in rows:
+		var trail := PackedStringArray()
+		for entry: Array in row["grain_trail"]:
+			trail.append("%d@%d" % [int(entry[0]), int(entry[1])])
+		var n := int(str(row["scene"]).split(":")[1])
+		print("| %s | %s | %d of 0 to %d | %d, %d | %d, %d | %d of %d |" % [row["scene"], " ".join(trail), int(row["grain_end"]), n - 1,
+			int(row["mercury_spread_start"]), int(row["mercury_spread_end"]), int(row["mercury_step_least_end"]), int(row["mercury_step_most_end"]),
+			int(row["mercury_steps_changed"]), n - 1])
 
 
 func _table(set_name: String, rows: Array) -> void:

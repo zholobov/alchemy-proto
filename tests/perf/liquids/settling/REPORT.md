@@ -16,7 +16,8 @@ The settling design (`docs/superpowers/specs/2026-11-23-liquid-settling-design.m
 - FORM_TICK: the tick's ledger identity at every tick (`LiquidTestHelpers.tick_booked`).
 - FORM_TWIN: at every tick's end, each substance's amount over the live particles, plus what escaped, less what the spigot made, equals its amount at the start (taken after the sink's tracer is made, since making it turns pool liquid into the tracer's substance).
 - FORM_STATE: the stage's own books (amount, energy and solutes of each substance) before and after every run, with the walk and with PLAIN.
-- FORM_ROW is not checked. `EruptionScene.row` makes, edits and runs its state inside and returns it only after its substep, so there is no amount from before to set against. Its rows say so (`books_checked` false, `books_why`), and H1's line says how many rows it could not check and why; they are never counted as checked.
+- FORM_ROW (the eruption): the same identity as FORM_TWIN, formed inside `EruptionScene.row` (ruling R200) at the end of each of its 40 ticks of rest against the laid pool, and after its one substep against the state as edited (the particles it takes out and the air it puts in are the scene's inputs). The eruption probe's own seven lines are byte-identical to their record with it.
+- A row whose books could not be formed would say so (`books_checked` false, `books_why`), and H1 FAILs on it: H1 never passes on rows it did not check. No row of any set is such a row now.
 
 **H2's two halves.** The passes closed by N5 come from the rows. The asserts of 7.3 fire as script errors, so `--gates` counts the lines of each set's log that begin with Godot's script error mark and any such line fails H2. In-process, the line says that this half is read by `--gates`.
 
@@ -43,7 +44,7 @@ The sets `width` and `odd` are the controller's scenes (rulings R194 and R195), 
 
 ## Run base: the laws in force at `35d674a`
 
-The baseline is the tree at `35d674a`. The source tree is as at `6664c3e`, the last commit to touch `src/`; Task 13 changes nothing under `src/`. The settle stage exists in the tree but the twin's substep does not run it (Task 14 wires it in). The logs are in `logs/base/`, one per set. The command is the one above, with no `-d` and with `< /dev/null`. Every log was searched for `SCRIPT ERROR` and `ERROR:`: none found in any of them.
+The baseline is the tree at `35d674a`. The gates of record are `logs/base/gates.log`, read back from the rows of these logs by the committed probe (`--gates`); the GATE lines inside `pours.log`, `family.log`, `game.log` and `outside.log` are those each run printed in-process when it was made, and H2's wording in them is the first run's; `sliver.log` was rerun in fix round 2 (ruling R200, for the row's own fields) and its lines are the committed probe's. The source tree is as at `6664c3e`, the last commit to touch `src/`; Task 13 changes nothing under `src/`. The settle stage exists in the tree but the twin's substep does not run it (Task 14 wires it in). The logs are in `logs/base/`, one per set. The command is the one above, with no `-d` and with `< /dev/null`. Every log was searched for `SCRIPT ERROR` and `ERROR:`: none found in any of them.
 
 | set | log | scenes | wall seconds |
 | --- | --- | --- | --- |
@@ -51,7 +52,7 @@ The baseline is the tree at `35d674a`. The source tree is as at `6664c3e`, the l
 | family | `logs/base/family.log` | 58 | 1894 |
 | outside | `logs/base/outside.log` | 8 | 122 |
 | game | `logs/base/game.log` | 6 | 621 |
-| sliver | `logs/base/sliver.log` | 12 | 27 |
+| sliver | `logs/base/sliver.log` | 12 | 30 |
 
 ### What the gates say
 
@@ -223,7 +224,7 @@ V0 is spike 1's run of the laws in force: `settling_spikes/spike-1/logs/V0/` (th
 - **The sliver.** All twelve scenes equal Task 12's table figure for figure (the sliver section below).
 - **The trap.** 2 359 296 q of the 4 718 592 escaped, the rest conserved (smoke run; ruling R196's expected FAIL).
 
-**The three allowed departures.** Each was traced on the end state by `.superpowers/sdd/2026-11-23-liquid-settling/task-13-logs/trace/short_trace.gd`, which runs a scene as the probe does and classifies every cell by both rules. Its logs are beside it.
+**The three allowed departures.** Each was traced on the end state by a trace script kept with the task's working records, outside the repository: it runs a scene as the probe does and, for every cell of the end state, applies both the spike's rule and the probe's, printing the count each gives and, for each cell only the probe counts, which of the spike's conditions it fails (a sixteenth above, a hole, the slack).
 
 1. **Short: the slack, the hole and the sixteenth above.** The probe counts a cell short when the smallest particle of the cell above fits: fill + it <= FRAC_ONE (S16's fit). The spike also asked for a cell of a sixteenth somewhere above, did not count a hole as short, and allowed 256 q of slack. So the probe's count is the spike's plus three kinds of cell, and it differs only upward.
    - The traces show the spike's figure exactly in each case:
@@ -236,7 +237,7 @@ V0 is spike 1's run of the laws in force: `settling_spikes/spike-1/logs/V0/` (th
    - Recounted from the logs (`logs/base/family.log` against V0's family digest): 18 family scenes differ in `short` and in nothing else, all upward. They are the three traced above (a8, gen:1:3:8:2 and a3:2) and fifteen more: a3:4, a3:5, a5, a6, gen:1:11:8:2, gen:1:11:11:2, gen:1:11:11:4, gen:1:11:13:2, gen:2:3:8:4, gen:2:3:13:2, gen:2:3:13:4, gen:2:6:8:2, gen:2:6:8:4, gen:2:11:11:4 and gen:2:11:13:2. A nineteenth family scene, gen:2:3:11:4, differs by the third departure only (below), not in `short`. Outside the family, lay:4:m differs in `short` (traced above), and the pours from tick 1.
 2. **Spread: the dropped margin.** The low is taken over every column whose floor lies under the pool's top. The spike left out the columns within the top rows' largest particle of the top. V0 printed the spread as a float in particles, so it is not compared figure for figure. `tests/unit/test_settling_measure.gd` (`measure_departures_from_the_spike`) pins the departure on a state built by hand.
 3. **Gas out of the surface and the unsorted measure.** The surface, the top row, its largest particle and the unsorted amount read only the kinds that are not gas.
-   - One family scene differs by it. gen:2:3:11:4 has 3 unsorted columns against V0's 4. The trace (`unsorted_gen_2_3_11_4.log`) finds one live gas particle, air of 125 611 q, in cell (8, 9). Column 8 is unsorted only when that particle is counted as the lighter liquid below. The scene is unsorted in both, so the sorted count (25) is equal.
+   - One family scene differs by it. gen:2:3:11:4 has 3 unsorted columns against V0's 4. The trace finds one live gas particle, air of 125 611 q, in cell (8, 9). Column 8 is unsorted only when that particle is counted as the lighter liquid below. The scene is unsorted in both, so the sorted count (25) is equal.
    - The unit pin is the same test, with steam put in.
 
 No other difference was found.
@@ -249,7 +250,7 @@ No other difference was found.
 
 **What a sliver scene is.** A row of n cells side by side, every cell exactly full: a cell holds 1 048 576 q (quanta), and each cell here holds exactly that. Each cell has mercury under water. The mercury is a staircase: cell 0 holds 500 000 q of mercury, and each cell to the right holds a fixed step more (2000 q a column in the rows of 8 and 16 cells, 2040 q in the row of 33). The water fills each cell up to the full 1 048 576 q. In the first cell one grain of sand of q quanta takes the place of q quanta of water. The name `sliver:n:q` reads: n cells in the row, a grain of q quanta. The set has n = 8, 16 and 33 and q = 1, 7, 50 and 313: twelve scenes.
 
-**Why the set exists.** Without the grain this row is at rest: every exchange that would level the mercury is under the dead band (S11: a share under 1024 q is not made) or stopped by the pace (S12: a slow liquid's key shares once in a pair in a phase). The exchange with change (S17) is held by neither. It lets the grain cross a face whole while the same amount of the other liquid passes back, and the grain crossing again with mercury passing the other way makes, over the round, an exchange of exactly the grain's amount. So with a grain of a third substance at the interface, the stage goes on levelling the mercury in steps of the grain's own amount, past the point where the dead band and the pace stopped it. It always ends: every take lowers the pool's potential strictly, and that potential is an integer bounded below (design 6.10). In all twelve scenes the stage reaches a fixed point well inside the 600 substeps run. The review of Task 8 found this case; ruling R185 kept the law as designed and put these scenes in the probe, so that the owner can choose with the figures in hand.
+**Why the set exists.** Without the grain this row is at rest: every exchange that would level the mercury is under the dead band (S11: a share under 1024 q is not made) or stopped by the pace (S12: a slow liquid's key shares once in a pair in a phase). A trace run as the probe runs these scenes, with the grain left out (laid as 0 q), takes nothing in any of the three rows. The exchange with change (S17) is held by neither law. It lets the grain cross a face whole while the same amount of the other liquid passes back; the review of Task 8 found, on a pair it replayed, that the grain crossing again with mercury passing the other way makes, over the round, an exchange of exactly the grain's amount. So with a grain of a third substance at the interface, the stage goes on levelling the mercury in steps of the grain's own amount, past the point where the dead band and the pace stopped it. It always ends: every take lowers the pool's potential strictly, and that potential is an integer bounded below (design 6.10). In all twelve scenes the stage reaches a fixed point well inside the 600 substeps run. The review of Task 8 found this case; ruling R185 kept the law as designed and put these scenes in the probe, so that the owner can choose with the figures in hand.
 
 **How it is run.** Only here does the settle stage run before Task 14: the stage alone, on the state alone, for 600 substeps (50 ticks of 12 substeps), once with the walk in force and once with PLAIN (below).
 
@@ -289,32 +290,56 @@ No other difference was found.
 | 50 q | 0 + 6 | 0 + 10 | 1 + 6 |
 | 313 q | 0 + 6 | 0 + 10 | 1 + 6 |
 
-The smaller the grain, the longer the tail, as each round levels only the grain's amount. The 1 q row of 8 cells (`sliver:8:1`) is the row the plan names: 27 ticks and 2 substeps of takes, 18 961 exchanges with change, 39 exchange shares, 537 pair-phases at the cap and at most 673 valuations in one.
+The 1 q row of 8 cells (`sliver:8:1`) is the row the plan names: 27 ticks and 2 substeps of takes, 18 961 exchanges with change, 39 exchange shares, 537 pair-phases at the cap and at most 673 valuations in one.
 
-**Is 537 capped pair-phases expected, and what does it cost?** It is what the review of Task 8 predicted on this row: its model of the stage gave 18 961 crossings and 537 pair-phases at the cap for the 1 q grain on 8 cells. The design's own evidence had never met the cap (S7). It is expected because a 1 q grain levels 1 q a round, two takes a round, and a pair needs far more than 32 takes to level a 2000 q step. What it costs is time: the takes the cap holds back are made in the pair's next phases, so the tail grows (27 ticks here against under a tick at 50 q or 313 q) and so does the work per pair-phase (673 valuations at the most). Whether it costs anything else, a different end state, is **not shown**. What is shown: each scene ends at a fixed point of the stage (and at a fixed point no pair finds a first candidate, which the cap does not touch, so the end is a fixed point with or without the cap); the stage's books (amount, energy and solutes of each substance) are equal before and after every run; the walk and PLAIN end equal. No run without the cap was made, since the cap is a constant of the design under `src/`, which this task leaves alone; so whether a run without it would end in the same fixed point is not known.
+**Is 537 capped pair-phases expected, and what does it cost?** It is what the review of Task 8 predicted on this row: its model of the stage gave 18 961 crossings and 537 pair-phases at the cap for the 1 q grain on 8 cells. The design's own evidence had never met the cap (S7). What is shown: the count, 537 pair-phases at the cap in a run of 326 substeps with a take; the work in a pair-phase, at most 673 valuations; and that every scene ends at a fixed point of the stage, with the stage's books (amount, energy and solutes of each substance) equal before and after every run and the walk and PLAIN equal. At a fixed point no pair finds a first candidate, which the cap does not touch, so the end is a fixed point with or without the cap. What the cap does to the length of the tail and to the end state is **not shown**. No run without the cap was made: the cap is a constant of the design under `src/`, which this task leaves alone. The longer tails of the smaller grains (the table above) compare grains, not a run with the cap against one without, and are no evidence for the cap's cost.
 
-**What moves on screen.** Nothing a cell's fill would show: every take keeps both cells exactly full. What passes between cells is the grain's own amount, 1 to 313 q, at most 0.03 percent of a cell, with the grain itself crossing back and forth between two cells. Over the whole tail the interface ends levelled to about the grain's amount instead of to the dead band, so the rest state of such a pool differs with the grain's presence (the review of Task 8).
+**What moves on screen.** No cell's fill changes: every take keeps both of its cells exactly full (an exchange share trades equal amounts; an exchange with change passes back what crosses). What changes is where the mercury and the water meet in each cell, and where the grain is. The table below is the probe's record of it, read from the state at the start and the end of each scene and, for the grain, after every substep.
 
-**Checked by a second model.** The review of Task 8 wrote its own model of the stage. Run in the twin's phase order (the twin's first phase pairs the cells at even grid x, and the row's first cell sits at grid x 1), it agrees with the twin on every row it was run on: in the substeps with a take and in the takes counted, on eight of the twelve rows (8:1, 8:7, 8:50, 8:313, 16:1, 16:50, 33:1, 33:50). The other four (16:7, 16:313, 33:7 and 33:313) were not run in the model. In its own phase order the model runs one substep fewer in 8:50, 8:313, 16:50 and 33:1. All twelve scenes equal Task 12's table figure for figure.
+| scene | the grain: place @ substep first entered | the grain's place at the end (of 0 to n - 1) | mercury spread: start, end (q) | step between neighbours at the end: least, most (q) | faces whose step changed (of n - 1) |
+| --- | --- | --- | --- | --- | --- |
+| sliver:8:1 | 0@0 1@4 3@5 5@6 6@7 7@326 | 7 of 0 to 7 | 14000, 8106 | 0, 1764 | 7 of 7 |
+| sliver:8:7 | 0@0 1@2 3@3 5@4 7@5 | 7 of 0 to 7 | 14000, 10387 | 1, 1929 | 7 of 7 |
+| sliver:8:50 | 0@0 1@2 | 0 of 0 to 7 | 14000, 11084 | 26, 2013 | 7 of 7 |
+| sliver:8:313 | 0@0 | 0 of 0 to 7 | 14000, 11143 | 34, 2001 | 7 of 7 |
+| sliver:16:1 | 0@0 1@4 3@5 5@6 7@7 9@8 11@9 13@10 14@11 12@93 10@94 8@95 6@96 4@97 2@108 | 0 of 0 to 15 | 30000, 24405 | 1, 2005 | 15 of 15 |
+| sliver:16:7 | 0@0 1@2 3@3 5@4 7@5 9@6 11@7 13@8 15@9 14@18 12@21 10@22 8@23 6@24 4@25 2@29 | 15 of 0 to 15 | 30000, 21246 | 6, 1912 | 15 of 15 |
+| sliver:16:50 | 0@0 1@2 | 0 of 0 to 15 | 30000, 27084 | 26, 2007 | 10 of 15 |
+| sliver:16:313 | 0@0 | 0 of 0 to 15 | 30000, 27143 | 34, 2000 | 7 of 15 |
+| sliver:33:1 | 0@0 1@2 3@3 5@4 7@5 9@6 11@7 13@8 15@9 17@10 19@11 21@12 23@13 25@14 27@15 29@16 31@17 32@18 | 32 of 0 to 32 | 65280, 61530 | 0, 2040 | 16 of 32 |
+| sliver:33:7 | 0@0 1@2 3@3 5@4 7@5 9@6 11@7 13@8 15@9 17@10 19@11 21@12 23@13 25@14 27@15 29@16 31@17 32@18 | 32 of 0 to 32 | 65280, 61600 | 4, 2040 | 14 of 32 |
+| sliver:33:50 | 0@0 | 0 of 0 to 32 | 65280, 62350 | 37, 2040 | 9 of 32 |
+| sliver:33:313 | 0@0 | 0 of 0 to 32 | 65280, 62409 | 106, 2040 | 9 of 32 |
+
+Columns: each place the grain entered for the first time, with the substep (place 0 is the leftmost cell, where the grain is laid; n - 1 the rightmost); the grain's place at the end; the mercury's spread across the row (its largest cell less its smallest) at the start and at the end; the least and the most step between neighbouring cells at the end; and how many of the n - 1 faces between neighbours have a step different from the start's. The step at each face is in the scene's line (`mercury_steps_end`).
+
+What the record shows, scene by scene:
+
+- **The grain travels, then works where it ends.** With 1 q and 7 q it travels the row: in 8:1 it enters places 1, 3, 5 and 6 by substep 7 and the last place, 7, at substep 326, where it ends; in 8:7 it reaches place 7 by substep 5; in 33:1 and 33:7 it crosses the whole row in 18 substeps and ends in the last place; in 16:7 it reaches place 15 by substep 9, travels back as far as place 2 and ends in place 15; in 16:1 it reaches place 14 by substep 11, travels back from substep 93 and ends in place 0. With 50 q it enters place 1 at substep 2 and ends in place 0 in the rows of 8 and 16, and never leaves place 0 in the row of 33; with 313 q it never leaves place 0.
+- **The end state is levelled at one face.** The face beside the place where the grain ends is levelled to almost nothing: at most 6 q in the 1 q and 7 q rows (8:1's last two faces read 6 and 0 q), and 26 to 106 q in the 50 q and 313 q rows (the face between places 0 and 1). 16:7 has one more low face, 98 q between places 1 and 2. Every other face keeps a step of 1166 to 2040 q, against 2000 q (2040 q in the row of 33) at the start.
+- **The spread, before and after:** 8:1 14 000 to 8106 q; 8:7 14 000 to 10 387; 8:50 14 000 to 11 084; 8:313 14 000 to 11 143; 16:1 30 000 to 24 405; 16:7 30 000 to 21 246; 16:50 30 000 to 27 084; 16:313 30 000 to 27 143; 33:1 65 280 to 61 530; 33:7 65 280 to 61 600; 33:50 65 280 to 62 350; 33:313 65 280 to 62 409.
+- **How large the change in the rest state is.** Levelled at one face (two in 16:7), and elsewhere the steps shrink by up to 834 q (16:7, 1166 q left of 2000), so the spread across the row falls by 42 percent in 8:1, 20 to 26 percent in the other rows of 8, 9 to 29 percent in the rows of 16, and 4 to 6 percent in the rows of 33. In the rows of 33 most faces are untouched: 16 of 32 changed in 33:1, 14 in 33:7 and 9 in 33:50 and 33:313, the untouched ones still at 2040 q. In the rows of 8 every face changed. In 8:50, 8:313, 16:50 and 16:313 faces far from the grain changed while it stayed at place 0 or 1: those rows took exchange shares (17 to 50, the table above), each of at least the dead band's 1024 q. In a cell's terms all of it is small: the largest spread at the end, 62 409 q, is 6 percent of a cell, and no step changed by more than its whole 2040 q, a fifth of a percent.
+
+**Checked by a second model.** The review of Task 8 wrote its own model of the stage. Run in the twin's phase order (the twin's first phase pairs the cells at even grid x, and the row's first cell sits at grid x 1), it agrees with the twin on every row it was run on: in the substeps with a take and in the takes counted, on eight of the twelve rows (8:1, 8:7, 8:50, 8:313, 16:1, 16:50, 33:1, 33:50). The other four (16:7, 16:313, 33:7 and 33:313) were not run in the model. In its own phase order the model runs one substep fewer in 8:50, 8:313, 16:50 and 33:1. All twelve scenes equal Task 12's table figure for figure. The grain's places and the mercury at the end were checked the same way: the re-review of fix round 1 replayed the walk on 8:1, 8:50 and 33:1 in a script of its own, and its grain trails, end spreads (8106, 11 084 and 61 530 q) and steps at the end equal the probe's record.
 
 ### Smoke runs: one scene of every other set
 
-These scenes come from the sets that have no run of record yet: the shortest scene of each, under a 600 s cap, in `logs/base/smoke/`. They check that the probe runs every form and every set's fields. They are not records of their sets. Every gate line of a smoke run reads FAIL (incomplete), since a gate passes only over its sets seen whole, except in `slack` and `trap`, sets of one scene, which a smoke run sees whole. The table gives the gates that FAIL on the scene's own row: from an incomplete line, those that say "the rows given read FAIL". They were rerun on the fixed probe of fix round 1: all but deep, odd, flips and pours2 on the probe as committed; those four ran on it one edit earlier, an edit that changes only the eruption's line (its books read "not checked"), so their logs are as the committed probe writes them.
+These scenes come from the sets that have no run of record yet: the shortest scene of each, under a 600 s cap, in `logs/base/smoke/`. They check that the probe runs every form and every set's fields. They are not records of their sets. Every gate line of a smoke run reads FAIL (incomplete), since a gate passes only over its sets seen whole, except in `slack` and `trap`, sets of one scene, which a smoke run sees whole. The table gives the gates that FAIL on the scene's own row: from an incomplete line, those that say "the rows given read FAIL". They were rerun on the probe as committed after fix round 2.
 
 | set | scene | seconds | result |
 | --- | --- | --- | --- |
 | heap | heap:Mercury | 1 | at rest 2; FAIL on its own row: K2 heap, K6 heap |
-| slack | slack | 28 | at rest 19; FAIL on its own row: none |
+| slack | slack | 30 | at rest 19; FAIL on its own row: none |
 | sink | sink:1 | 2 | at rest -1; FAIL on its own row: K9 sink |
-| motion | motion:bubble | 2 | at rest 9; FAIL on its own row: K7 motion |
-| eruption | eruption:water | 0 | at rest -1; FAIL on its own row: none |
+| motion | motion:bubble | 1 | at rest 9; FAIL on its own row: K7 motion |
+| eruption | eruption:water | 1 | at rest -1; FAIL on its own row: none |
 | trap | trap | 1 | at rest 16; FAIL on its own row: H4 trap |
 | order | order:fill:11/16 | 8 | at rest -1; FAIL on its own row: none |
 | width | width:16:Water | 7 | at rest 49; FAIL on its own row: none |
-| deep | deep:Water | 191 | at rest -1; FAIL on its own row: none |
-| odd | odd:pocket | 31 | at rest -1; FAIL on its own row: none |
+| deep | deep:Water | 196 | at rest -1; FAIL on its own row: none |
+| odd | odd:pocket | 35 | at rest -1; FAIL on its own row: none |
 | flips | fill:7/16 | 4 | at rest 40; FAIL on its own row: none |
-| pours2 | pour2:wm | 600 | cut by the 600 s cap at tick 265 (not waited for) |
+| pours2 | pour2:wm | 600 | cut by the 600 s cap at tick 254 (not waited for) |
 
 The pours2 scene is cut by the cap as before, and was left so (not run to its end). Its mercury never sleeps, so the water is queued at the rest cap, tick 210, and the run would go on to 60 + 150 + 60 + 200 ticks. The sink's K9 reads sink:1's arrival at substep 95 against the pace's derived 78; 95 is V0's own figure.
 
@@ -333,6 +358,8 @@ The pours2 scene is cut by the cap as before, and was left so (not run to its en
 | sink:cell_of_mercury_in_water | 17 | 1283 | 532 | yes | 41 |
 
 Every first move and every arrival equals spike 4's V0 run (`spike-4/logs/sink_V0.out`) figure for figure, the oil's end row (54, 16 rows above its start) and the cell of mercury's 1283 included. H1 to H5 PASS (the books checked at every tick's end in all nine), and K9 FAILs in all nine but none by a missing scene: as the plan expects, the sink is unpaced on the laws in force (too slow in five, too fast in two, oil 1051 against 61 and 16 rows against 39).
+
+**The eruption set whole: a check run** (`logs/base/check/eruption.log`, fix round 2). Both rows on the committed probe: H1 PASS with the books formed in both (41 checks each, none failed), and H7 FAILs on the mercury row (17 particles at the cap), as the eruption's own record shows.
 
 ### The sets width and odd
 

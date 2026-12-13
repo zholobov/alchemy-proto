@@ -350,7 +350,7 @@ static func sorted_from(unsorted: PackedInt64Array) -> int:
 	return from if from < unsorted.size() else -1
 
 
-static func settle_alone(s: LiquidState, substeps: int) -> Dictionary:
+static func settle_alone(s: LiquidState, substeps: int, each: Callable = Callable()) -> Dictionary:
 	## The settle stage run alone on the state (ruling R185; the stage's
 	## law suites' form): a substep is LiquidTestHelpers.settle_fields and
 	## then LiqSettle.run with a tally, repeated to the first substep that
@@ -358,14 +358,16 @@ static func settle_alone(s: LiquidState, substeps: int) -> Dictionary:
 	## point) or to `substeps`. Run once with the deduplicating walk on the
 	## state and once PLAIN on a copy made first. Returns "walk" and
 	## "plain" (settle_walk's figures) and "equal": whether the two left
-	## the same particle words.
+	## the same particle words. `each`, when given, is called on the walk
+	## in force after every substep (settle_walk's); it reads, and changes
+	## no figure.
 	var copy := _copy(s)
-	var walk := settle_walk(s, substeps, 0)
+	var walk := settle_walk(s, substeps, 0, each)
 	var plain := settle_walk(copy, substeps, LiqSettle.PLAIN)
 	return {"walk": walk, "plain": plain, "equal": s.particles == copy.particles and s.live == copy.live}
 
 
-static func settle_walk(s: LiquidState, substeps: int, flags: int) -> Dictionary:
+static func settle_walk(s: LiquidState, substeps: int, flags: int, each: Callable = Callable()) -> Dictionary:
 	## One walk of settle_alone, integers: "ran" (the substeps run),
 	## "taking" (those that took a candidate), "last_take" (the last of
 	## them, counted from 1; 0 for none), "taken" (by kind, the tally's,
@@ -373,7 +375,11 @@ static func settle_walk(s: LiquidState, substeps: int, flags: int) -> Dictionary
 	## "waits", "no_receiver", "books_bad" (the tally's), and "fixed": 1
 	## when the run ended at a fixed point (a substep that took nothing and
 	## moved no word; when the cap came first, one more substep is run to
-	## ask, and its takes are in the counts), else 0.
+	## ask, and its takes are in the counts), else 0. `each`, when given,
+	## is called as each(s, k) after the k-th run of the stage (counted
+	## from 1, the asking run included), for a reading of the state (the
+	## settling probe's grain trail, ruling R200); it is not to change the
+	## state.
 	var tally := LiqSettleTally.new()
 	var ran := 0
 	var taking := 0
@@ -384,6 +390,8 @@ static func settle_walk(s: LiquidState, substeps: int, flags: int) -> Dictionary
 		var taken_before := _sum(tally.taken)
 		L.settle_fields(s)
 		LiqSettle.run(s, flags, tally)
+		if each.is_valid():
+			each.call(s, ran + 1)
 		var took := _sum(tally.taken) > taken_before
 		if not took and s.particles == before:
 			fixed = 1
@@ -423,3 +431,58 @@ static func _copy(s: LiquidState) -> LiquidState:
 			c.set(member, value)
 	return c
 
+
+
+static func column_amounts(s: LiquidState, substance: int) -> PackedInt64Array:
+	## The substance's live amount by column, the walls' columns 0 and
+	## width - 1 left out: entry x is grid column x + 1 (the sliver's row
+	## place x, 0 the leftmost, where the grain is laid; ruling R200).
+	var out := PackedInt64Array()
+	out.resize(s.width - 2)
+	for i in range(s.live):
+		var amount := s.particle(i, LiquidConstants.W_AMOUNT)
+		if amount != 0 and s.particle(i, LiquidConstants.W_SUBSTANCE) == substance:
+			out[s.cell_of_particle(i) % s.width - 1] += amount
+	return out
+
+
+static func cells_of(s: LiquidState, substance: int) -> PackedInt32Array:
+	## The row places (grid column - 1, as column_amounts) of the live
+	## particles of the substance with an amount, in particle order.
+	var out := PackedInt32Array()
+	for i in range(s.live):
+		if s.particle(i, LiquidConstants.W_AMOUNT) != 0 and s.particle(i, LiquidConstants.W_SUBSTANCE) == substance:
+			out.append(s.cell_of_particle(i) % s.width - 1)
+	return out
+
+
+static func row_steps(start: PackedInt64Array, end: PackedInt64Array) -> Dictionary:
+	## A row's levelling between two readings by column (column_amounts;
+	## ruling R200): "spread_start" and "spread_end" (the largest column
+	## less the smallest), "step_least_end" and "step_most_end" (the least
+	## and the most |end[x + 1] - end[x]| over the n - 1 faces),
+	## "steps_changed" (the faces whose signed step end[x + 1] - end[x]
+	## differs from the start's) and "steps_end" (the n - 1 signed steps at
+	## the end, face x between places x and x + 1).
+	var changed := 0
+	var steps_end := PackedInt64Array()
+	var least := -1
+	var most := 0
+	for x in range(end.size() - 1):
+		var step := end[x + 1] - end[x]
+		steps_end.append(step)
+		if step != start[x + 1] - start[x]:
+			changed += 1
+		least = absi(step) if least < 0 else mini(least, absi(step))
+		most = maxi(most, absi(step))
+	return {"spread_start": _spread(start), "spread_end": _spread(end), "step_least_end": maxi(least, 0), "step_most_end": most,
+		"steps_changed": changed, "steps_end": steps_end}
+
+
+static func _spread(a: PackedInt64Array) -> int:
+	var lo := a[0]
+	var hi := a[0]
+	for v in a:
+		lo = mini(lo, v)
+		hi = maxi(hi, v)
+	return hi - lo

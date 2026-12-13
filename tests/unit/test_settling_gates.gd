@@ -46,6 +46,7 @@ static func run_tests() -> Array:
 		_test_k9_sink(),
 		_test_k9_oil(),
 		_test_gates_incomplete(),
+		_test_gates_absent_and_unknown(),
 		_test_rest_clauses_scenario_1(),
 		_test_rest_clauses_flat(),
 		_test_rest_clauses_scenario_2(),
@@ -131,22 +132,27 @@ static func _test_h1_books() -> Dictionary:
 	## counted as checked and the line says how many and why. Rows: the
 	## family whole (PASS); fill:7/16 with books 1 (FAIL) and with
 	## books_bad 1 (FAIL); the sliver whole with one row's PLAIN walk at
-	## books_bad 1 (FAIL); the eruption's two rows unchecked (PASS, the
-	## line saying "2 of 2 rows not checked" and why). Break: one of the
-	## counts not read, the PLAIN walk not read, an unchecked row counted
-	## as checked or left out of the line.
+	## books_bad 1 (FAIL); the eruption's two rows unchecked (FAIL: H1
+	## does not pass on rows it did not check, R200; the line saying "2 of
+	## 2 rows not checked" and why); both checked (PASS); one of them
+	## unchecked (FAIL, "1 of 2"). Break: one of the counts not read, the
+	## PLAIN walk not read, an unchecked row counted as checked, passed or
+	## left out of the line.
 	var family := _set_rows("family")
 	var sliver := _set_rows("sliver", {"form": SettlingScenes.FORM_STATE, "plain": {"books_bad": 0}})
 	var eruption := _set_rows("eruption", {"form": SettlingScenes.FORM_ROW, "books_checked": false,
 		"books_why": "the row's state is made and edited inside EruptionScene.row"})
+	var formed := _set_rows("eruption", {"form": SettlingScenes.FORM_ROW, "books_checked": true})
 	var lines := [
 		G.h1("family", family),
 		G.h1("family", _put(family, "fill:7/16", {"books": 1})),
 		G.h1("family", _put(family, "fill:7/16", {"books_bad": 1})),
 		G.h1("sliver", _put(sliver, "sliver:8:1", {"plain": {"books_bad": 1}})),
 		G.h1("eruption", eruption),
+		G.h1("eruption", formed),
+		G.h1("eruption", _put(formed, "eruption:water", {"books_checked": false, "books_why": "a reason"})),
 	]
-	var ok: bool = (_verdicts(lines) == ["PASS", "FAIL", "FAIL", "FAIL", "PASS"] and lines[0].begins_with("GATE H1 family: ")
+	var ok: bool = (_verdicts(lines) == ["PASS", "FAIL", "FAIL", "FAIL", "FAIL", "PASS", "FAIL"] and lines[6].contains("1 of 2 rows not checked") and lines[0].begins_with("GATE H1 family: ")
 		and lines[1].contains("fill:7/16") and lines[4].contains("2 of 2 rows not checked") and lines[4].contains("EruptionScene.row"))
 	return H.result("gate_h1_books", ok, "got %s" % str(lines))
 
@@ -522,6 +528,30 @@ static func _test_gates_incomplete() -> Dictionary:
 				or not cut.contains("the rows given read "):
 			bad.append("%s: whole %s | less %s: %s" % [entry[0], whole, missing, cut])
 	return H.result("gates_incomplete", bad.is_empty(), "gates not met: %s" % str(bad))
+
+
+static func _test_gates_absent_and_unknown() -> Dictionary:
+	## Two guards of R200 (4). K3 reads the family and the outside: over
+	## the family alone, whole and met, gates_of_run prints K3 and it reads
+	## FAIL, incomplete, naming the outside's scenes (8 of 66 missing); with
+	## the outside alone, the family's (58 of 66). A set SettlingScenes does
+	## not know has no names, so no rows can show it whole: H1 over a row
+	## of the set "nonesuch" reads FAIL and says the set is unknown. Break:
+	## K3 left out when one of its sets has no row, an empty name list read
+	## as a whole set.
+	var family := _set_rows("family")
+	var outside := _set_rows("outside")
+	var k3_lines := []
+	for rows: Array in [family, outside]:
+		var found := ""
+		for text: String in G.gates_of_run(rows):
+			if text.begins_with("GATE K3 "):
+				found = text
+		k3_lines.append(found)
+	var unknown := G.h1("nonesuch", [_row("nonesuch", "x")])
+	var ok: bool = (k3_lines[0].contains(": FAIL (incomplete: 8 of 66") and k3_lines[0].contains("lay:2:m")
+		and k3_lines[1].contains(": FAIL (incomplete: 58 of 66") and unknown.contains(": FAIL") and unknown.contains("unknown"))
+	return H.result("gates_absent_and_unknown", ok, "got K3 %s; H1 %s" % [str(k3_lines), unknown])
 
 
 static func _facts(ticks: int, last_on: int, rest_from: int, readings: Dictionary) -> Dictionary:

@@ -56,6 +56,9 @@ static func run_tests() -> Array:
 		_test_scenes_sets_are_whole(),
 		_test_trap_keeps_its_corridor(),
 		_test_settle_sliver_row_of_eight(),
+		_test_sliver_row_readings(),
+		_test_substance_books(),
+		_test_eruption_books(),
 	]
 
 
@@ -633,3 +636,98 @@ static func _test_settle_sliver_row_of_eight() -> Dictionary:
 	var r := SettlingMeasure.settle_alone(SettlingScenes.build_sliver(SLIVER_SCENE), SLIVER_SUBSTEPS)
 	var got := {"walk": r["walk"], "plain": r["plain"], "equal": r["equal"]}
 	return H.result("settle_sliver_row_of_eight", got == SLIVER_PIN, "pinned by replay %s; got %s" % [str(SLIVER_PIN), str(got)])
+
+
+static func _test_sliver_row_readings() -> Dictionary:
+	## The sliver row's end readings (ruling R200; the probe's sliver
+	## runner forms them from the state at the start and at the end). A
+	## 6x3 walled state: one open row of four cells, cell x (0 to 3) at
+	## grid (x + 1, 1), the row's place 0 the leftmost. Mercury 500_000,
+	## 502_000, 504_000 and 506_000 q, water to ONE, a sand grain of 7 q in
+	## place 2 (laid in its water's room). column_amounts(s, MERCURY) reads
+	## [500_000, 502_000, 504_000, 506_000] (the walls' columns left out);
+	## cells_of(s, SAND) reads [2]; a dead sand particle (amount 0) in
+	## place 0 is not read. row_steps of that start against an end of
+	## [500_000, 502_000, 505_000, 505_000]: spread 6000 at the start
+	## (506_000 - 500_000) and 5000 at the end; the end's steps 2000, 3000
+	## and 0, so least 0 and most 3000; of the three faces' signed steps
+	## (2000, 2000, 2000 at the start) two changed (the second and the
+	## third); the end's signed steps [2000, 3000, 0]; the row's reversed
+	## step (start [0, 2000], end [2000, 0]) reads -2000 and changed.
+	## Break: a wall column read, a dead particle read, the steps
+	## taken unsigned for "changed" (a step of -2000 against 2000 would
+	## read unchanged), the spread over the steps.
+	var s := L.state(6, 3)
+	var mercury: Array[int] = [500_000, 502_000, 504_000, 506_000]
+	for x in range(4):
+		L.lay(s, 7 + x, H.MERCURY, LIQUID, [mercury[x]])
+		L.lay(s, 7 + x, H.WATER, LIQUID, [ONE - mercury[x] - (7 if x == 2 else 0)])
+	L.lay(s, 9, H.SAND, LiquidConstants.KIND_SEDIMENT, [7])
+	L.lay(s, 7, H.SAND, LiquidConstants.KIND_SEDIMENT, [0])
+	var amounts := SettlingMeasure.column_amounts(s, H.MERCURY)
+	var cells := SettlingMeasure.cells_of(s, H.SAND)
+	var steps := SettlingMeasure.row_steps(amounts, PackedInt64Array([500_000, 502_000, 505_000, 505_000]))
+	var want := {"spread_start": 6000, "spread_end": 5000, "step_least_end": 0, "step_most_end": 3000, "steps_changed": 2,
+		"steps_end": PackedInt64Array([2000, 3000, 0])}
+	var down := SettlingMeasure.row_steps(PackedInt64Array([0, 2000]), PackedInt64Array([2000, 0]))
+	var ok: bool = (amounts == PackedInt64Array(mercury) and cells == PackedInt32Array([2]) and steps == want and down["steps_changed"] == 1
+		and down["step_least_end"] == 2000 and down["steps_end"] == PackedInt64Array([-2000]))
+	return H.result("sliver_row_readings", ok, "got amounts %s, cells %s, steps %s, the reversed step %s" % [str(amounts), str(cells), str(steps),
+		str(down)])
+
+
+static func _test_substance_books() -> Dictionary:
+	## The conservation identity by substance (ruling R200; shared by the
+	## settling probe's bare twin and EruptionScene.row):
+	## LiquidTestHelpers.books_off(s, carried, start) is the first
+	## substance whose live amount plus what escaped (the state's sums)
+	## less what the spigot made plus `carried` differs from `start`, or
+	## -1. A 4x3 state, water 300_000 q in cell 5, air 20_000 in cell 6;
+	## the start is amounts_by_substance. Unchanged: -1. 1000 q of water
+	## taken off and 1000 put in the escaped sum of cell 5: -1. Then 1 q
+	## more taken off with no escape: water's id. Put back, and the spigot
+	## set to water with 500 q made and 500 q added to the water: -1; the
+	## same with the spigot's substance air: both differ (the made 500 q
+	## is read off air), and the lower id of the two is named. carried of 1 q for water with that 1 q taken off: -1.
+	## Break: the escaped sums not read, the spigot not taken off, the
+	## spigot's substance not read, carried not added.
+	var s := L.state(4, 3)
+	var w := L.add(s, POS + POS / 2, POS + POS / 2, 0, 0, H.WATER, LIQUID, 300_000, 0)
+	L.add(s, 2 * POS + POS / 2, POS + POS / 2, 0, 0, H.AIR, GAS, 20_000, 0)
+	var start := L.amounts_by_substance(s)
+	var none := PackedInt64Array()
+	none.resize(s.sub_cap)
+	var got := [L.books_off(s, none, start)]
+	var at := w * LiquidConstants.PARTICLE_WORDS + LiquidConstants.W_AMOUNT
+	s.particles[at] = 299_000
+	s.escaped_amount[5 * s.sub_cap + H.WATER] = 1000
+	got.append(L.books_off(s, none, start))
+	s.particles[at] = 298_999
+	got.append(L.books_off(s, none, start))
+	s.particles[at] = 299_500
+	s.spigot["substance"] = H.WATER
+	s.spigot_amount = 500
+	got.append(L.books_off(s, none, start))
+	s.spigot["substance"] = H.AIR
+	got.append(L.books_off(s, none, start))
+	s.spigot["substance"] = H.WATER
+	s.particles[at] = 299_499
+	var carried := none.duplicate()
+	carried[H.WATER] = 1
+	got.append(L.books_off(s, carried, start))
+	var want := [-1, -1, H.WATER, -1, mini(H.AIR, H.WATER), -1]
+	return H.result("substance_books", got == want, "expected %s; got %s" % [str(want), str(got)])
+
+
+static func _test_eruption_books() -> Dictionary:
+	## The eruption's row forms its books (ruling R200): at the end of each
+	## of its REST_TICKS ticks of rest against the laid pool, and after its
+	## substep against the state as edited (the particles taken out and the
+	## air put in are the scene's inputs). The water row with a quarter of
+	## air: books_checked true, books_ticks REST_TICKS + 1 = 41, books 0.
+	## Break: the identity not formed (books_checked absent), a tick left
+	## out, the edit counted as a loss (books 1).
+	var r := EruptionScene.row(H.WATER, 2)
+	var ok := bool(r.get("books_checked", false)) and int(r.get("books_ticks", -1)) == EruptionScene.REST_TICKS + 1 and int(r.get("books", -1)) == 0
+	return H.result("eruption_books", ok, "expected books_checked true, books_ticks %d, books 0; got %s, %s, %s" % [EruptionScene.REST_TICKS + 1,
+		str(r.get("books_checked")), str(r.get("books_ticks")), str(r.get("books"))])

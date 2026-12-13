@@ -753,3 +753,44 @@ static func tick_booked(t: CellTick, point: Dictionary, books: PackedStringArray
 	if held != "ok":
 		books.append("tick %d: %s" % [tick, held])
 	return hash_point(t)
+
+
+static func amounts_by_substance(s: LiquidState) -> PackedInt64Array:
+	## Each substance's amount over the live particles, by id (sub_cap
+	## entries): the start of the conservation identity books_off forms.
+	var out := PackedInt64Array()
+	out.resize(s.sub_cap)
+	for i in range(s.live):
+		var amount := s.particle(i, LiquidConstants.W_AMOUNT)
+		if amount != 0:
+			out[s.particle(i, LiquidConstants.W_SUBSTANCE)] += amount
+	return out
+
+
+static func outflow_by_substance(s: LiquidState) -> PackedInt64Array:
+	## What the state's sums say left the particles, by substance: the
+	## escaped sums (escaped_amount[cell * sub_cap + substance]) less what
+	## the spigot made (spigot_amount, of the spigot's substance). Both
+	## accumulate until clear_escaped (LiquidState).
+	var out := PackedInt64Array()
+	out.resize(s.sub_cap)
+	for at in range(s.escaped_amount.size()):
+		if s.escaped_amount[at] != 0:
+			out[at % s.sub_cap] += s.escaped_amount[at]
+	if s.spigot_amount != 0:
+		out[int(s.spigot["substance"])] -= s.spigot_amount
+	return out
+
+
+static func books_off(s: LiquidState, carried: PackedInt64Array, start: PackedInt64Array) -> int:
+	## The conservation identity by substance (the settling probe's books,
+	## ruling R199 and R200): the first substance whose live amount plus
+	## its outflow (outflow_by_substance) plus `carried` (the outflow a
+	## caller read before clearing the sums) differs from `start`
+	## (amounts_by_substance at the start), or -1 when none does.
+	var now := amounts_by_substance(s)
+	var out := outflow_by_substance(s)
+	for k in range(s.sub_cap):
+		if now[k] + out[k] + carried[k] != start[k]:
+			return k
+	return -1
