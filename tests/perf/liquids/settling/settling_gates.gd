@@ -21,9 +21,21 @@ extends RefCounted
 ##                   run's last hash point);
 ##   fixed           the fixed point at the end: 1 held, 0 broken, -1 not
 ##                   checked (a scene not at rest);
-##   books           the ticks whose T2 identity failed (tick_booked);
+##   form            SettlingScenes' form of the scene (FORM_TICK when
+##                   absent);
+##   books           the ticks whose conservation identity failed: the
+##                   tick's ledger identity (tick_booked) for FORM_TICK, a
+##                   bare twin's amounts by substance against its start
+##                   for FORM_TWIN (ruling R199);
+##   books_checked, books_why  false and the reason where no identity
+##                   could be formed (absent: checked; FORM_STATE is
+##                   checked by the stage's own books, books_bad, at
+##                   every substep);
 ##   books_bad, passes_closed  the stage's tally (0 until the twin is
-##                   handed one: Task 14);
+##                   handed one: Task 14); plain, the sliver's PLAIN walk;
+##   script_errors   the SCRIPT ERROR lines of the set's log, set by
+##                   --gates when it reads the rows back (H2's assert
+##                   half);
 ##   over_ticks      the pours: the ticks whose end held a cell over;
 ##   pit             the pours: [the pit cell's fill, 1 when the cell
 ##                   above it is a hole];
@@ -35,10 +47,19 @@ extends RefCounted
 ##   clauses         the game set: LiquidScenarios96.rest_clauses' lines;
 ##   credit_tick, landing_speed  the motion set (K7);
 ##   escaped, gas_start, gas_end  the trap (ruling R196);
-##   arrived, whole, first_move, risen  the sink set's tracer (K9).
+##   arrived, whole, first_move, risen  the sink set's tracer (K9; whole:
+##                   the tracer still one particle of its placed amount,
+##                   or the cell's all in the floor row).
 ## "At rest" is rest >= 0: H3 to H5 read the scenes at rest (a scene never
 ## at rest is K1's), and the counted gates count a scene not at rest as
 ## not met.
+##
+## No gate passes on a set it did not see whole (ruling R199 (2)): each
+## reads the scenes of its sets (SettlingScenes.names) and FAILs when a
+## row is missing, its line beginning "incomplete:" with the count and
+## the names. A --scene run's gate lines read FAIL so: a gate over one
+## scene is no gate. K8 reads H1 to H5 on each of its rows without the
+## coverage (_hard).
 
 const ONE := FixedMath.FRAC_ONE
 const SIXTEENTH_Q := FixedMath.FRAC_ONE / 16
@@ -135,29 +156,102 @@ static func _of_set(rows: Array, set_name: String) -> Array:
 	return out
 
 
-static func h1(set_name: String, rows: Array) -> String:
-	## H1 Books: no run of the stage whose books moved and no tick whose
-	## ledger identity failed, in any scene.
+static func missing(set_names: Array, rows: Array) -> PackedStringArray:
+	## The scenes of the sets (SettlingScenes.names) that no row of that
+	## set holds.
+	var out := PackedStringArray()
+	for set_name: String in set_names:
+		var seen := {}
+		for row: Dictionary in rows:
+			if str(row.get("set", "")) == set_name:
+				seen[str(row.get("scene", ""))] = true
+		for scene in SettlingScenes.names(set_name):
+			if not seen.has(scene):
+				out.append(scene)
+	return out
+
+
+static func _covered(gate: String, label: String, set_names: Array, rows: Array, ok: bool, detail: String) -> String:
+	## The gate's line over rows that must cover set_names: FAIL with
+	## "incomplete: <k> of <n> scenes missing: <names>" when a scene is
+	## missing, then what the rows given read on their own ("the rows
+	## given read PASS" or FAIL) and the detail.
+	var gone := missing(set_names, rows)
+	if gone.is_empty():
+		return line(gate, label, ok, detail)
+	var total := 0
+	for set_name: String in set_names:
+		total += SettlingScenes.names(set_name).size()
+	var listed := gone.slice(0, LISTED)
+	if gone.size() > LISTED:
+		listed.append("...")
+	return line(gate, label, false, "incomplete: %d of %d scenes missing: %s; the rows given read %s; %s" % [gone.size(), total, ", ".join(listed),
+		"PASS" if ok else "FAIL", detail])
+
+
+static func _checked(row: Dictionary) -> bool:
+	## Whether the row's books were checked (the header's books_checked).
+	return bool(row.get("books_checked", int(row.get("form", SettlingScenes.FORM_TICK)) != SettlingScenes.FORM_ROW))
+
+
+static func _h1(rows: Array) -> Array:
+	## H1's reading, [ok, detail].
 	var bad := []
+	var unchecked := []
 	for row: Dictionary in rows:
-		if int(row.get("books", 0)) != 0 or int(row.get("books_bad", 0)) != 0:
+		var plain: Dictionary = row.get("plain", {})
+		if not _checked(row):
+			unchecked.append(row)
+		elif int(row.get("books", 0)) != 0:
 			bad.append(row)
-	return line("H1", set_name, bad.is_empty(), "scenes with a failed identity or books moved: %s" % _names(bad))
+		if int(row.get("books_bad", 0)) != 0 or int(plain.get("books_bad", 0)) != 0:
+			if not bad.has(row):
+				bad.append(row)
+	var detail := "scenes with a failed identity or books moved: %s" % _names(bad)
+	if not unchecked.is_empty():
+		detail += "; %d of %d rows not checked (%s: %s)" % [unchecked.size(), rows.size(), _names(unchecked),
+			str(unchecked[0].get("books_why", "no identity formed"))]
+	return [bad.is_empty(), detail]
 
 
-static func h2(set_name: String, rows: Array) -> String:
-	## H2 Bounds: no pass closed by N5 (the tally's passes_closed); an
-	## assert of 7.3 that fires is a script error, which the run's log
-	## shows.
+static func h1(set_name: String, rows: Array) -> String:
+	## H1 Books: no run of the stage whose books moved (books_bad, the
+	## PLAIN walk's too) and no failed conservation identity (books), in
+	## any scene; the rows that could not be checked are not counted as
+	## checked, and the line says how many and why.
+	var r := _h1(rows)
+	return _covered("H1", set_name, [set_name], rows, r[0], r[1])
+
+
+static func _h2(rows: Array) -> Array:
+	## H2's reading, [ok, detail].
 	var bad := []
+	var read_log := false
+	var errors := 0
 	for row: Dictionary in rows:
 		if int(row.get("passes_closed", 0)) != 0:
 			bad.append(row)
-	return line("H2", set_name, bad.is_empty(), "scenes with a pass closed: %s" % _names(bad))
+		if row.has("script_errors"):
+			read_log = true
+			errors = maxi(errors, int(row["script_errors"]))
+	var asserts := "the asserts of 7.3 are read by --gates from the set's log"
+	if read_log:
+		asserts = "script errors in the set's log: %d" % errors
+	return [bad.is_empty() and errors == 0, "passes closed by N5 in: %s; %s" % [_names(bad), asserts]]
 
 
-static func h3(set_name: String, rows: Array) -> String:
-	## H3 Fixed point: every scene at rest passes the fixed-point check.
+static func h2(set_name: String, rows: Array) -> String:
+	## H2 Bounds, its two halves: no pass closed by N5 (the tally's
+	## passes_closed, from the rows); no assert of 7.3 fired, read as the
+	## SCRIPT ERROR lines of the set's log when --gates reads the rows back
+	## (the rows' script_errors; any such line fails). Run in the probe,
+	## the line says that half is read by --gates.
+	var r := _h2(rows)
+	return _covered("H2", set_name, [set_name], rows, r[0], r[1])
+
+
+static func _h3(rows: Array) -> Array:
+	## H3's reading, [ok, detail].
 	var bad := []
 	var checked := 0
 	for row: Dictionary in rows:
@@ -165,13 +259,17 @@ static func h3(set_name: String, rows: Array) -> String:
 			checked += 1
 			if int(row.get("fixed", -1)) != 1:
 				bad.append(row)
-	return line("H3", set_name, bad.is_empty(), "%d at rest, fixed point broken in: %s" % [checked, _names(bad)])
+	return [bad.is_empty(), "%d at rest, fixed point broken in: %s" % [checked, _names(bad)]]
 
 
-static func h4(set_name: String, rows: Array) -> String:
-	## H4 Over: at rest no cell over a cell and a particle; in the pours at
-	## every tick's end as well; in the trap at its end no gas escaped and
-	## the gas conserved (ruling R196).
+static func h3(set_name: String, rows: Array) -> String:
+	## H3 Fixed point: every scene at rest passes the fixed-point check.
+	var r := _h3(rows)
+	return _covered("H3", set_name, [set_name], rows, r[0], r[1])
+
+
+static func _h4(set_name: String, rows: Array) -> Array:
+	## H4's reading, [ok, detail].
 	var bad := []
 	var checked := 0
 	for row: Dictionary in rows:
@@ -181,15 +279,27 @@ static func h4(set_name: String, rows: Array) -> String:
 			wrong = measure(row, "over") != 0
 		if set_name == "pours" and int(row.get("over_ticks", 0)) != 0:
 			wrong = true
-		if row.has("gas_start") and (int(row.get("escaped", 0)) != 0 or int(row["gas_end"]) != int(row["gas_start"])):
+		if row.has("gas_start") and (int(row.get("escaped", 0)) != 0 or int(row["gas_end"]) != int(row["gas_start"]) or not at_rest(row)):
 			wrong = true
 		if wrong:
 			bad.append(row)
-	return line("H4", set_name, bad.is_empty(), "%d at rest, over in: %s" % [checked, _names(bad)])
+	var what := "over in"
+	if set_name == "trap":
+		what = "over, gas escaped or lost, or not at rest in"
+	return [bad.is_empty(), "%d at rest, %s: %s" % [checked, what, _names(bad)]]
 
 
-static func h5(set_name: String, rows: Array) -> String:
-	## H5 Holes: at rest no hole and no short cell.
+static func h4(set_name: String, rows: Array) -> String:
+	## H4 Over: at rest no cell over a cell and a particle; in the pours at
+	## every tick's end as well; in the trap at rest, and at its end no gas
+	## escaped and the gas conserved (ruling R196; a trap not at rest
+	## cannot show the clause and fails: R199).
+	var r := _h4(set_name, rows)
+	return _covered("H4", set_name, [set_name], rows, r[0], r[1])
+
+
+static func _h5(rows: Array) -> Array:
+	## H5's reading, [ok, detail].
 	var bad := []
 	var checked := 0
 	for row: Dictionary in rows:
@@ -197,7 +307,13 @@ static func h5(set_name: String, rows: Array) -> String:
 			checked += 1
 			if measure(row, "holes") != 0 or measure(row, "short") != 0:
 				bad.append(row)
-	return line("H5", set_name, bad.is_empty(), "%d at rest, a hole or a short cell in: %s" % [checked, _names(bad)])
+	return [bad.is_empty(), "%d at rest, a hole or a short cell in: %s" % [checked, _names(bad)]]
+
+
+static func h5(set_name: String, rows: Array) -> String:
+	## H5 Holes: at rest no hole and no short cell.
+	var r := _h5(rows)
+	return _covered("H5", set_name, [set_name], rows, r[0], r[1])
 
 
 static func h6(rows: Array) -> String:
@@ -207,7 +323,7 @@ static func h6(rows: Array) -> String:
 	for row: Dictionary in rows:
 		if int(row.get("hash", 0)) != int(row.get("hash_reversed", 1)):
 			bad.append(row)
-	return line("H6", "order", bad.is_empty() and not rows.is_empty(), "%d scenes, the hashes differ in: %s" % [rows.size(), _names(bad)])
+	return _covered("H6", "order", ["order"], rows, bad.is_empty() and not rows.is_empty(), "%d scenes, the hashes differ in: %s" % [rows.size(), _names(bad)])
 
 
 static func h7(rows: Array) -> String:
@@ -217,7 +333,8 @@ static func h7(rows: Array) -> String:
 	for row: Dictionary in rows:
 		if int(row.get("capped", 1)) != 0:
 			bad.append(row)
-	return line("H7", "eruption", bad.is_empty() and not rows.is_empty(), "%d rows, a particle at the cap in: %s" % [rows.size(), _names(bad)])
+	return _covered("H7", "eruption", ["eruption"], rows, bad.is_empty() and not rows.is_empty(), "%d rows, a particle at the cap in: %s" % [rows.size(),
+		_names(bad)])
 
 
 static func h8(rows: Array) -> String:
@@ -234,7 +351,7 @@ static func h8(rows: Array) -> String:
 		if not clauses.is_empty():
 			bad.append(row)
 	var ok := bad.is_empty() and found == H8_SCENES.size()
-	return line("H8", "game", ok, "%d of %d scenes run, a clause unmet in: %s" % [found, H8_SCENES.size(), _names(bad)])
+	return _covered("H8", "game", ["game"], rows, ok, "%d of %d scenes run, a clause unmet in: %s" % [found, H8_SCENES.size(), _names(bad)])
 
 
 static func k1(set_name: String, rows: Array) -> String:
@@ -262,7 +379,7 @@ static func k1(set_name: String, rows: Array) -> String:
 			ok = resting >= K1_OUTSIDE_AT_REST
 		_:
 			ok = not rows.is_empty() and within == rows.size()
-	return line("K1", set_name, ok, "at rest %d of %d, within %d ticks of the stop %d; not within: %s" % [resting, rows.size(), limit, within, _names(late)])
+	return _covered("K1", set_name, [set_name], rows, ok, "at rest %d of %d, within %d ticks of the stop %d; not within: %s" % [resting, rows.size(), limit, within, _names(late)])
 
 
 static func k2(set_name: String, rows: Array) -> String:
@@ -280,7 +397,7 @@ static func k2(set_name: String, rows: Array) -> String:
 		worst = maxi(worst, spread)
 		if not at_rest(row) or spread > maxi(measure(row, "pool_columns") - 1, 0) * K2_STEP_Q:
 			bad.append(row)
-	return line("K2", set_name, bad.is_empty() and read > 0, "%d scenes, the largest spread %d q; over the bound or awake: %s" % [read, worst, _names(bad)])
+	return _covered("K2", set_name, [set_name], rows, bad.is_empty() and read > 0, "%d scenes, the largest spread %d q; over the bound or awake: %s" % [read, worst, _names(bad)])
 
 
 static func k3(rows: Array) -> String:
@@ -303,7 +420,7 @@ static func k3(rows: Array) -> String:
 			bad.append(row)
 		if at_rest(row) and spread <= SIXTY_FOURTH_Q:
 			within += 1
-	return line("K3", "family+outside", under >= K3_UNDER_SIXTEENTH, "under a sixteenth %d of %d (floor %d of %d), within a 64th %d; not: %s" % [
+	return _covered("K3", "family+outside", ["family", "outside"], rows, under >= K3_UNDER_SIXTEENTH, "under a sixteenth %d of %d (floor %d of %d), within a 64th %d; not: %s" % [
 		under, read, K3_UNDER_SIXTEENTH, K3_SCENES, within, _names(bad)])
 
 
@@ -323,7 +440,7 @@ static func k4(set_name: String, rows: Array) -> String:
 		else:
 			bad.append(row)
 	var floor_count := K4_OUTSIDE_SORTED if outside else K4_FAMILY_SORTED
-	return line("K4", set_name, sorted >= floor_count, "sorted %d of %d (floor %d), the worst column %d q; unsorted: %s" % [
+	return _covered("K4", set_name, [set_name], rows, sorted >= floor_count, "sorted %d of %d (floor %d), the worst column %d q; unsorted: %s" % [
 		sorted, rows.size(), floor_count, worst, _names(bad)])
 
 
@@ -335,7 +452,7 @@ static func k5(rows: Array) -> String:
 		var pit: Array = row.get("pit", [ONE + 1, 1])
 		if not at_rest(row) or int(pit[0]) > ONE or int(pit[1]) != 0:
 			bad.append(row)
-	return line("K5", "pours", bad.is_empty() and not rows.is_empty(), "not met in: %s" % _names(bad))
+	return _covered("K5", "pours", ["pours"], rows, bad.is_empty() and not rows.is_empty(), "not met in: %s" % _names(bad))
 
 
 static func k6(rows: Array) -> String:
@@ -363,7 +480,7 @@ static func k6(rows: Array) -> String:
 			ok = false
 		rests.append(waited)
 		flats.append(flat)
-	return line("K6", "heap", ok, "ticks to asleep %s and to flat within a particle %s, mercury to oil" % [str(rests), str(flats)])
+	return _covered("K6", "heap", ["heap"], rows, ok, "ticks to asleep %s and to flat within a particle %s, mercury to oil" % [str(rests), str(flats)])
 
 
 static func k7(rows: Array) -> String:
@@ -377,35 +494,47 @@ static func k7(rows: Array) -> String:
 		elif str(row.get("scene", "")) == "motion:wash":
 			speed = int(row.get("landing_speed", 0))
 	var ok := credit >= K7_BUBBLE_TICK and speed > K7_LANDING_SPEED
-	return line("K7", "motion", ok, "the bubble credited at tick %d (no earlier than %d), the first landing speed %d (above %d)" % [
+	return _covered("K7", "motion", ["motion"], rows, ok, "the bubble credited at tick %d (no earlier than %d), the first landing speed %d (above %d)" % [
 		credit, K7_BUBBLE_TICK, speed, K7_LANDING_SPEED])
 
 
 static func _hard(row: Dictionary) -> bool:
-	## H1 to H5 on one row.
-	var gates := [h1("", [row]), h2("", [row]), h3("", [row]), h4("", [row]), h5("", [row])]
-	for text: String in gates:
-		if not text.contains(": PASS"):
+	## H1 to H5 on one row, without the coverage (K8's reading of a pour).
+	var set_name := str(row.get("set", ""))
+	for r: Array in [_h1([row]), _h2([row]), _h3([row]), _h4(set_name, [row]), _h5([row])]:
+		if not r[0]:
 			return false
 	return true
 
 
+static func _from_stop(row: Dictionary, key: String) -> String:
+	## The row's tick `key` against its stop, "+k" or "-k", or "never"
+	## for no such tick (the sentinel -1 kept apart from an early tick).
+	var tick := int(row.get(key, -1))
+	if tick < 0:
+		return "never"
+	var k := tick - int(row.get("stop", 0))
+	return ("+%d" % k) if k >= 0 else str(k)
+
+
 static func k8(rows: Array) -> String:
 	## K8 The two-liquid pours: each sorted from at most K8_SORTED_TICKS
-	## after the stop, asleep within K8_ASLEEP_TICKS, nothing unsorted at
-	## the end, and H1 to H5.
+	## after the stop (a tick before the stop is met: R199; never sorted,
+	## the sentinel -1, is not), asleep within K8_ASLEEP_TICKS, nothing
+	## unsorted at the end, and H1 to H5.
 	var bad := []
 	var read := PackedStringArray()
 	for row: Dictionary in rows:
-		var sorted := after_stop(row, "sorted_from")
+		var sorted_tick := int(row.get("sorted_from", -1))
+		var stop := int(row.get("stop", 0))
 		var waited := after_stop(row, "rest")
-		read.append("%s sorted +%d asleep +%d unsorted %d q in %d" % [row.get("scene", "?"), sorted, waited, measure(row, "unsorted_q"),
-			measure(row, "unsorted_columns")])
-		var ok := sorted >= 0 and sorted <= K8_SORTED_TICKS and waited >= 0 and waited <= K8_ASLEEP_TICKS
+		read.append("%s sorted %s asleep %s unsorted %d q in %d" % [row.get("scene", "?"), _from_stop(row, "sorted_from"), _from_stop(row, "rest"),
+			measure(row, "unsorted_q"), measure(row, "unsorted_columns")])
+		var ok := sorted_tick >= 0 and sorted_tick <= stop + K8_SORTED_TICKS and waited >= 0 and waited <= K8_ASLEEP_TICKS
 		ok = ok and measure(row, "unsorted_q") == 0 and measure(row, "unsorted_columns") == 0 and _hard(row)
 		if not ok:
 			bad.append(row)
-	return line("K8", "pours2", bad.is_empty() and not rows.is_empty(), "%s; not met: %s" % ["; ".join(read), _names(bad)])
+	return _covered("K8", "pours2", ["pours2"], rows, bad.is_empty() and not rows.is_empty(), "%s; not met: %s" % ["; ".join(read), _names(bad)])
 
 
 static func k9_within(met: int, derived: int) -> bool:
@@ -418,9 +547,11 @@ static func k9(rows: Array) -> String:
 	## K9 The sink scenes: each tracer arrives whole (the row's "whole":
 	## one particle of the amount it was placed with, or the cell of
 	## mercury's 1_048_576 q all in the floor row) within the window of its
-	## derived count; scene 1's first move within the window of 13; oil
-	## rising first moves within the window of 61 and has risen at least
-	## K9_OIL_ROWS rows.
+	## derived count; scene 1's first move within the window of 13. Oil
+	## rising in water does not arrive in the 200 ticks (spec 10.3): its
+	## tracer still one particle of its placed amount (whole), its first
+	## move within the window of 61, at least K9_OIL_ROWS rows risen, and
+	## no arrival asked (R199 (1)).
 	var bad := []
 	var read := PackedStringArray()
 	for row: Dictionary in rows:
@@ -431,14 +562,14 @@ static func k9(rows: Array) -> String:
 			ok = ok and k9_within(first, int(K9_FIRST_MOVE[scene]))
 		if scene == K9_OIL:
 			ok = ok and int(row.get("risen", 0)) >= K9_OIL_ROWS
-			read.append("%s first move %d risen %d" % [scene, first, int(row.get("risen", 0))])
+			read.append("%s first move %d risen %d whole %s" % [scene, first, int(row.get("risen", 0)), str(bool(row.get("whole", false)))])
 		else:
 			var met := int(row.get("arrived", -1))
 			ok = ok and K9_DERIVED.has(scene) and k9_within(met, int(K9_DERIVED.get(scene, 0)))
 			read.append("%s %d of %d" % [scene, met, int(K9_DERIVED.get(scene, 0))])
 		if not ok:
 			bad.append(row)
-	return line("K9", "sink", bad.is_empty() and not rows.is_empty(), "%s; not met: %s" % ["; ".join(read), _names(bad)])
+	return _covered("K9", "sink", ["sink"], rows, bad.is_empty() and not rows.is_empty(), "%s; not met: %s" % ["; ".join(read), _names(bad)])
 
 
 static func gates_of(set_name: String, rows: Array) -> PackedStringArray:

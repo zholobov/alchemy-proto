@@ -256,3 +256,13 @@ T 252 live 1224 moving 1056 nonzero 1057 top 586468 skipped 0 | fill_most 589434
 T 253 live 1236 moving 1081 nonzero 1083 top 596296 skipped 0 | fill_most 5733029 over 14 holes 131 short 110 spread 10249972 unsorted 1290556 | pit 5733029
 T 254 live 1248 moving 1092 nonzero 1092 top 593020 skipped 0 | fill_most 5733029 over 18 holes 118 short 114 spread 10331192 unsorted 1451872 | pit 5733029
 T 255 live 1262 moving 1109 nonzero 1109 top 593020 skipped 0 | fill_most 5733029 over 22 holes 126 short 110 spread 11057132 unsorted 1290556 | pit 5733029
+T 256 live 1274 moving 1107 nonzero 1107 top 593020 skipped 0 | fill_most 5733029 over 18 holes 138 short 110 spread 10491950 unsorted 1129235 | pit 5733029
+T 257 live 1286 moving 1098 nonzero 1098 top 593020 skipped 0 | fill_most 5733029 over 18 holes 131 short 118 spread 9605252 unsorted 1129235 | pit 5733029
+T 258 live 1297 moving 1138 nonzero 1138 top 589744 skipped 0 | fill_most 5733029 over 23 holes 145 short 111 spread 9685915 unsorted 1693852 | pit 5733029
+T 259 live 1308 moving 1140 nonzero 1140 top 586468 skipped 0 | fill_most 5894349 over 21 holes 129 short 107 spread 10815156 unsorted 1613196 | pit 5894349
+T 260 live 1321 moving 1149 nonzero 1149 top 589744 skipped 0 | fill_most 5733029 over 24 holes 132 short 116 spread 11285577 unsorted 2016496 | pit 5733029
+T 261 live 1333 moving 1166 nonzero 1166 top 593020 skipped 0 | fill_most 5733029 over 18 holes 118 short 108 spread 10317657 unsorted 2339135 | pit 5733029
+T 262 live 1345 moving 1150 nonzero 1150 top 589744 skipped 0 | fill_most 5813689 over 19 holes 139 short 112 spread 9753045 unsorted 1774517 | pit 5813689
+T 263 live 1357 moving 1174 nonzero 1174 top 586468 skipped 0 | fill_most 5894348 over 15 holes 132 short 112 spread 9591726 unsorted 1290557 | pit 5894348
+T 264 live 1368 moving 1191 nonzero 1191 top 593020 skipped 0 | fill_most 5894348 over 17 holes 109 short 110 spread 9672386 unsorted 1693851 | pit 5894348
+T 265 live 1380 moving 1199 nonzero 1199 top 589744 skipped 0 | fill_most 5894348 over 20 holes 140 short 120 spread 10317659 unsorted 1532531 | pit 5894348

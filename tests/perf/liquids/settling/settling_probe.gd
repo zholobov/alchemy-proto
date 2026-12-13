@@ -14,7 +14,11 @@ extends SceneTree
 ##     [--scene=<name>] [--ticks=<n>] < /dev/null > logs/<run>/<set>.log
 ##   ... -- --gates=<dir>   the gates over every ROW line of the logs in
 ##     <dir> (a path under the project), K3 among them when the family's
-##     and the outside's logs are both there.
+##     and the outside's logs are both there; each row carries the count
+##     of lines of its log that begin with Godot's script error mark (H2's
+##     assert half: an assert of 7.3 that fires is a script error).
+## A gate passes only over its sets seen whole (SettlingGates, ruling
+## R199): a --scene run's gate lines read FAIL, "incomplete".
 ## A set or a scene that is not SettlingScenes' is refused with one line
 ## and exit status 2. --ticks cuts every scene to that many ticks (a
 ## trace's or a smoke run's; a run of record leaves it off). A set that
@@ -53,6 +57,14 @@ extends SceneTree
 ## 14 the twin's substep does not run the stage and has no tally or walk
 ## flags to be handed (ruling R192), so they read 0 for every set but the
 ## sliver; the one place they are handed is _hand_off.
+##
+## The books (H1): FORM_TICK reads the tick's ledger identity at every
+## tick (tick_booked); FORM_TWIN each substance's live amount plus what
+## escaped less what the spigot made, against the start, at every tick's
+## end (from the tracer's placement in the sink); FORM_STATE the stage's
+## own books (amount, energy and solute by substance) before and after
+## every run, books_bad, both walks; FORM_ROW is not checked and its row
+## says why (books_checked false, books_why).
 ##
 ## The boundary wakes after the first sleep: the ticks after the first
 ## tick asleep past the stop that ran a substep after a tick asleep
@@ -135,10 +147,15 @@ func _gates_of_logs(dir_path: String) -> int:
 		if not file_name.ends_with(".log"):
 			continue
 		var text := FileAccess.get_file_as_string(path.path_join(file_name))
+		var errors := 0
+		for text_line in text.split("\n"):
+			if text_line.begins_with("SCRIPT ERROR"):
+				errors += 1
 		for text_line in text.split("\n"):
 			if text_line.begins_with("ROW "):
 				var row: Variant = str_to_var(text_line.substr(4))
 				if row is Dictionary:
+					row["script_errors"] = errors
 					rows.append(row)
 	print("=== settling probe: the gates over %d rows of %s ===" % [rows.size(), path])
 	for text in SettlingGates.gates_of_run(rows):
@@ -314,6 +331,17 @@ func _gas_amount(s: LiquidState) -> int:
 	return n
 
 
+func _amounts(s: LiquidState) -> PackedInt64Array:
+	## Each substance's amount over the live particles, by id.
+	var out := PackedInt64Array()
+	out.resize(s.sub_cap)
+	for i in range(s.live):
+		var a := s.particle(i, LiquidConstants.W_AMOUNT)
+		if a != 0:
+			out[s.particle(i, LiquidConstants.W_SUBSTANCE)] += a
+	return out
+
+
 func _rest_twin(solver: LiquidTwinSolver) -> int:
 	## The well's pool run to its first substep whose verdict is asleep (at
 	## most SINK_REST_CAP substeps); that substep's count, -1 at the cap.
@@ -354,6 +382,19 @@ func _run_twin(scene: String, ticks: int) -> Dictionary:
 		if scene != "sink:1":
 			rested = _rest_twin(solver)
 		tracer = SettlingScenes.tracer(solver, scene)
+	# The books (R199): each substance's live amount plus what escaped less
+	# what the spigot made, against the start, at every tick's end. The
+	# start is taken here, after the tracer is made (the tracer turns a
+	# particle of the pool into another substance, an input); the sums the
+	# rest phase left are cleared first (no stage reads them).
+	s.clear_escaped()
+	var books_start := _amounts(s)
+	var escaped_by := PackedInt64Array()
+	escaped_by.resize(s.sub_cap)
+	var poured_by := PackedInt64Array()
+	poured_by.resize(s.sub_cap)
+	var books := 0
+	var books_first := ""
 	var gas_start := _gas_amount(s)
 	var escaped := 0
 	var asleep: Array[bool] = [false]
@@ -387,8 +428,13 @@ func _run_twin(scene: String, ticks: int) -> Dictionary:
 		if sink:
 			solver.skip_enabled = n >= SettlingScenes.SINK_DETAIL
 		solver.run_substeps(n % SUBSTEPS, 1)
-		for e in s.escaped_amount:
-			escaped += e
+		var sums := s.escaped_amount
+		for j in range(sums.size()):
+			if sums[j] != 0:
+				escaped += sums[j]
+				escaped_by[j % s.sub_cap] += sums[j]
+		if s.spigot_amount != 0:
+			poured_by[int(s.spigot["substance"])] += s.spigot_amount
 		s.clear_escaped()
 		var k := n + 1
 		if sink:
@@ -414,6 +460,14 @@ func _run_twin(scene: String, ticks: int) -> Dictionary:
 		tick_run = solver.substeps_run()
 		tick_skipped = solver.substeps_skipped()
 		ran_ticks = tick
+		var now := _amounts(s)
+		for sub_id in range(s.sub_cap):
+			if now[sub_id] + escaped_by[sub_id] - poured_by[sub_id] != books_start[sub_id]:
+				if books_first.is_empty():
+					books_first = "tick %d substance %d: live %d + escaped %d - poured %d against %d at the start" % [tick, sub_id, now[sub_id],
+						escaped_by[sub_id], poured_by[sub_id], books_start[sub_id]]
+				books += 1
+				break
 		var m := SettlingMeasure.measure_state(s)
 		unsorted.append(m["unsorted_q"])
 		flat.append(m["spread_q"] <= m["top_largest_q"])
@@ -436,7 +490,10 @@ func _run_twin(scene: String, ticks: int) -> Dictionary:
 	var rest := SettlingMeasure.rest_tick(asleep)
 	row.merge({"form": SettlingScenes.FORM_TWIN, "stop": 0, "ticks_run": ran_ticks, "rest": rest, "sorted_from": SettlingMeasure.sorted_from(unsorted),
 		"flat_from": _from(flat), "m": SettlingMeasure.measure_state(s), "hash": solver.state_hash(),
-		"fixed": (1 if SettlingMeasure.fixed_point_of(solver) else 0) if rest >= 0 else -1, "books": 0, "wakes": wakes, "first_sleep": first_sleep})
+		"fixed": (1 if SettlingMeasure.fixed_point_of(solver) else 0) if rest >= 0 else -1, "books": books, "books_checked": true,
+		"wakes": wakes, "first_sleep": first_sleep})
+	if not books_first.is_empty():
+		row["books_first"] = books_first
 	if scene == "trap":
 		var gas_end := _gas_amount(s)
 		row.merge({"escaped": escaped, "gas_start": gas_start, "gas_end": gas_end, "conserved": gas_end + escaped == gas_start,
@@ -452,7 +509,7 @@ func _run_twin(scene: String, ticks: int) -> Dictionary:
 		if scene == "sink:cell_of_mercury_in_water":
 			whole = by_row.size() == 1 and int(by_row.get(target, 0)) == placed
 		row.merge({"rested": rested, "start_row": start_row, "target_row": target, "placed": placed, "first_move": first_move, "arrived": all_at,
-			"whole": whole and all_at >= 0, "risen": absi(lead - start_row) if lead >= 0 else 0, "tracer_end": str(by_row), "tracer_count": end["count"],
+			"whole": whole, "risen": absi(lead - start_row) if lead >= 0 else 0, "tracer_end": str(by_row), "tracer_count": end["count"],
 			"crossings": crossings})
 	return row
 
@@ -472,7 +529,8 @@ func _run_sliver(scene: String, ticks: int) -> Dictionary:
 func _run_row(scene: String) -> Dictionary:
 	## A FORM_ROW scene: the eruption's row (H7).
 	var r := SettlingScenes.eruption_row(scene)
-	var row := {"form": SettlingScenes.FORM_ROW, "stop": 0, "rest": -1, "fixed": -1, "books": 0}
+	var row := {"form": SettlingScenes.FORM_ROW, "stop": 0, "rest": -1, "fixed": -1, "books": 0, "books_checked": false,
+		"books_why": "EruptionScene.row makes, edits and runs its state inside and returns it only after its substep: no amount before to set against"}
 	for key in ["slept", "rest_substeps", "kept_q", "air_q", "type", "fill", "dominant", "rho", "inv_rho", "fastest", "capped", "alive"]:
 		row[key] = r[key]
 	return row
@@ -489,12 +547,13 @@ func _line(row: Dictionary) -> String:
 			m["over"], m["holes"], m["short"], m["spread_q"], m["pool_columns"], m["top_reached"], m["top_row"], m["top_largest_q"], m["beads_q"],
 			m["unsorted_q"], m["unsorted_columns"], m["live"], m["dead"], m["least_q"], m["largest_q"], m["under_min"], m["above_max"],
 			m["moving"], m["nonzero"], m["gas"]]
-	var tail := " | hash %d | fixed point %d | books %d | waiting %d, valuations most %d, passes closed %d, changes refused %d, stage books %d | wakes after the first sleep %d | %d ms" % [
-		int(row.get("hash", 0)), int(row.get("fixed", -1)), int(row.get("books", 0)), int(row.get("waits", 0)), int(row.get("valuations_most", 0)),
+	var tail := " | hash %d | fixed point %d | books %s | waiting %d, valuations most %d, passes closed %d, changes refused %d, stage books %d | wakes after the first sleep %d | %d ms" % [
+		int(row.get("hash", 0)), int(row.get("fixed", -1)), str(int(row.get("books", 0))) if bool(row.get("books_checked", true)) else "not checked",
+		int(row.get("waits", 0)), int(row.get("valuations_most", 0)),
 		int(row.get("passes_closed", 0)), int(row.get("no_receiver", 0)), int(row.get("books_bad", 0)), int(row.get("wakes", 0)), int(row.get("ms", 0))]
 	var extra := PackedStringArray()
 	for key in ["twin_hash", "ticks_run", "over_ticks", "pit", "flat_from", "second_start", "clauses", "credit_tick", "landing_speed", "escaped", "gas_start",
-			"gas_end", "conserved", "gas_particles", "rested", "first_move", "arrived", "whole", "risen", "tracer_end", "hash_reversed", "capped", "fastest", "walk", "equal", "books_first"]:
+			"gas_end", "conserved", "gas_particles", "rested", "first_move", "arrived", "whole", "risen", "tracer_end", "hash_reversed", "capped", "fastest", "walk", "equal", "books_first", "books_why"]:
 		if row.has(key):
 			extra.append("%s %s" % [key, str(row[key])])
 	return head + body + tail + ((" | " + " | ".join(extra)) if not extra.is_empty() else "")

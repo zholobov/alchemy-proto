@@ -1,16 +1,16 @@
 Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
 
 === settling probe: set flips, 1 scenes ===
-SCENE fill:7/16 | stop 10 | at rest 40 | sorted from 0 | over 0 holes 0 short 0 | spread 38234 q over 7 columns (7 reached), top row 9, top largest 114690 q | beads 0 q | unsorted 0 q in 0 columns | live 76 dead 0 least 38229 largest 114690 under 0 above 0 | moving 0 nonzero 0 gas 0 | hash 9002760341579523689 | fixed point 1 | books 0 | waiting 0, valuations most 0, passes closed 0, changes refused 0, stage books 0 | wakes after the first sleep 0 | 3405 ms | twin_hash -5334810741534843342 | ticks_run 61 | over_ticks 2 | pit [0, 0] | flat_from 36
-ROW { "books": 0, "books_bad": 0, "first_sleep": 40, "fixed": 1, "flags": 0, "flat_from": 36, "form": 0, "hash": 9002760341579523689, "m": { "above_max": 0, "beads_q": 0, "dead": 0, "fill_most": 1032193, "gas": 0, "holes": 0, "largest_q": 114690, "least_q": 38229, "live": 76, "moving": 0, "nonzero": 0, "over": 0, "pool_columns": 7, "short": 0, "spread_q": 38234, "top_largest_q": 114690, "top_reached": 7, "top_row": 9, "top_speed": 0, "under_min": 0, "unsorted_columns": 0, "unsorted_q": 0 }, "ms": 3405, "no_receiver": 0, "over_ticks": 2, "pairs_capped": 0, "passes_closed": 0, "pit": [0, 0], "rest": 40, "scene": "fill:7/16", "set": "flips", "sorted_from": 0, "stop": 10, "ticks_run": 61, "twin_hash": -5334810741534843342, "valuations_most": 0, "waits": 0, "wakes": 0 }
+SCENE fill:7/16 | stop 10 | at rest 40 | sorted from 0 | over 0 holes 0 short 0 | spread 38234 q over 7 columns (7 reached), top row 9, top largest 114690 q | beads 0 q | unsorted 0 q in 0 columns | live 76 dead 0 least 38229 largest 114690 under 0 above 0 | moving 0 nonzero 0 gas 0 | hash 9002760341579523689 | fixed point 1 | books 0 | waiting 0, valuations most 0, passes closed 0, changes refused 0, stage books 0 | wakes after the first sleep 0 | 3070 ms | twin_hash -5334810741534843342 | ticks_run 61 | over_ticks 2 | pit [0, 0] | flat_from 36
+ROW { "books": 0, "books_bad": 0, "first_sleep": 40, "fixed": 1, "flags": 0, "flat_from": 36, "form": 0, "hash": 9002760341579523689, "m": { "above_max": 0, "beads_q": 0, "dead": 0, "fill_most": 1032193, "gas": 0, "holes": 0, "largest_q": 114690, "least_q": 38229, "live": 76, "moving": 0, "nonzero": 0, "over": 0, "pool_columns": 7, "short": 0, "spread_q": 38234, "top_largest_q": 114690, "top_reached": 7, "top_row": 9, "top_speed": 0, "under_min": 0, "unsorted_columns": 0, "unsorted_q": 0 }, "ms": 3070, "no_receiver": 0, "over_ticks": 2, "pairs_capped": 0, "passes_closed": 0, "pit": [0, 0], "rest": 40, "scene": "fill:7/16", "set": "flips", "sorted_from": 0, "stop": 10, "ticks_run": 61, "twin_hash": -5334810741534843342, "valuations_most": 0, "waits": 0, "wakes": 0 }
 TABLE flips
 | scene | stop | at rest | +ticks | sorted from | over | holes | short | spread q | n | beads q | unsorted q (columns) | live | nonzero | fixed | books | wakes | s |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | fill:7/16 | 10 | 40 | 30 | 0 | 0 | 0 | 0 | 38234 | 7 | 0 | 0 (0) | 76 | 0 | 1 | 0 | 0 | 3 |
-GATE H1 flips: PASS (scenes with a failed identity or books moved: none)
-GATE H2 flips: PASS (scenes with a pass closed: none)
-GATE H3 flips: PASS (1 at rest, fixed point broken in: none)
-GATE H4 flips: PASS (1 at rest, over in: none)
-GATE H5 flips: PASS (1 at rest, a hole or a short cell in: none)
+GATE H1 flips: FAIL (incomplete: 3 of 4 scenes missing: gen:2:6:8:2, gen:2:6:11:2, gen:2:6:11:4; the rows given read PASS; scenes with a failed identity or books moved: none)
+GATE H2 flips: FAIL (incomplete: 3 of 4 scenes missing: gen:2:6:8:2, gen:2:6:11:2, gen:2:6:11:4; the rows given read PASS; passes closed by N5 in: none; the asserts of 7.3 are read by --gates from the set's log)
+GATE H3 flips: FAIL (incomplete: 3 of 4 scenes missing: gen:2:6:8:2, gen:2:6:11:2, gen:2:6:11:4; the rows given read PASS; 1 at rest, fixed point broken in: none)
+GATE H4 flips: FAIL (incomplete: 3 of 4 scenes missing: gen:2:6:8:2, gen:2:6:11:2, gen:2:6:11:4; the rows given read PASS; 1 at rest, over in: none)
+GATE H5 flips: FAIL (incomplete: 3 of 4 scenes missing: gen:2:6:8:2, gen:2:6:11:2, gen:2:6:11:4; the rows given read PASS; 1 at rest, a hole or a short cell in: none)
 === set flips: 1 scenes in 3 s ===
 Loaded 19 substances
