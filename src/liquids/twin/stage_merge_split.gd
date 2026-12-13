@@ -108,6 +108,64 @@ extends RefCounted
 ## substep has mapped to itself, so LiquidTwinSolver.apply wakes the
 ## solver and marks the readback on it as it does on a remove or a spawn
 ## (ruling R29 of the plan's ledger, amending 6.4's list; exact P5).
+##
+## The size rule (settling design 2026-11-23, 6.11, the author's law
+## under the controller's call C4; the settling plan's Task 10 and its
+## decision 5): run_sized is the same walk with the rule, a second entry
+## that stands beside run until the plan's Task 14 folds the two, and
+## that no substep calls yet. Shares make sizes drift: the settle stage
+## leaves slivers behind and grows particles past the size paint lays.
+## Per cell, in the walk's order:
+##   - The mend, whatever the cell's count: while the cell holds a
+##     sliver that has a partner, the lowest-index such sliver joins its
+##     lowest-index partner, into the lower index of the two, by the
+##     merge's law of joining (_join). A sliver is a live particle under
+##     SIZE_MIN_Q, a 64th of a cell; a partner is another live particle
+##     of its key in the cell, before it or after it in the list, whose
+##     amount with the sliver's is at most SIZE_MAX_Q, a quarter of a
+##     cell. A sliver alone of its key in its cell stays (a film over a
+##     full row is the pool's top layer and no fault), and so does one
+##     whose every partner would pass the size.
+##   - The merge in force, unchanged: above MERGE_ABOVE, pairs within
+##     the spawn amount.
+##   - The split pass, each particle of the list once in list order: a
+##     particle splits by the split's law in force (_halve) when its
+##     amount is above SIZE_MAX_Q, whatever the cell's count, or above
+##     SPAWN_AMOUNT_Q while the cell, counted with the splits this pass
+##     made, holds fewer than SPLIT_BELOW (the clause in force); only
+##     while the pool has a free slot (R108), and at most SPLIT_BELOW -
+##     1 a cell a boundary by the two clauses together, so that the
+##     pool's reserve (liquids 6.7, R123) and the device's cover stand
+##     as they are. What is left divides at a later boundary.
+## A cell may mend, merge and split at one boundary. A mended particle
+## is at most SIZE_MAX_Q, so the size clause leaves it, though the clause
+## in force may halve it in a cell under SPLIT_BELOW; a half is at
+## least 65_536 and no sliver, so the mend and the division cannot feed
+## each other. The rule moves nothing between cells: a join is within a
+## cell's list and a half stays in its particle's cell (R91), so the
+## mirror law of liquids 7.4 stands. Neither a mend nor a division
+## changes a cell's fill or its class sums; each changes amounts, motion
+## words, and run_sized returns it with the merge's and the split's
+## (R29). What the mend's search costs: it starts over after every
+## join, as the merge's does, and weighs each sliver it meets against
+## the list up to that sliver's first partner; a sliver that has no
+## partner is weighed against the whole list at every search.
+##
+## The sink credit (settling design 6.9; word W_SINK_CREDIT), under
+## either walk. A join takes it among its means: the credit of the
+## particle that remains is the amount-weighted mean of the two by
+## orientation, as its velocity is, so a sliver joined to a particle in
+## mid-passage leaves that particle's progress about where it was. Its
+## two products, a credit by an amount, are under 2^36 in magnitude
+## (settling design 7.3, N9: LiqSettleSink.merge_product_fits, asserted
+## where they are formed), and the two credits are asserted in their
+## range where they are read (LiqSettleSink.credit_fits), as the stage
+## asserts a credit it reads. A split's half is a copy of its particle's
+## words, the credit among them, as it copies the carries: both halves
+## are the same matter at the same place in its passage. With every
+## credit 0, as every state holds them until the settle stage is wired
+## in (the plan's Task 14), the mean stores the 0 that is there and no
+## word of the walk in force changes.
 
 const SLOTS_ABOVE := LiquidConstants.MERGE_ABOVE
 const SPLIT_BELOW := LiquidConstants.SPLIT_BELOW
@@ -118,7 +176,7 @@ const SPLIT_AXIS_SALT := 0x5157
 const KEY_WORDS: Array[int] = [LiquidConstants.W_SUBSTANCE, LiquidConstants.W_KIND,
 	LiquidConstants.W_SOLUTE_A, LiquidConstants.W_SOLUTE_B]
 const MEAN_WORDS: Array[int] = [LiquidConstants.W_POS_X, LiquidConstants.W_POS_Y,
-	LiquidConstants.W_VEL_X, LiquidConstants.W_VEL_Y]
+	LiquidConstants.W_VEL_X, LiquidConstants.W_VEL_Y, LiquidConstants.W_SINK_CREDIT]
 const SUM_WORDS: Array[int] = [LiquidConstants.W_AMOUNT, LiquidConstants.W_ENERGY,
 	LiquidConstants.W_SOLUTE_AMT_A, LiquidConstants.W_SOLUTE_AMT_B]
 
@@ -139,6 +197,71 @@ static func run(s: LiquidState, tick: int, run_seed: int) -> bool:
 		elif count > 0 and count < SPLIT_BELOW:
 			reshaped = _split(s, cell, first, last, count, tick, run_seed) or reshaped
 	return reshaped
+
+
+static func run_sized(s: LiquidState, tick: int, run_seed: int) -> bool:
+	## The walk with the size rule (settling design 6.11): per cell the
+	## mend, the merge in force, then the split pass with the size
+	## clause; returns whether any cell mended, merged or split.
+	var reshaped := false
+	for cell in range(s.cell_count):
+		var first := s.cell_start[cell]
+		var last := s.cell_start[cell + 1]
+		reshaped = _mend(s, first, last) or reshaped
+		var count := _live(s, first, last)
+		if count > SLOTS_ABOVE:
+			reshaped = _merge(s, first, last, count) or reshaped
+			count = _live(s, first, last)
+		if count > 0:
+			reshaped = _split_sized(s, cell, first, last, count, tick, run_seed) or reshaped
+	return reshaped
+
+
+static func _live(s: LiquidState, first: int, last: int) -> int:
+	## The live particles of the list (amount above 0).
+	var count := 0
+	for k in range(first, last):
+		if s.particle(s.cell_particles[k], LiquidConstants.W_AMOUNT) > 0:
+			count += 1
+	return count
+
+
+static func _mend(s: LiquidState, first: int, last: int) -> bool:
+	## The mend of the size rule: the sliver pair (_sliver_pair), joined,
+	## while one exists; returns whether any sliver joined.
+	var mended := false
+	while true:
+		var pair := _sliver_pair(s, first, last)
+		if pair.is_empty():
+			break
+		_join(s, pair[0], pair[1])
+		mended = true
+	return mended
+
+
+static func _sliver_pair(s: LiquidState, first: int, last: int) -> PackedInt32Array:
+	## The pair the mend takes, [i, j] with i < j, the lower index first
+	## (it holds the joined particle): the lowest-index sliver of the
+	## list that has a partner, with its lowest-index partner; empty when
+	## no sliver has one. A sliver is a live particle under SIZE_MIN_Q; a
+	## partner is another live particle of the list, of a lower index or
+	## a higher, that shares its key and whose amount with the sliver's
+	## is within the size, a_i + a_j <= SIZE_MAX_Q. A sliver without a
+	## partner is passed over. The list is in ascending index order
+	## (LiqCellLists), so the first met is the lowest.
+	for ki in range(first, last):
+		var i := s.cell_particles[ki]
+		var a_i := s.particle(i, LiquidConstants.W_AMOUNT)
+		if a_i == 0 or a_i >= LiquidConstants.SIZE_MIN_Q:
+			continue
+		for kj in range(first, last):
+			var j := s.cell_particles[kj]
+			var a_j := s.particle(j, LiquidConstants.W_AMOUNT)
+			if kj == ki or a_j == 0:
+				continue
+			if a_i + a_j <= LiquidConstants.SIZE_MAX_Q and _same_key(s, i, j):
+				return PackedInt32Array([i, j]) if ki < kj else PackedInt32Array([j, i])
+	return PackedInt32Array()
 
 
 static func _merge(s: LiquidState, first: int, last: int, count: int) -> bool:
@@ -191,14 +314,21 @@ static func _same_key(s: LiquidState, i: int, j: int) -> bool:
 
 
 static func _join(s: LiquidState, i: int, j: int) -> void:
-	## Merges particle j into particle i: the sums, the weighted means,
-	## j dead.
+	## Merges particle j into particle i: the sums, the weighted means
+	## (the sink credit's among them, its two credits asserted in their
+	## range as read and its two products under 2^36: N9), j dead. j
+	## keeps its other words, its credit too, for compaction to drop.
 	var a_i := s.particle(i, LiquidConstants.W_AMOUNT)
 	var a_j := s.particle(j, LiquidConstants.W_AMOUNT)
 	var total := a_i + a_j
+	assert(LiqSettleSink.credit_fits(s.particle(i, LiquidConstants.W_SINK_CREDIT)) and LiqSettleSink.credit_fits(s.particle(j, LiquidConstants.W_SINK_CREDIT)),
+		"LiqMergeSplit: a sink credit read at a join is outside -POS_ONE to POS_ONE (N9)")
 	for word in MEAN_WORDS:
-		var mean := LiquidMath.div_oriented_i64(s.particle(i, word) * a_i + s.particle(j, word) * a_j, total)
-		s.set_particle(i, word, mean)
+		var of_i := s.particle(i, word) * a_i
+		var of_j := s.particle(j, word) * a_j
+		assert(word != LiquidConstants.W_SINK_CREDIT or (LiqSettleSink.merge_product_fits(of_i) and LiqSettleSink.merge_product_fits(of_j)),
+			"LiqMergeSplit: a sink credit times an amount is not under 2^36 at a join (N9)")
+		s.set_particle(i, word, LiquidMath.div_oriented_i64(of_i + of_j, total))
 	for word in SUM_WORDS:
 		s.set_particle(i, word, s.particle(i, word) + s.particle(j, word))
 		s.set_particle(j, word, 0)
@@ -208,31 +338,65 @@ static func _split(s: LiquidState, cell: int, first: int, last: int, count: int,
 	## Each particle of the list once: one above SPAWN_AMOUNT_Q splits
 	## while the count is under SPLIT_BELOW and the pool has a free slot
 	## (ruling R108); returns whether any split.
-	var axis := FixedMath.hash32(run_seed, tick, cell, SPLIT_AXIS_SALT) & 1
-	var pos_word := LiquidConstants.W_POS_X if axis == 0 else LiquidConstants.W_POS_Y
+	var pos_word := _axis_word(cell, tick, run_seed)
 	var split := false
 	for k in range(first, last):
 		if count >= SPLIT_BELOW or s.free_slots() == 0:
 			break
 		var i := s.cell_particles[k]
-		var amount := s.particle(i, LiquidConstants.W_AMOUNT)
-		if amount <= LiquidConstants.SPAWN_AMOUNT_Q:
+		if s.particle(i, LiquidConstants.W_AMOUNT) <= LiquidConstants.SPAWN_AMOUNT_Q:
 			continue
-		var words := PackedInt32Array()
-		words.resize(LiquidConstants.PARTICLE_WORDS)
-		for w in range(LiquidConstants.PARTICLE_WORDS):
-			words[w] = s.particle(i, w)
-		for word in SUM_WORDS:
-			var whole := s.particle(i, word)
-			var half := whole / 2
-			words[word] = half
-			s.set_particle(i, word, whole - half)
-		var forward := words[pos_word] + LiquidConstants.SPLIT_OFFSET_Q
-		if forward >> FixedMath.POS_SHIFT == words[pos_word] >> FixedMath.POS_SHIFT:
-			words[pos_word] = forward
-		else:
-			words[pos_word] -= LiquidConstants.SPLIT_OFFSET_Q
-		s.append_particle(words)
+		_halve(s, i, pos_word)
 		count += 1
 		split = true
 	return split
+
+
+static func _split_sized(s: LiquidState, cell: int, first: int, last: int, count: int, tick: int, run_seed: int) -> bool:
+	## The split pass of the size rule over a cell of `count` live
+	## particles, each particle of the list once: one above SIZE_MAX_Q
+	## splits, and one above SPAWN_AMOUNT_Q while the cell, with the
+	## splits made here, holds fewer than SPLIT_BELOW (the clause in
+	## force); while the pool has a free slot (R108) and until SPLIT_BELOW
+	## - 1 are made; returns whether any split.
+	var pos_word := _axis_word(cell, tick, run_seed)
+	var made := 0
+	for k in range(first, last):
+		if made >= SPLIT_BELOW - 1 or s.free_slots() == 0:
+			break
+		var i := s.cell_particles[k]
+		var amount := s.particle(i, LiquidConstants.W_AMOUNT)
+		if amount > LiquidConstants.SIZE_MAX_Q or (amount > LiquidConstants.SPAWN_AMOUNT_Q and count + made < SPLIT_BELOW):
+			_halve(s, i, pos_word)
+			made += 1
+	return made > 0
+
+
+static func _axis_word(cell: int, tick: int, run_seed: int) -> int:
+	## The position word a cell's splits of this tick offset: one draw a
+	## cell a tick (P2), 0 for x and 1 for y.
+	var axis := FixedMath.hash32(run_seed, tick, cell, SPLIT_AXIS_SALT) & 1
+	return LiquidConstants.W_POS_X if axis == 0 else LiquidConstants.W_POS_Y
+
+
+static func _halve(s: LiquidState, i: int, pos_word: int) -> void:
+	## The split's law on particle i: the new particle is a copy of its
+	## words, the carries and the sink credit among them, with half of
+	## each sum (floors; the odd quantum stays with i), offset by
+	## SPLIT_OFFSET_Q on pos_word, forward when that place is inside the
+	## particle's cell and backward otherwise (R91), appended at the end.
+	var words := PackedInt32Array()
+	words.resize(LiquidConstants.PARTICLE_WORDS)
+	for w in range(LiquidConstants.PARTICLE_WORDS):
+		words[w] = s.particle(i, w)
+	for word in SUM_WORDS:
+		var whole := s.particle(i, word)
+		var half := whole / 2
+		words[word] = half
+		s.set_particle(i, word, whole - half)
+	var forward := words[pos_word] + LiquidConstants.SPLIT_OFFSET_Q
+	if forward >> FixedMath.POS_SHIFT == words[pos_word] >> FixedMath.POS_SHIFT:
+		words[pos_word] = forward
+	else:
+		words[pos_word] -= LiquidConstants.SPLIT_OFFSET_Q
+	s.append_particle(words)

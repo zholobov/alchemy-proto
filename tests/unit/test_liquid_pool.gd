@@ -273,9 +273,10 @@ static func _test_pool_spawn_takes_while_a_slot_is_free() -> Dictionary:
 	return H.result("pool_spawn_takes_while_a_slot_is_free", ok, msg)
 
 
-static func _split_state(crowd: int, upper: int, lower: int) -> LiquidState:
-	## The split's fixture, a 4x4 state: `crowd` water particles of 70_000
-	## in cell 5 (above MERGE_ABOVE, and no two of them within the spawn
+static func split_state(crowd: int, upper: int, lower: int) -> LiquidState:
+	## The split's fixture (the size rule's suite walks it too,
+	## size_walk_in_force_within), a 4x4 state: `crowd` water particles of
+	## 70_000 in cell 5 (above MERGE_ABOVE, and no two of them within the spawn
 	## amount, 140_000 against 131_072, so nothing merges), then `upper`
 	## particles of 300_000 in cell 9 and `lower` in cell 10, each above the
 	## spawn amount in a cell under SPLIT_BELOW. The lists are built.
@@ -287,11 +288,33 @@ static func _split_state(crowd: int, upper: int, lower: int) -> LiquidState:
 	return s
 
 
+static func split_two_for_one_slot() -> LiquidState:
+	## Case (c) of pool_split_waits_for_a_free_slot: one slot free and two
+	## candidates in one cell: 252 of the crowd in cell 5, two of 300_000
+	## in cell 9 (indices 252 and 253) and one more of the crowd, 255
+	## laid. The lists are built.
+	var s := L.state(4, 4)
+	_lay(s, 5, 252, 70_000, 700)
+	_lay(s, 9, 2, 300_000, 3000)
+	_lay(s, 5, 1, 70_000, 700)
+	LiqCellLists.run(s)
+	return s
+
+
+static func free_last_of_crowd(s: LiquidState) -> void:
+	## Case (d) of pool_split_waits_for_a_free_slot, on split_state(254, 1,
+	## 1): the crowd's last particle, index 253, made dead and compacted
+	## away, and the lists built again: one slot is free.
+	s.set_particle(253, W_AMOUNT, 0)
+	LiqCompact.run(s)
+	LiqCellLists.run(s)
+
+
 static func _test_pool_split_waits_for_a_free_slot() -> Dictionary:
 	## The split at a full pool (ruling R108; design 5): a particle splits
 	## only while the pool has a free slot, cells in index order and a
 	## cell's particles in list order; a split that does not happen changes
-	## nothing and is tried again at a later boundary. _split_state: the
+	## nothing and is tried again at a later boundary. split_state: the
 	## crowd of 70_000 in cell 5 never merges and never splits (its cell is
 	## above MERGE_ABOVE), and each particle of 300_000 in cells 9 and 10
 	## would split into 150_000 and 150_000.
@@ -314,21 +337,15 @@ static func _test_pool_split_waits_for_a_free_slot() -> Dictionary:
 	## Break: split without asking the pool (live 258 in (a)), give the
 	## free slot to the higher cell or to the later particle, or count a
 	## split that did not happen as a change.
-	var full := _split_state(254, 1, 1)
+	var full := split_state(254, 1, 1)
 	var before := full.particles.duplicate()
 	var changed_full := LiqMergeSplit.run(full, 3, 42)
 	var same := full.particles == before
-	var one := _split_state(253, 1, 1)
+	var one := split_state(253, 1, 1)
 	var changed_one := LiqMergeSplit.run(one, 3, 42)
-	var two := L.state(4, 4)
-	_lay(two, 5, 252, 70_000, 700)
-	_lay(two, 9, 2, 300_000, 3000)
-	_lay(two, 5, 1, 70_000, 700)
-	LiqCellLists.run(two)
+	var two := split_two_for_one_slot()
 	var changed_two := LiqMergeSplit.run(two, 3, 42)
-	full.set_particle(253, W_AMOUNT, 0)
-	LiqCompact.run(full)
-	LiqCellLists.run(full)
+	free_last_of_crowd(full)
 	var changed_later := LiqMergeSplit.run(full, 3, 42)
 	var got: Array[int] = [1 if changed_full else 0, full.live, 1 if changed_one else 0, one.live, one.particle(253, W_AMOUNT),
 		one.particle(254, W_AMOUNT), one.particle(255, W_AMOUNT), one.cell_of_particle(255), 1 if changed_two else 0, two.live,
@@ -770,6 +787,42 @@ static func _test_pool_held_readback_reports_the_last_apply() -> Dictionary:
 	return H.result("pool_held_readback_reports_the_last_apply", ok, msg)
 
 
+static func laid_dead_slot() -> LiquidState:
+	## The scene of pool_dead_slot_is_in_use, the lists built: a 4x4
+	## state, the pool exactly full, with 20 waters of 2000 at energy 20
+	## in cell 5, 235 of 70_000 in cell 6 and one of 300_000 in cell 9. A
+	## builder, so that the size rule's suite walks the same state
+	## (size_walk_in_force_departs: cell 5's twenty are slivers beside
+	## partners, so the sized walk leaves another state).
+	var s := L.state(4, 4)
+	_lay(s, 5, 20, DROP, 20)
+	_lay(s, 6, 235, 70_000, 700)
+	_lay(s, 9, 1, 300_000, 3000)
+	LiqCellLists.run(s)
+	return s
+
+
+static func laid_once_each(n: int) -> LiquidState:
+	## A scene of pool_split_once_each, the lists built: a 4x4 state with
+	## n waters of 300_000 at energy 3000 in cell 5 (the size rule's
+	## suite walks it too, size_walk_in_force_departs: with three, the
+	## size clause splits all three where the walk in force splits one).
+	var s := L.state(4, 4)
+	_lay(s, 5, n, 300_000, 3000)
+	LiqCellLists.run(s)
+	return s
+
+
+static func laid_once_each_grid() -> LiquidState:
+	## pool_split_once_each's grid, the lists built: two waters of 300_000
+	## at energy 3000 in each of the sixteen cells of a 4x4 state.
+	var s := L.state(4, 4)
+	for cell in range(16):
+		_lay(s, cell, 2, 300_000, 3000)
+	LiqCellLists.run(s)
+	return s
+
+
 static func _test_pool_dead_slot_is_in_use() -> Dictionary:
 	## A dead slot is not a free slot (ruling R108; design 5; Task 21a's
 	## fix round 1, the review's I1): a slot a merge of the walk frees is
@@ -793,11 +846,7 @@ static func _test_pool_dead_slot_is_in_use() -> Dictionary:
 	## slot. Break: count the free slots from the particles that hold an
 	## amount (the first walk splits into a slot the merge freed and ends
 	## with 257 slots in use of 256).
-	var s := L.state(4, 4)
-	_lay(s, 5, 20, DROP, 20)
-	_lay(s, 6, 235, 70_000, 700)
-	_lay(s, 9, 1, 300_000, 3000)
-	LiqCellLists.run(s)
+	var s := laid_dead_slot()
 	var first := LiqMergeSplit.run(s, 3, 42)
 	var dead := 0
 	for i in range(s.live):
@@ -831,15 +880,10 @@ static func _test_pool_split_once_each() -> Dictionary:
 	## split.
 	var appended: Array[int] = []
 	for n: int in [1, 2, 3]:
-		var s := L.state(4, 4)
-		_lay(s, 5, n, 300_000, 3000)
-		LiqCellLists.run(s)
+		var s := laid_once_each(n)
 		LiqMergeSplit.run(s, 3, 42)
 		appended.append(s.live - n)
-	var all := L.state(4, 4)
-	for cell in range(16):
-		_lay(all, cell, 2, 300_000, 3000)
-	LiqCellLists.run(all)
+	var all := laid_once_each_grid()
 	LiqMergeSplit.run(all, 3, 42)
 	appended.append(all.live - 32)
 	var reserve := (LiquidConstants.SPLIT_BELOW - 1) * 16

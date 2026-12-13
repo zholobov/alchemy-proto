@@ -107,14 +107,19 @@ extends RefCounted
 ## LiquidState.set_particle asserts it where one is stored. A credit as
 ## accrued is under 2 * POS_ONE in magnitude (accrued_fits): a stored
 ## credit and one gain, at most POS_ONE + SINK_Q, and after paying at
-## least -SINK_Q.
+## least -SINK_Q. The credit's mean at the boundary is not the stage's
+## but its bound is N9's, so its predicate stands here with the others
+## (the plan's decision 4): each of the merged credit's two products, a
+## credit by an amount, is under 2^36 in magnitude (merge_product_fits,
+## asserted in LiqMergeSplit._join, where they are formed).
 
 const FRAC_ONE := FixedMath.FRAC_ONE
 const POS_ONE := FixedMath.POS_ONE
-## N9's bounds on the contrast's product and on the cap's, and on the
-## rate's product.
+## N9's bounds on the contrast's product and on the cap's, on the
+## rate's product, and on a merged credit's product.
 const TWO_34 := 1 << 34
 const TWO_32 := 1 << 32
+const TWO_36 := 1 << 36
 
 ## Whether a paced candidate waited in this pair (a probe's count,
 ## LiqSettleTally.waits; no law reads it).
@@ -184,6 +189,15 @@ static func accrued_fits(v: int) -> bool:
 	## The guard of a credit as accrued (N9): under 2 * POS_ONE in
 	## magnitude.
 	return v > -2 * POS_ONE and v < 2 * POS_ONE
+
+
+static func merge_product_fits(product: int) -> bool:
+	## The guard of a merged credit's product, a credit by an amount, at
+	## a merge or a mend of the boundary (N9; LiqMergeSplit._join): under
+	## 2^36 in magnitude. The design counts a credit of POS_ONE by an
+	## amount of a cell; a join's two amounts sum to at most SIZE_MAX_Q,
+	## so a product is at most POS_ONE * (SIZE_MAX_Q - 1), under 2^34.
+	return product > -TWO_36 and product < TWO_36
 
 
 static func holder_of(pair: LiqSettlePair, best: LiqSettleChoice) -> int:

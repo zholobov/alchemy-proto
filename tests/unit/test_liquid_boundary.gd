@@ -11,8 +11,12 @@ extends RefCounted
 ## cell entering as particles within a cell (R79) and the expansion
 ## bounded by a limit (R137), the energy partition past 63 bits (R65,
 ## R135), the merge and the split of design 5 with the merge's ceiling,
-## the spawn amount (R78), and the amount's range guard (R75), and the
-## solver's readback skip, save, load and hash (P6, P7). Every expected
+## the spawn amount (R78), and the amount's range guard (R75), the
+## solver's readback skip, save, load and hash (P6, P7), and the sink
+## credit, word 14, wherever the boundary touches a particle (settling
+## design 2026-11-23, 6.9 and 6.11, with 7.3's N9 for the merge's two
+## products: a mean at a merge and a mend, a copy at a split, 0 at a
+## spawn, untouched by an edit, hashed and saved). Every expected
 ## quantum is derived by hand in its test's comment (exact T1) except a
 ## spawn's position and a split's axis, which FixedMath.hash32 fixes (P2)
 ## and the test derives through the same hash, on grids of a few cells
@@ -47,7 +51,11 @@ const W_SOLUTE_B := LiquidConstants.W_SOLUTE_B
 const W_SOLUTE_AMT_B := LiquidConstants.W_SOLUTE_AMT_B
 const W_CARRY_X := LiquidConstants.W_CARRY_X
 const W_CARRY_Y := LiquidConstants.W_CARRY_Y
+const W_SINK_CREDIT := LiquidConstants.W_SINK_CREDIT
 const SUBSTEPS := LiquidConstants.SUBSTEPS_PER_TICK
+## The source of the merge and the split, for the test that reads the
+## lines asserting N9 (a failed assert cannot be caught).
+const MERGE_SPLIT_SOURCE := "res://src/liquids/twin/stage_merge_split.gd"
 
 
 static func run_tests() -> Array:
@@ -81,6 +89,12 @@ static func run_tests() -> Array:
 		_test_apply_merge_wakes_solver(),
 		_test_twin_save_load_hash(),
 		_test_twin_hash_covers_pressure(),
+		_test_credit_merge_and_mend_mean(),
+		_test_credit_split_copies(),
+		_test_credit_spawn_and_spigot_zero(),
+		_test_credit_edits_leave_it(),
+		_test_credit_hashed_and_saved(),
+		_test_credit_range_merge_products(),
 	]
 
 
@@ -1112,19 +1126,7 @@ static func _test_merge_above_merges_lowest_pair() -> Dictionary:
 	## would merge), floor the velocity mean (-8), or merge while the count
 	## is 16.
 	var half := SPAWN / 2
-	var s := L.state(5, 4)
-	L.add(s, POS_ONE + 100, POS_ONE + 200, 10, -7, H.WATER, LIQUID, half, 111)
-	L.add(s, POS_ONE + 301, POS_ONE + 400, -25, -8, H.WATER, LIQUID, half, 222)
-	for _k in range(15):
-		_add_at(s, 1, 1, H.WATER, LIQUID, half, 1)
-	_add_at(s, 2, 1, H.SAND, SEDIMENT, half, 1)
-	for _k in range(16):
-		_add_at(s, 2, 1, H.WATER, LIQUID, half, 1)
-	var iron := _add_at(s, 3, 1, H.WATER, LIQUID, half, 1)
-	s.set_particle(iron, W_SOLUTE_A, H.IRON)
-	s.set_particle(iron, W_SOLUTE_AMT_A, 10)
-	for _k in range(16):
-		_add_at(s, 3, 1, H.WATER, LIQUID, half, 1)
+	var s := laid_merge_above()
 	LiqCellLists.run(s)
 	LiqMergeSplit.run(s, 0, 1)
 	var got: Array[int] = [s.particle(0, W_AMOUNT), s.particle(0, W_POS_X), s.particle(0, W_POS_Y),
@@ -1145,6 +1147,29 @@ static func _test_merge_above_merges_lowest_pair() -> Dictionary:
 	var msg := "expected [index 0's amount, position, velocity, energy; index 1's amount and energy; A's live count; the amounts of 17, 18, 19 and B's count; 34's amount and solute, 35's and 36's amounts and C's count; live] = %s and a second run changing nothing; got %s, unchanged %s, live %d" % [
 		str(expected), str(got), str(s.particles == kept), s.live]
 	return H.result("merge_above_merges_lowest_pair", ok, msg)
+
+
+static func laid_merge_above() -> LiquidState:
+	## The scene of merge_above_merges_lowest_pair as laid, the lists not
+	## yet built: a 5x4 state whose cells 6, 7 and 8 hold seventeen
+	## particles of SPAWN_AMOUNT_Q / 2 each, as that test's comment places
+	## them. A builder, so that the size rule's suite walks the same state
+	## (size_walk_in_force_within).
+	var half := SPAWN / 2
+	var s := L.state(5, 4)
+	L.add(s, POS_ONE + 100, POS_ONE + 200, 10, -7, H.WATER, LIQUID, half, 111)
+	L.add(s, POS_ONE + 301, POS_ONE + 400, -25, -8, H.WATER, LIQUID, half, 222)
+	for _k in range(15):
+		_add_at(s, 1, 1, H.WATER, LIQUID, half, 1)
+	_add_at(s, 2, 1, H.SAND, SEDIMENT, half, 1)
+	for _k in range(16):
+		_add_at(s, 2, 1, H.WATER, LIQUID, half, 1)
+	var iron := _add_at(s, 3, 1, H.WATER, LIQUID, half, 1)
+	s.set_particle(iron, W_SOLUTE_A, H.IRON)
+	s.set_particle(iron, W_SOLUTE_AMT_A, 10)
+	for _k in range(16):
+		_add_at(s, 3, 1, H.WATER, LIQUID, half, 1)
+	return s
 
 
 static func _live_in(s: LiquidState, cell: int) -> int:
@@ -1200,28 +1225,7 @@ static func _test_merge_mends_up_to_spawn_amount() -> Dictionary:
 	## 17 takes 18, 34 takes 35, 51 takes 53), test the sum strictly (18
 	## passes over 20 and takes 21; 34 passes over 36), or end the search
 	## at the first index without a partner (A and B merge nothing).
-	var s := L.state(6, 4)
-	_add_at(s, 1, 1, H.WATER, LIQUID, 125_000, 100)
-	_add_at(s, 1, 1, H.WATER, LIQUID, 125_000, 200)
-	L.add(s, POS_ONE + 1000, POS_ONE + 3000, 9, -3, H.WATER, LIQUID, 15_000, 5)
-	L.add(s, POS_ONE + 4000, POS_ONE + 6000, 0, 6, H.WATER, LIQUID, 7500, 7)
-	for _k in range(13):
-		_add_at(s, 1, 1, H.WATER, LIQUID, 7500, 1)
-	_add_at(s, 2, 1, H.WATER, LIQUID, 125_000, 300)
-	_add_at(s, 2, 1, H.WATER, LIQUID, 62_500, 50)
-	_add_at(s, 2, 1, H.WATER, LIQUID, 75_000, 60)
-	_add_at(s, 2, 1, H.WATER, LIQUID, 68_572, 70)
-	for _k in range(13):
-		_add_at(s, 2, 1, H.WATER, LIQUID, 7500, 1)
-	_add_at(s, 3, 1, H.WATER, LIQUID, SPAWN / 2, 1)
-	_add_at(s, 3, 1, H.WATER, LIQUID, SPAWN / 2 + 1, 2)
-	_add_at(s, 3, 1, H.WATER, LIQUID, SPAWN / 2, 3)
-	for _k in range(14):
-		_add_at(s, 3, 1, H.WATER, LIQUID, 7500, 1)
-	_add_at(s, 4, 1, H.WATER, LIQUID, 62_500, 1)
-	_add_at(s, 4, 1, H.WATER, LIQUID, 62_500, 1)
-	for _k in range(16):
-		_add_at(s, 4, 1, H.WATER, LIQUID, 7500, 1)
+	var s := laid_merge_mends()
 	var untouched: Array[int] = [0, 1, 17, 19, 35]
 	var before: Array[PackedInt32Array] = []
 	for i in untouched:
@@ -1259,6 +1263,99 @@ static func _test_merge_mends_up_to_spawn_amount() -> Dictionary:
 	return H.result("merge_mends_up_to_spawn_amount", ok, msg)
 
 
+static func laid_merge_mends() -> LiquidState:
+	## The scene of merge_mends_up_to_spawn_amount as laid, the lists not
+	## yet built: a 6x4 state whose cells 7, 8, 9 and 10 hold 17, 17, 17
+	## and 18 waters, as that test's comment places them. A builder, so
+	## that the size rule's suite walks the same state
+	## (size_walk_in_force_departs: the cells hold slivers of 7500 and of
+	## 15_000 beside partners, so the sized walk leaves another state).
+	var s := L.state(6, 4)
+	_add_at(s, 1, 1, H.WATER, LIQUID, 125_000, 100)
+	_add_at(s, 1, 1, H.WATER, LIQUID, 125_000, 200)
+	L.add(s, POS_ONE + 1000, POS_ONE + 3000, 9, -3, H.WATER, LIQUID, 15_000, 5)
+	L.add(s, POS_ONE + 4000, POS_ONE + 6000, 0, 6, H.WATER, LIQUID, 7500, 7)
+	for _k in range(13):
+		_add_at(s, 1, 1, H.WATER, LIQUID, 7500, 1)
+	_add_at(s, 2, 1, H.WATER, LIQUID, 125_000, 300)
+	_add_at(s, 2, 1, H.WATER, LIQUID, 62_500, 50)
+	_add_at(s, 2, 1, H.WATER, LIQUID, 75_000, 60)
+	_add_at(s, 2, 1, H.WATER, LIQUID, 68_572, 70)
+	for _k in range(13):
+		_add_at(s, 2, 1, H.WATER, LIQUID, 7500, 1)
+	_add_at(s, 3, 1, H.WATER, LIQUID, SPAWN / 2, 1)
+	_add_at(s, 3, 1, H.WATER, LIQUID, SPAWN / 2 + 1, 2)
+	_add_at(s, 3, 1, H.WATER, LIQUID, SPAWN / 2, 3)
+	for _k in range(14):
+		_add_at(s, 3, 1, H.WATER, LIQUID, 7500, 1)
+	_add_at(s, 4, 1, H.WATER, LIQUID, 62_500, 1)
+	_add_at(s, 4, 1, H.WATER, LIQUID, 62_500, 1)
+	for _k in range(16):
+		_add_at(s, 4, 1, H.WATER, LIQUID, 7500, 1)
+	return s
+
+
+static func laid_crowd(amounts: Array[int], first_energy: int) -> LiquidState:
+	## A 5x4 state whose cell (1, 1) = 6 holds one water at rest at the
+	## cell's centre an amount, in the order given, particle k at the
+	## energy first_energy + k; the lists not yet built. The crowds of
+	## merge_no_pair_within_spawn_amount_changes_nothing and of
+	## merge_cell_of_a_cell_ends_with_sixteen are this, each under its
+	## name below, so that the size rule's suite walks the same states
+	## (size_walk_in_force_within).
+	var s := L.state(5, 4)
+	for k in range(amounts.size()):
+		_add_at(s, 1, 1, H.WATER, LIQUID, amounts[k], first_energy + k)
+	return s
+
+
+static func _one_then(first: int, amount: int, count: int) -> Array[int]:
+	## `count` amounts: `first`, then `amount` count - 1 times.
+	var a: Array[int] = [first]
+	for _k in range(count - 1):
+		a.append(amount)
+	return a
+
+
+static func laid_no_pair() -> LiquidState:
+	## Seventeen waters of 65_537: no two within the spawn amount.
+	return laid_crowd(_one_then(SPAWN / 2 + 1, SPAWN / 2 + 1, 17), 0)
+
+
+static func laid_no_pair_control() -> LiquidState:
+	## Seventeen waters of 65_536: any two sum to the spawn amount.
+	return laid_crowd(_one_then(SPAWN / 2, SPAWN / 2, 17), 0)
+
+
+static func laid_three_keys() -> LiquidState:
+	## Exactly a cell in seventeen particles of three keys: fifteen waters
+	## with no pair (65_536 and fourteen of 65_537), a sand grain of
+	## 32_761 at energy 15 and a mercury of 32_761 at energy 16.
+	var s := laid_crowd(_one_then(SPAWN / 2, SPAWN / 2 + 1, 15), 0)
+	_add_at(s, 1, 1, H.SAND, SEDIMENT, 32_761, 15)
+	_add_at(s, 1, 1, H.MERCURY, LIQUID, 32_761, 16)
+	return s
+
+
+static func laid_cell_in_32() -> LiquidState:
+	## Exactly a cell in 32 waters of 32_768 at the energies 100 to 131.
+	return laid_crowd(_one_then(FRAC_ONE / 32, FRAC_ONE / 32, 32), 100)
+
+
+static func laid_cell_in_17() -> LiquidState:
+	## Exactly a cell in seventeen waters, sixteen of 61_680 and the last
+	## of 61_696.
+	var amounts := _one_then(61_680, 61_680, 16)
+	amounts.append(61_696)
+	return laid_crowd(amounts, 0)
+
+
+static func laid_over_a_cell() -> LiquidState:
+	## The least matter that keeps seventeen: 65_536 and sixteen of
+	## 65_537, 65_552 quanta above a cell.
+	return laid_crowd(_one_then(SPAWN / 2, SPAWN / 2 + 1, 17), 0)
+
+
 static func _test_merge_no_pair_within_spawn_amount_changes_nothing() -> Dictionary:
 	## Rulings R75 and R78: a cell with no pair whose sum is within the
 	## spawn amount stays as it is, as a cell with no shared key does. On a
@@ -1281,23 +1378,15 @@ static func _test_merge_no_pair_within_spawn_amount_changes_nothing() -> Diction
 	## changes. Break: merge whatever the sum, or hold it to a cell (the
 	## first state returns true and its index 0 holds 131_074), or merge
 	## across keys (the third state's index 0 takes the grain, 98_297).
-	var s := L.state(5, 4)
-	for k in range(17):
-		_add_at(s, 1, 1, H.WATER, LIQUID, SPAWN / 2 + 1, k)
+	var s := laid_no_pair()
 	var before := s.particles.duplicate()
 	LiqCellLists.run(s)
 	s.changed[s.flag] = 0
 	var merged := LiqMergeSplit.run(s, 0, 1)
-	var control := L.state(5, 4)
-	for k in range(17):
-		_add_at(control, 1, 1, H.WATER, LIQUID, SPAWN / 2, k)
+	var control := laid_no_pair_control()
 	LiqCellLists.run(control)
 	var control_merged := LiqMergeSplit.run(control, 0, 1)
-	var mixed := L.state(5, 4)
-	for k in range(15):
-		_add_at(mixed, 1, 1, H.WATER, LIQUID, SPAWN / 2 if k == 0 else SPAWN / 2 + 1, k)
-	_add_at(mixed, 1, 1, H.SAND, SEDIMENT, 32_761, 15)
-	_add_at(mixed, 1, 1, H.MERCURY, LIQUID, 32_761, 16)
+	var mixed := laid_three_keys()
 	var mixed_before := mixed.particles.duplicate()
 	LiqCellLists.run(mixed)
 	var mixed_merged := LiqMergeSplit.run(mixed, 0, 1)
@@ -1348,9 +1437,7 @@ static func _test_merge_cell_of_a_cell_ends_with_sixteen() -> Dictionary:
 	## a partner (the first cell keeps 29).
 	var cx := POS_ONE + HALF
 	var cy := POS_ONE + HALF
-	var s := L.state(5, 4)
-	for k in range(32):
-		_add_at(s, 1, 1, H.WATER, LIQUID, FRAC_ONE / 32, 100 + k)
+	var s := laid_cell_in_32()
 	LiqCellLists.run(s)
 	var merged := LiqMergeSplit.run(s, 0, 1)
 	var amounts: Array[int] = []
@@ -1375,14 +1462,10 @@ static func _test_merge_cell_of_a_cell_ends_with_sixteen() -> Dictionary:
 		total += amounts[k]
 	var derived := (energies.slice(0, 21) == [406, 0, 0, 0, 422, 0, 0, 0, 438, 0, 0, 0, 454, 0, 0, 0, 470, 0, 0, 0, 241]
 		and total == FRAC_ONE)
-	var whole := L.state(5, 4)
-	for k in range(17):
-		_add_at(whole, 1, 1, H.WATER, LIQUID, 61_696 if k == 16 else 61_680, k)
+	var whole := laid_cell_in_17()
 	LiqCellLists.run(whole)
 	var whole_merged := LiqMergeSplit.run(whole, 0, 1)
-	var over := L.state(5, 4)
-	for k in range(17):
-		_add_at(over, 1, 1, H.WATER, LIQUID, SPAWN / 2 if k == 0 else SPAWN / 2 + 1, k)
+	var over := laid_over_a_cell()
 	var over_before := over.particles.duplicate()
 	LiqCellLists.run(over)
 	var over_merged := LiqMergeSplit.run(over, 0, 1)
@@ -1410,8 +1493,9 @@ static func _amount_in(s: LiquidState, cell: int) -> int:
 	return sum
 
 
-static func _half_across_border(in_a: int) -> LiquidState:
-	## The scene of merge_count_a_neighbours_half_stays_in_its_cell:
+static func half_across_border(in_a: int) -> LiquidState:
+	## The scene of merge_count_a_neighbours_half_stays_in_its_cell (the
+	## size rule's suite walks it too, size_walk_in_force_within):
 	## a 6x4 state holding index 0, one water of 262_144 at energy 100 in
 	## cell B = (1, 1) = 7, 4096 quanta from its border with cell A = (2,
 	## 1) = 8 (x = 2 * POS_ONE - 4096, y the cell's middle), and indices 1
@@ -1432,7 +1516,7 @@ static func _test_merge_count_a_neighbours_half_stays_in_its_cell() -> Dictionar
 	## boundary with at most 16 particles. A split's half is placed 8192
 	## forward on the drawn axis when that place is inside its particle's
 	## cell and 8192 back when it is not, so no half arrives from the
-	## cell to the left or above. The scene of _half_across_border with 17
+	## cell to the left or above. The scene of half_across_border with 17
 	## in A, run seed 1 at tick 2, where the split's draw for cell 7 is the
 	## x axis (FixedMath.hash32(1, 2, 7, 0x5157) = 2_200_360_450, even). B
 	## is walked first: one live particle, under SPLIT_BELOW, of 262_144,
@@ -1455,7 +1539,7 @@ static func _test_merge_count_a_neighbours_half_stays_in_its_cell() -> Dictionar
 	## 16 and 480_000, B with two, 18 live. Break: place every half
 	## forward (the half lands in A, which ends the first stage with 17
 	## particles and 641_072 quanta, and with 17 in the control).
-	var s := _half_across_border(17)
+	var s := half_across_border(17)
 	var axis := FixedMath.hash32(1, 2, 7, 0x5157) & 1
 	var reshaped := LiqMergeSplit.run(s, 2, 1)
 	var first: Array[int] = [axis, s.particle(0, W_AMOUNT), s.particle(0, W_ENERGY), s.particle(1, W_AMOUNT), s.particle(1, W_ENERGY),
@@ -1466,7 +1550,7 @@ static func _test_merge_count_a_neighbours_half_stays_in_its_cell() -> Dictionar
 	var reshaped_next := LiqMergeSplit.run(s, 3, 1)
 	var second: Array[int] = [s.live, s.particle(0, W_AMOUNT), s.particle(1, W_AMOUNT), s.particle(1, W_ENERGY), s.particle(2, W_AMOUNT),
 		s.particle(17, W_AMOUNT) if s.live == 18 else -1, _live_in(s, 7), _live_in(s, 8), _amount_in(s, 7), _amount_in(s, 8)]
-	var control := _half_across_border(16)
+	var control := half_across_border(16)
 	var reshaped_control := LiqMergeSplit.run(control, 2, 1)
 	var third: Array[int] = [control.live, control.particle(0, W_AMOUNT), control.particle(1, W_AMOUNT),
 		control.particle(17, W_AMOUNT) if control.live == 18 else -1,
@@ -1579,16 +1663,7 @@ static func _test_split_below_halves() -> Dictionary:
 	## hold four after the first run), give the new particle the odd
 	## quantum (150_000 and 150_001), skip the energy's split, offset both
 	## axes, or let the offset leave the particle's cell.
-	var s := L.state(5, 4)
-	var first := L.add(s, POS_ONE + 1000, POS_ONE + 2000, 3, 4, H.WATER, LIQUID, 300_001, 1001)
-	s.set_particle(first, W_SOLUTE_A, H.IRON)
-	s.set_particle(first, W_SOLUTE_AMT_A, 11)
-	for k in range(3):
-		_add_at(s, 2, 1, H.WATER, LIQUID, SPAWN + 1, 20 + k)
-	for _k in range(4):
-		_add_at(s, 3, 1, H.WATER, LIQUID, SPAWN + 1, 0)
-	_add_at(s, 1, 2, H.WATER, LIQUID, SPAWN, 0)
-	L.add(s, 4 * POS_ONE + 65_000, POS_ONE + 65_000, 0, 0, H.WATER, LIQUID, 2 * SPAWN + 2, 0)
+	var s := laid_split_below()
 	LiqCellLists.run(s)
 	s.changed[s.flag] = 0
 	LiqMergeSplit.run(s, 2, 1)
@@ -1633,6 +1708,40 @@ static func _test_split_below_halves() -> Dictionary:
 	return H.result("split_below_halves", ok, msg)
 
 
+static func laid_split_below() -> LiquidState:
+	## The scene of split_below_halves as laid, the lists not yet built: a
+	## 5x4 state with ten waters in five cells, as that test's comment
+	## places them. A builder, so that the size rule's suite walks the
+	## same state (size_walk_in_force_within).
+	var s := L.state(5, 4)
+	var first := L.add(s, POS_ONE + 1000, POS_ONE + 2000, 3, 4, H.WATER, LIQUID, 300_001, 1001)
+	s.set_particle(first, W_SOLUTE_A, H.IRON)
+	s.set_particle(first, W_SOLUTE_AMT_A, 11)
+	for k in range(3):
+		_add_at(s, 2, 1, H.WATER, LIQUID, SPAWN + 1, 20 + k)
+	for _k in range(4):
+		_add_at(s, 3, 1, H.WATER, LIQUID, SPAWN + 1, 0)
+	_add_at(s, 1, 2, H.WATER, LIQUID, SPAWN, 0)
+	L.add(s, 4 * POS_ONE + 65_000, POS_ONE + 65_000, 0, 0, H.WATER, LIQUID, 2 * SPAWN + 2, 0)
+	return s
+
+
+static func laid_split_edges() -> LiquidState:
+	## The scene of split_half_stays_in_its_cell as laid, the lists not
+	## yet built: a 6x4 state with the cells 8 and 15 obstacles and five
+	## waters of 262_144 at energy 100, each alone in its cell, at the
+	## places that test's comment gives. A builder, so that the size
+	## rule's suite walks the same state (size_walk_in_force_within).
+	var s := L.state(6, 4)
+	s.obstacle[8] = 1
+	s.obstacle[15] = 1
+	var places: Array = [[POS_ONE + 60_000, POS_ONE + 30_000], [3 * POS_ONE + 30_000, POS_ONE + 60_000],
+		[4 * POS_ONE + 30_000, POS_ONE + 1000], [POS_ONE + 57_343, 2 * POS_ONE + 30_000], [4 * POS_ONE + 57_344, 2 * POS_ONE + 30_000]]
+	for place: Array in places:
+		L.add(s, int(place[0]), int(place[1]), 0, 0, H.WATER, LIQUID, 2 * SPAWN, 100)
+	return s
+
+
 static func _test_split_half_stays_in_its_cell() -> Dictionary:
 	## Ruling R91 (2026-11-11, plan Task 16b; design 5): a split's half is
 	## placed SPLIT_OFFSET_Q = 8192 forward on the drawn axis when that
@@ -1664,13 +1773,7 @@ static func _test_split_half_stays_in_its_cell() -> Dictionary:
 	## two obstacle cells hold no particle and the buffer holds 10. Fails
 	## before the ruling's change. Break: place every half forward (the
 	## halves of cells 7, 9 and 16 stand in the cells 8, 15 and 17).
-	var s := L.state(6, 4)
-	s.obstacle[8] = 1
-	s.obstacle[15] = 1
-	var places: Array = [[POS_ONE + 60_000, POS_ONE + 30_000], [3 * POS_ONE + 30_000, POS_ONE + 60_000],
-		[4 * POS_ONE + 30_000, POS_ONE + 1000], [POS_ONE + 57_343, 2 * POS_ONE + 30_000], [4 * POS_ONE + 57_344, 2 * POS_ONE + 30_000]]
-	for place: Array in places:
-		L.add(s, int(place[0]), int(place[1]), 0, 0, H.WATER, LIQUID, 2 * SPAWN, 100)
+	var s := laid_split_edges()
 	LiqCellLists.run(s)
 	LiqMergeSplit.run(s, 2, 1)
 	var cells: Array[int] = [7, 9, 10, 13, 16]
@@ -2019,3 +2122,398 @@ static func _test_apply_merge_wakes_solver() -> Dictionary:
 	var msg := "expected [run, skipped, readbacks, the slot count after the first tick; run, skipped, readbacks, the slot count and amount, live after the merging apply and the second tick; the skip-off twin's counts and live] = %s with equal hashes; got %s, equal %s" % [
 		str(expected), str(got), str(same)]
 	return H.result("apply_merge_wakes_solver", ok, msg)
+
+
+static func _credits(s: LiquidState) -> Array[int]:
+	## Every particle's sink credit, word 14, in index order.
+	var a: Array[int] = []
+	for i in range(s.live):
+		a.append(s.particle(i, W_SINK_CREDIT))
+	return a
+
+
+static func _laid_credit_means() -> LiquidState:
+	## The scene of credit_merge_and_mend_mean, the lists built: a 6x4
+	## state with three cells of seventeen waters and two of two, the
+	## credits as that test's comment gives them.
+	var s := L.state(6, 4)
+	var pairs: Array = [[60_000, 0], [-60_000, 0], [60_000, -30_000]]
+	for k in range(3):
+		var pair: Array = pairs[k]
+		var of_large: int = pair[0]
+		var of_small: int = pair[1]
+		var large := _add_at(s, 1 + k, 1, H.WATER, LIQUID, 100_000, 0)
+		var small := _add_at(s, 1 + k, 1, H.WATER, LIQUID, 31_072, 0)
+		s.set_particle(large, W_SINK_CREDIT, of_large)
+		s.set_particle(small, W_SINK_CREDIT, of_small)
+		for _n in range(15):
+			_add_at(s, 1 + k, 1, H.WATER, LIQUID, SPAWN / 2 + 1, 0)
+	var passing := _add_at(s, 4, 1, H.WATER, LIQUID, 114_681, 0)
+	var sliver := _add_at(s, 4, 1, H.WATER, LIQUID, 16_383, 0)
+	s.set_particle(passing, W_SINK_CREDIT, -20_001)
+	s.set_particle(sliver, W_SINK_CREDIT, POS_ONE)
+	_add_at(s, 1, 2, H.WATER, LIQUID, 16_383, 0)
+	var below := _add_at(s, 1, 2, H.WATER, LIQUID, 114_681, 0)
+	s.set_particle(below, W_SINK_CREDIT, 40_000)
+	LiqCellLists.run(s)
+	return s
+
+
+static func _credit_means_pins(s: LiquidState) -> Array[int]:
+	## [amount, credit] of the particles 0, 17, 34, 51 and 53 of
+	## _laid_credit_means, ten ints.
+	var pins: Array[int] = []
+	for i: int in [0, 17, 34, 51, 53]:
+		pins.append_array([s.particle(i, W_AMOUNT), s.particle(i, W_SINK_CREDIT)])
+	return pins
+
+
+static func _test_credit_merge_and_mend_mean() -> Dictionary:
+	## The sink credit at a merge and at a mend (settling design 6.9, "the
+	## credit, wherever a particle is touched", and 6.11): the credit of
+	## the particle that remains is the amount-weighted mean of the two,
+	## (c_i * a_i + c_j * a_j) / (a_i + a_j), by orientation, as its
+	## velocity is. A mean leaves a particle's progress in its passage
+	## about where it was when a sliver joins it; "the lower index keeps
+	## its own" would hand it the sliver's. A 6x4 state, one walk at tick
+	## 0 with run seed 1, by the walk in force and by the sized walk on
+	## the same laid state.
+	## Three cells of seventeen waters, where the merge in force joins
+	## its lowest pair, the indices of 100_000 and 31_072 (131_072
+	## together; the fifteen others are 65_537 and pair with nothing
+	## before them), under both walks, no particle being a sliver:
+	##   A = 7, credits 60_000 and 0: 60_000 * 100_000 / 131_072 =
+	##     6_000_000_000 / 131_072 = 45_776 (131_072 * 45_776 =
+	##     5_999_951_872, 48_128 short).
+	##   B = 8, credits -60_000 and 0: -45_776 by orientation (a floor
+	##     gives -45_777).
+	##   C = 9, credits 60_000 and -30_000: (6_000_000_000 - 30_000 *
+	##     31_072) / 131_072 = 5_067_840_000 / 131_072 = 38_664 (131_072 *
+	##     38_664 = 5_067_767_808, 72_192 short).
+	## Two cells of two waters, which the walk in force leaves and the
+	## sized walk mends, a sliver of 16_383 with a particle of 114_681,
+	## seven of it, so the mean is (7 * c + c') / 8:
+	##   D = 10, index 51 of 114_681 at -20_001 and the sliver, 52, at
+	##     65_536, the range's top: (7 * -20_001 + 65_536) / 8 = -74_471
+	##     / 8 = -9308 by orientation (-9308.875; a floor gives -9309),
+	##     into index 51.
+	##   E = 13, the sliver, index 53, at 0 and index 54 of 114_681 at
+	##     40_000, a particle in mid-passage: 7 * 40_000 / 8 = 35_000,
+	##     into index 53, the lower index, the sliver's.
+	## The pins [amount, credit] of 0, 17, 34, 51 and 53: the walk in
+	## force [131_072, 45_776; 131_072, -45_776; 131_072, 38_664;
+	## 114_681, -20_001; 16_383, 0], the sized walk the same three and
+	## [131_064, -9308; 131_064, 35_000]. After the compaction that
+	## follows the sized walk the credits that are not 0 read [45_776,
+	## -45_776, 38_664, -9308, 35_000] in index order: a dead particle's
+	## word is dropped with it (35's -30_000, 52's 65_536, 54's 40_000).
+	## Break: leave the credit out of the means (0 keeps 60_000; 53
+	## keeps 0), sum it as the amounts are summed (C reads 30_000), take
+	## the larger particle's, or floor the mean (-45_777; -9309).
+	var in_force := _laid_credit_means()
+	LiqMergeSplit.run(in_force, 0, 1)
+	var sized := _laid_credit_means()
+	LiqMergeSplit.run_sized(sized, 0, 1)
+	var pins := _credit_means_pins(in_force)
+	var pins_sized := _credit_means_pins(sized)
+	LiqCompact.run(sized)
+	var after_compaction: Array[int] = []
+	for credit in _credits(sized):
+		if credit != 0:
+			after_compaction.append(credit)
+	var expected: Array[int] = [SPAWN, 45_776, SPAWN, -45_776, SPAWN, 38_664, 114_681, -20_001, 16_383, 0]
+	var expected_sized: Array[int] = [SPAWN, 45_776, SPAWN, -45_776, SPAWN, 38_664, 131_064, -9308, 131_064, 35_000]
+	var expected_after: Array[int] = [45_776, -45_776, 38_664, -9308, 35_000]
+	var ok := pins == expected and pins_sized == expected_sized and after_compaction == expected_after
+	var msg := ("expected [amount, credit] of 0, 17, 34, 51 and 53 under the walk in force %s and under the sized walk %s, and "
+		+ "the credits that are not 0 after the sized walk's compaction %s; got %s, %s and %s") % [
+			str(expected), str(expected_sized), str(expected_after), str(pins), str(pins_sized), str(after_compaction)]
+	return H.result("credit_merge_and_mend_mean", ok, msg)
+
+
+static func _laid_credit_split() -> LiquidState:
+	## The scene of credit_split_copies, the lists built: a 5x4 state
+	## with a water of 300_001 at the credit 12_345 alone in cell (1, 1)
+	## = 6 and, in cell (2, 1) = 7, a water of 300_000 at the credit
+	## -65_536 with three waters of 70_000.
+	var s := L.state(5, 4)
+	var alone := _add_at(s, 1, 1, H.WATER, LIQUID, 300_001, 0)
+	s.set_particle(alone, W_SINK_CREDIT, 12_345)
+	var crowded := _add_at(s, 2, 1, H.WATER, LIQUID, 300_000, 0)
+	s.set_particle(crowded, W_SINK_CREDIT, -POS_ONE)
+	for _k in range(3):
+		_add_at(s, 2, 1, H.WATER, LIQUID, 70_000, 0)
+	LiqCellLists.run(s)
+	return s
+
+
+static func _credit_split_pins(s: LiquidState) -> Array[int]:
+	## [live; amount and credit of index 0, of index 5 (its half), of
+	## index 1 and of the last particle] of _laid_credit_split after a
+	## walk, nine ints.
+	var pins: Array[int] = [s.live]
+	for i: int in [0, 5, 1, s.live - 1]:
+		pins.append_array([s.particle(i, W_AMOUNT), s.particle(i, W_SINK_CREDIT)])
+	return pins
+
+
+static func _test_credit_split_copies() -> Dictionary:
+	## The sink credit at a split (settling design 6.9): the half is a
+	## copy of its particle's words, the credit among them, as it copies
+	## the carries; both halves are the same matter at the same place in
+	## its passage. The credit is no sum: it is not halved with the
+	## amount. A 5x4 state, run seed 1 at tick 2. Cell (1, 1) = 6: index
+	## 0, a water of 300_001 at the credit 12_345, alone, which the
+	## clause in force splits under both walks: 150_001 and a half,
+	## index 5, of 150_000, each at 12_345. Cell (2, 1) = 7: index 1, a
+	## water of 300_000 at -65_536, the range's bottom, with three of
+	## 70_000: four in the cell, so only the sized walk splits it, by
+	## its size: 150_000 and a half, index 6, of 150_000, each at
+	## -65_536. The pins [live; amount and credit of 0, of 5, of 1 and
+	## of the last particle]: the walk in force [6; 150_001, 12_345;
+	## 150_000, 12_345; 300_000, -65_536; 150_000, 12_345] (its last is
+	## index 5), the sized walk [7; 150_001, 12_345; 150_000, 12_345;
+	## 150_000, -65_536; 150_000, -65_536]. Break: halve the credit with
+	## the sums (6173 and 6172; -32_768 twice), or leave the half's at
+	## 0.
+	var in_force := _laid_credit_split()
+	LiqMergeSplit.run(in_force, 2, 1)
+	var sized := _laid_credit_split()
+	LiqMergeSplit.run_sized(sized, 2, 1)
+	var pins := _credit_split_pins(in_force)
+	var pins_sized := _credit_split_pins(sized)
+	var expected: Array[int] = [6, 150_001, 12_345, 150_000, 12_345, 300_000, -POS_ONE, 150_000, 12_345]
+	var expected_sized: Array[int] = [7, 150_001, 12_345, 150_000, 12_345, 150_000, -POS_ONE, 150_000, -POS_ONE]
+	var msg := ("expected [live; amount and credit of 0, of 5, of 1 and of the last particle] under the walk in force %s and "
+		+ "under the sized walk %s; got %s and %s") % [str(expected), str(expected_sized), str(pins), str(pins_sized)]
+	return H.result("credit_split_copies", pins == expected and pins_sized == expected_sized, msg)
+
+
+static func _test_credit_spawn_and_spigot_zero() -> Dictionary:
+	## The sink credit of a particle made (settling design 6.9): a
+	## particle spawned at the boundary or by the spigot starts with a
+	## credit of 0, whatever stands beside it and whatever stood in its
+	## slot. A 4x4 state: index 0, a water of SPAWN_AMOUNT_Q at the
+	## centre of cell (1, 1) = 5 with the credit 30_000, and index 1, a
+	## water of 1000 with the credit -5, which is made dead and compacted
+	## away (live 1). LiqSpawn.run at tick 3 with run seed 1 appends two
+	## requests, water of 1000 into cell 5 and sand (SEDIMENT) of 3000
+	## into cell 6: the indices 1, the dead particle's slot, and 2.
+	## LiqSpigot.run, substep 0, with the spigot on at cell 5's centre at
+	## the rate 12 * (131_072 + 1000) a tick appends the substep's
+	## 132_072 as a particle of 131_072 and one of 1000: the indices 3
+	## and 4. The pins [live after the compaction, the spawns taken,
+	## live; the five amounts; the five credits; the five words 15,
+	## still reserved] read [1, 2, 5; 131_072, 1000, 3000, 131_072, 1000;
+	## 30_000, 0, 0, 0, 0; 0, 0, 0, 0, 0]. Break: make a spawn from a
+	## copy of a neighbour's words (30_000), or write a spawned
+	## particle's words into a slot without its motion words (the dead
+	## particle's -5).
+	var s := L.state(4, 4)
+	var resident := _add_at(s, 1, 1, H.WATER, LIQUID, SPAWN, 0)
+	s.set_particle(resident, W_SINK_CREDIT, 30_000)
+	var gone := _add_at(s, 1, 1, H.WATER, LIQUID, 1000, 0)
+	s.set_particle(gone, W_SINK_CREDIT, -5)
+	s.set_particle(gone, W_AMOUNT, 0)
+	LiqCompact.run(s)
+	var got: Array[int] = [s.live]
+	var spawns: Array[Dictionary] = [
+		{"cell": 5, "substance": H.WATER, "kind": LIQUID, "amount": 1000, "energy": 11},
+		{"cell": 6, "substance": H.SAND, "kind": SEDIMENT, "amount": 3000, "energy": 33},
+	]
+	got.append(LiqSpawn.run(s, spawns, 3, 1))
+	s.spigot = {"on": true, "x_q": POS_ONE + HALF, "y_q": POS_ONE + HALF, "vel_x_q": 0, "vel_y_q": POS_ONE, "substance": H.WATER,
+		"rate_q": SUBSTEPS * (SPAWN + 1000), "carry": 0}
+	LiqSpigot.run(s, 3, 0, 1)
+	got.append(s.live)
+	got.append_array(_amounts(s))
+	got.append_array(_credits(s))
+	for i in range(s.live):
+		got.append(s.particle(i, LiquidConstants.W_RESERVED_1))
+	var expected: Array[int] = [1, 2, 5, SPAWN, 1000, 3000, SPAWN, 1000, 30_000, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+	var msg := ("expected [live after the compaction, the spawns taken, live; the amounts; the credits; word 15] %s; got %s") % [
+		str(expected), str(got)]
+	return H.result("credit_spawn_and_spigot_zero", got == expected, msg)
+
+
+static func _test_credit_edits_leave_it() -> Dictionary:
+	## The sink credit across the bridge (settling design 6.9 and 9.2):
+	## never. No edit touches word 14: a REMOVE, a SET_ENERGY, a
+	## SCALE_SOLUTE and an ADD_SOLUTE change amounts, energies and solute
+	## amounts and leave every credit as it was, a particle's that a
+	## remove kills too (its word is compaction's to drop). A 5x4 state.
+	## Cell A = (1, 1) = 6: indices 0 to 2, waters of 100_000 at energy
+	## 0 with the credits 1000, -2000 and 65_536, index 0 carrying the
+	## solute IRON at 700. Cell B = (2, 1) = 7: index 3, a water of 1 at
+	## the credit 77, and index 4, a water of 100_000 at -88. The edits,
+	## sorted by LiquidEdits: on A remove(WATER, LIQUID, 150_000 of
+	## 300_000), set_energy(3000), scale_solute(IRON, 1 / 2) and
+	## add_solute(WATER, IRON, 10); on B remove(WATER, LIQUID, 50_001 of
+	## 100_001).
+	##   A: each water gives floor(100_000 * 150_000 / 300_000) = 50_000
+	##     and holds 50_000. The scale leaves index 0's IRON at 350. The
+	##     10 of IRON are shared by amount, floor(10 * 50_000 / 150_000)
+	##     = 3 each and the remainder 1 to index 0: 354, 3 and 3 (1 and 2
+	##     claim their first solute slot). The energy, last: equal fine
+	##     masses, 1000 each.
+	##   B: the shares are floor(1 * 50_001 / 100_001) = 0 and floor(
+	##     100_000 * 50_001 / 100_001) = 50_000 (100_001 * 50_000 =
+	##     5_000_050_000, 50_000 short of 5_000_100_000), and the
+	##     remainder 1 is taken from index 3, the first that holds some:
+	##     it is dead. Index 4 holds 50_000.
+	## The amounts read [50_000, 50_000, 50_000, 0, 50_000], the energies
+	## [1000, 1000, 1000, 0, 0], the IRON amounts [354, 3, 3, 0, 0], and
+	## the credits [1000, -2000, 65_536, 77, -88], as laid. Break: share
+	## the credit as a remove shares the amount (500, -1000, 32_768),
+	## scale or add it with a solute, or clear a killed particle's motion
+	## words in the edit.
+	var s := L.state(5, 4)
+	var laid: Array[int] = [1000, -2000, POS_ONE, 77, -88]
+	for _k in range(3):
+		_add_at(s, 1, 1, H.WATER, LIQUID, 100_000, 0)
+	_add_at(s, 2, 1, H.WATER, LIQUID, 1, 0)
+	_add_at(s, 2, 1, H.WATER, LIQUID, 100_000, 0)
+	for i in range(5):
+		s.set_particle(i, W_SINK_CREDIT, laid[i])
+	s.set_particle(0, W_SOLUTE_A, H.IRON)
+	s.set_particle(0, W_SOLUTE_AMT_A, 700)
+	var e := LiquidEdits.new()
+	e.add_remove(6, H.WATER, LIQUID, 150_000, 300_000)
+	e.add_set_energy(6, 3000)
+	e.add_scale_solute(6, H.IRON, 1, 2)
+	e.add_add_solute(6, H.WATER, H.IRON, 10)
+	e.add_remove(7, H.WATER, LIQUID, 50_001, 100_001)
+	e.sort()
+	LiqCellLists.run(s)
+	LiqApply.run(s, e)
+	var solutes: Array[int] = []
+	for i in range(s.live):
+		solutes.append(s.particle(i, W_SOLUTE_AMT_A))
+	var amounts := _amounts(s)
+	var energies := _energies(s)
+	var credits := _credits(s)
+	var ok := (amounts == [50_000, 50_000, 50_000, 0, 50_000] and energies == [1000, 1000, 1000, 0, 0]
+		and solutes == [354, 3, 3, 0, 0] and credits == laid)
+	var msg := ("expected the amounts [50000, 50000, 50000, 0, 50000], the energies [1000, 1000, 1000, 0, 0], the IRON amounts "
+		+ "[354, 3, 3, 0, 0] and the credits %s; got %s, %s, %s, %s") % [
+			str(laid), str(amounts), str(energies), str(solutes), str(credits)]
+	return H.result("credit_edits_leave_it", ok, msg)
+
+
+static func _credit_solver(credit: int) -> LiquidTwinSolver:
+	## A 4x4 twin solver (run seed 1) holding one water of SPAWN_AMOUNT_Q
+	## at rest on the floor of cell (1, 2) = 9 with the given sink
+	## credit.
+	var solver := _solver(4, 4, 1)
+	var i := L.add(solver.state, POS_ONE + HALF, 3 * POS_ONE - 1, 0, 0, H.WATER, LIQUID, SPAWN, 0)
+	solver.state.set_particle(i, W_SINK_CREDIT, credit)
+	return solver
+
+
+static func _test_credit_hashed_and_saved() -> Dictionary:
+	## The sink credit in the hash and the save (settling design 6.9 and
+	## 9.3): it lives in the particle buffer, which the hash of P7 folds
+	## word by word and the save of P6 copies whole, so two states that
+	## differ in one credit hash differently and a loaded state carries
+	## the credit it was saved with. Three 4x4 twin solvers, each one
+	## water of SPAWN_AMOUNT_Q at rest on the floor of cell 9, with the
+	## credits 0, 1 and -65_536: three different hashes. The save of the
+	## second holds 16 words whose word 14 is 1; a fresh solver that
+	## loads it reads the credit 1 and has the second's hash. The same
+	## for the third: -65_536, its hash. Break: fold the hash over the
+	## liquids design's fourteen words (the three hash alike), or write
+	## the reserved words as 0 in a save or a load (the loaded credit
+	## reads 0 and the hash is the first's).
+	var none := _credit_solver(0)
+	var one := _credit_solver(1)
+	var low := _credit_solver(-POS_ONE)
+	var hashes: Array[int] = [none.state_hash(), one.state_hash(), low.state_hash()]
+	var loaded: Array[int] = []
+	for source: LiquidTwinSolver in [one, low]:
+		var data := source.save()
+		var saved: PackedInt32Array = data["particles"]
+		var fresh := _solver(4, 4, 1)
+		fresh.load(data)
+		loaded.append_array([saved.size(), saved[W_SINK_CREDIT], fresh.state.particle(0, W_SINK_CREDIT),
+			1 if fresh.state_hash() == source.state_hash() else 0])
+	var distinct := hashes[0] != hashes[1] and hashes[0] != hashes[2] and hashes[1] != hashes[2]
+	var expected: Array[int] = [16, 1, 1, 1, 16, -POS_ONE, -POS_ONE, 1]
+	var ok := distinct and loaded == expected
+	var msg := ("expected three different hashes and, for the credits 1 and -65536, [the saved words, the saved word 14, the "
+		+ "loaded credit, the loaded hash equal to the saved state's] %s; got hashes %s, %s") % [str(expected), str(hashes), str(loaded)]
+	return H.result("credit_hashed_and_saved", ok, msg)
+
+
+static func _test_credit_range_merge_products() -> Dictionary:
+	## The range row of N9's merge (settling design 7.3; exact T3): the
+	## merged credit's two products, a credit by an amount, are under
+	## 2^36 = 68_719_476_736 each in magnitude and their sum under 2^37,
+	## divided by a word by orientation. The design's row counts a credit
+	## of POS_ONE = 2^16 by an amount of a cell, 2^20; a join's two
+	## amounts sum to at most SIZE_MAX_Q = 2^18, so neither passes
+	## 262_143 and a product is at most 65_536 * 262_143 = 17_179_803_648
+	## (2^34 - 2^16). The bound is a named predicate, LiqSettleSink.
+	## merge_product_fits, asserted in LiqMergeSplit._join where the two
+	## products are formed (the settling plan's decision 4), and the two
+	## credits are asserted in their range where they are read (the
+	## plan's Review Focus; LiqSettleSink.credit_fits, the range's one
+	## predicate, R174); a failed assert cannot be caught, so the lines
+	## are read where they stand. merge_product_fits: 0, the edge's
+	## product on both signs and 2^36 - 1 on both signs fit; 2^36 and
+	## -2^36 do not.
+	## The bound driven, by a mend at the edge of a partner's sum, on a
+	## 6x4 state, one sized walk: in each of three cells a water of
+	## 262_143 beside a water of one quantum, a sliver (262_144
+	## together), and three mercuries of 30_000, so that four are left
+	## and nothing splits. The credits and the mean, into the lower
+	## index:
+	##   (1, 1) = 7, 65_536 and -65_536: (17_179_803_648 - 65_536) /
+	##     262_144 = 17_179_738_112 / 262_144 = 65_535 (262_144 * 65_535
+	##     = 17_179_607_040, 131_072 short: 65_535.5).
+	##   (2, 1) = 8, -65_536 and 65_536: -65_535 by orientation (a floor
+	##     gives -65_536).
+	##   (3, 1) = 9, 65_536 and 65_536: 65_536 * 262_144 / 262_144 =
+	##     65_536, the range's top, stored.
+	## Break: let the predicate take its bound, form a product without
+	## its assert, read a credit without its range, or form the mean in
+	## fewer bits than the two products need.
+	var edge := POS_ONE * (LiquidConstants.SIZE_MAX_Q - 1)
+	var top := 1 << 36
+	var fits: Array[bool] = [
+		LiqSettleSink.merge_product_fits(0), LiqSettleSink.merge_product_fits(edge), LiqSettleSink.merge_product_fits(-edge),
+		LiqSettleSink.merge_product_fits(top - 1), LiqSettleSink.merge_product_fits(1 - top), LiqSettleSink.merge_product_fits(top),
+		LiqSettleSink.merge_product_fits(-top),
+	]
+	var join := L.body_of(FileAccess.get_file_as_string(MERGE_SPLIT_SOURCE), "static func _join(")
+	var asserting: Array[int] = [
+		TestStaticGuards.findings(join, PackedStringArray([
+			"\\bassert\\(word != LiquidConstants\\.W_SINK_CREDIT or \\(LiqSettleSink\\.merge_product_fits\\(of_i\\) and LiqSettleSink\\.merge_product_fits\\(of_j\\)\\)",
+		]), "_join").size(),
+		TestStaticGuards.findings(join, PackedStringArray([
+			"\\bassert\\(LiqSettleSink\\.credit_fits\\(s\\.particle\\(i, LiquidConstants\\.W_SINK_CREDIT\\)\\) and LiqSettleSink\\.credit_fits\\(s\\.particle\\(j, LiquidConstants\\.W_SINK_CREDIT\\)\\)",
+		]), "_join").size(),
+	]
+	var s := L.state(6, 4)
+	var pairs: Array = [[POS_ONE, -POS_ONE], [-POS_ONE, POS_ONE], [POS_ONE, POS_ONE]]
+	for k in range(3):
+		var pair: Array = pairs[k]
+		var of_large: int = pair[0]
+		var of_quantum: int = pair[1]
+		var large := _add_at(s, 1 + k, 1, H.WATER, LIQUID, LiquidConstants.SIZE_MAX_Q - 1, 0)
+		var quantum := _add_at(s, 1 + k, 1, H.WATER, LIQUID, 1, 0)
+		s.set_particle(large, W_SINK_CREDIT, of_large)
+		s.set_particle(quantum, W_SINK_CREDIT, of_quantum)
+		for _n in range(3):
+			_add_at(s, 1 + k, 1, H.MERCURY, LIQUID, 30_000, 0)
+	LiqCellLists.run(s)
+	LiqMergeSplit.run_sized(s, 0, 1)
+	var got: Array[int] = [edge, s.live]
+	for k in range(3):
+		got.append_array([s.particle(5 * k, W_AMOUNT), s.particle(5 * k, W_SINK_CREDIT), s.particle(5 * k + 1, W_AMOUNT)])
+	var expected: Array[int] = [17_179_803_648, 15, 262_144, 65_535, 0, 262_144, -65_535, 0, 262_144, POS_ONE, 0]
+	var ok := fits == [true, true, true, true, true, false, false] and asserting == [1, 1] and got == expected
+	var msg := ("expected merge_product_fits of [0, the edge's product, its negative, 2^36 - 1, 1 - 2^36, 2^36, -2^36] [true, "
+		+ "true, true, true, true, false, false], one line of _join asserting each of [the two products, the two credits read], "
+		+ "and [the edge's product, live; each cell's mended amount, its credit and the sliver's amount] %s; got %s, %s, %s") % [
+			str(expected), str(fits), str(asserting), str(got)]
+	return H.result("credit_range_merge_products", ok, msg)
