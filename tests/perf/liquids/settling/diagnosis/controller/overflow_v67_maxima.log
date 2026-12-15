@@ -1,0 +1,106 @@
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+=== settling probe: set family, 1 scenes, r24 on, size on ===
+BIG tick 23 sub 1 gradient | p 110201 at (7,9) | u -12970 at (6,8) | v -12004895 at (8,10)
+BIG tick 23 sub 1 extrap | p 110201 at (7,9) | u -12970 at (6,6) | v -12004895 at (8,10)
+BIG tick 23 sub 2 jacobi | p 1160111 at (8,8) | u -11471 at (6,8) | v -652084 at (8,10)
+BIG tick 23 sub 2 gradient | p 1160111 at (8,8) | u -133126 at (8,9) | v -494729 at (8,10)
+BIG tick 23 sub 2 extrap | p 1160111 at (8,8) | u -133126 at (8,9) | v -494729 at (8,10)
+BIG tick 23 sub 3 gradient | p 558749 at (6,9) | u -231787421 at (8,9) | v 231454913 at (7,9)
+BIG tick 23 sub 3 extrap | p 558749 at (6,9) | u -231787421 at (8,9) | v 231454913 at (7,9)
+BIG tick 23 sub 4 jacobi | p 4754535 at (6,9) | u 329857 at (6,9) | v 609631 at (7,9)
+BIG tick 23 sub 4 gradient | p 4754535 at (6,9) | u 407501 at (8,9) | v 563410 at (8,10)
+BIG tick 23 sub 4 extrap | p 4754535 at (6,9) | u 407501 at (8,9) | v 563410 at (8,10)
+BIG tick 23 sub 5 jacobi | p 4717209 at (6,9) | u -395486 at (6,9) | v 308193 at (7,9)
+BIG tick 23 sub 5 gradient | p 4717209 at (6,9) | u 1397145256 at (7,9) | v -1397243966 at (6,9)
+BIG tick 23 sub 5 extrap | p 4717209 at (6,9) | u 1397145256 at (7,9) | v -1397243966 at (6,9)
+SCRIPT ERROR: Assertion failed: LiqViscosity: the Laplacian does not fit a signed word
+          at: _laplacian (res://src/liquids/twin/stage_viscosity.gd:168)
+          GDScript backtrace (most recent call first):
+              [0] _laplacian (res://src/liquids/twin/stage_viscosity.gd:168)
+              [1] run (res://src/liquids/twin/stage_viscosity.gd:104)
+              [2] _run_substep (res://src/liquids/twin/liquid_twin_solver.gd:438)
+              [3] run_substeps (res://src/liquids/twin/liquid_twin_solver.gd:282)
+              [4] run_substeps (res://src/cells/cell_tick.gd:287)
+              [5] _run_tick (res://tests/perf/liquids/settling/settling_probe.gd:315)
+              [6] _run (res://tests/perf/liquids/settling/settling_probe.gd:222)
+              [7] _init (res://tests/perf/liquids/settling/settling_probe.gd:172)
+SCRIPT ERROR: Assertion failed: LiqViscosity: the Laplacian does not fit a signed word
+          at: _laplacian (res://src/liquids/twin/stage_viscosity.gd:168)
+          GDScript backtrace (most recent call first):
+              [0] _laplacian (res://src/liquids/twin/stage_viscosity.gd:168)
+              [1] run (res://src/liquids/twin/stage_viscosity.gd:104)
+              [2] _run_substep (res://src/liquids/twin/liquid_twin_solver.gd:438)
+              [3] run_substeps (res://src/liquids/twin/liquid_twin_solver.gd:282)
+              [4] run_substeps (res://src/cells/cell_tick.gd:287)
+              [5] _run_tick (res://tests/perf/liquids/settling/settling_probe.gd:315)
+              [6] _run (res://tests/perf/liquids/settling/settling_probe.gd:222)
+              [7] _init (res://tests/perf/liquids/settling/settling_probe.gd:172)
+SCRIPT ERROR: Assertion failed: LiqViscosity: the Laplacian does not fit a signed word
+          at: _laplacian (res://src/liquids/twin/stage_viscosity.gd:168)
+          GDScript backtrace (most recent call first):
+              [0] _laplacian (res://src/liquids/twin/stage_viscosity.gd:168)
+              [1] run (res://src/liquids/twin/stage_viscosity.gd:111)
+              [2] _run_substep (res://src/liquids/twin/liquid_twin_solver.gd:438)
+              [3] run_substeps (res://src/liquids/twin/liquid_twin_solver.gd:282)
+              [4] run_substeps (res://src/cells/cell_tick.gd:287)
+              [5] _run_tick (res://tests/perf/liquids/settling/settling_probe.gd:315)
+              [6] _run (res://tests/perf/liquids/settling/settling_probe.gd:222)
+              [7] _init (res://tests/perf/liquids/settling/settling_probe.gd:172)
+BIG tick 23 sub 6 jacobi | p 2753789 at (9,8) | u -655360 at (6,9) | v -652084 at (5,9)
+BIG tick 23 sub 6 gradient | p 2753789 at (9,8) | u 557776 at (8,9) | v -471760 at (7,7)
+BIG tick 23 sub 6 extrap | p 2753789 at (9,8) | u 557776 at (8,9) | v -471760 at (7,5)
+BIG tick 23 sub 7 jacobi | p -1820185 at (7,6) | u 279864 at (10,9) | v -632017 at (5,6)
+BIG tick 23 sub 7 gradient | p -1820185 at (7,6) | u -353986 at (5,8) | v -547990 at (5,6)
+BIG tick 23 sub 7 extrap | p -1820185 at (7,6) | u -353986 at (5,8) | v -547990 at (5,4)
+BIG tick 23 sub 8 jacobi | p -1678289 at (4,6) | u 316612 at (11,9) | v -623180 at (7,5)
+BIG tick 23 sub 8 gradient | p -1678289 at (4,6) | u 229848 at (10,9) | v -612273 at (5,6)
+BIG tick 23 sub 8 extrap | p -1678289 at (4,6) | u 229848 at (10,9) | v -612273 at (5,6)
+BIG tick 23 sub 9 jacobi | p -1368323 at (9,5) | u 343732 at (11,9) | v -625741 at (7,4)
+BIG tick 23 sub 9 gradient | p -1368323 at (9,5) | u 184317 at (10,9) | v -624475 at (7,4)
+BIG tick 23 sub 9 extrap | p -1368323 at (9,5) | u 184317 at (10,9) | v -624475 at (7,2)
+BIG tick 23 sub 10 jacobi | p -1218501 at (10,9) | u 312603 at (11,9) | v -614467 at (7,4)
+BIG tick 23 sub 10 gradient | p -1218501 at (10,9) | u -144026 at (5,5) | v -585692 at (5,5)
+BIG tick 23 sub 10 extrap | p -1218501 at (10,9) | u -144026 at (5,5) | v -585692 at (5,5)
+BIG tick 24 sub 6 jacobi | p 3758039 at (2,0) | u -140084 at (3,5) | v -495740 at (2,1)
+BIG tick 24 sub 6 gradient | p 3758039 at (2,0) | u -298334 at (2,0) | v -233409 at (3,1)
+BIG tick 24 sub 6 extrap | p 3758039 at (2,0) | u -298334 at (1,0) | v -233409 at (3,1)
+BIG tick 24 sub 8 jacobi | p 3815471 at (15,0) | u 326217 at (15,0) | v -290773 at (2,1)
+BIG tick 24 sub 8 gradient | p 3815471 at (15,0) | u -252145 at (2,0) | v -241471 at (2,1)
+BIG tick 24 sub 8 extrap | p 3815471 at (15,0) | u -252145 at (1,0) | v -241471 at (0,1)
+BIG tick 24 sub 9 jacobi | p 1751121 at (15,0) | u 201193 at (15,0) | v -265627 at (4,1)
+BIG tick 24 sub 9 gradient | p 1751121 at (15,0) | u -118800 at (4,0) | v -168049 at (4,1)
+BIG tick 24 sub 9 extrap | p 1751121 at (15,0) | u -118800 at (2,0) | v -168049 at (2,1)
+BIG tick 24 sub 10 jacobi | p 819624 at (15,0) | u 145862 at (15,0) | v -181818 at (4,1)
+BIG tick 24 sub 10 gradient | p 819624 at (15,0) | u -98799 at (4,0) | v -153774 at (8,3)
+BIG tick 24 sub 10 extrap | p 819624 at (15,0) | u -98799 at (2,0) | v -153774 at (8,1)
+BIG tick 30 sub 9 jacobi | p 893095 at (3,8) | u -43196 at (8,8) | v 118425 at (3,8)
+BIG tick 30 sub 9 gradient | p 893095 at (3,8) | u 54510 at (4,8) | v 54512 at (3,8)
+BIG tick 30 sub 9 extrap | p 893095 at (3,8) | u 54510 at (4,6) | v 54512 at (3,6)
+BIG tick 30 sub 10 jacobi | p 719563 at (3,8) | u -42759 at (8,8) | v 102654 at (3,8)
+BIG tick 30 sub 10 gradient | p 719563 at (3,8) | u 52049 at (4,8) | v 52050 at (3,8)
+BIG tick 30 sub 10 extrap | p 719563 at (3,8) | u 52049 at (4,6) | v 52050 at (3,6)
+BIG tick 30 sub 11 jacobi | p 768453 at (3,8) | u -42068 at (8,8) | v 109535 at (3,7)
+BIG tick 30 sub 11 gradient | p 768453 at (3,8) | u 65735 at (4,8) | v 87979 at (3,7)
+BIG tick 30 sub 11 extrap | p 768453 at (3,8) | u 65735 at (4,8) | v 87979 at (3,5)
+SCENE gen:2:6:8:2 | stop 15 | at rest -1 | sorted from -1 | over 0 holes 0 short 0 | spread 378023 q over 11 columns (11 reached), top row 8, top largest 182007 q | beads 47965 q | unsorted 67302 q in 1 columns | live 184 dead 0 least 28423 largest 182007 under 0 above 0 | moving 151 nonzero 153 gas 0 | hash 4124760388510042653 | fixed point -1 | books 0 | waiting 4378, valuations most 2107, passes closed 0, changes refused 3940, stage books 0 | wakes after the first sleep 0 | 213666 ms | twin_hash -451703365977671751 | ticks_run 300 | over_ticks 0 | pit [0, 0] | flat_from -1 | pairs_capped 0 | taken [0, 10543, 5868, 841, 124, 52022, 5668, 1753] | first_sleep -1 | last_wake -1 | live_falls 90 | live_fall_most [46, 25] | cell_fall_most [9, 25, 15, 9, 0] | live_moves_asleep 0 | after_mend [1048576, 197197, 0] | momentum_lost [101816780886, 132352055128, 1706865612641] | interface -1
+ROW { "after_mend": Array[int]([1048576, 197197, 0]), "books": 0, "books_bad": 0, "cell_fall_most": Array[int]([9, 25, 15, 9, 0]), "first_sleep": -1, "fixed": -1, "flags": 0, "flat_from": -1, "form": 0, "hash": 4124760388510042653, "interface": -1, "last_wake": -1, "live_fall_most": Array[int]([46, 25]), "live_falls": 90, "live_moves_asleep": 0, "m": { "above_max": 0, "beads_q": 47965, "dead": 0, "fill_most": 1048576, "gas": 0, "holes": 0, "largest_q": 182007, "least_q": 28423, "live": 184, "moving": 151, "nonzero": 153, "over": 0, "pool_columns": 11, "short": 0, "spread_q": 378023, "top_largest_q": 182007, "top_reached": 11, "top_row": 8, "top_speed": 17688, "under_min": 0, "unsorted_columns": 1, "unsorted_q": 67302 }, "momentum_lost": Array[int]([101816780886, 132352055128, 1706865612641]), "ms": 213666, "no_receiver": 3940, "over_ticks": 0, "pairs_capped": 0, "passes_closed": 0, "pit": [0, 0], "rest": -1, "scene": "gen:2:6:8:2", "set": "family", "sorted_from": -1, "stop": 15, "taken": [0, 10543, 5868, 841, 124, 52022, 5668, 1753], "ticks_run": 300, "twin_hash": -451703365977671751, "valuations_most": 2107, "waits": 4378, "wakes": 0 }
+TABLE family
+| scene | stop | at rest | +ticks | sorted from | over | holes | short | spread q | n | beads q | unsorted q (columns) | live | nonzero | fixed | books | wakes | s |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| gen:2:6:8:2 | 15 | -1 | - | -1 | 0 | 0 | 0 | 378023 | 11 | 47965 | 67302 (1) | 184 | 153 | -1 | 0 | 0 | 213 |
+TALLY TABLE family
+| scene | waiting | valuations most | pairs capped | passes closed | changes refused | taken by kind | watch: pair-phases, loud, paced, unpaced | first sleep | wakes | last wake | boundaries the live count fell | largest fall (tick) | a cell's largest fall: tick, cell, from, to | after it: fill most, top speed, over | live moved asleep | interface |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| gen:2:6:8:2 | 4378 | 2107 | 0 | 0 | 3940 | MOVE_AB 10543, MOVE_BA 5868, SWAP 841, EXCHANGE 124, SHARE 52022, XSHARE 5668, CHANGE 1753 | - | -1 | 0 | -1 | 90 | 46 (25) | 25, 15, 9, 0 | [1048576, 197197, 0] | 0 | -1 |
+GATE H1 family: FAIL (incomplete: 57 of 58 scenes missing: fill:6/16, fill:7/16, fill:8/16, fill:9/16, fill:10/16, fill:11/16, ...; the rows given read PASS; scenes with a failed identity or books moved: none)
+GATE H2 family: FAIL (incomplete: 57 of 58 scenes missing: fill:6/16, fill:7/16, fill:8/16, fill:9/16, fill:10/16, fill:11/16, ...; the rows given read PASS; passes closed by N5 in: none; the asserts of 7.3 are read by --gates from the set's log)
+GATE H3 family: FAIL (incomplete: 57 of 58 scenes missing: fill:6/16, fill:7/16, fill:8/16, fill:9/16, fill:10/16, fill:11/16, ...; the rows given read PASS; 0 at rest, fixed point broken in: none)
+GATE H4 family: FAIL (incomplete: 57 of 58 scenes missing: fill:6/16, fill:7/16, fill:8/16, fill:9/16, fill:10/16, fill:11/16, ...; the rows given read PASS; 0 at rest, over in: none)
+GATE H5 family: FAIL (incomplete: 57 of 58 scenes missing: fill:6/16, fill:7/16, fill:8/16, fill:9/16, fill:10/16, fill:11/16, ...; the rows given read PASS; 0 at rest, a hole or a short cell in: none)
+GATE K1 family: FAIL (incomplete: 57 of 58 scenes missing: fill:6/16, fill:7/16, fill:8/16, fill:9/16, fill:10/16, fill:11/16, ...; the rows given read FAIL; at rest 0 of 1, within 50 ticks of the stop 0; not within: gen:2:6:8:2)
+GATE K2 family: FAIL (incomplete: 57 of 58 scenes missing: fill:6/16, fill:7/16, fill:8/16, fill:9/16, fill:10/16, fill:11/16, ...; the rows given read FAIL; 0 scenes, the largest spread 0 q; over the bound or awake: none)
+GATE K4 family: FAIL (incomplete: 57 of 58 scenes missing: fill:6/16, fill:7/16, fill:8/16, fill:9/16, fill:10/16, fill:11/16, ...; the rows given read FAIL; sorted 0 of 1 (floor 58), the worst column 67302 q; unsorted: gen:2:6:8:2)
+K3 reads the family and the outside together: run --gates on the run's logs
+=== set family: 1 scenes in 213 s ===
+Loaded 19 substances

@@ -1,0 +1,132 @@
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+=== settling probe: set sink, 1 scenes, r24 on, size on ===
+TICK sink:grain_in_water 1 | the tracer by row { 29: 16573 } | substeps run 12
+CROSS sink:grain_in_water substep 21 p1680 row 29 -> 30
+TICK sink:grain_in_water 2 | the tracer by row { 30: 16573 } | substeps run 12
+TICK sink:grain_in_water 3 | the tracer by row { 30: 16573 } | substeps run 12
+CROSS sink:grain_in_water substep 41 p1680 row 30 -> 31
+TICK sink:grain_in_water 4 | the tracer by row { 31: 16573 } | substeps run 12
+TICK sink:grain_in_water 5 | the tracer by row { 31: 16573 } | substeps run 12
+CROSS sink:grain_in_water substep 61 p1680 row 31 -> 32
+TICK sink:grain_in_water 6 | the tracer by row { 32: 16573 } | substeps run 12
+CROSS sink:grain_in_water substep 81 p1680 row 32 -> 33
+TICK sink:grain_in_water 7 | the tracer by row { 33: 16573 } | substeps run 12
+TICK sink:grain_in_water 8 | the tracer by row { 33: 16573 } | substeps run 12
+CROSS sink:grain_in_water substep 101 p1680 row 33 -> 34
+TICK sink:grain_in_water 9 | the tracer by row { 34: 16573 } | substeps run 12
+TICK sink:grain_in_water 10 | the tracer by row { 34: 16573 } | substeps run 12
+CROSS sink:grain_in_water substep 121 p1680 row 34 -> 35
+TICK sink:grain_in_water 11 | the tracer by row { 35: 16573 } | substeps run 12
+CROSS sink:grain_in_water substep 141 p1680 row 35 -> 36
+TICK sink:grain_in_water 12 | the tracer by row { 36: 16573 } | substeps run 12
+TICK sink:grain_in_water 13 | the tracer by row { 36: 16573 } | substeps run 12
+CROSS sink:grain_in_water substep 161 p1680 row 36 -> 37
+TICK sink:grain_in_water 14 | the tracer by row { 37: 16573 } | substeps run 12
+TICK sink:grain_in_water 15 | the tracer by row { 37: 16573 } | substeps run 12
+CROSS sink:grain_in_water substep 181 p1680 row 37 -> 38
+TICK sink:grain_in_water 16 | the tracer by row { 38: 16573 } | substeps run 12
+CROSS sink:grain_in_water substep 201 p1680 row 38 -> 39
+TICK sink:grain_in_water 17 | the tracer by row { 39: 16573 } | substeps run 12
+TICK sink:grain_in_water 18 | the tracer by row { 39: 16573 } | substeps run 12
+CROSS sink:grain_in_water substep 221 p1680 row 39 -> 40
+TICK sink:grain_in_water 19 | the tracer by row { 40: 16573 } | substeps run 12
+TICK sink:grain_in_water 20 | the tracer by row { 40: 16573 } | substeps run 12
+CROSS sink:grain_in_water substep 241 p1680 row 40 -> 41
+TICK sink:grain_in_water 21 | the tracer by row { 41: 16573 } | substeps run 12
+CROSS sink:grain_in_water substep 261 p1680 row 41 -> 42
+TICK sink:grain_in_water 22 | the tracer by row { 42: 16573 } | substeps run 12
+TICK sink:grain_in_water 23 | the tracer by row { 42: 16573 } | substeps run 12
+CROSS sink:grain_in_water substep 281 p1680 row 42 -> 43
+TICK sink:grain_in_water 24 | the tracer by row { 43: 16573 } | substeps run 12
+TICK sink:grain_in_water 25 | the tracer by row { 43: 16573 } | substeps run 12
+CROSS sink:grain_in_water substep 301 p1680 row 43 -> 44
+TICK sink:grain_in_water 26 | the tracer by row { 44: 16573 } | substeps run 12
+CROSS sink:grain_in_water substep 321 p1680 row 44 -> 45
+TICK sink:grain_in_water 27 | the tracer by row { 45: 16573 } | substeps run 12
+TICK sink:grain_in_water 28 | the tracer by row { 45: 16573 } | substeps run 12
+CROSS sink:grain_in_water substep 341 p1680 row 45 -> 46
+TICK sink:grain_in_water 29 | the tracer by row { 46: 16573 } | substeps run 12
+TICK sink:grain_in_water 30 | the tracer by row { 46: 16573 } | substeps run 12
+CROSS sink:grain_in_water substep 361 p1680 row 46 -> 47
+TICK sink:grain_in_water 31 | the tracer by row { 47: 16573 } | substeps run 12
+CROSS sink:grain_in_water substep 381 p1680 row 47 -> 48
+TICK sink:grain_in_water 32 | the tracer by row { 48: 16573 } | substeps run 12
+TICK sink:grain_in_water 33 | the tracer by row { 48: 16573 } | substeps run 12
+CROSS sink:grain_in_water substep 401 p1680 row 48 -> 49
+TICK sink:grain_in_water 34 | the tracer by row { 49: 16573 } | substeps run 12
+TICK sink:grain_in_water 35 | the tracer by row { 49: 16573 } | substeps run 12
+CROSS sink:grain_in_water substep 421 p1680 row 49 -> 50
+TICK sink:grain_in_water 36 | the tracer by row { 50: 16573 } | substeps run 12
+CROSS sink:grain_in_water substep 441 p1680 row 50 -> 51
+TICK sink:grain_in_water 37 | the tracer by row { 51: 16573 } | substeps run 12
+TICK sink:grain_in_water 38 | the tracer by row { 51: 16573 } | substeps run 12
+CROSS sink:grain_in_water substep 461 p1680 row 51 -> 52
+TICK sink:grain_in_water 39 | the tracer by row { 52: 16573 } | substeps run 12
+TICK sink:grain_in_water 40 | the tracer by row { 52: 16573 } | substeps run 12
+CROSS sink:grain_in_water substep 481 p1680 row 52 -> 53
+TICK sink:grain_in_water 41 | the tracer by row { 53: 16573 } | substeps run 12
+CROSS sink:grain_in_water substep 501 p1680 row 53 -> 54
+TICK sink:grain_in_water 42 | the tracer by row { 54: 16573 } | substeps run 12
+TICK sink:grain_in_water 43 | the tracer by row { 54: 16573 } | substeps run 12
+CROSS sink:grain_in_water substep 521 p1680 row 54 -> 55
+TICK sink:grain_in_water 44 | the tracer by row { 55: 16573 } | substeps run 12
+TICK sink:grain_in_water 45 | the tracer by row { 55: 16573 } | substeps run 12
+CROSS sink:grain_in_water substep 541 p1680 row 55 -> 56
+TICK sink:grain_in_water 46 | the tracer by row { 56: 16573 } | substeps run 12
+CROSS sink:grain_in_water substep 561 p1680 row 56 -> 57
+TICK sink:grain_in_water 47 | the tracer by row { 57: 16573 } | substeps run 12
+TICK sink:grain_in_water 48 | the tracer by row { 57: 16573 } | substeps run 12
+CROSS sink:grain_in_water substep 581 p1680 row 57 -> 58
+TICK sink:grain_in_water 49 | the tracer by row { 58: 16573 } | substeps run 12
+TICK sink:grain_in_water 50 | the tracer by row { 58: 16573 } | substeps run 12
+CROSS sink:grain_in_water substep 601 p1680 row 58 -> 59
+TICK sink:grain_in_water 51 | the tracer by row { 59: 16573 } | substeps run 12
+CROSS sink:grain_in_water substep 621 p1680 row 59 -> 60
+TICK sink:grain_in_water 52 | the tracer by row { 60: 16573 } | substeps run 12
+TICK sink:grain_in_water 53 | the tracer by row { 60: 16573 } | substeps run 12
+CROSS sink:grain_in_water substep 641 p1680 row 60 -> 61
+TICK sink:grain_in_water 54 | the tracer by row { 61: 16573 } | substeps run 12
+TICK sink:grain_in_water 55 | the tracer by row { 61: 16573 } | substeps run 12
+CROSS sink:grain_in_water substep 661 p1680 row 61 -> 62
+TICK sink:grain_in_water 56 | the tracer by row { 62: 16573 } | substeps run 12
+CROSS sink:grain_in_water substep 681 p1680 row 62 -> 63
+TICK sink:grain_in_water 57 | the tracer by row { 63: 16573 } | substeps run 12
+TICK sink:grain_in_water 58 | the tracer by row { 63: 16573 } | substeps run 12
+CROSS sink:grain_in_water substep 701 p1680 row 63 -> 64
+TICK sink:grain_in_water 59 | the tracer by row { 64: 16573 } | substeps run 12
+TICK sink:grain_in_water 60 | the tracer by row { 64: 16573 } | substeps run 12
+CROSS sink:grain_in_water substep 721 p1680 row 64 -> 65
+TICK sink:grain_in_water 61 | the tracer by row { 65: 16573 } | substeps run 12
+CROSS sink:grain_in_water substep 741 p1680 row 65 -> 66
+TICK sink:grain_in_water 62 | the tracer by row { 66: 16573 } | substeps run 12
+TICK sink:grain_in_water 63 | the tracer by row { 66: 16573 } | substeps run 12
+CROSS sink:grain_in_water substep 761 p1680 row 66 -> 67
+TICK sink:grain_in_water 64 | the tracer by row { 67: 16573 } | substeps run 12
+TICK sink:grain_in_water 65 | the tracer by row { 67: 16573 } | substeps run 12
+CROSS sink:grain_in_water substep 781 p1680 row 67 -> 68
+TICK sink:grain_in_water 66 | the tracer by row { 68: 16573 } | substeps run 12
+CROSS sink:grain_in_water substep 801 p1680 row 68 -> 69
+TICK sink:grain_in_water 67 | the tracer by row { 69: 16573 } | substeps run 12
+TICK sink:grain_in_water 68 | the tracer by row { 69: 16573 } | substeps run 12
+CROSS sink:grain_in_water substep 821 p1680 row 69 -> 70
+TICK sink:grain_in_water 69 | the tracer by row { 70: 16573 } | substeps run 7
+TICK sink:grain_in_water 70 | the tracer by row { 70: 16573 } | substeps run 0
+SCENE sink:grain_in_water | stop 0 | at rest -1 | sorted from 69 | over 0 holes 0 short 0 | spread 0 q over 5 columns (5 reached), top row 29, top largest 131072 q | beads 0 q | unsorted 0 q in 0 columns | live 1681 dead 0 least 16573 largest 131072 under 0 above 0 | moving 0 nonzero 0 gas 0 | hash -5957843781916112350 | fixed point -1 | books 0 | waiting 800, valuations most 30, passes closed 0, changes refused 0, stage books 0 | wakes after the first sleep 0 | 228235 ms | ticks_run 70 | flat_from 0 | rested 1 | first_move 21 | arrived 821 | whole true | risen 41 | tracer_end { 70: 16573 } | pairs_capped 0 | taken [0, 0, 0, 0, 0, 0, 0, 41] | watch [3290, 0, 41, 0] | first_sleep 70 | last_wake -1 | interface 70
+ROW { "arrived": 821, "books": 0, "books_bad": 0, "books_checked": true, "crossings": 41, "first_move": 21, "first_sleep": 70, "fixed": -1, "flags": 0, "flat_from": 0, "form": 1, "hash": -5957843781916112350, "interface": 70, "last_wake": -1, "m": { "above_max": 0, "beads_q": 0, "dead": 0, "fill_most": 1048576, "gas": 0, "holes": 0, "largest_q": 131072, "least_q": 16573, "live": 1681, "moving": 0, "nonzero": 0, "over": 0, "pool_columns": 5, "short": 0, "spread_q": 0, "top_largest_q": 131072, "top_reached": 5, "top_row": 29, "top_speed": 0, "under_min": 0, "unsorted_columns": 0, "unsorted_q": 0 }, "ms": 228235, "no_receiver": 0, "pairs_capped": 0, "passes_closed": 0, "placed": 16573, "rest": -1, "rested": 1, "risen": 41, "scene": "sink:grain_in_water", "set": "sink", "sorted_from": 69, "start_row": 29, "stop": 0, "taken": [0, 0, 0, 0, 0, 0, 0, 41], "target_row": 70, "ticks_run": 70, "tracer_count": 1, "tracer_end": "{ 70: 16573 }", "valuations_most": 30, "waits": 800, "wakes": 0, "watch": [3290, 0, 41, 0], "whole": true }
+TABLE sink
+| scene | stop | at rest | +ticks | sorted from | over | holes | short | spread q | n | beads q | unsorted q (columns) | live | nonzero | fixed | books | wakes | s |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| sink:grain_in_water | 0 | -1 | - | 69 | 0 | 0 | 0 | 0 | 5 | 0 | 0 (0) | 1681 | 0 | -1 | 0 | 0 | 228 |
+TALLY TABLE sink
+| scene | waiting | valuations most | pairs capped | passes closed | changes refused | taken by kind | watch: pair-phases, loud, paced, unpaced | first sleep | wakes | last wake | boundaries the live count fell | largest fall (tick) | a cell's largest fall: tick, cell, from, to | after it: fill most, top speed, over | live moved asleep | interface |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| sink:grain_in_water | 800 | 30 | 0 | 0 | 0 | CHANGE 41 | [3290, 0, 41, 0] | 70 | 0 | -1 | - | - | - | - | - | 70 |
+GATE H1 sink: FAIL (incomplete: 8 of 9 scenes missing: sink:1, sink:mercury_in_water, sink:mercury_in_oil, sink:mercury_in_acid, sink:sand_in_water, sink:water_in_mercury, ...; the rows given read PASS; scenes with a failed identity or books moved: none)
+GATE H2 sink: FAIL (incomplete: 8 of 9 scenes missing: sink:1, sink:mercury_in_water, sink:mercury_in_oil, sink:mercury_in_acid, sink:sand_in_water, sink:water_in_mercury, ...; the rows given read PASS; passes closed by N5 in: none; the asserts of 7.3 are read by --gates from the set's log)
+GATE H3 sink: FAIL (incomplete: 8 of 9 scenes missing: sink:1, sink:mercury_in_water, sink:mercury_in_oil, sink:mercury_in_acid, sink:sand_in_water, sink:water_in_mercury, ...; the rows given read PASS; 0 at rest, fixed point broken in: none)
+GATE H4 sink: FAIL (incomplete: 8 of 9 scenes missing: sink:1, sink:mercury_in_water, sink:mercury_in_oil, sink:mercury_in_acid, sink:sand_in_water, sink:water_in_mercury, ...; the rows given read PASS; 0 at rest, over in: none)
+GATE H5 sink: FAIL (incomplete: 8 of 9 scenes missing: sink:1, sink:mercury_in_water, sink:mercury_in_oil, sink:mercury_in_acid, sink:sand_in_water, sink:water_in_mercury, ...; the rows given read PASS; 0 at rest, a hole or a short cell in: none)
+GATE K9 sink: FAIL (incomplete: 8 of 9 scenes missing: sink:1, sink:mercury_in_water, sink:mercury_in_oil, sink:mercury_in_acid, sink:sand_in_water, sink:water_in_mercury, ...; the rows given read PASS; sink:grain_in_water 821 of 821; not met: none)
+=== set sink: 1 scenes in 228 s ===
+Loaded 19 substances

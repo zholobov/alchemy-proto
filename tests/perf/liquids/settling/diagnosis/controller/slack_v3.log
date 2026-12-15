@@ -1,0 +1,76 @@
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+SERIES slack 70 ticks, variant 3, zero at -1
+tick 0 ran 0 skipped 0 nonzero 0 top 0 live 2648
+tick 1 ran 12 skipped 0 nonzero 2574 top 15938 live 2648 (2,8):-8,7611 (2,8):-34,10643 (2,8):-65,12479 (2,8):-94,13119 (2,8):-8,7495 (2,8):-33,10485
+tick 2 ran 12 skipped 0 nonzero 2492 top 19081 live 2648 (4,8):-643,-16348 (2,8):-140,-11904 (3,8):-487,-14443 (2,8):-347,-13929 (2,8):-12,-7487 (2,8):-39,-11293
+tick 3 ran 12 skipped 0 nonzero 1541 top 17713 live 2650 (4,8):-728,-2704 (3,8):-706,-1245 (2,7):0,1904 (3,7):-1,3529 (2,7):0,2913 (3,8):-822,-606
+tick 4 ran 12 skipped 0 nonzero 2405 top 15938 live 2650 (4,8):-714,6263 (2,8):-106,5550 (3,8):-727,6864 (2,8):-286,7123 (3,8):-155,3669 (2,8):-145,4375
+tick 5 ran 12 skipped 0 nonzero 2214 top 7942 live 2650 (4,8):-121,-4691 (2,8):-21,-3239 (3,8):-86,-3987 (2,8):-49,-3845 (3,8):-175,-6247 (2,8):-33,-4029
+tick 6 ran 12 skipped 0 nonzero 2155 top 4814 live 2650 (2,8):-38,-1694 (3,8):-145,-2366 (2,8):-182,-1565 (3,8):-293,-3023 (2,8):-40,-3335 (2,8):-136,-1894
+tick 7 ran 12 skipped 0 nonzero 1476 top 3706 live 2649 (2,8):8,876 (3,8):43,2143 (2,8):52,2258 (3,8):21,919 (2,8):31,1616 (2,8):46,1656
+tick 8 ran 12 skipped 0 nonzero 1406 top 2694 live 2647 (2,8):9,815 (3,8):42,1670 (2,8):52,1663 (3,8):17,1041 (2,8):32,1272 (2,8):47,1334
+tick 9 ran 12 skipped 0 nonzero 1240 top 1917 live 2643 (3,8):31,1090 (2,7):48,0 (3,8):-12,826 (2,8):28,806 (3,8):2,1031 (3,8):44,933
+tick 10 ran 12 skipped 0 nonzero 500 top 1293 live 2643 (4,8):-61,671 (6,11):-59,1008 (5,9):-121,727 (4,8):-64,880 (5,8):-111,781 (5,8):-118,711
+tick 11 ran 12 skipped 0 nonzero 4 top 752 live 2643 (7,8):-24,719 (6,8):-26,752 (7,8):-32,664 (7,8):-24,667
+tick 12 ran 12 skipped 0 nonzero 0 top 0 live 2643
+tick 13 ran 12 skipped 0 nonzero 0 top 0 live 2643
+tick 14 ran 12 skipped 0 nonzero 0 top 0 live 2643
+tick 15 ran 12 skipped 0 nonzero 0 top 0 live 2643
+tick 16 ran 12 skipped 0 nonzero 0 top 0 live 2643
+tick 17 ran 8 skipped 4 nonzero 0 top 0 live 2643
+tick 18 ran 0 skipped 12 nonzero 0 top 0 live 2643
+tick 19 ran 0 skipped 12 nonzero 0 top 0 live 2643
+tick 20 ran 0 skipped 12 nonzero 0 top 0 live 2643
+tick 21 ran 0 skipped 12 nonzero 0 top 0 live 2643
+tick 22 ran 0 skipped 12 nonzero 0 top 0 live 2643
+tick 23 ran 0 skipped 12 nonzero 0 top 0 live 2643
+tick 24 ran 0 skipped 12 nonzero 0 top 0 live 2643
+tick 25 ran 0 skipped 12 nonzero 0 top 0 live 2643
+tick 26 ran 0 skipped 12 nonzero 0 top 0 live 2643
+tick 27 ran 0 skipped 12 nonzero 0 top 0 live 2643
+tick 28 ran 0 skipped 12 nonzero 0 top 0 live 2643
+tick 29 ran 0 skipped 12 nonzero 0 top 0 live 2643
+tick 30 ran 0 skipped 12 nonzero 0 top 0 live 2643
+tick 31 ran 0 skipped 12 nonzero 0 top 0 live 2643
+tick 32 ran 0 skipped 12 nonzero 0 top 0 live 2643
+tick 33 ran 0 skipped 12 nonzero 0 top 0 live 2643
+tick 34 ran 0 skipped 12 nonzero 0 top 0 live 2643
+tick 35 ran 0 skipped 12 nonzero 0 top 0 live 2643
+tick 36 ran 0 skipped 12 nonzero 0 top 0 live 2643
+tick 37 ran 0 skipped 12 nonzero 0 top 0 live 2643
+tick 38 ran 0 skipped 12 nonzero 0 top 0 live 2643
+tick 39 ran 0 skipped 12 nonzero 0 top 0 live 2643
+tick 40 ran 0 skipped 12 nonzero 0 top 0 live 2643
+tick 41 ran 0 skipped 12 nonzero 0 top 0 live 2643
+tick 42 ran 0 skipped 12 nonzero 0 top 0 live 2643
+tick 43 ran 0 skipped 12 nonzero 0 top 0 live 2643
+tick 44 ran 0 skipped 12 nonzero 0 top 0 live 2643
+tick 45 ran 0 skipped 12 nonzero 0 top 0 live 2643
+tick 46 ran 0 skipped 12 nonzero 0 top 0 live 2643
+tick 47 ran 0 skipped 12 nonzero 0 top 0 live 2643
+tick 48 ran 0 skipped 12 nonzero 0 top 0 live 2643
+tick 49 ran 0 skipped 12 nonzero 0 top 0 live 2643
+tick 50 ran 0 skipped 12 nonzero 0 top 0 live 2643
+tick 51 ran 0 skipped 12 nonzero 0 top 0 live 2643
+tick 52 ran 0 skipped 12 nonzero 0 top 0 live 2643
+tick 53 ran 0 skipped 12 nonzero 0 top 0 live 2643
+tick 54 ran 0 skipped 12 nonzero 0 top 0 live 2643
+tick 55 ran 0 skipped 12 nonzero 0 top 0 live 2643
+tick 56 ran 0 skipped 12 nonzero 0 top 0 live 2643
+tick 57 ran 0 skipped 12 nonzero 0 top 0 live 2643
+tick 58 ran 0 skipped 12 nonzero 0 top 0 live 2643
+tick 59 ran 0 skipped 12 nonzero 0 top 0 live 2643
+tick 60 ran 0 skipped 12 nonzero 0 top 0 live 2643
+tick 61 ran 0 skipped 12 nonzero 0 top 0 live 2643
+tick 62 ran 0 skipped 12 nonzero 0 top 0 live 2643
+tick 63 ran 0 skipped 12 nonzero 0 top 0 live 2643
+tick 64 ran 0 skipped 12 nonzero 0 top 0 live 2643
+tick 65 ran 0 skipped 12 nonzero 0 top 0 live 2643
+tick 66 ran 0 skipped 12 nonzero 0 top 0 live 2643
+tick 67 ran 0 skipped 12 nonzero 0 top 0 live 2643
+tick 68 ran 0 skipped 12 nonzero 0 top 0 live 2643
+tick 69 ran 0 skipped 12 nonzero 0 top 0 live 2643
+tick 70 ran 0 skipped 12 nonzero 0 top 0 live 2643
+FIRST SLEEP 18; books failing 0
+Loaded 19 substances

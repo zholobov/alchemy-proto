@@ -1,0 +1,93 @@
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+TRACE lay:4:m warm 0 ticks 40 r24 true size true
+T 0 ran 0 live 0 moving 0 top 0 flips 0 fluid 0 |  | waits 0 norecv 0 capped 0 | iface -2
+T 1 ran 2 live 16 moving 0 top 0 flips 0 fluid 8 |  | waits 0 norecv 0 capped 0 | iface -2
+T 2 ran 1 live 32 moving 0 top 0 flips 0 fluid 8 |  | waits 0 norecv 0 capped 0 | iface -2
+T 3 ran 0 live 32 moving 0 top 0 flips 0 fluid 8 |  | waits 0 norecv 0 capped 0 | iface -2
+T 4 ran 0 live 32 moving 0 top 0 flips 0 fluid 8 |  | waits 0 norecv 0 capped 0 | iface -2
+T 5 ran 0 live 32 moving 0 top 0 flips 0 fluid 8 |  | waits 0 norecv 0 capped 0 | iface -2
+T 6 ran 0 live 32 moving 0 top 0 flips 0 fluid 8 |  | waits 0 norecv 0 capped 0 | iface -2
+T 7 ran 0 live 32 moving 0 top 0 flips 0 fluid 8 |  | waits 0 norecv 0 capped 0 | iface -2
+T 8 ran 0 live 32 moving 0 top 0 flips 0 fluid 8 |  | waits 0 norecv 0 capped 0 | iface -2
+T 9 ran 0 live 32 moving 0 top 0 flips 0 fluid 8 |  | waits 0 norecv 0 capped 0 | iface -2
+T 10 ran 0 live 32 moving 0 top 0 flips 0 fluid 8 |  | waits 0 norecv 0 capped 0 | iface -2
+T 11 ran 12 live 44 moving 7 top 6578 flips 6 fluid 14 | MOVE_AB 4 SHARE 76 | waits 0 norecv 0 capped 0 | iface 8
+T 12 ran 12 live 56 moving 11 top 10297 flips 0 fluid 14 | MOVE_AB 2 SHARE 95 | waits 0 norecv 0 capped 0 | iface 8
+DUMP tick 12 before its boundary
+  substance 8 amount by cell
+  y 7       #       #       #       0       0       0       0       0       0       0       0       0       0       0       #       #
+  y 8       #       #       #       0       0       0       0       0       0       0       0       0       0       0       #       #
+  y 9       #       #       #       #       # 1048576 1048576 1048576 1048576 1048576 1048576 1048576       #       #       #       #
+  y10       #       #       #       #       #       #       #       # 1048576       #       #       #       #       #       #       #
+  substance 4 amount by cell
+  y 7       #       #       #       0       0       0       0       0       0       0       0       0       0       0       #       #
+  y 8       #       #       #  855877  840007  779836  737188  637022  583038  484858  445616  403726       0       0       #       #
+  y 9       #       #       #       #       #       0       0       0       0       0       0       0       #       #       #       #
+  y10       #       #       #       #       #       #       #       #       0       #       #       #       #       #       #       #
+  type / fill_all / p (stage 3 and 8 of the last substep run)
+  y 7       #       #       #       0       0       0       0       0       0       0       0       0       0       0       #       #   ###...........##
+  y 8       #       #       #    3203    3133    2923    2425    2330     951       0       0       0       0       0       #       #   ###FFFFFF.....##
+  y 9       #       #       #       #       #    8898    7990    9115   10115   21506   38510   41370       #       #       #       #   #####FFFFFFF####
+  y10       #       #       #       #       #       #       #       #   50511       #       #       #       #       #       #       #   ########F#######
+T 13 ran 12 live 64 moving 18 top 14017 flips 0 fluid 14 | MOVE_AB 4 MOVE_BA 2 SHARE 108 | waits 0 norecv 0 capped 0 | iface 8
+T 14 ran 12 live 68 moving 17 top 16046 flips 0 fluid 14 | MOVE_AB 9 MOVE_BA 5 SHARE 118 | waits 0 norecv 0 capped 0 | iface 8
+T 15 ran 12 live 73 moving 24 top 13900 flips 2 fluid 14 | MOVE_AB 5 MOVE_BA 1 SWAP 6 SHARE 144 | waits 0 norecv 155 capped 0 | iface 8
+T 16 ran 12 live 79 moving 33 top 13021 flips 6 fluid 14 | MOVE_AB 3 MOVE_BA 4 SHARE 172 CHANGE 3 | waits 0 norecv 336 capped 0 | iface 8
+T 17 ran 12 live 80 moving 37 top 13218 flips 0 fluid 14 | MOVE_AB 4 MOVE_BA 1 SWAP 5 SHARE 173 | waits 0 norecv 528 capped 0 | iface -1
+T 18 ran 12 live 86 moving 40 top 14056 flips 1 fluid 13 | MOVE_AB 8 MOVE_BA 2 SWAP 2 SHARE 154 XSHARE 1 | waits 1 norecv 687 capped 0 | iface -1
+T 19 ran 12 live 88 moving 41 top 14244 flips 4 fluid 13 | MOVE_AB 11 MOVE_BA 5 SWAP 2 SHARE 160 XSHARE 6 CHANGE 2 | waits 2 norecv 718 capped 0 | iface -1
+T 20 ran 12 live 90 moving 47 top 14122 flips 1 fluid 14 | MOVE_AB 3 MOVE_BA 2 SWAP 1 SHARE 165 XSHARE 10 CHANGE 1 | waits 6 norecv 718 capped 0 | iface -1
+T 21 ran 12 live 91 moving 50 top 15506 flips 4 fluid 14 | MOVE_AB 12 SWAP 4 SHARE 161 XSHARE 22 CHANGE 2 | waits 12 norecv 763 capped 0 | iface -1
+T 22 ran 12 live 90 moving 50 top 13626 flips 8 fluid 14 | MOVE_AB 9 MOVE_BA 4 SWAP 4 SHARE 124 XSHARE 24 CHANGE 3 | waits 18 norecv 793 capped 0 | iface -1
+T 23 ran 12 live 91 moving 49 top 13583 flips 3 fluid 13 | MOVE_AB 17 MOVE_BA 8 SWAP 12 EXCHANGE 1 SHARE 174 XSHARE 7 CHANGE 7 | waits 23 norecv 933 capped 0 | iface -1
+T 24 ran 12 live 96 moving 50 top 15580 flips 5 fluid 14 | MOVE_AB 9 MOVE_BA 7 SWAP 10 EXCHANGE 1 SHARE 137 XSHARE 2 CHANGE 2 | waits 26 norecv 1123 capped 0 | iface -1
+T 25 ran 12 live 96 moving 48 top 13633 flips 6 fluid 14 | MOVE_AB 9 MOVE_BA 5 SWAP 5 SHARE 154 XSHARE 12 CHANGE 5 | waits 34 norecv 1134 capped 0 | iface -1
+T 26 ran 12 live 96 moving 47 top 14137 flips 6 fluid 14 | MOVE_AB 5 MOVE_BA 5 SWAP 3 SHARE 126 XSHARE 9 CHANGE 5 | waits 39 norecv 1141 capped 0 | iface -1
+T 27 ran 12 live 96 moving 50 top 13623 flips 14 fluid 14 | MOVE_AB 5 MOVE_BA 19 SWAP 4 EXCHANGE 1 SHARE 177 XSHARE 16 CHANGE 7 | waits 52 norecv 1164 capped 0 | iface -1
+T 28 ran 12 live 96 moving 48 top 14821 flips 10 fluid 14 | MOVE_AB 9 MOVE_BA 17 SWAP 9 SHARE 174 XSHARE 17 CHANGE 8 | waits 63 norecv 1226 capped 0 | iface -1
+T 29 ran 12 live 97 moving 61 top 11893 flips 20 fluid 12 | MOVE_AB 16 MOVE_BA 9 SWAP 10 SHARE 168 XSHARE 23 CHANGE 7 | waits 76 norecv 1272 capped 0 | iface -1
+T 30 ran 12 live 102 moving 61 top 16695 flips 6 fluid 14 | MOVE_AB 15 MOVE_BA 10 SWAP 2 SHARE 187 XSHARE 24 CHANGE 6 | waits 90 norecv 1301 capped 0 | iface -1
+T 31 ran 12 live 102 moving 55 top 17810 flips 5 fluid 13 | MOVE_AB 10 MOVE_BA 4 SWAP 2 SHARE 106 XSHARE 7 CHANGE 2 | waits 90 norecv 1310 capped 0 | iface -1
+T 32 ran 12 live 102 moving 56 top 17916 flips 7 fluid 14 | MOVE_AB 4 MOVE_BA 8 SWAP 2 SHARE 186 XSHARE 8 | waits 90 norecv 1326 capped 0 | iface -1
+T 33 ran 12 live 102 moving 59 top 12144 flips 11 fluid 13 | MOVE_AB 9 MOVE_BA 11 SWAP 2 SHARE 203 XSHARE 18 CHANGE 5 | waits 103 norecv 1334 capped 0 | iface -1
+T 34 ran 12 live 102 moving 63 top 12163 flips 10 fluid 13 | MOVE_AB 3 MOVE_BA 4 SWAP 3 SHARE 207 XSHARE 2 CHANGE 3 | waits 104 norecv 1342 capped 0 | iface -1
+T 35 ran 12 live 102 moving 74 top 9374 flips 19 fluid 14 | MOVE_AB 6 MOVE_BA 5 SWAP 3 SHARE 142 XSHARE 17 CHANGE 1 | waits 111 norecv 1366 capped 0 | iface -1
+T 36 ran 12 live 102 moving 46 top 4917 flips 17 fluid 17 | MOVE_AB 5 MOVE_BA 9 SWAP 3 SHARE 151 XSHARE 21 CHANGE 5 | waits 118 norecv 1401 capped 0 | iface -1
+T 37 ran 12 live 103 moving 42 top 9703 flips 2 fluid 15 | MOVE_AB 2 SHARE 76 XSHARE 5 | waits 119 norecv 1411 capped 0 | iface -1
+T 38 ran 12 live 103 moving 71 top 6822 flips 21 fluid 14 | MOVE_AB 10 MOVE_BA 3 SHARE 120 XSHARE 1 | waits 119 norecv 1411 capped 0 | iface -1
+T 39 ran 12 live 103 moving 65 top 12959 flips 2 fluid 14 | MOVE_BA 1 SHARE 66 XSHARE 1 | waits 119 norecv 1411 capped 0 | iface -1
+DUMP tick 39 before its boundary
+  substance 8 amount by cell
+  y 7       #       #       #       0       0       0       0       0       0       0       0       0       0       0       #       #
+  y 8       #       #       #       0   20863   19592   18261       0       0       0       0       0       0       0       #       #
+  y 9       #       #       #       #       # 1048576 1048576 1047144 1040734 1042474 1042473 1011339       #       #       #       #
+  y10       #       #       #       #       #       #       #       # 1048576       #       #       #       #       #       #       #
+  substance 4 amount by cell
+  y 7       #       #       #       0       0       0       0       0       0       0       0       0       0       0       #       #
+  y 8       #       #       #  532575  509829  511509  511615  527288  525913  523084  521959  519365  518604  520348       #       #
+  y 9       #       #       #       #       #       0       0       0    7842       0       0   37237       #       #       #       #
+  y10       #       #       #       #       #       #       #       #       0       #       #       #       #       #       #       #
+  type / fill_all / p (stage 3 and 8 of the last substep run)
+  y 7       #       #       #       0       0       0       0       0       0       0       0       0       0       0       #       #   ###...........##
+  y 8       #       #       #    3316    3402    2911    2830    2688    2077       0       0       0       0       0       #       #   ###FFFFFF.....##
+  y 9       #       #       #       #       #    8424    9325    9105   11849   29571   40041   42555       #       #       #       #   #####FFFFFFF####
+  y10       #       #       #       #       #       #       #       #   50839       #       #       #       #       #       #       #   ########F#######
+DUMP the end
+  substance 8 amount by cell
+  y 7       #       #       #       0       0       0       0       0       0       0       0       0       0       0       #       #
+  y 8       #       #       #       0   20863   19592   18261       0       0       0       0       0       0       0       #       #
+  y 9       #       #       #       #       # 1048576 1048576 1047144 1040734 1042474 1042473 1011339       #       #       #       #
+  y10       #       #       #       #       #       #       #       # 1048576       #       #       #       #       #       #       #
+  substance 4 amount by cell
+  y 7       #       #       #       0       0       0       0       0       0       0       0       0       0       0       #       #
+  y 8       #       #       #  532575  509829  511509  511615  527288  525913  523084  521959  519365  518604  520348       #       #
+  y 9       #       #       #       #       #       0       0       0    7842       0       0   37237       #       #       #       #
+  y10       #       #       #       #       #       #       #       #       0       #       #       #       #       #       #       #
+  type / fill_all / p (stage 3 and 8 of the last substep run)
+  y 7       #       #       #       0       0       0       0       0       0       0       0       0       0       0       #       #   ###...........##
+  y 8       #       #       #    3316    3402    2911    2830    2688    2077       0       0       0       0       0       #       #   ###FFFFFF.....##
+  y 9       #       #       #       #       #    8424    9325    9105   11849   29571   40041   42555       #       #       #       #   #####FFFFFFF####
+  y10       #       #       #       #       #       #       #       #   50839       #       #       #       #       #       #       #   ########F#######
+END first_sleep -1 books 0 hash 7703145697204135713
+Loaded 19 substances

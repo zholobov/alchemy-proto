@@ -1,0 +1,72 @@
+--- /Users/zholobov/src/gd-alchemy-proto/src/liquids/twin/stage_mass.gd	2026-12-13 15:47:11
++++ src/liquids/twin/stage_mass.gd	2026-12-13 23:32:20
+@@ -43,12 +43,26 @@
+ static func run(s: LiquidState) -> void:
+ 	## Adds every live particle's amount at the density R24 gives it to its
+ 	## cell's mass words.
++	var v := LiqNormalise.diag_variant()
++	var cond := PackedInt32Array()
++	if v == 1:
++		cond.resize(s.cell_count)
++		for j in range(s.live):
++			var aj := s.particle(j, LiquidConstants.W_AMOUNT)
++			if aj == 0 or s.particle(j, LiquidConstants.W_KIND) == LiquidConstants.KIND_GAS:
++				continue
++			var cj := s.cell_of_particle(j)
++			if s.particle(j, LiquidConstants.W_SUBSTANCE) == s.dominant[cj]:
++				cond[cj] += aj
+ 	for i in range(s.live):
+ 		var amount := s.particle(i, LiquidConstants.W_AMOUNT)
+ 		if amount == 0:
+ 			continue
+ 		var c := s.cell_of_particle(i)
+-		var sub := s.dominant[c] if r24 and LiqBuoyancy.rests_in_medium(s, i) else s.particle(i, LiquidConstants.W_SUBSTANCE)
++		var medium := r24 and LiqBuoyancy.rests_in_medium(s, i)
++		if medium and v == 1 and s.particle(i, LiquidConstants.W_KIND) != LiquidConstants.KIND_GAS and cond[c] == 0:
++			medium = false
++		var sub := s.dominant[c] if medium else s.particle(i, LiquidConstants.W_SUBSTANCE)
+ 		var mass := LiquidMath.mul64(amount, s.substance_density[sub])
+ 		var m := LiquidMath.add64(s.cell_mass_hi[c], s.cell_mass_lo[c], mass[0], mass[1])
+ 		s.cell_mass_hi[c] = m[0]
+--- /Users/zholobov/src/gd-alchemy-proto/src/liquids/twin/stage_normalise.gd	2026-11-09 09:54:44
++++ src/liquids/twin/stage_normalise.gd	2026-12-13 23:32:20
+@@ -27,16 +27,38 @@
+ ## amounts under the per-cell ceiling, dominant an id.
+ 
+ 
++static var _diag := -1
++
++
++static func diag_variant() -> int:
++	## SCRATCH COPY ONLY (diagnosis round, ruling R205): 0 the laws as
++	## built; 1 a condensed particle does not weigh as a gas medium; 2 the
++	## ranking leaves the gas out of a cell that holds liquid or sediment.
++	if _diag < 0:
++		_diag = int(OS.get_environment("DIAG_VARIANT")) if OS.has_environment("DIAG_VARIANT") else 0
++	return _diag
++
++
+ static func run(s: LiquidState) -> void:
+ 	_faces(s.u, s.acc_u_hi, s.acc_u_lo, s.acc_u_w)
+ 	_faces(s.v, s.acc_v_hi, s.acc_v_lo, s.acc_v_w)
++	var v := diag_variant()
++	var cond := PackedInt32Array()
++	if v == 2:
++		cond.resize(s.cell_count * s.sub_cap)
++		for j in range(s.live):
++			var aj := s.particle(j, LiquidConstants.W_AMOUNT)
++			if aj == 0 or s.particle(j, LiquidConstants.W_KIND) == LiquidConstants.KIND_GAS:
++				continue
++			cond[s.cell_of_particle(j) * s.sub_cap + s.particle(j, LiquidConstants.W_SUBSTANCE)] += aj
+ 	for c in range(s.cell_count):
+ 		LiquidState.store(s.fill_liquid, c, s.cell_amount_liquid[c])
+ 		LiquidState.store(s.fill_all, c, s.cell_amount_all[c])
+ 		var best := 0
+ 		var best_amount := 0
++		var condensed := v == 2 and s.cell_amount_liquid[c] > 0
+ 		for sub in range(s.sub_cap):
+-			var a := s.cell_sub_amount[c * s.sub_cap + sub]
++			var a := cond[c * s.sub_cap + sub] if condensed else s.cell_sub_amount[c * s.sub_cap + sub]
+ 			if a > best_amount:
+ 				best = sub
+ 				best_amount = a

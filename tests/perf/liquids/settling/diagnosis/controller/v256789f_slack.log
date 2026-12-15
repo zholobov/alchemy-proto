@@ -1,0 +1,21 @@
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+=== settling probe: set slack, 1 scenes, r24 on, size on ===
+SCENE slack | stop 0 | at rest 15 | sorted from 0 | over 0 holes 0 short 0 | spread 30754 q over 12 columns (12 reached), top row 8, top largest 150092 q | beads 0 q | unsorted 0 q in 0 columns | live 2646 dead 0 least 2797 largest 185080 under 4 above 0 | moving 0 nonzero 0 gas 0 | hash -2442169555230177924 | fixed point 1 | books 0 | waiting 0, valuations most 73, passes closed 0, changes refused 0, stage books 0 | wakes after the first sleep 0 | 45625 ms | twin_hash -1591171469645869563 | ticks_run 36 | over_ticks 0 | pit [0, 0] | flat_from 3 | pairs_capped 0 | taken [0, 441, 712, 0, 0, 8580, 0, 0] | first_sleep 15 | last_wake -1 | live_falls 1 | live_fall_most [3, 3] | cell_fall_most [1, 3, 117, 2, 1] | live_moves_asleep 0 | after_mend [1132694, 15079, 0] | momentum_lost [56275, 33617, 468093340824] | interface -2
+ROW { "after_mend": Array[int]([1132694, 15079, 0]), "books": 0, "books_bad": 0, "cell_fall_most": Array[int]([1, 3, 117, 2, 1]), "first_sleep": 15, "fixed": 1, "flags": 0, "flat_from": 3, "form": 0, "hash": -2442169555230177924, "interface": -2, "last_wake": -1, "live_fall_most": Array[int]([3, 3]), "live_falls": 1, "live_moves_asleep": 0, "m": { "above_max": 0, "beads_q": 0, "dead": 0, "fill_most": 1049584, "gas": 0, "holes": 0, "largest_q": 185080, "least_q": 2797, "live": 2646, "moving": 0, "nonzero": 0, "over": 0, "pool_columns": 12, "short": 0, "spread_q": 30754, "top_largest_q": 150092, "top_reached": 12, "top_row": 8, "top_speed": 0, "under_min": 4, "unsorted_columns": 0, "unsorted_q": 0 }, "momentum_lost": Array[int]([56275, 33617, 468093340824]), "ms": 45625, "no_receiver": 0, "over_ticks": 0, "pairs_capped": 0, "passes_closed": 0, "pit": [0, 0], "rest": 15, "scene": "slack", "set": "slack", "sorted_from": 0, "stop": 0, "taken": [0, 441, 712, 0, 0, 8580, 0, 0], "ticks_run": 36, "twin_hash": -1591171469645869563, "valuations_most": 73, "waits": 0, "wakes": 0 }
+TABLE slack
+| scene | stop | at rest | +ticks | sorted from | over | holes | short | spread q | n | beads q | unsorted q (columns) | live | nonzero | fixed | books | wakes | s |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| slack | 0 | 15 | 15 | 0 | 0 | 0 | 0 | 30754 | 12 | 0 | 0 (0) | 2646 | 0 | 1 | 0 | 0 | 45 |
+TALLY TABLE slack
+| scene | waiting | valuations most | pairs capped | passes closed | changes refused | taken by kind | watch: pair-phases, loud, paced, unpaced | first sleep | wakes | last wake | boundaries the live count fell | largest fall (tick) | a cell's largest fall: tick, cell, from, to | after it: fill most, top speed, over | live moved asleep | interface |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| slack | 0 | 73 | 0 | 0 | 0 | MOVE_AB 441, MOVE_BA 712, SHARE 8580 | - | 15 | 0 | -1 | 1 | 3 (3) | 3, 117, 2, 1 | [1132694, 15079, 0] | 0 | -2 |
+GATE H1 slack: PASS (scenes with a failed identity or books moved: none)
+GATE H2 slack: PASS (passes closed by N5 in: none; the asserts of 7.3 are read by --gates from the set's log)
+GATE H3 slack: PASS (1 at rest, fixed point broken in: none)
+GATE H4 slack: PASS (1 at rest, over in: none)
+GATE H5 slack: PASS (1 at rest, a hole or a short cell in: none)
+GATE K1 slack: PASS (at rest 1 of 1, within 60 ticks of the stop 1; not within: none)
+=== set slack: 1 scenes in 45 s ===
+Loaded 19 substances

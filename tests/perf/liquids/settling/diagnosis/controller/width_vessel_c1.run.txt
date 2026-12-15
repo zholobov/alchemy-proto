@@ -1,0 +1,3 @@
+arm width_vessel_c1: 1 jobs, 1 at once, switches [ ]
+done     width__width_vessel in 6859 s
+arm width_vessel_c1: queue empty, 0 job(s) cut

@@ -1,0 +1,15 @@
+### C3. A lone bead of the dense liquid is carried sideways by a whole swap with a light particle of nearly its own amount; off a ledge it falls a row and reads unsorted on the way
+
+**Standing: supported by traces only** (the event itself, a substep at a time, in the failing arm's own run; not rebuilt as a separate state).
+
+**Failure it carries:** K8 `pour2:mw`, "sorted within 30 ticks of the stop": +59 under M1 (+26, +25 under M2, M3).
+
+**The state and the decision (`logs/pour2_mw_m1_t227.log`; in the sandbox's registry water is substance 5 and mercury 7).** The pool is sorted from tick 197 (+28) and has no velocity from tick 200; only shares run, 20..28 a substep. Row 66 is the top row (x 26..70, water 0.72..0.79 of a cell); rows 67 and 68 span x 29..67 and x 32..64, so (68,66), (69,66), (70,66) are ledge cells over wall. Two lone beads of mercury stand on that ledge inside the water: 67988 q at (68,66) and 66483 q at (69,66): C6's drops.
+
+Tick 227, substep 5: one SWAP (S8, `src/liquids/twin/settle_whole.gd:260`) in the horizontal pair (67,66) | (68,66): the mercury particle p1359, 67988 q, goes to (67,66) and the water particle p398, 67975 q, comes back. The amounts differ by 13 q. The fills before: (67,66) 820427 q; (68,66) 753656 + 67988 = 821644 q, the bead's cell 1217 q the fuller. The mercury's own part of the swap is C2's mirror state, value 0; the whole value of the swap is 13 q of fill passed to the emptier cell, a strict descent by S7, so it is taken. (The swap needs a water particle whose amount lies within the fills' difference under the bead's: here in 66771..67988 q. The water's particles there are all near 68000 q and the shares of the tail change them by hundreds of q a substep, so such a particle turns up by chance.)
+
+At (67,66) the bead stands over water and not over wall: R24 no longer counts it as supported, its cell reads its own weight, the cell's particles gain speed (740 at substep 6 to 3111 at substep 11: the arm's "10 moving, top 3111"), it swaps back and forth between the two cells (substeps 7, 8, 9) and sinks one row. At the end of tick 228 it is 67988 q at (67,67), the ledge cell of the next step down. While it stood over water its column read unsorted 67988 q: one tick, +58, which alone makes the arm's "sorted from 228 (+59)".
+
+**The same kind of event in the other pour.** `pour2:wm`'s late unsorted ticks in the arms' own logs are single amounts of a particle's size out of a pool that is otherwise sorted: under M1 100800 q at +25 and 32004 q at +28 (sorted +29); under M2 32083 q at +33 and 118751 q at +35 with 39 particles moving (sorted +36, over the floor). These were not traced a substep at a time.
+
+**What it is.** The gate asks for something the laws never gave. C6 accepts the drop on the ledge; no law holds it there; S8 with S7 moves it for any strict descent, however small, and K8's clock reads a bead in passage as the pool unsorted. Under M2 and M3 no such passage falls after +30 in `pour2:mw`; nothing in the laws forbids one.

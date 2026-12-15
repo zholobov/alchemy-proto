@@ -1,0 +1,27 @@
+00:11:41 start
+switched /private/tmp/claude-501/s/920716249564/scratchpad/diag2/tree/src/liquids/twin/stage_merge_split.gd
+switched /private/tmp/claude-501/s/920716249564/scratchpad/diag2/tree/src/liquids/twin/stage_gradient.gd
+switched /private/tmp/claude-501/s/920716249564/scratchpad/diag2/tree/src/liquids/twin/stage_jacobi.gd
+00:11:52 sw_control_a1 exit 0
+00:11:54 p1_face_x7 exit 0
+00:12:15 p1_face_lay4m exit 0
+00:12:25 p1_face_a1 exit 0
+00:13:18 p1_face_wl8w exit 0
+00:13:21 base_wl6w exit 0
+00:13:23 p1_face_wl6w exit 0
+00:13:25 p3_lone_wl6w exit 0
+00:13:48 sw_nomend_a1 exit 0
+00:13:59 sw_nodivide_a1 exit 0
+00:14:32 p3_lone_a1 exit 0
+00:14:33 p3_lone_x1 exit 0
+00:15:00 p3_lone32_a1 exit 0
+00:29:21 pour2_wm_m1_tail exit 0
+00:40:40 pour2_wm_m3_tail exit 0
+00:44:54 p1_face_game_poured exit 0
+00:48:00 p1_face_game_laid_scaled exit 0
+00:51:09 sw_nomend_game_laid_scaled exit 0
+00:54:17 sw_nodivide_game_laid_scaled exit 0
+00:58:38 base_pour_water exit 0
+01:02:58 p1_face_pour_water exit 0
+01:09:10 p3_lone_pour_water exit 0
+01:09:10 queue2 done

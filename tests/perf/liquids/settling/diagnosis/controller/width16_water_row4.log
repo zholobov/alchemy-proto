@@ -1,0 +1,15 @@
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+WIDTH TRACE width:16:Water: 18 x 6, live 192, variant 0
+tick 19: nonzero 154 top 6851, row 4 fluid cells 16, type flips since the last line 0 | fills (1/1024 cell): 1018F 1020F 1021F 1022F 1023F 1023F 1022F 1021F 1017F 1019F 1016F 1006F 1018F 1012F 999F 1009F
+tick 39: nonzero 140 top 5952, row 4 fluid cells 16, type flips since the last line 0 | fills (1/1024 cell): 1023F 1023F 1023F 1022F 1020F 1019F 1021F 1022F 1023F 1023F 1022F 1022F 1022F 1023F 1023F 1023F
+tick 59: nonzero 154 top 6473, row 4 fluid cells 16, type flips since the last line 0 | fills (1/1024 cell): 1023F 1023F 1023F 1023F 1022F 1023F 1023F 1022F 1018F 1015F 1016F 1016F 1021F 1022F 1023F 1023F
+tick 79: nonzero 131 top 7506, row 4 fluid cells 16, type flips since the last line 0 | fills (1/1024 cell): 1023F 1023F 1023F 1023F 1023F 1023F 1023F 1023F 1023F 1021F 1013F 1005F 1015F 1010F 986F 1021F
+tick 99: nonzero 118 top 7437, row 4 fluid cells 16, type flips since the last line 0 | fills (1/1024 cell): 1023F 1023F 1022F 1021F 1014F 1008F 1016F 1017F 993F 994F 996F 1014F 989F 1010F 1022F 1023F
+tick 119: nonzero 130 top 6486, row 4 fluid cells 16, type flips since the last line 0 | fills (1/1024 cell): 1022F 1021F 1018F 1021F 993F 1022F 1013F 986F 980F 1017F 995F 1017F 1020F 1022F 1023F 1023F
+tick 139: nonzero 145 top 4136, row 4 fluid cells 16, type flips since the last line 0 | fills (1/1024 cell): 1023F 1023F 1023F 1022F 1007F 977F 1007F 1017F 1001F 1014F 1022F 1004F 991F 1003F 1022F 1023F
+tick 159: nonzero 142 top 6351, row 4 fluid cells 16, type flips since the last line 0 | fills (1/1024 cell): 1009F 1014F 1021F 1020F 1021F 1002F 998F 1011F 995F 1000F 1006F 1012F 1019F 990F 1017F 985F
+tick 179: nonzero 151 top 5834, row 4 fluid cells 16, type flips since the last line 0 | fills (1/1024 cell): 1023F 1023F 1022F 1021F 986F 1013F 1023F 1021F 1019F 1020F 1021F 1021F 1021F 1021F 1022F 1023F
+tick 199: nonzero 133 top 6273, row 4 fluid cells 16, type flips since the last line 0 | fills (1/1024 cell): 1020F 1018F 1022F 1007F 996F 1001F 1023F 1022F 1022F 1020F 1017F 1020F 1021F 1023F 1005F 1021F
+FIRST SLEEP -1
+Loaded 19 substances

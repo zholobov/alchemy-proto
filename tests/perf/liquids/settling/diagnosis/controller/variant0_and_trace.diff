@@ -1,0 +1,205 @@
+--- /Users/zholobov/src/gd-alchemy-proto/src/liquids/twin/stage_jacobi.gd	2026-11-23 19:36:03
++++ src/liquids/twin/stage_jacobi.gd	2026-12-14 15:58:45
+@@ -63,9 +63,94 @@
+ const DY: Array[int] = [0, 0, -1, 1]
+ 
+ 
++## SCRATCH COPY ONLY (diagnosis, R205). Variant 6: an AIR cell that holds
++## liquid is not vacuum: it presses with theta = its condensed fill over
++## the FLUID threshold of the pressure a resting FLUID cell of its density
++## reads, GRAVITY_SUBSTEP_Q * SCALE / inv_rho. Variant 7: the face it
++## shares with a FLUID cell weighs theta of the way from the FLUID side's
++## inv_rho to the mean of the two. air_p is filled by run, per cell, and
++## read by stage 9 in the same substep.
++## Variant 8 (with 6 or 7): only an AIR cell whose liquid is borne acts so:
++## the cell below is a wall, the grid's floor or a FLUID cell. Liquid in
++## flight (an AIR cell over an AIR cell) stays vacuum to its neighbours.
++static var air_p := PackedInt64Array()
++static var air_on := PackedByteArray()
++static var air_quiet := PackedInt64Array()
++static var air_share := PackedInt64Array()
++static var v6 := false
++static var v7 := false
++## Variant 0 (R214, after check 3): a vertical face between two FLUID cells
++## weighs by the lower cell's inv_rho, so every cell reads the pressure above
++## it plus a whole cell of its own weight, as a top cell under AIR does.
++static var v0 := false
++## DIAG_V0D with variant 0 (R218, candidate 1): only a face between two cells
++## whose leading substances differ weighs so; within one medium the mean stands.
++static var v0d := false
++
++
++static func prepare_air(s: LiquidState) -> void:
++	v0 = LiqNormalise.diag_has(0)
++	v0d = OS.get_environment("DIAG_V0D") == "1"
++	v6 = LiqNormalise.diag_has(6)
++	v7 = LiqNormalise.diag_has(7)
++	if not v6 and not v7:
++		return
++	var borne_only := LiqNormalise.diag_has(8)
++	air_p.resize(s.cell_count)
++	air_on.resize(s.cell_count)
++	air_share.resize(s.cell_count)
++	# Variant 9: the fill that presses is the fill at rest: the condensed
++	# particles of the cell under the quiet speed in both axes. A stream
++	# passing through the cell is not a weight on the cell below.
++	var quiet_only := LiqNormalise.diag_has(9)
++	var fall_q := int(OS.get_environment("DIAG_FALL_Q")) if OS.has_environment("DIAG_FALL_Q") else 0
++	if quiet_only:
++		air_quiet.resize(s.cell_count)
++		air_quiet.fill(0)
++		for i in range(s.live):
++			var a := s.particle(i, LiquidConstants.W_AMOUNT)
++			if a == 0 or s.particle(i, LiquidConstants.W_KIND) == LiquidConstants.KIND_GAS:
++				continue
++			# With DIAG_FALL_Q set, variant 9 reads the fall alone: a particle
++			# presses unless it moves down faster than DIAG_FALL_Q.
++			if fall_q > 0:
++				if s.particle(i, LiquidConstants.W_VEL_Y) <= fall_q:
++					air_quiet[s.cell_of_particle(i)] += a
++			elif (absi(s.particle(i, LiquidConstants.W_VEL_X)) < LiquidConstants.QUIET_SPEED_Q
++					and absi(s.particle(i, LiquidConstants.W_VEL_Y)) < LiquidConstants.QUIET_SPEED_Q):
++				air_quiet[s.cell_of_particle(i)] += a
++	for c in range(s.cell_count):
++		var value := 0
++		var on := 0
++		if s.type[c] == LiquidConstants.TYPE_AIR and s.fill_liquid[c] > 0 and s.inv_rho[c] > 0:
++			var below := c + s.width
++			var pressing := mini(air_quiet[c], s.fill_liquid[c]) if quiet_only else s.fill_liquid[c]
++			if pressing > 0 and (not borne_only or below >= s.cell_count or s.type[below] != LiquidConstants.TYPE_AIR):
++				on = 1
++				air_share[c] = pressing
++				if v6:
++					value = pressing * LiquidConstants.GRAVITY_SUBSTEP_Q * SCALE / LiquidConstants.FLUID_FILL_Q / s.inv_rho[c]
++		air_p[c] = value
++		air_on[c] = on
++
++
++static func air_pressure(s: LiquidState, c: int) -> int:
++	if not v6 or air_p.size() != s.cell_count:
++		return 0
++	return air_p[c]
++
++
++static func air_face_weight(s: LiquidState, fluid: int, air: int) -> int:
++	var inv_f := s.inv_rho[fluid]
++	if not v7 or air_on.size() != s.cell_count or air_on[air] == 0:
++		return inv_f
++	return inv_f + (s.inv_rho[air] - inv_f) * air_share[air] / (2 * LiquidConstants.FLUID_FILL_Q)
++
++
+ static func run(s: LiquidState, iterations: int) -> void:
+ 	## iterations sweeps from p, alternating the two buffers; p holds the
+ 	## result.
++	prepare_air(s)
+ 	var src := s.p
+ 	var dst := s.p_next
+ 	for _k in range(iterations):
+@@ -96,8 +181,15 @@
+ 		if t == LiquidConstants.TYPE_FLUID:
+ 			var n := ny * s.width + nx
+ 			var w := (inv_c + s.inv_rho[n]) / 2
++			if v0 and ny != y and (not v0d or s.dominant[n] != s.dominant[c]):
++				w = s.inv_rho[n] if ny > y else inv_c
+ 			wsum += w
+ 			wp += w * src[n]
++		elif v6 or v7:
++			var na := ny * s.width + nx
++			var wa := air_face_weight(s, c, na)
++			wsum += wa
++			wp += wa * air_pressure(s, na)
+ 		else:
+ 			wsum += inv_c
+ 		count += 1
+--- /Users/zholobov/src/gd-alchemy-proto/src/liquids/twin/stage_gradient.gd	2026-11-15 13:29:55
++++ src/liquids/twin/stage_gradient.gd	2026-12-14 15:58:45
+@@ -77,11 +77,15 @@
+ 	var here := hy * s.width + hx
+ 	var there_fluid := s.type[there] == LiquidConstants.TYPE_FLUID
+ 	var here_fluid := s.type[here] == LiquidConstants.TYPE_FLUID
+-	var p_there := s.p[there] if there_fluid else 0
+-	var p_here := s.p[here] if here_fluid else 0
++	var p_there := s.p[there] if there_fluid else LiqJacobi.air_pressure(s, there)
++	var p_here := s.p[here] if here_fluid else LiqJacobi.air_pressure(s, here)
+ 	var weight := s.inv_rho[here]
+ 	if there_fluid and here_fluid:
+ 		weight = (s.inv_rho[there] + s.inv_rho[here]) / 2
++		if LiqJacobi.v0 and ty != hy and (not LiqJacobi.v0d or s.dominant[there] != s.dominant[here]):
++			weight = s.inv_rho[there] if ty > hy else s.inv_rho[here]
+ 	elif there_fluid:
+-		weight = s.inv_rho[there]
++		weight = LiqJacobi.air_face_weight(s, there, here)
++	elif here_fluid:
++		weight = LiqJacobi.air_face_weight(s, here, there)
+ 	return LiquidMath.div_oriented_i64((p_here - p_there) * weight, SCALE)
+--- /Users/zholobov/src/gd-alchemy-proto/src/liquids/twin/liquid_twin_solver.gd	2026-12-13 15:47:40
++++ src/liquids/twin/liquid_twin_solver.gd	2026-12-14 13:26:28
+@@ -430,8 +430,11 @@
+ 	LiqGravity.run(s)
+ 	LiqDivergence.run(s)
+ 	LiqJacobi.run(s, LiquidConstants.JACOBI_ITERATIONS)
++	_big("jacobi", index)
+ 	LiqGradient.run(s)
++	_big("gradient", index)
+ 	LiqExtrapolate.run(s)
++	_big("extrap", index)
+ 	LiqViscosity.run(s)
+ 	LiqWallZero.run(s)
+ 	LiqG2p.run(s)
+@@ -444,3 +447,56 @@
+ 	s.flag = 1 - s.flag
+ 	_substeps_run += 1
+ 	_ran_since_readback += 1
++
++# SCRATCH COPY ONLY (R214, check 2): with DIAG_BIG set, a line a stage whose
++# largest pressure or face passes DIAG_BIG's value, and a dump of the cells
++# about the largest pressure the first times it does.
++static var _big_at := int(OS.get_environment("DIAG_BIG")) if OS.has_environment("DIAG_BIG") else 0
++static var _big_dumps := 0
++
++
++func _big(stage: String, index: int) -> void:
++	if _big_at <= 0:
++		return
++	var s := state
++	var mp := 0
++	var mpc := 0
++	for c in range(s.cell_count):
++		if absi(s.p[c]) > mp:
++			mp = absi(s.p[c])
++			mpc = c
++	var mu := 0
++	var mui := 0
++	for i in range(s.u.size()):
++		if absi(s.u[i]) > mu:
++			mu = absi(s.u[i])
++			mui = i
++	var mv := 0
++	var mvi := 0
++	for i in range(s.v.size()):
++		if absi(s.v[i]) > mv:
++			mv = absi(s.v[i])
++			mvi = i
++	if mp < _big_at and mu < _big_at and mv < _big_at:
++		return
++	print("BIG tick %d sub %d %s | p %d at (%d,%d) | u %d at (%d,%d) | v %d at (%d,%d)" % [_tick, index, stage, s.p[mpc], mpc % s.width, mpc / s.width,
++		s.u[mui], mui % (s.width + 1), mui / (s.width + 1), s.v[mvi], mvi % s.width, mvi / s.width])
++	if _big_dumps >= int(OS.get_environment("DIAG_BIG_DUMPS")) or stage != "gradient":
++		return
++	_big_dumps += 1
++	var cx := mpc % s.width
++	var cy := mpc / s.width
++	if mu >= mp or mv >= mp:
++		if mu >= mv:
++			cx = mui % (s.width + 1)
++			cy = mui / (s.width + 1)
++		else:
++			cx = mvi % s.width
++			cy = mvi / s.width
++	for y in range(maxi(cy - 3, 0), mini(cy + 4, s.height)):
++		for x in range(maxi(cx - 3, 0), mini(cx + 4, s.width)):
++			var c := y * s.width + x
++			var on := LiqJacobi.air_on[c] if LiqJacobi.air_on.size() == s.cell_count else 0
++			var ap := LiqJacobi.air_p[c] if LiqJacobi.air_p.size() == s.cell_count else 0
++			print("  CELL (%d,%d) type %d obst %d fill_all %d fill_liq %d rho %d inv %d dom %d | p %d air_p %d on %d div %d | u_l %d v_t %d" % [x, y, s.type[c], s.obstacle[c],
++				s.fill_all[c], s.fill_liquid[c], s.rho[c], s.inv_rho[c], s.dominant[c], s.p[c], ap, on, s.div[c], s.u[y * (s.width + 1) + x], s.v[y * s.width + x]])

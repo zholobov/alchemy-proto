@@ -1,0 +1,140 @@
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+TRACE a1 warm 0 ticks 120 r24 true size true
+T 0 ran 0 live 0 moving 0 top 0 flips 0 fluid 0 |  | waits 0 norecv 0 capped 0 | iface -2
+   rows: y8 F0/16 ; y9 F0/16 | unsorted 0 spread 0
+T 1 ran 2 live 16 moving 0 top 0 flips 0 fluid 8 |  | waits 0 norecv 0 capped 0 | iface -2
+   rows: y8 F0/11 ; y9 F7/7 s8:7340032(7) | unsorted 0 spread 0
+T 2 ran 1 live 32 moving 0 top 0 flips 0 fluid 8 |  | waits 0 norecv 0 capped 0 | iface -2
+   rows: y8 F0/11 ; y9 F7/7 s8:7340032(7) | unsorted 0 spread 0
+T 3 ran 0 live 32 moving 0 top 0 flips 0 fluid 8 |  | waits 0 norecv 0 capped 0 | iface -2
+   rows: y8 F0/11 ; y9 F7/7 s8:7340032(7) | unsorted 0 spread 0
+T 4 ran 12 live 44 moving 12 top 104848 flips 0 fluid 8 |  | waits 0 norecv 0 capped 0 | iface 3
+   rows: y8 F0/11 ; y9 F7/7 s8:7340032(7) | unsorted 0 spread 524288
+T 5 ran 12 live 56 moving 24 top 144160 flips 0 fluid 8 |  | waits 0 norecv 0 capped 0 | iface 5
+   rows: y8 F0/11 ; y9 F7/7 s8:7340032(7) | unsorted 0 spread 1048576
+T 6 ran 12 live 68 moving 40 top 180196 flips 0 fluid 8 |  | waits 0 norecv 0 capped 0 | iface 8
+   rows: y8 F0/11 s4:87381(1) ; y9 F7/7 s8:7340032(7) | unsorted 0 spread 1572864
+T 7 ran 12 live 80 moving 80 top 180196 flips 1 fluid 9 | MOVE_AB 16 MOVE_BA 9 SHARE 11 | waits 0 norecv 0 capped 0 | iface -1
+   rows: y8 F1/11 s8:1179648(2) s4:567978(4) ; y9 F7/7 s8:6160384(7) s4:43691(1) | unsorted 0 spread 1987926
+T 8 ran 12 live 97 moving 97 top 186748 flips 15 fluid 10 | MOVE_AB 4 MOVE_BA 6 SHARE 1 | waits 0 norecv 0 capped 0 | iface -1
+   rows: y8 F2/11 s8:2490368(5) s4:524287(4) ; y9 F7/7 s8:5636096(7) s4:524288(2) | unsorted 262146 spread 1154725
+T 9 ran 12 live 114 moving 111 top 196576 flips 8 fluid 10 | MOVE_AB 8 MOVE_BA 13 SHARE 18 | waits 0 norecv 0 capped 0 | iface -1
+   rows: y8 F2/11 s8:2218515(9) s4:567978(4) ; y9 F7/7 s8:5907949(7) s4:567978(3) | unsorted 393215 spread 898493
+T 10 ran 12 live 128 moving 124 top 206404 flips 8 fluid 10 | MOVE_AB 4 MOVE_BA 10 SHARE 15 | waits 0 norecv 0 capped 0 | iface -1
+   rows: y8 F3/11 s8:3152075(9) s4:431398(3) ; y9 F6/7 s8:4974389(6) s4:966701(5) | unsorted 469673 spread 970501
+T 11 ran 12 live 142 moving 137 top 206404 flips 2 fluid 10 | MOVE_AB 3 MOVE_BA 1 SHARE 11 | waits 0 norecv 0 capped 0 | iface -1
+   rows: y8 F3/11 s8:3610827(9) s4:764401(4) ; y9 F6/7 s8:4646709(6) s4:852152(5) | unsorted 262145 spread 1201311
+T 12 ran 12 live 151 moving 147 top 196576 flips 13 fluid 9 | MOVE_AB 2 MOVE_BA 2 SHARE 4 | waits 0 norecv 0 capped 0 | iface -1
+   rows: y8 F3/11 s8:4056244(10) s4:939164(3) ; y9 F5/7 s8:4201292(6) s4:808461(5) | unsorted 393216 spread 1765712
+T 13 ran 12 live 163 moving 161 top 179382 flips 13 fluid 12 | MOVE_AB 1 MOVE_BA 3 SWAP 3 SHARE 7 | waits 0 norecv 0 capped 0 | iface -1
+   rows: y8 F4/11 s8:3564724(11) s4:1070234(4) ; y9 F7/7 s8:4561676(7) s4:1070606(4) | unsorted 770857 spread 2409139
+T 14 ran 12 live 163 moving 156 top 167092 flips 18 fluid 14 | MOVE_AB 14 MOVE_BA 3 SWAP 1 SHARE 34 XSHARE 2 CHANGE 2 | waits 5 norecv 5 capped 0 | iface -1
+   rows: y8 F4/11 s8:3521884(10) s4:1028022(5) ; y9 F7/7 s8:4375140(7) s4:1112818(6) | unsorted 770857 spread 1598624
+T 15 ran 12 live 164 moving 154 top 173634 flips 20 fluid 12 | MOVE_AB 4 MOVE_BA 2 SWAP 2 SHARE 13 CHANGE 1 | waits 7 norecv 5 capped 0 | iface -1
+   rows: y8 F4/11 s8:3992649(10) s4:984332(6) ; y9 F6/7 s8:3576695(6) s4:1855558(6) | unsorted 936043 spread 1378180
+T 16 ran 12 live 166 moving 157 top 157107 flips 17 fluid 15 | MOVE_AB 6 MOVE_BA 1 SHARE 2 | waits 9 norecv 5 capped 0 | iface -1
+   rows: y8 F7/11 s8:4505940(11) s4:1112067(8) ; y9 F6/7 s8:2801260(5) s4:2164729(6) | unsorted 770857 spread 1082133
+T 17 ran 12 live 169 moving 164 top 96769 flips 20 fluid 13 | MOVE_AB 5 MOVE_BA 1 SWAP 1 SHARE 12 XSHARE 2 | waits 11 norecv 5 capped 0 | iface -1
+   rows: y8 F5/11 s8:4070093(11) s4:1177097(7) ; y9 F6/7 s8:3106035(6) s4:2274463(7) | unsorted 967725 spread 1451751
+T 18 ran 12 live 171 moving 163 top 107304 flips 11 fluid 16 | MOVE_AB 5 SWAP 1 SHARE 7 | waits 11 norecv 5 capped 0 | iface -1
+   rows: y8 F7/11 s8:4429402(11) s4:1701386(7) ; y9 F6/7 s8:3107174(7) s4:2099699(7) | unsorted 1109465 spread 1216805
+T 19 ran 12 live 173 moving 162 top 130976 flips 10 fluid 14 | MOVE_AB 1 MOVE_BA 3 SHARE 16 | waits 11 norecv 5 capped 0 | iface -1
+   rows: y8 F6/11 s8:3437505(11) s4:2050913(8) ; y9 F6/7 s8:3743014(7) s4:2099700(7) | unsorted 851968 spread 1420353
+T 20 ran 12 live 171 moving 158 top 135851 flips 10 fluid 12 | MOVE_AB 4 MOVE_BA 11 SWAP 4 SHARE 38 XSHARE 1 | waits 18 norecv 8 capped 0 | iface -1
+   rows: y8 F4/11 s8:3280760(10) s4:1748417(9) ; y9 F7/7 s8:4087017(7) s4:2314815(7) | unsorted 1185704 spread 1190667
+T 21 ran 12 live 172 moving 150 top 169355 flips 1 fluid 13 | MOVE_AB 16 MOVE_BA 8 SWAP 5 EXCHANGE 1 SHARE 95 XSHARE 32 CHANGE 19 | waits 45 norecv 10 capped 0 | iface -1
+   rows: y8 F5/11 s8:2901746(9) s4:2222352(11) ; y9 F7/7 s8:4650160(7) s4:2015641(7) | unsorted 912084 spread 1073851
+T 22 ran 12 live 172 moving 147 top 44860 flips 6 fluid 13 | MOVE_AB 6 MOVE_BA 3 SWAP 1 SHARE 83 XSHARE 9 | waits 47 norecv 10 capped 0 | iface -1
+   rows: y8 F5/11 s8:2856153(10) s4:2502414(11) ; y9 F7/7 s8:4866906(7) s4:1997722(7) | unsorted 931808 spread 918272
+T 23 ran 12 live 173 moving 140 top 30806 flips 8 fluid 13 | MOVE_AB 14 MOVE_BA 10 SWAP 5 SHARE 121 XSHARE 24 CHANGE 15 | waits 66 norecv 17 capped 0 | iface -1
+   rows: y8 F5/11 s8:2688367(10) s4:2345556(11) ; y9 F7/7 s8:4589521(7) s4:2433067(7) | unsorted 829185 spread 785981
+T 24 ran 12 live 170 moving 136 top 40700 flips 5 fluid 12 | MOVE_AB 5 MOVE_BA 12 SWAP 11 EXCHANGE 2 SHARE 99 XSHARE 19 CHANGE 8 | waits 79 norecv 19 capped 0 | iface -1
+   rows: y8 F4/11 s8:2357202(10) s4:2762227(11) ; y9 F7/7 s8:4921250(7) s4:2021284(7) | unsorted 947715 spread 1012571
+T 25 ran 12 live 169 moving 135 top 57074 flips 4 fluid 12 | MOVE_AB 1 MOVE_BA 3 SHARE 119 XSHARE 17 CHANGE 1 | waits 91 norecv 19 capped 0 | iface -1
+   rows: y8 F3/11 s8:2117548(9) s4:2822229(11) ; y9 F7/7 s8:4957696(7) s4:1871724(7) | unsorted 596907 spread 1328368
+T 26 ran 12 live 165 moving 132 top 38494 flips 3 fluid 13 | MOVE_AB 9 MOVE_BA 10 SWAP 4 SHARE 129 XSHARE 7 CHANGE 1 | waits 100 norecv 43 capped 0 | iface -1
+   rows: y8 F5/11 s8:2639461(9) s4:3026558(11) ; y9 F7/7 s8:4700571(7) s4:2018902(7) | unsorted 485542 spread 925925
+T 27 ran 12 live 165 moving 137 top 41486 flips 1 fluid 12 | MOVE_AB 6 MOVE_BA 7 SWAP 3 SHARE 56 XSHARE 3 CHANGE 1 | waits 101 norecv 43 capped 0 | iface -1
+   rows: y8 F4/11 s8:2339012(9) s4:3124819(11) ; y9 F7/7 s8:5001020(7) s4:1940020(7) | unsorted 465991 spread 948723
+T 28 ran 12 live 165 moving 140 top 39465 flips 3 fluid 13 | MOVE_AB 12 MOVE_BA 8 SWAP 1 SHARE 111 XSHARE 27 CHANGE 8 | waits 122 norecv 43 capped 0 | iface -1
+   rows: y8 F5/11 s8:1385955(9) s4:3978389(11) ; y9 F7/7 s8:5954077(7) s4:1220800(7) | unsorted 457556 spread 809667
+T 29 ran 12 live 164 moving 133 top 30727 flips 1 fluid 14 | MOVE_AB 17 MOVE_BA 11 SWAP 15 EXCHANGE 2 SHARE 94 XSHARE 45 CHANGE 21 | waits 146 norecv 60 capped 0 | iface -1
+   rows: y8 F6/11 s8:1274445(7) s4:4338718(11) ; y9 F7/7 s8:6065587(7) s4:860471(7) | unsorted 427118 spread 742986
+T 30 ran 12 live 162 moving 129 top 22369 flips 2 fluid 14 | MOVE_AB 45 MOVE_BA 17 SWAP 12 EXCHANGE 4 SHARE 162 XSHARE 30 CHANGE 16 | waits 170 norecv 255 capped 0 | iface -1
+   rows: y8 F6/11 s8:935529(8) s4:4492262(11) ; y9 F7/7 s8:6404503(7) s4:706927(7) | unsorted 227617 spread 571522
+T 31 ran 12 live 159 moving 129 top 22077 flips 11 fluid 13 | MOVE_AB 58 MOVE_BA 18 SWAP 24 EXCHANGE 3 SHARE 182 XSHARE 63 CHANGE 21 | waits 213 norecv 478 capped 0 | iface -1
+   rows: y8 F5/11 s8:721010(8) s4:4731360(11) ; y9 F7/7 s8:6619022(7) s4:467829(6) | unsorted 119352 spread 505369
+T 32 ran 12 live 157 moving 118 top 23175 flips 10 fluid 13 | MOVE_AB 39 MOVE_BA 25 SWAP 18 EXCHANGE 4 SHARE 186 XSHARE 59 CHANGE 37 | waits 255 norecv 631 capped 0 | iface -1
+   rows: y8 F5/11 s8:554473(6) s4:4731596(11) ; y9 F7/7 s8:6785559(7) s4:467593(5) | unsorted 192702 spread 475575
+T 33 ran 12 live 154 moving 114 top 23928 flips 3 fluid 12 | MOVE_AB 15 MOVE_BA 34 EXCHANGE 1 SHARE 180 XSHARE 45 CHANGE 29 | waits 286 norecv 654 capped 0 | iface -1
+   rows: y8 F4/11 s8:416997(7) s4:4792230(11) ; y9 F7/7 s8:6923035(7) s4:406959(2) | unsorted 114455 spread 458807
+T 34 ran 12 live 153 moving 109 top 20986 flips 8 fluid 10 | MOVE_AB 27 MOVE_BA 35 SWAP 8 EXCHANGE 1 SHARE 162 XSHARE 31 CHANGE 21 | waits 308 norecv 805 capped 0 | iface -1
+   rows: y8 F2/11 s8:439083(4) s4:4799950(11) ; y9 F7/7 s8:6900949(7) s4:399239(5) | unsorted 69888 spread 380293
+T 35 ran 12 live 151 moving 102 top 17924 flips 7 fluid 9 | MOVE_AB 5 MOVE_BA 15 SWAP 11 EXCHANGE 3 SHARE 134 XSHARE 40 CHANGE 9 | waits 330 norecv 991 capped 0 | iface -1
+   rows: y8 F1/11 s8:98446(3) s4:5105153(11) ; y9 F7/7 s8:7241586(7) s4:94036(2) | unsorted 12650 spread 132529
+T 36 ran 12 live 150 moving 87 top 8484 flips 1 fluid 8 | MOVE_AB 7 MOVE_BA 9 SWAP 5 SHARE 136 XSHARE 35 CHANGE 7 | waits 348 norecv 1097 capped 0 | iface -1
+   rows: y8 F0/11 s8:140549(2) s4:5081240(11) ; y9 F7/7 s8:7199483(7) s4:117949(2) | unsorted 4152 spread 40726
+T 37 ran 12 live 150 moving 70 top 4898 flips 2 fluid 8 | MOVE_AB 2 MOVE_BA 5 SWAP 7 SHARE 120 XSHARE 44 CHANGE 9 | waits 371 norecv 1160 capped 0 | iface 9
+   rows: y8 F0/11 s8:31021(0) s4:5171683(11) ; y9 F7/7 s8:7309011(7) s4:27506(1) | unsorted 0 spread 44116
+T 38 ran 12 live 149 moving 50 top 2672 flips 0 fluid 8 | MOVE_BA 1 SHARE 94 | waits 371 norecv 1160 capped 0 | iface 9
+   rows: y8 F0/11 s8:31021(0) s4:5171683(11) ; y9 F7/7 s8:7309011(7) s4:27506(1) | unsorted 0 spread 25482
+T 39 ran 12 live 149 moving 22 top 1455 flips 0 fluid 8 | MOVE_BA 1 SHARE 102 | waits 371 norecv 1160 capped 0 | iface 9
+   rows: y8 F0/11 s8:31021(0) s4:5171683(11) ; y9 F7/7 s8:7309011(7) s4:27506(1) | unsorted 0 spread 18239
+T 40 ran 12 live 149 moving 2 top 791 flips 0 fluid 8 | SHARE 71 | waits 371 norecv 1160 capped 0 | iface 9
+   rows: y8 F0/11 s8:31021(0) s4:5171683(11) ; y9 F7/7 s8:7309011(7) s4:27506(1) | unsorted 0 spread 15017
+T 41 ran 6 live 149 moving 0 top 0 flips 0 fluid 8 |  | waits 371 norecv 1160 capped 0 | iface 9
+   rows: y8 F0/11 s8:31021(0) s4:5171683(11) ; y9 F7/7 s8:7309011(7) s4:27506(1) | unsorted 0 spread 15017
+T 42 ran 0 live 149 moving 0 top 0 flips 0 fluid 8 |  | waits 371 norecv 1160 capped 0 | iface 9
+   rows: y8 F0/11 s8:31021(0) s4:5171683(11) ; y9 F7/7 s8:7309011(7) s4:27506(1) | unsorted 0 spread 15017
+T 43 ran 0 live 149 moving 0 top 0 flips 0 fluid 8 |  | waits 371 norecv 1160 capped 0 | iface 9
+   rows: y8 F0/11 s8:31021(0) s4:5171683(11) ; y9 F7/7 s8:7309011(7) s4:27506(1) | unsorted 0 spread 15017
+T 44 ran 0 live 149 moving 0 top 0 flips 0 fluid 8 |  | waits 371 norecv 1160 capped 0 | iface 9
+   rows: y8 F0/11 s8:31021(0) s4:5171683(11) ; y9 F7/7 s8:7309011(7) s4:27506(1) | unsorted 0 spread 15017
+T 45 ran 0 live 149 moving 0 top 0 flips 0 fluid 8 |  | waits 371 norecv 1160 capped 0 | iface 9
+   rows: y8 F0/11 s8:31021(0) s4:5171683(11) ; y9 F7/7 s8:7309011(7) s4:27506(1) | unsorted 0 spread 15017
+T 46 ran 0 live 149 moving 0 top 0 flips 0 fluid 8 |  | waits 371 norecv 1160 capped 0 | iface 9
+   rows: y8 F0/11 s8:31021(0) s4:5171683(11) ; y9 F7/7 s8:7309011(7) s4:27506(1) | unsorted 0 spread 15017
+T 47 ran 0 live 149 moving 0 top 0 flips 0 fluid 8 |  | waits 371 norecv 1160 capped 0 | iface 9
+   rows: y8 F0/11 s8:31021(0) s4:5171683(11) ; y9 F7/7 s8:7309011(7) s4:27506(1) | unsorted 0 spread 15017
+T 48 ran 0 live 149 moving 0 top 0 flips 0 fluid 8 |  | waits 371 norecv 1160 capped 0 | iface 9
+   rows: y8 F0/11 s8:31021(0) s4:5171683(11) ; y9 F7/7 s8:7309011(7) s4:27506(1) | unsorted 0 spread 15017
+T 49 ran 0 live 149 moving 0 top 0 flips 0 fluid 8 |  | waits 371 norecv 1160 capped 0 | iface 9
+   rows: y8 F0/11 s8:31021(0) s4:5171683(11) ; y9 F7/7 s8:7309011(7) s4:27506(1) | unsorted 0 spread 15017
+T 50 ran 0 live 149 moving 0 top 0 flips 0 fluid 8 |  | waits 371 norecv 1160 capped 0 | iface 9
+   rows: y8 F0/11 s8:31021(0) s4:5171683(11) ; y9 F7/7 s8:7309011(7) s4:27506(1) | unsorted 0 spread 15017
+T 51 ran 0 live 149 moving 0 top 0 flips 0 fluid 8 |  | waits 371 norecv 1160 capped 0 | iface 9
+   rows: y8 F0/11 s8:31021(0) s4:5171683(11) ; y9 F7/7 s8:7309011(7) s4:27506(1) | unsorted 0 spread 15017
+T 52 ran 0 live 149 moving 0 top 0 flips 0 fluid 8 |  | waits 371 norecv 1160 capped 0 | iface 9
+   rows: y8 F0/11 s8:31021(0) s4:5171683(11) ; y9 F7/7 s8:7309011(7) s4:27506(1) | unsorted 0 spread 15017
+T 53 ran 0 live 149 moving 0 top 0 flips 0 fluid 8 |  | waits 371 norecv 1160 capped 0 | iface 9
+   rows: y8 F0/11 s8:31021(0) s4:5171683(11) ; y9 F7/7 s8:7309011(7) s4:27506(1) | unsorted 0 spread 15017
+T 54 ran 0 live 149 moving 0 top 0 flips 0 fluid 8 |  | waits 371 norecv 1160 capped 0 | iface 9
+   rows: y8 F0/11 s8:31021(0) s4:5171683(11) ; y9 F7/7 s8:7309011(7) s4:27506(1) | unsorted 0 spread 15017
+T 55 ran 0 live 149 moving 0 top 0 flips 0 fluid 8 |  | waits 371 norecv 1160 capped 0 | iface 9
+   rows: y8 F0/11 s8:31021(0) s4:5171683(11) ; y9 F7/7 s8:7309011(7) s4:27506(1) | unsorted 0 spread 15017
+T 56 ran 0 live 149 moving 0 top 0 flips 0 fluid 8 |  | waits 371 norecv 1160 capped 0 | iface 9
+   rows: y8 F0/11 s8:31021(0) s4:5171683(11) ; y9 F7/7 s8:7309011(7) s4:27506(1) | unsorted 0 spread 15017
+T 57 ran 0 live 149 moving 0 top 0 flips 0 fluid 8 |  | waits 371 norecv 1160 capped 0 | iface 9
+   rows: y8 F0/11 s8:31021(0) s4:5171683(11) ; y9 F7/7 s8:7309011(7) s4:27506(1) | unsorted 0 spread 15017
+T 58 ran 0 live 149 moving 0 top 0 flips 0 fluid 8 |  | waits 371 norecv 1160 capped 0 | iface 9
+   rows: y8 F0/11 s8:31021(0) s4:5171683(11) ; y9 F7/7 s8:7309011(7) s4:27506(1) | unsorted 0 spread 15017
+T 59 ran 0 live 149 moving 0 top 0 flips 0 fluid 8 |  | waits 371 norecv 1160 capped 0 | iface 9
+   rows: y8 F0/11 s8:31021(0) s4:5171683(11) ; y9 F7/7 s8:7309011(7) s4:27506(1) | unsorted 0 spread 15017
+T 60 ran 0 live 149 moving 0 top 0 flips 0 fluid 8 |  | waits 371 norecv 1160 capped 0 | iface 9
+   rows: y8 F0/11 s8:31021(0) s4:5171683(11) ; y9 F7/7 s8:7309011(7) s4:27506(1) | unsorted 0 spread 15017
+T 61 ran 0 live 149 moving 0 top 0 flips 0 fluid 8 |  | waits 371 norecv 1160 capped 0 | iface 9
+   rows: y8 F0/11 s8:31021(0) s4:5171683(11) ; y9 F7/7 s8:7309011(7) s4:27506(1) | unsorted 0 spread 15017
+REST: asleep from tick 42 (held 20)
+DUMP the end
+  substance 8 amount by cell
+  y 8       #       #       #    1723    3078       0       0       0       0   13078   13142       0       0       0       #       #
+  y 9       #       #       #       #       # 1044966 1047772 1046469 1045035 1048576 1048576 1027617       #       #       #       #
+  substance 4 amount by cell
+  y 8       #       #       #  461991  462484  467390  469275  471250  473133  461850  463677  478731  480003  481899       #       #
+  y 9       #       #       #       #       #    3006       0       0    3541       0       0   20959       #       #       #       #
+  type / fill_all / p (stage 3 and 8 of the last substep run)
+  y 8       #       #       #       0       0       0       0       0       0       0       0       0       0       0       #       #   ###...........##
+  y 9       #       #       #       #       #   44228   44227   44228   44227   44227   44228   44229       #       #       #       #   #####FFFFFFF####
+END first_sleep 42 books 0 hash 1821250133157189970
+Loaded 19 substances

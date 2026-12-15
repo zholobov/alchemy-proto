@@ -1,0 +1,61 @@
+--- /Users/zholobov/src/gd-alchemy-proto/src/liquids/twin/settle_share.gd	2026-11-24 03:14:37
++++ src/liquids/twin/settle_share.gd	2026-12-13 23:53:43
+@@ -192,6 +192,21 @@
+ const LEAST := 2
+ 
+ 
++## SCRATCH COPY ONLY (diagnosis, R205): why a share was or was not made,
++## counted when diag_on; [count, sum of the amounts named].
++static var diag_on := false
++static var diag := {}
++
++
++static func _diag(reason: String, amount: int) -> void:
++	if not diag_on:
++		return
++	var row: Array = diag.get(reason, [0, 0])
++	row[0] += 1
++	row[1] += amount
++	diag[reason] = row
++
++
+ static func paces(viscosity_q: int) -> bool:
+ 	## S12: whether a liquid of the given viscosity_q shares a fraction of
+ 	## its optimum and has its key marked paced: v = max(1, viscosity_q)
+@@ -240,10 +255,12 @@
+ 		var of_a := _read(pair, in_a, key)
+ 		var of_b := _read(pair, in_b, key)
+ 		if of_a[GIVER] < 0 or of_b[GIVER] < 0:
++			_diag("the key is in one cell only", 0)
+ 			continue
+ 		var t_hi := _limit(pair, of_a[GIVER], of_b[RECEIVER])
+ 		var t_lo := -_limit(pair, of_b[GIVER], of_a[RECEIVER])
+ 		if t_hi == 0 and t_lo == 0:
++			_diag("no room in either receiver", 0)
+ 			continue
+ 		var k := pair.class_at(first)
+ 		var optimum := LiqSettlePotential.optimum(pair.rho, pair.sums_a, pair.sums_b, k, pair.fill_a, pair.fill_b, pair.w_a, pair.w_b,
+@@ -251,12 +268,15 @@
+ 		var least_a := FRAC_ONE + 1 if relief_only else of_a[LEAST]
+ 		var least_b := FRAC_ONE + 1 if relief_only else of_b[LEAST]
+ 		if (optimum > 0 and optimum >= least_a) or (optimum < 0 and -optimum >= least_b):
++			_diag("remainder rule (the optimum reaches a whole particle)", absi(optimum))
+ 			continue
+ 		var held := clampi(optimum, t_lo, t_hi)
+ 		if absi(held) < LiquidConstants.SHARE_MIN_Q:
++			_diag("under the dead band" if held == optimum else "held under the dead band by the particles", absi(optimum))
+ 			continue
+ 		var t := paced_amount(held, s.substance_viscosity[s.particle(first, LiquidConstants.W_SUBSTANCE)])
+ 		best.valued += 1
++		_diag("valued", absi(t))
+ 		var dcomp := _compression(pair, t)
+ 		if relief_only and dcomp >= 0:
+ 			continue
+@@ -283,6 +303,7 @@
+ 	assert(not pair.paced.has(key), "LiqSettleShare.take: a paced key shares again in its pair (S12)")
+ 	var viscosity := s.substance_viscosity[s.particle(best.giver, LiquidConstants.W_SUBSTANCE)]
+ 	pair.pass_amount(best.giver, best.receiver, best.amount)
++	_diag("taken", best.amount)
+ 	if paces(viscosity):
+ 		pair.paced[key] = true
+ 

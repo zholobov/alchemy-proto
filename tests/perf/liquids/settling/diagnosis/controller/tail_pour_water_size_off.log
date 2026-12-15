@@ -1,0 +1,35 @@
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+TAIL pour:Water 110 ticks from 80, size rule false, variant 0
+tick 80 skipped 0 live 728 nonzero 1 spread 122418 | took [0, 13, 37, 0, 0, 407, 0, 0] | sizes under a 64th, to a 16th, to an 8th, to a quarter, over: [12, 155, 549, 12, 0] | shares {"remainder rule (the optimum reaches a whole particle)":[33,400589],"taken":[407,880962],"the key is in one cell only":[12,0],"under the dead band":[698,319915],"valued":[422,945421]}
+tick 81 skipped 0 live 727 nonzero 0 spread 106035 | took [0, 19, 25, 0, 0, 389, 0, 0] | sizes under a 64th, to a 16th, to an 8th, to a quarter, over: [11, 156, 548, 12, 0] | shares {"remainder rule (the optimum reaches a whole particle)":[31,210977],"taken":[389,779108],"the key is in one cell only":[12,0],"under the dead band":[667,309805],"valued":[401,818051]}
+tick 82 skipped 0 live 725 nonzero 0 spread 85118 | took [0, 73, 22, 0, 0, 340, 0, 0] | sizes under a 64th, to a 16th, to an 8th, to a quarter, over: [10, 148, 555, 12, 0] | shares {"remainder rule (the optimum reaches a whole particle)":[71,415548],"taken":[340,568441],"the key is in one cell only":[7,0],"under the dead band":[619,289514],"valued":[362,627678]}
+tick 83 skipped 0 live 722 nonzero 0 spread 74000 | took [0, 4, 0, 0, 0, 358, 0, 0] | sizes under a 64th, to a 16th, to an 8th, to a quarter, over: [2, 150, 558, 12, 0] | shares {"taken":[358,572388],"under the dead band":[578,271817],"valued":[362,582173]}
+tick 84 skipped 0 live 721 nonzero 0 spread 64768 | took [0, 0, 0, 0, 0, 356, 0, 0] | sizes under a 64th, to a 16th, to an 8th, to a quarter, over: [0, 151, 558, 12, 0] | shares {"taken":[356,493907],"under the dead band":[580,275583],"valued":[356,493907]}
+tick 85 skipped 0 live 721 nonzero 0 spread 56787 | took [0, 0, 0, 0, 0, 349, 0, 0] | sizes under a 64th, to a 16th, to an 8th, to a quarter, over: [0, 151, 558, 12, 0] | shares {"taken":[349,425332],"under the dead band":[587,281400],"valued":[349,425332]}
+tick 86 skipped 0 live 721 nonzero 0 spread 50913 | took [0, 0, 0, 0, 0, 336, 0, 0] | sizes under a 64th, to a 16th, to an 8th, to a quarter, over: [0, 151, 558, 12, 0] | shares {"taken":[336,362906],"under the dead band":[600,293001],"valued":[336,362906]}
+tick 87 skipped 0 live 721 nonzero 0 spread 44784 | took [0, 0, 0, 0, 0, 327, 0, 0] | sizes under a 64th, to a 16th, to an 8th, to a quarter, over: [0, 150, 559, 12, 0] | shares {"taken":[327,312289],"under the dead band":[609,301504],"valued":[327,312289]}
+tick 88 skipped 0 live 721 nonzero 0 spread 41027 | took [0, 0, 0, 0, 0, 309, 0, 0] | sizes under a 64th, to a 16th, to an 8th, to a quarter, over: [0, 150, 559, 12, 0] | shares {"taken":[309,263009],"under the dead band":[627,317705],"valued":[309,263009]}
+tick 89 skipped 0 live 721 nonzero 0 spread 37273 | took [0, 0, 0, 0, 0, 290, 0, 0] | sizes under a 64th, to a 16th, to an 8th, to a quarter, over: [0, 150, 559, 12, 0] | shares {"taken":[290,220060],"under the dead band":[646,335327],"valued":[290,220060]}
+tick 90 skipped 0 live 721 nonzero 0 spread 33472 | took [0, 0, 0, 0, 0, 247, 0, 0] | sizes under a 64th, to a 16th, to an 8th, to a quarter, over: [0, 150, 559, 12, 0] | shares {"taken":[247,169588],"under the dead band":[689,372584],"valued":[247,169588]}
+tick 91 skipped 0 live 721 nonzero 0 spread 31570 | took [0, 0, 0, 0, 0, 95, 0, 0] | sizes under a 64th, to a 16th, to an 8th, to a quarter, over: [0, 150, 559, 12, 0] | shares {"taken":[95,62735],"under the dead band":[841,507836],"valued":[95,62735]}
+tick 92 skipped 11 live 721 nonzero 0 spread 31570 | took [0, 0, 0, 0, 0, 0, 0, 0] | sizes under a 64th, to a 16th, to an 8th, to a quarter, over: [0, 150, 559, 12, 0] | shares {"under the dead band":[78,49445]}
+tick 93 skipped 12 live 721 nonzero 0 spread 31570 | took [0, 0, 0, 0, 0, 0, 0, 0] | sizes under a 64th, to a 16th, to an 8th, to a quarter, over: [0, 150, 559, 12, 0] | shares {}
+tick 94 skipped 12 live 721 nonzero 0 spread 31570 | took [0, 0, 0, 0, 0, 0, 0, 0] | sizes under a 64th, to a 16th, to an 8th, to a quarter, over: [0, 150, 559, 12, 0] | shares {}
+tick 95 skipped 12 live 721 nonzero 0 spread 31570 | took [0, 0, 0, 0, 0, 0, 0, 0] | sizes under a 64th, to a 16th, to an 8th, to a quarter, over: [0, 150, 559, 12, 0] | shares {}
+tick 96 skipped 12 live 721 nonzero 0 spread 31570 | took [0, 0, 0, 0, 0, 0, 0, 0] | sizes under a 64th, to a 16th, to an 8th, to a quarter, over: [0, 150, 559, 12, 0] | shares {}
+tick 97 skipped 12 live 721 nonzero 0 spread 31570 | took [0, 0, 0, 0, 0, 0, 0, 0] | sizes under a 64th, to a 16th, to an 8th, to a quarter, over: [0, 150, 559, 12, 0] | shares {}
+tick 98 skipped 12 live 721 nonzero 0 spread 31570 | took [0, 0, 0, 0, 0, 0, 0, 0] | sizes under a 64th, to a 16th, to an 8th, to a quarter, over: [0, 150, 559, 12, 0] | shares {}
+tick 99 skipped 12 live 721 nonzero 0 spread 31570 | took [0, 0, 0, 0, 0, 0, 0, 0] | sizes under a 64th, to a 16th, to an 8th, to a quarter, over: [0, 150, 559, 12, 0] | shares {}
+tick 100 skipped 12 live 721 nonzero 0 spread 31570 | took [0, 0, 0, 0, 0, 0, 0, 0] | sizes under a 64th, to a 16th, to an 8th, to a quarter, over: [0, 150, 559, 12, 0] | shares {}
+tick 101 skipped 12 live 721 nonzero 0 spread 31570 | took [0, 0, 0, 0, 0, 0, 0, 0] | sizes under a 64th, to a 16th, to an 8th, to a quarter, over: [0, 150, 559, 12, 0] | shares {}
+tick 102 skipped 12 live 721 nonzero 0 spread 31570 | took [0, 0, 0, 0, 0, 0, 0, 0] | sizes under a 64th, to a 16th, to an 8th, to a quarter, over: [0, 150, 559, 12, 0] | shares {}
+tick 103 skipped 12 live 721 nonzero 0 spread 31570 | took [0, 0, 0, 0, 0, 0, 0, 0] | sizes under a 64th, to a 16th, to an 8th, to a quarter, over: [0, 150, 559, 12, 0] | shares {}
+tick 104 skipped 12 live 721 nonzero 0 spread 31570 | took [0, 0, 0, 0, 0, 0, 0, 0] | sizes under a 64th, to a 16th, to an 8th, to a quarter, over: [0, 150, 559, 12, 0] | shares {}
+tick 105 skipped 12 live 721 nonzero 0 spread 31570 | took [0, 0, 0, 0, 0, 0, 0, 0] | sizes under a 64th, to a 16th, to an 8th, to a quarter, over: [0, 150, 559, 12, 0] | shares {}
+tick 106 skipped 12 live 721 nonzero 0 spread 31570 | took [0, 0, 0, 0, 0, 0, 0, 0] | sizes under a 64th, to a 16th, to an 8th, to a quarter, over: [0, 150, 559, 12, 0] | shares {}
+tick 107 skipped 12 live 721 nonzero 0 spread 31570 | took [0, 0, 0, 0, 0, 0, 0, 0] | sizes under a 64th, to a 16th, to an 8th, to a quarter, over: [0, 150, 559, 12, 0] | shares {}
+tick 108 skipped 12 live 721 nonzero 0 spread 31570 | took [0, 0, 0, 0, 0, 0, 0, 0] | sizes under a 64th, to a 16th, to an 8th, to a quarter, over: [0, 150, 559, 12, 0] | shares {}
+tick 109 skipped 12 live 721 nonzero 0 spread 31570 | took [0, 0, 0, 0, 0, 0, 0, 0] | sizes under a 64th, to a 16th, to an 8th, to a quarter, over: [0, 150, 559, 12, 0] | shares {}
+tick 110 skipped 12 live 721 nonzero 0 spread 31570 | took [0, 0, 0, 0, 0, 0, 0, 0] | sizes under a 64th, to a 16th, to an 8th, to a quarter, over: [0, 150, 559, 12, 0] | shares {}
+Loaded 19 substances

@@ -1,0 +1,15 @@
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+WIDTH TRACE width:16:Water: 18 x 6, live 192, variant 0
+tick 19: nonzero 154 top 6851, row 3 fluid cells 11, type flips since the last line 373 | fills (1/1024 cell): 517F 516F 517F 519F 518F 518F 520F 522F 486a 455a 491a 509a 491a 587F 575F 555F
+tick 39: nonzero 140 top 5952, row 3 fluid cells 10, type flips since the last line 717 | fills (1/1024 cell): 513F 512F 513F 514F 515F 509a 503a 504a 517F 533F 519F 511a 508a 510a 513F 514F
+tick 59: nonzero 154 top 6473, row 3 fluid cells 9, type flips since the last line 763 | fills (1/1024 cell): 504a 503a 501a 502a 509a 539F 523F 506a 518F 523F 511a 513F 516F 518F 521F 520F
+tick 79: nonzero 131 top 7506, row 3 fluid cells 8, type flips since the last line 811 | fills (1/1024 cell): 483a 494a 519F 527F 524F 518F 511a 509a 506a 506a 503a 506a 543F 547F 558F 532F
+tick 99: nonzero 118 top 7437, row 3 fluid cells 7, type flips since the last line 865 | fills (1/1024 cell): 504a 506a 511a 510a 492a 481a 536F 553F 589F 558F 589F 513F 516F 505a 503a 506a
+tick 119: nonzero 130 top 6486, row 3 fluid cells 12, type flips since the last line 819 | fills (1/1024 cell): 511a 509a 505a 501a 538F 524F 519F 550F 515F 574F 541F 519F 518F 515F 514F 513F
+tick 139: nonzero 145 top 4136, row 3 fluid cells 11, type flips since the last line 867 | fills (1/1024 cell): 522F 521F 515F 511a 501a 504a 557F 542F 521F 426a 488a 552F 633F 559F 514F 517F
+tick 159: nonzero 142 top 6351, row 3 fluid cells 11, type flips since the last line 826 | fills (1/1024 cell): 528F 533F 498a 485a 531F 567F 519F 506a 552F 511a 500a 513F 537F 562F 538F 559F
+tick 179: nonzero 151 top 5834, row 3 fluid cells 10, type flips since the last line 859 | fills (1/1024 cell): 514F 514F 514F 515F 552F 536F 499a 507a 519F 522F 525F 518F 508a 504a 505a 508a
+tick 199: nonzero 133 top 6273, row 3 fluid cells 11, type flips since the last line 881 | fills (1/1024 cell): 512F 486a 517F 535F 555F 520F 508a 532F 509a 516F 519F 513F 576F 473a 529F 503a
+FIRST SLEEP -1
+Loaded 19 substances

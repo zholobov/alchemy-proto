@@ -1,0 +1,34 @@
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+SINK TRACE sink:mercury_in_oil variant 256890 tracer 16 target row 70
+tick 0 cell (48,29) amount 131072 vel (-2021,4555) credit 26412 | cell changes 0 (up or sideways-left 0) | p above/here/below 0 4763 6899 | inv 0 27449 81920 | fill here 1048576
+tick 1 cell (48,29) amount 131072 vel (-3184,5459) credit 52824 | cell changes 0 (up or sideways-left 0) | p above/here/below 0 4333 6690 | inv 0 27449 81920 | fill here 1048576
+tick 2 cell (48,30) amount 131072 vel (-2708,2952) credit 13700 | cell changes 1 (up or sideways-left 0) | p above/here/below 2442 7106 9071 | inv 81920 27449 81920 | fill here 1048576
+tick 3 cell (48,30) amount 131072 vel (-2623,5713) credit 40112 | cell changes 0 (up or sideways-left 0) | p above/here/below 2456 7152 9102 | inv 81920 27449 81920 | fill here 1048576
+tick 4 cell (48,31) amount 131072 vel (-3211,0) credit 988 | cell changes 1 (up or sideways-left 0) | p above/here/below 7113 9106 11467 | inv 27449 81920 81920 | fill here 1048576
+tick 5 cell (48,31) amount 131072 vel (-2324,4364) credit 27400 | cell changes 0 (up or sideways-left 0) | p above/here/below 4797 9807 11880 | inv 81920 27449 81920 | fill here 1048576
+tick 6 cell (48,31) amount 131072 vel (-2336,4533) credit 53812 | cell changes 0 (up or sideways-left 0) | p above/here/below 4939 9966 12132 | inv 81920 27449 81920 | fill here 1048576
+tick 7 cell (50,32) amount 131072 vel (0,0) credit 14688 | cell changes 2 (up or sideways-left 0) | p above/here/below 7353 12554 14581 | inv 81920 27449 81920 | fill here 1048576
+tick 8 cell (50,32) amount 131072 vel (0,0) credit 41100 | cell changes 0 (up or sideways-left 0) | p above/here/below 7116 12692 14642 | inv 81920 27449 81920 | fill here 1048576
+tick 9 cell (49,33) amount 131072 vel (0,0) credit 1976 | cell changes 2 (up or sideways-left 1) | p above/here/below 11957 14092 16535 | inv 27449 81920 81920 | fill here 1048576
+tick 10 cell (49,33) amount 131072 vel (-1014,4589) credit 28388 | cell changes 0 (up or sideways-left 0) | p above/here/below 9779 14856 16855 | inv 81920 27449 81920 | fill here 1048576
+tick 11 cell (49,33) amount 131072 vel (-1801,5288) credit 54800 | cell changes 0 (up or sideways-left 0) | p above/here/below 9613 14856 16878 | inv 81920 27449 81920 | fill here 1048576
+tick 12 cell (47,34) amount 131072 vel (-530,3278) credit 15676 | cell changes 2 (up or sideways-left 1) | p above/here/below 12445 17316 19372 | inv 81920 27449 81920 | fill here 1048576
+tick 13 cell (47,34) amount 131072 vel (-1000,4547) credit 42088 | cell changes 0 (up or sideways-left 0) | p above/here/below 12186 17426 19439 | inv 81920 27449 81920 | fill here 1048576
+tick 14 cell (47,35) amount 131072 vel (-43,710) credit 2964 | cell changes 1 (up or sideways-left 0) | p above/here/below 15408 19572 21796 | inv 81920 27449 81920 | fill here 1048576
+tick 15 cell (47,35) amount 131072 vel (-463,4276) credit 29376 | cell changes 0 (up or sideways-left 0) | p above/here/below 14849 19976 21961 | inv 81920 27449 81920 | fill here 1048576
+tick 16 cell (47,35) amount 131072 vel (-1053,4909) credit 55788 | cell changes 0 (up or sideways-left 0) | p above/here/below 14772 20029 22022 | inv 81920 27449 81920 | fill here 1048576
+tick 17 cell (47,35) amount 131072 vel (0,0) credit 16664 | cell changes 4 (up or sideways-left 2) | p above/here/below 15046 19536 21788 | inv 81920 27393 81920 | fill here 1045364
+tick 18 cell (47,35) amount 131072 vel (-36,4652) credit 43076 | cell changes 0 (up or sideways-left 0) | p above/here/below 14941 19594 21829 | inv 81920 27435 81920 | fill here 1047765
+tick 19 cell (47,36) amount 131072 vel (0,0) credit 3952 | cell changes 1 (up or sideways-left 0) | p above/here/below 17824 22132 24353 | inv 81920 27449 81920 | fill here 1048576
+tick 20 cell (47,36) amount 131072 vel (0,0) credit 30364 | cell changes 0 (up or sideways-left 0) | p above/here/below 17585 22132 24286 | inv 81920 27449 81920 | fill here 1048576
+tick 21 cell (47,36) amount 131072 vel (0,0) credit 56776 | cell changes 0 (up or sideways-left 0) | p above/here/below 17553 22101 24310 | inv 81920 27449 81920 | fill here 1048576
+tick 22 cell (47,37) amount 131072 vel (-453,3872) credit 17652 | cell changes 1 (up or sideways-left 0) | p above/here/below 20197 24862 26962 | inv 81920 27449 81920 | fill here 1048576
+tick 23 cell (47,37) amount 131072 vel (-901,6026) credit 44064 | cell changes 0 (up or sideways-left 0) | p above/here/below 20066 24937 27046 | inv 81920 27449 81920 | fill here 1048576
+tick 24 cell (47,38) amount 131072 vel (-1299,1340) credit 4940 | cell changes 1 (up or sideways-left 0) | p above/here/below 23101 27374 29538 | inv 81920 27449 81920 | fill here 1048576
+tick 25 cell (47,38) amount 131072 vel (-1268,4342) credit 31352 | cell changes 0 (up or sideways-left 0) | p above/here/below 22629 27730 29715 | inv 81920 27449 81920 | fill here 1048576
+tick 26 cell (47,38) amount 131072 vel (-1609,4700) credit 57764 | cell changes 0 (up or sideways-left 0) | p above/here/below 22520 27731 29744 | inv 81920 27449 81920 | fill here 1048576
+tick 27 cell (48,38) amount 131072 vel (118,3826) credit 20841 | cell changes 4 (up or sideways-left 2) | p above/here/below 22661 27399 29507 | inv 81920 27449 81920 | fill here 1048576
+tick 28 cell (48,38) amount 131072 vel (-99,6311) credit 47253 | cell changes 0 (up or sideways-left 0) | p above/here/below 22577 27439 29559 | inv 81920 27449 81920 | fill here 1048576
+tick 29 cell (48,39) amount 131072 vel (-611,1876) credit 8129 | cell changes 1 (up or sideways-left 0) | p above/here/below 25497 29952 32078 | inv 81920 27449 81920 | fill here 1048576
+Loaded 19 substances

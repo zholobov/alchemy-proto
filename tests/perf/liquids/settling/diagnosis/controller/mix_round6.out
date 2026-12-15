@@ -1,0 +1,8 @@
+== mix_0_4_half_Acid_Water v0_q: status 0 errors 0 | sleep 12 | awake 12 | u 115 | nonzero 0 fastest 0 | above 0 q | spread 427923 q | uuuuuuuuuuuuuuuu
+== mix_0_4_half_Acid_Water asbuilt: status 0 errors 0 | sleep 12 | awake 12 | u 110 | nonzero 0 fastest 0 | above 0 q | spread 427923 q | uuuuuuuuuuuuuuuu
+== mix_0_8_half_Acid_Water asbuilt: status 0 errors 0 | sleep 31 | awake 31 | u 437 | nonzero 0 fastest 0 | above 0 q | spread 572344 q | uLLLLLLLLLLLLLLL
+== mix_0_8_half_Acid_Water c1_r: status 0 errors 0 | sleep 31 | awake 31 | u 569 | nonzero 0 fastest 0 | above 0 q | spread 572344 q | uLLLLLLLLLLLLLLL
+== mix_0_8_half_Acid_Water v0_z: status 0 errors 0 | sleep 31 | awake 31 | u 317 | nonzero 0 fastest 0 | above 0 q | spread 572344 q | uLLLLLLLLLLLLLLL
+== mix_0_8_half_Water_Oil v0_q: status 0 errors 0 | sleep 36 | awake 36 | u 203 | nonzero 0 fastest 0 | above 0 q | spread 1048576 q | uuuuuuuuLLLLLLLL
+== mix_0_8_half_Water_Oil asbuilt: status 0 errors 0 | sleep 36 | awake 36 | u 309 | nonzero 0 fastest 0 | above 0 q | spread 1048576 q | uuuuuuuuLLLLLLLL
+== mix_0_8_half_Mercury_Oil asbuilt: status 0 errors 0 | sleep -1 | awake 150 | u 9554 | nonzero 296 fastest 5543 | above 263432 q | spread 108705 q | LLLuuLuuuuuuuuuu

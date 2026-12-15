@@ -1,0 +1,77 @@
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+SERIES slack 70 ticks, variant 0, zero at 40
+tick 0 ran 0 skipped 0 nonzero 0 top 0 live 2648
+tick 1 ran 12 skipped 0 nonzero 2570 top 16501 live 2648 (2,8):-8,7984 (2,8):-36,11165 (2,8):-67,13137 (2,8):-97,13898 (2,8):-5,7840 (2,8):-26,10963
+tick 2 ran 12 skipped 0 nonzero 2505 top 17953 live 2648 (4,7):-452,-4537 (2,8):-295,-12787 (3,8):-347,-14819 (2,8):-491,-14211 (2,8):-27,-1776 (2,8):-147,-11545
+tick 3 ran 12 skipped 0 nonzero 1931 top 9802 live 2650 (4,8):205,9126 (2,8):-375,831 (2,8):-793,884 (2,8):19,5447 (2,8):-29,3853 (2,8):-41,3863
+tick 4 ran 12 skipped 0 nonzero 2410 top 12843 live 2649 (4,8):297,12580 (2,8):-4,5860 (3,8):480,7547 (2,8):75,7275 (3,9):97,7094 (3,8):55,-659
+tick 5 ran 12 skipped 0 nonzero 2342 top 10206 live 2649 (4,8):-143,-3103 (2,8):130,-5057 (3,8):163,-6357 (2,8):318,-6012 (3,9):-104,-5817 (3,8):-171,-9993
+tick 6 ran 12 skipped 0 nonzero 1432 top 4899 live 2649 (4,8):107,3624 (2,8):-19,1753 (3,8):21,1022 (2,8):-45,2029 (2,8):-110,3456 (2,8):-1,991
+tick 7 ran 12 skipped 0 nonzero 2180 top 5262 live 2649 (4,8):95,4755 (2,8):140,2519 (3,8):244,2937 (3,8):80,2550 (2,8):239,2582 (2,8):349,1994
+tick 8 ran 12 skipped 0 nonzero 1834 top 4127 live 2648 (3,8):42,-3733 (3,8):-80,-3749 (2,8):91,-4119 (2,8):184,-3501 (2,8):218,-3724 (3,9):36,-2456
+tick 9 ran 12 skipped 0 nonzero 267 top 2307 live 2647 (3,8):-90,-1561 (2,8):61,-1174 (2,8):237,-986 (2,8):321,-880 (3,9):-119,-663 (4,8):-233,-1309
+tick 10 ran 12 skipped 0 nonzero 26 top 2227 live 2647 (5,8):-280,1204 (5,8):-514,1335 (5,8):-294,1202 (6,9):349,1296 (6,8):368,1156 (6,8):262,1167
+tick 11 ran 12 skipped 0 nonzero 22 top 2029 live 2645 (5,8):-64,932 (5,8):-278,1103 (5,8):-76,944 (6,9):437,993 (6,8):478,764 (6,8):341,772
+tick 12 ran 12 skipped 0 nonzero 18 top 1692 live 2645 (5,8):76,826 (5,8):-82,978 (5,8):64,830 (6,9):318,845 (6,8):403,708 (6,8):413,715
+tick 13 ran 12 skipped 0 nonzero 15 top 1355 live 2645 (5,8):125,708 (5,8):-38,837 (5,8):117,710 (6,9):284,742 (6,8):361,681 (8,9):724,1220
+tick 14 ran 12 skipped 0 nonzero 15 top 1183 live 2645 (5,8):136,656 (5,8):-29,772 (5,8):128,659 (6,9):233,711 (6,8):288,685 (8,9):640,1057
+tick 15 ran 12 skipped 0 nonzero 13 top 1107 live 2645 (5,8):5,809 (5,8):125,721 (6,9):149,759 (6,8):199,733 (8,9):561,988 (4,8):-263,842
+tick 16 ran 12 skipped 0 nonzero 12 top 1068 live 2645 (5,8):-2,841 (5,8):94,768 (6,9):105,812 (6,8):179,766 (8,9):500,941 (4,8):-264,850
+tick 17 ran 12 skipped 0 nonzero 12 top 1053 live 2645 (5,8):-14,850 (5,8):78,781 (6,9):92,841 (6,8):168,772 (8,9):465,914 (4,8):-266,855
+tick 18 ran 12 skipped 0 nonzero 12 top 1043 live 2645 (5,8):-20,857 (5,8):78,789 (6,9):87,853 (6,8):162,771 (8,9):450,894 (4,8):-265,863
+tick 19 ran 12 skipped 0 nonzero 12 top 1035 live 2645 (5,8):-30,854 (5,8):75,788 (6,9):84,855 (6,8):142,765 (8,9):449,881 (4,8):-258,861
+tick 20 ran 12 skipped 0 nonzero 12 top 1037 live 2645 (5,8):-33,855 (5,8):76,787 (6,9):87,858 (6,8):135,767 (8,9):442,866 (4,8):-256,862
+tick 21 ran 12 skipped 0 nonzero 12 top 1052 live 2645 (5,8):-33,852 (5,8):72,783 (6,9):84,859 (6,8):123,765 (8,9):440,848 (4,8):-253,867
+tick 22 ran 12 skipped 0 nonzero 12 top 1072 live 2645 (5,8):-32,845 (5,8):65,779 (6,9):84,873 (6,8):119,776 (8,9):439,829 (4,8):-238,872
+tick 23 ran 12 skipped 0 nonzero 12 top 1097 live 2645 (5,8):-30,838 (5,8):59,781 (6,9):84,876 (6,8):108,776 (8,9):434,815 (4,8):-233,877
+tick 24 ran 12 skipped 0 nonzero 12 top 1124 live 2645 (5,8):-29,835 (5,8):57,778 (6,9):85,876 (6,8):96,776 (8,9):439,790 (4,8):-220,876
+tick 25 ran 12 skipped 0 nonzero 12 top 1139 live 2645 (5,8):-32,834 (5,8):49,774 (6,9):83,883 (6,8):93,778 (8,9):436,779 (4,8):-216,884
+tick 26 ran 12 skipped 0 nonzero 12 top 1160 live 2645 (5,8):-29,832 (5,8):45,776 (6,9):82,890 (6,8):82,787 (8,9):433,764 (4,8):-208,893
+tick 27 ran 12 skipped 0 nonzero 12 top 1182 live 2645 (5,8):-30,823 (5,8):42,766 (6,9):82,886 (6,8):76,791 (8,9):434,748 (4,8):-194,894
+tick 28 ran 12 skipped 0 nonzero 12 top 1201 live 2645 (5,8):-28,805 (5,8):39,752 (6,9):82,886 (6,8):72,789 (8,9):434,735 (4,8):-187,891
+tick 29 ran 12 skipped 0 nonzero 12 top 1217 live 2645 (5,8):-27,801 (5,8):38,749 (6,9):81,883 (6,8):71,792 (8,9):430,727 (4,8):-179,888
+tick 30 ran 12 skipped 0 nonzero 12 top 1235 live 2645 (5,8):-27,788 (5,8):39,746 (6,9):81,882 (6,8):71,790 (8,9):429,711 (4,8):-174,884
+tick 31 ran 12 skipped 0 nonzero 12 top 1247 live 2645 (5,8):-26,778 (5,8):38,736 (6,9):77,882 (6,8):66,791 (8,9):423,699 (4,8):-166,873
+tick 32 ran 12 skipped 0 nonzero 12 top 1252 live 2645 (5,8):-27,762 (5,8):38,723 (6,9):76,880 (6,8):72,794 (8,9):411,698 (4,8):-152,866
+tick 33 ran 12 skipped 0 nonzero 12 top 1264 live 2645 (5,8):-24,758 (5,8):38,722 (6,9):75,874 (6,8):71,794 (8,9):410,690 (4,8):-138,867
+tick 34 ran 12 skipped 0 nonzero 12 top 1269 live 2645 (5,8):-24,742 (5,8):38,711 (6,9):76,869 (6,8):71,803 (8,9):412,679 (4,8):-134,862
+tick 35 ran 12 skipped 0 nonzero 12 top 1280 live 2645 (5,8):-23,728 (5,8):36,701 (6,9):78,860 (6,8):72,806 (8,9):407,669 (4,8):-120,855
+tick 36 ran 12 skipped 0 nonzero 12 top 1293 live 2645 (5,8):-22,716 (5,8):27,693 (6,9):81,854 (6,8):76,804 (8,9):404,667 (4,8):-104,842
+tick 37 ran 12 skipped 0 nonzero 11 top 1309 live 2645 (5,8):-22,700 (5,8):19,679 (6,9):67,853 (6,8):77,796 (8,9):408,709 (4,8):-92,827
+tick 38 ran 12 skipped 0 nonzero 11 top 1322 live 2645 (5,8):-22,685 (5,8):19,664 (6,9):56,851 (6,8):71,777 (8,9):420,814 (4,8):-86,815
+tick 39 ran 12 skipped 0 nonzero 10 top 1338 live 2645 (5,8):-17,710 (6,9):47,852 (6,8):66,786 (8,9):417,841 (4,8):-77,826 (7,10):182,907
+tick 40 ran 12 skipped 0 nonzero 10 top 1350 live 2645 (5,8):-7,776 (6,9):27,850 (6,8):60,799 (8,9):413,832 (4,8):-56,848 (7,10):168,907
+  every velocity set to 0 at the end of tick 40
+tick 41 ran 8 skipped 4 nonzero 0 top 0 live 2645
+tick 42 ran 0 skipped 12 nonzero 0 top 0 live 2645
+tick 43 ran 0 skipped 12 nonzero 0 top 0 live 2645
+tick 44 ran 0 skipped 12 nonzero 0 top 0 live 2645
+tick 45 ran 0 skipped 12 nonzero 0 top 0 live 2645
+tick 46 ran 0 skipped 12 nonzero 0 top 0 live 2645
+tick 47 ran 0 skipped 12 nonzero 0 top 0 live 2645
+tick 48 ran 0 skipped 12 nonzero 0 top 0 live 2645
+tick 49 ran 0 skipped 12 nonzero 0 top 0 live 2645
+tick 50 ran 0 skipped 12 nonzero 0 top 0 live 2645
+tick 51 ran 0 skipped 12 nonzero 0 top 0 live 2645
+tick 52 ran 0 skipped 12 nonzero 0 top 0 live 2645
+tick 53 ran 0 skipped 12 nonzero 0 top 0 live 2645
+tick 54 ran 0 skipped 12 nonzero 0 top 0 live 2645
+tick 55 ran 0 skipped 12 nonzero 0 top 0 live 2645
+tick 56 ran 0 skipped 12 nonzero 0 top 0 live 2645
+tick 57 ran 0 skipped 12 nonzero 0 top 0 live 2645
+tick 58 ran 0 skipped 12 nonzero 0 top 0 live 2645
+tick 59 ran 0 skipped 12 nonzero 0 top 0 live 2645
+tick 60 ran 0 skipped 12 nonzero 0 top 0 live 2645
+tick 61 ran 0 skipped 12 nonzero 0 top 0 live 2645
+tick 62 ran 0 skipped 12 nonzero 0 top 0 live 2645
+tick 63 ran 0 skipped 12 nonzero 0 top 0 live 2645
+tick 64 ran 0 skipped 12 nonzero 0 top 0 live 2645
+tick 65 ran 0 skipped 12 nonzero 0 top 0 live 2645
+tick 66 ran 0 skipped 12 nonzero 0 top 0 live 2645
+tick 67 ran 0 skipped 12 nonzero 0 top 0 live 2645
+tick 68 ran 0 skipped 12 nonzero 0 top 0 live 2645
+tick 69 ran 0 skipped 12 nonzero 0 top 0 live 2645
+tick 70 ran 0 skipped 12 nonzero 0 top 0 live 2645
+FIRST SLEEP 42; books failing 0
+Loaded 19 substances

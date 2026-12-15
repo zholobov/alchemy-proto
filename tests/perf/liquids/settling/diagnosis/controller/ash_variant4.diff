@@ -1,0 +1,15 @@
+--- /Users/zholobov/src/gd-alchemy-proto/src/liquids/twin/stage_settle.gd	2026-12-13 15:47:40
++++ src/liquids/twin/stage_settle.gd	2026-12-13 23:51:28
+@@ -145,7 +145,11 @@
+ 	## each. With a tally, the books are taken before and after and a
+ 	## difference is counted in books_bad.
+ 	var before := books(s) if tally != null else PackedInt64Array()
+-	for phase in range(PHASES):
++	# SCRATCH COPY ONLY (diagnosis, R205), variant 4: the vertical phases
++	# before the horizontal ones.
++	var vertical_first := LiqNormalise.diag_variant() == 4
++	for step in range(PHASES):
++		var phase := (step + VERTICAL_FROM) % PHASES if vertical_first else step
+ 		LiqCellLists.run(s)
+ 		run_phase(s, phase, flags, tally)
+ 	if tally != null and books(s) != before:

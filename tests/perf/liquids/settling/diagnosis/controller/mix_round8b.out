@@ -1,0 +1,12 @@
+== mix_3_5_half_Water_Oil v0_p: status 0 errors 0 | sleep 48 | awake 48 | u 88 | nonzero 0 fastest 0 | above 0 q | spread 29704 q | uuuuuuuuLLLLLLLL
+== mix_3_5_half_Acid_Water v0_p: status 0 errors 0 | sleep 25 | awake 25 | u 125 | nonzero 0 fastest 0 | above 0 q | spread 28790 q | uuuuuuuuLLLLLLLL
+== film_0_4_Water_Oil v0_p: status 0 errors 0 | END first tick of the last sleep 23 | largest mercury u face 768 | fastest mercury particle 886
+== film_0_4_Acid_Water v0_p: status 0 errors 0 | END first tick of the last sleep 9 | largest mercury u face 677 | fastest mercury particle 889
+== mix_7_8_one v0_p: status 0 errors 0 | sleep 1 | awake 1 | u 181 | nonzero 0 fastest 0 | above 0 q | spread 131072 q | LLLLLLLLLLLLLLLL
+== mix_6_8_one v0_p: status 0 errors 0 | sleep 1 | awake 1 | u 361 | nonzero 0 fastest 0 | above 0 q | spread 131072 q | LLLLLLLLLLLLLLLL
+== mix_7_8_one_caps0 v0_p: status 0 errors 0 | sleep 1 | awake 1 | u 189 | nonzero 0 fastest 0 | above 0 q | spread 131072 q | LLLLLLLLLLLLLLLL
+== mix_7_8_one_caps0_lid v0_p: status 0 errors 0 | sleep 1 | awake 1 | u 1 | nonzero 0 fastest 0 | above 0 q | spread 131072 q | LLLLLLLLLLLLLLLL
+== mix_6_8_one_caps0_lid v0_p: status 0 errors 0 | sleep 1 | awake 1 | u 3 | nonzero 0 fastest 0 | above 0 q | spread 131072 q | LLLLLLLLLLLLLLLL
+== mix_0_0_one_base0_bead262144_sediment_Sand_Water v0_p: status 0 errors 0 | sleep 1 | awake 1 | u 58 | nonzero 0 fastest 0 | above 0 q | spread 262144 q | uuuuuuuuuuuuuuuu
+== mix_0_0_one_base0_bead262144_sediment_Iron Filings_Water v0_p: status 0 errors 0 | sleep 1 | awake 1 | u 226 | nonzero 0 fastest 0 | above 0 q | spread 262144 q | uuuuuuuuuuuuuuuu
+ROUND8B DONE

@@ -1,0 +1,11 @@
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+FACES deep:Mercury 6 ticks, variant 256890, mass 'p'
+tick 0: vertical FLUID|FLUID faces 0, inv_rho differs at 0, leader differs at 0, gas particles 0, inv_rho values of the upper cells {  }
+tick 1: vertical FLUID|FLUID faces 581, inv_rho differs at 0, leader differs at 0, gas particles 0, inv_rho values of the upper cells { 4854: 581 }
+tick 2: vertical FLUID|FLUID faces 642, inv_rho differs at 0, leader differs at 0, gas particles 0, inv_rho values of the upper cells { 4854: 642 }
+tick 3: vertical FLUID|FLUID faces 676, inv_rho differs at 0, leader differs at 0, gas particles 0, inv_rho values of the upper cells { 4854: 676 }
+tick 4: vertical FLUID|FLUID faces 725, inv_rho differs at 0, leader differs at 0, gas particles 0, inv_rho values of the upper cells { 4854: 725 }
+tick 5: vertical FLUID|FLUID faces 744, inv_rho differs at 0, leader differs at 0, gas particles 0, inv_rho values of the upper cells { 4854: 744 }
+tick 6: vertical FLUID|FLUID faces 782, inv_rho differs at 0, leader differs at 0, gas particles 0, inv_rho values of the upper cells { 4854: 782 }
+Loaded 19 substances

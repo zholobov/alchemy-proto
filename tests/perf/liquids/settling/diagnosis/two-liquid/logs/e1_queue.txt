@@ -1,0 +1,7 @@
+wl:6:m exit 0
+wl:7:m exit 0
+wl:8:m exit 0
+wl:9:m exit 0
+wl:10:m exit 0
+wl:8:w exit 0
+E1E2 done

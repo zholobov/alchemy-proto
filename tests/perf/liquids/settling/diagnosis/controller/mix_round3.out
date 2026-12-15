@@ -1,0 +1,8 @@
+== mix_0_0_one_bead262144 asbuilt: status 0 errors 0 | sleep 1 | awake 1 | u 82 | nonzero 0 fastest 0 | above 0 q | spread 262144 q | uuuuuuuuuuuuuuuu
+== mix_5_0_one asbuilt: status 0 errors 0 | sleep 1 | awake 1 | u 694 | nonzero 0 fastest 0 | above 0 q | spread 166477 q | uuuuuuuuuuuuuuuu
+== mix_3_0_one v0_z: status 0 errors 0 | sleep 27 | awake 27 | u 4052 | nonzero 0 fastest 0 | above 0 q | spread 104434 q | uuuuuuuuuuuuuuuu
+== mix_0_0_one_base0_caps0_bead200000 v0_z: status 0 errors 0 | sleep 148 | awake 148 | u 7616 | nonzero 0 fastest 0 | above 0 q | spread 200000 q | uuuuuuuuuuuuuuuu
+== mix_0_0_one_bead262144_Mercury_Oil v0_z: status 0 errors 0 | sleep 73 | awake 73 | u 3331 | nonzero 0 fastest 0 | above 0 q | spread 43134 q | uuuuuuuuuuuuuuuu
+== mix_0_0_one_bead262144 v0_z: status 0 errors 0 | sleep 94 | awake 94 | u 6360 | nonzero 0 fastest 0 | above 0 q | spread 67501 q | uuuuuuuuuuuuuuuu
+== mix_0_0_one_base0_bead262144 v0_z: status 0 errors 0 | sleep -1 | awake 150 | u 6547 | nonzero 26 fastest 4143 | above 262144 q | spread 262144 q | uuuuuuuuuuuuuuuu
+== mix_5_0_one v0_z: status 0 errors 0 | sleep 128 | awake 128 | u 4728 | nonzero 0 fastest 0 | above 0 q | spread 162544 q | uuuuuuuuuuuuuuuu

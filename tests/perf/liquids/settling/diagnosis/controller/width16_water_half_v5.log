@@ -1,0 +1,9 @@
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+WIDTH TRACE width:16:Water: 18 x 6, live 192, variant 5
+tick 49: nonzero 130 top 3639, row 3 fluid cells 12, type flips since the last line 1392 | fills (1/1024 cell): 509a 530F 533F 528F 533F 518F 525F 517F 522F 535F 560F 553F 517F 493a 475a 480a
+tick 99: nonzero 156 top 4878, row 3 fluid cells 9, type flips since the last line 2009 | fills (1/1024 cell): 553F 549F 527F 550F 510a 478a 509a 571F 563F 539F 501a 503a 559F 462a 448a 553F
+tick 149: nonzero 137 top 4662, row 3 fluid cells 8, type flips since the last line 2135 | fills (1/1024 cell): 511a 512F 514F 516F 512F 508a 507a 510a 519F 521F 510a 501a 547F 579F 485a 496a
+tick 199: nonzero 136 top 5603, row 3 fluid cells 11, type flips since the last line 2175 | fills (1/1024 cell): 529F 532F 547F 511a 510a 515F 515F 520F 514F 510a 555F 606F 535F 497a 505a 528F
+FIRST SLEEP -1
+Loaded 19 substances

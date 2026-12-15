@@ -1,0 +1,76 @@
+--- /Users/zholobov/src/gd-alchemy-proto/.superpowers/sdd/2026-11-23-liquid-settling/diagnosis/two-liquid/logs/sw_stage_merge_split.orig.gd	2026-12-14 00:11:41
++++ src/liquids/twin/stage_merge_split.gd	2026-12-14 00:11:41
+@@ -199,6 +199,11 @@
+ 	return reshaped
+ 
+ 
++static var diag_no_mend := OS.get_environment("DIAG_NO_MEND") == "1"
++static var diag_no_divide := OS.get_environment("DIAG_NO_DIVIDE") == "1"
++static var diag_lone := int(OS.get_environment("DIAG_LONE_SPLIT")) if OS.get_environment("DIAG_LONE_SPLIT") != "" else 0
++
++
+ static func run_sized(s: LiquidState, tick: int, run_seed: int) -> bool:
+ 	## The walk with the size rule (settling design 6.11): per cell the
+ 	## mend, the merge in force, then the split pass with the size
+@@ -207,7 +212,8 @@
+ 	for cell in range(s.cell_count):
+ 		var first := s.cell_start[cell]
+ 		var last := s.cell_start[cell + 1]
+-		reshaped = _mend(s, first, last) or reshaped
++		if not diag_no_mend:
++			reshaped = _mend(s, first, last) or reshaped
+ 		var count := _live(s, first, last)
+ 		if count > SLOTS_ABOVE:
+ 			reshaped = _merge(s, first, last, count) or reshaped
+@@ -366,7 +372,16 @@
+ 			break
+ 		var i := s.cell_particles[k]
+ 		var amount := s.particle(i, LiquidConstants.W_AMOUNT)
+-		if amount > LiquidConstants.SIZE_MAX_Q or (amount > LiquidConstants.SPAWN_AMOUNT_Q and count + made < SPLIT_BELOW):
++		var over := amount > LiquidConstants.SIZE_MAX_Q and not diag_no_divide
++		var lone := false
++		if diag_lone > 0 and amount >= diag_lone:
++			lone = true
++			for k2 in range(first, last):
++				var j := s.cell_particles[k2]
++				if j != i and s.particle(j, LiquidConstants.W_AMOUNT) > 0 and _same_key(s, i, j):
++					lone = false
++					break
++		if over or lone or (amount > LiquidConstants.SPAWN_AMOUNT_Q and count + made < SPLIT_BELOW):
+ 			_halve(s, i, pos_word)
+ 			made += 1
+ 	return made > 0
+--- /Users/zholobov/src/gd-alchemy-proto/.superpowers/sdd/2026-11-23-liquid-settling/diagnosis/two-liquid/logs/sw_stage_gradient.orig.gd	2026-12-14 00:11:41
++++ src/liquids/twin/stage_gradient.gd	2026-12-14 00:11:41
+@@ -67,6 +67,9 @@
+ 				LiquidState.store(s.v, f, s.v[f] - _loss(s, x, y - 1, x, y))
+ 
+ 
++static var diag_face := OS.get_environment("DIAG_FACE") == "1"
++
++
+ static func _loss(s: LiquidState, tx: int, ty: int, hx: int, hy: int) -> int:
+ 	## What a kept face between the "there" cell (tx, ty) and the "here"
+ 	## cell (hx, hy) loses: ((p_here - p_there) * inv_rho_face) / 2^16 by
+@@ -84,4 +87,6 @@
+ 		weight = (s.inv_rho[there] + s.inv_rho[here]) / 2
+ 	elif there_fluid:
+ 		weight = s.inv_rho[there]
++	if diag_face and there_fluid != here_fluid and s.inv_rho[there] > 0 and s.inv_rho[here] > 0:
++		weight = (s.inv_rho[there] + s.inv_rho[here]) / 2
+ 	return LiquidMath.div_oriented_i64((p_here - p_there) * weight, SCALE)
+--- /Users/zholobov/src/gd-alchemy-proto/.superpowers/sdd/2026-11-23-liquid-settling/diagnosis/two-liquid/logs/sw_stage_jacobi.orig.gd	2026-12-14 00:11:41
++++ src/liquids/twin/stage_jacobi.gd	2026-12-14 00:11:41
+@@ -99,7 +99,11 @@
+ 			wsum += w
+ 			wp += w * src[n]
+ 		else:
+-			wsum += inv_c
++			var n_air := ny * s.width + nx
++			if LiqGradient.diag_face and s.inv_rho[n_air] > 0:
++				wsum += (inv_c + s.inv_rho[n_air]) / 2
++			else:
++				wsum += inv_c
+ 		count += 1
+ 	return PackedInt64Array([count, wsum, wp])
+ 

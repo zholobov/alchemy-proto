@@ -1,0 +1,21 @@
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+LAYER game:poured 150 ticks, variant 256890
+REST from tick 99, last tick with a moving particle 64, run stop_tick ?
+MEASURE {"above_max":0,"beads_q":0,"dead":0,"fill_most":1048576,"gas":0,"holes":0,"largest_q":219699,"least_q":5878,"live":435,"moving":0,"nonzero":0,"over":0,"pool_columns":33,"short":0,"spread_q":50973,"top_largest_q":154146,"top_reached":33,"top_row":68,"top_speed":0,"under_min":8,"unsorted_columns":0,"unsorted_q":0}
+SUBSTANCE 8 density_q 14155776 particles from 6088 to 219699 q
+SUBSTANCE 4 density_q 1048576 particles from 5878 to 154146 q
+row 68: | sub 8 sum 381269 fullest 40746 cells>=64th 10 holding 16 | sub 4 sum 15369444 fullest 492474 cells>=64th 33 holding 33
+row 69: | sub 8 sum 23735979 fullest 1048576 cells>=64th 23 holding 23 | sub 4 sum 359196 fullest 42586 cells>=64th 9 holding 11
+row 70: | sub 8 sum 1048576 fullest 1048576 cells>=64th 1 holding 1 | sub 4 sum 0 fullest 0 cells>=64th 0 holding 0
+CLAUSE as built: heavy_top 68 light_low 69 (unmet when light_low > heavy_top)
+SPLIT at row 67: heavy above 0 q (fullest cell 0), light below 15728640 q (fullest cell 492474)
+SPLIT at row 68: heavy above 0 q (fullest cell 0), light below 359196 q (fullest cell 42586)
+SPLIT at row 69: heavy above 381269 q (fullest cell 40746), light below 0 q (fullest cell 0)
+SPLIT at row 70: heavy above 24117248 q (fullest cell 1048576), light below 0 q (fullest cell 0)
+SPLIT at row 71: heavy above 25165824 q (fullest cell 1048576), light below 0 q (fullest cell 0)
+CELLS row 67 (x:heavy/light): 
+CELLS row 68 (x:heavy/light): 32:40746/462012 33:38753/465873 34:37305/466661 35:35522/466526 36:33669/466464 37:32437/465782 38:30557/465748 39:28800/465590 40:0/492474 41:0/490556 42:0/488640 43:0/486723 44:0/484810 45:0/482900 46:0/480997 47:0/479098 48:0/477203 49:0/475312 50:0/473422 51:0/472163 52:0/470272 53:0/468377 54:0/466472 55:0/464556 56:6088/456543 57:7670/453030 58:9708/449060 59:11460/445376 60:13334/441574 61:15104/437881 62:0/451066 63:19701/429452 64:20415/426831
+CELLS row 69 (x:heavy/light): 37:1048576/0 38:1048576/0 39:1048576/0 40:1042698/5878 41:1047383/0 42:1046203/0 43:1035576/12102 44:1036404/0 45:1007682/39973 46:1005772/42190 47:1005990/42586 48:1007822/40101 49:1009083/39493 50:1010971/36711 51:1013011/35052 52:1015057/33519 53:1016982/31591 54:1047884/0 55:1048269/0 56:1048576/0 57:1048026/0 58:1048286/0 59:1048576/0
+CELLS row 70 (x:heavy/light): 48:1048576/0
+Loaded 19 substances

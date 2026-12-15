@@ -1,0 +1,30 @@
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+FACES deep:Water 12 ticks, variant 25689, mass ''
+tick 0: particle hash 3892165937 (6168 particles); over the tick's substeps: faces with two inv_rho 0, with two leaders 0
+tick 0: vertical FLUID|FLUID faces 0, inv_rho differs at 0, leader differs at 0, gas particles 0, inv_rho values of the upper cells {  }
+tick 1: particle hash 513617207 (6168 particles); over the tick's substeps: faces with two inv_rho 0, with two leaders 0
+tick 1: vertical FLUID|FLUID faces 606, inv_rho differs at 0, leader differs at 0, gas particles 0, inv_rho values of the upper cells { 65536: 606 }
+tick 2: particle hash 1169968789 (6168 particles); over the tick's substeps: faces with two inv_rho 0, with two leaders 0
+tick 2: vertical FLUID|FLUID faces 646, inv_rho differs at 0, leader differs at 0, gas particles 0, inv_rho values of the upper cells { 65536: 646 }
+tick 3: particle hash 1813239661 (6168 particles); over the tick's substeps: faces with two inv_rho 0, with two leaders 0
+tick 3: vertical FLUID|FLUID faces 718, inv_rho differs at 0, leader differs at 0, gas particles 0, inv_rho values of the upper cells { 65536: 718 }
+tick 4: particle hash 2251550117 (6168 particles); over the tick's substeps: faces with two inv_rho 0, with two leaders 0
+tick 4: vertical FLUID|FLUID faces 746, inv_rho differs at 0, leader differs at 0, gas particles 0, inv_rho values of the upper cells { 65536: 746 }
+tick 5: particle hash 3919365678 (6168 particles); over the tick's substeps: faces with two inv_rho 0, with two leaders 0
+tick 5: vertical FLUID|FLUID faces 790, inv_rho differs at 0, leader differs at 0, gas particles 0, inv_rho values of the upper cells { 65536: 790 }
+tick 6: particle hash 699418426 (6168 particles); over the tick's substeps: faces with two inv_rho 0, with two leaders 0
+tick 6: vertical FLUID|FLUID faces 824, inv_rho differs at 0, leader differs at 0, gas particles 0, inv_rho values of the upper cells { 65536: 824 }
+tick 7: particle hash 2559459060 (6168 particles); over the tick's substeps: faces with two inv_rho 0, with two leaders 0
+tick 7: vertical FLUID|FLUID faces 806, inv_rho differs at 0, leader differs at 0, gas particles 0, inv_rho values of the upper cells { 65536: 806 }
+tick 8: particle hash 2484276830 (6168 particles); over the tick's substeps: faces with two inv_rho 0, with two leaders 0
+tick 8: vertical FLUID|FLUID faces 808, inv_rho differs at 0, leader differs at 0, gas particles 0, inv_rho values of the upper cells { 65536: 808 }
+tick 9: particle hash 4246694285 (6168 particles); over the tick's substeps: faces with two inv_rho 0, with two leaders 0
+tick 9: vertical FLUID|FLUID faces 803, inv_rho differs at 0, leader differs at 0, gas particles 0, inv_rho values of the upper cells { 65536: 803 }
+tick 10: particle hash 2970807196 (6168 particles); over the tick's substeps: faces with two inv_rho 0, with two leaders 0
+tick 10: vertical FLUID|FLUID faces 810, inv_rho differs at 0, leader differs at 0, gas particles 0, inv_rho values of the upper cells { 65536: 810 }
+tick 11: particle hash 3196896468 (6168 particles); over the tick's substeps: faces with two inv_rho 0, with two leaders 0
+tick 11: vertical FLUID|FLUID faces 820, inv_rho differs at 0, leader differs at 0, gas particles 0, inv_rho values of the upper cells { 65536: 820 }
+tick 12: particle hash 2135256167 (6168 particles); over the tick's substeps: faces with two inv_rho 0, with two leaders 0
+tick 12: vertical FLUID|FLUID faces 803, inv_rho differs at 0, leader differs at 0, gas particles 0, inv_rho values of the upper cells { 65536: 803 }
+Loaded 19 substances

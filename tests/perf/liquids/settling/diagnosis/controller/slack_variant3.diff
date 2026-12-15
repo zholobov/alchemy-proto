@@ -1,0 +1,27 @@
+--- /Users/zholobov/src/gd-alchemy-proto/src/liquids/twin/stage_g2p.gd	2026-11-09 12:41:21
++++ src/liquids/twin/stage_g2p.gd	2026-12-13 23:39:41
+@@ -80,12 +80,18 @@
+ 			continue
+ 		var px := s.particle(i, LiquidConstants.W_POS_X)
+ 		var py := s.particle(i, LiquidConstants.W_POS_Y)
+-		var vx := _blend(s.particle(i, LiquidConstants.W_VEL_X),
+-			sample(s.u, px, py - HALF, w, h - 1, w + 1),
+-			sample(s.u_old, px, py - HALF, w, h - 1, w + 1))
+-		var vy := _blend(s.particle(i, LiquidConstants.W_VEL_Y),
+-			sample(s.v, px - HALF, py, w - 1, h, w),
+-			sample(s.v_old, px - HALF, py, w - 1, h, w))
++		var pic_x := sample(s.u, px, py - HALF, w, h - 1, w + 1)
++		var old_x := sample(s.u_old, px, py - HALF, w, h - 1, w + 1)
++		var pic_y := sample(s.v, px - HALF, py, w - 1, h, w)
++		var old_y := sample(s.v_old, px - HALF, py, w - 1, h, w)
++		# SCRATCH COPY ONLY (diagnosis, R205), variant 3: a change of the
++		# field under the rest speed in both axes is no change.
++		if (LiqNormalise.diag_variant() == 3 and absi(pic_x - old_x) < LiquidConstants.REST_SPEED_Q
++				and absi(pic_y - old_y) < LiquidConstants.REST_SPEED_Q):
++			old_x = pic_x
++			old_y = pic_y
++		var vx := _blend(s.particle(i, LiquidConstants.W_VEL_X), pic_x, old_x)
++		var vy := _blend(s.particle(i, LiquidConstants.W_VEL_Y), pic_y, old_y)
+ 		if absi(vx) < LiquidConstants.REST_SPEED_Q and absi(vy) < LiquidConstants.REST_SPEED_Q:
+ 			vx = 0
+ 			vy = 0

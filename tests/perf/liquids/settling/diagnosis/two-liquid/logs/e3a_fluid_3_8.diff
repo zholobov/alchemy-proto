@@ -1,0 +1,11 @@
+--- /Users/zholobov/src/gd-alchemy-proto/.superpowers/sdd/2026-11-23-liquid-settling/diagnosis/two-liquid/logs/e3_liquid_constants.orig.gd	2026-12-13 23:50:30
++++ src/liquids/liquid_constants.gd	2026-12-13 23:50:30
+@@ -100,7 +100,7 @@
+ 
+ ## A cell is FLUID when its fill_all reaches half a cell (design 6.1 stage
+ ## 3): FRAC_ONE / 2 = 524_288.
+-const FLUID_FILL_Q := 524_288
++const FLUID_FILL_Q := 393_216
+ 
+ ## The viscosity rate's denominator (design 6.1 stage 11, 6.5; exact R4;
+ ## ruling R15 of 2026-11-02): stage 11 adds (visc_face * laplacian) /

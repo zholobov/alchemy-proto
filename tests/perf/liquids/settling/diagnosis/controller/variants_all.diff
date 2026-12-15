@@ -1,0 +1,255 @@
+--- /Users/zholobov/src/gd-alchemy-proto/src/liquids/twin/stage_g2p.gd	2026-11-09 12:41:21
++++ src/liquids/twin/stage_g2p.gd	2026-12-14 00:14:34
+@@ -80,12 +80,25 @@
+ 			continue
+ 		var px := s.particle(i, LiquidConstants.W_POS_X)
+ 		var py := s.particle(i, LiquidConstants.W_POS_Y)
+-		var vx := _blend(s.particle(i, LiquidConstants.W_VEL_X),
+-			sample(s.u, px, py - HALF, w, h - 1, w + 1),
+-			sample(s.u_old, px, py - HALF, w, h - 1, w + 1))
+-		var vy := _blend(s.particle(i, LiquidConstants.W_VEL_Y),
+-			sample(s.v, px - HALF, py, w - 1, h, w),
+-			sample(s.v_old, px - HALF, py, w - 1, h, w))
++		var pic_x := sample(s.u, px, py - HALF, w, h - 1, w + 1)
++		var old_x := sample(s.u_old, px, py - HALF, w, h - 1, w + 1)
++		var pic_y := sample(s.v, px - HALF, py, w - 1, h, w)
++		var old_y := sample(s.v_old, px - HALF, py, w - 1, h, w)
++		# SCRATCH COPY ONLY (diagnosis, R205), variant 3: a change of the
++		# field under the rest speed in both axes is no change.
++		if (LiqNormalise.diag_has(3) and absi(pic_x - old_x) < LiquidConstants.REST_SPEED_Q
++				and absi(pic_y - old_y) < LiquidConstants.REST_SPEED_Q):
++			old_x = pic_x
++			old_y = pic_y
++		# Variant 5: where the field itself is at rest (under the rest speed
++		# in both axes before and after the solve) it changes no particle.
++		elif (LiqNormalise.diag_has(5) and absi(pic_x) < LiquidConstants.REST_SPEED_Q
++				and absi(pic_y) < LiquidConstants.REST_SPEED_Q and absi(old_x) < LiquidConstants.REST_SPEED_Q
++				and absi(old_y) < LiquidConstants.REST_SPEED_Q):
++			old_x = pic_x
++			old_y = pic_y
++		var vx := _blend(s.particle(i, LiquidConstants.W_VEL_X), pic_x, old_x)
++		var vy := _blend(s.particle(i, LiquidConstants.W_VEL_Y), pic_y, old_y)
+ 		if absi(vx) < LiquidConstants.REST_SPEED_Q and absi(vy) < LiquidConstants.REST_SPEED_Q:
+ 			vx = 0
+ 			vy = 0
+--- /Users/zholobov/src/gd-alchemy-proto/src/liquids/twin/stage_normalise.gd	2026-11-09 09:54:44
++++ src/liquids/twin/stage_normalise.gd	2026-12-14 00:14:34
+@@ -27,16 +27,53 @@
+ ## amounts under the per-cell ceiling, dominant an id.
+ 
+ 
++static var _diag := -1
++
++
++static func diag_variant() -> int:
++	## SCRATCH COPY ONLY (diagnosis round, ruling R205): 0 the laws as
++	## built; 1 a condensed particle does not weigh as a gas medium; 2 the
++	## ranking leaves the gas out of a cell that holds liquid or sediment.
++	if _diag < 0:
++		_diag = int(OS.get_environment("DIAG_VARIANT")) if OS.has_environment("DIAG_VARIANT") else 0
++		_has.resize(10)
++		var rest := _diag
++		while rest > 0:
++			_has[rest % 10] = 1
++			rest /= 10
++	return _diag
++
++
++static var _has := PackedByteArray()
++
++
++static func diag_has(n: int) -> bool:
++	## SCRATCH COPY ONLY: DIAG_VARIANT read as a set of digits, so 25 is
++	## variants 2 and 5 together.
++	diag_variant()
++	return _has[n] != 0
++
++
+ static func run(s: LiquidState) -> void:
+ 	_faces(s.u, s.acc_u_hi, s.acc_u_lo, s.acc_u_w)
+ 	_faces(s.v, s.acc_v_hi, s.acc_v_lo, s.acc_v_w)
++	var v := 2 if diag_has(2) else 0
++	var cond := PackedInt32Array()
++	if v == 2:
++		cond.resize(s.cell_count * s.sub_cap)
++		for j in range(s.live):
++			var aj := s.particle(j, LiquidConstants.W_AMOUNT)
++			if aj == 0 or s.particle(j, LiquidConstants.W_KIND) == LiquidConstants.KIND_GAS:
++				continue
++			cond[s.cell_of_particle(j) * s.sub_cap + s.particle(j, LiquidConstants.W_SUBSTANCE)] += aj
+ 	for c in range(s.cell_count):
+ 		LiquidState.store(s.fill_liquid, c, s.cell_amount_liquid[c])
+ 		LiquidState.store(s.fill_all, c, s.cell_amount_all[c])
+ 		var best := 0
+ 		var best_amount := 0
++		var condensed := v == 2 and s.cell_amount_liquid[c] > 0
+ 		for sub in range(s.sub_cap):
+-			var a := s.cell_sub_amount[c * s.sub_cap + sub]
++			var a := cond[c * s.sub_cap + sub] if condensed else s.cell_sub_amount[c * s.sub_cap + sub]
+ 			if a > best_amount:
+ 				best = sub
+ 				best_amount = a
+--- /Users/zholobov/src/gd-alchemy-proto/src/liquids/twin/stage_mass.gd	2026-12-13 15:47:11
++++ src/liquids/twin/stage_mass.gd	2026-12-14 00:14:34
+@@ -43,12 +43,26 @@
+ static func run(s: LiquidState) -> void:
+ 	## Adds every live particle's amount at the density R24 gives it to its
+ 	## cell's mass words.
++	var v := 1 if LiqNormalise.diag_has(1) else 0
++	var cond := PackedInt32Array()
++	if v == 1:
++		cond.resize(s.cell_count)
++		for j in range(s.live):
++			var aj := s.particle(j, LiquidConstants.W_AMOUNT)
++			if aj == 0 or s.particle(j, LiquidConstants.W_KIND) == LiquidConstants.KIND_GAS:
++				continue
++			var cj := s.cell_of_particle(j)
++			if s.particle(j, LiquidConstants.W_SUBSTANCE) == s.dominant[cj]:
++				cond[cj] += aj
+ 	for i in range(s.live):
+ 		var amount := s.particle(i, LiquidConstants.W_AMOUNT)
+ 		if amount == 0:
+ 			continue
+ 		var c := s.cell_of_particle(i)
+-		var sub := s.dominant[c] if r24 and LiqBuoyancy.rests_in_medium(s, i) else s.particle(i, LiquidConstants.W_SUBSTANCE)
++		var medium := r24 and LiqBuoyancy.rests_in_medium(s, i)
++		if medium and v == 1 and s.particle(i, LiquidConstants.W_KIND) != LiquidConstants.KIND_GAS and cond[c] == 0:
++			medium = false
++		var sub := s.dominant[c] if medium else s.particle(i, LiquidConstants.W_SUBSTANCE)
+ 		var mass := LiquidMath.mul64(amount, s.substance_density[sub])
+ 		var m := LiquidMath.add64(s.cell_mass_hi[c], s.cell_mass_lo[c], mass[0], mass[1])
+ 		s.cell_mass_hi[c] = m[0]
+--- /Users/zholobov/src/gd-alchemy-proto/src/liquids/twin/stage_settle.gd	2026-12-13 15:47:40
++++ src/liquids/twin/stage_settle.gd	2026-12-14 00:14:34
+@@ -145,7 +145,11 @@
+ 	## each. With a tally, the books are taken before and after and a
+ 	## difference is counted in books_bad.
+ 	var before := books(s) if tally != null else PackedInt64Array()
+-	for phase in range(PHASES):
++	# SCRATCH COPY ONLY (diagnosis, R205), variant 4: the vertical phases
++	# before the horizontal ones.
++	var vertical_first := LiqNormalise.diag_has(4)
++	for step in range(PHASES):
++		var phase := (step + VERTICAL_FROM) % PHASES if vertical_first else step
+ 		LiqCellLists.run(s)
+ 		run_phase(s, phase, flags, tally)
+ 	if tally != null and books(s) != before:
+--- /Users/zholobov/src/gd-alchemy-proto/src/liquids/twin/stage_jacobi.gd	2026-11-23 19:36:03
++++ src/liquids/twin/stage_jacobi.gd	2026-12-14 03:06:15
+@@ -63,9 +63,85 @@
+ const DY: Array[int] = [0, 0, -1, 1]
+ 
+ 
++## SCRATCH COPY ONLY (diagnosis, R205). Variant 6: an AIR cell that holds
++## liquid is not vacuum: it presses with theta = its condensed fill over
++## the FLUID threshold of the pressure a resting FLUID cell of its density
++## reads, GRAVITY_SUBSTEP_Q * SCALE / inv_rho. Variant 7: the face it
++## shares with a FLUID cell weighs theta of the way from the FLUID side's
++## inv_rho to the mean of the two. air_p is filled by run, per cell, and
++## read by stage 9 in the same substep.
++## Variant 8 (with 6 or 7): only an AIR cell whose liquid is borne acts so:
++## the cell below is a wall, the grid's floor or a FLUID cell. Liquid in
++## flight (an AIR cell over an AIR cell) stays vacuum to its neighbours.
++static var air_p := PackedInt64Array()
++static var air_on := PackedByteArray()
++static var air_quiet := PackedInt64Array()
++static var air_share := PackedInt64Array()
++static var v6 := false
++static var v7 := false
++
++
++static func prepare_air(s: LiquidState) -> void:
++	v6 = LiqNormalise.diag_has(6)
++	v7 = LiqNormalise.diag_has(7)
++	if not v6 and not v7:
++		return
++	var borne_only := LiqNormalise.diag_has(8)
++	air_p.resize(s.cell_count)
++	air_on.resize(s.cell_count)
++	air_share.resize(s.cell_count)
++	# Variant 9: the fill that presses is the fill at rest: the condensed
++	# particles of the cell under the quiet speed in both axes. A stream
++	# passing through the cell is not a weight on the cell below.
++	var quiet_only := LiqNormalise.diag_has(9)
++	var fall_q := int(OS.get_environment("DIAG_FALL_Q")) if OS.has_environment("DIAG_FALL_Q") else 0
++	if quiet_only:
++		air_quiet.resize(s.cell_count)
++		air_quiet.fill(0)
++		for i in range(s.live):
++			var a := s.particle(i, LiquidConstants.W_AMOUNT)
++			if a == 0 or s.particle(i, LiquidConstants.W_KIND) == LiquidConstants.KIND_GAS:
++				continue
++			# With DIAG_FALL_Q set, variant 9 reads the fall alone: a particle
++			# presses unless it moves down faster than DIAG_FALL_Q.
++			if fall_q > 0:
++				if s.particle(i, LiquidConstants.W_VEL_Y) <= fall_q:
++					air_quiet[s.cell_of_particle(i)] += a
++			elif (absi(s.particle(i, LiquidConstants.W_VEL_X)) < LiquidConstants.QUIET_SPEED_Q
++					and absi(s.particle(i, LiquidConstants.W_VEL_Y)) < LiquidConstants.QUIET_SPEED_Q):
++				air_quiet[s.cell_of_particle(i)] += a
++	for c in range(s.cell_count):
++		var value := 0
++		var on := 0
++		if s.type[c] == LiquidConstants.TYPE_AIR and s.fill_liquid[c] > 0 and s.inv_rho[c] > 0:
++			var below := c + s.width
++			var pressing := mini(air_quiet[c], s.fill_liquid[c]) if quiet_only else s.fill_liquid[c]
++			if pressing > 0 and (not borne_only or below >= s.cell_count or s.type[below] != LiquidConstants.TYPE_AIR):
++				on = 1
++				air_share[c] = pressing
++				if v6:
++					value = pressing * LiquidConstants.GRAVITY_SUBSTEP_Q * SCALE / LiquidConstants.FLUID_FILL_Q / s.inv_rho[c]
++		air_p[c] = value
++		air_on[c] = on
++
++
++static func air_pressure(s: LiquidState, c: int) -> int:
++	if not v6 or air_p.size() != s.cell_count:
++		return 0
++	return air_p[c]
++
++
++static func air_face_weight(s: LiquidState, fluid: int, air: int) -> int:
++	var inv_f := s.inv_rho[fluid]
++	if not v7 or air_on.size() != s.cell_count or air_on[air] == 0:
++		return inv_f
++	return inv_f + (s.inv_rho[air] - inv_f) * air_share[air] / (2 * LiquidConstants.FLUID_FILL_Q)
++
++
+ static func run(s: LiquidState, iterations: int) -> void:
+ 	## iterations sweeps from p, alternating the two buffers; p holds the
+ 	## result.
++	prepare_air(s)
+ 	var src := s.p
+ 	var dst := s.p_next
+ 	for _k in range(iterations):
+@@ -98,6 +174,11 @@
+ 			var w := (inv_c + s.inv_rho[n]) / 2
+ 			wsum += w
+ 			wp += w * src[n]
++		elif v6 or v7:
++			var na := ny * s.width + nx
++			var wa := air_face_weight(s, c, na)
++			wsum += wa
++			wp += wa * air_pressure(s, na)
+ 		else:
+ 			wsum += inv_c
+ 		count += 1
+--- /Users/zholobov/src/gd-alchemy-proto/src/liquids/twin/stage_gradient.gd	2026-11-15 13:29:55
++++ src/liquids/twin/stage_gradient.gd	2026-12-14 01:04:25
+@@ -77,11 +77,13 @@
+ 	var here := hy * s.width + hx
+ 	var there_fluid := s.type[there] == LiquidConstants.TYPE_FLUID
+ 	var here_fluid := s.type[here] == LiquidConstants.TYPE_FLUID
+-	var p_there := s.p[there] if there_fluid else 0
+-	var p_here := s.p[here] if here_fluid else 0
++	var p_there := s.p[there] if there_fluid else LiqJacobi.air_pressure(s, there)
++	var p_here := s.p[here] if here_fluid else LiqJacobi.air_pressure(s, here)
+ 	var weight := s.inv_rho[here]
+ 	if there_fluid and here_fluid:
+ 		weight = (s.inv_rho[there] + s.inv_rho[here]) / 2
+ 	elif there_fluid:
+-		weight = s.inv_rho[there]
++		weight = LiqJacobi.air_face_weight(s, there, here)
++	elif here_fluid:
++		weight = LiqJacobi.air_face_weight(s, here, there)
+ 	return LiquidMath.div_oriented_i64((p_here - p_there) * weight, SCALE)

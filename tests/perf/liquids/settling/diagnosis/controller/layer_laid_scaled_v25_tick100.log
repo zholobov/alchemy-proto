@@ -1,0 +1,19 @@
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+LAYER game:laid_scaled 100 ticks, variant 25
+REST from tick 94, last tick with a moving particle 33, run stop_tick ?
+MEASURE {"above_max":0,"beads_q":0,"dead":0,"fill_most":1048576,"gas":0,"holes":0,"largest_q":262144,"least_q":8694,"live":253,"moving":0,"nonzero":0,"over":0,"pool_columns":33,"short":0,"spread_q":60906,"top_largest_q":243755,"top_reached":33,"top_row":68,"top_speed":0,"under_min":3,"unsorted_columns":0,"unsorted_q":0}
+SUBSTANCE 8 density_q 14155776 particles from 27731 to 262144 q
+SUBSTANCE 4 density_q 1048576 particles from 8694 to 243755 q
+row 68: | sub 8 sum 121531 fullest 34760 cells>=64th 4 holding 4 | sub 4 sum 25920789 fullest 819732 cells>=64th 33 holding 33
+row 69: | sub 8 sum 23995717 fullest 1048576 cells>=64th 23 holding 23 | sub 4 sum 31467 fullest 12600 cells>=64th 0 holding 3
+row 70: | sub 8 sum 1048576 fullest 1048576 cells>=64th 1 holding 1 | sub 4 sum 0 fullest 0 cells>=64th 0 holding 0
+CLAUSE as built: heavy_top 68 light_low 68 (unmet when light_low > heavy_top)
+SPLIT at row 67: heavy above 0 q (fullest cell 0), light below 25952256 q (fullest cell 819732)
+SPLIT at row 68: heavy above 0 q (fullest cell 0), light below 31467 q (fullest cell 12600)
+SPLIT at row 69: heavy above 121531 q (fullest cell 34760), light below 0 q (fullest cell 0)
+SPLIT at row 70: heavy above 24117248 q (fullest cell 1048576), light below 0 q (fullest cell 0)
+CELLS row 67 (x:heavy/light): 
+CELLS row 68 (x:heavy/light): 32:0/819732 33:0/817815 34:0/815897 35:0/813980 36:0/812061 37:0/810140 38:0/808217 39:0/806291 40:0/804361 41:0/802429 42:0/800494 43:0/798558 44:0/796623 45:0/794686 46:0/792753 47:0/790828 48:0/788911 49:0/787001 50:0/785092 51:0/783176 52:0/781254 53:0/779328 54:0/778042 55:0/776115 56:0/774188 57:0/772264 58:34760/735584 59:0/768424 60:0/766503 61:27731/736851 62:28852/733810 63:30188/730555 64:0/758826
+CELLS row 69 (x:heavy/light): 37:1048576/0 38:1048576/0 39:1048576/0 40:1048576/0 41:1048576/0 42:1047006/0 43:1047005/0 44:1045435/0 45:1043849/0 46:1042284/0 47:1040825/0 48:1039555/0 49:1038362/0 50:1035784/12600 51:1038814/0 52:1038813/0 53:1040005/0 54:1040006/0 55:1040967/0 56:1038403/10173 57:1039882/8694 58:1048576/0 59:1047266/0
+Loaded 19 substances

@@ -1,0 +1,300 @@
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+=== settling probe: set sink, 1 scenes, r24 on, size on ===
+TICK sink:mercury_in_oil 1 | the tracer by row { 29: 131072 } | substeps run 12
+TICK sink:mercury_in_oil 2 | the tracer by row { 29: 131072 } | substeps run 12
+CROSS sink:mercury_in_oil substep 30 p16 row 29 -> 30
+TICK sink:mercury_in_oil 3 | the tracer by row { 30: 131072 } | substeps run 12
+TICK sink:mercury_in_oil 4 | the tracer by row { 30: 131072 } | substeps run 12
+CROSS sink:mercury_in_oil substep 60 p16 row 30 -> 31
+TICK sink:mercury_in_oil 5 | the tracer by row { 31: 131072 } | substeps run 12
+TICK sink:mercury_in_oil 6 | the tracer by row { 31: 131072 } | substeps run 12
+TICK sink:mercury_in_oil 7 | the tracer by row { 31: 131072 } | substeps run 12
+CROSS sink:mercury_in_oil substep 90 p16 row 31 -> 32
+TICK sink:mercury_in_oil 8 | the tracer by row { 32: 131072 } | substeps run 12
+TICK sink:mercury_in_oil 9 | the tracer by row { 32: 131072 } | substeps run 12
+CROSS sink:mercury_in_oil substep 120 p16 row 32 -> 33
+TICK sink:mercury_in_oil 10 | the tracer by row { 33: 131072 } | substeps run 12
+TICK sink:mercury_in_oil 11 | the tracer by row { 33: 131072 } | substeps run 12
+TICK sink:mercury_in_oil 12 | the tracer by row { 33: 131072 } | substeps run 12
+CROSS sink:mercury_in_oil substep 149 p16 row 33 -> 34
+TICK sink:mercury_in_oil 13 | the tracer by row { 34: 131072 } | substeps run 12
+TICK sink:mercury_in_oil 14 | the tracer by row { 34: 131072 } | substeps run 12
+CROSS sink:mercury_in_oil substep 179 p16 row 34 -> 35
+TICK sink:mercury_in_oil 15 | the tracer by row { 35: 131072 } | substeps run 12
+TICK sink:mercury_in_oil 16 | the tracer by row { 35: 131072 } | substeps run 12
+TICK sink:mercury_in_oil 17 | the tracer by row { 35: 131072 } | substeps run 12
+CROSS sink:mercury_in_oil substep 208 p16 row 35 -> 34
+CROSS sink:mercury_in_oil substep 209 p16 row 34 -> 35
+TICK sink:mercury_in_oil 18 | the tracer by row { 35: 131072 } | substeps run 12
+TICK sink:mercury_in_oil 19 | the tracer by row { 35: 131072 } | substeps run 12
+CROSS sink:mercury_in_oil substep 239 p16 row 35 -> 36
+TICK sink:mercury_in_oil 20 | the tracer by row { 36: 131072 } | substeps run 12
+TICK sink:mercury_in_oil 21 | the tracer by row { 36: 131072 } | substeps run 12
+TICK sink:mercury_in_oil 22 | the tracer by row { 36: 131072 } | substeps run 12
+CROSS sink:mercury_in_oil substep 268 p16 row 36 -> 37
+TICK sink:mercury_in_oil 23 | the tracer by row { 37: 131072 } | substeps run 12
+TICK sink:mercury_in_oil 24 | the tracer by row { 37: 131072 } | substeps run 12
+CROSS sink:mercury_in_oil substep 298 p16 row 37 -> 38
+TICK sink:mercury_in_oil 25 | the tracer by row { 38: 131072 } | substeps run 12
+TICK sink:mercury_in_oil 26 | the tracer by row { 38: 131072 } | substeps run 12
+TICK sink:mercury_in_oil 27 | the tracer by row { 38: 131072 } | substeps run 12
+CROSS sink:mercury_in_oil substep 326 p16 row 38 -> 37
+CROSS sink:mercury_in_oil substep 327 p16 row 37 -> 38
+TICK sink:mercury_in_oil 28 | the tracer by row { 38: 131072 } | substeps run 12
+TICK sink:mercury_in_oil 29 | the tracer by row { 38: 131072 } | substeps run 12
+CROSS sink:mercury_in_oil substep 357 p16 row 38 -> 39
+TICK sink:mercury_in_oil 30 | the tracer by row { 39: 131072 } | substeps run 12
+TICK sink:mercury_in_oil 31 | the tracer by row { 39: 131072 } | substeps run 12
+TICK sink:mercury_in_oil 32 | the tracer by row { 39: 131072 } | substeps run 12
+CROSS sink:mercury_in_oil substep 387 p16 row 39 -> 40
+TICK sink:mercury_in_oil 33 | the tracer by row { 40: 131072 } | substeps run 12
+TICK sink:mercury_in_oil 34 | the tracer by row { 40: 131072 } | substeps run 12
+CROSS sink:mercury_in_oil substep 416 p16 row 40 -> 41
+TICK sink:mercury_in_oil 35 | the tracer by row { 41: 131072 } | substeps run 12
+TICK sink:mercury_in_oil 36 | the tracer by row { 41: 131072 } | substeps run 12
+TICK sink:mercury_in_oil 37 | the tracer by row { 41: 131072 } | substeps run 12
+CROSS sink:mercury_in_oil substep 446 p16 row 41 -> 42
+TICK sink:mercury_in_oil 38 | the tracer by row { 42: 131072 } | substeps run 12
+TICK sink:mercury_in_oil 39 | the tracer by row { 42: 131072 } | substeps run 12
+CROSS sink:mercury_in_oil substep 476 p16 row 42 -> 43
+TICK sink:mercury_in_oil 40 | the tracer by row { 43: 131072 } | substeps run 12
+TICK sink:mercury_in_oil 41 | the tracer by row { 43: 131072 } | substeps run 12
+TICK sink:mercury_in_oil 42 | the tracer by row { 43: 131072 } | substeps run 12
+CROSS sink:mercury_in_oil substep 507 p16 row 43 -> 41
+CROSS sink:mercury_in_oil substep 508 p16 row 41 -> 42
+TICK sink:mercury_in_oil 43 | the tracer by row { 42: 131072 } | substeps run 12
+TICK sink:mercury_in_oil 44 | the tracer by row { 42: 131072 } | substeps run 12
+CROSS sink:mercury_in_oil substep 534 p16 row 42 -> 41
+CROSS sink:mercury_in_oil substep 535 p16 row 41 -> 39
+CROSS sink:mercury_in_oil substep 536 p16 row 39 -> 40
+CROSS sink:mercury_in_oil substep 537 p16 row 40 -> 39
+CROSS sink:mercury_in_oil substep 539 p16 row 39 -> 38
+CROSS sink:mercury_in_oil substep 540 p16 row 38 -> 40
+TICK sink:mercury_in_oil 45 | the tracer by row { 40: 131072 } | substeps run 12
+CROSS sink:mercury_in_oil substep 541 p16 row 40 -> 42
+CROSS sink:mercury_in_oil substep 546 p16 row 42 -> 41
+TICK sink:mercury_in_oil 46 | the tracer by row { 41: 131072 } | substeps run 12
+TICK sink:mercury_in_oil 47 | the tracer by row { 41: 131072 } | substeps run 12
+CROSS sink:mercury_in_oil substep 569 p16 row 41 -> 40
+CROSS sink:mercury_in_oil substep 570 p16 row 40 -> 41
+CROSS sink:mercury_in_oil substep 572 p16 row 41 -> 42
+CROSS sink:mercury_in_oil substep 573 p16 row 42 -> 41
+CROSS sink:mercury_in_oil substep 574 p16 row 41 -> 40
+CROSS sink:mercury_in_oil substep 575 p16 row 40 -> 41
+CROSS sink:mercury_in_oil substep 576 p16 row 41 -> 40
+TICK sink:mercury_in_oil 48 | the tracer by row { 40: 131072 } | substeps run 12
+TICK sink:mercury_in_oil 49 | the tracer by row { 40: 131072 } | substeps run 12
+TICK sink:mercury_in_oil 50 | the tracer by row { 40: 131072 } | substeps run 12
+CROSS sink:mercury_in_oil substep 604 p16 row 40 -> 41
+TICK sink:mercury_in_oil 51 | the tracer by row { 41: 131072 } | substeps run 12
+TICK sink:mercury_in_oil 52 | the tracer by row { 41: 131072 } | substeps run 12
+CROSS sink:mercury_in_oil substep 634 p16 row 41 -> 42
+TICK sink:mercury_in_oil 53 | the tracer by row { 42: 131072 } | substeps run 12
+TICK sink:mercury_in_oil 54 | the tracer by row { 42: 131072 } | substeps run 12
+TICK sink:mercury_in_oil 55 | the tracer by row { 42: 131072 } | substeps run 12
+CROSS sink:mercury_in_oil substep 664 p16 row 42 -> 43
+TICK sink:mercury_in_oil 56 | the tracer by row { 43: 131072 } | substeps run 12
+TICK sink:mercury_in_oil 57 | the tracer by row { 43: 131072 } | substeps run 12
+CROSS sink:mercury_in_oil substep 694 p16 row 43 -> 44
+TICK sink:mercury_in_oil 58 | the tracer by row { 44: 131072 } | substeps run 12
+TICK sink:mercury_in_oil 59 | the tracer by row { 44: 131072 } | substeps run 12
+CROSS sink:mercury_in_oil substep 720 p16 row 44 -> 43
+TICK sink:mercury_in_oil 60 | the tracer by row { 43: 131072 } | substeps run 12
+CROSS sink:mercury_in_oil substep 722 p16 row 43 -> 44
+CROSS sink:mercury_in_oil substep 723 p16 row 44 -> 45
+TICK sink:mercury_in_oil 61 | the tracer by row { 45: 131072 } | substeps run 12
+TICK sink:mercury_in_oil 62 | the tracer by row { 45: 131072 } | substeps run 12
+CROSS sink:mercury_in_oil substep 752 p16 row 45 -> 46
+TICK sink:mercury_in_oil 63 | the tracer by row { 46: 131072 } | substeps run 12
+TICK sink:mercury_in_oil 64 | the tracer by row { 46: 131072 } | substeps run 12
+TICK sink:mercury_in_oil 65 | the tracer by row { 46: 131072 } | substeps run 12
+CROSS sink:mercury_in_oil substep 782 p16 row 46 -> 47
+TICK sink:mercury_in_oil 66 | the tracer by row { 47: 131072 } | substeps run 12
+TICK sink:mercury_in_oil 67 | the tracer by row { 47: 131072 } | substeps run 12
+CROSS sink:mercury_in_oil substep 812 p16 row 47 -> 48
+TICK sink:mercury_in_oil 68 | the tracer by row { 48: 131072 } | substeps run 12
+TICK sink:mercury_in_oil 69 | the tracer by row { 48: 131072 } | substeps run 12
+TICK sink:mercury_in_oil 70 | the tracer by row { 48: 131072 } | substeps run 12
+CROSS sink:mercury_in_oil substep 842 p16 row 48 -> 49
+TICK sink:mercury_in_oil 71 | the tracer by row { 49: 131072 } | substeps run 12
+TICK sink:mercury_in_oil 72 | the tracer by row { 49: 131072 } | substeps run 12
+CROSS sink:mercury_in_oil substep 871 p16 row 49 -> 50
+TICK sink:mercury_in_oil 73 | the tracer by row { 50: 131072 } | substeps run 12
+TICK sink:mercury_in_oil 74 | the tracer by row { 50: 131072 } | substeps run 12
+TICK sink:mercury_in_oil 75 | the tracer by row { 50: 131072 } | substeps run 12
+CROSS sink:mercury_in_oil substep 901 p16 row 50 -> 51
+TICK sink:mercury_in_oil 76 | the tracer by row { 51: 131072 } | substeps run 12
+TICK sink:mercury_in_oil 77 | the tracer by row { 51: 131072 } | substeps run 12
+CROSS sink:mercury_in_oil substep 932 p16 row 51 -> 50
+CROSS sink:mercury_in_oil substep 933 p16 row 50 -> 49
+CROSS sink:mercury_in_oil substep 934 p16 row 49 -> 50
+TICK sink:mercury_in_oil 78 | the tracer by row { 50: 131072 } | substeps run 12
+CROSS sink:mercury_in_oil substep 943 p16 row 50 -> 51
+TICK sink:mercury_in_oil 79 | the tracer by row { 51: 131072 } | substeps run 12
+CROSS sink:mercury_in_oil substep 949 p16 row 51 -> 50
+CROSS sink:mercury_in_oil substep 951 p16 row 50 -> 51
+TICK sink:mercury_in_oil 80 | the tracer by row { 51: 131072 } | substeps run 12
+TICK sink:mercury_in_oil 81 | the tracer by row { 51: 131072 } | substeps run 12
+CROSS sink:mercury_in_oil substep 980 p16 row 51 -> 52
+TICK sink:mercury_in_oil 82 | the tracer by row { 52: 131072 } | substeps run 12
+TICK sink:mercury_in_oil 83 | the tracer by row { 52: 131072 } | substeps run 12
+TICK sink:mercury_in_oil 84 | the tracer by row { 52: 131072 } | substeps run 12
+CROSS sink:mercury_in_oil substep 1010 p16 row 52 -> 53
+TICK sink:mercury_in_oil 85 | the tracer by row { 53: 131072 } | substeps run 12
+TICK sink:mercury_in_oil 86 | the tracer by row { 53: 131072 } | substeps run 12
+CROSS sink:mercury_in_oil substep 1035 p16 row 53 -> 52
+CROSS sink:mercury_in_oil substep 1036 p16 row 52 -> 51
+CROSS sink:mercury_in_oil substep 1037 p16 row 51 -> 49
+CROSS sink:mercury_in_oil substep 1038 p16 row 49 -> 50
+TICK sink:mercury_in_oil 87 | the tracer by row { 50: 131072 } | substeps run 12
+TICK sink:mercury_in_oil 88 | the tracer by row { 50: 131072 } | substeps run 12
+CROSS sink:mercury_in_oil substep 1068 p16 row 50 -> 51
+TICK sink:mercury_in_oil 89 | the tracer by row { 51: 131072 } | substeps run 12
+TICK sink:mercury_in_oil 90 | the tracer by row { 51: 131072 } | substeps run 12
+TICK sink:mercury_in_oil 91 | the tracer by row { 51: 131072 } | substeps run 12
+CROSS sink:mercury_in_oil substep 1096 p16 row 51 -> 50
+CROSS sink:mercury_in_oil substep 1098 p16 row 50 -> 51
+TICK sink:mercury_in_oil 92 | the tracer by row { 51: 131072 } | substeps run 12
+TICK sink:mercury_in_oil 93 | the tracer by row { 51: 131072 } | substeps run 12
+CROSS sink:mercury_in_oil substep 1128 p16 row 51 -> 52
+TICK sink:mercury_in_oil 94 | the tracer by row { 52: 131072 } | substeps run 12
+CROSS sink:mercury_in_oil substep 1129 p16 row 52 -> 53
+TICK sink:mercury_in_oil 95 | the tracer by row { 53: 131072 } | substeps run 12
+TICK sink:mercury_in_oil 96 | the tracer by row { 53: 131072 } | substeps run 12
+CROSS sink:mercury_in_oil substep 1158 p16 row 53 -> 54
+TICK sink:mercury_in_oil 97 | the tracer by row { 54: 131072 } | substeps run 12
+TICK sink:mercury_in_oil 98 | the tracer by row { 54: 131072 } | substeps run 12
+CROSS sink:mercury_in_oil substep 1188 p16 row 54 -> 55
+TICK sink:mercury_in_oil 99 | the tracer by row { 55: 131072 } | substeps run 12
+TICK sink:mercury_in_oil 100 | the tracer by row { 55: 131072 } | substeps run 12
+TICK sink:mercury_in_oil 101 | the tracer by row { 55: 131072 } | substeps run 12
+CROSS sink:mercury_in_oil substep 1214 p16 row 55 -> 54
+CROSS sink:mercury_in_oil substep 1215 p16 row 54 -> 53
+CROSS sink:mercury_in_oil substep 1216 p16 row 53 -> 54
+CROSS sink:mercury_in_oil substep 1221 p16 row 54 -> 53
+TICK sink:mercury_in_oil 102 | the tracer by row { 53: 131072 } | substeps run 12
+TICK sink:mercury_in_oil 103 | the tracer by row { 53: 131072 } | substeps run 12
+CROSS sink:mercury_in_oil substep 1245 p16 row 53 -> 54
+TICK sink:mercury_in_oil 104 | the tracer by row { 54: 131072 } | substeps run 12
+TICK sink:mercury_in_oil 105 | the tracer by row { 54: 131072 } | substeps run 12
+CROSS sink:mercury_in_oil substep 1263 p16 row 54 -> 53
+CROSS sink:mercury_in_oil substep 1264 p16 row 53 -> 54
+CROSS sink:mercury_in_oil substep 1265 p16 row 54 -> 55
+CROSS sink:mercury_in_oil substep 1267 p16 row 55 -> 54
+CROSS sink:mercury_in_oil substep 1268 p16 row 54 -> 55
+CROSS sink:mercury_in_oil substep 1269 p16 row 55 -> 54
+TICK sink:mercury_in_oil 106 | the tracer by row { 54: 131072 } | substeps run 12
+CROSS sink:mercury_in_oil substep 1275 p16 row 54 -> 53
+CROSS sink:mercury_in_oil substep 1276 p16 row 53 -> 54
+CROSS sink:mercury_in_oil substep 1279 p16 row 54 -> 53
+TICK sink:mercury_in_oil 107 | the tracer by row { 53: 131072 } | substeps run 12
+TICK sink:mercury_in_oil 108 | the tracer by row { 53: 131072 } | substeps run 12
+TICK sink:mercury_in_oil 109 | the tracer by row { 53: 131072 } | substeps run 12
+CROSS sink:mercury_in_oil substep 1310 p16 row 53 -> 52
+TICK sink:mercury_in_oil 110 | the tracer by row { 52: 131072 } | substeps run 12
+TICK sink:mercury_in_oil 111 | the tracer by row { 52: 131072 } | substeps run 12
+CROSS sink:mercury_in_oil substep 1335 p16 row 52 -> 53
+CROSS sink:mercury_in_oil substep 1336 p16 row 53 -> 54
+TICK sink:mercury_in_oil 112 | the tracer by row { 54: 131072 } | substeps run 12
+TICK sink:mercury_in_oil 113 | the tracer by row { 54: 131072 } | substeps run 12
+CROSS sink:mercury_in_oil substep 1366 p16 row 54 -> 53
+TICK sink:mercury_in_oil 114 | the tracer by row { 53: 131072 } | substeps run 12
+TICK sink:mercury_in_oil 115 | the tracer by row { 53: 131072 } | substeps run 12
+TICK sink:mercury_in_oil 116 | the tracer by row { 53: 131072 } | substeps run 12
+CROSS sink:mercury_in_oil substep 1396 p16 row 53 -> 54
+TICK sink:mercury_in_oil 117 | the tracer by row { 54: 131072 } | substeps run 12
+TICK sink:mercury_in_oil 118 | the tracer by row { 54: 131072 } | substeps run 12
+CROSS sink:mercury_in_oil substep 1426 p16 row 54 -> 55
+TICK sink:mercury_in_oil 119 | the tracer by row { 55: 131072 } | substeps run 12
+CROSS sink:mercury_in_oil substep 1429 p16 row 55 -> 54
+TICK sink:mercury_in_oil 120 | the tracer by row { 54: 131072 } | substeps run 12
+TICK sink:mercury_in_oil 121 | the tracer by row { 54: 131072 } | substeps run 12
+CROSS sink:mercury_in_oil substep 1456 p16 row 54 -> 55
+CROSS sink:mercury_in_oil substep 1460 p16 row 55 -> 54
+TICK sink:mercury_in_oil 122 | the tracer by row { 54: 131072 } | substeps run 12
+TICK sink:mercury_in_oil 123 | the tracer by row { 54: 131072 } | substeps run 12
+CROSS sink:mercury_in_oil substep 1485 p16 row 54 -> 55
+TICK sink:mercury_in_oil 124 | the tracer by row { 55: 131072 } | substeps run 12
+TICK sink:mercury_in_oil 125 | the tracer by row { 55: 131072 } | substeps run 12
+TICK sink:mercury_in_oil 126 | the tracer by row { 55: 131072 } | substeps run 12
+CROSS sink:mercury_in_oil substep 1515 p16 row 55 -> 56
+TICK sink:mercury_in_oil 127 | the tracer by row { 56: 131072 } | substeps run 12
+TICK sink:mercury_in_oil 128 | the tracer by row { 56: 131072 } | substeps run 12
+CROSS sink:mercury_in_oil substep 1540 p16 row 56 -> 55
+TICK sink:mercury_in_oil 129 | the tracer by row { 55: 131072 } | substeps run 12
+TICK sink:mercury_in_oil 130 | the tracer by row { 55: 131072 } | substeps run 12
+TICK sink:mercury_in_oil 131 | the tracer by row { 55: 131072 } | substeps run 12
+CROSS sink:mercury_in_oil substep 1574 p16 row 55 -> 56
+TICK sink:mercury_in_oil 132 | the tracer by row { 56: 131072 } | substeps run 12
+TICK sink:mercury_in_oil 133 | the tracer by row { 56: 131072 } | substeps run 12
+CROSS sink:mercury_in_oil substep 1603 p16 row 56 -> 57
+TICK sink:mercury_in_oil 134 | the tracer by row { 57: 131072 } | substeps run 12
+TICK sink:mercury_in_oil 135 | the tracer by row { 57: 131072 } | substeps run 12
+TICK sink:mercury_in_oil 136 | the tracer by row { 57: 131072 } | substeps run 12
+CROSS sink:mercury_in_oil substep 1633 p16 row 57 -> 58
+TICK sink:mercury_in_oil 137 | the tracer by row { 58: 131072 } | substeps run 12
+TICK sink:mercury_in_oil 138 | the tracer by row { 58: 131072 } | substeps run 12
+CROSS sink:mercury_in_oil substep 1663 p16 row 58 -> 59
+TICK sink:mercury_in_oil 139 | the tracer by row { 59: 131072 } | substeps run 12
+TICK sink:mercury_in_oil 140 | the tracer by row { 59: 131072 } | substeps run 12
+TICK sink:mercury_in_oil 141 | the tracer by row { 59: 131072 } | substeps run 12
+CROSS sink:mercury_in_oil substep 1693 p16 row 59 -> 60
+TICK sink:mercury_in_oil 142 | the tracer by row { 60: 131072 } | substeps run 12
+TICK sink:mercury_in_oil 143 | the tracer by row { 60: 131072 } | substeps run 12
+CROSS sink:mercury_in_oil substep 1723 p16 row 60 -> 61
+TICK sink:mercury_in_oil 144 | the tracer by row { 61: 131072 } | substeps run 12
+TICK sink:mercury_in_oil 145 | the tracer by row { 61: 131072 } | substeps run 12
+CROSS sink:mercury_in_oil substep 1752 p16 row 61 -> 62
+TICK sink:mercury_in_oil 146 | the tracer by row { 62: 131072 } | substeps run 12
+TICK sink:mercury_in_oil 147 | the tracer by row { 62: 131072 } | substeps run 12
+TICK sink:mercury_in_oil 148 | the tracer by row { 62: 131072 } | substeps run 12
+CROSS sink:mercury_in_oil substep 1782 p16 row 62 -> 63
+TICK sink:mercury_in_oil 149 | the tracer by row { 63: 131072 } | substeps run 12
+TICK sink:mercury_in_oil 150 | the tracer by row { 63: 131072 } | substeps run 12
+CROSS sink:mercury_in_oil substep 1812 p16 row 63 -> 64
+TICK sink:mercury_in_oil 151 | the tracer by row { 64: 131072 } | substeps run 12
+TICK sink:mercury_in_oil 152 | the tracer by row { 64: 131072 } | substeps run 12
+TICK sink:mercury_in_oil 153 | the tracer by row { 64: 131072 } | substeps run 12
+CROSS sink:mercury_in_oil substep 1842 p16 row 64 -> 65
+TICK sink:mercury_in_oil 154 | the tracer by row { 65: 131072 } | substeps run 12
+TICK sink:mercury_in_oil 155 | the tracer by row { 65: 131072 } | substeps run 12
+CROSS sink:mercury_in_oil substep 1871 p16 row 65 -> 66
+TICK sink:mercury_in_oil 156 | the tracer by row { 66: 131072 } | substeps run 12
+TICK sink:mercury_in_oil 157 | the tracer by row { 66: 131072 } | substeps run 12
+TICK sink:mercury_in_oil 158 | the tracer by row { 66: 131072 } | substeps run 12
+CROSS sink:mercury_in_oil substep 1901 p16 row 66 -> 67
+TICK sink:mercury_in_oil 159 | the tracer by row { 67: 131072 } | substeps run 12
+TICK sink:mercury_in_oil 160 | the tracer by row { 67: 131072 } | substeps run 12
+CROSS sink:mercury_in_oil substep 1931 p16 row 67 -> 68
+TICK sink:mercury_in_oil 161 | the tracer by row { 68: 131072 } | substeps run 12
+TICK sink:mercury_in_oil 162 | the tracer by row { 68: 131072 } | substeps run 12
+TICK sink:mercury_in_oil 163 | the tracer by row { 68: 131072 } | substeps run 12
+CROSS sink:mercury_in_oil substep 1961 p16 row 68 -> 69
+TICK sink:mercury_in_oil 164 | the tracer by row { 69: 131072 } | substeps run 12
+TICK sink:mercury_in_oil 165 | the tracer by row { 69: 131072 } | substeps run 12
+CROSS sink:mercury_in_oil substep 1991 p16 row 69 -> 70
+TICK sink:mercury_in_oil 166 | the tracer by row { 70: 131072 } | substeps run 12
+TICK sink:mercury_in_oil 167 | the tracer by row { 70: 131072 } | substeps run 12
+TICK sink:mercury_in_oil 168 | the tracer by row { 70: 131072 } | substeps run 12
+TICK sink:mercury_in_oil 169 | the tracer by row { 70: 131072 } | substeps run 12
+TICK sink:mercury_in_oil 170 | the tracer by row { 70: 131072 } | substeps run 12
+TICK sink:mercury_in_oil 171 | the tracer by row { 70: 131072 } | substeps run 4
+SCENE sink:mercury_in_oil | stop 0 | at rest -1 | sorted from 166 | over 0 holes 0 short 0 | spread 54658 q over 5 columns (5 reached), top row 29, top largest 174805 q | beads 0 q | unsorted 0 q in 0 columns | live 1680 dead 0 least 7909 largest 174805 under 2 above 0 | moving 0 nonzero 0 gas 0 | hash 3917701709243942523 | fixed point -1 | books 0 | waiting 1970, valuations most 412, passes closed 0, changes refused 8480, stage books 0 | wakes after the first sleep 0 | 753020 ms | ticks_run 171 | flat_from 124 | rested 1 | first_move 30 | arrived 1991 | whole true | risen 41 | tracer_end { 70: 131072 } | pairs_capped 0 | taken [0, 182, 182, 462, 1, 35053, 0, 3] | watch [7202, 0, 62, 261] | first_sleep -1 | last_wake -1 | interface 70
+ROW { "arrived": 1991, "books": 0, "books_bad": 0, "books_checked": true, "crossings": 108, "first_move": 30, "first_sleep": -1, "fixed": -1, "flags": 0, "flat_from": 124, "form": 1, "hash": 3917701709243942523, "interface": 70, "last_wake": -1, "m": { "above_max": 0, "beads_q": 0, "dead": 0, "fill_most": 1049593, "gas": 0, "holes": 0, "largest_q": 174805, "least_q": 7909, "live": 1680, "moving": 0, "nonzero": 0, "over": 0, "pool_columns": 5, "short": 0, "spread_q": 54658, "top_largest_q": 174805, "top_reached": 5, "top_row": 29, "top_speed": 0, "under_min": 2, "unsorted_columns": 0, "unsorted_q": 0 }, "ms": 753020, "no_receiver": 8480, "pairs_capped": 0, "passes_closed": 0, "placed": 131072, "rest": -1, "rested": 1, "risen": 41, "scene": "sink:mercury_in_oil", "set": "sink", "sorted_from": 166, "start_row": 29, "stop": 0, "taken": [0, 182, 182, 462, 1, 35053, 0, 3], "target_row": 70, "ticks_run": 171, "tracer_count": 1, "tracer_end": "{ 70: 131072 }", "valuations_most": 412, "waits": 1970, "wakes": 0, "watch": [7202, 0, 62, 261], "whole": true }
+TABLE sink
+| scene | stop | at rest | +ticks | sorted from | over | holes | short | spread q | n | beads q | unsorted q (columns) | live | nonzero | fixed | books | wakes | s |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| sink:mercury_in_oil | 0 | -1 | - | 166 | 0 | 0 | 0 | 54658 | 5 | 0 | 0 (0) | 1680 | 0 | -1 | 0 | 0 | 753 |
+TALLY TABLE sink
+| scene | waiting | valuations most | pairs capped | passes closed | changes refused | taken by kind | watch: pair-phases, loud, paced, unpaced | first sleep | wakes | last wake | boundaries the live count fell | largest fall (tick) | a cell's largest fall: tick, cell, from, to | after it: fill most, top speed, over | live moved asleep | interface |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| sink:mercury_in_oil | 1970 | 412 | 0 | 0 | 8480 | MOVE_AB 182, MOVE_BA 182, SWAP 462, EXCHANGE 1, SHARE 35053, CHANGE 3 | [7202, 0, 62, 261] | -1 | 0 | -1 | - | - | - | - | - | 70 |
+GATE H1 sink: FAIL (incomplete: 8 of 9 scenes missing: sink:1, sink:mercury_in_water, sink:mercury_in_acid, sink:sand_in_water, sink:grain_in_water, sink:water_in_mercury, ...; the rows given read PASS; scenes with a failed identity or books moved: none)
+GATE H2 sink: FAIL (incomplete: 8 of 9 scenes missing: sink:1, sink:mercury_in_water, sink:mercury_in_acid, sink:sand_in_water, sink:grain_in_water, sink:water_in_mercury, ...; the rows given read PASS; passes closed by N5 in: none; the asserts of 7.3 are read by --gates from the set's log)
+GATE H3 sink: FAIL (incomplete: 8 of 9 scenes missing: sink:1, sink:mercury_in_water, sink:mercury_in_acid, sink:sand_in_water, sink:grain_in_water, sink:water_in_mercury, ...; the rows given read PASS; 0 at rest, fixed point broken in: none)
+GATE H4 sink: FAIL (incomplete: 8 of 9 scenes missing: sink:1, sink:mercury_in_water, sink:mercury_in_acid, sink:sand_in_water, sink:grain_in_water, sink:water_in_mercury, ...; the rows given read PASS; 0 at rest, over in: none)
+GATE H5 sink: FAIL (incomplete: 8 of 9 scenes missing: sink:1, sink:mercury_in_water, sink:mercury_in_acid, sink:sand_in_water, sink:grain_in_water, sink:water_in_mercury, ...; the rows given read PASS; 0 at rest, a hole or a short cell in: none)
+GATE K9 sink: FAIL (incomplete: 8 of 9 scenes missing: sink:1, sink:mercury_in_water, sink:mercury_in_acid, sink:sand_in_water, sink:grain_in_water, sink:water_in_mercury, ...; the rows given read FAIL; sink:mercury_in_oil 1991 of 1221; not met: sink:mercury_in_oil)
+=== set sink: 1 scenes in 753 s ===
+Loaded 19 substances

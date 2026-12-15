@@ -1,0 +1,527 @@
+diff -ru src/liquids/twin/liquid_twin_solver.gd /private/tmp/claude-501/s/920716249564/scratchpad/diagc/tree2/src/liquids/twin/liquid_twin_solver.gd
+--- src/liquids/twin/liquid_twin_solver.gd	2026-12-13 15:47:40
++++ /private/tmp/claude-501/s/920716249564/scratchpad/diagc/tree2/src/liquids/twin/liquid_twin_solver.gd	2026-12-14 13:26:28
+@@ -430,8 +430,11 @@
+ 	LiqGravity.run(s)
+ 	LiqDivergence.run(s)
+ 	LiqJacobi.run(s, LiquidConstants.JACOBI_ITERATIONS)
++	_big("jacobi", index)
+ 	LiqGradient.run(s)
++	_big("gradient", index)
+ 	LiqExtrapolate.run(s)
++	_big("extrap", index)
+ 	LiqViscosity.run(s)
+ 	LiqWallZero.run(s)
+ 	LiqG2p.run(s)
+@@ -444,3 +447,56 @@
+ 	s.flag = 1 - s.flag
+ 	_substeps_run += 1
+ 	_ran_since_readback += 1
++
++# SCRATCH COPY ONLY (R214, check 2): with DIAG_BIG set, a line a stage whose
++# largest pressure or face passes DIAG_BIG's value, and a dump of the cells
++# about the largest pressure the first times it does.
++static var _big_at := int(OS.get_environment("DIAG_BIG")) if OS.has_environment("DIAG_BIG") else 0
++static var _big_dumps := 0
++
++
++func _big(stage: String, index: int) -> void:
++	if _big_at <= 0:
++		return
++	var s := state
++	var mp := 0
++	var mpc := 0
++	for c in range(s.cell_count):
++		if absi(s.p[c]) > mp:
++			mp = absi(s.p[c])
++			mpc = c
++	var mu := 0
++	var mui := 0
++	for i in range(s.u.size()):
++		if absi(s.u[i]) > mu:
++			mu = absi(s.u[i])
++			mui = i
++	var mv := 0
++	var mvi := 0
++	for i in range(s.v.size()):
++		if absi(s.v[i]) > mv:
++			mv = absi(s.v[i])
++			mvi = i
++	if mp < _big_at and mu < _big_at and mv < _big_at:
++		return
++	print("BIG tick %d sub %d %s | p %d at (%d,%d) | u %d at (%d,%d) | v %d at (%d,%d)" % [_tick, index, stage, s.p[mpc], mpc % s.width, mpc / s.width,
++		s.u[mui], mui % (s.width + 1), mui / (s.width + 1), s.v[mvi], mvi % s.width, mvi / s.width])
++	if _big_dumps >= int(OS.get_environment("DIAG_BIG_DUMPS")) or stage != "gradient":
++		return
++	_big_dumps += 1
++	var cx := mpc % s.width
++	var cy := mpc / s.width
++	if mu >= mp or mv >= mp:
++		if mu >= mv:
++			cx = mui % (s.width + 1)
++			cy = mui / (s.width + 1)
++		else:
++			cx = mvi % s.width
++			cy = mvi / s.width
++	for y in range(maxi(cy - 3, 0), mini(cy + 4, s.height)):
++		for x in range(maxi(cx - 3, 0), mini(cx + 4, s.width)):
++			var c := y * s.width + x
++			var on := LiqJacobi.air_on[c] if LiqJacobi.air_on.size() == s.cell_count else 0
++			var ap := LiqJacobi.air_p[c] if LiqJacobi.air_p.size() == s.cell_count else 0
++			print("  CELL (%d,%d) type %d obst %d fill_all %d fill_liq %d rho %d inv %d dom %d | p %d air_p %d on %d div %d | u_l %d v_t %d" % [x, y, s.type[c], s.obstacle[c],
++				s.fill_all[c], s.fill_liquid[c], s.rho[c], s.inv_rho[c], s.dominant[c], s.p[c], ap, on, s.div[c], s.u[y * (s.width + 1) + x], s.v[y * s.width + x]])
+diff -ru src/liquids/twin/settle_share.gd /private/tmp/claude-501/s/920716249564/scratchpad/diagc/tree2/src/liquids/twin/settle_share.gd
+--- src/liquids/twin/settle_share.gd	2026-11-24 03:14:37
++++ /private/tmp/claude-501/s/920716249564/scratchpad/diagc/tree2/src/liquids/twin/settle_share.gd	2026-12-13 23:53:43
+@@ -192,6 +192,21 @@
+ const LEAST := 2
+ 
+ 
++## SCRATCH COPY ONLY (diagnosis, R205): why a share was or was not made,
++## counted when diag_on; [count, sum of the amounts named].
++static var diag_on := false
++static var diag := {}
++
++
++static func _diag(reason: String, amount: int) -> void:
++	if not diag_on:
++		return
++	var row: Array = diag.get(reason, [0, 0])
++	row[0] += 1
++	row[1] += amount
++	diag[reason] = row
++
++
+ static func paces(viscosity_q: int) -> bool:
+ 	## S12: whether a liquid of the given viscosity_q shares a fraction of
+ 	## its optimum and has its key marked paced: v = max(1, viscosity_q)
+@@ -240,10 +255,12 @@
+ 		var of_a := _read(pair, in_a, key)
+ 		var of_b := _read(pair, in_b, key)
+ 		if of_a[GIVER] < 0 or of_b[GIVER] < 0:
++			_diag("the key is in one cell only", 0)
+ 			continue
+ 		var t_hi := _limit(pair, of_a[GIVER], of_b[RECEIVER])
+ 		var t_lo := -_limit(pair, of_b[GIVER], of_a[RECEIVER])
+ 		if t_hi == 0 and t_lo == 0:
++			_diag("no room in either receiver", 0)
+ 			continue
+ 		var k := pair.class_at(first)
+ 		var optimum := LiqSettlePotential.optimum(pair.rho, pair.sums_a, pair.sums_b, k, pair.fill_a, pair.fill_b, pair.w_a, pair.w_b,
+@@ -251,12 +268,15 @@
+ 		var least_a := FRAC_ONE + 1 if relief_only else of_a[LEAST]
+ 		var least_b := FRAC_ONE + 1 if relief_only else of_b[LEAST]
+ 		if (optimum > 0 and optimum >= least_a) or (optimum < 0 and -optimum >= least_b):
++			_diag("remainder rule (the optimum reaches a whole particle)", absi(optimum))
+ 			continue
+ 		var held := clampi(optimum, t_lo, t_hi)
+ 		if absi(held) < LiquidConstants.SHARE_MIN_Q:
++			_diag("under the dead band" if held == optimum else "held under the dead band by the particles", absi(optimum))
+ 			continue
+ 		var t := paced_amount(held, s.substance_viscosity[s.particle(first, LiquidConstants.W_SUBSTANCE)])
+ 		best.valued += 1
++		_diag("valued", absi(t))
+ 		var dcomp := _compression(pair, t)
+ 		if relief_only and dcomp >= 0:
+ 			continue
+@@ -283,6 +303,7 @@
+ 	assert(not pair.paced.has(key), "LiqSettleShare.take: a paced key shares again in its pair (S12)")
+ 	var viscosity := s.substance_viscosity[s.particle(best.giver, LiquidConstants.W_SUBSTANCE)]
+ 	pair.pass_amount(best.giver, best.receiver, best.amount)
++	_diag("taken", best.amount)
+ 	if paces(viscosity):
+ 		pair.paced[key] = true
+ 
+diff -ru src/liquids/twin/stage_g2p.gd /private/tmp/claude-501/s/920716249564/scratchpad/diagc/tree2/src/liquids/twin/stage_g2p.gd
+--- src/liquids/twin/stage_g2p.gd	2026-11-09 12:41:21
++++ /private/tmp/claude-501/s/920716249564/scratchpad/diagc/tree2/src/liquids/twin/stage_g2p.gd	2026-12-14 00:14:34
+@@ -80,12 +80,25 @@
+ 			continue
+ 		var px := s.particle(i, LiquidConstants.W_POS_X)
+ 		var py := s.particle(i, LiquidConstants.W_POS_Y)
+-		var vx := _blend(s.particle(i, LiquidConstants.W_VEL_X),
+-			sample(s.u, px, py - HALF, w, h - 1, w + 1),
+-			sample(s.u_old, px, py - HALF, w, h - 1, w + 1))
+-		var vy := _blend(s.particle(i, LiquidConstants.W_VEL_Y),
+-			sample(s.v, px - HALF, py, w - 1, h, w),
+-			sample(s.v_old, px - HALF, py, w - 1, h, w))
++		var pic_x := sample(s.u, px, py - HALF, w, h - 1, w + 1)
++		var old_x := sample(s.u_old, px, py - HALF, w, h - 1, w + 1)
++		var pic_y := sample(s.v, px - HALF, py, w - 1, h, w)
++		var old_y := sample(s.v_old, px - HALF, py, w - 1, h, w)
++		# SCRATCH COPY ONLY (diagnosis, R205), variant 3: a change of the
++		# field under the rest speed in both axes is no change.
++		if (LiqNormalise.diag_has(3) and absi(pic_x - old_x) < LiquidConstants.REST_SPEED_Q
++				and absi(pic_y - old_y) < LiquidConstants.REST_SPEED_Q):
++			old_x = pic_x
++			old_y = pic_y
++		# Variant 5: where the field itself is at rest (under the rest speed
++		# in both axes before and after the solve) it changes no particle.
++		elif (LiqNormalise.diag_has(5) and absi(pic_x) < LiquidConstants.REST_SPEED_Q
++				and absi(pic_y) < LiquidConstants.REST_SPEED_Q and absi(old_x) < LiquidConstants.REST_SPEED_Q
++				and absi(old_y) < LiquidConstants.REST_SPEED_Q):
++			old_x = pic_x
++			old_y = pic_y
++		var vx := _blend(s.particle(i, LiquidConstants.W_VEL_X), pic_x, old_x)
++		var vy := _blend(s.particle(i, LiquidConstants.W_VEL_Y), pic_y, old_y)
+ 		if absi(vx) < LiquidConstants.REST_SPEED_Q and absi(vy) < LiquidConstants.REST_SPEED_Q:
+ 			vx = 0
+ 			vy = 0
+diff -ru src/liquids/twin/stage_gradient.gd /private/tmp/claude-501/s/920716249564/scratchpad/diagc/tree2/src/liquids/twin/stage_gradient.gd
+--- src/liquids/twin/stage_gradient.gd	2026-11-15 13:29:55
++++ /private/tmp/claude-501/s/920716249564/scratchpad/diagc/tree2/src/liquids/twin/stage_gradient.gd	2026-12-14 15:58:45
+@@ -77,11 +77,15 @@
+ 	var here := hy * s.width + hx
+ 	var there_fluid := s.type[there] == LiquidConstants.TYPE_FLUID
+ 	var here_fluid := s.type[here] == LiquidConstants.TYPE_FLUID
+-	var p_there := s.p[there] if there_fluid else 0
+-	var p_here := s.p[here] if here_fluid else 0
++	var p_there := s.p[there] if there_fluid else LiqJacobi.air_pressure(s, there)
++	var p_here := s.p[here] if here_fluid else LiqJacobi.air_pressure(s, here)
+ 	var weight := s.inv_rho[here]
+ 	if there_fluid and here_fluid:
+ 		weight = (s.inv_rho[there] + s.inv_rho[here]) / 2
++		if LiqJacobi.v0 and ty != hy and (not LiqJacobi.v0d or s.dominant[there] != s.dominant[here]):
++			weight = s.inv_rho[there] if ty > hy else s.inv_rho[here]
+ 	elif there_fluid:
+-		weight = s.inv_rho[there]
++		weight = LiqJacobi.air_face_weight(s, there, here)
++	elif here_fluid:
++		weight = LiqJacobi.air_face_weight(s, here, there)
+ 	return LiquidMath.div_oriented_i64((p_here - p_there) * weight, SCALE)
+diff -ru src/liquids/twin/stage_jacobi.gd /private/tmp/claude-501/s/920716249564/scratchpad/diagc/tree2/src/liquids/twin/stage_jacobi.gd
+--- src/liquids/twin/stage_jacobi.gd	2026-11-23 19:36:03
++++ /private/tmp/claude-501/s/920716249564/scratchpad/diagc/tree2/src/liquids/twin/stage_jacobi.gd	2026-12-14 15:58:45
+@@ -63,9 +63,94 @@
+ const DY: Array[int] = [0, 0, -1, 1]
+ 
+ 
++## SCRATCH COPY ONLY (diagnosis, R205). Variant 6: an AIR cell that holds
++## liquid is not vacuum: it presses with theta = its condensed fill over
++## the FLUID threshold of the pressure a resting FLUID cell of its density
++## reads, GRAVITY_SUBSTEP_Q * SCALE / inv_rho. Variant 7: the face it
++## shares with a FLUID cell weighs theta of the way from the FLUID side's
++## inv_rho to the mean of the two. air_p is filled by run, per cell, and
++## read by stage 9 in the same substep.
++## Variant 8 (with 6 or 7): only an AIR cell whose liquid is borne acts so:
++## the cell below is a wall, the grid's floor or a FLUID cell. Liquid in
++## flight (an AIR cell over an AIR cell) stays vacuum to its neighbours.
++static var air_p := PackedInt64Array()
++static var air_on := PackedByteArray()
++static var air_quiet := PackedInt64Array()
++static var air_share := PackedInt64Array()
++static var v6 := false
++static var v7 := false
++## Variant 0 (R214, after check 3): a vertical face between two FLUID cells
++## weighs by the lower cell's inv_rho, so every cell reads the pressure above
++## it plus a whole cell of its own weight, as a top cell under AIR does.
++static var v0 := false
++## DIAG_V0D with variant 0 (R218, candidate 1): only a face between two cells
++## whose leading substances differ weighs so; within one medium the mean stands.
++static var v0d := false
++
++
++static func prepare_air(s: LiquidState) -> void:
++	v0 = LiqNormalise.diag_has(0)
++	v0d = OS.get_environment("DIAG_V0D") == "1"
++	v6 = LiqNormalise.diag_has(6)
++	v7 = LiqNormalise.diag_has(7)
++	if not v6 and not v7:
++		return
++	var borne_only := LiqNormalise.diag_has(8)
++	air_p.resize(s.cell_count)
++	air_on.resize(s.cell_count)
++	air_share.resize(s.cell_count)
++	# Variant 9: the fill that presses is the fill at rest: the condensed
++	# particles of the cell under the quiet speed in both axes. A stream
++	# passing through the cell is not a weight on the cell below.
++	var quiet_only := LiqNormalise.diag_has(9)
++	var fall_q := int(OS.get_environment("DIAG_FALL_Q")) if OS.has_environment("DIAG_FALL_Q") else 0
++	if quiet_only:
++		air_quiet.resize(s.cell_count)
++		air_quiet.fill(0)
++		for i in range(s.live):
++			var a := s.particle(i, LiquidConstants.W_AMOUNT)
++			if a == 0 or s.particle(i, LiquidConstants.W_KIND) == LiquidConstants.KIND_GAS:
++				continue
++			# With DIAG_FALL_Q set, variant 9 reads the fall alone: a particle
++			# presses unless it moves down faster than DIAG_FALL_Q.
++			if fall_q > 0:
++				if s.particle(i, LiquidConstants.W_VEL_Y) <= fall_q:
++					air_quiet[s.cell_of_particle(i)] += a
++			elif (absi(s.particle(i, LiquidConstants.W_VEL_X)) < LiquidConstants.QUIET_SPEED_Q
++					and absi(s.particle(i, LiquidConstants.W_VEL_Y)) < LiquidConstants.QUIET_SPEED_Q):
++				air_quiet[s.cell_of_particle(i)] += a
++	for c in range(s.cell_count):
++		var value := 0
++		var on := 0
++		if s.type[c] == LiquidConstants.TYPE_AIR and s.fill_liquid[c] > 0 and s.inv_rho[c] > 0:
++			var below := c + s.width
++			var pressing := mini(air_quiet[c], s.fill_liquid[c]) if quiet_only else s.fill_liquid[c]
++			if pressing > 0 and (not borne_only or below >= s.cell_count or s.type[below] != LiquidConstants.TYPE_AIR):
++				on = 1
++				air_share[c] = pressing
++				if v6:
++					value = pressing * LiquidConstants.GRAVITY_SUBSTEP_Q * SCALE / LiquidConstants.FLUID_FILL_Q / s.inv_rho[c]
++		air_p[c] = value
++		air_on[c] = on
++
++
++static func air_pressure(s: LiquidState, c: int) -> int:
++	if not v6 or air_p.size() != s.cell_count:
++		return 0
++	return air_p[c]
++
++
++static func air_face_weight(s: LiquidState, fluid: int, air: int) -> int:
++	var inv_f := s.inv_rho[fluid]
++	if not v7 or air_on.size() != s.cell_count or air_on[air] == 0:
++		return inv_f
++	return inv_f + (s.inv_rho[air] - inv_f) * air_share[air] / (2 * LiquidConstants.FLUID_FILL_Q)
++
++
+ static func run(s: LiquidState, iterations: int) -> void:
+ 	## iterations sweeps from p, alternating the two buffers; p holds the
+ 	## result.
++	prepare_air(s)
+ 	var src := s.p
+ 	var dst := s.p_next
+ 	for _k in range(iterations):
+@@ -96,8 +181,15 @@
+ 		if t == LiquidConstants.TYPE_FLUID:
+ 			var n := ny * s.width + nx
+ 			var w := (inv_c + s.inv_rho[n]) / 2
++			if v0 and ny != y and (not v0d or s.dominant[n] != s.dominant[c]):
++				w = s.inv_rho[n] if ny > y else inv_c
+ 			wsum += w
+ 			wp += w * src[n]
++		elif v6 or v7:
++			var na := ny * s.width + nx
++			var wa := air_face_weight(s, c, na)
++			wsum += wa
++			wp += wa * air_pressure(s, na)
+ 		else:
+ 			wsum += inv_c
+ 		count += 1
+diff -ru src/liquids/twin/stage_mass.gd /private/tmp/claude-501/s/920716249564/scratchpad/diagc/tree2/src/liquids/twin/stage_mass.gd
+--- src/liquids/twin/stage_mass.gd	2026-12-13 15:47:11
++++ /private/tmp/claude-501/s/920716249564/scratchpad/diagc/tree2/src/liquids/twin/stage_mass.gd	2026-12-14 18:12:02
+@@ -40,16 +40,143 @@
+ static var r24 := true
+ 
+ 
++## SCRATCH (controller, 2026-12-14, R218, candidate 2): env DIAG_MASS picks
++## what a liquid or sediment minority particle loads its cell with. "a": its
++## own density where a layer of liquid holds it (a packed layer it rests on
++## or under, or afloat at the top), the medium's where an obstacle holds it
++## or nothing does (the pace carries it). "b": the medium's where an
++## obstacle holds it, its own everywhere else. "u": the medium's always
++## (the law in force but for the particle nothing holds). Unset: the law
++## in force. "t" (candidate 3, R222): its own always. "z" (candidate 3's
++## other form): its own where anything holds it, a layer or an obstacle;
++## the medium's where nothing does. "q" (R223): _run_q, below.
++static var _law := "?"
++
++
++static func mass_law() -> String:
++	if _law == "?":
++		_law = OS.get_environment("DIAG_MASS")
++	return _law
++
++
++static func held(s: LiquidState, i: int) -> int:
++	## 0: nothing holds the minority particle; 1: an obstacle or the grid's
++	## edge does; 2: a layer of liquid does (the support rule's layer clause,
++	## or afloat). The support rule of LiqBuoyancy.supported, told apart.
++	var c := s.cell_of_particle(i)
++	var rho_self := s.substance_density[s.particle(i, LiquidConstants.W_SUBSTANCE)]
++	var rho_amb := s.substance_density[s.dominant[c]]
++	if rho_self == rho_amb:
++		return 0
++	var sinks := rho_self > rho_amb
++	var dest := c + s.width if sinks else c - s.width
++	if dest < 0 or dest >= s.cell_count or s.obstacle[dest] == 1:
++		return 1
++	if not sinks and s.fill_all[dest] < LiquidConstants.FLUID_FILL_Q:
++		return 2
++	if s.fill_all[dest] <= FixedMath.FRAC_ONE - s.particle(i, LiquidConstants.W_AMOUNT):
++		return 0
++	var rho_dest := s.substance_density[s.dominant[dest]]
++	if sinks:
++		return 2 if rho_dest >= rho_self else 0
++	return 2 if rho_dest <= rho_self else 0
++
++
+ static func run(s: LiquidState) -> void:
+ 	## Adds every live particle's amount at the density R24 gives it to its
+ 	## cell's mass words.
++	if mass_law() == "q":
++		_run_q(s)
++		return
++	var v := 1 if LiqNormalise.diag_has(1) else 0
++	var cond := PackedInt32Array()
++	if v == 1:
++		cond.resize(s.cell_count)
++		for j in range(s.live):
++			var aj := s.particle(j, LiquidConstants.W_AMOUNT)
++			if aj == 0 or s.particle(j, LiquidConstants.W_KIND) == LiquidConstants.KIND_GAS:
++				continue
++			var cj := s.cell_of_particle(j)
++			if s.particle(j, LiquidConstants.W_SUBSTANCE) == s.dominant[cj]:
++				cond[cj] += aj
+ 	for i in range(s.live):
+ 		var amount := s.particle(i, LiquidConstants.W_AMOUNT)
+ 		if amount == 0:
+ 			continue
+ 		var c := s.cell_of_particle(i)
+-		var sub := s.dominant[c] if r24 and LiqBuoyancy.rests_in_medium(s, i) else s.particle(i, LiquidConstants.W_SUBSTANCE)
++		var medium := r24 and LiqBuoyancy.rests_in_medium(s, i)
++		if medium and v == 1 and s.particle(i, LiquidConstants.W_KIND) != LiquidConstants.KIND_GAS and cond[c] == 0:
++			medium = false
++		if mass_law() != "" and s.particle(i, LiquidConstants.W_KIND) != LiquidConstants.KIND_GAS and not LiqBuoyancy.is_majority(s, i):
++			var h := held(s, i)
++			match mass_law():
++				"a":
++					medium = h != 2
++				"b":
++					medium = h == 1
++				"u":
++					medium = true
++				"t":
++					medium = false
++				"z":
++					medium = h == 0
++		var sub := s.dominant[c] if medium else s.particle(i, LiquidConstants.W_SUBSTANCE)
+ 		var mass := LiquidMath.mul64(amount, s.substance_density[sub])
++		var m := LiquidMath.add64(s.cell_mass_hi[c], s.cell_mass_lo[c], mass[0], mass[1])
++		s.cell_mass_hi[c] = m[0]
++		s.cell_mass_lo[c] = m[1]
++
++
++static func _run_q(s: LiquidState) -> void:
++	## SCRATCH (controller, 2026-12-14, R223, candidate 3q): the cell's mass
++	## from its contents taken as stratified. Gas loads as in force (R24).
++	## Every liquid or sediment particle joins a slab of its cell: its own
++	## substance's, or its cell's leader's while nothing holds it (the pace
++	## carries it). The slabs lie by density, heaviest lowest, their heights
++	## the fractions of the cell's liquid; the cell's density is the sum of
++	## rho_i * (t_i^2 - b_i^2), and its liquid's mass that density times the
++	## liquid's amount. A cell of one substance reads amount * density_q, the
++	## law in force exactly.
++	var slabs := {}
++	for i in range(s.live):
++		var amount := s.particle(i, LiquidConstants.W_AMOUNT)
++		if amount == 0:
++			continue
++		var c := s.cell_of_particle(i)
++		var sub := s.particle(i, LiquidConstants.W_SUBSTANCE)
++		if s.particle(i, LiquidConstants.W_KIND) == LiquidConstants.KIND_GAS:
++			var as_medium := r24 and LiqBuoyancy.rests_in_medium(s, i)
++			var gas_mass := LiquidMath.mul64(amount, s.substance_density[s.dominant[c] if as_medium else sub])
++			var gm := LiquidMath.add64(s.cell_mass_hi[c], s.cell_mass_lo[c], gas_mass[0], gas_mass[1])
++			s.cell_mass_hi[c] = gm[0]
++			s.cell_mass_lo[c] = gm[1]
++			continue
++		var key := sub
++		if sub != s.dominant[c] and held(s, i) == 0:
++			key = s.dominant[c]
++		if not slabs.has(c):
++			slabs[c] = {}
++		slabs[c][key] = int(slabs[c].get(key, 0)) + amount
++	for c: int in slabs:
++		var d: Dictionary = slabs[c]
++		var subs: Array = d.keys()
++		subs.sort_custom(func(a: int, b: int) -> bool:
++			if s.substance_density[a] != s.substance_density[b]:
++				return s.substance_density[a] > s.substance_density[b]
++			return a < b)
++		var total := 0
++		for sub: int in subs:
++			total += int(d[sub])
++		var below := 0
++		var acc := 0
++		for sub: int in subs:
++			var top := below + int(d[sub])
++			var hb := (below << 20) / total
++			var ht := (top << 20) / total
++			acc += s.substance_density[sub] * ((ht * ht - hb * hb) >> 20)
++			below = top
++		var rho_eff := acc >> 20
++		var mass := LiquidMath.mul64(total, rho_eff)
+ 		var m := LiquidMath.add64(s.cell_mass_hi[c], s.cell_mass_lo[c], mass[0], mass[1])
+ 		s.cell_mass_hi[c] = m[0]
+ 		s.cell_mass_lo[c] = m[1]
+diff -ru src/liquids/twin/stage_normalise.gd /private/tmp/claude-501/s/920716249564/scratchpad/diagc/tree2/src/liquids/twin/stage_normalise.gd
+--- src/liquids/twin/stage_normalise.gd	2026-11-09 09:54:44
++++ /private/tmp/claude-501/s/920716249564/scratchpad/diagc/tree2/src/liquids/twin/stage_normalise.gd	2026-12-14 00:14:34
+@@ -27,16 +27,53 @@
+ ## amounts under the per-cell ceiling, dominant an id.
+ 
+ 
++static var _diag := -1
++
++
++static func diag_variant() -> int:
++	## SCRATCH COPY ONLY (diagnosis round, ruling R205): 0 the laws as
++	## built; 1 a condensed particle does not weigh as a gas medium; 2 the
++	## ranking leaves the gas out of a cell that holds liquid or sediment.
++	if _diag < 0:
++		_diag = int(OS.get_environment("DIAG_VARIANT")) if OS.has_environment("DIAG_VARIANT") else 0
++		_has.resize(10)
++		var rest := _diag
++		while rest > 0:
++			_has[rest % 10] = 1
++			rest /= 10
++	return _diag
++
++
++static var _has := PackedByteArray()
++
++
++static func diag_has(n: int) -> bool:
++	## SCRATCH COPY ONLY: DIAG_VARIANT read as a set of digits, so 25 is
++	## variants 2 and 5 together.
++	diag_variant()
++	return _has[n] != 0
++
++
+ static func run(s: LiquidState) -> void:
+ 	_faces(s.u, s.acc_u_hi, s.acc_u_lo, s.acc_u_w)
+ 	_faces(s.v, s.acc_v_hi, s.acc_v_lo, s.acc_v_w)
++	var v := 2 if diag_has(2) else 0
++	var cond := PackedInt32Array()
++	if v == 2:
++		cond.resize(s.cell_count * s.sub_cap)
++		for j in range(s.live):
++			var aj := s.particle(j, LiquidConstants.W_AMOUNT)
++			if aj == 0 or s.particle(j, LiquidConstants.W_KIND) == LiquidConstants.KIND_GAS:
++				continue
++			cond[s.cell_of_particle(j) * s.sub_cap + s.particle(j, LiquidConstants.W_SUBSTANCE)] += aj
+ 	for c in range(s.cell_count):
+ 		LiquidState.store(s.fill_liquid, c, s.cell_amount_liquid[c])
+ 		LiquidState.store(s.fill_all, c, s.cell_amount_all[c])
+ 		var best := 0
+ 		var best_amount := 0
++		var condensed := v == 2 and s.cell_amount_liquid[c] > 0
+ 		for sub in range(s.sub_cap):
+-			var a := s.cell_sub_amount[c * s.sub_cap + sub]
++			var a := cond[c * s.sub_cap + sub] if condensed else s.cell_sub_amount[c * s.sub_cap + sub]
+ 			if a > best_amount:
+ 				best = sub
+ 				best_amount = a
+diff -ru src/liquids/twin/stage_settle.gd /private/tmp/claude-501/s/920716249564/scratchpad/diagc/tree2/src/liquids/twin/stage_settle.gd
+--- src/liquids/twin/stage_settle.gd	2026-12-13 15:47:40
++++ /private/tmp/claude-501/s/920716249564/scratchpad/diagc/tree2/src/liquids/twin/stage_settle.gd	2026-12-14 00:14:34
+@@ -145,7 +145,11 @@
+ 	## each. With a tally, the books are taken before and after and a
+ 	## difference is counted in books_bad.
+ 	var before := books(s) if tally != null else PackedInt64Array()
+-	for phase in range(PHASES):
++	# SCRATCH COPY ONLY (diagnosis, R205), variant 4: the vertical phases
++	# before the horizontal ones.
++	var vertical_first := LiqNormalise.diag_has(4)
++	for step in range(PHASES):
++		var phase := (step + VERTICAL_FROM) % PHASES if vertical_first else step
+ 		LiqCellLists.run(s)
+ 		run_phase(s, phase, flags, tally)
+ 	if tally != null and books(s) != before:

@@ -1,0 +1,98 @@
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+=== settling probe: set family, 1 scenes, r24 on, size on ===
+BIG tick 23 sub 1 gradient | p 110201 at (7,9) | u -12970 at (6,8) | v -12004895 at (8,10)
+  CELL (5,7) type 0 obst 0 fill_all 274174 fill_liq 274174 rho 7323559 inv 9383 dom 4 | p 0 air_p 11965 on 1 div 0 | u_l 0 v_t 0
+  CELL (6,7) type 0 obst 0 fill_all 239955 fill_liq 239955 rho 7199627 inv 9544 dom 4 | p 0 air_p 10295 on 1 div 0 | u_l 0 v_t 0
+  CELL (7,7) type 0 obst 0 fill_all 131900 fill_liq 131900 rho 14155776 inv 4854 dom 8 | p 0 air_p 11127 on 1 div 0 | u_l 0 v_t 0
+  CELL (8,7) type 1 obst 0 fill_all 610688 fill_liq 610688 rho 14155776 inv 4854 dom 8 | p 5295 air_p 0 on 0 div 5459 | u_l 5688 v_t -443
+  CELL (9,7) type 1 obst 0 fill_all 671811 fill_liq 671811 rho 6685672 inv 10278 dom 4 | p 21069 air_p 0 on 0 div -1173 | u_l 731 v_t -3676
+  CELL (10,7) type 1 obst 0 fill_all 881903 fill_liq 881903 rho 6831032 inv 10059 dom 4 | p 23839 air_p 0 on 0 div -2567 | u_l 2466 v_t 5833
+  CELL (11,7) type 1 obst 0 fill_all 1019397 fill_liq 1019397 rho 1630403 inv 42148 dom 4 | p 17674 air_p 0 on 0 div 299 | u_l 8572 v_t -24762
+  CELL (5,8) type 1 obst 0 fill_all 970267 fill_liq 970267 rho 14155775 inv 4854 dom 8 | p 46574 air_p 0 on 0 div -684 | u_l -12329 v_t -6936
+  CELL (6,8) type 1 obst 0 fill_all 822070 fill_liq 822070 rho 14155776 inv 4854 dom 8 | p 65228 air_p 0 on 0 div -418 | u_l -12970 v_t 16242
+  CELL (7,8) type 1 obst 0 fill_all 693940 fill_liq 693940 rho 14155776 inv 4854 dom 8 | p 85434 air_p 0 on 0 div -9610 | u_l -3585 v_t 18201
+  CELL (8,8) type 1 obst 0 fill_all 923018 fill_liq 923018 rho 10464957 inv 6566 dom 8 | p 65785 air_p 0 on 0 div -3009 | u_l 7249 v_t 2843
+  CELL (9,8) type 1 obst 0 fill_all 926506 fill_liq 926506 rho 10425559 inv 6591 dom 8 | p 29803 air_p 0 on 0 div 2543 | u_l 9930 v_t -3166
+  CELL (10,8) type 1 obst 0 fill_all 910717 fill_liq 910717 rho 10982933 inv 6256 dom 8 | p 36616 air_p 0 on 0 div 1592 | u_l 5209 v_t -2008
+  CELL (11,8) type 1 obst 0 fill_all 992958 fill_liq 992958 rho 14155776 inv 4854 dom 8 | p 27881 air_p 0 on 0 div -259 | u_l 6567 v_t -8127
+  CELL (5,9) type 1 obst 0 fill_all 1048576 fill_liq 1048576 rho 13795963 inv 4981 dom 8 | p 101755 air_p 0 on 0 div -3092 | u_l 0 v_t -7132
+  CELL (6,9) type 1 obst 0 fill_all 1048576 fill_liq 1048576 rho 13780326 inv 4986 dom 8 | p 103860 air_p 0 on 0 div -4638 | u_l -6244 v_t 8392
+  CELL (7,9) type 1 obst 0 fill_all 1048576 fill_liq 1048576 rho 13737301 inv 5002 dom 8 | p 110201 air_p 0 on 0 div -3157 | u_l 87 v_t 4605
+  CELL (8,9) type 1 obst 0 fill_all 1574216 fill_liq 1574216 rho 10219209 inv 6724 dom 8 | p 57142 air_p 0 on 0 div -770 | u_l 8626 v_t 5199
+  CELL (9,9) type 1 obst 0 fill_all 1044644 fill_liq 1044644 rho 14155776 inv 4854 dom 8 | p 66689 air_p 0 on 0 div -112 | u_l 2646 v_t -2276
+  CELL (10,9) type 1 obst 0 fill_all 1044645 fill_liq 1044645 rho 14155775 inv 4854 dom 8 | p 66019 air_p 0 on 0 div -3878 | u_l 4370 v_t -1269
+  CELL (11,9) type 1 obst 0 fill_all 1048576 fill_liq 1048576 rho 14155776 inv 4854 dom 8 | p 74273 air_p 0 on 0 div -3239 | u_l 1055 v_t -1863
+  CELL (5,10) type 2 obst 1 fill_all 0 fill_liq 0 rho 0 inv 0 dom 0 | p 0 air_p 0 on 0 div 0 | u_l 0 v_t 0
+  CELL (6,10) type 2 obst 1 fill_all 0 fill_liq 0 rho 0 inv 0 dom 0 | p 0 air_p 0 on 0 div 0 | u_l 0 v_t 0
+  CELL (7,10) type 2 obst 1 fill_all 0 fill_liq 0 rho 0 inv 0 dom 0 | p 0 air_p 0 on 0 div 0 | u_l 0 v_t 0
+  CELL (8,10) type 1 obst 0 fill_all 1048576 fill_liq 522936 rho 1258 inv 54625975 dom 1 | p 85953 air_p 0 on 0 div -3944 | u_l 0 v_t -12004895
+  CELL (9,10) type 2 obst 1 fill_all 0 fill_liq 0 rho 0 inv 0 dom 0 | p 0 air_p 0 on 0 div 0 | u_l 0 v_t 0
+  CELL (10,10) type 2 obst 1 fill_all 0 fill_liq 0 rho 0 inv 0 dom 0 | p 0 air_p 0 on 0 div 0 | u_l 0 v_t 0
+  CELL (11,10) type 2 obst 1 fill_all 0 fill_liq 0 rho 0 inv 0 dom 0 | p 0 air_p 0 on 0 div 0 | u_l 0 v_t 0
+  CELL (5,11) type 2 obst 1 fill_all 0 fill_liq 0 rho 0 inv 0 dom 0 | p 0 air_p 0 on 0 div 0 | u_l 0 v_t 0
+  CELL (6,11) type 2 obst 1 fill_all 0 fill_liq 0 rho 0 inv 0 dom 0 | p 0 air_p 0 on 0 div 0 | u_l 0 v_t 0
+  CELL (7,11) type 2 obst 1 fill_all 0 fill_liq 0 rho 0 inv 0 dom 0 | p 0 air_p 0 on 0 div 0 | u_l 0 v_t 0
+  CELL (8,11) type 2 obst 1 fill_all 0 fill_liq 0 rho 0 inv 0 dom 0 | p 0 air_p 0 on 0 div 0 | u_l 0 v_t 0
+  CELL (9,11) type 2 obst 1 fill_all 0 fill_liq 0 rho 0 inv 0 dom 0 | p 0 air_p 0 on 0 div 0 | u_l 0 v_t 0
+  CELL (10,11) type 2 obst 1 fill_all 0 fill_liq 0 rho 0 inv 0 dom 0 | p 0 air_p 0 on 0 div 0 | u_l 0 v_t 0
+  CELL (11,11) type 2 obst 1 fill_all 0 fill_liq 0 rho 0 inv 0 dom 0 | p 0 air_p 0 on 0 div 0 | u_l 0 v_t 0
+BIG tick 23 sub 1 extrap | p 110201 at (7,9) | u -12970 at (6,6) | v -12004895 at (8,10)
+BIG tick 23 sub 3 gradient | p 558749 at (6,9) | u -231787421 at (8,9) | v 231454913 at (7,9)
+BIG tick 23 sub 3 extrap | p 558749 at (6,9) | u -231787421 at (8,9) | v 231454913 at (7,9)
+BIG tick 23 sub 5 gradient | p 4717209 at (6,9) | u 1397145256 at (7,9) | v -1397243966 at (6,9)
+BIG tick 23 sub 5 extrap | p 4717209 at (6,9) | u 1397145256 at (7,9) | v -1397243966 at (6,9)
+SCRIPT ERROR: Assertion failed: LiqViscosity: the Laplacian does not fit a signed word
+          at: _laplacian (res://src/liquids/twin/stage_viscosity.gd:168)
+          GDScript backtrace (most recent call first):
+              [0] _laplacian (res://src/liquids/twin/stage_viscosity.gd:168)
+              [1] run (res://src/liquids/twin/stage_viscosity.gd:104)
+              [2] _run_substep (res://src/liquids/twin/liquid_twin_solver.gd:438)
+              [3] run_substeps (res://src/liquids/twin/liquid_twin_solver.gd:282)
+              [4] run_substeps (res://src/cells/cell_tick.gd:287)
+              [5] _run_tick (res://tests/perf/liquids/settling/settling_probe.gd:315)
+              [6] _run (res://tests/perf/liquids/settling/settling_probe.gd:222)
+              [7] _init (res://tests/perf/liquids/settling/settling_probe.gd:172)
+SCRIPT ERROR: Assertion failed: LiqViscosity: the Laplacian does not fit a signed word
+          at: _laplacian (res://src/liquids/twin/stage_viscosity.gd:168)
+          GDScript backtrace (most recent call first):
+              [0] _laplacian (res://src/liquids/twin/stage_viscosity.gd:168)
+              [1] run (res://src/liquids/twin/stage_viscosity.gd:104)
+              [2] _run_substep (res://src/liquids/twin/liquid_twin_solver.gd:438)
+              [3] run_substeps (res://src/liquids/twin/liquid_twin_solver.gd:282)
+              [4] run_substeps (res://src/cells/cell_tick.gd:287)
+              [5] _run_tick (res://tests/perf/liquids/settling/settling_probe.gd:315)
+              [6] _run (res://tests/perf/liquids/settling/settling_probe.gd:222)
+              [7] _init (res://tests/perf/liquids/settling/settling_probe.gd:172)
+SCRIPT ERROR: Assertion failed: LiqViscosity: the Laplacian does not fit a signed word
+          at: _laplacian (res://src/liquids/twin/stage_viscosity.gd:168)
+          GDScript backtrace (most recent call first):
+              [0] _laplacian (res://src/liquids/twin/stage_viscosity.gd:168)
+              [1] run (res://src/liquids/twin/stage_viscosity.gd:111)
+              [2] _run_substep (res://src/liquids/twin/liquid_twin_solver.gd:438)
+              [3] run_substeps (res://src/liquids/twin/liquid_twin_solver.gd:282)
+              [4] run_substeps (res://src/cells/cell_tick.gd:287)
+              [5] _run_tick (res://tests/perf/liquids/settling/settling_probe.gd:315)
+              [6] _run (res://tests/perf/liquids/settling/settling_probe.gd:222)
+              [7] _init (res://tests/perf/liquids/settling/settling_probe.gd:172)
+SCENE gen:2:6:8:2 | stop 15 | at rest -1 | sorted from -1 | over 0 holes 0 short 0 | spread 378023 q over 11 columns (11 reached), top row 8, top largest 182007 q | beads 47965 q | unsorted 67302 q in 1 columns | live 184 dead 0 least 28423 largest 182007 under 0 above 0 | moving 151 nonzero 153 gas 0 | hash 4124760388510042653 | fixed point -1 | books 0 | waiting 4378, valuations most 2107, passes closed 0, changes refused 3940, stage books 0 | wakes after the first sleep 0 | 229411 ms | twin_hash -451703365977671751 | ticks_run 300 | over_ticks 0 | pit [0, 0] | flat_from -1 | pairs_capped 0 | taken [0, 10543, 5868, 841, 124, 52022, 5668, 1753] | first_sleep -1 | last_wake -1 | live_falls 90 | live_fall_most [46, 25] | cell_fall_most [9, 25, 15, 9, 0] | live_moves_asleep 0 | after_mend [1048576, 197197, 0] | momentum_lost [101816780886, 132352055128, 1706865612641] | interface -1
+ROW { "after_mend": Array[int]([1048576, 197197, 0]), "books": 0, "books_bad": 0, "cell_fall_most": Array[int]([9, 25, 15, 9, 0]), "first_sleep": -1, "fixed": -1, "flags": 0, "flat_from": -1, "form": 0, "hash": 4124760388510042653, "interface": -1, "last_wake": -1, "live_fall_most": Array[int]([46, 25]), "live_falls": 90, "live_moves_asleep": 0, "m": { "above_max": 0, "beads_q": 47965, "dead": 0, "fill_most": 1048576, "gas": 0, "holes": 0, "largest_q": 182007, "least_q": 28423, "live": 184, "moving": 151, "nonzero": 153, "over": 0, "pool_columns": 11, "short": 0, "spread_q": 378023, "top_largest_q": 182007, "top_reached": 11, "top_row": 8, "top_speed": 17688, "under_min": 0, "unsorted_columns": 1, "unsorted_q": 67302 }, "momentum_lost": Array[int]([101816780886, 132352055128, 1706865612641]), "ms": 229411, "no_receiver": 3940, "over_ticks": 0, "pairs_capped": 0, "passes_closed": 0, "pit": [0, 0], "rest": -1, "scene": "gen:2:6:8:2", "set": "family", "sorted_from": -1, "stop": 15, "taken": [0, 10543, 5868, 841, 124, 52022, 5668, 1753], "ticks_run": 300, "twin_hash": -451703365977671751, "valuations_most": 2107, "waits": 4378, "wakes": 0 }
+TABLE family
+| scene | stop | at rest | +ticks | sorted from | over | holes | short | spread q | n | beads q | unsorted q (columns) | live | nonzero | fixed | books | wakes | s |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| gen:2:6:8:2 | 15 | -1 | - | -1 | 0 | 0 | 0 | 378023 | 11 | 47965 | 67302 (1) | 184 | 153 | -1 | 0 | 0 | 229 |
+TALLY TABLE family
+| scene | waiting | valuations most | pairs capped | passes closed | changes refused | taken by kind | watch: pair-phases, loud, paced, unpaced | first sleep | wakes | last wake | boundaries the live count fell | largest fall (tick) | a cell's largest fall: tick, cell, from, to | after it: fill most, top speed, over | live moved asleep | interface |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| gen:2:6:8:2 | 4378 | 2107 | 0 | 0 | 3940 | MOVE_AB 10543, MOVE_BA 5868, SWAP 841, EXCHANGE 124, SHARE 52022, XSHARE 5668, CHANGE 1753 | - | -1 | 0 | -1 | 90 | 46 (25) | 25, 15, 9, 0 | [1048576, 197197, 0] | 0 | -1 |
+GATE H1 family: FAIL (incomplete: 57 of 58 scenes missing: fill:6/16, fill:7/16, fill:8/16, fill:9/16, fill:10/16, fill:11/16, ...; the rows given read PASS; scenes with a failed identity or books moved: none)
+GATE H2 family: FAIL (incomplete: 57 of 58 scenes missing: fill:6/16, fill:7/16, fill:8/16, fill:9/16, fill:10/16, fill:11/16, ...; the rows given read PASS; passes closed by N5 in: none; the asserts of 7.3 are read by --gates from the set's log)
+GATE H3 family: FAIL (incomplete: 57 of 58 scenes missing: fill:6/16, fill:7/16, fill:8/16, fill:9/16, fill:10/16, fill:11/16, ...; the rows given read PASS; 0 at rest, fixed point broken in: none)
+GATE H4 family: FAIL (incomplete: 57 of 58 scenes missing: fill:6/16, fill:7/16, fill:8/16, fill:9/16, fill:10/16, fill:11/16, ...; the rows given read PASS; 0 at rest, over in: none)
+GATE H5 family: FAIL (incomplete: 57 of 58 scenes missing: fill:6/16, fill:7/16, fill:8/16, fill:9/16, fill:10/16, fill:11/16, ...; the rows given read PASS; 0 at rest, a hole or a short cell in: none)
+GATE K1 family: FAIL (incomplete: 57 of 58 scenes missing: fill:6/16, fill:7/16, fill:8/16, fill:9/16, fill:10/16, fill:11/16, ...; the rows given read FAIL; at rest 0 of 1, within 50 ticks of the stop 0; not within: gen:2:6:8:2)
+GATE K2 family: FAIL (incomplete: 57 of 58 scenes missing: fill:6/16, fill:7/16, fill:8/16, fill:9/16, fill:10/16, fill:11/16, ...; the rows given read FAIL; 0 scenes, the largest spread 0 q; over the bound or awake: none)
+GATE K4 family: FAIL (incomplete: 57 of 58 scenes missing: fill:6/16, fill:7/16, fill:8/16, fill:9/16, fill:10/16, fill:11/16, ...; the rows given read FAIL; sorted 0 of 1 (floor 58), the worst column 67302 q; unsorted: gen:2:6:8:2)
+K3 reads the family and the outside together: run --gates on the run's logs
+=== set family: 1 scenes in 229 s ===
+Loaded 19 substances

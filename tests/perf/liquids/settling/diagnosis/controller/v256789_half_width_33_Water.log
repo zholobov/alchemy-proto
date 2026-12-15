@@ -1,0 +1,9 @@
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+WIDTH TRACE width:33:Water: 35 x 6, live 396, variant 256789
+tick 99: nonzero 0 top 0, row 3 fluid cells 17, type flips since the last line 18 | fills (1/1024 cell): 542F 540F 538F 536F 534F 532F 531F 529F 527F 525F 524F 522F 520F 518F 516F 514F 512F 510a 508a 506a 504a 502a 501a 499a 497a 495a 493a 491a 489a 487a 486a 484a 482a
+tick 199: nonzero 0 top 0, row 3 fluid cells 17, type flips since the last line 0 | fills (1/1024 cell): 542F 540F 538F 536F 534F 532F 531F 529F 527F 525F 524F 522F 520F 518F 516F 514F 512F 510a 508a 506a 504a 502a 501a 499a 497a 495a 493a 491a 489a 487a 486a 484a 482a
+tick 299: nonzero 0 top 0, row 3 fluid cells 17, type flips since the last line 0 | fills (1/1024 cell): 542F 540F 538F 536F 534F 532F 531F 529F 527F 525F 524F 522F 520F 518F 516F 514F 512F 510a 508a 506a 504a 502a 501a 499a 497a 495a 493a 491a 489a 487a 486a 484a 482a
+tick 399: nonzero 0 top 0, row 3 fluid cells 17, type flips since the last line 0 | fills (1/1024 cell): 542F 540F 538F 536F 534F 532F 531F 529F 527F 525F 524F 522F 520F 518F 516F 514F 512F 510a 508a 506a 504a 502a 501a 499a 497a 495a 493a 491a 489a 487a 486a 484a 482a
+FIRST SLEEP 98
+Loaded 19 substances

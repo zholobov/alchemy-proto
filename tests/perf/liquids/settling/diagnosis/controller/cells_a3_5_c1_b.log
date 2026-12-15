@@ -1,0 +1,27 @@
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+CELLS a3:5 120 ticks, variant 256890 v0d 1 mass b
+TICK 120: particles with a velocity 94
+row 8:
+  x3 [4=147] fill 148 type 0 lead 4 rho 1048576 inv 65536 p 0 u_left 0 v_top 0
+  x4 [4=143] fill 145 type 0 lead 4 rho 1048576 inv 65536 p 0 u_left 0 v_top 0
+  x5 [4=132] fill 133 type 0 lead 4 rho 1048576 inv 65536 p 0 u_left 0 v_top 0
+  x6 [4=126] fill 125 type 0 lead 4 rho 1048576 inv 65536 p 0 u_left 0 v_top 0
+  x7 [4=113] fill 113 type 0 lead 4 rho 1048576 inv 65536 p 0 u_left 0 v_top 0
+  x8 [4=109] fill 116 type 0 lead 4 rho 1585122 inv 43352 p 0 u_left 0 v_top 0
+  x9 [4=141] fill 124 type 0 lead 4 rho 1048576 inv 65536 p 0 u_left 0 v_top 0
+  x10 [4=137] fill 138 type 0 lead 4 rho 1048576 inv 65536 p 0 u_left 0 v_top 0
+  x11 [4=155] fill 153 type 0 lead 4 rho 1048576 inv 65536 p 0 u_left 0 v_top 0
+  x12 [4=166] fill 170 type 0 lead 4 rho 1048576 inv 65536 p 0 u_left 0 v_top 0
+  x13 [4=174] fill 175 type 0 lead 4 rho 1048576 inv 65536 p 0 u_left 0 v_top 0
+row 9:
+  x5 [4=506 8=516] fill 1023 type 1 lead 8 rho 7685199 inv 8941 p 14240 u_left 0 v_top 2799
+  x6 [4=509 8=514] fill 1023 type 1 lead 8 rho 7646337 inv 8987 p 10903 u_left 2854 v_top 4843
+  x7 [4=512 8=508] fill 1022 type 1 lead 4 rho 1048576 inv 65536 p 7190 u_left 7708 v_top -5404
+  x8 [4=506 8=513] fill 1024 type 1 lead 4 rho 7575563 inv 9071 p 7544 u_left 2286 v_top 4577
+  x9 [4=515 8=507] fill 1023 type 1 lead 4 rho 1048576 inv 65536 p 5404 u_left 6876 v_top -4523
+  x10 [4=514 8=508] fill 1024 type 1 lead 4 rho 1048576 inv 65536 p 5537 u_left 2346 v_top -5338
+  x11 [4=509 8=514] fill 1018 type 1 lead 8 rho 7645032 inv 8988 p 8980 u_left -3004 v_top 2931
+row 10:
+  x8 [8=1024] fill 1024 type 1 lead 8 rho 14155776 inv 4854 p 71108 u_left 0 v_top 80
+Loaded 19 substances

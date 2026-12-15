@@ -1,0 +1,20 @@
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+=== settling probe: set eruption, 2 scenes, r24 on, size on ===
+SCENE eruption:water | stop 0 | at rest -1 | sorted from -1 | hash 0 | fixed point -1 | books 0 | waiting 0, valuations most 0, passes closed 0, changes refused 0, stage books 0 | wakes after the first sleep 0 | 16 ms | capped 0 | fastest 3272
+ROW { "air_q": 262144, "alive": 43, "books": 0, "books_checked": true, "books_ticks": 41, "capped": 0, "dominant": 4, "fastest": 3272, "fill": 524288, "fixed": -1, "form": 3, "inv_rho": 130915, "kept_q": 262144, "ms": 16, "rest": -1, "rest_substeps": 480, "rho": 524916, "scene": "eruption:water", "set": "eruption", "slept": 477, "stop": 0, "type": 1 }
+SCENE eruption:mercury | stop 0 | at rest -1 | sorted from -1 | hash 0 | fixed point -1 | books 0 | waiting 0, valuations most 0, passes closed 0, changes refused 0, stage books 0 | wakes after the first sleep 0 | 18 ms | capped 0 | fastest 3275
+ROW { "air_q": 262144, "alive": 43, "books": 0, "books_checked": true, "books_ticks": 41, "capped": 0, "dominant": 8, "fastest": 3275, "fill": 524288, "fixed": -1, "form": 3, "inv_rho": 9708, "kept_q": 262144, "ms": 18, "rest": -1, "rest_substeps": 480, "rho": 7078516, "scene": "eruption:mercury", "set": "eruption", "slept": 477, "stop": 0, "type": 1 }
+TABLE eruption
+| scene | stop | at rest | +ticks | sorted from | over | holes | short | spread q | n | beads q | unsorted q (columns) | live | nonzero | fixed | books | wakes | s |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| eruption:water | 0 | -1 | - | -1 | - | - | - | - | - | - | - | - | - | -1 | 0 | 0 | 0 |
+| eruption:mercury | 0 | -1 | - | -1 | - | - | - | - | - | - | - | - | - | -1 | 0 | 0 | 0 |
+GATE H1 eruption: PASS (scenes with a failed identity or books moved: none)
+GATE H2 eruption: PASS (passes closed by N5 in: none; the asserts of 7.3 are read by --gates from the set's log)
+GATE H3 eruption: PASS (0 at rest, fixed point broken in: none)
+GATE H4 eruption: PASS (0 at rest, over in: none)
+GATE H5 eruption: PASS (0 at rest, a hole or a short cell in: none)
+GATE H7 eruption: PASS (2 rows, a particle at the cap in: none)
+=== set eruption: 2 scenes in 0 s ===
+Loaded 19 substances

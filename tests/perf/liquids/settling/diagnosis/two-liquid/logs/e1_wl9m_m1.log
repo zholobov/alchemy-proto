@@ -1,0 +1,66 @@
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+TRACE wl:9:m warm 0 ticks 300 r24 true size true
+T 0 ran 0 live 0 moving 0 top 0 flips 0 fluid 0 |  | waits 0 norecv 0 capped 0 | iface -2
+T 1 ran 2 live 16 moving 0 top 0 flips 0 fluid 8 |  | waits 0 norecv 0 capped 0 | iface -2
+T 2 ran 1 live 32 moving 0 top 0 flips 0 fluid 8 |  | waits 0 norecv 0 capped 0 | iface -2
+T 3 ran 0 live 32 moving 0 top 0 flips 0 fluid 8 |  | waits 0 norecv 0 capped 0 | iface -2
+T 4 ran 0 live 32 moving 0 top 0 flips 0 fluid 8 |  | waits 0 norecv 0 capped 0 | iface -2
+T 5 ran 0 live 32 moving 0 top 0 flips 0 fluid 8 |  | waits 0 norecv 0 capped 0 | iface -2
+T 6 ran 0 live 32 moving 0 top 0 flips 0 fluid 8 |  | waits 0 norecv 0 capped 0 | iface -2
+T 7 ran 0 live 32 moving 0 top 0 flips 0 fluid 8 |  | waits 0 norecv 0 capped 0 | iface -2
+T 8 ran 0 live 32 moving 0 top 0 flips 0 fluid 8 |  | waits 0 norecv 0 capped 0 | iface -2
+T 9 ran 0 live 32 moving 0 top 0 flips 0 fluid 8 |  | waits 0 norecv 0 capped 0 | iface -2
+T 10 ran 0 live 32 moving 0 top 0 flips 0 fluid 8 |  | waits 0 norecv 0 capped 0 | iface -2
+T 11 ran 12 live 46 moving 10 top 4234 flips 10 fluid 14 | MOVE_AB 4 MOVE_BA 1 SHARE 78 | waits 0 norecv 0 capped 0 | iface 8
+T 12 ran 12 live 60 moving 13 top 10288 flips 0 fluid 14 | MOVE_AB 4 MOVE_BA 6 SHARE 107 | waits 0 norecv 0 capped 0 | iface 8
+T 13 ran 12 live 66 moving 22 top 13273 flips 2 fluid 14 | MOVE_AB 20 MOVE_BA 8 SWAP 1 SHARE 118 | waits 0 norecv 0 capped 0 | iface 8
+T 14 ran 12 live 73 moving 30 top 10249 flips 9 fluid 15 | MOVE_AB 14 MOVE_BA 2 SHARE 116 | waits 0 norecv 0 capped 0 | iface 8
+T 15 ran 12 live 78 moving 28 top 14842 flips 1 fluid 16 | MOVE_AB 2 MOVE_BA 3 SWAP 2 EXCHANGE 1 SHARE 141 XSHARE 2 CHANGE 1 | waits 1 norecv 164 capped 0 | iface -1
+T 16 ran 12 live 81 moving 27 top 17536 flips 0 fluid 16 | MOVE_BA 3 SHARE 94 XSHARE 1 | waits 1 norecv 200 capped 0 | iface -1
+T 17 ran 12 live 82 moving 27 top 18127 flips 2 fluid 16 | MOVE_AB 1 MOVE_BA 2 SWAP 5 SHARE 104 XSHARE 7 CHANGE 3 | waits 2 norecv 223 capped 0 | iface -1
+T 18 ran 12 live 85 moving 38 top 16668 flips 5 fluid 17 | MOVE_AB 6 MOVE_BA 4 SWAP 2 SHARE 131 XSHARE 20 CHANGE 3 | waits 14 norecv 226 capped 0 | iface -1
+T 19 ran 12 live 89 moving 40 top 6340 flips 7 fluid 18 | MOVE_AB 11 MOVE_BA 11 SWAP 2 SHARE 169 XSHARE 23 CHANGE 2 | waits 22 norecv 230 capped 0 | iface -1
+T 20 ran 12 live 93 moving 31 top 3705 flips 5 fluid 19 | MOVE_AB 3 MOVE_BA 3 SWAP 1 SHARE 109 XSHARE 21 | waits 28 norecv 230 capped 0 | iface 8
+T 21 ran 12 live 93 moving 16 top 1880 flips 2 fluid 19 | MOVE_AB 1 MOVE_BA 2 SWAP 1 SHARE 143 XSHARE 11 CHANGE 1 | waits 38 norecv 230 capped 0 | iface -1
+T 22 ran 12 live 93 moving 7 top 1009 flips 0 fluid 19 | MOVE_AB 5 SHARE 147 XSHARE 4 CHANGE 5 | waits 41 norecv 230 capped 0 | iface 9
+T 23 ran 8 live 94 moving 0 top 0 flips 0 fluid 19 | SHARE 24 | waits 41 norecv 230 capped 0 | iface 9
+T 24 ran 0 live 94 moving 0 top 0 flips 0 fluid 19 |  | waits 41 norecv 230 capped 0 | iface 9
+T 25 ran 0 live 94 moving 0 top 0 flips 0 fluid 19 |  | waits 41 norecv 230 capped 0 | iface 9
+T 26 ran 0 live 94 moving 0 top 0 flips 0 fluid 19 |  | waits 41 norecv 230 capped 0 | iface 9
+T 27 ran 0 live 94 moving 0 top 0 flips 0 fluid 19 |  | waits 41 norecv 230 capped 0 | iface 9
+T 28 ran 0 live 94 moving 0 top 0 flips 0 fluid 19 |  | waits 41 norecv 230 capped 0 | iface 9
+T 29 ran 0 live 94 moving 0 top 0 flips 0 fluid 19 |  | waits 41 norecv 230 capped 0 | iface 9
+T 30 ran 0 live 94 moving 0 top 0 flips 0 fluid 19 |  | waits 41 norecv 230 capped 0 | iface 9
+T 31 ran 0 live 94 moving 0 top 0 flips 0 fluid 19 |  | waits 41 norecv 230 capped 0 | iface 9
+T 32 ran 0 live 94 moving 0 top 0 flips 0 fluid 19 |  | waits 41 norecv 230 capped 0 | iface 9
+T 33 ran 0 live 94 moving 0 top 0 flips 0 fluid 19 |  | waits 41 norecv 230 capped 0 | iface 9
+T 34 ran 0 live 94 moving 0 top 0 flips 0 fluid 19 |  | waits 41 norecv 230 capped 0 | iface 9
+T 35 ran 0 live 94 moving 0 top 0 flips 0 fluid 19 |  | waits 41 norecv 230 capped 0 | iface 9
+T 36 ran 0 live 94 moving 0 top 0 flips 0 fluid 19 |  | waits 41 norecv 230 capped 0 | iface 9
+T 37 ran 0 live 94 moving 0 top 0 flips 0 fluid 19 |  | waits 41 norecv 230 capped 0 | iface 9
+T 38 ran 0 live 94 moving 0 top 0 flips 0 fluid 19 |  | waits 41 norecv 230 capped 0 | iface 9
+T 39 ran 0 live 94 moving 0 top 0 flips 0 fluid 19 |  | waits 41 norecv 230 capped 0 | iface 9
+T 40 ran 0 live 94 moving 0 top 0 flips 0 fluid 19 |  | waits 41 norecv 230 capped 0 | iface 9
+T 41 ran 0 live 94 moving 0 top 0 flips 0 fluid 19 |  | waits 41 norecv 230 capped 0 | iface 9
+T 42 ran 0 live 94 moving 0 top 0 flips 0 fluid 19 |  | waits 41 norecv 230 capped 0 | iface 9
+T 43 ran 0 live 94 moving 0 top 0 flips 0 fluid 19 |  | waits 41 norecv 230 capped 0 | iface 9
+REST: asleep from tick 24 (held 20)
+DUMP the end
+  substance 8 amount by cell
+  y 7       #       #       #       0       0       0       0       0       0       0       0       0       0       0       #       #
+  y 8       #       #       #       0       0       0       0       0    5790    5731       0       0   15255   15203       #       #
+  y 9       #       #       #       #       # 1043862 1045402 1046989 1048576 1048054 1033538 1031632       #       #       #       #
+  y10       #       #       #       #       #       #       #       # 1048576       #       #       #       #       #       #       #
+  substance 4 amount by cell
+  y 7       #       #       #       0       0       0       0       0       0       0       0       0       0       0       #       #
+  y 8       #       #       #  594444  592641  590773  589491  587812  580315  582242  589857  591197  577885  579654       #       #
+  y 9       #       #       #       #       #       0       0       0       0       0   14809   16944       #       #       #       #
+  y10       #       #       #       #       #       #       #       #       0       #       #       #       #       #       #       #
+  type / fill_all / p (stage 3 and 8 of the last substep run)
+  y 7       #       #       #       0       0       0       0       0       0       0       0       0       0       0       #       #   ###...........##
+  y 8       #       #       #    3276    3274    3273    3271    3271    3272    3274    3276    3276    3277    3277       #       #   ###FFFFFFFFFFF##
+  y 9       #       #       #       #       #    9372    9370    9370    9371    9373    9370    9369       #       #       #       #   #####FFFFFFF####
+  y10       #       #       #       #       #       #       #       #   53601       #       #       #       #       #       #       #   ########F#######
+END first_sleep 24 books 0 hash -2103583005174068292
+Loaded 19 substances

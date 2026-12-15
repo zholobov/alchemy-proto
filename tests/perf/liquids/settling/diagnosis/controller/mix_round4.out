@@ -1,0 +1,31 @@
+== mix_1_0_one_base0 v0_q: status 0 errors 0 | sleep 1 | awake 1 | u 115 | nonzero 0 fastest 0 | above 0 q | spread 131072 q | uuuuuuuuuuuuuuuu
+== mix_4_5_alt_base0 v0_q: status 0 errors 0 | sleep 2 | awake 2 | u 290 | nonzero 0 fastest 0 | above 0 q | spread 23370 q | LLLLLLLLLLLLLLLL
+== mix_2_0_one v0_q: status 0 errors 0 | sleep 1 | awake 1 | u 334 | nonzero 0 fastest 0 | above 0 q | spread 131072 q | uuuuuuuuuuuuuuuu
+== mix_4_5_alt v0_q: status 0 errors 0 | sleep 2 | awake 2 | u 270 | nonzero 0 fastest 0 | above 0 q | spread 23370 q | LLLLLLLLLLLLLLLL
+== mix_3_0_one v0_q: status 0 errors 0 | sleep 2 | awake 2 | u 556 | nonzero 0 fastest 0 | above 0 q | spread 132329 q | uuuuuuuuuuuuuuuu
+== mix_0_0_one_base0_caps0_bead200000 v0_q: status 0 errors 0 | sleep 2 | awake 2 | u 317 | nonzero 0 fastest 0 | above 0 q | spread 200000 q | uuuuuuuuuuuuuuuu
+== mix_5_0_one v0_q: status 0 errors 0 | sleep 3 | awake 3 | u 866 | nonzero 0 fastest 0 | above 0 q | spread 166477 q | uuuuuuuuuuuuuuuu
+== mix_7_0_one v0_q: status 0 errors 0 | sleep 3 | awake 3 | u 1037 | nonzero 0 fastest 0 | above 0 q | spread 186933 q | uuuuuuuuuuuuuuuu
+== mix_3_5_half_base0_caps0 v0_q: status 0 errors 0 | sleep 18 | awake 18 | u 1078 | nonzero 0 fastest 0 | above 0 q | spread 27888 q | uuuuuuuuLLLLLLLL
+== mix_3_5_alt v0_q: status 0 errors 0 | sleep 8 | awake 8 | u 575 | nonzero 0 fastest 0 | above 0 q | spread 27214 q | uuuuuuuuLLLLLLLL
+== mix_0_0_one_bead262144_Mercury_Oil v0_q: status 0 errors 0 | sleep 8 | awake 8 | u 560 | nonzero 0 fastest 0 | above 0 q | spread 262144 q | uuuuuuuuuuuuuuuu
+== mix_3_5_half_caps0 v0_q: status 0 errors 0 | sleep 18 | awake 18 | u 983 | nonzero 0 fastest 0 | above 0 q | spread 27888 q | uuuuuuuuLLLLLLLL
+== mix_3_5_half_base0 v0_q: status 0 errors 0 | sleep 18 | awake 18 | u 1002 | nonzero 0 fastest 0 | above 0 q | spread 27888 q | uuuuuuuuLLLLLLLL
+== film_1_3 v0_q: status 0 errors 0 | END first tick of the last sleep 18 | largest mercury u face 46 | fastest mercury particle 0
+== film_0_3 v0_q: status 0 errors 0 | END first tick of the last sleep 6 | largest mercury u face 69 | fastest mercury particle 0
+== film_0_1 v0_q: status 0 errors 0 | END first tick of the last sleep 1 | largest mercury u face 23 | fastest mercury particle 0
+== mix_1_3_half v0_q: status 0 errors 0 | sleep 18 | awake 18 | u 992 | nonzero 0 fastest 0 | above 0 q | spread 27888 q | uuuuuuuuuuuuuuuu
+== mix_1_7_half v0_q: status 0 errors 0 | sleep 24 | awake 24 | u 5023 | nonzero 0 fastest 0 | above 0 q | spread 27757 q | uuuuuuuuLLLLLLLL
+== mix_5_7_half v0_q: status 0 errors 0 | sleep 18 | awake 18 | u 640 | nonzero 0 fastest 0 | above 0 q | spread 27888 q | LLLLLLLLLLLLLLLL
+== mix_3_5_half_Acid_Water v0_q: status 0 errors 0 | sleep 25 | awake 25 | u 125 | nonzero 0 fastest 0 | above 0 q | spread 28790 q | uuuuuuuuLLLLLLLL
+== film_0_4_Water_Oil v0_q: status 0 errors 0 | END first tick of the last sleep 23 | largest mercury u face 768 | fastest mercury particle 886
+== film_0_4_Acid_Water v0_q: status 0 errors 0 | END first tick of the last sleep 9 | largest mercury u face 677 | fastest mercury particle 889
+== film_0_4_Mercury_Oil v0_q: status 0 errors 0 | END first tick of the last sleep 23 | largest mercury u face 76 | fastest mercury particle 0
+== mix_0_8_half v0_q: status 0 errors 0 | sleep 28 | awake 28 | u 6544 | nonzero 0 fastest 0 | above 0 q | spread 27991 q | uuuuuuuuLLLLLLLL
+== mix_1_3_half asbuilt: status 0 errors 0 | sleep 18 | awake 18 | u 82 | nonzero 0 fastest 0 | above 0 q | spread 27888 q | uuuuuuuuuuuuuuuu
+== mix_3_5_half_Water_Oil v0_q: status 0 errors 0 | sleep 48 | awake 48 | u 88 | nonzero 0 fastest 0 | above 0 q | spread 29704 q | uuuuuuuuLLLLLLLL
+== mix_5_7_half asbuilt: status 0 errors 0 | sleep 18 | awake 18 | u 42 | nonzero 0 fastest 0 | above 0 q | spread 27888 q | LLLLLLLLLLLLLLLL
+== mix_3_5_half_Mercury_Oil v0_q: status 0 errors 0 | sleep 48 | awake 48 | u 890 | nonzero 0 fastest 0 | above 0 q | spread 29704 q | uuuuuuuuLLLLLLLL
+== mix_0_8_half v0_z: status 0 errors 0 | sleep 32 | awake 32 | u 11483 | nonzero 0 fastest 0 | above 0 q | spread 28311 q | uuuuuuuuLLLLLLLL
+== sink_trace_water_in_mercury v0_q: status 0 errors 0 | tick 6 cell (48,58) amount 131072 vel (0,0) credit 0 | cell changes 1 ;tick 12 cell (48,47) amount 131072 vel (0,0) credit 0 | cell changes 1;tick 29 cell (48,29) amount 131072 vel (0,0) credit 0 | cell changes 0;
+== mix_0_8_half asbuilt: status 0 errors 0 | sleep -1 | awake 150 | u 14042 | nonzero 363 fastest 5761 | above 254625 q | spread 109408 q | uuuuLLLLuuuuuuuu

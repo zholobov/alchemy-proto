@@ -1,0 +1,19 @@
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+r24 true size true
+TICK 0 requests [[44, 3, 2, 1048576]] removes 0 moved true asleep ?
+  world: (4,5) ashP 0 ashL 0 water 1048576;
+  twin: [w 131072 @4.12,6.75 v 0,0 cr 0] [w 131072 @4.38,6.75 v 0,0 cr 0] [w 131072 @4.62,6.75 v 0,0 cr 0] [w 131072 @4.88,6.75 v 0,0 cr 0] [w 131072 @4.12,6.25 v 0,0 cr 0] [w 131072 @4.38,6.25 v 0,0 cr 0] [w 131072 @4.62,6.25 v 0,0 cr 0] [w 131072 @4.88,6.25 v 0,0 cr 0] [ash 524288 @5.44,5.56 v 0,0 cr 0] [ash 524288 @4.51,5.71 v -6766,2199 cr 0]
+TICK 1 requests [] removes 1 moved true asleep ?
+  world: (4,5) ashP 0 ashL 524288 water 0; (5,5) ashP 524288 ashL 0 water 0; (4,6) ashP 0 ashL 0 water 1048576;
+  twin: [w 131072 @4.12,6.75 v 0,0 cr 0] [w 131072 @4.38,6.75 v 0,0 cr 0] [w 131072 @4.62,6.75 v 0,0 cr 0] [w 131072 @4.88,6.75 v 0,0 cr 0] [w 131072 @4.12,6.25 v 0,0 cr 0] [w 131072 @4.38,6.25 v 0,0 cr 0] [w 131072 @4.62,6.25 v 0,0 cr 0] [w 131072 @4.88,6.25 v 0,0 cr 0] [ash 262144 @5.50,5.73 v 0,1204 cr 0] [ash 262144 @4.43,5.84 v -3727,140 cr 0]
+TICK 2 requests [] removes 1 moved true asleep ?
+  world: (4,5) ashP 0 ashL 262144 water 0; (5,5) ashP 786432 ashL 0 water 0; (4,6) ashP 0 ashL 0 water 1048576;
+  twin: [w 131072 @4.12,6.75 v 0,0 cr 0] [w 131072 @4.38,6.75 v 0,0 cr 0] [w 131072 @4.62,6.75 v 0,0 cr 0] [w 131072 @4.88,6.75 v 0,0 cr 0] [w 131072 @4.12,6.25 v 0,0 cr 0] [w 131072 @4.38,6.25 v 0,0 cr 0] [w 131072 @4.62,6.25 v 0,0 cr 0] [w 131072 @4.88,6.25 v 0,0 cr 0] [ash 131072 @3.57,5.84 v 0,0 cr 0] [ash 131072 @4.39,5.97 v -2018,14 cr 0]
+TICK 3 requests [] removes 1 moved true asleep ?
+  world: (3,5) ashP 131072 ashL 0 water 0; (4,5) ashP 0 ashL 131072 water 0; (5,5) ashP 786432 ashL 0 water 0; (4,6) ashP 0 ashL 0 water 1048576;
+  twin: [w 131072 @4.12,6.75 v 0,0 cr 0] [w 131072 @4.38,6.75 v 0,0 cr 0] [w 131072 @4.62,6.75 v 0,0 cr 0] [w 131072 @4.88,6.75 v 0,0 cr 0] [w 131072 @4.12,6.25 v 0,0 cr 0] [w 131072 @4.38,6.25 v 0,0 cr 0] [w 131072 @4.62,6.25 v 0,0 cr 0] [w 131072 @4.88,6.25 v 0,0 cr 0] [ash 131072 @4.37,5.97 v -1095,13 cr 0]
+TICK 39 requests [] removes 0 moved false asleep ?
+  world: (3,5) ashP 131072 ashL 0 water 0; (4,5) ashP 0 ashL 131072 water 0; (5,5) ashP 786432 ashL 0 water 0; (4,6) ashP 0 ashL 0 water 1048576;
+  twin: [w 131072 @4.12,6.75 v 0,0 cr 0] [w 131072 @4.38,6.75 v 0,0 cr 0] [w 131072 @4.62,6.75 v 0,0 cr 0] [w 131072 @4.88,6.75 v 0,0 cr 0] [w 131072 @4.12,6.25 v 0,0 cr 0] [w 131072 @4.38,6.25 v 0,0 cr 0] [w 131072 @4.62,6.25 v 0,0 cr 0] [w 131072 @4.88,6.25 v 0,0 cr 0] [ash 131072 @4.36,5.97 v 0,0 cr 0]
+Loaded 19 substances

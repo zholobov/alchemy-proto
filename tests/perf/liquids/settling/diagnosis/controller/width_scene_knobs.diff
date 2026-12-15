@@ -1,0 +1,15 @@
+--- /Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling/settling_scenes.gd	2026-12-13 12:27:47
++++ tests/perf/liquids/settling/settling_scenes.gd	2026-12-13 23:48:44
+@@ -964,8 +964,11 @@
+ 	var solver := _twin(w + 2, WIDTH_ROWS + 2, props, _ring(w + 2, WIDTH_ROWS + 2))
+ 	for x in range(1, w + 1):
+ 		_lay_eighths(solver, props, x, WIDTH_ROWS, liquid, LIQUID, 8)
+-	for x in range(1, w / 2 + 1):
++	var diag_cells := int(OS.get_environment("DIAG_WIDTH_CELLS")) if OS.has_environment("DIAG_WIDTH_CELLS") else w / 2
++	for x in range(1, diag_cells + 1):
+ 		_lay_eighths(solver, props, x, WIDTH_ROWS - 1, liquid, LIQUID, 8)
++	if OS.has_environment("DIAG_WIDTH_EIGHTHS") and int(OS.get_environment("DIAG_WIDTH_EIGHTHS")) > 0:
++		_lay_eighths(solver, props, diag_cells + 1, WIDTH_ROWS - 1, liquid, LIQUID, int(OS.get_environment("DIAG_WIDTH_EIGHTHS")))
+ 	if w % 2 == 1:
+ 		_lay_eighths(solver, props, w / 2 + 1, WIDTH_ROWS - 1, liquid, LIQUID, 4)
+ 	return solver

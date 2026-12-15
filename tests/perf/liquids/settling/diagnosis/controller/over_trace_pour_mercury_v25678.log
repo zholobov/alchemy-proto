@@ -1,0 +1,52 @@
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+OVER TRACE pour:Mercury to tick 59 from 56, variant 25678
+t56 s0 over 0 | fullest (37,69) 1048576F fastest in it 0 | up 380846a down 0W left 0W right 1048576F
+t56 s1 over 0 | fullest (50,68) 1048576F fastest in it 89204 | up 322640a down 645280F left 732158F right 946417F
+t56 s2 over 0 | fullest (45,68) 1048576F fastest in it 23435 | up 29372a down 824304F left 944906F right 909163F
+t56 s3 over 0 | fullest (37,69) 1048576F fastest in it 0 | up 416060a down 0W left 0W right 1048576F
+t56 s4 over 0 | fullest (50,68) 1048576F fastest in it 81842 | up 241980a down 725940F left 870888F right 962496F
+t56 s5 over 0 | fullest (37,69) 1048576F fastest in it 0 | up 410749a down 0W left 0W right 1048576F
+t56 s6 over 0 | fullest (37,69) 1048576F fastest in it 0 | up 493269a down 0W left 0W right 1048576F
+t56 s7 over 0 | fullest (37,69) 1048576F fastest in it 0 | up 423847a down 0W left 0W right 1048576F
+t56 s8 over 0 | fullest (37,69) 1048576F fastest in it 0 | up 415313a down 0W left 0W right 1048576F
+t56 s9 over 0 | fullest (37,69) 1048576F fastest in it 0 | up 410947a down 0W left 0W right 1048576F
+t56 s10 over 0 | fullest (37,69) 1048576F fastest in it 0 | up 408904a down 0W left 0W right 1048576F
+t56 s11 over 0 | fullest (37,69) 1048576F fastest in it 0 | up 406879a down 0W left 0W right 1048576F
+t57 s0 over 0 | fullest (37,69) 1048576F fastest in it 0 | up 405684a down 0W left 0W right 1048576F
+t57 s1 over 0 | fullest (37,69) 1048576F fastest in it 0 | up 408143a down 0W left 0W right 1048576F
+t57 s2 over 0 | fullest (37,69) 1048576F fastest in it 0 | up 420950a down 0W left 0W right 1048576F
+t57 s3 over 0 | fullest (50,68) 1048576F fastest in it 50260 | up 112084a down 976879F left 1046703F right 1042105F
+t57 s4 over 0 | fullest (48,68) 1048576F fastest in it 559327 | up 322638a down 1007348F left 676077F right 1048576F
+t57 s5 over 0 | fullest (48,68) 1048576F fastest in it 37986 | up 241978a down 1007348F left 761374F right 1048576F
+t57 s6 over 0 | fullest (53,68) 1048576F fastest in it 14322 | up 49998a down 1048576F left 1026439F right 496218a
+t57 s7 over 0 | fullest (48,68) 1048576F fastest in it 56807 | up 241978a down 1007348F left 743885F right 827542F
+t57 s8 over 0 | fullest (53,68) 1048576F fastest in it 11021 | up 61066a down 889323F left 1026439F right 475570a
+t57 s9 over 0 | fullest (52,68) 1048576F fastest in it 12362 | up 49998a down 609321F left 1040218F right 1048576F
+t57 s10 over 0 | fullest (52,68) 1048576F fastest in it 11279 | up 55426a down 609321F left 1039093F right 1048576F
+t57 s11 over 0 | fullest (52,68) 1048576F fastest in it 11612 | up 52712a down 609321F left 1008594F right 1030671F
+t58 s0 over 0 | fullest (49,68) 1048576F fastest in it 71963 | up 235004a down 817490F left 950650F right 1014568F
+t58 s1 over 0 | fullest (37,69) 1048576F fastest in it 0 | up 487305a down 0W left 0W right 1048576F
+t58 s2 over 0 | fullest (37,69) 1048576F fastest in it 0 | up 493005a down 0W left 0W right 1048576F
+t58 s3 over 0 | fullest (37,69) 1048576F fastest in it 0 | up 454434a down 0W left 0W right 1048576F
+t58 s4 over 0 | fullest (37,69) 1048576F fastest in it 0 | up 484114a down 0W left 0W right 1048576F
+t58 s5 over 0 | fullest (50,68) 1048576F fastest in it 13642 | up 195227a down 564620F left 888296F right 1047035F
+t58 s6 over 0 | fullest (50,68) 1048576F fastest in it 12658 | up 195227a down 805584F left 929525F right 854028F
+t58 s7 over 0 | fullest (37,69) 1048576F fastest in it 0 | up 493957a down 0W left 0W right 1048576F
+t58 s8 over 0 | fullest (37,69) 1048576F fastest in it 0 | up 477966a down 0W left 0W right 1048576F
+t58 s9 over 0 | fullest (37,69) 1048576F fastest in it 0 | up 507078a down 0W left 0W right 1048576F
+t58 s10 over 0 | fullest (37,69) 1048576F fastest in it 0 | up 514345a down 0W left 0W right 1048576F
+t58 s11 over 1 | fullest (48,70) 1387109F fastest in it 65987 | up 1095396F down 0W left 0W right 0W
+t59 s0 over 1 | fullest (48,70) 1433928F fastest in it 60023 | up 1048576F down 0W left 0W right 0W
+t59 s1 over 1 | fullest (48,69) 1377911F fastest in it 51901 | up 640057F down 1048576F left 403299a right 992559F
+t59 s2 over 0 | fullest (37,69) 1048576F fastest in it 0 | up 520276a down 0W left 0W right 1048576F
+t59 s3 over 0 | fullest (51,68) 1048576F fastest in it 19028 | up 233775a down 898376F left 993465F right 533732F
+t59 s4 over 0 | fullest (51,68) 1048576F fastest in it 16868 | up 233775a down 1015900F left 999705F right 742690F
+t59 s5 over 0 | fullest (50,68) 1048576F fastest in it 37466 | up 0a down 959400F left 999704F right 954921F
+t59 s6 over 0 | fullest (37,69) 1048576F fastest in it 0 | up 495028a down 0W left 0W right 1048576F
+t59 s7 over 0 | fullest (37,69) 1048576F fastest in it 0 | up 639980F down 0W left 0W right 1048576F
+t59 s8 over 0 | fullest (37,69) 1048576F fastest in it 0 | up 548541F down 0W left 0W right 1048576F
+t59 s9 over 0 | fullest (37,69) 1048576F fastest in it 0 | up 564197F down 0W left 0W right 1048576F
+t59 s10 over 0 | fullest (50,69) 1127393F fastest in it 23811 | up 1048576F down 0W left 1048576F right 1011642F
+t59 s11 over 0 | fullest (44,68) 1048576F fastest in it 9666 | up 0a down 917157F left 622788F right 971350F
+Loaded 19 substances

@@ -1,0 +1,10 @@
+== mix_3_5_half_Water_Oil asbuilt: status 0 errors 0 | sleep 48 | awake 48 | u 335 | nonzero 0 fastest 0 | above 0 q | spread 29704 q | uuuuuuuuLLLLLLLL
+== mix_3_5_half_Acid_Water asbuilt: status 0 errors 0 | sleep 25 | awake 25 | u 472 | nonzero 0 fastest 0 | above 0 q | spread 28790 q | uuuuuuuuLLLLLLLL
+== film_1_3 asbuilt: status 0 errors 0 | END first tick of the last sleep 18 | largest mercury u face 2 | fastest mercury particle 0
+== film_0_3 asbuilt: status 0 errors 0 | END first tick of the last sleep 6 | largest mercury u face 2 | fastest mercury particle 0
+== film_0_1 asbuilt: status 0 errors 0 | END first tick of the last sleep 1 | largest mercury u face 2 | fastest mercury particle 0
+== film_0_4 asbuilt: status 0 errors 0 | END first tick of the last sleep 9 | largest mercury u face 2079 | fastest mercury particle 3356
+== mix_3_5_half_base0_caps0 asbuilt: status 0 errors 0 | sleep -1 | awake 150 | u 31281 | nonzero 26 fastest 2322 | above 0 q | spread 32909 q | LLLLLLLLLLLLLLLL
+== mix_0_0_one_bead262144_Mercury_Oil asbuilt: status 0 errors 0 | sleep 1 | awake 1 | u 86 | nonzero 0 fastest 0 | above 0 q | spread 262144 q | uuuuuuuuuuuuuuuu
+== mix_7_0_one asbuilt: status 0 errors 0 | sleep 2 | awake 2 | u 694 | nonzero 0 fastest 0 | above 0 q | spread 186933 q | uuuuuuuuuuuuuuuu
+ROUND8A DONE

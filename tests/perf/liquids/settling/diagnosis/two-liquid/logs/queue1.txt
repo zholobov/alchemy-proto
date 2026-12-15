@@ -1,0 +1,12 @@
+23:50:22 start
+23:50:25 x7 m1 exit 0
+23:50:28 x7 m2 exit 0
+23:50:30 scratch import exit 0
+23:50:33 e3a lay:4:m exit 0
+23:52:02 e3a wl:6:m exit 0
+23:52:05 e3b lay:4:m exit 0
+23:52:16 e3b a1 exit 0
+23:56:54 e3b game:poured exit 0
+23:56:54 scratch constants restored
+00:11:31 pour2:mw exit 0
+00:11:31 queue1 done

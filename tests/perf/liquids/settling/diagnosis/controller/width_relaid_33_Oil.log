@@ -1,0 +1,9 @@
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+WIDTH TRACE width:33:Oil: 35 x 6, live 367, variant 0
+tick 99: nonzero 0 top 0, row 3 fluid cells 0, type flips since the last line 1099 | fills (1/1024 cell): 473a 471a 469a 467a 465a 463a 461a 460a 457a 455a 453a 451a 448a 445a 442a 439a 436a 433a 430a 427a 424a 422a 419a 418a 415a 414a 411a 410a 408a 406a 0a 0a 0a
+tick 199: nonzero 0 top 0, row 3 fluid cells 0, type flips since the last line 0 | fills (1/1024 cell): 468a 466a 464a 462a 460a 458a 456a 454a 452a 450a 448a 446a 444a 443a 441a 439a 437a 435a 433a 431a 429a 427a 425a 423a 421a 419a 418a 416a 414a 412a 0a 0a 0a
+tick 299: nonzero 0 top 0, row 3 fluid cells 0, type flips since the last line 0 | fills (1/1024 cell): 468a 466a 464a 462a 460a 458a 456a 454a 452a 450a 448a 446a 444a 443a 441a 439a 437a 435a 433a 431a 429a 427a 425a 423a 421a 419a 418a 416a 414a 412a 0a 0a 0a
+tick 399: nonzero 0 top 0, row 3 fluid cells 0, type flips since the last line 0 | fills (1/1024 cell): 468a 466a 464a 462a 460a 458a 456a 454a 452a 450a 448a 446a 444a 443a 441a 439a 437a 435a 433a 431a 429a 427a 425a 423a 421a 419a 418a 416a 414a 412a 0a 0a 0a
+FIRST SLEEP 119
+Loaded 19 substances

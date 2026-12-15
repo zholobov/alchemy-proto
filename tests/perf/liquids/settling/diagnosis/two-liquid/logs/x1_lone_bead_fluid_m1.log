@@ -1,0 +1,25 @@
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+HAND water 786432 bead [40000] at (3,4) pocket [40000] at (9,5) boundary true r24 true size true
+PAIR the bead's pair to the right: a (3,4) b (4,4) fills 826432 786432 rho [221184, 16384] sums_a [40000, 786432] sums_b [0, 786432] loud false | choice SHARE dcomp 0 dgrav -9830400000000 valued 28
+    dense particle p42 amount 40000 on side 0: whole move dgrav 0, with 40000 of the light class back dgrav 0, half of it with as much back dgrav -163840000000000
+PAIR the bead's pair to the left: a (2,4) b (3,4) fills 786432 826432 rho [221184, 16384] sums_a [0, 786432] sums_b [40000, 786432] loud false | choice SHARE dcomp 0 dgrav -9830400000000 valued 28
+    dense particle p42 amount 40000 on side 1: whole move dgrav 0, with 40000 of the light class back dgrav 0, half of it with as much back dgrav -163840000000000
+PAIR the bead's pair down: a (3,4) b (3,5) fills 826432 1048576 rho [221184, 16384] sums_a [40000, 786432] sums_b [1048576, 0] loud false | choice NONE dcomp 0 dgrav 0 valued 77
+    dense particle p42 amount 40000 on side 0: whole move dgrav -1030792151040000
+    dense particle p28 amount 131072 on side 1: whole move dgrav 13296806431555584, with 131072 of the light class back dgrav 9184358065766400, half of it with as much back dgrav 2832960428441600
+PAIR the pocket's pair to the right: a (9,5) b (10,5) fills 1048576 1048576 rho [221184, 16384] sums_a [1008576, 40000] sums_b [1048576, 0] loud false | choice NONE dcomp 0 dgrav 0 valued 35
+    dense particle p113 amount 131072 on side 0: whole move dgrav 9747308019187712
+    dense particle p128 amount 131072 on side 1: whole move dgrav 5452340723187712
+PAIR the pocket's pair up: a (9,4) b (9,5) fills 786432 1048576 rho [221184, 16384] sums_a [0, 786432] sums_b [1008576, 40000] loud false | choice NONE dcomp 0 dgrav 0 valued 78
+    dense particle p113 amount 131072 on side 1: whole move dgrav 13125007739715584, with 131072 of the light class back dgrav 9184358065766400, half of it with as much back dgrav 2832960428441600
+T 0 ran 10 live 170 moving 0 top 0 | SHARE 32 | Hg y4: 0 0 40000 0 0 0 0 0 0 0 0 0 | W y5: 0 0 0 0 0 0 0 0 40000 0 0 0 | iface -1
+T 1 ran 0 live 170 moving 0 top 0 |  | Hg y4: 0 0 40000 0 0 0 0 0 0 0 0 0 | W y5: 0 0 0 0 0 0 0 0 40000 0 0 0 | iface -1
+T 2 ran 0 live 170 moving 0 top 0 |  | Hg y4: 0 0 40000 0 0 0 0 0 0 0 0 0 | W y5: 0 0 0 0 0 0 0 0 40000 0 0 0 | iface -1
+T 3 ran 0 live 170 moving 0 top 0 |  | Hg y4: 0 0 40000 0 0 0 0 0 0 0 0 0 | W y5: 0 0 0 0 0 0 0 0 40000 0 0 0 | iface -1
+T 4 ran 0 live 170 moving 0 top 0 |  | Hg y4: 0 0 40000 0 0 0 0 0 0 0 0 0 | W y5: 0 0 0 0 0 0 0 0 40000 0 0 0 | iface -1
+T 5 ran 0 live 170 moving 0 top 0 |  | Hg y4: 0 0 40000 0 0 0 0 0 0 0 0 0 | W y5: 0 0 0 0 0 0 0 0 40000 0 0 0 | iface -1
+T 6 ran 0 live 170 moving 0 top 0 |  | Hg y4: 0 0 40000 0 0 0 0 0 0 0 0 0 | W y5: 0 0 0 0 0 0 0 0 40000 0 0 0 | iface -1
+REST at tick 1
+END Hg y4: 0 0 40000 0 0 0 0 0 0 0 0 0 | Hg y5: 1048576 1048576 1048576 1048576 1048576 1048576 1048576 1048576 1008576 1048576 1048576 1048576 | W y4: 793548 795421 754221 793057 791440 789639 787698 786432 786432 786432 786432 786432 | W y5: 0 0 0 0 0 0 0 0 40000 0 0 0 | particles of Hg in y4: p42@x3:40000 | iface -1 | hash -1638088455307340655
+Loaded 19 substances

@@ -1,0 +1,17 @@
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+GAS deep:Water 12 ticks, variant 256890, mass 'p'
+tick 0: gas particles none, 0 q in all;
+tick 1: gas particles none, 0 q in all;
+tick 2: gas particles none, 0 q in all;
+tick 3: gas particles none, 0 q in all;
+tick 4: gas particles none, 0 q in all;
+tick 5: gas particles none, 0 q in all;
+tick 6: gas particles none, 0 q in all;
+tick 7: gas particles none, 0 q in all;
+tick 8: gas particles 1 x3, 734165 q in all; (9,15) sub 1 amount 322126 (10,18) sub 1 amount 89914 (9,15) sub 1 amount 322125
+tick 9: gas particles 1 x5, 734165 q in all; (9,14) sub 1 amount 161063 (10,18) sub 1 amount 89914 (9,15) sub 1 amount 161063 (9,14) sub 1 amount 161063 (9,15) sub 1 amount 161062
+tick 10: gas particles 1 x6, 734275 q in all; (9,14) sub 1 amount 161063 (10,17) sub 1 amount 89914 (9,14) sub 1 amount 161063 (9,14) sub 1 amount 161063 (9,14) sub 1 amount 161062 (6,56) sub 1 amount 110
+tick 11: gas particles 1 x28, 3619245 q in all; (9,13) sub 1 amount 161063 (10,16) sub 1 amount 89914 (9,13) sub 1 amount 161063 (9,13) sub 1 amount 161063 (9,13) sub 1 amount 161062 (6,55) sub 1 amount 110 (6,42) sub 1 amount 208739
+tick 12: gas particles 1 x27, 3619245 q in all; (9,12) sub 1 amount 161063 (10,15) sub 1 amount 89914 (9,12) sub 1 amount 161063 (9,12) sub 1 amount 161063 (9,12) sub 1 amount 161062 (6,54) sub 1 amount 110 (6,42) sub 1 amount 208739
+Loaded 19 substances
