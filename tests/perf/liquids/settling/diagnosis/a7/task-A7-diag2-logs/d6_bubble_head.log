@@ -1,0 +1,14 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+TICK 0: substeps run before it 0, settle stores (particle, word, old, new) []; apply: mend 0 merge 0 split 0; denied 1 rested false
+TICK 1: substeps run before it 2, settle stores (particle, word, old, new) []; apply: mend 0 merge 0 split 0; denied 25 rested false
+TICK 2: substeps run before it 0, settle stores (particle, word, old, new) []; apply: mend 0 merge 0 split 0; denied 0 rested true
+TICK 3: substeps run before it 0, settle stores (particle, word, old, new) []; apply: mend 0 merge 0 split 0; denied 0 rested true
+TICK 4: substeps run before it 12, settle stores (particle, word, old, new) []; apply: mend 0 merge 0 split 0; denied 17 rested false
+TICK 5: substeps run before it 12, settle stores (particle, word, old, new) []; apply: mend 0 merge 0 split 0; denied 17 rested false
+TICK 6: substeps run before it 12, settle stores (particle, word, old, new) []; apply: mend 0 merge 0 split 0; denied 1 rested false
+TICK 7: substeps run before it 12, settle stores (particle, word, old, new) []; apply: mend 0 merge 0 split 0; denied 19 rested false
+TICK 8: substeps run before it 4, settle stores (particle, word, old, new) []; apply: mend 0 merge 0 split 0; denied 17 rested false
+TICK 9: substeps run before it 0, settle stores (particle, word, old, new) []; apply: mend 0 merge 0 split 0; denied 16 rested false
+Loaded 19 substances
+godot_safe: no script error (Godot's exit status 0).

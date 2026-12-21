@@ -152,11 +152,16 @@ extends RefCounted
 ##     density_q at most 67_108_863, 64 waters less a quantum. This is
 ##     the term of the solver's cell mass, one word (LiqDensity: the
 ##     twin's store asserts, the device's shift keeps the low word).
-##     Stage 3b weighs each particle of a cell at its own density or,
+##     Stage 3b weighs each gas particle of a cell at its own density or,
 ##     where the cell's majority or the support rule carries it, at the
 ##     density of the cell's dominant substance (LiqMass, ruling R24),
-##     which is a substance of that cell's own particles: a cell's mass is
-##     at most its whole fill, every key together, times the largest
+##     which is a substance of that cell's own particles; stage 3c weighs
+##     the cell's liquid and sediment, fill_liquid of it, at rho_liquid,
+##     the density of its slabs taken as stratified (LiqDensity, S25 of
+##     the settling design's amendment 1), which lies between the lightest
+##     and the densest slab's density_q, each slab a substance of the
+##     cell's own particles (bound N15, asserted): a cell's mass is at
+##     most its whole fill, every key together, times the largest
 ##     density_q among the substances in it. So with this term a cell
 ##     whose whole liquid fill is at or under the bound weighs inside the
 ##     word whatever its mix, and the term says nothing of a cell whose

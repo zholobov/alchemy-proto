@@ -3767,6 +3767,19 @@ R24's medium density for what `carried_below` holds are each needed (either
 counterfactual removes the eruption), and the multiplier is the face weight of stages
 8 and 9.
 
+**Update, 2026-12-20: cured by S19.** The settling redesign's amendment 1 (`docs/superpowers/specs/2026-12-14-liquid-settling-amendment-1-design.md`, 5.1, law S19) changes stage 3's ranking: in a cell that holds any liquid or sediment the leading substance is the largest of those, so a bubble no longer names the cell's medium, whatever share of the cell it takes. The settling probe's run of record on the tree with the amendment's laws built (Godot 4.8, not committed when this was written; `tests/perf/liquids/settling/REPORT.md`, "Run of record") runs the two `FLUID` rows of the table above as its `eruption` set, by the same `EruptionScene.row`, and its gate H7 reads them (`tests/perf/liquids/settling/logs/record/eruption.log`):
+
+| the cell (2, 4) after the swap | the cell's type (its fill) | dominant substance, `rho`, `inv_rho` | the largest speed of a particle after one substep | particles at the cap, 655_360 |
+| --- | --- | --- | --- | --- |
+| a quarter of water and a quarter of air | `FLUID` (524_288) | water, 524_916, 130_915 | 3_272 | 0 of 43 |
+| a quarter of mercury and a quarter of air | `FLUID` (524_288) | mercury, 7_078_516, 9_708 | 3_275 | 0 of 43 |
+
+```
+GATE H7 eruption: PASS (2 rows, a particle at the cap in: none)
+```
+
+Water is now the cell's leading substance and the cell weighs as water (the integers of the counterfactual row above in which the medium is named by the liquids alone, 524_916 and 130_915); in the mercury row mercury leads; in neither is a particle at the cap. The account above is the eruption as the laws then built made it, and stays as it was written.
+
 ### The figures of every scenario (the input of the cell-fill item, R65 and R124)
 
 Read at every hash point; equal on the twin, on Metal and on Vulkan. "Fill" and
@@ -5571,3 +5584,6 @@ taken on the round's sources: behind it this file's words and one unit test chan
 no source). It was not run again on Vulkan: no stage file changed in the round and no
 line of code under `src/liquids` (the readback's header gained sentences).
 
+## The settling redesign's run of record (2026-12-20)
+
+The settling redesign (`docs/superpowers/specs/2026-11-23-liquid-settling-design.md` and its amendment 1) is measured by its own probe, whose record is `tests/perf/liquids/settling/REPORT.md`. Its run of record on the tree with the amendment's laws built in is that report's last section, "Run of record: amendment 1's laws as built (2026-12-20)": all 109 gate lines pass, and two open findings, two ways a still pool never sleeps, wait on the owner. (Updated 2026-12-21: the owner decided both. The first is closed by a rule adopted and built that day, the pressure solve's changed flag judged over the whole solve, design 6.3 and 6.4; the second, a film's front that pumps a floor particle, stays open with a design round to come. That section's dated paragraphs say how.) The eruption above is among what it reads (gate H7; the update at the end of the eruption's entry).

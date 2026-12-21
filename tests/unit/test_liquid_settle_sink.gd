@@ -106,6 +106,7 @@ static func run_tests() -> Array:
 		_test_gain_of_the_first_valuation(),
 		_test_not_asked_behind_a_relief(),
 		_test_column_passages(),
+		_test_tally_watch(),
 		_test_reset_of_a_non_holder(),
 		_test_stored_range(),
 		_test_credit_read_in_range(),
@@ -905,6 +906,129 @@ static func _test_column_passages() -> Dictionary:
 	var msg := "expected [the runs at which the tracer changed row, the rows it fell at each, its credit after each, the candidates taken by kind, the other particles' credits summed at the end] with the top cell in row 1 %s and in row 2 %s; got %s and %s" % [
 		str(upper_expected), str(lower_expected), str(upper), str(lower)]
 	return H.result("sink_column_passages", ok, msg)
+
+
+static func _watch_row(t: LiqSettleTally) -> Array:
+	## The watch's counts of a tally: [watch_pairs, watch_loud,
+	## watch_paced, watch_unpaced].
+	return [t.watch_pairs, t.watch_loud, t.watch_paced, t.watch_unpaced]
+
+
+static func _watched_column(runs: int, watched: int, loud_at: int = -1) -> Array:
+	## The column of _column(1) run for `runs` substeps of the stage alone
+	## (the fields formed, then LiqSettle.run) with a tally watching
+	## particle `watched`; with loud_at 0 or more, that particle's vel_x
+	## is laid at QUIET_SPEED_Q before the first run. Returns [the watch's
+	## counts, the tracer's row at the end, the particle buffer].
+	var s := _column(1)
+	if loud_at >= 0:
+		s.set_particle(loud_at, LiquidConstants.W_VEL_X, LiquidConstants.QUIET_SPEED_Q)
+	var tally := LiqSettleTally.new()
+	tally.watched = watched
+	for _run in range(runs):
+		L.settle_fields(s)
+		LiqSettle.run(s, 0, tally)
+	return [_watch_row(tally), s.cell_of_particle(0) / s.width, s.particles.duplicate()]
+
+
+static func _test_tally_watch() -> Dictionary:
+	## The tally's watch (rulings R187, R192 and R201b; LiqSettleTally's
+	## header): for one watched particle, the pair-phases its pair ran
+	## in, those of them in which the pair was loud, and those in which
+	## the particle changed cell by a paced candidate and by one that is
+	## not paced. It feeds nothing: the stage leaves the same words with
+	## no tally, with a tally and with a tally that watches.
+	## (a) The column of sink_column_passages with its top cell in row 1
+	## (_column(1): seven full cells in a 3-wide walled state, the tracer,
+	## particle 0, a mercury eighth in the top cell), the stage alone.
+	## Every horizontal pair of the column holds an obstacle and is
+	## skipped (S2), and so is the vertical pair of rows 0 and 1 (the
+	## ring). While the tracer is in row 1 its cell is in one pair that
+	## runs a substep, rows 1 and 2, of the odd phase. Thirteen runs: 13
+	## pair-phases, none loud (every velocity 0), and at run 13 the swap
+	## (13 * 5056 = 65_728 pays a cell): one paced passage, none unpaced;
+	## the tracer is in row 2. From run 14 the tracer's cell is in two
+	## pairs a substep: rows 2 and 3 (even phase, the tracer above) and
+	## rows 1 and 2 (odd, the tracer below). Run 26 passes it in the even
+	## phase, and the odd phase of that run finds it in row 3, in the
+	## pair of rows 3 and 4: two again. So 26 runs count 13 + 13 * 2 = 39
+	## pair-phases and two paced passages; the tracer is in row 3.
+	## (b) The same column with the first water eighth of the tracer's
+	## cell, particle 1, laid at vel_x = QUIET_SPEED_Q = 16_384, 13 runs:
+	## the pair of rows 1 and 2 is loud at every run (the stage alone
+	## changes no velocity of a particle it does not move), a loud pair
+	## takes no gravity candidate (S5) and its pace is not asked: 13
+	## pair-phases, 13 loud, no passage, the tracer still in row 1.
+	## (c) Watching particle 8, the first water eighth of row 2's cell,
+	## 13 runs: its cell is in two pairs a substep, rows 2 and 3 (even)
+	## and rows 1 and 2 (odd), 26 pair-phases; at run 13 the swap lifts
+	## it into row 1, and the swap is paced (the holder is the tracer,
+	## but the watched particle changed cell by it): one paced passage.
+	## (d) A move is not paced: the vertical pair fixture (a 3x4 state, a
+	## = 4 over b = 7), a water eighth (particle 0) in a over seven in b,
+	## the pair run once: it fits exactly and moves down (S16), one
+	## pair-phase, one unpaced passage. Run again (the pair still runs,
+	## b holding the eight): two pair-phases, nothing more moves.
+	## (e) No watch (watched -1, a fresh tally's) counts nothing over the
+	## 13 runs of (a), and a watched particle that is dead (the fixture
+	## of (d) with particle 0 laid at amount 0) counts nothing: [0, 0, 0,
+	## 0] each.
+	## (f) The words: the 13 runs of (a) with no tally, with a tally and
+	## with the watch leave one particle buffer.
+	## Break: count a pair that S2 skips (the horizontal pairs and the
+	## ring's: (a) reads 13 * 4 or more), count the particle once a
+	## substep and not once a pair-phase ((a) at 26 runs reads 26), read
+	## loud from the watched particle's own speed ((b) reads 0 loud),
+	## count a passage by the taker's kind and not the watched particle's
+	## cell ((c) reads 0 paced), count every candidate taken as a passage
+	## ((d)'s second run), count a paced passage as unpaced, or let the
+	## watch store a word ((f)).
+	var first := _watched_column(13, 0)
+	var second := _watched_column(26, 0)
+	var loud := _watched_column(13, 0, 1)
+	var other := _watched_column(13, 8)
+	var none := _watched_column(13, -1)
+	var moved := L.settle_pair(false)
+	L.lay(moved, 4, H.WATER, LIQUID, [EIGHTH])
+	L.lay(moved, 7, H.WATER, LIQUID, _eighths(7))
+	var moved_tally := LiqSettleTally.new()
+	moved_tally.watched = 0
+	var moved_rows: Array = []
+	for _run in range(2):
+		L.settle_fields(moved)
+		LiqSettle.run_pair(moved, 4, 7, false, 0, moved_tally)
+		moved_rows.append([_watch_row(moved_tally), moved.cell_of_particle(0)])
+	var dead := L.settle_pair(false)
+	L.lay(dead, 4, H.WATER, LIQUID, [0])
+	L.lay(dead, 7, H.WATER, LIQUID, _eighths(7))
+	var dead_tally := LiqSettleTally.new()
+	dead_tally.watched = 0
+	L.settle_fields(dead)
+	LiqSettle.run_pair(dead, 4, 7, false, 0, dead_tally)
+	var bare := _column(1)
+	var counted := _column(1)
+	var counted_tally := LiqSettleTally.new()
+	for _run in range(13):
+		L.settle_fields(bare)
+		LiqSettle.run(bare)
+		L.settle_fields(counted)
+		LiqSettle.run(counted, 0, counted_tally)
+	var first_words: PackedInt32Array = first[2]
+	var got: Array = [
+		[first[0], first[1]], [second[0], second[1]], [loud[0], loud[1]], [other[0], other[1]], moved_rows,
+		none[0], _watch_row(dead_tally), _watch_row(LiqSettleTally.new()), LiqSettleTally.new().watched,
+		bare.particles == counted.particles, bare.particles == first_words,
+	]
+	var expected: Array = [
+		[[13, 0, 1, 0], 2], [[39, 0, 2, 0], 3], [[13, 13, 0, 0], 1], [[26, 0, 1, 0], 2],
+		[[[1, 0, 0, 1], 7], [[2, 0, 0, 1], 7]],
+		[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], -1,
+		true, true,
+	]
+	var ok := got == expected
+	var msg := "expected [[the watch's pairs, loud, paced, unpaced], the tracer's row] of the column after 13 and 26 runs, with a loud neighbour, and watching the first water eighth of the cell below; the falling eighth's two runs [[counts], its cell]; no watch, a dead watched particle, a fresh tally's counts and its watched; the words equal with no tally and a tally, and with the watch: %s; got %s" % [
+		str(expected), str(got)]
+	return H.result("settle_tally_watch", ok, msg)
 
 
 static func _kept(s: LiquidState, horizontal: bool) -> Array:

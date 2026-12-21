@@ -34,15 +34,34 @@ extends SceneTree
 ## substep and the particles at the cap, VEL_CAP_Q, on an axis.
 ##
 ## What it shows (integers; any change of them is a change of a law).
-## With the eighth of air the cell is typed AIR (fill 393_216, under
-## FLUID_FILL_Q's 524_288) and nothing happens: 3180 quanta at the most in
-## the water, 3246 in the mercury. With the quarter the cell is FLUID
-## (fill 524_288), its dominant substance is air, its rho air's 1258 and
-## its inv_rho 54_625_975, and the largest speed is 264_397 in the water
-## and the cap, 655_360, in the mercury, where 17 of the 43 live particles
-## stand at the cap.
+## Under the laws in force (the settling design's stage 14b and its
+## amendment 1, 2026-12-14; printed twice alike in the settling plan's
+## amendment Task A7) the eruption is cured: S19 (amendment 1, 5.1)
+## names a cell that holds any liquid led by its liquid, so the quarter
+## of air no longer leads the cell. The pool sleeps through 477 of its
+## 480 substeps of rest. With the eighth of air the cell is typed AIR
+## (fill 393_216), led by its liquid (water, id 4: rho 699_469, inv_rho
+## 98_245; mercury, id 8: rho 9_437_602, inv_rho 7281), and the largest
+## speed is 2649 in the water and 2705 in the mercury. With the quarter
+## the cell is FLUID (fill 524_288) and led by its liquid all the same
+## (water: rho 524_916, inv_rho 130_915; mercury: rho 7_078_516, inv_rho
+## 9708), and the largest speed is 3272 in the water and 3275 in the
+## mercury: no particle of the 43 live stands at the cap.
+## Before S19 (the rows this header recorded until then, under the laws
+## of the liquids plan's Task 22a): with the eighth of air nothing
+## happened, 3180 quanta at the most in the water, 3246 in the mercury;
+## with the quarter the cell's dominant substance was air, its rho air's
+## 1258 and its inv_rho 54_625_975, and the largest speed was 264_397 in
+## the water and the cap, 655_360, in the mercury, where 17 of the 43
+## live particles stood at the cap. The eighth's rows moved too (3180 to
+## 2649, 3246 to 2705) with the laws stacked on them since (the settle
+## stage and the amendment's), not with S19, which leaves an AIR cell's
+## leader the liquid it already was.
 ##
-## The chain, each link a law in force:
+## What follows, the chain and its controls, is history: what the laws
+## before S19 did, kept as the diagnosis that S19 answers.
+## The chain, each link a law in force before S19 (R23's ranking is the
+## link S19 amends):
 ##   1. Stage 3 ranks the cell's substances by amount, the lower id on a
 ##      tie (R23), over sums to which stage 2 adds every particle's
 ##      amount whatever its kind: a bubble's amount competes with the

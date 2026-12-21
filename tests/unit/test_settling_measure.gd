@@ -22,7 +22,21 @@ const GAS := LiquidConstants.KIND_GAS
 ## spec's words, the spikes' encodings and the rulings (the test's
 ## comment).
 const SET_COUNTS := {"pours": 2, "pours2": 2, "family": 58, "outside": 8, "heap": 4, "slack": 1, "sink": 9, "game": 6,
-	"motion": 2, "eruption": 2, "trap": 1, "order": 4, "width": 17, "deep": 2, "odd": 4, "flips": 4, "sliver": 12}
+	"motion": 2, "eruption": 2, "trap": 1, "order": 4, "width": 21, "deep": 2, "odd": 4, "flips": 4, "sliver": 12, "rows": 19}
+## The set `rows` (amendment 1, 8.7, C20), in the order of the plan
+## amendment's table (Task A2), and each scene's interface row and lower
+## substance, derived in _test_scenes_rows_are_laid_as_named's comment.
+const ROWS_NAMES: Array[String] = ["rows:mix:3:5:half", "rows:mix:3:5:alt", "rows:mix:1:7:half", "rows:mix:0:8:half", "rows:mix:3:5:floor",
+	"rows:mix:3:5:surface", "rows:mix:3:5:oil", "rows:mix:3:5:iron", "rows:film:1:3", "rows:film:0:3", "rows:film:0:1", "rows:film:0:4",
+	"rows:film:0:4:oil", "rows:drop:floor", "rows:drop:layer", "rows:drop:oil", "rows:drop:eighth", "rows:rec:acid_water", "rows:rec:water_oil"]
+const ROWS_INTERFACE: Array[int] = [5, 5, 5, 5, 7, 5, 5, 5, 5, 5, 5, 5, 5, 7, 5, 5, 7, 5, 5]
+const ROWS_LOWER: Array[String] = ["Mercury", "Mercury", "Mercury", "Mercury", "Mercury", "Mercury", "Mercury", "Iron Filings", "Mercury",
+	"Mercury", "Mercury", "Mercury", "Mercury", "Mercury", "Mercury", "Mercury", "Mercury", "Acid", "Water"]
+## The width boxes' row over the floor (amendment 1, 8.5, C16), by width:
+## [whole cells from the left, eighths in the next], for the boxes at
+## three eighths of a cell a column and those at half a cell (R194).
+const WIDTH_THREE_EIGHTHS := {16: [6, 0], 33: [12, 3], 64: [24, 0], 90: [33, 6]}
+const WIDTH_HALF := {16: [8, 0], 33: [16, 4], 64: [32, 0], 90: [45, 0]}
 ## The sliver's row of eight with a 50 q sliver (rulings R185 and R197:
 ## the short row; the 1 q row's 326 substeps are the probe's, Task 13),
 ## run by the stage alone to SLIVER_SUBSTEPS, and its figures, pinned by
@@ -45,6 +59,8 @@ static func run_tests() -> Array:
 		_test_measure_hole_and_short(),
 		_test_measure_spread_and_beads(),
 		_test_measure_unsorted_amount(),
+		_test_measure_interface_row(),
+		_test_measure_boundary_readings(),
 		_test_measure_sizes(),
 		_test_measure_velocity_nonzero(),
 		_test_measure_top_leaves_gas_out(),
@@ -54,6 +70,9 @@ static func run_tests() -> Array:
 		_test_fixed_point_spigot_on(),
 		_test_step_second_pour(),
 		_test_scenes_sets_are_whole(),
+		_test_scenes_rows_are_laid_as_named(),
+		_test_scenes_width_boxes_relaid(),
+		_test_measure_k10_and_h4_readings(),
 		_test_trap_keeps_its_corridor(),
 		_test_settle_sliver_row_of_eight(),
 		_test_sliver_row_readings(),
@@ -195,6 +214,118 @@ static func _test_measure_unsorted_amount() -> Dictionary:
 		got.append([m["unsorted_q"], m["unsorted_columns"]])
 	var expected: Array = [[131_072, 1], [0, 0], [100_000, 1], [0, 0]]
 	return H.result("measure_unsorted_amount", got == expected, "expected [unsorted amount, columns] for (a) to (d) %s; got %s" % [str(expected), str(got)])
+
+
+static func _grid(cells: Dictionary) -> LiquidState:
+	## A 5x6 walled state (cells y * 5 + x, open x 1 to 3 of rows 1 to
+	## 4) with, for each cell of `cells`, its entries [substance, kind,
+	## amount] laid.
+	var s := L.state(5, 6)
+	for cell: int in cells:
+		for p: Array in cells[cell]:
+			L.lay(s, cell, p[0], p[1], [p[2]])
+	return s
+
+
+static func _test_measure_interface_row() -> Dictionary:
+	## Design 10.1's interface of scenario 2 as SettlingMeasure reads it:
+	## the least row r with no cell above it holding a 64th of a cell,
+	## 16_384, or more of the densest substance (not gas) and no cell
+	## below it a 64th or more of the lighter ones; -1 for none; -2 where
+	## there is no second density. A 5x6 state (_grid), M a cell of
+	## mercury, W of water:
+	##   (a) W in (1, 2) and (2, 2), M in (1, 3) and (2, 3): the lowest
+	##       water row is 2 and the highest mercury row 3: row 2 (no
+	##       water below it, no mercury above it; row 3 is one too, the
+	##       least is taken);
+	##   (b) (a) with 16_383 of mercury in (3, 2) and 16_383 of water in
+	##       (3, 3), each a quantum under the 64th: row 2 still;
+	##   (c) (a) with 16_384 of mercury in (3, 1): the mercury's highest
+	##       row is 1, above the water's lowest, 2: -1;
+	##   (d) (a) with 16_384 of water in (3, 4), under every mercury
+	##       cell: the water's lowest row is 4, the mercury's highest 3:
+	##       -1;
+	##   (e) a bead beside a pocket, the state the settle stage can
+	##       rest in: W in (1, 2), M in (1, 3) and (2, 3), with 20_000 of
+	##       mercury in (2, 2) (a bead in the water's row) and 20_000 of
+	##       water in (3, 3) (a pocket in the mercury's row): the water's
+	##       lowest row is 3 and the mercury's highest 2: -1, though
+	##       every column is sorted (the unsorted amount reads 0);
+	##   (f) water alone: -2; (g) mercury under steam as gas alone: -2
+	##       (gas is no liquid);
+	##   (h) mercury over water, M in (1, 2) and W in (1, 3): -1.
+	## Break: compare with > for >= ((b)'s edge: (c) and (d) read 2),
+	## read the whole column for a cell ((e) reads a row), count gas
+	## ((g) reads a row), or take the amounts' rows without the 64th
+	## ((b) reads -1).
+	var m := [H.MERCURY, LIQUID, ONE]
+	var w := [H.WATER, LIQUID, ONE]
+	var base := {11: [w], 12: [w], 16: [m], 17: [m]}
+	var with_slack := base.duplicate()
+	with_slack[13] = [[H.MERCURY, LIQUID, 16_383]]
+	with_slack[18] = [[H.WATER, LIQUID, 16_383]]
+	var mercury_above := base.duplicate()
+	mercury_above[8] = [[H.MERCURY, LIQUID, 16_384]]
+	var water_below := base.duplicate()
+	water_below[23] = [[H.WATER, LIQUID, 16_384]]
+	var bead := {11: [w], 16: [m], 17: [m], 12: [[H.MERCURY, LIQUID, 20_000]], 18: [[H.WATER, LIQUID, 20_000]]}
+	var cases: Array = [
+		_grid(base), _grid(with_slack), _grid(mercury_above), _grid(water_below), _grid(bead),
+		_grid({11: [w]}), _grid({11: [[H.STEAM, GAS, ONE]], 16: [m]}), _grid({11: [m], 16: [w]}),
+	]
+	var got: Array[int] = []
+	for s: LiquidState in cases:
+		got.append(SettlingMeasure.interface_row(s))
+	var bead_unsorted: int = SettlingMeasure.measure_state(cases[4])["unsorted_q"]
+	var expected: Array[int] = [2, 2, -1, -1, -1, -2, -2, -1]
+	var ok := got == expected and bead_unsorted == 0
+	return H.result("measure_interface_row", ok, "expected the interface's row for (a) to (h) %s and the bead's unsorted amount 0; got %s and %d" % [
+		str(expected), str(got), bead_unsorted])
+
+
+static func _test_measure_boundary_readings() -> Dictionary:
+	## The size rule's readings across a boundary (the settling plan's
+	## Task 14): live_by_cell counts the live particles of each cell (a
+	## dead one, amount 0, is none); largest_drop names the cell whose
+	## count fell the most between two such readings, the lowest cell on
+	## a tie; momentum is [the sum of amount * vel_x, of amount * vel_y]
+	## over the particles. A 5x6 state: cell 11 holds three waters of
+	## 100_000, 10_000 and 0 (dead), cell 12 two of 5000 each, cell 16
+	## one of 131_072: the counts read 2, 2 and 1 there and 0 elsewhere.
+	## With the particles of cell 11 at velocities (10, -20) and (-3, 7)
+	## and the first of cell 12 at (100, 0): the momentum is 100_000 * 10
+	## + 10_000 * -3 + 5000 * 100 = 1_470_000 by x and 100_000 * -20 +
+	## 10_000 * 7 = -1_930_000 by y. Against a later reading in which
+	## cell 11 holds one particle, cell 12 none and cell 16 two: the
+	## falls are 1 in cell 11 and 2 in cell 12, so [2, 12, 2, 0]; two
+	## equal readings give [0, -1, 0, 0]; and a fall of 1 in both cells
+	## 11 and 12 names the lower, [1, 11, 2, 1]. Break: count the dead
+	## particle (cell 11 reads 3), take the largest count for the largest
+	## fall ([.., 16, ..]), take a rise for a fall, or leave the amount
+	## out of the momentum (107 and -13).
+	var s := _grid({11: [[H.WATER, LIQUID, 100_000], [H.WATER, LIQUID, 10_000], [H.WATER, LIQUID, 0]],
+		12: [[H.WATER, LIQUID, 5000], [H.WATER, LIQUID, 5000]], 16: [[H.WATER, LIQUID, 131_072]]})
+	var places: Array[int] = []
+	for i in range(s.live):
+		places.append(s.cell_of_particle(i))
+	var velocities := {0: [10, -20], 1: [-3, 7], 3: [100, 0]}
+	for i: int in velocities:
+		s.set_particle(i, LiquidConstants.W_VEL_X, velocities[i][0])
+		s.set_particle(i, LiquidConstants.W_VEL_Y, velocities[i][1])
+	var before := SettlingMeasure.live_by_cell(s)
+	var later := before.duplicate()
+	later[11] = 1
+	later[12] = 0
+	later[16] = 2
+	var tie := before.duplicate()
+	tie[11] = 1
+	tie[12] = 1
+	var counts: Array[int] = [before[11], before[12], before[16], L.sum_of(before)]
+	var got: Array = [places, counts, SettlingMeasure.momentum(s), SettlingMeasure.largest_drop(before, later),
+		SettlingMeasure.largest_drop(before, before), SettlingMeasure.largest_drop(before, tie)]
+	var expected: Array = [[11, 11, 11, 12, 12, 16], [2, 2, 1, 5], [1_470_000, -1_930_000], [2, 12, 2, 0], [0, -1, 0, 0], [1, 11, 2, 1]]
+	return H.result("measure_boundary_readings", got == expected, "expected [the particles' cells, the counts of cells 11, 12 and 16 and in all, the momentum, the largest drop to the later reading, to itself, on a tie] %s; got %s" % [
+		str(expected), str(got)])
 
 
 static func _test_measure_sizes() -> Dictionary:
@@ -584,8 +715,11 @@ static func _test_scenes_sets_are_whole() -> Dictionary:
 	## gen over 2 depths, 3 amounts, 3 nozzles, 2 rates: 36); outside 8;
 	## heap 4 liquids; slack 1; sink 9 (scene 1 and the well's eight);
 	## game 6 (fill, fill_10, laid_scaled, poured, calm, level); motion 2;
-	## eruption 2 rows; trap 1; order 4; width 4 widths by 4 liquids and the
-	## vessel, 17; deep 2; odd 4; flips 4; sliver 3 widths by 4 slivers, 12.
+	## eruption 2 rows; trap 1; order 4; width 4 widths by 4 liquids, the 4
+	## boxes at half a cell in water (amendment 1, C16) and the vessel, 21;
+	## deep 2; odd 4; flips 4; sliver 3 widths by 4 slivers, 12; rows 19
+	## (amendment 1, C20: eight rows of mixed leaders, five films, four
+	## drops, two records).
 	## The test's time is in its message (R176: over 10 s, the build check
 	## moves to the probe). Break: a scene left out of its set or named
 	## twice, a builder that runs a tick or returns null, the trap laid as
@@ -608,6 +742,193 @@ static func _test_scenes_sets_are_whole() -> Dictionary:
 	var ok := counts == SET_COUNTS and wrong.is_empty()
 	return H.result("scenes_sets_are_whole", ok, "expected the counts %s and every scene built; got %s, wrong %s (built in %d ms)" % [
 		str(SET_COUNTS), str(counts), str(wrong), ms])
+
+
+static func _cell_amounts(s: LiquidState, substance: int) -> PackedInt64Array:
+	## Each cell's live amount of the substance (every substance for -1).
+	var out := PackedInt64Array()
+	out.resize(s.cell_count)
+	for i in range(s.live):
+		if substance < 0 or s.particle(i, LiquidConstants.W_SUBSTANCE) == substance:
+			out[s.cell_of_particle(i)] += s.particle(i, LiquidConstants.W_AMOUNT)
+	return out
+
+
+static func _test_scenes_rows_are_laid_as_named() -> Dictionary:
+	## The set `rows` (amendment 1, 8.7, C20; the plan amendment's Task A2
+	## table), laid as the diagnosis's mix_trace.gd and film_trace.gd lay
+	## them: a 16-wide interior in a wall ring (18 wide), seven interior
+	## rows (1 to 7) for a mix or a drop and six (1 to 6) for a film, a
+	## FORM_TWIN of 150 ticks from a stop at 0. The nineteen names in the
+	## table's order (ROWS_NAMES). The interface row, the highest row laid
+	## with any of the lower substance (ROWS_INTERFACE): a mix's mixed row,
+	## 7 less its base rows, 7 - 2 = 5, and 7 - 0 = 7 on the floor
+	## (rows:mix:3:5:floor); a film's pool top, the upper of its two full
+	## rows 6 and 5: 5; a drop's own row, 7 less its base: 7 on the floor
+	## (drop:floor, drop:eighth), 5 on a layer (drop:layer, drop:oil); the
+	## records 5. The lower substance (ROWS_LOWER): mercury but iron
+	## filings, acid and water. Facts laid: rows:mix:3:5:half's row 5 holds
+	## 3 eighths of mercury in each of columns 1 to 8 and 5 in 9 to 16, 8 *
+	## 3 + 8 * 5 = 64 eighths = 8 cells = 8_388_608 q, and each of its 16
+	## cells exactly a cell (the rest water); rows:mix:3:5:floor's
+	## interface row 7 is the last interior row (row 8 the ring's wall);
+	## rows:drop:floor holds one mercury particle, of 262_144 q (a quarter
+	## of a cell); rows:film:0:4 holds no water in columns 1 to 8 and 4
+	## eighths, 524_288 q, in each of 9 to 16. Break: a scene left out or
+	## out of order, the interface row of the floor or the drops read as
+	## the mix's, the drop laid as eighths, the film's halves swapped, a
+	## cell of the mixed row over or under a cell.
+	var wrong := PackedStringArray()
+	var names := SettlingScenes.names("rows")
+	if names != PackedStringArray(ROWS_NAMES):
+		wrong.append("names %s" % str(names))
+	var props := SettlingScenes._registry()
+	for k in range(ROWS_NAMES.size()):
+		var scene := ROWS_NAMES[k]
+		if not names.has(scene):
+			continue
+		var got := [SettlingScenes.form(scene), SettlingScenes.ticks(scene), SettlingScenes.stop_tick(scene), SettlingScenes.rows_interface_row(scene),
+			SettlingScenes.rows_lower(scene)]
+		var want := [SettlingScenes.FORM_TWIN, 150, 0, ROWS_INTERFACE[k], props.id_of(ROWS_LOWER[k])]
+		if got != want:
+			wrong.append("%s: [form, ticks, stop, interface row, lower] %s, expected %s" % [scene, str(got), str(want)])
+	var mercury := props.id_of("Mercury")
+	var water := props.id_of("Water")
+	if names.has("rows:mix:3:5:half"):
+		var s := SettlingScenes.build_twin("rows:mix:3:5:half").state
+		var lower := _cell_amounts(s, mercury)
+		var every := _cell_amounts(s, -1)
+		var in_row := 0
+		for x in range(1, 17):
+			in_row += lower[5 * s.width + x]
+			if every[5 * s.width + x] != ONE:
+				wrong.append("mix:3:5:half cell (%d, 5) holds %d" % [x, every[5 * s.width + x]])
+		if in_row != 8 * ONE or s.width != 18 or s.height != 9:
+			wrong.append("mix:3:5:half: mercury in row 5 %d, grid %d x %d" % [in_row, s.width, s.height])
+	if names.has("rows:mix:3:5:floor"):
+		var s := SettlingScenes.build_twin("rows:mix:3:5:floor").state
+		if SettlingScenes.rows_interface_row("rows:mix:3:5:floor") != s.height - 2 or s.obstacle[(s.height - 1) * s.width + 1] != 1:
+			wrong.append("mix:3:5:floor: the interface row is not the last interior row of %d" % s.height)
+	if names.has("rows:drop:floor"):
+		var s := SettlingScenes.build_twin("rows:drop:floor").state
+		var drops := []
+		for i in range(s.live):
+			if s.particle(i, LiquidConstants.W_SUBSTANCE) == mercury:
+				drops.append(s.particle(i, LiquidConstants.W_AMOUNT))
+		if drops != [262_144]:
+			wrong.append("drop:floor's mercury particles %s" % str(drops))
+	if names.has("rows:film:0:4"):
+		var s := SettlingScenes.build_twin("rows:film:0:4").state
+		var by_column := PackedInt64Array()
+		by_column.resize(s.width)
+		var w := _cell_amounts(s, water)
+		for c in range(s.cell_count):
+			by_column[c % s.width] += w[c]
+		for x in range(1, 17):
+			if by_column[x] != (0 if x <= 8 else ONE / 2):
+				wrong.append("film:0:4 column %d water %d" % [x, by_column[x]])
+	return H.result("scenes_rows_are_laid_as_named", wrong.is_empty(), "wrong: %s" % str(wrong))
+
+
+static func _box_wrong(scene: String, w: int, liquid: int, laid: Array) -> String:
+	## "" when the width box is laid as C16 and R194 say: a w-wide interior
+	## of WIDTH_ROWS rows (1 to 4) in a wall ring, the floor row 4 a full
+	## cell in every column, row 3 laid[0] full cells from the left and
+	## laid[1] eighths in the next, every particle an eighth of the
+	## liquid, and no other cell holding anything.
+	var s := SettlingScenes.build_twin(scene).state
+	if s.width != w + 2 or s.height != SettlingScenes.WIDTH_ROWS + 2:
+		return "%s: grid %d x %d" % [scene, s.width, s.height]
+	for i in range(s.live):
+		if s.particle(i, LiquidConstants.W_SUBSTANCE) != liquid or s.particle(i, LiquidConstants.W_AMOUNT) != EIGHTH:
+			return "%s: particle %d not an eighth of the liquid" % [scene, i]
+	var want := PackedInt64Array()
+	want.resize(s.cell_count)
+	for x in range(1, w + 1):
+		want[4 * s.width + x] = ONE
+		if x <= int(laid[0]):
+			want[3 * s.width + x] = ONE
+		elif x == int(laid[0]) + 1:
+			want[3 * s.width + x] = int(laid[1]) * EIGHTH
+	var got := _cell_amounts(s, -1)
+	for c in range(s.cell_count):
+		if got[c] != want[c]:
+			return "%s: cell (%d, %d) holds %d, expected %d" % [scene, c % s.width, c / s.width, got[c], want[c]]
+	return ""
+
+
+static func _test_scenes_width_boxes_relaid() -> Dictionary:
+	## The width boxes re-laid (amendment 1, 8.5, C16): width:<w>:<liquid>
+	## holds its floor row full and 3 * w eighths in the row above, as
+	## whole cells from the left and the remainder in the next cell
+	## (WIDTH_THREE_EIGHTHS): 16: 48 eighths = 6 cells; 33: 99 = 12 * 8 +
+	## 3, 12 cells and 3 eighths; 64: 192 = 24 cells; 90: 270 = 33 * 8 +
+	## 6, 33 cells and 6 eighths; in each of water, oil, acid and mercury.
+	## width:half:<w> is the box as R194 laid it, in water (WIDTH_HALF): 4 *
+	## w eighths, 16: 8 cells; 33: 132 = 16 * 8 + 4; 64: 32; 90: 45; its
+	## name in the set and a FORM_TWIN of the boxes' ticks (400 to 33
+	## columns, 800 above). Break: half a cell left in the re-laid boxes,
+	## the remainder dropped or put in the first cell, a half box in
+	## another liquid or of another width's ticks.
+	var wrong := PackedStringArray()
+	var props := SettlingScenes._registry()
+	var names := SettlingScenes.names("width")
+	for w: int in SettlingScenes.WIDTHS:
+		for liquid_name in SettlingScenes.WIDTH_LIQUIDS:
+			var box_why := _box_wrong("width:%d:%s" % [w, liquid_name], w, props.id_of(liquid_name), WIDTH_THREE_EIGHTHS[w])
+			if box_why != "":
+				wrong.append(box_why)
+		var half := "width:half:%d" % w
+		if not names.has(half):
+			wrong.append("%s not in the set" % half)
+			continue
+		if SettlingScenes.form(half) != SettlingScenes.FORM_TWIN or SettlingScenes.ticks(half) != (400 if w <= 33 else 800):
+			wrong.append("%s: form %d ticks %d" % [half, SettlingScenes.form(half), SettlingScenes.ticks(half)])
+			continue
+		var why := _box_wrong(half, w, props.id_of("Water"), WIDTH_HALF[w])
+		if why != "":
+			wrong.append(why)
+	return H.result("scenes_width_boxes_relaid", wrong.is_empty(), "wrong: %s" % str(wrong))
+
+
+static func _test_measure_k10_and_h4_readings() -> Dictionary:
+	## The readings K10 and H4 take (amendment 1, 8.3, 8.4 and 8.7), formed
+	## in SettlingMeasure. asleep_from over a run's asleep series (index 0
+	## the start, false): the first index of the last unbroken run of true
+	## that reaches the series' end, -1 when the last is false: [false,
+	## true, true] 1; [false, true, false, true, true] 3 (it slept and
+	## woke: the last run counts); [false, true, true, false] -1; [false]
+	## -1; [] -1. amount_above(s, substance, row), the substance's live
+	## amount in the rows above `row`, and row_fill_bounds(s), each row with
+	## an open cell as [row, the least fill of its open cells, the largest]
+	## (every live particle, gas too), on a 4x5 walled state (open x 1 and
+	## 2 of rows 1 to 3): cell 5 mercury 100 and water 300, cell 10
+	## mercury 200, cell 13 mercury 400, cell 14 air as gas 50 and a dead
+	## mercury particle (0). Mercury above row 3: 100 + 200 = 300; above 2:
+	## 100; above 1: 0; water above 3: 300. Bounds: row 1 cells 5 (400) and
+	## 6 (0): [1, 0, 400]; row 2 cells 9 (0) and 10 (200): [2, 0, 200];
+	## row 3 cells 13 (400) and 14 (50): [3, 50, 400]; the wall rows 0 and
+	## 4 have no open cell. Break: the first run of sleep taken (3 read as
+	## 1), the row itself counted above, the gas left out of a fill, a wall
+	## row read.
+	var series := [[false, true, true], [false, true, false, true, true], [false, true, true, false], [false], []]
+	var froms := []
+	for list: Array in series:
+		var asleep: Array[bool] = []
+		for b: bool in list:
+			asleep.append(b)
+		froms.append(SettlingMeasure.asleep_from(asleep))
+	var s := L.state(4, 5)
+	L.lay(s, 5, H.MERCURY, LIQUID, [100])
+	L.lay(s, 5, H.WATER, LIQUID, [300])
+	L.lay(s, 10, H.MERCURY, LIQUID, [200])
+	L.lay(s, 13, H.MERCURY, LIQUID, [400])
+	L.lay(s, 14, H.AIR, GAS, [50])
+	L.lay(s, 14, H.MERCURY, LIQUID, [0])
+	var got := [froms, [SettlingMeasure.amount_above(s, H.MERCURY, 3), SettlingMeasure.amount_above(s, H.MERCURY, 2),
+		SettlingMeasure.amount_above(s, H.MERCURY, 1), SettlingMeasure.amount_above(s, H.WATER, 3)], SettlingMeasure.row_fill_bounds(s)]
+	var want := [[1, 3, -1, -1, -1], [300, 100, 0, 300], [[1, 0, 400], [2, 0, 200], [3, 50, 400]]]
+	return H.result("measure_k10_and_h4_readings", got == want, "expected [asleep_from, amount_above, row_fill_bounds] %s; got %s" % [str(want), str(got)])
 
 
 static func _test_settle_sliver_row_of_eight() -> Dictionary:

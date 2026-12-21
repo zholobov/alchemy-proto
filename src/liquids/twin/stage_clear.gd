@@ -6,7 +6,12 @@ extends RefCounted
 ## (the two amounts, the energy pair, the viscosity pair and its weight,
 ## stage 2's, and the mass pair, stage 3b's since ruling R24), the
 ## per-substance amount scratch cell_sub_amount (ruling R23 of
-## 2026-11-09), and the changed flag this substep writes, changed[flag]
+## 2026-11-09) and its sum over liquid and sediment alone,
+## cell_sub_condensed (S19 of the settling design's amendment 1,
+## 2026-12-14), the liquid at rest rest_liquid (S21 of the same
+## amendment), the slab bank cell_slab_amount that stage 3b lays and
+## stage 3c gathers (S25 of the same amendment, its call C23), and the
+## changed flag this substep writes, changed[flag]
 ## (design 6.4; the other flag holds the previous substep's verdict,
 ## which the driver, LiquidTwinSolver.run_substeps, read before this
 ## substep began; ruling R17 of 2026-11-02 says where the stages set
@@ -36,4 +41,7 @@ static func run(s: LiquidState) -> void:
 	s.cell_visc_hi.fill(0)
 	s.cell_visc_w.fill(0)
 	s.cell_sub_amount.fill(0)
+	s.cell_sub_condensed.fill(0)
+	s.rest_liquid.fill(0)
+	s.cell_slab_amount.fill(0)
 	s.changed[s.flag] = 0

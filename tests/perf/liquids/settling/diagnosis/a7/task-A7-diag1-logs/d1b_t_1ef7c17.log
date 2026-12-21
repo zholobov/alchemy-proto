@@ -1,0 +1,140 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+sub 0: stores 1 { "LiqSettle": 1 }, jacobi flips 0 max|out-cur| 0, verdict 1, maxvel 0, tracer row 4, hash 4732465010915251381
+sub 1: stores 1 { "LiqSettle": 1 }, jacobi flips 0 max|out-cur| 0, verdict 1, maxvel 0, tracer row 4, hash 68146346097450997
+sub 2: stores 1 { "LiqSettle": 1 }, jacobi flips 0 max|out-cur| 0, verdict 1, maxvel 0, tracer row 4, hash 2275132628316055605
+sub 3: stores 1 { "LiqSettle": 1 }, jacobi flips 0 max|out-cur| 0, verdict 1, maxvel 0, tracer row 4, hash 3416496003003001717
+sub 4: stores 1 { "LiqSettle": 1 }, jacobi flips 0 max|out-cur| 0, verdict 1, maxvel 0, tracer row 4, hash -8288260847217747019
+sub 5: stores 1 { "LiqSettle": 1 }, jacobi flips 0 max|out-cur| 0, verdict 1, maxvel 0, tracer row 4, hash -2910417035202695435
+sub 6: stores 1 { "LiqSettle": 1 }, jacobi flips 0 max|out-cur| 0, verdict 1, maxvel 0, tracer row 4, hash 3883731831448164149
+sub 7: stores 1 { "LiqSettle": 1 }, jacobi flips 0 max|out-cur| 0, verdict 1, maxvel 0, tracer row 4, hash -9078679594417762699
+sub 8: stores 1 { "LiqSettle": 1 }, jacobi flips 0 max|out-cur| 0, verdict 1, maxvel 0, tracer row 4, hash -661589553820096843
+sub 9: stores 1 { "LiqSettle": 1 }, jacobi flips 0 max|out-cur| 0, verdict 1, maxvel 0, tracer row 4, hash -1382812589108176395
+sub 10: stores 1 { "LiqSettle": 1 }, jacobi flips 0 max|out-cur| 0, verdict 1, maxvel 0, tracer row 4, hash 6439130879017953845
+sub 11: stores 1 { "LiqSettle": 1 }, jacobi flips 0 max|out-cur| 0, verdict 1, maxvel 0, tracer row 4, hash -5150041951767380619
+sub 50: stores 1 { "LiqSettle": 1 }, jacobi flips 0 max|out-cur| 0, verdict 1, maxvel 0, tracer row 7, hash -4828191914033478603
+sub 100: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 150: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 200: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 250: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 300: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 350: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 400: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 450: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 500: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 550: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 600: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 650: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 700: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 750: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 800: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 850: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 900: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 950: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 1000: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 1050: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 1100: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 1150: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 1200: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 1250: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 1300: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 1350: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 1400: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 1450: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 1500: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 1550: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 1600: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 1650: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 1700: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 1750: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 1800: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 1850: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 1900: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 1950: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 2000: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 2050: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 2100: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 2150: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 2200: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 2250: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 2300: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 2350: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 2400: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 2450: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 2500: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 2550: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 2600: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 2650: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 2700: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 2750: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 2800: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 2850: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 2900: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 2950: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 3000: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 3050: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 3100: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 3150: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 3200: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 3250: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 3300: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 3350: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 3400: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 3450: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 3500: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 3550: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 3600: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 3650: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 3700: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 3750: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 3800: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 3850: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 3900: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 3950: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 4000: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 4050: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 4100: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 4150: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 4200: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 4250: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 4300: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 4350: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 4400: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 4450: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 4500: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 4550: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 4600: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 4650: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 4700: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 4750: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 4800: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 4850: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 4900: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 4950: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 5000: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 5050: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 5100: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 5150: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 5200: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 5250: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 5300: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 5350: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 5400: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 5450: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 5500: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 5550: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 5600: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 5650: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 5700: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 5750: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 5800: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 5850: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 5900: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 5950: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 5996: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 5997: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 5998: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+sub 5999: stores 0 {  }, jacobi flips 1200 max|out-cur| 11, verdict 1, maxvel 0, tracer row 10, hash 3189890036079805101
+RESULT rest -1 (first clear verdict -1), last substep with a store 77, last with a Jacobi flip 5999, last hash change 78, hash 3189890036079805101, live 336, tracer row 10, above 0
+Loaded 19 substances
+godot_safe: no script error (Godot's exit status 0).

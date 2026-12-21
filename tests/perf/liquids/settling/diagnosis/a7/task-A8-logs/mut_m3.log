@@ -1,0 +1,38 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+  (test_liquid_pressure.gd: 195 ms)
+  [PASS] jacobi_two_iterations_three_cells
+  [PASS] jacobi_warm_start
+  [PASS] jacobi_settle_fixed_point
+  [PASS] jacobi_wall_skipped_air_zero
+  [PASS] jacobi_mirror
+  [FAIL] jacobi_alternation_leaves_flag_clear — expected the terms [1, 65_536, 2_621_440] and [1, 65_536, 6_553_600]; run(s, 1): p [0, 0, 0, 0, 0, 40, 100, 0, 0, 0, 0, 0], flag 1; run(s, 2): p [0, 0, 0, 0, 0, 100, 40, 0, 0, 0, 0, 0], flag 0; run(s, 3): p [0, 0, 0, 0, 0, 40, 100, 0, 0, 0, 0, 0], flag 1; run(s, 40): p [0, 0, 0, 0, 0, 100, 40, 0, 0, 0, 0, 0], flag 0; got the terms [1, 65536, 2621440] and [1, 65536, 6553600]; run(s, 1): p [0, 0, 0, 0, 0, 40, 100, 0, 0, 0, 0, 0], flag 1; run(s, 2): p [0, 0, 0, 0, 0, 100, 40, 0, 0, 0, 0, 0], flag 1; run(s, 3): p [0, 0, 0, 0, 0, 40, 100, 0, 0, 0, 0, 0], flag 1; run(s, 40): p [0, 0, 0, 0, 0, 100, 40, 0, 0, 0, 0, 0], flag 1
+  [PASS] jacobi_change_in_first_sweep_sets_flag
+  [FAIL] jacobi_first_sweep_reads_no_scratch — expected after run(s, 2) and after run(s, 40), with p_next 1000 + the index beforehand, p [0, 0, 0, 0, 0, 0, 0, 3274, 0, 0, 6550, 0, 0, 0, 0] and the flag 0; got run(s, 2) over p_next [1000, 1001, 1002, 1003, 1004, 1005, 1006, 1007, 1008, 1009, 1010, 1011, 1012, 1013, 1014]: p [0, 0, 0, 0, 0, 0, 0, 3274, 0, 0, 6550, 0, 0, 0, 0], flag 1; run(s, 40) over p_next [1000, 1001, 1002, 1003, 1004, 1005, 1006, 1007, 1008, 1009, 1010, 1011, 1012, 1013, 1014]: p [0, 0, 0, 0, 0, 0, 0, 3274, 0, 0, 6550, 0, 0, 0, 0], flag 1
+  [PASS] gradient_three_cells
+  [PASS] gradient_variable_density
+  [PASS] air_pressure_quanta
+  [PASS] air_pressure_two_roads_equal
+  [PASS] air_pressure_open_grid_edges
+  [PASS] air_pressure_with_gas_in_the_cell
+  [PASS] jacobi_pressing_air_side
+  [PASS] gradient_pressing_air_side
+  [FAIL] threshold_pair_drives_face_under_rest_speed — expected, after 1 sweep and after 40 from the hydrostatic start, p_air 3275 at cell 9, p [3276, 6551, 6552] at cells 10, 13 and 14 unchanged with the flag clear, then u 12 = -1 and u 17 = -1 alone and every v face 0: the face between the top cells under the rest speed, 655; got the face at [-1, -1]; wrong: after 1 sweep(s): laid as derived true (p_air [0, 0, 0, 0, 0, 0, 0, 0, 0, 3275, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]), p [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3276, 0, 0, 6551, 6552, 0, 0, 0, 0, 0] (flag 1), u [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0], v [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]; after 40 sweep(s): laid as derived true (p_air [0, 0, 0, 0, 0, 0, 0, 0, 0, 3275, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]), p [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3276, 0, 0, 6551, 6552, 0, 0, 0, 0, 0] (flag 1), u [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0], v [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+  [PASS] vertical_face_weighs_the_lower_cell
+  [PASS] horizontal_face_keeps_the_mean
+  [FAIL] water_on_mercury_is_a_fixed_point — expected the terms [2, 70_390, 230_594_124] and [1, 4854, 15_901_704] with the unsettled writes 3275 and 47_506, p [0, 0, 0, 0, 0, 0, 0, 3276, 0, 0, 47506, 0, 0, 0, 0] after one sweep with the flag clear, v 10 = 1 alone after stage 9, and from 0 p [0, 0, 0, 0, 0, 0, 0, 3274, 0, 0, 47504, 0, 0, 0, 0] after 7 sweeps and after 40 more; got [2, 70390, 230594124] and [1, 4854, 15901704], 3275 and 47506, [0, 0, 0, 0, 0, 0, 0, 3276, 0, 0, 47506, 0, 0, 0, 0] (flag 1), v [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0], from 0 [0, 0, 0, 0, 0, 0, 0, 3274, 0, 0, 47504, 0, 0, 0, 0] then [0, 0, 0, 0, 0, 0, 0, 3274, 0, 0, 47504, 0, 0, 0, 0]
+  [PASS] mercury_under_a_quarter_film
+  [PASS] gas_cell_over_and_under_water
+  (test_liquid_probes.gd: 29995 ms)
+  [FAIL] twin_pool_rests — expected the hand-set pool's verdict 0 with its hash unchanged and counts [1, 11]; the cold start resting at substep 15 with hash -1424708191060807465, then [15, 12] after 12 more; the skip-off twin at the same hash with counts [27, 0]; got verdict 1, hashes 5524684011689838469 then 5524684011689838469, counts [2, 10]; rest 15, hash -1424708191060807465, counts [15, 12]; held hash -1424708191060807465, counts [27, 0]
+  [PASS] twin_bubble_rises
+  [PASS] twin_mercury_sinks
+  [PASS] twin_layered_pool_rests
+  [PASS] twin_thin_light_layer_rests
+  [PASS] twin_splash_rests
+  [PASS] twin_pour_rests
+  [PASS] twin_lone_tracer_pool_rests
+  [PASS] twin_tracer_pool_solve_alternates_at_rest
+Total: 31  Failed: 5
+Loaded 19 substances
+godot_safe: no script error (Godot's exit status 1).

@@ -24,14 +24,14 @@ extends RefCounted
 ## (exact T1).
 ##
 ## The size rule (settling design 2026-11-23, 6.11 and 6.9; the settling
-## plan's Task 11): the last three tests hold the device's form of the
-## boundary's walk with the rule, LiquidApplyPack.merge_split_sized (a
-## cell mends, merges and counts the splits it is due; the serial sum; a
-## cell splits into the slots its sum names), to the twin's
-## LiqMergeSplit.run_sized: the fixture's own proof on the size rule's
-## cases (LiquidApplyStates.sized_cases), the equality on the fixture's
-## states and on drawn ones, and the count of splits a cell is due, three
-## at the most, with the pool that has fewer slots than splits.
+## plan's Tasks 11 and 14): the last three tests hold the device's form of
+## the boundary's walk, which takes the rule, LiquidApplyPack.merge_split
+## (a cell mends, merges and counts the splits it is due; the serial sum;
+## a cell splits into the slots its sum names), to the twin's
+## LiqMergeSplit.run: the fixture's own proof on the size rule's cases
+## (LiquidApplyStates.sized_cases), the equality on the fixture's states
+## and on drawn ones, and the count of splits a cell is due, three at the
+## most, with the pool that has fewer slots than splits.
 
 const H := preload("res://tests/unit/cell_test_helpers.gd")
 const L := preload("res://tests/unit/liquid_test_helpers.gd")
@@ -199,34 +199,85 @@ static func _test_states_run_on_the_twin() -> Dictionary:
 	##     stay: a spawn compacts nothing); and of spawn_past_the_pool's
 	##     301 entries the empty pool's 256, the two hundred of water and
 	##     the first fifty-six of the mercury's hundred and one;
-	##   - merge_blocked: 17 + 17 + 18 + 17 = 69 stay and nothing wakes;
-	##     merge_cascade: 57 slots, some of them dead now, woken;
-	##     merge_means: 21, woken;
-	##   - split_axes: 40 particles and 32 + 2 + 1 + 1 = 36 halves (a cell
-	##     of one splits once, of two twice, of three once, of one large
-	##     and one small once, and one at the spawn amount not at all), 76,
-	##     and the same at the tick and the seed past a word (the draws
-	##     choose the axes, not the count); split_pool_short: 253 and the 3
+	##   - the merge and split, the walk with the size rule (settling
+	##     design 6.11, folded into the one walk by the settling plan's
+	##     Task 14; the amendment's Task A1 re-derived merge_cascade and
+	##     split_axes): merge_blocked: 17 + 17 + 18 + 17 = 69 stay and
+	##     nothing wakes; merge_cascade: cell 5's thirty of 5000 are
+	##     slivers and the mend takes them all into its first (20_000
+	##     after three joins, no sliver then, and the first stays every
+	##     later sliver's lowest partner, 150_000 at the last, within
+	##     262_144), which, alone in its cell and above the spawn amount,
+	##     splits once; cell 10's twenty-four of 30_000 merge down to
+	##     sixteen: the 57 slots and the half, 58, woken; merge_means: 21,
+	##     woken;
+	##   - split_axes: 40 particles and 32 + 2 + 3 + 1 = 38 halves (a cell
+	##     of one splits once, of two twice, of three thrice, each of its
+	##     400_001 being above the size, of one large and one small once,
+	##     the small one of 1000, a sliver, finding no partner within the
+	##     size, and one at the spawn amount not at all), 78, and the same
+	##     at the tick and the seed past a word (the draws choose the
+	##     axes, not the count); split_pool_short: 253 and the 3
 	##     halves the pool has room for; split_order: 4 and 4;
 	##     merge_frees_no_slot: the full pool stays at 256, woken by its
 	##     merge; reshape_crowded: 702 and the 2 halves of its two sparse
 	##     cells;
-	##   - apply_mixed: 254 in use; the edits kill the 4 grains, the first
-	##     compaction drops them with the 26 dead, 224; the 6 entries are
-	##     taken, 230; cell 5 merges 14 away, cell 9 (two of water and the
-	##     spawned sand, all above the spawn amount) splits once and cell
-	##     12 twice, 233; the last compaction drops the 14: 219, woken;
-	##   - apply_nothing: 57, less 3 dead, 54; cell 5 merges 14 and cell
-	##     10 merges 8 (two absorbers fill at 120_000 and the third takes
-	##     two), which the compaction drops: 32, woken by the merge alone;
+	##   - the whole applies (LiquidTwinSolver.apply: the edits, a
+	##     compaction, the spawns, the lists, the walk with the size rule,
+	##     LiqMergeSplit.run, and a compaction). Per cell the walk mends
+	##     (a sliver, under SIZE_MIN_Q = 16_384, joins its lowest partner
+	##     of its key within SIZE_MAX_Q =
+	##     262_144), merges above MERGE_ABOVE = 16 within the spawn amount
+	##     and splits a particle above SIZE_MAX_Q whatever the count, or
+	##     above the spawn amount while the count with the splits made is
+	##     under SPLIT_BELOW = 4, at most 3 a cell and only while the pool
+	##     has a free slot; a join's dead slot is in use until the last
+	##     compaction;
+	##   - apply_mixed: 254 in use; the edits kill the 4 grains (406 of
+	##     406) and take 100_000 of cell 9's 500_000 of water by shares,
+	##     60_000 and 40_000, leaving 240_000 and 160_000; the first
+	##     compaction drops the grains with the 26 dead, 224; the 6
+	##     entries are taken (32 slots free), 230: in cell 3 the water's
+	##     three parts of 2_621_440 / 3 (873_814, 873_813, 873_813) and
+	##     the steam's 5000, the sand's FRAC_ONE in cell 9, the mercury's
+	##     quantum in cell 15. The walk: cell 3's steam is a sliver alone
+	##     of its key and stays, and its three waters, each above the
+	##     size, split, 3; cell 5's thirty of 5000 are slivers of one key
+	##     and the mend takes them all into its first, 150_000 within the
+	##     size (as in merge_cascade), 29 dead, and that one, alone and
+	##     above the spawn amount, splits once, 1; cell 6's hundred and
+	##     ninety of 70_000 have no pair within the spawn amount (140_000)
+	##     and none is above it: nothing; cell 9 (three live) splits its
+	##     240_000 by the clause in force (3 + 0 under 4), not its 160_000
+	##     (3 + 1 is not under 4, and it is within the size), and its
+	##     sand by the size clause, 2; cell 12's two of 400_001 are above
+	##     the size, 2; cell 15's quantum is a sliver alone of its key.
+	##     8 halves into 230 + 8 = 238 slots of 256; the last compaction
+	##     drops the 29: 209, the 6 taken, woken;
+	##   - apply_nothing: 57, less 3 dead, 54; cell 5's thirty of 5000 mend
+	##     into one of 150_000 (29 dead), which splits once; cell 10's
+	##     twenty-four of 30_000 (no sliver) merge 8 away (two absorbers
+	##     fill at 120_000 and the third takes two) down to sixteen, none
+	##     above the spawn amount; 54 + 1 = 55 in use, less the 37 dead:
+	##     18, woken by the walk alone;
 	##   - apply_full: 256 less 4 dead, 252; four of the six entries take
-	##     the freed slots, all of cell 3, whose sixteen then merge four
-	##     away: 252 again, woken;
+	##     the freed slots, all of cell 3 (the three parts of water and
+	##     the steam), 256 in use and no slot free; every numbered
+	##     particle, 2000 + n, is a sliver of one key (water, ASH and
+	##     GRAVEL), and a cell's sixteen (cell 6's twelve) sum to at most
+	##     16 * 2255 = 36_080, within the size, so the mend takes them all
+	##     into the cell's first: one a cell, sixteen in all, none above
+	##     the spawn amount; cell 3's spawned waters (solute ids 0, another
+	##     key) are above the size but no slot is free, so nothing splits,
+	##     and the steam is a sliver alone of its key; 256 less the 236
+	##     dead: 16 + 3 + 1 = 20, woken;
 	##   - apply_dense: no particle is dead; each cell holds thirty-three,
 	##     above MERGE_ABOVE, and no two of them are within the spawn
 	##     amount together (the least is FRAC_ONE / 2, four spawn amounts),
-	##     so nothing merges, and a cell above MERGE_ABOVE is due no
-	##     split: 198, none taken, and an energy wakes nothing;
+	##     so nothing merges; every one is above the size (FRAC_ONE,
+	##     524_288 and 524_295 against 262_144), so each cell splits its
+	##     first three, 18 halves into 198 + 18 = 216 slots of 320: 216,
+	##     none taken, woken by the walk (an energy wakes nothing);
 	##   - apply_past_the_pool: the empty pool takes 256 of the 301; cell
 	##     3's two hundred of FRAC_ONE and cell 9's fifty-six of 1_038_194
 	##     or 1_038_195 are each above the spawn amount alone, so nothing
@@ -280,8 +331,8 @@ static func _test_states_run_on_the_twin() -> Dictionary:
 		[9, 0, 0], [6, 0, 0], [3, 0, 0], [11, 0, 0], [5, 0, 0], [4096, 0, 0], [198, 0, 0],
 		[147, 0, 0], [147, 0, 0], [130, 0, 0], [77, 0, 0], [0, 0, 0], [128, 0, 0], [0, 0, 0],
 		[6, 6, 0], [256, 1, 0], [256, 0, 0], [15, 6, 0], [9, 0, 0], [256, 256, 0],
-		[69, 0, 0], [57, 0, 1], [21, 0, 1], [76, 0, 1], [76, 0, 1], [256, 0, 1], [8, 0, 1], [256, 0, 1], [704, 0, 1],
-		[219, 6, 1], [32, 0, 1], [252, 4, 1], [198, 0, 0], [256, 256, 1],
+		[69, 0, 0], [58, 0, 1], [21, 0, 1], [78, 0, 1], [78, 0, 1], [256, 0, 1], [8, 0, 1], [256, 0, 1], [704, 0, 1],
+		[209, 6, 1], [18, 0, 1], [20, 4, 1], [216, 0, 1], [256, 256, 1],
 	]
 	var ok := got == expected and names.size() == rows.size() and rows.size() == 34 and faults.is_empty() and unmet.is_empty() and logged.is_empty()
 	var msg := "expected 34 cases with distinct names, none refused, [live, taken, woken] after the twin's stage = %s, everything MUST_SEE names (%d) shown and nothing logged; got %d cases (%d names), refused %s, %s, not met %s, logged %s" % [
@@ -763,7 +814,7 @@ static func _test_sized_states_run_on_the_twin() -> Dictionary:
 	## The size rule's fixture proves itself (LiquidApplyStates.
 	## sized_cases; the vacuity guard of the two tests below and of the
 	## windowed parity that will run the stage on them): forty-five cases
-	## with distinct names, every one of the stage SIZED; each state is
+	## with distinct names, every one of the stage MERGE_SPLIT; each state is
 	## one the solver takes (LiquidGpuFrame.upload_refusal reads "" on a
 	## frame of its shape) with every word a stage indexes by in range
 	## (LiquidStateRange.fault reads ""); the twin's sized walk runs on it
@@ -774,7 +825,7 @@ static func _test_sized_states_run_on_the_twin() -> Dictionary:
 	## mend's eight cells 1; the division's edge and its next boundary 2;
 	## the cap's three boundaries 3; the particle of a cell's three 3; the
 	## cell of three acts 1; the count after the mend 1; the border 1;
-	## the fifteen states on which the walks agree, three of them walked
+	## the fifteen states on which the rule is silent, three of them walked
 	## twice, 18; the mended cells 1, the dead slot's two boundaries 2,
 	## the cells of one, two and three above the size 3 and their grid 1;
 	## the four of the wake 4; the three credit scenes 3; the ceiling on
@@ -826,7 +877,7 @@ static func _test_sized_states_run_on_the_twin() -> Dictionary:
 		var refusal := frame.upload_refusal(s)
 		if refusal == "":
 			refusal = LiquidStateRange.fault(s)
-		if refusal == "" and row["stage"] != LiquidApplyStates.SIZED:
+		if refusal == "" and row["stage"] != LiquidDispatchPlan.MERGE_SPLIT:
 			refusal = "its stage is %s" % str(row["stage"])
 		if refusal != "":
 			faults.append("%s: %s" % [case_name, refusal])
@@ -858,7 +909,7 @@ static func _test_sized_states_run_on_the_twin() -> Dictionary:
 
 static func _sized_rows() -> Array[Dictionary]:
 	## The fixture's states the sized walk is held on, as cases of the
-	## stage SIZED: the size rule's own (sized_cases) and, with the cell
+	## stage MERGE_SPLIT: the size rule's own (sized_cases) and, with the cell
 	## lists built on it as the apply builds them before the walk, the
 	## state of every case of cases(), whatever stage it was laid for (the
 	## merge and split's nine among them), at its tick and seed.
@@ -877,10 +928,10 @@ static func _sized_rows() -> Array[Dictionary]:
 
 
 static func _sized_row(case_name: String, s: LiquidState, tick: int, run_seed: int) -> Dictionary:
-	## A case of the stage SIZED on s, in the fixture's form: no edit and
+	## A case of the stage MERGE_SPLIT on s, in the fixture's form: no edit and
 	## no request.
 	var none: Array[Dictionary] = []
-	return {"name": case_name, "stage": LiquidApplyStates.SIZED, "state": s, "edits": LiquidEdits.new(), "spawns": none, "tick": tick,
+	return {"name": case_name, "stage": LiquidDispatchPlan.MERGE_SPLIT, "state": s, "edits": LiquidEdits.new(), "spawns": none, "tick": tick,
 		"seed": run_seed, "props": L.props()}
 
 
@@ -935,9 +986,9 @@ static func _drawn_amount(shape: int, kind: int, r: int) -> int:
 
 
 static func _drawn_sized(n: int) -> Dictionary:
-	## The n-th drawn state of the sized walk, a case of the stage SIZED
-	## on a 4x4 grid, whose pool is 256 slots, laid a cell at a time. A
-	## cell is empty (one in eight), holds one to five particles (three
+	## The n-th drawn state of the sized walk, a case of the stage
+	## MERGE_SPLIT on a 4x4 grid, whose pool is 256 slots, laid a cell
+	## at a time. A cell is empty (one in eight), holds one to five particles (three
 	## in eight), six to sixteen (two in eight) or seventeen to thirty,
 	## a slivered crowd or a crowd of small ones (one in eight each); the
 	## amounts by _drawn_amount. A particle is water, or mercury one time
@@ -1022,7 +1073,7 @@ static func _sized_walks() -> Array[Dictionary]:
 	## The states the sized walk is held on, the fixture's (_sized_rows)
 	## and then the SIZED_DRAWN drawn ones (_drawn_sized), each case with
 	## two keys more: "twin", the state the twin's sized walk
-	## (LiqMergeSplit.run_sized) leaves of a copy of its state at its tick
+	## (LiqMergeSplit.run) leaves of a copy of its state at its tick
 	## and seed, and "woken", what that walk returned. Built once a run
 	## (_walks_held); no caller writes to a row or to its states.
 	if _walks_held.is_empty():
@@ -1031,7 +1082,7 @@ static func _sized_walks() -> Array[Dictionary]:
 			rows.append(_drawn_sized(n))
 		for row in rows:
 			var twin := _copy(row["state"])
-			row["woken"] = LiqMergeSplit.run_sized(twin, row["tick"], row["seed"])
+			row["woken"] = LiqMergeSplit.run(twin, row["tick"], row["seed"])
 			row["twin"] = twin
 		_walks_held = rows
 	return _walks_held
@@ -1040,7 +1091,7 @@ static func _sized_walks() -> Array[Dictionary]:
 static func _test_pack_sized_equals_twin() -> Dictionary:
 	## The device's form of the walk with the size rule equals the twin's
 	## (settling design 6.11 and 6.9; exact S1, P3; the settling plan's
-	## Task 11; ruling R190). LiquidApplyPack.merge_split_sized is the
+	## Task 11; ruling R190). LiquidApplyPack.merge_split is the
 	## road liq_merge_split.glsl will take: part 0, a cell an invocation,
 	## mends by a scan that goes on from where it stood (a sliver looks
 	## for its lowest partner before it, and when it has none takes its
@@ -1054,7 +1105,7 @@ static func _test_pack_sized_equals_twin() -> Dictionary:
 	## and a join takes the sink credit among its means, two products of
 	## a credit and an amount in two words (each passes a word wherever a
 	## credit of 2^15 or more meets an amount of 2^16 or more). It is
-	## held to leave the words LiqMergeSplit.run_sized leaves, array for
+	## held to leave the words LiqMergeSplit.run leaves, array for
 	## array and scalar for scalar (LiquidParity.compare), and to wake
 	## when the twin wakes, the cells taken ascending and descending:
 	##   - on every state of the fixture (_sized_rows): the forty-five
@@ -1105,7 +1156,7 @@ static func _test_pack_sized_equals_twin() -> Dictionary:
 			LiquidApplyStates.tally_sized(s, twin, seen)
 		for ascending: bool in [true, false]:
 			var packed := _copy(s)
-			var woken := LiquidApplyPack.merge_split_sized(packed, row["tick"], row["seed"], ascending)
+			var woken := LiquidApplyPack.merge_split(packed, row["tick"], row["seed"], ascending)
 			var difference := LiquidParity.compare(twin, packed)
 			if difference != "equal" or woken != expected:
 				wrong.append("%s, %s: %s, woken %s for %s" % [row["name"], "ascending" if ascending else "descending", difference, str(woken),
@@ -1159,7 +1210,7 @@ static func _due_of(s: LiquidState, tick: int, run_seed: int, ascending: bool) -
 	splits.resize(LiquidApplyLayout.splits_words(s.cell_count))
 	splits.fill(0)
 	for n in range(s.cell_count):
-		LiquidApplyPack.reshape_cell_sized(s, splits, n if ascending else s.cell_count - 1 - n, 0, tick, run_seed)
+		LiquidApplyPack.reshape_cell(s, splits, n if ascending else s.cell_count - 1 - n, 0, tick, run_seed)
 	return splits
 
 
@@ -1203,7 +1254,7 @@ static func _test_pack_sized_cover() -> Dictionary:
 	##            a fifth would pass the spawn amount), 17 takes 18 and
 	##            19 (90_000), and sixteen are left. Index 12 is above
 	##            the size whatever the count: 1, in a cell that merged
-	##            (the form in force counts such a cell none);
+	##            (the form before the rule counted such a cell none);
 	##   cell 5   the crowd, waters of 70_000, no two within the spawn
 	##            amount and none above it: 0.
 	## The counts by cell [0, 3, 1, 0, 0, 0, 1, 0, 0, 2, 0, 0, 1, 0, 0,
@@ -1235,11 +1286,12 @@ static func _test_pack_sized_cover() -> Dictionary:
 	## Break: count every particle above the size (cell 1 is counted 5,
 	## past the reserve of three a cell, and every sum behind it names
 	## slots the twin's splits do not have), count a merged cell none,
-	## count by the clause in force alone (cells 1, 9 and 12 read 0),
-	## leave a pass's splits out of the count its clause reads (cell 6
-	## reads 2), sum in another order than the cells', let a cell short
-	## of slots make its last splits for its first, or read the free
-	## slots behind the merge's dead (cell 12's seven dead slots are in
+	## count by the clause in force alone (cells 1 and 12 read 0, and cell
+	## 9, which holds three, 1), leave a pass's splits out of the count
+	## its clause reads (cell 6 reads 2), sum in another order than the
+	## cells', let a cell short of slots make its last splits for its
+	## first, or read the free
+	## slots behind the merge's dead (cell 12's five dead slots are in
 	## use until the compaction).
 	var counter := ErrorCounter.new()
 	OS.add_logger(counter)
@@ -1259,7 +1311,7 @@ static func _test_pack_sized_cover() -> Dictionary:
 	var summed := splits.duplicate()
 	var live_summed := parted.live
 	for cell in range(parted.cell_count):
-		LiquidApplyPack.reshape_cell_sized(parted, splits, cell, 2, tick, run_seed)
+		LiquidApplyPack.reshape_cell(parted, splits, cell, 2, tick, run_seed)
 	var waiting: Array[int] = []
 	for i: int in [3, 4, 10, 12]:
 		waiting.append(parted.particle(i, LiquidConstants.W_AMOUNT))
@@ -1268,14 +1320,14 @@ static func _test_pack_sized_cover() -> Dictionary:
 	for free: int in [0, 3, 6, 8, 11]:
 		var laid := _cover_state(free)
 		var twin := _copy(laid)
-		var expected := LiqMergeSplit.run_sized(twin, tick, run_seed)
+		var expected := LiqMergeSplit.run(twin, tick, run_seed)
 		var cells: Array[int] = []
 		for row: Array in _halves_of(twin, laid.live):
 			cells.append(row[0])
 		pools.append([laid.live, twin.live - laid.live, cells])
 		for ascending: bool in [true, false]:
 			var packed := _copy(laid)
-			var woken := LiquidApplyPack.merge_split_sized(packed, tick, run_seed, ascending)
+			var woken := LiquidApplyPack.merge_split(packed, tick, run_seed, ascending)
 			var difference := LiquidParity.compare(twin, packed)
 			if difference != "equal" or woken != expected:
 				unequal.append("%d free, %s: %s" % [free, "ascending" if ascending else "descending", difference])

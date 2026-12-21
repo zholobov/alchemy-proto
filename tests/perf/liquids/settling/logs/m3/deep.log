@@ -1,0 +1,442 @@
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+=== settling probe: set deep, 2 scenes, r24 on, size off ===
+SCENE deep:Water | stop 0 | at rest -1 | sorted from 0 | over 20 holes 0 short 82 | spread 8747051 q over 16 columns (13 reached), top row 11, top largest 157664 q | beads 0 q | unsorted 0 q in 0 columns | live 5708 dead 0 least 55 largest 562108 under 28 above 15 | moving 5593 nonzero 5606 gas 141 | hash 8476828982308358097 | fixed point -1 | books 0 | waiting 0, valuations most 569, passes closed 0, changes refused 0, stage books 0 | wakes after the first sleep 0 | 515520 ms | twin_hash 2062317975539964531 | ticks_run 60 | over_ticks 41 | pit [0, 0] | flat_from -1 | pairs_capped 0 | taken [0, 37731, 49309, 0, 0, 675069, 0, 0] | first_sleep -1 | last_wake -1 | live_falls 47 | live_fall_most [54, 1] | cell_fall_most [9, 7, 160, 9, 0] | live_moves_asleep 0 | after_mend [1499434, 61582, 24] | momentum_lost [311041641492, 650160037746, 44193341963726] | interface -2
+ROW { "after_mend": Array[int]([1499434, 61582, 24]), "books": 0, "books_bad": 0, "cell_fall_most": Array[int]([9, 7, 160, 9, 0]), "first_sleep": -1, "fixed": -1, "flags": 0, "flat_from": -1, "form": 0, "hash": 8476828982308358097, "interface": -2, "last_wake": -1, "live_fall_most": Array[int]([54, 1]), "live_falls": 47, "live_moves_asleep": 0, "m": { "above_max": 15, "beads_q": 0, "dead": 0, "fill_most": 4515507, "gas": 141, "holes": 0, "largest_q": 562108, "least_q": 55, "live": 5708, "moving": 5593, "nonzero": 5606, "over": 20, "pool_columns": 16, "short": 82, "spread_q": 8747051, "top_largest_q": 157664, "top_reached": 13, "top_row": 11, "top_speed": 655360, "under_min": 28, "unsorted_columns": 0, "unsorted_q": 0 }, "momentum_lost": Array[int]([311041641492, 650160037746, 44193341963726]), "ms": 515520, "no_receiver": 0, "over_ticks": 41, "pairs_capped": 0, "passes_closed": 0, "pit": [0, 0], "rest": -1, "scene": "deep:Water", "set": "deep", "sorted_from": 0, "stop": 0, "taken": [0, 37731, 49309, 0, 0, 675069, 0, 0], "ticks_run": 60, "twin_hash": 2062317975539964531, "valuations_most": 569, "waits": 0, "wakes": 0 }
+SCRIPT ERROR: Assertion failed: LiqViscosity: the Laplacian does not fit a signed word
+          at: _laplacian (res://src/liquids/twin/stage_viscosity.gd:168)
+          GDScript backtrace (most recent call first):
+              [0] _laplacian (res://src/liquids/twin/stage_viscosity.gd:168)
+              [1] run (res://src/liquids/twin/stage_viscosity.gd:104)
+              [2] _run_substep (res://src/liquids/twin/liquid_twin_solver.gd:435)
+              [3] run_substeps (res://src/liquids/twin/liquid_twin_solver.gd:282)
+              [4] run_substeps (res://src/cells/cell_tick.gd:287)
+              [5] _run_tick (res://tests/perf/liquids/settling/settling_probe.gd:315)
+              [6] _run (res://tests/perf/liquids/settling/settling_probe.gd:222)
+              [7] _init (res://tests/perf/liquids/settling/settling_probe.gd:172)
+SCRIPT ERROR: Assertion failed: LiqViscosity: the Laplacian does not fit a signed word
+          at: _laplacian (res://src/liquids/twin/stage_viscosity.gd:168)
+          GDScript backtrace (most recent call first):
+              [0] _laplacian (res://src/liquids/twin/stage_viscosity.gd:168)
+              [1] run (res://src/liquids/twin/stage_viscosity.gd:111)
+              [2] _run_substep (res://src/liquids/twin/liquid_twin_solver.gd:435)
+              [3] run_substeps (res://src/liquids/twin/liquid_twin_solver.gd:282)
+              [4] run_substeps (res://src/cells/cell_tick.gd:287)
+              [5] _run_tick (res://tests/perf/liquids/settling/settling_probe.gd:315)
+              [6] _run (res://tests/perf/liquids/settling/settling_probe.gd:222)
+              [7] _init (res://tests/perf/liquids/settling/settling_probe.gd:172)
+SCRIPT ERROR: Assertion failed: LiqViscosity: the Laplacian does not fit a signed word
+          at: _laplacian (res://src/liquids/twin/stage_viscosity.gd:168)
+          GDScript backtrace (most recent call first):
+              [0] _laplacian (res://src/liquids/twin/stage_viscosity.gd:168)
+              [1] run (res://src/liquids/twin/stage_viscosity.gd:111)
+              [2] _run_substep (res://src/liquids/twin/liquid_twin_solver.gd:435)
+              [3] run_substeps (res://src/liquids/twin/liquid_twin_solver.gd:282)
+              [4] run_substeps (res://src/cells/cell_tick.gd:287)
+              [5] _run_tick (res://tests/perf/liquids/settling/settling_probe.gd:315)
+              [6] _run (res://tests/perf/liquids/settling/settling_probe.gd:222)
+              [7] _init (res://tests/perf/liquids/settling/settling_probe.gd:172)
+SCRIPT ERROR: Assertion failed: LiqViscosity: the Laplacian does not fit a signed word
+          at: _laplacian (res://src/liquids/twin/stage_viscosity.gd:168)
+          GDScript backtrace (most recent call first):
+              [0] _laplacian (res://src/liquids/twin/stage_viscosity.gd:168)
+              [1] run (res://src/liquids/twin/stage_viscosity.gd:104)
+              [2] _run_substep (res://src/liquids/twin/liquid_twin_solver.gd:435)
+              [3] run_substeps (res://src/liquids/twin/liquid_twin_solver.gd:282)
+              [4] run_substeps (res://src/cells/cell_tick.gd:287)
+              [5] _run_tick (res://tests/perf/liquids/settling/settling_probe.gd:315)
+              [6] _run (res://tests/perf/liquids/settling/settling_probe.gd:222)
+              [7] _init (res://tests/perf/liquids/settling/settling_probe.gd:172)
+SCRIPT ERROR: Assertion failed: LiqViscosity: the Laplacian does not fit a signed word
+          at: _laplacian (res://src/liquids/twin/stage_viscosity.gd:168)
+          GDScript backtrace (most recent call first):
+              [0] _laplacian (res://src/liquids/twin/stage_viscosity.gd:168)
+              [1] run (res://src/liquids/twin/stage_viscosity.gd:111)
+              [2] _run_substep (res://src/liquids/twin/liquid_twin_solver.gd:435)
+              [3] run_substeps (res://src/liquids/twin/liquid_twin_solver.gd:282)
+              [4] run_substeps (res://src/cells/cell_tick.gd:287)
+              [5] _run_tick (res://tests/perf/liquids/settling/settling_probe.gd:315)
+              [6] _run (res://tests/perf/liquids/settling/settling_probe.gd:222)
+              [7] _init (res://tests/perf/liquids/settling/settling_probe.gd:172)
+SCRIPT ERROR: Assertion failed: LiqViscosity: the Laplacian does not fit a signed word
+          at: _laplacian (res://src/liquids/twin/stage_viscosity.gd:168)
+          GDScript backtrace (most recent call first):
+              [0] _laplacian (res://src/liquids/twin/stage_viscosity.gd:168)
+              [1] run (res://src/liquids/twin/stage_viscosity.gd:111)
+              [2] _run_substep (res://src/liquids/twin/liquid_twin_solver.gd:435)
+              [3] run_substeps (res://src/liquids/twin/liquid_twin_solver.gd:282)
+              [4] run_substeps (res://src/cells/cell_tick.gd:287)
+              [5] _run_tick (res://tests/perf/liquids/settling/settling_probe.gd:315)
+              [6] _run (res://tests/perf/liquids/settling/settling_probe.gd:222)
+              [7] _init (res://tests/perf/liquids/settling/settling_probe.gd:172)
+SCRIPT ERROR: Assertion failed: LiqViscosity: the Laplacian does not fit a signed word
+          at: _laplacian (res://src/liquids/twin/stage_viscosity.gd:168)
+          GDScript backtrace (most recent call first):
+              [0] _laplacian (res://src/liquids/twin/stage_viscosity.gd:168)
+              [1] run (res://src/liquids/twin/stage_viscosity.gd:104)
+              [2] _run_substep (res://src/liquids/twin/liquid_twin_solver.gd:435)
+              [3] run_substeps (res://src/liquids/twin/liquid_twin_solver.gd:282)
+              [4] run_substeps (res://src/cells/cell_tick.gd:287)
+              [5] _run_tick (res://tests/perf/liquids/settling/settling_probe.gd:315)
+              [6] _run (res://tests/perf/liquids/settling/settling_probe.gd:222)
+              [7] _init (res://tests/perf/liquids/settling/settling_probe.gd:172)
+SCRIPT ERROR: Assertion failed: LiqViscosity: the Laplacian does not fit a signed word
+          at: _laplacian (res://src/liquids/twin/stage_viscosity.gd:168)
+          GDScript backtrace (most recent call first):
+              [0] _laplacian (res://src/liquids/twin/stage_viscosity.gd:168)
+              [1] run (res://src/liquids/twin/stage_viscosity.gd:111)
+              [2] _run_substep (res://src/liquids/twin/liquid_twin_solver.gd:435)
+              [3] run_substeps (res://src/liquids/twin/liquid_twin_solver.gd:282)
+              [4] run_substeps (res://src/cells/cell_tick.gd:287)
+              [5] _run_tick (res://tests/perf/liquids/settling/settling_probe.gd:315)
+              [6] _run (res://tests/perf/liquids/settling/settling_probe.gd:222)
+              [7] _init (res://tests/perf/liquids/settling/settling_probe.gd:172)
+SCRIPT ERROR: Assertion failed: LiqViscosity: the Laplacian does not fit a signed word
+          at: _laplacian (res://src/liquids/twin/stage_viscosity.gd:168)
+          GDScript backtrace (most recent call first):
+              [0] _laplacian (res://src/liquids/twin/stage_viscosity.gd:168)
+              [1] run (res://src/liquids/twin/stage_viscosity.gd:111)
+              [2] _run_substep (res://src/liquids/twin/liquid_twin_solver.gd:435)
+              [3] run_substeps (res://src/liquids/twin/liquid_twin_solver.gd:282)
+              [4] run_substeps (res://src/cells/cell_tick.gd:287)
+              [5] _run_tick (res://tests/perf/liquids/settling/settling_probe.gd:315)
+              [6] _run (res://tests/perf/liquids/settling/settling_probe.gd:222)
+              [7] _init (res://tests/perf/liquids/settling/settling_probe.gd:172)
+SCRIPT ERROR: Assertion failed: LiqViscosity: the Laplacian does not fit a signed word
+          at: _laplacian (res://src/liquids/twin/stage_viscosity.gd:168)
+          GDScript backtrace (most recent call first):
+              [0] _laplacian (res://src/liquids/twin/stage_viscosity.gd:168)
+              [1] run (res://src/liquids/twin/stage_viscosity.gd:111)
+              [2] _run_substep (res://src/liquids/twin/liquid_twin_solver.gd:435)
+              [3] run_substeps (res://src/liquids/twin/liquid_twin_solver.gd:282)
+              [4] run_substeps (res://src/cells/cell_tick.gd:287)
+              [5] _run_tick (res://tests/perf/liquids/settling/settling_probe.gd:315)
+              [6] _run (res://tests/perf/liquids/settling/settling_probe.gd:222)
+              [7] _init (res://tests/perf/liquids/settling/settling_probe.gd:172)
+SCRIPT ERROR: Assertion failed: LiqViscosity: the Laplacian does not fit a signed word
+          at: _laplacian (res://src/liquids/twin/stage_viscosity.gd:168)
+          GDScript backtrace (most recent call first):
+              [0] _laplacian (res://src/liquids/twin/stage_viscosity.gd:168)
+              [1] run (res://src/liquids/twin/stage_viscosity.gd:111)
+              [2] _run_substep (res://src/liquids/twin/liquid_twin_solver.gd:435)
+              [3] run_substeps (res://src/liquids/twin/liquid_twin_solver.gd:282)
+              [4] run_substeps (res://src/cells/cell_tick.gd:287)
+              [5] _run_tick (res://tests/perf/liquids/settling/settling_probe.gd:315)
+              [6] _run (res://tests/perf/liquids/settling/settling_probe.gd:222)
+              [7] _init (res://tests/perf/liquids/settling/settling_probe.gd:172)
+SCRIPT ERROR: Assertion failed: LiqViscosity: the Laplacian does not fit a signed word
+          at: _laplacian (res://src/liquids/twin/stage_viscosity.gd:168)
+          GDScript backtrace (most recent call first):
+              [0] _laplacian (res://src/liquids/twin/stage_viscosity.gd:168)
+              [1] run (res://src/liquids/twin/stage_viscosity.gd:104)
+              [2] _run_substep (res://src/liquids/twin/liquid_twin_solver.gd:435)
+              [3] run_substeps (res://src/liquids/twin/liquid_twin_solver.gd:282)
+              [4] run_substeps (res://src/cells/cell_tick.gd:287)
+              [5] _run_tick (res://tests/perf/liquids/settling/settling_probe.gd:315)
+              [6] _run (res://tests/perf/liquids/settling/settling_probe.gd:222)
+              [7] _init (res://tests/perf/liquids/settling/settling_probe.gd:172)
+SCRIPT ERROR: Assertion failed: LiqViscosity: the Laplacian does not fit a signed word
+          at: _laplacian (res://src/liquids/twin/stage_viscosity.gd:168)
+          GDScript backtrace (most recent call first):
+              [0] _laplacian (res://src/liquids/twin/stage_viscosity.gd:168)
+              [1] run (res://src/liquids/twin/stage_viscosity.gd:111)
+              [2] _run_substep (res://src/liquids/twin/liquid_twin_solver.gd:435)
+              [3] run_substeps (res://src/liquids/twin/liquid_twin_solver.gd:282)
+              [4] run_substeps (res://src/cells/cell_tick.gd:287)
+              [5] _run_tick (res://tests/perf/liquids/settling/settling_probe.gd:315)
+              [6] _run (res://tests/perf/liquids/settling/settling_probe.gd:222)
+              [7] _init (res://tests/perf/liquids/settling/settling_probe.gd:172)
+SCRIPT ERROR: Assertion failed: LiqViscosity: the Laplacian does not fit a signed word
+          at: _laplacian (res://src/liquids/twin/stage_viscosity.gd:168)
+          GDScript backtrace (most recent call first):
+              [0] _laplacian (res://src/liquids/twin/stage_viscosity.gd:168)
+              [1] run (res://src/liquids/twin/stage_viscosity.gd:111)
+              [2] _run_substep (res://src/liquids/twin/liquid_twin_solver.gd:435)
+              [3] run_substeps (res://src/liquids/twin/liquid_twin_solver.gd:282)
+              [4] run_substeps (res://src/cells/cell_tick.gd:287)
+              [5] _run_tick (res://tests/perf/liquids/settling/settling_probe.gd:315)
+              [6] _run (res://tests/perf/liquids/settling/settling_probe.gd:222)
+              [7] _init (res://tests/perf/liquids/settling/settling_probe.gd:172)
+SCRIPT ERROR: Assertion failed: LiqViscosity: the Laplacian does not fit a signed word
+          at: _laplacian (res://src/liquids/twin/stage_viscosity.gd:168)
+          GDScript backtrace (most recent call first):
+              [0] _laplacian (res://src/liquids/twin/stage_viscosity.gd:168)
+              [1] run (res://src/liquids/twin/stage_viscosity.gd:104)
+              [2] _run_substep (res://src/liquids/twin/liquid_twin_solver.gd:435)
+              [3] run_substeps (res://src/liquids/twin/liquid_twin_solver.gd:282)
+              [4] run_substeps (res://src/cells/cell_tick.gd:287)
+              [5] _run_tick (res://tests/perf/liquids/settling/settling_probe.gd:315)
+              [6] _run (res://tests/perf/liquids/settling/settling_probe.gd:222)
+              [7] _init (res://tests/perf/liquids/settling/settling_probe.gd:172)
+SCRIPT ERROR: Assertion failed: LiqViscosity: the Laplacian does not fit a signed word
+          at: _laplacian (res://src/liquids/twin/stage_viscosity.gd:168)
+          GDScript backtrace (most recent call first):
+              [0] _laplacian (res://src/liquids/twin/stage_viscosity.gd:168)
+              [1] run (res://src/liquids/twin/stage_viscosity.gd:104)
+              [2] _run_substep (res://src/liquids/twin/liquid_twin_solver.gd:435)
+              [3] run_substeps (res://src/liquids/twin/liquid_twin_solver.gd:282)
+              [4] run_substeps (res://src/cells/cell_tick.gd:287)
+              [5] _run_tick (res://tests/perf/liquids/settling/settling_probe.gd:315)
+              [6] _run (res://tests/perf/liquids/settling/settling_probe.gd:222)
+              [7] _init (res://tests/perf/liquids/settling/settling_probe.gd:172)
+SCRIPT ERROR: Assertion failed: LiqViscosity: the Laplacian does not fit a signed word
+          at: _laplacian (res://src/liquids/twin/stage_viscosity.gd:168)
+          GDScript backtrace (most recent call first):
+              [0] _laplacian (res://src/liquids/twin/stage_viscosity.gd:168)
+              [1] run (res://src/liquids/twin/stage_viscosity.gd:111)
+              [2] _run_substep (res://src/liquids/twin/liquid_twin_solver.gd:435)
+              [3] run_substeps (res://src/liquids/twin/liquid_twin_solver.gd:282)
+              [4] run_substeps (res://src/cells/cell_tick.gd:287)
+              [5] _run_tick (res://tests/perf/liquids/settling/settling_probe.gd:315)
+              [6] _run (res://tests/perf/liquids/settling/settling_probe.gd:222)
+              [7] _init (res://tests/perf/liquids/settling/settling_probe.gd:172)
+SCRIPT ERROR: Assertion failed: LiqViscosity: the Laplacian does not fit a signed word
+          at: _laplacian (res://src/liquids/twin/stage_viscosity.gd:168)
+          GDScript backtrace (most recent call first):
+              [0] _laplacian (res://src/liquids/twin/stage_viscosity.gd:168)
+              [1] run (res://src/liquids/twin/stage_viscosity.gd:111)
+              [2] _run_substep (res://src/liquids/twin/liquid_twin_solver.gd:435)
+              [3] run_substeps (res://src/liquids/twin/liquid_twin_solver.gd:282)
+              [4] run_substeps (res://src/cells/cell_tick.gd:287)
+              [5] _run_tick (res://tests/perf/liquids/settling/settling_probe.gd:315)
+              [6] _run (res://tests/perf/liquids/settling/settling_probe.gd:222)
+              [7] _init (res://tests/perf/liquids/settling/settling_probe.gd:172)
+SCRIPT ERROR: Assertion failed: LiqViscosity: the Laplacian does not fit a signed word
+          at: _laplacian (res://src/liquids/twin/stage_viscosity.gd:168)
+          GDScript backtrace (most recent call first):
+              [0] _laplacian (res://src/liquids/twin/stage_viscosity.gd:168)
+              [1] run (res://src/liquids/twin/stage_viscosity.gd:104)
+              [2] _run_substep (res://src/liquids/twin/liquid_twin_solver.gd:435)
+              [3] run_substeps (res://src/liquids/twin/liquid_twin_solver.gd:282)
+              [4] run_substeps (res://src/cells/cell_tick.gd:287)
+              [5] _run_tick (res://tests/perf/liquids/settling/settling_probe.gd:315)
+              [6] _run (res://tests/perf/liquids/settling/settling_probe.gd:222)
+              [7] _init (res://tests/perf/liquids/settling/settling_probe.gd:172)
+SCRIPT ERROR: Assertion failed: LiqViscosity: the Laplacian does not fit a signed word
+          at: _laplacian (res://src/liquids/twin/stage_viscosity.gd:168)
+          GDScript backtrace (most recent call first):
+              [0] _laplacian (res://src/liquids/twin/stage_viscosity.gd:168)
+              [1] run (res://src/liquids/twin/stage_viscosity.gd:104)
+              [2] _run_substep (res://src/liquids/twin/liquid_twin_solver.gd:435)
+              [3] run_substeps (res://src/liquids/twin/liquid_twin_solver.gd:282)
+              [4] run_substeps (res://src/cells/cell_tick.gd:287)
+              [5] _run_tick (res://tests/perf/liquids/settling/settling_probe.gd:315)
+              [6] _run (res://tests/perf/liquids/settling/settling_probe.gd:222)
+              [7] _init (res://tests/perf/liquids/settling/settling_probe.gd:172)
+SCRIPT ERROR: Assertion failed: LiqViscosity: the Laplacian does not fit a signed word
+          at: _laplacian (res://src/liquids/twin/stage_viscosity.gd:168)
+          GDScript backtrace (most recent call first):
+              [0] _laplacian (res://src/liquids/twin/stage_viscosity.gd:168)
+              [1] run (res://src/liquids/twin/stage_viscosity.gd:111)
+              [2] _run_substep (res://src/liquids/twin/liquid_twin_solver.gd:435)
+              [3] run_substeps (res://src/liquids/twin/liquid_twin_solver.gd:282)
+              [4] run_substeps (res://src/cells/cell_tick.gd:287)
+              [5] _run_tick (res://tests/perf/liquids/settling/settling_probe.gd:315)
+              [6] _run (res://tests/perf/liquids/settling/settling_probe.gd:222)
+              [7] _init (res://tests/perf/liquids/settling/settling_probe.gd:172)
+SCRIPT ERROR: Assertion failed: LiqViscosity: the Laplacian does not fit a signed word
+          at: _laplacian (res://src/liquids/twin/stage_viscosity.gd:168)
+          GDScript backtrace (most recent call first):
+              [0] _laplacian (res://src/liquids/twin/stage_viscosity.gd:168)
+              [1] run (res://src/liquids/twin/stage_viscosity.gd:111)
+              [2] _run_substep (res://src/liquids/twin/liquid_twin_solver.gd:435)
+              [3] run_substeps (res://src/liquids/twin/liquid_twin_solver.gd:282)
+              [4] run_substeps (res://src/cells/cell_tick.gd:287)
+              [5] _run_tick (res://tests/perf/liquids/settling/settling_probe.gd:315)
+              [6] _run (res://tests/perf/liquids/settling/settling_probe.gd:222)
+              [7] _init (res://tests/perf/liquids/settling/settling_probe.gd:172)
+SCRIPT ERROR: Assertion failed: LiqViscosity: the Laplacian does not fit a signed word
+          at: _laplacian (res://src/liquids/twin/stage_viscosity.gd:168)
+          GDScript backtrace (most recent call first):
+              [0] _laplacian (res://src/liquids/twin/stage_viscosity.gd:168)
+              [1] run (res://src/liquids/twin/stage_viscosity.gd:104)
+              [2] _run_substep (res://src/liquids/twin/liquid_twin_solver.gd:435)
+              [3] run_substeps (res://src/liquids/twin/liquid_twin_solver.gd:282)
+              [4] run_substeps (res://src/cells/cell_tick.gd:287)
+              [5] _run_tick (res://tests/perf/liquids/settling/settling_probe.gd:315)
+              [6] _run (res://tests/perf/liquids/settling/settling_probe.gd:222)
+              [7] _init (res://tests/perf/liquids/settling/settling_probe.gd:172)
+SCRIPT ERROR: Assertion failed: LiqViscosity: the Laplacian does not fit a signed word
+          at: _laplacian (res://src/liquids/twin/stage_viscosity.gd:168)
+          GDScript backtrace (most recent call first):
+              [0] _laplacian (res://src/liquids/twin/stage_viscosity.gd:168)
+              [1] run (res://src/liquids/twin/stage_viscosity.gd:104)
+              [2] _run_substep (res://src/liquids/twin/liquid_twin_solver.gd:435)
+              [3] run_substeps (res://src/liquids/twin/liquid_twin_solver.gd:282)
+              [4] run_substeps (res://src/cells/cell_tick.gd:287)
+              [5] _run_tick (res://tests/perf/liquids/settling/settling_probe.gd:315)
+              [6] _run (res://tests/perf/liquids/settling/settling_probe.gd:222)
+              [7] _init (res://tests/perf/liquids/settling/settling_probe.gd:172)
+SCRIPT ERROR: Assertion failed: LiqViscosity: the Laplacian does not fit a signed word
+          at: _laplacian (res://src/liquids/twin/stage_viscosity.gd:168)
+          GDScript backtrace (most recent call first):
+              [0] _laplacian (res://src/liquids/twin/stage_viscosity.gd:168)
+              [1] run (res://src/liquids/twin/stage_viscosity.gd:111)
+              [2] _run_substep (res://src/liquids/twin/liquid_twin_solver.gd:435)
+              [3] run_substeps (res://src/liquids/twin/liquid_twin_solver.gd:282)
+              [4] run_substeps (res://src/cells/cell_tick.gd:287)
+              [5] _run_tick (res://tests/perf/liquids/settling/settling_probe.gd:315)
+              [6] _run (res://tests/perf/liquids/settling/settling_probe.gd:222)
+              [7] _init (res://tests/perf/liquids/settling/settling_probe.gd:172)
+SCRIPT ERROR: Assertion failed: LiqViscosity: the Laplacian does not fit a signed word
+          at: _laplacian (res://src/liquids/twin/stage_viscosity.gd:168)
+          GDScript backtrace (most recent call first):
+              [0] _laplacian (res://src/liquids/twin/stage_viscosity.gd:168)
+              [1] run (res://src/liquids/twin/stage_viscosity.gd:111)
+              [2] _run_substep (res://src/liquids/twin/liquid_twin_solver.gd:435)
+              [3] run_substeps (res://src/liquids/twin/liquid_twin_solver.gd:282)
+              [4] run_substeps (res://src/cells/cell_tick.gd:287)
+              [5] _run_tick (res://tests/perf/liquids/settling/settling_probe.gd:315)
+              [6] _run (res://tests/perf/liquids/settling/settling_probe.gd:222)
+              [7] _init (res://tests/perf/liquids/settling/settling_probe.gd:172)
+SCRIPT ERROR: Assertion failed: LiqViscosity: the Laplacian does not fit a signed word
+          at: _laplacian (res://src/liquids/twin/stage_viscosity.gd:168)
+          GDScript backtrace (most recent call first):
+              [0] _laplacian (res://src/liquids/twin/stage_viscosity.gd:168)
+              [1] run (res://src/liquids/twin/stage_viscosity.gd:104)
+              [2] _run_substep (res://src/liquids/twin/liquid_twin_solver.gd:435)
+              [3] run_substeps (res://src/liquids/twin/liquid_twin_solver.gd:282)
+              [4] run_substeps (res://src/cells/cell_tick.gd:287)
+              [5] _run_tick (res://tests/perf/liquids/settling/settling_probe.gd:315)
+              [6] _run (res://tests/perf/liquids/settling/settling_probe.gd:222)
+              [7] _init (res://tests/perf/liquids/settling/settling_probe.gd:172)
+SCRIPT ERROR: Assertion failed: LiqViscosity: the Laplacian does not fit a signed word
+          at: _laplacian (res://src/liquids/twin/stage_viscosity.gd:168)
+          GDScript backtrace (most recent call first):
+              [0] _laplacian (res://src/liquids/twin/stage_viscosity.gd:168)
+              [1] run (res://src/liquids/twin/stage_viscosity.gd:104)
+              [2] _run_substep (res://src/liquids/twin/liquid_twin_solver.gd:435)
+              [3] run_substeps (res://src/liquids/twin/liquid_twin_solver.gd:282)
+              [4] run_substeps (res://src/cells/cell_tick.gd:287)
+              [5] _run_tick (res://tests/perf/liquids/settling/settling_probe.gd:315)
+              [6] _run (res://tests/perf/liquids/settling/settling_probe.gd:222)
+              [7] _init (res://tests/perf/liquids/settling/settling_probe.gd:172)
+SCRIPT ERROR: Assertion failed: LiqViscosity: the Laplacian does not fit a signed word
+          at: _laplacian (res://src/liquids/twin/stage_viscosity.gd:168)
+          GDScript backtrace (most recent call first):
+              [0] _laplacian (res://src/liquids/twin/stage_viscosity.gd:168)
+              [1] run (res://src/liquids/twin/stage_viscosity.gd:111)
+              [2] _run_substep (res://src/liquids/twin/liquid_twin_solver.gd:435)
+              [3] run_substeps (res://src/liquids/twin/liquid_twin_solver.gd:282)
+              [4] run_substeps (res://src/cells/cell_tick.gd:287)
+              [5] _run_tick (res://tests/perf/liquids/settling/settling_probe.gd:315)
+              [6] _run (res://tests/perf/liquids/settling/settling_probe.gd:222)
+              [7] _init (res://tests/perf/liquids/settling/settling_probe.gd:172)
+SCRIPT ERROR: Assertion failed: LiqViscosity: the Laplacian does not fit a signed word
+          at: _laplacian (res://src/liquids/twin/stage_viscosity.gd:168)
+          GDScript backtrace (most recent call first):
+              [0] _laplacian (res://src/liquids/twin/stage_viscosity.gd:168)
+              [1] run (res://src/liquids/twin/stage_viscosity.gd:111)
+              [2] _run_substep (res://src/liquids/twin/liquid_twin_solver.gd:435)
+              [3] run_substeps (res://src/liquids/twin/liquid_twin_solver.gd:282)
+              [4] run_substeps (res://src/cells/cell_tick.gd:287)
+              [5] _run_tick (res://tests/perf/liquids/settling/settling_probe.gd:315)
+              [6] _run (res://tests/perf/liquids/settling/settling_probe.gd:222)
+              [7] _init (res://tests/perf/liquids/settling/settling_probe.gd:172)
+SCRIPT ERROR: Assertion failed: LiqViscosity: the Laplacian does not fit a signed word
+          at: _laplacian (res://src/liquids/twin/stage_viscosity.gd:168)
+          GDScript backtrace (most recent call first):
+              [0] _laplacian (res://src/liquids/twin/stage_viscosity.gd:168)
+              [1] run (res://src/liquids/twin/stage_viscosity.gd:104)
+              [2] _run_substep (res://src/liquids/twin/liquid_twin_solver.gd:435)
+              [3] run_substeps (res://src/liquids/twin/liquid_twin_solver.gd:282)
+              [4] run_substeps (res://src/cells/cell_tick.gd:287)
+              [5] _run_tick (res://tests/perf/liquids/settling/settling_probe.gd:315)
+              [6] _run (res://tests/perf/liquids/settling/settling_probe.gd:222)
+              [7] _init (res://tests/perf/liquids/settling/settling_probe.gd:172)
+SCRIPT ERROR: Assertion failed: LiqViscosity: the Laplacian does not fit a signed word
+          at: _laplacian (res://src/liquids/twin/stage_viscosity.gd:168)
+          GDScript backtrace (most recent call first):
+              [0] _laplacian (res://src/liquids/twin/stage_viscosity.gd:168)
+              [1] run (res://src/liquids/twin/stage_viscosity.gd:104)
+              [2] _run_substep (res://src/liquids/twin/liquid_twin_solver.gd:435)
+              [3] run_substeps (res://src/liquids/twin/liquid_twin_solver.gd:282)
+              [4] run_substeps (res://src/cells/cell_tick.gd:287)
+              [5] _run_tick (res://tests/perf/liquids/settling/settling_probe.gd:315)
+              [6] _run (res://tests/perf/liquids/settling/settling_probe.gd:222)
+              [7] _init (res://tests/perf/liquids/settling/settling_probe.gd:172)
+SCRIPT ERROR: Assertion failed: LiqViscosity: the Laplacian does not fit a signed word
+          at: _laplacian (res://src/liquids/twin/stage_viscosity.gd:168)
+          GDScript backtrace (most recent call first):
+              [0] _laplacian (res://src/liquids/twin/stage_viscosity.gd:168)
+              [1] run (res://src/liquids/twin/stage_viscosity.gd:111)
+              [2] _run_substep (res://src/liquids/twin/liquid_twin_solver.gd:435)
+              [3] run_substeps (res://src/liquids/twin/liquid_twin_solver.gd:282)
+              [4] run_substeps (res://src/cells/cell_tick.gd:287)
+              [5] _run_tick (res://tests/perf/liquids/settling/settling_probe.gd:315)
+              [6] _run (res://tests/perf/liquids/settling/settling_probe.gd:222)
+              [7] _init (res://tests/perf/liquids/settling/settling_probe.gd:172)
+SCRIPT ERROR: Assertion failed: LiqViscosity: the Laplacian does not fit a signed word
+          at: _laplacian (res://src/liquids/twin/stage_viscosity.gd:168)
+          GDScript backtrace (most recent call first):
+              [0] _laplacian (res://src/liquids/twin/stage_viscosity.gd:168)
+              [1] run (res://src/liquids/twin/stage_viscosity.gd:111)
+              [2] _run_substep (res://src/liquids/twin/liquid_twin_solver.gd:435)
+              [3] run_substeps (res://src/liquids/twin/liquid_twin_solver.gd:282)
+              [4] run_substeps (res://src/cells/cell_tick.gd:287)
+              [5] _run_tick (res://tests/perf/liquids/settling/settling_probe.gd:315)
+              [6] _run (res://tests/perf/liquids/settling/settling_probe.gd:222)
+              [7] _init (res://tests/perf/liquids/settling/settling_probe.gd:172)
+SCRIPT ERROR: Assertion failed: LiqViscosity: the Laplacian does not fit a signed word
+          at: _laplacian (res://src/liquids/twin/stage_viscosity.gd:168)
+          GDScript backtrace (most recent call first):
+              [0] _laplacian (res://src/liquids/twin/stage_viscosity.gd:168)
+              [1] run (res://src/liquids/twin/stage_viscosity.gd:104)
+              [2] _run_substep (res://src/liquids/twin/liquid_twin_solver.gd:435)
+              [3] run_substeps (res://src/liquids/twin/liquid_twin_solver.gd:282)
+              [4] run_substeps (res://src/cells/cell_tick.gd:287)
+              [5] _run_tick (res://tests/perf/liquids/settling/settling_probe.gd:315)
+              [6] _run (res://tests/perf/liquids/settling/settling_probe.gd:222)
+              [7] _init (res://tests/perf/liquids/settling/settling_probe.gd:172)
+SCRIPT ERROR: Assertion failed: LiqViscosity: the Laplacian does not fit a signed word
+          at: _laplacian (res://src/liquids/twin/stage_viscosity.gd:168)
+          GDScript backtrace (most recent call first):
+              [0] _laplacian (res://src/liquids/twin/stage_viscosity.gd:168)
+              [1] run (res://src/liquids/twin/stage_viscosity.gd:104)
+              [2] _run_substep (res://src/liquids/twin/liquid_twin_solver.gd:435)
+              [3] run_substeps (res://src/liquids/twin/liquid_twin_solver.gd:282)
+              [4] run_substeps (res://src/cells/cell_tick.gd:287)
+              [5] _run_tick (res://tests/perf/liquids/settling/settling_probe.gd:315)
+              [6] _run (res://tests/perf/liquids/settling/settling_probe.gd:222)
+              [7] _init (res://tests/perf/liquids/settling/settling_probe.gd:172)
+SCRIPT ERROR: Assertion failed: LiqViscosity: the Laplacian does not fit a signed word
+          at: _laplacian (res://src/liquids/twin/stage_viscosity.gd:168)
+          GDScript backtrace (most recent call first):
+              [0] _laplacian (res://src/liquids/twin/stage_viscosity.gd:168)
+              [1] run (res://src/liquids/twin/stage_viscosity.gd:111)
+              [2] _run_substep (res://src/liquids/twin/liquid_twin_solver.gd:435)
+              [3] run_substeps (res://src/liquids/twin/liquid_twin_solver.gd:282)
+              [4] run_substeps (res://src/cells/cell_tick.gd:287)
+              [5] _run_tick (res://tests/perf/liquids/settling/settling_probe.gd:315)
+              [6] _run (res://tests/perf/liquids/settling/settling_probe.gd:222)
+              [7] _init (res://tests/perf/liquids/settling/settling_probe.gd:172)
+SCRIPT ERROR: Assertion failed: LiqViscosity: the Laplacian does not fit a signed word
+          at: _laplacian (res://src/liquids/twin/stage_viscosity.gd:168)
+          GDScript backtrace (most recent call first):
+              [0] _laplacian (res://src/liquids/twin/stage_viscosity.gd:168)
+              [1] run (res://src/liquids/twin/stage_viscosity.gd:111)
+              [2] _run_substep (res://src/liquids/twin/liquid_twin_solver.gd:435)
+              [3] run_substeps (res://src/liquids/twin/liquid_twin_solver.gd:282)
+              [4] run_substeps (res://src/cells/cell_tick.gd:287)
+              [5] _run_tick (res://tests/perf/liquids/settling/settling_probe.gd:315)
+              [6] _run (res://tests/perf/liquids/settling/settling_probe.gd:222)
+              [7] _init (res://tests/perf/liquids/settling/settling_probe.gd:172)
+SCENE deep:Mercury | stop 0 | at rest -1 | sorted from 0 | over 8 holes 5 short 218 | spread 7196677 q over 16 columns (8 reached), top row 11, top largest 127041 q | beads 0 q | unsorted 0 q in 0 columns | live 6068 dead 0 least 42 largest 631143 under 82 above 42 | moving 5978 nonzero 5984 gas 103 | hash -7667610444978016716 | fixed point -1 | books 0 | waiting 0, valuations most 1705, passes closed 25, changes refused 0, stage books 0 | wakes after the first sleep 0 | 479943 ms | twin_hash -5631982772400923685 | ticks_run 60 | over_ticks 59 | pit [0, 0] | flat_from -1 | pairs_capped 1 | taken [0, 55733, 67856, 0, 0, 317516, 0, 0] | first_sleep -1 | last_wake -1 | live_falls 31 | live_fall_most [54, 1] | cell_fall_most [10, 24, 176, 10, 0] | live_moves_asleep 0 | after_mend [3528570, 84192, 35] | momentum_lost [356247270049, 1457761275654, 46370535204194] | interface -2
+ROW { "after_mend": Array[int]([3528570, 84192, 35]), "books": 0, "books_bad": 0, "cell_fall_most": Array[int]([10, 24, 176, 10, 0]), "first_sleep": -1, "fixed": -1, "flags": 0, "flat_from": -1, "form": 0, "hash": -7667610444978016716, "interface": -2, "last_wake": -1, "live_fall_most": Array[int]([54, 1]), "live_falls": 31, "live_moves_asleep": 0, "m": { "above_max": 42, "beads_q": 0, "dead": 0, "fill_most": 3051009, "gas": 103, "holes": 5, "largest_q": 631143, "least_q": 42, "live": 6068, "moving": 5978, "nonzero": 5984, "over": 8, "pool_columns": 16, "short": 218, "spread_q": 7196677, "top_largest_q": 127041, "top_reached": 8, "top_row": 11, "top_speed": 655360, "under_min": 82, "unsorted_columns": 0, "unsorted_q": 0 }, "momentum_lost": Array[int]([356247270049, 1457761275654, 46370535204194]), "ms": 479943, "no_receiver": 0, "over_ticks": 59, "pairs_capped": 1, "passes_closed": 25, "pit": [0, 0], "rest": -1, "scene": "deep:Mercury", "set": "deep", "sorted_from": 0, "stop": 0, "taken": [0, 55733, 67856, 0, 0, 317516, 0, 0], "ticks_run": 60, "twin_hash": -5631982772400923685, "valuations_most": 1705, "waits": 0, "wakes": 0 }
+TABLE deep
+| scene | stop | at rest | +ticks | sorted from | over | holes | short | spread q | n | beads q | unsorted q (columns) | live | nonzero | fixed | books | wakes | s |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| deep:Water | 0 | -1 | - | 0 | 20 | 0 | 82 | 8747051 | 16 | 0 | 0 (0) | 5708 | 5606 | -1 | 0 | 0 | 515 |
+| deep:Mercury | 0 | -1 | - | 0 | 8 | 5 | 218 | 7196677 | 16 | 0 | 0 (0) | 6068 | 5984 | -1 | 0 | 0 | 479 |
+TALLY TABLE deep
+| scene | waiting | valuations most | pairs capped | passes closed | changes refused | taken by kind | watch: pair-phases, loud, paced, unpaced | first sleep | wakes | last wake | boundaries the live count fell | largest fall (tick) | a cell's largest fall: tick, cell, from, to | after it: fill most, top speed, over | live moved asleep | interface |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| deep:Water | 0 | 569 | 0 | 0 | 0 | MOVE_AB 37731, MOVE_BA 49309, SHARE 675069 | - | -1 | 0 | -1 | 47 | 54 (1) | 7, 160, 9, 0 | [1499434, 61582, 24] | 0 | -2 |
+| deep:Mercury | 0 | 1705 | 1 | 25 | 0 | MOVE_AB 55733, MOVE_BA 67856, SHARE 317516 | - | -1 | 0 | -1 | 31 | 54 (1) | 24, 176, 10, 0 | [3528570, 84192, 35] | 0 | -2 |
+GATE H1 deep: PASS (scenes with a failed identity or books moved: none)
+GATE H2 deep: FAIL (passes closed by N5 in: deep:Mercury; the asserts of 7.3 are read by --gates from the set's log)
+GATE H3 deep: PASS (0 at rest, fixed point broken in: none)
+GATE H4 deep: PASS (0 at rest, over in: none)
+GATE H5 deep: PASS (0 at rest, a hole or a short cell in: none)
+=== set deep: 2 scenes in 995 s ===
+Loaded 19 substances

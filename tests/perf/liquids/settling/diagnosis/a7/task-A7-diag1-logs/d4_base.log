@@ -1,0 +1,47 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+WARNING: The local variable "ran" is declared but never used in the block. If this is intended, prefix it with an underscore: "_ran".
+     at: GDScript::reload (res://diag/d4.gd:49)
+world 16x12; open cells by row:
+   0 ~~~~~~~~~~~~~~~~
+   1 ~..............~
+   2 ##............##
+   3 ##............##
+   4 ##............##
+   5 ##............##
+   6 ##............##
+   7 ###...........##
+   8 ###...........##
+   9 #####.......####
+  10 ########.#######
+  11 ################
+tick 0: well gas 0, substeps run since the last tick 0 (total 0, skipped 0), denied 1, live 66, gas particles 2
+    { "i": 64, "cell": [8, 10], "type": 0, "fill_all": 0, "fill_liquid": 0, "dominant": 0, "sub": 1, "amount": 524288, "vel": [0, 0], "pos_in_cell": [25210, 19735], "carry": [0, 0], "credit": 0, "p": 0, "p_above": 0, "type_above": 0, "fill_above": 0 }
+    { "i": 65, "cell": [8, 10], "type": 0, "fill_all": 0, "fill_liquid": 0, "dominant": 0, "sub": 1, "amount": 524288, "vel": [0, 0], "pos_in_cell": [25210, 27927], "carry": [0, 0], "credit": 0, "p": 0, "p_above": 0, "type_above": 0, "fill_above": 0 }
+tick 1: well gas 1045541, substeps run since the last tick 12 (total 12, skipped 0), denied 27, live 66, gas particles 0
+tick 2: well gas 517019, substeps run since the last tick 12 (total 24, skipped 0), denied 25, live 68, gas particles 0
+tick 3: well gas 52427, substeps run since the last tick 12 (total 36, skipped 0), denied 25, live 68, gas particles 0
+tick 4: well gas 52427, substeps run since the last tick 12 (total 48, skipped 0), denied 25, live 69, gas particles 0
+tick 5: well gas 52427, substeps run since the last tick 12 (total 60, skipped 0), denied 25, live 69, gas particles 0
+tick 6: well gas 52427, substeps run since the last tick 12 (total 72, skipped 0), denied 25, live 68, gas particles 0
+tick 7: well gas 52427, substeps run since the last tick 12 (total 84, skipped 0), denied 25, live 66, gas particles 0
+tick 8: well gas 52427, substeps run since the last tick 12 (total 96, skipped 0), denied 17, live 66, gas particles 0
+tick 9: well gas 52427, substeps run since the last tick 12 (total 108, skipped 0), denied 17, live 66, gas particles 0
+tick 10: well gas 52427, substeps run since the last tick 12 (total 120, skipped 0), denied 25, live 66, gas particles 0
+tick 11: well gas 52427, substeps run since the last tick 12 (total 132, skipped 0), denied 17, live 66, gas particles 0
+tick 12: well gas 52427, substeps run since the last tick 2 (total 134, skipped 10), denied 1, live 66, gas particles 0
+tick 13: well gas 52427, substeps run since the last tick 0 (total 134, skipped 22), denied 0, live 66, gas particles 0
+tick 14: well gas 52427, substeps run since the last tick 0 (total 134, skipped 34), denied 0, live 66, gas particles 0
+tick 15: well gas 52427, substeps run since the last tick 0 (total 134, skipped 46), denied 0, live 66, gas particles 0
+tick 16: well gas 52427, substeps run since the last tick 0 (total 134, skipped 58), denied 0, live 66, gas particles 0
+tick 17: well gas 52427, substeps run since the last tick 0 (total 134, skipped 70), denied 0, live 66, gas particles 0
+tick 18: well gas 52427, substeps run since the last tick 0 (total 134, skipped 82), denied 0, live 66, gas particles 0
+tick 19: well gas 52427, substeps run since the last tick 0 (total 134, skipped 94), denied 0, live 66, gas particles 0
+tick 20: well gas 52427, substeps run since the last tick 0 (total 134, skipped 106), denied 0, live 66, gas particles 0
+tick 21: well gas 52427, substeps run since the last tick 0 (total 134, skipped 118), denied 0, live 66, gas particles 0
+tick 22: well gas 52427, substeps run since the last tick 0 (total 134, skipped 130), denied 0, live 66, gas particles 0
+tick 23: well gas 52427, substeps run since the last tick 0 (total 134, skipped 142), denied 0, live 66, gas particles 0
+TRACED substep 0 (skip off): verdict 0, jacobi flips 0, stores on gas particles: [], other stores 0
+TRACED substep 1 (skip off): verdict 0, jacobi flips 0, stores on gas particles: [], other stores 0
+Loaded 19 substances
+godot_safe: no script error (Godot's exit status 0).

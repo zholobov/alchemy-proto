@@ -50,6 +50,7 @@ static func run_tests() -> Array:
 		_test_changed_flag_fixed_point(),
 		_test_driver_skip_exact(),
 		_test_driver_wakes_on_mask(),
+		_test_driver_runs_settle_after_advect(),
 		_test_spigot_schedule_one_cell_per_tick(),
 		_test_spigot_spread_perpendicular(),
 		_test_spigot_off_spawns_nothing(),
@@ -386,9 +387,12 @@ static func _test_changed_flag_fixed_point() -> Dictionary:
 	## the substance table and the spigot state, so the flag is set exactly
 	## where those change between substeps, by LiquidState.set_particle
 	## when the new word differs from the stored one and by the Jacobi's
-	## store of p when the kept value differs from the current; the scratch
-	## arrays (faces, accumulators, fills, types, div, p_next) are
-	## recomputed every substep and never set it. (a) On a 4x4 state with
+	## stores of p, judged over the whole solve (LiqJacobi's header: a
+	## solve sets it when it ends on a field other than the one it began
+	## with; each solve below is of one sweep, whose store is compared
+	## with the value it read); the scratch arrays (faces, accumulators,
+	## fills, types, div, p_next) are recomputed every substep and never
+	## set it. (a) On a 4x4 state with
 	## one particle: set_particle of the stored value (vel_x 0 over 0)
 	## leaves changed[flag] 0; of 5 sets it; a store into u, into fill_all
 	## and into p_next by hand sets nothing. (b) The Jacobi: a typed 4x4
@@ -572,6 +576,157 @@ static func _test_driver_wakes_on_mask() -> Dictionary:
 	var msg := "expected [run, skipped after the first substep; after the second; after the same mask and a third; after the changed mask and a fourth, then obstacle[5]; after a fifth] = %s; got %s" % [
 		str(expected), str(got)]
 	return H.result("driver_wakes_on_mask", ok, msg)
+
+
+static func _settle_scene(s: LiquidState) -> void:
+	## The scene of driver_runs_settle_after_advect on a 9x6 state (cells
+	## y * 9 + x) whose mask is the ring and the columns 2 and 5 in rows 1
+	## to 4, three rooms that share no pair:
+	##   - column 1: a water eighth (index 0) at (1.5 cells, 196_108), 500
+	##     quanta above the floor of cell (1, 2), falling at vel_y 10_000,
+	##     over the empty cell (1, 3) and seven water eighths in (1, 4) =
+	##     37;
+	##   - columns 3 and 4: nine water eighths in (3, 4) = 39, an eighth
+	##     over a cell, beside five in (4, 4) = 40, on the floor;
+	##   - columns 6 and 7, row 1 under the ring: two steam particles of
+	##     three quarters of a cell, 786_432 each, in (6, 1) = 15, half a
+	##     cell over, beside the empty (7, 1) = 16.
+	for y in range(1, 5):
+		s.obstacle[y * 9 + 2] = 1
+		s.obstacle[y * 9 + 5] = 1
+	L.add(s, POS_ONE + HALF, 3 * POS_ONE - 500, 0, 10_000, H.WATER, LIQUID, SPAWN, 0)
+	var seven: Array[int] = []
+	var nine: Array[int] = []
+	var five: Array[int] = []
+	for k in range(9):
+		nine.append(SPAWN)
+		if k < 7:
+			seven.append(SPAWN)
+		if k < 5:
+			five.append(SPAWN)
+	L.lay(s, 37, H.WATER, LIQUID, seven)
+	L.lay(s, 39, H.WATER, LIQUID, nine)
+	L.lay(s, 40, H.WATER, LIQUID, five)
+	L.lay(s, 15, H.STEAM, GAS, [786_432, 786_432])
+
+
+static func _substep_by_hand(s: LiquidState, settle_at: int) -> void:
+	## One substep's stages in the driver's order with the spigot off
+	## (LiquidTwinSolver._run_substep), written out, with the settle
+	## stage where settle_at says: 0 nowhere, 1 before stage 14, 2
+	## between stage 14 and stage 15 (the design's place, S1), 3 after
+	## stage 15. The flag is not flipped: the verdict is changed[flag].
+	LiqClear.run(s)
+	LiqCellLists.run(s)
+	LiqP2g.run(s)
+	LiqNormalise.run(s)
+	LiqMass.run(s)
+	LiqDensity.run(s)
+	LiqWallZero.run(s)
+	LiqSaveVel.run(s)
+	LiqGravity.run(s)
+	LiqDivergence.run(s)
+	LiqJacobi.run(s, LiquidConstants.JACOBI_ITERATIONS)
+	LiqGradient.run(s)
+	LiqExtrapolate.run(s)
+	LiqViscosity.run(s)
+	LiqWallZero.run(s)
+	LiqG2p.run(s)
+	LiqBuoyancy.run(s)
+	if settle_at == 1:
+		LiqSettle.run(s)
+	LiqAdvect.run(s)
+	if settle_at == 2:
+		LiqSettle.run(s)
+	LiqSurface.run(s)
+	if settle_at == 3:
+		LiqSettle.run(s)
+
+
+static func _after(s: LiquidState, verdict: int) -> Array:
+	## What a substep left of the state: the particle buffer's live
+	## words, p, the escaped amounts and the verdict.
+	return [s.particles.slice(0, s.live * LiquidConstants.PARTICLE_WORDS), s.p.duplicate(), s.escaped_amount.duplicate(), verdict]
+
+
+static func _test_driver_runs_settle_after_advect() -> Dictionary:
+	## Where the settle stage runs (settling design 2026-11-23, 6.1's S1):
+	## stage 14b, after stage 14 (advection) and before stage 15 (the
+	## free-surface conversion), in every substep that runs. One
+	## run_substeps(0, 1) of a twin over the scene of _settle_scene
+	## leaves the particle words, p, the escaped amounts and the verdict
+	## that the stages sequenced by hand leave with LiqSettle.run between
+	## LiqAdvect and LiqSurface (_substep_by_hand at 2), and not what they
+	## leave with the stage nowhere, before stage 14 or after stage 15.
+	## What the place decides, by hand:
+	##   - After advection. The falling eighth is in the AIR cell (1, 2)
+	##     over an empty cell: in free flight, so stage 14 adds the
+	##     gravity quantum, 10_000 + 3276 = 13_276, and steps 13_276 / 12
+	##     = 1106 (carry 4) to y = 196_108 + 1106 = 197_214, in cell (1,
+	##     3). There the stage meets it, in the pair of (1, 3) and (1, 4):
+	##     the cell below is FLUID, so it is not in flight; 13_276 is
+	##     under QUIET_SPEED_Q, a quiet pair; it fits the seven eighths
+	##     exactly (917_504 + 131_072 = FRAC_ONE), so it moves down (S16)
+	##     to its mirror across the face y = 4 * 65_536, 2 * 262_144 - 1 -
+	##     197_214 = 327_073, in cell 37, its vel_y and carry_y zeroed
+	##     (S9). Run before stage 14 the stage finds it in (1, 2) over an
+	##     empty cell, in flight and out, and it ends the substep in (1,
+	##     3) at vel_y 13_276.
+	##   - The pool part is the same wherever the stage runs: the cell an
+	##     eighth over gives an eighth to its neighbour (compression), and
+	##     one more to level (8 and 6 eighths: 2 * rho * m * (6 + 1 - 8)
+	##     eighths is under 0): seven particles each. With the stage
+	##     nowhere they stay nine and five.
+	##   - Before stage 15. The pair of (6, 1) and (7, 1) holds gas alone
+	##     (C11): one steam particle moves into (7, 1), which relieves the
+	##     cell half over. Stage 15 then reads this substep's stage 3
+	##     fills: (7, 1) lies under the ring with fill_all 0, under
+	##     FLUID_FILL_Q, thin gas under an overhang (R21), so the particle
+	##     that arrived converts: escaped_amount of cell 16's steam is
+	##     786_432 and one steam particle is left alive; the one that
+	##     stayed is in a packed pocket (fill_all 1_572_864) and stays.
+	##     Run after stage 15 the stage moves the particle when the
+	##     conversion has passed, and both are alive at the substep's end.
+	## Break: leave the stage out of the substep, or run it before
+	## advection or after the conversion.
+	var solver := LiquidTwinSolver.new()
+	solver.setup(9, 6, L.props(), 1)
+	var mask := L.state(9, 6)
+	_settle_scene(mask)
+	solver.set_obstacles(mask.obstacle)
+	_settle_scene(solver.state)
+	solver.run_substeps(0, 1)
+	var d := solver.state
+	var driven := _after(d, d.changed[1 - d.flag])
+	var by_hand: Array = []
+	for settle_at in range(4):
+		var s := L.state(9, 6)
+		_settle_scene(s)
+		_substep_by_hand(s, settle_at)
+		by_hand.append(_after(s, s.changed[s.flag]))
+	var equal: Array[bool] = []
+	for settle_at in range(4):
+		equal.append(driven == by_hand[settle_at])
+	var counts: Array[int] = [0, 0]
+	var gas_alive := 0
+	for i in range(d.live):
+		if d.particle(i, W_AMOUNT) == 0:
+			continue
+		var c := d.cell_of_particle(i)
+		if c == 39:
+			counts[0] += 1
+		elif c == 40:
+			counts[1] += 1
+		if d.particle(i, W_KIND) == GAS:
+			gas_alive += 1
+	var got: Array[int] = [solver.substeps_run(), d.cell_of_particle(0), d.particle(0, LiquidConstants.W_POS_Y), d.particle(0, W_VEL_Y),
+		d.particle(0, LiquidConstants.W_CARRY_Y), counts[0], counts[1], gas_alive, d.escaped_amount[16 * d.sub_cap + H.STEAM]]
+	var expected: Array[int] = [1, 37, 327_073, 0, 0, 7, 7, 1, 786_432]
+	var expected_equal: Array[bool] = [false, false, true, false]
+	var ok := got == expected and equal == expected_equal
+	var msg := "expected the driver's substep equal to the stages by hand with the settle stage [nowhere, before stage 14, between 14 and 15, after 15] %s, and [substeps run, the falling eighth's cell, pos_y, vel_y and carry_y, the live particles of cells 39 and 40, the steam alive, the steam escaped from cell 16] = %s; got %s and %s" % [
+		str(expected_equal), str(expected), str(equal), str(got)]
+	return H.result("driver_runs_settle_after_advect", ok, msg)
 
 
 static func _test_spigot_schedule_one_cell_per_tick() -> Dictionary:

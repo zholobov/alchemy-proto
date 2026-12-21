@@ -1,0 +1,234 @@
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+=== settling probe: set odd, 4 scenes, r24 on, size off ===
+SCENE odd:pocket | stop 0 | at rest 22 | sorted from 0 | over 0 holes 0 short 0 | spread 266874 q over 12 columns (6 reached), top row 3, top largest 257461 q | beads 0 q | unsorted 0 q in 0 columns | live 300 dead 0 least 86826 largest 257461 under 0 above 0 | moving 0 nonzero 0 gas 0 | hash 3481219740335836699 | fixed point 1 | books 0 | waiting 0, valuations most 46, passes closed 0, changes refused 0, stage books 0 | wakes after the first sleep 0 | 7050 ms | ticks_run 42 | flat_from -1 | pairs_capped 0 | taken [0, 194, 195, 0, 0, 2317, 0, 0] | first_sleep 22 | last_wake -1 | interface -2
+ROW { "books": 0, "books_bad": 0, "books_checked": true, "first_sleep": 22, "fixed": 1, "flags": 0, "flat_from": -1, "form": 1, "hash": 3481219740335836699, "interface": -2, "last_wake": -1, "m": { "above_max": 0, "beads_q": 0, "dead": 0, "fill_most": 1050512, "gas": 0, "holes": 0, "largest_q": 257461, "least_q": 86826, "live": 300, "moving": 0, "nonzero": 0, "over": 0, "pool_columns": 12, "short": 0, "spread_q": 266874, "top_largest_q": 257461, "top_reached": 6, "top_row": 3, "top_speed": 0, "under_min": 0, "unsorted_columns": 0, "unsorted_q": 0 }, "ms": 7050, "no_receiver": 0, "pairs_capped": 0, "passes_closed": 0, "rest": 22, "scene": "odd:pocket", "set": "odd", "sorted_from": 0, "stop": 0, "taken": [0, 194, 195, 0, 0, 2317, 0, 0], "ticks_run": 42, "valuations_most": 46, "waits": 0, "wakes": 0 }
+SCENE odd:sealed | stop 0 | at rest 5 | sorted from 0 | over 5 holes 0 short 0 | spread 16772 q over 6 columns (6 reached), top row 1, top largest 147641 q | beads 0 q | unsorted 0 q in 0 columns | live 204 dead 0 least 91301 largest 147814 under 0 above 0 | moving 0 nonzero 0 gas 0 | hash -3381325639797940478 | fixed point 1 | books 0 | waiting 0, valuations most 43, passes closed 0, changes refused 0, stage books 0 | wakes after the first sleep 0 | 1278 ms | ticks_run 25 | flat_from 2 | pairs_capped 0 | taken [0, 15, 0, 0, 0, 542, 0, 0] | first_sleep 5 | last_wake -1 | interface -2
+ROW { "books": 0, "books_bad": 0, "books_checked": true, "first_sleep": 5, "fixed": 1, "flags": 0, "flat_from": 2, "form": 1, "hash": -3381325639797940478, "interface": -2, "last_wake": -1, "m": { "above_max": 0, "beads_q": 0, "dead": 0, "fill_most": 1184045, "gas": 0, "holes": 0, "largest_q": 147814, "least_q": 91301, "live": 204, "moving": 0, "nonzero": 0, "over": 5, "pool_columns": 6, "short": 0, "spread_q": 16772, "top_largest_q": 147641, "top_reached": 6, "top_row": 1, "top_speed": 0, "under_min": 0, "unsorted_columns": 0, "unsorted_q": 0 }, "ms": 1278, "no_receiver": 0, "pairs_capped": 0, "passes_closed": 0, "rest": 5, "scene": "odd:sealed", "set": "odd", "sorted_from": 0, "stop": 0, "taken": [0, 15, 0, 0, 0, 542, 0, 0], "ticks_run": 25, "valuations_most": 43, "waits": 0, "wakes": 0 }
+T 1 live 12 moving 12 nonzero 12 top 301456 skipped 0 | fill_most 262144 over 0 holes 54 short 5 spread 0 unsorted 0 | pit 0
+T 2 live 24 moving 24 nonzero 24 top 340768 skipped 0 | fill_most 262144 over 0 holes 99 short 12 spread 786431 unsorted 0 | pit 0
+T 3 live 36 moving 36 nonzero 36 top 380080 skipped 0 | fill_most 242119 over 0 holes 137 short 23 spread 1084982 unsorted 968476 | pit 0
+T 4 live 48 moving 48 nonzero 48 top 419392 skipped 0 | fill_most 242119 over 0 holes 164 short 31 spread 1724564 unsorted 1855639 | pit 0
+T 5 live 60 moving 60 nonzero 60 top 458704 skipped 0 | fill_most 242119 over 0 holes 179 short 39 spread 2444298 unsorted 1774933 | pit 0
+T 6 live 72 moving 72 nonzero 72 top 498016 skipped 0 | fill_most 241980 over 0 holes 167 short 57 spread 2269932 unsorted 1936089 | pit 0
+T 7 live 84 moving 84 nonzero 84 top 537328 skipped 0 | fill_most 241979 over 0 holes 175 short 64 spread 2343783 unsorted 2500621 | pit 0
+T 8 live 96 moving 96 nonzero 96 top 576640 skipped 0 | fill_most 241979 over 0 holes 172 short 73 spread 2424348 unsorted 1935910 | pit 0
+T 9 live 108 moving 108 nonzero 108 top 602848 skipped 0 | fill_most 241979 over 0 holes 170 short 81 spread 2747547 unsorted 2500528 | pit 0
+T 10 live 120 moving 118 nonzero 118 top 599572 skipped 0 | fill_most 334962 over 0 holes 134 short 81 spread 3155701 unsorted 2982771 | pit 333140
+T 11 live 132 moving 128 nonzero 128 top 599572 skipped 0 | fill_most 563124 over 0 holes 150 short 81 spread 3757014 unsorted 2731071 | pit 248186
+T 12 live 144 moving 131 nonzero 131 top 599572 skipped 0 | fill_most 928869 over 0 holes 156 short 84 spread 4078019 unsorted 2820143 | pit 928869
+T 13 live 156 moving 140 nonzero 140 top 599572 skipped 0 | fill_most 601194 over 0 holes 139 short 86 spread 3238229 unsorted 2742477 | pit 577534
+T 14 live 169 moving 156 nonzero 156 top 599572 skipped 0 | fill_most 762512 over 0 holes 135 short 82 spread 3806210 unsorted 2496934 | pit 738853
+T 15 live 181 moving 168 nonzero 168 top 606124 skipped 0 | fill_most 877074 over 0 holes 142 short 88 spread 3932635 unsorted 2791471 | pit 812791
+T 16 live 193 moving 177 nonzero 177 top 599572 skipped 0 | fill_most 1029719 over 0 holes 139 short 88 spread 3448436 unsorted 2581157 | pit 1029719
+T 17 live 205 moving 180 nonzero 180 top 599572 skipped 0 | fill_most 1029719 over 0 holes 159 short 90 spread 3932394 unsorted 2258519 | pit 1029719
+T 18 live 218 moving 183 nonzero 183 top 599572 skipped 0 | fill_most 1029725 over 0 holes 157 short 93 spread 4577671 unsorted 2661812 | pit 1029725
+T 19 live 231 moving 196 nonzero 196 top 599572 skipped 0 | fill_most 1029725 over 0 holes 147 short 87 spread 5061620 unsorted 3387748 | pit 1029725
+T 20 live 243 moving 216 nonzero 216 top 599572 skipped 0 | fill_most 967918 over 0 holes 148 short 90 spread 4740058 unsorted 2661762 | pit 942344
+T 21 live 255 moving 235 nonzero 235 top 599572 skipped 0 | fill_most 1048572 over 0 holes 146 short 90 spread 4410708 unsorted 2419791 | pit 1023010
+T 22 live 267 moving 246 nonzero 246 top 596296 skipped 0 | fill_most 1023011 over 0 holes 150 short 90 spread 4652688 unsorted 3307046 | pit 1023011
+T 23 live 279 moving 260 nonzero 260 top 599572 skipped 0 | fill_most 1023011 over 0 holes 142 short 91 spread 5458915 unsorted 2903744 | pit 1023011
+T 24 live 292 moving 274 nonzero 274 top 599572 skipped 0 | fill_most 1047582 over 0 holes 148 short 89 spread 5131642 unsorted 3549015 | pit 1023011
+T 25 live 304 moving 284 nonzero 284 top 596296 skipped 0 | fill_most 1023010 over 0 holes 149 short 87 spread 5563107 unsorted 4383777 | pit 1023010
+T 26 live 317 moving 292 nonzero 292 top 596296 skipped 0 | fill_most 1030804 over 0 holes 153 short 95 spread 5810306 unsorted 3364907 | pit 1023011
+T 27 live 329 moving 299 nonzero 299 top 599572 skipped 0 | fill_most 1048576 over 0 holes 143 short 95 spread 5685011 unsorted 3037364 | pit 1048576
+T 28 live 341 moving 304 nonzero 304 top 596296 skipped 0 | fill_most 1048576 over 0 holes 149 short 95 spread 5114259 unsorted 3738427 | pit 1048576
+T 29 live 354 moving 321 nonzero 321 top 599572 skipped 0 | fill_most 1048576 over 0 holes 151 short 95 spread 4732484 unsorted 2426556 | pit 1048576
+T 30 live 366 moving 336 nonzero 336 top 593020 skipped 0 | fill_most 1048576 over 0 holes 147 short 93 spread 5181528 unsorted 2954908 | pit 1048576
+T 31 live 379 moving 338 nonzero 338 top 596296 skipped 0 | fill_most 1048576 over 0 holes 141 short 96 spread 4159281 unsorted 2500452 | pit 1048576
+T 32 live 391 moving 358 nonzero 358 top 599572 skipped 0 | fill_most 1048576 over 0 holes 142 short 98 spread 3948417 unsorted 2046821 | pit 1048576
+T 33 live 403 moving 374 nonzero 374 top 599572 skipped 0 | fill_most 1048576 over 0 holes 145 short 96 spread 3919535 unsorted 2258473 | pit 1048576
+T 34 live 412 moving 388 nonzero 388 top 596296 skipped 0 | fill_most 1048576 over 0 holes 159 short 101 spread 4134396 unsorted 3085821 | pit 1048576
+T 35 live 421 moving 398 nonzero 399 top 599572 skipped 0 | fill_most 1048576 over 0 holes 146 short 98 spread 3811756 unsorted 2198562 | pit 1048576
+T 36 live 434 moving 414 nonzero 414 top 599572 skipped 0 | fill_most 1048576 over 0 holes 162 short 93 spread 4419775 unsorted 2661770 | pit 967917
+T 37 live 446 moving 420 nonzero 420 top 599572 skipped 0 | fill_most 1043442 over 0 holes 139 short 98 spread 4607980 unsorted 3226388 | pit 967917
+T 38 live 458 moving 425 nonzero 425 top 599572 skipped 0 | fill_most 1048576 over 0 holes 142 short 99 spread 4578144 unsorted 2661769 | pit 1027366
+T 39 live 471 moving 444 nonzero 444 top 596296 skipped 0 | fill_most 1048576 over 0 holes 147 short 100 spread 4505268 unsorted 2914122 | pit 1048576
+T 40 live 483 moving 452 nonzero 452 top 596296 skipped 0 | fill_most 1048576 over 0 holes 138 short 101 spread 4424609 unsorted 3156102 | pit 1048576
+T 41 live 495 moving 451 nonzero 451 top 599572 skipped 0 | fill_most 1048576 over 0 holes 134 short 95 spread 4437994 unsorted 2530778 | pit 1048576
+T 42 live 506 moving 447 nonzero 447 top 596296 skipped 0 | fill_most 1048576 over 0 holes 156 short 97 spread 4518651 unsorted 2654361 | pit 1048576
+T 43 live 517 moving 463 nonzero 463 top 596296 skipped 0 | fill_most 1048576 over 0 holes 145 short 103 spread 4217220 unsorted 3571943 | pit 1048576
+T 44 live 528 moving 468 nonzero 471 top 599572 skipped 0 | fill_most 1048576 over 0 holes 143 short 104 spread 3439780 unsorted 2611436 | pit 1048576
+T 45 live 541 moving 491 nonzero 491 top 599572 skipped 0 | fill_most 1048576 over 0 holes 145 short 101 spread 4457863 unsorted 3226387 | pit 1048576
+T 46 live 553 moving 501 nonzero 501 top 596296 skipped 0 | fill_most 1048576 over 0 holes 132 short 109 spread 4508198 unsorted 3540281 | pit 1048576
+T 47 live 562 moving 521 nonzero 523 top 596296 skipped 0 | fill_most 1048576 over 0 holes 148 short 111 spread 4879912 unsorted 2884629 | pit 967916
+T 48 live 572 moving 530 nonzero 530 top 599572 skipped 0 | fill_most 1048576 over 0 holes 153 short 112 spread 4557272 unsorted 3126607 | pit 967915
+T 49 live 585 moving 534 nonzero 534 top 596296 skipped 0 | fill_most 1048576 over 0 holes 143 short 110 spread 4557274 unsorted 3368586 | pit 1027368
+T 50 live 597 moving 559 nonzero 559 top 599572 skipped 0 | fill_most 1048576 over 0 holes 130 short 111 spread 3477358 unsorted 2320010 | pit 1027368
+T 51 live 609 moving 568 nonzero 568 top 599572 skipped 0 | fill_most 1048576 over 0 holes 165 short 103 spread 3366938 unsorted 2097151 | pit 1048576
+T 52 live 621 moving 577 nonzero 578 top 596296 skipped 0 | fill_most 1048576 over 0 holes 140 short 112 spread 4249498 unsorted 2944079 | pit 1048576
+T 53 live 636 moving 570 nonzero 573 top 599572 skipped 0 | fill_most 1048599 over 0 holes 141 short 104 spread 4454244 unsorted 2379465 | pit 1048576
+T 54 live 644 moving 569 nonzero 569 top 599572 skipped 0 | fill_most 1048576 over 0 holes 156 short 109 spread 4407055 unsorted 3024741 | pit 1048576
+T 55 live 657 moving 588 nonzero 588 top 599572 skipped 0 | fill_most 1048576 over 0 holes 133 short 106 spread 4393602 unsorted 3767407 | pit 991515
+T 56 live 668 moving 585 nonzero 585 top 596296 skipped 0 | fill_most 1048576 over 0 holes 147 short 110 spread 4385835 unsorted 2742428 | pit 882481
+T 57 live 681 moving 605 nonzero 607 top 596296 skipped 0 | fill_most 1048576 over 0 holes 139 short 106 spread 4701564 unsorted 3057305 | pit 1043802
+T 58 live 696 moving 615 nonzero 617 top 596296 skipped 0 | fill_most 1048576 over 0 holes 133 short 105 spread 4888040 unsorted 3485399 | pit 1048576
+T 59 live 706 moving 581 nonzero 581 top 596296 skipped 0 | fill_most 1048576 over 0 holes 128 short 98 spread 3916594 unsorted 2427845 | pit 1048576
+T 60 live 712 moving 579 nonzero 583 top 596296 skipped 0 | fill_most 1048576 over 0 holes 138 short 101 spread 3159510 unsorted 2559592 | pit 1048576
+T 61 live 710 moving 578 nonzero 580 top 596296 skipped 0 | fill_most 1048576 over 0 holes 138 short 107 spread 1986920 unsorted 2495673 | pit 1023780
+T 62 live 705 moving 556 nonzero 560 top 599572 skipped 0 | fill_most 1048576 over 0 holes 135 short 99 spread 1697113 unsorted 2166087 | pit 1023780
+T 63 live 704 moving 570 nonzero 571 top 596296 skipped 0 | fill_most 1048576 over 0 holes 130 short 90 spread 1537052 unsorted 2092377 | pit 1023780
+T 64 live 705 moving 597 nonzero 598 top 599572 skipped 0 | fill_most 1048576 over 0 holes 121 short 81 spread 1728391 unsorted 1693852 | pit 1023780
+T 65 live 703 moving 610 nonzero 610 top 596296 skipped 0 | fill_most 1104438 over 0 holes 113 short 71 spread 1790318 unsorted 1187354 | pit 1048576
+T 66 live 700 moving 616 nonzero 618 top 596296 skipped 0 | fill_most 1048576 over 0 holes 79 short 65 spread 2138142 unsorted 1217984 | pit 1048576
+T 67 live 699 moving 636 nonzero 637 top 596296 skipped 0 | fill_most 1048576 over 0 holes 35 short 53 spread 1833881 unsorted 1196747 | pit 1048576
+T 68 live 699 moving 617 nonzero 619 top 596296 skipped 0 | fill_most 1048576 over 0 holes 3 short 41 spread 2205902 unsorted 1204839 | pit 1048576
+T 69 live 696 moving 595 nonzero 600 top 93577 skipped 0 | fill_most 1048576 over 0 holes 3 short 24 spread 2190052 unsorted 1101589 | pit 1048576
+T 70 live 695 moving 524 nonzero 528 top 83025 skipped 0 | fill_most 1048576 over 0 holes 5 short 19 spread 1815958 unsorted 1096587 | pit 1048576
+T 71 live 696 moving 472 nonzero 472 top 122002 skipped 0 | fill_most 1048576 over 0 holes 0 short 20 spread 1756513 unsorted 1049187 | pit 1048576
+T 72 live 693 moving 435 nonzero 435 top 101495 skipped 0 | fill_most 1048576 over 0 holes 1 short 18 spread 2105206 unsorted 1048576 | pit 1048576
+T 73 live 693 moving 403 nonzero 405 top 94884 skipped 0 | fill_most 1048576 over 0 holes 0 short 16 spread 2286581 unsorted 773338 | pit 1048576
+T 74 live 692 moving 377 nonzero 381 top 102983 skipped 0 | fill_most 1048576 over 0 holes 0 short 16 spread 2184203 unsorted 803527 | pit 1048576
+T 75 live 693 moving 383 nonzero 387 top 63515 skipped 0 | fill_most 1048576 over 0 holes 0 short 17 spread 1905323 unsorted 772156 | pit 1048576
+T 76 live 695 moving 372 nonzero 375 top 44270 skipped 0 | fill_most 1048576 over 0 holes 0 short 2 spread 1879912 unsorted 695160 | pit 1048576
+T 77 live 696 moving 286 nonzero 288 top 20964 skipped 0 | fill_most 1132207 over 0 holes 0 short 0 spread 929106 unsorted 408022 | pit 1048576
+T 78 live 696 moving 201 nonzero 203 top 10144 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 786621 unsorted 311591 | pit 1048576
+T 79 live 695 moving 131 nonzero 131 top 5461 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 703101 unsorted 64296 | pit 1048576
+T 80 live 695 moving 65 nonzero 65 top 2958 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 675447 unsorted 11977 | pit 1048576
+T 81 live 694 moving 29 nonzero 29 top 2258 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 653764 unsorted 11823 | pit 1048576
+T 82 live 694 moving 10 nonzero 10 top 2114 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 641044 unsorted 11648 | pit 1048576
+T 83 live 694 moving 6 nonzero 6 top 1505 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 631480 unsorted 11648 | pit 1048576
+T 84 live 694 moving 5 nonzero 5 top 1559 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 622156 unsorted 8740 | pit 1048576
+T 85 live 694 moving 2 nonzero 2 top 1101 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 607811 unsorted 8735 | pit 1048576
+T 86 live 694 moving 2 nonzero 2 top 1276 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 592738 unsorted 8735 | pit 1048576
+T 87 live 694 moving 2 nonzero 2 top 1079 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 571163 unsorted 5859 | pit 1048576
+T 88 live 694 moving 2 nonzero 2 top 1120 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 553101 unsorted 5676 | pit 1048576
+T 89 live 694 moving 2 nonzero 2 top 1194 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 538765 unsorted 5208 | pit 1048576
+T 90 live 693 moving 2 nonzero 2 top 957 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 527192 unsorted 5208 | pit 1048576
+T 91 live 693 moving 1 nonzero 1 top 713 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 514992 unsorted 5208 | pit 1048576
+T 92 live 693 moving 0 nonzero 0 top 0 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 502627 unsorted 5208 | pit 1048576
+T 93 live 692 moving 0 nonzero 0 top 0 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 489553 unsorted 5208 | pit 1048576
+T 94 live 690 moving 0 nonzero 0 top 0 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 476194 unsorted 0 | pit 1048576
+T 95 live 689 moving 0 nonzero 0 top 0 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 464986 unsorted 0 | pit 1048576
+T 96 live 689 moving 0 nonzero 0 top 0 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 453900 unsorted 0 | pit 1048576
+T 97 live 689 moving 0 nonzero 0 top 0 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 442779 unsorted 0 | pit 1048576
+T 98 live 689 moving 0 nonzero 0 top 0 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 432658 unsorted 0 | pit 1048576
+T 99 live 689 moving 0 nonzero 0 top 0 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 422004 unsorted 0 | pit 1048576
+T 100 live 689 moving 0 nonzero 0 top 0 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 412342 unsorted 0 | pit 1048576
+T 101 live 689 moving 0 nonzero 0 top 0 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 402187 unsorted 0 | pit 1048576
+T 102 live 689 moving 0 nonzero 0 top 0 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 392636 unsorted 0 | pit 1048576
+T 103 live 689 moving 0 nonzero 0 top 0 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 383034 unsorted 0 | pit 1048576
+T 104 live 689 moving 0 nonzero 0 top 0 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 374120 unsorted 0 | pit 1048576
+T 105 live 689 moving 0 nonzero 0 top 0 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 364732 unsorted 0 | pit 1048576
+T 106 live 689 moving 0 nonzero 0 top 0 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 356145 unsorted 0 | pit 1048576
+T 107 live 689 moving 0 nonzero 0 top 0 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 347233 unsorted 0 | pit 1048576
+T 108 live 689 moving 0 nonzero 0 top 0 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 338814 unsorted 0 | pit 1048576
+T 109 live 689 moving 0 nonzero 0 top 0 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 330517 unsorted 0 | pit 1048576
+T 110 live 689 moving 0 nonzero 0 top 0 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 322380 unsorted 0 | pit 1048576
+T 111 live 689 moving 0 nonzero 0 top 0 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 314557 unsorted 0 | pit 1048576
+T 112 live 689 moving 0 nonzero 0 top 0 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 306688 unsorted 0 | pit 1048576
+T 113 live 689 moving 0 nonzero 0 top 0 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 299626 unsorted 0 | pit 1048576
+T 114 live 689 moving 0 nonzero 0 top 0 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 292090 unsorted 0 | pit 1048576
+T 115 live 689 moving 0 nonzero 0 top 0 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 284818 unsorted 0 | pit 1048576
+T 116 live 689 moving 1 nonzero 1 top 8171 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 272176 unsorted 0 | pit 1048576
+T 117 live 689 moving 0 nonzero 0 top 0 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 264633 unsorted 0 | pit 1048576
+T 118 live 689 moving 0 nonzero 0 top 0 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 257857 unsorted 0 | pit 1048576
+T 119 live 689 moving 0 nonzero 0 top 0 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 251437 unsorted 0 | pit 1048576
+T 120 live 689 moving 0 nonzero 0 top 0 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 244728 unsorted 0 | pit 1048576
+T 121 live 689 moving 0 nonzero 0 top 0 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 238319 unsorted 0 | pit 1048576
+T 122 live 689 moving 0 nonzero 0 top 0 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 232641 unsorted 0 | pit 1048576
+T 123 live 689 moving 0 nonzero 0 top 0 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 226790 unsorted 0 | pit 1048576
+T 124 live 689 moving 0 nonzero 0 top 0 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 221912 unsorted 0 | pit 1048576
+T 125 live 689 moving 0 nonzero 0 top 0 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 215603 unsorted 0 | pit 1048576
+T 126 live 688 moving 0 nonzero 0 top 0 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 209964 unsorted 0 | pit 1048576
+T 127 live 688 moving 0 nonzero 0 top 0 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 204758 unsorted 0 | pit 1048576
+T 128 live 688 moving 0 nonzero 0 top 0 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 199438 unsorted 0 | pit 1048576
+T 129 live 688 moving 0 nonzero 0 top 0 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 194361 unsorted 0 | pit 1048576
+T 130 live 688 moving 0 nonzero 0 top 0 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 189300 unsorted 0 | pit 1048576
+T 131 live 688 moving 0 nonzero 0 top 0 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 184037 unsorted 0 | pit 1048576
+T 132 live 688 moving 1 nonzero 1 top 3276 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 179398 unsorted 0 | pit 1048576
+T 133 live 688 moving 0 nonzero 0 top 0 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 174761 unsorted 0 | pit 1048576
+T 134 live 688 moving 1 nonzero 1 top 3276 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 169817 unsorted 0 | pit 1048576
+T 135 live 688 moving 0 nonzero 0 top 0 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 164725 unsorted 0 | pit 1048576
+T 136 live 688 moving 0 nonzero 0 top 0 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 156994 unsorted 0 | pit 1048576
+T 137 live 688 moving 0 nonzero 0 top 0 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 152558 unsorted 0 | pit 1048576
+T 138 live 688 moving 1 nonzero 1 top 9828 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 146829 unsorted 7321 | pit 1048576
+T 139 live 687 moving 6 nonzero 6 top 23365 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 196279 unsorted 0 | pit 1048576
+T 140 live 687 moving 4 nonzero 4 top 10462 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 165658 unsorted 0 | pit 1048576
+T 141 live 687 moving 2 nonzero 2 top 5139 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 139740 unsorted 0 | pit 1048576
+T 142 live 687 moving 2 nonzero 2 top 2616 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 126207 unsorted 0 | pit 1048576
+T 143 live 687 moving 1 nonzero 1 top 1329 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 125004 unsorted 0 | pit 1048576
+T 144 live 687 moving 1 nonzero 1 top 674 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 124865 unsorted 0 | pit 1048576
+T 145 live 686 moving 0 nonzero 0 top 0 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 122688 unsorted 0 | pit 1048576
+T 146 live 686 moving 0 nonzero 0 top 0 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 119930 unsorted 0 | pit 1048576
+T 147 live 686 moving 0 nonzero 0 top 0 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 117033 unsorted 0 | pit 1048576
+T 148 live 686 moving 0 nonzero 0 top 0 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 112997 unsorted 0 | pit 1048576
+T 149 live 686 moving 0 nonzero 0 top 0 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 110133 unsorted 0 | pit 1048576
+T 150 live 686 moving 0 nonzero 0 top 0 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 103396 unsorted 0 | pit 1048576
+T 151 live 685 moving 0 nonzero 0 top 0 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 99367 unsorted 0 | pit 1048576
+T 152 live 685 moving 0 nonzero 0 top 0 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 96419 unsorted 0 | pit 1048576
+T 153 live 685 moving 0 nonzero 0 top 0 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 93683 unsorted 0 | pit 1048576
+T 154 live 685 moving 0 nonzero 0 top 0 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 90032 unsorted 0 | pit 1048576
+T 155 live 685 moving 0 nonzero 0 top 0 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 89042 unsorted 0 | pit 1048576
+T 156 live 685 moving 0 nonzero 0 top 0 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 82698 unsorted 0 | pit 1048576
+T 157 live 685 moving 0 nonzero 0 top 0 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 78584 unsorted 0 | pit 1048576
+T 158 live 685 moving 0 nonzero 0 top 0 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 76718 unsorted 0 | pit 1048576
+T 159 live 685 moving 0 nonzero 0 top 0 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 75069 unsorted 0 | pit 1048576
+T 160 live 685 moving 0 nonzero 0 top 0 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 73651 unsorted 0 | pit 1048576
+T 161 live 685 moving 0 nonzero 0 top 0 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 72476 unsorted 0 | pit 1048576
+T 162 live 685 moving 0 nonzero 0 top 0 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 71535 unsorted 0 | pit 1048576
+T 163 live 685 moving 0 nonzero 0 top 0 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 70593 unsorted 0 | pit 1048576
+T 164 live 685 moving 0 nonzero 0 top 0 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 69653 unsorted 0 | pit 1048576
+T 165 live 685 moving 0 nonzero 0 top 0 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 68712 unsorted 0 | pit 1048576
+T 166 live 685 moving 0 nonzero 0 top 0 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 68241 unsorted 0 | pit 1048576
+T 167 live 685 moving 0 nonzero 0 top 0 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 67533 unsorted 0 | pit 1048576
+T 168 live 685 moving 0 nonzero 0 top 0 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 67061 unsorted 0 | pit 1048576
+T 169 live 685 moving 0 nonzero 0 top 0 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 66351 unsorted 0 | pit 1048576
+T 170 live 685 moving 0 nonzero 0 top 0 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 65878 unsorted 0 | pit 1048576
+T 171 live 685 moving 0 nonzero 0 top 0 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 65168 unsorted 0 | pit 1048576
+T 172 live 685 moving 0 nonzero 0 top 0 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 64930 unsorted 0 | pit 1048576
+T 173 live 685 moving 0 nonzero 0 top 0 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 64456 unsorted 0 | pit 1048576
+T 174 live 685 moving 0 nonzero 0 top 0 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 63982 unsorted 0 | pit 1048576
+T 175 live 685 moving 0 nonzero 0 top 0 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 63744 unsorted 0 | pit 1048576
+T 176 live 685 moving 0 nonzero 0 top 0 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 63508 unsorted 0 | pit 1048576
+T 177 live 685 moving 0 nonzero 0 top 0 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 63508 unsorted 0 | pit 1048576
+T 178 live 685 moving 0 nonzero 0 top 0 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 63508 unsorted 0 | pit 1048576
+T 179 live 685 moving 0 nonzero 0 top 0 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 63508 unsorted 0 | pit 1048576
+T 180 live 685 moving 0 nonzero 0 top 0 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 63508 unsorted 0 | pit 1048576
+T 181 live 685 moving 0 nonzero 0 top 0 skipped 1 | fill_most 1048576 over 0 holes 0 short 0 spread 63508 unsorted 0 | pit 1048576
+T 182 live 685 moving 0 nonzero 0 top 0 skipped 12 | fill_most 1048576 over 0 holes 0 short 0 spread 63508 unsorted 0 | pit 1048576
+T 183 live 685 moving 0 nonzero 0 top 0 skipped 12 | fill_most 1048576 over 0 holes 0 short 0 spread 63508 unsorted 0 | pit 1048576
+T 184 live 685 moving 0 nonzero 0 top 0 skipped 12 | fill_most 1048576 over 0 holes 0 short 0 spread 63508 unsorted 0 | pit 1048576
+T 185 live 685 moving 0 nonzero 0 top 0 skipped 12 | fill_most 1048576 over 0 holes 0 short 0 spread 63508 unsorted 0 | pit 1048576
+T 186 live 685 moving 0 nonzero 0 top 0 skipped 12 | fill_most 1048576 over 0 holes 0 short 0 spread 63508 unsorted 0 | pit 1048576
+T 187 live 685 moving 0 nonzero 0 top 0 skipped 12 | fill_most 1048576 over 0 holes 0 short 0 spread 63508 unsorted 0 | pit 1048576
+T 188 live 685 moving 0 nonzero 0 top 0 skipped 12 | fill_most 1048576 over 0 holes 0 short 0 spread 63508 unsorted 0 | pit 1048576
+T 189 live 685 moving 0 nonzero 0 top 0 skipped 12 | fill_most 1048576 over 0 holes 0 short 0 spread 63508 unsorted 0 | pit 1048576
+T 190 live 685 moving 0 nonzero 0 top 0 skipped 12 | fill_most 1048576 over 0 holes 0 short 0 spread 63508 unsorted 0 | pit 1048576
+T 191 live 685 moving 0 nonzero 0 top 0 skipped 12 | fill_most 1048576 over 0 holes 0 short 0 spread 63508 unsorted 0 | pit 1048576
+T 192 live 685 moving 0 nonzero 0 top 0 skipped 12 | fill_most 1048576 over 0 holes 0 short 0 spread 63508 unsorted 0 | pit 1048576
+T 193 live 685 moving 0 nonzero 0 top 0 skipped 12 | fill_most 1048576 over 0 holes 0 short 0 spread 63508 unsorted 0 | pit 1048576
+T 194 live 685 moving 0 nonzero 0 top 0 skipped 12 | fill_most 1048576 over 0 holes 0 short 0 spread 63508 unsorted 0 | pit 1048576
+T 195 live 685 moving 0 nonzero 0 top 0 skipped 12 | fill_most 1048576 over 0 holes 0 short 0 spread 63508 unsorted 0 | pit 1048576
+T 196 live 685 moving 0 nonzero 0 top 0 skipped 12 | fill_most 1048576 over 0 holes 0 short 0 spread 63508 unsorted 0 | pit 1048576
+T 197 live 685 moving 0 nonzero 0 top 0 skipped 12 | fill_most 1048576 over 0 holes 0 short 0 spread 63508 unsorted 0 | pit 1048576
+T 198 live 685 moving 0 nonzero 0 top 0 skipped 12 | fill_most 1048576 over 0 holes 0 short 0 spread 63508 unsorted 0 | pit 1048576
+T 199 live 685 moving 0 nonzero 0 top 0 skipped 12 | fill_most 1048576 over 0 holes 0 short 0 spread 63508 unsorted 0 | pit 1048576
+T 200 live 685 moving 0 nonzero 0 top 0 skipped 12 | fill_most 1048576 over 0 holes 0 short 0 spread 63508 unsorted 0 | pit 1048576
+T 201 live 685 moving 0 nonzero 0 top 0 skipped 12 | fill_most 1048576 over 0 holes 0 short 0 spread 63508 unsorted 0 | pit 1048576
+T 202 live 685 moving 0 nonzero 0 top 0 skipped 12 | fill_most 1048576 over 0 holes 0 short 0 spread 63508 unsorted 0 | pit 1048576
+SCENE odd:three | stop 60 | at rest 182 | sorted from 80 | over 0 holes 0 short 0 | spread 63508 q over 33 columns (33 reached), top row 68, top largest 211877 q | beads 14847 q | unsorted 0 q in 0 columns | live 685 dead 0 least 3238 largest 266107 under 11 above 1 | moving 0 nonzero 0 gas 0 | hash 3647242794676711507 | fixed point 1 | books 0 | waiting 5926, valuations most 4785, passes closed 0, changes refused 83578, stage books 0 | wakes after the first sleep 0 | 769788 ms | twin_hash -9040789531061164142 | ticks_run 203 | over_ticks 0 | pit [1048576, 0] | flat_from 129 | pairs_capped 4 | taken [0, 3109, 3589, 1374, 155, 76477, 15320, 14890] | first_sleep 182 | last_wake -1 | live_falls 31 | live_fall_most [6, 59] | cell_fall_most [5, 61, 6682, 21, 16] | live_moves_asleep 0 | after_mend [1048576, 596296, 0] | momentum_lost [1454555, 584998, 5018675101970] | interface -1
+ROW { "after_mend": Array[int]([1048576, 596296, 0]), "books": 0, "books_bad": 0, "cell_fall_most": Array[int]([5, 61, 6682, 21, 16]), "first_sleep": 182, "fixed": 1, "flags": 0, "flat_from": 129, "form": 0, "hash": 3647242794676711507, "interface": -1, "last_wake": -1, "live_fall_most": Array[int]([6, 59]), "live_falls": 31, "live_moves_asleep": 0, "m": { "above_max": 1, "beads_q": 14847, "dead": 0, "fill_most": 1048576, "gas": 0, "holes": 0, "largest_q": 266107, "least_q": 3238, "live": 685, "moving": 0, "nonzero": 0, "over": 0, "pool_columns": 33, "short": 0, "spread_q": 63508, "top_largest_q": 211877, "top_reached": 33, "top_row": 68, "top_speed": 0, "under_min": 11, "unsorted_columns": 0, "unsorted_q": 0 }, "momentum_lost": Array[int]([1454555, 584998, 5018675101970]), "ms": 769788, "no_receiver": 83578, "over_ticks": 0, "pairs_capped": 4, "passes_closed": 0, "pit": [1048576, 0], "rest": 182, "scene": "odd:three", "set": "odd", "sorted_from": 80, "stop": 60, "taken": [0, 3109, 3589, 1374, 155, 76477, 15320, 14890], "ticks_run": 203, "twin_hash": -9040789531061164142, "valuations_most": 4785, "waits": 5926, "wakes": 0 }
+SCENE odd:pile | stop 0 | at rest 37 | sorted from 9 | over 0 holes 0 short 0 | spread 15129 q over 12 columns (12 reached), top row 4, top largest 176984 q | beads 0 q | unsorted 0 q in 0 columns | live 448 dead 0 least 3049 largest 709978 under 13 above 8 | moving 0 nonzero 0 gas 0 | hash 8395787837821707075 | fixed point 1 | books 0 | waiting 2917, valuations most 732, passes closed 0, changes refused 1633, stage books 0 | wakes after the first sleep 0 | 32918 ms | ticks_run 57 | flat_from 4 | pairs_capped 0 | taken [0, 156, 188, 101, 21, 2280, 5809, 891] | first_sleep 37 | last_wake -1 | interface 8
+ROW { "books": 0, "books_bad": 0, "books_checked": true, "first_sleep": 37, "fixed": 1, "flags": 0, "flat_from": 4, "form": 1, "hash": 8395787837821707075, "interface": 8, "last_wake": -1, "m": { "above_max": 8, "beads_q": 0, "dead": 0, "fill_most": 1049222, "gas": 0, "holes": 0, "largest_q": 709978, "least_q": 3049, "live": 448, "moving": 0, "nonzero": 0, "over": 0, "pool_columns": 12, "short": 0, "spread_q": 15129, "top_largest_q": 176984, "top_reached": 12, "top_row": 4, "top_speed": 0, "under_min": 13, "unsorted_columns": 0, "unsorted_q": 0 }, "ms": 32918, "no_receiver": 1633, "pairs_capped": 0, "passes_closed": 0, "rest": 37, "scene": "odd:pile", "set": "odd", "sorted_from": 9, "stop": 0, "taken": [0, 156, 188, 101, 21, 2280, 5809, 891], "ticks_run": 57, "valuations_most": 732, "waits": 2917, "wakes": 0 }
+TABLE odd
+| scene | stop | at rest | +ticks | sorted from | over | holes | short | spread q | n | beads q | unsorted q (columns) | live | nonzero | fixed | books | wakes | s |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| odd:pocket | 0 | 22 | 22 | 0 | 0 | 0 | 0 | 266874 | 12 | 0 | 0 (0) | 300 | 0 | 1 | 0 | 0 | 7 |
+| odd:sealed | 0 | 5 | 5 | 0 | 5 | 0 | 0 | 16772 | 6 | 0 | 0 (0) | 204 | 0 | 1 | 0 | 0 | 1 |
+| odd:three | 60 | 182 | 122 | 80 | 0 | 0 | 0 | 63508 | 33 | 14847 | 0 (0) | 685 | 0 | 1 | 0 | 0 | 769 |
+| odd:pile | 0 | 37 | 37 | 9 | 0 | 0 | 0 | 15129 | 12 | 0 | 0 (0) | 448 | 0 | 1 | 0 | 0 | 32 |
+TALLY TABLE odd
+| scene | waiting | valuations most | pairs capped | passes closed | changes refused | taken by kind | watch: pair-phases, loud, paced, unpaced | first sleep | wakes | last wake | boundaries the live count fell | largest fall (tick) | a cell's largest fall: tick, cell, from, to | after it: fill most, top speed, over | live moved asleep | interface |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| odd:pocket | 0 | 46 | 0 | 0 | 0 | MOVE_AB 194, MOVE_BA 195, SHARE 2317 | - | 22 | 0 | -1 | - | - | - | - | - | -2 |
+| odd:sealed | 0 | 43 | 0 | 0 | 0 | MOVE_AB 15, SHARE 542 | - | 5 | 0 | -1 | - | - | - | - | - | -2 |
+| odd:three | 5926 | 4785 | 4 | 0 | 83578 | MOVE_AB 3109, MOVE_BA 3589, SWAP 1374, EXCHANGE 155, SHARE 76477, XSHARE 15320, CHANGE 14890 | - | 182 | 0 | -1 | 31 | 6 (59) | 61, 6682, 21, 16 | [1048576, 596296, 0] | 0 | -1 |
+| odd:pile | 2917 | 732 | 0 | 0 | 1633 | MOVE_AB 156, MOVE_BA 188, SWAP 101, EXCHANGE 21, SHARE 2280, XSHARE 5809, CHANGE 891 | - | 37 | 0 | -1 | - | - | - | - | - | 8 |
+GATE H1 odd: PASS (scenes with a failed identity or books moved: none)
+GATE H2 odd: PASS (passes closed by N5 in: none; the asserts of 7.3 are read by --gates from the set's log)
+GATE H3 odd: PASS (4 at rest, fixed point broken in: none)
+GATE H4 odd: FAIL (4 at rest, over in: odd:sealed)
+GATE H5 odd: PASS (4 at rest, a hole or a short cell in: none)
+=== set odd: 4 scenes in 811 s ===
+Loaded 19 substances

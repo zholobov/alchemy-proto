@@ -50,12 +50,21 @@ const SEALED := 4
 const E_WATER := 4_800_512
 ## The state hashes of the two sealed-cell scenes, pinned by replay as
 ## figures (exact T1, T4: they detect a change and do not prove the
-## number): the water's at tick 0's hash point and at every hash point
-## after it, where the scene repeats; the Dense scene's, which is the
-## same at its three hash points (nothing changes after tick 0's apply).
-const SEALED_WATER_HASH_0 := -7175875447796853580
-const SEALED_WATER_HASH := -4429343906956730691
-const SEALED_DENSE_HASH := 1231594378442429361
+## number): each scene's at tick 0's hash point, and the one it holds at
+## every hash point from the tick its size rule's last split is made
+## (the water's from tick 33, the Dense scene's from tick 32), where it
+## is still; between them the hash is new at every tick (a split moves
+## the state), which the tests assert without pinning the figures.
+const SEALED_WATER_HASH_0 := 2891375174846638845
+const SEALED_WATER_HASH := -1816818545034277218
+const SEALED_DENSE_HASH_0 := -6227362414573587459
+const SEALED_DENSE_HASH := 2181208001863832037
+## The size rule's walk on a cell laid with particles of FRAC_ONE: the
+## ticks of the two sealed scenes the tests run, through three ticks past
+## the last split (the split's tick, the tick its substep runs, and two
+## ticks with none).
+const SEALED_WATER_TICKS := 37
+const SEALED_DENSE_TICKS := 36
 
 
 static func run_tests() -> Array:
@@ -535,7 +544,8 @@ static func _sealed_rows(t: CellTick, ticks: int, sub: int) -> Array:
 	## the cell's energy, the edits the apply sent as [kind, a] pairs, the
 	## tick's spawn requests as [cell, substance, kind, amount, energy]
 	## rows, the substeps the tick before ran, the mirror law's line, the
-	## state hash], and after them the failed identities.
+	## state hash, the twin's live count], and after them the failed
+	## identities.
 	var twin := t.solver as LiquidTwinSolver
 	var books := PackedStringArray()
 	var point := L.scene_point(t)
@@ -554,9 +564,68 @@ static func _sealed_rows(t: CellTick, ticks: int, sub: int) -> Array:
 		for r in t.world.spawn_requests:
 			requests.append_array([int(r["cell"]), int(r["substance"]), int(r["kind"]), int(r["amount"]), int(r["energy"])])
 		rows.append([_bound_lines(t.messages), _liquid_of(t.world, SEALED, sub), t.world.energy[SEALED], sent, requests, ran_now,
-			L.mirror_off(t), t.state_hash()])
+			L.mirror_off(t), t.state_hash(), twin.state.live])
 	rows.append(books)
 	return rows
+
+
+static func _hashes_marked(rows: Array, still: int) -> Array:
+	## The rows of _sealed_rows with the hash of each tick from 1 to
+	## still - 1 put as "new" where no earlier tick's hash equals it: those
+	## hashes are not pinned, only their being new is (a split moves the
+	## state at each of those ticks). Tick 0's hash and the hashes from
+	## `still` on stay figures; so does any hash of a tick between that
+	## repeats an earlier one.
+	var seen := {}
+	var marked := []
+	for tick in range(rows.size() - 1):
+		var row: Array = (rows[tick] as Array).duplicate()
+		var hash_now: int = row[7]
+		if tick > 0 and tick < still and not seen.has(hash_now):
+			row[7] = "new"
+		seen[hash_now] = true
+		marked.append(row)
+	marked.append(rows[rows.size() - 1])
+	return marked
+
+
+static func _sealed_want(ticks: int, still: int, first: Array, later: Array, hash_0: int, hash_still: int, live_0: int) -> Array:
+	## The rows a sealed scene's derivation gives (the tests' comments):
+	## tick 0's row `first` (the build's message, the portion, the
+	## energy, the edits, the requests) with no substep before it, hash_0
+	## and live_0 particles; from tick 1 the row `later`, three splits a
+	## boundary to tick `still` (live_0 + 3 * tick live), one substep
+	## before each of ticks 1 to still + 1 (the split of the tick before
+	## woke the solver, R29) and none after, the hash new at each tick
+	## before `still` and hash_still from it on; then no failed identity.
+	var want := []
+	want.append(first + [0, "", hash_0, live_0])
+	for tick in range(1, ticks):
+		var ran_now := 1 if tick <= still + 1 else 0
+		var hash_now: Variant = hash_still
+		if tick < still:
+			hash_now = "new"
+		want.append(later + [ran_now, "", hash_now, live_0 + 3 * mini(tick, still)])
+	want.append(PackedStringArray())
+	return want
+
+
+static func _sorted_words(t: CellTick, word: int) -> Array[int]:
+	## One word of every live particle of the twin, sorted ascending.
+	var s := (t.solver as LiquidTwinSolver).state
+	var values: Array[int] = []
+	for i in range(s.live):
+		values.append(s.particle(i, word))
+	values.sort()
+	return values
+
+
+static func _repeat(value: int, count: int) -> Array[int]:
+	## `count` copies of value.
+	var values: Array[int] = []
+	for _k in range(count):
+		values.append(value)
+	return values
 
 
 static func _test_bound_sealed_cell_over_the_bound_keeps_the_books() -> Dictionary:
@@ -565,7 +634,7 @@ static func _test_bound_sealed_cell_over_the_bound_keeps_the_books() -> Dictiona
 	## world: one open cell, (1, 1) = 4, air ONE at 1378, sealed by iron.
 	## The twin holds thirty-three water particles of FRAC_ONE there at
 	## 4_800_512 each: 34_603_008 quanta, a cell over the bound, at
-	## 158_416_896. Four ticks.
+	## 158_416_896. Thirty-seven ticks.
 	## tick 0. The build enters the portion whole and says so: "tick
 	##   build: 1 liquid portion(s) above the bound of 33554432 quanta, the
 	##   largest 34603008 of Water (kind 0) in cell 4". The cell closes with
@@ -581,44 +650,71 @@ static func _test_bound_sealed_cell_over_the_bound_keeps_the_books() -> Dictiona
 	##   cell that now holds liquid alone, all of 158_418_274 - 1382 =
 	##   158_416_892, which is not the merge's 158_416_896: SET_ENERGY [1,
 	##   158_416_892], partitioned among thirty-three equal masses as
-	##   4_800_511 each and the remainder 29 to index 0, 4_800_540.
-	## tick 1. One substep runs and the pool rests (nothing can move in a
-	##   sealed cell). The build drops the liquid's share, the whole
+	##   4_800_511 each and the remainder 29 to index 0, 4_800_540. The
+	##   apply then spawns the request, a thirty-fourth particle of
+	##   FRAC_ONE (index 33, at 1382), and walks the cell by the size rule
+	##   (settling design 6.11, LiqMergeSplit.run): no sliver, so no mend;
+	##   no two particles within the spawn amount, so no merge; the size
+	##   clause halves a particle above SIZE_MAX_Q = 2^18 whatever the
+	##   cell's count, the first ones of the list (index order), at most
+	##   SPLIT_BELOW - 1 = 3 a cell a boundary: particles 0, 1 and 2, the
+	##   halves appended at 34 to 36 and the odd quantum of each sum kept
+	##   by the original. 37 live.
+	## The walk to the size. A particle of FRAC_ONE comes to SIZE_MAX_Q
+	##   in three halvings (2^20 into two of 2^19, each of those into two
+	##   of 2^18): thirty-four of them need 102, three a boundary, the
+	##   boundaries of ticks 0 to 33, so 37 + 3k live at tick k and 136 of
+	##   2^18 from tick 33. Each boundary finds three to halve until the
+	##   last: the list is in index order, so the laid particles go first,
+	##   particles 3j to 3j + 2 at ticks 2j and 2j + 1 (j = 0 to 10, a half
+	##   of 2^19 left of each), the air at ticks 22 and 23, then the halves
+	##   of 2^19 (34 of them, the air's among them) one halving each, three
+	##   a tick through tick 33. The pool's 144 slots (nine cells of
+	##   POOL_SLOTS_PER_CELL = 16) are never short. A split is new motion
+	##   state and wakes the solver (ruling R29), so one substep runs
+	##   before each of ticks 1 to 34; it moves nothing (every face of a
+	##   sealed cell is a wall's: the grid gives every particle velocity 0,
+	##   and the settle stage has no neighbour to move into) and the solver
+	##   rests after it. A split moves the state: the hash is new at every
+	##   tick from 1 to 33.
+	## ticks 1 to 36. The build drops the liquid's share, the whole
 	##   energy, and enters the merge: the bubble's air and the water, the
 	##   same portion, 34_603_008, the same message, the cell at
 	##   158_418_274 again; no edit and no request.
-	## ticks 2 and 3. No substep runs; the held readback gives the same
-	##   build, the same message once and the same state hash as tick 1's.
+	## tick 34. The substep the last split woke stores nothing; the hash
+	##   is tick 33's. ticks 35 and 36. No substep runs (the solver rests
+	##   and nothing wakes it); the hash stands: the cell is still from
+	##   tick 33.
+	## At the end the 136 particles hold 2^18 each, and their energies are
+	##   the halvings of tick 0's partition: 4_800_540 halves to 2_400_270
+	##   twice and to 1_200_135 four times; 4_800_511 to 2_400_256 (kept)
+	##   and 2_400_255, then to 1_200_128 and 1_200_128, 1_200_128 (kept)
+	##   and 1_200_127; the air's 1382 to 691 twice, then 346 (kept) and
+	##   345 twice. Sorted: 345 x 2, 346 x 2, 1_200_127 x 32, 1_200_128 x
+	##   96, 1_200_135 x 4, a sum of 158_418_274.
 	## At every hash point the T2 identity holds, chained from the laid
 	## scene, and the mirror law holds (the particles are the cell's
 	## liquid portions and the tick's requests, amounts and energies).
+	## Pinned by replay: the state hash at tick 0 and the one hash of ticks
+	## 33 to 36; every other figure is derived above.
 	## Break: cut the portion to the bound (the books fail by 1_048_576),
 	## report once a run, or form the fine thermal mass in 64 bits (the
 	## trap's 45_600).
 	var p := L.props()
 	var t := L.tick_over(L.ring_world(3, 3, p), p)
 	_lay(t, SEALED, 33, H.WATER, KIND_LIQUID, ONE, E_WATER)
-	var rows := _sealed_rows(t, 4, H.WATER)
-	var twin := t.solver as LiquidTwinSolver
-	var energies: Array[int] = []
-	for i in range(twin.state.live):
-		energies.append(twin.state.particle(i, W_ENERGY))
+	var rows := _hashes_marked(_sealed_rows(t, SEALED_WATER_TICKS, H.WATER), 33)
 	var line := PackedStringArray(["tick build: 1 liquid portion(s) above the bound of 33554432 quanta, the largest 34603008 of Water (kind 0) in cell 4"])
-	var want := [
-		[line, 34_603_008, 158_416_892, [LiquidEdits.SET_ENERGY, 158_416_892], [SEALED, H.AIR, KIND_GAS, ONE, 1382], 0, "", SEALED_WATER_HASH_0],
-		[line, 34_603_008, 158_418_274, [], [], 1, "", SEALED_WATER_HASH],
-		[line, 34_603_008, 158_418_274, [], [], 0, "", SEALED_WATER_HASH],
-		[line, 34_603_008, 158_418_274, [], [], 0, "", SEALED_WATER_HASH],
-		PackedStringArray(),
-	]
-	var want_energies: Array[int] = [4_800_540]
-	for _k in range(32):
-		want_energies.append(4_800_511)
-	want_energies.append(1382)
+	var want := _sealed_want(SEALED_WATER_TICKS, 33,
+		[line, 34_603_008, 158_416_892, [LiquidEdits.SET_ENERGY, 158_416_892], [SEALED, H.AIR, KIND_GAS, ONE, 1382]],
+		[line, 34_603_008, 158_418_274, [], []], SEALED_WATER_HASH_0, SEALED_WATER_HASH, 37)
+	var energies := _sorted_words(t, W_ENERGY)
+	var amounts := _sorted_words(t, W_AMOUNT)
+	var want_energies: Array[int] = _repeat(345, 2) + _repeat(346, 2) + _repeat(1_200_127, 32) + _repeat(1_200_128, 96) + _repeat(1_200_135, 4)
 	var fine := t.world.thermal_mass_fine(SEALED, p)
-	var ok: bool = rows == want and energies == want_energies and fine == 35_433_789_357
-	var msg := "expected the four ticks' rows [the bound's messages, the cell's water, its energy, the edits sent as [kind, a], the requests, the substeps run before, the mirror law, the hash] = %s then no failed identity, the particles' energies 4800540, thirty-two of 4800511 and the bubble's 1382, the cell's fine thermal mass 35433789357 and tick 0's hash apart from the one ticks 1 to 3 share; got %s, energies %s, fine %d" % [
-		str(want), str(rows), str(energies), fine]
+	var ok: bool = rows == want and energies == want_energies and amounts == _repeat(262_144, 136) and fine == 35_433_789_357
+	var msg := "expected the thirty-seven ticks' rows [the bound's messages, the cell's water, its energy, the edits sent as [kind, a], the requests, the substeps run before, the mirror law, the hash (\"new\" where a tick's is new), the live count] = %s then no failed identity, the particles' energies sorted 345 x 2, 346 x 2, 1200127 x 32, 1200128 x 96, 1200135 x 4, their amounts 262144 x 136, the cell's fine thermal mass 35433789357; got %s, energies %s, amounts %s, fine %d" % [
+		str(want), str(rows), str(energies), str(amounts), fine]
 	return H.result("bound_sealed_cell_over_the_bound_keeps_the_books", ok, msg)
 
 
@@ -634,7 +730,7 @@ static func _test_bound_dense_cell_shares_past_63_bits() -> Dictionary:
 	## particles of FRAC_ONE at ambient, each a full cell's thermal mass
 	## 4_194_300 at (4_194_300 * 19_202_048) >> 22 = 19_202_029:
 	## 34_603_008 quanta at 633_666_957, fine mass 33 * 4_294_963_200 =
-	## 141_733_785_600. Three ticks.
+	## 141_733_785_600. Thirty-six ticks.
 	## tick 0. The build enters the portion ("... the largest 34603008 of
 	##   Dense (kind 0) in cell 4"): the cell holds 600_059 + 633_666_957 =
 	##   634_267_016 over a fine mass of 141_868_003_200. The sand rests and
@@ -643,15 +739,39 @@ static func _test_bound_dense_cell_shares_past_63_bits() -> Dictionary:
 	##   141_868_003_200), a product of 67 bits: 633_666_952 (the model's
 	##   figure: the sand keeps 600_064). It is not the merge's
 	##   633_666_957, so SET_ENERGY [1, 633_666_952] goes out: 19_202_028 a
-	##   particle and the remainder 28 to index 0, 19_202_056.
-	## ticks 1 and 2. The build drops that share, formed by the same
+	##   particle and the remainder 28 to index 0, 19_202_056. The apply
+	##   then walks the cell by the size rule (settling design 6.11) as in
+	##   the sealed water's test: three particles above SIZE_MAX_Q halved,
+	##   36 live.
+	## The walk to the size. Thirty-three particles of FRAC_ONE need 99
+	##   halvings, three a boundary: the boundaries of ticks 0 to 32, 36 +
+	##   3k live at tick k and 132 of 2^18 from tick 32 (particles 3j to
+	##   3j + 2 at ticks 2j and 2j + 1, j = 0 to 10, then their 33 halves
+	##   of 2^19 three a tick at ticks 22 to 32). It is one boundary short
+	##   of the water's: that cell traps its air at tick 0 and the request
+	##   is a thirty-fourth particle of FRAC_ONE (102 halvings, ticks 0 to
+	##   33, 136 particles); this cell holds sand in place of air and traps
+	##   nothing. Each split wakes the solver (R29): one substep before
+	##   each of ticks 1 to 33, which moves nothing (a sealed cell), and
+	##   the hash is new at every tick from 1 to 31.
+	## ticks 1 to 35. The build drops that share, formed by the same
 	##   function on the same state, and enters what the solver was given:
 	##   the cell is at 634_267_016 again, the figure equals the merge's
 	##   energy and no edit follows; the message stands at each tick.
+	## tick 33. The substep the last split woke stores nothing; the hash
+	##   is tick 32's. ticks 34 and 35. No substep runs; the hash stands:
+	##   the cell is still from tick 32.
+	## At the end the 132 particles hold 2^18 each, their energies the
+	##   halvings of tick 0's partition: 19_202_056 to 9_601_028 twice and
+	##   4_800_514 four times; 19_202_028 to 9_601_014 twice and 4_800_507
+	##   four times. Sorted: 4_800_507 x 128, 4_800_514 x 4, a sum of
+	##   633_666_952.
 	## The share is put to the independent big-number model
 	## (BigIntHelpers.floors_to), the T2 identity and the mirror law hold
-	## at every hash point. Break: FixedMath.mul_div in
-	## CellWorld.energy_share (the share wraps and the mirror law fails).
+	## at every hash point. Pinned by replay: the state hash at tick 0 and
+	## the one hash of ticks 32 to 35; every other figure is derived above.
+	## Break: FixedMath.mul_div in CellWorld.energy_share (the share wraps
+	## and the mirror law fails).
 	var p := L.dense_props()
 	var dense := L.DENSE
 	var w := L.ring_world(3, 3, p)
@@ -663,26 +783,19 @@ static func _test_bound_dense_cell_shares_past_63_bits() -> Dictionary:
 	var t := L.tick_over(w, p)
 	var each := w.ambient_energy_of(ONE, dense, p)
 	_lay(t, SEALED, 33, dense, KIND_LIQUID, ONE, each)
-	var rows := _sealed_rows(t, 3, dense)
-	var twin := t.solver as LiquidTwinSolver
-	var energies: Array[int] = []
-	for i in range(twin.state.live):
-		energies.append(twin.state.particle(i, W_ENERGY))
+	var rows := _hashes_marked(_sealed_rows(t, SEALED_DENSE_TICKS, dense), 32)
 	var line := PackedStringArray(["tick build: 1 liquid portion(s) above the bound of 33554432 quanta, the largest 34603008 of Dense (kind 0) in cell 4"])
-	var want := [
-		[line, 34_603_008, 634_267_016, [LiquidEdits.SET_ENERGY, 633_666_952], [], 0, "", SEALED_DENSE_HASH],
-		[line, 34_603_008, 634_267_016, [], [], 1, "", SEALED_DENSE_HASH],
-		[line, 34_603_008, 634_267_016, [], [], 0, "", SEALED_DENSE_HASH],
-		PackedStringArray(),
-	]
-	var want_energies: Array[int] = [19_202_056]
-	for _k in range(32):
-		want_energies.append(19_202_028)
+	var want := _sealed_want(SEALED_DENSE_TICKS, 32,
+		[line, 34_603_008, 634_267_016, [LiquidEdits.SET_ENERGY, 633_666_952], []],
+		[line, 34_603_008, 634_267_016, [], []], SEALED_DENSE_HASH_0, SEALED_DENSE_HASH, 36)
+	var energies := _sorted_words(t, W_ENERGY)
+	var amounts := _sorted_words(t, W_AMOUNT)
+	var want_energies: Array[int] = _repeat(4_800_507, 128) + _repeat(4_800_514, 4)
 	var figures: Array[int] = [dense, sand_energy, each, t.world.thermal_mass_fine(SEALED, p), t.world.liquid_energy_share(SEALED, p),
 		t.world.powder_amount(SEALED), t.world.settled[SEALED]]
 	var want_figures: Array[int] = [9, 600_059, 19_202_029, 141_868_003_200, 633_666_952, 262_144, 1]
 	var modelled := BigIntHelpers.floors_to([634_267_016, 141_733_785_600], 141_868_003_200, 633_666_952)
-	var ok: bool = rows == want and energies == want_energies and figures == want_figures and modelled
-	var msg := "expected the three ticks' rows [the bound's messages, the cell's Dense, its energy, the edits sent as [kind, a], the requests, the substeps run before, the mirror law, the hash] = %s then no failed identity, the particles' energies 19202056 and thirty-two of 19202028, [Dense's id, the sand's energy, a particle's, the cell's fine mass, the liquid's share, the powder, settled] = %s and the share held by the big-number model; got %s, energies %s, %s, modelled %s" % [
-		str(want), str(want_figures), str(rows), str(energies), str(figures), str(modelled)]
+	var ok: bool = rows == want and energies == want_energies and amounts == _repeat(262_144, 132) and figures == want_figures and modelled
+	var msg := "expected the thirty-six ticks' rows [the bound's messages, the cell's Dense, its energy, the edits sent as [kind, a], the requests, the substeps run before, the mirror law, the hash (\"new\" where a tick's is new), the live count] = %s then no failed identity, the particles' energies sorted 4800507 x 128 and 4800514 x 4, their amounts 262144 x 132, [Dense's id, the sand's energy, a particle's, the cell's fine mass, the liquid's share, the powder, settled] = %s and the share held by the big-number model; got %s, energies %s, amounts %s, %s, modelled %s" % [
+		str(want), str(want_figures), str(rows), str(energies), str(amounts), str(figures), str(modelled)]
 	return H.result("bound_dense_cell_shares_past_63_bits", ok, msg)

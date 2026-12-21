@@ -360,6 +360,19 @@ static func _wall_up(w: CellWorld, p: CellProps, cells: Array[int]) -> void:
 		w.set_ambient(cell, p)
 
 
+static func _walled(t: CellTick, cells: Array[int]) -> CellTick:
+	## The tick with the given open cells of its world made iron walls
+	## (_wall_up) before its first tick, and its twin's obstacles set again
+	## from the world's walls, as LiquidTestHelpers.tick_over sets them.
+	_wall_up(t.world, t.props, cells)
+	var mask := PackedInt32Array()
+	mask.resize(t.world.cell_count)
+	for cell in range(t.world.cell_count):
+		mask[cell] = 1 if t.world.mask[cell] == CellWorld.MASK_WALL else 0
+	t.solver.set_obstacles(mask)
+	return t
+
+
 static func _blank(w: CellWorld) -> BridgeReadback:
 	## A readback of the world's size that names nothing: every slot
 	## empty, the velocities 0, no flow, no particle.
@@ -446,70 +459,104 @@ static func _test_golden_scene_three_ways() -> Dictionary:
 
 
 static func _layered(mode: int) -> CellTick:
-	## Scenario 2's scene (TestLiquidScenarios._laid): the 16x12 cauldron
-	## with mercury ONE painted as liquid at tick 0 into the well and the
-	## seven floor cells, and at tick 10 an uneven layer of water into row
-	## 8, eight cells full and one at two eighths.
+	## Scenario 2's scene (TestLiquidScenarios._laid) with the floor row's
+	## mercury at half a cell: the 16x12 cauldron with mercury painted as
+	## liquid at tick 0, ONE into the well (8, 10) and ONE / 2 into each of
+	## the seven floor cells (5 to 11, 9), and at tick 10 an uneven layer
+	## of water into row 8, eight cells full and one at two eighths, as the
+	## scenario lays it.
 	var t := L.cauldron(16, 12)
-	TestLiquidScenarios._laid(t, [8, 8, 8, 8, 8, 8, 8, 8, 2, 0, 0])
+	var events := [_paint(0, TestLiquidScenarios.WELL, H.MERCURY, ONE, LIQUID)]
+	for x in range(5, 12):
+		events.append(_paint(0, t.world.idx(x, TestLiquidScenarios.FLOOR_ROW), H.MERCURY, ONE / 2, LIQUID))
+	var layer: Array[int] = [8, 8, 8, 8, 8, 8, 8, 8, 2, 0, 0]
+	for k in range(layer.size()):
+		if layer[k] > 0:
+			events.append(_paint(TestLiquidScenarios.LAID_TICK, t.world.idx(3 + k, TestLiquidScenarios.FLOOR_ROW - 1), H.WATER, layer[k] * (ONE / 8),
+				LIQUID))
+	t.apply_inputs(events)
 	return dress(t, mode)
 
 
-static func _two_keyed(t: CellTick) -> int:
-	## The cells that hold liquid-owned portions of two substances or more.
-	var n := 0
+static func _two_keyed_cells(t: CellTick) -> Array[int]:
+	## The cells that hold liquid-owned portions of two substances or more,
+	## ascending.
+	var cells: Array[int] = []
 	for cell in range(t.world.cell_count):
 		if L.liquid_portions(t.world, cell).size() >= 4:
-			n += 1
-	return n
+			cells.append(cell)
+	return cells
 
 
 static func _test_water_laid_on_mercury_three_ways() -> Dictionary:
-	## Two liquids, painted and moving (scenario 2 of the scenario suite,
+	## Two liquids, painted and moving, in cells that hold both (scenario 2
+	## of the scenario suite with the floor row's mercury at half a cell,
 	## _layered): mercury painted as liquid at tick 0, an uneven layer of
 	## water painted over it at tick 10, which runs out over the mercury
 	## and comes to rest. Its first UNEVEN_RUN ticks, three ways: the runs
 	## stand alike at every hash point, through the paints (spawn requests
 	## handed, the merge returning them), the water's run and its rest.
-	## Pinned by replay: the mercury alone rests from tick UNEVEN_MERCURY
-	## to tick 10, seven builds that are not made (the water's paint at
-	## tick 10 is an input, behind the build); tick 11's build is made on
-	## a readback built anew, and so is every build behind it, 35 in all;
-	## cells that hold two liquids' portions at once are entered and
-	## dropped on the way, three at the most at one hash point; and from
-	## tick UNEVEN_HELD on (the scenario's UNEVEN_ASLEEP_FROM) the solver
-	## sleeps and hands the readback it holds, and the figure is 16 and
-	## nothing else to the run's end: the air the water displaced is
-	## still moving over the pool. Break: drop or enter a cell's second
-	## liquid portion otherwise than its first.
-	var peak: Array[int] = [0]
+	## Why the scene lays the floor's mercury at half a cell: on a floor of
+	## whole cells of mercury no cell holds two liquids at any hash point
+	## under the laws in force (the settle stage moves a particle down only
+	## where it fits, settling design 6.10 and S16, and never sorts water
+	## under mercury), so the walks through a cell's second liquid portion
+	## were not made. Here each floor cell (5 to 11, 9) keeps half a cell
+	## free over its mercury and the water of row 8 falls into that half:
+	## from tick 11's hash point (the paint's spawns enter at tick 10's apply
+	## and fall in that tick's substeps) to the run's end the seven floor
+	## cells, and no other, hold two liquids' portions, so every build from
+	## tick 11 drops and enters a second liquid portion in each of them.
+	## Derived: the mercury alone rests from tick UNEVEN_MERCURY to tick
+	## 10, builds that are not made (the readback is the one the solver
+	## holds, nothing was stirred and no chunk with liquid was awake; the
+	## water's paint at tick 10 is an input, behind the build); tick 11's
+	## build is made on a readback built anew (bit 1, behind the paint's
+	## spawns); and at tick UNEVEN_ALONE the build is denied by clause 5
+	## alone (16: the readback is the held one and the last apply stirred
+	## nothing, but a chunk that holds liquid was awake in the last tick or
+	## one beside it is marked). Pinned by replay: the whole row
+	## (UNEVEN_ROW: UNEVEN_MERCURY, the run of 25s, UNEVEN_ALONE, no build
+	## from UNEVEN_ALONE + 1 to the run's end) and the counts. Break: drop
+	## or enter a cell's second liquid portion otherwise than its first.
+	var per_tick: Array = []
 	var note := func(state: Dictionary, mode: int) -> void:
 		if mode == FAST:
 			var t: CellTick = state["tick"]
-			peak[0] = maxi(peak[0], _two_keyed(t))
+			per_tick.append(_two_keyed_cells(t))
 	var script: Array = []
 	for _n in range(UNEVEN_RUN):
 		script.append(1)
 		script.append(note)
 	var result := run_alike(_layered, script)
 	var denied: Array[int] = result["denied"]
-	var held := true
-	for k in range(UNEVEN_HELD, UNEVEN_RUN):
-		held = held and denied[k] == AWAKE
-	var ok: bool = (_alike(result) and denied.slice(UNEVEN_MERCURY, 11).count(0) == 11 - UNEVEN_MERCURY and (denied[11] & OBJECT) != 0
-		and result["counts"] == [UNEVEN_RUN - 11 + UNEVEN_MERCURY, 11 - UNEVEN_MERCURY, 0] and held and denied[UNEVEN_HELD - 1] != AWAKE
-		and peak[0] == 3)
-	var msg := "expected the three runs of water laid on mercury alike at each of %d hash points, no build from tick %d to tick 10 and one at every other tick, the builds from tick %d on denied by clause 5 alone (16), and at the most 3 cells holding two liquids at one hash point; got %d, %s" % [
-		UNEVEN_RUN, UNEVEN_MERCURY, UNEVEN_HELD, peak[0], _said(result)]
+	var ticks: Array[CellTick] = result["ticks"]
+	var w := ticks[FAST].world
+	var floor_cells: Array[int] = []
+	for x in range(5, 12):
+		floor_cells.append(w.idx(x, TestLiquidScenarios.FLOOR_ROW))
+	var want_per_tick: Array = []
+	for tick in range(UNEVEN_RUN):
+		var none: Array[int] = []
+		want_per_tick.append(floor_cells if tick >= 11 else none)
+	var made := UNEVEN_RUN - (11 - UNEVEN_MERCURY) - (UNEVEN_RUN - UNEVEN_ALONE - 1)
+	var ok: bool = (_alike(result) and denied == UNEVEN_ROW and denied.slice(UNEVEN_MERCURY, 11).count(0) == 11 - UNEVEN_MERCURY
+		and (denied[11] & OBJECT) != 0 and denied[UNEVEN_ALONE] == AWAKE and _ends_at_rest(result, UNEVEN_ALONE + 1)
+		and result["counts"] == [made, UNEVEN_RUN - made, 0] and per_tick == want_per_tick)
+	var msg := "expected the three runs of water laid on mercury alike at each of %d hash points, the clauses denied %s (no build from tick %d to tick 10, tick 11's on a readback built anew, clause 5 alone at tick %d and no build after it), [%d, %d, 0], the cells holding two liquids none to tick 10 and the seven floor cells %s from tick 11; got %s, the cells holding two liquids a hash point %s" % [
+		UNEVEN_RUN, str(UNEVEN_ROW), UNEVEN_MERCURY, UNEVEN_ALONE, made, UNEVEN_RUN - made, str(floor_cells), _said(result), str(per_tick)]
 	return H.result("rest_water_laid_on_mercury_three_ways", ok, msg)
 
 
 ## water_laid_on_mercury_three_ways: the ticks run, and, pinned by
-## replay, the first tick at which the mercury alone rests and the first
-## from which the readback is the held one to the run's end.
+## replay, the fast run's row, the first tick at which the mercury alone
+## rests and the tick denied by clause 5 alone, after which no build is
+## made to the run's end.
 const UNEVEN_RUN := 42
 const UNEVEN_MERCURY := 4
-const UNEVEN_HELD := 38
+const UNEVEN_ALONE := 29
+const UNEVEN_ROW: Array[int] = [1, 9, 25, 16, 0, 0, 0, 0, 0, 0, 0, 1, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 16, 0, 0,
+	0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 
 
 ## The crowd (crowd_of_laid_readbacks_three_ways): the seeds of its three
@@ -937,40 +984,83 @@ static func _trapped(mode: int) -> CellTick:
 
 
 static func _test_trapped_gas_under_a_pool() -> Dictionary:
-	## The displacement (design 7.4 step 2): gas in a cell the merge
-	## closes, with no way out, stays, and the gas pass traps it. The calm
-	## pool with the well's air left in the well (_trapped), under the
-	## closed floor row, 18 ticks: the first build finds the well closed
-	## with gas and no exit, moves nothing and enters the water; the gas
-	## pass of that tick traps the air as a bubble (a spawn request), the
-	## bubble rises through the pool and surfaces, and its gas is credited
-	## to the cell it escaped in: the build of tick TRAPPED_ESCAPED is
-	## made on a readback that brings the escaped entry (bit 2), and the
-	## well holds no gas at the end. The three runs stand alike at every
-	## tick: the build that tries the displacement at every tick it is
-	## made and the bridge as it was leave the same world. While the
-	## bubble lives and the air it brought spreads a build is made at
-	## every tick; the pool comes to rest behind it and from tick
-	## TRAPPED_FROM on no build is made. Pinned by replay: the two ticks
-	## and the counts. Break: leave a cell the merge closes out of the
-	## blob's walk (the air stays in the well, no bubble is made and the
-	## runs part at tick 0).
+	## Gas in a cell the merge closes, with no way out, is trapped by the
+	## gas pass, and the bridge comes to rest behind it. The calm pool
+	## with the well's air left in the well (_trapped), under the closed
+	## floor row, 18 ticks.
+	## tick 0. The first build finds the well closed with gas and no exit,
+	##   moves nothing and enters the water; the gas pass of that tick
+	##   traps the air as a bubble, a spawn request of air ONE (KIND_GAS)
+	##   in the well (8, 10). The apply spawns it, and the size rule
+	##   (settling design 6.11) halves it, a particle above SIZE_MAX_Q:
+	##   two of 524_288.
+	## tick 1's substeps. The well holds two cells of matter in one, its
+	##   water and the bubble. While the well holds water stage 13b pushes
+	##   the gas up, its medium being the cell's liquid (amendment S19),
+	##   and the water is driven out of the well into the row over it; once
+	##   the well holds no liquid the gas's medium is itself and 13b gives
+	##   it nothing. The projection then carries the halves up into (8, 9)
+	##   and, the well being empty and AIR, back down into it (G2P); stage
+	##   15 converts a gas particle whose cell's fill_liquid and its open
+	##   cell above's are under LIQ_MIN_Q on the substep's fields, which the
+	##   emptied well and (8, 9), holding the gas alone, are: both halves
+	##   escape in the well, and the solver holds no gas particle from then
+	##   on.
+	## tick TRAPPED_ESCAPED. The build is made on a readback that brings
+	##   the escaped entry (bit 2), and the escape is credited to the
+	##   well's cell, where it is gas of the cell world.
+	## The cell world's gas pass then moves out of the well, through the
+	## pool to the atmosphere, what is above the well's gas capacity
+	## (GasField.capacity_of), as the water falls back into the well, and
+	## leaves it the capacity, at which nothing moves it. At the end the
+	## well holds water 1_048_150 and energy 4_798_631 (pinned by replay):
+	##   room ONE - 1_048_150 = 426, under R_MIN_Q = FRAC_ONE / 20 =
+	##   52_428, so the floor's 52_428 is taken; the thermal mass is the
+	##   water's 1_048_150 (density and heat capacity FRAC_ONE) and the
+	##   air's (((52_427 * 1258) >> 20) = 62, * 251_658 >> 20) = 14:
+	##   1_048_164, at ambient (1_048_164 * 19_202_048) >> 22 = 4_798_625;
+	##   tau = floor(4_798_625 * 2^20 / 4_798_631) = 1_048_574 (the cell
+	##   a hair warmer than ambient); the capacity (52_428 * 1_048_574) >>
+	##   20 = 52_427, the well's gas.
+	## The three runs stand alike at every tick: the build that tries the
+	## displacement at every tick it is made and the bridge as it was
+	## leave the same world. While the bubble lives and its air spreads a
+	## build is made at every tick; the pool comes to rest behind it and
+	## from tick TRAPPED_FROM on no build is made. Pinned by replay: the
+	## two ticks, the counts, the well's water and energy. Break: let the
+	## gas pass leave a closed cell's gas untrapped (GasPass._trap_closed
+	## skips the trap): the air stays in the well beside its water, no
+	## bubble is made, no build is made from tick 2 on and the well ends
+	## with water and gas ONE each (gas [1_048_576, 1_048_576]).
 	var result := run_alike(_trapped, [18])
 	var denied: Array[int] = result["denied"]
 	var ticks: Array[CellTick] = result["ticks"]
-	var well := ticks[FAST].world.idx(8, 10)
-	var gas: Array[int] = [ticks[FAST].world.gas_quantity(well), ticks[WAS].world.gas_quantity(well)]
+	var w := ticks[FAST].world
+	var p := ticks[FAST].props
+	var well := w.idx(8, 10)
+	var gas: Array[int] = [w.gas_quantity(well), ticks[WAS].world.gas_quantity(well)]
+	var figures: Array[int] = [w.owner_amount(well, LIQUID), w.energy[well], w.room(well), w.thermal_mass(well, p), GasField.tau_of(w, well, p),
+		GasField.capacity_of(w, well, p)]
+	var bubbles: Array[int] = []
+	for of_mode in ticks:
+		var s := (of_mode.solver as LiquidTwinSolver).state
+		var held := 0
+		for i in range(s.live):
+			if s.particle(i, LiquidConstants.W_AMOUNT) > 0 and s.particle(i, LiquidConstants.W_KIND) == KIND_GAS:
+				held += 1
+		bubbles.append(held)
 	var ok: bool = (_alike(result) and _ends_at_rest(result, TRAPPED_FROM) and result["counts"] == [TRAPPED_FROM, 18 - TRAPPED_FROM, 0]
-		and (denied[TRAPPED_ESCAPED] & BRINGS) != 0 and gas == [0, 0])
-	var msg := "expected the three runs of the pool over trapped air alike over 18 ticks, a build at every tick before tick %d and none from it on, the build of tick %d on a readback that brings the bubble's escaped gas, and no gas left in the well; got %s, the well's gas %s" % [
-		TRAPPED_FROM, TRAPPED_ESCAPED, _said(result), str(gas)]
+		and (denied[TRAPPED_ESCAPED] & BRINGS) != 0 and gas == [52_427, 52_427] and figures == [1_048_150, 4_798_631, 426, 1_048_164, 1_048_574, 52_427]
+		and bubbles == [0, 0, 0])
+	var msg := "expected the three runs of the pool over trapped air alike over 18 ticks, a build at every tick before tick %d and none from it on, the build of tick %d on a readback that brings the bubble's escaped gas, the well's gas [fast, was] [52427, 52427], its [water, energy, room, thermal mass, tau, gas capacity] [1048150, 4798631, 426, 1048164, 1048574, 52427] and no gas particle in the three runs' solvers; got %s, the well's gas %s, figures %s, gas particles %s" % [
+		TRAPPED_FROM, TRAPPED_ESCAPED, _said(result), str(gas), str(figures), str(bubbles)]
 	return H.result("rest_trapped_gas_under_a_pool", ok, msg)
 
 
 ## trapped_gas_under_a_pool's first tick with no build and the tick whose
 ## readback brings the escaped gas, pinned by replay.
-const TRAPPED_FROM := 14
-const TRAPPED_ESCAPED := 3
+const TRAPPED_FROM := 13
+const TRAPPED_ESCAPED := 1
 
 
 static func _full_cell(mode: int, with_steam: bool) -> CellTick:
@@ -1022,9 +1112,21 @@ static func _test_refused_portion_is_built_at_every_tick() -> Dictionary:
 	## liquid: the figure is 4, that the last build said something, and
 	## nothing else. A build left out there would leave the message and
 	## the book out (the mutant that drops the clause: the fast run's
-	## messages lack the line the others' hold). Break: rest behind a
-	## build that logged.
-	var result := run_alike(func(mode: int) -> CellTick: return _full_cell(mode, false), [8])
+	## messages lack the line the others' hold). The cell's two floor
+	## neighbours, (1, 6) = 49 and (3, 6) = 51, are iron walls from before
+	## the first tick (_walled), so that clause 3 is left to act alone:
+	## the water is halved at tick 0's boundary (one particle in its cell,
+	## under SPLIT_BELOW, and above SPAWN_AMOUNT_Q: the split clause in
+	## force), and where the floor cells beside it are open the level law
+	## (settling design 6.10) moves one half whole into the empty one, a
+	## horizontal pair of one class whose gravity term the move lowers;
+	## that half then enters the world as liquid beside the cell's air,
+	## colder than it, and the heat pass's warming of it brings a
+	## SET_ENERGY at every tick, so the build is denied by clauses 1, 8
+	## and 16 beside 3 and the scene no longer tells the mutant apart.
+	## With the walls both halves stay in cell 50, refused together.
+	## Break: rest behind a build that logged.
+	var result := run_alike(func(mode: int) -> CellTick: return _walled(_full_cell(mode, false), [49, 51]), [8])
 	var denied: Array[int] = result["denied"]
 	var alone := true
 	for k in range(REFUSED_ALONE, denied.size()):
@@ -1058,9 +1160,16 @@ static func _test_carried_portion_is_built_until_it_enters() -> Dictionary:
 	## the water, and nothing is carried or refused from there: neither
 	## clause denies tick 7 (the steam then spreads through the room's
 	## air, so the scene's builds are made to its end for other reasons).
-	## The three runs stand alike throughout. Break: rest while a row is
+	## The three runs stand alike throughout. The cell's two floor
+	## neighbours, 49 and 51, are iron walls from before the first tick
+	## (_walled), for the reason refused_portion_is_built_at_every_tick
+	## gives: with them open the level law (settling design 6.10) moves
+	## half of the water into cell 51 at tick 1, the SET_ENERGY the heat
+	## pass's warming brings it at every tick denies the builds beside
+	## clauses 2 and 3 (31 from tick 2), and the scene no longer tells the
+	## mutant that drops clause 2 apart. Break: rest while a row is
 	## carried (the steam is never credited once a slot is free).
-	var result := run_alike(func(mode: int) -> CellTick: return _full_cell(mode, true), [6, _free_two, 4])
+	var result := run_alike(func(mode: int) -> CellTick: return _walled(_full_cell(mode, true), [49, 51]), [6, _free_two, 4])
 	var denied: Array[int] = result["denied"]
 	var both := true
 	for k in range(CARRIED_BOTH, 7):
@@ -1118,9 +1227,18 @@ static func _test_fifth_substance_three_ways() -> Dictionary:
 	## said (4), the SET_ENERGY the cell is sent at every tick, the
 	## merge's energy for a cell being its four slots' and not the
 	## entry's (8; LiquidBridge's header), and the readback built anew
-	## behind that edit (1). Break: enter an overflow entry before the
-	## cell's slots, or not at all.
-	var result := run_alike(_five_keys, [6])
+	## behind that edit (1). The cell's two floor neighbours, (2, 6) = 50
+	## and (4, 6) = 52, are iron walls from before the first tick
+	## (_walled): where they are open the level law (settling design 6.10)
+	## moves the lighter keys whole into them in tick 1's substeps (a
+	## particle of a lighter class over the denser ones lowers its gravity
+	## term by crossing into an empty cell at the same floor; the mercury,
+	## the densest, stays), so from tick 1 the cell holds two keys, no
+	## build holds a fifth and the overflow entry's walk is made by tick
+	## 0's build alone. With the walls the five keys stay in the one cell
+	## to the end. Break: enter an overflow entry before the cell's slots,
+	## or not at all.
+	var result := run_alike(func(mode: int) -> CellTick: return _walled(_five_keys(mode), [50, 52]), [6])
 	var ticks: Array[CellTick] = result["ticks"]
 	var w := ticks[FAST].world
 	var cell := w.idx(3, 6)

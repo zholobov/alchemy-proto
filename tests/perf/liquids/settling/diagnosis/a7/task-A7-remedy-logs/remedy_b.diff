@@ -1,0 +1,26 @@
+--- /Users/zholobov/src/gd-alchemy-proto/src/liquids/twin/stage_jacobi.gd	2026-12-20 19:26:30
++++ /private/tmp/claude-501/s/920716249564/scratchpad/g2/src/liquids/twin/stage_jacobi.gd	2026-12-20 21:30:37
+@@ -107,6 +107,7 @@
+ static func run(s: LiquidState, iterations: int) -> void:
+ 	## iterations sweeps from p, alternating the two buffers; p holds the
+ 	## result.
++	var before := s.p.duplicate()
+ 	var src := s.p
+ 	var dst := s.p_next
+ 	for _k in range(iterations):
+@@ -117,6 +118,8 @@
+ 	if iterations % 2 == 1:
+ 		for c in range(s.cell_count):
+ 			s.p[c] = s.p_next[c]
++	if s.p != before:
++		s.changed[s.flag] = 1
+ 
+ 
+ static func terms(s: LiquidState, src: PackedInt32Array, x: int, y: int) -> PackedInt64Array:
+@@ -191,6 +194,4 @@
+ 						out = cur
+ 					else:
+ 						out = p_new
+-			if out != cur:
+-				s.changed[s.flag] = 1
+ 			LiquidState.store(dst, c, out)

@@ -1,0 +1,153 @@
+diff -ru wt/src/liquids/liquid_state.gd wtb/src/liquids/liquid_state.gd
+--- wt/src/liquids/liquid_state.gd	2026-12-20 20:39:07
++++ wtb/src/liquids/liquid_state.gd	2026-12-20 20:54:56
+@@ -222,6 +222,12 @@
+ ## state to itself: the driver (LiquidTwinSolver.run_substeps) skips the
+ ## next one exactly (exact P5) unless the boundary woke it.
+ var changed := PackedInt32Array([0, 0])
++var trace_on := false
++var ms_counts: Array[int] = [0, 0, 0]
++var dump_on := false
++var trace: Array = []
++var stage := ""
++var jac_iter := -1
+ var flag := 0
+ 
+ ## The motion words of ruling R18 as a bit per W_* offset: bits 0 to 6 (the
+@@ -474,6 +480,8 @@
+ 		"LiquidState.set_particle: the sink credit is outside its range, -POS_ONE to POS_ONE")
+ 	var at := i * PARTICLE_WORDS + word
+ 	if particles[at] != value:
++		if trace_on and (MOTION_WORD_MASK >> word) & 1 == 1:
++			trace.append(["sp", stage, i, word, particles[at], value, changed[flag]])
+ 		particles[at] = value
+ 		if (MOTION_WORD_MASK >> word) & 1 == 1:
+ 			changed[flag] = 1
+diff -ru wt/src/liquids/twin/liquid_twin_solver.gd wtb/src/liquids/twin/liquid_twin_solver.gd
+--- wt/src/liquids/twin/liquid_twin_solver.gd	2026-12-20 20:39:07
++++ wtb/src/liquids/twin/liquid_twin_solver.gd	2026-12-20 20:54:56
+@@ -249,12 +249,19 @@
+ 	_tick = tick_index
+ 	var s := state
+ 	edits.sort()
++	state.stage = "LiqCellLists"
+ 	LiqCellLists.run(s)
++	state.stage = "LiqApply"
+ 	LiqApply.run(s, edits)
++	state.stage = "LiqCompact"
+ 	LiqCompact.run(s)
++	state.stage = "LiqSpawn"
+ 	_spawns_taken = LiqSpawn.run(s, spawns, _tick, _run_seed)
++	state.stage = "LiqCellLists"
+ 	LiqCellLists.run(s)
++	state.stage = "LiqMergeSplit"
+ 	var reshaped := LiqMergeSplit.run(s, _tick, _run_seed)
++	state.stage = "LiqCompact"
+ 	LiqCompact.run(s)
+ 	for key in EVENT_KEYS:
+ 		assert(spigot.has(key), "LiquidTwinSolver.apply: the spigot event lacks " + key)
+@@ -295,6 +302,7 @@
+ 		_held.live = state.live
+ 		_held.spawns_taken = _spawns_taken
+ 		return _held
++	state.stage = "LiqMerge"
+ 	_held = LiqMerge.run(state)
+ 	_held.spawns_taken = _spawns_taken
+ 	state.clear_escaped()
+@@ -416,26 +424,47 @@
+ 	var s := state
+ 	var on: bool = s.spigot["on"]
+ 	if on:
++		state.stage = "LiqSpigot"
+ 		LiqSpigot.run(s, _tick, index, _run_seed)
++	state.stage = "LiqClear"
+ 	LiqClear.run(s)
++	state.stage = "LiqCellLists"
+ 	LiqCellLists.run(s)
++	state.stage = "LiqP2g"
+ 	LiqP2g.run(s)
++	state.stage = "LiqNormalise"
+ 	LiqNormalise.run(s)
++	state.stage = "LiqMass"
+ 	LiqMass.run(s)
++	state.stage = "LiqDensity"
+ 	LiqDensity.run(s)
++	state.stage = "LiqWallZero"
+ 	LiqWallZero.run(s)
++	state.stage = "LiqSaveVel"
+ 	LiqSaveVel.run(s)
++	state.stage = "LiqGravity"
+ 	LiqGravity.run(s)
++	state.stage = "LiqDivergence"
+ 	LiqDivergence.run(s)
++	state.stage = "LiqJacobi"
+ 	LiqJacobi.run(s, LiquidConstants.JACOBI_ITERATIONS)
++	state.stage = "LiqGradient"
+ 	LiqGradient.run(s)
++	state.stage = "LiqExtrapolate"
+ 	LiqExtrapolate.run(s)
++	state.stage = "LiqViscosity"
+ 	LiqViscosity.run(s)
++	state.stage = "LiqWallZero"
+ 	LiqWallZero.run(s)
++	state.stage = "LiqG2p"
+ 	LiqG2p.run(s)
++	state.stage = "LiqBuoyancy"
+ 	LiqBuoyancy.run(s)
++	state.stage = "LiqAdvect"
+ 	LiqAdvect.run(s)
++	state.stage = "LiqSettle"
+ 	LiqSettle.run(s, settle_flags, settle_tally)
++	state.stage = "LiqSurface"
+ 	LiqSurface.run(s)
+ 	_asleep = s.changed[s.flag] == 0
+ 	_woken = false
+diff -ru wt/src/liquids/twin/stage_jacobi.gd wtb/src/liquids/twin/stage_jacobi.gd
+--- wt/src/liquids/twin/stage_jacobi.gd	2026-12-20 20:39:07
++++ wtb/src/liquids/twin/stage_jacobi.gd	2026-12-20 20:54:56
+@@ -109,7 +109,10 @@
+ 	## result.
+ 	var src := s.p
+ 	var dst := s.p_next
++	if s.trace_on and s.dump_on:
++		print("JDUMP ", JSON.stringify({"w": s.width, "h": s.height, "p": Array(s.p), "inv_rho": Array(s.inv_rho), "div": Array(s.div), "type": Array(s.type), "p_air": Array(s.p_air) if "p_air" in s else []}))
+ 	for _k in range(iterations):
++		s.jac_iter = _k
+ 		_sweep(s, src, dst)
+ 		var held := src
+ 		src = dst
+@@ -192,5 +195,7 @@
+ 					else:
+ 						out = p_new
+ 			if out != cur:
++				if s.trace_on:
++					s.trace.append(["jac", s.jac_iter, x, y, cur, out, s.type[c], s.changed[s.flag]])
+ 				s.changed[s.flag] = 1
+ 			LiquidState.store(dst, c, out)
+diff -ru wt/src/liquids/twin/stage_merge_split.gd wtb/src/liquids/twin/stage_merge_split.gd
+--- wt/src/liquids/twin/stage_merge_split.gd	2026-12-20 20:39:07
++++ wtb/src/liquids/twin/stage_merge_split.gd	2026-12-20 20:54:56
+@@ -218,6 +218,7 @@
+ 		if pair.is_empty():
+ 			break
+ 		_join(s, pair[0], pair[1])
++		s.ms_counts[0] += 1
+ 		mended = true
+ 	return mended
+ 
+@@ -256,6 +257,7 @@
+ 		if pair.is_empty():
+ 			break
+ 		_join(s, pair[0], pair[1])
++		s.ms_counts[1] += 1
+ 		count -= 1
+ 		merged = true
+ 	return merged
+@@ -333,6 +335,7 @@
+ 		var amount := s.particle(i, LiquidConstants.W_AMOUNT)
+ 		if amount > LiquidConstants.SIZE_MAX_Q or (amount > LiquidConstants.SPAWN_AMOUNT_Q and count + made < SPLIT_BELOW):
+ 			_halve(s, i, pos_word)
++			s.ms_counts[2] += 1
+ 			made += 1
+ 	return made > 0
+ 

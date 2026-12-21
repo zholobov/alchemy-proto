@@ -1,0 +1,22 @@
+#!/bin/bash
+# gate.sh: import, the unit suite and the integration runner on the main tree,
+# one process at a time.
+R=/Users/zholobov/src/gd-alchemy-proto
+LOG=$R/.superpowers/sdd/2026-11-23-liquid-settling/task-A8-logs
+cd $R || exit 9
+timeout 400 godot --headless --import --path . < /dev/null > $LOG/gate_import.log 2>&1; echo "import exit $?"
+echo "import error/warning lines: $(grep -ci 'SCRIPT ERROR\|Parse Error\|WARNING\|ERROR' $LOG/gate_import.log)"
+start=$(date +%s)
+GODOT_SAFE_TIMEOUT=900 tests/godot_safe.sh --path . --headless -d --script tests/unit/run_unit_tests.gd > $LOG/gate_unit.log 2>&1
+echo "unit exit $? wall $(( $(date +%s) - start )) s"
+tail -1 $LOG/gate_unit.log
+grep '^Total' $LOG/gate_unit.log
+echo "unit warning lines: $(grep -c 'WARNING' $LOG/gate_unit.log), script error lines: $(grep -c 'SCRIPT ERROR' $LOG/gate_unit.log)"
+grep '\[FAIL\]' $LOG/gate_unit.log | cut -c1-300
+start=$(date +%s)
+GODOT_SAFE_TIMEOUT=600 tests/godot_safe.sh --path . --headless -d --script tests/integration/run_integration_tests.gd > $LOG/gate_integration.log 2>&1
+echo "integration exit $? wall $(( $(date +%s) - start )) s"
+tail -1 $LOG/gate_integration.log
+grep -i 'total\|skipped' $LOG/gate_integration.log | tail -3
+echo "integration warning lines: $(grep -c 'WARNING' $LOG/gate_integration.log), script error lines: $(grep -c 'SCRIPT ERROR' $LOG/gate_integration.log)"
+echo "gate done"

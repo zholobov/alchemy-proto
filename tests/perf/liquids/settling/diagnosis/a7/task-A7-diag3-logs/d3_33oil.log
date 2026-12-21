@@ -1,0 +1,171 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+=== d3 width:33:Oil ticks 1600 from 0, 35x6 live 363 hash -2645217844561181829 ===
+T 1 hash -6777416288172270116 live 363 above_max 0 largest 162677 spread 1048576 reached 18/33 moving 4 nonzero 4 | ran 12 | jac 2642 max 2307 | LiqAdvect/0=67 LiqAdvect/1=57 LiqAdvect/12=65 LiqAdvect/13=61 LiqG2p/2=69 LiqG2p/3=56 Settle:MOVE_AB/0=59 Settle:SHARE/6=228 | 0 s
+T 2 hash -6768444036481932387 live 363 above_max 0 largest 220650 spread 1048576 reached 18/33 moving 4 nonzero 4 | ran 12 | jac 269 max 2386 | LiqAdvect/0=48 LiqAdvect/1=47 LiqAdvect/12=46 LiqAdvect/13=44 LiqG2p/2=48 LiqG2p/3=48 Settle:SHARE/6=356 | 0 s
+T 3 hash 219575678920242956 live 363 above_max 0 largest 258860 spread 1046840 reached 18/33 moving 2 nonzero 2 | ran 12 | jac 217 max 37 | LiqAdvect/0=28 LiqAdvect/1=28 LiqAdvect/12=26 LiqAdvect/13=26 LiqG2p/2=30 LiqG2p/3=30 Settle:SHARE/6=398 | 1 s
+T 25 hash -6311665560207809903 live 363 above_max 2 largest 277310 spread 866756 reached 22/33 moving 3 nonzero 3 | ran 12 | jac 165 max 25 | LiqAdvect/0=36 LiqAdvect/1=36 LiqAdvect/12=34 LiqAdvect/13=35 LiqG2p/2=37 LiqG2p/3=37 Settle:SHARE/6=504 | 9 s
+T 50 hash 1727292578268514763 live 363 above_max 3 largest 343253 spread 731476 reached 24/33 moving 0 nonzero 0 | ran 12 | jac 103 max 3 | Settle:SHARE/6=552 | 20 s
+T 75 hash -7388375252213745574 live 363 above_max 5 largest 367134 spread 654461 reached 26/33 moving 0 nonzero 0 | ran 12 | jac 97 max 3 | Settle:SHARE/6=596 | 30 s
+T 100 hash -6960910682943777908 live 363 above_max 6 largest 404639 spread 601212 reached 29/33 moving 4 nonzero 4 | ran 12 | jac 203 max 142 | LiqAdvect/0=48 LiqAdvect/1=48 LiqAdvect/12=45 LiqAdvect/13=46 LiqG2p/2=48 LiqG2p/3=48 Settle:MOVE_BA/0=2 Settle:MOVE_BA/12=2 Settle:MOVE_BA/2=2 Settle:SHARE/6=702 | 41 s
+T 125 hash -1393734917492997667 live 363 above_max 5 largest 383430 spread 563441 reached 30/33 moving 0 nonzero 0 | ran 12 | jac 132 max 3 | Settle:SHARE/6=680 | 52 s
+T 150 hash 435794284834729557 live 363 above_max 8 largest 381912 spread 533269 reached 30/33 moving 0 nonzero 0 | ran 12 | jac 74 max 2613 | Settle:SHARE/6=672 | 62 s
+T 175 hash 2451995131237567394 live 363 above_max 8 largest 397112 spread 506731 reached 30/33 moving 2 nonzero 2 | ran 12 | jac 111 max 10 | LiqAdvect/0=24 LiqAdvect/1=24 LiqAdvect/12=23 LiqAdvect/13=23 LiqG2p/2=24 LiqG2p/3=24 Settle:SHARE/6=652 | 73 s
+T 200 hash 2336469241214734500 live 363 above_max 8 largest 408808 spread 486833 reached 30/33 moving 0 nonzero 1 | ran 12 | jac 33 max 2 | LiqAdvect/0=12 LiqAdvect/1=12 LiqAdvect/12=8 LiqAdvect/13=12 LiqG2p/2=12 Settle:MOVE_BA/0=12 Settle:MOVE_BA/12=8 Settle:MOVE_BA/2=12 Settle:SHARE/6=622 | 83 s
+T 225 hash 3310828808696881071 live 363 above_max 8 largest 417205 spread 473990 reached 30/33 moving 0 nonzero 1 | ran 12 | jac 29 max 2 | LiqAdvect/0=12 LiqAdvect/1=12 LiqAdvect/12=5 LiqAdvect/13=12 LiqG2p/2=12 Settle:MOVE_BA/0=12 Settle:MOVE_BA/12=5 Settle:MOVE_BA/2=12 Settle:SHARE/6=538 | 94 s
+T 250 hash 2750353487197016612 live 363 above_max 8 largest 422699 spread 467797 reached 30/33 moving 0 nonzero 1 | ran 12 | jac 0 max 0 | LiqAdvect/0=12 LiqAdvect/1=12 LiqAdvect/12=12 LiqAdvect/13=12 LiqG2p/2=12 Settle:MOVE_BA/0=12 Settle:MOVE_BA/12=12 Settle:MOVE_BA/2=12 | 104 s
+T 275 hash 1897737793496769618 live 363 above_max 8 largest 422699 spread 467797 reached 30/33 moving 0 nonzero 1 | ran 12 | jac 0 max 0 | LiqAdvect/0=12 LiqAdvect/1=12 LiqAdvect/12=6 LiqAdvect/13=12 LiqG2p/2=12 Settle:MOVE_BA/0=12 Settle:MOVE_BA/12=6 Settle:MOVE_BA/2=12 | 114 s
+T 300 hash 8105814398354608535 live 363 above_max 8 largest 422699 spread 467797 reached 30/33 moving 0 nonzero 1 | ran 12 | jac 0 max 0 | LiqAdvect/0=12 LiqAdvect/1=12 LiqAdvect/12=12 LiqAdvect/13=12 LiqG2p/2=12 Settle:MOVE_BA/0=12 Settle:MOVE_BA/12=12 Settle:MOVE_BA/2=12 | 124 s
+T 325 hash 4670759816034974279 live 363 above_max 8 largest 422699 spread 467797 reached 30/33 moving 0 nonzero 1 | ran 12 | jac 0 max 0 | LiqAdvect/0=12 LiqAdvect/1=12 LiqAdvect/12=12 LiqAdvect/13=12 LiqG2p/2=12 Settle:MOVE_BA/0=12 Settle:MOVE_BA/12=12 Settle:MOVE_BA/2=12 | 134 s
+T 350 hash 8416901692428171123 live 363 above_max 8 largest 422699 spread 467797 reached 30/33 moving 0 nonzero 1 | ran 12 | jac 0 max 0 | LiqAdvect/0=12 LiqAdvect/1=12 LiqAdvect/12=12 LiqAdvect/13=12 LiqG2p/2=12 Settle:MOVE_BA/0=12 Settle:MOVE_BA/12=12 Settle:MOVE_BA/2=12 | 144 s
+T 375 hash 5552336387543683924 live 363 above_max 8 largest 422699 spread 467797 reached 30/33 moving 1 nonzero 1 | ran 12 | jac 303 max 45 | LiqAdvect/0=12 LiqAdvect/1=12 LiqAdvect/12=10 LiqAdvect/13=12 LiqG2p/2=12 Settle:MOVE_BA/0=6 Settle:MOVE_BA/12=6 Settle:MOVE_BA/2=6 | 154 s
+T 400 hash 8136541241503332993 live 363 above_max 8 largest 422699 spread 467797 reached 30/33 moving 1 nonzero 1 | ran 12 | jac 310 max 46 | LiqAdvect/0=12 LiqAdvect/1=12 LiqAdvect/12=11 LiqAdvect/13=12 LiqG2p/2=12 LiqG2p/3=12 Settle:MOVE_BA/0=6 Settle:MOVE_BA/12=6 Settle:MOVE_BA/2=6 | 164 s
+SAVED tick 400 to /private/tmp/claude-501/s/920716249564/scratchpad/a7diag3/s33oil_400.bin
+SUBSTEP 4801 (tick 400 sub 0) hash 8136541241503332993 -> -1883278162416719768 jac 29 max 46 cells [170, 171, 169, 172, 168, 173] | LiqAdvect/0=1 LiqAdvect/1=1 LiqAdvect/12=1 LiqAdvect/13=1 LiqG2p/2=1 LiqG2p/3=1 Settle:MOVE_BA/0=1 Settle:MOVE_BA/12=1 Settle:MOVE_BA/2=1
+  sp LiqG2p p235 w2 880 -> 1631 cell 170 sub 12
+  sp LiqG2p p235 w3 -20 -> -21 cell 170 sub 12
+  sp LiqAdvect p235 w0 2031556 -> 2031692 cell 170 sub 12
+  sp LiqAdvect p235 w1 301714 -> 301712 cell 170 sub 12
+  sp LiqAdvect p235 w12 4 -> 3 cell 170 sub 12
+  sp LiqAdvect p235 w13 -7 -> -4 cell 170 sub 12
+  cand MOVE_BA a(30,4) b(31,4) i 235 j -1 giver -1 recv -1 gb -1 rb -1 amount 0 dcomp -142680316480 dgrav -580405462549170
+  sp Settle:MOVE_BA p235 w0 2031692 -> 2031539 cell 170 sub 12
+  sp Settle:MOVE_BA p235 w2 1631 -> 0 cell 170 sub 12
+  sp Settle:MOVE_BA p235 w12 3 -> 0 cell 170 sub 12
+SUBSTEP 4802 (tick 400 sub 1) hash -1883278162416719768 -> -6533996294362509926 jac 23 max 44 cells [170, 171, 169, 172, 168, 173] | LiqAdvect/0=1 LiqAdvect/1=1 LiqAdvect/12=1 LiqAdvect/13=1 LiqG2p/2=1 LiqG2p/3=1
+  sp LiqG2p p235 w2 0 -> 881 cell 170 sub 12
+  sp LiqG2p p235 w3 -21 -> -20 cell 170 sub 12
+  sp LiqAdvect p235 w0 2031539 -> 2031612 cell 170 sub 12
+  sp LiqAdvect p235 w1 301712 -> 301710 cell 170 sub 12
+  sp LiqAdvect p235 w12 0 -> 5 cell 170 sub 12
+  sp LiqAdvect p235 w13 -4 -> 0 cell 170 sub 12
+SUBSTEP 4803 (tick 400 sub 2) hash -6533996294362509926 -> 38120613652201239 jac 28 max 46 cells [170, 171, 169, 172, 168, 173] | LiqAdvect/0=1 LiqAdvect/1=1 LiqAdvect/12=1 LiqAdvect/13=1 LiqG2p/2=1 LiqG2p/3=1 Settle:MOVE_BA/0=1 Settle:MOVE_BA/12=1 Settle:MOVE_BA/2=1
+  sp LiqG2p p235 w2 881 -> 1636 cell 170 sub 12
+  sp LiqG2p p235 w3 -20 -> -21 cell 170 sub 12
+  sp LiqAdvect p235 w0 2031612 -> 2031748 cell 170 sub 12
+  sp LiqAdvect p235 w1 301710 -> 301709 cell 170 sub 12
+  sp LiqAdvect p235 w12 5 -> 9 cell 170 sub 12
+  sp LiqAdvect p235 w13 0 -> -9 cell 170 sub 12
+  cand MOVE_BA a(30,4) b(31,4) i 235 j -1 giver -1 recv -1 gb -1 rb -1 amount 0 dcomp -142642725440 dgrav -580405462549170
+  sp Settle:MOVE_BA p235 w0 2031748 -> 2031483 cell 170 sub 12
+  sp Settle:MOVE_BA p235 w2 1636 -> 0 cell 170 sub 12
+  sp Settle:MOVE_BA p235 w12 9 -> 0 cell 170 sub 12
+SUBSTEP 4804 (tick 400 sub 3) hash 38120613652201239 -> 9110295716908367032 jac 23 max 43 cells [170, 171, 169, 172, 168, 173] | LiqAdvect/0=1 LiqAdvect/1=1 LiqAdvect/12=1 LiqAdvect/13=1 LiqG2p/2=1 LiqG2p/3=1
+  sp LiqG2p p235 w2 0 -> 880 cell 170 sub 12
+  sp LiqG2p p235 w3 -21 -> -20 cell 170 sub 12
+  sp LiqAdvect p235 w0 2031483 -> 2031556 cell 170 sub 12
+  sp LiqAdvect p235 w1 301709 -> 301707 cell 170 sub 12
+  sp LiqAdvect p235 w12 0 -> 4 cell 170 sub 12
+  sp LiqAdvect p235 w13 -9 -> -5 cell 170 sub 12
+SUBSTEP 4805 (tick 400 sub 4) hash 9110295716908367032 -> -7597892600512878291 jac 29 max 46 cells [170, 171, 169, 172, 168, 173] | LiqAdvect/0=1 LiqAdvect/1=1 LiqAdvect/12=1 LiqAdvect/13=1 LiqG2p/2=1 LiqG2p/3=1 Settle:MOVE_BA/0=1 Settle:MOVE_BA/12=1 Settle:MOVE_BA/2=1
+  sp LiqG2p p235 w2 880 -> 1631 cell 170 sub 12
+  sp LiqG2p p235 w3 -20 -> -21 cell 170 sub 12
+  sp LiqAdvect p235 w0 2031556 -> 2031692 cell 170 sub 12
+  sp LiqAdvect p235 w1 301707 -> 301705 cell 170 sub 12
+  sp LiqAdvect p235 w12 4 -> 3 cell 170 sub 12
+  sp LiqAdvect p235 w13 -5 -> -2 cell 170 sub 12
+  cand MOVE_BA a(30,4) b(31,4) i 235 j -1 giver -1 recv -1 gb -1 rb -1 amount 0 dcomp -142680316480 dgrav -580405462549170
+  sp Settle:MOVE_BA p235 w0 2031692 -> 2031539 cell 170 sub 12
+  sp Settle:MOVE_BA p235 w2 1631 -> 0 cell 170 sub 12
+  sp Settle:MOVE_BA p235 w12 3 -> 0 cell 170 sub 12
+SUBSTEP 4806 (tick 400 sub 5) hash -7597892600512878291 -> 5683055486136338022 jac 23 max 44 cells [170, 171, 169, 172, 168, 173] | LiqAdvect/0=1 LiqAdvect/1=1 LiqAdvect/12=1 LiqAdvect/13=1 LiqG2p/2=1 LiqG2p/3=1
+  sp LiqG2p p235 w2 0 -> 881 cell 170 sub 12
+  sp LiqG2p p235 w3 -21 -> -20 cell 170 sub 12
+  sp LiqAdvect p235 w0 2031539 -> 2031612 cell 170 sub 12
+  sp LiqAdvect p235 w1 301705 -> 301704 cell 170 sub 12
+  sp LiqAdvect p235 w12 0 -> 5 cell 170 sub 12
+  sp LiqAdvect p235 w13 -2 -> -10 cell 170 sub 12
+SUBSTEP 4807 (tick 400 sub 6) hash 5683055486136338022 -> -7395121928491473592 jac 28 max 46 cells [170, 171, 169, 172, 168, 173] | LiqAdvect/0=1 LiqAdvect/1=1 LiqAdvect/12=1 LiqAdvect/13=1 LiqG2p/2=1 LiqG2p/3=1 Settle:MOVE_BA/0=1 Settle:MOVE_BA/12=1 Settle:MOVE_BA/2=1
+  sp LiqG2p p235 w2 881 -> 1636 cell 170 sub 12
+  sp LiqG2p p235 w3 -20 -> -21 cell 170 sub 12
+  sp LiqAdvect p235 w0 2031612 -> 2031748 cell 170 sub 12
+  sp LiqAdvect p235 w1 301704 -> 301702 cell 170 sub 12
+  sp LiqAdvect p235 w12 5 -> 9 cell 170 sub 12
+  sp LiqAdvect p235 w13 -10 -> -7 cell 170 sub 12
+  cand MOVE_BA a(30,4) b(31,4) i 235 j -1 giver -1 recv -1 gb -1 rb -1 amount 0 dcomp -142642725440 dgrav -580405462549170
+  sp Settle:MOVE_BA p235 w0 2031748 -> 2031483 cell 170 sub 12
+  sp Settle:MOVE_BA p235 w2 1636 -> 0 cell 170 sub 12
+  sp Settle:MOVE_BA p235 w12 9 -> 0 cell 170 sub 12
+SUBSTEP 4808 (tick 400 sub 7) hash -7395121928491473592 -> 7924076472616994415 jac 23 max 43 cells [170, 171, 169, 172, 168, 173] | LiqAdvect/0=1 LiqAdvect/1=1 LiqAdvect/12=1 LiqAdvect/13=1 LiqG2p/2=1 LiqG2p/3=1
+  sp LiqG2p p235 w2 0 -> 880 cell 170 sub 12
+  sp LiqG2p p235 w3 -21 -> -20 cell 170 sub 12
+  sp LiqAdvect p235 w0 2031483 -> 2031556 cell 170 sub 12
+  sp LiqAdvect p235 w1 301702 -> 301700 cell 170 sub 12
+  sp LiqAdvect p235 w12 0 -> 4 cell 170 sub 12
+  sp LiqAdvect p235 w13 -7 -> -3 cell 170 sub 12
+SUBSTEP 4809 (tick 400 sub 8) hash 7924076472616994415 -> 1683750026405468350 jac 29 max 46 cells [170, 171, 169, 172, 168, 173] | LiqAdvect/0=1 LiqAdvect/1=1 LiqAdvect/13=1 LiqG2p/2=1 LiqG2p/3=1 Settle:MOVE_BA/0=1 Settle:MOVE_BA/12=1 Settle:MOVE_BA/2=1
+  sp LiqG2p p235 w2 880 -> 1632 cell 170 sub 12
+  sp LiqG2p p235 w3 -20 -> -21 cell 170 sub 12
+  sp LiqAdvect p235 w0 2031556 -> 2031692 cell 170 sub 12
+  sp LiqAdvect p235 w1 301700 -> 301698 cell 170 sub 12
+  sp LiqAdvect p235 w13 -3 -> 0 cell 170 sub 12
+  cand MOVE_BA a(30,4) b(31,4) i 235 j -1 giver -1 recv -1 gb -1 rb -1 amount 0 dcomp -142680316480 dgrav -580405462549170
+  sp Settle:MOVE_BA p235 w0 2031692 -> 2031539 cell 170 sub 12
+  sp Settle:MOVE_BA p235 w2 1632 -> 0 cell 170 sub 12
+  sp Settle:MOVE_BA p235 w12 4 -> 0 cell 170 sub 12
+SUBSTEP 4810 (tick 400 sub 9) hash 1683750026405468350 -> -7582572732005334209 jac 23 max 44 cells [170, 171, 169, 172, 168, 173] | LiqAdvect/0=1 LiqAdvect/1=1 LiqAdvect/12=1 LiqAdvect/13=1 LiqG2p/2=1 LiqG2p/3=1
+  sp LiqG2p p235 w2 0 -> 881 cell 170 sub 12
+  sp LiqG2p p235 w3 -21 -> -20 cell 170 sub 12
+  sp LiqAdvect p235 w0 2031539 -> 2031612 cell 170 sub 12
+  sp LiqAdvect p235 w1 301698 -> 301697 cell 170 sub 12
+  sp LiqAdvect p235 w12 0 -> 5 cell 170 sub 12
+  sp LiqAdvect p235 w13 0 -> -8 cell 170 sub 12
+SUBSTEP 4811 (tick 400 sub 10) hash -7582572732005334209 -> -3816503579263196971 jac 28 max 46 cells [170, 171, 169, 172, 168, 173] | LiqAdvect/0=1 LiqAdvect/1=1 LiqAdvect/12=1 LiqAdvect/13=1 LiqG2p/2=1 LiqG2p/3=1 Settle:MOVE_BA/0=1 Settle:MOVE_BA/12=1 Settle:MOVE_BA/2=1
+  sp LiqG2p p235 w2 881 -> 1636 cell 170 sub 12
+  sp LiqG2p p235 w3 -20 -> -21 cell 170 sub 12
+  sp LiqAdvect p235 w0 2031612 -> 2031748 cell 170 sub 12
+  sp LiqAdvect p235 w1 301697 -> 301695 cell 170 sub 12
+  sp LiqAdvect p235 w12 5 -> 9 cell 170 sub 12
+  sp LiqAdvect p235 w13 -8 -> -5 cell 170 sub 12
+  cand MOVE_BA a(30,4) b(31,4) i 235 j -1 giver -1 recv -1 gb -1 rb -1 amount 0 dcomp -142642725440 dgrav -580405462549170
+  sp Settle:MOVE_BA p235 w0 2031748 -> 2031483 cell 170 sub 12
+  sp Settle:MOVE_BA p235 w2 1636 -> 0 cell 170 sub 12
+  sp Settle:MOVE_BA p235 w12 9 -> 0 cell 170 sub 12
+SUBSTEP 4812 (tick 400 sub 11) hash -3816503579263196971 -> -1160322841485459862 jac 23 max 43 cells [170, 171, 169, 172, 168, 173] | LiqAdvect/0=1 LiqAdvect/1=1 LiqAdvect/12=1 LiqAdvect/13=1 LiqG2p/2=1 LiqG2p/3=1
+  sp LiqG2p p235 w2 0 -> 881 cell 170 sub 12
+  sp LiqG2p p235 w3 -21 -> -20 cell 170 sub 12
+  sp LiqAdvect p235 w0 2031483 -> 2031556 cell 170 sub 12
+  sp LiqAdvect p235 w1 301695 -> 301693 cell 170 sub 12
+  sp LiqAdvect p235 w12 0 -> 5 cell 170 sub 12
+  sp LiqAdvect p235 w13 -5 -> -1 cell 170 sub 12
+T 401 hash -1160322841485459862 live 363 above_max 8 largest 422699 spread 467797 reached 30/33 moving 1 nonzero 1 | ran 12 | jac 309 max 46 | LiqAdvect/0=12 LiqAdvect/1=12 LiqAdvect/12=11 LiqAdvect/13=12 LiqG2p/2=12 LiqG2p/3=12 Settle:MOVE_BA/0=6 Settle:MOVE_BA/12=6 Settle:MOVE_BA/2=6 | 164 s
+T 425 hash -7399460314331842093 live 363 above_max 8 largest 422699 spread 467797 reached 30/33 moving 1 nonzero 1 | ran 12 | jac 314 max 46 | LiqAdvect/0=12 LiqAdvect/1=12 LiqAdvect/12=12 LiqAdvect/13=12 LiqG2p/2=12 LiqG2p/3=6 Settle:MOVE_BA/0=6 Settle:MOVE_BA/12=6 Settle:MOVE_BA/2=6 | 174 s
+T 450 hash 6958885489041084200 live 363 above_max 8 largest 422699 spread 467797 reached 30/33 moving 0 nonzero 1 | ran 12 | jac 0 max 0 | LiqAdvect/0=12 LiqAdvect/1=12 LiqAdvect/12=12 LiqAdvect/13=12 LiqG2p/2=12 LiqG2p/3=12 Settle:MOVE_BA/0=12 Settle:MOVE_BA/12=12 Settle:MOVE_BA/2=12 | 184 s
+T 475 hash -4386696176438767320 live 363 above_max 8 largest 422699 spread 467797 reached 30/33 moving 0 nonzero 1 | ran 12 | jac 0 max 0 | LiqAdvect/0=12 LiqAdvect/1=12 LiqAdvect/12=12 LiqAdvect/13=12 LiqG2p/2=12 LiqG2p/3=12 Settle:MOVE_BA/0=12 Settle:MOVE_BA/12=12 Settle:MOVE_BA/2=12 | 193 s
+T 500 hash 4393988078722085625 live 363 above_max 8 largest 422699 spread 467797 reached 30/33 moving 0 nonzero 1 | ran 12 | jac 0 max 0 | LiqAdvect/0=12 LiqAdvect/1=12 LiqAdvect/12=12 LiqAdvect/13=12 LiqG2p/2=12 LiqG2p/3=12 Settle:MOVE_BA/0=12 Settle:MOVE_BA/12=12 Settle:MOVE_BA/2=12 | 203 s
+T 525 hash -4344682063369861326 live 363 above_max 8 largest 422699 spread 467797 reached 30/33 moving 0 nonzero 1 | ran 12 | jac 0 max 0 | LiqAdvect/0=12 LiqAdvect/1=12 LiqAdvect/12=12 LiqAdvect/13=12 LiqG2p/2=12 Settle:MOVE_BA/0=12 Settle:MOVE_BA/12=12 Settle:MOVE_BA/2=12 | 213 s
+T 550 hash 7367099257255215996 live 363 above_max 8 largest 422699 spread 467797 reached 30/33 moving 0 nonzero 1 | ran 12 | jac 0 max 0 | LiqAdvect/0=12 LiqAdvect/1=12 LiqAdvect/12=12 LiqAdvect/13=12 LiqG2p/2=12 Settle:MOVE_BA/0=12 Settle:MOVE_BA/12=12 Settle:MOVE_BA/2=12 | 223 s
+T 575 hash -4342674278141949685 live 363 above_max 8 largest 422699 spread 467797 reached 30/33 moving 0 nonzero 1 | ran 12 | jac 0 max 0 | LiqAdvect/0=12 LiqAdvect/1=12 LiqAdvect/12=1 LiqAdvect/13=12 LiqG2p/2=12 Settle:MOVE_BA/0=12 Settle:MOVE_BA/12=1 Settle:MOVE_BA/2=12 | 233 s
+T 600 hash -7967776677814649531 live 363 above_max 8 largest 422699 spread 467797 reached 30/33 moving 0 nonzero 1 | ran 12 | jac 0 max 0 | LiqAdvect/0=12 LiqAdvect/1=12 LiqAdvect/12=12 LiqAdvect/13=12 LiqG2p/2=12 Settle:MOVE_BA/0=12 Settle:MOVE_BA/12=12 Settle:MOVE_BA/2=12 | 243 s
+T 625 hash 5283858952784456136 live 363 above_max 8 largest 422699 spread 467797 reached 30/33 moving 0 nonzero 1 | ran 12 | jac 0 max 0 | LiqAdvect/0=12 LiqAdvect/1=12 LiqAdvect/12=12 LiqAdvect/13=12 LiqG2p/2=12 LiqG2p/3=12 Settle:MOVE_BA/0=12 Settle:MOVE_BA/12=12 Settle:MOVE_BA/2=12 | 252 s
+T 650 hash -509779107448491718 live 363 above_max 8 largest 422699 spread 467797 reached 30/33 moving 0 nonzero 1 | ran 12 | jac 0 max 0 | LiqAdvect/0=12 LiqAdvect/1=12 LiqAdvect/12=12 LiqAdvect/13=12 LiqG2p/2=12 LiqG2p/3=12 Settle:MOVE_BA/0=12 Settle:MOVE_BA/12=12 Settle:MOVE_BA/2=12 | 262 s
+T 675 hash -5875338658567515944 live 363 above_max 8 largest 422699 spread 467797 reached 30/33 moving 0 nonzero 1 | ran 12 | jac 0 max 0 | LiqAdvect/0=12 LiqAdvect/1=12 LiqAdvect/12=12 LiqAdvect/13=12 LiqG2p/2=12 LiqG2p/3=8 Settle:MOVE_BA/0=12 Settle:MOVE_BA/12=12 Settle:MOVE_BA/2=12 | 272 s
+T 700 hash -6638516531345975069 live 363 above_max 8 largest 422699 spread 467797 reached 30/33 moving 0 nonzero 1 | ran 12 | jac 0 max 0 | LiqAdvect/0=12 LiqAdvect/1=12 LiqAdvect/12=12 LiqAdvect/13=12 LiqG2p/2=12 LiqG2p/3=12 Settle:MOVE_BA/0=12 Settle:MOVE_BA/12=12 Settle:MOVE_BA/2=12 | 282 s
+T 725 hash 5778529224151199974 live 363 above_max 8 largest 422699 spread 467797 reached 30/33 moving 0 nonzero 1 | ran 12 | jac 0 max 0 | LiqAdvect/0=12 LiqAdvect/1=12 LiqAdvect/12=12 LiqAdvect/13=12 LiqG2p/2=12 LiqG2p/3=12 Settle:MOVE_BA/0=12 Settle:MOVE_BA/12=12 Settle:MOVE_BA/2=12 | 291 s
+T 750 hash -3878360296058363902 live 363 above_max 8 largest 422699 spread 467797 reached 30/33 moving 0 nonzero 1 | ran 12 | jac 0 max 0 | LiqAdvect/0=12 LiqAdvect/1=12 LiqAdvect/12=12 LiqAdvect/13=12 LiqG2p/2=12 LiqG2p/3=12 Settle:MOVE_BA/0=12 Settle:MOVE_BA/12=12 Settle:MOVE_BA/2=12 | 301 s
+T 775 hash -4435299355418921637 live 363 above_max 8 largest 422699 spread 467797 reached 30/33 moving 0 nonzero 1 | ran 12 | jac 0 max 0 | LiqAdvect/0=12 LiqAdvect/1=12 LiqAdvect/12=12 LiqAdvect/13=12 LiqG2p/2=12 LiqG2p/3=12 Settle:MOVE_BA/0=12 Settle:MOVE_BA/12=12 Settle:MOVE_BA/2=12 | 311 s
+T 800 hash 7841555914783754228 live 363 above_max 8 largest 422699 spread 467797 reached 30/33 moving 0 nonzero 1 | ran 12 | jac 0 max 0 | LiqAdvect/0=12 LiqAdvect/1=12 LiqAdvect/12=12 LiqAdvect/13=12 LiqG2p/2=12 LiqG2p/3=12 Settle:MOVE_BA/0=12 Settle:MOVE_BA/12=12 Settle:MOVE_BA/2=12 | 320 s
+T 825 hash -6369436994937859078 live 363 above_max 8 largest 422699 spread 467797 reached 30/33 moving 0 nonzero 1 | ran 12 | jac 0 max 0 | LiqAdvect/0=12 LiqAdvect/1=12 LiqAdvect/12=12 LiqAdvect/13=12 LiqG2p/2=12 LiqG2p/3=7 Settle:MOVE_BA/0=12 Settle:MOVE_BA/12=12 Settle:MOVE_BA/2=12 | 330 s
+T 850 hash 2880583908837221316 live 363 above_max 8 largest 422699 spread 467797 reached 30/33 moving 1 nonzero 1 | ran 12 | jac 297 max 46 | LiqAdvect/0=12 LiqAdvect/1=12 LiqAdvect/12=12 LiqAdvect/13=12 LiqG2p/2=12 LiqG2p/3=6 Settle:MOVE_BA/0=6 Settle:MOVE_BA/12=4 Settle:MOVE_BA/2=6 | 339 s
+T 875 hash -1996270466059124569 live 363 above_max 8 largest 422699 spread 467797 reached 30/33 moving 1 nonzero 1 | ran 12 | jac 330 max 45 | LiqAdvect/0=12 LiqAdvect/1=12 LiqAdvect/12=11 LiqAdvect/13=11 LiqG2p/2=12 LiqG2p/3=6 Settle:MOVE_BA/0=6 Settle:MOVE_BA/12=6 Settle:MOVE_BA/2=6 | 349 s
+T 900 hash 2760635793765053499 live 363 above_max 8 largest 422699 spread 467797 reached 30/33 moving 1 nonzero 1 | ran 12 | jac 343 max 45 | LiqAdvect/0=12 LiqAdvect/1=12 LiqAdvect/12=12 LiqAdvect/13=12 LiqG2p/2=12 LiqG2p/3=6 Settle:MOVE_BA/0=6 Settle:MOVE_BA/12=3 Settle:MOVE_BA/2=6 | 358 s
+T 925 hash -7646867280976659802 live 363 above_max 8 largest 422699 spread 467797 reached 30/33 moving 0 nonzero 1 | ran 12 | jac 294 max 43 | LiqAdvect/0=12 LiqAdvect/1=12 LiqAdvect/12=12 LiqAdvect/13=12 LiqG2p/2=12 LiqG2p/3=6 Settle:MOVE_BA/0=7 Settle:MOVE_BA/12=2 Settle:MOVE_BA/2=7 | 367 s
+T 950 hash -619816668439130946 live 363 above_max 8 largest 422699 spread 467797 reached 30/33 moving 0 nonzero 1 | ran 12 | jac 0 max 0 | LiqAdvect/0=12 LiqAdvect/1=12 LiqAdvect/12=12 LiqAdvect/13=6 LiqG2p/2=12 LiqG2p/3=12 Settle:MOVE_BA/0=12 Settle:MOVE_BA/12=12 Settle:MOVE_BA/2=12 | 377 s
+T 975 hash 4331826932798008806 live 363 above_max 8 largest 422699 spread 467797 reached 30/33 moving 0 nonzero 1 | ran 12 | jac 0 max 0 | LiqAdvect/0=12 LiqAdvect/1=12 LiqAdvect/12=12 LiqG2p/2=12 Settle:MOVE_BA/0=12 Settle:MOVE_BA/12=12 Settle:MOVE_BA/2=12 | 386 s
+T 1000 hash -8749582275141755529 live 363 above_max 8 largest 422699 spread 467797 reached 30/33 moving 0 nonzero 1 | ran 12 | jac 0 max 0 | LiqAdvect/0=12 LiqAdvect/1=12 LiqAdvect/12=12 LiqG2p/2=12 Settle:MOVE_BA/0=12 Settle:MOVE_BA/12=12 Settle:MOVE_BA/2=12 | 395 s
+T 1025 hash -4140084259793318844 live 363 above_max 8 largest 422699 spread 467797 reached 30/33 moving 0 nonzero 1 | ran 12 | jac 0 max 0 | LiqAdvect/0=12 LiqAdvect/1=12 LiqAdvect/12=12 LiqAdvect/13=12 LiqG2p/2=12 LiqG2p/3=11 Settle:MOVE_BA/0=12 Settle:MOVE_BA/12=12 Settle:MOVE_BA/2=12 | 405 s
+T 1050 hash -2936912833728241797 live 363 above_max 8 largest 422699 spread 467797 reached 30/33 moving 0 nonzero 1 | ran 12 | jac 0 max 0 | LiqAdvect/0=12 LiqAdvect/1=12 LiqAdvect/12=12 LiqAdvect/13=12 LiqG2p/2=12 LiqG2p/3=12 Settle:MOVE_BA/0=12 Settle:MOVE_BA/12=12 Settle:MOVE_BA/2=12 | 414 s
+T 1075 hash -2844434010557881186 live 363 above_max 8 largest 422699 spread 467797 reached 30/33 moving 0 nonzero 1 | ran 12 | jac 0 max 0 | LiqAdvect/0=12 LiqAdvect/1=12 LiqAdvect/12=12 LiqAdvect/13=12 LiqG2p/2=12 LiqG2p/3=12 Settle:MOVE_BA/0=12 Settle:MOVE_BA/12=12 Settle:MOVE_BA/2=12 | 423 s
+T 1100 hash -1697257621344119510 live 363 above_max 8 largest 422699 spread 467797 reached 30/33 moving 0 nonzero 1 | ran 12 | jac 0 max 0 | LiqAdvect/0=12 LiqAdvect/1=12 LiqAdvect/12=9 LiqAdvect/13=12 LiqG2p/2=12 Settle:MOVE_BA/0=12 Settle:MOVE_BA/12=9 Settle:MOVE_BA/2=12 | 434 s
+T 1125 hash 4840930980186136316 live 363 above_max 8 largest 422699 spread 467797 reached 30/33 moving 0 nonzero 1 | ran 12 | jac 0 max 0 | LiqAdvect/0=12 LiqAdvect/1=12 LiqAdvect/12=12 LiqAdvect/13=12 LiqG2p/2=12 LiqG2p/3=12 Settle:MOVE_BA/0=12 Settle:MOVE_BA/12=12 Settle:MOVE_BA/2=12 | 445 s
+T 1150 hash -1004645004330639053 live 363 above_max 8 largest 422699 spread 467797 reached 30/33 moving 0 nonzero 1 | ran 12 | jac 0 max 0 | LiqAdvect/0=12 LiqAdvect/1=12 LiqAdvect/12=12 LiqAdvect/13=12 LiqG2p/2=12 LiqG2p/3=12 Settle:MOVE_BA/0=12 Settle:MOVE_BA/12=12 Settle:MOVE_BA/2=12 | 455 s
+T 1175 hash -57289675461295260 live 363 above_max 8 largest 422699 spread 467797 reached 30/33 moving 0 nonzero 1 | ran 12 | jac 0 max 0 | LiqAdvect/0=12 LiqAdvect/1=12 LiqAdvect/12=12 LiqAdvect/13=12 LiqG2p/2=12 LiqG2p/3=12 Settle:MOVE_BA/0=12 Settle:MOVE_BA/12=12 Settle:MOVE_BA/2=12 | 465 s
+T 1200 hash -301766435492273237 live 363 above_max 8 largest 422699 spread 467797 reached 30/33 moving 0 nonzero 1 | ran 12 | jac 0 max 0 | LiqAdvect/0=12 LiqAdvect/1=12 LiqAdvect/12=12 LiqAdvect/13=12 LiqG2p/2=12 LiqG2p/3=12 Settle:MOVE_BA/0=12 Settle:MOVE_BA/12=12 Settle:MOVE_BA/2=12 | 476 s
+T 1225 hash 5587263094412156772 live 363 above_max 8 largest 422699 spread 467797 reached 30/33 moving 0 nonzero 1 | ran 12 | jac 0 max 0 | LiqAdvect/0=12 LiqAdvect/1=12 LiqAdvect/12=12 LiqAdvect/13=12 LiqG2p/2=12 LiqG2p/3=12 Settle:MOVE_BA/0=12 Settle:MOVE_BA/12=12 Settle:MOVE_BA/2=12 | 487 s
+T 1250 hash -589617506130346459 live 363 above_max 8 largest 422699 spread 467797 reached 30/33 moving 1 nonzero 1 | ran 12 | jac 246 max 27 | LiqAdvect/0=12 LiqAdvect/1=12 LiqAdvect/12=6 LiqAdvect/13=12 LiqG2p/2=12 LiqG2p/3=6 Settle:MOVE_BA/0=6 Settle:MOVE_BA/12=6 Settle:MOVE_BA/2=6 | 498 s
+REP substep 15104 (tick 1258 sub 7) hash 2112695692109813350 seen at substep 15103: period 1 substeps
+T 1260 hash 2112695692109813350 live 363 above_max 8 largest 422699 spread 467797 reached 30/33 moving 0 nonzero 0 | ran 0 | jac 0 max 0 | - | 501 s | TICKREP of tick 1259
+T 1262 hash 2112695692109813350 live 363 above_max 8 largest 422699 spread 467797 reached 30/33 moving 0 nonzero 0 | ran 0 | jac 0 max 0 | - | 501 s | TICKREP of tick 1261
+END first_sleep 1260 taken [0, 92, 11700, 0, 0, 73206, 0, 0] reps 1 hash 2112695692109813350
+Loaded 19 substances
+exit 0

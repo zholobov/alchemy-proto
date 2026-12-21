@@ -1,0 +1,15 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+  (test_liquid_probes.gd: 47426 ms)
+  [PASS] twin_pool_rests
+  [PASS] twin_bubble_rises
+  [PASS] twin_mercury_sinks
+  [PASS] twin_layered_pool_rests
+  [PASS] twin_thin_light_layer_rests
+  [PASS] twin_splash_rests
+  [PASS] twin_pour_rests
+  [FAIL] twin_lone_tracer_pool_rests — expected rest at substep 138 with hash 7411580745302388603, particles displaced, the amount total 44040192 with 336 live, 2 above row 4, the tracer's row 10, then counts [138, 12]; the skip-off twin at the same hash with counts [150, 0]; got rest -1, hash 3189890036079805101, displaced 7, amount 44040192, live 336, above 0, row 10, counts [-1, -1]; held hash 0, counts [-1, -1]
+  [FAIL] twin_tracer_pool_solve_alternates_at_rest — expected rest at substep 138 with hash 7411580745302388603; one sweep from the rest pressure changing 0 cells by up to 0 quanta, its field the one the last substep's solve passed through; two sweeps and 40 sweeps giving the rest pressure back; the flags [1, 0, 0]; got rest -1, hash 3189890036079805101; one sweep: -1 cells, up to -1 quanta, the solve's field false; two sweeps: the rest pressure false; 40 sweeps: the rest pressure false; the flags [-1, -1, -1]
+Total: 9  Failed: 2
+Loaded 19 substances
+godot_safe: no script error (Godot's exit status 1).

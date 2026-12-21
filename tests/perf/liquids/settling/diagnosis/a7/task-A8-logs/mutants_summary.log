@@ -1,0 +1,54 @@
+===== m1
+import 0
+wall 40 s
+godot_safe: no script error (Godot's exit status 1).
+WARNING: The parameter "against_over" is never used in the function "_sweep()". If this is intended, prefix it with an underscore: "_against_over".
+WARNING: The parameter "against_cur" is never used in the function "_sweep()". If this is intended, prefix it with an underscore: "_against_cur".
+  (test_liquid_pressure.gd: 190 ms)
+  (test_liquid_probes.gd: 39061 ms)
+Total: 31  Failed: 3
+  [FAIL] jacobi_alternation_leaves_flag_clear — expected the terms [1, 65_536, 2_621_440] and [1, 65_536, 6_553_600]; run(s, 1): p [0, 0, 0, 0, 0, 40, 100, 0, 0, 0, 0, 0], flag 1; run(s, 2): p [0, 0, 0, 0, 0, 100, 40, 0, 0, 0, 0, 0], flag 0; run(s, 3): p [0, 0, 0, 0, 0, 40, 100, 0, 0, 0, 0, 0], flag 1; run(s, 40): p [0, 0, 0, 0, 0, 100, 40, 0, 0, 0, 0, 0], flag 0; got the terms [1, 65536, 2621440] and [1, 65536, 6553600]; run(s, 1): p [0, 0, 0, 0, 0, 40, 100, 0, 0, 0, 0, 0], flag 1; run(s, 2): p [0, 0, 0, 0, 0, 100, 40, 0, 0, 0, 0, 0], flag 1; run(s, 3): p [0, 0, 0, 0, 0, 40, 100, 0, 0, 0, 0, 0], flag 1; run(s, 40): p [0, 0, 0, 0, 0, 100, 40, 0, 0, 0, 0, 0], flag 1
+  [FAIL] twin_lone_tracer_pool_rests — expected rest at substep 80 with hash 3189890036079805101, particles displaced, the amount total 44040192 with 336 live, 0 above row 4, the tracer's row 10, then counts [80, 12]; the skip-off twin at the same hash with counts [92, 0]; got rest -1, hash 3189890036079805101, displaced 7, amount 44040192, live 336, above 0, row 10, counts [-1, -1]; held hash 0, counts [-1, -1]
+  [FAIL] twin_tracer_pool_solve_alternates_at_rest — expected rest at substep 80 with hash 3189890036079805101; one sweep from the rest pressure changing 30 cells by up to 11 quanta, its field the one the last substep's solve passed through; two sweeps and 40 sweeps giving the rest pressure back; the flags [1, 0, 0]; got rest -1, hash 3189890036079805101; one sweep: 30 cells, up to 11 quanta, the solve's field true; two sweeps: the rest pressure true; 40 sweeps: the rest pressure true; the flags [1, 1, 1]
+===== m2
+import 0
+wall 28 s
+godot_safe: no script error (Godot's exit status 1).
+  (test_liquid_pressure.gd: 233 ms)
+  (test_liquid_probes.gd: 27307 ms)
+Total: 31  Failed: 1
+  [FAIL] jacobi_change_in_first_sweep_sets_flag — expected after run(s, 2) and after run(s, 40) p [0, 0, 0, 0, 0, 0, 0, 3274, 0, 0, 6550, 0, 0, 0, 0] (0 at cell 4) with the flag 1, and after a second run(s, 2) on it the same p with the flag 0; got run(s, 2): p [0, 0, 0, 0, 0, 0, 0, 3274, 0, 0, 6550, 0, 0, 0, 0], flag 0; then run(s, 2): p [0, 0, 0, 0, 0, 0, 0, 3274, 0, 0, 6550, 0, 0, 0, 0], flag 0; run(s, 40): p [0, 0, 0, 0, 0, 0, 0, 3274, 0, 0, 6550, 0, 0, 0, 0], flag 0; then run(s, 2): p [0, 0, 0, 0, 0, 0, 0, 3274, 0, 0, 6550, 0, 0, 0, 0], flag 0
+===== m3
+import 0
+wall 31 s
+godot_safe: no script error (Godot's exit status 1).
+  (test_liquid_pressure.gd: 195 ms)
+  (test_liquid_probes.gd: 29995 ms)
+Total: 31  Failed: 5
+  [FAIL] jacobi_alternation_leaves_flag_clear — expected the terms [1, 65_536, 2_621_440] and [1, 65_536, 6_553_600]; run(s, 1): p [0, 0, 0, 0, 0, 40, 100, 0, 0, 0, 0, 0], flag 1; run(s, 2): p [0, 0, 0, 0, 0, 100, 40, 0, 0, 0, 0, 0], flag 0; run(s, 3): p [0, 0, 0, 0, 0, 40, 100, 0, 0, 0, 0, 0], flag 1; run(s, 40): p [0, 0, 0, 0, 0, 100, 40, 0, 0, 0, 0, 0], flag 0; got the terms [1, 65536, 2621440] and [1, 65536, 6553600]; run(s, 1): p [0, 0, 0, 0, 0, 40, 100, 0, 0, 0, 0, 0], flag 1; run(s, 2): p [0, 0, 0, 0, 0, 100, 40, 0, 0, 0, 0, 0], flag 1; run(s, 3): p [0, 0, 0, 0, 0, 40, 100, 0, 0, 0, 0, 0], flag 1; run(s, 40): p [0, 0, 0, 0, 0, 100, 40, 0, 0, 0, 0, 0], flag 1
+  [FAIL] jacobi_first_sweep_reads_no_scratch — expected after run(s, 2) and after run(s, 40), with p_next 1000 + the index beforehand, p [0, 0, 0, 0, 0, 0, 0, 3274, 0, 0, 6550, 0, 0, 0, 0] and the flag 0; got run(s, 2) over p_next [1000, 1001, 1002, 1003, 1004, 1005, 1006, 1007, 1008, 1009, 1010, 1011, 1012, 1013, 1014]: p [0, 0, 0, 0, 0, 0, 0, 3274, 0, 0, 6550, 0, 0, 0, 0], flag 1; run(s, 40) over p_next [1000, 1001, 1002, 1003, 1004, 1005, 1006, 1007, 1008, 1009, 1010, 1011, 1012, 1013, 1014]: p [0, 0, 0, 0, 0, 0, 0, 3274, 0, 0, 6550, 0, 0, 0, 0], flag 1
+  [FAIL] threshold_pair_drives_face_under_rest_speed — expected, after 1 sweep and after 40 from the hydrostatic start, p_air 3275 at cell 9, p [3276, 6551, 6552] at cells 10, 13 and 14 unchanged with the flag clear, then u 12 = -1 and u 17 = -1 alone and every v face 0: the face between the top cells under the rest speed, 655; got the face at [-1, -1]; wrong: after 1 sweep(s): laid as derived true (p_air [0, 0, 0, 0, 0, 0, 0, 0, 0, 3275, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]), p [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3276, 0, 0, 6551, 6552, 0, 0, 0, 0, 0] (flag 1), u [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0], v [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  [FAIL] water_on_mercury_is_a_fixed_point — expected the terms [2, 70_390, 230_594_124] and [1, 4854, 15_901_704] with the unsettled writes 3275 and 47_506, p [0, 0, 0, 0, 0, 0, 0, 3276, 0, 0, 47506, 0, 0, 0, 0] after one sweep with the flag clear, v 10 = 1 alone after stage 9, and from 0 p [0, 0, 0, 0, 0, 0, 0, 3274, 0, 0, 47504, 0, 0, 0, 0] after 7 sweeps and after 40 more; got [2, 70390, 230594124] and [1, 4854, 15901704], 3275 and 47506, [0, 0, 0, 0, 0, 0, 0, 3276, 0, 0, 47506, 0, 0, 0, 0] (flag 1), v [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0], from 0 [0, 0, 0, 0, 0, 0, 0, 3274, 0, 0, 47504, 0, 0, 0, 0] then [0, 0, 0, 0, 0, 0, 0, 3274, 0, 0, 47504, 0, 0, 0, 0]
+  [FAIL] twin_pool_rests — expected the hand-set pool's verdict 0 with its hash unchanged and counts [1, 11]; the cold start resting at substep 15 with hash -1424708191060807465, then [15, 12] after 12 more; the skip-off twin at the same hash with counts [27, 0]; got verdict 1, hashes 5524684011689838469 then 5524684011689838469, counts [2, 10]; rest 15, hash -1424708191060807465, counts [15, 12]; held hash -1424708191060807465, counts [27, 0]
+===== m4
+import 0
+wall 33 s
+godot_safe: no script error (Godot's exit status 1).
+  (test_liquid_pressure.gd: 213 ms)
+  (test_liquid_probes.gd: 32135 ms)
+Total: 31  Failed: 3
+  [FAIL] jacobi_alternation_leaves_flag_clear — expected the terms [1, 65_536, 2_621_440] and [1, 65_536, 6_553_600]; run(s, 1): p [0, 0, 0, 0, 0, 40, 100, 0, 0, 0, 0, 0], flag 1; run(s, 2): p [0, 0, 0, 0, 0, 100, 40, 0, 0, 0, 0, 0], flag 0; run(s, 3): p [0, 0, 0, 0, 0, 40, 100, 0, 0, 0, 0, 0], flag 1; run(s, 40): p [0, 0, 0, 0, 0, 100, 40, 0, 0, 0, 0, 0], flag 0; got the terms [1, 65536, 2621440] and [1, 65536, 6553600]; run(s, 1): p [0, 0, 0, 0, 0, 40, 100, 0, 0, 0, 0, 0], flag 0; run(s, 2): p [0, 0, 0, 0, 0, 100, 40, 0, 0, 0, 0, 0], flag 0; run(s, 3): p [0, 0, 0, 0, 0, 40, 100, 0, 0, 0, 0, 0], flag 0; run(s, 40): p [0, 0, 0, 0, 0, 100, 40, 0, 0, 0, 0, 0], flag 0
+  [FAIL] jacobi_pressing_air_side — expected (a) p_air 1638 at cell 4, cell 7's terms [1, 65_536, 107_347_968], p 4914 at cell 7 alone after one sweep with the flag set, held by 40 more with the flag clear; (b) p_air 22_115, terms [1, 65_536, 1_449_328_640], p 25_391, held; got (a) [0, 0, 0, 0, 1638, 0, 0, 0, 0, 0, 0, 0], [1, 65536, 107347968], [0, 0, 0, 0, 0, 0, 0, 4914, 0, 0, 0, 0], flag 0, held true; (b) [0, 0, 0, 0, 22115, 0, 0, 0, 0, 0, 0, 0], [1, 65536, 1449328640], [0, 0, 0, 0, 0, 0, 0, 25391, 0, 0, 0, 0], held true
+  [FAIL] twin_tracer_pool_solve_alternates_at_rest — expected rest at substep 80 with hash 3189890036079805101; one sweep from the rest pressure changing 30 cells by up to 11 quanta, its field the one the last substep's solve passed through; two sweeps and 40 sweeps giving the rest pressure back; the flags [1, 0, 0]; got rest 80, hash 3189890036079805101; one sweep: 30 cells, up to 11 quanta, the solve's field true; two sweeps: the rest pressure true; 40 sweeps: the rest pressure true; the flags [0, 0, 0]
+===== m5
+import 0
+wall 44 s
+godot_safe: no script error (Godot's exit status 1).
+  (test_liquid_pressure.gd: 220 ms)
+  (test_liquid_probes.gd: 43296 ms)
+Total: 31  Failed: 3
+  [FAIL] jacobi_alternation_leaves_flag_clear — expected the terms [1, 65_536, 2_621_440] and [1, 65_536, 6_553_600]; run(s, 1): p [0, 0, 0, 0, 0, 40, 100, 0, 0, 0, 0, 0], flag 1; run(s, 2): p [0, 0, 0, 0, 0, 100, 40, 0, 0, 0, 0, 0], flag 0; run(s, 3): p [0, 0, 0, 0, 0, 40, 100, 0, 0, 0, 0, 0], flag 1; run(s, 40): p [0, 0, 0, 0, 0, 100, 40, 0, 0, 0, 0, 0], flag 0; got the terms [1, 65536, 2621440] and [1, 65536, 6553600]; run(s, 1): p [0, 0, 0, 0, 0, 40, 100, 0, 0, 0, 0, 0], flag 1; run(s, 2): p [0, 0, 0, 0, 0, 100, 40, 0, 0, 0, 0, 0], flag 1; run(s, 3): p [0, 0, 0, 0, 0, 40, 100, 0, 0, 0, 0, 0], flag 1; run(s, 40): p [0, 0, 0, 0, 0, 100, 40, 0, 0, 0, 0, 0], flag 1
+  [FAIL] twin_lone_tracer_pool_rests — expected rest at substep 80 with hash 3189890036079805101, particles displaced, the amount total 44040192 with 336 live, 0 above row 4, the tracer's row 10, then counts [80, 12]; the skip-off twin at the same hash with counts [92, 0]; got rest -1, hash 3189890036079805101, displaced 7, amount 44040192, live 336, above 0, row 10, counts [-1, -1]; held hash 0, counts [-1, -1]
+  [FAIL] twin_tracer_pool_solve_alternates_at_rest — expected rest at substep 80 with hash 3189890036079805101; one sweep from the rest pressure changing 30 cells by up to 11 quanta, its field the one the last substep's solve passed through; two sweeps and 40 sweeps giving the rest pressure back; the flags [1, 0, 0]; got rest -1, hash 3189890036079805101; one sweep: 30 cells, up to 11 quanta, the solve's field true; two sweeps: the rest pressure true; 40 sweeps: the rest pressure true; the flags [1, 1, 1]
+
+[exited with code 0]

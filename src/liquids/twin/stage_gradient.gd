@@ -13,10 +13,12 @@ extends RefCounted
 ## and v downward out of a pressurised cell above (v positive downward),
 ## and the hydrostatic step of a row cancels the gravity quantum stage 6
 ## added. inv_rho_face is the face's weight in the solve of stage 8: the
-## mean (inv_rho_a + inv_rho_b) / 2 of two FLUID cells, and for a FLUID
-## cell beside a TYPE_AIR cell the FLUID cell's own inv_rho, the AIR side
-## contributing p = 0 whatever its p and inv_rho words hold (the free
-## surface of 6.3); with the weights the Jacobi's, the gradient of the
+## mean (inv_rho_a + inv_rho_b) / 2 of two FLUID cells (of one row; the
+## lower cell's inv_rho for two of one column, S24, the note under this
+## header), and for a FLUID cell beside a TYPE_AIR cell the FLUID cell's
+## own inv_rho, the AIR side contributing p = 0 whatever its p and
+## inv_rho words hold (the free surface of 6.3; its p_air since S22, the
+## same note); with the weights the Jacobi's, the gradient of the
 ## solved pressure removes the divergence the solve was given, to the
 ## quanta of the stopping rule. A face with a wall side is left alone
 ## (stage 12's wall zero clears it anyway). A dispatch over faces that
@@ -47,6 +49,25 @@ extends RefCounted
 ## and the device goes on with a wrong word in silence
 ## (LiquidTableRange's header has the rows; the condition is the
 ## settling redesign's).
+##
+## Since the settling design's amendment 1 (2026-12-14, 5.3 and 5.4;
+## bound N13) the loss reads what stage 8's gather reads (LiqJacobi's
+## header has the reasons). S22: an AIR side stands at its p_air, the
+## pressure a borne AIR cell that holds liquid at rest presses with and
+## 0 for every other cell (LiqDensity.air_pressure), where it stood at
+## 0; the face's weight is still the FLUID side's inv_rho. S24: the face
+## between two FLUID cells of one column, a v face, weighs the lower
+## cell's inv_rho, the "here" cell's, where it weighed the mean of the
+## two; a u face between two FLUID cells keeps the mean. The difference
+## of a pressure word and p_air is formed where the difference of a
+## pressure word and 0 was (N13): with p_air at most 209_663 (N11) it is
+## at most 2^31 + 209_663 in magnitude, inside the 2^32 - 1 by which two
+## pressure words may differ, so the product is the one above, formed
+## natively here and as two signed products in the GLSL, and the fit the
+## twin asserts is the one above too, the quotient a signed word
+## (LiquidMath.div_oriented_i64) and the face a word (LiquidState.store):
+## B4's bound covers a pool as before, p_air adding no pressure above
+## one cell's head of the pressing cell's own liquid.
 
 const SCALE := 1 << LiquidConstants.INV_RHO_SHIFT
 
@@ -70,18 +91,23 @@ static func run(s: LiquidState) -> void:
 static func _loss(s: LiquidState, tx: int, ty: int, hx: int, hy: int) -> int:
 	## What a kept face between the "there" cell (tx, ty) and the "here"
 	## cell (hx, hy) loses: ((p_here - p_there) * inv_rho_face) / 2^16 by
-	## orientation, an AIR side at p = 0 and the face's weight the FLUID
-	## side's inv_rho, the mean of the two for two FLUID sides. A kept face
-	## has a FLUID side and no wall side, so both cells are inside the grid.
+	## orientation, an AIR side at its p_air (S22: 0 unless the cell
+	## presses) and the face's weight the FLUID side's inv_rho; for two
+	## FLUID sides the mean of the two in one row and, in one column, the
+	## lower cell's, the "here" cell's (S24: "there" is the cell above a v
+	## face). A kept face has a FLUID side and no wall side, so both cells
+	## are inside the grid: a face with a side outside the grid is never
+	## kept, loses nothing and indexes nothing here.
 	var there := ty * s.width + tx
 	var here := hy * s.width + hx
 	var there_fluid := s.type[there] == LiquidConstants.TYPE_FLUID
 	var here_fluid := s.type[here] == LiquidConstants.TYPE_FLUID
-	var p_there := s.p[there] if there_fluid else 0
-	var p_here := s.p[here] if here_fluid else 0
+	var p_there := s.p[there] if there_fluid else s.p_air[there]
+	var p_here := s.p[here] if here_fluid else s.p_air[here]
 	var weight := s.inv_rho[here]
 	if there_fluid and here_fluid:
-		weight = (s.inv_rho[there] + s.inv_rho[here]) / 2
+		if ty == hy:
+			weight = (s.inv_rho[there] + s.inv_rho[here]) / 2
 	elif there_fluid:
 		weight = s.inv_rho[there]
 	return LiquidMath.div_oriented_i64((p_here - p_there) * weight, SCALE)

@@ -1,0 +1,36 @@
+"sink:cell_of_mercury_in_water"
+   record: rest -1 first_sleep -1 ticks 50 moving 0 ms 258589
+   remedy: rest -1 first_sleep 46 ticks 46 moving 0 ms 149904
+   end hash equal: True; every other field read equal: False; whole row equal but the time: False
+"sink:mercury_in_acid"
+   record: rest -1 first_sleep -1 ticks 67 moving 0 ms 378119
+   remedy: rest -1 first_sleep 63 ticks 63 moving 0 ms 202477
+   end hash equal: True; every other field read equal: False; whole row equal but the time: False
+"sink:mercury_in_oil"
+   record: rest -1 first_sleep -1 ticks 107 moving 0 ms 641943
+   remedy: rest -1 first_sleep 103 ticks 103 moving 0 ms 337511
+   end hash equal: True; every other field read equal: False; whole row equal but the time: False
+"sink:mercury_in_water"
+   record: rest -1 first_sleep -1 ticks 50 moving 0 ms 255539
+   remedy: rest -1 first_sleep 46 ticks 46 moving 0 ms 146765
+   end hash equal: True; every other field read equal: False; whole row equal but the time: False
+"sink:oil_in_water"
+   record: rest -1 first_sleep -1 ticks 200 moving 0 ms 1144540
+   remedy: rest -1 first_sleep -1 ticks 200 moving 0 ms 627980
+   end hash equal: True; every other field read equal: True; whole row equal but the time: True
+"width:33:Oil"
+   record: rest -1 first_sleep -1 ticks 400 moving 1 ms 307153
+   remedy: rest -1 first_sleep -1 ticks 400 moving 1 ms 145761
+   end hash equal: True; every other field read equal: True; whole row equal but the time: True
+"width:64:Oil"
+   record: rest -1 first_sleep -1 ticks 800 moving 0 ms 1195544
+   remedy: rest -1 first_sleep -1 ticks 800 moving 0 ms 604747
+   end hash equal: True; every other field read equal: True; whole row equal but the time: True
+"width:90:Acid"
+   record: rest -1 first_sleep -1 ticks 800 moving 0 ms 1658071
+   remedy: rest -1 first_sleep -1 ticks 800 moving 0 ms 828180
+   end hash equal: True; every other field read equal: True; whole row equal but the time: True
+"width:90:Oil"
+   record: rest -1 first_sleep -1 ticks 800 moving 0 ms 1697411
+   remedy: rest -1 first_sleep -1 ticks 800 moving 0 ms 808797
+   end hash equal: True; every other field read equal: True; whole row equal but the time: True

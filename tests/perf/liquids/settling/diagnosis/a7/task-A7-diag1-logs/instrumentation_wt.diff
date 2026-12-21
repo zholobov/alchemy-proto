@@ -1,0 +1,130 @@
+diff -ru wt/src/liquids/liquid_state.gd wti/src/liquids/liquid_state.gd
+--- wt/src/liquids/liquid_state.gd	2026-12-20 20:39:07
++++ wti/src/liquids/liquid_state.gd	2026-12-20 20:41:00
+@@ -222,6 +222,11 @@
+ ## state to itself: the driver (LiquidTwinSolver.run_substeps) skips the
+ ## next one exactly (exact P5) unless the boundary woke it.
+ var changed := PackedInt32Array([0, 0])
++var trace_on := false
++var dump_on := false
++var trace: Array = []
++var stage := ""
++var jac_iter := -1
+ var flag := 0
+ 
+ ## The motion words of ruling R18 as a bit per W_* offset: bits 0 to 6 (the
+@@ -474,6 +479,8 @@
+ 		"LiquidState.set_particle: the sink credit is outside its range, -POS_ONE to POS_ONE")
+ 	var at := i * PARTICLE_WORDS + word
+ 	if particles[at] != value:
++		if trace_on and (MOTION_WORD_MASK >> word) & 1 == 1:
++			trace.append(["sp", stage, i, word, particles[at], value, changed[flag]])
+ 		particles[at] = value
+ 		if (MOTION_WORD_MASK >> word) & 1 == 1:
+ 			changed[flag] = 1
+diff -ru wt/src/liquids/twin/liquid_twin_solver.gd wti/src/liquids/twin/liquid_twin_solver.gd
+--- wt/src/liquids/twin/liquid_twin_solver.gd	2026-12-20 20:39:07
++++ wti/src/liquids/twin/liquid_twin_solver.gd	2026-12-20 20:39:41
+@@ -249,12 +249,19 @@
+ 	_tick = tick_index
+ 	var s := state
+ 	edits.sort()
++	s.stage = "LiqCellLists"
+ 	LiqCellLists.run(s)
++	s.stage = "LiqApply"
+ 	LiqApply.run(s, edits)
++	s.stage = "LiqCompact"
+ 	LiqCompact.run(s)
++	s.stage = "LiqSpawn"
+ 	_spawns_taken = LiqSpawn.run(s, spawns, _tick, _run_seed)
++	s.stage = "LiqCellLists"
+ 	LiqCellLists.run(s)
++	s.stage = "LiqMergeSplit"
+ 	var reshaped := LiqMergeSplit.run(s, _tick, _run_seed)
++	s.stage = "LiqCompact"
+ 	LiqCompact.run(s)
+ 	for key in EVENT_KEYS:
+ 		assert(spigot.has(key), "LiquidTwinSolver.apply: the spigot event lacks " + key)
+@@ -416,26 +423,47 @@
+ 	var s := state
+ 	var on: bool = s.spigot["on"]
+ 	if on:
++		s.stage = "LiqSpigot"
+ 		LiqSpigot.run(s, _tick, index, _run_seed)
++	s.stage = "LiqClear"
+ 	LiqClear.run(s)
++	s.stage = "LiqCellLists"
+ 	LiqCellLists.run(s)
++	s.stage = "LiqP2g"
+ 	LiqP2g.run(s)
++	s.stage = "LiqNormalise"
+ 	LiqNormalise.run(s)
++	s.stage = "LiqMass"
+ 	LiqMass.run(s)
++	s.stage = "LiqDensity"
+ 	LiqDensity.run(s)
++	s.stage = "LiqWallZero"
+ 	LiqWallZero.run(s)
++	s.stage = "LiqSaveVel"
+ 	LiqSaveVel.run(s)
++	s.stage = "LiqGravity"
+ 	LiqGravity.run(s)
++	s.stage = "LiqDivergence"
+ 	LiqDivergence.run(s)
++	s.stage = "LiqJacobi"
+ 	LiqJacobi.run(s, LiquidConstants.JACOBI_ITERATIONS)
++	s.stage = "LiqGradient"
+ 	LiqGradient.run(s)
++	s.stage = "LiqExtrapolate"
+ 	LiqExtrapolate.run(s)
++	s.stage = "LiqViscosity"
+ 	LiqViscosity.run(s)
++	s.stage = "LiqWallZero"
+ 	LiqWallZero.run(s)
++	s.stage = "LiqG2p"
+ 	LiqG2p.run(s)
++	s.stage = "LiqBuoyancy"
+ 	LiqBuoyancy.run(s)
++	s.stage = "LiqAdvect"
+ 	LiqAdvect.run(s)
++	s.stage = "LiqSettle"
+ 	LiqSettle.run(s, settle_flags, settle_tally)
++	s.stage = "LiqSurface"
+ 	LiqSurface.run(s)
+ 	_asleep = s.changed[s.flag] == 0
+ 	_woken = false
+diff -ru wt/src/liquids/twin/stage_jacobi.gd wti/src/liquids/twin/stage_jacobi.gd
+--- wt/src/liquids/twin/stage_jacobi.gd	2026-12-20 20:39:07
++++ wti/src/liquids/twin/stage_jacobi.gd	2026-12-20 20:41:00
+@@ -109,7 +109,10 @@
+ 	## result.
+ 	var src := s.p
+ 	var dst := s.p_next
++	if s.trace_on and s.dump_on:
++		print("JDUMP ", JSON.stringify({"w": s.width, "h": s.height, "p": Array(s.p), "inv_rho": Array(s.inv_rho), "div": Array(s.div), "type": Array(s.type), "p_air": Array(s.p_air)}))
+ 	for _k in range(iterations):
++		s.jac_iter = _k
+ 		_sweep(s, src, dst)
+ 		var held := src
+ 		src = dst
+@@ -181,16 +184,20 @@
+ 			var c := y * s.width + x
+ 			var cur := src[c]
+ 			var out := 0
++			var p_dbg := 0
+ 			if s.type[c] == LiquidConstants.TYPE_FLUID:
+ 				var t := terms(s, src, x, y)
+ 				var wsum := t[1]
+ 				if wsum != 0:
+ 					var p_new := LiquidMath.div_oriented_i64(t[2] - s.div[c] * SCALE, wsum)
++					p_dbg = p_new
+ 					var delta := p_new - cur
+ 					if delta >= -LiquidConstants.P_SETTLE_Q and delta <= LiquidConstants.P_SETTLE_Q:
+ 						out = cur
+ 					else:
+ 						out = p_new
+ 			if out != cur:
++				if s.trace_on:
++					s.trace.append(["jac", s.jac_iter, x, y, cur, out, p_dbg, s.type[c], s.changed[s.flag]])
+ 				s.changed[s.flag] = 1
+ 			LiquidState.store(dst, c, out)

@@ -25,7 +25,7 @@ extends RefCounted
 ## FRAC_ONE, and then dgrav = 2 * rho * m * (F_b + m - FRAC_ONE - F_a) for
 ## one class, negative since F_a >= m; so a particle moves down exactly
 ## when it fits, which is the support's fit test (LiqBuoyancy.
-## carried_fit). And in a horizontal pair of one class the change is 2 *
+## carried_below). And in a horizontal pair of one class the change is 2 *
 ## rho * m * (F_b - F_a + m): a particle crosses from the fuller cell
 ## when m < F_a - F_b, and a change of 0 is not a descent.
 ##

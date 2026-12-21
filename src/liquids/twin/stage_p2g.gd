@@ -61,10 +61,25 @@ extends RefCounted
 ## dilutes in stage 11, and a non-liquid's viscosity_q, whatever its
 ## resource authors, damps nothing; and, for every kind, the amount to
 ## cell_sub_amount[cell * sub_cap + substance] (ruling R23 of 2026-11-09),
-## the per-substance sum stage 3 ranks for the cell's dominant substance,
-## the medium stage 13b measures buoyancy against, and the scratch the
-## boundary's merge scatter of plan Task 10 reads too; one word, at most
-## the cell's amount sum. Every derived store asserts the int32 fit (B1)
+## the per-substance sum the boundary's merge scatter of plan Task 10
+## reads too; one word, at most the cell's amount sum; and, for every
+## particle that is not a bubble, the amount to cell_sub_condensed at the
+## same entry (S19 of the settling design's amendment 1, 2026-12-14, 5.1),
+## one word, at most cell_sub_amount's. Stage 3 ranks the second in a cell
+## that holds any liquid or sediment, and the first in a cell of gas
+## alone, for the cell's dominant substance, the medium stage 13b measures
+## buoyancy against. And, for a particle that is not a bubble and whose
+## velocity is under QUIET_SPEED_Q in magnitude on both axes (-16_383 to
+## 16_383: the speed from which the settling design's S5 calls a pair
+## loud), the amount to rest_liquid of its cell (S21 of the same
+## amendment, 5.3): the cell's liquid at rest, one word, at most
+## cell_amount_liquid (N10), which stage 3c reads in a cell typed AIR for
+## the pressure the cell presses with (LiqDensity.air_pressure, S22); no
+## stage between this one and stage 8 writes a particle word, so the sum
+## is the one stage 8 would take. The magnitudes are compared, so a
+## velocity of either sign is held to the one bound (the GLSL compares
+## both ends: the magnitude of -2^31 is no signed word). Every derived
+## store asserts the int32 fit (B1)
 ## through LiquidState.store; the low words, which add64 returns as words,
 ## are stored as their patterns.
 
@@ -91,10 +106,13 @@ static func run(s: LiquidState) -> void:
 		_scatter(s.acc_v_lo, s.acc_v_hi, s.acc_v_w, vy, px - HALF, py, w - 1, h, w)
 		var c := s.cell_of_particle(i)
 		LiquidState.store(s.cell_amount_all, c, s.cell_amount_all[c] + amount)
-		if kind != LiquidConstants.KIND_GAS:
-			LiquidState.store(s.cell_amount_liquid, c, s.cell_amount_liquid[c] + amount)
 		var at := c * s.sub_cap + sub
 		LiquidState.store(s.cell_sub_amount, at, s.cell_sub_amount[at] + amount)
+		if kind != LiquidConstants.KIND_GAS:
+			LiquidState.store(s.cell_amount_liquid, c, s.cell_amount_liquid[c] + amount)
+			LiquidState.store(s.cell_sub_condensed, at, s.cell_sub_condensed[at] + amount)
+			if absi(vx) < LiquidConstants.QUIET_SPEED_Q and absi(vy) < LiquidConstants.QUIET_SPEED_Q:
+				LiquidState.store(s.rest_liquid, c, s.rest_liquid[c] + amount)
 		assert(energy >= 0, "LiqP2g: a particle's energy is negative")
 		var e := LiquidMath.add64(s.cell_energy_hi[c], s.cell_energy_lo[c], 0, energy)
 		s.cell_energy_hi[c] = e[0]

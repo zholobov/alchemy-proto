@@ -1,0 +1,15 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+  tick 16 substep 6: water 72 amount 43691 at (550732, 130295) cell (8, 1) vel (1649, -16125); its y/vel_y stores []
+  tick 16 substep 7: water 72 amount 43691 at (550869, 129224) cell (8, 1) vel (1649, -12849); its y/vel_y stores []
+  tick 16 substep 8: water 72 amount 43691 at (551007, 128427) cell (8, 1) vel (1649, -9573); its y/vel_y stores []
+  tick 16 substep 9: water 72 amount 43691 at (551144, 127902) cell (8, 1) vel (1649, -6297); its y/vel_y stores []
+  tick 16 substep 10: water 72 amount 43691 at (551281, 127650) cell (8, 1) vel (1649, -3021); its y/vel_y stores []
+  tick 16 substep 11: water 72 amount 43691 at (551419, 127671) cell (8, 1) vel (1649, 255); its y/vel_y stores []
+  tick 17 substep 0: water 72 amount 43691 at (551556, 127965) cell (8, 1) vel (1649, 3531); its y/vel_y stores []
+  tick 17 substep 1: water 72 amount 43691 at (551694, 128532) cell (8, 1) vel (1649, 6807); its y/vel_y stores []
+  tick 17 substep 2: water 72 amount 43691 at (551831, 129372) cell (8, 1) vel (1649, 10083); its y/vel_y stores []
+  tick 17 substep 3: water 72 amount 43691 at (551969, 130486) cell (8, 1) vel (1649, 13359); its y/vel_y stores []
+sky total 0
+Loaded 19 substances
+godot_safe: no script error (Godot's exit status 0).

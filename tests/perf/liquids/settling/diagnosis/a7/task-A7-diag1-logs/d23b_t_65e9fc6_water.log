@@ -1,0 +1,14 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+capacity 144
+tick 0: hash 2891375174846638845, live 37, amount max 1048576 min 524288 [6x524288 31x1048576], substeps run before 0, (no clause counts on this tree: 0 0 0), books ok true, mirror '', cell liquid 34603008, energy 158416892
+tick 1: hash -1870113315962028453, live 40, amount max 1048576 min 262144 [6x262144 3x524288 31x1048576], substeps run before 1, (no clause counts on this tree: 0 0 0), books ok true, mirror '', cell liquid 34603008, energy 158418274
+tick 2: hash -172782857133725462, live 43, amount max 1048576 min 262144 [6x262144 9x524288 28x1048576], substeps run before 1, (no clause counts on this tree: 0 0 0), books ok true, mirror '', cell liquid 34603008, energy 158418274
+tick 3: hash 1455989007488535239, live 46, amount max 1048576 min 262144 [12x262144 6x524288 28x1048576], substeps run before 1, (no clause counts on this tree: 0 0 0), books ok true, mirror '', cell liquid 34603008, energy 158418274
+tick 4: hash 2595188337244972798, live 49, amount max 1048576 min 262144 [12x262144 12x524288 25x1048576], substeps run before 1, (no clause counts on this tree: 0 0 0), books ok true, mirror '', cell liquid 34603008, energy 158418274
+tick 5: hash -5634823287061384981, live 52, amount max 1048576 min 262144 [18x262144 9x524288 25x1048576], substeps run before 1, (no clause counts on this tree: 0 0 0), books ok true, mirror '', cell liquid 34603008, energy 158418274
+tick 6: hash -5854730677976511942, live 55, amount max 1048576 min 262144 [18x262144 15x524288 22x1048576], substeps run before 1, (no clause counts on this tree: 0 0 0), books ok true, mirror '', cell liquid 34603008, energy 158418274
+tick 7: hash 6412935904686011767, live 58, amount max 1048576 min 262144 [24x262144 12x524288 22x1048576], substeps run before 1, (no clause counts on this tree: 0 0 0), books ok true, mirror '', cell liquid 34603008, energy 158418274
+failed identities: []
+Loaded 19 substances
+godot_safe: no script error (Godot's exit status 0).

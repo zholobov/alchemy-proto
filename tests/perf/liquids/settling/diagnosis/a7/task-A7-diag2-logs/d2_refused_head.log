@@ -1,0 +1,58 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+WARNING: The parameter "k" is never used in the function "_dump()". If this is intended, prefix it with an underscore: "_k".
+     at: GDScript::reload (res://diag/d_rest.gd:91)
+SCENE refused instrumented false
+  twin cells with particles 1, cells holding two condensed substances 0
+   cell 50 (2,6): [[0, 4, 0, 262144, 0, 0, 1000000]]
+   world 50: [[1, 2, 1048576], [6, 4, 131072], [6, 5, 131072], [6, 6, 131072], [6, 7, 131072], [6, 8, 131072]] energy 2598731
+TICK 0 (index 0): built yes denied 1 rested false | substeps run before this tick 0 | stores in those substeps by stage {  } | at the apply: mend 0 merge 0 split 0, stores {  } | live 2 | hash 6040508625644546964
+  messages ["tick build: cell 50 has no slot for Water", "tick 0: 1 portion overflows"]
+  handed { 4: 262144 } carried 0 ledger handed_energy 1000000
+  twin cells with particles 1, cells holding two condensed substances 0
+   cell 50 (2,6): [[0, 4, 0, 131072, 0, 0, 500000], [1, 4, 0, 131072, 0, 0, 500000]]
+   world 50: [[1, 2, 1048576], [6, 4, 131072], [6, 5, 131072], [6, 6, 131072], [6, 7, 131072], [6, 8, 131072]] energy 2598731
+TICK 1 (index 1): built yes denied 13 rested false | substeps run before this tick 1 | stores in those substeps by stage {  } | at the apply: mend 0 merge 0 split 0, stores {  } | live 2 | hash 6040508625644546964
+  messages ["tick build: cell 50 has no slot for Water", "tick 1: 1 portion overflows"]
+  handed { 4: 262144 } carried 0 ledger handed_energy 1000000
+  twin cells with particles 1, cells holding two condensed substances 0
+   cell 50 (2,6): [[0, 4, 0, 131072, 0, 0, 500000], [1, 4, 0, 131072, 0, 0, 500000]]
+   world 50: [[1, 2, 1048576], [6, 4, 131072], [6, 5, 131072], [6, 6, 131072], [6, 7, 131072], [6, 8, 131072]] energy 2598731
+TICK 2 (index 2): built yes denied 4 rested false | substeps run before this tick 0 | stores in those substeps by stage {  } | at the apply: mend 0 merge 0 split 0, stores {  } | live 2 | hash 6040508625644546964
+  messages ["tick build: cell 50 has no slot for Water", "tick 2: 1 portion overflows"]
+  handed { 4: 262144 } carried 0 ledger handed_energy 1000000
+  twin cells with particles 1, cells holding two condensed substances 0
+   cell 50 (2,6): [[0, 4, 0, 131072, 0, 0, 500000], [1, 4, 0, 131072, 0, 0, 500000]]
+   world 50: [[1, 2, 1048576], [6, 4, 131072], [6, 5, 131072], [6, 6, 131072], [6, 7, 131072], [6, 8, 131072]] energy 2598731
+TICK 3 (index 3): built yes denied 4 rested false | substeps run before this tick 0 | stores in those substeps by stage {  } | at the apply: mend 0 merge 0 split 0, stores {  } | live 2 | hash 6040508625644546964
+  messages ["tick build: cell 50 has no slot for Water", "tick 3: 1 portion overflows"]
+  handed { 4: 262144 } carried 0 ledger handed_energy 1000000
+  twin cells with particles 1, cells holding two condensed substances 0
+   cell 50 (2,6): [[0, 4, 0, 131072, 0, 0, 500000], [1, 4, 0, 131072, 0, 0, 500000]]
+   world 50: [[1, 2, 1048576], [6, 4, 131072], [6, 5, 131072], [6, 6, 131072], [6, 7, 131072], [6, 8, 131072]] energy 2598731
+TICK 4 (index 4): built yes denied 4 rested false | substeps run before this tick 0 | stores in those substeps by stage {  } | at the apply: mend 0 merge 0 split 0, stores {  } | live 2 | hash 6040508625644546964
+  messages ["tick build: cell 50 has no slot for Water", "tick 4: 1 portion overflows"]
+  handed { 4: 262144 } carried 0 ledger handed_energy 1000000
+  twin cells with particles 1, cells holding two condensed substances 0
+   cell 50 (2,6): [[0, 4, 0, 131072, 0, 0, 500000], [1, 4, 0, 131072, 0, 0, 500000]]
+   world 50: [[1, 2, 1048576], [6, 4, 131072], [6, 5, 131072], [6, 6, 131072], [6, 7, 131072], [6, 8, 131072]] energy 2598731
+TICK 5 (index 5): built yes denied 4 rested false | substeps run before this tick 0 | stores in those substeps by stage {  } | at the apply: mend 0 merge 0 split 0, stores {  } | live 2 | hash 6040508625644546964
+  messages ["tick build: cell 50 has no slot for Water", "tick 5: 1 portion overflows"]
+  handed { 4: 262144 } carried 0 ledger handed_energy 1000000
+  twin cells with particles 1, cells holding two condensed substances 0
+   cell 50 (2,6): [[0, 4, 0, 131072, 0, 0, 500000], [1, 4, 0, 131072, 0, 0, 500000]]
+   world 50: [[1, 2, 1048576], [6, 4, 131072], [6, 5, 131072], [6, 6, 131072], [6, 7, 131072], [6, 8, 131072]] energy 2598731
+TICK 6 (index 6): built yes denied 4 rested false | substeps run before this tick 0 | stores in those substeps by stage {  } | at the apply: mend 0 merge 0 split 0, stores {  } | live 2 | hash 6040508625644546964
+  messages ["tick build: cell 50 has no slot for Water", "tick 6: 1 portion overflows"]
+  handed { 4: 262144 } carried 0 ledger handed_energy 1000000
+  twin cells with particles 1, cells holding two condensed substances 0
+   cell 50 (2,6): [[0, 4, 0, 131072, 0, 0, 500000], [1, 4, 0, 131072, 0, 0, 500000]]
+   world 50: [[1, 2, 1048576], [6, 4, 131072], [6, 5, 131072], [6, 6, 131072], [6, 7, 131072], [6, 8, 131072]] energy 2598731
+TICK 7 (index 7): built yes denied 4 rested false | substeps run before this tick 0 | stores in those substeps by stage {  } | at the apply: mend 0 merge 0 split 0, stores {  } | live 2 | hash 6040508625644546964
+  messages ["tick build: cell 50 has no slot for Water", "tick 7: 1 portion overflows"]
+  handed { 4: 262144 } carried 0 ledger handed_energy 1000000
+  twin cells with particles 1, cells holding two condensed substances 0
+   cell 50 (2,6): [[0, 4, 0, 131072, 0, 0, 500000], [1, 4, 0, 131072, 0, 0, 500000]]
+   world 50: [[1, 2, 1048576], [6, 4, 131072], [6, 5, 131072], [6, 6, 131072], [6, 7, 131072], [6, 8, 131072]] energy 2598731
+Loaded 19 substances
+godot_safe: no script error (Godot's exit status 0).

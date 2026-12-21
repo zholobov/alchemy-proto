@@ -181,35 +181,48 @@ static func _test_g2p_values() -> Dictionary:
 
 
 static func _test_buoyancy_values() -> Dictionary:
-	## Stage 13b on buoyancy_support_and_cap, by hand. The terms
-	## (GRAVITY_SUBSTEP_Q 3276; the fixture's water 1_048_576, steam 629,
-	## ash 524_288, mercury 14_155_776): mercury in water 3276 *
-	## 13_107_200 / 14_155_776 = 3033; steam in water -(3276 * 1_047_947 /
-	## 1_048_576) = -3274; ash in water -(3276 * 524_288 / 1_048_576) =
-	## -1638; water in mercury -3033. vel_y after, particle by particle:
-	##   0  mercury over a cell that is not full: 100 + 3033 = 3133;
-	##   1  over a full cell of mercury: carried, 100;
-	##   2  over a full cell of water, the lighter: 3133;
-	##   3  over an obstacle: 100;
-	##   4  steam under a FLUID cell that is not full: -100 - 3274 = -3374;
-	##   5  steam under an AIR cell: a bubble is never afloat, -3374;
-	##   6  ash under an AIR cell: afloat, -100;
-	##   7  ash under a FLUID cell that is not full: -100 - 1638 = -1738;
-	##   8  water in mercury under a full cell of water: held, -100;
-	##   9  under a full cell of mercury, the heavier: -100 - 3033 = -3133;
-	##   10 under an obstacle: -100;
-	##   11 water in water, the majority: 50;
-	##   12 mercury at 655_000: 658_033, clamped to 655_360;
-	##   13 steam at -655_000: -658_274, clamped to -655_360;
-	##   14 in a cell typed AIR: 100; 15 dead: 100;
-	##   16 mercury in the bottom row: the grid's edge carries it, 100;
-	##   17 steam in the top row: -100.
-	## vel_x is 0 throughout and stays. Break: push a supported particle,
-	## hold a bubble afloat under an AIR cell (5 reads -100), measure
-	## against the cell's mean density, floor the steam's quotient (-3375),
-	## or drop the cap.
+	## Stage 13b on buoyancy_support_and_cap, by hand, as LiqBuoyancy.run
+	## stands since the settling plan's Task 14 (settling design 6.1):
+	## the stage pushes gas alone, skipping every particle that is not
+	## KIND_GAS before it reads its cell, so the fourteen liquid and
+	## sediment particles keep their vel_y whatever their branch of the
+	## support rule. A live gas particle in a FLUID cell that rests_in_
+	## medium does not hold (not of its cell's dominant substance, and
+	## not supported: its push is upward, so dest is the cell above, and
+	## a gas particle is never afloat; it is supported only by an
+	## obstacle or the grid's edge above, or by a dest it does not fit,
+	## fill_all[dest] > FRAC_ONE - 131_072 = 917_504, whose dominant is
+	## not heavier) takes the term div_oriented_i64(GRAVITY_SUBSTEP_Q *
+	## (rho_self - rho_amb), max(rho_self, rho_amb)) and the cap.
+	## Steam in water (GRAVITY_SUBSTEP_Q 3276; the fixture's water
+	## 1_048_576, steam 629): -(3276 * 1_047_947 / 1_048_576) =
+	## -(3_433_074_372 / 1_048_576) = -3274 by orientation (3274 *
+	## 1_048_576 = 3_433_037_824, 36_548 left). vel_y after, particle by
+	## particle:
+	##   0 to 3  mercury, 100: liquid, untouched, 100;
+	##   4  steam under (4, 1), FLUID at 700_000, which it fits: -100 -
+	##      3274 = -3374;
+	##   5  steam under (5, 1), AIR at 100, which it fits (a bubble is
+	##      never afloat): -3374;
+	##   6, 7  ash, -100: sediment, untouched, -100;
+	##   8 to 10  water, -100: untouched, -100; 11 water, 50: 50;
+	##   12 mercury at 655_000: untouched and not capped, 655_000;
+	##   13 steam at -655_000 under (13, 1), FLUID at 700_000: -658_274,
+	##      clamped to -655_360;
+	##   14 mercury, 100, and 15, dead: 100 each;
+	##   16 mercury in the bottom row: untouched, 100;
+	##   17 steam in the top row, (4, 0): dest is off the grid, so it is
+	##      supported: -100.
+	## (Before Task 14 the liquids and the ash took their terms too:
+	## 3133, 3133, -1738, -3133 for 0, 2, 7, 9 and 655_360 for 12.)
+	## vel_x is 0 throughout and stays. Break: push a liquid or a
+	## sediment particle (0 reads 3133, 12 reads 655_360), hold a bubble
+	## afloat under an AIR cell (5 reads -100), measure against the
+	## cell's mean density, floor the steam's quotient (-3375), push a
+	## gas particle at the grid's edge (17 reads -3374), or drop the cap
+	## (13 reads -658_274).
 	var after := _after("buoyancy_support_and_cap")
-	var expected: Array[int] = [3133, 100, 3133, 100, -3374, -3374, -100, -1738, -100, -3133, -100, 50, CAP, -CAP, 100, 100, 100, -100]
+	var expected: Array[int] = [100, 100, 100, 100, -3374, -3374, -100, -100, -100, -100, -100, 50, 655_000, -CAP, 100, 100, 100, -100]
 	var got: Array[int] = []
 	var still := false
 	if after != null:
@@ -501,42 +514,78 @@ static func _dominant_after(stage: String, low: int, high: int) -> LiquidState:
 
 
 static func _test_dominant_words_held() -> Dictionary:
-	## The dominant state (Task 20's fix round 1, the source review's M2):
-	## a cell's dominant substance is read through a helper that holds the
-	## word to the table's ids, 0 to sub_cap - 1 = 8, and this is what the
-	## twin's classes make of the state with its words so held, by hand
-	## (the stage parity's clause 11 compares the device's stages, run on
-	## the full words, with it). Six particles of 131_072 at velocity (10,
-	## -10): 0 iron in cell 1 (AIR), 1 water in cell 3, 2 mercury and 3
-	## water in cell 4, 4 a steam bubble in cell 5 (AIR), 5 water in cell
-	## 10. Held: cells 3, 4 and 5 to 8 (mercury, 14_155_776), cells 1, 7, 8
-	## and 10 to 0 (no density).
-	## Stage 3b: the iron particle is carried by cell 4 (full, mercury not
-	## lighter than iron's 8_252_293), so it loads its cell at its medium's
-	## density, id 0: 0. The water of cell 3 rises and nothing holds it:
-	## its own density, 131_072 * 1_048_576 = 2^37, the words (32, 0). In
-	## cell 4 the mercury is the majority and the water is afloat under
-	## the AIR cell 1: both at mercury's, 2 * 131_072 * 14_155_776 = 864 *
-	## 2^32, the words (864, 0). The bubble is not supported: 131_072 * 629
-	## = 82_444_288. The water of cell 10, carried by the grid's edge, at
-	## id 0: 0.
+	## The dominant state (Task 20's fix round 1, the source review's M2;
+	## re-derived whole by Task A5's fix round 1 for S25, the settling
+	## design's amendment 1, 5.5, and for the gas-alone push of stage 13b,
+	## the settling plan's Task 14): a cell's dominant substance is read
+	## through a helper that holds the word to the table's ids, 0 to
+	## sub_cap - 1 = 8, and this is what the twin's classes make of the
+	## state with its words so held, by hand (the stage parity's clause 11
+	## compares the device's stages, run on the full words, with it).
+	## Eight particles of 131_072 at velocity (10, -10): 0 iron (a liquid
+	## of iron's density) in cell 1 (AIR), 1 water in cell 3, 2 mercury and
+	## 3 water in cell 4, 4 a steam bubble in cell 5 (AIR), 5 water in cell
+	## 10, 6 a steam bubble in cell 10, 7 an air bubble in cell 3. Held:
+	## cells 3, 4 and 5 to 8 (mercury, 14_155_776), cells 1, 7, 8 and 10 to
+	## 0 (no density), every other cell to 8.
+	## Stage 3b (S25: a liquid or sediment particle lays its amount in the
+	## slab bank, cell_slab_amount[c * 9 + key], keyed by its own substance
+	## where rests_in_medium holds it and by its cell's dominant where not;
+	## a gas particle adds amount * density_q to the mass words, of its
+	## cell's dominant where the predicate holds it and its own where not).
+	## The iron is carried by cell 4 (it does not fit, 2^20 > 2^20 -
+	## 131_072, and mercury is not lighter than iron's 8_252_293): its own
+	## slab, entry (1, 6). The water of cell 3 rises and fits cell 0
+	## (600_000 <= 917_504), so nothing holds it: its cell's dominant's
+	## slab, (3, 8). In cell 4 the mercury is the majority, (4, 8), and the
+	## water is afloat under the AIR cell 1 (131_072 under FLUID_FILL_Q),
+	## (4, 4). The water of cell 10 is carried by the grid's edge, (10, 4).
+	## Each entry 131_072 and every other entry 0. The bubble of cell 5
+	## rises and fits cell 2 (empty): its own density, 131_072 * 629 =
+	## 82_444_288, the words (0, 82_444_288). The steam of cell 10 sinks in
+	## a medium of density 0 and the grid's edge carries it: the medium's
+	## density, 0, the words (0, 0). The air of cell 3 rises and fits cell
+	## 0: its own density, 131_072 * 1258 = 164_888_576, the words (0,
+	## 164_888_576). The words of cells 1 and 4 stay (0, 0): no gas there.
+	## (Under R24, before S25, the water of cell 3 loaded its cell at its
+	## own density, (32, 0), and cell 4 at mercury's, (864, 0).)
 	## Stage 13 (no field: a blended velocity is under the rest speed and
-	## rests): every particle but the bubble is blended, the iron because
-	## cell 4 carries it: (0, 0); the bubble, over cell 8 whose medium has
-	## no density, is in free flight and keeps (10, -10).
-	## Stage 13b: the water of cell 3 alone is pushed, by 3276 * (1_048_576
-	## - 14_155_776) / 14_155_776 = -3033: vel_y -3043.
-	## Stage 14: the bubble alone takes gravity, -10 + 3276 = 3266, a step
-	## of 272 with a carry of 2, to y = 98_304 + 272 = 98_576; the iron
-	## particle, carried, takes none and keeps its carries (10, -10).
-	## And each end of the clamp decides: held to 0 .. 7 (gravel,
-	## 2_306_867, for the words above the table) the mass, stage 13, stage
-	## 13b and stage 14 each give another state (cell 4 no longer carries
-	## the iron nor is mercury to its particles, and the push is -1786);
-	## held to 1 .. 8 (air, 1258, for the words under it) the mass, stage
-	## 13 and stage 14 do (cells 1 and 10 load at air's density and cell 8
-	## carries the bubble) and stage 13b does not. Break: read the word
-	## unheld (the twin stops on the index), or hold it to another range.
+	## rests): every particle but the bubble of cell 5 is blended, the iron
+	## because cell 4 carries it, the rest in FLUID cells: (0, 0); the
+	## bubble of cell 5, over cell 8 whose medium has no density, is in
+	## free flight and keeps (10, -10).
+	## Stage 13b pushes gas alone: of the three bubbles, the one of cell 5
+	## is in an AIR cell and the one of cell 10 is held; the air of cell 3
+	## is pushed by div_oriented(3276 * (1258 - 14_155_776), 14_155_776) =
+	## -(46_370_200_968 / 14_155_776) = -3275 (3275.71 floored by
+	## orientation): vel_y -3285. Every other vel_y stays -10 (the water of
+	## cell 3 took -3033 while the stage pushed every kind).
+	## Stage 14: the bubble of cell 5 alone takes gravity, -10 + 3276 =
+	## 3266, a step of 272 with a carry of 2, to y = 98_304 + 272 =
+	## 98_576; the iron particle, carried, takes none and keeps its carries
+	## (10, -10); so do the two bubbles laid in FLUID cells, at y = 229_376
+	## (cell 10) and 98_304 (cell 3).
+	## Each end of the clamp decides each stage, by these particles:
+	##   held to 0 .. 7 (gravel, 2_306_867, for the words above the table):
+	##     stage 3b, the iron in slab (1, 0) for (1, 6), cell 4 no longer
+	##       carrying it (and the mercury and cell 3's water in slab 7);
+	##     stage 13, the iron unblended, keeping (10, -10);
+	##     stage 13b, the air of cell 3 pushed by 3276 * 2_305_609 /
+	##       2_306_867 = 3274.21, -3274: vel_y -3284;
+	##     stage 14, the iron taking gravity;
+	##   held to 1 .. 8 (air, 1258, for the words under it):
+	##     stage 3b, the steam of cell 10, lighter than air, rises and cell
+	##       7 (full, air by its word) does not hold it: its own density,
+	##       the words of cell 10 (0, 82_444_288);
+	##     stage 13, the bubble of cell 5 carried by cell 8 (full, air not
+	##       lighter than steam) and blended to (0, 0);
+	##     stage 13b, the steam of cell 10 pushed by 3276 * 629 / 1258 =
+	##       1638 exactly: vel_y -1648;
+	##     stage 14, the bubble of cell 5 carried, taking no gravity.
+	## Break: read the word unheld (the twin stops on the index), or hold it
+	## to another range; a liquid nothing holds in its own slab (cell 3's
+	## water in (3, 4)); a held gas particle at its own density (cell 10's
+	## words (0, 82_444_288)).
 	var mass := _dominant_after(LiquidParticleStates.MASS, 0, 8)
 	var g2p := _dominant_after(LiquidParticleStates.G2P, 0, 8)
 	var buoyancy := _dominant_after(LiquidParticleStates.BUOYANCY, 0, 8)
@@ -544,19 +593,26 @@ static func _test_dominant_words_held() -> Dictionary:
 	var got: Array[int] = []
 	for c: int in [1, 3, 4, 5, 10]:
 		got.append_array([mass.cell_mass_hi[c], mass.cell_mass_lo[c]])
-	for i in range(6):
+	var entries: Array[int] = []
+	for at in range(mass.cell_slab_amount.size()):
+		if mass.cell_slab_amount[at] != 0:
+			entries.append_array([at / mass.sub_cap, at % mass.sub_cap, mass.cell_slab_amount[at]])
+	for i in range(8):
 		got.append_array([g2p.particle(i, W_VEL_X), g2p.particle(i, W_VEL_Y)])
-	for i in range(6):
+	for i in range(8):
 		got.append(buoyancy.particle(i, W_VEL_Y))
-	got.append_array([advect.particle(4, W_VEL_Y), advect.particle(4, LiquidConstants.W_POS_Y), advect.particle(4, LiquidConstants.W_CARRY_Y),
-		advect.particle(0, W_VEL_Y), advect.particle(0, LiquidConstants.W_POS_Y), advect.particle(0, LiquidConstants.W_CARRY_X),
-		advect.particle(0, LiquidConstants.W_CARRY_Y)])
+	got.append_array([advect.particle(4, W_VEL_Y), advect.particle(4, LiquidConstants.W_POS_Y), advect.particle(4, LiquidConstants.W_CARRY_Y)])
+	for i: int in [0, 6, 7]:
+		got.append_array([advect.particle(i, W_VEL_Y), advect.particle(i, LiquidConstants.W_POS_Y), advect.particle(i, LiquidConstants.W_CARRY_X),
+			advect.particle(i, LiquidConstants.W_CARRY_Y)])
+	var spawn := LiquidConstants.SPAWN_AMOUNT_Q
 	var expected: Array[int] = [
-		0, 0, 32, 0, 864, 0, 0, 82_444_288, 0, 0,
-		0, 0, 0, 0, 0, 0, 0, 0, 10, -10, 0, 0,
-		-10, -3043, -10, -10, -10, -10,
-		3266, 98_576, 2, -10, HALF, 10, -10,
+		0, 0, 0, 164_888_576, 0, 0, 0, 82_444_288, 0, 0,
+		0, 0, 0, 0, 0, 0, 0, 0, 10, -10, 0, 0, 0, 0, 0, 0,
+		-10, -10, -10, -10, -10, -10, -10, -3285,
+		3266, 98_576, 2, -10, HALF, 10, -10, -10, 3 * P + HALF, 10, -10, -10, P + HALF, 10, -10,
 	]
+	var expected_entries: Array[int] = [1, H.IRON, spawn, 3, H.MERCURY, spawn, 4, H.WATER, spawn, 4, H.MERCURY, spawn, 10, H.WATER, spawn]
 	var decides: Array[bool] = []
 	for bounds: Array in [[0, 7], [1, 8]]:
 		for stage in LiquidParticleStates.DOMINANT_STAGES:
@@ -571,8 +627,14 @@ static func _test_dominant_words_held() -> Dictionary:
 	for c in range(raw.cell_count):
 		if raw.dominant[c] < 0 or raw.dominant[c] >= raw.sub_cap:
 			out_of_table += 1
-	var ok := (got == expected and decides == [true, true, true, true, true, true, false, true] and out_of_table == raw.cell_count
-		and LiquidParticleStates.DOMINANT_STAGES.size() == 4 and LiquidStateRange.fault(raw) == "")
-	var msg := "expected [the mass words of cells 1, 3, 4, 5 and 10; the six particles' velocities after stage 13; their vel_y after stage 13b; the bubble's vel_y, pos_y and carry_y and the iron particle's vel_y, pos_y and carries after stage 14] = %s, each of the mass stage, stages 13, 13b and 14 to give another state with the words held to 0 .. 7 and all but stage 13b with them held to 1 .. 8, every word of the state's dominant out of the table and no fault of the range check; got %s, decides %s, %d of %d words out of the table" % [
-		str(expected), str(got), str(decides), out_of_table, raw.cell_count]
+	var ok := (got == expected and entries == expected_entries and decides == [true, true, true, true, true, true, true, true]
+		and out_of_table == raw.cell_count and raw.live == 8 and LiquidParticleStates.DOMINANT_STAGES.size() == 4
+		and LiquidStateRange.fault(raw) == "")
+	var msg := ("expected [the mass words of cells 1, 3, 4, 5 and 10 after stage 3b; the eight particles' velocities after stage 13; their "
+		+ "vel_y after stage 13b; the bubble of cell 5's vel_y, pos_y and carry_y, then the vel_y, pos_y and carries of the iron particle "
+		+ "and of the bubbles of cells 10 and 3 after stage 14] = %s, the slab bank's entries above 0 after stage 3b as [cell, id, "
+		+ "amount] = %s, each of stages 3b, 13, 13b and 14 to give another state with the words held to 0 .. 7 and with them held to "
+		+ "1 .. 8, eight particles, every word of the state's dominant out of the table and no fault of the range check; got %s, the "
+		+ "entries %s, decides %s, %d particles, %d of %d words out of the table") % [str(expected), str(expected_entries), str(got),
+		str(entries), str(decides), raw.live, out_of_table, raw.cell_count]
 	return H.result("particle_states_dominant_words_held", ok, msg)

@@ -79,11 +79,16 @@ var acc_v_w := PackedInt32Array()
 
 ## Per cell, stage 2's sums: the amount of the liquid and sediment
 ## particles and of every particle (FRAC_ONE) and the energy (ENERGY_ONE)
-## as two words; and stage 3b's mass sum Σ amount * rho_used as two words
-## (FRAC_ONE squared: the exact sum of ruling R11 of 2026-11-02, which
-## stage 3c shifts down by 20 once per cell into mass; rho_used the
-## particle's own density_q or, for one at rest in its medium, the
-## medium's, ruling R24 of 2026-11-09).
+## as two words; and the cell's mass sum as two words (FRAC_ONE squared:
+## the exact sum of ruling R11 of 2026-11-02, which stage 3c shifts down
+## by 20 once per cell into mass). Stage 3b adds to it each gas
+## particle's amount * rho_used, rho_used the particle's own density_q
+## or, for one at rest in its medium, the medium's (ruling R24 of
+## 2026-11-09); a liquid or sediment particle adds nothing there and lays
+## its amount in cell_slab_amount, and stage 3c adds the thrust of the
+## cell's liquid, fill_liquid * rho_liquid, the slabs taken as stratified
+## (S25 of the settling design's amendment 1 of 2026-12-14, which amends
+## R24 for liquid and sediment).
 var cell_amount_liquid := PackedInt32Array()
 var cell_amount_all := PackedInt32Array()
 var cell_mass_lo := PackedInt32Array()
@@ -106,18 +111,58 @@ var cell_visc_w := PackedInt32Array()
 ## at cell * sub_cap + substance, the summed amount (FRAC_ONE) of the
 ## cell's live particles of that substance, of every kind, zeroed by stage
 ## 1 and added by the GPU's atomic adds; stage 3 ranks the cell's entries
-## for dominant, and the boundary's merge scatter (plan Task 10) is the
-## scratch's other reader.
+## for dominant where the cell holds gas alone (S19, below), and the
+## boundary's merge scatter (plan Task 10) is the scratch's other reader.
 var cell_sub_amount := PackedInt32Array()
+
+## Per cell per substance, stage 2's amount sum over the cell's condensed
+## particles alone (settling amendment 1 of 2026-12-14, 5.1's S19): at
+## cell * sub_cap + substance, the summed amount (FRAC_ONE) of the cell's
+## live KIND_LIQUID and KIND_SEDIMENT particles of that substance, beside
+## cell_sub_amount, which sums every kind and does not change. Zeroed by
+## stage 1 and added by stage 2; stage 3 ranks a cell's entries for
+## dominant where the cell holds any liquid or sediment. An entry is at
+## most cell_sub_amount's and a cell's entries sum to its
+## cell_amount_liquid, so each is a word. Scratch of the substep like the
+## fills: in neither the hash nor the save.
+var cell_sub_condensed := PackedInt32Array()
+
+## Per cell, stage 2's sum of the liquid at rest (settling amendment 1 of
+## 2026-12-14, 5.3's S21): the summed amount (FRAC_ONE) of the cell's live
+## KIND_LIQUID and KIND_SEDIMENT particles whose velocity is under
+## QUIET_SPEED_Q in magnitude on both axes, taken with the cell's other
+## sums: zeroed by stage 1 and added by stage 2. It is at most
+## cell_amount_liquid, a word (N10). Its one reader is stage 3c's
+## LiqDensity.air_pressure, in a cell typed AIR. Scratch of the substep
+## like the fills: in neither the hash nor the save.
+var rest_liquid := PackedInt32Array()
+
+## Per cell per substance, stage 3b's slab bank (settling amendment 1 of
+## 2026-12-14, 5.5's S25 and its call C23): at cell * sub_cap + substance,
+## the amount (FRAC_ONE) of the cell's liquid and sediment that lies in
+## that substance's slab. A live KIND_LIQUID or KIND_SEDIMENT particle
+## adds its amount to its own substance's entry where it is of the cell's
+## leading substance or the support rule holds it
+## (LiqBuoyancy.rests_in_medium), and to the leading substance's entry
+## where nothing holds it; a gas particle adds nothing. Zeroed by stage 1
+## and added by stage 3b (LiqMass, the GPU's atomic adds); stage 3c
+## (LiqDensity) gathers a cell's entries in slab_order and forms the
+## density of the cell's liquid from them. A cell's entries sum to its
+## fill_liquid, so each is a word (N15). Scratch of the substep like the
+## fills: in neither the hash nor the save.
+var cell_slab_amount := PackedInt32Array()
 
 ## Per cell, the fields stages 3 and 3c derive and the later stages read:
 ## fill_liquid and fill_all (FRAC_ONE, design 4's two fills; stage 3),
 ## mass (FRAC_ONE, the mass sum shifted once; stage 3c), rho (FRAC_ONE,
 ## mass over fill_all), inv_rho (2^36 / rho, design B4), type (TYPE_AIR,
-## TYPE_FLUID or TYPE_WALL; all stage 3c's), dominant (stage 3's: the
-## substance id with the largest cell_sub_amount entry, the lower id on a
-## tie, 0 for a cell with no amount: the medium stage 13b measures a
-## particle's buoyancy against, ruling R23); the obstacle mask
+## TYPE_FLUID or TYPE_WALL; all stage 3c's), dominant (stage 3's, the
+## cell's leading substance: the id with the largest cell_sub_condensed
+## entry where the cell holds any liquid or sediment, with the largest
+## cell_sub_amount entry where it holds gas alone, the lower id on a tie,
+## 0 for a cell with no amount: the medium stage 13b measures a particle's
+## buoyancy against, ruling R23 as amendment 1's S19 amends it); the
+## obstacle mask
 ## (1 for a wall cell, uploaded by the boundary); the divergence of stage
 ## 7; the pressure p, state between substeps and ticks (in the save and
 ## the hash), and its Jacobi partner p_next.
@@ -132,6 +177,19 @@ var obstacle := PackedInt32Array()
 var div := PackedInt32Array()
 var p := PackedInt32Array()
 var p_next := PackedInt32Array()
+
+## Per cell, the pressure a cell typed AIR presses with on the FLUID cells
+## beside it, under it and above it (settling amendment 1 of 2026-12-14,
+## 5.3's S22: its p_a): ((rest_liquid * GRAVITY_SUBSTEP_Q) <<
+## INV_RHO_SHIFT) / FLUID_FILL_Q / inv_rho for an AIR cell that holds
+## liquid at rest and is borne (the cell below it an obstacle, outside
+## the grid or FLUID), 0 for every other cell (LiqDensity.air_pressure).
+## Written for every cell by a second walk at the end of stage 3c, after
+## every type is written, and read by stages 8 and 9 as the fixed side of
+## the solve where the side was 0. The AIR cell has no equation and its
+## p word stays 0: this is not state between substeps, and is in neither
+## the hash nor the save.
+var p_air := PackedInt32Array()
 
 ## The per-cell particle lists of LiqCellLists: cell c's particles are
 ## cell_particles[cell_start[c] .. cell_start[c + 1]) in ascending index
@@ -153,16 +211,21 @@ var cell_particles := PackedInt32Array()
 ## design 2, so the boundary's SET_ENERGY, SCALE_SOLUTE and ADD_SOLUTE
 ## edits leave the flag clear by construction and a heated pool at rest
 ## stays asleep, while REMOVE changes an amount and sets it), and by
-## LiqJacobi's store of p when the kept value differs from the current. The scratch arrays (the
-## faces and their accumulators, u_old and v_old, the cell sums,
-## cell_sub_amount, the merge scratch, the fills, mass, rho, inv_rho, type,
-## dominant, div, p_next) never set it: they are recomputed from the
-## particles and p every substep. A substep is a pure function of the
-## particles, p, the obstacle mask, the substance table and the spigot
-## state, so unchanged particles and p give an identical substep, and a
-## substep that left its flag clear mapped the state to itself: the driver
-## (LiquidTwinSolver.run_substeps) skips the next one exactly (exact P5)
-## unless the boundary woke it.
+## LiqJacobi's stores of p, judged over the whole solve: from the second
+## sweep on where a store differs from the value it overwrites, and on an
+## odd count at the last sweep where it differs from the value read: a
+## solve sets it when it ends on a field other than the one it began with
+## (LiqJacobi's header gives the rule).
+## The scratch arrays (the faces and their accumulators, u_old and
+## v_old, the cell sums, cell_sub_amount, cell_sub_condensed,
+## rest_liquid, cell_slab_amount, the merge scratch, the fills, mass,
+## rho, inv_rho, type, dominant, p_air, div, p_next) never set it: they
+## are recomputed from the particles and p every substep. A substep is a
+## pure function of the particles, p, the obstacle mask, the substance
+## table and the spigot state, so unchanged particles and p give an
+## identical substep, and a substep that left its flag clear mapped the
+## state to itself: the driver (LiquidTwinSolver.run_substeps) skips the
+## next one exactly (exact P5) unless the boundary woke it.
 var changed := PackedInt32Array([0, 0])
 var flag := 0
 
@@ -185,6 +248,17 @@ const MOTION_WORD_MASK := ((1 << LiquidConstants.W_POS_X) | (1 << LiquidConstant
 var substance_density := PackedInt32Array()
 var substance_viscosity := PackedInt32Array()
 var substance_capacity := PackedInt32Array()
+
+## The order in which a cell's slabs lie (settling amendment 1 of
+## 2026-12-14, 5.5's S25, step 2, and its call C21): the sub_cap substance
+## ids by density_q falling, the lower id first on a tie, so that the
+## first id whose slab a cell holds is its lowest slab. Formed once with
+## the table (set_substance_table), a buffer beside the table's columns;
+## stage 3c walks a cell's slab bank in it. An id no particle carries (a
+## density_q of 0 among them) has its place at the order's end like any
+## other and no slab in any cell. It is a function of the table alone:
+## neither state nor scratch, in neither the hash nor the save.
+var slab_order := PackedInt32Array()
 
 ## The escaped sums (design 7.2, 7.5): per cell per substance, at cell *
 ## sub_cap + substance, the amount (FRAC_ONE) and energy (ENERGY_ONE, two
@@ -266,6 +340,9 @@ func _init(p_width: int, p_height: int, p_sub_cap: int) -> void:
 	cell_visc_hi = _zeros(cell_count)
 	cell_visc_w = _zeros(cell_count)
 	cell_sub_amount = _zeros(cell_count * sub_cap)
+	cell_sub_condensed = _zeros(cell_count * sub_cap)
+	rest_liquid = _zeros(cell_count)
+	cell_slab_amount = _zeros(cell_count * sub_cap)
 	fill_liquid = _zeros(cell_count)
 	fill_all = _zeros(cell_count)
 	mass = _zeros(cell_count)
@@ -277,10 +354,12 @@ func _init(p_width: int, p_height: int, p_sub_cap: int) -> void:
 	div = _zeros(cell_count)
 	p = _zeros(cell_count)
 	p_next = _zeros(cell_count)
+	p_air = _zeros(cell_count)
 	cell_start = _zeros(cell_count + 1)
 	substance_density = _zeros(sub_cap)
 	substance_viscosity = _zeros(sub_cap)
 	substance_capacity = _zeros(sub_cap)
+	slab_order = _zeros(sub_cap)
 	escaped_amount = _zeros(cell_count * sub_cap)
 	escaped_energy_lo = _zeros(cell_count * sub_cap)
 	escaped_energy_hi = _zeros(cell_count * sub_cap)
@@ -303,12 +382,24 @@ func set_substance_table(props: CellProps) -> void:
 	## columns are PackedInt64Array and the GPU's table holds words. A
 	## solver's setup comes here only with a table LiquidTableRange took,
 	## which holds every figure of every row to its word first (ruling
-	## R148 of 2026-11-12), so no store here stops a setup.
+	## R148 of 2026-11-12), so no store here stops a setup. Then forms
+	## slab_order from the densities stored (S25's order of slabs: the ids
+	## by density_q falling, the lower id first on a tie), once for the
+	## table and not each substep: the ids are taken in rising order and
+	## each is set after every id placed before it that is at least as
+	## dense, an insertion that compares densities and divides nothing,
+	## so an unused id's 0 is a density like another.
 	assert(props.size() == sub_cap, "LiquidState.set_substance_table: props.size() is not sub_cap")
 	for id in range(sub_cap):
 		store(substance_density, id, props.density_q[id])
 		store(substance_viscosity, id, props.viscosity_q[id])
 		store(substance_capacity, id, props.heat_capacity_q[id])
+	for id in range(sub_cap):
+		var at := id
+		while at > 0 and substance_density[slab_order[at - 1]] < substance_density[id]:
+			slab_order[at] = slab_order[at - 1]
+			at -= 1
+		slab_order[at] = id
 
 
 static func capacity_of(p_width: int, p_height: int) -> int:

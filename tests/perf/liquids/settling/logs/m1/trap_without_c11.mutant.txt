@@ -1,0 +1,20 @@
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+=== settling probe: set trap, 1 scenes, r24 on, size on ===
+SCENE trap | stop 0 | at rest 2 | sorted from 0 | over 0 holes 0 short 0 | spread 0 q over 0 columns (0 reached), top row -1, top largest 0 q | beads 0 q | unsorted 0 q in 0 columns | live 8 dead 0 least 524288 largest 786432 under 0 above 8 | moving 0 nonzero 0 gas 8 | hash 5819509981371413879 | fixed point 1 | books 0 | waiting 0, valuations most 0, passes closed 0, changes refused 0, stage books 0 | wakes after the first sleep 0 | 45 ms | ticks_run 22 | flat_from 0 | escaped 0 | gas_start 4718592 | gas_end 4718592 | conserved true | gas_particles 8 | pairs_capped 0 | taken [0, 0, 0, 0, 0, 0, 0, 0] | first_sleep 2 | last_wake -1 | interface -2
+ROW { "books": 0, "books_bad": 0, "books_checked": true, "conserved": true, "escaped": 0, "first_sleep": 2, "fixed": 1, "flags": 0, "flat_from": 0, "form": 1, "gas_end": 4718592, "gas_particles": 8, "gas_start": 4718592, "hash": 5819509981371413879, "interface": -2, "last_wake": -1, "m": { "above_max": 8, "beads_q": 0, "dead": 0, "fill_most": 1572864, "gas": 8, "holes": 0, "largest_q": 786432, "least_q": 524288, "live": 8, "moving": 0, "nonzero": 0, "over": 0, "pool_columns": 0, "short": 0, "spread_q": 0, "top_largest_q": 0, "top_reached": 0, "top_row": -1, "top_speed": 0, "under_min": 0, "unsorted_columns": 0, "unsorted_q": 0 }, "ms": 45, "no_receiver": 0, "pairs_capped": 0, "passes_closed": 0, "rest": 2, "scene": "trap", "set": "trap", "sorted_from": 0, "stop": 0, "taken": [0, 0, 0, 0, 0, 0, 0, 0], "ticks_run": 22, "valuations_most": 0, "waits": 0, "wakes": 0 }
+TABLE trap
+| scene | stop | at rest | +ticks | sorted from | over | holes | short | spread q | n | beads q | unsorted q (columns) | live | nonzero | fixed | books | wakes | s |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| trap | 0 | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 (0) | 8 | 0 | 1 | 0 | 0 | 0 |
+TALLY TABLE trap
+| scene | waiting | valuations most | pairs capped | passes closed | changes refused | taken by kind | watch: pair-phases, loud, paced, unpaced | first sleep | wakes | last wake | boundaries the live count fell | largest fall (tick) | a cell's largest fall: tick, cell, from, to | after it: fill most, top speed, over | live moved asleep | interface |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| trap | 0 | 0 | 0 | 0 | 0 | - | - | 2 | 0 | -1 | - | - | - | - | - | -2 |
+GATE H1 trap: PASS (scenes with a failed identity or books moved: none)
+GATE H2 trap: PASS (passes closed by N5 in: none; the asserts of 7.3 are read by --gates from the set's log)
+GATE H3 trap: PASS (1 at rest, fixed point broken in: none)
+GATE H4 trap: PASS (1 at rest, over, gas escaped or lost, or not at rest in: none)
+GATE H5 trap: PASS (1 at rest, a hole or a short cell in: none)
+=== set trap: 1 scenes in 0 s ===
+Loaded 19 substances

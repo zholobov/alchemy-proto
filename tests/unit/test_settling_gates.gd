@@ -13,6 +13,12 @@ extends RefCounted
 ## every scene of a set (SettlingScenes.names), since a gate passes only
 ## on the sets it reads seen whole. Every figure is an integer, every
 ## comparison an equality.
+##
+## Amendment 1 of the settling design (2026-12-14, 8.1 to 8.8; the plan
+## amendment's Task A2): K8's four readings (C22), K10 over the set
+## `rows` (C20), H4's verdicts of the sealed box (C14) and of the trap's
+## corridor (C15), and the layering clause of scenario 2 read by the
+## laws' grain (C12) inside scenario 2's own window (C13).
 
 const H := preload("res://tests/unit/cell_test_helpers.gd")
 const L := preload("res://tests/unit/liquid_test_helpers.gd")
@@ -41,15 +47,19 @@ static func run_tests() -> Array:
 		_test_k5_pit(),
 		_test_k6_viscosity(),
 		_test_k7_motion(),
-		_test_k8_two_liquid_pours(),
+		_test_gates_k8_four_readings(),
 		_test_k9_window(),
 		_test_k9_sink(),
 		_test_k9_oil(),
+		_test_gates_k10_reads_sleep_and_the_row(),
+		_test_gates_h4_sealed_reads_its_rows(),
+		_test_gates_h4_trap_reads_a_cell(),
 		_test_gates_incomplete(),
 		_test_gates_absent_and_unknown(),
 		_test_rest_clauses_scenario_1(),
 		_test_rest_clauses_flat(),
-		_test_rest_clauses_scenario_2(),
+		_test_rest_clauses_layering_reads_the_grain(),
+		_test_rest_clauses_window_is_scenario_2s(),
 		_test_rest_readings_layering(),
 	]
 
@@ -57,10 +67,11 @@ static func run_tests() -> Array:
 static func _measure(fields: Dictionary) -> Dictionary:
 	## A row's end measure (SettlingMeasure.measure_state's keys the gates
 	## read) with every figure met: no over, hole or short cell, a flat
-	## surface over a pool of seven columns all reached, nothing unsorted;
+	## surface over a pool of seven columns all reached, nothing unsorted,
+	## no live particle with a velocity word not 0 (nonzero, K8's end);
 	## `fields` replaces what the test is about.
 	var m := {"over": 0, "holes": 0, "short": 0, "spread_q": 0, "top_largest_q": EIGHTH, "pool_columns": 7, "top_reached": 7,
-		"unsorted_q": 0, "unsorted_columns": 0}
+		"unsorted_q": 0, "unsorted_columns": 0, "nonzero": 0}
 	m.merge(fields, true)
 	return m
 
@@ -104,6 +115,21 @@ static func _put(rows: Array, scene: String, fields: Dictionary) -> Array:
 		merged.merge(fields, true)
 		merged["m"] = m
 		out.append(_row(row["set"], scene, merged))
+	return out
+
+
+static func _erased(rows: Array, scene: String, key: String) -> Array:
+	## A copy of rows with `key` taken from the row of `scene`; a key
+	## "m.<name>" is taken from that row's end measure.
+	var out := []
+	for row: Dictionary in rows:
+		var copy := row.duplicate(true)
+		if copy["scene"] == scene:
+			if key.begins_with("m."):
+				copy["m"].erase(key.substr(2))
+			else:
+				copy.erase(key)
+		out.append(copy)
 	return out
 
 
@@ -196,21 +222,23 @@ static func _test_h4_over() -> Dictionary:
 	## the pours with over_ticks 0 (PASS) and pour:Water's 1 (FAIL); (d)
 	## the trap at rest with escaped 0 and gas_start = gas_end = 4_718_592
 	## (PASS), escaped 1 (FAIL), one quantum of gas lost (FAIL), and the
-	## ends met but not at rest (FAIL). Break: an awake scene's over
+	## ends met but not at rest (FAIL); each trap row carries its fullest
+	## corridor cell at a cell (corridor_most_q FRAC_ONE: C15's reading,
+	## held by gates_h4_trap_reads_a_cell). Break: an awake scene's over
 	## counted, over_ticks not read, either end check of the trap left out,
 	## an awake trap passed.
 	var family := _put(_set_rows("family"), "fill:7/16", {"rest": -1, "fixed": -1, "m": {"over": 3}})
 	var pours := _set_rows("pours", {"over_ticks": 0})
-	var trap := {"escaped": 0, "gas_start": 4_718_592, "gas_end": 4_718_592}
+	var trap := {"escaped": 0, "gas_start": 4_718_592, "gas_end": 4_718_592, "corridor_most_q": ONE}
 	var lines := [
 		G.h4("family", family),
 		G.h4("family", _put(family, "fill:6/16", {"m": {"over": 1}})),
 		G.h4("pours", pours),
 		G.h4("pours", _put(pours, "pour:Water", {"over_ticks": 1})),
 		G.h4("trap", [_row("trap", "trap", trap)]),
-		G.h4("trap", [_row("trap", "trap", {"escaped": 1, "gas_start": 4_718_592, "gas_end": 4_718_591})]),
-		G.h4("trap", [_row("trap", "trap", {"escaped": 0, "gas_start": 4_718_592, "gas_end": 4_718_591})]),
-		G.h4("trap", [_row("trap", "trap", {"escaped": 0, "gas_start": 4_718_592, "gas_end": 4_718_592, "rest": -1, "fixed": -1})]),
+		G.h4("trap", [_row("trap", "trap", {"escaped": 1, "gas_start": 4_718_592, "gas_end": 4_718_591, "corridor_most_q": ONE})]),
+		G.h4("trap", [_row("trap", "trap", {"escaped": 0, "gas_start": 4_718_592, "gas_end": 4_718_591, "corridor_most_q": ONE})]),
+		G.h4("trap", [_row("trap", "trap", {"escaped": 0, "gas_start": 4_718_592, "gas_end": 4_718_592, "corridor_most_q": ONE, "rest": -1, "fixed": -1})]),
 	]
 	var want := ["PASS", "FAIL", "PASS", "FAIL", "PASS", "FAIL", "FAIL", "FAIL"]
 	return H.result("gate_h4_over", _verdicts(lines) == want, "expected %s; got %s" % [str(want), str(lines)])
@@ -270,10 +298,11 @@ static func _test_k1_asleep() -> Dictionary:
 	## K1. The pours: both at rest within K1_POUR_TICKS (50) of the stop:
 	## stop 60, rest 110 (PASS), rest 111 in one (FAIL), rest -1 (FAIL).
 	## The family: at rest in K1_FAMILY_AT_REST (58) of 58 and within 50
-	## ticks of the stop in K1_FAMILY_WITHIN_50 (53): the first 53 scenes
-	## at rest 50 after the stop and the last 5 at 51 (PASS); the first
-	## never at rest (57 at rest, FAIL); the first at 51 (58 at rest, 52
-	## within: FAIL). The eight outside: 8 at rest (PASS), 7 (FAIL). The
+	## ticks of the stop in K1_FAMILY_WITHIN_50 (58, the record's count;
+	## the design's floor 53): all 58 at rest 50 after the stop (PASS);
+	## the first never at rest (57 at rest, FAIL); the first at 51 (58 at
+	## rest, 57 within: FAIL). The eight outside: 8 at rest (PASS), 7
+	## (FAIL). The
 	## slack probe: at rest by tick 60 (stop 0, rest 60: PASS; 61: FAIL).
 	## Break: < for <= at any edge, the family's within count read as its
 	## at-rest count, a scene never at rest counted within.
@@ -281,8 +310,6 @@ static func _test_k1_asleep() -> Dictionary:
 	var lines := [G.k1("pours", pours), G.k1("pours", _put(pours, "pour:Water", {"rest": 111})), G.k1("pours", _put(pours, "pour:Water", {"rest": -1}))]
 	var names := SettlingScenes.names("family")
 	var family := _set_rows("family", {"stop": 10, "rest": 60})
-	for k in range(53, 58):
-		family = _put(family, names[k], {"rest": 61})
 	lines.append_array([G.k1("family", family), G.k1("family", _put(family, names[0], {"rest": -1})),
 		G.k1("family", _put(family, names[0], {"rest": 61}))])
 	var outside := _set_rows("outside")
@@ -317,16 +344,15 @@ static func _test_k2_flat_one_liquid() -> Dictionary:
 
 static func _test_k3_flat_every_scene() -> Dictionary:
 	## K3: the surface spread under a sixteenth of a cell (65_536 q) at
-	## rest in at least K3_UNDER_SIXTEENTH (64) of the 66 scenes of the
-	## family and the eight outside. Rows: the two sets whole, all at
-	## 65_535 but fill:6/16 and fill:7/16 at 65_536 (PASS); fill:8/16 too
-	## (FAIL); the 64 under but thin:2:m awake (FAIL: an awake scene is not
-	## flat at rest). Break: <= for <, an awake scene counted, the
-	## outside's rows left out (58 rows cannot reach 64).
+	## rest in at least K3_UNDER_SIXTEENTH (66, the record's count; the
+	## design's floor 64) of the 66 scenes of the family and the eight
+	## outside. Rows: the two sets whole, all at 65_535 (PASS); fill:6/16
+	## at 65_536 (FAIL); all under but thin:2:m awake (FAIL: an awake
+	## scene is not flat at rest). Break: <= for <, an awake scene
+	## counted, the outside's rows left out (58 rows cannot reach 66).
 	var rows := _set_rows("family", {"m": {"spread_q": 65_535}})
 	rows.append_array(_set_rows("outside", {"m": {"spread_q": 65_535}}))
-	rows = _put(_put(rows, "fill:6/16", {"m": {"spread_q": 65_536}}), "fill:7/16", {"m": {"spread_q": 65_536}})
-	var lines := [G.k3(rows), G.k3(_put(rows, "fill:8/16", {"m": {"spread_q": 65_536}})), G.k3(_put(rows, "thin:2:m", {"rest": -1, "fixed": -1}))]
+	var lines := [G.k3(rows), G.k3(_put(rows, "fill:6/16", {"m": {"spread_q": 65_536}})), G.k3(_put(rows, "thin:2:m", {"rest": -1, "fixed": -1}))]
 	return H.result("gate_k3_flat_every_scene", _verdicts(lines) == ["PASS", "FAIL", "FAIL"] and lines[0].begins_with("GATE K3 family+outside: "),
 		"got %s" % str(lines))
 
@@ -391,25 +417,60 @@ static func _test_k7_motion() -> Dictionary:
 	return H.result("gate_k7_motion", _verdicts(lines) == ["PASS", "FAIL", "FAIL", "FAIL"], "got %s" % str(lines))
 
 
-static func _test_k8_two_liquid_pours() -> Dictionary:
-	## K8: each two-liquid pour sorted from at most K8_SORTED_TICKS (30)
-	## after its stop (a tick before the stop is met: R199), asleep within
-	## K8_ASLEEP_TICKS (100), nothing unsorted at the end (0 q in 0
-	## columns), and H1 to H5 on its row. Rows: stop 120, sorted from 150,
-	## at rest 220 (PASS); sorted from 100, before the stop (PASS); 151
-	## (FAIL); never sorted, -1 (FAIL); at rest 221 (FAIL); 1 q unsorted
-	## (FAIL); its fixed point failed (FAIL). Break: < for <= at either
-	## edge, an early tick read as never (or never as early), the end's
-	## unsorted amount not read, the hard gates not read.
-	var good := {"stop": 120, "sorted_from": 150, "rest": 220}
+static func _test_gates_k8_four_readings() -> Dictionary:
+	## K8 under C22 (amendment 8.8), the stop the second pour's: (a) sorted
+	## from at most K8_SORTED_TICKS (30) after the stop (a tick before the
+	## stop is met: R199); (b) no live particle with a velocity word not 0
+	## at the end of any tick from the stop + K8_STILL_TICKS (50) to the
+	## run's end, read as the row's last_nonzero (the last such tick, -1
+	## for none) at most stop + 49; (c) asleep by the run's end (rest at 0
+	## or more); (d) the ticks from the stop to the sleep against
+	## K8_ASLEEP_TICKS (100), in the line and no verdict; and, as in force,
+	## nothing unsorted at the end and H1 to H5 on its row. Clause (b) is
+	## read twice (fix round 1 of Task A2): last_nonzero at most stop + 49
+	## and the run's end measure with no such particle (m's nonzero 0), so a
+	## run cut at a held rest before stop + 50, its velocities frozen by the
+	## skip, does not pass; a row without either reading fails. Rows, with
+	## the stop at 120 and pour2:wm met throughout: pour2:mw sorted from
+	## 150, last_nonzero 169, at rest 220 (PASS); sorted from 100, before
+	## the stop (PASS); 151 = 120 + 31 (FAIL); never sorted, -1 (FAIL);
+	## last_nonzero 170 = 120 + 50, a velocity at the end of the 50th tick
+	## after the stop (FAIL); last_nonzero -1, no velocity at any tick's end
+	## (PASS); no last_nonzero read (FAIL: the clause is not passed on a row
+	## that does not carry it); never asleep, rest -1 (FAIL); at rest 230,
+	## 110 after the stop (PASS: (d) has no verdict), the line saying
+	## "asleep +110 (the design's 100: over)"; 1 q unsorted (FAIL); its
+	## fixed point failed (FAIL); a run ended at tick 140 (asleep from 120,
+	## held 20), last_nonzero 140 and m's nonzero 3 at its end (FAIL); the
+	## same with nonzero 0 and last_nonzero 139 (PASS); no m nonzero read
+	## (FAIL); no unsorted_q read and no unsorted_columns read in m (FAIL
+	## each: a missing figure is not a 0). Break: < for <= at either edge,
+	## the sleep bound still a verdict (230 fails), the still clause not
+	## read (170 passes), the end's velocities not read (the run ended at
+	## 140 passes), a missing reading passed, a pour never asleep passed,
+	## the end's unsorted amount or the hard gates not read.
+	var good := {"stop": 120, "sorted_from": 150, "last_nonzero": 169, "rest": 220}
+	var cut := {"sorted_from": 130, "rest": 120, "ticks_run": 141}
 	var lines := []
-	for change: Dictionary in [{}, {"sorted_from": 100}, {"sorted_from": 151}, {"sorted_from": -1}, {"rest": 221},
-			{"m": {"unsorted_q": 1, "unsorted_columns": 1}}, {"fixed": 0}]:
+	for change: Dictionary in [{}, {"sorted_from": 100}, {"sorted_from": 151}, {"sorted_from": -1}, {"last_nonzero": 170}, {"last_nonzero": -1},
+			{"last_nonzero": null}, {"rest": -1, "fixed": -1}, {"rest": 230}, {"m": {"unsorted_q": 1, "unsorted_columns": 1}}, {"fixed": 0},
+			cut.merged({"last_nonzero": 140, "m": {"nonzero": 3}}), cut.merged({"last_nonzero": 139, "m": {"nonzero": 0}}), {"m": {"nonzero": null}},
+			{"m": {"unsorted_q": null}}, {"m": {"unsorted_columns": null}}]:
 		var fields := good.duplicate()
 		fields.merge(change, true)
-		lines.append(G.k8([_row("pours2", "pour2:wm", good), _row("pours2", "pour2:mw", fields)]))
-	var want := ["PASS", "PASS", "FAIL", "FAIL", "FAIL", "FAIL", "FAIL"]
-	return H.result("gate_k8_two_liquid_pours", _verdicts(lines) == want, "expected %s; got %s" % [str(want), str(lines)])
+		var pair := [_row("pours2", "pour2:wm", good), _row("pours2", "pour2:mw", fields)]
+		for key: String in change:
+			if change[key] == null:
+				pair = _erased(pair, "pour2:mw", key)
+		var in_m: Dictionary = change.get("m", {})
+		for key: String in in_m:
+			if in_m[key] == null:
+				pair = _erased(pair, "pour2:mw", "m." + key)
+		lines.append(G.k8(pair))
+	var want := ["PASS", "PASS", "FAIL", "FAIL", "FAIL", "PASS", "FAIL", "FAIL", "PASS", "FAIL", "FAIL", "FAIL", "PASS", "FAIL", "FAIL", "FAIL"]
+	var ok: bool = _verdicts(lines) == want and lines[8].contains("asleep +110 (the design's 100: over)")
+	return H.result("gates_k8_four_readings", ok, "expected %s and the line of rest 230 saying \"asleep +110 (the design's 100: over)\"; got %s" % [
+		str(want), str(lines)])
 
 
 static func _test_k9_window() -> Dictionary:
@@ -476,10 +537,144 @@ static func _test_k9_oil() -> Dictionary:
 	return H.result("gate_k9_oil", _verdicts(lines) == want, "expected %s; got %s" % [str(want), str(lines)])
 
 
+static func _rows_set(fields: Dictionary = {}) -> Array:
+	## The set `rows` whole (SettlingScenes.names), each row asleep from
+	## K10_ASLEEP_BY (100) with nothing of the lower substance above its
+	## interface row (above_q 0), the two records marked as the probe marks
+	## them ("record": true); `fields` over every row.
+	var rows := []
+	for scene in SettlingScenes.names("rows"):
+		var row := _row("rows", scene, {"stop": 0, "asleep_from": 100, "above_q": 0})
+		if scene.begins_with("rows:rec:"):
+			row["record"] = true
+		for key: String in fields:
+			row[key] = fields[key]
+		rows.append(row)
+	return rows
+
+
+static func _test_gates_k10_reads_sleep_and_the_row() -> Dictionary:
+	## K10 (amendment 8.7, C20): every scene of the set `rows` but the two
+	## records asleep from a tick at or before 100 through the run's end
+	## (the row's asleep_from: the first tick of the last unbroken run of
+	## wholly skipped ticks that reaches the run's end, -1 for none, so a
+	## scene that sleeps and wakes inside the run reads -1) and not one
+	## quantum of the lower substance above its interface row at the end
+	## (above_q 0). The set holds nineteen scenes. Rows: all nineteen at
+	## asleep_from 100 and above_q 0 (PASS: 100 is at the bound); one at
+	## 101 (FAIL); one at -1, it woke (FAIL); one with above_q 1 (FAIL);
+	## the record rows:rec:acid_water at asleep_from -1 and above_q 5
+	## (PASS: a record has no verdict of K10's); the set less
+	## rows:drop:eighth (FAIL, "incomplete", naming it). Fix round 1 of
+	## Task A2: a record is known by its name (SettlingScenes.rows_record),
+	## not by the row's own "record": rows:rec:water_oil without the key at
+	## asleep_from -1 (PASS), rows:mix:3:5:half with "record": true laid in
+	## it at asleep_from -1 (FAIL: judged all the same); rows:drop:layer
+	## without asleep_from (FAIL) and without above_q (FAIL); the eight
+	## scenes the as-built run did not meet (the seven mixes but the floor,
+	## and rows:film:0:4:oil) failing at once, the line's "not met:" naming
+	## all eight and no "...". Break: < for <= at 100, -1 read as early,
+	## the row's above_q not read or read with a tolerance, a record judged,
+	## a row's own mark exempting it, a missing reading passed, the list
+	## cut at six, a set not seen whole passed.
+	var rows := _rows_set()
+	var eight: PackedStringArray = ["rows:mix:3:5:half", "rows:mix:3:5:alt", "rows:mix:1:7:half", "rows:mix:0:8:half", "rows:mix:3:5:surface",
+		"rows:mix:3:5:oil", "rows:mix:3:5:iron", "rows:film:0:4:oil"]
+	var unmet := rows
+	for scene in eight:
+		unmet = _put(unmet, scene, {"asleep_from": -1})
+	var lines := [
+		G.k10(rows),
+		G.k10(_put(rows, "rows:mix:3:5:alt", {"asleep_from": 101})),
+		G.k10(_put(rows, "rows:film:0:4", {"asleep_from": -1})),
+		G.k10(_put(rows, "rows:drop:oil", {"above_q": 1})),
+		G.k10(_put(rows, "rows:rec:acid_water", {"asleep_from": -1, "above_q": 5})),
+		G.k10(_drop(rows, "rows:drop:eighth")),
+		G.k10(_erased(_put(rows, "rows:rec:water_oil", {"asleep_from": -1}), "rows:rec:water_oil", "record")),
+		G.k10(_put(rows, "rows:mix:3:5:half", {"asleep_from": -1, "record": true})),
+		G.k10(_erased(rows, "rows:drop:layer", "asleep_from")),
+		G.k10(_erased(rows, "rows:drop:layer", "above_q")),
+		G.k10(unmet),
+	]
+	var want := ["PASS", "FAIL", "FAIL", "FAIL", "PASS", "FAIL", "PASS", "FAIL", "FAIL", "FAIL", "FAIL"]
+	var listed := Array(lines[10].get_slice("not met: ", 1).trim_suffix(")").split(", "))
+	listed.sort()
+	var expected := Array(eight)
+	expected.sort()
+	var ok: bool = (rows.size() == 19 and _verdicts(lines) == want and lines[0].begins_with("GATE K10 rows: ") and lines[5].contains("incomplete")
+		and lines[5].contains("rows:drop:eighth") and listed == expected)
+	return H.result("gates_k10_reads_sleep_and_the_row", ok, "expected 19 rows (got %d), %s and the eight named %s; got %s, named %s" % [rows.size(),
+		str(want), str(expected), str(lines), str(listed)])
+
+
+static func _test_gates_h4_sealed_reads_its_rows() -> Dictionary:
+	## H4's verdict of the sealed box (amendment 8.3, C14: a closed region
+	## laid with more than its room, the design's 7.4): at rest, no cell
+	## under a cell (sealed_least_q, the least fill of an open cell, at
+	## least FRAC_ONE) and in each row the fills differing by at most
+	## (n - 1) * (2 * SHARE_MIN_Q - 1) over its n cells: n = 6 columns,
+	## 5 * (2 * 1024 - 1) = 5 * 2047 = 10_235 q; the row's over is not read
+	## (the excess rests over a cell by design). Rows: the odd set whole,
+	## odd:sealed at rest with least FRAC_ONE and spreads [7985, 8011, 958,
+	## 0] (the as-built figures) and over 1 (PASS); a spread of 10_235, at
+	## the bound (PASS); 10_236 (FAIL); least FRAC_ONE - 1 (FAIL); not at
+	## rest (FAIL). Fix round 1 of Task A2: the verdict is the scene's,
+	## odd:sealed by its name, not the row's keys: the row without
+	## sealed_spreads (FAIL, the line naming the key; the over 0 not read
+	## in its place), without sealed_least_q (FAIL, naming it), and with
+	## three spreads for the box's SEALED_ROWS (4) rows (FAIL: a row of the
+	## box not read). Break: the over still read (the first fails), < for
+	## <= at the bound, n for n - 1, the least not read, an awake box
+	## passed, a row without its readings judged by over, a short list of
+	## spreads passed.
+	var odd := _set_rows("odd")
+	var sealed := {"sealed_least_q": ONE, "sealed_spreads": [7985, 8011, 958, 0], "m": {"over": 1}}
+	var lines := [
+		G.h4("odd", _put(odd, "odd:sealed", sealed)),
+		G.h4("odd", _put(odd, "odd:sealed", {"sealed_least_q": ONE, "sealed_spreads": [7985, 10_235, 958, 0]})),
+		G.h4("odd", _put(odd, "odd:sealed", {"sealed_least_q": ONE, "sealed_spreads": [7985, 10_236, 958, 0]})),
+		G.h4("odd", _put(odd, "odd:sealed", {"sealed_least_q": ONE - 1, "sealed_spreads": [7985, 8011, 958, 0]})),
+		G.h4("odd", _put(odd, "odd:sealed", {"sealed_least_q": ONE, "sealed_spreads": [7985, 8011, 958, 0], "rest": -1, "fixed": -1})),
+		G.h4("odd", _put(odd, "odd:sealed", {"sealed_least_q": ONE})),
+		G.h4("odd", _put(odd, "odd:sealed", {"sealed_spreads": [7985, 8011, 958, 0]})),
+		G.h4("odd", _put(odd, "odd:sealed", {"sealed_least_q": ONE, "sealed_spreads": [7985, 8011, 958]})),
+	]
+	var want := ["PASS", "PASS", "FAIL", "FAIL", "FAIL", "FAIL", "FAIL", "FAIL"]
+	var ok: bool = _verdicts(lines) == want and lines[5].contains("sealed_spreads") and lines[6].contains("sealed_least_q")
+	return H.result("gates_h4_sealed_reads_its_rows", ok, "expected %s, the sixth naming sealed_spreads and the seventh sealed_least_q; got %s" % [
+		str(want), str(lines)])
+
+
+static func _test_gates_h4_trap_reads_a_cell() -> Dictionary:
+	## H4's trap clause (amendment 8.4, C15): at rest the fullest corridor
+	## cell holds at most a cell (the row's corridor_most_q), beside the
+	## clause in force (no gas escaped, the gas conserved, at rest). The
+	## mutant without C11 leaves one cell bunched at 1_572_864 q, which the
+	## old reading (over a cell and a particle of 786_432) passed. Rows:
+	## corridor_most_q 1_048_576 = FRAC_ONE (PASS); 1_048_577 (FAIL). Fix
+	## round 1 of Task A2: the verdict is the scene's, the trap by its
+	## name, not the row's keys: a trap row without corridor_most_q at rest
+	## with over 0 (FAIL, the line naming the key: the old over is not read
+	## in its place, as a pre-A2 log's row would be), and one without
+	## gas_start (FAIL, naming it: the gas clause is not skipped). Break: <
+	## for <=, the reading left out (the second passes), the over read for
+	## a row without the key, the gas clause keyed on the row.
+	var trap := {"escaped": 0, "gas_start": 4_718_592, "gas_end": 4_718_592, "corridor_most_q": ONE}
+	var lines := []
+	for most: int in [ONE, ONE + 1]:
+		var fields := trap.duplicate()
+		fields["corridor_most_q"] = most
+		lines.append(G.h4("trap", [_row("trap", "trap", fields)]))
+	lines.append(G.h4("trap", _erased([_row("trap", "trap", trap)], "trap", "corridor_most_q")))
+	lines.append(G.h4("trap", _erased([_row("trap", "trap", trap)], "trap", "gas_start")))
+	var ok: bool = _verdicts(lines) == ["PASS", "FAIL", "FAIL", "FAIL"] and lines[2].contains("corridor_most_q") and lines[3].contains("gas_start")
+	return H.result("gates_h4_trap_reads_a_cell", ok, "expected PASS, FAIL, FAIL naming corridor_most_q, FAIL naming gas_start; got %s" % str(lines))
+
+
 static func _floors() -> Array:
 	## Each gate's floor rows (PASS) and the call that reads them, as
 	## [name, callable, rows]: H1 to H5 over the family, H6 to H8 over
-	## their sets, K1 to K9 over theirs (K3 the family and the outside).
+	## their sets, K1 to K10 over theirs (K3 the family and the outside).
 	var order := _set_rows("order", {"hash": 7, "hash_reversed": 7})
 	var family := _set_rows("family")
 	var fills := []
@@ -488,7 +683,7 @@ static func _floors() -> Array:
 	var both := _set_rows("family")
 	both.append_array(_set_rows("outside"))
 	var motion := [_row("motion", "motion:bubble", {"credit_tick": 7}), _row("motion", "motion:wash", {"landing_speed": 64_211})]
-	var pours2 := _set_rows("pours2", {"stop": 120, "sorted_from": 150, "rest": 220})
+	var pours2 := _set_rows("pours2", {"stop": 120, "sorted_from": 150, "last_nonzero": 169, "rest": 220})
 	return [
 		["H1", func(r: Array) -> String: return G.h1("family", r), family],
 		["H2", func(r: Array) -> String: return G.h2("family", r), family],
@@ -507,12 +702,13 @@ static func _floors() -> Array:
 		["K7", func(r: Array) -> String: return G.k7(r), motion],
 		["K8", func(r: Array) -> String: return G.k8(r), pours2],
 		["K9", func(r: Array) -> String: return G.k9(r), _sink({})],
+		["K10", func(r: Array) -> String: return G.k10(r), _rows_set()],
 	]
 
 
 static func _test_gates_incomplete() -> Dictionary:
 	## R199 (2): no gate passes on a set it did not see whole. For each of
-	## the seventeen gates, its floor rows (PASS) and the same less one
+	## the eighteen gates, its floor rows (PASS) and the same less one
 	## scene, the last of its rows (FAIL), the line saying "incomplete",
 	## naming the missing scene and saying what the rows given read. Break: a gate that reads only the rows it
 	## is given (a --scene run, or a set cut by its timeout, passed), or a
@@ -521,6 +717,9 @@ static func _test_gates_incomplete() -> Dictionary:
 	for entry: Array in _floors():
 		var gate: Callable = entry[1]
 		var rows: Array = entry[2]
+		if rows.is_empty():
+			bad.append("%s: no floor rows (its set has no scene)" % entry[0])
+			continue
 		var missing: String = rows[-1]["scene"]
 		var whole := gate.call(rows) as String
 		var cut := gate.call(_drop(rows, missing)) as String
@@ -562,7 +761,8 @@ static func _facts(ticks: int, last_on: int, rest_from: int, readings: Dictionar
 	## every later tick's twelve skipped; particles moving (5) before
 	## rest_from and none from it (rest_from -1: moving to the end, never
 	## asleep); no gas; `readings` merged over readings that meet every
-	## clause (a pool of seven columns all reached, flat, layered).
+	## clause (a pool of seven columns all reached, flat, layered as
+	## _layered lays it, nothing unsorted).
 	var f := {"rows": [], "moving": [], "handed": [], "gas": []}
 	for i in range(ticks):
 		var row := [LiquidConstants.SUBSTEPS_PER_TICK, 0]
@@ -576,11 +776,51 @@ static func _facts(ticks: int, last_on: int, rest_from: int, readings: Dictionar
 		f["moving"].append(0 if rest_from >= 0 and i >= rest_from else 5)
 		f["handed"].append(L.POUR_RATE_Q if i <= last_on else 0)
 		f["gas"].append(0)
-	var r := {"over": 0, "holes": 0, "spread_q": 0, "top_largest_q": EIGHTH, "pool_columns": 7, "top_reached": 7, "mercury_top": 69,
-		"water_low": 68}
+	var r := {"over": 0, "holes": 0, "spread_q": 0, "top_largest_q": EIGHTH, "pool_columns": 7, "top_reached": 7, "unsorted_q": 0}
+	r.merge(_layered({}, {}), true)
 	r.merge(readings, true)
 	f["readings"] = r
 	return f
+
+
+## The grain of the layered readings (_layered): the largest live
+## particles of laid_scaled at rest in the amendment's scratch (8.1), of
+## mercury 262_144 (a quarter of a cell) and of water 204_405.
+const MERCURY_LARGEST := 262_144
+const WATER_LARGEST := 204_405
+
+
+static func _layered(mercury: Dictionary, water: Dictionary) -> Dictionary:
+	## The layering's readings of a 72-row grid laid by hand (rest_readings'
+	## keys): each row's largest cell amount of mercury and of water, and
+	## each liquid's largest live particle (MERCURY_LARGEST,
+	## WATER_LARGEST). Rows 0 to 66 hold neither; row 67 a cell of water
+	## and mercury at the grain, MERCURY_LARGEST; row 68, the interface,
+	## a cell of each; row 69 a cell of mercury and water at the grain,
+	## WATER_LARGEST; row 70 a cell of mercury; row 71 nothing (the floor
+	## wall). `mercury` and `water` map a row to the amount that replaces
+	## its own. So a row r with no cell above it over the mercury's grain
+	## and none below it over the water's: the least row whose mercury is
+	## over MERCURY_LARGEST is 68 (rows 68 to 70 hold a cell), the greatest
+	## whose water is over WATER_LARGEST is 68 (rows 67 and 68), and r = 68
+	## alone (67: row 68's water is below it; 69: row 68's mercury above).
+	var m := []
+	var w := []
+	for _y in range(72):
+		m.append(0)
+		w.append(0)
+	m[67] = MERCURY_LARGEST
+	w[67] = ONE
+	m[68] = ONE
+	w[68] = ONE
+	m[69] = ONE
+	w[69] = WATER_LARGEST
+	m[70] = ONE
+	for y: int in mercury:
+		m[y] = mercury[y]
+	for y: int in water:
+		w[y] = water[y]
+	return {"mercury_rows_most": m, "water_rows_most": w, "mercury_largest": MERCURY_LARGEST, "water_largest": WATER_LARGEST}
 
 
 static func _keys(lines: PackedStringArray) -> Array:
@@ -642,55 +882,85 @@ static func _test_rest_clauses_flat() -> Dictionary:
 	return H.result("rest_clauses_flat", got == want, "expected %s; got %s" % [str(want), str(got)])
 
 
-static func _test_rest_clauses_scenario_2() -> Dictionary:
-	## laid_scaled's and poured's clauses: the run ends at rest (every
-	## velocity 0 and the solver asleep to the end) and the layering in
-	## 10.1's words, a row r with no cell above it holding a 64th or more
-	## of mercury and none below it a 64th or more of water: the lowest
-	## such water row (water_low) at or above the highest such mercury row
-	## (mercury_top). Facts: laid_scaled at rest from 60 of 100 with water
-	## low 68 and mercury top 68 (one row holds both, r = 68): none;
-	## water_low 69 (a 64th of water under the mercury's top): "layering";
-	## poured never at rest and no mercury at all (mercury_top at the
-	## grid's height): "rest" alone. Break: water_low < mercury_top for <=,
-	## the rest read within a window (laid_scaled has no spigot).
-	var cases := [
-		C.rest_clauses("laid_scaled", _facts(100, -1, 60, {"water_low": 68, "mercury_top": 68})),
-		C.rest_clauses("laid_scaled", _facts(100, -1, 60, {"water_low": 69, "mercury_top": 68})),
-		C.rest_clauses("poured", _facts(90, 39, -1, {"water_low": 68, "mercury_top": 72})),
-	]
+static func _test_rest_clauses_layering_reads_the_grain() -> Dictionary:
+	## The layering clause re-worded by C12 (amendment 8.1), on laid_scaled
+	## and on poured, each at rest inside its window: (1) no column holds an
+	## unsorted amount above a 64th of a cell (16_384 q; the readings'
+	## unsorted_q, SettlingMeasure's worst column), and (2) a row r such
+	## that no cell above it holds more of the denser liquid (mercury) than
+	## its largest live particle and no cell below it more of the lighter
+	## (water) than its largest live particle. Readings (_layered): r = 68
+	## alone, rows 67 and 69 at the grain exactly: met, no clause. Row
+	## 67's mercury one quantum more, 262_145: the least row with mercury
+	## over the grain is 67 and the greatest with water over it 68, so
+	## every r fails one side: "layering". Row 69's water 204_406: the
+	## greatest such water row is 69 > 68: "layering". unsorted_q 16_384:
+	## met; 16_385: "layering". Break: < for <= at either grain (the first
+	## fails), a fixed 64th in place of the grain (row 67's 262_144 of
+	## mercury fails), the unsorted amount not read or read with < .
+	var cases := [{}, {"mercury_rows_most": _layered({67: MERCURY_LARGEST + 1}, {})["mercury_rows_most"]},
+		{"water_rows_most": _layered({}, {69: WATER_LARGEST + 1})["water_rows_most"]}, {"unsorted_q": 16_384}, {"unsorted_q": 16_385}]
 	var got := []
-	for lines: PackedStringArray in cases:
-		got.append(_keys(lines))
-	var want := [[], ["layering"], ["rest"]]
-	return H.result("rest_clauses_scenario_2", got == want, "expected %s; got %s" % [str(want), str(cases)])
+	for readings: Dictionary in cases:
+		got.append([_keys(C.rest_clauses("laid_scaled", _facts(130, -1, 95, readings))), _keys(C.rest_clauses("poured", _facts(160, 39, 117, readings)))])
+	var want := [[[], []], [["layering"], ["layering"]], [["layering"], ["layering"]], [[], []], [["layering"], ["layering"]]]
+	return H.result("rest_clauses_layering_reads_the_grain", got == want, "expected %s; got %s" % [str(want), str(got)])
+
+
+static func _test_rest_clauses_window_is_scenario_2s() -> Dictionary:
+	## The rest clause of laid_scaled and poured re-worded by C13
+	## (amendment 8.2): at rest (rest_index: every velocity 0 and the
+	## solver asleep to the run's end) from at most 100 hash points after
+	## the last input, the runs lengthened to 130 and 160 ticks in the
+	## probe's own table (SettlingScenes.ticks, its GAME_TICKS). The last
+	## input: laid_scaled's lay at LiquidScenarios96.LAID_TICK, 10, so at
+	## rest from 110 is met and from 111 "rest"; poured's spigot's last
+	## tick, the last hash point whose apply handed a rate (on from 10 and
+	## off at POURED_OFF_TICK 40: hash point 39), so 139 is met, 140
+	## "rest", and never at rest "rest". Break: the window counted from
+	## the off tick (140 passes) or from the run's start, < for <=, the
+	## old "the run ends at rest" (111 and 140 pass), the probe's runs at
+	## 100 and 90.
+	var got := [
+		_keys(C.rest_clauses("laid_scaled", _facts(130, -1, 110, {}))),
+		_keys(C.rest_clauses("laid_scaled", _facts(130, -1, 111, {}))),
+		_keys(C.rest_clauses("poured", _facts(160, 39, 139, {}))),
+		_keys(C.rest_clauses("poured", _facts(160, 39, 140, {}))),
+		_keys(C.rest_clauses("poured", _facts(160, 39, -1, {}))),
+		[SettlingScenes.ticks("game:laid_scaled"), SettlingScenes.ticks("game:poured")],
+	]
+	var want := [[], ["rest"], [], ["rest"], ["rest"], [130, 160]]
+	return H.result("rest_clauses_window_is_scenario_2s", got == want, "expected %s; got %s" % [str(want), str(got)])
 
 
 static func _test_rest_readings_layering() -> Dictionary:
-	## rest_readings' layering on a state laid by hand: a 3x6 walled state,
-	## one open column x = 1, rows 1 to 4. Row 1: 16_383 of mercury (under
-	## a 64th, 16_384: not counted) and 500_000 of water; row 2: water ONE;
-	## row 3: 16_384 of mercury (a 64th: counted) and water 1000; row 4:
-	## mercury ONE less 16_383 and 16_383 of water (not counted). So the
-	## highest row holding a 64th of mercury is 3 (mercury_top) and the
-	## lowest holding a 64th of water is 2 (row 3's 1000 and row 4's
-	## 16_383 are under it: water_low 2): layered, r = 2 or 3. With row
-	## 4's water at 16_384 (its mercury ONE less that) water_low is 4 > 3:
-	## not layered.
-	## Break: > for >= at the 64th (row 1's mercury counted: mercury_top
-	## 1), the threshold left out (row 3's 1000 of water counted, water_low
-	## 3; row 4's 16_383 counted, 4).
-	var got := []
-	for low_water: int in [16_383, 16_384]:
-		var s := L.state(3, 6)
-		L.lay(s, 4, H.MERCURY, LIQUID, [16_383])
-		L.lay(s, 4, H.WATER, LIQUID, [500_000])
-		L.lay(s, 7, H.WATER, LIQUID, [ONE])
-		L.lay(s, 10, H.MERCURY, LIQUID, [16_384])
-		L.lay(s, 10, H.WATER, LIQUID, [1000])
-		L.lay(s, 13, H.MERCURY, LIQUID, [ONE - low_water])
-		L.lay(s, 13, H.WATER, LIQUID, [low_water])
-		var r := C.rest_readings(s)
-		got.append([r["mercury_top"], r["water_low"]])
-	var want := [[3, 2], [3, 4]]
-	return H.result("rest_readings_layering", got == want, "expected [mercury_top, water_low] %s; got %s" % [str(want), str(got)])
+	## rest_readings' layering readings (C12) on a state laid by hand: a
+	## 4x5 walled state, open cells x 1 and 2 of rows 1 to 3 (cell y * 4 +
+	## x). Row 1: cell 5 mercury [100, 200] (two particles, the cell 300),
+	## cell 6 mercury [250]; row 2: cell 9 water [524_288, 262_144] (the
+	## cell 786_432), cell 10 water [524_288] and mercury [5]; row 3: cell
+	## 13 mercury [FRAC_ONE], cell 14 mercury [524_288] and water
+	## [524_288]. Each row's largest cell amount: mercury [0, 300, 5,
+	## 1_048_576, 0] (row 1's cell 5, not its particle 250 or the row's
+	## 550), water [0, 0, 786_432, 524_288, 0]; the largest live particle
+	## of mercury 1_048_576 and of water 524_288; and the worst column's
+	## unsorted amount: column 1 min(100, 786_432) + min(200, 786_432) =
+	## 300 (the mercury of row 1 over the water of row 2), column 2
+	## min(250, 1_048_576) + min(5, 524_288) = 255, so 300. Break: a row's
+	## largest read as its largest particle or its sum, the largest
+	## particle read as a cell's fill, the unsorted amount not carried.
+	var s := L.state(4, 5)
+	L.lay(s, 5, H.MERCURY, LIQUID, [100, 200])
+	L.lay(s, 6, H.MERCURY, LIQUID, [250])
+	L.lay(s, 9, H.WATER, LIQUID, [524_288, 262_144])
+	L.lay(s, 10, H.WATER, LIQUID, [524_288])
+	L.lay(s, 10, H.MERCURY, LIQUID, [5])
+	L.lay(s, 13, H.MERCURY, LIQUID, [ONE])
+	L.lay(s, 14, H.MERCURY, LIQUID, [524_288])
+	L.lay(s, 14, H.WATER, LIQUID, [524_288])
+	var r := C.rest_readings(s)
+	var got := [r.get("mercury_rows_most", []), r.get("water_rows_most", []), r.get("mercury_largest", -1), r.get("water_largest", -1),
+		r.get("unsorted_q", -1)]
+	var want := [[0, 300, 5, ONE, 0], [0, 0, 786_432, 524_288, 0], ONE, 524_288, 300]
+	return H.result("rest_readings_layering", got == want, "expected [mercury by row, water by row, largest mercury, largest water, unsorted] %s; got %s" % [
+		str(want), str(got)])

@@ -83,7 +83,12 @@ const FLOOR_ROW := 9
 const WELL_ROW := 10
 ## Every figure below that is "pinned by replay" was pinned by replay at
 ## 2aec37f (the bridge's save and load, over the laws of 5167406, plan
-## Task 15b's fix round 1; this task adds no law).
+## Task 15b's fix round 1; this task adds no law) and re-taken by replay
+## in the settling plan's amendment Task A7 (2026-12-20), on the tree
+## with stage 14b in the substep, the sized walk at every apply (the
+## settling plan's Task 14) and amendment 1's laws S19 to S25; each was
+## taken from the replay's printed figure, the replay run twice and with
+## the skip on and off.
 ##
 ## The golden scene's hash (liquids design 9, T4: the committed golden
 ## hash of the twin's small full-pipeline scene), pinned by replay at
@@ -92,38 +97,38 @@ const WELL_ROW := 10
 ## the rim row's centre cell, at the hash point of its 20th tick. A
 ## change means a law changed between the spigot and the hash: the commit
 ## that changes the pin says which rule and why (T4).
-const GOLDEN_LIQUIDS := 8216473600851710630
+const GOLDEN_LIQUIDS := 7086510944476677214
 ## The golden scene's shape at that hash point, pinned by replay
 ## (golden_scene_shape): its live particles and the cells stage 3c of the
 ## last substep run typed FLUID.
-const GOLDEN_LIVE := 72
-const GOLDEN_FLUID := 3
+const GOLDEN_LIVE := 78
+const GOLDEN_FLUID := 1
 ## The tick count at which the golden scene, run on, first shows skipped
 ## substeps (liquids_skip_on_off), and how many, pinned by replay.
-const SKIP_TICKS := 32
-const SKIP_FIRST := 3
+const SKIP_TICKS := 25
+const SKIP_FIRST := 11
 ## The later tick count the skip test compares at as well.
 const SKIP_LATER := 34
 ## The tick the save tests save at, and the golden scene's live particles
 ## at that hash point, pinned by replay.
 const SAVE_TICK := 7
-const SAVE_LIVE := 66
+const SAVE_LIVE := 68
 ## The tick count liquids_save_load_leaves_out continues its saves to
 ## (three ticks past the save: an item left out parts the run at once,
 ## and the suite's time is spared the other ten), and the particles its
 ## continuation without the bridge's load has inside wall cells after the
 ## save tick's substeps, pinned by replay.
 const LEAVE_TICKS := 10
-const WALL_CROSSERS := 18
+const WALL_CROSSERS := 22
 ## Scenario 1: the spigot's last tick and the run's length; and, pinned
 ## by replay, the tick whose hash point first finds every particle at
 ## velocity 0 after the spigot stops, the substeps the run ran in all,
 ## and the state hash at the run's last hash point.
 const FILL_OFF_TICK := 10
 const FILL_TICKS := 50
-const FILL_STILL_TICK := 24
-const FILL_RUN := 288
-const FILL_HASH := 1612605531406931816
+const FILL_STILL_TICK := 27
+const FILL_RUN := 317
+const FILL_HASH := 4137653548876179716
 ## The laid scenes: the tick of the water's paint. The level row
 ## (layered_pool_at_rest_stays_at_rest): the run's length and, pinned by
 ## replay, the tick before whose hash point all twelve substeps were
@@ -139,12 +144,12 @@ const FILL_HASH := 1612605531406931816
 const LAID_TICK := 10
 const LAID_TICKS := 40
 const LAID_ASLEEP_FROM := 13
-const LAID_HASH := 2997063565856346946
+const LAID_HASH := -7436676623539720102
 const UNEVEN_TICKS := 60
-const UNEVEN_ASLEEP_FROM := 38
-const UNEVEN_MOVING_TICKS := 26
-const UNEVEN_MOVING_PEAK := 58
-const UNEVEN_HASH := 3089199335661082252
+const UNEVEN_ASLEEP_FROM := 24
+const UNEVEN_MOVING_TICKS := 3
+const UNEVEN_MOVING_PEAK := 4
+const UNEVEN_HASH := -1271157183540752830
 ## Scenario 3, pinned by replay: the substeps the calm pool runs before
 ## it sleeps, and the hash it repeats.
 const CALM_SUBSTEPS := 2
@@ -158,7 +163,10 @@ const BUBBLE_AMOUNT := FixedMath.FRAC_ONE / 8
 const BUBBLE_ENERGY := 179
 const BUBBLE_TICKS := 34
 const BUBBLE_CELLS: Array[int] = [WELL, WELL, WELL, OVER_WELL]
-const BUBBLE_HASH := 5590028004013507922
+const BUBBLE_HASH := 3920360113456724985
+## Scenario 4, pinned by replay: the SET_ENERGY edits the applies of ticks
+## 3 to 7 send (on cells holding liquid beside gas; the test's comment).
+const BUBBLE_SET_ENERGIES := 23
 ## Scenario 5: the pile's cells (10, 9) and (11, 9), the stream's column
 ## beside them and the cell it lands in, (9, 9); the spigot's last tick
 ## and the run's length; and, pinned by replay, the run's sediment
@@ -174,16 +182,16 @@ const WASH_LANDING := 153
 const WASH_OFF_TICK := 10
 const WASH_TICKS := 40
 const WASH_REQUESTS: Array = [
-	[6, 153, 16_573], [7, 153, 11_348], [9, 153, 7901], [10, 153, 9001], [13, 153, 2695], [16, 168, 2695],
+	[6, 153, 17_177], [8, 153, 5362], [8, 168, 17_177], [11, 152, 1045], [11, 153, 5438], [17, 168, 6407], [19, 168, 6407],
 ]
-const WASH_FIRST_SPEED := 84_508
-const WASH_SEDIMENT_PEAK := 4
+const WASH_FIRST_SPEED := 85_248
+const WASH_SEDIMENT_PEAK := 2
 ## Scenario 5, pinned by replay: the sediment particles counted left of
 ## the landing cell's column, summed over the hash points.
-const WASH_DOWNSTREAM := 19
+const WASH_DOWNSTREAM := 14
 const WASH_REMOVES := 6
-const WASH_BACK_TICK := 17
-const WASH_HASH := -7788543490623829174
+const WASH_BACK_TICK := 21
+const WASH_HASH := 4628153437665416649
 ## The sleep test's cauldron: three chunks wide (CellWorld.CHUNK = 8), so
 ## that a change in an end column of chunks leaves the other end asleep;
 ## in the 16-wide cauldron's 2x2 chunks every chunk neighbours every
@@ -195,17 +203,17 @@ const SLEEP_TICKS := 12
 ## The sleep test's guard, pinned by replay: the [tick, active chunks]
 ## rows of the ticks at which the sleeping run's hash changed while fewer
 ## than all six chunks were active.
-const GUARD_ROWS: Array = [[1, 0], [3, 4], [4, 4], [8, 4]]
+const GUARD_ROWS: Array = [[1, 0], [3, 4], [8, 4]]
 ## The fill figures of the six scenes (scenario_figures), pinned by
 ## replay: [the largest fill of a cell, the largest portion, the most
 ## particles in a cell before the boundary's merge, after it, the largest
 ## live count] over a scene's hash points.
-const SCENE_FIGURES_FILL: Array[int] = [1_223_338, 1_223_338, 22, 16, 107]
-const SCENE_FIGURES_UNEVEN: Array[int] = [1_572_864, 1_572_864, 8, 8, 84]
+const SCENE_FIGURES_FILL: Array[int] = [1_047_893, 1_047_893, 21, 16, 108]
+const SCENE_FIGURES_UNEVEN: Array[int] = [1_048_576, 1_048_576, 4, 4, 76]
 const SCENE_FIGURES_LEVEL: Array[int] = [1_048_576, 1_048_576, 4, 4, 76]
 const SCENE_FIGURES_CALM: Array[int] = [1_048_576, 1_048_576, 8, 8, 64]
-const SCENE_FIGURES_BUBBLE: Array[int] = [1_179_648, 1_048_576, 9, 9, 65]
-const SCENE_FIGURES_WASH: Array[int] = [1_485_482, 1_485_482, 21, 16, 115]
+const SCENE_FIGURES_BUBBLE: Array[int] = [1_048_576, 1_048_576, 9, 9, 65]
+const SCENE_FIGURES_WASH: Array[int] = [1_048_575, 1_048_575, 23, 16, 112]
 
 
 static func run_tests() -> Array:
@@ -293,35 +301,15 @@ static func _twin_amount(t: CellTick, sub: int) -> int:
 	return total
 
 
-static func _fluid_cells(t: CellTick, row: int = -1) -> int:
+static func _fluid_cells(t: CellTick) -> int:
 	## The cells the last substep run typed TYPE_FLUID (stage 3c: fill_all
-	## at half a cell or more), in the given row or, with -1, in the grid.
+	## at half a cell or more) in the grid.
 	var s := _twin(t).state
 	var n := 0
 	for c in range(s.cell_count):
-		if s.type[c] == LiquidConstants.TYPE_FLUID and (row < 0 or c / s.width == row):
+		if s.type[c] == LiquidConstants.TYPE_FLUID:
 			n += 1
 	return n
-
-
-static func _open_width(w: CellWorld, row: int) -> int:
-	## The vessel's open width at a row: its cells that are not wall.
-	var n := 0
-	for x in range(w.width):
-		if w.mask[w.idx(x, row)] != CellWorld.MASK_WALL:
-			n += 1
-	return n
-
-
-static func _top_liquid_row(t: CellTick) -> int:
-	## The highest row (the least y) holding a live particle, the grid's
-	## height when the twin holds none.
-	var s := _twin(t).state
-	var top := s.height
-	for i in range(s.live):
-		if s.particle(i, W_AMOUNT) > 0:
-			top = mini(top, s.cell_of_particle(i) / s.width)
-	return top
 
 
 static func _sky_out(t: CellTick) -> int:
@@ -843,16 +831,19 @@ static func _test_scenario_1_spigot_fill_rests(figures: Dictionary) -> Dictionar
 	## golden_scene_shape): the ten applies hand 524_288 each and the scene
 	## holds 10 * 524_288 = 5_242_880 of water, five cells, in the world
 	## and in the twin; it reaches no sky cell (the sky figures are 0 at
-	## every tick). The flat figures: their arithmetic is derived (five
+	## every tick). The flat clause in the settling design's words (10.1,
+	## scenario 1; SettlingMeasure.measure at the last hash point): the
+	## spread of the pool's surface is at most the largest particle of the
+	## top rows, and, where the top layer reaches every column of the pool,
+	## at most (n - 1) * (2 * SHARE_MIN_Q - 1) = (n - 1) * 2047 over its n
+	## columns (the level law's step). The wording of the laws before the
+	## settle stage, every cell of the top row FLUID, is dropped: five
 	## cells fill the well and leave four for the seven cells of the floor
-	## row above it, more than half a cell each); that the pool levels
-	## there is the solver's outcome, the scenario's fact pinned by this
-	## run, which a change of the laws may move: at the end the highest row
-	## holding a particle is the floor row 9, every one of its cells is
-	## FLUID, 7 of the vessel's open width 7 there, and with the well the
-	## grid holds 8 FLUID cells. Pinned by replay too: the hash point
-	## of tick FILL_STILL_TICK is the first after the spigot stops at which
-	## every particle's velocity is (0, 0), within the 40 ticks; the twelve
+	## row, under half a cell each, and the settle stage's level law, not
+	## the cell type, is what makes that layer flat. Pinned by replay: the
+	## hash point of tick FILL_STILL_TICK is the first after the spigot
+	## stops at which every particle's velocity is (0, 0), within the 40
+	## ticks; the twelve
 	## substeps of that tick and of every tick after it are skipped, to the
 	## run's end (the skip counter grows by 12 a tick and the run counter
 	## not at all: FILL_RUN substeps run of the 49 * 12 = 588 the run
@@ -914,17 +905,24 @@ static func _test_scenario_1_spigot_fill_rests(figures: Dictionary) -> Dictionar
 	var water: Array[int] = [H.total_amount(t.world, H.WATER), _twin_amount(t, H.WATER)]
 	var rest: Array[int] = [_moving(t), _live_of_kind(t, KIND_GAS), gas_requests, twin.substeps_run(), twin.substeps_skipped()]
 	var want_rest: Array[int] = [0, 0, 0, FILL_RUN, (FILL_TICKS - 1) * SUBSTEPS - FILL_RUN]
-	var flat: Array[int] = [_top_liquid_row(t), _fluid_cells(t, FLOOR_ROW), _open_width(t.world, FLOOR_ROW), _fluid_cells(t)]
+	var m := SettlingMeasure.measure(t)
+	var spread := int(m["spread_q"])
+	var columns := int(m["pool_columns"])
+	var flat := spread <= int(m["top_largest_q"]) and columns > 0
+	if int(m["top_reached"]) == columns:
+		flat = flat and spread <= (columns - 1) * (2 * LiquidConstants.SHARE_MIN_Q - 1)
 	var ok := (handed == want_handed and water == [10 * RATE, 10 * RATE] and sky == 0 and books.is_empty()
 		and still_tick == FILL_STILL_TICK and still_tick > FILL_OFF_TICK and still_tick <= FILL_OFF_TICK + 40
-		and asleep_from == FILL_STILL_TICK + 1 and rest == want_rest and flat == [FLOOR_ROW, 7, 7, 8]
+		and asleep_from == FILL_STILL_TICK + 1 and rest == want_rest and flat
 		and t.state_hash() == FILL_HASH)
 	var msg := ("expected the rates handed %s, [the world's water, the twin's] = [%d, %d], nothing by the sky, the books ok, "
 		+ "every velocity 0 first at tick %d and twelve substeps skipped before every tick from tick %d on, [moving, gas particles, "
-		+ "gas requests, substeps run, skipped] = %s, [the top liquid row, its FLUID cells, the open width there, FLUID cells "
-		+ "in all] = [9, 7, 7, 8] and the hash %d; got handed %s, water %s, sky %d, books %s, still at %d, asleep from %d, "
-		+ "%s, %s, hash %d") % [str(want_handed), 10 * RATE, 10 * RATE, FILL_STILL_TICK, FILL_STILL_TICK + 1, str(want_rest),
-			FILL_HASH, str(handed), str(water), sky, str(books), still_tick, asleep_from, str(rest), str(flat), t.state_hash()]
+		+ "gas requests, substeps run, skipped] = %s, the surface flat (the spread at most the top rows' largest particle and, "
+		+ "the top layer reaching every column, at most (n - 1) * 2047) and the hash %d; got handed %s, water %s, sky %d, books %s, "
+		+ "still at %d, asleep from %d, %s, flat %s (spread %d, the top rows' largest %d, %d of %d columns reached), hash %d") % [
+			str(want_handed), 10 * RATE, 10 * RATE, FILL_STILL_TICK, FILL_STILL_TICK + 1, str(want_rest), FILL_HASH, str(handed),
+			str(water), sky, str(books), still_tick, asleep_from, str(rest), str(flat), spread, m["top_largest_q"], m["top_reached"],
+			columns, t.state_hash()]
 	return H.result("scenario_1_spigot_fill_rests", ok, msg)
 
 
@@ -1056,8 +1054,10 @@ static func _test_scenario_2_water_laid_on_mercury(figures: Dictionary) -> Dicti
 	## Scenario 2 of the design's set as far as it holds (design 9; rulings
 	## R89 and R93, plan Task 16b): water laid unevenly on mercury settles
 	## and rests layered. The design words the scenario as water poured
-	## onto mercury; as poured it is unmet (the record:
-	## tests/perf/liquids/poured_pools/). The scene is one in which liquid
+	## onto mercury; as poured it was unmet under the laws before the
+	## settle stage (the record: tests/perf/liquids/poured_pools/), and
+	## under stage 14b it is met as poured (TestLiquidSettleScenes'
+	## scenario_2_water_poured_on_mercury). The scene is one in which liquid
 	## has to move: the 16x12 cauldron with the mercury of _laid and, at
 	## tick LAID_TICK = 10, a layer of 6 eighths of row 8 laid as whole
 	## cells from the left ledge, water ONE in the eight cells (3 to 10, 8)
@@ -1079,14 +1079,14 @@ static func _test_scenario_2_water_laid_on_mercury(figures: Dictionary) -> Dicti
 	## cell and the mirror law of 7.4 holds in every cell, requests
 	## standing at two of them (the paints of ticks 0 and 10). The state
 	## hash at the last hash point is UNEVEN_HASH (pinned by replay).
-	## Its neighbours do not rest under the laws in the tree, by the
-	## record's probe over 300 ticks: the layers of 2 and of 4 eighths laid
-	## the same way, six cells at 6 eighths beside five empty, and every
-	## pour tried. Pins existing behaviour. Break: let a full cell carry
-	## nothing (LiqBuoyancy.carried_below false over a liquid cell), or
-	## let stage 7's pull act at a free surface
-	## (LiqDivergence.at_free_surface false under an open cell): under
-	## either the pool does not come to rest by the run's end.
+	## Under the laws before the settle stage its neighbours did not rest,
+	## by the record's probe over 300 ticks: the layers of 2 and of 4
+	## eighths laid the same way, six cells at 6 eighths beside five
+	## empty, and every pour tried. Pins existing behaviour. Break: let a
+	## full cell carry nothing (LiqBuoyancy.carried_below false over a
+	## liquid cell): the pool still comes to rest, and the test fails on
+	## its replay pins (UNEVEN_MOVING_TICKS, UNEVEN_MOVING_PEAK and
+	## UNEVEN_HASH).
 	var t := L.cauldron(16, 12)
 	_laid(t, [8, 8, 8, 8, 8, 8, 8, 8, 2, 0, 0])
 	var run := _laid_run(t, UNEVEN_TICKS, figures, "uneven")
@@ -1250,20 +1250,41 @@ static func _test_scenario_4_bubble_to_atmosphere(figures: Dictionary) -> Dictio
 	## under a cell) of 131_072 at 179.
 	##
 	## The energy. The particle's energy word changes only by a SET_ENERGY
-	## edit on its cell, which the apply sends where the liquid's share of
-	## the cell's energy differs from the merge's sum. In a pool cell the
-	## liquid is the cell's whole thermal mass, so the share is the cell's
-	## whole energy, and it differs from the merge's sum only if the heat
-	## pass moved energy across the cell's faces. At ambient it moves none:
-	## the bubble's cell stands one TEMP quantum above its neighbours (its
-	## 179 over a thermal mass of 1_048_576 + 39 against their 4_800_512
-	## over 1_048_576), and a conduction over one quantum floors to 0. So
-	## no SET_ENERGY is sent in the bubble's ticks and the particle carries
-	## the trap's 179 from the well to the surface: the transfers that are
-	## zero at ambient are the heat pass's, and the roundings that are not
-	## are the two floors above (the paint's 179 of 179.62 and the trap's
-	## 179 of 179.98), which the well and the log hold, and the gas pass's
-	## shares once the steam is atmosphere, which the sky's ledger books.
+	## edit on its cell. The apply sends one on a cell that holds liquid
+	## where the figure, the liquid's share of the cell's energy as
+	## CellWorld.liquid_energy_share gives it on the world as the tick's
+	## passes left it, differs from the merge's energy for the cell
+	## (LiquidBridge._form_set_energy, liquids 7.4 step 1). The bubble's
+	## volume lifts water into the air row over the pool (the settle
+	## stage's compression term, settling design 6.10), so from tick 4 the
+	## pool's top cells hold liquid beside gas, and there the share, a
+	## floor of the cell's energy by fine mass, differs from the merge's
+	## sum by a few quanta: every SET_ENERGY of ticks 3 to 7 is on a cell
+	## whose world holds liquid and gas both, and carries that cell's
+	## liquid share at the tick's hash point (no merge portion is refused
+	## here, so the figure is the share alone). Their count,
+	## BUBBLE_SET_ENERGIES, is pinned by replay.
+	## One of them falls on the bubble's cell: tick 6's on (8, 9) = 152,
+	## where the bubble is at that hash point, figure 4_063_449 (pinned by
+	## replay; the merge's 4_063_448 for the cell, the water's slot
+	## 4_063_269 and the steam's 179). The twin partitions the figure among
+	## the cell's live particles by fine thermal mass (liquids 7.3,
+	## LiqApply._set_energy): seven of water, 908_841_984 of fine mass
+	## together (pinned by replay: their amounts are where the settle
+	## stage's shares left them), and the steam's 40_256, M = 908_882_240.
+	## The steam's share is floor(4_063_449 * 40_256 / 908_882_240) =
+	## floor(163_578_202_944 / 908_882_240) = floor(179.977) = 179, the
+	## trap's 179 again. Why: the cell is at ambient, its energy per fine
+	## mass 4_063_449 / 908_882_240 = 0.00447082 against water's ambient
+	## 4_800_512 / 2^30 = 0.00447083, and the trap gave the steam the
+	## well's energy by the same fine mass at ambient, floor(179.978). The
+	## two quotients are the steam's fine mass at one temperature, 179.977
+	## and 179.978, and floor to the same integer; the equal temperatures
+	## make them nearly equal, and the floor keeps them equal only because
+	## neither lies within 0.023 of 180 on the other side. The water takes
+	## the rest: the remainder of the floors, 4, goes to the cell's lowest
+	## live index (a water particle). So the bubble carries 179 at every
+	## hash point it lives.
 	## The bubble converts at the free surface, in the air cell over the
 	## pool's column, (8, 8) = 136, and the build of the next tick credits
 	## the escaped entry to that cell's atmosphere as gas with exactly the
@@ -1279,8 +1300,10 @@ static func _test_scenario_4_bubble_to_atmosphere(figures: Dictionary) -> Dictio
 	## to 6, BUBBLE_CELLS (the well, then the floor cell over it), with the
 	## particle at 131_072 and 179 at each; the tick whose build credits
 	## it, BUBBLE_TICK + 4 = 7; no gas particle from then to the run's end,
-	## well within the 30 ticks allowed; and the state hash at the last
-	## hash point, BUBBLE_HASH. The
+	## well within the 30 ticks allowed; the count of SET_ENERGY edits of
+	## ticks 3 to 7, tick 6's figure on the bubble's cell and the fine
+	## masses there; and the state hash at the last hash point,
+	## BUBBLE_HASH. The
 	## liquid reaches no sky cell (the sky figures of the bridge's ledger
 	## are 0: the steam leaves as atmosphere, through the gas pass's
 	## ledger). The books hold at each of the 34 ticks, the paint counted
@@ -1302,6 +1325,8 @@ static func _test_scenario_4_bubble_to_atmosphere(figures: Dictionary) -> Dictio
 	var carried := []
 	var credits := []
 	var set_energies := 0
+	var set_energy_off := []
+	var on_bubble := []
 	var net := 0
 	var sky := 0
 	var last_gas_tick := -1
@@ -1334,9 +1359,25 @@ static func _test_scenario_4_bubble_to_atmosphere(figures: Dictionary) -> Dictio
 			credits.append([tick, readback.escaped_cell[k], readback.escaped_substance[k], int(readback.escaped_amount[k]),
 				int(readback.escaped_energy[k])])
 		if tick >= BUBBLE_TICK and tick <= BUBBLE_TICK + 4:
-			for i in range(t.bridge.sent.size()):
-				if t.bridge.sent.kind[i] == LiquidEdits.SET_ENERGY:
-					set_energies += 1
+			for k in range(t.bridge.sent.size()):
+				if t.bridge.sent.kind[k] != LiquidEdits.SET_ENERGY:
+					continue
+				set_energies += 1
+				var at := t.bridge.sent.cell[k]
+				var figure := t.bridge.sent.a[k]
+				if t.world.owner_amount(at, LIQUID) == 0 or t.world.gas_quantity(at) == 0 or figure != t.world.liquid_energy_share(at, t.props):
+					set_energy_off.append([tick, at, figure])
+				for i in range(s.live):
+					if s.particle(i, W_AMOUNT) > 0 and s.particle(i, W_KIND) == KIND_GAS and s.cell_of_particle(i) == at:
+						var fine_water := 0
+						var fine_steam := 0
+						for j in range(s.live):
+							if s.particle(j, W_AMOUNT) > 0 and s.cell_of_particle(j) == at:
+								if s.particle(j, W_KIND) == KIND_GAS:
+									fine_steam += LiqApply._fine(s, j)
+								else:
+									fine_water += LiqApply._fine(s, j)
+						on_bubble.append([tick, at, figure, fine_water, fine_steam, s.particle(i, W_ENERGY)])
 	var bubble := [H.STEAM, BUBBLE_AMOUNT, BUBBLE_ENERGY]
 	var want_carried := []
 	for _i in range(BUBBLE_CELLS.size()):
@@ -1348,17 +1389,19 @@ static func _test_scenario_4_bubble_to_atmosphere(figures: Dictionary) -> Dictio
 	var end: Array[int] = [_owned(t.world, H.STEAM, GAS), net, _twin_amount(t, H.STEAM), int(t.bridge.ledger.handed.get(H.STEAM, 0)),
 		H.total_amount(t.world, H.STEAM), _live_of_kind(t, KIND_GAS)]
 	var ok := (logged == want_logged and trap == want_trap and well_energy == 4_800_512 and cells == BUBBLE_CELLS
-		and not BUBBLE_CELLS.is_empty() and carried == want_carried and credits == want_credits and set_energies == 0
+		and not BUBBLE_CELLS.is_empty() and carried == want_carried and credits == want_credits and set_energies == BUBBLE_SET_ENERGIES
+		and set_energy_off.is_empty() and on_bubble == [[BUBBLE_TICK + 3, OVER_WELL, 4_063_449, 908_841_984, 40_256, BUBBLE_ENERGY]]
 		and last_gas_tick == BUBBLE_TICK + 3 and end == [0, BUBBLE_AMOUNT, 0, 0, 0, 0] and sky == 0 and books.is_empty()
 		and t.state_hash() == BUBBLE_HASH)
 	var msg := ("expected the paint logged as %s, at tick 3 [the gas requests, all requests, the world's steam, the steam "
 		+ "handed] = %s with the well at 4800512, the bubble in the cells %s at %s each, the credits [tick, cell, substance, "
-		+ "amount, energy] = %s, no SET_ENERGY in ticks 3 to 7, the last gas particle at tick 6, at the end [gas-owned steam, "
+		+ "amount, energy] = %s, %d SET_ENERGY in ticks 3 to 7, each on a cell holding liquid and gas at its liquid share, the one on the bubble's cell [tick, cell, figure, the water's fine mass, the steam's, the bubble's energy after] = [6, 152, 4063449, 908841984, 40256, 179], the last gas particle at tick 6, at the end [gas-owned steam, "
 		+ "the sum of the sky's net, the twin's steam, steam handed, steam in the world, gas particles] = [0, %d, 0, 0, 0, 0], "
 		+ "nothing by the bridge's sky, the books ok and the hash %d; got logged %s, trap %s, well %d, cells %s, carried %s, "
-		+ "credits %s, SET_ENERGY %d, last gas tick %d, end %s, sky %d, books %s, hash %d") % [
-			str(want_logged), str(want_trap), str(BUBBLE_CELLS), str(bubble), str(want_credits), BUBBLE_AMOUNT, BUBBLE_HASH,
-			str(logged), str(trap), well_energy, str(cells), str(carried), str(credits), set_energies, last_gas_tick, str(end),
+		+ "credits %s, SET_ENERGY %d, off the rule %s, on the bubble's cell %s, last gas tick %d, end %s, sky %d, books %s, hash %d") % [
+			str(want_logged), str(want_trap), str(BUBBLE_CELLS), str(bubble), str(want_credits), BUBBLE_SET_ENERGIES, BUBBLE_AMOUNT, BUBBLE_HASH,
+			str(logged), str(trap), well_energy, str(cells), str(carried), str(credits), set_energies, str(set_energy_off), str(on_bubble),
+			last_gas_tick, str(end),
 			sky, str(books), t.state_hash()]
 	ok = ok and request_ticks == 1 and mirror.is_empty()
 	msg += ("; a request standing at 1 hash point (the trap's) and the mirror law of 7.4 at each of the %d; got %d with "
@@ -1410,8 +1453,8 @@ static func _test_scenario_5_stream_washes_sand(figures: Dictionary) -> Dictiona
 	## neighbour's readback speed. Every sediment request into the landing
 	## cell 153 is that figure on the readback of its tick (_erosion_offer,
 	## an equality per request): the first, at the pinned speed
-	## WASH_FIRST_SPEED = 84_508, is floor(52_428 * (84_508 - 64_210) /
-	## 64_210) = floor(1_064_183_544 / 64_210) = 16_573. The edge cell (10,
+	## WASH_FIRST_SPEED = 85_248, is floor(52_428 * (85_248 - 64_210) /
+	## 64_210) = floor(1_102_980_264 / 64_210) = 17_177. The edge cell (10,
 	## 9) loses exactly what those requests took, ONE less their sum, and
 	## the cell behind it, (11, 9), which no liquid touches, keeps its ONE.
 	## The sand is conserved at every tick: the world's sand, powder and
@@ -1421,15 +1464,18 @@ static func _test_scenario_5_stream_washes_sand(figures: Dictionary) -> Dictiona
 	## * 524_288 = 5_242_880 of water; the liquid reaches no sky cell.
 	##
 	## Pinned by replay: the run's sediment requests WASH_REQUESTS as
-	## [tick, taker, amount] rows, five erosions of the edge into the
-	## landing cell while the stream runs and just after, and one request
-	## into the well, the powder pass's hand-off of a rested grain that
-	## rolls into the well's water (a grain denser than the liquid it
-	## enters sinks, core 6.1); sediment particles alive at hash points,
-	## WASH_SEDIMENT_PEAK at the most, and among them particles in columns
-	## left of the landing cell's, downstream (their count over the hash
-	## points is WASH_DOWNSTREAM, pinned by replay); the removes the applies sent, WASH_REMOVES, each
-	## a sediment portion at rest over an obstacle going back to powder
+	## [tick, taker, amount] rows, three erosions of the edge into the
+	## landing cell while the stream runs and just after (ticks 6, 8 and
+	## 11; the edge loses their sum and no more), and four requests into
+	## other cells, the floor cell (8, 9) = 152 and the well, the powder
+	## pass's hand-offs of rested grains into the water they roll into (a
+	## grain denser than the liquid it enters sinks, core 6.1), two of
+	## them standing in the tick of an erosion; sediment particles alive
+	## at hash points, WASH_SEDIMENT_PEAK at the most, and among them
+	## particles in columns left of the landing cell's, downstream (their
+	## count over the hash points is WASH_DOWNSTREAM, pinned by replay);
+	## the removes the applies sent, WASH_REMOVES, each a sediment
+	## portion at rest over an obstacle going back to powder
 	## (design 7.5); and WASH_BACK_TICK, the tick from which to the run's
 	## end the twin holds no sediment particle, the world no liquid-owned
 	## sand and nothing of it is handed. Where a lone grain comes to lie is
@@ -1506,16 +1552,19 @@ static func _test_scenario_5_stream_washes_sand(figures: Dictionary) -> Dictiona
 	var msg := ("expected the pile settled and masked at tick 0, the sediment requests [tick, taker, amount] = %s, each into "
 		+ "cell 153 the rate law's figure on its tick's readback (the first at speed %d), the sand total %d at all 40 ticks, "
 		+ "[sand as powder, sand in all, the edge cell's powder, the back cell's] = [%d, %d, ONE less the erosions, %d], "
-		+ "[the world's water, the twin's] = [%d, %d], %d sediment particles at the most with 19 counted left of column 9, %d "
+		+ "[the world's water, the twin's] = [%d, %d], %d sediment particles at the most with %d counted left of column 9, %d "
 		+ "removes, all sand powder from tick %d, nothing by the sky, the books ok and the hash %d; got settled %d, requests "
 		+ "%s, offers agree %s, first speed %d, eroded %d, conserved at %d ticks, sand %s, water %s, peak %d, downstream %d, "
 		+ "removes %d, last afloat %d, sky %d, books %s, hash %d") % [
 			str(WASH_REQUESTS), WASH_FIRST_SPEED, 2 * ONE, 2 * ONE, 2 * ONE, ONE, 10 * RATE, 10 * RATE, WASH_SEDIMENT_PEAK,
-			WASH_REMOVES, WASH_BACK_TICK, WASH_HASH, settled_at_0, str(requests), str(offers_agree), first_speed, eroded,
+			WASH_DOWNSTREAM, WASH_REMOVES, WASH_BACK_TICK, WASH_HASH, settled_at_0, str(requests), str(offers_agree), first_speed, eroded,
 			conserved, str(sand), str(water), peak, downstream, removes, last_afloat, sky, str(books), t.state_hash()]
-	ok = ok and request_ticks == WASH_REQUESTS.size() and mirror.is_empty()
-	msg += ("; a request standing at %d hash points (the erosions' and the hand-off's) and the mirror law of 7.4 at each of "
-		+ "the %d; got %d with requests, mirror off %s") % [WASH_REQUESTS.size(), WASH_TICKS, request_ticks, str(mirror)]
+	var ticks_with := {}
+	for r: Array in WASH_REQUESTS:
+		ticks_with[r[0]] = true
+	ok = ok and request_ticks == ticks_with.size() and mirror.is_empty()
+	msg += ("; a request standing at %d hash points (the ticks of the rows above) and the mirror law of 7.4 at each of "
+		+ "the %d; got %d with requests, mirror off %s") % [ticks_with.size(), WASH_TICKS, request_ticks, str(mirror)]
 	return H.result("scenario_5_stream_washes_sand", ok, msg)
 
 
@@ -1532,18 +1581,18 @@ static func _test_scenario_figures(figures: Dictionary) -> Dictionary:
 	## before the boundary's merge and split (the readback's counts) and
 	## after it (the state at the hash point), and the largest live count,
 	## each a row [fill, portion, count before, count after, live]. Every
-	## row is pinned by replay at 3593ca8's laws (exact T1, T4: it detects
-	## a change and does not prove the number). What the rows say: the
-	## poured scenes pile more than a cell into a cell under the stream
-	## (the fill 1_223_338, the wash 1_485_482, with 22 and 21 particles
-	## in a cell before the merge mends them to 16); the uneven laid layer
-	## piles a cell and a half, 1_572_864, as it levels; the level layer
-	## and the calm pool never pass the cell they were laid at; the
-	## bubble's cell holds its cell of water and the eighth of steam,
-	## 1_179_648. The largest portion of the six is 1_572_864, a
-	## twenty-first of the bound's 33_554_432. The 96x72 scenes' rows are
-	## in tests/perf/liquids/REPORT.md (the figures of every scenario),
-	## where the largest is the fill's 4_106_919 and a held-on stream's
+	## row is pinned by replay (exact T1, T4: it detects a change and does
+	## not prove the number), at 3593ca8's laws and again in the settling
+	## plan's amendment Task A7 under stage 14b. What the rows say: under
+	## the settle stage no cell of the six scenes passes a cell at a hash
+	## point (the fill's largest 1_047_893 and the wash's 1_048_575, with
+	## 21 and 23 particles in a cell before the merge mends them to 16;
+	## the uneven layer, the level layer, the calm pool and the bubble's
+	## cell at a cell, 1_048_576). The largest portion of the six is
+	## 1_048_576, a thirty-second of the bound's 33_554_432. The 96x72
+	## scenes' rows are in tests/perf/liquids/REPORT.md (the figures of
+	## every scenario), where the largest is the fill's 4_106_919 and a
+	## held-on stream's
 	## 8_126_465. Break: any law of the stream, the merge or the split
 	## that moves a fill.
 	var rows := {}

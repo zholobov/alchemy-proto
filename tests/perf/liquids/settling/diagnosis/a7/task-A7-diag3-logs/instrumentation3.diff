@@ -1,0 +1,150 @@
+diff -ru t/src/liquids/liquid_state.gd ti/src/liquids/liquid_state.gd
+--- t/src/liquids/liquid_state.gd	2026-12-20 20:38:06
++++ ti/src/liquids/liquid_state.gd	2026-12-20 21:48:47
+@@ -222,6 +222,13 @@
+ ## state to itself: the driver (LiquidTwinSolver.run_substeps) skips the
+ ## next one exactly (exact P5) unless the boundary woke it.
+ var changed := PackedInt32Array([0, 0])
++var dbg_stage := ""
++var dbg_counts := {}
++var dbg_trace_on := false
++var dbg_trace: Array = []
++var dbg_jac := 0
++var dbg_jac_max := 0
++var dbg_jac_cells := {}
+ var flag := 0
+ 
+ ## The motion words of ruling R18 as a bit per W_* offset: bits 0 to 6 (the
+@@ -474,6 +481,11 @@
+ 		"LiquidState.set_particle: the sink credit is outside its range, -POS_ONE to POS_ONE")
+ 	var at := i * PARTICLE_WORDS + word
+ 	if particles[at] != value:
++		if (MOTION_WORD_MASK >> word) & 1 == 1:
++			var dbg_key := dbg_stage + "/" + str(word)
++			dbg_counts[dbg_key] = int(dbg_counts.get(dbg_key, 0)) + 1
++			if dbg_trace_on:
++				dbg_trace.append(["sp", dbg_stage, i, word, particles[at], value, changed[flag]])
+ 		particles[at] = value
+ 		if (MOTION_WORD_MASK >> word) & 1 == 1:
+ 			changed[flag] = 1
+diff -ru t/src/liquids/twin/liquid_twin_solver.gd ti/src/liquids/twin/liquid_twin_solver.gd
+--- t/src/liquids/twin/liquid_twin_solver.gd	2026-12-20 20:38:06
++++ ti/src/liquids/twin/liquid_twin_solver.gd	2026-12-20 21:48:47
+@@ -249,12 +249,19 @@
+ 	_tick = tick_index
+ 	var s := state
+ 	edits.sort()
++	state.dbg_stage = "LiqCellLists"
+ 	LiqCellLists.run(s)
++	state.dbg_stage = "LiqApply"
+ 	LiqApply.run(s, edits)
++	state.dbg_stage = "LiqCompact"
+ 	LiqCompact.run(s)
++	state.dbg_stage = "LiqSpawn"
+ 	_spawns_taken = LiqSpawn.run(s, spawns, _tick, _run_seed)
++	state.dbg_stage = "LiqCellLists"
+ 	LiqCellLists.run(s)
++	state.dbg_stage = "LiqMergeSplit"
+ 	var reshaped := LiqMergeSplit.run(s, _tick, _run_seed)
++	state.dbg_stage = "LiqCompact"
+ 	LiqCompact.run(s)
+ 	for key in EVENT_KEYS:
+ 		assert(spigot.has(key), "LiquidTwinSolver.apply: the spigot event lacks " + key)
+@@ -295,6 +302,7 @@
+ 		_held.live = state.live
+ 		_held.spawns_taken = _spawns_taken
+ 		return _held
++	state.dbg_stage = "LiqMerge"
+ 	_held = LiqMerge.run(state)
+ 	_held.spawns_taken = _spawns_taken
+ 	state.clear_escaped()
+@@ -416,26 +424,47 @@
+ 	var s := state
+ 	var on: bool = s.spigot["on"]
+ 	if on:
++		state.dbg_stage = "LiqSpigot"
+ 		LiqSpigot.run(s, _tick, index, _run_seed)
++	state.dbg_stage = "LiqClear"
+ 	LiqClear.run(s)
++	state.dbg_stage = "LiqCellLists"
+ 	LiqCellLists.run(s)
++	state.dbg_stage = "LiqP2g"
+ 	LiqP2g.run(s)
++	state.dbg_stage = "LiqNormalise"
+ 	LiqNormalise.run(s)
++	state.dbg_stage = "LiqMass"
+ 	LiqMass.run(s)
++	state.dbg_stage = "LiqDensity"
+ 	LiqDensity.run(s)
++	state.dbg_stage = "LiqWallZero"
+ 	LiqWallZero.run(s)
++	state.dbg_stage = "LiqSaveVel"
+ 	LiqSaveVel.run(s)
++	state.dbg_stage = "LiqGravity"
+ 	LiqGravity.run(s)
++	state.dbg_stage = "LiqDivergence"
+ 	LiqDivergence.run(s)
++	state.dbg_stage = "LiqJacobi"
+ 	LiqJacobi.run(s, LiquidConstants.JACOBI_ITERATIONS)
++	state.dbg_stage = "LiqGradient"
+ 	LiqGradient.run(s)
++	state.dbg_stage = "LiqExtrapolate"
+ 	LiqExtrapolate.run(s)
++	state.dbg_stage = "LiqViscosity"
+ 	LiqViscosity.run(s)
++	state.dbg_stage = "LiqWallZero"
+ 	LiqWallZero.run(s)
++	state.dbg_stage = "LiqG2p"
+ 	LiqG2p.run(s)
++	state.dbg_stage = "LiqBuoyancy"
+ 	LiqBuoyancy.run(s)
++	state.dbg_stage = "LiqAdvect"
+ 	LiqAdvect.run(s)
++	state.dbg_stage = "LiqSettle"
+ 	LiqSettle.run(s, settle_flags, settle_tally)
++	state.dbg_stage = "LiqSurface"
+ 	LiqSurface.run(s)
+ 	_asleep = s.changed[s.flag] == 0
+ 	_woken = false
+diff -ru t/src/liquids/twin/stage_jacobi.gd ti/src/liquids/twin/stage_jacobi.gd
+--- t/src/liquids/twin/stage_jacobi.gd	2026-12-20 20:38:06
++++ ti/src/liquids/twin/stage_jacobi.gd	2026-12-20 21:48:47
+@@ -192,5 +192,9 @@
+ 					else:
+ 						out = p_new
+ 			if out != cur:
++				s.dbg_jac += 1
++				s.dbg_jac_max = maxi(s.dbg_jac_max, absi(out - cur))
++				if s.dbg_trace_on:
++					s.dbg_jac_cells[c] = 1
+ 				s.changed[s.flag] = 1
+ 			LiquidState.store(dst, c, out)
+diff -ru t/src/liquids/twin/stage_settle.gd ti/src/liquids/twin/stage_settle.gd
+--- t/src/liquids/twin/stage_settle.gd	2026-12-20 20:38:06
++++ ti/src/liquids/twin/stage_settle.gd	2026-12-20 21:48:47
+@@ -217,7 +217,9 @@
+ 			tally.taken[best.kind] += 1
+ 		taken += 1
+ 	if pair.sink != null:
++		s.dbg_stage = "Settle:finish"
+ 		pair.sink.finish()
++		s.dbg_stage = "LiqSettle"
+ 		if tally != null and pair.sink.waited:
+ 			tally.waits += 1
+ 	if tally != null:
+@@ -351,6 +353,15 @@
+ 	## particle live, taking part and on the side its candidate names;
+ 	## the sides are asserted here, in take and in take_exchange against
+ 	## the pair as it stands, the rest by the pair's appliers.
++	var kind := best.kind
++	s.dbg_stage = "Settle:" + ["NONE", "MOVE_AB", "MOVE_BA", "SWAP", "EXCHANGE", "SHARE", "XSHARE", "CHANGE"][kind]
++	if s.dbg_trace_on:
++		s.dbg_trace.append(["cand", kind, pair.a, pair.b, best.i, best.j, best.giver, best.receiver, best.giver_back, best.receiver_back, best.amount, best.dcomp, best.dgrav])
++	_dbg_apply(pair, s, best)
++	s.dbg_stage = "LiqSettle"
++
++
++static func _dbg_apply(pair: LiqSettlePair, s: LiquidState, best: LiqSettleChoice) -> void:
+ 	var kind := best.kind
+ 	assert(kind >= LiqSettleChoice.MOVE_AB and kind <= LiqSettleChoice.CHANGE, "LiqSettle.apply: a kind no candidate of the stage offers")
+ 	if kind == LiqSettleChoice.XSHARE:

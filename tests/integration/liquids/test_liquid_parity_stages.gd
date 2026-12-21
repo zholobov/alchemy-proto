@@ -300,7 +300,7 @@ static func seen_in(e: LiquidState, seen: Dictionary) -> void:
 				LiquidParity.count(seen, "a FLUID cell under an obstacle and under the target")
 			if e.fill_all[c] > ONE:
 				LiquidParity.count(seen, "a FLUID cell above the target")
-			elif e.fill_all[c] < ONE and LiqDivergence.at_free_surface(e, c):
+			elif e.fill_all[c] < ONE and _at_free_surface(e, c):
 				LiquidParity.count(seen, "a FLUID cell at a free surface")
 			elif e.fill_all[c] < ONE:
 				LiquidParity.count(seen, "a FLUID cell under the target that is pulled on")
@@ -334,6 +334,23 @@ static func seen_in(e: LiquidState, seen: Dictionary) -> void:
 	for y in range(e.height):
 		for x in range(e.width + 1):
 			LiquidParity.count(seen, "a face the wall zero keeps" if LiqWallZero.u_kept(e, x, y) else "a face the wall zero clears")
+
+
+static func _at_free_surface(e: LiquidState, c: int) -> bool:
+	## Whether cell c is at a free surface as the device's stage 7 reads
+	## it (liq_divergence.glsl's at_free_surface, rulings R26 and R28): it
+	## lies in the top row, or the cell directly above it is not an
+	## obstacle and holds liquid and sediment under CellWorld.LIQ_MIN_Q.
+	## The twin's stage 7 holds no such test since the settling plan's
+	## Task 14 (the correction is gone from it); the device keeps the
+	## correction until that plan's Task 20, and this tally counts the
+	## branches of the device's stage.
+	var above := c - e.width
+	if above < 0:
+		return true
+	if e.obstacle[above] == 1:
+		return false
+	return e.fill_liquid[above] < CellWorld.LIQ_MIN_Q
 
 
 static func _faces(e: LiquidState) -> Array[Array]:

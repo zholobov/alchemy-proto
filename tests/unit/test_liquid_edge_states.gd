@@ -219,12 +219,23 @@ static func _test_twin_values_at_the_particle_edges() -> Dictionary:
 	## (163_840, 229_376) with vel_x -2^31: the step -178_956_970 leaves the
 	## grid on the left, x is held to its cell's first quantum, 131_072; y
 	## = 229_376 + 273 = 229_649.
-	## Buoyancy (stage 13b alone; the push of mercury in water is 3276 *
-	## 13_107_200 / 14_155_776 = 3033 and of water in mercury -3033): the
-	## three mercury particles, at vel_y 2^31 - 101, 2^31 - 3033 and 2^31 -
-	## 3034, end at the cap, 655_360, and the three waters, at -2^31 + 100,
-	## -2^31 + 3032 and -2^31 + 3033, at -655_360 (a sum in one word wraps
-	## for the first two of each and reads the other cap).
+	## Buoyancy (stage 13b alone, which pushes gas alone since the settling
+	## plan's Task 14: a particle that is not KIND_GAS is skipped before
+	## its cell is read). The three mercury particles, at vel_y 2^31 -
+	## 101, 2^31 - 3033 and 2^31 - 3034, and the three waters, at -2^31 +
+	## 100, -2^31 + 3032 and -2^31 + 3033, keep those words: 2_147_483_547,
+	## 2_147_480_615, 2_147_480_614, -2_147_483_548, -2_147_480_616 and
+	## -2_147_480_615 (before Task 14 they took 3033 and -3033 and ended at
+	## the caps). The three air particles in the cell whose medium is
+	## steam, not carried (the cell below is empty and an eighth fits it),
+	## take 3276 * 629 / 1258 = 1638 on vel_y 2^31 - 101, 2^31 - 1638 and
+	## 2^31 - 1639: the sums 2^31 + 1537, 2^31 and 2^31 - 1, each at or
+	## above the cap, end at 655_360; the three steam particles in the
+	## cell whose medium is mercury, under a cell they fit (600_000 <=
+	## 917_504) and so not supported, take -(46_372_261_572 / 14_155_776)
+	## = -3275 on -2^31 + 100, -2^31 + 3274 and -2^31 + 3275: the sums
+	## -2^31 - 3175, -2^31 - 1 and -2^31 end at -655_360 (a sum in one word
+	## wraps for the first two of each and reads the other cap).
 	## The blend (stage 13 alone; FLIP 19 / 20, PIC 1 / 20; the field 2^31
 	## - 1 on x and -2^31 on y over a saved field of 0). Particle 0, vel (1,
 	## -1): x is 1 + (2^31 - 1) * 19 / 20 + (2^31 - 2) / 20 = 1 +
@@ -276,7 +287,7 @@ static func _test_twin_values_at_the_particle_edges() -> Dictionary:
 	if found:
 		for i in range(6):
 			got.append_array(_six(gravity, i))
-		for i in range(6):
+		for i in range(12):
 			got.append(buoyancy.particle(i, LiquidConstants.W_VEL_Y))
 		got.append_array([blend.particle(0, LiquidConstants.W_VEL_X), blend.particle(0, LiquidConstants.W_VEL_Y),
 			blend.particle(1, LiquidConstants.W_VEL_X), blend.particle(1, LiquidConstants.W_VEL_Y),
@@ -298,6 +309,7 @@ static func _test_twin_values_at_the_particle_edges() -> Dictionary:
 		229_376, 43_691, 0, -cap, 0, -4,
 		327_679, 98_577, 0, 3276, 0, 0,
 		131_072, 229_649, 0, 3276, 0, 0,
+		2_147_483_547, 2_147_480_615, 2_147_480_614, -2_147_483_548, -2_147_480_616, -2_147_480_615,
 		cap, cap, cap, -cap, -cap, -cap,
 		cap, -cap, cap, -cap, I32_MAX, I32_MIN, 2_147_483_646, -2_147_483_647,
 		94_999, -94_999,
@@ -306,6 +318,6 @@ static func _test_twin_values_at_the_particle_edges() -> Dictionary:
 		229_376, 218_453, 0, cap, 0, 4,
 	]
 	var ok := found and got == expected
-	var msg := "expected [the six words of the gravity state's six particles; the buoyancy state's six vel_y; the blend's four stored velocities and its four sums before the cap; the velocity the blend whose products pass a word stores; the surface's amount, high and low words of entries 5 and 14 and the two bubbles' amounts and energies; the spigot's live, carry, amount sum, energy sum and the amounts and energies of its first and last particles; the six words of the loaded particle after its substep] = %s; got every case %s, %s" % [
+	var msg := "expected [the six words of the gravity state's six particles; the buoyancy state's twelve vel_y, the six liquids' and the six gases'; the blend's four stored velocities and its four sums before the cap; the velocity the blend whose products pass a word stores; the surface's amount, high and low words of entries 5 and 14 and the two bubbles' amounts and energies; the spigot's live, carry, amount sum, energy sum and the amounts and energies of its first and last particles; the six words of the loaded particle after its substep] = %s; got every case %s, %s" % [
 		str(expected), str(found), str(got)]
 	return H.result("edge_states_twin_values_particles", ok, msg)

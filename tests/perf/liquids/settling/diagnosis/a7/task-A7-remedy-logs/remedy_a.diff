@@ -1,0 +1,30 @@
+--- /Users/zholobov/src/gd-alchemy-proto/src/liquids/twin/stage_jacobi.gd	2026-12-20 19:26:30
++++ /private/tmp/claude-501/s/920716249564/scratchpad/g1/src/liquids/twin/stage_jacobi.gd	2026-12-20 21:22:52
+@@ -109,8 +109,8 @@
+ 	## result.
+ 	var src := s.p
+ 	var dst := s.p_next
+-	for _k in range(iterations):
+-		_sweep(s, src, dst)
++	for k in range(iterations):
++		_sweep(s, src, dst, k >= 1, k == iterations - 1 and iterations % 2 == 1)
+ 		var held := src
+ 		src = dst
+ 		dst = held
+@@ -173,7 +173,7 @@
+ 	return wsum >= 0 and LiquidMath.fits_i32(wsum)
+ 
+ 
+-static func _sweep(s: LiquidState, src: PackedInt32Array, dst: PackedInt32Array) -> void:
++static func _sweep(s: LiquidState, src: PackedInt32Array, dst: PackedInt32Array, against_over: bool, against_cur: bool) -> void:
+ 	## One sweep: every cell of dst written from src by the rule above; a
+ 	## write that differs from the current value sets the changed flag.
+ 	for y in range(s.height):
+@@ -191,6 +191,6 @@
+ 						out = cur
+ 					else:
+ 						out = p_new
+-			if out != cur:
++			if (against_over and out != dst[c]) or (against_cur and out != cur):
+ 				s.changed[s.flag] = 1
+ 			LiquidState.store(dst, c, out)

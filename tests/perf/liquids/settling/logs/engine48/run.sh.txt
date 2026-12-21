@@ -1,0 +1,14 @@
+#!/bin/bash
+# The tree as task A1 received it (snapshot S0), on the engine now installed.
+C=/private/tmp/claude-501/s/920716249564/scratchpad/engine48
+cd "$C/tree" || exit 1
+date > "$C/logs/times.txt"
+timeout 600 godot --headless --import --path . < /dev/null > "$C/logs/import.log" 2>&1
+echo "import status $?" >> "$C/logs/times.txt"
+GODOT_SAFE_TIMEOUT=1200 tests/godot_safe.sh --path . --headless -d --script tests/unit/run_unit_tests.gd > "$C/logs/unit.log" 2>&1
+echo "unit status $? $(date)" >> "$C/logs/times.txt"
+GODOT_SAFE_TIMEOUT=600 tests/godot_safe.sh --path . --headless -d --script tests/integration/run_integration_tests.gd > "$C/logs/integration.log" 2>&1
+echo "integration status $? $(date)" >> "$C/logs/times.txt"
+SETTLING_JOBS=8 SETTLING_TIMEOUT=2400 SETTLING_DIR="$C/logs" tests/perf/liquids/settling/run_arm.sh arm48 eruption trap motion heap sliver sink@sink:1 outside slack flips order pours game < /dev/null > "$C/logs/arm.log" 2>&1
+echo "arm status $? $(date)" >> "$C/logs/times.txt"
+echo DONE >> "$C/logs/times.txt"

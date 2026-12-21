@@ -1,0 +1,38 @@
+# The whole run of record on the remedy A copy, against the record
+# record: tests/perf/liquids/settling/logs/record ; remedy run: record_a/ (38 jobs, every status 0; 2026-12-20 23:41)
+
+## By field (record_cmp.py)
+record rows 161, remedy rows 161
+only in the record: []
+only in the remedy: []
+rows equal in every field but the time: 157 of 161
+fields that differ, by count of rows: {'first_sleep': 4, 'ticks_run': 4, 'watch': 4}
+rows whose end hash differs: 0 []
+
+sink|sink:cell_of_mercury_in_water
+   first_sleep        record -1                           remedy 46
+   ticks_run          record 50                           remedy 46
+   watch              record [1733, 0, 41, 2]             remedy [1605, 0, 41, 2]
+
+sink|sink:mercury_in_acid
+   first_sleep        record -1                           remedy 63
+   ticks_run          record 67                           remedy 63
+   watch              record [3145, 0, 41, 0]             remedy [2938, 0, 41, 0]
+
+sink|sink:mercury_in_oil
+   first_sleep        record -1                           remedy 103
+   ticks_run          record 107                          remedy 103
+   watch              record [5073, 0, 41, 0]             remedy [4893, 0, 41, 0]
+
+sink|sink:mercury_in_water
+   first_sleep        record -1                           remedy 46
+   ticks_run          record 50                           remedy 46
+   watch              record [2332, 0, 41, 0]             remedy [2134, 0, 41, 0]
+
+## As text, the time field left out (record_cmp_raw.py)
+rows 161 and 161; identical as text but for the time field: 157; differing: 4 ['sink|sink:cell_of_mercury_in_water', 'sink|sink:mercury_in_acid', 'sink|sink:mercury_in_oil', 'sink|sink:mercury_in_water']
+job logs whose lines of a kind differ: {}
+
+## Gates
+remedy run: 109 GATE lines, 109 PASS
+lines that differ from the record's gates read under the same floors (gates_floors.log): 0

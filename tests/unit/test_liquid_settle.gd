@@ -604,7 +604,7 @@ static func _test_skipped_pair_untouched() -> Dictionary:
 static func _column_case(last_b: int) -> Array:
 	## The vertical fixture with one water eighth in a (index 0, moving at
 	## (100, 200) with carries (3, 4)) over seven water particles in b,
-	## six eighths and one of last_b. Returns [carried_fit of particle 0,
+	## six eighths and one of last_b. Returns [carried_below of particle 0,
 	## the best move, the run, particle 0's six motion words after it].
 	var s := L.settle_pair(false)
 	L.lay(s, 4, H.WATER, LIQUID, [EIGHTH])
@@ -613,7 +613,7 @@ static func _column_case(last_b: int) -> Array:
 	for at in range(0, moving.size(), 2):
 		s.set_particle(0, moving[at], moving[at + 1])
 	_form(s)
-	var carried := LiqBuoyancy.carried_fit(s, 0)
+	var carried := LiqBuoyancy.carried_below(s, 0)
 	var best := _moves(s, false)
 	var ran := _run(s, false)
 	return [carried, best, ran, _words(s, 0, MOVED)]
@@ -645,7 +645,7 @@ static func _test_move_down_when_it_fits() -> Dictionary:
 	## the particle, of which water passes half, 65_535 q, to b's first
 	## eighth; particle 0 keeps its cell and its six motion words, as
 	## pinned. share_film_tops_up holds that law.)
-	## carried_fit reads the same edge: not carried where it fits, carried
+	## carried_below reads the same edge: not carried where it fits, carried
 	## one quantum past. Break: accept a move that leaves a cell over
 	## (compare gravity first), test the fit with >= in place of >, leave
 	## the upper cell's height out of the gravity term, or leave the
@@ -656,7 +656,7 @@ static func _test_move_down_when_it_fits() -> Dictionary:
 		[true, [NONE, -1, 0, 0, 3], [[4, 7, 7, 7, 7, 7, 7, 7], 0, 0, 0, 0], [81_920, 73_728, 100, 200, 3, 4]],
 	]
 	var ok := got == expected
-	var msg := "expected [carried_fit, the best move [kind, i, dcomp, dgrav, valued], the run [cells, moves a to b, b to a, capped, closed], particle 0's (pos, vel, carry)] over 917_504 q and over 917_505 q %s; got %s" % [
+	var msg := "expected [carried_below, the best move [kind, i, dcomp, dgrav, valued], the run [cells, moves a to b, b to a, capped, closed], particle 0's (pos, vel, carry)] over 917_504 q and over 917_505 q %s; got %s" % [
 		str(expected), str(got)]
 	return H.result("settle_move_down_when_it_fits", ok, msg)
 
@@ -1373,7 +1373,7 @@ static func _test_open_grid_edges() -> Dictionary:
 	## open sky in row 0). The 3x3 scene of _edge_scene: cell 8 holds four
 	## eighths and is FLUID, every other cell is AIR. A bottom-row
 	## particle is carried by the grid's end (the cell below is off the
-	## grid: carried_fit, so not in flight) and takes part. The four
+	## grid: carried_below, so not in flight) and takes part. The four
 	## phases, the lists rebuilt before each, the fields those of the
 	## substep's start:
 	##   phase 0 runs (6,7) alone ((0,1) and (3,4) hold no particle):
@@ -1416,7 +1416,7 @@ static func _test_open_grid_edges() -> Dictionary:
 	## width - 1 (the pair (2,3) wraps a row), run y to height - 1, or
 	## mirror across a's own face.
 	var s := _edge_scene()
-	var start: Array = [s.type[8], s.type[6], LiqBuoyancy.carried_fit(s, 0), LiqSettlePair.in_flight(s, 0), LiqSettlePair.in_flight(s, 8)]
+	var start: Array = [s.type[8], s.type[6], LiqBuoyancy.carried_below(s, 0), LiqSettlePair.in_flight(s, 0), LiqSettlePair.in_flight(s, 8)]
 	var start_expected: Array = [FLUID, AIR, true, false, true]
 	var flying_before := s.particles.slice(8 * LiquidConstants.PARTICLE_WORDS, 9 * LiquidConstants.PARTICLE_WORDS)
 	var tally := LiqSettleTally.new()
@@ -1448,7 +1448,7 @@ static func _test_open_grid_edges() -> Dictionary:
 		[163_840, 98_304, EIGHTH, 155_648, 106_496, EIGHTH, EIGHTH, EIGHTH, EIGHTH],
 	]
 	var ok := start == start_expected and pairs == pairs_expected and got == expected
-	var msg := "expected [type of cell 8, of cell 6, carried_fit and in_flight of the bottom-row particle 0, in_flight of particle 8] %s, the pairs run in phases 0 to 3 %s and [the cells, moves a to b, b to a, the places of particles 0, 3 and 7, the flying particle's words kept, positions off the grid, run() leaving the same words, its books_bad, its moves a to b, b to a, the shares taken phase by phase and by run(), the amounts] %s; got %s, %s, %s" % [
+	var msg := "expected [type of cell 8, of cell 6, carried_below and in_flight of the bottom-row particle 0, in_flight of particle 8] %s, the pairs run in phases 0 to 3 %s and [the cells, moves a to b, b to a, the places of particles 0, 3 and 7, the flying particle's words kept, positions off the grid, run() leaving the same words, its books_bad, its moves a to b, b to a, the shares taken phase by phase and by run(), the amounts] %s; got %s, %s, %s" % [
 		str(start_expected), str(pairs_expected), str(expected), str(start), str(pairs), str(got)]
 	return H.result("settle_open_grid_edges", ok, msg)
 

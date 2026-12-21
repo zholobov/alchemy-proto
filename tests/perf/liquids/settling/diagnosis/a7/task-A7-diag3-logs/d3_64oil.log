@@ -1,0 +1,1999 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+=== d3 width:64:Oil ticks 1600 from 0, 66x6 live 704 hash 1710894007733005621 ===
+T 1 hash 3152695950409273364 live 704 above_max 0 largest 191100 spread 1048576 reached 29/64 moving 18 nonzero 18 | ran 12 | jac 4042 max 1310 | LiqAdvect/0=202 LiqAdvect/1=226 LiqAdvect/12=187 LiqAdvect/13=211 LiqG2p/2=205 LiqG2p/3=219 Settle:MOVE_AB/0=52 Settle:MOVE_AB/12=9 Settle:MOVE_AB/2=10 Settle:SHARE/6=210 | 0 s
+T 2 hash -3021747019679059519 live 704 above_max 0 largest 260761 spread 1048576 reached 29/64 moving 16 nonzero 16 | ran 12 | jac 423 max 35 | LiqAdvect/0=198 LiqAdvect/1=202 LiqAdvect/12=178 LiqAdvect/13=186 LiqG2p/2=200 LiqG2p/3=194 Settle:SHARE/6=336 | 1 s
+T 3 hash 3910157044300083633 live 704 above_max 1 largest 301891 spread 1048576 reached 29/64 moving 12 nonzero 12 | ran 12 | jac 361 max 36 | LiqAdvect/0=170 LiqAdvect/1=159 LiqAdvect/12=154 LiqAdvect/13=152 LiqG2p/2=174 LiqG2p/3=169 Settle:SHARE/6=376 | 2 s
+T 25 hash 7622963323733000960 live 704 above_max 2 largest 350649 spread 1044760 reached 33/64 moving 0 nonzero 0 | ran 12 | jac 135 max 3 | Settle:SHARE/6=752 | 18 s
+T 50 hash -377035015387594299 live 704 above_max 3 largest 359078 spread 997269 reached 37/64 moving 0 nonzero 0 | ran 12 | jac 128 max 3 | Settle:SHARE/6=860 | 37 s
+T 75 hash -6854354664038066974 live 704 above_max 4 largest 422920 spread 941610 reached 41/64 moving 2 nonzero 2 | ran 12 | jac 187 max 6 | LiqAdvect/0=24 LiqAdvect/1=18 LiqAdvect/12=21 LiqAdvect/13=23 LiqG2p/2=24 LiqG2p/3=12 Settle:SHARE/6=954 | 57 s
+T 100 hash -354646833362590741 live 704 above_max 10 largest 415879 spread 890181 reached 41/64 moving 0 nonzero 0 | ran 12 | jac 81 max 2 | Settle:SHARE/6=952 | 77 s
+T 125 hash 2067484996828111405 live 704 above_max 10 largest 449968 spread 845198 reached 41/64 moving 2 nonzero 2 | ran 12 | jac 107 max 4 | LiqAdvect/0=24 LiqAdvect/1=24 LiqAdvect/12=21 LiqAdvect/13=23 LiqG2p/2=24 LiqG2p/3=24 Settle:SHARE/6=948 | 97 s
+T 150 hash -1066225662251854977 live 704 above_max 10 largest 470399 spread 805676 reached 44/64 moving 0 nonzero 0 | ran 12 | jac 58 max 2 | Settle:SHARE/6=944 | 117 s
+T 175 hash 8546251713724424072 live 704 above_max 11 largest 481139 spread 771754 reached 45/64 moving 0 nonzero 0 | ran 12 | jac 117 max 2584 | Settle:SHARE/6=1038 | 137 s
+T 200 hash -6479269377709635736 live 704 above_max 14 largest 470003 spread 743283 reached 45/64 moving 0 nonzero 0 | ran 12 | jac 53 max 2 | Settle:SHARE/6=1028 | 157 s
+T 225 hash -2952221822952306121 live 704 above_max 14 largest 473340 spread 720685 reached 48/64 moving 0 nonzero 0 | ran 12 | jac 78 max 3 | Settle:SHARE/6=1104 | 177 s
+T 250 hash 2515221582571151913 live 704 above_max 17 largest 465740 spread 698805 reached 48/64 moving 0 nonzero 0 | ran 12 | jac 44 max 2 | Settle:SHARE/6=1094 | 198 s
+T 275 hash -5616369451921823732 live 704 above_max 17 largest 467784 spread 679148 reached 48/64 moving 2 nonzero 2 | ran 12 | jac 104 max 42 | LiqAdvect/0=8 LiqAdvect/1=8 LiqAdvect/12=8 LiqAdvect/13=7 LiqG2p/2=8 LiqG2p/3=8 Settle:SHARE/6=1080 | 218 s
+T 300 hash -1326237670809186174 live 704 above_max 18 largest 473111 spread 661078 reached 51/64 moving 0 nonzero 0 | ran 12 | jac 54 max 2 | Settle:SHARE/6=1116 | 238 s
+T 325 hash 8240175942464906941 live 704 above_max 18 largest 473379 spread 646983 reached 51/64 moving 2 nonzero 2 | ran 12 | jac 177 max 8 | LiqAdvect/0=24 LiqAdvect/1=24 LiqAdvect/12=23 LiqAdvect/13=23 LiqG2p/2=24 LiqG2p/3=24 Settle:SHARE/6=1388 | 258 s
+T 350 hash 2097399531189202543 live 704 above_max 17 largest 473351 spread 629753 reached 53/64 moving 0 nonzero 0 | ran 12 | jac 92 max 2 | Settle:SHARE/6=1206 | 278 s
+T 375 hash -2701486959605369032 live 704 above_max 21 largest 463887 spread 616722 reached 53/64 moving 0 nonzero 0 | ran 12 | jac 48 max 3 | Settle:SHARE/6=1182 | 298 s
+T 400 hash -3677665332434179017 live 704 above_max 21 largest 457748 spread 604756 reached 53/64 moving 0 nonzero 0 | ran 12 | jac 34 max 2603 | Settle:SHARE/6=1164 | 318 s
+T 425 hash 5238103171367549858 live 704 above_max 21 largest 455673 spread 593641 reached 53/64 moving 0 nonzero 0 | ran 12 | jac 30 max 2 | Settle:SHARE/6=1152 | 338 s
+T 450 hash 5709607502228753538 live 704 above_max 21 largest 455702 spread 581242 reached 56/64 moving 2 nonzero 2 | ran 12 | jac 75 max 7 | LiqAdvect/0=24 LiqAdvect/1=24 LiqAdvect/12=20 LiqAdvect/13=22 LiqG2p/2=23 LiqG2p/3=24 Settle:SHARE/6=1164 | 357 s
+T 475 hash -7508890869126874535 live 704 above_max 21 largest 455543 spread 571211 reached 56/64 moving 0 nonzero 0 | ran 12 | jac 31 max 2 | Settle:SHARE/6=1126 | 376 s
+T 500 hash 3456108307605950618 live 704 above_max 21 largest 455557 spread 562160 reached 56/64 moving 0 nonzero 0 | ran 12 | jac 27 max 2 | Settle:SHARE/6=1090 | 395 s
+T 525 hash 8838157043510901405 live 704 above_max 21 largest 456408 spread 554060 reached 56/64 moving 0 nonzero 0 | ran 12 | jac 24 max 2 | Settle:SHARE/6=1080 | 414 s
+T 550 hash 3604025832062604942 live 704 above_max 22 largest 457677 spread 546656 reached 56/64 moving 4 nonzero 4 | ran 12 | jac 166 max 10 | LiqAdvect/0=48 LiqAdvect/1=48 LiqAdvect/12=44 LiqAdvect/13=41 LiqG2p/2=48 LiqG2p/3=46 Settle:SHARE/6=1238 | 433 s
+T 575 hash -2306560466901995674 live 704 above_max 21 largest 457632 spread 539596 reached 58/64 moving 0 nonzero 0 | ran 12 | jac 87 max 3 | Settle:SHARE/6=1236 | 455 s
+T 600 hash 3618770614315576941 live 704 above_max 23 largest 450340 spread 534099 reached 58/64 moving 0 nonzero 0 | ran 12 | jac 61 max 2 | Settle:SHARE/6=1200 | 477 s
+T 625 hash -2369952646944331085 live 704 above_max 23 largest 442730 spread 528602 reached 58/64 moving 0 nonzero 0 | ran 12 | jac 42 max 2 | Settle:SHARE/6=1188 | 499 s
+T 650 hash 2310901852352043428 live 704 above_max 23 largest 437547 spread 523108 reached 58/64 moving 0 nonzero 0 | ran 12 | jac 33 max 2 | Settle:SHARE/6=1164 | 520 s
+T 675 hash -5670790064221429586 live 704 above_max 23 largest 434375 spread 517634 reached 58/64 moving 0 nonzero 0 | ran 12 | jac 31 max 2 | Settle:SHARE/6=1160 | 541 s
+T 700 hash 1268279152539618620 live 704 above_max 23 largest 432539 spread 512398 reached 58/64 moving 0 nonzero 0 | ran 12 | jac 27 max 2 | Settle:SHARE/6=1114 | 562 s
+T 725 hash -2176042419497587023 live 704 above_max 23 largest 431550 spread 506542 reached 58/64 moving 4 nonzero 4 | ran 12 | jac 193 max 45 | LiqAdvect/0=46 LiqAdvect/1=43 LiqAdvect/12=42 LiqAdvect/13=45 LiqG2p/2=46 LiqG2p/3=46 Settle:SHARE/6=1074 | 583 s
+T 750 hash 8708832907391535379 live 704 above_max 22 largest 430958 spread 505358 reached 62/64 moving 0 nonzero 0 | ran 12 | jac 91 max 3 | Settle:SHARE/6=1280 | 605 s
+T 775 hash 1694425449394763404 live 704 above_max 27 largest 427971 spread 501056 reached 62/64 moving 0 nonzero 0 | ran 12 | jac 38 max 2 | Settle:SHARE/6=1240 | 626 s
+T 800 hash 4962606423909391308 live 704 above_max 27 largest 422752 spread 497232 reached 62/64 moving 0 nonzero 0 | ran 12 | jac 38 max 2 | Settle:SHARE/6=1164 | 647 s
+SAVED tick 800 to /private/tmp/claude-501/s/920716249564/scratchpad/a7diag3/s64oil_800.bin
+SUBSTEP 9601 (tick 800 sub 0) hash 4962606423909391308 -> 4429500228887889780 jac 4 max 2 cells [284, 283, 285, 282] | Settle:SHARE/6=102
+  cand SHARE a(10,3) b(11,3) i -1 j -1 giver 591 recv 592 gb -1 rb -1 amount 239 dcomp 0 dgrav -12536557146
+  sp Settle:SHARE p591 w6 59394 -> 59155 cell 208 sub 12
+  sp Settle:SHARE p592 w6 58947 -> 59186 cell 209 sub 12
+  cand SHARE a(12,3) b(13,3) i -1 j -1 giver 601 recv 612 gb -1 rb -1 amount 239 dcomp 0 dgrav -12486435978
+  sp Settle:SHARE p601 w6 58917 -> 58678 cell 210 sub 12
+  sp Settle:SHARE p612 w6 58393 -> 58632 cell 211 sub 12
+  cand SHARE a(14,3) b(15,3) i -1 j -1 giver 619 recv 631 gb -1 rb -1 amount 239 dcomp 0 dgrav -12486435978
+  sp Settle:SHARE p619 w6 58395 -> 58156 cell 212 sub 12
+  sp Settle:SHARE p631 w6 57855 -> 58094 cell 213 sub 12
+  cand SHARE a(16,3) b(17,3) i -1 j -1 giver 636 recv 643 gb -1 rb -1 amount 239 dcomp 0 dgrav -12492701124
+  sp Settle:SHARE p636 w6 57875 -> 57636 cell 214 sub 12
+  sp Settle:SHARE p643 w6 57361 -> 57600 cell 215 sub 12
+  cand SHARE a(18,3) b(19,3) i -1 j -1 giver 649 recv 657 gb -1 rb -1 amount 235 dcomp 0 dgrav -12117290430
+  sp Settle:SHARE p649 w6 57445 -> 57210 cell 216 sub 12
+  sp Settle:SHARE p657 w6 56811 -> 57046 cell 217 sub 12
+  cand SHARE a(20,3) b(21,3) i -1 j -1 giver 668 recv 677 gb -1 rb -1 amount 266 dcomp 0 dgrav -15500810052
+  sp Settle:SHARE p668 w6 64907 -> 64641 cell 218 sub 12
+  sp Settle:SHARE p677 w6 75075 -> 75341 cell 219 sub 12
+  cand SHARE a(22,3) b(23,3) i -1 j -1 giver 685 recv 695 gb -1 rb -1 amount 294 dcomp 0 dgrav -18912771864
+  sp Settle:SHARE p685 w6 89957 -> 89663 cell 220 sub 12
+  sp Settle:SHARE p695 w6 89158 -> 89452 cell 221 sub 12
+  cand SHARE a(24,3) b(25,3) i -1 j -1 giver 703 recv 680 gb -1 rb -1 amount 323 dcomp 0 dgrav -22827360912
+  sp Settle:SHARE p703 w6 111189 -> 110866 cell 222 sub 12
+  sp Settle:SHARE p680 w6 147019 -> 147342 cell 223 sub 12
+  cand SHARE a(26,3) b(27,3) i -1 j -1 giver 701 recv 692 gb -1 rb -1 amount 354 dcomp 0 dgrav -27393839712
+  sp Settle:SHARE p701 w6 109817 -> 109463 cell 224 sub 12
+  sp Settle:SHARE p692 w6 145068 -> 145422 cell 225 sub 12
+  cand SHARE a(28,3) b(29,3) i -1 j -1 giver 218 recv 219 gb -1 rb -1 amount 385 dcomp 0 dgrav -32477311020
+  sp Settle:SHARE p218 w6 144413 -> 144028 cell 226 sub 12
+  sp Settle:SHARE p219 w6 214608 -> 214993 cell 227 sub 12
+  cand SHARE a(30,3) b(31,3) i -1 j -1 giver 238 recv 229 gb -1 rb -1 amount 419 dcomp 0 dgrav -38387912670
+  sp Settle:SHARE p238 w6 213339 -> 212920 cell 228 sub 12
+  sp Settle:SHARE p229 w6 422752 -> 423171 cell 229 sub 12
+  cand SHARE a(32,3) b(33,3) i -1 j -1 giver 249 recv 227 gb -1 rb -1 amount 454 dcomp 0 dgrav -45057776616
+  sp Settle:SHARE p249 w6 209775 -> 209321 cell 230 sub 12
+  sp Settle:SHARE p227 w6 415306 -> 415760 cell 231 sub 12
+  cand SHARE a(34,3) b(35,3) i -1 j -1 giver 259 recv 277 gb -1 rb -1 amount 490 dcomp 0 dgrav -52458408240
+  sp Settle:SHARE p259 w6 411844 -> 411354 cell 232 sub 12
+  sp Settle:SHARE p277 w6 407270 -> 407760 cell 233 sub 12
+  cand SHARE a(36,3) b(37,3) i -1 j -1 giver 280 recv 279 gb -1 rb -1 amount 525 dcomp 0 dgrav -60334142400
+  sp Settle:SHARE p280 w6 403541 -> 403016 cell 234 sub 12
+  sp Settle:SHARE p279 w6 398632 -> 399157 cell 235 sub 12
+  cand SHARE a(38,3) b(39,3) i -1 j -1 giver 301 recv 306 gb -1 rb -1 amount 559 dcomp 0 dgrav -68271243534
+  sp Settle:SHARE p301 w6 394648 -> 394089 cell 236 sub 12
+  sp Settle:SHARE p306 w6 389430 -> 389989 cell 237 sub 12
+  cand SHARE a(40,3) b(41,3) i -1 j -1 giver 313 recv 310 gb -1 rb -1 amount 587 dcomp 0 dgrav -75399328200
+  sp Settle:SHARE p313 w6 385216 -> 384629 cell 238 sub 12
+  sp Settle:SHARE p310 w6 379729 -> 380316 cell 239 sub 12
+  cand SHARE a(42,3) b(43,3) i -1 j -1 giver 330 recv 338 gb -1 rb -1 amount 609 dcomp 0 dgrav -81130704732
+  sp Settle:SHARE p330 w6 375326 -> 374717 cell 240 sub 12
+  sp Settle:SHARE p338 w6 369635 -> 370244 cell 241 sub 12
+  cand SHARE a(44,3) b(45,3) i -1 j -1 giver 345 recv 357 gb -1 rb -1 amount 621 dcomp 0 dgrav -84308392026
+  sp Settle:SHARE p345 w6 365107 -> 364486 cell 242 sub 12
+  sp Settle:SHARE p357 w6 359307 -> 359928 cell 243 sub 12
+  cand SHARE a(46,3) b(47,3) i -1 j -1 giver 336 recv 370 gb -1 rb -1 amount 619 dcomp 0 dgrav -83809696890
+  sp Settle:SHARE p336 w6 354740 -> 354121 cell 244 sub 12
+  sp Settle:SHARE p370 w6 348956 -> 349575 cell 245 sub 12
+  cand SHARE a(48,3) b(49,3) i -1 j -1 giver 377 recv 388 gb -1 rb -1 amount 601 dcomp 0 dgrav -79040898438
+  sp Settle:SHARE p377 w6 344457 -> 343856 cell 246 sub 12
+  sp Settle:SHARE p388 w6 338839 -> 339440 cell 247 sub 12
+  cand SHARE a(50,3) b(51,3) i -1 j -1 giver 376 recv 390 gb -1 rb -1 amount 565 dcomp 0 dgrav -69833440650
+  sp Settle:SHARE p376 w6 167558 -> 166993 cell 248 sub 12
+  sp Settle:SHARE p390 w6 329257 -> 329822 cell 249 sub 12
+  cand SHARE a(52,3) b(53,3) i -1 j -1 giver 411 recv 406 gb -1 rb -1 amount 509 dcomp 0 dgrav -56694092574
+  sp Settle:SHARE p411 w6 325293 -> 324784 cell 250 sub 12
+  sp Settle:SHARE p406 w6 320535 -> 321044 cell 251 sub 12
+  cand SHARE a(54,3) b(55,3) i -1 j -1 giver 432 recv 434 gb -1 rb -1 amount 434 dcomp 0 dgrav -41184291120
+  sp Settle:SHARE p432 w6 158746 -> 158312 cell 252 sub 12
+  sp Settle:SHARE p434 w6 156482 -> 156916 cell 253 sub 12
+  cand SHARE a(56,3) b(57,3) i -1 j -1 giver 440 recv 433 gb -1 rb -1 amount 341 dcomp 0 dgrav -25431381030
+  sp Settle:SHARE p440 w6 310138 -> 309797 cell 254 sub 12
+  sp Settle:SHARE p433 w6 153466 -> 153807 cell 255 sub 12
+  cand SHARE a(58,3) b(59,3) i -1 j -1 giver 429 recv 459 gb -1 rb -1 amount 223 dcomp 0 dgrav -10873042920
+  sp Settle:SHARE p429 w6 304820 -> 304597 cell 256 sub 12
+  sp Settle:SHARE p459 w6 302737 -> 302960 cell 257 sub 12
+  cand SHARE a(9,3) b(10,3) i -1 j -1 giver 582 recv 591 gb -1 rb -1 amount 239 dcomp 0 dgrav -12542822292
+  sp Settle:SHARE p582 w6 59628 -> 59389 cell 207 sub 12
+  sp Settle:SHARE p591 w6 59155 -> 59394 cell 208 sub 12
+  cand SHARE a(11,3) b(12,3) i -1 j -1 giver 592 recv 601 gb -1 rb -1 amount 239 dcomp 0 dgrav -12492701124
+  sp Settle:SHARE p592 w6 59186 -> 58947 cell 209 sub 12
+  sp Settle:SHARE p601 w6 58678 -> 58917 cell 210 sub 12
+  cand SHARE a(13,3) b(14,3) i -1 j -1 giver 612 recv 619 gb -1 rb -1 amount 239 dcomp 0 dgrav -12486435978
+  sp Settle:SHARE p612 w6 58632 -> 58393 cell 211 sub 12
+  sp Settle:SHARE p619 w6 58156 -> 58395 cell 212 sub 12
+  cand SHARE a(15,3) b(16,3) i -1 j -1 giver 631 recv 636 gb -1 rb -1 amount 239 dcomp 0 dgrav -12492701124
+  sp Settle:SHARE p631 w6 58094 -> 57855 cell 213 sub 12
+  sp Settle:SHARE p636 w6 57636 -> 57875 cell 214 sub 12
+  cand SHARE a(17,3) b(18,3) i -1 j -1 giver 643 recv 649 gb -1 rb -1 amount 237 dcomp 0 dgrav -12307394358
+  sp Settle:SHARE p643 w6 57600 -> 57363 cell 215 sub 12
+  sp Settle:SHARE p649 w6 57210 -> 57447 cell 216 sub 12
+  cand SHARE a(19,3) b(20,3) i -1 j -1 giver 663 recv 668 gb -1 rb -1 amount 250 dcomp 0 dgrav -13716475500
+  sp Settle:SHARE p663 w6 57059 -> 56809 cell 217 sub 12
+  sp Settle:SHARE p668 w6 64641 -> 64891 cell 218 sub 12
+  cand SHARE a(21,3) b(22,3) i -1 j -1 giver 675 recv 685 gb -1 rb -1 amount 280 dcomp 0 dgrav -17160732960
+  sp Settle:SHARE p675 w6 75352 -> 75072 cell 219 sub 12
+  sp Settle:SHARE p685 w6 89663 -> 89943 cell 220 sub 12
+  cand SHARE a(23,3) b(24,3) i -1 j -1 giver 676 recv 703 gb -1 rb -1 amount 308 dcomp 0 dgrav -20806471224
+  sp Settle:SHARE p676 w6 89466 -> 89158 cell 221 sub 12
+  sp Settle:SHARE p703 w6 110866 -> 111174 cell 222 sub 12
+  cand SHARE a(25,3) b(26,3) i -1 j -1 giver 691 recv 701 gb -1 rb -1 amount 338 dcomp 0 dgrav -24986136240
+  sp Settle:SHARE p691 w6 147351 -> 147013 cell 223 sub 12
+  sp Settle:SHARE p701 w6 109463 -> 109801 cell 224 sub 12
+  cand SHARE a(27,3) b(28,3) i -1 j -1 giver 698 recv 218 gb -1 rb -1 amount 369 dcomp 0 dgrav -29802408246
+  sp Settle:SHARE p698 w6 145435 -> 145066 cell 225 sub 12
+  sp Settle:SHARE p218 w6 144028 -> 144397 cell 226 sub 12
+  cand SHARE a(29,3) b(30,3) i -1 j -1 giver 688 recv 238 gb -1 rb -1 amount 402 dcomp 0 dgrav -35334007884
+  sp Settle:SHARE p688 w6 215009 -> 214607 cell 227 sub 12
+  sp Settle:SHARE p238 w6 212920 -> 213322 cell 228 sub 12
+  cand SHARE a(31,3) b(32,3) i -1 j -1 giver 229 recv 249 gb -1 rb -1 amount 436 dcomp 0 dgrav -41636954472
+  sp Settle:SHARE p229 w6 423171 -> 422735 cell 229 sub 12
+  sp Settle:SHARE p249 w6 209321 -> 209757 cell 230 sub 12
+  cand SHARE a(33,3) b(34,3) i -1 j -1 giver 227 recv 259 gb -1 rb -1 amount 472 dcomp 0 dgrav -48675413472
+  sp Settle:SHARE p227 w6 415760 -> 415288 cell 231 sub 12
+  sp Settle:SHARE p259 w6 411354 -> 411826 cell 232 sub 12
+  cand SHARE a(35,3) b(36,3) i -1 j -1 giver 277 recv 280 gb -1 rb -1 amount 508 dcomp 0 dgrav -56409592032
+  sp Settle:SHARE p277 w6 407760 -> 407252 cell 233 sub 12
+  sp Settle:SHARE p280 w6 403016 -> 403524 cell 234 sub 12
+  cand SHARE a(37,3) b(38,3) i -1 j -1 giver 279 recv 301 gb -1 rb -1 amount 542 dcomp 0 dgrav -64305353688
+  sp Settle:SHARE p279 w6 399157 -> 398615 cell 235 sub 12
+  sp Settle:SHARE p301 w6 394089 -> 394631 cell 236 sub 12
+  cand SHARE a(39,3) b(40,3) i -1 j -1 giver 306 recv 313 gb -1 rb -1 amount 574 dcomp 0 dgrav -72014157096
+  sp Settle:SHARE p306 w6 389989 -> 389415 cell 237 sub 12
+  sp Settle:SHARE p313 w6 384629 -> 385203 cell 238 sub 12
+  cand SHARE a(41,3) b(42,3) i -1 j -1 giver 310 recv 330 gb -1 rb -1 amount 599 dcomp 0 dgrav -78510930000
+  sp Settle:SHARE p310 w6 380316 -> 379717 cell 239 sub 12
+  sp Settle:SHARE p330 w6 374717 -> 375316 cell 240 sub 12
+  cand SHARE a(43,3) b(44,3) i -1 j -1 giver 338 recv 345 gb -1 rb -1 amount 616 dcomp 0 dgrav -83032111008
+  sp Settle:SHARE p338 w6 370244 -> 369628 cell 241 sub 12
+  sp Settle:SHARE p345 w6 364486 -> 365102 cell 242 sub 12
+  cand SHARE a(45,3) b(46,3) i -1 j -1 giver 357 recv 336 gb -1 rb -1 amount 622 dcomp 0 dgrav -84541984980
+  sp Settle:SHARE p357 w6 359928 -> 359306 cell 243 sub 12
+  sp Settle:SHARE p336 w6 354121 -> 354743 cell 244 sub 12
+  cand SHARE a(47,3) b(48,3) i -1 j -1 giver 370 recv 377 gb -1 rb -1 amount 612 dcomp 0 dgrav -81931437576
+  sp Settle:SHARE p370 w6 349575 -> 348963 cell 245 sub 12
+  sp Settle:SHARE p377 w6 343856 -> 344468 cell 246 sub 12
+  cand SHARE a(49,3) b(50,3) i -1 j -1 giver 388 recv 387 gb -1 rb -1 amount 585 dcomp 0 dgrav -74881732770
+  sp Settle:SHARE p388 w6 339440 -> 338855 cell 247 sub 12
+  sp Settle:SHARE p387 w6 166979 -> 167564 cell 248 sub 12
+  cand SHARE a(51,3) b(52,3) i -1 j -1 giver 390 recv 411 gb -1 rb -1 amount 539 dcomp 0 dgrav -63567927654
+  sp Settle:SHARE p390 w6 329822 -> 329283 cell 249 sub 12
+  sp Settle:SHARE p411 w6 324784 -> 325323 cell 250 sub 12
+  cand SHARE a(53,3) b(54,3) i -1 j -1 giver 406 recv 437 gb -1 rb -1 amount 473 dcomp 0 dgrav -49001725344
+  sp Settle:SHARE p406 w6 321044 -> 320571 cell 251 sub 12
+  sp Settle:SHARE p437 w6 158307 -> 158780 cell 252 sub 12
+  cand SHARE a(55,3) b(56,3) i -1 j -1 giver 434 recv 440 gb -1 rb -1 amount 389 dcomp 0 dgrav -33110457762
+  sp Settle:SHARE p434 w6 156916 -> 156527 cell 253 sub 12
+  sp Settle:SHARE p440 w6 309797 -> 310186 cell 254 sub 12
+  cand SHARE a(57,3) b(58,3) i -1 j -1 giver 433 recv 429 gb -1 rb -1 amount 288 dcomp 0 dgrav -18179513856
+  sp Settle:SHARE p433 w6 153807 -> 153519 cell 255 sub 12
+  sp Settle:SHARE p429 w6 304597 -> 304885 cell 256 sub 12
+  cand SHARE a(59,3) b(60,3) i -1 j -1 giver 459 recv 461 gb -1 rb -1 amount 236 dcomp 0 dgrav -12230718408
+  sp Settle:SHARE p459 w6 302960 -> 302724 cell 257 sub 12
+  sp Settle:SHARE p461 w6 300747 -> 300983 cell 258 sub 12
+SUBSTEP 9602 (tick 800 sub 1) hash 4429500228887889780 -> -647363709091732000 jac 2 max 2 cells [273, 297] | Settle:SHARE/6=110
+  cand SHARE a(8,3) b(9,3) i -1 j -1 giver 572 recv 582 gb -1 rb -1 amount 239 dcomp 0 dgrav -12542822292
+  sp Settle:SHARE p572 w6 59856 -> 59617 cell 206 sub 12
+  sp Settle:SHARE p582 w6 59389 -> 59628 cell 207 sub 12
+  cand SHARE a(10,3) b(11,3) i -1 j -1 giver 591 recv 592 gb -1 rb -1 amount 239 dcomp 0 dgrav -12536557146
+  sp Settle:SHARE p591 w6 59394 -> 59155 cell 208 sub 12
+  sp Settle:SHARE p592 w6 58947 -> 59186 cell 209 sub 12
+  cand SHARE a(12,3) b(13,3) i -1 j -1 giver 601 recv 612 gb -1 rb -1 amount 239 dcomp 0 dgrav -12486435978
+  sp Settle:SHARE p601 w6 58917 -> 58678 cell 210 sub 12
+  sp Settle:SHARE p612 w6 58393 -> 58632 cell 211 sub 12
+  cand SHARE a(14,3) b(15,3) i -1 j -1 giver 619 recv 631 gb -1 rb -1 amount 239 dcomp 0 dgrav -12486435978
+  sp Settle:SHARE p619 w6 58395 -> 58156 cell 212 sub 12
+  sp Settle:SHARE p631 w6 57855 -> 58094 cell 213 sub 12
+  cand SHARE a(16,3) b(17,3) i -1 j -1 giver 636 recv 643 gb -1 rb -1 amount 238 dcomp 0 dgrav -12434191476
+  sp Settle:SHARE p636 w6 57875 -> 57637 cell 214 sub 12
+  sp Settle:SHARE p643 w6 57363 -> 57601 cell 215 sub 12
+  cand SHARE a(18,3) b(19,3) i -1 j -1 giver 649 recv 663 gb -1 rb -1 amount 237 dcomp 0 dgrav -12313607076
+  sp Settle:SHARE p649 w6 57447 -> 57210 cell 216 sub 12
+  sp Settle:SHARE p663 w6 56809 -> 57046 cell 217 sub 12
+  cand SHARE a(20,3) b(21,3) i -1 j -1 giver 671 recv 675 gb -1 rb -1 amount 266 dcomp 0 dgrav -15486864204
+  sp Settle:SHARE p671 w6 64906 -> 64640 cell 218 sub 12
+  sp Settle:SHARE p675 w6 75072 -> 75338 cell 219 sub 12
+  cand SHARE a(22,3) b(23,3) i -1 j -1 giver 684 recv 676 gb -1 rb -1 amount 294 dcomp 0 dgrav -18912771864
+  sp Settle:SHARE p684 w6 89953 -> 89659 cell 220 sub 12
+  sp Settle:SHARE p676 w6 89158 -> 89452 cell 221 sub 12
+  cand SHARE a(24,3) b(25,3) i -1 j -1 giver 700 recv 691 gb -1 rb -1 amount 323 dcomp 0 dgrav -22827360912
+  sp Settle:SHARE p700 w6 111187 -> 110864 cell 222 sub 12
+  sp Settle:SHARE p691 w6 147013 -> 147336 cell 223 sub 12
+  cand SHARE a(26,3) b(27,3) i -1 j -1 giver 682 recv 698 gb -1 rb -1 amount 353 dcomp 0 dgrav -27316455984
+  sp Settle:SHARE p682 w6 109813 -> 109460 cell 224 sub 12
+  sp Settle:SHARE p698 w6 145066 -> 145419 cell 225 sub 12
+  cand SHARE a(28,3) b(29,3) i -1 j -1 giver 696 recv 688 gb -1 rb -1 amount 386 dcomp 0 dgrav -32561667672
+  sp Settle:SHARE p696 w6 144406 -> 144020 cell 226 sub 12
+  sp Settle:SHARE p688 w6 214607 -> 214993 cell 227 sub 12
+  cand SHARE a(30,3) b(31,3) i -1 j -1 giver 234 recv 229 gb -1 rb -1 amount 419 dcomp 0 dgrav -38387912670
+  sp Settle:SHARE p234 w6 213327 -> 212908 cell 228 sub 12
+  sp Settle:SHARE p229 w6 422735 -> 423154 cell 229 sub 12
+  cand SHARE a(32,3) b(33,3) i -1 j -1 giver 242 recv 227 gb -1 rb -1 amount 454 dcomp 0 dgrav -45057776616
+  sp Settle:SHARE p242 w6 209771 -> 209317 cell 230 sub 12
+  sp Settle:SHARE p227 w6 415288 -> 415742 cell 231 sub 12
+  cand SHARE a(34,3) b(35,3) i -1 j -1 giver 259 recv 277 gb -1 rb -1 amount 490 dcomp 0 dgrav -52458408240
+  sp Settle:SHARE p259 w6 411826 -> 411336 cell 232 sub 12
+  sp Settle:SHARE p277 w6 407252 -> 407742 cell 233 sub 12
+  cand SHARE a(36,3) b(37,3) i -1 j -1 giver 280 recv 279 gb -1 rb -1 amount 525 dcomp 0 dgrav -60334142400
+  sp Settle:SHARE p280 w6 403524 -> 402999 cell 234 sub 12
+  sp Settle:SHARE p279 w6 398615 -> 399140 cell 235 sub 12
+  cand SHARE a(38,3) b(39,3) i -1 j -1 giver 301 recv 306 gb -1 rb -1 amount 558 dcomp 0 dgrav -68134485096
+  sp Settle:SHARE p301 w6 394631 -> 394073 cell 236 sub 12
+  sp Settle:SHARE p306 w6 389415 -> 389973 cell 237 sub 12
+  cand SHARE a(40,3) b(41,3) i -1 j -1 giver 313 recv 310 gb -1 rb -1 amount 587 dcomp 0 dgrav -75383940582
+  sp Settle:SHARE p313 w6 385203 -> 384616 cell 238 sub 12
+  sp Settle:SHARE p310 w6 379717 -> 380304 cell 239 sub 12
+  cand SHARE a(42,3) b(43,3) i -1 j -1 giver 330 recv 338 gb -1 rb -1 amount 609 dcomp 0 dgrav -81082811754
+  sp Settle:SHARE p330 w6 375316 -> 374707 cell 240 sub 12
+  sp Settle:SHARE p338 w6 369628 -> 370237 cell 241 sub 12
+  cand SHARE a(44,3) b(45,3) i -1 j -1 giver 345 recv 357 gb -1 rb -1 amount 620 dcomp 0 dgrav -84123871680
+  sp Settle:SHARE p345 w6 365102 -> 364482 cell 242 sub 12
+  sp Settle:SHARE p357 w6 359306 -> 359926 cell 243 sub 12
+  cand SHARE a(46,3) b(47,3) i -1 j -1 giver 336 recv 370 gb -1 rb -1 amount 619 dcomp 0 dgrav -83744791026
+  sp Settle:SHARE p336 w6 354743 -> 354124 cell 244 sub 12
+  sp Settle:SHARE p370 w6 348963 -> 349582 cell 245 sub 12
+  cand SHARE a(48,3) b(49,3) i -1 j -1 giver 377 recv 388 gb -1 rb -1 amount 601 dcomp 0 dgrav -78962125368
+  sp Settle:SHARE p377 w6 344468 -> 343867 cell 246 sub 12
+  sp Settle:SHARE p388 w6 338855 -> 339456 cell 247 sub 12
+  cand SHARE a(50,3) b(51,3) i -1 j -1 giver 387 recv 390 gb -1 rb -1 amount 565 dcomp 0 dgrav -69744575190
+  sp Settle:SHARE p387 w6 167564 -> 166999 cell 248 sub 12
+  sp Settle:SHARE p390 w6 329283 -> 329848 cell 249 sub 12
+  cand SHARE a(52,3) b(53,3) i -1 j -1 giver 411 recv 406 gb -1 rb -1 amount 509 dcomp 0 dgrav -56614035018
+  sp Settle:SHARE p411 w6 325323 -> 324814 cell 250 sub 12
+  sp Settle:SHARE p406 w6 320571 -> 321080 cell 251 sub 12
+  cand SHARE a(54,3) b(55,3) i -1 j -1 giver 437 recv 426 gb -1 rb -1 amount 433 dcomp 0 dgrav -41032643130
+  sp Settle:SHARE p437 w6 158780 -> 158347 cell 252 sub 12
+  sp Settle:SHARE p426 w6 156517 -> 156950 cell 253 sub 12
+  cand SHARE a(56,3) b(57,3) i -1 j -1 giver 440 recv 417 gb -1 rb -1 amount 340 dcomp 0 dgrav -25321151160
+  sp Settle:SHARE p440 w6 310186 -> 309846 cell 254 sub 12
+  sp Settle:SHARE p417 w6 153486 -> 153826 cell 255 sub 12
+  cand SHARE a(58,3) b(59,3) i -1 j -1 giver 429 recv 459 gb -1 rb -1 amount 231 dcomp 0 dgrav -11686987620
+  sp Settle:SHARE p429 w6 304885 -> 304654 cell 256 sub 12
+  sp Settle:SHARE p459 w6 302724 -> 302955 cell 257 sub 12
+  cand SHARE a(60,3) b(61,3) i -1 j -1 giver 461 recv 472 gb -1 rb -1 amount 238 dcomp 0 dgrav -12415474680
+  sp Settle:SHARE p461 w6 300983 -> 300745 cell 258 sub 12
+  sp Settle:SHARE p472 w6 298755 -> 298993 cell 259 sub 12
+  cand SHARE a(7,3) b(8,3) i -1 j -1 giver 564 recv 572 gb -1 rb -1 amount 239 dcomp 0 dgrav -12542822292
+  sp Settle:SHARE p564 w6 60123 -> 59884 cell 205 sub 12
+  sp Settle:SHARE p572 w6 59617 -> 59856 cell 206 sub 12
+  cand SHARE a(9,3) b(10,3) i -1 j -1 giver 582 recv 591 gb -1 rb -1 amount 239 dcomp 0 dgrav -12542822292
+  sp Settle:SHARE p582 w6 59628 -> 59389 cell 207 sub 12
+  sp Settle:SHARE p591 w6 59155 -> 59394 cell 208 sub 12
+  cand SHARE a(11,3) b(12,3) i -1 j -1 giver 592 recv 601 gb -1 rb -1 amount 239 dcomp 0 dgrav -12492701124
+  sp Settle:SHARE p592 w6 59186 -> 58947 cell 209 sub 12
+  sp Settle:SHARE p601 w6 58678 -> 58917 cell 210 sub 12
+  cand SHARE a(13,3) b(14,3) i -1 j -1 giver 612 recv 619 gb -1 rb -1 amount 239 dcomp 0 dgrav -12486435978
+  sp Settle:SHARE p612 w6 58632 -> 58393 cell 211 sub 12
+  sp Settle:SHARE p619 w6 58156 -> 58395 cell 212 sub 12
+  cand SHARE a(15,3) b(16,3) i -1 j -1 giver 631 recv 636 gb -1 rb -1 amount 239 dcomp 0 dgrav -12486435978
+  sp Settle:SHARE p631 w6 58094 -> 57855 cell 213 sub 12
+  sp Settle:SHARE p636 w6 57637 -> 57876 cell 214 sub 12
+  cand SHARE a(17,3) b(18,3) i -1 j -1 giver 643 recv 649 gb -1 rb -1 amount 237 dcomp 0 dgrav -12313607076
+  sp Settle:SHARE p643 w6 57601 -> 57364 cell 215 sub 12
+  sp Settle:SHARE p649 w6 57210 -> 57447 cell 216 sub 12
+  cand SHARE a(19,3) b(20,3) i -1 j -1 giver 662 recv 671 gb -1 rb -1 amount 251 dcomp 0 dgrav -13784500830
+  sp Settle:SHARE p662 w6 57058 -> 56807 cell 217 sub 12
+  sp Settle:SHARE p671 w6 64640 -> 64891 cell 218 sub 12
+  cand SHARE a(21,3) b(22,3) i -1 j -1 giver 678 recv 684 gb -1 rb -1 amount 280 dcomp 0 dgrav -17160732960
+  sp Settle:SHARE p678 w6 75352 -> 75072 cell 219 sub 12
+  sp Settle:SHARE p684 w6 89659 -> 89939 cell 220 sub 12
+  cand SHARE a(23,3) b(24,3) i -1 j -1 giver 687 recv 700 gb -1 rb -1 amount 309 dcomp 0 dgrav -20874024702
+  sp Settle:SHARE p687 w6 89461 -> 89152 cell 221 sub 12
+  sp Settle:SHARE p700 w6 110864 -> 111173 cell 222 sub 12
+  cand SHARE a(25,3) b(26,3) i -1 j -1 giver 672 recv 682 gb -1 rb -1 amount 338 dcomp 0 dgrav -24986136240
+  sp Settle:SHARE p672 w6 147348 -> 147010 cell 223 sub 12
+  sp Settle:SHARE p682 w6 109460 -> 109798 cell 224 sub 12
+  cand SHARE a(27,3) b(28,3) i -1 j -1 giver 699 recv 696 gb -1 rb -1 amount 369 dcomp 0 dgrav -29812081212
+  sp Settle:SHARE p699 w6 145428 -> 145059 cell 225 sub 12
+  sp Settle:SHARE p696 w6 144020 -> 144389 cell 226 sub 12
+  cand SHARE a(29,3) b(30,3) i -1 j -1 giver 219 recv 234 gb -1 rb -1 amount 402 dcomp 0 dgrav -35344545912
+  sp Settle:SHARE p219 w6 214993 -> 214591 cell 227 sub 12
+  sp Settle:SHARE p234 w6 212908 -> 213310 cell 228 sub 12
+  cand SHARE a(31,3) b(32,3) i -1 j -1 giver 229 recv 242 gb -1 rb -1 amount 437 dcomp 0 dgrav -41732452074
+  sp Settle:SHARE p229 w6 423154 -> 422717 cell 229 sub 12
+  sp Settle:SHARE p242 w6 209317 -> 209754 cell 230 sub 12
+  cand SHARE a(33,3) b(34,3) i -1 j -1 giver 227 recv 259 gb -1 rb -1 amount 472 dcomp 0 dgrav -48675413472
+  sp Settle:SHARE p227 w6 415742 -> 415270 cell 231 sub 12
+  sp Settle:SHARE p259 w6 411336 -> 411808 cell 232 sub 12
+  cand SHARE a(35,3) b(36,3) i -1 j -1 giver 277 recv 280 gb -1 rb -1 amount 508 dcomp 0 dgrav -56396275320
+  sp Settle:SHARE p277 w6 407742 -> 407234 cell 233 sub 12
+  sp Settle:SHARE p280 w6 402999 -> 403507 cell 234 sub 12
+  cand SHARE a(37,3) b(38,3) i -1 j -1 giver 279 recv 301 gb -1 rb -1 amount 542 dcomp 0 dgrav -64291145700
+  sp Settle:SHARE p279 w6 399140 -> 398598 cell 235 sub 12
+  sp Settle:SHARE p301 w6 394073 -> 394615 cell 236 sub 12
+  cand SHARE a(39,3) b(40,3) i -1 j -1 giver 306 recv 313 gb -1 rb -1 amount 573 dcomp 0 dgrav -71858655648
+  sp Settle:SHARE p306 w6 389973 -> 389400 cell 237 sub 12
+  sp Settle:SHARE p313 w6 384616 -> 385189 cell 238 sub 12
+  cand SHARE a(41,3) b(42,3) i -1 j -1 giver 310 recv 330 gb -1 rb -1 amount 599 dcomp 0 dgrav -78479525628
+  sp Settle:SHARE p310 w6 380304 -> 379705 cell 239 sub 12
+  sp Settle:SHARE p330 w6 374707 -> 375306 cell 240 sub 12
+  cand SHARE a(43,3) b(44,3) i -1 j -1 giver 338 recv 345 gb -1 rb -1 amount 616 dcomp 0 dgrav -82983667536
+  sp Settle:SHARE p338 w6 370237 -> 369621 cell 241 sub 12
+  sp Settle:SHARE p345 w6 364482 -> 365098 cell 242 sub 12
+  cand SHARE a(45,3) b(46,3) i -1 j -1 giver 357 recv 336 gb -1 rb -1 amount 621 dcomp 0 dgrav -84340949814
+  sp Settle:SHARE p357 w6 359926 -> 359305 cell 243 sub 12
+  sp Settle:SHARE p336 w6 354124 -> 354745 cell 244 sub 12
+  cand SHARE a(47,3) b(48,3) i -1 j -1 giver 370 recv 377 gb -1 rb -1 amount 612 dcomp 0 dgrav -81867265704
+  sp Settle:SHARE p370 w6 349582 -> 348970 cell 245 sub 12
+  sp Settle:SHARE p377 w6 343867 -> 344479 cell 246 sub 12
+  cand SHARE a(49,3) b(50,3) i -1 j -1 giver 388 recv 376 gb -1 rb -1 amount 585 dcomp 0 dgrav -74820392010
+  sp Settle:SHARE p388 w6 339456 -> 338871 cell 247 sub 12
+  sp Settle:SHARE p376 w6 166993 -> 167578 cell 248 sub 12
+  cand SHARE a(51,3) b(52,3) i -1 j -1 giver 390 recv 411 gb -1 rb -1 amount 539 dcomp 0 dgrav -63511410270
+  sp Settle:SHARE p390 w6 329848 -> 329309 cell 249 sub 12
+  sp Settle:SHARE p411 w6 324814 -> 325353 cell 250 sub 12
+  cand SHARE a(53,3) b(54,3) i -1 j -1 giver 406 recv 432 gb -1 rb -1 amount 473 dcomp 0 dgrav -48952128456
+  sp Settle:SHARE p406 w6 321080 -> 320607 cell 251 sub 12
+  sp Settle:SHARE p432 w6 158312 -> 158785 cell 252 sub 12
+  cand SHARE a(55,3) b(56,3) i -1 j -1 giver 426 recv 440 gb -1 rb -1 amount 388 dcomp 0 dgrav -32984656776
+  sp Settle:SHARE p426 w6 156950 -> 156562 cell 253 sub 12
+  sp Settle:SHARE p440 w6 309846 -> 310234 cell 254 sub 12
+  cand SHARE a(57,3) b(58,3) i -1 j -1 giver 417 recv 429 gb -1 rb -1 amount 288 dcomp 0 dgrav -18141765696
+  sp Settle:SHARE p417 w6 153826 -> 153538 cell 255 sub 12
+  sp Settle:SHARE p429 w6 304654 -> 304942 cell 256 sub 12
+  cand SHARE a(59,3) b(60,3) i -1 j -1 giver 459 recv 461 gb -1 rb -1 amount 236 dcomp 0 dgrav -12212158896
+  sp Settle:SHARE p459 w6 302955 -> 302719 cell 257 sub 12
+  sp Settle:SHARE p461 w6 300745 -> 300981 cell 258 sub 12
+  cand SHARE a(61,3) b(62,3) i -1 j -1 giver 472 recv 493 gb -1 rb -1 amount 239 dcomp 0 dgrav -12530292000
+  sp Settle:SHARE p472 w6 298993 -> 298754 cell 259 sub 12
+  sp Settle:SHARE p493 w6 296754 -> 296993 cell 260 sub 12
+SUBSTEP 9603 (tick 800 sub 2) hash -647363709091732000 -> 7636396938429087166 jac 2 max 2 cells [271, 288] | Settle:SHARE/6=112
+  cand SHARE a(6,3) b(7,3) i -1 j -1 giver 558 recv 564 gb -1 rb -1 amount 239 dcomp 0 dgrav -12542822292
+  sp Settle:SHARE p558 w6 60433 -> 60194 cell 204 sub 12
+  sp Settle:SHARE p564 w6 59884 -> 60123 cell 205 sub 12
+  cand SHARE a(8,3) b(9,3) i -1 j -1 giver 572 recv 582 gb -1 rb -1 amount 239 dcomp 0 dgrav -12542822292
+  sp Settle:SHARE p572 w6 59856 -> 59617 cell 206 sub 12
+  sp Settle:SHARE p582 w6 59389 -> 59628 cell 207 sub 12
+  cand SHARE a(10,3) b(11,3) i -1 j -1 giver 591 recv 592 gb -1 rb -1 amount 239 dcomp 0 dgrav -12536557146
+  sp Settle:SHARE p591 w6 59394 -> 59155 cell 208 sub 12
+  sp Settle:SHARE p592 w6 58947 -> 59186 cell 209 sub 12
+  cand SHARE a(12,3) b(13,3) i -1 j -1 giver 601 recv 612 gb -1 rb -1 amount 239 dcomp 0 dgrav -12486435978
+  sp Settle:SHARE p601 w6 58917 -> 58678 cell 210 sub 12
+  sp Settle:SHARE p612 w6 58393 -> 58632 cell 211 sub 12
+  cand SHARE a(14,3) b(15,3) i -1 j -1 giver 619 recv 631 gb -1 rb -1 amount 239 dcomp 0 dgrav -12486435978
+  sp Settle:SHARE p619 w6 58395 -> 58156 cell 212 sub 12
+  sp Settle:SHARE p631 w6 57855 -> 58094 cell 213 sub 12
+  cand SHARE a(16,3) b(17,3) i -1 j -1 giver 636 recv 643 gb -1 rb -1 amount 238 dcomp 0 dgrav -12434191476
+  sp Settle:SHARE p636 w6 57876 -> 57638 cell 214 sub 12
+  sp Settle:SHARE p643 w6 57364 -> 57602 cell 215 sub 12
+  cand SHARE a(18,3) b(19,3) i -1 j -1 giver 649 recv 662 gb -1 rb -1 amount 239 dcomp 0 dgrav -12492701124
+  sp Settle:SHARE p649 w6 57447 -> 57208 cell 216 sub 12
+  sp Settle:SHARE p662 w6 56807 -> 57046 cell 217 sub 12
+  cand SHARE a(20,3) b(21,3) i -1 j -1 giver 665 recv 678 gb -1 rb -1 amount 266 dcomp 0 dgrav -15479891280
+  sp Settle:SHARE p665 w6 64902 -> 64636 cell 218 sub 12
+  sp Settle:SHARE p678 w6 75072 -> 75338 cell 219 sub 12
+  cand SHARE a(22,3) b(23,3) i -1 j -1 giver 681 recv 687 gb -1 rb -1 amount 294 dcomp 0 dgrav -18920478780
+  sp Settle:SHARE p681 w6 89950 -> 89656 cell 220 sub 12
+  sp Settle:SHARE p687 w6 89152 -> 89446 cell 221 sub 12
+  cand SHARE a(24,3) b(25,3) i -1 j -1 giver 702 recv 672 gb -1 rb -1 amount 323 dcomp 0 dgrav -22835828034
+  sp Settle:SHARE p702 w6 111181 -> 110858 cell 222 sub 12
+  sp Settle:SHARE p672 w6 147010 -> 147333 cell 223 sub 12
+  cand SHARE a(26,3) b(27,3) i -1 j -1 giver 697 recv 699 gb -1 rb -1 amount 354 dcomp 0 dgrav -27393839712
+  sp Settle:SHARE p697 w6 109805 -> 109451 cell 224 sub 12
+  sp Settle:SHARE p699 w6 145059 -> 145413 cell 225 sub 12
+  cand SHARE a(28,3) b(29,3) i -1 j -1 giver 689 recv 219 gb -1 rb -1 amount 385 dcomp 0 dgrav -32477311020
+  sp Settle:SHARE p689 w6 144401 -> 144016 cell 226 sub 12
+  sp Settle:SHARE p219 w6 214591 -> 214976 cell 227 sub 12
+  cand SHARE a(30,3) b(31,3) i -1 j -1 giver 238 recv 229 gb -1 rb -1 amount 419 dcomp 0 dgrav -38398896336
+  sp Settle:SHARE p238 w6 213322 -> 212903 cell 228 sub 12
+  sp Settle:SHARE p229 w6 422717 -> 423136 cell 229 sub 12
+  cand SHARE a(32,3) b(33,3) i -1 j -1 giver 249 recv 227 gb -1 rb -1 amount 454 dcomp 0 dgrav -45069677772
+  sp Settle:SHARE p249 w6 209757 -> 209303 cell 230 sub 12
+  sp Settle:SHARE p227 w6 415270 -> 415724 cell 231 sub 12
+  cand SHARE a(34,3) b(35,3) i -1 j -1 giver 259 recv 277 gb -1 rb -1 amount 490 dcomp 0 dgrav -52458408240
+  sp Settle:SHARE p259 w6 411808 -> 411318 cell 232 sub 12
+  sp Settle:SHARE p277 w6 407234 -> 407724 cell 233 sub 12
+  cand SHARE a(36,3) b(37,3) i -1 j -1 giver 280 recv 279 gb -1 rb -1 amount 525 dcomp 0 dgrav -60334142400
+  sp Settle:SHARE p280 w6 403507 -> 402982 cell 234 sub 12
+  sp Settle:SHARE p279 w6 398598 -> 399123 cell 235 sub 12
+  cand SHARE a(38,3) b(39,3) i -1 j -1 giver 301 recv 306 gb -1 rb -1 amount 558 dcomp 0 dgrav -68119857684
+  sp Settle:SHARE p301 w6 394615 -> 394057 cell 236 sub 12
+  sp Settle:SHARE p306 w6 389400 -> 389958 cell 237 sub 12
+  cand SHARE a(40,3) b(41,3) i -1 j -1 giver 313 recv 310 gb -1 rb -1 amount 587 dcomp 0 dgrav -75353165346
+  sp Settle:SHARE p313 w6 385189 -> 384602 cell 238 sub 12
+  sp Settle:SHARE p310 w6 379705 -> 380292 cell 239 sub 12
+  cand SHARE a(42,3) b(43,3) i -1 j -1 giver 330 recv 338 gb -1 rb -1 amount 608 dcomp 0 dgrav -80917794624
+  sp Settle:SHARE p330 w6 375306 -> 374698 cell 240 sub 12
+  sp Settle:SHARE p338 w6 369621 -> 370229 cell 241 sub 12
+  cand SHARE a(44,3) b(45,3) i -1 j -1 giver 345 recv 357 gb -1 rb -1 amount 620 dcomp 0 dgrav -84075113640
+  sp Settle:SHARE p345 w6 365098 -> 364478 cell 242 sub 12
+  sp Settle:SHARE p357 w6 359305 -> 359925 cell 243 sub 12
+  cand SHARE a(46,3) b(47,3) i -1 j -1 giver 336 recv 370 gb -1 rb -1 amount 618 dcomp 0 dgrav -83544699564
+  sp Settle:SHARE p336 w6 354745 -> 354127 cell 244 sub 12
+  sp Settle:SHARE p370 w6 348970 -> 349588 cell 245 sub 12
+  cand SHARE a(48,3) b(49,3) i -1 j -1 giver 377 recv 388 gb -1 rb -1 amount 600 dcomp 0 dgrav -78767827200
+  sp Settle:SHARE p377 w6 344479 -> 343879 cell 246 sub 12
+  sp Settle:SHARE p388 w6 338871 -> 339471 cell 247 sub 12
+  cand SHARE a(50,3) b(51,3) i -1 j -1 giver 376 recv 390 gb -1 rb -1 amount 564 dcomp 0 dgrav -69547209984
+  sp Settle:SHARE p376 w6 167578 -> 167014 cell 248 sub 12
+  sp Settle:SHARE p390 w6 329309 -> 329873 cell 249 sub 12
+  cand SHARE a(52,3) b(53,3) i -1 j -1 giver 411 recv 406 gb -1 rb -1 amount 508 dcomp 0 dgrav -56436225456
+  sp Settle:SHARE p411 w6 325353 -> 324845 cell 250 sub 12
+  sp Settle:SHARE p406 w6 320607 -> 321115 cell 251 sub 12
+  cand SHARE a(54,3) b(55,3) i -1 j -1 giver 432 recv 434 gb -1 rb -1 amount 433 dcomp 0 dgrav -40975889820
+  sp Settle:SHARE p432 w6 158785 -> 158352 cell 252 sub 12
+  sp Settle:SHARE p434 w6 156527 -> 156960 cell 253 sub 12
+  cand SHARE a(56,3) b(57,3) i -1 j -1 giver 440 recv 433 gb -1 rb -1 amount 340 dcomp 0 dgrav -25285500120
+  sp Settle:SHARE p440 w6 310234 -> 309894 cell 254 sub 12
+  sp Settle:SHARE p433 w6 153519 -> 153859 cell 255 sub 12
+  cand SHARE a(58,3) b(59,3) i -1 j -1 giver 429 recv 459 gb -1 rb -1 amount 238 dcomp 0 dgrav -12384280020
+  sp Settle:SHARE p429 w6 304942 -> 304704 cell 256 sub 12
+  sp Settle:SHARE p459 w6 302719 -> 302957 cell 257 sub 12
+  cand SHARE a(60,3) b(61,3) i -1 j -1 giver 461 recv 472 gb -1 rb -1 amount 238 dcomp 0 dgrav -12409235748
+  sp Settle:SHARE p461 w6 300981 -> 300743 cell 258 sub 12
+  sp Settle:SHARE p472 w6 298754 -> 298992 cell 259 sub 12
+  cand SHARE a(5,3) b(6,3) i -1 j -1 giver 549 recv 558 gb -1 rb -1 amount 239 dcomp 0 dgrav -12542822292
+  sp Settle:SHARE p549 w6 60658 -> 60419 cell 203 sub 12
+  sp Settle:SHARE p558 w6 60194 -> 60433 cell 204 sub 12
+  cand SHARE a(7,3) b(8,3) i -1 j -1 giver 564 recv 572 gb -1 rb -1 amount 239 dcomp 0 dgrav -12542822292
+  sp Settle:SHARE p564 w6 60123 -> 59884 cell 205 sub 12
+  sp Settle:SHARE p572 w6 59617 -> 59856 cell 206 sub 12
+  cand SHARE a(9,3) b(10,3) i -1 j -1 giver 582 recv 591 gb -1 rb -1 amount 239 dcomp 0 dgrav -12542822292
+  sp Settle:SHARE p582 w6 59628 -> 59389 cell 207 sub 12
+  sp Settle:SHARE p591 w6 59155 -> 59394 cell 208 sub 12
+  cand SHARE a(11,3) b(12,3) i -1 j -1 giver 592 recv 601 gb -1 rb -1 amount 239 dcomp 0 dgrav -12492701124
+  sp Settle:SHARE p592 w6 59186 -> 58947 cell 209 sub 12
+  sp Settle:SHARE p601 w6 58678 -> 58917 cell 210 sub 12
+  cand SHARE a(13,3) b(14,3) i -1 j -1 giver 612 recv 619 gb -1 rb -1 amount 239 dcomp 0 dgrav -12486435978
+  sp Settle:SHARE p612 w6 58632 -> 58393 cell 211 sub 12
+  sp Settle:SHARE p619 w6 58156 -> 58395 cell 212 sub 12
+  cand SHARE a(15,3) b(16,3) i -1 j -1 giver 631 recv 636 gb -1 rb -1 amount 238 dcomp 0 dgrav -12434191476
+  sp Settle:SHARE p631 w6 58094 -> 57856 cell 213 sub 12
+  sp Settle:SHARE p636 w6 57638 -> 57876 cell 214 sub 12
+  cand SHARE a(17,3) b(18,3) i -1 j -1 giver 643 recv 649 gb -1 rb -1 amount 238 dcomp 0 dgrav -12378041088
+  sp Settle:SHARE p643 w6 57602 -> 57364 cell 215 sub 12
+  sp Settle:SHARE p649 w6 57208 -> 57446 cell 216 sub 12
+  cand SHARE a(19,3) b(20,3) i -1 j -1 giver 659 recv 665 gb -1 rb -1 amount 251 dcomp 0 dgrav -13804239972
+  sp Settle:SHARE p659 w6 57057 -> 56806 cell 217 sub 12
+  sp Settle:SHARE p665 w6 64636 -> 64887 cell 218 sub 12
+  cand SHARE a(21,3) b(22,3) i -1 j -1 giver 679 recv 681 gb -1 rb -1 amount 280 dcomp 0 dgrav -17160732960
+  sp Settle:SHARE p679 w6 75347 -> 75067 cell 219 sub 12
+  sp Settle:SHARE p681 w6 89656 -> 89936 cell 220 sub 12
+  cand SHARE a(23,3) b(24,3) i -1 j -1 giver 690 recv 702 gb -1 rb -1 amount 308 dcomp 0 dgrav -20806471224
+  sp Settle:SHARE p690 w6 89460 -> 89152 cell 221 sub 12
+  sp Settle:SHARE p702 w6 110858 -> 111166 cell 222 sub 12
+  cand SHARE a(25,3) b(26,3) i -1 j -1 giver 680 recv 697 gb -1 rb -1 amount 338 dcomp 0 dgrav -24994996572
+  sp Settle:SHARE p680 w6 147342 -> 147004 cell 223 sub 12
+  sp Settle:SHARE p697 w6 109451 -> 109789 cell 224 sub 12
+  cand SHARE a(27,3) b(28,3) i -1 j -1 giver 692 recv 689 gb -1 rb -1 amount 369 dcomp 0 dgrav -29821754178
+  sp Settle:SHARE p692 w6 145422 -> 145053 cell 225 sub 12
+  sp Settle:SHARE p689 w6 144016 -> 144385 cell 226 sub 12
+  cand SHARE a(29,3) b(30,3) i -1 j -1 giver 688 recv 238 gb -1 rb -1 amount 402 dcomp 0 dgrav -35344545912
+  sp Settle:SHARE p688 w6 214993 -> 214591 cell 227 sub 12
+  sp Settle:SHARE p238 w6 212903 -> 213305 cell 228 sub 12
+  cand SHARE a(31,3) b(32,3) i -1 j -1 giver 229 recv 249 gb -1 rb -1 amount 436 dcomp 0 dgrav -41636954472
+  sp Settle:SHARE p229 w6 423136 -> 422700 cell 229 sub 12
+  sp Settle:SHARE p249 w6 209303 -> 209739 cell 230 sub 12
+  cand SHARE a(33,3) b(34,3) i -1 j -1 giver 227 recv 259 gb -1 rb -1 amount 472 dcomp 0 dgrav -48675413472
+  sp Settle:SHARE p227 w6 415724 -> 415252 cell 231 sub 12
+  sp Settle:SHARE p259 w6 411318 -> 411790 cell 232 sub 12
+  cand SHARE a(35,3) b(36,3) i -1 j -1 giver 277 recv 280 gb -1 rb -1 amount 508 dcomp 0 dgrav -56382958608
+  sp Settle:SHARE p277 w6 407724 -> 407216 cell 233 sub 12
+  sp Settle:SHARE p280 w6 402982 -> 403490 cell 234 sub 12
+  cand SHARE a(37,3) b(38,3) i -1 j -1 giver 279 recv 301 gb -1 rb -1 amount 542 dcomp 0 dgrav -64276937712
+  sp Settle:SHARE p279 w6 399123 -> 398581 cell 235 sub 12
+  sp Settle:SHARE p301 w6 394057 -> 394599 cell 236 sub 12
+  cand SHARE a(39,3) b(40,3) i -1 j -1 giver 306 recv 313 gb -1 rb -1 amount 573 dcomp 0 dgrav -71843635026
+  sp Settle:SHARE p306 w6 389958 -> 389385 cell 237 sub 12
+  sp Settle:SHARE p313 w6 384602 -> 385175 cell 238 sub 12
+  cand SHARE a(41,3) b(42,3) i -1 j -1 giver 310 recv 330 gb -1 rb -1 amount 599 dcomp 0 dgrav -78432419070
+  sp Settle:SHARE p310 w6 380292 -> 379693 cell 239 sub 12
+  sp Settle:SHARE p330 w6 374698 -> 375297 cell 240 sub 12
+  cand SHARE a(43,3) b(44,3) i -1 j -1 giver 338 recv 345 gb -1 rb -1 amount 616 dcomp 0 dgrav -82919076240
+  sp Settle:SHARE p338 w6 370229 -> 369613 cell 241 sub 12
+  sp Settle:SHARE p345 w6 364478 -> 365094 cell 242 sub 12
+  cand SHARE a(45,3) b(46,3) i -1 j -1 giver 357 recv 336 gb -1 rb -1 amount 621 dcomp 0 dgrav -84275834238
+  sp Settle:SHARE p357 w6 359925 -> 359304 cell 243 sub 12
+  sp Settle:SHARE p336 w6 354127 -> 354748 cell 244 sub 12
+  cand SHARE a(47,3) b(48,3) i -1 j -1 giver 370 recv 377 gb -1 rb -1 amount 611 dcomp 0 dgrav -81653411892
+  sp Settle:SHARE p370 w6 349588 -> 348977 cell 245 sub 12
+  sp Settle:SHARE p377 w6 343879 -> 344490 cell 246 sub 12
+  cand SHARE a(49,3) b(50,3) i -1 j -1 giver 388 recv 387 gb -1 rb -1 amount 584 dcomp 0 dgrav -74615949024
+  sp Settle:SHARE p388 w6 339471 -> 338887 cell 247 sub 12
+  sp Settle:SHARE p387 w6 166999 -> 167583 cell 248 sub 12
+  cand SHARE a(51,3) b(52,3) i -1 j -1 giver 390 recv 411 gb -1 rb -1 amount 538 dcomp 0 dgrav -63323062680
+  sp Settle:SHARE p390 w6 329873 -> 329335 cell 249 sub 12
+  sp Settle:SHARE p411 w6 324845 -> 325383 cell 250 sub 12
+  cand SHARE a(53,3) b(54,3) i -1 j -1 giver 406 recv 437 gb -1 rb -1 amount 473 dcomp 0 dgrav -48890132346
+  sp Settle:SHARE p406 w6 321115 -> 320642 cell 251 sub 12
+  sp Settle:SHARE p437 w6 158347 -> 158820 cell 252 sub 12
+  cand SHARE a(55,3) b(56,3) i -1 j -1 giver 434 recv 440 gb -1 rb -1 amount 388 dcomp 0 dgrav -32954143680
+  sp Settle:SHARE p434 w6 156960 -> 156572 cell 253 sub 12
+  sp Settle:SHARE p440 w6 309894 -> 310282 cell 254 sub 12
+  cand SHARE a(57,3) b(58,3) i -1 j -1 giver 433 recv 429 gb -1 rb -1 amount 288 dcomp 0 dgrav -18156864960
+  sp Settle:SHARE p433 w6 153859 -> 153571 cell 255 sub 12
+  sp Settle:SHARE p429 w6 304704 -> 304992 cell 256 sub 12
+  cand SHARE a(59,3) b(60,3) i -1 j -1 giver 459 recv 461 gb -1 rb -1 amount 237 dcomp 0 dgrav -12282543486
+  sp Settle:SHARE p459 w6 302957 -> 302720 cell 257 sub 12
+  sp Settle:SHARE p461 w6 300743 -> 300980 cell 258 sub 12
+SUBSTEP 9604 (tick 800 sub 3) hash 7636396938429087166 -> 6836095834528369162 jac 6 max 2 cells [269, 312, 313, 325, 314, 324] | Settle:SHARE/6=112
+  cand SHARE a(4,3) b(5,3) i -1 j -1 giver 537 recv 549 gb -1 rb -1 amount 239 dcomp 0 dgrav -12505231416
+  sp Settle:SHARE p537 w6 60913 -> 60674 cell 202 sub 12
+  sp Settle:SHARE p549 w6 60419 -> 60658 cell 203 sub 12
+  cand SHARE a(6,3) b(7,3) i -1 j -1 giver 558 recv 564 gb -1 rb -1 amount 239 dcomp 0 dgrav -12542822292
+  sp Settle:SHARE p558 w6 60433 -> 60194 cell 204 sub 12
+  sp Settle:SHARE p564 w6 59884 -> 60123 cell 205 sub 12
+  cand SHARE a(8,3) b(9,3) i -1 j -1 giver 572 recv 582 gb -1 rb -1 amount 239 dcomp 0 dgrav -12542822292
+  sp Settle:SHARE p572 w6 59856 -> 59617 cell 206 sub 12
+  sp Settle:SHARE p582 w6 59389 -> 59628 cell 207 sub 12
+  cand SHARE a(10,3) b(11,3) i -1 j -1 giver 591 recv 592 gb -1 rb -1 amount 239 dcomp 0 dgrav -12536557146
+  sp Settle:SHARE p591 w6 59394 -> 59155 cell 208 sub 12
+  sp Settle:SHARE p592 w6 58947 -> 59186 cell 209 sub 12
+  cand SHARE a(12,3) b(13,3) i -1 j -1 giver 601 recv 612 gb -1 rb -1 amount 239 dcomp 0 dgrav -12486435978
+  sp Settle:SHARE p601 w6 58917 -> 58678 cell 210 sub 12
+  sp Settle:SHARE p612 w6 58393 -> 58632 cell 211 sub 12
+  cand SHARE a(14,3) b(15,3) i -1 j -1 giver 619 recv 631 gb -1 rb -1 amount 238 dcomp 0 dgrav -12434191476
+  sp Settle:SHARE p619 w6 58395 -> 58157 cell 212 sub 12
+  sp Settle:SHARE p631 w6 57856 -> 58094 cell 213 sub 12
+  cand SHARE a(16,3) b(17,3) i -1 j -1 giver 636 recv 643 gb -1 rb -1 amount 238 dcomp 0 dgrav -12434191476
+  sp Settle:SHARE p636 w6 57876 -> 57638 cell 214 sub 12
+  sp Settle:SHARE p643 w6 57364 -> 57602 cell 215 sub 12
+  cand SHARE a(18,3) b(19,3) i -1 j -1 giver 649 recv 659 gb -1 rb -1 amount 240 dcomp 0 dgrav -12607885440
+  sp Settle:SHARE p649 w6 57446 -> 57206 cell 216 sub 12
+  sp Settle:SHARE p659 w6 56806 -> 57046 cell 217 sub 12
+  cand SHARE a(20,3) b(21,3) i -1 j -1 giver 670 recv 679 gb -1 rb -1 amount 266 dcomp 0 dgrav -15472918356
+  sp Settle:SHARE p670 w6 64900 -> 64634 cell 218 sub 12
+  sp Settle:SHARE p679 w6 75067 -> 75333 cell 219 sub 12
+  cand SHARE a(22,3) b(23,3) i -1 j -1 giver 686 recv 690 gb -1 rb -1 amount 294 dcomp 0 dgrav -18920478780
+  sp Settle:SHARE p686 w6 89949 -> 89655 cell 220 sub 12
+  sp Settle:SHARE p690 w6 89152 -> 89446 cell 221 sub 12
+  cand SHARE a(24,3) b(25,3) i -1 j -1 giver 694 recv 680 gb -1 rb -1 amount 323 dcomp 0 dgrav -22835828034
+  sp Settle:SHARE p694 w6 111180 -> 110857 cell 222 sub 12
+  sp Settle:SHARE p680 w6 147004 -> 147327 cell 223 sub 12
+  cand SHARE a(26,3) b(27,3) i -1 j -1 giver 205 recv 692 gb -1 rb -1 amount 353 dcomp 0 dgrav -27316455984
+  sp Settle:SHARE p205 w6 109802 -> 109449 cell 224 sub 12
+  sp Settle:SHARE p692 w6 145053 -> 145406 cell 225 sub 12
+  cand SHARE a(28,3) b(29,3) i -1 j -1 giver 218 recv 688 gb -1 rb -1 amount 386 dcomp 0 dgrav -32561667672
+  sp Settle:SHARE p218 w6 144397 -> 144011 cell 226 sub 12
+  sp Settle:SHARE p688 w6 214591 -> 214977 cell 227 sub 12
+  cand SHARE a(30,3) b(31,3) i -1 j -1 giver 234 recv 229 gb -1 rb -1 amount 419 dcomp 0 dgrav -38398896336
+  sp Settle:SHARE p234 w6 213310 -> 212891 cell 228 sub 12
+  sp Settle:SHARE p229 w6 422700 -> 423119 cell 229 sub 12
+  cand SHARE a(32,3) b(33,3) i -1 j -1 giver 242 recv 227 gb -1 rb -1 amount 454 dcomp 0 dgrav -45069677772
+  sp Settle:SHARE p242 w6 209754 -> 209300 cell 230 sub 12
+  sp Settle:SHARE p227 w6 415252 -> 415706 cell 231 sub 12
+  cand SHARE a(34,3) b(35,3) i -1 j -1 giver 259 recv 277 gb -1 rb -1 amount 490 dcomp 0 dgrav -52458408240
+  sp Settle:SHARE p259 w6 411790 -> 411300 cell 232 sub 12
+  sp Settle:SHARE p277 w6 407216 -> 407706 cell 233 sub 12
+  cand SHARE a(36,3) b(37,3) i -1 j -1 giver 280 recv 279 gb -1 rb -1 amount 525 dcomp 0 dgrav -60334142400
+  sp Settle:SHARE p280 w6 403490 -> 402965 cell 234 sub 12
+  sp Settle:SHARE p279 w6 398581 -> 399106 cell 235 sub 12
+  cand SHARE a(38,3) b(39,3) i -1 j -1 giver 301 recv 306 gb -1 rb -1 amount 558 dcomp 0 dgrav -68105230272
+  sp Settle:SHARE p301 w6 394599 -> 394041 cell 236 sub 12
+  sp Settle:SHARE p306 w6 389385 -> 389943 cell 237 sub 12
+  cand SHARE a(40,3) b(41,3) i -1 j -1 giver 313 recv 310 gb -1 rb -1 amount 587 dcomp 0 dgrav -75322390110
+  sp Settle:SHARE p313 w6 385175 -> 384588 cell 238 sub 12
+  sp Settle:SHARE p310 w6 379693 -> 380280 cell 239 sub 12
+  cand SHARE a(42,3) b(43,3) i -1 j -1 giver 330 recv 338 gb -1 rb -1 amount 608 dcomp 0 dgrav -80901856512
+  sp Settle:SHARE p330 w6 375297 -> 374689 cell 240 sub 12
+  sp Settle:SHARE p338 w6 369613 -> 370221 cell 241 sub 12
+  cand SHARE a(44,3) b(45,3) i -1 j -1 giver 345 recv 357 gb -1 rb -1 amount 620 dcomp 0 dgrav -84026355600
+  sp Settle:SHARE p345 w6 365094 -> 364474 cell 242 sub 12
+  sp Settle:SHARE p357 w6 359304 -> 359924 cell 243 sub 12
+  cand SHARE a(46,3) b(47,3) i -1 j -1 giver 336 recv 370 gb -1 rb -1 amount 618 dcomp 0 dgrav -83479898556
+  sp Settle:SHARE p336 w6 354748 -> 354130 cell 244 sub 12
+  sp Settle:SHARE p370 w6 348977 -> 349595 cell 245 sub 12
+  cand SHARE a(48,3) b(49,3) i -1 j -1 giver 377 recv 388 gb -1 rb -1 amount 600 dcomp 0 dgrav -78689185200
+  sp Settle:SHARE p377 w6 344490 -> 343890 cell 246 sub 12
+  sp Settle:SHARE p388 w6 338887 -> 339487 cell 247 sub 12
+  cand SHARE a(50,3) b(51,3) i -1 j -1 giver 387 recv 390 gb -1 rb -1 amount 563 dcomp 0 dgrav -69350106918
+  sp Settle:SHARE p387 w6 167583 -> 167020 cell 248 sub 12
+  sp Settle:SHARE p390 w6 329335 -> 329898 cell 249 sub 12
+  cand SHARE a(52,3) b(53,3) i -1 j -1 giver 411 recv 406 gb -1 rb -1 amount 507 dcomp 0 dgrav -56271968532
+  sp Settle:SHARE p411 w6 325383 -> 324876 cell 250 sub 12
+  sp Settle:SHARE p406 w6 320642 -> 321149 cell 251 sub 12
+  cand SHARE a(54,3) b(55,3) i -1 j -1 giver 437 recv 426 gb -1 rb -1 amount 432 dcomp 0 dgrav -40835959488
+  sp Settle:SHARE p437 w6 158820 -> 158388 cell 252 sub 12
+  sp Settle:SHARE p426 w6 156562 -> 156994 cell 253 sub 12
+  cand SHARE a(56,3) b(57,3) i -1 j -1 giver 440 recv 417 gb -1 rb -1 amount 339 dcomp 0 dgrav -25184471364
+  sp Settle:SHARE p440 w6 310282 -> 309943 cell 254 sub 12
+  sp Settle:SHARE p417 w6 153538 -> 153877 cell 255 sub 12
+  cand SHARE a(58,3) b(59,3) i -1 j -1 giver 429 recv 459 gb -1 rb -1 amount 243 dcomp 0 dgrav -12924734058
+  sp Settle:SHARE p429 w6 304992 -> 304749 cell 256 sub 12
+  sp Settle:SHARE p459 w6 302720 -> 302963 cell 257 sub 12
+  cand SHARE a(3,3) b(4,3) i -1 j -1 giver 535 recv 537 gb -1 rb -1 amount 239 dcomp 0 dgrav -12486435978
+  sp Settle:SHARE p535 w6 61159 -> 60920 cell 201 sub 12
+  sp Settle:SHARE p537 w6 60674 -> 60913 cell 202 sub 12
+  cand SHARE a(5,3) b(6,3) i -1 j -1 giver 549 recv 558 gb -1 rb -1 amount 239 dcomp 0 dgrav -12542822292
+  sp Settle:SHARE p549 w6 60658 -> 60419 cell 203 sub 12
+  sp Settle:SHARE p558 w6 60194 -> 60433 cell 204 sub 12
+  cand SHARE a(7,3) b(8,3) i -1 j -1 giver 564 recv 572 gb -1 rb -1 amount 239 dcomp 0 dgrav -12542822292
+  sp Settle:SHARE p564 w6 60123 -> 59884 cell 205 sub 12
+  sp Settle:SHARE p572 w6 59617 -> 59856 cell 206 sub 12
+  cand SHARE a(9,3) b(10,3) i -1 j -1 giver 582 recv 591 gb -1 rb -1 amount 239 dcomp 0 dgrav -12542822292
+  sp Settle:SHARE p582 w6 59628 -> 59389 cell 207 sub 12
+  sp Settle:SHARE p591 w6 59155 -> 59394 cell 208 sub 12
+  cand SHARE a(11,3) b(12,3) i -1 j -1 giver 592 recv 601 gb -1 rb -1 amount 239 dcomp 0 dgrav -12492701124
+  sp Settle:SHARE p592 w6 59186 -> 58947 cell 209 sub 12
+  sp Settle:SHARE p601 w6 58678 -> 58917 cell 210 sub 12
+  cand SHARE a(13,3) b(14,3) i -1 j -1 giver 612 recv 619 gb -1 rb -1 amount 238 dcomp 0 dgrav -12434191476
+  sp Settle:SHARE p612 w6 58632 -> 58394 cell 211 sub 12
+  sp Settle:SHARE p619 w6 58157 -> 58395 cell 212 sub 12
+  cand SHARE a(15,3) b(16,3) i -1 j -1 giver 631 recv 636 gb -1 rb -1 amount 238 dcomp 0 dgrav -12434191476
+  sp Settle:SHARE p631 w6 58094 -> 57856 cell 213 sub 12
+  sp Settle:SHARE p636 w6 57638 -> 57876 cell 214 sub 12
+  cand SHARE a(17,3) b(18,3) i -1 j -1 giver 643 recv 649 gb -1 rb -1 amount 238 dcomp 0 dgrav -12390518952
+  sp Settle:SHARE p643 w6 57602 -> 57364 cell 215 sub 12
+  sp Settle:SHARE p649 w6 57206 -> 57444 cell 216 sub 12
+  cand SHARE a(19,3) b(20,3) i -1 j -1 giver 657 recv 670 gb -1 rb -1 amount 251 dcomp 0 dgrav -13830558828
+  sp Settle:SHARE p657 w6 57046 -> 56795 cell 217 sub 12
+  sp Settle:SHARE p670 w6 64634 -> 64885 cell 218 sub 12
+  cand SHARE a(21,3) b(22,3) i -1 j -1 giver 673 recv 686 gb -1 rb -1 amount 280 dcomp 0 dgrav -17160732960
+  sp Settle:SHARE p673 w6 75344 -> 75064 cell 219 sub 12
+  sp Settle:SHARE p686 w6 89655 -> 89935 cell 220 sub 12
+  cand SHARE a(23,3) b(24,3) i -1 j -1 giver 693 recv 694 gb -1 rb -1 amount 309 dcomp 0 dgrav -20874024702
+  sp Settle:SHARE p693 w6 89460 -> 89151 cell 221 sub 12
+  sp Settle:SHARE p694 w6 110857 -> 111166 cell 222 sub 12
+  cand SHARE a(25,3) b(26,3) i -1 j -1 giver 691 recv 205 gb -1 rb -1 amount 338 dcomp 0 dgrav -24994996572
+  sp Settle:SHARE p691 w6 147336 -> 146998 cell 223 sub 12
+  sp Settle:SHARE p205 w6 109449 -> 109787 cell 224 sub 12
+  cand SHARE a(27,3) b(28,3) i -1 j -1 giver 698 recv 218 gb -1 rb -1 amount 369 dcomp 0 dgrav -29831427144
+  sp Settle:SHARE p698 w6 145419 -> 145050 cell 225 sub 12
+  sp Settle:SHARE p218 w6 144011 -> 144380 cell 226 sub 12
+  cand SHARE a(29,3) b(30,3) i -1 j -1 giver 688 recv 234 gb -1 rb -1 amount 402 dcomp 0 dgrav -35355083940
+  sp Settle:SHARE p688 w6 214977 -> 214575 cell 227 sub 12
+  sp Settle:SHARE p234 w6 212891 -> 213293 cell 228 sub 12
+  cand SHARE a(31,3) b(32,3) i -1 j -1 giver 229 recv 242 gb -1 rb -1 amount 437 dcomp 0 dgrav -41732452074
+  sp Settle:SHARE p229 w6 423119 -> 422682 cell 229 sub 12
+  sp Settle:SHARE p242 w6 209300 -> 209737 cell 230 sub 12
+  cand SHARE a(33,3) b(34,3) i -1 j -1 giver 227 recv 259 gb -1 rb -1 amount 472 dcomp 0 dgrav -48675413472
+  sp Settle:SHARE p227 w6 415706 -> 415234 cell 231 sub 12
+  sp Settle:SHARE p259 w6 411300 -> 411772 cell 232 sub 12
+  cand SHARE a(35,3) b(36,3) i -1 j -1 giver 277 recv 280 gb -1 rb -1 amount 507 dcomp 0 dgrav -56271968532
+  sp Settle:SHARE p277 w6 407706 -> 407199 cell 233 sub 12
+  sp Settle:SHARE p280 w6 402965 -> 403472 cell 234 sub 12
+  cand SHARE a(37,3) b(38,3) i -1 j -1 giver 279 recv 301 gb -1 rb -1 amount 542 dcomp 0 dgrav -64262729724
+  sp Settle:SHARE p279 w6 399106 -> 398564 cell 235 sub 12
+  sp Settle:SHARE p301 w6 394041 -> 394583 cell 236 sub 12
+  cand SHARE a(39,3) b(40,3) i -1 j -1 giver 306 recv 313 gb -1 rb -1 amount 573 dcomp 0 dgrav -71828614404
+  sp Settle:SHARE p306 w6 389943 -> 389370 cell 237 sub 12
+  sp Settle:SHARE p313 w6 384588 -> 385161 cell 238 sub 12
+  cand SHARE a(41,3) b(42,3) i -1 j -1 giver 310 recv 330 gb -1 rb -1 amount 598 dcomp 0 dgrav -78270128196
+  sp Settle:SHARE p310 w6 380280 -> 379682 cell 239 sub 12
+  sp Settle:SHARE p330 w6 374689 -> 375287 cell 240 sub 12
+  cand SHARE a(43,3) b(44,3) i -1 j -1 giver 338 recv 345 gb -1 rb -1 amount 615 dcomp 0 dgrav -82736102520
+  sp Settle:SHARE p338 w6 370221 -> 369606 cell 241 sub 12
+  sp Settle:SHARE p345 w6 364474 -> 365089 cell 242 sub 12
+  cand SHARE a(45,3) b(46,3) i -1 j -1 giver 357 recv 336 gb -1 rb -1 amount 620 dcomp 0 dgrav -84091366320
+  sp Settle:SHARE p357 w6 359924 -> 359304 cell 243 sub 12
+  sp Settle:SHARE p336 w6 354130 -> 354750 cell 244 sub 12
+  cand SHARE a(47,3) b(48,3) i -1 j -1 giver 370 recv 377 gb -1 rb -1 amount 611 dcomp 0 dgrav -81589344876
+  sp Settle:SHARE p370 w6 349595 -> 348984 cell 245 sub 12
+  sp Settle:SHARE p377 w6 343890 -> 344501 cell 246 sub 12
+  cand SHARE a(49,3) b(50,3) i -1 j -1 giver 388 recv 376 gb -1 rb -1 amount 584 dcomp 0 dgrav -74539404144
+  sp Settle:SHARE p388 w6 339487 -> 338903 cell 247 sub 12
+  sp Settle:SHARE p376 w6 167014 -> 167598 cell 248 sub 12
+  cand SHARE a(51,3) b(52,3) i -1 j -1 giver 390 recv 411 gb -1 rb -1 amount 538 dcomp 0 dgrav -63238443888
+  sp Settle:SHARE p390 w6 329898 -> 329360 cell 249 sub 12
+  sp Settle:SHARE p411 w6 324876 -> 325414 cell 250 sub 12
+  cand SHARE a(53,3) b(54,3) i -1 j -1 giver 406 recv 432 gb -1 rb -1 amount 472 dcomp 0 dgrav -48712532496
+  sp Settle:SHARE p406 w6 321149 -> 320677 cell 251 sub 12
+  sp Settle:SHARE p432 w6 158352 -> 158824 cell 252 sub 12
+  cand SHARE a(55,3) b(56,3) i -1 j -1 giver 426 recv 440 gb -1 rb -1 amount 388 dcomp 0 dgrav -32903288520
+  sp Settle:SHARE p426 w6 156994 -> 156606 cell 253 sub 12
+  sp Settle:SHARE p440 w6 309943 -> 310331 cell 254 sub 12
+  cand SHARE a(57,3) b(58,3) i -1 j -1 giver 417 recv 429 gb -1 rb -1 amount 289 dcomp 0 dgrav -18257788860
+  sp Settle:SHARE p417 w6 153877 -> 153588 cell 255 sub 12
+  sp Settle:SHARE p429 w6 304749 -> 305038 cell 256 sub 12
+SUBSTEP 9605 (tick 800 sub 4) hash 6836095834528369162 -> -2492032055627377664 jac 0 max 0 cells [] | Settle:SHARE/6=118
+  cand SHARE a(2,3) b(3,3) i -1 j -1 giver 522 recv 535 gb -1 rb -1 amount 239 dcomp 0 dgrav -12486435978
+  sp Settle:SHARE p522 w6 61411 -> 61172 cell 200 sub 12
+  sp Settle:SHARE p535 w6 60920 -> 61159 cell 201 sub 12
+  cand SHARE a(4,3) b(5,3) i -1 j -1 giver 537 recv 549 gb -1 rb -1 amount 239 dcomp 0 dgrav -12505231416
+  sp Settle:SHARE p537 w6 60913 -> 60674 cell 202 sub 12
+  sp Settle:SHARE p549 w6 60419 -> 60658 cell 203 sub 12
+  cand SHARE a(6,3) b(7,3) i -1 j -1 giver 558 recv 564 gb -1 rb -1 amount 239 dcomp 0 dgrav -12542822292
+  sp Settle:SHARE p558 w6 60433 -> 60194 cell 204 sub 12
+  sp Settle:SHARE p564 w6 59884 -> 60123 cell 205 sub 12
+  cand SHARE a(8,3) b(9,3) i -1 j -1 giver 572 recv 582 gb -1 rb -1 amount 239 dcomp 0 dgrav -12542822292
+  sp Settle:SHARE p572 w6 59856 -> 59617 cell 206 sub 12
+  sp Settle:SHARE p582 w6 59389 -> 59628 cell 207 sub 12
+  cand SHARE a(10,3) b(11,3) i -1 j -1 giver 591 recv 592 gb -1 rb -1 amount 239 dcomp 0 dgrav -12536557146
+  sp Settle:SHARE p591 w6 59394 -> 59155 cell 208 sub 12
+  sp Settle:SHARE p592 w6 58947 -> 59186 cell 209 sub 12
+  cand SHARE a(12,3) b(13,3) i -1 j -1 giver 601 recv 612 gb -1 rb -1 amount 238 dcomp 0 dgrav -12434191476
+  sp Settle:SHARE p601 w6 58917 -> 58679 cell 210 sub 12
+  sp Settle:SHARE p612 w6 58394 -> 58632 cell 211 sub 12
+  cand SHARE a(14,3) b(15,3) i -1 j -1 giver 619 recv 631 gb -1 rb -1 amount 238 dcomp 0 dgrav -12434191476
+  sp Settle:SHARE p619 w6 58395 -> 58157 cell 212 sub 12
+  sp Settle:SHARE p631 w6 57856 -> 58094 cell 213 sub 12
+  cand SHARE a(16,3) b(17,3) i -1 j -1 giver 636 recv 643 gb -1 rb -1 amount 238 dcomp 0 dgrav -12434191476
+  sp Settle:SHARE p636 w6 57876 -> 57638 cell 214 sub 12
+  sp Settle:SHARE p643 w6 57364 -> 57602 cell 215 sub 12
+  cand SHARE a(18,3) b(19,3) i -1 j -1 giver 649 recv 657 gb -1 rb -1 amount 241 dcomp 0 dgrav -12710958888
+  sp Settle:SHARE p649 w6 57444 -> 57203 cell 216 sub 12
+  sp Settle:SHARE p657 w6 56795 -> 57036 cell 217 sub 12
+  cand SHARE a(20,3) b(21,3) i -1 j -1 giver 664 recv 673 gb -1 rb -1 amount 266 dcomp 0 dgrav -15465945432
+  sp Settle:SHARE p664 w6 64896 -> 64630 cell 218 sub 12
+  sp Settle:SHARE p673 w6 75064 -> 75330 cell 219 sub 12
+  cand SHARE a(22,3) b(23,3) i -1 j -1 giver 683 recv 693 gb -1 rb -1 amount 294 dcomp 0 dgrav -18928185696
+  sp Settle:SHARE p683 w6 89944 -> 89650 cell 220 sub 12
+  sp Settle:SHARE p693 w6 89151 -> 89445 cell 221 sub 12
+  cand SHARE a(24,3) b(25,3) i -1 j -1 giver 703 recv 691 gb -1 rb -1 amount 323 dcomp 0 dgrav -22844295156
+  sp Settle:SHARE p703 w6 111174 -> 110851 cell 222 sub 12
+  sp Settle:SHARE p691 w6 146998 -> 147321 cell 223 sub 12
+  cand SHARE a(26,3) b(27,3) i -1 j -1 giver 701 recv 698 gb -1 rb -1 amount 354 dcomp 0 dgrav -27393839712
+  sp Settle:SHARE p701 w6 109801 -> 109447 cell 224 sub 12
+  sp Settle:SHARE p698 w6 145050 -> 145404 cell 225 sub 12
+  cand SHARE a(28,3) b(29,3) i -1 j -1 giver 696 recv 688 gb -1 rb -1 amount 385 dcomp 0 dgrav -32477311020
+  sp Settle:SHARE p696 w6 144389 -> 144004 cell 226 sub 12
+  sp Settle:SHARE p688 w6 214575 -> 214960 cell 227 sub 12
+  cand SHARE a(30,3) b(31,3) i -1 j -1 giver 238 recv 229 gb -1 rb -1 amount 419 dcomp 0 dgrav -38409880002
+  sp Settle:SHARE p238 w6 213305 -> 212886 cell 228 sub 12
+  sp Settle:SHARE p229 w6 422682 -> 423101 cell 229 sub 12
+  cand SHARE a(32,3) b(33,3) i -1 j -1 giver 249 recv 227 gb -1 rb -1 amount 454 dcomp 0 dgrav -45081578928
+  sp Settle:SHARE p249 w6 209739 -> 209285 cell 230 sub 12
+  sp Settle:SHARE p227 w6 415234 -> 415688 cell 231 sub 12
+  cand SHARE a(34,3) b(35,3) i -1 j -1 giver 259 recv 277 gb -1 rb -1 amount 489 dcomp 0 dgrav -52351350264
+  sp Settle:SHARE p259 w6 411772 -> 411283 cell 232 sub 12
+  sp Settle:SHARE p277 w6 407199 -> 407688 cell 233 sub 12
+  cand SHARE a(36,3) b(37,3) i -1 j -1 giver 280 recv 279 gb -1 rb -1 amount 525 dcomp 0 dgrav -60320380050
+  sp Settle:SHARE p280 w6 403472 -> 402947 cell 234 sub 12
+  sp Settle:SHARE p279 w6 398564 -> 399089 cell 235 sub 12
+  cand SHARE a(38,3) b(39,3) i -1 j -1 giver 301 recv 306 gb -1 rb -1 amount 558 dcomp 0 dgrav -68090602860
+  sp Settle:SHARE p301 w6 394583 -> 394025 cell 236 sub 12
+  sp Settle:SHARE p306 w6 389370 -> 389928 cell 237 sub 12
+  cand SHARE a(40,3) b(41,3) i -1 j -1 giver 313 recv 310 gb -1 rb -1 amount 586 dcomp 0 dgrav -75163349772
+  sp Settle:SHARE p313 w6 385161 -> 384575 cell 238 sub 12
+  sp Settle:SHARE p310 w6 379682 -> 380268 cell 239 sub 12
+  cand SHARE a(42,3) b(43,3) i -1 j -1 giver 330 recv 338 gb -1 rb -1 amount 608 dcomp 0 dgrav -80854042176
+  sp Settle:SHARE p330 w6 375287 -> 374679 cell 240 sub 12
+  sp Settle:SHARE p338 w6 369606 -> 370214 cell 241 sub 12
+  cand SHARE a(44,3) b(45,3) i -1 j -1 giver 345 recv 357 gb -1 rb -1 amount 619 dcomp 0 dgrav -83825923356
+  sp Settle:SHARE p345 w6 365089 -> 364470 cell 242 sub 12
+  sp Settle:SHARE p357 w6 359304 -> 359923 cell 243 sub 12
+  cand SHARE a(46,3) b(47,3) i -1 j -1 giver 336 recv 370 gb -1 rb -1 amount 617 dcomp 0 dgrav -83280121662
+  sp Settle:SHARE p336 w6 354750 -> 354133 cell 244 sub 12
+  sp Settle:SHARE p370 w6 348984 -> 349601 cell 245 sub 12
+  cand SHARE a(48,3) b(49,3) i -1 j -1 giver 377 recv 388 gb -1 rb -1 amount 599 dcomp 0 dgrav -78495227814
+  sp Settle:SHARE p377 w6 344501 -> 343902 cell 246 sub 12
+  sp Settle:SHARE p388 w6 338903 -> 339502 cell 247 sub 12
+  cand SHARE a(50,3) b(51,3) i -1 j -1 giver 376 recv 390 gb -1 rb -1 amount 563 dcomp 0 dgrav -69291072990
+  sp Settle:SHARE p376 w6 167598 -> 167035 cell 248 sub 12
+  sp Settle:SHARE p390 w6 329360 -> 329923 cell 249 sub 12
+  cand SHARE a(52,3) b(53,3) i -1 j -1 giver 411 recv 406 gb -1 rb -1 amount 507 dcomp 0 dgrav -56218806540
+  sp Settle:SHARE p411 w6 325414 -> 324907 cell 250 sub 12
+  sp Settle:SHARE p406 w6 320677 -> 321184 cell 251 sub 12
+  cand SHARE a(54,3) b(55,3) i -1 j -1 giver 432 recv 434 gb -1 rb -1 amount 432 dcomp 0 dgrav -40790661696
+  sp Settle:SHARE p432 w6 158824 -> 158392 cell 252 sub 12
+  sp Settle:SHARE p434 w6 156572 -> 157004 cell 253 sub 12
+  cand SHARE a(56,3) b(57,3) i -1 j -1 giver 440 recv 433 gb -1 rb -1 amount 339 dcomp 0 dgrav -25175584818
+  sp Settle:SHARE p440 w6 310331 -> 309992 cell 254 sub 12
+  sp Settle:SHARE p433 w6 153571 -> 153910 cell 255 sub 12
+  cand SHARE a(58,3) b(59,3) i -1 j -1 giver 429 recv 459 gb -1 rb -1 amount 222 dcomp 0 dgrav -10783548324
+  sp Settle:SHARE p429 w6 305038 -> 304816 cell 256 sub 12
+  sp Settle:SHARE p459 w6 302963 -> 303185 cell 257 sub 12
+  cand SHARE a(1,3) b(2,3) i -1 j -1 giver 518 recv 522 gb -1 rb -1 amount 239 dcomp 0 dgrav -12486435978
+  sp Settle:SHARE p518 w6 61597 -> 61358 cell 199 sub 12
+  sp Settle:SHARE p522 w6 61172 -> 61411 cell 200 sub 12
+  cand SHARE a(3,3) b(4,3) i -1 j -1 giver 535 recv 537 gb -1 rb -1 amount 239 dcomp 0 dgrav -12486435978
+  sp Settle:SHARE p535 w6 61159 -> 60920 cell 201 sub 12
+  sp Settle:SHARE p537 w6 60674 -> 60913 cell 202 sub 12
+  cand SHARE a(5,3) b(6,3) i -1 j -1 giver 549 recv 558 gb -1 rb -1 amount 239 dcomp 0 dgrav -12542822292
+  sp Settle:SHARE p549 w6 60658 -> 60419 cell 203 sub 12
+  sp Settle:SHARE p558 w6 60194 -> 60433 cell 204 sub 12
+  cand SHARE a(7,3) b(8,3) i -1 j -1 giver 564 recv 572 gb -1 rb -1 amount 239 dcomp 0 dgrav -12542822292
+  sp Settle:SHARE p564 w6 60123 -> 59884 cell 205 sub 12
+  sp Settle:SHARE p572 w6 59617 -> 59856 cell 206 sub 12
+  cand SHARE a(9,3) b(10,3) i -1 j -1 giver 582 recv 591 gb -1 rb -1 amount 239 dcomp 0 dgrav -12542822292
+  sp Settle:SHARE p582 w6 59628 -> 59389 cell 207 sub 12
+  sp Settle:SHARE p591 w6 59155 -> 59394 cell 208 sub 12
+  cand SHARE a(11,3) b(12,3) i -1 j -1 giver 592 recv 601 gb -1 rb -1 amount 239 dcomp 0 dgrav -12486435978
+  sp Settle:SHARE p592 w6 59186 -> 58947 cell 209 sub 12
+  sp Settle:SHARE p601 w6 58679 -> 58918 cell 210 sub 12
+  cand SHARE a(13,3) b(14,3) i -1 j -1 giver 612 recv 619 gb -1 rb -1 amount 238 dcomp 0 dgrav -12434191476
+  sp Settle:SHARE p612 w6 58632 -> 58394 cell 211 sub 12
+  sp Settle:SHARE p619 w6 58157 -> 58395 cell 212 sub 12
+  cand SHARE a(15,3) b(16,3) i -1 j -1 giver 631 recv 636 gb -1 rb -1 amount 238 dcomp 0 dgrav -12434191476
+  sp Settle:SHARE p631 w6 58094 -> 57856 cell 213 sub 12
+  sp Settle:SHARE p636 w6 57638 -> 57876 cell 214 sub 12
+  cand SHARE a(17,3) b(18,3) i -1 j -1 giver 643 recv 649 gb -1 rb -1 amount 238 dcomp 0 dgrav -12409235748
+  sp Settle:SHARE p643 w6 57602 -> 57364 cell 215 sub 12
+  sp Settle:SHARE p649 w6 57203 -> 57441 cell 216 sub 12
+  cand SHARE a(19,3) b(20,3) i -1 j -1 giver 659 recv 664 gb -1 rb -1 amount 252 dcomp 0 dgrav -13912084368
+  sp Settle:SHARE p659 w6 57046 -> 56794 cell 217 sub 12
+  sp Settle:SHARE p664 w6 64630 -> 64882 cell 218 sub 12
+  cand SHARE a(21,3) b(22,3) i -1 j -1 giver 674 recv 683 gb -1 rb -1 amount 280 dcomp 0 dgrav -17160732960
+  sp Settle:SHARE p674 w6 75341 -> 75061 cell 219 sub 12
+  sp Settle:SHARE p683 w6 89650 -> 89930 cell 220 sub 12
+  cand SHARE a(23,3) b(24,3) i -1 j -1 giver 676 recv 703 gb -1 rb -1 amount 308 dcomp 0 dgrav -20806471224
+  sp Settle:SHARE p676 w6 89452 -> 89144 cell 221 sub 12
+  sp Settle:SHARE p703 w6 110851 -> 111159 cell 222 sub 12
+  cand SHARE a(25,3) b(26,3) i -1 j -1 giver 672 recv 701 gb -1 rb -1 amount 338 dcomp 0 dgrav -25003856904
+  sp Settle:SHARE p672 w6 147333 -> 146995 cell 223 sub 12
+  sp Settle:SHARE p701 w6 109447 -> 109785 cell 224 sub 12
+  cand SHARE a(27,3) b(28,3) i -1 j -1 giver 699 recv 696 gb -1 rb -1 amount 370 dcomp 0 dgrav -29912271120
+  sp Settle:SHARE p699 w6 145413 -> 145043 cell 225 sub 12
+  sp Settle:SHARE p696 w6 144004 -> 144374 cell 226 sub 12
+  cand SHARE a(29,3) b(30,3) i -1 j -1 giver 219 recv 238 gb -1 rb -1 amount 402 dcomp 0 dgrav -35355083940
+  sp Settle:SHARE p219 w6 214976 -> 214574 cell 227 sub 12
+  sp Settle:SHARE p238 w6 212886 -> 213288 cell 228 sub 12
+  cand SHARE a(31,3) b(32,3) i -1 j -1 giver 229 recv 249 gb -1 rb -1 amount 436 dcomp 0 dgrav -41636954472
+  sp Settle:SHARE p229 w6 423101 -> 422665 cell 229 sub 12
+  sp Settle:SHARE p249 w6 209285 -> 209721 cell 230 sub 12
+  cand SHARE a(33,3) b(34,3) i -1 j -1 giver 227 recv 259 gb -1 rb -1 amount 471 dcomp 0 dgrav -48572287596
+  sp Settle:SHARE p227 w6 415688 -> 415217 cell 231 sub 12
+  sp Settle:SHARE p259 w6 411283 -> 411754 cell 232 sub 12
+  cand SHARE a(35,3) b(36,3) i -1 j -1 giver 277 recv 280 gb -1 rb -1 amount 507 dcomp 0 dgrav -56271968532
+  sp Settle:SHARE p277 w6 407688 -> 407181 cell 233 sub 12
+  sp Settle:SHARE p280 w6 402947 -> 403454 cell 234 sub 12
+  cand SHARE a(37,3) b(38,3) i -1 j -1 giver 279 recv 301 gb -1 rb -1 amount 542 dcomp 0 dgrav -64248521736
+  sp Settle:SHARE p279 w6 399089 -> 398547 cell 235 sub 12
+  sp Settle:SHARE p301 w6 394025 -> 394567 cell 236 sub 12
+  cand SHARE a(39,3) b(40,3) i -1 j -1 giver 306 recv 313 gb -1 rb -1 amount 573 dcomp 0 dgrav -71798573160
+  sp Settle:SHARE p306 w6 389928 -> 389355 cell 237 sub 12
+  sp Settle:SHARE p313 w6 384575 -> 385148 cell 238 sub 12
+  cand SHARE a(41,3) b(42,3) i -1 j -1 giver 310 recv 330 gb -1 rb -1 amount 598 dcomp 0 dgrav -78238776252
+  sp Settle:SHARE p310 w6 380268 -> 379670 cell 239 sub 12
+  sp Settle:SHARE p330 w6 374679 -> 375277 cell 240 sub 12
+  cand SHARE a(43,3) b(44,3) i -1 j -1 giver 338 recv 345 gb -1 rb -1 amount 615 dcomp 0 dgrav -82687737690
+  sp Settle:SHARE p338 w6 370214 -> 369599 cell 241 sub 12
+  sp Settle:SHARE p345 w6 364470 -> 365085 cell 242 sub 12
+  cand SHARE a(45,3) b(46,3) i -1 j -1 giver 357 recv 336 gb -1 rb -1 amount 620 dcomp 0 dgrav -84026355600
+  sp Settle:SHARE p357 w6 359923 -> 359303 cell 243 sub 12
+  sp Settle:SHARE p336 w6 354133 -> 354753 cell 244 sub 12
+  cand SHARE a(47,3) b(48,3) i -1 j -1 giver 370 recv 377 gb -1 rb -1 amount 610 dcomp 0 dgrav -81375858060
+  sp Settle:SHARE p370 w6 349601 -> 348991 cell 245 sub 12
+  sp Settle:SHARE p377 w6 343902 -> 344512 cell 246 sub 12
+  cand SHARE a(49,3) b(50,3) i -1 j -1 giver 388 recv 387 gb -1 rb -1 amount 583 dcomp 0 dgrav -74335354368
+  sp Settle:SHARE p388 w6 339502 -> 338919 cell 247 sub 12
+  sp Settle:SHARE p387 w6 167020 -> 167603 cell 248 sub 12
+  cand SHARE a(51,3) b(52,3) i -1 j -1 giver 390 recv 411 gb -1 rb -1 amount 537 dcomp 0 dgrav -63050515722
+  sp Settle:SHARE p390 w6 329923 -> 329386 cell 249 sub 12
+  sp Settle:SHARE p411 w6 324907 -> 325444 cell 250 sub 12
+  cand SHARE a(53,3) b(54,3) i -1 j -1 giver 406 recv 437 gb -1 rb -1 amount 471 dcomp 0 dgrav -48559940802
+  sp Settle:SHARE p406 w6 321184 -> 320713 cell 251 sub 12
+  sp Settle:SHARE p437 w6 158388 -> 158859 cell 252 sub 12
+  cand SHARE a(55,3) b(56,3) i -1 j -1 giver 434 recv 440 gb -1 rb -1 amount 387 dcomp 0 dgrav -32777906958
+  sp Settle:SHARE p434 w6 157004 -> 156617 cell 253 sub 12
+  sp Settle:SHARE p440 w6 309992 -> 310379 cell 254 sub 12
+  cand SHARE a(57,3) b(58,3) i -1 j -1 giver 433 recv 429 gb -1 rb -1 amount 287 dcomp 0 dgrav -18018586110
+  sp Settle:SHARE p433 w6 153910 -> 153623 cell 255 sub 12
+  sp Settle:SHARE p429 w6 304816 -> 305103 cell 256 sub 12
+  cand SHARE a(59,3) b(60,3) i -1 j -1 giver 459 recv 461 gb -1 rb -1 amount 236 dcomp 0 dgrav -12181226376
+  sp Settle:SHARE p459 w6 303185 -> 302949 cell 257 sub 12
+  sp Settle:SHARE p461 w6 300980 -> 301216 cell 258 sub 12
+SUBSTEP 9606 (tick 800 sub 5) hash -2492032055627377664 -> 4879287860092155206 jac 2 max 2 cells [322, 323] | Settle:SHARE/6=120
+  cand SHARE a(2,3) b(3,3) i -1 j -1 giver 522 recv 535 gb -1 rb -1 amount 239 dcomp 0 dgrav -12486435978
+  sp Settle:SHARE p522 w6 61411 -> 61172 cell 200 sub 12
+  sp Settle:SHARE p535 w6 60920 -> 61159 cell 201 sub 12
+  cand SHARE a(4,3) b(5,3) i -1 j -1 giver 537 recv 549 gb -1 rb -1 amount 239 dcomp 0 dgrav -12505231416
+  sp Settle:SHARE p537 w6 60913 -> 60674 cell 202 sub 12
+  sp Settle:SHARE p549 w6 60419 -> 60658 cell 203 sub 12
+  cand SHARE a(6,3) b(7,3) i -1 j -1 giver 558 recv 564 gb -1 rb -1 amount 239 dcomp 0 dgrav -12542822292
+  sp Settle:SHARE p558 w6 60433 -> 60194 cell 204 sub 12
+  sp Settle:SHARE p564 w6 59884 -> 60123 cell 205 sub 12
+  cand SHARE a(8,3) b(9,3) i -1 j -1 giver 572 recv 582 gb -1 rb -1 amount 239 dcomp 0 dgrav -12542822292
+  sp Settle:SHARE p572 w6 59856 -> 59617 cell 206 sub 12
+  sp Settle:SHARE p582 w6 59389 -> 59628 cell 207 sub 12
+  cand SHARE a(10,3) b(11,3) i -1 j -1 giver 591 recv 592 gb -1 rb -1 amount 239 dcomp 0 dgrav -12536557146
+  sp Settle:SHARE p591 w6 59394 -> 59155 cell 208 sub 12
+  sp Settle:SHARE p592 w6 58947 -> 59186 cell 209 sub 12
+  cand SHARE a(12,3) b(13,3) i -1 j -1 giver 601 recv 612 gb -1 rb -1 amount 239 dcomp 0 dgrav -12486435978
+  sp Settle:SHARE p601 w6 58918 -> 58679 cell 210 sub 12
+  sp Settle:SHARE p612 w6 58394 -> 58633 cell 211 sub 12
+  cand SHARE a(14,3) b(15,3) i -1 j -1 giver 619 recv 631 gb -1 rb -1 amount 238 dcomp 0 dgrav -12434191476
+  sp Settle:SHARE p619 w6 58395 -> 58157 cell 212 sub 12
+  sp Settle:SHARE p631 w6 57856 -> 58094 cell 213 sub 12
+  cand SHARE a(16,3) b(17,3) i -1 j -1 giver 636 recv 643 gb -1 rb -1 amount 238 dcomp 0 dgrav -12434191476
+  sp Settle:SHARE p636 w6 57876 -> 57638 cell 214 sub 12
+  sp Settle:SHARE p643 w6 57364 -> 57602 cell 215 sub 12
+  cand SHARE a(18,3) b(19,3) i -1 j -1 giver 649 recv 659 gb -1 rb -1 amount 242 dcomp 0 dgrav -12808107972
+  sp Settle:SHARE p649 w6 57441 -> 57199 cell 216 sub 12
+  sp Settle:SHARE p659 w6 56794 -> 57036 cell 217 sub 12
+  cand SHARE a(20,3) b(21,3) i -1 j -1 giver 666 recv 674 gb -1 rb -1 amount 266 dcomp 0 dgrav -15465945432
+  sp Settle:SHARE p666 w6 64896 -> 64630 cell 218 sub 12
+  sp Settle:SHARE p674 w6 75061 -> 75327 cell 219 sub 12
+  cand SHARE a(22,3) b(23,3) i -1 j -1 giver 685 recv 676 gb -1 rb -1 amount 294 dcomp 0 dgrav -18928185696
+  sp Settle:SHARE p685 w6 89943 -> 89649 cell 220 sub 12
+  sp Settle:SHARE p676 w6 89144 -> 89438 cell 221 sub 12
+  cand SHARE a(24,3) b(25,3) i -1 j -1 giver 700 recv 672 gb -1 rb -1 amount 323 dcomp 0 dgrav -22844295156
+  sp Settle:SHARE p700 w6 111173 -> 110850 cell 222 sub 12
+  sp Settle:SHARE p672 w6 146995 -> 147318 cell 223 sub 12
+  cand SHARE a(26,3) b(27,3) i -1 j -1 giver 682 recv 699 gb -1 rb -1 amount 354 dcomp 0 dgrav -27393839712
+  sp Settle:SHARE p682 w6 109798 -> 109444 cell 224 sub 12
+  sp Settle:SHARE p699 w6 145043 -> 145397 cell 225 sub 12
+  cand SHARE a(28,3) b(29,3) i -1 j -1 giver 689 recv 219 gb -1 rb -1 amount 386 dcomp 0 dgrav -32571786276
+  sp Settle:SHARE p689 w6 144385 -> 143999 cell 226 sub 12
+  sp Settle:SHARE p219 w6 214574 -> 214960 cell 227 sub 12
+  cand SHARE a(30,3) b(31,3) i -1 j -1 giver 234 recv 229 gb -1 rb -1 amount 419 dcomp 0 dgrav -38409880002
+  sp Settle:SHARE p234 w6 213293 -> 212874 cell 228 sub 12
+  sp Settle:SHARE p229 w6 422665 -> 423084 cell 229 sub 12
+  cand SHARE a(32,3) b(33,3) i -1 j -1 giver 242 recv 227 gb -1 rb -1 amount 454 dcomp 0 dgrav -45069677772
+  sp Settle:SHARE p242 w6 209737 -> 209283 cell 230 sub 12
+  sp Settle:SHARE p227 w6 415217 -> 415671 cell 231 sub 12
+  cand SHARE a(34,3) b(35,3) i -1 j -1 giver 259 recv 277 gb -1 rb -1 amount 489 dcomp 0 dgrav -52351350264
+  sp Settle:SHARE p259 w6 411754 -> 411265 cell 232 sub 12
+  sp Settle:SHARE p277 w6 407181 -> 407670 cell 233 sub 12
+  cand SHARE a(36,3) b(37,3) i -1 j -1 giver 280 recv 279 gb -1 rb -1 amount 525 dcomp 0 dgrav -60306617700
+  sp Settle:SHARE p280 w6 403454 -> 402929 cell 234 sub 12
+  sp Settle:SHARE p279 w6 398547 -> 399072 cell 235 sub 12
+  cand SHARE a(38,3) b(39,3) i -1 j -1 giver 301 recv 306 gb -1 rb -1 amount 558 dcomp 0 dgrav -68075975448
+  sp Settle:SHARE p301 w6 394567 -> 394009 cell 236 sub 12
+  sp Settle:SHARE p306 w6 389355 -> 389913 cell 237 sub 12
+  cand SHARE a(40,3) b(41,3) i -1 j -1 giver 313 recv 310 gb -1 rb -1 amount 586 dcomp 0 dgrav -75147988368
+  sp Settle:SHARE p313 w6 385148 -> 384562 cell 238 sub 12
+  sp Settle:SHARE p310 w6 379670 -> 380256 cell 239 sub 12
+  cand SHARE a(42,3) b(43,3) i -1 j -1 giver 330 recv 338 gb -1 rb -1 amount 608 dcomp 0 dgrav -80806227840
+  sp Settle:SHARE p330 w6 375277 -> 374669 cell 240 sub 12
+  sp Settle:SHARE p338 w6 369599 -> 370207 cell 241 sub 12
+  cand SHARE a(44,3) b(45,3) i -1 j -1 giver 345 recv 357 gb -1 rb -1 amount 619 dcomp 0 dgrav -83777243958
+  sp Settle:SHARE p345 w6 365085 -> 364466 cell 242 sub 12
+  sp Settle:SHARE p357 w6 359303 -> 359922 cell 243 sub 12
+  cand SHARE a(46,3) b(47,3) i -1 j -1 giver 336 recv 370 gb -1 rb -1 amount 617 dcomp 0 dgrav -83215425510
+  sp Settle:SHARE p336 w6 354753 -> 354136 cell 244 sub 12
+  sp Settle:SHARE p370 w6 348991 -> 349608 cell 245 sub 12
+  cand SHARE a(48,3) b(49,3) i -1 j -1 giver 377 recv 388 gb -1 rb -1 amount 599 dcomp 0 dgrav -78416716884
+  sp Settle:SHARE p377 w6 344512 -> 343913 cell 246 sub 12
+  sp Settle:SHARE p388 w6 338919 -> 339518 cell 247 sub 12
+  cand SHARE a(50,3) b(51,3) i -1 j -1 giver 387 recv 390 gb -1 rb -1 amount 562 dcomp 0 dgrav -69094336920
+  sp Settle:SHARE p387 w6 167603 -> 167041 cell 248 sub 12
+  sp Settle:SHARE p390 w6 329386 -> 329948 cell 249 sub 12
+  cand SHARE a(52,3) b(53,3) i -1 j -1 giver 411 recv 406 gb -1 rb -1 amount 506 dcomp 0 dgrav -56041599900
+  sp Settle:SHARE p411 w6 325444 -> 324938 cell 250 sub 12
+  sp Settle:SHARE p406 w6 320713 -> 321219 cell 251 sub 12
+  cand SHARE a(54,3) b(55,3) i -1 j -1 giver 437 recv 426 gb -1 rb -1 amount 431 dcomp 0 dgrav -40639747698
+  sp Settle:SHARE p437 w6 158859 -> 158428 cell 252 sub 12
+  sp Settle:SHARE p426 w6 156606 -> 157037 cell 253 sub 12
+  cand SHARE a(56,3) b(57,3) i -1 j -1 giver 440 recv 417 gb -1 rb -1 amount 339 dcomp 0 dgrav -25140038634
+  sp Settle:SHARE p440 w6 310379 -> 310040 cell 254 sub 12
+  sp Settle:SHARE p417 w6 153588 -> 153927 cell 255 sub 12
+  cand SHARE a(58,3) b(59,3) i -1 j -1 giver 429 recv 459 gb -1 rb -1 amount 230 dcomp 0 dgrav -11600219280
+  sp Settle:SHARE p429 w6 305103 -> 304873 cell 256 sub 12
+  sp Settle:SHARE p459 w6 302949 -> 303179 cell 257 sub 12
+  cand SHARE a(60,3) b(61,3) i -1 j -1 giver 461 recv 472 gb -1 rb -1 amount 238 dcomp 0 dgrav -12390518952
+  sp Settle:SHARE p461 w6 301216 -> 300978 cell 258 sub 12
+  sp Settle:SHARE p472 w6 298992 -> 299230 cell 259 sub 12
+  cand SHARE a(3,3) b(4,3) i -1 j -1 giver 535 recv 537 gb -1 rb -1 amount 239 dcomp 0 dgrav -12486435978
+  sp Settle:SHARE p535 w6 61159 -> 60920 cell 201 sub 12
+  sp Settle:SHARE p537 w6 60674 -> 60913 cell 202 sub 12
+  cand SHARE a(5,3) b(6,3) i -1 j -1 giver 549 recv 558 gb -1 rb -1 amount 239 dcomp 0 dgrav -12542822292
+  sp Settle:SHARE p549 w6 60658 -> 60419 cell 203 sub 12
+  sp Settle:SHARE p558 w6 60194 -> 60433 cell 204 sub 12
+  cand SHARE a(7,3) b(8,3) i -1 j -1 giver 564 recv 572 gb -1 rb -1 amount 239 dcomp 0 dgrav -12542822292
+  sp Settle:SHARE p564 w6 60123 -> 59884 cell 205 sub 12
+  sp Settle:SHARE p572 w6 59617 -> 59856 cell 206 sub 12
+  cand SHARE a(9,3) b(10,3) i -1 j -1 giver 582 recv 591 gb -1 rb -1 amount 239 dcomp 0 dgrav -12542822292
+  sp Settle:SHARE p582 w6 59628 -> 59389 cell 207 sub 12
+  sp Settle:SHARE p591 w6 59155 -> 59394 cell 208 sub 12
+  cand SHARE a(11,3) b(12,3) i -1 j -1 giver 592 recv 601 gb -1 rb -1 amount 239 dcomp 0 dgrav -12486435978
+  sp Settle:SHARE p592 w6 59186 -> 58947 cell 209 sub 12
+  sp Settle:SHARE p601 w6 58679 -> 58918 cell 210 sub 12
+  cand SHARE a(13,3) b(14,3) i -1 j -1 giver 612 recv 619 gb -1 rb -1 amount 239 dcomp 0 dgrav -12486435978
+  sp Settle:SHARE p612 w6 58633 -> 58394 cell 211 sub 12
+  sp Settle:SHARE p619 w6 58157 -> 58396 cell 212 sub 12
+  cand SHARE a(15,3) b(16,3) i -1 j -1 giver 631 recv 636 gb -1 rb -1 amount 238 dcomp 0 dgrav -12434191476
+  sp Settle:SHARE p631 w6 58094 -> 57856 cell 213 sub 12
+  sp Settle:SHARE p636 w6 57638 -> 57876 cell 214 sub 12
+  cand SHARE a(17,3) b(18,3) i -1 j -1 giver 643 recv 649 gb -1 rb -1 amount 238 dcomp 0 dgrav -12434191476
+  sp Settle:SHARE p643 w6 57602 -> 57364 cell 215 sub 12
+  sp Settle:SHARE p649 w6 57199 -> 57437 cell 216 sub 12
+  cand SHARE a(19,3) b(20,3) i -1 j -1 giver 662 recv 666 gb -1 rb -1 amount 253 dcomp 0 dgrav -13987187478
+  sp Settle:SHARE p662 w6 57046 -> 56793 cell 217 sub 12
+  sp Settle:SHARE p666 w6 64630 -> 64883 cell 218 sub 12
+  cand SHARE a(21,3) b(22,3) i -1 j -1 giver 677 recv 685 gb -1 rb -1 amount 280 dcomp 0 dgrav -17160732960
+  sp Settle:SHARE p677 w6 75341 -> 75061 cell 219 sub 12
+  sp Settle:SHARE p685 w6 89649 -> 89929 cell 220 sub 12
+  cand SHARE a(23,3) b(24,3) i -1 j -1 giver 695 recv 700 gb -1 rb -1 amount 309 dcomp 0 dgrav -20874024702
+  sp Settle:SHARE p695 w6 89452 -> 89143 cell 221 sub 12
+  sp Settle:SHARE p700 w6 110850 -> 111159 cell 222 sub 12
+  cand SHARE a(25,3) b(26,3) i -1 j -1 giver 680 recv 682 gb -1 rb -1 amount 338 dcomp 0 dgrav -25012717236
+  sp Settle:SHARE p680 w6 147327 -> 146989 cell 223 sub 12
+  sp Settle:SHARE p682 w6 109444 -> 109782 cell 224 sub 12
+  cand SHARE a(27,3) b(28,3) i -1 j -1 giver 692 recv 689 gb -1 rb -1 amount 370 dcomp 0 dgrav -29912271120
+  sp Settle:SHARE p692 w6 145406 -> 145036 cell 225 sub 12
+  sp Settle:SHARE p689 w6 143999 -> 144369 cell 226 sub 12
+  cand SHARE a(29,3) b(30,3) i -1 j -1 giver 219 recv 234 gb -1 rb -1 amount 402 dcomp 0 dgrav -35365621968
+  sp Settle:SHARE p219 w6 214960 -> 214558 cell 227 sub 12
+  sp Settle:SHARE p234 w6 212874 -> 213276 cell 228 sub 12
+  cand SHARE a(31,3) b(32,3) i -1 j -1 giver 229 recv 242 gb -1 rb -1 amount 437 dcomp 0 dgrav -41732452074
+  sp Settle:SHARE p229 w6 423084 -> 422647 cell 229 sub 12
+  sp Settle:SHARE p242 w6 209283 -> 209720 cell 230 sub 12
+  cand SHARE a(33,3) b(34,3) i -1 j -1 giver 227 recv 259 gb -1 rb -1 amount 472 dcomp 0 dgrav -48675413472
+  sp Settle:SHARE p227 w6 415671 -> 415199 cell 231 sub 12
+  sp Settle:SHARE p259 w6 411265 -> 411737 cell 232 sub 12
+  cand SHARE a(35,3) b(36,3) i -1 j -1 giver 277 recv 280 gb -1 rb -1 amount 507 dcomp 0 dgrav -56271968532
+  sp Settle:SHARE p277 w6 407670 -> 407163 cell 233 sub 12
+  sp Settle:SHARE p280 w6 402929 -> 403436 cell 234 sub 12
+  cand SHARE a(37,3) b(38,3) i -1 j -1 giver 279 recv 301 gb -1 rb -1 amount 542 dcomp 0 dgrav -64234313748
+  sp Settle:SHARE p279 w6 399072 -> 398530 cell 235 sub 12
+  sp Settle:SHARE p301 w6 394009 -> 394551 cell 236 sub 12
+  cand SHARE a(39,3) b(40,3) i -1 j -1 giver 306 recv 313 gb -1 rb -1 amount 573 dcomp 0 dgrav -71768531916
+  sp Settle:SHARE p306 w6 389913 -> 389340 cell 237 sub 12
+  sp Settle:SHARE p313 w6 384562 -> 385135 cell 238 sub 12
+  cand SHARE a(41,3) b(42,3) i -1 j -1 giver 310 recv 330 gb -1 rb -1 amount 598 dcomp 0 dgrav -78207424308
+  sp Settle:SHARE p310 w6 380256 -> 379658 cell 239 sub 12
+  sp Settle:SHARE p330 w6 374669 -> 375267 cell 240 sub 12
+  cand SHARE a(43,3) b(44,3) i -1 j -1 giver 338 recv 345 gb -1 rb -1 amount 614 dcomp 0 dgrav -82521095292
+  sp Settle:SHARE p338 w6 370207 -> 369593 cell 241 sub 12
+  sp Settle:SHARE p345 w6 364466 -> 365080 cell 242 sub 12
+  cand SHARE a(45,3) b(46,3) i -1 j -1 giver 357 recv 336 gb -1 rb -1 amount 619 dcomp 0 dgrav -83842149822
+  sp Settle:SHARE p357 w6 359922 -> 359303 cell 243 sub 12
+  sp Settle:SHARE p336 w6 354136 -> 354755 cell 244 sub 12
+  cand SHARE a(47,3) b(48,3) i -1 j -1 giver 370 recv 377 gb -1 rb -1 amount 610 dcomp 0 dgrav -81311895900
+  sp Settle:SHARE p370 w6 349608 -> 348998 cell 245 sub 12
+  sp Settle:SHARE p377 w6 343913 -> 344523 cell 246 sub 12
+  cand SHARE a(49,3) b(50,3) i -1 j -1 giver 388 recv 376 gb -1 rb -1 amount 583 dcomp 0 dgrav -74258940558
+  sp Settle:SHARE p388 w6 339518 -> 338935 cell 247 sub 12
+  sp Settle:SHARE p376 w6 167035 -> 167618 cell 248 sub 12
+  cand SHARE a(51,3) b(52,3) i -1 j -1 giver 390 recv 411 gb -1 rb -1 amount 536 dcomp 0 dgrav -62862849696
+  sp Settle:SHARE p390 w6 329948 -> 329412 cell 249 sub 12
+  sp Settle:SHARE p411 w6 324938 -> 325474 cell 250 sub 12
+  cand SHARE a(53,3) b(54,3) i -1 j -1 giver 406 recv 432 gb -1 rb -1 amount 471 dcomp 0 dgrav -48498206832
+  sp Settle:SHARE p406 w6 321219 -> 320748 cell 251 sub 12
+  sp Settle:SHARE p432 w6 158392 -> 158863 cell 252 sub 12
+  cand SHARE a(55,3) b(56,3) i -1 j -1 giver 426 recv 440 gb -1 rb -1 amount 387 dcomp 0 dgrav -32737327686
+  sp Settle:SHARE p426 w6 157037 -> 156650 cell 253 sub 12
+  sp Settle:SHARE p440 w6 310040 -> 310427 cell 254 sub 12
+  cand SHARE a(57,3) b(58,3) i -1 j -1 giver 417 recv 429 gb -1 rb -1 amount 286 dcomp 0 dgrav -17925814764
+  sp Settle:SHARE p417 w6 153927 -> 153641 cell 255 sub 12
+  sp Settle:SHARE p429 w6 304873 -> 305159 cell 256 sub 12
+  cand SHARE a(59,3) b(60,3) i -1 j -1 giver 459 recv 461 gb -1 rb -1 amount 235 dcomp 0 dgrav -12111130140
+  sp Settle:SHARE p459 w6 303179 -> 302944 cell 257 sub 12
+  sp Settle:SHARE p461 w6 300978 -> 301213 cell 258 sub 12
+  cand SHARE a(61,3) b(62,3) i -1 j -1 giver 472 recv 493 gb -1 rb -1 amount 239 dcomp 0 dgrav -12517761708
+  sp Settle:SHARE p472 w6 299230 -> 298991 cell 259 sub 12
+  sp Settle:SHARE p493 w6 296993 -> 297232 cell 260 sub 12
+SUBSTEP 9607 (tick 800 sub 6) hash 4879287860092155206 -> -7686751890328293888 jac 2 max 2 cells [266, 265] | Settle:SHARE/6=114
+  cand SHARE a(4,3) b(5,3) i -1 j -1 giver 537 recv 549 gb -1 rb -1 amount 239 dcomp 0 dgrav -12505231416
+  sp Settle:SHARE p537 w6 60913 -> 60674 cell 202 sub 12
+  sp Settle:SHARE p549 w6 60419 -> 60658 cell 203 sub 12
+  cand SHARE a(6,3) b(7,3) i -1 j -1 giver 558 recv 564 gb -1 rb -1 amount 239 dcomp 0 dgrav -12542822292
+  sp Settle:SHARE p558 w6 60433 -> 60194 cell 204 sub 12
+  sp Settle:SHARE p564 w6 59884 -> 60123 cell 205 sub 12
+  cand SHARE a(8,3) b(9,3) i -1 j -1 giver 572 recv 582 gb -1 rb -1 amount 239 dcomp 0 dgrav -12542822292
+  sp Settle:SHARE p572 w6 59856 -> 59617 cell 206 sub 12
+  sp Settle:SHARE p582 w6 59389 -> 59628 cell 207 sub 12
+  cand SHARE a(10,3) b(11,3) i -1 j -1 giver 591 recv 592 gb -1 rb -1 amount 239 dcomp 0 dgrav -12536557146
+  sp Settle:SHARE p591 w6 59394 -> 59155 cell 208 sub 12
+  sp Settle:SHARE p592 w6 58947 -> 59186 cell 209 sub 12
+  cand SHARE a(12,3) b(13,3) i -1 j -1 giver 601 recv 612 gb -1 rb -1 amount 239 dcomp 0 dgrav -12486435978
+  sp Settle:SHARE p601 w6 58918 -> 58679 cell 210 sub 12
+  sp Settle:SHARE p612 w6 58394 -> 58633 cell 211 sub 12
+  cand SHARE a(14,3) b(15,3) i -1 j -1 giver 619 recv 631 gb -1 rb -1 amount 239 dcomp 0 dgrav -12486435978
+  sp Settle:SHARE p619 w6 58396 -> 58157 cell 212 sub 12
+  sp Settle:SHARE p631 w6 57856 -> 58095 cell 213 sub 12
+  cand SHARE a(16,3) b(17,3) i -1 j -1 giver 636 recv 643 gb -1 rb -1 amount 238 dcomp 0 dgrav -12434191476
+  sp Settle:SHARE p636 w6 57876 -> 57638 cell 214 sub 12
+  sp Settle:SHARE p643 w6 57364 -> 57602 cell 215 sub 12
+  cand SHARE a(18,3) b(19,3) i -1 j -1 giver 649 recv 662 gb -1 rb -1 amount 242 dcomp 0 dgrav -12852514488
+  sp Settle:SHARE p649 w6 57437 -> 57195 cell 216 sub 12
+  sp Settle:SHARE p662 w6 56793 -> 57035 cell 217 sub 12
+  cand SHARE a(20,3) b(21,3) i -1 j -1 giver 669 recv 677 gb -1 rb -1 amount 266 dcomp 0 dgrav -15472918356
+  sp Settle:SHARE p669 w6 64893 -> 64627 cell 218 sub 12
+  sp Settle:SHARE p677 w6 75061 -> 75327 cell 219 sub 12
+  cand SHARE a(22,3) b(23,3) i -1 j -1 giver 684 recv 695 gb -1 rb -1 amount 294 dcomp 0 dgrav -18935892612
+  sp Settle:SHARE p684 w6 89939 -> 89645 cell 220 sub 12
+  sp Settle:SHARE p695 w6 89143 -> 89437 cell 221 sub 12
+  cand SHARE a(24,3) b(25,3) i -1 j -1 giver 694 recv 680 gb -1 rb -1 amount 323 dcomp 0 dgrav -22852762278
+  sp Settle:SHARE p694 w6 111166 -> 110843 cell 222 sub 12
+  sp Settle:SHARE p680 w6 146989 -> 147312 cell 223 sub 12
+  cand SHARE a(26,3) b(27,3) i -1 j -1 giver 697 recv 692 gb -1 rb -1 amount 354 dcomp 0 dgrav -27393839712
+  sp Settle:SHARE p697 w6 109789 -> 109435 cell 224 sub 12
+  sp Settle:SHARE p692 w6 145036 -> 145390 cell 225 sub 12
+  cand SHARE a(28,3) b(29,3) i -1 j -1 giver 218 recv 219 gb -1 rb -1 amount 386 dcomp 0 dgrav -32571786276
+  sp Settle:SHARE p218 w6 144380 -> 143994 cell 226 sub 12
+  sp Settle:SHARE p219 w6 214558 -> 214944 cell 227 sub 12
+  cand SHARE a(30,3) b(31,3) i -1 j -1 giver 238 recv 229 gb -1 rb -1 amount 419 dcomp 0 dgrav -38420863668
+  sp Settle:SHARE p238 w6 213288 -> 212869 cell 228 sub 12
+  sp Settle:SHARE p229 w6 422647 -> 423066 cell 229 sub 12
+  cand SHARE a(32,3) b(33,3) i -1 j -1 giver 249 recv 227 gb -1 rb -1 amount 454 dcomp 0 dgrav -45081578928
+  sp Settle:SHARE p249 w6 209721 -> 209267 cell 230 sub 12
+  sp Settle:SHARE p227 w6 415199 -> 415653 cell 231 sub 12
+  cand SHARE a(34,3) b(35,3) i -1 j -1 giver 259 recv 277 gb -1 rb -1 amount 490 dcomp 0 dgrav -52458408240
+  sp Settle:SHARE p259 w6 411737 -> 411247 cell 232 sub 12
+  sp Settle:SHARE p277 w6 407163 -> 407653 cell 233 sub 12
+  cand SHARE a(36,3) b(37,3) i -1 j -1 giver 280 recv 279 gb -1 rb -1 amount 525 dcomp 0 dgrav -60292855350
+  sp Settle:SHARE p280 w6 403436 -> 402911 cell 234 sub 12
+  sp Settle:SHARE p279 w6 398530 -> 399055 cell 235 sub 12
+  cand SHARE a(38,3) b(39,3) i -1 j -1 giver 301 recv 306 gb -1 rb -1 amount 558 dcomp 0 dgrav -68061348036
+  sp Settle:SHARE p301 w6 394551 -> 393993 cell 236 sub 12
+  sp Settle:SHARE p306 w6 389340 -> 389898 cell 237 sub 12
+  cand SHARE a(40,3) b(41,3) i -1 j -1 giver 313 recv 310 gb -1 rb -1 amount 586 dcomp 0 dgrav -75132626964
+  sp Settle:SHARE p313 w6 385135 -> 384549 cell 238 sub 12
+  sp Settle:SHARE p310 w6 379658 -> 380244 cell 239 sub 12
+  cand SHARE a(42,3) b(43,3) i -1 j -1 giver 330 recv 338 gb -1 rb -1 amount 607 dcomp 0 dgrav -80625587166
+  sp Settle:SHARE p330 w6 375267 -> 374660 cell 240 sub 12
+  sp Settle:SHARE p338 w6 369593 -> 370200 cell 241 sub 12
+  cand SHARE a(44,3) b(45,3) i -1 j -1 giver 345 recv 357 gb -1 rb -1 amount 618 dcomp 0 dgrav -83577100068
+  sp Settle:SHARE p345 w6 365080 -> 364462 cell 242 sub 12
+  sp Settle:SHARE p357 w6 359303 -> 359921 cell 243 sub 12
+  cand SHARE a(46,3) b(47,3) i -1 j -1 giver 336 recv 370 gb -1 rb -1 amount 616 dcomp 0 dgrav -83015963184
+  sp Settle:SHARE p336 w6 354755 -> 354139 cell 244 sub 12
+  sp Settle:SHARE p370 w6 348998 -> 349614 cell 245 sub 12
+  cand SHARE a(48,3) b(49,3) i -1 j -1 giver 377 recv 388 gb -1 rb -1 amount 598 dcomp 0 dgrav -78223100280
+  sp Settle:SHARE p377 w6 344523 -> 343925 cell 246 sub 12
+  sp Settle:SHARE p388 w6 338935 -> 339533 cell 247 sub 12
+  cand SHARE a(50,3) b(51,3) i -1 j -1 giver 376 recv 390 gb -1 rb -1 amount 562 dcomp 0 dgrav -69020675580
+  sp Settle:SHARE p376 w6 167618 -> 167056 cell 248 sub 12
+  sp Settle:SHARE p390 w6 329412 -> 329974 cell 249 sub 12
+  cand SHARE a(52,3) b(53,3) i -1 j -1 giver 411 recv 406 gb -1 rb -1 amount 506 dcomp 0 dgrav -55975278480
+  sp Settle:SHARE p411 w6 325474 -> 324968 cell 250 sub 12
+  sp Settle:SHARE p406 w6 320748 -> 321254 cell 251 sub 12
+  cand SHARE a(54,3) b(55,3) i -1 j -1 giver 432 recv 434 gb -1 rb -1 amount 431 dcomp 0 dgrav -40594554762
+  sp Settle:SHARE p432 w6 158863 -> 158432 cell 252 sub 12
+  sp Settle:SHARE p434 w6 156617 -> 157048 cell 253 sub 12
+  cand SHARE a(56,3) b(57,3) i -1 j -1 giver 440 recv 433 gb -1 rb -1 amount 338 dcomp 0 dgrav -25030437900
+  sp Settle:SHARE p440 w6 310427 -> 310089 cell 254 sub 12
+  sp Settle:SHARE p433 w6 153623 -> 153961 cell 255 sub 12
+  cand SHARE a(58,3) b(59,3) i -1 j -1 giver 429 recv 459 gb -1 rb -1 amount 237 dcomp 0 dgrav -12288756204
+  sp Settle:SHARE p429 w6 305159 -> 304922 cell 256 sub 12
+  sp Settle:SHARE p459 w6 302944 -> 303181 cell 257 sub 12
+  cand SHARE a(60,3) b(61,3) i -1 j -1 giver 461 recv 472 gb -1 rb -1 amount 238 dcomp 0 dgrav -12378041088
+  sp Settle:SHARE p461 w6 301213 -> 300975 cell 258 sub 12
+  sp Settle:SHARE p472 w6 298991 -> 299229 cell 259 sub 12
+  cand SHARE a(5,3) b(6,3) i -1 j -1 giver 549 recv 558 gb -1 rb -1 amount 239 dcomp 0 dgrav -12542822292
+  sp Settle:SHARE p549 w6 60658 -> 60419 cell 203 sub 12
+  sp Settle:SHARE p558 w6 60194 -> 60433 cell 204 sub 12
+  cand SHARE a(7,3) b(8,3) i -1 j -1 giver 564 recv 572 gb -1 rb -1 amount 239 dcomp 0 dgrav -12542822292
+  sp Settle:SHARE p564 w6 60123 -> 59884 cell 205 sub 12
+  sp Settle:SHARE p572 w6 59617 -> 59856 cell 206 sub 12
+  cand SHARE a(9,3) b(10,3) i -1 j -1 giver 582 recv 591 gb -1 rb -1 amount 239 dcomp 0 dgrav -12542822292
+  sp Settle:SHARE p582 w6 59628 -> 59389 cell 207 sub 12
+  sp Settle:SHARE p591 w6 59155 -> 59394 cell 208 sub 12
+  cand SHARE a(11,3) b(12,3) i -1 j -1 giver 592 recv 601 gb -1 rb -1 amount 239 dcomp 0 dgrav -12486435978
+  sp Settle:SHARE p592 w6 59186 -> 58947 cell 209 sub 12
+  sp Settle:SHARE p601 w6 58679 -> 58918 cell 210 sub 12
+  cand SHARE a(13,3) b(14,3) i -1 j -1 giver 612 recv 619 gb -1 rb -1 amount 239 dcomp 0 dgrav -12486435978
+  sp Settle:SHARE p612 w6 58633 -> 58394 cell 211 sub 12
+  sp Settle:SHARE p619 w6 58157 -> 58396 cell 212 sub 12
+  cand SHARE a(15,3) b(16,3) i -1 j -1 giver 631 recv 636 gb -1 rb -1 amount 239 dcomp 0 dgrav -12486435978
+  sp Settle:SHARE p631 w6 58095 -> 57856 cell 213 sub 12
+  sp Settle:SHARE p636 w6 57638 -> 57877 cell 214 sub 12
+  cand SHARE a(17,3) b(18,3) i -1 j -1 giver 643 recv 649 gb -1 rb -1 amount 239 dcomp 0 dgrav -12505231416
+  sp Settle:SHARE p643 w6 57602 -> 57363 cell 215 sub 12
+  sp Settle:SHARE p649 w6 57195 -> 57434 cell 216 sub 12
+  cand SHARE a(19,3) b(20,3) i -1 j -1 giver 663 recv 669 gb -1 rb -1 amount 253 dcomp 0 dgrav -14000451762
+  sp Settle:SHARE p663 w6 57046 -> 56793 cell 217 sub 12
+  sp Settle:SHARE p669 w6 64627 -> 64880 cell 218 sub 12
+  cand SHARE a(21,3) b(22,3) i -1 j -1 giver 675 recv 684 gb -1 rb -1 amount 280 dcomp 0 dgrav -17160732960
+  sp Settle:SHARE p675 w6 75338 -> 75058 cell 219 sub 12
+  sp Settle:SHARE p684 w6 89645 -> 89925 cell 220 sub 12
+  cand SHARE a(23,3) b(24,3) i -1 j -1 giver 687 recv 694 gb -1 rb -1 amount 308 dcomp 0 dgrav -20806471224
+  sp Settle:SHARE p687 w6 89446 -> 89138 cell 221 sub 12
+  sp Settle:SHARE p694 w6 110843 -> 111151 cell 222 sub 12
+  cand SHARE a(25,3) b(26,3) i -1 j -1 giver 691 recv 697 gb -1 rb -1 amount 338 dcomp 0 dgrav -25021577568
+  sp Settle:SHARE p691 w6 147321 -> 146983 cell 223 sub 12
+  sp Settle:SHARE p697 w6 109435 -> 109773 cell 224 sub 12
+  cand SHARE a(27,3) b(28,3) i -1 j -1 giver 698 recv 218 gb -1 rb -1 amount 370 dcomp 0 dgrav -29912271120
+  sp Settle:SHARE p698 w6 145404 -> 145034 cell 225 sub 12
+  sp Settle:SHARE p218 w6 143994 -> 144364 cell 226 sub 12
+  cand SHARE a(29,3) b(30,3) i -1 j -1 giver 688 recv 238 gb -1 rb -1 amount 402 dcomp 0 dgrav -35376159996
+  sp Settle:SHARE p688 w6 214960 -> 214558 cell 227 sub 12
+  sp Settle:SHARE p238 w6 212869 -> 213271 cell 228 sub 12
+  cand SHARE a(31,3) b(32,3) i -1 j -1 giver 229 recv 249 gb -1 rb -1 amount 436 dcomp 0 dgrav -41636954472
+  sp Settle:SHARE p229 w6 423066 -> 422630 cell 229 sub 12
+  sp Settle:SHARE p249 w6 209267 -> 209703 cell 230 sub 12
+  cand SHARE a(33,3) b(34,3) i -1 j -1 giver 227 recv 259 gb -1 rb -1 amount 472 dcomp 0 dgrav -48675413472
+  sp Settle:SHARE p227 w6 415653 -> 415181 cell 231 sub 12
+  sp Settle:SHARE p259 w6 411247 -> 411719 cell 232 sub 12
+  cand SHARE a(35,3) b(36,3) i -1 j -1 giver 277 recv 280 gb -1 rb -1 amount 508 dcomp 0 dgrav -56382958608
+  sp Settle:SHARE p277 w6 407653 -> 407145 cell 233 sub 12
+  sp Settle:SHARE p280 w6 402911 -> 403419 cell 234 sub 12
+  cand SHARE a(37,3) b(38,3) i -1 j -1 giver 279 recv 301 gb -1 rb -1 amount 542 dcomp 0 dgrav -64220105760
+  sp Settle:SHARE p279 w6 399055 -> 398513 cell 235 sub 12
+  sp Settle:SHARE p301 w6 393993 -> 394535 cell 236 sub 12
+  cand SHARE a(39,3) b(40,3) i -1 j -1 giver 306 recv 313 gb -1 rb -1 amount 572 dcomp 0 dgrav -71628287016
+  sp Settle:SHARE p306 w6 389898 -> 389326 cell 237 sub 12
+  sp Settle:SHARE p313 w6 384549 -> 385121 cell 238 sub 12
+  cand SHARE a(41,3) b(42,3) i -1 j -1 giver 310 recv 330 gb -1 rb -1 amount 598 dcomp 0 dgrav -78160396392
+  sp Settle:SHARE p310 w6 380244 -> 379646 cell 239 sub 12
+  sp Settle:SHARE p330 w6 374660 -> 375258 cell 240 sub 12
+  cand SHARE a(43,3) b(44,3) i -1 j -1 giver 338 recv 345 gb -1 rb -1 amount 614 dcomp 0 dgrav -82472809104
+  sp Settle:SHARE p338 w6 370200 -> 369586 cell 241 sub 12
+  sp Settle:SHARE p345 w6 364462 -> 365076 cell 242 sub 12
+  cand SHARE a(45,3) b(46,3) i -1 j -1 giver 357 recv 336 gb -1 rb -1 amount 619 dcomp 0 dgrav -83777243958
+  sp Settle:SHARE p357 w6 359921 -> 359302 cell 243 sub 12
+  sp Settle:SHARE p336 w6 354139 -> 354758 cell 244 sub 12
+  cand SHARE a(47,3) b(48,3) i -1 j -1 giver 370 recv 377 gb -1 rb -1 amount 609 dcomp 0 dgrav -81098776080
+  sp Settle:SHARE p370 w6 349614 -> 349005 cell 245 sub 12
+  sp Settle:SHARE p377 w6 343925 -> 344534 cell 246 sub 12
+  cand SHARE a(49,3) b(50,3) i -1 j -1 giver 388 recv 387 gb -1 rb -1 amount 582 dcomp 0 dgrav -74055283992
+  sp Settle:SHARE p388 w6 339533 -> 338951 cell 247 sub 12
+  sp Settle:SHARE p387 w6 167041 -> 167623 cell 248 sub 12
+  cand SHARE a(51,3) b(52,3) i -1 j -1 giver 390 recv 411 gb -1 rb -1 amount 536 dcomp 0 dgrav -62806646880
+  sp Settle:SHARE p390 w6 329974 -> 329438 cell 249 sub 12
+  sp Settle:SHARE p411 w6 324968 -> 325504 cell 250 sub 12
+  cand SHARE a(53,3) b(54,3) i -1 j -1 giver 406 recv 437 gb -1 rb -1 amount 470 dcomp 0 dgrav -48345955920
+  sp Settle:SHARE p406 w6 321254 -> 320784 cell 251 sub 12
+  sp Settle:SHARE p437 w6 158428 -> 158898 cell 252 sub 12
+  cand SHARE a(55,3) b(56,3) i -1 j -1 giver 434 recv 440 gb -1 rb -1 amount 386 dcomp 0 dgrav -32612260692
+  sp Settle:SHARE p434 w6 157048 -> 156662 cell 253 sub 12
+  sp Settle:SHARE p440 w6 310089 -> 310475 cell 254 sub 12
+  cand SHARE a(57,3) b(58,3) i -1 j -1 giver 433 recv 429 gb -1 rb -1 amount 287 dcomp 0 dgrav -18003539274
+  sp Settle:SHARE p433 w6 153961 -> 153674 cell 255 sub 12
+  sp Settle:SHARE p429 w6 304922 -> 305209 cell 256 sub 12
+  cand SHARE a(59,3) b(60,3) i -1 j -1 giver 459 recv 461 gb -1 rb -1 amount 236 dcomp 0 dgrav -12187412880
+  sp Settle:SHARE p459 w6 303181 -> 302945 cell 257 sub 12
+  sp Settle:SHARE p461 w6 300975 -> 301211 cell 258 sub 12
+SUBSTEP 9608 (tick 800 sub 7) hash -7686751890328293888 -> 5289794872370745442 jac 8 max 2 cells [287, 319, 318, 320, 317, 321, 316, 315] | Settle:SHARE/6=106
+  cand SHARE a(6,3) b(7,3) i -1 j -1 giver 558 recv 564 gb -1 rb -1 amount 239 dcomp 0 dgrav -12542822292
+  sp Settle:SHARE p558 w6 60433 -> 60194 cell 204 sub 12
+  sp Settle:SHARE p564 w6 59884 -> 60123 cell 205 sub 12
+  cand SHARE a(8,3) b(9,3) i -1 j -1 giver 572 recv 582 gb -1 rb -1 amount 239 dcomp 0 dgrav -12542822292
+  sp Settle:SHARE p572 w6 59856 -> 59617 cell 206 sub 12
+  sp Settle:SHARE p582 w6 59389 -> 59628 cell 207 sub 12
+  cand SHARE a(10,3) b(11,3) i -1 j -1 giver 591 recv 592 gb -1 rb -1 amount 239 dcomp 0 dgrav -12536557146
+  sp Settle:SHARE p591 w6 59394 -> 59155 cell 208 sub 12
+  sp Settle:SHARE p592 w6 58947 -> 59186 cell 209 sub 12
+  cand SHARE a(12,3) b(13,3) i -1 j -1 giver 601 recv 612 gb -1 rb -1 amount 239 dcomp 0 dgrav -12486435978
+  sp Settle:SHARE p601 w6 58918 -> 58679 cell 210 sub 12
+  sp Settle:SHARE p612 w6 58394 -> 58633 cell 211 sub 12
+  cand SHARE a(14,3) b(15,3) i -1 j -1 giver 619 recv 631 gb -1 rb -1 amount 239 dcomp 0 dgrav -12486435978
+  sp Settle:SHARE p619 w6 58396 -> 58157 cell 212 sub 12
+  sp Settle:SHARE p631 w6 57856 -> 58095 cell 213 sub 12
+  cand SHARE a(16,3) b(17,3) i -1 j -1 giver 636 recv 643 gb -1 rb -1 amount 239 dcomp 0 dgrav -12492701124
+  sp Settle:SHARE p636 w6 57877 -> 57638 cell 214 sub 12
+  sp Settle:SHARE p643 w6 57363 -> 57602 cell 215 sub 12
+  cand SHARE a(18,3) b(19,3) i -1 j -1 giver 649 recv 663 gb -1 rb -1 amount 243 dcomp 0 dgrav -12950214066
+  sp Settle:SHARE p649 w6 57434 -> 57191 cell 216 sub 12
+  sp Settle:SHARE p663 w6 56793 -> 57036 cell 217 sub 12
+  cand SHARE a(20,3) b(21,3) i -1 j -1 giver 668 recv 675 gb -1 rb -1 amount 266 dcomp 0 dgrav -15479891280
+  sp Settle:SHARE p668 w6 64891 -> 64625 cell 218 sub 12
+  sp Settle:SHARE p675 w6 75058 -> 75324 cell 219 sub 12
+  cand SHARE a(22,3) b(23,3) i -1 j -1 giver 681 recv 687 gb -1 rb -1 amount 294 dcomp 0 dgrav -18935892612
+  sp Settle:SHARE p681 w6 89936 -> 89642 cell 220 sub 12
+  sp Settle:SHARE p687 w6 89138 -> 89432 cell 221 sub 12
+  cand SHARE a(24,3) b(25,3) i -1 j -1 giver 702 recv 691 gb -1 rb -1 amount 323 dcomp 0 dgrav -22852762278
+  sp Settle:SHARE p702 w6 111166 -> 110843 cell 222 sub 12
+  sp Settle:SHARE p691 w6 146983 -> 147306 cell 223 sub 12
+  cand SHARE a(26,3) b(27,3) i -1 j -1 giver 205 recv 698 gb -1 rb -1 amount 354 dcomp 0 dgrav -27393839712
+  sp Settle:SHARE p205 w6 109787 -> 109433 cell 224 sub 12
+  sp Settle:SHARE p698 w6 145034 -> 145388 cell 225 sub 12
+  cand SHARE a(28,3) b(29,3) i -1 j -1 giver 696 recv 688 gb -1 rb -1 amount 386 dcomp 0 dgrav -32571786276
+  sp Settle:SHARE p696 w6 144374 -> 143988 cell 226 sub 12
+  sp Settle:SHARE p688 w6 214558 -> 214944 cell 227 sub 12
+  cand SHARE a(30,3) b(31,3) i -1 j -1 giver 234 recv 229 gb -1 rb -1 amount 419 dcomp 0 dgrav -38420863668
+  sp Settle:SHARE p234 w6 213276 -> 212857 cell 228 sub 12
+  sp Settle:SHARE p229 w6 422630 -> 423049 cell 229 sub 12
+  cand SHARE a(32,3) b(33,3) i -1 j -1 giver 242 recv 227 gb -1 rb -1 amount 454 dcomp 0 dgrav -45081578928
+  sp Settle:SHARE p242 w6 209720 -> 209266 cell 230 sub 12
+  sp Settle:SHARE p227 w6 415181 -> 415635 cell 231 sub 12
+  cand SHARE a(34,3) b(35,3) i -1 j -1 giver 259 recv 277 gb -1 rb -1 amount 490 dcomp 0 dgrav -52458408240
+  sp Settle:SHARE p259 w6 411719 -> 411229 cell 232 sub 12
+  sp Settle:SHARE p277 w6 407145 -> 407635 cell 233 sub 12
+  cand SHARE a(36,3) b(37,3) i -1 j -1 giver 280 recv 279 gb -1 rb -1 amount 525 dcomp 0 dgrav -60292855350
+  sp Settle:SHARE p280 w6 403419 -> 402894 cell 234 sub 12
+  sp Settle:SHARE p279 w6 398513 -> 399038 cell 235 sub 12
+  cand SHARE a(38,3) b(39,3) i -1 j -1 giver 301 recv 306 gb -1 rb -1 amount 557 dcomp 0 dgrav -67924773096
+  sp Settle:SHARE p301 w6 394535 -> 393978 cell 236 sub 12
+  sp Settle:SHARE p306 w6 389326 -> 389883 cell 237 sub 12
+  cand SHARE a(40,3) b(41,3) i -1 j -1 giver 313 recv 310 gb -1 rb -1 amount 586 dcomp 0 dgrav -75101904156
+  sp Settle:SHARE p313 w6 385121 -> 384535 cell 238 sub 12
+  sp Settle:SHARE p310 w6 379646 -> 380232 cell 239 sub 12
+  cand SHARE a(42,3) b(43,3) i -1 j -1 giver 330 recv 338 gb -1 rb -1 amount 607 dcomp 0 dgrav -80593763370
+  sp Settle:SHARE p330 w6 375258 -> 374651 cell 240 sub 12
+  sp Settle:SHARE p338 w6 369586 -> 370193 cell 241 sub 12
+  cand SHARE a(44,3) b(45,3) i -1 j -1 giver 345 recv 357 gb -1 rb -1 amount 618 dcomp 0 dgrav -83528499312
+  sp Settle:SHARE p345 w6 365076 -> 364458 cell 242 sub 12
+  sp Settle:SHARE p357 w6 359302 -> 359920 cell 243 sub 12
+  cand SHARE a(46,3) b(47,3) i -1 j -1 giver 336 recv 370 gb -1 rb -1 amount 616 dcomp 0 dgrav -82951371888
+  sp Settle:SHARE p336 w6 354758 -> 354142 cell 244 sub 12
+  sp Settle:SHARE p370 w6 349005 -> 349621 cell 245 sub 12
+  cand SHARE a(48,3) b(49,3) i -1 j -1 giver 377 recv 388 gb -1 rb -1 amount 598 dcomp 0 dgrav -78144720420
+  sp Settle:SHARE p377 w6 344534 -> 343936 cell 246 sub 12
+  sp Settle:SHARE p388 w6 338951 -> 339549 cell 247 sub 12
+  cand SHARE a(50,3) b(51,3) i -1 j -1 giver 387 recv 390 gb -1 rb -1 amount 561 dcomp 0 dgrav -68824332720
+  sp Settle:SHARE p387 w6 167623 -> 167062 cell 248 sub 12
+  sp Settle:SHARE p390 w6 329438 -> 329999 cell 249 sub 12
+  cand SHARE a(52,3) b(53,3) i -1 j -1 giver 411 recv 406 gb -1 rb -1 amount 505 dcomp 0 dgrav -55798465050
+  sp Settle:SHARE p411 w6 325504 -> 324999 cell 250 sub 12
+  sp Settle:SHARE p406 w6 320784 -> 321289 cell 251 sub 12
+  cand SHARE a(54,3) b(55,3) i -1 j -1 giver 437 recv 426 gb -1 rb -1 amount 430 dcomp 0 dgrav -40444007760
+  sp Settle:SHARE p437 w6 158898 -> 158468 cell 252 sub 12
+  sp Settle:SHARE p426 w6 156650 -> 157080 cell 253 sub 12
+  cand SHARE a(56,3) b(57,3) i -1 j -1 giver 440 recv 417 gb -1 rb -1 amount 338 dcomp 0 dgrav -25003856904
+  sp Settle:SHARE p440 w6 310475 -> 310137 cell 254 sub 12
+  sp Settle:SHARE p417 w6 153641 -> 153979 cell 255 sub 12
+  cand SHARE a(58,3) b(59,3) i -1 j -1 giver 429 recv 459 gb -1 rb -1 amount 242 dcomp 0 dgrav -12827139336
+  sp Settle:SHARE p429 w6 305209 -> 304967 cell 256 sub 12
+  sp Settle:SHARE p459 w6 302945 -> 303187 cell 257 sub 12
+  cand SHARE a(7,3) b(8,3) i -1 j -1 giver 564 recv 572 gb -1 rb -1 amount 239 dcomp 0 dgrav -12542822292
+  sp Settle:SHARE p564 w6 60123 -> 59884 cell 205 sub 12
+  sp Settle:SHARE p572 w6 59617 -> 59856 cell 206 sub 12
+  cand SHARE a(9,3) b(10,3) i -1 j -1 giver 582 recv 591 gb -1 rb -1 amount 239 dcomp 0 dgrav -12542822292
+  sp Settle:SHARE p582 w6 59628 -> 59389 cell 207 sub 12
+  sp Settle:SHARE p591 w6 59155 -> 59394 cell 208 sub 12
+  cand SHARE a(11,3) b(12,3) i -1 j -1 giver 592 recv 601 gb -1 rb -1 amount 239 dcomp 0 dgrav -12486435978
+  sp Settle:SHARE p592 w6 59186 -> 58947 cell 209 sub 12
+  sp Settle:SHARE p601 w6 58679 -> 58918 cell 210 sub 12
+  cand SHARE a(13,3) b(14,3) i -1 j -1 giver 612 recv 619 gb -1 rb -1 amount 239 dcomp 0 dgrav -12486435978
+  sp Settle:SHARE p612 w6 58633 -> 58394 cell 211 sub 12
+  sp Settle:SHARE p619 w6 58157 -> 58396 cell 212 sub 12
+  cand SHARE a(15,3) b(16,3) i -1 j -1 giver 631 recv 636 gb -1 rb -1 amount 239 dcomp 0 dgrav -12486435978
+  sp Settle:SHARE p631 w6 58095 -> 57856 cell 213 sub 12
+  sp Settle:SHARE p636 w6 57638 -> 57877 cell 214 sub 12
+  cand SHARE a(17,3) b(18,3) i -1 j -1 giver 643 recv 649 gb -1 rb -1 amount 239 dcomp 0 dgrav -12530292000
+  sp Settle:SHARE p643 w6 57602 -> 57363 cell 215 sub 12
+  sp Settle:SHARE p649 w6 57191 -> 57430 cell 216 sub 12
+  cand SHARE a(19,3) b(20,3) i -1 j -1 giver 656 recv 668 gb -1 rb -1 amount 253 dcomp 0 dgrav -14020348188
+  sp Settle:SHARE p656 w6 57044 -> 56791 cell 217 sub 12
+  sp Settle:SHARE p668 w6 64625 -> 64878 cell 218 sub 12
+  cand SHARE a(21,3) b(22,3) i -1 j -1 giver 678 recv 681 gb -1 rb -1 amount 280 dcomp 0 dgrav -17160732960
+  sp Settle:SHARE p678 w6 75338 -> 75058 cell 219 sub 12
+  sp Settle:SHARE p681 w6 89642 -> 89922 cell 220 sub 12
+  cand SHARE a(23,3) b(24,3) i -1 j -1 giver 690 recv 702 gb -1 rb -1 amount 309 dcomp 0 dgrav -20874024702
+  sp Settle:SHARE p690 w6 89446 -> 89137 cell 221 sub 12
+  sp Settle:SHARE p702 w6 110843 -> 111152 cell 222 sub 12
+  cand SHARE a(25,3) b(26,3) i -1 j -1 giver 672 recv 205 gb -1 rb -1 amount 338 dcomp 0 dgrav -25030437900
+  sp Settle:SHARE p672 w6 147318 -> 146980 cell 223 sub 12
+  sp Settle:SHARE p205 w6 109433 -> 109771 cell 224 sub 12
+  cand SHARE a(27,3) b(28,3) i -1 j -1 giver 699 recv 696 gb -1 rb -1 amount 370 dcomp 0 dgrav -29912271120
+  sp Settle:SHARE p699 w6 145397 -> 145027 cell 225 sub 12
+  sp Settle:SHARE p696 w6 143988 -> 144358 cell 226 sub 12
+  cand SHARE a(29,3) b(30,3) i -1 j -1 giver 219 recv 234 gb -1 rb -1 amount 402 dcomp 0 dgrav -35386698024
+  sp Settle:SHARE p219 w6 214944 -> 214542 cell 227 sub 12
+  sp Settle:SHARE p234 w6 212857 -> 213259 cell 228 sub 12
+  cand SHARE a(31,3) b(32,3) i -1 j -1 giver 229 recv 242 gb -1 rb -1 amount 437 dcomp 0 dgrav -41732452074
+  sp Settle:SHARE p229 w6 423049 -> 422612 cell 229 sub 12
+  sp Settle:SHARE p242 w6 209266 -> 209703 cell 230 sub 12
+  cand SHARE a(33,3) b(34,3) i -1 j -1 giver 227 recv 259 gb -1 rb -1 amount 472 dcomp 0 dgrav -48675413472
+  sp Settle:SHARE p227 w6 415635 -> 415163 cell 231 sub 12
+  sp Settle:SHARE p259 w6 411229 -> 411701 cell 232 sub 12
+  cand SHARE a(35,3) b(36,3) i -1 j -1 giver 277 recv 280 gb -1 rb -1 amount 507 dcomp 0 dgrav -56271968532
+  sp Settle:SHARE p277 w6 407635 -> 407128 cell 233 sub 12
+  sp Settle:SHARE p280 w6 402894 -> 403401 cell 234 sub 12
+  cand SHARE a(37,3) b(38,3) i -1 j -1 giver 279 recv 301 gb -1 rb -1 amount 542 dcomp 0 dgrav -64191689784
+  sp Settle:SHARE p279 w6 399038 -> 398496 cell 235 sub 12
+  sp Settle:SHARE p301 w6 393978 -> 394520 cell 236 sub 12
+  cand SHARE a(39,3) b(40,3) i -1 j -1 giver 306 recv 313 gb -1 rb -1 amount 572 dcomp 0 dgrav -71613292608
+  sp Settle:SHARE p306 w6 389883 -> 389311 cell 237 sub 12
+  sp Settle:SHARE p313 w6 384535 -> 385107 cell 238 sub 12
+  cand SHARE a(41,3) b(42,3) i -1 j -1 giver 310 recv 330 gb -1 rb -1 amount 597 dcomp 0 dgrav -77998393872
+  sp Settle:SHARE p310 w6 380232 -> 379635 cell 239 sub 12
+  sp Settle:SHARE p330 w6 374651 -> 375248 cell 240 sub 12
+  cand SHARE a(43,3) b(44,3) i -1 j -1 giver 338 recv 345 gb -1 rb -1 amount 614 dcomp 0 dgrav -82424522916
+  sp Settle:SHARE p338 w6 370193 -> 369579 cell 241 sub 12
+  sp Settle:SHARE p345 w6 364458 -> 365072 cell 242 sub 12
+  cand SHARE a(45,3) b(46,3) i -1 j -1 giver 357 recv 336 gb -1 rb -1 amount 619 dcomp 0 dgrav -83712338094
+  sp Settle:SHARE p357 w6 359920 -> 359301 cell 243 sub 12
+  sp Settle:SHARE p336 w6 354142 -> 354761 cell 244 sub 12
+  cand SHARE a(47,3) b(48,3) i -1 j -1 giver 370 recv 377 gb -1 rb -1 amount 608 dcomp 0 dgrav -80917794624
+  sp Settle:SHARE p370 w6 349621 -> 349013 cell 245 sub 12
+  sp Settle:SHARE p377 w6 343936 -> 344544 cell 246 sub 12
+  cand SHARE a(49,3) b(50,3) i -1 j -1 giver 388 recv 376 gb -1 rb -1 amount 581 dcomp 0 dgrav -73867119900
+  sp Settle:SHARE p388 w6 339549 -> 338968 cell 247 sub 12
+  sp Settle:SHARE p376 w6 167056 -> 167637 cell 248 sub 12
+  cand SHARE a(51,3) b(52,3) i -1 j -1 giver 390 recv 411 gb -1 rb -1 amount 535 dcomp 0 dgrav -62619347850
+  sp Settle:SHARE p390 w6 329999 -> 329464 cell 249 sub 12
+  sp Settle:SHARE p411 w6 324999 -> 325534 cell 250 sub 12
+  cand SHARE a(53,3) b(54,3) i -1 j -1 giver 406 recv 432 gb -1 rb -1 amount 470 dcomp 0 dgrav -48284353020
+  sp Settle:SHARE p406 w6 321289 -> 320819 cell 251 sub 12
+  sp Settle:SHARE p432 w6 158432 -> 158902 cell 252 sub 12
+  cand SHARE a(55,3) b(56,3) i -1 j -1 giver 426 recv 440 gb -1 rb -1 amount 386 dcomp 0 dgrav -32571786276
+  sp Settle:SHARE p426 w6 157080 -> 156694 cell 253 sub 12
+  sp Settle:SHARE p440 w6 310137 -> 310523 cell 254 sub 12
+  cand SHARE a(57,3) b(58,3) i -1 j -1 giver 417 recv 429 gb -1 rb -1 amount 287 dcomp 0 dgrav -18048679782
+  sp Settle:SHARE p417 w6 153979 -> 153692 cell 255 sub 12
+  sp Settle:SHARE p429 w6 304967 -> 305254 cell 256 sub 12
+SUBSTEP 9609 (tick 800 sub 8) hash 5289794872370745442 -> -4405708345608117798 jac 2 max 2 cells [292, 293] | Settle:SHARE/6=104
+  cand SHARE a(8,3) b(9,3) i -1 j -1 giver 572 recv 582 gb -1 rb -1 amount 239 dcomp 0 dgrav -12542822292
+  sp Settle:SHARE p572 w6 59856 -> 59617 cell 206 sub 12
+  sp Settle:SHARE p582 w6 59389 -> 59628 cell 207 sub 12
+  cand SHARE a(10,3) b(11,3) i -1 j -1 giver 591 recv 592 gb -1 rb -1 amount 239 dcomp 0 dgrav -12536557146
+  sp Settle:SHARE p591 w6 59394 -> 59155 cell 208 sub 12
+  sp Settle:SHARE p592 w6 58947 -> 59186 cell 209 sub 12
+  cand SHARE a(12,3) b(13,3) i -1 j -1 giver 601 recv 612 gb -1 rb -1 amount 239 dcomp 0 dgrav -12486435978
+  sp Settle:SHARE p601 w6 58918 -> 58679 cell 210 sub 12
+  sp Settle:SHARE p612 w6 58394 -> 58633 cell 211 sub 12
+  cand SHARE a(14,3) b(15,3) i -1 j -1 giver 619 recv 631 gb -1 rb -1 amount 239 dcomp 0 dgrav -12486435978
+  sp Settle:SHARE p619 w6 58396 -> 58157 cell 212 sub 12
+  sp Settle:SHARE p631 w6 57856 -> 58095 cell 213 sub 12
+  cand SHARE a(16,3) b(17,3) i -1 j -1 giver 636 recv 643 gb -1 rb -1 amount 239 dcomp 0 dgrav -12492701124
+  sp Settle:SHARE p636 w6 57877 -> 57638 cell 214 sub 12
+  sp Settle:SHARE p643 w6 57363 -> 57602 cell 215 sub 12
+  cand SHARE a(18,3) b(19,3) i -1 j -1 giver 649 recv 656 gb -1 rb -1 amount 244 dcomp 0 dgrav -13035488208
+  sp Settle:SHARE p649 w6 57430 -> 57186 cell 216 sub 12
+  sp Settle:SHARE p656 w6 56791 -> 57035 cell 217 sub 12
+  cand SHARE a(20,3) b(21,3) i -1 j -1 giver 671 recv 678 gb -1 rb -1 amount 266 dcomp 0 dgrav -15486864204
+  sp Settle:SHARE p671 w6 64891 -> 64625 cell 218 sub 12
+  sp Settle:SHARE p678 w6 75058 -> 75324 cell 219 sub 12
+  cand SHARE a(22,3) b(23,3) i -1 j -1 giver 686 recv 690 gb -1 rb -1 amount 294 dcomp 0 dgrav -18943599528
+  sp Settle:SHARE p686 w6 89935 -> 89641 cell 220 sub 12
+  sp Settle:SHARE p690 w6 89137 -> 89431 cell 221 sub 12
+  cand SHARE a(24,3) b(25,3) i -1 j -1 giver 700 recv 672 gb -1 rb -1 amount 323 dcomp 0 dgrav -22861229400
+  sp Settle:SHARE p700 w6 111159 -> 110836 cell 222 sub 12
+  sp Settle:SHARE p672 w6 146980 -> 147303 cell 223 sub 12
+  cand SHARE a(26,3) b(27,3) i -1 j -1 giver 701 recv 699 gb -1 rb -1 amount 354 dcomp 0 dgrav -27393839712
+  sp Settle:SHARE p701 w6 109785 -> 109431 cell 224 sub 12
+  sp Settle:SHARE p699 w6 145027 -> 145381 cell 225 sub 12
+  cand SHARE a(28,3) b(29,3) i -1 j -1 giver 689 recv 219 gb -1 rb -1 amount 386 dcomp 0 dgrav -32571786276
+  sp Settle:SHARE p689 w6 144369 -> 143983 cell 226 sub 12
+  sp Settle:SHARE p219 w6 214542 -> 214928 cell 227 sub 12
+  cand SHARE a(30,3) b(31,3) i -1 j -1 giver 238 recv 229 gb -1 rb -1 amount 419 dcomp 0 dgrav -38431847334
+  sp Settle:SHARE p238 w6 213271 -> 212852 cell 228 sub 12
+  sp Settle:SHARE p229 w6 422612 -> 423031 cell 229 sub 12
+  cand SHARE a(32,3) b(33,3) i -1 j -1 giver 242 recv 227 gb -1 rb -1 amount 454 dcomp 0 dgrav -45093480084
+  sp Settle:SHARE p242 w6 209703 -> 209249 cell 230 sub 12
+  sp Settle:SHARE p227 w6 415163 -> 415617 cell 231 sub 12
+  cand SHARE a(34,3) b(35,3) i -1 j -1 giver 259 recv 277 gb -1 rb -1 amount 489 dcomp 0 dgrav -52351350264
+  sp Settle:SHARE p259 w6 411701 -> 411212 cell 232 sub 12
+  sp Settle:SHARE p277 w6 407128 -> 407617 cell 233 sub 12
+  cand SHARE a(36,3) b(37,3) i -1 j -1 giver 280 recv 279 gb -1 rb -1 amount 525 dcomp 0 dgrav -60279093000
+  sp Settle:SHARE p280 w6 403401 -> 402876 cell 234 sub 12
+  sp Settle:SHARE p279 w6 398496 -> 399021 cell 235 sub 12
+  cand SHARE a(38,3) b(39,3) i -1 j -1 giver 301 recv 306 gb -1 rb -1 amount 557 dcomp 0 dgrav -67924773096
+  sp Settle:SHARE p301 w6 394520 -> 393963 cell 236 sub 12
+  sp Settle:SHARE p306 w6 389311 -> 389868 cell 237 sub 12
+  cand SHARE a(40,3) b(41,3) i -1 j -1 giver 313 recv 310 gb -1 rb -1 amount 586 dcomp 0 dgrav -75055819944
+  sp Settle:SHARE p313 w6 385107 -> 384521 cell 238 sub 12
+  sp Settle:SHARE p310 w6 379635 -> 380221 cell 239 sub 12
+  cand SHARE a(42,3) b(43,3) i -1 j -1 giver 330 recv 338 gb -1 rb -1 amount 607 dcomp 0 dgrav -80546027676
+  sp Settle:SHARE p330 w6 375248 -> 374641 cell 240 sub 12
+  sp Settle:SHARE p338 w6 369579 -> 370186 cell 241 sub 12
+  cand SHARE a(44,3) b(45,3) i -1 j -1 giver 345 recv 357 gb -1 rb -1 amount 618 dcomp 0 dgrav -83479898556
+  sp Settle:SHARE p345 w6 365072 -> 364454 cell 242 sub 12
+  sp Settle:SHARE p357 w6 359301 -> 359919 cell 243 sub 12
+  cand SHARE a(46,3) b(47,3) i -1 j -1 giver 336 recv 370 gb -1 rb -1 amount 615 dcomp 0 dgrav -82752224130
+  sp Settle:SHARE p336 w6 354761 -> 354146 cell 244 sub 12
+  sp Settle:SHARE p370 w6 349013 -> 349628 cell 245 sub 12
+  cand SHARE a(48,3) b(49,3) i -1 j -1 giver 377 recv 388 gb -1 rb -1 amount 597 dcomp 0 dgrav -77920145082
+  sp Settle:SHARE p377 w6 344544 -> 343947 cell 246 sub 12
+  sp Settle:SHARE p388 w6 338968 -> 339565 cell 247 sub 12
+  cand SHARE a(50,3) b(51,3) i -1 j -1 giver 376 recv 390 gb -1 rb -1 amount 560 dcomp 0 dgrav -68628252000
+  sp Settle:SHARE p376 w6 167637 -> 167077 cell 248 sub 12
+  sp Settle:SHARE p390 w6 329464 -> 330024 cell 249 sub 12
+  cand SHARE a(52,3) b(53,3) i -1 j -1 giver 411 recv 406 gb -1 rb -1 amount 505 dcomp 0 dgrav -55732274700
+  sp Settle:SHARE p411 w6 325534 -> 325029 cell 250 sub 12
+  sp Settle:SHARE p406 w6 320819 -> 321324 cell 251 sub 12
+  cand SHARE a(54,3) b(55,3) i -1 j -1 giver 432 recv 434 gb -1 rb -1 amount 430 dcomp 0 dgrav -40398919680
+  sp Settle:SHARE p432 w6 158902 -> 158472 cell 252 sub 12
+  sp Settle:SHARE p434 w6 156662 -> 157092 cell 253 sub 12
+  cand SHARE a(56,3) b(57,3) i -1 j -1 giver 440 recv 433 gb -1 rb -1 amount 338 dcomp 0 dgrav -24977275908
+  sp Settle:SHARE p440 w6 310523 -> 310185 cell 254 sub 12
+  sp Settle:SHARE p433 w6 153674 -> 154012 cell 255 sub 12
+  cand SHARE a(58,3) b(59,3) i -1 j -1 giver 429 recv 459 gb -1 rb -1 amount 221 dcomp 0 dgrav -10694420724
+  sp Settle:SHARE p429 w6 305254 -> 305033 cell 256 sub 12
+  sp Settle:SHARE p459 w6 303187 -> 303408 cell 257 sub 12
+  cand SHARE a(9,3) b(10,3) i -1 j -1 giver 582 recv 591 gb -1 rb -1 amount 239 dcomp 0 dgrav -12542822292
+  sp Settle:SHARE p582 w6 59628 -> 59389 cell 207 sub 12
+  sp Settle:SHARE p591 w6 59155 -> 59394 cell 208 sub 12
+  cand SHARE a(11,3) b(12,3) i -1 j -1 giver 592 recv 601 gb -1 rb -1 amount 239 dcomp 0 dgrav -12486435978
+  sp Settle:SHARE p592 w6 59186 -> 58947 cell 209 sub 12
+  sp Settle:SHARE p601 w6 58679 -> 58918 cell 210 sub 12
+  cand SHARE a(13,3) b(14,3) i -1 j -1 giver 612 recv 619 gb -1 rb -1 amount 239 dcomp 0 dgrav -12486435978
+  sp Settle:SHARE p612 w6 58633 -> 58394 cell 211 sub 12
+  sp Settle:SHARE p619 w6 58157 -> 58396 cell 212 sub 12
+  cand SHARE a(15,3) b(16,3) i -1 j -1 giver 631 recv 636 gb -1 rb -1 amount 239 dcomp 0 dgrav -12486435978
+  sp Settle:SHARE p631 w6 58095 -> 57856 cell 213 sub 12
+  sp Settle:SHARE p636 w6 57638 -> 57877 cell 214 sub 12
+  cand SHARE a(17,3) b(18,3) i -1 j -1 giver 643 recv 649 gb -1 rb -1 amount 240 dcomp 0 dgrav -12607885440
+  sp Settle:SHARE p643 w6 57602 -> 57362 cell 215 sub 12
+  sp Settle:SHARE p649 w6 57186 -> 57426 cell 216 sub 12
+  cand SHARE a(19,3) b(20,3) i -1 j -1 giver 658 recv 671 gb -1 rb -1 amount 253 dcomp 0 dgrav -14046876756
+  sp Settle:SHARE p658 w6 57042 -> 56789 cell 217 sub 12
+  sp Settle:SHARE p671 w6 64625 -> 64878 cell 218 sub 12
+  cand SHARE a(21,3) b(22,3) i -1 j -1 giver 679 recv 686 gb -1 rb -1 amount 280 dcomp 0 dgrav -17160732960
+  sp Settle:SHARE p679 w6 75333 -> 75053 cell 219 sub 12
+  sp Settle:SHARE p686 w6 89641 -> 89921 cell 220 sub 12
+  cand SHARE a(23,3) b(24,3) i -1 j -1 giver 693 recv 700 gb -1 rb -1 amount 308 dcomp 0 dgrav -20806471224
+  sp Settle:SHARE p693 w6 89445 -> 89137 cell 221 sub 12
+  sp Settle:SHARE p700 w6 110836 -> 111144 cell 222 sub 12
+  cand SHARE a(25,3) b(26,3) i -1 j -1 giver 680 recv 701 gb -1 rb -1 amount 338 dcomp 0 dgrav -25039298232
+  sp Settle:SHARE p680 w6 147312 -> 146974 cell 223 sub 12
+  sp Settle:SHARE p701 w6 109431 -> 109769 cell 224 sub 12
+  cand SHARE a(27,3) b(28,3) i -1 j -1 giver 692 recv 689 gb -1 rb -1 amount 370 dcomp 0 dgrav -29912271120
+  sp Settle:SHARE p692 w6 145390 -> 145020 cell 225 sub 12
+  sp Settle:SHARE p689 w6 143983 -> 144353 cell 226 sub 12
+  cand SHARE a(29,3) b(30,3) i -1 j -1 giver 688 recv 238 gb -1 rb -1 amount 402 dcomp 0 dgrav -35397236052
+  sp Settle:SHARE p688 w6 214944 -> 214542 cell 227 sub 12
+  sp Settle:SHARE p238 w6 212852 -> 213254 cell 228 sub 12
+  cand SHARE a(31,3) b(32,3) i -1 j -1 giver 229 recv 242 gb -1 rb -1 amount 436 dcomp 0 dgrav -41636954472
+  sp Settle:SHARE p229 w6 423031 -> 422595 cell 229 sub 12
+  sp Settle:SHARE p242 w6 209249 -> 209685 cell 230 sub 12
+  cand SHARE a(33,3) b(34,3) i -1 j -1 giver 227 recv 259 gb -1 rb -1 amount 471 dcomp 0 dgrav -48572287596
+  sp Settle:SHARE p227 w6 415617 -> 415146 cell 231 sub 12
+  sp Settle:SHARE p259 w6 411212 -> 411683 cell 232 sub 12
+  cand SHARE a(35,3) b(36,3) i -1 j -1 giver 277 recv 280 gb -1 rb -1 amount 507 dcomp 0 dgrav -56271968532
+  sp Settle:SHARE p277 w6 407617 -> 407110 cell 233 sub 12
+  sp Settle:SHARE p280 w6 402876 -> 403383 cell 234 sub 12
+  cand SHARE a(37,3) b(38,3) i -1 j -1 giver 279 recv 301 gb -1 rb -1 amount 541 dcomp 0 dgrav -64059073158
+  sp Settle:SHARE p279 w6 399021 -> 398480 cell 235 sub 12
+  sp Settle:SHARE p301 w6 393963 -> 394504 cell 236 sub 12
+  cand SHARE a(39,3) b(40,3) i -1 j -1 giver 306 recv 313 gb -1 rb -1 amount 572 dcomp 0 dgrav -71598298200
+  sp Settle:SHARE p306 w6 389868 -> 389296 cell 237 sub 12
+  sp Settle:SHARE p313 w6 384521 -> 385093 cell 238 sub 12
+  cand SHARE a(41,3) b(42,3) i -1 j -1 giver 310 recv 330 gb -1 rb -1 amount 597 dcomp 0 dgrav -77982744114
+  sp Settle:SHARE p310 w6 380221 -> 379624 cell 239 sub 12
+  sp Settle:SHARE p330 w6 374641 -> 375238 cell 240 sub 12
+  cand SHARE a(43,3) b(44,3) i -1 j -1 giver 338 recv 345 gb -1 rb -1 amount 614 dcomp 0 dgrav -82376236728
+  sp Settle:SHARE p338 w6 370186 -> 369572 cell 241 sub 12
+  sp Settle:SHARE p345 w6 364454 -> 365068 cell 242 sub 12
+  cand SHARE a(45,3) b(46,3) i -1 j -1 giver 357 recv 336 gb -1 rb -1 amount 618 dcomp 0 dgrav -83512299060
+  sp Settle:SHARE p357 w6 359919 -> 359301 cell 243 sub 12
+  sp Settle:SHARE p336 w6 354146 -> 354764 cell 244 sub 12
+  cand SHARE a(47,3) b(48,3) i -1 j -1 giver 370 recv 377 gb -1 rb -1 amount 608 dcomp 0 dgrav -80854042176
+  sp Settle:SHARE p370 w6 349628 -> 349020 cell 245 sub 12
+  sp Settle:SHARE p377 w6 343947 -> 344555 cell 246 sub 12
+  cand SHARE a(49,3) b(50,3) i -1 j -1 giver 388 recv 387 gb -1 rb -1 amount 581 dcomp 0 dgrav -73790968230
+  sp Settle:SHARE p388 w6 339565 -> 338984 cell 247 sub 12
+  sp Settle:SHARE p387 w6 167062 -> 167643 cell 248 sub 12
+  cand SHARE a(51,3) b(52,3) i -1 j -1 giver 390 recv 411 gb -1 rb -1 amount 535 dcomp 0 dgrav -62549225400
+  sp Settle:SHARE p390 w6 330024 -> 329489 cell 249 sub 12
+  sp Settle:SHARE p411 w6 325029 -> 325564 cell 250 sub 12
+  cand SHARE a(53,3) b(54,3) i -1 j -1 giver 406 recv 437 gb -1 rb -1 amount 469 dcomp 0 dgrav -48132442890
+  sp Settle:SHARE p406 w6 321324 -> 320855 cell 251 sub 12
+  sp Settle:SHARE p437 w6 158468 -> 158937 cell 252 sub 12
+  cand SHARE a(55,3) b(56,3) i -1 j -1 giver 434 recv 440 gb -1 rb -1 amount 385 dcomp 0 dgrav -32457126240
+  sp Settle:SHARE p434 w6 157092 -> 156707 cell 253 sub 12
+  sp Settle:SHARE p440 w6 310185 -> 310570 cell 254 sub 12
+  cand SHARE a(57,3) b(58,3) i -1 j -1 giver 433 recv 429 gb -1 rb -1 amount 286 dcomp 0 dgrav -17880831540
+  sp Settle:SHARE p433 w6 154012 -> 153726 cell 255 sub 12
+  sp Settle:SHARE p429 w6 305033 -> 305319 cell 256 sub 12
+  cand SHARE a(59,3) b(60,3) i -1 j -1 giver 459 recv 461 gb -1 rb -1 amount 235 dcomp 0 dgrav -12086488980
+  sp Settle:SHARE p459 w6 303408 -> 303173 cell 257 sub 12
+  sp Settle:SHARE p461 w6 301211 -> 301446 cell 258 sub 12
+SUBSTEP 9610 (tick 800 sub 9) hash -4405708345608117798 -> 106881359542870322 jac 1 max 2 cells [290] | Settle:SHARE/6=104
+  cand SHARE a(10,3) b(11,3) i -1 j -1 giver 591 recv 592 gb -1 rb -1 amount 239 dcomp 0 dgrav -12536557146
+  sp Settle:SHARE p591 w6 59394 -> 59155 cell 208 sub 12
+  sp Settle:SHARE p592 w6 58947 -> 59186 cell 209 sub 12
+  cand SHARE a(12,3) b(13,3) i -1 j -1 giver 601 recv 612 gb -1 rb -1 amount 239 dcomp 0 dgrav -12486435978
+  sp Settle:SHARE p601 w6 58918 -> 58679 cell 210 sub 12
+  sp Settle:SHARE p612 w6 58394 -> 58633 cell 211 sub 12
+  cand SHARE a(14,3) b(15,3) i -1 j -1 giver 619 recv 631 gb -1 rb -1 amount 239 dcomp 0 dgrav -12486435978
+  sp Settle:SHARE p619 w6 58396 -> 58157 cell 212 sub 12
+  sp Settle:SHARE p631 w6 57856 -> 58095 cell 213 sub 12
+  cand SHARE a(16,3) b(17,3) i -1 j -1 giver 636 recv 643 gb -1 rb -1 amount 239 dcomp 0 dgrav -12498966270
+  sp Settle:SHARE p636 w6 57877 -> 57638 cell 214 sub 12
+  sp Settle:SHARE p643 w6 57362 -> 57601 cell 215 sub 12
+  cand SHARE a(18,3) b(19,3) i -1 j -1 giver 649 recv 658 gb -1 rb -1 amount 244 dcomp 0 dgrav -13067469288
+  sp Settle:SHARE p649 w6 57426 -> 57182 cell 216 sub 12
+  sp Settle:SHARE p658 w6 56789 -> 57033 cell 217 sub 12
+  cand SHARE a(20,3) b(21,3) i -1 j -1 giver 665 recv 679 gb -1 rb -1 amount 266 dcomp 0 dgrav -15493837128
+  sp Settle:SHARE p665 w6 64887 -> 64621 cell 218 sub 12
+  sp Settle:SHARE p679 w6 75053 -> 75319 cell 219 sub 12
+  cand SHARE a(22,3) b(23,3) i -1 j -1 giver 683 recv 693 gb -1 rb -1 amount 294 dcomp 0 dgrav -18943599528
+  sp Settle:SHARE p683 w6 89930 -> 89636 cell 220 sub 12
+  sp Settle:SHARE p693 w6 89137 -> 89431 cell 221 sub 12
+  cand SHARE a(24,3) b(25,3) i -1 j -1 giver 703 recv 680 gb -1 rb -1 amount 323 dcomp 0 dgrav -22861229400
+  sp Settle:SHARE p703 w6 111159 -> 110836 cell 222 sub 12
+  sp Settle:SHARE p680 w6 146974 -> 147297 cell 223 sub 12
+  cand SHARE a(26,3) b(27,3) i -1 j -1 giver 682 recv 692 gb -1 rb -1 amount 354 dcomp 0 dgrav -27393839712
+  sp Settle:SHARE p682 w6 109782 -> 109428 cell 224 sub 12
+  sp Settle:SHARE p692 w6 145020 -> 145374 cell 225 sub 12
+  cand SHARE a(28,3) b(29,3) i -1 j -1 giver 218 recv 688 gb -1 rb -1 amount 386 dcomp 0 dgrav -32571786276
+  sp Settle:SHARE p218 w6 144364 -> 143978 cell 226 sub 12
+  sp Settle:SHARE p688 w6 214542 -> 214928 cell 227 sub 12
+  cand SHARE a(30,3) b(31,3) i -1 j -1 giver 234 recv 229 gb -1 rb -1 amount 419 dcomp 0 dgrav -38431847334
+  sp Settle:SHARE p234 w6 213259 -> 212840 cell 228 sub 12
+  sp Settle:SHARE p229 w6 422595 -> 423014 cell 229 sub 12
+  cand SHARE a(32,3) b(33,3) i -1 j -1 giver 249 recv 227 gb -1 rb -1 amount 454 dcomp 0 dgrav -45081578928
+  sp Settle:SHARE p249 w6 209703 -> 209249 cell 230 sub 12
+  sp Settle:SHARE p227 w6 415146 -> 415600 cell 231 sub 12
+  cand SHARE a(34,3) b(35,3) i -1 j -1 giver 259 recv 277 gb -1 rb -1 amount 489 dcomp 0 dgrav -52351350264
+  sp Settle:SHARE p259 w6 411683 -> 411194 cell 232 sub 12
+  sp Settle:SHARE p277 w6 407110 -> 407599 cell 233 sub 12
+  cand SHARE a(36,3) b(37,3) i -1 j -1 giver 280 recv 279 gb -1 rb -1 amount 525 dcomp 0 dgrav -60251568300
+  sp Settle:SHARE p280 w6 403383 -> 402858 cell 234 sub 12
+  sp Settle:SHARE p279 w6 398480 -> 399005 cell 235 sub 12
+  cand SHARE a(38,3) b(39,3) i -1 j -1 giver 301 recv 306 gb -1 rb -1 amount 557 dcomp 0 dgrav -67910171898
+  sp Settle:SHARE p301 w6 394504 -> 393947 cell 236 sub 12
+  sp Settle:SHARE p306 w6 389296 -> 389853 cell 237 sub 12
+  cand SHARE a(40,3) b(41,3) i -1 j -1 giver 313 recv 310 gb -1 rb -1 amount 585 dcomp 0 dgrav -74897067960
+  sp Settle:SHARE p313 w6 385093 -> 384508 cell 238 sub 12
+  sp Settle:SHARE p310 w6 379624 -> 380209 cell 239 sub 12
+  cand SHARE a(42,3) b(43,3) i -1 j -1 giver 330 recv 338 gb -1 rb -1 amount 607 dcomp 0 dgrav -80498291982
+  sp Settle:SHARE p330 w6 375238 -> 374631 cell 240 sub 12
+  sp Settle:SHARE p338 w6 369572 -> 370179 cell 241 sub 12
+  cand SHARE a(44,3) b(45,3) i -1 j -1 giver 345 recv 357 gb -1 rb -1 amount 617 dcomp 0 dgrav -83296295700
+  sp Settle:SHARE p345 w6 365068 -> 364451 cell 242 sub 12
+  sp Settle:SHARE p357 w6 359301 -> 359918 cell 243 sub 12
+  cand SHARE a(46,3) b(47,3) i -1 j -1 giver 336 recv 370 gb -1 rb -1 amount 615 dcomp 0 dgrav -82687737690
+  sp Settle:SHARE p336 w6 354764 -> 354149 cell 244 sub 12
+  sp Settle:SHARE p370 w6 349020 -> 349635 cell 245 sub 12
+  cand SHARE a(48,3) b(49,3) i -1 j -1 giver 377 recv 388 gb -1 rb -1 amount 596 dcomp 0 dgrav -77727131400
+  sp Settle:SHARE p377 w6 344555 -> 343959 cell 246 sub 12
+  sp Settle:SHARE p388 w6 338984 -> 339580 cell 247 sub 12
+  cand SHARE a(50,3) b(51,3) i -1 j -1 giver 387 recv 390 gb -1 rb -1 amount 560 dcomp 0 dgrav -68569532640
+  sp Settle:SHARE p387 w6 167643 -> 167083 cell 248 sub 12
+  sp Settle:SHARE p390 w6 329489 -> 330049 cell 249 sub 12
+  cand SHARE a(52,3) b(53,3) i -1 j -1 giver 411 recv 406 gb -1 rb -1 amount 504 dcomp 0 dgrav -55555854480
+  sp Settle:SHARE p411 w6 325564 -> 325060 cell 250 sub 12
+  sp Settle:SHARE p406 w6 320855 -> 321359 cell 251 sub 12
+  cand SHARE a(54,3) b(55,3) i -1 j -1 giver 437 recv 426 gb -1 rb -1 amount 429 dcomp 0 dgrav -40248739674
+  sp Settle:SHARE p437 w6 158937 -> 158508 cell 252 sub 12
+  sp Settle:SHARE p426 w6 156694 -> 157123 cell 253 sub 12
+  cand SHARE a(56,3) b(57,3) i -1 j -1 giver 440 recv 417 gb -1 rb -1 amount 337 dcomp 0 dgrav -24868042170
+  sp Settle:SHARE p440 w6 310570 -> 310233 cell 254 sub 12
+  sp Settle:SHARE p417 w6 153692 -> 154029 cell 255 sub 12
+  cand SHARE a(58,3) b(59,3) i -1 j -1 giver 429 recv 459 gb -1 rb -1 amount 229 dcomp 0 dgrav -11507762502
+  sp Settle:SHARE p429 w6 305319 -> 305090 cell 256 sub 12
+  sp Settle:SHARE p459 w6 303173 -> 303402 cell 257 sub 12
+  cand SHARE a(60,3) b(61,3) i -1 j -1 giver 461 recv 472 gb -1 rb -1 amount 237 dcomp 0 dgrav -12301181640
+  sp Settle:SHARE p461 w6 301446 -> 301209 cell 258 sub 12
+  sp Settle:SHARE p472 w6 299229 -> 299466 cell 259 sub 12
+  cand SHARE a(11,3) b(12,3) i -1 j -1 giver 592 recv 601 gb -1 rb -1 amount 239 dcomp 0 dgrav -12486435978
+  sp Settle:SHARE p592 w6 59186 -> 58947 cell 209 sub 12
+  sp Settle:SHARE p601 w6 58679 -> 58918 cell 210 sub 12
+  cand SHARE a(13,3) b(14,3) i -1 j -1 giver 612 recv 619 gb -1 rb -1 amount 239 dcomp 0 dgrav -12486435978
+  sp Settle:SHARE p612 w6 58633 -> 58394 cell 211 sub 12
+  sp Settle:SHARE p619 w6 58157 -> 58396 cell 212 sub 12
+  cand SHARE a(15,3) b(16,3) i -1 j -1 giver 631 recv 636 gb -1 rb -1 amount 239 dcomp 0 dgrav -12486435978
+  sp Settle:SHARE p631 w6 58095 -> 57856 cell 213 sub 12
+  sp Settle:SHARE p636 w6 57638 -> 57877 cell 214 sub 12
+  cand SHARE a(17,3) b(18,3) i -1 j -1 giver 643 recv 649 gb -1 rb -1 amount 240 dcomp 0 dgrav -12626759520
+  sp Settle:SHARE p643 w6 57601 -> 57361 cell 215 sub 12
+  sp Settle:SHARE p649 w6 57182 -> 57422 cell 216 sub 12
+  cand SHARE a(19,3) b(20,3) i -1 j -1 giver 661 recv 665 gb -1 rb -1 amount 254 dcomp 0 dgrav -14122373076
+  sp Settle:SHARE p661 w6 57039 -> 56785 cell 217 sub 12
+  sp Settle:SHARE p665 w6 64621 -> 64875 cell 218 sub 12
+  cand SHARE a(21,3) b(22,3) i -1 j -1 giver 673 recv 683 gb -1 rb -1 amount 280 dcomp 0 dgrav -17160732960
+  sp Settle:SHARE p673 w6 75330 -> 75050 cell 219 sub 12
+  sp Settle:SHARE p683 w6 89636 -> 89916 cell 220 sub 12
+  cand SHARE a(23,3) b(24,3) i -1 j -1 giver 676 recv 703 gb -1 rb -1 amount 309 dcomp 0 dgrav -20874024702
+  sp Settle:SHARE p676 w6 89438 -> 89129 cell 221 sub 12
+  sp Settle:SHARE p703 w6 110836 -> 111145 cell 222 sub 12
+  cand SHARE a(25,3) b(26,3) i -1 j -1 giver 691 recv 682 gb -1 rb -1 amount 338 dcomp 0 dgrav -25048158564
+  sp Settle:SHARE p691 w6 147306 -> 146968 cell 223 sub 12
+  sp Settle:SHARE p682 w6 109428 -> 109766 cell 224 sub 12
+  cand SHARE a(27,3) b(28,3) i -1 j -1 giver 698 recv 218 gb -1 rb -1 amount 370 dcomp 0 dgrav -29912271120
+  sp Settle:SHARE p698 w6 145388 -> 145018 cell 225 sub 12
+  sp Settle:SHARE p218 w6 143978 -> 144348 cell 226 sub 12
+  cand SHARE a(29,3) b(30,3) i -1 j -1 giver 219 recv 234 gb -1 rb -1 amount 403 dcomp 0 dgrav -35485288878
+  sp Settle:SHARE p219 w6 214928 -> 214525 cell 227 sub 12
+  sp Settle:SHARE p234 w6 212840 -> 213243 cell 228 sub 12
+  cand SHARE a(31,3) b(32,3) i -1 j -1 giver 229 recv 249 gb -1 rb -1 amount 437 dcomp 0 dgrav -41732452074
+  sp Settle:SHARE p229 w6 423014 -> 422577 cell 229 sub 12
+  sp Settle:SHARE p249 w6 209249 -> 209686 cell 230 sub 12
+  cand SHARE a(33,3) b(34,3) i -1 j -1 giver 227 recv 259 gb -1 rb -1 amount 472 dcomp 0 dgrav -48675413472
+  sp Settle:SHARE p227 w6 415600 -> 415128 cell 231 sub 12
+  sp Settle:SHARE p259 w6 411194 -> 411666 cell 232 sub 12
+  cand SHARE a(35,3) b(36,3) i -1 j -1 giver 277 recv 280 gb -1 rb -1 amount 507 dcomp 0 dgrav -56271968532
+  sp Settle:SHARE p277 w6 407599 -> 407092 cell 233 sub 12
+  sp Settle:SHARE p280 w6 402858 -> 403365 cell 234 sub 12
+  cand SHARE a(37,3) b(38,3) i -1 j -1 giver 279 recv 301 gb -1 rb -1 amount 541 dcomp 0 dgrav -64059073158
+  sp Settle:SHARE p279 w6 399005 -> 398464 cell 235 sub 12
+  sp Settle:SHARE p301 w6 393947 -> 394488 cell 236 sub 12
+  cand SHARE a(39,3) b(40,3) i -1 j -1 giver 306 recv 313 gb -1 rb -1 amount 572 dcomp 0 dgrav -71568309384
+  sp Settle:SHARE p306 w6 389853 -> 389281 cell 237 sub 12
+  sp Settle:SHARE p313 w6 384508 -> 385080 cell 238 sub 12
+  cand SHARE a(41,3) b(42,3) i -1 j -1 giver 310 recv 330 gb -1 rb -1 amount 597 dcomp 0 dgrav -77951444598
+  sp Settle:SHARE p310 w6 380209 -> 379612 cell 239 sub 12
+  sp Settle:SHARE p330 w6 374631 -> 375228 cell 240 sub 12
+  cand SHARE a(43,3) b(44,3) i -1 j -1 giver 338 recv 345 gb -1 rb -1 amount 613 dcomp 0 dgrav -82193865930
+  sp Settle:SHARE p338 w6 370179 -> 369566 cell 241 sub 12
+  sp Settle:SHARE p345 w6 364451 -> 365064 cell 242 sub 12
+  cand SHARE a(45,3) b(46,3) i -1 j -1 giver 357 recv 336 gb -1 rb -1 amount 617 dcomp 0 dgrav -83328643776
+  sp Settle:SHARE p357 w6 359918 -> 359301 cell 243 sub 12
+  sp Settle:SHARE p336 w6 354149 -> 354766 cell 244 sub 12
+  cand SHARE a(47,3) b(48,3) i -1 j -1 giver 370 recv 377 gb -1 rb -1 amount 608 dcomp 0 dgrav -80774351616
+  sp Settle:SHARE p370 w6 349635 -> 349027 cell 245 sub 12
+  sp Settle:SHARE p377 w6 343959 -> 344567 cell 246 sub 12
+  cand SHARE a(49,3) b(50,3) i -1 j -1 giver 388 recv 376 gb -1 rb -1 amount 580 dcomp 0 dgrav -73587940800
+  sp Settle:SHARE p388 w6 339580 -> 339000 cell 247 sub 12
+  sp Settle:SHARE p376 w6 167077 -> 167657 cell 248 sub 12
+  cand SHARE a(51,3) b(52,3) i -1 j -1 giver 390 recv 411 gb -1 rb -1 amount 534 dcomp 0 dgrav -62362319580
+  sp Settle:SHARE p390 w6 330049 -> 329515 cell 249 sub 12
+  sp Settle:SHARE p411 w6 325060 -> 325594 cell 250 sub 12
+  cand SHARE a(53,3) b(54,3) i -1 j -1 giver 406 recv 432 gb -1 rb -1 amount 469 dcomp 0 dgrav -48070971060
+  sp Settle:SHARE p406 w6 321359 -> 320890 cell 251 sub 12
+  sp Settle:SHARE p432 w6 158472 -> 158941 cell 252 sub 12
+  cand SHARE a(55,3) b(56,3) i -1 j -1 giver 426 recv 440 gb -1 rb -1 amount 385 dcomp 0 dgrav -32416756680
+  sp Settle:SHARE p426 w6 157123 -> 156738 cell 253 sub 12
+  sp Settle:SHARE p440 w6 310233 -> 310618 cell 254 sub 12
+  cand SHARE a(57,3) b(58,3) i -1 j -1 giver 417 recv 429 gb -1 rb -1 amount 285 dcomp 0 dgrav -17780956200
+  sp Settle:SHARE p417 w6 154029 -> 153744 cell 255 sub 12
+  sp Settle:SHARE p429 w6 305090 -> 305375 cell 256 sub 12
+  cand SHARE a(59,3) b(60,3) i -1 j -1 giver 459 recv 461 gb -1 rb -1 amount 234 dcomp 0 dgrav -12016654884
+  sp Settle:SHARE p459 w6 303402 -> 303168 cell 257 sub 12
+  sp Settle:SHARE p461 w6 301209 -> 301443 cell 258 sub 12
+  cand SHARE a(61,3) b(62,3) i -1 j -1 giver 472 recv 493 gb -1 rb -1 amount 239 dcomp 0 dgrav -12498966270
+  sp Settle:SHARE p472 w6 299466 -> 299227 cell 259 sub 12
+  sp Settle:SHARE p493 w6 297232 -> 297471 cell 260 sub 12
+SUBSTEP 9611 (tick 800 sub 10) hash 106881359542870322 -> 7567171914304929224 jac 2 max 2 cells [326, 327] | Settle:SHARE/6=98
+  cand SHARE a(12,3) b(13,3) i -1 j -1 giver 601 recv 612 gb -1 rb -1 amount 239 dcomp 0 dgrav -12486435978
+  sp Settle:SHARE p601 w6 58918 -> 58679 cell 210 sub 12
+  sp Settle:SHARE p612 w6 58394 -> 58633 cell 211 sub 12
+  cand SHARE a(14,3) b(15,3) i -1 j -1 giver 619 recv 631 gb -1 rb -1 amount 239 dcomp 0 dgrav -12486435978
+  sp Settle:SHARE p619 w6 58396 -> 58157 cell 212 sub 12
+  sp Settle:SHARE p631 w6 57856 -> 58095 cell 213 sub 12
+  cand SHARE a(16,3) b(17,3) i -1 j -1 giver 636 recv 643 gb -1 rb -1 amount 239 dcomp 0 dgrav -12505231416
+  sp Settle:SHARE p636 w6 57877 -> 57638 cell 214 sub 12
+  sp Settle:SHARE p643 w6 57361 -> 57600 cell 215 sub 12
+  cand SHARE a(18,3) b(19,3) i -1 j -1 giver 649 recv 661 gb -1 rb -1 amount 245 dcomp 0 dgrav -13153136640
+  sp Settle:SHARE p649 w6 57422 -> 57177 cell 216 sub 12
+  sp Settle:SHARE p661 w6 56785 -> 57030 cell 217 sub 12
+  cand SHARE a(20,3) b(21,3) i -1 j -1 giver 670 recv 673 gb -1 rb -1 amount 266 dcomp 0 dgrav -15507782976
+  sp Settle:SHARE p670 w6 64885 -> 64619 cell 218 sub 12
+  sp Settle:SHARE p673 w6 75050 -> 75316 cell 219 sub 12
+  cand SHARE a(22,3) b(23,3) i -1 j -1 giver 685 recv 676 gb -1 rb -1 amount 294 dcomp 0 dgrav -18951306444
+  sp Settle:SHARE p685 w6 89929 -> 89635 cell 220 sub 12
+  sp Settle:SHARE p676 w6 89129 -> 89423 cell 221 sub 12
+  cand SHARE a(24,3) b(25,3) i -1 j -1 giver 702 recv 691 gb -1 rb -1 amount 323 dcomp 0 dgrav -22869696522
+  sp Settle:SHARE p702 w6 111152 -> 110829 cell 222 sub 12
+  sp Settle:SHARE p691 w6 146968 -> 147291 cell 223 sub 12
+  cand SHARE a(26,3) b(27,3) i -1 j -1 giver 697 recv 698 gb -1 rb -1 amount 354 dcomp 0 dgrav -27393839712
+  sp Settle:SHARE p697 w6 109773 -> 109419 cell 224 sub 12
+  sp Settle:SHARE p698 w6 145018 -> 145372 cell 225 sub 12
+  cand SHARE a(28,3) b(29,3) i -1 j -1 giver 696 recv 219 gb -1 rb -1 amount 386 dcomp 0 dgrav -32581904880
+  sp Settle:SHARE p696 w6 144358 -> 143972 cell 226 sub 12
+  sp Settle:SHARE p219 w6 214525 -> 214911 cell 227 sub 12
+  cand SHARE a(30,3) b(31,3) i -1 j -1 giver 238 recv 229 gb -1 rb -1 amount 419 dcomp 0 dgrav -38453814666
+  sp Settle:SHARE p238 w6 213254 -> 212835 cell 228 sub 12
+  sp Settle:SHARE p229 w6 422577 -> 422996 cell 229 sub 12
+  cand SHARE a(32,3) b(33,3) i -1 j -1 giver 249 recv 227 gb -1 rb -1 amount 454 dcomp 0 dgrav -45093480084
+  sp Settle:SHARE p249 w6 209686 -> 209232 cell 230 sub 12
+  sp Settle:SHARE p227 w6 415128 -> 415582 cell 231 sub 12
+  cand SHARE a(34,3) b(35,3) i -1 j -1 giver 259 recv 277 gb -1 rb -1 amount 490 dcomp 0 dgrav -52458408240
+  sp Settle:SHARE p259 w6 411666 -> 411176 cell 232 sub 12
+  sp Settle:SHARE p277 w6 407092 -> 407582 cell 233 sub 12
+  cand SHARE a(36,3) b(37,3) i -1 j -1 giver 280 recv 279 gb -1 rb -1 amount 524 dcomp 0 dgrav -60123067272
+  sp Settle:SHARE p280 w6 403365 -> 402841 cell 234 sub 12
+  sp Settle:SHARE p279 w6 398464 -> 398988 cell 235 sub 12
+  cand SHARE a(38,3) b(39,3) i -1 j -1 giver 301 recv 306 gb -1 rb -1 amount 557 dcomp 0 dgrav -67895570700
+  sp Settle:SHARE p301 w6 394488 -> 393931 cell 236 sub 12
+  sp Settle:SHARE p306 w6 389281 -> 389838 cell 237 sub 12
+  cand SHARE a(40,3) b(41,3) i -1 j -1 giver 313 recv 310 gb -1 rb -1 amount 585 dcomp 0 dgrav -74881732770
+  sp Settle:SHARE p313 w6 385080 -> 384495 cell 238 sub 12
+  sp Settle:SHARE p310 w6 379612 -> 380197 cell 239 sub 12
+  cand SHARE a(42,3) b(43,3) i -1 j -1 giver 330 recv 338 gb -1 rb -1 amount 606 dcomp 0 dgrav -80318018304
+  sp Settle:SHARE p330 w6 375228 -> 374622 cell 240 sub 12
+  sp Settle:SHARE p338 w6 369566 -> 370172 cell 241 sub 12
+  cand SHARE a(44,3) b(45,3) i -1 j -1 giver 345 recv 357 gb -1 rb -1 amount 617 dcomp 0 dgrav -83231599548
+  sp Settle:SHARE p345 w6 365064 -> 364447 cell 242 sub 12
+  sp Settle:SHARE p357 w6 359301 -> 359918 cell 243 sub 12
+  cand SHARE a(46,3) b(47,3) i -1 j -1 giver 336 recv 370 gb -1 rb -1 amount 614 dcomp 0 dgrav -82488904500
+  sp Settle:SHARE p336 w6 354766 -> 354152 cell 244 sub 12
+  sp Settle:SHARE p370 w6 349027 -> 349641 cell 245 sub 12
+  cand SHARE a(48,3) b(49,3) i -1 j -1 giver 377 recv 388 gb -1 rb -1 amount 596 dcomp 0 dgrav -77664637224
+  sp Settle:SHARE p377 w6 344567 -> 343971 cell 246 sub 12
+  sp Settle:SHARE p388 w6 339000 -> 339596 cell 247 sub 12
+  cand SHARE a(50,3) b(51,3) i -1 j -1 giver 376 recv 390 gb -1 rb -1 amount 559 dcomp 0 dgrav -68373818916
+  sp Settle:SHARE p376 w6 167657 -> 167098 cell 248 sub 12
+  sp Settle:SHARE p390 w6 329515 -> 330074 cell 249 sub 12
+  cand SHARE a(52,3) b(53,3) i -1 j -1 giver 411 recv 406 gb -1 rb -1 amount 503 dcomp 0 dgrav -55392882042
+  sp Settle:SHARE p411 w6 325594 -> 325091 cell 250 sub 12
+  sp Settle:SHARE p406 w6 320890 -> 321393 cell 251 sub 12
+  cand SHARE a(54,3) b(55,3) i -1 j -1 giver 432 recv 434 gb -1 rb -1 amount 428 dcomp 0 dgrav -40121260992
+  sp Settle:SHARE p432 w6 158941 -> 158513 cell 252 sub 12
+  sp Settle:SHARE p434 w6 156707 -> 157135 cell 253 sub 12
+  cand SHARE a(56,3) b(57,3) i -1 j -1 giver 440 recv 433 gb -1 rb -1 amount 337 dcomp 0 dgrav -24832705698
+  sp Settle:SHARE p440 w6 310618 -> 310281 cell 254 sub 12
+  sp Settle:SHARE p433 w6 153726 -> 154063 cell 255 sub 12
+  cand SHARE a(58,3) b(59,3) i -1 j -1 giver 429 recv 459 gb -1 rb -1 amount 236 dcomp 0 dgrav -12193599384
+  sp Settle:SHARE p429 w6 305375 -> 305139 cell 256 sub 12
+  sp Settle:SHARE p459 w6 303168 -> 303404 cell 257 sub 12
+  cand SHARE a(60,3) b(61,3) i -1 j -1 giver 461 recv 472 gb -1 rb -1 amount 237 dcomp 0 dgrav -12294968922
+  sp Settle:SHARE p461 w6 301443 -> 301206 cell 258 sub 12
+  sp Settle:SHARE p472 w6 299227 -> 299464 cell 259 sub 12
+  cand SHARE a(13,3) b(14,3) i -1 j -1 giver 612 recv 619 gb -1 rb -1 amount 239 dcomp 0 dgrav -12486435978
+  sp Settle:SHARE p612 w6 58633 -> 58394 cell 211 sub 12
+  sp Settle:SHARE p619 w6 58157 -> 58396 cell 212 sub 12
+  cand SHARE a(15,3) b(16,3) i -1 j -1 giver 631 recv 636 gb -1 rb -1 amount 239 dcomp 0 dgrav -12486435978
+  sp Settle:SHARE p631 w6 58095 -> 57856 cell 213 sub 12
+  sp Settle:SHARE p636 w6 57638 -> 57877 cell 214 sub 12
+  cand SHARE a(17,3) b(18,3) i -1 j -1 giver 643 recv 649 gb -1 rb -1 amount 241 dcomp 0 dgrav -12698323740
+  sp Settle:SHARE p643 w6 57600 -> 57359 cell 215 sub 12
+  sp Settle:SHARE p649 w6 57177 -> 57418 cell 216 sub 12
+  cand SHARE a(19,3) b(20,3) i -1 j -1 giver 657 recv 670 gb -1 rb -1 amount 254 dcomp 0 dgrav -14142348144
+  sp Settle:SHARE p657 w6 57036 -> 56782 cell 217 sub 12
+  sp Settle:SHARE p670 w6 64619 -> 64873 cell 218 sub 12
+  cand SHARE a(21,3) b(22,3) i -1 j -1 giver 674 recv 685 gb -1 rb -1 amount 280 dcomp 0 dgrav -17160732960
+  sp Settle:SHARE p674 w6 75327 -> 75047 cell 219 sub 12
+  sp Settle:SHARE p685 w6 89635 -> 89915 cell 220 sub 12
+  cand SHARE a(23,3) b(24,3) i -1 j -1 giver 695 recv 702 gb -1 rb -1 amount 308 dcomp 0 dgrav -20806471224
+  sp Settle:SHARE p695 w6 89437 -> 89129 cell 221 sub 12
+  sp Settle:SHARE p702 w6 110829 -> 111137 cell 222 sub 12
+  cand SHARE a(25,3) b(26,3) i -1 j -1 giver 672 recv 697 gb -1 rb -1 amount 339 dcomp 0 dgrav -25122265542
+  sp Settle:SHARE p672 w6 147303 -> 146964 cell 223 sub 12
+  sp Settle:SHARE p697 w6 109419 -> 109758 cell 224 sub 12
+  cand SHARE a(27,3) b(28,3) i -1 j -1 giver 699 recv 696 gb -1 rb -1 amount 370 dcomp 0 dgrav -29912271120
+  sp Settle:SHARE p699 w6 145381 -> 145011 cell 225 sub 12
+  sp Settle:SHARE p696 w6 143972 -> 144342 cell 226 sub 12
+  cand SHARE a(29,3) b(30,3) i -1 j -1 giver 688 recv 238 gb -1 rb -1 amount 402 dcomp 0 dgrav -35397236052
+  sp Settle:SHARE p688 w6 214928 -> 214526 cell 227 sub 12
+  sp Settle:SHARE p238 w6 212835 -> 213237 cell 228 sub 12
+  cand SHARE a(31,3) b(32,3) i -1 j -1 giver 229 recv 249 gb -1 rb -1 amount 436 dcomp 0 dgrav -41636954472
+  sp Settle:SHARE p229 w6 422996 -> 422560 cell 229 sub 12
+  sp Settle:SHARE p249 w6 209232 -> 209668 cell 230 sub 12
+  cand SHARE a(33,3) b(34,3) i -1 j -1 giver 227 recv 259 gb -1 rb -1 amount 472 dcomp 0 dgrav -48675413472
+  sp Settle:SHARE p227 w6 415582 -> 415110 cell 231 sub 12
+  sp Settle:SHARE p259 w6 411176 -> 411648 cell 232 sub 12
+  cand SHARE a(35,3) b(36,3) i -1 j -1 giver 277 recv 280 gb -1 rb -1 amount 507 dcomp 0 dgrav -56271968532
+  sp Settle:SHARE p277 w6 407582 -> 407075 cell 233 sub 12
+  sp Settle:SHARE p280 w6 402841 -> 403348 cell 234 sub 12
+  cand SHARE a(37,3) b(38,3) i -1 j -1 giver 279 recv 301 gb -1 rb -1 amount 541 dcomp 0 dgrav -64044891384
+  sp Settle:SHARE p279 w6 398988 -> 398447 cell 235 sub 12
+  sp Settle:SHARE p301 w6 393931 -> 394472 cell 236 sub 12
+  cand SHARE a(39,3) b(40,3) i -1 j -1 giver 306 recv 313 gb -1 rb -1 amount 572 dcomp 0 dgrav -71538320568
+  sp Settle:SHARE p306 w6 389838 -> 389266 cell 237 sub 12
+  sp Settle:SHARE p313 w6 384495 -> 385067 cell 238 sub 12
+  cand SHARE a(41,3) b(42,3) i -1 j -1 giver 310 recv 330 gb -1 rb -1 amount 597 dcomp 0 dgrav -77904495324
+  sp Settle:SHARE p310 w6 380197 -> 379600 cell 239 sub 12
+  sp Settle:SHARE p330 w6 374622 -> 375219 cell 240 sub 12
+  cand SHARE a(43,3) b(44,3) i -1 j -1 giver 338 recv 345 gb -1 rb -1 amount 613 dcomp 0 dgrav -82145658384
+  sp Settle:SHARE p338 w6 370172 -> 369559 cell 241 sub 12
+  sp Settle:SHARE p345 w6 364447 -> 365060 cell 242 sub 12
+  cand SHARE a(45,3) b(46,3) i -1 j -1 giver 357 recv 336 gb -1 rb -1 amount 617 dcomp 0 dgrav -83280121662
+  sp Settle:SHARE p357 w6 359918 -> 359301 cell 243 sub 12
+  sp Settle:SHARE p336 w6 354152 -> 354769 cell 244 sub 12
+  cand SHARE a(47,3) b(48,3) i -1 j -1 giver 370 recv 377 gb -1 rb -1 amount 607 dcomp 0 dgrav -80561939574
+  sp Settle:SHARE p370 w6 349641 -> 349034 cell 245 sub 12
+  sp Settle:SHARE p377 w6 343971 -> 344578 cell 246 sub 12
+  cand SHARE a(49,3) b(50,3) i -1 j -1 giver 388 recv 387 gb -1 rb -1 amount 580 dcomp 0 dgrav -73511920200
+  sp Settle:SHARE p388 w6 339596 -> 339016 cell 247 sub 12
+  sp Settle:SHARE p387 w6 167083 -> 167663 cell 248 sub 12
+  cand SHARE a(51,3) b(52,3) i -1 j -1 giver 390 recv 411 gb -1 rb -1 amount 533 dcomp 0 dgrav -62175675900
+  sp Settle:SHARE p390 w6 330074 -> 329541 cell 249 sub 12
+  sp Settle:SHARE p411 w6 325091 -> 325624 cell 250 sub 12
+  cand SHARE a(53,3) b(54,3) i -1 j -1 giver 406 recv 437 gb -1 rb -1 amount 468 dcomp 0 dgrav -47894865408
+  sp Settle:SHARE p406 w6 321393 -> 320925 cell 251 sub 12
+  sp Settle:SHARE p437 w6 158508 -> 158976 cell 252 sub 12
+  cand SHARE a(55,3) b(56,3) i -1 j -1 giver 434 recv 440 gb -1 rb -1 amount 384 dcomp 0 dgrav -32292292608
+  sp Settle:SHARE p434 w6 157135 -> 156751 cell 253 sub 12
+  sp Settle:SHARE p440 w6 310281 -> 310665 cell 254 sub 12
+  cand SHARE a(57,3) b(58,3) i -1 j -1 giver 433 recv 429 gb -1 rb -1 amount 285 dcomp 0 dgrav -17803369170
+  sp Settle:SHARE p433 w6 154063 -> 153778 cell 255 sub 12
+  sp Settle:SHARE p429 w6 305139 -> 305424 cell 256 sub 12
+  cand SHARE a(59,3) b(60,3) i -1 j -1 giver 459 recv 461 gb -1 rb -1 amount 235 dcomp 0 dgrav -12092649270
+  sp Settle:SHARE p459 w6 303404 -> 303169 cell 257 sub 12
+  sp Settle:SHARE p461 w6 301206 -> 301441 cell 258 sub 12
+SUBSTEP 9612 (tick 800 sub 11) hash 7567171914304929224 -> 3811158143341199712 jac 2 max 2 cells [325, 324] | Settle:SHARE/6=90
+  cand SHARE a(14,3) b(15,3) i -1 j -1 giver 619 recv 631 gb -1 rb -1 amount 239 dcomp 0 dgrav -12486435978
+  sp Settle:SHARE p619 w6 58396 -> 58157 cell 212 sub 12
+  sp Settle:SHARE p631 w6 57856 -> 58095 cell 213 sub 12
+  cand SHARE a(16,3) b(17,3) i -1 j -1 giver 636 recv 643 gb -1 rb -1 amount 239 dcomp 0 dgrav -12517761708
+  sp Settle:SHARE p636 w6 57877 -> 57638 cell 214 sub 12
+  sp Settle:SHARE p643 w6 57359 -> 57598 cell 215 sub 12
+  cand SHARE a(18,3) b(19,3) i -1 j -1 giver 649 recv 657 gb -1 rb -1 amount 246 dcomp 0 dgrav -13232617488
+  sp Settle:SHARE p649 w6 57418 -> 57172 cell 216 sub 12
+  sp Settle:SHARE p657 w6 56782 -> 57028 cell 217 sub 12
+  cand SHARE a(20,3) b(21,3) i -1 j -1 giver 666 recv 674 gb -1 rb -1 amount 266 dcomp 0 dgrav -15521728824
+  sp Settle:SHARE p666 w6 64883 -> 64617 cell 218 sub 12
+  sp Settle:SHARE p674 w6 75047 -> 75313 cell 219 sub 12
+  cand SHARE a(22,3) b(23,3) i -1 j -1 giver 684 recv 695 gb -1 rb -1 amount 294 dcomp 0 dgrav -18951306444
+  sp Settle:SHARE p684 w6 89925 -> 89631 cell 220 sub 12
+  sp Settle:SHARE p695 w6 89129 -> 89423 cell 221 sub 12
+  cand SHARE a(24,3) b(25,3) i -1 j -1 giver 694 recv 672 gb -1 rb -1 amount 323 dcomp 0 dgrav -22878163644
+  sp Settle:SHARE p694 w6 111151 -> 110828 cell 222 sub 12
+  sp Settle:SHARE p672 w6 146964 -> 147287 cell 223 sub 12
+  cand SHARE a(26,3) b(27,3) i -1 j -1 giver 205 recv 699 gb -1 rb -1 amount 354 dcomp 0 dgrav -27403119468
+  sp Settle:SHARE p205 w6 109771 -> 109417 cell 224 sub 12
+  sp Settle:SHARE p699 w6 145011 -> 145365 cell 225 sub 12
+  cand SHARE a(28,3) b(29,3) i -1 j -1 giver 689 recv 688 gb -1 rb -1 amount 386 dcomp 0 dgrav -32581904880
+  sp Settle:SHARE p689 w6 144353 -> 143967 cell 226 sub 12
+  sp Settle:SHARE p688 w6 214526 -> 214912 cell 227 sub 12
+  cand SHARE a(30,3) b(31,3) i -1 j -1 giver 234 recv 229 gb -1 rb -1 amount 419 dcomp 0 dgrav -38453814666
+  sp Settle:SHARE p234 w6 213243 -> 212824 cell 228 sub 12
+  sp Settle:SHARE p229 w6 422560 -> 422979 cell 229 sub 12
+  cand SHARE a(32,3) b(33,3) i -1 j -1 giver 242 recv 227 gb -1 rb -1 amount 454 dcomp 0 dgrav -45093480084
+  sp Settle:SHARE p242 w6 209685 -> 209231 cell 230 sub 12
+  sp Settle:SHARE p227 w6 415110 -> 415564 cell 231 sub 12
+  cand SHARE a(34,3) b(35,3) i -1 j -1 giver 259 recv 277 gb -1 rb -1 amount 489 dcomp 0 dgrav -52351350264
+  sp Settle:SHARE p259 w6 411648 -> 411159 cell 232 sub 12
+  sp Settle:SHARE p277 w6 407075 -> 407564 cell 233 sub 12
+  cand SHARE a(36,3) b(37,3) i -1 j -1 giver 280 recv 279 gb -1 rb -1 amount 524 dcomp 0 dgrav -60123067272
+  sp Settle:SHARE p280 w6 403348 -> 402824 cell 234 sub 12
+  sp Settle:SHARE p279 w6 398447 -> 398971 cell 235 sub 12
+  cand SHARE a(38,3) b(39,3) i -1 j -1 giver 301 recv 306 gb -1 rb -1 amount 557 dcomp 0 dgrav -67880969502
+  sp Settle:SHARE p301 w6 394472 -> 393915 cell 236 sub 12
+  sp Settle:SHARE p306 w6 389266 -> 389823 cell 237 sub 12
+  cand SHARE a(40,3) b(41,3) i -1 j -1 giver 313 recv 310 gb -1 rb -1 amount 585 dcomp 0 dgrav -74866397580
+  sp Settle:SHARE p313 w6 385067 -> 384482 cell 238 sub 12
+  sp Settle:SHARE p310 w6 379600 -> 380185 cell 239 sub 12
+  cand SHARE a(42,3) b(43,3) i -1 j -1 giver 330 recv 338 gb -1 rb -1 amount 606 dcomp 0 dgrav -80286246936
+  sp Settle:SHARE p330 w6 375219 -> 374613 cell 240 sub 12
+  sp Settle:SHARE p338 w6 369559 -> 370165 cell 241 sub 12
+  cand SHARE a(44,3) b(45,3) i -1 j -1 giver 345 recv 357 gb -1 rb -1 amount 616 dcomp 0 dgrav -83048258832
+  sp Settle:SHARE p345 w6 365060 -> 364444 cell 242 sub 12
+  sp Settle:SHARE p357 w6 359301 -> 359917 cell 243 sub 12
+  cand SHARE a(46,3) b(47,3) i -1 j -1 giver 336 recv 370 gb -1 rb -1 amount 614 dcomp 0 dgrav -82424522916
+  sp Settle:SHARE p336 w6 354769 -> 354155 cell 244 sub 12
+  sp Settle:SHARE p370 w6 349034 -> 349648 cell 245 sub 12
+  cand SHARE a(48,3) b(49,3) i -1 j -1 giver 377 recv 388 gb -1 rb -1 amount 595 dcomp 0 dgrav -77471938110
+  sp Settle:SHARE p377 w6 344578 -> 343983 cell 246 sub 12
+  sp Settle:SHARE p388 w6 339016 -> 339611 cell 247 sub 12
+  cand SHARE a(50,3) b(51,3) i -1 j -1 giver 387 recv 390 gb -1 rb -1 amount 559 dcomp 0 dgrav -68300550786
+  sp Settle:SHARE p387 w6 167663 -> 167104 cell 248 sub 12
+  sp Settle:SHARE p390 w6 329541 -> 330100 cell 249 sub 12
+  cand SHARE a(52,3) b(53,3) i -1 j -1 giver 411 recv 406 gb -1 rb -1 amount 503 dcomp 0 dgrav -55326953832
+  sp Settle:SHARE p411 w6 325624 -> 325121 cell 250 sub 12
+  sp Settle:SHARE p406 w6 320925 -> 321428 cell 251 sub 12
+  cand SHARE a(54,3) b(55,3) i -1 j -1 giver 437 recv 426 gb -1 rb -1 amount 428 dcomp 0 dgrav -40076382624
+  sp Settle:SHARE p437 w6 158976 -> 158548 cell 252 sub 12
+  sp Settle:SHARE p426 w6 156738 -> 157166 cell 253 sub 12
+  cand SHARE a(56,3) b(57,3) i -1 j -1 giver 440 recv 417 gb -1 rb -1 amount 336 dcomp 0 dgrav -24723786528
+  sp Settle:SHARE p440 w6 310665 -> 310329 cell 254 sub 12
+  sp Settle:SHARE p417 w6 153744 -> 154080 cell 255 sub 12
+  cand SHARE a(58,3) b(59,3) i -1 j -1 giver 429 recv 459 gb -1 rb -1 amount 241 dcomp 0 dgrav -12723594036
+  sp Settle:SHARE p429 w6 305424 -> 305183 cell 256 sub 12
+  sp Settle:SHARE p459 w6 303169 -> 303410 cell 257 sub 12
+  cand SHARE a(15,3) b(16,3) i -1 j -1 giver 631 recv 636 gb -1 rb -1 amount 239 dcomp 0 dgrav -12486435978
+  sp Settle:SHARE p631 w6 58095 -> 57856 cell 213 sub 12
+  sp Settle:SHARE p636 w6 57638 -> 57877 cell 214 sub 12
+  cand SHARE a(17,3) b(18,3) i -1 j -1 giver 643 recv 649 gb -1 rb -1 amount 241 dcomp 0 dgrav -12717276462
+  sp Settle:SHARE p643 w6 57598 -> 57357 cell 215 sub 12
+  sp Settle:SHARE p649 w6 57172 -> 57413 cell 216 sub 12
+  cand SHARE a(19,3) b(20,3) i -1 j -1 giver 659 recv 666 gb -1 rb -1 amount 255 dcomp 0 dgrav -14218080390
+  sp Settle:SHARE p659 w6 57036 -> 56781 cell 217 sub 12
+  sp Settle:SHARE p666 w6 64617 -> 64872 cell 218 sub 12
+  cand SHARE a(21,3) b(22,3) i -1 j -1 giver 677 recv 684 gb -1 rb -1 amount 280 dcomp 0 dgrav -17160732960
+  sp Settle:SHARE p677 w6 75327 -> 75047 cell 219 sub 12
+  sp Settle:SHARE p684 w6 89631 -> 89911 cell 220 sub 12
+  cand SHARE a(23,3) b(24,3) i -1 j -1 giver 687 recv 694 gb -1 rb -1 amount 309 dcomp 0 dgrav -20874024702
+  sp Settle:SHARE p687 w6 89432 -> 89123 cell 221 sub 12
+  sp Settle:SHARE p694 w6 110828 -> 111137 cell 222 sub 12
+  cand SHARE a(25,3) b(26,3) i -1 j -1 giver 680 recv 205 gb -1 rb -1 amount 338 dcomp 0 dgrav -25048158564
+  sp Settle:SHARE p680 w6 147297 -> 146959 cell 223 sub 12
+  sp Settle:SHARE p205 w6 109417 -> 109755 cell 224 sub 12
+  cand SHARE a(27,3) b(28,3) i -1 j -1 giver 692 recv 689 gb -1 rb -1 amount 370 dcomp 0 dgrav -29912271120
+  sp Settle:SHARE p692 w6 145374 -> 145004 cell 225 sub 12
+  sp Settle:SHARE p689 w6 143967 -> 144337 cell 226 sub 12
+  cand SHARE a(29,3) b(30,3) i -1 j -1 giver 688 recv 234 gb -1 rb -1 amount 403 dcomp 0 dgrav -35485288878
+  sp Settle:SHARE p688 w6 214912 -> 214509 cell 227 sub 12
+  sp Settle:SHARE p234 w6 212824 -> 213227 cell 228 sub 12
+  cand SHARE a(31,3) b(32,3) i -1 j -1 giver 229 recv 242 gb -1 rb -1 amount 437 dcomp 0 dgrav -41732452074
+  sp Settle:SHARE p229 w6 422979 -> 422542 cell 229 sub 12
+  sp Settle:SHARE p242 w6 209231 -> 209668 cell 230 sub 12
+  cand SHARE a(33,3) b(34,3) i -1 j -1 giver 227 recv 259 gb -1 rb -1 amount 471 dcomp 0 dgrav -48572287596
+  sp Settle:SHARE p227 w6 415564 -> 415093 cell 231 sub 12
+  sp Settle:SHARE p259 w6 411159 -> 411630 cell 232 sub 12
+  cand SHARE a(35,3) b(36,3) i -1 j -1 giver 277 recv 280 gb -1 rb -1 amount 507 dcomp 0 dgrav -56258678034
+  sp Settle:SHARE p277 w6 407564 -> 407057 cell 233 sub 12
+  sp Settle:SHARE p280 w6 402824 -> 403331 cell 234 sub 12
+  cand SHARE a(37,3) b(38,3) i -1 j -1 giver 279 recv 301 gb -1 rb -1 amount 541 dcomp 0 dgrav -64030709610
+  sp Settle:SHARE p279 w6 398971 -> 398430 cell 235 sub 12
+  sp Settle:SHARE p301 w6 393915 -> 394456 cell 236 sub 12
+  cand SHARE a(39,3) b(40,3) i -1 j -1 giver 306 recv 313 gb -1 rb -1 amount 572 dcomp 0 dgrav -71508331752
+  sp Settle:SHARE p306 w6 389823 -> 389251 cell 237 sub 12
+  sp Settle:SHARE p313 w6 384482 -> 385054 cell 238 sub 12
+  cand SHARE a(41,3) b(42,3) i -1 j -1 giver 310 recv 330 gb -1 rb -1 amount 596 dcomp 0 dgrav -77742754944
+  sp Settle:SHARE p310 w6 380185 -> 379589 cell 239 sub 12
+  sp Settle:SHARE p330 w6 374613 -> 375209 cell 240 sub 12
+  cand SHARE a(43,3) b(44,3) i -1 j -1 giver 338 recv 345 gb -1 rb -1 amount 612 dcomp 0 dgrav -81963523512
+  sp Settle:SHARE p338 w6 370165 -> 369553 cell 241 sub 12
+  sp Settle:SHARE p345 w6 364444 -> 365056 cell 242 sub 12
+  cand SHARE a(45,3) b(46,3) i -1 j -1 giver 357 recv 336 gb -1 rb -1 amount 617 dcomp 0 dgrav -83215425510
+  sp Settle:SHARE p357 w6 359917 -> 359300 cell 243 sub 12
+  sp Settle:SHARE p336 w6 354155 -> 354772 cell 244 sub 12
+  cand SHARE a(47,3) b(48,3) i -1 j -1 giver 370 recv 377 gb -1 rb -1 amount 606 dcomp 0 dgrav -80365675356
+  sp Settle:SHARE p370 w6 349648 -> 349042 cell 245 sub 12
+  sp Settle:SHARE p377 w6 343983 -> 344589 cell 246 sub 12
+  cand SHARE a(49,3) b(50,3) i -1 j -1 giver 388 recv 376 gb -1 rb -1 amount 579 dcomp 0 dgrav -73309285980
+  sp Settle:SHARE p388 w6 339611 -> 339032 cell 247 sub 12
+  sp Settle:SHARE p376 w6 167098 -> 167677 cell 248 sub 12
+  cand SHARE a(51,3) b(52,3) i -1 j -1 giver 390 recv 411 gb -1 rb -1 amount 533 dcomp 0 dgrav -62119787652
+  sp Settle:SHARE p390 w6 330100 -> 329567 cell 249 sub 12
+  sp Settle:SHARE p411 w6 325121 -> 325654 cell 250 sub 12
+  cand SHARE a(53,3) b(54,3) i -1 j -1 giver 406 recv 432 gb -1 rb -1 amount 467 dcomp 0 dgrav -47743558200
+  sp Settle:SHARE p406 w6 321428 -> 320961 cell 251 sub 12
+  sp Settle:SHARE p432 w6 158513 -> 158980 cell 252 sub 12
+  cand SHARE a(55,3) b(56,3) i -1 j -1 giver 426 recv 440 gb -1 rb -1 amount 384 dcomp 0 dgrav -32252027904
+  sp Settle:SHARE p426 w6 157166 -> 156782 cell 253 sub 12
+  sp Settle:SHARE p440 w6 310329 -> 310713 cell 254 sub 12
+  cand SHARE a(57,3) b(58,3) i -1 j -1 giver 417 recv 429 gb -1 rb -1 amount 286 dcomp 0 dgrav -17910820356
+  sp Settle:SHARE p417 w6 154080 -> 153794 cell 255 sub 12
+  sp Settle:SHARE p429 w6 305183 -> 305469 cell 256 sub 12
+T 801 hash 3811158143341199712 live 704 above_max 27 largest 422542 spread 496993 reached 62/64 moving 0 nonzero 0 | ran 12 | jac 33 max 2 | Settle:SHARE/6=1290 | 648 s
+T 825 hash -6005687971661162600 live 704 above_max 27 largest 418038 spread 493169 reached 62/64 moving 0 nonzero 0 | ran 12 | jac 32 max 2 | Settle:SHARE/6=1230 | 668 s
+T 850 hash -5873347661384813252 live 704 above_max 27 largest 414494 spread 489106 reached 62/64 moving 0 nonzero 0 | ran 12 | jac 25 max 2 | Settle:SHARE/6=1094 | 689 s
+T 875 hash -1112342539107400372 live 704 above_max 27 largest 411983 spread 485043 reached 62/64 moving 0 nonzero 0 | ran 12 | jac 30 max 2 | Settle:SHARE/6=1086 | 710 s
+T 900 hash -2431507434101925782 live 704 above_max 27 largest 410223 spread 480980 reached 62/64 moving 0 nonzero 0 | ran 12 | jac 21 max 2 | Settle:SHARE/6=1092 | 732 s
+T 925 hash 2393284853248286281 live 704 above_max 27 largest 408991 spread 477391 reached 62/64 moving 0 nonzero 0 | ran 12 | jac 12 max 2 | Settle:SHARE/6=1142 | 753 s
+T 950 hash 6034674396667933515 live 704 above_max 27 largest 408088 spread 474271 reached 62/64 moving 0 nonzero 0 | ran 12 | jac 27 max 2 | Settle:SHARE/6=1138 | 774 s
+REP substep 11597 (tick 966 sub 4) hash -5650593926102586677 seen at substep 11596: period 1 substeps
+T 968 hash -5650593926102586677 live 704 above_max 27 largest 407538 spread 472591 reached 62/64 moving 0 nonzero 0 | ran 0 | jac 0 max 0 | - | 788 s | TICKREP of tick 967
+T 970 hash -5650593926102586677 live 704 above_max 27 largest 407538 spread 472591 reached 62/64 moving 0 nonzero 0 | ran 0 | jac 0 max 0 | - | 788 s | TICKREP of tick 969
+END first_sleep 968 taken [0, 114, 401, 0, 0, 531141, 0, 0] reps 1 hash -5650593926102586677
+Loaded 19 substances
+exit 0

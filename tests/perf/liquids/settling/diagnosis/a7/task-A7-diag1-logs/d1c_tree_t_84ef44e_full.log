@@ -1,0 +1,5 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+SCENE cols 6 rows 7 full p=hydro: first rest at substep -1; substeps run 1200 skipped 0; last substep run 1199; woken after a rest 0 times; hash moved true; live 336; special particle row 10; in the last substep run: stores 0 {  }, jacobi flips 1680 in 42 cells (rows [4, 5, 6, 7, 8, 9, 10]), max|out-cur| 17; verdict at end 1
+Loaded 19 substances
+godot_safe: no script error (Godot's exit status 0).

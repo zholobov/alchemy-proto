@@ -1,0 +1,14 @@
+import exit 0
+import error/warning lines: 0
+unit exit 0 wall 282 s
+godot_safe: no script error (Godot's exit status 0).
+Total: 1031  Passed: 1031  Failed: 0
+unit warning lines: 0, script error lines: 0
+integration exit 0 wall 2 s
+godot_safe: no script error (Godot's exit status 0).
+  [SKIP] rb_obstacle_mask_blocks_liquid — SKIPPED — no GPU rendering device (headless mode)
+Total: 11  Passed: 1  Failed: 0  Skipped: 10
+integration warning lines: 0, script error lines: 0
+gate done
+
+[exited with code 0]

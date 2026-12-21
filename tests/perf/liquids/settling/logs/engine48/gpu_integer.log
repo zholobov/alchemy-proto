@@ -1,0 +1,64 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Metal 4.0 - Forward+ - Using Device #0: Apple - Apple M5 Max (Apple9)
+
+=== exact_arith probe 3: gpu_integer ===
+Godot 4.8-stable (official) | debug build true | arch arm64 | OS macOS 27.3.0 | cpu Apple M5 Max
+rendering method 'forward_plus' | rendering driver 'metal'
+project setting rendering/rendering_device/driver = 'vulkan' | driver.macos = 'metal'
+video adapter name 'Apple M5 Max (Apple9)' | vendor 'Apple' | type 1 | api version '4.0' | driver info []
+command line args: --script tests/perf/exact_arith/gpu_integer.gd
+RESULT local RenderingDevice: created | device 'Apple M5 Max (Apple9)' | vendor 'Apple'
+--- (a) 32-bit integer ops: 4096 pairs x 16 ops (256 edge pairs, then seeded random, seed 12345) ---
+COMPILE int32_ops.glsl: ok (4620 bytes of compute SPIR-V)
+  u add              mismatches    0
+  u sub              mismatches    0
+  u mul low          mismatches    0
+  u div              mismatches    0
+  u mod              mismatches    0
+  umulExtended msb   mismatches    0
+  umulExtended lsb   mismatches    0
+  s add              mismatches    0
+  s sub              mismatches    0
+  s mul low          mismatches    0
+  s div              mismatches    0
+  s mod              mismatches 1995 | first at pair 23: a=0x00000001 (u 1, s 1) b=0x80000000 (u 2147483648, s -2147483648) gpu=0x80000001 cpu=0x00000001
+  imulExtended msb   mismatches    0
+  imulExtended lsb   mismatches    0
+  u >> 3             mismatches    0
+  s >> 3             mismatches    0
+  s mod semantics: gpu equals truncated remainder (sign of dividend) in 2101, floored modulo (posmod, sign of divisor) in 4096, neither in 0 of 4096 pairs
+RESULT int32 ops: 1995 mismatches in 65536 comparisons
+--- (b) 64-bit integer ops in the shader: 1024 pairs x 4 ops (324 edge pairs, then seeded random) ---
+COMPILE int64_ops_ext.glsl: ok (2380 bytes of compute SPIR-V)
+  int64 shader in use: int64_ops_ext.glsl (GL_EXT_shader_explicit_arithmetic_types_int64)
+  mul  mismatches    0
+  div  mismatches    0
+  mod  mismatches  449 | first at pair 23: a=1 b=-3 gpu=-2 (0xfffffffffffffffe) cpu=1 (0x0000000000000001)
+  add  mismatches    0
+  mod semantics: gpu equals truncated remainder (sign of dividend) in 575, floored modulo (posmod, sign of divisor) in 1024, neither in 0 of 1024 pairs
+RESULT int64 ops: 449 mismatches in 4096 comparisons
+--- (c) dispatch cost: int32 diffusion kernel on 96x72, 108 workgroups of 64 ---
+COMPILE diffuse_int32.glsl: ok (2676 bytes of compute SPIR-V)
+  100 dispatches, 27648 bytes per readback, bad reads 0, batched readback 27648 bytes
+  dispatch + submit + sync + readback each: 0.333 ms per dispatch
+  dispatch + submit + sync each, no readback: 0.166 ms per dispatch
+  one list of 100 dispatches, one sync, one readback: 0.022 ms per dispatch
+  readback alone (buffer_get_data): 0.156 ms each
+RESULT dispatch: readback-each 0.333 ms | sync-each 0.166 ms | batched 0.022 ms | readback-only 0.156 ms (per dispatch)
+--- (d) determinism: 50 ticks, GPU int32 kernel vs GDScript int64 wrapped to int32 ---
+  state re-uploaded: OK, verified by readback: true
+  sum before 9672065024 | gpu sum after 9672065024 | cpu sum after 9672065024 | centre gpu 8509272 cpu 8509272
+  cells differing: 0 of 6912, max |diff| 0
+  hash(): gpu 2823973229 cpu 2823973229 | FNV-1a 64: gpu 330eed4f14fdf9c1 cpu 330eed4f14fdf9c1
+RESULT determinism: hashes MATCH, bytes equal true
+--- (e) readback cost: buffer_get_data, 20 reads per size after one untimed read ---
+   262144 bytes: mean 0.162 ms, max 0.203 ms, min 0.140 ms, bad reads 0
+  1048576 bytes: mean 0.186 ms, max 0.204 ms, min 0.164 ms, bad reads 0
+  4194304 bytes: mean 0.260 ms, max 0.403 ms, min 0.234 ms, bad reads 0
+   262144 bytes at offset 1048576 of the 4194304-byte buffer: mean 0.151 ms, max 0.200 ms, min 0.133 ms, bad reads 0
+  1048576 bytes as 16 buffers of 65536: mean 2.568 ms, max 2.779 ms, min 2.291 ms for the 16 reads, bad reads 0
+RESULT readback: 262144 bytes mean 0.162 max 0.203 | 1048576 bytes mean 0.186 max 0.204 | 4194304 bytes mean 0.260 max 0.403 | 262144 of 4194304 bytes mean 0.151 max 0.200 | 1048576 bytes in 16 buffers mean 2.568 max 2.779 (ms)
+GATE readback of 1048576 bytes within 1.0 ms (mean): PASS (mean 0.186 ms, max 0.204 ms)
+=== done ===
+Loaded 19 substances
+godot_safe: no script error (Godot's exit status 0).

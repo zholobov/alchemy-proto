@@ -1,0 +1,69 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+world 16x12; open cells by row:
+   0 ~~~~~~~~~~~~~~~~
+   1 ~..............~
+   2 ##............##
+   3 ##............##
+   4 ##............##
+   5 ##............##
+   6 ##............##
+   7 ###...........##
+   8 ###...........##
+   9 #####.......####
+  10 ########.#######
+  11 ################
+    world well [substance, owner, amount] [[4, 3, 1048576]], its gas capacity 52428; above (8, 9) [[4, 3, 1048576]]; spawn requests [[168, 1, 1, 1048576]]
+tick 0: well gas 0, substeps run since the last tick 0 (total 0, skipped 0), denied 1, live 66, gas particles 2
+    { "i": 64, "cell": [8, 10], "type": 0, "fill_all": 0, "fill_liquid": 0, "dominant": 0, "sub": 1, "amount": 524288, "vel": [0, 0], "pos_in_cell": [25210, 19735], "carry": [0, 0], "credit": 0, "p": 0, "p_above": 0, "type_above": 0, "fill_above": 0 }
+    { "i": 65, "cell": [8, 10], "type": 0, "fill_all": 0, "fill_liquid": 0, "dominant": 0, "sub": 1, "amount": 524288, "vel": [0, 0], "pos_in_cell": [25210, 27927], "carry": [0, 0], "credit": 0, "p": 0, "p_above": 0, "type_above": 0, "fill_above": 0 }
+    world well [substance, owner, amount] [[1, 2, 1045541]], its gas capacity 1044013; above (8, 9) [[4, 3, 759630], [1, 2, 288945]]; spawn requests []
+tick 1: well gas 1045541, substeps run since the last tick 12 (total 12, skipped 0), denied 27, live 66, gas particles 0
+    world well [substance, owner, amount] [[1, 2, 517019], [4, 3, 531555]], its gas capacity 517019; above (8, 9) [[1, 2, 165215], [4, 3, 883361]]; spawn requests []
+tick 2: well gas 517019, substeps run since the last tick 12 (total 24, skipped 0), denied 25, live 68, gas particles 0
+    world well [substance, owner, amount] [[1, 2, 52427], [4, 3, 1048150]], its gas capacity 52427; above (8, 9) [[1, 2, 216160], [4, 3, 832416]]; spawn requests []
+tick 3: well gas 52427, substeps run since the last tick 12 (total 36, skipped 0), denied 25, live 68, gas particles 0
+    world well [substance, owner, amount] [[1, 2, 52427], [4, 3, 1048150]], its gas capacity 52427; above (8, 9) [[1, 2, 52428], [4, 3, 1011375]]; spawn requests []
+tick 4: well gas 52427, substeps run since the last tick 12 (total 48, skipped 0), denied 25, live 69, gas particles 0
+    world well [substance, owner, amount] [[1, 2, 52427], [4, 3, 1048150]], its gas capacity 52427; above (8, 9) [[1, 2, 52427], [4, 3, 1005622]]; spawn requests []
+tick 5: well gas 52427, substeps run since the last tick 12 (total 60, skipped 0), denied 25, live 69, gas particles 0
+    world well [substance, owner, amount] [[1, 2, 52427], [4, 3, 1048150]], its gas capacity 52427; above (8, 9) [[1, 2, 52428], [4, 3, 1027099]]; spawn requests []
+tick 6: well gas 52427, substeps run since the last tick 12 (total 72, skipped 0), denied 25, live 68, gas particles 0
+    world well [substance, owner, amount] [[1, 2, 52427], [4, 3, 1048150]], its gas capacity 52427; above (8, 9) [[1, 2, 52428], [4, 3, 1013334]]; spawn requests []
+tick 7: well gas 52427, substeps run since the last tick 12 (total 84, skipped 0), denied 25, live 66, gas particles 0
+    world well [substance, owner, amount] [[1, 2, 52427], [4, 3, 1048150]], its gas capacity 52427; above (8, 9) [[1, 2, 52428], [4, 3, 1018153]]; spawn requests []
+tick 8: well gas 52427, substeps run since the last tick 12 (total 96, skipped 0), denied 17, live 66, gas particles 0
+    world well [substance, owner, amount] [[1, 2, 52427], [4, 3, 1048150]], its gas capacity 52427; above (8, 9) [[1, 2, 52428], [4, 3, 1016494]]; spawn requests []
+tick 9: well gas 52427, substeps run since the last tick 12 (total 108, skipped 0), denied 17, live 66, gas particles 0
+    world well [substance, owner, amount] [[1, 2, 52427], [4, 3, 1048150]], its gas capacity 52427; above (8, 9) [[1, 2, 52428], [4, 3, 1016494]]; spawn requests []
+tick 10: well gas 52427, substeps run since the last tick 12 (total 120, skipped 0), denied 25, live 66, gas particles 0
+    world well [substance, owner, amount] [[1, 2, 52427], [4, 3, 1048150]], its gas capacity 52427; above (8, 9) [[1, 2, 52428], [4, 3, 1016494]]; spawn requests []
+tick 11: well gas 52427, substeps run since the last tick 12 (total 132, skipped 0), denied 17, live 66, gas particles 0
+    world well [substance, owner, amount] [[1, 2, 52427], [4, 3, 1048150]], its gas capacity 52427; above (8, 9) [[1, 2, 52428], [4, 3, 1016494]]; spawn requests []
+tick 12: well gas 52427, substeps run since the last tick 2 (total 134, skipped 10), denied 1, live 66, gas particles 0
+    world well [substance, owner, amount] [[1, 2, 52427], [4, 3, 1048150]], its gas capacity 52427; above (8, 9) [[1, 2, 52428], [4, 3, 1016494]]; spawn requests []
+tick 13: well gas 52427, substeps run since the last tick 0 (total 134, skipped 22), denied 0, live 66, gas particles 0
+    world well [substance, owner, amount] [[1, 2, 52427], [4, 3, 1048150]], its gas capacity 52427; above (8, 9) [[1, 2, 52428], [4, 3, 1016494]]; spawn requests []
+tick 14: well gas 52427, substeps run since the last tick 0 (total 134, skipped 34), denied 0, live 66, gas particles 0
+    world well [substance, owner, amount] [[1, 2, 52427], [4, 3, 1048150]], its gas capacity 52427; above (8, 9) [[1, 2, 52428], [4, 3, 1016494]]; spawn requests []
+tick 15: well gas 52427, substeps run since the last tick 0 (total 134, skipped 46), denied 0, live 66, gas particles 0
+    world well [substance, owner, amount] [[1, 2, 52427], [4, 3, 1048150]], its gas capacity 52427; above (8, 9) [[1, 2, 52428], [4, 3, 1016494]]; spawn requests []
+tick 16: well gas 52427, substeps run since the last tick 0 (total 134, skipped 58), denied 0, live 66, gas particles 0
+    world well [substance, owner, amount] [[1, 2, 52427], [4, 3, 1048150]], its gas capacity 52427; above (8, 9) [[1, 2, 52428], [4, 3, 1016494]]; spawn requests []
+tick 17: well gas 52427, substeps run since the last tick 0 (total 134, skipped 70), denied 0, live 66, gas particles 0
+    world well [substance, owner, amount] [[1, 2, 52427], [4, 3, 1048150]], its gas capacity 52427; above (8, 9) [[1, 2, 52428], [4, 3, 1016494]]; spawn requests []
+tick 18: well gas 52427, substeps run since the last tick 0 (total 134, skipped 82), denied 0, live 66, gas particles 0
+    world well [substance, owner, amount] [[1, 2, 52427], [4, 3, 1048150]], its gas capacity 52427; above (8, 9) [[1, 2, 52428], [4, 3, 1016494]]; spawn requests []
+tick 19: well gas 52427, substeps run since the last tick 0 (total 134, skipped 94), denied 0, live 66, gas particles 0
+    world well [substance, owner, amount] [[1, 2, 52427], [4, 3, 1048150]], its gas capacity 52427; above (8, 9) [[1, 2, 52428], [4, 3, 1016494]]; spawn requests []
+tick 20: well gas 52427, substeps run since the last tick 0 (total 134, skipped 106), denied 0, live 66, gas particles 0
+    world well [substance, owner, amount] [[1, 2, 52427], [4, 3, 1048150]], its gas capacity 52427; above (8, 9) [[1, 2, 52428], [4, 3, 1016494]]; spawn requests []
+tick 21: well gas 52427, substeps run since the last tick 0 (total 134, skipped 118), denied 0, live 66, gas particles 0
+    world well [substance, owner, amount] [[1, 2, 52427], [4, 3, 1048150]], its gas capacity 52427; above (8, 9) [[1, 2, 52428], [4, 3, 1016494]]; spawn requests []
+tick 22: well gas 52427, substeps run since the last tick 0 (total 134, skipped 130), denied 0, live 66, gas particles 0
+    world well [substance, owner, amount] [[1, 2, 52427], [4, 3, 1048150]], its gas capacity 52427; above (8, 9) [[1, 2, 52428], [4, 3, 1016494]]; spawn requests []
+tick 23: well gas 52427, substeps run since the last tick 0 (total 134, skipped 142), denied 0, live 66, gas particles 0
+TRACED substep 0 (skip off): verdict 0, jacobi flips 0, stores on gas particles: [], other stores 0
+TRACED substep 1 (skip off): verdict 0, jacobi flips 0, stores on gas particles: [], other stores 0
+Loaded 19 substances
+godot_safe: no script error (Godot's exit status 0).

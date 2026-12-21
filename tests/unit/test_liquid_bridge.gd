@@ -1105,17 +1105,25 @@ static func _test_apply_requests_become_particles() -> Dictionary:
 	## 8, air KIND_GAS of ONE at 1382 at (65_536 + 6296, 65_536 + 1635) =
 	## (71_832, 67_171), the low and high halves of h = FixedMath.hash32(42,
 	## 0, 9, 0) = 107_157_656 (the run seed, the tick, the cell, rank 0),
-	## velocity 0; live 9; handed reads {air: ONE} with 1382 of energy, the
-	## books hold and there is no message. Tick 1: the build returns it as a
-	## bubble, an OWNER_LIQUID portion of air ONE at 1382 beside the water
-	## (cell 9 at 4_801_890 again, room 0, liquid_amount ONE: a bubble is
-	## not liquid), handed is cleared, the passes touch nothing (the bubble
-	## is not atmosphere), the apply forms no edit (the share is the whole,
-	## 4_801_890, the merge's figure) and no spawn, live stays 9 and the
-	## books hold from the previous hash point. Break: book the request
-	## without spawning it (live 8), spawn without booking (the identity off
-	## by ONE of air at tick 0), or keep the previous tick's handed figure
-	## through the build (off at tick 1).
+	## velocity 0. The apply's walk then takes the size rule (settling
+	## design 6.11; the settling plan's Task 14 runs it at every apply):
+	## the spawn is above SIZE_MAX_Q, a quarter of a cell, so it splits
+	## whatever the cell's count, once in this walk: particle 8 keeps
+	## 524_288 at 691 where it stands and its half, 524_288 at 691 (ONE / 2
+	## and 1382 / 2), is appended as particle 9 an eighth of a cell along
+	## the axis the cell's draw chooses; live 10; handed reads {air: ONE}
+	## with 1382 of energy, the books hold and there is no message. Tick
+	## 1: the build returns the two halves as a bubble, an OWNER_LIQUID
+	## portion of air ONE at 1382 beside the water (cell 9 at 4_801_890
+	## again, room 0, liquid_amount ONE: a bubble is not liquid), handed is
+	## cleared, the passes touch nothing (the bubble is not atmosphere),
+	## the apply forms no edit (the share is the whole, 4_801_890, the
+	## merge's figure) and no spawn, and its walk splits each half again
+	## (524_288 is still above SIZE_MAX_Q): live 12, and the books hold
+	## from the previous hash point. Break: book the request without
+	## spawning it (live 8), spawn without booking (the identity off by ONE
+	## of air at tick 0), or keep the previous tick's handed figure through
+	## the build (off at tick 1).
 	var w := _world()
 	var p := L.props()
 	_wall(w, p, w.idx(2, 1))
@@ -1142,14 +1150,14 @@ static func _test_apply_requests_become_particles() -> Dictionary:
 		w.amount[cell * CellWorld.SLOTS + bubble] if bubble >= 0 else -1, t.bridge.ledger.handed.size(), t.bridge.ledger.handed_energy,
 		t.bridge.sent.size(), w.spawn_requests.size(), solver.live_count()]
 	var books_2 := L.books_hold(t, point["amounts"], point["energy"])
-	var expected_spawn: Array[int] = [71_832, 67_171, 0, 0, H.AIR, KIND_GAS, ONE, 1382, 0, 0, 0, 0, 0, 0, 0, 0]
-	var ok := (rows == [cell, SET_ENERGY, 4_800_508, 0, 0, 0] and first == [4_800_508, 1, 9, ONE, 1, 1382, 0]
+	var expected_spawn: Array[int] = [71_832, 67_171, 0, 0, H.AIR, KIND_GAS, ONE / 2, 691, 0, 0, 0, 0, 0, 0, 0, 0]
+	var ok := (rows == [cell, SET_ENERGY, 4_800_508, 0, 0, 0] and first == [4_800_508, 1, 10, ONE, 1, 1382, 0]
 		and spawned == expected_spawn and _energies(solver).slice(0, 4) == [1_200_127, 1_200_127, 1_200_127, 1_200_127]
-		and books == "ok" and second == [4_801_890, 2, 0, ONE, ONE, 0, 0, 0, 0, 9] and books_2 == "ok")
+		and books == "ok" and second == [4_801_890, 2, 0, ONE, ONE, 0, 0, 0, 0, 12] and books_2 == "ok")
 	var msg := ("expected after tick 0 the edits [9, SET_ENERGY, 4800508, 0, 0, 0], [energy, count, live, handed air, handed "
-		+ "keys, handed energy, messages] = [4800508, 1, 9, %d, 1, 1382, 0], particle 8 = %s, cell 9's particles at 1200127 "
+		+ "keys, handed energy, messages] = [4800508, 1, 10, %d, 1, 1382, 0], particle 8 = %s, cell 9's particles at 1200127 "
 		+ "and the books ok; after tick 1 [energy, count, room, liquid amount, the bubble's amount, handed keys, handed "
-		+ "energy, edits sent, requests, live] = [4801890, 2, 0, %d, %d, 0, 0, 0, 0, 9] and the books ok; got %s, %s, %s, "
+		+ "energy, edits sent, requests, live] = [4801890, 2, 0, %d, %d, 0, 0, 0, 0, 12] and the books ok; got %s, %s, %s, "
 		+ "%s, books %s; %s, books %s") % [
 			ONE, str(expected_spawn), ONE, ONE, str(rows), str(first), str(spawned), str(_energies(solver).slice(0, 4)), books,
 			str(second), books_2]
@@ -1231,15 +1239,23 @@ static func _test_apply_request_above_cell_enters_as_parts() -> Dictionary:
 	## at (71_832, 67_171), the halves of FixedMath.hash32(42, 0, 9, 0) =
 	## 107_157_656 (6296 and 1635) past the cell's corner, and of 524_288
 	## at 691 at (88_080, 93_282), the halves of hash32(42, 0, 9, 1) =
-	## 1_818_384_400 (22_544 and 27_746) past it; live 10, handed {air:
-	## 1_048_577} at 1382, no message. Then to 2_097_152, two
+	## 1_818_384_400 (22_544 and 27_746) past it. The apply's walk then
+	## takes the size rule (settling design 6.11; the settling plan's Task
+	## 14 runs it at every apply): each part is above SIZE_MAX_Q, a quarter
+	## of a cell, and splits whatever the cell's count, once in this walk,
+	## keeping the odd quanta (R1): particle 8 to 262_145 at 346 and 9 to
+	## 262_144 at 346, their halves of 262_144 at 345 appended as 10 and
+	## 11 at SPLIT_OFFSET_Q = 8192 along x (the axis hash32(42, 0, 9,
+	## SPLIT_AXIS_SALT) & 1 draws), (80_024, 67_171) and (96_272, 93_282);
+	## live 12, handed {air: 1_048_577} at 1382, no message. Then to 2_097_152, two
 	## cells: thermal mass (2516 * 251_658) >> 20 = 603, ambient energy
 	## (603 * 19_202_048) >> 22 = 2760, the cell at 2760 + 4_800_512 =
 	## 4_803_272 after the build, fine mass 316_585_764 >> 9 = 618_331, the
 	## request {9, air, KIND_GAS, 2_097_152, 2764}, 2764 =
 	## mul_div(4_803_272, 618_331, 2^30 + 618_331), the cell keeping
 	## 4_800_508 again; n = 3_145_727 / 1_048_576 = 2 particles of
-	## 1_048_576 at 1382 at the same two positions; live 10, handed {air:
+	## 1_048_576 at 1382 at the same two positions, which the walk splits
+	## as before into four of 524_288 at 691; live 12, handed {air:
 	## 2_097_152} at 2764. In both runs the books hold at the hash points
 	## of ticks 0, 1 and 2 (the request handed, then returned through the
 	## merge), the twin holds no particle above FRAC_ONE at any of them
@@ -1255,10 +1271,15 @@ static func _test_apply_request_above_cell_enters_as_parts() -> Dictionary:
 	var h1 := FixedMath.hash32(42, 0, 9, 1)
 	var at0: Array[int] = [POS_ONE + (h0 & 0xFFFF), POS_ONE + ((h0 >> 16) & 0xFFFF)]
 	var at1: Array[int] = [POS_ONE + (h1 & 0xFFFF), POS_ONE + ((h1 >> 16) & 0xFFFF)]
-	var spawned_one: Array[int] = [at0[0], at0[1], 0, 0, H.AIR, KIND_GAS, 524_289, 691, 0, 0, 0, 0, 0, 0, 0, 0,
-		at1[0], at1[1], 0, 0, H.AIR, KIND_GAS, 524_288, 691, 0, 0, 0, 0, 0, 0, 0, 0]
-	var spawned_two: Array[int] = [at0[0], at0[1], 0, 0, H.AIR, KIND_GAS, ONE, 1382, 0, 0, 0, 0, 0, 0, 0, 0,
-		at1[0], at1[1], 0, 0, H.AIR, KIND_GAS, ONE, 1382, 0, 0, 0, 0, 0, 0, 0, 0]
+	var off := LiquidConstants.SPLIT_OFFSET_Q
+	var spawned_one: Array[int] = [at0[0], at0[1], 0, 0, H.AIR, KIND_GAS, 262_145, 346, 0, 0, 0, 0, 0, 0, 0, 0,
+		at1[0], at1[1], 0, 0, H.AIR, KIND_GAS, 262_144, 346, 0, 0, 0, 0, 0, 0, 0, 0,
+		at0[0] + off, at0[1], 0, 0, H.AIR, KIND_GAS, 262_144, 345, 0, 0, 0, 0, 0, 0, 0, 0,
+		at1[0] + off, at1[1], 0, 0, H.AIR, KIND_GAS, 262_144, 345, 0, 0, 0, 0, 0, 0, 0, 0]
+	var spawned_two: Array[int] = [at0[0], at0[1], 0, 0, H.AIR, KIND_GAS, ONE / 2, 691, 0, 0, 0, 0, 0, 0, 0, 0,
+		at1[0], at1[1], 0, 0, H.AIR, KIND_GAS, ONE / 2, 691, 0, 0, 0, 0, 0, 0, 0, 0,
+		at0[0] + off, at0[1], 0, 0, H.AIR, KIND_GAS, ONE / 2, 691, 0, 0, 0, 0, 0, 0, 0, 0,
+		at1[0] + off, at1[1], 0, 0, H.AIR, KIND_GAS, ONE / 2, 691, 0, 0, 0, 0, 0, 0, 0, 0]
 	var edits: Array[int] = [9, SET_ENERGY, 4_800_508, 0, 0, 0]
 	var water: Array[int] = [1_200_127, 1_200_127, 1_200_127, 1_200_127]
 	var runs: Array[Dictionary] = [one, two]
@@ -1277,7 +1298,7 @@ static func _test_apply_request_above_cell_enters_as_parts() -> Dictionary:
 		var books: PackedStringArray = run["books"]
 		var above: int = run["above"]
 		var expected_request: Array[int] = [9, H.AIR, KIND_GAS, airs[k], energies[k]]
-		var expected_first: Array[int] = [4_800_508, 1, 10, airs[k], 1, energies[k], 0]
+		var expected_first: Array[int] = [4_800_508, 1, 12, airs[k], 1, energies[k], 0]
 		var expected_spawned: Array[int] = parts[k]
 		ok = (ok and requests == expected_request and sent == edits and first == expected_first and spawned == expected_spawned
 			and waters == water and books.is_empty() and above == 0)
@@ -2181,8 +2202,12 @@ static func _test_save_load_carried_over() -> Dictionary:
 	## stays) and each runs its substeps and tick 1, whose build enters the
 	## carried steam first, as gas, and then the merge's water: both worlds
 	## hold steam 131_072 (as gas; the tick's gas pass is free to move it
-	## from the cell) and water 262_144, the liquid-owned portion of cell
-	## 50, neither bridge carries anything and nothing is handed, the two
+	## from the cell) and water 262_144, of which cell 50's liquid-owned
+	## portion is 131_072 (by replay, re-taken in the settling plan's
+	## amendment Task A7: under stage 14b the film does not stand whole in
+	## its cell, the settle stage levelling it along the floor; under the
+	## laws before it the portion was the whole 262_144), neither bridge
+	## carries anything and nothing is handed, the two
 	## state hashes are equal and the books hold on both at tick 1 (and on
 	## the original at tick 0), chained from the save's hash point. Break:
 	## a load that does not restore carried_over (the continuation's steam
@@ -2216,13 +2241,13 @@ static func _test_save_load_carried_over() -> Dictionary:
 	c_after.append_array(L.liquid_portions(c.world, cell))
 	var row := [[cell, H.STEAM, KIND_GAS, ONE / 8, 5000]]
 	var ok := (cell == 50 and saved_rows == row and saved == [0, 0, 6] and loaded_hash == saved_hash and loaded_rows == row
-		and after == [ONE / 8, ONE / 4, 0, 0, H.WATER, ONE / 4] and c_after == after and t.state_hash() == c.state_hash()
+		and after == [ONE / 8, ONE / 4, 0, 0, H.WATER, ONE / 8] and c_after == after and t.state_hash() == c.state_hash()
 		and c.tick_index == 2 and books.is_empty() and c_books.is_empty())
 	var msg := ("expected at tick 0's hash point the carried rows %s with [steam, water, cell 50's count] = [0, 0, 6], the load "
 		+ "hashing as the save with the same rows, and after tick 1 [steam, water, carried, handed keys, cell 50's liquid "
 		+ "portions] = [%d, %d, 0, 0, 4, %d] in both worlds, equal state hashes and the books ok on both; got rows %s, %s, "
 		+ "hashes %d and %d, loaded rows %s, after %s and %s, hashes %d and %d, tick_index %d, books %s and %s") % [
-			str(row), ONE / 8, ONE / 4, ONE / 4, str(saved_rows), str(saved), saved_hash, loaded_hash, str(loaded_rows), str(after),
+			str(row), ONE / 8, ONE / 4, ONE / 8, str(saved_rows), str(saved), saved_hash, loaded_hash, str(loaded_rows), str(after),
 			str(c_after), t.state_hash(), c.state_hash(), c.tick_index, str(books), str(c_books)]
 	return H.result("bridge_save_load_carried_over", ok, msg)
 

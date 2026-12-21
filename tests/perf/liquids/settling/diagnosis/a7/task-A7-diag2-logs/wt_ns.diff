@@ -1,0 +1,5 @@
+diff -r wti/src/liquids/twin/liquid_twin_solver.gd wt_ns/src/liquids/twin/liquid_twin_solver.gd
+466c466
+< 	LiqSettle.run(s, settle_flags, settle_tally)
+---
+> 	pass # diag2: the settle stage switched off

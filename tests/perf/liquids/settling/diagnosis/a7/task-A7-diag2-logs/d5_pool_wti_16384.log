@@ -1,0 +1,16 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+drop 16384 base 4000 p15 7000: live 256 capacity 256
+TICK 0 row [4194304, 11000, [[0, 4000], [15, 7000]], 0, 0, 0] | apply: mend 0 merge 1 split 0 | live 255 free 1 | substeps run so far 0
+TICK 1 row [4194304, 15001, [[0, 4001], [15, 7000]], 1, 0, 1] | apply: mend 1 merge 0 split 0 | live 255 free 1 | substeps run so far 0
+TICK 2 row [4198304, 15003, [[0, 4002], [15, 7000]], 1, 1, 1] | apply: mend 1 merge 0 split 0 | live 255 free 1 | substeps run so far 0
+TICK 3 row [4202305, 15005, [[0, 4003], [15, 7000]], 1, 1, 1] | apply: mend 1 merge 0 split 0 | live 255 free 1 | substeps run so far 0
+TICK 4 row [4206307, 15007, [[0, 4004], [15, 7000]], 1, 1, 1] | apply: mend 1 merge 0 split 0 | live 255 free 1 | substeps run so far 0
+TICK 5 row [4210310, 11004, [[15, 7000]], 1, 1, 1] | apply: mend 1 merge 0 split 0 | live 255 free 1 | substeps run so far 0
+TICK 6 row [4214314, 7000, [], 0, 1, 1] | apply: mend 1 merge 0 split 0 | live 255 free 1 | substeps run so far 0
+TICK 7 row [4221314, 0, [], 0, 1, 0] | apply: mend 0 merge 0 split 0 | live 255 free 1 | substeps run so far 0
+TICK 8 row [4221314, 0, [], 0, 0, 0] | apply: mend 0 merge 0 split 0 | live 255 free 1 | substeps run so far 0
+TICK 9 row [4221314, 0, [], 0, 0, 0] | apply: mend 0 merge 0 split 0 | live 255 free 1 | substeps run so far 0
+books []
+Loaded 19 substances
+godot_safe: no script error (Godot's exit status 0).

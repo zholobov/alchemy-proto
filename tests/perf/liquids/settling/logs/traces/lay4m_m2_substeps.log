@@ -1,0 +1,126 @@
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+TRACE lay:4:m: warm 200 ticks, traced 8, r24 false, size true
+the state at the start of the trace (after the boundary of tick 199)
+  substance mercury, the amount by cell
+  y 8        #       #       #    4074       0       0       0   53315   50060   18420   18187   22018   22416       0       #       #
+  y 9        #       #       #       #       #  951906  957446 1048576 1047886 1048576 1048576 1048576       #       #       #       #
+  y10        #       #       #       #       #       #       #       # 1048576       #       #       #       #       #       #       #
+  substance water, the amount by cell
+  y 8        #       #       #  503639  509730  527172  507329  440380  492943  518656  520352  518962  518084  538932       #       #
+  y 9        #       #       #       #       #   85735   84564       0     690       0       0       0       #       #       #       #
+t200 s0 ran | took: SHARE 11 XSHARE 4 CHANGE 1 | waiting +2 refused +0 | amounts changed 25 | moving 62 top 10506 | hash 5774720389762418924 | p18(W 39204) (6,9)>(7,9)
+t200 s1 ran | took: SHARE 11 XSHARE 2 CHANGE 1 | waiting +1 refused +0 | amounts changed 24 | moving 61 top 11434 | hash 7712721903098916330 | p95(W 17922) (8,9)>(8,8)
+t200 s2 ran | took: SHARE 10 XSHARE 1 | waiting +1 refused +0 | amounts changed 20 | moving 60 top 11281 | hash -7920290198412087390 | no particle changed cell
+t200 s3 ran | took: SHARE 11 XSHARE 1 CHANGE 1 | waiting +1 refused +0 | amounts changed 21 | moving 60 top 12335 | hash 7895526909706436775 | p18(W 5397) (7,9)>(8,9)
+t200 s4 ran | took: MOVE_BA 1 SHARE 10 XSHARE 1 | waiting +1 refused +0 | amounts changed 18 | moving 60 top 12080 | hash -2708600045374276874 | p18(W 2699) (8,9)>(7,9)
+t200 s5 ran | took: SHARE 10 XSHARE 1 CHANGE 1 | waiting +1 refused +0 | amounts changed 18 | moving 62 top 11812 | hash -552557325877798650 | p18(W 1350) (7,9)>(8,9)
+t200 s6 ran | took: MOVE_AB 1 MOVE_BA 1 SHARE 10 XSHARE 1 | waiting +1 refused +0 | amounts changed 17 | moving 61 top 11537 | hash -426445588721312082 | p18(W 675) (8,9)>(7,9)
+t200 s7 ran | took: MOVE_BA 1 SHARE 11 CHANGE 1 | waiting +1 refused +0 | amounts changed 16 | moving 59 top 11246 | hash -7985317195596127407 | no particle changed cell
+t200 s8 ran | took: MOVE_BA 1 SHARE 10 XSHARE 1 | waiting +0 refused +0 | amounts changed 18 | moving 59 top 11259 | hash -2019490315391385882 | p18(W 21691) (7,9)>(6,9)
+t200 s9 ran | took: MOVE_AB 5 MOVE_BA 1 SHARE 20 | waiting +1 refused +0 | amounts changed 30 | moving 58 top 11354 | hash 4609293535878168356 | p47(Hg 11027) (8,8)>(8,9) p86(Hg 11200) (7,8)>(7,9) p95(W 35525) (8,8)>(8,9) p103(Hg 202412) (7,9)>(10,8)
+t200 s10 ran | took: MOVE_AB 2 MOVE_BA 1 SWAP 2 SHARE 23 XSHARE 1 CHANGE 2 | waiting +1 refused +6 | amounts changed 32 | moving 58 top 11513 | hash -3961099650651827236 | p6(Hg 35470) (9,9)>(8,8) p13(W 118166) (10,8)>(11,8) p26(W 111806) (11,8)>(10,8) p68(Hg 64806) (11,8)>(10,9) p86(Hg 19179) (7,9)>(6,9) p96(Hg 166815) (8,9)>(9,9) p102(Hg 68044) (10,8)>(11,8)
+t200 s11 ran | took: MOVE_AB 1 SHARE 18 XSHARE 1 | waiting +1 refused +0 | amounts changed 26 | moving 57 top 11564 | hash 8844563832317786848 | p78(Hg 31748) (9,8)>(10,8) p103(Hg 34187) (10,8)>(9,8)
+t200 boundary: live 107 -> 107, hash -4857450508715967342
+t201 s0 ran | took: MOVE_AB 2 MOVE_BA 1 SHARE 21 XSHARE 2 CHANGE 1 | waiting +1 refused +0 | amounts changed 34 | moving 58 top 11880 | hash -4700950355620029712 | p89(W 100152) (8,8)>(10,8) p91(Hg 4074) (3,8)>(4,8)
+t201 s1 ran | took: MOVE_AB 1 MOVE_BA 1 SHARE 12 XSHARE 4 | waiting +2 refused +0 | amounts changed 31 | moving 57 top 12150 | hash -4581332530917143013 | p23(W 97968) (10,8)>(9,8) p91(Hg 2037) (4,8)>(5,8)
+t201 s2 ran | took: MOVE_AB 4 MOVE_BA 1 SHARE 17 XSHARE 1 CHANGE 1 | waiting +2 refused +2 | amounts changed 30 | moving 56 top 12617 | hash -6698206001846882130 | p53(Hg 122265) (6,9)>(5,9) p77(Hg 160249) (5,9)>(6,9) p91(Hg 2037) (5,8)>(6,9)
+t201 s3 ran | took: SHARE 13 XSHARE 2 CHANGE 1 | waiting +1 refused +6 | amounts changed 27 | moving 55 top 11953 | hash 6935238250415936648 | p18(W 74714) (6,9)>(7,9)
+t201 s4 ran | took: SHARE 10 XSHARE 1 CHANGE 1 | waiting +0 refused +3 | amounts changed 21 | moving 54 top 11812 | hash -5573796915296067397 | p95(W 28244) (8,9)>(8,8)
+t201 s5 ran | took: MOVE_BA 1 SHARE 8 XSHARE 1 | waiting +0 refused +4 | amounts changed 17 | moving 54 top 12069 | hash -6667123632968850851 | p95(W 28244) (8,8)>(7,8)
+t201 s6 ran | took: SWAP 1 SHARE 11 XSHARE 1 | waiting +1 refused +4 | amounts changed 18 | moving 57 top 11720 | hash 7358231118151766152 | p6(Hg 16774) (8,8)>(7,8) p95(W 28244) (7,8)>(8,8)
+t201 s7 ran | took: MOVE_AB 1 MOVE_BA 1 SWAP 1 SHARE 10 | waiting +0 refused +7 | amounts changed 17 | moving 56 top 11249 | hash 4346646090431355088 | p6(Hg 16774) (7,8)>(6,9) p95(W 31562) (8,8)>(9,8) p103(Hg 36565) (9,8)>(8,8)
+t201 s8 ran | took: MOVE_AB 1 SHARE 7 | waiting +0 refused +8 | amounts changed 14 | moving 55 top 10207 | hash -6205320076286175648 | no particle changed cell
+t201 s9 ran | took: SWAP 1 SHARE 7 | waiting +0 refused +9 | amounts changed 14 | moving 54 top 10772 | hash -1985719566011529953 | p78(Hg 41004) (10,8)>(9,8) p95(W 35254) (9,8)>(10,8)
+t201 s10 ran | took: MOVE_AB 3 MOVE_BA 5 SHARE 11 XSHARE 2 CHANGE 3 | waiting +0 refused +5 | amounts changed 23 | moving 54 top 11235 | hash -1576355027157835101 | p0(Hg 189224) (7,9)>(6,9) p1(Hg 128724) (6,9)>(7,9) p4(Hg 156837) (6,9)>(7,9) p18(W 70755) (7,9)>(6,8) p35(W 102511) (9,8)>(8,8) p86(Hg 36661) (6,9)>(5,9) p95(W 39484) (10,8)>(9,8)
+t201 s11 ran | took: MOVE_AB 2 MOVE_BA 3 SHARE 13 XSHARE 2 | waiting +0 refused +0 | amounts changed 26 | moving 56 top 10539 | hash -5577449116898697854 | p11(W 118613) (11,8)>(10,8) p15(W 108128) (5,8)>(6,8) p18(W 70755) (6,8)>(5,8) p87(W 110113) (10,8)>(11,8) p103(Hg 1293) (8,8)>(7,8)
+t201 boundary: live 107 -> 107, hash -160200290244687988
+t202 s0 ran | took: MOVE_AB 1 SHARE 14 | waiting +0 refused +0 | amounts changed 27 | moving 61 top 9418 | hash 7358141503338383875 | p103(Hg 1293) (7,8)>(7,9)
+t202 s1 ran | took: MOVE_BA 1 SHARE 16 | waiting +0 refused +1 | amounts changed 30 | moving 61 top 8140 | hash 7983517478145326766 | p103(Hg 3763) (7,9)>(6,9)
+t202 s2 ran | took: SHARE 16 | waiting +0 refused +1 | amounts changed 30 | moving 61 top 8420 | hash 7208602065082050255 | no particle changed cell
+t202 s3 ran | took: SHARE 17 | waiting +0 refused +1 | amounts changed 30 | moving 58 top 9291 | hash 116164617525882151 | no particle changed cell
+t202 s4 ran | took: MOVE_BA 1 SHARE 17 | waiting +0 refused +1 | amounts changed 29 | moving 55 top 10360 | hash -2489947924074744800 | no particle changed cell
+t202 s5 ran | took: MOVE_AB 1 MOVE_BA 2 SHARE 16 XSHARE 2 | waiting +1 refused +2 | amounts changed 30 | moving 54 top 11430 | hash -4448116227341197959 | p6(Hg 53870) (6,9)>(5,8) p14(W 106655) (5,8)>(6,8)
+t202 s6 ran | took: SWAP 1 SHARE 18 | waiting +0 refused +0 | amounts changed 30 | moving 55 top 12404 | hash 1041886868178381324 | p6(Hg 21309) (5,8)>(6,8) p45(W 96376) (6,8)>(5,8)
+t202 s7 ran | took: MOVE_AB 2 SHARE 17 | waiting +0 refused +0 | amounts changed 30 | moving 57 top 11833 | hash -1443790171895493405 | p43(W 117844) (4,8)>(5,8) p51(W 128494) (5,8)>(4,8) p78(Hg 2186) (9,8)>(9,9)
+t202 s8 ran | took: MOVE_AB 1 MOVE_BA 1 SHARE 13 | waiting +0 refused +0 | amounts changed 20 | moving 56 top 10332 | hash -1645620674879193159 | p6(Hg 4623) (6,8)>(6,9) p78(Hg 5046) (9,9)>(8,9)
+t202 s9 ran | took: MOVE_AB 2 MOVE_BA 1 SHARE 16 CHANGE 1 | waiting +0 refused +4 | amounts changed 27 | moving 52 top 8894 | hash 2440579431943723703 | p14(W 84817) (6,8)>(8,8)
+t202 s10 ran | took: SHARE 15 | waiting +0 refused +1 | amounts changed 25 | moving 55 top 8450 | hash -5685786202856513153 | no particle changed cell
+t202 s11 ran | took: MOVE_AB 1 MOVE_BA 1 SHARE 13 CHANGE 1 | waiting +0 refused +2 | amounts changed 22 | moving 55 top 8326 | hash 6437537914713427170 | p15(W 91159) (6,8)>(8,8)
+t202 boundary: live 107 -> 106, hash -471693533354153279
+t203 s0 ran | took: MOVE_AB 1 MOVE_BA 2 SHARE 15 | waiting +0 refused +0 | amounts changed 24 | moving 54 top 8102 | hash -1601607924759337427 | p18(W 78979) (8,8)>(7,8)
+t203 s1 ran | took: SHARE 16 | waiting +0 refused +0 | amounts changed 25 | moving 54 top 9064 | hash 4750600793409158298 | no particle changed cell
+t203 s2 ran | took: MOVE_BA 3 SWAP 1 SHARE 13 XSHARE 1 | waiting +1 refused +0 | amounts changed 26 | moving 53 top 9969 | hash -456103597795179977 | p6(Hg 67641) (9,9)>(9,8) p18(W 80739) (7,8)>(6,8) p58(W 92357) (8,8)>(7,8) p62(Hg 160542) (6,9)>(7,9) p94(W 55936) (9,8)>(9,9) p101(Hg 2361) (11,8)>(10,8)
+t203 s3 ran | took: MOVE_AB 2 MOVE_BA 2 SWAP 1 SHARE 13 XSHARE 1 CHANGE 2 | waiting +0 refused +0 | amounts changed 25 | moving 62 top 9482 | hash 707583760950857872 | p6(Hg 64949) (9,8)>(7,8) p14(W 16408) (8,8)>(8,9) p20(W 101670) (7,8)>(8,8) p94(W 130687) (9,9)>(10,8) p101(Hg 13238) (10,8)>(11,8)
+t203 s4 ran | took: MOVE_AB 1 MOVE_BA 2 SWAP 1 SHARE 21 CHANGE 1 | waiting +0 refused +2 | amounts changed 33 | moving 60 top 10237 | hash 4436119089138181908 | p6(Hg 34787) (7,8)>(6,8) p18(W 24825) (6,8)>(5,8) p25(W 95258) (10,8)>(11,8) p73(Hg 40459) (7,9)>(7,8) p101(Hg 2548) (11,8)>(9,8)
+t203 s5 ran | took: MOVE_AB 2 MOVE_BA 2 SHARE 14 XSHARE 3 CHANGE 3 | waiting +2 refused +3 | amounts changed 37 | moving 58 top 8244 | hash 3769201602219486435 | p13(W 108216) (8,8)>(10,8) p77(Hg 99158) (8,9)>(10,9) p91(W 16353) (5,9)>(6,9) p101(Hg 12522) (9,8)>(8,8)
+t203 s6 ran | took: MOVE_BA 1 SWAP 1 SHARE 15 XSHARE 1 | waiting +1 refused +0 | amounts changed 30 | moving 60 top 8101 | hash 7191539566397477332 | p6(Hg 18326) (6,8)>(5,8) p18(W 26336) (5,8)>(6,8) p88(W 93477) (10,8)>(9,8)
+t203 s7 ran | took: MOVE_AB 2 SWAP 1 SHARE 13 XSHARE 1 CHANGE 1 | waiting +1 refused +0 | amounts changed 29 | moving 65 top 8342 | hash 5865651491025177436 | p14(W 4316) (8,9)>(7,9) p18(W 29362) (6,8)>(7,8) p20(W 113150) (8,8)>(9,8) p35(W 121285) (9,8)>(8,8) p73(Hg 9398) (7,8)>(6,8)
+t203 s8 ran | took: MOVE_AB 1 MOVE_BA 1 SHARE 13 XSHARE 2 | waiting +1 refused +0 | amounts changed 30 | moving 65 top 9168 | hash -7578302366163340937 | p14(W 5281) (7,9)>(8,9) p101(Hg 4087) (8,8)>(7,8)
+t203 s9 ran | took: MOVE_BA 2 SHARE 15 XSHARE 2 CHANGE 2 | waiting +2 refused +2 | amounts changed 34 | moving 62 top 9968 | hash 6563652706824851367 | p12(W 109701) (11,8)>(10,8) p14(W 2641) (8,9)>(7,9) p45(Hg 49755) (12,8)>(11,8) p67(Hg 109701) (10,9)>(11,9)
+t203 s10 ran | took: SWAP 1 SHARE 15 XSHARE 2 | waiting +2 refused +0 | amounts changed 30 | moving 63 top 10916 | hash 3579246156914126472 | p10(W 93149) (10,8)>(11,8) p45(Hg 32850) (11,8)>(10,8)
+t203 s11 ran | took: MOVE_AB 2 MOVE_BA 2 SHARE 13 XSHARE 2 | waiting +2 refused +0 | amounts changed 28 | moving 59 top 11853 | hash 5636940819469967119 | p18(W 69460) (7,8)>(6,8) p82(W 122860) (6,8)>(8,8)
+t203 boundary: live 106 -> 106, hash -6468059601855023261
+t204 s0 ran | took: MOVE_AB 1 MOVE_BA 3 SWAP 1 SHARE 14 XSHARE 1 CHANGE 1 | waiting +2 refused +0 | amounts changed 28 | moving 60 top 10501 | hash -832830285291165515 | p6(Hg 6550) (5,8)>(3,8) p21(W 99097) (6,8)>(5,8) p32(W 82041) (5,8)>(6,8) p60(W 112725) (7,8)>(6,8) p79(W 109218) (8,8)>(7,8)
+t204 s1 ran | took: MOVE_AB 2 MOVE_BA 1 SWAP 2 SHARE 16 XSHARE 2 | waiting +2 refused +0 | amounts changed 37 | moving 58 top 11443 | hash -7311662988337942686 | p6(Hg 6550) (3,8)>(4,8) p60(W 56363) (6,8)>(6,9) p73(Hg 3587) (6,8)>(5,9) p90(Hg 104870) (6,9)>(6,8) p101(Hg 3308) (7,8)>(7,9)
+t204 s2 ran | took: MOVE_BA 2 SHARE 19 XSHARE 3 CHANGE 2 | waiting +2 refused +0 | amounts changed 35 | moving 62 top 12330 | hash -2285631991342503771 | p14(W 2846) (7,9)>(5,9) p60(W 50453) (6,9)>(7,9) p63(W 105637) (10,8)>(8,8) p73(Hg 27647) (5,9)>(5,8)
+t204 s3 ran | took: MOVE_AB 4 MOVE_BA 2 SWAP 2 EXCHANGE 1 SHARE 15 XSHARE 6 | waiting +3 refused +0 | amounts changed 41 | moving 62 top 9498 | hash -7390973036743482089 | p10(W 107711) (11,8)>(10,8) p12(W 109701) (10,8)>(11,8) p20(W 54370) (9,8)>(9,9) p45(Hg 67) (10,8)>(11,8) p73(Hg 9791) (5,8)>(6,8) p79(W 133532) (7,8)>(8,8) p90(Hg 18046) (6,8)>(7,8) p96(Hg 96433) (9,9)>(9,8)
+t204 s4 ran | took: MOVE_AB 3 MOVE_BA 1 SWAP 1 SHARE 15 XSHARE 4 CHANGE 1 | waiting +2 refused +0 | amounts changed 35 | moving 64 top 9255 | hash 6239727767387165438 | p6(Hg 10282) (4,8)>(5,8) p35(W 116860) (8,8)>(7,8) p45(Hg 49965) (11,8)>(10,8) p83(W 106214) (8,8)>(9,8) p90(Hg 14934) (7,8)>(8,9) p96(Hg 46535) (9,8)>(9,9)
+t204 s5 ran | took: MOVE_AB 2 MOVE_BA 2 SWAP 1 SHARE 13 XSHARE 3 CHANGE 1 | waiting +1 refused +0 | amounts changed 34 | moving 59 top 10533 | hash 7239880943660087989 | p20(W 7835) (9,9)>(10,9) p22(W 120535) (9,8)>(8,8) p35(W 116860) (7,8)>(6,8) p45(Hg 44793) (10,8)>(9,8) p63(W 135182) (8,8)>(7,8) p73(Hg 9514) (6,8)>(8,9)
+t204 s6 ran | took: MOVE_AB 1 MOVE_BA 3 SHARE 10 XSHARE 3 | waiting +0 refused +1 | amounts changed 28 | moving 62 top 10077 | hash 134141041879173706 | p6(Hg 7084) (5,8)>(4,8) p13(W 127414) (10,8)>(11,8) p86(W 113638) (11,8)>(10,8)
+t204 s7 ran | took: MOVE_AB 3 MOVE_BA 2 SWAP 1 SHARE 12 XSHARE 5 | waiting +3 refused +0 | amounts changed 34 | moving 64 top 9613 | hash -2532100514008734468 | p6(Hg 3542) (4,8)>(5,8) p40(Hg 54600) (6,9)>(6,8) p45(Hg 32204) (9,8)>(7,8) p63(W 132828) (7,8)>(8,8) p70(W 107146) (6,8)>(7,8) p82(W 120361) (8,8)>(9,8) p87(W 52783) (5,8)>(6,9)
+t204 s8 ran | took: SHARE 12 XSHARE 5 CHANGE 3 | waiting +2 refused +2 | amounts changed 33 | moving 64 top 7707 | hash -7765202111436323174 | p40(Hg 21348) (6,8)>(6,9) p91(W 16027) (6,9)>(8,9)
+t204 s9 ran | took: SHARE 10 XSHARE 4 | waiting +2 refused +0 | amounts changed 32 | moving 62 top 7437 | hash 3062102741264484876 | no particle changed cell
+t204 s10 ran | took: SHARE 8 XSHARE 4 | waiting +2 refused +0 | amounts changed 28 | moving 62 top 7743 | hash 2651553369549149092 | no particle changed cell
+t204 s11 ran | took: SHARE 8 XSHARE 4 CHANGE 1 | waiting +1 refused +0 | amounts changed 28 | moving 63 top 8409 | hash -8026429320182413444 | p14(W 3261) (5,9)>(5,8)
+t204 boundary: live 106 -> 106, hash -9117633478009999900
+t205 s0 ran | took: SHARE 10 XSHARE 2 | waiting +1 refused +0 | amounts changed 25 | moving 62 top 9035 | hash 888017736221644564 | no particle changed cell
+t205 s1 ran | took: MOVE_AB 1 MOVE_BA 1 SHARE 11 XSHARE 2 CHANGE 1 | waiting +0 refused +0 | amounts changed 23 | moving 62 top 9675 | hash -250511777151691950 | p44(Hg 7887) (7,8)>(6,8) p86(W 4575) (6,9)>(6,8)
+t205 s2 ran | took: MOVE_AB 1 MOVE_BA 3 SHARE 8 XSHARE 1 | waiting +0 refused +0 | amounts changed 19 | moving 63 top 9141 | hash 1642723205625964265 | p6(Hg 14362) (5,8)>(4,8) p44(Hg 7887) (6,8)>(5,8) p86(W 21573) (6,8)>(5,8)
+t205 s3 ran | took: MOVE_AB 1 MOVE_BA 1 SWAP 1 SHARE 12 | waiting +0 refused +0 | amounts changed 20 | moving 66 top 8408 | hash -1135228964134207450 | p39(Hg 25315) (6,9)>(6,8) p44(Hg 12840) (5,8)>(5,9)
+t205 s4 ran | took: MOVE_AB 1 SWAP 1 SHARE 13 | waiting +0 refused +0 | amounts changed 21 | moving 66 top 7761 | hash -872974710518316396 | p6(Hg 11937) (4,8)>(5,8) p86(W 78526) (5,8)>(4,8)
+t205 s5 ran | took: MOVE_AB 3 MOVE_BA 2 SHARE 11 XSHARE 1 CHANGE 1 | waiting +0 refused +0 | amounts changed 25 | moving 70 top 7161 | hash 538187950200166954 | p39(Hg 6586) (6,8)>(8,8) p62(W 96801) (8,8)>(9,8) p81(W 98176) (9,8)>(8,8) p90(W 5204) (8,9)>(9,9)
+t205 s6 ran | took: MOVE_AB 1 SHARE 10 XSHARE 1 | waiting +1 refused +0 | amounts changed 19 | moving 70 top 8141 | hash -295753109027427961 | p39(Hg 3984) (8,8)>(9,8)
+t205 s7 ran | took: SHARE 10 XSHARE 2 | waiting +1 refused +0 | amounts changed 24 | moving 70 top 8979 | hash 4524386309079194369 | no particle changed cell
+t205 s8 ran | took: MOVE_BA 1 SHARE 11 XSHARE 2 | waiting +1 refused +0 | amounts changed 24 | moving 71 top 9683 | hash -8705144340723437327 | p6(Hg 18326) (5,8)>(4,8) p44(Hg 6268) (5,9)>(5,8)
+t205 s9 ran | took: SHARE 10 XSHARE 2 CHANGE 1 | waiting +1 refused +0 | amounts changed 24 | moving 69 top 8496 | hash 854184530138087709 | p59(W 5484) (7,9)>(8,9)
+t205 s10 ran | took: SHARE 7 XSHARE 1 | waiting +1 refused +0 | amounts changed 17 | moving 71 top 9013 | hash 4046229120902819946 | no particle changed cell
+t205 s11 ran | took: SHARE 7 | waiting +1 refused +0 | amounts changed 13 | moving 72 top 9455 | hash 2894236686229577114 | no particle changed cell
+t205 boundary: live 106 -> 106, hash -7925191198930560118
+t206 s0 ran | took: MOVE_BA 1 SHARE 8 CHANGE 1 | waiting +0 refused +0 | amounts changed 18 | moving 72 top 9487 | hash 8383804588202394468 | p39(Hg 569) (9,8)>(9,9)
+t206 s1 ran | took: SWAP 1 SHARE 10 XSHARE 1 CHANGE 1 | waiting +0 refused +15 | amounts changed 20 | moving 70 top 9547 | hash -3244669131840195184 | p29(W 105985) (12,8)>(11,8) p39(Hg 569) (9,9)>(8,9) p66(Hg 128021) (11,9)>(12,8) p99(Hg 159426) (10,9)>(11,9)
+t206 s2 ran | took: SHARE 12 CHANGE 2 | waiting +0 refused +12 | amounts changed 22 | moving 68 top 9882 | hash -8178887300775750283 | p59(W 22493) (8,9)>(9,9) p90(W 15106) (9,9)>(8,9)
+t206 s3 ran | took: MOVE_AB 1 SHARE 17 | waiting +0 refused +12 | amounts changed 25 | moving 70 top 9252 | hash -3504996927116391404 | p39(Hg 9640) (8,9)>(9,9)
+t206 s4 ran | took: SHARE 17 XSHARE 1 | waiting +0 refused +12 | amounts changed 27 | moving 70 top 9710 | hash -1339602521763068146 | no particle changed cell
+t206 s5 ran | took: SHARE 17 XSHARE 1 | waiting +0 refused +12 | amounts changed 29 | moving 70 top 10211 | hash 5673252009587564865 | no particle changed cell
+t206 s6 ran | took: MOVE_AB 1 SHARE 13 XSHARE 1 | waiting +0 refused +12 | amounts changed 25 | moving 70 top 10705 | hash 3176538758329568948 | p44(Hg 3050) (5,8)>(5,9)
+t206 s7 ran | took: SHARE 14 XSHARE 1 | waiting +0 refused +12 | amounts changed 28 | moving 70 top 11195 | hash 5118698936013973842 | no particle changed cell
+t206 s8 ran | took: SHARE 10 XSHARE 2 | waiting +0 refused +12 | amounts changed 25 | moving 70 top 11682 | hash -6245092216889249879 | no particle changed cell
+t206 s9 ran | took: SHARE 8 XSHARE 1 | waiting +0 refused +12 | amounts changed 17 | moving 71 top 9981 | hash -3486537366215084454 | no particle changed cell
+t206 s10 ran | took: MOVE_BA 2 SWAP 1 SHARE 13 XSHARE 1 CHANGE 1 | waiting +0 refused +12 | amounts changed 27 | moving 69 top 8826 | hash -1137412195022262617 | p19(W 36103) (10,9)>(10,8) p59(W 52752) (9,9)>(8,9) p73(Hg 60287) (11,9)>(11,8) p90(W 23363) (8,9)>(9,9) p94(Hg 138966) (9,9)>(10,9) p104(Hg 140925) (8,9)>(9,9)
+t206 s11 ran | took: MOVE_AB 2 MOVE_BA 3 SWAP 1 SHARE 20 | waiting +0 refused +19 | amounts changed 34 | moving 70 top 8881 | hash 7328062449443027605 | p14(W 129713) (5,8)>(6,8) p19(W 39830) (10,8)>(11,8) p44(Hg 2077) (5,9)>(5,8) p57(W 130375) (7,8)>(8,8) p73(Hg 33997) (11,8)>(10,8) p81(W 102984) (8,8)>(7,8) p86(W 91799) (4,8)>(5,8)
+t206 boundary: live 106 -> 106, hash 6282270228277879930
+t207 s0 ran | took: MOVE_AB 1 SWAP 1 SHARE 17 XSHARE 1 | waiting +0 refused +0 | amounts changed 33 | moving 69 top 8468 | hash 7528238875616572683 | p19(W 41639) (11,8)>(10,8) p44(Hg 2077) (5,8)>(5,9) p73(Hg 75650) (10,8)>(11,8)
+t207 s1 ran | took: MOVE_AB 1 MOVE_BA 2 SWAP 2 SHARE 13 XSHARE 2 | waiting +1 refused +7 | amounts changed 31 | moving 71 top 7899 | hash -2820638324008226771 | p11(W 128903) (10,8)>(9,8) p29(W 67512) (11,8)>(12,8) p35(W 105423) (9,8)>(8,8) p44(Hg 5810) (5,9)>(6,9) p62(W 116745) (9,8)>(10,8) p66(Hg 81480) (12,8)>(11,8) p73(Hg 57598) (11,8)>(9,8)
+t207 s2 ran | took: SWAP 1 SHARE 11 XSHARE 1 | waiting +0 refused +6 | amounts changed 26 | moving 69 top 6782 | hash -6751365333486720272 | p19(W 45049) (10,8)>(9,8) p73(Hg 55969) (9,8)>(10,8)
+t207 s3 ran | took: MOVE_BA 1 SHARE 10 XSHARE 1 | waiting +0 refused +2 | amounts changed 23 | moving 65 top 6824 | hash -5433549423553643895 | p6(Hg 3118) (4,8)>(3,8)
+t207 s4 ran | took: SHARE 10 XSHARE 1 | waiting +0 refused +2 | amounts changed 22 | moving 65 top 7912 | hash -7542511374537788782 | no particle changed cell
+t207 s5 ran | took: SHARE 10 XSHARE 1 | waiting +0 refused +2 | amounts changed 20 | moving 65 top 8861 | hash 2603821212372298714 | no particle changed cell
+t207 s6 ran | took: SWAP 3 SHARE 13 XSHARE 2 | waiting +2 refused +2 | amounts changed 29 | moving 62 top 9687 | hash -1742635201558787084 | p19(W 72357) (9,8)>(8,8) p33(W 111762) (8,8)>(10,8) p72(Hg 63588) (8,9)>(8,8) p73(Hg 40509) (10,8)>(9,8)
+t207 s7 ran | took: MOVE_AB 1 SHARE 17 XSHARE 2 | waiting +2 refused +0 | amounts changed 30 | moving 61 top 10419 | hash 939371467293808522 | p44(Hg 26943) (6,9)>(7,9)
+t207 s8 ran | took: SHARE 17 XSHARE 2 | waiting +2 refused +0 | amounts changed 31 | moving 55 top 10983 | hash 654856955748684992 | no particle changed cell
+t207 s9 ran | took: MOVE_AB 1 SHARE 15 XSHARE 1 | waiting +1 refused +0 | amounts changed 28 | moving 52 top 11471 | hash -7671577877569759599 | p90(W 3611) (9,9)>(10,9)
+t207 s10 ran | took: MOVE_AB 3 MOVE_BA 2 SHARE 12 XSHARE 3 CHANGE 2 | waiting +2 refused +0 | amounts changed 31 | moving 50 top 11847 | hash -3980996069888446333 | p6(Hg 3118) (3,8)>(4,8) p34(W 104843) (6,8)>(5,8) p41(W 236235) (5,8)>(6,8) p49(W 126211) (4,8)>(5,8) p86(W 26960) (5,8)>(5,9) p90(W 1806) (10,9)>(11,9)
+t207 s11 ran | took: MOVE_BA 1 SHARE 11 XSHARE 1 | waiting +2 refused +0 | amounts changed 23 | moving 50 top 12466 | hash 4941224090534881919 | p31(W 107452) (6,8)>(5,8)
+t207 boundary: live 106 -> 106, hash 7826627123422418381
+the state at the end of the trace
+  substance mercury, the amount by cell
+  y 8        #       #       #       0    3118       0       0       0    5297   13561       0   34118       0       0       #       #
+  y 9        #       #       #       #       # 1021616 1031034 1039374 1047646 1048576 1048019 1047673       #       #       #       #
+  y10        #       #       #       #       #       #       #       # 1048576       #       #       #       #       #       #       #
+  substance water, the amount by cell
+  y 8        #       #       #  459677  436764  559802  545680  565893  531803  524064  540516  503595  535826  534755       #       #
+  y 9        #       #       #       #       #   26960       0       0     930       0       0     903       #       #       #       #
+CYCLE: no state repeated among the 96 traced substeps
+Loaded 19 substances
+godot_safe: no script error (Godot's exit status 0).

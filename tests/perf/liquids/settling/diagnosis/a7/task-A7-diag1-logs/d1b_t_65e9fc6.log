@@ -1,0 +1,19 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+sub 0: stores 46 { "LiqG2p": 16, "LiqAdvect": 29, "LiqSettle": 1 }, jacobi flips 1098 max|out-cur| 403, verdict 1, maxvel 1073, tracer row 4, hash -6439137607935991458
+sub 1: stores 49 { "LiqG2p": 16, "LiqAdvect": 32, "LiqSettle": 1 }, jacobi flips 1012 max|out-cur| 144, verdict 1, maxvel 1954, tracer row 4, hash -5752301876024781424
+sub 2: stores 47 { "LiqG2p": 16, "LiqAdvect": 30, "LiqSettle": 1 }, jacobi flips 964 max|out-cur| 105, verdict 1, maxvel 2672, tracer row 4, hash 6458900042461087144
+sub 3: stores 52 { "LiqG2p": 18, "LiqAdvect": 33, "LiqSettle": 1 }, jacobi flips 949 max|out-cur| 71, verdict 1, maxvel 3253, tracer row 4, hash 3066602415371924569
+sub 4: stores 61 { "LiqG2p": 20, "LiqAdvect": 40, "LiqSettle": 1 }, jacobi flips 894 max|out-cur| 57, verdict 1, maxvel 3728, tracer row 4, hash 584630974758995597
+sub 5: stores 73 { "LiqG2p": 24, "LiqAdvect": 48, "LiqSettle": 1 }, jacobi flips 860 max|out-cur| 47, verdict 1, maxvel 4134, tracer row 4, hash 4078163142230981565
+sub 6: stores 79 { "LiqG2p": 26, "LiqAdvect": 52, "LiqSettle": 1 }, jacobi flips 777 max|out-cur| 45, verdict 1, maxvel 4502, tracer row 4, hash -267559212638078563
+sub 7: stores 77 { "LiqG2p": 26, "LiqAdvect": 50, "LiqSettle": 1 }, jacobi flips 408 max|out-cur| 39, verdict 1, maxvel 4860, tracer row 4, hash 4575032867446263195
+sub 8: stores 81 { "LiqG2p": 28, "LiqAdvect": 52, "LiqSettle": 1 }, jacobi flips 108 max|out-cur| 35, verdict 1, maxvel 5218, tracer row 4, hash 3900605798047222379
+sub 9: stores 83 { "LiqG2p": 28, "LiqAdvect": 54, "LiqSettle": 1 }, jacobi flips 111 max|out-cur| 32, verdict 1, maxvel 5567, tracer row 4, hash -2400265195392616708
+sub 10: stores 82 { "LiqG2p": 28, "LiqAdvect": 53, "LiqSettle": 1 }, jacobi flips 134 max|out-cur| 29, verdict 1, maxvel 5904, tracer row 4, hash 3030704565648555488
+sub 11: stores 82 { "LiqG2p": 28, "LiqAdvect": 53, "LiqSettle": 1 }, jacobi flips 143 max|out-cur| 25, verdict 1, maxvel 6229, tracer row 4, hash -637263894650443319
+sub 50: stores 72 { "LiqG2p": 22, "LiqAdvect": 43, "LiqSettle": 7 }, jacobi flips 26 max|out-cur| 5, verdict 1, maxvel 3463, tracer row 7, hash -3063368617021343768
+sub 80: stores 0 {  }, jacobi flips 0 max|out-cur| 0, verdict 0, maxvel 0, tracer row 10, hash 3666381113456895891
+RESULT rest 81 (first clear verdict 81), last substep with a store 77, last with a Jacobi flip 79, last hash change 79, hash 3666381113456895891, live 336, tracer row 10, above 1
+Loaded 19 substances
+godot_safe: no script error (Godot's exit status 0).

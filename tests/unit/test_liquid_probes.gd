@@ -43,9 +43,13 @@ const SUB_Y: Array[int] = [POS_ONE / 8, 3 * POS_ONE / 8, 5 * POS_ONE / 8, 7 * PO
 ## A bound on the cold start's rest, generous against the pinned substep.
 const REST_LIMIT := 240
 ## Pinned by replay at 79dea16: the substep at which the cold-start pool's
-## changed flag clears, and the state hash of the resting pool.
-const REST_SUBSTEP := 18
-const REST_HASH := -4445775811156771489
+## changed flag clears, and the state hash of the resting pool (18 and
+## -4445775811156771489 there); the settling plan's amendment Task A7
+## (2026-12-20) re-took them by replay on the tree with stage 14b in the
+## substep, the sized walk at every apply and amendment 1's laws S19 to
+## S25 (the replay run twice and with the skip on and off).
+const REST_SUBSTEP := 15
+const REST_HASH := -1424708191060807465
 ## The tracer scenarios run this many substeps, five ticks, each under a
 ## second; pinned by replay at d392bf2 (the commit of ruling R26, Task 9e,
 ## the two-sided correction): the substep at
@@ -77,14 +81,29 @@ const REST_HASH := -4445775811156771489
 ## and row 7), since the hole a tracer leaves behind, its cell at seven
 ## particles under a full one, is now pulled closed, where at 6a2a8a1
 ## the hashes were 677559548596672284 and -5181342446152055649; the pool
-## pins are unchanged again (a packed pool at rest has no deficit).
+## pins are unchanged again (a packed pool at rest has no deficit). At
+## the settle stage (the settling plan's Task 14 and amendment 1) the
+## stage 7 correction and stage 13b's push on liquids are gone and the
+## mercury sinks by stage 14b at the pace (S18), where under R26's
+## laws the pins were 9, row 7 and 2861234556567770872 for the bubble
+## and 22, row 7 and -8701386112011760305 for the mercury; the settling
+## plan's amendment Task A7 (2026-12-20) re-took them by replay on the
+## tree with stage 14b in the substep, the sized walk at every apply and
+## amendment 1's laws S19 to S25 (the replay run twice and with the skip
+## on and off):
+## the bubble leaves row 10 one substep sooner and is in row 7 at
+## substep 60, the mercury leaves row 4 at substep 13, is in row 8 at
+## substep 60 and first in the floor row at MERCURY_FLOOR_AT.
 const TRACER_SUBSTEP := 60
-const BUBBLE_FIRST_MOVE := 9
+const BUBBLE_FIRST_MOVE := 8
 const BUBBLE_ROW := 7
-const BUBBLE_HASH := 2861234556567770872
-const MERCURY_FIRST_MOVE := 22
-const MERCURY_ROW := 7
-const MERCURY_HASH := -8701386112011760305
+const BUBBLE_HASH := 324747755755054853
+const MERCURY_FIRST_MOVE := 13
+const MERCURY_ROW := 8
+const MERCURY_HASH := 6733494583844947563
+const MERCURY_FLOOR_AT := 78
+## The bound on the mercury's run to the floor row.
+const MERCURY_FLOOR_LIMIT := 120
 ## Pinned by replay at af702c9 (the commit that adds the mass rule of ruling
 ## R24, Task 9b's third fix round): the substep at which the layered
 ## pool's changed flag clears from the cold start and the state hash
@@ -94,9 +113,13 @@ const MERCURY_HASH := -8701386112011760305
 ## rule; under R24 the interface row's mercury, supported by the full
 ## mercury below, loads its cell with water's density, the medium's, so
 ## the interface cells weigh as water to the projection and the replay
-## moved (rest 8).
-const LAYERED_REST := 8
-const LAYERED_HASH := 5598777137693291749
+## moved (rest 8, hash 5598777137693291749); the settling plan's
+## amendment Task A7 (2026-12-20) re-took them by replay on the tree with
+## stage 14b in the substep, the sized walk at every apply and amendment
+## 1's laws S19 to S25 (the replay run twice and with the skip on and
+## off).
+const LAYERED_REST := 10
+const LAYERED_HASH := -441030482987167451
 ## The thin light layer (ruling R61 of 2026-11-10, Task 14's fix round 3):
 ## the pool all mercury except the first THIN_WATERS slots, the upper
 ## sub-row, of every cell of the surface row, which are water. Pinned by
@@ -105,10 +128,14 @@ const LAYERED_HASH := 5598777137693291749
 ## the state hash then, which the pool holds through THIN_TICKS ticks.
 ## Before the ruling the scene had no rest to pin: the waters took their
 ## -3033 in every substep and the verdict was never clear (probe 15 of
-## Task 14's probe log: set in every substep of 30 ticks).
+## Task 14's probe log: set in every substep of 30 ticks). Pinned at 23
+## and -1827080941813237687 then; the settling plan's amendment Task A7
+## (2026-12-20) re-took them by replay on the tree with stage 14b in the
+## substep, the sized walk at every apply and amendment 1's laws S19 to
+## S25 (the replay run twice and with the skip on and off).
 const THIN_WATERS := 2
-const THIN_REST := 23
-const THIN_HASH := -1827080941813237687
+const THIN_REST := 18
+const THIN_HASH := -5542910354562661443
 const THIN_TICKS := 100
 ## The disturbed scenes of probe 2b (tests/perf/liquids/settle_probe.gd,
 ## plan Tasks 9c to 9e) at the column's size, pinned by replay at d392bf2
@@ -138,26 +165,44 @@ const THIN_TICKS := 100
 ## (the merge of design 5 conserves the amount, which every scene asserts,
 ## and changes the count); and the sink, Task 9b's lone
 ## mercury tracer (the first slot of cell (CENTRE_COL, TOP_ROW)) from the
-## hand-set p, which rests only under R26, with the tracer's row at rest.
-## SCENE_LIMIT bounds the search.
+## hand-set p, with the tracer's row at rest.
+## SCENE_LIMIT bounds the search. The splash's and the pour's pins were
+## 120, -1213590580724433601, 1 and 337, and 198, 5744052708193251045, 6
+## and 347; the settling plan's amendment Task A7 (2026-12-20) re-took
+## them by replay on the tree with stage 14b in the substep, the sized
+## walk at every apply and amendment 1's laws S19 to S25 (the replay run
+## twice and with the skip on and off): under the settle stage a
+## remainder under one particle passes as a share (S10 to S14), which
+## divides a particle's amount between two cells, and the boundary's walk
+## mends and merges what the shares leave, so the live count at rest is
+## the replay's too.
 const SCENE_SPLASH := 0
 const SCENE_POUR := 1
 const SCENE_SINK := 2
 const DROP_ROW := 1
 const POUR_RATE := FixedMath.FRAC_ONE / 2
 const SCENE_LIMIT := 600
-const SPLASH_REST := 120
-const SPLASH_HASH := -1213590580724433601
-const SPLASH_ABOVE := 1
-const SPLASH_LIVE := 337
-const POUR_REST := 198
-const POUR_HASH := 5744052708193251045
-const POUR_ABOVE := 6
-const POUR_LIVE := 347
-const TRACER_REST := 138
-const TRACER_HASH := 7411580745302388603
-const TRACER_ABOVE := 2
+const SPLASH_REST := 115
+const SPLASH_HASH := 6631583936808064058
+const SPLASH_ABOVE := 5
+const SPLASH_LIVE := 336
+const POUR_REST := 112
+const POUR_HASH := 2837771342463244589
+const POUR_ABOVE := 11
+const POUR_LIVE := 349
+## The sink's figures, pinned by replay (the run twice and with the skip
+## on and off) on the laws in force, stage 8 setting the changed flag over
+## the whole solve (design 6.4): the substep at which the pool rests, the
+## state hash then, the particles above the original surface row (none)
+## and the live count. Then the pool at rest with stage 8 alone on it: the
+## count of cells whose pressure one sweep from the rest pressure changes
+## and the largest change in quanta, pinned by replay with them.
+const TRACER_REST := 80
+const TRACER_HASH := 3189890036079805101
+const TRACER_ABOVE := 0
 const TRACER_LIVE := 336
+const TRACER_SWING_CELLS := 30
+const TRACER_SWING_Q := 11
 
 
 static func run_tests() -> Array:
@@ -170,6 +215,7 @@ static func run_tests() -> Array:
 		_test_twin_splash_rests(),
 		_test_twin_pour_rests(),
 		_test_twin_lone_tracer_pool_rests(),
+		_test_twin_tracer_pool_solve_alternates_at_rest(),
 	]
 
 
@@ -294,25 +340,37 @@ static func _displaced(s: LiquidState, start: PackedInt32Array) -> int:
 	return n
 
 
-static func _tracer_run(tracer_sub: int, tracer_kind: int, tracer_row: int) -> Dictionary:
+static func _tracer_run(tracer_sub: int, tracer_kind: int, tracer_row: int, floor_limit: int = 0) -> Dictionary:
 	## The pool with the tracer, run one substep at a time to
 	## TRACER_SUBSTEP: the tracer's starting row, the first substep at which
 	## it is in another row (-1 for never), its row, amount and kind at the
 	## end, the fill_all total and the escaped amount total then, the
-	## counters and the hash.
+	## counters and the hash. With a floor_limit past TRACER_SUBSTEP the
+	## run goes on, to that substep at the most, and "floor_at" is the
+	## first substep at which the tracer is in BOTTOM_ROW (-1 for none);
+	## the other readings are still TRACER_SUBSTEP's.
 	var solver := _fresh()
 	var tracer := _fill(solver, tracer_sub, tracer_kind, tracer_row)
 	var s := solver.state
 	var start := _row(s, tracer)
 	var first_move := -1
-	for k in range(TRACER_SUBSTEP):
+	var floor_at := -1
+	var r := {}
+	for k in range(maxi(TRACER_SUBSTEP, floor_limit)):
 		solver.run_substeps(k, 1)
 		if first_move < 0 and _row(s, tracer) != start:
 			first_move = k + 1
-	return {"start": start, "first_move": first_move, "row": _row(s, tracer),
-		"amount": s.particle(tracer, W_AMOUNT), "kind": s.particle(tracer, W_KIND),
-		"fill": L.sum_of(s.fill_all), "escaped": L.sum_of(s.escaped_amount),
-		"run": solver.substeps_run(), "skipped": solver.substeps_skipped(), "hash": solver.state_hash()}
+		if floor_at < 0 and _row(s, tracer) == BOTTOM_ROW:
+			floor_at = k + 1
+		if k + 1 == TRACER_SUBSTEP:
+			r = {"start": start, "first_move": first_move, "row": _row(s, tracer),
+				"amount": s.particle(tracer, W_AMOUNT), "kind": s.particle(tracer, W_KIND),
+				"fill": L.sum_of(s.fill_all), "escaped": L.sum_of(s.escaped_amount),
+				"run": solver.substeps_run(), "skipped": solver.substeps_skipped(), "hash": solver.state_hash()}
+		if k + 1 >= TRACER_SUBSTEP and floor_at > 0:
+			break
+	r["floor_at"] = floor_at
+	return r
 
 
 static func _set_hydrostatic(s: LiquidState) -> void:
@@ -340,8 +398,9 @@ static func _test_twin_pool_rests() -> Dictionary:
 	## whole (1 run, 11 skipped). (b) From p = 0, the cold start of a
 	## freshly built pool: the Jacobi climbs across substeps while the pool
 	## settles onto the floor and the rest rule absorbs the residual, and
-	## the flag clears at substep REST_SUBSTEP = 18 with the hash REST_HASH
-	## (pinned by replay at 79dea16; the probe's 16x16 pool rests at 31);
+	## the flag clears at substep REST_SUBSTEP = 15 with the hash REST_HASH
+	## (pinned by replay, as the constants' note says; the probe's 16x16
+	## pool rests at 31);
 	## a twin with the skip off run REST_SUBSTEP + 12 substeps holds the
 	## same hash, since the resting state is a fixed point of the substep
 	## (exact P5), and the skip-on twin skips the next 12 (REST_SUBSTEP run,
@@ -396,11 +455,12 @@ static func _test_twin_bubble_rises() -> Dictionary:
 	## tick, a cell per tick; the waters of its cell are its majority and
 	## take no term. Run one
 	## substep at a time to TRACER_SUBSTEP = 60: the particle first leaves
-	## row 10 at substep BUBBLE_FIRST_MOVE = 9 (its first slot sits 8192
-	## quanta under the row's top edge) and is in row BUBBLE_ROW = 7 at
-	## substep 60, three rows under its start, still a live bubble of
-	## SPAWN_AMOUNT_Q (no conversion: the
-	## fill_all total holds 336 * 131_072 = 44_040_192 and the escaped sums
+	## row 10 at substep BUBBLE_FIRST_MOVE = 8 (its first slot sits 8192
+	## quanta under the row's top edge; 9 under the laws before the settle
+	## stage, re-taken by replay as the constants say) and is in row
+	## BUBBLE_ROW = 7 at substep 60, three rows under its start, still a
+	## live bubble of SPAWN_AMOUNT_Q (no conversion: the fill_all total
+	## holds 336 * 131_072 = 44_040_192 and the escaped sums
 	## 0; nothing skipped), with the state hash BUBBLE_HASH (the three
 	## pinned by replay at the commit the constants name, the twin's code at
 	## the pin); the probe's 16x16 pool took its tracer ten rows in 154
@@ -421,38 +481,44 @@ static func _test_twin_bubble_rises() -> Dictionary:
 
 
 static func _test_twin_mercury_sinks() -> Dictionary:
-	## Design 9's scenario 2 at a reduced size and design 6.6 as amended
-	## 2026-11-08 (stage 13b; probe 1 of design 10 and its rerun): the pool
-	## with a mercury particle in the first slot of the top centre cell
-	## (CENTRE_COL, TOP_ROW) = (3, 4), the surface row, one of its eight,
-	## from p = 0. Its cell holds seven waters and the mercury, its medium
-	## water (R23), so stage 13b adds +3033 to its vel_y every substep
-	## (buoyancy_quantum derives it), the own-mass form g * (1 - rho_amb /
-	## rho_self) exactly for the heavier phase (its dest, the full water
-	## cell below, is mostly lighter, so no layer supports it, R22), toward
-	## a terminal fall near 20 * 3033 = 60_660 quanta per tick (0.93 cells
-	## per tick); the waters around it are their cells' majority and take
-	## no term. Run one substep at a time to TRACER_SUBSTEP = 60: the
-	## particle first leaves row 4 at substep MERCURY_FIRST_MOVE = 22 (its
-	## first slot sits 57_344 quanta over the row's bottom edge, and the
-	## velocity grows from 0) and is in row MERCURY_ROW = 7 at substep 60,
-	## three rows below its start (a greater row), still live at
-	## SPAWN_AMOUNT_Q and
-	## KIND_LIQUID (the fill_all total 44_040_192, the escaped sums 0,
-	## nothing skipped), with the state hash MERCURY_HASH (pinned by replay
-	## as above); the probe's pool took its tracer ten rows in 156
-	## substeps. Break: drop stage 13b (the particle sinks one row in a
-	## hundred substeps, Task 9's probe), flip its sign (it rises out of
-	## the pool), or change any stage's law (the hash moves).
-	var r := _tracer_run(H.MERCURY, LIQUID, TOP_ROW)
+	## Design 9's scenario 2 at a reduced size, at the settle stage's pace
+	## (settling design 2026-11-23, 6.9's S18; the settling plan's Step 8:
+	## the tracer sinks by the stage at the pace): the pool with a mercury
+	## particle in the first slot of the top centre cell (CENTRE_COL,
+	## TOP_ROW) = (3, 4), the surface row, one of its eight, from p = 0.
+	## Stage 13b's push on liquids is gone (the settling design's 6.1), so
+	## no velocity term carries the mercury down; stage 14b moves it. Its
+	## cell is the upper cell of a vertical pair of the even phase (rows 4
+	## and 5), where the swap for the first eighth below waits on the pace:
+	## a mercury eighth through water gains 5056 of sink credit a substep
+	## (S18's table), so twelve substeps hold 12 * 5056 = 60_672, short of
+	## a cell's 65_536 (POS_ONE), and substep 13 brings 65_728: the swap is
+	## due and the particle first leaves row 4 at substep MERCURY_FIRST_MOVE
+	## = 13 (settle_save_load_mid_passage derives the same credits through
+	## a save). From there it goes on down about a row in thirteen
+	## substeps (65_536 / 5056 = 12.96, the pairs' phases alternating
+	## rows), each row by the same pace: it is in row MERCURY_ROW = 8 at
+	## TRACER_SUBSTEP = 60, four rows below its start (a greater row),
+	## still live at SPAWN_AMOUNT_Q and KIND_LIQUID (the fill_all total
+	## 44_040_192, the escaped sums 0, nothing skipped), with the state hash
+	## MERCURY_HASH, and it is first in the floor row, BOTTOM_ROW = 10, at
+	## substep MERCURY_FLOOR_AT = 78 (the run goes on to
+	## MERCURY_FLOOR_LIMIT at the most); the row at 60, the floor's
+	## substep and the hash are pinned by replay. Under the laws before the
+	## settle stage stage 13b added +3033 to its vel_y every substep and it
+	## first left row 4 at substep 22 and was in row 7 at 60. Break: drop
+	## the pace's credit (the mercury never swaps down: row 4 at the end),
+	## pay the swap before a cell's credit (it leaves row 4 sooner), or
+	## change any stage's law (the hash moves).
+	var r := _tracer_run(H.MERCURY, LIQUID, TOP_ROW, MERCURY_FLOOR_LIMIT)
 	var got: Array[int] = [r["start"], r["first_move"], r["row"], r["amount"], r["kind"], r["fill"], r["escaped"],
-		r["run"], r["skipped"]]
+		r["run"], r["skipped"], r["floor_at"]]
 	var expected: Array[int] = [TOP_ROW, MERCURY_FIRST_MOVE, MERCURY_ROW, SPAWN, LIQUID, PARTICLES * SPAWN, 0,
-		TRACER_SUBSTEP, 0]
+		TRACER_SUBSTEP, 0, MERCURY_FLOOR_AT]
 	var row: int = r["row"]
 	var got_hash: int = r["hash"]
 	var ok := got == expected and row > TOP_ROW and got_hash == MERCURY_HASH
-	var msg := "expected [the start row, the first substep in another row, the row at substep %d, the amount, the kind, the fill_all total, the escaped total, run, skipped] = %s with the row over %d and the hash %d; got %s, hash %d" % [
+	var msg := "expected [the start row, the first substep in another row, the row at substep %d, the amount, the kind, the fill_all total, the escaped total, run, skipped, the first substep in the floor row] = %s with the row over %d and the hash %d; got %s, hash %d" % [
 		TRACER_SUBSTEP, str(expected), TOP_ROW, MERCURY_HASH, str(got), got_hash]
 	return H.result("twin_mercury_sinks", ok, msg)
 
@@ -734,18 +800,19 @@ static func _test_twin_splash_rests() -> Dictionary:
 	## between the density correction's throw out of a full surface cell
 	## and free fall back into it (probe 2b's pump); under R25 a particle
 	## in an AIR cell over a full cell is carried, blended and given no
-	## gravity, and under R26 the holes a disturbance opens are pulled
-	## closed, so the pool rests: the verdict clears with every velocity 0
+	## gravity, and the pool rests: the verdict clears with every velocity 0
 	## at substep SPLASH_REST with the hash SPLASH_HASH (pinned by replay at
 	## the commit the constants name), SPLASH_ABOVE particle resting above
 	## the original surface row as a film, the next tick skipped whole
 	## ([SPLASH_REST, 12]) and a skip-off twin at the same hash after
 	## SPLASH_REST + 12 substeps; particles were displaced (the droplet and
-	## the pool's), the amount total is the start's and the 337 particles
-	## are all live (no cell passes MERGE_ABOVE, so the boundary merges
-	## none). Break: give gravity to every AIR-cell
-	## particle (no rest within SCENE_LIMIT), skip a carried particle in
-	## stage 13 (the same), or change any stage's law (the hash moves).
+	## the pool's), the amount total is the start's and SPLASH_LIVE = 336
+	## particles are live at rest (the constants' note: the settle stage's
+	## shares and the boundary's walk set the count; under the laws before
+	## it no cell passed MERGE_ABOVE and the 337 were all live). Break:
+	## give gravity to every AIR-cell particle (no rest within
+	## SCENE_LIMIT), skip a carried particle in stage 13 (the same), or
+	## change any stage's law (the hash moves).
 	return _scene_test("twin_splash_rests", SCENE_SPLASH, SPLASH_REST, SPLASH_HASH, SPLASH_ABOVE, -1, SPLASH_LIVE)
 
 
@@ -755,20 +822,21 @@ static func _test_twin_pour_rests() -> Dictionary:
 	## the centre of cell (3, 1) aimed (0, POS_ONE) at rate_q FRAC_ONE / 2
 	## for tick 0 (twelve particles of 43_690 or 43_691, half a cell of
 	## water, through LiquidTwinSolver.apply with the event of design 6.7)
-	## and off from tick 1: the stream hits at about two cells per tick,
-	## the pool sloshes, and at tick 11 the cell the stream lands in, (3,
-	## 5), holds 17 live particles, five of the pool's at 131_072 and the
-	## stream's twelve: above MERGE_ABOVE, so the boundary merges one pair
-	## (design 5; rulings R75 and R78), the two lowest indices whose sum is
-	## within the spawn amount, the stream's first two, 43_690 + 43_691 =
-	## 87_381 (two of the pool's would be 262_144). The pool rests at
+	## and off from tick 1: the stream hits at about two cells per tick and
+	## the pool sloshes (under the laws before the settle stage, at tick
+	## 11 the cell the stream lands in, (3, 5), held 17 live particles,
+	## five of the pool's at 131_072 and the stream's twelve: above
+	## MERGE_ABOVE, so the boundary merged one pair, design 5 and rulings
+	## R75 and R78, the stream's first two, 43_690 + 43_691 = 87_381, and
+	## the pool held 347 live particles at rest). The pool rests at
 	## substep POUR_REST with the hash POUR_HASH (pinned by replay, see the
 	## constants), POUR_ABOVE particles resting above the original surface
 	## row as films, the next tick skipped whole and a skip-off twin at
 	## the same hash after POUR_REST + 12; the amount total is the start's
 	## plus POUR_RATE (the twelve spawned, merged without loss) over
-	## POUR_LIVE = 347 live particles, the pool's 336 and the stream's
-	## twelve less the one merged away, and particles were displaced. The
+	## POUR_LIVE = 349 live particles (the constants' note: the settle
+	## stage's shares and the boundary's walk set the count), and
+	## particles were displaced. The
 	## user's "once
 	## the spigot stops, the pool calms over a few seconds" (section 1), as
 	## an integer fact. Break: as twin_splash_rests, spawn while off (the
@@ -778,23 +846,92 @@ static func _test_twin_pour_rests() -> Dictionary:
 
 
 static func _test_twin_lone_tracer_pool_rests() -> Dictionary:
-	## Scene C of probe 2b at the column's size (design 6.4 and 6.6 as
-	## amended 2026-11-09; rulings R24 to R26; Task 9b's open question): the
-	## pool with the mercury tracer in the first slot of (3, 4) from the
-	## hand-set p. The tracer sinks to the floor (twin_mercury_sinks pins
-	## its way) and its passage loosens the pool, a cell at nine particles
-	## pushing water up ahead of it and a cell at seven left behind; under
-	## the laws before R26 that pool never rested (not within 1200 substeps
-	## under R24, nor under R25: REPORT.md, the pump of the holes), under
-	## R26 the correction pulls the holes closed and it rests at substep
-	## TRACER_REST with the hash TRACER_HASH (pinned by replay at the commit
-	## the constants name), the tracer in row BOTTOM_ROW at rest, TRACER_ABOVE
-	## particles above the original surface row, the next tick skipped
-	## whole and a skip-off twin at the same hash after TRACER_REST + 12;
-	## particles displaced, the amount total the start's over the 336
-	## particles, all live (no cell passes MERGE_ABOVE). Break: pull on
-	## every under-full cell, the surface's included (the surface row's
-	## partial cells are drawn on and the pool does not rest), drop the
-	## pull (no rest within SCENE_LIMIT), or change any stage's law (the
-	## hash moves).
+	## Scene C of probe 2b at the column's size (design 6.4 and 6.6): the
+	## pool with one mercury particle in place of the water in the first
+	## slot of cell (CENTRE_COL, TOP_ROW) = (3, 4), from the hand-set p,
+	## driven as the boundary drives it (an apply with no edit at each
+	## tick's first substep). By replay: the mercury leaves the surface row
+	## at substep 13 and sinks a row every 13 substeps, six rows, to
+	## the floor row BOTTOM_ROW at substep 78; each water of its sub-column
+	## it passes rises one row, so seven particles are displaced, the
+	## mercury and six waters; substep 78 stores the last particle word.
+	## The pool rests at substep TRACER_REST = 80 (the verdict clear and
+	## every velocity 0) with the hash TRACER_HASH, TRACER_ABOVE = 0
+	## particles above the original surface row and the TRACER_LIVE = 336
+	## particles all live, the amount total the start's; the next tick is
+	## skipped whole ([TRACER_REST, 12]) and a skip-off twin holds the same
+	## hash after TRACER_REST + 12 substeps ([TRACER_REST + 12, 0]). The
+	## rest substep, the hash and the count above the surface row are
+	## pinned by replay (the constants' note). At rest the pool's pressure
+	## solve is not converged: its sweeps alternate between two fields
+	## (twin_tracer_pool_solve_alternates_at_rest), and the even count of
+	## sweeps ends each solve on the field it began with, which stage 8's
+	## flag, judged over the whole solve, reads as unchanged (design 6.4).
+	## Break: set the flag where a sweep stores a pressure other than the
+	## one it read (the per-sweep comparison: the pool does not rest within
+	## SCENE_LIMIT), or change any stage's law (the hash moves).
 	return _scene_test("twin_lone_tracer_pool_rests", SCENE_SINK, TRACER_REST, TRACER_HASH, TRACER_ABOVE, BOTTOM_ROW, TRACER_LIVE)
+
+
+static func _solve_from(s: LiquidState, p: PackedInt32Array, scratch: PackedInt32Array, sweeps: int) -> Dictionary:
+	## Stage 8 alone on s from the pressure p and the scratch buffer
+	## scratch (copies of both), the changed flag cleared first: the
+	## pressure the solve leaves and the flag.
+	s.p = p.duplicate()
+	s.p_next = scratch.duplicate()
+	s.changed[s.flag] = 0
+	LiqJacobi.run(s, sweeps)
+	return {"p": s.p.duplicate(), "flag": s.changed[s.flag]}
+
+
+static func _test_twin_tracer_pool_solve_alternates_at_rest() -> Dictionary:
+	## The pool of twin_lone_tracer_pool_rests rests on a solve that
+	## alternates between two pressure fields, not on a converged one, so
+	## that test exercises stage 8's flag over the whole solve (design 6.4:
+	## a sweep from the second on sets it where it stores a pressure other
+	## than the one it overwrites, two sweeps before; on an odd count the
+	## last sweep also where it stores one other than it read). The scene
+	## replayed to its rest (substep TRACER_REST, hash TRACER_HASH), then
+	## stage 8 alone on the rest state, from its pressure each time. The
+	## state holds stage 8's inputs as the last substep's solve had them:
+	## div, inv_rho, type and p_air are formed by stages 3 to 7 and no
+	## later stage writes them, and p_next holds the field of that solve's
+	## 39th sweep. One sweep gives a field other than the rest pressure:
+	## TRACER_SWING_CELLS = 30 cells change, by up to TRACER_SWING_Q = 11
+	## quanta (both pinned by replay; the replay shows them in rows 6 to 10,
+	## a checkerboard), and that field is exactly the 39th sweep's, which
+	## ties the inputs to the solve's; its one sweep is the last of an odd
+	## count and sets the flag. Two sweeps give the rest pressure back with
+	## the flag clear, the second sweep storing over the rest pressure what
+	## stood there; JACOBI_ITERATIONS = 40 sweeps likewise. The scene is
+	## driven TRACER_REST substeps whatever its verdict, so the readings of
+	## stage 8 are taken on that state in any case. Break: set the flag
+	## where a sweep stores a pressure other than the one it read (no rest
+	## within TRACER_REST substeps, and the flags read [1, 1, 1]).
+	var built := _scene(SCENE_SINK, true)
+	var solver: LiquidTwinSolver = built["solver"]
+	var rest := _drive(solver, false, 0, TRACER_REST)
+	var s := solver.state
+	var rest_hash := solver.state_hash()
+	var rest_p := s.p.duplicate()
+	var passed := s.p_next.duplicate()
+	var one := _solve_from(s, rest_p, passed, 1)
+	var two := _solve_from(s, rest_p, passed, 2)
+	var full := _solve_from(s, rest_p, passed, LiquidConstants.JACOBI_ITERATIONS)
+	var one_p: PackedInt32Array = one["p"]
+	var two_p: PackedInt32Array = two["p"]
+	var full_p: PackedInt32Array = full["p"]
+	var flags: Array[int] = [one["flag"], two["flag"], full["flag"]]
+	var cells := 0
+	var swing := 0
+	for c in range(s.cell_count):
+		if one_p[c] != rest_p[c]:
+			cells += 1
+			swing = maxi(swing, absi(one_p[c] - rest_p[c]))
+	var ok := (rest == TRACER_REST and rest_hash == TRACER_HASH and cells == TRACER_SWING_CELLS and swing == TRACER_SWING_Q
+		and one_p == passed and two_p == rest_p and full_p == rest_p and flags == [1, 0, 0]
+		and LiquidConstants.JACOBI_ITERATIONS == 40)
+	var msg := "expected rest at substep %d with hash %d; one sweep from the rest pressure changing %d cells by up to %d quanta, its field the one the last substep's solve passed through; two sweeps and 40 sweeps giving the rest pressure back; the flags [1, 0, 0]; got rest %d, hash %d; one sweep: %d cells, up to %d quanta, the solve's field %s; two sweeps: the rest pressure %s; 40 sweeps: the rest pressure %s; the flags %s" % [
+		TRACER_REST, TRACER_HASH, TRACER_SWING_CELLS, TRACER_SWING_Q,
+		rest, rest_hash, cells, swing, str(one_p == passed), str(two_p == rest_p), str(full_p == rest_p), str(flags)]
+	return H.result("twin_tracer_pool_solve_alternates_at_rest", ok, msg)

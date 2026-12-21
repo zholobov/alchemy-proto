@@ -1,0 +1,10 @@
+SCENE cols 6 rows 2 eighth p=hydro: first rest at substep 2; substeps run 2 skipped 2398; last substep run 1; woken after a rest 0 times; hash moved true; live 96; special particle row 5; in the last substep run: stores 0 {  }, jacobi flips 0 in 0 cells (rows []), max|out-cur| 0; verdict at end 0
+godot_safe: no script error (Godot's exit status 0).
+SCENE cols 6 rows 4 eighth p=hydro: first rest at substep 2; substeps run 2 skipped 2398; last substep run 1; woken after a rest 0 times; hash moved true; live 192; special particle row 7; in the last substep run: stores 0 {  }, jacobi flips 0 in 0 cells (rows []), max|out-cur| 0; verdict at end 0
+godot_safe: no script error (Godot's exit status 0).
+SCENE cols 5 rows 7 eighth p=hydro: first rest at substep -1; substeps run 2400 skipped 0; last substep run 2399; woken after a rest 0 times; hash moved true; live 280; special particle row 10; in the last substep run: stores 0 {  }, jacobi flips 1200 in 30 cells (rows [5, 6, 7, 8, 9, 10]), max|out-cur| 12; verdict at end 1
+godot_safe: no script error (Godot's exit status 0).
+SCENE cols 16 rows 7 eighth p=hydro: first rest at substep 2; substeps run 2 skipped 2398; last substep run 1; woken after a rest 0 times; hash moved true; live 896; special particle row 10; in the last substep run: stores 0 {  }, jacobi flips 0 in 0 cells (rows []), max|out-cur| 0; verdict at end 0
+godot_safe: no script error (Godot's exit status 0).
+SCENE cols 6 rows 7 sand p=hydro: first rest at substep 2; substeps run 2 skipped 2398; last substep run 1; woken after a rest 0 times; hash moved true; live 336; special particle row 10; in the last substep run: stores 0 {  }, jacobi flips 0 in 0 cells (rows []), max|out-cur| 0; verdict at end 0
+godot_safe: no script error (Godot's exit status 0).

@@ -139,7 +139,8 @@ const SL_FIRST := 0
 const SL_FREE := 1
 ## The salt of the split's axis draw (LiqMergeSplit's) and the most splits
 ## one boundary appends in a cell, the reserve of the last cover (ruling
-## R123: a bound, the walk's most being 2).
+## R123: a bound, which a cell of three or more above SIZE_MAX_Q meets
+## under the size rule).
 const SPLIT_AXIS_SALT := LiqMergeSplit.SPLIT_AXIS_SALT
 const SPLITS_PER_CELL := LiquidConstants.SPLIT_BELOW - 1
 ## The keys of a spawn request, in the order an entry's first five words

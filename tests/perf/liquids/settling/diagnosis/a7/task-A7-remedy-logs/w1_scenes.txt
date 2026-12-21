@@ -1,0 +1,18 @@
+6 7 none hydro 2400
+6 7 eighth hydro 2400
+6 7 eighth zero 2400
+6 7 eighth cycle 2400 /Users/zholobov/src/gd-alchemy-proto/.superpowers/sdd/2026-11-23-liquid-settling/task-A7-diag1-logs/jdump600.json
+6 2 eighth hydro 2400
+6 3 eighth hydro 2400
+6 4 eighth hydro 2400
+6 5 eighth hydro 2400
+5 7 eighth hydro 2400
+9 7 eighth hydro 2400
+16 7 eighth hydro 2400
+6 7 quarter hydro 2400
+6 7 sand hydro 2400
+6 7 oil hydro 2400
+6 7 full hydro 2400
+16 12 eighth hydro 2400
+24 10 quarter hydro 2400
+9 12 full hydro 2400

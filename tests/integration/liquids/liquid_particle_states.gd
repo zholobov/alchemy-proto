@@ -235,13 +235,23 @@ static func dominant_state() -> LiquidState:
 	##                nothing);
 	##   (1, 3) = 10  FLUID and full in the bottom row, its word -7, held
 	##                to 0: a water particle the grid's edge carries.
-	## Every other cell holds a word of its own index and 1000. The two
-	## ends of the clamp each decide something: held to 8, cell 4 carries
-	## the iron particle and is mercury to its own two particles (held to
-	## 7, gravel, it would carry neither and the water in cell 3 would be
-	## pushed by another term); held to 0, cells 1 and 10 load their
-	## resting particles at no density and cell 8 does not carry the
-	## bubble (held to 1, air, it would).
+	## Two gas particles follow the six (Task A5's fix round 1, for S25
+	## and the gas-alone push of stage 13b): 6, a steam bubble in cell 10,
+	## which the grid's edge carries while its cell's medium has no
+	## density (steam sinks in it) and which rises in air (held to 1); 7, an
+	## air bubble in cell 3, which rises and fits cell 0 (600_000 held, at
+	## most 917_504 lets an eighth in), so nothing holds it.
+	## Every other cell holds a word of its own index and 1000. Each end of
+	## the clamp decides each of the four stages. Held to 8, cell 4 carries
+	## the iron particle and is mercury to its own two particles, and cell
+	## 3 is mercury to the air bubble (held to 7, gravel, cell 4 would
+	## carry neither, the slabs of the iron, the mercury and cell 3's water
+	## would be others, and the air bubble would be pushed by -3274 for
+	## -3275). Held to 0, cell 8 does not carry the steam bubble of cell 5
+	## and the grid's edge holds the one of cell 10, at no density and with
+	## no push (held to 1, air, cell 8 would carry the one, and nothing
+	## would hold the other, cell 7 being full and air by its word: it
+	## would be pushed by -1638 and loaded at its own density).
 	var s := _blank(3, 4)
 	for c in range(s.cell_count):
 		s.dominant[c] = 1000 + c
@@ -257,7 +267,7 @@ static func dominant_state() -> LiquidState:
 	s.fill_all[5] = SPAWN
 	# [cell x, cell y, substance, kind]
 	var laid: Array[Array] = [[1, 0, H.IRON, LIQUID], [0, 1, H.WATER, LIQUID], [1, 1, H.MERCURY, LIQUID], [1, 1, H.WATER, LIQUID],
-		[2, 1, H.STEAM, GAS], [1, 3, H.WATER, LIQUID]]
+		[2, 1, H.STEAM, GAS], [1, 3, H.WATER, LIQUID], [1, 3, H.STEAM, GAS], [0, 1, H.AIR, GAS]]
 	for row in laid:
 		var cx: int = row[0]
 		var cy: int = row[1]
@@ -362,7 +372,12 @@ static func buoyancy_state() -> LiquidState:
 	## 1) and the cell below (row 3) of each column are laid for one
 	## branch of the support rule. The terms (LiqBuoyancy's worked values):
 	## mercury in water 3033, steam in water -3274, ash in water -1638,
-	## water in mercury -3033.
+	## water in mercury -3033. The list below is the stage before the
+	## settling plan's Task 14, which the device keeps until the settling
+	## plan's Task 16; the twin's stage 13b pushes gas alone since Task
+	## 14, so on the twin 4, 5 and 13 take their terms, 17 is held and
+	## every liquid and sediment particle is untouched
+	## (particle_states_buoyancy_values derives it).
 	##   0  mercury, vel_y 100, over a cell that is not full: sinks, 3133;
 	##   1  mercury over a full cell of mercury: carried, untouched;
 	##   2  mercury over a full cell of water, the lighter: sinks, 3133;

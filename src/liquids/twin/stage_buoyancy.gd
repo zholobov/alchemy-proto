@@ -2,34 +2,49 @@ class_name LiqBuoyancy
 extends RefCounted
 ## Stage 13b of the substep (liquids design 2026-11-02, 6.1 stage 13b and
 ## 6.6 as amended 2026-11-08 and 2026-11-09 after probe 1 and the stage's
-## reviews and 2026-11-10 by ruling R61; bounds B1 and B5; rulings R7,
-## R10, R13, R17, R18, R20, R22, R23 and R61 of the plan's ledger): the
-## Archimedes law on the particle, run right
-## after LiqG2p and before LiqAdvect. Every live particle (amount above 0,
-## R10) whose cell is TYPE_FLUID, in index order (the GPU in any order: a
-## particle writes its own word alone and reads the grid, exact S1), forms
-## the term
+## reviews and 2026-11-10 by ruling R61; settling design 2026-11-23, 6.1;
+## bounds B1 and B5; rulings R7, R10, R13, R17, R18, R20, R22, R23 and R61
+## of the liquids plan's ledger): the Archimedes law on a gas particle,
+## run right after LiqG2p and before LiqAdvect. Every live KIND_GAS
+## particle (amount above 0, R10) whose cell is TYPE_FLUID, in index
+## order (the GPU in any order: a particle writes its own word alone and
+## reads the grid, exact S1), forms the term
 ##
 ##   a = div_oriented_i64(GRAVITY_SUBSTEP_Q * (rho_self - rho_amb),
 ##                        max(rho_self, rho_amb))
 ##
 ## with rho_self = substance_density[substance], its substance's density_q,
 ## and rho_amb = substance_density[dominant[cell]], the density_q of its
-## cell's majority substance by amount (stage 3: the largest entry of
-## cell_sub_amount, the lower id on a tie; the medium the particle is
-## immersed in, R23), and, unless the layer it would move into supports it
+## cell's leading substance (stage 3: the largest amount among the cell's
+## liquid and sediment where it holds any, among its gas where it holds
+## gas alone, the lower id on a tie; the medium the particle is immersed
+## in, R23 as S19 of the settling design's amendment 1 amends it: a bubble
+## in a cell with liquid has the liquid as its medium, also where the gas
+## is most of the cell), and, unless the layer it would move into supports it
 ## (the rule below), adds it to vel_y, then the cap, each axis's clamp to
 ## [-VEL_CAP_Q, VEL_CAP_Q] (design 4), stored through
 ## LiquidState.set_particle (B1), which sets the changed flag when the word
 ## differs (R17; vel_y is a motion word, R18). y grows downward, so a
-## lighter particle (rho_self under rho_amb) takes a negative term and
-## rises, a heavier one sinks, and a particle of the majority substance
-## takes exactly 0 and is skipped before any store: a cell of one
-## substance, at any fill, stores nothing, and in a mixed cell only the
-## minority phase moves (a mercury or steam tracer in water, the water in
-## a cell that is mostly mercury). A particle in an AIR or a WALL cell is
-## untouched (6.2: a droplet in flight takes gravity from stage 14), and
-## so is a dead one.
+## bubble (rho_self under rho_amb) takes a negative term and rises, and a
+## gas particle of the majority substance takes exactly 0 and is skipped
+## before any store. A particle in an AIR or a WALL cell is untouched
+## (6.2: a droplet in flight takes gravity from stage 14), and so is a
+## dead one.
+##
+## Gas alone (settling design 6.1, the settling plan's Task 14). Until
+## then the stage pushed every kind: a mercury particle in water took
+## +3033 a substep and a water particle in mercury -3033, and a liquid
+## passed through another by that push and the projection. A liquid or
+## a sediment particle now takes no term here, whatever its cell holds:
+## one liquid passes through another by the settle stage's descent
+## (LiqSettle, stage 14b: a swap, an exchange or an exchange with
+## change between the two cells of a vertical pair, at the sink pace of
+## S18), which moves whole particles between seats and reaches a fixed
+## point, where the push was re-added every substep against the
+## projection and never settled a poured pool. A bubble keeps this
+## stage: gas beside liquid is out of every pair of the settle stage
+## (S4) and rises as before, by this term and the projection, to the
+## surface where stage 15 converts it.
 ##
 ## Why this form (R20; design 6.6): the term is the net Archimedes force,
 ## g * (rho_self - rho_amb), per unit of the heavier phase's mass. For a
@@ -81,19 +96,35 @@ extends RefCounted
 ## the cell below its own for a sinking term (positive) and the cell above
 ## for a rising one. A packed layer supports it: the term is 0, and
 ## nothing is stored, when dest is off the grid or an obstacle (the mask
-## of 6.8, read as stage 14 reads it), or when dest is full
-## (fill_all[dest] >= FRAC_ONE) and the density_q of its dominant
-## substance is not lighter than the particle for a sinking term
-## (substance_density[dominant[dest]] >= rho_self) or not heavier for a
-## rising one (<= rho_self); otherwise the term applies. This is the
-## integer counterpart of the normal force of an incompressible layer, a
-## law on fills and densities only: the interface cell of a layered pool
-## (its minority mercury over full mercury), mercury on the floor and a
-## packed pocket under a plate reach a fixed point, while a tracer through
-## a full column of a lighter (or heavier) liquid still sinks (or rises),
-## the full cell it enters being mostly lighter (or heavier) than it. So a
-## resting pool's fixed point (design 6.4) stands: every majority particle
-## stores nothing, and a minority particle at rest is supported.
+## of 6.8, read as stage 14 reads it), or when the particle does not fit
+## dest (fill_all[dest] + amount > FRAC_ONE, the fit test, below) and the
+## density_q of dest's dominant substance is not lighter than the
+## particle for a sinking one (substance_density[dominant[dest]] >=
+## rho_self) or not heavier for a rising one (<= rho_self); otherwise
+## the term applies. This is the integer counterpart of the normal force
+## of an incompressible layer, a law on fills and densities only: a
+## packed pocket of gas under a plate, or under a layer of its own gas
+## it does not fit, reaches a fixed point, while a bubble under a full
+## cell of liquid still rises, the cell it enters being mostly heavier
+## than it. The rule is written for every kind and both directions, and
+## it is read for every kind: the stage's push reads it for gas, and
+## the mass of stage 3b and the sinking clause's other readers
+## (carried_below) for liquid and sediment.
+##
+## The fit test is the support test (settling design 6.1 and S16 of
+## 6.10; the settling plan's Task 14). Until then the layer clause read
+## "dest is full", fill_all[dest] >= FRAC_ONE. The settle stage fills a
+## cell until the next particle would not fit and no further, so a
+## resting pool's cells lie a fraction under a cell, and under the full
+## test every film particle on such a cell was in free fall (spike 1,
+## 4.1); with the fit test the stage's acceptance (a particle moves
+## down exactly when it fits) and the support agree to the quantum. The
+## comparison is formed as fill_all[dest] > FRAC_ONE - amount, the same
+## one with every value a word: an amount is 0 to FRAC_ONE (R75), so the
+## difference is too, where the sum of a word fill and an amount could
+## pass a signed word. A cell the particle does not fit holds some
+## amount (the particle alone always fits), so its dominant substance is
+## one a particle carries.
 ##
 ## Afloat at the top of the liquid (ruling R61 of 2026-11-10, amending
 ## R22 and R23 after Task 14's second fix round: a light minority at a
@@ -117,10 +148,13 @@ extends RefCounted
 ## afloat: it leaves the liquid through the surface, where stage 15
 ## converts it (R21), so its push stands under an AIR cell as under any
 ## cell that does not hold it. With the clause a floating layer has its
-## fixed point: the afloat particles store nothing and weigh as their
-## medium, so the projection reads the pool under them as one liquid
-## (twin_thin_light_layer_rests: a mercury pool with two waters in each
-## surface cell rests at substep 23 where it never rested).
+## fixed point: the afloat particles weighed as their medium under R24,
+## so the projection read the pool under them as one liquid; under S25
+## (the settling design's amendment 1, 5.5) they lie in their own slab
+## at the top of their cell and weigh as themselves there. Since the
+## stage pushes gas alone the clause moves no particle (a gas particle is
+## never afloat); what it still decides is the slab stage 3b lays a
+## liquid or a sediment particle at the top of a heavier liquid in.
 ##
 ## The same predicate serves the mass (R24, after the stage's third
 ## review: the projection weighed a cell holding a lone heavy particle by
@@ -128,11 +162,16 @@ extends RefCounted
 ## ones at one level has no hydrostatic solution, so the pool never
 ## rested). rests_in_medium(s, i), a particle of its cell's majority or
 ## one the layer it pushes toward supports, is what stage 3b (LiqMass)
-## asks to load the cell with the medium's density instead of the
-## particle's own: the floor or the packed layer carries a supported
-## particle's excess weight and the fluid feels only the displaced
-## medium. One function for both stages, so a particle counted as its
-## medium gets no push and a pushed particle counts as itself, by
+## asks. For a gas particle, as R24 has it: the cell is loaded with the
+## medium's density instead of the particle's own, a held bubble weighing
+## as the liquid it displaces. For a liquid or a sediment particle, as
+## S25 of the settling design's amendment 1 (5.5) amends R24: a held one
+## lays its amount in its own substance's slab and weighs as itself
+## where it lies, one that nothing holds in its cell's leading
+## substance's slab, weighing as the liquid it passes through, and stage
+## 3c forms the thrust of the slabs taken as stratified (LiqDensity).
+## One function for both stages, so a gas particle counted as its
+## medium gets no push and a pushed one counts as itself, by
 ## construction. The support test is five reads and two comparisons on
 ## words; a particle as dense as its medium pushes nowhere and is not
 ## supported, which costs nothing: its term is 0 and its own density is
@@ -143,21 +182,12 @@ extends RefCounted
 ## cell of seven waters and a steam particle the medium is water, so the
 ## steam gets div_oriented_i64(3276 * (629 - 1_048_576), 1_048_576) =
 ## -(3_433_074_372 / 1_048_576) = -3274 (3274.03 floored by orientation,
-## B5) and each water 0; in a cell of seven waters and a mercury particle
-## the mercury gets div_oriented_i64(3276 * (14_155_776 - 1_048_576),
-## 14_155_776) = 42_939_187_200 / 14_155_776 = 3033 (3033.33) and each
-## water 0; in a cell of one water and seven mercury particles the water
-## gets -3033 and each mercury particle 0; in a cell of four waters and
-## four mercury particles the tie names water the medium (the lower id),
-## so the mercury particles get 3033 and the waters 0; in a cell of one
-## substance, at seven particles or eight, every particle 0; the mercury
-## of the first cell over a full cell of mercury, or on the floor, 0 by
-## support, and over a full cell of water 3033 still; the water of the
-## third cell under an AIR cell 0, afloat (R61), and under a FLUID cell
-## that is not full -3033; an ash sediment particle (524_288) in a cell
-## of seven waters div_oriented_i64(3276 * (524_288 - 1_048_576),
-## 1_048_576) = -1638 under a FLUID cell and 0 under an AIR one; the
-## steam of the first cell -3274 under either.
+## B5) and each water nothing; the mercury particle of a cell of seven
+## waters, the water of a cell of seven mercury particles and an ash
+## sediment particle in water take nothing, held or not (their terms
+## were 3033, -3033 and -1638); a steam particle under a cell of its
+## own gas that it does not fit, or under an obstacle, 0 by support, and
+## under a cell of water, full or not, -3274 still.
 ##
 ## Bounds and the GLSL's road (the range row of R20): rho_self and
 ## rho_amb are words (a density_q is asserted a word by
@@ -173,11 +203,13 @@ extends RefCounted
 
 
 static func run(s: LiquidState) -> void:
-	## For every live particle in a FLUID cell that neither is its cell's
-	## majority nor is supported, forms the term against the cell's medium
-	## and, when it is not 0, adds it and caps vel_y.
+	## For every live gas particle in a FLUID cell that neither is its
+	## cell's majority nor is supported, forms the term against the
+	## cell's medium and, when it is not 0, adds it and caps vel_y. A
+	## particle that is not gas is skipped before anything is read of its
+	## cell.
 	for i in range(s.live):
-		if s.particle(i, LiquidConstants.W_AMOUNT) == 0:
+		if s.particle(i, LiquidConstants.W_AMOUNT) == 0 or s.particle(i, LiquidConstants.W_KIND) != LiquidConstants.KIND_GAS:
 			continue
 		var c := s.cell_of_particle(i)
 		if s.type[c] != LiquidConstants.TYPE_FLUID or rests_in_medium(s, i):
@@ -200,10 +232,11 @@ static func supported(s: LiquidState, i: int) -> bool:
 	## cell's medium's, dest is the cell below its own when rho_self >
 	## rho_amb (it would sink) and the cell above when rho_self < rho_amb
 	## (it would rise); the particle is supported when dest is off the
-	## grid or an obstacle, or full (fill_all >= FRAC_ONE) and the
-	## density_q of its dominant substance not lighter than the particle
-	## for a sinking one (>= rho_self, the carried_below clause, the one
-	## source of that test) or not heavier for a rising one (<= rho_self);
+	## grid or an obstacle, or when it does not fit dest (fill_all[dest]
+	## > FRAC_ONE - amount, the fit test) and the density_q of dest's
+	## dominant substance is not lighter than the particle for a sinking
+	## one (>= rho_self, the carried_below clause, the one source of that
+	## test) or not heavier for a rising one (<= rho_self);
 	## and a rising particle that is not gas is supported, afloat, when
 	## dest is typed AIR, read as stage 3c types it: no obstacle and
 	## fill_all[dest] < FLUID_FILL_Q (R61; the fill is this substep's when
@@ -222,7 +255,7 @@ static func supported(s: LiquidState, i: int) -> bool:
 		return true
 	if s.particle(i, LiquidConstants.W_KIND) != LiquidConstants.KIND_GAS and s.fill_all[dest] < LiquidConstants.FLUID_FILL_Q:
 		return true
-	if s.fill_all[dest] < FixedMath.FRAC_ONE:
+	if s.fill_all[dest] <= FixedMath.FRAC_ONE - s.particle(i, LiquidConstants.W_AMOUNT):
 		return false
 	return s.substance_density[s.dominant[dest]] <= rho_self
 
@@ -230,54 +263,29 @@ static func supported(s: LiquidState, i: int) -> bool:
 static func carried_below(s: LiquidState, i: int) -> bool:
 	## Whether the cell below live particle i's cell carries it (ruling R25
 	## of 2026-11-09, the sinking clause of the support rule R22/R23
-	## factored out as the one source): the cell below is off the grid or
-	## an obstacle (the mask of 6.8, read as stage 14 reads it), or full
-	## (fill_all >= FRAC_ONE) with a majority not lighter than the particle
-	## (substance_density[dominant[below]] >= its own density_q). A packed
-	## layer, or the floor, carries what rests on it, and the predicate has
-	## three readers: the support rule above (a sinking minority particle's
-	## push is 0 and, through rests_in_medium, stage 3b loads its cell with
-	## the medium's density), stage 13 (a particle in an AIR cell the layer
-	## below carries samples the grid, blends, rests and is capped like a
-	## pool particle) and stage 14 (such a particle takes no gravity). Why
-	## (design 6.4 as amended; tests/perf/liquids/REPORT.md, probe 2b): a
-	## particle above a full cell had no seat, since in an AIR cell it was
-	## in free fall whatever lay under it, and a ninth particle pushed out
-	## of a full surface cell by the density correction fell straight back
-	## in, a pump that kept a disturbed pool simmering for ever; carried, a
-	## film on a full cell comes to rest as a drop on the floor does. A
-	## droplet over open air, or over a layer lighter than itself, is not
-	## carried and keeps the free flight of 6.2.
-	var below := s.cell_of_particle(i) + s.width
-	if below >= s.cell_count or s.obstacle[below] == 1:
-		return true
-	if s.fill_all[below] < FixedMath.FRAC_ONE:
-		return false
-	return s.substance_density[s.dominant[below]] >= s.substance_density[s.particle(i, LiquidConstants.W_SUBSTANCE)]
-
-
-static func carried_fit(s: LiquidState, i: int) -> bool:
-	## carried_below on the fit test (settling design 2026-11-23, 6.1, "the
-	## fit test is the support test", and S16 of 6.10): whether the cell
-	## below live particle i's cell carries it, with "the particle does not
-	## fit the cell below", fill_all[below] + amount > FRAC_ONE, in place of
-	## "the cell below is full", fill_all[below] >= FRAC_ONE; the other
-	## clauses as they stand in carried_below (off the grid, an obstacle,
-	## a majority not lighter than the particle). Why: the settle stage
-	## fills a cell until the next particle would not fit and no further,
-	## so a resting pool's cells lie a fraction under a cell, and under the
-	## full test every film particle on such a cell is in free fall (spike
-	## 1, 4.1); with the fit test the stage's acceptance (a particle moves
-	## down exactly when it fits) and the support agree to the quantum.
-	## The comparison is formed as fill_all[below] > FRAC_ONE - amount, the
-	## same one with every value a word: an amount is 0 to FRAC_ONE (R75),
-	## so the difference is too, where the sum of a word fill and an amount
-	## could pass a signed word. A cell the particle does not fit holds
-	## some amount (the particle alone always fits), so its dominant
-	## substance is one a particle carries. Its one reader until the
-	## settling plan's wire-in is the settle stage's flight gate
-	## (LiqSettlePair.in_flight, S4); that task (Task 14) folds the two
-	## predicates into one, and carried_below is untouched until then.
+	## factored out as the one source; on the fit test since the settling
+	## plan's Task 14, the header): the cell below is off the grid or an
+	## obstacle (the mask of 6.8, read as stage 14 reads it), or the
+	## particle does not fit it, fill_all[below] + amount > FRAC_ONE,
+	## formed as fill_all[below] > FRAC_ONE - amount, and its majority is
+	## not lighter than the particle (substance_density[dominant[below]]
+	## >= its own density_q). A packed layer, or the floor, carries what
+	## rests on it, and the predicate has four readers: the support rule
+	## above (through rests_in_medium: stage 3b loads a carried gas
+	## particle's cell with the medium's density, R24, and lays a carried
+	## liquid or sediment particle in its own slab, S25), stage 13 (a
+	## particle in an AIR cell the layer below carries samples the grid,
+	## blends, rests and is capped like a pool particle), stage 14 (such a
+	## particle takes no gravity) and the settle stage's flight gate
+	## (LiqSettlePair.in_flight, S4: a carried particle is not in flight).
+	## Why (design 6.4 as amended; tests/perf/liquids/REPORT.md, probe
+	## 2b): a particle above a full cell had no seat, since in an AIR
+	## cell it was in free fall whatever lay under it; carried, a film on
+	## a cell it does not fit comes to rest as a drop on the floor does.
+	## A droplet over open air, over a cell with room for it, or over a
+	## layer lighter than itself, is not carried: it keeps the free
+	## flight of 6.2, or the settle stage seats it (S16: it moves down
+	## exactly when it fits).
 	var below := s.cell_of_particle(i) + s.width
 	if below >= s.cell_count or s.obstacle[below] == 1:
 		return true
@@ -289,8 +297,10 @@ static func carried_fit(s: LiquidState, i: int) -> bool:
 static func rests_in_medium(s: LiquidState, i: int) -> bool:
 	## Whether live particle i is at rest in its medium (R24): of its
 	## cell's majority substance, or supported by the layer it pushes
-	## toward. Stage 3b loads such a particle's cell with the medium's
-	## density; this stage gives it no push.
+	## toward. Stage 3b loads such a gas particle's cell with the medium's
+	## density (R24) and lays such a liquid or sediment particle in its own
+	## substance's slab (S25); this stage gives such a gas particle no
+	## push.
 	return is_majority(s, i) or supported(s, i)
 
 

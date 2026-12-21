@@ -76,7 +76,8 @@ static func run_tests() -> Array:
 		_test_spawn_expand_parts_law(),
 		_test_spawn_expand_within_a_limit(),
 		_test_merge_above_merges_lowest_pair(),
-		_test_merge_mends_up_to_spawn_amount(),
+		_test_mend_takes_slivers_before_the_merge(),
+		_test_merge_skips_a_partner_past_the_spawn_amount(),
 		_test_merge_no_pair_within_spawn_amount_changes_nothing(),
 		_test_merge_cell_of_a_cell_ends_with_sixteen(),
 		_test_merge_count_a_neighbours_half_stays_in_its_cell(),
@@ -87,6 +88,7 @@ static func run_tests() -> Array:
 		_test_apply_energy_edit_keeps_flag_clear(),
 		_test_readback_held_flows_once(),
 		_test_apply_merge_wakes_solver(),
+		_test_apply_walks_sized(),
 		_test_twin_save_load_hash(),
 		_test_twin_hash_covers_pressure(),
 		_test_credit_merge_and_mend_mean(),
@@ -1105,14 +1107,17 @@ static func _test_merge_above_merges_lowest_pair() -> Dictionary:
 	## orientation, the higher index dead, until the count is 16 or no pair
 	## shares a key. The particles here are halves of the spawn amount,
 	## SPAWN_AMOUNT_Q / 2 = 65_536, so every pair sums to exactly the
-	## spawn amount, the most a merge joins (ruling R78; the ceiling itself
-	## is merge_mends_up_to_spawn_amount's). On a 5x4 state: cell A = (1,
-	## 1) = 6 holds 17 waters of 65_536, index 0 at (POS_ONE + 100, POS_ONE
-	## + 200) with velocity (10, -7) at energy 111, index 1 at (POS_ONE +
-	## 301, POS_ONE + 400) with (-25, -8) at 222, the fifteen others at the
-	## centre at rest at energy 1: one merge, of 0 and 1: index 0 holds 2 *
-	## 65_536 = 131_072 at the position ((100 + 301) / 2, (200 + 400) / 2)
-	## = (200, 300) past POS_ONE (200.5 floors), the velocity ((10 - 25) /
+	## spawn amount, the most a merge joins (ruling R78; a pair a quantum
+	## past it is merge_no_pair_within_spawn_amount_changes_nothing's, and a
+	## candidate past it, passed over for the next, is
+	## merge_skips_a_partner_past_the_spawn_amount's). On a 5x4 state:
+	## cell A = (1, 1) = 6 holds 17 waters of 65_536, index 0 at (POS_ONE
+	## + 100, POS_ONE + 200) with velocity (10, -7) at energy 111, index 1
+	## at (POS_ONE + 301, POS_ONE + 400) with (-25, -8) at 222, the
+	## fifteen others at the centre at rest at energy 1: one merge, of 0
+	## and 1: index 0 holds 2 * 65_536 = 131_072 at the position ((100 +
+	## 301) / 2, (200 + 400) / 2) = (200, 300) past POS_ONE (200.5
+	## floors), the velocity ((10 - 25) /
 	## 2, (-7 - 8) / 2) = (-7, -7) by orientation (a floor would give -8)
 	## and the energy 333; index 1 is dead at energy 0; 16 live particles
 	## remain in the cell (the brief's case). Cell B = (2, 1) = 7 holds a
@@ -1181,95 +1186,177 @@ static func _live_in(s: LiquidState, cell: int) -> int:
 	return n
 
 
+static func _word_if_live(s: LiquidState, i: int, word: int) -> int:
+	## Particle i's word, or -1 when i is past the live count (a half a
+	## walk did not append).
+	return s.particle(i, word) if i < s.live else -1
+
+
 static func _words_of(s: LiquidState, i: int) -> PackedInt32Array:
 	## Particle i's sixteen words.
 	return s.particles.slice(i * WORDS, (i + 1) * WORDS)
 
 
-static func _test_merge_mends_up_to_spawn_amount() -> Dictionary:
-	## Rulings R75 and R78 (design 5's merge): a pair merges only when its
-	## summed amount does not exceed the spawn amount, SPAWN_AMOUNT_Q =
-	## FRAC_ONE / 8 = 131_072, the size particles are spawned at and above
-	## which the split divides one: the merge mends fragments and builds no
-	## lump. The pair is the lowest index that has such a partner (the same
-	## substance, kind and solute ids, the sum within the spawn amount)
-	## with its lowest-index such partner. On a 6x4 state, four cells of
-	## waters, one run. Cell A = (1, 1) = 7 holds 17: indices 0 and 1 of
-	## 125_000 each, index 2 of 15_000 at (POS_ONE + 1000, POS_ONE + 3000)
-	## with velocity (9, -3) at energy 5, index 3 of 7500 at (POS_ONE +
-	## 4000, POS_ONE + 6000) with (0, 6) at energy 7, and thirteen of 7500
-	## at the centre at rest at energy 1 (4 to 16). Index 0 has no partner
-	## (125_000 + 125_000 = 250_000, 125_000 + 15_000 = 140_000 and 125_000
-	## + 7500 = 132_500 all pass 131_072) and neither has index 1, so 2 and
-	## 3 merge: index 2 holds 22_500 at energy 12, at ((1000 * 15_000 +
-	## 4000 * 7500) / 22_500, (3000 * 15_000 + 6000 * 7500) / 22_500) =
-	## (2000, 4000) past POS_ONE with velocity ((9 * 15_000) / 22_500, (-3
-	## * 15_000 + 6 * 7500) / 22_500) = (6, 0); index 3 is dead; 0 and 1
-	## keep every word; 16 live remain. Cell B = (2, 1) = 8 holds 17: index
-	## 17 of 125_000, 18 of 62_500 at energy 50, 19 of 75_000, 20 of 68_572
-	## at energy 70, thirteen of 7500 (21 to 33). Index 17 has no partner;
-	## 18's lowest partner is not 19 (137_500) but 20, the sum exactly
-	## 131_072: 18 holds the spawn amount at energy 120, 20 is dead, 17 and
-	## 19 keep their words. Cell C = (3, 1) = 9 holds 17: index 34 of
-	## 65_536, 35 of 65_537, 36 of 65_536, fourteen of 7500 (37 to 50): 34
-	## and 35 sum to SPAWN_AMOUNT_Q + 1 and do not merge; 34 and 36 sum to
-	## SPAWN_AMOUNT_Q and do: 34 holds 131_072, 36 is dead, 35 keeps
-	## 65_537. Cell D = (4, 1) = 10 holds 18, two merges: indices 51 and 52
-	## of 62_500, sixteen of 7500 (53 to 68): 51 and 52 merge into 125_000
-	## (17 left), the merged particle then has no partner (132_500), so the
-	## second pair is 53 and 54: 53 holds 15_000, 54 is dead, 51 stays at
-	## 125_000. run returns true, the flag is set and live stays 69
-	## (compaction is the apply's next stage). Break: merge the two lowest
-	## matching indices whatever their sum, or hold the sum to a cell, the
-	## ceiling of R75 before R78 (either way 0 takes 1 and holds 250_000,
-	## 17 takes 18, 34 takes 35, 51 takes 53), test the sum strictly (18
-	## passes over 20 and takes 21; 34 passes over 36), or end the search
-	## at the first index without a partner (A and B merge nothing).
+static func _test_mend_takes_slivers_before_the_merge() -> Dictionary:
+	## Rulings R75 and R78 (design 5's merge) under the size rule's mend
+	## (settling design 6.11; ruling R188; the fold of the settling
+	## plan's Task 14). The merge joins a pair only when its summed amount
+	## does not exceed the spawn amount, SPAWN_AMOUNT_Q = FRAC_ONE / 8 =
+	## 131_072, and builds no lump; since the fold the walk mends first,
+	## whatever the cell's count: a sliver (under SIZE_MIN_Q = 16_384)
+	## joins its lowest-index partner of its key, before it or after it,
+	## within SIZE_MAX_Q = 262_144, into the lower index. On this state,
+	## laid when the merge alone mended fragments, every cell's
+	## fragments are slivers of 7500 (A's index 2 is 15_000, a sliver
+	## too) beside a particle of their key, and the mend takes them all
+	## into the cell's lowest index before the merge looks: no cell is
+	## left above MERGE_ABOVE, so the merge's ceiling is not reached on
+	## this state (merge_above_merges_lowest_pair holds pairs of exactly
+	## the spawn amount, merge_no_pair_within_spawn_amount_changes_nothing
+	## pairs a quantum past it and more). These are the figures
+	## TestLiquidSizeRule.size_walk_in_force_departs derives (its state
+	## 1, where the places of index 0 are derived a join at a time). On a
+	## 6x4 state, four cells of waters, one walk at tick 0, run seed 1.
+	## Cell A = (1, 1) = 7 holds 17: indices 0 and 1 of 125_000 at the
+	## energies 100 and 200, index 2 of 15_000 at (POS_ONE + 1000,
+	## POS_ONE + 3000) with velocity (9, -3) at energy 5, index 3 of 7500
+	## at (POS_ONE + 4000, POS_ONE + 6000) with (0, 6) at energy 7, and
+	## thirteen of 7500 at the centre at rest at energy 1 (4 to 16).
+	## Index 0 is the lowest partner of each sliver in turn (125_000 +
+	## 15_000 + 14 * 7500 = 245_000, within the size): it holds 245_000
+	## at energy 100 + 5 + 7 + 13 = 125 at (95_473, 95_656) with velocity
+	## (0, 0) by orientation, and 2 to 16 are dead. Two are left, under
+	## SPLIT_BELOW, so the clause in force halves index 0: 122_500 at
+	## energy 63, the half (index 69) 122_500 at energy 62; index 1
+	## keeps every word. Three live in A.
+	## Cell B = (2, 1) = 8 holds 17: index 17 of 125_000 at energy 300,
+	## 18 of 62_500 at energy 50, 19 of 75_000, 20 of 68_572 at energy
+	## 70, thirteen of 7500 (21 to 33). Index 17 takes the thirteen:
+	## 222_500 at energy 313. Four live and none above the size: nothing
+	## splits; 18, 19 and 20 keep every word (the merge in force would
+	## have joined 18 and 20, exactly the spawn amount).
+	## Cell C = (3, 1) = 9 holds 17: index 34 of 65_536 at energy 1, 35
+	## of 65_537, 36 of 65_536, fourteen of 7500 (37 to 50). Index 34
+	## takes the fourteen: 170_536 at energy 15; three are left and the
+	## clause in force halves it: 85_268 at energy 8, and the half (index
+	## 70) 85_268 at energy 7. 35 and 36 keep every word. Four live.
+	## Cell D = (4, 1) = 10 holds 18: indices 51 and 52 of 62_500 at
+	## energy 1, sixteen of 7500 (53 to 68). Index 51 takes the sixteen:
+	## 182_500 at energy 17; two are left and it is halved: 91_250 at
+	## energy 9, the half (index 71) 91_250 at energy 8. 52 keeps every
+	## word. Three live.
+	## run returns true, the flag is set and live is 69 + 3 = 72
+	## (compaction is the apply's next stage). Break: gate the mend by
+	## the cell's count, the merge then joining pairs within the spawn
+	## amount until sixteen are left (A's index 2 takes 3 and holds
+	## 22_500, B's 18 takes 20 and holds 131_072, C's 34 takes 36, D's 51
+	## takes 52 and 53 takes 54; sixteen live a cell, live 69: the
+	## figures the walk before the fold left), hold a partner's sum to
+	## the spawn amount (A's index 0 takes no sliver, 125_000 + 7500
+	## passing it, and index 2 takes the rest: 120_000), or stop the mend
+	## at sixteen as the merge does (A's index 0 at 140_000).
 	var s := laid_merge_mends()
-	var untouched: Array[int] = [0, 1, 17, 19, 35]
+	var untouched: Array[int] = [1, 18, 19, 20, 35, 36, 52]
 	var before: Array[PackedInt32Array] = []
 	for i in untouched:
 		before.append(_words_of(s, i))
 	LiqCellLists.run(s)
 	s.changed[s.flag] = 0
-	var merged := LiqMergeSplit.run(s, 0, 1)
+	var mended := LiqMergeSplit.run(s, 0, 1)
 	var kept := true
 	for k in range(untouched.size()):
 		kept = kept and _words_of(s, untouched[k]) == before[k]
 	var got: Array[int] = [
-		s.particle(0, W_AMOUNT), s.particle(1, W_AMOUNT), s.particle(2, W_AMOUNT), s.particle(2, W_ENERGY),
-		s.particle(2, W_POS_X), s.particle(2, W_POS_Y), s.particle(2, W_VEL_X), s.particle(2, W_VEL_Y),
-		s.particle(3, W_AMOUNT), s.particle(3, W_ENERGY), _live_in(s, 7),
-		s.particle(17, W_AMOUNT), s.particle(18, W_AMOUNT), s.particle(18, W_ENERGY), s.particle(19, W_AMOUNT),
-		s.particle(20, W_AMOUNT), s.particle(20, W_ENERGY), s.particle(21, W_AMOUNT), _live_in(s, 8),
-		s.particle(34, W_AMOUNT), s.particle(35, W_AMOUNT), s.particle(36, W_AMOUNT), s.particle(37, W_AMOUNT), _live_in(s, 9),
-		s.particle(51, W_AMOUNT), s.particle(52, W_AMOUNT), s.particle(53, W_AMOUNT), s.particle(54, W_AMOUNT),
-		s.particle(55, W_AMOUNT), _live_in(s, 10),
+		s.particle(0, W_AMOUNT), s.particle(0, W_ENERGY), s.particle(0, W_POS_X), s.particle(0, W_POS_Y), s.particle(0, W_VEL_X),
+		s.particle(0, W_VEL_Y), s.particle(1, W_AMOUNT), s.particle(2, W_AMOUNT), s.particle(3, W_AMOUNT),
+		_word_if_live(s, 69, W_AMOUNT), _word_if_live(s, 69, W_ENERGY), _live_in(s, 7),
+		s.particle(17, W_AMOUNT), s.particle(17, W_ENERGY), s.particle(18, W_AMOUNT), s.particle(20, W_AMOUNT), s.particle(21, W_AMOUNT),
+		_live_in(s, 8),
+		s.particle(34, W_AMOUNT), s.particle(34, W_ENERGY), s.particle(36, W_AMOUNT), s.particle(37, W_AMOUNT),
+		_word_if_live(s, 70, W_AMOUNT), _word_if_live(s, 70, W_ENERGY), _live_in(s, 9),
+		s.particle(51, W_AMOUNT), s.particle(51, W_ENERGY), s.particle(52, W_AMOUNT), s.particle(53, W_AMOUNT), s.particle(54, W_AMOUNT),
+		_word_if_live(s, 71, W_AMOUNT), _word_if_live(s, 71, W_ENERGY), _live_in(s, 10),
 		s.live, s.changed[s.flag],
 	]
 	var expected: Array[int] = [
-		125_000, 125_000, 22_500, 12, POS_ONE + 2000, POS_ONE + 4000, 6, 0, 0, 0, 16,
-		125_000, SPAWN, 120, 75_000, 0, 0, 7500, 16,
-		SPAWN, SPAWN / 2 + 1, 0, 7500, 16,
-		125_000, 0, 15_000, 0, 7500, 16,
-		69, 1,
+		122_500, 63, 95_473, 95_656, 0, 0, 125_000, 0, 0, 122_500, 62, 3,
+		222_500, 313, 62_500, 68_572, 0, 4,
+		85_268, 8, 65_536, 0, 85_268, 7, 4,
+		91_250, 9, 62_500, 0, 0, 91_250, 8, 3,
+		72, 1,
 	]
-	var ok := got == expected and kept and merged
-	var msg := ("expected [A: the amounts of 0 and 1, 2's amount, energy, position and velocity, 3's amount and energy, the "
-		+ "count; B: the amounts of 17 and 18, 18's energy, 19's and 20's amounts, 20's energy, 21's amount, the count; C: the "
-		+ "amounts of 34 to 37, the count; D: the amounts of 51 to 55, the count; live; the flag] = %s, the particles 0, 1, 17, "
-		+ "19 and 35 keeping every word and run returning true; got %s, kept %s, returned %s") % [
-			str(expected), str(got), str(kept), str(merged)]
-	return H.result("merge_mends_up_to_spawn_amount", ok, msg)
+	var ok := got == expected and kept and mended
+	var msg := ("expected [A: index 0's amount, energy, position and velocity, the amounts of 1, 2 and 3, the half's (69) "
+		+ "amount and energy, the count; B: 17's amount and energy, the amounts of 18, 20 and 21, the count; C: 34's amount and "
+		+ "energy, the amounts of 36 and 37, the half's (70) amount and energy, the count; D: 51's amount and energy, the "
+		+ "amounts of 52 to 54, the half's (71) amount and energy, the count; live; the flag] = %s, the particles 1, 18, 19, "
+		+ "20, 35, 36 and 52 keeping every word and run returning true; got %s, kept %s, returned %s") % [
+			str(expected), str(got), str(kept), str(mended)]
+	return H.result("mend_takes_slivers_before_the_merge", ok, msg)
+
+
+static func _test_merge_skips_a_partner_past_the_spawn_amount() -> Dictionary:
+	## The merge's partner search passes over a candidate that does not
+	## fit (rulings R75 and R78, design 5's merge; the settling plan's
+	## ruling R238: the clause's hand pin, which cell B of
+	## mend_takes_slivers_before_the_merge, then named
+	## merge_mends_up_to_spawn_amount, held until the size rule's mend
+	## took that cell's slivers first). LiqMergeSplit._lowest_pair: the
+	## lowest-index live particle that has a partner, with its
+	## lowest-index partner, a partner being a live particle of a higher
+	## index, of its key, whose amount with its own is at most
+	## SPAWN_AMOUNT_Q = 131_072; a candidate of the key that passes the
+	## spawn amount is passed over and the search goes on to the next. A
+	## 5x4 state (laid_crowd), cell
+	## (1, 1) = 6, seventeen waters at the cell's centre at rest, at the
+	## energies 1 to 17: index 0 of 125_000, 1 of 62_500, 2 of 75_000, 3
+	## of 68_572 and thirteen of 70_000 (4 to 16); one walk at tick 0, run
+	## seed 1. No particle is a sliver (the least, 62_500, is not under
+	## SIZE_MIN_Q = 16_384), so the mend does nothing. Seventeen is above
+	## MERGE_ABOVE = 16, so the merge looks: index 0 has no partner
+	## (125_000 with the least of the others, 62_500, is 187_500) and is
+	## passed over; index 1 meets index 2 first, of its key, and 62_500 +
+	## 75_000 = 137_500 passes the spawn amount, so it is passed over;
+	## index 3 fits, 62_500 + 68_572 = 131_072, exactly the spawn amount:
+	## 1 holds 131_072 at energy 2 + 4 = 6 at the centre, 3 is dead at
+	## amount 0 and energy 0, and sixteen are left, so the merge stops.
+	## Nothing splits: sixteen is not under SPLIT_BELOW, and no amount is
+	## above the spawn amount (131_072 is not) or the size. 0, 2 and 4 to
+	## 16 keep their amounts; live stays 17 (the compaction is the
+	## apply's) and run returns true. Break: end the search at the first
+	## candidate of the key that does not fit (no pair is found in the
+	## cell: 1 keeps 62_500, 3 keeps 68_572, seventeen live in the cell and
+	## run returns false), or take the first candidate of the key whatever
+	## its amount (0 takes 1: 187_500, past the spawn amount, and 3 keeps
+	## 68_572).
+	var amounts: Array[int] = [125_000, 62_500, 75_000, 68_572]
+	for _k in range(13):
+		amounts.append(70_000)
+	var s := laid_crowd(amounts, 1)
+	LiqCellLists.run(s)
+	var merged := LiqMergeSplit.run(s, 0, 1)
+	var others: Array[int] = []
+	for i in range(4, 17):
+		others.append(s.particle(i, W_AMOUNT))
+	var got: Array[int] = [s.particle(0, W_AMOUNT), s.particle(1, W_AMOUNT), s.particle(1, W_ENERGY), s.particle(1, W_POS_X),
+		s.particle(1, W_POS_Y), s.particle(2, W_AMOUNT), s.particle(3, W_AMOUNT), s.particle(3, W_ENERGY), _live_in(s, 6), s.live]
+	var expected: Array[int] = [125_000, SPAWN, 6, POS_ONE + HALF, POS_ONE + HALF, 75_000, 0, 0, 16, 17]
+	var thirteen: Array[int] = []
+	for _k in range(13):
+		thirteen.append(70_000)
+	var ok := got == expected and others == thirteen and merged
+	var msg := "expected [0's amount; 1's amount, energy and position; 2's amount; 3's amount and energy; the cell's live count; live] = %s, the thirteen others at 70_000 and run returning true; got %s, %s, returned %s" % [
+		str(expected), str(got), str(others), str(merged)]
+	return H.result("merge_skips_a_partner_past_the_spawn_amount", ok, msg)
 
 
 static func laid_merge_mends() -> LiquidState:
-	## The scene of merge_mends_up_to_spawn_amount as laid, the lists not
-	## yet built: a 6x4 state whose cells 7, 8, 9 and 10 hold 17, 17, 17
-	## and 18 waters, as that test's comment places them. A builder, so
+	## The scene of mend_takes_slivers_before_the_merge as laid, the lists
+	## not yet built: a 6x4 state whose cells 7, 8, 9 and 10 hold 17, 17,
+	## 17 and 18 waters, as that test's comment places them. A builder, so
 	## that the size rule's suite walks the same state
 	## (size_walk_in_force_departs: the cells hold slivers of 7500 and of
-	## 15_000 beside partners, so the sized walk leaves another state).
+	## 15_000 beside partners, which the mend takes).
 	var s := L.state(6, 4)
 	_add_at(s, 1, 1, H.WATER, LIQUID, 125_000, 100)
 	_add_at(s, 1, 1, H.WATER, LIQUID, 125_000, 200)
@@ -2080,24 +2167,49 @@ static func _test_apply_merge_wakes_solver() -> Dictionary:
 	## Ruling R29 of the plan's ledger (design 5, 6.4; exact P5): a merge
 	## or a split in the apply is new motion state no substep has mapped to
 	## itself, so it wakes the solver and marks the readback as an edit
-	## does. Two 4x4 twin solvers, the skip on and off, each with 17 waters
-	## of 30_000 at distinct positions in cell (1, 2) = 9 over the floor
-	## (fill_all 510_000, under FLUID_FILL_Q, so the cell is AIR and the
-	## floor carries them: at rest from the first substep). run_substeps(0,
-	## 12): the skip-on solver runs 1 and skips 11, asleep, and its first
-	## readback is built (readbacks_run 1) with cell 9's water slot at
-	## count 17. An apply at tick 1 with no edit, no spawn and the spigot
-	## off merges the two lowest-index particles (17 is above MERGE_ABOVE):
-	## the apply wakes the solver, so run_substeps(0, 12) runs the first
-	## substep, which maps the merged state to itself (2 run, 22 skipped),
-	## and the next readback is rebuilt (readbacks_run 2) with the slot at
-	## count 16 and amount 510_000; live_count 16. The skip-off twin,
-	## driven the same way, runs all 24 and ends at the same hash (the
-	## skip exact, P5). Break: wake on edits, spawns and the spigot alone
-	## (the skip-on solver reads 1 run, 23 skipped, readbacks_run 1 and a
-	## slot count of 17 from the held readback).
-	var a := _solver(4, 4, 1)
-	var b := _solver(4, 4, 1)
+	## does. Two 3x4 twin solvers, the skip on and off, whose wall ring
+	## leaves an interior one cell wide, (1, 1) = 4 over (1, 2) = 7, each
+	## with 17 waters of 30_000 at rest at distinct positions in cell 7
+	## over the floor (x = POS_ONE + 1000 + 3000 k, y = 2 * POS_ONE + 100 +
+	## 50 k, k = 0 to 16, all inside the cell). Why one cell wide: since
+	## the settling plan's Task 14 the settle stage (stage 14b) levels a
+	## pool into an open cell beside it, so a pool in cell 9 of a 4x4 grid
+	## beside the open cell 10 would spread there and be no fixed point.
+	## Substep 0 maps
+	## the state to itself, stage by stage: fill_all 510_000 is under
+	## FLUID_FILL_Q, so cell 7 is AIR, and cell 4 is empty and AIR; with
+	## no FLUID cell the solve has no equation and the faces no pressure
+	## to take (cell 7 presses by S22, at rest and borne by the floor, but
+	## only a FLUID neighbour reads a pressing cell, and it has none); the
+	## floor, an obstacle, carries every particle (carried_below), so
+	## stage 13 blends each as a pool particle on a field at rest, its
+	## velocity 0 kept, and stage 14 gives it no gravity and a step of 0;
+	## stage 13b skips liquid; the settle stage's horizontal pairs all
+	## hold an obstacle and are skipped, and of its vertical pairs only
+	## (4, 7) runs, one class, every candidate of which would lift water
+	## from 7 into 4 and none lowers the potential: nothing is taken;
+	## stage 15 has no gas. run_substeps(0, 12): the skip-on solver runs
+	## 1 and skips 11, asleep, and its first readback is built
+	## (readbacks_run 1) with cell 7's water slot at count 17. An apply at
+	## tick 1 with no edit, no spawn and the spigot off: the walk with the
+	## size rule finds no sliver (30_000 is not under SIZE_MIN_Q =
+	## 16_384), and 17 is above MERGE_ABOVE, so it merges the two
+	## lowest-index particles (60_000, within the spawn amount, at the
+	## mean position (POS_ONE + 2500, 2 * POS_ONE + 125), velocity 0); 16
+	## are left, not under SPLIT_BELOW, and none above the spawn amount,
+	## so nothing splits. The apply wakes the solver, so run_substeps(0,
+	## 12) runs the first substep, which maps the merged state to itself
+	## as above (2 run, 22 skipped), and the next readback is rebuilt
+	## (readbacks_run 2) with the slot at count 16 and amount 510_000;
+	## live_count 16. The skip-off twin, driven the same way, runs all 24
+	## and ends at the same hash (the skip exact, P5). Break: wake on
+	## edits, spawns and the spigot alone (the skip-on solver reads 1 run
+	## and 23 skipped, the merged state never run; the readback, marked by
+	## the merge, is still rebuilt: 2, at count 16), or mark the readback
+	## on them alone as well (readbacks_run 1 and a slot count of 17 from
+	## the held readback).
+	var a := _solver(3, 4, 1)
+	var b := _solver(3, 4, 1)
 	b.skip_enabled = false
 	var no_spawns: Array[Dictionary] = []
 	for k in range(17):
@@ -2107,13 +2219,13 @@ static func _test_apply_merge_wakes_solver() -> Dictionary:
 	b.run_substeps(0, SUBSTEPS)
 	var first := a.readback()
 	b.readback()
-	var got: Array[int] = [a.substeps_run(), a.substeps_skipped(), a.readbacks_run(), first.slot_count[first.slot_index(9, H.WATER, LIQUID)]]
+	var got: Array[int] = [a.substeps_run(), a.substeps_skipped(), a.readbacks_run(), first.slot_count[first.slot_index(7, H.WATER, LIQUID)]]
 	a.apply(LiquidEdits.new(), no_spawns, _off(), 1)
 	b.apply(LiquidEdits.new(), no_spawns, _off(), 1)
 	a.run_substeps(0, SUBSTEPS)
 	b.run_substeps(0, SUBSTEPS)
 	var second := a.readback()
-	var slot := second.slot_index(9, H.WATER, LIQUID)
+	var slot := second.slot_index(7, H.WATER, LIQUID)
 	got.append_array([a.substeps_run(), a.substeps_skipped(), a.readbacks_run(), second.slot_count[slot], second.slot_amount[slot],
 		a.live_count(), b.substeps_run(), b.substeps_skipped(), b.live_count()])
 	var expected: Array[int] = [1, 11, 1, 17, 2, 22, 2, 16, 510_000, 16, 24, 0, 16]
@@ -2122,6 +2234,60 @@ static func _test_apply_merge_wakes_solver() -> Dictionary:
 	var msg := "expected [run, skipped, readbacks, the slot count after the first tick; run, skipped, readbacks, the slot count and amount, live after the merging apply and the second tick; the skip-off twin's counts and live] = %s with equal hashes; got %s, equal %s" % [
 		str(expected), str(got), str(same)]
 	return H.result("apply_merge_wakes_solver", ok, msg)
+
+
+static func _test_apply_walks_sized() -> Dictionary:
+	## The boundary's walk is the sized walk (settling design 2026-11-23,
+	## 6.11; the settling plan's Task 14 wires it): LiquidTwinSolver.apply
+	## mends a sliver and divides a particle above SIZE_MAX_Q whatever
+	## the cell's count, where the walk before the size rule merged above
+	## MERGE_ABOVE and split under SPLIT_BELOW alone. A 5x4 twin (cells y
+	## * 5 + x) with two cells laid, every particle water at its cell's
+	## centre at rest:
+	##   - cell (1, 2) = 11: one of three eighths, 393_216 (index 0), and
+	##     five of SPAWN_AMOUNT_Q, 131_072 (1 to 5). Six live particles,
+	##     not under SPLIT_BELOW, so the clause in force leaves the cell;
+	##     393_216 is above SIZE_MAX_Q = 262_144, so the size clause
+	##     halves it: the new particle takes 393_216 / 2 = 196_608 and is
+	##     appended at index 8, the original keeps 393_216 - 196_608 =
+	##     196_608;
+	##   - cell (3, 2) = 13: one of 100_000 (index 6) and a sliver of
+	##     10_000 (index 7), under SIZE_MIN_Q = 16_384. Two live
+	##     particles, neither above the spawn amount, so the clause in
+	##     force leaves the cell; the sliver has a partner (100_000 +
+	##     10_000 = 110_000 is within SIZE_MAX_Q), so the mend joins it
+	##     into the lower index, 6, at 110_000, and index 7 is dead.
+	## One apply at tick 1 with no edit, no spawn and the spigot off,
+	## then the compaction the apply ends with (the dead slot dropped,
+	## the order kept): eight live particles of amounts [196_608, 131_072
+	## x 5, 110_000, 196_608], their cells [11 x 6, 13, 11], the sum
+	## 1_158_576 as laid (393_216 + 5 * 131_072 + 110_000). Break: call
+	## the walk before the size rule from the apply (the amounts read [393_216,
+	## 131_072 x 5, 100_000, 10_000]), drop the mend (seven then nine:
+	## [196_608, 131_072 x 5, 100_000, 10_000, 196_608]), or drop the
+	## size clause of the split ([393_216, 131_072 x 5, 110_000]).
+	var solver := _solver(5, 4, 1)
+	var s := solver.state
+	_add_at(s, 1, 2, H.WATER, LIQUID, 393_216, 0)
+	for _k in range(5):
+		_add_at(s, 1, 2, H.WATER, LIQUID, SPAWN, 0)
+	_add_at(s, 3, 2, H.WATER, LIQUID, 100_000, 0)
+	_add_at(s, 3, 2, H.WATER, LIQUID, 10_000, 0)
+	var no_spawns: Array[Dictionary] = []
+	solver.apply(LiquidEdits.new(), no_spawns, _off(), 1)
+	var amounts: Array[int] = []
+	var cells: Array[int] = []
+	var total := 0
+	for i in range(s.live):
+		amounts.append(s.particle(i, W_AMOUNT))
+		cells.append(s.cell_of_particle(i))
+		total += s.particle(i, W_AMOUNT)
+	var expected: Array[int] = [196_608, SPAWN, SPAWN, SPAWN, SPAWN, SPAWN, 110_000, 196_608]
+	var expected_cells: Array[int] = [11, 11, 11, 11, 11, 11, 13, 11]
+	var ok := amounts == expected and cells == expected_cells and total == 1_158_576 and solver.live_count() == 8
+	var msg := "expected the amounts %s in the cells %s after one apply, their sum 1_158_576, live 8; got %s in %s, sum %d, live %d" % [
+		str(expected), str(expected_cells), str(amounts), str(cells), total, solver.live_count()]
+	return H.result("apply_walks_sized", ok, msg)
 
 
 static func _credits(s: LiquidState) -> Array[int]:
@@ -2176,12 +2342,11 @@ static func _test_credit_merge_and_mend_mean() -> Dictionary:
 	## velocity is. A mean leaves a particle's progress in its passage
 	## about where it was when a sliver joins it; "the lower index keeps
 	## its own" would hand it the sliver's. A 6x4 state, one walk at tick
-	## 0 with run seed 1, by the walk in force and by the sized walk on
-	## the same laid state.
+	## 0 with run seed 1.
 	## Three cells of seventeen waters, where the merge in force joins
 	## its lowest pair, the indices of 100_000 and 31_072 (131_072
 	## together; the fifteen others are 65_537 and pair with nothing
-	## before them), under both walks, no particle being a sliver:
+	## before them), no particle being a sliver:
 	##   A = 7, credits 60_000 and 0: 60_000 * 100_000 / 131_072 =
 	##     6_000_000_000 / 131_072 = 45_776 (131_072 * 45_776 =
 	##     5_999_951_872, 48_128 short).
@@ -2190,9 +2355,9 @@ static func _test_credit_merge_and_mend_mean() -> Dictionary:
 	##   C = 9, credits 60_000 and -30_000: (6_000_000_000 - 30_000 *
 	##     31_072) / 131_072 = 5_067_840_000 / 131_072 = 38_664 (131_072 *
 	##     38_664 = 5_067_767_808, 72_192 short).
-	## Two cells of two waters, which the walk in force leaves and the
-	## sized walk mends, a sliver of 16_383 with a particle of 114_681,
-	## seven of it, so the mean is (7 * c + c') / 8:
+	## Two cells of two waters, which the mend takes (the merge and the
+	## clause in force leave them), a sliver of 16_383 with a particle of
+	## 114_681, seven of it, so the mean is (7 * c + c') / 8:
 	##   D = 10, index 51 of 114_681 at -20_001 and the sliver, 52, at
 	##     65_536, the range's top: (7 * -20_001 + 65_536) / 8 = -74_471
 	##     / 8 = -9308 by orientation (-9308.875; a floor gives -9309),
@@ -2200,34 +2365,28 @@ static func _test_credit_merge_and_mend_mean() -> Dictionary:
 	##   E = 13, the sliver, index 53, at 0 and index 54 of 114_681 at
 	##     40_000, a particle in mid-passage: 7 * 40_000 / 8 = 35_000,
 	##     into index 53, the lower index, the sliver's.
-	## The pins [amount, credit] of 0, 17, 34, 51 and 53: the walk in
-	## force [131_072, 45_776; 131_072, -45_776; 131_072, 38_664;
-	## 114_681, -20_001; 16_383, 0], the sized walk the same three and
-	## [131_064, -9308; 131_064, 35_000]. After the compaction that
-	## follows the sized walk the credits that are not 0 read [45_776,
+	## The pins [amount, credit] of 0, 17, 34, 51 and 53: [131_072,
+	## 45_776; 131_072, -45_776; 131_072, 38_664; 131_064, -9308;
+	## 131_064, 35_000]. After the compaction that
+	## follows the walk the credits that are not 0 read [45_776,
 	## -45_776, 38_664, -9308, 35_000] in index order: a dead particle's
 	## word is dropped with it (35's -30_000, 52's 65_536, 54's 40_000).
 	## Break: leave the credit out of the means (0 keeps 60_000; 53
 	## keeps 0), sum it as the amounts are summed (C reads 30_000), take
 	## the larger particle's, or floor the mean (-45_777; -9309).
-	var in_force := laid_credit_means()
-	LiqMergeSplit.run(in_force, 0, 1)
-	var sized := laid_credit_means()
-	LiqMergeSplit.run_sized(sized, 0, 1)
-	var pins := _credit_means_pins(in_force)
-	var pins_sized := _credit_means_pins(sized)
-	LiqCompact.run(sized)
+	var s := laid_credit_means()
+	LiqMergeSplit.run(s, 0, 1)
+	var pins := _credit_means_pins(s)
+	LiqCompact.run(s)
 	var after_compaction: Array[int] = []
-	for credit in _credits(sized):
+	for credit in _credits(s):
 		if credit != 0:
 			after_compaction.append(credit)
-	var expected: Array[int] = [SPAWN, 45_776, SPAWN, -45_776, SPAWN, 38_664, 114_681, -20_001, 16_383, 0]
-	var expected_sized: Array[int] = [SPAWN, 45_776, SPAWN, -45_776, SPAWN, 38_664, 131_064, -9308, 131_064, 35_000]
+	var expected: Array[int] = [SPAWN, 45_776, SPAWN, -45_776, SPAWN, 38_664, 131_064, -9308, 131_064, 35_000]
 	var expected_after: Array[int] = [45_776, -45_776, 38_664, -9308, 35_000]
-	var ok := pins == expected and pins_sized == expected_sized and after_compaction == expected_after
-	var msg := ("expected [amount, credit] of 0, 17, 34, 51 and 53 under the walk in force %s and under the sized walk %s, and "
-		+ "the credits that are not 0 after the sized walk's compaction %s; got %s, %s and %s") % [
-			str(expected), str(expected_sized), str(expected_after), str(pins), str(pins_sized), str(after_compaction)]
+	var ok := pins == expected and after_compaction == expected_after
+	var msg := ("expected [amount, credit] of 0, 17, 34, 51 and 53 %s, and the credits that are not 0 after the compaction "
+		+ "%s; got %s and %s") % [str(expected), str(expected_after), str(pins), str(after_compaction)]
 	return H.result("credit_merge_and_mend_mean", ok, msg)
 
 
@@ -2263,30 +2422,23 @@ static func _test_credit_split_copies() -> Dictionary:
 	## the carries; both halves are the same matter at the same place in
 	## its passage. The credit is no sum: it is not halved with the
 	## amount. A 5x4 state, run seed 1 at tick 2. Cell (1, 1) = 6: index
-	## 0, a water of 300_001 at the credit 12_345, alone, which the
-	## clause in force splits under both walks: 150_001 and a half,
-	## index 5, of 150_000, each at 12_345. Cell (2, 1) = 7: index 1, a
-	## water of 300_000 at -65_536, the range's bottom, with three of
-	## 70_000: four in the cell, so only the sized walk splits it, by
-	## its size: 150_000 and a half, index 6, of 150_000, each at
-	## -65_536. The pins [live; amount and credit of 0, of 5, of 1 and
-	## of the last particle]: the walk in force [6; 150_001, 12_345;
-	## 150_000, 12_345; 300_000, -65_536; 150_000, 12_345] (its last is
-	## index 5), the sized walk [7; 150_001, 12_345; 150_000, 12_345;
-	## 150_000, -65_536; 150_000, -65_536]. Break: halve the credit with
+	## 0, a water of 300_001 at the credit 12_345, alone, above the size:
+	## 150_001 and a half, index 5, of 150_000, each at 12_345. Cell (2,
+	## 1) = 7: index 1, a water of 300_000 at -65_536, the range's
+	## bottom, with three of 70_000: four in the cell, so the clause in
+	## force is silent and the size clause splits it: 150_000 and a
+	## half, index 6, of 150_000, each at -65_536. The pins [live; amount
+	## and credit of 0, of 5, of 1 and of the last particle]: [7;
+	## 150_001, 12_345; 150_000, 12_345; 150_000, -65_536; 150_000,
+	## -65_536]. Break: halve the credit with
 	## the sums (6173 and 6172; -32_768 twice), or leave the half's at
 	## 0.
-	var in_force := laid_credit_split()
-	LiqMergeSplit.run(in_force, 2, 1)
-	var sized := laid_credit_split()
-	LiqMergeSplit.run_sized(sized, 2, 1)
-	var pins := _credit_split_pins(in_force)
-	var pins_sized := _credit_split_pins(sized)
-	var expected: Array[int] = [6, 150_001, 12_345, 150_000, 12_345, 300_000, -POS_ONE, 150_000, 12_345]
-	var expected_sized: Array[int] = [7, 150_001, 12_345, 150_000, 12_345, 150_000, -POS_ONE, 150_000, -POS_ONE]
-	var msg := ("expected [live; amount and credit of 0, of 5, of 1 and of the last particle] under the walk in force %s and "
-		+ "under the sized walk %s; got %s and %s") % [str(expected), str(expected_sized), str(pins), str(pins_sized)]
-	return H.result("credit_split_copies", pins == expected and pins_sized == expected_sized, msg)
+	var s := laid_credit_split()
+	LiqMergeSplit.run(s, 2, 1)
+	var pins := _credit_split_pins(s)
+	var expected: Array[int] = [7, 150_001, 12_345, 150_000, 12_345, 150_000, -POS_ONE, 150_000, -POS_ONE]
+	var msg := "expected [live; amount and credit of 0, of 5, of 1 and of the last particle] %s; got %s" % [str(expected), str(pins)]
+	return H.result("credit_split_copies", pins == expected, msg)
 
 
 static func _test_credit_spawn_and_spigot_zero() -> Dictionary:
@@ -2483,7 +2635,7 @@ static func _test_credit_range_merge_products() -> Dictionary:
 	## product on both signs and 2^36 - 1 on both signs fit; 2^36 and
 	## -2^36 do not.
 	## The bound driven, by a mend at the edge of a partner's sum, on a
-	## 6x4 state, one sized walk: in each of three cells a water of
+	## 6x4 state, one walk: in each of three cells a water of
 	## 262_143 beside a water of one quantum, a sliver (262_144
 	## together), and three mercuries of 30_000, so that four are left
 	## and nothing splits. The credits and the mean, into the lower
@@ -2515,7 +2667,7 @@ static func _test_credit_range_merge_products() -> Dictionary:
 		]), "_join").size(),
 	]
 	var s := laid_credit_edges()
-	LiqMergeSplit.run_sized(s, 0, 1)
+	LiqMergeSplit.run(s, 0, 1)
 	var got: Array[int] = [edge, s.live]
 	for k in range(3):
 		got.append_array([s.particle(5 * k, W_AMOUNT), s.particle(5 * k, W_SINK_CREDIT), s.particle(5 * k + 1, W_AMOUNT)])

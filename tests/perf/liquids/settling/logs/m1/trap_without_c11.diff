@@ -1,0 +1,11 @@
+--- src/liquids/twin/settle_pair.gd	2026-12-13 15:47:03
++++ src/liquids/twin/settle_pair.gd	2026-12-13 16:44:00
+@@ -249,7 +249,7 @@
+ 		else:
+ 			sums_b[k] += amount
+ 			fill_b += amount
+-		var gas_beside := s.particle(i, LiquidConstants.W_KIND) == LiquidConstants.KIND_GAS and not gas_alone
++		var gas_beside := s.particle(i, LiquidConstants.W_KIND) == LiquidConstants.KIND_GAS
+ 		_out.append(1 if gas_beside or in_flight(s, i) else 0)
+ 	for k in range(rho.size()):
+ 		_total.append(sums_a[k] + sums_b[k])

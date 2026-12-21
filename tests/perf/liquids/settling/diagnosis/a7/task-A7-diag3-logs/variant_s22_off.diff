@@ -1,0 +1,11 @@
+--- t/src/liquids/twin/stage_density.gd	2026-12-20 20:38:06
++++ t_nos22/src/liquids/twin/stage_density.gd	2026-12-20 22:30:30
+@@ -315,7 +315,7 @@
+ 	var rest := s.rest_liquid[c]
+ 	assert(rest_fits(rest), "LiqDensity.air_pressure: an AIR cell's liquid at rest is not 0 to FLUID_FILL_Q - 1 (N10)")
+ 	var inv := s.inv_rho[c]
+-	if rest <= 0 or inv <= 0:
++	if true or rest <= 0 or inv <= 0:
+ 		return 0
+ 	var below := c + s.width
+ 	if below < s.cell_count and s.obstacle[below] != 1 and s.type[below] != LiquidConstants.TYPE_FLUID:

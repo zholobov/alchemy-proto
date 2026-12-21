@@ -1,0 +1,4 @@
+SCENE cols 6 rows 7 eighth p=hydro: first rest at substep -1; substeps run 2400 skipped 0; last substep run 2399; woken after a rest 0 times; hash moved true; live 336; special particle row 10; in the last substep run: stores 0 {  }, jacobi flips 1200 in 30 cells (rows [6, 7, 8, 9, 10]), max|out-cur| 11; verdict at end 1
+godot_safe: no script error (Godot's exit status 0).
+SCENE cols 6 rows 7 eighth p=zero: first rest at substep 19; substeps run 19 skipped 2381; last substep run 18; woken after a rest 0 times; hash moved true; live 336; special particle row 10; in the last substep run: stores 0 {  }, jacobi flips 0 in 0 cells (rows []), max|out-cur| 0; verdict at end 0
+godot_safe: no script error (Godot's exit status 0).

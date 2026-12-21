@@ -1,0 +1,5 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+RESULT tick_light_pile_under_water_rises PASS (413 ms): expected tick 0's requests [[0, 44, 3, 2, 1048576, 480042]] and no remove over ticks 0 to 29, over the next 100 ticks no request, no remove and no change of the state hash, the books ok at every tick, the ash totals [powder, liquid-owned] [0, 1048576], and in the well's column ash and water with the largest ash y under the smallest water y; got tick 0's requests [[0, 44, 3, 2, 1048576, 480042]] of 1 in ticks 0 to 29 and 0 removes, then 0 requests (the first []), 0 removes and 0 hash changes, 0 failed books (the first []), totals [0, 1048576], in the column 6 ash particles down to y 399006 and 4 water particles from y 443113
+Loaded 19 substances
+godot_safe: no script error (Godot's exit status 0).

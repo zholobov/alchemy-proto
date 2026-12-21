@@ -1,14 +1,17 @@
 class_name TestLiquidStagesGrid
 extends RefCounted
 ## Unit tests for the twin's grid stages 4 to 7 (liquids design 2026-11-02,
-## 6.1 stages 4, 5, 6, 7 and 12): the wall zero, the saved faces for the
-## FLIP delta, gravity on the grid and the divergence with its density
-## correction. Each test types the cells by hand, as stage 3 would without
-## its sums (the obstacle ring TYPE_WALL, the FLUID cells named, the rest
-## TYPE_AIR), and sets the faces and fills it needs, so a stage is
-## exercised on its own inputs; every expected value is an integer derived
-## by hand in its test's comment (exact T1), on grids of a few cells
-## (design 9).
+## 6.1 stages 4, 5, 6, 7 and 12; settling design 2026-11-23, 6.1): the
+## wall zero, the saved faces for the FLIP delta, gravity on the grid and
+## the divergence, which is the faces' outflow alone since the settling
+## plan's Task 14 removed its density correction (the tests of that
+## correction's push and pull, divergence_density_correction and
+## divergence_closes_interior_hole, went with the law). Each test types
+## the cells by hand, as stage 3 would without its sums (the obstacle
+## ring TYPE_WALL, the FLUID cells named, the rest TYPE_AIR), and sets
+## the faces and fills it needs, so a stage is exercised on its own
+## inputs; every expected value is an integer derived by hand in its
+## test's comment (exact T1), on grids of a few cells (design 9).
 
 const H := preload("res://tests/unit/cell_test_helpers.gd")
 const L := preload("res://tests/unit/liquid_test_helpers.gd")
@@ -23,8 +26,7 @@ static func run_tests() -> Array:
 		_test_save_vel_copies(),
 		_test_gravity_quantum(),
 		_test_divergence_signs(),
-		_test_divergence_density_correction(),
-		_test_divergence_closes_interior_hole(),
+		_test_divergence_is_the_outflow_alone(),
 	]
 
 
@@ -191,11 +193,10 @@ static func _test_divergence_signs() -> Dictionary:
 	## face it shares with an AIR cell), cell 8 reads 0 - 0 + 7 - 2 = 5 (a
 	## downward velocity on the face below is an outflow, on the face
 	## above an inflow), every other cell 0. The FLUID cells hold fill_all
-	## FRAC_ONE, the target, so the correction adds nothing (a hand-typed
-	## FLUID cell left at fill 0 under the ring would be pulled at 32_768
-	## since ruling R26: divergence_closes_interior_hole). Break: swap the
-	## sign of the v terms (cell 8 would read -5), or drop the type test
-	## (cell 6 in (b) would read 1000).
+	## FRAC_ONE; the stage reads no fill (divergence_is_the_outflow_alone
+	## holds that at other fills). Break: swap the sign of the v terms
+	## (cell 8 would read -5), or drop the type test (cell 6 in (b) would
+	## read 1000).
 	var a := L.typed_state(5, 3)
 	for cell: int in [6, 7, 8]:
 		a.type[cell] = FLUID
@@ -218,132 +219,46 @@ static func _test_divergence_signs() -> Dictionary:
 	return H.result("divergence_signs", ok, msg)
 
 
-static func _test_divergence_density_correction() -> Dictionary:
-	## Stage 7's density correction (design 6.1 stage 7, section 5): a
-	## FLUID cell whose fill_all is above FRAC_ONE has ((fill_all -
-	## FRAC_ONE) * DENSITY_STIFFNESS_Q) >> 20 taken from its divergence,
-	## the excess fed back at DENSITY_STIFFNESS_Q / FRAC_ONE = 2^15 / 2^20
-	## = 1 / 32 per substep, so the pressure solve reads a crowded cell as
-	## one with inflow and pushes it apart; the operands are non-negative,
-	## so the shift is a floor (B5). A 3x3 state, its one interior cell
-	## (1, 1) = 4 FLUID with every face 0 and its fill_all set by hand in
-	## turn. Nine particles of SPAWN_AMOUNT_Q, 9 * 131_072 = 1_179_648, an
-	## excess of 131_072 = 2^17, give -((2^17 * 2^15) >> 20) = -(2^32 >>
-	## 20) = -2^12 = -4096; FRAC_ONE exactly, 1_048_576, gives 0 (no
-	## correction at the target); FRAC_ONE + 1 gives -(32_768 >> 20) = 0 (an
-	## excess under 32 quanta floors away) and FRAC_ONE + 32 gives -((32 *
-	## 32_768) >> 20) = -(2^20 >> 20) = -1, the first quantum; sixteen
-	## particles, 2_097_152, an excess of 2^20, give -(2^35 >> 20) =
-	## -32_768; half a cell, 524_288, gives +16_384 since ruling R26 of
-	## 2026-11-09 (the cell sits under the ring, an interior cell by the
-	## ruling, and its deficit 2^19 is pulled: ((2^19 * 2^15) >> 20) = 2^14;
-	## before R26 nothing below the target corrected, and a free-surface
-	## cell still reads 0: divergence_closes_interior_hole).
-	## With the nine-particle fill and the cell's right face u_index(2, 1)
-	## = 1 * 4 + 2 = 6 at 1000, the cell reads 1000 - 4096 = -3096, the
-	## correction taken from the face divergence, not put in its place. A
-	## wall cell with the nine-particle fill, (0, 0) = 0, reads 0 (not
-	## FLUID), and the div sum over the grid is then -3096, cell 4 alone.
-	## Break: add the correction instead of subtracting it (4096), apply it
-	## at fill_all >= FRAC_ONE (the same values here, since the excess 0
-	## corrects by 0; the sign of the test is the > of the brief), or shift
-	## before multiplying ((131_072 >> 20) * 32_768 = 0).
+static func _test_divergence_is_the_outflow_alone() -> Dictionary:
+	## Stage 7 is the divergence alone (settling design 2026-11-23, 6.1:
+	## "Stage 7's density correction is removed, on both sides of the
+	## target"): a FLUID cell's div is its outflow through its four faces
+	## whatever its fill, so over-fill no longer enters the pressure (what
+	## a crowded cell does about it is the settle stage's compression
+	## term, S6) and no hole is pulled closed by the solve. A 3x3 state,
+	## its one interior cell (1, 1) = 4 FLUID under the ring, every face
+	## 0, its fill_all set by hand in turn: nine particles of
+	## SPAWN_AMOUNT_Q, 1_179_648, over the target by an eighth (the
+	## correction read -4096 there); sixteen, 2_097_152, a cell over
+	## (-32_768); FRAC_ONE exactly; and half a cell, 524_288, an
+	## under-full interior cell under an obstacle (the pull of ruling R26
+	## read +16_384). Each reads 0: no face moves, so nothing flows out.
+	## Then the over-full fill again with the cell's right face
+	## u_index(2, 1) = 1 * 4 + 2 = 6 at 1000: the cell reads 1000, the
+	## outflow and nothing beside it; and with its left face u_index(1,
+	## 1) = 5 at 300 as well, 1000 - 300 = 700. Break: keep either side of
+	## the correction (the first four read -4096, -32_768, 0 and 16_384,
+	## the last two -3096 and -3396), or keep it for the over-full side
+	## alone (the fourth reads 0 and the others as before).
 	var s := L.typed_state(3, 3)
 	s.type[4] = FLUID
-	var fills: Array[int] = [1_179_648, FRAC_ONE, FRAC_ONE + 1, FRAC_ONE + 32, 2_097_152, 524_288]
+	var fills: Array[int] = [1_179_648, 2_097_152, FRAC_ONE, 524_288]
 	var got: Array[int] = []
 	for fill in fills:
 		s.fill_all[4] = fill
+		s.fill_liquid[4] = fill
 		LiqDivergence.run(s)
 		got.append(s.div[4])
 	s.fill_all[4] = 1_179_648
+	s.fill_liquid[4] = 1_179_648
 	s.u[6] = 1000
 	LiqDivergence.run(s)
 	got.append(s.div[4])
-	s.fill_all[0] = 1_179_648
+	s.u[5] = 300
 	LiqDivergence.run(s)
-	got.append(s.div[0])
-	got.append(L.sum_of(s.div))
-	var expected: Array[int] = [-4096, 0, 0, -1, -32_768, 16_384, -3096, 0, -3096]
+	got.append(s.div[4])
+	var expected: Array[int] = [0, 0, 0, 0, 1000, 700]
 	var ok := got == expected
-	var msg := "expected [div at fills 1_179_648, FRAC_ONE, FRAC_ONE + 1, FRAC_ONE + 32, 2_097_152, 524_288; with the right face at 1000; the wall cell's; the div sum] = %s; got %s" % [
+	var msg := "expected [div of the one FLUID cell at fills 1_179_648, 2_097_152, FRAC_ONE and 524_288 with every face 0; at 1_179_648 with its right face at 1000; with its left face at 300 as well] = %s; got %s" % [
 		str(expected), str(got)]
-	return H.result("divergence_density_correction", ok, msg)
-
-
-static func _test_divergence_closes_interior_hole() -> Dictionary:
-	## The correction's other side (ruling R26 of 2026-11-09; design 6.1
-	## stage 7, 6.3): a FLUID cell that is not at a free surface, meaning
-	## the cell directly above it is an obstacle or off the grid, or holds
-	## liquid and sediment at or above CellWorld.LIQ_MIN_Q (fill_liquid
-	## read, so a gas pocket above counts as open), with fill_all under
-	## FRAC_ONE adds ((FRAC_ONE - fill_all) * DENSITY_STIFFNESS_Q) >> 20 to
-	## its divergence: the deficit reads as outflow, so the solve lowers
-	## its pressure and draws fluid in, closing the hole; a free-surface
-	## cell is never pulled on, the over-full push stays as it is, and a
-	## cell at the target reads 0 either way. A 5x5 state (cells y * 5 +
-	## x, u_index(x, y) = y * 6 + x), every face 0, the ring cell (2, 0) =
-	## 2 opened by hand (obstacle 0, FLUID), the fills set by hand: 2 at
-	## 917_504 (seven particles) under the grid's top edge, open sky; (1, 1)
-	## = 6 at 917_504 under the ring cell (1, 0); (2, 1) = 7 and (1, 2) = 11
-	## full liquid cells (fill_all and fill_liquid FRAC_ONE); (2, 2) = 12 at
-	## 917_504 under the full cell 7; (3, 2) = 13 at 917_504 of gas (fill_all
-	## 917_504, fill_liquid 0) under the empty AIR cell (3, 1); (1, 3) = 16
-	## at 1_179_648 (nine particles) under the full cell 11; (3, 3) = 18 at
-	## 917_504 under the gas pocket 13. The deficit 131_072 = 2^17 gives
-	## ((2^17 * 2^15) >> 20) = 2^12 = 4096, so div is +4096 at 6 (an
-	## obstacle above) and 12 (liquid above), 0 at 2 (the grid's top edge is
-	## open sky for every rule, ruling R28 of 2026-11-09, as it is for the
-	## bubble's conversion of R19: a FLUID cell in row 0 is at a free
-	## surface), 0 at 7 and
-	## 11 (at the target), 0 at 13 (a surface cell under open air, its own
-	## deficit never pulled on), -4096 at 16 (the excess 2^17 pushed as
-	## before) and 0 at 18 (a gas pocket above is a free surface: its
-	## fill_liquid 0 is under LIQ_MIN_Q whatever its fill_all), every other
-	## cell 0. The threshold is inclusive: with fill_liquid[7] at exactly
-	## LIQ_MIN_Q = 131_072, cell 12 still reads 4096; at LIQ_MIN_Q - 1 it
-	## reads 0 (a film thinner than an eighth above does not seal it). The
-	## pull is added to the face outflow: with fill_liquid[7] FRAC_ONE again
-	## and cell 12's right face u_index(3, 2) = 15 at 1000, cell 12 reads
-	## 1000 + 4096 = 5096 and cell 13, whose left face it is, -1000 + 0 (a
-	## surface cell takes the face term alone). Break: subtract the deficit
-	## term instead of adding it (12 reads -4096 and the hole is pushed
-	## open), pull on every under-full FLUID cell (13 and 18 read 4096),
-	## read fill_all of the cell above instead of fill_liquid (18 reads
-	## 4096: the gas pocket would count as liquid), test the threshold with
-	## > (fill_liquid at LIQ_MIN_Q reads 0), drop the obstacle clause (6
-	## reads 0: the ring's fill_liquid is 0), or treat the top edge as a
-	## wall (cell 2 reads 4096, the clause before R28).
-	var s := L.typed_state(5, 5)
-	s.obstacle[2] = 0
-	for cell: int in [2, 6, 7, 11, 12, 13, 16, 18]:
-		s.type[cell] = FLUID
-	for cell: int in [2, 6, 12, 18]:
-		s.fill_all[cell] = 917_504
-		s.fill_liquid[cell] = 917_504
-	for cell: int in [7, 11]:
-		s.fill_all[cell] = FRAC_ONE
-		s.fill_liquid[cell] = FRAC_ONE
-	s.fill_all[13] = 917_504
-	s.fill_liquid[13] = 0
-	s.fill_all[16] = 1_179_648
-	s.fill_liquid[16] = 1_179_648
-	LiqDivergence.run(s)
-	var base := s.div.duplicate()
-	var expected_base := L.sparse(25, {6: 4096, 12: 4096, 16: -4096})
-	var got: Array[int] = []
-	s.fill_liquid[7] = CellWorld.LIQ_MIN_Q
-	LiqDivergence.run(s)
-	got.append(s.div[12])
-	s.fill_liquid[7] = CellWorld.LIQ_MIN_Q - 1
-	LiqDivergence.run(s)
-	got.append(s.div[12])
-	s.fill_liquid[7] = FRAC_ONE
-	s.u[15] = 1000
-	LiqDivergence.run(s)
-	got.append_array([s.div[12], s.div[13]])
-	var expected: Array[int] = [4096, 0, 5096, -1000]
-	var ok := base == expected_base and got == expected
-	var msg := "expected div %s, then [cell 12 with fill_liquid LIQ_MIN_Q above, with LIQ_MIN_Q - 1 above; cells 12 and 13 with the face between them at 1000] = %s; got %s and %s" % [
-		str(expected_base), str(expected), str(base), str(got)]
-	return H.result("divergence_closes_interior_hole", ok, msg)
+	return H.result("divergence_is_the_outflow_alone", ok, msg)

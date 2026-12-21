@@ -25,8 +25,9 @@ extends RefCounted
 ##   - weights of 2^31 - 1 with pressures at both ends, and the gradient's
 ##     quotient at 2^31 - 1 (the two-word sums and the quotient at their
 ##     ends);
-##   - and stage 9's rule that an AIR side stands at p = 0 whatever its
-##     word holds, on a hand-set word (in a substep stage 8 has zeroed it).
+##   - and stage 9's rule that an AIR side stands at its p_air (0 where
+##     it does not press, S22), whatever its p word holds, on a hand-set
+##     word (in a substep stage 8 has zeroed it).
 ## And the particle stages (Task 20's fix round 1). A velocity a stage
 ## stored is capped, but an uploaded or loaded one is any word, and the
 ## twin forms its sums in 64 bits:
@@ -112,6 +113,14 @@ const W_VEL_Y := LiquidConstants.W_VEL_Y
 ## 14_155_776 = 3033 (and 4_718_592 over: 3033 * 14_155_776 =
 ## 42_934_468_608); water in mercury is its negative.
 const PUSH := 3033
+## The 13b terms of gas (the stage pushes gas alone since the settling
+## plan's Task 14), by hand: air (density_q 1258) in a cell whose medium
+## is steam (629) sinks, 3276 * (1258 - 629) / 1258 = 2_060_604 / 1258 =
+## 1638 exactly; steam in mercury rises, -(3276 * (14_155_776 - 629) /
+## 14_155_776) = -(46_372_261_572 / 14_155_776) = -3275 by orientation
+## (3275 * 14_155_776 = 46_360_166_400, 12_095_172 left).
+const GAS_PUSH_DOWN := 1638
+const GAS_PUSH_UP := 3275
 ## The lowest difference pic - old whose product with FLIP_NUM, 19, passes
 ## a signed word: 19 * 113_025_456 = 2_147_483_664, 17 past 2^31 - 1, and
 ## 19 * 113_025_455 = 2_147_483_645 fits.
@@ -382,11 +391,12 @@ static func _air_side_word() -> Dictionary:
 	## 5x5: the centre cell (2, 2) = 12 FLUID of water at p = 1000 among
 	## AIR cells whose pressure words are not 0 (-555, 777, 333 and -111
 	## left, right, above and below) and whose inv_rho is 9999. An AIR
-	## side stands at p = 0 whatever its word holds and the face's weight
-	## is the FLUID side's inv_rho, so each face moves by 1000 * 65_536 /
-	## 2^16 = 1000. In a substep stage 8 has written 0 into every cell that
-	## is not FLUID before stage 9 reads one, which is why no state of a
-	## substep shows the rule.
+	## side stands at its p_air whatever its p word holds, 0 here (S22:
+	## the cells hold no liquid at rest, so none presses), and the face's
+	## weight is the FLUID side's inv_rho, so each face moves by 1000 *
+	## 65_536 / 2^16 = 1000. In a substep stage 8 has written 0 into every
+	## cell that is not FLUID before stage 9 reads one, which is why no
+	## state of a substep shows the rule.
 	var s := L.typed_state(5, 5)
 	_fluid(s, 2, 2, WATER_INV, 1000)
 	var words := {11: -555, 13: 777, 7: 333, 17: -111}
@@ -452,12 +462,30 @@ static func _buoyancy_at_a_words_ends() -> Dictionary:
 	## against and no full layer to hold them): its three water particles
 	## take -3033, at vel_y -2^31 + 100, -2^31 + 3032 (the highest whose
 	## sum passes the bottom of a word) and -2^31 + 3033 (the first whose
-	## sum is a word, -2^31).
+	## sum is a word, -2^31). Those six were laid for the push on liquid,
+	## which the device keeps until the settling plan's Task 16; the
+	## twin's stage 13b pushes gas alone since that plan's Task 14 and
+	## leaves them as they are. So six gas particles follow them (the six
+	## before them and the cells' words are as laid for the push on
+	## liquid), at the two ends of a word with the push of gas:
+	## cell (2, 3) = 17 is FLUID and full, its medium steam, over the empty
+	## cell (2, 4) = 22, which an eighth fits: its three air particles
+	## (particles 6 to 8) are not carried and take GAS_PUSH_DOWN = 1638
+	## downward, at vel_y 2^31 - 101 (the sum passes a word), 2^31 - 1638
+	## (the lowest that passes) and 2^31 - 1639 (the last whose sum is a
+	## word); and three steam particles (9 to 11) in cell 18, whose medium
+	## is mercury, under cell 13, which an eighth fits (600_000 <= 917_504),
+	## take -GAS_PUSH_UP = -3275, at vel_y -2^31 + 100, -2^31 + 3274 (the
+	## highest whose sum passes the bottom of a word) and -2^31 + 3275 (the
+	## first whose sum is a word).
 	var s := L.typed_state(5, 6)
 	var water := CellTestHelpers.WATER
 	var mercury := CellTestHelpers.MERCURY
+	var air := CellTestHelpers.AIR
+	var steam := CellTestHelpers.STEAM
 	var sinking := 2 * 5 + 1
 	var rising := 3 * 5 + 3
+	var gas_sinking := 3 * 5 + 2
 	s.type[sinking] = FLUID
 	s.dominant[sinking] = water
 	s.fill_all[sinking] = FixedMath.FRAC_ONE
@@ -469,11 +497,24 @@ static func _buoyancy_at_a_words_ends() -> Dictionary:
 		L.add(s, POS_ONE + HALF, 2 * POS_ONE + HALF, 0, vy, mercury, LIQUID, SPAWN, 0)
 	for vy: int in [I32_MIN + 100, I32_MIN + PUSH - 1, I32_MIN + PUSH]:
 		L.add(s, 3 * POS_ONE + HALF, 3 * POS_ONE + HALF, 0, vy, water, LIQUID, SPAWN, 0)
+	s.type[gas_sinking] = FLUID
+	s.dominant[gas_sinking] = steam
+	s.fill_all[gas_sinking] = FixedMath.FRAC_ONE
+	for vy: int in [I32_MAX - 100, I32_MAX - GAS_PUSH_DOWN + 1, I32_MAX - GAS_PUSH_DOWN]:
+		L.add(s, 2 * POS_ONE + HALF, 3 * POS_ONE + HALF, 0, vy, air, LiquidConstants.KIND_GAS, SPAWN, 0)
+	for vy: int in [I32_MIN + 100, I32_MIN + GAS_PUSH_UP - 1, I32_MIN + GAS_PUSH_UP]:
+		L.add(s, 3 * POS_ONE + HALF, 3 * POS_ONE + HALF, 0, vy, steam, LiquidConstants.KIND_GAS, SPAWN, 0)
 	var term := LiqBuoyancy._quantum(s.substance_density[mercury], s.substance_density[water])
+	var down := LiqBuoyancy._quantum(s.substance_density[air], s.substance_density[steam])
+	var up := LiqBuoyancy._quantum(s.substance_density[steam], s.substance_density[mercury])
 	var holds := (term == PUSH and LiqBuoyancy._quantum(s.substance_density[water], s.substance_density[mercury]) == -PUSH
 		and s.particle(0, W_VEL_Y) + term > I32_MAX and s.particle(1, W_VEL_Y) + term == I32_MAX + 1 and s.particle(2, W_VEL_Y) + term == I32_MAX
 		and s.particle(3, W_VEL_Y) - term < I32_MIN and s.particle(4, W_VEL_Y) - term == I32_MIN - 1 and s.particle(5, W_VEL_Y) - term == I32_MIN
-		and not LiqBuoyancy.rests_in_medium(s, 0) and not LiqBuoyancy.rests_in_medium(s, 3))
+		and not LiqBuoyancy.rests_in_medium(s, 0) and not LiqBuoyancy.rests_in_medium(s, 3)
+		and down == GAS_PUSH_DOWN and up == -GAS_PUSH_UP
+		and s.particle(6, W_VEL_Y) + down > I32_MAX and s.particle(7, W_VEL_Y) + down == I32_MAX + 1 and s.particle(8, W_VEL_Y) + down == I32_MAX
+		and s.particle(9, W_VEL_Y) + up < I32_MIN and s.particle(10, W_VEL_Y) + up == I32_MIN - 1 and s.particle(11, W_VEL_Y) + up == I32_MIN
+		and not LiqBuoyancy.rests_in_medium(s, 6) and not LiqBuoyancy.rests_in_medium(s, 9))
 	return _case("buoyancy_at_a_words_ends", s, BUOYANCY, "a velocity within the push of an end of a word, the push toward that end", holds)
 
 

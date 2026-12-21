@@ -1,7 +1,7 @@
 class_name TestLiquidSettlePair
 extends RefCounted
 ## Unit tests for LiqSettlePair, one pair's view of its two cells in the
-## settle stage, and for LiqBuoyancy.carried_fit (settling design
+## settle stage, and for LiqBuoyancy.carried_below (settling design
 ## 2026-11-23, 6.1's fit test, 6.2, 6.3's S3 to S5, 6.5's S9, 6.6's S14
 ## and 7.3's N1; plan Task 3): the classes, the keys, a cell's order, who
 ## takes part, the quiet gate, the pair of gas alone, the mirror, the
@@ -230,6 +230,11 @@ static func _test_classes_by_shift() -> Dictionary:
 	## 300 q of the third in a and 200 q of the second in b, rho =
 	## [16_385, 16_384], the classes are [1, 0, 1], sums_a = [300, 100]
 	## and sums_b = [0, 200]; the first two are one class and two keys.
+	## The table is set through set_substance_table, the three ids after
+	## the empty id 0 with their quanta written as they are (the other
+	## columns 0, as a fresh state holds them), so that the order of
+	## slabs stage 3c walks is formed with it (S25 of the settling
+	## design's amendment 1).
 	## Break: shift by 5 or 7, order the classes lightest first or by
 	## first appearance, class by substance id, leave the gas or the
 	## sediment out of the classes, or read the pressure unclamped.
@@ -259,9 +264,11 @@ static func _test_classes_by_shift() -> Dictionary:
 	]
 	var t := LiquidState.new(4, 3, 4)
 	t.obstacle = L.state(4, 3).obstacle
-	var densities: Array[int] = [0, 1_048_576, 1_048_639, 1_048_640]
-	for id in range(4):
-		LiquidState.store(t.substance_density, id, densities[id])
+	var close_props := CellProps.new()
+	for density_q: int in [1_048_576, 1_048_639, 1_048_640]:
+		var close_id := close_props.add_ppm("", SubstanceDef.Phase.LIQUID, 0, 0, 0, 0, Color.WHITE, 0)
+		close_props.density_q[close_id] = density_q
+	t.set_substance_table(close_props)
 	L.lay(t, 5, 1, LIQUID, [100])
 	L.lay(t, 5, 3, LIQUID, [300])
 	L.lay(t, 6, 2, LIQUID, [200])
@@ -437,7 +444,7 @@ static func _test_out_particles_count() -> Dictionary:
 static func _test_flight_clauses() -> Dictionary:
 	## S4's flight test (design 6.3), each clause on its own: a particle is
 	## in flight when its cell is typed AIR, the cell below does not carry
-	## it (LiqBuoyancy.carried_fit) and the cell below is not typed FLUID.
+	## it (LiqBuoyancy.carried_below) and the cell below is not typed FLUID.
 	## The particle is index 0, an eighth (131_072 q) in a, the upper cell
 	## of the vertical fixture, unless said; FLUID_FILL_Q is 524_288.
 	##   0  over three eighths (393_216, AIR, room): in flight.
@@ -459,8 +466,8 @@ static func _test_flight_clauses() -> Dictionary:
 	##      film particle is seated by the stage; 10, over 524_287 q (AIR):
 	##      in flight, the third clause alone.
 	## The types the stages gave are held beside the verdicts, so that each
-	## case is the case its line says. Break: drop a clause, read
-	## carried_below in place of carried_fit (case 3 flies), or test the
+	## case is the case its line says. Break: drop a clause, test the
+	## cell below for full in place of the fit (case 3 flies), or test the
 	## particle's own cell for FLUID in place of the cell below.
 	var cases: Array[LiquidState] = [
 		_column(H.WATER, _eighths(1), H.WATER, _eighths(3)),
@@ -922,30 +929,33 @@ static func _test_fill_is_a_word() -> Dictionary:
 
 static func _test_carried_fit_edge() -> Dictionary:
 	## The fit test is the support test (design 6.1; S16 of 6.10):
-	## LiqBuoyancy.carried_fit is carried_below with "the particle does
-	## not fit the cell below", fill_all[below] + amount > FRAC_ONE, in
-	## place of "the cell below is full", fill_all[below] >= FRAC_ONE; the
-	## other clauses stand. The particle is index 0 in a, the upper cell of
-	## the vertical fixture, an eighth (131_072 q) unless said; each case
-	## reads [carried_fit, carried_below]:
+	## LiqBuoyancy.carried_below reads "the particle does not fit the
+	## cell below", fill_all[below] + amount > FRAC_ONE, where until the
+	## settling plan's wire-in it read "the cell below is full",
+	## fill_all[below] >= FRAC_ONE; the other clauses stand. It is the
+	## one source of the test: the settle stage's flight gate (S4), stage
+	## 13 and stage 14 (R25), the sinking clause of the support rule and
+	## through it stage 3b's mass all read it. The particle is index 0 in
+	## a, the upper cell of the vertical fixture, an eighth (131_072 q)
+	## unless said; each case reads carried_below:
 	##   0  over 917_504 q of water, exactly its room (917_504 + 131_072 =
-	##      1_048_576): not carried, by either;
-	##   1  over 917_505 q, one quantum less room: carried by the fit test
-	##      and not by the full test, which is the stage's own rest state
-	##      (a pool's cells lie a fraction under a cell, 6.1);
-	##   2  over a full cell, 1_048_576 q: carried by both;
+	##      1_048_576): not carried;
+	##   1  over 917_505 q, one quantum less room: carried (the full test
+	##      read it in free fall: the stage's own rest state, a pool's
+	##      cells a fraction under a cell, 6.1);
+	##   2  over a full cell, 1_048_576 q: carried;
 	##   3  mercury over 917_505 q of water: not carried, a lighter
 	##      majority carries nothing; 4, mercury over 917_505 q of mercury:
 	##      carried (a majority as dense carries);
 	##   5  a quarter of a cell, 262_144 q, over 786_432 q, exactly its
-	##      room: not carried; 6, over 786_433 q: carried by the fit test
-	##      alone; 7, an eighth over the same 786_433 q: not carried (the
-	##      amount read is the particle's own);
-	##   8  in a of the horizontal fixture, over the floor: carried by
-	##      both; 9, in the last row of a 3x3 grid with no wall: carried
-	##      by both (the grid's end).
+	##      room: not carried; 6, over 786_433 q: carried; 7, an eighth
+	##      over the same 786_433 q: not carried (the amount read is the
+	##      particle's own);
+	##   8  in a of the horizontal fixture, over the floor: carried; 9,
+	##      in the last row of a 3x3 grid with no wall: carried (the
+	##      grid's end).
 	## Break: compare with >= (case 0 reads carried), leave the amount out
-	## (the full test: cases 1 and 6 read not carried), read another
+	## (the full test: cases 1, 4 and 6 read not carried), read another
 	## particle's amount (case 7), or drop the density clause (case 3).
 	var cases: Array[LiquidState] = [
 		_column(H.WATER, _eighths(1), H.WATER, _eighths(7)),
@@ -969,14 +979,11 @@ static func _test_carried_fit_edge() -> Dictionary:
 	for k in range(8):
 		fills.append(cases[k].fill_all[7])
 	var fills_expected: Array[int] = [917_504, 917_505, 1_048_576, 917_505, 917_505, 786_432, 786_433, 786_433]
-	var got: Array = []
+	var got: Array[bool] = []
 	for state in cases:
-		got.append([LiqBuoyancy.carried_fit(state, 0), LiqBuoyancy.carried_below(state, 0)])
-	var expected: Array = [
-		[false, false], [true, false], [true, true], [false, false], [true, false],
-		[false, false], [true, false], [false, false], [true, true], [true, true],
-	]
+		got.append(LiqBuoyancy.carried_below(state, 0))
+	var expected: Array[bool] = [false, true, true, false, true, false, true, false, true, true]
 	var ok := got == expected and fills == fills_expected
-	var msg := "expected [carried_fit, carried_below] of particle 0 in the ten cases %s over the fills %s of the first eight; got %s over %s" % [
+	var msg := "expected carried_below of particle 0 in the ten cases %s over the fills %s of the first eight; got %s over %s" % [
 		str(expected), str(fills_expected), str(got), str(fills)]
 	return H.result("buoyancy_carried_fit_edge", ok, msg)

@@ -133,7 +133,7 @@ extends RefCounted
 ##                           some dead: scans that go on, absorbers that
 ##                           fill, keys that do not pair.
 ## And whole applies (WHOLE): apply_mixed (edits that kill, spawns that
-## take the slots the first compaction frees, a merge, splits and a
+## take the slots the first compaction frees, a mend, splits and a
 ## spigot event), apply_nothing (no edit, no request, an event that is
 ## off), apply_full (a full pool with dead slots: the entries taken
 ## are the slots freed), apply_dense (edits_dense's state and energies
@@ -150,23 +150,24 @@ extends RefCounted
 ## times the device's stage on each beside the comparison.
 ##
 ## The size rule (sized_cases; settling design 2026-11-23, 6.11 and 6.9;
-## the settling plan's Task 11; rulings R188 and R190): the states the
-## boundary's walk with the size rule is judged on, LiqMergeSplit.
-## run_sized against the device's form of it, LiquidApplyPack.
-## merge_split_sized. Their stage is SIZED, the sized walk, which stands
-## beside the walk in force until the plan's Task 14 folds the two; until
-## the stage's text takes the rule (Task 17) no device runs them, so they
-## are no part of cases(), which the windowed parity runs on the stage in
-## force. Each state is laid by the builder of the unit test that derives
-## its figures by hand (TestLiquidSizeRule's tests and builders, the
-## three credit tests of TestLiquidBoundary, and the states of the tests
-## in force TestLiquidSizeRule walks, TestLiquidBoundary's and
+## the settling plan's Tasks 11 and 14; rulings R188 and R190): the
+## states the boundary's walk with the size rule is judged on,
+## LiqMergeSplit.run against the device's form of it, LiquidApplyPack.
+## merge_split. Their stage is MERGE_SPLIT, the one walk since the fold
+## of the settling plan's Task 14 (Task 11 laid them for a second walk
+## beside the walk before the rule); until the stage's text takes the
+## rule (Task 17) no device runs them, so they are no part of cases(),
+## which the windowed parity runs on the device's stage as it stands.
+## Each state is laid by the builder of the unit test that derives its
+## figures by hand (TestLiquidSizeRule's tests and builders, the three
+## credit tests of TestLiquidBoundary, and the states of the tests in
+## force TestLiquidSizeRule walks, TestLiquidBoundary's and
 ## TestLiquidPool's): no state is laid twice and no figure of a law is
 ## pinned again here. The last case alone is laid here (laid_ceiling):
 ## the device's form of the mend finds a partner by two scans where the
 ## twin has one search, and each scan has its own edge at the size. A
 ## test of several walks gives a case a walk, the
-## later ones' states being what the twin's sized walk, the compaction
+## later ones' states being what the twin's walk, the compaction
 ## and the cell lists leave of the case before (_walks):
 ##   size_mend_partner_and_ceiling        the mend's partner, its index
 ##                                        and its ceiling, eight cells;
@@ -188,11 +189,13 @@ extends RefCounted
 ##   size_moves_nothing_between_cells     two cells with their matter at
 ##                                        the border between them;
 ##   size_walk_in_force_within            the fifteen states of seven
-##                                        tests in force on which the
-##                                        two walks agree, each at its
-##                                        test's ticks and seed;
-##   size_walk_in_force_departs           the states of three tests in
-##                                        force on which they part: the
+##                                        tests of the merge and the
+##                                        split on which the rule is
+##                                        silent, each at its test's
+##                                        ticks and seed;
+##   size_walk_in_force_departs           the states of three tests of
+##                                        the merge and the split on
+##                                        which the rule acts: the
 ##                                        cells of slivers beside
 ##                                        partners, the full pool with
 ##                                        twenty slivers and its next
@@ -218,10 +221,6 @@ const L := preload("res://tests/unit/liquid_test_helpers.gd")
 const H := preload("res://tests/unit/cell_test_helpers.gd")
 
 const WHOLE := "whole"
-## The stage of a case of sized_cases: the boundary's walk with the size
-## rule (LiqMergeSplit.run_sized), until the plan's Task 14 folds it into
-## LiquidDispatchPlan.MERGE_SPLIT.
-const SIZED := "merge_split_sized"
 const SEED := 2111
 const ONE := FixedMath.FRAC_ONE
 const POS_ONE := FixedMath.POS_ONE
@@ -476,9 +475,9 @@ static func laid_ceiling() -> LiquidState:
 
 
 static func _walks(rows: Array[Dictionary], case_name: String, s: LiquidState, ticks: Array, run_seed: int) -> void:
-	## Appends a case of the sized walk for each tick of a test's walks:
-	## the state as laid (its lists built) at the first, and at each
-	## later one the state the twin's sized walk at the tick before, the
+	## Appends a case of the walk for each tick of a test's walks: the
+	## state as laid (its lists built) at the first, and at each later
+	## one the state the twin's walk at the tick before, the
 	## compaction that follows a walk and the next boundary's lists leave
 	## of the case before, named "<name>, walk k".
 	for k in range(ticks.size()):
@@ -486,10 +485,11 @@ static func _walks(rows: Array[Dictionary], case_name: String, s: LiquidState, t
 		if k > 0:
 			var earlier: int = ticks[k - 1]
 			s = LiquidParity.copy_of(s)
-			LiqMergeSplit.run_sized(s, earlier, run_seed)
+			LiqMergeSplit.run(s, earlier, run_seed)
 			LiqCompact.run(s)
 			LiqCellLists.run(s)
-		rows.append(_case(case_name if k == 0 else "%s, walk %d" % [case_name, k + 1], SIZED, s, null, [], tick, run_seed))
+		rows.append(_case(case_name if k == 0 else "%s, walk %d" % [case_name, k + 1], LiquidDispatchPlan.MERGE_SPLIT, s, null, [], tick,
+			run_seed))
 
 
 static func tally_sized(before: LiquidState, after: LiquidState, seen: Dictionary) -> void:
@@ -660,8 +660,6 @@ static func run_twin(row: Dictionary, s: LiquidState) -> Dictionary:
 			taken = LiqSpawn.run(s, spawns, tick, run_seed)
 		LiquidDispatchPlan.MERGE_SPLIT:
 			woken = LiqMergeSplit.run(s, tick, run_seed)
-		SIZED:
-			woken = LiqMergeSplit.run_sized(s, tick, run_seed)
 		WHOLE:
 			var props: CellProps = row["props"]
 			var twin := LiquidParity.twin_over(s, props, run_seed, 0)

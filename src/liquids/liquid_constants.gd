@@ -177,7 +177,10 @@ const KIND_SEDIMENT := CellWorld.KIND_SEDIMENT
 ## sweeps lower the residual to 4 to 69 at 1.2 times the substep's cost
 ## and change no row and no verdict, so the probe's failed gates (a
 ## one-in-eight tracer does not sort under the projection alone) are not
-## the Jacobi's to fix.
+## the Jacobi's to fix. The count is even, and the sleep of a pool whose
+## solve alternates between two fields rests on that (design 6.3 and
+## 6.4, LiqJacobi's header): on an odd count such a solve ends on its
+## other field and the pool stays awake.
 const JACOBI_ITERATIONS := 40
 
 ## The rest rule's speed (design 6.4; the builder's, design 13): a hundredth

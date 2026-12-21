@@ -603,6 +603,13 @@ static func advance(t: CellTick, run: Dictionary, calls: int = 1) -> Dictionary:
 ## holding both", are the old wording). The settling probe reads them on
 ## the twin (H8); the windowed judges take them in the plan's Task 20.
 ##
+## Amendment 1 of the settling design (2026-12-14; the plan amendment's
+## Task A2) re-words two clauses of laid_scaled and poured: the rest reads
+## scenario 2's own window (C13) and the layering reads the laws' grain
+## (C12). The runs are lengthened to 130 and 160 ticks in the probe's own
+## table (SettlingScenes.GAME_TICKS) until the plan's Task 20, when the
+## shared table and the windowed judges take both with the device's pins.
+##
 ## The facts are TestLiquidScenariosGpu.facts' per hash point, "rows"
 ## ([substeps the tick before ran, skipped]), "moving" (the live
 ## particles with a velocity other than (0, 0): moving here and
@@ -617,8 +624,11 @@ static func advance(t: CellTick, run: Dictionary, calls: int = 1) -> Dictionary:
 ##             as the judges count: fill's tick 79 is the fiftieth after
 ##             tick 29) from which every velocity is 0 and the solver
 ##             asleep to the run's end (rest_index); laid_scaled and
-##             poured: the run ends so (no window: their runs end 50 and
-##             90 ticks after their stops, the judges' own reading);
+##             poured (scenario 2, C13): such a hash point no later than
+##             the SCENARIO_2_WITHIN-th after the last input, laid_scaled's
+##             lay at LAID_TICK and poured's spigot's last tick (counted as
+##             scenario 1 counts it: the last hash point whose apply
+##             handed a rate);
 ##   gas       scenario 1: no gas particle at the end;
 ##   over      scenario 1: no cell over a cell and a particle (the
 ##             measure's over);
@@ -628,31 +638,42 @@ static func advance(t: CellTick, run: Dictionary, calls: int = 1) -> Dictionary:
 ##             top rows, and at most (n - 1) * (2 * SHARE_MIN_Q - 1) over
 ##             the pool's n columns where the top layer reaches every one
 ##             of them (the measure's pool_columns and top_reached);
-##   layering  laid_scaled and poured (scenario 2): a row r such that no
-##             cell above it holds a 64th of a cell or more of mercury and
-##             no cell below it a 64th or more of water: the lowest row
-##             holding a 64th of water at or above the highest holding a
-##             64th of mercury.
+##   layering  laid_scaled and poured (scenario 2, C12: the laws' grain):
+##             (1) no column holds an unsorted amount above LAYER_Q, a 64th
+##             of a cell (SettlingMeasure's unsorted_q, the worst
+##             column's), and (2) a row r such that no cell above it holds
+##             more of the denser liquid, mercury, than mercury's largest
+##             live particle and no cell below it more of the lighter,
+##             water, than water's largest live particle: the greatest row
+##             with a cell of water over water's grain at or above the
+##             least row with a cell of mercury over mercury's grain (a
+##             row r between them, inclusive, meets both sides).
 
 ## Scenario 1's window, ticks after the spigot's last tick.
 const SETTLE_WITHIN := 50
-## The layering clause's amount, a 64th of a cell.
+## Scenario 2's window (amendment 1, C13), ticks after the last input.
+const SCENARIO_2_WITHIN := 100
+## The layering clause's unsorted amount, a 64th of a cell (C3's measure
+## and tolerance).
 const LAYER_Q := FixedMath.FRAC_ONE / 64
 
 
 static func rest_readings(s: LiquidState) -> Dictionary:
 	## The readings of a state the rest clauses take (the class's note
 	## above): from SettlingMeasure.measure_state "over", "holes",
-	## "spread_q", "top_largest_q", "pool_columns", "top_reached" and
-	## "nonzero"; and the layering's two rows, "mercury_top", the least y
-	## of a cell holding LAYER_Q or more of mercury (the grid's height for
-	## none), and "water_low", the greatest y of a cell holding LAYER_Q or
-	## more of water (-1 for none).
+	## "spread_q", "top_largest_q", "pool_columns", "top_reached",
+	## "nonzero" and "unsorted_q" (the worst column's unsorted amount); and
+	## the layering's grain (C12): "mercury_rows_most" and
+	## "water_rows_most", each row's largest cell amount of the liquid (an
+	## Array of the grid's height), and "mercury_largest" and
+	## "water_largest", the liquid's largest live particle (0 for none).
 	var m := SettlingMeasure.measure_state(s)
 	var mercury := PackedInt64Array()
 	mercury.resize(s.cell_count)
 	var water := PackedInt64Array()
 	water.resize(s.cell_count)
+	var mercury_largest := 0
+	var water_largest := 0
 	for i in range(s.live):
 		var a := s.particle(i, W_AMOUNT)
 		if a == 0:
@@ -660,19 +681,43 @@ static func rest_readings(s: LiquidState) -> Dictionary:
 		var sub := s.particle(i, W_SUBSTANCE)
 		if sub == H.MERCURY:
 			mercury[s.cell_of_particle(i)] += a
+			mercury_largest = maxi(mercury_largest, a)
 		elif sub == H.WATER:
 			water[s.cell_of_particle(i)] += a
-	var mercury_top := s.height
-	var water_low := -1
-	for c in range(s.cell_count):
-		if mercury[c] >= LAYER_Q:
-			mercury_top = mini(mercury_top, c / s.width)
-		if water[c] >= LAYER_Q:
-			water_low = maxi(water_low, c / s.width)
-	var r := {"mercury_top": mercury_top, "water_low": water_low}
-	for key in ["over", "holes", "spread_q", "top_largest_q", "pool_columns", "top_reached", "nonzero"]:
+			water_largest = maxi(water_largest, a)
+	var mercury_rows := []
+	var water_rows := []
+	for y in range(s.height):
+		var m_most := 0
+		var w_most := 0
+		for x in range(s.width):
+			m_most = maxi(m_most, mercury[y * s.width + x])
+			w_most = maxi(w_most, water[y * s.width + x])
+		mercury_rows.append(m_most)
+		water_rows.append(w_most)
+	var r := {"mercury_rows_most": mercury_rows, "water_rows_most": water_rows, "mercury_largest": mercury_largest, "water_largest": water_largest}
+	for key in ["over", "holes", "spread_q", "top_largest_q", "pool_columns", "top_reached", "nonzero", "unsorted_q"]:
 		r[key] = m[key]
 	return r
+
+
+static func layering_rows(r: Dictionary) -> Array[int]:
+	## The layering's two rows over rest_readings (C12): [the least row with
+	## a cell holding more mercury than mercury's largest live particle
+	## (the rows' count for none), the greatest row with a cell holding
+	## more water than water's largest live particle (-1 for none)]. A row
+	## r with nothing over the grain above it and below it exists when the
+	## second is at most the first.
+	var mercury_rows: Array = r["mercury_rows_most"]
+	var water_rows: Array = r["water_rows_most"]
+	var mercury_over := mercury_rows.size()
+	var water_under := -1
+	for y in range(mercury_rows.size()):
+		if int(mercury_rows[y]) > int(r["mercury_largest"]) and mercury_over == mercury_rows.size():
+			mercury_over = y
+		if int(water_rows[y]) > int(r["water_largest"]):
+			water_under = y
+	return [mercury_over, water_under]
 
 
 static func rest_index(f: Dictionary) -> int:
@@ -705,17 +750,23 @@ static func rest_clauses(scene_name: String, f: Dictionary) -> PackedStringArray
 	var r: Dictionary = f["readings"]
 	var end: int = f["rows"].size() - 1
 	var rest := rest_index(f)
-	if scene_name == "laid_scaled" or scene_name == "poured":
-		if rest < 0:
-			out.append("rest: the run does not end at rest (particles moving at the end %d)" % int(f["moving"][end]))
-		if int(r["water_low"]) > int(r["mercury_top"]):
-			out.append("layering: a 64th of water in row %d under a 64th of mercury in row %d" % [int(r["water_low"]), int(r["mercury_top"])])
-		return out
 	var handed: Array = f["handed"]
 	var last_on := -1
 	for i in range(handed.size()):
 		if int(handed[i]) > 0:
 			last_on = i
+	if scene_name == "laid_scaled" or scene_name == "poured":
+		var last_input := LAID_TICK if scene_name == "laid_scaled" else last_on
+		if rest < 0 or rest > last_input + SCENARIO_2_WITHIN:
+			out.append("rest: at rest from hash point %d, against %d (the last input %d + %d); moving at the end %d" % [rest,
+				last_input + SCENARIO_2_WITHIN, last_input, SCENARIO_2_WITHIN, int(f["moving"][end])])
+		if int(r["unsorted_q"]) > LAYER_Q:
+			out.append("layering: a column holds %d q unsorted, against %d" % [int(r["unsorted_q"]), LAYER_Q])
+		var layered := layering_rows(r)
+		if layered[1] > layered[0]:
+			out.append("layering: water over its grain %d q in row %d under mercury over its grain %d q in row %d" % [int(r["water_largest"]),
+				layered[1], int(r["mercury_largest"]), layered[0]])
+		return out
 	if rest < 0 or rest > last_on + SETTLE_WITHIN:
 		out.append("rest: at rest from hash point %d, against %d (the spigot's last tick %d + %d); moving at the end %d" % [rest,
 			last_on + SETTLE_WITHIN, last_on, SETTLE_WITHIN, int(f["moving"][end])])

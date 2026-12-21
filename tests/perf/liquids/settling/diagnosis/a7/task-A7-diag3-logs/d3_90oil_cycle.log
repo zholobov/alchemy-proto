@@ -1,0 +1,751 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+=== d3 width:90:Oil ticks 505 from 1100, 92x6 live 990 hash -3665245574772557083 ===
+T 1200 hash 2614023635561091697 live 990 above_max 33 largest 477855 spread 556975 reached 74/90 moving 1 nonzero 1 | ran 12 | jac 66 max 35 | LiqAdvect/0=24 LiqAdvect/1=12 LiqAdvect/12=12 LiqAdvect/13=12 LiqG2p/2=24 Settle:MOVE_BA/0=20 Settle:MOVE_BA/12=8 Settle:MOVE_BA/2=20 | 102 s
+PROF 1200 least 0 most 552094 tv 552094 held 74 total 35443529 sq 115954382673566 | top 539 537 535 533 531 529 527 525 523 521 519 517 515 513 511 509 507 505 503 502 500 498 496 494 492 490 488 486 484 482 480 478 476 474 472 470 468 466 464 462 460 458 456 454 452 450 449 447 445 443 441 439 437 435 433 431 429 427 425 423 421 419 417 415 414 412 410 408 406 404 402 400 398 396 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 | floor 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1021 1019 1019 1021 1022 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024
+T 1300 hash -6772383250561562981 live 990 above_max 33 largest 477855 spread 556975 reached 74/90 moving 0 nonzero 1 | ran 12 | jac 0 max 0 | LiqAdvect/0=24 LiqAdvect/1=12 LiqAdvect/12=12 LiqAdvect/13=12 LiqG2p/2=24 Settle:MOVE_BA/0=24 Settle:MOVE_BA/12=12 Settle:MOVE_BA/2=24 | 203 s
+PROF 1300 least 0 most 552094 tv 552094 held 74 total 35443529 sq 115954382673566 | top 539 537 535 533 531 529 527 525 523 521 519 517 515 513 511 509 507 505 503 502 500 498 496 494 492 490 488 486 484 482 480 478 476 474 472 470 468 466 464 462 460 458 456 454 452 450 449 447 445 443 441 439 437 435 433 431 429 427 425 423 421 419 417 415 414 412 410 408 406 404 402 400 398 396 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 | floor 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1021 1019 1019 1021 1022 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024
+T 1400 hash -4505412842752759747 live 990 above_max 33 largest 477855 spread 556975 reached 74/90 moving 0 nonzero 1 | ran 12 | jac 0 max 0 | LiqAdvect/0=24 LiqAdvect/1=12 LiqAdvect/12=12 LiqAdvect/13=12 LiqG2p/2=24 Settle:MOVE_BA/0=24 Settle:MOVE_BA/12=12 Settle:MOVE_BA/2=24 | 303 s
+PROF 1400 least 0 most 552094 tv 552094 held 74 total 35443529 sq 115954382673566 | top 539 537 535 533 531 529 527 525 523 521 519 517 515 513 511 509 507 505 503 502 500 498 496 494 492 490 488 486 484 482 480 478 476 474 472 470 468 466 464 462 460 458 456 454 452 450 449 447 445 443 441 439 437 435 433 431 429 427 425 423 421 419 417 415 414 412 410 408 406 404 402 400 398 396 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 | floor 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1021 1019 1019 1021 1022 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024
+T 1500 hash -2270850061770311306 live 990 above_max 33 largest 477855 spread 556975 reached 74/90 moving 0 nonzero 1 | ran 12 | jac 0 max 0 | LiqAdvect/0=24 LiqAdvect/1=12 LiqAdvect/12=12 LiqAdvect/13=12 LiqG2p/2=24 Settle:MOVE_BA/0=24 Settle:MOVE_BA/12=12 Settle:MOVE_BA/2=24 | 404 s
+PROF 1500 least 0 most 552094 tv 552094 held 74 total 35443529 sq 115954382673566 | top 539 537 535 533 531 529 527 525 523 521 519 517 515 513 511 509 507 505 503 502 500 498 496 494 492 490 488 486 484 482 480 478 476 474 472 470 468 466 464 462 460 458 456 454 452 450 449 447 445 443 441 439 437 435 433 431 429 427 425 423 421 419 417 415 414 412 410 408 406 404 402 400 398 396 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 | floor 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1021 1019 1019 1021 1022 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024
+REP substep 18947 (tick 1578 sub 10) hash 4919600704618399751 seen at substep 18902: period 45 substeps
+REP substep 18948 (tick 1578 sub 11) hash -2023165063560419951 seen at substep 18903: period 45 substeps
+REP substep 18949 (tick 1579 sub 0) hash 7824606337876058739 seen at substep 18904: period 45 substeps
+REP substep 18950 (tick 1579 sub 1) hash 1340377068205357332 seen at substep 18905: period 45 substeps
+REP substep 18951 (tick 1579 sub 2) hash -1495187366854762866 seen at substep 18906: period 45 substeps
+REP substep 18952 (tick 1579 sub 3) hash -2129395080051156809 seen at substep 18907: period 45 substeps
+REP substep 18953 (tick 1579 sub 4) hash -7040686725291907383 seen at substep 18908: period 45 substeps
+REP substep 18954 (tick 1579 sub 5) hash 6526572889853445026 seen at substep 18909: period 45 substeps
+REP substep 18955 (tick 1579 sub 6) hash -6697225993371037860 seen at substep 18910: period 45 substeps
+REP substep 18956 (tick 1579 sub 7) hash 1650275487400420269 seen at substep 18911: period 45 substeps
+REP substep 18957 (tick 1579 sub 8) hash -7264334437424136953 seen at substep 18912: period 45 substeps
+REP substep 18958 (tick 1579 sub 9) hash 185175789660753760 seen at substep 18913: period 45 substeps
+REP substep 18959 (tick 1579 sub 10) hash -6639206257389855150 seen at substep 18914: period 45 substeps
+REP substep 18960 (tick 1579 sub 11) hash 4815637429314542916 seen at substep 18915: period 45 substeps
+REP substep 18961 (tick 1580 sub 0) hash 8695370914609809022 seen at substep 18916: period 45 substeps
+REP substep 18962 (tick 1580 sub 1) hash 4391574807394008260 seen at substep 18917: period 45 substeps
+REP substep 18963 (tick 1580 sub 2) hash 8446646629618645166 seen at substep 18918: period 45 substeps
+REP substep 18964 (tick 1580 sub 3) hash -6264003068571466820 seen at substep 18919: period 45 substeps
+REP substep 18965 (tick 1580 sub 4) hash 1442686240216744214 seen at substep 18920: period 45 substeps
+REP substep 18966 (tick 1580 sub 5) hash -8891854477293265604 seen at substep 18921: period 45 substeps
+T 1600 hash -5029575419495313578 live 990 above_max 33 largest 477855 spread 556975 reached 74/90 moving 0 nonzero 0 | ran 12 | jac 216 max 27 | LiqAdvect/0=24 LiqAdvect/12=18 LiqG2p/2=24 Settle:MOVE_BA/0=18 Settle:MOVE_BA/12=12 Settle:MOVE_BA/2=18 | 504 s | TICKREP of tick 1585
+PROF 1600 least 0 most 552094 tv 552094 held 74 total 35443529 sq 115954382673566 | top 539 537 535 533 531 529 527 525 523 521 519 517 515 513 511 509 507 505 503 502 500 498 496 494 492 490 488 486 484 482 480 478 476 474 472 470 468 466 464 462 460 458 456 454 452 450 449 447 445 443 441 439 437 435 433 431 429 427 425 423 421 419 417 415 414 412 410 408 406 404 402 400 398 396 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 | floor 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1021 1019 1019 1021 1022 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024
+SUBSTEP 19201 (tick 1600 sub 0) hash -5029575419495313578 -> -2516376176076750364 jac 18 max 27 cells [442, 443, 441, 444, 440, 445] | LiqAdvect/0=2 LiqAdvect/12=1 LiqG2p/2=2 Settle:MOVE_BA/0=1 Settle:MOVE_BA/2=1
+  sp LiqG2p p587 w2 0 -> 695 cell 442 sub 12
+  sp LiqG2p p589 w2 0 -> 720 cell 442 sub 12
+  sp LiqAdvect p587 w0 4915142 -> 4915199 cell 442 sub 12
+  sp LiqAdvect p587 w12 0 -> 11 cell 442 sub 12
+  sp LiqAdvect p589 w0 4915173 -> 4915233 cell 442 sub 12
+  cand MOVE_BA a(74,4) b(75,4) i 589 j -1 giver -1 recv -1 gb -1 rb -1 amount 0 dcomp -141050448960 dgrav -579397033850124
+  sp Settle:MOVE_BA p589 w0 4915233 -> 4915166 cell 442 sub 12
+  sp Settle:MOVE_BA p589 w2 720 -> 0 cell 442 sub 12
+SUBSTEP 19202 (tick 1600 sub 1) hash -2516376176076750364 -> 5366466805271969310 jac 18 max 27 cells [442, 443, 441, 444, 440, 445] | LiqAdvect/0=2 LiqAdvect/12=2 LiqG2p/2=2 Settle:MOVE_BA/0=2 Settle:MOVE_BA/12=2 Settle:MOVE_BA/2=2
+  sp LiqG2p p587 w2 695 -> 1316 cell 442 sub 12
+  sp LiqG2p p589 w2 0 -> 678 cell 442 sub 12
+  sp LiqAdvect p587 w0 4915199 -> 4915309 cell 442 sub 12
+  sp LiqAdvect p587 w12 11 -> 7 cell 442 sub 12
+  sp LiqAdvect p589 w0 4915166 -> 4915222 cell 442 sub 12
+  sp LiqAdvect p589 w12 0 -> 6 cell 442 sub 12
+  cand MOVE_BA a(74,4) b(75,4) i 589 j -1 giver -1 recv -1 gb -1 rb -1 amount 0 dcomp -189041575988 dgrav -1753120557235164
+  sp Settle:MOVE_BA p589 w0 4915222 -> 4915177 cell 442 sub 12
+  sp Settle:MOVE_BA p589 w2 678 -> 0 cell 442 sub 12
+  sp Settle:MOVE_BA p589 w12 6 -> 0 cell 442 sub 12
+  cand MOVE_BA a(74,4) b(75,4) i 587 j -1 giver -1 recv -1 gb -1 rb -1 amount 0 dcomp -141883387792 dgrav -579178805550660
+  sp Settle:MOVE_BA p587 w0 4915309 -> 4915090 cell 442 sub 12
+  sp Settle:MOVE_BA p587 w2 1316 -> 0 cell 442 sub 12
+  sp Settle:MOVE_BA p587 w12 7 -> 0 cell 442 sub 12
+SUBSTEP 19203 (tick 1600 sub 2) hash 5366466805271969310 -> -117408894473147548 jac 18 max 27 cells [442, 443, 441, 444, 440, 445] | LiqAdvect/0=2 LiqAdvect/12=1 LiqG2p/2=2 Settle:MOVE_BA/0=1 Settle:MOVE_BA/2=1
+  sp LiqG2p p587 w2 0 -> 695 cell 442 sub 12
+  sp LiqG2p p589 w2 0 -> 720 cell 442 sub 12
+  sp LiqAdvect p587 w0 4915090 -> 4915147 cell 442 sub 12
+  sp LiqAdvect p587 w12 0 -> 11 cell 442 sub 12
+  sp LiqAdvect p589 w0 4915177 -> 4915237 cell 442 sub 12
+  cand MOVE_BA a(74,4) b(75,4) i 589 j -1 giver -1 recv -1 gb -1 rb -1 amount 0 dcomp -141050448960 dgrav -579397033850124
+  sp Settle:MOVE_BA p589 w0 4915237 -> 4915162 cell 442 sub 12
+  sp Settle:MOVE_BA p589 w2 720 -> 0 cell 442 sub 12
+SUBSTEP 19204 (tick 1600 sub 3) hash -117408894473147548 -> -7861109021622712306 jac 18 max 27 cells [442, 443, 441, 444, 440, 445] | LiqAdvect/0=2 LiqAdvect/12=2 LiqG2p/2=2 Settle:MOVE_BA/0=2 Settle:MOVE_BA/12=2 Settle:MOVE_BA/2=2
+  sp LiqG2p p587 w2 695 -> 1315 cell 442 sub 12
+  sp LiqG2p p589 w2 0 -> 678 cell 442 sub 12
+  sp LiqAdvect p587 w0 4915147 -> 4915257 cell 442 sub 12
+  sp LiqAdvect p587 w12 11 -> 6 cell 442 sub 12
+  sp LiqAdvect p589 w0 4915162 -> 4915218 cell 442 sub 12
+  sp LiqAdvect p589 w12 0 -> 6 cell 442 sub 12
+  cand MOVE_BA a(74,4) b(75,4) i 589 j -1 giver -1 recv -1 gb -1 rb -1 amount 0 dcomp -189041575988 dgrav -1753120557235164
+  sp Settle:MOVE_BA p589 w0 4915218 -> 4915181 cell 442 sub 12
+  sp Settle:MOVE_BA p589 w2 678 -> 0 cell 442 sub 12
+  sp Settle:MOVE_BA p589 w12 6 -> 0 cell 442 sub 12
+  cand MOVE_BA a(74,4) b(75,4) i 587 j -1 giver -1 recv -1 gb -1 rb -1 amount 0 dcomp -141883387792 dgrav -579178805550660
+  sp Settle:MOVE_BA p587 w0 4915257 -> 4915142 cell 442 sub 12
+  sp Settle:MOVE_BA p587 w2 1315 -> 0 cell 442 sub 12
+  sp Settle:MOVE_BA p587 w12 6 -> 0 cell 442 sub 12
+SUBSTEP 19205 (tick 1600 sub 4) hash -7861109021622712306 -> 7085571515468420188 jac 18 max 27 cells [442, 443, 441, 444, 440, 445] | LiqAdvect/0=2 LiqAdvect/12=1 LiqG2p/2=2 Settle:MOVE_BA/0=1 Settle:MOVE_BA/2=1
+  sp LiqG2p p587 w2 0 -> 695 cell 442 sub 12
+  sp LiqG2p p589 w2 0 -> 720 cell 442 sub 12
+  sp LiqAdvect p587 w0 4915142 -> 4915199 cell 442 sub 12
+  sp LiqAdvect p587 w12 0 -> 11 cell 442 sub 12
+  sp LiqAdvect p589 w0 4915181 -> 4915241 cell 442 sub 12
+  cand MOVE_BA a(74,4) b(75,4) i 589 j -1 giver -1 recv -1 gb -1 rb -1 amount 0 dcomp -141050448960 dgrav -579397033850124
+  sp Settle:MOVE_BA p589 w0 4915241 -> 4915158 cell 442 sub 12
+  sp Settle:MOVE_BA p589 w2 720 -> 0 cell 442 sub 12
+SUBSTEP 19206 (tick 1600 sub 5) hash 7085571515468420188 -> 370451766810314934 jac 18 max 27 cells [442, 443, 441, 444, 440, 445] | LiqAdvect/0=2 LiqAdvect/12=2 LiqG2p/2=2 Settle:MOVE_BA/0=2 Settle:MOVE_BA/12=2 Settle:MOVE_BA/2=2
+  sp LiqG2p p587 w2 695 -> 1316 cell 442 sub 12
+  sp LiqG2p p589 w2 0 -> 678 cell 442 sub 12
+  sp LiqAdvect p587 w0 4915199 -> 4915309 cell 442 sub 12
+  sp LiqAdvect p587 w12 11 -> 7 cell 442 sub 12
+  sp LiqAdvect p589 w0 4915158 -> 4915214 cell 442 sub 12
+  sp LiqAdvect p589 w12 0 -> 6 cell 442 sub 12
+  cand MOVE_BA a(74,4) b(75,4) i 589 j -1 giver -1 recv -1 gb -1 rb -1 amount 0 dcomp -189041575988 dgrav -1753120557235164
+  sp Settle:MOVE_BA p589 w0 4915214 -> 4915185 cell 442 sub 12
+  sp Settle:MOVE_BA p589 w2 678 -> 0 cell 442 sub 12
+  sp Settle:MOVE_BA p589 w12 6 -> 0 cell 442 sub 12
+  cand MOVE_BA a(74,4) b(75,4) i 587 j -1 giver -1 recv -1 gb -1 rb -1 amount 0 dcomp -141883387792 dgrav -579178805550660
+  sp Settle:MOVE_BA p587 w0 4915309 -> 4915090 cell 442 sub 12
+  sp Settle:MOVE_BA p587 w2 1316 -> 0 cell 442 sub 12
+  sp Settle:MOVE_BA p587 w12 7 -> 0 cell 442 sub 12
+SUBSTEP 19207 (tick 1600 sub 6) hash 370451766810314934 -> -5048999730856358948 jac 18 max 27 cells [442, 443, 441, 444, 440, 445] | LiqAdvect/0=2 LiqAdvect/12=1 LiqG2p/2=2 Settle:MOVE_BA/0=1 Settle:MOVE_BA/2=1
+  sp LiqG2p p587 w2 0 -> 695 cell 442 sub 12
+  sp LiqG2p p589 w2 0 -> 720 cell 442 sub 12
+  sp LiqAdvect p587 w0 4915090 -> 4915147 cell 442 sub 12
+  sp LiqAdvect p587 w12 0 -> 11 cell 442 sub 12
+  sp LiqAdvect p589 w0 4915185 -> 4915245 cell 442 sub 12
+  cand MOVE_BA a(74,4) b(75,4) i 589 j -1 giver -1 recv -1 gb -1 rb -1 amount 0 dcomp -141050448960 dgrav -579397033850124
+  sp Settle:MOVE_BA p589 w0 4915245 -> 4915154 cell 442 sub 12
+  sp Settle:MOVE_BA p589 w2 720 -> 0 cell 442 sub 12
+SUBSTEP 19208 (tick 1600 sub 7) hash -5048999730856358948 -> 4362052631707667142 jac 18 max 27 cells [442, 443, 441, 444, 440, 445] | LiqAdvect/0=2 LiqAdvect/12=2 LiqG2p/2=2 Settle:MOVE_BA/0=2 Settle:MOVE_BA/12=2 Settle:MOVE_BA/2=2
+  sp LiqG2p p587 w2 695 -> 1315 cell 442 sub 12
+  sp LiqG2p p589 w2 0 -> 678 cell 442 sub 12
+  sp LiqAdvect p587 w0 4915147 -> 4915257 cell 442 sub 12
+  sp LiqAdvect p587 w12 11 -> 6 cell 442 sub 12
+  sp LiqAdvect p589 w0 4915154 -> 4915210 cell 442 sub 12
+  sp LiqAdvect p589 w12 0 -> 6 cell 442 sub 12
+  cand MOVE_BA a(74,4) b(75,4) i 589 j -1 giver -1 recv -1 gb -1 rb -1 amount 0 dcomp -189041575988 dgrav -1753120557235164
+  sp Settle:MOVE_BA p589 w0 4915210 -> 4915189 cell 442 sub 12
+  sp Settle:MOVE_BA p589 w2 678 -> 0 cell 442 sub 12
+  sp Settle:MOVE_BA p589 w12 6 -> 0 cell 442 sub 12
+  cand MOVE_BA a(74,4) b(75,4) i 587 j -1 giver -1 recv -1 gb -1 rb -1 amount 0 dcomp -141883387792 dgrav -579178805550660
+  sp Settle:MOVE_BA p587 w0 4915257 -> 4915142 cell 442 sub 12
+  sp Settle:MOVE_BA p587 w2 1315 -> 0 cell 442 sub 12
+  sp Settle:MOVE_BA p587 w12 6 -> 0 cell 442 sub 12
+SUBSTEP 19209 (tick 1600 sub 8) hash 4362052631707667142 -> -5610791965445678252 jac 18 max 27 cells [442, 443, 441, 444, 440, 445] | LiqAdvect/0=2 LiqAdvect/12=1 LiqG2p/2=2 Settle:MOVE_BA/0=1 Settle:MOVE_BA/2=1
+  sp LiqG2p p587 w2 0 -> 695 cell 442 sub 12
+  sp LiqG2p p589 w2 0 -> 720 cell 442 sub 12
+  sp LiqAdvect p587 w0 4915142 -> 4915199 cell 442 sub 12
+  sp LiqAdvect p587 w12 0 -> 11 cell 442 sub 12
+  sp LiqAdvect p589 w0 4915189 -> 4915249 cell 442 sub 12
+  cand MOVE_BA a(74,4) b(75,4) i 589 j -1 giver -1 recv -1 gb -1 rb -1 amount 0 dcomp -141050448960 dgrav -579397033850124
+  sp Settle:MOVE_BA p589 w0 4915249 -> 4915150 cell 442 sub 12
+  sp Settle:MOVE_BA p589 w2 720 -> 0 cell 442 sub 12
+SUBSTEP 19210 (tick 1600 sub 9) hash -5610791965445678252 -> 752773471439559790 jac 18 max 27 cells [442, 443, 441, 444, 440, 445] | LiqAdvect/0=2 LiqAdvect/12=2 LiqG2p/2=2 Settle:MOVE_BA/0=2 Settle:MOVE_BA/12=2 Settle:MOVE_BA/2=2
+  sp LiqG2p p587 w2 695 -> 1316 cell 442 sub 12
+  sp LiqG2p p589 w2 0 -> 678 cell 442 sub 12
+  sp LiqAdvect p587 w0 4915199 -> 4915309 cell 442 sub 12
+  sp LiqAdvect p587 w12 11 -> 7 cell 442 sub 12
+  sp LiqAdvect p589 w0 4915150 -> 4915206 cell 442 sub 12
+  sp LiqAdvect p589 w12 0 -> 6 cell 442 sub 12
+  cand MOVE_BA a(74,4) b(75,4) i 589 j -1 giver -1 recv -1 gb -1 rb -1 amount 0 dcomp -189041575988 dgrav -1753120557235164
+  sp Settle:MOVE_BA p589 w0 4915206 -> 4915193 cell 442 sub 12
+  sp Settle:MOVE_BA p589 w2 678 -> 0 cell 442 sub 12
+  sp Settle:MOVE_BA p589 w12 6 -> 0 cell 442 sub 12
+  cand MOVE_BA a(74,4) b(75,4) i 587 j -1 giver -1 recv -1 gb -1 rb -1 amount 0 dcomp -141883387792 dgrav -579178805550660
+  sp Settle:MOVE_BA p587 w0 4915309 -> 4915090 cell 442 sub 12
+  sp Settle:MOVE_BA p587 w2 1316 -> 0 cell 442 sub 12
+  sp Settle:MOVE_BA p587 w12 7 -> 0 cell 442 sub 12
+SUBSTEP 19211 (tick 1600 sub 10) hash 752773471439559790 -> 6654250492453816532 jac 18 max 27 cells [442, 443, 441, 444, 440, 445] | LiqAdvect/0=2 LiqAdvect/12=1 LiqG2p/2=2 Settle:MOVE_BA/0=1 Settle:MOVE_BA/2=1
+  sp LiqG2p p587 w2 0 -> 695 cell 442 sub 12
+  sp LiqG2p p589 w2 0 -> 720 cell 442 sub 12
+  sp LiqAdvect p587 w0 4915090 -> 4915147 cell 442 sub 12
+  sp LiqAdvect p587 w12 0 -> 11 cell 442 sub 12
+  sp LiqAdvect p589 w0 4915193 -> 4915253 cell 442 sub 12
+  cand MOVE_BA a(74,4) b(75,4) i 589 j -1 giver -1 recv -1 gb -1 rb -1 amount 0 dcomp -141050448960 dgrav -579397033850124
+  sp Settle:MOVE_BA p589 w0 4915253 -> 4915146 cell 442 sub 12
+  sp Settle:MOVE_BA p589 w2 720 -> 0 cell 442 sub 12
+SUBSTEP 19212 (tick 1600 sub 11) hash 6654250492453816532 -> -3754764218999807298 jac 18 max 27 cells [442, 443, 441, 444, 440, 445] | LiqAdvect/0=2 LiqAdvect/12=2 LiqG2p/2=2 Settle:MOVE_BA/0=2 Settle:MOVE_BA/12=2 Settle:MOVE_BA/2=2
+  sp LiqG2p p587 w2 695 -> 1315 cell 442 sub 12
+  sp LiqG2p p589 w2 0 -> 678 cell 442 sub 12
+  sp LiqAdvect p587 w0 4915147 -> 4915257 cell 442 sub 12
+  sp LiqAdvect p587 w12 11 -> 6 cell 442 sub 12
+  sp LiqAdvect p589 w0 4915146 -> 4915202 cell 442 sub 12
+  sp LiqAdvect p589 w12 0 -> 6 cell 442 sub 12
+  cand MOVE_BA a(74,4) b(75,4) i 589 j -1 giver -1 recv -1 gb -1 rb -1 amount 0 dcomp -189041575988 dgrav -1753120557235164
+  sp Settle:MOVE_BA p589 w0 4915202 -> 4915197 cell 442 sub 12
+  sp Settle:MOVE_BA p589 w2 678 -> 0 cell 442 sub 12
+  sp Settle:MOVE_BA p589 w12 6 -> 0 cell 442 sub 12
+  cand MOVE_BA a(74,4) b(75,4) i 587 j -1 giver -1 recv -1 gb -1 rb -1 amount 0 dcomp -141883387792 dgrav -579178805550660
+  sp Settle:MOVE_BA p587 w0 4915257 -> 4915142 cell 442 sub 12
+  sp Settle:MOVE_BA p587 w2 1315 -> 0 cell 442 sub 12
+  sp Settle:MOVE_BA p587 w12 6 -> 0 cell 442 sub 12
+T 1601 hash -3754764218999807298 live 990 above_max 33 largest 477855 spread 556975 reached 74/90 moving 0 nonzero 0 | ran 12 | jac 216 max 27 | LiqAdvect/0=24 LiqAdvect/12=18 LiqG2p/2=24 Settle:MOVE_BA/0=18 Settle:MOVE_BA/12=12 Settle:MOVE_BA/2=18 | 505 s | TICKREP of tick 1586
+PROF 1601 least 0 most 552094 tv 552094 held 74 total 35443529 sq 115954382673566 | top 539 537 535 533 531 529 527 525 523 521 519 517 515 513 511 509 507 505 503 502 500 498 496 494 492 490 488 486 484 482 480 478 476 474 472 470 468 466 464 462 460 458 456 454 452 450 449 447 445 443 441 439 437 435 433 431 429 427 425 423 421 419 417 415 414 412 410 408 406 404 402 400 398 396 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 | floor 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1021 1019 1019 1021 1022 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024
+SUBSTEP 19213 (tick 1601 sub 0) hash -3754764218999807298 -> 2715655839077872268 jac 18 max 27 cells [442, 443, 441, 444, 440, 445] | LiqAdvect/0=2 LiqAdvect/12=1 LiqG2p/2=2 Settle:MOVE_BA/0=1 Settle:MOVE_BA/2=1
+  sp LiqG2p p587 w2 0 -> 695 cell 442 sub 12
+  sp LiqG2p p589 w2 0 -> 720 cell 442 sub 12
+  sp LiqAdvect p587 w0 4915142 -> 4915199 cell 442 sub 12
+  sp LiqAdvect p587 w12 0 -> 11 cell 442 sub 12
+  sp LiqAdvect p589 w0 4915197 -> 4915257 cell 442 sub 12
+  cand MOVE_BA a(74,4) b(75,4) i 589 j -1 giver -1 recv -1 gb -1 rb -1 amount 0 dcomp -141050448960 dgrav -579397033850124
+  sp Settle:MOVE_BA p589 w0 4915257 -> 4915142 cell 442 sub 12
+  sp Settle:MOVE_BA p589 w2 720 -> 0 cell 442 sub 12
+SUBSTEP 19214 (tick 1601 sub 1) hash 2715655839077872268 -> -8790477124198497015 jac 18 max 27 cells [442, 443, 441, 444, 440, 445] | LiqAdvect/0=2 LiqAdvect/12=2 LiqG2p/2=2 Settle:MOVE_BA/0=1 Settle:MOVE_BA/12=1 Settle:MOVE_BA/2=1
+  sp LiqG2p p587 w2 695 -> 1316 cell 442 sub 12
+  sp LiqG2p p589 w2 0 -> 678 cell 442 sub 12
+  sp LiqAdvect p587 w0 4915199 -> 4915309 cell 442 sub 12
+  sp LiqAdvect p587 w12 11 -> 7 cell 442 sub 12
+  sp LiqAdvect p589 w0 4915142 -> 4915198 cell 442 sub 12
+  sp LiqAdvect p589 w12 0 -> 6 cell 442 sub 12
+  cand MOVE_BA a(74,4) b(75,4) i 587 j -1 giver -1 recv -1 gb -1 rb -1 amount 0 dcomp -141883387792 dgrav -579178805550660
+  sp Settle:MOVE_BA p587 w0 4915309 -> 4915090 cell 442 sub 12
+  sp Settle:MOVE_BA p587 w2 1316 -> 0 cell 442 sub 12
+  sp Settle:MOVE_BA p587 w12 7 -> 0 cell 442 sub 12
+SUBSTEP 19215 (tick 1601 sub 2) hash -8790477124198497015 -> 2161519268862164806 jac 0 max 0 cells [] | LiqAdvect/0=2 LiqAdvect/12=2 LiqG2p/2=2 Settle:MOVE_BA/0=1 Settle:MOVE_BA/12=1 Settle:MOVE_BA/2=1
+  sp LiqG2p p587 w2 0 -> 656 cell 442 sub 12
+  sp LiqG2p p589 w2 678 -> 1322 cell 442 sub 12
+  sp LiqAdvect p587 w0 4915090 -> 4915144 cell 442 sub 12
+  sp LiqAdvect p587 w12 0 -> 8 cell 442 sub 12
+  sp LiqAdvect p589 w0 4915198 -> 4915308 cell 442 sub 12
+  sp LiqAdvect p589 w12 6 -> 8 cell 442 sub 12
+  cand MOVE_BA a(74,4) b(75,4) i 589 j -1 giver -1 recv -1 gb -1 rb -1 amount 0 dcomp -141914571840 dgrav -579397033850124
+  sp Settle:MOVE_BA p589 w0 4915308 -> 4915091 cell 442 sub 12
+  sp Settle:MOVE_BA p589 w2 1322 -> 0 cell 442 sub 12
+  sp Settle:MOVE_BA p589 w12 8 -> 0 cell 442 sub 12
+SUBSTEP 19216 (tick 1601 sub 3) hash 2161519268862164806 -> 7357961118412597406 jac 2 max 2 cells [442, 443] | LiqAdvect/0=2 LiqAdvect/12=2 LiqG2p/2=2 Settle:MOVE_BA/0=1 Settle:MOVE_BA/12=1 Settle:MOVE_BA/2=1
+  sp LiqG2p p587 w2 656 -> 1282 cell 442 sub 12
+  sp LiqG2p p589 w2 0 -> 681 cell 442 sub 12
+  sp LiqAdvect p587 w0 4915144 -> 4915251 cell 442 sub 12
+  sp LiqAdvect p587 w12 8 -> 6 cell 442 sub 12
+  sp LiqAdvect p589 w0 4915091 -> 4915147 cell 442 sub 12
+  sp LiqAdvect p589 w12 0 -> 9 cell 442 sub 12
+  cand MOVE_BA a(74,4) b(75,4) i 587 j -1 giver -1 recv -1 gb -1 rb -1 amount 0 dcomp -141808261008 dgrav -579178805550660
+  sp Settle:MOVE_BA p587 w0 4915251 -> 4915148 cell 442 sub 12
+  sp Settle:MOVE_BA p587 w2 1282 -> 0 cell 442 sub 12
+  sp Settle:MOVE_BA p587 w12 6 -> 0 cell 442 sub 12
+SUBSTEP 19217 (tick 1601 sub 4) hash 7357961118412597406 -> 4919600704618399751 jac 2 max 3 cells [442, 443] | LiqAdvect/0=1 LiqAdvect/12=1 LiqG2p/2=1 Settle:MOVE_BA/0=1 Settle:MOVE_BA/12=1 Settle:MOVE_BA/2=1
+  sp LiqG2p p589 w2 681 -> 1324 cell 442 sub 12
+  sp LiqAdvect p589 w0 4915147 -> 4915258 cell 442 sub 12
+  sp LiqAdvect p589 w12 9 -> 1 cell 442 sub 12
+  cand MOVE_BA a(74,4) b(75,4) i 589 j -1 giver -1 recv -1 gb -1 rb -1 amount 0 dcomp -141952142400 dgrav -579397033850124
+  sp Settle:MOVE_BA p589 w0 4915258 -> 4915141 cell 442 sub 12
+  sp Settle:MOVE_BA p589 w2 1324 -> 0 cell 442 sub 12
+  sp Settle:MOVE_BA p589 w12 1 -> 0 cell 442 sub 12
+SUBSTEP 19218 (tick 1601 sub 5) hash 4919600704618399751 -> -2023165063560419951 jac 18 max 28 cells [442, 443, 441, 444, 440, 445] | LiqAdvect/0=2 LiqAdvect/12=1 LiqG2p/2=2 Settle:MOVE_BA/0=2 Settle:MOVE_BA/12=1 Settle:MOVE_BA/2=2
+  sp LiqG2p p587 w2 0 -> 695 cell 442 sub 12
+  sp LiqG2p p589 w2 0 -> 720 cell 442 sub 12
+  sp LiqAdvect p587 w0 4915148 -> 4915205 cell 442 sub 12
+  sp LiqAdvect p587 w12 0 -> 11 cell 442 sub 12
+  sp LiqAdvect p589 w0 4915141 -> 4915201 cell 442 sub 12
+  cand MOVE_BA a(74,4) b(75,4) i 589 j -1 giver -1 recv -1 gb -1 rb -1 amount 0 dcomp -188160507444 dgrav -1753120557235164
+  sp Settle:MOVE_BA p589 w0 4915201 -> 4915198 cell 442 sub 12
+  sp Settle:MOVE_BA p589 w2 720 -> 0 cell 442 sub 12
+  cand MOVE_BA a(74,4) b(75,4) i 587 j -1 giver -1 recv -1 gb -1 rb -1 amount 0 dcomp -141019429776 dgrav -579178805550660
+  sp Settle:MOVE_BA p587 w0 4915205 -> 4915194 cell 442 sub 12
+  sp Settle:MOVE_BA p587 w2 695 -> 0 cell 442 sub 12
+  sp Settle:MOVE_BA p587 w12 11 -> 0 cell 442 sub 12
+SUBSTEP 19219 (tick 1601 sub 6) hash -2023165063560419951 -> 7824606337876058739 jac 0 max 0 cells [] | LiqAdvect/0=2 LiqG2p/2=2 Settle:MOVE_BA/0=2 Settle:MOVE_BA/2=2
+  sp LiqG2p p587 w2 0 -> 696 cell 442 sub 12
+  sp LiqG2p p589 w2 0 -> 720 cell 442 sub 12
+  sp LiqAdvect p587 w0 4915194 -> 4915252 cell 442 sub 12
+  sp LiqAdvect p589 w0 4915198 -> 4915258 cell 442 sub 12
+  cand MOVE_BA a(74,4) b(75,4) i 589 j -1 giver -1 recv -1 gb -1 rb -1 amount 0 dcomp -188160507444 dgrav -1753120557235164
+  sp Settle:MOVE_BA p589 w0 4915258 -> 4915141 cell 442 sub 12
+  sp Settle:MOVE_BA p589 w2 720 -> 0 cell 442 sub 12
+  cand MOVE_BA a(74,4) b(75,4) i 587 j -1 giver -1 recv -1 gb -1 rb -1 amount 0 dcomp -141019429776 dgrav -579178805550660
+  sp Settle:MOVE_BA p587 w0 4915252 -> 4915147 cell 442 sub 12
+  sp Settle:MOVE_BA p587 w2 696 -> 0 cell 442 sub 12
+SUBSTEP 19220 (tick 1601 sub 7) hash 7824606337876058739 -> 1340377068205357332 jac 0 max 0 cells [] | LiqAdvect/0=2 LiqAdvect/12=1 LiqG2p/2=2 Settle:MOVE_BA/0=2 Settle:MOVE_BA/12=1 Settle:MOVE_BA/2=2
+  sp LiqG2p p587 w2 0 -> 695 cell 442 sub 12
+  sp LiqG2p p589 w2 0 -> 720 cell 442 sub 12
+  sp LiqAdvect p587 w0 4915147 -> 4915204 cell 442 sub 12
+  sp LiqAdvect p587 w12 0 -> 11 cell 442 sub 12
+  sp LiqAdvect p589 w0 4915141 -> 4915201 cell 442 sub 12
+  cand MOVE_BA a(74,4) b(75,4) i 589 j -1 giver -1 recv -1 gb -1 rb -1 amount 0 dcomp -188160507444 dgrav -1753120557235164
+  sp Settle:MOVE_BA p589 w0 4915201 -> 4915198 cell 442 sub 12
+  sp Settle:MOVE_BA p589 w2 720 -> 0 cell 442 sub 12
+  cand MOVE_BA a(74,4) b(75,4) i 587 j -1 giver -1 recv -1 gb -1 rb -1 amount 0 dcomp -141019429776 dgrav -579178805550660
+  sp Settle:MOVE_BA p587 w0 4915204 -> 4915195 cell 442 sub 12
+  sp Settle:MOVE_BA p587 w2 695 -> 0 cell 442 sub 12
+  sp Settle:MOVE_BA p587 w12 11 -> 0 cell 442 sub 12
+SUBSTEP 19221 (tick 1601 sub 8) hash 1340377068205357332 -> -1495187366854762866 jac 0 max 0 cells [] | LiqAdvect/0=2 LiqG2p/2=2 Settle:MOVE_BA/0=2 Settle:MOVE_BA/2=2
+  sp LiqG2p p587 w2 0 -> 696 cell 442 sub 12
+  sp LiqG2p p589 w2 0 -> 720 cell 442 sub 12
+  sp LiqAdvect p587 w0 4915195 -> 4915253 cell 442 sub 12
+  sp LiqAdvect p589 w0 4915198 -> 4915258 cell 442 sub 12
+  cand MOVE_BA a(74,4) b(75,4) i 589 j -1 giver -1 recv -1 gb -1 rb -1 amount 0 dcomp -188160507444 dgrav -1753120557235164
+  sp Settle:MOVE_BA p589 w0 4915258 -> 4915141 cell 442 sub 12
+  sp Settle:MOVE_BA p589 w2 720 -> 0 cell 442 sub 12
+  cand MOVE_BA a(74,4) b(75,4) i 587 j -1 giver -1 recv -1 gb -1 rb -1 amount 0 dcomp -141019429776 dgrav -579178805550660
+  sp Settle:MOVE_BA p587 w0 4915253 -> 4915146 cell 442 sub 12
+  sp Settle:MOVE_BA p587 w2 696 -> 0 cell 442 sub 12
+SUBSTEP 19222 (tick 1601 sub 9) hash -1495187366854762866 -> -2129395080051156809 jac 0 max 0 cells [] | LiqAdvect/0=2 LiqAdvect/12=1 LiqG2p/2=2 Settle:MOVE_BA/0=2 Settle:MOVE_BA/12=1 Settle:MOVE_BA/2=2
+  sp LiqG2p p587 w2 0 -> 695 cell 442 sub 12
+  sp LiqG2p p589 w2 0 -> 720 cell 442 sub 12
+  sp LiqAdvect p587 w0 4915146 -> 4915203 cell 442 sub 12
+  sp LiqAdvect p587 w12 0 -> 11 cell 442 sub 12
+  sp LiqAdvect p589 w0 4915141 -> 4915201 cell 442 sub 12
+  cand MOVE_BA a(74,4) b(75,4) i 589 j -1 giver -1 recv -1 gb -1 rb -1 amount 0 dcomp -188160507444 dgrav -1753120557235164
+  sp Settle:MOVE_BA p589 w0 4915201 -> 4915198 cell 442 sub 12
+  sp Settle:MOVE_BA p589 w2 720 -> 0 cell 442 sub 12
+  cand MOVE_BA a(74,4) b(75,4) i 587 j -1 giver -1 recv -1 gb -1 rb -1 amount 0 dcomp -141019429776 dgrav -579178805550660
+  sp Settle:MOVE_BA p587 w0 4915203 -> 4915196 cell 442 sub 12
+  sp Settle:MOVE_BA p587 w2 695 -> 0 cell 442 sub 12
+  sp Settle:MOVE_BA p587 w12 11 -> 0 cell 442 sub 12
+SUBSTEP 19223 (tick 1601 sub 10) hash -2129395080051156809 -> -7040686725291907383 jac 0 max 0 cells [] | LiqAdvect/0=2 LiqG2p/2=2 Settle:MOVE_BA/0=2 Settle:MOVE_BA/2=2
+  sp LiqG2p p587 w2 0 -> 696 cell 442 sub 12
+  sp LiqG2p p589 w2 0 -> 720 cell 442 sub 12
+  sp LiqAdvect p587 w0 4915196 -> 4915254 cell 442 sub 12
+  sp LiqAdvect p589 w0 4915198 -> 4915258 cell 442 sub 12
+  cand MOVE_BA a(74,4) b(75,4) i 589 j -1 giver -1 recv -1 gb -1 rb -1 amount 0 dcomp -188160507444 dgrav -1753120557235164
+  sp Settle:MOVE_BA p589 w0 4915258 -> 4915141 cell 442 sub 12
+  sp Settle:MOVE_BA p589 w2 720 -> 0 cell 442 sub 12
+  cand MOVE_BA a(74,4) b(75,4) i 587 j -1 giver -1 recv -1 gb -1 rb -1 amount 0 dcomp -141019429776 dgrav -579178805550660
+  sp Settle:MOVE_BA p587 w0 4915254 -> 4915145 cell 442 sub 12
+  sp Settle:MOVE_BA p587 w2 696 -> 0 cell 442 sub 12
+SUBSTEP 19224 (tick 1601 sub 11) hash -7040686725291907383 -> 6526572889853445026 jac 0 max 0 cells [] | LiqAdvect/0=2 LiqAdvect/12=1 LiqG2p/2=2 Settle:MOVE_BA/0=2 Settle:MOVE_BA/12=1 Settle:MOVE_BA/2=2
+  sp LiqG2p p587 w2 0 -> 695 cell 442 sub 12
+  sp LiqG2p p589 w2 0 -> 720 cell 442 sub 12
+  sp LiqAdvect p587 w0 4915145 -> 4915202 cell 442 sub 12
+  sp LiqAdvect p587 w12 0 -> 11 cell 442 sub 12
+  sp LiqAdvect p589 w0 4915141 -> 4915201 cell 442 sub 12
+  cand MOVE_BA a(74,4) b(75,4) i 589 j -1 giver -1 recv -1 gb -1 rb -1 amount 0 dcomp -188160507444 dgrav -1753120557235164
+  sp Settle:MOVE_BA p589 w0 4915201 -> 4915198 cell 442 sub 12
+  sp Settle:MOVE_BA p589 w2 720 -> 0 cell 442 sub 12
+  cand MOVE_BA a(74,4) b(75,4) i 587 j -1 giver -1 recv -1 gb -1 rb -1 amount 0 dcomp -141019429776 dgrav -579178805550660
+  sp Settle:MOVE_BA p587 w0 4915202 -> 4915197 cell 442 sub 12
+  sp Settle:MOVE_BA p587 w2 695 -> 0 cell 442 sub 12
+  sp Settle:MOVE_BA p587 w12 11 -> 0 cell 442 sub 12
+T 1602 hash 6526572889853445026 live 990 above_max 33 largest 477855 spread 556975 reached 74/90 moving 0 nonzero 0 | ran 12 | jac 58 max 28 | LiqAdvect/0=23 LiqAdvect/12=12 LiqG2p/2=23 Settle:MOVE_BA/0=19 Settle:MOVE_BA/12=8 Settle:MOVE_BA/2=19 | 506 s | TICKREP of tick 1587
+PROF 1602 least 0 most 552094 tv 552094 held 74 total 35443529 sq 115954382673566 | top 539 537 535 533 531 529 527 525 523 521 519 517 515 513 511 509 507 505 503 502 500 498 496 494 492 490 488 486 484 482 480 478 476 474 472 470 468 466 464 462 460 458 456 454 452 450 449 447 445 443 441 439 437 435 433 431 429 427 425 423 421 419 417 415 414 412 410 408 406 404 402 400 398 396 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 | floor 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1021 1019 1019 1021 1022 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024
+SUBSTEP 19225 (tick 1602 sub 0) hash 6526572889853445026 -> -6697225993371037860 jac 0 max 0 cells [] | LiqAdvect/0=2 LiqG2p/2=2 Settle:MOVE_BA/0=2 Settle:MOVE_BA/2=2
+  sp LiqG2p p587 w2 0 -> 696 cell 442 sub 12
+  sp LiqG2p p589 w2 0 -> 720 cell 442 sub 12
+  sp LiqAdvect p587 w0 4915197 -> 4915255 cell 442 sub 12
+  sp LiqAdvect p589 w0 4915198 -> 4915258 cell 442 sub 12
+  cand MOVE_BA a(74,4) b(75,4) i 589 j -1 giver -1 recv -1 gb -1 rb -1 amount 0 dcomp -188160507444 dgrav -1753120557235164
+  sp Settle:MOVE_BA p589 w0 4915258 -> 4915141 cell 442 sub 12
+  sp Settle:MOVE_BA p589 w2 720 -> 0 cell 442 sub 12
+  cand MOVE_BA a(74,4) b(75,4) i 587 j -1 giver -1 recv -1 gb -1 rb -1 amount 0 dcomp -141019429776 dgrav -579178805550660
+  sp Settle:MOVE_BA p587 w0 4915255 -> 4915144 cell 442 sub 12
+  sp Settle:MOVE_BA p587 w2 696 -> 0 cell 442 sub 12
+SUBSTEP 19226 (tick 1602 sub 1) hash -6697225993371037860 -> 1650275487400420269 jac 0 max 0 cells [] | LiqAdvect/0=2 LiqAdvect/12=1 LiqG2p/2=2 Settle:MOVE_BA/0=2 Settle:MOVE_BA/12=1 Settle:MOVE_BA/2=2
+  sp LiqG2p p587 w2 0 -> 695 cell 442 sub 12
+  sp LiqG2p p589 w2 0 -> 720 cell 442 sub 12
+  sp LiqAdvect p587 w0 4915144 -> 4915201 cell 442 sub 12
+  sp LiqAdvect p587 w12 0 -> 11 cell 442 sub 12
+  sp LiqAdvect p589 w0 4915141 -> 4915201 cell 442 sub 12
+  cand MOVE_BA a(74,4) b(75,4) i 589 j -1 giver -1 recv -1 gb -1 rb -1 amount 0 dcomp -188160507444 dgrav -1753120557235164
+  sp Settle:MOVE_BA p589 w0 4915201 -> 4915198 cell 442 sub 12
+  sp Settle:MOVE_BA p589 w2 720 -> 0 cell 442 sub 12
+  cand MOVE_BA a(74,4) b(75,4) i 587 j -1 giver -1 recv -1 gb -1 rb -1 amount 0 dcomp -141019429776 dgrav -579178805550660
+  sp Settle:MOVE_BA p587 w0 4915201 -> 4915198 cell 442 sub 12
+  sp Settle:MOVE_BA p587 w2 695 -> 0 cell 442 sub 12
+  sp Settle:MOVE_BA p587 w12 11 -> 0 cell 442 sub 12
+SUBSTEP 19227 (tick 1602 sub 2) hash 1650275487400420269 -> -7264334437424136953 jac 0 max 0 cells [] | LiqAdvect/0=2 LiqG2p/2=2 Settle:MOVE_BA/0=2 Settle:MOVE_BA/2=2
+  sp LiqG2p p587 w2 0 -> 696 cell 442 sub 12
+  sp LiqG2p p589 w2 0 -> 720 cell 442 sub 12
+  sp LiqAdvect p587 w0 4915198 -> 4915256 cell 442 sub 12
+  sp LiqAdvect p589 w0 4915198 -> 4915258 cell 442 sub 12
+  cand MOVE_BA a(74,4) b(75,4) i 589 j -1 giver -1 recv -1 gb -1 rb -1 amount 0 dcomp -188160507444 dgrav -1753120557235164
+  sp Settle:MOVE_BA p589 w0 4915258 -> 4915141 cell 442 sub 12
+  sp Settle:MOVE_BA p589 w2 720 -> 0 cell 442 sub 12
+  cand MOVE_BA a(74,4) b(75,4) i 587 j -1 giver -1 recv -1 gb -1 rb -1 amount 0 dcomp -141019429776 dgrav -579178805550660
+  sp Settle:MOVE_BA p587 w0 4915256 -> 4915143 cell 442 sub 12
+  sp Settle:MOVE_BA p587 w2 696 -> 0 cell 442 sub 12
+SUBSTEP 19228 (tick 1602 sub 3) hash -7264334437424136953 -> 185175789660753760 jac 0 max 0 cells [] | LiqAdvect/0=2 LiqAdvect/12=1 LiqG2p/2=2 Settle:MOVE_BA/0=2 Settle:MOVE_BA/12=1 Settle:MOVE_BA/2=2
+  sp LiqG2p p587 w2 0 -> 695 cell 442 sub 12
+  sp LiqG2p p589 w2 0 -> 720 cell 442 sub 12
+  sp LiqAdvect p587 w0 4915143 -> 4915200 cell 442 sub 12
+  sp LiqAdvect p587 w12 0 -> 11 cell 442 sub 12
+  sp LiqAdvect p589 w0 4915141 -> 4915201 cell 442 sub 12
+  cand MOVE_BA a(74,4) b(75,4) i 589 j -1 giver -1 recv -1 gb -1 rb -1 amount 0 dcomp -188160507444 dgrav -1753120557235164
+  sp Settle:MOVE_BA p589 w0 4915201 -> 4915198 cell 442 sub 12
+  sp Settle:MOVE_BA p589 w2 720 -> 0 cell 442 sub 12
+  cand MOVE_BA a(74,4) b(75,4) i 587 j -1 giver -1 recv -1 gb -1 rb -1 amount 0 dcomp -141019429776 dgrav -579178805550660
+  sp Settle:MOVE_BA p587 w0 4915200 -> 4915199 cell 442 sub 12
+  sp Settle:MOVE_BA p587 w2 695 -> 0 cell 442 sub 12
+  sp Settle:MOVE_BA p587 w12 11 -> 0 cell 442 sub 12
+SUBSTEP 19229 (tick 1602 sub 4) hash 185175789660753760 -> -6639206257389855150 jac 0 max 0 cells [] | LiqAdvect/0=2 LiqG2p/2=2 Settle:MOVE_BA/0=2 Settle:MOVE_BA/2=2
+  sp LiqG2p p587 w2 0 -> 696 cell 442 sub 12
+  sp LiqG2p p589 w2 0 -> 720 cell 442 sub 12
+  sp LiqAdvect p587 w0 4915199 -> 4915257 cell 442 sub 12
+  sp LiqAdvect p589 w0 4915198 -> 4915258 cell 442 sub 12
+  cand MOVE_BA a(74,4) b(75,4) i 589 j -1 giver -1 recv -1 gb -1 rb -1 amount 0 dcomp -188160507444 dgrav -1753120557235164
+  sp Settle:MOVE_BA p589 w0 4915258 -> 4915141 cell 442 sub 12
+  sp Settle:MOVE_BA p589 w2 720 -> 0 cell 442 sub 12
+  cand MOVE_BA a(74,4) b(75,4) i 587 j -1 giver -1 recv -1 gb -1 rb -1 amount 0 dcomp -141019429776 dgrav -579178805550660
+  sp Settle:MOVE_BA p587 w0 4915257 -> 4915142 cell 442 sub 12
+  sp Settle:MOVE_BA p587 w2 696 -> 0 cell 442 sub 12
+SUBSTEP 19230 (tick 1602 sub 5) hash -6639206257389855150 -> 4815637429314542916 jac 0 max 0 cells [] | LiqAdvect/0=2 LiqAdvect/12=1 LiqG2p/2=2 Settle:MOVE_BA/0=1 Settle:MOVE_BA/2=1
+  sp LiqG2p p587 w2 0 -> 695 cell 442 sub 12
+  sp LiqG2p p589 w2 0 -> 720 cell 442 sub 12
+  sp LiqAdvect p587 w0 4915142 -> 4915199 cell 442 sub 12
+  sp LiqAdvect p587 w12 0 -> 11 cell 442 sub 12
+  sp LiqAdvect p589 w0 4915141 -> 4915201 cell 442 sub 12
+  cand MOVE_BA a(74,4) b(75,4) i 589 j -1 giver -1 recv -1 gb -1 rb -1 amount 0 dcomp -141050448960 dgrav -579397033850124
+  sp Settle:MOVE_BA p589 w0 4915201 -> 4915198 cell 442 sub 12
+  sp Settle:MOVE_BA p589 w2 720 -> 0 cell 442 sub 12
+SUBSTEP 19231 (tick 1602 sub 6) hash 4815637429314542916 -> 8695370914609809022 jac 18 max 27 cells [442, 443, 441, 444, 440, 445] | LiqAdvect/0=2 LiqAdvect/12=2 LiqG2p/2=2 Settle:MOVE_BA/0=2 Settle:MOVE_BA/12=2 Settle:MOVE_BA/2=2
+  sp LiqG2p p587 w2 695 -> 1316 cell 442 sub 12
+  sp LiqG2p p589 w2 0 -> 679 cell 442 sub 12
+  sp LiqAdvect p587 w0 4915199 -> 4915309 cell 442 sub 12
+  sp LiqAdvect p587 w12 11 -> 7 cell 442 sub 12
+  sp LiqAdvect p589 w0 4915198 -> 4915254 cell 442 sub 12
+  sp LiqAdvect p589 w12 0 -> 7 cell 442 sub 12
+  cand MOVE_BA a(74,4) b(75,4) i 589 j -1 giver -1 recv -1 gb -1 rb -1 amount 0 dcomp -189041575988 dgrav -1753120557235164
+  sp Settle:MOVE_BA p589 w0 4915254 -> 4915145 cell 442 sub 12
+  sp Settle:MOVE_BA p589 w2 679 -> 0 cell 442 sub 12
+  sp Settle:MOVE_BA p589 w12 7 -> 0 cell 442 sub 12
+  cand MOVE_BA a(74,4) b(75,4) i 587 j -1 giver -1 recv -1 gb -1 rb -1 amount 0 dcomp -141883387792 dgrav -579178805550660
+  sp Settle:MOVE_BA p587 w0 4915309 -> 4915090 cell 442 sub 12
+  sp Settle:MOVE_BA p587 w2 1316 -> 0 cell 442 sub 12
+  sp Settle:MOVE_BA p587 w12 7 -> 0 cell 442 sub 12
+SUBSTEP 19232 (tick 1602 sub 7) hash 8695370914609809022 -> 4391574807394008260 jac 18 max 27 cells [442, 443, 441, 444, 440, 445] | LiqAdvect/0=2 LiqAdvect/12=1 LiqG2p/2=2 Settle:MOVE_BA/0=1 Settle:MOVE_BA/2=1
+  sp LiqG2p p587 w2 0 -> 695 cell 442 sub 12
+  sp LiqG2p p589 w2 0 -> 720 cell 442 sub 12
+  sp LiqAdvect p587 w0 4915090 -> 4915147 cell 442 sub 12
+  sp LiqAdvect p587 w12 0 -> 11 cell 442 sub 12
+  sp LiqAdvect p589 w0 4915145 -> 4915205 cell 442 sub 12
+  cand MOVE_BA a(74,4) b(75,4) i 589 j -1 giver -1 recv -1 gb -1 rb -1 amount 0 dcomp -141050448960 dgrav -579397033850124
+  sp Settle:MOVE_BA p589 w0 4915205 -> 4915194 cell 442 sub 12
+  sp Settle:MOVE_BA p589 w2 720 -> 0 cell 442 sub 12
+SUBSTEP 19233 (tick 1602 sub 8) hash 4391574807394008260 -> 8446646629618645166 jac 18 max 27 cells [442, 443, 441, 444, 440, 445] | LiqAdvect/0=2 LiqAdvect/12=2 LiqG2p/2=2 Settle:MOVE_BA/0=2 Settle:MOVE_BA/12=2 Settle:MOVE_BA/2=2
+  sp LiqG2p p587 w2 695 -> 1315 cell 442 sub 12
+  sp LiqG2p p589 w2 0 -> 679 cell 442 sub 12
+  sp LiqAdvect p587 w0 4915147 -> 4915257 cell 442 sub 12
+  sp LiqAdvect p587 w12 11 -> 6 cell 442 sub 12
+  sp LiqAdvect p589 w0 4915194 -> 4915250 cell 442 sub 12
+  sp LiqAdvect p589 w12 0 -> 7 cell 442 sub 12
+  cand MOVE_BA a(74,4) b(75,4) i 589 j -1 giver -1 recv -1 gb -1 rb -1 amount 0 dcomp -189041575988 dgrav -1753120557235164
+  sp Settle:MOVE_BA p589 w0 4915250 -> 4915149 cell 442 sub 12
+  sp Settle:MOVE_BA p589 w2 679 -> 0 cell 442 sub 12
+  sp Settle:MOVE_BA p589 w12 7 -> 0 cell 442 sub 12
+  cand MOVE_BA a(74,4) b(75,4) i 587 j -1 giver -1 recv -1 gb -1 rb -1 amount 0 dcomp -141883387792 dgrav -579178805550660
+  sp Settle:MOVE_BA p587 w0 4915257 -> 4915142 cell 442 sub 12
+  sp Settle:MOVE_BA p587 w2 1315 -> 0 cell 442 sub 12
+  sp Settle:MOVE_BA p587 w12 6 -> 0 cell 442 sub 12
+SUBSTEP 19234 (tick 1602 sub 9) hash 8446646629618645166 -> -6264003068571466820 jac 18 max 27 cells [442, 443, 441, 444, 440, 445] | LiqAdvect/0=2 LiqAdvect/12=1 LiqG2p/2=2 Settle:MOVE_BA/0=1 Settle:MOVE_BA/2=1
+  sp LiqG2p p587 w2 0 -> 695 cell 442 sub 12
+  sp LiqG2p p589 w2 0 -> 720 cell 442 sub 12
+  sp LiqAdvect p587 w0 4915142 -> 4915199 cell 442 sub 12
+  sp LiqAdvect p587 w12 0 -> 11 cell 442 sub 12
+  sp LiqAdvect p589 w0 4915149 -> 4915209 cell 442 sub 12
+  cand MOVE_BA a(74,4) b(75,4) i 589 j -1 giver -1 recv -1 gb -1 rb -1 amount 0 dcomp -141050448960 dgrav -579397033850124
+  sp Settle:MOVE_BA p589 w0 4915209 -> 4915190 cell 442 sub 12
+  sp Settle:MOVE_BA p589 w2 720 -> 0 cell 442 sub 12
+SUBSTEP 19235 (tick 1602 sub 10) hash -6264003068571466820 -> 1442686240216744214 jac 18 max 27 cells [442, 443, 441, 444, 440, 445] | LiqAdvect/0=2 LiqAdvect/12=2 LiqG2p/2=2 Settle:MOVE_BA/0=2 Settle:MOVE_BA/12=2 Settle:MOVE_BA/2=2
+  sp LiqG2p p587 w2 695 -> 1316 cell 442 sub 12
+  sp LiqG2p p589 w2 0 -> 679 cell 442 sub 12
+  sp LiqAdvect p587 w0 4915199 -> 4915309 cell 442 sub 12
+  sp LiqAdvect p587 w12 11 -> 7 cell 442 sub 12
+  sp LiqAdvect p589 w0 4915190 -> 4915246 cell 442 sub 12
+  sp LiqAdvect p589 w12 0 -> 7 cell 442 sub 12
+  cand MOVE_BA a(74,4) b(75,4) i 589 j -1 giver -1 recv -1 gb -1 rb -1 amount 0 dcomp -189041575988 dgrav -1753120557235164
+  sp Settle:MOVE_BA p589 w0 4915246 -> 4915153 cell 442 sub 12
+  sp Settle:MOVE_BA p589 w2 679 -> 0 cell 442 sub 12
+  sp Settle:MOVE_BA p589 w12 7 -> 0 cell 442 sub 12
+  cand MOVE_BA a(74,4) b(75,4) i 587 j -1 giver -1 recv -1 gb -1 rb -1 amount 0 dcomp -141883387792 dgrav -579178805550660
+  sp Settle:MOVE_BA p587 w0 4915309 -> 4915090 cell 442 sub 12
+  sp Settle:MOVE_BA p587 w2 1316 -> 0 cell 442 sub 12
+  sp Settle:MOVE_BA p587 w12 7 -> 0 cell 442 sub 12
+SUBSTEP 19236 (tick 1602 sub 11) hash 1442686240216744214 -> -8891854477293265604 jac 18 max 27 cells [442, 443, 441, 444, 440, 445] | LiqAdvect/0=2 LiqAdvect/12=1 LiqG2p/2=2 Settle:MOVE_BA/0=1 Settle:MOVE_BA/2=1
+  sp LiqG2p p587 w2 0 -> 695 cell 442 sub 12
+  sp LiqG2p p589 w2 0 -> 720 cell 442 sub 12
+  sp LiqAdvect p587 w0 4915090 -> 4915147 cell 442 sub 12
+  sp LiqAdvect p587 w12 0 -> 11 cell 442 sub 12
+  sp LiqAdvect p589 w0 4915153 -> 4915213 cell 442 sub 12
+  cand MOVE_BA a(74,4) b(75,4) i 589 j -1 giver -1 recv -1 gb -1 rb -1 amount 0 dcomp -141050448960 dgrav -579397033850124
+  sp Settle:MOVE_BA p589 w0 4915213 -> 4915186 cell 442 sub 12
+  sp Settle:MOVE_BA p589 w2 720 -> 0 cell 442 sub 12
+T 1603 hash -8891854477293265604 live 990 above_max 33 largest 477855 spread 556975 reached 74/90 moving 1 nonzero 1 | ran 12 | jac 108 max 27 | LiqAdvect/0=24 LiqAdvect/12=12 LiqG2p/2=24 Settle:MOVE_BA/0=20 Settle:MOVE_BA/12=8 Settle:MOVE_BA/2=20 | 507 s | TICKREP of tick 1588
+PROF 1603 least 0 most 552094 tv 552094 held 74 total 35443529 sq 115954382673566 | top 539 537 535 533 531 529 527 525 523 521 519 517 515 513 511 509 507 505 503 502 500 498 496 494 492 490 488 486 484 482 480 478 476 474 472 470 468 466 464 462 460 458 456 454 452 450 449 447 445 443 441 439 437 435 433 431 429 427 425 423 421 419 417 415 414 412 410 408 406 404 402 400 398 396 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 | floor 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1021 1019 1019 1021 1022 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024
+SUBSTEP 19237 (tick 1603 sub 0) hash -8891854477293265604 -> 251489433409993702 jac 18 max 27 cells [442, 443, 441, 444, 440, 445] | LiqAdvect/0=2 LiqAdvect/12=2 LiqG2p/2=2 Settle:MOVE_BA/0=2 Settle:MOVE_BA/12=2 Settle:MOVE_BA/2=2
+  sp LiqG2p p587 w2 695 -> 1315 cell 442 sub 12
+  sp LiqG2p p589 w2 0 -> 679 cell 442 sub 12
+  sp LiqAdvect p587 w0 4915147 -> 4915257 cell 442 sub 12
+  sp LiqAdvect p587 w12 11 -> 6 cell 442 sub 12
+  sp LiqAdvect p589 w0 4915186 -> 4915242 cell 442 sub 12
+  sp LiqAdvect p589 w12 0 -> 7 cell 442 sub 12
+  cand MOVE_BA a(74,4) b(75,4) i 589 j -1 giver -1 recv -1 gb -1 rb -1 amount 0 dcomp -189041575988 dgrav -1753120557235164
+  sp Settle:MOVE_BA p589 w0 4915242 -> 4915157 cell 442 sub 12
+  sp Settle:MOVE_BA p589 w2 679 -> 0 cell 442 sub 12
+  sp Settle:MOVE_BA p589 w12 7 -> 0 cell 442 sub 12
+  cand MOVE_BA a(74,4) b(75,4) i 587 j -1 giver -1 recv -1 gb -1 rb -1 amount 0 dcomp -141883387792 dgrav -579178805550660
+  sp Settle:MOVE_BA p587 w0 4915257 -> 4915142 cell 442 sub 12
+  sp Settle:MOVE_BA p587 w2 1315 -> 0 cell 442 sub 12
+  sp Settle:MOVE_BA p587 w12 6 -> 0 cell 442 sub 12
+SUBSTEP 19238 (tick 1603 sub 1) hash 251489433409993702 -> 3588884231537688756 jac 18 max 27 cells [442, 443, 441, 444, 440, 445] | LiqAdvect/0=2 LiqAdvect/12=1 LiqG2p/2=2 Settle:MOVE_BA/0=1 Settle:MOVE_BA/2=1
+  sp LiqG2p p587 w2 0 -> 695 cell 442 sub 12
+  sp LiqG2p p589 w2 0 -> 720 cell 442 sub 12
+  sp LiqAdvect p587 w0 4915142 -> 4915199 cell 442 sub 12
+  sp LiqAdvect p587 w12 0 -> 11 cell 442 sub 12
+  sp LiqAdvect p589 w0 4915157 -> 4915217 cell 442 sub 12
+  cand MOVE_BA a(74,4) b(75,4) i 589 j -1 giver -1 recv -1 gb -1 rb -1 amount 0 dcomp -141050448960 dgrav -579397033850124
+  sp Settle:MOVE_BA p589 w0 4915217 -> 4915182 cell 442 sub 12
+  sp Settle:MOVE_BA p589 w2 720 -> 0 cell 442 sub 12
+SUBSTEP 19239 (tick 1603 sub 2) hash 3588884231537688756 -> -7336932547021039410 jac 18 max 27 cells [442, 443, 441, 444, 440, 445] | LiqAdvect/0=2 LiqAdvect/12=2 LiqG2p/2=2 Settle:MOVE_BA/0=2 Settle:MOVE_BA/12=2 Settle:MOVE_BA/2=2
+  sp LiqG2p p587 w2 695 -> 1316 cell 442 sub 12
+  sp LiqG2p p589 w2 0 -> 679 cell 442 sub 12
+  sp LiqAdvect p587 w0 4915199 -> 4915309 cell 442 sub 12
+  sp LiqAdvect p587 w12 11 -> 7 cell 442 sub 12
+  sp LiqAdvect p589 w0 4915182 -> 4915238 cell 442 sub 12
+  sp LiqAdvect p589 w12 0 -> 7 cell 442 sub 12
+  cand MOVE_BA a(74,4) b(75,4) i 589 j -1 giver -1 recv -1 gb -1 rb -1 amount 0 dcomp -189041575988 dgrav -1753120557235164
+  sp Settle:MOVE_BA p589 w0 4915238 -> 4915161 cell 442 sub 12
+  sp Settle:MOVE_BA p589 w2 679 -> 0 cell 442 sub 12
+  sp Settle:MOVE_BA p589 w12 7 -> 0 cell 442 sub 12
+  cand MOVE_BA a(74,4) b(75,4) i 587 j -1 giver -1 recv -1 gb -1 rb -1 amount 0 dcomp -141883387792 dgrav -579178805550660
+  sp Settle:MOVE_BA p587 w0 4915309 -> 4915090 cell 442 sub 12
+  sp Settle:MOVE_BA p587 w2 1316 -> 0 cell 442 sub 12
+  sp Settle:MOVE_BA p587 w12 7 -> 0 cell 442 sub 12
+SUBSTEP 19240 (tick 1603 sub 3) hash -7336932547021039410 -> -6814878110943900108 jac 18 max 27 cells [442, 443, 441, 444, 440, 445] | LiqAdvect/0=2 LiqAdvect/12=1 LiqG2p/2=2 Settle:MOVE_BA/0=1 Settle:MOVE_BA/2=1
+  sp LiqG2p p587 w2 0 -> 695 cell 442 sub 12
+  sp LiqG2p p589 w2 0 -> 720 cell 442 sub 12
+  sp LiqAdvect p587 w0 4915090 -> 4915147 cell 442 sub 12
+  sp LiqAdvect p587 w12 0 -> 11 cell 442 sub 12
+  sp LiqAdvect p589 w0 4915161 -> 4915221 cell 442 sub 12
+  cand MOVE_BA a(74,4) b(75,4) i 589 j -1 giver -1 recv -1 gb -1 rb -1 amount 0 dcomp -141050448960 dgrav -579397033850124
+  sp Settle:MOVE_BA p589 w0 4915221 -> 4915178 cell 442 sub 12
+  sp Settle:MOVE_BA p589 w2 720 -> 0 cell 442 sub 12
+SUBSTEP 19241 (tick 1603 sub 4) hash -6814878110943900108 -> 6077449910058067550 jac 18 max 27 cells [442, 443, 441, 444, 440, 445] | LiqAdvect/0=2 LiqAdvect/12=2 LiqG2p/2=2 Settle:MOVE_BA/0=2 Settle:MOVE_BA/12=2 Settle:MOVE_BA/2=2
+  sp LiqG2p p587 w2 695 -> 1315 cell 442 sub 12
+  sp LiqG2p p589 w2 0 -> 679 cell 442 sub 12
+  sp LiqAdvect p587 w0 4915147 -> 4915257 cell 442 sub 12
+  sp LiqAdvect p587 w12 11 -> 6 cell 442 sub 12
+  sp LiqAdvect p589 w0 4915178 -> 4915234 cell 442 sub 12
+  sp LiqAdvect p589 w12 0 -> 7 cell 442 sub 12
+  cand MOVE_BA a(74,4) b(75,4) i 589 j -1 giver -1 recv -1 gb -1 rb -1 amount 0 dcomp -189041575988 dgrav -1753120557235164
+  sp Settle:MOVE_BA p589 w0 4915234 -> 4915165 cell 442 sub 12
+  sp Settle:MOVE_BA p589 w2 679 -> 0 cell 442 sub 12
+  sp Settle:MOVE_BA p589 w12 7 -> 0 cell 442 sub 12
+  cand MOVE_BA a(74,4) b(75,4) i 587 j -1 giver -1 recv -1 gb -1 rb -1 amount 0 dcomp -141883387792 dgrav -579178805550660
+  sp Settle:MOVE_BA p587 w0 4915257 -> 4915142 cell 442 sub 12
+  sp Settle:MOVE_BA p587 w2 1315 -> 0 cell 442 sub 12
+  sp Settle:MOVE_BA p587 w12 6 -> 0 cell 442 sub 12
+SUBSTEP 19242 (tick 1603 sub 5) hash 6077449910058067550 -> 4456311187016274668 jac 18 max 27 cells [442, 443, 441, 444, 440, 445] | LiqAdvect/0=2 LiqAdvect/12=1 LiqG2p/2=2 Settle:MOVE_BA/0=1 Settle:MOVE_BA/2=1
+  sp LiqG2p p587 w2 0 -> 695 cell 442 sub 12
+  sp LiqG2p p589 w2 0 -> 720 cell 442 sub 12
+  sp LiqAdvect p587 w0 4915142 -> 4915199 cell 442 sub 12
+  sp LiqAdvect p587 w12 0 -> 11 cell 442 sub 12
+  sp LiqAdvect p589 w0 4915165 -> 4915225 cell 442 sub 12
+  cand MOVE_BA a(74,4) b(75,4) i 589 j -1 giver -1 recv -1 gb -1 rb -1 amount 0 dcomp -141050448960 dgrav -579397033850124
+  sp Settle:MOVE_BA p589 w0 4915225 -> 4915174 cell 442 sub 12
+  sp Settle:MOVE_BA p589 w2 720 -> 0 cell 442 sub 12
+SUBSTEP 19243 (tick 1603 sub 6) hash 4456311187016274668 -> 2980677610512530854 jac 18 max 27 cells [442, 443, 441, 444, 440, 445] | LiqAdvect/0=2 LiqAdvect/12=2 LiqG2p/2=2 Settle:MOVE_BA/0=2 Settle:MOVE_BA/12=2 Settle:MOVE_BA/2=2
+  sp LiqG2p p587 w2 695 -> 1316 cell 442 sub 12
+  sp LiqG2p p589 w2 0 -> 679 cell 442 sub 12
+  sp LiqAdvect p587 w0 4915199 -> 4915309 cell 442 sub 12
+  sp LiqAdvect p587 w12 11 -> 7 cell 442 sub 12
+  sp LiqAdvect p589 w0 4915174 -> 4915230 cell 442 sub 12
+  sp LiqAdvect p589 w12 0 -> 7 cell 442 sub 12
+  cand MOVE_BA a(74,4) b(75,4) i 589 j -1 giver -1 recv -1 gb -1 rb -1 amount 0 dcomp -189041575988 dgrav -1753120557235164
+  sp Settle:MOVE_BA p589 w0 4915230 -> 4915169 cell 442 sub 12
+  sp Settle:MOVE_BA p589 w2 679 -> 0 cell 442 sub 12
+  sp Settle:MOVE_BA p589 w12 7 -> 0 cell 442 sub 12
+  cand MOVE_BA a(74,4) b(75,4) i 587 j -1 giver -1 recv -1 gb -1 rb -1 amount 0 dcomp -141883387792 dgrav -579178805550660
+  sp Settle:MOVE_BA p587 w0 4915309 -> 4915090 cell 442 sub 12
+  sp Settle:MOVE_BA p587 w2 1316 -> 0 cell 442 sub 12
+  sp Settle:MOVE_BA p587 w12 7 -> 0 cell 442 sub 12
+SUBSTEP 19244 (tick 1603 sub 7) hash 2980677610512530854 -> 8935904447305415276 jac 18 max 27 cells [442, 443, 441, 444, 440, 445] | LiqAdvect/0=2 LiqAdvect/12=1 LiqG2p/2=2 Settle:MOVE_BA/0=1 Settle:MOVE_BA/2=1
+  sp LiqG2p p587 w2 0 -> 695 cell 442 sub 12
+  sp LiqG2p p589 w2 0 -> 720 cell 442 sub 12
+  sp LiqAdvect p587 w0 4915090 -> 4915147 cell 442 sub 12
+  sp LiqAdvect p587 w12 0 -> 11 cell 442 sub 12
+  sp LiqAdvect p589 w0 4915169 -> 4915229 cell 442 sub 12
+  cand MOVE_BA a(74,4) b(75,4) i 589 j -1 giver -1 recv -1 gb -1 rb -1 amount 0 dcomp -141050448960 dgrav -579397033850124
+  sp Settle:MOVE_BA p589 w0 4915229 -> 4915170 cell 442 sub 12
+  sp Settle:MOVE_BA p589 w2 720 -> 0 cell 442 sub 12
+SUBSTEP 19245 (tick 1603 sub 8) hash 8935904447305415276 -> -5029575419495313578 jac 18 max 27 cells [442, 443, 441, 444, 440, 445] | LiqAdvect/0=2 LiqAdvect/12=2 LiqG2p/2=2 Settle:MOVE_BA/0=2 Settle:MOVE_BA/12=2 Settle:MOVE_BA/2=2
+  sp LiqG2p p587 w2 695 -> 1315 cell 442 sub 12
+  sp LiqG2p p589 w2 0 -> 678 cell 442 sub 12
+  sp LiqAdvect p587 w0 4915147 -> 4915257 cell 442 sub 12
+  sp LiqAdvect p587 w12 11 -> 6 cell 442 sub 12
+  sp LiqAdvect p589 w0 4915170 -> 4915226 cell 442 sub 12
+  sp LiqAdvect p589 w12 0 -> 6 cell 442 sub 12
+  cand MOVE_BA a(74,4) b(75,4) i 589 j -1 giver -1 recv -1 gb -1 rb -1 amount 0 dcomp -189041575988 dgrav -1753120557235164
+  sp Settle:MOVE_BA p589 w0 4915226 -> 4915173 cell 442 sub 12
+  sp Settle:MOVE_BA p589 w2 678 -> 0 cell 442 sub 12
+  sp Settle:MOVE_BA p589 w12 6 -> 0 cell 442 sub 12
+  cand MOVE_BA a(74,4) b(75,4) i 587 j -1 giver -1 recv -1 gb -1 rb -1 amount 0 dcomp -141883387792 dgrav -579178805550660
+  sp Settle:MOVE_BA p587 w0 4915257 -> 4915142 cell 442 sub 12
+  sp Settle:MOVE_BA p587 w2 1315 -> 0 cell 442 sub 12
+  sp Settle:MOVE_BA p587 w12 6 -> 0 cell 442 sub 12
+SUBSTEP 19246 (tick 1603 sub 9) hash -5029575419495313578 -> -2516376176076750364 jac 18 max 27 cells [442, 443, 441, 444, 440, 445] | LiqAdvect/0=2 LiqAdvect/12=1 LiqG2p/2=2 Settle:MOVE_BA/0=1 Settle:MOVE_BA/2=1
+  sp LiqG2p p587 w2 0 -> 695 cell 442 sub 12
+  sp LiqG2p p589 w2 0 -> 720 cell 442 sub 12
+  sp LiqAdvect p587 w0 4915142 -> 4915199 cell 442 sub 12
+  sp LiqAdvect p587 w12 0 -> 11 cell 442 sub 12
+  sp LiqAdvect p589 w0 4915173 -> 4915233 cell 442 sub 12
+  cand MOVE_BA a(74,4) b(75,4) i 589 j -1 giver -1 recv -1 gb -1 rb -1 amount 0 dcomp -141050448960 dgrav -579397033850124
+  sp Settle:MOVE_BA p589 w0 4915233 -> 4915166 cell 442 sub 12
+  sp Settle:MOVE_BA p589 w2 720 -> 0 cell 442 sub 12
+SUBSTEP 19247 (tick 1603 sub 10) hash -2516376176076750364 -> 5366466805271969310 jac 18 max 27 cells [442, 443, 441, 444, 440, 445] | LiqAdvect/0=2 LiqAdvect/12=2 LiqG2p/2=2 Settle:MOVE_BA/0=2 Settle:MOVE_BA/12=2 Settle:MOVE_BA/2=2
+  sp LiqG2p p587 w2 695 -> 1316 cell 442 sub 12
+  sp LiqG2p p589 w2 0 -> 678 cell 442 sub 12
+  sp LiqAdvect p587 w0 4915199 -> 4915309 cell 442 sub 12
+  sp LiqAdvect p587 w12 11 -> 7 cell 442 sub 12
+  sp LiqAdvect p589 w0 4915166 -> 4915222 cell 442 sub 12
+  sp LiqAdvect p589 w12 0 -> 6 cell 442 sub 12
+  cand MOVE_BA a(74,4) b(75,4) i 589 j -1 giver -1 recv -1 gb -1 rb -1 amount 0 dcomp -189041575988 dgrav -1753120557235164
+  sp Settle:MOVE_BA p589 w0 4915222 -> 4915177 cell 442 sub 12
+  sp Settle:MOVE_BA p589 w2 678 -> 0 cell 442 sub 12
+  sp Settle:MOVE_BA p589 w12 6 -> 0 cell 442 sub 12
+  cand MOVE_BA a(74,4) b(75,4) i 587 j -1 giver -1 recv -1 gb -1 rb -1 amount 0 dcomp -141883387792 dgrav -579178805550660
+  sp Settle:MOVE_BA p587 w0 4915309 -> 4915090 cell 442 sub 12
+  sp Settle:MOVE_BA p587 w2 1316 -> 0 cell 442 sub 12
+  sp Settle:MOVE_BA p587 w12 7 -> 0 cell 442 sub 12
+SUBSTEP 19248 (tick 1603 sub 11) hash 5366466805271969310 -> -117408894473147548 jac 18 max 27 cells [442, 443, 441, 444, 440, 445] | LiqAdvect/0=2 LiqAdvect/12=1 LiqG2p/2=2 Settle:MOVE_BA/0=1 Settle:MOVE_BA/2=1
+  sp LiqG2p p587 w2 0 -> 695 cell 442 sub 12
+  sp LiqG2p p589 w2 0 -> 720 cell 442 sub 12
+  sp LiqAdvect p587 w0 4915090 -> 4915147 cell 442 sub 12
+  sp LiqAdvect p587 w12 0 -> 11 cell 442 sub 12
+  sp LiqAdvect p589 w0 4915177 -> 4915237 cell 442 sub 12
+  cand MOVE_BA a(74,4) b(75,4) i 589 j -1 giver -1 recv -1 gb -1 rb -1 amount 0 dcomp -141050448960 dgrav -579397033850124
+  sp Settle:MOVE_BA p589 w0 4915237 -> 4915162 cell 442 sub 12
+  sp Settle:MOVE_BA p589 w2 720 -> 0 cell 442 sub 12
+T 1604 hash -117408894473147548 live 990 above_max 33 largest 477855 spread 556975 reached 74/90 moving 1 nonzero 1 | ran 12 | jac 216 max 27 | LiqAdvect/0=24 LiqAdvect/12=18 LiqG2p/2=24 Settle:MOVE_BA/0=18 Settle:MOVE_BA/12=12 Settle:MOVE_BA/2=18 | 508 s | TICKREP of tick 1589
+PROF 1604 least 0 most 552094 tv 552094 held 74 total 35443529 sq 115954382673566 | top 539 537 535 533 531 529 527 525 523 521 519 517 515 513 511 509 507 505 503 502 500 498 496 494 492 490 488 486 484 482 480 478 476 474 472 470 468 466 464 462 460 458 456 454 452 450 449 447 445 443 441 439 437 435 433 431 429 427 425 423 421 419 417 415 414 412 410 408 406 404 402 400 398 396 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 | floor 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1021 1019 1019 1021 1022 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024
+SUBSTEP 19249 (tick 1604 sub 0) hash -117408894473147548 -> -7861109021622712306 jac 18 max 27 cells [442, 443, 441, 444, 440, 445] | LiqAdvect/0=2 LiqAdvect/12=2 LiqG2p/2=2 Settle:MOVE_BA/0=2 Settle:MOVE_BA/12=2 Settle:MOVE_BA/2=2
+  sp LiqG2p p587 w2 695 -> 1315 cell 442 sub 12
+  sp LiqG2p p589 w2 0 -> 678 cell 442 sub 12
+  sp LiqAdvect p587 w0 4915147 -> 4915257 cell 442 sub 12
+  sp LiqAdvect p587 w12 11 -> 6 cell 442 sub 12
+  sp LiqAdvect p589 w0 4915162 -> 4915218 cell 442 sub 12
+  sp LiqAdvect p589 w12 0 -> 6 cell 442 sub 12
+  cand MOVE_BA a(74,4) b(75,4) i 589 j -1 giver -1 recv -1 gb -1 rb -1 amount 0 dcomp -189041575988 dgrav -1753120557235164
+  sp Settle:MOVE_BA p589 w0 4915218 -> 4915181 cell 442 sub 12
+  sp Settle:MOVE_BA p589 w2 678 -> 0 cell 442 sub 12
+  sp Settle:MOVE_BA p589 w12 6 -> 0 cell 442 sub 12
+  cand MOVE_BA a(74,4) b(75,4) i 587 j -1 giver -1 recv -1 gb -1 rb -1 amount 0 dcomp -141883387792 dgrav -579178805550660
+  sp Settle:MOVE_BA p587 w0 4915257 -> 4915142 cell 442 sub 12
+  sp Settle:MOVE_BA p587 w2 1315 -> 0 cell 442 sub 12
+  sp Settle:MOVE_BA p587 w12 6 -> 0 cell 442 sub 12
+SUBSTEP 19250 (tick 1604 sub 1) hash -7861109021622712306 -> 7085571515468420188 jac 18 max 27 cells [442, 443, 441, 444, 440, 445] | LiqAdvect/0=2 LiqAdvect/12=1 LiqG2p/2=2 Settle:MOVE_BA/0=1 Settle:MOVE_BA/2=1
+  sp LiqG2p p587 w2 0 -> 695 cell 442 sub 12
+  sp LiqG2p p589 w2 0 -> 720 cell 442 sub 12
+  sp LiqAdvect p587 w0 4915142 -> 4915199 cell 442 sub 12
+  sp LiqAdvect p587 w12 0 -> 11 cell 442 sub 12
+  sp LiqAdvect p589 w0 4915181 -> 4915241 cell 442 sub 12
+  cand MOVE_BA a(74,4) b(75,4) i 589 j -1 giver -1 recv -1 gb -1 rb -1 amount 0 dcomp -141050448960 dgrav -579397033850124
+  sp Settle:MOVE_BA p589 w0 4915241 -> 4915158 cell 442 sub 12
+  sp Settle:MOVE_BA p589 w2 720 -> 0 cell 442 sub 12
+SUBSTEP 19251 (tick 1604 sub 2) hash 7085571515468420188 -> 370451766810314934 jac 18 max 27 cells [442, 443, 441, 444, 440, 445] | LiqAdvect/0=2 LiqAdvect/12=2 LiqG2p/2=2 Settle:MOVE_BA/0=2 Settle:MOVE_BA/12=2 Settle:MOVE_BA/2=2
+  sp LiqG2p p587 w2 695 -> 1316 cell 442 sub 12
+  sp LiqG2p p589 w2 0 -> 678 cell 442 sub 12
+  sp LiqAdvect p587 w0 4915199 -> 4915309 cell 442 sub 12
+  sp LiqAdvect p587 w12 11 -> 7 cell 442 sub 12
+  sp LiqAdvect p589 w0 4915158 -> 4915214 cell 442 sub 12
+  sp LiqAdvect p589 w12 0 -> 6 cell 442 sub 12
+  cand MOVE_BA a(74,4) b(75,4) i 589 j -1 giver -1 recv -1 gb -1 rb -1 amount 0 dcomp -189041575988 dgrav -1753120557235164
+  sp Settle:MOVE_BA p589 w0 4915214 -> 4915185 cell 442 sub 12
+  sp Settle:MOVE_BA p589 w2 678 -> 0 cell 442 sub 12
+  sp Settle:MOVE_BA p589 w12 6 -> 0 cell 442 sub 12
+  cand MOVE_BA a(74,4) b(75,4) i 587 j -1 giver -1 recv -1 gb -1 rb -1 amount 0 dcomp -141883387792 dgrav -579178805550660
+  sp Settle:MOVE_BA p587 w0 4915309 -> 4915090 cell 442 sub 12
+  sp Settle:MOVE_BA p587 w2 1316 -> 0 cell 442 sub 12
+  sp Settle:MOVE_BA p587 w12 7 -> 0 cell 442 sub 12
+SUBSTEP 19252 (tick 1604 sub 3) hash 370451766810314934 -> -5048999730856358948 jac 18 max 27 cells [442, 443, 441, 444, 440, 445] | LiqAdvect/0=2 LiqAdvect/12=1 LiqG2p/2=2 Settle:MOVE_BA/0=1 Settle:MOVE_BA/2=1
+  sp LiqG2p p587 w2 0 -> 695 cell 442 sub 12
+  sp LiqG2p p589 w2 0 -> 720 cell 442 sub 12
+  sp LiqAdvect p587 w0 4915090 -> 4915147 cell 442 sub 12
+  sp LiqAdvect p587 w12 0 -> 11 cell 442 sub 12
+  sp LiqAdvect p589 w0 4915185 -> 4915245 cell 442 sub 12
+  cand MOVE_BA a(74,4) b(75,4) i 589 j -1 giver -1 recv -1 gb -1 rb -1 amount 0 dcomp -141050448960 dgrav -579397033850124
+  sp Settle:MOVE_BA p589 w0 4915245 -> 4915154 cell 442 sub 12
+  sp Settle:MOVE_BA p589 w2 720 -> 0 cell 442 sub 12
+SUBSTEP 19253 (tick 1604 sub 4) hash -5048999730856358948 -> 4362052631707667142 jac 18 max 27 cells [442, 443, 441, 444, 440, 445] | LiqAdvect/0=2 LiqAdvect/12=2 LiqG2p/2=2 Settle:MOVE_BA/0=2 Settle:MOVE_BA/12=2 Settle:MOVE_BA/2=2
+  sp LiqG2p p587 w2 695 -> 1315 cell 442 sub 12
+  sp LiqG2p p589 w2 0 -> 678 cell 442 sub 12
+  sp LiqAdvect p587 w0 4915147 -> 4915257 cell 442 sub 12
+  sp LiqAdvect p587 w12 11 -> 6 cell 442 sub 12
+  sp LiqAdvect p589 w0 4915154 -> 4915210 cell 442 sub 12
+  sp LiqAdvect p589 w12 0 -> 6 cell 442 sub 12
+  cand MOVE_BA a(74,4) b(75,4) i 589 j -1 giver -1 recv -1 gb -1 rb -1 amount 0 dcomp -189041575988 dgrav -1753120557235164
+  sp Settle:MOVE_BA p589 w0 4915210 -> 4915189 cell 442 sub 12
+  sp Settle:MOVE_BA p589 w2 678 -> 0 cell 442 sub 12
+  sp Settle:MOVE_BA p589 w12 6 -> 0 cell 442 sub 12
+  cand MOVE_BA a(74,4) b(75,4) i 587 j -1 giver -1 recv -1 gb -1 rb -1 amount 0 dcomp -141883387792 dgrav -579178805550660
+  sp Settle:MOVE_BA p587 w0 4915257 -> 4915142 cell 442 sub 12
+  sp Settle:MOVE_BA p587 w2 1315 -> 0 cell 442 sub 12
+  sp Settle:MOVE_BA p587 w12 6 -> 0 cell 442 sub 12
+SUBSTEP 19254 (tick 1604 sub 5) hash 4362052631707667142 -> -5610791965445678252 jac 18 max 27 cells [442, 443, 441, 444, 440, 445] | LiqAdvect/0=2 LiqAdvect/12=1 LiqG2p/2=2 Settle:MOVE_BA/0=1 Settle:MOVE_BA/2=1
+  sp LiqG2p p587 w2 0 -> 695 cell 442 sub 12
+  sp LiqG2p p589 w2 0 -> 720 cell 442 sub 12
+  sp LiqAdvect p587 w0 4915142 -> 4915199 cell 442 sub 12
+  sp LiqAdvect p587 w12 0 -> 11 cell 442 sub 12
+  sp LiqAdvect p589 w0 4915189 -> 4915249 cell 442 sub 12
+  cand MOVE_BA a(74,4) b(75,4) i 589 j -1 giver -1 recv -1 gb -1 rb -1 amount 0 dcomp -141050448960 dgrav -579397033850124
+  sp Settle:MOVE_BA p589 w0 4915249 -> 4915150 cell 442 sub 12
+  sp Settle:MOVE_BA p589 w2 720 -> 0 cell 442 sub 12
+SUBSTEP 19255 (tick 1604 sub 6) hash -5610791965445678252 -> 752773471439559790 jac 18 max 27 cells [442, 443, 441, 444, 440, 445] | LiqAdvect/0=2 LiqAdvect/12=2 LiqG2p/2=2 Settle:MOVE_BA/0=2 Settle:MOVE_BA/12=2 Settle:MOVE_BA/2=2
+  sp LiqG2p p587 w2 695 -> 1316 cell 442 sub 12
+  sp LiqG2p p589 w2 0 -> 678 cell 442 sub 12
+  sp LiqAdvect p587 w0 4915199 -> 4915309 cell 442 sub 12
+  sp LiqAdvect p587 w12 11 -> 7 cell 442 sub 12
+  sp LiqAdvect p589 w0 4915150 -> 4915206 cell 442 sub 12
+  sp LiqAdvect p589 w12 0 -> 6 cell 442 sub 12
+  cand MOVE_BA a(74,4) b(75,4) i 589 j -1 giver -1 recv -1 gb -1 rb -1 amount 0 dcomp -189041575988 dgrav -1753120557235164
+  sp Settle:MOVE_BA p589 w0 4915206 -> 4915193 cell 442 sub 12
+  sp Settle:MOVE_BA p589 w2 678 -> 0 cell 442 sub 12
+  sp Settle:MOVE_BA p589 w12 6 -> 0 cell 442 sub 12
+  cand MOVE_BA a(74,4) b(75,4) i 587 j -1 giver -1 recv -1 gb -1 rb -1 amount 0 dcomp -141883387792 dgrav -579178805550660
+  sp Settle:MOVE_BA p587 w0 4915309 -> 4915090 cell 442 sub 12
+  sp Settle:MOVE_BA p587 w2 1316 -> 0 cell 442 sub 12
+  sp Settle:MOVE_BA p587 w12 7 -> 0 cell 442 sub 12
+SUBSTEP 19256 (tick 1604 sub 7) hash 752773471439559790 -> 6654250492453816532 jac 18 max 27 cells [442, 443, 441, 444, 440, 445] | LiqAdvect/0=2 LiqAdvect/12=1 LiqG2p/2=2 Settle:MOVE_BA/0=1 Settle:MOVE_BA/2=1
+  sp LiqG2p p587 w2 0 -> 695 cell 442 sub 12
+  sp LiqG2p p589 w2 0 -> 720 cell 442 sub 12
+  sp LiqAdvect p587 w0 4915090 -> 4915147 cell 442 sub 12
+  sp LiqAdvect p587 w12 0 -> 11 cell 442 sub 12
+  sp LiqAdvect p589 w0 4915193 -> 4915253 cell 442 sub 12
+  cand MOVE_BA a(74,4) b(75,4) i 589 j -1 giver -1 recv -1 gb -1 rb -1 amount 0 dcomp -141050448960 dgrav -579397033850124
+  sp Settle:MOVE_BA p589 w0 4915253 -> 4915146 cell 442 sub 12
+  sp Settle:MOVE_BA p589 w2 720 -> 0 cell 442 sub 12
+SUBSTEP 19257 (tick 1604 sub 8) hash 6654250492453816532 -> -3754764218999807298 jac 18 max 27 cells [442, 443, 441, 444, 440, 445] | LiqAdvect/0=2 LiqAdvect/12=2 LiqG2p/2=2 Settle:MOVE_BA/0=2 Settle:MOVE_BA/12=2 Settle:MOVE_BA/2=2
+  sp LiqG2p p587 w2 695 -> 1315 cell 442 sub 12
+  sp LiqG2p p589 w2 0 -> 678 cell 442 sub 12
+  sp LiqAdvect p587 w0 4915147 -> 4915257 cell 442 sub 12
+  sp LiqAdvect p587 w12 11 -> 6 cell 442 sub 12
+  sp LiqAdvect p589 w0 4915146 -> 4915202 cell 442 sub 12
+  sp LiqAdvect p589 w12 0 -> 6 cell 442 sub 12
+  cand MOVE_BA a(74,4) b(75,4) i 589 j -1 giver -1 recv -1 gb -1 rb -1 amount 0 dcomp -189041575988 dgrav -1753120557235164
+  sp Settle:MOVE_BA p589 w0 4915202 -> 4915197 cell 442 sub 12
+  sp Settle:MOVE_BA p589 w2 678 -> 0 cell 442 sub 12
+  sp Settle:MOVE_BA p589 w12 6 -> 0 cell 442 sub 12
+  cand MOVE_BA a(74,4) b(75,4) i 587 j -1 giver -1 recv -1 gb -1 rb -1 amount 0 dcomp -141883387792 dgrav -579178805550660
+  sp Settle:MOVE_BA p587 w0 4915257 -> 4915142 cell 442 sub 12
+  sp Settle:MOVE_BA p587 w2 1315 -> 0 cell 442 sub 12
+  sp Settle:MOVE_BA p587 w12 6 -> 0 cell 442 sub 12
+SUBSTEP 19258 (tick 1604 sub 9) hash -3754764218999807298 -> 2715655839077872268 jac 18 max 27 cells [442, 443, 441, 444, 440, 445] | LiqAdvect/0=2 LiqAdvect/12=1 LiqG2p/2=2 Settle:MOVE_BA/0=1 Settle:MOVE_BA/2=1
+  sp LiqG2p p587 w2 0 -> 695 cell 442 sub 12
+  sp LiqG2p p589 w2 0 -> 720 cell 442 sub 12
+  sp LiqAdvect p587 w0 4915142 -> 4915199 cell 442 sub 12
+  sp LiqAdvect p587 w12 0 -> 11 cell 442 sub 12
+  sp LiqAdvect p589 w0 4915197 -> 4915257 cell 442 sub 12
+  cand MOVE_BA a(74,4) b(75,4) i 589 j -1 giver -1 recv -1 gb -1 rb -1 amount 0 dcomp -141050448960 dgrav -579397033850124
+  sp Settle:MOVE_BA p589 w0 4915257 -> 4915142 cell 442 sub 12
+  sp Settle:MOVE_BA p589 w2 720 -> 0 cell 442 sub 12
+SUBSTEP 19259 (tick 1604 sub 10) hash 2715655839077872268 -> -8790477124198497015 jac 18 max 27 cells [442, 443, 441, 444, 440, 445] | LiqAdvect/0=2 LiqAdvect/12=2 LiqG2p/2=2 Settle:MOVE_BA/0=1 Settle:MOVE_BA/12=1 Settle:MOVE_BA/2=1
+  sp LiqG2p p587 w2 695 -> 1316 cell 442 sub 12
+  sp LiqG2p p589 w2 0 -> 678 cell 442 sub 12
+  sp LiqAdvect p587 w0 4915199 -> 4915309 cell 442 sub 12
+  sp LiqAdvect p587 w12 11 -> 7 cell 442 sub 12
+  sp LiqAdvect p589 w0 4915142 -> 4915198 cell 442 sub 12
+  sp LiqAdvect p589 w12 0 -> 6 cell 442 sub 12
+  cand MOVE_BA a(74,4) b(75,4) i 587 j -1 giver -1 recv -1 gb -1 rb -1 amount 0 dcomp -141883387792 dgrav -579178805550660
+  sp Settle:MOVE_BA p587 w0 4915309 -> 4915090 cell 442 sub 12
+  sp Settle:MOVE_BA p587 w2 1316 -> 0 cell 442 sub 12
+  sp Settle:MOVE_BA p587 w12 7 -> 0 cell 442 sub 12
+SUBSTEP 19260 (tick 1604 sub 11) hash -8790477124198497015 -> 2161519268862164806 jac 0 max 0 cells [] | LiqAdvect/0=2 LiqAdvect/12=2 LiqG2p/2=2 Settle:MOVE_BA/0=1 Settle:MOVE_BA/12=1 Settle:MOVE_BA/2=1
+  sp LiqG2p p587 w2 0 -> 656 cell 442 sub 12
+  sp LiqG2p p589 w2 678 -> 1322 cell 442 sub 12
+  sp LiqAdvect p587 w0 4915090 -> 4915144 cell 442 sub 12
+  sp LiqAdvect p587 w12 0 -> 8 cell 442 sub 12
+  sp LiqAdvect p589 w0 4915198 -> 4915308 cell 442 sub 12
+  sp LiqAdvect p589 w12 6 -> 8 cell 442 sub 12
+  cand MOVE_BA a(74,4) b(75,4) i 589 j -1 giver -1 recv -1 gb -1 rb -1 amount 0 dcomp -141914571840 dgrav -579397033850124
+  sp Settle:MOVE_BA p589 w0 4915308 -> 4915091 cell 442 sub 12
+  sp Settle:MOVE_BA p589 w2 1322 -> 0 cell 442 sub 12
+  sp Settle:MOVE_BA p589 w12 8 -> 0 cell 442 sub 12
+T 1605 hash 2161519268862164806 live 990 above_max 33 largest 477855 spread 556975 reached 74/90 moving 1 nonzero 1 | ran 12 | jac 198 max 27 | LiqAdvect/0=24 LiqAdvect/12=19 LiqG2p/2=24 Settle:MOVE_BA/0=17 Settle:MOVE_BA/12=12 Settle:MOVE_BA/2=17 | 509 s | TICKREP of tick 1590
+PROF 1605 least 0 most 552094 tv 552094 held 74 total 35443529 sq 115954382673566 | top 539 537 535 533 531 529 527 525 523 521 519 517 515 513 511 509 507 505 503 502 500 498 496 494 492 490 488 486 484 482 480 478 476 474 472 470 468 466 464 462 460 458 456 454 452 450 449 447 445 443 441 439 437 435 433 431 429 427 425 423 421 419 417 415 414 412 410 408 406 404 402 400 398 396 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 | floor 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1023 1021 1019 1019 1021 1022 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024
+END first_sleep -1 taken [0, 0, 11887, 0, 0, 26588, 0, 0] reps 314 hash 2161519268862164806
+Loaded 19 substances
+exit 0

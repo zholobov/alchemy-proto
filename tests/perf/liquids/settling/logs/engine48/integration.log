@@ -1,0 +1,389 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+Loaded 19 substances
+ERROR: LiquidTwinSolver.setup: the substance table is refused: Void (id 9): density_q 0 is not above 0 (a particle's buoyancy divides by it); the solver is not set up
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] setup (res://src/liquids/twin/liquid_twin_solver.gd:197)
+       [1] run_test (res://tests/integration/liquids/test_liquid_table_refused.gd:134)
+       [2] _run_all_tests (res://tests/integration/run_integration_tests.gd:129)
+       [3] _process (res://tests/integration/run_integration_tests.gd:71)
+ERROR: LiquidTwinSolver.set_obstacles: the solver is not set up: its substance table was refused: Void (id 9): density_q 0 is not above 0 (a particle's buoyancy divides by it); nothing is run
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _not_set_up (res://src/liquids/twin/liquid_twin_solver.gd:410)
+       [1] set_obstacles (res://src/liquids/twin/liquid_twin_solver.gd:235)
+       [2] run_test (res://tests/integration/liquids/test_liquid_table_refused.gd:149)
+       [3] _run_all_tests (res://tests/integration/run_integration_tests.gd:129)
+       [4] _process (res://tests/integration/run_integration_tests.gd:71)
+ERROR: LiquidTwinSolver.apply: the solver is not set up: its substance table was refused: Void (id 9): density_q 0 is not above 0 (a particle's buoyancy divides by it); nothing is run
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _not_set_up (res://src/liquids/twin/liquid_twin_solver.gd:410)
+       [1] apply (res://src/liquids/twin/liquid_twin_solver.gd:249)
+       [2] run_test (res://tests/integration/liquids/test_liquid_table_refused.gd:150)
+       [3] _run_all_tests (res://tests/integration/run_integration_tests.gd:129)
+       [4] _process (res://tests/integration/run_integration_tests.gd:71)
+ERROR: LiquidTwinSolver.run_substeps: the solver is not set up: its substance table was refused: Void (id 9): density_q 0 is not above 0 (a particle's buoyancy divides by it); nothing is run
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _not_set_up (res://src/liquids/twin/liquid_twin_solver.gd:410)
+       [1] run_substeps (res://src/liquids/twin/liquid_twin_solver.gd:274)
+       [2] run_test (res://tests/integration/liquids/test_liquid_table_refused.gd:151)
+       [3] _run_all_tests (res://tests/integration/run_integration_tests.gd:129)
+       [4] _process (res://tests/integration/run_integration_tests.gd:71)
+ERROR: LiquidTwinSolver.readback: the solver is not set up: its substance table was refused: Void (id 9): density_q 0 is not above 0 (a particle's buoyancy divides by it); nothing is run
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _not_set_up (res://src/liquids/twin/liquid_twin_solver.gd:410)
+       [1] readback (res://src/liquids/twin/liquid_twin_solver.gd:292)
+       [2] run_test (res://tests/integration/liquids/test_liquid_table_refused.gd:152)
+       [3] _run_all_tests (res://tests/integration/run_integration_tests.gd:129)
+       [4] _process (res://tests/integration/run_integration_tests.gd:71)
+ERROR: LiquidTwinSolver.save: the solver is not set up: its substance table was refused: Void (id 9): density_q 0 is not above 0 (a particle's buoyancy divides by it); nothing is run
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _not_set_up (res://src/liquids/twin/liquid_twin_solver.gd:410)
+       [1] save (res://src/liquids/twin/liquid_twin_solver.gd:314)
+       [2] run_test (res://tests/integration/liquids/test_liquid_table_refused.gd:153)
+       [3] _run_all_tests (res://tests/integration/run_integration_tests.gd:129)
+       [4] _process (res://tests/integration/run_integration_tests.gd:71)
+ERROR: LiquidTwinSolver.load: the solver is not set up: its substance table was refused: Void (id 9): density_q 0 is not above 0 (a particle's buoyancy divides by it); nothing is run
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _not_set_up (res://src/liquids/twin/liquid_twin_solver.gd:410)
+       [1] load (res://src/liquids/twin/liquid_twin_solver.gd:326)
+       [2] run_test (res://tests/integration/liquids/test_liquid_table_refused.gd:154)
+       [3] _run_all_tests (res://tests/integration/run_integration_tests.gd:129)
+       [4] _process (res://tests/integration/run_integration_tests.gd:71)
+ERROR: LiquidTwinSolver.state_hash: the solver is not set up: its substance table was refused: Void (id 9): density_q 0 is not above 0 (a particle's buoyancy divides by it); nothing is run
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _not_set_up (res://src/liquids/twin/liquid_twin_solver.gd:410)
+       [1] state_hash (res://src/liquids/twin/liquid_twin_solver.gd:358)
+       [2] run_test (res://tests/integration/liquids/test_liquid_table_refused.gd:155)
+       [3] _run_all_tests (res://tests/integration/run_integration_tests.gd:129)
+       [4] _process (res://tests/integration/run_integration_tests.gd:71)
+ERROR: LiquidTwinSolver.live_count: the solver is not set up: its substance table was refused: Void (id 9): density_q 0 is not above 0 (a particle's buoyancy divides by it); nothing is run
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _not_set_up (res://src/liquids/twin/liquid_twin_solver.gd:410)
+       [1] live_count (res://src/liquids/twin/liquid_twin_solver.gd:375)
+       [2] run_test (res://tests/integration/liquids/test_liquid_table_refused.gd:156)
+       [3] _run_all_tests (res://tests/integration/run_integration_tests.gd:129)
+       [4] _process (res://tests/integration/run_integration_tests.gd:71)
+ERROR: LiquidGpuSolver.setup: the substance table is refused: Void (id 9): density_q 0 is not above 0 (a particle's buoyancy divides by it); the solver is not set up
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] setup (res://src/liquids/liquid_gpu_solver.gd:446)
+       [1] run_test (res://tests/integration/liquids/test_liquid_table_refused.gd:184)
+       [2] _run_all_tests (res://tests/integration/run_integration_tests.gd:129)
+       [3] _process (res://tests/integration/run_integration_tests.gd:71)
+ERROR: LiquidGpuSolver.set_obstacles: the solver is not set up: its substance table was refused: Void (id 9): density_q 0 is not above 0 (a particle's buoyancy divides by it); nothing is run
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _not_set_up (res://src/liquids/liquid_gpu_solver.gd:929)
+       [1] set_obstacles (res://src/liquids/liquid_gpu_solver.gd:600)
+       [2] run_test (res://tests/integration/liquids/test_liquid_table_refused.gd:192)
+       [3] _run_all_tests (res://tests/integration/run_integration_tests.gd:129)
+       [4] _process (res://tests/integration/run_integration_tests.gd:71)
+ERROR: LiquidGpuSolver.apply: the solver is not set up: its substance table was refused: Void (id 9): density_q 0 is not above 0 (a particle's buoyancy divides by it); nothing is run
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _not_set_up (res://src/liquids/liquid_gpu_solver.gd:929)
+       [1] apply (res://src/liquids/liquid_gpu_solver.gd:742)
+       [2] run_test (res://tests/integration/liquids/test_liquid_table_refused.gd:193)
+       [3] _run_all_tests (res://tests/integration/run_integration_tests.gd:129)
+       [4] _process (res://tests/integration/run_integration_tests.gd:71)
+ERROR: LiquidGpuSolver.run_substeps: the solver is not set up: its substance table was refused: Void (id 9): density_q 0 is not above 0 (a particle's buoyancy divides by it); nothing is run
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _not_set_up (res://src/liquids/liquid_gpu_solver.gd:929)
+       [1] run_substeps (res://src/liquids/liquid_gpu_solver.gd:811)
+       [2] run_test (res://tests/integration/liquids/test_liquid_table_refused.gd:194)
+       [3] _run_all_tests (res://tests/integration/run_integration_tests.gd:129)
+       [4] _process (res://tests/integration/run_integration_tests.gd:71)
+ERROR: LiquidGpuSolver.readback: the solver is not set up: its substance table was refused: Void (id 9): density_q 0 is not above 0 (a particle's buoyancy divides by it); nothing is run
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _not_set_up (res://src/liquids/liquid_gpu_solver.gd:929)
+       [1] readback (res://src/liquids/liquid_gpu_solver.gd:1066)
+       [2] run_test (res://tests/integration/liquids/test_liquid_table_refused.gd:195)
+       [3] _run_all_tests (res://tests/integration/run_integration_tests.gd:129)
+       [4] _process (res://tests/integration/run_integration_tests.gd:71)
+ERROR: LiquidGpuSolver.save: the solver is not set up: its substance table was refused: Void (id 9): density_q 0 is not above 0 (a particle's buoyancy divides by it); nothing is run
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _not_set_up (res://src/liquids/liquid_gpu_solver.gd:929)
+       [1] save (res://src/liquids/liquid_gpu_solver.gd:642)
+       [2] run_test (res://tests/integration/liquids/test_liquid_table_refused.gd:196)
+       [3] _run_all_tests (res://tests/integration/run_integration_tests.gd:129)
+       [4] _process (res://tests/integration/run_integration_tests.gd:71)
+ERROR: LiquidGpuSolver.load: the solver is not set up: its substance table was refused: Void (id 9): density_q 0 is not above 0 (a particle's buoyancy divides by it); nothing is run
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _not_set_up (res://src/liquids/liquid_gpu_solver.gd:929)
+       [1] load (res://src/liquids/liquid_gpu_solver.gd:671)
+       [2] run_test (res://tests/integration/liquids/test_liquid_table_refused.gd:197)
+       [3] _run_all_tests (res://tests/integration/run_integration_tests.gd:129)
+       [4] _process (res://tests/integration/run_integration_tests.gd:71)
+ERROR: LiquidGpuSolver.state_hash: the solver is not set up: its substance table was refused: Void (id 9): density_q 0 is not above 0 (a particle's buoyancy divides by it); nothing is run
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _not_set_up (res://src/liquids/liquid_gpu_solver.gd:929)
+       [1] state_hash (res://src/liquids/liquid_gpu_solver.gd:622)
+       [2] run_test (res://tests/integration/liquids/test_liquid_table_refused.gd:198)
+       [3] _run_all_tests (res://tests/integration/run_integration_tests.gd:129)
+       [4] _process (res://tests/integration/run_integration_tests.gd:71)
+ERROR: LiquidGpuSolver.live_count: the solver is not set up: its substance table was refused: Void (id 9): density_q 0 is not above 0 (a particle's buoyancy divides by it); nothing is run
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _not_set_up (res://src/liquids/liquid_gpu_solver.gd:929)
+       [1] live_count (res://src/liquids/liquid_gpu_solver.gd:705)
+       [2] run_test (res://tests/integration/liquids/test_liquid_table_refused.gd:199)
+       [3] _run_all_tests (res://tests/integration/run_integration_tests.gd:129)
+       [4] _process (res://tests/integration/run_integration_tests.gd:71)
+ERROR: LiquidGpuSolver.upload_state: the solver is not set up: its substance table was refused: Void (id 9): density_q 0 is not above 0 (a particle's buoyancy divides by it); nothing is run
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _not_set_up (res://src/liquids/liquid_gpu_solver.gd:929)
+       [1] upload_state (res://src/liquids/liquid_gpu_solver.gd:547)
+       [2] run_test (res://tests/integration/liquids/test_liquid_table_refused.gd:203)
+       [3] _run_all_tests (res://tests/integration/run_integration_tests.gd:129)
+       [4] _process (res://tests/integration/run_integration_tests.gd:71)
+ERROR: LiquidGpuSolver.download_state: the solver is not set up: its substance table was refused: Void (id 9): density_q 0 is not above 0 (a particle's buoyancy divides by it); nothing is run
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _not_set_up (res://src/liquids/liquid_gpu_solver.gd:929)
+       [1] _download (res://src/liquids/liquid_gpu_solver.gd:1013)
+       [2] download_state (res://src/liquids/liquid_gpu_solver.gd:585)
+       [3] run_test (res://tests/integration/liquids/test_liquid_table_refused.gd:204)
+       [4] _run_all_tests (res://tests/integration/run_integration_tests.gd:129)
+       [5] _process (res://tests/integration/run_integration_tests.gd:71)
+ERROR: LiquidGpuSolver.run_stage: the solver is not set up: its substance table was refused: Void (id 9): density_q 0 is not above 0 (a particle's buoyancy divides by it); nothing is run
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _not_set_up (res://src/liquids/liquid_gpu_solver.gd:929)
+       [1] run_stage (res://src/liquids/liquid_gpu_solver.gd:863)
+       [2] run_test (res://tests/integration/liquids/test_liquid_table_refused.gd:205)
+       [3] _run_all_tests (res://tests/integration/run_integration_tests.gd:129)
+       [4] _process (res://tests/integration/run_integration_tests.gd:71)
+ERROR: LiquidGpuSolver.run_jacobi: the solver is not set up: its substance table was refused: Void (id 9): density_q 0 is not above 0 (a particle's buoyancy divides by it); nothing is run
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _not_set_up (res://src/liquids/liquid_gpu_solver.gd:929)
+       [1] run_jacobi (res://src/liquids/liquid_gpu_solver.gd:903)
+       [2] run_test (res://tests/integration/liquids/test_liquid_table_refused.gd:206)
+       [3] _run_all_tests (res://tests/integration/run_integration_tests.gd:129)
+       [4] _process (res://tests/integration/run_integration_tests.gd:71)
+ERROR: LiquidGpuSolver.run_boundary_stage: the solver is not set up: its substance table was refused: Void (id 9): density_q 0 is not above 0 (a particle's buoyancy divides by it); nothing is run
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _not_set_up (res://src/liquids/liquid_gpu_solver.gd:929)
+       [1] run_boundary_stage (res://src/liquids/liquid_gpu_solver.gd:777)
+       [2] run_test (res://tests/integration/liquids/test_liquid_table_refused.gd:207)
+       [3] _run_all_tests (res://tests/integration/run_integration_tests.gd:129)
+       [4] _process (res://tests/integration/run_integration_tests.gd:71)
+ERROR: LiquidGpuSolver.driver_words: the solver is not set up: its substance table was refused: Void (id 9): density_q 0 is not above 0 (a particle's buoyancy divides by it); nothing is run
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _not_set_up (res://src/liquids/liquid_gpu_solver.gd:929)
+       [1] driver_words (res://src/liquids/liquid_gpu_solver.gd:1114)
+       [2] run_test (res://tests/integration/liquids/test_liquid_table_refused.gd:208)
+       [3] _run_all_tests (res://tests/integration/run_integration_tests.gd:129)
+       [4] _process (res://tests/integration/run_integration_tests.gd:71)
+ERROR: LiquidGpuSolver.read_verdict: the solver is not set up: its substance table was refused: Void (id 9): density_q 0 is not above 0 (a particle's buoyancy divides by it); nothing is run
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _not_set_up (res://src/liquids/liquid_gpu_solver.gd:929)
+       [1] read_verdict (res://src/liquids/liquid_gpu_solver.gd:1130)
+       [2] run_test (res://tests/integration/liquids/test_liquid_table_refused.gd:209)
+       [3] _run_all_tests (res://tests/integration/run_integration_tests.gd:129)
+       [4] _process (res://tests/integration/run_integration_tests.gd:71)
+ERROR: LiquidTwinSolver.setup: the substance table is refused: Void (id 9): density_q 0 is not above 0 (a particle's buoyancy divides by it); the solver is not set up
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] setup (res://src/liquids/twin/liquid_twin_solver.gd:197)
+       [1] run_test (res://tests/integration/liquids/test_liquid_table_refused.gd:233)
+       [2] _run_all_tests (res://tests/integration/run_integration_tests.gd:129)
+       [3] _process (res://tests/integration/run_integration_tests.gd:71)
+ERROR: LiquidTwinSolver.live_count: the solver is not set up: its substance table was refused: Void (id 9): density_q 0 is not above 0 (a particle's buoyancy divides by it); nothing is run
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _not_set_up (res://src/liquids/twin/liquid_twin_solver.gd:410)
+       [1] live_count (res://src/liquids/twin/liquid_twin_solver.gd:375)
+       [2] run_test (res://tests/integration/liquids/test_liquid_table_refused.gd:234)
+       [3] _run_all_tests (res://tests/integration/run_integration_tests.gd:129)
+       [4] _process (res://tests/integration/run_integration_tests.gd:71)
+ERROR: LiquidGpuSolver.setup: the substance table is refused: Void (id 9): density_q 0 is not above 0 (a particle's buoyancy divides by it); the solver is not set up
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] setup (res://src/liquids/liquid_gpu_solver.gd:446)
+       [1] run_test (res://tests/integration/liquids/test_liquid_table_refused.gd:241)
+       [2] _run_all_tests (res://tests/integration/run_integration_tests.gd:129)
+       [3] _process (res://tests/integration/run_integration_tests.gd:71)
+ERROR: LiquidTwinSolver.live_count: the solver is not set up; nothing is run
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _not_set_up (res://src/liquids/twin/liquid_twin_solver.gd:410)
+       [1] live_count (res://src/liquids/twin/liquid_twin_solver.gd:375)
+       [2] run_test (res://tests/integration/liquids/test_liquid_table_refused.gd:251)
+       [3] _run_all_tests (res://tests/integration/run_integration_tests.gd:129)
+       [4] _process (res://tests/integration/run_integration_tests.gd:71)
+ERROR: LiquidTwinSolver.readback: the solver is not set up; nothing is run
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _not_set_up (res://src/liquids/twin/liquid_twin_solver.gd:410)
+       [1] readback (res://src/liquids/twin/liquid_twin_solver.gd:292)
+       [2] run_test (res://tests/integration/liquids/test_liquid_table_refused.gd:252)
+       [3] _run_all_tests (res://tests/integration/run_integration_tests.gd:129)
+       [4] _process (res://tests/integration/run_integration_tests.gd:71)
+ERROR: LiquidSolver.table_fault: not implemented
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] table_fault (res://src/liquids/liquid_solver.gd:38)
+       [1] run_test (res://tests/integration/liquids/test_liquid_table_refused.gd:263)
+       [2] _run_all_tests (res://tests/integration/run_integration_tests.gd:129)
+       [3] _process (res://tests/integration/run_integration_tests.gd:71)
+ERROR: LiquidSolver.lost: not implemented
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] lost (res://src/liquids/liquid_solver.gd:50)
+       [1] run_test (res://tests/integration/liquids/test_liquid_table_refused.gd:263)
+       [2] _run_all_tests (res://tests/integration/run_integration_tests.gd:129)
+       [3] _process (res://tests/integration/run_integration_tests.gd:71)
+ERROR: LiquidSolver.unusable: not implemented
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] unusable (res://src/liquids/liquid_solver.gd:65)
+       [1] run_test (res://tests/integration/liquids/test_liquid_table_refused.gd:263)
+       [2] _run_all_tests (res://tests/integration/run_integration_tests.gd:129)
+       [3] _process (res://tests/integration/run_integration_tests.gd:71)
+ERROR: LiquidTwinSolver.setup: the substance table is refused: Thin (id 9): density_q 130 is under 131 (a cell's inverse density and the pressure solve's weights); the solver is not set up
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] setup (res://src/liquids/twin/liquid_twin_solver.gd:197)
+       [1] run_test (res://tests/integration/liquids/test_liquid_table_refused.gd:289)
+       [2] _run_all_tests (res://tests/integration/run_integration_tests.gd:129)
+       [3] _process (res://tests/integration/run_integration_tests.gd:71)
+ERROR: LiquidTwinSolver.setup: the substance table is refused: Sour (id 9): viscosity_q -1 is negative (a liquid's viscosity sum); the solver is not set up
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] setup (res://src/liquids/twin/liquid_twin_solver.gd:197)
+       [1] run_test (res://tests/integration/liquids/test_liquid_table_refused.gd:289)
+       [2] _run_all_tests (res://tests/integration/run_integration_tests.gd:129)
+       [3] _process (res://tests/integration/run_integration_tests.gd:71)
+ERROR: LiquidTwinSolver.setup: the substance table is refused: Slab (id 9): density_q 2147483648 does not fit a signed word; the solver is not set up
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] setup (res://src/liquids/twin/liquid_twin_solver.gd:197)
+       [1] run_test (res://tests/integration/liquids/test_liquid_table_refused.gd:289)
+       [2] _run_all_tests (res://tests/integration/run_integration_tests.gd:129)
+       [3] _process (res://tests/integration/run_integration_tests.gd:71)
+ERROR: LiquidTwinSolver.setup: the substance table is refused: Thick (id 9): viscosity_q 3145729 is past 3145728 (the stability edge of the explicit viscosity, 3 * FRAC_ONE); the solver is not set up
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] setup (res://src/liquids/twin/liquid_twin_solver.gd:197)
+       [1] run_test (res://tests/integration/liquids/test_liquid_table_refused.gd:289)
+       [2] _run_all_tests (res://tests/integration/run_integration_tests.gd:129)
+       [3] _process (res://tests/integration/run_integration_tests.gd:71)
+ERROR: LiquidTwinSolver.setup: the substance table is refused: Void (id 9): density_q 0 is not above 0 (a particle's buoyancy divides by it); the solver is not set up
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] setup (res://src/liquids/twin/liquid_twin_solver.gd:197)
+       [1] run_test (res://tests/integration/liquids/test_liquid_table_refused.gd:301)
+       [2] _run_all_tests (res://tests/integration/run_integration_tests.gd:129)
+       [3] _process (res://tests/integration/run_integration_tests.gd:71)
+ERROR: LiquidTwinSolver.run_substeps: the solver is not set up: its substance table was refused: Void (id 9): density_q 0 is not above 0 (a particle's buoyancy divides by it); nothing is run
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _not_set_up (res://src/liquids/twin/liquid_twin_solver.gd:410)
+       [1] run_substeps (res://src/liquids/twin/liquid_twin_solver.gd:274)
+       [2] run_substeps (res://src/cells/cell_tick.gd:287)
+       [3] run_test (res://tests/integration/liquids/test_liquid_table_refused.gd:310)
+       [4] _run_all_tests (res://tests/integration/run_integration_tests.gd:129)
+       [5] _process (res://tests/integration/run_integration_tests.gd:71)
+ERROR: LiquidTwinSolver.run_substeps: the solver is not set up: its substance table was refused: Void (id 9): density_q 0 is not above 0 (a particle's buoyancy divides by it); nothing is run
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _not_set_up (res://src/liquids/twin/liquid_twin_solver.gd:410)
+       [1] run_substeps (res://src/liquids/twin/liquid_twin_solver.gd:274)
+       [2] run_substeps (res://src/cells/cell_tick.gd:287)
+       [3] run_test (res://tests/integration/liquids/test_liquid_table_refused.gd:310)
+       [4] _run_all_tests (res://tests/integration/run_integration_tests.gd:129)
+       [5] _process (res://tests/integration/run_integration_tests.gd:71)
+ERROR: LiquidTwinSolver.run_substeps: the solver is not set up: its substance table was refused: Void (id 9): density_q 0 is not above 0 (a particle's buoyancy divides by it); nothing is run
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _not_set_up (res://src/liquids/twin/liquid_twin_solver.gd:410)
+       [1] run_substeps (res://src/liquids/twin/liquid_twin_solver.gd:274)
+       [2] run_substeps (res://src/cells/cell_tick.gd:287)
+       [3] run_test (res://tests/integration/liquids/test_liquid_table_refused.gd:310)
+       [4] _run_all_tests (res://tests/integration/run_integration_tests.gd:129)
+       [5] _process (res://tests/integration/run_integration_tests.gd:71)
+ERROR: LiquidGpuSolver.setup: the substance table is refused: Void (id 9): density_q 0 is not above 0 (a particle's buoyancy divides by it); the solver is not set up
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] setup (res://src/liquids/liquid_gpu_solver.gd:446)
+       [1] run_test (res://tests/integration/liquids/test_liquid_table_refused.gd:301)
+       [2] _run_all_tests (res://tests/integration/run_integration_tests.gd:129)
+       [3] _process (res://tests/integration/run_integration_tests.gd:71)
+ERROR: LiquidGpuSolver.run_substeps: the solver is not set up: its substance table was refused: Void (id 9): density_q 0 is not above 0 (a particle's buoyancy divides by it); nothing is run
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _not_set_up (res://src/liquids/liquid_gpu_solver.gd:929)
+       [1] run_substeps (res://src/liquids/liquid_gpu_solver.gd:811)
+       [2] run_substeps (res://src/cells/cell_tick.gd:287)
+       [3] run_test (res://tests/integration/liquids/test_liquid_table_refused.gd:310)
+       [4] _run_all_tests (res://tests/integration/run_integration_tests.gd:129)
+       [5] _process (res://tests/integration/run_integration_tests.gd:71)
+ERROR: LiquidGpuSolver.run_substeps: the solver is not set up: its substance table was refused: Void (id 9): density_q 0 is not above 0 (a particle's buoyancy divides by it); nothing is run
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _not_set_up (res://src/liquids/liquid_gpu_solver.gd:929)
+       [1] run_substeps (res://src/liquids/liquid_gpu_solver.gd:811)
+       [2] run_substeps (res://src/cells/cell_tick.gd:287)
+       [3] run_test (res://tests/integration/liquids/test_liquid_table_refused.gd:310)
+       [4] _run_all_tests (res://tests/integration/run_integration_tests.gd:129)
+       [5] _process (res://tests/integration/run_integration_tests.gd:71)
+ERROR: LiquidGpuSolver.run_substeps: the solver is not set up: its substance table was refused: Void (id 9): density_q 0 is not above 0 (a particle's buoyancy divides by it); nothing is run
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _not_set_up (res://src/liquids/liquid_gpu_solver.gd:929)
+       [1] run_substeps (res://src/liquids/liquid_gpu_solver.gd:811)
+       [2] run_substeps (res://src/cells/cell_tick.gd:287)
+       [3] run_test (res://tests/integration/liquids/test_liquid_table_refused.gd:310)
+       [4] _run_all_tests (res://tests/integration/run_integration_tests.gd:129)
+       [5] _process (res://tests/integration/run_integration_tests.gd:71)
+ERROR: LiquidGpuSolver.setup: the substance table is refused: Thick (id 9): viscosity_q 3145729 is past 3145728 (the stability edge of the explicit viscosity, 3 * FRAC_ONE); the solver is not set up
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] setup (res://src/liquids/liquid_gpu_solver.gd:446)
+       [1] run_test (res://tests/integration/liquids/test_liquid_table_refused.gd:335)
+       [2] _run_all_tests (res://tests/integration/run_integration_tests.gd:129)
+       [3] _process (res://tests/integration/run_integration_tests.gd:71)
+ERROR: LiquidGpuSolver.setup: the substance table is refused: Thick (id 9): viscosity_q 3145729 is past 3145728 (the stability edge of the explicit viscosity, 3 * FRAC_ONE); the solver is not set up
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] setup (res://src/liquids/liquid_gpu_solver.gd:446)
+       [1] run_test (res://tests/integration/liquids/test_liquid_table_refused.gd:344)
+       [2] _run_all_tests (res://tests/integration/run_integration_tests.gd:129)
+       [3] _process (res://tests/integration/run_integration_tests.gd:71)
+
+=== Integration Test Results ===
+
+  [SKIP] rb_obstacle_mask_blocks_liquid — SKIPPED — no GPU rendering device (headless mode)
+  [SKIP] liquid_gpu_smoke — SKIP: no local RenderingDevice (a headless run, or a machine without one); run windowed: godot --path . -d --script tests/integration/run_integration_tests.gd
+  [PASS] liquid_table_refused — expected both solvers to refuse the table with Void loudly (`Void (id 9): density_q 0 is not above 0 (a particle's buoyancy divides by it)`), the methods of both to refuse aloud after it, both to take the fixture's table silently, both to be refused again at a later setup on the table with Void, a twin never set up and the base's table_fault, lost and unusable to say so, the twin's setup to refuse a density of 130, a negative viscosity, a solid past a word and a viscosity past the stability edge, a tick with either refused solver not to run, and the GPU solver to take a liquid at the viscosity's edge and to be refused one quantum past it, keeping no device (this run can make a device: false); 0 failure(s): 
+  [SKIP] liquid_parity_stages — SKIP: no local RenderingDevice (a headless run, or a machine without one); run windowed: godot --path . -d --script tests/integration/run_integration_tests.gd
+  [SKIP] liquid_parity_tick — SKIP: no local RenderingDevice (a headless run, or a machine without one); run windowed: godot --path . -d --script tests/integration/run_integration_tests.gd
+  [SKIP] liquid_gpu_driver — SKIP: no local RenderingDevice (a headless run, or a machine without one); run windowed: godot --path . -d --script tests/integration/run_integration_tests.gd
+  [SKIP] liquid_parity_readback — SKIP: no local RenderingDevice (a headless run, or a machine without one); run windowed: godot --path . -d --script tests/integration/run_integration_tests.gd
+  [SKIP] liquid_parity_apply — SKIP: no local RenderingDevice (a headless run, or a machine without one); run windowed: godot --path . -d --script tests/integration/run_integration_tests.gd
+  [SKIP] liquid_parity_boundary — SKIP: no local RenderingDevice (a headless run, or a machine without one); run windowed: godot --path . -d --script tests/integration/run_integration_tests.gd
+  [SKIP] liquid_lost_read — SKIP: no local RenderingDevice (a headless run, or a machine without one); run windowed: godot --path . -d --script tests/integration/run_integration_tests.gd
+  [SKIP] liquid_scenarios_gpu — SKIP: no local RenderingDevice (a headless run, or a machine without one); run windowed: godot --path . -d --script tests/integration/run_integration_tests.gd
+
+Total: 11  Passed: 1  Failed: 0  Skipped: 10
+
+godot_safe: no script error (Godot's exit status 0).

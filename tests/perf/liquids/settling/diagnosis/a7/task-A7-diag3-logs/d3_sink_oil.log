@@ -1,0 +1,72 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+=== d3sink sink:oil_in_water rested 1 tracer [1662] start row [70] target 29 live 1680 ===
+CROSS substep 61 p1662 row 70 -> 69 credit 0
+T 10 ran 12 jac 0 | tracer rows [69] | Settle:finish/14=96 | 33 s
+CROSS substep 122 p1662 row 69 -> 68 credit 0
+CROSS substep 182 p1662 row 68 -> 67 credit 0
+T 20 ran 12 jac 0 | tracer rows [67] | Settle:finish/14=96 | 67 s
+CROSS substep 243 p1662 row 67 -> 66 credit 0
+CROSS substep 303 p1662 row 66 -> 65 credit 0
+T 30 ran 12 jac 0 | tracer rows [65] | Settle:finish/14=96 | 100 s
+CROSS substep 364 p1662 row 65 -> 64 credit 0
+CROSS substep 424 p1662 row 64 -> 63 credit 0
+T 40 ran 12 jac 0 | tracer rows [63] | Settle:finish/14=96 | 133 s
+CROSS substep 485 p1662 row 63 -> 62 credit 0
+CROSS substep 545 p1662 row 62 -> 61 credit 0
+T 50 ran 12 jac 0 | tracer rows [61] | Settle:finish/14=96 | 167 s
+CROSS substep 606 p1662 row 61 -> 60 credit 0
+CROSS substep 666 p1662 row 60 -> 59 credit 0
+T 60 ran 12 jac 0 | tracer rows [59] | Settle:finish/14=96 | 199 s
+CROSS substep 727 p1662 row 59 -> 58 credit 0
+CROSS substep 787 p1662 row 58 -> 57 credit 0
+T 70 ran 12 jac 0 | tracer rows [57] | Settle:finish/14=96 | 232 s
+CROSS substep 848 p1662 row 57 -> 56 credit 0
+CROSS substep 908 p1662 row 56 -> 55 credit 0
+T 80 ran 12 jac 0 | tracer rows [55] | Settle:finish/14=96 | 265 s
+CROSS substep 969 p1662 row 55 -> 54 credit 0
+CROSS substep 1029 p1662 row 54 -> 53 credit 0
+T 90 ran 12 jac 0 | tracer rows [53] | Settle:finish/14=96 | 298 s
+CROSS substep 1090 p1662 row 53 -> 52 credit 0
+CROSS substep 1150 p1662 row 52 -> 51 credit 0
+T 100 ran 12 jac 0 | tracer rows [51] | Settle:finish/14=96 | 332 s
+CROSS substep 1211 p1662 row 51 -> 50 credit 0
+CROSS substep 1271 p1662 row 50 -> 49 credit 0
+T 110 ran 12 jac 0 | tracer rows [49] | Settle:finish/14=96 | 365 s
+CROSS substep 1332 p1662 row 49 -> 48 credit 0
+CROSS substep 1392 p1662 row 48 -> 47 credit 0
+T 120 ran 12 jac 0 | tracer rows [47] | Settle:finish/14=96 | 399 s
+CROSS substep 1453 p1662 row 47 -> 46 credit 0
+CROSS substep 1513 p1662 row 46 -> 45 credit 0
+T 130 ran 12 jac 0 | tracer rows [45] | Settle:finish/14=96 | 432 s
+CROSS substep 1574 p1662 row 45 -> 44 credit 0
+CROSS substep 1634 p1662 row 44 -> 43 credit 0
+T 140 ran 12 jac 0 | tracer rows [43] | Settle:finish/14=96 | 466 s
+CROSS substep 1695 p1662 row 43 -> 42 credit 0
+CROSS substep 1755 p1662 row 42 -> 41 credit 0
+T 150 ran 12 jac 0 | tracer rows [41] | Settle:finish/14=96 | 499 s
+CROSS substep 1816 p1662 row 41 -> 40 credit 0
+CROSS substep 1876 p1662 row 40 -> 39 credit 0
+T 160 ran 12 jac 0 | tracer rows [39] | Settle:finish/14=96 | 533 s
+CROSS substep 1937 p1662 row 39 -> 38 credit 0
+CROSS substep 1997 p1662 row 38 -> 37 credit 0
+T 170 ran 12 jac 0 | tracer rows [37] | Settle:finish/14=96 | 566 s
+CROSS substep 2058 p1662 row 37 -> 36 credit 0
+CROSS substep 2118 p1662 row 36 -> 35 credit 0
+T 180 ran 12 jac 0 | tracer rows [35] | Settle:finish/14=96 | 600 s
+CROSS substep 2179 p1662 row 35 -> 34 credit 0
+CROSS substep 2239 p1662 row 34 -> 33 credit 0
+T 190 ran 12 jac 0 | tracer rows [33] | Settle:finish/14=96 | 633 s
+CROSS substep 2300 p1662 row 33 -> 32 credit 0
+CROSS substep 2360 p1662 row 32 -> 31 credit 0
+T 200 ran 12 jac 0 | tracer rows [31] | Settle:finish/14=96 | 667 s
+CROSS substep 2421 p1662 row 31 -> 30 credit 0
+CROSS substep 2481 p1662 row 30 -> 29 credit 0
+REP substep 2483 hash -5305559281661656282 seen at substep 2482: period 1
+T 207 ran 11 jac 93 | tracer rows [29] | Settle:SWAP/1=2 Settle:finish/14=79 | 690 s
+T 208 ran 0 jac 0 | tracer rows [29] | - | 690 s
+T 209 ran 0 jac 0 | tracer rows [29] | - | 690 s
+T 210 ran 0 jac 0 | tracer rows [29] | - | 690 s
+END arrived substep 2481 first_sleep tick 208 reps 1 waits 2460 taken [0, 0, 0, 41, 0, 0, 0, 0] hash -5305559281661656282
+Loaded 19 substances
+exit 0

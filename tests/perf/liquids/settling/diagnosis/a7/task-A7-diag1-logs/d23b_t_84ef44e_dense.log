@@ -1,0 +1,14 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+capacity 144
+tick 0: hash 1231594378442429361, live 33, amount max 1048576 min 1048576 [33x1048576], substeps run before 0, (no clause counts on this tree: 0 0 0), books ok true, mirror '', cell liquid 34603008, energy 634267016
+tick 1: hash 1231594378442429361 (seen at tick 0), live 33, amount max 1048576 min 1048576 [33x1048576], substeps run before 1, (no clause counts on this tree: 0 0 0), books ok true, mirror '', cell liquid 34603008, energy 634267016
+tick 2: hash 1231594378442429361 (seen at tick 0), live 33, amount max 1048576 min 1048576 [33x1048576], substeps run before 0, (no clause counts on this tree: 0 0 0), books ok true, mirror '', cell liquid 34603008, energy 634267016
+tick 3: hash 1231594378442429361 (seen at tick 0), live 33, amount max 1048576 min 1048576 [33x1048576], substeps run before 0, (no clause counts on this tree: 0 0 0), books ok true, mirror '', cell liquid 34603008, energy 634267016
+tick 4: hash 1231594378442429361 (seen at tick 0), live 33, amount max 1048576 min 1048576 [33x1048576], substeps run before 0, (no clause counts on this tree: 0 0 0), books ok true, mirror '', cell liquid 34603008, energy 634267016
+tick 5: hash 1231594378442429361 (seen at tick 0), live 33, amount max 1048576 min 1048576 [33x1048576], substeps run before 0, (no clause counts on this tree: 0 0 0), books ok true, mirror '', cell liquid 34603008, energy 634267016
+tick 6: hash 1231594378442429361 (seen at tick 0), live 33, amount max 1048576 min 1048576 [33x1048576], substeps run before 0, (no clause counts on this tree: 0 0 0), books ok true, mirror '', cell liquid 34603008, energy 634267016
+tick 7: hash 1231594378442429361 (seen at tick 0), live 33, amount max 1048576 min 1048576 [33x1048576], substeps run before 0, (no clause counts on this tree: 0 0 0), books ok true, mirror '', cell liquid 34603008, energy 634267016
+failed identities: []
+Loaded 19 substances
+godot_safe: no script error (Godot's exit status 0).

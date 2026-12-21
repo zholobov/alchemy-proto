@@ -12,7 +12,11 @@ extends RefCounted
 ## spike_scn.gd, and the tools that named the runs, run_family.sh and
 ## run_sink.sh), re-read against the design's words; the sets `width` and
 ## `odd` are the controller's scenes, rulings R194 and R195, laid from
-## risks 2 and 8's words with no spike behind them.
+## risks 2 and 8's words with no spike behind them. Amendment 1 of the
+## design (2026-12-14; the plan amendment's Task A2) adds the set `rows`
+## (its 8.7, C20, laid as the diagnosis's controller/mix_trace.gd and
+## film_trace.gd lay them), re-lays the width boxes (8.5, C16) and runs
+## laid_scaled and poured to scenario 2's window (8.2, C13: GAME_TICKS).
 ##
 ## The forms, set by set (ruling R193: a set whose evidence is a bare
 ## twin stays one, so its figures can be held to the spikes'):
@@ -27,7 +31,7 @@ extends RefCounted
 ##               SUBSTEPS_PER_TICK of them: sink (the tracer is made by
 ##               tracer: at once for sink:1, once the pool sleeps for the
 ##               well's eight), trap, the width boxes, odd:pocket,
-##               odd:sealed, odd:pile.
+##               odd:sealed, odd:pile, rows.
 ##   FORM_STATE  build_sliver(scene) -> LiquidState, run by the settle
 ##               stage alone (SettlingMeasure.settle_alone): sliver.
 ##   FORM_ROW    the eruption's rows, EruptionScene.row alone
@@ -63,7 +67,11 @@ extends RefCounted
 ##              (spike_sink.gd), 200 ticks.
 ##   game       the GPU suite's fill, fill_10, laid_scaled, poured, calm
 ##              and level at 96x72 on the twin (TestLiquidScenariosGpu.
-##              scene, LiquidScenarios96), at that suite's ticks.
+##              scene, LiquidScenarios96), at that suite's ticks but
+##              laid_scaled and poured, run to 130 and 160 (GAME_TICKS:
+##              amendment 1, C13, so that scenario 2's window of 100 ticks
+##              after the last input is read held for 20; the shared table
+##              takes them with the device's pins in the plan's Task 20).
 ##   motion     scenario 4's bubble and scenario 5's wash as
 ##              TestLiquidScenarios lays them, 64 and 80 ticks (the
 ##              spike's runs, ruling R193); motion_reading reads the
@@ -85,11 +93,14 @@ extends RefCounted
 ##              60 ticks, a3:5 for 120, fill:11/16 for 40 (named with
 ##              `order:` before the family's name, since their ticks are
 ##              not the family's).
-##   width      R194: boxes w by 4 inside a wall ring, w = 16, 33, 64,
-##              90, in water, oil, acid and mercury: the floor row full,
-##              and on the row above half a cell a column as whole cells
-##              from the left (and four eighths in the next when w is
-##              odd), at rest; 400 ticks at 16 and 33, 800 at 64 and 90;
+##   width      R194, re-laid by amendment 1 (C16): boxes w by 4 inside a
+##              wall ring, w = 16, 33, 64, 90, in water, oil, acid and
+##              mercury: the floor row full, and on the row above three
+##              eighths of a cell a column, 3 * w eighths as whole cells
+##              from the left and the remainder in the next cell, at rest;
+##              the boxes at half a cell a column as R194 laid them (4 * w
+##              eighths so), in water alone, as S22's threshold probe
+##              (width:half:<w>); 400 ticks at 16 and 33, 800 at 64 and 90;
 ##              and the sandbox's vessel laid full below its widest row
 ##              (row 39, 92 cells: rows 40 to 70 laid) and poured over the
 ##              well at the scenes' rate until that row's 92 cells are in
@@ -107,6 +118,11 @@ extends RefCounted
 ##              one sand sliver in the first cell, at 8, 16 and 33
 ##              columns (steps 2000, 2000 and 2040 q) with slivers of 1,
 ##              7, 50 and 313 q; run by the stage alone to SLIVER_TICKS.
+##   rows       amendment 1, C20 (8.7): the states no gate scene held,
+##              laid by hand on a bare twin in a 16-wide interior in a
+##              wall ring (ROWS: mixed rows, films with a dry edge, lone
+##              drops, and two records), each run ROWS_TICKS whole; K10
+##              reads them (rows_interface_row, rows_lower).
 
 const H := preload("res://tests/unit/cell_test_helpers.gd")
 const L := preload("res://tests/unit/liquid_test_helpers.gd")
@@ -125,7 +141,7 @@ const FORM_STATE := 2
 const FORM_ROW := 3
 
 const SETS: PackedStringArray = ["pours", "pours2", "family", "outside", "heap", "slack", "sink", "game", "motion", "eruption",
-	"trap", "order", "width", "deep", "odd", "flips", "sliver"]
+	"trap", "order", "width", "deep", "odd", "flips", "sliver", "rows"]
 
 ## The family's eleven of 16b's step 1, in run_family.sh's order, and
 ## the generated pours' axes (gen:depth:cells:nozzle_x:rate_den).
@@ -192,8 +208,13 @@ const SINK := {
 const SINK_SUB_X: Array[int] = [FixedMath.POS_ONE / 4, 3 * FixedMath.POS_ONE / 4]
 const SINK_SUB_Y: Array[int] = [FixedMath.POS_ONE / 8, 3 * FixedMath.POS_ONE / 8, 5 * FixedMath.POS_ONE / 8, 7 * FixedMath.POS_ONE / 8]
 
-## The game's scenes and the motion pair.
+## The game's scenes and the motion pair, and the two scenes whose runs
+## the probe's own table sets (amendment 1, C13: scenario 2's window of
+## 100 ticks after the last input, the lay at tick 10 and the spigot's
+## stop at tick 40, read held for 20 more), read by ticks before the GPU
+## suite's shared table.
 const GAME: PackedStringArray = ["fill", "fill_10", "laid_scaled", "poured", "calm", "level"]
+const GAME_TICKS := {"laid_scaled": 130, "poured": 160}
 const BUBBLE_TICKS := 64
 const WASH_TICKS := 80
 
@@ -209,14 +230,23 @@ const TRAP_AMOUNT := 3 * FixedMath.FRAC_ONE / 2
 const TRAP_SIDE_Q := LiquidConstants.FLUID_FILL_Q
 const TRAP_TICKS := 60
 
-## The width boxes (R194) and the vessel's run after its stop.
+## The width boxes (R194; amendment 1, C16) and the vessel's run after its
+## stop: the eighths a column laid over the floor row, three in the boxes
+## and four (half a cell) in the threshold's boxes, which are of water.
 const WIDTHS: Array[int] = [16, 33, 64, 90]
 const WIDTH_LIQUIDS: PackedStringArray = ["Water", "Oil", "Acid", "Mercury"]
 const WIDTH_ROWS := 4
+const WIDTH_EIGHTHS := 3
+const HALF_EIGHTHS := 4
+const HALF_LIQUID := "Water"
 const VESSEL_AFTER := 300
 
-## The odd scenes (R195): their ticks, and the three liquids' stream.
+## The odd scenes (R195): their ticks, and the three liquids' stream; the
+## sealed box's interior, SEALED_COLUMNS by SEALED_ROWS (H4 reads its
+## rows by its width: amendment 1, C14).
 const ODD := {"odd:pocket": 200, "odd:sealed": 200, "odd:three": POUR_TICKS + 150, "odd:pile": 300}
+const SEALED_COLUMNS := 6
+const SEALED_ROWS := 4
 const THREE: PackedStringArray = ["Water", "Oil", "Mercury"]
 
 ## The sliver's row (R185): base mercury, columns and their steps, the
@@ -225,6 +255,58 @@ const SLIVER_BASE := 500_000
 const SLIVER_STEPS := {8: 2000, 16: 2000, 33: 2040}
 const SLIVER_Q: Array[int] = [1, 7, 50, 313]
 const SLIVER_TICKS := 50
+
+## The set `rows` (amendment 1, C20; the plan amendment's Task A2 table),
+## as the diagnosis's controller/mix_trace.gd and film_trace.gd lay them:
+## a ROWS_WIDTH interior in a wall ring, MIX_ROWS interior rows for a mix
+## or a drop and FILM_ROWS for a film, the rows over what is laid left
+## empty; ROWS_TICKS run whole. Each scene: [lower substance, upper
+## liquid, the lower's kind, pattern, a, b, base, caps, bead q]:
+##   pattern "half"  the interface row (MIX_ROWS - base) holds a eighths of
+##                   the lower substance in columns 1 to 8 and b in 9 to
+##                   16, on each cell's lowest slots, the rest of the cell
+##                   (8 eighths in all) the upper liquid; base full rows of
+##                   the lower substance under it and caps full rows of the
+##                   upper liquid over it;
+##   pattern "alt"   a in the odd columns, b in the even;
+##   pattern "one"   a in column 8 alone, b in every other; with bead q
+##                   above 0, column 8 holds one particle of bead q of the
+##                   lower substance low in the cell and the upper liquid
+##                   in eighths as far as it fits, (FRAC_ONE - q) / EIGHTH;
+##   pattern "film"  base (two) full rows of the lower liquid and the film,
+##                   a eighths of the upper liquid in columns 1 to 8 and b
+##                   in 9 to 16, in the row over them; nothing over it.
+## The last two are records (rows_record): K10 gives them no verdict.
+## The columns named are the probe's, at ROWS_WIDTH; rows_box lays a
+## scene at another width with width / 2 for 8 and width for 16 (the
+## unit suite's reduced scenes).
+const ROWS_WIDTH := 16
+const MIX_ROWS := 7
+const FILM_ROWS := 6
+const ROWS_TICKS := 150
+const ROWS_BEAD_Q := FixedMath.FRAC_ONE / 4
+const ROWS_RECORD := "rows:rec:"
+const ROWS := {
+	"rows:mix:3:5:half": ["Mercury", "Water", LIQUID, "half", 3, 5, 2, 2, 0],
+	"rows:mix:3:5:alt": ["Mercury", "Water", LIQUID, "alt", 3, 5, 2, 2, 0],
+	"rows:mix:1:7:half": ["Mercury", "Water", LIQUID, "half", 1, 7, 2, 2, 0],
+	"rows:mix:0:8:half": ["Mercury", "Water", LIQUID, "half", 0, 8, 2, 2, 0],
+	"rows:mix:3:5:floor": ["Mercury", "Water", LIQUID, "half", 3, 5, 0, 2, 0],
+	"rows:mix:3:5:surface": ["Mercury", "Water", LIQUID, "half", 3, 5, 2, 0, 0],
+	"rows:mix:3:5:oil": ["Mercury", "Oil", LIQUID, "half", 3, 5, 2, 2, 0],
+	"rows:mix:3:5:iron": ["Iron Filings", "Water", SEDIMENT, "half", 3, 5, 2, 2, 0],
+	"rows:film:1:3": ["Mercury", "Water", LIQUID, "film", 1, 3, 2, 0, 0],
+	"rows:film:0:3": ["Mercury", "Water", LIQUID, "film", 0, 3, 2, 0, 0],
+	"rows:film:0:1": ["Mercury", "Water", LIQUID, "film", 0, 1, 2, 0, 0],
+	"rows:film:0:4": ["Mercury", "Water", LIQUID, "film", 0, 4, 2, 0, 0],
+	"rows:film:0:4:oil": ["Mercury", "Oil", LIQUID, "film", 0, 4, 2, 0, 0],
+	"rows:drop:floor": ["Mercury", "Water", LIQUID, "one", 0, 0, 0, 2, ROWS_BEAD_Q],
+	"rows:drop:layer": ["Mercury", "Water", LIQUID, "one", 0, 0, 2, 2, ROWS_BEAD_Q],
+	"rows:drop:oil": ["Mercury", "Oil", LIQUID, "one", 0, 0, 2, 2, ROWS_BEAD_Q],
+	"rows:drop:eighth": ["Mercury", "Water", LIQUID, "one", 1, 0, 0, 2, 0],
+	"rows:rec:acid_water": ["Acid", "Water", LIQUID, "half", 0, 8, 2, 2, 0],
+	"rows:rec:water_oil": ["Water", "Oil", LIQUID, "half", 0, 8, 2, 2, 0],
+}
 
 ## The seed of the bare twins.
 const TWIN_SEED := 1
@@ -275,6 +357,8 @@ static func names(set_name: String) -> PackedStringArray:
 			for w in WIDTHS:
 				for liquid in WIDTH_LIQUIDS:
 					out.append("width:%d:%s" % [w, liquid])
+			for w in WIDTHS:
+				out.append("width:half:%d" % w)
 			out.append("width:vessel")
 		"deep":
 			out = ["deep:Water", "deep:Mercury"]
@@ -287,6 +371,9 @@ static func names(set_name: String) -> PackedStringArray:
 			for n: int in SLIVER_STEPS:
 				for q in SLIVER_Q:
 					out.append("sliver:%d:%d" % [n, q])
+		"rows":
+			for key: String in ROWS:
+				out.append(key)
 	return out
 
 
@@ -296,7 +383,7 @@ static func form(scene: String) -> int:
 		return FORM_STATE
 	if scene.begins_with("eruption:"):
 		return FORM_ROW
-	if scene.begins_with("sink:") or scene == "trap" or scene in ["odd:pocket", "odd:sealed", "odd:pile"]:
+	if scene.begins_with("sink:") or scene.begins_with("rows:") or scene == "trap" or scene in ["odd:pocket", "odd:sealed", "odd:pile"]:
 		return FORM_TWIN
 	if scene.begins_with("width:") and scene != "width:vessel":
 		return FORM_TWIN
@@ -333,6 +420,8 @@ static func stop_tick(scene: String) -> int:
 			return [13, 43, 43, 19, 25, 13][int(p[1])]
 		"gen":
 			return 3 + int(p[2]) * int(p[4])
+		"rows":
+			return 0
 	return int(STEP1_STOPS.get(scene, 0))
 
 
@@ -356,6 +445,8 @@ static func ticks(scene: String) -> int:
 		"sink":
 			return SINK_TICKS
 		"game":
+			if GAME_TICKS.has(p[1]):
+				return GAME_TICKS[p[1]]
 			for row: Array in TestLiquidScenariosGpu.SCENES:
 				if row[0] == p[1]:
 					return row[1]
@@ -370,11 +461,13 @@ static func ticks(scene: String) -> int:
 		"width":
 			if scene == "width:vessel":
 				return _vessel_pour_ticks() + VESSEL_AFTER
-			return 400 if int(p[1]) <= 33 else 800
+			return 400 if _box_width(p) <= 33 else 800
 		"odd":
 			return ODD[scene]
 		"sliver":
 			return SLIVER_TICKS
+		"rows":
+			return ROWS_TICKS
 	return 400 if scene == "a6" else 300
 
 
@@ -475,6 +568,8 @@ static func build_twin(scene: String) -> LiquidTwinSolver:
 		return pin
 	if scene.begins_with("sink:"):
 		return _well(SINK[scene][0])
+	if scene.begins_with("rows:"):
+		return rows_box(scene, ROWS_WIDTH)
 	match scene:
 		"trap":
 			return _trap()
@@ -485,7 +580,32 @@ static func build_twin(scene: String) -> LiquidTwinSolver:
 		"odd:pile":
 			return _pile()
 	var p := scene.split(":")
-	return _width_box(int(p[1]), p[2])
+	if p[1] == "half":
+		return _width_box(_box_width(p), HALF_LIQUID, HALF_EIGHTHS)
+	return _width_box(_box_width(p), p[2], WIDTH_EIGHTHS)
+
+
+static func rows_interface_row(scene: String) -> int:
+	## The `rows` scene's interface row, the one K10 reads above (amendment
+	## 1, 8.7): the highest row laid with any of the lower substance; a
+	## mix's or a drop's own row, MIX_ROWS less its base rows (the mixed
+	## row; the drop's), and a film's pool top, FILM_ROWS - 1.
+	var cfg: Array = ROWS[scene]
+	if cfg[3] == "film":
+		return FILM_ROWS - 1
+	return MIX_ROWS - int(cfg[6])
+
+
+static func rows_lower(scene: String) -> int:
+	## The `rows` scene's lower substance, the denser one K10 reads above
+	## its interface row (the registry's id).
+	return _registry().id_of(ROWS[scene][0])
+
+
+static func rows_record(scene: String) -> bool:
+	## Whether the `rows` scene is one of the two records (amendment 1,
+	## 8.7: no verdict of K10's; their end rows printed).
+	return scene.begins_with(ROWS_RECORD)
 
 
 static func tracer(solver: LiquidTwinSolver, scene: String) -> Dictionary:
@@ -954,20 +1074,30 @@ static func _trap() -> LiquidTwinSolver:
 	return solver
 
 
-static func _width_box(w: int, liquid_name: String) -> LiquidTwinSolver:
-	## A width box (R194): interior w by WIDTH_ROWS in a wall ring; the floor
-	## row full, and the row above it laid with half a cell a column as
-	## whole cells from the left: w / 2 full cells, and four eighths in the
-	## next when w is odd.
+static func _box_width(p: PackedStringArray) -> int:
+	## A width box's w from its name's parts: width:<w>:<liquid> or
+	## width:half:<w>.
+	return int(p[2]) if p[1] == "half" else int(p[1])
+
+
+static func _width_box(w: int, liquid_name: String, eighths: int) -> LiquidTwinSolver:
+	## A width box (R194; amendment 1, C16): interior w by WIDTH_ROWS in a
+	## wall ring; the floor row full, and the row above it laid with
+	## `eighths` eighths a column, eighths * w in all, as whole cells from
+	## the left and the remainder in the next cell. At WIDTH_EIGHTHS (3):
+	## 16 columns 6 cells, 33 12 cells and 3 eighths, 64 24 cells, 90 33
+	## cells and 6 eighths. At HALF_EIGHTHS (4) the box as R194 laid it: w
+	## / 2 full cells, and four eighths in the next when w is odd.
 	var props := _registry()
 	var liquid := props.id_of(liquid_name)
 	var solver := _twin(w + 2, WIDTH_ROWS + 2, props, _ring(w + 2, WIDTH_ROWS + 2))
 	for x in range(1, w + 1):
 		_lay_eighths(solver, props, x, WIDTH_ROWS, liquid, LIQUID, 8)
-	for x in range(1, w / 2 + 1):
+	var total := eighths * w
+	for x in range(1, total / 8 + 1):
 		_lay_eighths(solver, props, x, WIDTH_ROWS - 1, liquid, LIQUID, 8)
-	if w % 2 == 1:
-		_lay_eighths(solver, props, w / 2 + 1, WIDTH_ROWS - 1, liquid, LIQUID, 4)
+	if total % 8 > 0:
+		_lay_eighths(solver, props, total / 8 + 1, WIDTH_ROWS - 1, liquid, LIQUID, total % 8)
 	return solver
 
 
@@ -992,14 +1122,15 @@ static func _pocket() -> LiquidTwinSolver:
 
 
 static func _sealed() -> LiquidTwinSolver:
-	## odd:sealed (R195): interior 6 by 4 closed on every side (an 8 x 6
-	## ring, its top row the ceiling); every cell full of water and twelve
-	## eighths more in the top-left cell (1, 1): 1.5 cells over.
+	## odd:sealed (R195): interior SEALED_COLUMNS (6) by SEALED_ROWS (4)
+	## closed on every side (an 8 x 6 ring, its top row the ceiling); every
+	## cell full of water and twelve eighths more in the top-left cell (1,
+	## 1): 1.5 cells over.
 	var props := _registry()
 	var water := props.id_of("Water")
-	var solver := _twin(8, 6, props, _ring(8, 6))
-	for y in range(1, 5):
-		for x in range(1, 7):
+	var solver := _twin(SEALED_COLUMNS + 2, SEALED_ROWS + 2, props, _ring(SEALED_COLUMNS + 2, SEALED_ROWS + 2))
+	for y in range(1, SEALED_ROWS + 1):
+		for x in range(1, SEALED_COLUMNS + 1):
 			_lay_eighths(solver, props, x, y, water, LIQUID, 8)
 	_lay_eighths(solver, props, 1, 1, water, LIQUID, 12)
 	return solver
@@ -1020,4 +1151,73 @@ static func _pile() -> LiquidTwinSolver:
 	for y in range(3, 5):
 		for x in range(5, 9):
 			_lay_eighths(solver, props, x, y, sand, SEDIMENT, 8)
+	return solver
+
+
+static func _rows_first(pattern: String, x: int, width: int) -> bool:
+	## Whether column x of a box `width` columns wide takes the scene's `a`
+	## (mix_trace.gd's first and film_trace.gd's left): "half" and "film"
+	## columns 1 to width / 2 (1 to 8 at ROWS_WIDTH), "alt" the odd
+	## columns, "one" column width / 2 alone (8 at ROWS_WIDTH).
+	match pattern:
+		"half", "film":
+			return x <= width / 2
+		"one":
+			return x == width / 2
+	return x % 2 == 1
+
+
+static func rows_box(scene: String, width: int) -> LiquidTwinSolver:
+	## A `rows` scene (ROWS' comment) in a box `width` columns wide: the
+	## probe's at ROWS_WIDTH (build_twin), the reduced scenes of
+	## tests/unit/test_liquid_settle_scenes.gd at theirs, the one layout
+	## for both. Laid as the diagnosis's controller/mix_trace.gd (a mix, a
+	## drop) and film_trace.gd (a film) lay it, particle for particle and
+	## in their order, column by column from x = 1: the base rows from the
+	## floor up (_lay_eighths); then a film's eighths (_lay_eighths), or the
+	## interface row's slots 0 to 7 (SINK_SUB_X by SINK_SUB_Y, sub-row by
+	## sub-row, the lower substance on slots 8 - m to 7, the lowest), or a
+	## bead and the upper liquid's eighths on slots 0 on; then the caps
+	## from the interface row up. Each particle an eighth at its ambient
+	## energy, a bead its own amount at its own. Which columns take `a` is
+	## _rows_first's, at the box's width. A box under two columns has no
+	## left half and no drop's column and is refused.
+	var cfg: Array = ROWS[scene]
+	var props := _registry()
+	var lower := props.id_of(cfg[0])
+	var upper := props.id_of(cfg[1])
+	var lower_kind: int = cfg[2]
+	var pattern: String = cfg[3]
+	var a: int = cfg[4]
+	var b: int = cfg[5]
+	var base: int = cfg[6]
+	var caps: int = cfg[7]
+	var bead_q: int = cfg[8]
+	assert(width >= 2, "SettlingScenes.rows_box: a box under two columns (%d) has no left half and no drop's column" % width)
+	var rows := FILM_ROWS if pattern == "film" else MIX_ROWS
+	var solver := _twin(width + 2, rows + 2, props, _ring(width + 2, rows + 2))
+	var s := solver.state
+	var e_lower := CellWorld.new(1, 1).ambient_energy_of(EIGHTH, lower, props)
+	var e_upper := CellWorld.new(1, 1).ambient_energy_of(EIGHTH, upper, props)
+	var mid := rows - base
+	for x in range(1, width + 1):
+		for r in range(base):
+			_lay_eighths(solver, props, x, rows - r, lower, lower_kind, 8)
+		var m := a if _rows_first(pattern, x, width) else b
+		if pattern == "film":
+			if m > 0:
+				_lay_eighths(solver, props, x, mid, upper, LIQUID, m)
+			continue
+		if bead_q > 0 and _rows_first(pattern, x, width):
+			L.add(s, x * POS + POS / 2, mid * POS + SINK_SUB_Y[3], 0, 0, lower, lower_kind, bead_q,
+				CellWorld.new(1, 1).ambient_energy_of(bead_q, lower, props))
+			for slot in range((ONE - bead_q) / EIGHTH):
+				L.add(s, x * POS + SINK_SUB_X[slot % 2], mid * POS + SINK_SUB_Y[slot / 2], 0, 0, upper, LIQUID, EIGHTH, e_upper)
+		else:
+			for slot in range(8):
+				var is_lower := slot >= 8 - m
+				L.add(s, x * POS + SINK_SUB_X[slot % 2], mid * POS + SINK_SUB_Y[slot / 2], 0, 0, lower if is_lower else upper,
+					lower_kind if is_lower else LIQUID, EIGHTH, e_lower if is_lower else e_upper)
+		for r in range(caps):
+			_lay_eighths(solver, props, x, mid - 1 - r, upper, LIQUID, 8)
 	return solver

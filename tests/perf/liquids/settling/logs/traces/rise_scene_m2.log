@@ -1,0 +1,95 @@
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+r24 false size true
+TICK 0 requests [[44, 3, 2, 1048576]] removes 0 moved true asleep ?
+  world: (4,5) ashP 0 ashL 0 water 1048576;
+  twin: [w 131072 @4.14,6.73 v 773,-2126 cr 0] [w 133120 @4.38,5.44 v 0,28831 cr 0] [w 129024 @5.37,5.29 v -296,1493 cr 0] [w 131072 @5.12,5.28 v 0,0 cr 0] [w 131072 @4.11,5.94 v 0,28874 cr 0] [w 131072 @4.40,6.23 v 4055,-6683 cr 0] [w 131072 @4.64,6.23 v 2523,-6497 cr 0] [w 131072 @4.88,6.24 v 513,-4161 cr 0] [ash 524288 @3.52,5.61 v 11590,1904 cr 0] [ash 524288 @4.59,6.25 v 3091,-8493 cr 2730]
+TICK 1 requests [] removes 1 moved true asleep ?
+  world: (3,5) ashP 524288 ashL 0 water 0; (4,5) ashP 0 ashL 0 water 264192; (5,5) ashP 0 ashL 0 water 260096; (4,6) ashP 0 ashL 524288 water 524288;
+  twin: [w 131072 @4.15,6.68 v 422,-2370 cr 0] [w 66560 @4.60,6.19 v 0,-1646 cr 0] [w 129024 @5.37,5.29 v 0,0 cr 0] [w 131072 @5.12,5.28 v 0,0 cr 0] [w 131072 @4.11,6.35 v 0,19819 cr 0] [w 131072 @4.45,6.06 v 2196,-8550 cr 0] [w 131072 @4.67,6.07 v 1369,-8152 cr 0] [w 131072 @4.88,6.13 v 281,-5567 cr 0] [ash 262144 @4.40,5.51 v 1675,-1075 cr 0] [w 66560 @4.38,5.97 v 0,19872 cr 0] [ash 262144 @4.62,6.20 v 1675,-8624 cr 2730]
+TICK 2 requests [] removes 0 moved true asleep ?
+  world: (3,5) ashP 459776 ashL 0 water 0; (4,5) ashP 0 ashL 262144 water 66560; (5,5) ashP 0 ashL 0 water 260096; (4,6) ashP 64512 ashL 262144 water 721920;
+  twin: [w 131072 @4.15,6.66 v 231,-1544 cr 0] [w 66560 @4.60,6.18 v 0,-850 cr 0] [w 167416 @3.59,5.51 v 0,0 cr 0] [w 124666 @5.12,5.28 v 0,0 cr 0] [w 131072 @4.11,6.57 v 0,10412 cr 0] [w 114053 @4.47,6.00 v 1191,0 cr 5460] [w 116105 @4.69,6.00 v 744,-110 cr 5460] [w 131072 @4.89,6.07 v 156,-3669 cr 0] [ash 112514 @5.37,5.29 v 0,0 cr 0] [w 66560 @4.38,6.19 v 0,9937 cr 0] [ash 291927 @4.64,6.11 v 911,-5543 cr 2730] [ash 119847 @4.42,5.62 v 911,-1246 cr 0]
+TICK 3 requests [] removes 0 moved true asleep ?
+  world: (3,5) ashP 459776 ashL 0 water 167416; (4,5) ashP 0 ashL 119847 water 0; (5,5) ashP 0 ashL 112514 water 124666; (4,6) ashP 64512 ashL 291927 water 756494;
+  twin: [w 131072 @4.15,6.64 v 129,-738 cr 0] [w 66560 @4.60,6.18 v 0,0 cr 0] [w 83708 @3.59,5.51 v 0,0 cr 0] [w 124666 @5.12,5.28 v 0,0 cr 0] [w 131072 @4.11,6.68 v 0,5738 cr 0] [w 114053 @4.48,6.01 v 0,0 cr 5460] [w 116105 @4.69,6.00 v 0,0 cr 5460] [w 131072 @4.89,6.03 v 89,-1721 cr 0] [ash 53848 @5.37,5.29 v 0,0 cr 0] [w 66560 @4.38,6.31 v 0,5684 cr 0] [ash 145964 @4.65,6.05 v 496,-2640 cr 2730] [ash 178513 @4.43,5.62 v 0,0 cr 0] [w 83708 @3.59,5.63 v 0,0 cr 0] [ash 145963 @4.78,6.05 v 496,-2692 cr 2730]
+TICK 4 requests [] removes 0 moved true asleep ?
+  world: (3,5) ashP 459776 ashL 0 water 167416; (4,5) ashP 0 ashL 178513 water 0; (5,5) ashP 0 ashL 53848 water 124666; (4,6) ashP 64512 ashL 291927 water 756494;
+  twin: [w 145372 @4.15,6.64 v 0,0 cr 0] [w 142901 @4.60,6.18 v 0,0 cr 0] [w 7628 @4.43,5.62 v 0,0 cr 32760] [w 19979 @5.12,5.28 v 0,0 cr 0] [w 143445 @4.11,6.75 v 0,3143 cr 0] [w 135990 @4.48,6.01 v 0,0 cr 5460] [w 142777 @4.69,6.00 v 0,0 cr 5460] [w 141769 @4.89,6.01 v 53,-778 cr 0] [ash 156209 @5.37,5.29 v 0,0 cr 0] [w 146083 @4.38,6.37 v 0,3230 cr 0] [ash 25520 @4.66,6.02 v 272,-1215 cr 2730] [ash 150333 @3.59,5.51 v 0,0 cr 0] [w 22632 @3.59,5.63 v 0,0 cr 0] [ash 24564 @4.78,6.02 v 272,-1277 cr 2730] [ash 167662 @4.43,5.74 v 0,0 cr 0]
+TICK 5 requests [] removes 2 moved true asleep ?
+  world: (3,5) ashP 610109 ashL 0 water 22632; (4,5) ashP 0 ashL 167662 water 7628; (5,5) ashP 156209 ashL 0 water 19979; (4,6) ashP 64512 ashL 50084 water 998337;
+  twin: [w 146183 @4.15,6.64 v 0,0 cr 0] [w 146295 @4.60,6.18 v 0,0 cr 0] [w 665 @4.43,5.62 v 0,0 cr 65520] [w 2370 @5.12,5.28 v 0,0 cr 0] [w 146226 @4.11,6.78 v 0,1697 cr 0] [w 145467 @4.48,6.01 v 0,0 cr 5460] [w 146120 @4.69,6.00 v 0,0 cr 5460] [w 146535 @4.89,6.01 v 0,0 cr 0] [w 146083 @4.38,6.41 v 0,1718 cr 0] [ash 12438 @4.66,6.01 v 152,-709 cr 2730] [w 22632 @3.50,4.50 v 0,0 cr 0] [ash 13074 @4.79,6.01 v 152,-738 cr 2730] [ash 95265 @5.57,5.74 v 0,0 cr 0] [ash 96969 @4.43,5.87 v 0,0 cr 0]
+TICK 6 requests [] removes 1 moved true asleep ?
+  world: (3,4) ashP 0 ashL 0 water 22632; (3,5) ashP 610109 ashL 0 water 0; (4,5) ashP 0 ashL 96969 water 665; (5,5) ashP 251474 ashL 0 water 2370; (4,6) ashP 64512 ashL 25512 water 1022909;
+  twin: [w 146183 @4.15,6.64 v 0,0 cr 0] [w 146295 @4.60,6.18 v 0,0 cr 0] [w 665 @4.43,6.38 v 0,0 cr 0] [w 2370 @5.12,5.28 v 0,0 cr 0] [w 146226 @4.11,6.80 v 0,866 cr 0] [w 145467 @4.48,6.01 v 0,0 cr 5460] [w 146120 @4.69,6.00 v 0,0 cr 5460] [w 146535 @4.89,6.01 v 0,0 cr 0] [w 146083 @4.38,6.43 v 0,678 cr 0] [ash 60388 @5.27,6.00 v 0,0 cr 2730] [w 22632 @3.50,4.50 v 0,0 cr 0] [ash 62093 @4.43,5.87 v 0,0 cr 0]
+TICK 7 requests [] removes 1 moved true asleep ?
+  world: (3,4) ashP 0 ashL 0 water 22632; (3,5) ashP 610109 ashL 0 water 0; (4,5) ashP 0 ashL 62093 water 0; (5,5) ashP 311862 ashL 0 water 2370; (4,6) ashP 64512 ashL 0 water 1023574;
+  twin: [w 146848 @4.16,6.64 v 0,0 cr 0] [w 146295 @4.60,6.18 v 0,0 cr 0] [w 2370 @5.12,5.28 v 0,0 cr 0] [w 146226 @4.11,6.81 v 0,0 cr 0] [w 145467 @4.48,6.01 v 0,0 cr 5460] [w 146120 @4.69,6.00 v 0,0 cr 5460] [w 146535 @4.89,6.01 v 0,0 cr 0] [w 146083 @4.38,6.43 v 0,0 cr 0] [w 22632 @3.50,4.50 v 0,0 cr 0] [ash 62093 @4.43,5.87 v 0,0 cr 0]
+TICK 8 requests [] removes 0 moved true asleep ?
+  world: (3,4) ashP 0 ashL 0 water 22632; (3,5) ashP 610109 ashL 0 water 0; (4,5) ashP 0 ashL 62093 water 0; (5,5) ashP 311862 ashL 0 water 2370; (4,6) ashP 64512 ashL 0 water 1023574;
+  twin: [w 146848 @4.16,6.64 v 0,0 cr 0] [w 146295 @4.60,6.18 v 0,0 cr 0] [w 2370 @5.12,5.28 v 0,0 cr 0] [w 146226 @4.11,6.81 v 0,0 cr 0] [w 145467 @4.48,6.01 v 0,0 cr 5460] [w 146120 @4.69,6.00 v 0,0 cr 5460] [w 146535 @4.89,6.01 v 0,0 cr 0] [w 146083 @4.38,6.43 v 0,0 cr 0] [w 22632 @3.50,4.50 v 0,0 cr 0] [ash 62093 @4.43,5.87 v 0,0 cr 0]
+TICK 9 requests [] removes 0 moved true asleep ?
+  world: (3,4) ashP 0 ashL 0 water 22632; (3,5) ashP 610109 ashL 0 water 0; (4,5) ashP 0 ashL 62093 water 0; (5,5) ashP 311862 ashL 0 water 2370; (4,6) ashP 64512 ashL 0 water 1023574;
+  twin: [w 146848 @4.16,6.64 v 0,0 cr 0] [w 146295 @4.60,6.18 v 0,0 cr 0] [w 2370 @5.12,5.28 v 0,0 cr 0] [w 146226 @4.11,6.81 v 0,0 cr 0] [w 145467 @4.48,6.01 v 0,0 cr 5460] [w 146120 @4.69,6.00 v 0,0 cr 5460] [w 146535 @4.89,6.01 v 0,0 cr 0] [w 146083 @4.38,6.43 v 0,0 cr 0] [w 22632 @3.50,4.50 v 0,0 cr 0] [ash 62093 @4.43,5.87 v 0,0 cr 0]
+TICK 10 requests [] removes 0 moved true asleep ?
+  world: (3,4) ashP 0 ashL 0 water 22632; (3,5) ashP 610109 ashL 0 water 0; (4,5) ashP 0 ashL 62093 water 0; (5,5) ashP 311862 ashL 0 water 2370; (4,6) ashP 64512 ashL 0 water 1023574;
+  twin: [w 146848 @4.16,6.64 v 0,0 cr 0] [w 146295 @4.60,6.18 v 0,0 cr 0] [w 2370 @5.12,5.28 v 0,0 cr 0] [w 146226 @4.11,6.81 v 0,0 cr 0] [w 145467 @4.48,6.01 v 0,0 cr 5460] [w 146120 @4.69,6.00 v 0,0 cr 5460] [w 146535 @4.89,6.01 v 0,0 cr 0] [w 146083 @4.38,6.43 v 0,0 cr 0] [w 22632 @3.50,4.50 v 0,0 cr 0] [ash 62093 @4.43,5.87 v 0,0 cr 0]
+TICK 11 requests [] removes 0 moved true asleep ?
+  world: (3,4) ashP 0 ashL 0 water 22632; (3,5) ashP 610109 ashL 0 water 0; (4,5) ashP 0 ashL 62093 water 0; (5,5) ashP 311862 ashL 0 water 2370; (4,6) ashP 64512 ashL 0 water 1023574;
+  twin: [w 146848 @4.16,6.64 v 0,0 cr 0] [w 146295 @4.60,6.18 v 0,0 cr 0] [w 2370 @5.12,5.28 v 0,0 cr 0] [w 146226 @4.11,6.81 v 0,0 cr 0] [w 145467 @4.48,6.01 v 0,0 cr 5460] [w 146120 @4.69,6.00 v 0,0 cr 5460] [w 146535 @4.89,6.01 v 0,0 cr 0] [w 146083 @4.38,6.43 v 0,0 cr 0] [w 22632 @3.50,4.50 v 0,0 cr 0] [ash 62093 @4.43,5.87 v 0,0 cr 0]
+TICK 12 requests [] removes 0 moved true asleep ?
+  world: (3,4) ashP 0 ashL 0 water 22632; (3,5) ashP 610109 ashL 0 water 0; (4,5) ashP 0 ashL 62093 water 0; (5,5) ashP 311862 ashL 0 water 2370; (4,6) ashP 64512 ashL 0 water 1023574;
+  twin: [w 146848 @4.16,6.64 v 0,0 cr 0] [w 146295 @4.60,6.18 v 0,0 cr 0] [w 2370 @5.12,5.28 v 0,0 cr 0] [w 146226 @4.11,6.81 v 0,0 cr 0] [w 145467 @4.48,6.01 v 0,0 cr 5460] [w 146120 @4.69,6.00 v 0,0 cr 5460] [w 146535 @4.89,6.01 v 0,0 cr 0] [w 146083 @4.38,6.43 v 0,0 cr 0] [w 22632 @3.50,4.50 v 0,0 cr 0] [ash 62093 @4.43,5.87 v 0,0 cr 0]
+TICK 13 requests [] removes 0 moved false asleep ?
+  world: (3,4) ashP 0 ashL 0 water 22632; (3,5) ashP 610109 ashL 0 water 0; (4,5) ashP 0 ashL 62093 water 0; (5,5) ashP 311862 ashL 0 water 2370; (4,6) ashP 64512 ashL 0 water 1023574;
+  twin: [w 146848 @4.16,6.64 v 0,0 cr 0] [w 146295 @4.60,6.18 v 0,0 cr 0] [w 2370 @5.12,5.28 v 0,0 cr 0] [w 146226 @4.11,6.81 v 0,0 cr 0] [w 145467 @4.48,6.01 v 0,0 cr 5460] [w 146120 @4.69,6.00 v 0,0 cr 5460] [w 146535 @4.89,6.01 v 0,0 cr 0] [w 146083 @4.38,6.43 v 0,0 cr 0] [w 22632 @3.50,4.50 v 0,0 cr 0] [ash 62093 @4.43,5.87 v 0,0 cr 0]
+TICK 14 requests [] removes 0 moved false asleep ?
+  world: (3,4) ashP 0 ashL 0 water 22632; (3,5) ashP 610109 ashL 0 water 0; (4,5) ashP 0 ashL 62093 water 0; (5,5) ashP 311862 ashL 0 water 2370; (4,6) ashP 64512 ashL 0 water 1023574;
+  twin: [w 146848 @4.16,6.64 v 0,0 cr 0] [w 146295 @4.60,6.18 v 0,0 cr 0] [w 2370 @5.12,5.28 v 0,0 cr 0] [w 146226 @4.11,6.81 v 0,0 cr 0] [w 145467 @4.48,6.01 v 0,0 cr 5460] [w 146120 @4.69,6.00 v 0,0 cr 5460] [w 146535 @4.89,6.01 v 0,0 cr 0] [w 146083 @4.38,6.43 v 0,0 cr 0] [w 22632 @3.50,4.50 v 0,0 cr 0] [ash 62093 @4.43,5.87 v 0,0 cr 0]
+TICK 15 requests [] removes 0 moved false asleep ?
+  world: (3,4) ashP 0 ashL 0 water 22632; (3,5) ashP 610109 ashL 0 water 0; (4,5) ashP 0 ashL 62093 water 0; (5,5) ashP 311862 ashL 0 water 2370; (4,6) ashP 64512 ashL 0 water 1023574;
+  twin: [w 146848 @4.16,6.64 v 0,0 cr 0] [w 146295 @4.60,6.18 v 0,0 cr 0] [w 2370 @5.12,5.28 v 0,0 cr 0] [w 146226 @4.11,6.81 v 0,0 cr 0] [w 145467 @4.48,6.01 v 0,0 cr 5460] [w 146120 @4.69,6.00 v 0,0 cr 5460] [w 146535 @4.89,6.01 v 0,0 cr 0] [w 146083 @4.38,6.43 v 0,0 cr 0] [w 22632 @3.50,4.50 v 0,0 cr 0] [ash 62093 @4.43,5.87 v 0,0 cr 0]
+TICK 16 requests [] removes 0 moved false asleep ?
+  world: (3,4) ashP 0 ashL 0 water 22632; (3,5) ashP 610109 ashL 0 water 0; (4,5) ashP 0 ashL 62093 water 0; (5,5) ashP 311862 ashL 0 water 2370; (4,6) ashP 64512 ashL 0 water 1023574;
+  twin: [w 146848 @4.16,6.64 v 0,0 cr 0] [w 146295 @4.60,6.18 v 0,0 cr 0] [w 2370 @5.12,5.28 v 0,0 cr 0] [w 146226 @4.11,6.81 v 0,0 cr 0] [w 145467 @4.48,6.01 v 0,0 cr 5460] [w 146120 @4.69,6.00 v 0,0 cr 5460] [w 146535 @4.89,6.01 v 0,0 cr 0] [w 146083 @4.38,6.43 v 0,0 cr 0] [w 22632 @3.50,4.50 v 0,0 cr 0] [ash 62093 @4.43,5.87 v 0,0 cr 0]
+TICK 17 requests [] removes 0 moved false asleep ?
+  world: (3,4) ashP 0 ashL 0 water 22632; (3,5) ashP 610109 ashL 0 water 0; (4,5) ashP 0 ashL 62093 water 0; (5,5) ashP 311862 ashL 0 water 2370; (4,6) ashP 64512 ashL 0 water 1023574;
+  twin: [w 146848 @4.16,6.64 v 0,0 cr 0] [w 146295 @4.60,6.18 v 0,0 cr 0] [w 2370 @5.12,5.28 v 0,0 cr 0] [w 146226 @4.11,6.81 v 0,0 cr 0] [w 145467 @4.48,6.01 v 0,0 cr 5460] [w 146120 @4.69,6.00 v 0,0 cr 5460] [w 146535 @4.89,6.01 v 0,0 cr 0] [w 146083 @4.38,6.43 v 0,0 cr 0] [w 22632 @3.50,4.50 v 0,0 cr 0] [ash 62093 @4.43,5.87 v 0,0 cr 0]
+TICK 18 requests [] removes 0 moved false asleep ?
+  world: (3,4) ashP 0 ashL 0 water 22632; (3,5) ashP 610109 ashL 0 water 0; (4,5) ashP 0 ashL 62093 water 0; (5,5) ashP 311862 ashL 0 water 2370; (4,6) ashP 64512 ashL 0 water 1023574;
+  twin: [w 146848 @4.16,6.64 v 0,0 cr 0] [w 146295 @4.60,6.18 v 0,0 cr 0] [w 2370 @5.12,5.28 v 0,0 cr 0] [w 146226 @4.11,6.81 v 0,0 cr 0] [w 145467 @4.48,6.01 v 0,0 cr 5460] [w 146120 @4.69,6.00 v 0,0 cr 5460] [w 146535 @4.89,6.01 v 0,0 cr 0] [w 146083 @4.38,6.43 v 0,0 cr 0] [w 22632 @3.50,4.50 v 0,0 cr 0] [ash 62093 @4.43,5.87 v 0,0 cr 0]
+TICK 19 requests [] removes 0 moved false asleep ?
+  world: (3,4) ashP 0 ashL 0 water 22632; (3,5) ashP 610109 ashL 0 water 0; (4,5) ashP 0 ashL 62093 water 0; (5,5) ashP 311862 ashL 0 water 2370; (4,6) ashP 64512 ashL 0 water 1023574;
+  twin: [w 146848 @4.16,6.64 v 0,0 cr 0] [w 146295 @4.60,6.18 v 0,0 cr 0] [w 2370 @5.12,5.28 v 0,0 cr 0] [w 146226 @4.11,6.81 v 0,0 cr 0] [w 145467 @4.48,6.01 v 0,0 cr 5460] [w 146120 @4.69,6.00 v 0,0 cr 5460] [w 146535 @4.89,6.01 v 0,0 cr 0] [w 146083 @4.38,6.43 v 0,0 cr 0] [w 22632 @3.50,4.50 v 0,0 cr 0] [ash 62093 @4.43,5.87 v 0,0 cr 0]
+TICK 20 requests [] removes 0 moved false asleep ?
+  world: (3,4) ashP 0 ashL 0 water 22632; (3,5) ashP 610109 ashL 0 water 0; (4,5) ashP 0 ashL 62093 water 0; (5,5) ashP 311862 ashL 0 water 2370; (4,6) ashP 64512 ashL 0 water 1023574;
+  twin: [w 146848 @4.16,6.64 v 0,0 cr 0] [w 146295 @4.60,6.18 v 0,0 cr 0] [w 2370 @5.12,5.28 v 0,0 cr 0] [w 146226 @4.11,6.81 v 0,0 cr 0] [w 145467 @4.48,6.01 v 0,0 cr 5460] [w 146120 @4.69,6.00 v 0,0 cr 5460] [w 146535 @4.89,6.01 v 0,0 cr 0] [w 146083 @4.38,6.43 v 0,0 cr 0] [w 22632 @3.50,4.50 v 0,0 cr 0] [ash 62093 @4.43,5.87 v 0,0 cr 0]
+TICK 21 requests [] removes 0 moved false asleep ?
+  world: (3,4) ashP 0 ashL 0 water 22632; (3,5) ashP 610109 ashL 0 water 0; (4,5) ashP 0 ashL 62093 water 0; (5,5) ashP 311862 ashL 0 water 2370; (4,6) ashP 64512 ashL 0 water 1023574;
+  twin: [w 146848 @4.16,6.64 v 0,0 cr 0] [w 146295 @4.60,6.18 v 0,0 cr 0] [w 2370 @5.12,5.28 v 0,0 cr 0] [w 146226 @4.11,6.81 v 0,0 cr 0] [w 145467 @4.48,6.01 v 0,0 cr 5460] [w 146120 @4.69,6.00 v 0,0 cr 5460] [w 146535 @4.89,6.01 v 0,0 cr 0] [w 146083 @4.38,6.43 v 0,0 cr 0] [w 22632 @3.50,4.50 v 0,0 cr 0] [ash 62093 @4.43,5.87 v 0,0 cr 0]
+TICK 22 requests [] removes 0 moved false asleep ?
+  world: (3,4) ashP 0 ashL 0 water 22632; (3,5) ashP 610109 ashL 0 water 0; (4,5) ashP 0 ashL 62093 water 0; (5,5) ashP 311862 ashL 0 water 2370; (4,6) ashP 64512 ashL 0 water 1023574;
+  twin: [w 146848 @4.16,6.64 v 0,0 cr 0] [w 146295 @4.60,6.18 v 0,0 cr 0] [w 2370 @5.12,5.28 v 0,0 cr 0] [w 146226 @4.11,6.81 v 0,0 cr 0] [w 145467 @4.48,6.01 v 0,0 cr 5460] [w 146120 @4.69,6.00 v 0,0 cr 5460] [w 146535 @4.89,6.01 v 0,0 cr 0] [w 146083 @4.38,6.43 v 0,0 cr 0] [w 22632 @3.50,4.50 v 0,0 cr 0] [ash 62093 @4.43,5.87 v 0,0 cr 0]
+TICK 23 requests [] removes 0 moved false asleep ?
+  world: (3,4) ashP 0 ashL 0 water 22632; (3,5) ashP 610109 ashL 0 water 0; (4,5) ashP 0 ashL 62093 water 0; (5,5) ashP 311862 ashL 0 water 2370; (4,6) ashP 64512 ashL 0 water 1023574;
+  twin: [w 146848 @4.16,6.64 v 0,0 cr 0] [w 146295 @4.60,6.18 v 0,0 cr 0] [w 2370 @5.12,5.28 v 0,0 cr 0] [w 146226 @4.11,6.81 v 0,0 cr 0] [w 145467 @4.48,6.01 v 0,0 cr 5460] [w 146120 @4.69,6.00 v 0,0 cr 5460] [w 146535 @4.89,6.01 v 0,0 cr 0] [w 146083 @4.38,6.43 v 0,0 cr 0] [w 22632 @3.50,4.50 v 0,0 cr 0] [ash 62093 @4.43,5.87 v 0,0 cr 0]
+TICK 24 requests [] removes 0 moved false asleep ?
+  world: (3,4) ashP 0 ashL 0 water 22632; (3,5) ashP 610109 ashL 0 water 0; (4,5) ashP 0 ashL 62093 water 0; (5,5) ashP 311862 ashL 0 water 2370; (4,6) ashP 64512 ashL 0 water 1023574;
+  twin: [w 146848 @4.16,6.64 v 0,0 cr 0] [w 146295 @4.60,6.18 v 0,0 cr 0] [w 2370 @5.12,5.28 v 0,0 cr 0] [w 146226 @4.11,6.81 v 0,0 cr 0] [w 145467 @4.48,6.01 v 0,0 cr 5460] [w 146120 @4.69,6.00 v 0,0 cr 5460] [w 146535 @4.89,6.01 v 0,0 cr 0] [w 146083 @4.38,6.43 v 0,0 cr 0] [w 22632 @3.50,4.50 v 0,0 cr 0] [ash 62093 @4.43,5.87 v 0,0 cr 0]
+TICK 25 requests [] removes 0 moved false asleep ?
+  world: (3,4) ashP 0 ashL 0 water 22632; (3,5) ashP 610109 ashL 0 water 0; (4,5) ashP 0 ashL 62093 water 0; (5,5) ashP 311862 ashL 0 water 2370; (4,6) ashP 64512 ashL 0 water 1023574;
+  twin: [w 146848 @4.16,6.64 v 0,0 cr 0] [w 146295 @4.60,6.18 v 0,0 cr 0] [w 2370 @5.12,5.28 v 0,0 cr 0] [w 146226 @4.11,6.81 v 0,0 cr 0] [w 145467 @4.48,6.01 v 0,0 cr 5460] [w 146120 @4.69,6.00 v 0,0 cr 5460] [w 146535 @4.89,6.01 v 0,0 cr 0] [w 146083 @4.38,6.43 v 0,0 cr 0] [w 22632 @3.50,4.50 v 0,0 cr 0] [ash 62093 @4.43,5.87 v 0,0 cr 0]
+TICK 26 requests [] removes 0 moved false asleep ?
+  world: (3,4) ashP 0 ashL 0 water 22632; (3,5) ashP 610109 ashL 0 water 0; (4,5) ashP 0 ashL 62093 water 0; (5,5) ashP 311862 ashL 0 water 2370; (4,6) ashP 64512 ashL 0 water 1023574;
+  twin: [w 146848 @4.16,6.64 v 0,0 cr 0] [w 146295 @4.60,6.18 v 0,0 cr 0] [w 2370 @5.12,5.28 v 0,0 cr 0] [w 146226 @4.11,6.81 v 0,0 cr 0] [w 145467 @4.48,6.01 v 0,0 cr 5460] [w 146120 @4.69,6.00 v 0,0 cr 5460] [w 146535 @4.89,6.01 v 0,0 cr 0] [w 146083 @4.38,6.43 v 0,0 cr 0] [w 22632 @3.50,4.50 v 0,0 cr 0] [ash 62093 @4.43,5.87 v 0,0 cr 0]
+TICK 27 requests [] removes 0 moved false asleep ?
+  world: (3,4) ashP 0 ashL 0 water 22632; (3,5) ashP 610109 ashL 0 water 0; (4,5) ashP 0 ashL 62093 water 0; (5,5) ashP 311862 ashL 0 water 2370; (4,6) ashP 64512 ashL 0 water 1023574;
+  twin: [w 146848 @4.16,6.64 v 0,0 cr 0] [w 146295 @4.60,6.18 v 0,0 cr 0] [w 2370 @5.12,5.28 v 0,0 cr 0] [w 146226 @4.11,6.81 v 0,0 cr 0] [w 145467 @4.48,6.01 v 0,0 cr 5460] [w 146120 @4.69,6.00 v 0,0 cr 5460] [w 146535 @4.89,6.01 v 0,0 cr 0] [w 146083 @4.38,6.43 v 0,0 cr 0] [w 22632 @3.50,4.50 v 0,0 cr 0] [ash 62093 @4.43,5.87 v 0,0 cr 0]
+TICK 28 requests [] removes 0 moved false asleep ?
+  world: (3,4) ashP 0 ashL 0 water 22632; (3,5) ashP 610109 ashL 0 water 0; (4,5) ashP 0 ashL 62093 water 0; (5,5) ashP 311862 ashL 0 water 2370; (4,6) ashP 64512 ashL 0 water 1023574;
+  twin: [w 146848 @4.16,6.64 v 0,0 cr 0] [w 146295 @4.60,6.18 v 0,0 cr 0] [w 2370 @5.12,5.28 v 0,0 cr 0] [w 146226 @4.11,6.81 v 0,0 cr 0] [w 145467 @4.48,6.01 v 0,0 cr 5460] [w 146120 @4.69,6.00 v 0,0 cr 5460] [w 146535 @4.89,6.01 v 0,0 cr 0] [w 146083 @4.38,6.43 v 0,0 cr 0] [w 22632 @3.50,4.50 v 0,0 cr 0] [ash 62093 @4.43,5.87 v 0,0 cr 0]
+TICK 29 requests [] removes 0 moved false asleep ?
+  world: (3,4) ashP 0 ashL 0 water 22632; (3,5) ashP 610109 ashL 0 water 0; (4,5) ashP 0 ashL 62093 water 0; (5,5) ashP 311862 ashL 0 water 2370; (4,6) ashP 64512 ashL 0 water 1023574;
+  twin: [w 146848 @4.16,6.64 v 0,0 cr 0] [w 146295 @4.60,6.18 v 0,0 cr 0] [w 2370 @5.12,5.28 v 0,0 cr 0] [w 146226 @4.11,6.81 v 0,0 cr 0] [w 145467 @4.48,6.01 v 0,0 cr 5460] [w 146120 @4.69,6.00 v 0,0 cr 5460] [w 146535 @4.89,6.01 v 0,0 cr 0] [w 146083 @4.38,6.43 v 0,0 cr 0] [w 22632 @3.50,4.50 v 0,0 cr 0] [ash 62093 @4.43,5.87 v 0,0 cr 0]
+Loaded 19 substances
+godot_safe: no script error (Godot's exit status 0).

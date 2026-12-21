@@ -81,8 +81,9 @@ const RATE_WORD_MAX := 2_147_483_647
 const I64_MIN := -9_223_372_036_854_775_807 - 1
 ## The state hash at the last of the 72 hash points of
 ## inputs_spigot_held_on_in_the_cauldron, pinned by replay (plan Task
-## 15b's fix round 1, the merge's ceiling of ruling R78).
-const HELD_ON_HASH := -7_134_295_103_843_159_477
+## 15b's fix round 1, the merge's ceiling of ruling R78) and re-taken in
+## the settling plan's amendment Task A7 under stage 14b.
+const HELD_ON_HASH := -5_164_651_507_199_751_245
 
 
 static func run_tests() -> Array:
@@ -986,18 +987,22 @@ static func _test_liquid_paint_into_sky_cell_leaves() -> Dictionary:
 	## 0's hash point the twin holds two waters of 524_288 at 2_400_256 at
 	## rest in the sky cell, at (112_193, 56_259) and (120_385, 56_259),
 	## and the cell itself is as it was, [count 1, energy 1378, air ONE as
-	## gas]. Through tick 0's substeps the two stand in the solver, and
-	## they stand still: the cell holds a whole cell of water, so it is
-	## FLUID, a full cell on a floor (the wall's top, an obstacle, 6.8),
-	## where gravity and the pressure cancel within the rest rule and
-	## nothing moves (design 6.4's fixed point; ruling R25's carry is the
-	## rule of a particle in an AIR cell and is not what holds these). So
-	## after the substeps the twin holds the same two rows, ONE of water
-	## at 4_800_512 in the sky cell. Tick 1's build finds them there as the
-	## cell's one merge slot, water KIND_LIQUID ONE at 4_800_512, and the
-	## sky takes it: sky_out reads {water: ONE} and sky_energy_out
-	## 4_800_512, the apply sends the one remove [1, REMOVE, water,
-	## KIND_LIQUID, ONE, ONE], and at tick 1's hash point the twin holds no
+	## gas]. Through tick 0's substeps the two stand in the solver. The
+	## cell holds a whole cell of water on a floor (the wall's top, an
+	## obstacle, 6.8) beside the empty sky cell (0, 0) = 0 on the same
+	## floor, and the settle stage levels the pair (stage 14b, the
+	## settling plan's Task 14): one half moves whole into cell 0, to
+	## (18_878, 56_259), and the other stands at (120_385, 56_259) (the
+	## replay's places, re-taken in the plan's amendment Task A7; under
+	## the laws before the settle stage the full cell was design 6.4's
+	## fixed point and both stood). So after the substeps the twin holds
+	## two waters of 524_288 at 2_400_256, one in each sky cell, and half
+	## a cell, 524_288 at 2_400_256, in the painted one. Tick 1's build
+	## finds them there as each cell's one merge slot, water KIND_LIQUID
+	## 524_288 at 2_400_256, and the sky takes both: sky_out reads {water:
+	## ONE} and sky_energy_out 4_800_512, the apply sends the two removes
+	## [0, REMOVE, water, KIND_LIQUID, 524_288, 524_288] and [1, ...], and
+	## at tick 1's hash point the twin holds no
 	## particle, the world no water, nothing is handed or painted, no
 	## request stands and the cell is as it was. Tick 2 books nothing and
 	## sends nothing. The books hold at the three hash points: the water
@@ -1041,22 +1046,27 @@ static func _test_liquid_paint_into_sky_cell_leaves() -> Dictionary:
 		[sky, 112_193, 56_259, 0, 0, H.WATER, KIND_LIQUID, half, E_WATER / 2],
 		[sky, 120_385, 56_259, 0, 0, H.WATER, KIND_LIQUID, half, E_WATER / 2],
 	]
-	var expected_left := [[[H.WATER, ONE]], E_WATER, [[sky, LiquidEdits.REMOVE, H.WATER, KIND_LIQUID, ONE, ONE]], 0, 0, 0, 0, 0]
+	var expected_stood := [
+		[sky - 1, 18_878, 56_259, 0, 0, H.WATER, KIND_LIQUID, half, E_WATER / 2],
+		[sky, 120_385, 56_259, 0, 0, H.WATER, KIND_LIQUID, half, E_WATER / 2],
+	]
+	var expected_left := [[[H.WATER, ONE]], E_WATER, [[sky - 1, LiquidEdits.REMOVE, H.WATER, KIND_LIQUID, half, half],
+		[sky, LiquidEdits.REMOVE, H.WATER, KIND_LIQUID, half, half]], 0, 0, 0, 0, 0]
 	var air: Array[int] = [1, E_AIR, H.AIR, ONE, GAS]
 	var ok := (is_sky and logged and requested == [[sky, H.WATER, KIND_LIQUID, ONE, E_WATER]]
 		and booked == [[[H.WATER, ONE]], E_WATER, [[H.WATER, ONE]], E_WATER, [], 0]
 		and at == [112_193, 56_259, 0] and spawned == expected_spawned and cell_0 == air
-		and stood == [2, ONE, E_WATER] and stood_rows == expected_spawned and left == expected_left and cell_1 == air
+		and stood == [2, half, E_WATER / 2] and stood_rows == expected_stood and left == expected_left and cell_1 == air
 		and after == [0, 0, 0, 0, 0, 1] and books.is_empty())
 	var msg := ("expected a sky cell; at tick 0 the entry %s, the requests [[1, 4, 0, %d, %d]], [paint_in, its energy, "
 		+ "handed, its energy, sky_out, its energy] = [[[4, %d]], %d, [[4, %d]], %d, [], 0], the spawn's place and the "
-		+ "split's axis [112193, 56259, 0], the twin's particles %s and the cell %s; after the substeps the same particles and "
+		+ "split's axis [112193, 56259, 0], the twin's particles %s and the cell %s; after the substeps the particles %s and "
 		+ "[live, the water in the sky cell, its energy] = [2, %d, %d]; at tick 1 [sky_out, its energy, the edits sent, live, the world's water, "
 		+ "paint_in keys, handed keys, requests] = %s and the cell %s; at tick 2 [sky_out keys, sky energy, edits sent, live, "
 		+ "the world's water, log entries] = [0, 0, 0, 0, 0, 1]; the books ok; got sky %s, logged %s (log %s), requests %s, "
 		+ "booked %s, place %s, particles %s, cell %s; %s; %s, cell %s; %s; books %s") % [
 			str(_painted(event, ONE, E_WATER, ONE)), ONE, E_WATER, ONE, E_WATER, ONE, E_WATER, str(expected_spawned), str(air),
-			ONE, E_WATER, str(expected_left), str(air), str(is_sky), str(logged), str(t.inputs), str(requested), str(booked),
+			str(expected_stood), half, E_WATER / 2, str(expected_left), str(air), str(is_sky), str(logged), str(t.inputs), str(requested), str(booked),
 			str(at), str(spawned), str(cell_0), str(stood) + " " + str(stood_rows), str(left), str(cell_1), str(after), str(books)]
 	return H.result("inputs_liquid_paint_into_sky_cell_leaves", ok, msg)
 
@@ -2118,10 +2128,12 @@ static func _test_spigot_full_cell_hands_nothing() -> Dictionary:
 	## laid water alone. Each row [the rate handed, the cell's water in the
 	## world, the room left in it, what the substeps spawned]. Tick 0: the
 	## build enters the laid water, ONE, the room is 0 and the tick hands
-	## 0: nothing is spawned. Tick 1: the laid water is falling out; six of
+	## 0: nothing is spawned. Tick 1: the laid water is falling out; two of
 	## its eight particles are still in the cell (pinned by replay: the
-	## solver's fall of a full cell from rest), 786_432, so the room is
-	## 262_144 and the tick hands exactly that. Tick 2: the cell is empty,
+	## solver's fall of a full cell from rest, re-taken in the settling
+	## plan's amendment Task A7 under stage 14b; six, 786_432, under the
+	## laws before it), 262_144, so the room is 786_432 and the tick hands
+	## exactly that. Tick 2: the cell is empty,
 	## the room ONE, and the tick hands ONE of the four cells asked. The
 	## setting is the event's seven fields at every tick, on, at 4 * ONE.
 	## The books hold at the three hash points. Break: hand the setting's
@@ -2143,7 +2155,7 @@ static func _test_spigot_full_cell_hands_nothing() -> Dictionary:
 		t.run_substeps()
 		row.append(_twin(t).state.spigot_amount)
 		rows.append(row)
-	var expected := [[0, ONE, 0, 0], [ONE / 4, 786_432, ONE / 4, ONE / 4], [ONE, 0, ONE, ONE]]
+	var expected := [[0, ONE, 0, 0], [786_432, ONE / 4, 786_432, 786_432], [ONE, 0, ONE, ONE]]
 	var ok := rows == expected and kept and books.is_empty()
 	var msg := ("expected the rows [rate handed, the nozzle cell's water in the world, the room left, spawned] of ticks 0 to "
 		+ "2 = %s, the setting kept on at four cells a tick and the books ok; got %s, kept %s (pending %s), books %s") % [
@@ -2331,16 +2343,22 @@ static func _test_spigot_held_on_in_the_cauldron() -> Dictionary:
 	## inputs_spigot_throttled_replay, 1_048_576, 611_669, 793_713 and on
 	## to 740_171, the step's fixed point from tick 15 (at that rate the
 	## last five substeps spawn 61_681 each, and 1_048_576 - 308_405 is
-	## 740_171 again). Pinned by replay (fix round 1 of plan Task 15b,
-	## ruling R78): the figures follow the step through tick 16, and at
-	## tick 17 the nozzle's cell holds more than the stream's own tail and
-	## the figure is 616_809; the 72 ticks deliver 16_247_138 quanta, 15.49
-	## cells; the first tick that hands nothing is 25; the sky takes no
-	## water at any of the 72 ticks, so the list of its ticks is empty and
-	## what left is 0 at an energy of 0; the largest room-taking fill a
-	## cell holds at a hash point is 1_594_852, 1.52 cells, at tick 22 in
-	## cell 28, (4, 3), and no (cell, hash point) pair is at two cells or
-	## more; the last tick's hash is HELD_ON_HASH. The cause of the
+	## 740_171 again). Pinned by replay (re-taken in the settling plan's
+	## amendment Task A7 under stage 14b, the replay run twice and with
+	## the skip on and off): the figures follow the step through tick 11,
+	## and at tick 12 the nozzle's cell holds more than the stream's own
+	## tail and the figure is 678_500; the 72 ticks deliver 16_813_865
+	## quanta, 16.03 cells; no tick of the 72 hands nothing; the sky takes
+	## no water at any of the 72 ticks, so the list of its ticks is empty
+	## and what left is 0 at an energy of 0; the largest room-taking fill
+	## a cell holds at a hash point is 1_077_475, 1.03 cells, at tick 70 in
+	## cell 35, (3, 4), and no (cell, hash point) pair is at two cells or
+	## more; the last tick's hash is HELD_ON_HASH. Under the laws before
+	## the settle stage (fix round 1 of plan Task 15b, ruling R78) the
+	## figures followed the step through tick 16 and tick 17's was
+	## 616_809, the run delivered 16_247_138, the first tick handing
+	## nothing was 25 and the largest fill 1_594_852 at tick 22 in cell
+	## 28; the history before that ruling follows. The cause of the
 	## figures' move from those of the merge up to a cell (19_244_866
 	## delivered, the sky taking 123_790 at tick 64, one pair at 2.07
 	## cells): the two runs part at tick 5, the first boundary with a
@@ -2352,7 +2370,7 @@ static func _test_spigot_held_on_in_the_cauldron() -> Dictionary:
 	## 50_972 + 50_973 = 101_945 and 50_972 + 66_143 = 117_115. No bound on
 	## a cell's fill is a law here: the laws bound what a tick delivers, a
 	## particle and the vessel, not what the solver piles into one cell
-	## (ruling R65's item), and the figure of 1.52 cells is a pin. The
+	## (ruling R65's item), and the figure of 1.03 cells is a pin. The
 	## three settings of one cell, four cells and 2^31 - 1 quanta a tick
 	## are one run, every figure being at most the room: their first twelve
 	## hashes are equal. These 72 ticks do not reach the sky's taking: that
@@ -2373,6 +2391,7 @@ static func _test_spigot_held_on_in_the_cauldron() -> Dictionary:
 	var falling: Array[int] = [ONE]
 	for _i in range(16):
 		falling.append(ONE - _last_five(falling[-1]))
+	var followed: Array[int] = falling.slice(0, 12)
 	var sky: Array[int] = most["sky"]
 	var sky_energy: Array[int] = most["sky_energy"]
 	var total := 0
@@ -2389,17 +2408,17 @@ static func _test_spigot_held_on_in_the_cauldron() -> Dictionary:
 	var books: PackedStringArray = most["books"]
 	var peak: Array[int] = most["peak"]
 	var ok := (same and int(most["law"]) == 0 and int(most["spawned"]) == 0 and int(most["above"]) == 0 and books.is_empty()
-		and handed.slice(0, 17) == falling and falling[15] == 740_171 and falling[16] == 740_171 and handed[17] == 616_809
-		and total == 16_247_138 and first_none == 25
+		and handed.slice(0, 12) == followed and falling[15] == 740_171 and falling[16] == 740_171 and handed[12] == 678_500
+		and total == 16_813_865 and first_none == -1
 		and sky_ticks.is_empty() and left == 0 and left_energy == 0
-		and peak == [1_594_852, 22, 28] and int(most["over_two"]) == 0 and hashes[71] == HELD_ON_HASH)
+		and peak == [1_077_475, 70, 35] and int(most["over_two"]) == 0 and hashes[71] == HELD_ON_HASH)
 	var msg := ("expected the three settings' first twelve hashes equal, no tick off the law, no tick spawning another amount "
-		+ "than it was handed, no particle above FRAC_ONE, the books ok, the first seventeen figures %s with 740171 at ticks "
-		+ "15 and 16 and 616809 at tick 17, 16247138 delivered in all, the first tick handing nothing 25, the sky taking "
-		+ "water at no tick, 0 at 0 in all, the largest fill [1594852, 22, 28] with no (cell, hash point) pair at two cells "
+		+ "than it was handed, no particle above FRAC_ONE, the books ok, the first twelve figures %s (the step's 740171 at "
+		+ "ticks 15 and 16) and 678500 at tick 12, 16813865 delivered in all, no tick handing nothing (-1), the sky taking "
+		+ "water at no tick, 0 at 0 in all, the largest fill [1077475, 70, 35] with no (cell, hash point) pair at two cells "
 		+ "or more, and the last hash %d; got "
 		+ "same %s, off the law %d, misspawned %d, above %d, books %s, handed %s, total %d, first none %d, sky ticks %s, left "
 		+ "%d at %d, peak %s, pairs at two cells %d, last hash %d") % [
-			str(falling), HELD_ON_HASH, str(same), int(most["law"]), int(most["spawned"]), int(most["above"]), str(books),
+			str(followed), HELD_ON_HASH, str(same), int(most["law"]), int(most["spawned"]), int(most["above"]), str(books),
 			str(handed), total, first_none, str(sky_ticks), left, left_energy, str(peak), int(most["over_two"]), hashes[71]]
 	return H.result("inputs_spigot_held_on_in_the_cauldron", ok, msg)

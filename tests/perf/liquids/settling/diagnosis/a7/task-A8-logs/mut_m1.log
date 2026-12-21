@@ -1,0 +1,46 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+WARNING: The parameter "against_over" is never used in the function "_sweep()". If this is intended, prefix it with an underscore: "_against_over".
+     at: GDScript::reload (res://src/liquids/twin/stage_jacobi.gd:193)
+     GDScript backtrace (most recent call first):
+         [0] _init (/private/tmp/claude-501/s/920716249564/scratchpad/a8/focused.gd:16)
+WARNING: The parameter "against_cur" is never used in the function "_sweep()". If this is intended, prefix it with an underscore: "_against_cur".
+     at: GDScript::reload (res://src/liquids/twin/stage_jacobi.gd:193)
+     GDScript backtrace (most recent call first):
+         [0] _init (/private/tmp/claude-501/s/920716249564/scratchpad/a8/focused.gd:16)
+  (test_liquid_pressure.gd: 190 ms)
+  [PASS] jacobi_two_iterations_three_cells
+  [PASS] jacobi_warm_start
+  [PASS] jacobi_settle_fixed_point
+  [PASS] jacobi_wall_skipped_air_zero
+  [PASS] jacobi_mirror
+  [FAIL] jacobi_alternation_leaves_flag_clear — expected the terms [1, 65_536, 2_621_440] and [1, 65_536, 6_553_600]; run(s, 1): p [0, 0, 0, 0, 0, 40, 100, 0, 0, 0, 0, 0], flag 1; run(s, 2): p [0, 0, 0, 0, 0, 100, 40, 0, 0, 0, 0, 0], flag 0; run(s, 3): p [0, 0, 0, 0, 0, 40, 100, 0, 0, 0, 0, 0], flag 1; run(s, 40): p [0, 0, 0, 0, 0, 100, 40, 0, 0, 0, 0, 0], flag 0; got the terms [1, 65536, 2621440] and [1, 65536, 6553600]; run(s, 1): p [0, 0, 0, 0, 0, 40, 100, 0, 0, 0, 0, 0], flag 1; run(s, 2): p [0, 0, 0, 0, 0, 100, 40, 0, 0, 0, 0, 0], flag 1; run(s, 3): p [0, 0, 0, 0, 0, 40, 100, 0, 0, 0, 0, 0], flag 1; run(s, 40): p [0, 0, 0, 0, 0, 100, 40, 0, 0, 0, 0, 0], flag 1
+  [PASS] jacobi_change_in_first_sweep_sets_flag
+  [PASS] jacobi_first_sweep_reads_no_scratch
+  [PASS] gradient_three_cells
+  [PASS] gradient_variable_density
+  [PASS] air_pressure_quanta
+  [PASS] air_pressure_two_roads_equal
+  [PASS] air_pressure_open_grid_edges
+  [PASS] air_pressure_with_gas_in_the_cell
+  [PASS] jacobi_pressing_air_side
+  [PASS] gradient_pressing_air_side
+  [PASS] threshold_pair_drives_face_under_rest_speed
+  [PASS] vertical_face_weighs_the_lower_cell
+  [PASS] horizontal_face_keeps_the_mean
+  [PASS] water_on_mercury_is_a_fixed_point
+  [PASS] mercury_under_a_quarter_film
+  [PASS] gas_cell_over_and_under_water
+  (test_liquid_probes.gd: 39061 ms)
+  [PASS] twin_pool_rests
+  [PASS] twin_bubble_rises
+  [PASS] twin_mercury_sinks
+  [PASS] twin_layered_pool_rests
+  [PASS] twin_thin_light_layer_rests
+  [PASS] twin_splash_rests
+  [PASS] twin_pour_rests
+  [FAIL] twin_lone_tracer_pool_rests — expected rest at substep 80 with hash 3189890036079805101, particles displaced, the amount total 44040192 with 336 live, 0 above row 4, the tracer's row 10, then counts [80, 12]; the skip-off twin at the same hash with counts [92, 0]; got rest -1, hash 3189890036079805101, displaced 7, amount 44040192, live 336, above 0, row 10, counts [-1, -1]; held hash 0, counts [-1, -1]
+  [FAIL] twin_tracer_pool_solve_alternates_at_rest — expected rest at substep 80 with hash 3189890036079805101; one sweep from the rest pressure changing 30 cells by up to 11 quanta, its field the one the last substep's solve passed through; two sweeps and 40 sweeps giving the rest pressure back; the flags [1, 0, 0]; got rest -1, hash 3189890036079805101; one sweep: 30 cells, up to 11 quanta, the solve's field true; two sweeps: the rest pressure true; 40 sweeps: the rest pressure true; the flags [1, 1, 1]
+Total: 31  Failed: 3
+Loaded 19 substances
+godot_safe: no script error (Godot's exit status 1).

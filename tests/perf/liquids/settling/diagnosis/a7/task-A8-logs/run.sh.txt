@@ -1,0 +1,20 @@
+#!/bin/bash
+# run.sh <log name> <tree root> <suite files...>: imports the tree and runs the
+# focused runner on it through the main checkout's wrapper (by absolute path),
+# one process at a time. NOIMPORT=1 skips the import.
+R=/Users/zholobov/src/gd-alchemy-proto
+W=/private/tmp/claude-501/s/920716249564/scratchpad/a8
+LOG=$R/.superpowers/sdd/2026-11-23-liquid-settling/task-A8-logs
+n=$1; shift
+T=$1; shift
+cd "$T" || exit 9
+if [ -z "$NOIMPORT" ]; then
+timeout 400 godot --headless --import --path . < /dev/null > $LOG/$n.import.log 2>&1; echo "import $?"
+grep -i 'SCRIPT ERROR\|Parse Error\|WARNING\|ERROR' $LOG/$n.import.log | head -5
+fi
+start=$(date +%s)
+GODOT_SAFE_TIMEOUT=${LIMIT:-900} $R/tests/godot_safe.sh --path . --headless -d --script $W/focused.gd -- "$@" > $LOG/$n.log 2>&1
+echo "wall $(( $(date +%s) - start )) s"
+tail -1 $LOG/$n.log
+grep ' ms)\|^Total\|WARNING\|SCRIPT ERROR' $LOG/$n.log | cut -c1-330
+grep '\[FAIL\]' $LOG/$n.log | cut -c1-900

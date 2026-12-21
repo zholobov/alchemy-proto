@@ -20,7 +20,21 @@ extends RefCounted
 ## 19 / 20 (the float solver's 0.95; a numerical constant, the same for
 ## every liquid, not data), each quotient by orientation (B5: a mirrored
 ## scene blends to the mirrored velocity, where a floor would pull a
-## leftward flow one quantum more than a rightward one). Then the rest
+## leftward flow one quantum more than a rightward one). Where the four
+## samples, pic and old on both axes, are all under REST_SPEED_Q in
+## magnitude the field is at rest (field_at_rest; S20 of the settling
+## design's amendment 1, 2026-12-14, 5.2) and the FLIP term is 0 in both
+## axes: the blend reads the new sample for the saved one, so delta is 0
+## and vel = vel + (pic - vel) * (FLIP_DEN - FLIP_NUM) / FLIP_DEN. Why: a
+## field under the rest speed before and after the solve is a field at
+## rest by the rest rule's own word, and the difference of two such
+## fields is the solve's slack (a quantum a cell, summed over the
+## column), not an acceleration. Without the rule a resting particle was
+## shielded from the slack by the rest rule and a moving one was not, so
+## one particle in one pool had two stable states, 0 and creeping at
+## about 20 times the slack; with it a creeping particle closes a
+## twentieth of its distance to the field a substep and comes to rest.
+## Then the rest
 ## rule (6.4): a particle whose speed is under REST_SPEED_Q in both axes
 ## has both set to 0, a damping law on momentum stated as one, which
 ## deletes no matter and makes a resting pool's fixed point reachable;
@@ -64,6 +78,10 @@ extends RefCounted
 ## forms in one, so the twin asserts that each fits a signed word (a wrap
 ## there would be the GPU's, silent); the stored velocity goes through
 ## LiquidState.set_particle (B1), inside a word by the cap in any case.
+## The still field's four comparisons are of words, and a sample may be
+## any word, so a device that asks them compares with both ends (over
+## -REST_SPEED_Q and under REST_SPEED_Q): the magnitude of -2^31 is no
+## signed word, which the twin's 64 bits hide.
 
 const HALF := FixedMath.POS_ONE / 2
 ## The PIC share of the blend, FLIP_DEN - FLIP_NUM = 1 of 20.
@@ -80,12 +98,15 @@ static func run(s: LiquidState) -> void:
 			continue
 		var px := s.particle(i, LiquidConstants.W_POS_X)
 		var py := s.particle(i, LiquidConstants.W_POS_Y)
-		var vx := _blend(s.particle(i, LiquidConstants.W_VEL_X),
-			sample(s.u, px, py - HALF, w, h - 1, w + 1),
-			sample(s.u_old, px, py - HALF, w, h - 1, w + 1))
-		var vy := _blend(s.particle(i, LiquidConstants.W_VEL_Y),
-			sample(s.v, px - HALF, py, w - 1, h, w),
-			sample(s.v_old, px - HALF, py, w - 1, h, w))
+		var pic_x := sample(s.u, px, py - HALF, w, h - 1, w + 1)
+		var old_x := sample(s.u_old, px, py - HALF, w, h - 1, w + 1)
+		var pic_y := sample(s.v, px - HALF, py, w - 1, h, w)
+		var old_y := sample(s.v_old, px - HALF, py, w - 1, h, w)
+		if field_at_rest(pic_x, old_x, pic_y, old_y):
+			old_x = pic_x
+			old_y = pic_y
+		var vx := _blend(s.particle(i, LiquidConstants.W_VEL_X), pic_x, old_x)
+		var vy := _blend(s.particle(i, LiquidConstants.W_VEL_Y), pic_y, old_y)
 		if absi(vx) < LiquidConstants.REST_SPEED_Q and absi(vy) < LiquidConstants.REST_SPEED_Q:
 			vx = 0
 			vy = 0
@@ -100,6 +121,16 @@ static func blends(s: LiquidState, i: int) -> bool:
 	## reads too; a WALL cell's particle is never blended.
 	var t := s.type[s.cell_of_particle(i)]
 	return t == LiquidConstants.TYPE_FLUID or (t == LiquidConstants.TYPE_AIR and LiqBuoyancy.carried_below(s, i))
+
+
+static func field_at_rest(pic_x: int, old_x: int, pic_y: int, old_y: int) -> bool:
+	## S20: whether the field a particle samples is at rest, its samples of
+	## the new field (pic) and of the saved one (old) all under REST_SPEED_Q
+	## in magnitude on both axes. The stage then blends with no FLIP term,
+	## the saved sample read as the new one; the probe's restated blend
+	## (tests/perf/liquids/probe_twin_solver.gd) reads the same predicate.
+	return (absi(pic_x) < LiquidConstants.REST_SPEED_Q and absi(old_x) < LiquidConstants.REST_SPEED_Q
+		and absi(pic_y) < LiquidConstants.REST_SPEED_Q and absi(old_y) < LiquidConstants.REST_SPEED_Q)
 
 
 static func sample(faces: PackedInt32Array, sx: int, sy: int, top_x: int, top_y: int, stride: int) -> int:

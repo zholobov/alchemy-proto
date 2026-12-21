@@ -1,0 +1,14 @@
+arm arm48: 12 jobs, 8 at once, switches [ ]
+done     eruption in 0 s
+done     trap in 1 s
+done     sink__sink_1 in 3 s
+done     motion in 5 s
+done     heap in 19 s
+done     sliver in 29 s
+done     outside in 104 s
+done     flips in 114 s
+done     order in 129 s
+done     slack in 153 s
+done     pours in 475 s
+done     game in 599 s
+arm arm48: queue empty, 0 job(s) cut

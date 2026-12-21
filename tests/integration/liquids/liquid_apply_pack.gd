@@ -31,23 +31,22 @@ extends RefCounted
 ##   - the spawns. The count taken is formed once, the lesser of the
 ##     entries handed and the free slots, and entry n lands in slot first +
 ##     n;
-##   - the merge and split. A cell's merge scans on from where it stood
-##     (liq_merge_split.glsl's header gives the proof that the joins are
-##     the twin's) and passes over a particle too large for any partner;
-##     the splits are counted a cell, summed over the cells before, and
-##     made by each cell into the slots its sum names, the first `free` of
-##     them;
-##   - the walk with the size rule (merge_split_sized, below): the mend
-##     too scans on from where it stood, and the splits a cell is due are
-##     counted by the two clauses, three at the most.
+##   - the merge and split, with the size rule (merge_split, below). A
+##     cell's mend and merge scan on from where they stood
+##     (liq_merge_split.glsl's header gives the proof that the merge's
+##     joins are the twin's; the mend's is below), the merge passing over
+##     a particle too large for any partner; the splits a cell is due are
+##     counted by the two clauses, three at the most, summed over the
+##     cells before, and made by each cell into the slots its sum names,
+##     the first `free` of them.
 ##
-## The walk with the size rule (merge_split_sized; settling design
-## 2026-11-23, 6.11 and 6.9; the settling plan's Task 11; rulings R188
-## and R190): the device's road for LiqMergeSplit.run_sized, beside
-## merge_split, which stands as it is until the plan's Task 14 folds the
-## two. Its parts are the three of liq_merge_split.glsl, under the names
-## the stage's text takes when it takes the rule (Task 17):
-##   part 0  a cell an invocation (reshape_cell_sized). The cell mends
+## The walk with the size rule (merge_split; settling design 2026-11-23,
+## 6.11 and 6.9; the settling plan's Tasks 11 and 14; rulings R188 and
+## R190): the device's road for LiqMergeSplit.run. Task 11 wrote it as a
+## second walk beside the form before the rule; Task 14 folded the two.
+## Its parts are the three of liq_merge_split.glsl, under the names the
+## stage's text takes when it takes the rule (Task 17):
+##   part 0  a cell an invocation (reshape_cell). The cell mends
 ##           (mend_run), whatever its count. Its live particles and the
 ##           least of their amounts are counted behind the mend; above
 ##           MERGE_ABOVE it merges by the scan in force (merge_run), and
@@ -72,7 +71,7 @@ extends RefCounted
 ##           the splits that happen;
 ##   part 2  a cell an invocation: its live particles are counted again,
 ##           as part 0 left them, and it walks its list as part 0
-##           counted it (split_run_sized): its t-th split is split
+##           counted it (split_run): its t-th split is split
 ##           number before + t of the whole walk, happens while that
 ##           number is under the free slots and lands in the slot first +
 ##           before + t, the index the twin's append has.
@@ -161,19 +160,19 @@ extends RefCounted
 ## two clauses together, and makes no more, so a boundary's walk appends
 ## at most three particles a cell: what the apply's last cover adds to
 ## the count before the walk (LiquidApplyLayout.covers) and what the
-## bridge's pool_room keeps free (liquids 6.7, ruling R123). Under the
-## walk in force three was a bound the walk stayed under, its most being
-## two; under the size rule a cell of three or more above the size meets
-## it, and what is left there divides at a later boundary.
+## bridge's pool_room keeps free (liquids 6.7, ruling R123). Before the
+## size rule three was a bound the walk stayed under, its most being two;
+## under the rule a cell of three or more above the size meets it, and
+## what is left there divides at a later boundary.
 ##
-## The sink credit (settling design 6.9) rides one road under either
-## walk. join takes it among its means (LiqMergeSplit.MEAN_WORDS), and
-## every mean is two products of a word and an amount, formed and summed
-## in two words and divided by orientation (mean_of: mul64, add64 and
-## div_oriented64, the stage's three). A credit's product needs the
-## second word as a velocity's does: a credit of POS_ONE by an amount of
-## SIZE_MAX_Q - 1 is 2^34 less 2^16 (N9: under 2^36). A split's half is a
-## copy of its particle's words, the credit among them.
+## The sink credit (settling design 6.9) rides one road. join takes it
+## among its means (LiqMergeSplit.MEAN_WORDS), and every mean is two
+## products of a word and an amount, formed and summed in two words and
+## divided by orientation (mean_of: mul64, add64 and div_oriented64, the
+## stage's three). A credit's product needs the second word as a
+## velocity's does: a credit of POS_ONE by an amount of SIZE_MAX_Q - 1 is
+## 2^34 less 2^16 (N9: under 2^36). A split's half is a copy of its
+## particle's words, the credit among them.
 ##
 ## The stores are the device's: a word is stored when it differs, the
 ## changed flag set for a motion word, with no assert of a range, each
@@ -526,52 +525,16 @@ static func spawn(s: LiquidState, entries: Array[Dictionary], tick: int, run_see
 	return taken
 
 
-static func merge_split(s: LiquidState, tick: int, run_seed: int, ascending: bool) -> bool:
-	## liq_merge_split's three parts, the cells of parts 0 and 2 in the
-	## order given; returns whether a cell merged or split (the wake).
-	var cells := s.cell_count
-	var due := PackedInt32Array()
-	due.resize(cells)
-	var woken := false
-	for n in range(cells):
-		var c := n if ascending else cells - 1 - n
-		var figures := _count(s, c)
-		due[c] = 0
-		if figures[0] > LiquidConstants.MERGE_ABOVE:
-			woken = merge_run(s, run_of(s, c), figures[0], figures[1]) or woken
-		elif figures[0] > 0 and figures[0] < LiquidConstants.SPLIT_BELOW:
-			due[c] = mini(figures[2], LiquidConstants.SPLIT_BELOW - figures[0])
-	var running := 0
-	for c in range(cells):
-		var before := running
-		running += due[c]
-		due[c] = before
-	var first := s.live
-	var free_slots := s.capacity - first
-	s.live = first + mini(running, free_slots)
-	s.particles.resize(s.live * WORDS)
-	for n in range(cells):
-		var c := n if ascending else cells - 1 - n
-		var figures := _count(s, c)
-		if figures[0] > 0 and figures[0] < LiquidConstants.SPLIT_BELOW:
-			woken = split_run(s, c, run_of(s, c), figures[0], due[c], first, free_slots, tick, run_seed) or woken
-	return woken
-
-
 static func _count(s: LiquidState, c: int) -> PackedInt32Array:
-	## A cell's count pass: [its live particles, the least live amount,
-	## the particles above the spawn amount].
+	## A cell's count pass: [its live particles, the least live amount].
 	var count := 0
 	var least := FixedMath.FRAC_ONE
-	var large := 0
 	for i in run_of(s, c):
 		var amount := s.particle(i, W_AMOUNT)
 		if amount > 0:
 			count += 1
 			least = mini(least, amount)
-		if amount > SPAWN:
-			large += 1
-	return PackedInt32Array([count, least, large])
+	return PackedInt32Array([count, least])
 
 
 static func same_key(s: LiquidState, i: int, j: int) -> bool:
@@ -628,23 +591,6 @@ static func merge_run(s: LiquidState, members: PackedInt32Array, count: int, lea
 	return merged
 
 
-static func split_run(s: LiquidState, cell: int, members: PackedInt32Array, count: int, before: int, first: int, free_slots: int,
-		tick: int, run_seed: int) -> bool:
-	## split_run: the cell's t-th split is split number before + t of the
-	## walk, happens while that number is under the free slots and lands
-	## in the slot first + before + t.
-	var pos_word := axis_word(cell, tick, run_seed)
-	var made := 0
-	for i in members:
-		if count + made >= LiquidConstants.SPLIT_BELOW or before + made >= free_slots:
-			break
-		if s.particle(i, W_AMOUNT) <= SPAWN:
-			continue
-		split_to(s, i, (first + before + made) * WORDS, pos_word)
-		made += 1
-	return made > 0
-
-
 static func axis_word(cell: int, tick: int, run_seed: int) -> int:
 	## The position word a cell's splits of this tick offset: the draw of
 	## split_run, both words of the seed and of the tick, 0 for x and 1
@@ -673,7 +619,7 @@ static func split_to(s: LiquidState, i: int, to: int, pos_word: int) -> void:
 	s.particles[to + pos_word] = forward if forward >> FixedMath.POS_SHIFT == place >> FixedMath.POS_SHIFT else place - LiquidConstants.SPLIT_OFFSET_Q
 
 
-static func merge_split_sized(s: LiquidState, tick: int, run_seed: int, ascending: bool) -> bool:
+static func merge_split(s: LiquidState, tick: int, run_seed: int, ascending: bool) -> bool:
 	## The stage's three parts with the size rule (the header's section):
 	## the cells of parts 0 and 2 in the order given, `splits` the
 	## stage's buffer of that name; returns whether a cell mended, merged
@@ -684,15 +630,15 @@ static func merge_split_sized(s: LiquidState, tick: int, run_seed: int, ascendin
 	splits.fill(0)
 	var woken := false
 	for n in range(cells):
-		woken = reshape_cell_sized(s, splits, n if ascending else cells - 1 - n, 0, tick, run_seed) or woken
+		woken = reshape_cell(s, splits, n if ascending else cells - 1 - n, 0, tick, run_seed) or woken
 	sum_splits(s, splits)
 	for n in range(cells):
-		woken = reshape_cell_sized(s, splits, n if ascending else cells - 1 - n, 2, tick, run_seed) or woken
+		woken = reshape_cell(s, splits, n if ascending else cells - 1 - n, 2, tick, run_seed) or woken
 	return woken
 
 
-static func reshape_cell_sized(s: LiquidState, splits: PackedInt32Array, c: int, part: int, tick: int, run_seed: int) -> bool:
-	## reshape_cell with the size rule, one cell of part 0 or of part 2.
+static func reshape_cell(s: LiquidState, splits: PackedInt32Array, c: int, part: int, tick: int, run_seed: int) -> bool:
+	## reshape_cell, one cell of part 0 or of part 2.
 	## Part 0: the mend; the count behind it; the merge in force above
 	## MERGE_ABOVE and the count again behind it; the splits due into the
 	## cell's word. Part 2: the count as part 0 left the cell, and the
@@ -710,7 +656,7 @@ static func reshape_cell_sized(s: LiquidState, splits: PackedInt32Array, c: int,
 			count = _count(s, c)[0]
 		splits[at] = splits_due(s, members, count)
 	elif count > 0:
-		woken = split_run_sized(s, c, members, count, splits[at], splits[LiquidApplyLayout.SL_FIRST], splits[LiquidApplyLayout.SL_FREE],
+		woken = split_run(s, c, members, count, splits[at], splits[LiquidApplyLayout.SL_FIRST], splits[LiquidApplyLayout.SL_FREE],
 			tick, run_seed)
 	return woken
 
@@ -792,9 +738,9 @@ static func sum_splits(s: LiquidState, splits: PackedInt32Array) -> void:
 	s.particles.resize(s.live * WORDS)
 
 
-static func split_run_sized(s: LiquidState, cell: int, members: PackedInt32Array, count: int, before: int, first: int, free_slots: int,
+static func split_run(s: LiquidState, cell: int, members: PackedInt32Array, count: int, before: int, first: int, free_slots: int,
 		tick: int, run_seed: int) -> bool:
-	## split_run with the size rule: the walk splits_due counted, made.
+	## split_run: the walk splits_due counted, made.
 	## The cell's t-th split is split number before + t of the whole
 	## walk, happens while that number is under the free slots and lands
 	## in the slot first + before + t; a particle is considered once, as

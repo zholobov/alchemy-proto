@@ -9,14 +9,25 @@ extends RefCounted
 ## B5, so a mirrored scene mirrors exactly), and 0 where the weight sum is
 ## 0 (no particle near the face; stage 10 extrapolates into it); every
 ## face is written. A cell's fill_liquid and fill_all are its two amount
-## sums (FRAC_ONE), and dominant is the substance id with the largest of
-## the cell's sub_cap entries of cell_sub_amount, the lower id on a tie
-## (the entries are compared in id order and only a strictly larger one
-## replaces the best, P3), 0 where every entry is 0 (ruling R23 of
-## 2026-11-09: the cell's majority substance by amount, the medium stage
-## 13b measures a particle's buoyancy against and stage 3b loads a
+## sums (FRAC_ONE), and dominant, the cell's leading substance, is the
+## substance id with the largest of the cell's sub_cap entries, the lower
+## id on a tie (the entries are compared in id order and only a strictly
+## larger one replaces the best, P3), 0 where every entry is 0 (ruling R23
+## of 2026-11-09: the cell's majority substance by amount, the medium
+## stage 13b measures a particle's buoyancy against and stage 3b loads a
 ## supported particle with, so that the majority is at rest by
-## construction). What moved out (ruling R24, 2026-11-09): the mass sum,
+## construction). The entries ranked are cell_sub_condensed's, liquid and
+## sediment alone, where the cell holds any (its amount of them above 0),
+## and cell_sub_amount's, every kind, where it holds gas alone (S19 of the
+## settling design's amendment 1, 2026-12-14, 5.1, which amends R23's
+## ranking over every kind). Why: a gas particle in this solver is a
+## bubble inside liquid, the atmosphere being no particles, so in a cell
+## with any liquid the medium is the liquid, however much of the cell the
+## bubble takes. Ranked with the gas, a FLUID cell in which a gas tied or
+## passed each liquid read as a cell of gas, its liquid, carried by the
+## floor, weighing a thousandth of itself, and the projection threw the
+## liquid round it to the speed cap (H7, the eruption). What moved out
+## (ruling R24, 2026-11-09): the mass sum,
 ## which was stage 2's, is stage 3b's (LiqMass), since the density a
 ## particle loads its cell with depends on this stage's dominant and
 ## fill_all and on the mask; and mass, rho, inv_rho and the type, which
@@ -33,10 +44,11 @@ static func run(s: LiquidState) -> void:
 	for c in range(s.cell_count):
 		LiquidState.store(s.fill_liquid, c, s.cell_amount_liquid[c])
 		LiquidState.store(s.fill_all, c, s.cell_amount_all[c])
+		var ranked := s.cell_sub_condensed if s.cell_amount_liquid[c] > 0 else s.cell_sub_amount
 		var best := 0
 		var best_amount := 0
 		for sub in range(s.sub_cap):
-			var a := s.cell_sub_amount[c * s.sub_cap + sub]
+			var a := ranked[c * s.sub_cap + sub]
 			if a > best_amount:
 				best = sub
 				best_amount = a

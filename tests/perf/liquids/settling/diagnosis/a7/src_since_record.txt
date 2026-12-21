@@ -1,0 +1,16 @@
+# What changed under src/ between the tree the run of record measured and the tree as it stands
+# (git diff of two snapshots of the working tree: 01624256903226b17f5125ed4fdd81c1754f3c5b, the record's; 7427a938160236dcfa30d592e343934fb9485413, taken 2026-12-21 00:02)
+
+ src/cells/liquid_bridge.gd            | 15 ++++++++++-----
+ src/liquids/liquid_apply_layout.gd    |  3 ++-
+ src/liquids/liquid_state.gd           | 19 ++++++++++---------
+ src/liquids/twin/stage_gradient.gd    |  1 -
+ src/liquids/twin/stage_jacobi.gd      |  5 ++---
+ src/liquids/twin/stage_merge_split.gd |  2 +-
+ 6 files changed, 25 insertions(+), 20 deletions(-)
+
+## Changed lines that are not comment lines (a comment line begins, after its indent, with #)
+-			assert(pressing_fits(w, p_n), "LiqJacobi.terms: a pressing side's weight is not under 2^29 or its p_air not 0 to 2^18 - 1 (N13)")
++			assert(pressing_fits(w, p_n), "LiqJacobi.terms: an AIR side's weight is not under 2^29 or its p_air not 0 to 2^18 - 1 (N13, asserted at every AIR side, pressing or not)")
+-	assert(weight_sum_fits(wsum), "LiqJacobi.terms: the weight sum is not a positive signed word (N14)")
++	assert(weight_sum_fits(wsum), "LiqJacobi.terms: the weight sum is not a signed word of 0 or more (N14)")

@@ -34,6 +34,17 @@ extends RefCounted
 ## top layer reaches every one of them", read by K2 and the flat clause),
 ## and two readings of the probe's lines, top_speed and fill_most.
 ##
+## Added by the plan amendment's Task A2 (amendment 1 of the design,
+## 8.3, 8.4 and 8.7): asleep_from, amount_above and row_fill_bounds, the
+## readings of K10 and of H4's sealed box and trap.
+##
+## Added by the settling plan's Task 14 (the wired tree's measuring):
+## interface_row, design 10.1's one-row interface of scenario 2 as an
+## integer (a reading: no gate holds it), and the size rule's readings
+## across a boundary, live_by_cell, largest_drop and momentum (the
+## measuring's "size rule in motion": what a mend does to a cell's live
+## count and to the particles' momentum).
+##
 ## measure and fixed_point take the scene as the probe builds it: a
 ## CellTick (its twin's state and its twin), and measure_state and
 ## fixed_point_of the state or the bare twin of the sets that have no
@@ -486,3 +497,135 @@ static func _spread(a: PackedInt64Array) -> int:
 		lo = mini(lo, v)
 		hi = maxi(hi, v)
 	return hi - lo
+
+
+static func interface_row(s: LiquidState) -> int:
+	## Design 10.1's interface of scenario 2 ("there is a row r such that
+	## no cell above it holds a 64th of a cell or more of mercury and no
+	## cell below it a 64th or more of water"), read for the densest
+	## substance the state holds among its live particles that are not
+	## gas, against every lighter such substance taken together: the
+	## least row r with no cell in a row above r holding SORTED_Q or more
+	## of the densest and no cell in a row below r holding SORTED_Q or
+	## more of the lighter ones; -1 when no row is one; -2 when the state
+	## holds fewer than two such densities (no interface to read).
+	var densest := 0
+	var lighter := false
+	for i in range(s.live):
+		if s.particle(i, LiquidConstants.W_AMOUNT) == 0 or s.particle(i, LiquidConstants.W_KIND) == LiquidConstants.KIND_GAS:
+			continue
+		var d := s.substance_density[s.particle(i, LiquidConstants.W_SUBSTANCE)]
+		if densest != 0 and d != densest:
+			lighter = true
+		densest = maxi(densest, d)
+	if not lighter:
+		return -2
+	var heavy := PackedInt64Array()
+	var light := PackedInt64Array()
+	heavy.resize(s.cell_count)
+	light.resize(s.cell_count)
+	for i in range(s.live):
+		var a := s.particle(i, LiquidConstants.W_AMOUNT)
+		if a == 0 or s.particle(i, LiquidConstants.W_KIND) == LiquidConstants.KIND_GAS:
+			continue
+		if s.substance_density[s.particle(i, LiquidConstants.W_SUBSTANCE)] == densest:
+			heavy[s.cell_of_particle(i)] += a
+		else:
+			light[s.cell_of_particle(i)] += a
+	var heavy_top := s.height
+	var light_bottom := -1
+	for c in range(s.cell_count):
+		var y := c / s.width
+		if heavy[c] >= SORTED_Q:
+			heavy_top = mini(heavy_top, y)
+		if light[c] >= SORTED_Q:
+			light_bottom = maxi(light_bottom, y)
+	# A row r is one when heavy_top >= r (no heavy cell above it) and
+	# light_bottom <= r (no light cell below it): the least is light_bottom,
+	# or row 0 when no cell holds a 64th of the lighter ones.
+	var r := maxi(light_bottom, 0)
+	return r if r <= heavy_top else -1
+
+
+static func live_by_cell(s: LiquidState) -> PackedInt32Array:
+	## Each cell's count of live particles (amount above 0).
+	var counts := PackedInt32Array()
+	counts.resize(s.cell_count)
+	for i in range(s.live):
+		if s.particle(i, LiquidConstants.W_AMOUNT) > 0:
+			counts[s.cell_of_particle(i)] += 1
+	return counts
+
+
+static func largest_drop(before: PackedInt32Array, after: PackedInt32Array) -> Array[int]:
+	## The cell whose count fell the most between two readings of
+	## live_by_cell, the lowest cell on a tie: [the fall, the cell, its
+	## count before, its count after]; [0, -1, 0, 0] when no cell's count
+	## fell.
+	var best: Array[int] = [0, -1, 0, 0]
+	for c in range(mini(before.size(), after.size())):
+		if before[c] - after[c] > best[0]:
+			best = [before[c] - after[c], c, before[c], after[c]]
+	return best
+
+
+static func momentum(s: LiquidState) -> Array[int]:
+	## The live particles' momentum by axis, [the sum of amount * vel_x,
+	## the sum of amount * vel_y]: an amount under 2^21 by a capped
+	## velocity under 2^20, each product under 2^41, their sum inside 64
+	## bits for any pool the probe lays.
+	var px := 0
+	var py := 0
+	for i in range(s.live):
+		var a := s.particle(i, LiquidConstants.W_AMOUNT)
+		px += a * s.particle(i, LiquidConstants.W_VEL_X)
+		py += a * s.particle(i, LiquidConstants.W_VEL_Y)
+	return [px, py]
+
+
+
+static func asleep_from(asleep: Array[bool]) -> int:
+	## K10's sleep (amendment 1 of the design, 8.7; the plan amendment's
+	## Task A2): the first index of the last unbroken run of true that
+	## reaches the series' end, -1 when the last entry is false (or there is
+	## none). Over a run's asleep series (a tick wholly skipped, index 0 the
+	## start), so a scene that slept and woke again reads the sleep after
+	## its last wake, or -1 if it ends awake.
+	var from := asleep.size()
+	while from > 0 and asleep[from - 1]:
+		from -= 1
+	return from if from < asleep.size() else -1
+
+
+static func amount_above(s: LiquidState, substance: int, row: int) -> int:
+	## K10's reading (amendment 1, 8.7): the substance's live amount in the
+	## rows above `row` (y < row), every kind.
+	var n := 0
+	for i in range(s.live):
+		if s.particle(i, LiquidConstants.W_SUBSTANCE) == substance and s.cell_of_particle(i) / s.width < row:
+			n += s.particle(i, LiquidConstants.W_AMOUNT)
+	return n
+
+
+static func row_fill_bounds(s: LiquidState) -> Array:
+	## H4's readings of a closed region and of the trap (amendment 1, 8.3
+	## and 8.4): for each row that holds an open cell, top to bottom, [the
+	## row, the least fill of its open cells, the largest], a fill being
+	## every live particle's amount in the cell, gas among them.
+	var fill := PackedInt64Array()
+	fill.resize(s.cell_count)
+	for i in range(s.live):
+		fill[s.cell_of_particle(i)] += s.particle(i, LiquidConstants.W_AMOUNT)
+	var out := []
+	for y in range(s.height):
+		var least := -1
+		var most := 0
+		for x in range(s.width):
+			var c := y * s.width + x
+			if s.obstacle[c] != 0:
+				continue
+			least = fill[c] if least < 0 else mini(least, fill[c])
+			most = maxi(most, fill[c])
+		if least >= 0:
+			out.append([y, least, most])
+	return out

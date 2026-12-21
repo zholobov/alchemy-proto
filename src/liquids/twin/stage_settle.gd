@@ -178,11 +178,24 @@ static func run_pair(s: LiquidState, a: int, b: int, horizontal: bool, flags: in
 	## With a tally: the candidates taken by kind, the pair counted
 	## capped when it took one in every pass, the pair counted waiting
 	## when a paced candidate waited in it, and the pair's valuations
-	## over all its passes held against the most so far.
+	## over all its passes held against the most so far; and, when the
+	## tally watches a particle that is live in one of the pair's two
+	## cells at its start, the watch's counts (LiqSettleTally's header):
+	## the pair-phase, whether the pair was loud, and whether the
+	## particle changed cell by a paced candidate and by one that is not
+	## paced, read from its cell before and after each candidate is
+	## applied. The watch reads and stores no word of the state.
 	if not pair_runs(s, a, b):
 		return
 	var pair := LiqSettlePair.new(s, a, b, horizontal)
 	var plain := (flags & PLAIN) != 0
+	var watched := -1
+	if tally != null and tally.watched >= 0 and tally.watched < s.live and s.particle(tally.watched, LiquidConstants.W_AMOUNT) > 0:
+		var at := s.cell_of_particle(tally.watched)
+		if at == a or at == b:
+			watched = tally.watched
+	var by_paced := false
+	var by_unpaced := false
 	var taken := 0
 	var valued := 0
 	while taken < LiquidConstants.SETTLE_PASS_CAP:
@@ -193,7 +206,13 @@ static func run_pair(s: LiquidState, a: int, b: int, horizontal: bool, flags: in
 		var holder := LiqSettleSink.holder_of(pair, best)
 		if holder >= 0:
 			pair.sink.pay(holder)
+		var from := s.cell_of_particle(watched) if watched >= 0 else -1
 		apply(pair, s, best)
+		if watched >= 0 and s.cell_of_particle(watched) != from:
+			if holder >= 0:
+				by_paced = true
+			else:
+				by_unpaced = true
 		if tally != null:
 			tally.taken[best.kind] += 1
 		taken += 1
@@ -205,6 +224,14 @@ static func run_pair(s: LiquidState, a: int, b: int, horizontal: bool, flags: in
 		if taken == LiquidConstants.SETTLE_PASS_CAP:
 			tally.pairs_capped += 1
 		tally.valuations_most = maxi(tally.valuations_most, valued)
+		if watched >= 0:
+			tally.watch_pairs += 1
+			if pair.loud:
+				tally.watch_loud += 1
+			if by_paced:
+				tally.watch_paced += 1
+			if by_unpaced:
+				tally.watch_unpaced += 1
 
 
 static func pairs_of(s: LiquidState, phase: int, reversed: bool) -> PackedInt32Array:

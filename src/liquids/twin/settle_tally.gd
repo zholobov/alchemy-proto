@@ -25,6 +25,24 @@ extends RefCounted
 ##                    over all its passes (risk 12);
 ##   books_bad        the runs of the stage after which the books
 ##                    (LiqSettle.books) differed from before.
+##
+## The watch (rulings R187, R192 and R201b of the settling plan's
+## ledger; plan Task 14). watched is one particle's index, -1 for none;
+## while it names a particle the stage counts, of the pairs that run
+## (LiqSettle.pair_runs) and hold that particle live in one of their two
+## cells at their start, each such pair in each phase once:
+##   watch_pairs      those pair-phases;
+##   watch_loud       those of them whose pair was loud (S5, as read at
+##                    the pair's start: LiqSettlePair.loud);
+##   watch_paced      those in which the particle changed cell by a
+##                    candidate the sink pace held (LiqSettleSink.
+##                    holder_of names a holder for it, S18);
+##   watch_unpaced    those in which it changed cell by a candidate that
+##                    is not paced (a move, a relief, any candidate of a
+##                    pair without a pace).
+## A probe that follows a particle across a tick boundary sets watched
+## again after the boundary (the compaction renumbers the particles);
+## the counts run on.
 
 var taken := PackedInt64Array()
 var passes_closed := 0
@@ -33,6 +51,11 @@ var waits := 0
 var no_receiver := 0
 var valuations_most := 0
 var books_bad := 0
+var watched := -1
+var watch_pairs := 0
+var watch_loud := 0
+var watch_paced := 0
+var watch_unpaced := 0
 
 
 func _init() -> void:

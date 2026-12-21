@@ -20,7 +20,12 @@ extends RefCounted
 ## row with its substance, its kind and its sums, and the device's
 ## packing reads the limited expansion as it would the whole.
 ## Every expected quantum is derived by hand in its test's comment (exact
-## T1) and every assertion is an integer equality. The grids are 4x4, 16
+## T1) and every assertion is an integer equality; the live counts after
+## a boundary follow the size rule's walk (settling design 6.11, run at
+## every apply since the settling plan's Task 14), whose mend joins the
+## scenes' particles of DROP, slivers under SIZE_MIN_Q, into partners up
+## to SIZE_MAX_Q, and were re-taken by replay in the plan's amendment
+## Task A7 where the walk's order made them so. The grids are 4x4, 16
 ## cells and 256 slots, so that a pool is filled by a few hundred
 ## particles laid by hand: an iron ring around the four open cells (1, 1)
 ## = 5, (2, 1) = 6, (1, 2) = 9 and (2, 2) = 10, the lower two over the
@@ -36,12 +41,20 @@ const SPAWN := LiquidConstants.SPAWN_AMOUNT_Q
 const SUBSTEPS := LiquidConstants.SUBSTEPS_PER_TICK
 const KIND_LIQUID := LiquidConstants.KIND_LIQUID
 const W_AMOUNT := LiquidConstants.W_AMOUNT
+const W_ENERGY := LiquidConstants.W_ENERGY
 ## The 4x4 grid's pool: 16 cells at MERGE_ABOVE = 16 slots.
 const POOL := 256
 ## The amount of a particle laid by hand in the scenes: 124 of them are
 ## 248_000, under FLUID_FILL_Q = 524_288, so their cell is AIR and the
-## floor carries them (ruling R25): they rest from the first substep.
+## floor carries them (ruling R25): they rest from the first substep. A
+## particle of DROP is a sliver (under SIZE_MIN_Q = 16_384), so the first
+## boundary's walk mends a cell's particles of DROP into as few as hold
+## their sum at SIZE_MAX_Q = 262_144 a particle.
 const DROP := 2000
+## The amount of a particle of the waiting tail's scene (tail_scene) and
+## the base of its paints: SIZE_MIN_Q, no sliver, so the size rule's mend
+## joins nothing there and the merge alone frees the pool's slot.
+const TAIL_DROP := LiquidConstants.SIZE_MIN_Q
 ## The scenes' paint: ten liquid paint events into cell 9 at tick 0, of
 ## PAINT + k for k from 0 to 9, 100_045 in all; the canonical order of the
 ## requests is by amount, so entry k is the paint of PAINT + k.
@@ -485,24 +498,27 @@ static func _test_pool_spigot_cut_to_the_pools_room() -> Dictionary:
 	## setting's 524_288 as it is.
 	## (a) 196 laid, no paint: room 256 - 196 - 0 - 48 = 12, rate_within(12)
 	##     = 1_572_864: the rate handed is the setting's 524_288, and the
-	##     tick's substeps append twelve particles: the boundary's merge
-	##     left 16 in each of cells 9 and 10 (98 particles of 2000 merge
-	##     down to MERGE_ABOVE), so live is 32 + 12 = 44.
+	##     tick's substeps append twelve particles. The boundary's walk
+	##     mends each of cells 9 and 10, 98 particles of 2000, into one of
+	##     196_000 (under SIZE_MAX_Q), and splits it, above the spawn
+	##     amount in a cell of one, into two of 98_000, so live is 4 + 12 =
+	##     16 (under the merge before the size rule it was 32 + 12 = 44).
 	## (b) 197 laid: room 11, under one particle a substep: the rate handed
-	##     is 0 and nothing is appended, live 32; the setting keeps
-	##     524_288.
+	##     is 0 and nothing is appended, live 4 (cell 10's 99 mend into
+	##     198_000 and split as cell 9's); the setting keeps 524_288.
 	## (c) 190 laid and six paints of 1000 (six entries): room 256 - 190 - 6
-	##     - 48 = 12: handed 524_288; live 32 + 12 = 44 (the six paints
-	##     merged into cell 9's sixteen).
-	## (d) 190 laid and seven paints: room 11: handed 0, live 32.
+	##     - 48 = 12: handed 524_288; live 4 + 12 = 16 (cell 9's 95 and the
+	##     six paints mend into 196_000, cell 10's 95 into 190_000, each
+	##     split in two).
+	## (d) 190 laid and seven paints: room 11: handed 0, live 4.
 	## pool_room is read after the tick, on the same readback and requests:
 	## 12, 11, 12, 11. Break: leave the reserve out ((b) would be handed
 	## the rate at a room of 59), leave the tick's entries out ((d) reads
 	## 12), cut the setting itself, or read the live count of the solver
 	## after its apply (the GPU's tick does not know it).
 	var rows: Array = [_spigot_handed(196, 0), _spigot_handed(197, 0), _spigot_handed(190, 6), _spigot_handed(190, 7)]
-	var expected: Array = [[L.POUR_RATE_Q, L.POUR_RATE_Q, 12, 44], [0, L.POUR_RATE_Q, 11, 32], [L.POUR_RATE_Q, L.POUR_RATE_Q, 12, 44],
-		[0, L.POUR_RATE_Q, 11, 32]]
+	var expected: Array = [[L.POUR_RATE_Q, L.POUR_RATE_Q, 12, 16], [0, L.POUR_RATE_Q, 11, 4], [L.POUR_RATE_Q, L.POUR_RATE_Q, 12, 16],
+		[0, L.POUR_RATE_Q, 11, 4]]
 	var msg := "expected [the rate handed, the setting's rate, the pool's room, live after the substeps] of 196 laid, 197 laid, 190 laid with six paints and 190 with seven = %s; got %s" % [
 		str(expected), str(rows)]
 	return H.result("pool_spigot_cut_to_the_pools_room", rows == expected, msg)
@@ -565,19 +581,24 @@ static func _test_pool_refused_spawns_wait_and_return() -> Dictionary:
 	##   are sure of a slot. The solver's compaction drops the two dead
 	##   particles, so 248 slots are in use and the spawn stage takes 256 -
 	##   248 = 8 entries and refuses two, the paints of 10_008 and 10_009.
-	##   The merge then leaves 16 particles in each cell (132 and 124
-	##   particles, every pair within the spawn amount), live 32. At the
-	##   hash point: the world's water 496_000, handed 100_045.
+	##   The walk then mends cell 9's 132 slivers (124 of 2000 and the
+	##   eight paints, 328_028) into two particles, the most SIZE_MAX_Q
+	##   allows, and cell 10's 124 into one of 248_000; no split finds a
+	##   free slot (256 are in use until the compaction after the walk), so
+	##   live is 3. At the hash point: the world's water 496_000, handed
+	##   100_045.
 	## tick 1. The readback's spawns_taken is 8, so the bridge hands the
 	##   entries from the eighth on again, 10_008 + 10_009 = 20_017, with
 	##   one message that names the pool, and the merge returns the eight
 	##   taken, 10_000 + ... + 10_007 = 80_028: the world's water 576_028,
-	##   handed 20_017. The pool has room (32 in use), nothing waits, and
-	##   the two are taken; the merge joins two pairs of cell 9's eighteen,
-	##   so live is 32 again.
+	##   handed 20_017. The pool has room (3 in use), nothing waits, and
+	##   the two are taken; the walk mends them and splits where slots are
+	##   free now: live 5 (by replay, re-taken in the settling plan's
+	##   amendment Task A7; 32 under the merge before the size rule).
 	## tick 2. The readback's spawns_taken is 2 and the merge returns them:
 	##   the world's water 596_045 = 496_000 + 100_045, nothing handed,
-	##   nothing waiting, no message.
+	##   nothing waiting, no message; the walk's splits leave live 7 (by
+	##   replay).
 	## The books (LiquidTestHelpers.books_hold) hold at the three hash
 	## points, chained from the scene's start, and the waiting rows at tick
 	## 0's hash point are the paints of 10_006 to 10_009 in cell 9. Break:
@@ -594,7 +615,7 @@ static func _test_pool_refused_spawns_wait_and_return() -> Dictionary:
 		t.bridge.waiting_first, t.bridge.readback.spawns_taken, t.solver.live_count(), 0])
 	t.run_substeps()
 	rows.append_array(_refusal_run(t, at, 2, books))
-	var expected := [[496_000, 100_045, 4, 6, 0, 32, 0], [576_028, 20_017, 0, 0, 8, 32, 1], [596_045, 0, 0, 0, 2, 32, 0]]
+	var expected := [[496_000, 100_045, 4, 6, 0, 3, 0], [576_028, 20_017, 0, 0, 8, 5, 1], [596_045, 0, 0, 0, 2, 7, 0]]
 	var expected_rows := []
 	for k in range(6, PAINTS):
 		expected_rows.append([9, H.WATER, KIND_LIQUID, PAINT + k])
@@ -664,7 +685,7 @@ static func _test_pool_refusal_saved_and_loaded() -> Dictionary:
 	var got: Array[int] = [int(solver_save["spawns_taken"]), saved_waiting.size(), int(bridge_save["waiting_first"]),
 		int(unbridged_rows[1][0]), int(miscounted_rows[1][0]), kept_on_bridge, kept_on_loaded]
 	var expected: Array[int] = [8, 4, 6, 576_028, 576_028, PAINT + 6, PAINT + 6]
-	var expected_rows := [[576_028, 20_017, 0, 0, 8, 32, 1], [596_045, 0, 0, 0, 2, 32, 0]]
+	var expected_rows := [[576_028, 20_017, 0, 0, 8, 5, 1], [596_045, 0, 0, 0, 2, 7, 0]]
 	var ok := (got == expected and rows == expected_rows and c_rows == rows and loaded_hash == saved_hash and t.state_hash() == c.state_hash()
 		and books.is_empty() and c_books.is_empty() and not lost_books.is_empty())
 	var msg := "expected [the solver's saved spawns_taken, the bridge's saved waiting entries and waiting_first, the water after tick 2 of a copy whose bridge was not loaded and of one whose solver was told every entry was taken, the bridge's first waiting amount after a save was changed and a loaded bridge's after its save was changed] = %s, the rows of ticks 1 and 2 %s on the original and on the copy, the copy hashing as the save and as the original after tick 2, the books ok on both and not on the two that lost the tail; got %s, rows %s and %s, hashes %d and %d, then %d and %d, books %s and %s, the lost ones' %s" % [
@@ -793,7 +814,7 @@ static func laid_dead_slot() -> LiquidState:
 	## in cell 5, 235 of 70_000 in cell 6 and one of 300_000 in cell 9. A
 	## builder, so that the size rule's suite walks the same state
 	## (size_walk_in_force_departs: cell 5's twenty are slivers beside
-	## partners, so the sized walk leaves another state).
+	## partners, which the mend takes).
 	var s := L.state(4, 4)
 	_lay(s, 5, 20, DROP, 20)
 	_lay(s, 6, 235, 70_000, 700)
@@ -806,7 +827,8 @@ static func laid_once_each(n: int) -> LiquidState:
 	## A scene of pool_split_once_each, the lists built: a 4x4 state with
 	## n waters of 300_000 at energy 3000 in cell 5 (the size rule's
 	## suite walks it too, size_walk_in_force_departs: with three, the
-	## size clause splits all three where the walk in force splits one).
+	## size clause splits all three, where the clause in force alone
+	## split one).
 	var s := L.state(4, 4)
 	_lay(s, 5, n, 300_000, 3000)
 	LiqCellLists.run(s)
@@ -825,59 +847,73 @@ static func laid_once_each_grid() -> LiquidState:
 
 static func _test_pool_dead_slot_is_in_use() -> Dictionary:
 	## A dead slot is not a free slot (ruling R108; design 5; Task 21a's
-	## fix round 1, the review's I1): a slot a merge of the walk frees is
+	## fix round 1, the review's I1): a slot a join of the walk frees is
 	## free only after the compaction that follows the walk, so a split
 	## later in the same walk does not take it. A 4x4 state, the pool
 	## exactly full: cell 5, the lower index, holds 20 water particles of
-	## 2000; cell 6 holds 235 of 70_000; cell 9 holds one of 300_000: 20 +
-	## 235 + 1 = 256.
-	## The walk, cells in index order. Cell 5 is above MERGE_ABOVE: its
-	## lowest particle takes its lowest partner four times (4000, 6000,
-	## 8000, 10_000, each within the spawn amount) until sixteen are left:
-	## four slots are dead, particles 1 to 4. Cell 6 has no pair (140_000
-	## is above 131_072) and stays. Cell 9's particle, index 255, is above
-	## the spawn amount in a cell under SPLIT_BELOW, a split's candidate,
-	## and the pool has no free slot: live is 256, the four dead slots are
-	## still in use. It keeps its 300_000. run returns true (the merges),
-	## live stays 256.
-	## After LiqCompact (252) and the lists again, the next walk finds four
-	## free slots and splits it, once (the walk considers it once): true,
-	## live 253, 150_000 in the particle and 150_000 in its half, the last
-	## slot. Break: count the free slots from the particles that hold an
-	## amount (the first walk splits into a slot the merge freed and ends
-	## with 257 slots in use of 256).
+	## 2000 at energy 20; cell 6 holds 235 of 70_000; cell 9 holds one of
+	## 300_000: 20 + 235 + 1 = 256. Run seed 42 at tick 3.
+	## The walk, cells in index order (the size rule's, settling design
+	## 6.11, since the fold of the settling plan's Task 14; the figures
+	## are TestLiquidSizeRule.size_walk_in_force_departs's state 2). Cell
+	## 5's twenty are slivers (2000 is under SIZE_MIN_Q = 16_384) and the
+	## mend runs whatever the cell's count: index 0's lowest partner is
+	## index 1, and it takes 1 to 8 in turn (18_000 after the eighth, no
+	## sliver now); each later sliver, 9 to 19, has index 0 as its
+	## lowest-index partner (40_000 at the last, within SIZE_MAX_Q =
+	## 262_144) and joins it. Index 0 holds 20 * 2000 = 40_000 at energy
+	## 20 * 20 = 400, and nineteen slots are dead, particles 1 to 19.
+	## Cell 6 has no sliver and no pair (140_000 is above 131_072) and
+	## stays. Cell 9's particle, index 255, is above SIZE_MAX_Q, a split's
+	## candidate whatever its cell holds, and the pool has no free slot:
+	## live is 256, the nineteen dead slots are still in use. It keeps its
+	## 300_000. run returns true (the joins), live stays 256.
+	## After LiqCompact (256 - 19 = 237: index 0, the 235 of cell 6 at 1
+	## to 235, the candidate at 236) and the lists again, the next walk
+	## finds nineteen free slots and splits it, once (the walk considers
+	## it once): true, live 238, 150_000 in the particle (index 236) and
+	## 150_000 in its half, the last slot (index 237), in cell 9. Break:
+	## count the free slots from the particles that hold an amount (the
+	## first walk splits into a slot the mend freed and ends with 257
+	## slots in use of 256).
 	var s := laid_dead_slot()
 	var first := LiqMergeSplit.run(s, 3, 42)
 	var dead := 0
 	for i in range(s.live):
 		if s.particle(i, W_AMOUNT) == 0:
 			dead += 1
-	var got: Array[int] = [1 if first else 0, s.live, dead, s.particle(0, W_AMOUNT), s.particle(255, W_AMOUNT)]
+	var got: Array[int] = [1 if first else 0, s.live, dead, s.particle(0, W_AMOUNT), s.particle(255, W_AMOUNT), s.particle(0, W_ENERGY)]
 	LiqCompact.run(s)
 	LiqCellLists.run(s)
 	got.append(s.live)
 	var second := LiqMergeSplit.run(s, 3, 42)
-	got.append_array([1 if second else 0, s.live, s.particle(251, W_AMOUNT), s.particle(252, W_AMOUNT), s.cell_of_particle(252)])
-	var expected: Array[int] = [1, 256, 4, 10_000, 300_000, 252, 1, 253, 150_000, 150_000, 9]
-	var msg := "expected [reshaped, live, dead slots, the merged particle's amount and the candidate's after the first walk of a full pool; live after the compaction; reshaped, live, the candidate's amount, its half's and the half's cell after the next walk] = %s; got %s" % [
+	got.append_array([1 if second else 0, s.live, s.particle(236, W_AMOUNT), s.particle(237, W_AMOUNT), s.cell_of_particle(237)])
+	var expected: Array[int] = [1, 256, 19, 40_000, 300_000, 400, 237, 1, 238, 150_000, 150_000, 9]
+	var msg := "expected [reshaped, live, dead slots, the mended particle's amount, the candidate's and the mended particle's energy after the first walk of a full pool; live after the compaction; reshaped, live, the candidate's amount, its half's and the half's cell after the next walk] = %s; got %s" % [
 		str(expected), str(got)]
 	return H.result("pool_dead_slot_is_in_use", got == expected, msg)
 
 
 static func _test_pool_split_once_each() -> Dictionary:
 	## The splits of one boundary (design 5; ruling R123 of 2026-11-11,
-	## Task 21a's fix round 1, the review's M5): the walk considers each
-	## particle of a cell's list once, so a cell of one particle above the
-	## spawn amount splits once (2 particles), a cell of two splits twice
-	## (4) and a cell of three once (4, where SPLIT_BELOW stops it): one
-	## boundary appends at most 2 a cell. The reserve the bridge keeps for
-	## the splits, and the GPU solver's cover, is SPLIT_BELOW - 1 = 3 a
-	## cell: a bound and not the walk's most. A 4x4 state with 1, 2 or 3
-	## particles of 300_000 in cell 5 appends 1, 2 and 1; with two such
-	## particles in each of its sixteen cells it appends 32, 2 a cell,
-	## within the reserve's 48. Break: split a half again in the same walk
-	## (a cell of one appends 3), or stop a cell of two after its first
-	## split.
+	## Task 21a's fix round 1, the review's M5; the size rule of settling
+	## design 6.11 since the fold of the settling plan's Task 14, the
+	## figures TestLiquidSizeRule.size_walk_in_force_departs's state 3):
+	## the walk considers each particle of a cell's list once, and a
+	## particle above SIZE_MAX_Q = 262_144 splits whatever its cell holds,
+	## at most SPLIT_BELOW - 1 = 3 a cell a boundary. 300_000 is above the
+	## size, so a cell of one such particle splits once (2 particles), a
+	## cell of two splits twice (4) and a cell of three three times (6,
+	## the cap): one boundary appends at most 3 a cell. The reserve the
+	## bridge keeps for the splits, and the GPU solver's cover, is
+	## SPLIT_BELOW - 1 = 3 a cell: the walk's most, which the cell of
+	## three meets. A 4x4 state with 1, 2 or 3 particles of 300_000 in
+	## cell 5 appends 1, 2 and 3; with two such particles in each of its
+	## sixteen cells it appends 32, 2 a cell, within the reserve's 48.
+	## Break: split a half again in the same walk (a cell of one appends
+	## 3), stop a cell of two after its first split, or let the size
+	## clause wait for a cell under SPLIT_BELOW (a cell of three appends
+	## 1).
 	var appended: Array[int] = []
 	for n: int in [1, 2, 3]:
 		var s := laid_once_each(n)
@@ -887,8 +923,8 @@ static func _test_pool_split_once_each() -> Dictionary:
 	LiqMergeSplit.run(all, 3, 42)
 	appended.append(all.live - 32)
 	var reserve := (LiquidConstants.SPLIT_BELOW - 1) * 16
-	var ok := appended == [1, 2, 1, 32] and reserve == 48
-	var msg := "expected the splits of one boundary to append [1, 2, 1] in a cell of one, two and three particles above the spawn amount and 32 on a grid of two such particles in each of sixteen cells, within the reserve of 48; got %s, reserve %d" % [
+	var ok := appended == [1, 2, 3, 32] and reserve == 48
+	var msg := "expected the splits of one boundary to append [1, 2, 3] in a cell of one, two and three particles above the size and 32 on a grid of two such particles in each of sixteen cells, within the reserve of 48; got %s, reserve %d" % [
 		str(appended), reserve]
 	return H.result("pool_split_once_each", ok, msg)
 
@@ -940,8 +976,11 @@ static func _test_pool_request_above_a_cell_waits_in_parts() -> Dictionary:
 	## books the whole request as handed, 2_097_157 at 10. The first part
 	## is sure of the one slot and is taken; the other two wait, each as a
 	## request of its own, 699_052 at 3, waiting_first 1. The particles
-	## hold 255 * 2000 + 699_053 = 1_209_053; cell 5's seventeen merge one
-	## pair of 2000, so 255 slots are in use. The next build reads the
+	## hold 255 * 2000 + 699_053 = 1_209_053. The walk mends each cell's
+	## particles of 2000 into one (16 * 2000 = 32_000, cell 15's 30_000),
+	## and the part, above SIZE_MAX_Q, finds no free slot to split into
+	## (256 are in use until the compaction after the walk): live 16 + 1 =
+	## 17 (255 under the merge before the size rule). The next build reads the
 	## count 1 and hands the two parts again as two requests of 699_052 at
 	## 3, with one message; nothing waits after. Break: keep the request
 	## whole (2_097_157 would be handed again beside the part that was
@@ -965,7 +1004,7 @@ static func _test_pool_request_above_a_cell_waits_in_parts() -> Dictionary:
 		again.append([int(r["cell"]), int(r["amount"]), int(r["energy"])])
 	got.append_array([t.bridge.readback.spawns_taken, _pool_messages(messages), t.bridge.waiting.size()])
 	var parts := [[5, 699_052, 3], [5, 699_052, 3]]
-	var expected: Array[int] = [2_097_157, 10, 1, 1_209_053, 255, 1, 1, 0]
+	var expected: Array[int] = [2_097_157, 10, 1, 1_209_053, 17, 1, 1, 0]
 	var ok := got == expected and waiting == parts and again == parts
 	var msg := "expected [the water handed, its energy, waiting_first, the particles' amount, live; then the next readback's count, the messages that name the pool, the entries waiting] = %s with the waiting rows and the next tick's requests [cell, amount, energy] both %s; got %s, waiting %s, requests %s" % [
 		str(expected), str(parts), str(got), str(waiting), str(again)]
@@ -1061,31 +1100,39 @@ static func _test_pool_request_past_the_pool_waits_unformed() -> Dictionary:
 	## 115 = 267_543_667) is 47_029_140, at 3001 less (256 * 9 + 256 =
 	## 2560) = 441. 256 rows, each of steam as KIND_GAS in cell 5,
 	## waiting_first 1. The ledger books the request whole. The spawn
-	## stage takes rank 0 (1_045_093 at 10); cell 5's seventeen merge a
-	## pair of water, so 255 slots are in use.
+	## stage takes rank 0 (1_045_093 at 10); the walk mends each cell's
+	## particles of 2000 into one and the part finds no free slot to split
+	## into, so 17 slots are in use (255 under the merge before the size
+	## rule, which left the next apply one sure slot; what follows was
+	## derived again in the settling plan's amendment Task A7).
 	## The second build reads the count 1 and hands the 256 rows again as
 	## the tick's requests, in their order, with one message that counts
 	## the entries they stand for, 255 + 45 = 300; nothing waits after.
 	## The second apply, which takes the rest row as a request. The list
 	## is sorted (cell, substance, kind, amount, energy): the 141 rows of
-	## 1_045_092, the 114 of 1_045_093, the rest row; 300 entries. The
-	## first row is sure. The entries 1 to 255 wait: 140 rows of
-	## 1_045_092, the 114 of 1_045_093, and the rest row's first part,
-	## which is its own: the rest divides in 45 parts of 1_045_092 exactly
-	## (47_029_140 = 45 * 1_045_092) at 9 with 36 odd quanta (441 = 45 * 9
-	## + 36), so its rank 0 is 1_045_092 at 10. Behind them the rest of
-	## the rest, 44 parts: 45_984_048 at 431. 256 rows again. The ledger
-	## books what was handed, 314_572_807 - 1_045_093 = 313_527_714 at
-	## 2991. The stage takes 1_045_092 at 10: the particles hold 2_090_185
-	## of steam, and with the rows that wait, 312_482_622 at 2981, that is
-	## the request to the quantum.
-	## The third build reads the count 1 and hands 256 rows: 254 + 1 + 44 =
-	## 299 entries. And the request no pool can take, sand as sediment,
-	## 2^45 quanta at energy 2^33 (33_554_432 parts of FRAC_ONE at 256):
-	## 255 rows of sand as KIND_SEDIMENT at 256 and one row of 2^45 - 256 *
-	## 2^20 = 35_184_103_653_376 at 2^33 - 256 * 256 = 8_589_869_056, the
-	## count 2^25 - 1 = 33_554_431, where every entry formed would be
-	## thirty-three million rows (asked only once the first scene held).
+	## 1_045_092, the 114 of 1_045_093, the rest row; the rest divides in
+	## 45 parts of 1_045_092 exactly (47_029_140 = 45 * 1_045_092) at 9
+	## with 36 odd quanta (441 = 45 * 9 + 36), its rank 0 at 10: 300
+	## entries. The readback counted 17, so 256 - 17 = 239 entries are
+	## sure: the 141 of 1_045_092 and 98 of the 1_045_093. The entries 239
+	## to 255 wait: the other 16 of 1_045_093 and the rest row's first
+	## part, 1_045_092 at 10. Behind them the rest of the rest, 44 parts:
+	## 45_984_048 at 431. 18 rows, waiting_first 239. The ledger books
+	## what was handed, 314_572_807 - 1_045_093 = 313_527_714 at 2991. The
+	## stage takes the 239: 141 * 1_045_092 + 98 * 1_045_093 = 249_777_086
+	## at 2390, and with the first apply's part the particles hold
+	## 250_822_179 of steam at 2400, live 17 + 239 = 256 (no split finds a
+	## free slot); with the rows that wait, 16 * 1_045_093 + 1_045_092 +
+	## 45_984_048 = 63_750_628 at 16 * 10 + 10 + 431 = 601, that is the
+	## request to the quantum: 314_572_807 at 3001.
+	## The third build reads the count 239 and hands the 18 rows: 16 + 1 +
+	## 44 = 61 entries. And the request no pool can take, sand as
+	## sediment, 2^45 quanta at energy 2^33 (33_554_432 parts of FRAC_ONE
+	## at 256): one apply, 255 rows of sand as KIND_SEDIMENT at 256 and one
+	## row of 2^45 - 256 * 2^20 = 35_184_103_653_376 at 2^33 - 256 * 256 =
+	## 8_589_869_056, the count 2^25 - 1 = 33_554_431, live 17 as in the
+	## steam's first apply, where every entry formed would be thirty-three
+	## million rows (asked only once the first scene held).
 	## Break: keep every entry (301 rows, and the second scene does not
 	## end), keep the rest as the request whole, let a rest row wait as
 	## another substance or another kind than its request's, count at
@@ -1096,15 +1143,14 @@ static func _test_pool_request_past_the_pool_waits_unformed() -> Dictionary:
 	var first_rows := _repeated(steam + [1_045_093, 10], 114)
 	first_rows.append_array(_repeated(steam + [1_045_092, 10], 141))
 	first_rows.append(steam + [47_029_140, 441])
-	var second_rows := _repeated(steam + [1_045_092, 10], 140)
-	second_rows.append_array(_repeated(steam + [1_045_093, 10], 114))
+	var second_rows := _repeated(steam + [1_045_093, 10], 16)
 	second_rows.append(steam + [1_045_092, 10])
 	second_rows.append(steam + [45_984_048, 431])
 	var want := [
-		[first_rows, [1, 314_572_807, 3001, 255, 1_045_093]],
+		[first_rows, [1, 314_572_807, 3001, 17, 1_045_093]],
 		[1, first_rows, "tick build: the particle pool is full, 300 spawn(s) wait for room", 0],
-		[second_rows, [1, 313_527_714, 2991, 255, 2_090_185]],
-		[1, second_rows, "tick build: the particle pool is full, 299 spawn(s) wait for room", 0],
+		[second_rows, [239, 313_527_714, 2991, 256, 250_822_179]],
+		[239, second_rows, "tick build: the particle pool is full, 61 spawn(s) wait for room", 0],
 	]
 	var summed := [0, 0]
 	for row: Array in second_rows:
@@ -1118,12 +1164,12 @@ static func _test_pool_request_past_the_pool_waits_unformed() -> Dictionary:
 		var huge_rows := _repeated(sand + [ONE, 256], 255)
 		huge_rows.append(sand + [35_184_103_653_376, 8_589_869_056])
 		want_huge = [
-			[huge_rows, [1, 1 << 45, 1 << 33, 255, ONE]],
+			[huge_rows, [1, 1 << 45, 1 << 33, 17, ONE]],
 			[1, huge_rows, "tick build: the particle pool is full, 33554431 spawn(s) wait for room", 0],
 		]
-	var ok := (got == want and huge == want_huge and not huge.is_empty() and first_rows.size() == 256 and second_rows.size() == 256
-		and summed == [312_482_622, 2981] and 2_090_185 + 312_482_622 == 300 * ONE + 7)
-	var msg := "expected, for 300 cells and 7 quanta of steam at 3001 through two applies, [the waiting rows, [waiting_first, handed, its energy, live, the steam held]] and [the next readback's count, the next tick's requests, the pool's message, the rows waiting after] in turn as derived (256 rows of [5, steam, KIND_GAS, ...] each time, the rests [47029140, 441] and [45984048, 431], the messages of 300 and 299 spawns), and for 2^45 quanta of sand 255 rows and the rest [35184103653376, 8589869056] with 33554431 spawns; got %s; and %s" % [
+	var ok := (got == want and huge == want_huge and not huge.is_empty() and first_rows.size() == 256 and second_rows.size() == 18
+		and summed == [63_750_628, 601] and 250_822_179 + 63_750_628 == 300 * ONE + 7)
+	var msg := "expected, for 300 cells and 7 quanta of steam at 3001 through two applies, [the waiting rows, [waiting_first, handed, its energy, live, the steam held]] and [the next readback's count, the next tick's requests, the pool's message, the rows waiting after] in turn as derived (256 rows of [5, steam, KIND_GAS, ...] then 18, the rests [47029140, 441] and [45984048, 431], the messages of 300 and 61 spawns), and for 2^45 quanta of sand 255 rows and the rest [35184103653376, 8589869056] with 33554431 spawns; got %s; and %s" % [
 		_past_text(got), _past_text(huge)]
 	return H.result("pool_request_past_the_pool_waits_unformed", ok, msg)
 
@@ -1282,26 +1328,31 @@ static func _test_pool_spawn_stage_forms_what_the_pool_can_take() -> Dictionary:
 
 static func tail_scene() -> CellTick:
 	## The waiting tail's scene: the open 4x4 tick with the pool exactly
-	## full of water particles of DROP at their ambient energy, seventeen in
-	## cell 0, sixteen in each of cells 1 to 14 and fifteen in cell 15: 17
-	## + 224 + 15 = 256. Liquid paints: at tick 0, 7000 into cell 15 and
-	## then 4000 into cell 0; at each of ticks 1 to 4, 4000 + k into cell 0.
+	## full of water particles of TAIL_DROP = SIZE_MIN_Q = 16_384 at their
+	## ambient energy, seventeen in cell 0, sixteen in each of cells 1 to
+	## 14 and fifteen in cell 15: 17 + 224 + 15 = 256. Liquid paints: at
+	## tick 0, 16_384 into cell 15 and then 16_384 into cell 0; at each of
+	## ticks 1 to 4, 16_384 + k into cell 0. No particle and no paint is a
+	## sliver (under SIZE_MIN_Q), so the size rule's mend (settling design
+	## 6.11) has nothing to join: laid at DROP, slivers, the mend at the
+	## first apply joined every cell's particles into one and freed 240
+	## slots, and no entry waited past tick 1.
 	var t := _open_tick()
 	var twin := t.solver as LiquidTwinSolver
-	var energy := t.world.ambient_energy_of(DROP, H.WATER, t.props)
+	var energy := t.world.ambient_energy_of(TAIL_DROP, H.WATER, t.props)
 	for cell in range(16):
 		var n := 16
 		if cell == 0:
 			n = 17
 		elif cell == 15:
 			n = 15
-		_lay(twin.state, cell, n, DROP, energy)
+		_lay(twin.state, cell, n, TAIL_DROP, energy)
 	var events := [
-		{"tick": 0, "type": "paint", "cell": 15, "substance": H.WATER, "amount": 7000, "owner": CellWorld.OWNER_LIQUID},
-		{"tick": 0, "type": "paint", "cell": 0, "substance": H.WATER, "amount": 4000, "owner": CellWorld.OWNER_LIQUID},
+		{"tick": 0, "type": "paint", "cell": 15, "substance": H.WATER, "amount": TAIL_DROP, "owner": CellWorld.OWNER_LIQUID},
+		{"tick": 0, "type": "paint", "cell": 0, "substance": H.WATER, "amount": TAIL_DROP, "owner": CellWorld.OWNER_LIQUID},
 	]
 	for k in range(1, 5):
-		events.append({"tick": k, "type": "paint", "cell": 0, "substance": H.WATER, "amount": 4000 + k, "owner": CellWorld.OWNER_LIQUID})
+		events.append({"tick": k, "type": "paint", "cell": 0, "substance": H.WATER, "amount": TAIL_DROP + k, "owner": CellWorld.OWNER_LIQUID})
 	t.apply_inputs(events)
 	return t
 
@@ -1311,41 +1362,50 @@ static func _test_pool_tail_waits_tick_after_tick() -> Dictionary:
 	## round 1, the review's M3): an entry waits tick after tick, behind
 	## newer ones that sort before it, until the pool has room, and the
 	## books hold at every hash point. The tail's scene (tail_scene): the
-	## pool exactly full, 256 * 2000 = 512_000 of water, and no substep is
-	## run, so the pool stays as each boundary leaves it. Every apply's
-	## merge joins one pair of cell 0's seventeen and its last compaction
-	## frees that one slot, so every apply from tick 1 on finds 255 slots
-	## in use and takes one entry, the first of the canonical order (cell
-	## ascending, then amount).
-	## tick 0. Requests 4000 into cell 0 and 7000 into cell 15, handed
-	##   11_000. The readback counted 256, so no entry is sure of a slot:
+	## pool exactly full, 256 * 16_384 = 4_194_304 of water, and no substep
+	## is run, so the pool stays as each boundary leaves it. The boundary's
+	## walk (the size rule, settling design 6.11) per cell: the mend finds
+	## no sliver (every amount is at least SIZE_MIN_Q); the merge, in a
+	## cell above MERGE_ABOVE = 16, joins its lowest-index pair within the
+	## spawn amount (two of 16_384 make 32_768); the split finds no cell
+	## under SPLIT_BELOW = 4 (each holds 15 or more) and no particle above
+	## SIZE_MAX_Q (cell 0's joined particle gathers at most seven of the
+	## amounts here, under 7 * 16_389 = 114_723). So the apply of
+	## tick 0 joins one pair of cell 0's seventeen and its last compaction
+	## frees that one slot, and every apply from tick 1 to tick 5 finds 255
+	## slots in use, takes one entry, the first of the canonical order
+	## (cell ascending, then amount), into cell 0, which then holds
+	## seventeen again, and joins one pair of them: 255 again.
+	## tick 0. Requests 16_384 into cell 0 and 16_384 into cell 15, handed
+	##   32_768. The readback counted 256, so no entry is sure of a slot:
 	##   both wait, waiting_first 0, and the spawn stage, at a full pool,
-	##   takes none. World water 512_000.
+	##   takes none. World water 4_194_304.
 	## tick 1. The readback's count is 0: both are handed again (one
-	##   message), with the tick's paint of 4001: handed 15_001. The
-	##   readback counted 255: one entry is sure, the 4000; the 4001 and
-	##   the 7000 wait, waiting_first 1. One is taken.
+	##   message), with the tick's paint of 16_385: handed 49_153. The
+	##   readback counted 255: one entry is sure, cell 0's 16_384; the
+	##   16_385 and cell 15's 16_384 wait, waiting_first 1. One is taken.
 	## tick 2. The count is 1, which is waiting_first: none of the waiting
-	##   entries was taken and both are handed again. The 4000 is back
-	##   through the merge: world water 516_000. Handed 4001 + 7000 + 4002 =
-	##   15_003; the 4002 and the 7000 wait.
-	## ticks 3 and 4. The same, a paint later each: world water 520_001
-	##   and 524_003, handed 15_005 and 15_007, the 7000 still behind the
-	##   newer paint of cell 0.
-	## tick 5. No paint: handed 4004 + 7000 = 11_004; the 4004 is sure and
-	##   the 7000 waits alone. World water 528_006.
-	## tick 6. Handed 7000, the one entry, sure of the slot: nothing waits.
-	##   World water 532_010.
-	## tick 7. The 7000 is in the world, 539_010 = 512_000 + 7000 + 4000 +
-	##   4001 + 4002 + 4003 + 4004; nothing handed, no message; the
-	##   readback still reports the last apply's count, 1.
+	##   entries was taken and both are handed again. The 16_384 is back
+	##   through the merge: world water 4_210_688. Handed 16_385 + 16_384 +
+	##   16_386 = 49_155; the 16_386 and cell 15's entry wait.
+	## ticks 3 and 4. The same, a paint later each: world water 4_227_073
+	##   and 4_243_459, handed 49_157 and 49_159, cell 15's entry still
+	##   behind the newer paint of cell 0.
+	## tick 5. No paint: handed 16_388 + 16_384 = 32_772; the 16_388 is
+	##   sure and cell 15's entry waits alone. World water 4_259_846.
+	## tick 6. Handed 16_384, the one entry, sure of the slot: nothing
+	##   waits. World water 4_276_234. The apply takes it into cell 15,
+	##   which then holds sixteen: no cell is above MERGE_ABOVE, nothing
+	##   joins, and the pool is full again.
+	## tick 7. The entry is in the world, 4_292_618 = 4_194_304 + 16_384 +
+	##   16_385 + 16_386 + 16_387 + 16_388 + 16_384; nothing handed, no
+	##   message; the readback still reports the last apply's count, 1.
 	## The rows are [the world's water, the water handed, the waiting rows
 	## as [cell, amount], waiting_first, the readback's spawns_taken, the
 	## messages that name the pool]; the books hold at the eight hash
-	## points and the particles hold 539_010 at the end. Break: hand again
-	## only the entries behind the count when the count is waiting_first
-	## (the tail is dropped at tick 2), or let a newer request overtake the
-	## count (the 7000 is taken for the 4001).
+	## points and the particles hold 4_292_618 at the end. Break: hand
+	## again only the entries behind the count when the count is
+	## waiting_first (the tail is dropped at tick 2).
 	var t := tail_scene()
 	var books := PackedStringArray()
 	var point := L.scene_point(t)
@@ -1362,17 +1422,17 @@ static func _test_pool_tail_waits_tick_after_tick() -> Dictionary:
 	for i in range(twin.state.live):
 		held += twin.state.particle(i, W_AMOUNT)
 	var expected := [
-		[512_000, 11_000, [[0, 4000], [15, 7000]], 0, 0, 0],
-		[512_000, 15_001, [[0, 4001], [15, 7000]], 1, 0, 1],
-		[516_000, 15_003, [[0, 4002], [15, 7000]], 1, 1, 1],
-		[520_001, 15_005, [[0, 4003], [15, 7000]], 1, 1, 1],
-		[524_003, 15_007, [[0, 4004], [15, 7000]], 1, 1, 1],
-		[528_006, 11_004, [[15, 7000]], 1, 1, 1],
-		[532_010, 7000, [], 0, 1, 1],
-		[539_010, 0, [], 0, 1, 0],
+		[4_194_304, 32_768, [[0, 16_384], [15, 16_384]], 0, 0, 0],
+		[4_194_304, 49_153, [[0, 16_385], [15, 16_384]], 1, 0, 1],
+		[4_210_688, 49_155, [[0, 16_386], [15, 16_384]], 1, 1, 1],
+		[4_227_073, 49_157, [[0, 16_387], [15, 16_384]], 1, 1, 1],
+		[4_243_459, 49_159, [[0, 16_388], [15, 16_384]], 1, 1, 1],
+		[4_259_846, 32_772, [[15, 16_384]], 1, 1, 1],
+		[4_276_234, 16_384, [], 0, 1, 1],
+		[4_292_618, 0, [], 0, 1, 0],
 	]
-	var ok := rows == expected and books.is_empty() and held == 539_010
-	var msg := "expected the rows [the world's water, the water handed, the waiting rows, waiting_first, the readback's spawns_taken, the messages that name the pool] of ticks 0 to 7 = %s, the books ok at the eight hash points and 539010 in the particles at the end; got %s, books %s, %d in the particles" % [
+	var ok := rows == expected and books.is_empty() and held == 4_292_618
+	var msg := "expected the rows [the world's water, the water handed, the waiting rows, waiting_first, the readback's spawns_taken, the messages that name the pool] of ticks 0 to 7 = %s, the books ok at the eight hash points and 4292618 in the particles at the end; got %s, books %s, %d in the particles" % [
 		str(expected), str(rows), str(books), held]
 	return H.result("pool_tail_waits_tick_after_tick", ok, msg)
 
@@ -1412,14 +1472,18 @@ static func _test_pool_room_floor_at_zero() -> Dictionary:
 	##   entries from 256 - 248 = 8 on wait, two of them. The compaction
 	##   drops the two dead particles (246), the spawn stage takes all ten
 	##   (256), the two candidates of cell 6 find no free slot at that walk
-	##   (cell 6 is walked before cells 9 and 10, the two that merge, so no
-	##   slot is dead yet: the pool is simply full, 256 alive) and the
-	##   merge leaves sixteen in each of cells 9 and 10: 2 + 16 + 16 = 34.
-	## tick 1. The readback counts 34 (the spigot appended nothing): the
-	##   room is 256 - 34 - 0 - 48 = 174, twelve slots and more, and the
+	##   (no slot a join of the walk frees is free before the compaction
+	##   that follows it: the pool is full, 256 alive), and the mend joins
+	##   cell 9's 132 slivers (122 of 2000 and the ten paints, 344_045) into
+	##   two particles, the most SIZE_MAX_Q allows, and cell 10's 122 into
+	##   one of 244_000: 2 + 2 + 1 = 5 (34 under the merge before the size
+	##   rule, which left sixteen in each of cells 9 and 10).
+	## tick 1. The readback counts 5 (the spigot appended nothing): the
+	##   room is 256 - 5 - 0 - 48 = 203, twelve slots and more, and the
 	##   spigot is handed the setting's 524_288.
 	## Through six ticks, a substep at a time: the books hold at every hash
-	## point and the slots in use never pass the pool's 256. Break: leave
+	## point and the slots in use rise above tick 0's 5 (the spigot's
+	## stream) and never pass the pool's 256. Break: leave
 	## the floor out (a negative room reaches rate_within, whose assert
 	## stops the tick). That a merge's dead slot is in use until the
 	## compaction is not this scene's to show (its splits are tried before
@@ -1444,8 +1508,8 @@ static func _test_pool_room_floor_at_zero() -> Dictionary:
 			for sub in range(SUBSTEPS):
 				t.run_substeps(sub, 1)
 				most = maxi(most, twin.live_count())
-	var expected: Array[int] = [-40, 0, 248, 10, 0, 0, 2, 8, 34, 34, 0, 174, L.POUR_RATE_Q, 0, 0]
-	var ok := got.slice(0, expected.size()) == expected and got.size() == expected.size() + 1 and books.is_empty() and most > 34 and most <= POOL
-	var msg := "expected [the figure under the floor and the room after a build alone; then for tick 0 the readback's live count, the tick's entries, the room, the rate handed, the entries waiting, waiting_first and live after the apply; for tick 1 the same but for its live after the apply] = %s, the books ok over six ticks and the most slots in use after any substep above 34 and at most 256; got %s, books %s, most %d" % [
+	var expected: Array[int] = [-40, 0, 248, 10, 0, 0, 2, 8, 5, 5, 0, 203, L.POUR_RATE_Q, 0, 0]
+	var ok := got.slice(0, expected.size()) == expected and got.size() == expected.size() + 1 and books.is_empty() and most > 5 and most <= POOL
+	var msg := "expected [the figure under the floor and the room after a build alone; then for tick 0 the readback's live count, the tick's entries, the room, the rate handed, the entries waiting, waiting_first and live after the apply; for tick 1 the same but for its live after the apply] = %s, the books ok over six ticks and the most slots in use after any substep above 5 and at most 256; got %s, books %s, most %d" % [
 		str(expected), str(got), str(books), most]
 	return H.result("pool_room_floor_at_zero", ok, msg)

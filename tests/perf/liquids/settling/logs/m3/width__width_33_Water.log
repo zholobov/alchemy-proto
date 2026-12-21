@@ -1,0 +1,20 @@
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+=== settling probe: set width, 1 scenes, r24 on, size off ===
+SCENE width:33:Water | stop 0 | at rest -1 | sorted from 0 | over 0 holes 0 short 0 | spread 66272 q over 33 columns (33 reached), top row 3, top largest 194111 q | beads 0 q | unsorted 0 q in 0 columns | live 396 dead 0 least 50005 largest 275868 under 0 above 1 | moving 294 nonzero 296 gas 0 | hash 5313903353355236845 | fixed point -1 | books 0 | waiting 0, valuations most 102, passes closed 0, changes refused 0, stage books 0 | wakes after the first sleep 0 | 240369 ms | ticks_run 400 | flat_from 347 | pairs_capped 0 | taken [0, 32315, 41374, 0, 0, 373208, 0, 0] | first_sleep -1 | last_wake -1 | interface -2
+ROW { "books": 0, "books_bad": 0, "books_checked": true, "first_sleep": -1, "fixed": -1, "flags": 0, "flat_from": 347, "form": 1, "hash": 5313903353355236845, "interface": -2, "last_wake": -1, "m": { "above_max": 1, "beads_q": 0, "dead": 0, "fill_most": 1047998, "gas": 0, "holes": 0, "largest_q": 275868, "least_q": 50005, "live": 396, "moving": 294, "nonzero": 296, "over": 0, "pool_columns": 33, "short": 0, "spread_q": 66272, "top_largest_q": 194111, "top_reached": 33, "top_row": 3, "top_speed": 6556, "under_min": 0, "unsorted_columns": 0, "unsorted_q": 0 }, "ms": 240369, "no_receiver": 0, "pairs_capped": 0, "passes_closed": 0, "rest": -1, "scene": "width:33:Water", "set": "width", "sorted_from": 0, "stop": 0, "taken": [0, 32315, 41374, 0, 0, 373208, 0, 0], "ticks_run": 400, "valuations_most": 102, "waits": 0, "wakes": 0 }
+TABLE width
+| scene | stop | at rest | +ticks | sorted from | over | holes | short | spread q | n | beads q | unsorted q (columns) | live | nonzero | fixed | books | wakes | s |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| width:33:Water | 0 | -1 | - | 0 | 0 | 0 | 0 | 66272 | 33 | 0 | 0 (0) | 396 | 296 | -1 | 0 | 0 | 240 |
+TALLY TABLE width
+| scene | waiting | valuations most | pairs capped | passes closed | changes refused | taken by kind | watch: pair-phases, loud, paced, unpaced | first sleep | wakes | last wake | boundaries the live count fell | largest fall (tick) | a cell's largest fall: tick, cell, from, to | after it: fill most, top speed, over | live moved asleep | interface |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| width:33:Water | 0 | 102 | 0 | 0 | 0 | MOVE_AB 32315, MOVE_BA 41374, SHARE 373208 | - | -1 | 0 | -1 | - | - | - | - | - | -2 |
+GATE H1 width: FAIL (incomplete: 16 of 17 scenes missing: width:16:Water, width:16:Oil, width:16:Acid, width:16:Mercury, width:33:Oil, width:33:Acid, ...; the rows given read PASS; scenes with a failed identity or books moved: none)
+GATE H2 width: FAIL (incomplete: 16 of 17 scenes missing: width:16:Water, width:16:Oil, width:16:Acid, width:16:Mercury, width:33:Oil, width:33:Acid, ...; the rows given read PASS; passes closed by N5 in: none; the asserts of 7.3 are read by --gates from the set's log)
+GATE H3 width: FAIL (incomplete: 16 of 17 scenes missing: width:16:Water, width:16:Oil, width:16:Acid, width:16:Mercury, width:33:Oil, width:33:Acid, ...; the rows given read PASS; 0 at rest, fixed point broken in: none)
+GATE H4 width: FAIL (incomplete: 16 of 17 scenes missing: width:16:Water, width:16:Oil, width:16:Acid, width:16:Mercury, width:33:Oil, width:33:Acid, ...; the rows given read PASS; 0 at rest, over in: none)
+GATE H5 width: FAIL (incomplete: 16 of 17 scenes missing: width:16:Water, width:16:Oil, width:16:Acid, width:16:Mercury, width:33:Oil, width:33:Acid, ...; the rows given read PASS; 0 at rest, a hole or a short cell in: none)
+=== set width: 1 scenes in 240 s ===
+Loaded 19 substances

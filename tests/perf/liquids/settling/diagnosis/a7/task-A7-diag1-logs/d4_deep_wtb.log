@@ -1,0 +1,101 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+world 16x12; open cells by row:
+   0 ~~~~~~~~~~~~~~~~
+   1 ~..............~
+   2 ##............##
+   3 ##............##
+   4 ##............##
+   5 ##............##
+   6 ##............##
+   7 ###...........##
+   8 ###...........##
+   9 #####.......####
+  10 ########.#######
+  11 ################
+    world well [substance, owner, amount] [[4, 3, 1048576]], its gas capacity 52428; above (8, 9) [[4, 3, 1048576]]; spawn requests [[168, 1, 1, 1048576]]
+tick 0: well gas 0, substeps run since the last tick 0 (total 0, skipped 0), denied 1, live 434, gas particles 2
+    { "i": 432, "cell": [8, 10], "type": 0, "fill_all": 0, "fill_liquid": 0, "dominant": 0, "sub": 1, "amount": 524288, "vel": [0, 0], "pos_in_cell": [25210, 19735], "carry": [0, 0], "credit": 0, "p": 0, "p_above": 0, "type_above": 0, "fill_above": 0 }
+    { "i": 433, "cell": [8, 10], "type": 0, "fill_all": 0, "fill_liquid": 0, "dominant": 0, "sub": 1, "amount": 524288, "vel": [0, 0], "pos_in_cell": [25210, 27927], "carry": [0, 0], "credit": 0, "p": 0, "p_above": 0, "type_above": 0, "fill_above": 0 }
+    world well [substance, owner, amount] [[1, 3, 1048576], [4, 3, 5954]], its gas capacity 52424; above (8, 9) [[4, 3, 1051532]]; spawn requests []
+tick 1: well gas 0, substeps run since the last tick 12 (total 12, skipped 0), denied 25, live 436, gas particles 4
+    { "i": 432, "cell": [8, 10], "type": 1, "fill_all": 1056604, "fill_liquid": 8028, "dominant": 4, "sub": 1, "amount": 262144, "vel": [-56, -21369], "pos_in_cell": [25190, 5283], "carry": [-9, -6], "credit": 0, "p": 17079, "p_above": 17070, "type_above": 1, "fill_above": 1052104 }
+    { "i": 433, "cell": [8, 10], "type": 1, "fill_all": 1056604, "fill_liquid": 8028, "dominant": 4, "sub": 1, "amount": 262144, "vel": [-32, -22970], "pos_in_cell": [25200, 12595], "carry": [0, -7], "credit": 0, "p": 17079, "p_above": 17070, "type_above": 1, "fill_above": 1052104 }
+    { "i": 434, "cell": [8, 10], "type": 1, "fill_all": 1056604, "fill_liquid": 8028, "dominant": 4, "sub": 1, "amount": 262144, "vel": [-56, -21369], "pos_in_cell": [25190, 13475], "carry": [-9, -6], "credit": 0, "p": 17079, "p_above": 17070, "type_above": 1, "fill_above": 1052104 }
+    { "i": 435, "cell": [8, 10], "type": 1, "fill_all": 1056604, "fill_liquid": 8028, "dominant": 4, "sub": 1, "amount": 262144, "vel": [-32, -22970], "pos_in_cell": [25200, 20787], "carry": [0, -7], "credit": 0, "p": 17079, "p_above": 17070, "type_above": 1, "fill_above": 1052104 }
+    world well [substance, owner, amount] [[4, 3, 622618]], its gas capacity 425957; above (8, 9) [[1, 3, 1048576]]; spawn requests []
+tick 2: well gas 0, substeps run since the last tick 12 (total 24, skipped 0), denied 25, live 438, gas particles 4
+    { "i": 431, "cell": [8, 9], "type": 1, "fill_all": 1048576, "fill_liquid": 0, "dominant": 1, "sub": 1, "amount": 262144, "vel": [-17740, -66606], "pos_in_cell": [23739, 46214], "carry": [-11, -4], "credit": 0, "p": 15714, "p_above": 15403, "type_above": 1, "fill_above": 1047976 }
+    { "i": 432, "cell": [8, 9], "type": 1, "fill_all": 1048576, "fill_liquid": 0, "dominant": 1, "sub": 1, "amount": 262144, "vel": [-15446, -48783], "pos_in_cell": [23947, 53618], "carry": [-6, -9], "credit": 0, "p": 15714, "p_above": 15403, "type_above": 1, "fill_above": 1047976 }
+    { "i": 433, "cell": [8, 9], "type": 1, "fill_all": 1048576, "fill_liquid": 0, "dominant": 1, "sub": 1, "amount": 262144, "vel": [-14818, -42264], "pos_in_cell": [23969, 56004], "carry": [-3, -9], "credit": 0, "p": 15714, "p_above": 15403, "type_above": 1, "fill_above": 1047976 }
+    { "i": 434, "cell": [8, 9], "type": 1, "fill_all": 1048576, "fill_liquid": 0, "dominant": 1, "sub": 1, "amount": 262144, "vel": [-12835, -28934], "pos_in_cell": [24152, 62228], "carry": [-2, -4], "credit": 0, "p": 15714, "p_above": 15403, "type_above": 1, "fill_above": 1047976 }
+    world well [substance, owner, amount] [[4, 3, 622618], [1, 2, 425957]], its gas capacity 425957; above (8, 9) [[4, 3, 800212], [1, 2, 248363]]; spawn requests []
+tick 3: well gas 425957, substeps run since the last tick 12 (total 36, skipped 0), denied 25, live 441, gas particles 4
+    { "i": 431, "cell": [7, 6], "type": 1, "fill_all": 1044352, "fill_liquid": 782208, "dominant": 4, "sub": 1, "amount": 262144, "vel": [-23860, -198926], "pos_in_cell": [31776, 19826], "carry": [-2, -3], "credit": 0, "p": 11164, "p_above": 9244, "type_above": 1, "fill_above": 1047713 }
+    { "i": 432, "cell": [7, 7], "type": 1, "fill_all": 1055631, "fill_liquid": 793487, "dominant": 4, "sub": 1, "amount": 262144, "vel": [-53660, -141292], "pos_in_cell": [16762, 37802], "carry": [-6, -2], "credit": 0, "p": 19798, "p_above": 11164, "type_above": 1, "fill_above": 1044352 }
+    { "i": 433, "cell": [7, 8], "type": 1, "fill_all": 1060998, "fill_liquid": 798854, "dominant": 4, "sub": 1, "amount": 262144, "vel": [-59026, -121421], "pos_in_cell": [17290, 1985], "carry": [-9, -3], "credit": 0, "p": 29446, "p_above": 19798, "type_above": 1, "fill_above": 1055631 }
+    { "i": 434, "cell": [7, 9], "type": 1, "fill_all": 1048319, "fill_liquid": 786175, "dominant": 4, "sub": 1, "amount": 262144, "vel": [-37470, -73146], "pos_in_cell": [44824, 8059], "carry": [-10, 0], "credit": 0, "p": 41843, "p_above": 29446, "type_above": 1, "fill_above": 1060998 }
+    world well [substance, owner, amount] [[1, 2, 287693], [4, 3, 760882]], its gas capacity 287693; above (8, 9) [[1, 2, 52427], [4, 3, 1007877]]; spawn requests []
+tick 4: well gas 287693, substeps run since the last tick 12 (total 48, skipped 0), denied 27, live 443, gas particles 3
+    { "i": 431, "cell": [6, 5], "type": 1, "fill_all": 963734, "fill_liquid": 701590, "dominant": 4, "sub": 1, "amount": 262144, "vel": [-21283, -100816], "pos_in_cell": [49032, 45884], "carry": [-5, -4], "credit": 0, "p": 5088, "p_above": 0, "type_above": 0, "fill_above": 196656 }
+    { "i": 432, "cell": [6, 6], "type": 1, "fill_all": 951632, "fill_liquid": 689488, "dominant": 4, "sub": 1, "amount": 262144, "vel": [-30728, -97770], "pos_in_cell": [41301, 22973], "carry": [-7, -5], "credit": 0, "p": 4907, "p_above": 5088, "type_above": 1, "fill_above": 963734 }
+    { "i": 433, "cell": [7, 7], "type": 1, "fill_all": 1031989, "fill_liquid": 1031989, "dominant": 4, "sub": 1, "amount": 262144, "vel": [-28049, -71246], "pos_in_cell": [9364, 64145], "carry": [-6, 0], "credit": 0, "p": 12010, "p_above": 6000, "type_above": 1, "fill_above": 1035183 }
+    world well [substance, owner, amount] [[1, 2, 52427], [4, 3, 1047763]], its gas capacity 52427; above (8, 9) [[1, 2, 52427], [4, 3, 1047937]]; spawn requests []
+tick 5: well gas 52427, substeps run since the last tick 12 (total 60, skipped 0), denied 25, live 441, gas particles 3
+    { "i": 431, "cell": [6, 4], "type": 1, "fill_all": 638321, "fill_liquid": 376177, "dominant": 4, "sub": 1, "amount": 262144, "vel": [-14793, -69904], "pos_in_cell": [31372, 25548], "carry": [-4, -4], "credit": 0, "p": -4376, "p_above": 0, "type_above": 0, "fill_above": 0 }
+    { "i": 432, "cell": [6, 5], "type": 1, "fill_all": 674649, "fill_liquid": 412505, "dominant": 4, "sub": 1, "amount": 262144, "vel": [-16013, -87349], "pos_in_cell": [17924, 1176], "carry": [-11, -5], "credit": 0, "p": 686, "p_above": -4376, "type_above": 1, "fill_above": 638321 }
+    { "i": 433, "cell": [6, 6], "type": 1, "fill_all": 1041894, "fill_liquid": 1041894, "dominant": 4, "sub": 1, "amount": 262144, "vel": [-11997, -63795], "pos_in_cell": [56777, 61808], "carry": [-7, -10], "credit": 0, "p": 7451, "p_above": 686, "type_above": 1, "fill_above": 674649 }
+    world well [substance, owner, amount] [[1, 2, 52427], [4, 3, 1047763]], its gas capacity 52427; above (8, 9) [[1, 2, 52427], [4, 3, 1047815]]; spawn requests []
+tick 6: well gas 52427, substeps run since the last tick 12 (total 72, skipped 0), denied 27, live 440, gas particles 1
+    { "i": 431, "cell": [6, 5], "type": 1, "fill_all": 1061853, "fill_liquid": 1061853, "dominant": 4, "sub": 1, "amount": 262144, "vel": [-5899, -62542], "pos_in_cell": [47959, 63503], "carry": [-4, -5], "credit": 0, "p": 4705, "p_above": 0, "type_above": 0, "fill_above": 422696 }
+    world well [substance, owner, amount] [[1, 2, 117961], [4, 3, 1047763]], its gas capacity 52427; above (8, 9) [[4, 3, 1048786]]; spawn requests []
+tick 7: well gas 117961, substeps run since the last tick 12 (total 84, skipped 0), denied 25, live 440, gas particles 1
+    { "i": 431, "cell": [6, 5], "type": 1, "fill_all": 777349, "fill_liquid": 515205, "dominant": 4, "sub": 1, "amount": 262144, "vel": [-3583, -61357], "pos_in_cell": [44195, 2999], "carry": [0, -2], "credit": 0, "p": 2039, "p_above": 0, "type_above": 0, "fill_above": 125470 }
+    world well [substance, owner, amount] [[1, 2, 117961], [4, 3, 1047763]], its gas capacity 52427; above (8, 9) [[4, 3, 1048684]]; spawn requests []
+tick 8: well gas 117961, substeps run since the last tick 12 (total 96, skipped 0), denied 27, live 439, gas particles 0
+    world well [substance, owner, amount] [[1, 2, 117961], [4, 3, 1047763]], its gas capacity 52427; above (8, 9) [[4, 3, 1048684]]; spawn requests [[140, 1, 1, 91747], [141, 1, 1, 91749]]
+tick 9: well gas 117961, substeps run since the last tick 12 (total 108, skipped 0), denied 25, live 440, gas particles 2
+    { "i": 438, "cell": [12, 8], "type": 1, "fill_all": 1049337, "fill_liquid": 1049337, "dominant": 4, "sub": 1, "amount": 91747, "vel": [0, 0], "pos_in_cell": [20696, 28346], "carry": [0, 0], "credit": 0, "p": 13193, "p_above": 9915, "type_above": 1, "fill_above": 1049448 }
+    { "i": 439, "cell": [13, 8], "type": 1, "fill_all": 1049292, "fill_liquid": 1049292, "dominant": 4, "sub": 1, "amount": 91749, "vel": [0, 0], "pos_in_cell": [26178, 39860], "carry": [0, 0], "credit": 0, "p": 13201, "p_above": 9932, "type_above": 1, "fill_above": 1049593 }
+    world well [substance, owner, amount] [[1, 2, 117961], [4, 3, 1047763]], its gas capacity 52427; above (8, 9) [[4, 3, 1048684]]; spawn requests []
+tick 10: well gas 117961, substeps run since the last tick 12 (total 120, skipped 0), denied 25, live 438, gas particles 2
+    { "i": 436, "cell": [12, 8], "type": 1, "fill_all": 1049574, "fill_liquid": 957827, "dominant": 4, "sub": 1, "amount": 91747, "vel": [1163, -27550], "pos_in_cell": [21043, 11164], "carry": [1, -8], "credit": 0, "p": 12435, "p_above": 10275, "type_above": 1, "fill_above": 1051795 }
+    { "i": 437, "cell": [13, 8], "type": 1, "fill_all": 1051634, "fill_liquid": 959885, "dominant": 4, "sub": 1, "amount": 91749, "vel": [175, -28469], "pos_in_cell": [26216, 22302], "carry": [9, -3], "credit": 0, "p": 12356, "p_above": 10331, "type_above": 1, "fill_above": 1055468 }
+    world well [substance, owner, amount] [[1, 2, 52427], [4, 3, 1047763]], its gas capacity 52427; above (8, 9) [[4, 3, 1048336], [1, 2, 52428]]; spawn requests []
+tick 11: well gas 52427, substeps run since the last tick 12 (total 132, skipped 0), denied 25, live 438, gas particles 2
+    { "i": 436, "cell": [12, 7], "type": 1, "fill_all": 1047794, "fill_liquid": 956047, "dominant": 4, "sub": 1, "amount": 91747, "vel": [990, -41054], "pos_in_cell": [22256, 42199], "carry": [2, 0], "credit": 0, "p": 9475, "p_above": 7081, "type_above": 1, "fill_above": 1048701 }
+    { "i": 437, "cell": [13, 7], "type": 1, "fill_all": 1046774, "fill_liquid": 955025, "dominant": 4, "sub": 1, "amount": 91749, "vel": [41, -38594], "pos_in_cell": [26358, 53381], "carry": [9, -8], "credit": 0, "p": 9601, "p_above": 7047, "type_above": 1, "fill_above": 1049933 }
+    world well [substance, owner, amount] [[1, 2, 69903], [4, 3, 1047763]], its gas capacity 52427; above (8, 9) [[4, 3, 1049119]]; spawn requests []
+tick 12: well gas 69903, substeps run since the last tick 12 (total 144, skipped 0), denied 25, live 438, gas particles 2
+    { "i": 436, "cell": [12, 6], "type": 1, "fill_all": 1049749, "fill_liquid": 1049749, "dominant": 4, "sub": 1, "amount": 91747, "vel": [1675, -47077], "pos_in_cell": [23749, 62536], "carry": [8, 0], "credit": 0, "p": 7104, "p_above": 3493, "type_above": 1, "fill_above": 1044878 }
+    { "i": 437, "cell": [13, 7], "type": 1, "fill_all": 1052027, "fill_liquid": 960278, "dominant": 4, "sub": 1, "amount": 91749, "vel": [130, -45934], "pos_in_cell": [26435, 10193], "carry": [7, -8], "credit": 0, "p": 9031, "p_above": 7229, "type_above": 1, "fill_above": 1050704 }
+    world well [substance, owner, amount] [[1, 2, 69903], [4, 3, 1047763]], its gas capacity 52427; above (8, 9) [[4, 3, 1049119]]; spawn requests []
+tick 13: well gas 69903, substeps run since the last tick 12 (total 156, skipped 0), denied 25, live 438, gas particles 2
+    { "i": 436, "cell": [12, 6], "type": 1, "fill_all": 1055105, "fill_liquid": 963358, "dominant": 4, "sub": 1, "amount": 91747, "vel": [1632, -51685], "pos_in_cell": [25272, 12143], "carry": [5, -10], "credit": 0, "p": 5799, "p_above": 3932, "type_above": 1, "fill_above": 1009606 }
+    { "i": 437, "cell": [13, 6], "type": 1, "fill_all": 1057866, "fill_liquid": 966117, "dominant": 4, "sub": 1, "amount": 91749, "vel": [-154, -48499], "pos_in_cell": [26417, 29039], "carry": [-1, -1], "credit": 0, "p": 5897, "p_above": 4013, "type_above": 1, "fill_above": 991513 }
+    world well [substance, owner, amount] [[1, 2, 69903], [4, 3, 1047763]], its gas capacity 52427; above (8, 9) [[4, 3, 1049119]]; spawn requests []
+tick 14: well gas 69903, substeps run since the last tick 12 (total 168, skipped 0), denied 25, live 438, gas particles 2
+    { "i": 436, "cell": [12, 5], "type": 1, "fill_all": 995476, "fill_liquid": 903729, "dominant": 4, "sub": 1, "amount": 91747, "vel": [1910, -52431], "pos_in_cell": [26725, 26084], "carry": [6, -11], "credit": 0, "p": 1953, "p_above": 0, "type_above": 0, "fill_above": 83648 }
+    { "i": 437, "cell": [13, 5], "type": 1, "fill_all": 1057890, "fill_liquid": 966141, "dominant": 4, "sub": 1, "amount": 91749, "vel": [-461, -46999], "pos_in_cell": [26211, 46829], "carry": [-4, 0], "credit": 0, "p": 2094, "p_above": 0, "type_above": 0, "fill_above": 87578 }
+    world well [substance, owner, amount] [[1, 2, 69903], [4, 3, 1047763]], its gas capacity 52427; above (8, 9) [[4, 3, 1049119]]; spawn requests []
+tick 15: well gas 69903, substeps run since the last tick 12 (total 180, skipped 0), denied 27, live 436, gas particles 0
+    world well [substance, owner, amount] [[1, 2, 69903], [4, 3, 1047763]], its gas capacity 52427; above (8, 9) [[4, 3, 1049119]]; spawn requests []
+tick 16: well gas 69903, substeps run since the last tick 12 (total 192, skipped 0), denied 25, live 435, gas particles 0
+    world well [substance, owner, amount] [[1, 2, 69903], [4, 3, 1047763]], its gas capacity 52427; above (8, 9) [[4, 3, 1049119]]; spawn requests []
+tick 17: well gas 69903, substeps run since the last tick 12 (total 204, skipped 0), denied 25, live 435, gas particles 0
+    world well [substance, owner, amount] [[1, 2, 69903], [4, 3, 1047763]], its gas capacity 52427; above (8, 9) [[4, 3, 1049119]]; spawn requests []
+tick 18: well gas 69903, substeps run since the last tick 12 (total 216, skipped 0), denied 25, live 435, gas particles 0
+    world well [substance, owner, amount] [[1, 2, 69903], [4, 3, 1047763]], its gas capacity 52427; above (8, 9) [[4, 3, 1049119]]; spawn requests []
+tick 19: well gas 69903, substeps run since the last tick 9 (total 225, skipped 3), denied 25, live 435, gas particles 0
+    world well [substance, owner, amount] [[1, 2, 69903], [4, 3, 1047763]], its gas capacity 52427; above (8, 9) [[4, 3, 1049119]]; spawn requests []
+tick 20: well gas 69903, substeps run since the last tick 0 (total 225, skipped 15), denied 25, live 435, gas particles 0
+    world well [substance, owner, amount] [[1, 2, 69903], [4, 3, 1047763]], its gas capacity 52427; above (8, 9) [[4, 3, 1049119]]; spawn requests []
+tick 21: well gas 69903, substeps run since the last tick 0 (total 225, skipped 27), denied 25, live 435, gas particles 0
+    world well [substance, owner, amount] [[1, 2, 69903], [4, 3, 1047763]], its gas capacity 52427; above (8, 9) [[4, 3, 1049119]]; spawn requests []
+tick 22: well gas 69903, substeps run since the last tick 0 (total 225, skipped 39), denied 25, live 435, gas particles 0
+    world well [substance, owner, amount] [[1, 2, 69903], [4, 3, 1047763]], its gas capacity 52427; above (8, 9) [[4, 3, 1049119]]; spawn requests []
+tick 23: well gas 69903, substeps run since the last tick 0 (total 225, skipped 51), denied 25, live 435, gas particles 0
+TRACED substep 0 (skip off): verdict 0, jacobi flips 0, stores on gas particles: [], other stores 0
+TRACED substep 1 (skip off): verdict 0, jacobi flips 0, stores on gas particles: [], other stores 0
+Loaded 19 substances
+godot_safe: no script error (Godot's exit status 0).

@@ -2,9 +2,10 @@ class_name TwinProbeSolver
 extends LiquidTwinSolver
 ## The twin probe's solver (tests/perf/liquids/twin_probe.gd; liquids design
 ## 2026-11-02, section 10 probes 1 and 2 and section 13; plan Task 9):
-## LiquidTwinSolver with its substep overridden to run the same nineteen
+## LiquidTwinSolver with its substep overridden to run the same twenty
 ## stages in the same order (stages 3b, 3c and 13b, LiqMass, LiqDensity
-## and LiqBuoyancy, among them since plan Task 9b), two of the builder's
+## and LiqBuoyancy, among them since plan Task 9b, and stage 14b,
+## LiqSettle, since the settling plan's Task 14), two of the builder's
 ## constants the probe pins (JACOBI_ITERATIONS, REST_SPEED_Q) read from
 ## fields instead of LiquidConstants so that one run of the probe sweeps
 ## their candidates, and the readings the probe prints taken between the
@@ -79,6 +80,7 @@ func _run_substep(index: int) -> void:
 	_g2p(s)
 	LiqBuoyancy.run(s)
 	LiqAdvect.run(s)
+	LiqSettle.run(s, settle_flags, settle_tally)
 	LiqSurface.run(s)
 	_asleep = s.changed[s.flag] == 0
 	_woken = false
@@ -136,7 +138,9 @@ func _g2p(s: LiquidState) -> void:
 	## Stage 13's law (LiqG2p.run) with rest_speed_q for REST_SPEED_Q: every
 	## live particle the stage blends (LiqG2p.blends: in a TYPE_FLUID cell,
 	## or in an AIR cell the layer below carries, ruling R25) samples the
-	## new and the saved faces through LiqG2p.sample, blends per axis,
+	## new and the saved faces through LiqG2p.sample, reads the new sample
+	## for the saved one where the field is at rest (LiqG2p.field_at_rest,
+	## S20, at the constant in force whatever rest_speed_q), blends per axis,
 	## rests when under rest_speed_q in both axes and is capped; a tracked
 	## particle's blended vy is recorded before the rest rule.
 	var w := s.width
@@ -148,12 +152,15 @@ func _g2p(s: LiquidState) -> void:
 			continue
 		var px := s.particle(i, LiquidConstants.W_POS_X)
 		var py := s.particle(i, LiquidConstants.W_POS_Y)
-		var vx := _blend(s.particle(i, LiquidConstants.W_VEL_X),
-			LiqG2p.sample(s.u, px, py - LiqG2p.HALF, w, h - 1, w + 1),
-			LiqG2p.sample(s.u_old, px, py - LiqG2p.HALF, w, h - 1, w + 1))
-		var vy := _blend(s.particle(i, LiquidConstants.W_VEL_Y),
-			LiqG2p.sample(s.v, px - LiqG2p.HALF, py, w - 1, h, w),
-			LiqG2p.sample(s.v_old, px - LiqG2p.HALF, py, w - 1, h, w))
+		var pic_x := LiqG2p.sample(s.u, px, py - LiqG2p.HALF, w, h - 1, w + 1)
+		var old_x := LiqG2p.sample(s.u_old, px, py - LiqG2p.HALF, w, h - 1, w + 1)
+		var pic_y := LiqG2p.sample(s.v, px - LiqG2p.HALF, py, w - 1, h, w)
+		var old_y := LiqG2p.sample(s.v_old, px - LiqG2p.HALF, py, w - 1, h, w)
+		if LiqG2p.field_at_rest(pic_x, old_x, pic_y, old_y):
+			old_x = pic_x
+			old_y = pic_y
+		var vx := _blend(s.particle(i, LiquidConstants.W_VEL_X), pic_x, old_x)
+		var vy := _blend(s.particle(i, LiquidConstants.W_VEL_Y), pic_y, old_y)
 		var at := tracked.find(i)
 		if at >= 0:
 			tracked_vy[at] = vy

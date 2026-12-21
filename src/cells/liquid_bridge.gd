@@ -132,11 +132,16 @@ extends RefCounted
 ##    handed on in the cell, every key and every kind together, the ones
 ##    the cell refused among them (the solver holds their particles
 ##    there). The solver's cell mass, one word, leans on that fill and
-##    not on any one portion: stage 3b weighs a supported or majority
-##    particle at the cell's dominant density (LiqMass, ruling R24), so
-##    a cell whose whole fill is at or under the bound weighs inside the
-##    word whatever its mix (LiquidTableRange's mass term), and one
-##    above it may not, with every portion under the bound. The cells
+##    not on any one portion: stage 3b weighs a supported or majority gas
+##    particle at the cell's dominant density (LiqMass, ruling R24, which
+##    stands for gas alone since S25 of the settling design's amendment
+##    1), and stage 3c weighs the cell's liquid and sediment at the
+##    density of its slabs (LiqDensity.rho_liquid, between the lightest
+##    and the densest slab's density_q, each a substance of the cell's
+##    own particles), so a cell whose whole fill is at or under the
+##    bound weighs inside the word whatever its mix (LiquidTableRange's
+##    mass term), and one above it may not, with every portion under
+##    the bound. The cells
 ##    above it are said once a tick, in a line of their own behind the
 ##    portions': "tick build: %d cell(s) hold more liquid than the bound
 ##    of %d quanta, every key together, the fullest %d in cell %d" (the

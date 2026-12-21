@@ -1,0 +1,38 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+  (test_liquid_pressure.gd: 233 ms)
+  [PASS] jacobi_two_iterations_three_cells
+  [PASS] jacobi_warm_start
+  [PASS] jacobi_settle_fixed_point
+  [PASS] jacobi_wall_skipped_air_zero
+  [PASS] jacobi_mirror
+  [PASS] jacobi_alternation_leaves_flag_clear
+  [FAIL] jacobi_change_in_first_sweep_sets_flag — expected after run(s, 2) and after run(s, 40) p [0, 0, 0, 0, 0, 0, 0, 3274, 0, 0, 6550, 0, 0, 0, 0] (0 at cell 4) with the flag 1, and after a second run(s, 2) on it the same p with the flag 0; got run(s, 2): p [0, 0, 0, 0, 0, 0, 0, 3274, 0, 0, 6550, 0, 0, 0, 0], flag 0; then run(s, 2): p [0, 0, 0, 0, 0, 0, 0, 3274, 0, 0, 6550, 0, 0, 0, 0], flag 0; run(s, 40): p [0, 0, 0, 0, 0, 0, 0, 3274, 0, 0, 6550, 0, 0, 0, 0], flag 0; then run(s, 2): p [0, 0, 0, 0, 0, 0, 0, 3274, 0, 0, 6550, 0, 0, 0, 0], flag 0
+  [PASS] jacobi_first_sweep_reads_no_scratch
+  [PASS] gradient_three_cells
+  [PASS] gradient_variable_density
+  [PASS] air_pressure_quanta
+  [PASS] air_pressure_two_roads_equal
+  [PASS] air_pressure_open_grid_edges
+  [PASS] air_pressure_with_gas_in_the_cell
+  [PASS] jacobi_pressing_air_side
+  [PASS] gradient_pressing_air_side
+  [PASS] threshold_pair_drives_face_under_rest_speed
+  [PASS] vertical_face_weighs_the_lower_cell
+  [PASS] horizontal_face_keeps_the_mean
+  [PASS] water_on_mercury_is_a_fixed_point
+  [PASS] mercury_under_a_quarter_film
+  [PASS] gas_cell_over_and_under_water
+  (test_liquid_probes.gd: 27307 ms)
+  [PASS] twin_pool_rests
+  [PASS] twin_bubble_rises
+  [PASS] twin_mercury_sinks
+  [PASS] twin_layered_pool_rests
+  [PASS] twin_thin_light_layer_rests
+  [PASS] twin_splash_rests
+  [PASS] twin_pour_rests
+  [PASS] twin_lone_tracer_pool_rests
+  [PASS] twin_tracer_pool_solve_alternates_at_rest
+Total: 31  Failed: 1
+Loaded 19 substances
+godot_safe: no script error (Godot's exit status 1).

@@ -10,7 +10,10 @@ extends RefCounted
 ## per-cell viscosity sums it needs (or builds the sums from particles
 ## through stages 1 to 3), so a stage is exercised on its own inputs;
 ## every expected value is an integer derived by hand in its test's
-## comment (exact T1), on grids of a few cells (design 9).
+## comment (exact T1), on grids of a few cells (design 9). And for stage
+## 13's blend where the field itself is at rest (the settling design's
+## amendment 1 of 2026-12-14, 5.2's S20: the g2p_still_field tests); the
+## blend, the rest rule and the cap as such are test_liquid_particles.gd's.
 
 const H := preload("res://tests/unit/cell_test_helpers.gd")
 const L := preload("res://tests/unit/liquid_test_helpers.gd")
@@ -35,6 +38,10 @@ static func run_tests() -> Array:
 		_test_viscosity_laplacian_quanta(),
 		_test_viscosity_amount_weighted(),
 		_test_viscosity_weight_sum_range(),
+		_test_g2p_still_field_drops_the_flip_term(),
+		_test_g2p_still_field_edges(),
+		_test_g2p_rest_rule_follows_the_still_field(),
+		_test_g2p_still_field_in_fluid_and_carried(),
 	]
 
 
@@ -450,3 +457,145 @@ static func _test_viscosity_weight_sum_range() -> Dictionary:
 	var msg := "expected weight_fits of [0, 1, 2^31 - 1, 2^31, 4294967294, 2^32 - 1, 2^32, -1] = %s, one line of face_viscosity asserting it, [(a) a cell's visc words and weight, the weight sum, the summed words, visc_face natively and by the GPU's road, u 7 after the stage, the u and v sums; (b) the weight sum, the summed words, visc_face natively and by the GPU's road] = %s, viscosity_fits of [0, 314572, 2^31 - 1, 2^31, -1, (c)'s quotient 8589934592] = %s and one line of face_viscosity asserting it; got %s, %d asserting line(s), %s, %s for the quotient %d, %d asserting line(s)" % [
 		str(expected_fits), str(expected), str(expected_quotients), str(fits), asserted, str(got), str(quotients), c_quotient, quotient_asserted]
 	return H.result("viscosity_weight_sum_range", ok, msg)
+
+
+static func _blended(cell_y: int, fluid: bool, samples: Array[int], vx: int, vy: int) -> Array[int]:
+	## [vel_x, vel_y] after LiqG2p.run of one water particle of
+	## SPAWN_AMOUNT_Q at the centre of cell (1, cell_y) of a 4x4 state at
+	## velocity (vx, vy), the cell FLUID when fluid, else the AIR of
+	## typed_state: in row 1 over the open cell (1, 2), which holds nothing
+	## and so does not carry it, in row 2 over the ring, which does (R25).
+	## samples is [pic_x, old_x, pic_y, old_y]: every u face holds the
+	## first, every u_old the second, every v the third, every v_old the
+	## fourth, and at a cell's centre one fraction of each lattice's sample
+	## is 0, so the weights sum to 65_536 and a uniform lattice samples to
+	## its value exactly (R12).
+	var s := L.typed_state(4, 4)
+	if fluid:
+		s.type[cell_y * 4 + 1] = FLUID
+	s.u.fill(samples[0])
+	s.u_old.fill(samples[1])
+	s.v.fill(samples[2])
+	s.v_old.fill(samples[3])
+	var i := L.add(s, POS_ONE + HALF, cell_y * POS_ONE + HALF, vx, vy, H.WATER, LIQUID, SPAWN, 0)
+	LiqG2p.run(s)
+	return [s.particle(i, LiquidConstants.W_VEL_X), s.particle(i, LiquidConstants.W_VEL_Y)]
+
+
+static func _test_g2p_still_field_drops_the_flip_term() -> Dictionary:
+	## S20 (settling amendment 1, 5.2): where a particle's four samples, of
+	## the new field and of the saved one on both axes, are all under
+	## REST_SPEED_Q = 655 in magnitude, the field is at rest and its change
+	## is the solve's slack: the blend's FLIP term is 0 in both axes and vel'
+	## = vel + (pic - vel) / 20, by orientation. Each case is one particle
+	## in a FLUID cell (_blended). (a) vel (1000, 0), new u 100, saved u 40,
+	## v and v_old 0: 1000 + (100 - 1000) / 20 = 1000 - 45 = 955, kept by
+	## the rest rule (not under 655), and vel_y 0. As built the change of 60
+	## adds 60 * 19 / 20 = 57: 1012. (b) The mirror, -1000 in -100 over -40:
+	## -955 (as built -1012). (c) The other axis, vel (0, 1000) in v 100
+	## over 40: (0, 955). (d) The four samples are judged together: (a)
+	## with every v and v_old at 655, the rest speed itself, and vel (1000,
+	## 0): the field moves, so the FLIP term stands on x too, 1012, and
+	## vel_y = 0 + 0 + 655 / 20 = 32. (d) reads the same as built. Break:
+	## keep the term ((a) 1012), drop it on the axis at rest alone ((d)'s x
+	## 955), or drop the PIC share with it ((a) 1000).
+	var got: Array = [
+		_blended(1, true, [100, 40, 0, 0], 1000, 0),
+		_blended(1, true, [-100, -40, 0, 0], -1000, 0),
+		_blended(1, true, [0, 0, 100, 40], 0, 1000),
+		_blended(1, true, [100, 40, 655, 655], 1000, 0),
+	]
+	var expected: Array = [[955, 0], [-955, 0], [0, 955], [1012, 32]]
+	var msg := "expected the velocities of (a) 1000 in a u of 100 over 40, (b) the mirror, (c) the same on y, (d) (a) with the v field at 655 = %s; got %s" % [
+		str(expected), str(got)]
+	return H.result("g2p_still_field_drops_the_flip_term", got == expected, msg)
+
+
+static func _test_g2p_still_field_edges() -> Dictionary:
+	## The edge of S20 on each of the four samples and on both signs
+	## (settling amendment 1, 5.2: under REST_SPEED_Q = 655 in magnitude;
+	## the plan's Review Focus: -654 is at rest and -655 is not). One
+	## particle at (2000, 3000) in a FLUID cell (_blended), one sample at q
+	## and the other three 0. Over a field of 0 the PIC share gives 2000 -
+	## 100 = 1900 and 3000 - 150 = 2850; every quotient is by orientation.
+	## 654 * 19 = 12_426, / 20 = 621; 655 * 19 = 12_445, / 20 = 622.
+	##   the new u at q: vel_x = 2000 + (q - 2000) / 20 + the FLIP term of q
+	##     654: -1346 / 20 = -67: 1933 (as built + 621: 2554)
+	##     655: -1345 / 20 = -67, + 622: 2555
+	##    -654: -2654 / 20 = -132: 1868 (as built - 621: 1247)
+	##    -655: -2655 / 20 = -132, - 622: 1246
+	##   the saved u at q: vel_x = 1900 + the FLIP term of -q
+	##     654: 1900 (as built 1279); 655: 1278; -654: 1900 (as built
+	##     2521); -655: 2522
+	##   the new v at q: vel_y = 3000 + (q - 3000) / 20 + the term of q
+	##     654: -2346 / 20 = -117: 2883 (as built 3504); 655: -2345 / 20 =
+	##     -117, + 622: 3505; -654: -3654 / 20 = -182: 2818 (as built
+	##     2197); -655: -3655 / 20 = -182, - 622: 2196
+	##   the saved v at q: vel_y = 2850 + the term of -q
+	##     654: 2850 (as built 2229); 655: 2228; -654: 2850 (as built
+	##     3471); -655: 3472
+	## and the axis whose samples are 0 reads 2850 or 1900 in every case.
+	## Break: test three of the four samples (the fourth's two cases at 655
+	## lose their term), compare with <= (the eight cases at 655 and -655
+	## lose it: 1933, 1868, 1900, 1900 on x and 2883, 2818, 2850, 2850 on
+	## y), or compare the signed sample (the four at -655 lose it).
+	var got: Array = []
+	for sample in range(4):
+		for q: int in [654, 655, -654, -655]:
+			var samples: Array[int] = [0, 0, 0, 0]
+			samples[sample] = q
+			got.append(_blended(1, true, samples, 2000, 3000))
+	var expected: Array = [
+		[1933, 2850], [2555, 2850], [1868, 2850], [1246, 2850],
+		[1900, 2850], [1278, 2850], [1900, 2850], [2522, 2850],
+		[1900, 2883], [1900, 3505], [1900, 2818], [1900, 2196],
+		[1900, 2850], [1900, 2228], [1900, 2850], [1900, 3472],
+	]
+	var msg := "expected the velocities of a particle at (2000, 3000) with the new u, the saved u, the new v and the saved v in turn at 654, 655, -654 and -655 over 0 = %s; got %s" % [
+		str(expected), str(got)]
+	return H.result("g2p_still_field_edges", got == expected, msg)
+
+
+static func _test_g2p_rest_rule_follows_the_still_field() -> Dictionary:
+	## The rest rule reads the blend S20 leaves (settling amendment 1, 5.2:
+	## "the rest rule and the cap follow as in force"): a creeping particle
+	## comes to rest where the field is at rest. One particle in a FLUID
+	## cell (_blended) over a new field of 0 saved at -600 on one axis, the
+	## other axis all 0. (a) vel (680, 0): 680 - 680 / 20 = 680 - 34 = 646,
+	## under REST_SPEED_Q = 655 on both axes: (0, 0). As built the change of
+	## 600 adds 570: 1216, stored. (b) The mirror, -680 over a saved 600:
+	## (0, 0) (as built -1216). (c) On y: (0, 0) (as built (0, 1216)). (d)
+	## vel (689, 0): 689 - 34 = 655, not under: (655, 0), so it is the rest
+	## rule that zeroes (a) and not the still field (as built 1225). Break:
+	## keep the FLIP term (1216), rest whatever lies in a still field ((d)
+	## reads 0), or rest before the blend ((a) reads 646).
+	var got: Array = [
+		_blended(1, true, [0, -600, 0, 0], 680, 0),
+		_blended(1, true, [0, 600, 0, 0], -680, 0),
+		_blended(1, true, [0, 0, 0, -600], 0, 680),
+		_blended(1, true, [0, -600, 0, 0], 689, 0),
+	]
+	var expected: Array = [[0, 0], [0, 0], [0, 0], [655, 0]]
+	var msg := "expected the velocities of (a) 680 in a u of 0 saved at -600, (b) the mirror, (c) the same on y, (d) 689 = %s; got %s" % [
+		str(expected), str(got)]
+	return H.result("g2p_rest_rule_follows_the_still_field", got == expected, msg)
+
+
+static func _test_g2p_still_field_in_fluid_and_carried() -> Dictionary:
+	## S20 is the blend's, so it holds for every particle the stage blends
+	## (LiqG2p.blends; settling amendment 1, 5.2): vel (1000, 0) in a new u
+	## of 100 saved at 40, v and v_old 0, reads 955
+	## (g2p_still_field_drops_the_flip_term (a); as built 1012) in a FLUID
+	## cell, in row 1 and in row 2, and for a particle in the AIR cell of
+	## row 2, which the ring below carries (R25). In the AIR cell of row 1,
+	## over the open empty cell, nothing carries it: in free flight the
+	## stage leaves it, 1000. Break: ask the still field of a FLUID cell
+	## alone (the carried one reads 1012), or blend a particle in flight
+	## (955 for 1000).
+	var samples: Array[int] = [100, 40, 0, 0]
+	var got: Array = [_blended(1, true, samples, 1000, 0), _blended(2, true, samples, 1000, 0),
+		_blended(2, false, samples, 1000, 0), _blended(1, false, samples, 1000, 0)]
+	var expected: Array = [[955, 0], [955, 0], [955, 0], [1000, 0]]
+	var msg := "expected the velocities at 1000 in a u of 100 over 40 of a particle in a FLUID cell of row 1, of row 2, in an AIR cell over the ring, in an AIR cell over an empty one = %s; got %s" % [
+		str(expected), str(got)]
+	return H.result("g2p_still_field_in_fluid_and_carried", got == expected, msg)

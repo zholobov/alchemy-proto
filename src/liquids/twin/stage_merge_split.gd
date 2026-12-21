@@ -11,6 +11,9 @@ extends RefCounted
 ## one thread per cell, whose appends go through the counter the GPU
 ## keeps atomically, the twin's cell order being the tie-break, P3).
 ##
+## Per cell, in the walk's order: the mend of the size rule (below),
+## then the merge, then the split pass.
+##
 ## The merge: while the cell holds more than MERGE_ABOVE live particles,
 ## the lowest-index live particle that has a partner merges with its
 ## lowest-index partner, into the lower index. A partner is a live
@@ -77,7 +80,8 @@ extends RefCounted
 ## here bounds a cell's count: what does is the settling redesign's to
 ## give, and no law of the merge changes for the cost.
 ##
-## The split: while the cell holds fewer than SPLIT_BELOW live particles,
+## The split (the clause in force; the size rule adds a second clause,
+## below): while the cell holds fewer than SPLIT_BELOW live particles,
 ## the particles of its list are considered once each in index order,
 ## and one whose amount is above SPAWN_AMOUNT_Q splits: the new particle
 ## is a copy of its words with amount / 2, energy / 2 and each solute
@@ -99,21 +103,20 @@ extends RefCounted
 ## Task 21a: nothing appends past the pool), in this walk's order, the
 ## cells in index order and a cell's particles in list order; a split
 ## that finds no slot does not happen, changes nothing and is tried again
-## at a later boundary (a slot a merge of this walk frees is free only
-## after the compaction that follows it). The two
-## branches exclude each other (a cell is not both above 16 and under 4).
-## The amount and the position are motion words, so a merge or a split
-## sets the changed flag through set_particle (R18), and run returns
-## whether it merged or split anything: that is new motion state no
+## at a later boundary (a slot a join of this walk frees is free only
+## after the compaction that follows it). The amount and the position
+## are motion words, so a mend, a merge or a split sets the changed flag
+## through set_particle (R18), and run returns whether it mended, merged
+## or split anything: that is new motion state no
 ## substep has mapped to itself, so LiquidTwinSolver.apply wakes the
 ## solver and marks the readback on it as it does on a remove or a spawn
 ## (ruling R29 of the plan's ledger, amending 6.4's list; exact P5).
 ##
 ## The size rule (settling design 2026-11-23, 6.11, the author's law
-## under the controller's call C4; the settling plan's Task 10 and its
-## decision 5): run_sized is the same walk with the rule, a second entry
-## that stands beside run until the plan's Task 14 folds the two, and
-## that no substep calls yet. Shares make sizes drift: the settle stage
+## under the controller's call C4; the settling plan's Tasks 10 and 14
+## and its decision 5): Task 10 built the walk with the rule as a second
+## entry beside the walk before it, and Task 14 folded the two into run,
+## the one walk. Shares make sizes drift: the settle stage
 ## leaves slivers behind and grows particles past the size paint lays.
 ## Per cell, in the walk's order:
 ##   - The mend, whatever the cell's count: while the cell holds a
@@ -145,14 +148,14 @@ extends RefCounted
 ## cell's list and a half stays in its particle's cell (R91), so the
 ## mirror law of liquids 7.4 stands. Neither a mend nor a division
 ## changes a cell's fill or its class sums; each changes amounts, motion
-## words, and run_sized returns it with the merge's and the split's
+## words, and run returns it with the merge's and the split's
 ## (R29). What the mend's search costs: it starts over after every
 ## join, as the merge's does, and weighs each sliver it meets against
 ## the list up to that sliver's first partner; a sliver that has no
 ## partner is weighed against the whole list at every search.
 ##
-## The sink credit (settling design 6.9; word W_SINK_CREDIT), under
-## either walk. A join takes it among its means: the credit of the
+## The sink credit (settling design 6.9; word W_SINK_CREDIT). A join
+## takes it among its means: the credit of the
 ## particle that remains is the amount-weighted mean of the two by
 ## orientation, as its velocity is, so a sliver joined to a particle in
 ## mid-passage leaves that particle's progress about where it was. Its
@@ -162,10 +165,8 @@ extends RefCounted
 ## range where they are read (LiqSettleSink.credit_fits), as the stage
 ## asserts a credit it reads. A split's half is a copy of its particle's
 ## words, the credit among them, as it copies the carries: both halves
-## are the same matter at the same place in its passage. With every
-## credit 0, as every state holds them until the settle stage is wired
-## in (the plan's Task 14), the mean stores the 0 that is there and no
-## word of the walk in force changes.
+## are the same matter at the same place in its passage. Two credits
+## of 0, as particles the pace has not touched hold them, mean 0.
 
 const SLOTS_ABOVE := LiquidConstants.MERGE_ABOVE
 const SPLIT_BELOW := LiquidConstants.SPLIT_BELOW
@@ -182,26 +183,8 @@ const SUM_WORDS: Array[int] = [LiquidConstants.W_AMOUNT, LiquidConstants.W_ENERG
 
 
 static func run(s: LiquidState, tick: int, run_seed: int) -> bool:
-	## Merges the crowded cells and splits the sparse ones; returns whether
-	## any cell merged or split.
-	var reshaped := false
-	for cell in range(s.cell_count):
-		var first := s.cell_start[cell]
-		var last := s.cell_start[cell + 1]
-		var count := 0
-		for k in range(first, last):
-			if s.particle(s.cell_particles[k], LiquidConstants.W_AMOUNT) > 0:
-				count += 1
-		if count > SLOTS_ABOVE:
-			reshaped = _merge(s, first, last, count) or reshaped
-		elif count > 0 and count < SPLIT_BELOW:
-			reshaped = _split(s, cell, first, last, count, tick, run_seed) or reshaped
-	return reshaped
-
-
-static func run_sized(s: LiquidState, tick: int, run_seed: int) -> bool:
-	## The walk with the size rule (settling design 6.11): per cell the
-	## mend, the merge in force, then the split pass with the size
+	## The boundary's walk with the size rule (settling design 6.11): per
+	## cell the mend, the merge, then the split pass with the size
 	## clause; returns whether any cell mended, merged or split.
 	var reshaped := false
 	for cell in range(s.cell_count):
@@ -213,7 +196,7 @@ static func run_sized(s: LiquidState, tick: int, run_seed: int) -> bool:
 			reshaped = _merge(s, first, last, count) or reshaped
 			count = _live(s, first, last)
 		if count > 0:
-			reshaped = _split_sized(s, cell, first, last, count, tick, run_seed) or reshaped
+			reshaped = _split(s, cell, first, last, count, tick, run_seed) or reshaped
 	return reshaped
 
 
@@ -335,24 +318,6 @@ static func _join(s: LiquidState, i: int, j: int) -> void:
 
 
 static func _split(s: LiquidState, cell: int, first: int, last: int, count: int, tick: int, run_seed: int) -> bool:
-	## Each particle of the list once: one above SPAWN_AMOUNT_Q splits
-	## while the count is under SPLIT_BELOW and the pool has a free slot
-	## (ruling R108); returns whether any split.
-	var pos_word := _axis_word(cell, tick, run_seed)
-	var split := false
-	for k in range(first, last):
-		if count >= SPLIT_BELOW or s.free_slots() == 0:
-			break
-		var i := s.cell_particles[k]
-		if s.particle(i, LiquidConstants.W_AMOUNT) <= LiquidConstants.SPAWN_AMOUNT_Q:
-			continue
-		_halve(s, i, pos_word)
-		count += 1
-		split = true
-	return split
-
-
-static func _split_sized(s: LiquidState, cell: int, first: int, last: int, count: int, tick: int, run_seed: int) -> bool:
 	## The split pass of the size rule over a cell of `count` live
 	## particles, each particle of the list once: one above SIZE_MAX_Q
 	## splits, and one above SPAWN_AMOUNT_Q while the cell, with the

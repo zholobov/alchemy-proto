@@ -1,0 +1,57 @@
+extends SceneTree
+## Scratch printer (plan amendment Task A8): the lone tracer scene of
+## test_liquid_probes.gd replayed to rest with the readings the test's comment
+## states. Run through tests/godot_safe.sh alone.
+
+const P := preload("res://tests/unit/test_liquid_probes.gd")
+
+
+func _init() -> void:
+	if EngineDebugger.is_active() and OS.get_environment("GODOT_SAFE") != "1":
+		print("REFUSED: run this through tests/godot_safe.sh (CLAUDE.md, Key Commands): under a debugger (-d) a script error with no terminal aborts the engine.")
+		quit(2)
+		return
+	var built: Dictionary = P._scene(P.SCENE_SINK, true)
+	var solver: LiquidTwinSolver = built["solver"]
+	var tracer: int = built["tracer"]
+	var s := solver.state
+	var start := s.particles.duplicate()
+	var rows := PackedStringArray()
+	var floor_at := -1
+	var last_store := -1
+	var rest := -1
+	var prev := s.particles.duplicate()
+	for k in range(P.SCENE_LIMIT):
+		rest = P._drive(solver, false, k, 1)
+		var r: int = P._row(s, tracer)
+		rows.append(str(r))
+		if floor_at < 0 and r == P.BOTTOM_ROW:
+			floor_at = k + 1
+		if s.particles != prev:
+			last_store = k + 1
+		prev = s.particles.duplicate()
+		if rest > 0:
+			break
+	print("rest %d hash %d floor_at %d last particle store at substep %d" % [rest, solver.state_hash(), floor_at, last_store])
+	print("tracer rows: %s" % ",".join(rows))
+	var words := LiquidConstants.PARTICLE_WORDS
+	for i in range(s.live):
+		var b := i * words
+		var x0 := start[b + LiquidConstants.W_POS_X]
+		var y0 := start[b + LiquidConstants.W_POS_Y]
+		var x1 := s.particles[b + LiquidConstants.W_POS_X]
+		var y1 := s.particles[b + LiquidConstants.W_POS_Y]
+		if x0 != x1 or y0 != y1:
+			print("displaced %d sub %d: cell (%d, %d) -> (%d, %d), pos (%d, %d) -> (%d, %d)" % [i, s.particle(i, LiquidConstants.W_SUBSTANCE),
+				x0 >> FixedMath.POS_SHIFT, y0 >> FixedMath.POS_SHIFT, x1 >> FixedMath.POS_SHIFT, y1 >> FixedMath.POS_SHIFT, x0, y0, x1, y1])
+	var rest_p := s.p.duplicate()
+	s.p_next = s.p_next.duplicate()
+	var one: Dictionary = P._solve_from(s, rest_p, s.p_next, 1)
+	var one_p: PackedInt32Array = one["p"]
+	for y in range(s.height):
+		var line := PackedStringArray()
+		for x in range(s.width):
+			var c := y * s.width + x
+			line.append("%6d%+4d" % [rest_p[c], one_p[c] - rest_p[c]])
+		print("row %2d: %s" % [y, " ".join(line)])
+	quit(0)

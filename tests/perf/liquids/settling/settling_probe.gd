@@ -23,7 +23,15 @@ extends SceneTree
 ## A set or a scene that is not SettlingScenes' is refused with one line
 ## and exit status 2. --ticks cuts every scene to that many ticks (a
 ## trace's or a smoke run's; a run of record leaves it off). A set that
-## outlasts its timeout is run scene by scene with --scene.
+## outlasts its timeout is run scene by scene with --scene (run_arm.sh
+## beside this file runs a whole arm as a queue of such jobs).
+## --boundary=on gives the sink set's bare twins a tick boundary: after
+## every twelfth substep the twin's apply with no edit, no spawn and the
+## spigot off, so that the boundary's walk (the size rule) acts on the
+## pool the tracer passes through; the tracer is then followed by its
+## substance and kind (the settling plan's Task 14: the passage time
+## against K9's 2 percent with the rule in motion). A run of record
+## leaves it off.
 ##
 ## How a scene is run, by its form (SettlingScenes' header):
 ##   FORM_TICK  as the sandbox runs a tick and as the spikes' c3.gd ran
@@ -45,7 +53,9 @@ extends SceneTree
 ##              then the tracer is made and the substeps are counted from
 ##              it, the first SINK_DETAIL with the skip off (spike_sink.
 ##              gd); a sink run ends six ticks after the tracer arrived
-##              whole, or at a tick that ran nothing after it.
+##              whole, or at a tick that ran nothing after it. A rows
+##              scene runs its ROWS_TICKS whole and does not stop at a
+##              held rest (amendment 1, C20: K10 reads the last sleep).
 ##   FORM_STATE the settle stage alone, both walks (SettlingMeasure.
 ##              settle_alone) to SLIVER_TICKS * 12 substeps.
 ##   FORM_ROW   EruptionScene.row (SettlingScenes.eruption_row).
@@ -53,11 +63,36 @@ extends SceneTree
 ## reversed, and compares the hashes (H6).
 ##
 ## The stage's counts (the waiting count, the most valuations of a pair
-## in a phase, the passes closed, the exchanges with change refused, the
-## stage's books) are a LiqSettleTally's. Until the settling plan's Task
-## 14 the twin's substep does not run the stage and has no tally or walk
-## flags to be handed (ruling R192), so they read 0 for every set but the
-## sliver; the one place they are handed is _hand_off.
+## in a phase, the pair-phases at the pass cap, the passes closed, the
+## exchanges with change refused, the candidates taken by kind, the
+## stage's books) are a LiqSettleTally's, handed to the scene's twin with
+## the walk's flags in _hand_in and read at the run's end in _counts
+## (ruling R192; the settling plan's Task 14). The tally's watch follows
+## one particle (rulings R187, R192): in the sink set the tracer (the
+## first particle made one; with --boundary=on the lowest-index live
+## particle of its substance and kind), counted from its making; in the
+## two-liquid pours the lowest-index live particle of the second pour's
+## liquid, named again after every boundary (the compaction renumbers
+## the particles, so the counts are of whichever particle held that
+## place then). The row's "watch" is [pair-phases, those loud, those in
+## which the particle changed cell by a paced candidate, by one not
+## paced].
+##
+## The size rule in motion (the settling plan's Task 14; FORM_TICK): at
+## every boundary the live particles by cell before and after it
+## (SettlingMeasure.live_by_cell): "live_falls" the boundaries at which
+## the live count fell, "live_fall_most" [the largest fall of the live
+## count, its tick], "cell_fall_most" [the largest fall of one cell's
+## count, its tick, the cell, its count before, after], "live_moves_
+## asleep" the boundaries after the first sleep at which the live count
+## changed (a saw there means a sliver is re-made every tick), "after_
+## mend" [fill_most, top_speed, over] at the end of the tick whose
+## boundary made the largest fall, "momentum_lost" [the sum over the
+## boundaries at which the live count fell of |the change of the sum of
+## amount * vel_x|, of vel_y, and the largest sum of amount * |vel|
+## a boundary met, for scale], and "last_wake", the last tick after the
+## first sleep that ran a substep after a tick asleep (-1 for none).
+## "interface" is SettlingMeasure.interface_row at the end.
 ##
 ## The books (H1): FORM_TICK reads the tick's ledger identity at every
 ## tick (tick_booked); FORM_TWIN each substance's live amount plus what
@@ -73,6 +108,22 @@ extends SceneTree
 ## The boundary wakes after the first sleep: the ticks after the first
 ## tick asleep past the stop that ran a substep after a tick asleep
 ## (design 12, risk 5).
+##
+## The readings of amendment 1 of the design (2026-12-14; the plan
+## amendment's Task A2), each in the row: for a rows scene "asleep_from"
+## (SettlingMeasure.asleep_from over the ticks asleep, a tick counted as
+## this probe counts a bare twin's, the tick that ends at substep 12t
+## being t: one more than the diagnosis scripts' count) and "above_q"
+## (SettlingMeasure.amount_above of the lower substance over the
+## interface row, SettlingScenes.rows_interface_row), at the run's end,
+## and "record": true on the two records, whose end rows are printed (END
+## ROW lines: each interior row's lower and upper amounts by column); for
+## a pours2 scene "last_nonzero", the last tick at whose end (after its
+## substeps) a live particle has a velocity word not 0, -1 for none; for
+## odd:sealed "sealed_spreads" (each interior row's largest fill less its
+## least) and "sealed_least_q" (the least fill of an open cell), and for
+## the trap "corridor_most_q" (the fullest corridor cell), at the end
+## (SettlingMeasure.row_fill_bounds).
 
 const L := preload("res://tests/unit/liquid_test_helpers.gd")
 const H := preload("res://tests/unit/cell_test_helpers.gd")
@@ -91,6 +142,10 @@ const CROSSINGS := 400
 ## The candidates' kinds by LiqSettleChoice's index, for the sliver's
 ## table.
 const KIND_NAMES: PackedStringArray = ["NONE", "MOVE_AB", "MOVE_BA", "SWAP", "EXCHANGE", "SHARE", "XSHARE", "CHANGE"]
+
+
+## --boundary=on (the header): the sink set's twins take a boundary a tick.
+var _boundary := false
 
 
 func _init() -> void:
@@ -119,7 +174,9 @@ func _init() -> void:
 			return
 		scenes = PackedStringArray([only])
 	var cut := int(opts.get("ticks", "0"))
-	print("=== settling probe: set %s, %d scenes%s ===" % [set_name, scenes.size(), (", cut to %d ticks" % cut) if cut > 0 else ""])
+	_boundary = str(opts.get("boundary", "off")) == "on"
+	print("=== settling probe: set %s, %d scenes%s%s ===" % [set_name, scenes.size(), (", cut to %d ticks" % cut) if cut > 0 else "",
+		", a boundary a tick" if _boundary else ""])
 	var began := Time.get_ticks_msec()
 	var rows := []
 	for scene in scenes:
@@ -189,13 +246,44 @@ func _run(set_name: String, scene: String, cut: int) -> Dictionary:
 	return row
 
 
-func _hand_off(tally: LiqSettleTally, flags: int) -> Dictionary:
-	## THE HAND-OFF (settling plan Task 14): the twin is to be handed the
-	## tally and the walk's flags here, once its substep runs the settle
-	## stage; until then it has no such input and the counts read 0
-	## (ruling R192). Returns the counts the row carries.
-	return {"flags": flags, "waits": tally.waits, "valuations_most": tally.valuations_most, "passes_closed": tally.passes_closed,
-		"no_receiver": tally.no_receiver, "books_bad": tally.books_bad, "pairs_capped": tally.pairs_capped}
+func _hand_in(twin: LiquidTwinSolver, tally: LiqSettleTally, flags: int) -> void:
+	## THE HAND-OFF (ruling R192; the settling plan's Task 14): the scene's
+	## twin is handed the tally and the walk's flags; its substep hands
+	## them to the settle stage.
+	twin.settle_tally = tally
+	twin.settle_flags = flags
+
+
+func _counts(tally: LiqSettleTally, flags: int) -> Dictionary:
+	## The tally's counts at the run's end, the row's start: the walk's
+	## flags, the waiting count, the most valuations of a pair in a phase,
+	## the passes closed, the exchanges with change refused, the stage's
+	## books, the pair-phases at the pass cap, the candidates taken by
+	## kind and, when a particle was watched, the watch's four counts.
+	var row := {"flags": flags, "waits": tally.waits, "valuations_most": tally.valuations_most, "passes_closed": tally.passes_closed,
+		"no_receiver": tally.no_receiver, "books_bad": tally.books_bad, "pairs_capped": tally.pairs_capped, "taken": Array(tally.taken)}
+	if tally.watch_pairs > 0 or tally.watched >= 0:
+		row["watch"] = [tally.watch_pairs, tally.watch_loud, tally.watch_paced, tally.watch_unpaced]
+	return row
+
+
+func _lowest_of(s: LiquidState, sub: int, kind: int) -> int:
+	## The lowest-index live particle of the substance (and the kind, when
+	## kind is 0 or more); -1 for none.
+	for i in range(s.live):
+		if (s.particle(i, LiquidConstants.W_AMOUNT) > 0 and s.particle(i, LiquidConstants.W_SUBSTANCE) == sub
+				and (kind < 0 or s.particle(i, LiquidConstants.W_KIND) == kind)):
+			return i
+	return -1
+
+
+func _abs_momentum(s: LiquidState) -> int:
+	## The sum of amount * (|vel_x| + |vel_y|) over the particles: the
+	## scale a boundary's momentum change is read against.
+	var n := 0
+	for i in range(s.live):
+		n += s.particle(i, LiquidConstants.W_AMOUNT) * (absi(s.particle(i, LiquidConstants.W_VEL_X)) + absi(s.particle(i, LiquidConstants.W_VEL_Y)))
+	return n
 
 
 func _run_tick(scene: String, ticks: int, flags: int) -> Dictionary:
@@ -203,6 +291,16 @@ func _run_tick(scene: String, ticks: int, flags: int) -> Dictionary:
 	var t := SettlingScenes.build(scene)
 	var twin := t.solver as LiquidTwinSolver
 	var tally := LiqSettleTally.new()
+	_hand_in(twin, tally, flags)
+	var second_sub := t.props.id_of(SettlingScenes.POURS2[scene][2]) if scene.begins_with("pour2:") else -1
+	var live_falls := 0
+	var live_fall_most: Array[int] = [0, -1]
+	var cell_fall_most: Array[int] = [0, -1, -1, 0, 0]
+	var live_moves_asleep := 0
+	var after_mend: Array[int] = []
+	var mend_tick := -1
+	var momentum_lost: Array[int] = [0, 0, 0]
+	var last_wake := -1
 	var game := scene.begins_with("game:")
 	var wide := t.world.width >= WIDE
 	var run := {}
@@ -219,6 +317,7 @@ func _run_tick(scene: String, ticks: int, flags: int) -> Dictionary:
 	var credit := -1
 	var landing := 0
 	var ran_ticks := 0
+	var last_nonzero := -1
 	for tick in range(ticks):
 		var sk := 0
 		var ran := 0
@@ -234,10 +333,15 @@ func _run_tick(scene: String, ticks: int, flags: int) -> Dictionary:
 			flat.append(m["spread_q"] <= m["top_largest_q"])
 			if m["over"] > 0:
 				over_ticks += 1
+			if m["nonzero"] > 0:
+				last_nonzero = tick
 			var stop := _stop(scene, run)
 			var slept := stop >= 0 and tick > stop and sk == SUBSTEPS
 			if first_sleep >= 0 and ran > 0 and asleep[tick - 1]:
 				wakes += 1
+				last_wake = tick
+			if tick - 1 == mend_tick:
+				after_mend = [m["fill_most"], m["top_speed"], m["over"]]
 			if slept and first_sleep < 0:
 				first_sleep = tick
 			asleep.append(slept)
@@ -246,7 +350,29 @@ func _run_tick(scene: String, ticks: int, flags: int) -> Dictionary:
 					tick, m["live"], m["moving"], m["nonzero"], m["top_speed"], sk, m["fill_most"], m["over"], m["holes"], m["short"],
 					m["spread_q"], m["unsorted_q"], _pit(twin.state)[0]])
 		SettlingScenes.step(t, scene, tick, run)
+		var cells_before := SettlingMeasure.live_by_cell(twin.state)
+		var live_before := twin.live_count()
+		var momentum_before := SettlingMeasure.momentum(twin.state)
+		var scale := _abs_momentum(twin.state)
 		point = L.tick_booked(t, point, books)
+		var live_after := twin.live_count()
+		if live_after < live_before:
+			live_falls += 1
+			var momentum_after := SettlingMeasure.momentum(twin.state)
+			momentum_lost[0] += absi(momentum_after[0] - momentum_before[0])
+			momentum_lost[1] += absi(momentum_after[1] - momentum_before[1])
+			momentum_lost[2] = maxi(momentum_lost[2], scale)
+			if live_before - live_after > live_fall_most[0]:
+				live_fall_most = [live_before - live_after, tick]
+				mend_tick = tick
+				after_mend = []
+		var fall := SettlingMeasure.largest_drop(cells_before, SettlingMeasure.live_by_cell(twin.state))
+		if fall[0] > cell_fall_most[0]:
+			cell_fall_most = [fall[0], tick, fall[1], fall[2], fall[3]]
+		if first_sleep >= 0 and live_after != live_before:
+			live_moves_asleep += 1
+		if second_sub >= 0:
+			tally.watched = _lowest_of(twin.state, second_sub, -1) if run.has("second_start") else -1
 		ran_ticks = tick + 1
 		if game:
 			var s := twin.state
@@ -265,7 +391,9 @@ func _run_tick(scene: String, ticks: int, flags: int) -> Dictionary:
 		if not game and SettlingMeasure.rest_tick(asleep) >= 0:
 			break
 	var rest := SettlingMeasure.rest_tick(asleep)
-	var row := _hand_off(tally, flags)
+	var row := _counts(tally, flags)
+	row.merge({"live_falls": live_falls, "live_fall_most": live_fall_most, "cell_fall_most": cell_fall_most, "live_moves_asleep": live_moves_asleep,
+		"after_mend": after_mend, "momentum_lost": momentum_lost, "last_wake": last_wake, "interface": SettlingMeasure.interface_row(twin.state)})
 	row.merge({"form": SettlingScenes.FORM_TICK, "stop": _stop(scene, run), "ticks_run": ran_ticks, "rest": rest,
 		"sorted_from": SettlingMeasure.sorted_from(unsorted), "flat_from": _from(flat), "m": SettlingMeasure.measure(t),
 		"hash": t.state_hash(), "twin_hash": twin.state_hash(), "fixed": (1 if SettlingMeasure.fixed_point(t) else 0) if rest >= 0 else -1, "books": books.size(),
@@ -274,6 +402,7 @@ func _run_tick(scene: String, ticks: int, flags: int) -> Dictionary:
 		row["books_first"] = books[0]
 	if scene.begins_with("pour2:"):
 		row["second_start"] = int(run.get("second_start", -1))
+		row["last_nonzero"] = last_nonzero
 	if game:
 		var judged := scene.substr(5)
 		f["readings"] = C.rest_readings(twin.state)
@@ -372,6 +501,7 @@ func _run_twin(scene: String, ticks: int) -> Dictionary:
 	var sink := scene.begins_with("sink:")
 	var rested := -1
 	var tracer := {}
+	var whole_run := scene.begins_with("rows:")
 	if sink:
 		if scene != "sink:1":
 			rested = _rest_twin(solver)
@@ -395,7 +525,10 @@ func _run_twin(scene: String, ticks: int) -> Dictionary:
 	var flat: Array[bool] = [first["spread_q"] <= first["top_largest_q"]]
 	var first_sleep := -1
 	var wakes := 0
-	var row := _hand_off(tally, 0)
+	var last_wake := -1
+	var live_falls := 0
+	var no_spawns: Array[Dictionary] = []
+	_hand_in(solver, tally, 0)
 	var sub := int(tracer.get("substance", 0))
 	var kind := int(tracer.get("kind", 0))
 	var target := int(tracer.get("target_row", -1))
@@ -407,6 +540,7 @@ func _run_twin(scene: String, ticks: int) -> Dictionary:
 		placed = at_start["total"]
 		var made: Array = tracer["particles"]
 		start_row = s.cell_of_particle(int(made[0])) / s.width
+		tally.watched = int(made[0])
 		for i: int in made:
 			prev[i] = s.cell_of_particle(i) / s.width
 	var first_move := -1
@@ -462,9 +596,24 @@ func _run_twin(scene: String, ticks: int) -> Dictionary:
 		var slept := sk == SUBSTEPS
 		if first_sleep >= 0 and ran > 0 and asleep[tick - 1]:
 			wakes += 1
+			last_wake = tick
 		if slept and first_sleep < 0:
 			first_sleep = tick
 		asleep.append(slept)
+		if sink and _boundary:
+			# The boundary a tick (the header): the walk acts on the pool,
+			# and the tracer is followed by its substance and kind from
+			# here (the compaction renumbers the particles).
+			var live_before := solver.live_count()
+			solver.apply(LiquidEdits.new(), no_spawns, s.spigot.duplicate(), tick)
+			if solver.live_count() < live_before:
+				live_falls += 1
+			prev.clear()
+			for i in range(s.live):
+				if (s.particle(i, LiquidConstants.W_AMOUNT) > 0 and s.particle(i, LiquidConstants.W_SUBSTANCE) == sub
+						and s.particle(i, LiquidConstants.W_KIND) == kind):
+					prev[i] = s.cell_of_particle(i) / s.width
+			tally.watched = _lowest_of(s, sub, kind)
 		if sink:
 			var rows_now: Dictionary = _tracer_rows(s, sub, kind)["rows"]
 			if s.width >= WIDE or tick % 10 == 0:
@@ -473,9 +622,13 @@ func _run_twin(scene: String, ticks: int) -> Dictionary:
 				done_ticks += 1
 				if n >= SettlingScenes.SINK_DETAIL and (done_ticks >= 6 or ran == 0):
 					break
-		elif SettlingMeasure.rest_tick(asleep) >= 0:
+		elif not whole_run and SettlingMeasure.rest_tick(asleep) >= 0:
 			break
 	var rest := SettlingMeasure.rest_tick(asleep)
+	var row := _counts(tally, 0)
+	row.merge({"last_wake": last_wake, "interface": SettlingMeasure.interface_row(s)})
+	if _boundary:
+		row.merge({"boundary": 1, "live_falls": live_falls})
 	row.merge({"form": SettlingScenes.FORM_TWIN, "stop": 0, "ticks_run": ran_ticks, "rest": rest, "sorted_from": SettlingMeasure.sorted_from(unsorted),
 		"flat_from": _from(flat), "m": SettlingMeasure.measure_state(s), "hash": solver.state_hash(),
 		"fixed": (1 if SettlingMeasure.fixed_point_of(solver) else 0) if rest >= 0 else -1, "books": books, "books_checked": true,
@@ -484,8 +637,26 @@ func _run_twin(scene: String, ticks: int) -> Dictionary:
 		row["books_first"] = books_first
 	if scene == "trap":
 		var gas_end := _gas_amount(s)
+		var corridor := 0
+		for bounds: Array in SettlingMeasure.row_fill_bounds(s):
+			corridor = maxi(corridor, int(bounds[2]))
 		row.merge({"escaped": escaped, "gas_start": gas_start, "gas_end": gas_end, "conserved": gas_end + escaped == gas_start,
-			"gas_particles": SettlingMeasure.measure_state(s)["gas"]})
+			"gas_particles": SettlingMeasure.measure_state(s)["gas"], "corridor_most_q": corridor})
+	if scene == "odd:sealed":
+		var spreads := []
+		var least := -1
+		for bounds: Array in SettlingMeasure.row_fill_bounds(s):
+			spreads.append(int(bounds[2]) - int(bounds[1]))
+			least = int(bounds[1]) if least < 0 else mini(least, int(bounds[1]))
+		row.merge({"sealed_spreads": spreads, "sealed_least_q": least})
+	if whole_run:
+		var lower := SettlingScenes.rows_lower(scene)
+		var laid := SettlingScenes.rows_interface_row(scene)
+		row.merge({"asleep_from": SettlingMeasure.asleep_from(asleep), "above_q": SettlingMeasure.amount_above(s, lower, laid),
+			"interface_laid": laid})
+		if SettlingScenes.rows_record(scene):
+			row["record"] = true
+			_end_rows(scene, s, lower)
 	if sink:
 		var end := _tracer_rows(s, sub, kind)
 		var by_row: Dictionary = end["rows"]
@@ -500,6 +671,29 @@ func _run_twin(scene: String, ticks: int) -> Dictionary:
 			"whole": whole, "risen": absi(lead - start_row) if lead >= 0 else 0, "tracer_end": str(by_row), "tracer_count": end["count"],
 			"crossings": crossings})
 	return row
+
+
+func _end_rows(scene: String, s: LiquidState, lower: int) -> void:
+	## A record's end rows (amendment 1, 8.7: the rows set's records, risk
+	## 27): for each interior row, the lower substance's amount and every
+	## other's by column (x 1 to the interior's width), in q.
+	for y in range(1, s.height - 1):
+		var low := PackedStringArray()
+		var other := PackedStringArray()
+		for x in range(1, s.width - 1):
+			var c := y * s.width + x
+			var a := 0
+			var b := 0
+			for i in range(s.live):
+				if s.cell_of_particle(i) != c:
+					continue
+				if s.particle(i, LiquidConstants.W_SUBSTANCE) == lower:
+					a += s.particle(i, LiquidConstants.W_AMOUNT)
+				else:
+					b += s.particle(i, LiquidConstants.W_AMOUNT)
+			low.append(str(a))
+			other.append(str(b))
+		print("END ROW %s y %d | lower %s | other %s" % [scene, y, " ".join(low), " ".join(other)])
 
 
 func _run_sliver(scene: String, ticks: int) -> Dictionary:
@@ -573,7 +767,9 @@ func _line(row: Dictionary) -> String:
 	for key in ["twin_hash", "ticks_run", "over_ticks", "pit", "flat_from", "second_start", "clauses", "credit_tick", "landing_speed", "escaped", "gas_start",
 			"gas_end", "conserved", "gas_particles", "rested", "first_move", "arrived", "whole", "risen", "tracer_end", "hash_reversed", "capped", "fastest", "walk", "equal", "books_first", "books_why",
 			"grain_end", "grain_places", "grain_trail", "mercury_spread_start", "mercury_spread_end", "mercury_step_least_end", "mercury_step_most_end",
-			"mercury_steps_changed", "mercury_steps_end"]:
+			"mercury_steps_changed", "mercury_steps_end", "pairs_capped", "taken", "watch", "first_sleep", "last_wake", "live_falls", "live_fall_most",
+			"cell_fall_most", "live_moves_asleep", "after_mend", "momentum_lost", "interface", "boundary", "last_nonzero", "corridor_most_q",
+			"sealed_spreads", "sealed_least_q", "asleep_from", "above_q", "interface_laid", "record"]:
 		if row.has(key):
 			extra.append("%s %s" % [key, str(row[key])])
 	return head + body + tail + ((" | " + " | ".join(extra)) if not extra.is_empty() else "")
@@ -621,10 +817,59 @@ func _sliver_row_table(rows: Array) -> void:
 			int(row["mercury_steps_changed"]), n - 1])
 
 
+func _tally_table(set_name: String, rows: Array) -> void:
+	## The stage's counts and the size rule's readings, a row a scene, in
+	## Markdown (the header: the tally, the watch, the size rule in
+	## motion); a cell reads "-" where the scene's form has no such
+	## figure.
+	print("TALLY TABLE %s" % set_name)
+	print("| scene | waiting | valuations most | pairs capped | passes closed | changes refused | taken by kind | watch: pair-phases, loud, paced, unpaced "
+		+ "| first sleep | wakes | last wake | boundaries the live count fell | largest fall (tick) | a cell's largest fall: tick, cell, from, to "
+		+ "| after it: fill most, top speed, over | live moved asleep | interface |")
+	print("| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |")
+	for row: Dictionary in rows:
+		var kinds := PackedStringArray()
+		var taken: Array = row.get("taken", [])
+		for k in range(taken.size()):
+			if int(taken[k]) > 0:
+				kinds.append("%s %d" % [KIND_NAMES[k], int(taken[k])])
+		var fall: Array = row.get("live_fall_most", [])
+		var cell_fall: Array = row.get("cell_fall_most", [])
+		print("| %s | %d | %d | %d | %d | %d | %s | %s | %d | %d | %d | %s | %s | %s | %s | %s | %s |" % [row["scene"], int(row.get("waits", 0)),
+			int(row.get("valuations_most", 0)), int(row.get("pairs_capped", 0)), int(row.get("passes_closed", 0)), int(row.get("no_receiver", 0)),
+			", ".join(kinds) if not kinds.is_empty() else "-", str(row["watch"]) if row.has("watch") else "-", int(row.get("first_sleep", -1)),
+			int(row.get("wakes", 0)), int(row.get("last_wake", -1)), str(row.get("live_falls", "-")),
+			("%d (%d)" % [int(fall[0]), int(fall[1])]) if fall.size() == 2 else "-",
+			("%d, %d, %d, %d" % [int(cell_fall[1]), int(cell_fall[2]), int(cell_fall[3]), int(cell_fall[4])]) if cell_fall.size() == 5 and int(cell_fall[0]) > 0 else "-",
+			str(row["after_mend"]) if row.has("after_mend") and not (row["after_mend"] as Array).is_empty() else "-",
+			str(row.get("live_moves_asleep", "-")), str(row.get("interface", "-"))])
+
+
 func _table(set_name: String, rows: Array) -> void:
-	## The set's table, a row a scene, in Markdown.
+	## The set's table, a row a scene, in Markdown, and the tally's table
+	## after it.
 	if set_name == "sliver":
 		_sliver_table(rows)
+	if set_name == "rows":
+		_rows_table(rows)
+	_plain_table(set_name, rows)
+	if set_name != "eruption":
+		_tally_table(set_name, rows)
+
+
+func _rows_table(rows: Array) -> void:
+	## The set rows' own table (amendment 1, 8.7): each scene's sleep and
+	## its lower substance above the interface row, K10's two readings.
+	print("ROWS TABLE")
+	print("| scene | asleep from | above the interface row q | interface row | record |")
+	print("| --- | --- | --- | --- | --- |")
+	for row: Dictionary in rows:
+		print("| %s | %d | %d | %d | %s |" % [row["scene"], int(row.get("asleep_from", -1)), int(row.get("above_q", -1)),
+			int(row.get("interface_laid", -1)), "yes" if bool(row.get("record", false)) else "-"])
+
+
+func _plain_table(set_name: String, rows: Array) -> void:
+	## The set's table, a row a scene, in Markdown.
 	print("TABLE %s" % set_name)
 	print("| scene | stop | at rest | +ticks | sorted from | over | holes | short | spread q | n | beads q | unsorted q (columns) | live | nonzero | fixed | books | wakes | s |")
 	print("| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |")

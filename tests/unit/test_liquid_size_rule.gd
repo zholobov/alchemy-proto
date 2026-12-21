@@ -2,9 +2,10 @@ class_name TestLiquidSizeRule
 extends RefCounted
 ## Unit tests for the size rule at the tick boundary (settling design
 ## 2026-11-23, 6.11, the author's law under the controller's call C4;
-## plan Task 10; ruling R188): LiqMergeSplit.run_sized, the boundary's
-## walk with the rule, standalone beside the walk in force
-## (LiqMergeSplit.run), which no test here changes. Per cell, in the
+## plan Tasks 10 and 14; ruling R188): LiqMergeSplit.run, the
+## boundary's walk, which takes the rule. Task 10 built it as a second
+## entry beside the walk before it; the fold of Task 14 (Step 6, the
+## amendment's Task A1) left one walk, this one. Per cell, in the
 ## walk's order:
 ##   - the mend, whatever the cell's count: while the cell holds a
 ##     sliver (a live particle under SIZE_MIN_Q = 16_384, a 64th of a
@@ -21,15 +22,15 @@ extends RefCounted
 ##     SPAWN_AMOUNT_Q in a cell under SPLIT_BELOW = 4 (the clause in
 ##     force); at most SPLIT_BELOW - 1 = 3 splits a cell a boundary.
 ## The rule moves nothing between cells, and a mend or a division wakes
-## the solver as a merge or a split does (R29: run_sized returns it).
+## the solver as a merge or a split does (R29: run returns it).
 ## Every expected quantum is derived by hand in its test's comment
 ## (exact T1) but a split's axis, which FixedMath.hash32 fixes (P2) and
 ## the test derives through the same hash. The states are a few cells of
 ## a walled LiquidState (LiquidTestHelpers.state) laid by hand, the
 ## lists built by LiqCellLists and the stage run by hand; the states of
-## the tests in force are their suites' own builders (TestLiquidBoundary,
-## TestLiquidPool). The credit's mean and copy are TestLiquidBoundary's
-## (credit_merge_and_mend_mean and its neighbours).
+## the merge's and the split's tests are their suites' own builders
+## (TestLiquidBoundary, TestLiquidPool). The credit's mean and copy are
+## TestLiquidBoundary's (credit_merge_and_mend_mean and its neighbours).
 
 const H := preload("res://tests/unit/cell_test_helpers.gd")
 const L := preload("res://tests/unit/liquid_test_helpers.gd")
@@ -235,10 +236,7 @@ static func _test_mend_partner_and_ceiling() -> Dictionary:
 	##     partner is index 7 (216_383, within 262_144): 7 holds 216_383
 	##     at energy 103 and 9 is dead. Nineteen are left, above
 	##     MERGE_ABOVE, and the merge in force finds no pair within the
-	##     spawn amount (70_000 + 70_000 = 140_000). The walk in force on
-	##     this cell joins 8 and 9 instead (86_383, the merge's lowest
-	##     pair within the spawn amount) and leaves the seven other
-	##     cells as they are: the control, on the same state.
+	##     spawn amount (70_000 + 70_000 = 140_000).
 	##   D = (4, 1) = 10: water 100_000 and water 16_384. 16_384 is no
 	##     sliver: nothing.
 	##   E = (1, 2) = 13: water 245_762, water 16_383 and two mercuries of
@@ -261,7 +259,7 @@ static func _test_mend_partner_and_ceiling() -> Dictionary:
 	##     may keep in a cell, every other particle of the key being
 	##     within its amount of the size. Four are left: nothing splits.
 	## Every particle but 0 and 1 stands at its cell's centre at rest, so
-	## its means are that place and 0. run_sized returns true and sets the
+	## its means are that place and 0. run returns true and sets the
 	## changed flag; live stays 47 (compaction is the apply's next stage).
 	## The whole buffer is as derived, word for word. Break: gate the mend
 	## by the cell's count (A, B, F and H stay; C joins 8 and 9), hold a
@@ -276,7 +274,7 @@ static func _test_mend_partner_and_ceiling() -> Dictionary:
 	var s := laid_mend()
 	var before := s.particles.duplicate()
 	s.changed[s.flag] = 0
-	var mended := LiqMergeSplit.run_sized(s, 0, 1)
+	var mended := LiqMergeSplit.run(s, 0, 1)
 	var rows: Array = [
 		[0, W_POS_X, POS_ONE + 2000], [0, W_POS_Y, POS_ONE + 8000], [0, W_VEL_X, -1], [0, W_VEL_Y, 4],
 		[0, W_AMOUNT, 131_064], [0, W_ENERGY, 43],
@@ -288,18 +286,12 @@ static func _test_mend_partner_and_ceiling() -> Dictionary:
 	for i: int in [1, 5, 9, 34, 42, 43]:
 		rows.append_array(_dead(i, i))
 	var expected := _patched(before, rows)
-	var in_force := laid_mend()
-	var merged := LiqMergeSplit.run(in_force, 0, 1)
-	var control := _patched(before, [[8, W_AMOUNT, 86_383], [8, W_ENERGY, 4]] + _dead(9, 9))
 	var facts: Array[int] = [s.live, s.changed[s.flag], SIZE_MIN - SLIVER, SEVEN - 7 * SLIVER, SEVEN + SLIVER]
-	var ok := (mended and s.particles == expected and facts == [47, 1, 1, 0, 131_064]
-		and merged and in_force.particles == control)
-	var msg := ("expected run_sized to return true and leave the buffer as derived (the amounts %s), with [live, the flag, "
-		+ "SIZE_MIN_Q less the sliver, 114_681 less seven slivers, the two together] = [47, 1, 1, 0, 131064], and the walk in "
-		+ "force on the same state to join 8 and 9 alone; got returned %s, as derived %s (the amounts %s), %s, the walk in "
-		+ "force returned %s and as derived %s") % [
-			str(_amounts_of(expected)), str(mended), str(s.particles == expected), str(_amounts(s)), str(facts), str(merged),
-			str(in_force.particles == control)]
+	var ok := mended and s.particles == expected and facts == [47, 1, 1, 0, 131_064]
+	var msg := ("expected run to return true and leave the buffer as derived (the amounts %s), with [live, the flag, "
+		+ "SIZE_MIN_Q less the sliver, 114_681 less seven slivers, the two together] = [47, 1, 1, 0, 131064]; got returned "
+		+ "%s, as derived %s (the amounts %s), %s") % [
+			str(_amounts_of(expected)), str(mended), str(s.particles == expected), str(_amounts(s)), str(facts)]
 	return H.result("size_mend_partner_and_ceiling", ok, msg)
 
 
@@ -345,17 +337,15 @@ static func _test_division_edge() -> Dictionary:
 	## energy 500, solute 5, the same velocity, substance, kind, solute id
 	## and carries, at 8192 forward on the axis FixedMath.hash32(1, 2, 6,
 	## 0x5157) & 1 (1000 + 8192 and 2000 + 8192 are both inside the
-	## cell). run_sized returns true; live 5. The next boundary's walk
+	## cell). run returns true; live 5. The next boundary's walk
 	## returns false and changes nothing: five in the cell, and 131_073,
-	## though above the spawn amount, is not above the size. The walk in
-	## force on the first state returns false: a cell of four splits
-	## nothing. Break: gate the size clause by SPLIT_BELOW (nothing
-	## splits), split from 262_144 (index 0 splits), give the half the odd
-	## quantum (131_072 and 131_073), or split a half again where the
-	## cell holds four or more.
+	## though above the spawn amount, is not above the size. Break: gate
+	## the size clause by SPLIT_BELOW (nothing splits), split from 262_144
+	## (index 0 splits), give the half the odd quantum (131_072 and
+	## 131_073), or split a half again where the cell holds four or more.
 	var s := laid_edge()
 	var before := s.particles.duplicate()
-	var split := LiqMergeSplit.run_sized(s, 2, 1)
+	var split := LiqMergeSplit.run(s, 2, 1)
 	var axis := FixedMath.hash32(1, 2, 6, SALT) & 1
 	var expected := _patched(before, [[1, W_AMOUNT, 131_073], [1, W_ENERGY, 501], [1, W_SOLUTE_AMT_A, 6]])
 	expected.append_array(PackedInt32Array([
@@ -365,16 +355,13 @@ static func _test_division_edge() -> Dictionary:
 	var first_ok := split and s.particles == expected and s.live == 5
 	var got := _amounts(s)
 	_next_boundary(s)
-	var again := LiqMergeSplit.run_sized(s, 3, 1)
-	var in_force := laid_edge()
-	var in_force_split := LiqMergeSplit.run(in_force, 2, 1)
-	var ok := first_ok and not again and s.particles == expected and not in_force_split and in_force.particles == before
-	var msg := ("expected run_sized to return true and leave the amounts [262144, 131073, 70000, 70000, 131072] with the "
-		+ "buffer as derived (the half's words %s), the next walk to return false and change nothing, and the walk in force "
-		+ "to return false and change nothing; got returned %s, the amounts %s, as derived %s, the half %s, the next walk "
-		+ "returned %s and unchanged %s, the walk in force returned %s and unchanged %s") % [
+	var again := LiqMergeSplit.run(s, 3, 1)
+	var ok := first_ok and not again and s.particles == expected
+	var msg := ("expected run to return true and leave the amounts [262144, 131073, 70000, 70000, 131072] with the "
+		+ "buffer as derived (the half's words %s), and the next walk to return false and change nothing; got returned %s, "
+		+ "the amounts %s, as derived %s, the half %s, the next walk returned %s and unchanged %s") % [
 			str(expected.slice(4 * WORDS)), str(split), str(got), str(first_ok), str(_words_of(s, 4)), str(again),
-			str(s.particles == expected), str(in_force_split), str(in_force.particles == before)]
+			str(s.particles == expected)]
 	return H.result("size_division_edge", ok, msg)
 
 
@@ -428,17 +415,17 @@ static func _test_cap_of_three() -> Dictionary:
 	## the count the clause in force reads (C's index 10 splits: 70_000
 	## and a half of 70_000).
 	var s := laid_cap()
-	var first := LiqMergeSplit.run_sized(s, 2, 1)
+	var first := LiqMergeSplit.run(s, 2, 1)
 	var first_amounts := _amounts(s)
 	var first_energies := _energies(s)
 	_next_boundary(s)
-	var second := LiqMergeSplit.run_sized(s, 3, 1)
+	var second := LiqMergeSplit.run(s, 3, 1)
 	var second_amounts := _amounts(s)
 	var second_energies := _energies(s)
 	var second_cells := _cells(s)
 	_next_boundary(s)
 	var kept := s.particles.duplicate()
-	var third := LiqMergeSplit.run_sized(s, 4, 1)
+	var third := LiqMergeSplit.run(s, 4, 1)
 	var h := 150_000
 	var expected_first: Array[int] = [h, h, h, 300_000, 300_000, h, 70_000, 70_000, 70_000, h, 140_000, 140_000, h, h, h, h, h]
 	var expected_first_e: Array[int] = [5, 10, 15, 40, 50, 30, 1, 1, 1, 35, 1, 1, 5, 10, 15, 30, 35]
@@ -495,42 +482,33 @@ static func _test_whole_cell_in_two_boundaries() -> Dictionary:
 	## The third walk returns false: 262_144 is not above the size, and
 	## A's four are no cell under SPLIT_BELOW.
 	## Every half lies in its particle's cell: each is 8192 forward on its
-	## walk's axis from the centre, at most 16_384 past it. The walk in
-	## force on the same state leaves B's particle whole at both
-	## boundaries (it divides A's, by the clause in force alone). Break:
+	## walk's axis from the centre, at most 16_384 past it. Break:
 	## gate the size clause by SPLIT_BELOW (B keeps a particle of a
 	## cell), or split a half again in the walk that made it (A holds
 	## four after the first walk).
 	var s := laid_whole()
-	var first := LiqMergeSplit.run_sized(s, 2, 1)
+	var first := LiqMergeSplit.run(s, 2, 1)
 	var first_amounts := _amounts(s)
 	_next_boundary(s)
-	var second := LiqMergeSplit.run_sized(s, 3, 1)
+	var second := LiqMergeSplit.run(s, 3, 1)
 	var second_amounts := _amounts(s)
 	var second_energies := _energies(s)
 	var second_cells := _cells(s)
 	_next_boundary(s)
-	var third := LiqMergeSplit.run_sized(s, 4, 1)
-	var in_force := laid_whole()
-	LiqMergeSplit.run(in_force, 2, 1)
-	_next_boundary(in_force)
-	LiqMergeSplit.run(in_force, 3, 1)
+	var third := LiqMergeSplit.run(s, 4, 1)
 	var half := FRAC_ONE / 2
 	var q := SIZE_MAX
 	var expected_first: Array[int] = [half, half, 20_000, 20_000, 20_000, half, half]
 	var expected_second: Array[int] = [q, q, 20_000, 20_000, 20_000, q, q, q, q, q, q]
 	var expected_energies: Array[int] = [251, 251, 1, 1, 1, 251, 251, 251, 250, 251, 250]
 	var expected_cells: Array[int] = [6, 7, 7, 7, 7, 6, 7, 6, 6, 7, 7]
-	var expected_in_force: Array[int] = [q, FRAC_ONE, 20_000, 20_000, 20_000, q, q, q]
 	var ok := (first and first_amounts == expected_first and second and second_amounts == expected_second
-		and second_energies == expected_energies and second_cells == expected_cells and not third and s.live == 11
-		and _amounts(in_force) == expected_in_force)
+		and second_energies == expected_energies and second_cells == expected_cells and not third and s.live == 11)
 	var msg := ("expected the first walk true with the amounts %s, the second true with %s, the energies %s and the cells %s, "
-		+ "the third false and 11 live, and the walk in force's two walks leaving %s; got %s, %s; %s, %s, %s, %s; %s, live %d; "
-		+ "%s") % [
-			str(expected_first), str(expected_second), str(expected_energies), str(expected_cells), str(expected_in_force),
+		+ "and the third false and 11 live; got %s, %s; %s, %s, %s, %s; %s, live %d") % [
+			str(expected_first), str(expected_second), str(expected_energies), str(expected_cells),
 			str(first), str(first_amounts), str(second), str(second_amounts), str(second_energies), str(second_cells), str(third),
-			s.live, str(_amounts(in_force))]
+			s.live]
 	return H.result("size_whole_cell_in_two_boundaries", ok, msg)
 
 
@@ -570,13 +548,11 @@ static func _test_mend_merge_split_in_one_cell() -> Dictionary:
 	##     8192 forward on the axis FixedMath.hash32(1, 2, 6, 0x5157) & 1
 	##     from the centre. Index 1, 135_000, is above the spawn amount in
 	##     a cell of seventeen and stays.
-	## run_sized returns true; live 20, seventeen of them live in the
+	## run returns true; live 20, seventeen of them live in the
 	## cell; the buffer is as derived, word for word. The order shows in
 	## two places. Merged first, the sliver's lowest pair within the spawn
 	## amount is index 3: 1 takes 3, 4 and 5 and holds 70_000, and 2
-	## keeps 125_000, which is what the walk in force leaves (the control,
-	## on the same state: it then splits nothing, the cell holding
-	## sixteen). Split first, index 0 holds 150_000 and is the sliver's
+	## keeps 125_000. Split first, index 0 holds 150_000 and is the sliver's
 	## lowest-index partner: it holds 160_000 and index 1 is dead. The
 	## merge and the split read nothing of each other's: a merged
 	## particle is within the spawn amount and the merge leaves sixteen,
@@ -585,7 +561,7 @@ static func _test_mend_merge_split_in_one_cell() -> Dictionary:
 	## of the three out.
 	var s := laid_three_acts()
 	var before := s.particles.duplicate()
-	var reshaped := LiqMergeSplit.run_sized(s, 2, 1)
+	var reshaped := LiqMergeSplit.run(s, 2, 1)
 	var axis := FixedMath.hash32(1, 2, 6, SALT) & 1
 	var rows: Array = [
 		[0, W_AMOUNT, 150_000], [0, W_ENERGY, 500], [1, W_AMOUNT, 135_000], [1, W_ENERGY, 21],
@@ -598,16 +574,11 @@ static func _test_mend_merge_split_in_one_cell() -> Dictionary:
 		POS_ONE + HALF + (OFFSET if axis == 0 else 0), POS_ONE + HALF + (OFFSET if axis == 1 else 0),
 		0, 0, H.WATER, LIQUID, 150_000, 500, 0, 0, 0, 0, 0, 0, 0, 0,
 	]))
-	var in_force := laid_three_acts()
-	var merged := LiqMergeSplit.run(in_force, 2, 1)
-	var control := _patched(before, [[1, W_AMOUNT, 70_000], [1, W_ENERGY, 1 + 3 + 4 + 5]] + _dead(3, 5))
-	var counts: Array[int] = [s.live, _live_in(s, 6), in_force.live, _live_in(in_force, 6)]
-	var ok := reshaped and s.particles == expected and merged and in_force.particles == control and counts == [20, 17, 19, 16]
-	var msg := ("expected run_sized to return true and leave the amounts %s with the buffer as derived, the walk in force to "
-		+ "leave %s, and [live, the cell's live count] of the two = [20, 17, 19, 16]; got returned %s, %s, as derived %s; the "
-		+ "walk in force returned %s, %s, as derived %s; %s") % [
-			str(_amounts_of(expected)), str(_amounts_of(control)), str(reshaped), str(_amounts(s)), str(s.particles == expected),
-			str(merged), str(_amounts(in_force)), str(in_force.particles == control), str(counts)]
+	var counts: Array[int] = [s.live, _live_in(s, 6)]
+	var ok := reshaped and s.particles == expected and counts == [20, 17]
+	var msg := ("expected run to return true and leave the amounts %s with the buffer as derived, and [live, the cell's "
+		+ "live count] = [20, 17]; got returned %s, %s, as derived %s; %s") % [
+			str(_amounts_of(expected)), str(reshaped), str(_amounts(s)), str(s.particles == expected), str(counts)]
 	return H.result("size_mend_merge_split_in_one_cell", ok, msg)
 
 
@@ -656,10 +627,8 @@ static func _test_clause_in_force_counts_after_the_mend() -> Dictionary:
 	##     The mend leaves index 4 at 135_000 and energy 21 and index 5
 	##     dead: four are left, which is not under SPLIT_BELOW, and
 	##     135_000 is not above the size. Nothing splits: the control.
-	## run_sized returns true; live 10; the buffer is as derived, word
-	## for word. The walk in force returns false on the same state and
-	## changes nothing (cells of four and of five, neither above
-	## MERGE_ABOVE nor under SPLIT_BELOW). The count after the merge
+	## run returns true; live 10; the buffer is as derived, word
+	## for word. The count after the merge
 	## cannot part from the count before it for this clause, and no cell
 	## can show it: the merge leaves at least MERGE_ABOVE = 16, which is
 	## not under SPLIT_BELOW either; the splits of this pass in the count
@@ -670,7 +639,7 @@ static func _test_clause_in_force_counts_after_the_mend() -> Dictionary:
 	## whatever its cell holds (B's index 4 splits too: live 11).
 	var s := laid_count_after_mend()
 	var before := s.particles.duplicate()
-	var reshaped := LiqMergeSplit.run_sized(s, 2, 1)
+	var reshaped := LiqMergeSplit.run(s, 2, 1)
 	var axis := FixedMath.hash32(1, 2, 6, SALT) & 1
 	var rows: Array = [
 		[0, W_AMOUNT, 67_500], [0, W_ENERGY, 11], [4, W_AMOUNT, 135_000], [4, W_ENERGY, 21],
@@ -682,16 +651,11 @@ static func _test_clause_in_force_counts_after_the_mend() -> Dictionary:
 		POS_ONE + HALF + (OFFSET if axis == 0 else 0), POS_ONE + HALF + (OFFSET if axis == 1 else 0),
 		0, 0, H.WATER, LIQUID, 67_500, 10, 0, 0, 0, 0, 0, 0, 0, 0,
 	]))
-	var in_force := laid_count_after_mend()
-	var in_force_reshaped := LiqMergeSplit.run(in_force, 2, 1)
-	var counts: Array[int] = [s.live, _live_in(s, 6), _live_in(s, 7), in_force.live]
-	var ok := (reshaped and s.particles == expected and counts == [10, 4, 4, 9]
-		and not in_force_reshaped and in_force.particles == before)
-	var msg := ("expected run_sized to return true and leave the amounts %s with the buffer as derived, [live, the two cells' "
-		+ "live counts, live under the walk in force] = [10, 4, 4, 9], and the walk in force to return false and change "
-		+ "nothing; got returned %s, the amounts %s, as derived %s, %s, the walk in force returned %s and unchanged %s") % [
-			str(_amounts_of(expected)), str(reshaped), str(_amounts(s)), str(s.particles == expected), str(counts),
-			str(in_force_reshaped), str(in_force.particles == before)]
+	var counts: Array[int] = [s.live, _live_in(s, 6), _live_in(s, 7)]
+	var ok := reshaped and s.particles == expected and counts == [10, 4, 4]
+	var msg := ("expected run to return true and leave the amounts %s with the buffer as derived, and [live, the two cells' "
+		+ "live counts] = [10, 4, 4]; got returned %s, the amounts %s, as derived %s, %s") % [
+			str(_amounts_of(expected)), str(reshaped), str(_amounts(s)), str(s.particles == expected), str(counts)]
 	return H.result("size_clause_in_force_counts_after_the_mend", ok, msg)
 
 
@@ -781,7 +745,7 @@ static func _test_moves_nothing_between_cells() -> Dictionary:
 	var s := laid_border()
 	var rows_before := _key_sums(s)
 	var cells_before := _cells(s)
-	var reshaped := LiqMergeSplit.run_sized(s, 2, 1)
+	var reshaped := LiqMergeSplit.run(s, 2, 1)
 	var axis_a := FixedMath.hash32(1, 2, 7, SALT) & 1
 	var axis_b := FixedMath.hash32(1, 2, 8, SALT) & 1
 	var expected_rows: Array = [
@@ -801,7 +765,7 @@ static func _test_moves_nothing_between_cells() -> Dictionary:
 	]
 	var ok := (reshaped and rows_before == expected_rows and _key_sums(s) == expected_rows and _amounts(s) == expected_amounts
 		and cells_before == expected_cells.slice(0, 7) and _cells(s) == expected_cells and places == expected_places)
-	var msg := ("expected run_sized to return true, the key rows %s before and after, the amounts %s, the cells %s (the first "
+	var msg := ("expected run to return true, the key rows %s before and after, the amounts %s, the cells %s (the first "
 		+ "seven as laid) and [index 4's place, the two halves' places] = %s; got returned %s, the rows before %s and after %s, "
 		+ "%s, the cells before %s and after %s, %s") % [
 			str(expected_rows), str(expected_amounts), str(expected_cells), str(expected_places), str(reshaped), str(rows_before),
@@ -848,129 +812,132 @@ static func within_states() -> Array:
 
 
 static func _test_walk_in_force_within() -> Dictionary:
-	## The walk in force stands within the sized walk (ruling R188, which
-	## narrows the plan's line to design 6.11): on a state that holds no
-	## sliver with a partner and no particle above SIZE_MAX_Q that the
-	## clause in force would leave, the mend finds nothing, the merge is
-	## the merge in force and the split pass makes the splits of the
-	## clause in force, so run_sized leaves what run leaves. Held on the
-	## states of seven tests in force, each from its test's own builder,
-	## walked at that test's ticks and seed, the compaction and the lists
-	## between two walks: after every walk the two buffers, live counts
-	## and changed words are equal and the two returns are equal. Why
-	## each agrees:
-	##   - merge_above_merges_lowest_pair: every particle is 65_536.
-	##   - merge_no_pair_within_spawn_amount_changes_nothing: 65_537,
-	##     65_536 and, in the cell of three keys, 32_761; none under
-	##     16_384.
-	##   - merge_cell_of_a_cell_ends_with_sixteen: 32_768; 61_680 and
-	##     61_696; 65_536 and 65_537.
-	##   - merge_count_a_neighbours_half_stays_in_its_cell (R91): 30_000,
-	##     and 262_144 alone in its cell, which is not above the size and
-	##     which the clause in force halves.
-	##   - split_below_halves: 131_072 and 131_073 are under the size;
-	##     300_001 and 262_146 are above it, each alone in its cell,
-	##     where the clause in force splits it once as the size clause
-	##     does, and each particle is considered once; at the second walk
-	##     no particle is above 150_001.
-	##   - split_half_stays_in_its_cell (R91): 262_144, each alone.
-	##   - pool_split_waits_for_a_free_slot (R108): the crowd is 70_000;
-	##     the particles of 300_000 are above the size, alone in a cell
-	##     or two in one, where the clause in force splits each as well,
-	##     and a split that finds no free slot happens under neither
-	##     clause (the full pool returns false from both walks).
-	## The returns are the tests' in force, so that no row is two walks
-	## that do nothing by mistake: [true, false], false, true, false,
-	## true, true, false, [true, false], true, [true, true], true, false,
-	## true, true, true. Two tests in force lay slivers beside partners
-	## and a third three particles above the size in one cell: on those
-	## the walks part, and size_walk_in_force_departs pins what each
-	## leaves. Break: mend or divide where the rule is silent, change a
-	## word of the merge or of the clause in force, or miss a wake.
-	var in_force := within_states()
-	var sized := within_states()
-	var returns: Array = []
-	var differing := PackedStringArray()
-	for k in range(in_force.size()):
-		var row: Array = in_force[k]
-		var sized_row: Array = sized[k]
-		var a: LiquidState = row[1]
-		var b: LiquidState = sized_row[1]
+	## Where the rule is silent the walk is design 5's merge and split
+	## (ruling R188, which narrows the plan's line to design 6.11): on a
+	## state that holds no sliver with a partner and no particle above
+	## SIZE_MAX_Q that the clause in force would leave, the mend finds
+	## nothing, the merge is the merge in force and the split pass makes
+	## the splits of the clause in force. Until the fold (the settling
+	## plan's Task 14, Step 6) this test held the walk with the rule equal
+	## to the walk before it, word for word, on the states of seven tests
+	## of the merge and the split; since the fold those tests run this one
+	## walk on their own builders and pin its words, and this test pins
+	## the walk's [return, changed flag, live] after every walk on the
+	## same fifteen states, each walked at its test's ticks and seed, the
+	## compaction and the lists between two walks and the flag cleared
+	## before each (live counts the dead a walk leaves: they go at the
+	## compaction). A walk that returns true has stored an amount, a
+	## motion word, so its flag is 1; one that returns false changed
+	## nothing and its flag is 0. Row by row:
+	##   - merge_above_merges_lowest_pair: 51 laid, every particle 65_536,
+	##     no sliver and none above the size. The first walk merges one
+	##     pair in each of the three cells of seventeen: [true, 1, 51];
+	##     the compaction leaves 48, sixteen a cell, and the second walk
+	##     finds nothing: [false, 0, 48].
+	##   - merge_no_pair_within_spawn_amount_changes_nothing: seventeen of
+	##     65_537 pair with nothing (131_074): [false, 0, 17]; the
+	##     control, seventeen of 65_536, merges one pair: [true, 1, 17];
+	##     the three keys (65_536, fourteen of 65_537, a grain and a
+	##     mercury of 32_761, no sliver) pair with nothing: [false, 0,
+	##     17].
+	##   - merge_cell_of_a_cell_ends_with_sixteen: 32 of 32_768 make
+	##     sixteen joins: [true, 1, 32]; sixteen of 61_680 and one of
+	##     61_696 make one (123_360): [true, 1, 17]; 65_536 and sixteen
+	##     of 65_537 pair with nothing: [false, 0, 17].
+	##   - merge_count_a_neighbours_half_stays_in_its_cell (R91), 17 in
+	##     A: B's 262_144, alone, is not above the size and the clause in
+	##     force halves it, the half in B; A's seventeen of 30_000 merge
+	##     once: [true, 1, 19]; at the next boundary B's two of 131_072
+	##     are not above the spawn amount and A holds sixteen: [false, 0,
+	##     18]. With 16 in A the split alone: [true, 1, 18].
+	##   - split_below_halves: 300_001 and 262_146, each alone in its cell
+	##     and above the size, split once each, as the clause in force
+	##     splits them; the first of B's three of 131_073 splits by the
+	##     clause in force and the cell then holds four; C's four and the
+	##     cell of 131_072 are left: [true, 1, 13]. The second walk: A's
+	##     two (150_001 and 150_000) and the ring cell's two (131_073
+	##     each), none above the size, split by the clause in force:
+	##     [true, 1, 17].
+	##   - split_half_stays_in_its_cell (R91): five of 262_144, each
+	##     alone, each halved by the clause in force: [true, 1, 10].
+	##   - pool_split_waits_for_a_free_slot (R108): the crowd of 70_000
+	##     neither merges nor splits; the particles of 300_000 are above
+	##     the size, and a split that finds no free slot does not happen.
+	##     The full pool: [false, 0, 256]; one slot free, cell 9's splits:
+	##     [true, 1, 256]; two candidates for one slot, the first splits:
+	##     [true, 1, 256]; a slot freed in the full pool (255 live), cell
+	##     9's splits: [true, 1, 256].
+	## Three tests of the merge and the split lay slivers beside partners
+	## or particles above the size in a cell the clause in force leaves:
+	## size_walk_in_force_departs pins the walk on those. Break: mend or
+	## divide where the rule is silent (a live count moves: one more
+	## after a division, or a merge lost), lose a merge or a split of
+	## design 5, or miss a wake (a return or a flag).
+	var got: Array = []
+	for row: Array in within_states():
+		var s: LiquidState = row[1]
 		var ticks: Array = row[2]
 		var run_seed: int = row[3]
 		var of_state: Array = []
 		for step in range(ticks.size()):
-			var tick: int = ticks[step]
 			if step > 0:
-				_next_boundary(a)
-				_next_boundary(b)
-			a.changed[a.flag] = 0
-			b.changed[b.flag] = 0
-			var returned := LiqMergeSplit.run(a, tick, run_seed)
-			var returned_sized := LiqMergeSplit.run_sized(b, tick, run_seed)
-			of_state.append(returned)
-			if returned != returned_sized or a.particles != b.particles or a.live != b.live or a.changed != b.changed:
-				differing.append("%s, walk %d" % [str(row[0]), step])
-		returns.append(of_state)
-	var expected: Array = [[true, false], [false], [true], [false], [true], [true], [false], [true, false], [true], [true, true],
-		[true], [false], [true], [true], [true]]
-	var ok := differing.is_empty() and returns == expected
-	var msg := "expected run_sized to leave what run leaves on every state and walk, the returns %s; got the returns %s, differing %s" % [
-		str(expected), str(returns), str(differing)]
-	return H.result("size_walk_in_force_within", ok, msg)
+				_next_boundary(s)
+			var tick: int = ticks[step]
+			s.changed[s.flag] = 0
+			var returned := LiqMergeSplit.run(s, tick, run_seed)
+			of_state.append([returned, s.changed[s.flag], s.live])
+		got.append(of_state)
+	var expected: Array = [
+		[[true, 1, 51], [false, 0, 48]], [[false, 0, 17]], [[true, 1, 17]], [[false, 0, 17]], [[true, 1, 32]], [[true, 1, 17]],
+		[[false, 0, 17]], [[true, 1, 19], [false, 0, 18]], [[true, 1, 18]], [[true, 1, 13], [true, 1, 17]], [[true, 1, 10]],
+		[[false, 0, 256]], [[true, 1, 256]], [[true, 1, 256]], [[true, 1, 256]],
+	]
+	var msg := "expected [returned, the flag, live] after every walk of the fifteen states %s; got %s" % [str(expected), str(got)]
+	return H.result("size_walk_in_force_within", got == expected, msg)
 
 
 static func _departs_mends() -> Array:
 	## The first state of size_walk_in_force_departs: the pins [the
 	## amounts of 0, 1, 2, 3, 17, 18, 20, 34, 36, 51, 52, 53 and 54; the
-	## live counts of the cells 7, 8, 9 and 10; live] under the walk in
-	## force and under the sized walk, then whether the sized walk's
-	## buffer is word for word as derived, and its return.
+	## live counts of the cells 7, 8, 9 and 10; live], then whether the
+	## walk's buffer is word for word as derived, and its return.
 	var slots: Array[int] = [0, 1, 2, 3, 17, 18, 20, 34, 36, 51, 52, 53, 54]
-	var pins: Array = []
-	var as_derived := false
-	var returned := false
-	for sized: bool in [false, true]:
-		var s := TestLiquidBoundary.laid_merge_mends()
-		var before := s.particles.duplicate()
-		LiqCellLists.run(s)
-		var reshaped := LiqMergeSplit.run_sized(s, 0, 1) if sized else LiqMergeSplit.run(s, 0, 1)
-		var pin: Array[int] = []
-		for i in slots:
-			pin.append(s.particle(i, W_AMOUNT))
-		for cell: int in [7, 8, 9, 10]:
-			pin.append(_live_in(s, cell))
-		pin.append(s.live)
-		pins.append(pin)
-		if sized:
-			returned = reshaped
-			var rows: Array = [
-				[0, W_POS_X, 95_473], [0, W_POS_Y, 95_656], [0, W_AMOUNT, 122_500], [0, W_ENERGY, 63],
-				[17, W_AMOUNT, 222_500], [17, W_ENERGY, 313],
-				[34, W_AMOUNT, 85_268], [34, W_ENERGY, 8],
-				[51, W_AMOUNT, 91_250], [51, W_ENERGY, 9],
-			]
-			rows.append_array(_dead(2, 16))
-			rows.append_array(_dead(21, 33))
-			rows.append_array(_dead(37, 50))
-			rows.append_array(_dead(53, 68))
-			var expected := _patched(before, rows)
-			var axis_a := FixedMath.hash32(1, 0, 7, SALT) & 1
-			var axis_c := FixedMath.hash32(1, 0, 9, SALT) & 1
-			var axis_d := FixedMath.hash32(1, 0, 10, SALT) & 1
-			expected.append_array(PackedInt32Array([
-				95_473 + (OFFSET if axis_a == 0 else 0), 95_656 + (OFFSET if axis_a == 1 else 0),
-				0, 0, H.WATER, LIQUID, 122_500, 62, 0, 0, 0, 0, 0, 0, 0, 0,
-				3 * POS_ONE + HALF + (OFFSET if axis_c == 0 else 0), POS_ONE + HALF + (OFFSET if axis_c == 1 else 0),
-				0, 0, H.WATER, LIQUID, 85_268, 7, 0, 0, 0, 0, 0, 0, 0, 0,
-				4 * POS_ONE + HALF + (OFFSET if axis_d == 0 else 0), POS_ONE + HALF + (OFFSET if axis_d == 1 else 0),
-				0, 0, H.WATER, LIQUID, 91_250, 8, 0, 0, 0, 0, 0, 0, 0, 0,
-			]))
-			as_derived = s.particles == expected
-	return [pins[0], pins[1], as_derived, returned]
+	var s := TestLiquidBoundary.laid_merge_mends()
+	var before := s.particles.duplicate()
+	LiqCellLists.run(s)
+	var reshaped := LiqMergeSplit.run(s, 0, 1)
+	var pin: Array[int] = []
+	for i in slots:
+		pin.append(s.particle(i, W_AMOUNT))
+	for cell: int in [7, 8, 9, 10]:
+		pin.append(_live_in(s, cell))
+	pin.append(s.live)
+	var rows: Array = [
+		[0, W_POS_X, 95_473], [0, W_POS_Y, 95_656], [0, W_AMOUNT, 122_500], [0, W_ENERGY, 63],
+		[17, W_AMOUNT, 222_500], [17, W_ENERGY, 313],
+		[34, W_AMOUNT, 85_268], [34, W_ENERGY, 8],
+		[51, W_AMOUNT, 91_250], [51, W_ENERGY, 9],
+	]
+	rows.append_array(_dead(2, 16))
+	rows.append_array(_dead(21, 33))
+	rows.append_array(_dead(37, 50))
+	rows.append_array(_dead(53, 68))
+	var expected := _patched(before, rows)
+	var axis_a := FixedMath.hash32(1, 0, 7, SALT) & 1
+	var axis_c := FixedMath.hash32(1, 0, 9, SALT) & 1
+	var axis_d := FixedMath.hash32(1, 0, 10, SALT) & 1
+	expected.append_array(PackedInt32Array([
+		95_473 + (OFFSET if axis_a == 0 else 0), 95_656 + (OFFSET if axis_a == 1 else 0),
+		0, 0, H.WATER, LIQUID, 122_500, 62, 0, 0, 0, 0, 0, 0, 0, 0,
+		3 * POS_ONE + HALF + (OFFSET if axis_c == 0 else 0), POS_ONE + HALF + (OFFSET if axis_c == 1 else 0),
+		0, 0, H.WATER, LIQUID, 85_268, 7, 0, 0, 0, 0, 0, 0, 0, 0,
+		4 * POS_ONE + HALF + (OFFSET if axis_d == 0 else 0), POS_ONE + HALF + (OFFSET if axis_d == 1 else 0),
+		0, 0, H.WATER, LIQUID, 91_250, 8, 0, 0, 0, 0, 0, 0, 0, 0,
+	]))
+	return [pin, s.particles == expected, reshaped]
 
 
-static func _departs_dead_slot(sized: bool) -> Array[int]:
+static func _departs_dead_slot() -> Array[int]:
 	## The second state of size_walk_in_force_departs, the pins of
 	## pool_dead_slot_is_in_use in its own order: [reshaped, live, the
 	## dead slots, index 0's amount, the candidate's; live after the
@@ -978,7 +945,7 @@ static func _departs_dead_slot(sized: bool) -> Array[int]:
 	## the half's cell after the next walk], with index 0's energy after
 	## the first walk at the end.
 	var s := TestLiquidPool.laid_dead_slot()
-	var first := LiqMergeSplit.run_sized(s, 3, 42) if sized else LiqMergeSplit.run(s, 3, 42)
+	var first := LiqMergeSplit.run(s, 3, 42)
 	var dead := 0
 	for i in range(s.live):
 		if s.particle(i, W_AMOUNT) == 0:
@@ -988,13 +955,13 @@ static func _departs_dead_slot(sized: bool) -> Array[int]:
 	_next_boundary(s)
 	var candidate := s.live - 1
 	got.append(s.live)
-	var second := LiqMergeSplit.run_sized(s, 3, 42) if sized else LiqMergeSplit.run(s, 3, 42)
+	var second := LiqMergeSplit.run(s, 3, 42)
 	got.append_array([1 if second else 0, s.live, s.particle(candidate, W_AMOUNT), s.particle(s.live - 1, W_AMOUNT),
 		s.cell_of_particle(s.live - 1), energy])
 	return got
 
 
-static func _departs_once_each(sized: bool) -> Array[int]:
+static func _departs_once_each() -> Array[int]:
 	## The third state of size_walk_in_force_departs, the pins of
 	## pool_split_once_each: the particles one walk appends in a cell of
 	## one, two and three particles of 300_000 and on the grid of two a
@@ -1003,10 +970,7 @@ static func _departs_once_each(sized: bool) -> Array[int]:
 	var got: Array[int] = []
 	for n: int in [1, 2, 3]:
 		var s := TestLiquidPool.laid_once_each(n)
-		if sized:
-			LiqMergeSplit.run_sized(s, 3, 42)
-		else:
-			LiqMergeSplit.run(s, 3, 42)
+		LiqMergeSplit.run(s, 3, 42)
 		got.append(s.live - n)
 		if n == 3:
 			var halved := 0
@@ -1018,28 +982,28 @@ static func _departs_once_each(sized: bool) -> Array[int]:
 					in_cell += 1
 			got.append_array([s.live, halved, in_cell])
 	var all := TestLiquidPool.laid_once_each_grid()
-	if sized:
-		LiqMergeSplit.run_sized(all, 3, 42)
-	else:
-		LiqMergeSplit.run(all, 3, 42)
+	LiqMergeSplit.run(all, 3, 42)
 	got.insert(3, all.live - 32)
 	return got
 
 
 static func _test_walk_in_force_departs() -> Dictionary:
-	## Where the sized walk parts from the walk in force (ruling R188):
-	## three tests in force lay states on which design 6.11 acts, and the
-	## figures below are what run_sized leaves on them, each beside the
-	## walk in force's own (the pins of those tests), both taken here on
-	## the tests' own builders. They are the figures those three tests
-	## take when the walks are folded (plan Task 14).
+	## Where the rule acts on the states of design 5's tests (ruling
+	## R188): three tests of the merge and the split lay states on which
+	## design 6.11 acts, and the figures below are what the walk leaves
+	## on them, taken here on the tests' own builders. Until the fold
+	## (the settling plan's Task 14, Step 6) this test set them beside
+	## the figures of the walk before it; the fold moved those three
+	## tests to these figures (mend_takes_slivers_before_the_merge,
+	## pool_dead_slot_is_in_use and pool_split_once_each), and the
+	## figures the walk before the fold left are kept below, in the
+	## Break, as what a mend or a division lost would read.
 	##
-	## 1. merge_mends_up_to_spawn_amount's state, one walk at tick 0 with
-	## run seed 1. Every cell holds slivers of 7500 (A one of 15_000 too)
-	## beside particles of their key, and the mend joins each sliver to
-	## its cell's lowest index while the sum is within 262_144, which it
-	## is throughout; the walk in force joins pairs within 131_072 until
-	## sixteen are left.
+	## 1. mend_takes_slivers_before_the_merge's state, one walk at tick 0
+	## with run seed 1. Every cell holds slivers of 7500 (A one of 15_000
+	## too) beside particles of their key, and the mend joins each sliver
+	## to its cell's lowest index while the sum is within 262_144, which
+	## it is throughout.
 	##   A = 7: indices 0 and 1 of 125_000 (energies 100 and 200), 2 of
 	##     15_000 at (POS_ONE + 1000, POS_ONE + 3000) with velocity (9,
 	##     -3) at energy 5, 3 of 7500 at (POS_ONE + 4000, POS_ONE + 6000)
@@ -1064,33 +1028,28 @@ static func _test_walk_in_force_departs() -> Dictionary:
 	##     SPLIT_BELOW, so the clause in force halves index 0: it keeps
 	##     122_500 at energy 63 and the half, index 69, holds 122_500 at
 	##     energy 62 at 8192 forward on the cell's axis; index 1 keeps
-	##     125_000. Three live. In force: 0 and 1 keep every word, 2
-	##     takes 3 (22_500), sixteen live.
+	##     125_000. Three live.
 	##   B = 8: index 17 of 125_000 at energy 300, 18 of 62_500, 19 of
 	##     75_000, 20 of 68_572, and 21 to 33, thirteen of 7500 at energy
 	##     1. Index 17 takes the thirteen: 222_500 at energy 313. Four
-	##     live, and none above the size: nothing splits. In force: 18
-	##     takes 20 (131_072), sixteen live.
+	##     live, and none above the size: nothing splits.
 	##   C = 9: index 34 of 65_536 at energy 1, 35 of 65_537, 36 of
 	##     65_536, and 37 to 50, fourteen of 7500 at energy 1. Index 34
 	##     takes the fourteen: 170_536 at energy 15. Three are left, so
 	##     the clause in force halves it: 85_268 at energy 8, and the
-	##     half, index 70, 85_268 at energy 7. Four live. In force: 34
-	##     takes 36 (131_072), sixteen live.
+	##     half, index 70, 85_268 at energy 7. Four live.
 	##   D = 10: indices 51 and 52 of 62_500 at energy 1 and 53 to 68,
 	##     sixteen of 7500 at energy 1. Index 51 takes the sixteen:
 	##     182_500 at energy 17; two are left and it is halved: 91_250 at
 	##     energy 9, and the half, index 71, 91_250 at energy 8. Three
-	##     live. In force: 51 takes 52 (125_000) and 53 takes 54
-	##     (15_000), sixteen live.
+	##     live.
 	## The pins [the amounts of 0, 1, 2, 3, 17, 18, 20, 34, 36, 51, 52,
-	## 53, 54; the four cells' live counts; live]: in force [125_000,
-	## 125_000, 22_500, 0, 125_000, 131_072, 0, 131_072, 0, 125_000, 0,
-	## 15_000, 0; 16, 16, 16, 16; 69], sized [122_500, 125_000, 0, 0,
-	## 222_500, 62_500, 68_572, 85_268, 65_536, 91_250, 62_500, 0, 0; 3,
-	## 4, 4, 3; 72]; and the sized walk's whole buffer is as derived, the
+	## 53, 54; the four cells' live counts; live]: [122_500, 125_000, 0,
+	## 0, 222_500, 62_500, 68_572, 85_268, 65_536, 91_250, 62_500, 0, 0;
+	## 3, 4, 4, 3; 72]; and the walk's whole buffer is as derived, the
 	## three halves' places through the hash (the cells 7, 9 and 10; each
-	## forward, the particles standing near their cells' middles).
+	## forward, the particles standing near their cells' middles); the
+	## walk returns true.
 	##
 	## 2. pool_dead_slot_is_in_use's state, the pool exactly full, the
 	## walks at tick 3 with run seed 42. Cell 5 holds twenty waters of
@@ -1104,47 +1063,43 @@ static func _test_walk_in_force_departs() -> Dictionary:
 	## half of 150_000, index 237, in cell 9: 238 live. The test's pins
 	## [reshaped, live, dead slots, index 0's amount, the candidate's;
 	## live after the compaction; reshaped, live, the candidate's amount,
-	## its half's, the half's cell] and index 0's energy: in force [1,
-	## 256, 4, 10_000, 300_000, 252, 1, 253, 150_000, 150_000, 9] and
-	## 100, sized [1, 256, 19, 40_000, 300_000, 237, 1, 238, 150_000,
-	## 150_000, 9] and 400. Ruling R108's claim stands under both.
+	## its half's, the half's cell] and index 0's energy: [1, 256, 19,
+	## 40_000, 300_000, 237, 1, 238, 150_000, 150_000, 9] and 400. Ruling
+	## R108's claim stands.
 	##
 	## 3. pool_split_once_each's states (R123), one walk at tick 3 with
 	## run seed 42: a cell of one, two and three waters of 300_000 at
 	## energy 3000, and the grid of two a cell. Each is above the size,
 	## so the size clause splits every one, up to the cap of three: the
-	## walk appends [1, 2, 3, 32], where the walk in force appends [1,
-	## 2, 1, 32] (its cell of three holds four after the first split and
-	## stops). The cell of three ends with six of 150_000 at energy 1500,
-	## all in cell 5. The reserve of three a cell is now the walk's most,
-	## and no longer a bound it stays under.
+	## walk appends [1, 2, 3, 32]. The cell of three ends with six of
+	## 150_000 at energy 1500, all in cell 5. The reserve of three a cell
+	## is the walk's most, and no longer a bound it stays under.
 	##
 	## Break: a mend gated by the cell's count, either one that leaves a
 	## cell above MERGE_ABOVE to the merge (the cells A to D and cell 5
-	## read the walk in force's figures) or one that stops at sixteen as
-	## the merge does (they end at sixteen: A's index 0 at 140_000, cell
-	## 5's at 10_000); or a size clause gated by SPLIT_BELOW (the cell of
-	## three appends 1). A mend that acts only above MERGE_ABOVE, and
-	## then in full, is not this test's: every cell here is above it
-	## (size_mend_partner_and_ceiling's cells of two and five are).
+	## read the figures of the walk before the fold: [125_000, 125_000,
+	## 22_500, 0, 125_000, 131_072, 0, 131_072, 0, 125_000, 0, 15_000, 0;
+	## 16, 16, 16, 16; 69] and [1, 256, 4, 10_000, 300_000, 252, 1, 253,
+	## 150_000, 150_000, 9] with 100) or one that stops at sixteen as the
+	## merge does (they end at sixteen: A's index 0 at 140_000, cell 5's
+	## at 10_000); or a size clause gated by SPLIT_BELOW (the cell of
+	## three appends 1, and ends with four, two at 150_000 and energy
+	## 1500, the reading [1, 2, 1, 32, 4, 2, 4]). A mend that acts only
+	## above MERGE_ABOVE, and then in full, is not this test's: every cell
+	## here is above it (size_mend_partner_and_ceiling's cells of two and
+	## five are).
 	var mends := _departs_mends()
-	var mends_in_force: Array[int] = [125_000, 125_000, 22_500, 0, 125_000, SPAWN, 0, SPAWN, 0, 125_000, 0, 15_000, 0, 16, 16, 16, 16, 69]
-	var mends_sized: Array[int] = [122_500, 125_000, 0, 0, 222_500, 62_500, 68_572, 85_268, 65_536, 91_250, 62_500, 0, 0, 3, 4, 4, 3, 72]
-	var dead_in_force: Array[int] = [1, 256, 4, 10_000, 300_000, 252, 1, 253, 150_000, 150_000, 9, 100]
-	var dead_sized: Array[int] = [1, 256, 19, 40_000, 300_000, 237, 1, 238, 150_000, 150_000, 9, 400]
-	var once_in_force: Array[int] = [1, 2, 1, 32, 4, 2, 4]
-	var once_sized: Array[int] = [1, 2, 3, 32, 6, 6, 6]
-	var got: Array = [mends[0], mends[1], _departs_dead_slot(false), _departs_dead_slot(true), _departs_once_each(false),
-		_departs_once_each(true)]
-	var expected: Array = [mends_in_force, mends_sized, dead_in_force, dead_sized, once_in_force, once_sized]
-	var as_derived: bool = mends[2]
-	var returned: bool = mends[3]
+	var mends_pins: Array[int] = [122_500, 125_000, 0, 0, 222_500, 62_500, 68_572, 85_268, 65_536, 91_250, 62_500, 0, 0, 3, 4, 4, 3, 72]
+	var dead_pins: Array[int] = [1, 256, 19, 40_000, 300_000, 237, 1, 238, 150_000, 150_000, 9, 400]
+	var once_pins: Array[int] = [1, 2, 3, 32, 6, 6, 6]
+	var got: Array = [mends[0], _departs_dead_slot(), _departs_once_each()]
+	var expected: Array = [mends_pins, dead_pins, once_pins]
+	var as_derived: bool = mends[1]
+	var returned: bool = mends[2]
 	var ok := got == expected and as_derived and returned
-	var msg := ("expected, the walk in force's pins before the sized walk's, the mended cells %s and %s, the dead slot's %s "
-		+ "and %s, the splits of one boundary %s and %s, with the sized walk's buffer on the mended cells as derived and its "
-		+ "return true; got %s, as derived %s, returned %s") % [
-			str(mends_in_force), str(mends_sized), str(dead_in_force), str(dead_sized), str(once_in_force), str(once_sized),
-			str(got), str(as_derived), str(returned)]
+	var msg := ("expected the mended cells' pins %s, the dead slot's %s and the splits of one boundary %s, with the walk's "
+		+ "buffer on the mended cells as derived and its return true; got %s, as derived %s, returned %s") % [
+			str(mends_pins), str(dead_pins), str(once_pins), str(got), str(as_derived), str(returned)]
 	return H.result("size_walk_in_force_departs", ok, msg)
 
 
@@ -1161,7 +1116,7 @@ static func _one_cell(amounts: Array[int]) -> LiquidState:
 static func _test_returns_reshaped() -> Dictionary:
 	## The wake of ruling R29, as design 6.11 extends it: a mend or a
 	## division is new motion state no substep has mapped to itself, so
-	## run_sized returns true on either, as on a merge or a split, and
+	## run returns true on either, as on a merge or a split, and
 	## the amount being a motion word the changed flag is set; a walk
 	## that does neither returns false and leaves the flag clear and the
 	## buffer as it was. Four cells, each alone on a 5x4 state, run seed
@@ -1178,34 +1133,26 @@ static func _test_returns_reshaped() -> Dictionary:
 	##     252_145 (262_145 together, a quantum past the size) and two
 	##     mercuries of 70_000, another key. false, flag 0, unchanged: a
 	##     search that joins nothing is no change.
-	## The walk in force returns false on all four (a cell of two or of
-	## four with nothing above the spawn amount under SPLIT_BELOW, and no
-	## cell above MERGE_ABOVE): the first two wakes are the size rule's.
-	## A division that finds no free slot is no change either: the full
+	## The first two wakes are the size rule's: a cell of two or of four
+	## with nothing above the spawn amount under SPLIT_BELOW, and no cell
+	## above MERGE_ABOVE, is one design 5's merge and split leave. A
+	## division that finds no free slot is no change either: the full
 	## pool of size_walk_in_force_within returns false. Break: return
 	## the merge's and the clause in force's changes alone (the first
 	## two return false and the pool sleeps on a mended or divided
 	## state), or return true for a walk that searched and changed
 	## nothing.
-	var sized: Array = []
-	var in_force: Array = []
+	var got: Array = []
 	for build in range(4):
-		for walk in range(2):
-			var s := reshaped_state(build)
-			var before := s.particles.duplicate()
-			s.changed[s.flag] = 0
-			var returned := LiqMergeSplit.run_sized(s, 2, 1) if walk == 0 else LiqMergeSplit.run(s, 2, 1)
-			var row: Array = [returned, s.changed[s.flag], s.live, s.particles == before]
-			if walk == 0:
-				sized.append(row)
-			else:
-				in_force.append(row)
+		var s := reshaped_state(build)
+		var before := s.particles.duplicate()
+		s.changed[s.flag] = 0
+		var returned := LiqMergeSplit.run(s, 2, 1)
+		got.append([returned, s.changed[s.flag], s.live, s.particles == before])
 	var expected: Array = [[true, 1, 2, false], [true, 1, 5, false], [false, 0, 4, true], [false, 0, 4, true]]
-	var expected_in_force: Array = [[false, 0, 2, true], [false, 0, 4, true], [false, 0, 4, true], [false, 0, 4, true]]
-	var ok := sized == expected and in_force == expected_in_force
-	var msg := ("expected [returned, the flag, live, unchanged] of run_sized on the mend alone, the division alone, the cell "
-		+ "at both edges and the sliver with no partner %s, and of the walk in force %s; got %s and %s") % [
-			str(expected), str(expected_in_force), str(sized), str(in_force)]
+	var ok := got == expected
+	var msg := ("expected [returned, the flag, live, unchanged] of run on the mend alone, the division alone, the cell at "
+		+ "both edges and the sliver with no partner %s; got %s") % [str(expected), str(got)]
 	return H.result("size_returns_reshaped", ok, msg)
 
 

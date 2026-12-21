@@ -1,23 +1,39 @@
 class_name LiquidTwinSolver
 extends LiquidSolver
 ## The twin solver (liquids design 2026-11-02, sections 3, 6.1, 6.4, 6.7;
-## exact P5, P7): LiquidSolver over a LiquidState, driving the GDScript
+## settling design 2026-11-23, 6.1 and 6.11; exact P5, P7): LiquidSolver
+## over a LiquidState, driving the GDScript
 ## stages of src/liquids/twin in the design's order, the reference the GPU
 ## solver must match bit for bit (exact S6, T8). run_substeps(first,
 ## count) runs the substeps first to first + count - 1 of the current
 ## tick: for each, the spigot stage (LiqSpigot, when the spigot is on),
-## then stages 1 to 15 with 3b, 3c and 13b (LiqClear, LiqCellLists,
+## then stages 1 to 15 with 3b, 3c, 13b and 14b (LiqClear, LiqCellLists,
 ## LiqP2g, LiqNormalise, LiqMass and LiqDensity (stages 3b and 3c, design
-## 6.1 as amended 2026-11-09: the mass sum at the density each particle
-## loads its cell with, ruling R24, then the density fields), LiqWallZero,
-## LiqSaveVel, LiqGravity, LiqDivergence,
+## 6.1 as amended 2026-11-09 and by the settling design's amendment 1 of
+## 2026-12-14, S25: the gas's mass at the density each gas particle loads
+## its cell with, ruling R24, and the liquid and sediment laid in the
+## slab bank; then the thrust of the slabs taken as stratified and the
+## density fields), LiqWallZero,
+## LiqSaveVel, LiqGravity, LiqDivergence (the divergence alone since the
+## settling design: no density correction),
 ## LiqJacobi at JACOBI_ITERATIONS, LiqGradient, LiqExtrapolate,
 ## LiqViscosity, LiqWallZero (stage 12, the full pass again: ruling R27
 ## of 2026-11-09 tried the wall-only pass and fell back, stage_wall_zero.gd),
 ## LiqG2p, LiqBuoyancy (stage 13b, design 6.6
 ## as amended 2026-11-08 after probe 1: the Archimedes law on the
-## particle, ruling R20), LiqAdvect, LiqSurface), then the flag's verdict
-## is read and the flag flipped. The two flags (6.4): LiqClear zeroes
+## particle, ruling R20; on gas particles alone since the settling
+## design), LiqAdvect, LiqSettle (stage 14b, the settling design's S1:
+## the settle stage, after advection and before the free-surface
+## conversion, in every substep that runs; it reads this substep's stage
+## 3 fields and the particles as stage 14 left them, and every store it
+## makes is of a particle word through LiquidState.set_particle, so the
+## verdict below counts it with no flag of its own), LiqSurface), then
+## the flag's verdict is read and the flag flipped. settle_flags is
+## handed to the settle stage as its walk's flags (LiqSettle.REVERSED,
+## LiqSettle.PLAIN: the test switch of S2's order test and of the gate
+## H6, 0 in use, as skip_enabled is P5's) and settle_tally as its tally
+## (a probe's or a test's counters, null in use: they feed no law, so
+## the substep stays a function of the state). The two flags (6.4): LiqClear zeroes
 ## changed[flag], the one this substep writes, at the substep's start;
 ## the stages set it where the particles or p change (ruling R17 of
 ## 2026-11-02: LiquidState.set_particle and LiqJacobi's store of p); the
@@ -32,8 +48,9 @@ extends LiquidSolver
 ## runs clears _woken and is counted in substeps_run; a fresh solver is
 ## awake. The skip is exact: a substep is a pure function of the
 ## particles, p, the obstacle mask, the substance table and the spigot
-## state, and a substep that stored none of the first two mapped the
-## state to itself, so running it again would reproduce the state
+## state, and a substep that left neither of the first two changed (p
+## judged from the solve's start to its end, LiqJacobi's header) mapped
+## the state to itself, so running it again would reproduce the state
 ## (driver_skip_exact pins the hash equality with the skip on and off;
 ## skip_enabled is that test's switch, true in use). Across ticks the
 ## same rule holds through apply: an apply that carries only energy or
@@ -43,12 +60,14 @@ extends LiquidSolver
 ## The boundary's apply (design 3 step 4, 7.3; plan Task 10): the edits
 ## sorted (LiquidEdits.sort), the per-cell lists (LiqCellLists), the edits
 ## (LiqApply), compaction (LiqCompact), the spawns (LiqSpawn), the lists
-## again, the merge and the split (LiqMergeSplit), compaction again, then
+## again, the boundary's walk (LiqMergeSplit.run: the mend, the merge
+## and the split by the size rule of the settling design's 6.11),
+## compaction again, then
 ## the spigot event's seven fields (EVENT_KEYS) copied into the state's
 ## spigot, the carry staying as it is (the solver's own remainder, P6),
 ## the tick recorded for the hash draws, the wake on a REMOVE, a spawn, a
-## spigot that is on (6.4) or a merge or a split (ruling R29 of the
-## plan's ledger: a merged or split particle is motion state no substep
+## spigot that is on (6.4) or a mend, a merge or a split (ruling R29 of
+## the plan's ledger: a merged or split particle is motion state no substep
 ## has mapped to itself, so the skip's reasoning, P5, needs a substep over
 ## it), and _edited on any edit or any merge or split (the slots' counts
 ## changed). The pool's bound (ruling R108 of 2026-11-11, plan Task
@@ -131,6 +150,12 @@ var state: LiquidState
 ## The test switch of P5: false runs every substep whatever the verdict,
 ## so a test can compare the hashes with and without the skip.
 var skip_enabled := true
+## The settle stage's walk flags (LiqSettle.REVERSED, LiqSettle.PLAIN):
+## the test switch of S2 and H6, 0 in use.
+var settle_flags := 0
+## The settle stage's tally, null in use: a probe's or a test's counters,
+## which feed no law.
+var settle_tally: LiqSettleTally = null
 
 var _run_seed := 0
 var _tick := 0
@@ -386,8 +411,9 @@ func _not_set_up(method: String) -> bool:
 
 
 func _run_substep(index: int) -> void:
-	## One substep: the spigot when on, stages 1 to 15 with 3b, 3c and
-	## 13b, the verdict, the flip; it clears the wake and counts itself.
+	## One substep: the spigot when on, stages 1 to 15 with 3b, 3c, 13b
+	## and 14b, the verdict, the flip; it clears the wake and counts
+	## itself.
 	var s := state
 	var on: bool = s.spigot["on"]
 	if on:
@@ -410,6 +436,7 @@ func _run_substep(index: int) -> void:
 	LiqG2p.run(s)
 	LiqBuoyancy.run(s)
 	LiqAdvect.run(s)
+	LiqSettle.run(s, settle_flags, settle_tally)
 	LiqSurface.run(s)
 	_asleep = s.changed[s.flag] == 0
 	_woken = false

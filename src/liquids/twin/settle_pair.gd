@@ -145,8 +145,9 @@ extends RefCounted
 ##
 ## in_flight(s, i) is S4's test, read on this substep's stage 3 fields
 ## and the particle's cell as stage 14 left it: the cell is typed AIR,
-## the cell below does not carry the particle (LiqBuoyancy.carried_fit,
-## the support on the fit test) and the cell below is not typed FLUID.
+## the cell below does not carry the particle (LiqBuoyancy.
+## carried_below, the support on the fit test) and the cell below is
+## not typed FLUID.
 ## It is stage 14's own test of free flight narrowed by its last clause:
 ## a film particle over a pool cell with room is seated by the stage and
 ## not dropped into it at gravity (spike 1, 4.4).
@@ -374,11 +375,11 @@ func pass_amount(giver: int, receiver: int, d: int) -> void:
 static func in_flight(s: LiquidState, i: int) -> bool:
 	## S4's flight test for live particle i: its cell is typed AIR by this
 	## substep's stage 3c, the cell below does not carry it (the support
-	## on the fit test, LiqBuoyancy.carried_fit) and the cell below is not
-	## typed FLUID. A particle that is not carried has a cell below it, on
+	## on the fit test, LiqBuoyancy.carried_below) and the cell below is
+	## not typed FLUID. A particle that is not carried has a cell below it, on
 	## the grid and no obstacle, whose type is then read.
 	var cell := s.cell_of_particle(i)
-	if s.type[cell] != LiquidConstants.TYPE_AIR or LiqBuoyancy.carried_fit(s, i):
+	if s.type[cell] != LiquidConstants.TYPE_AIR or LiqBuoyancy.carried_below(s, i):
 		return false
 	return s.type[cell + s.width] != LiquidConstants.TYPE_FLUID
 

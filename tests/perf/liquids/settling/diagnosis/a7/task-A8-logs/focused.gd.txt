@@ -1,0 +1,35 @@
+extends SceneTree
+## Scratch runner (plan amendment Task A8): the suites named in the user
+## arguments (file names under tests/unit/), by the unit runner's own
+## print, with each suite's time. Run through tests/godot_safe.sh alone.
+
+
+func _init() -> void:
+	if EngineDebugger.is_active() and OS.get_environment("GODOT_SAFE") != "1":
+		print("REFUSED: run this through tests/godot_safe.sh (CLAUDE.md, Key Commands): under a debugger (-d) a script error with no terminal aborts the engine.")
+		quit(2)
+		return
+	var failed := 0
+	var total := 0
+	for suite_name in OS.get_cmdline_user_args():
+		var started := Time.get_ticks_msec()
+		var suite: GDScript = load("res://tests/unit/" + suite_name)
+		if suite == null or not suite.has_method("run_tests"):
+			print("ERROR: the suite did not load: %s" % suite_name)
+			quit(1)
+			return
+		var results: Variant = suite.call("run_tests")
+		if not results is Array:
+			print("ERROR: run_tests() returned no Array: %s" % suite_name)
+			quit(1)
+			return
+		print("  (%s: %d ms)" % [suite_name, Time.get_ticks_msec() - started])
+		for r: Variant in results:
+			total += 1
+			if r is Dictionary and r["pass"]:
+				print("  [PASS] %s" % r["name"])
+			else:
+				failed += 1
+				print("  [FAIL] %s" % (str(r["name"]) + " — " + str(r["msg"]) if r is Dictionary else "no Dictionary"))
+	print("Total: %d  Failed: %d" % [total, failed])
+	quit(0 if failed == 0 else 1)
