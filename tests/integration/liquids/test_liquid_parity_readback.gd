@@ -131,8 +131,15 @@ extends RefCounted
 ##     design's 2 ms, not a judgement here): at 96 by 72 with the
 ##     sandbox's state, the main thread's time around readback(), the
 ##     wait for the device included, the bytes read and the load average
-##     beside it; the same with a cell of 4_096 particles; and the time
-##     of a held readback.
+##     beside it, each readback behind a frame of two substeps; the same
+##     with a cell of 4_096 particles, each readback behind an upload of
+##     the laid state, waited for (ruling R314 of the settling plan's
+##     Task 20: the twin's settle stage refuses that fixture, its third
+##     solute id being outside the table, so no substep on it is held to
+##     anything, and an upload builds the readback again as the substeps
+##     did); and the time of a held readback. Every timed readback that
+##     is not the held one must be built (the solver's count of
+##     readbacks run rises by one each).
 
 const L := preload("res://tests/unit/liquid_test_helpers.gd")
 const H := preload("res://tests/unit/cell_test_helpers.gd")
@@ -773,36 +780,50 @@ static func compare_held_across_groups(counter: ErrorCounter, failures: PackedSt
 	return figures
 
 
-static func readback_time(gpu: LiquidGpuSolver, what: String, held: bool, cells: int) -> String:
+static func readback_time(gpu: LiquidGpuSolver, what: String, held: bool, cells: int, failures: PackedStringArray,
+		laid: LiquidState = null) -> String:
 	## The main thread's time around readback(), the wait for the device
 	## included, over TIMED readbacks after one that is not timed: mean and
 	## maximum in microseconds, with the bytes a read takes and the load
-	## average. For a built readback each is preceded by a frame of two
-	## substeps that is waited for, so that the time is the readback's
-	## own; for a held one nothing is run between them. A figure for the
-	## report and for plan Task 22's gate, not a judgement.
+	## average. A timed readback is prepared one of three ways: held,
+	## nothing run between them; with `laid`, behind an upload of that
+	## state, waited for (ruling R314); else behind a frame of two
+	## substeps, waited for. The last two make the readback built again,
+	## so that the time is the readback's own: a readback of either that
+	## the solver does not count as run is a line of failures. A figure
+	## for the report and for plan Task 22's gate, not a judgement.
 	var sum := 0
 	var most := 0
 	var reads := 0
+	var unbuilt := 0
 	for n in range(TIMED + 1):
-		if not held:
+		if laid != null:
+			gpu.upload_state(laid)
+			gpu.settle()
+		elif not held:
 			gpu.run_substeps(0, 2)
 			gpu.settle()
 		var read_before := gpu.device_reads()
+		var built_before := gpu.readbacks_run()
 		var began := Time.get_ticks_usec()
 		gpu.readback()
 		var took := Time.get_ticks_usec() - began
+		if not held and gpu.readbacks_run() != built_before + 1:
+			unbuilt += 1
 		if n > 0:
 			sum += took
 			most = maxi(most, took)
 			reads += gpu.device_reads() - read_before
+	if unbuilt > 0:
+		failures.append("the cost, %s: %d of the %d readbacks were not built" % [what, unbuilt, TIMED + 1])
 	return "%s: mean %d us and max %d us over %d readbacks, %d read(s) of %d bytes each (load %s)" % [
 		what, sum / TIMED, most, TIMED, reads / TIMED, 0 if held else B.read_words(cells) * B.WORD_BYTES, TestLiquidParityTick.load_average()]
 
 
 static func costs(failures: PackedStringArray) -> PackedStringArray:
-	## Clause 7's lines: the sandbox's state read, the crowded cell read,
-	## and a held readback at the sandbox's size.
+	## Clause 7's lines: the sandbox's state read, each readback behind
+	## two substeps; the crowded cell read, each behind an upload of it
+	## (ruling R314); and a held readback at the sandbox's size.
 	var lines := PackedStringArray()
 	var sandbox := LiquidParityScenes.sandbox_state()
 	var big := LiquidGpuSolver.new()
@@ -811,17 +832,18 @@ static func costs(failures: PackedStringArray) -> PackedStringArray:
 		failures.append("the cost: the solver has no device after setup")
 		return lines
 	big.upload_state(sandbox)
-	lines.append(readback_time(big, "96x72 with the sandbox's %d particles" % sandbox.live, false, sandbox.cell_count))
+	lines.append(readback_time(big, "96x72 with the sandbox's %d particles" % sandbox.live, false, sandbox.cell_count, failures))
 	big.upload_state(sandbox, true, false)
 	big.readback()
-	lines.append(readback_time(big, "96x72, a held readback", true, sandbox.cell_count))
+	lines.append(readback_time(big, "96x72, a held readback", true, sandbox.cell_count, failures))
 	big.cleanup()
 	var crowd := LiquidReadbackStates.a_crowded_cell()
 	var small := LiquidGpuSolver.new()
 	small.setup(crowd.width, crowd.height, L.props(), LiquidParityScenes.HAND_SEED)
 	if small.available():
 		small.upload_state(crowd)
-		lines.append(readback_time(small, "16x16 with %d particles in one cell" % crowd.live, false, crowd.cell_count))
+		lines.append(readback_time(small, "16x16 with %d particles in one cell, each readback behind an upload of it" % crowd.live, false,
+			crowd.cell_count, failures, crowd))
 		small.cleanup()
 	return lines
 

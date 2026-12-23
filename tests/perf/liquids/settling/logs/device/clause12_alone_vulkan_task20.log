@@ -1,0 +1,13 @@
+start 09:11:58
+load before:  9:11  up 6 days, 20:29, 7 users, load averages: 1.50 1.99 1.82
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Vulkan 1.2.357 - Forward+ - Using Device #0: Apple - Apple M5 Max
+
+Loaded 19 substances
+liquid_parity_stages: clause 12 compared 1020 settle cases (204 states and scenes on 21 solvers, 1020 stage runs and as many over stale slots) in 44436 ms; liq_settle compiled in 50.2 ms; guard_closed_by_an_out_particle 172.6 ms over its ten runs (liq_settle_0 0.6 ms, liq_settle_0 over stale slots 0.2 ms, liq_settle_1 42.7 ms, liq_settle_1 over stale slots 42.3 ms, liq_settle_2 0.7 ms, liq_settle_2 over stale slots 0.1 ms, liq_settle_3 0.5 ms, liq_settle_3 over stale slots 0.1 ms, liq_settle 43.0 ms, liq_settle over stale slots 42.5 ms); edge_fill_at_the_words_end 2496.3 ms over its ten runs (liq_settle_0 1.5 ms, liq_settle_0 over stale slots 0.3 ms, liq_settle_1 502.9 ms, liq_settle_1 over stale slots 495.6 ms, liq_settle_2 0.2 ms, liq_settle_2 over stale slots 0.3 ms, liq_settle_3 123.7 ms, liq_settle_3 over stale slots 115.4 ms, liq_settle 632.8 ms, liq_settle over stale slots 623.7 ms); the slowest run edge_fill_at_the_words_end, liq_settle, 632.8 ms
+SETTLE_ONLY compared 1020 stale 1020 expected 1020 unmet [] tie true released true failures 0
+SETTLE_ONLY by prefix {  }
+godot_safe: no script error (Godot's exit status 0).
+exit 0
+load after:  9:12  up 6 days, 20:30, 7 users, load averages: 1.67 1.96 1.82
+end 09:12:51

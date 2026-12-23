@@ -1,0 +1,63 @@
+start 11:09:29
+load before: 11:09  up 6 days, 22:27, 7 users, load averages: 0.92 1.10 0.83
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Vulkan 1.2.357 - Forward+ - Using Device #0: Apple - Apple M5 Max
+
+Loaded 19 substances
+ONE_TEST start /private/tmp/claude-501/s/920716249564/scratchpad/t20/readback_nocrowd.gd at 11:09:30
+ERROR: LiquidGpuSolver.readback: the device holds 11 particles and the readback's dispatches covered 10; the state is read back, the merge run on the CPU and the solver takes the device's count
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _readback_slowly (res://src/liquids/liquid_gpu_solver.gd:1351)
+       [1] readback (res://src/liquids/liquid_gpu_solver.gd:1107)
+       [2] compare_short_count (/private/tmp/claude-501/s/920716249564/scratchpad/t20/readback_nocrowd.gd:566)
+       [3] check (/private/tmp/claude-501/s/920716249564/scratchpad/t20/readback_nocrowd.gd:874)
+       [4] run_test (/private/tmp/claude-501/s/920716249564/scratchpad/t20/readback_nocrowd.gd:177)
+       [5] _run (/private/tmp/claude-501/s/920716249564/scratchpad/t20/one_test.gd:28)
+       [6] _process (/private/tmp/claude-501/s/920716249564/scratchpad/t20/one_test.gd:17)
+ERROR: LiquidGpuSolver: a call of substeps was halted: the device holds more particles than the dispatches covered (its opening check covered 10 particles, the device holds 11); no stage ran from the fault on
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _take_driver_words (res://src/liquids/liquid_gpu_solver.gd:1295)
+       [1] readback (res://src/liquids/liquid_gpu_solver.gd:1092)
+       [2] compare_short_count (/private/tmp/claude-501/s/920716249564/scratchpad/t20/readback_nocrowd.gd:566)
+       [3] check (/private/tmp/claude-501/s/920716249564/scratchpad/t20/readback_nocrowd.gd:874)
+       [4] run_test (/private/tmp/claude-501/s/920716249564/scratchpad/t20/readback_nocrowd.gd:177)
+       [5] _run (/private/tmp/claude-501/s/920716249564/scratchpad/t20/one_test.gd:28)
+       [6] _process (/private/tmp/claude-501/s/920716249564/scratchpad/t20/one_test.gd:17)
+ERROR: LiquidGpuSolver.readback: the device holds 11 particles and the readback's dispatches covered 10; the readback held is handed back and the solver takes the device's count
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _take_short_count (res://src/liquids/liquid_gpu_solver.gd:1324)
+       [1] readback (res://src/liquids/liquid_gpu_solver.gd:1101)
+       [2] compare_short_count (/private/tmp/claude-501/s/920716249564/scratchpad/t20/readback_nocrowd.gd:566)
+       [3] check (/private/tmp/claude-501/s/920716249564/scratchpad/t20/readback_nocrowd.gd:874)
+       [4] run_test (/private/tmp/claude-501/s/920716249564/scratchpad/t20/readback_nocrowd.gd:177)
+       [5] _run (/private/tmp/claude-501/s/920716249564/scratchpad/t20/one_test.gd:28)
+       [6] _process (/private/tmp/claude-501/s/920716249564/scratchpad/t20/one_test.gd:17)
+ERROR: LiquidGpuSolver: a call of substeps was halted: the device holds more particles than the dispatches covered (its opening check covered 10 particles, the device holds 11); no stage ran from the fault on
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _take_driver_words (res://src/liquids/liquid_gpu_solver.gd:1295)
+       [1] readback (res://src/liquids/liquid_gpu_solver.gd:1092)
+       [2] compare_held_after_fault (/private/tmp/claude-501/s/920716249564/scratchpad/t20/readback_nocrowd.gd:676)
+       [3] check (/private/tmp/claude-501/s/920716249564/scratchpad/t20/readback_nocrowd.gd:875)
+       [4] run_test (/private/tmp/claude-501/s/920716249564/scratchpad/t20/readback_nocrowd.gd:177)
+       [5] _run (/private/tmp/claude-501/s/920716249564/scratchpad/t20/one_test.gd:28)
+       [6] _process (/private/tmp/claude-501/s/920716249564/scratchpad/t20/one_test.gd:17)
+ERROR: LiquidGpuSolver.readback: the device holds 70 particles and the readback's dispatches covered 64; the readback held is handed back and the solver takes the device's count
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _take_short_count (res://src/liquids/liquid_gpu_solver.gd:1324)
+       [1] readback (res://src/liquids/liquid_gpu_solver.gd:1101)
+       [2] compare_held_across_groups (/private/tmp/claude-501/s/920716249564/scratchpad/t20/readback_nocrowd.gd:751)
+       [3] check (/private/tmp/claude-501/s/920716249564/scratchpad/t20/readback_nocrowd.gd:876)
+       [4] run_test (/private/tmp/claude-501/s/920716249564/scratchpad/t20/readback_nocrowd.gd:177)
+       [5] _run (/private/tmp/claude-501/s/920716249564/scratchpad/t20/one_test.gd:28)
+       [6] _process (/private/tmp/claude-501/s/920716249564/scratchpad/t20/one_test.gd:17)
+ONE_TEST [FAIL] liquid_parity_readback in 20851 ms — expected the device's readback to equal the twin's in every field, to leave the twin's state, to count as the twin counts and to cost one read and 8 dispatches when it is built: on the 13 scenes after [0, 1, 12] substeps (39 readbacks), which between them show ["an escaped entry", "the spigot\'s sums", "changed", "not changed", "a gas slot", "a sediment slot", "no particle", "two keys in a cell"]; on the 15 states laid for the merge and the sandbox's, each over stale slots and read twice (30 readbacks), the two past their lists' room ["escaped_past_the_room", "overflow_past_the_room"] by the slow road; through the held readback's history on the 2 scenes at rest (46 readbacks: read, held, a tick slept through with no dispatch, a stage alone, read again with nothing touched, a pressure solve alone, woken by a mask on a pool cell, a substep run since the held one with the verdict read, the tick after a readback that alone found the pool asleep, an edit with spawn entries taken, the save, an apply with no spawn, a load, a state uploaded over a held readback, the spigot on); the readback behind an apply that handed nothing and a read of the driver's words to go to the device and hold, [the apply's dispatches, built by the twin, by the device, reads, dispatches, released] = [21, 0, 0, 1, 8, 1]; a live count held too small to be one error, with nothing run and with a substep halted first, a count held above it to be none, and a count held too small under a readback that holds to be one error with the count taken, [lines by the call, lines by the readback, the solver's count after it] four times and released = [0, 1, 11, 0, 1, 11, 0, 0, 11, 0, 1, 11, 1]; the hold after a fault to be the fault's one error, [lines by the call, the call recorded, lines by the readback, its reads, built by the twin, by the device, the count after, the next readback's reads, dispatches, lines, the same object, released] = [0, 1, 1, 2, 0, 0, 11, 0, 0, 0, 1, 1]; the hold with the count a group short, [reads, built by the twin, by the device, lines, the count after, released] = [1, 0, 0, 1, 70, 1] with the state the twin's but for the merge's scratch; nothing else logged and every solver released; got 0 difference(s), 39 scene, 30 case and 46 held readbacks, seen { "changed": 30, "the spigot\'s sums": 6, "a gas slot": 44, "two keys in a cell": 195, "a sediment slot": 41, "not changed": 9, "an escaped entry": 5, "no particle": 3 }, not seen [], by the slow road ["escaped_past_the_room", "overflow_past_the_room"], at rest [dispatches of the tick slept through, of the tick after the readback, saves equal, moved when woken] { "calm_at_rest": [0, 0, true, true], "layered_at_rest": [0, 0, true, true] }, the hold's mark [21, 0, 0, 1, 8, 1], the short count [0, 1, 11, 0, 1, 11, 0, 0, 11, 0, 1, 11, 1], after a fault [0, 1, 1, 2, 0, 0, 11, 0, 0, 0, 1, 1], across a group's edge [1, 0, 0, 1, 70, 1], logged in the quiet part [], 5 line(s) by the short counts, 0 after, released true; the readback's time: 96x72 with the sandbox's 24904 particles: mean 821 us and max 917 us over 12 readbacks, 1 read(s) of 2184320 bytes each (load 1.02 1.10 0.84); 96x72, a held readback: mean 0 us and max 1 us over 12 readbacks, 0 read(s) of 0 bytes each (load 1.02 1.10 0.84)
+ONE_TEST /private/tmp/claude-501/s/920716249564/scratchpad/t20/readback_nocrowd.gd: 0 difference(s)
+godot_safe: no script error (Godot's exit status 1).
+exit 1
+load after: 11:09  up 6 days, 22:27, 7 users, load averages: 1.02 1.10 0.84
+end 11:09:51

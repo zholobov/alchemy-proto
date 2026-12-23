@@ -1,0 +1,16 @@
+start 12:37:14
+load before: 12:37  up 6 days, 23:54, 7 users, load averages: 3.04 3.92 4.07
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+Loaded 19 substances
+TWIN_SCENE bubble: 34 ticks in 13243 ms, hash -5107289595792772519, run [69, 327, 16], asleep_from 10, rest_index 9
+TWIN_ROWS bubble: the last 16 [[0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12]]
+TWIN_BUBBLE set_energy rows [[4, 6575, 475932, 475932, true, -5], [4, 6576, 621527, 621527, true, 1], [4, 6577, 454251, 454251, true, -4], [4, 6578, 427660, 427660, true, -5], [4, 6667, 4795004, 4795004, true, 0], [4, 6668, 4787802, 4787802, true, -1], [4, 6669, 4783072, 4783072, true, -1], [4, 6670, 4789002, 4789002, true, -5], [4, 6671, 4636167, 4636167, true, 1], [4, 6672, 4072109, 4072109, true, 0], [4, 6673, 4628183, 4628183, true, 1], [4, 6674, 4587417, 4587417, true, -1], [4, 6675, 4789175, 4789175, true, -6], [4, 6676, 4780224, 4780224, true, -2], [4, 6677, 4785696, 4785696, true, -1], [4, 6678, 4793131, 4793131, true, -1], [4, 6768, 4200447, 4200447, true, -1], [5, 6576, 372202, 372202, true, 6], [5, 6666, 4797754, 4797754, true, -1], [5, 6679, 4795196, 4795196, true, 0], [6, 6575, 152507, 152507, true, 1], [6, 6672, 4736810, 4736810, true, -1], [6, 6673, 4749935, 4749935, true, 7]]
+TWIN_FAIL bubble | bubble: the readbacks that took the slow road: expected 0, got -1
+TWIN_SCENE ledge: 32 ticks in 18575 ms, hash -4447452997344143391, run [96, 276, 21], asleep_from 21, rest_index 20
+TWIN_ROWS ledge: the last 16 [[12, 0], [12, 0], [12, 0], [12, 0], [10, 2], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12]]
+TWIN_FAIL ledge | ledge: the readbacks that took the slow road: expected 0, got -1
+godot_safe: no script error (Godot's exit status 0).
+exit 0
+load after: 12:37  up 6 days, 23:55, 7 users, load averages: 3.26 3.89 4.05
+end 12:37:47

@@ -106,7 +106,7 @@ extends LiquidSolver
 ## plan's SUBSTEP_STAGES, the driver's three (the spigot's stage, the
 ## turn, the opening check), two parts of the cell lists the harness
 ## tells apart, liq_cell_scatter and liq_cell_sort, and the settle stage's
-## (the settling plan's Task 19; no stage of the substep until Task 20):
+## (the settling plan's Task 19; stage 14b of the substep since Task 20):
 ## liq_settle_0 to liq_settle_3, a phase alone, and liq_settle, the
 ## stage whole with the cell lists before each phase. A stage run alone
 ## never sleeps (its block's skip_enabled is 0): the harness judges a
@@ -118,7 +118,8 @@ extends LiquidSolver
 ## run_substeps; design 6.4, exact P5; plan Task 20). It records the
 ## call's opening check and then, for each of the `count` substeps, the
 ## dispatches of a substep (LiquidDispatchPlan.substep_rows: the spigot's
-## stage when the spigot is on, stages 1 to 15, the turn), and submits
+## stage when the spigot is on, stages 1 to 15 with the settle stage
+## 14b, the turn), and submits
 ## them once: one submit a call, whatever the count, and no wait. The twin
 ## decides at each substep whether it is skipped; here the call is
 ## recorded before any substep runs, so the rule is read in two places,

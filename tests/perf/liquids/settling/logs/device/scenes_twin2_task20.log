@@ -1,0 +1,61 @@
+start 12:19:45
+load before: 12:19  up 6 days, 23:37, 7 users, load averages: 4.34 3.89 3.82
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+Loaded 19 substances
+TWIN_SCENE fill: 80 ticks in 144548 ms, hash -607841409693636938, run [796, 152, 73], asleep_from 68, rest_index 67
+TWIN_REST fill: []
+TWIN_ROWS fill: the last 16 [[12, 0], [12, 0], [12, 0], [4, 8], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12]]
+TWIN_FAIL fill | fill: the readbacks that took the slow road: expected 0, got -1
+TWIN_SCENE fill_10: 75 ticks in 93518 ms, hash -3352230652952975550, run [528, 360, 62], asleep_from 45, rest_index 44
+TWIN_REST fill_10: []
+TWIN_ROWS fill_10: the last 16 [[0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12]]
+TWIN_FAIL fill_10 | fill_10: the readbacks that took the slow road: expected 0, got -1
+TWIN_SCENE laid: 70 ticks in 111654 ms, hash -7634901640062891814, run [596, 232, 54], asleep_from 61, rest_index 60
+TWIN_ROWS laid: the last 16 [[12, 0], [12, 0], [12, 0], [12, 0], [12, 0], [12, 0], [5, 7], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12]]
+TWIN_FAIL laid | laid: the readbacks that took the slow road: expected 0, got -1
+TWIN_FAIL laid | laid: the hash -7634901640062891814 is not the pin 5631548653964183950
+TWIN_SCENE laid_scaled: 130 ticks in 190069 ms, hash 4544914863940141912, run [1010, 538, 88], asleep_from 95, rest_index 94
+TWIN_REST laid_scaled: []
+TWIN_ROWS laid_scaled: the last 16 [[0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12]]
+TWIN_FAIL laid_scaled | laid_scaled: the readbacks that took the slow road: expected 0, got -1
+TWIN_SCENE level: 24 ticks in 2543 ms, hash 1545591180102074579, run [6, 270, 5], asleep_from 13, rest_index 12
+TWIN_ROWS level: the last 16 [[0, 12], [0, 12], [0, 12], [2, 10], [1, 11], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12]]
+TWIN_FAIL level | level: the readbacks that took the slow road: expected 0, got -1
+TWIN_SCENE poured: 160 ticks in 289964 ms, hash -4206206308385234683, run [1266, 642, 113], asleep_from 117, rest_index 116
+TWIN_REST poured: []
+TWIN_ROWS poured: the last 16 [[0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12]]
+TWIN_FAIL poured | poured: the readbacks that took the slow road: expected 0, got -1
+TWIN_SCENE calm: 11 ticks in 1092 ms, hash -3305144201358942931, run [2, 118, 2], asleep_from 2, rest_index 1
+TWIN_ROWS calm: the last 16 [[0, 0], [2, 10], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12]]
+TWIN_FAIL calm | calm: the readbacks that took the slow road: expected 0, got -1
+TWIN_SCENE calm_fixed: 8 ticks in 3009 ms, hash 6659860000161495991, run [1, 83, 2], asleep_from 2, rest_index 1
+TWIN_ROWS calm_fixed: the last 16 [[0, 0], [1, 11], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12]]
+TWIN_FAIL calm_fixed | calm_fixed: the readbacks that took the slow road: expected 0, got -1
+SCRIPT ERROR: Trying to assign an array of type "Array" to a variable of type "Array[int]".
+          at: TestLiquidScenariosGpu.judge_bubble (res://tests/integration/liquids/test_liquid_scenarios_gpu.gd:999)
+          GDScript backtrace (most recent call first):
+              [0] judge_bubble (res://tests/integration/liquids/test_liquid_scenarios_gpu.gd:999)
+              [1] judge (res://tests/integration/liquids/test_liquid_scenarios_gpu.gd:1190)
+              [2] _process (/private/tmp/claude-501/s/920716249564/scratchpad/t20/scenes_twin.gd:30)
+
+Debugger Break, Reason: 'Trying to assign an array of type "Array" to a variable of type "Array[int]".'
+*Frame 0 - res://tests/integration/liquids/test_liquid_scenarios_gpu.gd:999 in function 'judge_bubble'
+Enter "help" for assistance.
+debug> TWIN_SCENE bubble: 34 ticks in 13583 ms, hash -5107289595792772519, run [69, 327, 16], asleep_from 10, rest_index 9
+TWIN_ROWS bubble: the last 16 [[0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12]]
+TWIN_BUBBLE set_energy rows [[4, 6575, 475932, 475932, true, -5], [4, 6576, 621527, 621527, true, 1], [4, 6577, 454251, 454251, true, -4], [4, 6578, 427660, 427660, true, -5], [4, 6667, 4795004, 4795004, true, 0], [4, 6668, 4787802, 4787802, true, -1], [4, 6669, 4783072, 4783072, true, -1], [4, 6670, 4789002, 4789002, true, -5], [4, 6671, 4636167, 4636167, true, 1], [4, 6672, 4072109, 4072109, true, 0], [4, 6673, 4628183, 4628183, true, 1], [4, 6674, 4587417, 4587417, true, -1], [4, 6675, 4789175, 4789175, true, -6], [4, 6676, 4780224, 4780224, true, -2], [4, 6677, 4785696, 4785696, true, -1], [4, 6678, 4793131, 4793131, true, -1], [4, 6768, 4200447, 4200447, true, -1], [5, 6576, 372202, 372202, true, 6], [5, 6666, 4797754, 4797754, true, -1], [5, 6679, 4795196, 4795196, true, 0], [6, 6575, 152507, 152507, true, 1], [6, 6672, 4736810, 4736810, true, -1], [6, 6673, 4749935, 4749935, true, 7]]
+TWIN_FAIL bubble | bubble: the readbacks that took the slow road: expected 0, got -1
+TWIN_SCENE wash: 60 ticks in 125205 ms, hash 10458800410092856, run [708, 0, 60], asleep_from -1, rest_index -1
+TWIN_ROWS wash: the last 16 [[12, 0], [12, 0], [12, 0], [12, 0], [12, 0], [12, 0], [12, 0], [12, 0], [12, 0], [12, 0], [12, 0], [12, 0], [12, 0], [12, 0], [12, 0], [12, 0]]
+TWIN_FAIL wash | wash: the readbacks that took the slow road: expected 0, got -1
+TWIN_SCENE drop: 40 ticks in 12113 ms, hash -3779104518951670680, run [57, 411, 9], asleep_from 11, rest_index 10
+TWIN_ROWS drop: the last 16 [[0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12]]
+TWIN_FAIL drop | drop: the readbacks that took the slow road: expected 0, got -1
+TWIN_SCENE ledge: 32 ticks in 18868 ms, hash -4447452997344143391, run [96, 276, 21], asleep_from 21, rest_index 20
+TWIN_ROWS ledge: the last 16 [[12, 0], [12, 0], [12, 0], [12, 0], [10, 2], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12]]
+TWIN_FAIL ledge | ledge: the readbacks that took the slow road: expected 0, got -1
+godot_safe: RUN INVALID: 2 script error line(s) (Godot's exit status 0). Not a green run.
+exit 99
+load after: 12:36  up 6 days, 23:54, 7 users, load averages: 3.50 4.10 4.14
+end 12:36:33

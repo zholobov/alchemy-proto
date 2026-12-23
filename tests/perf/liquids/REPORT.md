@@ -3608,6 +3608,26 @@ And apart: a save at tick 7 of `fill` loaded onto a new device ends at `fill`'s 
 two calm pools, unread, cost `[dispatches, reads]` = `[29, 1]`, `[810, 1]`, `[789, 1]` and
 then `[0, 0]` at every tick, the figures of the 16x12 scene `rest`.
 
+### Since the settling plan's Task 20 (2026-12-23): the twelve scenes under the settle stage
+
+The table above and the section below hold for the laws before the settle stage. With the settle stage in the device's substep (Task 20), the four rest scenes meet every clause of `LiquidScenarios96.rest_clauses`, on the twin and on both drivers. The test labels no clause UNMET, and `stale_unmet` is gone. laid, laid_scaled and poured run 70, 130 and 160 ticks (rulings R312 and R316). Every hash and figure was re-taken from the twin, headless, through the test's own functions. The device holds them on Metal and on Vulkan: the windowed runner passed 11 of 11 on each. The full list, old and new, is in `tests/perf/liquids/settling/logs/device/task20.md`, part 5.
+
+| scene | ticks | hash at the last hash point | what holds |
+| --- | --- | --- | --- |
+| `fill` | 80 | -607841409693636938 | every rest clause; asleep from tick 68 |
+| `fill_10` | 75 | -3352230652952975550 | every rest clause; at rest at tick 44, at a tick's edge |
+| `laid` | 70 | -7634901640062891814 | sorted, asleep from tick 61, no air trapped |
+| `laid_scaled` | 130 | 4544914863940141912 | every rest clause; asleep from tick 95; nothing by the sky |
+| `level` | 24 | 1545591180102074579 | asleep from tick 13 |
+| `poured` | 160 | -4206206308385234683 | every rest clause; asleep from tick 117 |
+| `calm`, `calm_fixed` | 11, 8 | unchanged | unchanged |
+| `bubble` | 34 | -5107289595792772519 | every clause. The SET_ENERGY edits are each the cell's liquid share (ruling R318), [0, 17, 3, 3] over ticks 3 to 6, -6 to +7 quanta from ambient |
+| `wash` | 60 | 10458800410092856 | every clause of the scenario |
+| `drop` | 40 | -3779104518951670680 | rests after 7 of a tick's 12 substeps |
+| `ledge` | 32 | -4447452997344143391 | woken by the mask; the settle stage carries the pushed water on (ruling R317) |
+
+The calm pools' costs at rest are now `[29, 1]`, `[1098, 1]`, `[1077, 1]`, then `[0, 0]`. A substep is 89 dispatches, the settle stage's 24 among them.
+
 ### The scenarios: what is unmet, with its figures
 
 Under the laws in force a poured pool's rest depends on the amounts and no poured
@@ -5028,6 +5048,53 @@ call or a readback in the run is 6.1 ms; the frame takes a wait for one in doubt
     the unchanged code reads 0.063 to 0.066: about 0.01 ms more an apply, one 4-byte write
     at every dispatched apply. The longest wait in the run is 6.1 ms, against the 500 ms
     from which a wait is in doubt.
+
+### Godot 4.8 (the settling plan's Task 20, 2026-12-23)
+
+The record above was taken on Godot 4.6.2. The engine has been 4.8 since 2026-12-16 (4.8.stable.official.6b1d9928d). The probe was run again as committed, with `-- --refused`:
+
+- under the probe lock (ruling R146);
+- on Vulkan first, at 12:50:38 to 12:51:07 PST (load 3.20);
+- then on Metal, at 12:51:14 to 12:51:44 (load 2.88);
+- on the same M5 Max (macOS 27.3.0; Vulkan 1.2.357 through MoltenVK, Metal 4.0);
+- with no other Godot process running, and 2 Godot crash reports before and after.
+
+An earlier Vulkan run the same minute ran without the lock, because the lock's directory was absent. It is kept apart and is not a run of record.
+
+Logs: `tests/perf/liquids/settling/logs/device/stall_probe_vulkan_task20.log` and `stall_probe_metal_task20.log`.
+
+**Metal gives a wait up after two seconds on 4.8, against one on 4.6.2.** Every wait that gave up returned after 2002 or 2003 ms, with the engine's `timeout waiting for fence` (now at `drivers/metal/rendering_device_driver_metal3.cpp:58`). That covers:
+
+- part 1's submit and its first two reads;
+- part 2's readback;
+- part 4's three stalls and the proofs' reads.
+
+The longest wait that returned without giving up was 1480 ms (part 4a, B's read behind the stall). A wait of 4.6.2's 1002 ms is now sat through.
+
+The seal and the proofs did their work on every line, as facts 55, 57 and 59 say:
+
+- **Part 2:** the tick behind the stall does not run. It returned after 4005 ms, with one message and the solver lost; the world and `tick_index` are as they were. The readback, read once the device was back, equals the twin's.
+- **Part 4a:** a write staged after a wait that gave up again lies on a write still waiting.
+- **Part 4b:** the upload arrives as written. The two plain reads made while the device was out are refused and lose the solver.
+- **Part 4c:** the apply is refused its proof after 4003 ms, stages nothing, and the solver is lost.
+
+One reading is new on 4.8, in part 1. The reads of the readback buffer and of the scalars behind the failed wait came back **a part of each**. Of the readback buffer's 15_200 words, 14_681 were as after the stalled submit, 1 as before it, 30 zero, and 488 none of these. Of the scalars' 16 words, 4 were as after, 1 as before, 4 zero and 7 other. On 4.6.2 such reads were all zeros, or the device's answer. The frame believes no such read: the seal's word is chosen for each read and lands in it only when the device did the read. Part 2's refused readback is that case on this engine.
+
+**On Vulkan no wait gives up**, as on 4.6.2:
+
+- part 1's wait returned after 6805 ms;
+- part 2's tick ran behind a wait of 4609 ms, and its state equals the twin's;
+- part 4b's upload waited 4542 ms, and part 4c's apply 6567 ms, asking its proof and being given it.
+
+Part 3's refused read logged MoltenVK's `VK_NOT_READY` lines and the engine's `Couldn't submit to Vulkan queue`, and the frame refused it by its word (fact 53).
+
+**Beside this, the work that can now make a wait long.** These come from the settling plan's Task 20, under ruling R313's condition b:
+
+- **The settle stage's valuations.** The settle stage of Tasks 14 and 19 values pairs of cells phase by phase. Task 14's most valuations in a pair in a phase is 6 060 (`pour2:wm`, the settling record).
+- **The longest submissions in the substep's wiring** (`submissions_{vulkan,metal}_task20.log` in the same directory). With the stage wired into the substep, the longest submission of a tick, one call of twelve substeps, is in poured: 1085.6 and 1091.4 ms on Vulkan in two runs, and 1088.2 ms on Metal. 22 of poured's ticks, 44 to 69, pass 500 ms, so each of their waits puts the staged writes in doubt and asks a proof. The other eleven 96x72 scenes stay under 107 ms.
+- **On 4.6.2, Metal gave such a wait up.** Its one second was under poured's longest submission.
+- **On 4.8, Metal sits through it.** Its two seconds are over it, and the windowed gates of Task 20 ran 11 of 11 on Metal with no wait given up.
+- **The margin is under a factor of two.** A tick whose call of twelve takes two seconds would be given up on Metal, and the tick would not run (fact 55).
 
 ## The tick's CPU side with liquid in the world (plan Task 22b, 2026-11-15)
 

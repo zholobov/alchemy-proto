@@ -35,7 +35,7 @@ extends RefCounted
 ## The clauses (check), each an equality, the message naming the state,
 ## the step and the first differing word:
 ## 1. A substep run stage by stage, on every state: the spigot's stage
-##    when the spigot is on (run_stage), then the nineteen stages one by
+##    when the spigot is on (run_stage), then the twenty stages one by
 ##    one, then the driver's turn, each of the three steps compared with
 ##    the twin's (LiqSpigot at the twin's tick, the twin's stages, the
 ##    verdict read and the flag turned); after the turn the device's
@@ -160,6 +160,42 @@ extends RefCounted
 ##    (its neighbours are AIR, p = 0): a pressure that another divisor,
 ##    or a cell given no equation there, would not leave. No state past
 ##    the edge is put on the device: the twin stops there.
+## 10. A passage that waits keeps the device awake, and one that has
+##    passed lets it sleep (the settling design 6.9 and 6.1, exact P5;
+##    the settling plan's Task 20): sink:1's pool, TestLiquidProbes'
+##    8x12 lattice of water with a mercury eighth in the surface row
+##    (SettlingScenes.build_twin("sink:1"), at the run seed 1), from p =
+##    0, its tracer the mercury's index. The device where the twin
+##    stands, then PASSAGE_TICKS ticks of twelve calls of one substep,
+##    the whole state, the verdict and the counts compared after each
+##    (end_of_run). The twin says what each substep is: a waiting
+##    substep changes one word of the state's particles, the tracer's
+##    sink credit, and leaves the twin awake (the credit is a motion
+##    word: its store sets the flag); and the pool falls asleep once the
+##    tracer has reached the floor row, skipping the substeps after.
+##    There must be waiting substeps, every one of them followed by a
+##    substep that runs, and a sleep, with the tracer in the floor row,
+##    its credit not 0 (left over), and substeps skipped. Then the same
+##    from the start with PASSAGE_TICKS calls of twelve and nothing read
+##    between the calls (the device alone decides what it sleeps
+##    through), held to the twin's at the end.
+## 11. The width box with its boundaries (ruling R288; the settling
+##    plan's amendment 2 and Task 20): the box width:16:Oil, an 18 by 6
+##    grid (SettlingScenes.build_twin(TestLiquidSettleScenes.
+##    FRONT_SCENE), over the game's registry at SettlingScenes.
+##    TWIN_SEED), driven as LiquidApplyStates.box_replay drives it, a
+##    tick at a time from tick 1: its twelve substeps in one call, then
+##    the boundary, the apply with no edit, no spawn and the spigot as
+##    the state holds it, at the tick's index, on the device and on the
+##    twin; the state, the verdict and the counts compared after the
+##    substeps, the state and the live count after the apply, stopping
+##    after the first tick whose twelve substeps were all skipped. It
+##    must end where TestLiquidSettleScenes.FRONT_BOUNDARY says, which
+##    the headless suite holds on the twin (width_box_with_boundary_
+##    levels_to_wall, apply_box_boundaries_replayed): asleep after tick
+##    67 with the hash 1433972325552695852 and 199 particles, the live
+##    count raised by twelve of the boundaries, on both sides, the
+##    device's hash the twin's.
 ## Break: record one substep of a call of two, drop the turn, turn the
 ## flag in a skipped substep, read the verdict from a word of the state,
 ## skip on the device without the wake or with the spigot on, count a
@@ -194,6 +230,10 @@ const TIMED_FRAMES := 40
 ## The sandbox's spigot for the timed frame with the spigot on: the
 ## scenes' rate from the centre of an open cell above the pool.
 const SANDBOX_NOZZLE := Vector2i(48, 12)
+## Clause 10: the ticks sink:1's pool is driven over, beyond the tick in
+## which the twin falls asleep (its seventh, by sink:1's record).
+const PASSAGE_TICKS := 8
+const PASSAGE_SCENE := "sink:1"
 ## Clause 9: what makes each of the three edge scenes the edge, [rho,
 ## inv_rho, the pressure solve's weight sum, the pressure] of the cell
 ## after the twin's first substep, in LiquidParityScenes.edge_scenes'
@@ -317,7 +357,7 @@ static func drive(gpu: LiquidGpuSolver, start: LiquidTwinSolver, sizes: Array, r
 static func compare_staged_substep(gpu: LiquidGpuSolver, scene: Dictionary, failures: PackedStringArray) -> int:
 	## Clause 1 on one state: the device where the scene's twin stands, and
 	## substep 0 run step by step on both, the spigot's stage when the
-	## spigot is on, the nineteen stages one by one, the turn; the state
+	## spigot is on, the twenty stages one by one, the turn; the state
 	## compared after each of the three, the live count after the spigot's
 	## stage with nothing read back, the verdict and the count of substeps
 	## run after the turn. After a difference the twin's state is uploaded
@@ -703,8 +743,116 @@ static func sandbox_frames(gpu: LiquidGpuSolver, start: LiquidTwinSolver, failur
 	return lines
 
 
+static func compare_passage(failures: PackedStringArray) -> Array[int]:
+	## Clause 10. Returns [the waiting substeps, those of them followed
+	## by a substep the twin ran, the substep after which the twin first
+	## slept (-1 for none), the tracer's row and its credit at the end,
+	## the substeps the twin skipped by calls of one, the twin's [run,
+	## skipped] by calls of twelve]; empty when the solver has no device.
+	var start := SettlingScenes.build_twin(PASSAGE_SCENE)
+	var tracer := -1
+	for i in range(start.state.live):
+		if start.state.particle(i, LiquidConstants.W_SUBSTANCE) == H.MERCURY:
+			tracer = i
+	var gpu := LiquidGpuSolver.new()
+	gpu.setup(start.state.width, start.state.height, L.props(), 1)
+	if not gpu.available():
+		failures.append("%s: the solver has no device after setup" % PASSAGE_SCENE)
+		return []
+	var twin := LiquidParity.twin_copy(start)
+	LiquidParity.stand_at(gpu, twin)
+	var credit_word := tracer * LiquidConstants.PARTICLE_WORDS + LiquidConstants.W_SINK_CREDIT
+	var waiting := 0
+	var woke_after := 0
+	var pending := false
+	var slept := -1
+	var skipped := 0
+	for k in range(PASSAGE_TICKS * SUBSTEPS):
+		var before := twin.state.particles.duplicate()
+		var base_twin := LiquidParity.counts_of(twin)
+		var base_gpu := LiquidParity.counts_of(gpu)
+		twin.run_substeps(k % SUBSTEPS, 1)
+		gpu.run_substeps(k % SUBSTEPS, 1)
+		var grown := end_of_run(gpu, twin, base_gpu, base_twin, "%s, substep %d" % [PASSAGE_SCENE, k], failures)
+		if pending and grown[0] == 1:
+			woke_after += 1
+		pending = false
+		skipped += grown[1]
+		var asleep: bool = twin.get(LiquidParity.TWIN_ASLEEP)
+		if asleep and slept < 0:
+			slept = k
+		var changed: Array[int] = []
+		for w in range(mini(before.size(), twin.state.particles.size())):
+			if before[w] != twin.state.particles[w]:
+				changed.append(w)
+		if grown[0] == 1 and changed == [credit_word] and not asleep:
+			waiting += 1
+			pending = true
+	var s := twin.state
+	var row := s.cell_of_particle(tracer) / s.width
+	var credit := s.particle(tracer, LiquidConstants.W_SINK_CREDIT)
+	var whole := LiquidParity.twin_copy(start)
+	LiquidParity.stand_at(gpu, whole)
+	var base_whole := LiquidParity.counts_of(whole)
+	var base_device := LiquidParity.counts_of(gpu)
+	for t in range(PASSAGE_TICKS):
+		whole.run_substeps(0, SUBSTEPS)
+		gpu.run_substeps(0, SUBSTEPS)
+	var by_calls := end_of_run(gpu, whole, base_device, base_whole, "%s, %d calls of %d" % [PASSAGE_SCENE, PASSAGE_TICKS, SUBSTEPS], failures)
+	gpu.cleanup()
+	var got: Array[int] = [waiting, woke_after, slept, row, credit, skipped]
+	got.append_array(by_calls)
+	return got
+
+
+static func compare_width_box(failures: PackedStringArray) -> Array[int]:
+	## Clause 11. Returns [the tick after which the twin's twelve
+	## substeps were first all skipped (-1 for none), its hash there, the
+	## device's, its live count, the device's, the boundaries that raised
+	## the twin's live count, those that raised the device's]; empty when
+	## the solver has no device.
+	var twin := SettlingScenes.build_twin(TestLiquidSettleScenes.FRONT_SCENE)
+	var gpu := LiquidGpuSolver.new()
+	gpu.setup(twin.state.width, twin.state.height, SettlingScenes._registry(), SettlingScenes.TWIN_SEED)
+	if not gpu.available():
+		failures.append("the width box: the solver has no device after setup")
+		return []
+	LiquidParity.stand_at(gpu, twin)
+	var none: Array[Dictionary] = []
+	var asleep := -1
+	var rises := 0
+	var device_rises := 0
+	for tick in range(1, TestLiquidSettleScenes.FRONT_TICKS + 1):
+		var label := "the width box, tick %d" % tick
+		var base_twin := LiquidParity.counts_of(twin)
+		var base_gpu := LiquidParity.counts_of(gpu)
+		twin.run_substeps(0, SUBSTEPS)
+		gpu.run_substeps(0, SUBSTEPS)
+		var grown := end_of_run(gpu, twin, base_gpu, base_twin, label + ", its substeps", failures)
+		var live := twin.state.live
+		var device_live := gpu.live_count()
+		var event := twin.state.spigot.duplicate()
+		twin.apply(LiquidEdits.new(), none, event, tick)
+		gpu.apply(LiquidEdits.new(), none, event.duplicate(), tick)
+		var difference := LiquidParity.compare(twin.state, gpu.download_state())
+		if difference != "equal":
+			failures.append("%s, its boundary: %s" % [label, difference])
+		if gpu.live_count() != twin.state.live:
+			failures.append("%s, its boundary: the solver counts %d particles, the twin %d" % [label, gpu.live_count(), twin.state.live])
+		if twin.state.live > live:
+			rises += 1
+		if gpu.live_count() > device_live:
+			device_rises += 1
+		if grown[1] == SUBSTEPS:
+			asleep = tick
+			break
+	var got: Array[int] = [asleep, twin.state_hash(), gpu.state_hash(), twin.state.live, gpu.live_count(), rises, device_rises]
+	gpu.cleanup()
+	return got
+
+
 static func check(prepared: Dictionary) -> Dictionary:
-	## The nine clauses against what prepare built. The result carries,
+	## The eleven clauses against what prepare built. The result carries,
 	## beside the name, the verdict and the message the runner prints
 	## (which lists the first differences), every difference found, under
 	## "differences", for a tool that looks for one of them.
@@ -804,6 +952,15 @@ static func check(prepared: Dictionary) -> Dictionary:
 		thin.cleanup()
 		released = released and not thin.available()
 
+	# 10: a passage that waits, and one that has passed.
+	var passage := compare_passage(failures)
+	var passage_shown := (passage.size() == 8 and passage[0] > 0 and passage[1] == passage[0] and passage[2] >= 0
+		and passage[3] == TestLiquidProbes.BOTTOM_ROW and passage[4] != 0 and passage[5] > 0 and passage[7] > 0)
+	# 11: the width box with its boundaries.
+	var box := compare_width_box(failures)
+	var front := TestLiquidSettleScenes.FRONT_BOUNDARY
+	var box_wanted: Array[int] = [front[0], front[1], front[1], front[5], front[5], 12, 12]
+
 	# 7: the sandbox's size, and the frame's times there.
 	var big := LiquidGpuSolver.new()
 	big.setup(sandbox_start.state.width, sandbox_start.state.height, L.props(), LiquidParityScenes.HAND_SEED)
@@ -825,7 +982,8 @@ static func check(prepared: Dictionary) -> Dictionary:
 		and substep_checks == SUBSTEPS * scenes.size() and pattern_checks == PATTERNS.size() * scenes.size() and staged_checks > 0
 		and rest.size() == LiquidParityScenes.AT_REST.size() and stale_shown and not skipped_in_call.is_empty()
 		and not skipped_by_cpu.is_empty() and times.size() == 4 and logged.is_empty() and released
-		and edge_figures == EDGE_FIGURES and edge_checks == edge_wanted and edges.size() == EDGE_FIGURES.size())
+		and edge_figures == EDGE_FIGURES and edge_checks == edge_wanted and edges.size() == EDGE_FIGURES.size()
+		and passage_shown and box == box_wanted)
 	var shown := failures.slice(0, LISTED)
 	var msg := ("expected every scene to show what it was chosen for and the twin's stage list to give the driver's states; no difference "
 		+ "after the spigot's stage, the stages one by one and the turn of a substep, after any substep of the tick, or after the tick in "
@@ -837,14 +995,20 @@ static func check(prepared: Dictionary) -> Dictionary:
 		+ "once their spigot is on; stale changed words to decide nothing (%s awake with them clear runs %d, %s asleep with them set skips %d); substeps skipped on the device within a "
 		+ "call and by the CPU with no dispatch in some state; two substeps of the sandbox's %d particles to equal the twin's; the three states "
 		+ "at the density's lower edge, [rho, inv_rho, the solve's weight sum, the pressure] = %s after the twin's first substep, equal to the twin's after "
-		+ "the apply of their request, after the first substep's stages and its turn and after each of the tick's substeps (%d comparisons); nothing "
-		+ "logged and every solver released; got the edge's figures %s and %d comparisons, scene gaps %s, driver %s, %d difference(s)%s%s, %d staged, %d substep and %d pattern "
+		+ "the apply of their request, after the first substep's stages and its turn and after each of the tick's substeps (%d comparisons); "
+		+ "%s's pool equal to the twin's after each substep of %d ticks by calls of one and after %d calls of twelve, with substeps that wait "
+		+ "(only the tracer's credit stored), each followed by one that runs, and a sleep with the tracer in the floor row, its credit left "
+		+ "over, substeps skipped by both drives; the width box equal to the twin's after every tick's substeps and boundary, ending on [tick, "
+		+ "the twin's hash, the device's, the twin's live, the device's, the twin's rises, the device's] = %s; nothing "
+		+ "logged and every solver released; got the passage's [waiting, followed by a substep run, the substep after which it slept, the "
+		+ "tracer's row, its credit, skipped by calls of one, the twin's run and skipped by calls of twelve] %s, the width box %s, the edge's figures %s and %d comparisons, scene gaps %s, driver %s, %d difference(s)%s%s, %d staged, %d substep and %d pattern "
 		+ "comparisons; a second substep tells by the particle words in %s; it cannot in: %s; it should and does not in %s; skipped on "
 		+ "the device within a dispatched call in %s, by the CPU with no dispatch in %s; at rest %s; the twin's [run, skipped] under "
 		+ "stale words %s; logged %s, released %s; the two-substep frame at 96x72 with %d particles, %d frames each: %s") % [
 			PATTERNS.size(), str(PATTERNS.map(func(p: Array) -> String: return p[0])), scenes.size(), LiquidParityScenes.AT_REST.size(),
 			STALE_AWAKE, SUBSTEPS, STALE_ASLEEP, SUBSTEPS, sandbox_start.state.live,
-			str(EDGE_FIGURES), edge_wanted, str(edge_figures), edge_checks,
+			str(EDGE_FIGURES), edge_wanted, PASSAGE_SCENE, PASSAGE_TICKS, PASSAGE_TICKS, str(box_wanted), str(passage), str(box),
+			str(edge_figures), edge_checks,
 			str(scene_gaps), str(drivers), failures.size(), "" if failures.is_empty() else ", the first: ", "; ".join(shown),
 			staged_checks, substep_checks, pattern_checks, str(tellers), "; ".join(silent), str(untold), str(skipped_in_call),
 			str(skipped_by_cpu), str(rest), str(stale), str(logged.slice(0, LISTED)), str(released),

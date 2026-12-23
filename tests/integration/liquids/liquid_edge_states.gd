@@ -399,7 +399,9 @@ static func _air_side_word() -> Dictionary:
 	## inv_rho, so each face moves by 1000 * 65_536 / 2^16 = 1000. In a
 	## substep stage 8 has written 0 into the p word of every cell that is
 	## not FLUID before stage 9 reads one, which is why no state of a
-	## substep shows the rule.
+	## substep holds an AIR p word other than 0, the half of the rule this
+	## case shows (a pressing cell shows the other half, p_air against
+	## that 0).
 	var s := L.typed_state(5, 5)
 	_fluid(s, 2, 2, WATER_INV, 1000)
 	var words := {11: -555, 13: 777, 7: 333, 17: -111}

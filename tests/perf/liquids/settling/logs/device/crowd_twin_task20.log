@@ -1,0 +1,1050 @@
+start 10:24:53
+load before: 10:24  up 6 days, 21:42, 7 users, load averages: 0.73 0.50 0.52
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+Loaded 19 substances
+CROWD state 16x16 live 4096
+SCRIPT ERROR: Assertion failed: LiqSettlePair: a key word is outside the table or the kinds
+          at: LiqSettlePair._key_from (res://src/liquids/twin/settle_pair.gd:451)
+          GDScript backtrace (most recent call first):
+              [0] _key_from (res://src/liquids/twin/settle_pair.gd:451)
+              [1] _init (res://src/liquids/twin/settle_pair.gd:234)
+              [2] run_pair (res://src/liquids/twin/stage_settle.gd:190)
+              [3] run_phase (res://src/liquids/twin/stage_settle.gd:163)
+              [4] _process (/private/tmp/claude-501/s/920716249564/scratchpad/t20/crowd_probe.gd:26)
+
+Debugger Break, Reason: 'Assertion failed: LiqSettlePair: a key word is outside the table or the kinds'
+*Frame 0 - res://src/liquids/twin/settle_pair.gd:451 in function '_key_from'
+Enter "help" for assistance.
+debug> SCRIPT ERROR: Assertion failed: LiqSettlePair: a key word is outside the table or the kinds
+          at: LiqSettlePair._key_from (res://src/liquids/twin/settle_pair.gd:451)
+          GDScript backtrace (most recent call first):
+              [0] _key_from (res://src/liquids/twin/settle_pair.gd:451)
+              [1] _init (res://src/liquids/twin/settle_pair.gd:234)
+              [2] run_pair (res://src/liquids/twin/stage_settle.gd:190)
+              [3] run_phase (res://src/liquids/twin/stage_settle.gd:163)
+              [4] _process (/private/tmp/claude-501/s/920716249564/scratchpad/t20/crowd_probe.gd:26)
+
+Debugger Break, Reason: 'Assertion failed: LiqSettlePair: a key word is outside the table or the kinds'
+*Frame 0 - res://src/liquids/twin/settle_pair.gd:451 in function '_key_from'
+Enter "help" for assistance.
+debug> SCRIPT ERROR: Assertion failed: LiqSettlePair: a key word is outside the table or the kinds
+          at: LiqSettlePair._key_from (res://src/liquids/twin/settle_pair.gd:451)
+          GDScript backtrace (most recent call first):
+              [0] _key_from (res://src/liquids/twin/settle_pair.gd:451)
+              [1] _init (res://src/liquids/twin/settle_pair.gd:234)
+              [2] run_pair (res://src/liquids/twin/stage_settle.gd:190)
+              [3] run_phase (res://src/liquids/twin/stage_settle.gd:163)
+              [4] _process (/private/tmp/claude-501/s/920716249564/scratchpad/t20/crowd_probe.gd:26)
+
+Debugger Break, Reason: 'Assertion failed: LiqSettlePair: a key word is outside the table or the kinds'
+*Frame 0 - res://src/liquids/twin/settle_pair.gd:451 in function '_key_from'
+Enter "help" for assistance.
+debug> SCRIPT ERROR: Assertion failed: LiqSettlePair: a key word is outside the table or the kinds
+          at: LiqSettlePair._key_from (res://src/liquids/twin/settle_pair.gd:451)
+          GDScript backtrace (most recent call first):
+              [0] _key_from (res://src/liquids/twin/settle_pair.gd:451)
+              [1] _init (res://src/liquids/twin/settle_pair.gd:234)
+              [2] run_pair (res://src/liquids/twin/stage_settle.gd:190)
+              [3] run_phase (res://src/liquids/twin/stage_settle.gd:163)
+              [4] _process (/private/tmp/claude-501/s/920716249564/scratchpad/t20/crowd_probe.gd:26)
+
+Debugger Break, Reason: 'Assertion failed: LiqSettlePair: a key word is outside the table or the kinds'
+*Frame 0 - res://src/liquids/twin/settle_pair.gd:451 in function '_key_from'
+Enter "help" for assistance.
+debug> SCRIPT ERROR: Assertion failed: LiqSettlePair: a key word is outside the table or the kinds
+          at: LiqSettlePair._key_from (res://src/liquids/twin/settle_pair.gd:451)
+          GDScript backtrace (most recent call first):
+              [0] _key_from (res://src/liquids/twin/settle_pair.gd:451)
+              [1] _init (res://src/liquids/twin/settle_pair.gd:234)
+              [2] run_pair (res://src/liquids/twin/stage_settle.gd:190)
+              [3] run_phase (res://src/liquids/twin/stage_settle.gd:163)
+              [4] _process (/private/tmp/claude-501/s/920716249564/scratchpad/t20/crowd_probe.gd:26)
+
+Debugger Break, Reason: 'Assertion failed: LiqSettlePair: a key word is outside the table or the kinds'
+*Frame 0 - res://src/liquids/twin/settle_pair.gd:451 in function '_key_from'
+Enter "help" for assistance.
+debug> SCRIPT ERROR: Assertion failed: LiqSettlePair: a key word is outside the table or the kinds
+          at: LiqSettlePair._key_from (res://src/liquids/twin/settle_pair.gd:451)
+          GDScript backtrace (most recent call first):
+              [0] _key_from (res://src/liquids/twin/settle_pair.gd:451)
+              [1] _init (res://src/liquids/twin/settle_pair.gd:234)
+              [2] run_pair (res://src/liquids/twin/stage_settle.gd:190)
+              [3] run_phase (res://src/liquids/twin/stage_settle.gd:163)
+              [4] _process (/private/tmp/claude-501/s/920716249564/scratchpad/t20/crowd_probe.gd:26)
+
+Debugger Break, Reason: 'Assertion failed: LiqSettlePair: a key word is outside the table or the kinds'
+*Frame 0 - res://src/liquids/twin/settle_pair.gd:451 in function '_key_from'
+Enter "help" for assistance.
+debug> SCRIPT ERROR: Assertion failed: LiqSettlePair: a key word is outside the table or the kinds
+          at: LiqSettlePair._key_from (res://src/liquids/twin/settle_pair.gd:451)
+          GDScript backtrace (most recent call first):
+              [0] _key_from (res://src/liquids/twin/settle_pair.gd:451)
+              [1] _init (res://src/liquids/twin/settle_pair.gd:234)
+              [2] run_pair (res://src/liquids/twin/stage_settle.gd:190)
+              [3] run_phase (res://src/liquids/twin/stage_settle.gd:163)
+              [4] _process (/private/tmp/claude-501/s/920716249564/scratchpad/t20/crowd_probe.gd:26)
+
+Debugger Break, Reason: 'Assertion failed: LiqSettlePair: a key word is outside the table or the kinds'
+*Frame 0 - res://src/liquids/twin/settle_pair.gd:451 in function '_key_from'
+Enter "help" for assistance.
+debug> SCRIPT ERROR: Assertion failed: LiqSettlePair: a key word is outside the table or the kinds
+          at: LiqSettlePair._key_from (res://src/liquids/twin/settle_pair.gd:451)
+          GDScript backtrace (most recent call first):
+              [0] _key_from (res://src/liquids/twin/settle_pair.gd:451)
+              [1] _init (res://src/liquids/twin/settle_pair.gd:234)
+              [2] run_pair (res://src/liquids/twin/stage_settle.gd:190)
+              [3] run_phase (res://src/liquids/twin/stage_settle.gd:163)
+              [4] _process (/private/tmp/claude-501/s/920716249564/scratchpad/t20/crowd_probe.gd:26)
+
+Debugger Break, Reason: 'Assertion failed: LiqSettlePair: a key word is outside the table or the kinds'
+*Frame 0 - res://src/liquids/twin/settle_pair.gd:451 in function '_key_from'
+Enter "help" for assistance.
+debug> SCRIPT ERROR: Assertion failed: LiqSettlePair: a key word is outside the table or the kinds
+          at: LiqSettlePair._key_from (res://src/liquids/twin/settle_pair.gd:451)
+          GDScript backtrace (most recent call first):
+              [0] _key_from (res://src/liquids/twin/settle_pair.gd:451)
+              [1] _init (res://src/liquids/twin/settle_pair.gd:234)
+              [2] run_pair (res://src/liquids/twin/stage_settle.gd:190)
+              [3] run_phase (res://src/liquids/twin/stage_settle.gd:163)
+              [4] _process (/private/tmp/claude-501/s/920716249564/scratchpad/t20/crowd_probe.gd:26)
+
+Debugger Break, Reason: 'Assertion failed: LiqSettlePair: a key word is outside the table or the kinds'
+*Frame 0 - res://src/liquids/twin/settle_pair.gd:451 in function '_key_from'
+Enter "help" for assistance.
+debug> SCRIPT ERROR: Assertion failed: LiqSettlePair: a key word is outside the table or the kinds
+          at: LiqSettlePair._key_from (res://src/liquids/twin/settle_pair.gd:451)
+          GDScript backtrace (most recent call first):
+              [0] _key_from (res://src/liquids/twin/settle_pair.gd:451)
+              [1] _init (res://src/liquids/twin/settle_pair.gd:234)
+              [2] run_pair (res://src/liquids/twin/stage_settle.gd:190)
+              [3] run_phase (res://src/liquids/twin/stage_settle.gd:163)
+              [4] _process (/private/tmp/claude-501/s/920716249564/scratchpad/t20/crowd_probe.gd:26)
+
+Debugger Break, Reason: 'Assertion failed: LiqSettlePair: a key word is outside the table or the kinds'
+*Frame 0 - res://src/liquids/twin/settle_pair.gd:451 in function '_key_from'
+Enter "help" for assistance.
+debug> SCRIPT ERROR: Assertion failed: LiqSettlePair: a key word is outside the table or the kinds
+          at: LiqSettlePair._key_from (res://src/liquids/twin/settle_pair.gd:451)
+          GDScript backtrace (most recent call first):
+              [0] _key_from (res://src/liquids/twin/settle_pair.gd:451)
+              [1] _init (res://src/liquids/twin/settle_pair.gd:234)
+              [2] run_pair (res://src/liquids/twin/stage_settle.gd:190)
+              [3] run_phase (res://src/liquids/twin/stage_settle.gd:163)
+              [4] _process (/private/tmp/claude-501/s/920716249564/scratchpad/t20/crowd_probe.gd:26)
+
+Debugger Break, Reason: 'Assertion failed: LiqSettlePair: a key word is outside the table or the kinds'
+*Frame 0 - res://src/liquids/twin/settle_pair.gd:451 in function '_key_from'
+Enter "help" for assistance.
+debug> SCRIPT ERROR: Assertion failed: LiqSettlePair: a key word is outside the table or the kinds
+          at: LiqSettlePair._key_from (res://src/liquids/twin/settle_pair.gd:451)
+          GDScript backtrace (most recent call first):
+              [0] _key_from (res://src/liquids/twin/settle_pair.gd:451)
+              [1] _init (res://src/liquids/twin/settle_pair.gd:234)
+              [2] run_pair (res://src/liquids/twin/stage_settle.gd:190)
+              [3] run_phase (res://src/liquids/twin/stage_settle.gd:163)
+              [4] _process (/private/tmp/claude-501/s/920716249564/scratchpad/t20/crowd_probe.gd:26)
+
+Debugger Break, Reason: 'Assertion failed: LiqSettlePair: a key word is outside the table or the kinds'
+*Frame 0 - res://src/liquids/twin/settle_pair.gd:451 in function '_key_from'
+Enter "help" for assistance.
+debug> SCRIPT ERROR: Assertion failed: LiqSettlePair: a key word is outside the table or the kinds
+          at: LiqSettlePair._key_from (res://src/liquids/twin/settle_pair.gd:451)
+          GDScript backtrace (most recent call first):
+              [0] _key_from (res://src/liquids/twin/settle_pair.gd:451)
+              [1] _init (res://src/liquids/twin/settle_pair.gd:234)
+              [2] run_pair (res://src/liquids/twin/stage_settle.gd:190)
+              [3] run_phase (res://src/liquids/twin/stage_settle.gd:163)
+              [4] _process (/private/tmp/claude-501/s/920716249564/scratchpad/t20/crowd_probe.gd:26)
+
+Debugger Break, Reason: 'Assertion failed: LiqSettlePair: a key word is outside the table or the kinds'
+*Frame 0 - res://src/liquids/twin/settle_pair.gd:451 in function '_key_from'
+Enter "help" for assistance.
+debug> SCRIPT ERROR: Assertion failed: LiqSettlePair: a key word is outside the table or the kinds
+          at: LiqSettlePair._key_from (res://src/liquids/twin/settle_pair.gd:451)
+          GDScript backtrace (most recent call first):
+              [0] _key_from (res://src/liquids/twin/settle_pair.gd:451)
+              [1] _init (res://src/liquids/twin/settle_pair.gd:234)
+              [2] run_pair (res://src/liquids/twin/stage_settle.gd:190)
+              [3] run_phase (res://src/liquids/twin/stage_settle.gd:163)
+              [4] _process (/private/tmp/claude-501/s/920716249564/scratchpad/t20/crowd_probe.gd:26)
+
+Debugger Break, Reason: 'Assertion failed: LiqSettlePair: a key word is outside the table or the kinds'
+*Frame 0 - res://src/liquids/twin/settle_pair.gd:451 in function '_key_from'
+Enter "help" for assistance.
+debug> SCRIPT ERROR: Assertion failed: LiqSettlePair: a key word is outside the table or the kinds
+          at: LiqSettlePair._key_from (res://src/liquids/twin/settle_pair.gd:451)
+          GDScript backtrace (most recent call first):
+              [0] _key_from (res://src/liquids/twin/settle_pair.gd:451)
+              [1] _init (res://src/liquids/twin/settle_pair.gd:234)
+              [2] run_pair (res://src/liquids/twin/stage_settle.gd:190)
+              [3] run_phase (res://src/liquids/twin/stage_settle.gd:163)
+              [4] _process (/private/tmp/claude-501/s/920716249564/scratchpad/t20/crowd_probe.gd:26)
+
+Debugger Break, Reason: 'Assertion failed: LiqSettlePair: a key word is outside the table or the kinds'
+*Frame 0 - res://src/liquids/twin/settle_pair.gd:451 in function '_key_from'
+Enter "help" for assistance.
+debug> SCRIPT ERROR: Assertion failed: LiqSettlePair: a key word is outside the table or the kinds
+          at: LiqSettlePair._key_from (res://src/liquids/twin/settle_pair.gd:451)
+          GDScript backtrace (most recent call first):
+              [0] _key_from (res://src/liquids/twin/settle_pair.gd:451)
+              [1] _init (res://src/liquids/twin/settle_pair.gd:234)
+              [2] run_pair (res://src/liquids/twin/stage_settle.gd:190)
+              [3] run_phase (res://src/liquids/twin/stage_settle.gd:163)
+              [4] _process (/private/tmp/claude-501/s/920716249564/scratchpad/t20/crowd_probe.gd:26)
+
+Debugger Break, Reason: 'Assertion failed: LiqSettlePair: a key word is outside the table or the kinds'
+*Frame 0 - res://src/liquids/twin/settle_pair.gd:451 in function '_key_from'
+Enter "help" for assistance.
+debug> SCRIPT ERROR: Assertion failed: LiqSettlePair: a key word is outside the table or the kinds
+          at: LiqSettlePair._key_from (res://src/liquids/twin/settle_pair.gd:451)
+          GDScript backtrace (most recent call first):
+              [0] _key_from (res://src/liquids/twin/settle_pair.gd:451)
+              [1] _init (res://src/liquids/twin/settle_pair.gd:234)
+              [2] run_pair (res://src/liquids/twin/stage_settle.gd:190)
+              [3] run_phase (res://src/liquids/twin/stage_settle.gd:163)
+              [4] _process (/private/tmp/claude-501/s/920716249564/scratchpad/t20/crowd_probe.gd:26)
+
+Debugger Break, Reason: 'Assertion failed: LiqSettlePair: a key word is outside the table or the kinds'
+*Frame 0 - res://src/liquids/twin/settle_pair.gd:451 in function '_key_from'
+Enter "help" for assistance.
+debug> SCRIPT ERROR: Assertion failed: LiqSettlePair: a key word is outside the table or the kinds
+          at: LiqSettlePair._key_from (res://src/liquids/twin/settle_pair.gd:451)
+          GDScript backtrace (most recent call first):
+              [0] _key_from (res://src/liquids/twin/settle_pair.gd:451)
+              [1] _init (res://src/liquids/twin/settle_pair.gd:234)
+              [2] run_pair (res://src/liquids/twin/stage_settle.gd:190)
+              [3] run_phase (res://src/liquids/twin/stage_settle.gd:163)
+              [4] _process (/private/tmp/claude-501/s/920716249564/scratchpad/t20/crowd_probe.gd:26)
+
+Debugger Break, Reason: 'Assertion failed: LiqSettlePair: a key word is outside the table or the kinds'
+*Frame 0 - res://src/liquids/twin/settle_pair.gd:451 in function '_key_from'
+Enter "help" for assistance.
+debug> SCRIPT ERROR: Assertion failed: LiqSettlePair: a key word is outside the table or the kinds
+          at: LiqSettlePair._key_from (res://src/liquids/twin/settle_pair.gd:451)
+          GDScript backtrace (most recent call first):
+              [0] _key_from (res://src/liquids/twin/settle_pair.gd:451)
+              [1] _init (res://src/liquids/twin/settle_pair.gd:234)
+              [2] run_pair (res://src/liquids/twin/stage_settle.gd:190)
+              [3] run_phase (res://src/liquids/twin/stage_settle.gd:163)
+              [4] _process (/private/tmp/claude-501/s/920716249564/scratchpad/t20/crowd_probe.gd:26)
+
+Debugger Break, Reason: 'Assertion failed: LiqSettlePair: a key word is outside the table or the kinds'
+*Frame 0 - res://src/liquids/twin/settle_pair.gd:451 in function '_key_from'
+Enter "help" for assistance.
+debug> SCRIPT ERROR: Assertion failed: LiqSettlePair: a key word is outside the table or the kinds
+          at: LiqSettlePair._key_from (res://src/liquids/twin/settle_pair.gd:451)
+          GDScript backtrace (most recent call first):
+              [0] _key_from (res://src/liquids/twin/settle_pair.gd:451)
+              [1] _init (res://src/liquids/twin/settle_pair.gd:234)
+              [2] run_pair (res://src/liquids/twin/stage_settle.gd:190)
+              [3] run_phase (res://src/liquids/twin/stage_settle.gd:163)
+              [4] _process (/private/tmp/claude-501/s/920716249564/scratchpad/t20/crowd_probe.gd:26)
+
+Debugger Break, Reason: 'Assertion failed: LiqSettlePair: a key word is outside the table or the kinds'
+*Frame 0 - res://src/liquids/twin/settle_pair.gd:451 in function '_key_from'
+Enter "help" for assistance.
+debug> SCRIPT ERROR: Assertion failed: LiqSettlePair: a key word is outside the table or the kinds
+          at: LiqSettlePair._key_from (res://src/liquids/twin/settle_pair.gd:451)
+          GDScript backtrace (most recent call first):
+              [0] _key_from (res://src/liquids/twin/settle_pair.gd:451)
+              [1] _init (res://src/liquids/twin/settle_pair.gd:234)
+              [2] run_pair (res://src/liquids/twin/stage_settle.gd:190)
+              [3] run_phase (res://src/liquids/twin/stage_settle.gd:163)
+              [4] _process (/private/tmp/claude-501/s/920716249564/scratchpad/t20/crowd_probe.gd:26)
+
+Debugger Break, Reason: 'Assertion failed: LiqSettlePair: a key word is outside the table or the kinds'
+*Frame 0 - res://src/liquids/twin/settle_pair.gd:451 in function '_key_from'
+Enter "help" for assistance.
+debug> SCRIPT ERROR: Assertion failed: LiqSettlePair: a key word is outside the table or the kinds
+          at: LiqSettlePair._key_from (res://src/liquids/twin/settle_pair.gd:451)
+          GDScript backtrace (most recent call first):
+              [0] _key_from (res://src/liquids/twin/settle_pair.gd:451)
+              [1] _init (res://src/liquids/twin/settle_pair.gd:234)
+              [2] run_pair (res://src/liquids/twin/stage_settle.gd:190)
+              [3] run_phase (res://src/liquids/twin/stage_settle.gd:163)
+              [4] _process (/private/tmp/claude-501/s/920716249564/scratchpad/t20/crowd_probe.gd:26)
+
+Debugger Break, Reason: 'Assertion failed: LiqSettlePair: a key word is outside the table or the kinds'
+*Frame 0 - res://src/liquids/twin/settle_pair.gd:451 in function '_key_from'
+Enter "help" for assistance.
+debug> SCRIPT ERROR: Assertion failed: LiqSettlePair: a key word is outside the table or the kinds
+          at: LiqSettlePair._key_from (res://src/liquids/twin/settle_pair.gd:451)
+          GDScript backtrace (most recent call first):
+              [0] _key_from (res://src/liquids/twin/settle_pair.gd:451)
+              [1] _init (res://src/liquids/twin/settle_pair.gd:234)
+              [2] run_pair (res://src/liquids/twin/stage_settle.gd:190)
+              [3] run_phase (res://src/liquids/twin/stage_settle.gd:163)
+              [4] _process (/private/tmp/claude-501/s/920716249564/scratchpad/t20/crowd_probe.gd:26)
+
+Debugger Break, Reason: 'Assertion failed: LiqSettlePair: a key word is outside the table or the kinds'
+*Frame 0 - res://src/liquids/twin/settle_pair.gd:451 in function '_key_from'
+Enter "help" for assistance.
+debug> SCRIPT ERROR: Assertion failed: LiqSettlePair: a key word is outside the table or the kinds
+          at: LiqSettlePair._key_from (res://src/liquids/twin/settle_pair.gd:451)
+          GDScript backtrace (most recent call first):
+              [0] _key_from (res://src/liquids/twin/settle_pair.gd:451)
+              [1] _init (res://src/liquids/twin/settle_pair.gd:234)
+              [2] run_pair (res://src/liquids/twin/stage_settle.gd:190)
+              [3] run_phase (res://src/liquids/twin/stage_settle.gd:163)
+              [4] _process (/private/tmp/claude-501/s/920716249564/scratchpad/t20/crowd_probe.gd:26)
+
+Debugger Break, Reason: 'Assertion failed: LiqSettlePair: a key word is outside the table or the kinds'
+*Frame 0 - res://src/liquids/twin/settle_pair.gd:451 in function '_key_from'
+Enter "help" for assistance.
+debug> SCRIPT ERROR: Assertion failed: LiqSettlePair: a key word is outside the table or the kinds
+          at: LiqSettlePair._key_from (res://src/liquids/twin/settle_pair.gd:451)
+          GDScript backtrace (most recent call first):
+              [0] _key_from (res://src/liquids/twin/settle_pair.gd:451)
+              [1] _init (res://src/liquids/twin/settle_pair.gd:234)
+              [2] run_pair (res://src/liquids/twin/stage_settle.gd:190)
+              [3] run_phase (res://src/liquids/twin/stage_settle.gd:163)
+              [4] _process (/private/tmp/claude-501/s/920716249564/scratchpad/t20/crowd_probe.gd:26)
+
+Debugger Break, Reason: 'Assertion failed: LiqSettlePair: a key word is outside the table or the kinds'
+*Frame 0 - res://src/liquids/twin/settle_pair.gd:451 in function '_key_from'
+Enter "help" for assistance.
+debug> SCRIPT ERROR: Assertion failed: LiqSettlePair: a key word is outside the table or the kinds
+          at: LiqSettlePair._key_from (res://src/liquids/twin/settle_pair.gd:451)
+          GDScript backtrace (most recent call first):
+              [0] _key_from (res://src/liquids/twin/settle_pair.gd:451)
+              [1] _init (res://src/liquids/twin/settle_pair.gd:234)
+              [2] run_pair (res://src/liquids/twin/stage_settle.gd:190)
+              [3] run_phase (res://src/liquids/twin/stage_settle.gd:163)
+              [4] _process (/private/tmp/claude-501/s/920716249564/scratchpad/t20/crowd_probe.gd:26)
+
+Debugger Break, Reason: 'Assertion failed: LiqSettlePair: a key word is outside the table or the kinds'
+*Frame 0 - res://src/liquids/twin/settle_pair.gd:451 in function '_key_from'
+Enter "help" for assistance.
+debug> SCRIPT ERROR: Assertion failed: LiqSettlePair: a key word is outside the table or the kinds
+          at: LiqSettlePair._key_from (res://src/liquids/twin/settle_pair.gd:451)
+          GDScript backtrace (most recent call first):
+              [0] _key_from (res://src/liquids/twin/settle_pair.gd:451)
+              [1] _init (res://src/liquids/twin/settle_pair.gd:234)
+              [2] run_pair (res://src/liquids/twin/stage_settle.gd:190)
+              [3] run_phase (res://src/liquids/twin/stage_settle.gd:163)
+              [4] _process (/private/tmp/claude-501/s/920716249564/scratchpad/t20/crowd_probe.gd:26)
+
+Debugger Break, Reason: 'Assertion failed: LiqSettlePair: a key word is outside the table or the kinds'
+*Frame 0 - res://src/liquids/twin/settle_pair.gd:451 in function '_key_from'
+Enter "help" for assistance.
+debug> SCRIPT ERROR: Assertion failed: LiqSettlePair: a key word is outside the table or the kinds
+          at: LiqSettlePair._key_from (res://src/liquids/twin/settle_pair.gd:451)
+          GDScript backtrace (most recent call first):
+              [0] _key_from (res://src/liquids/twin/settle_pair.gd:451)
+              [1] _init (res://src/liquids/twin/settle_pair.gd:234)
+              [2] run_pair (res://src/liquids/twin/stage_settle.gd:190)
+              [3] run_phase (res://src/liquids/twin/stage_settle.gd:163)
+              [4] _process (/private/tmp/claude-501/s/920716249564/scratchpad/t20/crowd_probe.gd:26)
+
+Debugger Break, Reason: 'Assertion failed: LiqSettlePair: a key word is outside the table or the kinds'
+*Frame 0 - res://src/liquids/twin/settle_pair.gd:451 in function '_key_from'
+Enter "help" for assistance.
+debug> SCRIPT ERROR: Assertion failed: LiqSettlePair: a key word is outside the table or the kinds
+          at: LiqSettlePair._key_from (res://src/liquids/twin/settle_pair.gd:451)
+          GDScript backtrace (most recent call first):
+              [0] _key_from (res://src/liquids/twin/settle_pair.gd:451)
+              [1] _init (res://src/liquids/twin/settle_pair.gd:234)
+              [2] run_pair (res://src/liquids/twin/stage_settle.gd:190)
+              [3] run_phase (res://src/liquids/twin/stage_settle.gd:163)
+              [4] _process (/private/tmp/claude-501/s/920716249564/scratchpad/t20/crowd_probe.gd:26)
+
+Debugger Break, Reason: 'Assertion failed: LiqSettlePair: a key word is outside the table or the kinds'
+*Frame 0 - res://src/liquids/twin/settle_pair.gd:451 in function '_key_from'
+Enter "help" for assistance.
+debug> SCRIPT ERROR: Assertion failed: LiqSettlePair: a key word is outside the table or the kinds
+          at: LiqSettlePair._key_from (res://src/liquids/twin/settle_pair.gd:451)
+          GDScript backtrace (most recent call first):
+              [0] _key_from (res://src/liquids/twin/settle_pair.gd:451)
+              [1] _init (res://src/liquids/twin/settle_pair.gd:234)
+              [2] run_pair (res://src/liquids/twin/stage_settle.gd:190)
+              [3] run_phase (res://src/liquids/twin/stage_settle.gd:163)
+              [4] _process (/private/tmp/claude-501/s/920716249564/scratchpad/t20/crowd_probe.gd:26)
+
+Debugger Break, Reason: 'Assertion failed: LiqSettlePair: a key word is outside the table or the kinds'
+*Frame 0 - res://src/liquids/twin/settle_pair.gd:451 in function '_key_from'
+Enter "help" for assistance.
+debug> SCRIPT ERROR: Assertion failed: LiqSettlePair: a key word is outside the table or the kinds
+          at: LiqSettlePair._key_from (res://src/liquids/twin/settle_pair.gd:451)
+          GDScript backtrace (most recent call first):
+              [0] _key_from (res://src/liquids/twin/settle_pair.gd:451)
+              [1] _init (res://src/liquids/twin/settle_pair.gd:234)
+              [2] run_pair (res://src/liquids/twin/stage_settle.gd:190)
+              [3] run_phase (res://src/liquids/twin/stage_settle.gd:163)
+              [4] _process (/private/tmp/claude-501/s/920716249564/scratchpad/t20/crowd_probe.gd:26)
+
+Debugger Break, Reason: 'Assertion failed: LiqSettlePair: a key word is outside the table or the kinds'
+*Frame 0 - res://src/liquids/twin/settle_pair.gd:451 in function '_key_from'
+Enter "help" for assistance.
+debug> SCRIPT ERROR: Assertion failed: LiqSettlePair: a key word is outside the table or the kinds
+          at: LiqSettlePair._key_from (res://src/liquids/twin/settle_pair.gd:451)
+          GDScript backtrace (most recent call first):
+              [0] _key_from (res://src/liquids/twin/settle_pair.gd:451)
+              [1] _init (res://src/liquids/twin/settle_pair.gd:234)
+              [2] run_pair (res://src/liquids/twin/stage_settle.gd:190)
+              [3] run_phase (res://src/liquids/twin/stage_settle.gd:163)
+              [4] _process (/private/tmp/claude-501/s/920716249564/scratchpad/t20/crowd_probe.gd:26)
+
+Debugger Break, Reason: 'Assertion failed: LiqSettlePair: a key word is outside the table or the kinds'
+*Frame 0 - res://src/liquids/twin/settle_pair.gd:451 in function '_key_from'
+Enter "help" for assistance.
+debug> SCRIPT ERROR: Assertion failed: LiqSettlePair: a key word is outside the table or the kinds
+          at: LiqSettlePair._key_from (res://src/liquids/twin/settle_pair.gd:451)
+          GDScript backtrace (most recent call first):
+              [0] _key_from (res://src/liquids/twin/settle_pair.gd:451)
+              [1] _init (res://src/liquids/twin/settle_pair.gd:234)
+              [2] run_pair (res://src/liquids/twin/stage_settle.gd:190)
+              [3] run_phase (res://src/liquids/twin/stage_settle.gd:163)
+              [4] _process (/private/tmp/claude-501/s/920716249564/scratchpad/t20/crowd_probe.gd:26)
+
+Debugger Break, Reason: 'Assertion failed: LiqSettlePair: a key word is outside the table or the kinds'
+*Frame 0 - res://src/liquids/twin/settle_pair.gd:451 in function '_key_from'
+Enter "help" for assistance.
+debug> SCRIPT ERROR: Assertion failed: LiqSettlePair: a key word is outside the table or the kinds
+          at: LiqSettlePair._key_from (res://src/liquids/twin/settle_pair.gd:451)
+          GDScript backtrace (most recent call first):
+              [0] _key_from (res://src/liquids/twin/settle_pair.gd:451)
+              [1] _init (res://src/liquids/twin/settle_pair.gd:234)
+              [2] run_pair (res://src/liquids/twin/stage_settle.gd:190)
+              [3] run_phase (res://src/liquids/twin/stage_settle.gd:163)
+              [4] _process (/private/tmp/claude-501/s/920716249564/scratchpad/t20/crowd_probe.gd:26)
+
+Debugger Break, Reason: 'Assertion failed: LiqSettlePair: a key word is outside the table or the kinds'
+*Frame 0 - res://src/liquids/twin/settle_pair.gd:451 in function '_key_from'
+Enter "help" for assistance.
+debug> SCRIPT ERROR: Assertion failed: LiqSettlePair: a key word is outside the table or the kinds
+          at: LiqSettlePair._key_from (res://src/liquids/twin/settle_pair.gd:451)
+          GDScript backtrace (most recent call first):
+              [0] _key_from (res://src/liquids/twin/settle_pair.gd:451)
+              [1] _init (res://src/liquids/twin/settle_pair.gd:234)
+              [2] run_pair (res://src/liquids/twin/stage_settle.gd:190)
+              [3] run_phase (res://src/liquids/twin/stage_settle.gd:163)
+              [4] _process (/private/tmp/claude-501/s/920716249564/scratchpad/t20/crowd_probe.gd:26)
+
+Debugger Break, Reason: 'Assertion failed: LiqSettlePair: a key word is outside the table or the kinds'
+*Frame 0 - res://src/liquids/twin/settle_pair.gd:451 in function '_key_from'
+Enter "help" for assistance.
+debug> SCRIPT ERROR: Assertion failed: LiqSettlePair: a key word is outside the table or the kinds
+          at: LiqSettlePair._key_from (res://src/liquids/twin/settle_pair.gd:451)
+          GDScript backtrace (most recent call first):
+              [0] _key_from (res://src/liquids/twin/settle_pair.gd:451)
+              [1] _init (res://src/liquids/twin/settle_pair.gd:234)
+              [2] run_pair (res://src/liquids/twin/stage_settle.gd:190)
+              [3] run_phase (res://src/liquids/twin/stage_settle.gd:163)
+              [4] _process (/private/tmp/claude-501/s/920716249564/scratchpad/t20/crowd_probe.gd:26)
+
+Debugger Break, Reason: 'Assertion failed: LiqSettlePair: a key word is outside the table or the kinds'
+*Frame 0 - res://src/liquids/twin/settle_pair.gd:451 in function '_key_from'
+Enter "help" for assistance.
+debug> SCRIPT ERROR: Assertion failed: LiqSettlePair: a key word is outside the table or the kinds
+          at: LiqSettlePair._key_from (res://src/liquids/twin/settle_pair.gd:451)
+          GDScript backtrace (most recent call first):
+              [0] _key_from (res://src/liquids/twin/settle_pair.gd:451)
+              [1] _init (res://src/liquids/twin/settle_pair.gd:234)
+              [2] run_pair (res://src/liquids/twin/stage_settle.gd:190)
+              [3] run_phase (res://src/liquids/twin/stage_settle.gd:163)
+              [4] _process (/private/tmp/claude-501/s/920716249564/scratchpad/t20/crowd_probe.gd:26)
+
+Debugger Break, Reason: 'Assertion failed: LiqSettlePair: a key word is outside the table or the kinds'
+*Frame 0 - res://src/liquids/twin/settle_pair.gd:451 in function '_key_from'
+Enter "help" for assistance.
+debug> SCRIPT ERROR: Assertion failed: LiqSettlePair: a key word is outside the table or the kinds
+          at: LiqSettlePair._key_from (res://src/liquids/twin/settle_pair.gd:451)
+          GDScript backtrace (most recent call first):
+              [0] _key_from (res://src/liquids/twin/settle_pair.gd:451)
+              [1] _init (res://src/liquids/twin/settle_pair.gd:234)
+              [2] run_pair (res://src/liquids/twin/stage_settle.gd:190)
+              [3] run_phase (res://src/liquids/twin/stage_settle.gd:163)
+              [4] _process (/private/tmp/claude-501/s/920716249564/scratchpad/t20/crowd_probe.gd:26)
+
+Debugger Break, Reason: 'Assertion failed: LiqSettlePair: a key word is outside the table or the kinds'
+*Frame 0 - res://src/liquids/twin/settle_pair.gd:451 in function '_key_from'
+Enter "help" for assistance.
+debug> SCRIPT ERROR: Assertion failed: LiqSettlePair: a key word is outside the table or the kinds
+          at: LiqSettlePair._key_from (res://src/liquids/twin/settle_pair.gd:451)
+          GDScript backtrace (most recent call first):
+              [0] _key_from (res://src/liquids/twin/settle_pair.gd:451)
+              [1] _init (res://src/liquids/twin/settle_pair.gd:234)
+              [2] run_pair (res://src/liquids/twin/stage_settle.gd:190)
+              [3] run_phase (res://src/liquids/twin/stage_settle.gd:163)
+              [4] _process (/private/tmp/claude-501/s/920716249564/scratchpad/t20/crowd_probe.gd:26)
+
+Debugger Break, Reason: 'Assertion failed: LiqSettlePair: a key word is outside the table or the kinds'
+*Frame 0 - res://src/liquids/twin/settle_pair.gd:451 in function '_key_from'
+Enter "help" for assistance.
+debug> SCRIPT ERROR: Assertion failed: LiqSettlePair: a key word is outside the table or the kinds
+          at: LiqSettlePair._key_from (res://src/liquids/twin/settle_pair.gd:451)
+          GDScript backtrace (most recent call first):
+              [0] _key_from (res://src/liquids/twin/settle_pair.gd:451)
+              [1] _init (res://src/liquids/twin/settle_pair.gd:234)
+              [2] run_pair (res://src/liquids/twin/stage_settle.gd:190)
+              [3] run_phase (res://src/liquids/twin/stage_settle.gd:163)
+              [4] _process (/private/tmp/claude-501/s/920716249564/scratchpad/t20/crowd_probe.gd:26)
+
+Debugger Break, Reason: 'Assertion failed: LiqSettlePair: a key word is outside the table or the kinds'
+*Frame 0 - res://src/liquids/twin/settle_pair.gd:451 in function '_key_from'
+Enter "help" for assistance.
+debug> SCRIPT ERROR: Assertion failed: LiqSettlePair: a key word is outside the table or the kinds
+          at: LiqSettlePair._key_from (res://src/liquids/twin/settle_pair.gd:451)
+          GDScript backtrace (most recent call first):
+              [0] _key_from (res://src/liquids/twin/settle_pair.gd:451)
+              [1] _init (res://src/liquids/twin/settle_pair.gd:234)
+              [2] run_pair (res://src/liquids/twin/stage_settle.gd:190)
+              [3] run_phase (res://src/liquids/twin/stage_settle.gd:163)
+              [4] _process (/private/tmp/claude-501/s/920716249564/scratchpad/t20/crowd_probe.gd:26)
+
+Debugger Break, Reason: 'Assertion failed: LiqSettlePair: a key word is outside the table or the kinds'
+*Frame 0 - res://src/liquids/twin/settle_pair.gd:451 in function '_key_from'
+Enter "help" for assistance.
+debug> SCRIPT ERROR: Assertion failed: LiqSettlePair: a key word is outside the table or the kinds
+          at: LiqSettlePair._key_from (res://src/liquids/twin/settle_pair.gd:451)
+          GDScript backtrace (most recent call first):
+              [0] _key_from (res://src/liquids/twin/settle_pair.gd:451)
+              [1] _init (res://src/liquids/twin/settle_pair.gd:234)
+              [2] run_pair (res://src/liquids/twin/stage_settle.gd:190)
+              [3] run_phase (res://src/liquids/twin/stage_settle.gd:163)
+              [4] _process (/private/tmp/claude-501/s/920716249564/scratchpad/t20/crowd_probe.gd:26)
+
+Debugger Break, Reason: 'Assertion failed: LiqSettlePair: a key word is outside the table or the kinds'
+*Frame 0 - res://src/liquids/twin/settle_pair.gd:451 in function '_key_from'
+Enter "help" for assistance.
+debug> CROWD twin phase 0: 62 ms, taken [0, 0, 0, 0, 0, 0, 0, 0], waits 0
+SCRIPT ERROR: Assertion failed: LiqSettlePair: a key word is outside the table or the kinds
+          at: LiqSettlePair._key_from (res://src/liquids/twin/settle_pair.gd:451)
+          GDScript backtrace (most recent call first):
+              [0] _key_from (res://src/liquids/twin/settle_pair.gd:451)
+              [1] _init (res://src/liquids/twin/settle_pair.gd:234)
+              [2] run_pair (res://src/liquids/twin/stage_settle.gd:190)
+              [3] run_phase (res://src/liquids/twin/stage_settle.gd:163)
+              [4] _process (/private/tmp/claude-501/s/920716249564/scratchpad/t20/crowd_probe.gd:26)
+
+Debugger Break, Reason: 'Assertion failed: LiqSettlePair: a key word is outside the table or the kinds'
+*Frame 0 - res://src/liquids/twin/settle_pair.gd:451 in function '_key_from'
+Enter "help" for assistance.
+debug> SCRIPT ERROR: Assertion failed: LiqSettlePair: a key word is outside the table or the kinds
+          at: LiqSettlePair._key_from (res://src/liquids/twin/settle_pair.gd:451)
+          GDScript backtrace (most recent call first):
+              [0] _key_from (res://src/liquids/twin/settle_pair.gd:451)
+              [1] _init (res://src/liquids/twin/settle_pair.gd:234)
+              [2] run_pair (res://src/liquids/twin/stage_settle.gd:190)
+              [3] run_phase (res://src/liquids/twin/stage_settle.gd:163)
+              [4] _process (/private/tmp/claude-501/s/920716249564/scratchpad/t20/crowd_probe.gd:26)
+
+Debugger Break, Reason: 'Assertion failed: LiqSettlePair: a key word is outside the table or the kinds'
+*Frame 0 - res://src/liquids/twin/settle_pair.gd:451 in function '_key_from'
+Enter "help" for assistance.
+debug> SCRIPT ERROR: Assertion failed: LiqSettlePair: a key word is outside the table or the kinds
+          at: LiqSettlePair._key_from (res://src/liquids/twin/settle_pair.gd:451)
+          GDScript backtrace (most recent call first):
+              [0] _key_from (res://src/liquids/twin/settle_pair.gd:451)
+              [1] _init (res://src/liquids/twin/settle_pair.gd:234)
+              [2] run_pair (res://src/liquids/twin/stage_settle.gd:190)
+              [3] run_phase (res://src/liquids/twin/stage_settle.gd:163)
+              [4] _process (/private/tmp/claude-501/s/920716249564/scratchpad/t20/crowd_probe.gd:26)
+
+Debugger Break, Reason: 'Assertion failed: LiqSettlePair: a key word is outside the table or the kinds'
+*Frame 0 - res://src/liquids/twin/settle_pair.gd:451 in function '_key_from'
+Enter "help" for assistance.
+debug> SCRIPT ERROR: Assertion failed: LiqSettlePair: a key word is outside the table or the kinds
+          at: LiqSettlePair._key_from (res://src/liquids/twin/settle_pair.gd:451)
+          GDScript backtrace (most recent call first):
+              [0] _key_from (res://src/liquids/twin/settle_pair.gd:451)
+              [1] _init (res://src/liquids/twin/settle_pair.gd:234)
+              [2] run_pair (res://src/liquids/twin/stage_settle.gd:190)
+              [3] run_phase (res://src/liquids/twin/stage_settle.gd:163)
+              [4] _process (/private/tmp/claude-501/s/920716249564/scratchpad/t20/crowd_probe.gd:26)
+
+Debugger Break, Reason: 'Assertion failed: LiqSettlePair: a key word is outside the table or the kinds'
+*Frame 0 - res://src/liquids/twin/settle_pair.gd:451 in function '_key_from'
+Enter "help" for assistance.
+debug> SCRIPT ERROR: Assertion failed: LiqSettlePair: a key word is outside the table or the kinds
+          at: LiqSettlePair._key_from (res://src/liquids/twin/settle_pair.gd:451)
+          GDScript backtrace (most recent call first):
+              [0] _key_from (res://src/liquids/twin/settle_pair.gd:451)
+              [1] _init (res://src/liquids/twin/settle_pair.gd:234)
+              [2] run_pair (res://src/liquids/twin/stage_settle.gd:190)
+              [3] run_phase (res://src/liquids/twin/stage_settle.gd:163)
+              [4] _process (/private/tmp/claude-501/s/920716249564/scratchpad/t20/crowd_probe.gd:26)
+
+Debugger Break, Reason: 'Assertion failed: LiqSettlePair: a key word is outside the table or the kinds'
+*Frame 0 - res://src/liquids/twin/settle_pair.gd:451 in function '_key_from'
+Enter "help" for assistance.
+debug> SCRIPT ERROR: Assertion failed: LiqSettlePair: a key word is outside the table or the kinds
+          at: LiqSettlePair._key_from (res://src/liquids/twin/settle_pair.gd:451)
+          GDScript backtrace (most recent call first):
+              [0] _key_from (res://src/liquids/twin/settle_pair.gd:451)
+              [1] _init (res://src/liquids/twin/settle_pair.gd:234)
+              [2] run_pair (res://src/liquids/twin/stage_settle.gd:190)
+              [3] run_phase (res://src/liquids/twin/stage_settle.gd:163)
+              [4] _process (/private/tmp/claude-501/s/920716249564/scratchpad/t20/crowd_probe.gd:26)
+
+Debugger Break, Reason: 'Assertion failed: LiqSettlePair: a key word is outside the table or the kinds'
+*Frame 0 - res://src/liquids/twin/settle_pair.gd:451 in function '_key_from'
+Enter "help" for assistance.
+debug> SCRIPT ERROR: Assertion failed: LiqSettlePair: a key word is outside the table or the kinds
+          at: LiqSettlePair._key_from (res://src/liquids/twin/settle_pair.gd:451)
+          GDScript backtrace (most recent call first):
+              [0] _key_from (res://src/liquids/twin/settle_pair.gd:451)
+              [1] _init (res://src/liquids/twin/settle_pair.gd:234)
+              [2] run_pair (res://src/liquids/twin/stage_settle.gd:190)
+              [3] run_phase (res://src/liquids/twin/stage_settle.gd:163)
+              [4] _process (/private/tmp/claude-501/s/920716249564/scratchpad/t20/crowd_probe.gd:26)
+
+Debugger Break, Reason: 'Assertion failed: LiqSettlePair: a key word is outside the table or the kinds'
+*Frame 0 - res://src/liquids/twin/settle_pair.gd:451 in function '_key_from'
+Enter "help" for assistance.
+debug> SCRIPT ERROR: Assertion failed: LiqSettlePair: a key word is outside the table or the kinds
+          at: LiqSettlePair._key_from (res://src/liquids/twin/settle_pair.gd:451)
+          GDScript backtrace (most recent call first):
+              [0] _key_from (res://src/liquids/twin/settle_pair.gd:451)
+              [1] _init (res://src/liquids/twin/settle_pair.gd:234)
+              [2] run_pair (res://src/liquids/twin/stage_settle.gd:190)
+              [3] run_phase (res://src/liquids/twin/stage_settle.gd:163)
+              [4] _process (/private/tmp/claude-501/s/920716249564/scratchpad/t20/crowd_probe.gd:26)
+
+Debugger Break, Reason: 'Assertion failed: LiqSettlePair: a key word is outside the table or the kinds'
+*Frame 0 - res://src/liquids/twin/settle_pair.gd:451 in function '_key_from'
+Enter "help" for assistance.
+debug> SCRIPT ERROR: Assertion failed: LiqSettlePair: a key word is outside the table or the kinds
+          at: LiqSettlePair._key_from (res://src/liquids/twin/settle_pair.gd:451)
+          GDScript backtrace (most recent call first):
+              [0] _key_from (res://src/liquids/twin/settle_pair.gd:451)
+              [1] _init (res://src/liquids/twin/settle_pair.gd:234)
+              [2] run_pair (res://src/liquids/twin/stage_settle.gd:190)
+              [3] run_phase (res://src/liquids/twin/stage_settle.gd:163)
+              [4] _process (/private/tmp/claude-501/s/920716249564/scratchpad/t20/crowd_probe.gd:26)
+
+Debugger Break, Reason: 'Assertion failed: LiqSettlePair: a key word is outside the table or the kinds'
+*Frame 0 - res://src/liquids/twin/settle_pair.gd:451 in function '_key_from'
+Enter "help" for assistance.
+debug> SCRIPT ERROR: Assertion failed: LiqSettlePair: a key word is outside the table or the kinds
+          at: LiqSettlePair._key_from (res://src/liquids/twin/settle_pair.gd:451)
+          GDScript backtrace (most recent call first):
+              [0] _key_from (res://src/liquids/twin/settle_pair.gd:451)
+              [1] _init (res://src/liquids/twin/settle_pair.gd:234)
+              [2] run_pair (res://src/liquids/twin/stage_settle.gd:190)
+              [3] run_phase (res://src/liquids/twin/stage_settle.gd:163)
+              [4] _process (/private/tmp/claude-501/s/920716249564/scratchpad/t20/crowd_probe.gd:26)
+
+Debugger Break, Reason: 'Assertion failed: LiqSettlePair: a key word is outside the table or the kinds'
+*Frame 0 - res://src/liquids/twin/settle_pair.gd:451 in function '_key_from'
+Enter "help" for assistance.
+debug> SCRIPT ERROR: Assertion failed: LiqSettlePair: a key word is outside the table or the kinds
+          at: LiqSettlePair._key_from (res://src/liquids/twin/settle_pair.gd:451)
+          GDScript backtrace (most recent call first):
+              [0] _key_from (res://src/liquids/twin/settle_pair.gd:451)
+              [1] _init (res://src/liquids/twin/settle_pair.gd:234)
+              [2] run_pair (res://src/liquids/twin/stage_settle.gd:190)
+              [3] run_phase (res://src/liquids/twin/stage_settle.gd:163)
+              [4] _process (/private/tmp/claude-501/s/920716249564/scratchpad/t20/crowd_probe.gd:26)
+
+Debugger Break, Reason: 'Assertion failed: LiqSettlePair: a key word is outside the table or the kinds'
+*Frame 0 - res://src/liquids/twin/settle_pair.gd:451 in function '_key_from'
+Enter "help" for assistance.
+debug> SCRIPT ERROR: Assertion failed: LiqSettlePair: a key word is outside the table or the kinds
+          at: LiqSettlePair._key_from (res://src/liquids/twin/settle_pair.gd:451)
+          GDScript backtrace (most recent call first):
+              [0] _key_from (res://src/liquids/twin/settle_pair.gd:451)
+              [1] _init (res://src/liquids/twin/settle_pair.gd:234)
+              [2] run_pair (res://src/liquids/twin/stage_settle.gd:190)
+              [3] run_phase (res://src/liquids/twin/stage_settle.gd:163)
+              [4] _process (/private/tmp/claude-501/s/920716249564/scratchpad/t20/crowd_probe.gd:26)
+
+Debugger Break, Reason: 'Assertion failed: LiqSettlePair: a key word is outside the table or the kinds'
+*Frame 0 - res://src/liquids/twin/settle_pair.gd:451 in function '_key_from'
+Enter "help" for assistance.
+debug> SCRIPT ERROR: Assertion failed: LiqSettlePair: a key word is outside the table or the kinds
+          at: LiqSettlePair._key_from (res://src/liquids/twin/settle_pair.gd:451)
+          GDScript backtrace (most recent call first):
+              [0] _key_from (res://src/liquids/twin/settle_pair.gd:451)
+              [1] _init (res://src/liquids/twin/settle_pair.gd:234)
+              [2] run_pair (res://src/liquids/twin/stage_settle.gd:190)
+              [3] run_phase (res://src/liquids/twin/stage_settle.gd:163)
+              [4] _process (/private/tmp/claude-501/s/920716249564/scratchpad/t20/crowd_probe.gd:26)
+
+Debugger Break, Reason: 'Assertion failed: LiqSettlePair: a key word is outside the table or the kinds'
+*Frame 0 - res://src/liquids/twin/settle_pair.gd:451 in function '_key_from'
+Enter "help" for assistance.
+debug> SCRIPT ERROR: Assertion failed: LiqSettlePair: a key word is outside the table or the kinds
+          at: LiqSettlePair._key_from (res://src/liquids/twin/settle_pair.gd:451)
+          GDScript backtrace (most recent call first):
+              [0] _key_from (res://src/liquids/twin/settle_pair.gd:451)
+              [1] _init (res://src/liquids/twin/settle_pair.gd:234)
+              [2] run_pair (res://src/liquids/twin/stage_settle.gd:190)
+              [3] run_phase (res://src/liquids/twin/stage_settle.gd:163)
+              [4] _process (/private/tmp/claude-501/s/920716249564/scratchpad/t20/crowd_probe.gd:26)
+
+Debugger Break, Reason: 'Assertion failed: LiqSettlePair: a key word is outside the table or the kinds'
+*Frame 0 - res://src/liquids/twin/settle_pair.gd:451 in function '_key_from'
+Enter "help" for assistance.
+debug> SCRIPT ERROR: Assertion failed: LiqSettlePair: a key word is outside the table or the kinds
+          at: LiqSettlePair._key_from (res://src/liquids/twin/settle_pair.gd:451)
+          GDScript backtrace (most recent call first):
+              [0] _key_from (res://src/liquids/twin/settle_pair.gd:451)
+              [1] _init (res://src/liquids/twin/settle_pair.gd:234)
+              [2] run_pair (res://src/liquids/twin/stage_settle.gd:190)
+              [3] run_phase (res://src/liquids/twin/stage_settle.gd:163)
+              [4] _process (/private/tmp/claude-501/s/920716249564/scratchpad/t20/crowd_probe.gd:26)
+
+Debugger Break, Reason: 'Assertion failed: LiqSettlePair: a key word is outside the table or the kinds'
+*Frame 0 - res://src/liquids/twin/settle_pair.gd:451 in function '_key_from'
+Enter "help" for assistance.
+debug> SCRIPT ERROR: Assertion failed: LiqSettlePair: a key word is outside the table or the kinds
+          at: LiqSettlePair._key_from (res://src/liquids/twin/settle_pair.gd:451)
+          GDScript backtrace (most recent call first):
+              [0] _key_from (res://src/liquids/twin/settle_pair.gd:451)
+              [1] _init (res://src/liquids/twin/settle_pair.gd:234)
+              [2] run_pair (res://src/liquids/twin/stage_settle.gd:190)
+              [3] run_phase (res://src/liquids/twin/stage_settle.gd:163)
+              [4] _process (/private/tmp/claude-501/s/920716249564/scratchpad/t20/crowd_probe.gd:26)
+
+Debugger Break, Reason: 'Assertion failed: LiqSettlePair: a key word is outside the table or the kinds'
+*Frame 0 - res://src/liquids/twin/settle_pair.gd:451 in function '_key_from'
+Enter "help" for assistance.
+debug> SCRIPT ERROR: Assertion failed: LiqSettlePair: a key word is outside the table or the kinds
+          at: LiqSettlePair._key_from (res://src/liquids/twin/settle_pair.gd:451)
+          GDScript backtrace (most recent call first):
+              [0] _key_from (res://src/liquids/twin/settle_pair.gd:451)
+              [1] _init (res://src/liquids/twin/settle_pair.gd:234)
+              [2] run_pair (res://src/liquids/twin/stage_settle.gd:190)
+              [3] run_phase (res://src/liquids/twin/stage_settle.gd:163)
+              [4] _process (/private/tmp/claude-501/s/920716249564/scratchpad/t20/crowd_probe.gd:26)
+
+Debugger Break, Reason: 'Assertion failed: LiqSettlePair: a key word is outside the table or the kinds'
+*Frame 0 - res://src/liquids/twin/settle_pair.gd:451 in function '_key_from'
+Enter "help" for assistance.
+debug> SCRIPT ERROR: Assertion failed: LiqSettlePair: a key word is outside the table or the kinds
+          at: LiqSettlePair._key_from (res://src/liquids/twin/settle_pair.gd:451)
+          GDScript backtrace (most recent call first):
+              [0] _key_from (res://src/liquids/twin/settle_pair.gd:451)
+              [1] _init (res://src/liquids/twin/settle_pair.gd:234)
+              [2] run_pair (res://src/liquids/twin/stage_settle.gd:190)
+              [3] run_phase (res://src/liquids/twin/stage_settle.gd:163)
+              [4] _process (/private/tmp/claude-501/s/920716249564/scratchpad/t20/crowd_probe.gd:26)
+
+Debugger Break, Reason: 'Assertion failed: LiqSettlePair: a key word is outside the table or the kinds'
+*Frame 0 - res://src/liquids/twin/settle_pair.gd:451 in function '_key_from'
+Enter "help" for assistance.
+debug> SCRIPT ERROR: Assertion failed: LiqSettlePair: a key word is outside the table or the kinds
+          at: LiqSettlePair._key_from (res://src/liquids/twin/settle_pair.gd:451)
+          GDScript backtrace (most recent call first):
+              [0] _key_from (res://src/liquids/twin/settle_pair.gd:451)
+              [1] _init (res://src/liquids/twin/settle_pair.gd:234)
+              [2] run_pair (res://src/liquids/twin/stage_settle.gd:190)
+              [3] run_phase (res://src/liquids/twin/stage_settle.gd:163)
+              [4] _process (/private/tmp/claude-501/s/920716249564/scratchpad/t20/crowd_probe.gd:26)
+
+Debugger Break, Reason: 'Assertion failed: LiqSettlePair: a key word is outside the table or the kinds'
+*Frame 0 - res://src/liquids/twin/settle_pair.gd:451 in function '_key_from'
+Enter "help" for assistance.
+debug> SCRIPT ERROR: Assertion failed: LiqSettlePair: a key word is outside the table or the kinds
+          at: LiqSettlePair._key_from (res://src/liquids/twin/settle_pair.gd:451)
+          GDScript backtrace (most recent call first):
+              [0] _key_from (res://src/liquids/twin/settle_pair.gd:451)
+              [1] _init (res://src/liquids/twin/settle_pair.gd:234)
+              [2] run_pair (res://src/liquids/twin/stage_settle.gd:190)
+              [3] run_phase (res://src/liquids/twin/stage_settle.gd:163)
+              [4] _process (/private/tmp/claude-501/s/920716249564/scratchpad/t20/crowd_probe.gd:26)
+
+Debugger Break, Reason: 'Assertion failed: LiqSettlePair: a key word is outside the table or the kinds'
+*Frame 0 - res://src/liquids/twin/settle_pair.gd:451 in function '_key_from'
+Enter "help" for assistance.
+debug> SCRIPT ERROR: Assertion failed: LiqSettlePair: a key word is outside the table or the kinds
+          at: LiqSettlePair._key_from (res://src/liquids/twin/settle_pair.gd:451)
+          GDScript backtrace (most recent call first):
+              [0] _key_from (res://src/liquids/twin/settle_pair.gd:451)
+              [1] _init (res://src/liquids/twin/settle_pair.gd:234)
+              [2] run_pair (res://src/liquids/twin/stage_settle.gd:190)
+              [3] run_phase (res://src/liquids/twin/stage_settle.gd:163)
+              [4] _process (/private/tmp/claude-501/s/920716249564/scratchpad/t20/crowd_probe.gd:26)
+
+Debugger Break, Reason: 'Assertion failed: LiqSettlePair: a key word is outside the table or the kinds'
+*Frame 0 - res://src/liquids/twin/settle_pair.gd:451 in function '_key_from'
+Enter "help" for assistance.
+debug> SCRIPT ERROR: Assertion failed: LiqSettlePair: a key word is outside the table or the kinds
+          at: LiqSettlePair._key_from (res://src/liquids/twin/settle_pair.gd:451)
+          GDScript backtrace (most recent call first):
+              [0] _key_from (res://src/liquids/twin/settle_pair.gd:451)
+              [1] _init (res://src/liquids/twin/settle_pair.gd:234)
+              [2] run_pair (res://src/liquids/twin/stage_settle.gd:190)
+              [3] run_phase (res://src/liquids/twin/stage_settle.gd:163)
+              [4] _process (/private/tmp/claude-501/s/920716249564/scratchpad/t20/crowd_probe.gd:26)
+
+Debugger Break, Reason: 'Assertion failed: LiqSettlePair: a key word is outside the table or the kinds'
+*Frame 0 - res://src/liquids/twin/settle_pair.gd:451 in function '_key_from'
+Enter "help" for assistance.
+debug> SCRIPT ERROR: Assertion failed: LiqSettlePair: a key word is outside the table or the kinds
+          at: LiqSettlePair._key_from (res://src/liquids/twin/settle_pair.gd:451)
+          GDScript backtrace (most recent call first):
+              [0] _key_from (res://src/liquids/twin/settle_pair.gd:451)
+              [1] _init (res://src/liquids/twin/settle_pair.gd:234)
+              [2] run_pair (res://src/liquids/twin/stage_settle.gd:190)
+              [3] run_phase (res://src/liquids/twin/stage_settle.gd:163)
+              [4] _process (/private/tmp/claude-501/s/920716249564/scratchpad/t20/crowd_probe.gd:26)
+
+Debugger Break, Reason: 'Assertion failed: LiqSettlePair: a key word is outside the table or the kinds'
+*Frame 0 - res://src/liquids/twin/settle_pair.gd:451 in function '_key_from'
+Enter "help" for assistance.
+debug> SCRIPT ERROR: Assertion failed: LiqSettlePair: a key word is outside the table or the kinds
+          at: LiqSettlePair._key_from (res://src/liquids/twin/settle_pair.gd:451)
+          GDScript backtrace (most recent call first):
+              [0] _key_from (res://src/liquids/twin/settle_pair.gd:451)
+              [1] _init (res://src/liquids/twin/settle_pair.gd:234)
+              [2] run_pair (res://src/liquids/twin/stage_settle.gd:190)
+              [3] run_phase (res://src/liquids/twin/stage_settle.gd:163)
+              [4] _process (/private/tmp/claude-501/s/920716249564/scratchpad/t20/crowd_probe.gd:26)
+
+Debugger Break, Reason: 'Assertion failed: LiqSettlePair: a key word is outside the table or the kinds'
+*Frame 0 - res://src/liquids/twin/settle_pair.gd:451 in function '_key_from'
+Enter "help" for assistance.
+debug> SCRIPT ERROR: Assertion failed: LiqSettlePair: a key word is outside the table or the kinds
+          at: LiqSettlePair._key_from (res://src/liquids/twin/settle_pair.gd:451)
+          GDScript backtrace (most recent call first):
+              [0] _key_from (res://src/liquids/twin/settle_pair.gd:451)
+              [1] _init (res://src/liquids/twin/settle_pair.gd:234)
+              [2] run_pair (res://src/liquids/twin/stage_settle.gd:190)
+              [3] run_phase (res://src/liquids/twin/stage_settle.gd:163)
+              [4] _process (/private/tmp/claude-501/s/920716249564/scratchpad/t20/crowd_probe.gd:26)
+
+Debugger Break, Reason: 'Assertion failed: LiqSettlePair: a key word is outside the table or the kinds'
+*Frame 0 - res://src/liquids/twin/settle_pair.gd:451 in function '_key_from'
+Enter "help" for assistance.
+debug> SCRIPT ERROR: Assertion failed: LiqSettlePair: a key word is outside the table or the kinds
+          at: LiqSettlePair._key_from (res://src/liquids/twin/settle_pair.gd:451)
+          GDScript backtrace (most recent call first):
+              [0] _key_from (res://src/liquids/twin/settle_pair.gd:451)
+              [1] _init (res://src/liquids/twin/settle_pair.gd:234)
+              [2] run_pair (res://src/liquids/twin/stage_settle.gd:190)
+              [3] run_phase (res://src/liquids/twin/stage_settle.gd:163)
+              [4] _process (/private/tmp/claude-501/s/920716249564/scratchpad/t20/crowd_probe.gd:26)
+
+Debugger Break, Reason: 'Assertion failed: LiqSettlePair: a key word is outside the table or the kinds'
+*Frame 0 - res://src/liquids/twin/settle_pair.gd:451 in function '_key_from'
+Enter "help" for assistance.
+debug> SCRIPT ERROR: Assertion failed: LiqSettlePair: a key word is outside the table or the kinds
+          at: LiqSettlePair._key_from (res://src/liquids/twin/settle_pair.gd:451)
+          GDScript backtrace (most recent call first):
+              [0] _key_from (res://src/liquids/twin/settle_pair.gd:451)
+              [1] _init (res://src/liquids/twin/settle_pair.gd:234)
+              [2] run_pair (res://src/liquids/twin/stage_settle.gd:190)
+              [3] run_phase (res://src/liquids/twin/stage_settle.gd:163)
+              [4] _process (/private/tmp/claude-501/s/920716249564/scratchpad/t20/crowd_probe.gd:26)
+
+Debugger Break, Reason: 'Assertion failed: LiqSettlePair: a key word is outside the table or the kinds'
+*Frame 0 - res://src/liquids/twin/settle_pair.gd:451 in function '_key_from'
+Enter "help" for assistance.
+debug> SCRIPT ERROR: Assertion failed: LiqSettlePair: a key word is outside the table or the kinds
+          at: LiqSettlePair._key_from (res://src/liquids/twin/settle_pair.gd:451)
+          GDScript backtrace (most recent call first):
+              [0] _key_from (res://src/liquids/twin/settle_pair.gd:451)
+              [1] _init (res://src/liquids/twin/settle_pair.gd:234)
+              [2] run_pair (res://src/liquids/twin/stage_settle.gd:190)
+              [3] run_phase (res://src/liquids/twin/stage_settle.gd:163)
+              [4] _process (/private/tmp/claude-501/s/920716249564/scratchpad/t20/crowd_probe.gd:26)
+
+Debugger Break, Reason: 'Assertion failed: LiqSettlePair: a key word is outside the table or the kinds'
+*Frame 0 - res://src/liquids/twin/settle_pair.gd:451 in function '_key_from'
+Enter "help" for assistance.
+debug> SCRIPT ERROR: Assertion failed: LiqSettlePair: a key word is outside the table or the kinds
+          at: LiqSettlePair._key_from (res://src/liquids/twin/settle_pair.gd:451)
+          GDScript backtrace (most recent call first):
+              [0] _key_from (res://src/liquids/twin/settle_pair.gd:451)
+              [1] _init (res://src/liquids/twin/settle_pair.gd:234)
+              [2] run_pair (res://src/liquids/twin/stage_settle.gd:190)
+              [3] run_phase (res://src/liquids/twin/stage_settle.gd:163)
+              [4] _process (/private/tmp/claude-501/s/920716249564/scratchpad/t20/crowd_probe.gd:26)
+
+Debugger Break, Reason: 'Assertion failed: LiqSettlePair: a key word is outside the table or the kinds'
+*Frame 0 - res://src/liquids/twin/settle_pair.gd:451 in function '_key_from'
+Enter "help" for assistance.
+debug> SCRIPT ERROR: Assertion failed: LiqSettlePair: a key word is outside the table or the kinds
+          at: LiqSettlePair._key_from (res://src/liquids/twin/settle_pair.gd:451)
+          GDScript backtrace (most recent call first):
+              [0] _key_from (res://src/liquids/twin/settle_pair.gd:451)
+              [1] _init (res://src/liquids/twin/settle_pair.gd:234)
+              [2] run_pair (res://src/liquids/twin/stage_settle.gd:190)
+              [3] run_phase (res://src/liquids/twin/stage_settle.gd:163)
+              [4] _process (/private/tmp/claude-501/s/920716249564/scratchpad/t20/crowd_probe.gd:26)
+
+Debugger Break, Reason: 'Assertion failed: LiqSettlePair: a key word is outside the table or the kinds'
+*Frame 0 - res://src/liquids/twin/settle_pair.gd:451 in function '_key_from'
+Enter "help" for assistance.
+debug> SCRIPT ERROR: Assertion failed: LiqSettlePair: a key word is outside the table or the kinds
+          at: LiqSettlePair._key_from (res://src/liquids/twin/settle_pair.gd:451)
+          GDScript backtrace (most recent call first):
+              [0] _key_from (res://src/liquids/twin/settle_pair.gd:451)
+              [1] _init (res://src/liquids/twin/settle_pair.gd:234)
+              [2] run_pair (res://src/liquids/twin/stage_settle.gd:190)
+              [3] run_phase (res://src/liquids/twin/stage_settle.gd:163)
+              [4] _process (/private/tmp/claude-501/s/920716249564/scratchpad/t20/crowd_probe.gd:26)
+
+Debugger Break, Reason: 'Assertion failed: LiqSettlePair: a key word is outside the table or the kinds'
+*Frame 0 - res://src/liquids/twin/settle_pair.gd:451 in function '_key_from'
+Enter "help" for assistance.
+debug> SCRIPT ERROR: Assertion failed: LiqSettlePair: a key word is outside the table or the kinds
+          at: LiqSettlePair._key_from (res://src/liquids/twin/settle_pair.gd:451)
+          GDScript backtrace (most recent call first):
+              [0] _key_from (res://src/liquids/twin/settle_pair.gd:451)
+              [1] _init (res://src/liquids/twin/settle_pair.gd:234)
+              [2] run_pair (res://src/liquids/twin/stage_settle.gd:190)
+              [3] run_phase (res://src/liquids/twin/stage_settle.gd:163)
+              [4] _process (/private/tmp/claude-501/s/920716249564/scratchpad/t20/crowd_probe.gd:26)
+
+Debugger Break, Reason: 'Assertion failed: LiqSettlePair: a key word is outside the table or the kinds'
+*Frame 0 - res://src/liquids/twin/settle_pair.gd:451 in function '_key_from'
+Enter "help" for assistance.
+debug> SCRIPT ERROR: Assertion failed: LiqSettlePair: a key word is outside the table or the kinds
+          at: LiqSettlePair._key_from (res://src/liquids/twin/settle_pair.gd:451)
+          GDScript backtrace (most recent call first):
+              [0] _key_from (res://src/liquids/twin/settle_pair.gd:451)
+              [1] _init (res://src/liquids/twin/settle_pair.gd:234)
+              [2] run_pair (res://src/liquids/twin/stage_settle.gd:190)
+              [3] run_phase (res://src/liquids/twin/stage_settle.gd:163)
+              [4] _process (/private/tmp/claude-501/s/920716249564/scratchpad/t20/crowd_probe.gd:26)
+
+Debugger Break, Reason: 'Assertion failed: LiqSettlePair: a key word is outside the table or the kinds'
+*Frame 0 - res://src/liquids/twin/settle_pair.gd:451 in function '_key_from'
+Enter "help" for assistance.
+debug> SCRIPT ERROR: Assertion failed: LiqSettlePair: a key word is outside the table or the kinds
+          at: LiqSettlePair._key_from (res://src/liquids/twin/settle_pair.gd:451)
+          GDScript backtrace (most recent call first):
+              [0] _key_from (res://src/liquids/twin/settle_pair.gd:451)
+              [1] _init (res://src/liquids/twin/settle_pair.gd:234)
+              [2] run_pair (res://src/liquids/twin/stage_settle.gd:190)
+              [3] run_phase (res://src/liquids/twin/stage_settle.gd:163)
+              [4] _process (/private/tmp/claude-501/s/920716249564/scratchpad/t20/crowd_probe.gd:26)
+
+Debugger Break, Reason: 'Assertion failed: LiqSettlePair: a key word is outside the table or the kinds'
+*Frame 0 - res://src/liquids/twin/settle_pair.gd:451 in function '_key_from'
+Enter "help" for assistance.
+debug> SCRIPT ERROR: Assertion failed: LiqSettlePair: a key word is outside the table or the kinds
+          at: LiqSettlePair._key_from (res://src/liquids/twin/settle_pair.gd:451)
+          GDScript backtrace (most recent call first):
+              [0] _key_from (res://src/liquids/twin/settle_pair.gd:451)
+              [1] _init (res://src/liquids/twin/settle_pair.gd:234)
+              [2] run_pair (res://src/liquids/twin/stage_settle.gd:190)
+              [3] run_phase (res://src/liquids/twin/stage_settle.gd:163)
+              [4] _process (/private/tmp/claude-501/s/920716249564/scratchpad/t20/crowd_probe.gd:26)
+
+Debugger Break, Reason: 'Assertion failed: LiqSettlePair: a key word is outside the table or the kinds'
+*Frame 0 - res://src/liquids/twin/settle_pair.gd:451 in function '_key_from'
+Enter "help" for assistance.
+debug> SCRIPT ERROR: Assertion failed: LiqSettlePair: a key word is outside the table or the kinds
+          at: LiqSettlePair._key_from (res://src/liquids/twin/settle_pair.gd:451)
+          GDScript backtrace (most recent call first):
+              [0] _key_from (res://src/liquids/twin/settle_pair.gd:451)
+              [1] _init (res://src/liquids/twin/settle_pair.gd:234)
+              [2] run_pair (res://src/liquids/twin/stage_settle.gd:190)
+              [3] run_phase (res://src/liquids/twin/stage_settle.gd:163)
+              [4] _process (/private/tmp/claude-501/s/920716249564/scratchpad/t20/crowd_probe.gd:26)
+
+Debugger Break, Reason: 'Assertion failed: LiqSettlePair: a key word is outside the table or the kinds'
+*Frame 0 - res://src/liquids/twin/settle_pair.gd:451 in function '_key_from'
+Enter "help" for assistance.
+debug> SCRIPT ERROR: Assertion failed: LiqSettlePair: a key word is outside the table or the kinds
+          at: LiqSettlePair._key_from (res://src/liquids/twin/settle_pair.gd:451)
+          GDScript backtrace (most recent call first):
+              [0] _key_from (res://src/liquids/twin/settle_pair.gd:451)
+              [1] _init (res://src/liquids/twin/settle_pair.gd:234)
+              [2] run_pair (res://src/liquids/twin/stage_settle.gd:190)
+              [3] run_phase (res://src/liquids/twin/stage_settle.gd:163)
+              [4] _process (/private/tmp/claude-501/s/920716249564/scratchpad/t20/crowd_probe.gd:26)
+
+Debugger Break, Reason: 'Assertion failed: LiqSettlePair: a key word is outside the table or the kinds'
+*Frame 0 - res://src/liquids/twin/settle_pair.gd:451 in function '_key_from'
+Enter "help" for assistance.
+debug> SCRIPT ERROR: Assertion failed: LiqSettlePair: a key word is outside the table or the kinds
+          at: LiqSettlePair._key_from (res://src/liquids/twin/settle_pair.gd:451)
+          GDScript backtrace (most recent call first):
+              [0] _key_from (res://src/liquids/twin/settle_pair.gd:451)
+              [1] _init (res://src/liquids/twin/settle_pair.gd:234)
+              [2] run_pair (res://src/liquids/twin/stage_settle.gd:190)
+              [3] run_phase (res://src/liquids/twin/stage_settle.gd:163)
+              [4] _process (/private/tmp/claude-501/s/920716249564/scratchpad/t20/crowd_probe.gd:26)
+
+Debugger Break, Reason: 'Assertion failed: LiqSettlePair: a key word is outside the table or the kinds'
+*Frame 0 - res://src/liquids/twin/settle_pair.gd:451 in function '_key_from'
+Enter "help" for assistance.
+debug> SCRIPT ERROR: Assertion failed: LiqSettlePair: a key word is outside the table or the kinds
+          at: LiqSettlePair._key_from (res://src/liquids/twin/settle_pair.gd:451)
+          GDScript backtrace (most recent call first):
+              [0] _key_from (res://src/liquids/twin/settle_pair.gd:451)
+              [1] _init (res://src/liquids/twin/settle_pair.gd:234)
+              [2] run_pair (res://src/liquids/twin/stage_settle.gd:190)
+              [3] run_phase (res://src/liquids/twin/stage_settle.gd:163)
+              [4] _process (/private/tmp/claude-501/s/920716249564/scratchpad/t20/crowd_probe.gd:26)
+
+Debugger Break, Reason: 'Assertion failed: LiqSettlePair: a key word is outside the table or the kinds'
+*Frame 0 - res://src/liquids/twin/settle_pair.gd:451 in function '_key_from'
+Enter "help" for assistance.
+debug> SCRIPT ERROR: Assertion failed: LiqSettlePair: a key word is outside the table or the kinds
+          at: LiqSettlePair._key_from (res://src/liquids/twin/settle_pair.gd:451)
+          GDScript backtrace (most recent call first):
+              [0] _key_from (res://src/liquids/twin/settle_pair.gd:451)
+              [1] _init (res://src/liquids/twin/settle_pair.gd:234)
+              [2] run_pair (res://src/liquids/twin/stage_settle.gd:190)
+              [3] run_phase (res://src/liquids/twin/stage_settle.gd:163)
+              [4] _process (/private/tmp/claude-501/s/920716249564/scratchpad/t20/crowd_probe.gd:26)
+
+Debugger Break, Reason: 'Assertion failed: LiqSettlePair: a key word is outside the table or the kinds'
+*Frame 0 - res://src/liquids/twin/settle_pair.gd:451 in function '_key_from'
+Enter "help" for assistance.
+debug> SCRIPT ERROR: Assertion failed: LiqSettlePair: a key word is outside the table or the kinds
+          at: LiqSettlePair._key_from (res://src/liquids/twin/settle_pair.gd:451)
+          GDScript backtrace (most recent call first):
+              [0] _key_from (res://src/liquids/twin/settle_pair.gd:451)
+              [1] _init (res://src/liquids/twin/settle_pair.gd:234)
+              [2] run_pair (res://src/liquids/twin/stage_settle.gd:190)
+              [3] run_phase (res://src/liquids/twin/stage_settle.gd:163)
+              [4] _process (/private/tmp/claude-501/s/920716249564/scratchpad/t20/crowd_probe.gd:26)
+
+Debugger Break, Reason: 'Assertion failed: LiqSettlePair: a key word is outside the table or the kinds'
+*Frame 0 - res://src/liquids/twin/settle_pair.gd:451 in function '_key_from'
+Enter "help" for assistance.
+debug> SCRIPT ERROR: Assertion failed: LiqSettlePair: a key word is outside the table or the kinds
+          at: LiqSettlePair._key_from (res://src/liquids/twin/settle_pair.gd:451)
+          GDScript backtrace (most recent call first):
+              [0] _key_from (res://src/liquids/twin/settle_pair.gd:451)
+              [1] _init (res://src/liquids/twin/settle_pair.gd:234)
+              [2] run_pair (res://src/liquids/twin/stage_settle.gd:190)
+              [3] run_phase (res://src/liquids/twin/stage_settle.gd:163)
+              [4] _process (/private/tmp/claude-501/s/920716249564/scratchpad/t20/crowd_probe.gd:26)
+
+Debugger Break, Reason: 'Assertion failed: LiqSettlePair: a key word is outside the table or the kinds'
+*Frame 0 - res://src/liquids/twin/settle_pair.gd:451 in function '_key_from'
+Enter "help" for assistance.
+debug> godot_safe: RUN STOPPED: it met more than 100 script errors; 168 script error line(s). Not a green run.
+exit 98
+load after: 10:24  up 6 days, 21:42, 7 users, load averages: 0.75 0.51 0.52
+end 10:24:54
+--- twin_valid
+start 10:25:51
+load before: 10:25  up 6 days, 21:43, 7 users, load averages: 0.76 0.56 0.53
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+Loaded 19 substances
+CROWD twin_valid state 16x16 live 4096 sub_cap 9
+CROWD twin phase 0: 55 ms, taken [0, 0, 0, 0, 0, 0, 0, 0], waits 0
+CROWD twin phase 1: 36 ms, taken [0, 0, 0, 0, 0, 0, 0, 0], waits 0
+CROWD twin phase 2: 59 ms, taken [0, 0, 0, 0, 0, 0, 0, 0], waits 0
+CROWD twin phase 3: 39 ms, taken [0, 0, 0, 0, 0, 0, 0, 0], waits 0
+CROWD twin one substep: 11282 ms
+godot_safe: no script error (Godot's exit status 0).
+exit 0
+load after: 10:26  up 6 days, 21:43, 7 users, load averages: 0.80 0.57 0.54
+end 10:26:03
+--- crowd_stages twin
+start 10:33:47
+load before: 10:33  up 6 days, 21:51, 7 users, load averages: 1.24 0.83 0.64
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+Loaded 19 substances
+CROWD_STAGES twin stages 1 to 14: 89 ms
+CROWD_STAGES twin phase 0: 1596 ms, taken [0, 32, 0, 0, 0, 0, 0, 0], waits 0
+CROWD_STAGES twin phase 1: 744 ms, taken [0, 0, 32, 0, 0, 0, 0, 0], waits 0
+CROWD_STAGES twin phase 2: 6091 ms, taken [0, 32, 0, 0, 0, 0, 0, 0], waits 0
+CROWD_STAGES twin phase 3: 2635 ms, taken [0, 0, 32, 0, 0, 0, 0, 0], waits 0
+godot_safe: no script error (Godot's exit status 0).
+exit 0
+load after: 10:33  up 6 days, 21:51, 7 users, load averages: 1.28 0.85 0.65
+end 10:33:59

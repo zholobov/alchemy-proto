@@ -7,9 +7,12 @@ extends RefCounted
 ## (Vessel.build(CellWorld.new(), IRON)), whole ticks under CellTick on the
 ## GPU solver. Headless there is no device and the test is skipped with a
 ## counted SKIP line (LiquidParity.device_or_skip), never a silent pass.
-## The twin is not run at this size: every figure "pinned by replay" was
-## read on a run of these functions and detects a change of a law; it does
-## not prove the number (exact T1, T4). The scenes and the readers are
+## Every figure "pinned by replay" was read on a run of these functions
+## and detects a change of a law; it does not prove the number (exact T1,
+## T4). Since the settling plan's Task 20 the figures are taken from the
+## twin, headless, judged by these functions on its own facts (the twin
+## gives every one of them: the state the device reads back is the
+## twin's, word for word), and the device is held to them. The scenes and the readers are
 ## LiquidScenarios96's; a scene is built on the tick fixture with a twin
 ## attached, as TestLiquidScenarios builds its 16x12 scenes, and a GPU
 ## solver is put where that twin stands (TestLiquidParityBoundary.
@@ -33,40 +36,34 @@ extends RefCounted
 ## under --rendering-driver vulkan, the one constant passing on both.
 ##
 ## The scenes (SCENES; the design's scenario in brackets), with what holds
-## at this size and what does not. The laws are those in force: under them
-## a poured pool's rest depends on the amounts and no poured two-liquid
-## scene rests (design 6.4 and 9, rulings R89 and R93); a rest clause that
-## does not hold here is recorded as unmet with its figures, pinned by
-## replay, and never weakened.
+## at this size. The laws are those in force, the settle stage among them
+## (the settling plan's Task 20): the four scenes the design's rest clauses
+## are read on (fill, fill_10, laid_scaled, poured) meet every one of
+## LiquidScenarios96.rest_clauses, the settling probe's own clauses, read
+## on the device's facts; a rest clause that does not hold is a failure
+## and is never weakened or labelled.
 ##   fill         [1] the scenes' spigot over the well, on for the design's
 ##                30 ticks, read for the design's 50 more. Met: the rates
 ##                handed, the water in the world and in the solver, the
-##                books, the mirror, no gas. UNMET: the pool is not at
-##                rest 50 ticks after the spigot stops and its top row is
-##                not flat (judge_fill).
+##                books, the mirror, no gas, and every rest clause (at rest
+##                and asleep within the 50 ticks, flat; judge_fill).
 ##   fill_10      [1] the 16x12 scene's own ten ticks: the pool comes to
-##                rest, in the middle of a tick, and the hash point that
-##                finds it at rest is the 58th after the spigot's last
-##                tick (not within the design's 50); it lies as a film
-##                under half a cell on the floor row: at rest, asleep, no
-##                gas, the books closed; not flat as the design counts it.
+##                rest within the design's 50 ticks and meets every rest
+##                clause; asleep, no gas, the books closed.
 ##   laid         [2] water laid unevenly on mercury settles and rests
 ##                layered: every cell of row 68 but the last two (30 full
 ##                cells and 6 eighths in the 31st), the 16x12 scene's
-##                shape at its right end. Met: sorted, one interface row,
-##                asleep.
+##                shape at its right end, 70 ticks. Met: sorted, one
+##                interface row, asleep.
 ##   laid_scaled  [2] the 16x12 scene's 6 eighths of the row as whole cells
-##                from the left ledge (24 full cells and 6 eighths).
-##                UNMET: it does not rest; at tick 86 the gas pass traps a
-##                quarter cell of air under the churning layer and from
-##                tick 88 liquid flies at the speed cap; half a cell of
-##                mercury leaves by the sky. The books hold through it.
+##                from the left ledge (24 full cells and 6 eighths), 130
+##                ticks: it rests layered and meets every rest clause;
+##                nothing leaves by the sky and no air is trapped.
 ##   level        [2] the level laid row: a layered pool at rest stays at
 ##                rest, no particle ever moves.
 ##   poured       [2] the scenario as the design words it, the spigot's 30
-##                ticks of water onto the mercury. UNMET, recorded whatever
-##                it does: not at rest 50 ticks after the spigot stops,
-##                not sorted.
+##                ticks of water onto the mercury, 160 ticks: it rests
+##                layered and meets every rest clause.
 ##   calm         [3] the floor row and the well laid full with the
 ##                pressure at 0, as the suite's pool is laid: the hash
 ##                repeats from the tick after the pressure reaches its
@@ -88,11 +85,8 @@ extends RefCounted
 ## T4), and what a pool at rest costs a device, on calm and calm_fixed
 ## with nothing read between the ticks (rest_costs: design 6.4; ruling
 ## R120 (3)).
-## Every clause a judge labels UNMET has a guard on its pin (stale_unmet):
-## a pin that would say the clause is met fails the scene with a line of
-## its own, so that the label, the docstring and the record
-## (tests/perf/liquids/REPORT.md) cannot go stale in silence when the
-## redesign of the settling stages re-takes the pins.
+## No clause is labelled UNMET: the settling plan's Task 20 took away the
+## labels and their guards (stale_unmet) with the laws that met them.
 ## Break: any stage, apply or readback of the device that differs from the
 ## law by a word (a hash), a wake lost or made, a skip that is not exact
 ## (the counts, the hash of (b) or (c)), an edit or a spawn that leaves the
@@ -116,9 +110,14 @@ const LIQUID := CellWorld.OWNER_LIQUID
 const LISTED := 8
 ## The scenes: [name, ticks run, whether its liquid is laid by hand in the
 ## solver's state, whether its hash is read at every hash point].
+## laid_scaled and poured run the settling probe's game ticks
+## (SettlingScenes.GAME_TICKS, 130 and 160; ruling R312 of the settling
+## plan's Task 20), so that their hashes are the twin's game run's. laid
+## runs 70 (ruling R316): under the settle stage it is asleep from tick
+## 61, and the old 60 was five ticks past the old law's 55.
 const SCENES: Array[Array] = [
-	["fill", 80, false, false], ["fill_10", 75, false, false], ["laid", 60, false, false], ["laid_scaled", 100, false, false],
-	["level", 24, false, false], ["poured", 90, false, false], ["calm", 11, true, true], ["calm_fixed", 8, true, true],
+	["fill", 80, false, false], ["fill_10", 75, false, false], ["laid", 70, false, false], ["laid_scaled", 130, false, false],
+	["level", 24, false, false], ["poured", 160, false, false], ["calm", 11, true, true], ["calm_fixed", 8, true, true],
 	["bubble", 34, true, false], ["wash", 60, false, false], ["drop", 40, true, false], ["ledge", 32, true, false],
 ]
 ## The cells the scenes name: the well (48, 70), the floor cell over it
@@ -169,97 +168,113 @@ const SAVE_TICK := 7
 
 ## The committed hashes (design T4: "committed golden hashes ... windowed,
 ## for the 96x72 scenarios"), each the scene's CellTick.state_hash at its
-## last hash point, pinned by replay on Metal and on Vulkan at the laws of
-## e1a6777. A change means a law changed between the scene's inputs and
-## the hash: the commit that changes a pin says which rule and why.
-const GOLDEN_96_FILL := -8382461700700063830
-const GOLDEN_96_FILL_10 := 3060436901600133617
-const GOLDEN_96_LAID := 5489308043433009344
-const GOLDEN_96_LAID_SCALED := 94023225705409093
-const GOLDEN_96_LEVEL := -4124378582690384116
-const GOLDEN_96_POURED := 5357499696399662226
+## last hash point. Re-taken at the settling plan's Task 20 (the settle
+## stage in the substep): each is the twin's, run headless through these
+## functions, and the device holds it on Metal and under
+## --rendering-driver vulkan (the hashes of fill, fill_10, laid_scaled
+## and poured are those of the settling probe's game run on the same
+## tree). A change means a law changed between the scene's inputs and the
+## hash: the commit that changes a pin says which rule and why.
+const GOLDEN_96_FILL := -607841409693636938
+const GOLDEN_96_FILL_10 := -3352230652952975550
+const GOLDEN_96_LAID := -7634901640062891814
+const GOLDEN_96_LAID_SCALED := 4544914863940141912
+const GOLDEN_96_LEVEL := 1545591180102074579
+const GOLDEN_96_POURED := -4206206308385234683
 const GOLDEN_96_CALM := -3305144201358942931
 const GOLDEN_96_CALM_FIXED := 6659860000161495991
-const GOLDEN_96_BUBBLE := -4813407131162684161
-const GOLDEN_96_WASH := -4643413186744085162
-const GOLDEN_96_DROP := -1213447474888423565
-const GOLDEN_96_LEDGE := 2275749210770671370
-## Every figure below is pinned by replay at the laws of e1a6777 (plan
-## Task 22a adds no law), with the hashes.
+const GOLDEN_96_BUBBLE := -5107289595792772519
+const GOLDEN_96_WASH := 10458800410092856
+const GOLDEN_96_DROP := -3779104518951670680
+const GOLDEN_96_LEDGE := -4447452997344143391
+## Every figure below is pinned by replay, re-taken with the hashes at the
+## settling plan's Task 20 from the twin's run of these functions and
+## held on the device (the record: tests/perf/liquids/settling/logs/
+## device/task20.md).
 ##
-## fill (judge_fill), the unmet clauses' figures at the hash point of tick
-## 79: the particles moving and the largest speed; [the tick from which
-## every substep is skipped (-1: none to the run's end), the substeps
-## run, skipped] (the twelve substeps of each of 79 ticks, none slept
-## through); and [the top liquid row, its FLUID cells of 33, FLUID cells
-## in all].
-const FILL_MOVING := 140
-const FILL_SPEED := 41_424
-const FILL_SLEEP: Array = [-1, 79 * 12, 0]
-const FILL_FLAT: Array = [68, 1, 13]
+## fill (judge_fill), at the hash point of tick 79: the particles moving
+## and the largest speed; [the tick from which every substep is skipped
+## (-1: none to the run's end), the substeps run, skipped]; and [the top
+## liquid row, its FLUID cells of 23, FLUID cells in all].
+const FILL_MOVING := 0
+const FILL_SPEED := 0
+const FILL_SLEEP: Array = [68, 796, 152]
+const FILL_FLAT: Array = [69, 23, 24]
 ## fill_10 (judge_fill_10): the tick whose hash point first finds every
 ## velocity 0, the substeps before it as [run, skipped], and [the top
 ## liquid row, its FLUID cells of 23, FLUID cells in all].
-const FILL_10_STILL := 67
-const FILL_10_REST: Array = [3, 9]
+const FILL_10_STILL := 44
+const FILL_10_REST: Array = [12, 0]
 const FILL_10_FLAT: Array = [69, 0, 1]
 ## laid (judge_laid): the tick from which every substep is skipped, [the
-## hash points at which a particle moved, the most at one], and the one
-## gas request, air the settling layer closed over, [tick, cell,
-## substance, amount, energy].
-const LAID_ASLEEP := 55
-const LAID_MOVED: Array[int] = [43, 47]
-const LAID_TRAPS: Array = [[48, 6681, 1, 131_071, 172]]
-## laid_scaled (judge_laid_scaled): [particles moving, the largest speed]
-## at the last hash point; the largest speed at the hash points of ticks
-## 10 to 87 and at tick 88; the gas requests; the bridge's sky figures
-## summed over the run; and [columns with water under mercury, cells
-## holding both] at the end.
-const LAID_SCALED_END: Array = [316, 223_061]
-const LAID_SCALED_BEFORE := 50_008
-const LAID_SCALED_BURST := 648_808
-const LAID_SCALED_TRAPS: Array = [[35, 6678, 1, 98_304, 129], [77, 6674, 1, 65_536, 86], [86, 6673, 1, 262_144, 345], [97, 6566, 1, 492_801, 649]]
-const LAID_SCALED_SKY := 1_593_459
-const LAID_SCALED_LAYERS: Array = [6, 23]
+## hash points at which a particle moved, the most at one], the hash
+## points at which a request stood (the two paints'), and the gas
+## requests, [tick, cell, substance, amount, energy] (the settling layer
+## closes over no air).
+const LAID_ASLEEP := 61
+const LAID_MOVED: Array[int] = [4, 8]
+const LAID_REQUEST_TICKS := 2
+const LAID_TRAPS: Array = []
+## laid_scaled (judge_laid_scaled): [the tick from which every substep is
+## skipped, particles moving, the largest speed] at the last hash point;
+## the largest speed at the hash points of ticks 10 to 87 and at tick 88;
+## the gas requests; the bridge's sky figures summed over the run; and
+## [columns with water under mercury, cells holding both] at the end.
+const LAID_SCALED_END: Array = [95, 0, 0]
+const LAID_SCALED_BEFORE := 5096
+const LAID_SCALED_BURST := 0
+const LAID_SCALED_TRAPS: Array = []
+const LAID_SCALED_SKY := 0
+const LAID_SCALED_LAYERS: Array = [0, 0]
 ## level: the tick from which every substep is skipped.
 const LEVEL_ASLEEP := 13
-## poured (judge_poured): [particles moving, the largest speed] at the
-## hash point of tick 89 and [columns with water under mercury, cells
-## holding both] there.
-const POURED_END: Array = [310, 47_248]
-const POURED_LAYERS: Array = [1, 15]
+## poured (judge_poured): [the tick from which every substep is skipped,
+## particles moving, the largest speed] at the last hash point, and
+## [columns with water under mercury, cells holding both] there.
+const POURED_END: Array = [117, 0, 0]
+const POURED_LAYERS: Array = [0, 20]
 ## calm: the substeps the pool laid with its pressure at 0 runs before it
 ## sleeps (the first stores the hydrostatic pressure, the next finds
 ## nothing to store).
 const CALM_SUBSTEPS := 2
 ## bubble (judge_bubble): the bubble's cell at the hash points of ticks 3
 ## to 5, and [the tick before whose hash point the pool came to rest, the
-## substeps run before it, skipped].
+## substeps run before it, skipped]; and, observed (ruling R318), the
+## SET_ENERGY edits at the hash points of ticks 3 to 6 by tick and the
+## band [least, most] of their distance from the ambient energy of the
+## cell's liquid, in ENERGY quanta.
 const BUBBLE_CELLS: Array[int] = [WELL, OVER_WELL, OVER_WELL]
-const BUBBLE_REST: Array[int] = [8, 7, 5]
+const BUBBLE_REST: Array[int] = [9, 7, 5]
+const BUBBLE_SET_ENERGIES: Array[int] = [0, 17, 3, 3]
+const BUBBLE_AMBIENT_BAND: Array[int] = [-6, 7]
 ## wash (judge_wash): the sediment requests [tick, cell, substance,
 ## amount, energy]; the landing cell's readback speed at the first; and
 ## [the most sediment particles at a hash point, those counted left of
 ## column 57 over the hash points, the removes sent, the tick from which
 ## all the sand is powder].
-const WASH_REQUESTS: Array = [[15, 6681, 2, 43_424, 99_398], [24, 6681, 2, 8967, 20_525], [35, 6681, 2, 24_214, 55_426]]
-const WASH_FIRST_SPEED := 117_393
-const WASH_SEDIMENT: Array = [2, 16, 3, 42]
+const WASH_REQUESTS: Array = [[21, 6681, 2, 14_995, 34_324], [35, 6681, 2, 19_813, 45_352]]
+const WASH_FIRST_SPEED := 82_576
+const WASH_SEDIMENT: Array = [2, 30, 2, 47]
 ## drop (judge_drop): the live count at the hash points of ticks 5 to 10;
 ## [the hash points at which a particle moved, the most at one]; and [the
 ## tick before whose hash point the pool came to rest, the substeps run
 ## before it, skipped].
-const DROP_LIVE: Array = [194, 196, 196, 198, 198, 199]
-const DROP_MOVED: Array[int] = [19, 86]
-const DROP_REST: Array[int] = [25, 5, 7]
+const DROP_LIVE: Array = [194, 196, 200, 204, 204, 204]
+const DROP_MOVED: Array[int] = [3, 9]
+const DROP_REST: Array[int] = [10, 7, 5]
 ## ledge (judge_ledge): the substeps of tick 12, the mask's tick, as [run,
-## skipped]; and the energy the sand's paint enters with, derived:
+## skipped]; the tick from which the pool is asleep again; the particles
+## in the cell above the painted one at the hash point of tick 13
+## (observed, ruling R317); and the energy the sand's paint enters with,
+## derived:
 ## ambient_energy_of(524_288, sand) = mul_div(e_full, fine(524_288),
 ## fine(ONE)) with e_full = e_ambient(524_287) = (524_287 * 19_202_048) >>
 ## 22 = 2_400_251 (a full cell's thermal mass (2_621_440 * 209_715) >> 20 =
 ## 524_287), fine(ONE) = 536_870_400 and fine(524_288) = 268_435_200, half
 ## of it: floor(2_400_251 / 2) = 1_200_125.
-const LEDGE_WOKEN: Array = [2, 10]
+const LEDGE_WOKEN: Array = [12, 0]
+const LEDGE_ASLEEP := 21
+const LEDGE_ABOVE := 1
 const LEDGE_SAND_ENERGY := 1_200_125
 ## The save (save_load): the live particles at the hash point with
 ## tick_index 7, derived: the substeps of ticks 0 to 5 have run, twelve
@@ -401,8 +416,9 @@ static func facts(scene_name: String, t: CellTick, run: Dictionary, ticks: int, 
 	## ticks' messages; and of the last hash point "hash" (CellTick.
 	## state_hash), "hash_agrees" (LiquidScenarios96.hash_of on the state
 	## read there gives the same), "water", "mercury" and "steam" as [the
-	## world's, the solver's], "layers", "run" [substeps run, skipped,
-	## readbacks built]. A scene's own facts are under "own" (bubble_own,
+	## world's, the solver's], "layers", "readings" (LiquidScenarios96.
+	## rest_readings of the state there, what rest_clauses reads), "run"
+	## [substeps run, skipped, readbacks built]. A scene's own facts are under "own" (bubble_own,
 	## wash_own, ledge_own, and at the end the bubble's "owned", the
 	## world's gas-owned steam, and "handed", the steam the last tick's
 	## ledger holds as handed, the wash's "sand", [sand as powder, sand in
@@ -469,6 +485,7 @@ static func facts(scene_name: String, t: CellTick, run: Dictionary, ticks: int, 
 	f["mercury"] = [H.total_amount(t.world, H.MERCURY), C.amount_of(last, H.MERCURY)]
 	f["steam"] = [H.total_amount(t.world, H.STEAM), C.amount_of(last, H.STEAM)]
 	f["layers"] = C.layers(t, last)
+	f["readings"] = C.rest_readings(last)
 	f["run"] = [t.solver.substeps_run(), t.solver.substeps_skipped(), t.solver.readbacks_run()]
 	var on_device := t.solver as LiquidGpuSolver
 	f["slow"] = -1 if on_device == null else on_device.readbacks_slow()
@@ -486,10 +503,33 @@ static func facts(scene_name: String, t: CellTick, run: Dictionary, ticks: int, 
 
 static func bubble_own(t: CellTick, index: int, own: Dictionary) -> void:
 	## The bubble scene's own facts at one hash point: "net", the sum of
-	## the gas ledger's sky net of steam over the ticks; and at the paint's
+	## the gas ledger's sky net of steam over the ticks; at the paint's
 	## tick "trap", [the world's steam, the steam handed], "well", the
-	## well's energy, and "logged", the paint as the tick logged it.
+	## well's energy, and "logged", the paint as the tick logged it; and
+	## at the hash points of the ticks the bubble lives in and is credited
+	## at (BUBBLE_TICK to BUBBLE_TICK + BUBBLE_CELLS.size()) "set_energy",
+	## a row [tick, cell, figure, the cell's liquid_energy_share, whether
+	## its world holds liquid and gas both, the figure less the ambient
+	## energy of the cell's liquid] for every SET_ENERGY the tick's apply
+	## sent, the ambient energy being ambient_energy_of summed over the
+	## cell's liquid-owned portions (its water, and the bubble's steam
+	## where it stands).
 	own["net"] = int(own.get("net", 0)) + t.gas.ledger.net(H.STEAM)
+	if index >= BUBBLE_TICK and index <= BUBBLE_TICK + BUBBLE_CELLS.size():
+		var rows: Array = own.get("set_energy", [])
+		var sent := t.bridge.sent
+		for k in range(sent.size()):
+			if sent.kind[k] != LiquidEdits.SET_ENERGY:
+				continue
+			var cell := sent.cell[k]
+			var ambient := 0
+			var base := cell * CellWorld.SLOTS
+			for slot in range(t.world.count[cell]):
+				if t.world.owner[base + slot] == LIQUID:
+					ambient += t.world.ambient_energy_of(t.world.amount[base + slot], t.world.substance[base + slot], t.props)
+			var both := t.world.owner_amount(cell, LIQUID) > 0 and t.world.gas_quantity(cell) > 0
+			rows.append([index, cell, int(sent.a[k]), t.world.liquid_energy_share(cell, t.props), both, int(sent.a[k]) - ambient])
+		own["set_energy"] = rows
 	if index == BUBBLE_TICK:
 		own["trap"] = [H.total_amount(t.world, H.STEAM), int(t.bridge.ledger.handed.get(H.STEAM, 0))]
 		own["well"] = t.world.energy[WELL]
@@ -643,67 +683,6 @@ static func rest_row(f: Dictionary, after: int) -> Array[int]:
 	return [-1, 0, 0]
 
 
-static func open_width(row: int) -> int:
-	## The vessel's open width at a row: its cells that are neither wall
-	## nor sky (LiquidScenarios96.open_xs over a fresh cauldron): 33 in row
-	## 68, 23 in row 69, the floor row, and 1 in row 70, the well's.
-	return C.open_xs(C.cauldron(), row).size()
-
-
-static func stale_unmet(scene_name: String) -> PackedStringArray:
-	## The guards of the clauses the scene's judge labels UNMET, read on
-	## the pins alone: a line for every such clause whose pin would say the
-	## clause is met, none as the pins stand. A clause recorded as unmet is
-	## pinned by replay like any other, so a law that mends it shows first
-	## as a failed equality; the re-pin that follows would leave the label,
-	## the docstring and the record saying UNMET over a pin that says met,
-	## and the guard fails that re-pin until the text is brought up to
-	## date. What a pin says is met, clause by clause:
-	##   the rest      no particle moving at the last hash point;
-	##   the sleep     a tick from which every substep is skipped to the
-	##                 run's end;
-	##   within 50     the first hash point at rest no later than the
-	##                 fiftieth after the spigot's last tick (counted as
-	##                 fill's tick 79 is the fiftieth after tick 29:
-	##                 fill_10's tick 67 is the 58th after tick 9); a
-	##                 pin of -1, no hash point at rest, is not met;
-	##   the flat top  the top liquid row holding FLUID cells over its
-	##                 whole open width (open_width of the pinned row: a
-	##                 pool of fifteen cells lying flat would be the well
-	##                 and the floor row, row 69 with 23 of 23; row 68
-	##                 with 33 is no state of that scene);
-	##   the layering  no column with water under its highest mercury and
-	##                 no cell holding both.
-	var stale := PackedStringArray()
-	var tail := ": the test's text and tests/perf/liquids/REPORT.md are to be brought up to date"
-	match scene_name:
-		"fill":
-			if FILL_MOVING == 0:
-				stale.append("fill: the pins say the rest clause is met (no particle moving at the last hash point)" + tail)
-			if FILL_SLEEP[0] >= 0:
-				stale.append("fill: the pins say the sleep clause is met (every substep skipped from tick %d on)%s" % [FILL_SLEEP[0], tail])
-			if FILL_FLAT[1] == open_width(FILL_FLAT[0]):
-				stale.append("fill: the pins say the flat clause is met (row %d holds FLUID cells over its whole open width, %d)%s" % [
-					FILL_FLAT[0], FILL_FLAT[1], tail])
-		"fill_10":
-			if FILL_10_STILL >= 0 and FILL_10_STILL - (FILL_10_OFF_TICK - 1) <= 50:
-				stale.append("fill_10: the pins say the pool rests within 50 ticks of the spigot's last (the hash point of tick %d)%s" % [FILL_10_STILL, tail])
-			if FILL_10_FLAT[1] == open_width(FILL_10_FLAT[0]):
-				stale.append("fill_10: the pins say the flat clause is met (row %d holds FLUID cells over its whole open width, %d)%s" % [
-					FILL_10_FLAT[0], FILL_10_FLAT[1], tail])
-		"laid_scaled":
-			if LAID_SCALED_END[0] == 0:
-				stale.append("laid_scaled: the pins say the rest clause is met (no particle moving at the last hash point)" + tail)
-			if LAID_SCALED_LAYERS[0] == 0 and LAID_SCALED_LAYERS[1] == 0:
-				stale.append("laid_scaled: the pins say the layering clause is met (no column with water under mercury, no cell holding both)" + tail)
-		"poured":
-			if POURED_END[0] == 0:
-				stale.append("poured: the pins say the rest clause is met (no particle moving at the last hash point)" + tail)
-			if POURED_LAYERS[0] == 0 and POURED_LAYERS[1] == 0:
-				stale.append("poured: the pins say the layering clause is met (no column with water under mercury, no cell holding both)" + tail)
-	return stale
-
-
 static func expect(failures: PackedStringArray, label: String, what: String, got: Variant, want: Variant) -> void:
 	## One clause: got == want, else a line "label: what: expected want,
 	## got got".
@@ -744,39 +723,30 @@ static func judge_fill(f: Dictionary, failures: PackedStringArray) -> void:
 	## points, the pour raises no gas request and the solver holds no gas
 	## particle at the end.
 	##
-	## UNMET at this size, recorded and pinned by replay: "within 50 more
-	## ticks every particle velocity is 0, the solver is asleep ... and
-	## the top liquid row is flat". At the hash point of tick 79, the
-	## fiftieth after the spigot's last, FILL_MOVING particles move, the
-	## fastest at FILL_SPEED; no substep was skipped in the run (FILL_SLEEP:
-	## 79 * 12 run); and the highest row holding a particle is row 68 with
-	## FILL_FLAT[1] of its 33 cells typed FLUID. Fifteen cells are the
-	## well, the floor row's 23 at 14 / 23 and nothing above: the 16x12
-	## scene's five cells over its well and seven floor cells, by the
-	## vessel's shape. The stream falls 57 rows here and lands at eight
-	## cells a tick, and it is long in landing: the highest row holding a
-	## particle is the nozzle's until the hash point of tick 30 and row 68
-	## only from that of tick 63, so 33 of the 50 ticks pass before the
-	## last water is in the pool. The pool it leaves hunts as the poured
-	## pools of design 6.4 do. Each of the three clauses has its guard
-	## (stale_unmet). The two other amounts tried, and no more (the plan's
-	## rule): the 16x12 scene's own ten ticks, fill_10, which rests late
-	## and as a film, and 48 ticks, 24 cells, the amount at which the well
-	## and the floor row hold whole cells, which does not rest within 160
-	## ticks (tests/perf/liquids/REPORT.md).
+	## Met, the rest clauses of the design ("within 50 more ticks every
+	## particle velocity is 0, the solver is asleep ... and the top liquid
+	## row is flat"): LiquidScenarios96.rest_clauses, every one met (the
+	## settling plan's Task 20, which took the UNMET labels away). Pinned
+	## by replay, beside them: at the hash point of tick 79 FILL_MOVING
+	## particles move, the fastest at FILL_SPEED; the tick from which every
+	## substep is skipped and the run's substeps as run and skipped
+	## (FILL_SLEEP); and the top liquid row with its FLUID cells and the
+	## grid's (FILL_FLAT). Fifteen cells are the well and the floor row's
+	## 23 at 14 / 23: the stream falls 57 rows here and lands at eight
+	## cells a tick, and the settle stage levels what lands.
 	judge_common("fill", f, failures)
 	var end: int = f["rows"].size() - 1
 	expect(failures, "fill", "the rates handed", f["handed"], handed_as(FILL_OFF_TICK, end + 1))
 	expect(failures, "fill", "[the world's water, the solver's]", f["water"], [30 * RATE, 30 * RATE])
 	expect(failures, "fill", "what left by the sky", f["sky"], 0)
 	expect(failures, "fill", "[gas requests, gas particles at the end]", [requests_of(f, KIND_GAS).size(), f["gas"][end]], [0, 0])
-	expect(failures, "fill", "UNMET, the rest: [particles moving, the largest speed] at the hash point of tick 79", [f["moving"][end], f["speed"][end]],
+	expect(failures, "fill", "the rest clauses not met (LiquidScenarios96.rest_clauses)", C.rest_clauses("fill", f), PackedStringArray())
+	expect(failures, "fill", "[particles moving, the largest speed] at the hash point of tick 79", [f["moving"][end], f["speed"][end]],
 		[FILL_MOVING, FILL_SPEED])
-	expect(failures, "fill", "UNMET, the sleep: [the tick from which every substep is skipped, substeps run, skipped]", [asleep_from(f), f["run"][0], f["run"][1]],
+	expect(failures, "fill", "[the tick from which every substep is skipped, substeps run, skipped]", [asleep_from(f), f["run"][0], f["run"][1]],
 		FILL_SLEEP)
-	expect(failures, "fill", "UNMET, the flat top: [the top liquid row, its FLUID cells, FLUID cells in all]", [f["top"][end], f["fluid_top"][end], f["fluid"][end]],
+	expect(failures, "fill", "[the top liquid row, its FLUID cells, FLUID cells in all]", [f["top"][end], f["fluid_top"][end], f["fluid"][end]],
 		FILL_FLAT)
-	failures.append_array(stale_unmet("fill"))
 
 
 static func judge_fill_10(f: Dictionary, failures: PackedStringArray) -> void:
@@ -786,19 +756,18 @@ static func judge_fill_10(f: Dictionary, failures: PackedStringArray) -> void:
 	## the solver; nothing by the sky; the books and the mirror at each
 	## tick; no gas request and no gas particle.
 	##
-	## Pinned by replay: the pool comes to rest. The hash point of tick
-	## FILL_10_STILL is the first after the spigot stops at which every
-	## velocity is (0, 0); the substeps before it ran FILL_10_REST[0] and
-	## slept through FILL_10_REST[1], a rest in the middle of a tick, and
-	## the twelve substeps of every tick after it are skipped to the run's
-	## end. UNMET: that hash point is the 58th after the spigot's last
-	## tick, 9 (counted as fill's tick 79 is the fiftieth after tick 29;
-	## the substeps that brought the rest are tick 66's), not within the
-	## design's 50; and the pool is not flat as the design counts it: five
+	## Met: LiquidScenarios96.rest_clauses, every one (the settling plan's
+	## Task 20). Pinned by replay: the pool comes to rest. The hash point
+	## of tick FILL_10_STILL is the first after the spigot stops at which
+	## every velocity is (0, 0); the substeps before it ran FILL_10_REST[0]
+	## and slept through FILL_10_REST[1], and the twelve substeps of every
+	## tick after it are skipped to the run's end. Under the settle stage
+	## the rest falls at a tick's edge (twelve run, none slept through);
+	## the rest in the middle of a tick is the scene drop's to show. Five
 	## cells are the well and a film of 4 / 23 of a cell on the floor row,
 	## under the half cell that types a cell FLUID, so the top liquid row,
 	## row 69, holds FILL_10_FLAT[1] FLUID cells of its 23 and the grid
-	## one, the well. Each of the two has its guard (stale_unmet).
+	## FILL_10_FLAT[2], the well.
 	judge_common("fill_10", f, failures)
 	var end: int = f["rows"].size() - 1
 	expect(failures, "fill_10", "the rates handed", f["handed"], handed_as(FILL_10_OFF_TICK, end + 1))
@@ -807,13 +776,13 @@ static func judge_fill_10(f: Dictionary, failures: PackedStringArray) -> void:
 	expect(failures, "fill_10", "[gas requests, gas particles at the end, particles moving at the end]",
 		[requests_of(f, KIND_GAS).size(), f["gas"][end], f["moving"][end]], [0, 0, 0])
 	var still := still_tick(f, FILL_10_OFF_TICK)
-	expect(failures, "fill_10", "UNMET, within 50 ticks: [the first tick at rest, asleep from, the substeps before the first tick at rest as run and skipped]",
+	expect(failures, "fill_10", "the rest clauses not met (LiquidScenarios96.rest_clauses)", C.rest_clauses("fill_10", f), PackedStringArray())
+	expect(failures, "fill_10", "[the first tick at rest, asleep from, the substeps before the first tick at rest as run and skipped]",
 		[still, asleep_from(f), f["rows"][still] if still >= 0 else []], [FILL_10_STILL, FILL_10_STILL + 1, FILL_10_REST])
-	expect(failures, "fill_10", "UNMET, the flat top: [the top liquid row, its FLUID cells, FLUID cells in all]",
+	expect(failures, "fill_10", "[the top liquid row, its FLUID cells, FLUID cells in all]",
 		[f["top"][end], f["fluid_top"][end], f["fluid"][end]], FILL_10_FLAT)
-	failures.append_array(stale_unmet("fill_10"))
-	if FILL_10_REST[0] == 0 or FILL_10_REST[1] == 0:
-		failures.append("fill_10: the pins say the pool rests at a tick's edge: the scene does not show a rest in the middle of a tick")
+	if FILL_10_STILL < 0:
+		failures.append("fill_10: the pins say the pool does not come to rest: the scene does not show its scenario")
 
 
 static func judge_laid(scene_name: String, f: Dictionary, eighths: int, asleep: int, moved: Array[int], requests: int, failures: PackedStringArray) -> void:
@@ -846,38 +815,27 @@ static func judge_laid_scaled(f: Dictionary, failures: PackedStringArray) -> voi
 	## the well and the floor row at tick 0, 24 cells, and at tick 10 six
 	## eighths of row 68, 198 eighths of water, as whole cells from the
 	## left ledge (24 full cells, 6 eighths in the 25th, eight cells
-	## empty); 100 ticks.
+	## empty); 130 ticks (ruling R312).
 	##
-	## UNMET, recorded and pinned by replay. The layer does not come to
-	## rest: after the water's paint no tick's substeps are all skipped.
-	## The gas pass traps air the churning layer closes over, four
-	## requests of KIND_GAS (LAID_SCALED_TRAPS, [tick, cell, substance,
-	## amount, energy]); the third, a quarter of a cell at tick 86 in the
-	## floor row's (49, 69), rises into (49, 68), where at substep 6 of
-	## tick 87 the cell holds a quarter of air, a quarter of water and an
-	## eighth of mercury. Stage 3 ranks air first (the largest sum, the
-	## lower id on a tie), the cell's liquid weighs as its medium (the
-	## full cell below holds it: ruling R24), so the cell's density is
-	## air's and stage 9 moves its four faces by three million quanta: the
-	## particles within reach are capped at ten cells a tick and thrown
-	## (tests/perf/liquids/REPORT.md has the trace). At the hash point of
-	## tick 88 the largest speed is LAID_SCALED_BURST, against 50_008 at
-	## most before it; liquid reaches the sky row from tick 97 and half a
-	## cell of mercury has left the world by the run's end, booked by the
-	## bridge's sky figures (LAID_SCALED_SKY, their sum over the run).
-	##
-	## Met through all of it: the books and the mirror law at each of the
-	## 100 hash points, no particle in a wall cell, the water whole in the
-	## world and in the solver, and the mercury the world holds equal to
-	## the solver's. The two clauses labelled UNMET, the rest and the
-	## layering, each have their guard (stale_unmet).
+	## Met: LiquidScenarios96.rest_clauses, every one (at rest within the
+	## scenario's window of the paint, layered; the settling plan's Task
+	## 20, which took the UNMET labels away). Pinned by replay: [the tick
+	## from which every substep is skipped, particles moving at the end,
+	## the largest speed at the end] (LAID_SCALED_END); the largest speed
+	## at the hash points of ticks 10 to 87 and at tick 88
+	## (LAID_SCALED_BEFORE, LAID_SCALED_BURST, the old law's burst); the
+	## gas requests (LAID_SCALED_TRAPS: the settling layer closes over no
+	## air); what left by the bridge's sky figures (LAID_SCALED_SKY); and
+	## [columns with water under mercury, cells holding both] at the end
+	## (LAID_SCALED_LAYERS). Met with them: the books and the mirror law at
+	## each of the 130 hash points, no particle in a wall cell, the water
+	## and the mercury whole in the world and in the solver (nothing left
+	## by the sky).
 	judge_common("laid_scaled", f, failures)
 	var end: int = f["rows"].size() - 1
-	var unslept := true
-	for index in range(C.LAID_TICK + 2, end + 1):
-		unslept = unslept and f["rows"][index] == [SUBSTEPS, 0]
-	expect(failures, "laid_scaled", "UNMET, the rest: [every substep from tick 11 on was run, particles moving at the end, the largest speed at the end]",
-		[unslept, f["moving"][end], f["speed"][end]], [true, LAID_SCALED_END[0], LAID_SCALED_END[1]])
+	expect(failures, "laid_scaled", "the rest clauses not met (LiquidScenarios96.rest_clauses)", C.rest_clauses("laid_scaled", f), PackedStringArray())
+	expect(failures, "laid_scaled", "[the tick from which every substep is skipped, particles moving at the end, the largest speed at the end]",
+		[asleep_from(f), f["moving"][end], f["speed"][end]], LAID_SCALED_END)
 	var before := 0
 	for index in range(C.LAID_TICK, 88):
 		before = maxi(before, f["speed"][index])
@@ -885,44 +843,41 @@ static func judge_laid_scaled(f: Dictionary, failures: PackedStringArray) -> voi
 	expect(failures, "laid_scaled", "the gas requests [tick, cell, substance, amount, energy]", requests_of(f, KIND_GAS), LAID_SCALED_TRAPS)
 	expect(failures, "laid_scaled", "what left by the sky, amounts and energy summed over the run", f["sky"], LAID_SCALED_SKY)
 	expect(failures, "laid_scaled", "[the world's water, the solver's]", f["water"], [198 * (ONE / 8), 198 * (ONE / 8)])
-	expect(failures, "laid_scaled", "[the world's mercury, the solver's]", f["mercury"], [24 * ONE - ONE / 2, 24 * ONE - ONE / 2])
+	expect(failures, "laid_scaled", "[the world's mercury, the solver's]", f["mercury"], [24 * ONE, 24 * ONE])
 	var layers: Dictionary = f["layers"]
-	expect(failures, "laid_scaled", "UNMET, the layering at the end: [columns with water under mercury, cells holding both]", [layers["unsorted"], layers["mixed"]],
+	expect(failures, "laid_scaled", "the layering at the end: [columns with water under mercury, cells holding both]", [layers["unsorted"], layers["mixed"]],
 		LAID_SCALED_LAYERS)
-	failures.append_array(stale_unmet("laid_scaled"))
 
 
 static func judge_poured(f: Dictionary, failures: PackedStringArray) -> void:
 	## Scenario 2 as the design words it, water poured onto mercury:
 	## mercury painted in the well and the floor row at tick 0, 24 cells,
 	## and the scenes' spigot over the well on from tick 10 and off from
-	## tick 40, fifteen cells of water; read for 50 ticks more, 90 ticks.
-	## Recorded whatever it does. Met: the thirty applies of ticks 10 to
-	## 39 hand 524_288 each (the nozzle's cell is open air), the world and
-	## the solver each hold 15_728_640 of water and 25_165_824 of mercury,
-	## nothing leaves by the sky and the books and the mirror law hold at
-	## each of the 90 hash points. UNMET, pinned by replay: at the hash
-	## point of tick 89, the fiftieth after the spigot's last, POURED_END
-	## [0] particles move, the fastest at POURED_END[1]; no tick's
-	## substeps were all skipped after the spigot was turned on; and the
-	## pool is not sorted: POURED_LAYERS columns hold water under their
-	## highest mercury and that many cells hold both. Each of the two has
-	## its guard (stale_unmet).
+	## tick 40, fifteen cells of water; 160 ticks (ruling R312). Met: the
+	## thirty applies of ticks 10 to 39 hand 524_288 each (the nozzle's
+	## cell is open air), the world and the solver each hold 15_728_640 of
+	## water and 25_165_824 of mercury, nothing leaves by the sky, the
+	## books and the mirror law hold at each of the 160 hash points, and
+	## LiquidScenarios96.rest_clauses, every one (at rest within the
+	## scenario's window of the spigot's last tick, layered; the settling
+	## plan's Task 20, which took the UNMET labels away). Pinned by
+	## replay: [the tick from which every substep is skipped, particles
+	## moving at the end, the largest speed at the end] (POURED_END), and
+	## [columns with water under their highest mercury, cells holding
+	## both] at the end (POURED_LAYERS: the cells of the interface row
+	## hold both, within the rest clauses' grain).
 	judge_common("poured", f, failures)
 	var end: int = f["rows"].size() - 1
 	expect(failures, "poured", "the rates handed", f["handed"], handed_as(POURED_OFF_TICK - POURED_ON_TICK, end + 1, POURED_ON_TICK))
 	expect(failures, "poured", "[the world's water, the solver's]", f["water"], [30 * RATE, 30 * RATE])
 	expect(failures, "poured", "[the world's mercury, the solver's]", f["mercury"], [24 * ONE, 24 * ONE])
 	expect(failures, "poured", "what left by the sky", f["sky"], 0)
-	var unslept := true
-	for index in range(POURED_ON_TICK + 2, end + 1):
-		unslept = unslept and f["rows"][index] == [SUBSTEPS, 0]
-	expect(failures, "poured", "UNMET, the rest: [every substep from tick 11 on was run, particles moving at the end, the largest speed at the end]",
-		[unslept, f["moving"][end], f["speed"][end]], [true, POURED_END[0], POURED_END[1]])
+	expect(failures, "poured", "the rest clauses not met (LiquidScenarios96.rest_clauses)", C.rest_clauses("poured", f), PackedStringArray())
+	expect(failures, "poured", "[the tick from which every substep is skipped, particles moving at the end, the largest speed at the end]",
+		[asleep_from(f), f["moving"][end], f["speed"][end]], POURED_END)
 	var layers: Dictionary = f["layers"]
-	expect(failures, "poured", "UNMET, the layering at the end: [columns with water under mercury, cells holding both]", [layers["unsorted"], layers["mixed"]],
+	expect(failures, "poured", "the layering at the end: [columns with water under mercury, cells holding both]", [layers["unsorted"], layers["mixed"]],
 		POURED_LAYERS)
-	failures.append_array(stale_unmet("poured"))
 
 
 static func judge_calm(scene_name: String, f: Dictionary, first: int, substeps: int, cells: int, failures: PackedStringArray) -> void:
@@ -978,9 +933,17 @@ static func judge_bubble(f: Dictionary, failures: PackedStringArray) -> void:
 	## room, a cell of water), so the gas pass of the same tick traps the
 	## steam as one request [the well, steam, 131_072, 179] and the well
 	## keeps its water's 4_800_512; the world then holds no steam and the
-	## steam is handed. At ambient the heat pass moves no energy across a
-	## pool cell's faces, so no SET_ENERGY is sent while the bubble lives
-	## and the particle carries the trap's 179 to the surface. It converts
+	## steam is handed. The bubble's entry moves water, not heat (the
+	## settle stage relieves the well and levels the surface it lifts), so
+	## the pool's moved cells are sent their energy again: every SET_ENERGY
+	## of the ticks the bubble lives in and is credited at lands on a cell
+	## whose world holds liquid beside gas and carries that cell's
+	## liquid_energy_share at the hash point, as the headless scenario 4
+	## holds it (TestLiquidScenarios.scenario_4_bubble_to_atmosphere). No
+	## heat is moved: the books' energy identity (judge_common, "the T2
+	## identities that failed") holds the total at every tick. The particle
+	## carries the trap's 179 to the surface (the gas particles' rows
+	## below). It converts
 	## in the air cell over the pool's column, (48, 68), and the build of
 	## the next tick credits that cell's atmosphere with exactly the
 	## request's amount and energy. At the end the steam has left through
@@ -994,7 +957,20 @@ static func judge_bubble(f: Dictionary, failures: PackedStringArray) -> void:
 	## build credits it, and the pool's rest after it: the bubble's
 	## passage moves the pool, which comes to rest in the middle of a
 	## tick, BUBBLE_REST[1] run and BUBBLE_REST[2] skipped before the hash
-	## point of tick BUBBLE_REST[0], and sleeps from the next tick on.
+	## point of tick BUBBLE_REST[0], and sleeps from the next tick on. And,
+	## observed (ruling R318 of the settling plan's Task 20): the
+	## SET_ENERGY edits' count at each of those ticks
+	## (BUBBLE_SET_ENERGIES), and the band of their distance from the
+	## ambient energy of the cell's liquid (BUBBLE_AMBIENT_BAND, [least,
+	## most], 1.5 parts in a million at most). The distance is the residue
+	## of integer divisions: the air's part, air's ambient energy being
+	## formed from a full cell's coarse figure (1378 where the fine chain
+	## reads 1382) and so under water's by fine mass, at most (4_800_512 /
+	## 2^30 - 1378 / 309_165) * 309_165 + 1 = 5.22 quanta, derived; the
+	## share's floor, under one; and the remainders the particles carry
+	## from the calm pool's partition (the lowest live index takes the
+	## floors' remainder), which the settle stage moves between cells and
+	## for which no closed bound is derived.
 	judge_common("bubble", f, failures)
 	var end: int = f["rows"].size() - 1
 	var own: Dictionary = f["own"]
@@ -1011,10 +987,28 @@ static func judge_bubble(f: Dictionary, failures: PackedStringArray) -> void:
 	expect(failures, "bubble", "the gas particles [tick, cell, substance, amount, energy]", f["gas_at"], want_at)
 	expect(failures, "bubble", "the escaped entries credited [tick, cell, substance, amount, energy]", f["credits"],
 		[[BUBBLE_TICK + BUBBLE_CELLS.size(), ABOVE_POOL] + bubble])
-	var energies := 0
+	var by_tick: Array[int] = []
 	for index in range(BUBBLE_TICK, BUBBLE_TICK + BUBBLE_CELLS.size() + 1):
-		energies += f["energies"][index]
-	expect(failures, "bubble", "SET_ENERGY edits while the bubble lives and at its credit", energies, 0)
+		by_tick.append(int(f["energies"][index]))
+	var set_energy: Array = own.get("set_energy", [])
+	var off_rule := []
+	var band: Array[int] = []
+	for row: Array in set_energy:
+		if not bool(row[4]) or int(row[2]) != int(row[3]):
+			off_rule.append(row.slice(0, 4))
+		var distance := int(row[5])
+		if band.is_empty():
+			band.append_array([distance, distance])
+		else:
+			band[0] = mini(band[0], distance)
+			band[1] = maxi(band[1], distance)
+	var edits := 0
+	for count in BUBBLE_SET_ENERGIES:
+		edits += count
+	expect(failures, "bubble", "the SET_ENERGY edits while the bubble lives and at its credit not on a cell holding liquid and gas at its liquid share [tick, cell, figure, share]",
+		off_rule, [])
+	expect(failures, "bubble", "[the edits of ticks 3 to 6 by tick, the SET_ENERGY rows among them, the band of their distance from the ambient energy of the cell's liquid]",
+		[by_tick, set_energy.size(), band], [BUBBLE_SET_ENERGIES, edits, BUBBLE_AMBIENT_BAND])
 	expect(failures, "bubble", "at the end [gas-owned steam, the sum of the sky's net, the world's steam, the solver's, the steam handed, gas particles]",
 		[own["owned"], own["net"], f["steam"][0], f["steam"][1], own["handed"], f["gas"][end]], [0, BUBBLE_AMOUNT, 0, 0, 0, 0])
 	var rest := rest_row(f, BUBBLE_TICK)
@@ -1137,16 +1131,21 @@ static func judge_ledge(f: Dictionary, failures: PackedStringArray) -> void:
 	## remove and the spigot is off, so the changed mask is the tick's
 	## only wake (design 6.4, 6.8). The pool was asleep (every substep of
 	## ticks 1 to 11 skipped) and the substeps of tick 12 run: stage 14
-	## pushes the three particles standing in the new obstacle to the
-	## nearest open neighbour, the cell above, (32, 67), where the
-	## obstacle under them carries them. No particle stands in a wall
-	## cell at any hash point, the water is whole (24 cells and 99
-	## eighths) and the sand is the 524_288 painted.
+	## pushes the three particles standing in the new obstacle out of it,
+	## so the painted cell holds none at tick 13's hash point. No particle
+	## stands in a wall cell at any hash point, the water is whole (24
+	## cells and 99 eighths) and the sand is the 524_288 painted.
 	##
 	## Pinned by replay: the substeps of tick 12 as run and skipped
 	## (LEDGE_WOKEN: the push and the rest after it take LEDGE_WOKEN[0]
-	## substeps and the device sleeps through the others), and the pool
-	## asleep again from tick 14 on.
+	## substeps and the device sleeps through the others), and the tick
+	## from which the pool is asleep again (LEDGE_ASLEEP). And, observed
+	## (ruling R317 of the settling plan's Task 20), the particles in the
+	## cell above the painted one at tick 13 (LEDGE_ABOVE): the settle
+	## stage carries the pushed water on within the same tick, so at that
+	## hash point the cell above, (32, 67), holds one particle of 115_200
+	## and the cell above and to the right, (33, 67), two of 81_920, and
+	## the tick after, those two stand in the film's next cell, (33, 68).
 	judge_common("ledge", f, failures)
 	var end: int = f["rows"].size() - 1
 	var own: Dictionary = f["own"]
@@ -1161,10 +1160,11 @@ static func judge_ledge(f: Dictionary, failures: PackedStringArray) -> void:
 		[1, LEDGE_SAND * (ONE / 8), ONE / 8, 0, 0])
 	var walls: int = own["mask"][0]
 	expect(failures, "ledge", "the obstacle cells at the hash points of ticks 11, 12 and 13", own["mask"], [walls, walls + 1, walls + 1])
-	expect(failures, "ledge", "[particles in the painted cell, in the cell above it] at the hash points of ticks 11, 12 and 13", own["cells"],
-		[[LEDGE_FILM, 0], [LEDGE_FILM, 0], [0, LEDGE_FILM]])
+	expect(failures, "ledge", "[particles in the painted cell, in the cell above it] at the hash points of ticks 11 and 12, and in the painted cell at 13",
+		[own["cells"][0], own["cells"][1], own["cells"][2][0]], [[LEDGE_FILM, 0], [LEDGE_FILM, 0], 0])
+	expect(failures, "ledge", "the particles in the cell above the painted one at the hash point of tick 13", own["cells"][2][1], LEDGE_ABOVE)
 	expect(failures, "ledge", "[the substeps of tick 12 as run and skipped, asleep from, particles moving at the end]",
-		[f["rows"][LEDGE_TICK + 1], asleep_from(f), f["moving"][end]], [LEDGE_WOKEN, LEDGE_TICK + 2, 0])
+		[f["rows"][LEDGE_TICK + 1], asleep_from(f), f["moving"][end]], [LEDGE_WOKEN, LEDGE_ASLEEP, 0])
 	expect(failures, "ledge", "[the world's water, the solver's, the sand as powder, requests in the run, what left by the sky]",
 		[f["water"][0], f["water"][1], own["sand"], f["requests"].size(), f["sky"]], [24 * ONE + 99 * (ONE / 8), 24 * ONE + 99 * (ONE / 8), LEDGE_SAND * (ONE / 8), 0, 0])
 	if LEDGE_WOKEN[0] == 0:
@@ -1180,7 +1180,7 @@ static func judge(scene_name: String, f: Dictionary, failures: PackedStringArray
 		"fill_10":
 			judge_fill_10(f, failures)
 		"laid":
-			judge_laid("laid", f, 246, LAID_ASLEEP, LAID_MOVED, 3, failures)
+			judge_laid("laid", f, 246, LAID_ASLEEP, LAID_MOVED, LAID_REQUEST_TICKS, failures)
 			expect(failures, "laid", "the gas requests [tick, cell, substance, amount, energy]", requests_of(f, KIND_GAS), LAID_TRAPS)
 			if LAID_MOVED[0] == 0 or LAID_MOVED[1] == 0:
 				failures.append("laid: the pins say no particle moves: the scene does not show a settling (ruling R93: scenario 2's test tests a settling)")
@@ -1328,13 +1328,14 @@ static func rest_costs(scene_name: String, rests_in: int, failures: PackedString
 	## pays what the small scene pays:
 	##   tick 0  the readback built (8 dispatches and the one read) and
 	##           the apply (21): 29 and 1;
-	##   tick 1  the substeps of tick 0 recorded (1 + 12 * 65 = 781; the
-	##           device runs one or two and sleeps through the rest), the
-	##           readback (8, 1) and the apply (21): 810 and 1;
+	##   tick 1  the substeps of tick 0 recorded (1 + 12 * 89 = 1069, a
+	##           substep's 89 with the settle stage's 24; the device runs
+	##           one or two and sleeps through the rest), the readback (8,
+	##           1) and the apply (21): 1098 and 1;
 	##   tick 2  the substeps of tick 1, recorded again, the apply having
 	##           left the verdict unknown, and slept through; the readback,
 	##           handed back after its read (8, 1); and no apply: the read
-	##           showed the pool at rest on the last apply: 789 and 1;
+	##           showed the pool at rest on the last apply: 1077 and 1;
 	##   every later tick  nothing: 0 dispatches and 0 reads.
 	## The hash at the last hash point is the scene's committed hash.
 	## Returns the costs.
@@ -1368,7 +1369,7 @@ static func rest_costs(scene_name: String, rests_in: int, failures: PackedString
 	while want.size() < 2 * ticks:
 		want.append_array([0, 0])
 	expect(failures, "%s at rest" % scene_name, "[dispatches, reads] of each tick's own calls", costs, want)
-	expect(failures, "%s at rest" % scene_name, "[a substep's dispatches, a readback's, an apply's with no edit]", [rows, readback, apply], [65, 8, 21])
+	expect(failures, "%s at rest" % scene_name, "[a substep's dispatches, a readback's, an apply's with no edit]", [rows, readback, apply], [89, 8, 21])
 	expect(failures, "%s at rest" % scene_name, "the hash at the last hash point", h, golden_of(scene_name))
 	if gpu.available():
 		failures.append("%s at rest: the solver was not released" % scene_name)
@@ -1404,7 +1405,7 @@ static func check() -> Dictionary:
 	var msg := ("expected the %d scenes at 96x72 to hold their clauses at every hash point (the books, the mirror law and the scene's own, met and unmet as "
 		+ "pinned) and each scene's committed hash on the run read at every hash point, on the run unread in six calls of two and, where a substep was "
 		+ "skipped, with the skip off; a save at tick %d loaded onto a new device to end at the scene's hash; the two pools at rest to cost [dispatches, "
-		+ "reads] = [29, 1], [810, 1], [789, 1] and then nothing; nothing logged and every solver released; got %d hashes, the save and load %s with "
+		+ "reads] = [29, 1], [1098, 1], [1077, 1] and then nothing; nothing logged and every solver released; got %d hashes, the save and load %s with "
 		+ "%s in flight, the costs at rest %s and %s, logged %s, released %s; %d clause(s) failed%s%s. The scenes, with the figures %s: %s") % [
 			SCENES.size(), SAVE_TICK, hashes, str(saved["hashes"]), str(saved["in_flight"]), str(calm), str(fixed), str(logged.slice(0, LISTED)),
 			str(released), failures.size(), "" if failures.is_empty() else ": ", "; ".join(failures.slice(0, LISTED)), str(C.FIGURES),

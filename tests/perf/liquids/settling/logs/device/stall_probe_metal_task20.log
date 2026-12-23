@@ -1,0 +1,265 @@
+start 12:51:14
+load before: 12:51  up 7 days, 8 mins, 7 users, load averages: 2.88 3.71 3.91
+crash reports before: 2
+lock: Task 20 stall probe (Metal), 2026-12-23 12:51:14
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Metal 4.0 - Forward+ - Using Device #0: Apple - Apple M5 Max (Apple9)
+
+Loaded 19 substances
+=== liquids safety probe: a device that fails a wait ===
+Godot 4.8-stable (official) | debug build true | macOS 27.3.0 | Apple M5 Max | rendering method 'forward_plus' driver 'metal' | load 2.88 3.71 3.91
+command line args: --script tests/perf/liquids/device_stall/stall_probe.gd
+WARNING: Never signaled fence.
+     at: wait (drivers/metal/rendering_device_driver_metal3.cpp:52)
+     GDScript backtrace (most recent call first):
+         [0] device_or_skip (res://tests/integration/liquids/liquid_parity.gd:375)
+         [1] _run (res://tests/perf/liquids/device_stall/stall_probe.gd:290)
+         [2] _process (res://tests/perf/liquids/device_stall/stall_probe.gd:277)
+local RenderingDevice: device 'Apple M5 Max (Apple9)' | vendor 'Apple'
+the scene: the golden scene at the hash point of tick 5, loaded onto the device; one tick more on both with no stall: the twin's hash 4198753990793413813, the device's 4198753990793413813 (equal); 60 particles; 0 line(s) logged
+calibration 0: a pass of 4194304 steps took 60.0 ms
+calibration 1: a pass of 4194304 steps took 59.4 ms
+the spin: a pass of 4194304 steps, 59.4 ms; its words read [4194304, 227579176, 2, 0] after 2 pass(es)
+--- 1: a wait that fails and every read after it, taken from the device itself: a stall of 115 passes, about 6836 ms, in front of a call of twelve substeps ---
+  with no stall:
+         0 ms  read of `readback`, 60800 bytes asked: returned after 0 ms with 60800 bytes, words; nothing logged
+         0 ms  read of `scalars`, 64 bytes asked: returned after 0 ms with 64 bytes, words; nothing logged
+         0 ms  read of `driver`, 32 bytes asked: returned after 0 ms with 32 bytes, words; nothing logged
+         0 ms  read of `particles`, 196608 bytes asked: returned after 0 ms with 196608 bytes, words; nothing logged
+  the readback buffer's word 15 is marked 1234567 in a submit of its own, waited for; then the stall and the call are submitted (nothing logged):
+ERROR: timeout waiting for fence
+   at: wait (drivers/metal/rendering_device_driver_metal3.cpp:58)
+   GDScript backtrace (most recent call first):
+       [0] settle (res://src/liquids/liquid_gpu_frame.gd:862)
+       [1] _raw (res://tests/perf/liquids/device_stall/stall_probe.gd:523)
+       [2] _run (res://tests/perf/liquids/device_stall/stall_probe.gd:320)
+       [3] _process (res://tests/perf/liquids/device_stall/stall_probe.gd:277)
+      2002 ms  the wait for the submit (LiquidGpuFrame.settle, the device's sync) returned; 1 line(s) logged: timeout waiting for fence (wait, drivers/metal/rendering_device_driver_metal3.cpp:58)
+ERROR: timeout waiting for fence
+   at: wait (drivers/metal/rendering_device_driver_metal3.cpp:58)
+   GDScript backtrace (most recent call first):
+       [0] _device_reads (res://tests/perf/liquids/device_stall/stall_probe.gd:472)
+       [1] _raw (res://tests/perf/liquids/device_stall/stall_probe.gd:525)
+       [2] _run (res://tests/perf/liquids/device_stall/stall_probe.gd:320)
+       [3] _process (res://tests/perf/liquids/device_stall/stall_probe.gd:277)
+      2002 ms  read of `readback`, 60800 bytes asked: returned after 2002 ms with 60800 bytes, words; 1 line(s) logged: timeout waiting for fence (wait, drivers/metal/rendering_device_driver_metal3.cpp:58)
+ERROR: timeout waiting for fence
+   at: wait (drivers/metal/rendering_device_driver_metal3.cpp:58)
+   GDScript backtrace (most recent call first):
+       [0] _device_reads (res://tests/perf/liquids/device_stall/stall_probe.gd:472)
+       [1] _raw (res://tests/perf/liquids/device_stall/stall_probe.gd:525)
+       [2] _run (res://tests/perf/liquids/device_stall/stall_probe.gd:320)
+       [3] _process (res://tests/perf/liquids/device_stall/stall_probe.gd:277)
+      4004 ms  read of `scalars`, 64 bytes asked: returned after 2002 ms with 64 bytes, words; 1 line(s) logged: timeout waiting for fence (wait, drivers/metal/rendering_device_driver_metal3.cpp:58)
+      6007 ms  read of `driver`, 32 bytes asked: returned after 563 ms with 32 bytes, words; nothing logged
+      6570 ms  read of `particles`, 196608 bytes asked: returned after 0 ms with 196608 bytes, words; nothing logged
+      6570 ms  the scalars read through the frame (LiquidGpuFrame.read, its own plain read): returned after 0 ms with 16 word(s): BELIEVED; failed_read() ``; nothing logged
+      6570 ms  buffer_update of one word of the probe's own buffer: returned OK after 0 ms; nothing logged
+      6570 ms  read 0 of the spin's own words: returned after 0 ms with [4194304, 168196363, 117, 20261112] (117 pass(es) asked): THE DEVICE IS BACK; nothing logged
+      6570 ms  a submit of nothing and its wait, the device back: returned after 0.0 ms; nothing logged
+  the device back, the same reads:
+      6570 ms  read of `readback`, 60800 bytes asked: returned after 0 ms with 60800 bytes, words; nothing logged
+      6571 ms  read of `scalars`, 64 bytes asked: returned after 0 ms with 64 bytes, words; nothing logged
+      6571 ms  read of `driver`, 32 bytes asked: returned after 0 ms with 32 bytes, words; nothing logged
+      6571 ms  read of `particles`, 196608 bytes asked: returned after 0 ms with 196608 bytes, words; nothing logged
+  and again:
+      6571 ms  read of `readback`, 60800 bytes asked: returned after 0 ms with 60800 bytes, words; nothing logged
+      6571 ms  read of `scalars`, 64 bytes asked: returned after 0 ms with 64 bytes, words; nothing logged
+      6571 ms  read of `driver`, 32 bytes asked: returned after 0 ms with 32 bytes, words; nothing logged
+      6571 ms  read of `particles`, 196608 bytes asked: returned after 0 ms with 196608 bytes, words; nothing logged
+  the buffer_update made while the device was out: the word reads 20261112, it took
+  `readback`: the read behind the failed wait: 60800 bytes, A PART OF EACH: 14681 word(s) as after the stalled submit, 1 as before it and not as after, 30 zero and neither, 488 other; the device back: 60800 bytes, the words after the stalled submit; the two reads then are equal
+  `scalars`: the read behind the failed wait: 64 bytes, A PART OF EACH: 4 word(s) as after the stalled submit, 1 as before it and not as after, 4 zero and neither, 7 other; the device back: 64 bytes, the words after the stalled submit; the two reads then are equal
+  `driver`: the read behind the failed wait: 32 bytes, the words after the stalled submit; the device back: 32 bytes, the words after the stalled submit; the two reads then are equal
+  `particles`: the read behind the failed wait: 196608 bytes, the words after the stalled submit; the device back: 196608 bytes, the words after the stalled submit; the two reads then are equal
+  the scalars the frame believed behind the failed wait: 64 bytes, the words after the stalled submit
+  the readback buffer's mark, the device back: its word 15 reads 1234567 (the mark took)
+  the device's state against the twin's after the same twelve substeps: equal; nothing logged
+--- 2: a tick whose readback meets the failed wait: a stall of 78 passes, about 4637 ms, in front of the tick's boundary ---
+ERROR: timeout waiting for fence
+   at: wait (drivers/metal/rendering_device_driver_metal3.cpp:58)
+   GDScript backtrace (most recent call first):
+       [0] settle (res://src/liquids/liquid_gpu_frame.gd:862)
+       [1] _fetch (res://src/liquids/liquid_gpu_frame.gd:1319)
+       [2] read_bytes (res://src/liquids/liquid_gpu_frame.gd:964)
+       [3] readback (res://src/liquids/liquid_gpu_solver.gd:1086)
+       [4] take_readback (res://src/cells/liquid_bridge.gd:580)
+       [5] run_tick (res://src/cells/cell_tick.gd:237)
+       [6] _tick (res://tests/perf/liquids/device_stall/stall_probe.gd:602)
+       [7] _run (res://tests/perf/liquids/device_stall/stall_probe.gd:322)
+       [8] _process (res://tests/perf/liquids/device_stall/stall_probe.gd:277)
+ERROR: timeout waiting for fence
+   at: wait (drivers/metal/rendering_device_driver_metal3.cpp:58)
+   GDScript backtrace (most recent call first):
+       [0] _fetch (res://src/liquids/liquid_gpu_frame.gd:1325)
+       [1] read_bytes (res://src/liquids/liquid_gpu_frame.gd:964)
+       [2] readback (res://src/liquids/liquid_gpu_solver.gd:1086)
+       [3] take_readback (res://src/cells/liquid_bridge.gd:580)
+       [4] run_tick (res://src/cells/cell_tick.gd:237)
+       [5] _tick (res://tests/perf/liquids/device_stall/stall_probe.gd:602)
+       [6] _run (res://tests/perf/liquids/device_stall/stall_probe.gd:322)
+       [7] _process (res://tests/perf/liquids/device_stall/stall_probe.gd:277)
+ERROR: LiquidGpuSolver.readback: the read of 15200 words of `readback` brought 0 in its word 9 where 972960537 was chosen for this read (zeros: the device did not complete the read); nothing of it is believed
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] read_bytes (res://src/liquids/liquid_gpu_frame.gd:966)
+       [1] readback (res://src/liquids/liquid_gpu_solver.gd:1086)
+       [2] take_readback (res://src/cells/liquid_bridge.gd:580)
+       [3] run_tick (res://src/cells/cell_tick.gd:237)
+       [4] _tick (res://tests/perf/liquids/device_stall/stall_probe.gd:602)
+       [5] _run (res://tests/perf/liquids/device_stall/stall_probe.gd:322)
+       [6] _process (res://tests/perf/liquids/device_stall/stall_probe.gd:277)
+  CellTick.run_tick on the device returned after 4005 ms; it made 1 read(s) of the device; 3 line(s) logged: timeout waiting for fence (wait, drivers/metal/rendering_device_driver_metal3.cpp:58) | LiquidGpuSolver.readback: the read of 15200 words of `readback` brought 0 in its word 9 where 972960537 was chosen for this read (zeros: the device did not complete the read); nothing of it is believed (push_error, core/variant/variant_utility.cpp:1024)
+  the tick's messages: ["tick 6 did not run: the solver is lost: in readback, the read of 15200 words of `readback` brought 0 in its word 9 where 972960537 was chosen for this read (zeros: the device did not complete the read)"]
+  tick_index 6 before, 6 after (the twin's 7); the world's hash UNCHANGED by the call
+  the world's water: 2621440 quanta before the tick, 2621440 after it; the twin's after its tick: 3145728
+  the solver's word on itself (LiquidSolver.lost): `in readback, the read of 15200 words of `readback` brought 0 in its word 9 where 972960537 was chosen for this read (zeros: the device did not complete the read)`
+      4005 ms  read 0 of the spin's own words: returned after 542 ms with [4194304, -831480148, 195, 20261112] (195 pass(es) asked): THE DEVICE IS BACK; nothing logged
+  the device back, the readback buffer as it holds it: 60800 bytes, its header [72, 1, 4, 524288, 2400248, 0, 0, 0, 1, 972960537, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 24, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+  unpacked, against the readback the twin built at this boundary: equal
+  the same buffer read through the frame (LiquidGpuFrame.read_bytes): 60800 bytes believed, equal to the device's own; nothing logged
+  the device's state against the twin's after the readback alone (nothing written back, no apply): equal
+  the device's state against the twin's after its whole tick: live: twin 68, gpu 72; nothing logged
+  the device holds 72 particles, the twin 68
+--- 3: a read the driver refuses: made between a submit and its wait, against the device's own rule ---
+  the read before: the readback buffer's first 64 bytes, [72, 1, 4, 524288]; the probe's own buffer holds [4194304, -831480148, 195, 20261112]
+  a word written (buffer_update returned OK) and the buffer read, with a submit out and no wait: 16 bytes, [4194304, -831480148, 195, 7777]: the buffer's words with the word written: the device's answer; nothing logged
+  the frame's check of that read (seal_fault, the word 7777 chosen): believed
+  the wait taken, the buffer read again: [4194304, -831480148, 195, 7777]; nothing logged
+--- 4a: a write that waits behind a stall, and a write staged after the wait for it; a device of the probe's own ---
+  calibration 0: a pass of 4194304 steps took 62.1 ms
+  calibration 1: a pass of 4194304 steps took 58.4 ms
+  before: A [4194304, 227579176, 2, 0], B [0, 0, 0, 0]; the stall is 60 passes of 58.4 ms, about 3504 ms
+ERROR: timeout waiting for fence
+   at: wait (drivers/metal/rendering_device_driver_metal3.cpp:58)
+   GDScript backtrace (most recent call first):
+       [0] _waiting_raw (res://tests/perf/liquids/device_stall/stall_probe.gd:808)
+       [1] _waiting (res://tests/perf/liquids/device_stall/stall_probe.gd:773)
+       [2] _run (res://tests/perf/liquids/device_stall/stall_probe.gd:326)
+       [3] _process (res://tests/perf/liquids/device_stall/stall_probe.gd:277)
+      2002 ms  one submit: the stall's passes on A and, behind them, A's word 3 written 286331153 (buffer_update OK); the wait for it returned; 1 line(s) logged: timeout waiting for fence (wait, drivers/metal/rendering_device_driver_metal3.cpp:58)
+      2002 ms  B's word 3 written 7001 (buffer_update OK) and B read: returned after 1480 ms with [0, 0, 0, 7001]; nothing logged
+      3483 ms  read 0 of the stall's own words: returned after 0 ms with [4194304, -223518165, 62, 7001] (62 pass(es) asked): THE DEVICE IS BACK; nothing logged
+  the device back: A [4194304, -223518165, 62, 7001], B [0, 0, 0, 7001]
+  A's word 3, written 286331153 behind the stall: reads 7001: NOT what was written: THE WORD WRITTEN FOR B AFTER THE WAIT (the bytes staged for A were replaced before the device took them)
+--- 4b: the one write allowed behind what is out: the stall submitted, then a state uploaded, then the solver's plain read twice; an 8x8 pool ---
+  calibration 0: a pass of 4194304 steps took 58.5 ms
+  calibration 1: a pass of 4194304 steps took 58.1 ms
+  the stall is 78 passes of 58.1 ms, about 4530 ms
+  the state to upload holds 3 particles; its particle buffer's first words: [133072, 68536, -80, 70]
+ERROR: timeout waiting for fence
+   at: wait (drivers/metal/rendering_device_driver_metal3.cpp:58)
+   GDScript backtrace (most recent call first):
+       [0] settle (res://src/liquids/liquid_gpu_frame.gd:862)
+       [1] waits_on (res://src/liquids/liquid_gpu_frame.gd:928)
+       [2] upload_state (res://src/liquids/liquid_gpu_solver.gd:559)
+       [3] _waiting_upload (res://tests/perf/liquids/device_stall/stall_probe.gd:920)
+       [4] _waiting (res://tests/perf/liquids/device_stall/stall_probe.gd:774)
+       [5] _run (res://tests/perf/liquids/device_stall/stall_probe.gd:326)
+       [6] _process (res://tests/perf/liquids/device_stall/stall_probe.gd:277)
+         0 ms  upload_state returned after 2003 ms; the frame asked 0 proof(s); lost ``; 1 line(s) logged: timeout waiting for fence (wait, drivers/metal/rendering_device_driver_metal3.cpp:58)
+ERROR: timeout waiting for fence
+   at: wait (drivers/metal/rendering_device_driver_metal3.cpp:58)
+   GDScript backtrace (most recent call first):
+       [0] _fetch (res://src/liquids/liquid_gpu_frame.gd:1325)
+       [1] read_bytes (res://src/liquids/liquid_gpu_frame.gd:964)
+       [2] read (res://src/liquids/liquid_gpu_frame.gd:939)
+       [3] _read (res://src/liquids/liquid_gpu_solver.gd:1003)
+       [4] driver_words (res://src/liquids/liquid_gpu_solver.gd:1125)
+       [5] _reads_while_out (res://tests/perf/liquids/device_stall/stall_probe.gd:888)
+       [6] _waiting_upload (res://tests/perf/liquids/device_stall/stall_probe.gd:922)
+       [7] _waiting (res://tests/perf/liquids/device_stall/stall_probe.gd:774)
+       [8] _run (res://tests/perf/liquids/device_stall/stall_probe.gd:326)
+       [9] _process (res://tests/perf/liquids/device_stall/stall_probe.gd:277)
+ERROR: LiquidGpuSolver.driver_words: the read of 8 words of `driver` brought 0 in its word 8 where 1355548583 was chosen for this read (zeros: the device did not complete the read); nothing of it is believed
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] read_bytes (res://src/liquids/liquid_gpu_frame.gd:966)
+       [1] read (res://src/liquids/liquid_gpu_frame.gd:939)
+       [2] _read (res://src/liquids/liquid_gpu_solver.gd:1003)
+       [3] driver_words (res://src/liquids/liquid_gpu_solver.gd:1125)
+       [4] _reads_while_out (res://tests/perf/liquids/device_stall/stall_probe.gd:888)
+       [5] _waiting_upload (res://tests/perf/liquids/device_stall/stall_probe.gd:922)
+       [6] _waiting (res://tests/perf/liquids/device_stall/stall_probe.gd:774)
+       [7] _run (res://tests/perf/liquids/device_stall/stall_probe.gd:326)
+       [8] _process (res://tests/perf/liquids/device_stall/stall_probe.gd:277)
+      2003 ms  driver_words() 0 (the solver's plain read, its word stamped by a dispatch) returned after 2003 ms with []; lost `in driver_words, the read of 8 words of `driver` brought 0 in its word 8 where 1355548583 was chosen for this read (zeros: the device did not complete the read)`; 2 line(s) logged: timeout waiting for fence (wait, drivers/metal/rendering_device_driver_metal3.cpp:58) | LiquidGpuSolver.driver_words: the read of 8 words of `driver` brought 0 in its word 8 where 1355548583 was chosen for this read (zeros: the device did not complete the read); nothing of it is believed (push_error, core/variant/variant_utility.cpp:1024)
+      4005 ms  driver_words() 1 (the solver's plain read, its word stamped by a dispatch) returned after 520 ms with [0, 0, 0, 0, 0, 0, 0, 0]; lost `in driver_words, the read of 8 words of `driver` brought 0 in its word 8 where 1355548583 was chosen for this read (zeros: the device did not complete the read)`; nothing logged
+      4525 ms  read 0 of the stall's own words: returned after 0 ms with [4194304, -1523645412, 80, 0] (80 pass(es) asked): THE DEVICE IS BACK; nothing logged
+  the device back: its particle buffer's first words [133072, 68536, -80, 70]: as uploaded: the waiting write arrived as written
+  the device's state against the state uploaded: equal; nothing logged
+--- 4c: a write behind a wait that gave up: the stall submitted, then an apply, then the solver's plain read twice; an 8x8 pool ---
+  calibration 0: a pass of 4194304 steps took 58.3 ms
+  calibration 1: a pass of 4194304 steps took 58.3 ms
+  the stall is 112 passes of 58.3 ms, about 6528 ms
+  the event's seven words an apply writes from the scalars' word 4 on: [1, 100000, 100000, 0, 1000, 4, 4096]
+ERROR: timeout waiting for fence
+   at: wait (drivers/metal/rendering_device_driver_metal3.cpp:58)
+   GDScript backtrace (most recent call first):
+       [0] settle (res://src/liquids/liquid_gpu_frame.gd:862)
+       [1] proved (res://src/liquids/liquid_gpu_frame.gd:913)
+       [2] _proved (res://src/liquids/liquid_gpu_solver.gd:993)
+       [3] apply (res://src/liquids/liquid_gpu_solver.gd:756)
+       [4] _waiting_apply (res://tests/perf/liquids/device_stall/stall_probe.gd:960)
+       [5] _waiting (res://tests/perf/liquids/device_stall/stall_probe.gd:775)
+       [6] _run (res://tests/perf/liquids/device_stall/stall_probe.gd:326)
+       [7] _process (res://tests/perf/liquids/device_stall/stall_probe.gd:277)
+ERROR: timeout waiting for fence
+   at: wait (drivers/metal/rendering_device_driver_metal3.cpp:58)
+   GDScript backtrace (most recent call first):
+       [0] _fetch (res://src/liquids/liquid_gpu_frame.gd:1325)
+       [1] _prove (res://src/liquids/liquid_gpu_frame.gd:1377)
+       [2] proved (res://src/liquids/liquid_gpu_frame.gd:916)
+       [3] _proved (res://src/liquids/liquid_gpu_solver.gd:993)
+       [4] apply (res://src/liquids/liquid_gpu_solver.gd:756)
+       [5] _waiting_apply (res://tests/perf/liquids/device_stall/stall_probe.gd:960)
+       [6] _waiting (res://tests/perf/liquids/device_stall/stall_probe.gd:775)
+       [7] _run (res://tests/perf/liquids/device_stall/stall_probe.gd:326)
+       [8] _process (res://tests/perf/liquids/device_stall/stall_probe.gd:277)
+ERROR: LiquidGpuSolver.apply: a wait for the device took 2002 ms, and the read of the one word at `driver`'s seal brought 0 in its word 0 where 571202848 was chosen for this read (zeros: the device did not complete the read): it has not shown that it took what was submitted; nothing is written
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] proved (res://src/liquids/liquid_gpu_frame.gd:918)
+       [1] _proved (res://src/liquids/liquid_gpu_solver.gd:993)
+       [2] apply (res://src/liquids/liquid_gpu_solver.gd:756)
+       [3] _waiting_apply (res://tests/perf/liquids/device_stall/stall_probe.gd:960)
+       [4] _waiting (res://tests/perf/liquids/device_stall/stall_probe.gd:775)
+       [5] _run (res://tests/perf/liquids/device_stall/stall_probe.gd:326)
+       [6] _process (res://tests/perf/liquids/device_stall/stall_probe.gd:277)
+         0 ms  apply(no edit, no spawn request, the event on, tick 7) returned after 4003 ms; it recorded 0 dispatch(es), the frame asked 1 proof(s); lost `in apply, a wait for the device took 2002 ms, and the read of the one word at `driver`'s seal brought 0 in its word 0 where 571202848 was chosen for this read (zeros: the device did not complete the read): it has not shown that it took what was submitted`; 3 line(s) logged: timeout waiting for fence (wait, drivers/metal/rendering_device_driver_metal3.cpp:58) | LiquidGpuSolver.apply: a wait for the device took 2002 ms, and the read of the one word at `driver`'s seal brought 0 in its word 0 where 571202848 was chosen for this read (zeros: the device did not complete the read): it has not shown that it took what was submitted; nothing is written (push_error, core/variant/variant_utility.cpp:1024)
+ERROR: timeout waiting for fence
+   at: wait (drivers/metal/rendering_device_driver_metal3.cpp:58)
+   GDScript backtrace (most recent call first):
+       [0] _fetch (res://src/liquids/liquid_gpu_frame.gd:1325)
+       [1] read_bytes (res://src/liquids/liquid_gpu_frame.gd:964)
+       [2] read (res://src/liquids/liquid_gpu_frame.gd:939)
+       [3] _read (res://src/liquids/liquid_gpu_solver.gd:1003)
+       [4] driver_words (res://src/liquids/liquid_gpu_solver.gd:1125)
+       [5] _reads_while_out (res://tests/perf/liquids/device_stall/stall_probe.gd:888)
+       [6] _waiting_apply (res://tests/perf/liquids/device_stall/stall_probe.gd:963)
+       [7] _waiting (res://tests/perf/liquids/device_stall/stall_probe.gd:775)
+       [8] _run (res://tests/perf/liquids/device_stall/stall_probe.gd:326)
+       [9] _process (res://tests/perf/liquids/device_stall/stall_probe.gd:277)
+ERROR: LiquidGpuSolver.driver_words: the read of 8 words of `driver` brought 0 in its word 8 where 990131975 was chosen for this read (zeros: the device did not complete the read); nothing of it is believed
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] read_bytes (res://src/liquids/liquid_gpu_frame.gd:966)
+       [1] read (res://src/liquids/liquid_gpu_frame.gd:939)
+       [2] _read (res://src/liquids/liquid_gpu_solver.gd:1003)
+       [3] driver_words (res://src/liquids/liquid_gpu_solver.gd:1125)
+       [4] _reads_while_out (res://tests/perf/liquids/device_stall/stall_probe.gd:888)
+       [5] _waiting_apply (res://tests/perf/liquids/device_stall/stall_probe.gd:963)
+       [6] _waiting (res://tests/perf/liquids/device_stall/stall_probe.gd:775)
+       [7] _run (res://tests/perf/liquids/device_stall/stall_probe.gd:326)
+       [8] _process (res://tests/perf/liquids/device_stall/stall_probe.gd:277)
+      4003 ms  driver_words() 0 (the solver's plain read, its word stamped by a dispatch) returned after 2002 ms with []; lost `in apply, a wait for the device took 2002 ms, and the read of the one word at `driver`'s seal brought 0 in its word 0 where 571202848 was chosen for this read (zeros: the device did not complete the read): it has not shown that it took what was submitted`; 2 line(s) logged: timeout waiting for fence (wait, drivers/metal/rendering_device_driver_metal3.cpp:58) | LiquidGpuSolver.driver_words: the read of 8 words of `driver` brought 0 in its word 8 where 990131975 was chosen for this read (zeros: the device did not complete the read); nothing of it is believed (push_error, core/variant/variant_utility.cpp:1024)
+      6006 ms  driver_words() 1 (the solver's plain read, its word stamped by a dispatch) returned after 503 ms with [0, 0, 0, 0, 0, 0, 0, 0]; lost `in apply, a wait for the device took 2002 ms, and the read of the one word at `driver`'s seal brought 0 in its word 0 where 571202848 was chosen for this read (zeros: the device did not complete the read): it has not shown that it took what was submitted`; nothing logged
+      6509 ms  read 0 of the stall's own words: returned after 0 ms with [4194304, -561905695, 114, 0] (114 pass(es) asked): THE DEVICE IS BACK; nothing logged
+  the device back: its scalars [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+  the event's seven words on the device: [0, 0, 0, 0, 0, 0, 0]: as they stood before the apply: nothing of the apply was staged
+  the device's state against the twin's after the same apply: spigot.on: twin 1, gpu 0; against the twin's before it: equal; nothing logged
+=== done (load 2.08 3.43 3.80) ===
+exit 0
+load after: 12:51  up 7 days, 9 mins, 7 users, load averages: 2.08 3.43 3.80
+end 12:51:44
+crash reports after: 2

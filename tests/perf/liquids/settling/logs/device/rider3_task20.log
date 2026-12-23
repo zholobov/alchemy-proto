@@ -1,0 +1,19 @@
+start 11:15:52
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+Loaded 19 substances
+RIDER3 after liq_clear: (12, 8): type 0 p_air 0 fill 0; (12, 9): type 0 p_air 0 fill 0; (15, 12): type 0 p_air 0 fill 0; (15, 13): type 0 p_air 0 fill 0
+RIDER3 after liq_cell_lists: (12, 8): type 0 p_air 0 fill 0; (12, 9): type 0 p_air 0 fill 0; (15, 12): type 0 p_air 0 fill 0; (15, 13): type 0 p_air 0 fill 0
+RIDER3 after liq_p2g: (12, 8): type 0 p_air 0 fill 0; (12, 9): type 0 p_air 0 fill 0; (15, 12): type 0 p_air 0 fill 0; (15, 13): type 0 p_air 0 fill 0
+RIDER3 after liq_normalise: (12, 8): type 0 p_air 0 fill 1048576; (12, 9): type 0 p_air 0 fill 262144; (15, 12): type 0 p_air 0 fill 600000; (15, 13): type 0 p_air 0 fill 100000
+RIDER3 after liq_mass: (12, 8): type 0 p_air 0 fill 1048576; (12, 9): type 0 p_air 0 fill 262144; (15, 12): type 0 p_air 0 fill 600000; (15, 13): type 0 p_air 0 fill 100000
+RIDER3 after liq_density: (12, 8): type 1 p_air 0 fill 1048576; (12, 9): type 0 p_air 1638 fill 262144; (15, 12): type 1 p_air 0 fill 600000; (15, 13): type 0 p_air 624 fill 100000
+RIDER3 after liq_wall_zero: (12, 8): type 1 p_air 0 fill 1048576; (12, 9): type 0 p_air 1638 fill 262144; (15, 12): type 1 p_air 0 fill 600000; (15, 13): type 0 p_air 624 fill 100000
+RIDER3 after liq_save_vel: (12, 8): type 1 p_air 0 fill 1048576; (12, 9): type 0 p_air 1638 fill 262144; (15, 12): type 1 p_air 0 fill 600000; (15, 13): type 0 p_air 624 fill 100000
+RIDER3 after liq_gravity: (12, 8): type 1 p_air 0 fill 1048576; (12, 9): type 0 p_air 1638 fill 262144; (15, 12): type 1 p_air 0 fill 600000; (15, 13): type 0 p_air 624 fill 100000
+RIDER3 after liq_divergence: (12, 8): type 1 p_air 0 fill 1048576; (12, 9): type 0 p_air 1638 fill 262144; (15, 12): type 1 p_air 0 fill 600000; (15, 13): type 0 p_air 624 fill 100000
+RIDER3 after liq_jacobi: (12, 8): type 1 p_air 0 fill 1048576; (12, 9): type 0 p_air 1638 fill 262144; (15, 12): type 1 p_air 0 fill 600000; (15, 13): type 0 p_air 624 fill 100000
+RIDER3 FLUID 1 AIR 0
+godot_safe: no script error (Godot's exit status 0).
+exit 0
+end 11:15:53

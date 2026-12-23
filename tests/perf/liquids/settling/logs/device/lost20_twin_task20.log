@@ -1,0 +1,10 @@
+start 12:19:33
+load before: 12:19  up 6 days, 23:37, 7 users, load averages: 4.78 3.96 3.84
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+Loaded 19 substances
+LOST20 twin [asleep, run, skipped] [1, 44, 4], by tick [[12, 0], [12, 0], [12, 0], [8, 4]]
+godot_safe: no script error (Godot's exit status 0).
+exit 0
+load after: 12:19  up 6 days, 23:37, 7 users, load averages: 4.40 3.89 3.81
+end 12:19:34

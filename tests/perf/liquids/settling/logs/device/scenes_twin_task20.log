@@ -1,0 +1,76 @@
+start 11:44:21
+load before: 11:44  up 6 days, 23:02, 7 users, load averages: 4.26 4.42 3.50
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+Loaded 19 substances
+TWIN_SCENE fill: 80 ticks in 143552 ms, hash -607841409693636938, run [796, 152, 73], asleep_from 68, rest_index 67
+TWIN_REST fill: []
+TWIN_ROWS fill: the last 16 [[12, 0], [12, 0], [12, 0], [4, 8], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12]]
+TWIN_FAIL fill | fill: the readbacks that took the slow road: expected 0, got -1
+TWIN_FAIL fill | fill: UNMET, the rest: [particles moving, the largest speed] at the hash point of tick 79: expected [140, 41424], got [0, 0]
+TWIN_FAIL fill | fill: UNMET, the sleep: [the tick from which every substep is skipped, substeps run, skipped]: expected [-1, 948, 0], got [68, 796, 152]
+TWIN_FAIL fill | fill: UNMET, the flat top: [the top liquid row, its FLUID cells, FLUID cells in all]: expected [68, 1, 13], got [69, 23, 24]
+TWIN_SCENE fill_10: 75 ticks in 90670 ms, hash -3352230652952975550, run [528, 360, 62], asleep_from 45, rest_index 44
+TWIN_REST fill_10: []
+TWIN_ROWS fill_10: the last 16 [[0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12]]
+TWIN_FAIL fill_10 | fill_10: the readbacks that took the slow road: expected 0, got -1
+TWIN_FAIL fill_10 | fill_10: UNMET, within 50 ticks: [the first tick at rest, asleep from, the substeps before the first tick at rest as run and skipped]: expected [67, 68, [3, 9]], got [44, 45, [12, 0]]
+TWIN_SCENE laid: 60 ticks in 103989 ms, hash 5631548653964183950, run [591, 117, 52], asleep_from -1, rest_index -1
+TWIN_ROWS laid: the last 16 [[12, 0], [12, 0], [12, 0], [12, 0], [12, 0], [12, 0], [12, 0], [12, 0], [12, 0], [12, 0], [12, 0], [12, 0], [12, 0], [12, 0], [12, 0], [12, 0]]
+TWIN_FAIL laid | laid: the readbacks that took the slow road: expected 0, got -1
+TWIN_FAIL laid | laid: [columns with water under mercury, cells holding both, asleep from, particles moving at the end]: expected [0, 0, 55, 0], got [0, 0, -1, 0]
+TWIN_FAIL laid | laid: [hash points with a particle moving, the most moving at one]: expected [43, 47], got [4, 8]
+TWIN_FAIL laid | laid: hash points with a request: expected 3, got 2
+TWIN_FAIL laid | laid: the gas requests [tick, cell, substance, amount, energy]: expected [[48, 6681, 1, 131071, 172]], got []
+TWIN_SCENE laid_scaled: 130 ticks in 198235 ms, hash 4544914863940141912, run [1010, 538, 88], asleep_from 95, rest_index 94
+TWIN_REST laid_scaled: []
+TWIN_ROWS laid_scaled: the last 16 [[0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12]]
+TWIN_FAIL laid_scaled | laid_scaled: the readbacks that took the slow road: expected 0, got -1
+TWIN_FAIL laid_scaled | laid_scaled: UNMET, the rest: [every substep from tick 11 on was run, particles moving at the end, the largest speed at the end]: expected [true, 316, 223061], got [false, 0, 0]
+TWIN_FAIL laid_scaled | laid_scaled: [the largest speed at the hash points of ticks 10 to 87, at tick 88]: expected [50008, 648808], got [5096, 0]
+TWIN_FAIL laid_scaled | laid_scaled: the gas requests [tick, cell, substance, amount, energy]: expected [[35, 6678, 1, 98304, 129], [77, 6674, 1, 65536, 86], [86, 6673, 1, 262144, 345], [97, 6566, 1, 492801, 649]], got []
+TWIN_FAIL laid_scaled | laid_scaled: what left by the sky, amounts and energy summed over the run: expected 1593459, got 0
+TWIN_FAIL laid_scaled | laid_scaled: [the world's mercury, the solver's]: expected [24641536, 24641536], got [25165824, 25165824]
+TWIN_FAIL laid_scaled | laid_scaled: UNMET, the layering at the end: [columns with water under mercury, cells holding both]: expected [6, 23], got [0, 0]
+TWIN_SCENE level: 24 ticks in 2167 ms, hash 1545591180102074579, run [6, 270, 5], asleep_from 13, rest_index 12
+TWIN_ROWS level: the last 16 [[0, 12], [0, 12], [0, 12], [2, 10], [1, 11], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12]]
+TWIN_FAIL level | level: the readbacks that took the slow road: expected 0, got -1
+TWIN_SCENE poured: 160 ticks in 284706 ms, hash -4206206308385234683, run [1266, 642, 113], asleep_from 117, rest_index 116
+TWIN_REST poured: []
+TWIN_ROWS poured: the last 16 [[0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12]]
+TWIN_FAIL poured | poured: the readbacks that took the slow road: expected 0, got -1
+TWIN_FAIL poured | poured: UNMET, the rest: [every substep from tick 11 on was run, particles moving at the end, the largest speed at the end]: expected [true, 310, 47248], got [false, 0, 0]
+TWIN_FAIL poured | poured: UNMET, the layering at the end: [columns with water under mercury, cells holding both]: expected [1, 15], got [0, 20]
+TWIN_SCENE calm: 11 ticks in 2184 ms, hash -3305144201358942931, run [2, 118, 2], asleep_from 2, rest_index 1
+TWIN_ROWS calm: the last 16 [[0, 0], [2, 10], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12]]
+TWIN_FAIL calm | calm: the readbacks that took the slow road: expected 0, got -1
+TWIN_SCENE calm_fixed: 8 ticks in 5373 ms, hash 6659860000161495991, run [1, 83, 2], asleep_from 2, rest_index 1
+TWIN_ROWS calm_fixed: the last 16 [[0, 0], [1, 11], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12]]
+TWIN_FAIL calm_fixed | calm_fixed: the readbacks that took the slow road: expected 0, got -1
+TWIN_SCENE bubble: 34 ticks in 14234 ms, hash -5107289595792772519, run [69, 327, 16], asleep_from 10, rest_index 9
+TWIN_ROWS bubble: the last 16 [[0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12]]
+TWIN_FAIL bubble | bubble: the readbacks that took the slow road: expected 0, got -1
+TWIN_FAIL bubble | bubble: SET_ENERGY edits while the bubble lives and at its credit: expected 0, got 23
+TWIN_FAIL bubble | bubble: [the first tick past the paint's with a substep slept through before its hash point, the substeps before it as run and skipped, asleep from]: expected [8, 7, 5, 9], got [9, 7, 5, 10]
+TWIN_SCENE wash: 60 ticks in 131017 ms, hash 10458800410092856, run [708, 0, 60], asleep_from -1, rest_index -1
+TWIN_ROWS wash: the last 16 [[12, 0], [12, 0], [12, 0], [12, 0], [12, 0], [12, 0], [12, 0], [12, 0], [12, 0], [12, 0], [12, 0], [12, 0], [12, 0], [12, 0], [12, 0], [12, 0]]
+TWIN_FAIL wash | wash: the readbacks that took the slow road: expected 0, got -1
+TWIN_FAIL wash | wash: the sediment requests [tick, cell, substance, amount, energy]: expected [[15, 6681, 2, 43424, 99398], [24, 6681, 2, 8967, 20525], [35, 6681, 2, 24214, 55426]], got [[21, 6681, 2, 14995, 34324], [35, 6681, 2, 19813, 45352]]
+TWIN_FAIL wash | wash: hash points with a request (the erosions' and no other): expected 3, got 2
+TWIN_FAIL wash | wash: [each request into the landing cell is the rate law's figure, the landing cell's speed at the first]: expected [true, 117393], got [true, 82576]
+TWIN_FAIL wash | wash: [the most sediment particles at a hash point, counted left of column 57, the removes sent, all sand powder from tick]: expected [2, 16, 3, 42], got [2, 30, 2, 47]
+TWIN_SCENE drop: 40 ticks in 12112 ms, hash -3779104518951670680, run [57, 411, 9], asleep_from 11, rest_index 10
+TWIN_ROWS drop: the last 16 [[0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12]]
+TWIN_FAIL drop | drop: the readbacks that took the slow road: expected 0, got -1
+TWIN_FAIL drop | drop: the live count at the hash points of ticks 5 to 10: expected [194, 196, 196, 198, 198, 199], got [194, 196, 200, 204, 204, 204]
+TWIN_FAIL drop | drop: [hash points with a particle moving, the most moving at one]: expected [19, 86], got [3, 9]
+TWIN_FAIL drop | drop: [the first tick past the paint's with a substep slept through before its hash point, the substeps before it as run and skipped, asleep from, moving at the end]: expected [25, 5, 7, 26, 0], got [10, 7, 5, 11, 0]
+TWIN_SCENE ledge: 32 ticks in 21398 ms, hash -4447452997344143391, run [96, 276, 21], asleep_from 21, rest_index 20
+TWIN_ROWS ledge: the last 16 [[12, 0], [12, 0], [12, 0], [12, 0], [10, 2], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12]]
+TWIN_FAIL ledge | ledge: the readbacks that took the slow road: expected 0, got -1
+TWIN_FAIL ledge | ledge: [particles in the painted cell, in the cell above it] at the hash points of ticks 11, 12 and 13: expected [[3, 0], [3, 0], [0, 3]], got [[3, 0], [3, 0], [0, 1]]
+TWIN_FAIL ledge | ledge: [the substeps of tick 12 as run and skipped, asleep from, particles moving at the end]: expected [[2, 10], 14, 0], got [[12, 0], 21, 0]
+godot_safe: no script error (Godot's exit status 0).
+exit 0
+load after: 12:01  up 6 days, 23:18, 7 users, load averages: 5.30 4.76 4.30
+end 12:01:11

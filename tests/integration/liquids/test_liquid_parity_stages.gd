@@ -43,8 +43,9 @@ extends RefCounted
 ## tasks still name them.
 ## 1. Stage by stage, on the first input of every scene and hand state:
 ##    the twin's stage runs on a copy and the GPU's (run_stage) on the
-##    upload, and the two compare "equal" after every one of the nineteen
-##    stages; after a difference the twin's state is uploaded again, so
+##    upload, and the two compare "equal" after every one of the twenty
+##    stages (the settle stage among them since the settling plan's Task
+##    20); after a difference the twin's state is uploaded again, so
 ##    that each stage is judged on the twin's input and one failure does
 ##    not hide the next.
 ## 4. The cell lists. The scatter alone (the counts, the prefix sum and
@@ -168,8 +169,8 @@ extends RefCounted
 ##    which is what the grid include's dominant_of reads
 ##    (tests/unit/test_liquid_particle_states.gd derives the values and
 ##    shows that each end of the clamp decides).
-## 12. The settle stage alone (the settling plan's Task 19; it is no stage
-##    of the substep until Task 20 wires it). On every state of
+## 12. The settle stage alone (the settling plan's Task 19; a stage of the
+##    substep since Task 20, which clause 1 runs in its place). On every state of
 ##    LiquidSettleStates and on every scene of LiquidParityScenes after
 ##    the twin's stages 1 to 14 (the advection; the cell lists rebuilt by
 ##    LiqCellLists, as the stage's whole form rebuilds them before each
@@ -193,8 +194,10 @@ extends RefCounted
 ##    the clause prints its count of cases and its wall time, the
 ##    compile time of liq_settle on this device (LiquidShaders.compile_stage
 ##    and the pipeline, timed on a local device of its own) and the time of
-##    the stage on the slowest states (guard_closed_by_an_out_particle,
-##    edge_fill_at_the_words_end, and the slowest phase run of all).
+##    the stage on the slowest states (TIMED_STATES:
+##    guard_closed_by_an_out_particle and edge_fill_at_the_words_end,
+##    each run's time by its stage and its form, and the slowest run of
+##    all).
 ## Break: a stage's shader writes one word more or less than its twin,
 ## rounds a signed quotient another way, drops a carry, reads a
 ## neighbour's cell for its own, keeps a face the twin zeroes, sorts no
@@ -233,6 +236,10 @@ const STALE_SEED := 2011
 ## How many of the stale pool's particles the twin keeps in each run of
 ## clause 10's whole-substep form: the rest lie past `live` on the device.
 const STALE_KEPT: Array[int] = [37, 0]
+## The settle states whose every run clause 12 prints the time of, each
+## run a submission of its own (run_stage submits and waits): a phase
+## alone is one dispatch, the stage whole its 24.
+const TIMED_STATES: PackedStringArray = ["guard_closed_by_an_out_particle", "edge_fill_at_the_words_end"]
 ## The counts of sweeps clause 8 runs the pressure solve at, and the
 ## states it runs them on.
 const JACOBI_COUNTS: Array[int] = [0, 1, 2, 3, LiquidConstants.JACOBI_ITERATIONS - 1, LiquidConstants.JACOBI_ITERATIONS + 1]
@@ -1325,6 +1332,7 @@ static func compare_settle(scenes: Array[Dictionary], failures: PackedStringArra
 	var met := {}
 	var tie := false
 	var times := {}
+	var runs := {}
 	var slowest_ms := 0.0
 	var slowest := ""
 	for row in cases:
@@ -1368,6 +1376,10 @@ static func compare_settle(scenes: Array[Dictionary], failures: PackedStringArra
 						failures.append("case %s, stage %s%s: %s" % [case_name, stage, label, premise])
 				var ms: float = got["ms"]
 				spent += ms
+				if TIMED_STATES.has(case_name):
+					var listed: PackedStringArray = runs.get(case_name, PackedStringArray())
+					listed.append("%s%s %.1f ms" % [stage, label, ms])
+					runs[case_name] = listed
 				if ms > slowest_ms:
 					slowest_ms = ms
 					slowest = "%s, %s%s" % [case_name, stage, label]
@@ -1384,8 +1396,9 @@ static func compare_settle(scenes: Array[Dictionary], failures: PackedStringArra
 		if int(met.get(what, 0)) != 0:
 			unmet.append("met against its reason: " + what)
 	var named := PackedStringArray()
-	for case_name: String in ["guard_closed_by_an_out_particle", "edge_fill_at_the_words_end"]:
-		named.append("%s %.1f ms over its ten runs" % [case_name, float(times.get(case_name, -1.0))])
+	for case_name: String in TIMED_STATES:
+		var listed: PackedStringArray = runs.get(case_name, PackedStringArray())
+		named.append("%s %.1f ms over its ten runs (%s)" % [case_name, float(times.get(case_name, -1.0)), ", ".join(listed)])
 	var line := "clause 12 compared %d settle cases (%d states and scenes on %d solvers, %d stage runs and as many over stale slots) in %d ms; liq_settle compiled in %.1f ms; %s; the slowest run %s, %.1f ms" % [
 		compared, cases.size(), solvers.size(), compared, Time.get_ticks_msec() - start, compile_ms, "; ".join(named), slowest, slowest_ms]
 	print("liquid_parity_stages: " + line)

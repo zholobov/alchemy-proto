@@ -1,0 +1,61 @@
+start 09:59:24
+load before:  9:59  up 6 days, 21:17, 7 users, load averages: 0.64 0.60 0.82
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Vulkan 1.2.357 - Forward+ - Using Device #0: Apple - Apple M5 Max
+
+Loaded 19 substances
+ONE_TEST start test_liquid_parity_readback at 09:59:25
+ERROR: LiquidGpuSolver.readback: the device holds 11 particles and the readback's dispatches covered 10; the state is read back, the merge run on the CPU and the solver takes the device's count
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _readback_slowly (res://src/liquids/liquid_gpu_solver.gd:1351)
+       [1] readback (res://src/liquids/liquid_gpu_solver.gd:1107)
+       [2] compare_short_count (res://tests/integration/liquids/test_liquid_parity_readback.gd:567)
+       [3] check (res://tests/integration/liquids/test_liquid_parity_readback.gd:871)
+       [4] run_test (res://tests/integration/liquids/test_liquid_parity_readback.gd:178)
+       [5] _run (/private/tmp/claude-501/s/920716249564/scratchpad/t20/one_test.gd:28)
+       [6] _process (/private/tmp/claude-501/s/920716249564/scratchpad/t20/one_test.gd:17)
+ERROR: LiquidGpuSolver: a call of substeps was halted: the device holds more particles than the dispatches covered (its opening check covered 10 particles, the device holds 11); no stage ran from the fault on
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _take_driver_words (res://src/liquids/liquid_gpu_solver.gd:1295)
+       [1] readback (res://src/liquids/liquid_gpu_solver.gd:1092)
+       [2] compare_short_count (res://tests/integration/liquids/test_liquid_parity_readback.gd:567)
+       [3] check (res://tests/integration/liquids/test_liquid_parity_readback.gd:871)
+       [4] run_test (res://tests/integration/liquids/test_liquid_parity_readback.gd:178)
+       [5] _run (/private/tmp/claude-501/s/920716249564/scratchpad/t20/one_test.gd:28)
+       [6] _process (/private/tmp/claude-501/s/920716249564/scratchpad/t20/one_test.gd:17)
+ERROR: LiquidGpuSolver.readback: the device holds 11 particles and the readback's dispatches covered 10; the readback held is handed back and the solver takes the device's count
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _take_short_count (res://src/liquids/liquid_gpu_solver.gd:1324)
+       [1] readback (res://src/liquids/liquid_gpu_solver.gd:1101)
+       [2] compare_short_count (res://tests/integration/liquids/test_liquid_parity_readback.gd:567)
+       [3] check (res://tests/integration/liquids/test_liquid_parity_readback.gd:871)
+       [4] run_test (res://tests/integration/liquids/test_liquid_parity_readback.gd:178)
+       [5] _run (/private/tmp/claude-501/s/920716249564/scratchpad/t20/one_test.gd:28)
+       [6] _process (/private/tmp/claude-501/s/920716249564/scratchpad/t20/one_test.gd:17)
+ERROR: LiquidGpuSolver: a call of substeps was halted: the device holds more particles than the dispatches covered (its opening check covered 10 particles, the device holds 11); no stage ran from the fault on
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _take_driver_words (res://src/liquids/liquid_gpu_solver.gd:1295)
+       [1] readback (res://src/liquids/liquid_gpu_solver.gd:1092)
+       [2] compare_held_after_fault (res://tests/integration/liquids/test_liquid_parity_readback.gd:677)
+       [3] check (res://tests/integration/liquids/test_liquid_parity_readback.gd:872)
+       [4] run_test (res://tests/integration/liquids/test_liquid_parity_readback.gd:178)
+       [5] _run (/private/tmp/claude-501/s/920716249564/scratchpad/t20/one_test.gd:28)
+       [6] _process (/private/tmp/claude-501/s/920716249564/scratchpad/t20/one_test.gd:17)
+ERROR: LiquidGpuSolver.readback: the device holds 70 particles and the readback's dispatches covered 64; the readback held is handed back and the solver takes the device's count
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _take_short_count (res://src/liquids/liquid_gpu_solver.gd:1324)
+       [1] readback (res://src/liquids/liquid_gpu_solver.gd:1101)
+       [2] compare_held_across_groups (res://tests/integration/liquids/test_liquid_parity_readback.gd:752)
+       [3] check (res://tests/integration/liquids/test_liquid_parity_readback.gd:873)
+       [4] run_test (res://tests/integration/liquids/test_liquid_parity_readback.gd:178)
+       [5] _run (/private/tmp/claude-501/s/920716249564/scratchpad/t20/one_test.gd:28)
+       [6] _process (/private/tmp/claude-501/s/920716249564/scratchpad/t20/one_test.gd:17)
+godot_safe: RUN STOPPED: it ran past 1500 s; 0 script error line(s). Not a green run.
+exit 98
+load after: 10:24  up 6 days, 21:42, 7 users, load averages: 0.59 0.46 0.50
+end 10:24:24

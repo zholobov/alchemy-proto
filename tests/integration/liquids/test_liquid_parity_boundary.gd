@@ -110,15 +110,17 @@ extends RefCounted
 ##               (the substeps owed and run_tick):
 ##                 tick 0  the readback built (8 dispatches and the one
 ##                         read) and the apply (21): 29 and 1;
-##                 tick 1  the substeps of tick 0, recorded (1 + 12 * 65 =
-##                         781; the device runs two and sleeps through
+##                 tick 1  the substeps of tick 0, recorded (1 + 12 * 89 =
+##                         1069, a substep's 89 with the settle stage's
+##                         24; the device runs two and sleeps through
 ##                         ten), the readback (8, 1) and the apply (21):
-##                         810 and 1;
+##                         1098 and 1;
 ##                 tick 2  the substeps of tick 1, recorded again, the
 ##                         apply having left the verdict unknown, and
 ##                         slept through; the readback, handed back after
 ##                         its read (8, 1); and no apply: the read showed
-##                         the pool at rest on the last apply: 789 and 1;
+##                         the pool at rest on the last apply: 1077 and
+##                         1;
 ##                 ticks 3 to 7  nothing: the solver knows itself asleep,
 ##                         the readback is handed back untouched and the
 ##                         apply is not dispatched: 0 and 0.
@@ -507,8 +509,8 @@ static func check() -> Dictionary:
 			L.GOLDEN_TICKS, str(golden), S.GOLDEN_LIQUIDS])
 	if rest_costs != expected_costs:
 		failures.append("the scene at rest: [dispatches, reads] of its eight ticks are %s, not %s" % [str(rest_costs), str(expected_costs)])
-	if [rows, readback, apply] != [65, 8, 21]:
-		failures.append("a substep is %d dispatches, a readback %d and an apply with no edit %d, not 65, 8 and 21" % [rows, readback, apply])
+	if [rows, readback, apply] != [89, 8, 21]:
+		failures.append("a substep is %d dispatches, a readback %d and an apply with no edit %d, not 89, 8 and 21" % [rows, readback, apply])
 	var ok := failures.is_empty() and unseen.is_empty() and logged.is_empty() and released and points == expected_points and points > 0
 	var msg := ("expected the %d scenes equal at their hash points (the hash, the readback, the state, the driver's words, the counts, what waits, "
 		+ "the messages and the save; %d points), the golden scene's hash %d on the twin and on the device, read at every tick and unread, the scene at rest to cost "

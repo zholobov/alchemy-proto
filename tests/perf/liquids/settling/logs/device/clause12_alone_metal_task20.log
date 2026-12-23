@@ -1,0 +1,18 @@
+start 09:13:03
+load before:  9:13  up 6 days, 20:30, 7 users, load averages: 1.56 1.93 1.81
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Metal 4.0 - Forward+ - Using Device #0: Apple - Apple M5 Max (Apple9)
+
+Loaded 19 substances
+WARNING: Never signaled fence.
+     at: wait (drivers/metal/rendering_device_driver_metal3.cpp:52)
+     GDScript backtrace (most recent call first):
+         [0] device_or_skip (res://tests/integration/liquids/liquid_parity.gd:375)
+         [1] _process (/private/tmp/claude-501/s/920716249564/scratchpad/t20/settle_only.gd:17)
+liquid_parity_stages: clause 12 compared 1020 settle cases (204 states and scenes on 21 solvers, 1020 stage runs and as many over stale slots) in 44516 ms; liq_settle compiled in 51.3 ms; guard_closed_by_an_out_particle 173.5 ms over its ten runs (liq_settle_0 0.7 ms, liq_settle_0 over stale slots 0.2 ms, liq_settle_1 42.7 ms, liq_settle_1 over stale slots 42.2 ms, liq_settle_2 0.8 ms, liq_settle_2 over stale slots 0.1 ms, liq_settle_3 0.9 ms, liq_settle_3 over stale slots 0.2 ms, liq_settle 43.1 ms, liq_settle over stale slots 42.5 ms); edge_fill_at_the_words_end 2505.7 ms over its ten runs (liq_settle_0 4.3 ms, liq_settle_0 over stale slots 0.2 ms, liq_settle_1 506.2 ms, liq_settle_1 over stale slots 495.7 ms, liq_settle_2 0.2 ms, liq_settle_2 over stale slots 0.2 ms, liq_settle_3 124.5 ms, liq_settle_3 over stale slots 115.6 ms, liq_settle 634.5 ms, liq_settle over stale slots 624.3 ms); the slowest run edge_fill_at_the_words_end, liq_settle, 634.5 ms
+SETTLE_ONLY compared 1020 stale 1020 expected 1020 unmet [] tie true released true failures 0
+SETTLE_ONLY by prefix {  }
+godot_safe: no script error (Godot's exit status 0).
+exit 0
+load after:  9:13  up 6 days, 20:31, 7 users, load averages: 1.40 1.84 1.79
+end 09:13:56

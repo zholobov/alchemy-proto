@@ -281,8 +281,10 @@ extends RefCounted
 ##     the loss stands.
 ## 20. The three reads of the driver's words on a pool that ran and
 ##     sleeps (ran_and_sleeps): four ticks of twelve substeps on both,
-##     after which the solver reads [asleep, 42 run, 6 skipped], the
-##     twin's; behind a loss the three are false, 0 and 0, a refusal
+##     after which the solver reads [asleep, 44 run, 4 skipped], the
+##     twin's (re-taken from the twin, headless, at the settling plan's
+##     Task 20: the settle stage in the substep keeps the pool awake two
+##     substeps longer than the 42 and 6 before it); behind a loss the three are false, 0 and 0, a refusal
 ##     each: the neutral values are not the true ones there.
 ## 21. A tick on the device (tick_on_the_device): the golden scene's
 ##     tick loaded onto a device at the hash point of its tick 4, the
@@ -2151,7 +2153,7 @@ static func check() -> Dictionary:
 		["18", "[methods of seven that left the awaited word and the stamp, a load left the stamp and ended the wait, an upload did, a cleanup left no device]",
 			allowed_while_lost(failures), [7, 1, 1, 1]],
 		["19", "[lines, the loss the same]", refused_upload(counter, failures), [1, 1]],
-		["20", "[verdict, run, skipped] before the loss and behind it, then the lines behind it", ran_and_sleeps(counter, failures), [1, 42, 6, 0, 0, 0, 3]],
+		["20", "[verdict, run, skipped] before the loss and behind it, then the lines behind it", ran_and_sleeps(counter, failures), [1, 44, 4, 0, 0, 0, 3]],
 		["21", "[the message, nothing moved, reads, dispatches, lines; the hash folds 0 twice, its lines; the substeps' dispatches and lines; a second tick's lines, its message the same]",
 			tick_on_the_device(counter, failures), [1, 1, 1, 8, 1, 1, 1, 0, 1, 0, 1]],
 		["22", "[lines by a readback, its readback the twin's, lines by read_verdict]", check_named_behind_an_apply(counter, failures), [1, 1, 1]],

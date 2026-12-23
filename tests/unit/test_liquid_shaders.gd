@@ -426,12 +426,13 @@ static func _test_shaders_every_submit_binds_the_driver_or_the_scalars() -> Dict
 	## the solver's holds a stage that binds one of the two. Held on the
 	## stages' own declarations (LiquidShaders.bindings_of) and the plan's
 	## rows: the dispatches of each name a stage or a call is recorded by
-	## (the substep's eighteen names, the wall's stage standing twice
-	## among its nineteen, the cell lists' two parts, the driver's three
-	## and the apply's four, 27 names; a call of substeps and an apply
-	## are made of them), the readback's eight as one submit, the
-	## pressure solve at one sweep and the stamp's own row, 30 lists:
-	## each holds a file that binds `driver` or `scalars`. By hand, from the files: every stage
+	## (the substep's nineteen names, the wall's stage standing twice
+	## among its twenty, the settle stage among them since the settling
+	## plan's Task 20, the cell lists' two parts, the driver's three and
+	## the apply's four, 28 names; a call of substeps and an apply are
+	## made of them), the readback's eight as one submit, the pressure
+	## solve at one sweep and the stamp's own row, 31 lists: each holds a
+	## file that binds `driver` or `scalars`. By hand, from the files: every stage
 	## file binds the driver's buffer (idle(), sleeps() and halted() read
 	## it) but three of the readback's, liq_merge_scatter, which binds the
 	## scalars, and liq_merge_compact and liq_velocity_field, which bind
@@ -463,8 +464,8 @@ static func _test_shaders_every_submit_binds_the_driver_or_the_scalars() -> Dict
 			held = held or bool(binds.get(row[0], false))
 		if rows.is_empty() or not held:
 			wrong.append(list_name)
-	var ok := wrong.is_empty() and neither == PackedStringArray(["liq_merge_compact", "liq_velocity_field"]) and lists.size() == 30
-	var msg := "expected each of the 30 lists of dispatches the solver submits (27 names, the readback, the pressure solve, the stamp) to hold a stage that binds `driver` or `scalars`, and the stage files that bind neither to be [liq_merge_compact, liq_velocity_field]; got %d lists, without one %s, binding neither %s" % [
+	var ok := wrong.is_empty() and neither == PackedStringArray(["liq_merge_compact", "liq_velocity_field"]) and lists.size() == 31
+	var msg := "expected each of the 31 lists of dispatches the solver submits (28 names, the readback, the pressure solve, the stamp) to hold a stage that binds `driver` or `scalars`, and the stage files that bind neither to be [liq_merge_compact, liq_velocity_field]; got %d lists, without one %s, binding neither %s" % [
 		lists.size(), str(wrong), str(neither)]
 	return H.result("shaders_every_submit_binds_the_driver_or_the_scalars", ok, msg)
 

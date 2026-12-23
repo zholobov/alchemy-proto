@@ -36,6 +36,11 @@
 // stage (design 6.4): main returns first when idle() holds.
 //
 // The forms that are the GLSL's own, each equal to the pack's line:
+//   - the functions stand callee first, each defined before its first
+//     caller (GLSL calls only what stands above it, and the file declares
+//     no prototype, which the guards' readers of functions would misread),
+//     unlike the pack's order, which reads from the stage down; the
+//     statements inside a function stand in the pack's order;
 //   - the asserts are dropped (the pack's header: they stop a run where
 //     the twin stops, and a state the solver takes stops neither);
 //   - the walk reads the lists through the apply include's run_first,

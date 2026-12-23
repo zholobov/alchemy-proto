@@ -86,7 +86,8 @@ extends RefCounted
 ##                      minorities and gas, and AIR cells of liquid at
 ##                      rest borne by a FLUID cell, by an obstacle (the
 ##                      grid's one) and by the bottom row, and over an
-##                      AIR cell;
+##                      AIR cell, and a FLUID cell over the one the
+##                      obstacle bears;
 ##   empty              5x5 with a wall ring and no particle: the solver
 ##                      before its first spawn, with everything stale to
 ##                      clear and nothing to add;
@@ -243,6 +244,7 @@ static func twin_stages() -> Array[Array]:
 		["liq_g2p", func(s: LiquidState) -> void: LiqG2p.run(s)],
 		["liq_buoyancy", func(s: LiquidState) -> void: LiqBuoyancy.run(s)],
 		["liq_advect", func(s: LiquidState) -> void: LiqAdvect.run(s)],
+		["liq_settle", func(s: LiquidState) -> void: LiqSettle.run(s)],
 		["liq_surface", func(s: LiquidState) -> void: LiqSurface.run(s)],
 	]
 
@@ -732,7 +734,10 @@ static func edge_state() -> LiquidState:
 	##     rest over (8, 10), a full cell of water (FLUID); (12, 9), the
 	##     same over the obstacle (12, 10); and (4, 16), in the bottom row
 	##     beside the edge's particle of 100_000 there, an eighth of water
-	##     at rest: three AIR cells borne three ways.
+	##     at rest: three AIR cells borne three ways; and (12, 8), a full
+	##     cell of water at rest over (12, 9), a FLUID cell with a pressing
+	##     AIR cell under it laid by hand (the settling plan's Task 20: the
+	##     drawn particles give the one other, (15, 12) over (15, 13)).
 	var s := LiquidState.new(16, 17, L.props().size())
 	s.set_substance_table(L.props())
 	var cells: Array[Array] = []
@@ -801,9 +806,10 @@ static func edge_slabs() -> Array[Array]:
 		[3, 8, H.WATER, liquid, 5, e], [3, 8, H.MERCURY, liquid, 1, e],
 		[3, 8, H.STEAM, gas, 1, e / 2],
 		[5, 8, H.WATER, liquid, 5, e], [5, 8, H.MERCURY, liquid, 1, e],
-		# S22: AIR cells of liquid at rest borne by a FLUID cell, by the obstacle and by the bottom row.
+		# S22: AIR cells of liquid at rest borne by a FLUID cell, by the obstacle and by the bottom row; a FLUID cell over the one the
+		# obstacle bears.
 		[8, 9, H.WATER, liquid, 2, e], [8, 10, H.WATER, liquid, 8, e],
-		[12, 9, H.WATER, liquid, 2, e], [4, 16, H.WATER, liquid, 1, e],
+		[12, 9, H.WATER, liquid, 2, e], [4, 16, H.WATER, liquid, 1, e], [12, 8, H.WATER, liquid, 8, e],
 	]
 	return rows
 

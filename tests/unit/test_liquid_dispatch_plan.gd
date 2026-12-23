@@ -25,14 +25,17 @@ static func run_tests() -> Array:
 
 
 static func _test_dispatches_and_groups() -> Dictionary:
-	## The stages as dispatches (plan Tasks 18 to 20; exact S1). The stages
-	## of a substep, LiquidDispatchPlan.SUBSTEP_STAGES, are the twin's
-	## nineteen classes in the driver's order: clear, the cell lists,
-	## particle to grid, normalise, mass (3b), density (3c), wall zero,
-	## save, gravity, divergence, then the pressure solve, the gradient,
-	## the extrapolation, the viscosity and the wall zero again (stage 12
-	## is stage 4's pass and carries its name), then grid to particle, the
-	## buoyancy (13b), the advection and the free-surface conversion.
+	## The stages as dispatches (plan Tasks 18 to 20; exact S1; the
+	## settling plan's Task 20). The stages of a substep,
+	## LiquidDispatchPlan.SUBSTEP_STAGES, are the twin's twenty classes in
+	## the driver's order (LiquidTwinSolver._run_substep): clear, the cell
+	## lists, particle to grid, normalise, mass (3b), density (3c), wall
+	## zero, save, gravity, divergence, then the pressure solve, the
+	## gradient, the extrapolation, the viscosity and the wall zero again
+	## (stage 12 is stage 4's pass and carries its name), then grid to
+	## particle, the buoyancy (13b), the advection, the settle stage (14b,
+	## LiqSettle, between the advection and the conversion) and the
+	## free-surface conversion.
 	## dispatches_of
 	## gives each its dispatches as [stage file, part, what the dispatch
 	## covers, which uniform set]: the cell lists are five, the file
@@ -84,12 +87,13 @@ static func _test_dispatches_and_groups() -> Dictionary:
 	## the sandbox's two, 64 rows one and 65 two; and a list of 61 items
 	## the CPU handed is one group, of 65 two and of none still one. Break:
 	## run the density before the mass, dispatch the sort before the
-	## scatter, run the viscosity's update before its copy, give the
+	## scatter, run the viscosity's update before its copy, leave the
+	## settle stage out of the substep or put it after the conversion, give the
 	## extrapolation one pass, cover the cells instead of the nodes (the
 	## last row of v faces is never written), or round a group count down.
 	var expected_stages := PackedStringArray(["liq_clear", "liq_cell_lists", "liq_p2g", "liq_normalise", "liq_mass", "liq_density",
 		"liq_wall_zero", "liq_save_vel", "liq_gravity", "liq_divergence", "liq_jacobi", "liq_gradient", "liq_extrapolate", "liq_viscosity",
-		"liq_wall_zero", "liq_g2p", "liq_buoyancy", "liq_advect", "liq_surface"])
+		"liq_wall_zero", "liq_g2p", "liq_buoyancy", "liq_advect", "liq_settle", "liq_surface"])
 	var nodes := LiquidDispatchPlan.OVER_NODES
 	var particles := LiquidDispatchPlan.OVER_PARTICLES
 	var entries := LiquidDispatchPlan.OVER_ENTRIES
@@ -219,9 +223,11 @@ static func _test_jacobi_rows() -> Dictionary:
 	## sweeps 1 to 39 part 2 on the sets alternating from the exchanged
 	## one, 40 rows, the last a sweep on the exchanged set; one count more,
 	## 41: sweeps 0 to 40 as before, the last on the declared set, then
-	## the copy, 42 rows; so the two parities are both read whatever the
-	## constant is. Break: start on the exchanged set (the first sweep
-	## reads p_next, which holds no pressure), run every sweep on one set
+	## the copy, 42 rows; so the two parities are both read, and the
+	## verdict's pin JACOBI_ITERATIONS == 40 holds the constant to the
+	## count this hand derivation of 40 and 41 sweeps is written for.
+	## Break: start on the exchanged set (the first sweep reads p_next,
+	## which holds no pressure), run every sweep on one set
 	## (each sweep reads the pressure of two sweeps before), leave the copy
 	## out (after an odd count p holds the sweep before the last), copy
 	## after an even count too, run sweep 0 as part 2 (it compares the
@@ -268,26 +274,34 @@ static func _test_jacobi_rows() -> Dictionary:
 
 static func _test_substep_rows() -> Dictionary:
 	## The dispatches of a whole substep (design 6.1, 6.4 and 6.7; plan Task
-	## 20), the twin's _run_substep as the solver records it:
-	## substep_rows(false) is the dispatches of the nineteen stages in
-	## order and then the turn, and substep_rows(true), with the spigot on,
-	## the same behind the spigot's stage. By hand the stages are 14
-	## dispatches for stages 1 to 7 (clear 1, the cell lists 5, particle to
-	## grid 1, normalise 1, mass 1, density 1, wall zero 1, save 1, gravity
-	## 1, divergence 1), JACOBI_ITERATIONS = 40 sweeps, the gradient 1, the
-	## extrapolation 2, the viscosity 2, the second wall zero 1, and 4 for
-	## stages 13 to 15: 64; with the turn 65, with the spigot 66. The first
-	## dispatch with the spigot off is stage 1's, liq_clear part 0 over the
-	## nodes; with it on it is the spigot's, one group, and stage 1's comes
-	## second; the last is the turn, part 1 of liq_turn, in both; the four
-	## before it are stage 13 (liq_g2p part 0), stage 13b (liq_g2p part 1),
-	## stage 14 (liq_advect) and stage 15 (liq_surface), all over the
-	## particles; and the call's opening check, part 0 of liq_turn, is in
-	## neither: it is recorded once a call, not once a substep. The rows
-	## with the spigot on are the spigot's row and then the rows with it
-	## off. Break: record the spigot's stage after stage 1 (the particles
-	## it appends are not in this substep's lists), leave the turn out (the
-	## flag never turns), or turn before stage 15.
+	## 20; the settling plan's Task 20), the twin's _run_substep as the
+	## solver records it: substep_rows(false) is the dispatches of the
+	## twenty stages in order and then the turn, and substep_rows(true),
+	## with the spigot on, the same behind the spigot's stage. By hand the
+	## stages are 14 dispatches for stages 1 to 7 (clear 1, the cell lists
+	## 5, particle to grid 1, normalise 1, mass 1, density 1, wall zero 1,
+	## save 1, gravity 1, divergence 1), JACOBI_ITERATIONS = 40 sweeps, the
+	## gradient 1, the extrapolation 2, the viscosity 2, the second wall
+	## zero 1: 60 for stages 1 to 12; then 3 for stages 13, 13b and 14; the
+	## settle stage, 14b, 24 (LiqSettle.PHASES = 4 phases, each the five
+	## dispatches of the cell lists and then the phase's one:
+	## plan_settle_dispatches); and stage 15, 1: 60 + 3 + 24 + 1 = 88; with
+	## the turn 89, with the spigot 90. The first dispatch with the spigot
+	## off is stage 1's, liq_clear part 0 over the nodes; with it on it is
+	## the spigot's, one group, and stage 1's comes second; the last is the
+	## turn, part 1 of liq_turn, in both; the two before it are the last
+	## phase of the settle stage (liq_settle part 3 over the nodes) and
+	## stage 15 (liq_surface over the particles); the 24 behind stage 14
+	## (liq_advect over the particles, which follows stage 13 and 13b,
+	## liq_g2p parts 0 and 1) are the settle stage's rows as
+	## dispatches_of("liq_settle") gives them; and the call's opening
+	## check, part 0 of liq_turn, is in neither: it is recorded once a
+	## call, not once a substep. The rows with the spigot on are the
+	## spigot's row and then the rows with it off. Break: record the
+	## spigot's stage after stage 1 (the particles it appends are not in
+	## this substep's lists), leave the turn out (the flag never turns),
+	## turn before stage 15, leave the settle stage out, or run it before
+	## the advection or after the conversion.
 	var nodes := LiquidDispatchPlan.OVER_NODES
 	var particles := LiquidDispatchPlan.OVER_PARTICLES
 	var one := LiquidDispatchPlan.OVER_ONE
@@ -295,14 +309,16 @@ static func _test_substep_rows() -> Dictionary:
 	var off := LiquidDispatchPlan.substep_rows(false)
 	var on := LiquidDispatchPlan.substep_rows(true)
 	var sizes: Array[int] = [off.size(), on.size()]
-	var tail := off.slice(off.size() - 5)
-	var expected_tail := [["liq_g2p", 0, particles, declared], ["liq_g2p", 1, particles, declared], ["liq_advect", 0, particles, declared],
-		["liq_surface", 0, particles, declared], ["liq_turn", 1, one, declared]]
+	var tail := off.slice(off.size() - 29)
+	var expected_tail := [["liq_g2p", 0, particles, declared], ["liq_g2p", 1, particles, declared], ["liq_advect", 0, particles, declared]]
+	var settle: Array = settle_rows_by_hand()["liq_settle"]
+	expected_tail.append_array(settle)
+	expected_tail.append_array([["liq_surface", 0, particles, declared], ["liq_turn", 1, one, declared]])
 	var opening := ["liq_turn", 0, one, declared]
-	var ok := (sizes == [65, 66] and LiquidConstants.JACOBI_ITERATIONS == 40 and off[0] == ["liq_clear", 0, nodes, declared]
+	var ok := (sizes == [89, 90] and LiquidConstants.JACOBI_ITERATIONS == 40 and settle.size() == 24 and off[0] == ["liq_clear", 0, nodes, declared]
 		and on[0] == ["liq_spigot", 0, one, declared] and on.slice(1) == off and tail == expected_tail
 		and not off.has(opening) and not on.has(opening) and LiquidDispatchPlan.dispatches_of(LiquidDispatchPlan.OPEN) == [opening])
-	var msg := "expected 65 dispatches a substep with the spigot off and 66 with it on, the first liq_clear's or the spigot's, the rows with it on the spigot's row and then those with it off, the last five %s, and the opening check in neither; got %s, first %s and %s, the same behind the spigot %s, the last five %s" % [
+	var msg := "expected 89 dispatches a substep with the spigot off and 90 with it on, the first liq_clear's or the spigot's, the rows with it on the spigot's row and then those with it off, the last 29 %s (stages 13, 13b and 14, the settle stage's 24, stage 15, the turn), and the opening check in neither; got %s, first %s and %s, the same behind the spigot %s, the last 29 %s" % [
 		str(expected_tail), str(sizes), str(off[0] if not off.is_empty() else []), str(on[0] if not on.is_empty() else []),
 		str(on.slice(1) == off), str(tail)]
 	return H.result("plan_substep_rows", ok, msg)
@@ -429,11 +445,12 @@ static func _test_settle_dispatches() -> Dictionary:
 	## dispatches_of("liq_settle") is 24, for each phase in order the five
 	## of liq_cell_lists and then the phase's, as LiqSettle.run builds the
 	## lists before each phase (LiqSettle.PHASES = 4 phases). The file is
-	## a stage file, it is no boundary file (it asks idle() first) and no
-	## stage of a substep yet (Task 20 wires it). Break: drop the lists of
-	## a phase after the first, run the phases in another order, dispatch
-	## the phase over the particles, or leave liq_settle out of
-	## STAGE_FILES.
+	## a stage file, it is no boundary file (it asks idle() first), and
+	## it is a stage of the substep (Task 20 wires it), once, between the
+	## advection and the conversion as the twin's driver runs LiqSettle.
+	## Break: drop the lists of a phase after the first, run the phases in
+	## another order, dispatch the phase over the particles, leave
+	## liq_settle out of STAGE_FILES, or out of SUBSTEP_STAGES.
 	var wrong := PackedStringArray()
 	var by_hand := settle_rows_by_hand()
 	for stage_name: String in by_hand:
@@ -441,9 +458,13 @@ static func _test_settle_dispatches() -> Dictionary:
 		if rows != by_hand[stage_name]:
 			wrong.append("%s: %s" % [stage_name, str(rows)])
 	var whole := LiquidDispatchPlan.dispatches_of("liq_settle").size()
+	var stages := LiquidDispatchPlan.SUBSTEP_STAGES
+	var at := stages.find("liq_settle")
+	var placed := (stages.count("liq_settle") == 1 and at > 0 and at + 1 < stages.size() and stages[at - 1] == "liq_advect"
+		and stages[at + 1] == "liq_surface")
 	var ok := (wrong.is_empty() and whole == 24 and LiqSettle.PHASES == 4 and LiquidDispatchPlan.STAGE_FILES.has("liq_settle")
-		and not LiquidDispatchPlan.BOUNDARY_FILES.has("liq_settle") and not LiquidDispatchPlan.SUBSTEP_STAGES.has("liq_settle"))
-	var msg := "expected liq_settle_0 to liq_settle_3 one dispatch each, [liq_settle, the phase, over the nodes, the declared set], liq_settle 24 dispatches (for each of LiqSettle.PHASES = 4 phases the five of liq_cell_lists, then the phase's), liq_settle a stage file and neither a boundary file nor a stage of the substep; got wrong %s, %d dispatches for liq_settle, PHASES %d, a stage file %s, a boundary file %s, in the substep %s" % [
+		and not LiquidDispatchPlan.BOUNDARY_FILES.has("liq_settle") and placed)
+	var msg := "expected liq_settle_0 to liq_settle_3 one dispatch each, [liq_settle, the phase, over the nodes, the declared set], liq_settle 24 dispatches (for each of LiqSettle.PHASES = 4 phases the five of liq_cell_lists, then the phase's), liq_settle a stage file, no boundary file, and a stage of the substep once, between liq_advect and liq_surface; got wrong %s, %d dispatches for liq_settle, PHASES %d, a stage file %s, a boundary file %s, in the substep at %d (%d time(s))" % [
 		str(wrong), whole, LiqSettle.PHASES, str(LiquidDispatchPlan.STAGE_FILES.has("liq_settle")),
-		str(LiquidDispatchPlan.BOUNDARY_FILES.has("liq_settle")), str(LiquidDispatchPlan.SUBSTEP_STAGES.has("liq_settle"))]
+		str(LiquidDispatchPlan.BOUNDARY_FILES.has("liq_settle")), at, stages.count("liq_settle")]
 	return H.result("plan_settle_dispatches", ok, msg)

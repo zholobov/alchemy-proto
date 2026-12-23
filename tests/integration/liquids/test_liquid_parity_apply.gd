@@ -234,9 +234,11 @@ extends RefCounted
 ##    held one and the count stands: the safety item's part 3); then an
 ##    apply that hands nothing:
 ##    dispatched, 21. The tick after it records its substeps and its
-##    readback, 1 + 12 * 65 + 8 = 789 dispatches and one read (the device
-##    sleeps through the substeps, the read shows the pool at rest on the
-##    apply that did run, and the apply is not dispatched); the tick after
+##    readback, 1 + 12 * 89 + 8 = 1077 dispatches and one read (the
+##    opening check, twelve substeps of 89 dispatches each, the settle
+##    stage's 24 among them, and the readback's 8; the device sleeps
+##    through the substeps, the read shows the pool at rest on the apply
+##    that did run, and the apply is not dispatched); the tick after
 ##    that records nothing and reads nothing. The readbacks are the twin's
 ##    at every one of them and the state at the end is the twin's, the
 ##    dead slot gone.
@@ -1150,10 +1152,11 @@ static func dead_slot_pool() -> LiquidState:
 	## above MERGE_ABOVE, none under SPLIT_BELOW), then a dead particle
 	## and one of 1000 in cell 5: 67 slots in use, 66 of them alive. An
 	## apply that hands nothing drops the dead slot and neither mends,
-	## merges nor splits (cell 5's one sliver has no live partner, and the
-	## particles of 60_000 are no slivers), so it wakes nothing; and with the solver's count set
-	## to 1 the cover an apply leaves, 1 + 3 * 16 = 49, is below the 67
-	## the device holds: the readback behind it is not whole.
+	## merges nor splits (cell 5's one sliver has no live partner, and
+	## the particles of 60_000 are no slivers), so it wakes nothing; and
+	## with the solver's count set to 1 the cover an apply leaves, 1 + 3
+	## * 16 = 49, is below the 67 the device holds: the readback behind
+	## it is not whole.
 	var s := LiquidApplyStates.blank(4, 4)
 	for cell in range(5):
 		for _n in range(13):
@@ -1560,9 +1563,10 @@ static func check(prepared: Dictionary) -> Dictionary:
 		# The halted apply records its 21; one error by the reads, whether one or two; the apply after them is dispatched, 21, and leaves the twin's state.
 		["the rule after the apply's own fault", "[the halted apply's dispatches, lines by the read(s), the dispatches of the apply that hands nothing after them, the state the twin's] after one read and after two",
 			after_fault, [plain, 1, plain, 1, plain, 1, plain, 1]],
-		# One error; the readback behind the fault by the slow road; the apply after it dispatched; then 1 + 12 * 65 + 8 = 789 dispatches and one read, then nothing.
+		# One error; the readback behind the fault by the slow road; the apply after it dispatched; then 1 + 12 * 89 + 8 = 1077 dispatches
+		# (the opening check, twelve substeps of 89, the settle stage's 24 among them, the readback's 8) and one read, then nothing.
 		["the apply's own fault in a tick", "[lines by the halted calls and the readback behind them, the readbacks that took the slow road among them, the dispatches of the apply after it, the dispatches and the reads of the next tick, of the one after it, the state the twin's]",
-			in_tick, [1, 1, plain, 789, 1, 0, 0, 1]],
+			in_tick, [1, 1, plain, 1077, 1, 0, 0, 1]],
 		["the range checks", "[lines by the three applies, dispatches, the state kept, the tick kept]", range_checks, [3, 0, 1, 1]],
 		# At 96x72: the apply's 21 and 27; four ticks at rest record nothing and read nothing, and the twin ran no substep in them.
 		["the costs' counts", "[the dispatches of an apply that hands nothing at 96x72, of one with an energy edit a liquid cell, the dispatches and the reads of four ticks at rest, the substeps the twin ran in them]",

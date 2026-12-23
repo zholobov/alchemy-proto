@@ -1,0 +1,116 @@
+start 12:50:38
+load before: 12:50  up 7 days, 8 mins, 7 users, load averages: 3.20 3.84 3.96
+crash reports before: 2
+lock: Task 20 stall probe (Vulkan), 2026-12-23 12:50:38
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Vulkan 1.2.357 - Forward+ - Using Device #0: Apple - Apple M5 Max
+
+Loaded 19 substances
+=== liquids safety probe: a device that fails a wait ===
+Godot 4.8-stable (official) | debug build true | macOS 27.3.0 | Apple M5 Max | rendering method 'forward_plus' driver 'vulkan' | load 3.83 3.96 4.00
+command line args: --script tests/perf/liquids/device_stall/stall_probe.gd
+local RenderingDevice: device 'Apple M5 Max' | vendor 'Apple'
+the scene: the golden scene at the hash point of tick 5, loaded onto the device; one tick more on both with no stall: the twin's hash 4198753990793413813, the device's 4198753990793413813 (equal); 60 particles; 0 line(s) logged
+calibration 0: a pass of 4194304 steps took 58.8 ms
+calibration 1: a pass of 4194304 steps took 59.0 ms
+the spin: a pass of 4194304 steps, 59.0 ms; its words read [4194304, 227579176, 2, 0] after 2 pass(es)
+--- 1: a wait that fails and every read after it, taken from the device itself: a stall of 116 passes, about 6839 ms, in front of a call of twelve substeps ---
+  with no stall:
+         0 ms  read of `readback`, 60800 bytes asked: returned after 0 ms with 60800 bytes, words; nothing logged
+         0 ms  read of `scalars`, 64 bytes asked: returned after 0 ms with 64 bytes, words; nothing logged
+         0 ms  read of `driver`, 32 bytes asked: returned after 0 ms with 32 bytes, words; nothing logged
+         1 ms  read of `particles`, 196608 bytes asked: returned after 0 ms with 196608 bytes, words; nothing logged
+  the readback buffer's word 15 is marked 1234567 in a submit of its own, waited for; then the stall and the call are submitted (nothing logged):
+      6805 ms  the wait for the submit (LiquidGpuFrame.settle, the device's sync) returned; nothing logged
+      6805 ms  read of `readback`, 60800 bytes asked: returned after 0 ms with 60800 bytes, words; nothing logged
+      6805 ms  read of `scalars`, 64 bytes asked: returned after 0 ms with 64 bytes, words; nothing logged
+      6805 ms  read of `driver`, 32 bytes asked: returned after 0 ms with 32 bytes, words; nothing logged
+      6806 ms  read of `particles`, 196608 bytes asked: returned after 0 ms with 196608 bytes, words; nothing logged
+      6806 ms  the scalars read through the frame (LiquidGpuFrame.read, its own plain read): returned after 0 ms with 16 word(s): BELIEVED; failed_read() ``; nothing logged
+      6806 ms  buffer_update of one word of the probe's own buffer: returned OK after 0 ms; nothing logged
+      6806 ms  read 0 of the spin's own words: returned after 0 ms with [4194304, -379971796, 118, 20261112] (118 pass(es) asked): THE DEVICE IS BACK; nothing logged
+      6806 ms  a submit of nothing and its wait, the device back: returned after 0.0 ms; nothing logged
+  the device back, the same reads:
+      6806 ms  read of `readback`, 60800 bytes asked: returned after 0 ms with 60800 bytes, words; nothing logged
+      6806 ms  read of `scalars`, 64 bytes asked: returned after 0 ms with 64 bytes, words; nothing logged
+      6807 ms  read of `driver`, 32 bytes asked: returned after 0 ms with 32 bytes, words; nothing logged
+      6807 ms  read of `particles`, 196608 bytes asked: returned after 0 ms with 196608 bytes, words; nothing logged
+  and again:
+      6807 ms  read of `readback`, 60800 bytes asked: returned after 0 ms with 60800 bytes, words; nothing logged
+      6807 ms  read of `scalars`, 64 bytes asked: returned after 0 ms with 64 bytes, words; nothing logged
+      6807 ms  read of `driver`, 32 bytes asked: returned after 0 ms with 32 bytes, words; nothing logged
+      6807 ms  read of `particles`, 196608 bytes asked: returned after 0 ms with 196608 bytes, words; nothing logged
+  the buffer_update made while the device was out: the word reads 20261112, it took
+  `readback`: the read behind the failed wait: 60800 bytes, the words after the stalled submit; the device back: 60800 bytes, the words after the stalled submit; the two reads then are equal
+  `scalars`: the read behind the failed wait: 64 bytes, the words after the stalled submit; the device back: 64 bytes, the words after the stalled submit; the two reads then are equal
+  `driver`: the read behind the failed wait: 32 bytes, the words after the stalled submit; the device back: 32 bytes, the words after the stalled submit; the two reads then are equal
+  `particles`: the read behind the failed wait: 196608 bytes, the words after the stalled submit; the device back: 196608 bytes, the words after the stalled submit; the two reads then are equal
+  the scalars the frame believed behind the failed wait: 64 bytes, the words after the stalled submit
+  the readback buffer's mark, the device back: its word 15 reads 1234567 (the mark took)
+  the device's state against the twin's after the same twelve substeps: equal; nothing logged
+--- 2: a tick whose readback meets the failed wait: a stall of 79 passes, about 4657 ms, in front of the tick's boundary ---
+  CellTick.run_tick on the device returned after 4609 ms; it made 1 read(s) of the device; nothing logged
+  the tick's messages: []
+  tick_index 6 before, 7 after (the twin's 7); the world's hash changed by the call
+  the world's water: 2621440 quanta before the tick, 3145728 after it; the twin's after its tick: 3145728
+  the solver's word on itself (LiquidSolver.lost): ``
+      4611 ms  read 0 of the spin's own words: returned after 0 ms with [4194304, 1659964606, 197, 20261112] (197 pass(es) asked): THE DEVICE IS BACK; nothing logged
+  the device back, the readback buffer as it holds it: 60800 bytes, its header [72, 1, 4, 524288, 2400248, 0, 0, 0, 1, 972960537, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 24, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+  unpacked, against the readback the twin built at this boundary: equal
+  the same buffer read through the frame (LiquidGpuFrame.read_bytes): 60800 bytes believed, the device's own but for the seal's word, which the frame's own dispatch stamped for this read (no build is awaited: the tick took its readback); nothing logged
+  the device's state against the twin's after the readback alone (nothing written back, no apply): live: twin 72, gpu 68
+  the device's state against the twin's after its whole tick: equal; nothing logged
+  the device holds 68 particles, the twin 68
+--- 3: a read the driver refuses: made between a submit and its wait, against the device's own rule ---
+  the read before: the readback buffer's first 64 bytes, [72, 1, 4, 524288]; the probe's own buffer holds [4194304, 1659964606, 197, 20261112]
+[mvk-error] VK_NOT_READY: Command buffer cannot accept commands before vkBeginCommandBuffer() is called.
+[mvk-error] VK_NOT_READY: Command buffer cannot accept commands before vkBeginCommandBuffer() is called.
+[mvk-error] VK_NOT_READY: Command buffer cannot accept commands before vkBeginCommandBuffer() is called.
+[mvk-error] VK_NOT_READY: Command buffer cannot accept commands before vkBeginCommandBuffer() is called.
+[mvk-error] VK_NOT_READY: Command buffer does not support execution more that once.
+ERROR: Couldn't submit to Vulkan queue (VkResult error 1).
+   at: command_queue_execute_and_present (drivers/vulkan/rendering_device_driver_vulkan.cpp:3344)
+   GDScript backtrace (most recent call first):
+       [0] _refused (res://tests/perf/liquids/device_stall/stall_probe.gd:652)
+       [1] _run (res://tests/perf/liquids/device_stall/stall_probe.gd:324)
+       [2] _process (res://tests/perf/liquids/device_stall/stall_probe.gd:277)
+  a word written (buffer_update returned OK) and the buffer read, with a submit out and no wait: 16 bytes, [72, 1, 4, 524288]: THE WORDS OF THE READ BEFORE; 1 line(s) logged: Couldn't submit to Vulkan queue (VkResult error 1). (command_queue_execute_and_present, drivers/vulkan/rendering_device_driver_vulkan.cpp:3344)
+  the frame's check of that read (seal_fault, the word 7777 chosen): REFUSED: brought 524288 in its word 3 where 7777 was chosen for this read (the word of an earlier read or build: the device did not do this one)
+  the wait taken, the buffer read again: [4194304, 1659964606, 197, 20261112]; nothing logged
+--- 4a: a write that waits behind a stall, and a write staged after the wait for it; a device of the probe's own ---
+  calibration 0: a pass of 4194304 steps took 60.0 ms
+  calibration 1: a pass of 4194304 steps took 58.7 ms
+  before: A [4194304, 227579176, 2, 0], B [0, 0, 0, 0]; the stall is 60 passes of 58.7 ms, about 3521 ms
+      3493 ms  one submit: the stall's passes on A and, behind them, A's word 3 written 286331153 (buffer_update OK); the wait for it returned; nothing logged
+      3493 ms  B's word 3 written 7001 (buffer_update OK) and B read: returned after 2 ms with [0, 0, 0, 7001]; nothing logged
+      3495 ms  read 0 of the stall's own words: returned after 0 ms with [4194304, -223518165, 62, 286331153] (62 pass(es) asked): THE DEVICE IS BACK; nothing logged
+  the device back: A [4194304, -223518165, 62, 286331153], B [0, 0, 0, 7001]
+  A's word 3, written 286331153 behind the stall: reads 286331153: the write arrived as written
+--- 4b: the one write allowed behind what is out: the stall submitted, then a state uploaded, then the solver's plain read twice; an 8x8 pool ---
+  calibration 0: a pass of 4194304 steps took 59.2 ms
+  calibration 1: a pass of 4194304 steps took 58.4 ms
+  the stall is 78 passes of 58.4 ms, about 4553 ms
+  the state to upload holds 3 particles; its particle buffer's first words: [133072, 68536, -80, 70]
+         0 ms  upload_state returned after 4542 ms; the frame asked 0 proof(s); lost ``; nothing logged
+      4542 ms  driver_words() 0 (the solver's plain read, its word stamped by a dispatch) returned after 3 ms with [0, 0, 0, 0, 0, 0, 0, 0]; lost ``; nothing logged
+      4545 ms  driver_words() 1 (the solver's plain read, its word stamped by a dispatch) returned after 0 ms with [0, 0, 0, 0, 0, 0, 0, 0]; lost ``; nothing logged
+      4545 ms  read 0 of the stall's own words: returned after 0 ms with [4194304, -1523645412, 80, 0] (80 pass(es) asked): THE DEVICE IS BACK; nothing logged
+  the device back: its particle buffer's first words [133072, 68536, -80, 70]: as uploaded: the waiting write arrived as written
+  the device's state against the state uploaded: equal; nothing logged
+--- 4c: a write behind a wait that gave up: the stall submitted, then an apply, then the solver's plain read twice; an 8x8 pool ---
+  calibration 0: a pass of 4194304 steps took 58.5 ms
+  calibration 1: a pass of 4194304 steps took 58.2 ms
+  the stall is 112 passes of 58.2 ms, about 6523 ms
+  the event's seven words an apply writes from the scalars' word 4 on: [1, 100000, 100000, 0, 1000, 4, 4096]
+         0 ms  apply(no edit, no spawn request, the event on, tick 7) returned after 6567 ms; it recorded 21 dispatch(es), the frame asked 1 proof(s); lost ``; nothing logged
+      6568 ms  driver_words() 0 (the solver's plain read, its word stamped by a dispatch) returned after 0 ms with [0, 1, 0, 0, 0, 0, 0, 0]; lost ``; nothing logged
+      6568 ms  driver_words() 1 (the solver's plain read, its word stamped by a dispatch) returned after 0 ms with [0, 1, 0, 0, 0, 0, 0, 0]; lost ``; nothing logged
+      6568 ms  read 0 of the stall's own words: returned after 0 ms with [4194304, -561905695, 114, 0] (114 pass(es) asked): THE DEVICE IS BACK; nothing logged
+  the device back: its scalars [0, 0, 0, 0, 1, 100000, 100000, 0, 1000, 4, 4096, 0, 0, 0, 0, 0]
+  the event's seven words on the device: [1, 100000, 100000, 0, 1000, 4, 4096]: as the apply wrote them: the write arrived as written
+  the device's state against the twin's after the same apply: equal; against the twin's before it: spigot.on: twin 0, gpu 1; nothing logged
+=== done (load 3.21 3.80 3.94) ===
+exit 0
+load after: 12:51  up 7 days, 8 mins, 7 users, load averages: 3.21 3.80 3.94
+end 12:51:07
+crash reports after: 2

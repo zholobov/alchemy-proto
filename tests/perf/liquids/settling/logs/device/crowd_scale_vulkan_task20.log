@@ -1,0 +1,30 @@
+start 10:49:44
+load before: 10:49  up 6 days, 22:07, 7 users, load averages: 0.65 0.42 0.43
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Vulkan 1.2.357 - Forward+ - Using Device #0: Apple - Apple M5 Max
+
+Loaded 19 substances
+CROWD_SCALE 64 particles, phase 0: twin 1 ms, device 10.1 ms; equal: equal
+CROWD_SCALE 64 particles, phase 2: twin 1 ms, device 4.0 ms; equal: equal
+CROWD_SCALE 128 particles, phase 0: twin 2 ms, device 13.2 ms; equal: equal
+CROWD_SCALE 128 particles, phase 2: twin 2 ms, device 6.3 ms; equal: equal
+CROWD_SCALE 256 particles, phase 0: twin 3 ms, device 17.3 ms; equal: equal
+CROWD_SCALE 256 particles, phase 2: twin 4 ms, device 8.8 ms; equal: equal
+CROWD_SCALE 512 particles, phase 0: twin 7 ms, device 25.0 ms; equal: equal
+CROWD_SCALE 512 particles, phase 2: twin 8 ms, device 18.5 ms; equal: equal
+godot_safe: no script error (Godot's exit status 0).
+exit 0
+load after: 10:49  up 6 days, 22:07, 7 users, load averages: 0.68 0.43 0.44
+end 10:49:46
+--- 1200 1600 2048
+start 10:51:59
+load before: 10:51  up 6 days, 22:09, 7 users, load averages: 1.99 0.87 0.60
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Vulkan 1.2.357 - Forward+ - Using Device #0: Apple - Apple M5 Max
+
+Loaded 19 substances
+CROWD_SCALE 1200 particles, phase 0: twin 511 ms, device 399814.6 ms; equal: equal
+godot_safe: RUN STOPPED: it ran past 600 s; 0 script error line(s). Not a green run.
+exit 98
+load after: 11:01  up 6 days, 22:19, 7 users, load averages: 0.49 0.57 0.52
+end 11:01:59

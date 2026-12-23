@@ -97,8 +97,9 @@ extends RefCounted
 ##                       the sums, two parts over the grid's rows: a row's
 ##                       entries counted, then written from the place the
 ##                       rows above leave.
-## And one more is the settle stage (the settling plan's Task 19; it is no
-## stage of SUBSTEP_STAGES until Task 20 wires it):
+## And one more is the settle stage, stage 14b (the settling plan's Task
+## 19; a stage of SUBSTEP_STAGES since Task 20, between liq_advect and
+## liq_surface, as the twin's _run_substep runs LiqSettle):
 ##   liq_settle      LiqSettle, a phase a part: part k is phase k (S2),
 ##                   a cell an invocation over the nodes, the invocation
 ##                   whose cell is a pair's a running the pair. The names
@@ -185,12 +186,13 @@ const READBACK_FILES: PackedStringArray = ["liq_merge_scatter", "liq_merge_compa
 const APPLY_FILES: PackedStringArray = ["liq_apply", "liq_compact_scan", "liq_compact_scatter", "liq_spawn", "liq_merge_split"]
 const BOUNDARY_FILES: PackedStringArray = ["liq_merge_scatter", "liq_merge_compact", "liq_velocity_field", "liq_merge_escaped",
 	"liq_apply", "liq_compact_scan", "liq_compact_scatter", "liq_spawn", "liq_merge_split"]
-## The stages of a substep, stages 1 to 15 with 3b, 3c and 13b, by the
-## name of the twin's class each must equal, in the twin's order
-## (LiquidTwinSolver._run_substep, after the spigot's stage).
+## The stages of a substep, stages 1 to 15 with 3b, 3c, 13b and 14b (the
+## settle stage, the settling plan's Task 20), by the name of the twin's
+## class each must equal, in the twin's order (LiquidTwinSolver.
+## _run_substep, after the spigot's stage).
 const SUBSTEP_STAGES: PackedStringArray = ["liq_clear", "liq_cell_lists", "liq_p2g", "liq_normalise", "liq_mass", "liq_density",
 	"liq_wall_zero", "liq_save_vel", "liq_gravity", "liq_divergence", "liq_jacobi", "liq_gradient", "liq_extrapolate", "liq_viscosity",
-	"liq_wall_zero", "liq_g2p", "liq_buoyancy", "liq_advect", "liq_surface"]
+	"liq_wall_zero", "liq_g2p", "liq_buoyancy", "liq_advect", "liq_settle", "liq_surface"]
 ## The three steps of a substep's driver that are no stage of
 ## SUBSTEP_STAGES, by the names dispatches_of takes: the spigot's stage
 ## (LiqSpigot, first in a substep while the spigot is on), the substep's

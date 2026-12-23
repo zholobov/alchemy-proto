@@ -49,9 +49,10 @@ extends RefCounted
 ##    1), at rest: the substep moves it, to (98_304, 98_577) with vel_y
 ##    3276, the verdict is awake (changed[0] reads 1 behind the turned
 ##    flag), and run_substeps(1, 1) runs (2, 0).
-## 4. What a call costs. A call of n substeps records 1 + n * 65
-##    dispatches with the spigot off and 1 + n * 66 with it on (the
-##    opening check and LiquidDispatchPlan.substep_rows), whether the
+## 4. What a call costs. A call of n substeps records 1 + n * 89
+##    dispatches with the spigot off and 1 + n * 90 with it on (the
+##    opening check and LiquidDispatchPlan.substep_rows, the settle
+##    stage's 24 among a substep's 89), whether the
 ##    device then runs the substeps or sleeps through them; a call the
 ##    solver knows asleep records none.
 ## 5. The live count's law (the review of Task 18's M2). A 6x5 state with
@@ -164,6 +165,19 @@ extends RefCounted
 ##    beside the twin: no fault and no mark on the device after them, 2
 ##    run and none skipped on both sides (a spigot that is on never
 ##    sleeps), three particles on both, the state the twin's.
+## 16. The sink credit through a save on the device (the settling design
+##    6.9 and 9.3; the settling plan's Task 20: the twin's
+##    settle_save_load_mid_passage on the device). sink:1's pool
+##    (SettlingScenes.build_twin("sink:1"), at the run seed 1), the
+##    device where the twin stands: twelve substeps in one call, the
+##    tick's, bring the tracer's credit to 12 * 5056 = 60_672 in the
+##    surface row, 4, short of a cell, and the device's own save is taken
+##    there, in mid-passage. The device runs twelve more; a second
+##    solver, where a fresh twin of the same grid stands, loads the save
+##    and runs the same twelve. Both read the tracer in row 5 with the
+##    credit 55_808 and the hash the twin's continued and uninterrupted
+##    runs both pin, TestLiquidSettleScenes.SAVE_HASH: the credit, word
+##    14, goes through the device's save and load whole.
 ## Break: sleep on the device without the wake, with the spigot on or
 ## with the skip off; read the verdict of a skipped substep; wake on the
 ## same mask; skip a call whose verdict was not read; run a part of the
@@ -171,7 +185,8 @@ extends RefCounted
 ## cover; run a substep whose spawn was not recorded in silence; keep the
 ## spigot's mark past its substep's turn; leave no mark when the stage
 ## had nothing to append; clear a fault and leave the mark; keep the
-## verdict through a load; or add to a count in one word.
+## verdict through a load; add to a count in one word; or leave the sink
+## credit out of the device's save or its load.
 
 const L := preload("res://tests/unit/liquid_test_helpers.gd")
 const H := preload("res://tests/unit/cell_test_helpers.gd")
@@ -804,8 +819,49 @@ static func capacity_refused(counter: ErrorCounter, failures: PackedStringArray)
 	return got
 
 
+static func save_mid_passage(failures: PackedStringArray) -> Array[int]:
+	## Clause 16. Returns [the tracer's row and credit at the save, at the
+	## end of the device's uninterrupted run, at the end of the loaded
+	## solver's, the two hashes]; empty when a solver has no device.
+	var start := SettlingScenes.build_twin("sink:1")
+	var tracer := -1
+	for i in range(start.state.live):
+		if start.state.particle(i, LiquidConstants.W_SUBSTANCE) == H.MERCURY:
+			tracer = i
+	var whole := LiquidGpuSolver.new()
+	whole.setup(start.state.width, start.state.height, L.props(), SEED)
+	if not whole.available():
+		failures.append("the credit through a save: the solver has no device after setup")
+		return []
+	LiquidParity.stand_at(whole, start)
+	whole.run_substeps(0, TestLiquidSettleScenes.SAVE_AT)
+	var at_save := whole.download_state()
+	var data := whole.save()
+	whole.run_substeps(0, TestLiquidSettleScenes.SAVE_MORE)
+	var at_end := whole.download_state()
+	var hash_whole := whole.state_hash()
+	whole.cleanup()
+	var loaded := LiquidGpuSolver.new()
+	loaded.setup(start.state.width, start.state.height, L.props(), SEED)
+	if not loaded.available():
+		failures.append("the credit through a save: the second solver has no device after setup")
+		return []
+	LiquidParity.stand_at(loaded, TestLiquidProbes._fresh())
+	loaded.load(data)
+	loaded.run_substeps(0, TestLiquidSettleScenes.SAVE_MORE)
+	var loaded_end := loaded.download_state()
+	var hash_loaded := loaded.state_hash()
+	loaded.cleanup()
+	var got: Array[int] = []
+	for s: LiquidState in [at_save, at_end, loaded_end]:
+		got.append(s.cell_of_particle(tracer) / s.width)
+		got.append(s.particle(tracer, LiquidConstants.W_SINK_CREDIT))
+	got.append_array([hash_whole, hash_loaded])
+	return got
+
+
 static func check() -> Dictionary:
-	## The fifteen clauses. The result carries, beside the name, the verdict
+	## The sixteen clauses. The result carries, beside the name, the verdict
 	## and the message the runner prints, every difference found, under
 	## "differences", for a tool that looks for one of them.
 	var failures := PackedStringArray()
@@ -831,6 +887,7 @@ static func check() -> Dictionary:
 	var stored := store_rule(failures)
 	var loaded := load_wakes(gpu, failures)
 	var nothing := nothing_to_spawn(pour, failures)
+	var credit_saved := save_mid_passage(failures)
 	var quiet := counter.logged()
 	var small_gpu := LiquidGpuSolver.new()
 	small_gpu.setup(6, 5, L.props(), SEED)
@@ -906,6 +963,10 @@ static func check() -> Dictionary:
 		# A rate of 0 with a carry of 7: 7 / 12 = 0 and a carry of 7, nothing to spawn in either substep.
 		["a spigot that is on with nothing to spawn", "the device's [fault, mark, run, skipped] after two substeps, the twin's [run, skipped], its live count and carry, the device's live count",
 			nothing, [0, 0, 2, 0, 2, 0, 3, 7, 3]],
+		# The twin's settle_save_load_mid_passage: 12 * 5056 = 60_672 in row 4 at the save, then 65_728 - 65_536 - 5056 + 5056 + 11 * 5056
+		# = 55_808 in row 5 after twelve more.
+		["the credit through a save", "the tracer's [row, credit] at the save, after twelve more on the device, after the same twelve on the solver that loaded the save, then the two hashes",
+			credit_saved, [4, 60_672, 5, 55_808, 5, 55_808, TestLiquidSettleScenes.SAVE_HASH, TestLiquidSettleScenes.SAVE_HASH]],
 		["the capacity", "[lines by the call of two, its dispatches, live, lines by the call of one, live, lines by the stage alone, live, released]",
 			full, [1, 0, capacity - 1, 0, capacity, 1, capacity, 1]],
 	]
@@ -924,8 +985,8 @@ static func check() -> Dictionary:
 		failures.append("the quiet part logged %s" % str(quiet.slice(0, 4)))
 	if loud != 6 or after != 0:
 		failures.append("the faults logged %d line(s), not 6, and the cleanups %d, not 0" % [loud, after])
-	if rows != 65 or rows_on != 66:
-		failures.append("a substep is %d dispatches, or %d with the spigot's stage, not 65 and 66" % [rows, rows_on])
+	if rows != 89 or rows_on != 90:
+		failures.append("a substep is %d dispatches, or %d with the spigot's stage, not 89 and 90" % [rows, rows_on])
 	var ok := failures.is_empty() and released
 	var msg := ("expected %s; the device's hashes the twin's in the exact skip, equal within each pair and different between them; the "
 		+ "solver's live count the device's and the twin's through the pouring tick; the device's words the twin's in every case of "
