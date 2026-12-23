@@ -31,7 +31,9 @@ extends RefCounted
 ##               SUBSTEPS_PER_TICK of them: sink (the tracer is made by
 ##               tracer: at once for sink:1, once the pool sleeps for the
 ##               well's eight), trap, the width boxes, odd:pocket,
-##               odd:sealed, odd:pile, rows. The width boxes (the twenty
+##               odd:sealed, odd:pile, rows, pockets (a pocket made at rest
+##               is made by make_pockets once the probe has run its pool
+##               POCKET_REST_SUBSTEPS substeps). The width boxes (the twenty
 ##               of width:<w>:<liquid> and width:half:<w>) take the
 ##               tick's boundary after every twelfth substep
 ##               (takes_boundary; amendment 2 of the design, 2026-12-21,
@@ -133,6 +135,16 @@ extends RefCounted
 ##              wall ring (ROWS: mixed rows, films with a dry edge, lone
 ##              drops, and two records), each run ROWS_TICKS whole; K10
 ##              reads them (rows_interface_row, rows_lower).
+##   pockets    risk 9 (B4) and amendment 1's risk 25: ruling R152's
+##              fixtures, homed by the settling plan's Task 15 from the
+##              liquids plan's workspace (the source review of its Task
+##              22s, probes f10_fixture_pocket.gd and
+##              g7_pocket_pressure.gd): steam pockets in a pool of the
+##              cell fixture's mercury, 8 wide, 6 or 10 rows deep, one or
+##              two pockets, laid cold (24) or made in the pool at rest
+##              (16); 20 ticks, the fixtures' 240 substeps (_gas_pool).
+##              A record, not a gate: the probe counts the runs an
+##              error stops.
 
 const H := preload("res://tests/unit/cell_test_helpers.gd")
 const L := preload("res://tests/unit/liquid_test_helpers.gd")
@@ -151,7 +163,7 @@ const FORM_STATE := 2
 const FORM_ROW := 3
 
 const SETS: PackedStringArray = ["pours", "pours2", "family", "outside", "heap", "slack", "sink", "game", "motion", "eruption",
-	"trap", "order", "width", "deep", "odd", "flips", "sliver", "rows"]
+	"trap", "order", "width", "deep", "odd", "flips", "sliver", "rows", "pockets"]
 
 ## The family's eleven of 16b's step 1, in run_family.sh's order, and
 ## the generated pours' axes (gen:depth:cells:nozzle_x:rate_den).
@@ -321,6 +333,20 @@ const ROWS := {
 ## The seed of the bare twins.
 const TWIN_SEED := 1
 
+## The set `pockets` (ruling R152's fixtures; _gas_pool): the depths
+## laid, the pockets a pool holds, the layings of each kind ("cold": the
+## pockets laid as steam, f10's six; "rest": made once the pool has run
+## POCKET_REST_SUBSTEPS, g7's four), the box's width and its first laid
+## row, the ticks run (240 substeps), and the fixtures' seed.
+const POCKET_DEPTHS: Array[int] = [6, 10]
+const POCKET_COUNTS: Array[int] = [1, 2]
+const POCKET_LAYINGS := {"cold": 6, "rest": 4}
+const POCKET_WIDTH := 8
+const POCKET_TOP := 3
+const POCKET_TICKS := 20
+const POCKET_REST_SUBSTEPS := 240
+const POCKET_SEED := 7
+
 
 static func names(set_name: String) -> PackedStringArray:
 	## The scenes of the set, in a fixed order.
@@ -384,6 +410,12 @@ static func names(set_name: String) -> PackedStringArray:
 		"rows":
 			for key: String in ROWS:
 				out.append(key)
+		"pockets":
+			for kind: String in POCKET_LAYINGS:
+				for d in POCKET_DEPTHS:
+					for n in POCKET_COUNTS:
+						for laying in range(int(POCKET_LAYINGS[kind])):
+							out.append("pockets:%s:%d:%d:%d" % [kind, d, n, laying])
 	return out
 
 
@@ -393,7 +425,8 @@ static func form(scene: String) -> int:
 		return FORM_STATE
 	if scene.begins_with("eruption:"):
 		return FORM_ROW
-	if scene.begins_with("sink:") or scene.begins_with("rows:") or scene == "trap" or scene in ["odd:pocket", "odd:sealed", "odd:pile"]:
+	if (scene.begins_with("sink:") or scene.begins_with("rows:") or scene.begins_with("pockets:") or scene == "trap"
+			or scene in ["odd:pocket", "odd:sealed", "odd:pile"]):
 		return FORM_TWIN
 	if scene.begins_with("width:") and scene != "width:vessel":
 		return FORM_TWIN
@@ -437,7 +470,7 @@ static func stop_tick(scene: String) -> int:
 			return [13, 43, 43, 19, 25, 13][int(p[1])]
 		"gen":
 			return 3 + int(p[2]) * int(p[4])
-		"rows":
+		"rows", "pockets":
 			return 0
 	return int(STEP1_STOPS.get(scene, 0))
 
@@ -486,6 +519,8 @@ static func ticks(scene: String) -> int:
 			return SLIVER_TICKS
 		"rows":
 			return ROWS_TICKS
+		"pockets":
+			return POCKET_TICKS
 	return 400 if scene == "a6" else 300
 
 
@@ -588,6 +623,8 @@ static func build_twin(scene: String) -> LiquidTwinSolver:
 		return _well(SINK[scene][0])
 	if scene.begins_with("rows:"):
 		return rows_box(scene, ROWS_WIDTH)
+	if scene.begins_with("pockets:"):
+		return _gas_pool(scene)
 	match scene:
 		"trap":
 			return _trap()
@@ -1170,6 +1207,81 @@ static func _pile() -> LiquidTwinSolver:
 		for x in range(5, 9):
 			_lay_eighths(solver, props, x, y, sand, SEDIMENT, 8)
 	return solver
+
+
+static func _gas_pool(scene: String) -> LiquidTwinSolver:
+	## A `pockets` scene, pockets:<kind>:<depth>:<pockets>:<laying> (ruling
+	## R152's fixtures, laid as the source review's f10_fixture_pocket.gd
+	## and g7_pocket_pressure.gd lay them, particle for particle and in
+	## their order): a box POCKET_WIDTH (8) wide and depth + 4 rows tall in
+	## a wall ring, a bare twin of the cell fixture's substances
+	## (LiquidTestHelpers.props: "nothing authored") set up with the
+	## fixtures' seed; every cell of rows POCKET_TOP (3) to the floor, x 1
+	## to 6, laid with eight particles of an eighth of a cell at energy 0
+	## (the fixtures' own), the n-th of the box (n from 0, row by row, x
+	## by x, eight a cell) at x * POS_ONE + 4000 + ((n + 31 * laying) *
+	## 7919) mod 57_000 and y * POS_ONE + 4000 + ((n + 17 * laying) *
+	## 104_729) mod 57_000. A "cold" pool lays its pocket cells
+	## (pocket_cells) as steam, gas, and every other cell as mercury,
+	## liquid (f10, run from that state); a "rest" pool lays mercury
+	## everywhere, its skip off as g7 set it, and the probe runs it
+	## POCKET_REST_SUBSTEPS before make_pockets (g7). Both are bare: the
+	## fixtures' figures, the old count among them, are a bare twin's, and
+	## a full pool has no film's front to pump (amendment 2, risk 43).
+	var p := scene.split(":")
+	var depth := int(p[2])
+	var laying := int(p[4])
+	var height := depth + POCKET_TOP + 1
+	var solver := LiquidTwinSolver.new()
+	solver.setup(POCKET_WIDTH, height, L.props(), POCKET_SEED)
+	solver.set_obstacles(_ring(POCKET_WIDTH, height))
+	var at_rest := pockets_made_at_rest(scene)
+	solver.skip_enabled = not at_rest
+	var steam := PackedInt32Array() if at_rest else pocket_cells(scene)
+	var s := solver.state
+	var n := 0
+	for y in range(POCKET_TOP, height - 1):
+		for x in range(1, POCKET_WIDTH - 1):
+			var gas := steam.has(y * POCKET_WIDTH + x)
+			for _k in range(8):
+				L.add(s, x * POS + 4000 + ((n + laying * 31) * 7919) % 57_000, y * POS + 4000 + ((n + laying * 17) * 104_729) % 57_000, 0, 0,
+					H.STEAM if gas else H.MERCURY, GAS if gas else LIQUID, EIGHTH, 0)
+				n += 1
+	return solver
+
+
+static func pockets_made_at_rest(scene: String) -> bool:
+	## Whether the `pockets` scene's pockets are made in the pool at rest
+	## (g7's sixteen; the probe runs the pool first) and not laid cold.
+	return scene.begins_with("pockets:rest:")
+
+
+static func pocket_cells(scene: String) -> PackedInt32Array:
+	## The `pockets` scene's pocket cells (the fixtures' own): the deep cell
+	## (height - 3) * POCKET_WIDTH + 3, x 3 of the row over the floor, and
+	## with two pockets that cell less a row plus 2, x 5 of the row above.
+	var p := scene.split(":")
+	var height := int(p[2]) + POCKET_TOP + 1
+	var deep := (height - 3) * POCKET_WIDTH + 3
+	var out := PackedInt32Array([deep])
+	if int(p[3]) == 2:
+		out.append(deep - POCKET_WIDTH + 2)
+	return out
+
+
+static func make_pockets(solver: LiquidTwinSolver, scene: String) -> int:
+	## g7's making of the pockets: every live particle whose cell is a
+	## pocket cell of the scene made the fixture's steam, as gas, where it
+	## is (its amount, place, velocity and energy kept); the count made.
+	var s := solver.state
+	var cells := pocket_cells(scene)
+	var made := 0
+	for i in range(s.live):
+		if s.particle(i, LiquidConstants.W_AMOUNT) > 0 and cells.has(s.cell_of_particle(i)):
+			s.set_particle(i, LiquidConstants.W_SUBSTANCE, H.STEAM)
+			s.set_particle(i, LiquidConstants.W_KIND, GAS)
+			made += 1
+	return made
 
 
 static func _rows_first(pattern: String, x: int, width: int) -> bool:

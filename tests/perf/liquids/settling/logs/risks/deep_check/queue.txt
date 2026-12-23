@@ -1,0 +1,1 @@
+2026-12-22 21:20:07 deep__deep_Mercury status 0 seconds 503 switches [ --ticks=60 --trace=push ]

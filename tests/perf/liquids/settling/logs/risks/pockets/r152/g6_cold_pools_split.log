@@ -1,0 +1,37 @@
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+mercury's hydrostatic step a row 44230; four times a vessel of 72 rows 12738240
+mercury laid cold, box 8 by 10 (6 rows deep), 0 pocket(s) of steam, 6 layings: largest face 2080 (0 percent of a word), largest pressure 314881 (7 rows' worth), 0 run(s) with an error 
+mercury laid cold, box 8 by 14 (10 rows deep), 0 pocket(s) of steam, 6 layings: largest face 5281 (0 percent of a word), largest pressure 604441 (13 rows' worth), 0 run(s) with an error 
+mercury laid cold, box 8 by 10 (6 rows deep), 1 pocket(s) of steam, 6 layings: largest face 263505348 (12 percent of a word), largest pressure 13594569 (307 rows' worth), 0 run(s) with an error 
+SCRIPT ERROR: Assertion failed: LiqViscosity: the Laplacian does not fit a signed word
+          at: _laplacian (res://src/liquids/twin/stage_viscosity.gd:168)
+          GDScript backtrace (most recent call first):
+              [0] _laplacian (res://src/liquids/twin/stage_viscosity.gd:168)
+              [1] run (res://src/liquids/twin/stage_viscosity.gd:104)
+              [2] _run_substep (res://src/liquids/twin/liquid_twin_solver.gd:395)
+              [3] run_substeps (res://src/liquids/twin/liquid_twin_solver.gd:251)
+              [4] _pool (res://probes/g6_cold_pools_split.gd:45)
+              [5] _init (res://probes/g6_cold_pools_split.gd:74)
+SCRIPT ERROR: Assertion failed: LiqViscosity: the Laplacian does not fit a signed word
+          at: _laplacian (res://src/liquids/twin/stage_viscosity.gd:168)
+          GDScript backtrace (most recent call first):
+              [0] _laplacian (res://src/liquids/twin/stage_viscosity.gd:168)
+              [1] run (res://src/liquids/twin/stage_viscosity.gd:111)
+              [2] _run_substep (res://src/liquids/twin/liquid_twin_solver.gd:395)
+              [3] run_substeps (res://src/liquids/twin/liquid_twin_solver.gd:251)
+              [4] _pool (res://probes/g6_cold_pools_split.gd:45)
+              [5] _init (res://probes/g6_cold_pools_split.gd:74)
+SCRIPT ERROR: Assertion failed: LiqViscosity: the Laplacian does not fit a signed word
+          at: _laplacian (res://src/liquids/twin/stage_viscosity.gd:168)
+          GDScript backtrace (most recent call first):
+              [0] _laplacian (res://src/liquids/twin/stage_viscosity.gd:168)
+              [1] run (res://src/liquids/twin/stage_viscosity.gd:111)
+              [2] _run_substep (res://src/liquids/twin/liquid_twin_solver.gd:395)
+              [3] run_substeps (res://src/liquids/twin/liquid_twin_solver.gd:251)
+              [4] _pool (res://probes/g6_cold_pools_split.gd:45)
+              [5] _init (res://probes/g6_cold_pools_split.gd:74)
+mercury laid cold, box 8 by 14 (10 rows deep), 1 pocket(s) of steam, 6 layings: largest face 597558576 (27 percent of a word), largest pressure 14323198 (323 rows' worth), 1 run(s) with an error [laying 4: substep 43, Assertion failed: LiqViscosity: the Laplacian does not fit a sig (_laplacian, res://src/liquids/twin/stage_viscosity.gd:168)]
+mercury laid cold, box 8 by 10 (6 rows deep), 2 pocket(s) of steam, 6 layings: largest face 243721735 (11 percent of a word), largest pressure 14123262 (319 rows' worth), 0 run(s) with an error 
+mercury laid cold, box 8 by 14 (10 rows deep), 2 pocket(s) of steam, 6 layings: largest face 211480291 (9 percent of a word), largest pressure 14189977 (320 rows' worth), 0 run(s) with an error 
+Loaded 19 substances

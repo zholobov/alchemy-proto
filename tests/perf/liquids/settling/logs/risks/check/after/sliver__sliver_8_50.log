@@ -1,0 +1,28 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+=== settling probe: set sliver, 1 scenes ===
+SCENE sliver:8:50 | stop 0 | at rest 0 | sorted from -1 | over 0 holes 0 short 0 | spread 0 q over 8 columns (8 reached), top row 1, top largest 546300 q | beads 0 q | unsorted 0 q in 0 columns | live 17 dead 0 least 50 largest 546300 under 1 above 16 | moving 0 nonzero 0 gas 0 | hash 0 | fixed point 1 | books 0 | waiting 0, valuations most 672, passes closed 0, changes refused 0, stage books 0 | wakes after the first sleep 0 | 100 ms | walk { "ran": 6, "taking": 6, "last_take": 6, "taken": [0, 0, 0, 0, 0, 0, 17, 116], "pairs_capped": 1, "valuations_most": 672, "passes_closed": 0, "waits": 0, "no_receiver": 0, "books_bad": 0, "fixed": 1 } | equal true | grain_end 0 | grain_places 2 | grain_trail [[0, 0], [1, 2]] | mercury_spread_start 14000 | mercury_spread_end 11084 | mercury_step_least_end 26 | mercury_step_most_end 2013 | mercury_steps_changed 7 | mercury_steps_end [26, 1890, 1843, 1307, 2002, 2013, 2003] | pairs_capped 1
+ROW { "books": 0, "books_bad": 0, "equal": true, "fixed": 1, "form": 2, "grain_end": 0, "grain_places": 2, "grain_trail": [[0, 0], [1, 2]], "m": { "above_max": 16, "beads_q": 0, "dead": 0, "fill_most": 1048576, "gas": 0, "holes": 0, "largest_q": 546300, "least_q": 50, "live": 17, "moving": 0, "nonzero": 0, "over": 0, "pool_columns": 8, "short": 0, "spread_q": 0, "top_largest_q": 546300, "top_reached": 8, "top_row": 1, "top_speed": 0, "under_min": 1, "unsorted_columns": 0, "unsorted_q": 0 }, "mercury_spread_end": 11084, "mercury_spread_start": 14000, "mercury_step_least_end": 26, "mercury_step_most_end": 2013, "mercury_steps_changed": 7, "mercury_steps_end": [26, 1890, 1843, 1307, 2002, 2013, 2003], "ms": 100, "no_receiver": 0, "pairs_capped": 1, "passes_closed": 0, "plain": { "books_bad": 0, "fixed": 1, "last_take": 6, "no_receiver": 0, "pairs_capped": 1, "passes_closed": 0, "ran": 6, "taken": [0, 0, 0, 0, 0, 0, 17, 116], "taking": 6, "valuations_most": 672, "waits": 0 }, "rest": 0, "scene": "sliver:8:50", "set": "sliver", "stop": 0, "valuations_most": 672, "waits": 0, "walk": { "books_bad": 0, "fixed": 1, "last_take": 6, "no_receiver": 0, "pairs_capped": 1, "passes_closed": 0, "ran": 6, "taken": [0, 0, 0, 0, 0, 0, 17, 116], "taking": 6, "valuations_most": 672, "waits": 0 } }
+SLIVER TABLE
+| scene | substeps with a take | takes by kind | last take: substep (whole ticks + substeps) | pairs capped | valuations most | fixed point | PLAIN equal |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| sliver:8:50 | 6 | XSHARE 17, CHANGE 116 | 6 (0, 6) | 1 | 672 | 1 | true |
+SLIVER ROW TABLE
+| scene | the grain: place @ substep first entered | the grain's place at the end (of 0 to n - 1) | mercury spread: start, end (q) | step between neighbours at the end: least, most (q) | faces whose step changed (of n - 1) |
+| --- | --- | --- | --- | --- | --- |
+| sliver:8:50 | 0@0 1@2 | 0 of 0 to 7 | 14000, 11084 | 26, 2013 | 7 of 7 |
+TABLE sliver
+| scene | stop | at rest | +ticks | sorted from | over | holes | short | spread q | n | beads q | unsorted q (columns) | live | nonzero | fixed | books | wakes | s |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| sliver:8:50 | 0 | 0 | 0 | -1 | 0 | 0 | 0 | 0 | 8 | 0 | 0 (0) | 17 | 0 | 1 | 0 | 0 | 0 |
+TALLY TABLE sliver
+| scene | waiting | valuations most | pairs capped | passes closed | changes refused | taken by kind | watch: pair-phases, loud, paced, unpaced | first sleep | wakes | last wake | boundaries the live count fell | largest fall (tick) | a cell's largest fall: tick, cell, from, to | after it: fill most, top speed, over | live moved asleep | interface |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| sliver:8:50 | 0 | 672 | 1 | 0 | 0 | - | - | -1 | 0 | -1 | - | - | - | - | - | - |
+GATE H1 sliver: FAIL (incomplete: 11 of 12 scenes missing: sliver:8:1, sliver:8:7, sliver:8:313, sliver:16:1, sliver:16:7, sliver:16:50, ...; the rows given read PASS; scenes with a failed identity or books moved: none)
+GATE H2 sliver: FAIL (incomplete: 11 of 12 scenes missing: sliver:8:1, sliver:8:7, sliver:8:313, sliver:16:1, sliver:16:7, sliver:16:50, ...; the rows given read PASS; passes closed by N5 in: none; the asserts of 7.3 are read by --gates from the set's log)
+GATE H3 sliver: FAIL (incomplete: 11 of 12 scenes missing: sliver:8:1, sliver:8:7, sliver:8:313, sliver:16:1, sliver:16:7, sliver:16:50, ...; the rows given read PASS; 1 at rest, fixed point broken in: none)
+GATE H4 sliver: FAIL (incomplete: 11 of 12 scenes missing: sliver:8:1, sliver:8:7, sliver:8:313, sliver:16:1, sliver:16:7, sliver:16:50, ...; the rows given read PASS; 1 at rest, over in: none)
+GATE H5 sliver: FAIL (incomplete: 11 of 12 scenes missing: sliver:8:1, sliver:8:7, sliver:8:313, sliver:16:1, sliver:16:7, sliver:16:50, ...; the rows given read PASS; 1 at rest, a hole or a short cell in: none)
+=== set sliver: 1 scenes in 0 s ===
+Loaded 19 substances

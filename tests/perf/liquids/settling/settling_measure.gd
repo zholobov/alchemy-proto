@@ -629,3 +629,46 @@ static func row_fill_bounds(s: LiquidState) -> Array:
 		if least >= 0:
 			out.append([y, least, most])
 	return out
+
+
+static func type_flips(before: PackedInt32Array, after: PackedInt32Array, width: int) -> Array:
+	## The design's risk 4 (a top row whose cells straddle half a cell
+	## carries a whole cell's head or none by turns), read between two
+	## substeps' type fields (stage 3's, before and after; the settling
+	## plan's Task 15): [the cells whose type turned from TYPE_AIR to
+	## TYPE_FLUID or back, those of them in the top row at both, the cell
+	## above (none in row 0) TYPE_FLUID in neither field], each in cell
+	## order.
+	var flipped := PackedInt32Array()
+	var top := PackedInt32Array()
+	for c in range(after.size()):
+		var was := before[c]
+		var now := after[c]
+		if was == now or not (was in [LiquidConstants.TYPE_AIR, LiquidConstants.TYPE_FLUID]) or not (now in [LiquidConstants.TYPE_AIR,
+				LiquidConstants.TYPE_FLUID]):
+			continue
+		flipped.append(c)
+		if c < width or (before[c - width] != LiquidConstants.TYPE_FLUID and after[c - width] != LiquidConstants.TYPE_FLUID):
+			top.append(c)
+	return [flipped, top]
+
+
+static func rest_push(s: LiquidState, x_q: int, y_q: int) -> Array:
+	## The design's risk 7 (the slack's push on a particle at rest; spike
+	## 3's slack probe read it inside stage 13), read from outside the
+	## stage (the settling plan's Task 15): the velocity stage 13 gives a
+	## particle of velocity 0 at (x_q, y_q) in a TYPE_FLUID cell, before
+	## its rest rule, from the state's four face fields as the stage reads
+	## them (LiqG2p: the samples of the new field and of the saved one on
+	## each axis, the still field's rule, the blend from 0), [x, y]. After
+	## a substep the fields are those stage 13 read (no later stage of the
+	## substep writes u, v, u_old or v_old), so for a particle at rest
+	## when the substep began this is the push it took.
+	var pic_x := LiqG2p.sample(s.u, x_q, y_q - LiqG2p.HALF, s.width, s.height - 1, s.width + 1)
+	var old_x := LiqG2p.sample(s.u_old, x_q, y_q - LiqG2p.HALF, s.width, s.height - 1, s.width + 1)
+	var pic_y := LiqG2p.sample(s.v, x_q - LiqG2p.HALF, y_q, s.width - 1, s.height, s.width)
+	var old_y := LiqG2p.sample(s.v_old, x_q - LiqG2p.HALF, y_q, s.width - 1, s.height, s.width)
+	if LiqG2p.field_at_rest(pic_x, old_x, pic_y, old_y):
+		old_x = pic_x
+		old_y = pic_y
+	return [LiqG2p._blend(0, pic_x, old_x), LiqG2p._blend(0, pic_y, old_y)]

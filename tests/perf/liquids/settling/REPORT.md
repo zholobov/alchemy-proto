@@ -2559,7 +2559,7 @@ Every row of the record whose first sleep is -1, by a script over the record's `
 
 Under the rule adopted on 2026-12-21 (finding 1, "Decided and built") the four rows of class (a) sleep at the ticks of the last column; the table stands as the record of 2026-12-20. (2026-12-22: with the tick's boundary, as the probe now runs the width boxes, the four width rows of classes (b) and (c) are at rest: `width:33:Oil` from tick 246, `width:90:Oil` from 1 291, `width:64:Oil` from 750 and `width:90:Acid` from 678; the section at the end of this file.)
 
-Class (d) is the `deep` set alone: the slack probe at 72 rows (a 16 by 80 cauldron filled from row 8, water and mercury), run 60 ticks by the probe's header and read by the hard gates alone; it is not run to its rest. `deep:Mercury` is asleep from tick 57 but not held at rest the 20 ticks the probe asks, so its "at rest" reads -1 in the tables while its first sleep is 57. Ten other rows read "at rest -1" with a first sleep for the same reason (the run ends before a rest is held 20 ticks): `game:fill` 68, `game:calm` 2, `game:level` 13, the three `order` scenes 40, 40 and 27, `sink:1` 8, `sink:grain_in_water` 70, `sink:sand_in_water` 70 and `sink:water_in_mercury` 26. The two `eruption` rows carry no first sleep: each is one substep after 40 ticks of rest against a laid pool (H7's form). The twelve `sliver` rows carry none either: that set runs the settle stage alone for a fixed count of substeps, with no solver to sleep, and its table prints -1 where a row has no such field.
+Class (d) is the `deep` set alone: the slack probe at 72 rows (a 16 by 80 cauldron filled from row 8, water and mercury), run 60 ticks by the probe's header and read by the hard gates alone; it is not run to its rest. (2026-12-22: both scenes run on to their rest, `deep:Water` asleep and at rest from tick 127 and `deep:Mercury` from 57; the section "The risk probes (2026-12-22)" at the end of this file.) `deep:Mercury` is asleep from tick 57 but not held at rest the 20 ticks the probe asks, so its "at rest" reads -1 in the tables while its first sleep is 57. Ten other rows read "at rest -1" with a first sleep for the same reason (the run ends before a rest is held 20 ticks): `game:fill` 68, `game:calm` 2, `game:level` 13, the three `order` scenes 40, 40 and 27, `sink:1` 8, `sink:grain_in_water` 70, `sink:sand_in_water` 70 and `sink:water_in_mercury` 26. The two `eruption` rows carry no first sleep: each is one substep after 40 ticks of rest against a laid pool (H7's form). The twelve `sliver` rows carry none either: that set runs the settle stage alone for a fixed count of substeps, with no solver to sleep, and its table prints -1 where a row has no such field.
 
 ### The gates
 
@@ -2732,7 +2732,7 @@ The sixteen boxes (laid as amendment 1's C16 re-laid them) are a full floor row 
 
 Each line gives the risk as the amendment's section 11 numbers it, and its figure in the record.
 
-- **21, the head is continuous, not exact.** `flips` (four scenes kept for the type flips at the threshold): at rest at ticks 42, 38, 48 and 29, that is 27, 23, 21 and 19 ticks after their stops, with no wake after the first sleep; the boxes at half a cell at rest at 28, 99, 318 and 537; K1 over the family 58 of 58 within 50 ticks; K3 66 of 66. No row of the 161 has a wake after its first sleep or a boundary after it that changed its live count. The probe prints no count of type flips; the risk is read from these.
+- **21, the head is continuous, not exact.** `flips` (four scenes kept for the type flips at the threshold): at rest at ticks 42, 38, 48 and 29, that is 27, 23, 21 and 19 ticks after their stops, with no wake after the first sleep; the boxes at half a cell at rest at 28, 99, 318 and 537; K1 over the family 58 of 58 within 50 ticks; K3 66 of 66. No row of the 161 has a wake after its first sleep or a boundary after it that changed its live count. The probe prints no count of type flips; the risk is read from these. (2026-12-22: the probe counts them now, under `--trace=flips`; the counts are in the section "The risk probes (2026-12-22)" at the end of this file.)
 - **23, churning liquid has no head until it slows.** `game:poured`: the last tick with a moving particle is 72 (the spigot off from tick 40), at rest from tick 117.
 - **31, `game:poured` sorts just inside K8's window.** Sorted from tick 69, 29 ticks after its stop; K8's bound is 30, and H8 does not read it.
 - **28, S20 without the rest costs the family a counted gate.** K1 over the family: 58 of 58 within 50 ticks (the design's floor 53).
@@ -2779,7 +2779,7 @@ This report re-read both comparisons from the logs (`task-A7c-logs/engine_cmp.py
 
 ### What the record does not show
 
-- `deep` is not run to its rest: its runs end at 60 ticks, `deep:Water` with 2 257 particles moving. The amendment's scratch run of this package ran it on to rest at tick 127 (its risk 34); the record did not.
+- `deep` is not run to its rest: its runs end at 60 ticks, `deep:Water` with 2 257 particles moving. The amendment's scratch run of this package ran it on to rest at tick 127 (its risk 34); the record did not. (2026-12-22: run on, in the section "The risk probes (2026-12-22)" at the end of this file.)
 - What the amendment's risk 37 lists as not run is still not run: three liquids in the cells of one row (`t3:1` stacks three liquids in whole layers and rests at tick 26; three slabs in a cell are held by unit tests alone), a density ratio above the registry's 13.5, and two-liquid pools wider than the game's 33 columns.
 - The device is not measured: every figure here is the twin's, the solver's reference on the CPU.
 - Ten rows end never asleep, each classed above ("The rows that end never asleep"): four by finding 1, two by finding 2, three cut by their set's cap, one in a set not run to its rest. (2026-12-22: the two of finding 2 and the two width rows cut by the cap are at rest when the boxes are run with the tick's boundary, `logs/record_width/`; what that closure does not show is listed in the section at the end of this file.)
@@ -3437,3 +3437,173 @@ Why a divided front runs on to the wall is read from the laws and not traced (am
 - **43, the other bare scenes can still meet the pump.** A new scene run as a bare twin, with a film's front and a long share tail, may pump as the boxes did. The probe's header says so, and says which switch shows it.
 
 **What was not run again.** The other 141 rows of the record were not run again: no file under `src/` changed since the run of the laws as committed (`diagnosis/a7/task-A7-remedy-logs/record_a/`). The bare logs of 2026-12-20 stay in `logs/record/` as the dated record of the bare form. The count of gate lines stays 109: the width set's five are read over this arm, and the other 104 stand as the record gives them.
+
+## The risk probes (2026-12-22)
+
+This section is the record of the settling plan's Task 15: the design's risks 2, 4, 7, 8 and 9 (`docs/superpowers/specs/2026-11-23-liquid-settling-design.md`, section 12) and amendment 1's risk 25 (`2026-12-14-liquid-settling-amendment-1-design.md`), probed on the tree as committed. What the record above already holds is read from its logs (`logs/record/`, `logs/record_width/`); what it does not hold was run on 2026-12-22, and its logs are in `logs/risks/`. No law changed: no file under `src/` changed, the last commit to touch it being `4aee27a`. The text above stands as written; where this section adds to it, the text above carries a note dated 2026-12-22.
+
+### What changed in the probe
+
+- **The set `pockets`** (`SettlingScenes`, risk 9 and amendment 1's risk 25): ruling R152's fixtures, homed from the liquids plan's workspace (the source review of its Task 22s: `f10_fixture_pocket.gd` and `g6_cold_pools_split.gd` for the pools laid cold, `g7_pocket_pressure.gd` for the pockets made at rest). An 8-wide box with a wall ring, 6 or 10 rows of the cell fixture's mercury from row 3, eight particles of an eighth a cell laid at the fixtures' places, and one or two pockets of steam at the fixtures' cells (the deep cell `(height - 3) * 8 + 3`, and the second `deep - 8 + 2`). `pockets:cold:<depth>:<pockets>:<laying>` (24 scenes, layings 0 to 5) lays the pockets as steam; `pockets:rest:<depth>:<pockets>:<laying>` (16, layings 0 to 3) runs the pool of mercury alone `POCKET_REST_SUBSTEPS` (240) substeps with the solver's skip off, as g7 did, then turns every particle in the pocket cells to steam (`make_pockets`). Each scene is a bare twin (FORM_TWIN) run 20 ticks, the fixtures' 240 substeps, with no boundary: the fixtures ran the solver alone, and the boundary would make the run something the old count did not measure. The probe counts the script errors of each run on a logger and stops the run at the first (as the fixtures did), and prints a table of the steam laid or made, the largest pressure word and face velocity after any substep, and the substep at which an error stopped the run. A record, not a gate: H1 to H5 read the set as they read any set, and the count of runs stopped is this section's.
+- **`--trace=flips|push|fills`.** `flips` and `push` act on the scenes run a tick at a time (FORM_TICK), whose substeps the probe already runs one at a time. `flips` counts, after every substep, the cells whose type changed between `AIR` and `FLUID` (`SettlingMeasure.type_flips`), and among them those of the top row (a cell in grid row 0, or one whose cell above is `FLUID` in neither the field before nor the one after); each tick prints a `FLIPS` line, and the row gains `flips` ([all flips, flips in the top row, top-row flips after the stop, top-row cells that flipped, the last tick with one]) and `flips_most` ([x, y, flips] of the top-row cell that flipped most). `push` reads, before every substep, each live particle that is not gas and has no velocity, and after the substep, where the particle's cell is `FLUID`, the velocity the G2P stage's blend gives it from the faces it read (`SettlingMeasure.rest_push`: the four samples, the rest rule's field test, and the blend from 0); each tick prints a `PUSH` line (particles read, the largest push on each axis, those set moving), and the row gains `push` ([largest x, largest y, set moving, the last tick one was, odd, read]), `push_kept` (the largest push on each axis that stayed under the rest speed) and `push_late` (the largest after tick 10 and the count set moving then). "Odd" counts the particles whose velocity at the substep's end is not the blend's; the advection zeroes an axis at a wall (`stage_advect.gd`) and the settle stage zeroes one at a move (`settle_pair.gd`), and these were not traced further. `fills` prints at a bare twin's end each interior row's fill by column (`END FILL`). Any other value is refused with one line and exit status 2. With no `--trace` the run is the probe's as before.
+- **`run_arm.sh`**: the set `pockets` joins the default job list.
+- **The unit tests** (`tests/unit/test_settling_measure.gd`): `scenes_sets_are_whole` counts 40 scenes in `pockets`; `scenes_pockets_are_r152s_fixtures` holds the names, the forms (a bare twin, 20 ticks, no stop, no boundary), the pocket cells, the 240 substeps of the rest phase, three built boxes cell for cell against the fixtures' laying (size, ring, live count, particles of steam by cell, the first particle's place, the skip, the fixture's mercury) and `make_pockets` on a built pool; `measure_type_flips` and `measure_rest_push` hold the two measures on hand-made states. They were written first and seen to fail through `tests/godot_safe.sh` (1 036 run, 1 032 passed, these four failed, no script error), then pass (1 036 of 1 036).
+- **No existing row moved.** One scene of each form was run on the commit before this task (`f241285`, a copy of its tree) and on this tree, side by side: `eruption` (FORM_ROW), `trap` (FORM_TWIN), `sliver:8:50` (FORM_STATE) and `fill:7/16` (FORM_TICK). The `ROW` lines are the same, byte for byte but the milliseconds (`logs/risks/check/before/`, `logs/risks/check/after/`). The traced runs below give the record's rows in every field but the trace's own and the milliseconds: the four `flips` scenes (`--trace=flips`) against `logs/record/flips.log`, the three bare `odd` scenes (`--trace=fills`) against `logs/record/odd.log`, and `deep:Mercury` run 60 ticks under `--trace=push` (`logs/risks/deep_check/`) against `logs/record/deep.log`.
+
+### The commands
+
+On Godot 4.8 (`v4.8.stable.official.6b1d9928d`, the first line of every log), no `-d`, stdin from `/dev/null`, from `logs/risks/run_risks.sh` (kept beside the logs), each arm a `run_arm.sh` queue with its switches, eight probe processes at most at once:
+
+```sh
+SETTLING_JOBS=1 SETTLING_TIMEOUT=1800 run_arm.sh risks/flips --trace=flips flips
+SETTLING_JOBS=3 SETTLING_TIMEOUT=1800 run_arm.sh risks/odd --trace=fills odd@odd:pocket odd@odd:sealed odd@odd:pile
+SETTLING_JOBS=1 SETTLING_TIMEOUT=3600 run_arm.sh risks/pockets pockets
+SETTLING_JOBS=2 SETTLING_TIMEOUT=10800 run_arm.sh risks/deep --ticks=400 --trace=push deep@deep:Water deep@deep:Mercury
+SETTLING_JOBS=1 SETTLING_TIMEOUT=3600 run_arm.sh risks/deep_check --ticks=60 --trace=push deep@deep:Mercury
+```
+
+The arms began at 21:11:44 (`queue.txt` of each arm gives each job's end, seconds and switches): `odd` 3, 7 and 42 s, `flips` 73 s, `pockets` 485 s, `deep:Mercury` 522 s (and 503 s for the check), `deep:Water` 1 283 s (ended 21:33:08). Every job ended with status 0 and every log ends with the probe's closing line. No log but `pockets.log` holds a line with `SCRIPT ERROR`, `ERROR:` or `WARNING`; `pockets.log` holds the two errors that stopped two of its runs (risk 9 below). The side-by-side runs of the forms are `logs/risks/check_forms.sh`.
+
+**The gates over these logs** (the probe's `--gates` over each arm's directory, kept as its `gates.log`): `flips` passes H1 to H5 (four at rest); over `odd` the three rows given read PASS and each gate reads "incomplete" for `odd:three`, which was not run again (its record row passes with the set's, `logs/record/gates.log`); `pockets` passes H1, H3, H4 and H5 with none at rest (the pools laid cold that sleep do so after tick 15 and cannot hold 20 ticks of rest in 20 ticks; the pockets made at rest run with the skip off) and fails H2 on its two script errors (`script errors in the set's log: 2`); over `deep` (the two rows run on) H1 to H5 pass with two at rest.
+
+### Risk 2: the diffusion tail on a wide pool (set `width`, read from the record)
+
+Not run again: the twenty boxes as the game runs a tick are the record of 2026-12-22 (`logs/record_width/`, the section above), the bare boxes the record of 2026-12-20 (`logs/record/`). "Flat within a particle from" is the row's `flat_from`: the first tick from which the surface spread stays at or under the largest particle of the top rows to the run's end (design 10.1); -1 when it is not so at the end. No field of the row gives the first tick a box became flat if it did not stay so.
+
+| box | with the boundary: first asleep | at rest from | flat within a particle from | spread at the end q | the top rows' largest particle q | bare: first asleep | bare: flat from |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `width:16:Water` | 28 | 28 | 14 | 27 852 | 130 783 | 27 | 10 |
+| `width:33:Water` | 93 | 93 | 65 | 61 154 | 129 386 | 128 | -1 |
+| `width:64:Water` | 275 | 275 | 261 | 122 957 | 130 795 | 363 | -1 |
+| `width:90:Water` | 473 | 473 | -1 | 174 638 | 131 049 | 580 | -1 |
+| `width:16:Oil` | 67 | 67 | 35 | 29 642 | 130 180 | 63 | -1 |
+| `width:33:Oil` | 246 | 246 | 173 | 63 419 | 130 609 | not asleep (400) | -1 |
+| `width:64:Oil` | 750 | 750 | 727 | 126 009 | 131 034 | not asleep (800) | -1 |
+| `width:90:Oil` | 1 291 | 1 291 | -1 | 178 533 | 131 016 | not asleep (800) | -1 |
+| `width:16:Acid` | 37 | 37 | 19 | 28 835 | 130 817 | 48 | 31 |
+| `width:33:Acid` | 131 | 131 | 92 | 62 101 | 130 783 | 153 | -1 |
+| `width:64:Acid` | 393 | 393 | 378 | 124 457 | 130 025 | 502 | -1 |
+| `width:90:Acid` | 678 | 678 | -1 | 176 337 | 130 728 | not asleep (800) | -1 |
+| `width:16:Mercury` | 12 | 12 | 5 | 22 039 | 129 351 | 13 | 7 |
+| `width:33:Mercury` | 36 | 36 | 26 | 55 403 | 125 160 | 37 | 20 |
+| `width:64:Mercury` | 99 | 99 | 91 | 115 706 | 129 786 | 123 | -1 |
+| `width:90:Mercury` | 164 | 164 | -1 | 167 977 | 129 967 | 157 | -1 |
+
+**The square law beside them.** The design's forecast is 30 ticks for water at 33 columns, about 220 at 90 (the width squared). Measured with the boundary, water is asleep at 93 at 33 columns, three times the forecast's start, and at 473 at 90, a little over twice its end. The tail grows more slowly than the square: from 33 to 90 columns the square law multiplies by 7.4, and the ticks asleep grow 5.1 times for water, 5.2 for oil, 5.2 for acid and 4.6 for mercury (an exponent of 1.62, 1.65, 1.64 and 1.51 over that span, and 1.64, 1.71, 1.68 and 1.51 from 16 to 90 columns). Each liquid's 90 box sleeps at 0.61 (mercury) to 0.71 (oil) of the tick the square law gives from its own 33 box. The thicker liquid takes longer by more than its fraction: oil is asleep 2.6 to 2.7 times later than water at every width from 33 columns on. Bare, the boxes sleep later still where they sleep at all (water 128, 363 and 580 at 33, 64 and 90), and oil sleeps only at 16 columns (finding 2, closed by the section above).
+
+**Flat within a particle.** With the boundary, every box of 16, 33 and 64 columns is flat within a particle before it sleeps (from tick 5 to tick 727; each is asleep 7 to 73 ticks after it is flat), and no box of 90 columns is flat within a particle at its end: the spread at rest is 167 977 to 178 533 q, about 1.3 times the top rows' largest particle (129 967 to 131 049 q), and under the dead band's bound a column, (90 - 1) * 2 047 = 182 183 q. The spread at rest grows with the width, 1 469 to 2 006 q a column over the sixteen boxes (22 039 to 29 642 q at 16 columns, 167 977 to 178 533 q at 90), the share's dead band laid end to end; at 90 columns it passes a particle. This is a reading, not a gate figure: risk 2 asks for the ticks to flat within a particle, and at 90 columns there are none; no gate reads `flat_from` in the `width` set (it is K6's reading, of the heaps).
+
+**The four boxes at half a cell, apart** (amendment 1, C16: water laid at exactly half a cell a column, the threshold's own probe):
+
+| box | with the boundary: first asleep | flat from | spread at the end q | bare: first asleep | bare: flat from |
+| --- | --- | --- | --- | --- | --- |
+| `width:half:16` | 27 | 14 | 28 345 | 28 | 11 |
+| `width:half:33` | 94 | 65 | 60 969 | 99 | 42 |
+| `width:half:64` | 279 | 264 | 122 695 | 318 | 203 |
+| `width:half:90` | 479 | -1 | 174 593 | 537 | 306 |
+
+With the boundary the boxes at half a cell sleep within one to six ticks of the water boxes laid at three eighths (27, 94, 279 and 479 against 28, 93, 275 and 473) and are flat from nearly the same ticks: the threshold does not lengthen the tail in this form. Bare, they and mercury's 33 box are the only boxes of 33 columns and more that end flat within a particle, the 90 box at half a cell from tick 306.
+
+**The vessel and the playtest.** The sandbox's vessel poured to its widest row (`width:vessel`, a FORM_TICK scene with the boundary throughout; `logs/record_width/width__width_vessel.log`, a byte copy of the record's): the pour stops at tick 184; the last particle with any velocity is in tick 218 (its `T` lines: 1 moving at 218, none from 219); the pool is asleep and at rest from tick 263; at rest its spread is 90 395 q over its 92 columns, against the top rows' largest particle of 41 701 q, so it is not flat within a particle (`flat_from` -1), and from tick 219 to its sleep the spread falls from 157 680 to 90 395 q with no velocity anywhere (the shares). At `TICK_HZ` 10 (`src/cells/fixed_math.gd`) that is 3.4 s of visible motion after the pour, then 4.5 s of levelling with no velocity, then a pool that rests 0.086 of a cell off level end to end. **The playtest item** (the owner, in the sandbox's wide vessel, after Task 20): pour the vessel to its widest row and watch the surface after the pour stops. What to look for: whether the four and a half seconds of levelling read as a still surface or as a creep; whether a tilt or step of about a tenth of a cell across the vessel is visible at rest; and, pouring oil, whether its longer tail (the boxes: 2.6 to 2.7 times water's) reads as a liquid still settling. Nothing visible moves in the tail by the design's reading; the cost is the time awake, the performance plan's.
+
+### Risk 4: the half-cell `FLUID` threshold, traced (set `flips`)
+
+The four scenes of the set run under `--trace=flips` (`logs/risks/flips/flips.log`), every substep compared with the one before. The rows are the record's in every other field.
+
+| scene | stop | first asleep (= at rest) | flips, every cell | flips in the top row | top-row flips after the stop | top-row cells that flipped | last tick with a top-row flip | the top-row cell that flipped most (x, y): flips |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `gen:2:6:8:2` | 15 | 42 | 269 | 221 | 121 | 18 | 34 | (8, 7): 26 |
+| `gen:2:6:11:2` | 15 | 38 | 235 | 189 | 125 | 23 | 32 | (8, 7): 17 |
+| `gen:2:6:11:4` | 27 | 48 | 435 | 313 | 138 | 23 | 40 | (10, 7): 41 |
+| `fill:7/16` | 10 | 29 | 63 | 58 | 47 | 9 | 25 | (8, 9): 19 |
+
+The threshold acts as the risk says: a top-row cell is `FLUID` and `AIR` by turns, up to 41 times in one scene, and most of the flips are in the top row (189 to 313 of 235 to 435). The flips go on after the stop, 47 to 138 in the top row, and end four to eight ticks before the first sleep (the last at 34, 32, 40 and 25 against sleeps at 42, 38, 48 and 29); after the first sleep no scene wakes (`wakes` 0), so no flip comes back. The scenes rest 27, 23, 21 and 19 ticks after their stops; the design's risk 4 cites AX's late rests in this class at 60, 78 and 91 ticks. The tick-by-tick counts are the `FLIPS` lines of the log.
+
+### Risk 7: the deep pool's slack (set `deep`, run on to rest)
+
+Both scenes (72 rows in a 16 by 80 cauldron filled from row 8, water and mercury) run with the cap raised to 400 ticks (`--ticks=400`; a run stops once at rest, held 20 ticks) under `--trace=push` (`logs/risks/deep/`). K1's slack clause asks the slack probe to be asleep within 60 ticks.
+
+| scene | first asleep | at rest from | ticks run | flat from | moving at the end | wakes | fixed | books | end hash |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `deep:Water` | 127 | 127 | 148 | 121 | 0 | 0 | 1 | 0 | 4123209849725836632 |
+| `deep:Mercury` | 57 | 57 | 78 | 41 | 0 | 0 | 1 | 0 | 1754759519412794680 |
+
+`deep:Water` is asleep from tick 127 and at rest from it, as amendment 1's risk 34 found in scratch (asleep from 127); it ends with no particle moving, no gas (105 at tick 60 in the record), no cell over, no hole and no short cell, the spread 38 441 q under the top rows' largest particle (100 799 q), and beads of 145 787 q. `deep:Mercury` is asleep from tick 57, as in the record, and at rest from it. Both keep the fixed point and the books, and neither wakes. The trace does not move a row: `deep:Mercury` run 60 ticks under it gives the record's row (`logs/risks/deep_check/`).
+
+The pushes on particles at rest (the `PUSH` lines and the rows' `push` fields):
+
+| scene | particles at rest read | largest push x, y | set moving (last tick) | largest push after tick 10 x, y (set moving) | largest kept under the rest speed | odd |
+| --- | --- | --- | --- | --- | --- | --- |
+| `deep:Water` | 5 082 754 | 65 563, 25 842 | 41 120 (120) | 65 563, 25 842 (25 960) | 654, 654 | 744 |
+| `deep:Mercury` | 2 839 127 | 70 837, 50 179 | 19 961 (41) | 3 467, 2 337 (6 130) | 654, 654 | 1 611 |
+
+The spike's figure, (593, 886) on 32 rows of water, was the largest push on a slow particle while awake (spike 3). Here a particle at rest is pushed past the rest speed (655 q) while the column is settling: in mercury until tick 41, the largest push from tick 43 on is 13 q, from tick 51 none, and it sleeps at 57 with no particle set moving in the 15 ticks before. In water the largest pushes are at ticks 49 (65 563 q across) and 29 (25 842 q down), while the column still flows; after K1's 60 ticks, from tick 61, the largest is 3 326 q across and 4 771 q down, 4 779 particles at rest are set moving, the last at tick 120; from tick 121 the largest is 540 and 263 q, from tick 122 30 q at most, and the pool sleeps at 127. "The largest kept under the rest speed" is 654 on both axes by construction (a push of 655 or more sets the particle moving), and says only that pushes just under the rest speed occur. When the pool is asleep no substep runs, so no push is read at rest in the strict sense; the push of the last ticks before the sleep is the reading.
+
+**K1's clause and the known.** `deep:Water` is not asleep within 60 ticks: known (amendment 1's risk 34, approved by the owner, which runs it on to its sleep at tick 127 in scratch; this report's "The rows that end never asleep", class (d)). `deep:Mercury` is asleep from tick 57, within 60, and at rest from 57 when the run goes on past 60 (the record's 60 ticks could not hold the 20 ticks of rest; class (d) as well). The clause is K1's for the `slack` set, which the record passes (`GATE K1 slack: PASS`); the `deep` set is read by H1 to H5 alone. No new figure: both scenes rest, and the one figure risk 7 asks that is not met, `deep:Water` asleep within 60 ticks, is the known one, taken in amendment 1's risk 34.
+
+### Risk 8: a ceiling, a closed region, three liquids, sediment (set `odd`)
+
+The record's rows (`logs/record/odd.log`; its gates in `logs/record/gates.log`: H1 to H5 pass over `odd`, four at rest). The three bare scenes were run again under `--trace=fills` for where their liquid stands at rest (`logs/risks/odd/`); their rows are the record's.
+
+| scene | stop | at rest from | flat from | sorted from | fixed | books | over | holes | short | spread q | the top rows' largest particle q | fullest cell q | beads q | unsorted q | live |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `odd:pocket` | 0 | 16 | -1 | 0 | 1 | 0 | 0 | 0 | 0 | 259 451 | 257 233 | 1 058 868 | 0 | 0 | 300 |
+| `odd:sealed` | 0 | 5 | 2 | 0 | 1 | 0 | 5 | 0 | 0 | 16 772 | 147 641 | 1 184 045 | 0 | 0 | 204 |
+| `odd:three` | 60 | 251 | 136 | 121 | 1 | 0 | 0 | 0 | 0 | 63 462 | 222 582 | 1 048 576 | 97 070 | 0 | 568 |
+| `odd:pile` | 0 | 36 | 5 | 12 | 1 | 0 | 0 | 0 | 0 | 18 716 | 336 556 | 1 049 556 | 0 | 0 | 448 |
+
+**`odd:sealed`, the box over its room.** The design's verdict (risk 8): it must rest, evenly over, with H1 and H3; amendment 1's C14 words it as at rest, H1, H3, no cell under a cell, and in each row the fills within `(n - 1) * 2 047` = 10 235 q over its six cells. It rests from tick 5, H1 and H3 hold, and the rows' spreads are 7 985, 8 011, 958 and 0 q (`sealed_spreads`), so the verdict holds. Where the excess is (`END FILL`, x 1 to 6):
+
+```
+y 1 | 1182773 1181092 1179376 1178185 1176469 1174788
+y 2 | 1184045 1182359 1180637 1179442 1177721 1176034
+y 3 | 1049352 1049094 1049179 1049534 1048576 1048576
+y 4 | 1048576 1048576 1048576 1048576 1048576 1048576
+```
+
+The two top rows hold the excess, 126 212 to 135 469 q a cell over a cell, and the two bottom rows stand at a cell to within 958 q (as amendment 1's 8.3 reads it: the excess rests in the rows of weight 0). The fullest cell less the least full is 135 469 q: over the eighth laid (131 072 q) and under the box's largest particle (147 814 q, `largest_q`). Evenly over, row by row; between the top rows and the bottom ones the box is not even, and C14's verdict does not ask it to be.
+
+**`odd:pocket`, the pocket under a plate.** It rests from tick 16, H1 and H3 hold, no cell is over, and no hole or short cell. Where the liquid stands (`END FILL`, x 1 to 12; the plate is the wall of row 3 over x 1 to 6):
+
+```
+y 3 | wall wall wall wall wall wall 260922 259042 257233 255551 253657 252417
+y 4 | 1058868 1057722 1055427 1053470 1051543 1049499 1048028 1047929 1047733 1047914 1047708 1048058
+y 5 | 1049342 1049428 1049237 1049352 1048576 1048576 1048576 1048576 1048576 1048576 1048576 1048576
+y 6 | 1048576 1048576 ... (a cell in every column)
+```
+
+The pocket under the plate is full: its row (y 4, x 1 to 6) holds a cell and up to 10 292 q more, the most under the plate's far end, falling toward the open side. The excess goes sideways and up: the open columns (x 7 to 12) stand a quarter of a cell into row 3, the plate's own row, from 252 417 to 260 922 q, so the open surface is higher than the plate's underside by the head that holds the pocket full. `flat_from` is -1 because the spread reads a capped column with the open ones: the plate columns' top is their full row 4, and the open columns' quarter-cell above it is the whole spread (259 451 q, 2 218 q over the largest particle of the top rows). Across the open columns alone the top row differs by 8 505 q, under a particle.
+
+**`odd:three`, three liquids.** Water, oil and mercury poured in turn, a tick each, for 60 ticks (ruling R195: the design's "poured together" laid as alternate ticks from one nozzle). At rest from tick 251, 191 ticks after the stop, flat from 136, sorted from 121 (no column with a heavier liquid over a lighter one at the end, `unsorted` 0), no cell over, no hole, no short cell; the beads are 97 070 q (liquid on a ledge at or above the pool's top). The interface reads -1: no single row separates the mercury from the two lighter liquids (design 10.1's interface reading). Not traced further.
+
+**`odd:pile`, sediment into a resting pool.** Eight cells of sand laid as sediment over the four middle columns of a pool of water four rows deep. At rest from tick 36, flat from 5, sorted from 12, no cell over, no hole, no short cell, and the interface at row 8, the floor's row: no cell above it holds a 64th of sand (design 10.1's reading). `END FILL`: the rows from y 5 down hold a cell to within 1 016 q, and the top row (y 4) 692 001 to 710 814 q, the 56 cells laid over 12 columns.
+
+**Whether each scene shows its risk** (rulings R194 and R195). The design's risk 8 names five gaps and four probes. A ceiling: `odd:pocket` holds a pocket under a plate, full to 10 292 q over and fed by the open side's head; it shows it. An over-full closed region: `odd:sealed` holds 135 469 q over its room in two rows, five cells over a cell; it shows it. A third liquid: `odd:three` pours three, in turn and not together, and sorts them; it shows three liquids in one pool, not three arriving at one place at once. Sediment in bulk: `odd:pile` lets a sand pile into a resting pool and sorts it in 12 ticks; it shows it. A mask change under a resting pool is the fifth gap, and the design names no probe for it; no scene measures it.
+
+### Risk 9 and amendment 1's risk 25: gas pockets and B4 (set `pockets`)
+
+The 40 scenes (`logs/risks/pockets/pockets.log`, its `POCKETS TABLE`), beside the old count. The old count's logs are copied byte for byte into `logs/risks/pockets/r152/` (from the liquids plan's workspace: `f10_fixture_pocket.log`, `g6_cold_pools_split.log`, `g7_pocket_pressure.log`; Godot 4.6.2, the laws before the settle stage).
+
+| pools | runs | stopped by an error, now | stopped, the old count | largest pressure word, now | the old | largest face a substep left, now (of a word) | the old (of a word) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| laid cold, 6 deep, 1 pocket | 6 | 0 | 0 | 6 272 393 | 13 594 569 | 48 853 653 (2 %) | 263 505 348 (12 %) |
+| laid cold, 10 deep, 1 pocket | 6 | 0 | 1 (laying 4, substep 43) | 7 125 765 | 14 323 198 | 30 499 122 (1 %) | 597 558 576 (27 %) |
+| laid cold, 6 deep, 2 pockets | 6 | 0 | 0 | 6 626 273 | 14 123 262 | 50 720 132 (2 %) | 243 721 735 (11 %) |
+| laid cold, 10 deep, 2 pockets | 6 | 0 | 0 | 9 914 974 | 14 189 977 | 312 835 493 (15 %) | 211 480 291 (9 %) |
+| made at rest, 6 deep, 1 pocket | 4 | 0 | 0 | 6 310 306 | 11 943 723 | 35 440 044 (2 %) | 172 391 876 (8 %) |
+| made at rest, 6 deep, 2 pockets | 4 | 0 | 0 | 7 502 837 | 14 989 815 | 343 756 929 (16 %) | 195 485 160 (9 %) |
+| made at rest, 10 deep, 1 pocket | 4 | 0 | 0 | 7 406 823 | 11 260 819 | 34 985 478 (2 %) | 248 735 067 (11 %) |
+| made at rest, 10 deep, 2 pockets | 4 | **2** (laying 0 at substep 30, laying 1 at substep 5) | 0 | 8 769 707 | 12 367 356 | 782 528 961 (36 %) | 388 398 058 (18 %) |
+
+**The count.** Of the 24 pools laid cold none stops the twin now; the old count stopped 1 (R152: 10 deep, one pocket, laying 4, substep 43). Of the 16 pockets made at rest 2 stop it now, both 10 deep with two pockets (`pockets:rest:10:2:0` at substep 30 and `pockets:rest:10:2:1` at substep 5); the old count stopped none. Each stop is the assert of the old stop: `Assertion failed: LiqViscosity: the Laplacian does not fit a signed word` (`stage_viscosity.gd:168`). So 2 of 40 now against 1 of 40, in the other kind of pool. The probe runs without the debugger, so each stopped run is recorded and the set goes on; the two `SCRIPT ERROR` lines are in the log, and H2 over this set fails on them, as it would over any set (a record: the count is the figure, not the gate).
+
+**The pressure.** At the making the pool of mercury at rest holds its largest pressure word at 265 421 to 265 428 (6 deep) and 442 059 to 442 070 (10 deep), against the old 265 432 and 442 075: the rest phase is the same pool under the new laws. After the pocket the largest pressure is lower than the old in every shape, 0.46 to 0.71 of it (6 272 393 to 9 914 974 against 11 260 819 to 14 989 815). The largest face is lower than the old in five of the eight shapes and higher in three, the two runs that stop among them. Several pools laid cold fall asleep within the 20 ticks (first sleep 16 to 20 in 14 of the 24); the pockets made at rest run with the solver's skip off, as g7 ran them, and never sleep.
+
+**B4 stays open** (design 7.4): the probe that would settle it is this one, and it is a record. A pocket of steam under mercury can still drive a face past what the viscosity's Laplacian fits, now in 2 of the 16 pockets made at rest.
+
+### What this section does not show
+
+- `deep:Water`'s slack was read a substep at a time only where a particle had no velocity before a substep; a slow particle that keeps a small velocity (the spike's "slow particle") is not read.
+- The type flips are counted in the four `flips` scenes only; the other sets were not traced.
+- `odd:three` pours its three liquids in turn; three liquids arriving at once, and a mask change under a resting pool, are not measured.
+- The pockets are the fixtures' eight-wide boxes of mercury and steam only, on the twin with no boundary.

@@ -11,8 +11,8 @@ extends SceneTree
 ## Usage (no -d: a run of record carries no debugger):
 ##   timeout 3600 godot --path . --headless --script
 ##     tests/perf/liquids/settling/settling_probe.gd -- --set=<name>
-##     [--scene=<name>] [--ticks=<n>] [--boundary=on|off] < /dev/null
-##     > logs/<run>/<set>.log
+##     [--scene=<name>] [--ticks=<n>] [--boundary=on|off]
+##     [--trace=flips|push|fills] < /dev/null > logs/<run>/<set>.log
 ##   ... -- --gates=<dir>   the gates over every ROW line of the logs in
 ##     <dir> (a path under the project), K3 among them when the family's
 ##     or the outside's log is there (FAIL, incomplete, without the
@@ -128,6 +128,49 @@ extends SceneTree
 ## tick asleep past the stop that ran a substep after a tick asleep
 ## (design 12, risk 5).
 ##
+## The traces (the settling plan's Task 15, the design's risk probes;
+## --trace, unset by default: a run of record leaves it unset, and a
+## traced run's rows are the untraced run's but for the trace's own
+## fields and the time). Each reads the state and writes nothing to it.
+##   flips  FORM_TICK: after every substep run, the cells whose type
+##          turned between AIR and FLUID since the last substep run and
+##          those of them in the top row (SettlingMeasure.type_flips;
+##          risk 4), a FLIPS line a tick that had one, and in the row
+##          "flips" [all, in the top row, in the top row after the stop,
+##          the cells with one, the last tick with one] and "flips_most"
+##          [x, y, count] of the cell with the most in the top row.
+##   push   FORM_TICK: for every live particle that is not gas and whose
+##          velocity is (0, 0) when a substep begins, in a FLUID cell of
+##          that substep's types, the push stage 13 gave it
+##          (SettlingMeasure.rest_push at its place then; risk 7, spike
+##          3's slack probe's figure read without an instrumented
+##          stage), a PUSH line a tick, and in the row "push" [the
+##          largest x, the largest y, the pushes at or over REST_SPEED_Q
+##          on an axis (the particle set moving), the last tick of one,
+##          the particles whose velocity after the substep is not the
+##          push as the rest rule and the cap leave it (the reading's
+##          check), the readings], "push_kept" [the largest x and y of
+##          the pushes the rest rule zeroed] and "push_late" [the
+##          largest x, y and the count set moving after tick 10, the
+##          spike's window].
+##   fills  FORM_TWIN: at the run's end, END FILL lines, each interior
+##          row's fill by column (every live particle, in q).
+## Any other value is refused with one line and exit status 2.
+##
+## The set pockets (SettlingScenes: ruling R152's fixtures; the design's
+## risk 9): a pocket made at rest is made once its pool has run
+## SettlingScenes.POCKET_REST_SUBSTEPS substeps; the substeps are
+## counted from there, the twin's skip as the builder left it. An
+## ErrorCounter listens through each such scene: the first substep after
+## which it holds a line more than before ends the run (the fixtures'
+## own stop), and the row carries "pocket_made" (the particles made or
+## laid steam), "rest_p_most" and "rest_errors" (the pool's largest
+## pressure word and its error lines at the making; -1 for a pool laid
+## cold), "p_most" and "face_most" (the largest pressure word and face
+## velocity after any substep run), "stopped" (the index from 0 of the
+## substep that logged the first error line, -1 for none),
+## "error_lines" and "stop_line" (the first line, when one was logged).
+##
 ## The readings of amendment 1 of the design (2026-12-14; the plan
 ## amendment's Task A2), each in the row: for a rows scene "asleep_from"
 ## (SettlingMeasure.asleep_from over the ticks asleep, a tick counted as
@@ -167,6 +210,8 @@ const KIND_NAMES: PackedStringArray = ["NONE", "MOVE_AB", "MOVE_BA", "SWAP", "EX
 ## boxes with a boundary a tick, the sink set bare), "on" (the sink set's
 ## twins take one as well) or "off" (no bare twin takes one).
 var _boundary_mode := ""
+## --trace (the header): "" unset, "flips", "push" or "fills".
+var _trace := ""
 
 
 func _init() -> void:
@@ -200,9 +245,14 @@ func _init() -> void:
 		print("settling_probe: --boundary takes on or off, not '%s'" % _boundary_mode)
 		quit(2)
 		return
+	_trace = str(opts.get("trace", ""))
+	if opts.has("trace") and not (_trace in ["flips", "push", "fills"]):
+		print("settling_probe: --trace takes flips, push or fills, not '%s'" % _trace)
+		quit(2)
+		return
 	var mode_said := {"": "", "on": ", a boundary a tick", "off": ", no boundary"}
-	print("=== settling probe: set %s, %d scenes%s%s ===" % [set_name, scenes.size(), (", cut to %d ticks" % cut) if cut > 0 else "",
-		mode_said[_boundary_mode]])
+	print("=== settling probe: set %s, %d scenes%s%s%s ===" % [set_name, scenes.size(), (", cut to %d ticks" % cut) if cut > 0 else "",
+		mode_said[_boundary_mode], (", traced: " + _trace) if not _trace.is_empty() else ""])
 	var began := Time.get_ticks_msec()
 	var rows := []
 	for scene in scenes:
@@ -344,6 +394,8 @@ func _run_tick(scene: String, ticks: int, flags: int) -> Dictionary:
 	var landing := 0
 	var ran_ticks := 0
 	var last_nonzero := -1
+	var traced := {"flips": {"have": false, "before": PackedInt32Array(), "by_cell": {}, "all": 0, "by_tick": {}},
+		"push": {"most": [0, 0], "kept": [0, 0], "late": [0, 0, 0], "moving": 0, "last": -1, "odd": 0, "read": 0, "by_tick": {}}}
 	for tick in range(ticks):
 		var sk := 0
 		var ran := 0
@@ -351,7 +403,16 @@ func _run_tick(scene: String, ticks: int, flags: int) -> Dictionary:
 			var run0 := twin.substeps_run()
 			var skip0 := twin.substeps_skipped()
 			for k in range(SUBSTEPS):
-				t.run_substeps(k, 1)
+				if _trace.is_empty():
+					t.run_substeps(k, 1)
+				else:
+					_traced_substep(t, twin, k, tick, traced)
+			if _trace == "flips" and int(traced["flips"]["by_tick"].get(tick, 0)) > 0:
+				print("FLIPS %s tick %d | in the top row %d" % [scene, tick, int(traced["flips"]["by_tick"][tick])])
+			if _trace == "push" and traced["push"]["by_tick"].has(tick):
+				var pt: Array = traced["push"]["by_tick"][tick]
+				print("PUSH %s tick %d | particles at rest read %d | largest (%d, %d) | set moving %d" % [scene, tick, int(pt[3]), int(pt[0]),
+					int(pt[1]), int(pt[2])])
 			ran = twin.substeps_run() - run0
 			sk = twin.substeps_skipped() - skip0
 			var m := SettlingMeasure.measure(t)
@@ -439,7 +500,98 @@ func _run_tick(scene: String, ticks: int, flags: int) -> Dictionary:
 		row["credit_tick"] = credit
 	if scene == "motion:wash":
 		row["landing_speed"] = landing
+	if _trace == "flips":
+		row.merge(_flips_row(traced["flips"], _stop(scene, run), twin.state.width))
+	if _trace == "push":
+		var pd: Dictionary = traced["push"]
+		row.merge({"push": [pd["most"][0], pd["most"][1], pd["moving"], pd["last"], pd["odd"], pd["read"]], "push_kept": pd["kept"],
+			"push_late": pd["late"]})
 	return row
+
+
+func _traced_substep(t: CellTick, twin: LiquidTwinSolver, k: int, tick: int, traced: Dictionary) -> void:
+	## One substep of a FORM_TICK scene under --trace (the header): the
+	## particles at rest read before it (push), the substep, and when it
+	## ran, the trace's reading of the state it left.
+	var s := twin.state
+	var resting: Array = []
+	if _trace == "push":
+		for i in range(s.live):
+			if (s.particle(i, LiquidConstants.W_AMOUNT) > 0 and s.particle(i, LiquidConstants.W_KIND) != LiquidConstants.KIND_GAS
+					and s.particle(i, LiquidConstants.W_VEL_X) == 0 and s.particle(i, LiquidConstants.W_VEL_Y) == 0):
+				resting.append([i, s.particle(i, LiquidConstants.W_POS_X), s.particle(i, LiquidConstants.W_POS_Y)])
+	var ran0 := twin.substeps_run()
+	t.run_substeps(k, 1)
+	if twin.substeps_run() == ran0:
+		return
+	if _trace == "flips":
+		var f: Dictionary = traced["flips"]
+		if f["have"]:
+			var got := SettlingMeasure.type_flips(f["before"], s.type, s.width)
+			f["all"] = int(f["all"]) + (got[0] as PackedInt32Array).size()
+			for c: int in got[1]:
+				f["by_cell"][c] = int(f["by_cell"].get(c, 0)) + 1
+				f["by_tick"][tick] = int(f["by_tick"].get(tick, 0)) + 1
+		f["before"] = s.type.duplicate()
+		f["have"] = true
+	if _trace == "push":
+		_read_pushes(s, resting, traced["push"], tick)
+
+
+func _read_pushes(s: LiquidState, resting: Array, pd: Dictionary, tick: int) -> void:
+	## The pushes of the particles at rest when the substep began (the
+	## header's push trace), read from the state the substep left, and the
+	## tick's own figures for its PUSH line (_run_tick prints it).
+	var tick_most := [0, 0]
+	var tick_moving := 0
+	for entry: Array in resting:
+		var i: int = entry[0]
+		var x: int = entry[1]
+		var y: int = entry[2]
+		if s.type[(y / FixedMath.POS_ONE) * s.width + x / FixedMath.POS_ONE] != LiquidConstants.TYPE_FLUID:
+			continue
+		var push := SettlingMeasure.rest_push(s, x, y)
+		var ax := absi(int(push[0]))
+		var ay := absi(int(push[1]))
+		pd["read"] = int(pd["read"]) + 1
+		pd["most"] = [maxi(int(pd["most"][0]), ax), maxi(int(pd["most"][1]), ay)]
+		tick_most = [maxi(int(tick_most[0]), ax), maxi(int(tick_most[1]), ay)]
+		var moving := ax >= LiquidConstants.REST_SPEED_Q or ay >= LiquidConstants.REST_SPEED_Q
+		var want_x := clampi(int(push[0]), -LiquidConstants.VEL_CAP_Q, LiquidConstants.VEL_CAP_Q) if moving else 0
+		var want_y := clampi(int(push[1]), -LiquidConstants.VEL_CAP_Q, LiquidConstants.VEL_CAP_Q) if moving else 0
+		if s.particle(i, LiquidConstants.W_VEL_X) != want_x or s.particle(i, LiquidConstants.W_VEL_Y) != want_y:
+			pd["odd"] = int(pd["odd"]) + 1
+		if moving:
+			pd["moving"] = int(pd["moving"]) + 1
+			pd["last"] = tick
+			tick_moving += 1
+		else:
+			pd["kept"] = [maxi(int(pd["kept"][0]), ax), maxi(int(pd["kept"][1]), ay)]
+		if tick > 10:
+			pd["late"] = [maxi(int(pd["late"][0]), ax), maxi(int(pd["late"][1]), ay), int(pd["late"][2]) + (1 if moving else 0)]
+	var was: Array = pd["by_tick"].get(tick, [0, 0, 0, 0])
+	pd["by_tick"][tick] = [maxi(int(was[0]), int(tick_most[0])), maxi(int(was[1]), int(tick_most[1])), int(was[2]) + tick_moving,
+		int(was[3]) + resting.size()]
+
+
+func _flips_row(f: Dictionary, stop: int, width: int) -> Dictionary:
+	## The flips trace's fields of the row (the header).
+	var top := 0
+	var after := 0
+	var last := -1
+	for tick: int in f["by_tick"]:
+		var n := int(f["by_tick"][tick])
+		top += n
+		if tick > stop:
+			after += n
+		last = maxi(last, tick)
+	var most := [-1, -1, 0]
+	var cells: Array = f["by_cell"].keys()
+	cells.sort()
+	for c: int in cells:
+		if int(f["by_cell"][c]) > int(most[2]):
+			most = [c % width, c / width, int(f["by_cell"][c])]
+	return {"flips": [int(f["all"]), top, after, cells.size(), last], "flips_most": most}
 
 
 func _stop(scene: String, run: Dictionary) -> int:
@@ -542,10 +694,17 @@ func _run_twin(scene: String, ticks: int) -> Dictionary:
 		if scene != "sink:1":
 			rested = _rest_twin(solver)
 		tracer = SettlingScenes.tracer(solver, scene)
+	var pockets := scene.begins_with("pockets:")
+	var counter: ErrorCounter = null
+	var pocket := {}
+	if pockets:
+		counter = ErrorCounter.new()
+		OS.add_logger(counter)
+		pocket = _pocket_start(solver, scene, counter)
 	# The books (R199): each substance's live amount plus what escaped less
 	# what the spigot made, against the start, at every tick's end. The
-	# start is taken here, after the tracer is made (the tracer turns a
-	# particle of the pool into another substance, an input); the sums the
+	# start is taken here, after the tracer or a pocket is made (each turns
+	# particles of the pool into another substance, an input); the sums the
 	# rest phase left are cleared first (no stage reads them).
 	s.clear_escaped()
 	var books_start := L.amounts_by_substance(s)
@@ -592,6 +751,12 @@ func _run_twin(scene: String, ticks: int) -> Dictionary:
 		if sink:
 			solver.skip_enabled = n >= SettlingScenes.SINK_DETAIL
 		solver.run_substeps(n % SUBSTEPS, 1)
+		if pockets:
+			_pocket_watch(s, pocket)
+			if counter.count() > int(pocket["errors_before"]):
+				pocket["stopped"] = n
+				pocket["stop_line"] = counter.logged(int(pocket["errors_before"]))[0]
+				break
 		for e in s.escaped_amount:
 			escaped += e
 		var out := L.outflow_by_substance(s)
@@ -683,6 +848,14 @@ func _run_twin(scene: String, ticks: int) -> Dictionary:
 			corridor = maxi(corridor, int(bounds[2]))
 		row.merge({"escaped": escaped, "gas_start": gas_start, "gas_end": gas_end, "conserved": gas_end + escaped == gas_start,
 			"gas_particles": SettlingMeasure.measure_state(s)["gas"], "corridor_most_q": corridor})
+	if pockets:
+		OS.remove_logger(counter)
+		row.merge({"pocket_made": pocket["made"], "rest_p_most": pocket["rest_p_most"], "rest_errors": pocket["rest_errors"], "p_most": pocket["p_most"],
+			"face_most": pocket["face_most"], "stopped": pocket["stopped"], "error_lines": counter.count()})
+		if pocket.has("stop_line"):
+			row["stop_line"] = pocket["stop_line"]
+	if _trace == "fills":
+		_end_fills(scene, s)
 	if scene == "odd:sealed":
 		var spreads := []
 		var least := -1
@@ -712,6 +885,60 @@ func _run_twin(scene: String, ticks: int) -> Dictionary:
 			"whole": whole, "risen": absi(lead - start_row) if lead >= 0 else 0, "tracer_end": str(by_row), "tracer_count": end["count"],
 			"crossings": crossings})
 	return row
+
+
+func _pocket_start(solver: LiquidTwinSolver, scene: String, counter: ErrorCounter) -> Dictionary:
+	## A `pockets` scene's start (the header): a pocket made at rest is made
+	## after its pool has run SettlingScenes.POCKET_REST_SUBSTEPS substeps
+	## (g7: the largest pressure word and the error lines at the making
+	## read); a pool laid cold starts as laid. The figures the run fills.
+	var s := solver.state
+	var start := {"rest_p_most": -1, "rest_errors": -1, "p_most": 0, "face_most": 0, "stopped": -1}
+	if SettlingScenes.pockets_made_at_rest(scene):
+		solver.run_substeps(0, SettlingScenes.POCKET_REST_SUBSTEPS)
+		var most := 0
+		for q in s.p:
+			most = maxi(most, absi(q))
+		start["rest_p_most"] = most
+		start["rest_errors"] = counter.count()
+		start["made"] = SettlingScenes.make_pockets(solver, scene)
+	else:
+		var laid := 0
+		for i in range(s.live):
+			if s.particle(i, LiquidConstants.W_AMOUNT) > 0 and s.particle(i, LiquidConstants.W_SUBSTANCE) == H.STEAM:
+				laid += 1
+		start["made"] = laid
+	start["errors_before"] = counter.count()
+	return start
+
+
+func _pocket_watch(s: LiquidState, pocket: Dictionary) -> void:
+	## The largest pressure word and face velocity after a substep (the
+	## fixtures' two figures).
+	var p_most := int(pocket["p_most"])
+	for q in s.p:
+		p_most = maxi(p_most, absi(q))
+	var face := int(pocket["face_most"])
+	for f in s.u:
+		face = maxi(face, absi(f))
+	for f in s.v:
+		face = maxi(face, absi(f))
+	pocket["p_most"] = p_most
+	pocket["face_most"] = face
+
+
+func _end_fills(scene: String, s: LiquidState) -> void:
+	## The fills trace (the header): each interior row's fill by column, x
+	## 1 to the width less 2, every live particle, in q.
+	var fill := PackedInt64Array()
+	fill.resize(s.cell_count)
+	for i in range(s.live):
+		fill[s.cell_of_particle(i)] += s.particle(i, LiquidConstants.W_AMOUNT)
+	for y in range(1, s.height - 1):
+		var cols := PackedStringArray()
+		for x in range(1, s.width - 1):
+			cols.append(str(fill[y * s.width + x]) if s.obstacle[y * s.width + x] == 0 else "wall")
+		print("END FILL %s y %d | %s" % [scene, y, " ".join(cols)])
 
 
 func _end_rows(scene: String, s: LiquidState, lower: int) -> void:
@@ -810,7 +1037,8 @@ func _line(row: Dictionary) -> String:
 			"grain_end", "grain_places", "grain_trail", "mercury_spread_start", "mercury_spread_end", "mercury_step_least_end", "mercury_step_most_end",
 			"mercury_steps_changed", "mercury_steps_end", "pairs_capped", "taken", "watch", "first_sleep", "last_wake", "live_falls", "live_rises", "live_fall_most",
 			"cell_fall_most", "live_moves_asleep", "after_mend", "momentum_lost", "interface", "boundary", "last_nonzero", "corridor_most_q",
-			"sealed_spreads", "sealed_least_q", "asleep_from", "above_q", "interface_laid", "record"]:
+			"sealed_spreads", "sealed_least_q", "asleep_from", "above_q", "interface_laid", "record", "pocket_made", "rest_p_most", "rest_errors",
+			"p_most", "face_most", "stopped", "error_lines", "stop_line", "flips", "flips_most", "push", "push_kept", "push_late"]:
 		if row.has(key):
 			extra.append("%s %s" % [key, str(row[key])])
 	return head + body + tail + ((" | " + " | ".join(extra)) if not extra.is_empty() else "")
@@ -893,9 +1121,24 @@ func _table(set_name: String, rows: Array) -> void:
 		_sliver_table(rows)
 	if set_name == "rows":
 		_rows_table(rows)
+	if set_name == "pockets":
+		_pockets_table(rows)
 	_plain_table(set_name, rows)
 	if set_name != "eruption":
 		_tally_table(set_name, rows)
+
+
+func _pockets_table(rows: Array) -> void:
+	## The set pockets' own table (the header): a row a scene, the stop
+	## (the substep that logged the first error line, from 0) or "-".
+	print("POCKETS TABLE")
+	print("| scene | steam particles | at the making: largest pressure, error lines | largest pressure | largest face | stopped at substep | error lines |")
+	print("| --- | --- | --- | --- | --- | --- | --- |")
+	for row: Dictionary in rows:
+		var making := "laid cold" if int(row.get("rest_p_most", -1)) < 0 else "%d, %d" % [int(row["rest_p_most"]), int(row["rest_errors"])]
+		var stopped := int(row.get("stopped", -1))
+		print("| %s | %d | %s | %d | %d | %s | %d |" % [row["scene"], int(row.get("pocket_made", 0)), making, int(row.get("p_most", 0)),
+			int(row.get("face_most", 0)), str(stopped) if stopped >= 0 else "-", int(row.get("error_lines", 0))])
 
 
 func _rows_table(rows: Array) -> void:

@@ -1,0 +1,76 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+=== settling probe: set deep, 1 scenes, cut to 400 ticks, traced: push ===
+PUSH deep:Mercury tick 1 | particles at rest read 6937 | largest (2466, 8654) | set moving 6150
+PUSH deep:Mercury tick 2 | particles at rest read 2662 | largest (42813, 27241) | set moving 1528
+PUSH deep:Mercury tick 3 | particles at rest read 2111 | largest (70837, 50179) | set moving 1486
+PUSH deep:Mercury tick 4 | particles at rest read 1536 | largest (21973, 18501) | set moving 1010
+PUSH deep:Mercury tick 5 | particles at rest read 2118 | largest (5133, 32067) | set moving 773
+PUSH deep:Mercury tick 6 | particles at rest read 1795 | largest (11590, 16109) | set moving 473
+PUSH deep:Mercury tick 7 | particles at rest read 2301 | largest (4885, 11679) | set moving 842
+PUSH deep:Mercury tick 8 | particles at rest read 3391 | largest (4041, 6975) | set moving 1242
+PUSH deep:Mercury tick 9 | particles at rest read 4868 | largest (2283, 2853) | set moving 164
+PUSH deep:Mercury tick 10 | particles at rest read 9046 | largest (3742, 1929) | set moving 163
+PUSH deep:Mercury tick 11 | particles at rest read 18393 | largest (3467, 2233) | set moving 2329
+PUSH deep:Mercury tick 12 | particles at rest read 8871 | largest (2116, 1752) | set moving 1417
+PUSH deep:Mercury tick 13 | particles at rest read 8917 | largest (1696, 1422) | set moving 55
+PUSH deep:Mercury tick 14 | particles at rest read 19341 | largest (794, 1588) | set moving 122
+PUSH deep:Mercury tick 15 | particles at rest read 45239 | largest (942, 1617) | set moving 409
+PUSH deep:Mercury tick 16 | particles at rest read 55574 | largest (1188, 1387) | set moving 339
+PUSH deep:Mercury tick 17 | particles at rest read 55620 | largest (693, 1115) | set moving 119
+PUSH deep:Mercury tick 18 | particles at rest read 55992 | largest (1424, 1112) | set moving 71
+PUSH deep:Mercury tick 19 | particles at rest read 56647 | largest (1609, 1437) | set moving 82
+PUSH deep:Mercury tick 20 | particles at rest read 57181 | largest (1111, 1145) | set moving 104
+PUSH deep:Mercury tick 21 | particles at rest read 57700 | largest (1950, 1462) | set moving 87
+PUSH deep:Mercury tick 22 | particles at rest read 58772 | largest (1127, 1527) | set moving 115
+PUSH deep:Mercury tick 23 | particles at rest read 61421 | largest (1022, 1351) | set moving 88
+PUSH deep:Mercury tick 24 | particles at rest read 64613 | largest (1736, 2337) | set moving 88
+PUSH deep:Mercury tick 25 | particles at rest read 65182 | largest (3118, 1603) | set moving 86
+PUSH deep:Mercury tick 26 | particles at rest read 65376 | largest (672, 1286) | set moving 94
+PUSH deep:Mercury tick 27 | particles at rest read 65429 | largest (729, 993) | set moving 55
+PUSH deep:Mercury tick 28 | particles at rest read 65727 | largest (692, 1490) | set moving 80
+PUSH deep:Mercury tick 29 | particles at rest read 65967 | largest (973, 1747) | set moving 94
+PUSH deep:Mercury tick 30 | particles at rest read 66388 | largest (683, 1939) | set moving 45
+PUSH deep:Mercury tick 31 | particles at rest read 66793 | largest (1105, 860) | set moving 48
+PUSH deep:Mercury tick 32 | particles at rest read 67317 | largest (691, 1109) | set moving 64
+PUSH deep:Mercury tick 33 | particles at rest read 67479 | largest (657, 894) | set moving 38
+PUSH deep:Mercury tick 34 | particles at rest read 67848 | largest (834, 934) | set moving 33
+PUSH deep:Mercury tick 35 | particles at rest read 68167 | largest (1148, 1622) | set moving 36
+PUSH deep:Mercury tick 36 | particles at rest read 68412 | largest (1132, 1049) | set moving 14
+PUSH deep:Mercury tick 37 | particles at rest read 68828 | largest (689, 1015) | set moving 10
+PUSH deep:Mercury tick 38 | particles at rest read 69146 | largest (244, 721) | set moving 2
+PUSH deep:Mercury tick 39 | particles at rest read 69552 | largest (80, 267) | set moving 0
+PUSH deep:Mercury tick 40 | particles at rest read 69901 | largest (250, 688) | set moving 2
+PUSH deep:Mercury tick 41 | particles at rest read 70151 | largest (520, 757) | set moving 4
+PUSH deep:Mercury tick 42 | particles at rest read 70300 | largest (548, 582) | set moving 0
+PUSH deep:Mercury tick 43 | particles at rest read 70329 | largest (5, 13) | set moving 0
+PUSH deep:Mercury tick 44 | particles at rest read 70392 | largest (2, 6) | set moving 0
+PUSH deep:Mercury tick 45 | particles at rest read 70448 | largest (0, 1) | set moving 0
+PUSH deep:Mercury tick 46 | particles at rest read 70452 | largest (0, 1) | set moving 0
+PUSH deep:Mercury tick 47 | particles at rest read 70452 | largest (0, 1) | set moving 0
+PUSH deep:Mercury tick 48 | particles at rest read 70452 | largest (0, 1) | set moving 0
+PUSH deep:Mercury tick 49 | particles at rest read 70452 | largest (0, 1) | set moving 0
+PUSH deep:Mercury tick 50 | particles at rest read 70452 | largest (0, 1) | set moving 0
+PUSH deep:Mercury tick 51 | particles at rest read 70452 | largest (0, 0) | set moving 0
+PUSH deep:Mercury tick 52 | particles at rest read 70452 | largest (0, 0) | set moving 0
+PUSH deep:Mercury tick 53 | particles at rest read 70452 | largest (0, 0) | set moving 0
+PUSH deep:Mercury tick 54 | particles at rest read 70452 | largest (0, 0) | set moving 0
+PUSH deep:Mercury tick 55 | particles at rest read 70452 | largest (0, 0) | set moving 0
+PUSH deep:Mercury tick 56 | particles at rest read 52839 | largest (0, 0) | set moving 0
+SCENE deep:Mercury | stop 0 | at rest 57 | sorted from 0 | over 0 holes 0 short 0 | spread 97623 q over 16 columns (14 reached), top row 12, top largest 99234 q | beads 0 q | unsorted 0 q in 0 columns | live 5871 dead 0 least 28445 largest 260213 under 0 above 0 | moving 0 nonzero 0 gas 0 | hash 1754759519412794680 | fixed point 1 | books 0 | waiting 0, valuations most 607, passes closed 0, changes refused 0, stage books 0 | wakes after the first sleep 0 | 520725 ms | twin_hash -6591990299767077722 | ticks_run 78 | over_ticks 18 | pit [0, 0] | flat_from 41 | pairs_capped 0 | taken [0, 13977, 21839, 0, 0, 146186, 0, 0] | first_sleep 57 | last_wake -1 | live_falls 32 | live_fall_most [51, 1] | cell_fall_most [8, 1, 160, 8, 0] | live_moves_asleep 0 | after_mend [2927554, 58788, 48] | momentum_lost [186765253425, 447891422035, 23221477260226] | interface -2 | push [70837, 50179, 19961, 41, 1611, 2839127] | push_kept [654, 654] | push_late [3467, 2337, 6130]
+ROW { "after_mend": Array[int]([2927554, 58788, 48]), "books": 0, "books_bad": 0, "cell_fall_most": Array[int]([8, 1, 160, 8, 0]), "first_sleep": 57, "fixed": 1, "flags": 0, "flat_from": 41, "form": 0, "hash": 1754759519412794680, "interface": -2, "last_wake": -1, "live_fall_most": Array[int]([51, 1]), "live_falls": 32, "live_moves_asleep": 0, "m": { "above_max": 0, "beads_q": 0, "dead": 0, "fill_most": 1048630, "gas": 0, "holes": 0, "largest_q": 260213, "least_q": 28445, "live": 5871, "moving": 0, "nonzero": 0, "over": 0, "pool_columns": 16, "short": 0, "spread_q": 97623, "top_largest_q": 99234, "top_reached": 14, "top_row": 12, "top_speed": 0, "under_min": 0, "unsorted_columns": 0, "unsorted_q": 0 }, "momentum_lost": Array[int]([186765253425, 447891422035, 23221477260226]), "ms": 520725, "no_receiver": 0, "over_ticks": 18, "pairs_capped": 0, "passes_closed": 0, "pit": [0, 0], "push": [70837, 50179, 19961, 41, 1611, 2839127], "push_kept": [654, 654], "push_late": [3467, 2337, 6130], "rest": 57, "scene": "deep:Mercury", "set": "deep", "sorted_from": 0, "stop": 0, "taken": [0, 13977, 21839, 0, 0, 146186, 0, 0], "ticks_run": 78, "twin_hash": -6591990299767077722, "valuations_most": 607, "waits": 0, "wakes": 0 }
+TABLE deep
+| scene | stop | at rest | +ticks | sorted from | over | holes | short | spread q | n | beads q | unsorted q (columns) | live | nonzero | fixed | books | wakes | s |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| deep:Mercury | 0 | 57 | 57 | 0 | 0 | 0 | 0 | 97623 | 16 | 0 | 0 (0) | 5871 | 0 | 1 | 0 | 0 | 520 |
+TALLY TABLE deep
+| scene | waiting | valuations most | pairs capped | passes closed | changes refused | taken by kind | watch: pair-phases, loud, paced, unpaced | first sleep | wakes | last wake | boundaries the live count fell | largest fall (tick) | a cell's largest fall: tick, cell, from, to | after it: fill most, top speed, over | live moved asleep | interface |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| deep:Mercury | 0 | 607 | 0 | 0 | 0 | MOVE_AB 13977, MOVE_BA 21839, SHARE 146186 | - | 57 | 0 | -1 | 32 | 51 (1) | 1, 160, 8, 0 | [2927554, 58788, 48] | 0 | -2 |
+GATE H1 deep: FAIL (incomplete: 1 of 2 scenes missing: deep:Water; the rows given read PASS; scenes with a failed identity or books moved: none)
+GATE H2 deep: FAIL (incomplete: 1 of 2 scenes missing: deep:Water; the rows given read PASS; passes closed by N5 in: none; the asserts of 7.3 are read by --gates from the set's log)
+GATE H3 deep: FAIL (incomplete: 1 of 2 scenes missing: deep:Water; the rows given read PASS; 1 at rest, fixed point broken in: none)
+GATE H4 deep: FAIL (incomplete: 1 of 2 scenes missing: deep:Water; the rows given read PASS; 1 at rest, over in: none)
+GATE H5 deep: FAIL (incomplete: 1 of 2 scenes missing: deep:Water; the rows given read PASS; 1 at rest, a hole or a short cell in: none)
+=== set deep: 1 scenes in 520 s ===
+Loaded 19 substances

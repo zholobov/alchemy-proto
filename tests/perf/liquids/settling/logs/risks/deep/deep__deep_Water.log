@@ -1,0 +1,146 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+=== settling probe: set deep, 1 scenes, cut to 400 ticks, traced: push ===
+PUSH deep:Water tick 1 | particles at rest read 6964 | largest (2409, 7714) | set moving 6150
+PUSH deep:Water tick 2 | particles at rest read 1399 | largest (16530, 17616) | set moving 348
+PUSH deep:Water tick 3 | particles at rest read 2641 | largest (4659, 3871) | set moving 685
+PUSH deep:Water tick 4 | particles at rest read 3726 | largest (6757, 7341) | set moving 1686
+PUSH deep:Water tick 5 | particles at rest read 1981 | largest (4516, 5105) | set moving 87
+PUSH deep:Water tick 6 | particles at rest read 4058 | largest (5143, 4638) | set moving 277
+PUSH deep:Water tick 7 | particles at rest read 8863 | largest (1556, 2948) | set moving 3390
+PUSH deep:Water tick 8 | particles at rest read 2772 | largest (6066, 6823) | set moving 206
+PUSH deep:Water tick 9 | particles at rest read 4035 | largest (2390, 3271) | set moving 21
+PUSH deep:Water tick 10 | particles at rest read 14616 | largest (1017, 1931) | set moving 2310
+PUSH deep:Water tick 11 | particles at rest read 10345 | largest (1351, 2767) | set moving 2366
+PUSH deep:Water tick 12 | particles at rest read 4666 | largest (3787, 1601) | set moving 32
+PUSH deep:Water tick 13 | particles at rest read 10545 | largest (1032, 1392) | set moving 493
+PUSH deep:Water tick 14 | particles at rest read 19756 | largest (819, 1624) | set moving 3208
+PUSH deep:Water tick 15 | particles at rest read 7389 | largest (1451, 2671) | set moving 232
+PUSH deep:Water tick 16 | particles at rest read 8351 | largest (1499, 1521) | set moving 50
+PUSH deep:Water tick 17 | particles at rest read 20357 | largest (1365, 2696) | set moving 1251
+PUSH deep:Water tick 18 | particles at rest read 22972 | largest (1143, 2035) | set moving 589
+PUSH deep:Water tick 19 | particles at rest read 21685 | largest (1065, 1245) | set moving 354
+PUSH deep:Water tick 20 | particles at rest read 21526 | largest (1437, 2393) | set moving 489
+PUSH deep:Water tick 21 | particles at rest read 25379 | largest (1234, 1556) | set moving 923
+PUSH deep:Water tick 22 | particles at rest read 22575 | largest (1639, 2334) | set moving 347
+PUSH deep:Water tick 23 | particles at rest read 22128 | largest (1308, 1809) | set moving 238
+PUSH deep:Water tick 24 | particles at rest read 22712 | largest (1106, 2549) | set moving 295
+PUSH deep:Water tick 25 | particles at rest read 24436 | largest (2188, 1783) | set moving 357
+PUSH deep:Water tick 26 | particles at rest read 25777 | largest (1154, 11029) | set moving 308
+PUSH deep:Water tick 27 | particles at rest read 26751 | largest (1074, 1803) | set moving 260
+PUSH deep:Water tick 28 | particles at rest read 27824 | largest (1471, 2334) | set moving 276
+PUSH deep:Water tick 29 | particles at rest read 27907 | largest (32912, 25842) | set moving 425
+PUSH deep:Water tick 30 | particles at rest read 27622 | largest (7761, 6299) | set moving 486
+PUSH deep:Water tick 31 | particles at rest read 27474 | largest (1203, 1826) | set moving 229
+PUSH deep:Water tick 32 | particles at rest read 28515 | largest (1724, 2576) | set moving 251
+PUSH deep:Water tick 33 | particles at rest read 29380 | largest (1245, 3105) | set moving 254
+PUSH deep:Water tick 34 | particles at rest read 29899 | largest (1273, 2408) | set moving 219
+PUSH deep:Water tick 35 | particles at rest read 30962 | largest (1743, 1541) | set moving 291
+PUSH deep:Water tick 36 | particles at rest read 31331 | largest (1130, 2086) | set moving 302
+PUSH deep:Water tick 37 | particles at rest read 31509 | largest (1546, 1740) | set moving 248
+PUSH deep:Water tick 38 | particles at rest read 32221 | largest (1550, 2011) | set moving 233
+PUSH deep:Water tick 39 | particles at rest read 32860 | largest (1334, 1771) | set moving 271
+PUSH deep:Water tick 40 | particles at rest read 28686 | largest (7597, 10482) | set moving 1009
+PUSH deep:Water tick 41 | particles at rest read 31493 | largest (2843, 2909) | set moving 183
+PUSH deep:Water tick 42 | particles at rest read 33599 | largest (1065, 1636) | set moving 205
+PUSH deep:Water tick 43 | particles at rest read 34321 | largest (27239, 6116) | set moving 498
+PUSH deep:Water tick 44 | particles at rest read 33710 | largest (1731, 1766) | set moving 210
+PUSH deep:Water tick 45 | particles at rest read 34962 | largest (1537, 2015) | set moving 259
+PUSH deep:Water tick 46 | particles at rest read 35295 | largest (1592, 2313) | set moving 217
+PUSH deep:Water tick 47 | particles at rest read 35766 | largest (1299, 1710) | set moving 247
+PUSH deep:Water tick 48 | particles at rest read 36419 | largest (1082, 2166) | set moving 235
+PUSH deep:Water tick 49 | particles at rest read 35106 | largest (65563, 16938) | set moving 631
+PUSH deep:Water tick 50 | particles at rest read 34281 | largest (1359, 4280) | set moving 222
+PUSH deep:Water tick 51 | particles at rest read 35115 | largest (1145, 2624) | set moving 185
+PUSH deep:Water tick 52 | particles at rest read 35882 | largest (3024, 3235) | set moving 199
+PUSH deep:Water tick 53 | particles at rest read 36758 | largest (2696, 2560) | set moving 186
+PUSH deep:Water tick 54 | particles at rest read 37706 | largest (1258, 2483) | set moving 172
+PUSH deep:Water tick 55 | particles at rest read 38582 | largest (1989, 2775) | set moving 224
+PUSH deep:Water tick 56 | particles at rest read 39452 | largest (1316, 1595) | set moving 218
+PUSH deep:Water tick 57 | particles at rest read 40207 | largest (1193, 2841) | set moving 217
+PUSH deep:Water tick 58 | particles at rest read 40707 | largest (1847, 1811) | set moving 216
+PUSH deep:Water tick 59 | particles at rest read 41106 | largest (1038, 1843) | set moving 188
+PUSH deep:Water tick 60 | particles at rest read 41383 | largest (940, 1916) | set moving 183
+PUSH deep:Water tick 61 | particles at rest read 41770 | largest (1436, 1977) | set moving 195
+PUSH deep:Water tick 62 | particles at rest read 41565 | largest (1218, 2280) | set moving 190
+PUSH deep:Water tick 63 | particles at rest read 41469 | largest (939, 2174) | set moving 169
+PUSH deep:Water tick 64 | particles at rest read 41566 | largest (1850, 4771) | set moving 203
+PUSH deep:Water tick 65 | particles at rest read 42395 | largest (1155, 1667) | set moving 139
+PUSH deep:Water tick 66 | particles at rest read 42713 | largest (1321, 1804) | set moving 160
+PUSH deep:Water tick 67 | particles at rest read 43239 | largest (2073, 2595) | set moving 153
+PUSH deep:Water tick 68 | particles at rest read 43462 | largest (1181, 2230) | set moving 179
+PUSH deep:Water tick 69 | particles at rest read 43807 | largest (1601, 2046) | set moving 151
+PUSH deep:Water tick 70 | particles at rest read 44339 | largest (1449, 1494) | set moving 164
+PUSH deep:Water tick 71 | particles at rest read 44837 | largest (2284, 2109) | set moving 143
+PUSH deep:Water tick 72 | particles at rest read 45297 | largest (1428, 1893) | set moving 174
+PUSH deep:Water tick 73 | particles at rest read 45368 | largest (1026, 2355) | set moving 111
+PUSH deep:Water tick 74 | particles at rest read 45853 | largest (1740, 1787) | set moving 179
+PUSH deep:Water tick 75 | particles at rest read 45945 | largest (1402, 1504) | set moving 126
+PUSH deep:Water tick 76 | particles at rest read 46183 | largest (1972, 2697) | set moving 136
+PUSH deep:Water tick 77 | particles at rest read 46736 | largest (923, 1626) | set moving 114
+PUSH deep:Water tick 78 | particles at rest read 47689 | largest (1018, 1907) | set moving 69
+PUSH deep:Water tick 79 | particles at rest read 48566 | largest (1291, 3536) | set moving 92
+PUSH deep:Water tick 80 | particles at rest read 48997 | largest (1858, 2090) | set moving 110
+PUSH deep:Water tick 81 | particles at rest read 49677 | largest (1863, 1331) | set moving 103
+PUSH deep:Water tick 82 | particles at rest read 50444 | largest (1165, 2325) | set moving 123
+PUSH deep:Water tick 83 | particles at rest read 51046 | largest (833, 2014) | set moving 76
+PUSH deep:Water tick 84 | particles at rest read 51829 | largest (1300, 2348) | set moving 97
+PUSH deep:Water tick 85 | particles at rest read 52324 | largest (1400, 2206) | set moving 95
+PUSH deep:Water tick 86 | particles at rest read 53023 | largest (889, 1999) | set moving 65
+PUSH deep:Water tick 87 | particles at rest read 53742 | largest (1381, 2698) | set moving 70
+PUSH deep:Water tick 88 | particles at rest read 54438 | largest (2013, 2248) | set moving 96
+PUSH deep:Water tick 89 | particles at rest read 55265 | largest (1526, 2563) | set moving 68
+PUSH deep:Water tick 90 | particles at rest read 56117 | largest (863, 1623) | set moving 57
+PUSH deep:Water tick 91 | particles at rest read 57187 | largest (808, 1137) | set moving 42
+PUSH deep:Water tick 92 | particles at rest read 58376 | largest (964, 1844) | set moving 45
+PUSH deep:Water tick 93 | particles at rest read 59556 | largest (1040, 1205) | set moving 60
+PUSH deep:Water tick 94 | particles at rest read 60227 | largest (731, 1167) | set moving 56
+PUSH deep:Water tick 95 | particles at rest read 60848 | largest (806, 1696) | set moving 55
+PUSH deep:Water tick 96 | particles at rest read 61047 | largest (855, 1602) | set moving 53
+PUSH deep:Water tick 97 | particles at rest read 61208 | largest (745, 1361) | set moving 42
+PUSH deep:Water tick 98 | particles at rest read 61187 | largest (1811, 1306) | set moving 66
+PUSH deep:Water tick 99 | particles at rest read 61322 | largest (984, 1450) | set moving 47
+PUSH deep:Water tick 100 | particles at rest read 61753 | largest (864, 1716) | set moving 34
+PUSH deep:Water tick 101 | particles at rest read 61922 | largest (1257, 1854) | set moving 41
+PUSH deep:Water tick 102 | particles at rest read 62284 | largest (1383, 1420) | set moving 26
+PUSH deep:Water tick 103 | particles at rest read 62279 | largest (1005, 1851) | set moving 47
+PUSH deep:Water tick 104 | particles at rest read 62386 | largest (774, 2760) | set moving 23
+PUSH deep:Water tick 105 | particles at rest read 62418 | largest (1239, 1227) | set moving 51
+PUSH deep:Water tick 106 | particles at rest read 62319 | largest (806, 2629) | set moving 37
+PUSH deep:Water tick 107 | particles at rest read 62316 | largest (1235, 1324) | set moving 48
+PUSH deep:Water tick 108 | particles at rest read 62262 | largest (1526, 2967) | set moving 39
+PUSH deep:Water tick 109 | particles at rest read 62354 | largest (848, 889) | set moving 20
+PUSH deep:Water tick 110 | particles at rest read 62610 | largest (1762, 1577) | set moving 33
+PUSH deep:Water tick 111 | particles at rest read 62831 | largest (1221, 1529) | set moving 12
+PUSH deep:Water tick 112 | particles at rest read 63182 | largest (770, 1183) | set moving 14
+PUSH deep:Water tick 113 | particles at rest read 63493 | largest (998, 988) | set moving 16
+PUSH deep:Water tick 114 | particles at rest read 63955 | largest (1067, 768) | set moving 9
+PUSH deep:Water tick 115 | particles at rest read 64290 | largest (710, 2449) | set moving 15
+PUSH deep:Water tick 116 | particles at rest read 64833 | largest (709, 732) | set moving 4
+PUSH deep:Water tick 117 | particles at rest read 65083 | largest (3326, 3085) | set moving 23
+PUSH deep:Water tick 118 | particles at rest read 65085 | largest (719, 1111) | set moving 10
+PUSH deep:Water tick 119 | particles at rest read 65180 | largest (742, 909) | set moving 3
+PUSH deep:Water tick 120 | particles at rest read 65417 | largest (490, 666) | set moving 1
+PUSH deep:Water tick 121 | particles at rest read 65806 | largest (540, 263) | set moving 0
+PUSH deep:Water tick 122 | particles at rest read 66222 | largest (16, 30) | set moving 0
+PUSH deep:Water tick 123 | particles at rest read 66678 | largest (9, 17) | set moving 0
+PUSH deep:Water tick 124 | particles at rest read 67005 | largest (6, 12) | set moving 0
+PUSH deep:Water tick 125 | particles at rest read 67175 | largest (2, 8) | set moving 0
+PUSH deep:Water tick 126 | particles at rest read 5599 | largest (1, 5) | set moving 0
+SCENE deep:Water | stop 0 | at rest 127 | sorted from 0 | over 0 holes 0 short 0 | spread 38441 q over 12 columns (12 reached), top row 13, top largest 100799 q | beads 145787 q | unsorted 0 q in 0 columns | live 5599 dead 0 least 42813 largest 227374 under 0 above 0 | moving 0 nonzero 0 gas 0 | hash 4123209849725836632 | fixed point 1 | books 0 | waiting 0, valuations most 244, passes closed 0, changes refused 0, stage books 0 | wakes after the first sleep 0 | 1282060 ms | twin_hash 8879039130062176700 | ticks_run 148 | over_ticks 28 | pit [0, 0] | flat_from 121 | pairs_capped 0 | taken [0, 22695, 28802, 0, 0, 862492, 0, 0] | first_sleep 127 | last_wake -1 | live_falls 78 | live_fall_most [54, 1] | cell_fall_most [9, 17, 207, 9, 0] | live_moves_asleep 0 | after_mend [1403383, 59577, 33] | momentum_lost [224019899159, 443078125104, 20870602279617] | interface -2 | push [65563, 25842, 41120, 120, 744, 5082754] | push_kept [654, 654] | push_late [65563, 25842, 25960]
+ROW { "after_mend": Array[int]([1403383, 59577, 33]), "books": 0, "books_bad": 0, "cell_fall_most": Array[int]([9, 17, 207, 9, 0]), "first_sleep": 127, "fixed": 1, "flags": 0, "flat_from": 121, "form": 0, "hash": 4123209849725836632, "interface": -2, "last_wake": -1, "live_fall_most": Array[int]([54, 1]), "live_falls": 78, "live_moves_asleep": 0, "m": { "above_max": 0, "beads_q": 145787, "dead": 0, "fill_most": 1049597, "gas": 0, "holes": 0, "largest_q": 227374, "least_q": 42813, "live": 5599, "moving": 0, "nonzero": 0, "over": 0, "pool_columns": 12, "short": 0, "spread_q": 38441, "top_largest_q": 100799, "top_reached": 12, "top_row": 13, "top_speed": 0, "under_min": 0, "unsorted_columns": 0, "unsorted_q": 0 }, "momentum_lost": Array[int]([224019899159, 443078125104, 20870602279617]), "ms": 1282060, "no_receiver": 0, "over_ticks": 28, "pairs_capped": 0, "passes_closed": 0, "pit": [0, 0], "push": [65563, 25842, 41120, 120, 744, 5082754], "push_kept": [654, 654], "push_late": [65563, 25842, 25960], "rest": 127, "scene": "deep:Water", "set": "deep", "sorted_from": 0, "stop": 0, "taken": [0, 22695, 28802, 0, 0, 862492, 0, 0], "ticks_run": 148, "twin_hash": 8879039130062176700, "valuations_most": 244, "waits": 0, "wakes": 0 }
+TABLE deep
+| scene | stop | at rest | +ticks | sorted from | over | holes | short | spread q | n | beads q | unsorted q (columns) | live | nonzero | fixed | books | wakes | s |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| deep:Water | 0 | 127 | 127 | 0 | 0 | 0 | 0 | 38441 | 12 | 145787 | 0 (0) | 5599 | 0 | 1 | 0 | 0 | 1282 |
+TALLY TABLE deep
+| scene | waiting | valuations most | pairs capped | passes closed | changes refused | taken by kind | watch: pair-phases, loud, paced, unpaced | first sleep | wakes | last wake | boundaries the live count fell | largest fall (tick) | a cell's largest fall: tick, cell, from, to | after it: fill most, top speed, over | live moved asleep | interface |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| deep:Water | 0 | 244 | 0 | 0 | 0 | MOVE_AB 22695, MOVE_BA 28802, SHARE 862492 | - | 127 | 0 | -1 | 78 | 54 (1) | 17, 207, 9, 0 | [1403383, 59577, 33] | 0 | -2 |
+GATE H1 deep: FAIL (incomplete: 1 of 2 scenes missing: deep:Mercury; the rows given read PASS; scenes with a failed identity or books moved: none)
+GATE H2 deep: FAIL (incomplete: 1 of 2 scenes missing: deep:Mercury; the rows given read PASS; passes closed by N5 in: none; the asserts of 7.3 are read by --gates from the set's log)
+GATE H3 deep: FAIL (incomplete: 1 of 2 scenes missing: deep:Mercury; the rows given read PASS; 1 at rest, fixed point broken in: none)
+GATE H4 deep: FAIL (incomplete: 1 of 2 scenes missing: deep:Mercury; the rows given read PASS; 1 at rest, over in: none)
+GATE H5 deep: FAIL (incomplete: 1 of 2 scenes missing: deep:Mercury; the rows given read PASS; 1 at rest, a hole or a short cell in: none)
+=== set deep: 1 scenes in 1282 s ===
+Loaded 19 substances

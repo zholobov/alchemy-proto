@@ -1,0 +1,24 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+=== settling probe: set odd, 1 scenes, traced: fills ===
+END FILL odd:sealed y 1 | 1182773 1181092 1179376 1178185 1176469 1174788
+END FILL odd:sealed y 2 | 1184045 1182359 1180637 1179442 1177721 1176034
+END FILL odd:sealed y 3 | 1049352 1049094 1049179 1049534 1048576 1048576
+END FILL odd:sealed y 4 | 1048576 1048576 1048576 1048576 1048576 1048576
+SCENE odd:sealed | stop 0 | at rest 5 | sorted from 0 | over 5 holes 0 short 0 | spread 16772 q over 6 columns (6 reached), top row 1, top largest 147641 q | beads 0 q | unsorted 0 q in 0 columns | live 204 dead 0 least 91301 largest 147814 under 0 above 0 | moving 0 nonzero 0 gas 0 | hash -3381325639797940478 | fixed point 1 | books 0 | waiting 0, valuations most 43, passes closed 0, changes refused 0, stage books 0 | wakes after the first sleep 0 | 1497 ms | ticks_run 25 | flat_from 2 | pairs_capped 0 | taken [0, 15, 0, 0, 0, 542, 0, 0] | first_sleep 5 | last_wake -1 | interface -2 | sealed_spreads [7985, 8011, 958, 0] | sealed_least_q 1048576
+ROW { "books": 0, "books_bad": 0, "books_checked": true, "first_sleep": 5, "fixed": 1, "flags": 0, "flat_from": 2, "form": 1, "hash": -3381325639797940478, "interface": -2, "last_wake": -1, "m": { "above_max": 0, "beads_q": 0, "dead": 0, "fill_most": 1184045, "gas": 0, "holes": 0, "largest_q": 147814, "least_q": 91301, "live": 204, "moving": 0, "nonzero": 0, "over": 5, "pool_columns": 6, "short": 0, "spread_q": 16772, "top_largest_q": 147641, "top_reached": 6, "top_row": 1, "top_speed": 0, "under_min": 0, "unsorted_columns": 0, "unsorted_q": 0 }, "ms": 1497, "no_receiver": 0, "pairs_capped": 0, "passes_closed": 0, "rest": 5, "scene": "odd:sealed", "sealed_least_q": 1048576, "sealed_spreads": [7985, 8011, 958, 0], "set": "odd", "sorted_from": 0, "stop": 0, "taken": [0, 15, 0, 0, 0, 542, 0, 0], "ticks_run": 25, "valuations_most": 43, "waits": 0, "wakes": 0 }
+TABLE odd
+| scene | stop | at rest | +ticks | sorted from | over | holes | short | spread q | n | beads q | unsorted q (columns) | live | nonzero | fixed | books | wakes | s |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| odd:sealed | 0 | 5 | 5 | 0 | 5 | 0 | 0 | 16772 | 6 | 0 | 0 (0) | 204 | 0 | 1 | 0 | 0 | 1 |
+TALLY TABLE odd
+| scene | waiting | valuations most | pairs capped | passes closed | changes refused | taken by kind | watch: pair-phases, loud, paced, unpaced | first sleep | wakes | last wake | boundaries the live count fell | largest fall (tick) | a cell's largest fall: tick, cell, from, to | after it: fill most, top speed, over | live moved asleep | interface |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| odd:sealed | 0 | 43 | 0 | 0 | 0 | MOVE_AB 15, SHARE 542 | - | 5 | 0 | -1 | - | - | - | - | - | -2 |
+GATE H1 odd: FAIL (incomplete: 3 of 4 scenes missing: odd:pocket, odd:three, odd:pile; the rows given read PASS; scenes with a failed identity or books moved: none)
+GATE H2 odd: FAIL (incomplete: 3 of 4 scenes missing: odd:pocket, odd:three, odd:pile; the rows given read PASS; passes closed by N5 in: none; the asserts of 7.3 are read by --gates from the set's log)
+GATE H3 odd: FAIL (incomplete: 3 of 4 scenes missing: odd:pocket, odd:three, odd:pile; the rows given read PASS; 1 at rest, fixed point broken in: none)
+GATE H4 odd: FAIL (incomplete: 3 of 4 scenes missing: odd:pocket, odd:three, odd:pile; the rows given read PASS; 1 at rest, over (odd:sealed: not at rest, a cell under a cell or a row's spread over (n - 1) * 2047) in: none)
+GATE H5 odd: FAIL (incomplete: 3 of 4 scenes missing: odd:pocket, odd:three, odd:pile; the rows given read PASS; 1 at rest, a hole or a short cell in: none)
+=== set odd: 1 scenes in 1 s ===
+Loaded 19 substances

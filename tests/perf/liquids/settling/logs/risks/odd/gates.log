@@ -1,0 +1,9 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+=== settling probe: the gates over 3 rows of res://tests/perf/liquids/settling/logs/risks/odd ===
+GATE H1 odd: FAIL (incomplete: 1 of 4 scenes missing: odd:three; the rows given read PASS; scenes with a failed identity or books moved: none)
+GATE H2 odd: FAIL (incomplete: 1 of 4 scenes missing: odd:three; the rows given read PASS; passes closed by N5 in: none; script errors in the set's log: 0)
+GATE H3 odd: FAIL (incomplete: 1 of 4 scenes missing: odd:three; the rows given read PASS; 3 at rest, fixed point broken in: none)
+GATE H4 odd: FAIL (incomplete: 1 of 4 scenes missing: odd:three; the rows given read PASS; 3 at rest, over (odd:sealed: not at rest, a cell under a cell or a row's spread over (n - 1) * 2047) in: none)
+GATE H5 odd: FAIL (incomplete: 1 of 4 scenes missing: odd:three; the rows given read PASS; 3 at rest, a hole or a short cell in: none)
+Loaded 19 substances

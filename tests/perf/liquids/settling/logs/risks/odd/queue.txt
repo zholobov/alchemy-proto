@@ -1,0 +1,3 @@
+2026-12-22 21:11:47 odd__odd_sealed status 0 seconds 3 switches [ --trace=fills ]
+2026-12-22 21:11:51 odd__odd_pocket status 0 seconds 7 switches [ --trace=fills ]
+2026-12-22 21:12:26 odd__odd_pile status 0 seconds 42 switches [ --trace=fills ]

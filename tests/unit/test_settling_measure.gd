@@ -22,7 +22,8 @@ const GAS := LiquidConstants.KIND_GAS
 ## spec's words, the spikes' encodings and the rulings (the test's
 ## comment).
 const SET_COUNTS := {"pours": 2, "pours2": 2, "family": 58, "outside": 8, "heap": 4, "slack": 1, "sink": 9, "game": 6,
-	"motion": 2, "eruption": 2, "trap": 1, "order": 4, "width": 21, "deep": 2, "odd": 4, "flips": 4, "sliver": 12, "rows": 19}
+	"motion": 2, "eruption": 2, "trap": 1, "order": 4, "width": 21, "deep": 2, "odd": 4, "flips": 4, "sliver": 12, "rows": 19,
+	"pockets": 40}
 ## The set `rows` (amendment 1, 8.7, C20), in the order of the plan
 ## amendment's table (Task A2), and each scene's interface row and lower
 ## substance, derived in _test_scenes_rows_are_laid_as_named's comment.
@@ -75,7 +76,10 @@ static func run_tests() -> Array:
 		_test_scenes_sets_are_whole(),
 		_test_scenes_rows_are_laid_as_named(),
 		_test_scenes_width_boxes_relaid(),
+		_test_scenes_pockets_are_r152s_fixtures(),
 		_test_measure_k10_and_h4_readings(),
+		_test_measure_type_flips(),
+		_test_measure_rest_push(),
 		_test_trap_keeps_its_corridor(),
 		_test_settle_sliver_row_of_eight(),
 		_test_sliver_row_readings(),
@@ -722,7 +726,9 @@ static func _test_scenes_sets_are_whole() -> Dictionary:
 	## boxes at half a cell in water (amendment 1, C16) and the vessel, 21;
 	## deep 2; odd 4; flips 4; sliver 3 widths by 4 slivers, 12; rows 19
 	## (amendment 1, C20: eight rows of mixed leaders, five films, four
-	## drops, two records).
+	## drops, two records); pockets 40 (ruling R152's fixtures, the
+	## settling plan's Task 15: 2 depths by 2 pocket counts by 6 layings
+	## laid cold, 24, and by 4 layings made at rest, 16).
 	## The test's time is in its message (R176: over 10 s, the build check
 	## moves to the probe). Break: a scene left out of its set or named
 	## twice, a builder that runs a tick or returns null, the trap laid as
@@ -916,6 +922,178 @@ static func _test_scenes_width_boxes_relaid() -> Dictionary:
 	if bounded != want:
 		wrong.append("the scenes that take the boundary %s, expected %s" % [str(bounded), str(want)])
 	return H.result("scenes_width_boxes_relaid", wrong.is_empty(), "wrong: %s" % str(wrong))
+
+
+static func _test_scenes_pockets_are_r152s_fixtures() -> Dictionary:
+	## The set `pockets` (the design's risk 9 and amendment 1's risk 25;
+	## the settling plan's Task 15): ruling R152's fixtures as the source
+	## review of the liquids plan's Task 22s laid them (its probes
+	## f10_fixture_pocket.gd and g7_pocket_pressure.gd), homed. A box 8
+	## wide in a wall ring, the depth d (6 or 10) interior rows from row 3
+	## to the floor, so the box is d + 4 rows tall (rows 0 and d + 3 the
+	## ring, 1 and 2 empty); in each laid cell eight particles of an eighth
+	## of the cell fixture's substances (LiquidTestHelpers.props), energy
+	## 0, the n-th of the box (0 first, row by row, x 1 to 6, eight a cell)
+	## at x * POS_ONE + 4000 + ((n + 31 * laying) * 7919) mod 57_000 and y
+	## * POS_ONE + 4000 + ((n + 17 * laying) * 104_729) mod 57_000. The
+	## pocket cells: the deep cell (d + 4 - 3) * 8 + 3, (3, d + 1), and
+	## with two pockets that cell less 8 plus 2, (5, d): at d = 6 cells 59
+	## and 53, at d = 10 cells 91 and 85. "cold": the pocket cells laid as
+	## steam, gas, and the rest mercury, liquid (f10's 24: 2 depths by 1 or
+	## 2 pockets by layings 0 to 5); "rest": every cell mercury (g7's 16:
+	## layings 0 to 3), the twin's skip off as g7 ran it, run
+	## POCKET_REST_SUBSTEPS (240) substeps by the probe before
+	## make_pockets turns the particles then in the pocket cells to steam,
+	## gas. Each a FORM_TWIN of POCKET_TICKS (20) ticks, 240 substeps as
+	## the fixtures ran, from a stop at 0, bare (takes_boundary false: the
+	## fixtures' figures are a bare twin's). Facts: d = 6 holds 6 * 6 * 8 =
+	## 288 particles, d = 10 480; the first particle at laying 0 lies at
+	## (65_536 + 4000, 3 * 65_536 + 4000) = (69_536, 200_608), at laying 5
+	## at (69_536 + 155 * 7919 mod 57_000, 200_608 + 85 * 104_729 mod
+	## 57_000) = (69_536 + 30_445, 200_608 + 9_965) = (99_981, 210_573), at
+	## laying 3 at (69_536 + 93 * 7919 mod 57_000, 200_608 + 51 * 104_729
+	## mod 57_000) = (69_536 + 52_467, 200_608 + 40_179) = (122_003,
+	## 240_787). Break: a scene left out or out of order, the depth read as
+	## the box's height, a pocket cell a row off, the layings of one kind
+	## given to the other, steam laid in a rest scene or none in a cold
+	## one, a rest scene's skip left on, an energy other than 0, the
+	## registry's substances for the fixture's, a box that takes the
+	## boundary.
+	var wrong := PackedStringArray()
+	var want_names := PackedStringArray()
+	for kind: String in ["cold", "rest"]:
+		for d: int in [6, 10]:
+			for n: int in [1, 2]:
+				for laying in range(6 if kind == "cold" else 4):
+					want_names.append("pockets:%s:%d:%d:%d" % [kind, d, n, laying])
+	var names := SettlingScenes.names("pockets")
+	if names != want_names:
+		wrong.append("names %s" % str(names))
+	for scene in want_names:
+		var got := [SettlingScenes.form(scene), SettlingScenes.ticks(scene), SettlingScenes.stop_tick(scene), SettlingScenes.takes_boundary(scene),
+			SettlingScenes.pockets_made_at_rest(scene)]
+		var want := [SettlingScenes.FORM_TWIN, 20, 0, false, scene.begins_with("pockets:rest:")]
+		if got != want:
+			wrong.append("%s: [form, ticks, stop, boundary, made at rest] %s, expected %s" % [scene, str(got), str(want)])
+	var cells := [SettlingScenes.pocket_cells("pockets:cold:6:2:0"), SettlingScenes.pocket_cells("pockets:rest:10:1:3"),
+		SettlingScenes.pocket_cells("pockets:cold:10:2:5")]
+	if cells != [PackedInt32Array([59, 53]), PackedInt32Array([91]), PackedInt32Array([91, 85])]:
+		wrong.append("pocket cells %s" % str(cells))
+	if SettlingScenes.POCKET_REST_SUBSTEPS != 240:
+		wrong.append("the rest's substeps %d" % SettlingScenes.POCKET_REST_SUBSTEPS)
+	# [scene, height, live, steam by cell, the first particle's place,
+	# skip enabled]
+	var boxes := [["pockets:cold:6:1:0", 10, 288, {59: 8}, [69_536, 200_608], true],
+		["pockets:cold:10:2:5", 14, 480, {91: 8, 85: 8}, [99_981, 210_573], true],
+		["pockets:rest:10:2:3", 14, 480, {}, [122_003, 240_787], false]]
+	for box: Array in boxes:
+		if not names.has(box[0]):
+			wrong.append("%s not in the set" % box[0])
+			continue
+		var why := _gas_pool_wrong(box)
+		if why != "":
+			wrong.append(why)
+	if names.has("pockets:rest:10:2:3"):
+		var made := SettlingScenes.build_twin("pockets:rest:10:2:3")
+		var count := SettlingScenes.make_pockets(made, "pockets:rest:10:2:3")
+		var steam := _steam_by_cell(made.state)
+		if count != 16 or steam != {91: 8, 85: 8}:
+			wrong.append("make_pockets made %d, steam by cell %s; expected 16, {91: 8, 85: 8}" % [count, str(steam)])
+	return H.result("scenes_pockets_are_r152s_fixtures", wrong.is_empty(), "wrong: %s" % str(wrong))
+
+
+static func _gas_pool_wrong(box: Array) -> String:
+	## What is wrong with the built pocket scene box[0] against [scene,
+	## height, live, steam particles by cell, the first particle's place,
+	## skip enabled] (_test_scenes_pockets_are_r152s_fixtures): "" when
+	## nothing.
+	var solver := SettlingScenes.build_twin(box[0])
+	var s := solver.state
+	var ring := 0
+	for c in range(s.cell_count):
+		ring += s.obstacle[c]
+	var odd := 0
+	for i in range(s.live):
+		var sub := s.particle(i, LiquidConstants.W_SUBSTANCE)
+		var kind := s.particle(i, LiquidConstants.W_KIND)
+		var right := (sub == H.STEAM and kind == GAS) or (sub == H.MERCURY and kind == LIQUID)
+		if not right or s.particle(i, LiquidConstants.W_AMOUNT) != EIGHTH or s.particle(i, LiquidConstants.W_ENERGY) != 0:
+			odd += 1
+	var height: int = box[1]
+	var got := [s.width, s.height, ring, s.live, odd, _steam_by_cell(s), [s.particle(0, LiquidConstants.W_POS_X), s.particle(0, LiquidConstants.W_POS_Y)],
+		solver.skip_enabled, s.substance_density[H.MERCURY] == L.props().density_q[H.MERCURY] and s.sub_cap == L.props().size()]
+	var want := [8, height, 2 * 8 + 2 * (height - 2), box[2], 0, box[3], box[4], box[5], true]
+	if got != want:
+		return "%s: [width, height, ring, live, odd particles, steam by cell, first place, skip, fixture's table] %s, expected %s" % [box[0], str(got),
+			str(want)]
+	return ""
+
+
+static func _steam_by_cell(s: LiquidState) -> Dictionary:
+	## The live steam particles of the state by cell.
+	var out := {}
+	for i in range(s.live):
+		if s.particle(i, LiquidConstants.W_AMOUNT) > 0 and s.particle(i, LiquidConstants.W_SUBSTANCE) == H.STEAM:
+			var c := s.cell_of_particle(i)
+			out[c] = int(out.get(c, 0)) + 1
+	return out
+
+
+static func _test_measure_type_flips() -> Dictionary:
+	## SettlingMeasure.type_flips (the design's risk 4; the settling plan's
+	## Task 15): of two substeps' type fields (stage 3's, before and
+	## after), the cells whose type turned between TYPE_AIR and TYPE_FLUID,
+	## and of them those in the top row at both, the cell above (none in
+	## row 0) TYPE_FLUID in neither field. A 3 by 3 grid, A air, F fluid,
+	## W wall, before | after by cell: row 0: 0 A|F, 1 F|F, 2 W|W; row 1:
+	## 3 A|F, 4 F|A, 5 A|A; row 2: 6 F|A, 7 A|F, 8 F|A. Flipped: 0, 3, 4,
+	## 6, 7, 8 (1, 2 and 5 keep their type). In the top row: 0 (row 0, no
+	## cell above) and 8 (above it 5, A|A); not 3 (above it 0, F after), 4
+	## (above it 1, F|F), 6 (above it 3, F after), 7 (above it 4, F
+	## before). Break: the cell above read in the field before alone (6
+	## counted), in the field after alone (7 counted), a wall's change or
+	## an unchanged cell counted, row 0 read past the grid's top.
+	var a := LiquidConstants.TYPE_AIR
+	var f := LiquidConstants.TYPE_FLUID
+	var w := LiquidConstants.TYPE_WALL
+	var before := PackedInt32Array([a, f, w, a, f, a, f, a, f])
+	var after := PackedInt32Array([f, f, w, f, a, a, a, f, a])
+	var got := SettlingMeasure.type_flips(before, after, 3)
+	var want := [PackedInt32Array([0, 3, 4, 6, 7, 8]), PackedInt32Array([0, 8])]
+	return H.result("measure_type_flips", got == want, "expected [flipped, in the top row] %s; got %s" % [str(want), str(got)])
+
+
+static func _test_measure_rest_push() -> Dictionary:
+	## SettlingMeasure.rest_push (the design's risk 7; the settling plan's
+	## Task 15): the velocity stage 13 gives a particle at rest (velocity 0)
+	## at a place in a FLUID cell, before its rest rule: each axis's sample
+	## of the new field (pic) and of the saved one (old), LiqG2p.sample at
+	## LiqP2g's stencil, the still field's rule (all four under
+	## REST_SPEED_Q, 655: old read as pic), and the blend from 0, (pic -
+	## old) * 19 / 20 + pic * 1 / 20, each quotient by orientation. A 4x4
+	## state whose four face arrays are each one value (a uniform field
+	## samples to its value: the weighted mean of one value), the place
+	## (2.5, 2.5) cells. (a) u = u_old = 1000, v = v_old = 0: pic_x 1000 is
+	## not under 655, so no still field; x: (1000 - 1000) * 19 / 20 + 1000
+	## / 20 = 50; y 0: [50, 0]. (b) u = 600, u_old = 0, v = -600, v_old =
+	## 0: all four under 655, a still field, old := pic: x 600 / 20 = 30, y
+	## -600 / 20 = -30: [30, -30]. (c) u = 600, u_old = -700, v = v_old =
+	## 0: old_x 700 in magnitude, no still field: x (600 + 700) * 19 / 20
+	## + 600 / 20 = 24_700 / 20 + 30 = 1235 + 30 = 1265: [1265, 0]. Break:
+	## the still field's rule left out ((b) [600, -600]), the FLIP term
+	## left out ((c) 30), the PIC term left out ((a) 0), the axes' lattices
+	## swapped ((b) [-30, 30]).
+	var cases := [[1000, 1000, 0, 0], [600, 0, -600, 0], [600, -700, 0, 0]]
+	var got := []
+	for k: Array in cases:
+		var s := L.state(4, 4)
+		s.u.fill(k[0])
+		s.u_old.fill(k[1])
+		s.v.fill(k[2])
+		s.v_old.fill(k[3])
+		got.append(SettlingMeasure.rest_push(s, 2 * POS + POS / 2, 2 * POS + POS / 2))
+	var want := [[50, 0], [30, -30], [1265, 0]]
+	return H.result("measure_rest_push", got == want, "expected %s; got %s" % [str(want), str(got)])
 
 
 static func _test_measure_k10_and_h4_readings() -> Dictionary:

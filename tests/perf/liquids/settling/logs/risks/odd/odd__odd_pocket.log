@@ -1,0 +1,26 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+=== settling probe: set odd, 1 scenes, traced: fills ===
+END FILL odd:pocket y 1 | 0 0 0 0 0 0 0 0 0 0 0 0
+END FILL odd:pocket y 2 | 0 0 0 0 0 0 0 0 0 0 0 0
+END FILL odd:pocket y 3 | wall wall wall wall wall wall 260922 259042 257233 255551 253657 252417
+END FILL odd:pocket y 4 | 1058868 1057722 1055427 1053470 1051543 1049499 1048028 1047929 1047733 1047914 1047708 1048058
+END FILL odd:pocket y 5 | 1049342 1049428 1049237 1049352 1048576 1048576 1048576 1048576 1048576 1048576 1048576 1048576
+END FILL odd:pocket y 6 | 1048576 1048576 1048576 1048576 1048576 1048576 1048576 1048576 1048576 1048576 1048576 1048576
+SCENE odd:pocket | stop 0 | at rest 16 | sorted from 0 | over 0 holes 0 short 0 | spread 259451 q over 12 columns (6 reached), top row 3, top largest 257233 q | beads 0 q | unsorted 0 q in 0 columns | live 300 dead 0 least 86119 largest 257233 under 0 above 0 | moving 0 nonzero 0 gas 0 | hash 3704630583265445553 | fixed point 1 | books 0 | waiting 0, valuations most 50, passes closed 0, changes refused 0, stage books 0 | wakes after the first sleep 0 | 6395 ms | ticks_run 36 | flat_from -1 | pairs_capped 0 | taken [0, 120, 121, 0, 0, 2327, 0, 0] | first_sleep 16 | last_wake -1 | interface -2
+ROW { "books": 0, "books_bad": 0, "books_checked": true, "first_sleep": 16, "fixed": 1, "flags": 0, "flat_from": -1, "form": 1, "hash": 3704630583265445553, "interface": -2, "last_wake": -1, "m": { "above_max": 0, "beads_q": 0, "dead": 0, "fill_most": 1058868, "gas": 0, "holes": 0, "largest_q": 257233, "least_q": 86119, "live": 300, "moving": 0, "nonzero": 0, "over": 0, "pool_columns": 12, "short": 0, "spread_q": 259451, "top_largest_q": 257233, "top_reached": 6, "top_row": 3, "top_speed": 0, "under_min": 0, "unsorted_columns": 0, "unsorted_q": 0 }, "ms": 6395, "no_receiver": 0, "pairs_capped": 0, "passes_closed": 0, "rest": 16, "scene": "odd:pocket", "set": "odd", "sorted_from": 0, "stop": 0, "taken": [0, 120, 121, 0, 0, 2327, 0, 0], "ticks_run": 36, "valuations_most": 50, "waits": 0, "wakes": 0 }
+TABLE odd
+| scene | stop | at rest | +ticks | sorted from | over | holes | short | spread q | n | beads q | unsorted q (columns) | live | nonzero | fixed | books | wakes | s |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| odd:pocket | 0 | 16 | 16 | 0 | 0 | 0 | 0 | 259451 | 12 | 0 | 0 (0) | 300 | 0 | 1 | 0 | 0 | 6 |
+TALLY TABLE odd
+| scene | waiting | valuations most | pairs capped | passes closed | changes refused | taken by kind | watch: pair-phases, loud, paced, unpaced | first sleep | wakes | last wake | boundaries the live count fell | largest fall (tick) | a cell's largest fall: tick, cell, from, to | after it: fill most, top speed, over | live moved asleep | interface |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| odd:pocket | 0 | 50 | 0 | 0 | 0 | MOVE_AB 120, MOVE_BA 121, SHARE 2327 | - | 16 | 0 | -1 | - | - | - | - | - | -2 |
+GATE H1 odd: FAIL (incomplete: 3 of 4 scenes missing: odd:sealed, odd:three, odd:pile; the rows given read PASS; scenes with a failed identity or books moved: none)
+GATE H2 odd: FAIL (incomplete: 3 of 4 scenes missing: odd:sealed, odd:three, odd:pile; the rows given read PASS; passes closed by N5 in: none; the asserts of 7.3 are read by --gates from the set's log)
+GATE H3 odd: FAIL (incomplete: 3 of 4 scenes missing: odd:sealed, odd:three, odd:pile; the rows given read PASS; 1 at rest, fixed point broken in: none)
+GATE H4 odd: FAIL (incomplete: 3 of 4 scenes missing: odd:sealed, odd:three, odd:pile; the rows given read PASS; 1 at rest, over (odd:sealed: not at rest, a cell under a cell or a row's spread over (n - 1) * 2047) in: none)
+GATE H5 odd: FAIL (incomplete: 3 of 4 scenes missing: odd:sealed, odd:three, odd:pile; the rows given read PASS; 1 at rest, a hole or a short cell in: none)
+=== set odd: 1 scenes in 6 s ===
+Loaded 19 substances
