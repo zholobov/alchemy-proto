@@ -1,0 +1,8 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+WARNING: The parameter "count" is never used in the function "_split()". If this is intended, prefix it with an underscore: "_count".
+     at: GDScript::reload (res://src/liquids/twin/stage_merge_split.gd:320)
+  [PASS] width_box_bare_keeps_lump_at_front — expected 23068672 q laid and kept, [first tick asleep, hash, film columns reached, largest particle, above SIZE_MAX_Q, live] = [63, 1915649483234027728, 15, 410258, 2, 176] and the column at the far wall dry; got laid 23068672, kept 23068672, [63, 1915649483234027728, 15, 410258, 2, 176], the film's row [434178, 432194, 430209, 428214, 426211, 424209, 422194, 420151, 418222, 416215, 414224, 412242, 410258, 408509, 406517, 0]
+  [FAIL] width_box_with_boundary_levels_to_wall — expected 23068672 q laid and kept, [first tick asleep, hash, film columns reached, largest particle, above SIZE_MAX_Q, live] = [67, 1433972325552695852, 16, 131072, 0, 199] and liquid in the column at the far wall; got laid 23068672, kept 23068672, [63, 1915649483234027728, 15, 410258, 2, 176], the film's row [434178, 432194, 430209, 428214, 426211, 424209, 422194, 420151, 418222, 416215, 414224, 412242, 410258, 408509, 406517, 0]
+Loaded 19 substances
+godot_safe: no script error (Godot's exit status 0).
