@@ -1,0 +1,128 @@
+diff -ru ../../g1/src/liquids/twin/settle_pair.gd src/liquids/twin/settle_pair.gd
+--- ../../g1/src/liquids/twin/settle_pair.gd	2026-12-13 15:47:03
++++ src/liquids/twin/settle_pair.gd	2026-12-21 12:26:05
+@@ -176,6 +176,11 @@
+ var w_b: int
+ ## S5's gate and C11's reading, read once at the pair's start.
+ var loud := false
++## Spike V2: the face word between a and b that stage 13 read this
++## substep, positive toward b: u[u_index(xb, yb)] for a horizontal pair
++## (u positive rightward), v[v_index(xb, yb)] for a vertical one (v
++## positive downward); no phase writes u or v.
++var flow := 0
+ var gas_alone := true
+ ## S12's paced keys: the keys (key_of) marked in this pair in this phase,
+ ## each mapped to true. A marked key shares no more in the pair.
+@@ -210,6 +215,10 @@
+ 	b = p_b
+ 	horizontal = p_horizontal
+ 	hh_a = 0 if horizontal else FRAC_ONE
++	if horizontal:
++		flow = s.u[s.u_index(b % s.width, b / s.width)]
++	else:
++		flow = s.v[s.v_index(b % s.width, b / s.width)]
+ 	w_a = LiqSettlePotential.weight(s.p[a])
+ 	w_b = LiqSettlePotential.weight(s.p[b])
+ 	for cell: int in [a, b]:
+@@ -303,6 +312,26 @@
+ 	var cell := _s.cell_of_particle(i)
+ 	assert(cell == a or cell == b, "LiqSettlePair.side_of: the particle is in neither cell of the pair")
+ 	return 0 if cell == a else 1
++
++
++func against(t: int) -> bool:
++	## Spike V2: whether a net amount t (positive from a to b) crosses the
++	## face against its flow: the face flows from a to b when flow is at
++	## least REST_SPEED_Q, from b to a when it is at most -REST_SPEED_Q; a
++	## net of 0 is against nothing.
++	return (flow >= LiquidConstants.REST_SPEED_Q and t < 0) or (flow <= -LiquidConstants.REST_SPEED_Q and t > 0)
++
++
++var traced := false
++
++
++func refuse(t: int, dcomp: int, what: String) -> bool:
++	## Trace copy: against(t), printing a refusal while tracing.
++	var r := against(t)
++	if r and Engine.get_meta("spike_trace", false):
++		traced = true
++		print("  WOULD-REFUSE(V2a) %s pair a(%d,%d) b(%d,%d) flow %d net %d dcomp %d" % [what, a % _s.width, a / _s.width, b % _s.width, b / _s.width, flow, t, dcomp])
++	return r
+ 
+ 
+ func cross(i: int) -> void:
+diff -ru ../../g1/src/liquids/twin/settle_share.gd src/liquids/twin/settle_share.gd
+--- ../../g1/src/liquids/twin/settle_share.gd	2026-11-24 03:14:37
++++ src/liquids/twin/settle_share.gd	2026-12-21 12:26:05
+@@ -258,6 +258,8 @@
+ 		var t := paced_amount(held, s.substance_viscosity[s.particle(first, LiquidConstants.W_SUBSTANCE)])
+ 		best.valued += 1
+ 		var dcomp := _compression(pair, t)
++		if dcomp < 0 and pair.refuse(t, dcomp, "SHARE") and Engine.get_meta("spike_never", false):
++			continue
+ 		if relief_only and dcomp >= 0:
+ 			continue
+ 		var dgrav := 0
+diff -ru ../../g1/src/liquids/twin/settle_whole.gd src/liquids/twin/settle_whole.gd
+--- ../../g1/src/liquids/twin/settle_whole.gd	2026-12-13 15:47:03
++++ src/liquids/twin/settle_whole.gd	2026-12-21 12:26:05
+@@ -298,6 +298,8 @@
+ 				seen_b[figure_j] = true
+ 			best.valued += 1
+ 			var dcomp := _compression(pair, a_i - a_j)
++			if dcomp < 0 and pair.refuse(a_i - a_j, dcomp, "SWAP") and Engine.get_meta("spike_never", false):
++				continue
+ 			if relief_only and dcomp >= 0:
+ 				continue
+ 			var dgrav := 0
+@@ -394,6 +396,8 @@
+ 		var t := amount if side == 0 else -amount
+ 		best.valued += 1
+ 		var dcomp := _compression(pair, t)
++		if dcomp < 0 and pair.refuse(t, dcomp, "MOVE") and Engine.get_meta("spike_never", false):
++			continue
+ 		if relief_only and dcomp >= 0:
+ 			continue
+ 		var dgrav := 0
+@@ -471,6 +475,8 @@
+ 	assert(LiqSettlePotential.net_fits(net), "LiqSettleWhole.exchanges: a try's net transfer is more than a particle (N2)")
+ 	best.valued += 1
+ 	var dcomp := _compression(pair, net)
++	if dcomp < 0 and pair.refuse(net, dcomp, "EXCHANGE") and Engine.get_meta("spike_never", false):
++		return
+ 	var dgrav := LiqSettlePotential.transfer_pair(pair.rho, pair.sums_a, pair.sums_b, pair.class_at(i), way * amount, kc, -way * sum_group, pair.hh_a)
+ 	if _waits(pair, best, dcomp, dgrav, holder, pair.class_at(i), kc):
+ 		return
+diff -ru ../../g1/src/liquids/twin/stage_settle.gd src/liquids/twin/stage_settle.gd
+--- ../../g1/src/liquids/twin/stage_settle.gd	2026-12-13 15:47:40
++++ src/liquids/twin/stage_settle.gd	2026-12-21 12:29:22
+@@ -188,6 +188,19 @@
+ 	if not pair_runs(s, a, b):
+ 		return
+ 	var pair := LiqSettlePair.new(s, a, b, horizontal)
++	var tr: bool = Engine.get_meta("spike_trace", false)
++	if tr:
++		var front := horizontal and a / s.width == 4 and a % s.width >= 27 and a % s.width <= 32
++		if Engine.get_meta("spike_hdr", false) and (front or absi(pair.flow) >= LiquidConstants.REST_SPEED_Q):
++			var mem := PackedStringArray()
++			for side in range(2):
++				for i in pair.members(side):
++					mem.append("%s p%d q%d x%d y%d vx%d vy%d" % ["a" if side == 0 else "b", i, s.particle(i, LiquidConstants.W_AMOUNT),
++						s.particle(i, LiquidConstants.W_POS_X), s.particle(i, LiquidConstants.W_POS_Y), s.particle(i, LiquidConstants.W_VEL_X),
++						s.particle(i, LiquidConstants.W_VEL_Y)])
++			print("PAIR sub %d %s a(%d,%d) b(%d,%d) flow %d loud %s fills %d %d | %s" % [int(Engine.get_meta("spike_sub", -1)), "H" if horizontal else "V",
++				a % s.width, a / s.width, b % s.width, b / s.width, pair.flow, str(pair.loud), pair.fill_a, pair.fill_b, "; ".join(mem)])
++			pair.traced = true
+ 	var plain := (flags & PLAIN) != 0
+ 	var watched := -1
+ 	if tally != null and tally.watched >= 0 and tally.watched < s.live and s.particle(tally.watched, LiquidConstants.W_AMOUNT) > 0:
+@@ -201,6 +214,9 @@
+ 	while taken < LiquidConstants.SETTLE_PASS_CAP:
+ 		var best := choose(pair, s, plain, tally)
+ 		valued += best.valued
++		if tr and pair.traced:
++			print("  TAKEN sub %d a(%d,%d) b(%d,%d) flow %d kind %d i %d j %d dcomp %d dgrav %d amount %d" % [int(Engine.get_meta("spike_sub", -1)),
++				a % s.width, a / s.width, b % s.width, b / s.width, pair.flow, best.kind, best.i, best.j, best.dcomp, best.dgrav, best.amount])
+ 		if best.kind == LiqSettleChoice.NONE:
+ 			break
+ 		var holder := LiqSettleSink.holder_of(pair, best)

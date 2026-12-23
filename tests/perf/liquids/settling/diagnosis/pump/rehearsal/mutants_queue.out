@@ -1,0 +1,10 @@
+started 2026-12-21 17:49:17
+arm mutant_a: 2 jobs, 1 at once, switches [ --boundary=on ]
+done     width__width_16_Oil in 22 s
+done     width__width_33_Oil in 169 s
+arm mutant_a: queue empty, 0 job(s) cut
+arm mutant_b: 2 jobs, 1 at once, switches [ --boundary=on ]
+done     width__width_16_Oil in 27 s
+done     width__width_33_Oil in 227 s
+arm mutant_b: queue empty, 0 job(s) cut
+ended 2026-12-21 17:56:42

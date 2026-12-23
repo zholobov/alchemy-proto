@@ -1,0 +1,18 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+=== pump w 16 Water eighths 4 ticks 600 boundary 1 window 400: live 192 amount 25165824 hash 395289753119162549 ===
+T 25 hash -7685609856327809369 live 210 amount 25165824 nonzero 0 ran 12 | 5 s
+PROF 25 | top 526 524 522 521 519 517 515 513 510 509 506 505 503 502 500 498 | n 8 8 8 7 6 5 5 4 4 4 5 4 4 4 4 4 | floor 1024 1024 1024 1024 1024 1024 1024 1023 1023 1023 1023 1023 1023 1023 1023 1023
+T 27 hash -588196077775712694 live 210 amount 25165824 nonzero 0 ran 0 | 5 s
+PROF 27 | top 525 524 522 520 518 516 514 513 511 509 508 506 504 502 500 499 | n 8 8 8 7 6 5 5 4 4 4 5 4 4 4 4 4 | floor 1024 1024 1024 1024 1024 1024 1024 1023 1023 1023 1023 1023 1023 1023 1023 1023
+WINDOW substeps 0 from substep 2401 | reps 0 | first none | periods {  }
+WINDOW stores: substeps with a store 0 | particles storing a substep (count: substeps) {  } | cells (substeps with a store there) {  }
+BOUNDARY ticks whose apply lowered live 0
+ROW 3 (x:q/eighths/count) 1:538582/4.11e/8 2:536689/4.09e/8 3:534798/4.08e/8 4:532916/4.07e/7 5:531045/4.05e/6 6:529180/4.04e/5 7:527308/4.02e/5 8:525433/4.01e/4 9:523564/3.99e/4 10:521693/3.98e/4 11:520440/3.97e/5 12:518557/3.96e/4 13:516670/3.94e/4 14:514790/3.93e/4 15:512919/3.91e/4 16:511055/3.90e/4
+ROWSUM 3 front col 16 of 16 | fill min 3.90e max 4.11e | largest step inside 0.01e at 1|2 | step at the front 3.90e
+ROW 4 (x:q/eighths/count) 1:1048576/8.00e/8 2:1048576/8.00e/8 3:1048576/8.00e/8 4:1048576/8.00e/8 5:1048576/8.00e/8 6:1048576/8.00e/8 7:1048576/8.00e/8 8:1047828/7.99e/8 9:1047766/7.99e/8 10:1048005/8.00e/7 11:1047780/7.99e/8 12:1047695/7.99e/8 13:1047655/7.99e/8 14:1047993/8.00e/7 15:1047673/7.99e/8 16:1047758/7.99e/8
+ROWSUM 4 front col 16 of 16 | fill min 7.99e max 8.00e | largest step inside 0.01e at 7|8 | step at the front 7.99e
+LARGEST particle 189456 q at p106 (14,4) | over SIZE_MAX_Q (262144): 0
+END first_sleep 27 last_wake -1 ran_to 29 live 210 amount 25165824 (start 25165824, equal) hash -588196077775712694
+Loaded 19 substances
+exit 0 seconds 6

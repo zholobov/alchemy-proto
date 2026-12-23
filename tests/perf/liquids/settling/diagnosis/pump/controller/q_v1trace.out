@@ -1,0 +1,5 @@
+started v1_t:90:Oil:3:2600:1:trace at 14:23:04
+started v1_t:33:Oil:3:1500:1:trace at 14:23:04
+c_v1_t_w33_Oil_e3_b1_trace: exit 0 script_errors 0 | END first_sleep 246 last_wake -1 ran_to 248 live 422 amount 47579136 (
+c_v1_t_w90_Oil_e3_b1_trace: exit 0 script_errors 0 | END first_sleep 1291 last_wake -1 ran_to 1293 live 1168 amount 1297612
+queue q_v1trace.txt done at 14:46:58

@@ -1,0 +1,83 @@
+diff -ru ../../g1/src/liquids/twin/settle_pair.gd src/liquids/twin/settle_pair.gd
+--- ../../g1/src/liquids/twin/settle_pair.gd	2026-12-13 15:47:03
++++ src/liquids/twin/settle_pair.gd	2026-12-21 12:25:20
+@@ -176,6 +176,11 @@
+ var w_b: int
+ ## S5's gate and C11's reading, read once at the pair's start.
+ var loud := false
++## Spike V2: the face word between a and b that stage 13 read this
++## substep, positive toward b: u[u_index(xb, yb)] for a horizontal pair
++## (u positive rightward), v[v_index(xb, yb)] for a vertical one (v
++## positive downward); no phase writes u or v.
++var flow := 0
+ var gas_alone := true
+ ## S12's paced keys: the keys (key_of) marked in this pair in this phase,
+ ## each mapped to true. A marked key shares no more in the pair.
+@@ -210,6 +215,10 @@
+ 	b = p_b
+ 	horizontal = p_horizontal
+ 	hh_a = 0 if horizontal else FRAC_ONE
++	if horizontal:
++		flow = s.u[s.u_index(b % s.width, b / s.width)]
++	else:
++		flow = s.v[s.v_index(b % s.width, b / s.width)]
+ 	w_a = LiqSettlePotential.weight(s.p[a])
+ 	w_b = LiqSettlePotential.weight(s.p[b])
+ 	for cell: int in [a, b]:
+@@ -303,6 +312,14 @@
+ 	var cell := _s.cell_of_particle(i)
+ 	assert(cell == a or cell == b, "LiqSettlePair.side_of: the particle is in neither cell of the pair")
+ 	return 0 if cell == a else 1
++
++
++func against(t: int) -> bool:
++	## Spike V2: whether a net amount t (positive from a to b) crosses the
++	## face against its flow: the face flows from a to b when flow is at
++	## least REST_SPEED_Q, from b to a when it is at most -REST_SPEED_Q; a
++	## net of 0 is against nothing.
++	return (flow >= LiquidConstants.REST_SPEED_Q and t < 0) or (flow <= -LiquidConstants.REST_SPEED_Q and t > 0)
+ 
+ 
+ func cross(i: int) -> void:
+diff -ru ../../g1/src/liquids/twin/settle_share.gd src/liquids/twin/settle_share.gd
+--- ../../g1/src/liquids/twin/settle_share.gd	2026-11-24 03:14:37
++++ src/liquids/twin/settle_share.gd	2026-12-21 12:25:20
+@@ -258,6 +258,8 @@
+ 		var t := paced_amount(held, s.substance_viscosity[s.particle(first, LiquidConstants.W_SUBSTANCE)])
+ 		best.valued += 1
+ 		var dcomp := _compression(pair, t)
++		if pair.against(t):
++			continue
+ 		if relief_only and dcomp >= 0:
+ 			continue
+ 		var dgrav := 0
+diff -ru ../../g1/src/liquids/twin/settle_whole.gd src/liquids/twin/settle_whole.gd
+--- ../../g1/src/liquids/twin/settle_whole.gd	2026-12-13 15:47:03
++++ src/liquids/twin/settle_whole.gd	2026-12-21 12:25:20
+@@ -298,6 +298,8 @@
+ 				seen_b[figure_j] = true
+ 			best.valued += 1
+ 			var dcomp := _compression(pair, a_i - a_j)
++			if pair.against(a_i - a_j):
++				continue
+ 			if relief_only and dcomp >= 0:
+ 				continue
+ 			var dgrav := 0
+@@ -394,6 +396,8 @@
+ 		var t := amount if side == 0 else -amount
+ 		best.valued += 1
+ 		var dcomp := _compression(pair, t)
++		if pair.against(t):
++			continue
+ 		if relief_only and dcomp >= 0:
+ 			continue
+ 		var dgrav := 0
+@@ -471,6 +475,8 @@
+ 	assert(LiqSettlePotential.net_fits(net), "LiqSettleWhole.exchanges: a try's net transfer is more than a particle (N2)")
+ 	best.valued += 1
+ 	var dcomp := _compression(pair, net)
++	if pair.against(net):
++		return
+ 	var dgrav := LiqSettlePotential.transfer_pair(pair.rho, pair.sums_a, pair.sums_b, pair.class_at(i), way * amount, kc, -way * sum_group, pair.hh_a)
+ 	if _waits(pair, best, dcomp, dgrav, holder, pair.class_at(i), kc):
+ 		return

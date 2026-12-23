@@ -1,0 +1,45 @@
+started v0:90:Water:3:2600:1 at 13:57:14
+started v0:90:Acid:3:2600:1 at 13:57:14
+started v0:90:Mercury:3:2600:1 at 13:57:14
+started v1:90:Oil:3:2600:1 at 13:57:14
+started v0_t:90:Oil:3:2600:1:trace at 13:57:14
+started v0:90:Oil:1:2600:1 at 13:57:14
+started v0:90:Oil:2:2600:1 at 13:57:14
+started v0:64:Water:3:2000:1 at 13:57:14
+c_v0_w90_Mercury_e3_b1: exit 0 script_errors 0 | END first_sleep 164 last_wake -1 ran_to 166 live 1176 amount 129761280
+started v0:64:Oil:3:2000:1 at 14:00:40
+c_v0_w64_Water_e3_b1: exit 0 script_errors 0 | END first_sleep 275 last_wake -1 ran_to 277 live 833 amount 92274688 (
+started v0:64:Acid:3:2000:1 at 14:01:20
+c_v0_w90_Water_e3_b1: exit 0 script_errors 0 | END first_sleep 473 last_wake -1 ran_to 475 live 1172 amount 129761280
+started v0:64:Mercury:3:2000:1 at 14:07:11
+c_v0_w64_Acid_e3_b1: exit 0 script_errors 0 | END first_sleep 393 last_wake -1 ran_to 395 live 832 amount 92274688 (
+started v0:33:Water:3:1500:1 at 14:07:16
+c_v0_w33_Water_e3_b1: exit 0 script_errors 0 | END first_sleep 93 last_wake -1 ran_to 95 live 427 amount 47579136 (st
+started v0:33:Acid:3:1500:1 at 14:08:01
+c_v0_w90_Oil_e1_b1: exit 0 script_errors 0 | END first_sleep 696 last_wake -1 ran_to 698 live 916 amount 106168320 
+started v0:33:Mercury:3:1500:1 at 14:08:21
+c_v0_w33_Mercury_e3_b1: exit 0 script_errors 0 | END first_sleep 36 last_wake -1 ran_to 38 live 430 amount 47579136 (st
+started v1:33:Oil:3:1500:1 at 14:08:47
+c_v0_w64_Mercury_e3_b1: exit 0 script_errors 0 | END first_sleep 99 last_wake -1 ran_to 101 live 838 amount 92274688 (s
+started v0_t:33:Oil:3:1500:1:trace at 14:08:52
+c_v0_w33_Acid_e3_b1: exit 0 script_errors 0 | END first_sleep 131 last_wake -1 ran_to 133 live 425 amount 47579136 (
+started v0:33:Oil:1:1500:1 at 14:09:12
+c_v0_w33_Oil_e1_b1: exit 0 script_errors 0 | END first_sleep 192 last_wake -1 ran_to 194 live 336 amount 38928384 (
+started v0:33:Oil:2:1500:1 at 14:10:22
+c_v1_w33_Oil_e3_b1: exit 0 script_errors 0 | END first_sleep 246 last_wake -1 ran_to 248 live 422 amount 47579136 (
+started v0:16:Water:3:600:1 at 14:10:37
+c_v0_t_w33_Oil_e3_b1_trace: exit 0 script_errors 0 | END first_sleep 246 last_wake -1 ran_to 248 live 422 amount 47579136 (
+started v0:16:Oil:3:600:1 at 14:10:42
+c_v0_w16_Water_e3_b1: exit 0 script_errors 0 | END first_sleep 28 last_wake -1 ran_to 30 live 198 amount 23068672 (st
+started v0:16:Acid:3:600:1 at 14:10:47
+c_v0_w16_Acid_e3_b1: exit 0 script_errors 0 | END first_sleep 37 last_wake -1 ran_to 39 live 197 amount 23068672 (st
+c_v0_w16_Oil_e3_b1: exit 0 script_errors 0 | END first_sleep 67 last_wake -1 ran_to 69 live 199 amount 23068672 (st
+started v0:16:Mercury:3:600:1 at 14:10:57
+c_v0_w16_Mercury_e3_b1: exit 0 script_errors 0 | END first_sleep 12 last_wake -1 ran_to 14 live 204 amount 23068672 (st
+c_v0_w90_Acid_e3_b1: exit 0 script_errors 0 | END first_sleep 678 last_wake -1 ran_to 680 live 1172 amount 129761280
+c_v0_w33_Oil_e2_b1: exit 0 script_errors 0 | END first_sleep 233 last_wake -1 ran_to 235 live 378 amount 43253760 (
+c_v0_w64_Oil_e3_b1: exit 0 script_errors 0 | END first_sleep 750 last_wake -1 ran_to 752 live 833 amount 92274688 (
+c_v0_w90_Oil_e2_b1: exit 0 script_errors 0 | END first_sleep 1221 last_wake -1 ran_to 1223 live 1060 amount 1179648
+c_v1_w90_Oil_e3_b1: exit 0 script_errors 0 | END first_sleep 1291 last_wake -1 ran_to 1293 live 1168 amount 1297612
+c_v0_t_w90_Oil_e3_b1_trace: exit 0 script_errors 0 | END first_sleep 1291 last_wake -1 ran_to 1293 live 1168 amount 1297612
+queue q_boundary.txt done at 14:22:25

@@ -1,0 +1,16 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+=== pump w 16 Mercury eighths 3 ticks 600 boundary 1 window 400: live 176 amount 23068672 hash -3505089586331956555 ===
+T 12 hash 5884030973319275146 live 204 amount 23068672 nonzero 0 ran 0 | 2 s
+PROF 12 | top 395 394 392 390 389 387 385 384 382 380 380 379 377 376 374 374 | n 8 8 8 6 5 5 4 4 4 4 4 4 3 6 5 4 | floor 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024 1024
+WINDOW substeps 0 from substep 2401 | reps 0 | first none | periods {  }
+WINDOW stores: substeps with a store 0 | particles storing a substep (count: substeps) {  } | cells (substeps with a store there) {  }
+BOUNDARY ticks whose apply lowered live 0
+ROW 3 (x:q/eighths/count) 1:405044/3.09e/8 2:403553/3.08e/8 3:401954/3.07e/8 4:400222/3.05e/6 5:398383/3.04e/5 6:396593/3.03e/5 7:394887/3.01e/4 8:393231/3.00e/4 9:391595/2.99e/4 10:389960/2.98e/4 11:389960/2.98e/4 12:388325/2.96e/4 13:386692/2.95e/3 14:385046/2.94e/6 15:383006/2.92e/5 16:383005/2.92e/4
+ROWSUM 3 front col 16 of 16 | fill min 2.92e max 3.09e | largest step inside 0.02e at 14|15 | step at the front 2.92e
+ROW 4 (x:q/eighths/count) 1:1048576/8.00e/8 2:1048576/8.00e/8 3:1048576/8.00e/8 4:1048576/8.00e/8 5:1048576/8.00e/8 6:1048576/8.00e/8 7:1048576/8.00e/8 8:1048576/8.00e/7 9:1048576/8.00e/7 10:1048576/8.00e/9 11:1048576/8.00e/7 12:1048576/8.00e/7 13:1048576/8.00e/7 14:1048576/8.00e/8 15:1048576/8.00e/6 16:1048576/8.00e/8
+ROWSUM 4 front col 16 of 16 | fill min 8.00e max 8.00e | largest step inside 0.00e at -1|0 | step at the front 8.00e
+LARGEST particle 196882 q at p119 (15,4) | over SIZE_MAX_Q (262144): 0
+END first_sleep 12 last_wake -1 ran_to 14 live 204 amount 23068672 (start 23068672, equal) hash 5884030973319275146
+Loaded 19 substances
+exit 0 seconds 3

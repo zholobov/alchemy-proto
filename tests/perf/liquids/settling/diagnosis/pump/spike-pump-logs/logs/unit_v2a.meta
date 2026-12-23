@@ -1,0 +1,2 @@
+import exit 0 script_errors 0
+suite exit 1 wall 269 s

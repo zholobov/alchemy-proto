@@ -1,0 +1,9 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+=== settling probe: the gates over 21 rows of res://tests/perf/liquids/settling/logs/boundary ===
+GATE H1 width: PASS (scenes with a failed identity or books moved: none)
+GATE H2 width: PASS (passes closed by N5 in: none; script errors in the set's log: 0)
+GATE H3 width: PASS (21 at rest, fixed point broken in: none)
+GATE H4 width: PASS (21 at rest, over in: none)
+GATE H5 width: PASS (21 at rest, a hole or a short cell in: none)
+Loaded 19 substances

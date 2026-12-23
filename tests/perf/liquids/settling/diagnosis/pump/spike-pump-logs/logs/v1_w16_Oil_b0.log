@@ -1,0 +1,19 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+=== pump w 16 Oil eighths 3 ticks 600 boundary 0 window 400: live 176 amount 23068672 hash -3401544850875576267 ===
+T 25 hash 2288492867701137003 live 176 amount 23068672 nonzero 0 ran 12 | 5 s
+PROF 25 | top 518 514 503 492 473 455 431 411 386 367 344 329 314 306 301 0 | n 8 7 6 5 5 4 3 4 3 2 1 1 1 2 1 0 | floor 1024 1024 1024 1024 1024 1024 1024 1023 1023 1023 1023 1023 1023 1023 1023 1024
+T 50 hash -3592252398843388620 live 176 amount 23068672 nonzero 0 ran 12 | 10 s
+PROF 50 | top 433 431 429 426 423 419 414 410 405 401 396 393 390 388 386 0 | n 8 7 6 5 5 4 3 4 3 2 1 1 1 2 1 0 | floor 1024 1024 1024 1024 1024 1024 1024 1023 1023 1023 1023 1023 1023 1023 1023 1024
+T 63 hash -8178029574193869802 live 176 amount 23068672 nonzero 0 ran 0 | 12 s
+PROF 63 | top 423 421 419 417 415 413 411 409 408 406 404 402 400 398 396 0 | n 8 7 6 5 5 4 3 4 3 2 1 1 1 2 1 0 | floor 1024 1024 1024 1024 1024 1024 1024 1023 1023 1023 1023 1023 1023 1023 1023 1024
+WINDOW substeps 0 from substep 2401 | reps 0 | first none | periods {  }
+WINDOW stores: substeps with a store 0 | particles storing a substep (count: substeps) {  } | cells (substeps with a store there) {  }
+ROW 3 (x:q/eighths/count) 1:433870/3.31e/8 2:431885/3.30e/7 3:429899/3.28e/6 4:427904/3.26e/5 5:425900/3.25e/5 6:423897/3.23e/4 7:421881/3.22e/3 8:419837/3.20e/4 9:417908/3.19e/3 10:415901/3.17e/2 11:413908/3.16e/1 12:411924/3.14e/1 13:409940/3.13e/1 14:408189/3.11e/2 15:406197/3.10e/1 16:0/0.00e/0
+ROWSUM 3 front col 15 of 16 | fill min 3.10e max 3.31e | largest step inside 0.02e at 7|8 | step at the front 3.10e
+ROW 4 (x:q/eighths/count) 1:1048576/8.00e/8 2:1048576/8.00e/8 3:1048576/8.00e/8 4:1048576/8.00e/8 5:1048576/8.00e/8 6:1048576/8.00e/8 7:1048576/8.00e/8 8:1047722/7.99e/8 9:1047699/7.99e/8 10:1047576/7.99e/7 11:1047692/7.99e/6 12:1047617/7.99e/6 13:1047555/7.99e/8 14:1047581/7.99e/8 15:1047582/7.99e/8 16:1048576/8.00e/8
+ROWSUM 4 front col 16 of 16 | fill min 7.99e max 8.00e | largest step inside 0.01e at 15|16 | step at the front 8.00e
+LARGEST particle 413908 q at p160 (11,3) | over SIZE_MAX_Q (262144): 4
+END first_sleep 63 last_wake -1 ran_to 65 live 176 amount 23068672 (start 23068672, equal) hash -8178029574193869802
+Loaded 19 substances
+exit 0

@@ -1,0 +1,24 @@
+started 2026-12-21 17:44:00
+arm boundary: 20 jobs, 7 at once, switches [ --boundary=on ]
+done     width__width_64_Water in 261 s
+done     width__width_64_Acid in 398 s
+done     width__width_half_64 in 390 s
+done     width__width_90_Mercury in 303 s
+done     width__width_90_Water in 747 s
+done     width__width_64_Mercury in 111 s
+done     width__width_33_Water in 49 s
+done     width__width_33_Acid in 68 s
+done     width__width_half_90 in 821 s
+done     width__width_64_Oil in 828 s
+done     width__width_33_Mercury in 19 s
+done     width__width_33_Oil in 136 s
+done     width__width_16_Oil in 16 s
+done     width__width_16_Acid in 10 s
+done     width__width_16_Water in 7 s
+done     width__width_16_Mercury in 4 s
+done     width__width_half_16 in 8 s
+done     width__width_half_33 in 49 s
+done     width__width_90_Acid in 990 s
+done     width__width_90_Oil in 1642 s
+arm boundary: queue empty, 0 job(s) cut
+queue status 0 ended 2026-12-21 18:11:22

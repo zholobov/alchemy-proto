@@ -1,0 +1,9 @@
+started v0:90:Water:4:2600:1 at 14:23:30
+started v0:64:Water:4:2000:1 at 14:23:31
+started v0:33:Water:4:1500:1 at 14:23:31
+started v0:16:Water:4:600:1 at 14:23:31
+c_v0_w16_Water_e4_b1: exit 0 script_errors 0 | END first_sleep 27 last_wake -1 ran_to 29 live 210 amount 25165824 (st
+c_v0_w33_Water_e4_b1: exit 0 script_errors 0 | END first_sleep 94 last_wake -1 ran_to 96 live 447 amount 51904512 (st
+c_v0_w64_Water_e4_b1: exit 0 script_errors 0 | END first_sleep 279 last_wake -1 ran_to 281 live 881 amount 100663296 
+c_v0_w90_Water_e4_b1: exit 0 script_errors 0 | END first_sleep 479 last_wake -1 ran_to 481 live 1240 amount 141557760
+queue q_half.txt done at 14:32:47

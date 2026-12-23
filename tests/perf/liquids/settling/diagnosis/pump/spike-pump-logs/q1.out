@@ -1,0 +1,41 @@
+started v1:90:Oil:2600:0 at 12:34:24
+started v2a:90:Oil:2600:0 at 12:34:24
+started v2b:90:Oil:2600:0 at 12:34:24
+started v0:90:Oil:2600:1 at 12:39:16
+started v1:33:Oil:1500:0 at 12:48:28
+v1_w33_Oil_b0: exit 0 script_errors 0 | END first_sleep 286 last_wake -1 ran_to 288 live 363 amount 
+started v2a:33:Oil:1500:0 at 12:50:33
+v2a_w33_Oil_b0: exit 0 script_errors 0 | END first_sleep 272 last_wake -1 ran_to 274 live 363 amount 
+started v2b:33:Oil:1500:0 at 12:52:29
+v2b_w33_Oil_b0: exit 0 script_errors 0 | END first_sleep 282 last_wake -1 ran_to 284 live 363 amount 
+started v0:33:Oil:1500:1 at 12:54:56
+v0_w33_Oil_b1: exit 0 script_errors 0 | END first_sleep 246 last_wake -1 ran_to 248 live 422 amount 
+started v1:64:Oil:1200:0 at 12:57:40
+v2a_w90_Oil_b0: exit 0 script_errors 0 | END first_sleep 1474 last_wake -1 ran_to 1476 live 990 amoun
+started v2a:64:Oil:1200:0 at 13:04:27
+v1_w90_Oil_b0: exit 0 script_errors 0 | END first_sleep 1517 last_wake -1 ran_to 1519 live 990 amoun
+started v2b:64:Oil:1200:0 at 13:05:07
+v2b_w90_Oil_b0: exit 0 script_errors 0 | END first_sleep 1610 last_wake -1 ran_to 1612 live 990 amoun
+started v1:90:Acid:1200:0 at 13:07:08
+v0_w90_Oil_b1: exit 0 script_errors 0 | END first_sleep 1291 last_wake -1 ran_to 1293 live 1168 amou
+started v2a:90:Acid:1200:0 at 13:07:58
+v1_w64_Oil_b0: exit 0 script_errors 0 | END first_sleep 929 last_wake -1 ran_to 931 live 704 amount 
+started v2b:90:Acid:1200:0 at 13:11:44
+v2a_w64_Oil_b0: exit 0 script_errors 0 | END first_sleep 854 last_wake -1 ran_to 856 live 704 amount 
+v2b_w64_Oil_b0: exit 0 script_errors 0 | END first_sleep 959 last_wake -1 ran_to 961 live 704 amount 
+started v1:16:Oil:600:0 at 13:19:21
+v1_w16_Oil_b0: exit 0 script_errors 0 | END first_sleep 63 last_wake -1 ran_to 65 live 176 amount 23
+started v2a:16:Oil:600:0 at 13:19:36
+v2a_w16_Oil_b0: exit 0 script_errors 0 | END first_sleep 74 last_wake -1 ran_to 76 live 176 amount 23
+started v2b:16:Oil:600:0 at 13:19:56
+v2b_w16_Oil_b0: exit 0 script_errors 0 | END first_sleep 74 last_wake -1 ran_to 76 live 176 amount 23
+started v1:33:Water:600:0 at 13:20:16
+v1_w33_Water_b0: exit 0 script_errors 0 | END first_sleep 101 last_wake -1 ran_to 103 live 363 amount 
+started v2a:33:Water:600:0 at 13:21:01
+v2a_w33_Water_b0: exit 0 script_errors 0 | END first_sleep 105 last_wake -1 ran_to 107 live 363 amount 
+started v2b:33:Water:600:0 at 13:21:46
+v2b_w33_Water_b0: exit 0 script_errors 0 | END first_sleep 107 last_wake -1 ran_to 109 live 363 amount 
+v2a_w90_Acid_b0: exit 0 script_errors 0 | END first_sleep 824 last_wake -1 ran_to 826 live 990 amount 
+v1_w90_Acid_b0: exit 0 script_errors 0 | END first_sleep 866 last_wake -1 ran_to 868 live 990 amount 
+v2b_w90_Acid_b0: exit 0 script_errors 0 | END first_sleep 825 last_wake -1 ran_to 827 live 990 amount 
+queue q1.txt done at 13:27:54

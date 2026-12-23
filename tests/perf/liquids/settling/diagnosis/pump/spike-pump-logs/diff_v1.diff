@@ -1,0 +1,12 @@
+diff -ru ../../g1/src/liquids/twin/stage_settle.gd src/liquids/twin/stage_settle.gd
+--- ../../g1/src/liquids/twin/stage_settle.gd	2026-12-13 15:47:40
++++ src/liquids/twin/stage_settle.gd	2026-12-21 12:24:27
+@@ -145,7 +145,7 @@
+ 	## each. With a tally, the books are taken before and after and a
+ 	## difference is counted in books_bad.
+ 	var before := books(s) if tally != null else PackedInt64Array()
+-	for phase in range(PHASES):
++	for phase: int in [2, 3, 0, 1]:
+ 		LiqCellLists.run(s)
+ 		run_phase(s, phase, flags, tally)
+ 	if tally != null and books(s) != before:
