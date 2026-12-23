@@ -953,7 +953,24 @@ static func _test_scenes_pockets_are_r152s_fixtures() -> Dictionary:
 	## 57_000) = (69_536 + 30_445, 200_608 + 9_965) = (99_981, 210_573), at
 	## laying 3 at (69_536 + 93 * 7919 mod 57_000, 200_608 + 51 * 104_729
 	## mod 57_000) = (69_536 + 52_467, 200_608 + 40_179) = (122_003,
-	## 240_787). Break: a scene left out or out of order, the depth read as
+	## 240_787). The order is held by two particles past the first: n = 8,
+	## the first of the second cell of row 3 (x 2), and n = 48, the first of
+	## row 4 (x 1). Laying 0: n = 8 at (2 * 65_536 + 4000 + 63_352 mod
+	## 57_000, 3 * 65_536 + 4000 + 837_832 mod 57_000) = (131_072 + 4000 +
+	## 6352, 196_608 + 4000 + 39_832) = (141_424, 240_440); n = 48 at
+	## (65_536 + 4000 + 380_112 mod 57_000, 4 * 65_536 + 4000 + 5_026_992
+	## mod 57_000) = (69_536 + 38_112, 266_144 + 10_992) = (107_648,
+	## 277_136). Laying 5: n = 8 at (135_072 + 163 * 7919 mod 57_000,
+	## 200_608 + 93 * 104_729 mod 57_000) = (135_072 + 36_797, 200_608 +
+	## 49_797) = (171_869, 250_405); n = 48 at (69_536 + 203 * 7919 mod
+	## 57_000, 266_144 + 133 * 104_729 mod 57_000) = (69_536 + 11_557,
+	## 266_144 + 20_957) = (81_093, 287_101). Laying 3: n = 8 at (135_072 +
+	## 101 * 7919 mod 57_000, 200_608 + 59 * 104_729 mod 57_000) = (135_072
+	## + 1819, 200_608 + 23_011) = (136_891, 223_619); n = 48 at (69_536 +
+	## 141 * 7919 mod 57_000, 266_144 + 99 * 104_729 mod 57_000) = (69_536 +
+	## 33_579, 266_144 + 51_171) = (103_115, 317_315). Break: a scene left
+	## out or out of order, the cells laid column by column (n = 8 in cell
+	## (1, 4)) or the rows from the floor up (n = 0 in row d + 2), the depth read as
 	## the box's height, a pocket cell a row off, the layings of one kind
 	## given to the other, steam laid in a rest scene or none in a cold
 	## one, a rest scene's skip left on, an energy other than 0, the
@@ -981,11 +998,11 @@ static func _test_scenes_pockets_are_r152s_fixtures() -> Dictionary:
 		wrong.append("pocket cells %s" % str(cells))
 	if SettlingScenes.POCKET_REST_SUBSTEPS != 240:
 		wrong.append("the rest's substeps %d" % SettlingScenes.POCKET_REST_SUBSTEPS)
-	# [scene, height, live, steam by cell, the first particle's place,
-	# skip enabled]
-	var boxes := [["pockets:cold:6:1:0", 10, 288, {59: 8}, [69_536, 200_608], true],
-		["pockets:cold:10:2:5", 14, 480, {91: 8, 85: 8}, [99_981, 210_573], true],
-		["pockets:rest:10:2:3", 14, 480, {}, [122_003, 240_787], false]]
+	# [scene, height, live, steam by cell, the places of particles 0, 8 and
+	# 48, skip enabled]
+	var boxes := [["pockets:cold:6:1:0", 10, 288, {59: 8}, [[69_536, 200_608], [141_424, 240_440], [107_648, 277_136]], true],
+		["pockets:cold:10:2:5", 14, 480, {91: 8, 85: 8}, [[99_981, 210_573], [171_869, 250_405], [81_093, 287_101]], true],
+		["pockets:rest:10:2:3", 14, 480, {}, [[122_003, 240_787], [136_891, 223_619], [103_115, 317_315]], false]]
 	for box: Array in boxes:
 		if not names.has(box[0]):
 			wrong.append("%s not in the set" % box[0])
@@ -1004,7 +1021,7 @@ static func _test_scenes_pockets_are_r152s_fixtures() -> Dictionary:
 
 static func _gas_pool_wrong(box: Array) -> String:
 	## What is wrong with the built pocket scene box[0] against [scene,
-	## height, live, steam particles by cell, the first particle's place,
+	## height, live, steam particles by cell, the places of particles 0, 8 and 48,
 	## skip enabled] (_test_scenes_pockets_are_r152s_fixtures): "" when
 	## nothing.
 	var solver := SettlingScenes.build_twin(box[0])
@@ -1020,11 +1037,14 @@ static func _gas_pool_wrong(box: Array) -> String:
 		if not right or s.particle(i, LiquidConstants.W_AMOUNT) != EIGHTH or s.particle(i, LiquidConstants.W_ENERGY) != 0:
 			odd += 1
 	var height: int = box[1]
-	var got := [s.width, s.height, ring, s.live, odd, _steam_by_cell(s), [s.particle(0, LiquidConstants.W_POS_X), s.particle(0, LiquidConstants.W_POS_Y)],
+	var places := []
+	for i: int in [0, 8, 48]:
+		places.append([s.particle(i, LiquidConstants.W_POS_X), s.particle(i, LiquidConstants.W_POS_Y)])
+	var got := [s.width, s.height, ring, s.live, odd, _steam_by_cell(s), places,
 		solver.skip_enabled, s.substance_density[H.MERCURY] == L.props().density_q[H.MERCURY] and s.sub_cap == L.props().size()]
 	var want := [8, height, 2 * 8 + 2 * (height - 2), box[2], 0, box[3], box[4], box[5], true]
 	if got != want:
-		return "%s: [width, height, ring, live, odd particles, steam by cell, first place, skip, fixture's table] %s, expected %s" % [box[0], str(got),
+		return "%s: [width, height, ring, live, odd particles, steam by cell, places of 0, 8 and 48, skip, fixture's table] %s, expected %s" % [box[0], str(got),
 			str(want)]
 	return ""
 
@@ -1045,19 +1065,23 @@ static func _test_measure_type_flips() -> Dictionary:
 	## after), the cells whose type turned between TYPE_AIR and TYPE_FLUID,
 	## and of them those in the top row at both, the cell above (none in
 	## row 0) TYPE_FLUID in neither field. A 3 by 3 grid, A air, F fluid,
-	## W wall, before | after by cell: row 0: 0 A|F, 1 F|F, 2 W|W; row 1:
-	## 3 A|F, 4 F|A, 5 A|A; row 2: 6 F|A, 7 A|F, 8 F|A. Flipped: 0, 3, 4,
-	## 6, 7, 8 (1, 2 and 5 keep their type). In the top row: 0 (row 0, no
-	## cell above) and 8 (above it 5, A|A); not 3 (above it 0, F after), 4
+	## W wall, before | after by cell: row 0: 0 A|F, 1 F|F, 2 W|A; row 1:
+	## 3 A|F, 4 F|A, 5 A|W; row 2: 6 F|A, 7 A|F, 8 F|A. Flipped: 0, 3, 4,
+	## 6, 7, 8 (1 keeps its type; 2 and 5 change to or from a wall, which
+	## is no flip between AIR and FLUID). In the top row: 0 (row 0, no cell
+	## above) and 8 (above it 5, A|W); not 3 (above it 0, F after), 4
 	## (above it 1, F|F), 6 (above it 3, F after), 7 (above it 4, F
 	## before). Break: the cell above read in the field before alone (6
-	## counted), in the field after alone (7 counted), a wall's change or
-	## an unchanged cell counted, row 0 read past the grid's top.
+	## counted), in the field after alone (7 counted), any change of type
+	## counted (2 and 5 in both lists), the types read on one side alone
+	## (5 counted by the field before, 2 by the field after), an unchanged
+	## cell counted (1), row 0 read past the grid's top (0 read under the
+	## wrapped row 2's 6, F before: not in the top row).
 	var a := LiquidConstants.TYPE_AIR
 	var f := LiquidConstants.TYPE_FLUID
 	var w := LiquidConstants.TYPE_WALL
 	var before := PackedInt32Array([a, f, w, a, f, a, f, a, f])
-	var after := PackedInt32Array([f, f, w, f, a, a, a, f, a])
+	var after := PackedInt32Array([f, f, a, f, a, w, a, f, a])
 	var got := SettlingMeasure.type_flips(before, after, 3)
 	var want := [PackedInt32Array([0, 3, 4, 6, 7, 8]), PackedInt32Array([0, 8])]
 	return H.result("measure_type_flips", got == want, "expected [flipped, in the top row] %s; got %s" % [str(want), str(got)])
@@ -1079,10 +1103,23 @@ static func _test_measure_rest_push() -> Dictionary:
 	## 0: all four under 655, a still field, old := pic: x 600 / 20 = 30, y
 	## -600 / 20 = -30: [30, -30]. (c) u = 600, u_old = -700, v = v_old =
 	## 0: old_x 700 in magnitude, no still field: x (600 + 700) * 19 / 20
-	## + 600 / 20 = 24_700 / 20 + 30 = 1235 + 30 = 1265: [1265, 0]. Break:
-	## the still field's rule left out ((b) [600, -600]), the FLIP term
-	## left out ((c) 30), the PIC term left out ((a) 0), the axes' lattices
-	## swapped ((b) [-30, 30]).
+	## + 600 / 20 = 24_700 / 20 + 30 = 1235 + 30 = 1265: [1265, 0]. (d) A
+	## field that is not uniform holds where each lattice is sampled: every
+	## face of u and of v, at lattice place (i, j), holds 200 * i + 2000 *
+	## j (u: i = index mod 5, j = index / 5, the lattice at (x, y - 1/2);
+	## v: i = index mod 4, j = index / 4, at (x - 1/2, y)), and u_old = u,
+	## v_old = v. u is sampled at (2.5, 2.0) lattice units: the faces (2,
+	## 2) and (3, 2), weights equal, (4400 + 4600) / 2 = 4500, not under
+	## 655, so x = (4500 - 4500) * 19 / 20 + 4500 / 20 = 225. v is sampled
+	## at (2.0, 2.5): the faces (2, 2) and (2, 3), (4400 + 6400) / 2 =
+	## 5400, y = 5400 / 20 = 270: [225, 270]. Break: the still field's
+	## rule left out ((b) [600, -600]), the FLIP term left out ((c) 30),
+	## the PIC term left out ((a) 0), the axes' lattices swapped ((b) [-30,
+	## 30]), u sampled without its half step down ((d) x: (4400 + 4600 +
+	## 6400 + 6600) / 4 = 5500, 275), v without its half step left ((d) y
+	## 275), the half step taken on both axes of u ((d) x: the face (2, 2)
+	## alone, 4400, 220), the two half steps swapped ((d) x: (4400 + 6400)
+	## / 2 = 5400, 270; y: (4400 + 4600) / 2 = 4500, 225).
 	var cases := [[1000, 1000, 0, 0], [600, 0, -600, 0], [600, -700, 0, 0]]
 	var got := []
 	for k: Array in cases:
@@ -1092,7 +1129,15 @@ static func _test_measure_rest_push() -> Dictionary:
 		s.v.fill(k[2])
 		s.v_old.fill(k[3])
 		got.append(SettlingMeasure.rest_push(s, 2 * POS + POS / 2, 2 * POS + POS / 2))
-	var want := [[50, 0], [30, -30], [1265, 0]]
+	var ramp := L.state(4, 4)
+	for i in range(ramp.u.size()):
+		ramp.u[i] = 200 * (i % 5) + 2000 * (i / 5)
+	for i in range(ramp.v.size()):
+		ramp.v[i] = 200 * (i % 4) + 2000 * (i / 4)
+	ramp.u_old = ramp.u.duplicate()
+	ramp.v_old = ramp.v.duplicate()
+	got.append(SettlingMeasure.rest_push(ramp, 2 * POS + POS / 2, 2 * POS + POS / 2))
+	var want := [[50, 0], [30, -30], [1265, 0], [225, 270]]
 	return H.result("measure_rest_push", got == want, "expected %s; got %s" % [str(want), str(got)])
 
 

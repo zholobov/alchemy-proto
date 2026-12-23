@@ -14,8 +14,12 @@
 # set a process, and pours2, sink and width a scene a process (on the
 # laws before the settle stage a pours2 scene took half an hour); the
 # list holds the width boxes at half a cell and the set rows (amendment 1
-# of the design, C16 and C20), and the set pockets (R152's fixtures, the
-# settling plan's Task 15). A job
+# of the design, C16 and C20). The set pockets (R152's fixtures, the
+# settling plan's Task 15) is not in the list and is run by name
+# (run_arm.sh <arm> pockets): the design makes its rerun a record and not a
+# gate (7.4, section 12 item 9, amendment 1's risk 25), and while B4 is
+# open the assert it counts, the viscosity's, would print a failed H2 in a
+# whole run's gates by construction, though it is not one of 7.3's. A job
 # whose log is already whole (it holds the probe's closing line, "=== set
 # ... scenes in ... s ===") is left as it is, so the same command run
 # again fills only what is missing. A job that ends with another status,
@@ -69,7 +73,7 @@ if [ ${#jobs[@]} -eq 0 ]; then
 		width@width:33:Water width@width:33:Oil width@width:33:Acid width@width:33:Mercury
 		width@width:16:Water width@width:16:Oil width@width:16:Acid width@width:16:Mercury
 		width@width:half:90 width@width:half:64 width@width:half:33 width@width:half:16
-		deep odd flips order outside heap slack motion eruption trap sliver rows pockets
+		deep odd flips order outside heap slack motion eruption trap sliver rows
 	)
 fi
 
