@@ -1,0 +1,11 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Metal 4.0 - Forward+ - Using Device #0: Apple - Apple M5 Max (Apple9)
+
+BIND driver metal, device Apple M5 Max (Apple9)
+BIND limits: storage buffers a set -1, bound sets 8, push bytes 86586540032
+BIND N=24: ok, every buffer holds its word
+BIND N=27: ok, every buffer holds its word
+BIND N=29: ok, every buffer holds its word
+BIND N=30: ok, every buffer holds its word
+BIND N=31: ok, every buffer holds its word
+BIND N=32: ok, every buffer holds its word

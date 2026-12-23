@@ -1,0 +1,6 @@
+; Scratch project: how many storage buffers one compute stage may bind (the controller, 2026-12-22).
+config_version=5
+
+[application]
+config/name="bindprobe"
+config/features=PackedStringArray("4.8", "Forward Plus")

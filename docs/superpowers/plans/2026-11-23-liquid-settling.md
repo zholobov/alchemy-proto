@@ -385,6 +385,8 @@ The order of this task is binding. Nothing is committed before Step 9.
 
 Performance is out of scope (C7): no task here is gated on a time, and `gpu_probe.gd` is not rerun.
 
+*Amended 2026-12-22 (Phase C begins):* Task 16 is run as `docs/superpowers/plans/2026-12-22-liquid-settling-phase-c-tasks.md` restates it, and is followed by Tasks 16b and 16c, written out there. The twin took amendment 1's laws (S19 to S25) and remedy A's flag in the same stages after the text below was written, so Task 16's Step 4 ("equal for every stage alone") is read stage by stage: stage 3b's part moves to 16b, S20 in stage 13 moves in, `liquid_parity_stages` cannot print PASS before Task 20 (its list of the twin's stages gains the settle stage there), and `liquid_scenarios_gpu` fails from Task 16's commit until Task 20 re-takes its pins. Risk 41's width box with its boundaries (amendment 2) is taken in Task 20's tick parity, its boundary states in Task 17.
+
 ### Task 16 (normal): The device's changed stages: 7, 13b, the support, 3b, the mask
 
 **Files:**
