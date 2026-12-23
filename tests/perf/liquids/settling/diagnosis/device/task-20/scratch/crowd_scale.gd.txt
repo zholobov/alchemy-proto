@@ -1,0 +1,70 @@
+extends SceneTree
+## Scratch (Task 20): the readback's crowded cell at smaller counts (the first N particles of
+## LiquidReadbackStates.a_crowded_cell's draw, the third id dropped), after the twin's stages 1 to 14:
+## the settle stage's phase 0 and phase 2 on the twin and on the device, timed, compared.
+## -- N1 N2 ...
+
+const H := preload("res://tests/unit/cell_test_helpers.gd")
+const POS_ONE := FixedMath.POS_ONE
+var _started := false
+
+
+func _process(_delta: float) -> bool:
+	if EngineDebugger.is_active() and OS.get_environment("GODOT_SAFE") != "1":
+		print("REFUSED: run this through tests/godot_safe.sh")
+		quit(2)
+		return true
+	if _started:
+		return false
+	_started = true
+	for arg in OS.get_cmdline_user_args():
+		_one(int(arg))
+	quit(0)
+	return false
+
+
+func _crowd(count: int) -> LiquidState:
+	var s := LiquidReadbackStates.blank(16, 16)
+	var cell := 8 * 16 + 8
+	var keys := LiquidReadbackStates.CROWD_KEYS
+	for n in range(count):
+		var key: Array = keys[n % keys.size()]
+		var amount := 0 if n % 50 == 49 else 1000 + n % 7
+		var i := LiquidReadbackStates.put(s, cell, key[0], key[1], amount, (1 << 20) + n)
+		var base := i * LiquidConstants.PARTICLE_WORDS
+		s.particles[base + LiquidConstants.W_POS_X] = 8 * POS_ONE + LiquidParityScenes.draw(21, n, POS_ONE)
+		s.particles[base + LiquidConstants.W_POS_Y] = 8 * POS_ONE + LiquidParityScenes.draw(22, n, POS_ONE)
+		if n % 3 == 0:
+			s.particles[base + LiquidConstants.W_SOLUTE_A] = 5
+			s.particles[base + LiquidConstants.W_SOLUTE_AMT_A] = 10 + n % 11
+		if n % 4 == 0:
+			s.particles[base + LiquidConstants.W_SOLUTE_B] = 7
+			s.particles[base + LiquidConstants.W_SOLUTE_AMT_B] = 20 + n % 13
+	return s
+
+
+func _one(count: int) -> void:
+	var s := _crowd(count)
+	var stages := LiquidParityScenes.twin_stages()
+	for k in range(stages.size()):
+		if stages[k][0] == "liq_settle":
+			break
+		var run: Callable = stages[k][1]
+		run.call(s)
+	var gpu := LiquidGpuSolver.new()
+	gpu.setup(s.width, s.height, LiquidTestHelpers.props(), LiquidParityScenes.HAND_SEED)
+	for phase in [0, 2]:
+		var up := LiquidParity.copy_of(s)
+		LiqCellLists.run(up)
+		var twin_after := LiquidParity.copy_of(up)
+		var t1 := Time.get_ticks_msec()
+		LiqSettle.run_phase(twin_after, phase)
+		var twin_ms := Time.get_ticks_msec() - t1
+		gpu.upload_state(up)
+		gpu.settle()
+		var t2 := Time.get_ticks_usec()
+		gpu.run_stage("liq_settle_%d" % phase)
+		var ms := (Time.get_ticks_usec() - t2) / 1000.0
+		print("CROWD_SCALE %d particles, phase %d: twin %d ms, device %.1f ms; equal: %s" % [count, phase, twin_ms, ms,
+			LiquidParity.compare(twin_after, gpu.download_state())])
+	gpu.cleanup()

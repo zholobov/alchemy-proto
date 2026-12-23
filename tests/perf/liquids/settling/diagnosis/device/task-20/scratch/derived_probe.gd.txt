@@ -1,0 +1,74 @@
+extends SceneTree
+## Scratch (Task 20): the twin's run of three 96x72 scenes whose derived clauses turned with the settle
+## stage: the bubble's SET_ENERGY edits at ticks 3 to 6 (cell, kind, a, b), the ledge's particles in the
+## painted cell and the cell above at ticks 11 to 14 (amounts), and laid run to 120 ticks (rows and
+## moving from tick 50 on, and the first tick from which it sleeps).
+const T := preload("res://tests/integration/liquids/test_liquid_scenarios_gpu.gd")
+const C := preload("res://tests/integration/liquids/liquid_scenarios_96.gd")
+var _started := false
+
+
+func _process(_delta: float) -> bool:
+	if EngineDebugger.is_active() and OS.get_environment("GODOT_SAFE") != "1":
+		print("REFUSED: run this through tests/godot_safe.sh")
+		quit(2)
+		return true
+	if _started:
+		return false
+	_started = true
+	_bubble()
+	_ledge()
+	_laid()
+	quit(0)
+	return false
+
+
+func _bubble() -> void:
+	var t := T.scene("bubble")
+	var run := C.begin(t, false)
+	for _n in range(8):
+		var at := C.advance(t, run)
+		var index: int = at["tick"]
+		var rows := []
+		for i in range(t.bridge.sent.size()):
+			rows.append([t.bridge.sent.cell[i], t.bridge.sent.kind[i], t.bridge.sent.a[i], t.bridge.sent.b[i]])
+		if index >= 3 and index <= 7:
+			print("BUBBLE tick %d ran %d, %d edits %s" % [index, at["ran"], rows.size(), str(rows)])
+
+
+func _ledge() -> void:
+	var t := T.scene("ledge")
+	var run := C.begin(t, false)
+	for _n in range(15):
+		var at := C.advance(t, run)
+		var index: int = at["tick"]
+		var s: LiquidState = at["state"]
+		if index >= 11:
+			var cells := []
+			for cell in [T.LEDGE_CELL, T.LEDGE_CELL - 96, T.LEDGE_CELL - 95, T.LEDGE_CELL + 1]:
+				var amounts := []
+				for i in range(s.live):
+					if s.particle(i, C.W_AMOUNT) > 0 and s.cell_of_particle(i) == cell:
+						amounts.append(s.particle(i, C.W_AMOUNT))
+				cells.append([cell, amounts])
+			print("LEDGE tick %d ran %s, live %d, [cell, amounts] painted, above, above-right, right %s" % [index, str([at["ran"], at["skipped"]]), s.live, str(cells)])
+
+
+func _laid() -> void:
+	var t := T.scene("laid")
+	var run := C.begin(t, true)
+	var asleep_from := -1
+	var line := []
+	for _n in range(120):
+		var at := C.advance(t, run)
+		var index: int = at["tick"]
+		var s: LiquidState = at["state"]
+		if at["ran"] == 0:
+			if asleep_from < 0:
+				asleep_from = index
+		else:
+			asleep_from = -1
+		if index >= 50:
+			line.append([index, at["ran"], C.moving(s), C.largest_speed(s)])
+	print("LAID [tick, ran, moving, speed] from 50: %s" % str(line))
+	print("LAID asleep from %d over 120 ticks" % asleep_from)

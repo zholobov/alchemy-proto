@@ -1,0 +1,57 @@
+extends SceneTree
+## Scratch (Task 20): the readback's crowded cell (the third id dropped, keys in the table) after the
+## twin's stages 1 to 14, then the settle stage phase by phase: on the twin (-- twin) with its tally,
+## or on the device (-- device), each phase alone from the twin's state before it, timed.
+
+var _started := false
+
+
+func _process(_delta: float) -> bool:
+	if EngineDebugger.is_active() and OS.get_environment("GODOT_SAFE") != "1":
+		print("REFUSED: run this through tests/godot_safe.sh")
+		quit(2)
+		return true
+	if _started:
+		return false
+	_started = true
+	var mode: String = OS.get_cmdline_user_args()[0] if not OS.get_cmdline_user_args().is_empty() else "twin"
+	var s := LiquidReadbackStates.a_crowded_cell()
+	for i in range(s.live):
+		if s.particle(i, LiquidConstants.W_SOLUTE_A) == 9:
+			s.particles[i * LiquidConstants.PARTICLE_WORDS + LiquidConstants.W_SOLUTE_A] = 0
+			s.particles[i * LiquidConstants.PARTICLE_WORDS + LiquidConstants.W_SOLUTE_AMT_A] = 0
+	var stages := LiquidParityScenes.twin_stages()
+	var at := 0
+	for k in range(stages.size()):
+		if stages[k][0] == "liq_settle":
+			at = k
+	var t0 := Time.get_ticks_msec()
+	for k in range(at):
+		var run: Callable = stages[k][1]
+		run.call(s)
+	print("CROWD_STAGES twin stages 1 to 14: %d ms" % (Time.get_ticks_msec() - t0))
+	var before := []
+	var c := LiquidParity.copy_of(s)
+	for phase in range(4):
+		LiqCellLists.run(c)
+		before.append(LiquidParity.copy_of(c))
+		var tally := LiqSettleTally.new()
+		var t1 := Time.get_ticks_msec()
+		LiqSettle.run_phase(c, phase, 0, tally)
+		print("CROWD_STAGES twin phase %d: %d ms, taken %s, waits %d" % [phase, Time.get_ticks_msec() - t1, str(Array(tally.taken)), tally.waits])
+	if mode == "device":
+		var gpu := LiquidGpuSolver.new()
+		gpu.setup(s.width, s.height, LiquidTestHelpers.props(), LiquidParityScenes.HAND_SEED)
+		for phase in range(4):
+			var up: LiquidState = before[phase]
+			gpu.upload_state(up)
+			gpu.settle()
+			var t2 := Time.get_ticks_usec()
+			gpu.run_stage("liq_settle_%d" % phase)
+			var ms := (Time.get_ticks_usec() - t2) / 1000.0
+			var twin_after := LiquidParity.copy_of(up)
+			LiqSettle.run_phase(twin_after, phase)
+			print("CROWD_STAGES device phase %d: %.1f ms; against the twin: %s" % [phase, ms, LiquidParity.compare(twin_after, gpu.download_state())])
+		gpu.cleanup()
+	quit(0)
+	return false

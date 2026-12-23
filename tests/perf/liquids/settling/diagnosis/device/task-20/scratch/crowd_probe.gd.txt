@@ -1,0 +1,64 @@
+extends SceneTree
+## Scratch (Task 20): the settle stage on the readback's crowded cell (LiquidReadbackStates.a_crowded_cell),
+## on the twin (headless) or on the device (windowed): each phase alone and the stage whole, timed,
+## then one substep. Pass -- twin or -- device.
+
+var _started := false
+
+
+func _process(_delta: float) -> bool:
+	if EngineDebugger.is_active() and OS.get_environment("GODOT_SAFE") != "1":
+		print("REFUSED: run this through tests/godot_safe.sh")
+		quit(2)
+		return true
+	if _started:
+		return false
+	_started = true
+	var mode: String = OS.get_cmdline_user_args()[0] if not OS.get_cmdline_user_args().is_empty() else "twin"
+	var s := LiquidReadbackStates.a_crowded_cell()
+	var valid := mode.ends_with("_valid")
+	if valid:
+		# The third id, 9, is outside the fixture's table of nine ids: dropped, the rest as laid.
+		for i in range(s.live):
+			if s.particle(i, LiquidConstants.W_SOLUTE_A) == 9:
+				s.particles[i * LiquidConstants.PARTICLE_WORDS + LiquidConstants.W_SOLUTE_A] = 0
+				s.particles[i * LiquidConstants.PARTICLE_WORDS + LiquidConstants.W_SOLUTE_AMT_A] = 0
+	print("CROWD %s state %dx%d live %d sub_cap %d" % [mode, s.width, s.height, s.live, s.sub_cap])
+	if mode.begins_with("twin"):
+		for phase in range(4):
+			var c := LiquidParity.copy_of(s)
+			LiqCellLists.run(c)
+			var t0 := Time.get_ticks_msec()
+			var tally := LiqSettleTally.new()
+			LiqSettle.run_phase(c, phase, 0, tally)
+			print("CROWD twin phase %d: %d ms, taken %s, waits %d" % [phase, Time.get_ticks_msec() - t0, str(Array(tally.taken)), tally.waits])
+		var twin := LiquidParity.twin_over(LiquidParity.copy_of(s), LiquidTestHelpers.props(), LiquidParityScenes.HAND_SEED, 0)
+		var t1 := Time.get_ticks_msec()
+		twin.run_substeps(0, 1)
+		print("CROWD twin one substep: %d ms" % (Time.get_ticks_msec() - t1))
+	else:
+		var gpu := LiquidGpuSolver.new()
+		gpu.setup(s.width, s.height, LiquidTestHelpers.props(), LiquidParityScenes.HAND_SEED)
+		for stage in ["liq_settle_0", "liq_settle_1", "liq_settle_2", "liq_settle_3", "liq_settle"]:
+			var c := LiquidParity.copy_of(s)
+			LiqCellLists.run(c)
+			gpu.upload_state(c)
+			gpu.settle()
+			var t0 := Time.get_ticks_usec()
+			gpu.run_stage(stage)
+			print("CROWD device %s: %.1f ms (uptime %s)" % [stage, (Time.get_ticks_usec() - t0) / 1000.0, _load()])
+		gpu.upload_state(s)
+		gpu.settle()
+		var t1 := Time.get_ticks_usec()
+		gpu.run_substeps(0, 1)
+		gpu.settle()
+		print("CROWD device one substep: %.1f ms" % ((Time.get_ticks_usec() - t1) / 1000.0))
+		gpu.cleanup()
+	quit(0)
+	return false
+
+
+func _load() -> String:
+	var lines: Array = []
+	var code := OS.execute("uptime", [], lines)
+	return str(lines[0]).strip_edges() if code == 0 and not lines.is_empty() else "?"

@@ -1,0 +1,36 @@
+extends SceneTree
+## Scratch (Task 20): sink:1's pool on the twin, a call of twelve substeps at a time.
+
+const H := preload("res://tests/unit/cell_test_helpers.gd")
+var _started := false
+
+
+func _process(_delta: float) -> bool:
+	if EngineDebugger.is_active() and OS.get_environment("GODOT_SAFE") != "1":
+		print("REFUSED: run this through tests/godot_safe.sh")
+		quit(2)
+		return true
+	if _started:
+		return false
+	_started = true
+	var twin := TestLiquidProbes._fresh()
+	var tracer := TestLiquidProbes._fill(twin, H.MERCURY, LiquidConstants.KIND_LIQUID, TestLiquidProbes.TOP_ROW)
+	var W := LiquidConstants.PARTICLE_WORDS
+	for call in range(14):
+		var before := twin.state.particles.duplicate()
+		var run0 := twin.substeps_run()
+		var sk0 := twin.substeps_skipped()
+		twin.run_substeps(0, 12)
+		var s := twin.state
+		var diffs := 0
+		var others := 0
+		for k in range(mini(before.size(), s.particles.size())):
+			if before[k] != s.particles[k]:
+				diffs += 1
+				if not (k / W == tracer and k % W == LiquidConstants.W_SINK_CREDIT):
+					others += 1
+		print("SINK call %d: row %d credit %d run %d skipped %d asleep %s words changed %d (others than the tracer's credit %d) flag %d changed %s hash %d" % [
+			call, s.cell_of_particle(tracer) / s.width, s.particle(tracer, LiquidConstants.W_SINK_CREDIT), twin.substeps_run() - run0,
+			twin.substeps_skipped() - sk0, str(twin.get("_asleep")), diffs, others, s.flag, str(s.changed), twin.state_hash()])
+	quit(0)
+	return false

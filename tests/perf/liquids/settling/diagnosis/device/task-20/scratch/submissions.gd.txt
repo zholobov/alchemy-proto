@@ -1,0 +1,71 @@
+extends SceneTree
+## Scratch (Task 20, step 5): the longest submission of a tick on the twelve 96x72 scenes,
+## the scenes run as TestLiquidScenariosGpu.unread runs them (one call of twelve a tick).
+
+const T := preload("res://tests/integration/liquids/test_liquid_scenarios_gpu.gd")
+const TICKS := {"laid_scaled": 130, "poured": 160}
+var _started := false
+
+
+func _load() -> String:
+	var lines: Array = []
+	var code := OS.execute("uptime", [], lines)
+	return str(lines[0]).strip_edges() if code == 0 and not lines.is_empty() else "?"
+
+
+func _process(_delta: float) -> bool:
+	if EngineDebugger.is_active() and OS.get_environment("GODOT_SAFE") != "1":
+		print("REFUSED: run this through tests/godot_safe.sh")
+		quit(2)
+		return true
+	if _started:
+		return false
+	_started = true
+	var only := OS.get_cmdline_user_args()
+	for row: Array in T.SCENES:
+		var scene_name: String = row[0]
+		if not only.is_empty() and not only.has(scene_name):
+			continue
+		var ticks: int = TICKS.get(scene_name, row[1])
+		var before := _load()
+		var t := T.scene(scene_name)
+		var gpu := TestLiquidParityBoundary.on_device(t)
+		if not gpu.available():
+			print("SUBMIT %s: no device" % scene_name)
+			continue
+		var longest := 0
+		var longest_tick := -1
+		var longest_record := 0
+		var longest_wait := 0
+		var tick_longest := 0
+		var sum := 0
+		var calls := 0
+		var over_100 := 0
+		var over_500 := PackedStringArray()
+		for _n in range(ticks):
+			var t0 := Time.get_ticks_usec()
+			if t.tick_index > 0:
+				t.run_substeps(0, LiquidConstants.SUBSTEPS_PER_TICK)
+				var t1 := Time.get_ticks_usec()
+				gpu.settle()
+				var t2 := Time.get_ticks_usec()
+				var whole := t2 - t0
+				sum += whole
+				calls += 1
+				if whole >= 100_000:
+					over_100 += 1
+				if whole >= 500_000:
+					over_500.append("%d: %.0f" % [t.tick_index, whole / 1000.0])
+				if whole > longest:
+					longest = whole
+					longest_tick = t.tick_index
+					longest_record = t1 - t0
+					longest_wait = t2 - t1
+			t.run_tick()
+			tick_longest = maxi(tick_longest, Time.get_ticks_usec() - t0)
+		print("SUBMIT %s: %d ticks, the longest call of 12 (record, submit and wait) %.1f ms at tick %d (recording %.1f ms, the wait %.1f ms), the mean %.1f ms over %d calls, the longest whole tick %.1f ms; calls at or over 100 ms %d, at or over 500 ms %d [%s]; [run, skipped] %s; hash %d; load before: %s; after: %s" % [
+			scene_name, ticks, longest / 1000.0, longest_tick, longest_record / 1000.0, longest_wait / 1000.0, (sum / 1000.0) / maxi(calls, 1), calls,
+			tick_longest / 1000.0, over_100, over_500.size(), ", ".join(over_500), str([gpu.substeps_run(), gpu.substeps_skipped()]), t.state_hash(), before, _load()])
+		gpu.cleanup()
+	quit(0)
+	return false

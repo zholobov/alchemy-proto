@@ -1,0 +1,26 @@
+extends SceneTree
+## Scratch (Task 20): the twin's figures of liquid_lost_read's clause 20, headless: the pool of three
+## waters, four ticks of twelve substeps, then [asleep, run, skipped], and each tick's [run, skipped].
+const T := preload("res://tests/integration/liquids/test_liquid_lost_read.gd")
+var _started := false
+
+
+func _process(_delta: float) -> bool:
+	if EngineDebugger.is_active() and OS.get_environment("GODOT_SAFE") != "1":
+		print("REFUSED: run this through tests/godot_safe.sh")
+		quit(2)
+		return true
+	if _started:
+		return false
+	_started = true
+	var twin := LiquidParity.twin_over(LiquidParity.copy_of(T.pool()), LiquidTestHelpers.props(), T.SEED, 0)
+	var rows := []
+	for _tick in range(4):
+		var r0 := twin.substeps_run()
+		var k0 := twin.substeps_skipped()
+		twin.run_substeps(0, 12)
+		rows.append([twin.substeps_run() - r0, twin.substeps_skipped() - k0])
+	var asleep: bool = twin.get(LiquidParity.TWIN_ASLEEP)
+	print("LOST20 twin [asleep, run, skipped] %s, by tick %s" % [str([1 if asleep else 0, twin.substeps_run(), twin.substeps_skipped()]), str(rows)])
+	quit(0)
+	return false

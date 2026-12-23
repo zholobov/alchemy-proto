@@ -1,0 +1,91 @@
+root='/Users/zholobov/src/gd-alchemy-proto/'
+p=root+'tests/integration/liquids/test_liquid_scenarios_gpu.gd'
+s=open(p).read()
+def rep(old,new):
+    global s
+    assert s.count(old)==1, old[:80]
+    s=s.replace(old,new)
+def cut(start,end,new):
+    global s
+    a=s.index(start); b=s.index(end,a)
+    s=s[:a]+new+s[b:]
+
+# SCENES ticks (R312)
+rep('''["laid_scaled", 100, false, false],''','''["laid_scaled", 130, false, false],''')
+rep('''["poured", 90, false, false],''','''["poured", 160, false, false],''')
+rep('''## The scenes: [name, ticks run, whether its liquid is laid by hand in the
+## solver's state, whether its hash is read at every hash point].''','''## The scenes: [name, ticks run, whether its liquid is laid by hand in the
+## solver's state, whether its hash is read at every hash point].
+## laid_scaled and poured run the settling probe's game ticks
+## (SettlingScenes.GAME_TICKS, 130 and 160; ruling R312 of the settling
+## plan's Task 20), so that their hashes are the twin's game run's.''')
+
+# header scene list
+rep('''##   fill         [1] the scenes' spigot over the well, on for the design's
+##                30 ticks, read for the design's 50 more. Met: the rates
+##                handed, the water in the world and in the solver, the
+##                books, the mirror, no gas. UNMET: the pool is not at
+##                rest 50 ticks after the spigot stops and its top row is
+##                not flat (judge_fill).
+##   fill_10      [1] the 16x12 scene's own ten ticks: the pool comes to
+##                rest, in the middle of a tick, and the hash point that
+##                finds it at rest is the 58th after the spigot's last
+##                tick (not within the design's 50); it lies as a film
+##                under half a cell on the floor row: at rest, asleep, no
+##                gas, the books closed; not flat as the design counts it.''','''##   fill         [1] the scenes' spigot over the well, on for the design's
+##                30 ticks, read for the design's 50 more. Met: the rates
+##                handed, the water in the world and in the solver, the
+##                books, the mirror, no gas, and every rest clause of
+##                LiquidScenarios96.rest_clauses (at rest within 50 ticks
+##                of the spigot's last, no gas, nothing over, no hole,
+##                flat; judge_fill).
+##   fill_10      [1] the 16x12 scene's own ten ticks: the pool comes to
+##                rest, in the middle of a tick, and every rest clause is
+##                met; the books closed.''')
+rep('''##   laid_scaled  [2] the 16x12 scene's 6 eighths of the row as whole cells
+##                from the left ledge (24 full cells and 6 eighths).
+##                UNMET: it does not rest; at tick 86 the gas pass traps a
+##                quarter cell of air under the churning layer and from
+##                tick 88 liquid flies at the speed cap; half a cell of
+##                mercury leaves by the sky. The books hold through it.''','''##   laid_scaled  [2] the 16x12 scene's 6 eighths of the row as whole cells
+##                from the left ledge (24 full cells and 6 eighths), 130
+##                ticks: every rest clause is met (at rest within the
+##                scenario's window of the paint, layered); the books
+##                hold.''')
+rep('''##   poured       [2] the scenario as the design words it, the spigot's 30
+##                ticks of water onto the mercury. UNMET, recorded whatever
+##                it does: not at rest 50 ticks after the spigot stops,
+##                not sorted.''','''##   poured       [2] the scenario as the design words it, the spigot's 30
+##                ticks of water onto the mercury, 160 ticks: every rest
+##                clause is met (at rest within the scenario's window of
+##                the spigot's last tick, layered).''')
+rep('''## Every clause a judge labels UNMET has a guard on its pin (stale_unmet):
+## a pin that would say the clause is met fails the scene with a line of
+## its own, so that the label, the docstring and the record
+## (tests/perf/liquids/REPORT.md) cannot go stale in silence when the
+## redesign of the settling stages re-takes the pins.
+''','''## The rest clauses of fill, fill_10, laid_scaled and poured are
+## LiquidScenarios96.rest_clauses, the settling probe's own, read on the
+## device's facts: each is met, and a clause that is not is a failure
+## (the settling plan's Task 20, which took away the UNMET labels and
+## their guards with the laws that met them).
+''')
+
+# facts: readings
+rep('''	f["layers"] = C.layers(t, last)
+	f["run"] = [t.solver.substeps_run(), t.solver.substeps_skipped(), t.solver.readbacks_run()]''','''	f["layers"] = C.layers(t, last)
+	f["readings"] = C.rest_readings(last)
+	f["run"] = [t.solver.substeps_run(), t.solver.substeps_skipped(), t.solver.readbacks_run()]''')
+rep('''	## state_hash), "hash_agrees" (LiquidScenarios96.hash_of on the state
+	## read there gives the same), "water", "mercury" and "steam" as [the
+	## world's, the solver's], "layers", "run" [substeps run, skipped,
+	## readbacks built].''','''	## state_hash), "hash_agrees" (LiquidScenarios96.hash_of on the state
+	## read there gives the same), "water", "mercury" and "steam" as [the
+	## world's, the solver's], "layers", "readings" (LiquidScenarios96.
+	## rest_readings of the state there, what rest_clauses reads), "run"
+	## [substeps run, skipped, readbacks built].''')
+
+# stale_unmet removed
+cut('static func stale_unmet(', 'static func expect(', '')
+open(p,'w').write(s)
+print("part 1 done")

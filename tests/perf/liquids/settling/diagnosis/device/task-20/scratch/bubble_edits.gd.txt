@@ -1,0 +1,75 @@
+extends SceneTree
+## Scratch (Task 20, R317): the bubble scene on the twin, headless; every edit the apply sent at the
+## hash points of ticks 3 to 7, with the cell's contents in the world and in the solver and the
+## relations of the energy sent to them: the figure against liquid_energy_share on the world (the
+## apply's rule), against the ambient energy of the cell's liquid amount, and each particle's
+## energy against the ambient energy of its amount.
+const T := preload("res://tests/integration/liquids/test_liquid_scenarios_gpu.gd")
+const C := preload("res://tests/integration/liquids/liquid_scenarios_96.gd")
+var _started := false
+
+
+func _process(_delta: float) -> bool:
+	if EngineDebugger.is_active() and OS.get_environment("GODOT_SAFE") != "1":
+		print("REFUSED: run this through tests/godot_safe.sh")
+		quit(2)
+		return true
+	if _started:
+		return false
+	_started = true
+	var t := T.scene("bubble")
+	var run := C.begin(t, false)
+	var w := t.world
+	var p := t.props
+	var full_fine := w.thermal_mass_fine_of(FixedMath.FRAC_ONE, T.H.WATER, p)
+	print("BE water: a full cell's fine mass %d, its ambient energy %d" % [full_fine, w.ambient_energy_of(FixedMath.FRAC_ONE, T.H.WATER, p)])
+	var counted := 0
+	for _n in range(8):
+		var at := C.advance(t, run)
+		var index: int = at["tick"]
+		var s: LiquidState = at["state"]
+		if index < 3:
+			continue
+		var sent := t.bridge.sent
+		for k in range(sent.size()):
+			var cell := sent.cell[k]
+			if sent.kind[k] != LiquidEdits.SET_ENERGY:
+				print("BE tick %d edit kind %d on %d" % [index, sent.kind[k], cell])
+				continue
+			if index <= 6:
+				counted += 1
+			var figure := int(sent.a[k])
+			var portions := []
+			var ambient_sum := 0
+			var base := cell * CellWorld.SLOTS
+			for q in range(w.count[cell]):
+				var i := base + q
+				var amb := w.ambient_energy_of(w.amount[i], w.substance[i], p)
+				ambient_sum += amb
+				portions.append([w.owner[i], w.substance[i], w.amount[i], w.solvent[i], w.thermal_mass_fine_of(w.amount[i], w.substance[i], p), amb])
+			var liquid := w.owner_amount(cell, CellWorld.OWNER_LIQUID)
+			var share := w.liquid_energy_share(cell, p)
+			var liq_fine := w.liquid_fine_mass(cell, p)
+			var amb_liquid := w.ambient_energy_of(liquid, T.H.WATER, p)
+			var merge := 0
+			for q in range(4):
+				merge += int(t.bridge.readback.slot_energy[cell * 4 + q])
+			var parts := []
+			var particle_sum := 0
+			var fine_sum := 0
+			for i in range(s.live):
+				if s.particle(i, LiquidConstants.W_AMOUNT) > 0 and s.cell_of_particle(i) == cell:
+					var sub := s.particle(i, LiquidConstants.W_SUBSTANCE)
+					var amt := s.particle(i, LiquidConstants.W_AMOUNT)
+					var e := s.particle(i, LiquidConstants.W_ENERGY)
+					particle_sum += e
+					fine_sum += LiqApply._fine(s, i)
+					parts.append([sub, s.particle(i, LiquidConstants.W_KIND), amt, e, e - w.ambient_energy_of(amt, sub, p)])
+			# the energy at ambient by fine mass: floor(4_800_512 * fine / full_fine)
+			var ambient_by_fine := FixedMath.mul_div_wide(w.ambient_energy_of(FixedMath.FRAC_ONE, T.H.WATER, p), liq_fine, full_fine)
+			print("BE tick %d cell %d (col %d row %d): figure %d | share %d (figure - share %d) | merge %d | world energy %d, ambient sum of portions %d (energy - it %d) | liquid %d fine %d, ambient of the amount %d (figure - it %d), at ambient by fine %d (figure - it %d) | portions [owner, sub, amount, solvent, fine, ambient] %s | particles [sub, kind, amount, energy, energy - ambient] %s sum %d fine %d" % [
+				index, cell, cell % 96, cell / 96, figure, share, figure - share, merge, w.energy[cell], ambient_sum, w.energy[cell] - ambient_sum,
+				liquid, liq_fine, amb_liquid, figure - amb_liquid, ambient_by_fine, figure - ambient_by_fine, str(portions), str(parts), particle_sum, fine_sum])
+	print("BE SET_ENERGY edits in ticks 3 to 6: %d" % counted)
+	quit(0)
+	return false

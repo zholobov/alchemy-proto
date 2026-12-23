@@ -1,0 +1,29 @@
+extends SceneTree
+## Scratch (Task 20, rider 3): edge_16's cells (12, 8) and (12, 9), and (15, 12) over (15, 13), after each
+## of the twin's stages up to the pressure solve: [type, p_air, fill_liquid].
+var _started := false
+
+
+func _process(_delta: float) -> bool:
+	if EngineDebugger.is_active() and OS.get_environment("GODOT_SAFE") != "1":
+		print("REFUSED: run this through tests/godot_safe.sh")
+		quit(2)
+		return true
+	if _started:
+		return false
+	_started = true
+	var s := LiquidParityScenes.edge_state()
+	var w := s.width
+	for row: Array in LiquidParityScenes.twin_stages():
+		var run: Callable = row[1]
+		run.call(s)
+		var cells := []
+		for xy: Vector2i in [Vector2i(12, 8), Vector2i(12, 9), Vector2i(15, 12), Vector2i(15, 13)]:
+			var c := xy.y * w + xy.x
+			cells.append("%s: type %d p_air %d fill %d" % [str(xy), s.type[c], s.p_air[c], s.fill_liquid[c]])
+		print("RIDER3 after %s: %s" % [row[0], "; ".join(cells)])
+		if row[0] == "liq_jacobi":
+			break
+	print("RIDER3 FLUID %d AIR %d" % [LiquidConstants.TYPE_FLUID, LiquidConstants.TYPE_AIR])
+	quit(0)
+	return false

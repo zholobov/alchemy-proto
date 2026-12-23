@@ -1,0 +1,31 @@
+extends SceneTree
+## Scratch (Task 20, fix round 1, M3): the stages test's tally of what stages 1 to 12 met
+## on the scenes' first inputs (TestLiquidParityStages.prepare, the twin alone), its count
+## of "a FLUID cell with a pressing AIR cell under it" by scene.
+
+var _started := false
+
+
+func _process(_delta: float) -> bool:
+	if EngineDebugger.is_active() and OS.get_environment("GODOT_SAFE") != "1":
+		print("REFUSED: run this through tests/godot_safe.sh")
+		quit(2)
+		return true
+	if _started:
+		return false
+	_started = true
+	const WHAT := "a FLUID cell with a pressing AIR cell under it"
+	var total := 0
+	for scene in LiquidParityScenes.scenes():
+		var inputs: Array[LiquidState] = scene["inputs"]
+		var e := LiquidParity.copy_of(inputs[0])
+		LiquidParityScenes.run_twin_stages(e, TestLiquidParityStages.SEEN_AFTER)
+		var seen := {}
+		TestLiquidParityStages.seen_in(e, seen)
+		TestLiquidParityStages.seen_later(e, seen)
+		var n := int(seen.get(WHAT, 0))
+		total += n
+		print("SEEN_UNDER %s: %d" % [scene["name"], n])
+	print("SEEN_UNDER total %d" % total)
+	quit(0)
+	return false

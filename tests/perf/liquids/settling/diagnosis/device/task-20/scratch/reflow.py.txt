@@ -1,0 +1,15 @@
+import sys, textwrap
+def reflow(path, first_line_start, last_line_end, width=72):
+    """Reflow the comment block from the line starting with first_line_start (after prefix) through the line ending with last_line_end."""
+    lines = open(path).read().split('\n')
+    a = next(i for i,l in enumerate(lines) if l.lstrip('\t').startswith('## ') and l.split('## ',1)[1].startswith(first_line_start))
+    b = next(i for i in range(a, len(lines)) if lines[i].endswith(last_line_end))
+    prefix = lines[a][:lines[a].index('## ')+3]
+    text = ' '.join(l.split('## ',1)[1].strip() for l in lines[a:b+1])
+    w = width - len(prefix.replace('\t',' '))
+    new = [prefix + t for t in textwrap.wrap(text, w, break_long_words=False, break_on_hyphens=False)]
+    lines[a:b+1] = new
+    open(path,'w').write('\n'.join(lines))
+    return new
+if __name__ == '__main__':
+    for l in reflow(sys.argv[1], sys.argv[2], sys.argv[3]): print(l)

@@ -1,0 +1,43 @@
+extends SceneTree
+## Scratch (Task 20, Step 4): the twelve 96x72 scenes of TestLiquidScenariosGpu on the twin, headless,
+## read and judged as the device's run reads and judges them (facts, judge), laid_scaled and poured
+## at 130 and 160 ticks: each scene's hash, the clauses that fail against today's pins (with the
+## twin's figures), the rest clauses of the four, and the tail of the substep rows. -- names (none: all).
+const T := preload("res://tests/integration/liquids/test_liquid_scenarios_gpu.gd")
+const C := preload("res://tests/integration/liquids/liquid_scenarios_96.gd")
+const TICKS := {"laid_scaled": 130, "poured": 160}
+var _started := false
+
+
+func _process(_delta: float) -> bool:
+	if EngineDebugger.is_active() and OS.get_environment("GODOT_SAFE") != "1":
+		print("REFUSED: run this through tests/godot_safe.sh")
+		quit(2)
+		return true
+	if _started:
+		return false
+	_started = true
+	var only := OS.get_cmdline_user_args()
+	for row: Array in T.SCENES:
+		var scene_name: String = row[0]
+		if not only.is_empty() and not only.has(scene_name):
+			continue
+		var ticks: int = TICKS.get(scene_name, row[1])
+		var t0 := Time.get_ticks_msec()
+		var t := T.scene(scene_name)
+		var run := C.begin(t, row[2])
+		var f := T.facts(scene_name, t, run, ticks, row[3])
+		var twin := t.solver as LiquidTwinSolver
+		f["readings"] = C.rest_readings(twin.state)
+		var failures := PackedStringArray()
+		T.judge(scene_name, f, failures)
+		print("TWIN_SCENE %s: %d ticks in %d ms, hash %d, run %s, asleep_from %d, rest_index %d" % [scene_name, ticks, Time.get_ticks_msec() - t0,
+			f["hash"], str(f["run"]), T.asleep_from(f), C.rest_index(f)])
+		if scene_name in ["fill", "fill_10", "laid_scaled", "poured"]:
+			print("TWIN_REST %s: %s" % [scene_name, str(C.rest_clauses(scene_name, f))])
+		var rows: Array = f["rows"]
+		print("TWIN_ROWS %s: the last 16 %s" % [scene_name, str(rows.slice(maxi(0, rows.size() - 16)))])
+		for line in failures:
+			print("TWIN_FAIL %s | %s" % [scene_name, line])
+	quit(0)
+	return false

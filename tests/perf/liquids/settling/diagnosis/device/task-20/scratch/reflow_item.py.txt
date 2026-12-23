@@ -1,0 +1,17 @@
+import sys, textwrap, re
+def reflow_item(path, item_start, width=72):
+    """Reflow a numbered header item '## N. ...' through the line before the next '## M.' item or a bare '##' line."""
+    lines = open(path).read().split('\n')
+    a = next(i for i,l in enumerate(lines) if l.startswith('## ' + item_start))
+    b = a + 1
+    while b < len(lines) and lines[b].startswith('##') and not re.match(r'## \d+[a-z]?\. ', lines[b]) and lines[b].strip() != '##' and not lines[b].startswith('## Break'):
+        b += 1
+    head = re.match(r'(## \d+[a-z]?\. )', lines[a]).group(1)
+    cont = '##' + ' ' * int(sys.argv[3]) if len(sys.argv) > 3 else '##' + ' ' * (len(head) - 2)
+    text = ' '.join([lines[a][len(head):].strip()] + [l[2:].strip() for l in lines[a+1:b]])
+    new = textwrap.wrap(text, width, initial_indent=head, subsequent_indent=cont, break_long_words=False, break_on_hyphens=False)
+    lines[a:b] = new
+    open(path,'w').write('\n'.join(lines))
+    return new
+if __name__ == '__main__':
+    for l in reflow_item(sys.argv[1], sys.argv[2]): print(l)

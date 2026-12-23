@@ -1,0 +1,37 @@
+extends SceneTree
+## Scratch (Task 20): the integration tests named after `--`, each run alone in this process,
+## its time and its result printed as soon as it ends. Names are file stems under
+## res://tests/integration/liquids/ (test_liquid_parity_tick, ...).
+
+var _started := false
+
+
+func _process(_delta: float) -> bool:
+	if EngineDebugger.is_active() and OS.get_environment("GODOT_SAFE") != "1":
+		print("REFUSED: run this through tests/godot_safe.sh")
+		quit(2)
+		return true
+	if _started:
+		return false
+	_started = true
+	_run()
+	return false
+
+
+func _run() -> void:
+	var failed := 0
+	for stem in OS.get_cmdline_user_args():
+		var path := stem if stem.begins_with("/") else "res://tests/integration/liquids/%s.gd" % stem
+		var script := load(path)
+		var t0 := Time.get_ticks_msec()
+		print("ONE_TEST start %s at %s" % [stem, Time.get_time_string_from_system()])
+		var r: Dictionary = await script.run_test(self)
+		var pass_word := "SKIP" if r.get("skip", false) else ("PASS" if r["pass"] else "FAIL")
+		if pass_word == "FAIL":
+			failed += 1
+		print("ONE_TEST [%s] %s in %d ms — %s" % [pass_word, r["name"], Time.get_ticks_msec() - t0, r["msg"]])
+		var differences: Array = r.get("differences", [])
+		print("ONE_TEST %s: %d difference(s)" % [stem, differences.size()])
+		for d in differences:
+			print("ONE_DIFF %s | %s" % [stem, d])
+	quit(1 if failed > 0 else 0)

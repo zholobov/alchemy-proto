@@ -1,0 +1,111 @@
+extends SceneTree
+## Scratch (Task 20, the bounded profile): poured on the device to its hash point of tick 57 (the
+## start of the call the next tick's step makes); the first substep of that call run stage by stage
+## by run_stage, the settle stage as its four phases, each timed (submitted and waited for); and the
+## twin at the same state: the largest pair's members (live particles in two adjacent cells) before
+## the settle stage, and per phase the tally's most valuations in a pair, candidates taken and pairs
+## at the pass cap. Windowed (needs a device).
+const T := preload("res://tests/integration/liquids/test_liquid_scenarios_gpu.gd")
+const C := preload("res://tests/integration/liquids/liquid_scenarios_96.gd")
+const AT_TICK := 57
+var _started := false
+var _before_settle: LiquidState = null
+
+
+func _process(_delta: float) -> bool:
+	if EngineDebugger.is_active() and OS.get_environment("GODOT_SAFE") != "1":
+		print("REFUSED: run this through tests/godot_safe.sh")
+		quit(2)
+		return true
+	if _started:
+		return false
+	_started = true
+	var t := T.scene("poured")
+	var run := C.begin(t, false)
+	var gpu := TestLiquidParityBoundary.on_device(t)
+	if not gpu.available():
+		print("PROFILE no device")
+		quit(0)
+		return false
+	var began := Time.get_ticks_msec()
+	var index := -1
+	while index < AT_TICK:
+		var at := C.advance(t, run)
+		index = at["tick"]
+	print("PROFILE at the hash point of tick %d after %d ms; live %d" % [index, Time.get_ticks_msec() - began, gpu.live_count()])
+	var s0 := gpu.download_state()
+	# the twin's substep up to the settle stage, then the settle stage phase by phase with a tally
+	var tw := LiquidParity.copy_of(s0)
+	for row: Array in LiquidParityScenes.twin_stages():
+		if row[0] == "liq_settle":
+			break
+		(row[1] as Callable).call(tw)
+	var tw_pre := LiquidParity.copy_of(tw)
+	var per_cell := {}
+	for i in range(tw.live):
+		if tw.particle(i, LiquidConstants.W_AMOUNT) > 0:
+			var c := tw.cell_of_particle(i)
+			per_cell[c] = int(per_cell.get(c, 0)) + 1
+	var largest := 0
+	var largest_at := []
+	for c: int in per_cell:
+		for other: int in [c + 1, c + tw.width]:
+			var n: int = per_cell[c] + int(per_cell.get(other, 0))
+			if n > largest:
+				largest = n
+				largest_at = [c, other]
+	var most_cell := 0
+	for c: int in per_cell:
+		most_cell = maxi(most_cell, per_cell[c])
+	print("PROFILE twin before the settle stage: the largest pair's members %d (cells %s), the most in one cell %d, cells holding particles %d" % [
+		largest, str(largest_at), most_cell, per_cell.size()])
+	for phase in range(LiqSettle.PHASES):
+		var tally := LiqSettleTally.new()
+		var t0 := Time.get_ticks_usec()
+		LiqCellLists.run(tw)
+		LiqSettle.run_phase(tw, phase, 0, tally)
+		var taken := 0
+		for k in tally.taken:
+			taken += k
+		print("PROFILE twin phase %d: %.1f ms on the CPU; valuations_most %d, candidates taken %d, pairs at the pass cap %d, waits %d" % [
+			phase, (Time.get_ticks_usec() - t0) / 1000.0, tally.valuations_most, taken, tally.pairs_capped, tally.waits])
+	# the device: the same substep, stage by stage
+	var rest := 0.0
+	var rows := []
+	for stage in LiquidDispatchPlan.SUBSTEP_STAGES:
+		var names: Array[String] = []
+		if stage == "liq_settle":
+			for phase in range(LiqSettle.PHASES):
+				names.append("liq_settle_%d" % phase)
+		else:
+			names.append(stage)
+		for name in names:
+			if name.begins_with("liq_settle"):
+				var l0 := Time.get_ticks_usec()
+				gpu.run_stage("liq_cell_lists", 0)
+				print("PROFILE device liq_cell_lists before %s: %.1f ms" % [name, (Time.get_ticks_usec() - l0) / 1000.0])
+			var t0 := Time.get_ticks_usec()
+			gpu.run_stage(name, 0)
+			var ms := (Time.get_ticks_usec() - t0) / 1000.0
+			if name.begins_with("liq_settle"):
+				print("PROFILE device %s: %.1f ms" % [name, ms])
+				var phase := int(name.substr(name.length() - 1))
+				if phase == 0:
+					print("PROFILE before the settle stage, the device against the twin: %s" % LiquidParity.compare(tw_pre, _before_settle))
+				LiqCellLists.run(tw_pre)
+				LiqSettle.run_phase(tw_pre, phase)
+				print("PROFILE after %s, the device against the twin: %s" % [name, LiquidParity.compare(tw_pre, gpu.download_state())])
+			elif name == "liq_advect":
+				_before_settle = gpu.download_state()
+			else:
+				rest += ms
+				rows.append("%s %.1f" % [name, ms])
+	print("PROFILE device the rest of the substep (%d run_stage calls, each submitted and waited for): %.1f ms: %s" % [rows.size(), rest, ", ".join(rows)])
+	for row: Array in LiquidParityScenes.twin_stages():
+		if row[0] == "liq_surface":
+			(row[1] as Callable).call(tw)
+	print("PROFILE the device's state after the stages against the twin's: %s" % LiquidParity.compare(tw, gpu.download_state()))
+	gpu.cleanup()
+	print("PROFILE done (load %s)" % TestLiquidParityTick.load_average())
+	quit(0)
+	return false
