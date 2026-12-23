@@ -1294,11 +1294,18 @@ static func _test_width_box_bare_keeps_lump_at_front() -> Dictionary:
 	## until this day (front_box(false): the twelve substeps of a tick and
 	## no boundary): nothing merges or divides, so the live count stays
 	## 176 as laid; the film stops one column short of the far wall (15 of
-	## 16 columns, (16, 3) dry) behind a lone particle of 410 258 q (0.39
-	## of a cell), with 2 particles above SIZE_MAX_Q (262 144 q), and the
-	## box sleeps so at tick 63. The amount and the reach are counted from
-	## the layout; the tick, the hash, the largest particle and the live
-	## count are replay pins, the probe's row named at FRONT_BARE. This is
+	## 16 columns, (16, 3) dry), and the box sleeps so at tick 63. Its
+	## front cell, (15, 3), is a lone particle of 406 517 q (0.39 of a
+	## cell), and the largest particle, 410 258 q, stands alone two columns
+	## back in (13, 3); these two are the particles above SIZE_MAX_Q
+	## (262 144 q). That placing is measured (tests/perf/liquids/settling/
+	## diagnosis/pump/pincheck/front_check.log) and held here only through
+	## the hash: the test pins the largest size and the count above
+	## SIZE_MAX_Q, not where they stand. The amount (22 cells, 23 068 672 q)
+	## is counted from the layout; that the film stops at 15 columns is
+	## decided by the run, so the reach is a replay pin here, as are the
+	## count above SIZE_MAX_Q, the tick, the hash, the largest particle
+	## and the live count, the probe's row named at FRONT_BARE. This is
 	## the form the game never runs: LiquidBridge.apply gives every tick
 	## its boundary. In wider boxes of this form the front pumps a floor
 	## particle over a cell face and back (33 columns to tick 1 260, 90
@@ -1326,8 +1333,9 @@ static func _test_width_box_with_boundary_levels_to_wall() -> Dictionary:
 	## holds fewer than four, 6.11). The film reaches the far wall, 16 of
 	## 16 columns, (16, 3) holding liquid, with no particle above
 	## SIZE_MAX_Q, the largest 131 072 q, 199 live (23 more than were
-	## laid), asleep at tick 67. The amount and the reach
-	## are counted from the layout; the tick, the hash, the largest
+	## laid), asleep at tick 67. The amount (22 cells, 23 068 672 q) is
+	## counted from the layout, and a reach of 16 of 16 is the whole row;
+	## the count above SIZE_MAX_Q (0), the tick, the hash, the largest
 	## particle and the live count are replay pins, the probe's row named
 	## at FRONT_BOUNDARY. Why a divided front runs on to the wall is read
 	## from the laws and not traced (amendment 2, section 2): the outcome
