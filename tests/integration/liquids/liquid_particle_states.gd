@@ -8,7 +8,10 @@ extends RefCounted
 ## stage on a state whose every word the stage reads is set by hand, so
 ## that each branch of the stage occurs at a place that is known, and on
 ## both sides of each threshold: the rest rule one quantum under
-## REST_SPEED_Q and at it, the cap at VEL_CAP_Q and one past it, a step
+## REST_SPEED_Q and at it, the still field's four samples (S20) one
+## quantum under it and at it, the fit test of the support (the cell
+## below or above at FRAC_ONE - amount and one quantum over), the cap at
+## VEL_CAP_Q and one past it, a step
 ## that lands on the last quantum before an obstacle and on the
 ## obstacle's first, a bubble one quantum under LIQ_MIN_Q of liquid and at
 ## it. A scene reaches most of these branches only by chance and none of
@@ -32,7 +35,10 @@ extends RefCounted
 ## whole substep would have written before it, so each state sets them:
 ## the types and the faces for stage 13; the types, the dominant
 ## substances, the fills and the mask for 13b; the types and the mask for
-## stage 14; the two fills and the mask for stage 15.
+## stage 14; the two fills and the mask for stage 15; and for stages 13
+## and 14, under a particle in an AIR cell, the fill and the dominant
+## substance of the cell below, which the support's sinking clause reads
+## (LiqBuoyancy.carried_below).
 
 const L := preload("res://tests/unit/liquid_test_helpers.gd")
 const H := preload("res://tests/unit/cell_test_helpers.gd")
@@ -97,14 +103,25 @@ const MUST_SEE: PackedStringArray = [
 	"stage 13: a speed one quantum under the rest speed on both axes", "stage 13: a speed of the rest speed itself",
 	"stage 13: a velocity under the rest speed on one axis alone", "stage 13: a velocity at or above the rest speed on both axes",
 	"stage 13: the cap clamps a velocity above it", "stage 13: the cap clamps a velocity below it", "stage 13: a velocity of the cap itself",
+	"stage 13: a moving particle in a field at rest", "stage 13: a new u sample one quantum under the rest speed",
+	"stage 13: a new u sample of the rest speed", "stage 13: a saved u sample one quantum under the rest speed",
+	"stage 13: a saved u sample of the rest speed", "stage 13: a new v sample one quantum under the rest speed",
+	"stage 13: a new v sample of the rest speed", "stage 13: a saved v sample one quantum under the rest speed",
+	"stage 13: a saved v sample of the rest speed", "stage 13: a particle in an AIR cell over a cell it fits to the quantum",
+	"stage 13: a particle in an AIR cell over a cell it misses by one quantum",
 	# stage 13b
-	"stage 13b: a dead particle", "stage 13b: a particle outside a FLUID cell", "stage 13b: a particle of its cell's majority",
+	"stage 13b: a dead particle", "stage 13b: a particle that is no gas", "stage 13b: a liquid minority met by the skip",
+	"stage 13b: a sediment minority met by the skip", "stage 13b: a particle outside a FLUID cell", "stage 13b: a particle of its cell's majority",
 	"stage 13b: a sinking particle in the bottom row", "stage 13b: a sinking particle over an obstacle",
-	"stage 13b: a sinking particle over a cell that is not full", "stage 13b: a sinking particle over a full cell of a lighter majority",
-	"stage 13b: a sinking particle over a full cell that carries it", "stage 13b: a rising particle in the top row",
-	"stage 13b: a rising particle under an obstacle", "stage 13b: a condensed particle afloat under an AIR cell",
-	"stage 13b: a bubble under an AIR cell", "stage 13b: a rising particle under a FLUID cell that is not full",
-	"stage 13b: a rising particle under a full cell of a heavier majority", "stage 13b: a rising particle under a full cell that holds it",
+	"stage 13b: a sinking particle over a cell it fits", "stage 13b: a sinking particle over a cell it fits to the quantum",
+	"stage 13b: a sinking particle over a cell it misses by one quantum",
+	"stage 13b: a sinking particle over a cell it does not fit, of a lighter majority",
+	"stage 13b: a sinking particle over a cell it does not fit that carries it", "stage 13b: a rising particle in the top row",
+	"stage 13b: a rising particle under an obstacle", "stage 13b: a bubble under an AIR cell",
+	"stage 13b: a rising particle under a cell it fits", "stage 13b: a rising particle under a cell it fits to the quantum",
+	"stage 13b: a rising particle under a cell it misses by one quantum",
+	"stage 13b: a rising particle under a cell it does not fit, of a heavier majority",
+	"stage 13b: a rising particle under a cell it does not fit that holds it",
 	"stage 13b: a push inside the cap", "stage 13b: the cap clamps a sinking particle", "stage 13b: the cap clamps a rising particle",
 	# stage 14
 	"stage 14: a dead particle", "stage 14: gravity on a particle in free flight", "stage 14: the cap clamps a falling particle",
@@ -119,6 +136,8 @@ const MUST_SEE: PackedStringArray = [
 	"stage 14: a particle in an obstacle pushed left", "stage 14: a particle in an obstacle pushed right",
 	"stage 14: a particle sealed in an obstacle keeps its velocity and its carry", "stage 14: a sealed particle whose step the obstacle blocks",
 	"stage 14: a neighbour of the push-out that is off the grid",
+	"stage 14: a particle in an AIR cell over a cell it fits to the quantum",
+	"stage 14: a particle in an AIR cell over a cell it misses by one quantum",
 	# stage 15
 	"stage 15: a dead bubble", "stage 15: a particle that is no gas", "stage 15: a bubble in the top row converts",
 	"stage 15: a bubble one quantum under LIQ_MIN_Q of liquid converts", "stage 15: a bubble in LIQ_MIN_Q of liquid stays",
@@ -143,6 +162,7 @@ static func cases() -> Array[Dictionary]:
 	## 1 for a stage that reads none of them).
 	return [
 		_case("g2p_rest_cap_and_blend", g2p_state(), G2P),
+		_case("g2p_field_at_rest", g2p_field_state(), G2P),
 		_case("buoyancy_support_and_cap", buoyancy_state(), BUOYANCY),
 		_case("advect_steps_and_walls", advect_state(), ADVECT),
 		_case("advect_push_out", push_out_state(), ADVECT),
@@ -356,6 +376,59 @@ static func g2p_state() -> LiquidState:
 	return s
 
 
+static func g2p_field_state() -> LiquidState:
+	## Stage 13 alone, 14x3: the still field of S20 (the settling design's
+	## amendment 1, 5.2; LiqG2p.field_at_rest) on both sides of each of its
+	## four comparisons, and the support's fit test under a particle in an
+	## AIR cell (LiqBuoyancy.carried_below). Row 1 is FLUID and holds
+	## 600_000 a cell, rows 0 and 2 AIR. The faces are uniform by region,
+	## a region the two columns of faces a particle in the region's first
+	## cell samples (u and u_old at columns 2k and 2k + 1, v and v_old at
+	## the same columns, every row), so a sample is the region's value
+	## whatever the weights. The regions as (u, u_old, v, v_old):
+	##   0  (654, -654, 654, -654): every sample one quantum under the rest
+	##      speed, a field at rest;
+	##   1  (655, -654, 654, -654): the new u sample at the rest speed;
+	##   2  (654, -655, 654, -654): the saved u sample at it;
+	##   3  (654, -654, -655, -654): the new v sample at it;
+	##   4  (654, -654, 654, 655): the saved v sample at it;
+	##   5  (1000, 1007, -3000, -2993): a field that fell by 7 quanta, as
+	##      g2p_state's region C.
+	## The particles, water of SPAWN_AMOUNT_Q at the middle of their cells:
+	##   0 to 4  in row 1 at the first cell of regions 0 to 4, vel (3000,
+	##      -3000): 0 moves in a field at rest, 1 to 4 each in a field one
+	##      sample takes out of rest;
+	##   5  (10, 0), AIR, vel (2000, 0), over the cell (10, 1), which holds
+	##      FRAC_ONE - SPAWN_AMOUNT_Q + 1 = 917_505 with water its dominant:
+	##      the particle misses fitting it by one quantum, and a water
+	##      majority is not lighter than it, so the cell carries it;
+	##   6  (12, 0), AIR, vel (5, 5), over the cell (12, 1) at 917_504, which
+	##      it fits to the quantum: free flight.
+	var s := _blank(14, 3)
+	for x in range(14):
+		s.type[1 * 14 + x] = FLUID
+		s.fill_all[1 * 14 + x] = 600_000
+		s.dominant[1 * 14 + x] = H.WATER
+	s.fill_all[1 * 14 + 10] = ONE - SPAWN + 1
+	s.fill_all[1 * 14 + 12] = ONE - SPAWN
+	var regions: Array[Array] = [[654, -654, 654, -654], [655, -654, 654, -654], [654, -655, 654, -654], [654, -654, -655, -654],
+		[654, -654, 654, 655], [FIELD_NEW_U, FIELD_OLD_U, FIELD_NEW_V, FIELD_OLD_V]]
+	for k in range(regions.size()):
+		var field: Array = regions[k]
+		for x: int in [2 * k, 2 * k + 1]:
+			for y in range(3):
+				s.u[y * 15 + x] = field[0]
+				s.u_old[y * 15 + x] = field[1]
+			for y in range(4):
+				s.v[y * 14 + x] = field[2]
+				s.v_old[y * 14 + x] = field[3]
+	for k in range(5):
+		L.add(s, 2 * k * POS_ONE + HALF, POS_ONE + HALF, 3000, -3000, H.WATER, LIQUID, SPAWN, 1)
+	L.add(s, 10 * POS_ONE + HALF, HALF, 2000, 0, H.WATER, LIQUID, SPAWN, 1)
+	L.add(s, 12 * POS_ONE + HALF, HALF, 5, 5, H.WATER, LIQUID, SPAWN, 1)
+	return s
+
+
 static func _medium(s: LiquidState, x: int, y: int, dominant: int, fill: int, cell_type: int) -> void:
 	## Gives cell (x, y) a dominant substance, a fill_all and a type by
 	## hand, the words stage 13b reads of a cell.
@@ -366,44 +439,70 @@ static func _medium(s: LiquidState, x: int, y: int, dominant: int, fill: int, ce
 
 
 static func buoyancy_state() -> LiquidState:
-	## Stage 13b alone, 16x5. Every particle but the last three lies in
-	## row 2 at the middle of its column's cell, a FLUID cell whose
-	## majority is water (mercury in columns 8 to 10); the cell above (row
-	## 1) and the cell below (row 3) of each column are laid for one
-	## branch of the support rule. The terms (LiqBuoyancy's worked values):
-	## mercury in water 3033, steam in water -3274, ash in water -1638,
-	## water in mercury -3033. The list below is the stage before the
-	## settling plan's Task 14, which the device keeps until the settling
-	## plan's Task 16; the twin's stage 13b pushes gas alone since Task
-	## 14, so on the twin 4, 5 and 13 take their terms, 17 is held and
-	## every liquid and sediment particle is untouched
-	## (particle_states_buoyancy_values derives it).
-	##   0  mercury, vel_y 100, over a cell that is not full: sinks, 3133;
-	##   1  mercury over a full cell of mercury: carried, untouched;
-	##   2  mercury over a full cell of water, the lighter: sinks, 3133;
-	##   3  mercury over an obstacle: carried;
+	## Stage 13b alone, 28x5. Every particle but particles 16, 17 and 22
+	## lies in row 2 at the middle of its column's cell, a FLUID cell whose
+	## majority is water (mercury in columns 8 to 10, steam in columns 16
+	## to 21 and 26); the cell above (row 1) and the cell below (row 3) of
+	## each column are laid for one branch of the support rule. The stage
+	## pushes gas alone (settling design 6.1; the twin's since the settling
+	## plan's Task 14, the device's since its Task 16): a liquid or a
+	## sediment particle is skipped before anything is read of its cell,
+	## whatever its branch of the support rule, and a gas particle's
+	## support reads the fit test (the cell it pushes toward holds more
+	## than FRAC_ONE - amount = 917_504 for a particle of SPAWN_AMOUNT_Q).
+	## The terms (LiqBuoyancy's worked values): steam in water -3274, air
+	## in steam 1638 (3276 * (1258 - 629) / 1258, exactly).
+	##   0  mercury, vel_y 100, over a cell that is not full: skipped;
+	##   1  mercury over a full cell of mercury: skipped;
+	##   2  mercury over a full cell of water, the lighter: skipped;
+	##   3  mercury over an obstacle: skipped;
 	##   4  steam (gas), vel_y -100, under a FLUID cell that is not full
-	##      (700_000): rises, -3374;
+	##      (700_000), which it fits: rises, -3374;
 	##   5  steam under an AIR cell (100): a bubble is never afloat, -3374;
-	##   6  ash (sediment) under an AIR cell: afloat, untouched;
-	##   7  ash under a FLUID cell that is not full: rises, -1738;
-	##   8  water in a cell of mercury under a full cell of water: held;
-	##   9  water in mercury under a full cell of mercury, the heavier:
-	##      rises, -3133;
-	##   10 water in mercury under an obstacle: held;
-	##   11 water in water: the majority, untouched;
-	##   12 mercury, vel_y 655_000, over a cell that is not full: 658_033,
-	##      capped to 655_360;
+	##   6  ash (sediment) under an AIR cell: skipped;
+	##   7  ash under a FLUID cell that is not full: skipped;
+	##   8  water in a cell of mercury under a full cell of water: skipped;
+	##   9  water in mercury under a full cell of mercury: skipped;
+	##   10 water in mercury under an obstacle: skipped;
+	##   11 water in water: skipped;
+	##   12 mercury, vel_y 655_000, over a cell that is not full: skipped,
+	##      not capped;
 	##   13 steam, vel_y -655_000: -658_274, capped to -655_360;
-	##   14 mercury in a cell typed AIR: untouched;
+	##   14 mercury in a cell typed AIR: skipped;
 	##   15 mercury, dead: untouched;
-	##   16 mercury in the bottom row (0, 4): the grid's edge carries it;
-	##   17 steam in the top row (4, 0): the sky is no cell to rise into.
-	var s := _blank(16, 5)
+	##   16 mercury in the bottom row (0, 4): skipped;
+	##   17 steam in the top row (4, 0): the sky is no cell to rise into;
+	##   18 air (gas), vel_y 100, in steam over (16, 3), water at 917_504,
+	##      which it fits to the quantum: sinks, 1738;
+	##   19 air over (17, 3), steam at 917_505, which it misses by one
+	##      quantum, of a lighter majority: sinks, 1738;
+	##   20 air over (18, 3), water at 917_505: carried;
+	##   21 air over the obstacle (19, 3): carried;
+	##   22 air in the bottom row (20, 4), in steam: the grid's edge
+	##      carries it;
+	##   23 air, vel_y 655_000, over the empty cell (21, 3): 656_638,
+	##      capped to 655_360;
+	##   24 steam, vel_y -100, in water under (22, 1), water at 917_504,
+	##      which it fits to the quantum: rises, -3374;
+	##   25 steam under (23, 1), water at 917_505, which it misses by one
+	##      quantum, of a heavier majority: rises, -3374;
+	##   26 steam under (24, 1), steam at 917_505: held;
+	##   27 steam under the obstacle (25, 1): held;
+	##   28 steam in a cell of steam: the majority;
+	##   29 steam in a cell typed AIR (27, 2): untouched.
+	## particle_states_buoyancy_values derives the twin's values.
+	var s := _blank(28, 5)
 	var water := H.WATER
 	var mercury := H.MERCURY
-	for x in range(16):
-		_medium(s, x, 2, mercury if x >= 8 and x <= 10 else water, 900_000, FLUID)
+	var steam := H.STEAM
+	var fits := ONE - SPAWN
+	for x in range(28):
+		var medium := water
+		if x >= 8 and x <= 10:
+			medium = mercury
+		elif (x >= 16 and x <= 21) or x == 26:
+			medium = steam
+		_medium(s, x, 2, medium, 900_000, AIR if x == 14 or x == 27 else FLUID)
 	_medium(s, 0, 3, water, 500_000, FLUID)
 	_medium(s, 1, 3, mercury, ONE, FLUID)
 	_medium(s, 2, 3, water, ONE, FLUID)
@@ -417,17 +516,25 @@ static func buoyancy_state() -> LiquidState:
 	_wall(s, 10, 1)
 	_medium(s, 12, 3, water, 500_000, FLUID)
 	_medium(s, 13, 1, water, 700_000, FLUID)
-	_medium(s, 14, 2, water, 900_000, AIR)
 	_medium(s, 15, 3, water, 500_000, FLUID)
 	_medium(s, 0, 4, water, 900_000, FLUID)
 	_medium(s, 4, 0, water, 900_000, FLUID)
+	_medium(s, 16, 3, water, fits, FLUID)
+	_medium(s, 17, 3, steam, fits + 1, FLUID)
+	_medium(s, 18, 3, water, fits + 1, FLUID)
+	_wall(s, 19, 3)
+	_medium(s, 20, 4, steam, 900_000, FLUID)
+	_medium(s, 22, 1, water, fits, FLUID)
+	_medium(s, 23, 1, water, fits + 1, FLUID)
+	_medium(s, 24, 1, steam, fits + 1, FLUID)
+	_wall(s, 25, 1)
 	var row := 2 * POS_ONE + HALF
 	# [column, substance, kind, vel_y, amount]
 	var laid: Array[Array] = [
 		[0, mercury, LIQUID, 100, SPAWN], [1, mercury, LIQUID, 100, SPAWN], [2, mercury, LIQUID, 100, SPAWN], [3, mercury, LIQUID, 100, SPAWN],
-		[4, H.STEAM, GAS, -100, SPAWN], [5, H.STEAM, GAS, -100, SPAWN], [6, H.ASH, SEDIMENT, -100, SPAWN], [7, H.ASH, SEDIMENT, -100, SPAWN],
+		[4, steam, GAS, -100, SPAWN], [5, steam, GAS, -100, SPAWN], [6, H.ASH, SEDIMENT, -100, SPAWN], [7, H.ASH, SEDIMENT, -100, SPAWN],
 		[8, water, LIQUID, -100, SPAWN], [9, water, LIQUID, -100, SPAWN], [10, water, LIQUID, -100, SPAWN], [11, water, LIQUID, 50, SPAWN],
-		[12, mercury, LIQUID, 655_000, SPAWN], [13, H.STEAM, GAS, -655_000, SPAWN], [14, mercury, LIQUID, 100, SPAWN],
+		[12, mercury, LIQUID, 655_000, SPAWN], [13, steam, GAS, -655_000, SPAWN], [14, mercury, LIQUID, 100, SPAWN],
 		[15, mercury, LIQUID, 100, 0],
 	]
 	for cell in laid:
@@ -438,7 +545,13 @@ static func buoyancy_state() -> LiquidState:
 		var amount: int = cell[4]
 		L.add(s, x * POS_ONE + HALF, row, 0, vy, sub, kind, amount, 1)
 	L.add(s, HALF, 4 * POS_ONE + HALF, 0, 100, mercury, LIQUID, SPAWN, 1)
-	L.add(s, 4 * POS_ONE + HALF, HALF, 0, -100, H.STEAM, GAS, SPAWN, 1)
+	L.add(s, 4 * POS_ONE + HALF, HALF, 0, -100, steam, GAS, SPAWN, 1)
+	for x: int in [16, 17, 18, 19]:
+		L.add(s, x * POS_ONE + HALF, row, 0, 100, H.AIR, GAS, SPAWN, 1)
+	L.add(s, 20 * POS_ONE + HALF, 4 * POS_ONE + HALF, 0, 100, H.AIR, GAS, SPAWN, 1)
+	L.add(s, 21 * POS_ONE + HALF, row, 0, 655_000, H.AIR, GAS, SPAWN, 1)
+	for x: int in [22, 23, 24, 25, 26, 27]:
+		L.add(s, x * POS_ONE + HALF, row, 0, -100, steam, GAS, SPAWN, 1)
 	return s
 
 
@@ -482,7 +595,13 @@ static func advect_state() -> LiquidState:
 	##      with vel (200_000, 200_000): x enters column 2, and y is then
 	##      blocked by the obstacle (2, 4), which the old column's cell (1,
 	##      4) is not;
-	##   17 (2, 1), dead: untouched.
+	##   17 (2, 1), dead: untouched;
+	##   18 (6, 4), AIR, at rest, over the FLUID cell (6, 5), water at
+	##      FRAC_ONE - SPAWN_AMOUNT_Q = 917_504, which it fits to the
+	##      quantum: not carried, gravity, a step of 273;
+	##   19 (3, 4), AIR, vel_x 120, over the FLUID cell (3, 5), water at
+	##      917_505, which it misses by one quantum: carried, no gravity, a
+	##      step of 10 on x.
 	var s := _blank(12, 6)
 	for cell: Vector2i in [Vector2i(1, 2), Vector2i(5, 1), Vector2i(7, 2), Vector2i(8, 0), Vector2i(5, 3), Vector2i(2, 4)]:
 		_wall(s, cell.x, cell.y)
@@ -510,6 +629,14 @@ static func advect_state() -> LiquidState:
 	L.add(s, 5 * POS_ONE - 10, 3 * POS_ONE + HALF, 120, 0, H.WATER, LIQUID, SPAWN, 1)
 	L.add(s, 2 * POS_ONE - 10_000, 4 * POS_ONE - 10_000, 200_000, 200_000, H.WATER, LIQUID, SPAWN, 1)
 	L.add(s, 2 * POS_ONE + HALF, row, 300, 300, H.WATER, LIQUID, 0, 1)
+	for below: Array in [[6, ONE - SPAWN], [3, ONE - SPAWN + 1]]:
+		var x: int = below[0]
+		var fill: int = below[1]
+		s.type[5 * 12 + x] = FLUID
+		s.fill_all[5 * 12 + x] = fill
+		s.dominant[5 * 12 + x] = H.WATER
+	L.add(s, 6 * POS_ONE + HALF, 4 * POS_ONE + HALF, 0, 0, H.WATER, LIQUID, SPAWN, 1)
+	L.add(s, 3 * POS_ONE + HALF, 4 * POS_ONE + HALF, 120, 0, H.WATER, LIQUID, SPAWN, 1)
 	return s
 
 
@@ -630,21 +757,52 @@ static func spigot_state(sub: int, rate: int, carry: int, aim_x: int, aim_y: int
 	return s
 
 
+static func _fit_side(e: LiquidState, i: int, cell: int, stage: String, seen: Dictionary) -> void:
+	## Counts for live particle i in an AIR cell the fit test's bound under
+	## it (LiqBuoyancy.carried_below): the cell below at FRAC_ONE - amount,
+	## which the particle fits to the quantum, or one quantum over it, which
+	## it misses fitting by one; nothing for any other cell below, the
+	## grid's edge and an obstacle among them.
+	var below := cell + e.width
+	if below >= e.cell_count or e.obstacle[below] == 1:
+		return
+	var room := ONE - e.particle(i, W_AMOUNT)
+	if e.fill_all[below] == room:
+		LiquidParity.count(seen, stage + ": a particle in an AIR cell over a cell it fits to the quantum")
+	elif e.fill_all[below] == room + 1:
+		LiquidParity.count(seen, stage + ": a particle in an AIR cell over a cell it misses by one quantum")
+
+
+static func _rest_bound(sample: int, what: String, seen: Dictionary) -> void:
+	## Counts a sample of the still field's test (S20) that stands at its
+	## bound: one quantum under REST_SPEED_Q in magnitude, or at it.
+	if absi(sample) == REST - 1:
+		LiquidParity.count(seen, "stage 13: a %s sample one quantum under the rest speed" % what)
+	elif absi(sample) == REST:
+		LiquidParity.count(seen, "stage 13: a %s sample of the rest speed" % what)
+
+
 static func _tally_g2p(e: LiquidState, seen: Dictionary) -> void:
 	## Stage 13's branches on e: per particle its selection (dead, in a
-	## WALL cell, in free flight, carried in an AIR cell, in a FLUID cell)
-	## and, for one that blends, its samples' weight sums and faces, the
-	## two shares' rounding, the rest rule's side and the cap's.
+	## WALL cell, in free flight, carried in an AIR cell, in a FLUID cell,
+	## and for one in an AIR cell the fit test's bound under it) and, for
+	## one that blends, its samples' weight sums and faces, the still
+	## field's four samples at their bound and a moving particle in a field
+	## at rest (S20: the saved samples read as the new ones), the two
+	## shares' rounding, the rest rule's side and the cap's.
 	var w := e.width
 	var h := e.height
 	for i in range(e.live):
 		if e.particle(i, W_AMOUNT) == 0:
 			LiquidParity.count(seen, "stage 13: a dead particle")
 			continue
-		var t := e.type[e.cell_of_particle(i)]
+		var c := e.cell_of_particle(i)
+		var t := e.type[c]
 		if t == WALL:
 			LiquidParity.count(seen, "stage 13: a particle in a WALL cell")
 			continue
+		if t == AIR:
+			_fit_side(e, i, c, "stage 13", seen)
 		if t == AIR and not LiqBuoyancy.carried_below(e, i):
 			LiquidParity.count(seen, "stage 13: a particle in free flight")
 			continue
@@ -665,11 +823,21 @@ static func _tally_g2p(e: LiquidState, seen: Dictionary) -> void:
 				LiquidParity.count(seen, "stage 13: a sample whose weights sum to WEIGHT_ONE")
 			elif weights == LiquidConstants.WEIGHT_ONE - 2:
 				LiquidParity.count(seen, "stage 13: a sample whose weights sum to 65_534")
+		var pics: Array[int] = [LiqG2p.sample(e.u, px, py - HALF, w, h - 1, w + 1), LiqG2p.sample(e.v, px - HALF, py, w - 1, h, w)]
+		var olds: Array[int] = [LiqG2p.sample(e.u_old, px, py - HALF, w, h - 1, w + 1), LiqG2p.sample(e.v_old, px - HALF, py, w - 1, h, w)]
+		_rest_bound(pics[0], "new u", seen)
+		_rest_bound(olds[0], "saved u", seen)
+		_rest_bound(pics[1], "new v", seen)
+		_rest_bound(olds[1], "saved v", seen)
+		if LiqG2p.field_at_rest(pics[0], olds[0], pics[1], olds[1]):
+			olds = [pics[0], pics[1]]
+			if e.particle(i, W_VEL_X) != 0 or e.particle(i, W_VEL_Y) != 0:
+				LiquidParity.count(seen, "stage 13: a moving particle in a field at rest")
 		var blended: Array[int] = []
 		for axis in range(2):
 			var vel := e.particle(i, W_VEL_X + axis)
-			var pic := LiqG2p.sample(e.u, px, py - HALF, w, h - 1, w + 1) if axis == 0 else LiqG2p.sample(e.v, px - HALF, py, w - 1, h, w)
-			var old := LiqG2p.sample(e.u_old, px, py - HALF, w, h - 1, w + 1) if axis == 0 else LiqG2p.sample(e.v_old, px - HALF, py, w - 1, h, w)
+			var pic := pics[axis]
+			var old := olds[axis]
 			var delta := pic - old
 			var pull := pic - vel
 			if delta < 0 and (-delta * LiquidConstants.FLIP_NUM) % LiquidConstants.FLIP_DEN != 0:
@@ -699,17 +867,42 @@ static func _tally_g2p(e: LiquidState, seen: Dictionary) -> void:
 				LiquidParity.count(seen, "stage 13: a velocity of the cap itself")
 
 
+static func _fit_bound(e: LiquidState, i: int, dest: int, direction: String, seen: Dictionary) -> void:
+	## Counts the fit test's bound at dest for live particle i pushing in
+	## `direction` ("sinking ... over" or "rising ... under"): dest at
+	## FRAC_ONE - amount, which the particle fits to the quantum, or one
+	## quantum over it.
+	var room := ONE - e.particle(i, W_AMOUNT)
+	if e.fill_all[dest] == room:
+		LiquidParity.count(seen, "stage 13b: a %s a cell it fits to the quantum" % direction)
+	elif e.fill_all[dest] == room + 1:
+		LiquidParity.count(seen, "stage 13b: a %s a cell it misses by one quantum" % direction)
+
+
 static func _tally_buoyancy(e: LiquidState, seen: Dictionary) -> void:
-	## Stage 13b's branches on e: per particle whether it is dead, outside
-	## a FLUID cell or of its cell's majority; for a minority, which way it
-	## pushes and what lies there (the support rule's clauses, each with
-	## its verdict); and for one that is pushed, the cap's side.
+	## Stage 13b's branches on e, as LiqBuoyancy.run stands (gas alone;
+	## the support on the fit test): per particle whether it is dead or no
+	## gas (and for a liquid or a sediment particle that is a minority of
+	## its FLUID cell, which the push on every kind would have moved, its
+	## kind); for a gas particle whether it is outside a FLUID cell or of
+	## its cell's majority; for a gas minority, which way it pushes and
+	## what lies there (the support rule's clauses with their verdicts, the
+	## fit test's two sides and its bound to the quantum, a bubble under an
+	## AIR cell, which is never afloat); and for one that is pushed, the
+	## cap's side.
 	var w := e.width
 	for i in range(e.live):
 		if e.particle(i, W_AMOUNT) == 0:
 			LiquidParity.count(seen, "stage 13b: a dead particle")
 			continue
 		var c := e.cell_of_particle(i)
+		var kind := e.particle(i, W_KIND)
+		if kind != GAS:
+			LiquidParity.count(seen, "stage 13b: a particle that is no gas")
+			if e.type[c] == FLUID and not LiqBuoyancy.is_majority(e, i):
+				LiquidParity.count(seen, "stage 13b: a sediment minority met by the skip" if kind == SEDIMENT
+					else "stage 13b: a liquid minority met by the skip")
+			continue
 		if e.type[c] != FLUID:
 			LiquidParity.count(seen, "stage 13b: a particle outside a FLUID cell")
 			continue
@@ -718,33 +911,37 @@ static func _tally_buoyancy(e: LiquidState, seen: Dictionary) -> void:
 			continue
 		var rho_self := e.substance_density[e.particle(i, W_SUBSTANCE)]
 		var rho_amb := e.substance_density[e.dominant[c]]
+		var room := ONE - e.particle(i, W_AMOUNT)
 		if rho_self > rho_amb:
 			var below := c + w
 			if below >= e.cell_count:
 				LiquidParity.count(seen, "stage 13b: a sinking particle in the bottom row")
 			elif e.obstacle[below] == 1:
 				LiquidParity.count(seen, "stage 13b: a sinking particle over an obstacle")
-			elif e.fill_all[below] < ONE:
-				LiquidParity.count(seen, "stage 13b: a sinking particle over a cell that is not full")
-			elif e.substance_density[e.dominant[below]] >= rho_self:
-				LiquidParity.count(seen, "stage 13b: a sinking particle over a full cell that carries it")
 			else:
-				LiquidParity.count(seen, "stage 13b: a sinking particle over a full cell of a lighter majority")
+				_fit_bound(e, i, below, "sinking particle over", seen)
+				if e.fill_all[below] <= room:
+					LiquidParity.count(seen, "stage 13b: a sinking particle over a cell it fits")
+				elif e.substance_density[e.dominant[below]] >= rho_self:
+					LiquidParity.count(seen, "stage 13b: a sinking particle over a cell it does not fit that carries it")
+				else:
+					LiquidParity.count(seen, "stage 13b: a sinking particle over a cell it does not fit, of a lighter majority")
 		elif rho_self < rho_amb:
 			var above := c - w
 			if above < 0:
 				LiquidParity.count(seen, "stage 13b: a rising particle in the top row")
 			elif e.obstacle[above] == 1:
 				LiquidParity.count(seen, "stage 13b: a rising particle under an obstacle")
-			elif e.fill_all[above] < HALF_FULL:
-				LiquidParity.count(seen, "stage 13b: a bubble under an AIR cell" if e.particle(i, W_KIND) == GAS
-					else "stage 13b: a condensed particle afloat under an AIR cell")
-			elif e.fill_all[above] < ONE:
-				LiquidParity.count(seen, "stage 13b: a rising particle under a FLUID cell that is not full")
-			elif e.substance_density[e.dominant[above]] <= rho_self:
-				LiquidParity.count(seen, "stage 13b: a rising particle under a full cell that holds it")
 			else:
-				LiquidParity.count(seen, "stage 13b: a rising particle under a full cell of a heavier majority")
+				if e.fill_all[above] < HALF_FULL:
+					LiquidParity.count(seen, "stage 13b: a bubble under an AIR cell")
+				_fit_bound(e, i, above, "rising particle under", seen)
+				if e.fill_all[above] <= room:
+					LiquidParity.count(seen, "stage 13b: a rising particle under a cell it fits")
+				elif e.substance_density[e.dominant[above]] <= rho_self:
+					LiquidParity.count(seen, "stage 13b: a rising particle under a cell it does not fit that holds it")
+				else:
+					LiquidParity.count(seen, "stage 13b: a rising particle under a cell it does not fit, of a heavier majority")
 		if LiqBuoyancy.supported(e, i):
 			continue
 		var pushed := e.particle(i, W_VEL_Y) + LiquidMath.div_oriented_i64(GRAVITY * (rho_self - rho_amb), maxi(rho_self, rho_amb))
@@ -787,6 +984,8 @@ static func _tally_advect(e: LiquidState, seen: Dictionary) -> void:
 		var cx := px >> FixedMath.POS_SHIFT
 		var cy := py >> FixedMath.POS_SHIFT
 		var t := e.type[cy * w + cx]
+		if t == AIR:
+			_fit_side(e, i, cy * w + cx, "stage 14", seen)
 		if t == AIR and not LiqBuoyancy.carried_below(e, i):
 			LiquidParity.count(seen, "stage 14: gravity on a particle in free flight")
 			if vy + GRAVITY > CAP:

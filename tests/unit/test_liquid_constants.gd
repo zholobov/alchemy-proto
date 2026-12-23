@@ -24,8 +24,14 @@ static func _test_pinned() -> Dictionary:
 	## world name one set), the builder's starting values, which their
 	## probes (plan Tasks 9, 8 and 14) re-pin here when they change, and the
 	## settle stage's ten constants of the settling design 7.1, whose
-	## derivations settle_constants_derived holds. Break: change any value,
-	## or re-export a kind from a different set.
+	## derivations settle_constants_derived holds. And the density
+	## correction's stiffness is gone (settling design 6.1 and 7.1): the
+	## class holds no constant DENSITY_STIFFNESS_Q since the settling plan's
+	## Task 16 took the correction out of the device's stage 7, its last
+	## reader (the twin's left it at Task 14), and word 12 of the push block
+	## that carried it is reserved, 0 (gpu_push_words_layout). Break: change
+	## any value, re-export a kind from a different set, or keep the
+	## stiffness.
 	var names: PackedStringArray = [
 		"SUBSTEPS_PER_TICK", "PARTICLE_WORDS",
 		"W_POS_X", "W_POS_Y", "W_VEL_X", "W_VEL_Y", "W_SUBSTANCE", "W_KIND", "W_AMOUNT", "W_ENERGY",
@@ -34,7 +40,7 @@ static func _test_pinned() -> Dictionary:
 		"VEL_CAP_Q", "GRAVITY_SUBSTEP_Q", "WEIGHT_SHIFT", "WEIGHT_ONE", "INV_RHO_SHIFT", "FLUID_FILL_Q",
 		"VISC_RATE_DEN", "FLIP_NUM", "FLIP_DEN", "P_SETTLE_Q", "MERGE_SLOTS", "MERGE_ABOVE", "SPLIT_BELOW", "SPLIT_OFFSET_Q",
 		"SPAWN_AMOUNT_Q", "TYPE_AIR", "TYPE_FLUID", "TYPE_WALL", "KIND_LIQUID", "KIND_GAS", "KIND_SEDIMENT",
-		"JACOBI_ITERATIONS", "REST_SPEED_Q", "DENSITY_STIFFNESS_Q", "SPIGOT_SPREAD_Q", "EROSION_K_Q",
+		"JACOBI_ITERATIONS", "REST_SPEED_Q", "SPIGOT_SPREAD_Q", "EROSION_K_Q",
 		"EROSION_RATE_TICK_Q",
 		"SETTLE_PASS_CAP", "SETTLE_RHO_SHIFT", "SETTLE_PV_W", "QUIET_SPEED_Q", "SHARE_CEIL_Q", "SHARE_MIN_Q",
 		"SHARE_PACE_Q", "SINK_Q", "SIZE_MAX_Q", "SIZE_MIN_Q",
@@ -47,7 +53,7 @@ static func _test_pinned() -> Dictionary:
 		655_360, 3276, 16, 65_536, 16, 524_288,
 		12, 19, 20, 1, 4, 16, 4, 8192,
 		131_072, 0, 1, 2, 0, 1, 2,
-		40, 655, 32_768, 104_858, 52_428,
+		40, 655, 104_858, 52_428,
 		52_428,
 		32, 6, 256, 16_384, 1_048_576, 1024,
 		157_286, 10_922, 262_144, 16_384,
@@ -66,7 +72,7 @@ static func _test_pinned() -> Dictionary:
 		LiquidConstants.SPAWN_AMOUNT_Q, LiquidConstants.TYPE_AIR, LiquidConstants.TYPE_FLUID,
 		LiquidConstants.TYPE_WALL, LiquidConstants.KIND_LIQUID, LiquidConstants.KIND_GAS,
 		LiquidConstants.KIND_SEDIMENT,
-		LiquidConstants.JACOBI_ITERATIONS, LiquidConstants.REST_SPEED_Q, LiquidConstants.DENSITY_STIFFNESS_Q,
+		LiquidConstants.JACOBI_ITERATIONS, LiquidConstants.REST_SPEED_Q,
 		LiquidConstants.SPIGOT_SPREAD_Q, LiquidConstants.EROSION_K_Q,
 		LiquidConstants.EROSION_RATE_TICK_Q,
 		LiquidConstants.SETTLE_PASS_CAP, LiquidConstants.SETTLE_RHO_SHIFT, LiquidConstants.SETTLE_PV_W,
@@ -82,10 +88,12 @@ static func _test_pinned() -> Dictionary:
 		for i in range(names.size()):
 			if got[i] != expected[i]:
 				wrong.append("%s %d (expected %d)" % [names[i], got[i], expected[i]])
-	var ok := aligned and wrong.is_empty() and kinds_shared
-	var msg := ("expected the %d constants at their pinned values and the kinds CellWorld's; got %d names, "
-		+ "%d expected, %d read, mismatches [%s], kinds shared %s") % [
-			names.size(), names.size(), expected.size(), got.size(), ", ".join(wrong), str(kinds_shared)]
+	var source: Script = LiquidConstants
+	var stiffness := source.get_script_constant_map().has("DENSITY_STIFFNESS_Q")
+	var ok := aligned and wrong.is_empty() and kinds_shared and not stiffness
+	var msg := ("expected the %d constants at their pinned values, the kinds CellWorld's and no constant DENSITY_STIFFNESS_Q; got %d names, "
+		+ "%d expected, %d read, mismatches [%s], kinds shared %s, the stiffness held %s") % [
+			names.size(), names.size(), expected.size(), got.size(), ", ".join(wrong), str(kinds_shared), str(stiffness)]
 	return H.result("liquid_constants_pinned", ok, msg)
 
 

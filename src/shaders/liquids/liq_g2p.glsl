@@ -3,29 +3,39 @@
 
 // liq_g2p: the two stages that give a particle its velocity from the grid
 // (liquids design 2026-11-02, 6.1 stages 13 and 13b, 6.2, 6.4 and 6.6;
-// bounds B1, B2 and B5; rulings R12, R20, R22 to R25 and R61), each the
+// settling design 2026-11-23, 6.1, and its amendment 1, 5.2; bounds B1,
+// B2 and B5; rulings R12, R20, R22 to R25 and R61), each the
 // transcription of its twin class and bit-equal to it, selected by the
 // push block's `part`:
 //   part 0  LiqG2p.run (src/liquids/twin/stage_g2p.gd), stage 13: every
 //           live particle in a TYPE_FLUID cell, or in a TYPE_AIR cell
-//           that the cell below carries (blends), samples the new faces
-//           (u, v) and the saved ones (u_old, v_old) with stage 2's
-//           stencil and blends per axis, vel + (pic - old) * FLIP_NUM /
-//           FLIP_DEN + (pic - vel) * (FLIP_DEN - FLIP_NUM) / FLIP_DEN,
-//           each quotient by orientation (B5); then the rest rule, both
-//           axes 0 when each is under REST_SPEED_Q, and the cap;
+//           that the cell below carries (blends; the support's fit test),
+//           samples the new faces (u, v) and the saved ones (u_old,
+//           v_old) with stage 2's stencil; where the four samples are all
+//           under REST_SPEED_Q in magnitude the field is at rest
+//           (field_at_rest, S20) and the saved samples are read as the
+//           new ones, so the FLIP term is 0; then it blends per axis, vel
+//           + (pic - old) * FLIP_NUM / FLIP_DEN + (pic - vel) * (FLIP_DEN
+//           - FLIP_NUM) / FLIP_DEN, each quotient by orientation (B5);
+//           then the rest rule, both axes 0 when each is under
+//           REST_SPEED_Q, and the cap;
 //   part 1  LiqBuoyancy.run (src/liquids/twin/stage_buoyancy.gd), stage
-//           13b: every live particle in a TYPE_FLUID cell that neither is
-//           of its cell's majority nor is supported (rests_in_medium)
-//           adds GRAVITY_SUBSTEP_Q * (rho_self - rho_amb) / max(rho_self,
-//           rho_amb), by orientation, to vel_y, then the cap, unless the
-//           term is 0.
+//           13b: every live gas particle (KIND_GAS; a liquid or a
+//           sediment particle is skipped before anything is read of its
+//           cell, settling design 6.1) in a TYPE_FLUID cell that neither
+//           is of its cell's majority nor is supported (rests_in_medium,
+//           on the fit test) adds GRAVITY_SUBSTEP_Q * (rho_self -
+//           rho_amb) / max(rho_self, rho_amb), by orientation, to vel_y,
+//           then the cap, unless the term is 0.
 // Stage 13b has no file of its own in the plan (ruling R20 added it behind
 // stage 13): it shares this one as the mass stage shares liq_p2g, both
 // parts being a dispatch over the particles that writes a particle's own
 // velocity from grid words, with one predicate between them
 // (LiqBuoyancy.carried_below in part 0, rests_in_medium in part 1, the
-// grid include's).
+// grid include's). Each reads the particle's amount for the fit test
+// before the invocation stores a word (the re-read rule, R165): part 0
+// asks blends before its two stores and part 1 asks rests_in_medium before
+// its one, and neither stores the amount.
 //
 // One invocation per particle slot under `live`; a dead particle (amount
 // 0) is untouched (R10). Order-free (exact S1, P3): an invocation reads
@@ -43,9 +53,11 @@
 // div_oriented_i64 on its 64-bit sum. The blend's two differences and its
 // sum are formed in one word, as the twin asserts they fit; each product
 // with FLIP_NUM or FLIP_DEN - FLIP_NUM divides by FLIP_DEN through
-// mul_div_oriented, the magnitude's product in two words. The rest rule
-// compares each axis with both ends of the open range, the twin's absi
-// under the rest speed for any word. Stage 13b's term is one signed
+// mul_div_oriented, the magnitude's product in two words. The still
+// field's four comparisons and the rest rule compare each word with both
+// ends of the open range, the twin's absi under the rest speed for any
+// word (a sample may be any word, and the magnitude of -2^31 is no signed
+// word). Stage 13b's term is one signed
 // product of GRAVITY_SUBSTEP_Q and the difference of two densities, two
 // positive words, divided by the larger by orientation; its magnitude is
 // at most GRAVITY_SUBSTEP_Q. The twin adds the term to vel_y in 64 bits
@@ -91,7 +103,7 @@ layout(set = 0, binding = 12, std430) restrict readonly buffer Driver { int driv
 #define LIQUID_GRID_DRIVER
 #define LIQUID_GRID_STORE
 #include "liquid_grid.glslinc"
-// include-hash liquid_grid.glslinc 3fa9d0dc56d78da04ed36ea95095b4f7
+// include-hash liquid_grid.glslinc ed4ae319780edc34f06ac084eb8356cb
 
 // The face f of one of the four lattices LiqG2p.run samples: 0 the new u
 // faces, 1 the saved ones (u_old), 2 the new v faces, 3 the saved ones.
@@ -146,10 +158,21 @@ int blend(int vel, int pic, int old) {
 }
 
 // LiqG2p.blends: whether stage 13 blends live particle i, its cell
-// TYPE_FLUID, or TYPE_AIR with the cell below carrying it (R25).
+// TYPE_FLUID, or TYPE_AIR with the cell below carrying it (R25, on the fit
+// test).
 bool blends(int i) {
     int t = type[cell_of_particle(i)];
     return t == TYPE_FLUID || (t == TYPE_AIR && carried_below(i));
+}
+
+// LiqG2p.field_at_rest (S20): whether the four samples, the new field's
+// (pic) and the saved one's (old) on both axes, are all under
+// REST_SPEED_Q in magnitude, each compared with both ends of the open
+// range.
+bool field_at_rest(int pic_x, int old_x, int pic_y, int old_y) {
+    int rest = k.rest_speed_q;
+    return pic_x > -rest && pic_x < rest && old_x > -rest && old_x < rest
+        && pic_y > -rest && pic_y < rest && old_y > -rest && old_y < rest;
 }
 
 // LiqG2p.run for particle i
@@ -162,12 +185,16 @@ void g2p(int i) {
     int h = k.height;
     int px = particles[base + W_POS_X];
     int py = particles[base + W_POS_Y];
-    int vx = blend(particles[base + W_VEL_X],
-        sample_lattice(0, px, py - HALF, w, h - 1, w + 1),
-        sample_lattice(1, px, py - HALF, w, h - 1, w + 1));
-    int vy = blend(particles[base + W_VEL_Y],
-        sample_lattice(2, px - HALF, py, w - 1, h, w),
-        sample_lattice(3, px - HALF, py, w - 1, h, w));
+    int pic_x = sample_lattice(0, px, py - HALF, w, h - 1, w + 1);
+    int old_x = sample_lattice(1, px, py - HALF, w, h - 1, w + 1);
+    int pic_y = sample_lattice(2, px - HALF, py, w - 1, h, w);
+    int old_y = sample_lattice(3, px - HALF, py, w - 1, h, w);
+    if (field_at_rest(pic_x, old_x, pic_y, old_y)) {
+        old_x = pic_x;
+        old_y = pic_y;
+    }
+    int vx = blend(particles[base + W_VEL_X], pic_x, old_x);
+    int vy = blend(particles[base + W_VEL_Y], pic_y, old_y);
     int rest = k.rest_speed_q;
     if (vx > -rest && vx < rest && vy > -rest && vy < rest) {
         vx = 0;
@@ -186,10 +213,10 @@ int quantum(int rho_self, int rho_amb) {
     return div_oriented64(hi, lo, max(rho_self, rho_amb));
 }
 
-// LiqBuoyancy.run for particle i
+// LiqBuoyancy.run for particle i: gas alone.
 void buoyancy(int i) {
     int base = i * PARTICLE_WORDS;
-    if (particles[base + W_AMOUNT] == 0) {
+    if (particles[base + W_AMOUNT] == 0 || particles[base + W_KIND] != KIND_GAS) {
         return;
     }
     int c = cell_of_particle(i);

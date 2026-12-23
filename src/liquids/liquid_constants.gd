@@ -5,10 +5,10 @@ extends RefCounted
 ## transcription: every quantum is derived in its comment from the scales
 ## of FixedMath (exact arithmetic design 4.1) and the design's rates, as an
 ## integer rational (exact R4). The builder's values at the end (the Jacobi
-## count, the rest speed, the stiffness, the spigot spread and the erosion
-## pair) start where the design says and are re-pinned by the probes and
-## tests named beside them. test_liquid_constants.gd holds every value by
-## equality and the pressure bound of design B4 as a range test.
+## count, the rest speed, the spigot spread and the erosion pair) start
+## where the design says and are re-pinned by the probes and tests named
+## beside them. test_liquid_constants.gd holds every value by equality and
+## the pressure bound of design B4 as a range test.
 
 ## Substeps per cell tick (design 3): the physics frame runs at 60 Hz, the
 ## tick every sixth frame (CellsSandbox.TICK_FRAMES), two substeps per
@@ -198,25 +198,6 @@ const JACOBI_ITERATIONS := 40
 ## The sediment rest handoff reads under 8 * REST_SPEED_Q, a tenth of a
 ## cell per tick (design 7.5).
 const REST_SPEED_Q := 655
-
-## The density correction's stiffness (design 6.1 stage 7; the builder's):
-## a fluid cell with fill_all above FRAC_ONE adds (fill_all - FRAC_ONE) *
-## DENSITY_STIFFNESS_Q >> 20 to its divergence, so the constant is the
-## FRAC_ONE fraction of the excess fed back per substep: 2^15, a 1 / 32
-## (the float solver's 500 becomes this quantum rational), pinned by the
-## twin probe's part (c) (twin_probe.gd and REPORT.md, plan Task 9,
-## 2026-11-08) among 8192, 32_768 and 131_072: a cell of the 16x16 pool
-## overfilled to twelve particles (fill_all 3 * FRAC_ONE / 2) holds under
-## nine at substep 20 of the 24 allowed at 32_768, with the faces around
-## it at 3800 to 6000 quanta and max |p| within 10 percent of the
-## hydrostatic; at 8192 it still holds twelve at substep 24; at 131_072 it
-## is under nine at substep 6 but overshoots to six and swings between
-## seven and nine with the faces at a quarter of a cell per tick. The
-## settling design (2026-11-23, 6.1 and 7.1) removes the correction and
-## this constant with it: the twin's stage 7 stops reading it at the
-## settling plan's wire-in (Task 14), and it stays until that plan's Task
-## 16, which removes it with the device's stage 7, its last reader.
-const DENSITY_STIFFNESS_Q := 32_768
 
 ## The spigot's cone (design 6.7; the builder's, design 13): the
 ## perpendicular perturbation as a FRAC_ONE fraction of the aim speed, a

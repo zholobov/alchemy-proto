@@ -1,0 +1,13 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+FAIL particle_states_meet_every_branch
+  expected 11 cases of distinct names over the stages { "liq_g2p": 2, "liq_buoyancy": 1, "liq_advect": 2, "liq_surface": 1, "liq_spigot": 5 }, each in the stages' range, every one of the 110 branches met and none counted that is not listed, and every case changed by the twin's class but ["spigot_nothing", "spigot_off"]; got 10 cases, 10 names, stages { "liq_g2p": 1, "liq_buoyancy": 1, "liq_advect": 2, "liq_surface": 1, "liq_spigot": 5 }, out of range [], not met ["stage 13: a new u sample one quantum under the rest speed", "stage 13: a new u sample of the rest speed", "stage 13: a saved u sample one quantum under the rest speed", "stage 13: a saved u sample of the rest speed", "stage 13: a new v sample one quantum under the rest speed", "stage 13: a new v sample of the rest speed", "stage 13: a saved v sample one quantum under the rest speed", "stage 13: a saved v sample of the rest speed", "stage 13: a particle in an AIR cell over a cell it fits to the quantum", "stage 13: a particle in an AIR cell over a cell it misses by one quantum", "stage 13b: a particle outside a FLUID cell", "stage 13b: a particle of its cell\'s majority", "stage 13b: a sinking particle in the bottom row", "stage 13b: a sinking particle over an obstacle", "stage 13b: a sinking particle over a cell it fits", "stage 13b: a sinking particle over a cell it fits to the quantum", "stage 13b: a sinking particle over a cell it misses by one quantum", "stage 13b: a sinking particle over a cell it does not fit, of a lighter majority", "stage 13b: a sinking particle over a cell it does not fit that carries it", "stage 13b: a rising particle under an obstacle", "stage 13b: a rising particle under a cell it fits to the quantum", "stage 13b: a rising particle under a cell it misses by one quantum", "stage 13b: a rising particle under a cell it does not fit, of a heavier majority", "stage 13b: a rising particle under a cell it does not fit that holds it", "stage 13b: the cap clamps a sinking particle", "stage 14: a particle in an AIR cell over a cell it fits to the quantum", "stage 14: a particle in an AIR cell over a cell it misses by one quantum"], not listed [], 110 branches listed and 83 met, wrongly changed or unchanged []
+FAIL particle_states_g2p_values
+FAIL particle_states_buoyancy_values
+FAIL particle_states_advect_values
+PASS particle_states_push_out_values
+PASS particle_states_surface_values
+PASS particle_states_spigot_values
+PASS particle_states_dominant_words_held
+Loaded 19 substances
+godot_safe: no script error (Godot's exit status 0).

@@ -25,9 +25,9 @@ extends RefCounted
 ## cell and its moves and shares fill a hole (LiqSettle), each by whole
 ## quanta that reach a fixed point. The pressure is then the pressure of
 ## an incompressible flow under gravity and holds no fill. The device's
-## stage (liq_divergence.glsl) keeps the correction until the settling
-## plan's Task 20 ports the stage; DENSITY_STIFFNESS_Q stays in
-## LiquidConstants for it and no line of the twin reads it.
+## stage (liq_divergence.glsl) dropped the correction at the settling
+## plan's Task 16, and DENSITY_STIFFNESS_Q left LiquidConstants with it,
+## the push block's word that carried it reserved and 0.
 ##
 ## Bounds: at this stage a face is a mean of capped velocities plus the
 ## gravity quantum, under VEL_CAP_Q + GRAVITY_SUBSTEP_Q in magnitude, so

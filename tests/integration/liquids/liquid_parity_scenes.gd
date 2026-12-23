@@ -569,7 +569,7 @@ static func crowded_state() -> LiquidState:
 	##     tie for the dominant substance, in a cell that holds FLUID_FILL_Q
 	##     to the quantum (FLUID, and no AIR cell for the grains under it
 	##     to float against) under the ring and is not full (the density
-	##     correction pulls on it);
+	##     correction pulled on it until the settling plan's Task 16);
 	##   - (3, 1): two waters of 50_000 and a steam bubble under the ring
 	##     (an AIR cell);
 	##   - the wall cells (2, 4) and (2, 0): a water with a mercury

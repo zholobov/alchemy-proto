@@ -70,9 +70,9 @@ static func _words(s: LiquidState, words: Array[int]) -> Array[int]:
 
 
 static func _test_cases_meet_every_branch() -> Dictionary:
-	## The fixture of the stage parity's clause 10: ten cases of distinct
-	## names over the five stages (stage 13, 13b, 14 on two states, 15 and
-	## the spigot's on five), each state in the range the stages index by
+	## The fixture of the stage parity's clause 10: eleven cases of distinct
+	## names over the five stages (stage 13 on two states, 13b, 14 on two,
+	## 15 and the spigot's on five), each state in the range the stages index by
 	## (LiquidStateRange: a case out of range would reach no stage of the
 	## device). The tally of the branches the twin's stage meets, taken
 	## over the cases, holds every entry of MUST_SEE and counts nothing that
@@ -81,9 +81,18 @@ static func _test_cases_meet_every_branch() -> Dictionary:
 	## every case but the two whose names say there is nothing to do, a
 	## spigot with nothing to spawn and one that is off, which it leaves
 	## word for word: a stage that did nothing cannot compare equal on the
-	## eight, and one that did something cannot on the two. Break: remove a
-	## particle a branch stands on (the tally misses it), add a branch to
-	## the tally without listing it, or lay a case out of range.
+	## nine, and one that did something cannot on the two. The branches
+	## are 110 since the settling plan's Task 16 (91 before): stage 13
+	## gained the still field of S20 (a moving particle in a field at rest
+	## and each of its four samples one quantum under the rest speed and
+	## at it) and the fit test's bound under a particle in an AIR cell;
+	## stage 13b was counted again on the stage as it stands, gas alone
+	## with the support on the fit test (a liquid and a sediment minority
+	## met by the skip, each side of the fit test with its bound to the
+	## quantum, the afloat clause gone from the stage's reach); stage 14
+	## gained the fit test's bound. Break: remove a particle a branch
+	## stands on (the tally misses it), add a branch to the tally without
+	## listing it, or lay a case out of range.
 	var rows := LiquidParticleStates.cases()
 	var names := {}
 	var stages := {}
@@ -115,11 +124,11 @@ static func _test_cases_meet_every_branch() -> Dictionary:
 	for what: String in seen:
 		if not LiquidParticleStates.MUST_SEE.has(what):
 			unlisted.append(what)
-	var expected_stages := {LiquidParticleStates.G2P: 1, LiquidParticleStates.BUOYANCY: 1, LiquidParticleStates.ADVECT: 2,
+	var expected_stages := {LiquidParticleStates.G2P: 2, LiquidParticleStates.BUOYANCY: 1, LiquidParticleStates.ADVECT: 2,
 		LiquidParticleStates.SURFACE: 1, LiquidParticleStates.SPIGOT: 5}
-	var ok := (rows.size() == 10 and names.size() == 10 and stages == expected_stages and out_of_range.is_empty() and wrong.is_empty()
-		and unseen.is_empty() and unlisted.is_empty() and LiquidParticleStates.MUST_SEE.size() == 91 and seen.size() == 91)
-	var msg := "expected 10 cases of distinct names over the stages %s, each in the stages' range, every one of the 91 branches met and none counted that is not listed, and every case changed by the twin's class but %s; got %d cases, %d names, stages %s, out of range %s, not met %s, not listed %s, %d branches listed and %d met, wrongly changed or unchanged %s" % [
+	var ok := (rows.size() == 11 and names.size() == 11 and stages == expected_stages and out_of_range.is_empty() and wrong.is_empty()
+		and unseen.is_empty() and unlisted.is_empty() and LiquidParticleStates.MUST_SEE.size() == 110 and seen.size() == 110)
+	var msg := "expected 11 cases of distinct names over the stages %s, each in the stages' range, every one of the 110 branches met and none counted that is not listed, and every case changed by the twin's class but %s; got %d cases, %d names, stages %s, out of range %s, not met %s, not listed %s, %d branches listed and %d met, wrongly changed or unchanged %s" % [
 		str(expected_stages), str(LiquidParticleStates.UNCHANGED), rows.size(), names.size(), str(stages), str(out_of_range), str(unseen), str(unlisted),
 		LiquidParticleStates.MUST_SEE.size(), seen.size(), str(wrong)]
 	return H.result("particle_states_meet_every_branch", ok, msg)
@@ -163,6 +172,40 @@ static func _test_g2p_values() -> Dictionary:
 	## (particle 5), divide a sample by WEIGHT_ONE (particle 6 reads its
 	## field 20 quanta short, at 655_359, and keeps 655_340), or blend a
 	## particle in free flight.
+	## And on g2p_field_at_rest, the still field of S20 (LiqG2p.field_at_
+	## rest: the four samples all under 655 in magnitude, and then the
+	## saved samples read as the new ones, so the FLIP term is 0), each
+	## particle at vel (3000, -3000) in row 1 but for the two in row 0:
+	##   0  (654, -654, 654, -654), at rest: vel_x 3000 + (654 - 3000) /
+	##      20 = 3000 - 117 (2346 / 20 = 117.3) = 2883; vel_y -3000 + (654
+	##      + 3000) / 20 = -3000 + 182 (3654 / 20 = 182.7) = -2818. (With
+	##      the FLIP term, 1308 * 19 / 20 = 24_852 / 20 = 1242 more on each
+	##      axis: (4125, -1576).)
+	##   1  (655, -654, 654, -654), not at rest: vel_x 3000 + 1309 * 19 /
+	##      20 (24_871 / 20 = 1243) - 2345 / 20 (117) = 4126; vel_y -3000 +
+	##      1242 + 182 = -1576;
+	##   2  (654, -655, 654, -654): vel_x 3000 + 1243 - 117 = 4126, vel_y
+	##      -1576;
+	##   3  (654, -654, -655, -654): vel_x 3000 + 1242 - 117 = 4125; vel_y
+	##      -3000 + (-1 * 19 / 20 = 0) + 2345 / 20 = -2883 (the same at
+	##      rest or not: x decides);
+	##   4  (654, -654, 654, 655): vel_x 4125; vel_y -3000 + 0 + 182 =
+	##      -2818.
+	##   5  carried in row 0 (it misses fitting the cell below by one
+	##      quantum) in region 5, a field that fell by 7, vel (2000, 0): as
+	##      particle 10 above, (1944, -156);
+	##   6  in free flight in row 0 (it fits the cell below to the
+	##      quantum): untouched, (5, 5).
+	## Break: keep the FLIP term in a field at rest (0 reads (4125,
+	## -1576)), compare a sample with <= (1 to 4 read at rest: vel_x
+	## 2883), or carry a particle over a cell it fits (6 is blended).
+	var field := _after("g2p_field_at_rest")
+	var field_expected: Array[int] = [2883, -2818, 4126, -1576, 4126, -1576, 4125, -2883, 4125, -2818, 1944, -156, 5, 5]
+	var field_got: Array[int] = []
+	var field_flag := -1
+	if field != null:
+		field_got = _words(field, [W_VEL_X, W_VEL_Y])
+		field_flag = field.changed[field.flag]
 	var after := _after("g2p_rest_cap_and_blend")
 	var expected: Array[int] = [
 		0, 0, 655, 0, 0, -655, 0, 0, 654, 655,
@@ -174,9 +217,9 @@ static func _test_g2p_values() -> Dictionary:
 	if after != null:
 		got = _words(after, [W_VEL_X, W_VEL_Y])
 		flag = after.changed[after.flag]
-	var ok := after != null and got == expected and flag == 1
-	var msg := "expected the velocities (vel_x, vel_y) of the 14 particles after stage 13 = %s and the changed flag 1; got %s and %d" % [
-		str(expected), str(got), flag]
+	var ok := after != null and got == expected and flag == 1 and field != null and field_got == field_expected and field_flag == 1
+	var msg := "expected the velocities (vel_x, vel_y) of the 14 particles after stage 13 = %s and of the 7 of the still field %s, the changed flag 1 in both; got %s and %s, the flags %d and %d" % [
+		str(expected), str(field_expected), str(got), str(field_got), flag, field_flag]
 	return H.result("particle_states_g2p_values", ok, msg)
 
 
@@ -213,23 +256,46 @@ static func _test_buoyancy_values() -> Dictionary:
 	##   16 mercury in the bottom row: untouched, 100;
 	##   17 steam in the top row, (4, 0): dest is off the grid, so it is
 	##      supported: -100.
+	## The gas particles laid for the fit test (settling plan Task 16),
+	## the air ones sinking in steam by 3276 * (1258 - 629) / 1258 =
+	## 2_060_604 / 1258 = 1638 exactly:
+	##   18 air, 100, over (16, 3) at 917_504 = FRAC_ONE - 131_072: it
+	##      fits, nothing carries it: 100 + 1638 = 1738;
+	##   19 air over (17, 3) at 917_505, steam: it does not fit, but steam
+	##      (629) is lighter than air (1258): 1738;
+	##   20 air over (18, 3) at 917_505, water (not lighter): carried, 100;
+	##   21 air over the obstacle (19, 3): carried, 100;
+	##   22 air in the bottom row: the grid's edge carries it, 100;
+	##   23 air at 655_000 over the empty (21, 3): 656_638, clamped to
+	##      655_360;
+	##   24 steam, -100, under (22, 1) at 917_504, water: it fits: -3374;
+	##   25 steam under (23, 1) at 917_505, water, heavier than steam:
+	##      -3374;
+	##   26 steam under (24, 1) at 917_505, steam (629 <= 629): held, -100;
+	##   27 steam under the obstacle (25, 1): held, -100;
+	##   28 steam in a cell of steam, the majority: -100;
+	##   29 steam in a cell typed AIR: -100.
 	## (Before Task 14 the liquids and the ash took their terms too:
 	## 3133, 3133, -1738, -3133 for 0, 2, 7, 9 and 655_360 for 12.)
 	## vel_x is 0 throughout and stays. Break: push a liquid or a
 	## sediment particle (0 reads 3133, 12 reads 655_360), hold a bubble
 	## afloat under an AIR cell (5 reads -100), measure against the
 	## cell's mean density, floor the steam's quotient (-3375), push a
-	## gas particle at the grid's edge (17 reads -3374), or drop the cap
-	## (13 reads -658_274).
+	## gas particle at the grid's edge (17 reads -3374), drop the cap
+	## (13 reads -658_274), read the support's full test for the fit test
+	## (20 and 26 are pushed under fill >= FRAC_ONE: 1738 and -3374), or
+	## take a particle that fits to the quantum for one that does not (18
+	## is carried at 917_504: 100).
 	var after := _after("buoyancy_support_and_cap")
-	var expected: Array[int] = [100, 100, 100, 100, -3374, -3374, -100, -100, -100, -100, -100, 50, 655_000, -CAP, 100, 100, 100, -100]
+	var expected: Array[int] = [100, 100, 100, 100, -3374, -3374, -100, -100, -100, -100, -100, 50, 655_000, -CAP, 100, 100, 100, -100,
+		1738, 1738, 100, 100, 100, CAP, -3374, -3374, -100, -100, -100, -100]
 	var got: Array[int] = []
 	var still := false
 	if after != null:
 		got = _words(after, [W_VEL_Y])
 		still = _words(after, [W_VEL_X]).count(0) == after.live
 	var ok := after != null and got == expected and still
-	var msg := "expected vel_y of the 18 particles after stage 13b = %s with every vel_x 0; got %s, vel_x all 0 %s" % [str(expected), str(got), str(still)]
+	var msg := "expected vel_y of the 30 particles after stage 13b = %s with every vel_x 0; got %s, vel_x all 0 %s" % [str(expected), str(got), str(still)]
 	return H.result("particle_states_buoyancy_values", ok, msg)
 
 
@@ -266,11 +332,15 @@ static func _test_advect_values() -> Dictionary:
 	##   16 from (2P - 10_000, 4P - 10_000) at (200_000, 200_000): x takes
 	##      16_666 into column 2 (carry 8), and y is then blocked by the
 	##      obstacle (2, 4): y = 4P - 1, vel_y and carry_y 0;
-	##   17 dead: untouched.
+	##   17 dead: untouched;
+	##   18 AIR over a cell at 917_504, which it fits to the quantum: free
+	##      flight from rest, vel_y 3276, a step of 273;
+	##   19 AIR over a cell at 917_505 of water, which it misses by one
+	##      quantum: carried, no gravity, vel_x 120 a step of 10.
 	## Break: floor a negative step (13 steps -9), test the wall for a
 	## zero step, clamp to the wall's edge and not the cell's, test y in
-	## the old column (16 moves on), or give a FLUID cell's particle
-	## gravity.
+	## the old column (16 moves on), give a FLUID cell's particle
+	## gravity, or read the support's full test (19 falls: vel_y 3276).
 	var after := _after("advect_steps_and_walls")
 	var row := P + HALF
 	var expected: Array[int] = [
@@ -292,12 +362,14 @@ static func _test_advect_values() -> Dictionary:
 		5 * P - 1, 3 * P + HALF, 0, 0, 0, 0,
 		2 * P - 10_000 + 16_666, 4 * P - 1, 200_000, 0, 8, 0,
 		2 * P + HALF, row, 300, 300, 0, 0,
+		6 * P + HALF, 4 * P + HALF + 273, 0, 3276, 0, 0,
+		3 * P + HALF + 10, 4 * P + HALF, 120, 0, 0, 0,
 	]
 	var got: Array[int] = []
 	if after != null:
 		got = _six(after)
 	var ok := after != null and got == expected
-	var msg := "expected [pos_x, pos_y, vel_x, vel_y, carry_x, carry_y] of the 18 particles after stage 14 = %s; got %s" % [str(expected), str(got)]
+	var msg := "expected [pos_x, pos_y, vel_x, vel_y, carry_x, carry_y] of the 20 particles after stage 14 = %s; got %s" % [str(expected), str(got)]
 	return H.result("particle_states_advect_values", ok, msg)
 
 

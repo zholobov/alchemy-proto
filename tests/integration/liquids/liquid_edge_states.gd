@@ -463,8 +463,8 @@ static func _buoyancy_at_a_words_ends() -> Dictionary:
 	## take -3033, at vel_y -2^31 + 100, -2^31 + 3032 (the highest whose
 	## sum passes the bottom of a word) and -2^31 + 3033 (the first whose
 	## sum is a word, -2^31). Those six were laid for the push on liquid,
-	## which the device keeps until the settling plan's Task 16; the
-	## twin's stage 13b pushes gas alone since that plan's Task 14 and
+	## which the twin's stage 13b dropped at the settling plan's Task 14
+	## and the device's at its Task 16: the stage pushes gas alone and
 	## leaves them as they are. So six gas particles follow them (the six
 	## before them and the cells' words are as laid for the push on
 	## liquid), at the two ends of a word with the push of gas:

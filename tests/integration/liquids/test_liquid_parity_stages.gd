@@ -105,8 +105,12 @@ extends RefCounted
 ##    on the states laid by hand for it (LiquidParticleStates.cases; its
 ##    header says what each holds): the rest rule one quantum under
 ##    REST_SPEED_Q and at it, the cap at VEL_CAP_Q and one past it in both
-##    signs, the blend's two quotients by orientation; the support rule's
-##    every clause with a lighter and a heavier liquid above and below; a
+##    signs, the blend's two quotients by orientation, the still field's
+##    four samples one quantum under the rest speed and at it (S20); the
+##    support rule's every clause with a lighter and a heavier medium
+##    above and below, its fit test at FRAC_ONE - amount and one quantum
+##    over, and a liquid and a sediment minority stage 13b skips (it
+##    pushes gas alone); a
 ##    step into a wall on each axis and in each direction and off each
 ##    edge of the grid, a zero step that keeps its carry, the landing on
 ##    the last quantum before an obstacle and on its first, the push-out
@@ -197,14 +201,13 @@ const COUNT_STATES: PackedStringArray = ["fill_pouring", "tall_pool", "calm_at_r
 const MUST_SEE: PackedStringArray = [
 	"a dead particle", "a gas particle", "a sediment particle", "a particle of its cell's majority",
 	"a supported minority particle", "an unsupported minority particle", "a particle in an obstacle cell",
-	"a FLUID cell above the target", "a FLUID cell under the target that is pulled on", "a FLUID cell at a free surface",
 	"an AIR cell that holds particles", "an obstacle cell", "a face sum past one word", "a negative face sum",
 	"a cell's energy past one word", "a run longer than MERGE_ABOVE", "a tie for a cell's dominant substance",
 	"a face with no weight", "a face the wall zero keeps", "a face the wall zero clears",
-	"a sinking minority in the bottom row", "a sinking minority over an obstacle", "a sinking minority over a cell that is not full",
-	"a sinking minority over a full cell", "a rising minority in the top row", "a rising minority under an obstacle",
-	"a rising condensed minority under an AIR cell", "a rising minority under a cell that is not full",
-	"a rising minority under a full cell", "a FLUID cell in the top row", "a FLUID cell under an obstacle and under the target",
+	"a sinking minority in the bottom row", "a sinking minority over an obstacle", "a sinking minority over a cell it fits",
+	"a sinking minority over a cell it does not fit", "a rising minority in the top row", "a rising minority under an obstacle",
+	"a rising condensed minority under an AIR cell", "a rising minority under a cell it fits",
+	"a rising minority under a cell it does not fit",
 	# stage 8
 	"a FLUID cell beside a FLUID cell of another density", "a FLUID cell beside an AIR cell", "a FLUID cell beside a wall or the grid's edge",
 	"a FLUID cell with no neighbour in the solve", "a FLUID cell of gas alone", "a pressure left in a cell that is not FLUID",
@@ -243,13 +246,15 @@ static func seen_in(e: LiquidState, seen: Dictionary) -> void:
 	## unsupported one (the predicate of stage 3b) and, for a minority,
 	## which way it pushes and what it pushes toward (the grid's edge, an
 	## obstacle, an AIR cell for a condensed particle that rises, a cell
-	## that is not full, a full cell); per cell its type's branch of the
-	## density correction (above the target, pulled on, at a free
-	## surface, in the top row, under an obstacle), an AIR cell that holds
-	## particles, an obstacle, an
-	## energy sum past a word, a run longer than MERGE_ABOVE, a tie for
-	## the dominant substance; per face a sum past one word, a negative
-	## sum, no weight, and whether the wall zero keeps it.
+	## it fits, a cell it does not fit: the support's fit test, fill_all
+	## of the cell over FRAC_ONE - amount, LiqBuoyancy.supported); per
+	## cell an AIR cell that holds particles, an obstacle, an energy sum
+	## past a word, a run longer than MERGE_ABOVE, a tie for the dominant
+	## substance; per face a sum past one word, a negative sum, no weight,
+	## and whether the wall zero keeps it. Stage 7 is the outflow alone on
+	## both sides since the settling plan's Task 16 and has no branch but
+	## a cell's type; the tally of the density correction's branches went
+	## with the correction.
 	for i in range(e.live):
 		if e.particle(i, LiquidConstants.W_AMOUNT) == 0:
 			LiquidParity.count(seen, "a dead particle")
@@ -268,16 +273,17 @@ static func seen_in(e: LiquidState, seen: Dictionary) -> void:
 		var c := e.cell_of_particle(i)
 		var rho_self := e.substance_density[e.particle(i, LiquidConstants.W_SUBSTANCE)]
 		var rho_amb := e.substance_density[e.dominant[c]]
+		var room := ONE - e.particle(i, LiquidConstants.W_AMOUNT)
 		if rho_self > rho_amb:
 			var below := c + e.width
 			if below >= e.cell_count:
 				LiquidParity.count(seen, "a sinking minority in the bottom row")
 			elif e.obstacle[below] == 1:
 				LiquidParity.count(seen, "a sinking minority over an obstacle")
-			elif e.fill_all[below] < ONE:
-				LiquidParity.count(seen, "a sinking minority over a cell that is not full")
+			elif e.fill_all[below] <= room:
+				LiquidParity.count(seen, "a sinking minority over a cell it fits")
 			else:
-				LiquidParity.count(seen, "a sinking minority over a full cell")
+				LiquidParity.count(seen, "a sinking minority over a cell it does not fit")
 		elif rho_self < rho_amb:
 			var above := c - e.width
 			if above < 0:
@@ -286,25 +292,14 @@ static func seen_in(e: LiquidState, seen: Dictionary) -> void:
 				LiquidParity.count(seen, "a rising minority under an obstacle")
 			elif kind != LiquidConstants.KIND_GAS and e.fill_all[above] < LiquidConstants.FLUID_FILL_Q:
 				LiquidParity.count(seen, "a rising condensed minority under an AIR cell")
-			elif e.fill_all[above] < ONE:
-				LiquidParity.count(seen, "a rising minority under a cell that is not full")
+			elif e.fill_all[above] <= room:
+				LiquidParity.count(seen, "a rising minority under a cell it fits")
 			else:
-				LiquidParity.count(seen, "a rising minority under a full cell")
+				LiquidParity.count(seen, "a rising minority under a cell it does not fit")
 	for c in range(e.cell_count):
 		if e.obstacle[c] == 1:
 			LiquidParity.count(seen, "an obstacle cell")
-		if e.type[c] == LiquidConstants.TYPE_FLUID:
-			if c < e.width:
-				LiquidParity.count(seen, "a FLUID cell in the top row")
-			elif e.obstacle[c - e.width] == 1 and e.fill_all[c] < ONE:
-				LiquidParity.count(seen, "a FLUID cell under an obstacle and under the target")
-			if e.fill_all[c] > ONE:
-				LiquidParity.count(seen, "a FLUID cell above the target")
-			elif e.fill_all[c] < ONE and _at_free_surface(e, c):
-				LiquidParity.count(seen, "a FLUID cell at a free surface")
-			elif e.fill_all[c] < ONE:
-				LiquidParity.count(seen, "a FLUID cell under the target that is pulled on")
-		elif e.type[c] == LiquidConstants.TYPE_AIR and e.cell_amount_all[c] > 0:
+		if e.type[c] == LiquidConstants.TYPE_AIR and e.cell_amount_all[c] > 0:
 			LiquidParity.count(seen, "an AIR cell that holds particles")
 		if e.cell_energy_hi[c] != 0:
 			LiquidParity.count(seen, "a cell's energy past one word")
@@ -334,23 +329,6 @@ static func seen_in(e: LiquidState, seen: Dictionary) -> void:
 	for y in range(e.height):
 		for x in range(e.width + 1):
 			LiquidParity.count(seen, "a face the wall zero keeps" if LiqWallZero.u_kept(e, x, y) else "a face the wall zero clears")
-
-
-static func _at_free_surface(e: LiquidState, c: int) -> bool:
-	## Whether cell c is at a free surface as the device's stage 7 reads
-	## it (liq_divergence.glsl's at_free_surface, rulings R26 and R28): it
-	## lies in the top row, or the cell directly above it is not an
-	## obstacle and holds liquid and sediment under CellWorld.LIQ_MIN_Q.
-	## The twin's stage 7 holds no such test since the settling plan's
-	## Task 14 (the correction is gone from it); the device keeps the
-	## correction until that plan's Task 20, and this tally counts the
-	## branches of the device's stage.
-	var above := c - e.width
-	if above < 0:
-		return true
-	if e.obstacle[above] == 1:
-		return false
-	return e.fill_liquid[above] < CellWorld.LIQ_MIN_Q
 
 
 static func _faces(e: LiquidState) -> Array[Array]:
@@ -973,11 +951,37 @@ static func compare_jacobi_counts(gpu: LiquidGpuSolver, input: LiquidState, labe
 	return compared
 
 
+static func step_of(line: String) -> String:
+	## The step a difference's line names: its text between its first ", "
+	## and the first ": " after it ("golden_tick_5, stage liq_clear:
+	## cell_sub_condensed[364]: ..." names "stage liq_clear"); from the
+	## line's start when it holds no ", ", and to its end when no ": "
+	## follows.
+	var from := line.find(", ")
+	var start := from + 2 if from >= 0 else 0
+	var to := line.find(": ", start)
+	return line.substr(start) if to < 0 else line.substr(start, to - start)
+
+
+static func by_step(lines: PackedStringArray) -> String:
+	## The differences tallied by step (step_of), every step with its count
+	## in the order the steps first occur; "none" when there is none.
+	var counts := {}
+	for line in lines:
+		var key := step_of(line)
+		counts[key] = int(counts.get(key, 0)) + 1
+	var parts := PackedStringArray()
+	for key: String in counts:
+		parts.append("%s = %d" % [key, counts[key]])
+	return "none" if parts.is_empty() else "; ".join(parts)
+
+
 static func check(prepared: Dictionary) -> Dictionary:
 	## The clauses against what prepare built. The result carries,
 	## beside the name, the verdict and the message the runner prints
-	## (which lists the first differences), every difference found, under
-	## "differences", for a tool that looks for one of them.
+	## (which counts the differences by step, by_step, and lists the first
+	## of them), every difference found, under "differences", for a tool
+	## that looks for one of them.
 	var failures := PackedStringArray()
 	var scenes: Array[Dictionary] = prepared["scenes"]
 	var seen: Dictionary = prepared["seen"]
@@ -1087,7 +1091,7 @@ static func check(prepared: Dictionary) -> Dictionary:
 		+ "alone to equal its twin class on the %d states laid for them with every one of their %d branches met, each of stages 13 to 15 to leave the state alone over the case's stale slots and the spigot's to append the twin's particles over slots that hold words, "
 		+ "two substeps over the stale pool's particles past `live` to leave the twin's state with %s of its 60 kept, the twin's [run, skipped] [2, 0] and then [1, 1], "
 		+ "each of the %d stages that read a cell's dominant substance to equal its twin class, the words held to the table, on a state whose words lie outside it, nothing logged and every "
-		+ "solver released; got the twin's stages listed %s, scene gaps %s, driver %s, not met %s, %d difference(s)%s%s, %d stage "
+		+ "solver released; got the twin's stages listed %s, scene gaps %s, driver %s, not met %s, %d difference(s) (by step: %s)%s%s, %d stage "
 		+ "comparisons, %d solves at other counts, %d edge cases (off their edge or unchanged by the twin %s), %d particle-stage cases "
 		+ "(wrongly changed or unchanged %s; branches not met on them %s; %d of the %d met on the states' first inputs as well; %d run again over stale slots, %d of the spigot's over slots that hold words), "
 		+ "%d runs of two substeps over the stale pool, the twin's [run, skipped] %s, "
@@ -1097,7 +1101,7 @@ static func check(prepared: Dictionary) -> Dictionary:
 			LiquidGpuFrame.capacity_of(3, 3), str(JACOBI_COUNTS), str(COUNT_STATES), LiquidEdgeStates.cases().size(), cases.size(),
 			LiquidParticleStates.MUST_SEE.size(), str(STALE_KEPT), LiquidParticleStates.DOMINANT_STAGES.size(),
 			str(listed), str(scene_gaps), str(drivers), str(unseen),
-			failures.size(), "" if failures.is_empty() else ", the first: ", "; ".join(shown), stage_checks, count_checks,
+			failures.size(), by_step(failures), "" if failures.is_empty() else ", the first: ", "; ".join(shown), stage_checks, count_checks,
 			edge_checks, str(edge_gaps), case_checks, str(case_gaps), str(unmet), met_twice, LiquidParticleStates.MUST_SEE.size(),
 			stale_checks, spigot_cases, whole_checks, str(whole_counts), dominant_checks, dominant_outside, str(lists),
 			str(logged.slice(0, LISTED)), str(released)]

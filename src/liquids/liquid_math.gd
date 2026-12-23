@@ -247,9 +247,10 @@ static func mul_shr(a: int, b: int, s: int) -> int:
 	## (a * b) >> s for unsigned words whose product shifted fits a word
 	## (shr64 asserts it): the product as two words, the twin of
 	## umulExtended, shifted by shr64. A stage's bilinear weight (two
-	## POS_ONE fractions, a product up to 2^32, shifted by WEIGHT_SHIFT) and
-	## the density correction's term (an excess under 2^31 times the
-	## stiffness, shifted by FRAC_SHIFT) go through it on the GPU.
+	## POS_ONE fractions, a product up to 2^32, shifted by WEIGHT_SHIFT)
+	## goes through it on the GPU, as the density correction's term did (an
+	## excess under 2^31 times the stiffness, shifted by FRAC_SHIFT) until
+	## the settling plan's Task 16 removed the correction from stage 7.
 	var p := _umul_extended(a, b)
 	return shr64(p[0], p[1], s)
 

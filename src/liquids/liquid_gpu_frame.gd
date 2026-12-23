@@ -66,14 +66,17 @@ extends RefCounted
 ##       int run_seed_lo; int run_seed_hi;
 ##       int substeps_per_tick; int vel_cap_q; int gravity_substep_q;
 ##       int weight_shift; int inv_rho_shift; int fluid_fill_q;
-##       int density_stiffness_q; int p_settle_q; int visc_rate_den;
+##       int reserved_12; int p_settle_q; int visc_rate_den;
 ##       int flip_num; int flip_den; int rest_speed_q; int liq_min_q;
 ##       int spawn_amount_q; int spigot_spread_q; int t_ambient_q;
 ##       int merge_slots; int merge_above; int split_below;
 ##       int split_offset_q; int part; int skip_enabled;
 ##       int live; int substep; int tick_lo; int tick_hi; };
 ## as liquid_grid.glslinc declares it for every stage. The first 26 words
-## are the frame's for its life; the last six are a dispatch's own
+## are the frame's for its life (word 12, reserved_12, is 0: it carried
+## the density correction's stiffness until the settling plan's Task 16
+## took the correction out of stage 7, and keeps its place so that no
+## other word moves); the last six are a dispatch's own
 ## (PUSH_PART_WORD to PUSH_TICK_HI_WORD, set in a copy of the block for
 ## the dispatches of one substep, blocks_of): the part of a stage file it
 ## runs, whether its substep may be slept through, the particle slots its
@@ -350,7 +353,7 @@ const SPIGOT_ON := "on"
 ## (liquid_grid.glslinc).
 const PUSH_FIELDS: PackedStringArray = ["width", "height", "sub_cap", "capacity", "run_seed_lo", "run_seed_hi",
 	"substeps_per_tick", "vel_cap_q", "gravity_substep_q", "weight_shift", "inv_rho_shift", "fluid_fill_q",
-	"density_stiffness_q", "p_settle_q", "visc_rate_den", "flip_num", "flip_den", "rest_speed_q", "liq_min_q",
+	"reserved_12", "p_settle_q", "visc_rate_den", "flip_num", "flip_den", "rest_speed_q", "liq_min_q",
 	"spawn_amount_q", "spigot_spread_q", "t_ambient_q", "merge_slots", "merge_above", "split_below", "split_offset_q",
 	"part", "skip_enabled", "live", "substep", "tick_lo", "tick_hi"]
 
@@ -573,17 +576,18 @@ static func scalar_words(s: LiquidState) -> PackedInt32Array:
 static func push_words(width: int, height: int, sub_cap: int, capacity: int, run_seed: int) -> PackedInt32Array:
 	## The push constant block's words in the order of the GLSL block
 	## above: the shape, the run seed's low and high words as 32-bit
-	## patterns (FixedMath.hash32 folds 64-bit words), the substep's laws,
-	## the spigot's, the boundary's, then the six words a dispatch sets in
-	## its own copy of the block (blocks_of), 0 here: the part of a stage
-	## file, the skip's switch, the slots covered, the substep's index and
-	## the tick's two words. 32 words, 128 bytes.
+	## patterns (FixedMath.hash32 folds 64-bit words), the substep's laws
+	## (word 12 among them reserved, 0), the spigot's, the boundary's, then
+	## the six words a dispatch sets in its own copy of the block
+	## (blocks_of), 0 here: the part of a stage file, the skip's switch, the
+	## slots covered, the substep's index and the tick's two words. 32
+	## words, 128 bytes.
 	return PackedInt32Array([
 		width, height, sub_cap, capacity,
 		run_seed & LiquidMath.MASK32, (run_seed >> 32) & LiquidMath.MASK32,
 		LiquidConstants.SUBSTEPS_PER_TICK, LiquidConstants.VEL_CAP_Q, LiquidConstants.GRAVITY_SUBSTEP_Q,
 		LiquidConstants.WEIGHT_SHIFT, LiquidConstants.INV_RHO_SHIFT, LiquidConstants.FLUID_FILL_Q,
-		LiquidConstants.DENSITY_STIFFNESS_Q, LiquidConstants.P_SETTLE_Q, LiquidConstants.VISC_RATE_DEN,
+		0, LiquidConstants.P_SETTLE_Q, LiquidConstants.VISC_RATE_DEN,
 		LiquidConstants.FLIP_NUM, LiquidConstants.FLIP_DEN, LiquidConstants.REST_SPEED_Q, CellWorld.LIQ_MIN_Q,
 		LiquidConstants.SPAWN_AMOUNT_Q, LiquidConstants.SPIGOT_SPREAD_Q, CellWorld.T_AMBIENT_Q,
 		LiquidConstants.MERGE_SLOTS, LiquidConstants.MERGE_ABOVE, LiquidConstants.SPLIT_BELOW, LiquidConstants.SPLIT_OFFSET_Q,

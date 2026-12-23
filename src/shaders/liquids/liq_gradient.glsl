@@ -64,7 +64,7 @@ layout(set = 0, binding = 6, std430) restrict readonly buffer Driver { int drive
 #define LIQUID_GRID_TYPE
 #define LIQUID_GRID_DRIVER
 #include "liquid_grid.glslinc"
-// include-hash liquid_grid.glslinc 3fa9d0dc56d78da04ed36ea95095b4f7
+// include-hash liquid_grid.glslinc ed4ae319780edc34f06ac084eb8356cb
 
 // LiqGradient._loss: what a kept face between the "there" cell (tx, ty)
 // and the "here" cell (hx, hy) loses. A kept face has a TYPE_FLUID side

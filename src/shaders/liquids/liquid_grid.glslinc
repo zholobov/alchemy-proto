@@ -43,8 +43,12 @@
 
 // The constants every stage reads (LiquidGpuFrame.push_words: 32 int32
 // words in this order, LiquidGpuFrame.PUSH_FIELDS). The first 26 are the
-// solver's for its life. The last six are a dispatch's own: `part` selects
-// the part of a stage file it runs; `skip_enabled` is the twin's switch of
+// solver's for its life; of them word 12, `reserved_12`, is 0 and read by
+// no stage (it carried the density correction's stiffness until the
+// settling plan's Task 16 took the correction out of stage 7, and keeps
+// its place so that no other word moves). The last six are a dispatch's
+// own: `part` selects the part of a stage file it runs; `skip_enabled` is
+// the twin's switch of
 // that name, 1 when a substep may be slept through (0 for a dispatch that
 // may not be: the parity harness's single stages, which run whatever the
 // driver holds, and the dispatches of the boundary's apply, which does not
@@ -63,7 +67,7 @@ layout(push_constant, std430) uniform Constants {
     int run_seed_lo; int run_seed_hi;
     int substeps_per_tick; int vel_cap_q; int gravity_substep_q;
     int weight_shift; int inv_rho_shift; int fluid_fill_q;
-    int density_stiffness_q; int p_settle_q; int visc_rate_den;
+    int reserved_12; int p_settle_q; int visc_rate_den;
     int flip_num; int flip_den; int rest_speed_q; int liq_min_q;
     int spawn_amount_q; int spigot_spread_q; int t_ambient_q;
     int merge_slots; int merge_above; int split_below;
@@ -215,19 +219,31 @@ bool is_majority(int i) {
     return particles[i * PARTICLE_WORDS + W_SUBSTANCE] == dominant_of(cell_of_particle(i));
 }
 
-// LiqBuoyancy.carried_below
+// LiqBuoyancy.carried_below: the cell below particle i's carries it when
+// it is off the grid or an obstacle, or when the particle does not fit it
+// and its majority is not lighter than the particle. The fit test
+// (settling design 6.1 and S16; the twin's since the settling plan's Task
+// 14, here since its Task 16) is fill_all[below] + amount > FRAC_ONE,
+// formed as fill_all[below] > FRAC_ONE - amount with every value a word:
+// an amount is 0 to FRAC_ONE (R75), so the difference is one, where the
+// sum of a word fill and an amount could pass a signed word.
 bool carried_below(int i) {
     int below = cell_of_particle(i) + k.width;
     if (below >= k.width * k.height || obstacle[below] == 1) {
         return true;
     }
-    if (fill_all[below] < FRAC_ONE) {
+    if (fill_all[below] <= FRAC_ONE - particles[i * PARTICLE_WORDS + W_AMOUNT]) {
         return false;
     }
     return substance_density[dominant_of(below)] >= substance_density[particles[i * PARTICLE_WORDS + W_SUBSTANCE]];
 }
 
-// LiqBuoyancy.supported
+// LiqBuoyancy.supported: the support rule on the fit test, the sinking
+// clause carried_below's and the rising clause its mirror (dest the cell
+// above: supported when off the grid or an obstacle, afloat when the
+// particle is no gas and dest is typed AIR by its fill, and else when the
+// particle does not fit dest, fill_all[dest] > FRAC_ONE - amount, and
+// dest's majority is not heavier than it).
 bool supported(int i) {
     int c = cell_of_particle(i);
     int rho_self = substance_density[particles[i * PARTICLE_WORDS + W_SUBSTANCE]];
@@ -245,7 +261,7 @@ bool supported(int i) {
     if (particles[i * PARTICLE_WORDS + W_KIND] != KIND_GAS && fill_all[dest] < k.fluid_fill_q) {
         return true;
     }
-    if (fill_all[dest] < FRAC_ONE) {
+    if (fill_all[dest] <= FRAC_ONE - particles[i * PARTICLE_WORDS + W_AMOUNT]) {
         return false;
     }
     return substance_density[dominant_of(dest)] <= rho_self;

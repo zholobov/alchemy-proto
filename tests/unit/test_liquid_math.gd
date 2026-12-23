@@ -327,10 +327,12 @@ static func _test_shr64_mul_shr() -> Dictionary:
 	## of a sample at a face cell's middle; (30_000, 35_536, 16) is
 	## 1_066_080_000 >> 16 = 16_267 (16_267 * 65_536 = 1_066_074_112, 5888
 	## over), a weight of ruling R12's particle; (2_146_435_071, 32_768,
-	## 20) is the density correction of a cell whose fill_all is the
-	## largest word, the excess 2^31 - 1 - 2^20 times DENSITY_STIFFNESS_Q =
-	## 70_334_384_406_528 = (16_375, 4_294_934_528), a product of 2^15, so
-	## the shift by 20 divides by 32: 67_076_095 (and 31 over 32);
+	## 20) is the term the density correction formed (until the settling
+	## plan's Task 16 removed it) for a cell whose fill_all is the largest
+	## word, the excess 2^31 - 1 - 2^20 times its stiffness (then
+	## DENSITY_STIFFNESS_Q, 32_768) = 70_334_384_406_528 = (16_375,
+	## 4_294_934_528), a product of 2^15, so the shift by 20 divides by
+	## 32: 67_076_095 (and 31 over 32);
 	## (0xFFFFFFFF, 0x7FFFFFFF, 31) is (2^32 - 1) * (2^31 - 1) = 2^63 - 2^32
 	## - 2^31 + 1, whose high word is 2^31 - 2, shifted by 31: 2^32 - 3 =
 	## 4_294_967_293; (0, 12_345, 1) is 0. Then 1024 hashed rows each

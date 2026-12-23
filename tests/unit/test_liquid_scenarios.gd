@@ -857,8 +857,10 @@ static func _test_scenario_1_spigot_fill_rests(figures: Dictionary) -> Dictionar
 	## a build that leaves a closing cell's air in it (gas requests,
 	## bubbles).
 	## The scenario is met at this amount and not at every amount (design
-	## 9; ruling R89, 2026-11-11, plan Task 16b). Stage 7's correction
-	## moves nothing while a cell's fill is within a band of the whole
+	## 9; ruling R89, 2026-11-11, plan Task 16b). Stage 7's correction (as
+	## it stood until the settling plan's Task 14, which took it out of the
+	## twin; its constant left with the device's at Task 16) moves nothing
+	## while a cell's fill is within a band of the whole
 	## cell: its term, (|fill - FRAC_ONE| * DENSITY_STIFFNESS_Q) >> 20, is
 	## then under REST_SPEED_Q = 655 and stage 13's rest rule stops what it
 	## starts; that is a fill within 20_960 of 1_048_576, 2 percent of a

@@ -211,7 +211,7 @@ static func _test_push_words_layout() -> Dictionary:
 	## shape (width, height, sub_cap, capacity), the run seed as its low and
 	## high words (FixedMath.hash32 folds 64-bit words, a GLSL word holds 32),
 	## the substep's laws (SUBSTEPS_PER_TICK, VEL_CAP_Q, GRAVITY_SUBSTEP_Q,
-	## WEIGHT_SHIFT, INV_RHO_SHIFT, FLUID_FILL_Q, DENSITY_STIFFNESS_Q,
+	## WEIGHT_SHIFT, INV_RHO_SHIFT, FLUID_FILL_Q, a reserved word,
 	## P_SETTLE_Q, VISC_RATE_DEN, FLIP_NUM, FLIP_DEN, REST_SPEED_Q and the
 	## cell world's LIQ_MIN_Q), the spigot's (SPAWN_AMOUNT_Q, SPIGOT_SPREAD_Q
 	## and the cell world's T_AMBIENT_Q), the boundary's (MERGE_SLOTS,
@@ -221,7 +221,10 @@ static func _test_push_words_layout() -> Dictionary:
 	## cover, the substep's index, and the tick's low and high words), 0 in
 	## the solver's block: 32 words, 128 bytes, a multiple of 16 and the 128
 	## bytes every Vulkan device grants a push constant block, so the block is
-	## full. The values are LiquidConstants' own (test_liquid_constants.gd
+	## full. Word 12, `reserved_12`, is 0: it held the density correction's
+	## stiffness until the settling plan's Task 16 took the correction out of
+	## the device's stage 7, its last reader, and keeps its place so that no
+	## other word moves. The values are LiquidConstants' own (test_liquid_constants.gd
 	## pins each), so a re-pinned constant reaches the block with no edit
 	## here; this test pins the order, and the words a dispatch sets by the
 	## solver's constants: PUSH_PART_WORD 26, PUSH_SKIP_WORD 27,
@@ -232,13 +235,14 @@ static func _test_push_words_layout() -> Dictionary:
 	## 9, 96, 2, 1; the seed -2 (all ones but the lowest bit) gives the words
 	## -2 and -1, and 2^31 the pattern of 2^31 in a signed word, -2147483648,
 	## over 0. Break: swap two constants, drop a word (31 words, 124 bytes,
-	## not a multiple of 16), pass the seed's low word twice, or set the
-	## substep's index where the stages read the slots covered.
+	## not a multiple of 16), pass the seed's low word twice, set the
+	## substep's index where the stages read the slots covered, or put a
+	## constant back in word 12.
 	var words := LiquidGpuFrame.push_words(3, 2, 9, 96, (1 << 32) + 2)
 	var expected := PackedInt32Array([3, 2, 9, 96, 2, 1,
 		LiquidConstants.SUBSTEPS_PER_TICK, LiquidConstants.VEL_CAP_Q, LiquidConstants.GRAVITY_SUBSTEP_Q,
 		LiquidConstants.WEIGHT_SHIFT, LiquidConstants.INV_RHO_SHIFT, LiquidConstants.FLUID_FILL_Q,
-		LiquidConstants.DENSITY_STIFFNESS_Q, LiquidConstants.P_SETTLE_Q, LiquidConstants.VISC_RATE_DEN,
+		0, LiquidConstants.P_SETTLE_Q, LiquidConstants.VISC_RATE_DEN,
 		LiquidConstants.FLIP_NUM, LiquidConstants.FLIP_DEN, LiquidConstants.REST_SPEED_Q, CellWorld.LIQ_MIN_Q,
 		LiquidConstants.SPAWN_AMOUNT_Q, LiquidConstants.SPIGOT_SPREAD_Q, CellWorld.T_AMBIENT_Q,
 		LiquidConstants.MERGE_SLOTS, LiquidConstants.MERGE_ABOVE, LiquidConstants.SPLIT_BELOW, LiquidConstants.SPLIT_OFFSET_Q,
@@ -255,9 +259,10 @@ static func _test_push_words_layout() -> Dictionary:
 	var set_words: Array[int] = [LiquidGpuFrame.PUSH_PART_WORD, LiquidGpuFrame.PUSH_SKIP_WORD, LiquidGpuFrame.PUSH_LIVE_WORD,
 		LiquidGpuFrame.PUSH_SUBSTEP_WORD, LiquidGpuFrame.PUSH_TICK_LO_WORD, LiquidGpuFrame.PUSH_TICK_HI_WORD]
 	var ok := (words == expected and words.size() == 32 and bytes == 128 and bytes % 16 == 0 and bytes <= 128 and seeds == [-2, -1, -2147483648, 0]
-		and set_by_a_dispatch == [26, 27, 28, 29, 30, 31] and set_words == set_by_a_dispatch and fields.size() == 32)
-	var msg := "expected the 32 words %s (128 bytes, a multiple of 16, at most 128), the seed words of -2 and 2^31 = [-2, -1, -2147483648, 0] and the fields part, skip_enabled, live, substep, tick_lo and tick_hi at the words 26 to 31, the solver's six constants; got %d words %s (%d bytes), seed words %s, the fields at %s and the constants %s" % [
-		str(expected), words.size(), str(words), bytes, str(seeds), str(set_by_a_dispatch), str(set_words)]
+		and set_by_a_dispatch == [26, 27, 28, 29, 30, 31] and set_words == set_by_a_dispatch and fields.size() == 32
+		and fields[12] == "reserved_12")
+	var msg := "expected the 32 words %s (128 bytes, a multiple of 16, at most 128), the seed words of -2 and 2^31 = [-2, -1, -2147483648, 0], the fields part, skip_enabled, live, substep, tick_lo and tick_hi at the words 26 to 31, the solver's six constants, and word 12 named reserved_12; got %d words %s (%d bytes), seed words %s, the fields at %s, the constants %s and word 12 named %s" % [
+		str(expected), words.size(), str(words), bytes, str(seeds), str(set_by_a_dispatch), str(set_words), fields[12] if fields.size() > 12 else "(none)"]
 	return H.result("gpu_push_words_layout", ok, msg)
 
 
