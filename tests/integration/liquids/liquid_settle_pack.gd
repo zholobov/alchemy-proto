@@ -91,7 +91,17 @@ extends RefCounted
 ## quotient is a word by N4, and N7's comparison stands before its
 ## quotient (xshare_amount). The only
 ## products outside LiquidMath are of an index by a constant (WORDS,
-## WORK_WORDS); the test's text guard holds that.
+## WORK_WORDS), and every shift is one of the stage's few forms, none of
+## a word's width, so no two words are joined by one; the test's text
+## guard holds both.
+##
+## The asserts are no GLSL and Task 19 drops them; here they stop a run
+## where the twin stops. Beside the pack's own (a fill and a stored
+## value a word, a net crossing of at most a particle, the gain's range,
+## the paced keys' bound) it takes the twin's at the same reads: a stored
+## sink credit in its range where a holder's is read (due; LiqSettleSink),
+## a shared word of a giver not negative, an amount passed of 1 to the
+## giver's and a live receiver (pass_word, pass_amount; LiqSettlePair).
 ##
 ## The scratch, settle_work (decision 7): two words a particle slot,
 ## that no state compares and that Task 19 gives the device as a buffer.
@@ -758,7 +768,14 @@ func exchange_with(side: int, i: int, rho_c: int) -> void:
 	## stops at the first count whose amounts reach i's; the count one
 	## short is tried when the reaching one passes the amount, then the
 	## reaching count (or every particle, where they fall short), then
-	## the exchange with change when it passes.
+	## the exchange with change when it passes. The order of the two
+	## tries is law: they can stand at one value, and S7 gives a tie to
+	## the first. A tie needs both tries to leave the compression as it
+	## is and the two sums at one distance either side of i's amount in
+	## the gravity; none was found in a vertical pair; in a pair side by
+	## side of equal fills it stands, and it is the pass's best where
+	## the exchange with change has no receiver (the state
+	## exchange_tries_tie of LiquidSettleStates, which holds this order).
 	var amount := amount_of(i)
 	var reached := 0
 	var before := 0
@@ -1160,6 +1177,8 @@ func due(holder: int, rho_1: int, rho_2: int) -> bool:
 	if (work[holder * WORK_WORDS + 1] & WORK_GAIN_MASK) == 0:
 		var g := gain_of(rho_1, rho_2)
 		assert(g >= 1 and g <= WORK_GAIN_MASK, "LiquidSettlePack.due: the gain is not 1 to SINK_Q (N9)")
+		assert(word_of(holder, W_SINK_CREDIT) >= -POS_ONE and word_of(holder, W_SINK_CREDIT) <= POS_ONE,
+			"LiquidSettlePack.due: a stored sink credit is outside -POS_ONE to POS_ONE (N9)")
 		work[holder * WORK_WORDS] = word_of(holder, W_SINK_CREDIT) + g
 		work[holder * WORK_WORDS + 1] = work[holder * WORK_WORDS + 1] | g
 	return work[holder * WORK_WORDS] >= POS_ONE
@@ -1237,6 +1256,7 @@ func pass_word(giver: int, receiver: int, word: int, d: int, held: int) -> void:
 	## The part of a shared word that rides with d of the giver's held
 	## amount: word * d / held, down (S14).
 	var whole := word_of(giver, word)
+	assert(whole >= 0, "LiquidSettlePack.pass_word: a shared word of the giver is negative (N6)")
 	var part := LiquidMath.mul_div_u(whole, d, held)
 	set_particle(receiver, word, word_of(receiver, word) + part)
 	set_particle(giver, word, whole - part)
@@ -1246,6 +1266,8 @@ func pass_amount(giver: int, receiver: int, d: int) -> void:
 	## d of the giver's amount passes to the receiver with its part of
 	## the energy and the two solute amounts (S14).
 	var held := amount_of(giver)
+	assert(d >= 1 and d <= held, "LiquidSettlePack.pass_amount: the amount passed is not 1 to the giver's amount")
+	assert(amount_of(receiver) > 0, "LiquidSettlePack.pass_amount: a dead particle receives")
 	pass_word(giver, receiver, W_ENERGY, d, held)
 	pass_word(giver, receiver, W_SOLUTE_AMT_A, d, held)
 	pass_word(giver, receiver, W_SOLUTE_AMT_B, d, held)

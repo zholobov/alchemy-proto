@@ -1,0 +1,86 @@
+Task 18, fix round 1: the mutation runs (2026-12-23, PST; clock times from `date`).
+Each run: one change of tests/integration/liquids/liquid_settle_pack.gd, the task's eight new
+tests (or the one named) by the scratch runner through tests/godot_safe.sh under -d, one Godot
+at a time; the pack restored after the run and compared byte for byte with its text. The three
+logs follow whole, each ending with the wrapper's line and its exit status.
+
+1. Mutation 17 (the reaching count of an exchange tried before the count one short), on the
+   tree of the round with every code change in it (the state exchange_tries_tie, its name, the
+   pack's four asserts, the text guard's shift rule, the order test's one count): the tree that
+   was then gated and committed, no code file changed after this run. settle_pack_equals_twin_
+   on_states fails on exchange_tries_tie; the seven others pass. (At beef3a8 this mutation
+   passed all eight: mutations_task18.log.)
+2. Mutation J (value_under compares the gravity changes as two words joined by a shift,
+   (hi << 32) | lo), before the text guard was changed: settle_pack_text_guards alone was run,
+   and passes. This is the gap of the review's Minor 2: the guard's message said "no 64-bit
+   join" and a shift join passed.
+3. Mutation J on the tree of the round (the same tree as run 1): all eight tests run;
+   settle_pack_text_guards fails on the line of the join and the seven others pass (the join
+   changes no result in GDScript, whose ints are 64 bits: only the text can refuse it).
+
+==== 1. mutation 17 ====
+MUTATION 17: the reaching count tried before the count one short
+Wed Dec 23 07:13:10 PST 2026
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+the two math tests: 18 ms
+
+=== Unit Test Results ===
+
+  [PASS] liquid_math_less64_sub64 — expected less64 of the sixteen rows [true, false, false, false, false, false, true, false, true, false, true, false, true, false, true, false], sub64's words of the ten rows [[-1, 4294967295], [0, 4294967295], [0, 8], [-1, 4294967288], [2147483647, 4294967295], [-2147483648, 0], [0, 0], [-2147483648, 0], [2147483647, 4294967295], [-512, 0]], and 1024 drawn rows equal to GDScript's own compare and difference, both answers and both borrows among them; got [true, false, false, false, false, false, true, false, true, false, true, false, true, false, true, false], [[-1, 4294967295], [0, 4294967295], [0, 8], [-1, 4294967288], [2147483647, 4294967295], [-2147483648, 0], [0, 0], [-2147483648, 0], [2147483647, 4294967295], [-512, 0]], 0 mismatch(es), 487 less, 488 borrowing
+  [PASS] liquid_math_mul64_32_edges — expected mul64_32's words of the sixteen rows [[1073741823, 1], [1, 4294967294], [-1, 4294967293], [-1, 0], [-2, 4294967295], [-3, 2147483648], [-1073741824, 512], [2147483647, 4294967295], [-2147483648, 1], [2147483647, 4294967295], [-2147483648, 0], [-2147483648, 0], [0, 0], [524543, 2145386497], [-403701760, 268435456], [1074003968, 0]] and 1024 drawn rows equal to GDScript's own product, of both signs; got [[1073741823, 1], [1, 4294967294], [-1, 4294967293], [-1, 0], [-2, 4294967295], [-3, 2147483648], [-1073741824, 512], [2147483647, 4294967295], [-2147483648, 1], [2147483647, 4294967295], [-2147483648, 0], [-2147483648, 0], [0, 0], [524543, 2145386497], [-403701760, 268435456], [1074003968, 0]], 0 mismatch(es), 494 negative
+  [PASS] settle_pack_range_rows — expected the constants [true, true, true, true, true, 64], the guard [true, false, false, true], the compression changes [-4500301090390016, -580961053125378048, 4500301090390016, 4502500113645568, -25, 1525, 0, -3298534883328], the exchange share's amounts [502048, 502047, 1048576, 0, 0, 0, 1, 1024], the gains [5056, 10112, 3276, 3640, 1] and the paced amounts [50000, -50000, 1024, 1, -1, 1048569, 219], every row the twin's routine's too, nothing logged; got [true, true, true, true, true, 64], [true, false, false, true], [-4500301090390016, -580961053125378048, 4500301090390016, 4502500113645568, -25, 1525, 0, -3298534883328], [502048, 502047, 1048576, 0, 0, 0, 1, 1024], [5056, 10112, 3276, 3640, 1], [50000, -50000, 1024, 1, -1, 1048569, 219], 0 row(s) beside the twin, logged [] (1 ms)
+  [FAIL] settle_pack_equals_twin_on_states — expected every state with a name of its own, none refused, the twin's PLAIN walk, the tally's run and the pack equal to the twin in each of four phases and the pack's stage equal to the twin's, every declared name met, all 86 names of MUST_MEET met and none of NEVER_MET, the 19 outcomes derived by hand left, nothing logged; got 191 state(s) (191 names), refused [], 2483 compared, 2 wrong: exchange_tries_tie, phase 1: PLAIN equal, the tally's run equal, the pack particles[6]: twin 259717, gpu 262144; exchange_tries_tie, the stage: particles[6]: twin 259717, gpu 262144, declared and not met [], unmet [], 19 derived with ["exchange_tries_tie: cells [6, 5, 5, 6, 5, 5, 6] for [6, 5, 5, 5, 5, 6, 6]", "exchange_tries_tie: amounts [262144, 262144, 327680, 65536, 131072, 131072, 524288] for [259717, 264571, 327680, 98304, 131072, 131072, 491520]"] off, logged [] (11168 ms)
+  [PASS] settle_pack_equals_twin_drawn — expected the pack's stage and the twin's PLAIN walk equal to the twin's stage on 1024 drawn pairs, none refused, every kind taken and waits, closed passes, a capped pair and the three fixtures among them, nothing logged; got 0 wrong, refused [], the draws not idle, taken by kind [0, 460, 265, 60, 20, 251, 61, 304], 87 waits, 14 closed passes, 9 capped, logged [] (4879 ms)
+  [PASS] settle_pack_order_free — expected ascending and descending invocations (in every phase of more than one pair) and any scratch to leave one state in every phase of every state and over the whole stage, the pack changing the state in at least 100 phases and in at least 8 phases of more than one pair, nothing logged; got 1734 compared, 177 phase(s) in which the pack acts, 11 of them of more than one pair (of 15 such phases), 0 wrong, logged [] (19968 ms)
+  [PASS] settle_pack_every_kind_scene — expected the pack's state the twin's after each of 12 substeps of the scene of every kind, ascending and descending, every kind taken and pairs waiting, nothing logged; got 12 substep(s), 0 wrong, not idle, taken by kind [0, 31, 6, 32, 1, 72, 15, 2], 7 waits, logged [] (1838 ms)
+  [PASS] settle_pack_text_guards — expected the pack's text to define the stage's 70 functions and to hold no name of GLSL's or Metal's (469 names), no product but an index by a constant, no 64-bit join or split (by a routine, by a shift that is none of the stage's forms, or by a literal past a word; CAP_SHIFT 4 and POS_SHIFT 16), no division but a cell index by the width, no name of the twin's settle code and one store through the apply pack's set_particle; got missing [], offenders [], 1 store line(s), 302 names read, the two shifts as stated (3 ms)
+
+Total: 8  Passed: 7  Failed: 1
+Loaded 19 substances
+godot_safe: no script error (Godot's exit status 1).
+exit 1
+Wed Dec 23 07:13:49 PST 2026
+
+==== 2. mutation J, the text guard as it was at beef3a8 ====
+MUTATION J: value_under compares the gravity changes as two words joined by a shift, (hi << 32) | lo
+Wed Dec 23 07:06:48 PST 2026
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+the two math tests: 18 ms
+
+=== Unit Test Results ===
+
+  [PASS] liquid_math_less64_sub64 — expected less64 of the sixteen rows [true, false, false, false, false, false, true, false, true, false, true, false, true, false, true, false], sub64's words of the ten rows [[-1, 4294967295], [0, 4294967295], [0, 8], [-1, 4294967288], [2147483647, 4294967295], [-2147483648, 0], [0, 0], [-2147483648, 0], [2147483647, 4294967295], [-512, 0]], and 1024 drawn rows equal to GDScript's own compare and difference, both answers and both borrows among them; got [true, false, false, false, false, false, true, false, true, false, true, false, true, false, true, false], [[-1, 4294967295], [0, 4294967295], [0, 8], [-1, 4294967288], [2147483647, 4294967295], [-2147483648, 0], [0, 0], [-2147483648, 0], [2147483647, 4294967295], [-512, 0]], 0 mismatch(es), 487 less, 488 borrowing
+  [PASS] liquid_math_mul64_32_edges — expected mul64_32's words of the sixteen rows [[1073741823, 1], [1, 4294967294], [-1, 4294967293], [-1, 0], [-2, 4294967295], [-3, 2147483648], [-1073741824, 512], [2147483647, 4294967295], [-2147483648, 1], [2147483647, 4294967295], [-2147483648, 0], [-2147483648, 0], [0, 0], [524543, 2145386497], [-403701760, 268435456], [1074003968, 0]] and 1024 drawn rows equal to GDScript's own product, of both signs; got [[1073741823, 1], [1, 4294967294], [-1, 4294967293], [-1, 0], [-2, 4294967295], [-3, 2147483648], [-1073741824, 512], [2147483647, 4294967295], [-2147483648, 1], [2147483647, 4294967295], [-2147483648, 0], [-2147483648, 0], [0, 0], [524543, 2145386497], [-403701760, 268435456], [1074003968, 0]], 0 mismatch(es), 494 negative
+  [PASS] settle_pack_text_guards — expected the pack's text to define the stage's 70 functions and to hold no name of GLSL's or Metal's, no product but an index by a constant, no 64-bit join, no division but a cell index by the width, no name of the twin's settle code and one store through the apply pack's set_particle; got missing [], offenders [], 1 store line(s), 302 names read (2 ms)
+
+Total: 3  Passed: 3  Failed: 0
+Loaded 19 substances
+godot_safe: no script error (Godot's exit status 0).
+exit 0
+Wed Dec 23 07:06:49 PST 2026
+
+==== 3. mutation J, the text guard of the round ====
+MUTATION J: value_under compares the gravity changes as two words joined by a shift, (hi << 32) | lo
+Wed Dec 23 07:13:49 PST 2026
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+the two math tests: 18 ms
+
+=== Unit Test Results ===
+
+  [PASS] liquid_math_less64_sub64 — expected less64 of the sixteen rows [true, false, false, false, false, false, true, false, true, false, true, false, true, false, true, false], sub64's words of the ten rows [[-1, 4294967295], [0, 4294967295], [0, 8], [-1, 4294967288], [2147483647, 4294967295], [-2147483648, 0], [0, 0], [-2147483648, 0], [2147483647, 4294967295], [-512, 0]], and 1024 drawn rows equal to GDScript's own compare and difference, both answers and both borrows among them; got [true, false, false, false, false, false, true, false, true, false, true, false, true, false, true, false], [[-1, 4294967295], [0, 4294967295], [0, 8], [-1, 4294967288], [2147483647, 4294967295], [-2147483648, 0], [0, 0], [-2147483648, 0], [2147483647, 4294967295], [-512, 0]], 0 mismatch(es), 487 less, 488 borrowing
+  [PASS] liquid_math_mul64_32_edges — expected mul64_32's words of the sixteen rows [[1073741823, 1], [1, 4294967294], [-1, 4294967293], [-1, 0], [-2, 4294967295], [-3, 2147483648], [-1073741824, 512], [2147483647, 4294967295], [-2147483648, 1], [2147483647, 4294967295], [-2147483648, 0], [-2147483648, 0], [0, 0], [524543, 2145386497], [-403701760, 268435456], [1074003968, 0]] and 1024 drawn rows equal to GDScript's own product, of both signs; got [[1073741823, 1], [1, 4294967294], [-1, 4294967293], [-1, 0], [-2, 4294967295], [-3, 2147483648], [-1073741824, 512], [2147483647, 4294967295], [-2147483648, 1], [2147483647, 4294967295], [-2147483648, 0], [-2147483648, 0], [0, 0], [524543, 2145386497], [-403701760, 268435456], [1074003968, 0]], 0 mismatch(es), 494 negative
+  [PASS] settle_pack_range_rows — expected the constants [true, true, true, true, true, 64], the guard [true, false, false, true], the compression changes [-4500301090390016, -580961053125378048, 4500301090390016, 4502500113645568, -25, 1525, 0, -3298534883328], the exchange share's amounts [502048, 502047, 1048576, 0, 0, 0, 1, 1024], the gains [5056, 10112, 3276, 3640, 1] and the paced amounts [50000, -50000, 1024, 1, -1, 1048569, 219], every row the twin's routine's too, nothing logged; got [true, true, true, true, true, 64], [true, false, false, true], [-4500301090390016, -580961053125378048, 4500301090390016, 4502500113645568, -25, 1525, 0, -3298534883328], [502048, 502047, 1048576, 0, 0, 0, 1, 1024], [5056, 10112, 3276, 3640, 1], [50000, -50000, 1024, 1, -1, 1048569, 219], 0 row(s) beside the twin, logged [] (0 ms)
+  [PASS] settle_pack_equals_twin_on_states — expected every state with a name of its own, none refused, the twin's PLAIN walk, the tally's run and the pack equal to the twin in each of four phases and the pack's stage equal to the twin's, every declared name met, all 86 names of MUST_MEET met and none of NEVER_MET, the 19 outcomes derived by hand left, nothing logged; got 191 state(s) (191 names), refused [], 2483 compared, 0 wrong, declared and not met [], unmet [], 19 derived with [] off, logged [] (11129 ms)
+  [PASS] settle_pack_equals_twin_drawn — expected the pack's stage and the twin's PLAIN walk equal to the twin's stage on 1024 drawn pairs, none refused, every kind taken and waits, closed passes, a capped pair and the three fixtures among them, nothing logged; got 0 wrong, refused [], the draws not idle, taken by kind [0, 460, 265, 60, 20, 251, 61, 304], 87 waits, 14 closed passes, 9 capped, logged [] (4862 ms)
+  [PASS] settle_pack_order_free — expected ascending and descending invocations (in every phase of more than one pair) and any scratch to leave one state in every phase of every state and over the whole stage, the pack changing the state in at least 100 phases and in at least 8 phases of more than one pair, nothing logged; got 1734 compared, 177 phase(s) in which the pack acts, 11 of them of more than one pair (of 15 such phases), 0 wrong, logged [] (19939 ms)
+  [PASS] settle_pack_every_kind_scene — expected the pack's state the twin's after each of 12 substeps of the scene of every kind, ascending and descending, every kind taken and pairs waiting, nothing logged; got 12 substep(s), 0 wrong, not idle, taken by kind [0, 31, 6, 32, 1, 72, 15, 2], 7 waits, logged [] (1843 ms)
+  [FAIL] settle_pack_text_guards — expected the pack's text to define the stage's 70 functions and to hold no name of GLSL's or Metal's (469 names), no product but an index by a constant, no 64-bit join or split (by a routine, by a shift that is none of the stage's forms, or by a literal past a word; CAP_SHIFT 4 and POS_SHIFT 16), no division but a cell index by the width, no name of the twin's settle code and one store through the apply pack's set_particle; got missing [], offenders ["line 639: a shift that is none of the stage\'s forms (it could join or split two words)"], 1 store line(s), 302 names read, the two shifts as stated (3 ms)
+
+Total: 8  Passed: 7  Failed: 1
+Loaded 19 substances
+godot_safe: no script error (Godot's exit status 1).
+exit 1
+Wed Dec 23 07:14:28 PST 2026

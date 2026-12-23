@@ -1,0 +1,17 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+laid: cells [5, 5, 5, 6, 6, 6, 6] amounts [262144, 262144, 327680, 65536, 131072, 131072, 524288] first solutes [0, 0, 3, 3, 3, 0, 3]; p of the two cells 0, 0
+fills 851968 and 851968, weights 0 and 0, classes [221184, 16384]
+the twin's first choice (plain false): kind 4 i 0 dir 0 m 2 value (0, -28006760182710272)
+the twin's first choice (plain true): kind 4 i 0 dir 0 m 2 value (0, -28006760182710272)
+  particle 0 to b against 1 sixteenth(s) of b's water to a: (0, -26880860275867648)
+  particle 0 to b against 2 sixteenth(s) of b's water to a: (0, -27584547717644288)
+  particle 0 to b against 3 sixteenth(s) of b's water to a: (0, -28006760182710272)
+  particle 0 to b against 4 sixteenth(s) of b's water to a: (0, -28147497671065600)
+  particle 0 to b against 5 sixteenth(s) of b's water to a: (0, -28006760182710272)
+after phase 1, the twin: cells [6, 5, 5, 5, 5, 6, 6] amounts [259717, 264571, 327680, 98304, 131072, 131072, 491520]
+after phase 1, the pack: cells [6, 5, 5, 5, 5, 6, 6] amounts [259717, 264571, 327680, 98304, 131072, 131072, 491520]
+the twin and the pack after phase 1: equal
+Loaded 19 substances
+godot_safe: no script error (Godot's exit status 0).
+exit 0

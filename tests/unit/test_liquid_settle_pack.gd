@@ -41,8 +41,14 @@ const STAGE_FUNCTIONS: PackedStringArray = [
 
 ## Names a GLSL stage cannot give a function, a parameter or a local:
 ## the language's keywords and reserved words, its built-in functions
-## and types of one word, the one-word functions of Metal's library,
-## and Metal's function objects (ruling R301 of Task 17).
+## and types, the one-word functions of Metal's library, and Metal's
+## function objects (ruling R301 of Task 17). GLSL's are those of the
+## 4.50 specification (its sections 3.6 and 8) and of the Vulkan
+## dialect's types (GL_KHR_vulkan_glsl): the first rows are the names
+## the list began with, and the rows from atomic_uint to subpassLoad
+## are the rest of the specification's, added whole on the review of
+## Task 18 (a name of mixed case is no name GDScript's style would
+## give, and is listed all the same).
 const GLSL_TAKEN: PackedStringArray = [
 	"attribute", "const", "uniform", "varying", "buffer", "shared", "coherent", "volatile", "restrict", "readonly", "writeonly", "layout",
 	"centroid", "flat", "smooth", "noperspective", "patch", "sample", "break", "continue", "do", "for", "while", "switch", "case", "default",
@@ -57,6 +63,37 @@ const GLSL_TAKEN: PackedStringArray = [
 	"vec2", "vec3", "vec4", "ivec2", "ivec3", "ivec4", "uvec2", "uvec3", "uvec4", "bvec2", "bvec3", "bvec4", "mat2", "mat3", "mat4",
 	"select", "saturate", "popcount", "clz", "ctz", "rotate", "mulhi", "absdiff", "addsat", "subsat", "hadd", "rhadd", "rsqrt", "powr",
 	"fmin", "fmax", "fabs", "fmod", "rint", "fdim", "copysign", "signbit", "isfinite", "isnormal", "swap",
+	"atomic_uint", "dmat2", "dmat3", "dmat4", "mat2x2", "mat2x3", "mat2x4", "dmat2x2", "dmat2x3", "dmat2x4", "mat3x2", "mat3x3", "mat3x4", "dmat3x2",
+	"dmat3x3", "dmat3x4", "mat4x2", "mat4x3", "mat4x4", "dmat4x2", "dmat4x3", "dmat4x4", "dvec2", "dvec3", "dvec4", "sampler1D", "sampler2D",
+	"sampler3D", "samplerCube", "sampler1DShadow", "sampler2DShadow", "samplerCubeShadow", "sampler1DArray", "sampler2DArray", "sampler1DArrayShadow",
+	"sampler2DArrayShadow", "isampler1D", "isampler2D", "isampler3D", "isamplerCube", "isampler1DArray", "isampler2DArray", "usampler1D",
+	"usampler2D", "usampler3D", "usamplerCube", "usampler1DArray", "usampler2DArray", "sampler2DRect", "sampler2DRectShadow", "isampler2DRect",
+	"usampler2DRect", "samplerBuffer", "isamplerBuffer", "usamplerBuffer", "sampler2DMS", "isampler2DMS", "usampler2DMS", "sampler2DMSArray",
+	"isampler2DMSArray", "usampler2DMSArray", "samplerCubeArray", "samplerCubeArrayShadow", "isamplerCubeArray", "usamplerCubeArray", "image1D",
+	"iimage1D", "uimage1D", "image2D", "iimage2D", "uimage2D", "image3D", "iimage3D", "uimage3D", "image2DRect", "iimage2DRect", "uimage2DRect",
+	"imageCube", "iimageCube", "uimageCube", "imageBuffer", "iimageBuffer", "uimageBuffer", "image1DArray", "iimage1DArray", "uimage1DArray",
+	"image2DArray", "iimage2DArray", "uimage2DArray", "imageCubeArray", "iimageCubeArray", "uimageCubeArray", "image2DMS", "iimage2DMS", "uimage2DMS",
+	"image2DMSArray", "iimage2DMSArray", "uimage2DMSArray", "hvec2", "hvec3", "hvec4", "fvec2", "fvec3", "fvec4", "sampler3DRect", "asinh", "acosh",
+	"atanh", "roundEven", "floatBitsToInt", "floatBitsToUint", "intBitsToFloat", "uintBitsToFloat", "packUnorm2x16", "packSnorm2x16", "packUnorm4x8",
+	"packSnorm4x8", "unpackUnorm2x16", "unpackSnorm2x16", "unpackUnorm4x8", "unpackSnorm4x8", "packDouble2x32", "unpackDouble2x32", "packHalf2x16",
+	"unpackHalf2x16", "ftransform", "matrixCompMult", "outerProduct", "lessThan", "lessThanEqual", "greaterThan", "greaterThanEqual", "notEqual",
+	"uaddCarry", "usubBorrow", "umulExtended", "imulExtended", "bitfieldExtract", "bitfieldInsert", "bitfieldReverse", "bitCount", "findLSB",
+	"findMSB", "textureSize", "textureQueryLod", "textureQueryLevels", "textureSamples", "textureProj", "textureLod", "textureOffset", "texelFetch",
+	"texelFetchOffset", "textureProjOffset", "textureLodOffset", "textureProjLod", "textureProjLodOffset", "textureGrad", "textureGradOffset",
+	"textureProjGrad", "textureProjGradOffset", "textureGather", "textureGatherOffset", "textureGatherOffsets", "texture1D", "texture1DProj",
+	"texture1DLod", "texture1DProjLod", "texture2D", "texture2DProj", "texture2DLod", "texture2DProjLod", "texture3D", "texture3DProj",
+	"texture3DLod", "texture3DProjLod", "textureCube", "textureCubeLod", "shadow1D", "shadow2D", "shadow1DProj", "shadow2DProj", "shadow1DLod",
+	"shadow2DLod", "shadow1DProjLod", "shadow2DProjLod", "atomicCounterIncrement", "atomicCounterDecrement", "atomicCounter", "atomicAdd",
+	"atomicMin", "atomicMax", "atomicAnd", "atomicOr", "atomicXor", "atomicExchange", "atomicCompSwap", "imageSize", "imageSamples", "imageLoad",
+	"imageStore", "imageAtomicAdd", "imageAtomicMin", "imageAtomicMax", "imageAtomicAnd", "imageAtomicOr", "imageAtomicXor", "imageAtomicExchange",
+	"imageAtomicCompSwap", "dFdx", "dFdy", "dFdxFine", "dFdyFine", "dFdxCoarse", "dFdyCoarse", "fwidth", "fwidthFine", "fwidthCoarse",
+	"interpolateAtCentroid", "interpolateAtSample", "interpolateAtOffset", "noise1", "noise2", "noise3", "noise4", "EmitStreamVertex",
+	"EndStreamPrimitive", "EmitVertex", "EndPrimitive", "memoryBarrier", "memoryBarrierAtomicCounter", "memoryBarrierBuffer", "memoryBarrierShared",
+	"memoryBarrierImage", "groupMemoryBarrier", "samplerShadow", "texture1DArray", "texture2DArray", "textureBuffer", "texture2DMS",
+	"texture2DMSArray", "textureCubeArray", "texture2DRect", "itexture1D", "itexture2D", "itexture3D", "itextureCube", "itexture1DArray",
+	"itexture2DArray", "itextureBuffer", "itexture2DMS", "itexture2DMSArray", "itextureCubeArray", "itexture2DRect", "utexture1D", "utexture2D",
+	"utexture3D", "utextureCube", "utexture1DArray", "utexture2DArray", "utextureBuffer", "utexture2DMS", "utexture2DMSArray", "utextureCubeArray",
+	"utexture2DRect", "subpassInput", "isubpassInput", "usubpassInput", "subpassInputMS", "isubpassInputMS", "usubpassInputMS", "subpassLoad",
 	"plus", "minus", "multiplies", "divides", "modulus", "negate", "equal_to", "not_equal_to", "greater", "less", "greater_equal",
 	"less_equal", "logical_and", "logical_or", "logical_not", "bit_and", "bit_or", "bit_xor", "bit_not",
 ]
@@ -280,7 +317,8 @@ static func _test_equals_twin_on_states() -> Dictionary:
 	## "meets" is found in it by the tally, every name of MUST_MEET is
 	## found in some state, and no state meets a name of NEVER_MET (an
 	## exchange of one for one, which the swap of the same two particles
-	## always stands before).
+	## always stands before, and a share that leaves its giver dead,
+	## which that particle's move stands before).
 	## The outcomes derived by hand ("leaves": after the whole stage, the
 	## cell, the amount or the sink credit of every particle in index
 	## order), with rho_w = 16_384 for water, rho_m = 221_184 for mercury,
@@ -451,6 +489,55 @@ static func _test_equals_twin_on_states() -> Dictionary:
 	##     amount is 1024 (the range rows), paced by water to 512: mercury
 	##     passes from a to b and water from b to a: amounts [501_536,
 	##     547_040, 500_512, 548_064]; both keys are then paced.
+	##   - exchange_tries_tie (S8, S7; u = 65_536, a sixteenth of a
+	##     cell), 4 u and 4 u of mercury (particles 0 and 1) and 5 u of
+	##     water (2) beside water of 1 u, 2 u, 2 u and 8 u (3 to 6), the
+	##     waters 2, 3, 4 and 6 of one key and 5 of its own. The state's
+	##     comment in LiquidSettleStates derives the first pass: the two
+	##     tries of particle 0, for b's first two waters and for its
+	##     first three, are both valued -28_006_760_182_710_272, under
+	##     every other candidate, and the first, the count one short, is
+	##     taken: particle 0 crosses to b and particles 3 and 4 to a.
+	##     Then 4 u of mercury under 8 u of water stand beside 4 u under
+	##     10 u; a cell of M under W holds rho_m * M^2 + rho_w * W * (2 *
+	##     M + W), and both cells are under a cell, so nothing relieves.
+	##     No whole candidate lowers the gravity: a mercury crossing
+	##     whole leaves 8 u beside none, 32 * rho_m * u^2 more, where
+	##     the water can give back 34 * rho_w * u^2 at the most (beside
+	##     such mercury its least is 274 * rho_w * u^2, 5 u over the
+	##     mercury and 13 u, against 308 now); a water crossing for a
+	##     change of mercury of its own amount t, like an exchange share
+	##     of t, costs 2 * t^2 * (rho_m - rho_w); of the moves that keep
+	##     both cells within a cell, a's waters go to the fuller side
+	##     and particle 5, 2 u toward a, changes the gravity by 2 *
+	##     rho_w * (s^2 - s * (F_b - F_a)) = 2 * rho_w * (4 - 4) u^2 =
+	##     0, not under 0. The shares: water's slope is 2 * rho_w * (M
+	##     + W), so the ash key's optimum is (24 u - 28 u) / 4 = -u,
+	##     65_536 from b to a, under b's least particle of the key (8
+	##     u), paced by water to 32_768 and valued 2 * rho_w * (t^2 - 2
+	##     u * t) = -1.5 * rho_w * u^2 = -105_553_116_266_496; mercury's
+	##     slope is 2 * (rho_m * M + rho_w * W), its optimum 2 * rho_w *
+	##     (8 u - 10 u) / (4 * rho_m) = -4854 and that share's value 2 *
+	##     rho_m * 4854^2 - 4 * rho_w * u * 4854 = -10_424_999_018_496,
+	##     above the water's. So 32_768 passes from particle 6 (b's
+	##     only particle of the key) to particle 3 (a's smallest):
+	##     491_520 and 98_304, and the key has shared at its pace. Third
+	##     pass, 8.5 u of water beside 9.5 u: mercury's optimum is -2 *
+	##     rho_w * u / (4 * rho_m) = -2_147_483_648 / 884_736 = -2427
+	##     (toward zero), unpaced: 2427 passes from particle 0 to
+	##     particle 1, 259_717 and 264_571; particle 5's move is now 2 *
+	##     rho_w * (4 - 2) u^2, above 0. Fourth pass: mercury's optimum
+	##     is 2 * (rho_m * 4854 - rho_w * u) / (4 * rho_m) = -229_376 /
+	##     884_736 = 0; the ash key is marked; the exchange share that
+	##     would take the mercury back needs a water key unmarked and in
+	##     both cells, and particle 5's is in b alone; nothing is taken.
+	##     Cells [6, 5, 5, 5, 5, 6, 6], amounts [259_717, 264_571,
+	##     327_680, 98_304, 131_072, 131_072, 491_520]. (With the
+	##     reaching count tried first the third water crosses too, 14 u
+	##     stand beside 12 u, and the next pass moves particle 3 back:
+	##     cells [6, 5, 5, 6, 5, 5, 6] and the amounts as laid.) The
+	##     whole candidates of the second to fourth passes are surveyed
+	##     here by their reasons, not valued one by one.
 	## Break: the pack's walk in another order than the cell's, a class
 	## sum read from the pair's start, a credit kept across pairs, a value
 	## compared in one word, or a state laid that the twin stops on.
@@ -521,8 +608,8 @@ static func _test_equals_twin_on_states() -> Dictionary:
 	var logged := counter.logged()
 	OS.remove_logger(counter)
 	var ok := (rows.size() > 0 and names.size() == rows.size() and faults.is_empty() and wrong.is_empty() and undeclared.is_empty() and by_hand.is_empty()
-		and unmet.is_empty() and derived == 18 and compared == rows.size() * 13 and logged.is_empty())
-	var msg := "expected every state with a name of its own, none refused, the twin's PLAIN walk, the tally's run and the pack equal to the twin in each of four phases and the pack's stage equal to the twin's, every declared name met, all %d names of MUST_MEET met and none of NEVER_MET, the 18 outcomes derived by hand left, nothing logged; got %d state(s) (%d names), refused %s, %d compared, %d wrong%s%s, declared and not met %s, unmet %s, %d derived with %s off, logged %s (%d ms)" % [
+		and unmet.is_empty() and derived == 19 and compared == rows.size() * 13 and logged.is_empty())
+	var msg := "expected every state with a name of its own, none refused, the twin's PLAIN walk, the tally's run and the pack equal to the twin in each of four phases and the pack's stage equal to the twin's, every declared name met, all %d names of MUST_MEET met and none of NEVER_MET, the 19 outcomes derived by hand left, nothing logged; got %d state(s) (%d names), refused %s, %d compared, %d wrong%s%s, declared and not met %s, unmet %s, %d derived with %s off, logged %s (%d ms)" % [
 		LiquidSettleStates.MUST_MEET.size(), rows.size(), names.size(), str(faults), compared, wrong.size(), "" if wrong.is_empty() else ": ",
 		"; ".join(wrong.slice(0, 4)), str(undeclared.slice(0, 40)), str(unmet), derived, str(by_hand.slice(0, 4)), str(logged.slice(0, 3)),
 		Time.get_ticks_msec() - start]
@@ -603,11 +690,14 @@ static func _test_order_free() -> Dictionary:
 	## alone (and the fields no invocation of the stage stores), the
 	## pairs of a phase share no cell, and the changed flag is a 1 from
 	## any of them. On every state of LiquidSettleStates.cases, in each
-	## phase, the cells taken ascending and descending leave one state,
-	## and so does the whole stage in both orders; the scenes of many
-	## pairs a phase (scene_rooms, scene_every_kind, scene_open_edges,
-	## scene_open_unformed, sink_column_of_three) are where the two
-	## orders differ in what runs first. And the scratch: run_phase hands
+	## phase of more than one pair, the cells taken ascending and
+	## descending leave one state, and so does the whole stage in both
+	## orders; the scenes of many pairs a phase (scene_rooms,
+	## scene_every_kind, scene_open_edges, scene_open_unformed,
+	## sink_column_of_three) are where the two orders differ in what
+	## runs first. A phase of one pair or none is not run descending:
+	## one invocation acts at the most, and the two orders are one run
+	## (the review of Task 18). And the scratch: run_phase hands
 	## a scratch of WORK_STALE in every word (every flag set and a gain),
 	## the stage hands each phase what the phase before left, and here a
 	## phase handed a scratch of zeros and one of -1 leaves the same
@@ -615,7 +705,9 @@ static func _test_order_free() -> Dictionary:
 	## reads them. No figure to derive: equalities of the pack with
 	## itself, beside its equality with the twin in the tests above; and
 	## not of a pack that does nothing: in at least 100 of the phases the
-	## pack changes the state.
+	## pack changes the state, and in at least 8 of the phases of more
+	## than one pair, counted as one figure (a phase of several pairs in
+	## which nothing acts would show nothing of the order).
 	## Break: read a scratch word before begin_pair wrote it, keep a
 	## paced key or a credit from one invocation to the next, or pair a
 	## cell that is another pair's.
@@ -626,6 +718,7 @@ static func _test_order_free() -> Dictionary:
 	var compared := 0
 	var many := 0
 	var acted := 0
+	var acted_many := 0
 	for row in LiquidSettleStates.cases():
 		var case_name: String = row["name"]
 		var s: LiquidState = row["state"]
@@ -637,19 +730,23 @@ static func _test_order_free() -> Dictionary:
 			LiquidSettlePack.run_phase(up, phase, true)
 			if LiquidParity.compare(s, up) != "equal":
 				acted += 1
-			var down := _copy(s)
-			LiquidSettlePack.run_phase(down, phase, false)
-			var results: Array[String] = [LiquidParity.compare(up, down)]
+				if pairs > 1:
+					acted_many += 1
+			var results: Array[String] = []
+			if pairs > 1:
+				var down := _copy(s)
+				LiquidSettlePack.run_phase(down, phase, false)
+				results.append("descending " + LiquidParity.compare(up, down))
 			for stale: int in [0, -1]:
 				var other := _copy(s)
 				var scratch := LiquidSettlePack.fresh_work(other)
 				scratch.fill(stale)
 				LiquidSettlePack.run_phase_on(other, phase, pairs % 2 == 0, scratch)
-				results.append(LiquidParity.compare(up, other))
-			compared += 3
-			if results != ["equal", "equal", "equal"]:
-				wrong.append("%s, phase %d: descending %s, a scratch of zeros %s, a scratch of -1 %s" % [case_name, phase, results[0], results[1],
-					results[2]])
+				results.append("a scratch of %d %s" % [stale, LiquidParity.compare(up, other)])
+			compared += results.size()
+			for result in results:
+				if not result.ends_with(" equal"):
+					wrong.append("%s, phase %d: %s" % [case_name, phase, result])
 		var stage_up := _copy(s)
 		LiquidSettlePack.run(stage_up, true)
 		var stage_down := _copy(s)
@@ -660,9 +757,9 @@ static func _test_order_free() -> Dictionary:
 			wrong.append("%s, the stage: %s" % [case_name, whole])
 	var logged := counter.logged()
 	OS.remove_logger(counter)
-	var ok := wrong.is_empty() and compared > 0 and many >= 8 and acted >= 100 and logged.is_empty()
-	var msg := "expected ascending and descending invocations and any scratch to leave one state in every phase of every state and over the whole stage, at least 8 phases of more than one pair and at least 100 phases in which the pack changes the state among them, nothing logged; got %d compared, %d phase(s) of more than one pair, %d in which the pack acts, %d wrong%s%s, logged %s (%d ms)" % [
-		compared, many, acted, wrong.size(), "" if wrong.is_empty() else ": ", "; ".join(wrong.slice(0, 4)), str(logged.slice(0, 3)),
+	var ok := wrong.is_empty() and compared > 0 and acted_many >= 8 and acted >= 100 and logged.is_empty()
+	var msg := "expected ascending and descending invocations (in every phase of more than one pair) and any scratch to leave one state in every phase of every state and over the whole stage, the pack changing the state in at least 100 phases and in at least 8 phases of more than one pair, nothing logged; got %d compared, %d phase(s) in which the pack acts, %d of them of more than one pair (of %d such phases), %d wrong%s%s, logged %s (%d ms)" % [
+		compared, acted, acted_many, many, wrong.size(), "" if wrong.is_empty() else ": ", "; ".join(wrong.slice(0, 4)), str(logged.slice(0, 3)),
 		Time.get_ticks_msec() - start]
 	return H.result("settle_pack_order_free", ok, msg)
 
@@ -748,8 +845,16 @@ static func _test_text_guards() -> Dictionary:
 	##     LiquidMath and no int holds one. What a text can hold of that:
 	##     no product is formed outside LiquidMath but an index by a
 	##     constant (every * of the code stands between a name and WORDS
-	##     or WORK_WORDS); no 64-bit join or split is used (to_i64,
-	##     from_i64) and no PackedInt64Array; no float and no division
+	##     or WORK_WORDS); no two words are joined in one int or split
+	##     out of one: not by LiquidMath's routines (to_i64, from_i64),
+	##     and not by a shift, since every shift of the code is one of
+	##     the forms the stage needs, none of which reaches a word's
+	##     width (the three constants 1 << 16, 1 << 17 and 1 << 20; a
+	##     doubling or a quadrupling, << 1 and << 2; << CAP_SHIFT, by 4,
+	##     and << POS_SHIFT, by 16, each on a value of a few bits; >>
+	##     SETTLE_RHO_SHIFT on a density), and no integer literal is
+	##     past a word (a join by a product is no index by a constant);
+	##     no PackedInt64Array; no float and no division
 	##     of a value that could be a quotient past a word (the only /
 	##     divides a cell index by the grid's width). The sums are held
 	##     by the asserts of the pack and of LiquidMath under the states
@@ -760,8 +865,9 @@ static func _test_text_guards() -> Dictionary:
 	##     LiquidApplyPack.set_particle, in the pack's set_particle alone.
 	##   - No @warning_ignore.
 	## Break: name a function `cross`, `less` or `step`, write a * b for
-	## two amounts, join two words to compare them, or store through
-	## LiquidState.set_particle.
+	## two amounts, join two words to compare them ((hi << 32) | lo: the
+	## pack so changed leaves every state as the twin does, and only
+	## this test can refuse it), or store through LiquidState.set_particle.
 	var start := Time.get_ticks_msec()
 	var text := FileAccess.get_file_as_string(PACK_PATH)
 	var lines := _code_lines(text)
@@ -771,6 +877,9 @@ static func _test_text_guards() -> Dictionary:
 	var local := RegEx.create_from_string("\\b(?:var|const|for) (\\w+)")
 	var product := RegEx.create_from_string("\\*")
 	var index_product := RegEx.create_from_string("\\w+ \\* (?:WORDS|WORK_WORDS)\\b")
+	var shift := RegEx.create_from_string("<<|>>")
+	var shift_form := RegEx.create_from_string("^const \\w+ := 1 << (?:16|17|20)$|<< (?:1|2|CAP_SHIFT|POS_SHIFT)\\b|>> SETTLE_RHO_SHIFT\\b")
+	var literal := RegEx.create_from_string("\\b(?:0x[0-9A-Fa-f_]+|\\d[\\d_]*)\\b")
 	var offenders := PackedStringArray()
 	for n in range(lines.size()):
 		var code := lines[n]
@@ -789,6 +898,13 @@ static func _test_text_guards() -> Dictionary:
 		for banned: String in ["to_i64", "from_i64", "PackedInt64Array", "float(", "LiqSettle", "@warning_ignore", "s.set_particle(", "**"]:
 			if code.contains(banned):
 				offenders.append("line %d: %s" % [n + 1, banned])
+		if shift.search_all(code).size() != shift_form.search_all(code).size():
+			offenders.append("line %d: a shift that is none of the stage's forms (it could join or split two words)" % (n + 1))
+		for number in literal.search_all(code):
+			var digits := number.get_string().replace("_", "")
+			var value := digits.hex_to_int() if digits.begins_with("0x") else digits.to_int()
+			if value < 0 or value > 0xFFFFFFFF:
+				offenders.append("line %d: the literal %s is past a word" % [n + 1, number.get_string()])
 		if code.contains(" / ") and not code.contains(" / s.width"):
 			offenders.append("line %d: a division that is not a cell index by the width" % (n + 1))
 		if code.contains("LiquidApplyPack.") and not code.contains("LiquidApplyPack.set_particle(s, i, word, value)"):
@@ -804,7 +920,10 @@ static func _test_text_guards() -> Dictionary:
 	for code in lines:
 		if code.contains("LiquidApplyPack.set_particle("):
 			stores += 1
-	var ok := missing.is_empty() and offenders.is_empty() and stores == 1 and STAGE_FUNCTIONS.size() == 70 and declared.size() > 100
-	var msg := "expected the pack's text to define the stage's %d functions and to hold no name of GLSL's or Metal's, no product but an index by a constant, no 64-bit join, no division but a cell index by the width, no name of the twin's settle code and one store through the apply pack's set_particle; got missing %s, offenders %s, %d store line(s), %d names read (%d ms)" % [
-		STAGE_FUNCTIONS.size(), str(missing.slice(0, 8)), str(offenders.slice(0, 6)), stores, declared.size(), Time.get_ticks_msec() - start]
+	var shifts_small := LiquidSettlePack.CAP_SHIFT == 4 and LiquidSettlePack.POS_SHIFT == 16
+	var ok := (missing.is_empty() and offenders.is_empty() and stores == 1 and STAGE_FUNCTIONS.size() == 70 and declared.size() > 100
+		and shifts_small)
+	var msg := "expected the pack's text to define the stage's %d functions and to hold no name of GLSL's or Metal's (%d names), no product but an index by a constant, no 64-bit join or split (by a routine, by a shift that is none of the stage's forms, or by a literal past a word; CAP_SHIFT 4 and POS_SHIFT 16), no division but a cell index by the width, no name of the twin's settle code and one store through the apply pack's set_particle; got missing %s, offenders %s, %d store line(s), %d names read, the two shifts %s (%d ms)" % [
+		STAGE_FUNCTIONS.size(), GLSL_TAKEN.size(), str(missing.slice(0, 8)), str(offenders.slice(0, 6)), stores, declared.size(),
+		"as stated" if shifts_small else "not as stated", Time.get_ticks_msec() - start]
 	return H.result("settle_pack_text_guards", ok, msg)

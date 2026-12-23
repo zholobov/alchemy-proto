@@ -12,13 +12,19 @@ Below: the last run of each mutation. Earlier runs that the last one replaces:
   mutation 33 passed all eight at 05:48:16 to 05:49:03, before sink_medium_of_two_substances
     took its present form;
   mutations 17, 26 and 28 passed all eight at 05:28:32 to 05:29:18, 05:35:34 to 05:36:20 and
-    05:37:06 to 05:37:53 and again, on the tree as committed, in the runs below.
+    05:37:06 to 05:37:53 and again in the runs below, at 06:10:22 to 06:12:33. (Corrected in
+    fix round 1: this line said "on the tree as committed". Those runs were on the tree before
+    its two last edits of 06:20, two rows of liquid_math_mul64_32_edges and a sentence of
+    LiquidSettleStates' header comment, neither to the pack nor to a state; no mutation was
+    run between those edits and the commit beef3a8.)
 Mutations 0 to 22, 25, 27 and 30 to 32 ran before the last four states were laid and before
 the pack's optimum took mutation 29's form (the gravity optimum divided and then held to its
 range, the twin's own form; its quotient is a word by N4): mutation 29 is that change, which
 left all eight tests passing, and is no mutation of the pack as committed.
 Left standing: 16 (the order of two stores, which GDScript cannot see: ruling R165 is the
-device's), 17 (the order of an exchange's two tries: no state lays a tie of the two), 26 and
+device's), 17 (the order of an exchange's two tries: no state lays a tie of the two; fix
+round 1 lays one, exchange_tries_tie, and mutation 17 fails since: mutations_task18_fix1.log),
+26 and
 28 (equal forms: a class of no live particle offers no exchange, and a pair of no live
 particle takes nothing and stores nothing).
 

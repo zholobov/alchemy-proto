@@ -12,10 +12,10 @@ extends RefCounted
 ## themselves are derived by hand in the law tests of Tasks 3 to 9
 ## (tests/unit/test_liquid_settle.gd, _pair, _potential, _share, _change
 ## and _sink); the states here are those tests' pair states under their
-## names, the arithmetic's edges, and three pairs no law test lays
-## (guard_closed_by_an_out_particle, sink_medium_at_equal_amounts and
-## sink_medium_of_two_substances: each says where it is laid what form
-## of the stage it tells from the law).
+## names, the arithmetic's edges, and four pairs no law test lays
+## (guard_closed_by_an_out_particle, sink_medium_at_equal_amounts,
+## sink_medium_of_two_substances and exchange_tries_tie: each says where
+## it is laid what form of the stage it tells from the law).
 ##
 ## A case is {"name", "state": the state before the stage, its fields
 ## formed (LiquidTestHelpers.settle_fields: the cell lists as the stage
@@ -83,17 +83,25 @@ const GUARD_OPEN_FILL := 2_873_852
 const GUARD_CLOSED_FILL := 2_873_853
 const DRAWN_SEED := 1812
 
-## What no state can meet, and the test holds at none: an exchange of one
-## particle for a group of one. Its transfer is the swap's of the same two
-## particles (the group's one is the first of its class in the other
-## cell's order, which the swaps reach), its value and its holder are the
-## swap's, and S7 offers the swaps before the exchanges with ties to the
-## first: the swap stands. (The name "share: the giver left dead" was laid
-## and dropped the same way: a share of a giver's whole amount is that
-## particle's move, valued alike and offered first (design 6.6), so no
-## share that is taken leaves its giver dead; an exchange share can,
-## and its name stands.)
-const NEVER_MET: PackedStringArray = ["exchange: one for one"]
+## What no state can meet; the tally counts each where it would be taken
+## and the test holds both at none.
+## An exchange of one particle for a group of one: its transfer is the
+## swap's of the same two particles (the group's one is the first of its
+## class in the other cell's order, which the swaps reach), its value and
+## its holder are the swap's, and S7 offers the swaps before the exchanges
+## with ties to the first: the swap stands.
+## A share that leaves its giver dead (the share's amount is the giver's):
+## in a quiet pair's open pass the remainder rule keeps the amount under
+## the least particle of the giving cell's key, so under the giver's; in a
+## loud pair or a closed pass, where the rule is off, a share of the
+## giver's whole amount is that particle's move, of the same class and
+## the same net transfer and so valued alike, a candidate under the same
+## gate (S7: only when it lowers the compression) and offered first
+## (design 6.6): the move stands; and a share at its pace is a part of
+## its amount (the dead band keeps it from the one quantum the pace
+## would leave whole). An exchange share can leave a giver dead, and its
+## name stands in MUST_MEET.
+const NEVER_MET: PackedStringArray = ["exchange: one for one", "share: the giver left dead"]
 
 ## What the states must meet together. The test fails while a name stands
 ## that no state's tally finds.
@@ -144,6 +152,7 @@ const MUST_MEET: PackedStringArray = [
 	"exchange: the group equals the amount",
 	"exchange: the group passes the amount",
 	"exchange: one short of the reaching count",
+	"exchange: the two tries at one value, the count one short taken",
 	"exchange: the whole class crosses and falls short",
 	"exchange: paced",
 	"exchange: unpaced",
@@ -425,6 +434,8 @@ static func _tally_taken(t: LiquidState, pair: LiqSettlePair, best: LiqSettleCho
 			LiquidParity.count(seen, "exchange: the group passes the amount")
 		elif across > best.m:
 			LiquidParity.count(seen, "exchange: one short of the reaching count")
+			if _tries_tie(pair, best, sum):
+				LiquidParity.count(seen, "exchange: the two tries at one value, the count one short taken")
 		else:
 			LiquidParity.count(seen, "exchange: the whole class crosses and falls short")
 	elif kind == LiqSettleChoice.CHANGE:
@@ -439,6 +450,8 @@ static func _tally_taken(t: LiquidState, pair: LiqSettlePair, best: LiqSettleCho
 		LiquidParity.count(seen, "share: a to b" if pair.side_of(best.giver) == 0 else "share: b to a")
 		var viscosity := t.substance_viscosity[t.particle(best.giver, W_SUBSTANCE)]
 		LiquidParity.count(seen, "share: paced, the key marked" if LiqSettleShare.paces(viscosity) else "share: unpaced")
+		if pair.amount_of(best.giver) == best.amount:
+			LiquidParity.count(seen, "share: the giver left dead")
 		if pair.loud:
 			LiquidParity.count(seen, "share: in a loud pair")
 		if not open:
@@ -454,6 +467,30 @@ static func _tally_taken(t: LiquidState, pair: LiqSettlePair, best: LiqSettleCho
 			LiquidParity.count(seen, "exchange share: under the pace")
 		if pair.amount_of(best.giver) == best.amount or pair.amount_of(best.giver_back) == best.amount:
 			LiquidParity.count(seen, "exchange share: a giver left dead")
+
+
+static func _tries_tie(pair: LiqSettlePair, best: LiqSettleChoice, sum: int) -> bool:
+	## Whether the exchange the pass takes, the try of the count one short
+	## of the reaching count (its group sums to `sum`, under the single
+	## particle's amount, and the class holds a further taking-part
+	## particle across), stands at the very value of the try of the
+	## reaching count, the group with its next particle: S8 gives the
+	## count one short first and S7 gives a tie to the first, so that
+	## the order of the two tries is what the pass decides by. The
+	## reaching try is valued here as the twin values a try (the
+	## compression of the net transfer and LiqSettlePotential's
+	## transfer_pair, on the pair as it stands before the pass is
+	## applied) and held beside the value the twin's choice carries.
+	var crossing := LiqSettleWhole.group(pair, 1 - best.dir, best.klass, best.m + 1)
+	var reaching := sum + pair.amount_of(crossing[best.m])
+	var way := 1 if best.dir == 0 else -1
+	var amount := pair.amount_of(best.i)
+	var net := way * (amount - reaching)
+	var dcomp := (LiqSettlePotential.comp_change(pair.fill_a, pair.fill_a - net, pair.w_a)
+		+ LiqSettlePotential.comp_change(pair.fill_b, pair.fill_b + net, pair.w_b))
+	var dgrav := LiqSettlePotential.transfer_pair(pair.rho, pair.sums_a, pair.sums_b, pair.class_at(best.i), way * amount, best.klass,
+		-way * reaching, pair.hh_a)
+	return dcomp == best.dcomp and dgrav == best.dgrav
 
 
 static func _tally_pair(t: LiquidState, a: int, b: int, horizontal: bool, seen: Dictionary) -> void:
@@ -1019,6 +1056,76 @@ static func _whole_cases(rows: Array[Dictionary]) -> void:
 			["pair: two classes"], [], true)
 	_put(rows, "whole_mercury_over_water", "v", [_liq(mercury, [FRAC_ONE])], [_liq(water, eighths(8))],
 		["edge: a whole-cell particle of mercury", "exchange: one for many"], [], true)
+	## The tie of an exchange's two tries (S8, S7; the state the review of
+	## Task 18 found): no law test lays it, and without it the order of
+	## the two tries is held by nothing (the pack with the reaching count
+	## tried first equals the twin on every other state). Side by side, u
+	## a sixteenth of a cell (65_536): a holds 4 u and 4 u of mercury
+	## (particles 0 and 1) and 5 u of water (2); b holds water of 1 u, 2 u,
+	## 2 u and 8 u (3 to 6). The waters 2, 3, 4 and 6 carry ash as their
+	## first solute and are of one key; particle 5 is of a key no other
+	## particle holds. Both cells hold 13 u, no pressure is laid, so a
+	## candidate whose net transfer is at most 3 u leaves the compression
+	## as it is, 0.
+	## In a pair side by side (hh = 0) a cell of M of mercury under W of
+	## water holds the gravity rho_m * M^2 + rho_w * W * (2 * M + W) (S6:
+	## each class by its own amount and twice what lies under it; the
+	## slopes of slope_of are its derivatives). When t of mercury passes
+	## from a to b and s of water from b to a it changes by
+	##   rho_m * ((M_a - t)^2 + (M_b + t)^2 - M_a^2 - M_b^2)
+	##   + 2 * rho_w * t * (W_b - W_a)
+	##   + 2 * rho_w * (s^2 - s * (F_b - F_a + 2 * t)),
+	## F the two fills. Where the fills are equal the last line is 2 *
+	## rho_w * ((s - t)^2 - t^2): the water's sum counts by its distance
+	## from the mercury's amount alone, on whichever side of it.
+	## S8's walk of b's water for particle 0 (t = 4 u) sums 1 u, 3 u and
+	## 5 u and stops at the third particle, whose sum passes 4 u: the
+	## tries are the first two (3 u, the count one short) and then the
+	## first three (5 u, the reaching count), 1 u either side of 4 u. Each
+	## is valued, with M_a = 8 u, M_b = 0, W_a = 5 u and W_b = 13 u,
+	##   rho_m * (16 + 16 - 64) u^2 + 2 * rho_w * 4 * 8 u^2
+	##   + 2 * rho_w * (1 - 16) u^2 = (-32 * rho_m + 34 * rho_w) * u^2
+	##   = (-7_077_888 + 557_056) * 2^32 = -28_006_760_182_710_272,
+	## and each leaves the compression as it is (a net of 1 u to b, of 1 u
+	## to a). S8 gives the count one short first and S7 gives a tie to the
+	## first: the first two cross.
+	## The rest of the first pass, by the same formula. A move out of a
+	## puts b past a cell (a's least particle is 4 u), and so does the 8 u
+	## out of b; a water of 1 u or 2 u out of b raises the gravity (2 *
+	## rho_w * s^2). The swap of a mercury for the water of 1 u is (-32 *
+	## rho_m + 50 * rho_w) * u^2 = -26_880_860_275_867_648 and for one of
+	## 2 u (-32 * rho_m + 40 * rho_w) * u^2 = -27_584_547_717_644_288,
+	## both above the tries (s further from t); for the 8 u it puts a past
+	## a cell. Out of b, the try of a water of 1 u or 2 u for a's first
+	## mercury is that swap again, and the 8 u for both mercuries mirrors
+	## the pair: 0. Particle 1's tries are particle 0's, later. No key
+	## stands in both cells off its optimum (the ash key's is 0 at equal
+	## fills; mercury is in a alone, so no exchange share either). The
+	## exchange with change, particle 0 for the first two waters and 1 u
+	## of the third, would be valued (-32 * rho_m + 32 * rho_w) * u^2 =
+	## -28_147_497_671_065_600, under the tries: it is refused, because
+	## particle 5, the giver of the change, has no receiver of its key in
+	## a or among the crossing two (S17); out of b, a water's change
+	## would be mercury's to give and no mercury stands in b to take it.
+	## That is what the solute words are for: without them particle 0's
+	## change is taken and the tries' order shows nowhere. The outcome of
+	## the stage is derived in the pack's test
+	## (settle_pack_equals_twin_on_states).
+	## Why a pair side by side: a tie needs the two tries at one distance
+	## either side of the particle's amount and both leaving the
+	## compression as it is, which equal fills under a cell give. In a
+	## vertical pair the upper cell's height stands in its slopes: for a
+	## mercury leaving the upper cell the last line's F_b - F_a becomes
+	## F_b - F_a - FRAC_ONE, so the tie asks a lower cell a whole cell
+	## fuller than the upper, which is over a cell, where the two tries'
+	## opposite nets change the compression unlike. No tie was found in
+	## a vertical pair by search either (Task 18's and its review's).
+	_put(rows, "exchange_tries_tie", "h", [_liq(mercury, [4 * u, 4 * u]), _liq(water, [5 * u])], [_liq(water, [u, 2 * u, 2 * u, 8 * u])],
+		["taken: exchange", "exchange: from a", "exchange: one for many", "exchange: unpaced", "exchange: one short of the reaching count",
+		"exchange: the two tries at one value, the count one short taken", "change: refused for want of a receiver",
+		"pair: two keys of one class", "taken: share", "share: b to a", "share: paced, the key marked", "share: unpaced"],
+		[[2, W_SOLUTE_A, H.ASH], [3, W_SOLUTE_A, H.ASH], [4, W_SOLUTE_A, H.ASH], [6, W_SOLUTE_A, H.ASH]], false, [],
+		{"cells": [6, 5, 5, 5, 5, 6, 6], "amounts": [259_717, 264_571, 327_680, 98_304, 131_072, 131_072, 491_520]})
 
 
 static func _share_cases(rows: Array[Dictionary]) -> void:

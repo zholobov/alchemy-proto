@@ -1,0 +1,317 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+1. a stored credit of POS_ONE + 1 on the holder (tracer_first_swap, particle 0), phase 3:
+SCRIPT ERROR: Assertion failed: LiquidSettlePack.due: a stored sink credit is outside -POS_ONE to POS_ONE (N9)
+          at: LiquidSettlePack.due (res://tests/integration/liquids/liquid_settle_pack.gd:1180)
+          GDScript backtrace (most recent call first):
+              [0] due (res://tests/integration/liquids/liquid_settle_pack.gd:1180)
+              [1] waits (res://tests/integration/liquids/liquid_settle_pack.gd:696)
+              [2] swaps (res://tests/integration/liquids/liquid_settle_pack.gd:725)
+              [3] settle_pair (res://tests/integration/liquids/liquid_settle_pack.gd:316)
+              [4] invocation (res://tests/integration/liquids/liquid_settle_pack.gd:303)
+              [5] run_phase_on (res://tests/integration/liquids/liquid_settle_pack.gd:273)
+              [6] run_phase (res://tests/integration/liquids/liquid_settle_pack.gd:253)
+              [7] _init (/private/tmp/claude-501/s/920716249564/scratchpad/t18/fix1/probe_asserts.gd:24)
+
+Debugger Break, Reason: 'Assertion failed: LiquidSettlePack.due: a stored sink credit is outside -POS_ONE to POS_ONE (N9)'
+*Frame 0 - res://tests/integration/liquids/liquid_settle_pack.gd:1180 in function 'due'
+Enter "help" for assistance.
+debug> SCRIPT ERROR: Assertion failed: LiquidSettlePack.due: a stored sink credit is outside -POS_ONE to POS_ONE (N9)
+          at: LiquidSettlePack.due (res://tests/integration/liquids/liquid_settle_pack.gd:1180)
+          GDScript backtrace (most recent call first):
+              [0] due (res://tests/integration/liquids/liquid_settle_pack.gd:1180)
+              [1] waits (res://tests/integration/liquids/liquid_settle_pack.gd:696)
+              [2] swaps (res://tests/integration/liquids/liquid_settle_pack.gd:725)
+              [3] settle_pair (res://tests/integration/liquids/liquid_settle_pack.gd:316)
+              [4] invocation (res://tests/integration/liquids/liquid_settle_pack.gd:303)
+              [5] run_phase_on (res://tests/integration/liquids/liquid_settle_pack.gd:273)
+              [6] run_phase (res://tests/integration/liquids/liquid_settle_pack.gd:253)
+              [7] _init (/private/tmp/claude-501/s/920716249564/scratchpad/t18/fix1/probe_asserts.gd:24)
+
+Debugger Break, Reason: 'Assertion failed: LiquidSettlePack.due: a stored sink credit is outside -POS_ONE to POS_ONE (N9)'
+*Frame 0 - res://tests/integration/liquids/liquid_settle_pack.gd:1180 in function 'due'
+Enter "help" for assistance.
+debug> SCRIPT ERROR: Assertion failed: LiquidSettlePack.due: a stored sink credit is outside -POS_ONE to POS_ONE (N9)
+          at: LiquidSettlePack.due (res://tests/integration/liquids/liquid_settle_pack.gd:1180)
+          GDScript backtrace (most recent call first):
+              [0] due (res://tests/integration/liquids/liquid_settle_pack.gd:1180)
+              [1] waits (res://tests/integration/liquids/liquid_settle_pack.gd:696)
+              [2] swaps (res://tests/integration/liquids/liquid_settle_pack.gd:725)
+              [3] settle_pair (res://tests/integration/liquids/liquid_settle_pack.gd:316)
+              [4] invocation (res://tests/integration/liquids/liquid_settle_pack.gd:303)
+              [5] run_phase_on (res://tests/integration/liquids/liquid_settle_pack.gd:273)
+              [6] run_phase (res://tests/integration/liquids/liquid_settle_pack.gd:253)
+              [7] _init (/private/tmp/claude-501/s/920716249564/scratchpad/t18/fix1/probe_asserts.gd:24)
+
+Debugger Break, Reason: 'Assertion failed: LiquidSettlePack.due: a stored sink credit is outside -POS_ONE to POS_ONE (N9)'
+*Frame 0 - res://tests/integration/liquids/liquid_settle_pack.gd:1180 in function 'due'
+Enter "help" for assistance.
+debug> SCRIPT ERROR: Assertion failed: LiquidSettlePack.due: a stored sink credit is outside -POS_ONE to POS_ONE (N9)
+          at: LiquidSettlePack.due (res://tests/integration/liquids/liquid_settle_pack.gd:1180)
+          GDScript backtrace (most recent call first):
+              [0] due (res://tests/integration/liquids/liquid_settle_pack.gd:1180)
+              [1] waits (res://tests/integration/liquids/liquid_settle_pack.gd:696)
+              [2] swaps (res://tests/integration/liquids/liquid_settle_pack.gd:725)
+              [3] settle_pair (res://tests/integration/liquids/liquid_settle_pack.gd:316)
+              [4] invocation (res://tests/integration/liquids/liquid_settle_pack.gd:303)
+              [5] run_phase_on (res://tests/integration/liquids/liquid_settle_pack.gd:273)
+              [6] run_phase (res://tests/integration/liquids/liquid_settle_pack.gd:253)
+              [7] _init (/private/tmp/claude-501/s/920716249564/scratchpad/t18/fix1/probe_asserts.gd:24)
+
+Debugger Break, Reason: 'Assertion failed: LiquidSettlePack.due: a stored sink credit is outside -POS_ONE to POS_ONE (N9)'
+*Frame 0 - res://tests/integration/liquids/liquid_settle_pack.gd:1180 in function 'due'
+Enter "help" for assistance.
+debug> SCRIPT ERROR: Assertion failed: LiquidSettlePack.due: a stored sink credit is outside -POS_ONE to POS_ONE (N9)
+          at: LiquidSettlePack.due (res://tests/integration/liquids/liquid_settle_pack.gd:1180)
+          GDScript backtrace (most recent call first):
+              [0] due (res://tests/integration/liquids/liquid_settle_pack.gd:1180)
+              [1] waits (res://tests/integration/liquids/liquid_settle_pack.gd:696)
+              [2] swaps (res://tests/integration/liquids/liquid_settle_pack.gd:725)
+              [3] settle_pair (res://tests/integration/liquids/liquid_settle_pack.gd:316)
+              [4] invocation (res://tests/integration/liquids/liquid_settle_pack.gd:303)
+              [5] run_phase_on (res://tests/integration/liquids/liquid_settle_pack.gd:273)
+              [6] run_phase (res://tests/integration/liquids/liquid_settle_pack.gd:253)
+              [7] _init (/private/tmp/claude-501/s/920716249564/scratchpad/t18/fix1/probe_asserts.gd:24)
+
+Debugger Break, Reason: 'Assertion failed: LiquidSettlePack.due: a stored sink credit is outside -POS_ONE to POS_ONE (N9)'
+*Frame 0 - res://tests/integration/liquids/liquid_settle_pack.gd:1180 in function 'due'
+Enter "help" for assistance.
+debug> SCRIPT ERROR: Assertion failed: LiquidSettlePack.due: a stored sink credit is outside -POS_ONE to POS_ONE (N9)
+          at: LiquidSettlePack.due (res://tests/integration/liquids/liquid_settle_pack.gd:1180)
+          GDScript backtrace (most recent call first):
+              [0] due (res://tests/integration/liquids/liquid_settle_pack.gd:1180)
+              [1] waits (res://tests/integration/liquids/liquid_settle_pack.gd:696)
+              [2] swaps (res://tests/integration/liquids/liquid_settle_pack.gd:725)
+              [3] settle_pair (res://tests/integration/liquids/liquid_settle_pack.gd:316)
+              [4] invocation (res://tests/integration/liquids/liquid_settle_pack.gd:303)
+              [5] run_phase_on (res://tests/integration/liquids/liquid_settle_pack.gd:273)
+              [6] run_phase (res://tests/integration/liquids/liquid_settle_pack.gd:253)
+              [7] _init (/private/tmp/claude-501/s/920716249564/scratchpad/t18/fix1/probe_asserts.gd:24)
+
+Debugger Break, Reason: 'Assertion failed: LiquidSettlePack.due: a stored sink credit is outside -POS_ONE to POS_ONE (N9)'
+*Frame 0 - res://tests/integration/liquids/liquid_settle_pack.gd:1180 in function 'due'
+Enter "help" for assistance.
+debug> SCRIPT ERROR: Assertion failed: LiquidSettlePack.due: a stored sink credit is outside -POS_ONE to POS_ONE (N9)
+          at: LiquidSettlePack.due (res://tests/integration/liquids/liquid_settle_pack.gd:1180)
+          GDScript backtrace (most recent call first):
+              [0] due (res://tests/integration/liquids/liquid_settle_pack.gd:1180)
+              [1] waits (res://tests/integration/liquids/liquid_settle_pack.gd:696)
+              [2] swaps (res://tests/integration/liquids/liquid_settle_pack.gd:725)
+              [3] settle_pair (res://tests/integration/liquids/liquid_settle_pack.gd:316)
+              [4] invocation (res://tests/integration/liquids/liquid_settle_pack.gd:303)
+              [5] run_phase_on (res://tests/integration/liquids/liquid_settle_pack.gd:273)
+              [6] run_phase (res://tests/integration/liquids/liquid_settle_pack.gd:253)
+              [7] _init (/private/tmp/claude-501/s/920716249564/scratchpad/t18/fix1/probe_asserts.gd:24)
+
+Debugger Break, Reason: 'Assertion failed: LiquidSettlePack.due: a stored sink credit is outside -POS_ONE to POS_ONE (N9)'
+*Frame 0 - res://tests/integration/liquids/liquid_settle_pack.gd:1180 in function 'due'
+Enter "help" for assistance.
+debug> SCRIPT ERROR: Assertion failed: LiquidSettlePack.due: a stored sink credit is outside -POS_ONE to POS_ONE (N9)
+          at: LiquidSettlePack.due (res://tests/integration/liquids/liquid_settle_pack.gd:1180)
+          GDScript backtrace (most recent call first):
+              [0] due (res://tests/integration/liquids/liquid_settle_pack.gd:1180)
+              [1] waits (res://tests/integration/liquids/liquid_settle_pack.gd:696)
+              [2] swaps (res://tests/integration/liquids/liquid_settle_pack.gd:725)
+              [3] settle_pair (res://tests/integration/liquids/liquid_settle_pack.gd:316)
+              [4] invocation (res://tests/integration/liquids/liquid_settle_pack.gd:303)
+              [5] run_phase_on (res://tests/integration/liquids/liquid_settle_pack.gd:273)
+              [6] run_phase (res://tests/integration/liquids/liquid_settle_pack.gd:253)
+              [7] _init (/private/tmp/claude-501/s/920716249564/scratchpad/t18/fix1/probe_asserts.gd:24)
+
+Debugger Break, Reason: 'Assertion failed: LiquidSettlePack.due: a stored sink credit is outside -POS_ONE to POS_ONE (N9)'
+*Frame 0 - res://tests/integration/liquids/liquid_settle_pack.gd:1180 in function 'due'
+Enter "help" for assistance.
+debug> SCRIPT ERROR: Assertion failed: LiquidSettlePack.due: a stored sink credit is outside -POS_ONE to POS_ONE (N9)
+          at: LiquidSettlePack.due (res://tests/integration/liquids/liquid_settle_pack.gd:1180)
+          GDScript backtrace (most recent call first):
+              [0] due (res://tests/integration/liquids/liquid_settle_pack.gd:1180)
+              [1] waits (res://tests/integration/liquids/liquid_settle_pack.gd:696)
+              [2] try_exchange (res://tests/integration/liquids/liquid_settle_pack.gd:813)
+              [3] exchange_with (res://tests/integration/liquids/liquid_settle_pack.gd:802)
+              [4] exchanges_from (res://tests/integration/liquids/liquid_settle_pack.gd:761)
+              [5] settle_pair (res://tests/integration/liquids/liquid_settle_pack.gd:317)
+              [6] invocation (res://tests/integration/liquids/liquid_settle_pack.gd:303)
+              [7] run_phase_on (res://tests/integration/liquids/liquid_settle_pack.gd:273)
+              [8] run_phase (res://tests/integration/liquids/liquid_settle_pack.gd:253)
+              [9] _init (/private/tmp/claude-501/s/920716249564/scratchpad/t18/fix1/probe_asserts.gd:24)
+
+Debugger Break, Reason: 'Assertion failed: LiquidSettlePack.due: a stored sink credit is outside -POS_ONE to POS_ONE (N9)'
+*Frame 0 - res://tests/integration/liquids/liquid_settle_pack.gd:1180 in function 'due'
+Enter "help" for assistance.
+debug> SCRIPT ERROR: Assertion failed: LiquidSettlePack.due: a stored sink credit is outside -POS_ONE to POS_ONE (N9)
+          at: LiquidSettlePack.due (res://tests/integration/liquids/liquid_settle_pack.gd:1180)
+          GDScript backtrace (most recent call first):
+              [0] due (res://tests/integration/liquids/liquid_settle_pack.gd:1180)
+              [1] waits (res://tests/integration/liquids/liquid_settle_pack.gd:696)
+              [2] try_exchange (res://tests/integration/liquids/liquid_settle_pack.gd:813)
+              [3] exchange_with (res://tests/integration/liquids/liquid_settle_pack.gd:802)
+              [4] exchanges_from (res://tests/integration/liquids/liquid_settle_pack.gd:761)
+              [5] settle_pair (res://tests/integration/liquids/liquid_settle_pack.gd:318)
+              [6] invocation (res://tests/integration/liquids/liquid_settle_pack.gd:303)
+              [7] run_phase_on (res://tests/integration/liquids/liquid_settle_pack.gd:273)
+              [8] run_phase (res://tests/integration/liquids/liquid_settle_pack.gd:253)
+              [9] _init (/private/tmp/claude-501/s/920716249564/scratchpad/t18/fix1/probe_asserts.gd:24)
+
+Debugger Break, Reason: 'Assertion failed: LiquidSettlePack.due: a stored sink credit is outside -POS_ONE to POS_ONE (N9)'
+*Frame 0 - res://tests/integration/liquids/liquid_settle_pack.gd:1180 in function 'due'
+Enter "help" for assistance.
+debug> SCRIPT ERROR: Assertion failed: LiquidSettlePack.due: a stored sink credit is outside -POS_ONE to POS_ONE (N9)
+          at: LiquidSettlePack.due (res://tests/integration/liquids/liquid_settle_pack.gd:1180)
+          GDScript backtrace (most recent call first):
+              [0] due (res://tests/integration/liquids/liquid_settle_pack.gd:1180)
+              [1] waits (res://tests/integration/liquids/liquid_settle_pack.gd:696)
+              [2] try_exchange (res://tests/integration/liquids/liquid_settle_pack.gd:813)
+              [3] exchange_with (res://tests/integration/liquids/liquid_settle_pack.gd:802)
+              [4] exchanges_from (res://tests/integration/liquids/liquid_settle_pack.gd:761)
+              [5] settle_pair (res://tests/integration/liquids/liquid_settle_pack.gd:318)
+              [6] invocation (res://tests/integration/liquids/liquid_settle_pack.gd:303)
+              [7] run_phase_on (res://tests/integration/liquids/liquid_settle_pack.gd:273)
+              [8] run_phase (res://tests/integration/liquids/liquid_settle_pack.gd:253)
+              [9] _init (/private/tmp/claude-501/s/920716249564/scratchpad/t18/fix1/probe_asserts.gd:24)
+
+Debugger Break, Reason: 'Assertion failed: LiquidSettlePack.due: a stored sink credit is outside -POS_ONE to POS_ONE (N9)'
+*Frame 0 - res://tests/integration/liquids/liquid_settle_pack.gd:1180 in function 'due'
+Enter "help" for assistance.
+debug> SCRIPT ERROR: Assertion failed: LiquidSettlePack.due: a stored sink credit is outside -POS_ONE to POS_ONE (N9)
+          at: LiquidSettlePack.due (res://tests/integration/liquids/liquid_settle_pack.gd:1180)
+          GDScript backtrace (most recent call first):
+              [0] due (res://tests/integration/liquids/liquid_settle_pack.gd:1180)
+              [1] waits (res://tests/integration/liquids/liquid_settle_pack.gd:696)
+              [2] try_exchange (res://tests/integration/liquids/liquid_settle_pack.gd:813)
+              [3] exchange_with (res://tests/integration/liquids/liquid_settle_pack.gd:802)
+              [4] exchanges_from (res://tests/integration/liquids/liquid_settle_pack.gd:761)
+              [5] settle_pair (res://tests/integration/liquids/liquid_settle_pack.gd:318)
+              [6] invocation (res://tests/integration/liquids/liquid_settle_pack.gd:303)
+              [7] run_phase_on (res://tests/integration/liquids/liquid_settle_pack.gd:273)
+              [8] run_phase (res://tests/integration/liquids/liquid_settle_pack.gd:253)
+              [9] _init (/private/tmp/claude-501/s/920716249564/scratchpad/t18/fix1/probe_asserts.gd:24)
+
+Debugger Break, Reason: 'Assertion failed: LiquidSettlePack.due: a stored sink credit is outside -POS_ONE to POS_ONE (N9)'
+*Frame 0 - res://tests/integration/liquids/liquid_settle_pack.gd:1180 in function 'due'
+Enter "help" for assistance.
+debug> SCRIPT ERROR: Assertion failed: LiquidSettlePack.due: a stored sink credit is outside -POS_ONE to POS_ONE (N9)
+          at: LiquidSettlePack.due (res://tests/integration/liquids/liquid_settle_pack.gd:1180)
+          GDScript backtrace (most recent call first):
+              [0] due (res://tests/integration/liquids/liquid_settle_pack.gd:1180)
+              [1] waits (res://tests/integration/liquids/liquid_settle_pack.gd:696)
+              [2] try_exchange (res://tests/integration/liquids/liquid_settle_pack.gd:813)
+              [3] exchange_with (res://tests/integration/liquids/liquid_settle_pack.gd:802)
+              [4] exchanges_from (res://tests/integration/liquids/liquid_settle_pack.gd:761)
+              [5] settle_pair (res://tests/integration/liquids/liquid_settle_pack.gd:318)
+              [6] invocation (res://tests/integration/liquids/liquid_settle_pack.gd:303)
+              [7] run_phase_on (res://tests/integration/liquids/liquid_settle_pack.gd:273)
+              [8] run_phase (res://tests/integration/liquids/liquid_settle_pack.gd:253)
+              [9] _init (/private/tmp/claude-501/s/920716249564/scratchpad/t18/fix1/probe_asserts.gd:24)
+
+Debugger Break, Reason: 'Assertion failed: LiquidSettlePack.due: a stored sink credit is outside -POS_ONE to POS_ONE (N9)'
+*Frame 0 - res://tests/integration/liquids/liquid_settle_pack.gd:1180 in function 'due'
+Enter "help" for assistance.
+debug> SCRIPT ERROR: Assertion failed: LiquidSettlePack.due: a stored sink credit is outside -POS_ONE to POS_ONE (N9)
+          at: LiquidSettlePack.due (res://tests/integration/liquids/liquid_settle_pack.gd:1180)
+          GDScript backtrace (most recent call first):
+              [0] due (res://tests/integration/liquids/liquid_settle_pack.gd:1180)
+              [1] waits (res://tests/integration/liquids/liquid_settle_pack.gd:696)
+              [2] try_exchange (res://tests/integration/liquids/liquid_settle_pack.gd:813)
+              [3] exchange_with (res://tests/integration/liquids/liquid_settle_pack.gd:802)
+              [4] exchanges_from (res://tests/integration/liquids/liquid_settle_pack.gd:761)
+              [5] settle_pair (res://tests/integration/liquids/liquid_settle_pack.gd:318)
+              [6] invocation (res://tests/integration/liquids/liquid_settle_pack.gd:303)
+              [7] run_phase_on (res://tests/integration/liquids/liquid_settle_pack.gd:273)
+              [8] run_phase (res://tests/integration/liquids/liquid_settle_pack.gd:253)
+              [9] _init (/private/tmp/claude-501/s/920716249564/scratchpad/t18/fix1/probe_asserts.gd:24)
+
+Debugger Break, Reason: 'Assertion failed: LiquidSettlePack.due: a stored sink credit is outside -POS_ONE to POS_ONE (N9)'
+*Frame 0 - res://tests/integration/liquids/liquid_settle_pack.gd:1180 in function 'due'
+Enter "help" for assistance.
+debug> SCRIPT ERROR: Assertion failed: LiquidSettlePack.due: a stored sink credit is outside -POS_ONE to POS_ONE (N9)
+          at: LiquidSettlePack.due (res://tests/integration/liquids/liquid_settle_pack.gd:1180)
+          GDScript backtrace (most recent call first):
+              [0] due (res://tests/integration/liquids/liquid_settle_pack.gd:1180)
+              [1] waits (res://tests/integration/liquids/liquid_settle_pack.gd:696)
+              [2] try_exchange (res://tests/integration/liquids/liquid_settle_pack.gd:813)
+              [3] exchange_with (res://tests/integration/liquids/liquid_settle_pack.gd:802)
+              [4] exchanges_from (res://tests/integration/liquids/liquid_settle_pack.gd:761)
+              [5] settle_pair (res://tests/integration/liquids/liquid_settle_pack.gd:318)
+              [6] invocation (res://tests/integration/liquids/liquid_settle_pack.gd:303)
+              [7] run_phase_on (res://tests/integration/liquids/liquid_settle_pack.gd:273)
+              [8] run_phase (res://tests/integration/liquids/liquid_settle_pack.gd:253)
+              [9] _init (/private/tmp/claude-501/s/920716249564/scratchpad/t18/fix1/probe_asserts.gd:24)
+
+Debugger Break, Reason: 'Assertion failed: LiquidSettlePack.due: a stored sink credit is outside -POS_ONE to POS_ONE (N9)'
+*Frame 0 - res://tests/integration/liquids/liquid_settle_pack.gd:1180 in function 'due'
+Enter "help" for assistance.
+debug> SCRIPT ERROR: Assertion failed: LiquidSettlePack.due: a stored sink credit is outside -POS_ONE to POS_ONE (N9)
+          at: LiquidSettlePack.due (res://tests/integration/liquids/liquid_settle_pack.gd:1180)
+          GDScript backtrace (most recent call first):
+              [0] due (res://tests/integration/liquids/liquid_settle_pack.gd:1180)
+              [1] waits (res://tests/integration/liquids/liquid_settle_pack.gd:696)
+              [2] try_exchange (res://tests/integration/liquids/liquid_settle_pack.gd:813)
+              [3] exchange_with (res://tests/integration/liquids/liquid_settle_pack.gd:802)
+              [4] exchanges_from (res://tests/integration/liquids/liquid_settle_pack.gd:761)
+              [5] settle_pair (res://tests/integration/liquids/liquid_settle_pack.gd:318)
+              [6] invocation (res://tests/integration/liquids/liquid_settle_pack.gd:303)
+              [7] run_phase_on (res://tests/integration/liquids/liquid_settle_pack.gd:273)
+              [8] run_phase (res://tests/integration/liquids/liquid_settle_pack.gd:253)
+              [9] _init (/private/tmp/claude-501/s/920716249564/scratchpad/t18/fix1/probe_asserts.gd:24)
+
+Debugger Break, Reason: 'Assertion failed: LiquidSettlePack.due: a stored sink credit is outside -POS_ONE to POS_ONE (N9)'
+*Frame 0 - res://tests/integration/liquids/liquid_settle_pack.gd:1180 in function 'due'
+Enter "help" for assistance.
+debug> SCRIPT ERROR: Assertion failed: LiquidSettlePack.due: a stored sink credit is outside -POS_ONE to POS_ONE (N9)
+          at: LiquidSettlePack.due (res://tests/integration/liquids/liquid_settle_pack.gd:1180)
+          GDScript backtrace (most recent call first):
+              [0] due (res://tests/integration/liquids/liquid_settle_pack.gd:1180)
+              [1] waits (res://tests/integration/liquids/liquid_settle_pack.gd:696)
+              [2] try_exchange (res://tests/integration/liquids/liquid_settle_pack.gd:813)
+              [3] exchange_with (res://tests/integration/liquids/liquid_settle_pack.gd:802)
+              [4] exchanges_from (res://tests/integration/liquids/liquid_settle_pack.gd:761)
+              [5] settle_pair (res://tests/integration/liquids/liquid_settle_pack.gd:318)
+              [6] invocation (res://tests/integration/liquids/liquid_settle_pack.gd:303)
+              [7] run_phase_on (res://tests/integration/liquids/liquid_settle_pack.gd:273)
+              [8] run_phase (res://tests/integration/liquids/liquid_settle_pack.gd:253)
+              [9] _init (/private/tmp/claude-501/s/920716249564/scratchpad/t18/fix1/probe_asserts.gd:24)
+
+Debugger Break, Reason: 'Assertion failed: LiquidSettlePack.due: a stored sink credit is outside -POS_ONE to POS_ONE (N9)'
+*Frame 0 - res://tests/integration/liquids/liquid_settle_pack.gd:1180 in function 'due'
+Enter "help" for assistance.
+debug> 2. an energy of -5 on the giver (share_worked_water, particle 0), phase 1:
+SCRIPT ERROR: Assertion failed: LiquidSettlePack.pass_word: a shared word of the giver is negative (N6)
+          at: LiquidSettlePack.pass_word (res://tests/integration/liquids/liquid_settle_pack.gd:1259)
+          GDScript backtrace (most recent call first):
+              [0] pass_word (res://tests/integration/liquids/liquid_settle_pack.gd:1259)
+              [1] pass_amount (res://tests/integration/liquids/liquid_settle_pack.gd:1271)
+              [2] take_share (res://tests/integration/liquids/liquid_settle_pack.gd:1282)
+              [3] apply_best (res://tests/integration/liquids/liquid_settle_pack.gd:1308)
+              [4] settle_pair (res://tests/integration/liquids/liquid_settle_pack.gd:323)
+              [5] invocation (res://tests/integration/liquids/liquid_settle_pack.gd:303)
+              [6] run_phase_on (res://tests/integration/liquids/liquid_settle_pack.gd:273)
+              [7] run_phase (res://tests/integration/liquids/liquid_settle_pack.gd:253)
+              [8] _init (/private/tmp/claude-501/s/920716249564/scratchpad/t18/fix1/probe_asserts.gd:28)
+
+Debugger Break, Reason: 'Assertion failed: LiquidSettlePack.pass_word: a shared word of the giver is negative (N6)'
+*Frame 0 - res://tests/integration/liquids/liquid_settle_pack.gd:1259 in function 'pass_word'
+Enter "help" for assistance.
+debug> 3. pass_amount of 0 from particle 0 to particle 3 (share_worked_water):
+SCRIPT ERROR: Assertion failed: LiquidSettlePack.pass_amount: the amount passed is not 1 to the giver's amount
+          at: LiquidSettlePack.pass_amount (res://tests/integration/liquids/liquid_settle_pack.gd:1269)
+          GDScript backtrace (most recent call first):
+              [0] pass_amount (res://tests/integration/liquids/liquid_settle_pack.gd:1269)
+              [1] _init (/private/tmp/claude-501/s/920716249564/scratchpad/t18/fix1/probe_asserts.gd:32)
+
+Debugger Break, Reason: 'Assertion failed: LiquidSettlePack.pass_amount: the amount passed is not 1 to the giver's amount'
+*Frame 0 - res://tests/integration/liquids/liquid_settle_pack.gd:1269 in function 'pass_amount'
+Enter "help" for assistance.
+debug> 4. pass_amount of 1 to a dead particle 3 (share_worked_water, its amount laid 0):
+SCRIPT ERROR: Assertion failed: LiquidSettlePack.pass_amount: a dead particle receives
+          at: LiquidSettlePack.pass_amount (res://tests/integration/liquids/liquid_settle_pack.gd:1270)
+          GDScript backtrace (most recent call first):
+              [0] pass_amount (res://tests/integration/liquids/liquid_settle_pack.gd:1270)
+              [1] _init (/private/tmp/claude-501/s/920716249564/scratchpad/t18/fix1/probe_asserts.gd:37)
+
+Debugger Break, Reason: 'Assertion failed: LiquidSettlePack.pass_amount: a dead particle receives'
+*Frame 0 - res://tests/integration/liquids/liquid_settle_pack.gd:1270 in function 'pass_amount'
+Enter "help" for assistance.
+debug> done
+Loaded 19 substances
+godot_safe: RUN INVALID: 40 script error line(s) (Godot's exit status 0). Not a green run.
+exit 99

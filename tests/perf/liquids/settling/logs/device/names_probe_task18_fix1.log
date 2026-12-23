@@ -1,0 +1,93 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+  134256  first     0  cell: no pair in the phase
+   70736  first     0  pair: skipped for an obstacle
+      63  first     6  pair: skipped for no live particle
+    1997  first     2  pair: horizontal
+    2036  first     0  pair: vertical
+    3053  first     1  pair: quiet
+     606  first     9  pair: loud by a speed
+     374  first     0  pair: gas alone
+    1102  first     2  pair: a dead particle in a run
+      69  first    48  pair: an out particle in flight
+    3925  first     1  pair: a gas out beside a liquid
+    1379  first     0  pair: one class
+    1510  first     4  pair: two classes
+    1144  first     1  pair: three classes or more
+    7975  first     0  pair: two keys of one class
+    2672  first     0  pair: a pressure weighs
+      39  first    64  pair: two classes of equal amounts under the pace, the denser the one that paces
+       0  first    -1  pair: under the pace, the medium's most viscous substance neither its first particle's nor its last's
+       1  first  1246  pair: under the pace, the medium named by the amount of a particle that takes no part
+     678  first     1  pair: the pace acts, upper row even
+     653  first    10  pair: the pace acts, upper row odd
+    2110  first     0  pair: nothing taken
+      18  first   151  pair: the pass cap reached
+      29  first   212  pass: the guard closed
+       0  first    -1  pass: the guard closed by the amount of a particle that takes no part
+    2011  first    15  pass: relief taken
+    3141  first     1  pass: gravity taken
+    1616  first     1  taken: move a to b
+     975  first    14  taken: move b to a
+     232  first    69  taken: swap
+      84  first    29  taken: exchange
+     994  first     4  taken: share
+     279  first     7  taken: exchange share
+     972  first    11  taken: exchange with change
+      70  first    15  move: of a gas alone
+      29  first   212  move: in a closed pass
+     190  first    27  move: in a pair loud by a speed
+      17  first   250  swap: paced
+     215  first    69  swap: unpaced
+      21  first    69  swap: in a pair loud by a speed
+      49  first    29  exchange: from a
+      35  first   165  exchange: from b
+      84  first    29  exchange: one for many
+       1  first  2248  exchange: the group equals the amount
+      31  first   165  exchange: the group passes the amount
+      13  first    29  exchange: one short of the reaching count
+       0  first    -1  exchange: the two tries at one value, the count one short taken
+      39  first   165  exchange: the whole class crosses and falls short
+       3  first  1956  exchange: paced
+      81  first    29  exchange: unpaced
+     504  first    14  change: from a
+     468  first    11  change: from b
+     804  first    11  change: nothing crosses back
+     168  first    19  change: with a group crossing
+     871  first    11  change: the receiver in the particle's cell
+     101  first   190  change: the receiver in the crossing group
+     647  first    11  change: refused for want of a receiver
+      98  first    21  change: paced
+     874  first    11  change: unpaced
+     577  first     4  share: a to b
+     417  first    26  share: b to a
+     835  first     4  share: paced, the key marked
+     159  first    67  share: unpaced
+     148  first    67  share: in a loud pair
+      11  first   492  share: in a closed pass
+     994  first     4  share: carries energy or a solute
+     168  first     7  exchange share: horizontal
+     111  first    21  exchange share: under the pace
+       0  first    -1  exchange share: a giver left dead
+     360  first    10  pace: a holder waited
+      58  first    21  pace: paid in an even row
+      60  first    58  pace: paid in an odd row
+     150  first    10  credit: accrued from -POS_ONE
+      33  first    31  credit: held to POS_ONE at the store
+    3001  first     1  credit: reset on a particle that held no candidate
+       0  first    -1  credit: stored on a particle that died in the pair
+    1620  first     5  credit: untouched where the pace does not act
+       0  first    -1  edge: a fill at the word's end
+     685  first     0  edge: a pressure of 2^31 - 1
+     685  first     0  edge: a negative pressure
+       0  first    -1  edge: the guard open at 2_873_852
+       0  first    -1  edge: the guard closed at 2_873_853
+     162  first   150  edge: a whole-cell particle of mercury
+       0  first    -1  edge: class 2
+       0  first    -1  edge: class 1_048_575
+    1626  first     1  edge: an amount of one quantum
+       0  first    -1  exchange: one for one
+       0  first    -1  share: the giver left dead
+Loaded 19 substances
+godot_safe: no script error (Godot's exit status 0).
+exit 0
