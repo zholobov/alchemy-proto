@@ -1,0 +1,63 @@
+#!/usr/bin/env python3
+"""Item 3's classes from a cost log: the steps of each walk put in a class.
+
+A  the walk's result depends only on the pair's state at the start of the
+   pass (the members' cells, amounts, classes, keys, the out flags, the
+   paced keys), possibly keyed by a class, a key or a particle; split into
+   the keyed leaf walks' repeats within the pass (same key met before in
+   the same pass, per the copy's memo) and the rest;
+B  the walk depends on the candidate being valued (its amount, the group
+   it crosses, the remainder): exchange_with, change_receiver;
+C  the walk reads a state that changes inside the pass: cross_group (the
+   apply, after the pass's valuations);
+P  once a pair or invocation: holds_live, begin_pair, finish_pair.
+Usage: classes.py <log> <head prefix, e.g. "COST poured">
+"""
+import re
+import sys
+
+A_KEYED = ["slopes", "next_class", "read_key", "first_of_key", "is_paced", "gain_of"]
+A_ENUM = ["begin_pass", "moves_from", "swaps", "exchanges_from", "shares", "exchange_shares"]
+B = ["exchange_with", "change_receiver"]
+C = ["cross_group"]
+P = ["holds_live", "begin_pair", "finish_pair"]
+
+log, prefix = sys.argv[1], sys.argv[2]
+phases = {}
+for line in open(log):
+    m = re.match(re.escape(prefix) + r" p(\d) (.*)$", line.rstrip("\n"))
+    if not m:
+        continue
+    p, rest = int(m.group(1)), m.group(2)
+    d = phases.setdefault(p, {"fn": {}, "rep": {}, "total": 0, "walk": {}})
+    mm = re.match(r"STEPS total (\d+)", rest)
+    if mm:
+        d["total"] = int(mm.group(1))
+    mm = re.match(r"FN (\S+)\s+calls\s+(\d+)\s+steps\s+(\d+)", rest)
+    if mm:
+        d["fn"][mm.group(1)] = int(mm.group(3))
+    mm = re.match(r"WALK (\S+)\s+steps\s+(\d+)", rest)
+    if mm:
+        d["walk"][mm.group(1)] = int(mm.group(2))
+    mm = re.match(r"MEMO (\S+)\s+calls\s+\d+\s+steps: first\s+(\d+), repeat in the pass\s+(\d+)", rest)
+    if mm:
+        d["rep"][mm.group(1)] = int(mm.group(3))
+for p in sorted(phases):
+    d = phases[p]
+    t = d["total"]
+    fn = d["fn"]
+    known = set(A_KEYED + A_ENUM + B + C + P)
+    other = {k: v for k, v in fn.items() if k not in known}
+    a_rep = sum(d["rep"].get(k, 0) for k in A_KEYED)
+    a_keyed = sum(fn.get(k, 0) for k in A_KEYED)
+    a_enum = sum(fn.get(k, 0) for k in A_ENUM)
+    b = sum(fn.get(k, 0) for k in B)
+    c = sum(fn.get(k, 0) for k in C)
+    pp = sum(fn.get(k, 0) for k in P)
+    s = a_keyed + a_enum + b + c + pp + sum(other.values())
+    pct = lambda x: 100.0 * x / max(1, t)
+    print("%s p%d total %d (classified %d, unclassified %s)" % (prefix, p, t, s, other))
+    print("  A %d (%.1f%%): keyed leaf walks %d (%.1f%%), of which repeats within the pass %d (%.1f%% of the phase); enumeration walks %d (%.1f%%), of which swaps' inner walk %d and exchange_shares' inner walk %d" % (
+        a_keyed + a_enum, pct(a_keyed + a_enum), a_keyed, pct(a_keyed), a_rep, pct(a_rep), a_enum, pct(a_enum),
+        d["walk"].get("swaps/w2", 0), d["walk"].get("exchange_shares/w2", 0)))
+    print("  B %d (%.1f%%)  C %d (%.2f%%)  P %d (%.1f%%)" % (b, pct(b), c, pct(c), pp, pct(pp)))

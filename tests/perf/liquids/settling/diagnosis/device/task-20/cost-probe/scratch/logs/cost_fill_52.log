@@ -1,0 +1,168 @@
+15:00  up 7 days,  2:17, 7 users, load averages: 1.51 2.19 3.31
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+Loaded 19 substances
+COST fill at the hash point of tick 52 after 99487 ms (side figure); live 284
+COST before the settle stage: live slots 284, cells holding particles 26, the most in one cell 16, the largest pair's members 30
+COST fill p0 EQUAL the copy against LiquidSettlePack: equal; particles word for word: true
+COST fill p0 EQUAL the copy against the twin (LiqSettle.run_phase): equal; particles word for word: true
+COST fill p0 EQUAL the twin under PLAIN against the twin: equal
+COST fill p0 the phase changed 51 particle words
+COST fill p0 wall (side figures, load 2.73 2.39 3.26): copy with counters 101.2 ms, pack 44.2 ms, twin 7.0 ms, twin PLAIN 6.9 ms
+COST fill p0 TWIN tally: valuations_most 74, candidates taken 14 (by kind [0, 0, 3, 0, 0, 11, 0, 0]), pairs at the pass cap 0, waits 0, no_receiver 0
+COST fill p0 TWIN_PLAIN tally: valuations_most 74, candidates taken 14 (by kind [0, 0, 3, 0, 0, 11, 0, 0]), pairs at the pass cap 0, waits 0, no_receiver 0
+COST fill p0 STEPS total 18497 (loop iterations over the pair's runs, and is_paced's over the paced keys); class-loop iterations 0 (not steps)
+COST fill p0 FN slopes           calls      608  steps      14364  share  77.7%
+COST fill p0 FN moves_from       calls       54  steps       1164  share   6.3%
+COST fill p0 FN read_key         calls       28  steps        644  share   3.5%
+COST fill p0 FN first_of_key     calls      296  steps        617  share   3.3%
+COST fill p0 FN begin_pass       calls       27  steps        582  share   3.1%
+COST fill p0 FN shares           calls       27  steps        582  share   3.1%
+COST fill p0 FN begin_pair       calls       13  steps        520  share   2.8%
+COST fill p0 FN holds_live       calls     2945  steps         13  share   0.1%
+COST fill p0 FN is_paced         calls       25  steps         11  share   0.1%
+COST fill p0 WALK slopes/w1              steps      14364
+COST fill p0 WALK moves_from/w1          steps       1164
+COST fill p0 WALK read_key/w1            steps        644
+COST fill p0 WALK first_of_key/w1        steps        617
+COST fill p0 WALK begin_pass/w1          steps        582
+COST fill p0 WALK shares/w1              steps        582
+COST fill p0 WALK begin_pair/w1          steps        260
+COST fill p0 WALK begin_pair/w2          steps        260
+COST fill p0 WALK holds_live/w1          steps         13
+COST fill p0 WALK is_paced/w1            steps         11
+COST fill p0 CALLS word_of 72546, walk_in_a 36972, amount_of 35808, class_of 30772, walk_more 22188, walk_head 18486, walk_next 18486, side_of 18188, _init 6912, invocation 6912, walk_start 4011, member_of 2982, holds_live 2945, slope_of 1216, comp_change 1188, cell_change 1188, takes_part 904, slopes 608, same_key 604, compression 594, transfer_change 594, offer 594, value_under 594, toward_b 580, speeds 520, first_of_key 296, in_flight 260, set_particle 97, exchanges_from 54, moves_from 54, pass_word 33, share_limit 28, read_key 28, begin_pass 27, guard_open 27, swaps 27, shares 27, exchange_shares 27, is_paced 25, viscosity_of 25, paces 25, optimum 14, paced_amount 14, apply_best 14, settle_pair 13, begin_pair 13, take_share 11, pass_amount 11, mark_paced 11, cross_over 3, seat 3
+COST fill p0 MEMO slopes           calls      608  steps: first       580, repeat in the pass     13784 (583 calls), repeat of an earlier pass of the pair         0; results differing for one key: in a pass 0, in the pair 14
+COST fill p0 MEMO next_class       calls        0  steps: first         0, repeat in the pass         0 (0 calls), repeat of an earlier pass of the pair         0; results differing for one key: in a pass 0, in the pair 0
+COST fill p0 MEMO read_key         calls       28  steps: first       620, repeat in the pass         0 (0 calls), repeat of an earlier pass of the pair        24; results differing for one key: in a pass 0, in the pair 5
+COST fill p0 MEMO first_of_key     calls      296  steps: first       283, repeat in the pass         0 (0 calls), repeat of an earlier pass of the pair       334; results differing for one key: in a pass 0, in the pair 0
+COST fill p0 MEMO is_paced         calls       25  steps: first        11, repeat in the pass         0 (0 calls), repeat of an earlier pass of the pair         0; results differing for one key: in a pass 0, in the pair 11
+COST fill p0 MEMO gain_of          calls        0  steps: first         0, repeat in the pass         0 (0 calls), repeat of an earlier pass of the pair         0; results differing for one key: in a pass 0, in the pair 0
+COST fill p0 MEMO change_receiver  calls        0  steps: first         0, repeat in the pass         0 (0 calls), repeat of an earlier pass of the pair         0; results differing for one key: in a pass 0, in the pair 0
+COST fill p0 PAIRS that run (holds_live): 13, of them taking a candidate: 11; passes 27; steps in them 18497, in invocations that ran no pair 0; the most valuations in one pair 74
+COST fill p0 PAIR #1 cells [6674, 6675] (h one-class): members 24 (listed 24), passes 3, valuations 74, taken 2, steps 2328 (12.6% of the phase): slopes/w1 1824, moves_from/w1 144, read_key/w1 96, begin_pass/w1 72, shares/w1 72, first_of_key/w1 70, begin_pair/w1 24, begin_pair/w2 24
+COST fill p0 PAIR #2 cells [6670, 6671] (h one-class): members 30 (listed 30), passes 2, valuations 61, taken 1, steps 2318 (12.5% of the phase): slopes/w1 1860, moves_from/w1 120, first_of_key/w1 96, begin_pass/w1 60, shares/w1 60, read_key/w1 60, begin_pair/w1 30, begin_pair/w2 30
+COST fill p0 PAIR #3 cells [6668, 6669] (h one-class): members 27 (listed 27), passes 2, valuations 55, taken 1, steps 1894 (10.2% of the phase): slopes/w1 1512, moves_from/w1 108, first_of_key/w1 56, begin_pass/w1 54, shares/w1 54, read_key/w1 54, begin_pair/w1 27, begin_pair/w2 27
+COST fill p0 PAIR #4 cells [6672, 6673] (h one-class): members 26 (listed 26), passes 2, valuations 53, taken 1, steps 1746 (9.4% of the phase): slopes/w1 1404, moves_from/w1 104, begin_pass/w1 52, shares/w1 52, read_key/w1 52, first_of_key/w1 28, begin_pair/w1 26, begin_pair/w2 26
+COST fill p0 PAIR #5 cells [6678, 6679] (h one-class): members 26 (listed 26), passes 2, valuations 53, taken 1, steps 1744 (9.4% of the phase): slopes/w1 1404, moves_from/w1 104, begin_pass/w1 52, shares/w1 52, read_key/w1 52, begin_pair/w1 26, begin_pair/w2 26, first_of_key/w1 26
+COST fill p1 EQUAL the copy against LiquidSettlePack: equal; particles word for word: true
+COST fill p1 EQUAL the copy against the twin (LiqSettle.run_phase): equal; particles word for word: true
+COST fill p1 EQUAL the twin under PLAIN against the twin: equal
+COST fill p1 the phase changed 42 particle words
+COST fill p1 wall (side figures, load 2.73 2.39 3.26): copy with counters 91.9 ms, pack 39.8 ms, twin 6.5 ms, twin PLAIN 6.4 ms
+COST fill p1 TWIN tally: valuations_most 62, candidates taken 12 (by kind [0, 0, 2, 0, 0, 10, 0, 0]), pairs at the pass cap 0, waits 0, no_receiver 0
+COST fill p1 TWIN_PLAIN tally: valuations_most 65, candidates taken 12 (by kind [0, 0, 2, 0, 0, 10, 0, 0]), pairs at the pass cap 0, waits 0, no_receiver 0
+COST fill p1 STEPS total 16568 (loop iterations over the pair's runs, and is_paced's over the paced keys); class-loop iterations 0 (not steps)
+COST fill p1 FN slopes           calls      550  steps      12779  share  77.1%
+COST fill p1 FN moves_from       calls       50  steps       1054  share   6.4%
+COST fill p1 FN read_key         calls       30  steps        596  share   3.6%
+COST fill p1 FN first_of_key     calls      258  steps        544  share   3.3%
+COST fill p1 FN begin_pass       calls       25  steps        527  share   3.2%
+COST fill p1 FN shares           calls       25  steps        527  share   3.2%
+COST fill p1 FN begin_pair       calls       13  steps        518  share   3.1%
+COST fill p1 FN holds_live       calls     2905  steps         13  share   0.1%
+COST fill p1 FN is_paced         calls       25  steps         10  share   0.1%
+COST fill p1 WALK slopes/w1              steps      12779
+COST fill p1 WALK moves_from/w1          steps       1054
+COST fill p1 WALK read_key/w1            steps        596
+COST fill p1 WALK first_of_key/w1        steps        544
+COST fill p1 WALK begin_pass/w1          steps        527
+COST fill p1 WALK shares/w1              steps        527
+COST fill p1 WALK begin_pair/w1          steps        259
+COST fill p1 WALK begin_pair/w2          steps        259
+COST fill p1 WALK holds_live/w1          steps         13
+COST fill p1 WALK is_paced/w1            steps         10
+COST fill p1 CALLS word_of 64881, walk_in_a 33116, amount_of 32018, class_of 27431, walk_more 20156, walk_head 16558, walk_next 16558, side_of 16261, invocation 6912, _init 6912, walk_start 3869, holds_live 2905, member_of 2696, slope_of 1100, comp_change 1074, cell_change 1074, takes_part 825, slopes 550, same_key 539, value_under 537, offer 537, compression 537, transfer_change 537, toward_b 525, speeds 518, in_flight 259, first_of_key 258, set_particle 86, moves_from 50, exchanges_from 50, read_key 30, pass_word 30, share_limit 26, exchange_shares 25, is_paced 25, shares 25, swaps 25, guard_open 25, begin_pass 25, paces 22, viscosity_of 22, optimum 13, begin_pair 13, settle_pair 13, paced_amount 12, apply_best 12, take_share 10, pass_amount 10, mark_paced 10, cross_over 2, seat 2
+COST fill p1 MEMO slopes           calls      550  steps: first       525, repeat in the pass     12254 (527 calls), repeat of an earlier pass of the pair         0; results differing for one key: in a pass 0, in the pair 12
+COST fill p1 MEMO next_class       calls        0  steps: first         0, repeat in the pass         0 (0 calls), repeat of an earlier pass of the pair         0; results differing for one key: in a pass 0, in the pair 0
+COST fill p1 MEMO read_key         calls       30  steps: first       575, repeat in the pass         0 (0 calls), repeat of an earlier pass of the pair        21; results differing for one key: in a pass 0, in the pair 3
+COST fill p1 MEMO first_of_key     calls      258  steps: first       271, repeat in the pass         0 (0 calls), repeat of an earlier pass of the pair       273; results differing for one key: in a pass 0, in the pair 0
+COST fill p1 MEMO is_paced         calls       25  steps: first        10, repeat in the pass         0 (0 calls), repeat of an earlier pass of the pair         0; results differing for one key: in a pass 0, in the pair 10
+COST fill p1 MEMO gain_of          calls        0  steps: first         0, repeat in the pass         0 (0 calls), repeat of an earlier pass of the pair         0; results differing for one key: in a pass 0, in the pair 0
+COST fill p1 MEMO change_receiver  calls        0  steps: first         0, repeat in the pass         0 (0 calls), repeat of an earlier pass of the pair         0; results differing for one key: in a pass 0, in the pair 0
+COST fill p1 PAIRS that run (holds_live): 13, of them taking a candidate: 10; passes 25; steps in them 16568, in invocations that ran no pair 0; the most valuations in one pair 65
+COST fill p1 PAIR #1 cells [6669, 6670] (h one-class): members 29 (listed 29), passes 2, valuations 59, taken 1, steps 2116 (12.8% of the phase): slopes/w1 1740, moves_from/w1 116, begin_pass/w1 58, shares/w1 58, read_key/w1 58, begin_pair/w1 29, begin_pair/w2 29, first_of_key/w1 26
+COST fill p1 PAIR #2 cells [6663, 6664] (h one-class): members 21 (listed 21), passes 3, valuations 65, taken 2, steps 1819 (11.0% of the phase): slopes/w1 1407, moves_from/w1 126, read_key/w1 84, begin_pass/w1 63, shares/w1 63, first_of_key/w1 32, begin_pair/w1 21, begin_pair/w2 21
+COST fill p1 PAIR #3 cells [6667, 6668] (h one-class): members 26 (listed 26), passes 2, valuations 53, taken 1, steps 1742 (10.5% of the phase): slopes/w1 1404, moves_from/w1 104, begin_pass/w1 52, shares/w1 52, read_key/w1 52, begin_pair/w1 26, begin_pair/w2 26, first_of_key/w1 24
+COST fill p1 PAIR #4 cells [6673, 6674] (h one-class): members 24 (listed 24), passes 2, valuations 49, taken 1, steps 1538 (9.3% of the phase): slopes/w1 1200, moves_from/w1 96, begin_pass/w1 48, shares/w1 48, first_of_key/w1 48, read_key/w1 48, begin_pair/w1 24, begin_pair/w2 24
+COST fill p1 PAIR #5 cells [6679, 6680] (h one-class): members 23 (listed 23), passes 2, valuations 47, taken 1, steps 1538 (9.3% of the phase): slopes/w1 1104, first_of_key/w1 156, moves_from/w1 92, begin_pass/w1 46, shares/w1 46, read_key/w1 46, begin_pair/w1 23, begin_pair/w2 23
+COST fill p2 EQUAL the copy against LiquidSettlePack: equal; particles word for word: true
+COST fill p2 EQUAL the copy against the twin (LiqSettle.run_phase): equal; particles word for word: true
+COST fill p2 EQUAL the twin under PLAIN against the twin: equal
+COST fill p2 the phase changed 0 particle words
+COST fill p2 wall (side figures, load 2.73 2.39 3.26): copy with counters 37.8 ms, pack 17.7 ms, twin 3.2 ms, twin PLAIN 3.1 ms
+COST fill p2 TWIN tally: valuations_most 16, candidates taken 0 (by kind [0, 0, 0, 0, 0, 0, 0, 0]), pairs at the pass cap 0, waits 0, no_receiver 0
+COST fill p2 TWIN_PLAIN tally: valuations_most 16, candidates taken 0 (by kind [0, 0, 0, 0, 0, 0, 0, 0]), pairs at the pass cap 0, waits 0, no_receiver 0
+COST fill p2 STEPS total 4797 (loop iterations over the pair's runs, and is_paced's over the paced keys); class-loop iterations 0 (not steps)
+COST fill p2 FN slopes           calls      266  steps       3158  share  65.8%
+COST fill p2 FN begin_pair       calls       25  steps        536  share  11.2%
+COST fill p2 FN moves_from       calls       50  steps        536  share  11.2%
+COST fill p2 FN begin_pass       calls       25  steps        268  share   5.6%
+COST fill p2 FN shares           calls       25  steps        268  share   5.6%
+COST fill p2 FN holds_live       calls     2943  steps         25  share   0.5%
+COST fill p2 FN read_key         calls        4  steps          4  share   0.1%
+COST fill p2 FN first_of_key     calls        2  steps          2  share   0.0%
+COST fill p2 WALK slopes/w1              steps       3158
+COST fill p2 WALK moves_from/w1          steps        536
+COST fill p2 WALK begin_pair/w1          steps        268
+COST fill p2 WALK begin_pair/w2          steps        268
+COST fill p2 WALK begin_pass/w1          steps        268
+COST fill p2 WALK shares/w1              steps        268
+COST fill p2 WALK holds_live/w1          steps         25
+COST fill p2 WALK read_key/w1            steps          4
+COST fill p2 WALK first_of_key/w1        steps          2
+COST fill p2 CALLS word_of 17211, walk_in_a 9594, amount_of 8755, walk_more 8135, class_of 7384, _init 6912, invocation 6912, walk_head 4797, walk_next 4797, side_of 4502, walk_start 3365, holds_live 2943, member_of 808, speeds 536, cell_change 532, slope_of 532, comp_change 532, takes_part 270, in_flight 268, offer 266, slopes 266, value_under 266, transfer_change 266, compression 266, toward_b 266, exchanges_from 50, moves_from 50, exchange_shares 25, shares 25, swaps 25, guard_open 25, begin_pass 25, begin_pair 25, settle_pair 25, read_key 4, is_paced 2, first_of_key 2
+COST fill p2 MEMO slopes           calls      266  steps: first       266, repeat in the pass      2892 (243 calls), repeat of an earlier pass of the pair         0; results differing for one key: in a pass 0, in the pair 0
+COST fill p2 MEMO next_class       calls        0  steps: first         0, repeat in the pass         0 (0 calls), repeat of an earlier pass of the pair         0; results differing for one key: in a pass 0, in the pair 0
+COST fill p2 MEMO read_key         calls        4  steps: first         4, repeat in the pass         0 (0 calls), repeat of an earlier pass of the pair         0; results differing for one key: in a pass 0, in the pair 0
+COST fill p2 MEMO first_of_key     calls        2  steps: first         2, repeat in the pass         0 (0 calls), repeat of an earlier pass of the pair         0; results differing for one key: in a pass 0, in the pair 0
+COST fill p2 MEMO is_paced         calls        2  steps: first         0, repeat in the pass         0 (0 calls), repeat of an earlier pass of the pair         0; results differing for one key: in a pass 0, in the pair 0
+COST fill p2 MEMO gain_of          calls        0  steps: first         0, repeat in the pass         0 (0 calls), repeat of an earlier pass of the pair         0; results differing for one key: in a pass 0, in the pair 0
+COST fill p2 MEMO change_receiver  calls        0  steps: first         0, repeat in the pass         0 (0 calls), repeat of an earlier pass of the pair         0; results differing for one key: in a pass 0, in the pair 0
+COST fill p2 PAIRS that run (holds_live): 25, of them taking a candidate: 0; passes 25; steps in them 4797, in invocations that ran no pair 0; the most valuations in one pair 16
+COST fill p2 PAIR #1 cells [6574, 6670] (v one-class): members 16 (listed 16), passes 1, valuations 16, taken 0, steps 353 (7.4% of the phase): slopes/w1 256, moves_from/w1 32, begin_pair/w1 16, begin_pair/w2 16, begin_pass/w1 16, shares/w1 16, holds_live/w1 1
+COST fill p2 PAIR #2 cells [6576, 6672] (v one-class): members 14 (listed 14), passes 1, valuations 14, taken 0, steps 281 (5.9% of the phase): slopes/w1 196, moves_from/w1 28, begin_pair/w1 14, begin_pair/w2 14, begin_pass/w1 14, shares/w1 14, holds_live/w1 1
+COST fill p2 PAIR #3 cells [6575, 6671] (v one-class): members 14 (listed 14), passes 1, valuations 14, taken 0, steps 281 (5.9% of the phase): slopes/w1 196, moves_from/w1 28, begin_pair/w1 14, begin_pair/w2 14, begin_pass/w1 14, shares/w1 14, holds_live/w1 1
+COST fill p2 PAIR #4 cells [6572, 6668] (v one-class): members 14 (listed 14), passes 1, valuations 14, taken 0, steps 281 (5.9% of the phase): slopes/w1 196, moves_from/w1 28, begin_pair/w1 14, begin_pair/w2 14, begin_pass/w1 14, shares/w1 14, holds_live/w1 1
+COST fill p2 PAIR #5 cells [6582, 6678] (v one-class): members 13 (listed 13), passes 1, valuations 13, taken 0, steps 248 (5.2% of the phase): slopes/w1 169, moves_from/w1 26, begin_pair/w1 13, begin_pair/w2 13, begin_pass/w1 13, shares/w1 13, holds_live/w1 1
+COST fill p3 EQUAL the copy against LiquidSettlePack: equal; particles word for word: true
+COST fill p3 EQUAL the copy against the twin (LiqSettle.run_phase): equal; particles word for word: true
+COST fill p3 EQUAL the twin under PLAIN against the twin: equal
+COST fill p3 the phase changed 0 particle words
+COST fill p3 wall (side figures, load 2.73 2.39 3.26): copy with counters 19.2 ms, pack 9.0 ms, twin 1.5 ms, twin PLAIN 1.5 ms
+COST fill p3 TWIN tally: valuations_most 24, candidates taken 0 (by kind [0, 0, 0, 0, 0, 0, 0, 0]), pairs at the pass cap 0, waits 0, no_receiver 0
+COST fill p3 TWIN_PLAIN tally: valuations_most 30, candidates taken 0 (by kind [0, 0, 0, 0, 0, 0, 0, 0]), pairs at the pass cap 0, waits 0, no_receiver 0
+COST fill p3 STEPS total 1241 (loop iterations over the pair's runs, and is_paced's over the paced keys); class-loop iterations 0 (not steps)
+COST fill p3 FN slopes           calls       31  steps        930  share  74.9%
+COST fill p3 FN begin_pair       calls        3  steps         64  share   5.2%
+COST fill p3 FN moves_from       calls        6  steps         64  share   5.2%
+COST fill p3 FN read_key         calls        2  steps         60  share   4.8%
+COST fill p3 FN first_of_key     calls       14  steps         56  share   4.5%
+COST fill p3 FN begin_pass       calls        3  steps         32  share   2.6%
+COST fill p3 FN shares           calls        3  steps         32  share   2.6%
+COST fill p3 FN holds_live       calls     2882  steps          3  share   0.2%
+COST fill p3 WALK slopes/w1              steps        930
+COST fill p3 WALK moves_from/w1          steps         64
+COST fill p3 WALK read_key/w1            steps         60
+COST fill p3 WALK first_of_key/w1        steps         56
+COST fill p3 WALK begin_pair/w1          steps         32
+COST fill p3 WALK begin_pair/w2          steps         32
+COST fill p3 WALK begin_pass/w1          steps         32
+COST fill p3 WALK shares/w1              steps         32
+COST fill p3 WALK holds_live/w1          steps          3
+COST fill p3 CALLS _init 6912, invocation 6912, word_of 4832, walk_more 4171, walk_start 2947, holds_live 2882, walk_in_a 2482, amount_of 2375, class_of 1985, walk_head 1241, walk_next 1241, side_of 1205, member_of 211, speeds 64, slope_of 62, takes_part 62, cell_change 60, comp_change 60, same_key 43, in_flight 32, slopes 31, value_under 30, offer 30, toward_b 30, compression 30, transfer_change 30, first_of_key 14, moves_from 6, exchanges_from 6, settle_pair 3, exchange_shares 3, shares 3, swaps 3, begin_pair 3, guard_open 3, begin_pass 3, read_key 2, share_limit 2, is_paced 1, optimum 1
+COST fill p3 MEMO slopes           calls       31  steps: first        30, repeat in the pass       900 (30 calls), repeat of an earlier pass of the pair         0; results differing for one key: in a pass 0, in the pair 0
+COST fill p3 MEMO next_class       calls        0  steps: first         0, repeat in the pass         0 (0 calls), repeat of an earlier pass of the pair         0; results differing for one key: in a pass 0, in the pair 0
+COST fill p3 MEMO read_key         calls        2  steps: first        60, repeat in the pass         0 (0 calls), repeat of an earlier pass of the pair         0; results differing for one key: in a pass 0, in the pair 0
+COST fill p3 MEMO first_of_key     calls       14  steps: first        56, repeat in the pass         0 (0 calls), repeat of an earlier pass of the pair         0; results differing for one key: in a pass 0, in the pair 0
+COST fill p3 MEMO is_paced         calls        1  steps: first         0, repeat in the pass         0 (0 calls), repeat of an earlier pass of the pair         0; results differing for one key: in a pass 0, in the pair 0
+COST fill p3 MEMO gain_of          calls        0  steps: first         0, repeat in the pass         0 (0 calls), repeat of an earlier pass of the pair         0; results differing for one key: in a pass 0, in the pair 0
+COST fill p3 MEMO change_receiver  calls        0  steps: first         0, repeat in the pass         0 (0 calls), repeat of an earlier pass of the pair         0; results differing for one key: in a pass 0, in the pair 0
+COST fill p3 PAIRS that run (holds_live): 3, of them taking a candidate: 0; passes 3; steps in them 1241, in invocations that ran no pair 0; the most valuations in one pair 30
+COST fill p3 PAIR #1 cells [6672, 6768] (v one-class): members 30 (listed 30), passes 1, valuations 30, taken 0, steps 1227 (98.9% of the phase): slopes/w1 930, moves_from/w1 60, read_key/w1 60, first_of_key/w1 56, begin_pair/w1 30, begin_pair/w2 30, begin_pass/w1 30, shares/w1 30
+COST fill p3 PAIR #2 cells [6287, 6383] (v loud one-class): members 1 (listed 1), passes 1, valuations 0, taken 0, steps 7 (0.6% of the phase): moves_from/w1 2, holds_live/w1 1, begin_pair/w1 1, begin_pair/w2 1, begin_pass/w1 1, shares/w1 1
+COST fill p3 PAIR #3 cells [6289, 6385] (v loud one-class): members 1 (listed 1), passes 1, valuations 0, taken 0, steps 7 (0.6% of the phase): moves_from/w1 2, holds_live/w1 1, begin_pair/w1 1, begin_pair/w2 1, begin_pass/w1 1, shares/w1 1
+COST done (load 2.73 2.39 3.26)
+godot_safe: no script error (Godot's exit status 0).
+exit 0
+15:01  up 7 days,  2:19, 7 users, load averages: 2.99 2.45 3.28

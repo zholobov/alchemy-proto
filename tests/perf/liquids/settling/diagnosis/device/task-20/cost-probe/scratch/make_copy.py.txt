@@ -1,0 +1,102 @@
+#!/usr/bin/env python3
+"""Make the counting copy of LiquidSettlePack: class_name off, counters in.
+
+Input: liquid_settle_pack_orig.gd (a verbatim copy of the repository's pack).
+Output: liquid_settle_pack_count.gd. Prints every edit it makes.
+Edits, and nothing else:
+  - the class_name line removed;
+  - `_k_call("<fn>")` as the first statement of every function (calls);
+  - `_k_step("<fn>/w<n>")` as the first statement of every member walk
+    (`while walk_more(...)`) and of is_paced's loop over the paced keys;
+  - `_k_class_iter()` in exchanges_from's loop over classes;
+  - hooks: _k_inv_start (invocation), _k_pair_works (settle_pair),
+    _k_pair_flags (after begin_pair in settle_pair), _k_pair_reset
+    (begin_pair), _k_pass_start (begin_pass), _k_val (each valuation
+    site), _k_taken (apply_best);
+  - the seven keyed leaf walks renamed _k_orig_<fn> and wrapped by a
+    function of the old name that counts the call and records the result
+    under its key (pass and pair memo, for item 3);
+  - the counters' code appended.
+"""
+import re
+import sys
+
+SRC = "/private/tmp/claude-501/s/920716249564/scratchpad/t20-cost/liquid_settle_pack_orig.gd"
+DST = "/private/tmp/claude-501/s/920716249564/scratchpad/t20-cost/liquid_settle_pack_count.gd"
+TAIL = "/private/tmp/claude-501/s/920716249564/scratchpad/t20-cost/count_tail.gd.part"
+
+WRAPPED = ["slopes", "next_class", "read_key", "first_of_key", "is_paced", "gain_of", "change_receiver"]
+# valuation sites: function -> the text of the line before which _k_val() goes
+VAL_SITES = {
+    "moves_from": "var d := compression(t)",
+    "swaps": "var d := compression(amount_of(i) - amount_of(j))",
+    "try_exchange": "var d := compression(toward_b(side, amount - sum_group))",
+    "try_change": "var g := pair_change(class_of(i), toward_b(side, amount), rho_c, toward_b(side, -amount))",
+    "shares": "var d := compression(t)",
+    "exchange_shares": "var g := pair_change(rho_1, t, rho_2, -t)",
+}
+ENTRY_HOOKS = {
+    "invocation": "_k_inv_start()",
+    "settle_pair": "_k_pair_works()",
+    "begin_pair": "_k_pair_reset()",
+    "begin_pass": "_k_pass_start()",
+    "apply_best": "_k_taken()",
+}
+
+lines = open(SRC).read().split("\n")
+out = []
+fn = None
+walk_n = 0
+edits = 0
+val_done = set()
+func_re = re.compile(r"^(static )?func ([A-Za-z_0-9]+)\(")
+for idx, line in enumerate(lines):
+    if idx == 0:
+        assert line == "class_name LiquidSettlePack", line
+        print("EDIT removed: %s" % line)
+        edits += 1
+        continue
+    m = func_re.match(line)
+    if m:
+        fn = m.group(2)
+        walk_n = 0
+        if fn in WRAPPED:
+            line = line.replace("func %s(" % fn, "func _k_orig_%s(" % fn, 1)
+            print("EDIT renamed %s -> _k_orig_%s" % (fn, fn))
+            edits += 1
+            out.append(line)
+        else:
+            out.append(line)
+            out.append('\t_k_call("%s")' % fn)
+            edits += 1
+            if fn in ENTRY_HOOKS:
+                out.append("\t" + ENTRY_HOOKS[fn])
+                print("EDIT hook %s at the entry of %s" % (ENTRY_HOOKS[fn], fn))
+                edits += 1
+        continue
+    stripped = line.lstrip("\t")
+    indent = line[: len(line) - len(stripped)]
+    if fn in VAL_SITES and stripped == VAL_SITES[fn] and fn not in val_done:
+        out.append(indent + "_k_val()")
+        print("EDIT _k_val() before line %d in %s: %s" % (idx + 1, fn, stripped))
+        val_done.add(fn)
+        edits += 1
+    out.append(line)
+    if stripped.startswith("while walk_more(") or (fn == "is_paced" and stripped.startswith("for n in range(paced_count)")):
+        walk_n += 1
+        out.append(indent + '\t_k_step("%s/w%d")' % (fn, walk_n))
+        print("EDIT step counter %s/w%d after line %d: %s" % (fn, walk_n, idx + 1, stripped))
+        edits += 1
+    elif fn == "exchanges_from" and stripped == "while rho_c > 0:":
+        out.append(indent + "\t_k_class_iter()")
+        print("EDIT class-loop counter after line %d" % (idx + 1))
+        edits += 1
+    elif fn == "settle_pair" and stripped == "begin_pair()":
+        out.append(indent + "_k_pair_flags()")
+        print("EDIT hook _k_pair_flags() after line %d" % (idx + 1))
+        edits += 1
+
+assert val_done == set(VAL_SITES), val_done
+text = "\n".join(out).rstrip("\n") + "\n\n" + open(TAIL).read()
+open(DST, "w").write(text)
+print("EDITS %d; written %s" % (edits, DST))

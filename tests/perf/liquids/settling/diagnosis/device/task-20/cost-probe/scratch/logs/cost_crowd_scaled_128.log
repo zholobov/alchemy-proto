@@ -1,0 +1,62 @@
+14:54  up 7 days,  2:11, 7 users, load averages: 1.87 2.82 4.03
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+Loaded 19 substances
+COST crowd scaled 128: live slots 128, live particles 126, their amount 1184742 (FRAC_ONE 1048576), cells typed FLUID 1
+COST crowd scaled 128 p0 EQUAL the copy against LiquidSettlePack: equal; particles word for word: true
+COST crowd scaled 128 p0 EQUAL the copy against the twin (LiqSettle.run_phase): equal; particles word for word: true
+COST crowd scaled 128 p0 EQUAL the twin under PLAIN against the twin: equal
+COST crowd scaled 128 p0 the phase changed 32 particle words
+COST crowd scaled 128 p0 wall (side figures, load 2.15 2.58 3.80): copy with counters 66641.8 ms, pack 25582.0 ms, twin 221.5 ms, twin PLAIN 538.6 ms
+COST crowd scaled 128 p0 TWIN tally: valuations_most 9503, candidates taken 32 (by kind [0, 27, 0, 0, 5, 0, 0, 0]), pairs at the pass cap 1, waits 0, no_receiver 0
+COST crowd scaled 128 p0 TWIN_PLAIN tally: valuations_most 45553, candidates taken 32 (by kind [0, 27, 0, 0, 5, 0, 0, 0]), pairs at the pass cap 1, waits 0, no_receiver 0
+COST crowd scaled 128 p0 STEPS total 16342753 (loop iterations over the pair's runs, and is_paced's over the paced keys); class-loop iterations 15840 (not steps)
+COST crowd scaled 128 p0 FN slopes           calls    89800  steps   11404600  share  69.8%
+COST crowd scaled 128 p0 FN next_class       calls    19008  steps    2414016  share  14.8%
+COST crowd scaled 128 p0 FN exchange_with    calls    12672  steps     911243  share   5.6%
+COST crowd scaled 128 p0 FN read_key         calls     4778  steps     606554  share   3.7%
+COST crowd scaled 128 p0 FN change_receiver  calls     3532  steps     464503  share   2.8%
+COST crowd scaled 128 p0 FN swaps            calls       33  steps     343408  share   2.1%
+COST crowd scaled 128 p0 FN first_of_key     calls     8976  steps     151564  share   0.9%
+COST crowd scaled 128 p0 FN exchange_shares  calls       33  steps      22098  share   0.1%
+COST crowd scaled 128 p0 FN moves_from       calls       66  steps       8130  share   0.0%
+COST crowd scaled 128 p0 FN exchanges_from   calls       66  steps       8128  share   0.0%
+COST crowd scaled 128 p0 FN begin_pass       calls       33  steps       4065  share   0.0%
+COST crowd scaled 128 p0 FN shares           calls       33  steps       4065  share   0.0%
+COST crowd scaled 128 p0 FN begin_pair       calls        2  steps        256  share   0.0%
+COST crowd scaled 128 p0 FN cross_group      calls        5  steps        121  share   0.0%
+COST crowd scaled 128 p0 FN holds_live       calls      128  steps          2  share   0.0%
+COST crowd scaled 128 p0 WALK slopes/w1              steps   11404600
+COST crowd scaled 128 p0 WALK next_class/w1          steps    2414016
+COST crowd scaled 128 p0 WALK exchange_with/w1       steps     911243
+COST crowd scaled 128 p0 WALK read_key/w1            steps     606554
+COST crowd scaled 128 p0 WALK change_receiver/w1     steps     448564
+COST crowd scaled 128 p0 WALK swaps/w2               steps     339344
+COST crowd scaled 128 p0 WALK first_of_key/w1        steps     151564
+COST crowd scaled 128 p0 WALK exchange_shares/w2     steps      19812
+COST crowd scaled 128 p0 WALK change_receiver/w2     steps      15939
+COST crowd scaled 128 p0 WALK moves_from/w1          steps       8130
+COST crowd scaled 128 p0 WALK exchanges_from/w1      steps       8128
+COST crowd scaled 128 p0 WALK shares/w1              steps       4065
+COST crowd scaled 128 p0 WALK begin_pass/w1          steps       4065
+COST crowd scaled 128 p0 WALK swaps/w1               steps       4064
+COST crowd scaled 128 p0 WALK exchange_shares/w1     steps       2286
+COST crowd scaled 128 p0 WALK begin_pair/w2          steps        128
+COST crowd scaled 128 p0 WALK begin_pair/w1          steps        128
+COST crowd scaled 128 p0 WALK cross_group/w1         steps        121
+COST crowd scaled 128 p0 WALK holds_live/w1          steps          2
+COST crowd scaled 128 p0 CALLS word_of 59186843, walk_in_a 32685506, class_of 29664651, amount_of 27821952, walk_more 16479284, walk_head 16342753, walk_next 16342753, side_of 13709525, member_of 2517425, takes_part 791963, same_key 540854, slope_of 179600, cell_change 175868, walk_start 145509, slopes 89800, transfer_change 87934, comp_change 85036, offer 45553, value_under 45553, compression 42518, pair_change 42381, waits 42298, toward_b 34515, next_class 19008, exchange_with 12672, first_of_key 8976, try_exchange 8481, try_change 5561, read_key 4778, change_receiver 3532, is_paced 2389, share_limit 2088, xshare_g 822, xshare_amount 822, _init 256, invocation 256, speeds 252, optimum 222, viscosity_of 170, holds_live 128, set_particle 126, in_flight 100, paces 87, paced_amount 87, moves_from 66, exchanges_from 66, seat 42, cross_over 42, begin_pass 33, exchange_shares 33, guard_open 33, swaps 33, shares 33, apply_best 32, cross_group 5, begin_pair 2, settle_pair 2
+COST crowd scaled 128 p0 MEMO slopes           calls    89800  steps: first     16256, repeat in the pass  11388344 (89672 calls), repeat of an earlier pass of the pair         0; results differing for one key: in a pass 0, in the pair 124
+COST crowd scaled 128 p0 MEMO next_class       calls    19008  steps: first       762, repeat in the pass   2389632 (18816 calls), repeat of an earlier pass of the pair     23622; results differing for one key: in a pass 0, in the pair 0
+COST crowd scaled 128 p0 MEMO read_key         calls     4778  steps: first     12956, repeat in the pass    443992 (3496 calls), repeat of an earlier pass of the pair    149606; results differing for one key: in a pass 0, in the pair 62
+COST crowd scaled 128 p0 MEMO first_of_key     calls     8976  steps: first      3089, repeat in the pass     84422 (5066 calls), repeat of an earlier pass of the pair     64053; results differing for one key: in a pass 0, in the pair 22
+COST crowd scaled 128 p0 MEMO is_paced         calls     2389  steps: first         0, repeat in the pass         0 (1748 calls), repeat of an earlier pass of the pair         0; results differing for one key: in a pass 0, in the pair 0
+COST crowd scaled 128 p0 MEMO gain_of          calls        0  steps: first         0, repeat in the pass         0 (0 calls), repeat of an earlier pass of the pair         0; results differing for one key: in a pass 0, in the pair 0
+COST crowd scaled 128 p0 MEMO change_receiver  calls     3532  steps: first     14007, repeat in the pass    377341 (2880 calls), repeat of an earlier pass of the pair     73155; results differing for one key: in a pass 0, in the pair 35
+COST crowd scaled 128 p0 PAIRS that run (holds_live): 2, of them taking a candidate: 1; passes 33; steps in them 16342753, in invocations that ran no pair 0; the most valuations in one pair 45553
+COST crowd scaled 128 p0 PAIR #1 cells [136, 137] (h many): members 125 (listed 127), passes 32, valuations 45553, taken 32, steps 16342743 (100.0% of the phase): slopes/w1 11404600, next_class/w1 2414016, exchange_with/w1 911243, read_key/w1 606552, change_receiver/w1 448564, swaps/w2 339344, first_of_key/w1 151563, exchange_shares/w2 19812
+COST crowd scaled 128 p0 PAIR #2 cells [152, 153] (h one-class): members 1 (listed 1), passes 1, valuations 0, taken 0, steps 10 (0.0% of the phase): moves_from/w1 2, read_key/w1 2, holds_live/w1 1, begin_pair/w1 1, begin_pair/w2 1, begin_pass/w1 1, shares/w1 1, first_of_key/w1 1
+COST done (load 2.15 2.58 3.80)
+godot_safe: no script error (Godot's exit status 0).
+exit 0
+14:55  up 7 days,  2:13, 7 users, load averages: 2.15 2.58 3.80

@@ -1,0 +1,203 @@
+extends SceneTree
+## Scratch (the settle stage's cost probe, item 4): one pair of n slivers in one cell, the Task 20
+## crowd runner's fixture (crowd_scale.gd.txt: the first n particles of
+## LiquidReadbackStates.a_crowded_cell's draw, the third id dropped), after the twin's stages up to
+## the settle stage; phase 0 run three ways (the counting copy, LiquidSettlePack, the twin, and the
+## twin under PLAIN), compared word for word, the copy's counts printed.
+## -- N1 N2 ...           the fixture as the crowd runner lays it
+## -- scaled N1 N2 ...    a variant: each sliver's amount times 1200 / N, so that the cell holds what
+## the 1 200-sliver cell holds (over-full, typed FLUID after the stages) at every N
+
+const POS_ONE := FixedMath.POS_ONE
+const COPY_PATH := "/private/tmp/claude-501/s/920716249564/scratchpad/t20-cost/liquid_settle_pack_count.gd"
+const WORK_STALE := 0x2D2D2D2D
+var _started := false
+
+
+func _process(_delta: float) -> bool:
+	if EngineDebugger.is_active() and OS.get_environment("GODOT_SAFE") != "1":
+		print("REFUSED: run this through tests/godot_safe.sh")
+		quit(2)
+		return true
+	if _started:
+		return false
+	_started = true
+	var copy_script: GDScript = load(COPY_PATH)
+	var scaled := false
+	for arg in OS.get_cmdline_user_args():
+		if arg == "scaled":
+			scaled = true
+			continue
+		var count := int(arg)
+		var s := _crowd(count, 1200 if scaled else count)
+		for stage: Array in LiquidParityScenes.twin_stages():
+			if stage[0] == "liq_settle":
+				break
+			(stage[1] as Callable).call(s)
+		var live := 0
+		for i in range(s.live):
+			if s.particle(i, LiquidConstants.W_AMOUNT) > 0:
+				live += 1
+		var fill := 0
+		var fluid := 0
+		for c in range(s.cell_count):
+			if s.type[c] == LiquidConstants.TYPE_FLUID:
+				fluid += 1
+		for i in range(s.live):
+			fill += s.particle(i, LiquidConstants.W_AMOUNT)
+		var tag := ("crowd scaled %d" if scaled else "crowd %d") % count
+		print("COST %s: live slots %d, live particles %d, their amount %d (FRAC_ONE %d), cells typed FLUID %d" % [tag, s.live, live, fill,
+			FixedMath.FRAC_ONE, fluid])
+		_count_phase(tag, s, 0, copy_script, -1.0)
+	print("COST done (load %s)" % TestLiquidParityTick.load_average())
+	quit(0)
+	return false
+
+
+func _crowd(count: int, as_if: int) -> LiquidState:
+	## The Task 20 crowd runner's fixture, verbatim when as_if is count; else each amount times
+	## as_if / count.
+	var s := LiquidReadbackStates.blank(16, 16)
+	var cell := 8 * 16 + 8
+	var keys := LiquidReadbackStates.CROWD_KEYS
+	for n in range(count):
+		var key: Array = keys[n % keys.size()]
+		var amount := 0 if n % 50 == 49 else (1000 + n % 7) * as_if / count
+		var i := LiquidReadbackStates.put(s, cell, key[0], key[1], amount, (1 << 20) + n)
+		var base := i * LiquidConstants.PARTICLE_WORDS
+		s.particles[base + LiquidConstants.W_POS_X] = 8 * POS_ONE + LiquidParityScenes.draw(21, n, POS_ONE)
+		s.particles[base + LiquidConstants.W_POS_Y] = 8 * POS_ONE + LiquidParityScenes.draw(22, n, POS_ONE)
+		if n % 3 == 0:
+			s.particles[base + LiquidConstants.W_SOLUTE_A] = 5
+			s.particles[base + LiquidConstants.W_SOLUTE_AMT_A] = 10 + n % 11
+		if n % 4 == 0:
+			s.particles[base + LiquidConstants.W_SOLUTE_B] = 7
+			s.particles[base + LiquidConstants.W_SOLUTE_AMT_B] = 20 + n % 13
+	return s
+
+
+func _scratch(s: LiquidState) -> PackedInt32Array:
+	var scratch := PackedInt32Array()
+	scratch.resize(s.capacity * 2)
+	scratch.fill(WORK_STALE)
+	return scratch
+
+
+func _count_phase(tag: String, pre: LiquidState, phase: int, copy_script: GDScript, device_ms: float) -> LiquidState:
+	## The phase three ways on copies of pre; the counts of the copy; returns the twin's state.
+	var by_copy := LiquidParity.copy_of(pre)
+	LiqCellLists.run(by_copy)
+	var scratch := _scratch(by_copy)
+	copy_script.call("k_reset")
+	var t0 := Time.get_ticks_usec()
+	for cell in range(by_copy.cell_count):
+		var inv: Object = copy_script.new(by_copy, scratch)
+		inv.call("invocation", cell, phase)
+	var copy_us := Time.get_ticks_usec() - t0
+	var rep: Dictionary = copy_script.call("k_report")
+	var by_pack := LiquidParity.copy_of(pre)
+	LiqCellLists.run(by_pack)
+	t0 = Time.get_ticks_usec()
+	LiquidSettlePack.run_phase(by_pack, phase, true)
+	var pack_us := Time.get_ticks_usec() - t0
+	var by_twin := LiquidParity.copy_of(pre)
+	LiqCellLists.run(by_twin)
+	var tally := LiqSettleTally.new()
+	t0 = Time.get_ticks_usec()
+	LiqSettle.run_phase(by_twin, phase, 0, tally)
+	var twin_us := Time.get_ticks_usec() - t0
+	var by_plain := LiquidParity.copy_of(pre)
+	LiqCellLists.run(by_plain)
+	var tally_p := LiqSettleTally.new()
+	t0 = Time.get_ticks_usec()
+	LiqSettle.run_phase(by_plain, phase, LiqSettle.PLAIN, tally_p)
+	var plain_us := Time.get_ticks_usec() - t0
+	var head := "COST %s p%d" % [tag, phase]
+	print("%s EQUAL the copy against LiquidSettlePack: %s; particles word for word: %s" % [head, LiquidParity.compare(by_pack, by_copy),
+		str(by_pack.particles == by_copy.particles)])
+	print("%s EQUAL the copy against the twin (LiqSettle.run_phase): %s; particles word for word: %s" % [head,
+		LiquidParity.compare(by_twin, by_copy), str(by_twin.particles == by_copy.particles)])
+	print("%s EQUAL the twin under PLAIN against the twin: %s" % [head, LiquidParity.compare(by_twin, by_plain)])
+	var changed := 0
+	for w in range(pre.live * LiquidConstants.PARTICLE_WORDS):
+		if pre.particles[w] != by_copy.particles[w]:
+			changed += 1
+	print("%s the phase changed %d particle words" % [head, changed])
+	print("%s wall (side figures, load %s): copy with counters %.1f ms, pack %.1f ms, twin %.1f ms, twin PLAIN %.1f ms" % [head,
+		TestLiquidParityTick.load_average(), copy_us / 1000.0, pack_us / 1000.0, twin_us / 1000.0, plain_us / 1000.0])
+	_twin_tally(head + " TWIN", tally)
+	_twin_tally(head + " TWIN_PLAIN", tally_p)
+	_print_counts(head, rep, device_ms)
+	return by_twin
+
+
+func _twin_tally(head: String, tally: LiqSettleTally) -> void:
+	var taken := 0
+	for k in tally.taken:
+		taken += k
+	print("%s tally: valuations_most %d, candidates taken %d (by kind %s), pairs at the pass cap %d, waits %d, no_receiver %d" % [head,
+		tally.valuations_most, taken, str(tally.taken), tally.pairs_capped, tally.waits, tally.no_receiver])
+
+
+func _fn_of(tag: String) -> String:
+	return tag.substr(0, tag.find("/"))
+
+
+func _print_counts(head: String, rep: Dictionary, device_ms: float) -> void:
+	var steps: Dictionary = rep["steps"]
+	var calls: Dictionary = rep["calls"]
+	var total := int(rep["total"])
+	var by_fn := {}
+	for tag: String in steps:
+		by_fn[_fn_of(tag)] = int(by_fn.get(_fn_of(tag), 0)) + int(steps[tag])
+	var fns := by_fn.keys()
+	fns.sort_custom(func(x: String, y: String) -> bool: return int(by_fn[x]) > int(by_fn[y]))
+	print("%s STEPS total %d (loop iterations over the pair's runs, and is_paced's over the paced keys); class-loop iterations %d (not steps)" % [
+		head, total, int(rep["class_iters"])])
+	for fn: String in fns:
+		print("%s FN %-16s calls %8d  steps %10d  share %5.1f%%" % [head, fn, int(calls.get(fn, 0)), int(by_fn[fn]),
+			100.0 * float(by_fn[fn]) / float(maxi(1, total))])
+	var tags := steps.keys()
+	tags.sort_custom(func(x: String, y: String) -> bool: return int(steps[x]) > int(steps[y]))
+	for tag: String in tags:
+		print("%s WALK %-22s steps %10d" % [head, tag, int(steps[tag])])
+	var cfns := calls.keys()
+	cfns.sort_custom(func(x: String, y: String) -> bool: return int(calls[x]) > int(calls[y]))
+	var parts := PackedStringArray()
+	for fn: String in cfns:
+		parts.append("%s %d" % [fn, int(calls[fn])])
+	print("%s CALLS %s" % [head, ", ".join(parts)])
+	for fn: String in ["slopes", "next_class", "read_key", "first_of_key", "is_paced", "gain_of", "change_receiver"]:
+		print("%s MEMO %-16s calls %8d  steps: first %9d, repeat in the pass %9d (%d calls), repeat of an earlier pass of the pair %9d; results differing for one key: in a pass %d, in the pair %d" % [
+			head, fn, int(calls.get(fn, 0)), int(rep["memo_first"].get(fn, 0)), int(rep["memo_rep_pass"].get(fn, 0)),
+			int(rep["memo_calls_rep_pass"].get(fn, 0)), int(rep["memo_rep_pair"].get(fn, 0)), int(rep["memo_differs_pass"].get(fn, 0)),
+			int(rep["memo_differs_pair"].get(fn, 0))])
+	var pairs: Array = rep["pairs"]
+	var in_pairs := 0
+	var taking := 0
+	var vals_most := 0
+	var passes := 0
+	for p: Dictionary in pairs:
+		in_pairs += int(p["steps"])
+		passes += int(p["passes"])
+		vals_most = maxi(vals_most, int(p["valuations"]))
+		if int(p["taken"]) > 0:
+			taking += 1
+	print("%s PAIRS that run (holds_live): %d, of them taking a candidate: %d; passes %d; steps in them %d, in invocations that ran no pair %d; the most valuations in one pair %d" % [
+		head, pairs.size(), taking, passes, in_pairs, total - in_pairs, vals_most])
+	pairs.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return int(x["steps"]) > int(y["steps"]))
+	for k in range(mini(5, pairs.size())):
+		var p: Dictionary = pairs[k]
+		var by: Dictionary = p["by"]
+		var ptags := by.keys()
+		ptags.sort_custom(func(x: String, y: String) -> bool: return int(by[x]) > int(by[y]))
+		var top := PackedStringArray()
+		for n in range(mini(8, ptags.size())):
+			top.append("%s %d" % [ptags[n], int(by[ptags[n]])])
+		print("%s PAIR #%d cells %s (%s): members %d (listed %d), passes %d, valuations %d, taken %d, steps %d (%.1f%% of the phase): %s" % [
+			head, k + 1, str(p["cells"]), p["flags"], int(p["members"]), int(p["listed"]), int(p["passes"]), int(p["valuations"]),
+			int(p["taken"]), int(p["steps"]), 100.0 * float(p["steps"]) / float(maxi(1, total)), ", ".join(top)])
+	if pairs.size() > 0 and device_ms > 0.0:
+		var hp: Dictionary = pairs[0]
+		print("%s ROUGH the device's measured %.1f ms over the heaviest pair's %d steps: %.0f ns a step (rough: one dispatch, other invocations and launch cost inside)" % [
+			head, device_ms, int(hp["steps"]), device_ms * 1.0e6 / float(maxi(1, int(hp["steps"])))])

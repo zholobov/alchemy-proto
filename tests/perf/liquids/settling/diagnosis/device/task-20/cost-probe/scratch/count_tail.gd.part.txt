@@ -1,0 +1,194 @@
+
+# ---------------------------------------------------------------------------
+# The cost probe's counters (scratch, not the pack): appended to the copy.
+# They read the state only to name a key or count a pair's members, and
+# store nothing in it.
+
+static var k_calls := {}
+static var k_steps := {}
+static var k_class_iters := 0
+static var k_total := 0
+static var k_pairs: Array = []
+static var k_cur: Dictionary = {}
+static var k_pass_memo := {}
+static var k_pair_memo := {}
+static var k_memo_first := {}
+static var k_memo_rep_pass := {}
+static var k_memo_rep_pair := {}
+static var k_memo_calls_rep_pass := {}
+static var k_memo_differs_pass := {}
+static var k_memo_differs_pair := {}
+
+
+static func k_reset() -> void:
+	k_calls = {}
+	k_steps = {}
+	k_class_iters = 0
+	k_total = 0
+	k_pairs = []
+	k_cur = {}
+	k_pass_memo = {}
+	k_pair_memo = {}
+	k_memo_first = {}
+	k_memo_rep_pass = {}
+	k_memo_rep_pair = {}
+	k_memo_calls_rep_pass = {}
+	k_memo_differs_pass = {}
+	k_memo_differs_pair = {}
+
+
+static func k_report() -> Dictionary:
+	return {"calls": k_calls, "steps": k_steps, "class_iters": k_class_iters, "total": k_total, "pairs": k_pairs,
+		"memo_first": k_memo_first, "memo_rep_pass": k_memo_rep_pass, "memo_rep_pair": k_memo_rep_pair,
+		"memo_calls_rep_pass": k_memo_calls_rep_pass, "memo_differs_pass": k_memo_differs_pass,
+		"memo_differs_pair": k_memo_differs_pair}
+
+
+static func _k_add(d: Dictionary, key: String, n: int) -> void:
+	d[key] = int(d.get(key, 0)) + n
+
+
+static func _k_call(fn: String) -> void:
+	_k_add(k_calls, fn, 1)
+
+
+static func _k_step(tag: String) -> void:
+	_k_add(k_steps, tag, 1)
+	k_total += 1
+	if not k_cur.is_empty():
+		k_cur["steps"] = int(k_cur["steps"]) + 1
+		_k_add(k_cur["by"], tag, 1)
+
+
+static func _k_class_iter() -> void:
+	k_class_iters += 1
+
+
+static func _k_inv_start() -> void:
+	k_cur = {"steps": 0, "by": {}, "passes": 0, "valuations": 0, "taken": 0, "members": 0, "listed": 0, "cells": [], "flags": ""}
+
+
+func _k_pair_works() -> void:
+	## The invocation runs its pair: the record joins the pairs, with the
+	## pair's live members at its start (read without a counted step).
+	var live_n := 0
+	var listed := 0
+	for c: int in [cell_a, cell_b]:
+		for x in range(s.cell_start[c], s.cell_start[c + 1]):
+			listed += 1
+			if s.particles[s.cell_particles[x] * WORDS + W_AMOUNT] > 0:
+				live_n += 1
+	k_cur["cells"] = [cell_a, cell_b]
+	k_cur["members"] = live_n
+	k_cur["listed"] = listed
+	k_pairs.append(k_cur)
+
+
+func _k_pair_flags() -> void:
+	k_cur["flags"] = "%s%s%s%s" % ["h" if horizontal else "v", " loud" if loud else "", " many" if classes_many else " one-class",
+		" paced" if paced_on else ""]
+
+
+static func _k_pair_reset() -> void:
+	k_pair_memo = {}
+
+
+static func _k_pass_start() -> void:
+	k_pass_memo = {}
+	if not k_cur.is_empty():
+		k_cur["passes"] = int(k_cur["passes"]) + 1
+
+
+static func _k_val() -> void:
+	k_cur["valuations"] = int(k_cur["valuations"]) + 1
+
+
+static func _k_taken() -> void:
+	k_cur["taken"] = int(k_cur["taken"]) + 1
+
+
+func _k_keyof(i: int) -> String:
+	var base := i * WORDS
+	return "%d,%d,%d,%d" % [s.particles[base + W_SUBSTANCE], s.particles[base + W_KIND], s.particles[base + W_SOLUTE_A],
+		s.particles[base + W_SOLUTE_B]]
+
+
+static func _k_memo(fn: String, key: String, result: Variant, used: int) -> void:
+	## A keyed walk's call: a repeat within the pass (same key, a call
+	## before it in this pass), a repeat within the pair (the key met in an
+	## earlier pass of the pair with the same result), or a first; a
+	## result that differs from the one held for its key is counted.
+	var full := fn + "#" + key
+	if k_pass_memo.has(full):
+		_k_add(k_memo_rep_pass, fn, used)
+		_k_add(k_memo_calls_rep_pass, fn, 1)
+		if k_pass_memo[full] != result:
+			_k_add(k_memo_differs_pass, fn, 1)
+		return
+	k_pass_memo[full] = result
+	if k_pair_memo.has(full):
+		if k_pair_memo[full] == result:
+			_k_add(k_memo_rep_pair, fn, used)
+		else:
+			_k_add(k_memo_differs_pair, fn, 1)
+			_k_add(k_memo_first, fn, used)
+		k_pair_memo[full] = result
+		return
+	k_pair_memo[full] = result
+	_k_add(k_memo_first, fn, used)
+
+
+func slopes(rho_k: int) -> PackedInt32Array:
+	_k_call("slopes")
+	var was := k_total
+	var r := _k_orig_slopes(rho_k)
+	_k_memo("slopes", "%d" % rho_k, r, k_total - was)
+	return r
+
+
+func next_class(under: int) -> int:
+	_k_call("next_class")
+	var was := k_total
+	var r := _k_orig_next_class(under)
+	_k_memo("next_class", "%d" % under, r, k_total - was)
+	return r
+
+
+func read_key(side: int, of: int) -> Vector3i:
+	_k_call("read_key")
+	var was := k_total
+	var r := _k_orig_read_key(side, of)
+	_k_memo("read_key", "%d|%s" % [side, _k_keyof(of)], r, k_total - was)
+	return r
+
+
+func first_of_key(i: int, side: int) -> bool:
+	_k_call("first_of_key")
+	var was := k_total
+	var r := _k_orig_first_of_key(i, side)
+	_k_memo("first_of_key", "%d|%d" % [i, side], r, k_total - was)
+	return r
+
+
+func is_paced(i: int) -> bool:
+	_k_call("is_paced")
+	var was := k_total
+	var r := _k_orig_is_paced(i)
+	_k_memo("is_paced", _k_keyof(i), r, k_total - was)
+	return r
+
+
+func gain_of(rho_1: int, rho_2: int) -> int:
+	_k_call("gain_of")
+	var was := k_total
+	var r := _k_orig_gain_of(rho_1, rho_2)
+	_k_memo("gain_of", "%d|%d" % [rho_1, rho_2], r, k_total - was)
+	return r
+
+
+func change_receiver(side: int, giver: int, need: int, rho_c: int, crossing: int) -> int:
+	_k_call("change_receiver")
+	var was := k_total
+	var r := _k_orig_change_receiver(side, giver, need, rho_c, crossing)
+	_k_memo("change_receiver", "%d|%s|%d|%d|%d" % [side, _k_keyof(giver), need, rho_c, crossing], r, k_total - was)
+	return r

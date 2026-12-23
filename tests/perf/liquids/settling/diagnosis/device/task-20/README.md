@@ -10,6 +10,7 @@ Task 20 wired the settle stage into the device's substep: `LiquidDispatchPlan.SU
 | `task-20-report.md` | the implementer's report in six parts: it handed back four times for a ruling (parts 1 to 4), finished (part 5), then did the review's fix round (part 6) |
 | `review-20-report.md` | the one review, thirteen named risks: one Important, nine Minors |
 | `review-20-fix1-report.md` | the re-check of the fix round: every finding addressed, two new Minors parked |
+| `cost-probe/` | a count made at the pause (R323): where the settle stage's steps go, by function and by pair, with its report, runners and logs |
 | `scratch/` | the task's scratch runners as text (the submissions' timing, the crowd, the profile of poured, the bubble's edits, the first form of the twin's judging); records, not part of the project |
 
 The run logs and the record are beside the baseline: `tests/perf/liquids/settling/logs/device/task20.md` (six parts) and the logs named `*task20*` there; the twin's `game` set is in `tests/perf/liquids/settling/logs/task20/`. `tests/perf/liquids/REPORT.md` has the two dated subsections (the twelve scenes under the settle stage; the stall probe on Godot 4.8).
@@ -29,6 +30,17 @@ The run logs and the record are beside the baseline: `tests/perf/liquids/settlin
 - **The profile of poured's heavy tick** (`profile_poured_vulkan_task20.log`, the hash point of tick 57, 478 live, load about 3): the four settle phases take 46.8, 36.8, 29.0 and 0.9 ms on the device, and the rest of the substep 3.8 ms. The twin in GDScript does the same four phases in 27.3, 28.2, 24.3 and 5.3 ms. The largest pair there has 32 particles and no pair is at the pass cap.
 - **A crowd in one over-full cell** (`crowd_scale_vulkan_task20.log`): one pair of 1 200 slivers takes the twin 511 ms and the device 399 815 ms for one dispatch, with equal results.
 - **The stall probe on Godot 4.8** (`stall_probe_{vulkan,metal}_task20.log`): Metal gives a wait up after 2 002 to 2 003 ms (1 002 ms on 4.6.2); Vulkan gives none up. poured's longest call is under that by less than a factor of two.
+
+## The count made at the pause (R323, 2026-12-23): where the stage's steps go
+
+A counting copy of `LiquidSettlePack`, proven equal word for word to the pack and to the twin on every state counted, run headless. One step is one iteration of a loop over a pair's members or over the paced keys. The report is `cost-probe/task-20-cost-probe.md`.
+
+- **poured at tick 57:** the four phases take 154 535, 147 518, 131 317 and 8 772 steps. `slopes` holds 52 to 63 % of the steps of phases 0 to 2 and `next_class` 16 to 21 %.
+- **Repeated work:** 75 to 80 % of the steps of phases 0 to 2 are a keyed walk repeating, inside one pass, a walk already made for the same key in that pass. No such repeat gave a different result (0 in every state counted): nothing a valuation reads changes before the pass applies its best candidate. In phase 0, `slopes` repeats 81 470 of its 83 072 steps.
+- **The heaviest pair** has 22 to 33 % of a phase's steps (27 members, 5 passes and 588 valuations in phase 0). Its steps against the device's measured time for the phase give roughly 0.9 to 1.0 µs a step (rough: a whole dispatch's time over one invocation's steps).
+- **fill at its heaviest tick (52):** the same pattern; `slopes` holds 66 to 78 % of the steps and the repeats within a pass 60 to 75 %.
+- **A crowd in one over-full cell** (the crowd fixture scaled to the 1 200 run's fill; n = 64, 128, 256): the steps grow about as n squared a pass, with the passes at the cap of 32 from 128 on, and 84 to 90 % of the steps are repeats within a pass.
+- **Not measured:** the twin's own inner steps; a device time under any other form; how the shader compiler treats the repeated reads.
 
 ## What was not as the brief had it
 
