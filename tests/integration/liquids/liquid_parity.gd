@@ -60,6 +60,9 @@ const TWIN_EDITED := "_edited"
 ## particle buffer past the live count through it, which no method of the
 ## solver does.
 const SOLVER_FRAME := "_frame"
+## The state's array of the slabs' order, which pattern_state fills with a
+## permutation of the table's ids and not with draws.
+const SLAB_ORDER := "slab_order"
 
 
 static func compare(twin: LiquidState, gpu: LiquidState) -> String:
@@ -380,7 +383,12 @@ static func pattern_state(width: int, height: int, sub_cap: int, live: int, list
 	## both signs occur), the particle buffer live * PARTICLE_WORDS words
 	## and cell_particles `listed` words (a list's length is its own: after
 	## a compaction it is not the live count), every other array the words
-	## the state gives it. live is live, flag 1, the spigot on, and the
+	## the state gives it. One array is no draw: slab_order, an index of
+	## the table that stage 3c walks the slabs by, holds the ids falling,
+	## sub_cap - 1 - r at place r, a permutation of them (the settling
+	## plan's Task 16b), so that the range check, which looks at the order
+	## before the particles (LiquidStateRange.fault), names a particle's
+	## fault on the fixture. live is live, flag 1, the spigot on, and the
 	## spigot's seven integers and the two spigot sums are the hash's draws
 	## 1 to 9 of place -1 as signed words, 0 replaced by 1, so no scalar is
 	## at its default. The words are a pattern, not a scene: an amount here
@@ -393,7 +401,7 @@ static func pattern_state(width: int, height: int, sub_cap: int, live: int, list
 		var values := PackedInt32Array()
 		values.resize(LiquidGpuFrame.used_words(array_name, held.size(), live, listed))
 		for i in range(values.size()):
-			values[i] = FixedMath.hash32(pattern_seed, k, i, 0)
+			values[i] = FixedMath.hash32(pattern_seed, k, i, 0) if array_name != SLAB_ORDER else sub_cap - 1 - i
 		s.set(array_name, values)
 	s.live = live
 	s.flag = 1

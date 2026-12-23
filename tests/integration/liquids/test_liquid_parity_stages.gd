@@ -208,6 +208,13 @@ const MUST_SEE: PackedStringArray = [
 	"a sinking minority over a cell it does not fit", "a rising minority in the top row", "a rising minority under an obstacle",
 	"a rising condensed minority under an AIR cell", "a rising minority under a cell it fits",
 	"a rising minority under a cell it does not fit",
+	# stages 2, 3, 3b and 3c on the settling design's amendment 1 (S19, S21, S22, S25)
+	"a cell of liquid whose largest sum over every kind is a gas's", "a cell of liquid where a gas ties its largest sum over every kind",
+	"a condensed particle at rest one quantum inside the quiet speed on x", "a condensed particle at the quiet speed on x",
+	"a condensed particle at rest one quantum inside the quiet speed on y", "a condensed particle at the quiet speed on y",
+	"a cell of two slabs", "a cell of three slabs", "a condensed minority in its own slab", "a condensed minority in its leader's slab",
+	"a gas particle in a cell of two slabs or more", "an AIR cell pressing on a FLUID cell", "an AIR cell pressing on an obstacle",
+	"an AIR cell pressing in the bottom row", "an AIR cell with liquid at rest over an AIR cell",
 	# stage 8
 	"a FLUID cell beside a FLUID cell of another density", "a FLUID cell beside an AIR cell", "a FLUID cell beside a wall or the grid's edge",
 	"a FLUID cell with no neighbour in the solve", "a FLUID cell of gas alone", "a pressure left in a cell that is not FLUID",
@@ -254,23 +261,51 @@ static func seen_in(e: LiquidState, seen: Dictionary) -> void:
 	## and whether the wall zero keeps it. Stage 7 is the outflow alone on
 	## both sides since the settling plan's Task 16 and has no branch but
 	## a cell's type; the tally of the density correction's branches went
-	## with the correction.
+	## with the correction. And the branches of the settling design's
+	## amendment 1 in stages 2, 3, 3b and 3c (the settling plan's Task
+	## 16b): stage 3's ranking (S19), a cell that holds liquid whose
+	## largest sum over every kind (cell_sub_amount) is a gas's alone, or a
+	## gas's tied with a condensed substance's, where the ranking over
+	## every kind would lead with the gas (the tie for the dominant
+	## substance reads the sums stage 3 ranks: cell_sub_condensed in a
+	## cell that holds liquid, cell_sub_amount in one of gas alone);
+	## stage 2's resting amount (S21), a condensed particle one quantum
+	## inside QUIET_SPEED_Q in magnitude on one axis and at it, the other
+	## axis inside it (_quiet_bound); stage 3b's bank (S25), a cell whose
+	## bank holds two slabs and one that holds three, a condensed minority
+	## the predicate holds (it lies in its own slab) and one it does not
+	## (in the leading substance's slab), a gas particle in a cell of two
+	## slabs or more (its product joins the thrust in the mass words); and
+	## stage 3c's pressing cell (S22), an AIR cell whose p_air is above 0
+	## over a FLUID cell, over an obstacle and in the bottom row (the three
+	## ways it is borne), and an AIR cell with liquid at rest over an AIR
+	## cell (not borne: p_air 0).
 	for i in range(e.live):
 		if e.particle(i, LiquidConstants.W_AMOUNT) == 0:
 			LiquidParity.count(seen, "a dead particle")
 			continue
 		var kind := e.particle(i, LiquidConstants.W_KIND)
+		var c := e.cell_of_particle(i)
 		if kind == LiquidConstants.KIND_GAS:
 			LiquidParity.count(seen, "a gas particle")
-		elif kind == LiquidConstants.KIND_SEDIMENT:
+			if _slabs(e, c) >= 2:
+				LiquidParity.count(seen, "a gas particle in a cell of two slabs or more")
+		else:
+			var vx := e.particle(i, LiquidConstants.W_VEL_X)
+			var vy := e.particle(i, LiquidConstants.W_VEL_Y)
+			_quiet_bound(vx, vy, "x", seen)
+			_quiet_bound(vy, vx, "y", seen)
+		if kind == LiquidConstants.KIND_SEDIMENT:
 			LiquidParity.count(seen, "a sediment particle")
-		if e.obstacle[e.cell_of_particle(i)] == 1:
+		if e.obstacle[c] == 1:
 			LiquidParity.count(seen, "a particle in an obstacle cell")
 		if LiqBuoyancy.is_majority(e, i):
 			LiquidParity.count(seen, "a particle of its cell's majority")
 			continue
-		LiquidParity.count(seen, "a supported minority particle" if LiqBuoyancy.supported(e, i) else "an unsupported minority particle")
-		var c := e.cell_of_particle(i)
+		var held := LiqBuoyancy.supported(e, i)
+		LiquidParity.count(seen, "a supported minority particle" if held else "an unsupported minority particle")
+		if kind != LiquidConstants.KIND_GAS:
+			LiquidParity.count(seen, "a condensed minority in its own slab" if held else "a condensed minority in its leader's slab")
 		var rho_self := e.substance_density[e.particle(i, LiquidConstants.W_SUBSTANCE)]
 		var rho_amb := e.substance_density[e.dominant[c]]
 		var room := ONE - e.particle(i, LiquidConstants.W_AMOUNT)
@@ -305,10 +340,11 @@ static func seen_in(e: LiquidState, seen: Dictionary) -> void:
 			LiquidParity.count(seen, "a cell's energy past one word")
 		if e.cell_start[c + 1] - e.cell_start[c] > LiquidConstants.MERGE_ABOVE:
 			LiquidParity.count(seen, "a run longer than MERGE_ABOVE")
+		var ranked := e.cell_sub_condensed if e.cell_amount_liquid[c] > 0 else e.cell_sub_amount
 		var best := 0
 		var ties := 0
 		for sub in range(e.sub_cap):
-			var a := e.cell_sub_amount[c * e.sub_cap + sub]
+			var a := ranked[c * e.sub_cap + sub]
 			if a > best:
 				best = a
 				ties = 1
@@ -316,6 +352,24 @@ static func seen_in(e: LiquidState, seen: Dictionary) -> void:
 				ties += 1
 		if ties > 1:
 			LiquidParity.count(seen, "a tie for a cell's dominant substance")
+		if e.cell_amount_liquid[c] > 0:
+			_gas_lead(e, c, seen)
+		var slabs := _slabs(e, c)
+		if slabs == 2:
+			LiquidParity.count(seen, "a cell of two slabs")
+		elif slabs == 3:
+			LiquidParity.count(seen, "a cell of three slabs")
+		if e.type[c] == LiquidConstants.TYPE_AIR and e.rest_liquid[c] > 0:
+			var below := c + e.width
+			if e.p_air[c] > 0:
+				if below >= e.cell_count:
+					LiquidParity.count(seen, "an AIR cell pressing in the bottom row")
+				elif e.obstacle[below] == 1:
+					LiquidParity.count(seen, "an AIR cell pressing on an obstacle")
+				elif e.type[below] == LiquidConstants.TYPE_FLUID:
+					LiquidParity.count(seen, "an AIR cell pressing on a FLUID cell")
+			elif below < e.cell_count and e.type[below] == LiquidConstants.TYPE_AIR:
+				LiquidParity.count(seen, "an AIR cell with liquid at rest over an AIR cell")
 	for pair: Array in [[e.acc_u_hi, e.acc_u_w], [e.acc_v_hi, e.acc_v_w]]:
 		var hi: PackedInt32Array = pair[0]
 		var weight: PackedInt32Array = pair[1]
@@ -329,6 +383,51 @@ static func seen_in(e: LiquidState, seen: Dictionary) -> void:
 	for y in range(e.height):
 		for x in range(e.width + 1):
 			LiquidParity.count(seen, "a face the wall zero keeps" if LiqWallZero.u_kept(e, x, y) else "a face the wall zero clears")
+
+
+static func _quiet_bound(along: int, across: int, axis: String, seen: Dictionary) -> void:
+	## S21's bound on one axis of a condensed particle's velocity, the
+	## other axis inside QUIET_SPEED_Q in magnitude (so this axis alone
+	## decides whether stage 2 counts the particle at rest): one quantum
+	## inside it, 16_383 in magnitude (at rest), or at it, 16_384 (not).
+	if absi(across) >= LiquidConstants.QUIET_SPEED_Q:
+		return
+	if absi(along) == LiquidConstants.QUIET_SPEED_Q - 1:
+		LiquidParity.count(seen, "a condensed particle at rest one quantum inside the quiet speed on " + axis)
+	elif absi(along) == LiquidConstants.QUIET_SPEED_Q:
+		LiquidParity.count(seen, "a condensed particle at the quiet speed on " + axis)
+
+
+static func _slabs(e: LiquidState, c: int) -> int:
+	## The slabs stage 3b laid in cell c: the entries of its bank above 0.
+	var slabs := 0
+	for sub in range(e.sub_cap):
+		if e.cell_slab_amount[c * e.sub_cap + sub] > 0:
+			slabs += 1
+	return slabs
+
+
+static func _gas_lead(e: LiquidState, c: int, seen: Dictionary) -> void:
+	## S19 on cell c, which holds liquid: whether its largest sum over
+	## every kind (cell_sub_amount) is a gas's (an entry with no condensed
+	## amount) alone, or a gas's tied with a condensed substance's, which
+	## a ranking over every kind would have led with.
+	var top := 0
+	for sub in range(e.sub_cap):
+		top = maxi(top, e.cell_sub_amount[c * e.sub_cap + sub])
+	var gas := false
+	var condensed := false
+	for sub in range(e.sub_cap):
+		var at := c * e.sub_cap + sub
+		if top > 0 and e.cell_sub_amount[at] == top:
+			if e.cell_sub_condensed[at] == 0:
+				gas = true
+			else:
+				condensed = true
+	if gas and condensed:
+		LiquidParity.count(seen, "a cell of liquid where a gas ties its largest sum over every kind")
+	elif gas:
+		LiquidParity.count(seen, "a cell of liquid whose largest sum over every kind is a gas's")
 
 
 static func _faces(e: LiquidState) -> Array[Array]:

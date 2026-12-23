@@ -8,6 +8,12 @@ extends RefCounted
 ## the word says, so a state out of range must reach no stage. The words:
 ##   - the flag, 0 or 1: liq_clear, liq_jacobi, the particle stages and
 ##     the substep's turn index the two words of `changed` by it;
+##   - every word of slab_order, an id of the table, 0 to sub_cap - 1:
+##     stage 3c (liq_normalise part 1) walks the cell's slabs in that
+##     order and indexes cell_slab_amount and substance_density by it
+##     (the settling plan's Task 16b). Its range alone is checked, not
+##     that each id occurs once: a repeated id gives a wrong sum and no
+##     read outside a buffer, and the check is of indices;
 ##   - a particle's position, inside the grid, for every slot under
 ##     `live`, dead ones too: its cell indexes the cell lists (which list
 ##     every slot), every per-cell sum and the fields a stage reads at it;
@@ -45,11 +51,16 @@ extends RefCounted
 static func fault(s: LiquidState) -> String:
 	## "" when every word of s that a stage indexes or bounds a loop by is
 	## in range, else the first fault, looked for in this order: the flag,
-	## then slot by slot under `live` the position, the substance (the
-	## empty id under a live particle after the id's own range) and the
-	## kind, then the spigot's words when it is on.
+	## then slab_order place by place, then slot by slot under `live` the
+	## position, the substance (the empty id under a live particle after
+	## the id's own range) and the kind, then the spigot's words when it is
+	## on.
 	if s.flag != 0 and s.flag != 1:
 		return "the flag is %d, neither 0 nor 1" % s.flag
+	for r in range(s.slab_order.size()):
+		var id := s.slab_order[r]
+		if id < 0 or id >= s.sub_cap:
+			return "slab_order[%d] is %d, no id of the table's %d" % [r, id, s.sub_cap]
 	var words := LiquidConstants.PARTICLE_WORDS
 	var span_x := s.width * FixedMath.POS_ONE
 	var span_y := s.height * FixedMath.POS_ONE

@@ -171,6 +171,24 @@ static func _test_fault_per_word() -> Dictionary:
 	## is not there), compare the position with <= (the first quantum past the
 	## grid is taken), leave a word out (its fault reads ""), or refuse the
 	## empty id for an amount above 0 alone (the row with -1 reads "").
+	## And the order of the slabs (the settling plan's Task 16b): every word
+	## of slab_order is an id of the table, 0 to sub_cap - 1 = 8, since
+	## stage 3c (liq_normalise part 1) indexes cell_slab_amount and
+	## substance_density by it. The pool's table gives it [8, 6, 2, 7, 4,
+	## 3, 1, 5, 0] (the ids by density falling: mercury 14_155_776, iron
+	## 8_252_293, sand 2_621_440, gravel 2_306_867, water 1_048_576, ash
+	## 524_288, air 1258, steam 629, the empty id 0), in range. Its place
+	## 0 at -1 reads "slab_order[0] is -1, no id of the table's 9" and its
+	## place 8 at 9, the table's size, "slab_order[8] is 9, no id of the
+	## table's 9"; place 0 at 0 ([0, 6, 2, 7, 4, 3, 1, 5, 0]: the low end,
+	## twice) and place 8 at 8 ([8, 6, 2, 7, 4, 3, 1, 5, 8]: the high end,
+	## twice) read no fault, the check being of the range and not of each
+	## id once (a repeated id gives a wrong sum and no stray read). The order is
+	## looked for after the flag and before the particles: a flag of 2
+	## with slab_order[0] at -1 reads the flag's, and slab_order[8] at 9
+	## with particle 0 outside the grid reads the order's. Break: leave the
+	## order unchecked (the two rows read ""), compare with <= sub_cap (9
+	## is taken), or check it after the particles.
 	var out_x := 4 * POS_ONE
 	var out_y := 3 * POS_ONE
 	var where := "particle %d lies at (%d, %d), outside the grid's 4 by 3 cells"
@@ -189,6 +207,19 @@ static func _test_fault_per_word() -> Dictionary:
 	dead_empty.particles[2 * LiquidConstants.PARTICLE_WORDS + LiquidConstants.W_SUBSTANCE] = 0
 	var empty_below := _with_word(0, LiquidConstants.W_SUBSTANCE, 0)
 	empty_below.particles[LiquidConstants.W_AMOUNT] = -1
+	var order_low := _pool()
+	order_low.slab_order[0] = -1
+	var order_high := _pool()
+	order_high.slab_order[8] = 9
+	var order_low_end := _pool()
+	order_low_end.slab_order[0] = 0
+	var order_high_end := _pool()
+	order_high_end.slab_order[8] = 8
+	var flag_and_order := _pool()
+	flag_and_order.flag = 2
+	flag_and_order.slab_order[0] = -1
+	var order_and_particle := _with_word(0, LiquidConstants.W_POS_X, out_x)
+	order_and_particle.slab_order[8] = 9
 	var cases: Array[Array] = [
 		[flag_high, "the flag is 2, neither 0 nor 1"],
 		[flag_low, "the flag is -1, neither 0 nor 1"],
@@ -210,6 +241,12 @@ static func _test_fault_per_word() -> Dictionary:
 		[dead_out, where % [2, 0, out_y]],
 		[flag_and_particle, "the flag is 2, neither 0 nor 1"],
 		[two_particles, "particle 0's substance is 9, no id of the table's 9"],
+		[order_low, "slab_order[0] is -1, no id of the table's 9"],
+		[order_high, "slab_order[8] is 9, no id of the table's 9"],
+		[order_low_end, ""],
+		[order_high_end, ""],
+		[flag_and_order, "the flag is 2, neither 0 nor 1"],
+		[order_and_particle, "slab_order[8] is 9, no id of the table's 9"],
 	]
 	var wrong := PackedStringArray()
 	for row in cases:
@@ -218,9 +255,10 @@ static func _test_fault_per_word() -> Dictionary:
 		var got := LiquidStateRange.fault(s)
 		if got != expected:
 			wrong.append("expected `%s`, got `%s`" % [expected, got])
-	var ok := wrong.is_empty() and cases.size() == 20 and LiquidState.MERGE_KINDS == 3 and empty_below.particles[LiquidConstants.W_AMOUNT] == -1
-	var msg := "expected the 20 cases as written (the flag at 2 and -1; particle 0 one quantum past the grid and at -1 on each axis, its substance at 9 and -1, and at 0 while it holds an amount, above 0 and at -1, with no fault for a dead particle of the empty id, its kind at 3 and -1; the last particle's four; a dead particle outside the grid; and the first of two faults); got %d wrong: %s" % [
-		wrong.size(), "; ".join(wrong)]
+	var ok := (wrong.is_empty() and cases.size() == 26 and LiquidState.MERGE_KINDS == 3 and empty_below.particles[LiquidConstants.W_AMOUNT] == -1
+		and _pool().slab_order == PackedInt32Array([8, 6, 2, 7, 4, 3, 1, 5, 0]))
+	var msg := "expected the 26 cases as written (the flag at 2 and -1; particle 0 one quantum past the grid and at -1 on each axis, its substance at 9 and -1, and at 0 while it holds an amount, above 0 and at -1, with no fault for a dead particle of the empty id, its kind at 3 and -1; the last particle's four; a dead particle outside the grid; the first of two faults; slab_order at -1 in place 0 and at 9 in place 8, no fault with 0 in places 0 and 8 or 8 in both, and the flag before the order and the order before the particles) and the pool's order [8, 6, 2, 7, 4, 3, 1, 5, 0]; got %d wrong: %s, the pool's order %s" % [
+		wrong.size(), "; ".join(wrong), str(_pool().slab_order)]
 	return H.result("state_range_fault_per_word", ok, msg)
 
 

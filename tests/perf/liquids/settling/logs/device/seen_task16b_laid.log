@@ -1,0 +1,83 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+seen     30  a dead particle
+seen    112  a gas particle
+seen     81  a sediment particle
+seen   1737  a particle of its cell's majority
+seen     69  a supported minority particle
+seen    239  an unsupported minority particle
+seen     12  a particle in an obstacle cell
+seen     71  an AIR cell that holds particles
+seen    647  an obstacle cell
+seen     70  a face sum past one word
+seen    373  a negative face sum
+seen      1  a cell's energy past one word
+seen      4  a run longer than MERGE_ABOVE
+seen      1  a tie for a cell's dominant substance
+seen   3609  a face with no weight
+seen    243  a face the wall zero keeps
+seen   2145  a face the wall zero clears
+seen      1  a sinking minority in the bottom row
+seen     18  a sinking minority over an obstacle
+seen      7  a sinking minority over a cell it fits
+seen    166  a sinking minority over a cell it does not fit
+seen      1  a rising minority in the top row
+seen     12  a rising minority under an obstacle
+seen      1  a rising condensed minority under an AIR cell
+seen     11  a rising minority under a cell it fits
+seen     91  a rising minority under a cell it does not fit
+seen      3  a cell of liquid whose largest sum over every kind is a gas's
+seen      1  a cell of liquid where a gas ties its largest sum over every kind
+seen      2  a condensed particle at rest one quantum inside the quiet speed on x
+seen      2  a condensed particle at the quiet speed on x
+seen      2  a condensed particle at rest one quantum inside the quiet speed on y
+seen      2  a condensed particle at the quiet speed on y
+seen     25  a cell of two slabs
+seen      2  a cell of three slabs
+seen     62  a condensed minority in its own slab
+seen    149  a condensed minority in its leader's slab
+seen     12  a gas particle in a cell of two slabs or more
+seen     13  an AIR cell pressing on a FLUID cell
+seen      4  an AIR cell pressing on an obstacle
+seen      2  an AIR cell pressing in the bottom row
+seen      8  an AIR cell with liquid at rest over an AIR cell
+seen    206  a FLUID cell beside a FLUID cell of another density
+seen    182  a FLUID cell beside an AIR cell
+seen    158  a FLUID cell beside a wall or the grid's edge
+seen      1  a FLUID cell with no neighbour in the solve
+seen      3  a FLUID cell of gas alone
+seen    344  a pressure left in a cell that is not FLUID
+seen     19  a pressure the sweep finds as it is
+seen     22  a pressure the stopping rule holds a quantum from its new value
+seen    203  a pressure the sweep writes
+seen     33  a negative pressure sum that does not divide evenly
+seen     10  a weighted pressure sum past one word
+seen     11  a solve that sets the changed flag
+seen      2  a solve that leaves the changed flag clear
+seen     40  a negative pressure
+seen    103  a kept face between FLUID cells of two densities
+seen    126  a kept face with AIR before it
+seen     56  a kept face with AIR beyond it
+seen     53  a negative pressure step that does not divide evenly
+seen      8  a pressure step's product past one word
+seen    281  a candidate face the first pass fills
+seen    295  a candidate face the second pass fills
+seen   1809  a candidate face no pass reaches
+seen      2  a candidate face with four valid neighbours
+seen      7  a negative mean that does not divide evenly
+seen    191  a candidate face at the lattice's edge
+seen    498  an extrapolated face that is not 0
+seen      3  a kept face with no liquid on either side
+seen      2  a kept face with no liquid and a Laplacian past the rate's denominator
+seen    132  a kept face between liquids of two viscosities
+seen    182  a face the viscosity raises
+seen    200  a face the viscosity lowers
+seen    249  a negative viscous product that does not divide evenly
+seen    288  a Laplacian that reads an extrapolated face
+seen     54  a Laplacian at the lattice's edge
+seen    498  a face stage 12 zeroes
+scene gaps: []
+not met: []
+particle branches not met: []
+Loaded 19 substances
+godot_safe: no script error (Godot's exit status 0).

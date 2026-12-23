@@ -740,9 +740,10 @@ static func _test_air_pressure_two_roads_equal() -> Dictionary:
 	## N11's two roads (settling amendment 1, 6.2): the pressing cell's
 	## weight, (rest_liquid * GRAVITY_SUBSTEP_Q) << INV_RHO_SHIFT divided by
 	## FLUID_FILL_Q, is the product shifted down by 3 exactly, since 2^16 /
-	## 2^19 is 2^-3 and the product is non-negative (the GPU's road while
-	## FLUID_FILL_Q is 2^19 and INV_RHO_SHIFT 16). LiqDensity.rest_weight
-	## is the twin's road. At r = 1: 3276, / 8 = 409 (409.5); at r =
+	## 2^19 is 2^-3 and the product is non-negative (while FLUID_FILL_Q is
+	## 2^19 and INV_RHO_SHIFT 16). LiqDensity.rest_weight is the twin's
+	## road, and the GPU's since the settling plan's Task 16b (liq_normalise
+	## part 1 forms it in two words from the push block's constants). At r = 1: 3276, / 8 = 409 (409.5); at r =
 	## 262_144: 858_783_744, / 8 = 107_347_968; at r = 524_287, the most an
 	## AIR cell holds: 1_717_564_212, / 8 = 214_695_526 (.5 floored), the
 	## bound N11 states. Each product is a positive word (the last is

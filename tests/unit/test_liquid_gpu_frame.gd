@@ -704,13 +704,32 @@ static func _test_parity_pattern_state_distinct() -> Dictionary:
 	## is non-empty and no two are equal; the particle words hold negative and
 	## positive values; live is 5, flag 1, the spigot on, and its seven
 	## integers and the two spigot sums are not 0; the same call again builds
-	## an equal state and another seed a different one. Break: fill every
-	## array from index alone (two arrays of one size are equal), leave the
-	## scalars at their defaults, or draw from an engine random source (the
-	## second call differs).
+	## an equal state and another seed a different one. One array is no
+	## hash draw (the settling plan's Task 16b): slab_order, the order in
+	## which stage 3c walks the table's ids and indexes cell_slab_amount
+	## and substance_density by, is a permutation of the ids, 0 to sub_cap
+	## - 1 each once, so that the fixture is in range there and the range
+	## check (LiquidStateRange.fault, which looks at the order before the
+	## particles) still names a particle's fault on it: the ids falling,
+	## sub_cap - 1 - r at place r, [1, 0] for the table of 2 ids and [8, 7,
+	## 6, 5, 4, 3, 2, 1, 0] for one of 9 (the same call at 3x2 with 9 ids).
+	## Break: fill every array from index alone (two arrays of one size are
+	## equal), leave the scalars at their defaults, draw from an engine
+	## random source (the second call differs), or draw the order too (a
+	## word of it lies outside the table).
 	var a := LiquidParity.pattern_state(3, 2, 2, 5, 7, 11)
 	var b := LiquidParity.pattern_state(3, 2, 2, 5, 7, 11)
 	var c := LiquidParity.pattern_state(3, 2, 2, 5, 7, 12)
+	var nine := LiquidParity.pattern_state(3, 2, 9, 5, 7, 11)
+	var permutations := PackedStringArray()
+	for state: LiquidState in [a, nine]:
+		var ids := state.slab_order.duplicate()
+		ids.sort()
+		var every := PackedInt32Array()
+		for id in range(state.sub_cap):
+			every.append(id)
+		if ids != every:
+			permutations.append("%s is no permutation of the %d ids" % [str(state.slab_order), state.sub_cap])
 	var rows := LiquidGpuFrame.buffer_rows(3, 2, 2, LiquidGpuFrame.capacity_of(3, 2))
 	var empty := PackedStringArray()
 	var twins := PackedStringArray()
@@ -740,9 +759,11 @@ static func _test_parity_pattern_state_distinct() -> Dictionary:
 	var sizes: Array[int] = [a.particles.size(), a.cell_particles.size(), a.live, a.flag, 1 if a.spigot["on"] is bool else 0]
 	var ok := (rows.size() > 0 and empty.is_empty() and twins.is_empty() and negative > 0 and positive > 0 and unset.is_empty()
 		and sizes == [80, 7, 5, 1, 1] and LiquidParity.compare(a, b) == "equal" and LiquidParity.compare(a, c) != "equal"
-		and a.particles != c.particles)
-	var msg := "expected no empty array, no two equal arrays, negative and positive particle words, no scalar at 0, [particle words, listed, live, flag, on is a bool] = [80, 7, 5, 1, 1], the same call equal and another seed not; got empty %s, equal pairs %s, %d negative and %d positive, unset %s, %s, the same call %s, another seed %s" % [
-		str(empty), str(twins), negative, positive, str(unset), str(sizes), LiquidParity.compare(a, b), LiquidParity.compare(a, c)]
+		and a.particles != c.particles and permutations.is_empty() and a.slab_order == PackedInt32Array([1, 0])
+		and nine.slab_order == PackedInt32Array([8, 7, 6, 5, 4, 3, 2, 1, 0]))
+	var msg := "expected no empty array, no two equal arrays, negative and positive particle words, no scalar at 0, [particle words, listed, live, flag, on is a bool] = [80, 7, 5, 1, 1], the same call equal and another seed not, and slab_order a permutation of the ids, [1, 0] of 2 ids and [8, 7, 6, 5, 4, 3, 2, 1, 0] of 9; got empty %s, equal pairs %s, %d negative and %d positive, unset %s, %s, the same call %s, another seed %s, slab_order %s and %s (%s)" % [
+		str(empty), str(twins), negative, positive, str(unset), str(sizes), LiquidParity.compare(a, b), LiquidParity.compare(a, c),
+		str(a.slab_order), str(nine.slab_order), "; ".join(permutations)]
 	return H.result("parity_pattern_state_distinct", ok, msg)
 
 

@@ -143,10 +143,13 @@ extends RefCounted
 ## AIR cell under FLUID_FILL_Q (N10; rest_fits, asserted once the cell is
 ## known to be AIR), so rest_liquid * GRAVITY_SUBSTEP_Q is at most
 ## 524_287 * 3276 = 1_717_564_212, a positive word; shifted up by 16 and
-## divided by 2^19 it is that product shifted down by 3, exactly (the
-## GLSL's road while FLUID_FILL_Q is 2^19 and INV_RHO_SHIFT 16;
+## divided by 2^19 it is that product shifted down by 3, exactly (while
+## FLUID_FILL_Q is 2^19 and INV_RHO_SHIFT 16;
 ## air_pressure_two_roads_equal in test_liquid_pressure.gd holds the two
-## forms equal), at most 214_695_526; divided by inv_rho, a positive word
+## forms equal; the GLSL, liq_normalise part 1 since the settling plan's
+## Task 16b, takes rest_weight's road in two words with the three
+## constants from the push block, so that no literal leans on their
+## values), at most 214_695_526; divided by inv_rho, a positive word
 ## that is at least 1024 (no rho is above the densest density_q a table
 ## may hold, 67_108_863, LiquidTableRange), p_a is at most 209_663, under
 ## 2^18 and under one cell's head of the cell's own liquid (N11;

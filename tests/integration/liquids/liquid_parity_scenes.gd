@@ -66,18 +66,27 @@ extends RefCounted
 ##                      in both signs, with energies that carry the cell's
 ##                      sum past a word; around it, cells laid for each
 ##                      way a minority particle can push (toward the
-##                      grid's edge, an obstacle, an AIR cell, a cell that
-##                      is not full, a full cell), particles on a face of
+##                      grid's edge, an obstacle, an AIR cell, a cell it
+##                      fits, a cell it does not fit), particles on a face of
 ##                      each lattice (the weight product of 2^32), in the
 ##                      grid's corners (the clamps and the far face that
 ##                      is skipped), in wall cells, a tie for a cell's
 ##                      dominant substance, dead particles;
 ##   one_cell           3x3 with every slot of the capacity in one cell of
 ##                      the top row: a run as long as a run can be;
-##   edge_16            16x17 with no obstacle and particles along the
-##                      right column and the bottom row: the last node of
-##                      each row and the last entries of cell_start lie
-##                      past whole workgroups;
+##   edge_16            16x17 with particles along the right column and
+##                      the bottom row: the last node of each row and the
+##                      last entries of cell_start lie past whole
+##                      workgroups; and, inside, cells laid for stages 2
+##                      to 3c on the settling design's amendment 1 (S19,
+##                      S21, S22, S25): a gas leading a cell of liquid
+##                      and a gas tied with it, liquid one quantum inside
+##                      the quiet speed and at it on each axis, cells of
+##                      two and three slabs with held and unheld
+##                      minorities and gas, and AIR cells of liquid at
+##                      rest borne by a FLUID cell, by an obstacle (the
+##                      grid's one) and by the bottom row, and over an
+##                      AIR cell;
 ##   empty              5x5 with a wall ring and no particle: the solver
 ##                      before its first spawn, with everything stale to
 ##                      clear and nothing to add;
@@ -147,11 +156,14 @@ const SANDBOX_TOP_ROW := 30
 ## The arrays stages 1 to 12 write that hold no state between substeps: a
 ## state laid by hand holds stale words in every one of them
 ## (stale_scratch), as a state mid-run holds the words of the substep
-## before.
+## before. The last four are the settling design's amendment 1's derived
+## fields (the settling plan's Task 16b): the condensed sums, the liquid
+## at rest and the slab bank, which stage 1 clears, and p_air, which
+## stage 3c writes whole.
 const SCRATCH: PackedStringArray = ["u", "v", "u_old", "v_old", "acc_u_lo", "acc_u_hi", "acc_u_w", "acc_v_lo", "acc_v_hi", "acc_v_w",
 	"cell_amount_liquid", "cell_amount_all", "cell_mass_lo", "cell_mass_hi", "cell_energy_lo", "cell_energy_hi", "cell_visc_lo",
 	"cell_visc_hi", "cell_visc_w", "cell_sub_amount", "fill_liquid", "fill_all", "mass", "rho", "inv_rho", "type", "dominant", "div",
-	"p_next", "cell_start", "changed"]
+	"p_next", "cell_start", "changed", "cell_sub_condensed", "rest_liquid", "cell_slab_amount", "p_air"]
 ## The pressure a state laid by hand holds in every cell, walls and air
 ## included: a draw from -STALE_PRESSURE to STALE_PRESSURE, a pressure left
 ## by no solve (the pressure is state: the solve starts from it, and
@@ -186,6 +198,9 @@ const AT_REST: PackedStringArray = ["calm_at_rest", "layered_at_rest"]
 const EDGE_SEED := 7
 const EDGE_CELL := 5
 const EDGE_ROWS: Array[Array] = [["thin_light", 15_888], ["thin_fluid", 524_289]]
+## The obstacle an AIR cell of edge_16 is borne by (edge_state, its one
+## obstacle; the settling plan's Task 16b).
+const EDGE_OBSTACLE: Array[int] = [12, 10]
 ## thin_pressed: the speed at which its two particles move apart on x, in
 ## POS_ONE a tick (under VEL_CAP_Q), and their amounts, 524_289 together.
 const EDGE_SPEED := 400_000
@@ -663,14 +678,49 @@ static func one_cell_state() -> LiquidState:
 
 
 static func edge_state() -> LiquidState:
-	## The grid's far edges where a workgroup ends: a 16x17 grid with no
-	## obstacle (the nodes are 17 by 18, one more than a 16 by 16 group in
-	## each direction, and the 273 entries of cell_start are not whole
-	## groups of 64), with a particle of water in every cell of the right
-	## column and of the bottom row, at drawn places and velocities up to
-	## a cell a tick, 600_000 quanta in every other cell and 100_000 in
-	## the rest (FLUID and AIR cells in turn along both edges), and four
-	## particles on the grid's last quantum of each axis.
+	## The grid's far edges where a workgroup ends: a 16x17 grid (the nodes
+	## are 17 by 18, one more than a 16 by 16 group in each direction, and
+	## the 273 entries of cell_start are not whole groups of 64), with a
+	## particle of water in every cell of the right column and of the
+	## bottom row, at drawn places and velocities up to a cell a tick,
+	## 600_000 quanta in every other cell and 100_000 in the rest (FLUID
+	## and AIR cells in turn along both edges), and four particles on the
+	## grid's last quantum of each axis. Then, inside the grid and after
+	## those, the cells of edge_slabs laid for stages 2 to 3c on the
+	## settling design's amendment 1 (the settling plan's Task 16b), each
+	## particle at rest (velocity 0) unless its row says otherwise, the
+	## n-th of a cell at its cell's corner plus (2 * (n % 4) + 1) / 8 of a
+	## cell across and (2 * (n / 4) + 1) / 4 down, and the obstacle
+	## EDGE_OBSTACLE, the grid's one:
+	##   - S19 (stage 3's ranking): (8, 3), two eighths of water and three
+	##     of air as gas, a FLUID cell whose largest sum over every kind is
+	##     the air's; (10, 3), two and two, the air's sum tied with the
+	##     water's, air's id 1 under water's 4: ranked over every kind both
+	##     would lead with air, ranked over liquid and sediment both lead
+	##     with water;
+	##   - S21 (stage 2's liquid at rest): row 5, x from 1 to 8, an eighth
+	##     of water each, its velocity (16_383, 0), (-16_383, 0), (16_384,
+	##     0), (-16_384, 0), (0, 16_383), (0, -16_383), (0, 16_384), (0,
+	##     -16_384): one quantum inside QUIET_SPEED_Q and at it, both signs,
+	##     on each axis; each an AIR cell over an empty AIR cell (those at
+	##     rest are not borne: p_air 0);
+	##   - S25 (stage 3b's bank, stage 3c's thrust): (2, 9) and (3, 9) a
+	##     full cell of mercury each; (2, 8) over the first, four eighths
+	##     of water, an eighth of mercury and an eighth of sand as sediment
+	##     (both sink and the full mercury below carries them: each in its
+	##     own slab), a sixteenth of ash as sediment (it rises, and (2, 7),
+	##     five eighths of water, fits it: in the water's slab) and a
+	##     sixteenth of air as gas, three slabs (mercury 131_072, sand
+	##     131_072, water 589_824); (3, 8) over the second, five eighths of
+	##     water, an eighth of mercury (carried: its own slab) and a
+	##     sixteenth of steam as gas, two slabs; (5, 8), five eighths of
+	##     water and an eighth of mercury over the empty (5, 9), which fits
+	##     it: one slab, the mercury in the water's;
+	##   - S22 (stage 3c's pressing cell): (8, 9), two eighths of water at
+	##     rest over (8, 10), a full cell of water (FLUID); (12, 9), the
+	##     same over the obstacle (12, 10); and (4, 16), in the bottom row
+	##     beside the edge's particle of 100_000 there, an eighth of water
+	##     at rest: three AIR cells borne three ways.
 	var s := LiquidState.new(16, 17, L.props().size())
 	s.set_substance_table(L.props())
 	var cells: Array[Array] = []
@@ -690,7 +740,60 @@ static func edge_state() -> LiquidState:
 		var x: int = corner[0]
 		var y: int = corner[1]
 		L.add(s, x, y, 40_000, 40_000, H.WATER, LiquidConstants.KIND_LIQUID, 50_000, 300_000)
+	s.obstacle[EDGE_OBSTACLE[1] * s.width + EDGE_OBSTACLE[0]] = 1
+	var placed := {}
+	for row in edge_slabs():
+		var cx: int = row[0]
+		var cy: int = row[1]
+		var count: int = row[4]
+		var vx: int = row[6] if row.size() > 6 else 0
+		var vy: int = row[7] if row.size() > 6 else 0
+		for _particle in range(count):
+			var n: int = placed.get(cx + cy * s.width, 0)
+			placed[cx + cy * s.width] = n + 1
+			L.add(s, cx * POS_ONE + POS_ONE * (2 * (n % 4) + 1) / 8, cy * POS_ONE + POS_ONE * (2 * (n / 4) + 1) / 4, vx, vy,
+				row[2], row[3], row[5], 300_000)
 	return s
+
+
+static func edge_slabs() -> Array[Array]:
+	## The cells edge_16 lays inside its grid for stages 2 to 3c
+	## (edge_state; the settling plan's Task 16b): [cell x, cell y,
+	## substance, kind, how many particles, the amount of each, and the
+	## velocity's x and y where it is not 0], in eighths of a cell (e) and
+	## sixteenths.
+	var e := ONE / 8
+	var liquid := LiquidConstants.KIND_LIQUID
+	var gas := LiquidConstants.KIND_GAS
+	var sediment := LiquidConstants.KIND_SEDIMENT
+	var quiet := LiquidConstants.QUIET_SPEED_Q
+	var rows: Array[Array] = [
+		# S19: the air leads the cell over every kind, then ties the water.
+		[8, 3, H.WATER, liquid, 2, e], [8, 3, H.AIR, gas, 3, e],
+		[10, 3, H.WATER, liquid, 2, e], [10, 3, H.AIR, gas, 2, e],
+		# S21: one quantum inside QUIET_SPEED_Q and at it, both signs, each axis.
+		[1, 5, H.WATER, liquid, 1, e, quiet - 1, 0],
+		[2, 5, H.WATER, liquid, 1, e, 1 - quiet, 0],
+		[3, 5, H.WATER, liquid, 1, e, quiet, 0],
+		[4, 5, H.WATER, liquid, 1, e, -quiet, 0],
+		[5, 5, H.WATER, liquid, 1, e, 0, quiet - 1],
+		[6, 5, H.WATER, liquid, 1, e, 0, 1 - quiet],
+		[7, 5, H.WATER, liquid, 1, e, 0, quiet],
+		[8, 5, H.WATER, liquid, 1, e, 0, -quiet],
+		# S25: three slabs over full mercury, two slabs, and an unheld minority in the leader's slab.
+		[2, 9, H.MERCURY, liquid, 8, e], [3, 9, H.MERCURY, liquid, 8, e],
+		[2, 7, H.WATER, liquid, 5, e],
+		[2, 8, H.WATER, liquid, 4, e], [2, 8, H.MERCURY, liquid, 1, e],
+		[2, 8, H.SAND, sediment, 1, e], [2, 8, H.ASH, sediment, 1, e / 2],
+		[2, 8, H.AIR, gas, 1, e / 2],
+		[3, 8, H.WATER, liquid, 5, e], [3, 8, H.MERCURY, liquid, 1, e],
+		[3, 8, H.STEAM, gas, 1, e / 2],
+		[5, 8, H.WATER, liquid, 5, e], [5, 8, H.MERCURY, liquid, 1, e],
+		# S22: AIR cells of liquid at rest borne by a FLUID cell, by the obstacle and by the bottom row.
+		[8, 9, H.WATER, liquid, 2, e], [8, 10, H.WATER, liquid, 8, e],
+		[12, 9, H.WATER, liquid, 2, e], [4, 16, H.WATER, liquid, 1, e],
+	]
+	return rows
 
 
 static func gas_pocket_state() -> LiquidState:
@@ -726,7 +829,8 @@ static func gas_pocket_state() -> LiquidState:
 	##     one, two and three steps from a kept face; (7, 3) holds two
 	##     eighths of water in the middle of it (an AIR cell with
 	##     particles);
-	##   - (4, 6): five eighths of water under a full cell, pulled on;
+	##   - (4, 6): five eighths of water under a full cell, which the
+	##     density correction pulled on until the settling plan's Task 16;
 	##   - FLUID cells in the top row, the bottom row and against the left
 	##     and right edges (kept faces whose Laplacian reads past the
 	##     lattice).
