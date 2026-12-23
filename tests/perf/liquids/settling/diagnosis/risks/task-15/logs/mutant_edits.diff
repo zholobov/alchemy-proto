@@ -1,0 +1,36 @@
+--- measure_orig.gd	2026-12-22 21:58:47
++++ mutant/tests/perf/liquids/settling/settling_measure.gd	2026-12-22 21:58:47
+@@ -644,8 +644,7 @@
+ 	for c in range(after.size()):
+ 		var was := before[c]
+ 		var now := after[c]
+-		if was == now or not (was in [LiquidConstants.TYPE_AIR, LiquidConstants.TYPE_FLUID]) or not (now in [LiquidConstants.TYPE_AIR,
+-				LiquidConstants.TYPE_FLUID]):
++		if was == now:
+ 			continue
+ 		flipped.append(c)
+ 		if c < width or (before[c - width] != LiquidConstants.TYPE_FLUID and after[c - width] != LiquidConstants.TYPE_FLUID):
+@@ -664,8 +663,8 @@
+ 	## a substep the fields are those stage 13 read (no later stage of the
+ 	## substep writes u, v, u_old or v_old), so for a particle at rest
+ 	## when the substep began this is the push it took.
+-	var pic_x := LiqG2p.sample(s.u, x_q, y_q - LiqG2p.HALF, s.width, s.height - 1, s.width + 1)
+-	var old_x := LiqG2p.sample(s.u_old, x_q, y_q - LiqG2p.HALF, s.width, s.height - 1, s.width + 1)
++	var pic_x := LiqG2p.sample(s.u, x_q, y_q, s.width, s.height - 1, s.width + 1)
++	var old_x := LiqG2p.sample(s.u_old, x_q, y_q, s.width, s.height - 1, s.width + 1)
+ 	var pic_y := LiqG2p.sample(s.v, x_q - LiqG2p.HALF, y_q, s.width - 1, s.height, s.width)
+ 	var old_y := LiqG2p.sample(s.v_old, x_q - LiqG2p.HALF, y_q, s.width - 1, s.height, s.width)
+ 	if LiqG2p.field_at_rest(pic_x, old_x, pic_y, old_y):
+--- scenes_orig.gd	2026-12-22 21:58:47
++++ mutant/tests/perf/liquids/settling/settling_scenes.gd	2026-12-22 21:58:47
+@@ -1240,8 +1240,8 @@
+ 	var steam := PackedInt32Array() if at_rest else pocket_cells(scene)
+ 	var s := solver.state
+ 	var n := 0
+-	for y in range(POCKET_TOP, height - 1):
+-		for x in range(1, POCKET_WIDTH - 1):
++	for x in range(1, POCKET_WIDTH - 1):
++		for y in range(POCKET_TOP, height - 1):
+ 			var gas := steam.has(y * POCKET_WIDTH + x)
+ 			for _k in range(8):
+ 				L.add(s, x * POS + 4000 + ((n + laying * 31) * 7919) % 57_000, y * POS + 4000 + ((n + laying * 17) * 104_729) % 57_000, 0, 0,
