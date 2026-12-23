@@ -168,6 +168,33 @@ extends RefCounted
 ##    which is what the grid include's dominant_of reads
 ##    (tests/unit/test_liquid_particle_states.gd derives the values and
 ##    shows that each end of the clamp decides).
+## 12. The settle stage alone (the settling plan's Task 19; it is no stage
+##    of the substep until Task 20 wires it). On every state of
+##    LiquidSettleStates and on every scene of LiquidParityScenes after
+##    the twin's stages 1 to 14 (the advection; the cell lists rebuilt by
+##    LiqCellLists, as the stage's whole form rebuilds them before each
+##    phase): each of the four phases, the twin's LiqSettle.run_phase on a
+##    copy against run_stage("liq_settle_<phase>") on the upload, compared
+##    in every buffer of the state (LiquidParity.compare: the scratch
+##    settle_work is no state and is never compared); and the whole
+##    stage, LiqSettle.run against run_stage("liq_settle"), its four
+##    phases each behind the five dispatches of the cell lists. Each case
+##    again over slots that hold words past `live` (LiquidParity.stale_fill
+##    uploaded first, the premise read back after the upload,
+##    LiquidParity.stale_words): the stage reads the particles through the
+##    cell lists alone, so the device must equal the twin there too, and
+##    the slots past `live` must hold what they held after the run. The
+##    tally of what the phases met (LiquidSettleStates.tally, on the
+##    settle states, phase by phase) holds every name of
+##    LiquidSettleStates.MUST_MEET met and none of NEVER_MET, and the state
+##    exchange_tries_tie, which holds the order of an exchange's two tries
+##    (ruling R307), is among those compared. A solver serves every case
+##    of one shape and one substance table (setup compiles every stage);
+##    the clause prints its count of cases and its wall time, the
+##    compile time of liq_settle on this device (LiquidShaders.compile_stage
+##    and the pipeline, timed on a local device of its own) and the time of
+##    the stage on the slowest states (guard_closed_by_an_out_particle,
+##    edge_fill_at_the_words_end, and the slowest phase run of all).
 ## Break: a stage's shader writes one word more or less than its twin,
 ## rounds a signed quotient another way, drops a carry, reads a
 ## neighbour's cell for its own, keeps a face the twin zeroes, sorts no
@@ -1203,6 +1230,169 @@ static func by_step(lines: PackedStringArray) -> String:
 	return "none" if parts.is_empty() else "; ".join(parts)
 
 
+static func settle_key(s: LiquidState, props: CellProps) -> String:
+	## The solver a settle case runs on: one of its shape and its substance
+	## table (a solver is set up for one of each; the state's table goes up
+	## with the state).
+	return "%dx%d %s %s" % [s.width, s.height, str(props.density_q), str(props.viscosity_q)]
+
+
+static func settle_cases(scenes: Array[Dictionary]) -> Array[Dictionary]:
+	## Clause 12's cases, {name, state, props} each: every state of
+	## LiquidSettleStates as laid (its cell lists current), then every
+	## scene's first input after the twin's stages 1 to 14 with the cell
+	## lists rebuilt (LiqCellLists).
+	var rows: Array[Dictionary] = []
+	for row in LiquidSettleStates.cases():
+		rows.append({"name": row["name"], "state": row["state"], "props": row["props"], "tally": true})
+	var through_advection := LiquidParityScenes.twin_stages().size() - 1
+	for scene in scenes:
+		var inputs: Array[LiquidState] = scene["inputs"]
+		var e := LiquidParity.copy_of(inputs[0])
+		LiquidParityScenes.run_twin_stages(e, through_advection)
+		LiqCellLists.run(e)
+		rows.append({"name": "scene %s after stage 14" % scene["name"], "state": e, "props": scene["props"], "tally": false})
+	return rows
+
+
+static func settle_run(gpu: LiquidGpuSolver, s: LiquidState, stage: String, stale: bool) -> Dictionary:
+	## One device run of clause 12: the state up (over a filler first when
+	## `stale`), the stage, the state down; {"state", "ms": the stage's
+	## wall time, "premise": the filler's slots past `live` as they were
+	## after the upload ("" when they were or the run is not stale),
+	## "after": the same after the run}.
+	var words := LiquidConstants.PARTICLE_WORDS
+	var capacity := LiquidGpuFrame.capacity_of(s.width, s.height)
+	var filler := LiquidParity.stale_fill(s, STALE_SEED)
+	var premise := ""
+	if stale:
+		gpu.upload_state(filler)
+	gpu.upload_state(LiquidParity.copy_of(s))
+	if stale and LiquidParity.stale_words(gpu, s.live, capacity) != filler.particles.slice(s.live * words):
+		premise = "the slots past `live` do not hold the filler's words after the case went up: the shape has lost its premise"
+	var start := Time.get_ticks_usec()
+	gpu.run_stage(stage)
+	var spent := Time.get_ticks_usec() - start
+	var back := gpu.download_state()
+	var after := ""
+	if stale and LiquidParity.stale_words(gpu, s.live, capacity) != filler.particles.slice(s.live * words):
+		after = "the slots past `live` do not hold the filler's words after the stage"
+	return {"state": back, "ms": spent / 1000.0, "premise": premise, "after": after}
+
+
+static func settle_compile_ms() -> float:
+	## The compile time of liq_settle on a local device of its own: the
+	## stage's text through LiquidShaders.compile_stage and its pipeline;
+	## -1 when the device cannot be made or the stage does not compile.
+	var rd := RenderingServer.create_local_rendering_device()
+	if rd == null:
+		return -1.0
+	var start := Time.get_ticks_usec()
+	var text := FileAccess.get_file_as_string("res://src/shaders/liquids/liq_settle.glsl")
+	var shader := LiquidShaders.compile_stage(rd, "liq_settle", text)
+	var spent := -1.0
+	if shader.is_valid():
+		var pipeline := rd.compute_pipeline_create(shader)
+		spent = (Time.get_ticks_usec() - start) / 1000.0
+		if pipeline.is_valid():
+			rd.free_rid(pipeline)
+		rd.free_rid(shader)
+	rd.free()
+	return spent
+
+
+static func compare_settle(scenes: Array[Dictionary], failures: PackedStringArray) -> Dictionary:
+	## Clause 12: the settle stage alone, each phase and the whole stage,
+	## against the twin on every settle state and every scene after stage
+	## 14, each again over stale slots; the tally of the settle states'
+	## phases. Returns the runs compared ("compared", plain and stale
+	## alike counted once a pair: the stale run is "stale"), the count
+	## expected, the names of MUST_MEET unmet with those of NEVER_MET met,
+	## whether exchange_tries_tie was compared, whether every solver was
+	## released and the line the message carries (the counts, the wall
+	## time, the compile time and the slowest states' times).
+	var start := Time.get_ticks_msec()
+	var compile_ms := settle_compile_ms()
+	var cases := settle_cases(scenes)
+	var stages: PackedStringArray = []
+	for phase in range(LiqSettle.PHASES):
+		stages.append("liq_settle_%d" % phase)
+	stages.append("liq_settle")
+	var solvers := {}
+	var released := true
+	var compared := 0
+	var stale_checks := 0
+	var met := {}
+	var tie := false
+	var times := {}
+	var slowest_ms := 0.0
+	var slowest := ""
+	for row in cases:
+		var case_name: String = row["name"]
+		var s: LiquidState = row["state"]
+		var props: CellProps = row["props"]
+		var key := settle_key(s, props)
+		if not solvers.has(key):
+			var made := LiquidGpuSolver.new()
+			made.setup(s.width, s.height, props, 0)
+			solvers[key] = made
+		var gpu: LiquidGpuSolver = solvers[key]
+		if not gpu.available():
+			failures.append("case %s: the solver has no device after setup" % case_name)
+			continue
+		tie = tie or case_name == "exchange_tries_tie"
+		var spent := 0.0
+		for stage in stages:
+			var twin := LiquidParity.copy_of(s)
+			if stage == "liq_settle":
+				LiqSettle.run(twin)
+			else:
+				var phase := int(stage.substr(stage.length() - 1))
+				LiqSettle.run_phase(twin, phase)
+				if row["tally"]:
+					var replay := LiquidSettleStates.tally(s, phase, met)
+					if LiquidParity.compare(twin, replay) != "equal":
+						failures.append("case %s, the tally of phase %d: not the twin's run (%s)" % [case_name, phase, LiquidParity.compare(twin, replay)])
+			for stale: bool in [false, true]:
+				var got := settle_run(gpu, s, stage, stale)
+				var difference := LiquidParity.compare(twin, got["state"])
+				var label := " over stale slots" if stale else ""
+				if stale:
+					stale_checks += 1
+				else:
+					compared += 1
+				if difference != "equal":
+					failures.append("case %s, stage %s%s: %s" % [case_name, stage, label, difference])
+				for premise: String in [got["premise"], got["after"]]:
+					if premise != "":
+						failures.append("case %s, stage %s%s: %s" % [case_name, stage, label, premise])
+				var ms: float = got["ms"]
+				spent += ms
+				if ms > slowest_ms:
+					slowest_ms = ms
+					slowest = "%s, %s%s" % [case_name, stage, label]
+		times[case_name] = spent
+	for key: String in solvers:
+		var gpu: LiquidGpuSolver = solvers[key]
+		gpu.cleanup()
+		released = released and not gpu.available()
+	var unmet := PackedStringArray()
+	for what in LiquidSettleStates.MUST_MEET:
+		if int(met.get(what, 0)) == 0:
+			unmet.append(what)
+	for what in LiquidSettleStates.NEVER_MET:
+		if int(met.get(what, 0)) != 0:
+			unmet.append("met against its reason: " + what)
+	var named := PackedStringArray()
+	for case_name: String in ["guard_closed_by_an_out_particle", "edge_fill_at_the_words_end"]:
+		named.append("%s %.1f ms over its ten runs" % [case_name, float(times.get(case_name, -1.0))])
+	var line := "clause 12 compared %d settle cases (%d states and scenes on %d solvers, %d stage runs and as many over stale slots) in %d ms; liq_settle compiled in %.1f ms; %s; the slowest run %s, %.1f ms" % [
+		compared, cases.size(), solvers.size(), compared, Time.get_ticks_msec() - start, compile_ms, "; ".join(named), slowest, slowest_ms]
+	print("liquid_parity_stages: " + line)
+	return {"compared": compared, "stale": stale_checks, "expected": cases.size() * stages.size(), "unmet": unmet, "tie": tie,
+		"released": released, "line": line}
+
+
 static func check(prepared: Dictionary) -> Dictionary:
 	## The clauses against what prepare built. The result carries,
 	## beside the name, the verdict and the message the runner prints
@@ -1301,6 +1491,16 @@ static func check(prepared: Dictionary) -> Dictionary:
 	var dominant_outside: int = held["outside"]
 	var dominant_released: bool = held["released"]
 	released = released and dominant_released
+	# 12: the settle stage alone, phase by phase and whole, on the settle states and on the scenes after stage 14.
+	var settled := compare_settle(scenes, failures)
+	var settle_checks: int = settled["compared"]
+	var settle_stale: int = settled["stale"]
+	var settle_expected: int = settled["expected"]
+	var settle_unmet: PackedStringArray = settled["unmet"]
+	var settle_tie: bool = settled["tie"]
+	var settle_released: bool = settled["released"]
+	var settle_line: String = settled["line"]
+	released = released and settle_released
 	var logged := counter.logged()
 	OS.remove_logger(counter)
 
@@ -1316,7 +1516,8 @@ static func check(prepared: Dictionary) -> Dictionary:
 		and case_checks == cases.size() and case_checks > 0 and case_gaps.is_empty() and unmet.is_empty()
 		and stale_checks == cases.size() - spigot_cases and stale_checks > 0 and spigot_cases > 0
 		and whole_checks == STALE_KEPT.size() and whole_counts == [2, 0, 1, 1]
-		and dominant_checks == LiquidParticleStates.DOMINANT_STAGES.size() and dominant_checks > 0 and dominant_outside > 0)
+		and dominant_checks == LiquidParticleStates.DOMINANT_STAGES.size() and dominant_checks > 0 and dominant_outside > 0
+		and settle_checks == settle_expected and settle_checks > 0 and settle_stale == settle_checks and settle_unmet.is_empty() and settle_tie)
 	var shown := failures.slice(0, LISTED)
 	var msg := ("expected the solver's stages %s to be the twin's in the driver's order, every scene to show what it was chosen for, "
 		+ "the twin's stage list to give the driver's states, every branch stages 1 to 12 have to be met, no difference after any of the %d "
@@ -1326,12 +1527,13 @@ static func check(prepared: Dictionary) -> Dictionary:
 		+ "11 and 13 to 15, the spigot's stage and a whole substep alone to equal the twin's on the %d states at the edges, each standing at its edge, each of stages 13 to 15 and the spigot's "
 		+ "alone to equal its twin class on the %d states laid for them with every one of their %d branches met, each of stages 13 to 15 to leave the state alone over the case's stale slots and the spigot's to append the twin's particles over slots that hold words, "
 		+ "two substeps over the stale pool's particles past `live` to leave the twin's state with %s of its 60 kept, the twin's [run, skipped] [2, 0] and then [1, 1], "
-		+ "each of the %d stages that read a cell's dominant substance to equal its twin class, the words held to the table, on a state whose words lie outside it, nothing logged and every "
+		+ "each of the %d stages that read a cell's dominant substance to equal its twin class, the words held to the table, on a state whose words lie outside it, "
+		+ "the settle stage's four phases and its whole form to equal the twin's on every settle state and every scene after stage 14, each again over slots that hold words past `live`, every name of MUST_MEET met and none of NEVER_MET, exchange_tries_tie among the states, nothing logged and every "
 		+ "solver released; got the twin's stages listed %s, scene gaps %s, driver %s, not met %s, %d difference(s) (by step: %s)%s%s, %d stage "
 		+ "comparisons, %d solves at other counts, %d solves on the two typed states (premises not held %s), %d edge cases (off their edge or unchanged by the twin %s), %d particle-stage cases "
 		+ "(wrongly changed or unchanged %s; branches not met on them %s; %d of the %d met on the states' first inputs as well; %d run again over stale slots, %d of the spigot's over slots that hold words), "
 		+ "%d runs of two substeps over the stale pool, the twin's [run, skipped] %s, "
-		+ "%d readers of the dominant substance on %d words outside the table, the cell "
+		+ "%d readers of the dominant substance on %d words outside the table, %s, unmet or met against its reason %s, exchange_tries_tie compared %s, the cell "
 		+ "lists %s, logged %s, released %s") % [
 			str(LiquidDispatchPlan.SUBSTEP_STAGES), count, scenes.size(), 2 * LiquidConstants.MERGE_ABOVE,
 			LiquidGpuFrame.capacity_of(3, 3), str(JACOBI_COUNTS), str(COUNT_STATES), str(FLAG_COUNTS), str(FLAG_WORDS.keys()),
@@ -1340,6 +1542,6 @@ static func check(prepared: Dictionary) -> Dictionary:
 			str(listed), str(scene_gaps), str(drivers), str(unseen),
 			failures.size(), by_step(failures), "" if failures.is_empty() else ", the first: ", "; ".join(shown), stage_checks, count_checks,
 			flag_checks, str(flag_gaps), edge_checks, str(edge_gaps), case_checks, str(case_gaps), str(unmet), met_twice, LiquidParticleStates.MUST_SEE.size(),
-			stale_checks, spigot_cases, whole_checks, str(whole_counts), dominant_checks, dominant_outside, str(lists),
+			stale_checks, spigot_cases, whole_checks, str(whole_counts), dominant_checks, dominant_outside, settle_line, str(settle_unmet), str(settle_tie), str(lists),
 			str(logged.slice(0, LISTED)), str(released)]
 	return {"name": TEST_NAME, "pass": ok, "msg": msg, "differences": failures}

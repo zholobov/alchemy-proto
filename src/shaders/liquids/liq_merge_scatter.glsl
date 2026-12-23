@@ -80,14 +80,14 @@ layout(set = 0, binding = 9, std430) restrict buffer MergeSoluteAmtB { int merge
 layout(set = 0, binding = 10, std430) restrict buffer Readback { int readback[]; };
 
 #include "liquid_math.glslinc"
-// include-hash liquid_math.glslinc 419d95e2795ff7615a136e2e45e03ba8
+// include-hash liquid_math.glslinc e98ede74040ed6c3d97666578acc8672
 #define LIQUID_GRID_PARTICLES
 #include "liquid_grid.glslinc"
 // include-hash liquid_grid.glslinc 902d1b850fc300ecc7566ed10faf4fe2
 #define LIQUID_READBACK_PARTICLES
 #define LIQUID_READBACK_CLAIMS
 #include "liquid_readback.glslinc"
-// include-hash liquid_readback.glslinc 733a8f4062588a8acd931063a84685c6
+// include-hash liquid_readback.glslinc 829fef3301019c080999753835cc2aaa
 
 // Part 0: LiqMerge._scatter's eight fills, for the entries of cell c
 void clear_cell(int c) {

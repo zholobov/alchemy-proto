@@ -28,7 +28,16 @@
 //   LIQUID_READBACK_CLAIMS     `merge_solute_a` and `merge_solute_b`, with
 //                              LIQUID_READBACK_PARTICLES: first_id,
 //                              second_id;
-//   LIQUID_READBACK_BUFFER     `readback`, writable: put_pair.
+//   LIQUID_READBACK_BUFFER     `readback`, writable: put_pair;
+//   LIQUID_READBACK_KEY        `particles`: same_key, the key of the merge
+//                              (substance, kind and the two solutes),
+//                              which the merge and split
+//                              (liq_merge_split) and the settle stage
+//                              (liq_settle, the settling plan's Task 19)
+//                              ask of two particles; it stood in
+//                              liq_merge_split until the second stage
+//                              needed it, and no function is defined by
+//                              two files of the directory.
 // The guard's fixture (tests/unit/shader_fixtures/routines_only.glsl) turns
 // every section on and calls every function here.
 //
@@ -219,6 +228,21 @@ int other_id(int i, int first) {
         return id_b;
     }
     return 0;
+}
+
+#endif
+
+#ifdef LIQUID_READBACK_KEY
+
+// LiqMergeSplit._same_key and LiquidSettlePack.same_key (S3 of the
+// settling design: one key is substance, kind and the two solutes, word by
+// word): whether particles i and j share substance, kind, solute_a and
+// solute_b.
+bool same_key(int i, int j) {
+    int a = i * PARTICLE_WORDS;
+    int b = j * PARTICLE_WORDS;
+    return particles[a + W_SUBSTANCE] == particles[b + W_SUBSTANCE] && particles[a + W_KIND] == particles[b + W_KIND]
+            && particles[a + W_SOLUTE_A] == particles[b + W_SOLUTE_A] && particles[a + W_SOLUTE_B] == particles[b + W_SOLUTE_B];
 }
 
 #endif

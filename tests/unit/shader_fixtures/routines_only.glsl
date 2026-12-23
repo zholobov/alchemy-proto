@@ -5,14 +5,16 @@
 // guard_liquids_spirv_no_float_type): the stages' shared code compiled on its
 // own, through the stage importer's #include, so that the module it makes is
 // read for a float type whether or not a stage calls each function yet. The
-// four includes of src/shaders/liquids are here: the shared integer routines
+// five includes of src/shaders/liquids are here: the shared integer routines
 // (liquid_math.glslinc), the grid as every stage reads it
 // (liquid_grid.glslinc), the readback buffer as the boundary's stages write
-// it (liquid_readback.glslinc) and the apply's buffers as its stages read
-// them (liquid_apply.glslinc), with every section of the last three turned
-// on and the buffers their sections read or write declared under the
-// solver's names. The compiler leaves out a function nothing calls, so main
-// calls every function of all four; the guard fails when an include gains
+// it (liquid_readback.glslinc), the apply's buffers as its stages read
+// them (liquid_apply.glslinc) and the settle stage's constants
+// (liquid_settle.glslinc, which holds no function), with every section of
+// the grid's, the readback's and the apply's turned on and the buffers
+// their sections read or write declared under the solver's names. The
+// compiler leaves out a function nothing calls, so main calls every
+// function of all five; the guard fails when an include gains
 // one that is not called here, and when the directory gains an include this
 // file does not name. The line under each #include names the include's text
 // by its hash, as every stage's does: when an include changes the guard
@@ -41,7 +43,7 @@ layout(set = 0, binding = 13, std430) restrict readonly buffer CellStart { int c
 layout(set = 0, binding = 14, std430) restrict readonly buffer CellParticles { int cell_particles[]; };
 
 #include "res://src/shaders/liquids/liquid_math.glslinc"
-// include-hash res://src/shaders/liquids/liquid_math.glslinc 419d95e2795ff7615a136e2e45e03ba8
+// include-hash res://src/shaders/liquids/liquid_math.glslinc e98ede74040ed6c3d97666578acc8672
 #define LIQUID_GRID_TYPE
 #define LIQUID_GRID_PARTICLES
 #define LIQUID_GRID_SUPPORT
@@ -52,12 +54,15 @@ layout(set = 0, binding = 14, std430) restrict readonly buffer CellParticles { i
 #define LIQUID_READBACK_PARTICLES
 #define LIQUID_READBACK_CLAIMS
 #define LIQUID_READBACK_BUFFER
+#define LIQUID_READBACK_KEY
 #include "res://src/shaders/liquids/liquid_readback.glslinc"
-// include-hash res://src/shaders/liquids/liquid_readback.glslinc 733a8f4062588a8acd931063a84685c6
+// include-hash res://src/shaders/liquids/liquid_readback.glslinc 829fef3301019c080999753835cc2aaa
 #define LIQUID_APPLY_HALT
 #define LIQUID_APPLY_RUNS
 #include "res://src/shaders/liquids/liquid_apply.glslinc"
-// include-hash res://src/shaders/liquids/liquid_apply.glslinc 1ff9a3f52c81f73b8e8ff01ae93a892c
+// include-hash res://src/shaders/liquids/liquid_apply.glslinc 02a37c3eb270ff084e839fbc1a78e161
+#include "res://src/shaders/liquids/liquid_settle.glslinc"
+// include-hash res://src/shaders/liquids/liquid_settle.glslinc 8ac3e8baa171e39f3c5620f8fe3911d0
 
 void main() {
     uint low = uint(rows[1]);
@@ -70,6 +75,14 @@ void main() {
     int prod_hi;
     uint prod_lo;
     mul64(rows[2], rows[4], prod_hi, prod_lo);
+    int diff_hi;
+    uint diff_lo;
+    sub64(rows[2], uint(rows[3]), rows[4], uint(rows[5]), diff_hi, diff_lo);
+    int wide_hi;
+    uint wide_lo;
+    mul64_32(rows[2], uint(rows[3]), rows[4], wide_hi, wide_lo);
+    int settle = (less64(rows[2], uint(rows[3]), rows[4], uint(rows[5])) ? 1 : 0) + diff_hi + int(diff_lo) + wide_hi + int(wide_lo)
+            + (same_key(rows[2], rows[3]) ? 1 : 0) + PACED_KEYS;
     uint low_hi;
     uint low_lo;
     umul64_low(low, uint(rows[2]), uint(rows[3]), uint(rows[4]), low_hi, low_lo);
@@ -98,5 +111,5 @@ void main() {
             + thermal_mass_fine(low & 1023u, 3u, 5u))
             + div_oriented(rows[2], 3) + mul_div_oriented(rows[2], rows[3], 5) + div_oriented64(rows[4], uint(rows[5]), 3)
             + sum_hi + int(sum_lo) + prod_hi + int(prod_lo) + carry_of(low, sum_lo)
-            + ambient_energy_of(rows[2] & 1023, 3, 5, k.t_ambient_q) + grid + applied;
+            + ambient_energy_of(rows[2] & 1023, 3, 5, k.t_ambient_q) + grid + applied + settle;
 }

@@ -1,0 +1,83 @@
+// liquid_settle.glslinc: the settle stage's constants (liquid settling
+// design 2026-11-23, sections 6.1 to 6.9, 7.3 and 9.1; the settling plan's
+// decision 7 and Tasks 18 and 19): the figures the device form of the stage
+// (LiquidSettlePack, tests/integration/liquids/liquid_settle_pack.gd) reads
+// beside those the stages already share, each under the pack's name and
+// with its value. The unit suite holds every line
+// (shaders_settle_constants_agree, tests/unit/test_liquid_shaders.gd):
+// every int constant of the pack but its scratch's fill WORK_STALE is
+// declared once among the includes liq_settle.glsl names, this file
+// declares none that is not the pack's, and the pack's own figures are
+// the twin's where the twin has them (LiqSettlePotential's guard and class
+// end, LiqSettle's phases, LiqSettleChoice's kinds). The others the pack reads come from the
+// includes beside this one: FRAC_ONE from the shared routines, the particle
+// words, the scales, the kinds of liquid and gas and the two cell types
+// from the grid's, the solute words from the readback buffer's.
+//
+// This file is an include, not a stage, like the four beside it: no
+// #[compute] header, no #version line, an extension no Godot importer
+// claims. A stage names it as `#include "liquid_settle.glslinc"` and carries
+// under that line the hash of this text, `// include-hash
+// liquid_settle.glslinc <md5>` (ruling R92). An include holds no #include
+// of its own. It holds no function, and reads no buffer.
+
+// The sediment kind (LiquidConstants.KIND_SEDIMENT, CellWorld's): a
+// condensed particle beside the liquids in the loud test (S5).
+const int KIND_SEDIMENT = 2;
+
+// The settling laws (LiquidConstants): the most passes of a pair, the
+// shift from a substance's density to its class (S3), the weight of a
+// cell's pressure in the compression (S6), the quiet gate on a velocity
+// word (S5), the share's ceiling, dead band and pace (S11, S12) and the
+// sink's gain (S18).
+const int SETTLE_PASS_CAP = 32;
+const int SETTLE_RHO_SHIFT = 6;
+const int SETTLE_PV_W = 256;
+const int QUIET_SPEED_Q = 16384;
+const int SHARE_CEIL_Q = 1048576;
+const int SHARE_MIN_Q = 1024;
+const int SHARE_PACE_Q = 157286;
+const int SINK_Q = 10922;
+
+// The phases of the stage and the first of the two vertical ones (S2;
+// LiqSettle's).
+const int PHASES = 4;
+const int VERTICAL_FROM = 2;
+
+// One past the largest class density (N8; LiqSettlePotential.RHO_END).
+const int RHO_END = 1048576;
+
+// N5's guard: the shift of the product of the densest class by the largest
+// amount (LiqSettlePotential.GUARD_SHIFT) and the limit 2^40
+// (LiqSettlePotential.GUARD_LIMIT) as the high word of a two-word value
+// whose low word is 0.
+const int GUARD_SHIFT = 20;
+const int GUARD_LIMIT_HI = 256;
+
+// The exchange share's cap under the pace as a shift: FRAC_ONE * g /
+// POS_ONE is g * 16 exactly (S18; FRAC_SHIFT - POS_SHIFT).
+const int CAP_SHIFT = 4;
+
+// The candidates' kinds (LiqSettleChoice's).
+const int NONE = 0;
+const int MOVE_AB = 1;
+const int MOVE_BA = 2;
+const int SWAP = 3;
+const int EXCHANGE = 4;
+const int SHARE = 5;
+const int XSHARE = 6;
+const int CHANGE = 7;
+
+// The keys that can be marked in a pair: a pass marks at most two, a
+// marked key shares no more in its pair, and a pair has at most
+// SETTLE_PASS_CAP = 32 passes: 64 (the pack asserts the bound).
+const int PACED_KEYS = 64;
+
+// The scratch, settle_work (decision 7): words a particle slot; in word 1
+// the holder's gain in the low 16 bits and two flags read once at the
+// pair's start, WORK_OUT (the particle takes no part, S4) and WORK_UPPER
+// (it was a live particle of the upper cell, S18).
+const int WORK_WORDS = 2;
+const int WORK_GAIN_MASK = 65535;
+const int WORK_OUT = 65536;
+const int WORK_UPPER = 131072;

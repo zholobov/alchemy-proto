@@ -101,7 +101,7 @@ extends RefCounted
 ## buffer the frame holds.
 ##
 ## The buffers that are no state (non_state_rows; exact S5: sized once).
-## Nine buffers beside the state's. u_src and v_src, a word per u face
+## Ten buffers beside the state's. u_src and v_src, a word per u face
 ## and per v face: the copies of the two lattices that the twin's
 ## viscosity takes before it writes a face (LiqViscosity.run's
 ## duplicates), which a stage can only keep in a buffer; the stage that
@@ -115,7 +115,12 @@ extends RefCounted
 ## header with the driver's words, the merge's slots, the velocity field
 ## and the two lists), which the solver reads with one call a tick
 ## (read_bytes; ruling R88: a read call costs about as much whatever its
-## size). And the five of the boundary's apply (LiquidApplyLayout, plan
+## size). And `settle_work`, the settle stage's scratch (the settling
+## plan's decision 7 and Task 19: two words a particle slot, a holder's
+## accrued credit and its gain with two flags; the stage writes both words
+## of every particle of a pair before it reads either, so the buffer is
+## never cleared, never written by the CPU and never read back). And the
+## five of the boundary's apply (LiquidApplyLayout, plan
 ## Task 21b): `edits` and `spawns`, which the apply writes before it
 ## records, and `compaction`, `moved` and `splits`, the scratch of its
 ## stages. No LiquidState array has their names: write_state and
@@ -303,6 +308,10 @@ const DRIVER := "driver"
 ## call (LiquidReadbackLayout; ruling R88), under the name a stage declares
 ## it by.
 const READBACK := "readback"
+## The settle stage's scratch (non_state_rows) and its words a particle
+## slot (LiquidSettlePack.WORK_WORDS, liquid_settle.glslinc's WORK_WORDS).
+const SETTLE_WORK := "settle_work"
+const SETTLE_WORK_WORDS := 2
 ## The word of the push block that selects the part of a stage file a
 ## dispatch runs (LiquidDispatchPlan.dispatches_of names the part), and
 ## the five words after it that a dispatch sets with it (the header's
@@ -518,7 +527,9 @@ static func non_state_rows(width: int, height: int) -> Array[Array]:
 	## them writes every word of first; the substep driver's words
 	## (LiquidSubstepDriver.WORDS), which the solver writes and reads; and
 	## the readback buffer (LiquidReadbackLayout.buffer_words), which the
-	## boundary's stages pack and the solver reads once a tick; and the
+	## boundary's stages pack and the solver reads once a tick; the settle
+	## stage's scratch, two words a particle slot (SETTLE_WORK_WORDS times
+	## capacity_of), which the stage writes before it reads; and the
 	## five buffers of the boundary's apply (LiquidApplyLayout.rows: the
 	## edits and the spawn entries the CPU hands, and the scratch of the
 	## compaction and of the splits). Never part of a state going up or
@@ -528,6 +539,7 @@ static func non_state_rows(width: int, height: int) -> Array[Array]:
 		["v_src", width * (height + 1)],
 		[DRIVER, LiquidSubstepDriver.WORDS],
 		[READBACK, LiquidReadbackLayout.buffer_words(width, height)],
+		[SETTLE_WORK, SETTLE_WORK_WORDS * capacity_of(width, height)],
 	]
 	rows.append_array(LiquidApplyLayout.rows(width, height))
 	return rows

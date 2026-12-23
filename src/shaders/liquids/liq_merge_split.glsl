@@ -407,17 +407,21 @@ layout(set = 0, binding = 5, std430) restrict buffer Driver { int driver[]; };
 layout(set = 0, binding = 6, std430) restrict buffer Splits { int splits[]; };
 
 #include "liquid_math.glslinc"
-// include-hash liquid_math.glslinc 419d95e2795ff7615a136e2e45e03ba8
+// include-hash liquid_math.glslinc e98ede74040ed6c3d97666578acc8672
 #define LIQUID_GRID_DRIVER
 #define LIQUID_GRID_STORE
 #include "liquid_grid.glslinc"
 // include-hash liquid_grid.glslinc 902d1b850fc300ecc7566ed10faf4fe2
+// same_key, LiqMergeSplit._same_key, is the readback include's
+// (LIQUID_READBACK_KEY; since the settling plan's Task 19, whose settle
+// stage asks it too).
+#define LIQUID_READBACK_KEY
 #include "liquid_readback.glslinc"
-// include-hash liquid_readback.glslinc 733a8f4062588a8acd931063a84685c6
+// include-hash liquid_readback.glslinc 829fef3301019c080999753835cc2aaa
 #define LIQUID_APPLY_HALT
 #define LIQUID_APPLY_RUNS
 #include "liquid_apply.glslinc"
-// include-hash liquid_apply.glslinc 1ff9a3f52c81f73b8e8ff01ae93a892c
+// include-hash liquid_apply.glslinc 02a37c3eb270ff084e839fbc1a78e161
 
 
 // The size rule's three figures (LiquidConstants.SIZE_MAX_Q and
@@ -427,15 +431,6 @@ layout(set = 0, binding = 6, std430) restrict buffer Splits { int splits[]; };
 const int SIZE_MAX_Q = 262144;
 const int SIZE_MIN_Q = 16384;
 const int SPLITS_PER_CELL = 3;
-
-// LiqMergeSplit._same_key: whether particles i and j share substance,
-// kind, solute_a and solute_b.
-bool same_key(int i, int j) {
-    int a = i * PARTICLE_WORDS;
-    int b = j * PARTICLE_WORDS;
-    return particles[a + W_SUBSTANCE] == particles[b + W_SUBSTANCE] && particles[a + W_KIND] == particles[b + W_KIND]
-            && particles[a + W_SOLUTE_A] == particles[b + W_SOLUTE_A] && particles[a + W_SOLUTE_B] == particles[b + W_SOLUTE_B];
-}
 
 // The amount-weighted mean of LiqMergeSplit._join for one word: (p_i * a_i
 // + p_j * a_j) / (a_i + a_j) by orientation, each product a word times an

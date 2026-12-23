@@ -45,6 +45,15 @@ extends SceneTree
 ##   (l) carry_of (the carry of a two-word sum kept by atomic adds, in the
 ##       routines since plan Task 20) on the unit test's eight rows and its
 ##       1024 hashed pairs
+##   (m) less64 (the settle stage's compare of two two-word values, in the
+##       routines since the settling plan's Task 19) on the sixteen rows by
+##       hand of test_liquid_math.gd's liquid_math_less64_sub64 and its 1024
+##       drawn rows
+##   (n) sub64 (the settle stage's two-word difference, the same task) on
+##       the ten rows by hand of the same test and its 1024 drawn rows
+##   (o) mul64_32 (the settle stage's product of a two-word value by a
+##       word, the same task) on the sixteen rows by hand of
+##       liquid_math_mul64_32_edges and its 1024 drawn rows
 ## Prints `RESULT liquid_math: <n> of <n> equal | driver <name>`, counting
 ## the words each routine produces; every word is expected equal under both
 ## drivers.
@@ -75,10 +84,14 @@ const OP_HASH32 := 11
 const OP_THERMAL_MASS_FINE := 12
 const OP_AMBIENT_ENERGY := 13
 const OP_CARRY_OF := 14
+const OP_LESS64 := 15
+const OP_SUB64 := 16
+const OP_MUL64_32 := 17
 ## The output words each op produces: a quotient and a remainder, a sum or
 ## a product as two words, or one quotient, shifted word, draw, mass,
-## energy or carry.
-const WORDS_OF_OP: Array[int] = [2, 1, 1, 1, 2, 2, 1, 1, 1, 2, 2, 1, 1, 1, 1]
+## energy or carry; less64's answer (1 or 0) in one word, sub64's
+## difference and mul64_32's product in two.
+const WORDS_OF_OP: Array[int] = [2, 1, 1, 1, 2, 2, 1, 1, 1, 2, 2, 1, 1, 1, 1, 1, 2, 2]
 ## The sections whose line carries a count: (f)'s negative-term carries and
 ## (h)'s negative numerators.
 const SECTION_ADD64 := 5
@@ -97,6 +110,9 @@ const SECTION_NAMES: Array[String] = [
 	"(j) mul_shr, pinned rows and 1024 hashed products",
 	"(k) thermal_mass_fine and ambient_energy_of, rows by hand and the fixture's substances",
 	"(l) carry_of, eight rows by hand and 1024 hashed pairs",
+	"(m) less64, sixteen rows by hand and 1024 drawn pairs",
+	"(n) sub64, ten rows by hand and 1024 drawn pairs",
+	"(o) mul64_32, sixteen rows by hand and 1024 drawn rows",
 ]
 
 ## The driver kernel: one row per invocation, op picking the routine, a, b,
@@ -135,6 +151,9 @@ const uint OP_HASH32 = 11u;
 const uint OP_THERMAL_MASS_FINE = 12u;
 const uint OP_AMBIENT_ENERGY = 13u;
 const uint OP_CARRY_OF = 14u;
+const uint OP_LESS64 = 15u;
+const uint OP_SUB64 = 16u;
+const uint OP_MUL64_32 = 17u;
 
 #include "liquid_math.glslinc"
 
@@ -217,6 +236,26 @@ void main() {
         }
         case OP_CARRY_OF: {
             hi = uint(carry_of(x, y));
+            break;
+        }
+        case OP_LESS64: {
+            hi = less64(int(x), y, int(z), w) ? 1u : 0u;
+            break;
+        }
+        case OP_SUB64: {
+            int diff_hi;
+            uint diff_lo;
+            sub64(int(x), y, int(z), w, diff_hi, diff_lo);
+            hi = uint(diff_hi);
+            lo = diff_lo;
+            break;
+        }
+        case OP_MUL64_32: {
+            int prod_hi;
+            uint prod_lo;
+            mul64_32(int(x), y, int(z), prod_hi, prod_lo);
+            hi = uint(prod_hi);
+            lo = prod_lo;
             break;
         }
     }
@@ -391,7 +430,7 @@ func _begin_section() -> void:
 
 
 func _build_rows() -> void:
-	## Sections (a) to (l); the hashed draws are the unit test's where it has
+	## Sections (a) to (o); the hashed draws are the unit test's where it has
 	## them (seeds 7, 11, 29, 31, 37, 41 and 43) and the design's hash
 	## elsewhere (exact P2).
 	# (a) the edge set, with the three inv_rho rows of design B4.
@@ -579,7 +618,57 @@ func _build_rows() -> void:
 		_row(OP_CARRY_OF, was[i], term[i])
 	for i in range(HASHED):
 		_row(OP_CARRY_OF, FixedMath.hash32(43, i, 0, 0), FixedMath.hash32(43, i, 1, 0))
+	# (m) less64 and (n) sub64 on liquid_math_less64_sub64's rows: by hand, then the 1024 drawn pairs (seed 47), a in four drawn with
+	# b's high word and one in sixteen b itself, as the unit test draws them.
+	var top := 0x7FFFFFFFFFFFFFFF
+	var bottom := -top - 1
+	var less_rows: Array = [
+		[bottom, top], [top, bottom], [top, top], [bottom, bottom], [0, 0], [-1, -1], [MASK32, TWO32], [TWO32, MASK32], [-1, 0], [0, -1],
+		[0x7FFFFFFF, 0x80000000], [0x80000000, 0x7FFFFFFF], [-0x80000001, -0x80000000], [-0x80000000, -0x80000001], [-TWO32 + 5, 5],
+		[5, -TWO32 + 5],
+	]
+	var drawn: Array = []
+	for i in range(HASHED):
+		var b_value := _draw64(47, i, 1, 62)
+		var a_value := _draw64(47, i, 0, 62)
+		var sort := FixedMath.hash32(47, i, 2, 0) % 16
+		if sort == 0:
+			a_value = b_value
+		elif sort < 5:
+			a_value = (b_value - (b_value & MASK32)) + (a_value & MASK32)
+		drawn.append([a_value, b_value])
+	_begin_section()
+	for row: Array in less_rows + drawn:
+		_row(OP_LESS64, row[0] >> 32, row[0], row[1] >> 32, row[1])
+	var sub_rows: Array = [
+		[0, 1], [TWO32, 1], [5, -3], [-3, 5], [top, 0], [bottom, 0], [top, top], [-1, top], [0, -top],
+		[(1 << 53) - 1, (1 << 53) - 1 + (1 << 41)],
+	]
+	_begin_section()
+	for row: Array in sub_rows + drawn:
+		_row(OP_SUB64, row[0] >> 32, row[0], row[1] >> 32, row[1])
+	# (o) mul64_32 on liquid_math_mul64_32_edges' rows: by hand, then the 1024 drawn rows (seed 53), v of up to 62 - k bits by b of up to
+	# k bits.
+	var mul_rows: Array = [
+		[0x7FFFFFFF, 0x7FFFFFFF], [MASK32, 2], [-1, 3], [TWO32, -1], [TWO32 + 1, -1], [5, -0x80000000], [-((1 << 53) - 1), 512], [top, 1],
+		[top, -1], [-top, -1], [-top - 1, 1], [1 << 62, -2], [0, -5], [2_148_532_223, 1_048_575], [1_653_562_408_704, -1_048_576],
+		[(1 << 53) + (1 << 41), 512],
+	]
+	for i in range(HASHED):
+		var bits := 1 + FixedMath.hash32(53, i, 3, 0) % 31
+		mul_rows.append([_draw64(53, i, 0, 62 - bits), _draw64(53, i, 1, bits)])
+	_begin_section()
+	for row: Array in mul_rows:
+		_row(OP_MUL64_32, row[0] >> 32, row[0], row[1])
 	section_starts.append(ops.size())
+
+
+func _draw64(row_seed: int, i: int, k: int, bits: int) -> int:
+	## test_liquid_math.gd's draw: a signed value of up to `bits` bits
+	## (bits at most 62), two hashed words joined and cut to bits, the
+	## sign a third draw.
+	var mag := ((FixedMath.hash32(row_seed, i, k, 0) << 31) | FixedMath.hash32(row_seed, i, k, 1)) & ((1 << bits) - 1)
+	return -mag if FixedMath.hash32(row_seed, i, k, 2) % 2 == 1 else mag
 
 
 func _bits(value: int) -> int:
@@ -657,6 +746,14 @@ func _cpu_words(op: int, row: int) -> PackedInt64Array:
 			return PackedInt64Array([LiquidMath.ambient_energy_of(_s32(x), _s32(y), _s32(z), _s32(w))])
 		OP_CARRY_OF:
 			return PackedInt64Array([LiquidMath.carry_of(_u32(x), _u32(y))])
+		OP_LESS64:
+			return PackedInt64Array([1 if LiquidMath.less64(_s32(x), _u32(y), _s32(z), _u32(w)) else 0])
+		OP_SUB64:
+			var d := LiquidMath.sub64(_s32(x), _u32(y), _s32(z), _u32(w))
+			return PackedInt64Array([_u32(d[0]), _u32(d[1])])
+		OP_MUL64_32:
+			var m := LiquidMath.mul64_32(_s32(x), _u32(y), _s32(z))
+			return PackedInt64Array([_u32(m[0]), _u32(m[1])])
 	return PackedInt64Array()
 
 

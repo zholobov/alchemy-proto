@@ -27,7 +27,10 @@
 //   LIQUID_APPLY_HALT  `driver`: halted. Every stage of the apply turns it
 //                      on: its main returns at once when halted() holds;
 //   LIQUID_APPLY_RUNS  `cell_start` and `cell_particles`: run_first,
-//                      run_count, run_particle.
+//                      run_count, run_particle. The settle stage
+//                      (liq_settle, the settling plan's Task 19), a stage
+//                      of the substep, walks its pair's two runs through
+//                      them too, and turns this section on alone.
 // The guard's fixture (tests/unit/shader_fixtures/routines_only.glsl) turns
 // both on and calls every function here.
 //

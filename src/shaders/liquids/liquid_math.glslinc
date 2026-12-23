@@ -17,6 +17,10 @@
 // paint law's energy, CellWorld.ambient_energy_of, on the substance table's
 // quanta; carry_of is the carry of add64 for a sum a stage keeps by atomic
 // adds. Sections (g), (k) and (l) of the probe hold them to their twins.
+// less64, sub64 and mul64_32 (the settling plan's Task 19; their twins
+// since its Task 18) are the settle stage's compare of two two-word values,
+// their difference and a two-word value's product by a word; sections (m),
+// (n) and (o) hold them.
 //
 // This file is an include, not a stage: it has no #[compute] header and no
 // #version line, and its extension is one no Godot importer claims (the file
@@ -187,6 +191,58 @@ void mul64(int a, int b, out int hi, out uint lo) {
     int lo_signed;
     imulExtended(a, b, hi, lo_signed);
     lo = uint(lo_signed);
+}
+
+// Whether the two-word signed value (hi_a, lo_a) is under (hi_b, lo_b)
+// (the settle stage's compare of its candidates' values, liquid settling
+// design S7; LiquidMath.less64): the high words compare signed, and where
+// they are equal the low words compare unsigned (a low word is the value's
+// low 32 bits whatever its sign: -1 is (-1, 0xFFFFFFFF) and -2^32 is (-1,
+// 0)). Nothing is formed, so nothing can wrap.
+bool less64(int hi_a, uint lo_a, int hi_b, uint lo_b) {
+    if (hi_a != hi_b) {
+        return hi_a < hi_b;
+    }
+    return lo_a < lo_b;
+}
+
+// The two's complement 64-bit difference (hi_a, lo_a) - (hi_b, lo_b) as
+// (hi, lo) (LiquidMath.sub64): the low words subtract and wrap to a word,
+// the borrow is the test that the first low word is under the second, and
+// the high words subtract with it. 2^32 - 1 is (1, 0) - (0, 1): the low
+// difference wraps to 0xFFFFFFFF with a borrow that takes the high word to
+// 0. The high word must stay a signed word, which the twin asserts.
+void sub64(int hi_a, uint lo_a, int hi_b, uint lo_b, out int hi, out uint lo) {
+    lo = lo_a - lo_b;
+    hi = hi_a - hi_b - ((lo_a < lo_b) ? 1 : 0);
+}
+
+// The product of the two-word signed value v = hi * 2^32 + lo and the
+// signed word b as (r_hi, r_lo), which must fit 64 bits (LiquidMath.
+// mul64_32, which asserts it): |v| by negation across the words, as
+// div_oriented64 forms it, |b| a word up to 2^31 formed from zero, and
+// |v| * |b| = (mag_hi * |b|) * 2^32 + mag_lo * |b|: umulExtended gives the
+// low product's two words, the high product is the wrapping product of two
+// words (it fits one word where the result fits 64 bits) plus the low
+// product's high word; the sign is restored by the same negation. So -3 by
+// 5 is |(-1, 0xFFFFFFFD)| = (0, 3), times 5 (0, 15), negated (-1,
+// 0xFFFFFFF1).
+void mul64_32(int hi, uint lo, int b, out int r_hi, out uint r_lo) {
+    bool neg_v = hi < 0;
+    uint mag_lo = neg_v ? (0u - lo) : lo;
+    uint mag_hi = neg_v ? ((0u - uint(hi)) - ((lo != 0u) ? 1u : 0u)) : uint(hi);
+    uint mag_b = (b < 0) ? (0u - uint(b)) : uint(b);
+    uint low_hi;
+    uint low_lo;
+    umulExtended(mag_lo, mag_b, low_hi, low_lo);
+    uint top = mag_hi * mag_b + low_hi;
+    if (neg_v != (b < 0)) {
+        r_lo = 0u - low_lo;
+        r_hi = int(0u - top - ((low_lo != 0u) ? 1u : 0u));
+    } else {
+        r_hi = int(top);
+        r_lo = low_lo;
+    }
 }
 
 // The low word of the unsigned 64-bit value hi * 2^32 + lo shifted right by

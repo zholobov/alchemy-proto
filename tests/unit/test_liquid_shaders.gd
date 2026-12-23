@@ -20,6 +20,7 @@ const MATH_PATH := "res://src/shaders/liquids/liquid_math.glslinc"
 const GRID_PATH := "res://src/shaders/liquids/liquid_grid.glslinc"
 const READBACK_PATH := "res://src/shaders/liquids/liquid_readback.glslinc"
 const APPLY_PATH := "res://src/shaders/liquids/liquid_apply.glslinc"
+const SETTLE_PATH := "res://src/shaders/liquids/liquid_settle.glslinc"
 const SHADER_DIR := "res://src/shaders/liquids/"
 ## The includes as a stage names them: the two every stage has, and the
 ## readback buffer's, which the boundary's stages name below them.
@@ -27,6 +28,10 @@ const MATH_NAME := "liquid_math.glslinc"
 const GRID_NAME := "liquid_grid.glslinc"
 const READBACK_NAME := "liquid_readback.glslinc"
 const APPLY_NAME := "liquid_apply.glslinc"
+## The settle stage's own include (the settling plan's Task 19) and its
+## stage file.
+const SETTLE_NAME := "liquid_settle.glslinc"
+const SETTLE_STAGE := "liq_settle"
 
 
 static func run_tests() -> Array:
@@ -40,6 +45,7 @@ static func run_tests() -> Array:
 		_test_shaders_dominant_read_through_its_helper(),
 		_test_shaders_stage_texts_agree(),
 		_test_shaders_names_clear_of_metal_functors(),
+		_test_shaders_settle_constants_agree(),
 	]
 
 
@@ -943,6 +949,8 @@ static func _test_shaders_stage_texts_agree() -> Dictionary:
 	var names := PackedStringArray(LiquidDispatchPlan.SUBSTEP_STAGES)
 	names.append_array(PackedStringArray(["liq_cell_scatter", "liq_cell_sort", LiquidDispatchPlan.SPIGOT, LiquidDispatchPlan.OPEN,
 		LiquidDispatchPlan.TURN]))
+	# The settle stage (the settling plan's Task 19), no stage of the substep until Task 20: its four phases, the four parts of liq_settle.
+	names.append_array(PackedStringArray(["liq_settle_0", "liq_settle_1", "liq_settle_2", "liq_settle_3"]))
 	var plan_rows: Array[Array] = []
 	for stage_name in names:
 		plan_rows.append_array(LiquidDispatchPlan.dispatches_of(stage_name))
@@ -987,8 +995,9 @@ static func _test_shaders_stage_texts_agree() -> Dictionary:
 	var math_text := FileAccess.get_file_as_string(MATH_PATH)
 	var readback_text := FileAccess.get_file_as_string(READBACK_PATH)
 	var apply_text := FileAccess.get_file_as_string(APPLY_PATH)
+	var settle_text := FileAccess.get_file_as_string(SETTLE_PATH)
 	var constants_read := (grid_text.count("\nconst int ") + math_text.count("\nconst int ") + readback_text.count("\nconst int ")
-		+ apply_text.count("\nconst int "))
+		+ apply_text.count("\nconst int ") + settle_text.count("\nconst int "))
 	for fault in _grid_text_faults(grid_text, known):
 		wrong.append("%s: %s" % [GRID_NAME, fault])
 	for fault in _constant_faults(math_text, known):
@@ -997,6 +1006,15 @@ static func _test_shaders_stage_texts_agree() -> Dictionary:
 		wrong.append("%s: %s" % [READBACK_NAME, fault])
 	for fault in _constant_faults(apply_text, known):
 		wrong.append("%s: %s" % [APPLY_NAME, fault])
+	# The settle stage's include: its constants are the device form's (LiquidSettlePack) by name and value, beside the solver's;
+	# shaders_settle_constants_agree holds that each is declared once among the stage's includes and against the twin.
+	var settle_known := known.duplicate()
+	var pack_constants := settle_pack_constants()
+	for constant_name: String in pack_constants:
+		if pack_constants[constant_name] is int:
+			settle_known[constant_name] = pack_constants[constant_name]
+	for fault in _constant_faults(settle_text, settle_known):
+		wrong.append("%s: %s" % [SETTLE_NAME, fault])
 	for file_name in LiquidDispatchPlan.STAGE_FILES:
 		var text := FileAccess.get_file_as_string(SHADER_DIR + file_name + LiquidShaders.STAGE_EXTENSION)
 		constants_read += text.count("\nconst int ")
@@ -1140,9 +1158,10 @@ static func _test_shaders_stage_texts_agree() -> Dictionary:
 		and serial_files == PackedStringArray(["liq_seal", "liq_spigot", "liq_turn"]) and list_parts == [2] and apply_parts == [[2], [0], [1]]
 		and wrong.is_empty() and constants_read > 0 and known.size() > 0
 		and not grid_text.is_empty() and not math_text.is_empty() and not readback_text.is_empty() and not apply_text.is_empty()
+		and not settle_text.is_empty() and int(parts.get(SETTLE_STAGE, 0)) == LiqSettle.PHASES
 		and LiquidGpuFrame.PUSH_FIELDS.size() == LiquidGpuFrame.push_words(3, 2, 9, 96, 1).size()
 		and part_word == LiquidGpuFrame.PUSH_PART_WORD and LiquidGpuFrame.push_words(3, 2, 9, 96, 1)[part_word] == 0)
-	var msg := "expected the include checker's faults %s on a right text and four wrong ones, the stage checker's %s on a right text and seven wrong ones, the early-out checker's %s on ten texts, the serial part's %s on nine, the boundary checker's %s on six, the halt checker's %s on five and the stamp checker's %s on six, the files of one group alone [liq_seal, liq_spigot, liq_turn] (local size 1, 1), the serial part [2] of liq_cell_lists and [2], [0] and [1] of liq_compact_scan, liq_spawn and liq_merge_split, the boundary's nine files [liq_merge_scatter, liq_merge_compact, liq_velocity_field, liq_merge_escaped, liq_apply, liq_compact_scan, liq_compact_scatter, liq_spawn, liq_merge_split], as many push fields as push words, the field `part` at the word a dispatch sets (%d) and 0 there in push_words, and no fault in the grid's include, the shared routines, the readback buffer's include, the apply's include or the %d stage files of the plan (%d constants read against %d of the twin's); got %s, %s, %s, %s, %s, %s and %s, serial files %s and parts %s and %s, boundary files %s, %d fields for %d words, `part` at %d, wrong %s" % [
+	var msg := "expected the include checker's faults %s on a right text and four wrong ones, the stage checker's %s on a right text and seven wrong ones, the early-out checker's %s on ten texts, the serial part's %s on nine, the boundary checker's %s on six, the halt checker's %s on five and the stamp checker's %s on six, the files of one group alone [liq_seal, liq_spigot, liq_turn] (local size 1, 1), the serial part [2] of liq_cell_lists and [2], [0] and [1] of liq_compact_scan, liq_spawn and liq_merge_split, the boundary's nine files [liq_merge_scatter, liq_merge_compact, liq_velocity_field, liq_merge_escaped, liq_apply, liq_compact_scan, liq_compact_scatter, liq_spawn, liq_merge_split], as many push fields as push words, the field `part` at the word a dispatch sets (%d) and 0 there in push_words, and no fault in the grid's include, the shared routines, the readback buffer's include, the apply's include, the settle stage's include (the stage's four parts its four phases) or the %d stage files of the plan (%d constants read against %d of the twin's); got %s, %s, %s, %s, %s, %s and %s, serial files %s and parts %s and %s, boundary files %s, %d fields for %d words, `part` at %d, wrong %s" % [
 		JSON.stringify(grid_expected), JSON.stringify(expected), JSON.stringify(early_expected), JSON.stringify(serial_expected),
 		JSON.stringify(boundary_expected), JSON.stringify(halt_expected), JSON.stringify(stamp_expected),
 		LiquidGpuFrame.PUSH_PART_WORD,
@@ -1172,7 +1191,10 @@ static func _test_shaders_names_clear_of_metal_functors() -> Dictionary:
 	## found by name lookup is 'metal::divides'"
 	## (tests/perf/liquids/settling/logs/device/
 	## windowed_metal_task17_refused.log) and passed on Vulkan; the rest
-	## of the family is refused without measuring. The definitions are read
+	## of the family is refused without measuring. The settle stage's two files (the
+	## settling plan's Task 19: liq_settle.glsl and liquid_settle.glslinc,
+	## the transcription of LiquidSettlePack, whose names it keeps) must be
+	## among the files read. The definitions are read
 	## as the static guards read them (TestStaticGuards.glsl_functions),
 	## which recognises a definition whose line begins, unindented, with a
 	## return type of one word (void, bool, int, uint or an integer or bool
@@ -1194,6 +1216,7 @@ static func _test_shaders_names_clear_of_metal_functors() -> Dictionary:
 	var offenders := PackedStringArray()
 	var listed := 0
 	var read := 0
+	var settle_read := [false, false]
 	var dir := DirAccess.open(SHADER_DIR)
 	if dir != null:
 		for file_name in dir.get_files():
@@ -1204,13 +1227,136 @@ static func _test_shaders_names_clear_of_metal_functors() -> Dictionary:
 			if text.is_empty():
 				continue
 			read += 1
+			if file_name == SETTLE_STAGE + LiquidShaders.STAGE_EXTENSION:
+				settle_read[0] = true
+			elif file_name == SETTLE_NAME:
+				settle_read[1] = true
 			for function_name in TestStaticGuards.glsl_functions(text):
 				if functors.has(function_name):
 					offenders.append("%s: %s" % [file_name, function_name])
 	var merge_split := TestStaticGuards.glsl_functions(FileAccess.get_file_as_string(SHADER_DIR + "liq_merge_split" + LiquidShaders.STAGE_EXTENSION))
 	var reads := merge_split.has("join") and merge_split.has("mend_run") and merge_split.has("merge_run")
 	var stages := LiquidDispatchPlan.STAGE_FILES.size()
-	var ok := offenders.is_empty() and reads and read == listed and listed > stages
-	var msg := "expected no function of the stage and include files of %s named as one of Metal's function objects %s, every file listed read and more listed than the %d stages LiquidDispatchPlan.STAGE_FILES names, and the reading to find join, mend_run and merge_run in liq_merge_split; got %d listed, %d read, offenders %s, the reading found them %s" % [
-		SHADER_DIR, str(functors), stages, listed, read, str(offenders), str(reads)]
+	var ok := offenders.is_empty() and reads and read == listed and listed > stages and settle_read == [true, true]
+	var msg := "expected no function of the stage and include files of %s named as one of Metal's function objects %s, every file listed read and more listed than the %d stages LiquidDispatchPlan.STAGE_FILES names, the settle stage's two files (liq_settle.glsl and liquid_settle.glslinc, the settling plan's Task 19) among those read, and the reading to find join, mend_run and merge_run in liq_merge_split; got %d listed, %d read, the settle stage's two read %s, offenders %s, the reading found them %s" % [
+		SHADER_DIR, str(functors), stages, listed, read, str(settle_read), str(offenders), str(reads)]
 	return H.result("shaders_names_clear_of_metal_functors", ok, msg)
+
+
+static func settle_pack_constants() -> Dictionary:
+	## LiquidSettlePack's constants by name (the device form of the settle
+	## stage, under tests/integration: read from its script).
+	var script: Script = load("res://tests/integration/liquids/liquid_settle_pack.gd")
+	return script.get_script_constant_map() if script != null else {}
+
+
+static func settle_constant_faults(texts: Dictionary, pack: Dictionary) -> PackedStringArray:
+	## What the settle stage's includes hold that is not the device form's
+	## constants (the settling plan's Task 19): `texts` the stage's
+	## includes by name, the settle stage's own (SETTLE_NAME) among them,
+	## and `pack` LiquidSettlePack's constant map. Every int constant of
+	## the pack is declared once among the includes, `const int NAME =
+	## <integer>;`, with the pack's value, but two: WORK_STALE, the figure
+	## the pack fills a fresh scratch with (run_phase's, of no device word:
+	## the device's scratch is never filled) and WORDS, which the grid's
+	## include names PARTICLE_WORDS (declared once with WORDS' value). And
+	## the settle include declares no constant that is not the pack's.
+	var faults := PackedStringArray()
+	var literal := RegEx.create_from_string("^const int (\\w+) = (-?\\d+);$")
+	var declared := {}
+	var own := PackedStringArray()
+	for include_name: String in texts:
+		var text: String = texts[include_name]
+		for line in text.split("\n"):
+			var stripped := line.strip_edges()
+			if not stripped.begins_with("const "):
+				continue
+			var found := literal.search(stripped)
+			if found == null:
+				faults.append("%s: `%s` is not `const int NAME = <integer>;`" % [include_name, stripped])
+				continue
+			var held: Array = declared.get(found.get_string(1), [])
+			held.append(int(found.get_string(2)))
+			declared[found.get_string(1)] = held
+			if include_name == SETTLE_NAME:
+				own.append(found.get_string(1))
+	for constant_name: String in pack:
+		if not (pack[constant_name] is int) or constant_name == "WORK_STALE":
+			continue
+		var as_named := "PARTICLE_WORDS" if constant_name == "WORDS" else constant_name
+		var values: Array = declared.get(as_named, [])
+		if values.size() != 1:
+			faults.append("%s is declared %d times among the stage's includes, not once" % [as_named, values.size()])
+		elif int(values[0]) != int(pack[constant_name]):
+			faults.append("%s is %d, the pack's %s is %d" % [as_named, int(values[0]), constant_name, int(pack[constant_name])])
+	for constant_name in own:
+		if not pack.has(constant_name) or constant_name == "WORK_STALE":
+			faults.append("%s: %s is no constant of the pack's" % [SETTLE_NAME, constant_name])
+	return faults
+
+
+static func _test_shaders_settle_constants_agree() -> Dictionary:
+	## The settle stage reads the device form's constants (the settling
+	## plan's Task 19; Task 18's report, section 11 item 8): every int
+	## constant LiquidSettlePack reads (its scratch's fill WORK_STALE
+	## aside, which only the pack's run_phase forms) is declared once
+	## among the includes liq_settle.glsl names (the shared routines', the
+	## grid's, the readback buffer's, the apply's and its own,
+	## liquid_settle.glslinc), with the pack's value (WORDS under the
+	## grid's name PARTICLE_WORDS), and liquid_settle.glslinc declares
+	## nothing else (settle_constant_faults). The pack's own figures are
+	## held to the twin's where the twin has them: GUARD_SHIFT is
+	## LiqSettlePotential.GUARD_SHIFT and GUARD_LIMIT_HI << 32 is
+	## LiqSettlePotential.GUARD_LIMIT (the limit 2^40 as the high word of
+	## a two-word value whose low word is 0), RHO_END is
+	## LiqSettlePotential.RHO_END, PHASES and VERTICAL_FROM are LiqSettle's
+	## and the eight kinds NONE to CHANGE LiqSettleChoice's; CAP_SHIFT is
+	## FRAC_SHIFT - POS_SHIFT. That is more than shaders_stage_texts_agree
+	## holds, which takes each line to some source of its name. The
+	## checker proves itself on the real includes with one fault at a
+	## time: PACED_KEYS written 63, WORK_OUT's line taken out, FRAC_ONE
+	## declared a second time in the settle include, a constant the pack
+	## does not have, and one written as an expression. Break: give
+	## GUARD_LIMIT_HI the limit's low word, drop the line of
+	## KIND_SEDIMENT, or declare SINK_Q in two includes.
+	var pack := settle_pack_constants()
+	var stage_text := FileAccess.get_file_as_string(SHADER_DIR + SETTLE_STAGE + LiquidShaders.STAGE_EXTENSION)
+	var includes := LiquidShaders.includes_of(stage_text)
+	var texts := {}
+	for include_name in includes:
+		texts[include_name] = FileAccess.get_file_as_string(LiquidShaders.include_path(include_name))
+	var settle_text: String = texts.get(SETTLE_NAME, "")
+	var faults := settle_constant_faults(texts, pack)
+	var mutations: Array[String] = [
+		settle_text.replace("const int PACED_KEYS = 64;", "const int PACED_KEYS = 63;"),
+		settle_text.replace("const int WORK_OUT = 65536;\n", ""),
+		settle_text + "const int FRAC_ONE = 1048576;\n",
+		settle_text + "const int WORK_SPARE = 1;\n",
+		settle_text.replace("const int WORK_OUT = 65536;", "const int WORK_OUT = 1 << 16;"),
+	]
+	var expected: Array[String] = [
+		"PACED_KEYS is 63, the pack's PACED_KEYS is 64",
+		"WORK_OUT is declared 0 times among the stage's includes, not once",
+		"FRAC_ONE is declared 2 times among the stage's includes, not once",
+		"liquid_settle.glslinc: WORK_SPARE is no constant of the pack's",
+		"liquid_settle.glslinc: `const int WORK_OUT = 1 << 16;` is not `const int NAME = <integer>;`; WORK_OUT is declared 0 times among the stage's includes, not once",
+	]
+	var proven: Array[String] = []
+	for text in mutations:
+		var mutated := texts.duplicate()
+		mutated[SETTLE_NAME] = text
+		proven.append("; ".join(settle_constant_faults(mutated, pack)))
+	var twin := [int(pack.get("GUARD_SHIFT", -1)) == LiqSettlePotential.GUARD_SHIFT,
+		(int(pack.get("GUARD_LIMIT_HI", -1)) << 32) == LiqSettlePotential.GUARD_LIMIT,
+		int(pack.get("RHO_END", -1)) == LiqSettlePotential.RHO_END,
+		int(pack.get("PHASES", -1)) == LiqSettle.PHASES and int(pack.get("VERTICAL_FROM", -1)) == LiqSettle.VERTICAL_FROM,
+		[pack.get("NONE"), pack.get("MOVE_AB"), pack.get("MOVE_BA"), pack.get("SWAP"), pack.get("EXCHANGE"), pack.get("SHARE"), pack.get("XSHARE"),
+			pack.get("CHANGE")] == [LiqSettleChoice.NONE, LiqSettleChoice.MOVE_AB, LiqSettleChoice.MOVE_BA, LiqSettleChoice.SWAP,
+			LiqSettleChoice.EXCHANGE, LiqSettleChoice.SHARE, LiqSettleChoice.XSHARE, LiqSettleChoice.CHANGE],
+		int(pack.get("CAP_SHIFT", -1)) == FixedMath.FRAC_SHIFT - FixedMath.POS_SHIFT]
+	var expected_includes := PackedStringArray([MATH_NAME, GRID_NAME, READBACK_NAME, APPLY_NAME, SETTLE_NAME])
+	var ok := (faults.is_empty() and proven == expected and twin == [true, true, true, true, true, true] and includes == expected_includes
+		and not settle_text.is_empty() and pack.size() > 0)
+	var msg := "expected liq_settle.glsl to include %s, every int constant of LiquidSettlePack but WORK_STALE declared once among them with the pack's value and nothing else in %s, the checker's faults %s on five wrong texts, and [GUARD_SHIFT, GUARD_LIMIT_HI << 32, RHO_END, PHASES and VERTICAL_FROM, the eight kinds, CAP_SHIFT] the twin's = [true x 6]; got the includes %s, faults %s, proven %s, the twin's %s" % [
+		str(expected_includes), SETTLE_NAME, JSON.stringify(expected), str(includes), str(faults), JSON.stringify(proven), str(twin)]
+	return H.result("shaders_settle_constants_agree", ok, msg)

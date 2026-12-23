@@ -68,7 +68,7 @@ layout(set = 0, binding = 8, std430) restrict readonly buffer MergeSoluteAmtB { 
 layout(set = 0, binding = 9, std430) restrict buffer Readback { int readback[]; };
 
 #include "liquid_math.glslinc"
-// include-hash liquid_math.glslinc 419d95e2795ff7615a136e2e45e03ba8
+// include-hash liquid_math.glslinc e98ede74040ed6c3d97666578acc8672
 #define LIQUID_GRID_PARTICLES
 #include "liquid_grid.glslinc"
 // include-hash liquid_grid.glslinc 902d1b850fc300ecc7566ed10faf4fe2
@@ -76,7 +76,7 @@ layout(set = 0, binding = 9, std430) restrict buffer Readback { int readback[]; 
 #define LIQUID_READBACK_CLAIMS
 #define LIQUID_READBACK_BUFFER
 #include "liquid_readback.glslinc"
-// include-hash liquid_readback.glslinc 733a8f4062588a8acd931063a84685c6
+// include-hash liquid_readback.glslinc 829fef3301019c080999753835cc2aaa
 
 // A fifth key's entry of the overflow list: {cell, substance, kind, amount,
 // energy}, its solute words 0, keyed by the capacity plus its place in the

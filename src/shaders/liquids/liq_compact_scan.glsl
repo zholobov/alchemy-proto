@@ -75,12 +75,12 @@ layout(set = 0, binding = 2, std430) restrict readonly buffer Driver { int drive
 layout(set = 0, binding = 3, std430) restrict buffer Compaction { int compaction[]; };
 
 #include "liquid_math.glslinc"
-// include-hash liquid_math.glslinc 419d95e2795ff7615a136e2e45e03ba8
+// include-hash liquid_math.glslinc e98ede74040ed6c3d97666578acc8672
 #include "liquid_grid.glslinc"
 // include-hash liquid_grid.glslinc 902d1b850fc300ecc7566ed10faf4fe2
 #define LIQUID_APPLY_HALT
 #include "liquid_apply.glslinc"
-// include-hash liquid_apply.glslinc 1ff9a3f52c81f73b8e8ff01ae93a892c
+// include-hash liquid_apply.glslinc 02a37c3eb270ff084e839fbc1a78e161
 
 // The blocks' counts turned into the counts before each block, and the
 // live count moved to the survivors' (LiqCompact.run's n and its last two

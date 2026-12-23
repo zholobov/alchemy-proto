@@ -20,6 +20,7 @@ static func run_tests() -> Array:
 		_test_jacobi_rows(),
 		_test_substep_rows(),
 		_test_apply_rows(),
+		_test_settle_dispatches(),
 	]
 
 
@@ -114,6 +115,10 @@ static func _test_dispatches_and_groups() -> Dictionary:
 		"liq_turn": [["liq_turn", 1, one, declared]],
 		"liq_no_such_stage": [], "": [], "liq_seal": [],
 	}
+	# The settle stage's five names (the settling plan's Task 19): their rows are written out by hand in plan_settle_dispatches,
+	# and the same hand rows stand here so that the file liq_settle counts among the files dispatched.
+	for stage_name: String in settle_rows_by_hand():
+		expected_rows[stage_name] = settle_rows_by_hand()[stage_name]
 	# The apply's four stages: no row is held here (the expected rows are the plan's own, a thing compared with itself; plan_apply_rows
 	# holds them by hand). The loop below takes their files for the list of the files dispatched and checks their parts.
 	for stage_name: String in [LiquidDispatchPlan.APPLY, LiquidDispatchPlan.COMPACT, LiquidDispatchPlan.SPAWN, LiquidDispatchPlan.MERGE_SPLIT]:
@@ -179,7 +184,7 @@ static func _test_dispatches_and_groups() -> Dictionary:
 	var ok := (LiquidDispatchPlan.SUBSTEP_STAGES == expected_stages and wrong.is_empty() and dispatched == listed and listed.size() > 0
 		and groups == expected_groups and passes == LiqExtrapolate.PASSES and LiqExtrapolate.PASSES == 2
 		and [LiquidDispatchPlan.SPIGOT, LiquidDispatchPlan.OPEN, LiquidDispatchPlan.TURN] == ["liq_spigot", "liq_open", "liq_turn"])
-	var msg := "expected the substep's stages %s, the dispatches of the twenty-six names as written (the driver's three named liq_spigot, liq_open and liq_turn; none for liq_seal), the files of the apply's four stages among the files dispatched (their rows are plan_apply_rows' to hold), the readback's eight dispatches over its four files, the stamp's one row [liq_seal, 0, one group, the declared set], every stage file dispatched and no other (%s), as many dispatches of the extrapolation as the twin's PASSES = 2, and the groups %s; got the stages %s, wrong %s, dispatched %s, %d passes for the twin's %d, groups %s" % [
+	var msg := "expected the substep's stages %s, the dispatches of the thirty-one names as written (the settle stage's five among them) (the driver's three named liq_spigot, liq_open and liq_turn; none for liq_seal), the files of the apply's four stages among the files dispatched (their rows are plan_apply_rows' to hold), the readback's eight dispatches over its four files, the stamp's one row [liq_seal, 0, one group, the declared set], every stage file dispatched and no other (%s), as many dispatches of the extrapolation as the twin's PASSES = 2, and the groups %s; got the stages %s, wrong %s, dispatched %s, %d passes for the twin's %d, groups %s" % [
 		str(expected_stages), str(listed), str(expected_groups), str(LiquidDispatchPlan.SUBSTEP_STAGES), str(wrong), str(dispatched), passes,
 		LiqExtrapolate.PASSES, str(groups)]
 	return H.result("plan_dispatches_and_groups", ok, msg)
@@ -390,3 +395,55 @@ static func _test_apply_rows() -> Dictionary:
 		str(wrong), str(dispatched), str(both), str(LiquidDispatchPlan.BOUNDARY_FILES), str(LiquidDispatchPlan.APPLY_EDITS),
 		str(LiquidDispatchPlan.APPLY_STAGES), count, with_edits]
 	return H.result("plan_apply_rows", ok, msg)
+
+
+static func settle_rows_by_hand() -> Dictionary:
+	## The settle stage's dispatches written out by hand (the settling
+	## plan's Task 19): liq_settle_<phase> is the one dispatch of the file
+	## liq_settle with the phase for its part, over the nodes, on the set
+	## the file declares; liq_settle is the twin's LiqSettle.run, the four
+	## phases in order, each behind the five dispatches of the cell lists
+	## (LiqSettle.run builds the lists before each phase).
+	var nodes := LiquidDispatchPlan.OVER_NODES
+	var particles := LiquidDispatchPlan.OVER_PARTICLES
+	var entries := LiquidDispatchPlan.OVER_ENTRIES
+	var one := LiquidDispatchPlan.OVER_ONE
+	var declared := LiquidDispatchPlan.SET_DECLARED
+	var lists := [["liq_cell_lists", 0, entries, declared], ["liq_cell_lists", 1, particles, declared], ["liq_cell_lists", 2, one, declared],
+		["liq_cell_lists", 3, particles, declared], ["liq_cell_sort", 0, nodes, declared]]
+	var whole: Array = []
+	var rows := {}
+	for phase in 4:
+		var row := ["liq_settle", phase, nodes, declared]
+		rows["liq_settle_%d" % phase] = [row]
+		whole.append_array(lists)
+		whole.append(row)
+	rows["liq_settle"] = whole
+	return rows
+
+
+static func _test_settle_dispatches() -> Dictionary:
+	## The settle stage as dispatches (the settling plan's Task 19).
+	## dispatches_of("liq_settle_0") to ("liq_settle_3") is one dispatch
+	## each, [liq_settle, the phase, over the nodes, the declared set]; and
+	## dispatches_of("liq_settle") is 24, for each phase in order the five
+	## of liq_cell_lists and then the phase's, as LiqSettle.run builds the
+	## lists before each phase (LiqSettle.PHASES = 4 phases). The file is
+	## a stage file, it is no boundary file (it asks idle() first) and no
+	## stage of a substep yet (Task 20 wires it). Break: drop the lists of
+	## a phase after the first, run the phases in another order, dispatch
+	## the phase over the particles, or leave liq_settle out of
+	## STAGE_FILES.
+	var wrong := PackedStringArray()
+	var by_hand := settle_rows_by_hand()
+	for stage_name: String in by_hand:
+		var rows := LiquidDispatchPlan.dispatches_of(stage_name)
+		if rows != by_hand[stage_name]:
+			wrong.append("%s: %s" % [stage_name, str(rows)])
+	var whole := LiquidDispatchPlan.dispatches_of("liq_settle").size()
+	var ok := (wrong.is_empty() and whole == 24 and LiqSettle.PHASES == 4 and LiquidDispatchPlan.STAGE_FILES.has("liq_settle")
+		and not LiquidDispatchPlan.BOUNDARY_FILES.has("liq_settle") and not LiquidDispatchPlan.SUBSTEP_STAGES.has("liq_settle"))
+	var msg := "expected liq_settle_0 to liq_settle_3 one dispatch each, [liq_settle, the phase, over the nodes, the declared set], liq_settle 24 dispatches (for each of LiqSettle.PHASES = 4 phases the five of liq_cell_lists, then the phase's), liq_settle a stage file and neither a boundary file nor a stage of the substep; got wrong %s, %d dispatches for liq_settle, PHASES %d, a stage file %s, a boundary file %s, in the substep %s" % [
+		str(wrong), whole, LiqSettle.PHASES, str(LiquidDispatchPlan.STAGE_FILES.has("liq_settle")),
+		str(LiquidDispatchPlan.BOUNDARY_FILES.has("liq_settle")), str(LiquidDispatchPlan.SUBSTEP_STAGES.has("liq_settle"))]
+	return H.result("plan_settle_dispatches", ok, msg)

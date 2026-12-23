@@ -1,0 +1,30 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Metal 4.0 - Forward+ - Using Device #0: Apple - Apple M5 Max (Apple9)
+
+=== exact_arith probe 4: gpu_liquid_math ===
+Godot 4.8-stable (official) | debug build true | arch arm64 | OS macOS 27.3.0 | cpu Apple M5 Max
+rendering method 'forward_plus' | rendering driver 'metal'
+command line args: --script tests/perf/exact_arith/gpu_liquid_math.gd
+RESULT local RenderingDevice: created | device 'Apple M5 Max (Apple9)' | vendor 'Apple'
+--- 24361 rows in 15 sections, one dispatch of 381 workgroups of 64 ---
+COMPILE liquid_math driver (liquid_math.glslinc spliced): ok (29500 bytes of compute SPIR-V)
+  (a) edge set, udiv64_32 and umod64_32: 26 of 26 words equal
+  (b) 4096 hashed pairs, udiv64_32 and umod64_32: 8192 of 8192 words equal
+  (c) mul_div_u, 1024 hashed triples and the full-range row: 1025 of 1025 words equal
+  (d) div_oriented and mul_div_oriented, mirror rows and 1024 hashed each: 2065 of 2065 words equal
+  (e) mul64, pinned products and 1024 hashed signed pairs: 2064 of 2064 words equal
+  (f) add64, 1024 carry cases with signed high words: 2060 of 2060 words equal | negative-term carries 396
+  (g) hash32 with umul64_low and hash_fold, pinned rows and 1024 hashed rows each: 5148 of 5148 words equal
+  (h) div_oriented64, pinned two-word rows and 1024 hashed signed numerators: 1037 of 1037 words equal | negative numerators 508, 4 of them with a zero low word
+  (i) shr64, pinned rows and 1024 hashed two-word values: 1032 of 1032 words equal
+  (j) mul_shr, pinned rows and 1024 hashed products: 1030 of 1030 words equal
+  (k) thermal_mass_fine and ambient_energy_of, rows by hand and the fixture's substances: 4764 of 4764 words equal
+  (l) carry_of, eight rows by hand and 1024 hashed pairs: 1032 of 1032 words equal
+  (m) less64, sixteen rows by hand and 1024 drawn pairs: 1040 of 1040 words equal
+  (n) sub64, ten rows by hand and 1024 drawn pairs: 2068 of 2068 words equal
+  (o) mul64_32, sixteen rows by hand and 1024 drawn rows: 2080 of 2080 words equal
+RESULT liquid_math: 34663 of 34663 equal | driver metal
+=== done ===
+Loaded 19 substances
+godot_safe: no script error (Godot's exit status 0).
+exit 0

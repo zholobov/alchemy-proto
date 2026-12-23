@@ -215,18 +215,21 @@ static func _test_non_state_rows_no_state() -> Dictionary:
 	## stage 11 takes before it writes a face (the twin's local duplicates
 	## in LiqViscosity.run), driver, the substep driver's words, readback,
 	## the buffer the boundary's readback is packed into (plan Task 21a),
-	## and the five of the boundary's apply (plan Task 21b;
+	## settle_work, the settle stage's scratch (the settling plan's Task 19,
+	## decision 7: two words a particle slot, never cleared and never
+	## read back), and the five of the boundary's apply (plan Task 21b;
 	## LiquidApplyLayout.rows, whose sizes apply_layout_places derives).
 	## For a 3x2 grid: u_src (3 + 1) * 2 = 8 words, a word per u face, and
 	## v_src 3 * (2 + 1) = 9, a word per v face, the sizes of the state's u
 	## and v; driver the driver's 8 words (LiquidSubstepDriver.WORDS)
 	## whatever the grid; readback 508, the layout's words for six cells
 	## with two more for the rows (LiquidReadbackLayout.buffer_words:
-	## readback_layout_places derives it); and, with 6 cells and 96 slots,
-	## edits 4 + 3 * 6 + 5 * 24 = 142, spawns 4 + 6 * 96 = 580, compaction
-	## 4 + 2 blocks = 6, moved 96 * 16 = 1536 and splits 4 + 6 = 10. They
-	## are no state: no member of LiquidState has any of the names, none is
-	## a row of buffer_rows (so no state going up or coming back carries
+	## readback_layout_places derives it); with 6 cells and 96 slots
+	## (capacity_of), settle_work 2 * 96 = 192; and edits 4 + 3 * 6 + 5 *
+	## 24 = 142, spawns 4 + 6 * 96 = 580, compaction 4 + 2 blocks = 6,
+	## moved 96 * 16 = 1536 and splits 4 + 6 = 10. They are no state: no
+	## member of LiquidState has any of the names, none is a row of
+	## buffer_rows (so no state going up or coming back carries
 	## them and nothing compares them) and none is the scalars' buffer's
 	## name; no name is listed twice. Break: size a copy by the cells (the
 	## last column of u faces has no word), name one after an array of the
@@ -242,10 +245,12 @@ static func _test_non_state_rows_no_state() -> Dictionary:
 		if state_rows.has(other_name) or s.get(other_name) != null or other_name == LiquidGpuFrame.SCALARS_BUFFER:
 			clash.append(other_name)
 	var ok := (by_name == {"u_src": 8, "v_src": 9, "driver": 8, "readback": 508, "edits": 142, "spawns": 580, "compaction": 6, "moved": 1536,
-		"splits": 10} and rows.size() == 9 and clash.is_empty()
+		"splits": 10, "settle_work": 192} and rows.size() == 10 and clash.is_empty()
+		and LiquidGpuFrame.capacity_of(3, 2) == 96
 		and s.u.size() == 8 and s.v.size() == 9 and LiquidGpuFrame.DRIVER == "driver" and LiquidSubstepDriver.WORDS == 8
 		and LiquidGpuFrame.READBACK == "readback" and LiquidReadbackLayout.buffer_words(3, 2) == 508)
-	var msg := "expected the rows {u_src: 8, v_src: 9, driver: 8, readback: 508, edits: 142, spawns: 580, compaction: 6, moved: 1536, splits: 10} of a 3x2 grid, the sizes of its u (8) and v (9), the driver's 8 words and the readback buffer's 508, no name twice and none a member of the state, a row of buffer_rows or the scalars' buffer; got %s in %d rows, u %d and v %d, clashing %s" % [
+	# Ten rows: the nine the boundary's plan Tasks left (u_src, v_src, driver, readback and the apply's five) and settle_work.
+	var msg := "expected the rows {u_src: 8, v_src: 9, driver: 8, readback: 508, edits: 142, spawns: 580, compaction: 6, moved: 1536, splits: 10, settle_work: 192} of a 3x2 grid (ten rows: the nine of the boundary's tasks and settle_work), the sizes of its u (8) and v (9), the driver's 8 words and the readback buffer's 508, no name twice and none a member of the state, a row of buffer_rows or the scalars' buffer; got %s in %d rows, u %d and v %d, clashing %s" % [
 		str(by_name), rows.size(), s.u.size(), s.v.size(), str(clash)]
 	return H.result("gpu_non_state_rows_no_state", ok, msg)
 

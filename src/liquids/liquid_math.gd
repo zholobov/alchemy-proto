@@ -26,10 +26,9 @@ extends RefCounted
 ## LiqSpigot, on the substance table) on the words' road; and carry_of is
 ## the carry of add64 for a sum a stage keeps by atomic adds. less64,
 ## sub64 and mul64_32 are the settle stage's two-word compare, difference
-## and product by a word (liquid settling plan, Task 18); the stage is
-## written out in GDScript first (LiquidSettlePack, held to the twin's
-## stage), so their GLSL functions, which each one's comment states, come
-## to the include with the stage itself (Task 19).
+## and product by a word (liquid settling plan, Task 18); their GLSL
+## functions came to the include with the stage itself (Task 19), and
+## sections (m), (n) and (o) of the exactness probe hold the two equal.
 ##
 ## Words: a GDScript int is 64 bits, so a 32-bit word is a convention this
 ## file holds and asserts (B1): an unsigned word is in [0, 2^32) and a

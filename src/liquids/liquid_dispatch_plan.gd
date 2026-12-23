@@ -97,6 +97,16 @@ extends RefCounted
 ##                       the sums, two parts over the grid's rows: a row's
 ##                       entries counted, then written from the place the
 ##                       rows above leave.
+## And one more is the settle stage (the settling plan's Task 19; it is no
+## stage of SUBSTEP_STAGES until Task 20 wires it):
+##   liq_settle      LiqSettle, a phase a part: part k is phase k (S2),
+##                   a cell an invocation over the nodes, the invocation
+##                   whose cell is a pair's a running the pair. The names
+##                   liq_settle_0 to liq_settle_3 are a phase alone, one
+##                   dispatch each on the cell lists as they stand, and
+##                   liq_settle the stage whole, the twin's LiqSettle.run:
+##                   for each phase in order the five dispatches of
+##                   liq_cell_lists and then the phase's.
 ## readback_rows is their eight dispatches. And five more are the
 ## boundary's apply (plan Task 21b; APPLY_FILES), the twin's LiqApply,
 ## LiqCompact, LiqSpawn and LiqMergeSplit:
@@ -163,7 +173,7 @@ const STAGE_FILES: PackedStringArray = ["liq_clear", "liq_cell_lists", "liq_cell
 	"liq_g2p", "liq_advect", "liq_surface", "liq_spigot", "liq_turn",
 	"liq_merge_scatter", "liq_merge_compact", "liq_velocity_field", "liq_merge_escaped",
 	"liq_apply", "liq_compact_scan", "liq_compact_scatter", "liq_spawn", "liq_merge_split",
-	"liq_seal"]
+	"liq_seal", "liq_settle"]
 ## The stage files of the boundary's readback (plan Task 21a) and of its
 ## apply (plan Task 21b), and the two together, the stage files of the
 ## tick boundary. A boundary stage runs whatever the driver's verdict: it
@@ -192,6 +202,11 @@ const OPEN := "liq_open"
 ## The stage file of the stamp of a plain read, the frame's own step (the
 ## header's last paragraph; seal_row).
 const SEAL_FILE := "liq_seal"
+## The settle stage whole by the name dispatches_of takes, and its file
+## (the settling plan's Task 19): the phases alone are liq_settle_0 to
+## liq_settle_3.
+const SETTLE := "liq_settle"
+const SETTLE_FILE := "liq_settle"
 ## The stages of the boundary's apply by the names dispatches_of takes,
 ## each the twin's class it must equal: the edits of one batch (LiqApply),
 ## the compaction (LiqCompact), the spawns (LiqSpawn) and the merge and
@@ -252,7 +267,10 @@ static func dispatches_of(stage_name: String) -> Array[Array]:
 	## words zeroed, the survivors counted over the particles, the serial
 	## walk) and the two of liq_compact_scatter over the particles; the
 	## spawns, the serial step and then the entries; the merge and split
-	## over the cells with the serial sum between its two passes.
+	## over the cells with the serial sum between its two passes. And the
+	## settle stage's (the settling plan's Task 19): liq_settle_<phase>,
+	## part `phase` of the file liq_settle over the nodes, and liq_settle,
+	## the four phases in order, each behind the cell lists.
 	var rows: Array[Array] = []
 	match stage_name:
 		"liq_clear":
@@ -314,6 +332,12 @@ static func dispatches_of(stage_name: String) -> Array[Array]:
 		MERGE_SPLIT:
 			rows = [["liq_merge_split", 0, OVER_ENTRIES, SET_DECLARED], ["liq_merge_split", 1, OVER_ONE, SET_DECLARED],
 				["liq_merge_split", 2, OVER_ENTRIES, SET_DECLARED]]
+		"liq_settle_0", "liq_settle_1", "liq_settle_2", "liq_settle_3":
+			rows = [[SETTLE_FILE, int(stage_name.substr(stage_name.length() - 1)), OVER_NODES, SET_DECLARED]]
+		SETTLE:
+			for phase in range(LiqSettle.PHASES):
+				rows.append_array(dispatches_of("liq_cell_lists"))
+				rows.append_array(dispatches_of("liq_settle_%d" % phase))
 	return rows
 
 

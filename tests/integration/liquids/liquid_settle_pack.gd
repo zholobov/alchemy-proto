@@ -91,9 +91,11 @@ extends RefCounted
 ## quotient is a word by N4, and N7's comparison stands before its
 ## quotient (xshare_amount). The only
 ## products outside LiquidMath are of an index by a constant (WORDS,
-## WORK_WORDS), and every shift is one of the stage's few forms, none of
-## a word's width, so no two words are joined by one; the test's text
-## guard holds both.
+## WORK_WORDS), and every shift is one of the stage's few forms. The
+## test's text guard (settle_pack_text_guards) holds what a text can
+## show of that: no shift of a word's width and no integer literal past
+## a word; the sums are held by the asserts and the range rows
+## (settle_pack_range_rows).
 ##
 ## The asserts are no GLSL and Task 19 drops them; here they stop a run
 ## where the twin stops. Beside the pack's own (a fill and a stored
@@ -770,12 +772,11 @@ func exchange_with(side: int, i: int, rho_c: int) -> void:
 	## reaching count (or every particle, where they fall short), then
 	## the exchange with change when it passes. The order of the two
 	## tries is law: they can stand at one value, and S7 gives a tie to
-	## the first. A tie needs both tries to leave the compression as it
-	## is and the two sums at one distance either side of i's amount in
-	## the gravity; none was found in a vertical pair; in a pair side by
-	## side of equal fills it stands, and it is the pass's best where
-	## the exchange with change has no receiver (the state
-	## exchange_tries_tie of LiquidSettleStates, which holds this order).
+	## the first. A tie was found side by side, in a pair of equal fills,
+	## where it is the pass's best and the exchange with change has no
+	## receiver (the state exchange_tries_tie of LiquidSettleStates, which
+	## holds this order); none was found in a vertical pair, and no
+	## condition a tie needs is proven.
 	var amount := amount_of(i)
 	var reached := 0
 	var before := 0

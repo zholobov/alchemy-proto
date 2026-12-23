@@ -104,8 +104,11 @@ extends LiquidSolver
 ## run_stage(name) runs one stage, submitted and waited for, for the
 ## parity harness alone (tests/integration/liquids): the names of the
 ## plan's SUBSTEP_STAGES, the driver's three (the spigot's stage, the
-## turn, the opening check) and two parts of the cell lists the harness
-## tells apart, liq_cell_scatter and liq_cell_sort. A stage run alone
+## turn, the opening check), two parts of the cell lists the harness
+## tells apart, liq_cell_scatter and liq_cell_sort, and the settle stage's
+## (the settling plan's Task 19; no stage of the substep until Task 20):
+## liq_settle_0 to liq_settle_3, a phase alone, and liq_settle, the
+## stage whole with the cell lists before each phase. A stage run alone
 ## never sleeps (its block's skip_enabled is 0): the harness judges a
 ## stage on the state it uploaded; a fault the device holds halts it all
 ## the same, as it halts every stage. run_jacobi(iterations), for

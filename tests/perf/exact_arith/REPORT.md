@@ -407,6 +407,30 @@ RESULT liquid_math: 29475 of 29475 equal | driver vulkan
 
 Both runs under `-d` printed no WARNING and no ERROR line and exited 0.
 
+Sections (m), (n) and (o) (2026-12-23, the settling plan's Task 19): the
+settle stage's routines, in the include since that task (their twins since its
+Task 18). (m) `less64`, the compare of two two-word signed values, on the 16
+rows by hand of `liquid_math_less64_sub64` (the ends of two words, equal
+values, high words that decide, low words compared unsigned) and its 1024
+drawn pairs (seed 47; a in four drawn with b's high word, one in sixteen b
+itself); (n) `sub64`, their difference, on that test's 10 rows by hand and the
+same 1024 pairs; (o) `mul64_32`, a two-word value by a signed word, on the 16
+rows by hand of `liquid_math_mul64_32_edges` (the most negative word, the ends
+of two words, the stage's own figures) and its 1024 drawn rows (seed 53). The
+dispatch is now 24361 rows in 15 sections (381 workgroups of 64), SPIR-V 29500
+bytes (Metal) / 29476 (Vulkan); the twelve sections above re-run unchanged,
+(m) 1040 of 1040 words, (n) 2068 of 2068 and (o) 2080 of 2080 on both drivers
+(logs `tests/perf/liquids/settling/logs/device/exact_probe_metal_task19.log`
+and `exact_probe_vulkan_task19.log`):
+
+```
+RESULT liquid_math: 34663 of 34663 equal | driver metal
+RESULT liquid_math: 34663 of 34663 equal | driver vulkan
+```
+
+Both runs went through `tests/godot_safe.sh` under `-d`, printed no WARNING
+and no ERROR line, and the wrapper reported no script error (exit status 0).
+
 ## Probe 5: a value formed from a buffer read, used behind a store (`gpu_reread_forms.gd`, windowed)
 
 Date: 2026-11-16 (the liquids plan's safety item, part 3, fix rounds 1 and 1b;
@@ -600,7 +624,8 @@ record. The GPU probes open a window and quit themselves (exit 0); the two
 Metal, none on Vulkan, the determinism hashes equal); the `-d` run printed no
 WARNING and no SCRIPT ERROR line. The first `gpu_liquid_math.gd` line was run
 again the same day after the include's rename, and both again for sections
-(i) and (j) and then for (g), (k) and (l) (probe 4's last paragraphs). The three
+(i) and (j), then for (g), (k) and (l), and then, through `tests/godot_safe.sh`, for
+(m), (n) and (o) (probe 4's last paragraphs). The three
 `gpu_reread_forms.gd` lines are probe 5's, run on 2026-11-16; run headless the
 script prints one SKIP line and exits 0.
 
@@ -641,6 +666,7 @@ this build (Godot 4.6.2.stable.official editor binary, a debug build).
 30. (The same probe.) The path does not take for a store: a store in a called function to a buffer declared `restrict` (to one that is not `restrict`, it does), an atomic of the function's own text, or a plain store of the function's own text behind which, in the text, none of the value's uses stands (a loop's next turn then reads the word that store left).
 31. (The same probe.) The path keeps: a value one of whose uses stands, in the text, behind a plain store of the function's own text to its buffer, whichever word of the buffer the store names, and then for every use, a loop's next turn among them; an expression or a function's result used twice, or formed before a loop and used in it; a parameter by value; a local assigned more than once; the result of a function that itself stores.
 32. (The same probe.) The engine hands a `--script` none of its own switches: `OS.get_cmdline_args()` held `--script` and the script's path alone in runs started with `--path`, `-d`, `--rendering-driver` and `--generate-spirv-debug-info`; the probe reads whether the last was given from the system's record of its command line (`ps`).
+33. (Probe 4, sections (m), (n) and (o), 2026-12-23, the settling plan's Task 19.) `less64` (the high words compared signed, the low words unsigned), `sub64` (the low words' wrapping difference with its borrow) and `mul64_32` (the magnitudes by negation across the words, `umulExtended` on the low word, the wrapping product of the high word, the sign restored) gave LiquidMath's words in 1040 of 1040, 2068 of 2068 and 2080 of 2080 words on both drivers, the rows by hand and 1024 drawn rows of each of the two unit tests that hold the twins, the most negative word and the ends of two words among them.
 
 ## Not measured (stated for scope only)
 
