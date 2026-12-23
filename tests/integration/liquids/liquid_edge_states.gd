@@ -391,12 +391,15 @@ static func _air_side_word() -> Dictionary:
 	## 5x5: the centre cell (2, 2) = 12 FLUID of water at p = 1000 among
 	## AIR cells whose pressure words are not 0 (-555, 777, 333 and -111
 	## left, right, above and below) and whose inv_rho is 9999. An AIR
-	## side stands at its p_air whatever its p word holds, 0 here (S22:
-	## the cells hold no liquid at rest, so none presses), and the face's
-	## weight is the FLUID side's inv_rho, so each face moves by 1000 *
-	## 65_536 / 2^16 = 1000. In a substep stage 8 has written 0 into every
-	## cell that is not FLUID before stage 9 reads one, which is why no
-	## state of a substep shows the rule.
+	## side stands at its p_air whatever its p word holds (S22; stage 9
+	## reads p_air for it on both sides since the settling plan's Task
+	## 16c), 0 here: the state is typed by hand with every p_air word 0,
+	## the word stage 3c writes for an AIR cell that holds no liquid at
+	## rest, so none presses. The face's weight is the FLUID side's
+	## inv_rho, so each face moves by 1000 * 65_536 / 2^16 = 1000. In a
+	## substep stage 8 has written 0 into the p word of every cell that is
+	## not FLUID before stage 9 reads one, which is why no state of a
+	## substep shows the rule.
 	var s := L.typed_state(5, 5)
 	_fluid(s, 2, 2, WATER_INV, 1000)
 	var words := {11: -555, 13: 777, 7: 333, 17: -111}

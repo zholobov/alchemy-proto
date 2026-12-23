@@ -67,7 +67,16 @@ extends RefCounted
 ##    on each side compare equal in every array, p and p_next both: after
 ##    an even count and after an odd one the result is in p, p_next holds
 ##    what the twin's holds, and the second solve starts from where the
-##    first left.
+##    first left. And the changed flag over the whole solve (the settling
+##    plan's Task 16c, remedy A), on the two states its twin tests stand
+##    on, typed by hand (LiquidParityScenes.alternating_pair and
+##    scratch_column): from each, the solve alone at 1, 2, 3 and
+##    JACOBI_ITERATIONS sweeps compares equal in every array, the changed
+##    words among them, and the twin leaves the flag and p that
+##    FLAG_WORDS and FLAG_FIELDS say (the pair's flag 1, 0, 1, 0 as its
+##    two pressures swap; the column's 0 at every count, its p_next stale
+##    beforehand), so that a device whose flag is any sweep's own
+##    comparison, or whose first sweep compares the scratch, differs.
 ## 9. The edges (Task 19's fix round 1, the review's M2; Task 20's fix
 ##    round 1, the reviews' M1, M5 and M7). Each of stages 8 to 11 alone,
 ##    the twin's class against run_stage or run_jacobi, on states at the
@@ -80,7 +89,8 @@ extends RefCounted
 ##    the sum fits, the extrapolation's mean of four words at the ends of
 ##    the range, weights of 2^31 - 1 with pressures at both ends, the
 ##    gradient's quotient at 2^31 - 1, and stage 9's rule that an AIR side
-##    stands at p = 0 whatever its word holds. And the particle stages at
+##    stands at its p_air (0 where it does not press, S22) whatever its p
+##    word holds. And the particle stages at
 ##    the ends of a word, where an uploaded or loaded velocity may stand
 ##    though no stage stores one: stage 14's gravity and stage 13b's push
 ##    on a velocity within the term of an end of a word (ruling R111: the
@@ -163,18 +173,21 @@ extends RefCounted
 ## neighbour's cell for its own, keeps a face the twin zeroes, sorts no
 ## run, runs its dispatches in another order, leaves the pressure in the
 ## other buffer after an odd count, writes a converged pressure anew,
+## judges the changed flag by one sweep where the twin judges it over
+## the whole solve, compares the first sweep's store with the scratch,
 ## reads the stopping rule's gap or a difference of two pressures as a
 ## signed word, halves a signed sum of two inv_rho, reads an AIR cell's
-## pressure word, saturates a partial sum of the Laplacian, tests the rest
-## rule or a threshold with the other comparison, clamps before the rest
-## rule, pushes a supported particle, tests a wall for a zero step,
-## searches the push-out's neighbours in another order, drops the escaped
-## energy's carry, loses the spigot's remainder or its carry, keys a
-## spread draw by the low words alone, runs a particle stage on the slots
-## past `live`, leaves a word of a spawned particle's slot as it was,
-## adds a velocity and its term in one word, forms the spigot's total
-## signed, or holds the dominant substance to another range than the
-## table's.
+## pressure word, stands a pressing AIR side at 0, weighs a vertical
+## face between two FLUID cells by their mean, saturates a partial sum
+## of the Laplacian, tests the rest rule or a threshold with the other
+## comparison, clamps before the rest rule, pushes a supported particle,
+## tests a wall for a zero step, searches the push-out's neighbours in
+## another order, drops the escaped energy's carry, loses the spigot's
+## remainder or its carry, keys a spread draw by the low words alone,
+## runs a particle stage on the slots past `live`, leaves a word of a
+## spawned particle's slot as it was, adds a velocity and its term in
+## one word, forms the spigot's total signed, or holds the dominant
+## substance to another range than the table's.
 
 const L := preload("res://tests/unit/liquid_test_helpers.gd")
 const H := preload("res://tests/unit/cell_test_helpers.gd")
@@ -197,6 +210,23 @@ const STALE_KEPT: Array[int] = [37, 0]
 ## states it runs them on.
 const JACOBI_COUNTS: Array[int] = [0, 1, 2, 3, LiquidConstants.JACOBI_ITERATIONS - 1, LiquidConstants.JACOBI_ITERATIONS + 1]
 const COUNT_STATES: PackedStringArray = ["fill_pouring", "tall_pool", "calm_at_rest", "gas_pocket"]
+## Clause 8's two states typed by hand (LiquidParityScenes.alternating_pair
+## and scratch_column; the settling plan's Task 16c, remedy A): the counts
+## the solve runs at from each, the changed flag's word the twin leaves
+## after each count and the twin's p then (every word 0 but those given).
+## The pair's sweeps swap its two pressures, 100 at cell 5 and 40 at cell
+## 6: an odd count ends on the swapped field and sets the flag, an even
+## one ends on the start and leaves it clear
+## (jacobi_alternation_leaves_flag_clear). The column's field, 3274 at
+## cell 7 and 6550 at cell 10, is its fixed point and its p_next stale:
+## every count ends on it with the flag clear
+## (jacobi_first_sweep_reads_no_scratch).
+const FLAG_COUNTS: Array[int] = [1, 2, 3, LiquidConstants.JACOBI_ITERATIONS]
+const FLAG_WORDS: Dictionary = {"alternating_pair": [1, 0, 1, 0], "scratch_column": [0, 0, 0, 0]}
+const FLAG_FIELDS: Dictionary = {
+	"alternating_pair": [{5: 40, 6: 100}, {5: 100, 6: 40}, {5: 40, 6: 100}, {5: 100, 6: 40}],
+	"scratch_column": [{7: 3274, 10: 6550}, {7: 3274, 10: 6550}, {7: 3274, 10: 6550}, {7: 3274, 10: 6550}],
+}
 ## What the states must show the stages, each at least once (seen).
 const MUST_SEE: PackedStringArray = [
 	"a dead particle", "a gas particle", "a sediment particle", "a particle of its cell's majority",
@@ -221,9 +251,16 @@ const MUST_SEE: PackedStringArray = [
 	"a pressure the sweep finds as it is", "a pressure the stopping rule holds a quantum from its new value", "a pressure the sweep writes",
 	"a negative pressure sum that does not divide evenly", "a weighted pressure sum past one word", "a solve that sets the changed flag",
 	"a solve that leaves the changed flag clear", "a negative pressure",
+	# stage 8 on the settling design's amendment 1 (S22, S24)
+	"a FLUID cell with a pressing AIR cell above it", "a FLUID cell with a pressing AIR cell beside it",
+	"a FLUID cell with a pressing AIR cell under it", "a FLUID cell with an AIR side that does not press",
+	"a FLUID cell over a FLUID cell of another density", "a FLUID cell under a FLUID cell of another density",
 	# stage 9
 	"a kept face between FLUID cells of two densities", "a kept face with AIR before it", "a kept face with AIR beyond it",
 	"a negative pressure step that does not divide evenly", "a pressure step's product past one word",
+	# stage 9 on the settling design's amendment 1 (S24)
+	"a vertical kept face between FLUID cells of two densities with the denser below",
+	"a vertical kept face between FLUID cells of two densities with the lighter below",
 	# stage 10
 	"a candidate face the first pass fills", "a candidate face the second pass fills", "a candidate face no pass reaches",
 	"a candidate face with four valid neighbours", "a negative mean that does not divide evenly", "a candidate face at the lattice's edge",
@@ -266,9 +303,10 @@ static func seen_in(e: LiquidState, seen: Dictionary) -> void:
 	## 16b): stage 3's ranking (S19), a cell that holds liquid whose
 	## largest sum over every kind (cell_sub_amount) is a gas's alone, or a
 	## gas's tied with a condensed substance's, where the ranking over
-	## every kind would lead with the gas (the tie for the dominant
-	## substance reads the sums stage 3 ranks: cell_sub_condensed in a
-	## cell that holds liquid, cell_sub_amount in one of gas alone);
+	## every kind would lead with the gas, the gas's id the lower (the tie
+	## for the dominant substance reads the sums stage 3 ranks:
+	## cell_sub_condensed in a cell that holds liquid, cell_sub_amount in
+	## one of gas alone);
 	## stage 2's resting amount (S21), a condensed particle one quantum
 	## inside QUIET_SPEED_Q in magnitude on one axis and at it, the other
 	## axis inside it (_quiet_bound); stage 3b's bank (S25), a cell whose
@@ -411,21 +449,28 @@ static func _gas_lead(e: LiquidState, c: int, seen: Dictionary) -> void:
 	## S19 on cell c, which holds liquid: whether its largest sum over
 	## every kind (cell_sub_amount) is a gas's (an entry with no condensed
 	## amount) alone, or a gas's tied with a condensed substance's, which
-	## a ranking over every kind would have led with.
+	## a ranking over every kind would have led with: the tie's lowest id
+	## is the gas's, since a ranking leads a tie with the lower id (the
+	## settling plan's Task 16c, from Task 16b's review: a tie whose gas
+	## has the higher id is no such tie, and is not counted).
 	var top := 0
 	for sub in range(e.sub_cap):
 		top = maxi(top, e.cell_sub_amount[c * e.sub_cap + sub])
 	var gas := false
 	var condensed := false
+	var lowest := -1
 	for sub in range(e.sub_cap):
 		var at := c * e.sub_cap + sub
 		if top > 0 and e.cell_sub_amount[at] == top:
+			if lowest < 0:
+				lowest = sub
 			if e.cell_sub_condensed[at] == 0:
 				gas = true
 			else:
 				condensed = true
 	if gas and condensed:
-		LiquidParity.count(seen, "a cell of liquid where a gas ties its largest sum over every kind")
+		if e.cell_sub_condensed[c * e.sub_cap + lowest] == 0:
+			LiquidParity.count(seen, "a cell of liquid where a gas ties its largest sum over every kind")
 	elif gas:
 		LiquidParity.count(seen, "a cell of liquid whose largest sum over every kind is a gas's")
 
@@ -489,10 +534,21 @@ static func seen_later(e: LiquidState, seen: Dictionary) -> void:
 	## negative numerator that its weight sum does not divide, and the
 	## write's three branches (the new pressure is the current one, within
 	## P_SETTLE_Q of it, or further); after the solve, whether it set the
-	## changed flag, and a negative pressure. Stage 9, per kept face: its
-	## two sides (two FLUID cells of two inv_rho, AIR before it, AIR beyond
-	## it), a product past a word, a negative product that 2^INV_RHO_SHIFT
-	## does not divide. Stage 10, per candidate face: the pass that fills
+	## changed flag, and a negative pressure. And the gather's terms of the
+	## settling design's amendment 1 (the settling plan's Task 16c): an AIR
+	## side that presses (p_air above 0, S22: it weighs the cell's inv_rho
+	## by its p_air) above the cell, in its row or under it, and an AIR
+	## side that does not (p_air 0); a FLUID side of another inv_rho in the
+	## cell's row (the mean), under the cell (the neighbour's inv_rho, S24)
+	## or above it (the cell's own). Stage 9, per kept face: its two sides
+	## (two FLUID cells of two inv_rho, AIR before it, AIR beyond it), and
+	## for a v face between two FLUID cells of two inv_rho which of the two
+	## is the denser, the lower ("here") cell or the upper (S24: the face
+	## weighs the lower cell's inv_rho, so the two orders weigh the two
+	## different words), a product past a word, a negative product that
+	## 2^INV_RHO_SHIFT does not divide, the product formed as the twin's
+	## LiqGradient._loss forms it (an AIR side at its p_air, the weight of
+	## S24). Stage 10, per candidate face: the pass that fills
 	## it or none (_steps_to_kept), four valid neighbours, a negative sum
 	## its count does not divide, a place on the lattice's edge, a value
 	## that is not 0 after the stage. Stage 11, per kept face: no liquid on
@@ -523,8 +579,20 @@ static func seen_later(e: LiquidState, seen: Dictionary) -> void:
 					LiquidParity.count(seen, "a FLUID cell beside a wall or the grid's edge")
 				elif side == LiquidConstants.TYPE_AIR:
 					LiquidParity.count(seen, "a FLUID cell beside an AIR cell")
+					if e.p_air[ny * w + nx] == 0:
+						LiquidParity.count(seen, "a FLUID cell with an AIR side that does not press")
+					elif ny < y:
+						LiquidParity.count(seen, "a FLUID cell with a pressing AIR cell above it")
+					elif ny == y:
+						LiquidParity.count(seen, "a FLUID cell with a pressing AIR cell beside it")
+					else:
+						LiquidParity.count(seen, "a FLUID cell with a pressing AIR cell under it")
 				elif e.inv_rho[ny * w + nx] != e.inv_rho[c]:
 					LiquidParity.count(seen, "a FLUID cell beside a FLUID cell of another density")
+					if ny > y:
+						LiquidParity.count(seen, "a FLUID cell over a FLUID cell of another density")
+					elif ny < y:
+						LiquidParity.count(seen, "a FLUID cell under a FLUID cell of another density")
 			if t[1] == 0:
 				LiquidParity.count(seen, "a FLUID cell with no neighbour in the solve")
 				continue
@@ -558,15 +626,20 @@ static func seen_later(e: LiquidState, seen: Dictionary) -> void:
 		var there_fluid := e.type[there] == fluid
 		var weight := e.inv_rho[here]
 		if here_fluid and there_fluid:
-			weight = (e.inv_rho[there] + e.inv_rho[here]) / 2
+			if is_u:
+				weight = (e.inv_rho[there] + e.inv_rho[here]) / 2
 			if e.inv_rho[there] != e.inv_rho[here]:
 				LiquidParity.count(seen, "a kept face between FLUID cells of two densities")
+				if not is_u and e.inv_rho[here] < e.inv_rho[there]:
+					LiquidParity.count(seen, "a vertical kept face between FLUID cells of two densities with the denser below")
+				elif not is_u:
+					LiquidParity.count(seen, "a vertical kept face between FLUID cells of two densities with the lighter below")
 		elif there_fluid:
 			weight = e.inv_rho[there]
 			LiquidParity.count(seen, "a kept face with AIR beyond it")
 		else:
 			LiquidParity.count(seen, "a kept face with AIR before it")
-		var step := ((e.p[here] if here_fluid else 0) - (e.p[there] if there_fluid else 0)) * weight
+		var step := ((e.p[here] if here_fluid else e.p_air[here]) - (e.p[there] if there_fluid else e.p_air[there])) * weight
 		if absi(step) > LiquidMath.MASK32:
 			LiquidParity.count(seen, "a pressure step's product past one word")
 		if step < 0 and (-step) % LiqGradient.SCALE != 0:
@@ -1050,6 +1123,61 @@ static func compare_jacobi_counts(gpu: LiquidGpuSolver, input: LiquidState, labe
 	return compared
 
 
+static func compare_flag_states(failures: PackedStringArray) -> Dictionary:
+	## Clause 8 on its two states typed by hand
+	## (LiquidParityScenes.alternating_pair and scratch_column; the
+	## settling plan's Task 16c, remedy A): the pressure solve alone at
+	## each count of FLAG_COUNTS from the state as laid, the twin's
+	## (LiqJacobi.run(s, n)) on a copy and the GPU's (run_jacobi(n)) on the
+	## upload, compared in every array, changed among them. And the
+	## premise, on the twin: after each count the flag's word is
+	## FLAG_WORDS' of the state (the pair's 1, 0, 1, 0, the column's 0 at
+	## every count; tests/unit/test_liquid_pressure.gd derives both) and p
+	## the field FLAG_FIELDS says, the start's or
+	## the pair's swapped field, so that a count at which the device's
+	## flag differs from the twin's is a count the state shows. One solver
+	## a state. Returns the comparisons made, the premises that fail and
+	## whether every solver was released.
+	var compared := 0
+	var gaps := PackedStringArray()
+	var released := true
+	for state_name: String in FLAG_WORDS:
+		var laid: LiquidState = LiquidParityScenes.alternating_pair() if state_name == "alternating_pair" else LiquidParityScenes.scratch_column()
+		var gpu := LiquidGpuSolver.new()
+		gpu.setup(laid.width, laid.height, L.props(), LiquidParityScenes.HAND_SEED)
+		if not gpu.available():
+			failures.append("%s: the solver has no device after setup" % state_name)
+			continue
+		var words: Array = FLAG_WORDS[state_name]
+		var fields: Array = FLAG_FIELDS[state_name]
+		for k in range(FLAG_COUNTS.size()):
+			var n := FLAG_COUNTS[k]
+			var twin := LiquidParity.copy_of(laid)
+			gpu.upload_state(twin)
+			LiqJacobi.run(twin, n)
+			gpu.run_jacobi(n)
+			var difference := LiquidParity.compare(twin, gpu.download_state())
+			compared += 1
+			if difference != "equal":
+				failures.append("%s, the solve at %d sweeps, once: %s" % [state_name, n, difference])
+			var want_field: Dictionary = fields[k]
+			if twin.changed[twin.flag] != int(words[k]) or twin.p != _field(twin.cell_count, want_field):
+				gaps.append("%s at %d sweeps: the twin's flag %d (expected %d), p %s (expected %s)" % [
+					state_name, n, twin.changed[twin.flag], int(words[k]), str(twin.p), str(want_field)])
+		gpu.cleanup()
+		released = released and not gpu.available()
+	return {"compared": compared, "gaps": gaps, "released": released}
+
+
+static func _field(cells: int, words: Dictionary) -> PackedInt32Array:
+	## A pressure field of `cells` words, 0 but where `words` gives one.
+	var field := PackedInt32Array()
+	field.resize(cells)
+	for c: int in words:
+		field[c] = int(words[c])
+	return field
+
+
 static func step_of(line: String) -> String:
 	## The step a difference's line names: its text between its first ", "
 	## and the first ": " after it ("golden_tick_5, stage liq_clear:
@@ -1135,6 +1263,13 @@ static func check(prepared: Dictionary) -> Dictionary:
 		gpu.cleanup()
 		released = released and not gpu.available()
 
+	# 8, its two states typed by hand: the solve alone, the changed flag over the whole solve.
+	var flagged := compare_flag_states(failures)
+	var flag_checks: int = flagged["compared"]
+	var flag_gaps: PackedStringArray = flagged["gaps"]
+	var flags_released: bool = flagged["released"]
+	released = released and flags_released
+
 	# 9: each of stages 8 to 11 alone on the states at the edges.
 	var edges := compare_edges(failures)
 	var edge_checks: int = edges["compared"]
@@ -1176,6 +1311,7 @@ static func check(prepared: Dictionary) -> Dictionary:
 	var ok := (failures.is_empty() and listed and unseen.is_empty() and scene_gaps.is_empty() and drivers.is_empty() and logged.is_empty()
 		and released and long_runs and stage_checks == count * scenes.size() and stage_checks > 0
 		and count_checks == JACOBI_COUNTS.size() * COUNT_STATES.size()
+		and flag_checks == FLAG_COUNTS.size() * FLAG_WORDS.size() and flag_gaps.is_empty()
 		and edge_checks == LiquidEdgeStates.cases().size() and edge_checks > 0 and edge_gaps.is_empty()
 		and case_checks == cases.size() and case_checks > 0 and case_gaps.is_empty() and unmet.is_empty()
 		and stale_checks == cases.size() - spigot_cases and stale_checks > 0 and spigot_cases > 0
@@ -1185,23 +1321,25 @@ static func check(prepared: Dictionary) -> Dictionary:
 	var msg := ("expected the solver's stages %s to be the twin's in the driver's order, every scene to show what it was chosen for, "
 		+ "the twin's stage list to give the driver's states, every branch stages 1 to 12 have to be met, no difference after any of the %d "
 		+ "stages of the %d states, the scatter to give the twin's runs in some order and the sort the twin's lists on runs of more than %d "
-		+ "particles and of the capacity's %d, the solve at the sweep counts %s twice in a row to equal the twin's on %s, each of stages 8 to "
+		+ "particles and of the capacity's %d, the solve at the sweep counts %s twice in a row to equal the twin's on %s, the solve at %s once "
+		+ "to equal the twin's on %s with the twin's flag and p as laid down, each of stages 8 to "
 		+ "11 and 13 to 15, the spigot's stage and a whole substep alone to equal the twin's on the %d states at the edges, each standing at its edge, each of stages 13 to 15 and the spigot's "
 		+ "alone to equal its twin class on the %d states laid for them with every one of their %d branches met, each of stages 13 to 15 to leave the state alone over the case's stale slots and the spigot's to append the twin's particles over slots that hold words, "
 		+ "two substeps over the stale pool's particles past `live` to leave the twin's state with %s of its 60 kept, the twin's [run, skipped] [2, 0] and then [1, 1], "
 		+ "each of the %d stages that read a cell's dominant substance to equal its twin class, the words held to the table, on a state whose words lie outside it, nothing logged and every "
 		+ "solver released; got the twin's stages listed %s, scene gaps %s, driver %s, not met %s, %d difference(s) (by step: %s)%s%s, %d stage "
-		+ "comparisons, %d solves at other counts, %d edge cases (off their edge or unchanged by the twin %s), %d particle-stage cases "
+		+ "comparisons, %d solves at other counts, %d solves on the two typed states (premises not held %s), %d edge cases (off their edge or unchanged by the twin %s), %d particle-stage cases "
 		+ "(wrongly changed or unchanged %s; branches not met on them %s; %d of the %d met on the states' first inputs as well; %d run again over stale slots, %d of the spigot's over slots that hold words), "
 		+ "%d runs of two substeps over the stale pool, the twin's [run, skipped] %s, "
 		+ "%d readers of the dominant substance on %d words outside the table, the cell "
 		+ "lists %s, logged %s, released %s") % [
 			str(LiquidDispatchPlan.SUBSTEP_STAGES), count, scenes.size(), 2 * LiquidConstants.MERGE_ABOVE,
-			LiquidGpuFrame.capacity_of(3, 3), str(JACOBI_COUNTS), str(COUNT_STATES), LiquidEdgeStates.cases().size(), cases.size(),
+			LiquidGpuFrame.capacity_of(3, 3), str(JACOBI_COUNTS), str(COUNT_STATES), str(FLAG_COUNTS), str(FLAG_WORDS.keys()),
+			LiquidEdgeStates.cases().size(), cases.size(),
 			LiquidParticleStates.MUST_SEE.size(), str(STALE_KEPT), LiquidParticleStates.DOMINANT_STAGES.size(),
 			str(listed), str(scene_gaps), str(drivers), str(unseen),
 			failures.size(), by_step(failures), "" if failures.is_empty() else ", the first: ", "; ".join(shown), stage_checks, count_checks,
-			edge_checks, str(edge_gaps), case_checks, str(case_gaps), str(unmet), met_twice, LiquidParticleStates.MUST_SEE.size(),
+			flag_checks, str(flag_gaps), edge_checks, str(edge_gaps), case_checks, str(case_gaps), str(unmet), met_twice, LiquidParticleStates.MUST_SEE.size(),
 			stale_checks, spigot_cases, whole_checks, str(whole_counts), dominant_checks, dominant_outside, str(lists),
 			str(logged.slice(0, LISTED)), str(released)]
 	return {"name": TEST_NAME, "pass": ok, "msg": msg, "differences": failures}

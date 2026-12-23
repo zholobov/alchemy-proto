@@ -1,0 +1,13 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+alternating_pair at 1: flag 1 (want 1), p [0, 0, 0, 0, 0, 40, 100, 0, 0, 0, 0, 0] (want [0, 0, 0, 0, 0, 40, 100, 0, 0, 0, 0, 0]), p_next [0, 0, 0, 0, 0, 40, 100, 0, 0, 0, 0, 0]: held
+alternating_pair at 2: flag 0 (want 0), p [0, 0, 0, 0, 0, 100, 40, 0, 0, 0, 0, 0] (want [0, 0, 0, 0, 0, 100, 40, 0, 0, 0, 0, 0]), p_next [0, 0, 0, 0, 0, 40, 100, 0, 0, 0, 0, 0]: held
+alternating_pair at 3: flag 1 (want 1), p [0, 0, 0, 0, 0, 40, 100, 0, 0, 0, 0, 0] (want [0, 0, 0, 0, 0, 40, 100, 0, 0, 0, 0, 0]), p_next [0, 0, 0, 0, 0, 40, 100, 0, 0, 0, 0, 0]: held
+alternating_pair at 40: flag 0 (want 0), p [0, 0, 0, 0, 0, 100, 40, 0, 0, 0, 0, 0] (want [0, 0, 0, 0, 0, 100, 40, 0, 0, 0, 0, 0]), p_next [0, 0, 0, 0, 0, 40, 100, 0, 0, 0, 0, 0]: held
+scratch_column at 1: flag 0 (want 0), p [0, 0, 0, 0, 0, 0, 0, 3274, 0, 0, 6550, 0, 0, 0, 0] (want [0, 0, 0, 0, 0, 0, 0, 3274, 0, 0, 6550, 0, 0, 0, 0]), p_next [0, 0, 0, 0, 0, 0, 0, 3274, 0, 0, 6550, 0, 0, 0, 0]: held
+scratch_column at 2: flag 0 (want 0), p [0, 0, 0, 0, 0, 0, 0, 3274, 0, 0, 6550, 0, 0, 0, 0] (want [0, 0, 0, 0, 0, 0, 0, 3274, 0, 0, 6550, 0, 0, 0, 0]), p_next [0, 0, 0, 0, 0, 0, 0, 3274, 0, 0, 6550, 0, 0, 0, 0]: held
+scratch_column at 3: flag 0 (want 0), p [0, 0, 0, 0, 0, 0, 0, 3274, 0, 0, 6550, 0, 0, 0, 0] (want [0, 0, 0, 0, 0, 0, 0, 3274, 0, 0, 6550, 0, 0, 0, 0]), p_next [0, 0, 0, 0, 0, 0, 0, 3274, 0, 0, 6550, 0, 0, 0, 0]: held
+scratch_column at 40: flag 0 (want 0), p [0, 0, 0, 0, 0, 0, 0, 3274, 0, 0, 6550, 0, 0, 0, 0] (want [0, 0, 0, 0, 0, 0, 0, 3274, 0, 0, 6550, 0, 0, 0, 0]), p_next [0, 0, 0, 0, 0, 0, 0, 3274, 0, 0, 6550, 0, 0, 0, 0]: held
+Loaded 19 substances
+godot_safe: no script error (Godot's exit status 0).
+exit 0

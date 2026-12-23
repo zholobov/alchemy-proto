@@ -898,8 +898,13 @@ func run_jacobi(iterations: int) -> void:
 	## (LiquidDispatchPlan.jacobi_rows), submitted and waited for: the
 	## parity harness's step for a count other than JACOBI_ITERATIONS, an
 	## odd one above all, as the twin's LiqJacobi.run(s, iterations) takes
-	## its count. A negative count is an error and runs nothing; a count
-	## of 0 runs nothing. A no-op without a device.
+	## its count. The rows are recorded as they come, each with the push
+	## block of its part: the first sweep's (part 0, nothing compared),
+	## the later sweeps' (part 2, each store compared with the word it
+	## overwrites) and the copy's after an odd count (part 1, p_next
+	## compared with p), so the changed flag is judged over the whole
+	## solve as the twin's is. A negative count is an error and runs
+	## nothing; a count of 0 runs nothing. A no-op without a device.
 	if _not_set_up("run_jacobi"):
 		return
 	if iterations < 0:

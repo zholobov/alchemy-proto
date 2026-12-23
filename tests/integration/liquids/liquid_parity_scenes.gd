@@ -107,6 +107,15 @@ extends RefCounted
 ##   sandbox_laid       the sandbox's 96x72 vessel with its lower part
 ##                      laid with particles, some tens of thousands: the
 ##                      size the solver runs at.
+## And, apart, two states typed by hand for the pressure solve alone
+## (the stage parity's clause 8; the settling plan's Task 16c, remedy A),
+## the two the twin's tests of the solve's changed flag stand on:
+##   alternating_pair   two water cells walled in whose sweeps swap their
+##                      two pressures: the flag over the whole solve is
+##                      1, 0, 1, 0 after 1, 2, 3 and 40 sweeps;
+##   scratch_column     a water column of two cells at its fixed point
+##                      with every word of p_next left by no solve: the
+##                      first sweep reads no scratch, the flag stays 0.
 ## faults says what a scene fails to show of what it was chosen for; both
 ## tests require none.
 ## And, apart again (edge_scenes; rulings R151 and R152 of 2026-11-12, the
@@ -201,6 +210,9 @@ const EDGE_ROWS: Array[Array] = [["thin_light", 15_888], ["thin_fluid", 524_289]
 ## The obstacle an AIR cell of edge_16 is borne by (edge_state, its one
 ## obstacle; the settling plan's Task 16b).
 const EDGE_OBSTACLE: Array[int] = [12, 10]
+## Water's inv_rho, 2^36 / 2^20, in the two states clause 8 of the stage
+## parity types by hand (alternating_pair, scratch_column).
+const PAIR_INV := 65_536
 ## thin_pressed: the speed at which its two particles move apart on x, in
 ## POS_ONE a tick (under VEL_CAP_Q), and their amounts, 524_289 together.
 const EDGE_SPEED := 400_000
@@ -857,6 +869,66 @@ static func gas_pocket_state() -> LiquidState:
 					y * POS_ONE + POS_ONE * (2 * (n / 4) + 1) / 4 + draw(22, i, POS_ONE / 8) - POS_ONE / 16,
 					draw(23, i, 2 * POCKET_SPEED + 1) - POCKET_SPEED, draw(24, i, 2 * POCKET_SPEED + 1) - POCKET_SPEED,
 					fill[0], fill[1], ONE / 8, 600_064)
+	return s
+
+
+static func alternating_pair() -> LiquidState:
+	## The first of clause 8's two states typed by hand (the settling
+	## plan's Task 16c, remedy A; tests/unit/test_liquid_pressure.gd's
+	## jacobi_alternation_leaves_flag_clear derives it): a 4x3 state typed
+	## as stage 3 types an obstacle ring (LiquidTestHelpers.typed_state),
+	## two water cells walled in, (1, 1) = 5 and (2, 1) = 6, TYPE_FLUID at
+	## inv_rho 65_536, div 0, p 100 at cell 5 and 40 at cell 6, every other
+	## p 0, the changed flag's word 0. Each cell's one side in the solve
+	## is the other cell, a FLUID side of its row at the mean (65_536 +
+	## 65_536) / 2 = 65_536: cell 5's new pressure is 65_536 * 40 /
+	## 65_536 = 40 and cell 6's 100, each 60 from the cell's own, outside
+	## P_SETTLE_Q = 1, so every sweep swaps the two values and the ring
+	## writes 0 over 0. From this state: one sweep swaps them and, the
+	## last of an odd count, stores 40 where it read 100: the flag 1; two
+	## sweeps end on the start, every store of sweep 1 the word it
+	## overwrites: the flag 0; three end swapped: the flag 1; 40 end on
+	## the start: the flag 0. No particle: the solve is run on it alone,
+	## the stages before it would type every cell AIR.
+	var s := L.typed_state(4, 3)
+	s.type[5] = LiquidConstants.TYPE_FLUID
+	s.type[6] = LiquidConstants.TYPE_FLUID
+	s.inv_rho[5] = PAIR_INV
+	s.inv_rho[6] = PAIR_INV
+	s.p[5] = 100
+	s.p[6] = 40
+	s.changed[s.flag] = 0
+	return s
+
+
+static func scratch_column() -> LiquidState:
+	## The second of clause 8's two states typed by hand (the settling
+	## plan's Task 16c; tests/unit/test_liquid_pressure.gd's
+	## jacobi_first_sweep_reads_no_scratch and jacobi_settle_fixed_point
+	## derive it): a 3x5 state typed with its ring, a water column of two
+	## cells, (1, 2) = 7 and (1, 3) = 10, TYPE_FLUID at inv_rho 65_536
+	## under the AIR cell (1, 1) = 4, its faces given stage 6's gravity and
+	## its divergence stage 7's (LiqGravity.run, LiqDivergence.run: div 0
+	## at cell 7 and -3276 at cell 10), p at the column's fixed point,
+	## 3274 at cell 7 and 6550 at cell 10, which every sweep reproduces;
+	## every cell of p_next 1000 + the cell's index (1007 at cell 7, 1010
+	## at cell 10), no word of the field, as an earlier substep's scratch;
+	## the changed flag's word 0. At any count the solve ends on the field
+	## it began with and leaves the flag 0: sweep 0 overwrites p_next and
+	## compares nothing, every later sweep stores the word it overwrites,
+	## and the copy after an odd count copies the field over itself.
+	var s := L.typed_state(3, 5)
+	s.type[7] = LiquidConstants.TYPE_FLUID
+	s.type[10] = LiquidConstants.TYPE_FLUID
+	s.inv_rho[7] = PAIR_INV
+	s.inv_rho[10] = PAIR_INV
+	LiqGravity.run(s)
+	LiqDivergence.run(s)
+	s.p[7] = 3274
+	s.p[10] = 6550
+	for c in range(s.cell_count):
+		s.p_next[c] = 1000 + c
+	s.changed[s.flag] = 0
 	return s
 
 

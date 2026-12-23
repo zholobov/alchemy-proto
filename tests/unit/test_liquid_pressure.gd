@@ -530,17 +530,18 @@ static func _test_gradient_three_cells() -> Dictionary:
 	## which stay 0. (b) After one iteration, p = [-1000, 500, 0], with the
 	## AIR cell given a stale inv_rho of 4854 and p of 777: u 8 = 1000 -
 	## ((500 - (-1000)) * 65_536) / 65_536 = 1000 - 1500 = -500; u 9 = 0 -
-	## ((0 - 500) * 65_536) / 65_536 = 0 + 500 = 500, the AIR side at p = 0
-	## and the face's weight c1's own 65_536 (the mean with 4854 would be
-	## 35_195 and give 268). (c) The 2-cell column at its fixed point
-	## [3274, 6550] (jacobi_settle_fixed_point): the surface face v 7 (here
-	## cell 7 at 3274, there the AIR at 0, weight 65_536) = 3276 - 3274 = 2
-	## and the inner face v 10 (here cell 10 at 6550, there cell 7 at 3274)
-	## = 3276 - 3276 = 0: the gradient cancels gravity to within the
-	## stopping rule's quanta, which the rest rule of stage 13 absorbs; the
-	## u faces, never kept, stay 0. Break: subtract (p_there - p_here)
-	## instead (u 8 would read 1500 in (a) and v 10 6552 in (c), gravity
-	## doubled), or read the AIR cell's p (u 9 in (b) would read -277).
+	## ((0 - 500) * 65_536) / 65_536 = 0 + 500 = 500, the AIR side at its
+	## p_air, 0 here, and the face's weight c1's own 65_536 (the mean with
+	## 4854 would be 35_195 and give 268). (c) The 2-cell column at its
+	## fixed point [3274, 6550] (jacobi_settle_fixed_point): the surface
+	## face v 7 (here cell 7 at 3274, there the AIR at 0, weight 65_536) =
+	## 3276 - 3274 = 2 and the inner face v 10 (here cell 10 at 6550, there
+	## cell 7 at 3274) = 3276 - 3276 = 0: the gradient cancels gravity to
+	## within the stopping rule's quanta, which the rest rule of stage 13
+	## absorbs; the u faces, never kept, stay 0. Break: subtract (p_there -
+	## p_here) instead (u 8 would read 1500 in (a) and v 10 6552 in (c),
+	## gravity doubled), or read the AIR cell's p (u 9 in (b) would read
+	## -277).
 	var a := _three()
 	a.u[7] = 777
 	LiqJacobi.run(a, 2)
@@ -743,13 +744,14 @@ static func _test_air_pressure_two_roads_equal() -> Dictionary:
 	## 2^19 is 2^-3 and the product is non-negative (while FLUID_FILL_Q is
 	## 2^19 and INV_RHO_SHIFT 16). LiqDensity.rest_weight is the twin's
 	## road, and the GPU's since the settling plan's Task 16b (liq_normalise
-	## part 1 forms it in two words from the push block's constants). At r = 1: 3276, / 8 = 409 (409.5); at r =
-	## 262_144: 858_783_744, / 8 = 107_347_968; at r = 524_287, the most an
-	## AIR cell holds: 1_717_564_212, / 8 = 214_695_526 (.5 floored), the
-	## bound N11 states. Each product is a positive word (the last is
-	## under 2^31 = 2_147_483_648). As built the function is not there (a
-	## stub that reads 0). Break: shift the weight down by 4 (107_347_968
-	## reads 53_673_984), or divide before the shift up (r = 1 reads 0).
+	## part 1 forms it in two words from the push block's constants). At r =
+	## 1: 3276, / 8 = 409 (409.5); at r = 262_144: 858_783_744, / 8 =
+	## 107_347_968; at r = 524_287, the most an AIR cell holds:
+	## 1_717_564_212, / 8 = 214_695_526 (.5 floored), the bound N11 states.
+	## Each product is a positive word (the last is under 2^31 =
+	## 2_147_483_648). As built the function is not there (a stub that reads
+	## 0). Break: shift the weight down by 4 (107_347_968 reads 53_673_984),
+	## or divide before the shift up (r = 1 reads 0).
 	var rests: Array[int] = [1, 262_144, 524_287]
 	var by_division: Array[int] = []
 	var by_shift: Array[int] = []

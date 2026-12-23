@@ -1,0 +1,26 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+fill_pouring: FLUID (8, 8) has a pressing AIR side (8, 7), p_air 273, above
+bubble_rising: FLUID (7, 9) has a pressing AIR side (7, 8), p_air 230, above
+bubble_rising: FLUID (8, 9) has a pressing AIR side (8, 8), p_air 230, above
+bubble_rising: FLUID (9, 9) has a pressing AIR side (9, 8), p_air 222, above
+bubble_rising: FLUID (10, 9) has a pressing AIR side (10, 8), p_air 210, above
+wash_sediment: FLUID (7, 9) has a pressing AIR side (6, 9), p_air 273, beside
+tall_pool: FLUID (10, 12) has a pressing AIR side (11, 12), p_air 3023, beside
+tall_pool: FLUID (17, 12) has a pressing AIR side (16, 12), p_air 3070, beside
+tall_pool: FLUID (11, 13) has a pressing AIR side (11, 12), p_air 3023, above
+tall_pool: FLUID (12, 13) has a pressing AIR side (12, 12), p_air 3090, above
+tall_pool: FLUID (13, 13) has a pressing AIR side (13, 12), p_air 3039, above
+tall_pool: FLUID (14, 13) has a pressing AIR side (14, 12), p_air 3190, above
+tall_pool: FLUID (15, 13) has a pressing AIR side (15, 12), p_air 2910, above
+tall_pool: FLUID (16, 13) has a pressing AIR side (16, 12), p_air 3070, above
+edge_16: FLUID (8, 10) has a pressing AIR side (8, 9), p_air 1638, above
+edge_16: FLUID (15, 12) has a pressing AIR side (15, 13), p_air 624, under
+edge_16: FLUID (15, 14) has a pressing AIR side (15, 13), p_air 624, above
+edge_16: FLUID (1, 16) has a pressing AIR side (2, 16), p_air 624, beside
+edge_16: FLUID (3, 16) has a pressing AIR side (2, 16), p_air 624, beside
+edge_16: FLUID (3, 16) has a pressing AIR side (4, 16), p_air 819, beside
+edge_16: FLUID (5, 16) has a pressing AIR side (4, 16), p_air 819, beside
+Loaded 19 substances
+godot_safe: no script error (Godot's exit status 0).
+exit 0

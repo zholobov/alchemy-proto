@@ -34,13 +34,18 @@ extends RefCounted
 ##   liq_divergence  LiqDivergence, stage 7.
 ## and four more the twin's classes of stages 8 to 11, with liq_wall_zero
 ## again as stage 12:
-##   liq_jacobi      LiqJacobi, stage 8: part 0 one sweep, part 1 the copy
-##                   after an odd count. The sweeps are JACOBI_ITERATIONS
-##                   dispatches (jacobi_rows), sweep k on the declared set
-##                   for an even k (p read, p_next written) and on the
-##                   exchanged set for an odd k (p_next read, p written),
-##                   so each sweep reads what the one before wrote; after
-##                   an odd count the copy, on the declared set, moves the
+##   liq_jacobi      LiqJacobi, stage 8: part 0 the first sweep, which
+##                   compares nothing; part 2 a later sweep, which sets
+##                   the changed flag where its store differs from the
+##                   word it overwrites; part 1 the copy after an odd
+##                   count, which sets it where p_next differs from p
+##                   (the flag judged over the whole solve, as the
+##                   twin's). The sweeps are JACOBI_ITERATIONS dispatches
+##                   (jacobi_rows), sweep k on the declared set for an
+##                   even k (p read, p_next written) and on the exchanged
+##                   set for an odd k (p_next read, p written), so each
+##                   sweep reads what the one before wrote; after an odd
+##                   count the copy, on the declared set, moves the
 ##                   result into p as the twin's does. After any count the
 ##                   buffer p holds the result and p_next what the twin's
 ##                   p_next holds, so the next substep starts from p;
@@ -352,19 +357,26 @@ static func readback_rows() -> Array[Array]:
 
 static func jacobi_rows(iterations: int) -> Array[Array]:
 	## The dispatches of a pressure solve of `iterations` sweeps, the
-	## twin's LiqJacobi.run(s, iterations): sweep k is part 0 of
-	## liq_jacobi, on the declared set for an even k (it reads p and
-	## writes p_next) and on the exchanged set for an odd k (it reads
-	## p_next and writes p), the twin's src and dst changing places after
-	## every sweep; after an odd count one more dispatch, part 1 on the
-	## declared set, the twin's copy of p_next into p. So after any count
-	## the buffer p holds the result, and p_next the sweep before the last
+	## twin's LiqJacobi.run(s, iterations): sweep k is a dispatch of
+	## liq_jacobi on the declared set for an even k (it reads p and writes
+	## p_next) and on the exchanged set for an odd k (it reads p_next and
+	## writes p), the twin's src and dst changing places after every
+	## sweep; after an odd count one more dispatch, part 1 on the declared
+	## set, the twin's copy of p_next into p. So after any count the
+	## buffer p holds the result, and p_next the sweep before the last
 	## after an even count and the result as well after an odd one, word
-	## for word what the twin's two arrays hold. Nothing for a count of 0
-	## or less.
+	## for word what the twin's two arrays hold. The part is the twin's
+	## changed flag over the whole solve (remedy A; the settling plan's
+	## Task 16c): sweep 0 is part 0, which compares nothing (the buffer it
+	## writes holds what an earlier substep left); a sweep k >= 1 is part
+	## 2, which compares its store with the word it overwrites (the
+	## twin's against_over); and the copy compares p_next with p, which
+	## after an odd count are the last sweep's store and the word it read
+	## (the twin's against_cur, the last sweep of an odd count having an
+	## even index and the declared set). Nothing for a count of 0 or less.
 	var rows: Array[Array] = []
 	for sweep in range(iterations):
-		rows.append(["liq_jacobi", 0, OVER_NODES, SET_DECLARED if sweep % 2 == 0 else SET_EXCHANGED])
+		rows.append(["liq_jacobi", 0 if sweep == 0 else 2, OVER_NODES, SET_DECLARED if sweep % 2 == 0 else SET_EXCHANGED])
 	if iterations > 0 and iterations % 2 == 1:
 		rows.append(["liq_jacobi", 1, OVER_NODES, SET_DECLARED])
 	return rows
