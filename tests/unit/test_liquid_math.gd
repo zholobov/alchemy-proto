@@ -10,8 +10,11 @@ extends RefCounted
 ## against the native shift, and the spigot's three (plan Task 20): the
 ## hash on two-word values against FixedMath.hash32, the ambient energy
 ## against the cell world's, and the carry of an atomic two-word add
-## against add64's. Every expected value is an integer derived by hand in
-## its test's comment (exact T1).
+## against add64's; and the settle stage's three (the settling plan's Task
+## 18): the signed two-word compare and difference and the product of a
+## two-word value by a word, on their edge rows and on drawn rows against
+## GDScript's own 64 bits. Every expected value is an integer derived by
+## hand in its test's comment (exact T1).
 
 const H := preload("res://tests/unit/cell_test_helpers.gd")
 const L := preload("res://tests/unit/liquid_test_helpers.gd")
@@ -31,6 +34,8 @@ static func run_tests() -> Array:
 		_test_hash32_matches_fixed_math(),
 		_test_ambient_energy_matches_cell_world(),
 		_test_carry_of_matches_add64(),
+		_test_less64_sub64(),
+		_test_mul64_32_edges(),
 	]
 
 
@@ -630,3 +635,206 @@ static func _test_carry_of_matches_add64() -> Dictionary:
 	var msg := "expected the carries %s of the eight rows by hand and 1024 hashed pairs equal to the high word of add64 and to the test of the unwrapped sum, some carrying and some not; got %s, %d mismatch(es), %d of 1024 carrying" % [
 		str(expected), str(got), mismatches, carries]
 	return H.result("liquid_math_carry_of_matches_add64", ok, msg)
+
+
+static func _wide(v: int) -> PackedInt32Array:
+	## The words [hi, lo] of a 64-bit value, as a PackedInt32Array holds
+	## them (the low word read back signed): LiquidMath.from_i64.
+	return LiquidMath.from_i64(v)
+
+
+static func _draw64(row_seed: int, i: int, k: int, bits: int) -> int:
+	## A signed value of up to `bits` bits (bits at most 62) drawn by
+	## FixedMath.hash32: two hashed words joined and cut to bits, the
+	## sign a third draw.
+	var mag := ((FixedMath.hash32(row_seed, i, k, 0) << 31) | FixedMath.hash32(row_seed, i, k, 1)) & ((1 << bits) - 1)
+	return -mag if FixedMath.hash32(row_seed, i, k, 2) % 2 == 1 else mag
+
+
+static func _test_less64_sub64() -> Dictionary:
+	## less64(hi_a, lo_a, hi_b, lo_b) is whether the signed two-word value
+	## a = hi_a * 2^32 + lo_a is under b (hi a signed word, lo an unsigned
+	## one): the high words compare signed and, where they are equal, the
+	## low words compare unsigned. sub64 is the two's complement difference
+	## a - b as [hi, lo]: the low words subtract and wrap, the borrow is the
+	## test that a's low word is under b's, and the high words subtract
+	## with it. They are the settle stage's compare of two values and its
+	## differences of slopes (settling design 7.3, 9.1; the settling
+	## plan's Task 18), the twins of the GLSL routines Task 19 adds under
+	## the same names. The rows of less64, by hand, as [a, b] in 64 bits:
+	##   - the ends of two words: -2^63 is under 2^63 - 1 and not the
+	##     converse; neither end is under itself;
+	##   - equal values are not less: 0 and 0, -1 and -1;
+	##   - the high words decide: 2^32 - 1 = (0, 0xFFFFFFFF) is under 2^32
+	##     = (1, 0), though its low word is the larger; -1 = (-1,
+	##     0xFFFFFFFF) is under 0 = (0, 0);
+	##   - the low words compare unsigned: 2^31 - 1 = (0, 0x7FFFFFFF) is
+	##     under 2^31 = (0, 0x80000000), whose low word a PackedInt32Array
+	##     hands back as -2^31 (a signed compare of the low words would
+	##     turn the row); -2^31 - 1 = (-1, 0x7FFFFFFF) is under -2^31 =
+	##     (-1, 0x80000000) the same way;
+	##   - a negative beside a positive of the same low word: -2^32 + 5 =
+	##     (-1, 5) is under 5 = (0, 5).
+	## The rows of sub64, by hand, as a - b:
+	##   - 0 - 1 = -1 = (-1, 0xFFFFFFFF): the low word wraps and borrows;
+	##   - 2^32 - 1 = (1, 0) - (0, 1) = (0, 0xFFFFFFFF): the borrow comes
+	##     out of the high word;
+	##   - a carry across the words with a negative term: 5 - (-3) = (0,
+	##     5) - (-1, 0xFFFFFFFD): the low words give 5 - 0xFFFFFFFD, which
+	##     wraps to 8 with a borrow, and the high words 0 - (-1) - 1 = 0:
+	##     (0, 8); and -3 - 5 = (-1, 0xFFFFFFFD) - (0, 5) = (-1,
+	##     0xFFFFFFF8) = -8, no borrow;
+	##   - the ends: (2^63 - 1) - 0 and -2^63 - 0 stand as they are; (2^63
+	##     - 1) - (2^63 - 1) = 0; -1 - (2^63 - 1) = -2^63 = (-2^31, 0); and
+	##     0 - (-(2^63 - 1)) = 2^63 - 1;
+	##   - the stage's own: a slope of 2^53 - 1 less one of 2^53 - 1 + 2^41
+	##     is -2^41 = (-512, 0).
+	## Then 1024 drawn rows of two values of up to 62 bits each, of either
+	## sign (a draw in four takes b's high word for a's, so the low words
+	## decide; a draw in sixteen takes b whole): less64 is GDScript's own
+	## a < b and sub64's words are those of a - b; both answers of less64
+	## occur, and so do rows that borrow and rows that do not. Break:
+	## compare the low words signed, compare with <=, drop the borrow, or
+	## take the borrow from the wrapped difference.
+	var top := 0x7FFFFFFFFFFFFFFF
+	var bottom := -top - 1
+	var less_rows: Array = [
+		[bottom, top], [top, bottom], [top, top], [bottom, bottom], [0, 0], [-1, -1], [MASK32, TWO32], [TWO32, MASK32], [-1, 0], [0, -1],
+		[0x7FFFFFFF, 0x80000000], [0x80000000, 0x7FFFFFFF], [-0x80000001, -0x80000000], [-0x80000000, -0x80000001], [-TWO32 + 5, 5],
+		[5, -TWO32 + 5],
+	]
+	var less_expected: Array[bool] = [true, false, false, false, false, false, true, false, true, false, true, false, true, false, true, false]
+	var less_got: Array[bool] = []
+	for row: Array in less_rows:
+		var a := _wide(row[0])
+		var b := _wide(row[1])
+		less_got.append(LiquidMath.less64(a[0], a[1], b[0], b[1]))
+	var sub_rows: Array = [
+		[0, 1], [TWO32, 1], [5, -3], [-3, 5], [top, 0], [bottom, 0], [top, top], [-1, top], [0, -top],
+		[(1 << 53) - 1, (1 << 53) - 1 + (1 << 41)],
+	]
+	var sub_expected: Array = [
+		[-1, MASK32], [0, MASK32], [0, 8], [-1, 0xFFFFFFF8], [0x7FFFFFFF, MASK32], [-0x80000000, 0], [0, 0], [-0x80000000, 0],
+		[0x7FFFFFFF, MASK32], [-512, 0],
+	]
+	var sub_got: Array = []
+	for row: Array in sub_rows:
+		var a := _wide(row[0])
+		var b := _wide(row[1])
+		var d := LiquidMath.sub64(a[0], a[1], b[0], b[1])
+		sub_got.append([d[0], d[1] & MASK32])
+	var mismatches := 0
+	var lesser := 0
+	var borrowed := 0
+	var first := ""
+	for i in range(1024):
+		var b_value := _draw64(47, i, 1, 62)
+		var a_value := _draw64(47, i, 0, 62)
+		var sort := FixedMath.hash32(47, i, 2, 0) % 16
+		if sort == 0:
+			a_value = b_value
+		elif sort < 5:
+			a_value = (b_value - (b_value & MASK32)) + (a_value & MASK32)
+		var a := _wide(a_value)
+		var b := _wide(b_value)
+		var less := LiquidMath.less64(a[0], a[1], b[0], b[1])
+		var d := LiquidMath.sub64(a[0], a[1], b[0], b[1])
+		if less:
+			lesser += 1
+		if (a_value & MASK32) < (b_value & MASK32):
+			borrowed += 1
+		if less != (a_value < b_value) or d != _wide(a_value - b_value):
+			mismatches += 1
+			if first.is_empty():
+				first = " (first: %d and %d: less %s, difference %s)" % [a_value, b_value, str(less), str(d)]
+	var ok := (less_got == less_expected and sub_got == sub_expected and mismatches == 0 and lesser > 0 and lesser < 1024 and borrowed > 0
+		and borrowed < 1024)
+	var msg := "expected less64 of the sixteen rows %s, sub64's words of the ten rows %s, and 1024 drawn rows equal to GDScript's own compare and difference, both answers and both borrows among them; got %s, %s, %d mismatch(es)%s, %d less, %d borrowing" % [
+		str(less_expected), str(sub_expected), str(less_got), str(sub_got), mismatches, first, lesser, borrowed]
+	return H.result("liquid_math_less64_sub64", ok, msg)
+
+
+static func _test_mul64_32_edges() -> Dictionary:
+	## mul64_32(hi, lo, b) is the product, as [hi, lo], of the signed
+	## two-word value v = hi * 2^32 + lo by the signed word b, from two
+	## word products: the magnitudes are formed by negation across the
+	## words, the low word of |v| times |b| is two words (umulExtended),
+	## the high word of |v| times |b| joins its high word, and the sign of
+	## the product is restored by negation across the words. The result
+	## fits 64 bits, its magnitude under 2^63 or, for a negative product,
+	## 2^63 itself (asserted: the wrap the GPU would suffer). It is the
+	## settle stage's one wide product (settling design
+	## 7.3: N2's excess change by a span under 2^40, N4's class density by
+	## a sum of amounts past a signed word, N5's amount by a slope; the
+	## settling plan's Task 18), the twin of the GLSL routine Task 19 adds
+	## under the same name. The rows, by hand, as v by b:
+	##   - (2^31 - 1) by (2^31 - 1) = 2^62 - 2^32 + 1 = (2^30 - 1, 1):
+	##     the largest product of two positive words, mul64's own;
+	##   - a carry across the words: (2^32 - 1) by 2 = 2^33 - 2 = (1,
+	##     0xFFFFFFFE): the low product's high word is the whole of it;
+	##   - with a negative term: -1 by 3 = -3 = (-1, 0xFFFFFFFD); 2^32 by
+	##     -1 = (-1, 0); (2^32 + 1) by -1 = -2^32 - 1 = (-2, 0xFFFFFFFF),
+	##     the negation borrowing from the high word; 5 by -2^31 = -5 *
+	##     2^31 = -10_737_418_240 = (-3, 0x80000000), the most negative
+	##     word, whose magnitude 2^31 no signed word holds;
+	##   - a negative value by a positive word: -(2^53 - 1) by 512 = -2^62
+	##     + 512 = (-2^30, 512);
+	##   - the ends of two words: (2^63 - 1) by 1 stands; by -1 it is
+	##     -(2^63 - 1) = (-2^31, 1); and -(2^63 - 1) by -1 is 2^63 - 1 =
+	##     (2^31 - 1, 0xFFFFFFFF); the most negative value, -2^63 = (-2^31,
+	##     0), whose magnitude is one past the largest positive value: by
+	##     1 it stands, and 2^62 = (2^30, 0) by -2 reaches it;
+	##   - 0 by -5 = 0, the negation of nothing;
+	##   - the stage's own figures: N4's factor at a word fill, hh + F =
+	##     2^20 + 2^31 - 1 = 2_148_532_223 = (0, 0x800FFFFF), past a
+	##     signed word, by the top class 1_048_575: 2_148_532_223 * 2^20 -
+	##     2_148_532_223 = 2_252_897_175_732_225 = (524_543, 0x7FE00001);
+	##     a span past N2's, 2^40 + 2^39 + 2^32 - 256 = 1_653_562_408_704
+	##     = (384, 0xFFFFFF00), by an excess change of -2^20, a shift of
+	##     the words by 20 bits with the sign turned:
+	##     -1_733_885_856_269_205_504 = (-403_701_760, 0x10000000); and
+	##     an inner term past N5's slope, 2^53 + 2^41 = (2_097_664, 0), by
+	##     an amount of 512: 2^62 + 2^50 = 4_612_811_918_334_230_528 =
+	##     (1_074_003_968, 0).
+	## Then 1024 drawn rows, v of up to 62 - k bits and b of up to k bits,
+	## k drawn from 1 to 31, each of either sign, so that the product is
+	## under 2^62: the words are those of GDScript's own v * b, and
+	## products of both signs occur. Break: multiply the low word as a
+	## signed word, drop the high word's product, negate the low word
+	## alone, or borrow from the high word when the low word is 0.
+	var top := 0x7FFFFFFFFFFFFFFF
+	var rows: Array = [
+		[0x7FFFFFFF, 0x7FFFFFFF], [MASK32, 2], [-1, 3], [TWO32, -1], [TWO32 + 1, -1], [5, -0x80000000], [-((1 << 53) - 1), 512], [top, 1],
+		[top, -1], [-top, -1], [-top - 1, 1], [1 << 62, -2], [0, -5], [2_148_532_223, 1_048_575], [1_653_562_408_704, -1_048_576],
+		[(1 << 53) + (1 << 41), 512],
+	]
+	var expected: Array = [
+		[0x3FFFFFFF, 1], [1, 0xFFFFFFFE], [-1, 0xFFFFFFFD], [-1, 0], [-2, MASK32], [-3, 0x80000000], [-0x40000000, 512], [0x7FFFFFFF, MASK32],
+		[-0x80000000, 1], [0x7FFFFFFF, MASK32], [-0x80000000, 0], [-0x80000000, 0], [0, 0], [524_543, 0x7FE00001],
+		[-403_701_760, 0x10000000], [1_074_003_968, 0],
+	]
+	var got: Array = []
+	for row: Array in rows:
+		var v := _wide(row[0])
+		var b: int = row[1]
+		var product := LiquidMath.mul64_32(v[0], v[1], b)
+		got.append([product[0], product[1] & MASK32])
+	var mismatches := 0
+	var negative := 0
+	var first := ""
+	for i in range(1024):
+		var bits := 1 + FixedMath.hash32(53, i, 3, 0) % 31
+		var v_value := _draw64(53, i, 0, 62 - bits)
+		var b_value := _draw64(53, i, 1, bits)
+		var v := _wide(v_value)
+		var product := LiquidMath.mul64_32(v[0], v[1], b_value)
+		if v_value * b_value < 0:
+			negative += 1
+		if product != _wide(v_value * b_value):
+			mismatches += 1
+			if first.is_empty():
+				first = " (first: %d by %d: %s for %s)" % [v_value, b_value, str(product), str(_wide(v_value * b_value))]
+	var ok := got == expected and mismatches == 0 and negative > 0 and negative < 1024
+	var msg := "expected mul64_32's words of the sixteen rows %s and 1024 drawn rows equal to GDScript's own product, of both signs; got %s, %d mismatch(es)%s, %d negative" % [
+		str(expected), str(got), mismatches, first, negative]
+	return H.result("liquid_math_mul64_32_edges", ok, msg)

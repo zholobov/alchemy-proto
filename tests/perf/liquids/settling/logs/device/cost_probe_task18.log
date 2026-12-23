@@ -1,0 +1,14 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+the pack's stage over 190 states: 6885 ms
+edge_fill_at_the_words_end: pack 4680 ms, twin 953 ms, twin PLAIN 2593 ms; 2049 particles, 2048 in the fullest cell
+guard_closed_by_an_out_particle: pack 361 ms, twin 15 ms, twin PLAIN 57 ms; 61 particles, 61 in the fullest cell
+pass_cap_forty: pack 200 ms, twin 8 ms, twin PLAIN 18 ms; 40 particles, 40 in the fullest cell
+exchange_from_below: pack 158 ms, twin 3 ms, twin PLAIN 6 ms; 15 particles, 8 in the fullest cell
+xshare_keys_nesting: pack 134 ms, twin 13 ms, twin PLAIN 13 ms; 10 particles, 6 in the fullest cell
+scene_every_kind: pack 118 ms, twin 13 ms, twin PLAIN 14 ms; 119 particles, 9 in the fullest cell
+sink_below: pack 70 ms, twin 0 ms, twin PLAIN 0 ms; 12 particles, 8 in the fullest cell
+ties_across_classes: pack 66 ms, twin 0 ms, twin PLAIN 0 ms; 4 particles, 2 in the fullest cell
+Loaded 19 substances
+godot_safe: no script error (Godot's exit status 0).
+exit 0

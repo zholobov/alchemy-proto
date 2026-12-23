@@ -1,0 +1,205 @@
+Task 18's mutation checks of LiquidSettlePack (2026-12-23, PST; clock times from `date`).
+Each mutation is one change of tests/integration/liquids/liquid_settle_pack.gd, run alone on
+the task's eight new tests by a scratch runner through tests/godot_safe.sh under -d, one Godot
+at a time; the pack was restored after each run and compared byte for byte with its text.
+Below: the last run of each mutation. Earlier runs that the last one replaces:
+  mutation 10 passed all eight tests at 05:17:20 to 05:18:28, before the state
+    sink_medium_at_equal_amounts was laid;
+  mutation 23 passed all eight at 05:33:12 to 05:34:00 and failed the states test at 05:46:42
+    to 05:47:29 (the first form of sink_medium_of_two_substances) before the run below;
+  mutation 24 passed all eight at 05:34:00 to 05:34:47 and at 05:47:29 to 05:48:16 (the first
+    form of guard_closed_by_an_out_particle, which both orders of its first pass left alike);
+  mutation 33 passed all eight at 05:48:16 to 05:49:03, before sink_medium_of_two_substances
+    took its present form;
+  mutations 17, 26 and 28 passed all eight at 05:28:32 to 05:29:18, 05:35:34 to 05:36:20 and
+    05:37:06 to 05:37:53 and again, on the tree as committed, in the runs below.
+Mutations 0 to 22, 25, 27 and 30 to 32 ran before the last four states were laid and before
+the pack's optimum took mutation 29's form (the gravity optimum divided and then held to its
+range, the twin's own form; its quotient is a word by N4): mutation 29 is that change, which
+left all eight tests passing, and is no mutation of the pack as committed.
+Left standing: 16 (the order of two stores, which GDScript cannot see: ruling R165 is the
+device's), 17 (the order of an exchange's two tries: no state lays a tie of the two), 26 and
+28 (equal forms: a class of no live particle offers no exchange, and a pair of no live
+particle takes nothing and stores nothing).
+
+MUTATION 0: ties to the later candidate
+  05:07:47 to 05:08:34; Total: 8  Passed: 5  Failed: 3
+  failing: settle_pack_equals_twin_on_states, settle_pack_equals_twin_drawn, settle_pack_every_kind_scene
+  godot_safe: no script error (Godot's exit status 1).
+
+MUTATION 1: no reset of an upper particle that held no candidate
+  05:08:34 to 05:09:17; Total: 8  Passed: 5  Failed: 3
+  failing: settle_pack_equals_twin_on_states, settle_pack_equals_twin_drawn, settle_pack_every_kind_scene
+  godot_safe: no script error (Godot's exit status 1).
+
+MUTATION 2: the even row pays no gain
+  05:09:17 to 05:10:01; Total: 8  Passed: 5  Failed: 3
+  failing: settle_pack_equals_twin_on_states, settle_pack_equals_twin_drawn, settle_pack_every_kind_scene
+  godot_safe: no script error (Godot's exit status 1).
+
+MUTATION 3: the remainder rule off
+  05:10:01 to 05:10:43; Total: 8  Passed: 6  Failed: 2
+  failing: settle_pack_equals_twin_on_states, settle_pack_equals_twin_drawn
+  godot_safe: no script error (Godot's exit status 1).
+
+MUTATION 4: the second transfer valued on the sums as they stand
+  05:10:43 to 05:11:32; Total: 8  Passed: 5  Failed: 3
+  failing: settle_pack_equals_twin_on_states, settle_pack_equals_twin_drawn, settle_pack_every_kind_scene
+  godot_safe: no script error (Godot's exit status 1).
+
+MUTATION 5: the holder of an exchange from below is its single particle
+  05:11:32 to 05:12:49; Total: 8  Passed: 5  Failed: 3
+  failing: settle_pack_equals_twin_on_states, settle_pack_equals_twin_drawn, settle_pack_every_kind_scene
+  godot_safe: no script error (Godot's exit status 1).
+
+MUTATION 6: the change's receiver not sought in the crossing group
+  05:12:49 to 05:13:58; Total: 8  Passed: 5  Failed: 3
+  failing: settle_pack_equals_twin_on_states, settle_pack_equals_twin_drawn, settle_pack_every_kind_scene
+  godot_safe: no script error (Godot's exit status 1).
+
+MUTATION 7: an exchange share marks no key
+  05:13:58 to 05:15:02; Total: 8  Passed: 6  Failed: 2
+  failing: settle_pack_equals_twin_on_states, settle_pack_equals_twin_drawn
+  godot_safe: no script error (Godot's exit status 1).
+
+MUTATION 8: no cap on an exchange share under the pace
+  05:15:02 to 05:16:16; Total: 8  Passed: 5  Failed: 3
+  failing: settle_pack_equals_twin_on_states, settle_pack_equals_twin_drawn, settle_pack_every_kind_scene
+  godot_safe: no script error (Godot's exit status 1).
+
+MUTATION 9: a particle in flight takes part
+  05:16:16 to 05:17:20; Total: 8  Passed: 5  Failed: 3
+  failing: settle_pack_equals_twin_on_states, settle_pack_equals_twin_drawn, settle_pack_every_kind_scene
+  godot_safe: no script error (Godot's exit status 1).
+
+MUTATION 10: the medium of equal amounts is the lighter class's
+  05:27:06 to 05:27:53; Total: 8  Passed: 7  Failed: 1
+  failing: settle_pack_equals_twin_on_states
+  godot_safe: no script error (Godot's exit status 1).
+
+MUTATION 11: the scratch's gain kept from what the buffer held
+  05:18:28 to 05:19:40; Total: 8  Passed: 4  Failed: 4
+  failing: settle_pack_equals_twin_on_states, settle_pack_equals_twin_drawn, settle_pack_order_free, settle_pack_every_kind_scene
+  godot_safe: no script error (Godot's exit status 1).
+
+MUTATION 12: the out flag read again at every use
+  05:19:40 to 05:20:51; Total: 8  Passed: 5  Failed: 3
+  failing: settle_pack_equals_twin_on_states, settle_pack_equals_twin_drawn, settle_pack_every_kind_scene
+  godot_safe: no script error (Godot's exit status 1).
+
+MUTATION 13: N3's numerator not held before the division
+  05:20:51 to 05:21:15; no totals line
+  failing: none
+  godot_safe: RUN STOPPED: it met more than 100 script errors; 152 script error line(s). Not a green run.
+  first script error: SCRIPT ERROR: Assertion failed: LiquidMath.div_oriented_i64: the quotient does not fit a signed word
+
+MUTATION 14: the guard's shift 19
+  05:21:15 to 05:22:09; Total: 8  Passed: 5  Failed: 3
+  failing: settle_pack_range_rows, settle_pack_equals_twin_on_states, settle_pack_equals_twin_drawn
+  godot_safe: no script error (Godot's exit status 1).
+
+MUTATION 15: the excess after formed from the fill after, held to a word
+  05:22:09 to 05:22:57; Total: 8  Passed: 7  Failed: 1
+  failing: settle_pack_range_rows
+  godot_safe: no script error (Godot's exit status 1).
+
+MUTATION 16: the giver stored before the receiver in pass_word (R165's order; GDScript cannot see it)
+  05:22:57 to 05:23:45; Total: 8  Passed: 8  Failed: 0
+  failing: none
+  godot_safe: no script error (Godot's exit status 0).
+
+MUTATION 17: the reaching count tried before the count one short
+  06:10:22 to 06:11:06; Total: 8  Passed: 8  Failed: 0
+  failing: none
+  godot_safe: no script error (Godot's exit status 0).
+
+MUTATION 18: the change's receiver among equals is the last (the cell's walk)
+  05:29:18 to 05:30:05; Total: 8  Passed: 6  Failed: 2
+  failing: settle_pack_equals_twin_on_states, settle_pack_equals_twin_drawn
+  godot_safe: no script error (Godot's exit status 1).
+
+MUTATION 19: the change's receiver among equals is the last (the crossing group)
+  05:30:05 to 05:30:52; Total: 8  Passed: 5  Failed: 3
+  failing: settle_pack_equals_twin_on_states, settle_pack_equals_twin_drawn, settle_pack_every_kind_scene
+  godot_safe: no script error (Godot's exit status 1).
+
+MUTATION 20: a share's giver among equals is the last
+  05:30:52 to 05:31:39; Total: 8  Passed: 5  Failed: 3
+  failing: settle_pack_equals_twin_on_states, settle_pack_equals_twin_drawn, settle_pack_every_kind_scene
+  godot_safe: no script error (Godot's exit status 1).
+
+MUTATION 21: a share's receiver among equals is the last
+  05:31:39 to 05:32:25; Total: 8  Passed: 5  Failed: 3
+  failing: settle_pack_equals_twin_on_states, settle_pack_equals_twin_drawn, settle_pack_every_kind_scene
+  godot_safe: no script error (Godot's exit status 1).
+
+MUTATION 22: a crossing keeps its carry
+  05:32:25 to 05:33:12; Total: 8  Passed: 6  Failed: 2
+  failing: settle_pack_equals_twin_on_states, settle_pack_equals_twin_drawn
+  godot_safe: no script error (Godot's exit status 1).
+
+MUTATION 23: a class's viscosity is its last particle's
+  05:56:42 to 05:57:39; Total: 8  Passed: 7  Failed: 1
+  failing: settle_pack_equals_twin_on_states
+  godot_safe: no script error (Godot's exit status 1).
+
+MUTATION 24: the guard's largest amount among the particles that take part
+  05:52:58 to 05:54:09; Total: 8  Passed: 7  Failed: 1
+  failing: settle_pack_equals_twin_on_states
+  godot_safe: no script error (Godot's exit status 1).
+
+MUTATION 25: the remainder rule of b read from a's least
+  05:34:47 to 05:35:34; Total: 8  Passed: 5  Failed: 3
+  failing: settle_pack_equals_twin_on_states, settle_pack_equals_twin_drawn, settle_pack_every_kind_scene
+  godot_safe: no script error (Godot's exit status 1).
+
+MUTATION 26: a dead particle's class among the classes
+  06:11:06 to 06:11:49; Total: 8  Passed: 8  Failed: 0
+  failing: none
+  godot_safe: no script error (Godot's exit status 0).
+
+MUTATION 27: the quiet gate strict on the negative side
+  05:36:20 to 05:37:06; Total: 8  Passed: 6  Failed: 2
+  failing: settle_pack_equals_twin_on_states, settle_pack_equals_twin_drawn
+  godot_safe: no script error (Godot's exit status 1).
+
+MUTATION 28: a pair of no live particle runs
+  06:11:49 to 06:12:33; Total: 8  Passed: 8  Failed: 0
+  failing: none
+  godot_safe: no script error (Godot's exit status 0).
+
+MUTATION 29: the gravity optimum's numerator not held before the division
+  05:37:53 to 05:38:39; Total: 8  Passed: 8  Failed: 0
+  failing: none
+  godot_safe: no script error (Godot's exit status 0).
+
+MUTATION 30: the credit stored as accrued, not held to its range
+  05:38:39 to 05:39:26; Total: 8  Passed: 5  Failed: 3
+  failing: settle_pack_equals_twin_on_states, settle_pack_equals_twin_drawn, settle_pack_every_kind_scene
+  godot_safe: no script error (Godot's exit status 1).
+
+MUTATION 31: an exchange share capped by the gain, not 16 times it
+  05:39:26 to 05:40:12; Total: 8  Passed: 5  Failed: 3
+  failing: settle_pack_equals_twin_on_states, settle_pack_equals_twin_drawn, settle_pack_every_kind_scene
+  godot_safe: no script error (Godot's exit status 1).
+
+MUTATION 32: the upper flag for every live particle of the pair
+  05:40:12 to 05:40:59; Total: 8  Passed: 5  Failed: 3
+  failing: settle_pack_equals_twin_on_states, settle_pack_equals_twin_drawn, settle_pack_every_kind_scene
+  godot_safe: no script error (Godot's exit status 1).
+
+MUTATION 33: the out particles left out of a class's amount and viscosity (the medium)
+  05:57:39 to 05:58:35; Total: 8  Passed: 7  Failed: 1
+  failing: settle_pack_equals_twin_on_states
+  godot_safe: no script error (Godot's exit status 1).
+
+MUTATION 34: the out particles left out of the class sums of a slope
+  05:49:03 to 05:49:50; Total: 8  Passed: 6  Failed: 2
+  failing: settle_pack_equals_twin_on_states, settle_pack_equals_twin_drawn
+  godot_safe: no script error (Godot's exit status 1).
+
+MUTATION 35: the out particles left out of the fills
+  05:54:09 to 05:55:17; Total: 8  Passed: 6  Failed: 2
+  failing: settle_pack_equals_twin_on_states, settle_pack_equals_twin_drawn
+  godot_safe: no script error (Godot's exit status 1).
+

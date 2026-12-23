@@ -1,0 +1,14 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+the two math tests: 20 ms
+
+=== Unit Test Results ===
+
+  [PASS] liquid_math_less64_sub64 — expected less64 of the sixteen rows [true, false, false, false, false, false, true, false, true, false, true, false, true, false, true, false], sub64's words of the ten rows [[-1, 4294967295], [0, 4294967295], [0, 8], [-1, 4294967288], [2147483647, 4294967295], [-2147483648, 0], [0, 0], [-2147483648, 0], [2147483647, 4294967295], [-512, 0]], and 1024 drawn rows equal to GDScript's own compare and difference, both answers and both borrows among them; got [true, false, false, false, false, false, true, false, true, false, true, false, true, false, true, false], [[-1, 4294967295], [0, 4294967295], [0, 8], [-1, 4294967288], [2147483647, 4294967295], [-2147483648, 0], [0, 0], [-2147483648, 0], [2147483647, 4294967295], [-512, 0]], 0 mismatch(es), 487 less, 488 borrowing
+  [PASS] liquid_math_mul64_32_edges — expected mul64_32's words of the fourteen rows [[1073741823, 1], [1, 4294967294], [-1, 4294967293], [-1, 0], [-2, 4294967295], [-3, 2147483648], [-1073741824, 512], [2147483647, 4294967295], [-2147483648, 1], [2147483647, 4294967295], [0, 0], [524543, 2145386497], [-403701760, 268435456], [1074003968, 0]] and 1024 drawn rows equal to GDScript's own product, of both signs; got [[1073741823, 1], [1, 4294967294], [-1, 4294967293], [-1, 0], [-2, 4294967295], [-3, 2147483648], [-1073741824, 512], [2147483647, 4294967295], [-2147483648, 1], [2147483647, 4294967295], [0, 0], [524543, 2145386497], [-403701760, 268435456], [1074003968, 0]], 0 mismatch(es), 494 negative
+  [FAIL] settle_pack_equals_twin_on_states — expected every state with a name of its own, none refused, the twin's PLAIN walk, the tally's run and the pack equal to the twin in each of four phases and the pack's stage equal to the twin's, every declared name met, all 85 names of MUST_MEET met and none of NEVER_MET, the 18 outcomes derived by hand left, nothing logged; got 190 state(s) (190 names), refused [], 2470 compared, 0 wrong, declared and not met [], unmet ["pair: under the pace, the medium named by the amount of a particle that takes no part"], 18 derived with [] off, logged [] (11845 ms)
+
+Total: 3  Passed: 2  Failed: 1
+Loaded 19 substances
+godot_safe: no script error (Godot's exit status 1).
+exit 1

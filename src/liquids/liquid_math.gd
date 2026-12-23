@@ -24,7 +24,12 @@ extends RefCounted
 ## int; thermal_mass_fine and ambient_energy_of are the cell world's
 ## functions of those names (CellWorld, on its props; the twin's stage,
 ## LiqSpigot, on the substance table) on the words' road; and carry_of is
-## the carry of add64 for a sum a stage keeps by atomic adds.
+## the carry of add64 for a sum a stage keeps by atomic adds. less64,
+## sub64 and mul64_32 are the settle stage's two-word compare, difference
+## and product by a word (liquid settling plan, Task 18); the stage is
+## written out in GDScript first (LiquidSettlePack, held to the twin's
+## stage), so their GLSL functions, which each one's comment states, come
+## to the include with the stage itself (Task 19).
 ##
 ## Words: a GDScript int is 64 bits, so a 32-bit word is a convention this
 ## file holds and asserts (B1): an unsigned word is in [0, 2^32) and a
@@ -205,6 +210,81 @@ static func add64(hi_a: int, lo_a: int, hi_b: int, lo_b: int) -> PackedInt32Arra
 	var hi := hi_a + hi_b + carry
 	assert(fits_i32(hi), "LiquidMath.add64: the sum does not fit 64 bits")
 	return PackedInt32Array([hi, lo])
+
+
+static func less64(hi_a: int, lo_a: int, hi_b: int, lo_b: int) -> bool:
+	## Whether the two-word signed value (hi_a, lo_a) is under (hi_b,
+	## lo_b), the twin of the GLSL less64(int hi_a, uint lo_a, int hi_b,
+	## uint lo_b): the high words compare signed, and where they are equal
+	## the low words compare unsigned (a low word is the value's low 32
+	## bits whatever its sign: -1 is (-1, 0xFFFFFFFF) and -2^32 is (-1,
+	## 0), and 0xFFFFFFFF is above 0). Nothing is formed, so nothing can
+	## wrap; the high words must be signed words (asserted), the low
+	## words unsigned words in either reading. The settle stage orders
+	## its candidates' values through this (liquid settling design, S7).
+	assert(fits_i32(hi_a) and fits_i32(hi_b), "LiquidMath.less64: a high word is not a signed word")
+	if hi_a != hi_b:
+		return hi_a < hi_b
+	return _uword(lo_a) < _uword(lo_b)
+
+
+static func sub64(hi_a: int, lo_a: int, hi_b: int, lo_b: int) -> PackedInt32Array:
+	## The two's complement 64-bit difference (hi_a, lo_a) - (hi_b, lo_b)
+	## as [hi, lo], the twin of the GLSL sub64(int hi_a, uint lo_a, int
+	## hi_b, uint lo_b, out int hi, out uint lo): the low words subtract
+	## and wrap to a word, the borrow is the test that the first low word
+	## is under the second, and the high words subtract with it. 2^32 - 1
+	## is (1, 0) - (0, 1): the low difference wraps to 0xFFFFFFFF with a
+	## borrow that takes the high word to 0. The high word must stay a
+	## signed word (asserted: a wrap there is the one the GPU would
+	## suffer), so a caller holds the difference inside 64 bits by its
+	## own ranges.
+	assert(fits_i32(hi_a) and fits_i32(hi_b), "LiquidMath.sub64: a high word is not a signed word")
+	var la := _uword(lo_a)
+	var lb := _uword(lo_b)
+	var lo := (la - lb) & MASK32
+	var borrow := 1 if la < lb else 0
+	var hi := hi_a - hi_b - borrow
+	assert(fits_i32(hi), "LiquidMath.sub64: the difference does not fit 64 bits")
+	return PackedInt32Array([hi, lo])
+
+
+static func mul64_32(hi: int, lo: int, b: int) -> PackedInt32Array:
+	## The product of the two-word signed value v = hi * 2^32 + lo (hi a
+	## signed word, lo an unsigned word in either reading) and the signed
+	## word b as [hi, lo], which must fit 64 bits (asserted), the twin of
+	## the GLSL mul64_32(int hi, uint lo, int b, out int r_hi, out uint
+	## r_lo). From two word products of the magnitudes: |v| is formed by
+	## negation across the words as div_oriented64 forms it (the low word
+	## negated, the high word negated less the borrow a non-zero low word
+	## costs), |b| is a word up to 2^31, and |v| * |b| = (mag_hi * |b|) *
+	## 2^32 + mag_lo * |b|: umulExtended gives the low product's two
+	## words, the high product must fit one word (its high word 0, which
+	## the GLSL does not form: it takes the wrapping product mag_hi *
+	## |b|), and the result's high word is that word plus the low
+	## product's high word, which must not carry. The sign is restored by
+	## the same negation: a negative product may reach -2^63, a positive
+	## one 2^63 - 1. So -3 by 5 is |(-1, 0xFFFFFFFD)| = (0, 3), times 5
+	## (0, 15), negated (-1, 0xFFFFFFF1). The settle stage forms an
+	## amount by a slope through this (liquid settling design, S6, N2).
+	assert(fits_i32(hi) and fits_i32(b), "LiquidMath.mul64_32: a factor's high word or the word is not a signed word")
+	var lo_w := _uword(lo)
+	var mag_lo := lo_w
+	var mag_hi := hi
+	if hi < 0:
+		mag_lo = (TWO32 - lo_w) & MASK32
+		mag_hi = -hi - (1 if lo_w != 0 else 0)
+	var mag_b := -b if b < 0 else b
+	var low := _umul_extended(mag_lo, mag_b)
+	var high := _umul_extended(mag_hi, mag_b)
+	assert(high[0] == 0, "LiquidMath.mul64_32: the product does not fit 64 bits")
+	var top := high[1] + low[0]
+	if (hi < 0) == (b < 0):
+		assert(top <= I32_MAX, "LiquidMath.mul64_32: the product does not fit 64 bits")
+		return PackedInt32Array([top, low[1]])
+	assert(top < 0x80000000 or (top == 0x80000000 and low[1] == 0), "LiquidMath.mul64_32: the product does not fit 64 bits")
+	var negated_lo := (TWO32 - low[1]) & MASK32
+	return PackedInt32Array([-top - (1 if low[1] != 0 else 0), negated_lo])
 
 
 static func carry_of(was: int, term: int) -> int:
