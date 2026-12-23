@@ -97,30 +97,33 @@ extends RefCounted
 ##  8. Every read of a download (download_reads): the pool downloaded
 ##     once with no failure (the state is the twin's; its reads are
 ##     counted and each one's buffer named: the driver's words, the
-##     scalars, then every array of the state that holds a word, 51 = 1 +
-##     1 + 49), then once for each of them with that read failed and
-##     every read behind it good again: no state is handed out, and the
-##     loss names that read's buffer. A device that is back for the next
-##     read does not make a failed read believed: every read is checked
-##     by itself. Then the same with every read from the third on failed,
-##     and with the second and the fourth handed on under the word of an
-##     earlier read. After each the device holds the twin's state.
-##  9. Every read of the slow road (slow_road_reads): the 2x2 state whose
-##     lists pass their room (LiquidReadbackStates.escaped_past_the_room),
-##     whose readback is not whole, so that the solver reads the state
-##     back to run the twin's merge on it and write it back. With no
-##     failure the readback is the twin's and the reads are 51: the
-##     buffer's own, the driver's words, the scalars and the 48 arrays
-##     that hold a word; then once for each of the 50 behind the buffer's
-##     own, that read failed: the readback is null, the solver lost, no
-##     merge is run on a state that was not handed out and nothing is
-##     written back: the device's state differs from the one before the
-##     call in the merge's scratch alone, which the build's own stages
-##     wrote (until ruling R140 a state read as zeros went back up here,
-##     and the liquid was gone). And its reads 1 and 3 under an earlier
-##     word: refused alike. The solver counts each as a readback that
-##     took the slow road (readbacks_slow: 1 behind the first, 53 behind
-##     all: the count the twelve scenes pin at 0).
+##     scalars, then every array of the state that holds a word, 56 = 1
+##     + 1 + 54: DOWNLOAD_READS), then once for each of them with that
+##     read failed and every read behind it good again: no state is
+##     handed out, and the loss names that read's buffer. A device that
+##     is back for the next read does not make a failed read believed:
+##     every read is checked by itself. Then the same with every read
+##     from the third on failed, and with the second and the fourth
+##     handed on under the word of an earlier read. After each the
+##     device holds the twin's state.
+##  9. Every read of the slow road (slow_road_reads): the 2x2 state
+##     whose lists pass their room
+##     (LiquidReadbackStates.escaped_past_the_room), whose readback is
+##     not whole, so that the solver reads the state back to run the
+##     twin's merge on it and write it back. With no failure the
+##     readback is the twin's and the reads are 56: the buffer's own,
+##     the driver's words, the scalars and the 53 arrays that hold a
+##     word (SLOW_READS); then once for each of the 55 behind the
+##     buffer's own, that read failed: the readback is null, the solver
+##     lost, no merge is run on a state that was not handed out and
+##     nothing is written back: the device's state differs from the one
+##     before the call in the merge's scratch alone, which the build's
+##     own stages wrote (until ruling R140 a state read as zeros went
+##     back up here, and the liquid was gone). And its reads 1 and 3
+##     under an earlier word: refused alike. The solver counts each as a
+##     readback that took the slow road (readbacks_slow: 1 behind the
+##     first, 58 = 1 + 55 + 2 behind all: the count the twelve scenes
+##     pin at 0).
 ## 10. The save's read of the header and the hash's download
 ##     (save_and_hash): a save whose last read, of the readback buffer's
 ##     header, fails is empty, and a hash whose first read fails is 0,
@@ -129,29 +132,33 @@ extends RefCounted
 ##     particles and the hash is the twin's.
 ## 11. What the bridge hands again behind an apply a fault halted
 ##     (halted_apply; rulings R127 and R140). The pool tick of the unit
-##     suite (TestLiquidLost: 256 slots, 254 in use, ten spawn requests,
-##     two sure of a slot and eight waiting) on the device, the count of an
-##     apply before laid in the device's word, 9; the solver's count set
-##     to 1, so that the apply's opening check halts it. The next
-##     boundary: the fault's line names the apply and the count its check
-##     covered, 1, beside the device's 254; the readback reports no entry
-##     taken, not the 9 of another list, by which the build would have
-##     handed the last row alone again; the build hands the eight waiting
-##     rows again and says that two are lost; and the device's state, the
-##     world's hash and the build's messages are those of the twin whose
-##     apply was told not to run (HaltingTwinSolver); a save made then
-##     holds a count of 0 too. And the word a build stamps in the
-##     buffer's header, read from the device itself behind two builds:
-##     neither is 0 and the two differ. And the apply that hands no entry
+##     suite (TestLiquidLost: 256 slots, 254 in use, its drops laid at
+##     POOL_AMOUNT, ten spawn requests, two sure of a slot and eight
+##     waiting) on the device, the count of an apply before laid in the
+##     device's word, 9; the solver's count set to 1, so that the
+##     apply's opening check halts it. The next boundary: the fault's
+##     line names the apply and the count its check covered, 1, beside
+##     the device's 254; the readback reports no entry taken, not the 9
+##     of another list, by which the build would have handed the last
+##     row alone again; the build hands the eight waiting rows again and
+##     says that two are lost; and the device's state, the world's hash
+##     and the build's messages are those of the twin whose apply was
+##     told not to run (HaltingTwinSolver); a save made then holds a
+##     count of 0 too. And the word a build stamps in the buffer's
+##     header, read from the device itself behind two builds: neither is
+##     0 and the two differ. And the apply that hands no entry
 ##     (halted_apply_without_entries; ruling R154 (6)): the pool's first
 ##     boundary run on both, its apply taking two; the second's build
 ##     reads a count of 2 on both; then an apply with no request, halted
-##     (the device holds 254 again: the two taken raised cell 5 to 18 and
-##     the apply's merge brought it back to 16; the count its check
-##     covered is 1). The build behind it reads 0 on both, and a save
-##     holds 0 on both: the not-taken word is written at every dispatched
-##     apply (until the ruling the device said 2 there, the count of the
-##     apply before).
+##     (the device holds 254 again: the two taken raised cell 5 to 18,
+##     and they are paints of 3000 and 3001, slivers, which the apply's
+##     mend joins into a drop of the cell, so it holds 16 again and
+##     nothing merges; the drops are laid at POOL_AMOUNT, no sliver, so
+##     the mend joins none of them; the count its check covered is 1).
+##     The build behind it reads 0 on both, and a save holds 0 on both:
+##     the not-taken word is written at every dispatched apply (until
+##     the ruling the device said 2 there, the count of the apply
+##     before).
 ## 12. A buffer the build did not reach (unreached_build), with no seam:
 ##     a readback built and read as it is; then the frame is asked for
 ##     the blocks of a build (LiquidGpuFrame.readback_blocks) and none is
@@ -193,13 +200,13 @@ extends RefCounted
 ## 15. A read stages nothing (read_stages_nothing; ruling R154 (1)). The
 ##     pool stood, a read believed (so that nothing staged waits), a
 ##     substep run on both and the wait for it taken as given up; then
-##     53 reads: the driver's words, the scalars through the frame, and a
-##     download's 51. Each is stamped by a dispatch of the frame's own
-##     (53 stamps), which the plan's count of dispatches does not hold
-##     (0), every one is believed, the state is the twin's, and no buffer
-##     is said to wait on a write. A mask handed behind them asks the
-##     proof, which reads two seals, the driver's and the scalars', and
-##     no more, and is written.
+##     58 reads: the driver's words, the scalars through the frame, and
+##     a download's 56 (58 = 2 + DOWNLOAD_READS). Each is stamped by a
+##     dispatch of the frame's own (58 stamps), which the plan's count
+##     of dispatches does not hold (0), every one is believed, the state
+##     is the twin's, and no buffer is said to wait on a write. A mask
+##     handed behind them asks the proof, which reads two seals, the
+##     driver's and the scalars', and no more, and is written.
 ## 16. No write behind a wait that gave up (ruling R154 (2)): each write
 ##     the solver makes, asked behind a wait taken as given up with the
 ##     proof's first read handed on as zeros. The write is not staged,
@@ -224,10 +231,10 @@ extends RefCounted
 ##        lines, the fault's (it covered 1, the device holds 3) and the
 ##        proof's; the solver took the device's count, 3; the fault's
 ##        word still stands on the device;
-##     f. the slow road's write-back (refused_write_back): the state of
-##        clause 9, its 51 reads good: no readback, none held, 52 reads,
-##        and the state differs from the one before in the merge's
-##        scratch alone;
+##     f. the slow road's write-back (refused_write_back): the state
+##        of clause 9, its 56 reads good (SLOW_READS): no readback, none
+##        held, 56 reads, and the state differs from the one before in
+##        the merge's scratch alone;
 ##     g. the proof the device gives (proof_answered): the wait in
 ##        doubt, a read of the driver's words believed behind it (which
 ##        ends no doubt), then a mask handed. With nothing staged the
@@ -248,18 +255,18 @@ extends RefCounted
 ##        upload in doubt writes 7 again, the load's.
 ## 17. A load (load_ends_it, load_reads; ruling R154 (3)). A save taken,
 ##     two substeps run on both, the solver lost by a failed read; the
-##     save loaded on both ends the loss in 50 reads (the scalars and the
-##     49 arrays: a lost solver's download reads no driver's words) with
-##     no line, the state is the twin's, and a tick's twelve substeps and
-##     its readback are the twin's. A load whose read fails uploads
-##     nothing, the device's state the twin's behind the substeps: on a
-##     lost solver, its first read failed (one read, the first loss's
-##     text kept); on one that is not lost, its first read failed (lost
-##     in load of the driver's words) and its last, the 51st (lost in
-##     load of merge_solute_amt_b). And an empty save, what a solver
-##     that could not save hands out, is refused with one line and no
-##     read, by a solver that is not lost and by a lost one, which stays
-##     lost.
+##     save loaded on both ends the loss in 55 reads (the scalars and
+##     the 54 arrays, DOWNLOAD_READS - 1: a lost solver's download reads
+##     no driver's words) with no line, the state is the twin's, and a
+##     tick's twelve substeps and its readback are the twin's. A load
+##     whose read fails uploads nothing, the device's state the twin's
+##     behind the substeps: on a lost solver, its first read failed (one
+##     read, the first loss's text kept); on one that is not lost, its
+##     first read failed (lost in load of the driver's words) and its
+##     last, the 56th (DOWNLOAD_READS; lost in load of
+##     merge_solute_amt_b). And an empty save, what a solver that could
+##     not save hands out, is refused with one line and no read, by a
+##     solver that is not lost and by a lost one, which stays lost.
 ## 18. What a lost solver still allows leaves the frame's awaited word
 ##     and the header's stamp as they were (allowed_while_lost; ruling
 ##     R154 (3)): behind a readback whose read failed, lost, unusable,
@@ -310,6 +317,13 @@ const LIQUID := LiquidConstants.KIND_LIQUID
 ## The seed of the states laid by hand; the golden scene's solver is set
 ## up at its tick's own, 42.
 const SEED := 1811
+## The amount of a particle of pool() and of every spawn request a clause
+## hands it, and of a drop of the unit suite's pool tick as clause 11 lays
+## it (ruling R303 of the settling plan's Task 17): at or above SIZE_MIN_Q
+## (16_384), so no particle is a sliver and the walk mends none, and at or
+## under the spawn amount (131_072), so neither clause of the division
+## takes one. The counts the fault lines name stand by it.
+const POOL_AMOUNT := 20_000
 ## The solver's members a clause reaches behind it: the frame (its seam
 ## and its read), the driver's CPU side, the readback's hold and the tick.
 const FRAME_MEMBER := "_frame"
@@ -358,13 +372,23 @@ const BEFORE_COUNT := 9
 const LOADED_COUNT := 7
 ## The reads of a download of the pool with its lists built, from a
 ## solver that is not lost (clauses 8, 15, 17): the driver's words, the
-## scalars and the 49 arrays of the state, each of which holds a word.
-const DOWNLOAD_READS := 1 + 1 + 49
+## scalars and the 54 arrays of the state (LiquidGpuFrame.buffer_rows),
+## each of which holds a word there: the particles (3 live), the lists
+## (3 entries) and every other array, sized by the grid, the slots or the
+## table. Five of the 54 came with the settling plan's Task 14 (commit
+## 4aee27a): cell_sub_condensed and cell_slab_amount, a word per cell per
+## substance id, rest_liquid and p_air, a word per cell, and slab_order,
+## a word per id; each is sized by the grid or the table alone, so each
+## holds a word on any state. The count stood at 49 behind them until
+## ruling R304 of the settling plan's Task 17; the unit suite holds it to
+## the list (lost_read_counts_follow_buffer_rows).
+const DOWNLOAD_READS := 1 + 1 + 54
 ## The reads of the slow road on the 2x2 state whose lists pass their
 ## room (clauses 9 and 16): the readback buffer's own, the driver's
-## words, the scalars and the 48 arrays that hold a word (the state's
-## lists hold none).
-const SLOW_READS := 1 + 1 + 1 + 48
+## words, the scalars and the 53 arrays that hold a word: every array of
+## the 54 but cell_particles, which holds none (the state's lists hold
+## no entry); the five of Task 14 hold a word here as on the pool.
+const SLOW_READS := 1 + 1 + 1 + 53
 ## The words chosen for four reads behind the row laid at 1 (clause 13;
 ## LiquidGpuFrame.nonce_after): 1 * 48_271; 48_271 * 48_271 =
 ## 2_330_089_441, less the prime 2_147_483_647; and the two behind it
@@ -383,11 +407,16 @@ static func run_test(_tree: SceneTree) -> Dictionary:
 
 
 static func pool() -> LiquidState:
-	## A 4x4 grid with three water particles of 1000 in cell 5: a pool
-	## with nothing to merge or split.
+	## A 4x4 grid with three water particles of POOL_AMOUNT in cell 5: a
+	## pool with nothing to mend, merge or split. No particle is a sliver
+	## (POOL_AMOUNT is at or above SIZE_MIN_Q) and none is above the spawn
+	## amount, and three, or four with a clause's spawn request of
+	## POOL_AMOUNT (80_000 in the cell), are under MERGE_ABOVE (16), so an
+	## apply leaves the count the fault lines name: 3, or 4 behind a spawn.
+	## The energy edits the clauses hand change no amount.
 	var s := LiquidApplyStates.blank(4, 4)
 	for _n in range(3):
-		LiquidApplyStates.put(s, 5, H.WATER, LIQUID, 1000, 10)
+		LiquidApplyStates.put(s, 5, H.WATER, LIQUID, POOL_AMOUNT, 10)
 	return s
 
 
@@ -667,7 +696,7 @@ static func sync_read(stale: bool, counter: ErrorCounter, failures: PackedString
 	gpu.apply(LiquidEdits.new(), nothing, CellTick.spigot_off(), 1)
 	var edits := LiquidEdits.new()
 	edits.add_set_energy(5, 9999)
-	var spawns: Array[Dictionary] = [{"cell": 5, "substance": H.WATER, "kind": LIQUID, "amount": 500, "energy": 5}]
+	var spawns: Array[Dictionary] = [{"cell": 5, "substance": H.WATER, "kind": LIQUID, "amount": POOL_AMOUNT, "energy": 5}]
 	var on := {"on": true, "x_q": 100_000, "y_q": 100_000, "vel_x_q": 0, "vel_y_q": 1000, "substance": H.WATER, "rate_q": 4096}
 	var tick_before: int = gpu.get(TICK_MEMBER)
 	var recorded := gpu.dispatches_recorded()
@@ -776,7 +805,7 @@ static func fault_read(stale: bool, counter: ErrorCounter, failures: PackedStrin
 			"apply":
 				var edits := LiquidEdits.new()
 				edits.add_set_energy(5, 9999)
-				var spawns: Array[Dictionary] = [{"cell": 5, "substance": H.WATER, "kind": LIQUID, "amount": 500, "energy": 5}]
+				var spawns: Array[Dictionary] = [{"cell": 5, "substance": H.WATER, "kind": LIQUID, "amount": POOL_AMOUNT, "energy": 5}]
 				gpu.apply(edits, spawns, {"on": true, "x_q": 100_000, "y_q": 100_000, "vel_x_q": 0, "vel_y_q": 1000, "substance": H.WATER, "rate_q": 4096}, 7)
 		var said := counter.logged(lines)
 		var made_reads := gpu.device_reads() - reads
@@ -845,7 +874,7 @@ static func checks_by_read(counter: ErrorCounter, failures: PackedStringArray) -
 	if gpu == null:
 		failures.append("%s: the solver has no device after setup" % label)
 		return [alone.size(), applied.size()]
-	var spawns: Array[Dictionary] = [{"cell": 5, "substance": H.WATER, "kind": LIQUID, "amount": 500, "energy": 5}]
+	var spawns: Array[Dictionary] = [{"cell": 5, "substance": H.WATER, "kind": LIQUID, "amount": POOL_AMOUNT, "energy": 5}]
 	gpu.apply(LiquidEdits.new(), spawns, CellTick.spigot_off(), 1)
 	gpu.read_verdict()
 	drv = gpu.get(DRIVER_MEMBER)
@@ -869,7 +898,7 @@ static func live_read(stale: bool, counter: ErrorCounter, failures: PackedString
 	var label := "live_count's read, %s" % ("an earlier word" if stale else "zeros")
 	var figures: Array[int] = []
 	var none := LiquidEdits.new()
-	var spawns: Array[Dictionary] = [{"cell": 5, "substance": H.WATER, "kind": LIQUID, "amount": 500, "energy": 5}]
+	var spawns: Array[Dictionary] = [{"cell": 5, "substance": H.WATER, "kind": LIQUID, "amount": POOL_AMOUNT, "energy": 5}]
 	for failed: bool in [true, false]:
 		var made := stood(pool())
 		var gpu: LiquidGpuSolver = made[0]
@@ -1087,9 +1116,9 @@ static func halted_apply(counter: ErrorCounter, failures: PackedStringArray) -> 
 	## boundary holds].
 	var label := "the boundary behind a halted apply"
 	var halting := HaltingTwinSolver.new()
-	var model: CellTick = U._pool_tick(halting)
+	var model: CellTick = U._pool_tick(halting, U.LAID, POOL_AMOUNT)
 	var laid := LiquidTwinSolver.new()
-	var start: CellTick = U._pool_tick(laid)
+	var start: CellTick = U._pool_tick(laid, U.LAID, POOL_AMOUNT)
 	var gpu := LiquidGpuSolver.new()
 	gpu.setup(4, 4, L.props(), 42)
 	if not gpu.available():
@@ -1274,7 +1303,7 @@ static func answered_out_of_range(counter: ErrorCounter, failures: PackedStringA
 
 
 static func read_stages_nothing(counter: ErrorCounter, failures: PackedStringArray) -> Array[int]:
-	## Clause 15. Returns [the stamps recorded for the 53 reads, the
+	## Clause 15. Returns [the stamps recorded for the 58 reads, the
 	## dispatches of the plan recorded by them, the reads, the buffers a
 	## write waits on behind them, the lines logged; then the reads of the
 	## proof a write behind them asked, the reads the solver counts for
@@ -1326,7 +1355,7 @@ static func refused_writes(counter: ErrorCounter, failures: PackedStringArray) -
 	var figures: Array[int] = []
 	var edits := LiquidEdits.new()
 	edits.add_set_energy(5, 9999)
-	var spawns: Array[Dictionary] = [{"cell": 5, "substance": H.WATER, "kind": LIQUID, "amount": 500, "energy": 5}]
+	var spawns: Array[Dictionary] = [{"cell": 5, "substance": H.WATER, "kind": LIQUID, "amount": POOL_AMOUNT, "energy": 5}]
 	var on := {"on": true, "x_q": 100_000, "y_q": 100_000, "vel_x_q": 0, "vel_y_q": 1000, "substance": H.WATER, "rate_q": 4096}
 	for way: String in ["set_obstacles", "apply", "run_boundary_stage"]:
 		var label := "a write behind a wait that gave up, by %s" % way
@@ -1542,7 +1571,7 @@ static func proof_answered(counter: ErrorCounter, failures: PackedStringArray) -
 	var figures: Array[int] = []
 	var edits := LiquidEdits.new()
 	edits.add_set_energy(5, 9999)
-	var spawns: Array[Dictionary] = [{"cell": 5, "substance": H.WATER, "kind": LIQUID, "amount": 500, "energy": 5}]
+	var spawns: Array[Dictionary] = [{"cell": 5, "substance": H.WATER, "kind": LIQUID, "amount": POOL_AMOUNT, "energy": 5}]
 	var on := {"on": true, "x_q": 100_000, "y_q": 100_000, "vel_x_q": 0, "vel_y_q": 1000, "substance": H.WATER, "rate_q": 4096}
 	for staged: bool in [false, true]:
 		var label := "a proof the device gives, %s" % ("behind an apply's writes" if staged else "with nothing staged")
@@ -1614,7 +1643,7 @@ static func upload_in_doubt(counter: ErrorCounter, failures: PackedStringArray) 
 	gpu.cleanup()
 	# The count's word: an apply that hands one entry, which its spawn stage takes; then a state uploaded, with the apply's wait in doubt or not.
 	var none := LiquidEdits.new()
-	var spawns: Array[Dictionary] = [{"cell": 5, "substance": H.WATER, "kind": LIQUID, "amount": 500, "energy": 5}]
+	var spawns: Array[Dictionary] = [{"cell": 5, "substance": H.WATER, "kind": LIQUID, "amount": POOL_AMOUNT, "energy": 5}]
 	for wait: String in ["short", "in doubt", "in doubt and proved"]:
 		made = stood(pool())
 		gpu = made[0]
@@ -1958,7 +1987,7 @@ static func check_named_behind_an_apply(counter: ErrorCounter, failures: PackedS
 	var figures: Array[int] = []
 	var live := "the device holds more particles than the dispatches covered"
 	var none := LiquidEdits.new()
-	var spawns: Array[Dictionary] = [{"cell": 5, "substance": H.WATER, "kind": LIQUID, "amount": 500, "energy": 5}]
+	var spawns: Array[Dictionary] = [{"cell": 5, "substance": H.WATER, "kind": LIQUID, "amount": POOL_AMOUNT, "energy": 5}]
 	for by_readback: bool in [true, false]:
 		var label := "the check a fault's line names behind an apply that ran, read by %s" % ("a readback" if by_readback else "read_verdict")
 		var made := stood(pool())
@@ -2002,9 +2031,9 @@ static func halted_apply_without_entries(counter: ErrorCounter, failures: Packed
 	## the halting twin's].
 	var label := "the boundary behind a halted apply that handed no entry"
 	var halting := HaltingTwinSolver.new()
-	var model: CellTick = U._pool_tick(halting)
+	var model: CellTick = U._pool_tick(halting, U.LAID, POOL_AMOUNT)
 	var laid := LiquidTwinSolver.new()
-	var start: CellTick = U._pool_tick(laid)
+	var start: CellTick = U._pool_tick(laid, U.LAID, POOL_AMOUNT)
 	var gpu := LiquidGpuSolver.new()
 	gpu.setup(4, 4, L.props(), 42)
 	if not gpu.available():

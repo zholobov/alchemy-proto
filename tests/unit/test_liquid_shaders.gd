@@ -1173,29 +1173,44 @@ static func _test_shaders_names_clear_of_metal_functors() -> Dictionary:
 	## (tests/perf/liquids/settling/logs/device/
 	## windowed_metal_task17_refused.log) and passed on Vulkan; the rest
 	## of the family is refused without measuring. The definitions are read
-	## as the static guards read them (TestStaticGuards.glsl_functions: a
-	## line of code that begins with a return type, a name and an opening
-	## parenthesis), and the reading proves itself on the merge and split's
-	## stage, in which it must find join, mend_run and merge_run (a reading
-	## that found no function would find no offender either). Expected: no
-	## offender. Break: rename a stage's or an include's function to one of
-	## those names.
+	## as the static guards read them (TestStaticGuards.glsl_functions),
+	## which recognises a definition whose line begins, unindented, with a
+	## return type of one word (void, bool, int, uint or an integer or bool
+	## vector), a name and an opening parenthesis, and would miss one whose
+	## return type is two words (a qualifier before it) or another type,
+	## or whose name stands on another line than its return type. The
+	## reading proves itself on the merge and split's stage, in which it
+	## must find join, mend_run and merge_run (a reading that found no
+	## function would find no offender either), and the guard holds that
+	## it read every file the directory lists of those two extensions (the
+	## count read, of files whose text is not empty, equals the count
+	## listed, and the count listed is above the number of stages
+	## LiquidDispatchPlan.STAGE_FILES names, the includes beside them), so
+	## that a new stage or include is read without an edit here. Expected:
+	## no offender. Break: rename a stage's or an include's function to one
+	## of those names.
 	var functors: PackedStringArray = ["plus", "minus", "multiplies", "divides", "modulus", "negate", "equal_to", "not_equal_to", "greater",
 		"less", "greater_equal", "less_equal", "logical_and", "logical_or", "logical_not", "bit_and", "bit_or", "bit_xor", "bit_not"]
 	var offenders := PackedStringArray()
-	var files := 0
+	var listed := 0
+	var read := 0
 	var dir := DirAccess.open(SHADER_DIR)
 	if dir != null:
 		for file_name in dir.get_files():
 			if not (file_name.ends_with(LiquidShaders.STAGE_EXTENSION) or file_name.ends_with(".glslinc")):
 				continue
-			files += 1
-			for function_name in TestStaticGuards.glsl_functions(FileAccess.get_file_as_string(SHADER_DIR + file_name)):
+			listed += 1
+			var text := FileAccess.get_file_as_string(SHADER_DIR + file_name)
+			if text.is_empty():
+				continue
+			read += 1
+			for function_name in TestStaticGuards.glsl_functions(text):
 				if functors.has(function_name):
 					offenders.append("%s: %s" % [file_name, function_name])
 	var merge_split := TestStaticGuards.glsl_functions(FileAccess.get_file_as_string(SHADER_DIR + "liq_merge_split" + LiquidShaders.STAGE_EXTENSION))
 	var reads := merge_split.has("join") and merge_split.has("mend_run") and merge_split.has("merge_run")
-	var ok := offenders.is_empty() and reads and files == 32
-	var msg := "expected no function of the 32 stage and include files of %s named as one of Metal's function objects %s, and the reading to find join, mend_run and merge_run in liq_merge_split; got %d file(s), offenders %s, the reading found them %s" % [
-		SHADER_DIR, str(functors), files, str(offenders), str(reads)]
+	var stages := LiquidDispatchPlan.STAGE_FILES.size()
+	var ok := offenders.is_empty() and reads and read == listed and listed > stages
+	var msg := "expected no function of the stage and include files of %s named as one of Metal's function objects %s, every file listed read and more listed than the %d stages LiquidDispatchPlan.STAGE_FILES names, and the reading to find join, mend_run and merge_run in liq_merge_split; got %d listed, %d read, offenders %s, the reading found them %s" % [
+		SHADER_DIR, str(functors), stages, listed, read, str(offenders), str(reads)]
 	return H.result("shaders_names_clear_of_metal_functors", ok, msg)

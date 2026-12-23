@@ -291,15 +291,20 @@ static func _test_twin_is_never_lost() -> Dictionary:
 	return H.result("lost_twin_is_never_lost", ok, msg)
 
 
-static func _pool_tick(solver: LiquidTwinSolver, laid: int = LAID) -> CellTick:
+static func _pool_tick(solver: LiquidTwinSolver, laid: int = LAID, drop: int = DROP) -> CellTick:
 	## A CellTick over an open 4x4 world (no wall, no sky, air ONE at
 	## ambient in all sixteen cells: 256 slots) with a bare vessel and the
 	## solver given, set up on it at the seed 42 with `laid` water
-	## particles of DROP at rest laid, sixteen a cell from cell 0 on and
+	## particles of `drop` at rest laid, sixteen a cell from cell 0 on and
 	## the rest in the cell behind the last full one: by default LAID =
 	## 254, sixteen in each of cells 0 to 14 and fourteen in cell 15, two
 	## slots free; with LAID_FAR = 100, sixteen in each of cells 0 to 5 and
-	## four in cell 6. No cell is above MERGE_ABOVE.
+	## four in cell 6. No cell is above MERGE_ABOVE. By default a drop is
+	## DROP, a sliver under the size rule, which the suites here read on
+	## the twin's own words; the windowed test_liquid_lost_read lays drops
+	## that are no sliver (its POOL_AMOUNT, ruling R303 of the settling
+	## plan's Task 17), so that an apply that runs mends none of them and
+	## the device's count its fault line names stands.
 	var w := CellWorld.new(4, 4)
 	var p := L.props()
 	H.fill_air(w, p)
@@ -307,7 +312,7 @@ static func _pool_tick(solver: LiquidTwinSolver, laid: int = LAID) -> CellTick:
 	solver.set_obstacles(w.mask)
 	for slot in range(laid):
 		var cell := slot / 16
-		L.add(solver.state, (cell % 4) * POS_ONE + POS_ONE / 2, (cell / 4 + 1) * POS_ONE - 1, 0, 0, H.WATER, KIND_LIQUID, DROP, 0)
+		L.add(solver.state, (cell % 4) * POS_ONE + POS_ONE / 2, (cell / 4 + 1) * POS_ONE - 1, 0, 0, H.WATER, KIND_LIQUID, drop, 0)
 	var t := CellTick.new(w, p, Vessel.new())
 	t.solver = solver
 	return t

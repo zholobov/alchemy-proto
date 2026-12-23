@@ -77,6 +77,8 @@ Round 2, both drivers: **0 differences** (by case: none). Clause 1 took 45_167 m
 | crowd_keys_512 (the mend's n * n beside the merge's n * (n - 1) / 2) | 26_360 | 75_437 | 75_350 | 75_005 |
 | crowd_keys_1024 | 97_783 | 281_092 | 280_985 | 279_529 |
 
+The sandbox's apply that hands nothing (clause 7) waited for the device 1_828 us on Vulkan at the base (Task 16c's log, load 6.85 13.86 14.92, its max 4_005 us) and 3_961 us in round 2 (load 3.57 7.75 10.21); on Metal 3_919 us and 3_955 us. One run each; the cause (the mend's scan of every cell, or the load) was not sought: a figure for plan Task 22, not a judgement. The fix rounds' figures, each beside its load, are in their section: fix round 1's Vulkan gate (22_744 us at a load of 37.99) is no measurement, the machine being loaded by a run that was not ours; fix round 2's, at loads under 3, are Vulkan 3_950 us (max 3_957) and Metal 1_822 us (max 4_028).
+
 Load averages: red 2.84 3.42 5.12; round 1 on Vulkan 11.19 10.29 7.74; round 2 on Vulkan 3.57 7.75 10.21, on Metal 8.58 8.25 9.63. The largest, crowd_keys_1024 at 280 ms on Metal, is under a third of the second the Metal driver waits for a dispatch. The mend on the keys' crowd costs about twice the merge's search, as the stage's header counts it (n * n against n * (n - 1) / 2); the stage's and the pack's cost paragraphs carry these figures.
 
 ## Each failing test's first difference (both drivers, word for word, as at round 1)
@@ -89,11 +91,92 @@ Load averages: red 2.84 3.42 5.12; round 1 on Vulkan 11.19 10.29 7.74; round 2 o
 - `liquid_lost_read`: 22 (base 27), the first `an upload behind the loss: the tick's readback: equal; the state after it: cell_start[41]: twin 5, gpu 6`; the base's `live: twin 1, gpu 3` is gone.
 - `liquid_scenarios_gpu`: 35 clauses (as at the base).
 
-None of them opens with a difference of `live` or of an appended slot. What they name is whole substeps (`cell_start`, `particles`: the twin's settle stage) and, behind them, the readback's fields.
+What round 2 shows, said as the review of the task found it (fix round 1 corrects the sentence that stood here, which gave every line to the settle stage). Each test opens with a difference of a substep's array (`cell_start`, `particles`) or of the readback (`slot_count`), and the first lines and the arrays they name are as listed above. Each test prints its first eight differences alone, so the lines past the eighth were not shown in round 2 and were not shown to be the settle stage's. And round 2's `liquid_lost_read` held five lines that this task caused, the device's mend joining the slivers of `pool()` and of the unit suite's `_pool_tick`, so that the counts the expected fault lines name no longer held (three `the read logged [], not ...` lines, one call not halted with `changed: twin false, gpu true`, and `the device holds 16`, not `254`); fix round 1 restores those pools' premise (ruling R303), below.
 
 ## The two drivers
 
 Every test's line is the same on both drivers once the timings ("mean ... us", "max ... us", "took ... ms") and the load averages are masked: all eleven. Every line of round 2 on Vulkan but `liquid_parity_apply`'s is the same, so masked, as round 1's on Vulkan. The Metal log holds the engine's one `WARNING: Never signaled fence.`, as the base's does.
+
+## Fix rounds 1 and 2 (2026-12-23)
+
+### Ruling R303 (fix round 1): the pools stand under the size rule
+
+The review of the task found `liquid_lost_read` failing by this task's mend (its Important 1) and three minors. Ruling R303 (of R302's kind): `test_liquid_lost_read.gd`'s `pool()` lays three particles of `POOL_AMOUNT` = 20_000 and every spawn request its clauses hand is of 20_000 (no sliver, at or under the spawn amount: the counts the fault lines name stand); the unit suite's `_pool_tick` takes the drop's amount as a parameter (`drop`, DROP by default, so no headless figure moves) and clause 11 lays its drops at `POOL_AMOUNT`; its paints stay PAINT + k, slivers, which the mend joins into a drop of cell 5, so the cell holds 16 again and the fault line's 254 stands (before the rule the merge brought it back). By the sweep below, `compare_hold_mark` of `test_liquid_parity_readback.gd` laid three slivers of 1000 under a wanted list derived with nothing to wake (`[21, 0, 0, 1, 8, 1]`; round 2 got `[21, 1, 1, 1, 8, 1]`, the base `[21, 1, 0, 1, 8, 1]`, the twin having mended since Task 14): laid at 20_000 too. Sentences made true: `dead_slot_pool` (nothing mends: cell 5's sliver has no live partner), `stale_items` (the first apply's mend joins each cell's three), `crowded_pool` (the size clause would divide every particle, but the tail's applies leave no slot free behind their spawns), clause 11's header. The guard `shaders_names_clear_of_metal_functors` no longer holds the literal 32: it holds that it read every `.glsl` and `.glslinc` file the directory lists and that they are more than `LiquidDispatchPlan.STAGE_FILES`, and its docstring names the definitions its reading would miss.
+
+### Ruling R304 (fix round 2): the read counts stand under the amendment's arrays
+
+Fix round 1 handed back eight lines of `liquid_lost_read`: its two constants counted the arrays of `LiquidGpuFrame.buffer_rows` before Task 14's commit `4aee27a`, which added five (`cell_sub_condensed`, `rest_liquid`, `cell_slab_amount`, `p_air`, `slab_order`; 49 rows before it, 54 at it and at HEAD), and no headless test showed it, the windowed runner listing those lines past its eighth while it failed for other reasons. Recounted by hand: `DOWNLOAD_READS := 1 + 1 + 54` (the driver's words, the scalars, every one of the 54 arrays: on the pool with its lists built the particles hold 3 live, the lists 3 entries, and every other array is sized by the grid, the slots or the table) and `SLOW_READS := 1 + 1 + 1 + 53` (the readback buffer's own, the driver's words, the scalars, and every array but `cell_particles`, which holds no word on the 2x2 state of `LiquidReadbackStates.escaped_past_the_room()`, its lists holding no entry). Each of the five is sized by the grid (`rest_liquid`, `p_air`: a word per cell; `cell_sub_condensed`, `cell_slab_amount`: a word per cell per substance id) or the table (`slab_order`: a word per id), so each holds a word on both states. The test's figures were already formed from the constants (clauses 8, 9, 15, 16 f, 17 and the slow road's seam); only its header's and docstrings' sentences held literals, now written from the constants (56 = 1 + 1 + 54; 58 = 2 + DOWNLOAD_READS for clause 15; 55 = DOWNLOAD_READS - 1 for clause 17's load; 58 = 1 + 55 + 2 slow readbacks behind all of clause 9; the load's last read the 56th). No other expectation moved.
+
+The hold: `lost_read_counts_follow_buffer_rows` in `tests/unit/test_liquid_gpu_frame.gd`, beside `gpu_buffer_rows_cover_state`. It reads `TestLiquidLostRead.DOWNLOAD_READS` and `SLOW_READS` and fails unless they are two, and three, plus one per row of `buffer_rows` that holds a word (`LiquidGpuFrame.used_words` above 0) on the pool with its lists built and on the slow road's state; its message names the two constants as the place to recount. Red first, before the constants moved: run alone through the wrapper by a scratch runner (`tests/godot_safe.sh --path . --headless -d --script <scratch>/hold_runner.gd`, which calls the one test and prints its line), log `unit_task17_fix2_red.log`: expected `[56, 56]`, got `[51, 51]` (1 + 1 + 49 and 1 + 1 + 1 + 48), no script error.
+
+### The runs (each through the wrapper, one Godot process at a time, stdin from `/dev/null`, a time limit each; no new crash report, the newest still of 2026-12-16)
+
+| round | run | time (PST) | load averages (1, 5, 15 min) at its start or end | log | result |
+| --- | --- | --- | --- | --- | --- |
+| 1 | import | 03:03:39 to 03:03:46 | | | clean |
+| 1 | unit suite | 03:03:46 to 03:11:35 | | `unit_task17_fix1.log` | 1038 run, 1038 passed, no warning, no script error |
+| 1 | integration, headless | 03:11:35 to 03:11:47 | | `integration_task17_fix1.log` | 11 run, 1 passed, 0 failed, 10 skipped |
+| 1 | Vulkan, the gate | 03:12:05 to 03:20:55 | 37.99 35.95 27.52 (a load of 36 to 38 throughout, from no run of this task) | `windowed_vulkan_task17_fix1.log` | 11 run, 4 passed, 7 failed |
+| 1 | Vulkan, all lines (the listing's limit raised in the working tree for this run alone: `LISTED` of five tests and the literal 8 of `liquid_gpu_driver` and `liquid_lost_read`, to 100_000; restored behind it, `git diff` on those lines empty) | 03:21:31 to 03:26:56 | 11.71 19.56 22.68 | `windowed_vulkan_task17_all_lines.log` | the tally below |
+| 1 | Metal | 03:29:08 to 03:33:51 | 5.87 9.59 16.42 | `windowed_metal_task17_fix1.log` | as Vulkan's, masked |
+| 1 | the sweep's census, headless (`sweep_probe.gd`, scratch) | 03:34:25 to 03:34:35 | | `sweep_probe_task17_fix1.log` | the table below |
+| 2 | the hold alone, red | 03:39:46 to 03:39:47 | 1.25 3.59 10.40 | `unit_task17_fix2_red.log` | FAIL, `[51, 51]` for `[56, 56]`; no script error |
+| 2 | import | 03:41:53 to 03:41:54 | | | clean |
+| 2 | unit suite | 03:41:54 to 03:45:44 | 1.13 2.71 9.11 | `unit_task17_fix2.log` | 1039 run, 1039 passed, no warning, no script error |
+| 2 | integration, headless | 03:45:44 to 03:45:45 | 1.09 1.82 7.20 | `integration_task17_fix2.log` | 11 run, 1 passed, 0 failed, 10 skipped |
+| 2 | Vulkan | 03:47:52 to 03:52:18 | 0.98 1.50 6.33; 3.74 2.32 5.35 | `windowed_vulkan_task17_fix2.log` | 11 run, 4 passed, 7 failed |
+| 2 | Metal | 03:52:34 to 03:57:16 | 3.36 2.30 5.29; 9.09 5.20 5.62 | `windowed_metal_task17_fix2.log` | 11 run, 4 passed, 7 failed; every line as Vulkan's once timings and loads are masked |
+
+### The final tallies (fix round 2, both drivers)
+
+- `liquid_parity_apply`: PASS on both, 0 differences (clause 1 took 45_219 ms on Vulkan, 46_156 ms on Metal; at fix round 1 98_390 ms on Vulkan under the load of 38, 58_569 ms in the all-lines run, 48_783 ms on Metal).
+- `liquid_lost_read`: FAIL with three differences and nothing else, each a substep's state: `an upload behind the loss: the tick's readback: equal; the state after it: cell_start[41]: twin 5, gpu 6`; `the driver's three reads on a pool that ran and sleeps: before the loss [verdict, run, skipped] is [1, 42, 6], the twin's [1, 44, 4]`; clause 3, `[lost() is "", lines, the tick is the twin's, the refusals of two applies once lost again] = [1, 0, 0, 1], not [1, 0, 1, 1]`. The two lines of the slow road's write-back (fix round 1's "the readback logged [...], not the one line of the proof refused" and "lost() is `in readback ... merge_count ...`, not a proof refused") are gone: the logs hold no line of "the slow road's write-back behind a wait that gave up".
+- `liquid_parity_readback`: its hold mark `[21, 0, 0, 1, 8, 1]` on both, as wanted.
+- The other six as at fix round 1, each test's line the same once timings and loads are masked: `rb_obstacle_mask_blocks_liquid`, `liquid_gpu_smoke`, `liquid_table_refused` PASS; `liquid_parity_stages`, `liquid_parity_tick`, `liquid_gpu_driver`, `liquid_parity_boundary`, `liquid_scenarios_gpu` FAIL, by the kinds the all-lines tally below gives.
+
+The crowd's nine and the sandbox's apply, clause 7 (mean over 4 runs after one untimed, microseconds; a figure taken under a high load is no measurement, and fix round 1's Vulkan gate, at 37.99, is listed only for the record):
+
+| run (load at the costs) | edits | compact | spawn | one_key | at_spawn | no_pair_512 | no_pair_1024 | keys_512 | keys_1024 | the sandbox's apply, its wait (max) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| fix 1, Vulkan gate (37.99, no measurement) | 27_497 | 260 | 4_907 | 19_382 | 3_801 | 18_465 | 71_680 | 75_430 | 281_056 | 22_744 |
+| fix 1, Vulkan all lines (11.71) | | | | | | | | | | 3_951 |
+| fix 1, Metal (5.87) | 27_428 | 209 | 3_711 | 19_052 | 3_758 | 16_914 | 65_778 | 74_987 | 279_475 | 4_021 |
+| fix 2, Vulkan (1.74) | 27_459 | 234 | 3_378 | 19_277 | 3_746 | 18_388 | 71_616 | 75_351 | 281_011 | 3_950 (3_957) |
+| fix 2, Metal (2.45) | 27_440 | 210 | 3_521 | 19_076 | 3_753 | 16_905 | 65_780 | 74_978 | 279_495 | 1_822 (4_028) |
+
+The sandbox's wait at low load stands near 3_950 us on Vulkan in both of its runs under 12 (base 1_828 us at 6.85); Metal's mean of 1_822 us beside its max of 4_028 us is one run of four applies. The cause was not sought: figures for plan Task 22.
+
+What the all-lines run of fix round 1 shows, by kind (Vulkan; the boundary's kinds are a substep's by inference, as its row says):
+
+| test | differences | by kind | a substep's state? |
+| --- | --- | --- | --- |
+| `liquid_parity_stages` | 2 | `cell_start` 1, `particles` 1, both whole substeps | yes |
+| `liquid_parity_tick` | 177 | `cell_start` 91, `particles` 86, every one after a substep or a call of substeps ("substep n of the tick", "one call of 12", "two substeps in one call" and the like) | yes |
+| `liquid_gpu_driver` | 4 | `particles` 4, after calls of substeps | yes |
+| `liquid_parity_readback` | 34 | the state after a readback behind 1 or 12 substeps: `particles` 13, `cell_start` 8; the readback built of it: `slot_substance` 11, `slot_count` 2 | yes |
+| `liquid_parity_boundary` | 372 | at a tick's hash point: the hash 67, the save's particles 67, [substeps run, skipped, readbacks built, live] 59, the readback's `live` 55, the state's `live` 50, the readback's `slot_count` 20, the driver's words 20, the state's `particles` 17, the readback's `slot_substance` 9, its `changed` 5, its `slot_amount` 2, the golden hash read and unread 1 | yes, by inference: in each of the twelve scenes that differ, the first tick that differs shows the readback differing (a `slot_*` field or `changed`), which the tick's substeps build; no line separates a substep from the apply |
+| `liquid_lost_read` | 11 | the state behind an upload after the loss, `cell_start` 1; the substeps run and skipped on a pool that ran and sleeps 1, and clause 3's "the tick is the twin's" 1; and **eight read-count lines**: clauses 8, 9, 15, 16 f, 17 (two) and the slow road's write-back (two) expect `DOWNLOAD_READS` = 1 + 1 + 49 and `SLOW_READS` = 1 + 1 + 1 + 48 reads and see five more (56 for 51, 55 for 50, 58 for 53, 52 for 51), and the seam that fails a chosen read lands on `merge_count` where the proof was | three yes; **the eight are not**: `LiquidGpuFrame.buffer_rows` lists 54 arrays since commit `4aee27a` (Task 14) where the constants count 49; handed back at fix round 1 (an expected figure would move), recounted under R304 at fix round 2 and gone |
+| `liquid_scenarios_gpu` | 35 clauses | pinned-by-replay figures and committed hashes of the device's run before the settle laws (rest, sleep, layering, requests, hashes) | not told apart by any line; the pins are Task 20's to re-take |
+
+The sweep: every fixture the windowed tests lay or borrow that reaches an apply (the walk runs only there) and holds a sliver with a partner of its key in its cell or a particle above the spawn amount (the census: `sweep_probe_task17_fix1.log`).
+
+| fixture | what it lays | compared to | premise |
+| --- | --- | --- | --- |
+| parity_apply `small_pool`, `asleep_lists`, `request()` | (round 2: 20_000) | written dispatches, covers, wakes | restored under R302 |
+| parity_apply `busy_pool` | three slivers of 1000 in cell 5, 400_001 in cell 9 | written fault lines; the state the twin's | holds (it wants work of every stage; the sentence names the mend) |
+| parity_apply `split_wakes`, `stage_alone_wakes` | 400_001 alone in a cell | written wake and counts | holds (one split under either clause) |
+| parity_apply `stale_items` | three slivers of 1000 in each of cells 5, 6, 7 | written dispatches; the twin's state | holds; sentence made true (the mend joins them) |
+| parity_apply `crowded_pool` (the tail) | 250 of 600_000, above SIZE_MAX_Q | written entries, rows, counts | holds (no slot free behind the spawns); sentence made true |
+| parity_apply `dead_slot_pool` | one sliver of 1000, no partner | written wake and cover | holds; sentence made true |
+| parity_apply clause 1 and 7 (cases, sized, drawn, box, crowd) | slivers and particles above the size, by design | the twin's state; times | nothing owed |
+| lost_read `pool()` and its requests | three of 1000, requests of 500 | written fault lines | false since this task: restored under R303 |
+| lost_read clause 11 (`_pool_tick`) | 254 drops of 2000, paints 3000 + k | the fault line's 254 | false since this task: drops at 20_000 (R303), paints kept |
+| unit `_pool_tick` users (test_liquid_lost, test_liquid_bridge_rest) | the same, default | the twin's own figures, headless | unchanged (the twin has had the rule since Task 14; they pass) |
+| readback `compare_hold_mark` | three slivers of 1000 | written `[21, 0, 0, 1, 8, 1]` | false since Task 14 on the twin, this task on the device: restored (20_000) |
+| readback's two rest scenes (`calm_at_rest`, `layered_at_rest`) | none, and 76 above the spawn amount (none above SIZE_MAX_Q) | written boundary figures | holds (states the twin's own ticks reached; nothing divides or mends) |
+| parity scenes `crowded`, `one_cell`, `bubble_rising`, `laid_on_mercury`, `tall_pool`, `edge_16` | slivers with partners (273, 144) or particles above the spawn amount | the twin's state (stages, tick, readback after substeps; an edge scene's request) | nothing owed |
+| readback states `keys_past_the_slots`, `sums_past_a_word`, `a_crowded_cell`, `short_pool` | slivers with partners | the twin's readback; no apply | nothing owed |
+| scenarios at 96x72 | the game's pours | pinned by replay on the device | owed to Task 20's re-take, as before |
 
 ## The scratch probes
 

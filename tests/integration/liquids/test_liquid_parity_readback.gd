@@ -74,7 +74,8 @@ extends RefCounted
 ##     built. And the spigot on: every readback is built. And the mark an
 ##     apply leaves on the hold (plan Task 21b's fix round 1, the tests
 ##     review's Important 2; compare_hold_mark): a pool of a dead particle and
-##     three live ones stood asleep and read (built on both); an apply
+##     three live ones of 20_000, no sliver and none above the spawn
+##     amount (ruling R303), stood asleep and read (built on both); an apply
 ##     that hands nothing, dispatched since the state just went up (21),
 ##     which drops the dead slot, 4 particles to 3; the driver's words
 ##     read (read_verdict), after which the solver knows the pool asleep
@@ -493,10 +494,13 @@ static func compare_hold_mark(failures: PackedStringArray) -> Array[int]:
 	if not gpu.available():
 		failures.append("%s: the solver has no device after setup" % label)
 		return []
+	# The three live particles are of 20_000 (ruling R303 of the settling plan's Task 17, as R302 for the apply parity's pool): no sliver
+	# (at or above SIZE_MIN_Q, 16_384), none above the spawn amount, three under MERGE_ABOVE, so the apply mends, merges and splits
+	# nothing and wakes nothing, and the pool stays asleep behind it.
 	var s := LiquidReadbackStates.blank(4, 4)
 	LiquidReadbackStates.put(s, 5, H.WATER, LiquidConstants.KIND_LIQUID, 0, 0)
 	for _n in range(3):
-		LiquidReadbackStates.put(s, 5, H.WATER, LiquidConstants.KIND_LIQUID, 1000, 10)
+		LiquidReadbackStates.put(s, 5, H.WATER, LiquidConstants.KIND_LIQUID, 20_000, 10)
 	var twin := stood_asleep(s, gpu, label, failures)
 	var none: Array[Dictionary] = []
 	var recorded := gpu.dispatches_recorded()

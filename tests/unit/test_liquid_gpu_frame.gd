@@ -30,6 +30,7 @@ const SMOKE_TEST := "res://tests/integration/liquids/test_liquid_gpu_smoke.gd"
 static func run_tests() -> Array:
 	return [
 		_test_buffer_rows_cover_state(),
+		_test_lost_read_counts_follow_buffer_rows(),
 		_test_non_state_rows_no_state(),
 		_test_push_words_layout(),
 		_test_upload_refusals(),
@@ -159,6 +160,51 @@ static func _test_buffer_rows_cover_state() -> Dictionary:
 		str(LiquidGpuFrame.SPIGOT_KEYS), str(expected_sized), LiquidGpuFrame.SCALAR_WORDS, str(uncovered), str(stale), str(miscounted), str(ints),
 		rows.size(), by_name.size(), arrays, str(spigot_keys), str(sized), scalar_words]
 	return H.result("gpu_buffer_rows_cover_state", ok, msg)
+
+
+static func _rows_holding_a_word(s: LiquidState) -> int:
+	## The rows of LiquidGpuFrame.buffer_rows that hold a word on s
+	## (LiquidGpuFrame.used_words above 0): the arrays a download of s
+	## reads.
+	var held := 0
+	for row in LiquidGpuFrame.buffer_rows(s.width, s.height, s.sub_cap, LiquidGpuFrame.capacity_of(s.width, s.height)):
+		var array_name: String = row[0]
+		var words: int = row[1]
+		if LiquidGpuFrame.used_words(array_name, words, s.live, s.cell_particles.size()) > 0:
+			held += 1
+	return held
+
+
+static func _test_lost_read_counts_follow_buffer_rows() -> Dictionary:
+	## The windowed test_liquid_lost_read.gd counts the reads of a
+	## download and of the slow road in two constants, and every figure of
+	## its clauses 8, 9, 15, 16 and 17 is formed from them. An array added
+	## to LiquidState is a row of LiquidGpuFrame.buffer_rows and one read
+	## more: at the settling plan's Task 14 (commit 4aee27a) five were
+	## added (cell_sub_condensed, rest_liquid, cell_slab_amount, p_air,
+	## slab_order), the constants still counted 49 and 48, and no headless
+	## test showed it; the windowed runner, unequal for other reasons,
+	## listed those lines past its eighth (ruling R304 of the settling
+	## plan's Task 17). This holds the two constants to the list on the
+	## clauses' own states: TestLiquidLostRead.DOWNLOAD_READS is the
+	## driver's words, the scalars and one read per row that holds a word
+	## on the pool with its lists built (TestLiquidLostRead.pool(), then
+	## LiqCellLists.run), and TestLiquidLostRead.SLOW_READS is the
+	## readback buffer's own read, the driver's words, the scalars and one
+	## per row that holds a word on the slow road's state
+	## (LiquidReadbackStates.escaped_past_the_room()). Expected: both
+	## equal. Break: add an array to LiquidState without recounting the
+	## two constants.
+	var pool := TestLiquidLostRead.pool()
+	LiqCellLists.run(pool)
+	var download := 1 + 1 + _rows_holding_a_word(pool)
+	var slow := 1 + 1 + 1 + _rows_holding_a_word(LiquidReadbackStates.escaped_past_the_room())
+	var got: Array[int] = [TestLiquidLostRead.DOWNLOAD_READS, TestLiquidLostRead.SLOW_READS]
+	var expected: Array[int] = [download, slow]
+	var ok := got == expected
+	var msg := "expected [DOWNLOAD_READS, SLOW_READS] of tests/integration/liquids/test_liquid_lost_read.gd = %s, as LiquidGpuFrame.buffer_rows gives them on the clauses' states (%d rows); got %s: recount the two constants there" % [
+		str(expected), LiquidGpuFrame.buffer_rows(4, 4, pool.sub_cap, LiquidGpuFrame.capacity_of(4, 4)).size(), str(got)]
+	return H.result("lost_read_counts_follow_buffer_rows", ok, msg)
 
 
 static func _test_non_state_rows_no_state() -> Dictionary:

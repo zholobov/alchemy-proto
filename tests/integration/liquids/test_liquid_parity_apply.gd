@@ -812,6 +812,14 @@ static func two_batches(prepared: Dictionary, failures: PackedStringArray) -> Di
 
 static func stale_items(failures: PackedStringArray) -> Array[int]:
 	## Clause 3's second part. Returns the dispatches of the two applies.
+	## Each of cells 5, 6 and 7 holds three water particles of 1000, slivers
+	## of one key (under SIZE_MIN_Q, 16_384), so since the device took the
+	## size rule (the settling plan's Task 17) the first apply's mend joins
+	## each cell's three into one of 3000, as the twin's does; the second
+	## apply's remove, add and energy then walk one particle of cell 5, and
+	## the remove's total, 3000, is still the water the cell holds. What
+	## the clause holds stands either way: the second batch's one item and
+	## three rows, and each apply's state the twin's.
 	var s := LiquidApplyStates.blank(4, 4)
 	for cell: int in [5, 6, 7]:
 		for _n in range(3):
@@ -852,7 +860,12 @@ static func crowded_pool() -> LiquidState:
 	## 600_000 laid over its sixteen cells in turn (cells 0 to 9 hold
 	## sixteen, cells 10 to 15 fifteen): no two are within the spawn amount
 	## together, so nothing merges, and no cell is under SPLIT_BELOW; six
-	## slots are free.
+	## slots are free. Every particle is above SIZE_MAX_Q (262_144), and so
+	## is every entry the tail's requests spawn, so the size clause would
+	## divide each; but the tail's applies leave no slot free behind their
+	## spawns (22 entries taken into the 22 free behind the first apply's
+	## compaction, then 16 into 16), so neither makes a split, under the
+	## size rule as before it.
 	var s := LiquidApplyStates.blank(4, 4)
 	for n in range(TAIL_LAID):
 		LiquidApplyStates.put(s, n % 16, H.WATER, LIQUID, TAIL_DROP, 1000 + n)
@@ -1136,8 +1149,9 @@ static func dead_slot_pool() -> LiquidState:
 	## water particles of 60_000 in each of the cells 0 to 4 (no cell
 	## above MERGE_ABOVE, none under SPLIT_BELOW), then a dead particle
 	## and one of 1000 in cell 5: 67 slots in use, 66 of them alive. An
-	## apply that hands nothing drops the dead slot and neither merges
-	## nor splits, so it wakes nothing; and with the solver's count set
+	## apply that hands nothing drops the dead slot and neither mends,
+	## merges nor splits (cell 5's one sliver has no live partner, and the
+	## particles of 60_000 are no slivers), so it wakes nothing; and with the solver's count set
 	## to 1 the cover an apply leaves, 1 + 3 * 16 = 49, is below the 67
 	## the device holds: the readback behind it is not whole.
 	var s := LiquidApplyStates.blank(4, 4)
