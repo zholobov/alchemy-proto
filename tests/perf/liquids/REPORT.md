@@ -3610,7 +3610,7 @@ then `[0, 0]` at every tick, the figures of the 16x12 scene `rest`.
 
 ### Since the settling plan's Task 20 (2026-12-23): the twelve scenes under the settle stage
 
-The table above and the section below hold for the laws before the settle stage. With the settle stage in the device's substep (Task 20), the four rest scenes meet every clause of `LiquidScenarios96.rest_clauses`, on the twin and on both drivers. The test labels no clause UNMET, and `stale_unmet` is gone. laid, laid_scaled and poured run 70, 130 and 160 ticks (rulings R312 and R316). Every hash and figure was re-taken from the twin, headless, through the test's own functions. The device holds them on Metal and on Vulkan: the windowed runner passed 11 of 11 on each. The full list, old and new, is in `tests/perf/liquids/settling/logs/device/task20.md`, part 5.
+The table above and the section below hold for the laws before the settle stage. With the settle stage in the device's substep (Task 20), the four rest scenes meet every clause of `LiquidScenarios96.rest_clauses`, on the twin and on both drivers. The test labels no clause UNMET, and `stale_unmet` is gone. laid, laid_scaled and poured run 70, 130 and 160 ticks (rulings R312 and R316). Every hash and figure was re-taken from the twin, headless, through the test's own functions. The device holds them on Metal and on Vulkan: the windowed runner passed 11 of 11 on each. Each gate's driver was read from its log's driver line (2026-12-23, fix round 1). The Vulkan gate of commit 4928deb is the controller's run, `gate_windowed_vulkan_task20_controller.log`. The log first filed as the Vulkan gate ran on Metal (its flag never reached Godot) and is now `gate_windowed_metal_unflagged_task20.log`. The full list, old and new, is in `tests/perf/liquids/settling/logs/device/task20.md`, part 5.
 
 | scene | ticks | hash at the last hash point | what holds |
 | --- | --- | --- | --- |
@@ -5091,9 +5091,9 @@ Part 3's refused read logged MoltenVK's `VK_NOT_READY` lines and the engine's `C
 **Beside this, the work that can now make a wait long.** These come from the settling plan's Task 20, under ruling R313's condition b:
 
 - **The settle stage's valuations.** The settle stage of Tasks 14 and 19 values pairs of cells phase by phase. Task 14's most valuations in a pair in a phase is 6 060 (`pour2:wm`, the settling record).
-- **The longest submissions in the substep's wiring** (`submissions_{vulkan,metal}_task20.log` in the same directory). With the stage wired into the substep, the longest submission of a tick, one call of twelve substeps, is in poured: 1085.6 and 1091.4 ms on Vulkan in two runs, and 1088.2 ms on Metal. 22 of poured's ticks, 44 to 69, pass 500 ms, so each of their waits puts the staged writes in doubt and asks a proof. The other eleven 96x72 scenes stay under 107 ms.
-- **On 4.6.2, Metal gave such a wait up.** Its one second was under poured's longest submission.
-- **On 4.8, Metal sits through it.** Its two seconds are over it, and the windowed gates of Task 20 ran 11 of 11 on Metal with no wait given up.
+- **The longest submissions in the substep's wiring** (`submissions_{vulkan,metal}_task20.log` in the same directory). With the stage wired into the substep, the longest submission of a tick, one call of twelve substeps, is in poured: 1085.6 and 1091.4 ms on Vulkan in two runs, and 1088.2 ms on Metal. 22 of poured's ticks, 44 to 69, pass 500 ms, so each of their waits puts the staged writes in doubt and asks a proof. The other eleven 96x72 scenes take at most 107.2 ms (wash). These submission runs laid the laid scene at 60 ticks, before ruling R312 took it to 70.
+- **On 4.6.2, Metal would have given such a wait up.** Its one second is under poured's longest submission. This is inferred from the two figures; the wiring never ran on 4.6.2.
+- **On 4.8, Metal sits through it.** Its two seconds are over it, and the windowed gates of Task 20 ran 11 of 11 on Metal with no wait given up (their logs' driver lines read `Metal 4.0 - Forward+`).
 - **The margin is under a factor of two.** A tick whose call of twelve takes two seconds would be given up on Metal, and the tick would not run (fact 55).
 
 ## The tick's CPU side with liquid in the world (plan Task 22b, 2026-11-15)

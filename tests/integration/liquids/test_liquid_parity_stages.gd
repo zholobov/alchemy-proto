@@ -26,7 +26,8 @@ extends RefCounted
 ## A tally of what the twin's stages 1 to 12 met on these states (seen) is
 ## the vacuity guard of clause 1 for them: every branch named in MUST_SEE
 ## occurs at least once (seen_in for stages 1 to 7, seen_later for stages
-## 8 to 12). It is counted over the first input of each state, the input
+## 8 to 12), and every branch named in SEEN_AT_LEAST as often as it
+## says. It is counted over the first input of each state, the input
 ## clause 1 compares stage by stage, so a branch it counts is one a stage
 ## was judged on by itself (Task 19's fix round 1, the review's M4). The
 ## particle stages' guard is clause 10's: every branch of stages 13 to 15
@@ -169,35 +170,36 @@ extends RefCounted
 ##    which is what the grid include's dominant_of reads
 ##    (tests/unit/test_liquid_particle_states.gd derives the values and
 ##    shows that each end of the clamp decides).
-## 12. The settle stage alone (the settling plan's Task 19; a stage of the
-##    substep since Task 20, which clause 1 runs in its place). On every state of
-##    LiquidSettleStates and on every scene of LiquidParityScenes after
-##    the twin's stages 1 to 14 (the advection; the cell lists rebuilt by
-##    LiqCellLists, as the stage's whole form rebuilds them before each
-##    phase): each of the four phases, the twin's LiqSettle.run_phase on a
-##    copy against run_stage("liq_settle_<phase>") on the upload, compared
-##    in every buffer of the state (LiquidParity.compare: the scratch
-##    settle_work is no state and is never compared); and the whole
-##    stage, LiqSettle.run against run_stage("liq_settle"), its four
-##    phases each behind the five dispatches of the cell lists. Each case
-##    again over slots that hold words past `live` (LiquidParity.stale_fill
+## 12. The settle stage alone (the settling plan's Task 19; a stage of
+##    the substep since Task 20, which clause 1 runs in its place). On
+##    every state of LiquidSettleStates and on every scene of
+##    LiquidParityScenes after the twin's stages 1 to 14 (the advection;
+##    the cell lists rebuilt by LiqCellLists, as the stage's whole form
+##    rebuilds them before each phase): each of the four phases, the
+##    twin's LiqSettle.run_phase on a copy against
+##    run_stage("liq_settle_<phase>") on the upload, compared in every
+##    buffer of the state (LiquidParity.compare: the scratch settle_work
+##    is no state and is never compared); and the whole stage,
+##    LiqSettle.run against run_stage("liq_settle"), its four phases
+##    each behind the five dispatches of the cell lists. Each case again
+##    over slots that hold words past `live` (LiquidParity.stale_fill
 ##    uploaded first, the premise read back after the upload,
-##    LiquidParity.stale_words): the stage reads the particles through the
-##    cell lists alone, so the device must equal the twin there too, and
-##    the slots past `live` must hold what they held after the run. The
-##    tally of what the phases met (LiquidSettleStates.tally, on the
+##    LiquidParity.stale_words): the stage reads the particles through
+##    the cell lists alone, so the device must equal the twin there too,
+##    and the slots past `live` must hold what they held after the run.
+##    The tally of what the phases met (LiquidSettleStates.tally, on the
 ##    settle states, phase by phase) holds every name of
-##    LiquidSettleStates.MUST_MEET met and none of NEVER_MET, and the state
-##    exchange_tries_tie, which holds the order of an exchange's two tries
-##    (ruling R307), is among those compared. A solver serves every case
-##    of one shape and one substance table (setup compiles every stage);
-##    the clause prints its count of cases and its wall time, the
-##    compile time of liq_settle on this device (LiquidShaders.compile_stage
-##    and the pipeline, timed on a local device of its own) and the time of
-##    the stage on the slowest states (TIMED_STATES:
-##    guard_closed_by_an_out_particle and edge_fill_at_the_words_end,
-##    each run's time by its stage and its form, and the slowest run of
-##    all).
+##    LiquidSettleStates.MUST_MEET met and none of NEVER_MET, and the
+##    state exchange_tries_tie, which holds the order of an exchange's
+##    two tries (ruling R307), is among those compared. A solver serves
+##    every case of one shape and one substance table (setup compiles
+##    every stage); the clause prints its count of cases and its wall
+##    time, the compile time of liq_settle on this device
+##    (LiquidShaders.compile_stage and the pipeline, timed on a local
+##    device of its own) and the time of the stage on the slowest states
+##    (TIMED_STATES: guard_closed_by_an_out_particle and
+##    edge_fill_at_the_words_end, each run's time by its stage and its
+##    form, and the slowest run of all).
 ## Break: a stage's shader writes one word more or less than its twin,
 ## rounds a signed quotient another way, drops a carry, reads a
 ## neighbour's cell for its own, keeps a face the twin zeroes, sorts no
@@ -261,6 +263,13 @@ const FLAG_FIELDS: Dictionary = {
 	"alternating_pair": [{5: 40, 6: 100}, {5: 100, 6: 40}, {5: 40, 6: 100}, {5: 100, 6: 40}],
 	"scratch_column": [{7: 3274, 10: 6550}, {7: 3274, 10: 6550}, {7: 3274, 10: 6550}, {7: 3274, 10: 6550}],
 }
+## What the states must show the stages more than once, with how often
+## (seen). A FLUID cell with a pressing AIR cell under it, twice: once in
+## the drawn particles of edge_16, (15, 12) over (15, 13), and once laid
+## by hand there, (12, 8) over (12, 9) (rider 3 of the settling plan's
+## Task 20, LiquidParityScenes.edge_slabs), so that the instance laid by
+## hand is held and not only the branch.
+const SEEN_AT_LEAST: Dictionary = {"a FLUID cell with a pressing AIR cell under it": 2}
 ## What the states must show the stages, each at least once (seen).
 const MUST_SEE: PackedStringArray = [
 	"a dead particle", "a gas particle", "a sediment particle", "a particle of its cell's majority",
@@ -1424,6 +1433,9 @@ static func check(prepared: Dictionary) -> Dictionary:
 	for what in MUST_SEE:
 		if int(seen.get(what, 0)) == 0:
 			unseen.append(what)
+	for what: String in SEEN_AT_LEAST:
+		if int(seen.get(what, 0)) < int(SEEN_AT_LEAST[what]):
+			unseen.append("%s (%d of at least %d)" % [what, int(seen.get(what, 0)), int(SEEN_AT_LEAST[what])])
 	var unmet := PackedStringArray()
 	var met_twice := 0
 	for what in LiquidParticleStates.MUST_SEE:

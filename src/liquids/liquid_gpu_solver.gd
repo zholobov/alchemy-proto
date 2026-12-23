@@ -119,29 +119,28 @@ extends LiquidSolver
 ## call's opening check and then, for each of the `count` substeps, the
 ## dispatches of a substep (LiquidDispatchPlan.substep_rows: the spigot's
 ## stage when the spigot is on, stages 1 to 15 with the settle stage
-## 14b, the turn), and submits
-## them once: one submit a call, whatever the count, and no wait. The twin
-## decides at each substep whether it is skipped; here the call is
-## recorded before any substep runs, so the rule is read in two places,
-## which LiquidSubstepDriver's header sets out: on the device every stage
-## of a substep returns at once when the driver's words say the substep is
-## slept through, and the turn counts it as skipped, so the rest of a call
-## is skipped as the twin skips it; and on the CPU a call is not
-## dispatched at all when the solver is known to be asleep, not woken and
-## the spigot off. What the CPU knows of the verdict it has from the last
-## time it read the driver's words (the boundary's readback, which brings
-## them with everything else it reads; read_verdict for the harness); a
-## call it recorded leaves the verdict unknown, and the next call is
-## recorded again, the device deciding. The words therefore equal the
-## twin's for any call pattern, one call of twelve, six of two or twelve
-## of one, whether or not the verdict is read between them. skip_enabled
-## is the twin's test switch of that name. substeps_run and
-## substeps_skipped read the device's two counters (and wait for it), the
-## second adding the substeps of the calls the CPU did not dispatch;
-## nothing on the per-frame path reads the device. dispatches_recorded
-## counts the dispatches recorded since setup, on the CPU: what a call
-## costs the device in dispatches, and the proof that a call the CPU
-## skipped cost none.
+## 14b, the turn), and submits them once: one submit a call, whatever
+## the count, and no wait. The twin decides at each substep whether it
+## is skipped; here the call is recorded before any substep runs, so the
+## rule is read in two places, which LiquidSubstepDriver's header sets
+## out: on the device every stage of a substep returns at once when the
+## driver's words say the substep is slept through, and the turn counts
+## it as skipped, so the rest of a call is skipped as the twin skips it;
+## and on the CPU a call is not dispatched at all when the solver is
+## known to be asleep, not woken and the spigot off. What the CPU knows
+## of the verdict it has from the last time it read the driver's words
+## (the boundary's readback, which brings them with everything else it
+## reads; read_verdict for the harness); a call it recorded leaves the
+## verdict unknown, and the next call is recorded again, the device
+## deciding. The words therefore equal the twin's for any call pattern,
+## one call of twelve, six of two or twelve of one, whether or not the
+## verdict is read between them. skip_enabled is the twin's test switch
+## of that name. substeps_run and substeps_skipped read the device's two
+## counters (and wait for it), the second adding the substeps of the
+## calls the CPU did not dispatch; nothing on the per-frame path reads
+## the device. dispatches_recorded counts the dispatches recorded since
+## setup, on the CPU: what a call costs the device in dispatches, and
+## the proof that a call the CPU skipped cost none.
 ##
 ## The live count (LiquidSubstepDriver's header; the review of Task 18's
 ## M2). The particle dispatches cover the slots the CPU counts. The spigot

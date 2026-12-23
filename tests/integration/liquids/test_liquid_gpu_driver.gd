@@ -824,10 +824,9 @@ static func save_mid_passage(failures: PackedStringArray) -> Array[int]:
 	## end of the device's uninterrupted run, at the end of the loaded
 	## solver's, the two hashes]; empty when a solver has no device.
 	var start := SettlingScenes.build_twin("sink:1")
-	var tracer := -1
-	for i in range(start.state.live):
-		if start.state.particle(i, LiquidConstants.W_SUBSTANCE) == H.MERCURY:
-			tracer = i
+	var tracer := LiquidParity.sink_tracer(start, "the credit through a save", failures)
+	if tracer < 0:
+		return []
 	var whole := LiquidGpuSolver.new()
 	whole.setup(start.state.width, start.state.height, L.props(), SEED)
 	if not whole.available():

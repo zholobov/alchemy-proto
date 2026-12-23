@@ -284,8 +284,9 @@ extends RefCounted
 ##     after which the solver reads [asleep, 44 run, 4 skipped], the
 ##     twin's (re-taken from the twin, headless, at the settling plan's
 ##     Task 20: the settle stage in the substep keeps the pool awake two
-##     substeps longer than the 42 and 6 before it); behind a loss the three are false, 0 and 0, a refusal
-##     each: the neutral values are not the true ones there.
+##     substeps longer than the 42 and 6 before it); behind a loss the
+##     three are false, 0 and 0, a refusal each: the neutral values are
+##     not the true ones there.
 ## 21. A tick on the device (tick_on_the_device): the golden scene's
 ##     tick loaded onto a device at the hash point of its tick 4, the
 ##     substeps run, and the tick run with its readback's read failed.

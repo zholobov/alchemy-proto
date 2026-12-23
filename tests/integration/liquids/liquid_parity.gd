@@ -205,6 +205,19 @@ static func twin_copy(twin: LiquidTwinSolver) -> LiquidTwinSolver:
 	return c
 
 
+static func sink_tracer(start: LiquidTwinSolver, label: String, failures: PackedStringArray) -> int:
+	## The index of sink:1's tracer in the twin `start` built for it
+	## (SettlingScenes.build_twin("sink:1")): the one mercury particle the
+	## pool was laid with, as SettlingScenes.tracer finds it. When the
+	## scene holds no such particle, or more than one, -1 and a failure
+	## line under `label`.
+	var found: Array[int] = SettlingScenes.tracer(start, "sink:1")["particles"]
+	if found.size() != 1:
+		failures.append("%s: sink:1 holds %d mercury particles, not the one tracer" % [label, found.size()])
+		return -1
+	return found[0]
+
+
 static func twin_over(s: LiquidState, props: CellProps, run_seed: int, tick: int) -> LiquidTwinSolver:
 	## A fresh twin solver over the state s itself, not a copy, at the
 	## given run seed and tick: awake and not woken, its counts 0, as a

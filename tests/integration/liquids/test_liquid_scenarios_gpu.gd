@@ -10,13 +10,15 @@ extends RefCounted
 ## Every figure "pinned by replay" was read on a run of these functions
 ## and detects a change of a law; it does not prove the number (exact T1,
 ## T4). Since the settling plan's Task 20 the figures are taken from the
-## twin, headless, judged by these functions on its own facts (the twin
-## gives every one of them: the state the device reads back is the
-## twin's, word for word), and the device is held to them. The scenes and the readers are
-## LiquidScenarios96's; a scene is built on the tick fixture with a twin
-## attached, as TestLiquidScenarios builds its 16x12 scenes, and a GPU
-## solver is put where that twin stands (TestLiquidParityBoundary.
-## on_device) before the first tick.
+## twin, headless, judged by these functions on its own facts
+## (tests/perf/liquids/scenarios_96_twin.gd, the runner that does it:
+## the twin gives every figure but the device's count of readbacks that
+## took the slow road, which it sets apart; the state the device reads
+## back is the twin's, word for word), and the device is held to them.
+## The scenes and the readers are LiquidScenarios96's; a scene is built
+## on the tick fixture with a twin attached, as TestLiquidScenarios
+## builds its 16x12 scenes, and a GPU solver is put where that twin
+## stands (TestLiquidParityBoundary.on_device) before the first tick.
 ##
 ## What is read (facts): each scene is run to its last hash point with,
 ## at every hash point, the T2 identity of the bridge per substance and
@@ -207,18 +209,18 @@ const FILL_10_STILL := 44
 const FILL_10_REST: Array = [12, 0]
 const FILL_10_FLAT: Array = [69, 0, 1]
 ## laid (judge_laid): the tick from which every substep is skipped, [the
-## hash points at which a particle moved, the most at one], the hash
-## points at which a request stood (the two paints'), and the gas
+## hash points at which a particle moved, the most at one], and the gas
 ## requests, [tick, cell, substance, amount, energy] (the settling layer
-## closes over no air).
+## closes over no air). The hash points at which a request stood are
+## derived from them: the two paints' (the mercury's at tick 0, the
+## water's at tick 10) and one for each trap, each at a tick of its own.
 const LAID_ASLEEP := 61
 const LAID_MOVED: Array[int] = [4, 8]
-const LAID_REQUEST_TICKS := 2
 const LAID_TRAPS: Array = []
 ## laid_scaled (judge_laid_scaled): [the tick from which every substep is
 ## skipped, particles moving, the largest speed] at the last hash point;
-## the largest speed at the hash points of ticks 10 to 87 and at tick 88;
-## the gas requests; the bridge's sky figures summed over the run; and
+## the largest speed at the hash points of ticks 10 to 87 and at tick 88
+## (0: no burst at tick 88, where the old law erupted); the gas requests; the bridge's sky figures summed over the run; and
 ## [columns with water under mercury, cells holding both] at the end.
 const LAID_SCALED_END: Array = [95, 0, 0]
 const LAID_SCALED_BEFORE := 5096
@@ -394,20 +396,20 @@ static func obstacles(t: CellTick) -> int:
 
 
 static func facts(scene_name: String, t: CellTick, run: Dictionary, ticks: int, every_hash: bool) -> Dictionary:
-	## Runs the scene's `ticks` ticks on the tick t (the solver it drives is
-	## the caller's: a GPU solver in the test) from the run `run`
+	## Runs the scene's `ticks` ticks on the tick t (the solver it drives
+	## is the caller's: a GPU solver in the test) from the run `run`
 	## (LiquidScenarios96.begin) and returns what its hash points held, per
 	## tick unless said: "rows" [substeps the tick before ran, skipped];
 	## "moving", "speed", "live", "gas" and "sediment" the state's
 	## particles (LiquidScenarios96's readers); "handed" the rate the
 	## tick's apply handed the solver; "requests" every spawn request
 	## standing, as [tick, cell, substance, kind, amount, energy] rows;
-	## "removes" and "energies" the edits the apply sent, by kind;
-	## "active" the cell world's active chunks; "top", "fluid_top" and
-	## "fluid" the highest row holding a particle, the cells typed FLUID in
-	## it and in the grid; "hashes" the state hash where every_hash asks
-	## for it; "gas_at" [tick, cell, substance, amount, energy] for every
-	## gas particle; "credits" [tick, cell, substance, amount, energy] for
+	## "removes" and "energies" the edits the apply sent, by kind; "active"
+	## the cell world's active chunks; "top", "fluid_top" and "fluid" the
+	## highest row holding a particle, the cells typed FLUID in it and in
+	## the grid; "hashes" the state hash where every_hash asks for it;
+	## "gas_at" [tick, cell, substance, amount, energy] for every gas
+	## particle; "credits" [tick, cell, substance, amount, energy] for
 	## every escaped entry the tick's build credited; "sky" what left by
 	## the sky and "in_walls" the particles standing in wall cells, both
 	## summed over the run; "books" and "mirror" the failed identities and
@@ -418,12 +420,12 @@ static func facts(scene_name: String, t: CellTick, run: Dictionary, ticks: int, 
 	## read there gives the same), "water", "mercury" and "steam" as [the
 	## world's, the solver's], "layers", "readings" (LiquidScenarios96.
 	## rest_readings of the state there, what rest_clauses reads), "run"
-	## [substeps run, skipped, readbacks built]. A scene's own facts are under "own" (bubble_own,
-	## wash_own, ledge_own, and at the end the bubble's "owned", the
-	## world's gas-owned steam, and "handed", the steam the last tick's
-	## ledger holds as handed, the wash's "sand", [sand as powder, sand in
-	## all, the edge cell's powder, the back cell's], and the ledge's
-	## "sand", the sand as powder).
+	## [substeps run, skipped, readbacks built]. A scene's own facts are
+	## under "own" (bubble_own, wash_own, ledge_own, and at the end the
+	## bubble's "owned", the world's gas-owned steam, and "handed", the
+	## steam the last tick's ledger holds as handed, the wash's "sand",
+	## [sand as powder, sand in all, the edge cell's powder, the back
+	## cell's], and the ledge's "sand", the sand as powder).
 	var f := {"rows": [], "moving": [], "speed": [], "live": [], "gas": [], "sediment": [], "handed": [], "requests": [], "removes": [],
 		"energies": [], "active": [], "top": [], "fluid_top": [], "fluid": [], "hashes": [], "gas_at": [], "credits": [], "sky": 0,
 		"in_walls": 0, "messages": PackedStringArray(), "own": {}}
@@ -823,7 +825,9 @@ static func judge_laid_scaled(f: Dictionary, failures: PackedStringArray) -> voi
 	## from which every substep is skipped, particles moving at the end,
 	## the largest speed at the end] (LAID_SCALED_END); the largest speed
 	## at the hash points of ticks 10 to 87 and at tick 88
-	## (LAID_SCALED_BEFORE, LAID_SCALED_BURST, the old law's burst); the
+	## (LAID_SCALED_BEFORE; LAID_SCALED_BURST, 0: under the settle stage
+	## nothing moves at tick 88, where the old law's eruption threw the
+	## layer at the speed cap, so the pin holds that no burst comes); the
 	## gas requests (LAID_SCALED_TRAPS: the settling layer closes over no
 	## air); what left by the bridge's sky figures (LAID_SCALED_SKY); and
 	## [columns with water under mercury, cells holding both] at the end
@@ -1137,9 +1141,9 @@ static func judge_ledge(f: Dictionary, failures: PackedStringArray) -> void:
 	## cells and 99 eighths) and the sand is the 524_288 painted.
 	##
 	## Pinned by replay: the substeps of tick 12 as run and skipped
-	## (LEDGE_WOKEN: the push and the rest after it take LEDGE_WOKEN[0]
-	## substeps and the device sleeps through the others), and the tick
-	## from which the pool is asleep again (LEDGE_ASLEEP). And, observed
+	## (LEDGE_WOKEN: under the settle stage the push and what follows it
+	## run all twelve, none slept through), and the tick from which the
+	## pool is asleep again (LEDGE_ASLEEP). And, observed
 	## (ruling R317 of the settling plan's Task 20), the particles in the
 	## cell above the painted one at tick 13 (LEDGE_ABOVE): the settle
 	## stage carries the pushed water on within the same tick, so at that
@@ -1180,13 +1184,14 @@ static func judge(scene_name: String, f: Dictionary, failures: PackedStringArray
 		"fill_10":
 			judge_fill_10(f, failures)
 		"laid":
-			judge_laid("laid", f, 246, LAID_ASLEEP, LAID_MOVED, LAID_REQUEST_TICKS, failures)
+			judge_laid("laid", f, 246, LAID_ASLEEP, LAID_MOVED, 2 + LAID_TRAPS.size(), failures)
 			expect(failures, "laid", "the gas requests [tick, cell, substance, amount, energy]", requests_of(f, KIND_GAS), LAID_TRAPS)
 			if LAID_MOVED[0] == 0 or LAID_MOVED[1] == 0:
 				failures.append("laid: the pins say no particle moves: the scene does not show a settling (ruling R93: scenario 2's test tests a settling)")
 		"laid_scaled":
 			judge_laid_scaled(f, failures)
 		"level":
+			# 2: the two paints' hash points, as laid's; level pins no gas request of its own.
 			judge_laid("level", f, 264, LEVEL_ASLEEP, [0, 0], 2, failures)
 		"poured":
 			judge_poured(f, failures)

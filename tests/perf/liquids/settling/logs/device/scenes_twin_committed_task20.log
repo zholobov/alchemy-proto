@@ -1,0 +1,40 @@
+start Wed Dec 23 13:58:46 PST 2026
+13:58  up 7 days,  1:16, 7 users, load averages: 3.37 3.85 3.85
+crash reports 2
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+Loaded 19 substances
+SCENES_TWIN fill: 80 ticks in 142018 ms, hash -607841409693636938 against the pin -607841409693636938, run [796, 152, 73], asleep from 68, first at rest 67
+SCENES_TWIN fill: the rest clauses unmet []
+SCENES_TWIN fill: device-only, not the twin's to give: fill: the readbacks that took the slow road: expected 0, got -1
+SCENES_TWIN fill_10: 75 ticks in 89796 ms, hash -3352230652952975550 against the pin -3352230652952975550, run [528, 360, 62], asleep from 45, first at rest 44
+SCENES_TWIN fill_10: the rest clauses unmet []
+SCENES_TWIN fill_10: device-only, not the twin's to give: fill_10: the readbacks that took the slow road: expected 0, got -1
+SCENES_TWIN laid: 70 ticks in 111430 ms, hash -7634901640062891814 against the pin -7634901640062891814, run [596, 232, 54], asleep from 61, first at rest 60
+SCENES_TWIN laid: device-only, not the twin's to give: laid: the readbacks that took the slow road: expected 0, got -1
+SCENES_TWIN laid_scaled: 130 ticks in 198985 ms, hash 4544914863940141912 against the pin 4544914863940141912, run [1010, 538, 88], asleep from 95, first at rest 94
+SCENES_TWIN laid_scaled: the rest clauses unmet []
+SCENES_TWIN laid_scaled: device-only, not the twin's to give: laid_scaled: the readbacks that took the slow road: expected 0, got -1
+SCENES_TWIN level: 24 ticks in 2191 ms, hash 1545591180102074579 against the pin 1545591180102074579, run [6, 270, 5], asleep from 13, first at rest 12
+SCENES_TWIN level: device-only, not the twin's to give: level: the readbacks that took the slow road: expected 0, got -1
+SCENES_TWIN poured: 160 ticks in 281782 ms, hash -4206206308385234683 against the pin -4206206308385234683, run [1266, 642, 113], asleep from 117, first at rest 116
+SCENES_TWIN poured: the rest clauses unmet []
+SCENES_TWIN poured: device-only, not the twin's to give: poured: the readbacks that took the slow road: expected 0, got -1
+SCENES_TWIN calm: 11 ticks in 1111 ms, hash -3305144201358942931 against the pin -3305144201358942931, run [2, 118, 2], asleep from 2, first at rest 1
+SCENES_TWIN calm: device-only, not the twin's to give: calm: the readbacks that took the slow road: expected 0, got -1
+SCENES_TWIN calm_fixed: 8 ticks in 3146 ms, hash 6659860000161495991 against the pin 6659860000161495991, run [1, 83, 2], asleep from 2, first at rest 1
+SCENES_TWIN calm_fixed: device-only, not the twin's to give: calm_fixed: the readbacks that took the slow road: expected 0, got -1
+SCENES_TWIN bubble: 34 ticks in 13880 ms, hash -5107289595792772519 against the pin -5107289595792772519, run [69, 327, 16], asleep from 10, first at rest 9
+SCENES_TWIN bubble: device-only, not the twin's to give: bubble: the readbacks that took the slow road: expected 0, got -1
+SCENES_TWIN wash: 60 ticks in 125445 ms, hash 10458800410092856 against the pin 10458800410092856, run [708, 0, 60], asleep from -1, first at rest -1
+SCENES_TWIN wash: device-only, not the twin's to give: wash: the readbacks that took the slow road: expected 0, got -1
+SCENES_TWIN drop: 40 ticks in 10995 ms, hash -3779104518951670680 against the pin -3779104518951670680, run [57, 411, 9], asleep from 11, first at rest 10
+SCENES_TWIN drop: device-only, not the twin's to give: drop: the readbacks that took the slow road: expected 0, got -1
+SCENES_TWIN ledge: 32 ticks in 18314 ms, hash -4447452997344143391 against the pin -4447452997344143391, run [96, 276, 21], asleep from 21, first at rest 20
+SCENES_TWIN ledge: device-only, not the twin's to give: ledge: the readbacks that took the slow road: expected 0, got -1
+SCENES_TWIN 12 scene(s) judged; 0 failing clause(s) other than the device-only one; 12 device-only line(s)
+godot_safe: no script error (Godot's exit status 0).
+exit 0
+end Wed Dec 23 14:15:27 PST 2026
+14:15  up 7 days,  1:33, 7 users, load averages: 4.03 4.52 4.32
+crash reports 2

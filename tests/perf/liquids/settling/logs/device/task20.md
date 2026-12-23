@@ -450,12 +450,14 @@ The stall probe was run under the lock, on Vulkan at 12:50:38 to 12:51:07 and on
 | the stall probe, Metal, under the lock | 12:51:14 | 12:51:44 | 2.88 / 2.08 | `stall_probe_metal_task20.log` | no `-d`; crash reports 2 / 2 |
 | gate: import, then unit, headless | 12:52:03 | 12:57:08 | 2.37 / 4.88 | `import_gates_task20.log`, `gate_unit_task20.log` | import 0; no script error; **1049 of 1049** |
 | gate: integration, headless | 12:57:08 | 12:57:10 | 4.88 / 4.65 | `gate_integration_task20.log` | no script error; 11 run, 1 passed, 10 skipped (the windowed ten) |
-| gate: windowed, Vulkan | 12:57:53 | 13:08:11 | 3.42 / 4.27 | `gate_windowed_vulkan_task20.log` | no script error; **11 of 11**; crash reports 2 / 2 |
-| gate: windowed, Metal | 13:08:11 | 13:18:36 | 4.27 / 2.61 | `gate_windowed_metal_task20.log` | no script error; **11 of 11**; no `timeout waiting for fence`; crash reports 2 / 2 |
+| gate: windowed, filed as Vulkan, **ran on Metal** (corrected 2026-12-23, fix round 1; see the note below) | 12:57:53 | 13:08:11 | 3.42 / 4.27 | `gate_windowed_metal_unflagged_task20.log` (first filed as `gate_windowed_vulkan_task20.log`) | driver line `Metal 4.0 - Forward+`; no script error; **11 of 11**; crash reports 2 / 2 |
+| gate: windowed, Metal | 13:08:11 | 13:18:36 | 4.27 / 2.61 | `gate_windowed_metal_task20.log` | driver line `Metal 4.0 - Forward+`; no script error; **11 of 11**; no `timeout waiting for fence`; crash reports 2 / 2 |
 | the profile, Vulkan, first form | 13:18:52 | 13:19:12 | 2.81 | `profile_poured_vulkan_first_task20.log` | **STOPPED** (over 100 script errors): the scratch ran the twin's phases without rebuilding the cell lists, which `LiqSettle.run_phase` asserts |
 | the profile, second form | 13:19:25 | 13:19:45 | 2.81 / 2.29 | `profile_poured_vulkan_second_task20.log` | no script error; the device's phases ran on stale cell lists (`liq_settle_k` is one phase on the lists as they stand), so its states parted from the twin's |
 | the profile, the place it parted | 13:19:59 | 13:20:19 | 2.07 / 2.77 | `profile_poured_vulkan_compare_task20.log` | no script error; equal before the stage, parted after `liq_settle_0` (the lists not rebuilt) |
 | the profile, of record | 13:20:36 | 13:20:55 | 2.45 / 3.05 | `profile_poured_vulkan_task20.log` | no script error; equal to the twin after every phase and after the substep |
+
+**Note (2026-12-23, fix round 1, ruling R320): which windowed gate log is which.** The run first filed as the Vulkan gate ran on Metal. Its log's driver line reads `Metal 4.0 - Forward+`. My command held the flag in a zsh variable, `ARGS="--rendering-driver vulkan"`, and passed it unquoted as `$ARGS`. zsh does not split such a variable into words, so Godot got `--rendering-driver vulkan` as one argument and ignored it. The log is renamed `gate_windowed_metal_unflagged_task20.log` (by `git mv`). The Vulkan gate of commit 4928deb is the controller's run, 13:23:58 to 13:33:59: `gate_windowed_vulkan_task20_controller.log`, driver line `Vulkan 1.2.357 - Forward+`, no script error, 11 of 11. Every other windowed log of this record was checked by its driver line on 2026-12-23. Each `*_vulkan_*` log reads `Vulkan 1.2.357`, and each `*_metal_*` log reads `Metal 4.0`: `all_lines_vulkan_task20_pinned.log`, `submissions_{vulkan,metal}_task20.log`, `clause12_alone_{vulkan,metal}_task20.log`, `profile_poured_vulkan_task20.log` and the rest. From now on, a windowed run is named for its driver only after its log's driver line has been read.
 
 The three scratch runs that were INVALID or STOPPED were runs of scratch runners or of my own unfinished edit, on the twin or in a scratch profile. None was a gate. Each was fixed and run again. Nothing of them was pinned.
 
@@ -467,8 +469,8 @@ The three scratch runs that were INVALID or STOPPED were runs of scratch runners
 | --- | --- |
 | unit, headless | 1049 of 1049 |
 | integration, headless | 11 run, 1 passed, 10 skipped |
-| windowed, Vulkan | 11 of 11 |
-| windowed, Metal | 11 of 11 |
+| windowed, Vulkan | 11 of 11: the controller's run on 4928deb, `gate_windowed_vulkan_task20_controller.log` (see the note above; corrected 2026-12-23) |
+| windowed, Metal | 11 of 11 (`gate_windowed_metal_task20.log`, and the unflagged run that was filed as Vulkan) |
 
 The exactness probe was not owed: no include changed. `liq_settle.glsl`'s one change is rider 5's comment. No stage's statement changed, so no row of `tests/perf/exact_arith/STAGES_REREAD.md` is owed.
 
@@ -505,7 +507,7 @@ The tally counts no passes. "Passes taken" is given by what it does count: candi
 ## What the order asked, and where it stands
 
 1. **R316, R317 and R318** are in the test.
-   - **The twin, headless, judged again:** every scene clean (`scenes_twin2_task20.log`, and `scenes_twin3_bubble_task20.log` for the bubble).
+   - **The twin, headless, judged again:** every scene clean (`scenes_twin2_task20.log`, and `scenes_twin3_bubble_task20.log` for the bubble). *Corrected 2026-12-23 (fix round 1, ruling R319):* `scenes_twin2_task20.log` is INVALID and is no source. The twin's judging of record is part 6's run of the committed runner, `scenes_twin_committed_task20.log`.
    - **The whole windowed runner on Vulkan, every line:** 11 of 11. No failure was left: the pins were taken from the twin before the run, so the run held them.
 2. **The pins:** above, every one from the twin.
 3. **The stall probe:** above. Metal does not give a wait up under 2 000 ms.
@@ -514,3 +516,75 @@ The tally counts no passes. "Passes taken" is given by what it does count: candi
 6. **This record, the report, and the commit.** The commit is staged by path, without `project.godot`.
 
 REPORT.md gains two dated subsections: "Godot 4.8 (the settling plan's Task 20, 2026-12-23)" in "A device that fails a wait", and "Since the settling plan's Task 20 (2026-12-23): the twelve scenes under the settle stage" before "The scenarios: what is unmet, with its figures". Neither edits a line of the earlier record.
+
+# Task 20, part 6: fix round 1, under rulings R319 to R321 and the review (2026-12-23)
+
+One commit on top of 4928deb; 4928deb is not amended. Every Godot run below went through `tests/godot_safe.sh` with stdin from `/dev/null`, a time limit (`GODOT_SAFE_TIMEOUT` and a shell `timeout`), one Godot process at a time, the probe lock absent before each. Crash reports: 2 before the round and 2 after every run.
+
+## The twin's judging of record (I1, R319)
+
+The runner that judges the twin by the scenario test's own functions is committed: `tests/perf/liquids/scenarios_96_twin.gd` (M9). It extends SceneTree. The guard is the first statement of `_process`, the first function the engine calls in it, and the unit suite's entry-guard test now counts 18 guarded entry points, up from 17. The scenario test's header names the runner as the way its figures are taken.
+
+For each scene, the runner prints:
+- its hash against its pin, [run, skipped, built], the tick from which it is asleep, and the first hash point at rest;
+- for the four rest scenes, the rest clauses left unmet.
+
+It sets apart, by name, the one device-only clause of `judge_common`: "the readbacks that took the slow road". The twin builds no readback buffer and gives -1 there. Every other failing clause it prints as FAILING. It ends with the count of failing clauses other than the device-only one.
+
+**The run of record:** the final tree, headless, all twelve scenes in one run, 13:58:46 to 14:15:27 (load 3.37 / 4.03). Log: `scenes_twin_committed_task20.log`. The wrapper's last line: `godot_safe: no script error (Godot's exit status 0).` The runner's last line: `SCENES_TWIN 12 scene(s) judged; 0 failing clause(s) other than the device-only one; 12 device-only line(s)`.
+
+Every committed pin equals this run. Each scene's hash is its `GOLDEN_96_*`, and every other pin is held by a judge's clause, none of which failed. **Clean** in this record means no failing clause but the device-only one. Every scene is clean by that definition.
+
+`scenes_twin2_task20.log` (part 5) is **INVALID** and is no source; it stays in place. The source of every pin is `scenes_twin_committed_task20.log`. The bubble's and the ledge's earlier source, `scenes_twin3_bubble_task20.log`, was a valid run and is now superseded by it.
+
+## The mislabelled gate log (R320)
+
+The log is renamed, the part 5 table's line is corrected, and a dated note there says which log is which. Every windowed log in this directory was checked against its driver line, 52 logs in all; each `*_vulkan_*` log reads `Vulkan 1.2.357` and each `*_metal_*` log reads `Metal 4.0`.
+
+From this part on, each gate's driver line is quoted below. REPORT.md's two Task 20 subsections say how the driver of each gate was read.
+
+## The minors (R321)
+
+- **M1, M2** (REPORT.md, "Godot 4.8 (the settling plan's Task 20, 2026-12-23)"):
+  - "at most 107.2 ms (wash)" replaces "under 107 ms";
+  - the 4.6.2 sentence is now an inference ("would have given such a wait up"; the wiring never ran on 4.6.2);
+  - one clause says the submission runs had laid at 60 ticks.
+- **M3:** `test_liquid_parity_stages.gd` gains `SEEN_AT_LEAST`, {"a FLUID cell with a pressing AIR cell under it": 2}, read beside `MUST_SEE`. A count under its figure goes to the unseen list, which fails the clause.
+  - The twin's tally of the scenes' first inputs gives exactly 2: edge_16's drawn (15, 12) over (15, 13), and the hand-laid (12, 8) over (12, 9). No other scene gives one (scratch `seen_under.gd`, headless, 13:39:52 to 13:40:12; `seen_under_fix1_task20.log`; no script error).
+  - **Failing-first:** with rider 3's instance, `[12, 8, H.WATER, liquid, 8, e]`, removed from `edge_slabs`, the stages test alone ran windowed on Vulkan (scratch `one_test.gd`, 13:48:54 to 13:49:58, `m3_mutation_vulkan_fix1_task20.log`). Driver line: `Vulkan 1.2.357 - Forward+`. Wrapper: `godot_safe: no script error (Godot's exit status 1).`
+  - That run reported **FAIL**, with `not met ["a FLUID cell with a pressing AIR cell under it (1 of at least 2)"]`, 0 differences, and no other gap.
+  - The file was then restored from its copy, and `cmp` against HEAD showed it equal.
+- **M4:** the five paragraphs are re-wrapped, every word kept (checked by a word-for-word diff):
+  - the scenario test's header (which also names the runner) and the `facts()` docstring;
+  - `test_liquid_lost_read.gd`'s clause 20;
+  - `test_liquid_parity_stages.gd`'s clause 12;
+  - `liquid_gpu_solver.gd`'s run_substeps paragraph, from the short line to the paragraph's end. This is a comment only, the one line of `src/` this round changes.
+- **M5:**
+  - `judge_ledge` now says that under the settle stage the push and what follows it run all twelve substeps, none slept through (`LEDGE_WOKEN` = [12, 0]).
+  - `LAID_SCALED_BURST` is kept, and its two texts say what it holds: 0, no burst at tick 88, where the old law's eruption threw the layer at the speed cap.
+- **M6:** `LAID_REQUEST_TICKS` is retired. laid's count of hash points with a request is derived in the call, `2 + LAID_TRAPS.size()`: the two paints' (the mercury's at tick 0, the water's at tick 10) and one for each trap, each at a tick of its own. The constant's text says so.
+  - level's literal 2 stays, with a comment: the two paints' hash points; level pins no gas request of its own.
+- **M7:** the tracer loop is now one helper, `LiquidParity.sink_tracer(start, label, failures)`. It finds sink:1's tracer through `SettlingScenes.tracer`, the fixture's own public reader. It gives -1 and a failure line when the scene holds no mercury particle, or more than one, and both callers then return early.
+  - `compare_width_box` now calls `LiquidSettleStates.registry_props()`, a public function of the same body, in place of `SettlingScenes._registry()`.
+  - `TestLiquidProbes._fresh()` has no public name, so it stays, as the brief allows. No wider fixture change was made.
+- **M8:** clause 10's figures are held by one equality, `passage == passage_wanted()`, which replaces the inequalities.
+  - **Derived as sink:1's record derives them:** the tracer's row, `TestLiquidProbes.BOTTOM_ROW` (10, six passages from row 4), and the leftover credit, `PASSAGE_CREDIT` = 960 + 13 * 5056 - 65_536 = 1152. The derivation is `settle_save_load_mid_passage`'s and `sink_column_passages`'s with its column one row lower, whose phases are sink:1's.
+  - **Pinned by replay, and named so:** `PASSAGE_WAITING` = 61 and `PASSAGE_SLEPT` = 81.
+  - **Following from those:** the waiting substeps followed by a run equal the waiting ones; the skipped substeps are 8 * 12 - 82 = 14; and calls of twelve give [82, 14].
+  - The Vulkan gate read [61, 61, 81, 10, 1152, 14, 82, 14].
+- **A warning met and fixed:** the first unit run after these edits, 13:43:05 to 13:48:20, passed 1049 of 1049 with no script error. Its analyzer printed one warning, a local `passage_wanted` that shadowed the new function. The local was renamed `passage_figures`. That run's log was overwritten by the gate's run below, so its lines survive only in this note.
+
+## The gates, on the final tree
+
+| gate | start | end | load (1 min) before / after | log | driver line | result |
+| --- | --- | --- | --- | --- | --- | --- |
+| import | 13:51:59 | 13:52:01 | 3.77 | `import_fix1_task20.log` | | exit 0 |
+| unit, headless | 13:52:01 | 13:57:10 | 3.77 / 4.30 | `gate_unit_fix1_task20.log` | | `godot_safe: no script error (Godot's exit status 0).`; **1049 of 1049**; no warning |
+| integration, headless | 13:58:40 | 13:58:42 | 3.58 | `gate_integration_fix1_task20.log` | | `godot_safe: no script error (Godot's exit status 0).`; 11 run, 1 passed, 0 failed, 10 skipped |
+| the twin runner, twelve scenes, headless | 13:58:46 | 14:15:27 | 3.37 / 4.03 | `scenes_twin_committed_task20.log` | | `godot_safe: no script error (Godot's exit status 0).`; 0 failing clauses but the device-only one; every pin equal |
+| windowed, Vulkan | 14:15:44 | 14:25:42 | 3.66 / 5.45 | `gate_windowed_vulkan_fix1_task20.log` | `Vulkan 1.2.357 - Forward+ - Using Device #0: Apple - Apple M5 Max` | `godot_safe: no script error (Godot's exit status 0).`; **11 of 11**; no fence timeout; crash reports 2 / 2 |
+| windowed, Metal (no driver flag) | 14:27:31 | 14:38:29 | 3.78 / 4.67 | `gate_windowed_metal_fix1_task20.log` | `Metal 4.0 - Forward+ - Using Device #0: Apple - Apple M5 Max (Apple9)` | `godot_safe: no script error (Godot's exit status 0).`; **11 of 11**; no `timeout waiting for fence`, so no wait given up; the engine's one `WARNING: Never signaled fence.` at `test_rb_obstacle_mask`'s start, as in Task 19's and part 5's Metal gates; crash reports 2 / 2 |
+
+On both drivers, `liquid_lost_read` logs the same 23 "the solver is lost" lines as before; those are its own seams. Clause 10 read [61, 61, 81, 10, 1152, 14, 82, 14] on both drivers, which is `passage_wanted()`.
+
+No process was stopped. Every run ended by itself. I started the Metal gate with a trailing `&` inside one shell command. It ran to its end, 14:38:29, and no Godot process was left running.
