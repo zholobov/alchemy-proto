@@ -45,23 +45,22 @@
 // words in this order, LiquidGpuFrame.PUSH_FIELDS). The first 26 are the
 // solver's for its life; of them word 12, `reserved_12`, is 0 and read by
 // no stage (it carried the density correction's stiffness until the
-// settling plan's Task 16 took the correction out of stage 7, and keeps
-// its place so that no other word moves). The last six are a dispatch's
-// own: `part` selects the part of a stage file it runs; `skip_enabled` is
-// the twin's switch of
-// that name, 1 when a substep may be slept through (0 for a dispatch that
-// may not be: the parity harness's single stages, which run whatever the
-// driver holds, and the dispatches of the boundary's apply, which does not
-// sleep); `live` is the count of particle slots the dispatches of its
-// substep cover, the count the CPU holds after the substep's spawn, or
-// the cover it holds for a part of an apply; `substep` is the substep's
-// index within the tick and `tick_lo`, `tick_hi` the two words of the tick
-// index, which the spigot's, the spawns' and the split's draws are keyed
-// by. In the dispatches of the boundary's readback, which belong to no
-// substep, `substep` carries the word chosen for the build (the block is
-// full; liquid_readback.glslinc: build_nonce); and in the one dispatch
-// that stamps a plain read (liq_seal) `substep` carries the word chosen
-// for the read and `live` the place of the buffer's seal.
+// settling plan's Task 16 took the correction out of stage 7, and keeps its
+// place so that no other word moves). The last six are a dispatch's own:
+// `part` selects the part of a stage file it runs; `skip_enabled` is the
+// twin's switch of that name, 1 when a substep may be slept through (0 for
+// a dispatch that may not be: the parity harness's single stages, which run
+// whatever the driver holds, and the dispatches of the boundary's apply,
+// which does not sleep); `live` is the count of particle slots the
+// dispatches of its substep cover, the count the CPU holds after the
+// substep's spawn, or the cover it holds for a part of an apply; `substep`
+// is the substep's index within the tick and `tick_lo`, `tick_hi` the two
+// words of the tick index, which the spigot's, the spawns' and the split's
+// draws are keyed by. In the dispatches of the boundary's readback, which
+// belong to no substep, `substep` carries the word chosen for the build
+// (the block is full; liquid_readback.glslinc: build_nonce); and in the one
+// dispatch that stamps a plain read (liq_seal) `substep` carries the word
+// chosen for the read and `live` the place of the buffer's seal.
 layout(push_constant, std430) uniform Constants {
     int width; int height; int sub_cap; int capacity;
     int run_seed_lo; int run_seed_hi;
@@ -92,6 +91,7 @@ const int W_AMOUNT = 6;
 const int W_ENERGY = 7;
 const int W_CARRY_X = 12;
 const int W_CARRY_Y = 13;
+const int W_SINK_CREDIT = 14;
 // LiquidState.MOTION_WORD_MASK: a bit per offset of a particle's motion
 // words, the position, the velocity, the substance, the kind, the amount,
 // the two carries and the sink credit, word 14 (0x707F; the settling

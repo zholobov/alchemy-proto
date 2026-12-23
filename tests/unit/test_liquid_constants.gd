@@ -29,9 +29,17 @@ static func _test_pinned() -> Dictionary:
 	## class holds no constant DENSITY_STIFFNESS_Q since the settling plan's
 	## Task 16 took the correction out of the device's stage 7, its last
 	## reader (the twin's left it at Task 14), and word 12 of the push block
-	## that carried it is reserved, 0 (gpu_push_words_layout). Break: change
-	## any value, re-export a kind from a different set, or keep the
-	## stiffness.
+	## that carried it is reserved, 0 (gpu_push_words_layout). And one
+	## static fact of the boundary's walk (ruling R191; the settling plan's
+	## Task 17): MERGE_ABOVE >= SPLIT_BELOW, 16 >= 4. The merge joins only
+	## while a cell holds more than MERGE_ABOVE, so it leaves MERGE_ABOVE
+	## or more, and while the fact holds such a cell is not under
+	## SPLIT_BELOW: the clause in force reads the same whether it counts
+	## the cell behind the merge or before it. The twin and the device
+	## count it again behind the merge all the same; should the fact
+	## break, that count is a result and wants a parity state of its own.
+	## Break: change any value, re-export a kind from a different set,
+	## keep the stiffness, or set MERGE_ABOVE under SPLIT_BELOW.
 	var names: PackedStringArray = [
 		"SUBSTEPS_PER_TICK", "PARTICLE_WORDS",
 		"W_POS_X", "W_POS_Y", "W_VEL_X", "W_VEL_Y", "W_SUBSTANCE", "W_KIND", "W_AMOUNT", "W_ENERGY",
@@ -90,10 +98,14 @@ static func _test_pinned() -> Dictionary:
 				wrong.append("%s %d (expected %d)" % [names[i], got[i], expected[i]])
 	var source: Script = LiquidConstants
 	var stiffness := source.get_script_constant_map().has("DENSITY_STIFFNESS_Q")
-	var ok := aligned and wrong.is_empty() and kinds_shared and not stiffness
-	var msg := ("expected the %d constants at their pinned values, the kinds CellWorld's and no constant DENSITY_STIFFNESS_Q; got %d names, "
-		+ "%d expected, %d read, mismatches [%s], kinds shared %s, the stiffness held %s") % [
-			names.size(), names.size(), expected.size(), got.size(), ", ".join(wrong), str(kinds_shared), str(stiffness)]
+	var merge_leaves_no_clause := LiquidConstants.MERGE_ABOVE >= LiquidConstants.SPLIT_BELOW
+	var ok := aligned and wrong.is_empty() and kinds_shared and not stiffness and merge_leaves_no_clause
+	var msg := ("expected the %d constants at their pinned values, the kinds CellWorld's, no constant DENSITY_STIFFNESS_Q and MERGE_ABOVE "
+		+ ">= SPLIT_BELOW (while it holds a merge leaves a cell the clause in force cannot open; when it breaks, the count behind the "
+		+ "merge is a result and wants a parity state); got %d names, %d expected, %d read, mismatches [%s], kinds shared %s, the "
+		+ "stiffness held %s, MERGE_ABOVE %d >= SPLIT_BELOW %d %s") % [
+			names.size(), names.size(), expected.size(), got.size(), ", ".join(wrong), str(kinds_shared), str(stiffness),
+			LiquidConstants.MERGE_ABOVE, LiquidConstants.SPLIT_BELOW, str(merge_leaves_no_clause)]
 	return H.result("liquid_constants_pinned", ok, msg)
 
 

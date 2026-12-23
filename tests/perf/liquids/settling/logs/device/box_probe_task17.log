@@ -1,0 +1,22 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+box_boundary, tick 1: live 176 -> 179, slivers 0, above SIZE_MAX 0, above SPAWN 20, woken true, shows ["a particle the clause in force leaves once the pass\'s splits fill the cell"]
+box_boundary, tick 2: live 179 -> 183, slivers 0, above SIZE_MAX 0, above SPAWN 18, woken true, shows ["a particle the clause in force leaves once the pass\'s splits fill the cell"]
+box_boundary, tick 3: live 183 -> 185, slivers 0, above SIZE_MAX 0, above SPAWN 12, woken true, shows ["a particle the clause in force leaves once the pass\'s splits fill the cell"]
+box_boundary, tick 4: live 185 -> 186, slivers 0, above SIZE_MAX 0, above SPAWN 9, woken true, shows []
+box_boundary, tick 5: live 186 -> 187, slivers 0, above SIZE_MAX 0, above SPAWN 7, woken true, shows []
+box_boundary, tick 6: live 187 -> 188, slivers 0, above SIZE_MAX 0, above SPAWN 4, woken true, shows []
+box_boundary, tick 9: live 188 -> 190, slivers 0, above SIZE_MAX 0, above SPAWN 2, woken true, shows []
+box_boundary, tick 13: live 190 -> 191, slivers 0, above SIZE_MAX 0, above SPAWN 1, woken true, shows []
+box_boundary, tick 18: live 191 -> 193, slivers 0, above SIZE_MAX 0, above SPAWN 2, woken true, shows []
+box_boundary, tick 20: live 193 -> 195, slivers 0, above SIZE_MAX 0, above SPAWN 2, woken true, shows []
+box_boundary, tick 21: live 195 -> 197, slivers 0, above SIZE_MAX 0, above SPAWN 2, woken true, shows []
+box_boundary, tick 22: live 197 -> 199, slivers 0, above SIZE_MAX 0, above SPAWN 2, woken true, shows []
+all box cases show: { "a particle the clause in force leaves once the pass\'s splits fill the cell": 6 }
+case_of(case size_walk_in_force_departs: the dead slot, liq_merge_split: live: twin 1, gpu 2) = [case size_walk_in_force_departs: the dead slot, liq_merge_split]
+case_of(case merge_cascade, liq_merge_split: live: twin 58, gpu 57) = [case merge_cascade, liq_merge_split]
+case_of(the costs, crowd_one_key: particles[0]: x) = [the costs, crowd_one_key]
+case_of(case box_boundary, tick 5, whole: live_count() answers) = [case box_boundary, tick 5, whole]
+case_of(two batches) = [two batches]
+Loaded 19 substances
+godot_safe: no script error (Godot's exit status 0).

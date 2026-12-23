@@ -48,7 +48,7 @@ layout(set = 0, binding = 14, std430) restrict readonly buffer CellParticles { i
 #define LIQUID_GRID_DRIVER
 #define LIQUID_GRID_STORE
 #include "res://src/shaders/liquids/liquid_grid.glslinc"
-// include-hash res://src/shaders/liquids/liquid_grid.glslinc ed4ae319780edc34f06ac084eb8356cb
+// include-hash res://src/shaders/liquids/liquid_grid.glslinc 902d1b850fc300ecc7566ed10faf4fe2
 #define LIQUID_READBACK_PARTICLES
 #define LIQUID_READBACK_CLAIMS
 #define LIQUID_READBACK_BUFFER

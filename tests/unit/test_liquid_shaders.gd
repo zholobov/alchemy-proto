@@ -39,6 +39,7 @@ static func run_tests() -> Array:
 		_test_shaders_every_submit_binds_the_driver_or_the_scalars(),
 		_test_shaders_dominant_read_through_its_helper(),
 		_test_shaders_stage_texts_agree(),
+		_test_shaders_names_clear_of_metal_functors(),
 	]
 
 
@@ -1151,3 +1152,50 @@ static func _test_shaders_stage_texts_agree() -> Dictionary:
 		str(serial_files), str(list_parts), str(apply_parts),
 		str(boundary_files), LiquidGpuFrame.PUSH_FIELDS.size(), LiquidGpuFrame.push_words(3, 2, 9, 96, 1).size(), part_word, str(wrong)]
 	return H.result("shaders_stage_texts_agree", ok, msg)
+
+
+static func _test_shaders_names_clear_of_metal_functors() -> Dictionary:
+	## No function defined in a stage or an include of the solver's shader
+	## directory (src/shaders/liquids/, the .glsl and the .glslinc files)
+	## carries the name of one of Metal's function objects (ruling R301 of
+	## the settling plan's Task 17). The engine's Metal driver translates a
+	## stage to Metal's language, whose source opens the namespace of
+	## Metal's library, and that library holds the family of function
+	## objects plus, minus, multiplies, divides, modulus, negate, equal_to,
+	## not_equal_to, greater, less, greater_equal, less_equal, logical_and,
+	## logical_or, logical_not, bit_and, bit_or, bit_xor and bit_not
+	## (metal_functional). A stage function of one of those names makes a
+	## call to it ambiguous, and the driver refuses to compile the stage.
+	## `divides` is the one measured: liq_merge_split's function of that
+	## name, the transcription of LiquidApplyPack.divides, was refused on
+	## Metal with "error: reference to 'divides' is ambiguous ... candidate
+	## found by name lookup is 'metal::divides'"
+	## (tests/perf/liquids/settling/logs/device/
+	## windowed_metal_task17_refused.log) and passed on Vulkan; the rest
+	## of the family is refused without measuring. The definitions are read
+	## as the static guards read them (TestStaticGuards.glsl_functions: a
+	## line of code that begins with a return type, a name and an opening
+	## parenthesis), and the reading proves itself on the merge and split's
+	## stage, in which it must find join, mend_run and merge_run (a reading
+	## that found no function would find no offender either). Expected: no
+	## offender. Break: rename a stage's or an include's function to one of
+	## those names.
+	var functors: PackedStringArray = ["plus", "minus", "multiplies", "divides", "modulus", "negate", "equal_to", "not_equal_to", "greater",
+		"less", "greater_equal", "less_equal", "logical_and", "logical_or", "logical_not", "bit_and", "bit_or", "bit_xor", "bit_not"]
+	var offenders := PackedStringArray()
+	var files := 0
+	var dir := DirAccess.open(SHADER_DIR)
+	if dir != null:
+		for file_name in dir.get_files():
+			if not (file_name.ends_with(LiquidShaders.STAGE_EXTENSION) or file_name.ends_with(".glslinc")):
+				continue
+			files += 1
+			for function_name in TestStaticGuards.glsl_functions(FileAccess.get_file_as_string(SHADER_DIR + file_name)):
+				if functors.has(function_name):
+					offenders.append("%s: %s" % [file_name, function_name])
+	var merge_split := TestStaticGuards.glsl_functions(FileAccess.get_file_as_string(SHADER_DIR + "liq_merge_split" + LiquidShaders.STAGE_EXTENSION))
+	var reads := merge_split.has("join") and merge_split.has("mend_run") and merge_split.has("merge_run")
+	var ok := offenders.is_empty() and reads and files == 32
+	var msg := "expected no function of the 32 stage and include files of %s named as one of Metal's function objects %s, and the reading to find join, mend_run and merge_run in liq_merge_split; got %d file(s), offenders %s, the reading found them %s" % [
+		SHADER_DIR, str(functors), files, str(offenders), str(reads)]
+	return H.result("shaders_names_clear_of_metal_functors", ok, msg)

@@ -1,0 +1,6 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+[FAIL] shaders_names_clear_of_metal_functors — expected no function of the 32 stage and include files of res://src/shaders/liquids/ named as one of Metal's function objects ["plus", "minus", "multiplies", "divides", "modulus", "negate", "equal_to", "not_equal_to", "greater", "less", "greater_equal", "less_equal", "logical_and", "logical_or", "logical_not", "bit_and", "bit_or", "bit_xor", "bit_not"], and the reading to find join, mend_run and merge_run in liq_merge_split; got 32 file(s), offenders ["liq_merge_split.glsl: divides"], the reading found them true
+Loaded 19 substances
+godot_safe: no script error (Godot's exit status 0).
+exit 0

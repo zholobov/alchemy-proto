@@ -155,9 +155,12 @@ extends RefCounted
 ## LiqMergeSplit.run against the device's form of it, LiquidApplyPack.
 ## merge_split. Their stage is MERGE_SPLIT, the one walk since the fold
 ## of the settling plan's Task 14 (Task 11 laid them for a second walk
-## beside the walk before the rule); until the stage's text takes the
-## rule (Task 17) no device runs them, so they are no part of cases(),
-## which the windowed parity runs on the device's stage as it stands.
+## beside the walk before the rule). They are no part of cases(), whose
+## states the walk is held on as well, lists built (tests/unit/
+## test_liquid_apply_pack.gd); since the stage's text took the rule (the
+## settling plan's Task 17) the windowed parity runs them on the
+## device's stage beside cases(), with the drawn states and the width
+## box's boundaries below.
 ## Each state is laid by the builder of the unit test that derives its
 ## figures by hand (TestLiquidSizeRule's tests and builders, the three
 ## credit tests of TestLiquidBoundary, and the states of the tests in
@@ -216,6 +219,29 @@ extends RefCounted
 ##                                        the particle behind it and
 ##                                        before it: four cells.
 ## What they must show between them is SIZED_MUST_SEE (tally_sized).
+##
+## Two more sets of the walk, run by the windowed parity's clause 1 beside
+## cases() and sized_cases() (the settling plan's Task 17):
+##   - drawn_sized(n), n from 0 to SIZED_DRAWN - 1: 400 states drawn by
+##     a seeded integer generator, each a case of the stage MERGE_SPLIT
+##     alone on a 4x4 grid (slivers, particles above SIZE_MAX_Q, amounts
+##     at the edges of the rule's figures, credits across their range,
+##     crowds, dead particles, a pool short of slots in every fourth).
+##     The stage alone and not a whole apply: a whole apply would
+##     compact the dead particles the draws lay before the walk sees
+##     them. tests/unit/test_liquid_apply_pack.gd holds the device's form
+##     of the walk to the twin on them, so that a failing line "sized
+##     drawn n" is the same state headless and windowed;
+##   - box_cases(): the width box's twelve boundaries at which the live
+##     count rises (ruling R288), replayed headless by the twin
+##     (box_replay), each a WHOLE case of the state just before its
+##     apply. tests/unit/test_liquid_apply_pack.gd holds that they are
+##     twelve, that the replay ends where TestLiquidSettleScenes.
+##     FRONT_BOUNDARY says and that the device's form of the apply
+##     equals the twin's on each. They do not tell the size rule from
+##     the walk before it: the replay found no sliver and no particle
+##     above SIZE_MAX_Q at any of the twelve, whose rises are divisions
+##     by the clause in force, which the old walk made too.
 
 const L := preload("res://tests/unit/liquid_test_helpers.gd")
 const H := preload("res://tests/unit/cell_test_helpers.gd")
@@ -238,6 +264,16 @@ const CROWD_GRAIN := 32
 ## split_axes_wide.
 const WIDE_TICK := (3 << 32) + 9
 const WIDE_SEED := (5 << 32) + 42
+## The sized walk's drawn states (drawn_sized): how many, and the seed of
+## their draws. State n is a function of the seed and n alone
+## (FixedMath.hash32, no engine randomness): a failing draw is named
+## "sized drawn n" and drawn_sized(n) lays it again.
+const SIZED_DRAWN := 400
+const SIZED_SEED := 31_117
+const SIZE_MAX := LiquidConstants.SIZE_MAX_Q
+const SIZE_MIN := LiquidConstants.SIZE_MIN_Q
+## Amounts at the edges of the rule's three figures, for the draws.
+const EDGE_AMOUNTS: Array[int] = [1, SIZE_MIN - 1, SIZE_MIN, SPAWN, SPAWN + 1, SIZE_MAX, SIZE_MAX + 1, ONE]
 ## edits_dense and apply_dense: the six open cells of the 5x4 state that
 ## hold the dense crowd. The energy each takes, in the cells' order, is
 ## the figure of a row of LiquidTestHelpers.DENSE_PARTITIONS (the one
@@ -336,9 +372,11 @@ static func crowd_cases() -> Array[Dictionary]:
 	##   crowd_spawn     an empty pool and eight requests of the cell, 512
 	##                   cells of water each (a request's amount is a
 	##                   word): 4096 entries of a cell each;
-	##   crowd_one_key   water of CROWD_GRAIN each: the first absorbs the
-	##                   others, down to MERGE_ABOVE live particles, 4080
-	##                   joins;
+	##   crowd_one_key   water of CROWD_GRAIN each, every one a sliver:
+	##                   since the stage took the size rule (the settling
+	##                   plan's Task 17) the mend joins the 4095 others
+	##                   into the first, which holds 131_072 behind them,
+	##                   and nothing is left to merge;
 	##   crowd_at_spawn  water at the spawn amount each: every particle is
 	##                   passed over without a scan.
 	## And four hold a crowd in which no particle has a partner and none
@@ -358,7 +396,10 @@ static func crowd_cases() -> Array[Dictionary]:
 	##                   a particle of CROWD_GRAIN of each of the first
 	##                   keys the fixture's table gives (eight substances,
 	##                   three kinds, nine ids in either solute slot): no
-	##                   pair by the keys, each step a key compared.
+	##                   pair by the keys, each step a key compared; each
+	##                   particle a sliver with no partner, so the mend's
+	##                   two scans run the whole list for each before the
+	##                   merge's search, n * n steps beside it.
 	var edits := LiquidEdits.new()
 	edits.add_set_energy(CROWD_CELL, 1_000_000)
 	edits.add_add_solute(CROWD_CELL, H.WATER, H.ASH, 10_000)
@@ -490,6 +531,192 @@ static func _walks(rows: Array[Dictionary], case_name: String, s: LiquidState, t
 			LiqCellLists.run(s)
 		rows.append(_case(case_name if k == 0 else "%s, walk %d" % [case_name, k + 1], LiquidDispatchPlan.MERGE_SPLIT, s, null, [], tick,
 			run_seed))
+
+
+static func _pick(n: int, k: int, modulus: int) -> int:
+	## The k-th draw of the n-th drawn state of the sized walk, 0 to
+	## modulus - 1.
+	return FixedMath.hash32(SIZED_SEED, n, k, 13) % modulus
+
+
+static func _drawn_amount(shape: int, kind: int, r: int) -> int:
+	## The amount of a particle of a drawn state by its cell's shape,
+	## from two draws: kind, 0 to 15, and r, 0 to 2^30 - 1. A slivered
+	## crowd (shape 2), by kind's low three bits: three in eight slivers,
+	## three no slivers under 60_384, one dead and one of any amount up
+	## to a cell. A crowd of small ones (3): five in eight from 16_384 to
+	## 60_383 (they merge), one sliver, one above the spawn amount that a
+	## sliver still fits (131_073 to 245_760) and one above the size.
+	## Else, of sixteen: one dead, four slivers, one of 200 or less, one
+	## at an edge of the rule's figures (EDGE_AMOUNTS), two up to 65_536,
+	## two up to the spawn amount, two up to the size, one within a
+	## sliver of the size and two above it.
+	var wide := SIZE_MAX + 1 + r % (ONE - SIZE_MAX)
+	if shape == 2:
+		kind %= 8
+		if kind == 0:
+			return 0
+		if kind <= 3:
+			return 1 + r % (SIZE_MIN - 1)
+		return SIZE_MIN + r % 44_000 if kind <= 6 else 1 + r % ONE
+	if shape == 3:
+		kind %= 8
+		if kind == 0:
+			return 1 + r % (SIZE_MIN - 1)
+		if kind == 1:
+			return SPAWN + 1 + r % (SIZE_MAX - SIZE_MIN - SPAWN)
+		return wide if kind == 2 else SIZE_MIN + r % 44_000
+	if kind == 0:
+		return 0
+	if kind <= 4:
+		return 1 + r % (SIZE_MIN - 1)
+	if kind == 5:
+		return 1 + r % 200
+	if kind == 6:
+		return EDGE_AMOUNTS[r % EDGE_AMOUNTS.size()]
+	if kind <= 8:
+		return SIZE_MIN + r % (ONE / 16 - SIZE_MIN + 1)
+	if kind <= 10:
+		return ONE / 16 + 1 + r % (ONE / 16)
+	if kind <= 12:
+		return SPAWN + 1 + r % SPAWN
+	return SIZE_MAX - r % SIZE_MIN if kind == 13 else wide
+
+
+static func drawn_sized(n: int) -> Dictionary:
+	## The n-th drawn state of the sized walk, a case of the stage
+	## MERGE_SPLIT on a 4x4 grid, whose pool is 256 slots, laid a cell
+	## at a time. A cell is empty (one in eight), holds one to five particles (three
+	## in eight), six to sixteen (two in eight) or seventeen to thirty,
+	## a slivered crowd or a crowd of small ones (one in eight each); the
+	## amounts by _drawn_amount. A particle is water, or mercury one time
+	## in five, a liquid, or sediment one time in nine, plain or carrying
+	## ash one time in four: a few keys a cell, so that slivers find
+	## partners and keys keep particles apart. Its place is drawn over
+	## its whole cell (a half near the far side is set backward), its
+	## velocity within 2^20 either way or, one time in nine, at an end of
+	## a word, its energy and solute amount odd or even as drawn, and its
+	## sink credit 0 (two in six), the range's top or bottom (one in six
+	## each) or drawn over the range -POS_ONE to POS_ONE. A particle's
+	## draws are six words of the hash, the first cut into its small
+	## fields by division, the two speeds two windows of 21 bits of
+	## one. The laying stops a drawn zero to eight slots
+	## short of the pool, and every fourth state is then filled to within
+	## three slots of it, in one cell, with particles of 70_000 of a key
+	## of their own, which join nothing and split nothing: a pool with
+	## fewer free slots than the splits want. Every seventh state walks
+	## at a tick and a run seed past a word. Named "sized drawn n".
+	var s := blank(4, 4)
+	var at := 0
+	var short := _pick(n, 1, 9)
+	for cell in range(16):
+		var shape := 0
+		var count := 0
+		var drawn := _pick(n, 100 + cell, 8)
+		if drawn >= 1 and drawn <= 3:
+			count = 1 + _pick(n, 200 + cell, 5)
+		elif drawn == 4 or drawn == 5:
+			count = 6 + _pick(n, 200 + cell, 11)
+		elif drawn >= 6:
+			count = 17 + _pick(n, 200 + cell, 14)
+			shape = drawn - 4
+		for _k in range(count):
+			at += 1
+			if s.live >= s.capacity - short:
+				break
+			var h := _pick(n, 1000 + 6 * at, 1 << 32)
+			var sub := H.MERCURY if h % 5 == 0 else H.WATER
+			h /= 5
+			var kind := SEDIMENT if h % 9 == 0 else LIQUID
+			h /= 9
+			var carries := h % 4 == 0
+			h /= 4
+			var credit := h % 6
+			h /= 6
+			var ends: Array[int] = [h % 18, (h / 18) % 18]
+			h /= 324
+			var amount := _drawn_amount(shape, h % 16, _pick(n, 1001 + 6 * at, 1 << 30))
+			var sums := _pick(n, 1002 + 6 * at, 1 << 32)
+			var solutes: Array[int] = [0, 0, 0, 0]
+			if carries:
+				solutes = [H.ASH, (sums / 200_001) % 5001, 0, 0]
+			var i := put(s, cell, sub, kind, amount, sums % 200_001, solutes)
+			var base := i * WORDS
+			var place := _pick(n, 1003 + 6 * at, 1 << 32)
+			s.particles[base + LiquidConstants.W_POS_X] = (cell % 4) * POS_ONE + (place & 0xFFFF)
+			s.particles[base + LiquidConstants.W_POS_Y] = (cell / 4) * POS_ONE + (place >> 16)
+			var speeds := _pick(n, 1004 + 6 * at, 1 << 32)
+			for axis in range(2):
+				var speed := ((speeds >> (11 * axis)) & 0x1FFFFF) - (1 << 20)
+				if ends[axis] < 2:
+					speed = LiquidMath.I32_MAX if ends[axis] == 0 else LiquidMath.I32_MIN
+				s.particles[base + LiquidConstants.W_VEL_X + axis] = speed
+			if credit == 2:
+				s.particles[base + LiquidConstants.W_SINK_CREDIT] = POS_ONE
+			elif credit == 3:
+				s.particles[base + LiquidConstants.W_SINK_CREDIT] = -POS_ONE
+			elif credit >= 4:
+				s.particles[base + LiquidConstants.W_SINK_CREDIT] = _pick(n, 1005 + 6 * at, 2 * POS_ONE + 1) - POS_ONE
+	if n % 4 == 0:
+		var crowd := _pick(n, 2, 16)
+		while s.live < s.capacity - _pick(n, 3, 4):
+			put(s, crowd, H.WATER, LIQUID, 70_000, 7, [H.MERCURY, 1, 0, 0])
+	LiqCellLists.run(s)
+	var wide := n % 7 == 3
+	return _case("sized drawn %d" % n, LiquidDispatchPlan.MERGE_SPLIT, s, null, [], WIDE_TICK + n if wide else n,
+		WIDE_SEED + n if wide else SIZED_SEED + n)
+
+
+static func box_replay() -> Dictionary:
+	## The width box's replay (ruling R288; the settling plan's
+	## amendment 2, C27): TestLiquidSettleScenes.front_box(true) again,
+	## the box FRONT_SCENE (width:16:Oil, an 18 by 6 grid, a bare twin
+	## over the game's registry at SettlingScenes.TWIN_SEED, 1), a tick
+	## at a time from tick 1 to at most FRONT_TICKS: its twelve
+	## substeps, then the tick's boundary (the twin's apply with no
+	## edit, no spawn, the spigot as the state holds it, the tick's
+	## index), stopping after the first tick whose twelve substeps were
+	## all skipped, its boundary applied. Each boundary whose apply
+	## raises the live count (a division) lays a WHOLE case: the state
+	## copied just before that apply, at that tick and seed 1, its
+	## solvers on the registry's table, named "box_boundary, tick t".
+	## Returns {"cases", "after": the state the replay's apply left of
+	## each case's, "spigots": whether the event each case's apply was
+	## handed is CellTick.spigot_off(), the event a WHOLE case hands
+	## (event_of), "figures": [the tick the replay stopped at (-1 for none), the
+	## twin's hash there, the live count]}.
+	var solver := SettlingScenes.build_twin(TestLiquidSettleScenes.FRONT_SCENE)
+	var props := SettlingScenes._registry()
+	var no_spawns: Array[Dictionary] = []
+	var rows: Array[Dictionary] = []
+	var after: Array[LiquidState] = []
+	var spigots: Array[bool] = []
+	var asleep := -1
+	for tick in range(1, TestLiquidSettleScenes.FRONT_TICKS + 1):
+		var skipped := solver.substeps_skipped()
+		solver.run_substeps(0, LiquidConstants.SUBSTEPS_PER_TICK)
+		var before := LiquidParity.copy_of(solver.state)
+		var event := solver.state.spigot.duplicate()
+		solver.apply(LiquidEdits.new(), no_spawns, event, tick)
+		if solver.state.live > before.live:
+			rows.append(_case("box_boundary, tick %d" % tick, WHOLE, before, null, [], tick, SettlingScenes.TWIN_SEED, props))
+			after.append(LiquidParity.copy_of(solver.state))
+			var off := CellTick.spigot_off()
+			var same := true
+			for key: String in LiquidTwinSolver.EVENT_KEYS:
+				same = same and event[key] == off[key]
+			spigots.append(same)
+		if solver.substeps_skipped() - skipped == LiquidConstants.SUBSTEPS_PER_TICK:
+			asleep = tick
+			break
+	var figures: Array[int] = [asleep, solver.state_hash(), solver.state.live]
+	return {"cases": rows, "after": after, "spigots": spigots, "figures": figures}
+
+
+static func box_cases() -> Array[Dictionary]:
+	## The width box's boundaries that divide, as WHOLE cases (box_replay).
+	var rows: Array[Dictionary] = box_replay()["cases"]
+	return rows
 
 
 static func tally_sized(before: LiquidState, after: LiquidState, seen: Dictionary) -> void:

@@ -20,11 +20,12 @@ extends RefCounted
 ##
 ## Why the twin's apply changes nothing then, in the twin's terms. Let A
 ## be the last apply that was dispatched, equal to the twin's by the
-## parity, and let it have neither merged nor split, with no substep run
-## and no state uploaded since. After A the state holds no dead particle:
-## A's first compaction dropped those the substeps left, its spawns
-## appended live ones, its merge and split changed nothing, so its last
-## compaction moved nothing. The cell lists are the lists of the particles
+## parity, and let it have neither mended, merged nor split, with no
+## substep run and no state uploaded since. After A the state holds no
+## dead particle: A's first compaction dropped those the substeps left,
+## its spawns appended live ones, its mend, merge and split changed
+## nothing, so its last compaction moved nothing. The cell lists are the
+## lists of the particles
 ## as they stand: A built them after its spawns and nothing moved since.
 ## The twin's apply with nothing handed then runs:
 ##   - the cell lists: a function of the particles' cells and of `live`,
@@ -37,13 +38,17 @@ extends RefCounted
 ##     no request either: a request wakes the device by the CPU's own
 ##     write, and then the rest would not hold);
 ##   - the cell lists again: the same;
-##   - the merge and split: the walk A made, on the same particles and
-##     lists. A cell that found no pair finds none. A cell that split
-##     nothing either held no particle above the spawn amount, and holds
-##     none now, or found the pool without a free slot, and `live` is what
-##     it was when A's walk read it, so it finds none again. The tick
-##     enters the walk through the split's axis draw alone, which is drawn
-##     only for a split that happens;
+##   - the mend, the merge and the split (the size rule's walk): the walk
+##     A made, on the same particles and lists. A cell that mended nothing
+##     held no sliver with a partner, and holds none now. A cell that
+##     found no pair finds none. A cell that split nothing either held no
+##     particle a clause of the split takes (none above SIZE_MAX_Q, and
+##     none above the spawn amount while the cell held fewer than
+##     SPLIT_BELOW), and holds none now, its count being what A's walk
+##     read, or found the pool without a free slot, and `live` is what it
+##     was when A's walk read it, so it finds none again. The tick enters
+##     the walk through the split's axis draw alone, which is drawn only
+##     for a split that happens;
 ##   - the compaction: nothing died.
 ## What is left of the twin's apply is what the CPU does without a
 ## dispatch: the tick is taken, the event's seven fields go to the
@@ -58,8 +63,8 @@ extends RefCounted
 ## every later read of the driver's words, takes the rest when the count
 ## of substeps run is still that count, the wake word is clear and no
 ## fault was read since the apply:
-##   - had A merged or split, its stage set the wake word, which only a
-##     substep's turn clears (the count then moved) or an upload
+##   - had A mended, merged or split, its stage set the wake word, which
+##     only a substep's turn clears (the count then moved) or an upload
 ##     (replaced);
 ##   - had a substep run since A, the count moved;
 ##   - a fault means that the opening check of a call or of an apply

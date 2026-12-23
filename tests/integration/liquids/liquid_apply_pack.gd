@@ -44,8 +44,9 @@ extends RefCounted
 ## 6.11 and 6.9; the settling plan's Tasks 11 and 14; rulings R188 and
 ## R190): the device's road for LiqMergeSplit.run. Task 11 wrote it as a
 ## second walk beside the form before the rule; Task 14 folded the two.
-## Its parts are the three of liq_merge_split.glsl, under the names the
-## stage's text takes when it takes the rule (Task 17):
+## Its parts are the three of liq_merge_split.glsl, whose text took the
+## rule at the settling plan's Task 17, under the stage's names (the
+## count pass, _count here, is the stage's count_pass):
 ##   part 0  a cell an invocation (reshape_cell). The cell mends
 ##           (mend_run), whatever its count. Its live particles and the
 ##           least of their amounts are counted behind the mend; above
@@ -152,8 +153,14 @@ extends RefCounted
 ## (keys that are all different): twice the merge's longest search on
 ## such a cell. The twin's search starts over after every join and
 ## weighs every sliver that has no partner against the whole list each
-## time, up to n * n steps a search and n searches. None of this was
-## measured: no stage runs the form yet.
+## time, up to n * n steps a search and n searches. Measured on the
+## device's stage, which runs this form (the settling plan's Task 17,
+## the apply parity's crowd_keys: slivers with no partner by the keys,
+## the mend's scans and then the merge's search): 512 in a cell took 75
+## ms on Vulkan and on Metal, 1024 took 281 ms on Vulkan and 280 ms on
+## Metal, where the merge's search alone took 26 ms and 98 ms on Vulkan
+## before the stage took the rule; liq_merge_split.glsl's header has the
+## figures whole. The twin's search was not timed.
 ##
 ## The pool's reserve and the splits' cover stand, three a cell. A cell
 ## is counted at most SPLITS_PER_CELL = SPLIT_BELOW - 1 = 3 splits by the
@@ -702,6 +709,9 @@ static func divides(amount: int, held: int) -> bool:
 	## cell that holds `held` live particles, the pass's splits so far
 	## among them: above SIZE_MAX_Q whatever the cell holds, or above the
 	## spawn amount in a cell under SPLIT_BELOW (the clause in force).
+	## liq_merge_split.glsl spells it divides_at: Metal's library holds a
+	## function object `divides`, and the driver refused a stage function
+	## of that name (ruling R301).
 	return amount > SIZE_MAX or (amount > SPAWN and held < LiquidConstants.SPLIT_BELOW)
 
 

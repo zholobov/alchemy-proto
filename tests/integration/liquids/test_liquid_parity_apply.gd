@@ -13,13 +13,20 @@ extends RefCounted
 ## The apply under CellTick, tick after tick, is
 ## test_liquid_parity_boundary.gd's.
 ##
-## The states are LiquidApplyStates' (its header lists the thirty-four
-## cases and what each was laid for; tests/unit/test_liquid_apply_pack.gd proves
+## The states are LiquidApplyStates' (its header lists the cases and
+## what each was laid for; tests/unit/test_liquid_apply_pack.gd proves
 ## headless that the twin runs each, that together they show the things
-## LiquidApplyStates.MUST_SEE names, which is what they were laid for and
-## not every branch the stages have (a branch no case meets is found by a
-## mutant that survives), and that the forms the stages are written in
-## equal the twin).
+## LiquidApplyStates.MUST_SEE and SIZED_MUST_SEE name, which is what they
+## were laid for and not every branch the stages have (a branch no case
+## meets is found by a mutant that survives), and that the forms the
+## stages are written in equal the twin). Clause 1 runs 491 cases
+## (CASES): the thirty-four of cases(); the size rule's forty-five
+## (sized_cases), the stage alone; the 400 drawn states of the sized walk
+## (drawn_sized: slivers, particles above SIZE_MAX_Q, credits across
+## their range), the stage alone, a failing one named "sized drawn n" as
+## the headless test names it; and the width box's twelve boundaries at
+## which the live count rises (box_cases, ruling R288), whole applies
+## (the settling plan's Task 17, when the stage took the size rule).
 ##
 ## The quiet part: the engine logs nothing through clauses 1 to 3.
 ## 1. Stage by stage (LiquidGpuSolver.run_boundary_stage) and whole apply
@@ -53,9 +60,10 @@ extends RefCounted
 ##    at the registry's ceiling, whose energies' products with a fine
 ##    mass pass 63 bits: the safety item's part 1 on a device).
 ## 2. The rule of ruling R120 (3) on the device, by applies made on both
-##    sides: on three small particles in one cell, a pool with nothing to
-##    merge or split, twelve applies, the dispatches and the reads each
-##    costs the device taken around the call alone:
+##    sides: on three particles of 20_000 in one cell, a pool with nothing
+##    to mend, merge or split (small_pool says why), twelve applies, the
+##    dispatches and the reads each costs the device taken around the call
+##    alone:
 ##      a  nothing handed, the first apply after the state went up:
 ##         dispatched, 21 (LiquidDispatchPlan: the opening check and
 ##         APPLY_STAGES);
@@ -75,7 +83,7 @@ extends RefCounted
 ##         woken, and the words were read: 21 (the state was replaced);
 ##      j  nothing handed and an event that is on, the words read: none,
 ##         and the wake word is 1, as the twin is woken;
-##      k  a remove of 700 of the cell's water, 3500 with what g
+##      k  a remove of 700 of the cell's water, 80_000 with what g
 ##         spawned: 27;
 ##      l  nothing handed and the event of j again, after the twin's
 ##         state went up with its spigot set off by hand: 21, and the
@@ -86,7 +94,7 @@ extends RefCounted
 ##    device once and answers the twin's count, and asked again reads
 ##    nothing. And a pool woken by a remove runs (design 6.4): from the
 ##    state uploaded asleep once more, its spigot off, and the words
-##    read, a remove of 700 of the 2800 the cell holds is applied on
+##    read, a remove of 700 of the 79_300 the cell holds is applied on
 ##    both, the wake word is 1, and a call of two substeps runs both of
 ##    them on the twin and on the device, the states equal after it,
 ##    where a solver left asleep would have skipped the call. And a pool
@@ -252,13 +260,17 @@ extends RefCounted
 ##      same calls and slept through its substeps;
 ##    - the crowd (LiquidApplyStates.crowd_cases), a 16x16 grid's whole
 ##      pool of 4096 particles in one cell: the edits, the compaction,
-##      the spawns, the merge of one key and the merge of particles at
-##      the spawn amount; and the merge's longest search, a crowd with no
-##      pair, by the amounts and by the keys, at 512 and at 1024
-##      particles (the search is the square of the count, and at 4096 it
-##      outlasts the driver's wait for the device); each stage alone and
-##      the state after it the twin's; and the cell lists an apply builds
-##      twice, on the crowd of one key.
+##      the spawns, the walk on one key (4096 slivers: since the stage
+##      took the size rule, 4095 mend joins into the first particle and
+##      no merge) and on particles at the spawn amount; and the merge's
+##      longest search, a crowd with no pair, by the amounts and by the
+##      keys, at 512 and at 1024 particles (the search is the square of
+##      the count, and at 4096 it outlasts the driver's wait for the
+##      device; the keys' crowd is of slivers, so the mend's two scans
+##      weigh every pair as well, n * n steps beside the merge's n * (n -
+##      1) / 2); each stage alone and the state after it the twin's
+##      sized walk; and the cell lists an apply builds twice, on the
+##      crowd of one key.
 ##    The message carries the times, with the load average: figures for
 ##    the report and for plan Task 22, not a judgement.
 ## Break: run a stage on a slot past `live`, leave a word of an appended
@@ -268,7 +280,11 @@ extends RefCounted
 ## remove, drop the third word of an energy's product with a fine mass,
 ## form one entry fewer than the pool has slots, take another count of
 ## entries than the pool took, hand a tail in another order than the
-## world's sort, leave the rest of a request out of what waits, drop an
+## world's sort, leave the rest of a request out of what waits, leave the
+## mend out of the walk or run it behind the merge, split by the clause
+## in force alone or count a merged cell no split, leave the cap of three
+## out of the count or out of the splitting, leave the sink credit out of
+## a join's means or halve it with the sums, drop an
 ## edit past the room, sleep through an apply, run a part of an apply
 ## under a fault, dispatch an apply that hands nothing to a pool at rest,
 ## leave one out that hands something, rest a pool on an apply that a
@@ -286,6 +302,10 @@ const LIQUID := LiquidConstants.KIND_LIQUID
 const STALE_SEED := 3023
 ## The most differences a message lists.
 const LISTED := 8
+## The cases of clause 1: the fixture's 34 (cases), the size rule's 45
+## (sized_cases), the 400 drawn states (drawn_sized) and the width box's
+## 12 dividing boundaries (box_cases): 491.
+const CASES := 34 + 45 + LiquidApplyStates.SIZED_DRAWN + 12
 ## The applies and the stage runs a cost is taken over, after one that
 ## is not timed.
 const TIMED := 4
@@ -318,11 +338,17 @@ static func run_test(_tree: SceneTree) -> Dictionary:
 
 static func prepare() -> Dictionary:
 	## The cases and what the twin makes of each, built once (a mutation
-	## run checks many solvers against one preparation): {"cases", "after":
+	## run checks many solvers against one preparation): {"cases": the
+	## fixture's cases(), then sized_cases(), the SIZED_DRAWN drawn states
+	## (drawn_sized) and the width box's boundaries (box_cases), "after":
 	## the twin's state after each case's stage, "results": what
 	## run_twin returned for each, "crowds" and "crowds_after": the same
 	## for the crowd's cases, "sandbox": sandbox_facts}.
 	var cases := LiquidApplyStates.cases()
+	cases.append_array(LiquidApplyStates.sized_cases())
+	for n in range(LiquidApplyStates.SIZED_DRAWN):
+		cases.append(LiquidApplyStates.drawn_sized(n))
+	cases.append_array(LiquidApplyStates.box_cases())
 	var after: Array[LiquidState] = []
 	var results: Array[Dictionary] = []
 	for row in cases:
@@ -472,10 +498,23 @@ static func compare_cases(prepared: Dictionary, failures: PackedStringArray) -> 
 
 static func small_pool() -> LiquidState:
 	## Clause 2's and the faults' state: a 4x4 grid with three water
-	## particles of 1000 in cell 5, a pool with nothing to merge or split.
+	## particles of 20_000 in cell 5, a pool with nothing to mend, merge or
+	## split (ruling R302 of the settling plan's Task 17). 20_000 is at or
+	## above SIZE_MIN_Q (16_384), so no particle is a sliver and the mend
+	## joins none; at or under the spawn amount (131_072), so neither
+	## clause of the division takes one (nor SIZE_MAX_Q's, 262_144, above
+	## it); and three, or four with clause 2's spawn, are under MERGE_ABOVE
+	## (16), so the merge does not run. Clause 2's applies keep it so: the
+	## spawn of request() adds a fourth particle of 20_000 (80_000 in the
+	## cell), the energy edit changes no amount, the remove of 700 of
+	## 80_000 takes a share of 700 * 20_000 / 80_000 = 175 from each of
+	## the four (no remainder), 19_825 each, and the remove of 700 of
+	## 79_300 a share of 700 * 19_825 / 79_300 = 175 from each again
+	## (19_650): none falls under SIZE_MIN_Q or rises above the spawn
+	## amount.
 	var s := LiquidApplyStates.blank(4, 4)
 	for _n in range(3):
-		LiquidApplyStates.put(s, 5, H.WATER, LIQUID, 1000, 10)
+		LiquidApplyStates.put(s, 5, H.WATER, LIQUID, 20_000, 10)
 	return s
 
 
@@ -483,8 +522,9 @@ static func busy_pool() -> LiquidState:
 	## Clause 5's state: a 4x4 grid with a dead particle and three water
 	## particles of 1000 in cell 5 and one of 400_001 in cell 9, the cell
 	## lists built: an apply with an energy edit and a spawn request has
-	## an edit to make, a dead slot to drop, an entry to take and a
-	## particle to split.
+	## an edit to make, a dead slot to drop, an entry to take, slivers to
+	## mend (the three of 1000, under SIZE_MIN_Q) and a particle to split
+	## (400_001, above SIZE_MAX_Q).
 	var s := LiquidApplyStates.blank(4, 4)
 	LiquidApplyStates.put(s, 5, H.WATER, LIQUID, 0, 0)
 	for _n in range(3):
@@ -495,8 +535,9 @@ static func busy_pool() -> LiquidState:
 
 
 static func request() -> Array[Dictionary]:
-	## One spawn request: 500 of water in cell 5.
-	return [{"cell": 5, "substance": H.WATER, "kind": LIQUID, "amount": 500, "energy": 5}]
+	## One spawn request: 20_000 of water in cell 5, no sliver and at or
+	## under the spawn amount (small_pool says why).
+	return [{"cell": 5, "substance": H.WATER, "kind": LIQUID, "amount": 20_000, "energy": 5}]
 
 
 static func heat() -> LiquidEdits:
@@ -536,7 +577,7 @@ static func rest_rule(failures: PackedStringArray) -> Dictionary:
 		["d", heat(), none, moved, "read"], ["e", LiquidEdits.new(), none, moved, ""], ["f", LiquidEdits.new(), none, moved, "read"],
 		["g", LiquidEdits.new(), request(), moved, "read"], ["h", LiquidEdits.new(), none, moved, "read"],
 		["i", LiquidEdits.new(), none, moved, "upload"], ["j", LiquidEdits.new(), none, on, "read"],
-		["k", part(3500), none, on, "read"],
+		["k", part(80_000), none, on, "read"],
 	]
 	var woken_at_j := -1
 	var dispatches: Array[int] = []
@@ -602,8 +643,8 @@ static func rest_rule(failures: PackedStringArray) -> Dictionary:
 	twin.set(LiquidParity.TWIN_WOKEN, false)
 	gpu.upload_state(twin.state, true, false)
 	gpu.read_verdict()
-	twin.apply(part(2800), none, off, tick + 1)
-	gpu.apply(part(2800), none, off, tick + 1)
+	twin.apply(part(79_300), none, off, tick + 1)
+	gpu.apply(part(79_300), none, off, tick + 1)
 	remove.append(wake_word(gpu))
 	var base_twin := LiquidParity.counts_of(twin)
 	var base := LiquidParity.counts_of(gpu)
@@ -693,11 +734,13 @@ static func stage_alone_wakes(failures: PackedStringArray) -> Array[int]:
 
 static func asleep_lists(failures: PackedStringArray) -> Array[int]:
 	## Clause 2's part on the cell lists of a pool asleep. Returns [the
-	## dispatches of the apply, the wake word after it].
+	## dispatches of the apply, the wake word after it]. The three live
+	## particles are of 20_000, small_pool's amount: no sliver to mend, no
+	## clause to split by and no merge, so the energy edit wakes nothing.
 	var s := LiquidApplyStates.blank(4, 4)
 	LiquidApplyStates.put(s, 5, H.WATER, LIQUID, 0, 0)
 	for _n in range(3):
-		LiquidApplyStates.put(s, 5, H.WATER, LIQUID, 1000, 10)
+		LiquidApplyStates.put(s, 5, H.WATER, LIQUID, 20_000, 10)
 	var none: Array[Dictionary] = []
 	var gpu := LiquidGpuSolver.new()
 	gpu.setup(4, 4, L.props(), LiquidApplyStates.SEED)
@@ -1393,16 +1436,54 @@ static func costs(prepared: Dictionary, figures: Array[int], failures: PackedStr
 	return lines
 
 
+static func case_of(line: String) -> String:
+	## The case or the clause a difference's line names: its text before
+	## its first ": " ("the costs, crowd_one_key: ..." names "the costs,
+	## crowd_one_key"), the whole line when it holds no ": "; and for a
+	## line of clause 1, "case <name>, <stage>: ...", the text up to its
+	## stage, since some cases' names hold a ": " of their own ("case
+	## size_walk_in_force_departs: the dead slot, liq_merge_split: live:
+	## ..." names "case size_walk_in_force_departs: the dead slot,
+	## liq_merge_split").
+	var to := line.find(": ")
+	if line.begins_with("case "):
+		var earliest := -1
+		for stage: String in [LiquidDispatchPlan.APPLY, LiquidDispatchPlan.COMPACT, LiquidDispatchPlan.SPAWN, LiquidDispatchPlan.MERGE_SPLIT,
+				LiquidApplyStates.WHOLE]:
+			var at := line.find(", %s: " % stage)
+			if at >= 0 and (earliest < 0 or at < earliest):
+				earliest = at
+				to = at + 2 + stage.length()
+	return line if to < 0 else line.substr(0, to)
+
+
+static func by_case(lines: PackedStringArray) -> String:
+	## The differences tallied by case (case_of), every key with its count
+	## in the order the keys first occur; "none" when there is none.
+	var counts := {}
+	for line in lines:
+		var key := case_of(line)
+		counts[key] = int(counts.get(key, 0)) + 1
+	var parts := PackedStringArray()
+	for key: String in counts:
+		parts.append("%s = %d" % [key, counts[key]])
+	return "none" if parts.is_empty() else "; ".join(parts)
+
+
 static func check(prepared: Dictionary) -> Dictionary:
 	## The seven clauses against what prepare built. The result carries,
-	## beside the name, the verdict and the message the runner prints,
-	## every difference found, under "differences", for a tool that looks
-	## for one of them.
+	## beside the name, the verdict and the message the runner prints
+	## (which counts the differences, tallies them by case, by_case, lists
+	## the first LISTED of them and gives clause 1's time, a figure for
+	## the report and not a judgement), every difference found, under
+	## "differences", for a tool that looks for one of them.
 	var failures := PackedStringArray()
 	var cases: Array[Dictionary] = prepared["cases"]
 	var counter := ErrorCounter.new()
 	OS.add_logger(counter)
+	var began := Time.get_ticks_msec()
 	var alone := compare_cases(prepared, failures)
+	var clause_1_ms := Time.get_ticks_msec() - began
 	var rule := rest_rule(failures)
 	var split := split_wakes(failures)
 	var staged := stage_alone_wakes(failures)
@@ -1491,6 +1572,8 @@ static func check(prepared: Dictionary) -> Dictionary:
 		failures.append("the faults logged %d line(s), not 8" % loud)
 	if case_checks != cases.size():
 		failures.append("%d of the %d cases were compared" % [case_checks, cases.size()])
+	if cases.size() != CASES:
+		failures.append("the fixture gave %d cases, not %d" % [cases.size(), CASES])
 	# compact_dead_first, compact_dead_last, compact_dead_run and compact_all_dead: each drops a particle with slots that look alive past its live count.
 	if int(alone["gathered"]) != 4:
 		failures.append("%d compaction(s) dropped a particle under slots past the live count that look alive, not 4" % int(alone["gathered"]))
@@ -1503,7 +1586,8 @@ static func check(prepared: Dictionary) -> Dictionary:
 	var msg := ("expected each of the %d cases' stages to leave the twin's state over stale slots, with the twin's count taken, wake and live count, and the slots "
 		+ "past the new live count as they were; %s; the sandbox's two applies, its ticks at rest and the crowd's nine stages equal to the twin's; nothing "
 		+ "logged in the quiet part or by the costs, eight lines by the faults and every solver released; got %d "
-		+ "compared, %s; logged in the quiet part %s, %d line(s) by the faults, %d by the costs, released %s; %d difference(s)%s%s; the costs: %s") % [
+		+ "compared, %s; logged in the quiet part %s, %d line(s) by the faults, %d by the costs, released %s; %d difference(s) (by case: %s)%s%s; "
+		+ "clause 1 took %d ms; the costs: %s") % [
 			cases.size(), "; ".join(expected), case_checks, "; ".join(got), str(quiet.slice(0, 4)), loud, after, str(released), failures.size(),
-			"" if failures.is_empty() else ": ", "; ".join(failures.slice(0, LISTED)), "; ".join(times)]
+			by_case(failures), "" if failures.is_empty() else ", the first: ", "; ".join(failures.slice(0, LISTED)), clause_1_ms, "; ".join(times)]
 	return {"name": TEST_NAME, "pass": ok, "msg": msg, "differences": failures}
