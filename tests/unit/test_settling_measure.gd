@@ -37,6 +37,9 @@ const ROWS_LOWER: Array[String] = ["Mercury", "Mercury", "Mercury", "Mercury", "
 ## three eighths of a cell a column and those at half a cell (R194).
 const WIDTH_THREE_EIGHTHS := {16: [6, 0], 33: [12, 3], 64: [24, 0], 90: [33, 6]}
 const WIDTH_HALF := {16: [8, 0], 33: [16, 4], 64: [32, 0], 90: [45, 0]}
+## The width boxes' ticks by width (amendment 2, C26), each of the five
+## boxes of a width run so.
+const WIDTH_CAPS := {16: 400, 33: 400, 64: 800, 90: 1600}
 ## The sliver's row of eight with a 50 q sliver (rulings R185 and R197:
 ## the short row; the 1 q row's 326 substeps are the probe's, Task 13),
 ## run by the stage alone to SLIVER_SUBSTEPS, and its figures, pinned by
@@ -866,28 +869,52 @@ static func _test_scenes_width_boxes_relaid() -> Dictionary:
 	## 6, 33 cells and 6 eighths; in each of water, oil, acid and mercury.
 	## width:half:<w> is the box as R194 laid it, in water (WIDTH_HALF): 4 *
 	## w eighths, 16: 8 cells; 33: 132 = 16 * 8 + 4; 64: 32; 90: 45; its
-	## name in the set and a FORM_TWIN of the boxes' ticks (400 to 33
-	## columns, 800 above). Break: half a cell left in the re-laid boxes,
-	## the remainder dropped or put in the first cell, a half box in
-	## another liquid or of another width's ticks.
+	## name in the set. Every one of the twenty boxes (the four liquids'
+	## and the half box, at each width) is a FORM_TWIN of its width's ticks
+	## (WIDTH_CAPS; amendment 2, C26): 400 at 16 and 33 columns, 800 at 64
+	## and 1 600 at 90, since with the boundary the 90 box of oil is first
+	## asleep at tick 1 291 and a rest is a sleep held 20 ticks, so a cap of
+	## 800 would cut it. The twenty take the tick's boundary and no other
+	## scene of any set does (C25): width:vessel, in the width set, is a
+	## FORM_TICK scene, whose form has the boundary already. Break: half a
+	## cell left in the re-laid boxes, the remainder dropped or put in the
+	## first cell, a half box in another liquid or of another width's
+	## ticks, a box that takes no boundary, a scene of another set that
+	## takes one, the 90 boxes cut at 800.
 	var wrong := PackedStringArray()
 	var props := SettlingScenes._registry()
 	var names := SettlingScenes.names("width")
+	var boxes := PackedStringArray()
 	for w: int in SettlingScenes.WIDTHS:
 		for liquid_name in SettlingScenes.WIDTH_LIQUIDS:
 			var box_why := _box_wrong("width:%d:%s" % [w, liquid_name], w, props.id_of(liquid_name), WIDTH_THREE_EIGHTHS[w])
 			if box_why != "":
 				wrong.append(box_why)
+			boxes.append("width:%d:%s" % [w, liquid_name])
 		var half := "width:half:%d" % w
+		boxes.append(half)
 		if not names.has(half):
 			wrong.append("%s not in the set" % half)
-			continue
-		if SettlingScenes.form(half) != SettlingScenes.FORM_TWIN or SettlingScenes.ticks(half) != (400 if w <= 33 else 800):
-			wrong.append("%s: form %d ticks %d" % [half, SettlingScenes.form(half), SettlingScenes.ticks(half)])
 			continue
 		var why := _box_wrong(half, w, props.id_of("Water"), WIDTH_HALF[w])
 		if why != "":
 			wrong.append(why)
+	for box in boxes:
+		var w := SettlingScenes._box_width(box.split(":"))
+		if (SettlingScenes.form(box) != SettlingScenes.FORM_TWIN or SettlingScenes.ticks(box) != int(WIDTH_CAPS[w])
+				or not SettlingScenes.takes_boundary(box)):
+			wrong.append("%s: form %d ticks %d boundary %s" % [box, SettlingScenes.form(box), SettlingScenes.ticks(box),
+				str(SettlingScenes.takes_boundary(box))])
+	var bounded := PackedStringArray()
+	for set_name in SettlingScenes.SETS:
+		for scene in SettlingScenes.names(set_name):
+			if SettlingScenes.takes_boundary(scene):
+				bounded.append(scene)
+	bounded.sort()
+	var want := boxes.duplicate()
+	want.sort()
+	if bounded != want:
+		wrong.append("the scenes that take the boundary %s, expected %s" % [str(bounded), str(want)])
 	return H.result("scenes_width_boxes_relaid", wrong.is_empty(), "wrong: %s" % str(wrong))
 
 

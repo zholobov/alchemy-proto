@@ -11,7 +11,8 @@ extends SceneTree
 ## Usage (no -d: a run of record carries no debugger):
 ##   timeout 3600 godot --path . --headless --script
 ##     tests/perf/liquids/settling/settling_probe.gd -- --set=<name>
-##     [--scene=<name>] [--ticks=<n>] < /dev/null > logs/<run>/<set>.log
+##     [--scene=<name>] [--ticks=<n>] [--boundary=on|off] < /dev/null
+##     > logs/<run>/<set>.log
 ##   ... -- --gates=<dir>   the gates over every ROW line of the logs in
 ##     <dir> (a path under the project), K3 among them when the family's
 ##     or the outside's log is there (FAIL, incomplete, without the
@@ -25,13 +26,20 @@ extends SceneTree
 ## trace's or a smoke run's; a run of record leaves it off). A set that
 ## outlasts its timeout is run scene by scene with --scene (run_arm.sh
 ## beside this file runs a whole arm as a queue of such jobs).
-## --boundary=on gives the sink set's bare twins a tick boundary: after
-## every twelfth substep the twin's apply with no edit, no spawn and the
-## spigot off, so that the boundary's walk (the size rule) acts on the
-## pool the tracer passes through; the tracer is then followed by its
-## substance and kind (the settling plan's Task 14: the passage time
-## against K9's 2 percent with the rule in motion). A run of record
-## leaves it off.
+## A tick boundary on a bare twin is, after every twelfth substep, the
+## twin's apply with no edit, no spawn and the spigot off, so that the
+## boundary's walk (the size rule) acts on the pool. --boundary takes on
+## or off, and unset each set runs in its own form (SettlingScenes'
+## header): the width boxes with a tick boundary (SettlingScenes.
+## takes_boundary; amendment 2 of the design, 2026-12-21, C25) and the
+## sink set bare. --boundary=on gives the sink set's bare twins one as
+## well, so that the walk acts on the pool the tracer passes through; the
+## tracer is then followed by its substance and kind (the settling plan's
+## Task 14: the passage time against K9's 2 percent with the rule in
+## motion). --boundary=off gives no bare twin one: the form of the record
+## of 2026-12-20, and the way to see the film-front pump again. Any
+## other value is refused with one line and exit status 2. A run of
+## record leaves it unset.
 ##
 ## How a scene is run, by its form (SettlingScenes' header):
 ##   FORM_TICK  as the sandbox runs a tick and as the spikes' c3.gd ran
@@ -56,6 +64,17 @@ extends SceneTree
 ##              whole, or at a tick that ran nothing after it. A rows
 ##              scene runs its ROWS_TICKS whole and does not stop at a
 ##              held rest (amendment 1, C20: K10 reads the last sleep).
+##              The scenes SettlingScenes.takes_boundary names (the
+##              twenty width boxes) take the tick boundary after every
+##              twelfth substep, once the tick's figures are read; the
+##              others take none (but the sink set's under --boundary=
+##              on). A bare twin is a measuring form: it keeps what the
+##              boundary's walk would divide, so a new bare scene with a
+##              film's front and a long share tail may pump as the boxes
+##              did (amendment 2, risk 43). A row run with the boundary
+##              carries "boundary": 1, "live_falls" (the boundaries at
+##              which the live count fell) and "live_rises" (those at
+##              which it rose: the division at work).
 ##   FORM_STATE the settle stage alone, both walks (SettlingMeasure.
 ##              settle_alone) to SLIVER_TICKS * 12 substeps.
 ##   FORM_ROW   EruptionScene.row (SettlingScenes.eruption_row).
@@ -144,8 +163,10 @@ const CROSSINGS := 400
 const KIND_NAMES: PackedStringArray = ["NONE", "MOVE_AB", "MOVE_BA", "SWAP", "EXCHANGE", "SHARE", "XSHARE", "CHANGE"]
 
 
-## --boundary=on (the header): the sink set's twins take a boundary a tick.
-var _boundary := false
+## --boundary (the header): "" unset (each set's own form: the width
+## boxes with a boundary a tick, the sink set bare), "on" (the sink set's
+## twins take one as well) or "off" (no bare twin takes one).
+var _boundary_mode := ""
 
 
 func _init() -> void:
@@ -174,9 +195,14 @@ func _init() -> void:
 			return
 		scenes = PackedStringArray([only])
 	var cut := int(opts.get("ticks", "0"))
-	_boundary = str(opts.get("boundary", "off")) == "on"
+	_boundary_mode = str(opts.get("boundary", ""))
+	if opts.has("boundary") and not (_boundary_mode in ["on", "off"]):
+		print("settling_probe: --boundary takes on or off, not '%s'" % _boundary_mode)
+		quit(2)
+		return
+	var mode_said := {"": "", "on": ", a boundary a tick", "off": ", no boundary"}
 	print("=== settling probe: set %s, %d scenes%s%s ===" % [set_name, scenes.size(), (", cut to %d ticks" % cut) if cut > 0 else "",
-		", a boundary a tick" if _boundary else ""])
+		mode_said[_boundary_mode]])
 	var began := Time.get_ticks_msec()
 	var rows := []
 	for scene in scenes:
@@ -493,6 +519,16 @@ func _tracer_rows(s: LiquidState, sub: int, kind: int) -> Dictionary:
 	return {"rows": by_row, "count": count, "total": total}
 
 
+func _with_boundary(scene: String, sink: bool) -> bool:
+	## Whether a FORM_TWIN scene takes the tick boundary after every
+	## twelfth substep (the header's --boundary): none under off; else the
+	## scenes SettlingScenes.takes_boundary names, and the sink set's
+	## under on.
+	if _boundary_mode == "off":
+		return false
+	return SettlingScenes.takes_boundary(scene) or (sink and _boundary_mode == "on")
+
+
 func _run_twin(scene: String, ticks: int) -> Dictionary:
 	## A FORM_TWIN scene (the header).
 	var solver := SettlingScenes.build_twin(scene)
@@ -526,7 +562,9 @@ func _run_twin(scene: String, ticks: int) -> Dictionary:
 	var first_sleep := -1
 	var wakes := 0
 	var last_wake := -1
+	var bounded := _with_boundary(scene, sink)
 	var live_falls := 0
+	var live_rises := 0
 	var no_spawns: Array[Dictionary] = []
 	_hand_in(solver, tally, 0)
 	var sub := int(tracer.get("substance", 0))
@@ -600,20 +638,23 @@ func _run_twin(scene: String, ticks: int) -> Dictionary:
 		if slept and first_sleep < 0:
 			first_sleep = tick
 		asleep.append(slept)
-		if sink and _boundary:
-			# The boundary a tick (the header): the walk acts on the pool,
-			# and the tracer is followed by its substance and kind from
-			# here (the compaction renumbers the particles).
+		if bounded:
+			# The boundary a tick (the header): the walk acts on the pool.
 			var live_before := solver.live_count()
 			solver.apply(LiquidEdits.new(), no_spawns, s.spigot.duplicate(), tick)
 			if solver.live_count() < live_before:
 				live_falls += 1
-			prev.clear()
-			for i in range(s.live):
-				if (s.particle(i, LiquidConstants.W_AMOUNT) > 0 and s.particle(i, LiquidConstants.W_SUBSTANCE) == sub
-						and s.particle(i, LiquidConstants.W_KIND) == kind):
-					prev[i] = s.cell_of_particle(i) / s.width
-			tally.watched = _lowest_of(s, sub, kind)
+			if solver.live_count() > live_before:
+				live_rises += 1
+			if sink:
+				# The tracer is followed by its substance and kind from
+				# here (the compaction renumbers the particles).
+				prev.clear()
+				for i in range(s.live):
+					if (s.particle(i, LiquidConstants.W_AMOUNT) > 0 and s.particle(i, LiquidConstants.W_SUBSTANCE) == sub
+							and s.particle(i, LiquidConstants.W_KIND) == kind):
+						prev[i] = s.cell_of_particle(i) / s.width
+				tally.watched = _lowest_of(s, sub, kind)
 		if sink:
 			var rows_now: Dictionary = _tracer_rows(s, sub, kind)["rows"]
 			if s.width >= WIDE or tick % 10 == 0:
@@ -627,8 +668,8 @@ func _run_twin(scene: String, ticks: int) -> Dictionary:
 	var rest := SettlingMeasure.rest_tick(asleep)
 	var row := _counts(tally, 0)
 	row.merge({"last_wake": last_wake, "interface": SettlingMeasure.interface_row(s)})
-	if _boundary:
-		row.merge({"boundary": 1, "live_falls": live_falls})
+	if bounded:
+		row.merge({"boundary": 1, "live_falls": live_falls, "live_rises": live_rises})
 	row.merge({"form": SettlingScenes.FORM_TWIN, "stop": 0, "ticks_run": ran_ticks, "rest": rest, "sorted_from": SettlingMeasure.sorted_from(unsorted),
 		"flat_from": _from(flat), "m": SettlingMeasure.measure_state(s), "hash": solver.state_hash(),
 		"fixed": (1 if SettlingMeasure.fixed_point_of(solver) else 0) if rest >= 0 else -1, "books": books, "books_checked": true,
@@ -767,7 +808,7 @@ func _line(row: Dictionary) -> String:
 	for key in ["twin_hash", "ticks_run", "over_ticks", "pit", "flat_from", "second_start", "clauses", "credit_tick", "landing_speed", "escaped", "gas_start",
 			"gas_end", "conserved", "gas_particles", "rested", "first_move", "arrived", "whole", "risen", "tracer_end", "hash_reversed", "capped", "fastest", "walk", "equal", "books_first", "books_why",
 			"grain_end", "grain_places", "grain_trail", "mercury_spread_start", "mercury_spread_end", "mercury_step_least_end", "mercury_step_most_end",
-			"mercury_steps_changed", "mercury_steps_end", "pairs_capped", "taken", "watch", "first_sleep", "last_wake", "live_falls", "live_fall_most",
+			"mercury_steps_changed", "mercury_steps_end", "pairs_capped", "taken", "watch", "first_sleep", "last_wake", "live_falls", "live_rises", "live_fall_most",
 			"cell_fall_most", "live_moves_asleep", "after_mend", "momentum_lost", "interface", "boundary", "last_nonzero", "corridor_most_q",
 			"sealed_spreads", "sealed_least_q", "asleep_from", "above_q", "interface_laid", "record"]:
 		if row.has(key):

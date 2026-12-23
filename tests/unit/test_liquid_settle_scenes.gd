@@ -11,7 +11,12 @@ extends RefCounted
 ## law moves it (exact T4). The scenes of the bridge (a CellTick with a
 ## twin attached) run as the sandbox runs a tick: at tick i the substeps
 ## tick i - 1 owed, then the boundary with the T2 identity read
-## (LiquidTestHelpers.tick_booked); the others are a bare twin's.
+## (LiquidTestHelpers.tick_booked); the others are a bare twin's. The
+## pair of the film's front (amendment 2 of the design, 2026-12-21, C27:
+## width_box_bare_keeps_lump_at_front and
+## width_box_with_boundary_levels_to_wall, front_box) runs the settling
+## probe's FORM_TWIN order, a tick's twelve substeps and then, in the
+## second, the boundary.
 ##
 ## The measures are the settling probe's (SettlingMeasure, tests/perf/
 ## liquids/settling/): over, holes, the spread, the top rows' largest
@@ -163,6 +168,21 @@ const EDGE_WIDTH := 8
 const EDGE_TICKS := 30
 const EDGE_ASLEEP_FROM := 8
 const EDGE_RUN := 88
+## The film's front (amendment 2 of the design, 2026-12-21, C27): the
+## settling probe's box width:16:Oil, the ticks it has to fall asleep in,
+## the amount laid (22 cells), and the replay's pins bare and with the
+## boundary: [the first tick whose twelve substeps were all skipped, the
+## hash there, the columns of the film's row that hold liquid, the
+## largest live particle, the live particles above SIZE_MAX_Q, the live
+## count]. The pins are the probe's own rows for this box: bare, tests/
+## perf/liquids/settling/logs/record/width__width_16_Oil.log; with the
+## boundary, logs/record_width/ (first measured in diagnosis/pump/).
+const FRONT_SCENE := "width:16:Oil"
+const FRONT_WIDTH := 16
+const FRONT_TICKS := 100
+const FRONT_TOTAL := 22 * FixedMath.FRAC_ONE
+const FRONT_BARE: Array[int] = [63, 1915649483234027728, 15, 410_258, 2, 176]
+const FRONT_BOUNDARY: Array[int] = [67, 1433972325552695852, 16, 131_072, 0, 199]
 
 
 static func run_tests() -> Array:
@@ -180,6 +200,8 @@ static func run_tests() -> Array:
 		_test_settle_mixed_row_sleeps_level(),
 		_test_settle_quarter_drop_sleeps_where_it_lies(),
 		_test_settle_dry_edge_film_sleeps(),
+		_test_width_box_bare_keeps_lump_at_front(),
+		_test_width_box_with_boundary_levels_to_wall(),
 	]
 
 
@@ -1215,3 +1237,113 @@ static func _test_settle_dry_edge_film_sleeps() -> Dictionary:
 		+ "mercury still %s, %s, %s, the fastest at the end %d, the water by cell at the end %s") % [str(want), EDGE_TICKS, str(pins),
 		str(laid), str(still), str(facts), str(figures), m["top_speed"], str(end_upper)]
 	return H.result("settle_dry_edge_film_sleeps", ok, msg)
+
+
+static func front_box(with_boundary: bool) -> Dictionary:
+	## The replay of the film's front (amendment 2, C27): the settling
+	## probe's box FRONT_SCENE (SettlingScenes.build_twin, a bare twin over
+	## the game's registry) run as the probe runs a FORM_TWIN scene, a tick
+	## at a time: its twelve substeps, then, with_boundary, the tick's
+	## boundary as the probe calls it (the twin's apply with no edit, no
+	## spawn, the spigot as the state holds it, the tick's index), from
+	## tick 1 to at most FRONT_TICKS, stopping after the first tick whose
+	## twelve substeps were all skipped, its boundary applied. "laid" the
+	## amount laid, "total" the amount at the end, "film" the amounts of
+	## the film's row (y = WIDTH_ROWS - 1) in its FRONT_WIDTH columns, and
+	## "figures" [that tick (-1 for none), the hash there, the film's
+	## columns that hold liquid, the largest live particle, the live
+	## particles above SIZE_MAX_Q, the live count] (SettlingMeasure.
+	## measure_state's largest_q, above_max and live).
+	var solver := SettlingScenes.build_twin(FRONT_SCENE)
+	var s := solver.state
+	var laid := _total(_cell_amounts(s, 0))
+	var no_spawns: Array[Dictionary] = []
+	var asleep := -1
+	for tick in range(1, FRONT_TICKS + 1):
+		var skipped := solver.substeps_skipped()
+		solver.run_substeps(0, SUBSTEPS)
+		if with_boundary:
+			solver.apply(LiquidEdits.new(), no_spawns, s.spigot.duplicate(), tick)
+		if solver.substeps_skipped() - skipped == SUBSTEPS:
+			asleep = tick
+			break
+	var amounts := _cell_amounts(s, 0)
+	var film_row := PackedInt64Array()
+	var reached := 0
+	for x in range(1, FRONT_WIDTH + 1):
+		var amount := amounts[(SettlingScenes.WIDTH_ROWS - 1) * s.width + x]
+		film_row.append(amount)
+		if amount > 0:
+			reached += 1
+	var m := SettlingMeasure.measure_state(s)
+	var figures: Array[int] = [asleep, solver.state_hash(), reached, m["largest_q"], m["above_max"], m["live"]]
+	return {"laid": laid, "total": _total(amounts), "film": film_row, "figures": figures}
+
+
+static func _test_width_box_bare_keeps_lump_at_front() -> Dictionary:
+	## The film's front of a bare twin (amendment 2 of the design,
+	## 2026-12-21, C27; the settling design's 6.11): the settling probe's
+	## box width:16:Oil (SettlingScenes' width boxes, amendment 1, C16), an
+	## 18 by 6 grid, a wall ring round 16 columns by 4 rows, cell (x, y) =
+	## 18 * y + x. The floor row (y = 4) is full, 16 cells; the row above
+	## it (y = 3) is laid with three eighths of a cell a column, 3 * 16 =
+	## 48 eighths, as 6 whole cells at x = 1 to 6; 22 cells, 22 *
+	## 1 048 576 = 23 068 672 q, in 176 particles of an eighth (131 072 q),
+	## at rest. The film runs to the right by shares, and shares make the
+	## particles' sizes drift (6.11). Run bare, as the probe ran the box
+	## until this day (front_box(false): the twelve substeps of a tick and
+	## no boundary): nothing merges or divides, so the live count stays
+	## 176 as laid; the film stops one column short of the far wall (15 of
+	## 16 columns, (16, 3) dry) behind a lone particle of 410 258 q (0.39
+	## of a cell), with 2 particles above SIZE_MAX_Q (262 144 q), and the
+	## box sleeps so at tick 63. The amount and the reach are counted from
+	## the layout; the tick, the hash, the largest particle and the live
+	## count are replay pins, the probe's row named at FRONT_BARE. This is
+	## the form the game never runs: LiquidBridge.apply gives every tick
+	## its boundary. In wider boxes of this form the front pumps a floor
+	## particle over a cell face and back (33 columns to tick 1 260, 90
+	## columns for ever: the report's finding 2). Why a lump at the front
+	## stops it is read from the laws and not traced (amendment 2, section
+	## 2): the outcome is pinned, not the reading. Break: a boundary run in
+	## this replay (the figures become the other test's).
+	var row := front_box(false)
+	var figures: Array[int] = row["figures"]
+	var film_row: PackedInt64Array = row["film"]
+	var ok: bool = row["laid"] == FRONT_TOTAL and row["total"] == FRONT_TOTAL and figures == FRONT_BARE and film_row[FRONT_WIDTH - 1] == 0
+	var msg := ("expected %d q laid and kept, [first tick asleep, hash, film columns reached, largest particle, above SIZE_MAX_Q, live] = %s "
+		+ "and the column at the far wall dry; got laid %d, kept %d, %s, the film's row %s") % [FRONT_TOTAL, str(FRONT_BARE), row["laid"],
+		row["total"], str(figures), str(film_row)]
+	return H.result("width_box_bare_keeps_lump_at_front", ok, msg)
+
+
+static func _test_width_box_with_boundary_levels_to_wall() -> Dictionary:
+	## The film's front as the game runs a tick (amendment 2 of the
+	## design, 2026-12-21, C27; the settling design's 6.11): the box of
+	## width_box_bare_keeps_lump_at_front, the same 22 cells, 23 068 672 q
+	## in 176 eighths at rest, with the tick's boundary after every twelfth
+	## substep (front_box(true): the twin's apply, whose walk divides a
+	## particle above SIZE_MAX_Q, and one above an eighth in a cell that
+	## holds fewer than four, 6.11). The film reaches the far wall, 16 of
+	## 16 columns, (16, 3) holding liquid, with no particle above
+	## SIZE_MAX_Q, the largest 131 072 q, 199 live (23 more than were
+	## laid), asleep at tick 67. The amount and the reach
+	## are counted from the layout; the tick, the hash, the largest
+	## particle and the live count are replay pins, the probe's row named
+	## at FRONT_BOUNDARY. Why a divided front runs on to the wall is read
+	## from the laws and not traced (amendment 2, section 2): the outcome
+	## is pinned, not the reading. Break: the boundary's call removed, or
+	## the walk's division switched off (every pin becomes the bare
+	## test's, measured: diagnosis/pump/pincheck/pin_check_mutant_b.log).
+	## Not a miss: with only the clause in force switched off (a particle
+	## above SIZE_MAX_Q still divides) the film still reaches the wall with
+	## none above SIZE_MAX_Q, at tick 72 with the largest 195 179 q and 187
+	## live (pin_check_mutant_a.log); the reach and the count above
+	## SIZE_MAX_Q are the pins that say what the boundary is for.
+	var row := front_box(true)
+	var figures: Array[int] = row["figures"]
+	var film_row: PackedInt64Array = row["film"]
+	var ok: bool = row["laid"] == FRONT_TOTAL and row["total"] == FRONT_TOTAL and figures == FRONT_BOUNDARY and film_row[FRONT_WIDTH - 1] > 0
+	var msg := ("expected %d q laid and kept, [first tick asleep, hash, film columns reached, largest particle, above SIZE_MAX_Q, live] = %s "
+		+ "and liquid in the column at the far wall; got laid %d, kept %d, %s, the film's row %s") % [FRONT_TOTAL, str(FRONT_BOUNDARY),
+		row["laid"], row["total"], str(figures), str(film_row)]
+	return H.result("width_box_with_boundary_levels_to_wall", ok, msg)

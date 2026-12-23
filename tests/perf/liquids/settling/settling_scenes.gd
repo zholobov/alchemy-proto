@@ -31,7 +31,15 @@ extends RefCounted
 ##               SUBSTEPS_PER_TICK of them: sink (the tracer is made by
 ##               tracer: at once for sink:1, once the pool sleeps for the
 ##               well's eight), trap, the width boxes, odd:pocket,
-##               odd:sealed, odd:pile, rows.
+##               odd:sealed, odd:pile, rows. The width boxes (the twenty
+##               of width:<w>:<liquid> and width:half:<w>) take the
+##               tick's boundary after every twelfth substep
+##               (takes_boundary; amendment 2 of the design, 2026-12-21,
+##               C25, which amends ruling R193 for these boxes alone: a
+##               bare twin keeps what the boundary's walk would divide,
+##               and in a box a film's front kept so pumps, a form the
+##               game never runs); every other FORM_TWIN scene stays
+##               bare.
 ##   FORM_STATE  build_sliver(scene) -> LiquidState, run by the settle
 ##               stage alone (SettlingMeasure.settle_alone): sliver.
 ##   FORM_ROW    the eruption's rows, EruptionScene.row alone
@@ -100,7 +108,9 @@ extends RefCounted
 ##              from the left and the remainder in the next cell, at rest;
 ##              the boxes at half a cell a column as R194 laid them (4 * w
 ##              eighths so), in water alone, as S22's threshold probe
-##              (width:half:<w>); 400 ticks at 16 and 33, 800 at 64 and 90;
+##              (width:half:<w>); 400 ticks at 16 and 33, 800 at 64 and
+##              1 600 at 90 (amendment 2, C26: with the boundary the 90
+##              box of oil is first asleep at tick 1 291);
 ##              and the sandbox's vessel laid full below its widest row
 ##              (row 39, 92 cells: rows 40 to 70 laid) and poured over the
 ##              well at the scenes' rate until that row's 92 cells are in
@@ -390,6 +400,13 @@ static func form(scene: String) -> int:
 	return FORM_TICK
 
 
+static func takes_boundary(scene: String) -> bool:
+	## Whether the probe runs this scene's bare twin with the tick's
+	## boundary after every twelfth substep (the header's forms;
+	## amendment 2 of the design, C25).
+	return scene.begins_with("width:") and scene != "width:vessel"
+
+
 static func stop_tick(scene: String) -> int:
 	## The tick of the scene's last input (design 10.2's stop); 0 for a
 	## scene laid at its start; -1 where the stop is known only at run
@@ -461,7 +478,8 @@ static func ticks(scene: String) -> int:
 		"width":
 			if scene == "width:vessel":
 				return _vessel_pour_ticks() + VESSEL_AFTER
-			return 400 if _box_width(p) <= 33 else 800
+			var w := _box_width(p)
+			return 400 if w <= 33 else (800 if w <= 64 else 1600)
 		"odd":
 			return ODD[scene]
 		"sliver":
