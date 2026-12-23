@@ -5,6 +5,7 @@ A record, not a test: every function of every file of `src/shaders/liquids/` (th
 - **Read at** commit `e6d1eae` (2026-11-15; its base was `cd57344`) by the item's implementer, and **read again** at that commit by the item's source reviewer: 156 functions over 32 files (54 in the four includes, 102 in the 28 stages), by function and a second time mechanically by buffer; no row missing, no verdict wrong, no place.
 - **Line numbers** (`L`) are the tree's at the commit that last changed this file, the item's fix round 1b of 2026-11-16. Since the reading the stages have changed in comments alone (`git diff e6d1eae <that commit> -- src/shaders/liquids` holds no statement). A line of the tree before the reading's ten reorders is written `cd57344:file:line`.
 - **It is a snapshot.** A stage whose statements change wants the changed function read again and its rows here replaced. What fails for a wrong form is the windowed runner on Vulkan, never run with `--generate-spirv-debug-info`; no headless test can see one.
+- **Read again (2026-12-23)**: six tables, `liquid_grid.glslinc` under the includes and `liq_divergence.glsl`, `liq_g2p.glsl`, `liq_clear.glsl`, `liq_p2g.glsl` and `liq_normalise.glsl` under the stages, replaced whole, each function of the file as it stands read against the rule, at commit `4becf8c` for the text (the record's own commit is the one that follows it, and changes no shader). Statements of those files had changed since the first reading, by the settling plan's Task 16 (commit `71c518d`: `liq_divergence` is the outflow alone, `correction` and `at_free_surface` gone; `liq_g2p` part 0 takes the still-field test, `field_at_rest`, and part 1 returns early for every particle that is not gas; the include's `carried_below` and `supported` read the fit test, and the include's push-block comment grew, which moved its lines) and by Task 16b (commit `4becf8c`: `liq_clear` clears three more buffers, `liq_p2g` adds to three more, and `liq_normalise` gains `type_of`, `slabs_density`, `rest_weight` and `air_pressure` and stores the cell's two mass words and `p_air`). The line numbers of those six tables are the tree's at `4becf8c`; the line numbers of every other table are as the bullet above says. The functions now number 159 over 32 files: 54 in the four includes (the grid's include still has 15) and 105 in the 28 stages, from 102 by `liq_divergence` 3 to 1, `liq_g2p` 8 to 9 (`field_at_rest`) and `liq_normalise` 4 to 8. This reading was made once, by function, by a text round, and its rows were spot-checked by the plan's controller; it was not read a second time mechanically by buffer, as the first reading was.
 
 ## The rule (ruling R165 of the liquids plan, 2026-11-16)
 
@@ -43,12 +44,12 @@ Push-block words (`k.*`), loop indexes and the invocation's id are not buffer re
 
 | function | local or parameter | formed from | uses | stores between | verdict |
 |---|---|---|---|---|---|
-| `kept` L128, `side_type` L164, `u_kept` L173, `v_kept` L179, `dominant_of` L208, `is_majority` L213, `rests_in_medium` L254, `flag_word` L267, `sleeps` L279, `idle` L290 | none | reads in the returning statement | | none in the function | clear |
-| `stencil` L137 | `sx`, `sy` (by value) and `gx` to `f0` formed from them | the caller's read of a position | L138–157 | stores to its own `out` arrays alone | clear |
-| `cell_of_particle` L188 | `cx`, `cy` | `particles` W_POS_X, W_POS_Y | L192 | none | clear |
-| `carried_below` L218 | `below` | the particle's position | L220–226 | none | clear |
-| `supported` L230 | `c`, `rho_self`, `rho_amb`, `dest` | the position, W_SUBSTANCE, `dominant`, `substance_density` | L234–250 | none | clear |
-| `set_particle` L305 | `value` (by value) | the caller's expression, often a read of the very word | L307 (the test), L308 (the store) | `particles[at]` at L308, the store itself; behind it stand `word`, a constant at every call, and `flag_word()`, read then | held by order |
+| `kept` L133, `side_type` L169, `u_kept` L178, `v_kept` L184, `dominant_of` L213, `is_majority` L218, `rests_in_medium` L271, `flag_word` L284, `sleeps` L296, `idle` L307 | none | reads in the returning statement | | none in the function | clear |
+| `stencil` L142 | `sx`, `sy` (by value) and `gx` to `f0` formed from them | the caller's read of a position | L143–162 | stores to its own `out` arrays alone | clear |
+| `cell_of_particle` L193 | `cx`, `cy` | `particles` W_POS_X, W_POS_Y | L197 | none | clear |
+| `carried_below` L230 | `below` | the particle's position | L231–238 | none; the fit test reads W_AMOUNT (L235) and W_SUBSTANCE (L238) in its tests, with no local | clear |
+| `supported` L247 | `c`, `rho_self`, `rho_amb`, `dest` | the position, W_SUBSTANCE, `dominant`, `substance_density` | L250–267 | none; W_KIND (L261) and W_AMOUNT (L264) are read in their tests, with no local | clear |
+| `set_particle` L322 | `value` (by value) | the caller's expression, often a read of the very word | L324 (the test), L325 (the store) | `particles[at]` at L325, the store itself; behind it stand `word` (L326), a constant at every call, and `flag_word()` (L327), read then | held by order |
 
 **`liquid_readback.glslinc`**
 
@@ -119,7 +120,7 @@ The buffers a stage stores are named after its file; every other buffer it binds
 | `main` L138 | `first`, `n` (L148–149) | `cell_start` (read-only) | | | clear |
 | | `largest` (L154) | `cell_particles[first]` | L156 | L155, the store to `cell_particles[first]` | **a place, standing**: no order of statements removes the use; the rule's one exception, named in the stage's header |
 
-**`liq_clear.glsl`** (stores the accumulators and the changed flag): `main` L57 stores constants; `flag_word()` is read in the statement. No row. **clear**.
+**`liq_clear.glsl`** (stores the six face accumulators, the nine cell sums, `cell_sub_amount`, `cell_sub_condensed`, `cell_slab_amount`, `rest_liquid` and the changed flag): `main` L66 stores constants, the `sub` loop (L101–105) among them; `flag_word()` is read in the statement that stores the flag (L108). No local is formed from a buffer read. No row. **clear**.
 
 **`liq_compact_scan.glsl`** (stores `compaction`, `sc.live`)
 
@@ -142,9 +143,7 @@ The buffers a stage stores are named after its file; every other buffer it binds
 
 | function | local or parameter | formed from | uses | stores between | verdict |
 |---|---|---|---|---|---|
-| `at_free_surface` L54 | none | | | | clear |
-| `correction` L67 | `excess` (L68) | `fill_all` (read-only) | L69–73 | none | clear |
-| `main` L79 | `d` (L91, L93: carried) | `u`, `v`, the fills (read-only) | the store L97 | none before it | clear |
+| `main` L51 | `d` (L63, again L65: carried) | `u`, `v` (read-only) | the store L68 | none before it | clear |
 
 **`liq_extrapolate.glsl`** (stores the invocation's own face of `u` or `v`)
 
@@ -161,16 +160,21 @@ The buffers a stage stores are named after its file; every other buffer it binds
 
 | function | local or parameter | formed from | uses | stores between | verdict |
 |---|---|---|---|---|---|
-| `face_word` L98 | none | `u`, `v`, `u_old`, `v_old` (read-only) | | | clear |
-| `sample_lattice` L114 | `sx`, `sy` (by value) | the particle's position | L117 | none; `acc_hi`, `acc_lo`, `wsum` are carried | clear |
-| `blend` L142 | `vel`, `pic`, `old` (by value); `delta`, `pull` | W_VEL_X or W_VEL_Y, the samples | L143–145 | none | clear |
-| `blends` L150 | `t` | `type` | L152 | none | clear |
-| `g2p` L156 | `px`, `py` (L163–164) | W_POS_X, W_POS_Y | L166–170 | the stores are L176–177, to the velocity | clear |
-| | `vx`, `vy` (L165, L168; again L173–174) | the velocity, the position, the faces | the stores L176 (`vx`), L177 (`vy`) | carried. `vy` is stored behind the store of W_VEL_X, a word it was not formed from | clear |
-| `quantum` L182 | no buffer | | | | clear |
-| `buoyancy` L190 | `c` (L195), `term` (L199) | the position, W_SUBSTANCE, `dominant`, the table | L196–208 | the store is L210 | held by order |
-| | `vy` (L203; again L206, L208) | W_VEL_Y | the store L210, to its own word | carried | |
-| `main` L213 | none | | | | clear |
+| `face_word` L110 | none | `u`, `v`, `u_old`, `v_old` (read-only) | | | clear |
+| `sample_lattice` L126 | `sx`, `sy` (by value) | the particle's position | L129 | none; `acc_hi`, `acc_lo`, `wsum` are carried | clear |
+| `blend` L154 | `vel`, `pic`, `old` (by value); `delta`, `pull` | W_VEL_X or W_VEL_Y, the samples | L155–157 | none | clear |
+| `blends` L163 | `t` | `type` | L165 | none | clear |
+| `field_at_rest` L172 | `pic_x`, `old_x`, `pic_y`, `old_y` (by value) | the caller's samples of the faces | L174–175 | none | clear |
+| `g2p` L179 | none | W_AMOUNT in the test L181, and what `blends(i)` reads (the position, the type, W_AMOUNT through `carried_below`) | | the first store is L203 | clear |
+| | `px`, `py` (L186–187) | W_POS_X, W_POS_Y | L188–191 | the stores are L203–204, to the velocity | clear |
+| | `pic_x`, `pic_y` (L188, L190) | the faces, the position | L192, L193–194 (copied to `old_x`, `old_y`), L196–197 | the first store is L203, to W_VEL_X, a word neither was formed from | clear |
+| | `old_x`, `old_y` (L189, L191; again L193–194) | the saved faces, the position | L192, L196–197 | carried; the first store is L203, behind every use | clear |
+| | `vx`, `vy` (L196–197; again L200–201) | the velocity, the position, the faces | the stores L203 (`vx`), L204 (`vy`) | carried. `vy` is stored behind the store of W_VEL_X, a word it was not formed from | clear |
+| `quantum` L209 | no buffer | | | | clear |
+| `buoyancy` L217 | none | W_AMOUNT and W_KIND in the test L219; the function returns there for every particle that is not gas, before anything is read of the cell | | the store is L237 | clear |
+| | `c` (L222), `term` (L226) | the position, W_SUBSTANCE, `dominant`, the table | L223–235 | the store is L237 | held by order |
+| | `vy` (L230; again L233, L235) | W_VEL_Y | the store L237, to its own word | carried | |
+| `main` L240 | none | | | | clear |
 
 **`liq_gradient.glsl`** (stores the invocation's own faces of `u` and `v`)
 
@@ -255,25 +259,42 @@ The buffers a stage stores are named after its file; every other buffer it binds
 | | `count`, `least`, `large`, `due`; `sparse` (L475) | the count pass | L476–487 | carried; they reach `merge_run` and `split_run` by value (above). `sparse` is used at L482 and L486 on paths that made no store | clear |
 | `main` L492 | none | | | | clear |
 
-**`liq_normalise.glsl`** (part 0 stores `u`, `v`, `fill_liquid`, `fill_all`, `dominant`; part 1 `mass`, `rho`, `inv_rho`, `type`)
+**`liq_normalise.glsl`** (part 0 stores `u`, `v`, `fill_liquid`, `fill_all`, `dominant`; part 1 `cell_mass_hi`, `cell_mass_lo`, `mass`, `rho`, `inv_rho`, `type`, `p_air`)
 
 | function | local or parameter | formed from | uses | stores between | verdict |
 |---|---|---|---|---|---|
-| `face_velocity` L76 | `hi`, `lo`, `weight` (by value) | the accumulators (read-only) | L78–79 | none | clear |
-| `normalise` L85 | `a` (L103); `best`, `best_amount` (carried) | `cell_sub_amount` (read-only) | L104–109 | each store's operands come from buffers the part does not store | clear |
-| `density` L114 | `all_fill` (L119) | `fill_all[c]`, which part 1 does not store | L133–134, L160 | `mass`, `rho`, `inv_rho` (L131, L136, L156) | clear |
-| | `m` (L130) | `cell_mass_hi/lo` (read-only) | L131, L134 | `mass` at L131 | clear |
-| | `r`, `inv`, `t` | | the stores L136, L156, L163 | carried; `r` is used at L150–154 behind its own store to `rho`, from which it was not formed | clear |
-| `main` L166 | none | | | | clear |
+| `face_velocity` L110 | `hi`, `lo`, `weight` (by value) | the accumulators (read-only) | L112–113 | none; `value` (L111, again L113) is carried | clear |
+| `normalise` L119 | `liquid` (L132) | `cell_amount_liquid` (read-only) | L133, L139 | the stores L124, L128, L133, L134 (`u`, `v`, `fill_liquid`, `fill_all`): words it was not formed from, and no part 0 buffer it reads is stored by the part | clear |
+| | `a` (L139); `best`, `best_amount` (carried) | `cell_sub_condensed`, `cell_sub_amount` (read-only) | L140–142 | each store's operands come from buffers the part does not store; the store of `best` is L145, to `dominant`, which is not read | clear |
+| `type_of` L154 | none | `obstacle[c]` and `fill_all[c]` in its tests | | none in the function | clear |
+| `slabs_density` L184 | `amount` (L187; L201), `id` (L200) | `cell_slab_amount`, `slab_order` (read-only) | L188–189, L201–211 | none: the function stores nothing | clear |
+| | `top` (L205), `hb`, `ht`, `w` (L206–208), `term_hi`, `term_lo` (L209–211), `next_hi`, `next_lo` (L212–214) | `amount`, the carried `below` and `total`, `substance_density` (read-only) | L205–217 | none | clear |
+| | `total` (L185, again L189), `sum_hi`, `sum_lo` (L196–197, again L215–216), `below` (L198, again L217) | sums of the slabs' amounts | | carried; no store | |
+| `rest_weight` L229 | `rest` (by value) | the caller's read of `rest_liquid` | L232 | none | clear |
+| | `prod_hi`, `prod_lo` (L230–231), `hi`, `lo` (L234–235) | `rest`, the push block | L234–236 | none | clear |
+| `air_pressure` L244 | `t`, `inv` (by value) | the caller's `type_of(c)`; the inverse density the caller formed from the held mass words and `fill_all` | L245, L249, L256 | none: the function stores nothing | clear |
+| | `rest` (L248) | `rest_liquid` (read-only) | L249, L256 | none | clear |
+| `density` L260 | `all_fill` (L265) | `fill_all[c]`, which part 1 does not store | L297–298 | `cell_mass_hi/lo` (L280–281), `mass` (L295): words it was not formed from | clear |
+| | `liquid` (L266) | `fill_liquid[c]`, which part 1 does not store | L271, L274 | `cell_mass_hi/lo` (L280–281), behind both uses | clear |
+| | `thrust_hi`, `thrust_lo` (L272–273) | `liquid`, `slabs_density(c)` (read-only buffers, no store in the call) | L277 | `cell_mass_hi/lo` (L280–281), words they were not formed from | clear |
+| | `with_hi`, `with_lo` (L275–276, out of `add64`) | `mass_hi`, `mass_lo`, the thrust | L278–279 | `cell_mass_hi/lo` at L280–281, behind both uses | held by order |
+| | `mass_hi` (L269; again L278), `mass_lo` (L270; again L279) | `cell_mass_hi[c]`, `cell_mass_lo[c]`, read once | L277 (operands of `add64`), L280–281 (the stores), L294 (the shift) | their own words, at L280–281, behind which L294 stands | **carried**, and the use at L294 stands behind the stores of the words they were formed from. **Held by a law**: on the path that stores, L278–279 assign the sum and L280–281 store those two variables, so the value L294 holds is the value the words hold; on the path that does not store (`liquid` not above 0) no store lies behind the read. A word read again behind the stores is the same value. Nothing mended; the header says it (L57–60) |
+| | `m` (L294), `r` (L296, again L298: carried), `inv` (L313, again L318: carried), `one_hi`, `one_lo` (L315–316) | formed behind the stores from the held `mass_hi`, `mass_lo`, from `all_fill` and the push block: no read of a mass word after L270 | L295–323 | `mass` L295, `rho` L300, `inv_rho` L320, `type` L322, `p_air` L323: none a word they were formed from | clear |
+| | `t` (L321) | `type_of(c)`: `obstacle[c]`, `fill_all[c]` (neither stored by part 1) | L322–323 | `type[c]` at L322, the store of `t` itself, a word it was not formed from | clear |
+| `main` L326 | none | | | | clear |
 
-**`liq_p2g.glsl`** (stores the accumulators by atomic adds; `particles` is read-only)
+**`liq_p2g.glsl`** (stores the face accumulators, the cell sums, the condensed sums, `rest_liquid` and the slab bank by atomic adds alone; `particles` is read-only)
 
 | function | local or parameter | formed from | uses | stores between | verdict |
 |---|---|---|---|---|---|
-| `p2g` L82 | `px`, `py`, `vx`, `vy`, `sub`, `kind`, `amount`, `energy` (L86–93), `c` (L121) | `particles` (read-only) | L94–135 | atomic adds to the accumulators | clear |
-| | `was`, `energy_was`, `visc_was` | | | atomics' own results | |
-| `mass_of` L140 | `amount` (L142), `c` (L146), `sub` (L147) | `particles`, `dominant` (read-only) | L143–152 | atomic adds to the mass sum | clear |
-| `main` L155 | none | | | | clear |
+| `p2g` L115 | `px`, `py`, `vx`, `vy`, `sub`, `kind`, `amount`, `energy` (L119–126), `c` (L154), `at` (L156) | `particles` (read-only) | L127–173 | atomic adds to the accumulators (L138–140, L149–151) and to the cell's sums: `cell_amount_all` (L155), `cell_sub_amount` (L157), `cell_amount_liquid` (L159), `cell_sub_condensed` (L160), `rest_liquid` (L162), the energy words (L165–166), the viscosity words (L171–173) | clear |
+| | `prod_hi`, `prod_lo` (L135–136, L146–147), `visc_hi`, `visc_lo` (L168–169) | `vx`, `vy`, `amount`, the weights, `substance_viscosity` (read-only) | L138–140, L149–151, L171–173 | the same atomic adds, to words none was formed from | clear |
+| | `face`, `weight` (L130–131; filled by the two calls of `stencil`, L132 and L143) | the position | L133–152 | the same atomic adds | clear |
+| | `was` (L138, L149), `energy_was` (L165), `visc_was` (L171) | | | atomics' own results | |
+| `mass_of` L180 | `amount` (L182), `c` (L186), `own` (L187), `held` (L188) | `particles`, `dominant`, `fill_all`, `obstacle` (all read-only; `held` through `rests_in_medium`, which stores nothing) | L183–197 | atomic adds to the mass words (L193–194) and to the slab bank (L197) | clear |
+| | `mass_hi`, `mass_lo` (L190–191, out of `mul64`) | `amount`, `substance_density` (read-only) | L193–194 | the same atomic adds | clear |
+| | `was` (L193) | | | an atomic's own result | |
+| `main` L200 | none | | | | clear |
 
 **`liq_save_vel.glsl`** (stores `u_old`, `v_old`): `main` L41 copies a face in one statement (L54, L58). No row. **clear**.
 
@@ -334,9 +355,9 @@ The buffers a stage stores are named after its file; every other buffer it binds
 ## What the table holds
 
 - **Twelve places by the letter of R131**, in eleven functions of eight stages: `sum_blocks` (`count`), `sum_splits` (`due`), `turn` (`mark`), `count_one` (`hi`), the spigot's `main` (the values formed from the carry), `open_spawns` (`first` and `taken`), `leave` (`amount`), `remove_edit` (`share`; `part`), `compact` (`first` and `second`, counted once), and `liq_cell_sort`'s `sift_down` (`value`) and `main` (`largest`). Ten were put in order at `e6d1eae`, each a reorder of independent statements (ruling R161 a); one of the ten, `leave`'s `amount`, is a parameter passed by value and stands outside the rule as R165 words it, and its reorder stands. The sort's two stand, and are the rule's one exception as R165 words it: no order of statements removes either use; one of each value's uses stands, in the text, behind a plain store of its function's own text to the buffer (`largest`'s one use, behind `main`'s store of the last entry over the first word: F19; `value`'s last use, the store at the walk's end, behind the walk's store: F20); and the stage's header names them with the row that holds them (`liquid_parity_stages`, "stage liq_cell_lists"). `sift_down`'s other use of `value`, the walk's test, stands before the walk's store in the text and behind it in the run from the second turn on: the path keeps such a value for every use, a loop's next turn among them, so the test reads the kept entry (F20 is this walk).
-- **Four values held by a law**: `advect`'s two carries, `merge_run`'s `least`, `split_run`'s `count`. As R165 words the rule all four stand outside it by its subject: the carries are assigned on several paths (F16), `least` and `count` are parameters passed by value (F07); the law is why each is right on any path. (`halve`'s `whole` is clear by word, on the law that the half's slot is another word.)
+- **Six values held by a law**: `advect`'s two carries, `merge_run`'s `least`, `split_run`'s `count`, and, since the reading of 2026-12-23, `liq_normalise`'s `density` with its `mass_hi` and `mass_lo`. As R165 words the rule all six stand outside it by its subject: the carries and the two mass words are assigned on several paths (F16), `least` and `count` are parameters passed by value (F07); the law is why each is right on any path. (`halve`'s `whole` is clear by word, on the law that the half's slot is another word.)
 - **None of the twelve was computed wrongly on either driver.** At the base each was a form the Vulkan path of that machine keeps: seven had a use standing, in the text, behind a plain store of the function's own text to the buffer (`count`, `due`, `mark`, the spigot's values, `first` and `taken`, `value`, `largest`); `leave`'s `amount` is a parameter; `count_one`'s `hi` is the out value of a call, a local of its own; `share`, `part`, and `compact`'s `first` and `second` were each named more than once. Each place has a row in the windowed tests on which the value before the store differs from the word behind it (eleven in a parity, `count_one`'s in `liquid_gpu_driver`).
-- **No stage holds a form the path gets wrong** (the record's F01, F02, F02b, F05, F06, F08, F10 and F12): no local assigned once from a buffer read, directly, by an expression or through a function, is used behind a call that stores to its word, once or often, in a loop or out of one; none is used behind an atomic on its word (of the 36 atomics, 35 in the stages and one in the grid's include, none stands between a read of its word and a use of what was read); none is read before a loop and used in it before the loop's own store to its word with no use behind that store. These are the three that R165 says are never an exception. The scan of `liq_merge_split` held the first of them until plan Task 21b mended it.
+- **No stage holds a form the path gets wrong** (the record's F01, F02, F02b, F05, F06, F08, F10 and F12): no local assigned once from a buffer read, directly, by an expression or through a function, is used behind a call that stores to its word, once or often, in a loop or out of one; none is used behind an atomic on its word (of the 39 atomics, 38 in the stages and one in the grid's include, none stands between a read of its word and a use of what was read); none is read before a loop and used in it before the loop's own store to its word with no use behind that store. These are the three that R165 says are never an exception. The scan of `liq_merge_split` held the first of them until plan Task 21b mended it.
 - **How the table stands under R165.** The rows that are parameters passed by value and the locals named carried are outside the rule by its subject (F07, F16). Of the values of its subject, none is used behind a store to its word but `liq_cell_sort`'s two, which are its exception.
 - **No store by another invocation to a word this one read** was seen in any stage.
 - **The source reviewer's confirmation** (2026-11-15): 156 functions over 32 files read again; no place.
