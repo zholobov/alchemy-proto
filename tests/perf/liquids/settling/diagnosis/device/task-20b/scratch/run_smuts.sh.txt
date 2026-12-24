@@ -1,0 +1,19 @@
+#!/bin/bash
+cd /Users/zholobov/src/gd-alchemy-proto
+L=tests/perf/liquids/settling/logs/device
+S=/private/tmp/claude-501/s/920716249564/scratchpad/t20b
+LOCK=/private/tmp/claude-501/-Users-zholobov-src-gd-alchemy-proto/e6fe5d56-2f23-429b-9707-b2c5bddbdd7b/scratchpad/PROBE_OF_RECORD.lock
+for m in CLEAN S1 S2 S3; do
+  if [ -e "$LOCK" ]; then echo "lock present before $m: $(ls -l $LOCK)"; fi
+  if [ "$m" != CLEAN ]; then python3 $S/mut.py apply $m || exit 1; fi
+  echo "$m start $(date) $(uptime)"
+  GODOT_SAFE_TIMEOUT=900 timeout 950 tests/godot_safe.sh --path . --rendering-driver vulkan -d --script $S/one_test.gd -- test_liquid_parity_stages < /dev/null > $L/stages_vulkan_${m}_task20b.log 2>&1
+  echo "$m exit $? end $(date) $(uptime)"
+  if [ "$m" != CLEAN ]; then python3 $S/mut.py revert $m || exit 1; fi
+  grep -m1 -E "^(Vulkan|Metal) [0-9]" $L/stages_vulkan_${m}_task20b.log
+  grep -E "^ONE_TEST \[" $L/stages_vulkan_${m}_task20b.log | cut -c1-120
+  grep -E "^ONE_TEST test_" $L/stages_vulkan_${m}_task20b.log
+  tail -1 $L/stages_vulkan_${m}_task20b.log
+done
+grep -c "slope_count == CLASS_MEMO\|under_count == UNDER_MEMO" src/shaders/liquids/liq_settle.glsl
+git diff --stat src/shaders/liquids/liq_settle.glsl

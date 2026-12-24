@@ -1,0 +1,23 @@
+#!/bin/bash
+# $1 = vulkan or metal
+cd /Users/zholobov/src/gd-alchemy-proto
+L=tests/perf/liquids/settling/logs/device
+LOCK=/private/tmp/claude-501/-Users-zholobov-src-gd-alchemy-proto/e6fe5d56-2f23-429b-9707-b2c5bddbdd7b/scratchpad/PROBE_OF_RECORD.lock
+[ -e "$LOCK" ] && echo "lock present: $(ls -l $LOCK)"
+echo "crash reports $(ls ~/Library/Logs/DiagnosticReports/ | grep -ic godot)"
+LOG=$L/gate_windowed_$1_task20b.log
+echo "$1 start $(date) $(uptime)"
+if [ "$1" = vulkan ]; then
+  GODOT_SAFE_TIMEOUT=900 timeout 950 tests/godot_safe.sh --path . --rendering-driver vulkan -d --script tests/integration/run_integration_tests.gd < /dev/null > $LOG 2>&1
+else
+  GODOT_SAFE_TIMEOUT=900 timeout 950 tests/godot_safe.sh --path . -d --script tests/integration/run_integration_tests.gd < /dev/null > $LOG 2>&1
+fi
+echo "$1 exit $? end $(date) $(uptime)"
+grep -m1 -E "^(Vulkan|Metal) [0-9]" $LOG
+grep -E "^\s*\[(PASS|FAIL|SKIP)" $LOG | cut -c1-80
+grep -iE "^Total|[0-9]+ run" $LOG | tail -2
+grep "clause 12 compared" $LOG | cut -c1-400
+grep "clause 12 compared" $LOG | sed 's/.*the slowest run/the slowest run/' | cut -c1-120
+grep -c "timeout waiting for fence" $LOG
+tail -1 $LOG
+echo "crash reports $(ls ~/Library/Logs/DiagnosticReports/ | grep -ic godot)"

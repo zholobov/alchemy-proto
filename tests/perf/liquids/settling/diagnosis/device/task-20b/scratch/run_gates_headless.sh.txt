@@ -1,0 +1,20 @@
+#!/bin/bash
+cd /Users/zholobov/src/gd-alchemy-proto
+L=tests/perf/liquids/settling/logs/device
+LOCK=/private/tmp/claude-501/-Users-zholobov-src-gd-alchemy-proto/e6fe5d56-2f23-429b-9707-b2c5bddbdd7b/scratchpad/PROBE_OF_RECORD.lock
+[ -e "$LOCK" ] && echo "lock present: $(ls -l $LOCK)"
+echo "crash reports $(ls ~/Library/Logs/DiagnosticReports/ | grep -ic godot)"
+echo "import start $(date) $(uptime)"
+timeout 600 godot --headless --import --path . < /dev/null > $L/gate_import_task20b.log 2>&1
+echo "import exit $? end $(date)"
+echo "unit start $(date) $(uptime)"
+GODOT_SAFE_TIMEOUT=1200 timeout 1250 tests/godot_safe.sh --path . --headless -d --script tests/unit/run_unit_tests.gd < /dev/null > $L/gate_unit_task20b.log 2>&1
+echo "unit exit $? end $(date) $(uptime)"
+grep -E "^\s*\[FAIL\]" $L/gate_unit_task20b.log | cut -c1-200
+grep "^Total" $L/gate_unit_task20b.log; grep -c "WARNING" $L/gate_unit_task20b.log; tail -1 $L/gate_unit_task20b.log
+[ -e "$LOCK" ] && echo "lock present: $(ls -l $LOCK)"
+echo "integration start $(date) $(uptime)"
+GODOT_SAFE_TIMEOUT=600 timeout 650 tests/godot_safe.sh --path . --headless -d --script tests/integration/run_integration_tests.gd < /dev/null > $L/gate_integration_task20b.log 2>&1
+echo "integration exit $? end $(date) $(uptime)"
+grep -E "run|passed|skipped" $L/gate_integration_task20b.log | tail -3; tail -1 $L/gate_integration_task20b.log
+echo "crash reports $(ls ~/Library/Logs/DiagnosticReports/ | grep -ic godot)"

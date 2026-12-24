@@ -1,0 +1,25 @@
+#!/bin/bash
+cd /Users/zholobov/src/gd-alchemy-proto
+L=tests/perf/liquids/settling/logs/device
+S=/private/tmp/claude-501/s/920716249564/scratchpad/t20b
+LOCK=/private/tmp/claude-501/-Users-zholobov-src-gd-alchemy-proto/e6fe5d56-2f23-429b-9707-b2c5bddbdd7b/scratchpad/PROBE_OF_RECORD.lock
+one() {
+  # $1 name, $2 timeout, rest: godot args
+  name=$1; lim=$2; shift 2
+  $S/wait_quiet.sh 5 40
+  if [ -e "$LOCK" ]; then echo "lock present before $name: $(ls -l $LOCK)"; fi
+  echo "task20b $name $(date)" > "$LOCK"
+  echo "$name start $(date) $(uptime)"
+  GODOT_SAFE_TIMEOUT=$lim timeout $((lim + 60)) tests/godot_safe.sh "$@" < /dev/null > $L/${name}_task20b.log 2>&1
+  echo "$name exit $? end $(date) $(uptime)"
+  rm -f "$LOCK"
+  grep -m1 -E "^(Vulkan|Metal) [0-9]" $L/${name}_task20b.log
+  tail -1 $L/${name}_task20b.log
+}
+echo "crash reports $(ls ~/Library/Logs/DiagnosticReports/ | grep -ic godot)"
+one profile_poured_vulkan 600 --path . --rendering-driver vulkan -d --script $S/profile_poured.gd
+one submissions_vulkan 900 --path . --rendering-driver vulkan -d --script $S/submissions.gd
+one submissions_metal 900 --path . -d --script $S/submissions.gd
+one crowd_scale_vulkan 600 --path . --rendering-driver vulkan -d --script $S/crowd_scale.gd -- 64 128 256 512
+one crowd_scale_1200_vulkan 900 --path . --rendering-driver vulkan -d --script $S/crowd_scale.gd -- 1200
+echo "crash reports $(ls ~/Library/Logs/DiagnosticReports/ | grep -ic godot)"

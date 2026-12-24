@@ -1,0 +1,35 @@
+extends SceneTree
+## Scratch (Task 20b): the twin on the two memo states, the tally's names and what moved.
+
+var _started := false
+
+
+func _process(_delta: float) -> bool:
+	if EngineDebugger.is_active() and OS.get_environment("GODOT_SAFE") != "1":
+		print("REFUSED: run this through tests/godot_safe.sh")
+		quit(2)
+		return true
+	if _started:
+		return false
+	_started = true
+	for sort: String in ["v", "h"]:
+		var s := LiquidSettleStates.memo_state(sort)
+		var props := LiquidSettleStates.memo_props()
+		print("MEMO %s classes %s live %d" % [sort, str(LiquidSettleStates.memo_classes(props)), s.live])
+		var met := {}
+		for phase in range(4):
+			var twin := LiquidParity.copy_of(s)
+			LiqSettle.run_phase(twin, phase)
+			var replay := LiquidSettleStates.tally(s, phase, met)
+			var packed := LiquidParity.copy_of(s)
+			LiquidSettlePack.run_phase(packed, phase, true)
+			var cells: Array = []
+			var amounts: Array = []
+			for i in range(twin.live):
+				cells.append(twin.cell_of_particle(i))
+				amounts.append(twin.particle(i, LiquidConstants.W_AMOUNT))
+			print("MEMO %s phase %d: changed %s; tally %s; pack %s; cells %s amounts %s" % [sort, phase, LiquidParity.compare(s, twin),
+				LiquidParity.compare(twin, replay), LiquidParity.compare(twin, packed), str(cells), str(amounts)])
+		print("MEMO %s met %s" % [sort, str(met)])
+	quit(0)
+	return false

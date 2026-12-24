@@ -3645,7 +3645,21 @@ The times, on the M5 Max, before (Task 20's logs, a quiet machine) and after. **
 | clause 12, its slowest run (`edge_fill_at_the_words_end`) | 737.7 ms | 645.2 ms [2.4] | 771.3 ms | 810.1 ms [9 to 32] |
 | the crowded cell of 1200 particles, phase 0 / phase 2 | 399 814.6 ms / stopped at 600 s | 44 084.4 / 47 565.3 ms [4] | | |
 
-Every other scene's longest call is under 100 ms on both drivers, as before. The crowd of 64 to 512 particles takes what it took (4 to 25 ms on the device). The device's words equal the twin's in every one of these runs.
+The Vulkan counts before (89 / 22) are those of the second of Task 20's two Vulkan runs in `submissions_vulkan_task20.log` (its longest call 1091.4 ms, its mean 243.7 ms); the first run, which gives the 1085.6 and 243.5 above, printed no counts. Every scene but poured has its longest call under 100 ms on both drivers (before: every scene but poured and wash). The crowd of 64 to 512 particles takes what it took (4 to 25 ms on the device). The device's words equal the twin's in every one of these runs.
+
+The same runners again on a quiet machine (the controller's taking the same evening, the 1-minute load 1.6 to 1.8; logs `*_quiet_task20b.log` beside the record), every hash equal to its pin:
+
+| measure | Vulkan | Metal (two runs) |
+| --- | --- | --- |
+| poured, the longest call of twelve substeps | 352.2 ms (tick 58) | 355.4 and 355.5 ms (tick 58) |
+| poured, the mean call over 159 | 96.0 ms | 96.9 and 97.0 ms |
+| poured, calls at or over 100 ms / 500 ms | 81 / 0 | 83 / 0 in both |
+| wash, the longest call | 70.3 ms | 78.3 and 77.8 ms |
+| fill, the longest call | 57.2 ms | 56.6 and 56.4 ms |
+| poured at tick 57, the settle stage's phases 0, 1, 2, 3 alone | 19.6, 10.2, 6.5, 0.8 ms | 20.3, 10.2, 6.5, 0.8 ms |
+| the same four phases in the twin, GDScript on the CPU | 25.5, 26.2, 23.0, 5.2 ms | 25.7, 26.2, 23.0, 5.2 ms |
+
+So at that tick the stage's four phases take 37.1 ms a substep on the device (113.5 ms before) against 79.9 ms in the twin, and about half of poured's calls of twelve substeps (81 to 83 of 159) are still at or over the tick's 100 ms.
 
 No threshold is set on any of these times. The stage's other walks (`read_key`, `first_of_key`, `is_paced`, `gain_of`, the enumeration walks, `exchange_with`, `change_receiver`) are as they were.
 

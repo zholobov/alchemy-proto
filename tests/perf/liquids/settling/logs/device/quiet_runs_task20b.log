@@ -1,0 +1,24 @@
+crash reports before 2
+profile_poured_vulkan start Wed Dec 23 20:40:16 PST 2026 20:40  up 7 days,  7:57, 7 users, load averages: 1.76 3.18 5.75
+profile_poured_vulkan exit 0 end Wed Dec 23 20:40:28 PST 2026 20:40  up 7 days,  7:58, 7 users, load averages: 1.72 3.10 5.67
+Metal 4.0 - Forward+ - Using Device #0: Apple - Apple M5 Max (Apple9)
+godot_safe: no script error (Godot's exit status 0).
+submissions_vulkan start Wed Dec 23 20:40:28 PST 2026 20:40  up 7 days,  7:58, 7 users, load averages: 1.72 3.10 5.67
+submissions_vulkan exit 0 end Wed Dec 23 20:41:15 PST 2026 20:41  up 7 days,  7:58, 7 users, load averages: 1.84 2.93 5.48
+Metal 4.0 - Forward+ - Using Device #0: Apple - Apple M5 Max (Apple9)
+godot_safe: no script error (Godot's exit status 0).
+submissions_metal start Wed Dec 23 20:41:15 PST 2026 20:41  up 7 days,  7:58, 7 users, load averages: 1.84 2.93 5.48
+submissions_metal exit 0 end Wed Dec 23 20:42:03 PST 2026 20:42  up 7 days,  7:59, 7 users, load averages: 1.75 2.74 5.26
+Metal 4.0 - Forward+ - Using Device #0: Apple - Apple M5 Max (Apple9)
+godot_safe: no script error (Godot's exit status 0).
+crash reports after 2
+crash reports before 2
+profile_poured_vulkan start Wed Dec 23 20:42:22 PST 2026 20:42  up 7 days, 8 hrs, 7 users, load averages: 1.74 2.68 5.20
+exit 0 end Wed Dec 23 20:42:34 PST 2026 20:42  up 7 days, 8 hrs, 7 users, load averages: 1.64 2.62 5.13
+Vulkan 1.2.357 - Forward+ - Using Device #0: Apple - Apple M5 Max
+godot_safe: no script error (Godot's exit status 0).
+submissions_vulkan start Wed Dec 23 20:42:34 PST 2026 20:42  up 7 days, 8 hrs, 7 users, load averages: 1.64 2.62 5.13
+exit 0 end Wed Dec 23 20:43:22 PST 2026 20:43  up 7 days,  8:01, 7 users, load averages: 1.79 2.53 4.96
+Vulkan 1.2.357 - Forward+ - Using Device #0: Apple - Apple M5 Max
+godot_safe: no script error (Godot's exit status 0).
+crash reports after 2

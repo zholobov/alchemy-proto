@@ -163,7 +163,7 @@ Clause 12's slowest state moves little: `edge_fill_at_the_words_end` (the arithm
 | drop | 42.0 / 6.7 | 43.0 / 6.8 | 41.8 / 6.7 | 47.2 / 7.2 |
 | ledge | 43.9 / 16.7 | 45.2 / 17.5 | 44.5 / 16.7 | 49.9 / 18.8 |
 
-Before: `submissions_vulkan_task20.log` (loads 0.8 to 1.9) and `submissions_metal_task20.log` (0.6 to 0.7). Task 20's laid ran 60 ticks; its hash then was the 60-tick one. The Vulkan run after was taken under a load of about 10, the Metal run under about 5 to 7; every scene's longest call but poured's is under 100 ms (wash's two calls over it are gone), and poured's longest is under 500 ms on both drivers, far from Metal's two-second give-up.
+Before: `submissions_vulkan_task20.log` (loads 0.8 to 1.9) and `submissions_metal_task20.log` (0.6 to 0.7). That Vulkan log holds two runs: the first gives each scene's longest call and mean in the column above (poured 1085.6 / 243.5, wash 106.9 / 55.6) and printed no counts; the second (poured 1091.4 / 243.7, wash 107.2 / 55.2) gives the counts in that column (poured 89 / 22, wash 2 calls at or over 100 ms). Task 20's laid ran 60 ticks; its hash then was the 60-tick one. The Vulkan run after was taken under a load of about 10, the Metal run under about 5 to 7; every scene's longest call but poured's is under 100 ms (wash's two calls over it are gone), and poured's longest is under 500 ms on both drivers, far from Metal's two-second give-up.
 
 `crowd_scale.gd` on Vulkan (the readback fixture's crowded cell of N particles, its id 9 dropped; the device's words equal to the twin's in every phase run):
 
@@ -186,3 +186,52 @@ Under a cell's fill the crowd's times are where they were. Over a cell, at 1200,
 - Nothing pushed; `project.godot` neither staged nor changed.
 
 The scratch runners used, in `/private/tmp/claude-501/s/920716249564/scratchpad/t20b/`: `memo_twin.gd` (new: the twin, the tally and the pack on the two new states), `pack_only.gd` (new: `TestLiquidSettlePack.run_tests()` alone), `mut.py` (new: the six mutations, applied and reverted by exact text), `run_pmuts.sh`, `run_smuts.sh`, `run_gates_headless.sh`, `run_gate_windowed.sh`, `run_timings.sh`, `wait_quiet.sh` (new: the run chains and a bounded wait for a quiet machine), and Task 20's `one_test.gd`, `profile_poured.gd`, `submissions.gd` and `crowd_scale.gd`, copied unchanged.
+
+## The times again on a quiet machine (the controller's, 20:40 to 20:43 the same evening)
+
+The after runs above were taken at loads of 2 to 10. The controller took the profile and the submissions again with the same runners at a 1-minute load of 1.6 to 1.8, under the probe lock, through the wrapper; crash reports 2 before and 2 after. `quiet_runs_task20b.log` holds each run's start, end, load, driver line and last line.
+
+The first chain passed the driver flag through an unquoted shell variable, which zsh does not split: Godot got `--rendering-driver vulkan` as one word, ignored it and ran on Metal. Every log's driver line was read before a figure was taken from it (ruling R320), and the two logs first named for Vulkan were renamed for Metal: `profile_poured_metal_quiet_task20b.log`, `submissions_metal_quiet_run1_task20b.log`. The Vulkan runs were then made with the flag written out.
+
+| run | log | driver line | last line |
+| --- | --- | --- | --- |
+| `profile_poured.gd`, Metal | `profile_poured_metal_quiet_task20b.log` | `Metal 4.0 - Forward+ - Using Device #0: Apple - Apple M5 Max (Apple9)` | `godot_safe: no script error (Godot's exit status 0).` |
+| `submissions.gd`, Metal, run 1 | `submissions_metal_quiet_run1_task20b.log` | the same | the same |
+| `submissions.gd`, Metal, run 2 | `submissions_metal_quiet_run2_task20b.log` | the same | the same |
+| `profile_poured.gd`, Vulkan | `profile_poured_vulkan_quiet_task20b.log` | `Vulkan 1.2.357 - Forward+ - Using Device #0: Apple - Apple M5 Max` | the same |
+| `submissions.gd`, Vulkan | `submissions_vulkan_quiet_task20b.log` | the same | the same |
+
+poured at the hash point of tick 57, the device equal to the twin after every phase:
+
+| | Vulkan | Metal | before (Task 20, Vulkan) |
+| --- | --- | --- | --- |
+| `liq_settle_0` to `liq_settle_3` | 19.6, 10.2, 6.5, 0.8 ms (37.1) | 20.3, 10.2, 6.5, 0.8 ms (37.8) | 46.8, 36.8, 29.0, 0.9 ms (113.5) |
+| the rest of the substep, 18 stage calls | 6.5 ms | 6.3 ms | 3.8 ms |
+| the twin's four phases on the CPU | 25.5, 26.2, 23.0, 5.2 ms (79.9) | 25.7, 26.2, 23.0, 5.2 ms (80.1) | 27.3, 28.2, 24.3, 5.3 ms (85.1) |
+
+The longest call of twelve substeps and the mean, every hash at the last hash point equal to the committed one:
+
+| scene | Vulkan: longest / mean, ms | Metal run 1 | Metal run 2 |
+| --- | --- | --- | --- |
+| **poured** | **352.2** (tick 58) / 96.0 | **355.4** (58) / 96.9 | **355.5** (58) / 97.0 |
+| poured: calls at or over 100 ms / 500 ms | 81 / 0 | 83 / 0 | 83 / 0 |
+| poured: the longest whole tick | 401.8 | 405.7 | 406.3 |
+| fill | 57.2 / 39.2 | 56.6 / 38.9 | 56.4 / 38.7 |
+| fill_10 | 45.2 / 25.8 | 45.5 / 25.8 | 44.9 / 25.8 |
+| laid | 42.4 / 29.2 | 40.2 / 29.0 | 39.2 / 29.0 |
+| laid_scaled | 41.0 / 26.5 | 39.8 / 26.1 | 42.9 / 26.2 |
+| level | 28.0 / 4.4 | 27.7 / 4.5 | 27.6 / 4.4 |
+| calm | 28.8 / 4.1 | 28.3 / 4.1 | 28.3 / 4.1 |
+| calm_fixed | 26.4 / 5.6 | 25.7 / 5.7 | 25.8 / 5.7 |
+| bubble | 42.0 / 11.3 | 41.2 / 11.2 | 41.3 / 11.2 |
+| wash | 70.3 / 46.5 | 78.3 / 46.2 | 77.8 / 45.9 |
+| drop | 38.3 / 6.3 | 37.8 / 6.2 | 37.8 / 6.2 |
+| ledge | 40.7 / 15.7 | 38.1 / 15.5 | 38.2 / 15.5 |
+
+On the quiet machine the figures of the loaded runs stand to within a few percent: poured's longest call is a third of what it was and its mean two fifths, no call reaches 500 ms, and 81 to 83 of its 159 calls are still at or over the tick's 100 ms. The controller's estimate before the task (about 0.3 s at the longest, a mean of 60 to 70 ms; arithmetic from the step counts) came near at the longest (0.35 s) and missed the mean by half.
+
+## The review (one reviewer, 2026-12-23)
+
+Approved: no Critical, no Important, four Minors. The reviewer read the memo's invariant at every call site in both texts (`slopes` from `transfer_change`, `optimum` and `xshare_g` alone; `next_class` from `exchanges_from` alone; `apply_best`, its callees and `finish_pair` call neither), the transcription statement for statement, the two tests' assertions against each mutation, every log named above with its driver line, and every figure of the texts against its log. Three of the Minors were slips in the records and are mended in the commit that adds this section: `REPORT.md`'s "as before" on wash, the run that gives the Vulkan counts before (the sentence added above), and the `slopes` row of `STAGES_REREAD.md`, which named `apply_best`'s callees alone where `finish_pair` stores particles too. The fourth, one blank line between two functions of `tests/unit/test_liquid_settle_pack.gd`, waits for the final review. The review's text is `tests/perf/liquids/settling/diagnosis/device/task-20b/review-20b-report.md`.
+
+The import and the unit suite ran once more on the records' tree (20:46 to 20:50, the 1-minute load 1.45; `gate_import_records_task20b.log`, `gate_unit_records_task20b.log`): exit 0; 1051 run, 1051 passed, `godot_safe: no script error (Godot's exit status 0).`; crash reports 2.

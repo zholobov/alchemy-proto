@@ -1,0 +1,22 @@
+extends SceneTree
+## Scratch (Task 20b): TestLiquidSettlePack alone, its results printed.
+
+var _started := false
+
+
+func _process(_delta: float) -> bool:
+	if EngineDebugger.is_active() and OS.get_environment("GODOT_SAFE") != "1":
+		print("REFUSED: run this through tests/godot_safe.sh")
+		quit(2)
+		return true
+	if _started:
+		return false
+	_started = true
+	var failed := 0
+	for r: Dictionary in TestLiquidSettlePack.run_tests():
+		print("PACK [%s] %s — %s" % ["PASS" if r["pass"] else "FAIL", r["name"], str(r["msg"]).substr(0, 1500)])
+		if not r["pass"]:
+			failed += 1
+	print("PACK failed %d" % failed)
+	quit(0)
+	return false
