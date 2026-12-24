@@ -1,0 +1,12 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Vulkan 1.2.357 - Forward+ - Using Device #0: Apple - Apple M5 Max
+
+WARNING: The parameter "s" is never used in the function "_over()". If this is intended, prefix it with an underscore: "_s".
+     at: GDScript::reload (res://src/liquids/twin/settle_flat.gd:500)
+Loaded 19 substances
+T3 crowd scaled 64 (63 live slivers, 1184769 q in the cell), phase 0 over 3 takes: flat plan least 0.46 middle 0.49; flat apply least 0.16 middle 0.20; flat phase 0 with its lists least 0.47 middle 0.48; tree liq_settle_0 least 271.97 middle 272.10; flat plan + apply least 0.62 middle 0.70; the flat phase against the twin's: equal; load 1.58 2.66 3.22
+T3 crowd scaled 128 (126 live slivers, 1184742 q in the cell), phase 0 over 3 takes: flat plan least 0.61 middle 0.65; flat apply least 0.18 middle 0.22; flat phase 0 with its lists least 0.64 middle 0.65; tree liq_settle_0 least 812.59 middle 812.64; flat plan + apply least 0.79 middle 0.87; the flat phase against the twin's: equal; load 1.58 2.66 3.22
+T3 crowd scaled 256 (251 live slivers, 1179946 q in the cell), phase 0 over 3 takes: flat plan least 0.73 middle 0.76; flat apply least 0.15 middle 0.18; flat phase 0 with its lists least 1.07 middle 1.07; flat plan + apply least 0.88 middle 0.93; the flat phase against the twin's: equal; load 1.58 2.66 3.22
+T3 crowd scaled 512 (502 live slivers, 1179850 q in the cell), phase 0 over 3 takes: flat plan least 1.37 middle 2.09; flat apply least 0.21 middle 0.22; flat phase 0 with its lists least 1.75 middle 2.99; flat plan + apply least 1.57 middle 2.31; the flat phase against the twin's: equal; load 1.58 2.66 3.22
+T3 crowd scaled 1200 (1176 live slivers, 1179528 q in the cell), phase 0 over 3 takes: flat plan least 2.59 middle 2.77; flat apply least 0.21 middle 0.23; flat phase 0 with its lists least 3.79 middle 3.85; flat plan + apply least 2.80 middle 3.00; the flat phase against the twin's: equal; load 1.58 2.66 3.22
+godot_safe: no script error (Godot's exit status 0).

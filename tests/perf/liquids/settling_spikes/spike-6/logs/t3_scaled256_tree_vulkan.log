@@ -1,0 +1,8 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Vulkan 1.2.357 - Forward+ - Using Device #0: Apple - Apple M5 Max
+
+WARNING: The parameter "s" is never used in the function "_over()". If this is intended, prefix it with an underscore: "_s".
+     at: GDScript::reload (res://src/liquids/twin/settle_flat.gd:500)
+Loaded 19 substances
+T3 crowd scaled 256 (251 live slivers, 1179946 q in the cell), phase 0 over 3 takes: flat plan least 1.72 middle 2.50; flat apply least 0.20 middle 0.20; flat phase 0 with its lists least 1.02 middle 1.02; tree liq_settle_0 least 2122.80 middle 2122.84; flat plan + apply least 1.92 middle 2.70; the flat phase against the twin's: equal; load 2.13 2.72 3.23
+godot_safe: no script error (Godot's exit status 0).

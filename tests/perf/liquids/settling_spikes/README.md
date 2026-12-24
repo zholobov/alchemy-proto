@@ -30,9 +30,25 @@ Each folder holds:
   - A pace by the two densities and the medium's viscosity gives speeds near today's.
   - The owner chose the paced arm, AX.
 
+## Spikes 5 and 6: a settle stage shaped for the GPU (2026-12-24)
+
+These two came after the design was built, at the owner's pause after the plan's Task 20b. The settle stage in the tree is a loop of up to 32 passes inside one invocation a pair, and it is the solver's cost on the device. On 2026-12-24 the owner relaxed the design's rest goal ("leftover motion too small to see") and asked whether that unlocks a form the GPU runs well. Both spikes ran at `079f573` in one detached worktree, with no commits. Nothing of them is in the tree.
+
+- **`spike-5/`: a law of two bounded passes a phase, on the twin.** Per phase one thread a pair plans its transfers into order words, then one thread a particle carries out its own order; no pass loop, nothing valued against anything. The arm F9 (`LIQ_SPIKE=flat,change,both,paceup,paydue`):
+  - keeps exact rest all the same: the family's 58 scenes asleep at a fixed point within 50 ticks, sorted and flat; books exact; order independent;
+  - 3 770 steps a substep on the heaviest poured tick against the tree's 442 142 (a count from before Task 20b);
+  - 112 of 114 gate lines (`report-2.md`); not K8 (two liquids sort later) and not K5 by its letter (a pit 537 q over a cell).
+  - Part 2 (`brief-2.md`, `report-2.md`, `spike-2.diff`, `logs/P2_*`): it is not the tree's law at a lower price. Its rest is a fixed point of the tree's stage in 71 of 104 scenes; it rests or stands wrong where the tree does not in 6 of 45 hand-built fixtures, and the tree in 3 where it does not; the late sort is S5's quiet gate, and lifting the gate for the exchanges only (`loudx`) meets K8; the particle deficit is the size rule's mends.
+- **`spike-6/`: the same law on the device.** Two new shaders in the worktree (`liq_flat_plan.glsl`, `liq_flat_apply.glsl`), 7 dispatches a phase.
+  - The device equals the twin: 0 differing words over 985 stage runs an arm a driver, each run twice, and the whole scenes' hashes equal at every tick, on Vulkan and on Metal.
+  - On the heavy substep the four settle phases take 1.5 to 1.8 ms where the tree's stage takes 29.8 ms. A tick of poured: mean 30 ms and longest 50 ms (21 ms and 51 ms with `loudx`), where the tree's has 96 ms and 349 ms; no call at or over 100 ms where the tree has 82 of 159.
+  - The logs named `controller_*` are the controller's own retakes of the parity and of the times.
+
+To re-run either: a worktree at `079f573`, then `spike-6/spike.diff` (it is cumulative and holds spike 5's change).
+
 ## Re-running
 
-The scripts in each `tools/` hard-code the worktree and workspace paths of the session that ran them. To re-run one:
+The scripts in each `tools/` hard-code the worktree and workspace paths of the session that ran them. To re-run one of spikes 1 to 4:
 1. Make a worktree at `1eb324e`.
 2. Apply `spike-4/spike.diff`.
 3. Point the scripts' `WT` and `W` at the new places.

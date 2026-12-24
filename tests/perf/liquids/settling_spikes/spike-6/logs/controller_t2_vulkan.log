@@ -1,0 +1,10 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Vulkan 1.2.357 - Forward+ - Using Device #0: Apple - Apple M5 Max
+
+WARNING: The parameter "s" is never used in the function "_over()". If this is intended, prefix it with an underscore: "_s".
+     at: GDScript::reload (res://src/liquids/twin/settle_flat.gd:500)
+Loaded 19 substances
+T2 poured law tree (arm ''): 160 ticks, the longest call of 12 355.2 ms at tick 58, the mean 98.5 ms over 159 calls, calls at or over 100 ms 83, the longest whole tick 422.9 ms; [run, skipped] [1266, 642]; hash -4206206308385234683; load before 4.08 3.28 3.32, after 7.07 4.04 3.60
+T2 poured law flat (arm 'flat,change,both,paceup,paydue'): 160 ticks, the longest call of 12 52.0 ms at tick 68, the mean 33.7 ms over 159 calls, calls at or over 100 ms 0, the longest whole tick 147.6 ms; [run, skipped] [1471, 437]; hash -286531906319853604; load before 7.07 4.04 3.60, after 8.05 4.35 3.71
+T2 poured law flatx (arm 'flat,change,both,paceup,paydue,loudx'): 160 ticks, the longest call of 12 52.6 ms at tick 48, the mean 22.3 ms over 159 calls, calls at or over 100 ms 0, the longest whole tick 137.0 ms; [run, skipped] [986, 922]; hash -3068345808417134887; load before 8.05 4.35 3.71, after 8.44 4.50 3.77
+godot_safe: no script error (Godot's exit status 0).

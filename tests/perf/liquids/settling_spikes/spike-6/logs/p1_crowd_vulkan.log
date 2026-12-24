@@ -1,0 +1,11 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Vulkan 1.2.357 - Forward+ - Using Device #0: Apple - Apple M5 Max
+
+WARNING: The parameter "s" is never used in the function "_over()". If this is intended, prefix it with an underscore: "_s".
+     at: GDScript::reload (res://src/liquids/twin/settle_flat.gd:500)
+Loaded 19 substances
+FLAT arm flat,change,both,paceup,paydue, stage names liq_flat_<phase> and liq_flat
+FLAT crowd 64: differing words 0 | liq_flat_0 0 (twin moved 42 words; 2.7 ms) | liq_flat_1 0 (twin moved 42 words; 1.3 ms) | liq_flat_2 0 (twin moved 42 words; 0.9 ms) | liq_flat_3 0 (twin moved 42 words; 0.5 ms) | liq_flat 0 (twin moved 42 words; 4.5 ms)
+FLAT crowd 256: differing words 0 | liq_flat_0 0 (twin moved 234 words; 5.0 ms) | liq_flat_1 0 (twin moved 234 words; 4.0 ms) | liq_flat_2 0 (twin moved 234 words; 1.4 ms) | liq_flat_3 0 (twin moved 234 words; 1.2 ms) | liq_flat 0 (twin moved 234 words; 3.5 ms)
+FLAT TOTAL runs 10, differing words 0, repeat differences 0, 837 ms (load 1.16 1.52 3.75)
+godot_safe: no script error (Godot's exit status 0).

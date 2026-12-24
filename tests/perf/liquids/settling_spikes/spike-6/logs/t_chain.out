@@ -1,0 +1,32 @@
+crash reports before the chain: 0 files, Godot 0
+quiet at poll 1: load 3.19 Thu Dec 24 15:01:29 PST 2026
+t2_vulkan start 15:01:29 15:01  up 8 days,  2:19, 7 users, load averages: 3.19 3.40 3.56
+t2_vulkan exit 0 end 15:02:27 15:02  up 8 days,  2:20, 7 users, load averages: 2.73 3.21 3.48
+Vulkan 1.2.357 - Forward+ - Using Device #0: Apple - Apple M5 Max
+godot_safe: no script error (Godot's exit status 0).
+quiet at poll 1: load 2.73 Thu Dec 24 15:02:27 PST 2026
+t3_vulkan start 15:02:27 15:02  up 8 days,  2:20, 7 users, load averages: 2.73 3.21 3.48
+t3_vulkan exit 0 end 15:02:30 15:02  up 8 days,  2:20, 7 users, load averages: 2.59 3.18 3.46
+Vulkan 1.2.357 - Forward+ - Using Device #0: Apple - Apple M5 Max
+godot_safe: no script error (Godot's exit status 0).
+quiet at poll 1: load 2.59 Thu Dec 24 15:02:30 PST 2026
+t1_poured57_metal start 15:02:30 15:02  up 8 days,  2:20, 7 users, load averages: 2.59 3.18 3.46
+t1_poured57_metal exit 0 end 15:02:41 15:02  up 8 days,  2:20, 7 users, load averages: 2.63 3.17 3.46
+Metal 4.0 - Forward+ - Using Device #0: Apple - Apple M5 Max (Apple9)
+godot_safe: no script error (Godot's exit status 0).
+quiet at poll 1: load 2.63 Thu Dec 24 15:02:42 PST 2026
+t1_fill52_metal start 15:02:42 15:02  up 8 days,  2:20, 7 users, load averages: 2.63 3.17 3.46
+t1_fill52_metal exit 0 end 15:02:49 15:02  up 8 days,  2:20, 7 users, load averages: 2.38 3.10 3.43
+Metal 4.0 - Forward+ - Using Device #0: Apple - Apple M5 Max (Apple9)
+godot_safe: no script error (Godot's exit status 0).
+quiet at poll 1: load 2.38 Thu Dec 24 15:02:49 PST 2026
+t2_metal start 15:02:49 15:02  up 8 days,  2:20, 7 users, load averages: 2.38 3.10 3.43
+t2_metal exit 0 end 15:03:47 15:03  up 8 days,  2:21, 7 users, load averages: 1.90 2.86 3.32
+Metal 4.0 - Forward+ - Using Device #0: Apple - Apple M5 Max (Apple9)
+godot_safe: no script error (Godot's exit status 0).
+quiet at poll 1: load 1.90 Thu Dec 24 15:03:47 PST 2026
+t3_metal start 15:03:47 15:03  up 8 days,  2:21, 7 users, load averages: 1.90 2.86 3.32
+t3_metal exit 0 end 15:03:49 15:03  up 8 days,  2:21, 7 users, load averages: 1.99 2.86 3.32
+Metal 4.0 - Forward+ - Using Device #0: Apple - Apple M5 Max (Apple9)
+godot_safe: no script error (Godot's exit status 0).
+crash reports after the chain: 0 files, Godot 0

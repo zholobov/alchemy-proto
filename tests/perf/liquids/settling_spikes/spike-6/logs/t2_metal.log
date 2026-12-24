@@ -1,0 +1,14 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Metal 4.0 - Forward+ - Using Device #0: Apple - Apple M5 Max (Apple9)
+
+WARNING: The parameter "s" is never used in the function "_over()". If this is intended, prefix it with an underscore: "_s".
+     at: GDScript::reload (res://src/liquids/twin/settle_flat.gd:500)
+Loaded 19 substances
+T2 poured law tree (arm ''): 160 ticks, the longest call of 12 347.8 ms at tick 58, the mean 95.6 ms over 159 calls, calls at or over 100 ms 81, the longest whole tick 397.2 ms; [run, skipped] [1266, 642]; hash -4206206308385234683; load before 2.38 3.10 3.43, after 2.28 3.03 3.39
+T2 poured law flat (arm 'flat,change,both,paceup,paydue'): 160 ticks, the longest call of 12 49.8 ms at tick 43, the mean 30.0 ms over 159 calls, calls at or over 100 ms 0, the longest whole tick 119.8 ms; [run, skipped] [1471, 437]; hash -286531906319853604; load before 2.28 3.03 3.39, after 2.40 3.03 3.39
+T2 poured law flatx (arm 'flat,change,both,paceup,paydue,loudx'): 160 ticks, the longest call of 12 50.5 ms at tick 53, the mean 20.7 ms over 159 calls, calls at or over 100 ms 0, the longest whole tick 114.7 ms; [run, skipped] [986, 922]; hash -3068345808417134887; load before 2.40 3.03 3.39, after 2.37 3.01 3.38
+T2 wash law tree (arm ''): 60 ticks, the longest call of 12 77.1 ms at tick 41, the mean 46.3 ms over 59 calls, calls at or over 100 ms 0, the longest whole tick 125.5 ms; [run, skipped] [708, 0]; hash 10458800410092856; load before 2.37 3.01 3.38, after 2.26 2.97 3.37
+T2 wash law flat (arm 'flat,change,both,paceup,paydue'): 60 ticks, the longest call of 12 49.1 ms at tick 39, the mean 38.0 ms over 59 calls, calls at or over 100 ms 0, the longest whole tick 111.0 ms; [run, skipped] [708, 0]; hash -3838655762975120968; load before 2.26 2.97 3.37, after 2.16 2.94 3.35
+T2 fill law tree (arm ''): 80 ticks, the longest call of 12 55.3 ms at tick 35, the mean 38.3 ms over 79 calls, calls at or over 100 ms 0, the longest whole tick 115.7 ms; [run, skipped] [796, 152]; hash -607841409693636938; load before 2.16 2.94 3.35, after 1.98 2.89 3.33
+T2 fill law flat (arm 'flat,change,both,paceup,paydue'): 80 ticks, the longest call of 12 48.9 ms at tick 37, the mean 32.6 ms over 79 calls, calls at or over 100 ms 0, the longest whole tick 111.8 ms; [run, skipped] [765, 183]; hash -6313453841962463266; load before 1.98 2.89 3.33, after 1.90 2.86 3.32
+godot_safe: no script error (Godot's exit status 0).

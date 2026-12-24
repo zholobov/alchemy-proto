@@ -1,0 +1,12 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Vulkan 1.2.357 - Forward+ - Using Device #0: Apple - Apple M5 Max
+
+WARNING: The parameter "s" is never used in the function "_over()". If this is intended, prefix it with an underscore: "_s".
+     at: GDScript::reload (res://src/liquids/twin/settle_flat.gd:500)
+Loaded 19 substances
+T3 crowd 64 (63 live slivers), phase 0 over 3 takes: flat plan least 0.36 middle 0.54; flat apply least 0.14 middle 0.15; flat phase 0 with its lists least 0.45 middle 0.65; tree liq_settle_0 least 2.21 middle 2.71; flat plan + apply least 0.50 middle 0.69; the flat phase against the twin's: equal; load 2.59 3.18 3.46
+T3 crowd 128 (126 live slivers), phase 0 over 3 takes: flat plan least 0.55 middle 0.81; flat apply least 0.17 middle 0.19; flat phase 0 with its lists least 0.69 middle 1.05; tree liq_settle_0 least 3.76 middle 6.11; flat plan + apply least 0.72 middle 1.00; the flat phase against the twin's: equal; load 2.59 3.18 3.46
+T3 crowd 256 (251 live slivers), phase 0 over 3 takes: flat plan least 0.80 middle 0.83; flat apply least 0.18 middle 0.19; flat phase 0 with its lists least 0.96 middle 1.03; tree liq_settle_0 least 7.28 middle 7.30; flat plan + apply least 0.98 middle 1.02; the flat phase against the twin's: equal; load 2.59 3.18 3.46
+T3 crowd 512 (502 live slivers), phase 0 over 3 takes: flat plan least 2.46 middle 2.53; flat apply least 0.21 middle 0.22; flat phase 0 with its lists least 1.69 middle 3.85; flat plan + apply least 2.68 middle 2.75; the flat phase against the twin's: equal; load 2.59 3.18 3.46
+T3 crowd 1200 (1176 live slivers), phase 0 over 3 takes: flat plan least 2.61 middle 2.62; flat apply least 0.18 middle 0.21; flat phase 0 with its lists least 3.88 middle 3.88; flat plan + apply least 2.79 middle 2.84; the flat phase against the twin's: equal; load 2.59 3.18 3.46
+godot_safe: no script error (Godot's exit status 0).
