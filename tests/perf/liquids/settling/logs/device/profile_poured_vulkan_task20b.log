@@ -1,0 +1,27 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Vulkan 1.2.357 - Forward+ - Using Device #0: Apple - Apple M5 Max
+
+Loaded 19 substances
+PROFILE at the hash point of tick 57 after 10872 ms; live 478
+PROFILE twin before the settle stage: the largest pair's members 32 (cells [6480, 6481]), the most in one cell 16, cells holding particles 63
+PROFILE twin phase 0: 31.1 ms on the CPU; valuations_most 492, candidates taken 27, pairs at the pass cap 0, waits 0
+PROFILE twin phase 1: 32.3 ms on the CPU; valuations_most 525, candidates taken 28, pairs at the pass cap 0, waits 0
+PROFILE twin phase 2: 28.5 ms on the CPU; valuations_most 479, candidates taken 11, pairs at the pass cap 0, waits 6
+PROFILE twin phase 3: 6.7 ms on the CPU; valuations_most 52, candidates taken 0, pairs at the pass cap 0, waits 0
+PROFILE device liq_cell_lists before liq_settle_0: 1.9 ms
+PROFILE device liq_settle_0: 21.9 ms
+PROFILE before the settle stage, the device against the twin: equal
+PROFILE after liq_settle_0, the device against the twin: equal
+PROFILE device liq_cell_lists before liq_settle_1: 0.6 ms
+PROFILE device liq_settle_1: 10.2 ms
+PROFILE after liq_settle_1, the device against the twin: equal
+PROFILE device liq_cell_lists before liq_settle_2: 0.6 ms
+PROFILE device liq_settle_2: 6.5 ms
+PROFILE after liq_settle_2, the device against the twin: equal
+PROFILE device liq_cell_lists before liq_settle_3: 0.6 ms
+PROFILE device liq_settle_3: 0.8 ms
+PROFILE after liq_settle_3, the device against the twin: equal
+PROFILE device the rest of the substep (18 run_stage calls, each submitted and waited for): 6.6 ms: liq_clear 0.7, liq_cell_lists 1.9, liq_p2g 0.2, liq_normalise 0.2, liq_mass 0.2, liq_density 0.2, liq_wall_zero 0.2, liq_save_vel 0.2, liq_gravity 0.2, liq_divergence 0.2, liq_jacobi 1.1, liq_gradient 0.2, liq_extrapolate 0.2, liq_viscosity 0.2, liq_wall_zero 0.2, liq_g2p 0.2, liq_buoyancy 0.2, liq_surface 0.2
+PROFILE the device's state after the stages against the twin's: equal
+PROFILE done (load 8.92 22.41 26.00)
+godot_safe: no script error (Godot's exit status 0).

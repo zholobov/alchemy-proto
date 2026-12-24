@@ -73,6 +73,13 @@ const int CHANGE = 7;
 // SETTLE_PASS_CAP = 32 passes: 64 (the pack asserts the bound).
 const int PACED_KEYS = 64;
 
+// The pass's memo: the classes whose slopes a pass keeps, and the askings
+// of next_class it keeps (RHO_END and eight classes, so that a pair of
+// eight classes is whole in both memos). A class or an asking past a
+// memo's room is served by its walk.
+const int CLASS_MEMO = 8;
+const int UNDER_MEMO = 9;
+
 // The scratch, settle_work (decision 7): words a particle slot; in word 1
 // the holder's gain in the low 16 bits and two flags read once at the
 // pair's start, WORK_OUT (the particle takes no part, S4) and WORK_UPPER

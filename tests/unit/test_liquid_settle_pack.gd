@@ -32,11 +32,12 @@ const DRAWN := 1024
 const STAGE_FUNCTIONS: PackedStringArray = [
 	"invocation", "settle_pair", "walk_start", "walk_more", "walk_in_a", "walk_head", "walk_next", "word_of", "set_particle", "amount_of",
 	"class_of", "viscosity_of", "side_of", "member_of", "takes_part", "same_key", "toward_b", "speeds", "holds_live", "in_flight", "begin_pair",
-	"begin_pass", "guard_open", "comp_change", "compression", "slope_of", "slopes", "cell_change", "transfer_change", "pair_change",
-	"value_under", "offer", "moves_from", "waits", "swaps", "next_class", "exchanges_from", "exchange_with", "try_exchange", "try_change",
-	"change_receiver", "first_of_key", "is_paced", "mark_paced", "read_key", "share_limit", "held_to", "optimum", "paces", "paced_amount",
-	"shares", "xshare_g", "xshare_amount", "exchange_shares", "gain", "gain_of", "share_cap", "due", "pay", "finish_pair", "seat",
-	"cross_over", "cross_group", "exchange_words", "swap_places", "pass_word", "pass_amount", "take_share", "take_exchange_share", "apply_best",
+	"begin_pass", "guard_open", "comp_change", "compression", "slope_of", "slopes_walk", "slopes", "cell_change", "transfer_change",
+	"pair_change", "value_under", "offer", "moves_from", "waits", "swaps", "next_class_walk", "next_class", "exchanges_from", "exchange_with",
+	"try_exchange", "try_change", "change_receiver", "first_of_key", "is_paced", "mark_paced", "read_key", "share_limit", "held_to", "optimum",
+	"paces", "paced_amount", "shares", "xshare_g", "xshare_amount", "exchange_shares", "gain", "gain_of", "share_cap", "due", "pay",
+	"finish_pair", "seat", "cross_over", "cross_group", "exchange_words", "swap_places", "pass_word", "pass_amount", "take_share",
+	"take_exchange_share", "apply_best",
 ]
 
 ## Names a GLSL stage cannot give a function, a parameter or a local:
@@ -102,6 +103,8 @@ const GLSL_TAKEN: PackedStringArray = [
 static func run_tests() -> Array:
 	return [
 		_test_range_rows(),
+		_test_memo_equals_the_walk(),
+		_test_memo_is_a_passs(),
 		_test_equals_twin_on_states(),
 		_test_equals_twin_drawn(),
 		_test_order_free(),
@@ -298,6 +301,132 @@ static func _test_range_rows() -> Dictionary:
 		Time.get_ticks_msec() - start]
 	return H.result("settle_pack_range_rows", ok, msg)
 
+
+static func _memo_pack(sort: String) -> LiquidSettlePack:
+	## A pack object on LiquidSettleStates.memo_state(sort), its pair set
+	## as invocation sets it, the pair read and a pass begun.
+	var s := LiquidSettleStates.memo_state(sort)
+	var pack := LiquidSettlePack.new(s, LiquidSettlePack.fresh_work(s))
+	pack.horizontal = sort == "h"
+	pack.cell_a = LiquidSettleStates.cell_a(sort)
+	pack.cell_b = LiquidSettleStates.cell_b(sort)
+	pack.begin_pair()
+	pack.begin_pass()
+	return pack
+
+
+static func _test_memo_equals_the_walk() -> Dictionary:
+	## The pass's memo of the device form (the settling plan's Task 20b)
+	## gives what the walks give. On LiquidSettleStates.memo_state, a pair
+	## of CLASS_MEMO + 2 = 10 classes, side by side and one over the
+	## other, a pass begun: slopes(c) for the ten classes densest first
+	## equals slopes_walk(c), four words for four; slope_count after the
+	## nth class is min(n, CLASS_MEMO) = 1, 2, ..., 8, 8, 8, and the kept
+	## classes are the first eight asked; each class asked again gives the
+	## same words and moves no count, the ninth and tenth too, which are
+	## not kept and are walked at every asking. Then the chain of the next
+	## classes: next_class(RHO_END), then next_class of each answer, down
+	## to 0, eleven askings (the ten classes, then 0), each equal to
+	## next_class_walk of the same key; under_count 1, 2, ..., 9, 9, 9
+	## (UNDER_MEMO = 9: RHO_END and eight classes); each asked again the
+	## same answer and the same count. Break: keep a class past the room,
+	## return another entry's words for a class not kept, or leave a count
+	## unraised.
+	var start := Time.get_ticks_msec()
+	var counter := ErrorCounter.new()
+	OS.add_logger(counter)
+	var classes := LiquidSettleStates.memo_classes(LiquidSettleStates.memo_props())
+	var chain_expected: Array[int] = classes.duplicate()
+	chain_expected.append(0)
+	var slope_counts_expected: Array[int] = [1, 2, 3, 4, 5, 6, 7, 8, 8, 8]
+	var under_counts_expected: Array[int] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 9, 9]
+	var wrong := PackedStringArray()
+	var got_counts: Array = []
+	for sort: String in ["h", "v"]:
+		var pack := _memo_pack(sort)
+		var slope_counts: Array[int] = []
+		for c in classes:
+			var kept := pack.slopes(c)
+			var walked := pack.slopes_walk(c)
+			if kept != walked:
+				wrong.append("%s: slopes(%d) %s, the walk %s" % [sort, c, str(kept), str(walked)])
+			slope_counts.append(pack.slope_count)
+			var again := pack.slopes(c)
+			if again != kept or pack.slope_count != slope_counts[-1]:
+				wrong.append("%s: slopes(%d) asked again %s at the count %d, first %s at %d" % [sort, c, str(again), pack.slope_count, str(kept),
+					slope_counts[-1]])
+		var kept_classes: Array[int] = []
+		for n in range(pack.slope_count):
+			kept_classes.append(pack.slope_rho[n])
+		if kept_classes != classes.slice(0, LiquidSettlePack.CLASS_MEMO):
+			wrong.append("%s: the classes kept %s, not the first eight asked" % [sort, str(kept_classes)])
+		var chain: Array[int] = []
+		var under_counts: Array[int] = []
+		var key := LiquidSettlePack.RHO_END
+		for _asking in range(classes.size() + 2):
+			var found := pack.next_class(key)
+			var walked := pack.next_class_walk(key)
+			if found != walked:
+				wrong.append("%s: next_class(%d) %d, the walk %d" % [sort, key, found, walked])
+			chain.append(found)
+			under_counts.append(pack.under_count)
+			var again := pack.next_class(key)
+			if again != found or pack.under_count != under_counts[-1]:
+				wrong.append("%s: next_class(%d) asked again %d at the count %d, first %d at %d" % [sort, key, again, pack.under_count, found,
+					under_counts[-1]])
+			if found == 0:
+				break
+			key = found
+		got_counts.append([sort, slope_counts, chain, under_counts])
+		if slope_counts != slope_counts_expected or chain != chain_expected or under_counts != under_counts_expected:
+			wrong.append("%s: slope counts %s, the chain %s, under counts %s" % [sort, str(slope_counts), str(chain), str(under_counts)])
+	var logged := counter.logged()
+	OS.remove_logger(counter)
+	var ok := (wrong.is_empty() and classes.size() == LiquidSettlePack.CLASS_MEMO + 2 and LiquidSettlePack.UNDER_MEMO == LiquidSettlePack.CLASS_MEMO + 1
+		and logged.is_empty())
+	var msg := "expected on both pairs of %d classes the slopes of each class the walk's, asked again the same, slope_count %s, the first eight kept, the chain of next classes %s, each the walk's and the same asked again, under_count %s, nothing logged; got %s, %d wrong%s%s, logged %s (%d ms)" % [
+		classes.size(), str(slope_counts_expected), str(chain_expected), str(under_counts_expected), str(got_counts), wrong.size(),
+		"" if wrong.is_empty() else ": ", "; ".join(wrong.slice(0, 4)), str(logged.slice(0, 3)), Time.get_ticks_msec() - start]
+	return H.result("settle_pack_memo_equals_the_walk", ok, msg)
+
+
+static func _test_memo_is_a_passs() -> Dictionary:
+	## The memo is a pass's: begin_pass empties it, and that reset is owed.
+	## On LiquidSettleStates.memo_state("v") with a pass begun, the slopes
+	## of the densest class c (particle 0's, in a) kept, v1 = slopes(c),
+	## and the chain begun, next_class(RHO_END). Particle 0 crosses to b by
+	## the pack's own cross_over, which moves a quarter of a cell of class
+	## c from the upper cell to the lower: c's own amount in a falls by
+	## 2^18 and in b rises by as much, and a's slope loses the height a
+	## over b with it. (a) Without a new begin_pass, slopes(c) still gives
+	## v1, the kept words, while slopes_walk(c) gives the slopes as they
+	## stand, not v1. (b) After begin_pass, slope_count and under_count
+	## are 0, and slopes(c) is slopes_walk(c), not v1. Break: leave either
+	## count unreset in begin_pass.
+	var start := Time.get_ticks_msec()
+	var counter := ErrorCounter.new()
+	OS.add_logger(counter)
+	var pack := _memo_pack("v")
+	var c := pack.class_of(0)
+	var v1 := pack.slopes(c)
+	pack.next_class(LiquidSettlePack.RHO_END)
+	var before := [pack.slope_count, pack.under_count]
+	pack.cross_over(0)
+	var kept := pack.slopes(c)
+	var walked := pack.slopes_walk(c)
+	var crossed := pack.side_of(0)
+	pack.begin_pass()
+	var counts := [pack.slope_count, pack.under_count]
+	var formed := pack.slopes(c)
+	var walked_again := pack.slopes_walk(c)
+	var logged := counter.logged()
+	OS.remove_logger(counter)
+	var ok := (before == [1, 1] and crossed == 1 and kept == v1 and walked != v1 and counts == [0, 0] and formed == walked_again
+		and formed != v1 and formed == walked and logged.is_empty())
+	var msg := "expected the counts [1, 1] after the first asking of each, particle 0 in b after its crossing, the kept slopes %s read before a new pass where the walk gives others, the counts [0, 0] after begin_pass and then the walk's slopes, not the kept ones, nothing logged; got the counts %s, the side %d, the kept %s and the walk %s, then the counts %s, slopes %s and the walk %s, logged %s (%d ms)" % [
+		str(v1), str(before), crossed, str(kept), str(walked), str(counts), str(formed), str(walked_again), str(logged.slice(0, 3)),
+		Time.get_ticks_msec() - start]
+	return H.result("settle_pack_memo_is_a_passs", ok, msg)
 
 static func _test_equals_twin_on_states() -> Dictionary:
 	## On every state laid for the stage (LiquidSettleStates.cases) the
@@ -834,7 +963,7 @@ static func _test_text_guards() -> Dictionary:
 	## What the pack's text is held to, since Task 19 transcribes it
 	## function for function under the same names and a rule of the text
 	## cannot be seen by a run.
-	##   - The stage's functions are all there (STAGE_FUNCTIONS, 70
+	##   - The stage's functions are all there (STAGE_FUNCTIONS, 72
 	##     names), so the reading below reads a stage and not a stub.
 	##   - Names. No function, parameter, member or local of the pack
 	##     (every name behind func, var, const or for, and every name of
@@ -921,7 +1050,7 @@ static func _test_text_guards() -> Dictionary:
 		if code.contains("LiquidApplyPack.set_particle("):
 			stores += 1
 	var shifts_small := LiquidSettlePack.CAP_SHIFT == 4 and LiquidSettlePack.POS_SHIFT == 16
-	var ok := (missing.is_empty() and offenders.is_empty() and stores == 1 and STAGE_FUNCTIONS.size() == 70 and declared.size() > 100
+	var ok := (missing.is_empty() and offenders.is_empty() and stores == 1 and STAGE_FUNCTIONS.size() == 72 and declared.size() > 100
 		and shifts_small)
 	var msg := "expected the pack's text to define the stage's %d functions and to hold no name of GLSL's or Metal's (%d names), no product but an index by a constant, no 64-bit join or split (by a routine, by a shift that is none of the stage's forms, or by a literal past a word; CAP_SHIFT 4 and POS_SHIFT 16), no division but a cell index by the width, no name of the twin's settle code and one store through the apply pack's set_particle; got missing %s, offenders %s, %d store line(s), %d names read, the two shifts %s (%d ms)" % [
 		STAGE_FUNCTIONS.size(), GLSL_TAKEN.size(), str(missing.slice(0, 8)), str(offenders.slice(0, 6)), stores, declared.size(),

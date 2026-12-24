@@ -44,15 +44,30 @@ extends RefCounted
 ##     are not rebuilt inside a phase and are read for the indexes
 ##     alone;
 ##   - a class is its density (class_of), never an index. The classes
-##     densest first are walked by next_class; the class sums of a slope
-##     (the amounts of the denser classes, the class's own, the lighter
-##     ones' weights) are formed again by one scan of the two runs for
-##     every slope (slopes); the fills, the largest amount and the
-##     densest class by one scan at every pass (begin_pass); a class's
-##     amount over the two cells and its viscosity by a scan when a gain
-##     is formed (gain_of). The classes and each class's amount over the
-##     pair stand for the pair's life (rulings R183 and R184), so a scan
-##     at any pass reads what the twin read at the pair's start;
+##     densest first are walked by next_class, each the densest under the
+##     one before by one scan of the two runs (next_class_walk); the class
+##     sums of a slope (the amounts of the denser classes, the class's
+##     own, the lighter ones' weights) are formed by one scan of the two
+##     runs (slopes_walk); the fills, the largest amount and the densest
+##     class by one scan at every pass (begin_pass); a class's amount over
+##     the two cells and its viscosity by a scan when a gain is formed
+##     (gain_of). The classes and each class's amount over the pair stand
+##     for the pair's life (rulings R183 and R184), so a scan at any pass
+##     reads what the twin read at the pair's start;
+##   - a pass keeps what slopes_walk and next_class_walk formed: slopes
+##     keeps the slopes of the first CLASS_MEMO classes the pass asks
+##     for, next_class the answers to its first UNDER_MEMO askings, and
+##     each reads a kept value again at every later asking of its class
+##     or key in the pass. That is the twin's value: nothing either scan
+##     reads (W_AMOUNT, the position words, W_SUBSTANCE and the density
+##     table, the cell lists) is stored between begin_pass and apply_best.
+##     The builders of a pass store the best candidate and, through due,
+##     the scratch, which neither scan reads; the particles are stored in
+##     apply_best and finish_pair alone; and begin_pass empties both
+##     memos, so a value is read in the pass that formed it alone. A class
+##     or an asking past a memo's room is formed by its scan at every
+##     asking, so the result is the same for any count of classes: the
+##     two figures bound the memo, never a result;
 ##   - the second transfer of a pair of transfers is valued on the class
 ##     sums as the first left them (S6). Here the first is not applied:
 ##     a slope of class k changes by 2 * min(rho_k, rho_first) * the
@@ -196,6 +211,12 @@ const WORK_GAIN_MASK := 0xFFFF
 const WORK_OUT := 1 << 16
 const WORK_UPPER := 1 << 17
 const WORK_STALE := 0x2D2D2D2D
+## The pass's memo (the header): the classes whose slopes a pass keeps,
+## and the askings of next_class it keeps (RHO_END and eight classes, so
+## that a pair of eight classes is whole in both memos). A class or an
+## asking past a memo's room is served by its walk.
+const CLASS_MEMO := 8
+const UNDER_MEMO := 9
 
 ## The state the invocation reads and stores to, and the scratch.
 var s: LiquidState
@@ -238,6 +259,16 @@ var best_holder := -1
 ## The keys that shared at their pace in this pair, a particle of each.
 var paced_keys := PackedInt32Array()
 var paced_count := 0
+## The pass's memo, emptied by begin_pass: the classes kept (slope_rho)
+## and their slopes, four words a class in the order slopes returns them
+## (slope_words); the askings of next_class kept (under_key) and their
+## answers (under_next).
+var slope_count := 0
+var slope_rho := PackedInt32Array()
+var slope_words := PackedInt32Array()
+var under_count := 0
+var under_key := PackedInt32Array()
+var under_next := PackedInt32Array()
 
 
 static func run(p_s: LiquidState, ascending: bool) -> void:
@@ -279,6 +310,10 @@ func _init(p_s: LiquidState, p_work: PackedInt32Array) -> void:
 	s = p_s
 	work = p_work
 	paced_keys.resize(PACED_KEYS)
+	slope_rho.resize(CLASS_MEMO)
+	slope_words.resize(CLASS_MEMO << 2)
+	under_key.resize(UNDER_MEMO)
+	under_next.resize(UNDER_MEMO)
 
 
 func invocation(cell: int, phase: int) -> void:
@@ -486,7 +521,8 @@ func begin_pair() -> void:
 func begin_pass() -> void:
 	## What a pass reads before its candidates: the two fills (N1: each a
 	## signed word), the guard on the largest live amount, the densest
-	## class and the larger fill (N5), and no best candidate.
+	## class and the larger fill (N5), an empty memo and no best
+	## candidate.
 	fill_a = 0
 	fill_b = 0
 	var x_hi := 0
@@ -506,6 +542,8 @@ func begin_pass() -> void:
 	assert(LiquidMath.fits_i32(fill_a) and LiquidMath.fits_i32(fill_b), "LiquidSettlePack.begin_pass: a fill is not a signed word (N1)")
 	gravity = guard_open(x_hi, rho_hi, maxi(fill_a, fill_b))
 	relief_only = loud or not gravity
+	slope_count = 0
+	under_count = 0
 	best_kind = NONE
 	best_dcomp_hi = 0
 	best_dcomp_lo = 0
@@ -557,7 +595,7 @@ func slope_of(hh: int, below: int, own: int, lifted_hi: int, lifted_lo: int, rho
 	return LiquidMath.add64(weighed[0], weighed[1], weighed[0], weighed[1])
 
 
-func slopes(rho_k: int) -> PackedInt32Array:
+func slopes_walk(rho_k: int) -> PackedInt32Array:
 	## The slopes of class rho_k in the two cells as they stand, [a's hi,
 	## a's lo, b's hi, b's lo], by one scan: in each cell the amounts of
 	## the denser classes, the class's own, and the lighter classes'
@@ -600,6 +638,27 @@ func slopes(rho_k: int) -> PackedInt32Array:
 	var d_a := slope_of(hh_a, below_a, own_a, lifted_a_hi, lifted_a_lo, rho_k)
 	var d_b := slope_of(0, below_b, own_b, lifted_b_hi, lifted_b_lo, rho_k)
 	return PackedInt32Array([d_a[0], d_a[1], d_b[0], d_b[1]])
+
+
+func slopes(rho_k: int) -> PackedInt32Array:
+	## The slopes of class rho_k in the two cells as the pass found them:
+	## the memo's four words when the class is kept, else the walk's
+	## (slopes_walk), kept while the memo has room. Nothing a walk reads
+	## is stored between begin_pass and apply_best (the header).
+	for n in range(slope_count):
+		if slope_rho[n] == rho_k:
+			var kept := n << 2
+			return PackedInt32Array([slope_words[kept], slope_words[kept + 1], slope_words[kept + 2], slope_words[kept + 3]])
+	var d := slopes_walk(rho_k)
+	if slope_count < CLASS_MEMO:
+		var room := slope_count << 2
+		slope_rho[slope_count] = rho_k
+		slope_words[room] = d[0]
+		slope_words[room + 1] = d[1]
+		slope_words[room + 2] = d[2]
+		slope_words[room + 3] = d[3]
+		slope_count += 1
+	return d
 
 
 func cell_change(d_hi: int, d_lo: int, rho_k: int, x: int) -> PackedInt32Array:
@@ -732,7 +791,7 @@ func swaps() -> void:
 				best_holder = i
 
 
-func next_class(under: int) -> int:
+func next_class_walk(under: int) -> int:
 	## The densest class of the pair's live particles under `under`, or 0:
 	## the classes densest first, from RHO_END down.
 	var found := 0
@@ -742,6 +801,21 @@ func next_class(under: int) -> int:
 		at = walk_next(at)
 		if amount_of(i) > 0 and class_of(i) < under:
 			found = maxi(found, class_of(i))
+	return found
+
+
+func next_class(under: int) -> int:
+	## The densest class under `under` as the pass found it: the memo's
+	## answer when the asking is kept, else the walk's (next_class_walk),
+	## kept while the memo has room.
+	for n in range(under_count):
+		if under_key[n] == under:
+			return under_next[n]
+	var found := next_class_walk(under)
+	if under_count < UNDER_MEMO:
+		under_key[under_count] = under
+		under_next[under_count] = found
+		under_count += 1
 	return found
 
 

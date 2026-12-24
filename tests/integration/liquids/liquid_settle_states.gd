@@ -12,9 +12,10 @@ extends RefCounted
 ## themselves are derived by hand in the law tests of Tasks 3 to 9
 ## (tests/unit/test_liquid_settle.gd, _pair, _potential, _share, _change
 ## and _sink); the states here are those tests' pair states under their
-## names, the arithmetic's edges, and four pairs no law test lays
+## names, the arithmetic's edges, and six pairs no law test lays
 ## (guard_closed_by_an_out_particle, sink_medium_at_equal_amounts,
-## sink_medium_of_two_substances and exchange_tries_tie: each says where
+## sink_medium_of_two_substances, exchange_tries_tie and the two
+## memo_ten_classes pairs of the settling plan's Task 20b: each says where
 ## it is laid what form of the stage it tells from the law).
 ##
 ## A case is {"name", "state": the state before the stage, its fields
@@ -82,6 +83,9 @@ const MERCURY_CLASS := 221_184
 const GUARD_OPEN_FILL := 2_873_852
 const GUARD_CLOSED_FILL := 2_873_853
 const DRAWN_SEED := 1812
+## The ten liquids of memo_props, densest first, in parts per million of
+## water's density: each a class of its own (density_q >> 6).
+const MEMO_DENSITIES: Array[int] = [13_000_000, 9_000_000, 7_000_000, 5_000_000, 3_000_000, 2_000_000, 1_500_000, 1_200_000, 1_100_000, 800_000]
 
 ## What no state can meet; the tally counts each where it would be taken
 ## and the test holds both at none.
@@ -868,6 +872,7 @@ static func cases() -> Array[Dictionary]:
 	_change_cases(rows)
 	_sink_cases(rows)
 	_edge_cases(rows)
+	_memo_cases(rows)
 	_scene_cases(rows)
 	return rows
 
@@ -1456,6 +1461,54 @@ static func _both_ends() -> CellProps:
 	var p := L.thin_props()
 	p.add_ppm("Heavy", SubstanceDef.Phase.LIQUID, 63_999_999, 33_000, 300_000, 1_000_000, Color.WHITE, 1_000_000, 150_000)
 	return p
+
+
+static func memo_props() -> CellProps:
+	## The fixture's table with ten liquids of ten classes, "Memo0" (the
+	## densest) to "Memo9" (the lightest), for the pairs of more classes
+	## than the settle stage's device form keeps the slopes of in a pass
+	## (LiquidSettlePack.CLASS_MEMO = 8, UNDER_MEMO = 9): heat capacity
+	## 100_000 ppm (the densest's product with its density_q, 13_631_488 *
+	## 104_857, is under 2^42), viscosity 100_000 ppm (104_857, under SHARE_PACE_Q: unpaced).
+	var p := L.props()
+	for k in range(MEMO_DENSITIES.size()):
+		p.add_ppm("Memo%d" % k, SubstanceDef.Phase.LIQUID, MEMO_DENSITIES[k], 100_000, 300_000, 1_000_000, Color.WHITE, 1_000_000, 100_000)
+	return p
+
+
+static func memo_classes(props: CellProps) -> Array[int]:
+	## The classes of memo_props' ten liquids, densest first.
+	var classes: Array[int] = []
+	for k in range(MEMO_DENSITIES.size()):
+		classes.append(props.density_q[props.id_of("Memo%d" % k)] >> LiquidConstants.SETTLE_RHO_SHIFT)
+	return classes
+
+
+static func memo_state(sort: String) -> LiquidState:
+	## A pair of the ten classes of memo_props, both cells full (FRAC_ONE
+	## each, so that no move and no swap of unequal amounts is valued under
+	## (0, 0)): in a, a quarter of a cell of the densest and three
+	## thirty-seconds of each of the next eight, densest first; in b eight
+	## eighths of the lightest. The fixture "v" with every particle of the
+	## upper cell given a sink credit of POS_ONE, or "h".
+	var props := memo_props()
+	var ids: Array[int] = []
+	for k in range(MEMO_DENSITIES.size()):
+		ids.append(props.id_of("Memo%d" % k))
+	var rows_a: Array = [_liq(ids[0], [2 * EIGHTH])]
+	for k in range(1, 9):
+		rows_a.append(_liq(ids[k], [98_304]))
+	return stand(props, sort, rows_a, [_liq(ids[9], eighths(8))], [], true)
+
+
+static func _memo_cases(rows: Array[Dictionary]) -> void:
+	## More classes than the memo holds (the settling plan's Task 20b): the
+	## device form keeps the slopes of CLASS_MEMO = 8 classes a pass and
+	## UNDER_MEMO = 9 askings of the next class, and serves a class past
+	## that room by its walk.
+	var props := memo_props()
+	_case(rows, "memo_ten_classes_upright", props, memo_state("v"), ["pair: three classes or more", "taken: exchange", "exchange: one for many"])
+	_case(rows, "memo_ten_classes_side_by_side", props, memo_state("h"), ["pair: three classes or more", "pair: horizontal", "taken: exchange"])
 
 
 static func _scene_cases(rows: Array[Dictionary]) -> void:

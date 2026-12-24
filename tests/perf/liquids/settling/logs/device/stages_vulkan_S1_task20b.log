@@ -1,0 +1,237 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Vulkan 1.2.357 - Forward+ - Using Device #0: Apple - Apple M5 Max
+
+Loaded 19 substances
+ONE_TEST start test_liquid_parity_stages at 18:45:59
+liquid_parity_stages: clause 12 compared 1030 settle cases (206 states and scenes on 23 solvers, 1030 stage runs and as many over stale slots) in 43611 ms; liq_settle compiled in 19.0 ms; guard_closed_by_an_out_particle 184.2 ms over its ten runs (liq_settle_0 0.6 ms, liq_settle_0 over stale slots 0.2 ms, liq_settle_1 52.7 ms, liq_settle_1 over stale slots 42.7 ms, liq_settle_2 0.7 ms, liq_settle_2 over stale slots 0.2 ms, liq_settle_3 0.6 ms, liq_settle_3 over stale slots 0.1 ms, liq_settle 43.5 ms, liq_settle over stale slots 42.9 ms); edge_fill_at_the_words_end 2579.9 ms over its ten runs (liq_settle_0 1.7 ms, liq_settle_0 over stale slots 0.2 ms, liq_settle_1 517.8 ms, liq_settle_1 over stale slots 508.0 ms, liq_settle_2 0.2 ms, liq_settle_2 over stale slots 0.1 ms, liq_settle_3 135.0 ms, liq_settle_3 over stale slots 125.7 ms, liq_settle 650.7 ms, liq_settle over stale slots 640.5 ms); the slowest run edge_fill_at_the_words_end, liq_settle, 650.7 ms
+ONE_TEST [FAIL] liquid_parity_stages in 62142 ms — expected the solver's stages ["liq_clear", "liq_cell_lists", "liq_p2g", "liq_normalise", "liq_mass", "liq_density", "liq_wall_zero", "liq_save_vel", "liq_gravity", "liq_divergence", "liq_jacobi", "liq_gradient", "liq_extrapolate", "liq_viscosity", "liq_wall_zero", "liq_g2p", "liq_buoyancy", "liq_advect", "liq_settle", "liq_surface"] to be the twin's in the driver's order, every scene to show what it was chosen for, the twin's stage list to give the driver's states, every branch stages 1 to 12 have to be met, no difference after any of the 20 stages of the 13 states, the scatter to give the twin's runs in some order and the sort the twin's lists on runs of more than 32 particles and of the capacity's 144, the solve at the sweep counts [0, 1, 2, 3, 39, 41] twice in a row to equal the twin's on ["fill_pouring", "tall_pool", "calm_at_rest", "gas_pocket"], the solve at [1, 2, 3, 40] once to equal the twin's on ["alternating_pair", "scratch_column"] with the twin's flag and p as laid down, each of stages 8 to 11 and 13 to 15, the spigot's stage and a whole substep alone to equal the twin's on the 22 states at the edges, each standing at its edge, each of stages 13 to 15 and the spigot's alone to equal its twin class on the 11 states laid for them with every one of their 110 branches met, each of stages 13 to 15 to leave the state alone over the case's stale slots and the spigot's to append the twin's particles over slots that hold words, two substeps over the stale pool's particles past `live` to leave the twin's state with [37, 0] of its 60 kept, the twin's [run, skipped] [2, 0] and then [1, 1], each of the 4 stages that read a cell's dominant substance to equal its twin class, the words held to the table, on a state whose words lie outside it, the settle stage's four phases and its whole form to equal the twin's on every settle state and every scene after stage 14, each again over slots that hold words past `live`, every name of MUST_MEET met and none of NEVER_MET, exchange_tries_tie among the states, nothing logged and every solver released; got the twin's stages listed true, scene gaps [], driver [], not met [], 228 difference(s) (by step: stage liq_settle = 57; 37 of 60 kept, two substeps = 1; stage liq_settle_1 = 53; stage liq_settle_1 over stale slots = 53; stage liq_settle over stale slots = 54; stage liq_settle_0 = 5; stage liq_settle_0 over stale slots = 5), the first: tall_pool, stage liq_settle: particles[0]: twin 321036, gpu 334323; crowded, stage liq_settle: particles[80]: twin 156856, gpu 236359; edge_16, stage liq_settle: particles[592]: twin 499711, gpu 630783; the stale pool, 37 of 60 kept, two substeps: particles[0]: twin 74536, gpu 187607; case level_three_one, stage liq_settle_1: particles[16]: twin 114688, gpu 147455; case level_three_one, stage liq_settle_1 over stale slots: particles[16]: twin 114688, gpu 147455; case level_three_one, stage liq_settle: particles[16]: twin 114688, gpu 147455; case level_three_one, stage liq_settle over stale slots: particles[16]: twin 114688, gpu 147455, 260 stage comparisons, 24 solves at other counts, 8 solves on the two typed states (premises not held []), 22 edge cases (off their edge or unchanged by the twin []), 11 particle-stage cases (wrongly changed or unchanged []; branches not met on them []; 58 of the 110 met on the states' first inputs as well; 6 run again over stale slots, 5 of the spigot's over slots that hold words), 2 runs of two substeps over the stale pool, the twin's [run, skipped] [2, 0, 1, 1], 4 readers of the dominant substance on 12 words outside the table, clause 12 compared 1030 settle cases (206 states and scenes on 23 solvers, 1030 stage runs and as many over stale slots) in 43611 ms; liq_settle compiled in 19.0 ms; guard_closed_by_an_out_particle 184.2 ms over its ten runs (liq_settle_0 0.6 ms, liq_settle_0 over stale slots 0.2 ms, liq_settle_1 52.7 ms, liq_settle_1 over stale slots 42.7 ms, liq_settle_2 0.7 ms, liq_settle_2 over stale slots 0.2 ms, liq_settle_3 0.6 ms, liq_settle_3 over stale slots 0.1 ms, liq_settle 43.5 ms, liq_settle over stale slots 42.9 ms); edge_fill_at_the_words_end 2579.9 ms over its ten runs (liq_settle_0 1.7 ms, liq_settle_0 over stale slots 0.2 ms, liq_settle_1 517.8 ms, liq_settle_1 over stale slots 508.0 ms, liq_settle_2 0.2 ms, liq_settle_2 over stale slots 0.1 ms, liq_settle_3 135.0 ms, liq_settle_3 over stale slots 125.7 ms, liq_settle 650.7 ms, liq_settle over stale slots 640.5 ms); the slowest run edge_fill_at_the_words_end, liq_settle, 650.7 ms, unmet or met against its reason [], exchange_tries_tie compared true, the cell lists { "crowded": { "longest": 303, "runs": 10, "unordered": 10 }, "one_cell": { "longest": 144, "runs": 1, "unordered": 1 } }, logged [], released true
+ONE_TEST test_liquid_parity_stages: 228 difference(s)
+ONE_DIFF test_liquid_parity_stages | tall_pool, stage liq_settle: particles[0]: twin 321036, gpu 334323
+ONE_DIFF test_liquid_parity_stages | crowded, stage liq_settle: particles[80]: twin 156856, gpu 236359
+ONE_DIFF test_liquid_parity_stages | edge_16, stage liq_settle: particles[592]: twin 499711, gpu 630783
+ONE_DIFF test_liquid_parity_stages | the stale pool, 37 of 60 kept, two substeps: particles[0]: twin 74536, gpu 187607
+ONE_DIFF test_liquid_parity_stages | case level_three_one, stage liq_settle_1: particles[16]: twin 114688, gpu 147455
+ONE_DIFF test_liquid_parity_stages | case level_three_one, stage liq_settle_1 over stale slots: particles[16]: twin 114688, gpu 147455
+ONE_DIFF test_liquid_parity_stages | case level_three_one, stage liq_settle: particles[16]: twin 114688, gpu 147455
+ONE_DIFF test_liquid_parity_stages | case level_three_one, stage liq_settle over stale slots: particles[16]: twin 114688, gpu 147455
+ONE_DIFF test_liquid_parity_stages | case level_one_three, stage liq_settle_1: particles[32]: twin 180224, gpu 81919
+ONE_DIFF test_liquid_parity_stages | case level_one_three, stage liq_settle_1 over stale slots: particles[32]: twin 180224, gpu 81919
+ONE_DIFF test_liquid_parity_stages | case level_one_three, stage liq_settle: particles[32]: twin 180224, gpu 81919
+ONE_DIFF test_liquid_parity_stages | case level_one_three, stage liq_settle over stale slots: particles[32]: twin 180224, gpu 81919
+ONE_DIFF test_liquid_parity_stages | case level_two_one, stage liq_settle_1: particles[0]: twin 81920, gpu 180223
+ONE_DIFF test_liquid_parity_stages | case level_two_one, stage liq_settle_1 over stale slots: particles[0]: twin 81920, gpu 180223
+ONE_DIFF test_liquid_parity_stages | case level_two_one, stage liq_settle: particles[0]: twin 81920, gpu 180223
+ONE_DIFF test_liquid_parity_stages | case level_two_one, stage liq_settle over stale slots: particles[0]: twin 81920, gpu 180223
+ONE_DIFF test_liquid_parity_stages | case sped_three_under_the_gate, stage liq_settle_1: particles[16]: twin 114688, gpu 147455
+ONE_DIFF test_liquid_parity_stages | case sped_three_under_the_gate, stage liq_settle_1 over stale slots: particles[16]: twin 114688, gpu 147455
+ONE_DIFF test_liquid_parity_stages | case sped_three_under_the_gate, stage liq_settle: particles[16]: twin 114688, gpu 147455
+ONE_DIFF test_liquid_parity_stages | case sped_three_under_the_gate, stage liq_settle over stale slots: particles[16]: twin 114688, gpu 147455
+ONE_DIFF test_liquid_parity_stages | case sped_nine_under_the_gate, stage liq_settle_1: particles[64]: twin 81920, gpu 180223
+ONE_DIFF test_liquid_parity_stages | case sped_nine_under_the_gate, stage liq_settle_1 over stale slots: particles[64]: twin 81920, gpu 180223
+ONE_DIFF test_liquid_parity_stages | case sped_nine_under_the_gate, stage liq_settle: particles[64]: twin 81920, gpu 180223
+ONE_DIFF test_liquid_parity_stages | case sped_nine_under_the_gate, stage liq_settle over stale slots: particles[64]: twin 81920, gpu 180223
+ONE_DIFF test_liquid_parity_stages | case ties_to_first_around, stage liq_settle_1: particles[32]: twin 114688, gpu 147455
+ONE_DIFF test_liquid_parity_stages | case ties_to_first_around, stage liq_settle_1 over stale slots: particles[32]: twin 114688, gpu 147455
+ONE_DIFF test_liquid_parity_stages | case ties_to_first_around, stage liq_settle: particles[32]: twin 114688, gpu 147455
+ONE_DIFF test_liquid_parity_stages | case ties_to_first_around, stage liq_settle over stale slots: particles[32]: twin 114688, gpu 147455
+ONE_DIFF test_liquid_parity_stages | case ties_across_classes, stage liq_settle_1: particles[6]: twin 274432, gpu 98304
+ONE_DIFF test_liquid_parity_stages | case ties_across_classes, stage liq_settle_1 over stale slots: particles[6]: twin 274432, gpu 98304
+ONE_DIFF test_liquid_parity_stages | case ties_across_classes, stage liq_settle: particles[6]: twin 274432, gpu 98304
+ONE_DIFF test_liquid_parity_stages | case ties_across_classes, stage liq_settle over stale slots: particles[6]: twin 274432, gpu 98304
+ONE_DIFF test_liquid_parity_stages | case guard_closed_mixed, stage liq_settle_1: particles[0]: twin 180223, gpu 81920
+ONE_DIFF test_liquid_parity_stages | case guard_closed_mixed, stage liq_settle_1 over stale slots: particles[0]: twin 180223, gpu 81920
+ONE_DIFF test_liquid_parity_stages | case guard_closed_mixed, stage liq_settle: particles[0]: twin 180223, gpu 81920
+ONE_DIFF test_liquid_parity_stages | case guard_closed_mixed, stage liq_settle over stale slots: particles[0]: twin 180223, gpu 81920
+ONE_DIFF test_liquid_parity_stages | case water_alone_relieves, stage liq_settle_1: particles[6]: twin 163840, gpu 131072
+ONE_DIFF test_liquid_parity_stages | case water_alone_relieves, stage liq_settle_1 over stale slots: particles[6]: twin 163840, gpu 131072
+ONE_DIFF test_liquid_parity_stages | case water_alone_relieves, stage liq_settle: particles[6]: twin 163840, gpu 131072
+ONE_DIFF test_liquid_parity_stages | case water_alone_relieves, stage liq_settle over stale slots: particles[6]: twin 163840, gpu 131072
+ONE_DIFF test_liquid_parity_stages | case classes_by_shift, stage liq_settle_1: particles[48]: twin 180224, gpu 81919
+ONE_DIFF test_liquid_parity_stages | case classes_by_shift, stage liq_settle_1 over stale slots: particles[48]: twin 180224, gpu 81919
+ONE_DIFF test_liquid_parity_stages | case classes_by_shift, stage liq_settle: particles[48]: twin 180224, gpu 81919
+ONE_DIFF test_liquid_parity_stages | case classes_by_shift, stage liq_settle over stale slots: particles[48]: twin 180224, gpu 81919
+ONE_DIFF test_liquid_parity_stages | case dead_particle_absent, stage liq_settle_1: particles[0]: twin 81920, gpu 180223
+ONE_DIFF test_liquid_parity_stages | case dead_particle_absent, stage liq_settle_1 over stale slots: particles[0]: twin 81920, gpu 180223
+ONE_DIFF test_liquid_parity_stages | case dead_particle_absent, stage liq_settle: particles[0]: twin 81920, gpu 180223
+ONE_DIFF test_liquid_parity_stages | case dead_particle_absent, stage liq_settle over stale slots: particles[0]: twin 81920, gpu 180223
+ONE_DIFF test_liquid_parity_stages | case swap_levels_an_interface, stage liq_settle_1: particles[64]: twin 81920, gpu 147456
+ONE_DIFF test_liquid_parity_stages | case swap_levels_an_interface, stage liq_settle_1 over stale slots: particles[64]: twin 81920, gpu 147456
+ONE_DIFF test_liquid_parity_stages | case swap_levels_an_interface, stage liq_settle: particles[64]: twin 81920, gpu 147456
+ONE_DIFF test_liquid_parity_stages | case swap_levels_an_interface, stage liq_settle over stale slots: particles[64]: twin 81920, gpu 147456
+ONE_DIFF test_liquid_parity_stages | case exchange_out_beside, stage liq_settle_1: particles[80]: twin 114688, gpu 147456
+ONE_DIFF test_liquid_parity_stages | case exchange_out_beside, stage liq_settle_1 over stale slots: particles[80]: twin 114688, gpu 147456
+ONE_DIFF test_liquid_parity_stages | case exchange_out_beside, stage liq_settle: particles[80]: twin 114688, gpu 147456
+ONE_DIFF test_liquid_parity_stages | case exchange_out_beside, stage liq_settle over stale slots: particles[80]: twin 114688, gpu 147456
+ONE_DIFF test_liquid_parity_stages | case swap_exchange_ties, stage liq_settle_1: particles[0]: twin 81920, gpu 147456
+ONE_DIFF test_liquid_parity_stages | case swap_exchange_ties, stage liq_settle_1 over stale slots: particles[0]: twin 81920, gpu 147456
+ONE_DIFF test_liquid_parity_stages | case swap_exchange_ties, stage liq_settle: particles[0]: twin 81920, gpu 147456
+ONE_DIFF test_liquid_parity_stages | case swap_exchange_ties, stage liq_settle over stale slots: particles[0]: twin 81920, gpu 147456
+ONE_DIFF test_liquid_parity_stages | case swap_exchange_ties_keyed, stage liq_settle_1: particles[6]: twin 229376, gpu 196608
+ONE_DIFF test_liquid_parity_stages | case swap_exchange_ties_keyed, stage liq_settle_1 over stale slots: particles[6]: twin 229376, gpu 196608
+ONE_DIFF test_liquid_parity_stages | case swap_exchange_ties_keyed, stage liq_settle: particles[6]: twin 229376, gpu 196608
+ONE_DIFF test_liquid_parity_stages | case swap_exchange_ties_keyed, stage liq_settle over stale slots: particles[6]: twin 229376, gpu 196608
+ONE_DIFF test_liquid_parity_stages | case valued_h, stage liq_settle_1: particles[0]: twin 81920, gpu 180224
+ONE_DIFF test_liquid_parity_stages | case valued_h, stage liq_settle_1 over stale slots: particles[0]: twin 81920, gpu 180224
+ONE_DIFF test_liquid_parity_stages | case valued_h, stage liq_settle: particles[0]: twin 81920, gpu 180224
+ONE_DIFF test_liquid_parity_stages | case valued_h, stage liq_settle over stale slots: particles[0]: twin 81920, gpu 180224
+ONE_DIFF test_liquid_parity_stages | case exchange_tries_tie, stage liq_settle_1: particles[6]: twin 259717, gpu 262144
+ONE_DIFF test_liquid_parity_stages | case exchange_tries_tie, stage liq_settle_1 over stale slots: particles[6]: twin 259717, gpu 262144
+ONE_DIFF test_liquid_parity_stages | case exchange_tries_tie, stage liq_settle: particles[6]: twin 259717, gpu 262144
+ONE_DIFF test_liquid_parity_stages | case exchange_tries_tie, stage liq_settle over stale slots: particles[6]: twin 259717, gpu 262144
+ONE_DIFF test_liquid_parity_stages | case share_worked_water, stage liq_settle_1: particles[0]: twin 81920, gpu 180223
+ONE_DIFF test_liquid_parity_stages | case share_worked_water, stage liq_settle_1 over stale slots: particles[0]: twin 81920, gpu 180223
+ONE_DIFF test_liquid_parity_stages | case share_worked_water, stage liq_settle: particles[0]: twin 81920, gpu 180223
+ONE_DIFF test_liquid_parity_stages | case share_worked_water, stage liq_settle over stale slots: particles[0]: twin 81920, gpu 180223
+ONE_DIFF test_liquid_parity_stages | case share_worked_mercury, stage liq_settle_1: particles[0]: twin 81920, gpu 180223
+ONE_DIFF test_liquid_parity_stages | case share_worked_mercury, stage liq_settle_1 over stale slots: particles[0]: twin 81920, gpu 180223
+ONE_DIFF test_liquid_parity_stages | case share_worked_mercury, stage liq_settle: particles[0]: twin 81920, gpu 180223
+ONE_DIFF test_liquid_parity_stages | case share_worked_mercury, stage liq_settle over stale slots: particles[0]: twin 81920, gpu 180223
+ONE_DIFF test_liquid_parity_stages | case share_remainder_under, stage liq_settle_1: particles[0]: twin 81920, gpu 180223
+ONE_DIFF test_liquid_parity_stages | case share_remainder_under, stage liq_settle_1 over stale slots: particles[0]: twin 81920, gpu 180223
+ONE_DIFF test_liquid_parity_stages | case share_remainder_under, stage liq_settle: particles[0]: twin 81920, gpu 180223
+ONE_DIFF test_liquid_parity_stages | case share_remainder_under, stage liq_settle over stale slots: particles[0]: twin 81920, gpu 180223
+ONE_DIFF test_liquid_parity_stages | case share_remainder_at, stage liq_settle_1: particles[0]: twin 81920, gpu 180223
+ONE_DIFF test_liquid_parity_stages | case share_remainder_at, stage liq_settle_1 over stale slots: particles[0]: twin 81920, gpu 180223
+ONE_DIFF test_liquid_parity_stages | case share_remainder_at, stage liq_settle: particles[0]: twin 81920, gpu 180223
+ONE_DIFF test_liquid_parity_stages | case share_remainder_at, stage liq_settle over stale slots: particles[0]: twin 81920, gpu 180223
+ONE_DIFF test_liquid_parity_stages | case share_band_Mercury_202048_200000, stage liq_settle_1: particles[6]: twin 201024, gpu 169280
+ONE_DIFF test_liquid_parity_stages | case share_band_Mercury_202048_200000, stage liq_settle_1 over stale slots: particles[6]: twin 201024, gpu 169280
+ONE_DIFF test_liquid_parity_stages | case share_band_Mercury_202048_200000, stage liq_settle: particles[6]: twin 201024, gpu 169280
+ONE_DIFF test_liquid_parity_stages | case share_band_Mercury_202048_200000, stage liq_settle over stale slots: particles[6]: twin 201024, gpu 169280
+ONE_DIFF test_liquid_parity_stages | case share_band_Mercury_200000_202048, stage liq_settle_1: particles[6]: twin 201024, gpu 232768
+ONE_DIFF test_liquid_parity_stages | case share_band_Mercury_200000_202048, stage liq_settle_1 over stale slots: particles[6]: twin 201024, gpu 232768
+ONE_DIFF test_liquid_parity_stages | case share_band_Mercury_200000_202048, stage liq_settle: particles[6]: twin 201024, gpu 232768
+ONE_DIFF test_liquid_parity_stages | case share_band_Mercury_200000_202048, stage liq_settle over stale slots: particles[6]: twin 201024, gpu 232768
+ONE_DIFF test_liquid_parity_stages | case share_level, stage liq_settle_1: particles[6]: twin 200000, gpu 548576
+ONE_DIFF test_liquid_parity_stages | case share_level, stage liq_settle_1 over stale slots: particles[6]: twin 200000, gpu 548576
+ONE_DIFF test_liquid_parity_stages | case share_level, stage liq_settle: particles[6]: twin 200000, gpu 548576
+ONE_DIFF test_liquid_parity_stages | case share_level, stage liq_settle over stale slots: particles[6]: twin 200000, gpu 548576
+ONE_DIFF test_liquid_parity_stages | case share_books, stage liq_settle_1: particles[0]: twin 81920, gpu 180223
+ONE_DIFF test_liquid_parity_stages | case share_books, stage liq_settle_1 over stale slots: particles[0]: twin 81920, gpu 180223
+ONE_DIFF test_liquid_parity_stages | case share_books, stage liq_settle: particles[0]: twin 81920, gpu 180223
+ONE_DIFF test_liquid_parity_stages | case share_books, stage liq_settle over stale slots: particles[0]: twin 81920, gpu 180223
+ONE_DIFF test_liquid_parity_stages | case share_with_dead_in_b, stage liq_settle_1: particles[0]: twin 81920, gpu 180223
+ONE_DIFF test_liquid_parity_stages | case share_with_dead_in_b, stage liq_settle_1 over stale slots: particles[0]: twin 81920, gpu 180223
+ONE_DIFF test_liquid_parity_stages | case share_with_dead_in_b, stage liq_settle: particles[0]: twin 81920, gpu 180223
+ONE_DIFF test_liquid_parity_stages | case share_with_dead_in_b, stage liq_settle over stale slots: particles[0]: twin 81920, gpu 180223
+ONE_DIFF test_liquid_parity_stages | case share_with_dead_in_a, stage liq_settle_1: particles[16]: twin 114688, gpu 147455
+ONE_DIFF test_liquid_parity_stages | case share_with_dead_in_a, stage liq_settle_1 over stale slots: particles[16]: twin 114688, gpu 147455
+ONE_DIFF test_liquid_parity_stages | case share_with_dead_in_a, stage liq_settle: particles[16]: twin 114688, gpu 147455
+ONE_DIFF test_liquid_parity_stages | case share_with_dead_in_a, stage liq_settle over stale slots: particles[16]: twin 114688, gpu 147455
+ONE_DIFF test_liquid_parity_stages | case share_two_keys, stage liq_settle_1: particles[22]: twin 237500, gpu 225000
+ONE_DIFF test_liquid_parity_stages | case share_two_keys, stage liq_settle_1 over stale slots: particles[22]: twin 237500, gpu 225000
+ONE_DIFF test_liquid_parity_stages | case share_two_keys, stage liq_settle: particles[22]: twin 237500, gpu 225000
+ONE_DIFF test_liquid_parity_stages | case share_two_keys, stage liq_settle over stale slots: particles[22]: twin 237500, gpu 225000
+ONE_DIFF test_liquid_parity_stages | case share_ends_quantum, stage liq_settle_1: particles[6]: twin 300000, gpu 599999
+ONE_DIFF test_liquid_parity_stages | case share_ends_quantum, stage liq_settle_1 over stale slots: particles[6]: twin 300000, gpu 599999
+ONE_DIFF test_liquid_parity_stages | case share_ends_quantum, stage liq_settle: particles[6]: twin 300000, gpu 599999
+ONE_DIFF test_liquid_parity_stages | case share_ends_quantum, stage liq_settle over stale slots: particles[6]: twin 300000, gpu 599999
+ONE_DIFF test_liquid_parity_stages | case share_ends_ones, stage liq_settle_1: particles[16]: twin 114688, gpu 147455
+ONE_DIFF test_liquid_parity_stages | case share_ends_ones, stage liq_settle_1 over stale slots: particles[16]: twin 114688, gpu 147455
+ONE_DIFF test_liquid_parity_stages | case share_ends_ones, stage liq_settle: particles[16]: twin 114688, gpu 147455
+ONE_DIFF test_liquid_parity_stages | case share_ends_ones, stage liq_settle over stale slots: particles[16]: twin 114688, gpu 147455
+ONE_DIFF test_liquid_parity_stages | case share_range_words, stage liq_settle_1: particles[6]: twin 524288, gpu 1048575
+ONE_DIFF test_liquid_parity_stages | case share_range_words, stage liq_settle_1 over stale slots: particles[6]: twin 524288, gpu 1048575
+ONE_DIFF test_liquid_parity_stages | case share_range_words, stage liq_settle: particles[6]: twin 524288, gpu 1048575
+ONE_DIFF test_liquid_parity_stages | case share_range_words, stage liq_settle over stale slots: particles[6]: twin 524288, gpu 1048575
+ONE_DIFF test_liquid_parity_stages | case share_range_words_wide, stage liq_settle_1: particles[0]: twin 81920, gpu 180223
+ONE_DIFF test_liquid_parity_stages | case share_range_words_wide, stage liq_settle_1 over stale slots: particles[0]: twin 81920, gpu 180223
+ONE_DIFF test_liquid_parity_stages | case share_range_words_wide, stage liq_settle: particles[0]: twin 81920, gpu 180223
+ONE_DIFF test_liquid_parity_stages | case share_range_words_wide, stage liq_settle over stale slots: particles[0]: twin 81920, gpu 180223
+ONE_DIFF test_liquid_parity_stages | case share_two_classes_sums, stage liq_settle_1: particles[0]: twin 81920, gpu 180223
+ONE_DIFF test_liquid_parity_stages | case share_two_classes_sums, stage liq_settle_1 over stale slots: particles[0]: twin 81920, gpu 180223
+ONE_DIFF test_liquid_parity_stages | case share_two_classes_sums, stage liq_settle: particles[0]: twin 81920, gpu 180223
+ONE_DIFF test_liquid_parity_stages | case share_two_classes_sums, stage liq_settle over stale slots: particles[0]: twin 81920, gpu 180223
+ONE_DIFF test_liquid_parity_stages | case share_over, stage liq_settle_1: particles[6]: twin 600000, gpu 151424
+ONE_DIFF test_liquid_parity_stages | case share_over, stage liq_settle_1 over stale slots: particles[6]: twin 600000, gpu 151424
+ONE_DIFF test_liquid_parity_stages | case share_over, stage liq_settle: particles[6]: twin 600000, gpu 151424
+ONE_DIFF test_liquid_parity_stages | case share_over, stage liq_settle over stale slots: particles[6]: twin 600000, gpu 151424
+ONE_DIFF test_liquid_parity_stages | case xshare_scene_0, stage liq_settle_1: particles[0]: twin 81920, gpu 180223
+ONE_DIFF test_liquid_parity_stages | case xshare_scene_0, stage liq_settle_1 over stale slots: particles[0]: twin 81920, gpu 180223
+ONE_DIFF test_liquid_parity_stages | case xshare_scene_0, stage liq_settle: particles[0]: twin 81920, gpu 180223
+ONE_DIFF test_liquid_parity_stages | case xshare_scene_0, stage liq_settle over stale slots: particles[0]: twin 81920, gpu 180223
+ONE_DIFF test_liquid_parity_stages | case xshare_scene_1, stage liq_settle_1: particles[0]: twin 81920, gpu 180223
+ONE_DIFF test_liquid_parity_stages | case xshare_scene_1, stage liq_settle_1 over stale slots: particles[0]: twin 81920, gpu 180223
+ONE_DIFF test_liquid_parity_stages | case xshare_scene_1, stage liq_settle: particles[0]: twin 81920, gpu 180223
+ONE_DIFF test_liquid_parity_stages | case xshare_scene_1, stage liq_settle over stale slots: particles[0]: twin 81920, gpu 180223
+ONE_DIFF test_liquid_parity_stages | case xshare_scene_2, stage liq_settle_1: particles[0]: twin 81920, gpu 180223
+ONE_DIFF test_liquid_parity_stages | case xshare_scene_2, stage liq_settle_1 over stale slots: particles[0]: twin 81920, gpu 180223
+ONE_DIFF test_liquid_parity_stages | case xshare_scene_2, stage liq_settle: particles[0]: twin 81920, gpu 180223
+ONE_DIFF test_liquid_parity_stages | case xshare_scene_2, stage liq_settle over stale slots: particles[0]: twin 81920, gpu 180223
+ONE_DIFF test_liquid_parity_stages | case xshare_scene_3, stage liq_settle_1: particles[16]: twin 114688, gpu 147455
+ONE_DIFF test_liquid_parity_stages | case xshare_scene_3, stage liq_settle_1 over stale slots: particles[16]: twin 114688, gpu 147455
+ONE_DIFF test_liquid_parity_stages | case xshare_scene_3, stage liq_settle: particles[16]: twin 114688, gpu 147455
+ONE_DIFF test_liquid_parity_stages | case xshare_scene_3, stage liq_settle over stale slots: particles[16]: twin 114688, gpu 147455
+ONE_DIFF test_liquid_parity_stages | case xshare_scene_9, stage liq_settle_1: particles[6]: twin 501024, gpu 469280
+ONE_DIFF test_liquid_parity_stages | case xshare_scene_9, stage liq_settle_1 over stale slots: particles[6]: twin 501024, gpu 469280
+ONE_DIFF test_liquid_parity_stages | case xshare_scene_9, stage liq_settle: particles[6]: twin 501024, gpu 469280
+ONE_DIFF test_liquid_parity_stages | case xshare_scene_9, stage liq_settle over stale slots: particles[6]: twin 501024, gpu 469280
+ONE_DIFF test_liquid_parity_stages | case xshare_scene_10, stage liq_settle_1: particles[0]: twin 81920, gpu 180223
+ONE_DIFF test_liquid_parity_stages | case xshare_scene_10, stage liq_settle_1 over stale slots: particles[0]: twin 81920, gpu 180223
+ONE_DIFF test_liquid_parity_stages | case xshare_scene_10, stage liq_settle: particles[0]: twin 81920, gpu 180223
+ONE_DIFF test_liquid_parity_stages | case xshare_scene_10, stage liq_settle over stale slots: particles[0]: twin 81920, gpu 180223
+ONE_DIFF test_liquid_parity_stages | case xshare_levels_sand, stage liq_settle_1: particles[0]: twin 81920, gpu 180223
+ONE_DIFF test_liquid_parity_stages | case xshare_levels_sand, stage liq_settle_1 over stale slots: particles[0]: twin 81920, gpu 180223
+ONE_DIFF test_liquid_parity_stages | case xshare_levels_sand, stage liq_settle: particles[0]: twin 81920, gpu 180223
+ONE_DIFF test_liquid_parity_stages | case xshare_levels_sand, stage liq_settle over stale slots: particles[0]: twin 81920, gpu 180223
+ONE_DIFF test_liquid_parity_stages | case xshare_keys_nesting, stage liq_settle_1: particles[6]: twin 4639, gpu 8800
+ONE_DIFF test_liquid_parity_stages | case xshare_keys_nesting, stage liq_settle_1 over stale slots: particles[6]: twin 4639, gpu 8800
+ONE_DIFF test_liquid_parity_stages | case xshare_keys_nesting, stage liq_settle: particles[6]: twin 4639, gpu 8800
+ONE_DIFF test_liquid_parity_stages | case xshare_keys_nesting, stage liq_settle over stale slots: particles[6]: twin 4639, gpu 8800
+ONE_DIFF test_liquid_parity_stages | case xshare_dead_giver_absent, stage liq_settle_1: particles[22]: twin 500000, gpu 900000
+ONE_DIFF test_liquid_parity_stages | case xshare_dead_giver_absent, stage liq_settle_1 over stale slots: particles[22]: twin 500000, gpu 900000
+ONE_DIFF test_liquid_parity_stages | case xshare_dead_giver_absent, stage liq_settle: particles[22]: twin 500000, gpu 900000
+ONE_DIFF test_liquid_parity_stages | case xshare_dead_giver_absent, stage liq_settle over stale slots: particles[22]: twin 500000, gpu 900000
+ONE_DIFF test_liquid_parity_stages | case change_level_small, stage liq_settle_1: particles[16]: twin 114688, gpu 147455
+ONE_DIFF test_liquid_parity_stages | case change_level_small, stage liq_settle_1 over stale slots: particles[16]: twin 114688, gpu 147455
+ONE_DIFF test_liquid_parity_stages | case change_level_small, stage liq_settle: particles[16]: twin 114688, gpu 147455
+ONE_DIFF test_liquid_parity_stages | case change_level_small, stage liq_settle over stale slots: particles[16]: twin 114688, gpu 147455
+ONE_DIFF test_liquid_parity_stages | case change_levels_an_interface, stage liq_settle_1: particles[16]: twin 114688, gpu 147455
+ONE_DIFF test_liquid_parity_stages | case change_levels_an_interface, stage liq_settle_1 over stale slots: particles[16]: twin 114688, gpu 147455
+ONE_DIFF test_liquid_parity_stages | case change_levels_an_interface, stage liq_settle: particles[16]: twin 114688, gpu 147455
+ONE_DIFF test_liquid_parity_stages | case change_levels_an_interface, stage liq_settle over stale slots: particles[16]: twin 114688, gpu 147455
+ONE_DIFF test_liquid_parity_stages | case edge_fill_at_the_words_end, stage liq_settle: particles[32769]: twin 557056, gpu 491519
+ONE_DIFF test_liquid_parity_stages | case edge_fill_at_the_words_end, stage liq_settle over stale slots: particles[32769]: twin 557056, gpu 491519
+ONE_DIFF test_liquid_parity_stages | case edge_guard_open, stage liq_settle_1: particles[32]: twin 81920, gpu 180223
+ONE_DIFF test_liquid_parity_stages | case edge_guard_open, stage liq_settle_1 over stale slots: particles[32]: twin 81920, gpu 180223
+ONE_DIFF test_liquid_parity_stages | case edge_guard_open, stage liq_settle: particles[32]: twin 81920, gpu 180223
+ONE_DIFF test_liquid_parity_stages | case edge_guard_open, stage liq_settle over stale slots: particles[32]: twin 81920, gpu 180223
+ONE_DIFF test_liquid_parity_stages | case memo_ten_classes_side_by_side, stage liq_settle_1: particles[16]: twin 114688, gpu 147455
+ONE_DIFF test_liquid_parity_stages | case memo_ten_classes_side_by_side, stage liq_settle_1 over stale slots: particles[16]: twin 114688, gpu 147455
+ONE_DIFF test_liquid_parity_stages | case memo_ten_classes_side_by_side, stage liq_settle: particles[16]: twin 114688, gpu 147455
+ONE_DIFF test_liquid_parity_stages | case memo_ten_classes_side_by_side, stage liq_settle over stale slots: particles[16]: twin 114688, gpu 147455
+ONE_DIFF test_liquid_parity_stages | case scene_open_edges, stage liq_settle_0: particles[6]: twin 163840, gpu 131072
+ONE_DIFF test_liquid_parity_stages | case scene_open_edges, stage liq_settle_0 over stale slots: particles[6]: twin 163840, gpu 131072
+ONE_DIFF test_liquid_parity_stages | case scene_open_edges, stage liq_settle_1: particles[80]: twin 147456, gpu 114687
+ONE_DIFF test_liquid_parity_stages | case scene_open_edges, stage liq_settle_1 over stale slots: particles[80]: twin 147456, gpu 114687
+ONE_DIFF test_liquid_parity_stages | case scene_open_edges, stage liq_settle: particles[16]: twin 49152, gpu 81919
+ONE_DIFF test_liquid_parity_stages | case scene_open_edges, stage liq_settle over stale slots: particles[16]: twin 49152, gpu 81919
+ONE_DIFF test_liquid_parity_stages | case scene_rooms, stage liq_settle_0: particles[160]: twin 212992, gpu 180223
+ONE_DIFF test_liquid_parity_stages | case scene_rooms, stage liq_settle_0 over stale slots: particles[160]: twin 212992, gpu 180223
+ONE_DIFF test_liquid_parity_stages | case scene_rooms, stage liq_settle_1: particles[32]: twin 81920, gpu 180223
+ONE_DIFF test_liquid_parity_stages | case scene_rooms, stage liq_settle_1 over stale slots: particles[32]: twin 81920, gpu 180223
+ONE_DIFF test_liquid_parity_stages | case scene_rooms, stage liq_settle: particles[80]: twin 147456, gpu 114687
+ONE_DIFF test_liquid_parity_stages | case scene_rooms, stage liq_settle over stale slots: particles[80]: twin 147456, gpu 114687
+ONE_DIFF test_liquid_parity_stages | case scene_every_kind, stage liq_settle_0: particles[160]: twin 212992, gpu 180223
+ONE_DIFF test_liquid_parity_stages | case scene_every_kind, stage liq_settle_0 over stale slots: particles[160]: twin 212992, gpu 180223
+ONE_DIFF test_liquid_parity_stages | case scene_every_kind, stage liq_settle_1: particles[32]: twin 81920, gpu 180223
+ONE_DIFF test_liquid_parity_stages | case scene_every_kind, stage liq_settle_1 over stale slots: particles[32]: twin 81920, gpu 180223
+ONE_DIFF test_liquid_parity_stages | case scene_every_kind, stage liq_settle: particles[80]: twin 147456, gpu 114687
+ONE_DIFF test_liquid_parity_stages | case scene_every_kind, stage liq_settle over stale slots: particles[80]: twin 147456, gpu 114687
+ONE_DIFF test_liquid_parity_stages | case scene tall_pool after stage 14, stage liq_settle_0: particles[422]: twin 158531, gpu 158114
+ONE_DIFF test_liquid_parity_stages | case scene tall_pool after stage 14, stage liq_settle_0 over stale slots: particles[422]: twin 158531, gpu 158114
+ONE_DIFF test_liquid_parity_stages | case scene tall_pool after stage 14, stage liq_settle_1: particles[1158]: twin 24642, gpu 25524
+ONE_DIFF test_liquid_parity_stages | case scene tall_pool after stage 14, stage liq_settle_1 over stale slots: particles[1158]: twin 24642, gpu 25524
+ONE_DIFF test_liquid_parity_stages | case scene tall_pool after stage 14, stage liq_settle: particles[230]: twin 135971, gpu 138708
+ONE_DIFF test_liquid_parity_stages | case scene tall_pool after stage 14, stage liq_settle over stale slots: particles[230]: twin 135971, gpu 138708
+ONE_DIFF test_liquid_parity_stages | case scene edge_16 after stage 14, stage liq_settle_0: particles[1824]: twin 827410, gpu 876525
+ONE_DIFF test_liquid_parity_stages | case scene edge_16 after stage 14, stage liq_settle_0 over stale slots: particles[1824]: twin 827410, gpu 876525
+ONE_DIFF test_liquid_parity_stages | case scene edge_16 after stage 14, stage liq_settle_1: particles[1702]: twin 163840, gpu 131072
+ONE_DIFF test_liquid_parity_stages | case scene edge_16 after stage 14, stage liq_settle_1 over stale slots: particles[1702]: twin 163840, gpu 131072
+ONE_DIFF test_liquid_parity_stages | case scene edge_16 after stage 14, stage liq_settle: particles[1824]: twin 745453, gpu 876525
+ONE_DIFF test_liquid_parity_stages | case scene edge_16 after stage 14, stage liq_settle over stale slots: particles[1824]: twin 745453, gpu 876525
+ONE_DIFF test_liquid_parity_stages | case scene gas_pocket after stage 14, stage liq_settle_1: particles[192]: twin 74160, gpu 187983
+ONE_DIFF test_liquid_parity_stages | case scene gas_pocket after stage 14, stage liq_settle_1 over stale slots: particles[192]: twin 74160, gpu 187983
+ONE_DIFF test_liquid_parity_stages | case scene gas_pocket after stage 14, stage liq_settle: particles[192]: twin 74160, gpu 187983
+ONE_DIFF test_liquid_parity_stages | case scene gas_pocket after stage 14, stage liq_settle over stale slots: particles[192]: twin 74160, gpu 187983
+godot_safe: no script error (Godot's exit status 1).

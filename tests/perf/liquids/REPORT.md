@@ -3628,6 +3628,27 @@ The table above and the section below hold for the laws before the settle stage.
 
 The calm pools' costs at rest are now `[29, 1]`, `[1098, 1]`, `[1077, 1]`, then `[0, 0]`. A substep is 89 dispatches, the settle stage's 24 among them.
 
+### Since the settle stage keeps a pass's class sums (the settling plan's Task 20b, 2026-12-23)
+
+The settle stage's device form (the pack `tests/integration/liquids/liquid_settle_pack.gd` and `src/shaders/liquids/liq_settle.glsl`) forms a class's slopes (`slopes`) and the next class under a density (`next_class`) once a pass, and reads them again from a memo of the pass: `CLASS_MEMO = 8` classes and `UNDER_MEMO = 9` askings, emptied by `begin_pass`. A class or an asking past the room is walked at every asking, so the two figures bound the memo and never a result. The memo rests on the stage's own order: between `begin_pass` and `apply_best` nothing that the two walks read is stored. Nothing the stage gives changed: the twin is untouched, no pin, hash or judged figure moved, every scene above holds its committed hash on both drivers, and the windowed runner passed 11 of 11 on Vulkan and on Metal. The record, with every run, is `tests/perf/liquids/settling/logs/device/task20b.md`. The step counts behind the change are the cost probe's (`tests/perf/liquids/settling/diagnosis/device/task-20/cost-probe/task-20-cost-probe.md`, items 1 to 3).
+
+The times, on the M5 Max, before (Task 20's logs, a quiet machine) and after. **The after runs were taken with other programs loading the machine** (the 1-minute load in brackets); the before runs at a load of 0.6 to 3.8:
+
+| measure | Vulkan before | Vulkan after | Metal before | Metal after |
+| --- | --- | --- | --- | --- |
+| poured, the longest call of twelve substeps | 1085.6 ms (tick 58) | 367.8 ms (tick 58) [10] | 1088.2 ms (58) | 375.8 ms (64) [5 to 7] |
+| poured, the mean call over 159 | 243.5 ms | 101.0 ms | 244.0 ms | 107.0 ms |
+| poured, calls at or over 100 ms / 500 ms | 89 / 22 | 80 / 0 | 89 / 22 | 83 / 0 |
+| wash, the longest call | 106.9 ms | 74.9 ms | 106.9 ms | 78.7 ms |
+| fill, the longest call | 88.8 ms | 55.4 ms | 88.3 ms | 57.0 ms |
+| poured at tick 57, the settle stage's phases 0, 1, 2, 3 alone | 46.8, 36.8, 29.0, 0.9 ms | 21.9, 10.2, 6.5, 0.8 ms [9] | | |
+| clause 12, its slowest run (`edge_fill_at_the_words_end`) | 737.7 ms | 645.2 ms [2.4] | 771.3 ms | 810.1 ms [9 to 32] |
+| the crowded cell of 1200 particles, phase 0 / phase 2 | 399 814.6 ms / stopped at 600 s | 44 084.4 / 47 565.3 ms [4] | | |
+
+Every other scene's longest call is under 100 ms on both drivers, as before. The crowd of 64 to 512 particles takes what it took (4 to 25 ms on the device). The device's words equal the twin's in every one of these runs.
+
+No threshold is set on any of these times. The stage's other walks (`read_key`, `first_of_key`, `is_paced`, `gain_of`, the enumeration walks, `exchange_with`, `change_receiver`) are as they were.
+
 ### The scenarios: what is unmet, with its figures
 
 Under the laws in force a poured pool's rest depends on the amounts and no poured

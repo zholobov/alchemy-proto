@@ -1,0 +1,13 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Vulkan 1.2.357 - Forward+ - Using Device #0: Apple - Apple M5 Max
+
+Loaded 19 substances
+CROWD_SCALE 64 particles, phase 0: twin 1 ms, device 10.3 ms; equal: equal
+CROWD_SCALE 64 particles, phase 2: twin 1 ms, device 4.6 ms; equal: equal
+CROWD_SCALE 128 particles, phase 0: twin 2 ms, device 13.2 ms; equal: equal
+CROWD_SCALE 128 particles, phase 2: twin 2 ms, device 8.2 ms; equal: equal
+CROWD_SCALE 256 particles, phase 0: twin 4 ms, device 17.8 ms; equal: equal
+CROWD_SCALE 256 particles, phase 2: twin 4 ms, device 8.7 ms; equal: equal
+CROWD_SCALE 512 particles, phase 0: twin 7 ms, device 25.0 ms; equal: equal
+CROWD_SCALE 512 particles, phase 2: twin 8 ms, device 18.3 ms; equal: equal
+godot_safe: no script error (Godot's exit status 0).

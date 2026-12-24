@@ -62,7 +62,7 @@ layout(set = 0, binding = 14, std430) restrict readonly buffer CellParticles { i
 #include "res://src/shaders/liquids/liquid_apply.glslinc"
 // include-hash res://src/shaders/liquids/liquid_apply.glslinc 02a37c3eb270ff084e839fbc1a78e161
 #include "res://src/shaders/liquids/liquid_settle.glslinc"
-// include-hash res://src/shaders/liquids/liquid_settle.glslinc 8ac3e8baa171e39f3c5620f8fe3911d0
+// include-hash res://src/shaders/liquids/liquid_settle.glslinc c0743724c89bd3b1ce466cf2e39f07eb
 
 void main() {
     uint low = uint(rows[1]);

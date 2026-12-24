@@ -61,7 +61,11 @@
 //     cast but the low words, which are bit patterns either way;
 //   - the pack's member variables are the invocation's globals, each at
 //     the value the pack's _init leaves (paced_keys' words are read below
-//     paced_count alone, every one written first);
+//     paced_count alone, every one written first, and the memo's below
+//     slope_count and under_count alone, as "The loops" says); the pack's
+//     slope_words, four words a kept class in the order slopes returns
+//     them, are four arrays here, slope_a_hi, slope_a_lo, slope_b_hi and
+//     slope_b_lo, the low words uint;
 //   - clamp stands for clampi: at every call its low end is at most its
 //     high end (optimum's range is a point when it is empty, a share's
 //     limits stand either side of 0, the credit's are -POS_ONE and
@@ -97,7 +101,14 @@
 //     values its candidates, so there are at most as many turns as the
 //     runs hold particles, and the walk ends at the class 0 first;
 //   - is_paced runs to paced_count, which mark_paced keeps at most
-//     PACED_KEYS.
+//     PACED_KEYS;
+//   - the memo's two scans, slopes' and next_class's, run to slope_count
+//     and under_count, which begin_pass sets to 0 and which slopes and
+//     next_class raise by one, each only while it is under CLASS_MEMO or
+//     UNDER_MEMO, so each is at most its constant. No word of the memo's
+//     arrays is read before it is written: a scan reads the entries below
+//     its count, and the count passed each of them in the same pass, in
+//     the statement behind the stores of that entry's words.
 // No loop is `while (true)`, and no bound stands that a state could reach.
 //
 // The rule of a value read from a buffer (ruling R131 of 2026-11-11 as
@@ -122,16 +133,32 @@
 // nothing here stores; finish_pair stores a credit read from the scratch in
 // the statement that stores it. cross_group tests a particle's place
 // before it moves it, in the statement that calls the move, and meets
-// each particle once. So no value of the rule's subject is used behind a
-// store to its word, and the stage holds no exception: there is no parity
-// row to name.
+// each particle once. A kept slope or next class (slopes, next_class: the
+// pass's memo) is a value formed from particle words and used later in
+// the same pass, at a later asking of its class or key; every such use
+// stands before any store to the particles (the valuing functions store
+// none, and apply_best stores behind the last asking of its pass), and the
+// value dies at begin_pass, which empties the memo before the next pass
+// asks. So no value of the rule's subject is used behind a store to its
+// word, and the stage holds no exception: there is no parity row to name.
 //
 // The cost. A pair is one invocation, serial over its two runs: a pass
-// values every candidate, and a candidate's value scans the runs again
-// (slopes, gain_of), so a pass over n particles walks the runs about n^2
-// times where the pair holds two classes and more for an exchange. The
-// windowed parity prints, on each driver, the stage's compile time and its
-// time on the slowest states (clause 12's line).
+// values every candidate, each from the slopes of its classes and, for an
+// exchange, the classes densest first. A pass forms a class's slopes and a
+// next class by one scan of the runs at its first asking and reads them
+// from its memo at every later asking (slopes, next_class; a class or an
+// asking past the memo's room is scanned at every asking); the other scans
+// of a candidate (read_key, first_of_key, exchange_with, change_receiver,
+// gain_of) and the walks that enumerate the candidates are made at every
+// asking, so a pass over n particles walks the runs about n^2 times, and
+// more for an exchange. The count made at the pause after Task 20
+// (tests/perf/liquids/settling/diagnosis/device/task-20/cost-probe/
+// task-20-cost-probe.md, items 1 to 3) gives the share of the two scans
+// the memo serves: on the scene poured at tick 57 they made 70 to 80
+// percent of the stage's member-walk steps in phases 0 to 2, nearly all of
+// it the same class or key walked again in the same pass. The windowed
+// parity prints, on each driver, the stage's compile time and its time on
+// the slowest states (clause 12's line).
 
 layout(local_size_x = 16, local_size_y = 16, local_size_z = 1) in;
 
@@ -169,7 +196,7 @@ layout(set = 0, binding = 13, std430) restrict buffer SettleWork { int settle_wo
 #include "liquid_apply.glslinc"
 // include-hash liquid_apply.glslinc 02a37c3eb270ff084e839fbc1a78e161
 #include "liquid_settle.glslinc"
-// include-hash liquid_settle.glslinc 8ac3e8baa171e39f3c5620f8fe3911d0
+// include-hash liquid_settle.glslinc c0743724c89bd3b1ce466cf2e39f07eb
 
 // The pair, read once at its start (the pack's member variables).
 int cell_a = 0;
@@ -209,6 +236,19 @@ int best_holder = -1;
 // The keys that shared at their pace in this pair, a particle of each.
 int paced_keys[PACED_KEYS];
 int paced_count = 0;
+// The pass's memo, emptied by begin_pass: the classes kept (slope_rho) and
+// their slopes, a's and b's two words each; the askings of next_class kept
+// (under_key) and their answers (under_next). Each array is read below its
+// count alone, every word written first.
+int slope_count = 0;
+int slope_rho[CLASS_MEMO];
+int slope_a_hi[CLASS_MEMO];
+uint slope_a_lo[CLASS_MEMO];
+int slope_b_hi[CLASS_MEMO];
+uint slope_b_lo[CLASS_MEMO];
+int under_count = 0;
+int under_key[UNDER_MEMO];
+int under_next[UNDER_MEMO];
 
 // The end of cell c's run of the lists: cell_start[c + 1] on lists that
 // are a prefix sum (the header).
@@ -395,8 +435,8 @@ bool guard_open(int x_hi, int rho_hi, int f_hi) {
 }
 
 // LiquidSettlePack.begin_pass: the two fills (N1), the guard on the
-// largest live amount, the densest class and the larger fill (N5), and no
-// best candidate.
+// largest live amount, the densest class and the larger fill (N5), an
+// empty memo and no best candidate.
 void begin_pass() {
     fill_a = 0;
     fill_b = 0;
@@ -419,6 +459,8 @@ void begin_pass() {
     }
     gravity = guard_open(x_hi, rho_hi, max(fill_a, fill_b));
     relief_only = loud || !gravity;
+    slope_count = 0;
+    under_count = 0;
     best_kind = NONE;
     best_dcomp_hi = 0;
     best_dcomp_lo = 0u;
@@ -465,9 +507,9 @@ void slope_of(int hh, int below, int own, int lifted_hi, uint lifted_lo, int rho
     add64(weighed_hi, weighed_lo, weighed_hi, weighed_lo, r_hi, r_lo);
 }
 
-// LiquidSettlePack.slopes: the slopes of class rho_k in the two cells as
-// they stand, a's and b's, by one scan.
-void slopes(int rho_k, out int a_hi, out uint a_lo, out int b_hi, out uint b_lo) {
+// LiquidSettlePack.slopes_walk: the slopes of class rho_k in the two cells
+// as they stand, a's and b's, by one scan.
+void slopes_walk(int rho_k, out int a_hi, out uint a_lo, out int b_hi, out uint b_lo) {
     int below_a = 0;
     int own_a = 0;
     int lifted_a_hi = 0;
@@ -509,6 +551,30 @@ void slopes(int rho_k, out int a_hi, out uint a_lo, out int b_hi, out uint b_lo)
     }
     slope_of(hh_a, below_a, own_a, lifted_a_hi, lifted_a_lo, rho_k, a_hi, a_lo);
     slope_of(0, below_b, own_b, lifted_b_hi, lifted_b_lo, rho_k, b_hi, b_lo);
+}
+
+// LiquidSettlePack.slopes: the slopes of class rho_k in the two cells as
+// the pass found them: the memo's words when the class is kept, else the
+// walk's (slopes_walk), kept while the memo has room.
+void slopes(int rho_k, out int a_hi, out uint a_lo, out int b_hi, out uint b_lo) {
+    for (int n = 0; n < slope_count; n++) {
+        if (slope_rho[n] == rho_k) {
+            a_hi = slope_a_hi[n];
+            a_lo = slope_a_lo[n];
+            b_hi = slope_b_hi[n];
+            b_lo = slope_b_lo[n];
+            return;
+        }
+    }
+    slopes_walk(rho_k, a_hi, a_lo, b_hi, b_lo);
+    if (slope_count < CLASS_MEMO) {
+        slope_rho[slope_count] = rho_k;
+        slope_a_hi[slope_count] = a_hi;
+        slope_a_lo[slope_count] = a_lo;
+        slope_b_hi[slope_count] = b_hi;
+        slope_b_lo[slope_count] = b_lo;
+        slope_count += 1;
+    }
 }
 
 // LiquidSettlePack.cell_change: the gravity change of a cell whose class
@@ -761,9 +827,9 @@ void swaps() {
     }
 }
 
-// LiquidSettlePack.next_class: the densest class of the pair's live
+// LiquidSettlePack.next_class_walk: the densest class of the pair's live
 // particles under `under`, or 0.
-int next_class(int under) {
+int next_class_walk(int under) {
     int found = 0;
     ivec2 at = walk_start();
     for (int turn = 0; turn < 2 * k.capacity && walk_more(at); turn++) {
@@ -772,6 +838,24 @@ int next_class(int under) {
         if (amount_of(i) > 0 && class_of(i) < under) {
             found = max(found, class_of(i));
         }
+    }
+    return found;
+}
+
+// LiquidSettlePack.next_class: the densest class under `under` as the pass
+// found it: the memo's answer when the asking is kept, else the walk's
+// (next_class_walk), kept while the memo has room.
+int next_class(int under) {
+    for (int n = 0; n < under_count; n++) {
+        if (under_key[n] == under) {
+            return under_next[n];
+        }
+    }
+    int found = next_class_walk(under);
+    if (under_count < UNDER_MEMO) {
+        under_key[under_count] = under;
+        under_next[under_count] = found;
+        under_count += 1;
     }
     return found;
 }
