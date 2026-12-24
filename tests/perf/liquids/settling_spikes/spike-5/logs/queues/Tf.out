@@ -1,0 +1,10 @@
+arm Tf: 8 jobs, 2 at once, switches [ ]
+done     family__a8 in 4 s
+done     family__gen_1_3_8_4 in 6 s
+done     family__a3_5 in 9 s
+done     family__a3_1 in 8 s
+done     family__gen_1_6_8_2 in 7 s
+done     family__gen_2_11_13_4 in 22 s
+done     family__gen_1_11_11_4 in 19 s
+done     family__gen_1_11_13_2 in 9 s
+arm Tf: queue empty, 0 job(s) cut

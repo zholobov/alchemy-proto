@@ -1,0 +1,7 @@
+arm F1b: 5 jobs, 3 at once, switches [ ]
+done     pours__pour_Mercury in 259 s
+done     pours__pour_Water in 287 s
+done     family in 550 s
+done     pours2__pour2_wm in 901 s
+done     pours2__pour2_mw in 901 s
+arm F1b: queue empty, 0 job(s) cut

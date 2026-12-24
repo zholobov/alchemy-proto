@@ -1,0 +1,22 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+=== settling probe: set slack, 1 scenes ===
+SPK slack | arm flat,change,both,paceup,paydue | stop 0 | rest 24 | first sleep 24 | still at 19 (+41 past) | flicker 17 | flicker after the stop 29 | fill motion 605890 q | moving 0 nonzero 0 | ticks 45 | steps most 64 sum most 13311 total 3573495 threads 184871 runs 289 members most 24 | steps a particle of the pair, most 3.45 (a pair of 11)
+SCENE slack | stop 0 | at rest 24 | sorted from 0 | over 0 holes 0 short 0 | spread 28857 q over 12 columns (12 reached), top row 8, top largest 246017 q | beads 0 q | unsorted 0 q in 0 columns | live 2640 dead 0 least 15855 largest 246017 under 1 above 0 | moving 0 nonzero 0 gas 0 | hash 8630175166337332679 | fixed point 1 | books 0 | waiting 0, valuations most 0, passes closed 0, changes refused 0, stage books 0 | wakes after the first sleep 0 | 63157 ms | twin_hash -5401373740355029357 | ticks_run 45 | over_ticks 0 | pit [0, 0] | flat_from 16 | pairs_capped 0 | taken [0, 355, 664, 0, 0, 12767, 0, 0] | first_sleep 24 | last_wake -1 | live_falls 12 | live_fall_most [7, 16] | cell_fall_most [1, 2, 215, 9, 8] | live_moves_asleep 0 | after_mend [1064535, 10161, 0] | momentum_lost [666074, 1002246, 3024279697924] | interface -2
+ROW { "after_mend": Array[int]([1064535, 10161, 0]), "arm": "flat,change,both,paceup,paydue", "books": 0, "books_bad": 0, "cell_fall_most": Array[int]([1, 2, 215, 9, 8]), "fill_motion": 605890, "first_sleep": 24, "fixed": 1, "flags": 0, "flat_from": 16, "flicker": 17, "flicker_after_stop": 29, "form": 0, "hash": 8630175166337332679, "interface": -2, "last_wake": -1, "live_fall_most": Array[int]([7, 16]), "live_falls": 12, "live_moves_asleep": 0, "m": { "above_max": 0, "beads_q": 0, "dead": 0, "fill_most": 1049591, "gas": 0, "holes": 0, "largest_q": 246017, "least_q": 15855, "live": 2640, "moving": 0, "nonzero": 0, "over": 0, "pool_columns": 12, "short": 0, "spread_q": 28857, "top_largest_q": 246017, "top_reached": 12, "top_row": 8, "top_speed": 0, "under_min": 1, "unsorted_columns": 0, "unsorted_q": 0 }, "members_most": 24, "momentum_lost": Array[int]([666074, 1002246, 3024279697924]), "ms": 63157, "no_receiver": 0, "over_ticks": 0, "pairs_capped": 0, "passes_closed": 0, "pit": [0, 0], "rest": 24, "scene": "slack", "set": "slack", "sorted_from": 0, "stage_runs": 289, "steps_most": 64, "steps_sum_most": 13311, "steps_total": 3573495, "still_at": 19, "still_past": 41, "stop": 0, "taken": [0, 355, 664, 0, 0, 12767, 0, 0], "threads_total": 184871, "ticks_run": 45, "twin_hash": -5401373740355029357, "valuations_most": 0, "waits": 0, "wakes": 0 }
+TABLE slack
+| scene | stop | at rest | +ticks | sorted from | over | holes | short | spread q | n | beads q | unsorted q (columns) | live | nonzero | fixed | books | wakes | s |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| slack | 0 | 24 | 24 | 0 | 0 | 0 | 0 | 28857 | 12 | 0 | 0 (0) | 2640 | 0 | 1 | 0 | 0 | 63 |
+TALLY TABLE slack
+| scene | waiting | valuations most | pairs capped | passes closed | changes refused | taken by kind | watch: pair-phases, loud, paced, unpaced | first sleep | wakes | last wake | boundaries the live count fell | largest fall (tick) | a cell's largest fall: tick, cell, from, to | after it: fill most, top speed, over | live moved asleep | interface |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| slack | 0 | 0 | 0 | 0 | 0 | MOVE_AB 355, MOVE_BA 664, SHARE 12767 | - | 24 | 0 | -1 | 12 | 7 (16) | 2, 215, 9, 8 | [1064535, 10161, 0] | 0 | -2 |
+GATE H1 slack: PASS (scenes with a failed identity or books moved: none)
+GATE H2 slack: PASS (passes closed by N5 in: none; the asserts of 7.3 are read by --gates from the set's log)
+GATE H3 slack: PASS (1 at rest, fixed point broken in: none)
+GATE H4 slack: PASS (1 at rest, over in: none)
+GATE H5 slack: PASS (1 at rest, a hole or a short cell in: none)
+GATE K1 slack: PASS (at rest 1 of 1, within 60 ticks of the stop 1; not within: none)
+=== set slack: 1 scenes in 63 s ===
+Loaded 19 substances

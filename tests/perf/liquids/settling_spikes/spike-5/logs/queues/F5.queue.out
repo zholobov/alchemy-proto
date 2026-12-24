@@ -1,0 +1,8 @@
+arm F5: 6 jobs, 1 at once, switches [ ]
+done     family in 473 s
+done     outside in 13 s
+done     heap in 14 s
+done     order in 49 s
+done     pours__pour_Mercury in 193 s
+done     pours__pour_Water in 216 s
+arm F5: queue empty, 0 job(s) cut

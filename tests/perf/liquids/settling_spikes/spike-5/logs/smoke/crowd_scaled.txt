@@ -1,0 +1,24 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+Loaded 19 substances
+CROWD crowd scaled 64: live particles 63, their amount 1184769 (FRAC_ONE 1048576)
+CROWD crowd scaled 64 p0: pair threads 2, steps sum 329, greatest of one thread 326, members most 62, words changed 25, twin 0.6 ms
+CROWD crowd scaled 64 p1: pair threads 3, steps sum 380, greatest of one thread 217, members most 37, words changed 12, twin 0.6 ms
+CROWD crowd scaled 64 p2: pair threads 3, steps sum 434, greatest of one thread 192, members most 26, words changed 35, twin 0.7 ms
+CROWD crowd scaled 64 p3: pair threads 4, steps sum 196, greatest of one thread 88, members most 25, words changed 0, twin 0.6 ms
+CROWD crowd scaled 64: taken [0, 37, 12, 0, 0, 0, 0, 0], books equal true
+CROWD crowd scaled 64: fills by cell after one run { 137: 470128, 136: 244457, 135: 225633, 152: 244551 }
+CROWD crowd scaled 128: live particles 126, their amount 1184742 (FRAC_ONE 1048576)
+CROWD crowd scaled 128 p0: pair threads 2, steps sum 634, greatest of one thread 631, members most 125, words changed 50, twin 0.9 ms
+CROWD crowd scaled 128 p1: pair threads 3, steps sum 745, greatest of one thread 432, members most 75, words changed 25, twin 0.9 ms
+CROWD crowd scaled 128 p2: pair threads 3, steps sum 837, greatest of one thread 367, members most 51, words changed 70, twin 1.1 ms
+CROWD crowd scaled 128 p3: pair threads 4, steps sum 357, greatest of one thread 160, members most 50, words changed 0, twin 0.9 ms
+CROWD crowd scaled 128: taken [0, 74, 25, 0, 0, 0, 0, 0], books equal true
+CROWD crowd scaled 128: fills by cell after one run { 137: 470108, 136: 244433, 135: 235105, 152: 235096 }
+CROWD crowd scaled 256: live particles 251, their amount 1179946 (FRAC_ONE 1048576)
+CROWD crowd scaled 256 p0: pair threads 2, steps sum 1262, greatest of one thread 1259, members most 250, words changed 100, twin 1.6 ms
+CROWD crowd scaled 256 p1: pair threads 3, steps sum 1449, greatest of one thread 836, members most 150, words changed 50, twin 1.6 ms
+CROWD crowd scaled 256 p2: pair threads 3, steps sum 1637, greatest of one thread 717, members most 101, words changed 144, twin 2.2 ms
+CROWD crowd scaled 256 p3: pair threads 4, steps sum 682, greatest of one thread 310, members most 100, words changed 0, twin 1.6 ms
+CROWD crowd scaled 256: taken [0, 149, 50, 0, 0, 0, 0, 0], books equal true
+CROWD crowd scaled 256: fills by cell after one run { 137: 470068, 136: 239732, 152: 235045, 135: 235101 }

@@ -1,0 +1,10 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+Loaded 19 substances
+COST poured at the hash point of tick 57 (the tree's laws to here): live 478, cells holding particles 63, most in one cell 16
+COST poured the tree's stage (twin): taken [0, 8, 2, 0, 0, 44, 10, 2], valuations most 525, 101.7 ms (side figure)
+COST poured arm flat,near,xchange p0: pair threads 31, steps sum 1022, greatest of one thread 116 (members most 32), particle threads 478, words changed 102
+COST poured arm flat,near,xchange p1: pair threads 31, steps sum 1044, greatest of one thread 106 (members most 26), particle threads 478, words changed 112
+COST poured arm flat,near,xchange p2: pair threads 29, steps sum 885, greatest of one thread 95 (members most 24), particle threads 478, words changed 57
+COST poured arm flat,near,xchange p3: pair threads 35, steps sum 490, greatest of one thread 35 (members most 30), particle threads 478, words changed 0
+COST poured arm flat,near,xchange the four phases: steps sum 3441, greatest of one thread 116, taken [0, 5, 0, 0, 0, 47, 3, 4], twin 16.6 ms (side figure)

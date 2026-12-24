@@ -1,0 +1,49 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+=== settling probe: set sink, 1 scenes ===
+CROSS sink:water_in_mercury substep 1 p1662 row 70 -> 69
+CROSS sink:water_in_mercury substep 2 p1662 row 69 -> 67
+CROSS sink:water_in_mercury substep 3 p1662 row 67 -> 65
+CROSS sink:water_in_mercury substep 4 p1662 row 65 -> 63
+CROSS sink:water_in_mercury substep 5 p1662 row 63 -> 61
+CROSS sink:water_in_mercury substep 6 p1662 row 61 -> 59
+CROSS sink:water_in_mercury substep 7 p1662 row 59 -> 57
+CROSS sink:water_in_mercury substep 8 p1662 row 57 -> 55
+CROSS sink:water_in_mercury substep 9 p1662 row 55 -> 53
+CROSS sink:water_in_mercury substep 10 p1662 row 53 -> 51
+CROSS sink:water_in_mercury substep 11 p1662 row 51 -> 49
+CROSS sink:water_in_mercury substep 12 p1662 row 49 -> 47
+TICK sink:water_in_mercury 1 | the tracer by row { 47: 131072 } | substeps run 12
+CROSS sink:water_in_mercury substep 13 p1662 row 47 -> 45
+CROSS sink:water_in_mercury substep 14 p1662 row 45 -> 43
+CROSS sink:water_in_mercury substep 15 p1662 row 43 -> 41
+CROSS sink:water_in_mercury substep 16 p1662 row 41 -> 39
+CROSS sink:water_in_mercury substep 17 p1662 row 39 -> 37
+CROSS sink:water_in_mercury substep 18 p1662 row 37 -> 35
+CROSS sink:water_in_mercury substep 19 p1662 row 35 -> 33
+CROSS sink:water_in_mercury substep 20 p1662 row 33 -> 31
+CROSS sink:water_in_mercury substep 21 p1662 row 31 -> 29
+TICK sink:water_in_mercury 2 | the tracer by row { 29: 131072 } | substeps run 12
+TICK sink:water_in_mercury 3 | the tracer by row { 29: 131072 } | substeps run 12
+TICK sink:water_in_mercury 4 | the tracer by row { 29: 131072 } | substeps run 12
+TICK sink:water_in_mercury 5 | the tracer by row { 29: 131072 } | substeps run 2
+TICK sink:water_in_mercury 6 | the tracer by row { 29: 131072 } | substeps run 0
+SPK sink:water_in_mercury | arm flat,near,xchange | stop 0 | rest -1 | first sleep 6 | still at 1 (+6 past) | flicker 0 | flicker after the stop 0 | fill motion 0 q | moving 0 nonzero 0 | ticks 6 | steps most 68 sum most 6584 total 333676 threads 19656 runs 52 members most 16
+SCENE sink:water_in_mercury | stop 0 | at rest -1 | sorted from 2 | over 0 holes 0 short 0 | spread 0 q over 5 columns (5 reached), top row 29, top largest 131072 q | beads 0 q | unsorted 0 q in 0 columns | live 1639 dead 41 least 131072 largest 262144 under 0 above 0 | moving 0 nonzero 0 gas 0 | hash 6368844106722378507 | fixed point -1 | books 0 | waiting 41, valuations most 0, passes closed 0, changes refused 0, stage books 0 | wakes after the first sleep 0 | 12359 ms | ticks_run 6 | flat_from 0 | rested 2 | first_move 1 | arrived 21 | whole true | risen 41 | tracer_end { 29: 131072 } | pairs_capped 0 | taken [0, 0, 0, 0, 0, 0, 0, 41] | watch [0, 0, 0, 0] | first_sleep 6 | last_wake -1 | interface 29
+ROW { "arm": "flat,near,xchange", "arrived": 21, "books": 0, "books_bad": 0, "books_checked": true, "crossings": 21, "fill_motion": 0, "first_move": 1, "first_sleep": 6, "fixed": -1, "flags": 0, "flat_from": 0, "flicker": 0, "flicker_after_stop": 0, "form": 1, "hash": 6368844106722378507, "interface": 29, "last_wake": -1, "m": { "above_max": 0, "beads_q": 0, "dead": 41, "fill_most": 1048576, "gas": 0, "holes": 0, "largest_q": 262144, "least_q": 131072, "live": 1639, "moving": 0, "nonzero": 0, "over": 0, "pool_columns": 5, "short": 0, "spread_q": 0, "top_largest_q": 131072, "top_reached": 5, "top_row": 29, "top_speed": 0, "under_min": 0, "unsorted_columns": 0, "unsorted_q": 0 }, "members_most": 16, "ms": 12359, "no_receiver": 0, "pairs_capped": 0, "passes_closed": 0, "placed": 131072, "rest": -1, "rested": 2, "risen": 41, "scene": "sink:water_in_mercury", "set": "sink", "sorted_from": 2, "stage_runs": 52, "start_row": 70, "steps_most": 68, "steps_sum_most": 6584, "steps_total": 333676, "still_at": 1, "still_past": 6, "stop": 0, "taken": [0, 0, 0, 0, 0, 0, 0, 41], "target_row": 29, "threads_total": 19656, "ticks_run": 6, "tracer_count": 1, "tracer_end": "{ 29: 131072 }", "valuations_most": 0, "waits": 41, "wakes": 0, "watch": [0, 0, 0, 0], "whole": true }
+TABLE sink
+| scene | stop | at rest | +ticks | sorted from | over | holes | short | spread q | n | beads q | unsorted q (columns) | live | nonzero | fixed | books | wakes | s |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| sink:water_in_mercury | 0 | -1 | - | 2 | 0 | 0 | 0 | 0 | 5 | 0 | 0 (0) | 1639 | 0 | -1 | 0 | 0 | 12 |
+TALLY TABLE sink
+| scene | waiting | valuations most | pairs capped | passes closed | changes refused | taken by kind | watch: pair-phases, loud, paced, unpaced | first sleep | wakes | last wake | boundaries the live count fell | largest fall (tick) | a cell's largest fall: tick, cell, from, to | after it: fill most, top speed, over | live moved asleep | interface |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| sink:water_in_mercury | 41 | 0 | 0 | 0 | 0 | CHANGE 41 | [0, 0, 0, 0] | 6 | 0 | -1 | - | - | - | - | - | 29 |
+GATE H1 sink: FAIL (incomplete: 8 of 9 scenes missing: sink:1, sink:mercury_in_water, sink:mercury_in_oil, sink:mercury_in_acid, sink:sand_in_water, sink:grain_in_water, ...; the rows given read PASS; scenes with a failed identity or books moved: none)
+GATE H2 sink: FAIL (incomplete: 8 of 9 scenes missing: sink:1, sink:mercury_in_water, sink:mercury_in_oil, sink:mercury_in_acid, sink:sand_in_water, sink:grain_in_water, ...; the rows given read PASS; passes closed by N5 in: none; the asserts of 7.3 are read by --gates from the set's log)
+GATE H3 sink: FAIL (incomplete: 8 of 9 scenes missing: sink:1, sink:mercury_in_water, sink:mercury_in_oil, sink:mercury_in_acid, sink:sand_in_water, sink:grain_in_water, ...; the rows given read PASS; 0 at rest, fixed point broken in: none)
+GATE H4 sink: FAIL (incomplete: 8 of 9 scenes missing: sink:1, sink:mercury_in_water, sink:mercury_in_oil, sink:mercury_in_acid, sink:sand_in_water, sink:grain_in_water, ...; the rows given read PASS; 0 at rest, over in: none)
+GATE H5 sink: FAIL (incomplete: 8 of 9 scenes missing: sink:1, sink:mercury_in_water, sink:mercury_in_oil, sink:mercury_in_acid, sink:sand_in_water, sink:grain_in_water, ...; the rows given read PASS; 0 at rest, a hole or a short cell in: none)
+GATE K9 sink: FAIL (incomplete: 8 of 9 scenes missing: sink:1, sink:mercury_in_water, sink:mercury_in_oil, sink:mercury_in_acid, sink:sand_in_water, sink:grain_in_water, ...; the rows given read FAIL; sink:water_in_mercury 21 of 266; not met: sink:water_in_mercury)
+=== set sink: 1 scenes in 12 s ===
+Loaded 19 substances

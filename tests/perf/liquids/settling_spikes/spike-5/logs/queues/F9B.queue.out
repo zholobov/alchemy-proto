@@ -1,0 +1,11 @@
+arm F9: 9 jobs, 2 at once, switches [ ]
+done     sink__sink_water_in_mercury in 104 s
+done     sink__sink_mercury_in_water in 188 s
+done     sink__sink_cell_of_mercury_in_water in 169 s
+done     sink__sink_grain_in_water in 238 s
+done     sink__sink_sand_in_water in 264 s
+done     sink__sink_mercury_in_acid in 284 s
+done     game in 960 s
+done     sink__sink_mercury_in_oil in 378 s
+done     sink__sink_oil_in_water in 856 s
+arm F9: queue empty, 0 job(s) cut

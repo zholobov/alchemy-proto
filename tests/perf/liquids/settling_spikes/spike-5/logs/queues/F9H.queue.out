@@ -1,0 +1,8 @@
+arm F9: 6 jobs, 1 at once, switches [ ]
+done     flips in 31 s
+done     eruption in 1 s
+done     trap in 0 s
+done     sliver in 28 s
+done     slack in 64 s
+done     odd in 684 s
+arm F9: queue empty, 0 job(s) cut

@@ -1,0 +1,8 @@
+arm F2: 6 jobs, 1 at once, switches [ ]
+done     motion in 5 s
+done     family__gen_1_6_8_2 in 12 s
+done     outside in 17 s
+done     heap in 18 s
+done     order in 85 s
+done     family in 610 s
+arm F2: queue empty, 0 job(s) cut

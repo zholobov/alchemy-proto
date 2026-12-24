@@ -1,0 +1,6 @@
+arm F8: 10 jobs, 2 at once, switches [ ]
+done     sink__sink_1 in 3 s
+done     sink__sink_water_in_mercury in 75 s
+done     sink__sink_mercury_in_water in 130 s
+done     sink__sink_cell_of_mercury_in_water in 154 s
+done     sink__sink_grain_in_water in 248 s

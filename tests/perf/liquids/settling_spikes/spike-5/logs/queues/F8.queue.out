@@ -1,0 +1,7 @@
+arm F8: 10 jobs, 2 at once, switches [ ]
+done     pours__pour_Mercury in 259 s
+done     pours__pour_Water in 286 s
+done     motion in 6 s
+done     outside in 19 s
+done     family in 573 s
+done     heap in 21 s

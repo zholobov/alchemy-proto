@@ -1,0 +1,10 @@
+arm F9: 8 jobs, 1 at once, switches [ ]
+done     width__width_half_64 in 240 s
+done     width__width_half_33 in 63 s
+done     width__width_half_16 in 15 s
+done     width__width_16_Oil in 22 s
+done     width__width_16_Acid in 12 s
+done     width__width_33_Oil in 140 s
+done     width__width_33_Acid in 87 s
+done     width__width_64_Acid in 387 s
+arm F9: queue empty, 0 job(s) cut

@@ -1,0 +1,6 @@
+2026-12-24 10:09:03 motion status 0 seconds 5 switches [ ]
+2026-12-24 10:09:15 family__gen_1_6_8_2 status 0 seconds 12 switches [ ]
+2026-12-24 10:09:32 outside status 0 seconds 17 switches [ ]
+2026-12-24 10:09:50 heap status 0 seconds 18 switches [ ]
+2026-12-24 10:11:15 order status 0 seconds 85 switches [ ]
+2026-12-24 10:21:25 family status 0 seconds 610 switches [ ]

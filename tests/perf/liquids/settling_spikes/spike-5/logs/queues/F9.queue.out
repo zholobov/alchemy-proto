@@ -1,0 +1,13 @@
+arm F9: 11 jobs, 2 at once, switches [ ]
+done     sink__sink_1 in 4 s
+done     motion in 6 s
+done     pours__pour_Mercury in 257 s
+done     family in 548 s
+done     pours__pour_Water in 291 s
+done     outside in 19 s
+done     heap in 20 s
+done     order in 54 s
+done     pours2__pour2_wm in 912 s
+done     pours2__pour2_mw in 898 s
+done     rows in 181 s
+arm F9: queue empty, 0 job(s) cut

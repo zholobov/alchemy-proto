@@ -1,0 +1,6 @@
+2026-12-24 10:58:19 sink__sink_water_in_mercury status 0 seconds 106 switches [ ]
+2026-12-24 10:58:30 family__a1 status 0 seconds 9 switches [ ]
+2026-12-24 10:58:46 family__a5 status 0 seconds 14 switches [ ]
+2026-12-24 10:58:57 family__gen_2_3_8_4 status 0 seconds 11 switches [ ]
+2026-12-24 10:59:08 family__a3_5 status 0 seconds 10 switches [ ]
+2026-12-24 10:59:15 family__a8 status 0 seconds 6 switches [ ]

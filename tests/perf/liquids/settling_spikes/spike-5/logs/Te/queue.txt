@@ -1,0 +1,8 @@
+2026-12-24 10:48:06 family__a8 status 0 seconds 5 switches [ ]
+2026-12-24 10:48:06 family__gen_1_3_8_4 status 0 seconds 5 switches [ ]
+2026-12-24 10:48:14 family__a3_5 status 0 seconds 8 switches [ ]
+2026-12-24 10:48:14 family__a3_1 status 0 seconds 8 switches [ ]
+2026-12-24 10:48:23 family__gen_1_6_8_2 status 0 seconds 9 switches [ ]
+2026-12-24 10:48:35 family__gen_2_11_13_4 status 0 seconds 21 switches [ ]
+2026-12-24 10:48:42 family__gen_1_11_11_4 status 0 seconds 19 switches [ ]
+2026-12-24 10:48:43 family__gen_1_11_13_2 status 0 seconds 8 switches [ ]

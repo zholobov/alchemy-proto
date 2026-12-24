@@ -1,0 +1,143 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+Loaded 19 substances
+TRACE gen:2:11:13:4 tick 0: unsorted 0 q, spread 0 q, over 0, holes 0, short 0, moving 0, nonzero 0, taken [0, 0, 0, 0, 0, 0, 0, 0], waits 0
+TRACE gen:2:11:13:4 tick 1: unsorted 0 q, spread 0 q, over 0, holes 0, short 0, moving 0, nonzero 0, taken [0, 0, 0, 0, 0, 0, 0, 0], waits 0
+TRACE gen:2:11:13:4 tick 2: unsorted 0 q, spread 0 q, over 0, holes 0, short 0, moving 0, nonzero 0, taken [0, 0, 0, 0, 0, 0, 0, 0], waits 0
+TRACE gen:2:11:13:4 tick 3: unsorted 0 q, spread 0 q, over 0, holes 0, short 0, moving 0, nonzero 0, taken [0, 0, 0, 0, 0, 0, 0, 0], waits 0
+TRACE gen:2:11:13:4 tick 4: unsorted 0 q, spread 262144 q, over 0, holes 4, short 2, moving 12, nonzero 12, taken [0, 0, 0, 0, 0, 0, 0, 0], waits 0
+TRACE gen:2:11:13:4 tick 5: unsorted 0 q, spread 524288 q, over 0, holes 2, short 4, moving 24, nonzero 24, taken [0, 0, 0, 0, 0, 0, 0, 0], waits 0
+TRACE gen:2:11:13:4 tick 6: unsorted 0 q, spread 786432 q, over 0, holes 0, short 5, moving 64, nonzero 64, taken [0, 0, 0, 0, 0, 0, 0, 0], waits 0
+TRACE gen:2:11:13:4 tick 7: unsorted 830122 q, spread 1747626 q, over 0, holes 0, short 7, moving 84, nonzero 84, taken [0, 4, 2, 0, 0, 2, 0, 0], waits 0
+TRACE gen:2:11:13:4 tick 8: unsorted 434176 q, spread 723627 q, over 0, holes 0, short 9, moving 112, nonzero 112, taken [0, 13, 10, 0, 0, 113, 0, 0], waits 0
+TRACE gen:2:11:13:4 tick 9: unsorted 655360 q, spread 546505 q, over 0, holes 0, short 8, moving 131, nonzero 131, taken [0, 25, 19, 0, 0, 247, 0, 0], waits 0
+TRACE gen:2:11:13:4 tick 10: unsorted 447829 q, spread 989544 q, over 0, holes 0, short 8, moving 137, nonzero 137, taken [0, 29, 35, 0, 0, 349, 0, 0], waits 0
+TRACE gen:2:11:13:4 tick 11: unsorted 318125 q, spread 989957 q, over 0, holes 0, short 8, moving 148, nonzero 148, taken [0, 56, 51, 0, 0, 477, 7, 0], waits 4
+TRACE gen:2:11:13:4 tick 12: unsorted 79430 q, spread 1137584 q, over 0, holes 0, short 9, moving 148, nonzero 149, taken [0, 66, 55, 0, 0, 569, 18, 1], waits 11
+TRACE gen:2:11:13:4 tick 13: unsorted 242905 q, spread 1446160 q, over 0, holes 0, short 10, moving 145, nonzero 145, taken [0, 66, 62, 0, 0, 664, 18, 1], waits 11
+TRACE gen:2:11:13:4 tick 14: unsorted 131074 q, spread 1592233 q, over 0, holes 0, short 9, moving 143, nonzero 145, taken [0, 76, 74, 0, 0, 747, 19, 1], waits 15
+TRACE gen:2:11:13:4 tick 15: unsorted 194972 q, spread 1617557 q, over 0, holes 0, short 8, moving 132, nonzero 135, taken [0, 101, 104, 0, 0, 892, 44, 18], waits 51
+TRACE gen:2:11:13:4 tick 16: unsorted 212162 q, spread 2011485 q, over 0, holes 0, short 7, moving 137, nonzero 139, taken [0, 119, 106, 0, 0, 1058, 79, 29], waits 81
+TRACE gen:2:11:13:4 tick 17: unsorted 221036 q, spread 2205921 q, over 0, holes 1, short 8, moving 132, nonzero 132, taken [0, 125, 109, 0, 0, 1243, 101, 37], waits 99
+TRACE gen:2:11:13:4 tick 18: unsorted 537725 q, spread 2118964 q, over 0, holes 1, short 10, moving 134, nonzero 134, taken [0, 125, 111, 0, 0, 1399, 116, 40], waits 111
+TRACE gen:2:11:13:4 tick 19: unsorted 222909 q, spread 1820683 q, over 0, holes 0, short 10, moving 142, nonzero 142, taken [0, 125, 111, 0, 0, 1483, 117, 40], waits 111
+TRACE gen:2:11:13:4 tick 20: unsorted 505820 q, spread 1534794 q, over 0, holes 0, short 14, moving 158, nonzero 158, taken [0, 127, 111, 0, 0, 1487, 117, 40], waits 111
+TRACE gen:2:11:13:4 tick 21: unsorted 795383 q, spread 1466928 q, over 0, holes 0, short 14, moving 194, nonzero 194, taken [0, 136, 121, 0, 0, 1622, 118, 40], waits 112
+TRACE gen:2:11:13:4 tick 22: unsorted 901271 q, spread 1307481 q, over 0, holes 0, short 15, moving 195, nonzero 196, taken [0, 148, 127, 0, 0, 1740, 118, 40], waits 112
+TRACE gen:2:11:13:4 tick 23: unsorted 901271 q, spread 1611390 q, over 0, holes 0, short 15, moving 222, nonzero 224, taken [0, 161, 130, 0, 0, 1876, 120, 43], waits 112
+TRACE gen:2:11:13:4 tick 24: unsorted 937451 q, spread 1845709 q, over 0, holes 1, short 16, moving 240, nonzero 240, taken [0, 177, 144, 0, 0, 2010, 127, 43], waits 115
+TRACE gen:2:11:13:4 tick 25: unsorted 952732 q, spread 2620583 q, over 0, holes 0, short 18, moving 247, nonzero 247, taken [0, 196, 151, 0, 0, 2165, 131, 43], waits 119
+TRACE gen:2:11:13:4 tick 26: unsorted 867784 q, spread 2483010 q, over 0, holes 0, short 14, moving 258, nonzero 258, taken [0, 217, 155, 0, 0, 2327, 136, 44], waits 126
+TRACE gen:2:11:13:4 tick 27: unsorted 882343 q, spread 2447493 q, over 0, holes 0, short 14, moving 266, nonzero 266, taken [0, 240, 172, 0, 0, 2446, 178, 48], waits 149
+TRACE gen:2:11:13:4 tick 28: unsorted 619908 q, spread 2126124 q, over 0, holes 1, short 16, moving 255, nonzero 257, taken [0, 261, 190, 0, 0, 2645, 221, 62], waits 197
+TRACE gen:2:11:13:4 tick 29: unsorted 597952 q, spread 2075171 q, over 0, holes 0, short 18, moving 266, nonzero 266, taken [0, 294, 201, 0, 0, 2824, 252, 65], waits 212
+TRACE gen:2:11:13:4 tick 30: unsorted 714113 q, spread 2075882 q, over 0, holes 1, short 15, moving 265, nonzero 265, taken [0, 321, 209, 0, 0, 2995, 275, 66], waits 232
+TRACE gen:2:11:13:4 tick 31: unsorted 582363 q, spread 1855335 q, over 0, holes 0, short 14, moving 264, nonzero 264, taken [0, 341, 211, 0, 0, 3183, 291, 70], waits 239
+TRACE gen:2:11:13:4 tick 32: unsorted 526122 q, spread 1649017 q, over 0, holes 0, short 18, moving 264, nonzero 265, taken [0, 361, 226, 0, 0, 3372, 300, 72], waits 249
+TRACE gen:2:11:13:4 tick 33: unsorted 692454 q, spread 1684749 q, over 0, holes 0, short 16, moving 278, nonzero 280, taken [0, 387, 237, 0, 0, 3523, 312, 77], waits 255
+TRACE gen:2:11:13:4 tick 34: unsorted 643209 q, spread 1501871 q, over 0, holes 0, short 14, moving 274, nonzero 276, taken [0, 410, 258, 0, 0, 3712, 360, 86], waits 290
+TRACE gen:2:11:13:4 tick 35: unsorted 651759 q, spread 1532635 q, over 0, holes 0, short 15, moving 277, nonzero 277, taken [0, 438, 266, 0, 0, 3903, 386, 88], waits 305
+TRACE gen:2:11:13:4 tick 36: unsorted 559027 q, spread 1129604 q, over 0, holes 0, short 18, moving 278, nonzero 278, taken [0, 475, 275, 0, 0, 4055, 403, 89], waits 315
+TRACE gen:2:11:13:4 tick 37: unsorted 722765 q, spread 1172541 q, over 0, holes 0, short 18, moving 287, nonzero 288, taken [0, 500, 278, 0, 0, 4182, 412, 91], waits 328
+TRACE gen:2:11:13:4 tick 38: unsorted 716500 q, spread 1359227 q, over 0, holes 0, short 12, moving 287, nonzero 287, taken [0, 535, 290, 0, 0, 4331, 477, 101], waits 372
+TRACE gen:2:11:13:4 tick 39: unsorted 679670 q, spread 1602021 q, over 0, holes 0, short 13, moving 285, nonzero 290, taken [0, 549, 311, 0, 0, 4534, 544, 122], waits 405
+TRACE gen:2:11:13:4 tick 40: unsorted 700993 q, spread 943018 q, over 0, holes 0, short 20, moving 300, nonzero 301, taken [0, 571, 324, 0, 0, 4756, 556, 130], waits 415
+TRACE gen:2:11:13:4 tick 41: unsorted 754077 q, spread 984324 q, over 0, holes 0, short 20, moving 305, nonzero 305, taken [0, 609, 350, 0, 0, 4934, 574, 143], waits 436
+TRACE gen:2:11:13:4 tick 42: unsorted 611443 q, spread 847847 q, over 0, holes 0, short 18, moving 308, nonzero 308, taken [0, 637, 359, 0, 0, 5116, 624, 155], waits 471
+TRACE gen:2:11:13:4 tick 43: unsorted 659912 q, spread 1136867 q, over 0, holes 0, short 23, moving 306, nonzero 308, taken [0, 670, 383, 0, 0, 5325, 656, 161], waits 483
+TRACE gen:2:11:13:4 tick 44: unsorted 850497 q, spread 816381 q, over 0, holes 0, short 19, moving 314, nonzero 314, taken [0, 714, 395, 0, 0, 5512, 678, 162], waits 487
+TRACE gen:2:11:13:4 tick 45: unsorted 602158 q, spread 1159384 q, over 0, holes 0, short 21, moving 326, nonzero 327, taken [0, 747, 404, 0, 0, 5690, 717, 165], waits 505
+TRACE gen:2:11:13:4 tick 46: unsorted 709234 q, spread 1352356 q, over 0, holes 0, short 25, moving 332, nonzero 332, taken [0, 792, 426, 0, 0, 5911, 737, 171], waits 519
+TRACE gen:2:11:13:4 tick 47: unsorted 606818 q, spread 1214440 q, over 0, holes 1, short 19, moving 322, nonzero 325, taken [0, 886, 451, 0, 0, 6152, 757, 172], waits 527
+TRACE gen:2:11:13:4 tick 48: unsorted 623410 q, spread 1017243 q, over 0, holes 0, short 17, moving 313, nonzero 314, taken [0, 997, 487, 0, 0, 6354, 784, 173], waits 543
+TRACE gen:2:11:13:4 tick 49: unsorted 682272 q, spread 925844 q, over 0, holes 0, short 14, moving 283, nonzero 288, taken [0, 1153, 520, 0, 0, 6609, 838, 181], waits 583
+TRACE gen:2:11:13:4 tick 50: unsorted 740383 q, spread 789215 q, over 0, holes 1, short 11, moving 262, nonzero 268, taken [0, 1336, 551, 0, 0, 6837, 866, 186], waits 592
+TRACE gen:2:11:13:4 tick 51: unsorted 705144 q, spread 630991 q, over 0, holes 1, short 13, moving 272, nonzero 275, taken [0, 1580, 598, 0, 0, 7018, 901, 193], waits 613
+TRACE gen:2:11:13:4 tick 52: unsorted 748834 q, spread 888180 q, over 0, holes 0, short 10, moving 246, nonzero 249, taken [0, 1827, 654, 0, 0, 7287, 947, 212], waits 638
+TRACE gen:2:11:13:4 tick 53: unsorted 748834 q, spread 1137054 q, over 0, holes 0, short 7, moving 230, nonzero 241, taken [0, 2137, 712, 0, 0, 7575, 983, 224], waits 659
+TRACE gen:2:11:13:4 tick 54: unsorted 646639 q, spread 796406 q, over 0, holes 0, short 10, moving 235, nonzero 238, taken [0, 2494, 765, 0, 0, 7789, 1023, 229], waits 675
+TRACE gen:2:11:13:4 tick 55: unsorted 579701 q, spread 851938 q, over 0, holes 0, short 7, moving 215, nonzero 221, taken [0, 2798, 834, 0, 0, 8081, 1050, 238], waits 679
+TRACE gen:2:11:13:4 tick 56: unsorted 628767 q, spread 817734 q, over 0, holes 0, short 8, moving 199, nonzero 200, taken [0, 3029, 896, 0, 0, 8431, 1123, 257], waits 714
+TRACE gen:2:11:13:4 tick 57: unsorted 735170 q, spread 985768 q, over 0, holes 0, short 3, moving 192, nonzero 193, taken [0, 3285, 931, 0, 0, 8803, 1161, 262], waits 734
+TRACE gen:2:11:13:4 tick 58: unsorted 964211 q, spread 1400670 q, over 0, holes 0, short 4, moving 183, nonzero 183, taken [0, 3657, 1012, 0, 0, 9019, 1222, 277], waits 761
+TRACE gen:2:11:13:4 tick 59: unsorted 910307 q, spread 687618 q, over 0, holes 0, short 3, moving 190, nonzero 192, taken [0, 4099, 1100, 0, 0, 9341, 1280, 294], waits 782
+TRACE gen:2:11:13:4 tick 60: unsorted 725930 q, spread 458432 q, over 0, holes 0, short 7, moving 188, nonzero 194, taken [0, 4447, 1165, 0, 0, 9599, 1360, 300], waits 814
+TRACE gen:2:11:13:4 tick 61: unsorted 554969 q, spread 790760 q, over 0, holes 0, short 4, moving 183, nonzero 184, taken [0, 4620, 1213, 0, 0, 9833, 1399, 307], waits 821
+TRACE gen:2:11:13:4 tick 62: unsorted 564167 q, spread 889993 q, over 0, holes 0, short 4, moving 177, nonzero 182, taken [0, 4809, 1286, 0, 0, 10169, 1476, 314], waits 854
+TRACE gen:2:11:13:4 tick 63: unsorted 561184 q, spread 664653 q, over 0, holes 0, short 3, moving 157, nonzero 157, taken [0, 4851, 1305, 0, 0, 10535, 1523, 334], waits 879
+TRACE gen:2:11:13:4 tick 64: unsorted 134574 q, spread 668056 q, over 0, holes 0, short 3, moving 151, nonzero 152, taken [0, 4896, 1318, 0, 0, 10809, 1560, 337], waits 891
+TRACE gen:2:11:13:4 tick 65: unsorted 489651 q, spread 689437 q, over 0, holes 0, short 0, moving 140, nonzero 141, taken [0, 5019, 1334, 0, 0, 11088, 1604, 359], waits 911
+TRACE gen:2:11:13:4 tick 66: unsorted 149642 q, spread 387354 q, over 0, holes 0, short 0, moving 104, nonzero 107, taken [0, 5210, 1369, 0, 0, 11392, 1716, 383], waits 956
+TRACE gen:2:11:13:4 tick 67: unsorted 2967 q, spread 216212 q, over 0, holes 0, short 0, moving 83, nonzero 84, taken [0, 5261, 1377, 0, 0, 11704, 1794, 409], waits 1000
+TRACE gen:2:11:13:4 tick 68: unsorted 0 q, spread 158410 q, over 0, holes 0, short 0, moving 69, nonzero 70, taken [0, 5282, 1379, 0, 0, 11939, 1801, 413], waits 1015
+TRACE gen:2:11:13:4 tick 69: unsorted 4184 q, spread 117027 q, over 0, holes 0, short 0, moving 57, nonzero 57, taken [0, 5290, 1379, 0, 0, 12147, 1813, 413], waits 1020
+TRACE gen:2:11:13:4 tick 70: unsorted 0 q, spread 97064 q, over 0, holes 0, short 0, moving 39, nonzero 39, taken [0, 5297, 1379, 0, 0, 12333, 1818, 414], waits 1021
+TRACE gen:2:11:13:4 tick 71: unsorted 0 q, spread 76726 q, over 0, holes 0, short 0, moving 6, nonzero 6, taken [0, 5299, 1379, 0, 0, 12507, 1819, 414], waits 1021
+TRACE gen:2:11:13:4 tick 72: unsorted 0 q, spread 59991 q, over 0, holes 0, short 0, moving 0, nonzero 0, taken [0, 5299, 1379, 0, 0, 12650, 1819, 414], waits 1021
+TRACE gen:2:11:13:4 tick 73: unsorted 0 q, spread 49658 q, over 0, holes 0, short 0, moving 0, nonzero 0, taken [0, 5299, 1379, 0, 0, 12789, 1819, 414], waits 1021
+TRACE gen:2:11:13:4 tick 74: unsorted 0 q, spread 40321 q, over 0, holes 0, short 0, moving 0, nonzero 0, taken [0, 5299, 1379, 0, 0, 12923, 1819, 414], waits 1021
+TRACE gen:2:11:13:4 tick 75: unsorted 0 q, spread 34345 q, over 0, holes 0, short 0, moving 0, nonzero 0, taken [0, 5299, 1379, 0, 0, 13052, 1819, 414], waits 1021
+TRACE gen:2:11:13:4 tick 76: unsorted 0 q, spread 28020 q, over 0, holes 0, short 0, moving 0, nonzero 0, taken [0, 5299, 1379, 0, 0, 13175, 1819, 414], waits 1021
+TRACE gen:2:11:13:4 tick 77: unsorted 0 q, spread 24250 q, over 0, holes 0, short 0, moving 0, nonzero 0, taken [0, 5299, 1379, 0, 0, 13287, 1819, 414], waits 1021
+TRACE gen:2:11:13:4 tick 78: unsorted 0 q, spread 21692 q, over 0, holes 0, short 0, moving 0, nonzero 0, taken [0, 5299, 1379, 0, 0, 13375, 1819, 414], waits 1021
+TRACE gen:2:11:13:4 tick 79: unsorted 0 q, spread 21692 q, over 0, holes 0, short 0, moving 0, nonzero 0, taken [0, 5299, 1379, 0, 0, 13376, 1819, 414], waits 1021
+TRACE gen:2:11:13:4 tick 80: unsorted 0 q, spread 21692 q, over 0, holes 0, short 0, moving 0, nonzero 0, taken [0, 5299, 1379, 0, 0, 13376, 1819, 414], waits 1021
+TRACE gen:2:11:13:4 tick 81: unsorted 0 q, spread 21692 q, over 0, holes 0, short 0, moving 0, nonzero 0, taken [0, 5299, 1379, 0, 0, 13376, 1819, 414], waits 1021
+TRACE gen:2:11:13:4 tick 82: unsorted 0 q, spread 21692 q, over 0, holes 0, short 0, moving 0, nonzero 0, taken [0, 5299, 1379, 0, 0, 13376, 1819, 414], waits 1021
+TRACE gen:2:11:13:4 tick 83: unsorted 0 q, spread 21692 q, over 0, holes 0, short 0, moving 0, nonzero 0, taken [0, 5299, 1379, 0, 0, 13376, 1819, 414], waits 1021
+TRACE gen:2:11:13:4 tick 84: unsorted 0 q, spread 21692 q, over 0, holes 0, short 0, moving 0, nonzero 0, taken [0, 5299, 1379, 0, 0, 13376, 1819, 414], waits 1021
+TRACE gen:2:11:13:4 tick 85: unsorted 0 q, spread 21692 q, over 0, holes 0, short 0, moving 0, nonzero 0, taken [0, 5299, 1379, 0, 0, 13376, 1819, 414], waits 1021
+TRACE gen:2:11:13:4 tick 86: unsorted 0 q, spread 21692 q, over 0, holes 0, short 0, moving 0, nonzero 0, taken [0, 5299, 1379, 0, 0, 13376, 1819, 414], waits 1021
+TRACE gen:2:11:13:4 tick 87: unsorted 0 q, spread 21692 q, over 0, holes 0, short 0, moving 0, nonzero 0, taken [0, 5299, 1379, 0, 0, 13376, 1819, 414], waits 1021
+TRACE gen:2:11:13:4 tick 88: unsorted 0 q, spread 21692 q, over 0, holes 0, short 0, moving 0, nonzero 0, taken [0, 5299, 1379, 0, 0, 13376, 1819, 414], waits 1021
+TRACE gen:2:11:13:4 tick 89: unsorted 0 q, spread 21692 q, over 0, holes 0, short 0, moving 0, nonzero 0, taken [0, 5299, 1379, 0, 0, 13376, 1819, 414], waits 1021
+TRACE gen:2:11:13:4 tick 90: unsorted 0 q, spread 21692 q, over 0, holes 0, short 0, moving 0, nonzero 0, taken [0, 5299, 1379, 0, 0, 13376, 1819, 414], waits 1021
+TRACE gen:2:11:13:4 tick 91: unsorted 0 q, spread 21692 q, over 0, holes 0, short 0, moving 0, nonzero 0, taken [0, 5299, 1379, 0, 0, 13376, 1819, 414], waits 1021
+TRACE gen:2:11:13:4 tick 92: unsorted 0 q, spread 21692 q, over 0, holes 0, short 0, moving 0, nonzero 0, taken [0, 5299, 1379, 0, 0, 13376, 1819, 414], waits 1021
+TRACE gen:2:11:13:4 tick 93: unsorted 0 q, spread 21692 q, over 0, holes 0, short 0, moving 0, nonzero 0, taken [0, 5299, 1379, 0, 0, 13376, 1819, 414], waits 1021
+TRACE gen:2:11:13:4 tick 94: unsorted 0 q, spread 21692 q, over 0, holes 0, short 0, moving 0, nonzero 0, taken [0, 5299, 1379, 0, 0, 13376, 1819, 414], waits 1021
+TRACE gen:2:11:13:4 tick 95: unsorted 0 q, spread 21692 q, over 0, holes 0, short 0, moving 0, nonzero 0, taken [0, 5299, 1379, 0, 0, 13376, 1819, 414], waits 1021
+TRACE gen:2:11:13:4 tick 96: unsorted 0 q, spread 21692 q, over 0, holes 0, short 0, moving 0, nonzero 0, taken [0, 5299, 1379, 0, 0, 13376, 1819, 414], waits 1021
+TRACE gen:2:11:13:4 tick 97: unsorted 0 q, spread 21692 q, over 0, holes 0, short 0, moving 0, nonzero 0, taken [0, 5299, 1379, 0, 0, 13376, 1819, 414], waits 1021
+TRACE gen:2:11:13:4 tick 98: unsorted 0 q, spread 21692 q, over 0, holes 0, short 0, moving 0, nonzero 0, taken [0, 5299, 1379, 0, 0, 13376, 1819, 414], waits 1021
+TRACE gen:2:11:13:4 tick 99: unsorted 0 q, spread 21692 q, over 0, holes 0, short 0, moving 0, nonzero 0, taken [0, 5299, 1379, 0, 0, 13376, 1819, 414], waits 1021
+TRACE gen:2:11:13:4 tick 100: unsorted 0 q, spread 21692 q, over 0, holes 0, short 0, moving 0, nonzero 0, taken [0, 5299, 1379, 0, 0, 13376, 1819, 414], waits 1021
+DUMP gen:2:11:13:4: at rest from tick 80, stopped at tick 100
+DUMP gen:2:11:13:4 arm 'flat,change,both,paceup,paydue': unsorted 0 q, spread 21692 q, over 0, holes 0, short 0, live 269
+DUMP gen:2:11:13:4 steps: the greatest of one pair thread 228, the greatest sum of a substep 3404, the most particles of a pair 45, the most steps a particle of its pair 8.21 (a pair of 19)
+CELL (2, 6) #98 fill 12457 type 0 p 0 | 4:12457
+CELL (3, 6) #99 fill 10546 type 0 p 0 | 4:10546
+CELL (4, 6) #100 fill 8629 type 0 p 0 | 4:8629
+CELL (5, 6) #101 fill 6717 type 0 p 0 | 4:6717
+CELL (6, 6) #102 fill 4840 type 0 p 0 | 4:4840
+CELL (7, 6) #103 fill 3610 type 0 p 0 | 4:3610
+CELL (3, 7) #115 fill 1047873 type 1 p 3354 | 4:51071 4:79467 4:56240 4:72953 4:63432 4:68439 4:63819 4:78188 4:67028 4:91247 4:73573 4:79674 4:62979 4:60645 4:79118
+CELL (4, 7) #116 fill 1047997 type 1 p 3322 | 4:103314 4:104614 4:106020 4:112203 4:103014 4:103795 4:103805 4:103093 4:104223 4:103916
+CELL (5, 7) #117 fill 1047974 type 1 p 3311 | 4:79116 4:88158 4:83856 4:101526 4:82256 4:98377 4:79368 4:79275 4:90755 4:79465 4:84641 4:101181
+CELL (6, 7) #118 fill 1048035 type 1 p 3303 | 4:63840 4:64544 4:66074 4:104907 4:65189 4:81805 4:95820 4:81063 4:49015 4:77341 4:66717 4:64938 4:64377 4:102405
+CELL (7, 7) #119 fill 1047979 type 1 p 3294 | 8:8304 4:38258 4:69511 4:83270 4:69983 4:81904 4:68394 4:70461 4:79828 4:71219 4:38452 4:77596 4:72773 4:76333 4:71270 4:70423
+CELL (8, 7) #120 fill 1046183 type 1 p 3284 | 8:9039 4:77803 4:96090 4:90086 4:78328 4:83107 4:80688 4:80979 4:82656 4:112578 4:78317 4:85851 4:90661
+CELL (9, 7) #121 fill 1044354 type 1 p 3280 | 8:8315 4:28721 4:96084 4:97134 4:105200 4:29361 4:73945 4:67154 4:99372 4:60904 4:28868 4:65379 4:101693 4:114455 4:67769
+CELL (10, 7) #122 fill 1042478 type 1 p 3278 | 4:69987 4:117597 4:70608 4:70532 4:70004 4:92354 4:142569 4:97673 4:82199 4:228955
+CELL (11, 7) #123 fill 1040567 type 1 p 3277 | 4:59925 4:87409 4:100717 4:60118 4:164709 4:60475 4:102305 4:60086 4:59848 4:60940 4:81674 4:60087 4:77093 8:5181
+CELL (12, 7) #124 fill 1038645 type 1 p 3278 | 4:61127 4:106069 4:125375 4:61460 4:61556 4:65951 4:61233 4:61431 4:61744 4:61455 4:61467 4:61757 4:61274 4:61694 4:65052
+CELL (13, 7) #125 fill 1036727 type 1 p 3278 | 8:2645 4:94344 4:83165 4:82556 4:83081 4:82998 4:110882 4:82567 4:82558 4:82670 4:83146 4:83070 4:83045
+CELL (3, 8) #131 fill 1048576 type 1 p 46560 | 8:156305 8:162720 8:146142 4:21041 8:145759 8:175233 8:241376
+CELL (4, 8) #132 fill 1048576 type 1 p 47171 | 8:137613 8:150770 8:168095 8:192202 8:212674 8:187222
+CELL (5, 8) #133 fill 1048576 type 1 p 47409 | 8:199753 8:227205 8:205286 8:208211 8:208121
+CELL (6, 8) #134 fill 1048576 type 1 p 47480 | 8:155190 8:231515 8:235907 8:190701 8:235263
+CELL (7, 8) #135 fill 1048576 type 1 p 47502 | 8:72221 8:154883 8:155428 8:233470 8:105267 8:237593 8:89714
+CELL (8, 8) #136 fill 1048281 type 1 p 47508 | 8:160095 8:105512 8:165753 8:176166 8:93904 8:149084 8:197767
+CELL (9, 8) #137 fill 1048280 type 1 p 47510 | 8:55309 8:92645 8:80234 8:113216 8:90753 8:104763 8:80156 8:85905 8:169856 8:175443
+CELL (10, 8) #138 fill 1047892 type 1 p 47510 | 4:1275 8:34014 8:163385 8:246852 8:169154 8:174786 8:229665 8:28761
+CELL (11, 8) #139 fill 1048576 type 1 p 47510 | 8:146524 8:135824 8:218979 8:195839 8:204886 8:146524
+CELL (12, 8) #140 fill 1048576 type 1 p 47510 | 8:90631 8:214423 8:157097 8:140578 8:153560 8:141197 4:9893 8:141197
+CELL (13, 8) #141 fill 1048576 type 1 p 47510 | 8:120616 8:120455 8:258091 8:139337 8:192830 8:217247
+CELL (5, 9) #149 fill 1048576 type 1 p 91671 | 8:262144 8:262144 8:262144 8:262144
+CELL (6, 9) #150 fill 1048576 type 1 p 91702 | 8:26321 8:219056 8:260833 8:135137 8:192891 8:214338
+CELL (7, 9) #151 fill 1048576 type 1 p 91722 | 8:84218 8:144963 8:176803 8:252089 8:190049 8:200454
+CELL (8, 9) #152 fill 1048576 type 1 p 91734 | 8:239072 8:254077 8:135253 8:142461 8:135253 8:142460
+CELL (9, 9) #153 fill 1048576 type 1 p 91738 | 8:95493 8:222477 8:252749 8:254150 8:223707
+CELL (10, 9) #154 fill 1048576 type 1 p 91739 | 8:171865 8:256326 8:215057 8:197700 8:207628
+CELL (11, 9) #155 fill 1048576 type 1 p 91739 | 8:186060 8:239775 8:227315 8:249825 8:145601
+CELL (8, 10) #168 fill 1048576 type 1 p 135964 | 8:262144 8:262144 8:262144 8:262144

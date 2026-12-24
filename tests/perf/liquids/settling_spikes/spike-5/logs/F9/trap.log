@@ -1,0 +1,21 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+=== settling probe: set trap, 1 scenes ===
+SPK trap | arm flat,change,both,paceup,paydue | stop 0 | rest 2 | first sleep 2 | still at 2 (+58 past) | flicker 0 | flicker after the stop 1 | fill motion 0 q | moving 0 nonzero 0 | ticks 22 | steps most 6 sum most 22 total 522 threads 156 runs 26 members most 3 | steps a particle of the pair, most 0.00 (a pair of 0)
+SCENE trap | stop 0 | at rest 2 | sorted from 0 | over 0 holes 0 short 0 | spread 0 q over 0 columns (0 reached), top row -1, top largest 0 q | beads 0 q | unsorted 0 q in 0 columns | live 8 dead 0 least 262144 largest 1048576 under 0 above 7 | moving 0 nonzero 0 gas 8 | hash -1324769623597788747 | fixed point 1 | books 0 | waiting 0, valuations most 0, passes closed 0, changes refused 0, stage books 0 | wakes after the first sleep 0 | 46 ms | ticks_run 22 | flat_from 0 | escaped 0 | gas_start 4718592 | gas_end 4718592 | conserved true | gas_particles 8 | pairs_capped 0 | taken [0, 0, 0, 0, 0, 1, 0, 0] | first_sleep 2 | last_wake -1 | interface -2 | corridor_most_q 1048576
+ROW { "arm": "flat,change,both,paceup,paydue", "books": 0, "books_bad": 0, "books_checked": true, "conserved": true, "corridor_most_q": 1048576, "escaped": 0, "fill_motion": 0, "first_sleep": 2, "fixed": 1, "flags": 0, "flat_from": 0, "flicker": 0, "flicker_after_stop": 1, "form": 1, "gas_end": 4718592, "gas_particles": 8, "gas_start": 4718592, "hash": -1324769623597788747, "interface": -2, "last_wake": -1, "m": { "above_max": 7, "beads_q": 0, "dead": 0, "fill_most": 1048576, "gas": 8, "holes": 0, "largest_q": 1048576, "least_q": 262144, "live": 8, "moving": 0, "nonzero": 0, "over": 0, "pool_columns": 0, "short": 0, "spread_q": 0, "top_largest_q": 0, "top_reached": 0, "top_row": -1, "top_speed": 0, "under_min": 0, "unsorted_columns": 0, "unsorted_q": 0 }, "members_most": 3, "ms": 46, "no_receiver": 0, "pairs_capped": 0, "passes_closed": 0, "rest": 2, "scene": "trap", "set": "trap", "sorted_from": 0, "stage_runs": 26, "steps_most": 6, "steps_sum_most": 22, "steps_total": 522, "still_at": 2, "still_past": 58, "stop": 0, "taken": [0, 0, 0, 0, 0, 1, 0, 0], "threads_total": 156, "ticks_run": 22, "valuations_most": 0, "waits": 0, "wakes": 0 }
+TABLE trap
+| scene | stop | at rest | +ticks | sorted from | over | holes | short | spread q | n | beads q | unsorted q (columns) | live | nonzero | fixed | books | wakes | s |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| trap | 0 | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 (0) | 8 | 0 | 1 | 0 | 0 | 0 |
+TALLY TABLE trap
+| scene | waiting | valuations most | pairs capped | passes closed | changes refused | taken by kind | watch: pair-phases, loud, paced, unpaced | first sleep | wakes | last wake | boundaries the live count fell | largest fall (tick) | a cell's largest fall: tick, cell, from, to | after it: fill most, top speed, over | live moved asleep | interface |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| trap | 0 | 0 | 0 | 0 | 0 | SHARE 1 | - | 2 | 0 | -1 | - | - | - | - | - | -2 |
+GATE H1 trap: PASS (scenes with a failed identity or books moved: none)
+GATE H2 trap: PASS (passes closed by N5 in: none; the asserts of 7.3 are read by --gates from the set's log)
+GATE H3 trap: PASS (1 at rest, fixed point broken in: none)
+GATE H4 trap: PASS (1 at rest, over (the fullest corridor cell over a cell), gas escaped or lost, or not at rest in: none)
+GATE H5 trap: PASS (1 at rest, a hole or a short cell in: none)
+=== set trap: 1 scenes in 0 s ===
+Loaded 19 substances

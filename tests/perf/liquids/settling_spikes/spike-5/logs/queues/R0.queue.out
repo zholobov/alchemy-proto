@@ -1,0 +1,8 @@
+arm R0: 6 jobs, 1 at once, switches [ ]
+done     pours__pour_Mercury in 253 s
+done     pours__pour_Water in 339 s
+done     outside in 19 s
+done     heap in 19 s
+done     motion in 5 s
+done     family in 1001 s
+arm R0: queue empty, 0 job(s) cut

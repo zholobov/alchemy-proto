@@ -1,0 +1,865 @@
+diff --git a/src/liquids/twin/liquid_twin_solver.gd b/src/liquids/twin/liquid_twin_solver.gd
+index f7d1a67..56e4515 100644
+--- a/src/liquids/twin/liquid_twin_solver.gd
++++ b/src/liquids/twin/liquid_twin_solver.gd
+@@ -436,7 +436,10 @@ func _run_substep(index: int) -> void:
+ 	LiqG2p.run(s)
+ 	LiqBuoyancy.run(s)
+ 	LiqAdvect.run(s)
+-	LiqSettle.run(s, settle_flags, settle_tally)
++	if LiqSpike.on("flat"):
++		LiqSettleFlat.run(s, settle_flags, settle_tally)
++	else:
++		LiqSettle.run(s, settle_flags, settle_tally)
+ 	LiqSurface.run(s)
+ 	_asleep = s.changed[s.flag] == 0
+ 	_woken = false
+diff --git a/tests/perf/liquids/settling/settling_probe.gd b/tests/perf/liquids/settling/settling_probe.gd
+index 47c69f7..f7a8d31 100644
+--- a/tests/perf/liquids/settling/settling_probe.gd
++++ b/tests/perf/liquids/settling/settling_probe.gd
+@@ -190,6 +190,7 @@ extends SceneTree
+ const L := preload("res://tests/unit/liquid_test_helpers.gd")
+ const H := preload("res://tests/unit/cell_test_helpers.gd")
+ const C := preload("res://tests/integration/liquids/liquid_scenarios_96.gd")
++const Seen := preload("res://tests/perf/liquids/settling/spk_seen.gd")
+ 
+ const ONE := FixedMath.FRAC_ONE
+ const SUBSTEPS := LiquidConstants.SUBSTEPS_PER_TICK
+@@ -305,6 +306,7 @@ func _run(set_name: String, scene: String, cut: int) -> Dictionary:
+ 	## One scene by its form; the row the gates read.
+ 	var ticks := cut if cut > 0 else SettlingScenes.ticks(scene)
+ 	var row: Dictionary
++	LiqSpike.reset()
+ 	match SettlingScenes.form(scene):
+ 		SettlingScenes.FORM_TICK:
+ 			row = _run_tick(scene, ticks, 0)
+@@ -319,6 +321,13 @@ func _run(set_name: String, scene: String, cut: int) -> Dictionary:
+ 			row = _run_row(scene)
+ 	row["set"] = set_name
+ 	row["scene"] = scene
++	if row.has("still_at"):
++		var mm: Dictionary = row["m"]
++		print("SPK %s | arm %s | stop %d | rest %d | first sleep %d | still at %d (+%d past) | flicker %d | flicker after the stop %d | fill motion %d q | moving %d nonzero %d | ticks %d | steps most %d sum most %d total %d threads %d runs %d members most %d | steps a particle of the pair, most %d.%02d (a pair of %d)" % [
++			scene, "R0" if str(row["arm"]).is_empty() else str(row["arm"]), row["stop"], row["rest"], row["first_sleep"], row["still_at"], row["still_past"], row["flicker"],
++			row["flicker_after_stop"], row["fill_motion"], mm["moving"], mm["nonzero"], row["ticks_run"], row["steps_most"], row["steps_sum_most"],
++			row["steps_total"], row["threads_total"], row["stage_runs"], row["members_most"], LiqSpike.per_member_most / 100, LiqSpike.per_member_most % 100,
++			LiqSpike.per_member_at])
+ 	return row
+ 
+ 
+@@ -384,6 +393,8 @@ func _run_tick(scene: String, ticks: int, flags: int) -> Dictionary:
+ 	var point := L.scene_point(t)
+ 	var asleep: Array[bool] = [false]
+ 	var first := SettlingMeasure.measure(t)
++	var seen := Seen.new()
++	seen.tick(twin.state)
+ 	var unsorted := PackedInt64Array([first["unsorted_q"]])
+ 	var flat: Array[bool] = [first["spread_q"] <= first["top_largest_q"]]
+ 	var over_ticks := 0
+@@ -416,6 +427,7 @@ func _run_tick(scene: String, ticks: int, flags: int) -> Dictionary:
+ 			ran = twin.substeps_run() - run0
+ 			sk = twin.substeps_skipped() - skip0
+ 			var m := SettlingMeasure.measure(t)
++			seen.tick(twin.state)
+ 			unsorted.append(m["unsorted_q"])
+ 			flat.append(m["spread_q"] <= m["top_largest_q"])
+ 			if m["over"] > 0:
+@@ -485,6 +497,7 @@ func _run_tick(scene: String, ticks: int, flags: int) -> Dictionary:
+ 		"sorted_from": SettlingMeasure.sorted_from(unsorted), "flat_from": _from(flat), "m": SettlingMeasure.measure(t),
+ 		"hash": t.state_hash(), "twin_hash": twin.state_hash(), "fixed": (1 if SettlingMeasure.fixed_point(t) else 0) if rest >= 0 else -1, "books": books.size(),
+ 		"over_ticks": over_ticks, "wakes": wakes, "first_sleep": first_sleep, "pit": _pit(twin.state)})
++	row.merge(seen.row(int(row["stop"]), ticks, rest))
+ 	if not books.is_empty():
+ 		row["books_first"] = books[0]
+ 	if scene.begins_with("pour2:"):
+@@ -716,6 +729,8 @@ func _run_twin(scene: String, ticks: int) -> Dictionary:
+ 	var escaped := 0
+ 	var asleep: Array[bool] = [false]
+ 	var first := SettlingMeasure.measure_state(s)
++	var seen := Seen.new()
++	seen.tick(s)
+ 	var unsorted := PackedInt64Array([first["unsorted_q"]])
+ 	var flat: Array[bool] = [first["spread_q"] <= first["top_largest_q"]]
+ 	var first_sleep := -1
+@@ -794,6 +809,7 @@ func _run_twin(scene: String, ticks: int) -> Dictionary:
+ 					L.amounts_by_substance(s)[off], carried[off], books_start[off]]
+ 			books += 1
+ 		var m := SettlingMeasure.measure_state(s)
++		seen.tick(s)
+ 		unsorted.append(m["unsorted_q"])
+ 		flat.append(m["spread_q"] <= m["top_largest_q"])
+ 		var slept := sk == SUBSTEPS
+@@ -839,6 +855,7 @@ func _run_twin(scene: String, ticks: int) -> Dictionary:
+ 		"flat_from": _from(flat), "m": SettlingMeasure.measure_state(s), "hash": solver.state_hash(),
+ 		"fixed": (1 if SettlingMeasure.fixed_point_of(solver) else 0) if rest >= 0 else -1, "books": books, "books_checked": true,
+ 		"wakes": wakes, "first_sleep": first_sleep})
++	row.merge(seen.row(0, ticks, rest))
+ 	if not books_first.is_empty():
+ 		row["books_first"] = books_first
+ 	if scene == "trap":
+diff --git a/src/liquids/liq_spike.gd b/src/liquids/liq_spike.gd
+new file mode 100644
+index 0000000..47a2784
+--- /dev/null
++++ b/src/liquids/liq_spike.gd
+@@ -0,0 +1,128 @@
++class_name LiqSpike
++extends RefCounted
++## Spike 5's switch file (throwaway; tests/perf/liquids/settling_spikes/
++## spike-5). The environment's LIQ_SPIKE names the arm as a comma list of
++## switches; unset or empty is arm R0, the laws in the tree.
++##   flat     the settle stage is LiqSettleFlat (the bounded-pass law)
++##   shuf     under the REVERSED flag the threads of every pass run in a
++##            seeded shuffle and not reversed
++##   nodead   the dead band reads 1 q (S11 off)
++##   nopace   the share is never paced by viscosity (S12 off)
++##   nox      no exchanges (single transfers alone)
++##   small    the receiver of a share is the first of its key, not the
++##            smallest
++##   near     in a single transfer whose remainder has no particle of its
++##            key in the other cell, the particle that stopped the prefix
++##            crosses whole when that is nearer the optimum (or relieves
++##            a cell over a cell) and leaves no cell over
++##   loudlevel  a loud pair asks the optimum with gravity on (the slip of
++##            the first build, kept to show what it does to the stream)
++##   change   a remainder with no particle of its key in the other cell
++##            passes as a crossing with change (LiqSettleFlat._deliver),
++##            in single transfers and in exchanges; xchange: in exchanges
++##            alone; change1: its least remainder is the dead band and not
++##            SIZE_MIN_Q; quietchange: not in a loud pair's relief
++##   hold     in a paced pair the holders of a wanted exchange gain even
++##            when one of its two classes moved in a single transfer of
++##            this pair and phase (without it such a pair makes no holder
++##            and every upper particle's credit is set to 0)
++##   both     a pair's exchanges are planned also for a class that moved
++##            in a single transfer of this pair and phase, among the
++##            particles that hold no order yet, on the sums the single
++##            transfers left
++##   paceup   in a paced pair the lighter class's whole particles cross
++##            up only in an exchange in which a due holder crosses down
++##            (without it a lone particle of the lighter class rises a
++##            row a phase against a share of the denser)
++##   paydue   with paceup: a due holder too large to cross whole gives
++##            the share itself and pays for it, and the lighter class's
++##            whole particles may cross up against that share (without
++##            it a sliver of the lighter class under a large particle of
++##            the denser never passes: its share is under the dead band)
++## And the step counters of the flat stage, per substep.
++
++static var _read := false
++static var _set := {}
++## The greatest step count of one pair thread, the greatest sum of one
++## substep's threads, the steps and the pair threads of the whole run,
++## the substeps counted, and the running sum of this substep.
++static var steps_most := 0
++static var sum_most := 0
++static var steps_total := 0
++static var threads_total := 0
++static var substeps := 0
++static var sub_sum := 0
++static var sub_most := 0
++## The same of the last substep ended (a probe reads them per substep).
++static var last_sum := 0
++static var last_most := 0
++## The greatest particles of a pair's two cells met.
++static var members_most := 0
++## The greatest steps of one thread per particle of its pair, in
++## hundredths, over the pairs of at least 8 particles, and that pair's
++## particles.
++static var per_member_most := 0
++static var per_member_at := 0
++
++
++static func on(name: String) -> bool:
++	if not _read:
++		_read = true
++		for part in OS.get_environment("LIQ_SPIKE").split(",", false):
++			_set[part.strip_edges()] = true
++	return _set.has(name)
++
++
++static func arm() -> String:
++	return _arm if _forced else OS.get_environment("LIQ_SPIKE")
++
++
++static var _forced := false
++static var _arm := ""
++
++
++static func set_arm(text: String) -> void:
++	## A probe's: the arm from here on, whatever the environment says
++	## (tools/spk_dump.gd carries one arm's end state on under another).
++	_forced = true
++	_arm = text
++	_read = true
++	_set = {}
++	for part in text.split(",", false):
++		_set[part.strip_edges()] = true
++
++
++static func reset() -> void:
++	steps_most = 0
++	sum_most = 0
++	steps_total = 0
++	threads_total = 0
++	substeps = 0
++	sub_sum = 0
++	sub_most = 0
++	last_sum = 0
++	last_most = 0
++	members_most = 0
++	per_member_most = 0
++	per_member_at = 0
++
++
++static func thread(steps: int, members: int) -> void:
++	sub_sum += steps
++	sub_most = maxi(sub_most, steps)
++	threads_total += 1
++	members_most = maxi(members_most, members)
++	if members >= 8 and steps * 100 / members > per_member_most:
++		per_member_most = steps * 100 / members
++		per_member_at = members
++
++
++static func end_substep() -> void:
++	steps_most = maxi(steps_most, sub_most)
++	sum_most = maxi(sum_most, sub_sum)
++	steps_total += sub_sum
++	last_sum = sub_sum
++	last_most = sub_most
++	sub_sum = 0
++	sub_most = 0
++	substeps += 1
+diff --git a/src/liquids/twin/settle_flat.gd b/src/liquids/twin/settle_flat.gd
+new file mode 100644
+index 0000000..0417973
+--- /dev/null
++++ b/src/liquids/twin/settle_flat.gd
+@@ -0,0 +1,529 @@
++class_name LiqSettleFlat
++extends RefCounted
++## Spike 5 (throwaway): a settle stage of bounded passes, behind
++## LiqSpike's switch "flat". It keeps S1 to S6, S9, S11 to S14 and the
++## guard N5 of the settling design and replaces the pass loop and its
++## candidates (S7, S8, S10, S15, S17) and S18's valuing.
++##
++## A phase (S2's four, the per-cell lists rebuilt before each) is two
++## passes:
++##   the plan   one thread a pair. It reads its two cells' lists and
++##              particle words as the phase found them, the stage 3
++##              fields, the pressure and the table, and writes order
++##              words of its own two cells' particles and nothing else.
++##              Its work is a fixed number of walks of the two lists.
++##   the apply  one thread a particle. It reads its own words and its
++##              own order words and writes its own words.
++## The plan of a pair:
++##   1. For each class, densest first: the optimum single transfer t* of
++##      S13 on the class sums as they stand (after the transfers planned
++##      before it), carried out by one walk: the taking-part particles of
++##      the class in the giving cell cross whole while the amounts before
++##      one, plus its own, come to no more than t*; the first that does
++##      not cross gives the remainder to the smallest particle of its key
++##      in the other cell (held to its room, the dead band, the pace).
++##   2. In a quiet pair, for each two classes neither of which moved in
++##      1: the exchange of S15's closed form on the class sums, an amount
++##      v of the one class a to b and of the other b to a, each side
++##      carried out as in 1 (whole particles by the prefix rule, the
++##      remainder as a share). Both sides must deliver the same amount:
++##      v is lowered to the lesser delivery and the walks made again, at
++##      most ROUNDS times; unequal after that, no exchange. In a vertical
++##      pair of more than one class S18's credit paces it: the upper
++##      cell's particles of the class passing down gain the pair's rate,
++##      only those at a cell of credit cross whole, and the share of the
++##      class passing down is held to S18's cap.
++## Every transfer is at most its optimum on the sums it was planned on,
++## so each lowers S6's potential or leaves it.
++
++const FRAC_ONE := FixedMath.FRAC_ONE
++const POS_ONE := FixedMath.POS_ONE
++const OP_CROSS := 1
++const OP_GIVE := 2
++const OP_RECV := 4
++const OP_HOLDER := 8
++const OP_UPPER := 16
++const OP_EVEN := 32
++## The switch "hold": the crossing is a paced one and its holder pays.
++const OP_PAY := 64
++const ROUNDS := 3
++## A delivery's fields.
++const D_WHOLE := 0
++const D_GIVER := 1
++const D_RECEIVER := 2
++const D_SHARE := 3
++const D_STEPS := 4
++## 1 when the remainder passes as a crossing with change (the giver
++## crosses whole and gives its amount less the remainder to the receiver,
++## which stands in the giver's own cell); 0 for a share.
++const D_CHANGE := 5
++## 1 when a particle that may cross whole (in a paced delivery: a holder
++## that is due) stopped the prefix: it is the delivery's giver.
++const D_DUE := 6
++
++static var _op := PackedInt32Array()
++static var _amt := PackedInt64Array()
++static var _e := PackedInt64Array()
++static var _sa := PackedInt64Array()
++static var _sb := PackedInt64Array()
++static var _gain := PackedInt64Array()
++static var _crossers := PackedInt32Array()
++## The switch "both": while a pair's exchanges are planned, a particle
++## that already holds an order of this phase (it crosses, gives or
++## receives in a single transfer) is passed over by every walk, so an
++## exchange is made among the particles left, also for a class that moved.
++static var _skip_ordered := false
++## A probe's counts of the exchanges of step 3 (never read by the law):
++## wanted (S15's amount above 0), made, given up with the two sides
++## unequal after ROUNDS, given up with nothing deliverable on a side, and
++## dropped under the dead band; and of these the ones in a paced pair.
++static var x_wanted := 0
++static var x_made := 0
++static var x_uneven := 0
++static var x_nothing := 0
++static var x_dead := 0
++static var x_wanted_paced := 0
++static var x_made_paced := 0
++## A probe's: the cell whose pairs' single transfers are printed (-1: none).
++static var dbg_cell := -1
++
++
++static func run(s: LiquidState, flags: int = 0, tally: LiqSettleTally = null) -> void:
++	var before := LiqSettle.books(s) if tally != null else PackedInt64Array()
++	for phase in range(LiqSettle.PHASES):
++		LiqCellLists.run(s)
++		run_phase(s, phase, flags, tally)
++	LiqSpike.end_substep()
++	if tally != null and LiqSettle.books(s) != before:
++		tally.books_bad += 1
++
++
++static func run_phase(s: LiquidState, phase: int, flags: int, tally: LiqSettleTally) -> void:
++	var n := s.live
++	_op.resize(n)
++	_op.fill(0)
++	_amt.resize(n)
++	_e.resize(n)
++	_sa.resize(n)
++	_sb.resize(n)
++	_gain.resize(n)
++	var reversed := (flags & LiqSettle.REVERSED) != 0
++	var shuffled := reversed and LiqSpike.on("shuf")
++	var pairs := LiqSettle.pairs_of(s, phase, reversed and not shuffled)
++	var count := pairs.size() / 2
++	var pair_order := _order(count, false, shuffled, 7919 + phase)
++	for at in pair_order:
++		_plan(s, pairs[2 * at], pairs[2 * at + 1], phase < LiqSettle.VERTICAL_FROM, tally)
++	for i in _order(n, reversed and not shuffled, shuffled, 104729 + phase):
++		_apply(s, i, phase)
++
++
++static func _order(n: int, reversed: bool, shuffled: bool, seed_value: int) -> PackedInt32Array:
++	## The order a pass's threads run in: ascending, reversed, or a
++	## seeded shuffle (an integer generator; the order test's alone).
++	var order := PackedInt32Array()
++	order.resize(n)
++	for i in range(n):
++		order[i] = (n - 1 - i) if reversed else i
++	if shuffled:
++		var x := seed_value
++		for i in range(n - 1, 0, -1):
++			x = (x * 1103515245 + 12345) & 0x7fffffff
++			var j := x % (i + 1)
++			var held := order[i]
++			order[i] = order[j]
++			order[j] = held
++	return order
++
++
++static func _plan(s: LiquidState, a: int, b: int, horizontal: bool, tally: LiqSettleTally) -> void:
++	if not LiqSettle.pair_runs(s, a, b):
++		return
++	var pair := LiqSettlePair.new(s, a, b, horizontal)
++	var mem: Array[PackedInt32Array] = [pair.members(0), pair.members(1)]
++	var members := mem[0].size() + mem[1].size()
++	## The gather: one walk of each list (classes, sums, fills, who takes
++	## part, the quiet gate, the guard's largest amount).
++	var steps := members
++	var gravity := LiqSettle.gravity_open(pair)
++	if tally != null and not gravity:
++		tally.passes_closed += 1
++	var relief_only := pair.loud or not gravity
++	var n := pair.rho.size()
++	var sums_a := pair.sums_a.duplicate()
++	var sums_b := pair.sums_b.duplicate()
++	var fill_a := pair.fill_a
++	var fill_b := pair.fill_b
++	var used := PackedInt32Array()
++	used.resize(n)
++	if pair.sink != null:
++		var even := (a / s.width) % 2 == 0
++		for i in mem[0]:
++			_op[i] = OP_UPPER | (OP_EVEN if even else 0)
++	var near := LiqSpike.on("near")
++	for k in range(n):
++		steps += 1
++		var t := LiqSettlePotential.optimum(pair.rho, sums_a, sums_b, k, fill_a, fill_b, pair.w_a, pair.w_b, pair.hh_a,
++			not relief_only or LiqSpike.on("loudlevel"))
++		if t == 0:
++			continue
++		var from := 0 if t > 0 else 1
++		var fill_from := fill_a if from == 0 else fill_b
++		var fill_to := fill_b if from == 0 else fill_a
++		var limit := -1
++		if near:
++			limit = (FRAC_ONE - fill_to) if fill_from + fill_to <= 2 * FRAC_ONE else absi(t)
++		var d := _deliver(s, pair, mem[from], mem[1 - from], k, absi(t), false, 0, 0, limit,
++			LiqSpike.on("change") and not (pair.loud and LiqSpike.on("quietchange")), fill_from > FRAC_ONE)
++		steps += d[D_STEPS]
++		var share: int = d[D_SHARE]
++		if share < _dead_band():
++			share = 0
++		elif not LiqSpike.on("nopace"):
++			share = LiqSettleShare.paced_amount(share, s.substance_viscosity[s.particle(d[D_GIVER], LiquidConstants.W_SUBSTANCE)])
++		if d[D_CHANGE] == 1 and (share < _change_least()
++				or s.particle(d[D_RECEIVER], LiquidConstants.W_AMOUNT) + s.particle(d[D_GIVER], LiquidConstants.W_AMOUNT) - share > LiquidConstants.SHARE_CEIL_Q):
++			share = 0
++		var x: int = d[D_WHOLE] + share
++		if x == 0:
++			continue
++		_write(s, d, share)
++		if dbg_cell >= 0 and (a == dbg_cell or b == dbg_cell):
++			print("DBG pair %d,%d %s loud %s gravity %s fills %d %d class %d t %d crossers %d share %d members %d %d" % [a, b, "h" if horizontal else "v",
++				str(pair.loud), str(gravity), fill_a, fill_b, k, t, _crossers.size(), share, mem[0].size(), mem[1].size()])
++		if tally != null:
++			tally.taken[LiqSettleChoice.MOVE_AB if from == 0 else LiqSettleChoice.MOVE_BA] += _crossers.size()
++			if share > 0:
++				tally.taken[LiqSettleChoice.SHARE] += 1
++		var signed := x if from == 0 else -x
++		sums_a[k] -= signed
++		sums_b[k] += signed
++		fill_a -= signed
++		fill_b += signed
++		used[k] = 1
++	if not relief_only and n >= 2 and not LiqSpike.on("nox"):
++		if LiqSpike.on("both"):
++			var none := PackedInt32Array()
++			none.resize(n)
++			_skip_ordered = true
++			steps += _exchanges(s, pair, mem, sums_a, sums_b, none, tally)
++			_skip_ordered = false
++		else:
++			steps += _exchanges(s, pair, mem, sums_a, sums_b, used, tally)
++	LiqSpike.thread(steps, members)
++
++
++static func _exchanges(s: LiquidState, pair: LiqSettlePair, mem: Array[PackedInt32Array], sums_a: PackedInt64Array, sums_b: PackedInt64Array,
++		used: PackedInt32Array, tally: LiqSettleTally) -> int:
++	## Step 2 of the plan; returns its steps.
++	var n := pair.rho.size()
++	var steps := mem[0].size() + mem[1].size()
++	## The taking-part amount of each class on each side (one walk each).
++	var avail: Array[PackedInt64Array] = [PackedInt64Array(), PackedInt64Array()]
++	for side in range(2):
++		avail[side].resize(n)
++		for i in mem[side]:
++			if pair.takes_part(i) and not _passed(i):
++				avail[side][pair.class_at(i)] += pair.amount_of(i)
++	var paced := pair.sink != null
++	var waited := false
++	var with_change := LiqSpike.on("change") or LiqSpike.on("xchange")
++	## The switch "hold": a class pair whose exchange is wanted makes its
++	## holders and they gain even when one of the two classes moved in a
++	## single transfer of this pair (no exchange is then made).
++	var hold := LiqSpike.on("hold") and paced
++	var held_class := PackedInt32Array()
++	held_class.resize(n)
++	for k1 in range(n):
++		for k2 in range(k1 + 1, n):
++			steps += 1
++			var was_used := used[k1] == 1 or used[k2] == 1
++			if was_used and not hold:
++				continue
++			var gh := LiqSettlePotential.xshare_gh_closed(pair.rho, sums_a, sums_b, k1, k2, pair.hh_a)
++			if gh[0] == 0:
++				continue
++			var down := k1 if gh[0] < 0 else k2
++			var up := k2 if gh[0] < 0 else k1
++			if paced and down != k1:
++				continue
++			var t_max := mini(mini(avail[0][down], avail[1][up]), FRAC_ONE)
++			var t := LiqSettlePotential.xshare_amount(-absi(gh[0]), gh[1], t_max)
++			if t <= 0:
++				continue
++			var gain := 0
++			var cap := 0
++			if paced:
++				gain = pair.sink.gain_of(k1, k2)
++				cap = pair.sink.share_cap(k1, k2)
++				if held_class[down] == 0:
++					steps += mem[0].size()
++					for i in mem[0]:
++						if pair.takes_part(i) and pair.class_at(i) == down:
++							_op[i] |= OP_HOLDER
++							_gain[i] = gain
++							if s.particle(i, LiquidConstants.W_SINK_CREDIT) + gain < POS_ONE:
++								waited = true
++				elif hold:
++					## The class's holders gained by an earlier class pair.
++					continue
++				held_class[down] = 1
++				if was_used:
++					continue
++				used[k1] = 1
++				used[k2] = 1
++			x_wanted += 1
++			if paced:
++				x_wanted_paced += 1
++			var v := t
++			var d1: Array = []
++			var d2: Array = []
++			var cross_1 := PackedInt32Array()
++			var cross_2 := PackedInt32Array()
++			var even := false
++			for turn in range(ROUNDS):
++				d1 = _deliver(s, pair, mem[0], mem[1], down, v, paced, gain, cap, -1, with_change)
++				cross_1 = _crossers.duplicate()
++				## The switch "paceup": in a paced pair a whole particle
++				## crosses, either way, only in an exchange in which a holder
++				## that is due crosses (S18: the candidate waits for its
++				## holder). Without it the lighter class's whole particle
++				## crosses up against a share of the denser, unpaced.
++				var no_whole: bool = paced and LiqSpike.on("paceup") and d1[D_WHOLE] == 0 and d1[D_CHANGE] == 0
++				## The switch "paydue": a due holder that is too large to cross
++				## whole gives the share, and that is its passage as well: the
++				## lighter class's whole particles may cross against it, and it
++				## pays (S18's exchange with change, whose holder is due).
++				if no_whole and LiqSpike.on("paydue") and d1[D_DUE] == 1 and d1[D_SHARE] > 0:
++					no_whole = false
++				d2 = _deliver(s, pair, mem[1], mem[0], up, v, false, 0, 0, -1, with_change, false, no_whole)
++				cross_2 = _crossers.duplicate()
++				steps += d1[D_STEPS] + d2[D_STEPS]
++				var x1: int = d1[D_WHOLE] + d1[D_SHARE]
++				var x2: int = d2[D_WHOLE] + d2[D_SHARE]
++				if x1 == x2:
++					even = true
++					v = x1
++					break
++				v = mini(x1, x2)
++				if v == 0:
++					break
++			if dbg_cell >= 0 and (pair.a == dbg_cell or pair.b == dbg_cell):
++				print("DBG exchange pair %d,%d %s classes %d down %d up: g %d h %d t_max %d t %d -> v %d even %s | down: whole %d giver %d receiver %d share %d | up: whole %d giver %d receiver %d share %d | fills %d %d paced %s gain %d cap %d" % [
++					pair.a, pair.b, "h" if pair.horizontal else "v", down, up, gh[0], gh[1], t_max, t, v, str(even), d1[D_WHOLE], d1[D_GIVER], d1[D_RECEIVER],
++					d1[D_SHARE], d2[D_WHOLE], d2[D_GIVER], d2[D_RECEIVER], d2[D_SHARE], pair.fill_a, pair.fill_b, str(paced), gain, cap])
++			if not even or v == 0:
++				if v == 0:
++					x_nothing += 1
++				else:
++					x_uneven += 1
++				continue
++			var share_1: int = d1[D_SHARE]
++			var share_2: int = d2[D_SHARE]
++			var pure: bool = cross_1.is_empty() and cross_2.is_empty() and d1[D_CHANGE] == 0 and d2[D_CHANGE] == 0
++			if pure:
++				if v < maxi(2, _dead_band()):
++					x_dead += 1
++					continue
++				var thick := maxi(s.substance_viscosity[s.particle(d1[D_GIVER], LiquidConstants.W_SUBSTANCE)],
++					s.substance_viscosity[s.particle(d2[D_GIVER], LiquidConstants.W_SUBSTANCE)])
++				var v_paced := v if LiqSpike.on("nopace") else LiqSettleShare.paced_amount(v, thick)
++				if paced:
++					v_paced = maxi(1, mini(v_paced, cap))
++				v = v_paced
++				share_1 = v
++				share_2 = v
++			_crossers = cross_1
++			_write(s, d1, share_1)
++			if paced:
++				for i in cross_1:
++					_op[i] |= OP_PAY
++				if d1[D_CHANGE] == 1:
++					_op[d1[D_GIVER]] |= OP_PAY
++				if LiqSpike.on("paydue") and d1[D_DUE] == 1 and share_1 > 0 and not cross_2.is_empty():
++					_op[d1[D_GIVER]] |= OP_PAY
++			_crossers = cross_2
++			_write(s, d2, share_2)
++			sums_a[down] -= v
++			sums_b[down] += v
++			sums_a[up] += v
++			sums_b[up] -= v
++			used[k1] = 1
++			used[k2] = 1
++			x_made += 1
++			if paced:
++				x_made_paced += 1
++			if tally != null:
++				tally.taken[LiqSettleChoice.XSHARE if pure else LiqSettleChoice.CHANGE] += 1
++	if tally != null and waited:
++		tally.waits += 1
++	return steps
++
++
++static func _passed(i: int) -> bool:
++	## Whether a walk passes particle i over: under "both", while the
++	## exchanges are planned, it already holds an order of this phase.
++	return _skip_ordered and (_op[i] & (OP_CROSS | OP_GIVE | OP_RECV)) != 0
++
++
++static func _change_least() -> int:
++	## The least remainder a crossing with change carries: the particle it
++	## lands in the other cell is no sliver (SIZE_MIN_Q), or with the
++	## switch "change1" the dead band.
++	return _dead_band() if LiqSpike.on("change1") else LiquidConstants.SIZE_MIN_Q
++
++
++static func _dead_band() -> int:
++	return 1 if LiqSpike.on("nodead") else LiquidConstants.SHARE_MIN_Q
++
++
++static func _deliver(s: LiquidState, pair: LiqSettlePair, src: PackedInt32Array, dst: PackedInt32Array, k: int, target: int, due_only: bool,
++		gain: int, cap: int, limit: int, change: bool = false, relief: bool = false, no_whole: bool = false) -> Array:
++	## One side of a transfer of at most `target` of class k out of the
++	## cell whose order is src: the whole particles that cross by the
++	## prefix rule (left in _crossers), the giver (the first taking-part
++	## particle of the class that does not cross), its receiver and the
++	## share. One walk of src and, for the receiver, one of dst.
++	var whole := 0
++	var giver := -1
++	var stopper := -1
++	var stopped := false
++	var steps := 0
++	_crossers = PackedInt32Array()
++	for i in src:
++		steps += 1
++		if not pair.takes_part(i) or pair.class_at(i) != k or _passed(i):
++			continue
++		var amount := pair.amount_of(i)
++		var eligible := not no_whole and (not due_only or s.particle(i, LiquidConstants.W_SINK_CREDIT) + gain >= POS_ONE)
++		if eligible and not stopped:
++			if whole + amount <= target:
++				_crossers.append(i)
++				whole += amount
++				continue
++			stopped = true
++			stopper = i
++			if due_only and LiqSpike.on("paydue"):
++				## The due holder gives the share, not an earlier one that waits.
++				giver = i
++		if giver < 0:
++			giver = i
++		if stopped:
++			break
++	var share := 0
++	var receiver := -1
++	var rest := target - whole
++	if rest > 0 and giver >= 0:
++		var key := pair.key_of(giver)
++		var under := LiquidConstants.SHARE_CEIL_Q
++		for j in dst:
++			steps += 1
++			if not pair.takes_part(j) or pair.key_of(j) != key or _passed(j):
++				continue
++			var held := pair.amount_of(j)
++			if held < under:
++				under = held
++				receiver = j
++				if LiqSpike.on("small"):
++					break
++		if receiver >= 0:
++			share = mini(mini(rest, pair.amount_of(giver)), LiquidConstants.SHARE_CEIL_Q - under)
++			if cap > 0:
++				share = mini(share, cap)
++		elif change and stopper >= 0 and rest >= _change_least():
++			## No particle of the key stands in the other cell: the particle
++			## that stopped the prefix crosses whole and gives its amount
++			## less the remainder to the smallest other particle of its key
++			## that stays in its own cell (one more walk of src).
++			var key_s := pair.key_of(stopper)
++			var back := pair.amount_of(stopper) - rest
++			var least := LiquidConstants.SHARE_CEIL_Q
++			var taker := -1
++			for j in src:
++				steps += 1
++				if j == stopper or not pair.takes_part(j) or pair.key_of(j) != key_s or _crossers.has(j) or _passed(j):
++					continue
++				var held := pair.amount_of(j)
++				if held < least and held + back <= LiquidConstants.SHARE_CEIL_Q:
++					least = held
++					taker = j
++			if taker >= 0:
++				return [whole, stopper, taker, rest, steps, 1, 1]
++		if receiver < 0 and limit >= 0 and stopper >= 0:
++			## The switch "near": no particle of the key stands in the other
++			## cell, so the remainder cannot pass as a share. The particle
++			## that stopped the prefix crosses whole when that leaves no
++			## cell over a cell that was not (limit) and either the giving
++			## cell is over a cell (relief) or the crossing ends nearer the
++			## optimum than staying (twice the remainder is more than its
++			## amount: the one-class descent of the tree's whole move).
++			var amount_s := pair.amount_of(stopper)
++			if whole + amount_s <= limit and (relief or 2 * rest > amount_s):
++				_crossers.append(stopper)
++				whole += amount_s
++	return [whole, giver, receiver, share, steps, 0, 1 if (stopper >= 0 and giver == stopper) else 0]
++
++
++static func _write(s: LiquidState, d: Array, share: int) -> void:
++	## The pair's thread writes the order words of the delivery's
++	## particles: the crossers (in _crossers), and for a share the giver's
++	## and the receiver's amount and the parts of S14.
++	for i in _crossers:
++		_op[i] |= OP_CROSS
++	if share <= 0:
++		return
++	var giver: int = d[D_GIVER]
++	var receiver: int = d[D_RECEIVER]
++	var held := s.particle(giver, LiquidConstants.W_AMOUNT)
++	assert((_op[giver] & (OP_GIVE | OP_RECV | OP_CROSS)) == 0 and (_op[receiver] & (OP_GIVE | OP_RECV | OP_CROSS)) == 0,
++		"LiqSettleFlat: a particle is given two orders in one phase")
++	if d[D_CHANGE] == 1:
++		## A crossing with change: the giver crosses and what passes to
++		## the receiver is its amount less the remainder.
++		_op[giver] |= OP_CROSS
++		share = held - share
++		assert(share > 0 and s.particle(receiver, LiquidConstants.W_AMOUNT) + share <= LiquidConstants.SHARE_CEIL_Q,
++			"LiqSettleFlat: a crossing's change is not 1 to the receiver's room")
++	var e := LiquidMath.mul_div_u(s.particle(giver, LiquidConstants.W_ENERGY), share, held)
++	var sa := LiquidMath.mul_div_u(s.particle(giver, LiquidConstants.W_SOLUTE_AMT_A), share, held)
++	var sb := LiquidMath.mul_div_u(s.particle(giver, LiquidConstants.W_SOLUTE_AMT_B), share, held)
++	for i: int in [giver, receiver]:
++		_op[i] |= OP_GIVE if i == giver else OP_RECV
++		_amt[i] = share
++		_e[i] = e
++		_sa[i] = sa
++		_sb[i] = sb
++
++
++static func _apply(s: LiquidState, i: int, phase: int) -> void:
++	## One particle's thread: its own order, its own words.
++	var op := _op[i]
++	if op == 0:
++		return
++	if (op & (OP_GIVE | OP_RECV)) != 0:
++		var way := -1 if (op & OP_GIVE) != 0 else 1
++		s.set_particle(i, LiquidConstants.W_ENERGY, s.particle(i, LiquidConstants.W_ENERGY) + way * _e[i])
++		s.set_particle(i, LiquidConstants.W_SOLUTE_AMT_A, s.particle(i, LiquidConstants.W_SOLUTE_AMT_A) + way * _sa[i])
++		s.set_particle(i, LiquidConstants.W_SOLUTE_AMT_B, s.particle(i, LiquidConstants.W_SOLUTE_AMT_B) + way * _sb[i])
++		s.set_particle(i, LiquidConstants.W_AMOUNT, s.particle(i, LiquidConstants.W_AMOUNT) + way * _amt[i])
++	if (op & OP_UPPER) != 0:
++		var credit := 0
++		if (op & OP_HOLDER) != 0:
++			credit = s.particle(i, LiquidConstants.W_SINK_CREDIT) + _gain[i]
++			var pays := (op & OP_CROSS) != 0 and (not LiqSpike.on("hold") or (op & OP_PAY) != 0)
++			if LiqSpike.on("paydue") and (op & OP_PAY) != 0:
++				pays = true
++			if pays:
++				credit -= POS_ONE
++				if (op & OP_EVEN) != 0 and (op & OP_CROSS) != 0:
++					credit -= _gain[i]
++		s.set_particle(i, LiquidConstants.W_SINK_CREDIT, clampi(credit, -POS_ONE, POS_ONE))
++	if (op & OP_CROSS) != 0:
++		var horizontal := phase < LiqSettle.VERTICAL_FROM
++		var word := LiquidConstants.W_POS_X if horizontal else LiquidConstants.W_POS_Y
++		var pos := s.particle(i, word)
++		var c := pos >> FixedMath.POS_SHIFT
++		var face := ((c + 1) if (c & 1) == (phase & 1) else c) * POS_ONE
++		s.set_particle(i, word, face + (face - 1 - pos))
++		s.set_particle(i, LiquidConstants.W_VEL_X if horizontal else LiquidConstants.W_VEL_Y, 0)
++		s.set_particle(i, LiquidConstants.W_CARRY_X if horizontal else LiquidConstants.W_CARRY_Y, 0)
+diff --git a/tests/perf/liquids/settling/spk_seen.gd b/tests/perf/liquids/settling/spk_seen.gd
+new file mode 100644
+index 0000000..e2c945f
+--- /dev/null
++++ b/tests/perf/liquids/settling/spk_seen.gd
+@@ -0,0 +1,90 @@
++extends RefCounted
++## Spike 5 (throwaway): what the player sees of the liquid, read from the
++## twin's state at a tick's end by the layer's own rule (LiquidLayer.
++## sums_of and encode, the compose shader's liquid branch), without a
++## readback: fill_all is the sum of the cell's live amounts of every
++## kind, the dominant the substance of the largest summed amount (the
++## lower id on a tie; over every key of the cell, where the readback
++## keeps four slots), and a cell's drawn state is
++##   0                          when fill_all < FRAC_ONE / 16;
++##   2 * dominant + partial     else, partial = 1 when the layer's G
++##                              byte, min(255, fill_all * 255 / FRAC_ONE),
++##                              is at most 191 (the shader's l.g < 0.75).
++## The shader reads neither the layer's B (gas or sediment) nor its A.
++
++const DRAW_FROM_Q := FixedMath.FRAC_ONE / 16
++
++var _code := PackedInt32Array()
++var _fill := PackedInt64Array()
++var _have := false
++## Per tick: the cells whose drawn state changed since the tick before,
++## and the greatest change of one cell's fill_all.
++var changed: Array[int] = []
++var motion: Array[int] = []
++
++
++func tick(s: LiquidState) -> void:
++	var n := s.cell_count
++	var fill := PackedInt64Array()
++	fill.resize(n)
++	var by := {}
++	for i in range(s.live):
++		var amount := s.particle(i, LiquidConstants.W_AMOUNT)
++		if amount <= 0:
++			continue
++		var cell := s.cell_of_particle(i)
++		fill[cell] += amount
++		var key := cell * s.sub_cap + s.particle(i, LiquidConstants.W_SUBSTANCE)
++		by[key] = int(by.get(key, 0)) + amount
++	var best := PackedInt64Array()
++	best.resize(n)
++	var dominant := PackedInt32Array()
++	dominant.resize(n)
++	for key: int in by:
++		var cell := key / s.sub_cap
++		var sub := key % s.sub_cap
++		var total: int = by[key]
++		if total > best[cell] or (total == best[cell] and dominant[cell] != 0 and sub < dominant[cell]):
++			best[cell] = total
++			dominant[cell] = sub
++	var code := PackedInt32Array()
++	code.resize(n)
++	var differ := 0
++	var moved := 0
++	for cell in range(n):
++		if fill[cell] >= DRAW_FROM_Q:
++			var g := mini(fill[cell] * 255 / FixedMath.FRAC_ONE, 255)
++			code[cell] = 2 * dominant[cell] + (1 if g <= 191 else 0)
++		if _have:
++			if code[cell] != _code[cell]:
++				differ += 1
++			moved = maxi(moved, absi(fill[cell] - _fill[cell]))
++	changed.append(differ)
++	motion.append(moved)
++	_code = code
++	_fill = fill
++	_have = true
++
++
++func row(stop: int, cap: int, rest: int) -> Dictionary:
++	## The measures of ruling R327. The series' index is the tick. A run
++	## that ended at a held rest is read as going on unchanged to its cap.
++	var ran := changed.size()
++	var end := maxi(cap, ran) if rest >= 0 else ran
++	var last := -1
++	for t in range(ran):
++		if changed[t] > 0:
++			last = t
++	var still := maxi(stop + 1, last + 1)
++	var flicker := 0
++	var fill_motion := 0
++	var flicker_after := 0
++	for t in range(maxi(0, end - 50), end):
++		if t < ran:
++			flicker += changed[t]
++			fill_motion = maxi(fill_motion, motion[t])
++	for t in range(mini(ran, stop + 1), ran):
++		flicker_after += changed[t]
++	return {"still_at": still, "still_past": end - still, "flicker": flicker, "fill_motion": fill_motion, "flicker_after_stop": flicker_after,
++		"steps_most": LiqSpike.steps_most, "steps_sum_most": LiqSpike.sum_most, "steps_total": LiqSpike.steps_total,
++		"threads_total": LiqSpike.threads_total, "stage_runs": LiqSpike.substeps, "members_most": LiqSpike.members_most, "arm": LiqSpike.arm()}

@@ -1,0 +1,10 @@
+arm F3: 8 jobs, 2 at once, switches [ ]
+done     pours__pour_Mercury in 218 s
+done     pours__pour_Water in 352 s
+done     outside in 14 s
+done     heap in 17 s
+done     family in 621 s
+kept     pours2__pour2_wm
+kept     pours2__pour2_mw
+done     order in 61 s
+arm F3: queue empty, 0 job(s) cut
