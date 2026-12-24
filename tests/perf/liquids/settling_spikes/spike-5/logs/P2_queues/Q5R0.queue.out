@@ -1,0 +1,4 @@
+arm Q5R0: 2 jobs, 1 at once, switches [ ]
+done     pours__pour_Water in 378 s
+done     pours2__pour2_mw in 1033 s
+arm Q5R0: queue empty, 0 job(s) cut

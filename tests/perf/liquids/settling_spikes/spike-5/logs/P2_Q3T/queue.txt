@@ -1,0 +1,3 @@
+2026-12-24 12:59:29 family__gen_2_11_13_4 status 0 seconds 25 switches [ ]
+2026-12-24 13:18:26 pours2__pour2_mw status 0 seconds 1040 switches [ ]
+2026-12-24 13:19:07 pours2__pour2_wm status 0 seconds 1081 switches [ ]

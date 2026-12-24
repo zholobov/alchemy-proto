@@ -1,0 +1,22 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+Loaded 19 substances
+FIXT e:well_keys | arm flat,change,both,paceup,paydue,twice | at rest -1 | first asleep -1 | ticks run 300 | sorted from -1 | unsorted 1048576 q in 1 columns | spread 0 q | over 0 holes 0 short 0 | live 12 (laid 12) | moving 3 nonzero 3 | amounts by substance equal to the start true | stage books bad 0 | fixed point -1 | taken [0, 0, 14081, 0, 0, 0, 0, 0] | hash 8595961754039379282
+FIXC e:well_keys | pairs of two classes run 3600, loud 29 | flat stage's exchanges: wanted 7142 (in a paced pair 7142), made 0, nothing deliverable on a side 4104, under the dead band 0, unequal after the rounds 3038 | whole particles past the optimum 0
+CELL e:well_keys (1, 1) fill 1048576 | M:149796 M:149796 M:149796 M:149796 M:149796 M:149796 M:149800
+CELL e:well_keys (1, 2) fill 1048576 | W:209715 W:209715 W:209715 W:209715 W:209716
+FIXT f:three | arm flat,change,both,paceup,paydue,twice | at rest -1 | first asleep -1 | ticks run 300 | sorted from 184 | unsorted 0 q in 0 columns | spread 0 q | over 0 holes 0 short 0 | live 24 (laid 24) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point -1 | taken [0, 14251, 3, 0, 0, 12, 40, 4] | hash -988497199427888161
+FIXC f:three | pairs of two classes run 7199, loud 100 | flat stage's exchanges: wanted 2548 (in a paced pair 2548), made 44, nothing deliverable on a side 2474, under the dead band 30, unequal after the rounds 0 | whole particles past the optimum 0
+CELL f:three (1, 1) fill 1048576 | O:217867 O:216593 O:36143 O:53685 O:131072 O:131072 O:131072 O:131072
+CELL f:three (1, 2) fill 1048576 | W:202330 W:175068 W:203024 W:201270 W:673 W:4067 W:131072 W:131072
+CELL f:three (1, 3) fill 1048576 | M:177073 M:89811 M:77662 M:151274 M:147339 M:139206 M:135139 M:131072
+FIXT f:three_uneven | arm flat,change,both,paceup,paydue,twice | at rest -1 | first asleep -1 | ticks run 300 | sorted from 50 | unsorted 767 q in 1 columns | spread 0 q | over 0 holes 0 short 0 | live 17 (laid 18) | moving 2 nonzero 2 | amounts by substance equal to the start true | stage books bad 0 | fixed point -1 | taken [0, 12423, 277, 0, 0, 62, 49, 10] | hash -302329690058318247
+FIXC f:three_uneven | pairs of two classes run 7200, loud 3112 | flat stage's exchanges: wanted 2059 (in a paced pair 2059), made 59, nothing deliverable on a side 386, under the dead band 1614, unequal after the rounds 0 | whole particles past the optimum 0
+CELL f:three_uneven (1, 1) fill 1048576 | O:48048 O:33157 O:288818 O:181464 O:322323 O:174766
+CELL f:three_uneven (1, 2) fill 1048576 | M:767 W:357062 W:464237 W:4482 W:222028
+CELL f:three_uneven (1, 3) fill 1048576 | M:167219 M:167959 M:287547 M:231272 M:193812 W:767
+FIXT f:three_keys | arm flat,change,both,paceup,paydue,twice | at rest 9 | first asleep 9 | ticks run 29 | sorted from -1 | unsorted 1797560 q in 1 columns | spread 0 q | over 0 holes 0 short 0 | live 18 (laid 18) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point 1 | taken [0, 2, 0, 0, 0, 0, 0, 1] | hash 6421015977387170304
+FIXC f:three_keys | pairs of two classes run 228, loud 0 | flat stage's exchanges: wanted 425 (in a paced pair 425), made 1, nothing deliverable on a side 280, under the dead band 0, unequal after the rounds 144 | whole particles past the optimum 0
+CELL f:three_keys (1, 1) fill 1048576 | W:209715 W:209715 W:209715 W:209715 W:209716
+CELL f:three_keys (1, 2) fill 1098508 | M:149796 M:149796 M:149796 M:149796 M:149800 O:174762 O:174762
+CELL f:three_keys (1, 3) fill 998644 | M:149796 M:149796 O:174762 O:174762 O:174762 O:174766

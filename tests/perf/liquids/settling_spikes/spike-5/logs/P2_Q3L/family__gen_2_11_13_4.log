@@ -1,0 +1,122 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+=== settling probe: set family, 1 scenes ===
+CNT gen:2:11:13:4 tick 0 | live 38 | mends 0 merges 0 divisions 19 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 0, 0, 0, 0, 0, 0, 0]
+CNT gen:2:11:13:4 tick 1 | live 76 | mends 0 merges 0 divisions 38 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 0, 0, 0, 0, 0, 0, 0]
+CNT gen:2:11:13:4 tick 2 | live 76 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 0, 0, 0, 0, 0, 0, 0]
+CNT gen:2:11:13:4 tick 3 | live 76 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 0, 0, 0, 0, 0, 0, 0]
+CNT gen:2:11:13:4 tick 4 | live 88 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 0, 0, 0, 0, 0, 0, 0]
+CNT gen:2:11:13:4 tick 5 | live 100 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 0, 0, 0, 0, 0, 0, 0]
+CNT gen:2:11:13:4 tick 6 | live 112 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 6, loud 6 | unsorted 0 q | taken [0, 0, 0, 0, 0, 0, 0, 0]
+CNT gen:2:11:13:4 tick 7 | live 137 | mends 3 merges 0 divisions 16 | givers emptied 0 | pairs of two classes 134, loud 120 | unsorted 224300 q | taken [0, 3, 3, 0, 0, 23, 11, 22]
+CNT gen:2:11:13:4 tick 8 | live 152 | mends 3 merges 0 divisions 6 | givers emptied 0 | pairs of two classes 273, loud 210 | unsorted 165207 q | taken [0, 8, 5, 0, 0, 124, 35, 42]
+CNT gen:2:11:13:4 tick 9 | live 170 | mends 7 merges 0 divisions 13 | givers emptied 0 | pairs of two classes 249, loud 177 | unsorted 426013 q | taken [0, 20, 16, 0, 0, 229, 43, 77]
+CNT gen:2:11:13:4 tick 10 | live 182 | mends 8 merges 1 divisions 11 | givers emptied 2 | pairs of two classes 390, loud 317 | unsorted 240399 q | taken [0, 37, 22, 0, 0, 341, 102, 156]
+CNT gen:2:11:13:4 tick 11 | live 193 | mends 6 merges 0 divisions 5 | givers emptied 0 | pairs of two classes 418, loud 242 | unsorted 123960 q | taken [0, 68, 64, 0, 0, 510, 161, 211]
+CNT gen:2:11:13:4 tick 12 | live 208 | mends 12 merges 0 divisions 15 | givers emptied 0 | pairs of two classes 483, loud 266 | unsorted 283780 q | taken [0, 104, 118, 0, 0, 709, 228, 274]
+CNT gen:2:11:13:4 tick 13 | live 213 | mends 11 merges 0 divisions 4 | givers emptied 0 | pairs of two classes 560, loud 351 | unsorted 397953 q | taken [0, 117, 124, 0, 0, 837, 326, 380]
+CNT gen:2:11:13:4 tick 14 | live 220 | mends 9 merges 1 divisions 5 | givers emptied 0 | pairs of two classes 553, loud 284 | unsorted 398046 q | taken [0, 173, 153, 0, 0, 1034, 414, 439]
+CNT gen:2:11:13:4 tick 15 | live 221 | mends 14 merges 3 divisions 6 | givers emptied 0 | pairs of two classes 540, loud 212 | unsorted 312909 q | taken [0, 218, 164, 0, 0, 1281, 510, 499]
+CNT gen:2:11:13:4 tick 16 | live 222 | mends 14 merges 0 divisions 3 | givers emptied 0 | pairs of two classes 531, loud 170 | unsorted 88148 q | taken [0, 236, 179, 0, 0, 1496, 592, 535]
+CNT gen:2:11:13:4 tick 17 | live 232 | mends 10 merges 0 divisions 9 | givers emptied 1 | pairs of two classes 589, loud 309 | unsorted 74176 q | taken [0, 268, 214, 0, 0, 1653, 712, 622]
+CNT gen:2:11:13:4 tick 18 | live 236 | mends 13 merges 0 divisions 5 | givers emptied 0 | pairs of two classes 538, loud 213 | unsorted 216631 q | taken [0, 326, 237, 0, 0, 1846, 788, 668]
+CNT gen:2:11:13:4 tick 19 | live 239 | mends 11 merges 0 divisions 2 | givers emptied 0 | pairs of two classes 552, loud 208 | unsorted 203610 q | taken [0, 347, 243, 0, 0, 2042, 855, 710]
+CNT gen:2:11:13:4 tick 20 | live 239 | mends 11 merges 1 divisions 1 | givers emptied 1 | pairs of two classes 551, loud 256 | unsorted 704634 q | taken [0, 355, 254, 0, 0, 2250, 912, 767]
+CNT gen:2:11:13:4 tick 21 | live 240 | mends 9 merges 4 divisions 2 | givers emptied 0 | pairs of two classes 573, loud 331 | unsorted 227589 q | taken [0, 386, 274, 0, 0, 2460, 984, 826]
+CNT gen:2:11:13:4 tick 22 | live 239 | mends 8 merges 7 divisions 3 | givers emptied 1 | pairs of two classes 566, loud 290 | unsorted 120514 q | taken [0, 391, 280, 0, 0, 2632, 1076, 875]
+CNT gen:2:11:13:4 tick 23 | live 245 | mends 8 merges 1 divisions 2 | givers emptied 0 | pairs of two classes 500, loud 272 | unsorted 207179 q | taken [0, 391, 286, 0, 0, 2774, 1154, 907]
+CNT gen:2:11:13:4 tick 24 | live 247 | mends 11 merges 0 divisions 2 | givers emptied 1 | pairs of two classes 564, loud 260 | unsorted 141704 q | taken [0, 422, 315, 0, 0, 2917, 1256, 991]
+CNT gen:2:11:13:4 tick 25 | live 247 | mends 10 merges 3 divisions 1 | givers emptied 0 | pairs of two classes 572, loud 346 | unsorted 130266 q | taken [0, 432, 320, 0, 0, 3104, 1375, 1051]
+CNT gen:2:11:13:4 tick 26 | live 254 | mends 8 merges 2 divisions 5 | givers emptied 0 | pairs of two classes 566, loud 335 | unsorted 141138 q | taken [0, 445, 363, 0, 0, 3286, 1469, 1116]
+CNT gen:2:11:13:4 tick 27 | live 257 | mends 11 merges 0 divisions 2 | givers emptied 0 | pairs of two classes 594, loud 339 | unsorted 239734 q | taken [0, 468, 392, 0, 0, 3467, 1584, 1178]
+CNT gen:2:11:13:4 tick 28 | live 260 | mends 11 merges 0 divisions 2 | givers emptied 0 | pairs of two classes 605, loud 383 | unsorted 261725 q | taken [0, 477, 397, 0, 0, 3631, 1709, 1259]
+CNT gen:2:11:13:4 tick 29 | live 263 | mends 8 merges 0 divisions 1 | givers emptied 1 | pairs of two classes 604, loud 343 | unsorted 285686 q | taken [0, 510, 405, 0, 0, 3834, 1816, 1318]
+CNT gen:2:11:13:4 tick 30 | live 266 | mends 11 merges 0 divisions 2 | givers emptied 0 | pairs of two classes 566, loud 318 | unsorted 328914 q | taken [0, 527, 410, 0, 0, 3965, 1923, 1369]
+CNT gen:2:11:13:4 tick 31 | live 267 | mends 4 merges 9 divisions 2 | givers emptied 0 | pairs of two classes 602, loud 403 | unsorted 78124 q | taken [0, 557, 419, 0, 0, 4143, 2040, 1403]
+CNT gen:2:11:13:4 tick 32 | live 266 | mends 11 merges 5 divisions 3 | givers emptied 0 | pairs of two classes 603, loud 291 | unsorted 105796 q | taken [0, 587, 421, 0, 0, 4381, 2131, 1435]
+CNT gen:2:11:13:4 tick 33 | live 273 | mends 11 merges 0 divisions 6 | givers emptied 0 | pairs of two classes 587, loud 331 | unsorted 180380 q | taken [0, 602, 425, 0, 0, 4595, 2256, 1492]
+CNT gen:2:11:13:4 tick 34 | live 280 | mends 7 merges 4 divisions 6 | givers emptied 0 | pairs of two classes 536, loud 355 | unsorted 199438 q | taken [0, 612, 434, 0, 0, 4745, 2323, 1562]
+CNT gen:2:11:13:4 tick 35 | live 281 | mends 9 merges 5 divisions 3 | givers emptied 0 | pairs of two classes 603, loud 441 | unsorted 294427 q | taken [0, 630, 446, 0, 0, 4947, 2426, 1616]
+CNT gen:2:11:13:4 tick 36 | live 290 | mends 11 merges 1 divisions 8 | givers emptied 0 | pairs of two classes 659, loud 454 | unsorted 393064 q | taken [0, 665, 456, 0, 0, 5102, 2547, 1686]
+CNT gen:2:11:13:4 tick 37 | live 287 | mends 12 merges 4 divisions 1 | givers emptied 0 | pairs of two classes 675, loud 421 | unsorted 21419 q | taken [0, 693, 468, 0, 0, 5300, 2683, 1740]
+CNT gen:2:11:13:4 tick 38 | live 294 | mends 6 merges 3 divisions 4 | givers emptied 0 | pairs of two classes 629, loud 370 | unsorted 83586 q | taken [0, 731, 495, 0, 0, 5498, 2782, 1776]
+CNT gen:2:11:13:4 tick 39 | live 305 | mends 7 merges 2 divisions 8 | givers emptied 0 | pairs of two classes 592, loud 487 | unsorted 91979 q | taken [0, 739, 512, 0, 0, 5608, 2898, 1839]
+CNT gen:2:11:13:4 tick 40 | live 309 | mends 6 merges 5 divisions 3 | givers emptied 0 | pairs of two classes 521, loud 437 | unsorted 140298 q | taken [0, 764, 523, 0, 0, 5739, 2996, 1886]
+CNT gen:2:11:13:4 tick 41 | live 307 | mends 11 merges 3 divisions 0 | givers emptied 0 | pairs of two classes 620, loud 519 | unsorted 187652 q | taken [0, 798, 532, 0, 0, 5886, 3142, 1960]
+CNT gen:2:11:13:4 tick 42 | live 319 | mends 8 merges 1 divisions 8 | givers emptied 0 | pairs of two classes 549, loud 405 | unsorted 98876 q | taken [0, 834, 563, 0, 0, 6058, 3248, 2029]
+CNT gen:2:11:13:4 tick 43 | live 319 | mends 7 merges 9 divisions 4 | givers emptied 0 | pairs of two classes 575, loud 402 | unsorted 74632 q | taken [0, 852, 576, 0, 0, 6247, 3328, 2079]
+CNT gen:2:11:13:4 tick 44 | live 325 | mends 7 merges 1 divisions 2 | givers emptied 0 | pairs of two classes 678, loud 532 | unsorted 171636 q | taken [0, 882, 588, 0, 0, 6407, 3437, 2142]
+CNT gen:2:11:13:4 tick 45 | live 324 | mends 11 merges 1 divisions 0 | givers emptied 1 | pairs of two classes 610, loud 510 | unsorted 46351 q | taken [0, 895, 600, 0, 0, 6581, 3580, 2194]
+CNT gen:2:11:13:4 tick 46 | live 324 | mends 11 merges 5 divisions 4 | givers emptied 0 | pairs of two classes 556, loud 470 | unsorted 147177 q | taken [0, 917, 607, 0, 0, 6726, 3704, 2251]
+CNT gen:2:11:13:4 tick 47 | live 329 | mends 8 merges 0 divisions 2 | givers emptied 0 | pairs of two classes 565, loud 491 | unsorted 240070 q | taken [0, 947, 628, 0, 0, 6887, 3823, 2307]
+CNT gen:2:11:13:4 tick 48 | live 325 | mends 7 merges 0 divisions 5 | givers emptied 1 | pairs of two classes 559, loud 429 | unsorted 133359 q | taken [0, 962, 637, 0, 0, 7057, 3917, 2375]
+CNT gen:2:11:13:4 tick 49 | live 312 | mends 13 merges 5 divisions 5 | givers emptied 0 | pairs of two classes 538, loud 455 | unsorted 136328 q | taken [0, 973, 649, 0, 0, 7203, 3997, 2439]
+CNT gen:2:11:13:4 tick 50 | live 308 | mends 13 merges 1 divisions 10 | givers emptied 0 | pairs of two classes 614, loud 552 | unsorted 290624 q | taken [0, 1004, 679, 0, 0, 7347, 4132, 2547]
+CNT gen:2:11:13:4 tick 51 | live 313 | mends 3 merges 0 divisions 9 | givers emptied 1 | pairs of two classes 594, loud 533 | unsorted 343751 q | taken [0, 1040, 700, 0, 0, 7484, 4203, 2607]
+CNT gen:2:11:13:4 tick 52 | live 310 | mends 4 merges 1 divisions 2 | givers emptied 0 | pairs of two classes 580, loud 489 | unsorted 53151 q | taken [0, 1077, 720, 0, 0, 7616, 4289, 2640]
+CNT gen:2:11:13:4 tick 53 | live 306 | mends 7 merges 0 divisions 3 | givers emptied 0 | pairs of two classes 455, loud 427 | unsorted 193565 q | taken [0, 1148, 738, 0, 0, 7774, 4326, 2674]
+CNT gen:2:11:13:4 tick 54 | live 303 | mends 4 merges 0 divisions 1 | givers emptied 0 | pairs of two classes 521, loud 425 | unsorted 227171 q | taken [0, 1218, 772, 0, 0, 7950, 4434, 2711]
+CNT gen:2:11:13:4 tick 55 | live 293 | mends 12 merges 0 divisions 2 | givers emptied 0 | pairs of two classes 574, loud 438 | unsorted 171510 q | taken [0, 1259, 804, 0, 0, 8101, 4605, 2782]
+CNT gen:2:11:13:4 tick 56 | live 284 | mends 10 merges 0 divisions 1 | givers emptied 0 | pairs of two classes 520, loud 345 | unsorted 84110 q | taken [0, 1336, 838, 0, 0, 8344, 4720, 2836]
+CNT gen:2:11:13:4 tick 57 | live 282 | mends 4 merges 0 divisions 3 | givers emptied 1 | pairs of two classes 566, loud 243 | unsorted 11614 q | taken [0, 1414, 868, 0, 0, 8604, 4847, 2860]
+CNT gen:2:11:13:4 tick 58 | live 277 | mends 4 merges 0 divisions 0 | givers emptied 1 | pairs of two classes 530, loud 173 | unsorted 29458 q | taken [0, 1490, 900, 0, 0, 8889, 4945, 2876]
+CNT gen:2:11:13:4 tick 59 | live 271 | mends 6 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 548, loud 119 | unsorted 5533 q | taken [0, 1523, 919, 0, 0, 9217, 5075, 2897]
+CNT gen:2:11:13:4 tick 60 | live 268 | mends 3 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 477, loud 101 | unsorted 28743 q | taken [0, 1553, 935, 0, 0, 9487, 5145, 2910]
+CNT gen:2:11:13:4 tick 61 | live 266 | mends 2 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 456, loud 43 | unsorted 41895 q | taken [0, 1562, 938, 0, 0, 9702, 5191, 2914]
+CNT gen:2:11:13:4 tick 62 | live 263 | mends 3 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 449, loud 33 | unsorted 0 q | taken [0, 1578, 951, 0, 0, 9918, 5260, 2922]
+CNT gen:2:11:13:4 tick 63 | live 263 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 400, loud 0 | unsorted 0 q | taken [0, 1588, 954, 0, 0, 10169, 5270, 2922]
+CNT gen:2:11:13:4 tick 64 | live 262 | mends 1 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 384, loud 0 | unsorted 0 q | taken [0, 1589, 954, 0, 0, 10322, 5279, 2922]
+CNT gen:2:11:13:4 tick 65 | live 262 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 384, loud 0 | unsorted 0 q | taken [0, 1589, 954, 0, 0, 10470, 5279, 2922]
+CNT gen:2:11:13:4 tick 66 | live 262 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 384, loud 0 | unsorted 0 q | taken [0, 1589, 954, 0, 0, 10612, 5279, 2922]
+CNT gen:2:11:13:4 tick 67 | live 262 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 384, loud 0 | unsorted 0 q | taken [0, 1589, 954, 0, 0, 10736, 5279, 2922]
+CNT gen:2:11:13:4 tick 68 | live 262 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 384, loud 0 | unsorted 0 q | taken [0, 1589, 954, 0, 0, 10851, 5279, 2922]
+CNT gen:2:11:13:4 tick 69 | live 262 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 384, loud 0 | unsorted 0 q | taken [0, 1589, 954, 0, 0, 10960, 5279, 2922]
+CNT gen:2:11:13:4 tick 70 | live 262 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 384, loud 0 | unsorted 0 q | taken [0, 1589, 954, 0, 0, 11064, 5279, 2922]
+CNT gen:2:11:13:4 tick 71 | live 262 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 384, loud 0 | unsorted 0 q | taken [0, 1589, 954, 0, 0, 11161, 5279, 2922]
+CNT gen:2:11:13:4 tick 72 | live 261 | mends 1 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 384, loud 0 | unsorted 0 q | taken [0, 1590, 954, 0, 0, 11229, 5279, 2922]
+CNT gen:2:11:13:4 tick 73 | live 261 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 96, loud 0 | unsorted 0 q | taken [0, 1590, 954, 0, 0, 11233, 5279, 2922]
+CNT gen:2:11:13:4 tick 74 | live 261 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 1590, 954, 0, 0, 11233, 5279, 2922]
+CNT gen:2:11:13:4 tick 75 | live 261 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 1590, 954, 0, 0, 11233, 5279, 2922]
+CNT gen:2:11:13:4 tick 76 | live 261 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 1590, 954, 0, 0, 11233, 5279, 2922]
+CNT gen:2:11:13:4 tick 77 | live 261 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 1590, 954, 0, 0, 11233, 5279, 2922]
+CNT gen:2:11:13:4 tick 78 | live 261 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 1590, 954, 0, 0, 11233, 5279, 2922]
+CNT gen:2:11:13:4 tick 79 | live 261 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 1590, 954, 0, 0, 11233, 5279, 2922]
+CNT gen:2:11:13:4 tick 80 | live 261 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 1590, 954, 0, 0, 11233, 5279, 2922]
+CNT gen:2:11:13:4 tick 81 | live 261 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 1590, 954, 0, 0, 11233, 5279, 2922]
+CNT gen:2:11:13:4 tick 82 | live 261 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 1590, 954, 0, 0, 11233, 5279, 2922]
+CNT gen:2:11:13:4 tick 83 | live 261 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 1590, 954, 0, 0, 11233, 5279, 2922]
+CNT gen:2:11:13:4 tick 84 | live 261 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 1590, 954, 0, 0, 11233, 5279, 2922]
+CNT gen:2:11:13:4 tick 85 | live 261 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 1590, 954, 0, 0, 11233, 5279, 2922]
+CNT gen:2:11:13:4 tick 86 | live 261 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 1590, 954, 0, 0, 11233, 5279, 2922]
+CNT gen:2:11:13:4 tick 87 | live 261 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 1590, 954, 0, 0, 11233, 5279, 2922]
+CNT gen:2:11:13:4 tick 88 | live 261 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 1590, 954, 0, 0, 11233, 5279, 2922]
+CNT gen:2:11:13:4 tick 89 | live 261 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 1590, 954, 0, 0, 11233, 5279, 2922]
+CNT gen:2:11:13:4 tick 90 | live 261 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 1590, 954, 0, 0, 11233, 5279, 2922]
+CNT gen:2:11:13:4 tick 91 | live 261 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 1590, 954, 0, 0, 11233, 5279, 2922]
+CNT gen:2:11:13:4 tick 92 | live 261 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 1590, 954, 0, 0, 11233, 5279, 2922]
+CNT gen:2:11:13:4 tick 93 | live 261 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 1590, 954, 0, 0, 11233, 5279, 2922]
+CNT gen:2:11:13:4 tick 94 | live 261 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 1590, 954, 0, 0, 11233, 5279, 2922]
+CNTEND gen:2:11:13:4 | live 261, slivers under SIZE_MIN_Q 3 | full cells 30 | particles in a full cell: mean 8.60, least 5, most 15
+SPK gen:2:11:13:4 | arm flat,change,both,paceup,paydue,loudx | stop 47 | rest 74 | first sleep 74 | still at 63 (+237 past) | flicker 0 | flicker after the stop 138 | fill motion 0 q | moving 0 nonzero 0 | ticks 95 | steps most 246 sum most 3786 total 2058474 threads 62480 runs 859 members most 41 | steps a particle of the pair, most 8.42 (a pair of 19)
+XCH gen:2:11:13:4 | exchanges wanted 14992 (in a paced pair 3820) | made 8201 (paced 3022; in the second planning 0) | nothing deliverable on a side 4623 | of those made as a swap 0 | under the dead band 2168 | unequal after the rounds 0 | whole particles past the optimum 0
+SCENE gen:2:11:13:4 | stop 47 | at rest 74 | sorted from 62 | over 0 holes 0 short 0 | spread 19584 q over 12 columns (11 reached), top row 7, top largest 144519 q | beads 0 q | unsorted 0 q in 0 columns | live 261 dead 0 least 3167 largest 262144 under 3 above 0 | moving 0 nonzero 0 gas 0 | hash 8270770685335119487 | fixed point 1 | books 0 | waiting 3634, valuations most 0, passes closed 0, changes refused 0, stage books 0 | wakes after the first sleep 0 | 32159 ms | twin_hash -7665460604118448433 | ticks_run 95 | over_ticks 0 | pit [0, 0] | flat_from 61 | pairs_capped 0 | taken [0, 1590, 954, 0, 0, 11233, 5279, 2922] | first_sleep 74 | last_wake -1 | live_falls 51 | live_fall_most [15, 37] | cell_fall_most [10, 31, 125, 26, 16] | live_moves_asleep 0 | after_mend [1048576, 153988, 0] | momentum_lost [11047627, 8872328, 796857062650] | interface -1
+ROW { "after_mend": Array[int]([1048576, 153988, 0]), "arm": "flat,change,both,paceup,paydue,loudx", "books": 0, "books_bad": 0, "cell_fall_most": Array[int]([10, 31, 125, 26, 16]), "fill_motion": 0, "first_sleep": 74, "fixed": 1, "flags": 0, "flat_from": 61, "flicker": 0, "flicker_after_stop": 138, "form": 0, "hash": 8270770685335119487, "interface": -1, "last_wake": -1, "live_fall_most": Array[int]([15, 37]), "live_falls": 51, "live_moves_asleep": 0, "m": { "above_max": 0, "beads_q": 0, "dead": 0, "fill_most": 1049048, "gas": 0, "holes": 0, "largest_q": 262144, "least_q": 3167, "live": 261, "moving": 0, "nonzero": 0, "over": 0, "pool_columns": 12, "short": 0, "spread_q": 19584, "top_largest_q": 144519, "top_reached": 11, "top_row": 7, "top_speed": 0, "under_min": 3, "unsorted_columns": 0, "unsorted_q": 0 }, "members_most": 41, "momentum_lost": Array[int]([11047627, 8872328, 796857062650]), "ms": 32159, "no_receiver": 0, "over_ticks": 0, "pairs_capped": 0, "passes_closed": 0, "pit": [0, 0], "rest": 74, "scene": "gen:2:11:13:4", "set": "family", "sorted_from": 62, "stage_runs": 859, "steps_most": 246, "steps_sum_most": 3786, "steps_total": 2058474, "still_at": 63, "still_past": 237, "stop": 47, "taken": [0, 1590, 954, 0, 0, 11233, 5279, 2922], "threads_total": 62480, "ticks_run": 95, "twin_hash": -7665460604118448433, "valuations_most": 0, "waits": 3634, "wakes": 0 }
+TABLE family
+| scene | stop | at rest | +ticks | sorted from | over | holes | short | spread q | n | beads q | unsorted q (columns) | live | nonzero | fixed | books | wakes | s |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| gen:2:11:13:4 | 47 | 74 | 27 | 62 | 0 | 0 | 0 | 19584 | 12 | 0 | 0 (0) | 261 | 0 | 1 | 0 | 0 | 32 |
+TALLY TABLE family
+| scene | waiting | valuations most | pairs capped | passes closed | changes refused | taken by kind | watch: pair-phases, loud, paced, unpaced | first sleep | wakes | last wake | boundaries the live count fell | largest fall (tick) | a cell's largest fall: tick, cell, from, to | after it: fill most, top speed, over | live moved asleep | interface |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| gen:2:11:13:4 | 3634 | 0 | 0 | 0 | 0 | MOVE_AB 1590, MOVE_BA 954, SHARE 11233, XSHARE 5279, CHANGE 2922 | - | 74 | 0 | -1 | 51 | 15 (37) | 31, 125, 26, 16 | [1048576, 153988, 0] | 0 | -1 |
+GATE H1 family: FAIL (incomplete: 57 of 58 scenes missing: fill:6/16, fill:7/16, fill:8/16, fill:9/16, fill:10/16, fill:11/16, ...; the rows given read PASS; scenes with a failed identity or books moved: none)
+GATE H2 family: FAIL (incomplete: 57 of 58 scenes missing: fill:6/16, fill:7/16, fill:8/16, fill:9/16, fill:10/16, fill:11/16, ...; the rows given read PASS; passes closed by N5 in: none; the asserts of 7.3 are read by --gates from the set's log)
+GATE H3 family: FAIL (incomplete: 57 of 58 scenes missing: fill:6/16, fill:7/16, fill:8/16, fill:9/16, fill:10/16, fill:11/16, ...; the rows given read PASS; 1 at rest, fixed point broken in: none)
+GATE H4 family: FAIL (incomplete: 57 of 58 scenes missing: fill:6/16, fill:7/16, fill:8/16, fill:9/16, fill:10/16, fill:11/16, ...; the rows given read PASS; 1 at rest, over in: none)
+GATE H5 family: FAIL (incomplete: 57 of 58 scenes missing: fill:6/16, fill:7/16, fill:8/16, fill:9/16, fill:10/16, fill:11/16, ...; the rows given read PASS; 1 at rest, a hole or a short cell in: none)
+GATE K1 family: FAIL (incomplete: 57 of 58 scenes missing: fill:6/16, fill:7/16, fill:8/16, fill:9/16, fill:10/16, fill:11/16, ...; the rows given read FAIL; at rest 1 of 1, within 50 ticks of the stop 1; not within: none)
+GATE K2 family: FAIL (incomplete: 57 of 58 scenes missing: fill:6/16, fill:7/16, fill:8/16, fill:9/16, fill:10/16, fill:11/16, ...; the rows given read FAIL; 0 scenes, the largest spread 0 q; over the bound or awake: none)
+GATE K4 family: FAIL (incomplete: 57 of 58 scenes missing: fill:6/16, fill:7/16, fill:8/16, fill:9/16, fill:10/16, fill:11/16, ...; the rows given read FAIL; sorted 1 of 1 (floor 58), the worst column 0 q; unsorted: none)
+K3 reads the family and the outside together: run --gates on the run's logs
+=== set family: 1 scenes in 32 s ===
+Loaded 19 substances

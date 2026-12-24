@@ -1,0 +1,8 @@
+2026-12-24 14:18:10 motion status 0 seconds 5 switches [ ]
+2026-12-24 14:18:11 eruption status 0 seconds 1 switches [ ]
+2026-12-24 14:18:12 trap status 0 seconds 1 switches [ ]
+2026-12-24 14:18:27 outside status 0 seconds 15 switches [ ]
+2026-12-24 14:18:44 heap status 0 seconds 17 switches [ ]
+2026-12-24 14:19:15 flips status 0 seconds 31 switches [ ]
+2026-12-24 14:20:37 slack status 0 seconds 82 switches [ ]
+2026-12-24 14:24:04 rows status 0 seconds 207 switches [ ]

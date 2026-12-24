@@ -1,0 +1,431 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+=== settling probe: set pours2, 1 scenes ===
+CNT pour2:wm tick 0 | live 0 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 0, 0, 0, 0, 0, 0, 0]
+T 1 live 12 moving 12 nonzero 12 top 301456 skipped 0 | fill_most 262144 over 0 holes 54 short 5 spread 0 unsorted 0 | pit 0
+CNT pour2:wm tick 1 | live 12 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 0, 0, 0, 0, 0, 0, 0]
+T 2 live 24 moving 24 nonzero 24 top 340768 skipped 0 | fill_most 262144 over 0 holes 99 short 12 spread 786431 unsorted 0 | pit 0
+CNT pour2:wm tick 2 | live 24 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 0, 0, 0, 0, 0, 0, 0]
+T 3 live 36 moving 36 nonzero 36 top 380080 skipped 0 | fill_most 242119 over 0 holes 137 short 23 spread 1084982 unsorted 0 | pit 0
+CNT pour2:wm tick 3 | live 36 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 0, 0, 0, 0, 0, 0, 0]
+T 4 live 48 moving 48 nonzero 48 top 419392 skipped 0 | fill_most 242119 over 0 holes 164 short 31 spread 1724564 unsorted 0 | pit 0
+CNT pour2:wm tick 4 | live 48 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 0, 0, 0, 0, 0, 0, 0]
+T 5 live 60 moving 60 nonzero 60 top 458704 skipped 0 | fill_most 242119 over 0 holes 179 short 39 spread 2444298 unsorted 0 | pit 0
+CNT pour2:wm tick 5 | live 60 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 0, 0, 0, 0, 0, 0, 0]
+T 6 live 72 moving 72 nonzero 72 top 498016 skipped 0 | fill_most 241980 over 0 holes 167 short 57 spread 2269932 unsorted 0 | pit 0
+CNT pour2:wm tick 6 | live 72 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 0, 0, 0, 0, 0, 0, 0]
+T 7 live 84 moving 84 nonzero 84 top 537328 skipped 0 | fill_most 241979 over 0 holes 175 short 64 spread 2343783 unsorted 0 | pit 0
+CNT pour2:wm tick 7 | live 84 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 0, 0, 0, 0, 0, 0, 0]
+T 8 live 96 moving 96 nonzero 96 top 576640 skipped 0 | fill_most 241979 over 0 holes 172 short 73 spread 2424348 unsorted 0 | pit 0
+CNT pour2:wm tick 8 | live 96 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 0, 0, 0, 0, 0, 0, 0]
+T 9 live 108 moving 108 nonzero 108 top 602848 skipped 0 | fill_most 241979 over 0 holes 170 short 81 spread 2747547 unsorted 0 | pit 0
+CNT pour2:wm tick 9 | live 108 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 0, 0, 0, 0, 0, 0, 0]
+T 10 live 120 moving 118 nonzero 118 top 599572 skipped 0 | fill_most 334962 over 0 holes 134 short 81 spread 3124754 unsorted 0 | pit 302193
+CNT pour2:wm tick 10 | live 121 | mends 0 merges 0 divisions 1 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 2, 2, 0, 0, 5, 0, 0]
+T 11 live 133 moving 128 nonzero 128 top 599572 skipped 0 | fill_most 568586 over 0 holes 150 short 81 spread 3678693 unsorted 0 | pit 248186
+CNT pour2:wm tick 11 | live 133 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 4, 5, 0, 0, 29, 0, 0]
+T 12 live 145 moving 136 nonzero 136 top 599572 skipped 0 | fill_most 897983 over 0 holes 156 short 84 spread 3961469 unsorted 0 | pit 897983
+CNT pour2:wm tick 12 | live 147 | mends 0 merges 0 divisions 2 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 6, 11, 0, 0, 70, 0, 0]
+T 13 live 159 moving 140 nonzero 140 top 599572 skipped 0 | fill_most 811672 over 0 holes 139 short 86 spread 3635751 unsorted 0 | pit 811672
+CNT pour2:wm tick 13 | live 159 | mends 1 merges 0 divisions 1 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 6, 19, 0, 0, 123, 0, 0]
+T 14 live 171 moving 154 nonzero 154 top 606124 skipped 0 | fill_most 812839 over 0 holes 135 short 82 spread 4127250 unsorted 0 | pit 812839
+CNT pour2:wm tick 14 | live 172 | mends 1 merges 0 divisions 2 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 6, 20, 0, 0, 155, 0, 0]
+T 15 live 184 moving 164 nonzero 164 top 599572 skipped 0 | fill_most 974111 over 0 holes 141 short 88 spread 3842003 unsorted 0 | pit 974111
+CNT pour2:wm tick 15 | live 184 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 6, 20, 0, 0, 184, 0, 0]
+T 16 live 196 moving 172 nonzero 172 top 599572 skipped 0 | fill_most 1048610 over 0 holes 136 short 90 spread 3760180 unsorted 0 | pit 1048610
+CNT pour2:wm tick 16 | live 195 | mends 3 merges 0 divisions 2 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 6, 26, 0, 0, 214, 0, 0]
+T 17 live 207 moving 187 nonzero 187 top 599572 skipped 0 | fill_most 1048576 over 0 holes 158 short 91 spread 4640911 unsorted 0 | pit 1048576
+CNT pour2:wm tick 17 | live 205 | mends 3 merges 0 divisions 1 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 6, 28, 0, 0, 252, 0, 0]
+T 18 live 217 moving 200 nonzero 200 top 599572 skipped 0 | fill_most 967917 over 0 holes 155 short 95 spread 4520251 unsorted 0 | pit 967917
+CNT pour2:wm tick 18 | live 217 | mends 2 merges 0 divisions 2 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 7, 29, 0, 0, 278, 0, 0]
+T 19 live 229 moving 210 nonzero 210 top 599572 skipped 0 | fill_most 1048576 over 0 holes 146 short 90 spread 4963311 unsorted 0 | pit 1048576
+CNT pour2:wm tick 19 | live 230 | mends 2 merges 0 divisions 3 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 9, 30, 0, 0, 297, 0, 0]
+T 20 live 242 moving 226 nonzero 226 top 599572 skipped 0 | fill_most 967917 over 0 holes 147 short 95 spread 5086750 unsorted 0 | pit 967917
+CNT pour2:wm tick 20 | live 242 | mends 1 merges 0 divisions 1 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 9, 32, 0, 0, 315, 0, 0]
+T 21 live 254 moving 242 nonzero 242 top 599572 skipped 0 | fill_most 1048576 over 0 holes 147 short 91 spread 5162416 unsorted 0 | pit 1048576
+CNT pour2:wm tick 21 | live 254 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 9, 35, 0, 0, 318, 0, 0]
+T 22 live 266 moving 257 nonzero 257 top 599572 skipped 0 | fill_most 1048576 over 0 holes 153 short 90 spread 4996987 unsorted 0 | pit 1048576
+CNT pour2:wm tick 22 | live 269 | mends 0 merges 0 divisions 3 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 9, 37, 0, 0, 322, 0, 0]
+T 23 live 281 moving 272 nonzero 272 top 596296 skipped 0 | fill_most 1048576 over 0 holes 140 short 91 spread 4759729 unsorted 0 | pit 766785
+CNT pour2:wm tick 23 | live 281 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 10, 40, 0, 0, 325, 0, 0]
+T 24 live 293 moving 278 nonzero 278 top 599572 skipped 0 | fill_most 1048620 over 0 holes 146 short 91 spread 4400897 unsorted 0 | pit 1048620
+CNT pour2:wm tick 24 | live 292 | mends 1 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 10, 43, 0, 0, 332, 0, 0]
+T 25 live 304 moving 291 nonzero 291 top 596296 skipped 0 | fill_most 1048576 over 0 holes 147 short 90 spread 5043635 unsorted 0 | pit 1048575
+CNT pour2:wm tick 25 | live 304 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 11, 44, 0, 0, 336, 0, 0]
+T 26 live 316 moving 303 nonzero 303 top 596296 skipped 0 | fill_most 1048576 over 0 holes 155 short 90 spread 4784310 unsorted 0 | pit 1048576
+CNT pour2:wm tick 26 | live 317 | mends 2 merges 0 divisions 3 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 19, 49, 0, 0, 361, 0, 0]
+T 27 live 329 moving 313 nonzero 313 top 599572 skipped 0 | fill_most 1048576 over 0 holes 147 short 91 spread 4258683 unsorted 0 | pit 1048576
+CNT pour2:wm tick 27 | live 328 | mends 1 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 19, 52, 0, 0, 369, 0, 0]
+T 28 live 340 moving 319 nonzero 319 top 596296 skipped 0 | fill_most 1048576 over 0 holes 153 short 91 spread 4485558 unsorted 0 | pit 1048576
+CNT pour2:wm tick 28 | live 335 | mends 5 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 36, 63, 0, 0, 401, 0, 0]
+T 29 live 347 moving 321 nonzero 321 top 599572 skipped 0 | fill_most 1048576 over 0 holes 156 short 96 spread 4805815 unsorted 0 | pit 1048576
+CNT pour2:wm tick 29 | live 347 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 45, 64, 0, 0, 452, 0, 0]
+T 30 live 359 moving 340 nonzero 340 top 596296 skipped 0 | fill_most 1048576 over 0 holes 151 short 91 spread 5019898 unsorted 0 | pit 1048576
+CNT pour2:wm tick 30 | live 355 | mends 4 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 46, 69, 0, 0, 475, 0, 0]
+T 31 live 367 moving 339 nonzero 339 top 599572 skipped 0 | fill_most 1048576 over 0 holes 143 short 91 spread 5436777 unsorted 0 | pit 1048576
+CNT pour2:wm tick 31 | live 363 | mends 4 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 54, 78, 0, 0, 496, 0, 0]
+T 32 live 375 moving 355 nonzero 355 top 596296 skipped 0 | fill_most 1048576 over 0 holes 143 short 91 spread 4861649 unsorted 0 | pit 1048576
+CNT pour2:wm tick 32 | live 373 | mends 2 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 81, 91, 0, 0, 553, 0, 0]
+T 33 live 385 moving 361 nonzero 362 top 599572 skipped 0 | fill_most 1048576 over 0 holes 143 short 94 spread 4422782 unsorted 0 | pit 1048576
+CNT pour2:wm tick 33 | live 381 | mends 4 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 121, 105, 0, 0, 616, 0, 0]
+T 34 live 393 moving 371 nonzero 371 top 596296 skipped 0 | fill_most 1048576 over 0 holes 160 short 96 spread 4794650 unsorted 0 | pit 1048576
+CNT pour2:wm tick 34 | live 389 | mends 5 merges 0 divisions 1 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 162, 114, 0, 0, 693, 0, 0]
+T 35 live 401 moving 381 nonzero 381 top 596296 skipped 0 | fill_most 1048577 over 0 holes 147 short 94 spread 3871669 unsorted 0 | pit 1048577
+CNT pour2:wm tick 35 | live 397 | mends 4 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 218, 123, 0, 0, 783, 0, 0]
+T 36 live 409 moving 382 nonzero 382 top 599572 skipped 0 | fill_most 1048577 over 0 holes 164 short 95 spread 4328849 unsorted 0 | pit 1048577
+CNT pour2:wm tick 36 | live 405 | mends 4 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 268, 144, 0, 0, 897, 0, 0]
+T 37 live 417 moving 400 nonzero 400 top 599572 skipped 0 | fill_most 1048578 over 0 holes 139 short 95 spread 5440458 unsorted 0 | pit 1048578
+CNT pour2:wm tick 37 | live 417 | mends 1 merges 0 divisions 1 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 290, 156, 0, 0, 1004, 0, 0]
+T 38 live 429 moving 402 nonzero 402 top 599572 skipped 0 | fill_most 1049568 over 0 holes 142 short 99 spread 5132025 unsorted 0 | pit 954315
+CNT pour2:wm tick 38 | live 425 | mends 5 merges 0 divisions 1 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 330, 164, 0, 0, 1083, 0, 0]
+T 39 live 437 moving 418 nonzero 419 top 596296 skipped 0 | fill_most 1049567 over 0 holes 151 short 95 spread 5079922 unsorted 0 | pit 1048578
+CNT pour2:wm tick 39 | live 434 | mends 3 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 364, 173, 0, 0, 1165, 0, 0]
+T 40 live 446 moving 431 nonzero 431 top 596296 skipped 0 | fill_most 1048576 over 0 holes 137 short 93 spread 4518834 unsorted 0 | pit 967918
+CNT pour2:wm tick 40 | live 444 | mends 5 merges 0 divisions 3 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 394, 183, 0, 0, 1251, 0, 0]
+T 41 live 456 moving 431 nonzero 432 top 596296 skipped 0 | fill_most 1048578 over 0 holes 134 short 89 spread 4936317 unsorted 0 | pit 1048578
+CNT pour2:wm tick 41 | live 452 | mends 6 merges 0 divisions 2 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 452, 218, 0, 0, 1370, 0, 0]
+T 42 live 464 moving 445 nonzero 445 top 599572 skipped 0 | fill_most 1048578 over 0 holes 157 short 94 spread 5437221 unsorted 0 | pit 1048578
+CNT pour2:wm tick 42 | live 459 | mends 6 merges 0 divisions 1 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 470, 259, 0, 0, 1502, 0, 0]
+T 43 live 471 moving 436 nonzero 436 top 596296 skipped 0 | fill_most 1048576 over 0 holes 146 short 99 spread 5024948 unsorted 0 | pit 1048576
+CNT pour2:wm tick 43 | live 466 | mends 9 merges 0 divisions 4 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 500, 301, 0, 0, 1682, 0, 0]
+T 44 live 478 moving 452 nonzero 452 top 593020 skipped 0 | fill_most 1048577 over 0 holes 142 short 92 spread 4597607 unsorted 0 | pit 1048577
+CNT pour2:wm tick 44 | live 480 | mends 6 merges 0 divisions 8 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 529, 343, 0, 0, 1883, 0, 0]
+T 45 live 492 moving 454 nonzero 455 top 599572 skipped 0 | fill_most 1049028 over 0 holes 144 short 97 spread 4752764 unsorted 0 | pit 1048576
+CNT pour2:wm tick 45 | live 489 | mends 6 merges 0 divisions 3 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 557, 370, 0, 0, 2069, 0, 0]
+T 46 live 501 moving 457 nonzero 457 top 593020 skipped 0 | fill_most 1048576 over 0 holes 134 short 97 spread 4591445 unsorted 0 | pit 1048576
+CNT pour2:wm tick 46 | live 493 | mends 9 merges 0 divisions 1 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 587, 394, 0, 0, 2272, 0, 0]
+T 47 live 505 moving 457 nonzero 457 top 593020 skipped 0 | fill_most 1048905 over 0 holes 145 short 94 spread 4718223 unsorted 0 | pit 1048576
+CNT pour2:wm tick 47 | live 505 | mends 2 merges 0 divisions 2 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 612, 421, 0, 0, 2497, 0, 0]
+T 48 live 517 moving 460 nonzero 460 top 596296 skipped 0 | fill_most 1048577 over 0 holes 152 short 95 spread 4234671 unsorted 0 | pit 1048577
+CNT pour2:wm tick 48 | live 512 | mends 10 merges 0 divisions 5 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 651, 468, 0, 0, 2769, 0, 0]
+T 49 live 524 moving 466 nonzero 466 top 596296 skipped 0 | fill_most 1048577 over 0 holes 140 short 93 spread 4058146 unsorted 0 | pit 1048577
+CNT pour2:wm tick 49 | live 522 | mends 4 merges 0 divisions 2 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 689, 508, 0, 0, 2953, 0, 0]
+T 50 live 534 moving 466 nonzero 466 top 593020 skipped 0 | fill_most 1048577 over 0 holes 130 short 95 spread 3897408 unsorted 0 | pit 1048577
+CNT pour2:wm tick 50 | live 529 | mends 5 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 747, 533, 0, 0, 3198, 0, 0]
+T 51 live 541 moving 464 nonzero 465 top 596296 skipped 0 | fill_most 1062643 over 0 holes 165 short 89 spread 3263252 unsorted 0 | pit 1048576
+CNT pour2:wm tick 51 | live 540 | mends 2 merges 0 divisions 1 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 804, 560, 0, 0, 3452, 0, 0]
+T 52 live 552 moving 474 nonzero 474 top 596296 skipped 0 | fill_most 1048578 over 0 holes 140 short 93 spread 3865719 unsorted 0 | pit 1048577
+CNT pour2:wm tick 52 | live 549 | mends 6 merges 0 divisions 3 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 893, 624, 0, 0, 3740, 0, 0]
+T 53 live 561 moving 461 nonzero 463 top 596296 skipped 0 | fill_most 1048577 over 0 holes 141 short 91 spread 4398761 unsorted 0 | pit 1048577
+CNT pour2:wm tick 53 | live 558 | mends 8 merges 0 divisions 5 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 1038, 701, 0, 0, 4056, 0, 0]
+T 54 live 570 moving 467 nonzero 470 top 596296 skipped 0 | fill_most 1048576 over 0 holes 158 short 92 spread 4560610 unsorted 0 | pit 1048576
+CNT pour2:wm tick 54 | live 569 | mends 9 merges 0 divisions 8 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 1189, 752, 0, 0, 4365, 0, 0]
+T 55 live 581 moving 488 nonzero 488 top 593020 skipped 0 | fill_most 1048577 over 0 holes 133 short 96 spread 4493922 unsorted 0 | pit 1048576
+CNT pour2:wm tick 55 | live 583 | mends 8 merges 0 divisions 10 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 1380, 847, 0, 0, 4712, 0, 0]
+T 56 live 595 moving 496 nonzero 498 top 596296 skipped 0 | fill_most 1048576 over 0 holes 149 short 86 spread 4835929 unsorted 0 | pit 1048576
+CNT pour2:wm tick 56 | live 592 | mends 6 merges 0 divisions 3 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 1513, 919, 0, 0, 5003, 0, 0]
+T 57 live 604 moving 507 nonzero 509 top 596296 skipped 0 | fill_most 1048577 over 0 holes 139 short 95 spread 4989190 unsorted 0 | pit 1048577
+CNT pour2:wm tick 57 | live 601 | mends 7 merges 0 divisions 4 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 1707, 1008, 0, 0, 5325, 0, 0]
+T 58 live 613 moving 509 nonzero 511 top 596296 skipped 0 | fill_most 1048578 over 0 holes 133 short 98 spread 5267314 unsorted 0 | pit 1048578
+CNT pour2:wm tick 58 | live 607 | mends 7 merges 0 divisions 1 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 1901, 1078, 0, 0, 5679, 0, 0]
+T 59 live 619 moving 506 nonzero 506 top 593020 skipped 0 | fill_most 1048576 over 0 holes 126 short 91 spread 4488420 unsorted 0 | pit 887259
+CNT pour2:wm tick 59 | live 616 | mends 9 merges 0 divisions 5 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 2086, 1156, 0, 0, 6041, 0, 0]
+T 60 live 628 moving 499 nonzero 501 top 596296 skipped 0 | fill_most 1048576 over 0 holes 134 short 99 spread 4145854 unsorted 0 | pit 966376
+CNT pour2:wm tick 60 | live 625 | mends 9 merges 0 divisions 6 | givers emptied 0 | pairs of two classes 58, loud 58 | unsorted 0 q | taken [0, 2346, 1224, 0, 0, 6456, 0, 0]
+T 61 live 625 moving 488 nonzero 496 top 596296 skipped 0 | fill_most 1048579 over 0 holes 140 short 89 spread 3668874 unsorted 0 | pit 1048579
+CNT pour2:wm tick 61 | live 615 | mends 12 merges 0 divisions 2 | givers emptied 0 | pairs of two classes 63, loud 63 | unsorted 0 q | taken [0, 2547, 1296, 0, 0, 6868, 0, 0]
+T 62 live 611 moving 481 nonzero 483 top 593020 skipped 0 | fill_most 1048576 over 0 holes 135 short 86 spread 3699595 unsorted 0 | pit 967919
+CNT pour2:wm tick 62 | live 604 | mends 12 merges 0 divisions 5 | givers emptied 0 | pairs of two classes 32, loud 32 | unsorted 0 q | taken [0, 2856, 1406, 0, 0, 7266, 0, 0]
+T 63 live 604 moving 463 nonzero 469 top 596296 skipped 0 | fill_most 1048576 over 0 holes 130 short 76 spread 2842365 unsorted 0 | pit 891521
+CNT pour2:wm tick 63 | live 599 | mends 11 merges 0 divisions 6 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 3263, 1519, 0, 0, 7694, 0, 0]
+T 64 live 599 moving 460 nonzero 464 top 593020 skipped 0 | fill_most 1048576 over 0 holes 123 short 57 spread 2053280 unsorted 0 | pit 972180
+CNT pour2:wm tick 64 | live 598 | mends 7 merges 0 divisions 6 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 3547, 1626, 0, 0, 8109, 0, 0]
+T 65 live 598 moving 449 nonzero 458 top 593020 skipped 0 | fill_most 1048576 over 0 holes 114 short 50 spread 1785743 unsorted 0 | pit 1048576
+CNT pour2:wm tick 65 | live 596 | mends 10 merges 0 divisions 8 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 3946, 1767, 0, 0, 8567, 0, 0]
+T 66 live 596 moving 442 nonzero 455 top 593020 skipped 0 | fill_most 1048576 over 0 holes 80 short 38 spread 1134785 unsorted 0 | pit 1048576
+CNT pour2:wm tick 66 | live 590 | mends 7 merges 0 divisions 1 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 4422, 1898, 0, 0, 9043, 0, 0]
+T 67 live 590 moving 436 nonzero 440 top 593020 skipped 0 | fill_most 1048576 over 0 holes 38 short 31 spread 1169092 unsorted 0 | pit 1048576
+CNT pour2:wm tick 67 | live 582 | mends 12 merges 0 divisions 4 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 4954, 2059, 0, 0, 9606, 0, 0]
+T 68 live 582 moving 419 nonzero 421 top 596296 skipped 0 | fill_most 1048576 over 0 holes 2 short 16 spread 1262484 unsorted 0 | pit 1048576
+CNT pour2:wm tick 68 | live 575 | mends 10 merges 0 divisions 3 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 5362, 2187, 0, 0, 10080, 0, 0]
+T 69 live 575 moving 397 nonzero 398 top 59053 skipped 0 | fill_most 1048576 over 0 holes 2 short 9 spread 927894 unsorted 0 | pit 1048576
+CNT pour2:wm tick 69 | live 567 | mends 14 merges 0 divisions 6 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 5698, 2279, 0, 0, 10588, 0, 0]
+T 70 live 567 moving 352 nonzero 354 top 35587 skipped 0 | fill_most 1048576 over 0 holes 1 short 4 spread 762084 unsorted 0 | pit 1048576
+CNT pour2:wm tick 70 | live 557 | mends 11 merges 0 divisions 1 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 5990, 2378, 0, 0, 11143, 0, 0]
+T 71 live 557 moving 312 nonzero 313 top 56676 skipped 0 | fill_most 1048576 over 0 holes 0 short 4 spread 477512 unsorted 0 | pit 1048576
+CNT pour2:wm tick 71 | live 545 | mends 12 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 6086, 2458, 0, 0, 11553, 0, 0]
+T 72 live 545 moving 285 nonzero 286 top 95988 skipped 0 | fill_most 1048576 over 0 holes 0 short 2 spread 402230 unsorted 0 | pit 1048576
+CNT pour2:wm tick 72 | live 535 | mends 11 merges 0 divisions 1 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 6183, 2523, 0, 0, 11963, 0, 0]
+T 73 live 535 moving 253 nonzero 254 top 53913 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 438245 unsorted 0 | pit 1048576
+CNT pour2:wm tick 73 | live 533 | mends 6 merges 0 divisions 4 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 6299, 2551, 0, 0, 12374, 0, 0]
+T 74 live 533 moving 195 nonzero 196 top 25848 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 364112 unsorted 0 | pit 1048576
+CNT pour2:wm tick 74 | live 530 | mends 3 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 6364, 2592, 0, 0, 12762, 0, 0]
+T 75 live 530 moving 133 nonzero 133 top 14268 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 327840 unsorted 0 | pit 1048576
+CNT pour2:wm tick 75 | live 529 | mends 1 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 6402, 2600, 0, 0, 13192, 0, 0]
+T 76 live 529 moving 119 nonzero 119 top 7747 skipped 0 | fill_most 1048576 over 0 holes 0 short 0 spread 288632 unsorted 0 | pit 1048576
+CNT pour2:wm tick 76 | live 527 | mends 2 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 6423, 2610, 0, 0, 13605, 0, 0]
+T 77 live 527 moving 64 nonzero 64 top 2388 skipped 0 | fill_most 1049182 over 0 holes 0 short 0 spread 254670 unsorted 0 | pit 1048576
+CNT pour2:wm tick 77 | live 525 | mends 4 merges 0 divisions 2 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 6440, 2624, 0, 0, 14029, 0, 0]
+T 78 live 525 moving 25 nonzero 25 top 1314 skipped 0 | fill_most 1049182 over 0 holes 0 short 0 spread 226796 unsorted 0 | pit 1048576
+CNT pour2:wm tick 78 | live 525 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 6442, 2628, 0, 0, 14433, 0, 0]
+T 79 live 525 moving 5 nonzero 5 top 727 skipped 0 | fill_most 1049182 over 0 holes 0 short 0 spread 205973 unsorted 0 | pit 1048576
+CNT pour2:wm tick 79 | live 522 | mends 3 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 6444, 2629, 0, 0, 14826, 0, 0]
+T 80 live 522 moving 0 nonzero 0 top 0 skipped 0 | fill_most 1049182 over 0 holes 0 short 0 spread 186034 unsorted 0 | pit 1048576
+CNT pour2:wm tick 80 | live 522 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 6444, 2629, 0, 0, 15224, 0, 0]
+T 81 live 522 moving 0 nonzero 0 top 0 skipped 0 | fill_most 1049182 over 0 holes 0 short 0 spread 167556 unsorted 0 | pit 1048576
+CNT pour2:wm tick 81 | live 522 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 6446, 2629, 0, 0, 15614, 0, 0]
+T 82 live 522 moving 0 nonzero 0 top 0 skipped 0 | fill_most 1049182 over 0 holes 0 short 0 spread 152543 unsorted 0 | pit 1048576
+CNT pour2:wm tick 82 | live 522 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 6446, 2629, 0, 0, 16005, 0, 0]
+T 83 live 522 moving 0 nonzero 0 top 0 skipped 0 | fill_most 1049182 over 0 holes 0 short 0 spread 138850 unsorted 0 | pit 1048576
+CNT pour2:wm tick 83 | live 520 | mends 2 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 6448, 2629, 0, 0, 16385, 0, 0]
+T 84 live 520 moving 0 nonzero 0 top 0 skipped 0 | fill_most 1049182 over 0 holes 0 short 0 spread 124464 unsorted 0 | pit 1048576
+CNT pour2:wm tick 84 | live 520 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 6448, 2629, 0, 0, 16771, 0, 0]
+T 85 live 520 moving 0 nonzero 0 top 0 skipped 0 | fill_most 1049182 over 0 holes 0 short 0 spread 112775 unsorted 0 | pit 1048576
+CNT pour2:wm tick 85 | live 520 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 6450, 2629, 0, 0, 17139, 0, 0]
+T 86 live 520 moving 0 nonzero 0 top 0 skipped 0 | fill_most 1049182 over 0 holes 0 short 0 spread 102442 unsorted 0 | pit 1048576
+CNT pour2:wm tick 86 | live 518 | mends 2 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 6454, 2632, 0, 0, 17489, 0, 0]
+T 87 live 518 moving 0 nonzero 0 top 0 skipped 0 | fill_most 1049182 over 0 holes 0 short 0 spread 92494 unsorted 0 | pit 1048576
+CNT pour2:wm tick 87 | live 517 | mends 1 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 6455, 2632, 0, 0, 17834, 0, 0]
+T 88 live 517 moving 0 nonzero 0 top 0 skipped 0 | fill_most 1049182 over 0 holes 0 short 0 spread 84349 unsorted 0 | pit 1048576
+CNT pour2:wm tick 88 | live 517 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 6455, 2632, 0, 0, 18173, 0, 0]
+T 89 live 517 moving 0 nonzero 0 top 0 skipped 0 | fill_most 1049182 over 0 holes 0 short 0 spread 75976 unsorted 0 | pit 1048576
+CNT pour2:wm tick 89 | live 516 | mends 1 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 6455, 2632, 0, 0, 18504, 0, 0]
+T 90 live 516 moving 0 nonzero 0 top 0 skipped 0 | fill_most 1049182 over 0 holes 0 short 0 spread 70985 unsorted 0 | pit 1048576
+CNT pour2:wm tick 90 | live 515 | mends 1 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 6455, 2632, 0, 0, 18822, 0, 0]
+T 91 live 515 moving 0 nonzero 0 top 0 skipped 0 | fill_most 1049182 over 0 holes 0 short 0 spread 64237 unsorted 0 | pit 1048576
+CNT pour2:wm tick 91 | live 515 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 6455, 2632, 0, 0, 19126, 0, 0]
+T 92 live 515 moving 0 nonzero 0 top 0 skipped 0 | fill_most 1049182 over 0 holes 0 short 0 spread 60791 unsorted 0 | pit 1048576
+CNT pour2:wm tick 92 | live 515 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 6455, 2632, 0, 0, 19405, 0, 0]
+T 93 live 515 moving 0 nonzero 0 top 0 skipped 0 | fill_most 1049182 over 0 holes 0 short 0 spread 57304 unsorted 0 | pit 1048576
+CNT pour2:wm tick 93 | live 515 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 6455, 2632, 0, 0, 19646, 0, 0]
+T 94 live 515 moving 0 nonzero 0 top 0 skipped 9 | fill_most 1049182 over 0 holes 0 short 0 spread 57304 unsorted 0 | pit 1048576
+CNT pour2:wm tick 94 | live 515 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 6455, 2632, 0, 0, 19652, 0, 0]
+T 95 live 515 moving 0 nonzero 0 top 0 skipped 12 | fill_most 1049182 over 0 holes 0 short 0 spread 57304 unsorted 0 | pit 1048576
+CNT pour2:wm tick 95 | live 515 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 6455, 2632, 0, 0, 19652, 0, 0]
+T 96 live 515 moving 0 nonzero 0 top 0 skipped 12 | fill_most 1049182 over 0 holes 0 short 0 spread 57304 unsorted 0 | pit 1048576
+CNT pour2:wm tick 96 | live 515 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 6455, 2632, 0, 0, 19652, 0, 0]
+T 97 live 515 moving 0 nonzero 0 top 0 skipped 12 | fill_most 1049182 over 0 holes 0 short 0 spread 57304 unsorted 0 | pit 1048576
+CNT pour2:wm tick 97 | live 515 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 6455, 2632, 0, 0, 19652, 0, 0]
+T 98 live 527 moving 12 nonzero 12 top 301456 skipped 0 | fill_most 1049182 over 0 holes 51 short 5 spread 1078589 unsorted 0 | pit 1048576
+CNT pour2:wm tick 98 | live 527 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 6455, 2632, 0, 0, 19652, 0, 0]
+T 99 live 539 moving 24 nonzero 24 top 340768 skipped 0 | fill_most 1049182 over 0 holes 140 short 13 spread 1777640 unsorted 0 | pit 1048576
+CNT pour2:wm tick 99 | live 539 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 6455, 2632, 0, 0, 19652, 0, 0]
+T 100 live 551 moving 36 nonzero 36 top 380080 skipped 0 | fill_most 1049182 over 0 holes 133 short 21 spread 2236392 unsorted 0 | pit 1048576
+CNT pour2:wm tick 100 | live 551 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 6455, 2632, 0, 0, 19652, 0, 0]
+T 101 live 563 moving 48 nonzero 48 top 419392 skipped 0 | fill_most 1049182 over 0 holes 118 short 31 spread 2642350 unsorted 0 | pit 1048576
+CNT pour2:wm tick 101 | live 563 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 6455, 2632, 0, 0, 19652, 0, 0]
+T 102 live 575 moving 60 nonzero 60 top 458704 skipped 0 | fill_most 1049182 over 0 holes 168 short 44 spread 2870613 unsorted 0 | pit 1048576
+CNT pour2:wm tick 102 | live 575 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 6455, 2632, 0, 0, 19652, 0, 0]
+T 103 live 587 moving 72 nonzero 72 top 498016 skipped 0 | fill_most 1049182 over 0 holes 164 short 52 spread 3025641 unsorted 0 | pit 1048576
+CNT pour2:wm tick 103 | live 587 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 6455, 2632, 0, 0, 19652, 0, 0]
+T 104 live 599 moving 84 nonzero 84 top 537328 skipped 0 | fill_most 1049182 over 0 holes 141 short 64 spread 3590266 unsorted 0 | pit 1048576
+CNT pour2:wm tick 104 | live 599 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 6455, 2632, 0, 0, 19652, 0, 0]
+T 105 live 611 moving 96 nonzero 96 top 576640 skipped 0 | fill_most 1049182 over 0 holes 162 short 75 spread 3428899 unsorted 0 | pit 1048576
+CNT pour2:wm tick 105 | live 611 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 6455, 2632, 0, 0, 19652, 0, 0]
+T 106 live 623 moving 394 nonzero 401 top 593020 skipped 0 | fill_most 1048576 over 0 holes 151 short 85 spread 3629770 unsorted 785114 | pit 1048576
+CNT pour2:wm tick 106 | live 618 | mends 9 merges 0 divisions 4 | givers emptied 0 | pairs of two classes 117, loud 103 | unsorted 781830 q | taken [0, 6554, 2683, 0, 0, 19900, 4, 12]
+T 107 live 630 moving 431 nonzero 434 top 593020 skipped 0 | fill_most 1092323 over 0 holes 143 short 89 spread 3680474 unsorted 1469381 | pit 904588
+CNT pour2:wm tick 107 | live 626 | mends 12 merges 0 divisions 8 | givers emptied 0 | pairs of two classes 428, loud 363 | unsorted 1461381 q | taken [0, 6787, 2802, 0, 0, 20311, 64, 75]
+T 108 live 637 moving 464 nonzero 465 top 593020 skipped 0 | fill_most 1109474 over 0 holes 135 short 88 spread 3558459 unsorted 864917 | pit 1048576
+CNT pour2:wm tick 108 | live 637 | mends 8 merges 0 divisions 8 | givers emptied 1 | pairs of two classes 637, loud 505 | unsorted 864917 q | taken [0, 6964, 2870, 0, 0, 20703, 168, 153]
+T 109 live 649 moving 470 nonzero 470 top 596296 skipped 0 | fill_most 1048576 over 0 holes 151 short 96 spread 3620144 unsorted 889230 | pit 1048576
+CNT pour2:wm tick 109 | live 643 | mends 14 merges 0 divisions 8 | givers emptied 0 | pairs of two classes 851, loud 631 | unsorted 889230 q | taken [0, 7149, 2945, 0, 0, 21187, 338, 241]
+T 110 live 652 moving 471 nonzero 472 top 596296 skipped 0 | fill_most 1058438 over 0 holes 142 short 91 spread 3250611 unsorted 458748 | pit 1048576
+CNT pour2:wm tick 110 | live 647 | mends 15 merges 0 divisions 10 | givers emptied 3 | pairs of two classes 903, loud 613 | unsorted 458748 q | taken [0, 7364, 3036, 0, 0, 21824, 482, 369]
+T 111 live 656 moving 493 nonzero 499 top 596296 skipped 0 | fill_most 1109361 over 0 holes 149 short 95 spread 4499239 unsorted 1385150 | pit 1109361
+CNT pour2:wm tick 111 | live 649 | mends 14 merges 0 divisions 7 | givers emptied 3 | pairs of two classes 992, loud 726 | unsorted 1385150 q | taken [0, 7596, 3111, 0, 0, 22372, 645, 522]
+T 112 live 660 moving 504 nonzero 509 top 593020 skipped 0 | fill_most 1048576 over 0 holes 144 short 112 spread 4318866 unsorted 1680646 | pit 1048576
+CNT pour2:wm tick 112 | live 662 | mends 11 merges 0 divisions 13 | givers emptied 1 | pairs of two classes 1107, loud 869 | unsorted 1671175 q | taken [0, 7862, 3216, 0, 0, 22862, 823, 680]
+T 113 live 670 moving 510 nonzero 521 top 593020 skipped 0 | fill_most 1048576 over 0 holes 145 short 105 spread 3931212 unsorted 1209068 | pit 1008543
+CNT pour2:wm tick 113 | live 674 | mends 10 merges 0 divisions 14 | givers emptied 4 | pairs of two classes 989, loud 835 | unsorted 1209068 q | taken [0, 8178, 3359, 0, 0, 23339, 985, 815]
+T 114 live 686 moving 524 nonzero 530 top 593020 skipped 0 | fill_most 1048576 over 0 holes 138 short 109 spread 4229208 unsorted 389987 | pit 1048576
+CNT pour2:wm tick 114 | live 677 | mends 18 merges 0 divisions 9 | givers emptied 0 | pairs of two classes 1280, loud 922 | unsorted 389987 q | taken [0, 8410, 3453, 0, 0, 23901, 1190, 945]
+T 115 live 686 moving 531 nonzero 536 top 596296 skipped 0 | fill_most 1048576 over 0 holes 136 short 99 spread 4399203 unsorted 902275 | pit 1048576
+CNT pour2:wm tick 115 | live 674 | mends 24 merges 0 divisions 12 | givers emptied 3 | pairs of two classes 1297, loud 841 | unsorted 902275 q | taken [0, 8676, 3548, 0, 0, 24555, 1367, 1084]
+T 116 live 682 moving 500 nonzero 504 top 596296 skipped 0 | fill_most 1048576 over 0 holes 151 short 106 spread 4369339 unsorted 400102 | pit 852324
+CNT pour2:wm tick 116 | live 689 | mends 9 merges 0 divisions 16 | givers emptied 4 | pairs of two classes 1419, loud 926 | unsorted 400102 q | taken [0, 8867, 3624, 0, 0, 25036, 1597, 1238]
+T 117 live 698 moving 522 nonzero 525 top 593020 skipped 0 | fill_most 1048576 over 0 holes 152 short 105 spread 3590288 unsorted 338782 | pit 1048576
+CNT pour2:wm tick 117 | live 698 | mends 15 merges 0 divisions 15 | givers emptied 3 | pairs of two classes 1390, loud 848 | unsorted 338782 q | taken [0, 9021, 3679, 0, 0, 25584, 1802, 1388]
+T 118 live 709 moving 537 nonzero 542 top 589744 skipped 0 | fill_most 1048576 over 0 holes 126 short 108 spread 4092796 unsorted 1032369 | pit 987469
+CNT pour2:wm tick 118 | live 703 | mends 16 merges 0 divisions 10 | givers emptied 1 | pairs of two classes 1410, loud 829 | unsorted 1032369 q | taken [0, 9190, 3747, 0, 0, 26149, 1993, 1529]
+T 119 live 713 moving 552 nonzero 555 top 589744 skipped 0 | fill_most 1048576 over 0 holes 151 short 112 spread 4179887 unsorted 444680 | pit 1048576
+CNT pour2:wm tick 119 | live 720 | mends 8 merges 0 divisions 15 | givers emptied 2 | pairs of two classes 1503, loud 896 | unsorted 455478 q | taken [0, 9295, 3825, 0, 0, 26727, 2226, 1671]
+T 120 live 731 moving 550 nonzero 554 top 589744 skipped 0 | fill_most 1053594 over 0 holes 137 short 108 spread 4061455 unsorted 373060 | pit 1048576
+CNT pour2:wm tick 120 | live 730 | mends 17 merges 0 divisions 16 | givers emptied 1 | pairs of two classes 1631, loud 973 | unsorted 373060 q | taken [0, 9445, 3922, 0, 0, 27322, 2488, 1846]
+T 121 live 740 moving 540 nonzero 544 top 593020 skipped 0 | fill_most 1058575 over 0 holes 162 short 110 spread 3691936 unsorted 468989 | pit 1048576
+CNT pour2:wm tick 121 | live 741 | mends 19 merges 0 divisions 20 | givers emptied 2 | pairs of two classes 1624, loud 929 | unsorted 536623 q | taken [0, 9586, 3983, 0, 0, 27920, 2765, 1985]
+T 122 live 752 moving 533 nonzero 535 top 593020 skipped 0 | fill_most 1049456 over 0 holes 142 short 109 spread 4119469 unsorted 649630 | pit 1048576
+CNT pour2:wm tick 122 | live 749 | mends 16 merges 0 divisions 13 | givers emptied 1 | pairs of two classes 1595, loud 992 | unsorted 635486 q | taken [0, 9745, 4071, 0, 0, 28585, 3010, 2151]
+T 123 live 759 moving 553 nonzero 554 top 593020 skipped 0 | fill_most 1049335 over 0 holes 155 short 109 spread 4147281 unsorted 582784 | pit 1048576
+CNT pour2:wm tick 123 | live 753 | mends 18 merges 0 divisions 12 | givers emptied 2 | pairs of two classes 1594, loud 985 | unsorted 612630 q | taken [0, 9878, 4142, 0, 0, 29059, 3271, 2330]
+T 124 live 763 moving 581 nonzero 582 top 596296 skipped 0 | fill_most 1048576 over 0 holes 144 short 114 spread 5140281 unsorted 372161 | pit 1048576
+CNT pour2:wm tick 124 | live 759 | mends 17 merges 0 divisions 13 | givers emptied 2 | pairs of two classes 1770, loud 1124 | unsorted 372161 q | taken [0, 10002, 4215, 0, 0, 29571, 3613, 2493]
+T 125 live 770 moving 566 nonzero 569 top 596296 skipped 0 | fill_most 1049419 over 0 holes 156 short 108 spread 3889277 unsorted 1159493 | pit 1048576
+CNT pour2:wm tick 125 | live 767 | mends 16 merges 0 divisions 13 | givers emptied 1 | pairs of two classes 1806, loud 1085 | unsorted 1159493 q | taken [0, 10154, 4298, 0, 0, 30244, 3921, 2623]
+T 126 live 776 moving 577 nonzero 583 top 593020 skipped 0 | fill_most 1082689 over 0 holes 142 short 114 spread 3779471 unsorted 476821 | pit 1048576
+CNT pour2:wm tick 126 | live 768 | mends 14 merges 0 divisions 6 | givers emptied 3 | pairs of two classes 1702, loud 956 | unsorted 476821 q | taken [0, 10321, 4406, 0, 0, 30928, 4214, 2811]
+T 127 live 777 moving 586 nonzero 587 top 593020 skipped 0 | fill_most 1049315 over 0 holes 133 short 110 spread 3668535 unsorted 328926 | pit 1048576
+CNT pour2:wm tick 127 | live 769 | mends 18 merges 0 divisions 10 | givers emptied 3 | pairs of two classes 1713, loud 910 | unsorted 434247 q | taken [0, 10444, 4500, 0, 0, 31610, 4609, 2958]
+T 128 live 779 moving 586 nonzero 592 top 593020 skipped 0 | fill_most 1048576 over 0 holes 145 short 106 spread 3888061 unsorted 567918 | pit 1048576
+CNT pour2:wm tick 128 | live 774 | mends 17 merges 0 divisions 12 | givers emptied 2 | pairs of two classes 1636, loud 910 | unsorted 567918 q | taken [0, 10584, 4602, 0, 0, 32260, 4878, 3094]
+T 129 live 782 moving 571 nonzero 575 top 586468 skipped 0 | fill_most 1049524 over 0 holes 137 short 100 spread 4071451 unsorted 1399691 | pit 1048576
+CNT pour2:wm tick 129 | live 779 | mends 17 merges 0 divisions 14 | givers emptied 4 | pairs of two classes 1692, loud 845 | unsorted 1525622 q | taken [0, 10756, 4723, 0, 0, 32994, 5154, 3260]
+T 130 live 789 moving 560 nonzero 562 top 589744 skipped 0 | fill_most 1050967 over 0 holes 148 short 103 spread 3752786 unsorted 351256 | pit 1048576
+CNT pour2:wm tick 130 | live 783 | mends 17 merges 0 divisions 11 | givers emptied 2 | pairs of two classes 1787, loud 1041 | unsorted 351256 q | taken [0, 10861, 4795, 0, 0, 33608, 5516, 3422]
+T 131 live 791 moving 592 nonzero 594 top 593020 skipped 0 | fill_most 1048576 over 0 holes 144 short 108 spread 3925171 unsorted 478674 | pit 1048576
+CNT pour2:wm tick 131 | live 799 | mends 13 merges 0 divisions 21 | givers emptied 4 | pairs of two classes 1620, loud 972 | unsorted 478674 q | taken [0, 10948, 4889, 0, 0, 34232, 5791, 3567]
+T 132 live 808 moving 564 nonzero 566 top 593020 skipped 0 | fill_most 1049316 over 0 holes 136 short 117 spread 2880126 unsorted 415833 | pit 1046797
+CNT pour2:wm tick 132 | live 801 | mends 18 merges 0 divisions 11 | givers emptied 3 | pairs of two classes 1633, loud 1073 | unsorted 415833 q | taken [0, 10994, 4942, 0, 0, 34781, 6099, 3717]
+T 133 live 810 moving 578 nonzero 581 top 593020 skipped 0 | fill_most 1048576 over 0 holes 134 short 113 spread 3458932 unsorted 281044 | pit 1048576
+CNT pour2:wm tick 133 | live 817 | mends 13 merges 0 divisions 20 | givers emptied 3 | pairs of two classes 1640, loud 1028 | unsorted 278091 q | taken [0, 11074, 4995, 0, 0, 35352, 6413, 3847]
+T 134 live 829 moving 608 nonzero 611 top 593020 skipped 0 | fill_most 1129235 over 0 holes 126 short 115 spread 3785741 unsorted 634437 | pit 1048576
+CNT pour2:wm tick 134 | live 834 | mends 11 merges 0 divisions 16 | givers emptied 0 | pairs of two classes 1787, loud 1081 | unsorted 653567 q | taken [0, 11196, 5087, 0, 0, 36044, 6764, 4004]
+T 135 live 846 moving 623 nonzero 631 top 593020 skipped 0 | fill_most 1255362 over 1 holes 127 short 108 spread 4056421 unsorted 391946 | pit 1177028
+CNT pour2:wm tick 135 | live 837 | mends 19 merges 0 divisions 10 | givers emptied 0 | pairs of two classes 1817, loud 1000 | unsorted 391946 q | taken [0, 11345, 5174, 0, 0, 36900, 7112, 4163]
+T 136 live 846 moving 621 nonzero 628 top 589744 skipped 0 | fill_most 1048576 over 0 holes 137 short 115 spread 4189293 unsorted 779542 | pit 1048576
+CNT pour2:wm tick 136 | live 855 | mends 8 merges 0 divisions 17 | givers emptied 3 | pairs of two classes 1766, loud 1016 | unsorted 765035 q | taken [0, 11479, 5294, 0, 0, 37626, 7429, 4338]
+T 137 live 863 moving 651 nonzero 656 top 586468 skipped 0 | fill_most 1071132 over 0 holes 131 short 106 spread 3715842 unsorted 801084 | pit 1048576
+CNT pour2:wm tick 137 | live 860 | mends 15 merges 1 divisions 13 | givers emptied 4 | pairs of two classes 1785, loud 1014 | unsorted 801084 q | taken [0, 11674, 5410, 0, 0, 38438, 7780, 4540]
+T 138 live 871 moving 659 nonzero 663 top 593020 skipped 0 | fill_most 1049171 over 0 holes 132 short 113 spread 3834288 unsorted 256839 | pit 1048576
+CNT pour2:wm tick 138 | live 870 | mends 18 merges 0 divisions 17 | givers emptied 1 | pairs of two classes 1853, loud 1016 | unsorted 249387 q | taken [0, 11810, 5483, 0, 0, 39229, 8183, 4683]
+T 139 live 879 moving 634 nonzero 636 top 593020 skipped 0 | fill_most 1124314 over 0 holes 139 short 106 spread 4415726 unsorted 302208 | pit 1048576
+CNT pour2:wm tick 139 | live 874 | mends 14 merges 0 divisions 9 | givers emptied 3 | pairs of two classes 1904, loud 1103 | unsorted 302208 q | taken [0, 12008, 5621, 0, 0, 40061, 8569, 4846]
+T 140 live 882 moving 639 nonzero 642 top 586468 skipped 0 | fill_most 1049361 over 0 holes 144 short 109 spread 4216878 unsorted 492046 | pit 1048576
+CNT pour2:wm tick 140 | live 885 | mends 5 merges 0 divisions 8 | givers emptied 4 | pairs of two classes 1785, loud 1024 | unsorted 492046 q | taken [0, 12232, 5724, 0, 0, 40807, 8862, 5041]
+T 141 live 894 moving 639 nonzero 645 top 593020 skipped 0 | fill_most 1101739 over 0 holes 138 short 97 spread 3598892 unsorted 340662 | pit 1048576
+CNT pour2:wm tick 141 | live 888 | mends 13 merges 0 divisions 7 | givers emptied 3 | pairs of two classes 1804, loud 914 | unsorted 340662 q | taken [0, 12572, 5829, 0, 0, 41659, 9210, 5165]
+T 142 live 897 moving 641 nonzero 648 top 593020 skipped 0 | fill_most 1206513 over 0 holes 137 short 110 spread 3739853 unsorted 310003 | pit 1048576
+CNT pour2:wm tick 142 | live 886 | mends 18 merges 0 divisions 7 | givers emptied 3 | pairs of two classes 1823, loud 873 | unsorted 299016 q | taken [0, 13026, 5981, 0, 0, 42472, 9578, 5318]
+T 143 live 895 moving 657 nonzero 661 top 593020 skipped 0 | fill_most 1111104 over 0 holes 133 short 113 spread 3606869 unsorted 399585 | pit 1048576
+CNT pour2:wm tick 143 | live 895 | mends 16 merges 0 divisions 16 | givers emptied 3 | pairs of two classes 1789, loud 944 | unsorted 399585 q | taken [0, 13321, 6097, 0, 0, 43222, 9872, 5472]
+T 144 live 905 moving 648 nonzero 652 top 593020 skipped 0 | fill_most 1061731 over 0 holes 133 short 116 spread 3097910 unsorted 557063 | pit 1048576
+CNT pour2:wm tick 144 | live 900 | mends 16 merges 0 divisions 11 | givers emptied 2 | pairs of two classes 1918, loud 1090 | unsorted 557063 q | taken [0, 13654, 6202, 0, 0, 44001, 10241, 5618]
+T 145 live 909 moving 671 nonzero 674 top 596296 skipped 0 | fill_most 1051510 over 0 holes 128 short 110 spread 3013944 unsorted 829812 | pit 1048576
+CNT pour2:wm tick 145 | live 908 | mends 14 merges 0 divisions 13 | givers emptied 3 | pairs of two classes 1934, loud 1074 | unsorted 829812 q | taken [0, 13958, 6356, 0, 0, 44782, 10566, 5765]
+T 146 live 918 moving 679 nonzero 683 top 589744 skipped 0 | fill_most 1126681 over 0 holes 144 short 109 spread 3296673 unsorted 286062 | pit 1048576
+CNT pour2:wm tick 146 | live 918 | mends 12 merges 0 divisions 12 | givers emptied 2 | pairs of two classes 1890, loud 1014 | unsorted 324156 q | taken [0, 14287, 6501, 0, 0, 45569, 10876, 5931]
+T 147 live 927 moving 714 nonzero 717 top 593020 skipped 0 | fill_most 1055034 over 0 holes 127 short 112 spread 3875698 unsorted 645883 | pit 1048576
+CNT pour2:wm tick 147 | live 926 | mends 13 merges 0 divisions 12 | givers emptied 3 | pairs of two classes 1967, loud 1217 | unsorted 645883 q | taken [0, 14635, 6656, 0, 0, 46338, 11262, 6106]
+T 148 live 936 moving 719 nonzero 724 top 593020 skipped 0 | fill_most 1064289 over 0 holes 129 short 120 spread 3141486 unsorted 851841 | pit 1048576
+CNT pour2:wm tick 148 | live 942 | mends 13 merges 0 divisions 19 | givers emptied 2 | pairs of two classes 1994, loud 1178 | unsorted 851841 q | taken [0, 15099, 6814, 0, 0, 47160, 11656, 6292]
+T 149 live 949 moving 737 nonzero 746 top 589744 skipped 0 | fill_most 1048576 over 0 holes 145 short 112 spread 3122532 unsorted 483960 | pit 1048576
+CNT pour2:wm tick 149 | live 935 | mends 26 merges 1 divisions 13 | givers emptied 5 | pairs of two classes 1967, loud 1078 | unsorted 483960 q | taken [0, 15585, 6991, 0, 0, 48032, 12040, 6451]
+T 150 live 945 moving 728 nonzero 734 top 593020 skipped 0 | fill_most 1099965 over 0 holes 153 short 102 spread 3248842 unsorted 417786 | pit 1048576
+CNT pour2:wm tick 150 | live 942 | mends 19 merges 0 divisions 16 | givers emptied 2 | pairs of two classes 1985, loud 1095 | unsorted 417786 q | taken [0, 15993, 7137, 0, 0, 49005, 12441, 6607]
+T 151 live 953 moving 741 nonzero 746 top 593020 skipped 0 | fill_most 1064658 over 0 holes 152 short 106 spread 3086612 unsorted 191905 | pit 1048576
+CNT pour2:wm tick 151 | live 948 | mends 14 merges 0 divisions 9 | givers emptied 1 | pairs of two classes 1959, loud 946 | unsorted 191905 q | taken [0, 16523, 7315, 0, 0, 50004, 12771, 6760]
+T 152 live 958 moving 745 nonzero 751 top 593020 skipped 0 | fill_most 1049584 over 0 holes 145 short 106 spread 2927637 unsorted 206843 | pit 1049481
+CNT pour2:wm tick 152 | live 962 | mends 16 merges 0 divisions 20 | givers emptied 2 | pairs of two classes 1985, loud 977 | unsorted 225220 q | taken [0, 17161, 7510, 0, 0, 50972, 13150, 6913]
+T 153 live 972 moving 751 nonzero 754 top 593020 skipped 0 | fill_most 1056698 over 0 holes 142 short 112 spread 3230537 unsorted 751202 | pit 1048576
+CNT pour2:wm tick 153 | live 979 | mends 9 merges 1 divisions 17 | givers emptied 2 | pairs of two classes 2005, loud 943 | unsorted 742019 q | taken [0, 17724, 7685, 0, 0, 52080, 13489, 7050]
+T 154 live 990 moving 749 nonzero 754 top 593020 skipped 0 | fill_most 1048903 over 0 holes 149 short 106 spread 2700805 unsorted 599494 | pit 1048576
+CNT pour2:wm tick 154 | live 988 | mends 13 merges 2 divisions 13 | givers emptied 1 | pairs of two classes 1945, loud 910 | unsorted 599494 q | taken [0, 18090, 7816, 0, 0, 53194, 13766, 7223]
+T 155 live 998 moving 728 nonzero 737 top 589744 skipped 0 | fill_most 1052329 over 0 holes 145 short 111 spread 2696681 unsorted 352536 | pit 1048576
+CNT pour2:wm tick 155 | live 993 | mends 21 merges 2 divisions 18 | givers emptied 2 | pairs of two classes 2082, loud 1016 | unsorted 352536 q | taken [0, 18349, 7959, 0, 0, 54384, 14102, 7379]
+T 156 live 1002 moving 764 nonzero 778 top 593020 skipped 0 | fill_most 1180684 over 0 holes 154 short 120 spread 3322368 unsorted 674167 | pit 1048576
+CNT pour2:wm tick 156 | live 1001 | mends 16 merges 0 divisions 15 | givers emptied 3 | pairs of two classes 2173, loud 1386 | unsorted 674167 q | taken [0, 18605, 8064, 0, 0, 55239, 14675, 7571]
+T 157 live 1013 moving 774 nonzero 780 top 593020 skipped 0 | fill_most 1049122 over 0 holes 137 short 114 spread 4345349 unsorted 879769 | pit 1048576
+CNT pour2:wm tick 157 | live 1010 | mends 21 merges 0 divisions 18 | givers emptied 0 | pairs of two classes 2074, loud 1159 | unsorted 879769 q | taken [0, 18953, 8210, 0, 0, 56291, 15060, 7736]
+T 158 live 1007 moving 797 nonzero 800 top 593020 skipped 0 | fill_most 1208718 over 0 holes 137 short 102 spread 2277628 unsorted 1612350 | pit 1048576
+CNT pour2:wm tick 158 | live 1004 | mends 13 merges 0 divisions 10 | givers emptied 3 | pairs of two classes 2117, loud 1134 | unsorted 1612350 q | taken [0, 19414, 8362, 0, 0, 57523, 15434, 7906]
+T 159 live 1004 moving 784 nonzero 791 top 586468 skipped 0 | fill_most 1069650 over 0 holes 139 short 94 spread 1955172 unsorted 473806 | pit 1048576
+CNT pour2:wm tick 159 | live 999 | mends 20 merges 0 divisions 15 | givers emptied 0 | pairs of two classes 2285, loud 1193 | unsorted 548824 q | taken [0, 19811, 8526, 0, 0, 58565, 15928, 8094]
+T 160 live 996 moving 792 nonzero 796 top 586468 skipped 0 | fill_most 1283004 over 0 holes 131 short 83 spread 1694834 unsorted 519133 | pit 1048576
+CNT pour2:wm tick 160 | live 998 | mends 25 merges 0 divisions 27 | givers emptied 3 | pairs of two classes 2269, loud 1070 | unsorted 519133 q | taken [0, 20243, 8698, 0, 0, 59859, 16376, 8274]
+T 161 live 995 moving 750 nonzero 755 top 593020 skipped 0 | fill_most 1049510 over 0 holes 122 short 76 spread 1633977 unsorted 327756 | pit 1048576
+CNT pour2:wm tick 161 | live 991 | mends 19 merges 0 divisions 15 | givers emptied 3 | pairs of two classes 2201, loud 965 | unsorted 531972 q | taken [0, 20554, 8849, 0, 0, 61334, 16797, 8493]
+T 162 live 990 moving 737 nonzero 739 top 593020 skipped 0 | fill_most 1064086 over 0 holes 91 short 55 spread 1582626 unsorted 476488 | pit 1048576
+CNT pour2:wm tick 162 | live 992 | mends 11 merges 0 divisions 13 | givers emptied 1 | pairs of two classes 2077, loud 873 | unsorted 476488 q | taken [0, 20760, 8992, 0, 0, 62741, 17175, 8656]
+T 163 live 986 moving 731 nonzero 734 top 586468 skipped 0 | fill_most 1077040 over 0 holes 61 short 50 spread 820560 unsorted 722828 | pit 1048576
+CNT pour2:wm tick 163 | live 988 | mends 14 merges 0 divisions 16 | givers emptied 6 | pairs of two classes 2158, loud 800 | unsorted 722828 q | taken [0, 21015, 9113, 0, 0, 64161, 17630, 8830]
+T 164 live 986 moving 710 nonzero 712 top 593020 skipped 0 | fill_most 1124503 over 0 holes 30 short 38 spread 1305145 unsorted 835243 | pit 957137
+CNT pour2:wm tick 164 | live 993 | mends 11 merges 0 divisions 18 | givers emptied 2 | pairs of two classes 2122, loud 760 | unsorted 835243 q | taken [0, 21203, 9261, 0, 0, 65713, 18042, 8975]
+T 165 live 990 moving 685 nonzero 692 top 593020 skipped 0 | fill_most 1067507 over 0 holes 0 short 31 spread 1546021 unsorted 466398 | pit 830730
+CNT pour2:wm tick 165 | live 991 | mends 15 merges 0 divisions 16 | givers emptied 3 | pairs of two classes 2239, loud 901 | unsorted 552772 q | taken [0, 21509, 9404, 0, 0, 67270, 18447, 9148]
+T 166 live 990 moving 636 nonzero 638 top 53876 skipped 0 | fill_most 1089173 over 0 holes 0 short 15 spread 1306250 unsorted 149496 | pit 1048576
+CNT pour2:wm tick 166 | live 993 | mends 11 merges 0 divisions 13 | givers emptied 1 | pairs of two classes 2184, loud 771 | unsorted 167796 q | taken [0, 21803, 9550, 0, 0, 68873, 18783, 9260]
+T 167 live 993 moving 561 nonzero 563 top 69795 skipped 0 | fill_most 1058927 over 0 holes 0 short 13 spread 1016977 unsorted 253729 | pit 1048576
+CNT pour2:wm tick 167 | live 981 | mends 19 merges 0 divisions 7 | givers emptied 0 | pairs of two classes 2070, loud 404 | unsorted 253729 q | taken [0, 21952, 9635, 0, 0, 70483, 19119, 9342]
+T 168 live 981 moving 517 nonzero 521 top 51667 skipped 0 | fill_most 1141727 over 0 holes 0 short 14 spread 1159132 unsorted 286760 | pit 910065
+CNT pour2:wm tick 168 | live 979 | mends 13 merges 0 divisions 11 | givers emptied 0 | pairs of two classes 1956, loud 244 | unsorted 286760 q | taken [0, 22091, 9731, 0, 0, 72031, 19483, 9385]
+T 169 live 979 moving 490 nonzero 493 top 55692 skipped 0 | fill_most 1062638 over 0 holes 0 short 7 spread 1002177 unsorted 110435 | pit 910065
+CNT pour2:wm tick 169 | live 968 | mends 20 merges 0 divisions 9 | givers emptied 0 | pairs of two classes 1927, loud 272 | unsorted 110435 q | taken [0, 22168, 9789, 0, 0, 73314, 19848, 9457]
+T 170 live 967 moving 413 nonzero 415 top 48309 skipped 0 | fill_most 1075268 over 0 holes 0 short 4 spread 617257 unsorted 129366 | pit 1048576
+CNT pour2:wm tick 170 | live 962 | mends 15 merges 0 divisions 10 | givers emptied 1 | pairs of two classes 1839, loud 249 | unsorted 129366 q | taken [0, 22234, 9838, 0, 0, 74752, 20157, 9520]
+T 171 live 962 moving 327 nonzero 328 top 51423 skipped 0 | fill_most 1057432 over 0 holes 0 short 1 spread 468077 unsorted 70193 | pit 1048576
+CNT pour2:wm tick 171 | live 956 | mends 14 merges 0 divisions 8 | givers emptied 0 | pairs of two classes 1690, loud 161 | unsorted 70193 q | taken [0, 22286, 9892, 0, 0, 75869, 20559, 9537]
+T 172 live 956 moving 265 nonzero 265 top 52156 skipped 0 | fill_most 1075521 over 0 holes 0 short 1 spread 355043 unsorted 34039 | pit 1048576
+CNT pour2:wm tick 172 | live 952 | mends 10 merges 0 divisions 6 | givers emptied 0 | pairs of two classes 1502, loud 94 | unsorted 34039 q | taken [0, 22317, 9913, 0, 0, 76860, 20901, 9547]
+T 173 live 952 moving 208 nonzero 209 top 28890 skipped 0 | fill_most 1077050 over 0 holes 0 short 0 spread 222943 unsorted 128643 | pit 1048576
+CNT pour2:wm tick 173 | live 954 | mends 4 merges 0 divisions 6 | givers emptied 0 | pairs of two classes 1491, loud 84 | unsorted 128643 q | taken [0, 22336, 9924, 0, 0, 77834, 21235, 9559]
+T 174 live 953 moving 152 nonzero 152 top 49140 skipped 0 | fill_most 1084395 over 0 holes 0 short 0 spread 167488 unsorted 75063 | pit 1048576
+CNT pour2:wm tick 174 | live 950 | mends 9 merges 0 divisions 6 | givers emptied 0 | pairs of two classes 1547, loud 72 | unsorted 75063 q | taken [0, 22353, 9940, 0, 0, 78906, 21560, 9571]
+T 175 live 949 moving 122 nonzero 123 top 7617 skipped 0 | fill_most 1053164 over 0 holes 0 short 0 spread 85565 unsorted 5710 | pit 1048576
+CNT pour2:wm tick 175 | live 935 | mends 14 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 1598, loud 71 | unsorted 5710 q | taken [0, 22368, 9957, 0, 0, 79639, 21905, 9600]
+T 176 live 935 moving 58 nonzero 58 top 9828 skipped 0 | fill_most 1050987 over 0 holes 0 short 0 spread 77760 unsorted 1690 | pit 1048576
+CNT pour2:wm tick 176 | live 932 | mends 6 merges 0 divisions 3 | givers emptied 0 | pairs of two classes 1441, loud 58 | unsorted 1690 q | taken [0, 22374, 9958, 0, 0, 80159, 22183, 9604]
+T 177 live 932 moving 19 nonzero 19 top 2227 skipped 0 | fill_most 1049466 over 0 holes 0 short 0 spread 49229 unsorted 845 | pit 1048576
+CNT pour2:wm tick 177 | live 929 | mends 3 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 1412, loud 0 | unsorted 845 q | taken [0, 22376, 9964, 0, 0, 80554, 22332, 9606]
+T 178 live 929 moving 7 nonzero 8 top 1199 skipped 0 | fill_most 1049466 over 0 holes 0 short 0 spread 37668 unsorted 0 | pit 1048576
+CNT pour2:wm tick 178 | live 928 | mends 1 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 1311, loud 0 | unsorted 0 q | taken [0, 22376, 9964, 0, 0, 80796, 22447, 9614]
+T 179 live 928 moving 0 nonzero 0 top 0 skipped 0 | fill_most 1049466 over 0 holes 0 short 0 spread 30119 unsorted 0 | pit 1048576
+CNT pour2:wm tick 179 | live 927 | mends 1 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 1308, loud 0 | unsorted 0 q | taken [0, 22376, 9964, 0, 0, 81020, 22560, 9614]
+T 180 live 927 moving 0 nonzero 0 top 0 skipped 0 | fill_most 1049466 over 0 holes 0 short 0 spread 24036 unsorted 0 | pit 1048576
+CNT pour2:wm tick 180 | live 926 | mends 1 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 1308, loud 0 | unsorted 0 q | taken [0, 22376, 9964, 0, 0, 81226, 22605, 9614]
+T 181 live 926 moving 0 nonzero 0 top 0 skipped 0 | fill_most 1049466 over 0 holes 0 short 0 spread 22023 unsorted 0 | pit 1048576
+CNT pour2:wm tick 181 | live 926 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 1308, loud 0 | unsorted 0 q | taken [0, 22376, 9964, 0, 0, 81326, 22605, 9614]
+T 182 live 926 moving 0 nonzero 0 top 0 skipped 9 | fill_most 1049466 over 0 holes 0 short 0 spread 22023 unsorted 0 | pit 1048576
+CNT pour2:wm tick 182 | live 926 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 327, loud 0 | unsorted 0 q | taken [0, 22376, 9964, 0, 0, 81332, 22605, 9614]
+T 183 live 926 moving 0 nonzero 0 top 0 skipped 12 | fill_most 1049466 over 0 holes 0 short 0 spread 22023 unsorted 0 | pit 1048576
+CNT pour2:wm tick 183 | live 926 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 22376, 9964, 0, 0, 81332, 22605, 9614]
+T 184 live 926 moving 0 nonzero 0 top 0 skipped 12 | fill_most 1049466 over 0 holes 0 short 0 spread 22023 unsorted 0 | pit 1048576
+CNT pour2:wm tick 184 | live 926 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 22376, 9964, 0, 0, 81332, 22605, 9614]
+T 185 live 926 moving 0 nonzero 0 top 0 skipped 12 | fill_most 1049466 over 0 holes 0 short 0 spread 22023 unsorted 0 | pit 1048576
+CNT pour2:wm tick 185 | live 926 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 22376, 9964, 0, 0, 81332, 22605, 9614]
+T 186 live 926 moving 0 nonzero 0 top 0 skipped 12 | fill_most 1049466 over 0 holes 0 short 0 spread 22023 unsorted 0 | pit 1048576
+CNT pour2:wm tick 186 | live 926 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 22376, 9964, 0, 0, 81332, 22605, 9614]
+T 187 live 926 moving 0 nonzero 0 top 0 skipped 12 | fill_most 1049466 over 0 holes 0 short 0 spread 22023 unsorted 0 | pit 1048576
+CNT pour2:wm tick 187 | live 926 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 22376, 9964, 0, 0, 81332, 22605, 9614]
+T 188 live 926 moving 0 nonzero 0 top 0 skipped 12 | fill_most 1049466 over 0 holes 0 short 0 spread 22023 unsorted 0 | pit 1048576
+CNT pour2:wm tick 188 | live 926 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 22376, 9964, 0, 0, 81332, 22605, 9614]
+T 189 live 926 moving 0 nonzero 0 top 0 skipped 12 | fill_most 1049466 over 0 holes 0 short 0 spread 22023 unsorted 0 | pit 1048576
+CNT pour2:wm tick 189 | live 926 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 22376, 9964, 0, 0, 81332, 22605, 9614]
+T 190 live 926 moving 0 nonzero 0 top 0 skipped 12 | fill_most 1049466 over 0 holes 0 short 0 spread 22023 unsorted 0 | pit 1048576
+CNT pour2:wm tick 190 | live 926 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 22376, 9964, 0, 0, 81332, 22605, 9614]
+T 191 live 926 moving 0 nonzero 0 top 0 skipped 12 | fill_most 1049466 over 0 holes 0 short 0 spread 22023 unsorted 0 | pit 1048576
+CNT pour2:wm tick 191 | live 926 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 22376, 9964, 0, 0, 81332, 22605, 9614]
+T 192 live 926 moving 0 nonzero 0 top 0 skipped 12 | fill_most 1049466 over 0 holes 0 short 0 spread 22023 unsorted 0 | pit 1048576
+CNT pour2:wm tick 192 | live 926 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 22376, 9964, 0, 0, 81332, 22605, 9614]
+T 193 live 926 moving 0 nonzero 0 top 0 skipped 12 | fill_most 1049466 over 0 holes 0 short 0 spread 22023 unsorted 0 | pit 1048576
+CNT pour2:wm tick 193 | live 926 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 22376, 9964, 0, 0, 81332, 22605, 9614]
+T 194 live 926 moving 0 nonzero 0 top 0 skipped 12 | fill_most 1049466 over 0 holes 0 short 0 spread 22023 unsorted 0 | pit 1048576
+CNT pour2:wm tick 194 | live 926 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 22376, 9964, 0, 0, 81332, 22605, 9614]
+T 195 live 926 moving 0 nonzero 0 top 0 skipped 12 | fill_most 1049466 over 0 holes 0 short 0 spread 22023 unsorted 0 | pit 1048576
+CNT pour2:wm tick 195 | live 926 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 22376, 9964, 0, 0, 81332, 22605, 9614]
+T 196 live 926 moving 0 nonzero 0 top 0 skipped 12 | fill_most 1049466 over 0 holes 0 short 0 spread 22023 unsorted 0 | pit 1048576
+CNT pour2:wm tick 196 | live 926 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 22376, 9964, 0, 0, 81332, 22605, 9614]
+T 197 live 926 moving 0 nonzero 0 top 0 skipped 12 | fill_most 1049466 over 0 holes 0 short 0 spread 22023 unsorted 0 | pit 1048576
+CNT pour2:wm tick 197 | live 926 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 22376, 9964, 0, 0, 81332, 22605, 9614]
+T 198 live 926 moving 0 nonzero 0 top 0 skipped 12 | fill_most 1049466 over 0 holes 0 short 0 spread 22023 unsorted 0 | pit 1048576
+CNT pour2:wm tick 198 | live 926 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 22376, 9964, 0, 0, 81332, 22605, 9614]
+T 199 live 926 moving 0 nonzero 0 top 0 skipped 12 | fill_most 1049466 over 0 holes 0 short 0 spread 22023 unsorted 0 | pit 1048576
+CNT pour2:wm tick 199 | live 926 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 22376, 9964, 0, 0, 81332, 22605, 9614]
+T 200 live 926 moving 0 nonzero 0 top 0 skipped 12 | fill_most 1049466 over 0 holes 0 short 0 spread 22023 unsorted 0 | pit 1048576
+CNT pour2:wm tick 200 | live 926 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 22376, 9964, 0, 0, 81332, 22605, 9614]
+T 201 live 926 moving 0 nonzero 0 top 0 skipped 12 | fill_most 1049466 over 0 holes 0 short 0 spread 22023 unsorted 0 | pit 1048576
+CNT pour2:wm tick 201 | live 926 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 22376, 9964, 0, 0, 81332, 22605, 9614]
+T 202 live 926 moving 0 nonzero 0 top 0 skipped 12 | fill_most 1049466 over 0 holes 0 short 0 spread 22023 unsorted 0 | pit 1048576
+CNT pour2:wm tick 202 | live 926 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 22376, 9964, 0, 0, 81332, 22605, 9614]
+T 203 live 926 moving 0 nonzero 0 top 0 skipped 12 | fill_most 1049466 over 0 holes 0 short 0 spread 22023 unsorted 0 | pit 1048576
+CNT pour2:wm tick 203 | live 926 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 22376, 9964, 0, 0, 81332, 22605, 9614]
+CNTEND pour2:wm | live 926, slivers under SIZE_MIN_Q 0 | full cells 96 | particles in a full cell: mean 7.79, least 5, most 14
+SPK pour2:wm | arm flat,change,both,paceup,paydue,loudx | stop 157 | rest 183 | first sleep 183 | still at 173 (+297 past) | flicker 0 | flicker after the stop 711 | fill motion 0 q | moving 0 nonzero 0 | ticks 204 | steps most 186 sum most 11856 total 10214604 threads 737304 runs 2154 members most 32 | steps a particle of the pair, most 8.91 (a pair of 12)
+XCH pour2:wm | exchanges wanted 55622 (in a paced pair 14082) | made 32219 (paced 10937; in the second planning 0) | nothing deliverable on a side 17570 | of those made as a swap 0 | under the dead band 5833 | unequal after the rounds 0 | whole particles past the optimum 0
+SCENE pour2:wm | stop 157 | at rest 183 | sorted from 175 | over 0 holes 0 short 0 | spread 22023 q over 45 columns (45 reached), top row 66, top largest 164889 q | beads 0 q | unsorted 0 q in 0 columns | live 926 dead 0 least 16504 largest 260172 under 0 above 0 | moving 0 nonzero 0 gas 0 | hash -6991781157691234800 | fixed point 1 | books 0 | waiting 13558, valuations most 0, passes closed 0, changes refused 0, stage books 0 | wakes after the first sleep 0 | 552714 ms | twin_hash -7466345311904628886 | ticks_run 204 | over_ticks 1 | pit [1048576, 0] | flat_from 174 | second_start 97 | pairs_capped 0 | taken [0, 22376, 9964, 0, 0, 81332, 22605, 9614] | watch [0, 0, 0, 0] | first_sleep 183 | last_wake -1 | live_falls 115 | live_fall_most [19, 149] | cell_fall_most [4, 132, 6573, 14, 10] | live_moves_asleep 0 | after_mend [1099965, 593020, 0] | momentum_lost [14256063, 19483929, 5110946021447] | interface -1 | last_nonzero 178
+ROW { "after_mend": Array[int]([1099965, 593020, 0]), "arm": "flat,change,both,paceup,paydue,loudx", "books": 0, "books_bad": 0, "cell_fall_most": Array[int]([4, 132, 6573, 14, 10]), "fill_motion": 0, "first_sleep": 183, "fixed": 1, "flags": 0, "flat_from": 174, "flicker": 0, "flicker_after_stop": 711, "form": 0, "hash": -6991781157691234800, "interface": -1, "last_nonzero": 178, "last_wake": -1, "live_fall_most": Array[int]([19, 149]), "live_falls": 115, "live_moves_asleep": 0, "m": { "above_max": 0, "beads_q": 0, "dead": 0, "fill_most": 1049466, "gas": 0, "holes": 0, "largest_q": 260172, "least_q": 16504, "live": 926, "moving": 0, "nonzero": 0, "over": 0, "pool_columns": 45, "short": 0, "spread_q": 22023, "top_largest_q": 164889, "top_reached": 45, "top_row": 66, "top_speed": 0, "under_min": 0, "unsorted_columns": 0, "unsorted_q": 0 }, "members_most": 32, "momentum_lost": Array[int]([14256063, 19483929, 5110946021447]), "ms": 552714, "no_receiver": 0, "over_ticks": 1, "pairs_capped": 0, "passes_closed": 0, "pit": [1048576, 0], "rest": 183, "scene": "pour2:wm", "second_start": 97, "set": "pours2", "sorted_from": 175, "stage_runs": 2154, "steps_most": 186, "steps_sum_most": 11856, "steps_total": 10214604, "still_at": 173, "still_past": 297, "stop": 157, "taken": [0, 22376, 9964, 0, 0, 81332, 22605, 9614], "threads_total": 737304, "ticks_run": 204, "twin_hash": -7466345311904628886, "valuations_most": 0, "waits": 13558, "wakes": 0, "watch": [0, 0, 0, 0] }
+TABLE pours2
+| scene | stop | at rest | +ticks | sorted from | over | holes | short | spread q | n | beads q | unsorted q (columns) | live | nonzero | fixed | books | wakes | s |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| pour2:wm | 157 | 183 | 26 | 175 | 0 | 0 | 0 | 22023 | 45 | 0 | 0 (0) | 926 | 0 | 1 | 0 | 0 | 552 |
+TALLY TABLE pours2
+| scene | waiting | valuations most | pairs capped | passes closed | changes refused | taken by kind | watch: pair-phases, loud, paced, unpaced | first sleep | wakes | last wake | boundaries the live count fell | largest fall (tick) | a cell's largest fall: tick, cell, from, to | after it: fill most, top speed, over | live moved asleep | interface |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| pour2:wm | 13558 | 0 | 0 | 0 | 0 | MOVE_AB 22376, MOVE_BA 9964, SHARE 81332, XSHARE 22605, CHANGE 9614 | [0, 0, 0, 0] | 183 | 0 | -1 | 115 | 19 (149) | 132, 6573, 14, 10 | [1099965, 593020, 0] | 0 | -1 |
+GATE H1 pours2: FAIL (incomplete: 1 of 2 scenes missing: pour2:mw; the rows given read PASS; scenes with a failed identity or books moved: none)
+GATE H2 pours2: FAIL (incomplete: 1 of 2 scenes missing: pour2:mw; the rows given read PASS; passes closed by N5 in: none; the asserts of 7.3 are read by --gates from the set's log)
+GATE H3 pours2: FAIL (incomplete: 1 of 2 scenes missing: pour2:mw; the rows given read PASS; 1 at rest, fixed point broken in: none)
+GATE H4 pours2: FAIL (incomplete: 1 of 2 scenes missing: pour2:mw; the rows given read PASS; 1 at rest, over in: none)
+GATE H5 pours2: FAIL (incomplete: 1 of 2 scenes missing: pour2:mw; the rows given read PASS; 1 at rest, a hole or a short cell in: none)
+GATE K8 pours2: FAIL (incomplete: 1 of 2 scenes missing: pour2:mw; the rows given read PASS; pour2:wm sorted +18, last velocity +21, at the end 0 moving, asleep +26 (the design's 100: within), unsorted 0 q in 0; not met: none)
+=== set pours2: 1 scenes in 552 s ===
+Loaded 19 substances

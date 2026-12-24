@@ -1,0 +1,5 @@
+arm Q3C: 3 jobs, 1 at once, switches [ ]
+done     family__gen_2_11_13_4 in 25 s
+done     pours2__pour2_wm in 1005 s
+done     pours2__pour2_mw in 898 s
+arm Q3C: queue empty, 0 job(s) cut

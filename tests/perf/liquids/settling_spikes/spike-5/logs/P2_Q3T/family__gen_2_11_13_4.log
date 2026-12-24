@@ -1,0 +1,129 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+=== settling probe: set family, 1 scenes ===
+CNT gen:2:11:13:4 tick 0 | live 38 | mends 0 merges 0 divisions 19 | givers emptied 0
+CNT gen:2:11:13:4 tick 1 | live 76 | mends 0 merges 0 divisions 38 | givers emptied 0
+CNT gen:2:11:13:4 tick 2 | live 76 | mends 0 merges 0 divisions 0 | givers emptied 0
+CNT gen:2:11:13:4 tick 3 | live 76 | mends 0 merges 0 divisions 0 | givers emptied 0
+CNT gen:2:11:13:4 tick 4 | live 88 | mends 0 merges 0 divisions 0 | givers emptied 0
+CNT gen:2:11:13:4 tick 5 | live 100 | mends 0 merges 0 divisions 0 | givers emptied 0
+CNT gen:2:11:13:4 tick 6 | live 112 | mends 0 merges 0 divisions 0 | givers emptied 0
+CNT gen:2:11:13:4 tick 7 | live 128 | mends 0 merges 0 divisions 4 | givers emptied 0
+CNT gen:2:11:13:4 tick 8 | live 148 | mends 2 merges 0 divisions 10 | givers emptied 0
+CNT gen:2:11:13:4 tick 9 | live 165 | mends 2 merges 3 divisions 10 | givers emptied 0
+CNT gen:2:11:13:4 tick 10 | live 172 | mends 2 merges 10 divisions 7 | givers emptied 0
+CNT gen:2:11:13:4 tick 11 | live 184 | mends 1 merges 7 divisions 8 | givers emptied 0
+CNT gen:2:11:13:4 tick 12 | live 191 | mends 2 merges 4 divisions 1 | givers emptied 0
+CNT gen:2:11:13:4 tick 13 | live 196 | mends 0 merges 9 divisions 2 | givers emptied 0
+CNT gen:2:11:13:4 tick 14 | live 207 | mends 1 merges 3 divisions 3 | givers emptied 0
+CNT gen:2:11:13:4 tick 15 | live 204 | mends 4 merges 11 divisions 0 | givers emptied 0
+CNT gen:2:11:13:4 tick 16 | live 209 | mends 3 merges 4 divisions 0 | givers emptied 0
+CNT gen:2:11:13:4 tick 17 | live 212 | mends 3 merges 8 divisions 2 | givers emptied 0
+CNT gen:2:11:13:4 tick 18 | live 216 | mends 3 merges 6 divisions 1 | givers emptied 0
+CNT gen:2:11:13:4 tick 19 | live 222 | mends 3 merges 4 divisions 1 | givers emptied 0
+CNT gen:2:11:13:4 tick 20 | live 231 | mends 0 merges 3 divisions 0 | givers emptied 0
+CNT gen:2:11:13:4 tick 21 | live 242 | mends 1 merges 2 divisions 2 | givers emptied 0
+CNT gen:2:11:13:4 tick 22 | live 254 | mends 1 merges 0 divisions 1 | givers emptied 0
+CNT gen:2:11:13:4 tick 23 | live 263 | mends 1 merges 2 divisions 0 | givers emptied 0
+CNT gen:2:11:13:4 tick 24 | live 260 | mends 0 merges 18 divisions 3 | givers emptied 0
+CNT gen:2:11:13:4 tick 25 | live 268 | mends 0 merges 6 divisions 2 | givers emptied 0
+CNT gen:2:11:13:4 tick 26 | live 273 | mends 4 merges 5 divisions 2 | givers emptied 0
+CNT gen:2:11:13:4 tick 27 | live 282 | mends 3 merges 5 divisions 5 | givers emptied 0
+CNT gen:2:11:13:4 tick 28 | live 289 | mends 3 merges 3 divisions 1 | givers emptied 0
+CNT gen:2:11:13:4 tick 29 | live 305 | mends 4 merges 2 divisions 10 | givers emptied 0
+CNT gen:2:11:13:4 tick 30 | live 305 | mends 5 merges 13 divisions 6 | givers emptied 0
+CNT gen:2:11:13:4 tick 31 | live 303 | mends 7 merges 10 divisions 3 | givers emptied 0
+CNT gen:2:11:13:4 tick 32 | live 306 | mends 2 merges 10 divisions 3 | givers emptied 0
+CNT gen:2:11:13:4 tick 33 | live 305 | mends 10 merges 9 divisions 6 | givers emptied 0
+CNT gen:2:11:13:4 tick 34 | live 303 | mends 7 merges 10 divisions 4 | givers emptied 1
+CNT gen:2:11:13:4 tick 35 | live 308 | mends 7 merges 3 divisions 3 | givers emptied 0
+CNT gen:2:11:13:4 tick 36 | live 310 | mends 7 merges 5 divisions 2 | givers emptied 0
+CNT gen:2:11:13:4 tick 37 | live 322 | mends 2 merges 0 divisions 2 | givers emptied 0
+CNT gen:2:11:13:4 tick 38 | live 324 | mends 5 merges 5 divisions 0 | givers emptied 0
+CNT gen:2:11:13:4 tick 39 | live 326 | mends 6 merges 5 divisions 1 | givers emptied 0
+CNT gen:2:11:13:4 tick 40 | live 330 | mends 4 merges 7 divisions 3 | givers emptied 0
+CNT gen:2:11:13:4 tick 41 | live 339 | mends 1 merges 8 divisions 6 | givers emptied 0
+CNT gen:2:11:13:4 tick 42 | live 339 | mends 4 merges 9 divisions 1 | givers emptied 0
+CNT gen:2:11:13:4 tick 43 | live 343 | mends 0 merges 12 divisions 4 | givers emptied 0
+CNT gen:2:11:13:4 tick 44 | live 350 | mends 1 merges 7 divisions 3 | givers emptied 0
+CNT gen:2:11:13:4 tick 45 | live 357 | mends 6 merges 1 divisions 2 | givers emptied 0
+CNT gen:2:11:13:4 tick 46 | live 355 | mends 8 merges 7 divisions 1 | givers emptied 0
+CNT gen:2:11:13:4 tick 47 | live 349 | mends 12 merges 10 divisions 4 | givers emptied 0
+CNT gen:2:11:13:4 tick 48 | live 347 | mends 7 merges 1 divisions 6 | givers emptied 0
+CNT gen:2:11:13:4 tick 49 | live 346 | mends 5 merges 0 divisions 4 | givers emptied 0
+CNT gen:2:11:13:4 tick 50 | live 333 | mends 3 merges 10 divisions 0 | givers emptied 0
+CNT gen:2:11:13:4 tick 51 | live 326 | mends 4 merges 4 divisions 1 | givers emptied 0
+CNT gen:2:11:13:4 tick 52 | live 320 | mends 1 merges 9 divisions 4 | givers emptied 0
+CNT gen:2:11:13:4 tick 53 | live 315 | mends 3 merges 5 divisions 3 | givers emptied 0
+CNT gen:2:11:13:4 tick 54 | live 308 | mends 2 merges 6 divisions 1 | givers emptied 0
+CNT gen:2:11:13:4 tick 55 | live 304 | mends 3 merges 1 divisions 0 | givers emptied 0
+CNT gen:2:11:13:4 tick 56 | live 303 | mends 2 merges 2 divisions 3 | givers emptied 0
+CNT gen:2:11:13:4 tick 57 | live 303 | mends 4 merges 1 divisions 5 | givers emptied 0
+CNT gen:2:11:13:4 tick 58 | live 299 | mends 2 merges 2 divisions 0 | givers emptied 0
+CNT gen:2:11:13:4 tick 59 | live 300 | mends 2 merges 1 divisions 4 | givers emptied 0
+CNT gen:2:11:13:4 tick 60 | live 296 | mends 5 merges 2 divisions 3 | givers emptied 0
+CNT gen:2:11:13:4 tick 61 | live 294 | mends 8 merges 0 divisions 6 | givers emptied 0
+CNT gen:2:11:13:4 tick 62 | live 285 | mends 9 merges 2 divisions 2 | givers emptied 0
+CNT gen:2:11:13:4 tick 63 | live 277 | mends 12 merges 0 divisions 5 | givers emptied 1
+CNT gen:2:11:13:4 tick 64 | live 272 | mends 6 merges 0 divisions 1 | givers emptied 0
+CNT gen:2:11:13:4 tick 65 | live 268 | mends 5 merges 0 divisions 1 | givers emptied 0
+CNT gen:2:11:13:4 tick 66 | live 265 | mends 3 merges 0 divisions 0 | givers emptied 0
+CNT gen:2:11:13:4 tick 67 | live 264 | mends 1 merges 0 divisions 0 | givers emptied 0
+CNT gen:2:11:13:4 tick 68 | live 262 | mends 2 merges 0 divisions 0 | givers emptied 0
+CNT gen:2:11:13:4 tick 69 | live 256 | mends 6 merges 0 divisions 0 | givers emptied 0
+CNT gen:2:11:13:4 tick 70 | live 255 | mends 1 merges 0 divisions 0 | givers emptied 0
+CNT gen:2:11:13:4 tick 71 | live 255 | mends 0 merges 0 divisions 0 | givers emptied 0
+CNT gen:2:11:13:4 tick 72 | live 255 | mends 0 merges 0 divisions 0 | givers emptied 0
+CNT gen:2:11:13:4 tick 73 | live 255 | mends 0 merges 0 divisions 0 | givers emptied 0
+CNT gen:2:11:13:4 tick 74 | live 255 | mends 0 merges 0 divisions 0 | givers emptied 0
+CNT gen:2:11:13:4 tick 75 | live 255 | mends 0 merges 0 divisions 0 | givers emptied 0
+CNT gen:2:11:13:4 tick 76 | live 255 | mends 0 merges 0 divisions 0 | givers emptied 0
+CNT gen:2:11:13:4 tick 77 | live 255 | mends 0 merges 0 divisions 0 | givers emptied 0
+CNT gen:2:11:13:4 tick 78 | live 255 | mends 0 merges 0 divisions 0 | givers emptied 0
+CNT gen:2:11:13:4 tick 79 | live 255 | mends 0 merges 0 divisions 0 | givers emptied 0
+CNT gen:2:11:13:4 tick 80 | live 255 | mends 0 merges 0 divisions 0 | givers emptied 0
+CNT gen:2:11:13:4 tick 81 | live 255 | mends 0 merges 0 divisions 0 | givers emptied 0
+CNT gen:2:11:13:4 tick 82 | live 255 | mends 0 merges 0 divisions 0 | givers emptied 0
+CNT gen:2:11:13:4 tick 83 | live 255 | mends 0 merges 0 divisions 0 | givers emptied 0
+CNT gen:2:11:13:4 tick 84 | live 255 | mends 0 merges 0 divisions 0 | givers emptied 0
+CNT gen:2:11:13:4 tick 85 | live 255 | mends 0 merges 0 divisions 0 | givers emptied 0
+CNT gen:2:11:13:4 tick 86 | live 255 | mends 0 merges 0 divisions 0 | givers emptied 0
+CNT gen:2:11:13:4 tick 87 | live 255 | mends 0 merges 0 divisions 0 | givers emptied 0
+CNT gen:2:11:13:4 tick 88 | live 255 | mends 0 merges 0 divisions 0 | givers emptied 0
+CNT gen:2:11:13:4 tick 89 | live 255 | mends 0 merges 0 divisions 0 | givers emptied 0
+CNT gen:2:11:13:4 tick 90 | live 255 | mends 0 merges 0 divisions 0 | givers emptied 0
+CNT gen:2:11:13:4 tick 91 | live 255 | mends 0 merges 0 divisions 0 | givers emptied 0
+CNT gen:2:11:13:4 tick 92 | live 255 | mends 0 merges 0 divisions 0 | givers emptied 0
+CNT gen:2:11:13:4 tick 93 | live 255 | mends 0 merges 0 divisions 0 | givers emptied 0
+CNT gen:2:11:13:4 tick 94 | live 255 | mends 0 merges 0 divisions 0 | givers emptied 0
+CNT gen:2:11:13:4 tick 95 | live 255 | mends 0 merges 0 divisions 0 | givers emptied 0
+CNT gen:2:11:13:4 tick 96 | live 255 | mends 0 merges 0 divisions 0 | givers emptied 0
+CNT gen:2:11:13:4 tick 97 | live 255 | mends 0 merges 0 divisions 0 | givers emptied 0
+CNT gen:2:11:13:4 tick 98 | live 255 | mends 0 merges 0 divisions 0 | givers emptied 0
+CNT gen:2:11:13:4 tick 99 | live 255 | mends 0 merges 0 divisions 0 | givers emptied 0
+CNT gen:2:11:13:4 tick 100 | live 255 | mends 0 merges 0 divisions 0 | givers emptied 0
+CNT gen:2:11:13:4 tick 101 | live 255 | mends 0 merges 0 divisions 0 | givers emptied 0
+CNTEND gen:2:11:13:4 | live 255, slivers under SIZE_MIN_Q 17 | full cells 30 | particles in a full cell: mean 8.30, least 4, most 16
+SPK gen:2:11:13:4 | arm flat,change,both,paceup,paydue,twice | stop 47 | rest 81 | first sleep 81 | still at 72 (+228 past) | flicker 0 | flicker after the stop 137 | fill motion 0 q | moving 0 nonzero 0 | ticks 102 | steps most 402 sum most 4456 total 2146327 threads 69246 runs 950 members most 48 | steps a particle of the pair, most 13.36 (a pair of 19)
+XCH gen:2:11:13:4 | exchanges wanted 12792 (in a paced pair 1297) | made 2769 (paced 1065; in the second planning 306) | nothing deliverable on a side 5915 | of those made as a swap 0 | under the dead band 4108 | unequal after the rounds 0
+SCENE gen:2:11:13:4 | stop 47 | at rest 81 | sorted from 66 | over 0 holes 0 short 0 | spread 20276 q over 12 columns (11 reached), top row 7, top largest 201153 q | beads 0 q | unsorted 0 q in 0 columns | live 255 dead 0 least 3409 largest 262144 under 17 above 0 | moving 0 nonzero 0 gas 0 | hash 3898158860381426733 | fixed point 1 | books 0 | waiting 1217, valuations most 0, passes closed 0, changes refused 0, stage books 0 | wakes after the first sleep 0 | 23838 ms | twin_hash -6468970709364274374 | ticks_run 102 | over_ticks 0 | pit [0, 0] | flat_from 69 | pairs_capped 0 | taken [0, 6174, 1508, 0, 0, 13876, 2324, 445] | first_sleep 81 | last_wake -1 | live_falls 55 | live_fall_most [18, 47] | cell_fall_most [12, 47, 122, 28, 16] | live_moves_asleep 0 | after_mend [1048576, 147436, 0] | momentum_lost [10377332, 9775322, 598582649229] | interface 7
+ROW { "after_mend": Array[int]([1048576, 147436, 0]), "arm": "flat,change,both,paceup,paydue,twice", "books": 0, "books_bad": 0, "cell_fall_most": Array[int]([12, 47, 122, 28, 16]), "fill_motion": 0, "first_sleep": 81, "fixed": 1, "flags": 0, "flat_from": 69, "flicker": 0, "flicker_after_stop": 137, "form": 0, "hash": 3898158860381426733, "interface": 7, "last_wake": -1, "live_fall_most": Array[int]([18, 47]), "live_falls": 55, "live_moves_asleep": 0, "m": { "above_max": 0, "beads_q": 0, "dead": 0, "fill_most": 1049576, "gas": 0, "holes": 0, "largest_q": 262144, "least_q": 3409, "live": 255, "moving": 0, "nonzero": 0, "over": 0, "pool_columns": 12, "short": 0, "spread_q": 20276, "top_largest_q": 201153, "top_reached": 11, "top_row": 7, "top_speed": 0, "under_min": 17, "unsorted_columns": 0, "unsorted_q": 0 }, "members_most": 48, "momentum_lost": Array[int]([10377332, 9775322, 598582649229]), "ms": 23838, "no_receiver": 0, "over_ticks": 0, "pairs_capped": 0, "passes_closed": 0, "pit": [0, 0], "rest": 81, "scene": "gen:2:11:13:4", "set": "family", "sorted_from": 66, "stage_runs": 950, "steps_most": 402, "steps_sum_most": 4456, "steps_total": 2146327, "still_at": 72, "still_past": 228, "stop": 47, "taken": [0, 6174, 1508, 0, 0, 13876, 2324, 445], "threads_total": 69246, "ticks_run": 102, "twin_hash": -6468970709364274374, "valuations_most": 0, "waits": 1217, "wakes": 0 }
+TABLE family
+| scene | stop | at rest | +ticks | sorted from | over | holes | short | spread q | n | beads q | unsorted q (columns) | live | nonzero | fixed | books | wakes | s |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| gen:2:11:13:4 | 47 | 81 | 34 | 66 | 0 | 0 | 0 | 20276 | 12 | 0 | 0 (0) | 255 | 0 | 1 | 0 | 0 | 23 |
+TALLY TABLE family
+| scene | waiting | valuations most | pairs capped | passes closed | changes refused | taken by kind | watch: pair-phases, loud, paced, unpaced | first sleep | wakes | last wake | boundaries the live count fell | largest fall (tick) | a cell's largest fall: tick, cell, from, to | after it: fill most, top speed, over | live moved asleep | interface |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| gen:2:11:13:4 | 1217 | 0 | 0 | 0 | 0 | MOVE_AB 6174, MOVE_BA 1508, SHARE 13876, XSHARE 2324, CHANGE 445 | - | 81 | 0 | -1 | 55 | 18 (47) | 47, 122, 28, 16 | [1048576, 147436, 0] | 0 | 7 |
+GATE H1 family: FAIL (incomplete: 57 of 58 scenes missing: fill:6/16, fill:7/16, fill:8/16, fill:9/16, fill:10/16, fill:11/16, ...; the rows given read PASS; scenes with a failed identity or books moved: none)
+GATE H2 family: FAIL (incomplete: 57 of 58 scenes missing: fill:6/16, fill:7/16, fill:8/16, fill:9/16, fill:10/16, fill:11/16, ...; the rows given read PASS; passes closed by N5 in: none; the asserts of 7.3 are read by --gates from the set's log)
+GATE H3 family: FAIL (incomplete: 57 of 58 scenes missing: fill:6/16, fill:7/16, fill:8/16, fill:9/16, fill:10/16, fill:11/16, ...; the rows given read PASS; 1 at rest, fixed point broken in: none)
+GATE H4 family: FAIL (incomplete: 57 of 58 scenes missing: fill:6/16, fill:7/16, fill:8/16, fill:9/16, fill:10/16, fill:11/16, ...; the rows given read PASS; 1 at rest, over in: none)
+GATE H5 family: FAIL (incomplete: 57 of 58 scenes missing: fill:6/16, fill:7/16, fill:8/16, fill:9/16, fill:10/16, fill:11/16, ...; the rows given read PASS; 1 at rest, a hole or a short cell in: none)
+GATE K1 family: FAIL (incomplete: 57 of 58 scenes missing: fill:6/16, fill:7/16, fill:8/16, fill:9/16, fill:10/16, fill:11/16, ...; the rows given read FAIL; at rest 1 of 1, within 50 ticks of the stop 1; not within: none)
+GATE K2 family: FAIL (incomplete: 57 of 58 scenes missing: fill:6/16, fill:7/16, fill:8/16, fill:9/16, fill:10/16, fill:11/16, ...; the rows given read FAIL; 0 scenes, the largest spread 0 q; over the bound or awake: none)
+GATE K4 family: FAIL (incomplete: 57 of 58 scenes missing: fill:6/16, fill:7/16, fill:8/16, fill:9/16, fill:10/16, fill:11/16, ...; the rows given read FAIL; sorted 1 of 1 (floor 58), the worst column 0 q; unsorted: none)
+K3 reads the family and the outside together: run --gates on the run's logs
+=== set family: 1 scenes in 23 s ===
+Loaded 19 substances

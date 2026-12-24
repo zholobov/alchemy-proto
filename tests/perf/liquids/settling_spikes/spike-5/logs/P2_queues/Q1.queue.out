@@ -1,0 +1,13 @@
+arm Q1: 11 jobs, 5 at once, switches [ ]
+done     odd in 1169 s
+done     family in 1231 s
+done     pours2__pour2_mw in 1604 s
+done     pours__pour_Water in 527 s
+done     outside in 24 s
+done     pours2__pour2_wm in 1722 s
+done     pours__pour_Mercury in 493 s
+done     game in 1729 s
+done     heap in 23 s
+done     flips in 41 s
+done     rows in 270 s
+arm Q1: queue empty, 0 job(s) cut

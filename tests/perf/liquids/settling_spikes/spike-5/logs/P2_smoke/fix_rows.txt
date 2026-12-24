@@ -1,0 +1,27 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+=== settling probe: set rows, 1 scenes ===
+FIX rows:film:0:1 | at rest 2 | the tree's stage alone: taken 0 [0, 0, 0, 0, 0, 0, 0, 0], the largest amount 0 q, particles changed 0, cells [] | the tree's solver: fixed point 1 | carried 60 ticks: the hash moved in the forced tick 0, taken [0, 0, 0, 0, 0, 0, 0, 0], drawn changes 0, fill motion 0 q, asleep again from +1 | at the end: unsorted 0 q, spread 131072 q, over 0, holes 0, short 0, live 264, pit -1
+SPK rows:film:0:1 | arm flat,change,both,paceup,paydue | stop 0 | rest 2 | first sleep 2 | still at 1 (+150 past) | flicker 0 | flicker after the stop 0 | fill motion 0 q | moving 0 nonzero 0 | ticks 150 | steps most 21 sum most 1063 total 28701 threads 2106 runs 27 members most 16 | steps a particle of the pair, most 2.33 (a pair of 9)
+SCENE rows:film:0:1 | stop 0 | at rest 2 | sorted from 0 | over 0 holes 0 short 0 | spread 131072 q over 16 columns (8 reached), top row 4, top largest 131072 q | beads 0 q | unsorted 0 q in 0 columns | live 264 dead 0 least 131072 largest 131072 under 0 above 0 | moving 0 nonzero 0 gas 0 | hash 6775225284882066650 | fixed point 1 | books 0 | waiting 0, valuations most 0, passes closed 0, changes refused 0, stage books 0 | wakes after the first sleep 0 | 4132 ms | ticks_run 150 | flat_from 0 | pairs_capped 0 | taken [0, 0, 0, 0, 0, 0, 0, 0] | first_sleep 2 | last_wake -1 | interface 4 | asleep_from 2 | above_q 0 | interface_laid 5
+ROW { "above_q": 0, "arm": "flat,change,both,paceup,paydue", "asleep_from": 2, "books": 0, "books_bad": 0, "books_checked": true, "fill_motion": 0, "first_sleep": 2, "fixed": 1, "flags": 0, "flat_from": 0, "flicker": 0, "flicker_after_stop": 0, "form": 1, "hash": 6775225284882066650, "interface": 4, "interface_laid": 5, "last_wake": -1, "m": { "above_max": 0, "beads_q": 0, "dead": 0, "fill_most": 1048576, "gas": 0, "holes": 0, "largest_q": 131072, "least_q": 131072, "live": 264, "moving": 0, "nonzero": 0, "over": 0, "pool_columns": 16, "short": 0, "spread_q": 131072, "top_largest_q": 131072, "top_reached": 8, "top_row": 4, "top_speed": 0, "under_min": 0, "unsorted_columns": 0, "unsorted_q": 0 }, "members_most": 16, "ms": 4132, "no_receiver": 0, "pairs_capped": 0, "passes_closed": 0, "rest": 2, "scene": "rows:film:0:1", "set": "rows", "sorted_from": 0, "stage_runs": 27, "steps_most": 21, "steps_sum_most": 1063, "steps_total": 28701, "still_at": 1, "still_past": 150, "stop": 0, "taken": [0, 0, 0, 0, 0, 0, 0, 0], "threads_total": 2106, "ticks_run": 150, "valuations_most": 0, "waits": 0, "wakes": 0 }
+ROWS TABLE
+| scene | asleep from | above the interface row q | interface row | record |
+| --- | --- | --- | --- | --- |
+| rows:film:0:1 | 2 | 0 | 5 | - |
+TABLE rows
+| scene | stop | at rest | +ticks | sorted from | over | holes | short | spread q | n | beads q | unsorted q (columns) | live | nonzero | fixed | books | wakes | s |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| rows:film:0:1 | 0 | 2 | 2 | 0 | 0 | 0 | 0 | 131072 | 16 | 0 | 0 (0) | 264 | 0 | 1 | 0 | 0 | 4 |
+TALLY TABLE rows
+| scene | waiting | valuations most | pairs capped | passes closed | changes refused | taken by kind | watch: pair-phases, loud, paced, unpaced | first sleep | wakes | last wake | boundaries the live count fell | largest fall (tick) | a cell's largest fall: tick, cell, from, to | after it: fill most, top speed, over | live moved asleep | interface |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| rows:film:0:1 | 0 | 0 | 0 | 0 | 0 | - | - | 2 | 0 | -1 | - | - | - | - | - | 4 |
+GATE H1 rows: FAIL (incomplete: 18 of 19 scenes missing: rows:mix:3:5:half, rows:mix:3:5:alt, rows:mix:1:7:half, rows:mix:0:8:half, rows:mix:3:5:floor, rows:mix:3:5:surface, ...; the rows given read PASS; scenes with a failed identity or books moved: none)
+GATE H2 rows: FAIL (incomplete: 18 of 19 scenes missing: rows:mix:3:5:half, rows:mix:3:5:alt, rows:mix:1:7:half, rows:mix:0:8:half, rows:mix:3:5:floor, rows:mix:3:5:surface, ...; the rows given read PASS; passes closed by N5 in: none; the asserts of 7.3 are read by --gates from the set's log)
+GATE H3 rows: FAIL (incomplete: 18 of 19 scenes missing: rows:mix:3:5:half, rows:mix:3:5:alt, rows:mix:1:7:half, rows:mix:0:8:half, rows:mix:3:5:floor, rows:mix:3:5:surface, ...; the rows given read PASS; 1 at rest, fixed point broken in: none)
+GATE H4 rows: FAIL (incomplete: 18 of 19 scenes missing: rows:mix:3:5:half, rows:mix:3:5:alt, rows:mix:1:7:half, rows:mix:0:8:half, rows:mix:3:5:floor, rows:mix:3:5:surface, ...; the rows given read PASS; 1 at rest, over in: none)
+GATE H5 rows: FAIL (incomplete: 18 of 19 scenes missing: rows:mix:3:5:half, rows:mix:3:5:alt, rows:mix:1:7:half, rows:mix:0:8:half, rows:mix:3:5:floor, rows:mix:3:5:surface, ...; the rows given read PASS; 1 at rest, a hole or a short cell in: none)
+GATE K10 rows: FAIL (incomplete: 18 of 19 scenes missing: rows:mix:3:5:half, rows:mix:3:5:alt, rows:mix:1:7:half, rows:mix:0:8:half, rows:mix:3:5:floor, rows:mix:3:5:surface, ...; the rows given read PASS; asleep by 100 with nothing above: rows:film:0:1 from 2 above 0 q; records, no verdict: none; not met: none)
+=== set rows: 1 scenes in 4 s ===
+Loaded 19 substances

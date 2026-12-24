@@ -1,0 +1,10 @@
+arm Q4b: 8 jobs, 1 at once, switches [ ]
+done     family__a1 in 8 s
+done     family__a8 in 5 s
+done     family__a3_5 in 9 s
+done     family__fill_11_16 in 4 s
+done     family__gen_2_11_13_4 in 26 s
+done     family__gen_1_3_8_4 in 6 s
+done     pours__pour_Water in 385 s
+done     pours__pour_Mercury in 265 s
+arm Q4b: queue empty, 0 job(s) cut

@@ -1,0 +1,8 @@
+2026-12-24 13:01:22 family__a1 status 0 seconds 7 switches [ ]
+2026-12-24 13:01:27 family__a8 status 0 seconds 5 switches [ ]
+2026-12-24 13:01:40 family__a3_5 status 0 seconds 12 switches [ ]
+2026-12-24 13:01:43 family__fill_11_16 status 0 seconds 3 switches [ ]
+2026-12-24 13:02:08 family__gen_2_11_13_4 status 0 seconds 25 switches [ ]
+2026-12-24 13:02:16 family__gen_1_3_8_4 status 0 seconds 8 switches [ ]
+2026-12-24 13:08:17 pours__pour_Water status 0 seconds 360 switches [ ]
+2026-12-24 13:14:45 pours__pour_Mercury status 0 seconds 387 switches [ ]

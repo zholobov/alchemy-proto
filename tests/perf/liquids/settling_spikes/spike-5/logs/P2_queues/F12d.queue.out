@@ -1,0 +1,10 @@
+arm F12: 8 jobs, 1 at once, switches [ ]
+done     motion in 4 s
+done     eruption in 1 s
+done     trap in 1 s
+done     outside in 15 s
+done     heap in 16 s
+done     flips in 28 s
+done     slack in 80 s
+done     rows in 190 s
+arm F12: queue empty, 0 job(s) cut
